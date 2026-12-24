@@ -13,6 +13,7 @@ Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la 
 
 ## Done (one line per merged task, newest first)
 - T201 (24 déc.) : contrôles et allocations, lot du carnet (B388, B421, B407, B354) : nuanceurs trop lourds vus par le contrôle rapide, aucun objet créé par autre joueur, départ du selfie sans gel, 20 900 triangles de moins au ballon ; reste B452
+- T200 (24 déc., branche `t200-sol-lumiere`) : sol et lumière de la place, lot du carnet (B395, B394, B294, B290, B172 moitié voitures, B297) ; relue, `--fast` seulement, pas de test de rendu, pas vue sur iPhone.
 - T202 (24 déc., branche `t202-surplace`) : plus personne ne marche sur place (bord de zone, file, porte du camion) ; on freine avant le bord d'une zone à l'allure ordinaire ; restent B457 et B458
 - T210 (24 déc.) : horizon : les buttes vertes à facettes deviennent des arbres (images de T141), chevaux de Marly et chevaux ailés sculptés par le code, à reprendre (B470)
 - B480 (24 déc.) : `alloc-nuit` ne dépasse plus son délai quand la machine est chargée (il rougissait des PR au hasard) ; `esbuild` du serveur en 0.28, serveur construit identique à l'octet près
@@ -165,6 +166,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
 - 24 déc. — builder-gameplay — T201 relue, dernière passe faite, prête à fusionner (`t201-controles`) : première image du selfie de 5,59 à 0,055 ms en moyenne (Mac), mêmes vues ; `--fast` seulement, aucun test de rendu, rien sur iPhone.
+- 24 déc. — builder-visual — T200 relue, prête à fusionner (`t200-sol-lumiere`) : B395, B394, B294, B290, B172 (moitié voitures) et B297 faits ; textes de `sol-texture.ts` remis sur leurs fonctions ; `--fast` seulement, pas de test de rendu, pas vue sur iPhone.
 - 24 déc. : T202, relu puis seconde passe (freinage au bord, suiveurs, deux personnes dans le camion) ; `--fast` seulement, aucun test de rendu, rien sur iPhone.
 - 24 déc. — builder-gameplay — T186 relue, seconde passe faite, prête à fusionner (`t186-promeneurs`) : B360 retiré, sortie du camion corrigée dans l'ordre du jeu, plus personne pris dans sa zone ; `--fast` seulement, aucun test de rendu, rien sur iPhone.
 - 24 Dec — builder-gameplay — T186 to review: B319, B360, B415, B414, B411 (jeu/) done, B397 not reproduced.
@@ -280,6 +282,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T200 | **The square's ground and light, backlog lot** (owner, 24 Dec: "continue to do all the backlog"): B395 manhole collars, B394 tyre marks, B294 pavilions' ground shadow, B290 blob shadows on dark ground, B297 people in the stage's shadow, B172 (car half) cars inside baked shadows | done | builder-visual | branch `t200-sol-lumiere`; backlog IDs B450, B451 |
 | T202 | **Nobody walks or runs on the spot** (follow-up of the T186 review; ordinary walking unchanged): zone edges, way to the queue, truck door. B433 and B434 closed | done | builder | branch `t202-surplace`. Reviewed; second pass: people brake before an edge, a follower keeps his leader's pace, two people in the truck no longer block each other. Left: B457, B458. No rendering test, nothing on iPhone |
 | T94 | **Loading screen from the page's first bytes** (owner, 23 Dec: a dark screen before the start screen is "a little bit strange"; 24 Dec: "Please finish it") | done | builder-visual (`t94-fin`) | Merged by PR #74 (24 Dec). Page +3,879 bytes (3,318,992). First paint 4.8 s → 0.05 s at 700 KB/s (software rendering). Seen once in the game: loading, fade, start, early JOUER, portrait, no WebGL, cut page. Not verified: iPhone or any WebKit, a host that sends the page in one piece; no rendering test run. PROGRESS T94 |
 | T195 | **Zones: fixes after the review of T190** (nothing teleports or vanishes in view; closing prompt; server recall out of view; hub couplings checked; walkers' grid over the zone; loading times on the default page) | done | builder | branch `t195-zones-corrections`. Fixed and tested: 1, 2, 3, 4, 5, 7 (rules in `zones.md`). **Not fixed: 6**, the square's picture of the street did change (sky through the Saint-Honoré crossing and beside the temple, seen near the axis): far walls to add. Default page: exit can open 8.6 s after start (13.5 s at 10 Mbit/s); before that a still arm, no cue (B448, owner). Not re-measured: approach to open. Not run: `regression`, `multi`, full suite; no iPhone |
@@ -398,6 +401,10 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - B421 (24 déc., T201) : réglé. Poses réutilisées (`jeu/poses.ts`), rien par autre joueur dans `jeu/pas.ts` ; le reste (couches de pose, concert) : B452.
 - B407 (24 déc., T201) : réglé. Même règle pour choisir et suivre le chemin du selfie, essayé tous les 1 % ; la ligne du court chemin est tenue par un essai.
 - B354 (24 déc., T201) : réglé. Les phases balaient vraiment, le zéro de nuit est tenu, seuil d'altitude [12, 14,2] m : 20 900 triangles de moins au ballon.
+- B395 (24 déc., T200) : réglé. Le maillage d'une plaque de fonte serre son joint (polygone de 12 côtés) : autour, c'est le sol lui-même ; `t200.test.ts`.
+- B394 (24 déc., T200) : réglé. 20 paires de traces de pneus dans le maillage de la peinture (freinages devant les passages, accès des loopings), même draw call ; restes en B450.
+- B294 (24 déc., T200) : réglé. Ombre portée, ombre de contact et herbes des pavillons sur leur emprise tournée ; `sol-ombres.test.ts`.
+- B290 (24 déc., T200) : réglé par le calcul. La tache suit la luminance du sol (part de lumière et bleu de l'ombre du sol à 5 % près) ; le constat d'origine n'était qu'à moitié juste (`lumiere.md`) ; restes en B451.
 - B433 (24 déc., T202) : réglé. Vers la file, on renonce après 8 s sans se rapprocher ; la nuit, personne n'est appelé à travers le cube ou une pièce ; un but retenu au bord est lâché ; `t202.test.ts`.
 - B434 (24 déc., T202) : réglé. Le suiveur retenu au bord s'arrête, tourné vers son meneur, et repart ; `t202.test.ts`.
 - B448 (T196, 24 Dec.) : became T196, the exit no longer waits for the photo and people packs.
@@ -576,6 +583,7 @@ Checked against the code and the domain files of 309f345; no rendering test was 
 | B214 | same causes as B189, plus B218 (the test parked the player on the road). `t5` not run since | `t5` hug view red on this Mac on both lot-devx and origin/main 7e97dcec (23 Dec, 4 runs each, load about 11): forearm jump 0.106–0.116 m against 0.105 m, and hands at 0.73 s (one check each run). Values vary between runs with the same code; the cause is not found (simulation is deterministic, so something outside it varies: clock, load or pack arrival). See B189. Reds on main too, so not a merge fault |
 | B215 | two failures under load, both green alone; nothing to do until they come back | Under load on this Mac, `proches` A8 ("jumeaux": no permanent pair of the same model, 4672 near pairs in 300 s) failed once with 100 % same model and hair, and `multi` failed once with its pack fetch aborted at join ("paquet absent", 0/0 controls). Both passed when run alone (`proches` 5 min 31 s lot-devx and 5 min 12 s on 7e97dcec; `multi` 86/86 in 6 min 44 s). Watch for a real fault if it comes back on a quiet machine |
 | B203 | merged into B231 (same cap, same script) | `nuit`'s frame cap (1.05) sits close to what software measures. Figures 23 Dec: 1.087 against a day control of 0.991 at load 12–16 (red), then 1.021 against 1.002 on lot-devx and 1.028 on 7e97dcec on a quieter run (green). A false red is still possible under load: count GPU work instead if it keeps happening. |
+| B297 | closed by T200 (24 Dec): the deck's shade is computed in the people's vertex shaders (`ombrePlateau`, `soleil.ts`; `lumiere.md`) | A person standing in the 2 m shadow of the concert deck is not shaded: the deck is painted after the people's shadow map, so that the singer on it stays in the sun (T118) |
 
 ### Triage of 22 Dec (T68): original rows, with what settled them
 

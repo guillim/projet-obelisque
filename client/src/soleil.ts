@@ -5,6 +5,7 @@
  *  dallage au soleil renvoie sa lumière sur les murs et le côté à l'ombre des gens). Un appoint plus faible (hémisphère 0,42,
  *  environnement 0,5) a été essayé : les visages à l'ombre et à contre-jour tombaient à 59–88 % de leur luminance d'avant.
  *  `T36` : les valeurs auxquelles le feuillage, la foule et la nuit avaient été réglés ; ils s'y rapportent encore. */
+import { STAGE } from '@shared/concert';
 export const JOUR = { soleil: 0xffe9c8, soleilI: 3.1, ciel: 0xc2d4f6, sol: 0xd0c0a0, hemiI: 0.5, env: 0.6 };
 export const T36 = { soleil: 0xffe9c8, soleilI: 2.7, ciel: 0xd0dcf2, sol: 0xa8946e, hemiI: 0.5, env: 0.6 };
 /** Couleur sRGB (0xrrggbb) en linéaire. */
@@ -57,6 +58,22 @@ export function glslTons(): string {
 /** Direction des ombres au sol (soleil d'ouest-sud-ouest, à 30° au-dessus de l'horizon : ombres longues) et allongement
  *  (longueur d'ombre par mètre de hauteur), en coordonnées de la simulation. */
 export const SH = { dx: 0.92, dy: 0.39, k: 1.7 };
+/** T200 (B297) — l'ombre du plateau du concert sur les personnes. Le plateau (1,2 m) est le seul volume bas sur lequel on se
+ *  tient : sa propre ombre n'est pas dans la couche que lisent les personnes (elle y mettrait à l'ombre la chanteuse, debout
+ *  dessus au soleil : T118). Elle est donc calculée, une boîte droite : un sommet sous le dessus du plateau est à l'ombre quand
+ *  le rayon qui monte de lui vers le soleil traverse l'emprise avant d'atteindre cette hauteur. Au-dessus du plateau, jamais.
+ *  Bords doux : pleine ombre quand le rayon parcourt `PLATEAU_BORD` m dans l'emprise, et sur les 10 cm sous le dessus.
+ *  `p` : nom du vec3 de la position du monde du sommet ; `soleil` : la part de soleil à réduire. Lignes scalaires (le test les
+ *  exécute), une vingtaine d'opérations par sommet, aucune lecture de texture, aucun uniforme. */
+export const PLATEAU_BORD = 0.4;
+export function ombrePlateau(p: string, soleil: string): string {
+  const f = (v: number) => v.toFixed(4), ox = SH.dx * SH.k, oy = SH.dy * SH.k, S = STAGE;
+  return `
+	float pdz = max( ${f(S.z)} - ${p}.y, 0.001 ), pix = - 1.0 / ( ${f(ox)} * pdz ), piz = 1.0 / ( ${f(oy)} * pdz );
+	float pa = ( ${f(S.x - S.hw)} - ${p}.x ) * pix, pb = ( ${f(S.x + S.hw)} - ${p}.x ) * pix, pc = ( ${f(-S.y - S.hh)} - ${p}.z ) * piz, pd = ( ${f(-S.y + S.hh)} - ${p}.z ) * piz;
+	float plateau = clamp( ( min( min( max( pa, pb ), max( pc, pd ) ), 1.0 ) - max( max( min( pa, pb ), min( pc, pd ) ), 0.0 ) ) * pdz * ${f(Math.hypot(ox, oy) / PLATEAU_BORD)}, 0.0, 1.0 ) * clamp( ( ${f(S.z - 0.02)} - ${p}.y ) * 10.0, 0.0, 1.0 );
+	${soleil} *= 1.0 - plateau;`;
+}
 /** L'ombre unique (T81) : ce qu'une ombre garde de la lumière du sol au soleil, par canal, en linéaire. Un gris froid à peine
  *  relevé par le ciel, le même pour l'ombre cuite, l'ombre dynamique et les taches (uniforme partagé : la nuit le change).
  *  Le rouge est tenu près du bleu : le pied de la courbe de tons (Neutral) retire à chaque canal une part du plus faible, ce qui
