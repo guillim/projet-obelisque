@@ -2,6 +2,7 @@
 import { retard, RETARD_DESCEND, RETARD_MONTE } from '@shared/diffusion';
 import { lecteur, type Lu } from '@shared/instantane';
 import { CAR_SLOTS, hoteLocal, PAGE_HOTE, PROTO, SERVEUR_PUBLIC, serveurSaitZones } from '@shared/proto';
+import { hypot } from '@shared/maths';
 
 // fy : hauteur au ballon cœur (T25), bh : 1 s'il tient le ballon
 export interface Remote { id: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number; vx?: number; vy?: number; cvx?: number; cvy?: number; cz?: number; cp?: number }   // cz, cp : sa voiture dans le looping, hauteur et cabré ; vx, vy : vitesse (m/s) entre les deux états encadrant l'instant rendu ; cvx, cvy : vitesse de sa voiture, portée par ses instantanés (dosage des chocs)
@@ -310,7 +311,7 @@ export function sampleRemotes(nowMs: number): Remote[] {
     let i = b.length - 1; while (i > 0 && b[i].at > t) i--;
     const a = b[i], c = b[Math.min(i + 1, b.length - 1)], r = q.vu;
     const k = c.at > a.at ? Math.max(0, Math.min(1.25, (t - a.at) / (c.at - a.at))) : 0, k1 = Math.min(1, k);
-    const jump = Math.hypot(c.x - a.x, c.y - a.y) > 12;   // montée / sortie de voiture : pas d'interpolation
+    const jump = hypot(c.x - a.x, c.y - a.y) > 12;   // montée / sortie de voiture : pas d'interpolation
     r.m = c.m; r.car = c.car; r.steer = c.steer; r.cvx = c.cvx; r.cvy = c.cvy; r.bh = c.bh;
     r.cz = jump ? c.cz : a.cz + (c.cz - a.cz) * k1; r.cp = jump ? c.cp : lerpAngle(a.cp, c.cp, k1);
     r.tilt = a.tilt + (c.tilt - a.tilt) * k1; r.z = a.z + (c.z - a.z) * k1; r.fy = a.fy + (c.fy - a.fy) * k1;

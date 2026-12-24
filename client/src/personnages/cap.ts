@@ -16,6 +16,7 @@
 import { ORDRE, type FabriqueCouche } from './couche';
 import { FIN_COUP } from './batte';
 import { sstep } from './squelette';
+import { hypot } from '@shared/maths';
 
 // LIBRE : 14 rad/s au pas, 18 en course (entre V_PAS et V_COURSE m/s, la plus grande de la vitesse lissée et de celle de la simulation) :
 // le demi-tour dessiné d'un sprint finit avec celui de la simulation, 0,40 s après le manche (0,53 s à 10 rad/s)
@@ -28,7 +29,7 @@ export const cap: FabriqueCouche = k => {
   return {
     etapes: [{ ordre: ORDRE.LISSAGE, run(c) {
       const { i, q, dt } = c;
-      const saut = Math.hypot(q.x - lx[i], q.y - ly[i]) > SAUT; lx[i] = q.x; ly[i] = q.y;
+      const saut = hypot(q.x - lx[i], q.y - ly[i]) > SAUT; lx[i] = q.x; ly[i] = q.y;
       const exact = c.fresh || saut || (q.tilt ?? 0) > 0 || (q.hang ?? 0) > 0;
       const geste = q.act !== undefined || q.ax !== undefined || !!q.hug || !!q.selfie || !!q.huddle || !!q.grimpe || (q.batteT ?? FIN_COUP) < FIN_COUP;
       if (exact) { rh[i] = q.h; vit[i] = 0; }

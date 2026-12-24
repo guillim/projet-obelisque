@@ -2,6 +2,7 @@
 // tire les poses de pied (d'après l'endroit de la foulée DESSINÉE, people.foulee) et les chutes (d'après le corps qui se
 // couche). Une seule règle pour tous. Rien n'est alloué par image.
 
+import { hypot } from '@shared/maths';
 /** Personnes dont on entend les pas en plus de moi : les plus proches qui marchent, à moins de PAS_PORTEE m. */
 export const PAS_AUTRES = 2, PAS_PORTEE = 12, CHUTE_PORTEE = 25;
 // Au-delà de ces bornes, ce n'est pas un déplacement : téléportation (m par image) ou pause (s entre deux images)
@@ -40,10 +41,10 @@ export function creerGuet(n: number, sorties: Sorties) {
     /** i : place de la personne ; foulee : 0..1 ; tilt : 0 debout → π/2 couché ; auSol : ses pieds portent (ni en l'air ni à
      *  terre) ; muet : sa chute a déjà son bruit (prise au sol) ; moi : ses pas s'entendent toujours. */
     voir(i: number, x: number, y: number, foulee: number, tilt: number, auSol: boolean, muet: boolean, moi: boolean): void {
-      const neuf = vu[i] !== image - 1, d = neuf ? 0 : Math.hypot(x - lx[i], y - ly[i]), saut = neuf || d > SAUT;
+      const neuf = vu[i] !== image - 1, d = neuf ? 0 : hypot(x - lx[i], y - ly[i]), saut = neuf || d > SAUT;
       const p0 = ph[i];
       vu[i] = image; lx[i] = x; ly[i] = y; ph[i] = foulee;
-      const loin = Math.hypot(x - ex, y - ey);
+      const loin = hypot(x - ex, y - ey);
       // Chute : on entend le corps arriver au sol (couché ET retombé), une fois, puis de nouveau seulement après un relevé
       if (saut) couche[i] = tilt > 0.6 || muet ? 1 : 0;
       else if (muet) couche[i] = 1;

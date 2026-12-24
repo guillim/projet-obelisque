@@ -3,6 +3,7 @@
 // Les particules vivent dans le vertex shader : le processeur n'écrit qu'à la naissance (tampon circulaire, un seul envoi).
 import * as THREE from 'three';
 import { surfaceAt } from '@shared/world';
+import { hypot } from '@shared/maths';
 
 export const PART_MAX = 144;
 const PAIRE = [0.8, -0.8], SEULE = [0];
@@ -105,7 +106,7 @@ void main() {
     car(key, s, dt, now, pat = 0) {   // pat : roues arrière qui patinent sur place (0 à 1, shared/drift.ts)
       let k = suivis.get(key);
       if (!k) { k = { x: s.x, y: s.y, evx: 0, evy: 0, av: 0, acc: 0, solT: -1e9, terre: false, reste: 0, mx: 1e9, my: 1e9 }; suivis.set(key, k); return; }
-      const saut = Math.hypot(s.x - k.x, s.y - k.y) > 3;
+      const saut = hypot(s.x - k.x, s.y - k.y) > 3;
       // La voiture conduite par un autre joueur arrive sans vitesse dans son état (main.ts la suit par sa position) : on la lit
       // alors sur son déplacement, lissé sur 0,1 s.
       let vx = s.vx, vy = s.vy;
@@ -125,7 +126,7 @@ void main() {
       const roule = k.terre && av > 6 ? Math.min(1, (av - 6) / 14) : 0;                                    // poussière soulevée hors chaussée
       const force = Math.max(pat, derape, freine * 0.75, demarre * 0.6, roule * 0.6);
       if (force <= 0) { k.reste = 0; return; }
-      if ((derape > 0 || freine > 0.5) && Math.hypot(s.x - k.mx, s.y - k.my) > 0.55) { k.mx = s.x; k.my = s.y; trace(s.x, s.y, s.h, Math.atan2(vy, vx), s.fin ? (derape > 0 ? -0.73 : 0.72) : 0); }
+      if ((derape > 0 || freine > 0.5) && hypot(s.x - k.mx, s.y - k.my) > 0.55) { k.mx = s.x; k.my = s.y; trace(s.x, s.y, s.h, Math.atan2(vy, vx), s.fin ? (derape > 0 ? -0.73 : 0.72) : 0); }
       k.reste += dt * (9 + 24 * force + 22 * pat);
       for (let n = 0; k.reste >= 1 && n < 2; n++) {
         k.reste -= 1;

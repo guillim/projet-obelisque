@@ -29,6 +29,7 @@ import { envoyerLignes } from './envoi';
 import { MOTIF_JOUEUR, TENUE_GLSL, corpsMotif, coupeSecours, grainePromeneur, graineTenue, mesurerMotif, motifDe } from './motifs';
 import { DEGAGE_S, PRISE_S, accessoires } from './accessoires';
 import { CHARGE_D, CRANS, cranDe, reglage, suivre, type Reglage } from './charge';
+import { hypot } from '@shared/maths';
 
 /** Foule du concert (T24) : spectateurs dessinés au niveau « foule » (tools/humans/foule.mjs), poses tirées d'images de boucles précalculées. */
 export interface CrowdMesh {
@@ -542,7 +543,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       for (const pm of meshes) for (const m of pm) m.im.count = 0;
       let ns = 0, nc = 0;
       if (cx !== undefined && cz !== undefined) for (let i = 0; i < n; i++) {
-        const r = vis[i] ? Math.hypot(px[i] - cx, pz[i] - cz) : 1e9, d = prio[i] && r < LOD_DIST ? -1 : r - (wasNear[i] ? NEAR_KEEP : 0);
+        const r = vis[i] ? hypot(px[i] - cx, pz[i] - cz) : 1e9, d = prio[i] && r < LOD_DIST ? -1 : r - (wasNear[i] ? NEAR_KEEP : 0);
         nearD[i] = d;
       }
       // Pose.loin : jamais au niveau proche, et hors du compte de NEAR_MAX
@@ -559,7 +560,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       // le cran suit ce nombre avec sa marge, le niveau montré suit le cran à vitesse bornée (d'un coup après un saut de l'horloge,
       // inchangé quand la même image est redessinée)
       if (cx !== undefined && cz !== undefined) { let nv = 0;
-        for (let i = 0; i < n; i++) if (vis[i] && genre[i] !== GENRE_FOULE && Math.hypot(px[i] - cx, pz[i] - cz) < CHARGE_D && (!cam || frustum.intersectsSphere(sphere.set(V3.set(px[i], 0.9 + lf[i], pz[i]), 1.4)))) nv++;
+        for (let i = 0; i < n; i++) if (vis[i] && genre[i] !== GENRE_FOULE && hypot(px[i] - cx, pz[i] - cz) < CHARGE_D && (!cam || frustum.intersectsSphere(sphere.set(V3.set(px[i], 0.9 + lf[i], pz[i]), 1.4)))) nv++;
         const dtc = horloge - chargeT; chargeT = horloge;
         charge.n = nv; charge.cran = charge.on ? cranDe(nv, charge.cran) : 0;
         if (dtc !== 0) charge.niv = dtc > 0 && dtc < 0.5 ? suivre(charge.niv, charge.cran, dtc) : charge.cran;
@@ -583,7 +584,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         for (let i = 0; i < n; i++) { const e = cible(i); if (eff[i] === e) { attDep[i] = -1; continue; }
           if (toutEchanger || horsChamp(i)) { eff[i] = e; lastT[i] = -1e9; attDep[i] = -1; continue; }
           attente = true; if (!cam) continue;
-          const d = Math.hypot(px[i] - cam.position.x, pz[i] - cam.position.z);
+          const d = hypot(px[i] - cam.position.x, pz[i] - cam.position.z);
           if (d > SWAP_DIST) { attDep[i] = -1; if (d > dLoin) { dLoin = d; loin = i; } continue; }
           if (attDep[i] < 0 || attDep[i] > lastT[i]) attDep[i] = lastT[i];
           const rang = (genre[i] === GENRE_JOUEUR ? 0 : 1000) + d;
@@ -603,9 +604,9 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           if (genre[i] === GENRE_JOUEUR) m.bas?.setXYZ(k, JEAN[0], JEAN[1], JEAN[2]); else m.bas?.setXYZ(k, -1, 0, 0);
           m.chev?.setXYZW(k, -1, 0, 0, 1); m.motif?.setW(k, genre[i] === GENRE_JOUEUR ? MOTIF_JOUEUR : 0); }
         // paupières des modèles du paquet (niveau proche) : le clignement de visage.ts, effacé avant la distance de coupure
-        if (m.bas) m.bas.setW(k, lvl > 0 ? 0 : exw[i * 4] * (cx === undefined || cz === undefined ? 1 : 1 - sstep(EX_FADE[0], EX_FADE[1], Math.hypot(px[i] - cx, pz[i] - cz))));
+        if (m.bas) m.bas.setW(k, lvl > 0 ? 0 : exw[i * 4] * (cx === undefined || cz === undefined ? 1 : 1 - sstep(EX_FADE[0], EX_FADE[1], hypot(px[i] - cx, pz[i] - cz))));
         if (m.ex) {   // niveau proche : expressions et regard, effacés avant la distance de coupure
-          const f = cx === undefined || cz === undefined ? 1 : 1 - sstep(EX_FADE[0], EX_FADE[1], Math.hypot(px[i] - cx, pz[i] - cz));
+          const f = cx === undefined || cz === undefined ? 1 : 1 - sstep(EX_FADE[0], EX_FADE[1], hypot(px[i] - cx, pz[i] - cz));
           m.ex.setXYZW(k, exw[i * 4] * f, exw[i * 4 + 1] * f, exw[i * 4 + 2] * f, exw[i * 4 + 3] * f);
           m.data[k * ROW + NB * 12] = -Math.sin(gaze[i]) * GAZE_U * f;
         }
@@ -614,7 +615,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         if (!vis[i]) continue;
         const far = cx === undefined || cz === undefined ? false : !(nearD[i] < LOD_DIST && nearD[i] <= lim);
         wasNear[i] = far ? 0 : 1;
-        const lvl = !far ? 0 : Math.hypot(px[i] - cx!, pz[i] - cz!) > (crowd[i] === 2 ? LOIN_FAR * allege.moyen - (wasFar[i] ? LOIN_KEEP : 0) : (eff[i] >= PROFILE_COUNT ? FAR_PAQUET : FAR_DIST) * allege.tiers - (wasFar[i] ? FAR_KEEP : 0)) ? 2 : 1; wasFar[i] = lvl === 2 ? 1 : 0;
+        const lvl = !far ? 0 : hypot(px[i] - cx!, pz[i] - cz!) > (crowd[i] === 2 ? LOIN_FAR * allege.moyen - (wasFar[i] ? LOIN_KEEP : 0) : (eff[i] >= PROFILE_COUNT ? FAR_PAQUET : FAR_DIST) * allege.tiers - (wasFar[i] ? FAR_KEEP : 0)) ? 2 : 1; wasFar[i] = lvl === 2 ? 1 : 0;
         // Tache d'ombre (T36) : qui porte une ombre dynamique (niveau proche, ombre non coupée par le garde-fou) ne garde qu'un
         // contact doux sous les pieds (T45 : disque estompé, plus large et plus sombre au centre que l'ancienne ellipse franche) ; les autres une tache allongée à l'opposé du soleil, de leur hauteur × l'allongement des ombres
         // (plus courte couchés, décalée quand ils sont en l'air sous un ballon).
@@ -627,7 +628,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         if (fondu && fondu.i === i && fondu.pret && fondu.t0 >= 0) { const t = Math.min(0.999, Math.max(0.001, (lastT[i] - fondu.t0) / FONDU_S));
           ajouter(i, eff[i], lvl, mats, i * NB * 12, t); ajouter(i, fondu.e, lvl, mats2, 0, -t); }
         else ajouter(i, eff[i], lvl, mats, i * NB * 12, 0);
-        if (eff[i] >= PROFILE_COUNT) { const g = graine(i); if (g >= 0) objets.poser(eff[i] - PROFILE_COUNT, g, mats, i * NB * 12, cam ? Math.hypot(px[i] - cam.position.x, pz[i] - cam.position.z) : cx !== undefined && cz !== undefined ? Math.hypot(px[i] - cx, pz[i] - cz) : 0, accK[i], tenRang[i] >= 0); }
+        if (eff[i] >= PROFILE_COUNT) { const g = graine(i); if (g >= 0) objets.poser(eff[i] - PROFILE_COUNT, g, mats, i * NB * 12, cam ? hypot(px[i] - cam.position.x, pz[i] - cam.position.z) : cx !== undefined && cz !== undefined ? hypot(px[i] - cx, pz[i] - cz) : 0, accK[i], tenRang[i] >= 0); }
       }
       objets.fin();
       // le matériau à trame seulement sur les maillages qui portent le fondu : le reste du temps, aucun rejet de pixels en plus

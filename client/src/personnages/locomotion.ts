@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { B, CLIPS, LOOPC, AX, eul, sstep, tourner } from './squelette';
 import { alea, creerMaintiens } from './maintiens';
 import { ORDRE, type FabriqueCouche } from './couche';
+import { hypot } from '@shared/maths';
 
 // Phases du cycle de pas où les deux pieds sont côte à côte (mesurées sur « marche ») : un arrêt finit là, un départ en part
 const STEP_REST = [0.25, 0.75];
@@ -47,7 +48,7 @@ export const locomotion: FabriqueCouche = k => {
       { ordre: ORDRE.LISSAGE, run(c) {
         const { i, q, dt, fresh } = c;
         // Distance parcourue depuis la dernière image de cette personne
-        dist = Math.hypot(q.x - lx[i], q.y - ly[i]); if (fresh || dist > 1.5) dist = 0;
+        dist = hypot(q.x - lx[i], q.y - ly[i]); if (fresh || dist > 1.5) dist = 0;
         if ((q.x - lx[i]) * Math.cos(q.h) + (q.y - ly[i]) * Math.sin(q.h) < -0.5 * dist) dist = -dist;   // repoussé en arrière : le cycle de pas se joue à l'envers
         lx[i] = q.x; ly[i] = q.y;
         if (fresh) { if (libre[i]) cyc[i] = alea(i, 3); libre[i] = 1; }

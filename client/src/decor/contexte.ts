@@ -7,6 +7,7 @@ import { vcMetal } from '../ornements';
 import type { stageGeo } from '../concert';
 import type { Groundmaps } from './sol-texture';
 import type { PalaisMat } from './palais';
+import { hypot } from '@shared/maths';
 
 /** Une pièce du décor : construit sa part de la place dans `d.scene`. */
 export type Piece = (d: Decor) => void;
@@ -40,8 +41,8 @@ export class Decor {
     this.scene.add(a, b); if (cols) { a.setColorAt(0, cols[0]); b.setColorAt(0, cols[0]); }
     // tri hors champ (revue T7) : sphère englobante des seules instances affichées, recalculée à chaque réaffectation
     const xy = ms.map(m => { p.setFromMatrixPosition(m); return [p.x, -p.z]; });
-    const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py;
-      let n = 0, k = 0; ms.forEach((m, i) => { const [o, j] = Math.hypot(xy[i][0] - px, xy[i][1] - py) < R ? [a, n++] : [b, k++]; o.setMatrixAt(j, m); if (cols) o.setColorAt(j, cols[i]); });
+    const f = (px: number, py: number) => { if (hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py;
+      let n = 0, k = 0; ms.forEach((m, i) => { const [o, j] = hypot(xy[i][0] - px, xy[i][1] - py) < R ? [a, n++] : [b, k++]; o.setMatrixAt(j, m); if (cols) o.setColorAt(j, cols[i]); });
       a.count = n; b.count = k; a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true;
       if (cols) a.instanceColor!.needsUpdate = b.instanceColor!.needsUpdate = true;
       a.computeBoundingSphere(); b.computeBoundingSphere(); };
