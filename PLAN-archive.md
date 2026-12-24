@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T202 (24 déc., branche `t202-surplace`) : plus personne ne marche sur place (bord de zone, file, porte du camion) ; on freine avant le bord d'une zone à l'allure ordinaire ; restent B457 et B458
 - T210 (24 déc.) : horizon : les buttes vertes à facettes deviennent des arbres (images de T141), chevaux de Marly et chevaux ailés sculptés par le code, à reprendre (B470)
 - B480 (24 déc.) : `alloc-nuit` ne dépasse plus son délai quand la machine est chargée (il rougissait des PR au hasard) ; `esbuild` du serveur en 0.28, serveur construit identique à l'octet près
 - T94 (24 déc.) : écran de chargement peint dès les premiers octets de la page, fondu sur l'accueil, message et RECHARGER si le jeu ne démarre pas ; pas vu sur iPhone
@@ -162,6 +163,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 24 déc. : T202, relu puis seconde passe (freinage au bord, suiveurs, deux personnes dans le camion) ; `--fast` seulement, aucun test de rendu, rien sur iPhone.
 - 24 déc. — builder-gameplay — T186 relue, seconde passe faite, prête à fusionner (`t186-promeneurs`) : B360 retiré, sortie du camion corrigée dans l'ordre du jeu, plus personne pris dans sa zone ; `--fast` seulement, aucun test de rendu, rien sur iPhone.
 - 24 Dec — builder-gameplay — T186 to review: B319, B360, B415, B414, B411 (jeu/) done, B397 not reproduced.
 - 24 déc. — builder-visual — T185 relue, dernière passe faite, prête à fusionner (`t185-voitures`) : pare-brise intermédiaire à contre-jour ramené vers celui du niveau proche, une seule ombre par voiture (plus de double ombre à 21–24 m en travers du soleil, tache hors de la place), débris et taches gardés hors de la place, essais sur la vraie flotte (15 mutations vues rouges) ; `--fast` seulement, aucun test de rendu, rien sur iPhone ; B412 et B141 restent.
@@ -276,6 +278,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T202 | **Nobody walks or runs on the spot** (follow-up of the T186 review; ordinary walking unchanged): zone edges, way to the queue, truck door. B433 and B434 closed | done | builder | branch `t202-surplace`. Reviewed; second pass: people brake before an edge, a follower keeps his leader's pace, two people in the truck no longer block each other. Left: B457, B458. No rendering test, nothing on iPhone |
 | T94 | **Loading screen from the page's first bytes** (owner, 23 Dec: a dark screen before the start screen is "a little bit strange"; 24 Dec: "Please finish it") | done | builder-visual (`t94-fin`) | Merged by PR #74 (24 Dec). Page +3,879 bytes (3,318,992). First paint 4.8 s → 0.05 s at 700 KB/s (software rendering). Seen once in the game: loading, fade, start, early JOUER, portrait, no WebGL, cut page. Not verified: iPhone or any WebKit, a host that sends the page in one piece; no rendering test run. PROGRESS T94 |
 | T195 | **Zones: fixes after the review of T190** (nothing teleports or vanishes in view; closing prompt; server recall out of view; hub couplings checked; walkers' grid over the zone; loading times on the default page) | done | builder | branch `t195-zones-corrections`. Fixed and tested: 1, 2, 3, 4, 5, 7 (rules in `zones.md`). **Not fixed: 6**, the square's picture of the street did change (sky through the Saint-Honoré crossing and beside the temple, seen near the axis): far walls to add. Default page: exit can open 8.6 s after start (13.5 s at 10 Mbit/s); before that a still arm, no cue (B448, owner). Not re-measured: approach to open. Not run: `regression`, `multi`, full suite; no iPhone |
 | T186 | **Pedestrians and collisions, backlog lot 2** (owner, 24 Dec: "continue to do all the backlog"): B319 wedged behind a pavilion, B360 way home over the roadway, B415 lying head in a stopped car, B414 drawn plinths, B397 hug beside the single-seater, B411 `Math.hypot` | done | builder-gameplay | branch `t186-promeneurs`: B319, B415, B414, B411 (`jeu/` only) done; B360 tried and set aside; B397 not reproduced, still open; B433, B434 opened. Reviewed, second pass done. No rendering test, no iPhone |
@@ -389,6 +392,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B433 (24 déc., T202) : réglé. Vers la file, on renonce après 8 s sans se rapprocher ; la nuit, personne n'est appelé à travers le cube ou une pièce ; un but retenu au bord est lâché ; `t202.test.ts`.
+- B434 (24 déc., T202) : réglé. Le suiveur retenu au bord s'arrête, tourné vers son meneur, et repart ; `t202.test.ts`.
 - B448 (T196, 24 Dec.) : became T196, the exit no longer waits for the photo and people packs.
 - B360 (24 déc., T186) : essayé puis écarté. Un chemin qui évite la chaussée ne change pas le temps passé dessus (1 010 contre 1 000 piétons-secondes) et coûte en fluidité (pas le plus lent avec recherche 51,6 ms contre 13,1 ; médiane à chaud 4,3 contre 3,3) ; il rendait aussi un trajet dépendant des recherches d'avant (186 sur 400).
 - B432 (24 déc., T186) : fermé, pas voulu. Dévier le retour ordinaire changerait la façon de marcher des promeneurs.

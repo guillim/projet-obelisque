@@ -23,7 +23,10 @@ export function suitMeneur(peds: Ped[], p: Ped, speed: number): typeof SUIT {
   if (surChaussee(s.x, s.y) && !surChaussee(L.st.x, L.st.y)) { const z = PED_ZONES[L.zone]; lx = Math.max(z[0], Math.min(z[1], lx)); ly = Math.max(z[2], Math.min(z[3], ly)); }
   let dx = lx - s.x, dy = ly - s.y; const e = det.hypot(dx, dy);
   SUIT.fh = NaN;
-  if (e < 0.25) { dx = dy = 0; if (L.wait > 0 && det.hypot(L.st.vx, L.st.vy) < 0.3) SUIT.fh = det.atan2(L.st.y - s.y, L.st.x - s.x); } else { dx /= e; dy /= e; speed = Math.min(2.6, Math.max(0.6, det.hypot(L.st.vx, L.st.vy) + e * 0.8)); }   // loin de lui (après une poursuite), à toute distance (aucun seuil) : il le rejoint, au petit trot s'il est loin
+  const vL = det.hypot(L.st.vx, L.st.vy);
+  if (e >= 0.25) { dx /= e; dy /= e; speed = Math.min(2.6, Math.max(0.6, vL + e * 0.8)); }   // loin de lui (après une poursuite), à toute distance (aucun seuil) : il le rejoint, au petit trot s'il est loin
+  else if (vL > 0.1) { dx = L.st.vx / vL; dy = L.st.vy / vL; speed = vL; }                     // à sa place : à l'allure du meneur, même lente (contre un obstacle) ; arrêté puis relancé, il piétinait trois fois par seconde (T202)
+  else { dx = dy = 0; if (L.wait > 0) SUIT.fh = det.atan2(L.st.y - s.y, L.st.x - s.x); }
   SUIT.dx = dx; SUIT.dy = dy; SUIT.speed = speed; return SUIT;
 }
 
