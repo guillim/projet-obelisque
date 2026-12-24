@@ -23,7 +23,7 @@ import { BAL_PED_CD, BAL_REACH_Z, BAL_RESPAWN, BALLOON_SPOTS } from '../shared/b
 
 const PORT = Number(process.env.PORT ?? 2567);
 
-interface Player { room: Room; vu: number; actif: number; ax: number; ay: number; id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; fy: number; bh: number; balCd: number; balT: number; grCd: number; hitCd: number; boomCd: number; batCd: number; batG: number; vol: number; vx: number; vy: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; guardCd: number; kickCd: number; stagT: number; emo: { last: number }; duoTo: number; duoT0: number; duoPe: number; duoUntil: number; fr: Map<number, Friend>; hitBy: Map<number, HitMark>; hits: Map<number, number> }
+interface Player { room: Room; cz: number; cp: number; vu: number; actif: number; ax: number; ay: number; id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; fy: number; bh: number; balCd: number; balT: number; grCd: number; hitCd: number; boomCd: number; batCd: number; batG: number; vol: number; vx: number; vy: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; guardCd: number; kickCd: number; stagT: number; emo: { last: number }; duoTo: number; duoT0: number; duoPe: number; duoUntil: number; fr: Map<number, Friend>; hitBy: Map<number, HitMark>; hits: Map<number, number> }
 // T22 : un ami (promeneur i) de ce joueur, d'après le relais du câlin (npc k 5) : dernière position relayée (st.fp), ses délais à lui (s), comme tout attaquant
 interface Friend { x: number; y: number; ms: number; pcd: number; kcd: number; takeCd: number; safe: number; on: number; onT: number }
 // Qui a frappé ce joueur (id → instant en ms, et s'il l'avait provoqué : lui-même avait frappé l'agresseur dans les FRIEND_PROVOKED s)
@@ -452,7 +452,7 @@ function entre(ws: WebSocket): Player | undefined {
   const room = pickRoom();
   if (!room) return;
   const now = Date.now();
-  const p: Player = { room, vu: now, actif: now, ax: 0, ay: 0, id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, fy: 0, bh: 0, balCd: 0, balT: -1e12, grCd: 0, hitCd: 0, boomCd: 0, batCd: 0, batG: 0, vol: -1e12, vx: 0, vy: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0, guardCd: 0, kickCd: 0, stagT: 0, emo: { last: -1e9 }, duoTo: -1, duoT0: 0, duoPe: -1, duoUntil: 0, fr: new Map(), hitBy: new Map(), hits: new Map() };
+  const p: Player = { room, cz: 0, cp: 0, vu: now, actif: now, ax: 0, ay: 0, id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, fy: 0, bh: 0, balCd: 0, balT: -1e12, grCd: 0, hitCd: 0, boomCd: 0, batCd: 0, batG: 0, vol: -1e12, vx: 0, vy: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0, guardCd: 0, kickCd: 0, stagT: 0, emo: { last: -1e9 }, duoTo: -1, duoT0: 0, duoPe: -1, duoUntil: 0, fr: new Map(), hitBy: new Map(), hits: new Map() };
   room.players.set(p.id, p);
   return p;
 }
