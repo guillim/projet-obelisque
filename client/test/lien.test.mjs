@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { CAR_SPAWNS, PAGE_URL, PROTO } from '@shared/proto';
 import { envoyer, LIMITES } from '../../server/garde';
 import { banc, jusqua, sleep, st } from './lien-outils.mjs';
@@ -192,7 +193,8 @@ describe.concurrent('serveur seul sur internet', { timeout: 90_000 }, () => {
   it('déluge dans les limites pendant 10 s : la mémoire et ce que reçoit un joueur honnête restent stables', async () => {
     const s = await serveur(), temoin = await phone(s), mech = [];
     for (let k = 0; k < 11; k++) mech.push(await phone(s));
-    const rss = () => +/VmRSS:\s+(\d+)/.exec(fs.readFileSync(`/proc/${s.p.pid}/status`, 'utf8'))[1] / 1024;
+    // mémoire résidente du serveur en Mio : `ps` la donne en Kio sur Linux comme sur macOS, qui n'a pas /proc
+    const rss = () => +execFileSync('ps', ['-o', 'rss=', '-p', String(s.p.pid)]) / 1024;
     for (const q of mech) q.send(st(5, 5));
     await sleep(500);
     const r0 = rss(), n0 = temoin.l.length, t0 = Date.now();
