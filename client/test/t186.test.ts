@@ -2,7 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { voituresSurCorps } from '../../shared/contacts';
 import { ecartV, makeCar, rayonV } from '../../shared/car';
-import { depart } from '../../shared/gisant';
+import { degage, depart } from '../../shared/gisant';
+import { STATICS, type BoxShape } from '../../shared/world';
+// @ts-expect-error module Node, absent des types du client
+import { readFileSync } from 'node:fs';
 import { makePeds, stepPeds } from '../../shared/peds';
 
 const DT = 1 / 60;
@@ -52,5 +55,23 @@ describe('corps couché contre une voiture arrêtée (B415)', () => {
       max = Math.max(max, Math.hypot(c.p.st.x - x, c.p.st.y - y));
     }
     expect(c.p.tilt).toBe(0); expect(max).toBeLessThan(0.03);
+  });
+});
+
+describe('corps couché contre un pavillon (B414)', () => {
+  // la demi-largeur du socle dessiné, relue dans le décor
+  const SOCLE = +/mouluresCarrees\(\[\[([\d.]+), 0\]/.exec(readFileSync(new URL('../src/decor/monuments.ts', import.meta.url), 'utf8'))![1];
+  it('la tête reste hors du socle dessiné, plus large que l\'emprise, sur les huit', () => {
+    const pavillons = STATICS.filter(s => s.tag === 'pavilion') as BoxShape[];
+    expect(pavillons.length).toBe(8); expect(SOCLE).toBeGreaterThan(pavillons[0].hw);
+    for (const b of pavillons) {
+      // sur le dos devant la face côté obélisque, la tête vers la pierre
+      const h = Math.atan2(b.sa!, b.ca!), p = makePeds(1)[0];
+      Object.assign(p.st, { x: b.x + b.ca! * (b.hw + 0.9), y: b.y + b.sa! * (b.hw + 0.9), h, vx: 0, vy: 0 });
+      p.tilt = Math.PI / 2; p.down = 30; p.spin = h; p.duo = 0; p.z = p.vz = 0;
+      for (let n = 0; n < 3 / DT; n++) { depart(p); degage(p, undefined, DT); }
+      const jeu = (p.st.x - b.x) * b.ca! + (p.st.y - b.y) * b.sa! - (TETE + CRANE) - SOCLE;
+      expect(jeu).toBeGreaterThan(-0.02); expect(jeu).toBeLessThan(0.15);
+    }
   });
 });
