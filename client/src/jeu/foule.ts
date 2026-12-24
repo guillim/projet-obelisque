@@ -1,4 +1,5 @@
 // Foule du concert et personnes d'ambiance (T24, T39) : poussées par tous les corps, spectateurs promus le temps d'une action.
+import { hypot } from '@shared/maths';
 import { CAR_OFF, CAR_R, carVsCircle, ecartV, rayonV } from '@shared/car';
 import { makeWalker, WALKER_R } from '@shared/walker';
 import { BODY_R, knockPed, makeBody, type PedGo } from '@shared/peds';
@@ -54,7 +55,7 @@ const promoGos: PedGo[] = Array.from({ length: PROMO_N }, () => ({ dx: 0, dy: 0,
 export function promoGo(): void {
   for (let k = 0; k < PROMO_N; k++) {
     const i = promo[k], p = PED_AMB + k; if (i < 0) continue;
-    const q = peds[p], m = minds[p], s = q.st, hx = crowd.hx[i], hy = crowd.hy[i], d = Math.hypot(hx - s.x, hy - s.y);
+    const q = peds[p], m = minds[p], s = q.st, hx = crowd.hx[i], hy = crowd.hy[i], d = hypot(hx - s.x, hy - s.y);
     const calm = pedGo[p] === null && q.down <= 0 && q.stag <= 0 && q.tk === 0 && q.lull <= 0 && q.tilt === 0 && q.lg.dur === 0 && q.lock <= 0 && m.fr <= 0 && m.mode === M_IDLE && !flying(q.fly);
     promoCalm[k] = calm ? promoCalm[k] + DT : 0;
     if (pedGo[p] || absents.has(i)) continue;   // sa place est prise par ce monde : il flâne comme un promeneur jusqu'au retour
@@ -75,7 +76,7 @@ const specStatics = STATICS.filter(q => nearBox(q.x, q.y, 8)), specProps = world
 function specCollide(pt: { x: number; y: number }): void {
   const conc = nearBox(pt.x, pt.y, 2);   // hors du concert (foule d'ambiance, T39) : tout le décor et tout le mobilier
   for (const q of conc ? specStatics : STATICS) {
-    if (q.kind === 'circle') { const dx = pt.x - q.x, dy = pt.y - q.y, d = Math.hypot(dx, dy), r = q.r + SPEC_R; if (d < r && d > 1e-6) { pt.x = q.x + dx / d * r; pt.y = q.y + dy / d * r; } continue; }
+    if (q.kind === 'circle') { const dx = pt.x - q.x, dy = pt.y - q.y, d = hypot(dx, dy), r = q.r + SPEC_R; if (d < r && d > 1e-6) { pt.x = q.x + dx / d * r; pt.y = q.y + dy / d * r; } continue; }
     const u = boxU(q, pt.x, pt.y), w = boxV(q, pt.x, pt.y), ex = q.hw + SPEC_R - Math.abs(u), ey = q.hh + SPEC_R - Math.abs(w); if (ex <= 0 || ey <= 0) continue;
     const du = ex < ey ? Math.sign(u || 1) * ex : 0, dv = ex < ey ? 0 : Math.sign(w || 1) * ey;
     pt.x += turnX(q, du, dv); pt.y += turnY(q, du, dv);
@@ -87,9 +88,9 @@ function specCollide(pt: { x: number; y: number }): void {
 // marcheurs d'ambiance vont au pas, leur rayon ne change pas.
 export function someoneNear(x: number, y: number, r: number, vite = false): boolean {
   const R = vite ? r + 6 : r;
-  for (let i = 0; i < PED_N; i++) { const q = pedSt[i]; if (shown(i) && Math.abs(q.x - x) < R && Math.hypot(q.x - x, q.y - y) < (vite ? r + fleeBonus(Math.hypot(q.vx, q.vy)) : r)) return true; }
-  for (const q of remotes) if ((vite || q.m !== 1) && Math.hypot(q.x - x, q.y - y) < (vite ? r + fleeBonus(Math.hypot(q.vx ?? 0, q.vy ?? 0)) : r)) return true;
-  if (nearCrowd(crowd, x, y, r)) for (let i = SPEC_N; i < crowd.n; i++) if (!specSkip(i) && Math.abs(specPos[i].x - x) < r && Math.hypot(specPos[i].x - x, specPos[i].y - y) < r) return true;
+  for (let i = 0; i < PED_N; i++) { const q = pedSt[i]; if (shown(i) && Math.abs(q.x - x) < R && hypot(q.x - x, q.y - y) < (vite ? r + fleeBonus(hypot(q.vx, q.vy)) : r)) return true; }
+  for (const q of remotes) if ((vite || q.m !== 1) && hypot(q.x - x, q.y - y) < (vite ? r + fleeBonus(hypot(q.vx ?? 0, q.vy ?? 0)) : r)) return true;
+  if (nearCrowd(crowd, x, y, r)) for (let i = SPEC_N; i < crowd.n; i++) if (!specSkip(i) && Math.abs(specPos[i].x - x) < r && hypot(specPos[i].x - x, specPos[i].y - y) < r) return true;
   return false;
 }
 // Bagarres que la foule remarque (B43) : quiconque titube ou est au sol, promeneur, spectateur sorti, moi ; un autre joueur au sol
@@ -114,7 +115,7 @@ export function stepConcert(): void {
   // Ma voiture lancée renverse qui elle touche (comme un promeneur : il sort de la foule et tombe), au plus autant que de places de réserve ;
   // les autres sont écartés. Chaque choc la freine un peu.
   if (mode === 'car') {
-    const ps = cars[driving].s, sp = Math.hypot(ps.vx, ps.vy);
+    const ps = cars[driving].s, sp = hypot(ps.vx, ps.vy);
     if (sp > 1.6 && nearCrowd(crowd, ps.x, ps.y, CAR_OFF + CAR_R)) for (let i = 0; i < crowd.n; i++) {
       if (specSkip(i) || Math.abs(specPos[i].x - ps.x) > 4 || Math.abs(specPos[i].y - ps.y) > 4 || carVsCircle(ps, carCfg, specPos[i].x, specPos[i].y, SPEC_R, false) < 0) continue;
       const p = promote(i); if (p < 0) break;

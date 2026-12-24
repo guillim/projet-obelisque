@@ -1,4 +1,5 @@
 // Modes à pied / en voiture : entrer, sortir, prendre une voiture de la circulation.
+import { hypot } from '@shared/maths';
 import { ai, aiColor, aiModel, body, cars, carSrc, fade, fleetColors, fleetModels, meBody, minds, PED_N, pedSt, TEST, TOUCH_MS, walker, world, wPrev } from './monde';
 import { makeCar, type CarState } from '@shared/car';
 import { pickSpare } from '@shared/proto';
@@ -28,9 +29,9 @@ function withFade(fn: () => void): void {
 function blocked(x: number, y: number): boolean {
   if (Math.abs(x) > WORLD.halfW - 1 || Math.abs(y) > WORLD.halfH - 1) return true;
   for (const sh of STATICS) {
-    if (sh.kind === 'circle' ? Math.hypot(x - sh.x, y - sh.y) < sh.r + WALKER_R : Math.abs(boxU(sh, x, y)) < sh.hw + WALKER_R && Math.abs(boxV(sh, x, y)) < sh.hh + WALKER_R) return true;
+    if (sh.kind === 'circle' ? hypot(x - sh.x, y - sh.y) < sh.r + WALKER_R : Math.abs(boxU(sh, x, y)) < sh.hw + WALKER_R && Math.abs(boxV(sh, x, y)) < sh.hh + WALKER_R) return true;
   }
-  return cars.some((c, i) => i !== driving && Math.hypot(x - c.s.x, y - c.s.y) < 2.6);
+  return cars.some((c, i) => i !== driving && hypot(x - c.s.x, y - c.s.y) < 2.6);
 }
 export const carFree = (i: number) => !net.online || net.carOwner[i] === -1;
 export const myState = () => mode === 'car'

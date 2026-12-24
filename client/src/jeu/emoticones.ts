@@ -1,4 +1,5 @@
 // Émoticônes (T23) : bulles au-dessus des têtes, réactions des promeneurs, relais réseau.
+import { hypot } from '@shared/maths';
 import { free } from '@shared/actor';
 import { buildEmotes, initEmoteWheel } from '../emotes';
 import { emoteAllowed, emoteId, npcEmote, selfieBoitier, selfieEtape, EMOTE_MS, EMOTE_NEAR, EV_HUGGED, EV_SAW, E_SELFIE, SELFIE_BAISSE, SELFIE_LEVE, SELFIE_RANGE } from '@shared/emote';
@@ -75,7 +76,7 @@ export function npcReact(key: number, ev: number): void { npcSay(key, npcEmote(e
 // Un joueur fait un émoji en (x, y) : un ou deux personnages proches répondent peut-être
 function npcHear(x: number, y: number, e: number): void {
   let n = 0;
-  const near = (px: number, py: number) => Math.hypot(px - x, py - y) < EMOTE_NEAR;
+  const near = (px: number, py: number) => hypot(px - x, py - y) < EMOTE_NEAR;
   for (let i = 0; i < PED_N && n < 2; i++) if (shown(i) && near(pedSt[i].x, pedSt[i].y) && free(peds[i])) { const a = npcEmote(EV_SAW, emoRnd, e); if (a >= 0) { npcSay(PEDK(i), a, 600 + emoRnd() * 800, true); n++; } }
 }
 // Mon émoji : limite d'un par seconde (comme le serveur), affiché tout de suite chez moi

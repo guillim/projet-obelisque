@@ -1,4 +1,5 @@
 // Pas de simulation (1/60 s) et envoi réseau.
+import { hypot } from '@shared/maths';
 import { huggable, stepNpcs } from './pnj';
 import { carVsCircle, carVsProps, collideCars, heurt, IDLE_INPUT, makeCar, stepCar } from '@shared/car';
 import { stepLap } from '@shared/lap';
@@ -70,7 +71,7 @@ export function step(): void {
   stepEpaves();
   const meS = mode === 'car' ? cars[driving].s : walker;
   for (let i = 0; i < AI_N; i++) if (ai[i].blocked > 2.2 && nowMs > honkAt[i]) {   // une voiture bloquée s'impatiente
-    honkAt[i] = nowMs + 3500 + i * 150; honk(Math.max(0, 1 - Math.hypot(ai[i].st.x - meS.x, ai[i].st.y - meS.y) / 60), 0.9 + (i % 5) * 0.06);
+    honkAt[i] = nowMs + 3500 + i * 150; honk(Math.max(0, 1 - hypot(ai[i].st.x - meS.x, ai[i].st.y - meS.y) / 60), 0.9 + (i % 5) * 0.06);
   }
   avoid.length = 0; avoid.push({ x: meS.x, y: meS.y, fast: mode === 'car' && Math.abs(cars[driving].s.vf) > 2, gisant: mode === 'foot' && (meBody.down > 0 || aloft(meBody.fly)) });
   for (const r of remotes) avoid.push({ x: r.x, y: r.y, fast: r.m === 1, gisant: r.m === 0 && (r.tilt > 0.3 || r.fy > BAL_REACH_Z) });
@@ -137,13 +138,13 @@ export function step(): void {
       const a = ai[k], v = heurteAuto(ps, a.st, carCfg);
       if (v > 0) { a.v *= 0.6; crash(driving, cars.length + k, v); }
     }
-    const speed = Math.hypot(ps.vx, ps.vy);
+    const speed = hypot(ps.vx, ps.vy);
     // Promeneurs : projetés si la voiture roule, simplement repoussés à très faible allure
     for (let i = 0; i < PED_N && sol; i++) {
       const pd = peds[i]; if (!shown(i) || pd.down > 0 || pousse(pd, ps) || aloft(pd.fly) || Math.abs(pd.st.x - ps.x) > 4 || Math.abs(pd.st.y - ps.y) > 4) continue;
       if (carVsCircle(ps, carCfg, pd.st.x, pd.st.y, 0.38, false) < 0) continue;
       if (speed > FAUCHE_V) { knockKey(i, ps.vx, ps.vy); ps.vx *= 0.95; ps.vy *= 0.95; thud(Math.min(1, speed / 14)); setShake(Math.max(shake, Math.min(0.7, speed / 25))); }
-      else { const dx = pd.st.x - ps.x, dy = pd.st.y - ps.y, d = Math.hypot(dx, dy) || 1; pd.st.x += dx / d * 0.08; pd.st.y += dy / d * 0.08; }
+      else { const dx = pd.st.x - ps.x, dy = pd.st.y - ps.y, d = hypot(dx, dy) || 1; pd.st.x += dx / d * 0.08; pd.st.y += dy / d * 0.08; }
     }
     // Mobilier : potelets et feux se couchent sous un vrai choc, sinon ils arrêtent la voiture
     if (sol && carVsProps(ps, carCfg, world.props, (i, v) => { knockPropBy(ps, i, v); thud(0.8); setShake(Math.max(shake, 0.5)); couche(driving, i, v); }) > 0 && ps.hit > 1) thud(0.4);
@@ -170,18 +171,18 @@ export function step(): void {
     pied.conduit = !!conduit; pied.gele = etreint;
     stepPied(meBody, grimpe, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, marche(), allCarStates, world.props, pied, DT);
     setNearPlayer(-1); let bestP = HUG_RANGE;
-    for (const r of remotes) { if (r.m !== 0 || r.fy > BAL_REACH_Z) continue; const d = Math.hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; setNearPlayer(r.id); } }   // en l'air au ballon : pas de câlin
-    for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const q = pedSt[i], d = Math.hypot(q.x - walker.x, q.y - walker.y); if (d < bestP && huggable(i)) { bestP = d; setNearPlayer(PEDK(i)); } }   // les promeneurs aussi
+    for (const r of remotes) { if (r.m !== 0 || r.fy > BAL_REACH_Z) continue; const d = hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; setNearPlayer(r.id); } }   // en l'air au ballon : pas de câlin
+    for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const q = pedSt[i], d = hypot(q.x - walker.x, q.y - walker.y); if (d < bestP && huggable(i)) { bestP = d; setNearPlayer(PEDK(i)); } }   // les promeneurs aussi
     setNearSpec(-1);                                                                // et les spectateurs du concert (sortis de la foule au câlin)
-    if (nearCrowd(crowd, walker.x, walker.y, bestP)) for (let i = 0; i < crowd.n; i++) { if (specSkip(i) || Math.abs(specPos[i].x - walker.x) > bestP) continue; const d = Math.hypot(specPos[i].x - walker.x, specPos[i].y - walker.y); if (d < bestP) { bestP = d; setNearSpec(i); setNearPlayer(SPEC_HUG); } }
+    if (nearCrowd(crowd, walker.x, walker.y, bestP)) for (let i = 0; i < crowd.n; i++) { if (specSkip(i) || Math.abs(specPos[i].x - walker.x) > bestP) continue; const d = hypot(specPos[i].x - walker.x, specPos[i].y - walker.y); if (d < bestP) { bestP = d; setNearSpec(i); setNearPlayer(SPEC_HUG); } }
     setNearCar(-1); let best = 3.8;
     for (let i = 0; i < cars.length; i++) {
       if (!carFree(i) || horsService(i) || gelee(i)) continue;
-      const d = Math.hypot(cars[i].s.x - walker.x, cars[i].s.y - walker.y); if (d < best) { best = d; setNearCar(i); }
+      const d = hypot(cars[i].s.x - walker.x, cars[i].s.y - walker.y); if (d < best) { best = d; setNearCar(i); }
     }
     // T21 : une voiture de la circulation arrêtée à portée de portière se prend comme une voiture garée (indice cars.length + k)
     setNearBal(canAct() && !flying(meBody.fly) && !lunging(meBody) ? nearBalloon(balloons, walker.x, walker.y) : -1);
-    for (let k = 0; k < AI_N; k++) if (aiTakeable(ai[k], walker.x, walker.y) && !horsService(cars.length + k)) { const d = Math.hypot(ai[k].st.x - walker.x, ai[k].st.y - walker.y); if (d < best) { best = d; setNearCar(cars.length + k); } }
+    for (let k = 0; k < AI_N; k++) if (aiTakeable(ai[k], walker.x, walker.y) && !horsService(cars.length + k)) { const d = hypot(ai[k].st.x - walker.x, ai[k].st.y - walker.y); if (d < best) { best = d; setNearCar(cars.length + k); } }
     // en plein geste ou là-haut : ni portière, ni câlin
     if (grimpe) { setNearCar(-1); setNearPlayer(-1); setNearSpec(-1); }
   }
@@ -234,7 +235,7 @@ function rapproche(a: Voit, b: Voit): number {
 // Voiture i qui vient de coucher l'objet k du mobilier : il l'abîme aussi, moins qu'un mur
 const pq = { x: 0, y: 0 }, volant = { ...IDLE_INPUT };
 function couche(i: number, k: number, v: number): void {
-  const s = cars[i].s; propNearest(world.props[k], s.x, s.y, pq); const dx = s.x - pq.x, dy = s.y - pq.y, d = Math.hypot(dx, dy) || 1;
+  const s = cars[i].s; propNearest(world.props[k], s.x, s.y, pq); const dx = s.x - pq.x, dy = s.y - pq.y, d = hypot(dx, dy) || 1;
   // au contact de la carrosserie, côté objet
   obstacle(i, s.x - dx / d * Math.min(d, 2.2), s.y - dy / d * Math.min(d, 2.2), dx / d, dy / d, v, MOBILIER);
 }

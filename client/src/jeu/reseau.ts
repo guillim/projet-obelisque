@@ -1,3 +1,4 @@
+import { hypot } from '@shared/maths';
 import { CABRE_AR } from '@shared/cabre';
 // Synchro réseau du pas : autres joueurs échantillonnés, voitures tenues par d'autres, ce que je simule moi-même.
 import { CAR_SPAWNS } from '@shared/proto';
@@ -28,7 +29,7 @@ export function syncNet(now: number): void {
   for (let i = 0; i < cars.length; i++) {
     const c = cars[i], p = net.carPos[i];
     if (!p || i === driving || c.remote || net.carOwner[i] !== -1 || c.touched > now) continue;
-    const s = c.s, d = Math.hypot(p[0] - s.x, p[1] - s.y), k = d > 15 ? 1 : 0.25;
+    const s = c.s, d = hypot(p[0] - s.x, p[1] - s.y), k = d > 15 ? 1 : 0.25;
     s.x += (p[0] - s.x) * k; s.y += (p[1] - s.y) * k; s.h += Math.atan2(Math.sin(p[2] - s.h), Math.cos(p[2] - s.h)) * k;
     s.vx = s.vy = s.vf = s.slip = 0; c.px = s.x; c.py = s.y; c.ph = s.h;
   }

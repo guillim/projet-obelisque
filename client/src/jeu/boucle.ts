@@ -1,4 +1,5 @@
 // Garde-fou de performance, boucle d'images, préchauffage, étalonnage, départ.
+import { hypot } from '@shared/maths';
 import { render } from './rendu';
 import { F1_SLOT, MOTO_SLOT, SEND_HZ } from '@shared/proto';
 import { HD_N, hdActif, hdCouper, hdDemarrer, hdEtat, hdTick } from '../hd';
@@ -102,9 +103,9 @@ export function frame(now: number): void {
     // le rapport iPhone couvre tout l'écran : en solo la partie attend derrière lui
     if (!rapportOuvert() || net.online) advance(now, dt); else setNowMs(now);
     if (mode === 'car') { const s = cars[driving].s, pt = cars[driving].patine.k; updateAudio(s.vf + 8.4 * pt, readCarInput().throttle, Math.abs(s.slip) + 6 * pt, true, driving === F1_SLOT ? 1 : driving === MOTO_SLOT ? 2 : 0); } else updateAudio(0, 0, 0, false);
-    const fs = mode === 'car' ? cars[driving].s : walker; updateAmbience(Math.min(Math.hypot(fs.x, fs.y - 52), Math.hypot(fs.x, fs.y + 52)));
+    const fs = mode === 'car' ? cars[driving].s : walker; updateAmbience(Math.min(hypot(fs.x, fs.y - 52), hypot(fs.x, fs.y + 52)));
     imageCube(fs.x, fs.y);   // T64d : techno de la nuit, et la part qu'elle laisse au concert
-    updateConcert(Math.hypot(fs.x - STAGE.x, fs.y - STAGE.y), concertClock());
+    updateConcert(hypot(fs.x - STAGE.x, fs.y - STAGE.y), concertClock());
     hud(now);
   }
   // T34 : rien n'est dessiné avant la fin du préchauffage (l'écran d'accueil couvre tout) : les constructions différées ne
