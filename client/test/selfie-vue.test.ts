@@ -1,5 +1,6 @@
 // B322 : la caméra de mon selfie, image par image : départ, retour, interruption, rien traversé.
 import { describe, expect, it } from 'vitest';
+import { STATICS, staticGap, makeProps } from '@shared/world';
 import { creerVueSelfie, ALLER, COUPE, RECUL, RETOUR, FIN_VUE, type Lieu, type Moi } from '../src/jeu/selfie-vue';
 
 const libreur: Lieu = { libre: () => true, voit: () => true };
@@ -72,5 +73,66 @@ describe('B322 : caméra du selfie', () => {
       for (let t = 0; t < 1.2; t += dt) { moi.t = t; const r = image(dt); k = r.k; pas = Math.max(pas, ecart(r.cam, avant)); avant = r.cam; }
       expect(k).toBe(1); expect(pas).toBeLessThan(1.5 * 14.5 / RETOUR * dt);
     }
+  });
+});
+
+// B407
+describe('B407 : la vue n’est pas abandonnée en route', () => {
+  // lampadaire au bord de la place, derrière la fontaine sud : le seul obstacle qui compte à la fin du chemin
+  it('un chemin accepté au départ est suivi jusqu’au bout (lampadaire à (0,4 ; −76,75), au travers du regard vers le visage)', () => {
+    // trois lampadaires (rayon 0,3) et la fontaine sud (7,66), comme sur la place
+    const lampes = [[-6.93, -76.54, 0.3], [0.26, -78.45, 0.3], [7.92, -76.45, 0.3], [0.4, -64.25, 7.66]], x = 0.4, y = -76.75, h = -Math.PI / 2;
+    const loin = (a: number, b: number) => lampes.every(([lx, ly, r]) => Math.hypot(a - lx, b - ly) - r >= 0.25);
+    const voit = (cx: number, cy: number) => { const L = Math.hypot(x - cx, y - cy); for (let u = 0; u < L - 0.5; u += 0.25) { const px = cx + (x - cx) * u / L, py = cy + (y - cy) * u / L; if (lampes.some(([lx, ly, r]) => Math.hypot(px - lx, py - ly) - r < 0.1)) return false; } return true; };
+    const v = creerVueSelfie({ libre: loin, voit }), moi: Moi = { geste: 1, t: 0, coupe: false, x, y, h, sol: 0, taille: H };
+    let haut = 0, coupes = 0;
+    for (let t = 0; t < FIN_VUE; t += 1 / 60) {
+      moi.t = t; const cam = { x: x - Math.cos(h) * 6, y: 2.9, z: -(y - Math.sin(h) * 6) }, k = v.image(moi, cam, { x, y: 1.5, z: -y }, 1 / 60);
+      if (k === 0 && haut > 0) coupes++; haut = Math.max(haut, k);
+    }
+    expect(coupes).toBe(0); expect(haut).toBe(1);
+  });
+  // le chemin ne se vérifie pas qu’aux images jouées : un poteau mince entre deux essais serait manqué (places trouvées par balayage)
+  it('sur la place, aux endroits où un poteau mince passait entre deux essais, la vue tient jusqu’au bout', () => {
+    const props = makeProps();
+    const pres = (x: number, y: number) => Math.min(...STATICS.map(o => staticGap(o, x, y)), ...props.map(p => Math.hypot(p.x - x, p.y - y) - p.r));
+    for (const [x, y, q] of [[-23.2, -12.3, 5], [-19, 50.6, 7], [-8.5, 35.8, 0]]) {
+      const h = -Math.PI + q * Math.PI / 4;
+      const voit = (cx: number, cy: number) => { const L = Math.hypot(x - cx, y - cy); for (let k = 0, n = Math.ceil(L / 0.25); k < n; k++) { const u = k / n * L; if (u > L - 0.5) break; if (pres(cx + (x - cx) * u / L, cy + (y - cy) * u / L) < 0.1) return false; } return true; };
+      const v = creerVueSelfie({ libre: (a, b) => pres(a, b) >= 0.25, voit }), moi: Moi = { geste: 1, t: 0, coupe: false, x, y, h, sol: 0, taille: H };
+      let haut = 0, coupes = 0;
+      for (let t = 0; t < FIN_VUE; t += 1 / 60) {
+        moi.t = t; const k = v.image(moi, { x: x - Math.cos(h) * 6, y: 2.9, z: -(y - Math.sin(h) * 6) }, { x, y: 1.5, z: -y }, 1 / 60);
+        if (k === 0 && haut > 0) coupes++; haut = Math.max(haut, k);
+      }
+      expect(haut, `${x} ${y}`).toBeGreaterThan(0); expect(coupes, `${x} ${y}`).toBe(0);
+    }
+  });
+  // la part du chemin où le visage doit être en vue (VISAGE) : la caméra va de 6 m à 2 m, 2,2 m en est les 95 %
+  it('visage caché entre 2,05 et 2,15 m : jamais montré ainsi ; caché entre 2,25 et 2,4 m, trop tôt pour compter : même vue que sans rien', () => {
+    const joue = (r0: number, r1: number) => {
+      const dist = (x: number, y: number) => Math.hypot(x, y + 20), { moi, image } = scene({ libre: () => true, voit: (x, y) => !(dist(x, y) > r0 && dist(x, y) < r1) });
+      const r: number[] = []; for (let t = 0; t < FIN_VUE; t += 1 / 120) { moi.t = t; const { cam } = image(1 / 120); r.push(dist(cam.x, -cam.z)); }
+      return r;
+    };
+    const temoin = joue(0, 0), dans = (r: number[]) => r.filter(d => d > 2.05 && d < 2.15).length;
+    expect(dans(temoin)).toBeGreaterThan(2);
+    const cache = joue(2.05, 2.15); expect(dans(cache)).toBe(0); expect(cache[cache.length - 1]).toBeCloseTo(RECUL, 9);
+    expect(joue(2.25, 2.4)).toEqual(temoin);
+  });
+  // après un saut, par le court chemin seulement (la ligne « if (sens !== court) continue; »)
+  it('après un saut, la caméra ne prend jamais le long chemin, deux fois plus rapide', () => {
+    // moi en (0, −20), cap vers le sud ; la vue de jeu, tournée au pouce, est à l'ouest-nord-ouest (angle 2,6 autour de moi) : le
+    // court chemin vers l'avant passe par l'ouest, le long par le nord et l'est. Bouché au départ, et à l'ouest jusque tard ;
+    // à l'est ce serait libre presque tout de suite
+    const libre = (px: number, py: number) => { const g = Math.atan2(py + 20, px), r = Math.hypot(px, py + 20); return r < 1 || !(g > 1.5 || g < -1.9); };
+    const v = creerVueSelfie({ libre, voit: () => true }), moi: Moi = { geste: 1, t: 0, coupe: false, x: 0, y: -20, h: -Math.PI / 2, sol: 0, taille: H };
+    let k = 0, est = 0, sauts = 0, avant: { x: number; y: number; z: number } | null = null;
+    for (let t = 0; t < FIN_VUE; t += 1 / 120) {
+      moi.t = t; const cam = { x: 6 * Math.cos(2.6), y: 2.9, z: -(-20 + 6 * Math.sin(2.6)) }; k = v.image(moi, cam, { x: 0, y: 1.5, z: 20 }, 1 / 120);
+      const g = Math.atan2(-cam.z + 20, cam.x); if (k > 0 && g > -0.8 && g < 1.55) est++;
+      if (avant && ecart(cam, avant) > 1) sauts++; avant = cam;
+    }
+    expect(k).toBe(1); expect(sauts).toBeLessThanOrEqual(1); expect(est).toBe(0);
   });
 });

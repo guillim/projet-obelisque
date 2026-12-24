@@ -13,22 +13,30 @@
 // les pondère selon le côté d'où vient le soleil pour cette carte et les multiplie par les lumières du feuillage (`LUM`,
 // `feuillage.ts`), que la nuit du passage règle déjà. Fragment : une lecture de texture et quatre multiplications.
 import * as THREE from 'three';
-import { ATLAS, CADRE, ENVELOPPES } from './arbres-loin-data';
-import { BAS, CARTE_LOIN, CARTE_U, JOUEUR, LUM, sansFeuilles, VENT_ARBRES } from './feuillage';
+import { ATLAS, CADRE, ECRANS, ENVELOPPES } from './arbres-loin-data';
+import { BAS, CARTE_LOIN, CARTE_U, GAIN_LOIN, glslClair, JOUEUR, LUM, sansFeuilles, VENT_ARBRES } from './feuillage';
 import { VENT, ventBloc } from '../saison';
 import { SH } from '../soleil';
 
-/** Listes d'un arbre lointain (m, distance au joueur à la dernière affectation ; `marge` de part et d'autre de chaque seuil,
+/** Listes d'un arbre (m, distance au joueur à la dernière affectation ; `marge` de part et d'autre de chaque seuil,
  *  `pas` : le joueur marche jusqu'à 4 m entre deux affectations). Un arbre sans carte est donc à moins de carte + marge + pas
- *  = 49 m, où le shader tient encore la carte à zéro (`CARTE_LOIN.pousse` commence à 50 m) ; un arbre sans cœur à plus de
- *  cœur − marge − pas = 69 m, où le cœur est déjà rétracté (`CARTE_LOIN.retrait` finit à 68 m) : entrer dans une liste ou en
- *  sortir ne se voit pas. `altitude` : caméra au-dessus de 10 m (ballon ; 8 m pour redescendre), tous les cœurs restent listés
- *  et le shader les fait revenir arbre par arbre selon la pente du regard. */
-export const LISTES = { carte: 43, coeur: 75, marge: 2, pas: 4, altitude: [8, 10] } as const;
+ *  = 24 m, où le shader tient encore la carte à zéro (`CARTE_LOIN.pousse` commence à 24 m) ; un arbre sans cœur à plus de
+ *  cœur − marge − pas = 36 m, où le cœur est déjà rétracté (`CARTE_LOIN.retrait` finit à 36 m) : entrer dans une liste ou en
+ *  sortir ne se voit pas. Le cœur dont il s'agit est celui du niveau lointain (au-delà de 38 à 42 m, `arbres.ts`) : au sol il
+ *  n'est donc presque jamais dessiné ; un arbre du niveau proche garde le sien, rétracté par le même shader. `altitude` : caméra au-dessus de 9,5 m
+ *  (ballon ; 7,5 m pour redescendre), le shader fait revenir les cœurs arbre par arbre selon la pente du regard : ils sont listés
+ *  jusqu'à `ballon` m, et pas plus loin (B354) : de la caméra du ballon (13,9 m au plus), le cœur d'un arbre à plus de 67 m reste
+ *  rétracté en entier, il serait dessiné pour rien. `tres` : au-dessus de 14,2 m (12 m pour redescendre), tous sont listés. */
+export const LISTES = { carte: 18, coeur: 42, ballon: 74, marge: 2, pas: 4, altitude: [7.5, 9.5], tres: [12, 14.2] } as const;
+/** Hauteur de la caméra : 0 au sol, 1 au ballon, 2 au-dessus, avec un écart entre monter et redescendre. */
+export type Niveau = 0 | 1 | 2;
+export const niveau = (y: number, avant: Niveau): Niveau =>
+  y > LISTES.tres[1] || avant === 2 && y >= LISTES.tres[0] ? 2 : y > LISTES.altitude[1] || avant > 0 && y >= LISTES.altitude[0] ? 1 : 0;
 export interface Listes { carte: boolean; coeur: boolean }
-export function listes(dd: number, avant: Listes, haut: boolean): Listes {
+export function listes(dd: number, avant: Listes, niv: Niveau): Listes {
+  const loin = niv === 2 ? Infinity : niv ? LISTES.ballon : LISTES.coeur;
   return { carte: dd > LISTES.carte + LISTES.marge ? true : dd < LISTES.carte - LISTES.marge ? false : avant.carte,
-    coeur: haut || (dd < LISTES.coeur - LISTES.marge ? true : dd > LISTES.coeur + LISTES.marge ? false : avant.coeur) };
+    coeur: dd < loin - LISTES.marge ? true : dd > loin + LISTES.marge ? false : avant.coeur };
 }
 /** Taille de la carte (0 à 1) et part rétractée du cœur (0 à 1) à la distance `d` du joueur, pour une pente du regard `e`
  *  (hauteur de la caméra au-dessus du centre de la couronne, sur la distance) : ce que calculent les deux shaders. */
@@ -49,6 +57,45 @@ export function eventail(polys: readonly (readonly number[])[]): THREE.BufferGeo
   g.setAttribute('aX', new THREE.BufferAttribute(aX, 4)); g.setAttribute('aY', new THREE.BufferAttribute(aY, 4)); g.setIndex(idx); return g;
 }
 
+/** Voile des images des massifs lointains : celui de la ville lointaine (`lointain.ts`), plus fort que le brouillard de la
+ *  scène au-delà de `debut` m. Calculé par sommet ; nul pour les arbres de la place, dont le brouillard ne change pas. */
+export const BRUME_LOIN = { debut: 110, longueur: 950 } as const;
+const BROUILLARD_CARTE = `#ifdef USE_FOG
+	float fogFactor = max( smoothstep( fogNear, fogFar, vFogDepth ), vBrume );
+	gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
+#endif`;
+/** Cadre de chaque image de l'atlas, serré sur son enveloppe : le carré des images des massifs lointains. */
+/** T212 — écran opaque derrière chaque image (`ECRANS`, six triangles dans la découpe) : recul derrière l'axe de l'arbre (m ;
+ *  l'image est à `RECUL_CARTE`), et ce qu'il garde de la lumière du ciel et du sol sur les feuilles (du feuillage à l'ombre). */
+export const ECRAN = { recul: 0.9, ombre: 0.42 } as const;
+const RECUL_CARTE = 0.4;
+/** Largeur d'une image, au moins cette part de sa hauteur : une couronne taillée autour d'un lampadaire (jusqu'à 45 % de sa
+ *  largeur, `arbres.ts`) donnait une image écrasée, aux feuilles étirées en hauteur ; à plat derrière l'axe, l'image n'avale pas la lanterne. */
+export const ETROIT = 0.8;
+export const CADRES_MASSIF: number[][] = ENVELOPPES.map(p => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let k = 0; k < p.length; k += 2) { x0 = Math.min(x0, p[k]); x1 = Math.max(x1, p[k]); y0 = Math.min(y0, p[k + 1]); y1 = Math.max(y1, p[k + 1]); }
+  return [x0, y0, x1, y0, x1, y1, x0, y1]; });
+/** Matrice d'une image de massif : place, échelles, et le drapeau « lointain » dans un élément de la dernière ligne que
+ *  rien d'autre ne lit (la matrice du maillage est l'identité ; le shader ne prend que les colonnes de place et d'échelle). */
+export const MASSIF_DRAPEAU = 3;
+export function matriceMassif(m: THREE.Matrix4, x: number, y: number, hs: number, hx: number): THREE.Matrix4 {
+  m.makeScale(hx, hs, hx).setPosition(x, 0, -y); m.elements[MASSIF_DRAPEAU] = 1; return m;
+}
+
+/** Nombres par image dans la liste des massifs (`lointain.ts`) : x, y (simulation), échelle verticale, échelle horizontale, ton. */
+export const CARTE_N = 5;
+let materiau: THREE.Material | null = null;
+/** T210 : les images des massifs lointains (`liste`, `CARTE_N` nombres par arbre), fixes, dans un second maillage du matériau
+ *  des images de T141 (même programme) : un carré de quatre triangles par arbre au lieu de l'éventail de 24 (à plus de 60 m, la
+ *  découpe serrée ne rapporte plus rien). Pièce du décor appelée après `buildLointain`, qui remplit la liste ; rien sous
+ *  `?feuilles=0` (liste vide, pas de matériau). */
+export function cartesMassifs(scene: THREE.Scene, liste: readonly number[]): THREE.InstancedMesh | null {
+  if (!materiau || !liste.length) return null;
+  const nm = liste.length / CARTE_N, wm = new THREE.InstancedMesh(eventail(CADRES_MASSIF), materiau, nm), mm = new THREE.Matrix4(), c = new THREE.Color();
+  for (let k = 0; k < nm; k++) { matriceMassif(mm, liste[k * CARTE_N], liste[k * CARTE_N + 1], liste[k * CARTE_N + 2], liste[k * CARTE_N + 3]); wm.setMatrixAt(k, mm); wm.setColorAt(k, c.setScalar(liste[k * CARTE_N + 4])); }
+  wm.frustumCulled = false; wm.name = 't210-massifs'; wm.renderOrder = 1; scene.add(wm); return wm;
+}
+
 export interface ArbresLoin {
   /** Vrai quand la caméra a changé d'étage (sol ou ballon) : les listes sont à refaire sans attendre 4 m de marche. */
   perime(): boolean;
@@ -65,13 +112,16 @@ export function arbresLoin(scene: THREE.Scene, temoin: THREE.Object3D, n: number
   const f = (v: number) => v.toFixed(4), k = Math.hypot(SH.dx * SH.k, SH.dy * SH.k);
   // l'atlas est dans la page : décodé en quelques millisecondes, bien avant le préchauffage, qui l'envoie au GPU
   const im = document.createElement('img'), map = new THREE.Texture(im); im.onload = () => { map.needsUpdate = true; }; im.src = ATLAS;
-  map.minFilter = THREE.LinearMipmapNearestFilter;
+  // T212 : entre deux niveaux de réduction et un demi-niveau plus net (à 32 m le niveau le plus proche était le deuxième, agrandi : flou)
+  map.minFilter = THREE.LinearMipmapLinearFilter;
   const mat = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.5, alphaToCoverage: true });
-  mat.onBeforeCompile = sh => {
-    sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol; sh.uniforms.uCarte = CARTE_U;
+  // T212 : l'écran, même vertex shader (place, pousse, vent, lumière), opaque et sans texture, dessiné avec l'opaque
+  const matEcran = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const shader = (sh: THREE.WebGLProgramParametersWithUniforms) => {
+    sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol; sh.uniforms.uCarte = CARTE_U; sh.uniforms.uGainLoin = GAIN_LOIN;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-uniform float uVent; uniform vec2 uJoueur; uniform vec3 uLS; uniform vec3 uLC; uniform vec3 uLG; uniform vec4 uCarte; attribute vec4 aX; attribute vec4 aY;
-varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB;`).replace('#include <project_vertex>', `
+uniform float uVent; uniform vec2 uJoueur; uniform vec3 uLS; uniform vec3 uLC; uniform vec3 uLG; uniform vec4 uCarte; uniform float uGainLoin; attribute vec4 aX; attribute vec4 aY;
+varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying float vBrume;`).replace('#include <project_vertex>', `
 	mat4 hm = modelMatrix * instanceMatrix; vec2 hj = instanceMatrix[3].xz;
 	float hs = length( instanceMatrix[1].xyz ), hx = 0.5 * ( length( instanceMatrix[0].xyz ) + length( instanceMatrix[2].xyz ) ), hdj = distance( hj, uJoueur );
 	// propres à chaque arbre, tirés de sa place : hauteur du dôme (la même que celle de sa couronne pleine), image, sens
@@ -79,15 +129,21 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB;`).replac
 	float hq = floor( fract( ha * 7.31 + 0.13 ) * 4.0 ), hmi = fract( ha * 23.7 ) < 0.5 ? -1.0 : 1.0;
 	vec4 hsel = vec4( equal( vec4( hq ), vec4( 0.0, 1.0, 2.0, 3.0 ) ) );
 	vec2 hp = vec2( dot( aX, hsel ), dot( aY, hsel ) );
-	vMapUv = ( vec2( mod( hq, 2.0 ), floor( hq * 0.5 ) ) + ( hp - vec2( ${f(CADRE.x0)}, ${f(CADRE.y0)} ) ) / ${f(CADRE.cote)} ) * 0.5;
-	// la carte : dans le plan vertical qui passe par l'axe de l'arbre, face à la caméra, reculée de 40 cm (les franges de T88 sont dans ce plan)
+	#ifdef USE_MAP
+	  vMapUv = ( vec2( mod( hq, 2.0 ), floor( hq * 0.5 ) ) + ( hp - vec2( ${f(CADRE.x0)}, ${f(CADRE.y0)} ) ) / ${f(CADRE.cote)} ) * 0.5;
+	#endif
+	// la carte : dans le plan vertical qui passe par l'axe de l'arbre, face à la caméra, reculée de 40 cm (un lampadaire planté
+	// au ras de la couronne reste devant) ; son écran opaque, 50 cm derrière elle
 	vec3 hc = ( hm * vec4( 0.0, ${f(CARTE_LOIN.centre)}, 0.0, 1.0 ) ).xyz, hv = cameraPosition - hc;
 	float hd = max( length( hv.xz ), 1.0 ), he = hv.y / hd;
 	vec3 hF = vec3( hv.x, 0.0, hv.z ) / hd, hR = vec3( hF.z, 0.0, -hF.x );
 	float hk = smoothstep( uCarte.x, uCarte.y, hdj ) * ( 1.0 - smoothstep( ${f(CARTE_LOIN.penteCarte[0])}, ${f(CARTE_LOIN.penteCarte[1])}, he ) );
-	vec3 hw = hm[3].xyz + vec3( 0.0, ( ${f(BAS)} + ( hp.y - ${f(BAS)} ) * hh ) * hs, 0.0 ) + hR * ( hp.x * hmi * hx * LARGEUR );
-	hw = mix( hc, hw, hk ) - hF * 0.4;
+	// T210 : image d'un massif lointain (drapeau dans la matrice) : toujours entière, et voilée comme la ville lointaine
+	float hlo = instanceMatrix[0].w; hk = max( hk, hlo );
+	vec3 hw = hm[3].xyz + vec3( 0.0, ( ${f(BAS)} + ( hp.y - ${f(BAS)} ) * hh ) * hs, 0.0 ) + hR * ( hp.x * hmi * mix( max( hx, ETROIT * hs ), hx, hlo ) * LARGEUR );
+	hw = mix( hc, hw, hk ) - hF * RECUL;
 	vec4 mvPosition = viewMatrix * vec4( hw, 1.0 ); gl_Position = projectionMatrix * mvPosition;
+	vBrume = hlo * ( 1.0 - exp( - max( 0.0, - mvPosition.z - ${f(BRUME_LOIN.debut)} ) / ${f(BRUME_LOIN.longueur)} ) );
 	// d'où vient le soleil pour cette carte : de sa droite, de sa gauche, de face (dans le dos de la caméra) ou à contre-jour
 	vec2 hso = vec2( ${f(-SH.dx * SH.k / k)}, ${f(SH.dy * SH.k / k)} );
 	float hsr = dot( hso, hR.xz ) * hmi, hsf = dot( hso, hF.xz ), hwf = max( hsf, 0.0 );
@@ -95,31 +151,43 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB;`).replac
 	#ifdef NEIGE
 	hal = GIVRE;   // monde de Noël (neige.ts) : couronnes givrées, du ton des couronnes pleines
 	#endif
+	// T212 : près du joueur l'image a le ton des couronnes pleines, au loin celui de T141 (les massifs : toujours)
+	float hcl = ( 1.0 + max( hlo, ${glslClair('hdj')} ) * uGainLoin ) / ( 1.0 + uGainLoin ); hal *= hcl;
 	vCG = uLS * hal * ( 0.85 * max( -hsr, 0.0 ) + 0.07 * hwf ); vCD = uLS * hal * ( 0.85 * max( hsr, 0.0 ) + 0.07 * hwf );
-	vCC = hal * ( uLC * CIEL + uLG * 0.5 + uLS * ( 0.09 * hwf ) ); vCB = uLS * vec3( 0.25, 0.36, 0.07 ) * ( CONTRE * max( -hsf, 0.0 ) );
+	vCC = hal * ( uLC * CIEL + uLG * 0.5 + uLS * ( 0.09 * hwf ) ); vCB = uLS * vec3( 0.25, 0.36, 0.07 ) * ( CONTRE * hcl * max( -hsf, 0.0 ) );
 ` + ventBloc(BAS + 0.1, 7, VENT_ARBRES.houle, 0.03, 0.06, VENT_ARBRES.vite, 0));
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB;').replace('#include <map_fragment>', `
-	vec4 hT = texture2D( map, vMapUv ); vec3 hL = hT.rgb * hT.rgb;
-	diffuseColor = vec4( hL.r * vCG + hL.g * vCD + hL.b * ( vCC + hL.b * vCB ), hT.a );`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying float vBrume;').replace('#include <fog_fragment>', BROUILLARD_CARTE).replace('#include <map_fragment>', `
+	#ifdef USE_MAP
+	  vec4 hT = texture2D( map, vMapUv, NETTETE ); vec3 hL = hT.rgb * hT.rgb;
+	  diffuseColor = vec4( hL.r * vCG + hL.g * vCD + hL.b * ( vCC + hL.b * vCB ), hT.a );
+	#else
+	  diffuseColor = vec4( vCC * OMBRE, 1.0 );
+	#endif`);
   };
+  mat.onBeforeCompile = matEcran.onBeforeCompile = shader;
   // albédo des feuilles (linéaire), part du ciel et du contre-jour : le ton des planches montrées au propriétaire le 23 déc. ;
   // largeur : les couronnes voisines se recouvrent pour faire une seule voûte, comme les cœurs pleins
-  mat.defines = { ALBEDO: '0.34, 0.50, 0.10', CIEL: '1.45', CONTRE: '1.15', LARGEUR: '1.17', GIVRE: 'vec3( 0.95, 0.86, 0.92 )' };
-  mat.customProgramCacheKey = () => 't141-cartes'; mat.userData.eclaire = mat.userData.givre = true;
+  mat.defines = { ALBEDO: '0.34, 0.50, 0.10', CIEL: '1.45', CONTRE: '1.15', LARGEUR: '1.17', GIVRE: 'vec3( 0.95, 0.86, 0.92 )', RECUL: f(RECUL_CARTE), NETTETE: '-0.5', ETROIT: f(ETROIT) };
+  matEcran.defines = { ...mat.defines, RECUL: f(ECRAN.recul), OMBRE: f(ECRAN.ombre) };
+  mat.customProgramCacheKey = () => 't141-cartes'; matEcran.customProgramCacheKey = () => 't212-ecrans';
+  mat.userData.eclaire = mat.userData.givre = matEcran.userData.eclaire = matEcran.userData.givre = true;
   const w = new THREE.InstancedMesh(eventail(ENVELOPPES), mat, n);
   w.setColorAt(0, new THREE.Color()); w.frustumCulled = false; w.name = 't141-cartes'; w.renderOrder = 1; w.count = 0; scene.add(w);
+  // les écrans : mêmes arbres que les images, dans le même ordre (mêmes tampons d'instances)
+  const we = new THREE.InstancedMesh(eventail(ECRANS), matEcran, n);
+  we.instanceMatrix = w.instanceMatrix; we.instanceColor = w.instanceColor; we.frustumCulled = false; we.name = 't212-ecrans'; we.count = 0; scene.add(we);
+  materiau = mat;
   const etat: Listes[] = Array.from({ length: n }, () => ({ carte: false, coeur: true }));
-  let nb = 0, haut = false, vu = false;
-  temoin.onBeforeRender = (_r, _s, cam) => { const y = cam.position.y; if (y > LISTES.altitude[1]) haut = true; else if (y < LISTES.altitude[0]) haut = false; };
+  let nb = 0, niv: Niveau = 0, vu: Niveau = 0;
+  temoin.onBeforeRender = (_r, _s, cam) => { niv = niveau(cam.position.y, niv); };
   return {
-    perime: () => haut !== vu,
-    debut: () => { nb = 0; vu = haut; },
+    perime: () => niv !== vu,
+    debut: () => { nb = 0; vu = niv; },
     arbre: (i, dd, proche, m, ton) => {
-      if (proche) { etat[i] = { carte: false, coeur: true }; return true; }
       const e = etat[i] = listes(dd, etat[i], vu);
       if (e.carte) { w.setMatrixAt(nb, m); w.setColorAt(nb++, ton); }
-      return e.coeur;
+      return proche || e.coeur;
     },
-    fin: () => { w.count = nb; w.instanceMatrix.needsUpdate = true; w.instanceColor!.needsUpdate = true; },
+    fin: () => { w.count = we.count = nb; w.instanceMatrix.needsUpdate = true; w.instanceColor!.needsUpdate = true; },
   };
 }

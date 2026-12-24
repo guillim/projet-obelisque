@@ -118,7 +118,7 @@ if (!PARTIE || PARTIE === '1') {
 if (!PARTIE || PARTIE === '2') {
   const { p, errs, phase, g } = await page();
   const t = await g(() => { const G = window.__game, pret = G.pret?.() ?? null; window.__gel = true; document.getElementById('go').click(); const e = document.getElementById('charge'), a = e?.querySelector('.barre i')?.getAnimations?.()[0];
-    return { pret, parti: G.started(), indicateur: !!e && getComputedStyle(e).display !== 'none', texte: e?.textContent ?? '', t: performance.now(), anneau: a ? a.constructor.name + ' ' + a.animationName + ' ' + a.playState : 'aucune animation' }; });
+    return { pret, parti: G.started(), indicateur: !!e && getComputedStyle(e).display !== 'none' && !e.classList.contains('fini'), texte: e?.textContent ?? '', t: performance.now(), anneau: a ? a.constructor.name + ' ' + a.animationName + ' ' + a.playState : 'aucune animation' }; });
   ctl('barre de l\'écran de chargement (T94) : animation CSS (@keyframes) en cours', t.anneau === 'CSSAnimation charge-va running', t.anneau);
   await p.screenshot({ path: process.cwd() + '/../qa/t34-chargement.png' });
   const fige = { indicateur: await indic(p), parti: await g(() => window.__game.started()) };

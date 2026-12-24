@@ -12,15 +12,33 @@ import { stepHumeur, VU_BAGARRE } from '@shared/foule-humeur';
 import { fleeBonus } from '../densite';
 import { car as carCfg } from '../tuning';
 import { thud } from '../audio';
-import { ai, cars, crowd, DT, meBody, minds, PARK, PED_AMB, PED_N, pedGo, peds, people, pedSt, concertView, promo, PROMO_N, promoCalm, refreshPedOn, shown, SLOT_PED, specPos, TEST, walker, world, specShown, ambShown } from './monde';
+import { camera, crowdShown, pedVus, setPedVus, ai, cars, crowd, DT, meBody, minds, PARK, PED_AMB, PED_N, pedGo, peds, people, pedSt, concertView, promo, PROMO_N, promoCalm, refreshPedOn, shown, SLOT_PED, specPos, TEST, walker, world } from './monde';
+import { eclaircir, type Eclaircie } from '../personnages/eclaircie';
+import { acting } from '@shared/actor';
+import * as THREE from 'three';
 import { driving, mode } from './voiture';
-import { pedAct } from './coups';
+import { impacts, pedAct } from './coups';
+import { PEDK, posing } from './calins';
 import { nowMs, setShake, shake } from './etat';
 import { remotes } from './reseau';
 
+// --- Garde-fou de fluidité : les promeneurs retirés partent quelques-uns à la fois (T220, B391), une fois par image dessinée ---
+const promeneurs: Eclaircie = { n: PED_AMB, att: 0, depuis: 0 }, cadre = new THREE.Frustum(), PV = new THREE.Matrix4(), corps = new THREE.Sphere(new THREE.Vector3(), 1.5);
+const vuA = (i: number) => { const s = pedSt[i]; corps.center.set(s.x, 0.9, -s.y); return cadre.intersectsSphere(corps) ? hypot(s.x - camera.position.x, s.y + camera.position.z) : -1; };
+/** Le promeneur i est dans un geste, le sien ou celui d'un autre (câlin, prise au sol, coup parti vers lui ou reçu), à terre ou se relève : il reste dessiné. */
+export function enGeste(i: number): boolean {
+  const p = peds[i];
+  return p.duo > 0 || p.down > 0 || p.stag > 0 || p.tk > 0 || p.tilt > 0 || acting(p) || pedAct[i] >= 0 || (posing.get(PEDK(i)) ?? 0) > nowMs || impacts.some(q => q.to === i || q.from === i);
+}
+export function eclaircirPromeneurs(dt: number): void {
+  if (pedVus === crowdShown) return;
+  camera.updateMatrixWorld(); cadre.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  promeneurs.n = pedVus; eclaircir(promeneurs, crowdShown, vuA, enGeste, dt); if (promeneurs.n !== pedVus) setPedVus(promeneurs.n);
+}
+
 // --- Concert (T24) : la foule est poussée par tous les corps ; un spectateur visé par un geste sort de la foule le temps d'agir ---
 // Même règle pour tous : une fois sorti, c'est un promeneur comme les autres (coups, plaquage, câlin, ami, riposte, voiture).
-export const specSkip = (i: number) => (i < SPEC_N ? i >= specShown : i - SPEC_N >= ambShown) || crowd.out[i] === 1;
+export const specSkip = (i: number) => !concertView.montre(i) || crowd.out[i] === 1;
 export function promote(i: number): number {
   if (i < 0 || i >= crowd.n) return -1;
   let k = promo.indexOf(i); if (k >= 0) return PED_AMB + k;
@@ -92,6 +110,14 @@ export function someoneNear(x: number, y: number, r: number, vite = false): bool
   for (const q of remotes) if ((vite || q.m !== 1) && hypot(q.x - x, q.y - y) < (vite ? r + fleeBonus(hypot(q.vx ?? 0, q.vy ?? 0)) : r)) return true;
   if (nearCrowd(crowd, x, y, r)) for (let i = SPEC_N; i < crowd.n; i++) if (!specSkip(i) && Math.abs(specPos[i].x - x) < r && hypot(specPos[i].x - x, specPos[i].y - y) < r) return true;
   return false;
+}
+/** Les mêmes gens que `someoneNear`, relevés d'un coup : écrit x, y de chacun dans `out` (jamais raccourci) et rend le nombre de valeurs écrites. */
+export function gensAutour(x: number, y: number, r: number, out: number[]): number {
+  let n = 0;
+  for (let i = 0; i < PED_N; i++) { const q = pedSt[i]; if (shown(i) && hypot(q.x - x, q.y - y) < r) { out[n++] = q.x; out[n++] = q.y; } }
+  for (let i = 0; i < remotes.length; i++) { const q = remotes[i]; if (q.m !== 1 && hypot(q.x - x, q.y - y) < r) { out[n++] = q.x; out[n++] = q.y; } }
+  if (nearCrowd(crowd, x, y, r)) for (let i = SPEC_N; i < crowd.n; i++) { const q = specPos[i]; if (Math.abs(q.x - x) < r && !specSkip(i) && hypot(q.x - x, q.y - y) < r) { out[n++] = q.x; out[n++] = q.y; } }
+  return n;
 }
 // Bagarres que la foule remarque (B43) : quiconque titube ou est au sol, promeneur, spectateur sorti, moi ; un autre joueur au sol
 const bag: { x: number; y: number }[] = [];

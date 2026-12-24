@@ -6,7 +6,7 @@ import { NB } from './squelette';
 import { planeTexture } from '../ycc';
 import { WORLD } from '@shared/world';
 import { OMBRE_U } from '../decor/sol-texture';
-import { SH, T36 } from '../soleil';
+import { ombrePlateau, SH, T36 } from '../soleil';
 import { MOTIF_GLSL } from './motifs';
 
 // Textures des corps et des visages (T11) : une image en niveaux de gris par carte, plans Y (n × n) puis Cb | Cr (n/2 × n/2) dessous
@@ -56,13 +56,19 @@ export const SKIN_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment.replac
 	vec3 sss = mix( vec3( 1.0 ), vec3( 1.0, 0.6, 0.48 ), saturate( ( wNL - dotNL ) * 2.2 ) * gSkin );
 	reflectedLight.directDiffuse += wNL * sss * directLight.color * vSoleil * diffuseBRDF * ( 1.0 - F );`);
 if (!SKIN_LIGHT.includes('directLight.color * vSoleil;') || !SKIN_LIGHT.includes('sss * directLight.color * vSoleil')) throw new Error('people : morceau de nuanceur introuvable');
+/** T220 (B455) — part de soleil (0 à l'ombre, 1 au soleil) lue dans la couche des ombres cuites au point du sol `gs` (x, y de la place).
+ *  Hors de la place la couche n'existe pas : la lecture rendrait son dernier texel, étiré à l'infini ; plein soleil, joint sur
+ *  OMBRE_BORD m en deçà du bord, comme les voitures (`ombreCuite`, cars.ts). Même texte pour les quatre corps : personne proche,
+ *  corps de foule, silhouette lointaine, objet porté. */
+const OMBRE_BORD = 2;
+export const partSoleil = (gs: string) => `1.0 - texture2D( uOmbre, vec2( 0.5 + ${gs}.x * uOmbreK.x, 0.5 - ${gs}.y * uOmbreK.y ) ).r * clamp( ( 0.5 - abs( ${gs}.x * uOmbreK.x ) ) * ${(2 * WORLD.halfW / OMBRE_BORD).toFixed(2)}, 0.0, 1.0 ) * clamp( ( 0.5 - abs( ${gs}.y * uOmbreK.y ) ) * ${(2 * WORLD.halfH / OMBRE_BORD).toFixed(2)}, 0.0, 1.0 )`;
 /** Ombre cuite de la place reçue par une personne (T74) : par sommet, on lit la couche des ombres du sol au point que le même
  *  rayon de soleil atteint (le sommet est en coordonnées du monde après le squelette) ; vSoleil (0 à l'ombre, 1 au soleil) coupe la
  *  lumière directe dans le nuanceur de fragments, qui déclare `varying float vSoleil`. Une lecture de texture par sommet. */
 export function ombreRecue(sh: { uniforms: Record<string, THREE.IUniform>; vertexShader: string }): void {
   sh.uniforms.uOmbre = OMBRE_U; sh.uniforms.uOmbreK = { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) };
   sh.vertexShader = 'uniform sampler2D uOmbre; uniform vec4 uOmbreK; varying float vSoleil;\n' + sh.vertexShader.replace('#include <project_vertex>', `{ vec2 gs = vec2( transformed.x, -transformed.z ) + uOmbreK.zw * max( transformed.y, 0.0 );
-	vSoleil = 1.0 - texture2D( uOmbre, vec2( 0.5 + gs.x * uOmbreK.x, 0.5 - gs.y * uOmbreK.y ) ).r; }
+	vSoleil = ${partSoleil('gs')};${ombrePlateau('transformed', 'vSoleil')} }
 #include <project_vertex>`);
   if (!sh.vertexShader.includes('vSoleil = 1.0')) throw new Error('people : ombre reçue');
 }
@@ -168,7 +174,7 @@ void main() {
 	transformed = ( skM * vec4( transformed, 1.0 ) ).xyz;
 	vec3 wn = normalize( mat3( instanceMatrix ) * mat3( skM ) * normal ), wp = ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz;
 	vec2 gs = vec2( wp.x, -wp.z ) + uOmbreK.zw * max( wp.y, 0.0 );
-	float soleil = 1.0 - texture2D( uOmbre, vec2( 0.5 + gs.x * uOmbreK.x, 0.5 - gs.y * uOmbreK.y ) ).r;
+	float soleil = ${partSoleil('gs')};${ombrePlateau('wp', 'soleil')}
 	vec3 alb = aCouleur * aCouleur * ( aCouleur * 0.305306011 + 0.682171111 ) + aCouleur * 0.012522878;
 	float lumT = dot( alb, vec3( 0.2126, 0.7152, 0.0722 ) ) + 1e-4;
 	// le motif voyage avec la ligne des os (aRow.y) : un attribut de plus dépassait les 16 que WebGL garantit (le programme ne se liait plus)

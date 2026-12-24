@@ -47,7 +47,8 @@ describe('le premier arrivé s\'en va', { timeout: 90_000 }, () => {
           await s.avance(1000);
           await envoie(q, q === b ? 31.5 : -30, q === b ? 10 : 40); await s.avance(100); await a.vu();
         }
-        expect(dernier(b, 'tag').it).toBe(A);
+        // le serveur le dit aux trois, mais B peut lire sa ligne après A
+        expect(await jusqua(() => dernier(b, 'tag')?.it === A)).toBe(true);
       }
       if (etat === 'en plein câlin') {
         a.send({ t: 'hug', to: B });

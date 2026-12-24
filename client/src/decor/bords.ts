@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { EDGE, WORLD } from '@shared/world';
 import { OSM_HORSES } from '@shared/map-data';
-import { ball, box, canvasTex, colored, cyl, lam, T, vcSmoothP } from './outils';
+import { box, canvasTex, colored, lam, T, vcSmoothP } from './outils';
+import { aile, groupe, marly, morceau, paire, proche } from './chevaux';
 import { ombreMur, PIERRE_SOLEIL_JOUR, SH } from '../soleil';
 import { ombrer } from '../facades';
 import { grimeMaterial, setSoot } from '../saison';
@@ -12,10 +13,20 @@ import type { Decor } from './contexte';
 export function bords(d: Decor): void {
   const { add, inst } = d;
   // --- Ouest et est : chevaux cabrés sur piédestaux ; chaussée de l'avenue (son décor et l'arc au bout : lointain.ts) ---
-  const horse = colored([[box(3.4, 5.4, 5.6, 0, 2.7, 0), 0xcccbc4], [box(3.8, 0.5, 6, 0, 5.6, 0), 0xc6c4ba],
-    [ball(1, 0, 0, 0, 0.8, 0.9, 1.9).rotateX(-0.6).translate(0, 7.9, 0), 0xf0e6d2], [cyl(0.34, 0.5, 2, 7).rotateX(0.5).translate(0, 9.4, 1.7), 0xf0e6d2], [box(0.5, 0.6, 1.2).rotateX(0.5).translate(0, 10.4, 2.5), 0xf0e6d2],
-    [cyl(0.16, 0.2, 2.2, 5, 0.4, 6.9, -1.2), 0xf0e6d2], [cyl(0.16, 0.2, 2.2, 5, -0.4, 6.9, -1.2), 0xf0e6d2], [cyl(0.16, 0.18, 1.8, 5).rotateX(1.1).translate(0.4, 8.4, 2.2), 0xf0e6d2], [cyl(0.38, 0.45, 2.1, 7, 1.3, 6.9, 0.6), 0xf0e6d2], [ball(0.33, 1.3, 8.2, 0.6), 0xf0e6d2]]);
-  inst(horse, vcSmoothP, OSM_HORSES.flatMap(([x, y]) => [T(x - 1.2, 0, -y, Math.PI / 2), T(-x + 1.2, 0, -y, -Math.PI / 2)]));
+  // T210, T230 : groupes sculptés (`chevaux.ts`) sur le piédestal de toujours. Un maillage par paire, les deux groupes en
+  // pendants (l'un est le miroir de l'autre, l'avant du cheval vers l'extérieur de la paire), et un second pour le niveau
+  // lointain : un seul des deux est dessiné, selon la distance du joueur au milieu de la paire. Le piédestal seul d'abord ;
+  // les figures sont maillées dans les travaux différés, avant le préchauffage, un morceau par tâche.
+  const un = [new THREE.Matrix4()];
+  for (const [nom, fig, ms, pendant] of [['marly', marly, OSM_HORSES.map(([x, y]) => T(x - 1.2, 0, -y, Math.PI / 2)), [false, true]], ['ailes', aile, OSM_HORSES.map(([x, y]) => T(-x + 1.2, 0, -y, -Math.PI / 2)), [true, false]]] as const) {
+    const nu = paire(groupe(), [...ms], [...pendant]), pres = inst(nu, vcSmoothP, un), loin = inst(nu, vcSmoothP, un), p = new THREE.Vector3(), c = new THREE.Vector3();
+    for (const m of ms) c.add(p.setFromMatrixPosition(m).multiplyScalar(1 / ms.length));
+    pres.name = 't230-' + nom; loin.name = 't230-' + nom + '-loin'; loin.visible = false;
+    const poser = (im: THREE.InstancedMesh, morceaux: THREE.BufferGeometry[]) => { im.geometry = paire(groupe(morceaux), [...ms], [...pendant]); im.computeBoundingSphere(); };
+    let gros: THREE.BufferGeometry;
+    d.differe.push(() => { gros = morceau(fig(), 'gros'); }, () => { poser(pres, [gros, morceau(fig(), 'fin')]); }, () => { poser(loin, [morceau(fig(), 'loin')]); nu.dispose(); });
+    d.lods.push((px, py) => { const dx = px - c.x, dy = py + c.z; pres.visible = proche(pres.visible, Math.sqrt(dx * dx + dy * dy)); loin.visible = !pres.visible; });
+  }
   // T146 : dans le plan du sol (0), comme la chaussée de la place qu'elle prolonge (2 cm plus haut, les roues du trafic y entraient)
   add(new THREE.PlaneGeometry(600, EDGE.avenueHalf * 2).rotateX(-Math.PI / 2), lam(0x8d8882), -WORLD.halfW - 300, 0, 0);
 

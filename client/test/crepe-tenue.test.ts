@@ -75,7 +75,7 @@ describe('B313 : les bouchées', () => {
 describe('B313 : câblage', () => {
   it('le rendu tend la main du client, les crêpes sont mordues et escamotées', () => {
     const src = import.meta.glob(['../src/jeu/rendu.ts', '../src/crepes.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-    expect(src['../src/jeu/rendu.ts']).toContain('sert: i === pren || (i === VENDOR'); expect(src['../src/jeu/rendu.ts']).toContain('sert: pren === crepes.n');
+    expect(src['../src/jeu/rendu.ts']).toContain('q.sert = i === pren || (i === VENDOR'); expect(src['../src/jeu/rendu.ts']).toContain('q.sert = pren === crepes.n');
     expect(src['../src/crepes.ts']).toContain('vis = 1 - people.crepeCachee(slot)'); expect(src['../src/crepes.ts']).toContain('reste = morsures(p, slot, t, q.hold[p] > 0)');
   });
 });

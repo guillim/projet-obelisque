@@ -77,7 +77,7 @@ describe('maillage et matériau de la peinture', () => {
     const t = new THREE.Texture(), m = peintureMaterial(t, t, t), sh = compiler(m);
     expect(sh.vertexShader).toContain('vP = aP; vQ = aQ;'); expect(sh.vertexShader).toContain('attribute vec4 aQ;');
     expect(sh.fragmentShader).toContain('float peintS( float x )'); expect(sh.fragmentShader).toContain('#define RE_Direct RE_Direct_Sol');
-    expect(sh.fragmentShader).toContain('diffuseColor.a = cu * cv'); expect(sh.fragmentShader).toContain('* mix( solOmbre, solSoleil, solReste ) + totalEmissiveRadiance');
+    expect(sh.fragmentShader).toContain('diffuseColor.a *= cu * cv'); expect(sh.fragmentShader).toContain('* mix( solOmbre, solSoleil, solReste ) + totalEmissiveRadiance');
     expect(PEINTURE_GLSL.match(/texture2D\(/g)).toHaveLength(3);
     expect(m.transparent).toBe(true); expect(m.depthWrite).toBe(false); expect(m.customProgramCacheKey()).toBe('peinture'); expect(m.userData.nue).toBe(true);   // pas de neige sur la peinture : le monde de Noël la cache
   });

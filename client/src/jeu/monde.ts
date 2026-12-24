@@ -135,15 +135,18 @@ seedCrepes(crepes, peds, PED_AMB);
 people.places(PLACES);
 for (let i = 0; i < PED_N; i++) { const p = placeDe(i); people.look(SLOT_PED + i, (p * 7 + 3) % 10, SHIRTS[(p * 5) % SHIRTS.length]); }
 // Concert (T24, shared/concert.ts) : 150 spectateurs déterministes, dessinés à part (concert.ts) ; promo[k] : spectateur porté par la
-// place de réserve PED_AMB + k (-1 libre). pedOn[i] : le promeneur i est affiché et simulé (les crowdShown premiers et les places occupées).
+// place de réserve PED_AMB + k (-1 libre). pedOn[i] : le promeneur i est affiché et simulé (les pedVus premiers et les places occupées).
 export const crowd = addAmbient(makeCrowd(), world.props), concertView = buildConcertView(people, crowd, people.crowd(crowd.n), SLOT_SINGER, SLOT_SPEC, NEAR_SPEC);
 export const promo = new Int16Array(PROMO_N).fill(-1), promoCalm = new Float32Array(PROMO_N), pedOn = new Uint8Array(PED_N);
 export const shown = (i: number) => pedOn[i] === 1;
-export function refreshPedOn(): void { for (let i = 0; i < PED_N; i++) pedOn[i] = i < PED_AMB ? (i < crowdShown ? 1 : 0) : promo[i - PED_AMB] >= 0 ? 1 : 0; }
+export function refreshPedOn(): void { for (let i = 0; i < PED_N; i++) pedOn[i] = i < PED_AMB ? (i < pedVus ? 1 : 0) : promo[i - PED_AMB] >= 0 ? 1 : 0; }
 export const specPos = Array.from({ length: crowd.n }, (_, i) => ({ x: crowd.hx[i], y: crowd.hy[i] }));
 // Promeneurs, spectateurs et personnes d'ambiance affichés (le garde-fou de fluidité les réduit à 12, 60 et un tiers ; boucle.ts)
 export let crowdShown = PED_AMB;
 export function setCrowdShown(v: number): void { crowdShown = v; }
+/** Promeneurs encore dessinés et simulés (les premiers rangs) : suit crowdShown quelques-uns à la fois (T220, B391, foule.ts `eclaircirPromeneurs`). */
+export let pedVus = PED_AMB;
+export function setPedVus(v: number): void { pedVus = v; refreshPedOn(); }
 export let ambShown = crowd.n - SPEC_N;
 export function setAmbShown(v: number): void { ambShown = v; }
 export const vie = buildStreetLife(scene);                   // trottinettes, pigeons (T39)

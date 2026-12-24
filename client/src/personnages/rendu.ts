@@ -13,6 +13,7 @@ import { OMBRE_CENTRE, SH } from '../soleil';
 import { CORPS_MARGE, TACHE, taches } from '../contact';
 import { B, CLIPS, NB, FS, creerMelange, sstep, miroir, type Clip } from './squelette';
 import { FOULE, geometriesFoule, type Tenue } from './foule';
+import { POSE_PAS } from './foule-marche';
 import { silhouettes, type Silhouettes } from './silhouettes';
 import { JEAN, HAUTS, BAS } from './tenues';
 import { basPlace, coiffurePlace, hautPlace } from './sosies';
@@ -33,7 +34,7 @@ export interface CrowdMesh {
   /** slot : modèle de la foule (0..3) ; tier : niveau (0 premiers rangs ~750 triangles, 1 milieu ~300, 2 fond ~110) ;
    *  (x, y) au sol à la hauteur g ; cap h ; boucle et avancement (0..1) ; tenue : TENUE nombres lus dans ten à partir de o
    *  (foule.ts). Appeler du plus proche au plus loin. */
-  add(slot: number, tier: number, x: number, y: number, g: number, h: number, loop: number, phase: number, ten: Float32Array, o: number, blob?: boolean): void;
+  add(slot: number, tier: number, x: number, y: number, g: number, h: number, loop: number, phase: number, ten: Float32Array, o: number, /** ombre au sol : 0 aucune, 1 entière, entre les deux raccourcie vers les pieds (T220) */ tache?: number): void;
   /** T155 : la même personne en silhouette lointaine (silhouettes.ts) ; cycle de marche de 0 à 1, négatif à l'arrêt. */
   loin: Silhouettes['add'];
   /** Fin de l'image : visible = la foule est dans le champ (sinon rien n'est dessiné). */
@@ -160,7 +161,12 @@ const FALL_LIFT = 0.4;
 const CROWD_LOOPS = [CLIPS.foule_balance, CLIPS.foule_tape, CLIPS.foule_bras, CLIPS.idle, CLIPS.idle_parle, CLIPS.marche,
   CLIPS.pose_appui, miroir(CLIPS.pose_appui), CLIPS.pose_hanche, miroir(CLIPS.pose_poche), CLIPS.pose_dos, CLIPS.pose_hanches];
 // images précalculées par boucle (une ligne de la texture des os chacune) : 24, et 12 pour un maintien, qui ne fait que respirer
-const CROWD_F = CROWD_LOOPS.map((_, l) => l < 6 ? 24 : 12);
+// T220 : 72 pour la marche (à 24, une image de marche tenait deux à trois images d'écran, puis tout le corps sautait : ça se voyait
+// d'un coup quand un corps de foule remplaçait un personnage complet).
+// Rangs 12 et 13 (POSE_PAS, T220, B329) : un marcheur qui s'arrête pieds côte à côte (phases 0,25 et 0,75 de la marche) se pose
+// jusqu'à la première image de l'attente ; jouées à l'envers quand il part. foule-marche.ts choisit la boucle.
+const CROWD_POSE: [number, number][] = [[POSE_PAS, 0.25], [POSE_PAS + 1, 0.75]], N_POSE = 10;
+const CROWD_F = [...CROWD_LOOPS.map((_, l) => l === 5 ? 72 : l < 6 ? 24 : 12), N_POSE, N_POSE];
 
 function bytes(): ArrayBuffer { return unpackBlob(BIN, META.blob.segs, META.blob.size); }
 const OMBRE_CAP = Math.atan2(SH.dy, SH.dx);   // rotation (autour de la verticale) qui couche une tache d'ombre dans l'axe du soleil
@@ -397,7 +403,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       couvert[i] = q.act !== undefined || cx.fall > 0 ? 1 : 0;
       if (fondu && fondu.i === i) { autreCorps(i, fondu.e, R, cx.C); fondu.pret = true; if (fondu.t0 < 0) fondu.t0 = cx.t; }
       if (dw > 0) { v.copy(P[B.pelvis]).applyMatrix4(Rm); px[i] = v.x; pz[i] = v.z; } couche[i] = Math.min(1, Math.max(0, dw));   // l'ombre au sol et le niveau de détail suivent le bassin (la racine est fixe, le corps s'en éloigne)
-      gy[i] = g0; lf[i] = q.lift ?? 0; prio[i] = q.near || q.hug || q.lull || (q.hang ?? 0) > 0 || q.act !== undefined ? 1 : 0; crowd[i] = q.loin ? 2 : q.crowd ? 1 : 0;
+      gy[i] = g0; lf[i] = q.lift ?? 0; prio[i] = q.near || q.hug || q.lull || (q.hang ?? 0) > 0 || q.act !== undefined ? 1 : 0; // Pose.loin cède devant un geste, subi ou fait (prise à deux comprise), un câlin ou un bercement : détail quel que soit le rang
+      crowd[i] = q.loin && q.act === undefined && !q.hug && !q.lull ? 2 : q.crowd ? 1 : 0;
     } },
   ];
   // La pose qu'on vient de calculer, reportée sur le corps qui arrive (mêmes rotations, ses os, le pied le plus bas à la même
@@ -443,9 +450,10 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     C0[la].copy(Cq); C0[ha].copy(Cq);
     });
   };
-  const bake = (R: THREE.Vector3[], C: THREE.Quaternion[], cl: Clip, f: number, out: Float32Array, off: number) => {
+  const bake = (R: THREE.Vector3[], C: THREE.Quaternion[], cl: Clip, f: number, out: Float32Array, off: number, cl2: Clip = cl, f2 = 0, k2 = 0) => {
     const hipH = R[B.pelvis].y;
-    acc.fill(0); mix.wsum = 0; mix.add(cl, f, 1);
+    acc.fill(0); mix.wsum = 0; mix.add(cl, f, 1 - k2); mix.add(cl2, f2, k2);
+    if (k2 > 0) for (let k = o4; k < FS; k++) acc[k] /= mix.wsum;
     for (let b = 0; b < NB; b++) { const k = b * 4; Q[b].set(acc[k], acc[k + 1], acc[k + 2], acc[k + 3]).normalize().multiply(C[b]); }
     P[B.pelvis].set(R[B.pelvis].x + acc[o4] * hipH, R[B.pelvis].y + acc[o4 + 1] * hipH, R[B.pelvis].z + acc[o4 + 2] * hipH);
     for (let b = 1; b < NB; b++) { const pa = META.parent[b]; P[b].copy(v.copy(R[b]).sub(R[pa]).applyQuaternion(Q[pa])).add(P[pa]); }
@@ -657,6 +665,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       FOULE.forEach((mo, s) => {
         const R = mo.joints.map(j => new THREE.Vector3(j[0], j[1], j[2])), C = corriger(R); aligner(C, R, (_, cote) => new THREE.Vector3().fromArray(mo.paumes[cote]));
         CROWD_LOOPS.forEach((cl, l) => { for (let f = 0; f < CROWD_F[l]; f++) bake(R, C, cl, f / CROWD_F[l] * cl.n, data, (s * par + base[l] + f) * ROW); });
+        for (const [l, ph] of CROWD_POSE) for (let f = 0; f < N_POSE; f++) bake(R, C, CLIPS.marche, ph * CLIPS.marche.n, data, (s * par + base[l] + f) * ROW, CLIPS.idle, 0, sstep(0, 1, (f + 1) / (N_POSE + 1)));
       });
       const bones = new THREE.DataTexture(data, NB * 3 + 1, rows, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
       // Un maillage par niveau (premiers rangs, milieu, fond) et par modèle, chacun ses sommets (aucune texture).
@@ -664,7 +673,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const geos = geometriesFoule(), mats = FOULE.map((mo, s) => { const corps = corpsMotif(mo.joints[B.upperarm_l]); return crowdMat(bones, mo.lum, scene, corps, mesurerMotif(mo.rang, geos[s][0], corps)); });
       // profils des silhouettes : mesurés sur les corps posés dans chaque maintien à l'arrêt (l'attente, boucle 3, et les maintiens
       // de B161, boucles 6 et suivantes ; première image)
-      const sil = silhouettes(cap, scene, geos, data, s => CROWD_F.flatMap((_, l) => l === 3 || l >= 6 ? [(s * par + base[l]) * ROW] : []), FOULE.map(mo => mo.joints[B.thigh_l][1]));
+      const sil = silhouettes(cap, scene, geos, data, s => CROWD_F.flatMap((_, l) => l === 3 || l >= 6 && l < POSE_PAS ? [(s * par + base[l]) * ROW] : []), FOULE.map(mo => mo.joints[B.thigh_l][1]));
       matsFoule = mats; texturerFoules();
       const ms = [0, 1, 2].flatMap(t => FOULE.map((_, s) => {
         const g = geos[s][t], dyn = (k: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; };
@@ -674,18 +683,18 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         im.name = `foule-${s}-${t}`; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im);
         return { im, shirt, bas, chev, row, k: 0 };
       }));
-      const MB = new THREE.Matrix4(), LB = 1.6 * SH.k + CORPS_MARGE, SB = new THREE.Vector3(LB, 1, 0.62);
+      const MB = new THREE.Matrix4(), LB = 1.7 * SH.k + CORPS_MARGE, SB = new THREE.Vector3();
       crowdBlob = new Float32Array(cap * 16);
       return {
         begin() { for (const m of ms) m.k = 0; crowdBlobs = 0; sil.begin(); if (fonduFoule) texturerFoules(); },
         loin: sil.add,
-        add(slot, tier, x, y, g, h, loop, phase, ten, o, blob = tier === 0) {
+        add(slot, tier, x, y, g, h, loop, phase, ten, o, tache = tier === 0 ? 1 : 0) {
           // à l'arrêt (boucle 3), le maintien de la personne ; taille et carrure par personne
-          const m = ms[tier * FOULE.length + slot], k = m.k++, l = loop === 3 ? ten[o + 12] : loop, F = CROWD_F[l], f = Math.floor(phase * F) % F;
+          const m = ms[tier * FOULE.length + slot], k = m.k++, l = loop === 3 ? ten[o + 12] : loop, F = CROWD_F[l], f = l >= POSE_PAS ? Math.min(F - 1, Math.floor(phase * F)) : Math.floor(phase * F) % F;
           M.makeRotationY(h).scale(V3.set(ten[o + 11], ten[o + 10], ten[o + 11])).setPosition(x, g, -y); m.im.setMatrixAt(k, M);
           m.row.setXY(k, slot * par + base[l] + f, motifDe(graineTenue(ten, o))); m.shirt.setXYZ(k, ten[o], ten[o + 1], ten[o + 2]); m.bas.setXYZ(k, ten[o + 3], ten[o + 4], ten[o + 5]); m.chev.setXYZW(k, ten[o + 6], ten[o + 7], ten[o + 8], ten[o + 9]);
           // ombre au sol, allongée à l'opposé du soleil (T36) : premiers rangs du concert, deux premiers niveaux de la foule d'ambiance (T39) (plus loin, le sol entre des gens serrés ne se voit plus)
-          if (blob) { MB.makeRotationY(OMBRE_CAP).scale(SB).setPosition(x + SH.dx * (LB / 2 - CORPS_MARGE), g, -y - SH.dy * (LB / 2 - CORPS_MARGE)); MB.toArray(crowdBlob, crowdBlobs++ * 16); }
+          if (tache > 0) { const lt = LB * tache, o1 = lt / 2 - CORPS_MARGE * tache; MB.makeRotationY(OMBRE_CAP).scale(SB.set(lt, 1, 0.62 * (0.4 + 0.6 * tache))).setPosition(x + SH.dx * o1, g, -y - SH.dy * o1); MB.toArray(crowdBlob, crowdBlobs++ * 16); }
         },
         end(visible) {
           for (const m of ms) {

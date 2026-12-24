@@ -12,8 +12,8 @@
 import * as THREE from 'three';
 import { WORLD } from '@shared/world';
 import { OMBRE_U } from '../decor/sol-texture';
-import { SH } from '../soleil';
-import { ENV_FOULE, GAINS, LUM, REFLET_FOULE, suivreLumiere } from './materiaux';
+import { ombrePlateau, SH } from '../soleil';
+import { ENV_FOULE, GAINS, LUM, partSoleil, REFLET_FOULE, suivreLumiere } from './materiaux';
 
 // Battement des jambes d'un marcheur (rad) : un pas de 0,65 m pour une jambe de 0,9 m.
 const BATTEMENT = 0.36;
@@ -201,7 +201,7 @@ void main() {`)
 	transformed.xz *= 1.0 + ${(GROS - 1).toFixed(2)} * clamp( ( distance( instanceMatrix[ 3 ].xyz, cameraPosition ) - ${GROS_D[0].toFixed(1)} ) / ${(GROS_D[1] - GROS_D[0]).toFixed(1)}, 0.0, 1.0 );
 	vec3 wn = normalize( mat3( instanceMatrix ) * nj ), wp = ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz;
 	vec2 gs = vec2( wp.x, -wp.z ) + uOmbreK.zw * max( wp.y, 0.0 );
-	float soleil = 1.0 - texture2D( uOmbre, vec2( 0.5 + gs.x * uOmbreK.x, 0.5 - gs.y * uOmbreK.y ) ).r;
+	float soleil = ${partSoleil('gs')};${ombrePlateau('wp', 'soleil')}
 	vec3 alb = aClasse > 3.5 ? aPeau : aClasse > 2.5 ? aChev : aClasse > 1.5 ? aBas : aShirt;
 	alb *= 1.0 + ( aClasse > 3.5 ? GAIN_PEAU : aClasse > 2.5 ? GAIN_CHEV : aClasse < 1.5 ? GAIN_HAUT : 0.0 ) * min( uEnv, 1.0 );
 	vAlb = alb;

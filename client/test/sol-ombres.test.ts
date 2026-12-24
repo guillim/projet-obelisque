@@ -2,7 +2,7 @@
 // vraie `groundTextures` sur une toile qui enregistre chaque remplissage (tracé et opacité) au lieu de peindre.
 import { describe, expect, it } from 'vitest';
 import { ombresScene, STAGE } from '@shared/concert';
-import { groundAt, MATS_LED, PARKED, SLAB_H, STATICS, WORLD } from '@shared/world';
+import { boxU, boxV, groundAt, MATS_LED, PARKED, SLAB_H, STATICS, WORLD, type BoxShape } from '@shared/world';
 import { SH } from '../src/soleil';
 
 type Toile = { width: number; height: number; getContext(): unknown };
@@ -26,7 +26,7 @@ function contexte(toile: Toile): unknown {
 (globalThis as Record<string, unknown>).document = { createElement: () => { let c: unknown; const toile: Toile = { width: 0, height: 0, getContext: () => c ??= contexte(toile) }; return toile; } };
 // tracés gardés par le jeu (marquages, usure) : rien à enregistrer ici
 (globalThis as Record<string, unknown>).Path2D = class { constructor() { return new Proxy(this, { get: () => () => undefined }); } };
-const { groundTextures, ombresGarees, ombreVolume, GAREE_OMBRE, FUT_MAT, MAT_LED_H, PILE_COUV, PILE_H } = await import('../src/decor/sol-texture');
+const { groundTextures, ombresGarees, ombreVolume, coinsBoite, PAVILLON_H, PAVILLON_HERBES, GAREE_OMBRE, FUT_MAT, MAT_LED_H, PILE_COUV, PILE_H } = await import('../src/decor/sol-texture');
 const H = 1024, cuisson = groundTextures(H);
 
 describe('ombre de la scène du concert dans la cuisson du sol', () => {
@@ -109,5 +109,40 @@ describe('ombres cuites du mobilier ajouté et des voitures garées (T172)', () 
         if (groundAt(x, y) === SLAB_H && (dedans(O[k * 2], x, y) || dedans(O[k * 2 + 1], x, y))) n++;
       hauts += n; if (n) voitures++; });
     expect(voitures).toBeGreaterThan(0); expect(hauts).toBeGreaterThan(20);
+  });
+});
+
+describe('T200 (B294) : ombre portée, ombre de contact et herbes des pavillons sur leur emprise tournée', () => {
+  const W = Math.round(H * WORLD.halfW / WORLD.halfH / 4) * 4, px = ([x, y]: number[]) => [(x + WORLD.halfW) * W / (WORLD.halfW * 2), (WORLD.halfH - y) * H / (WORLD.halfH * 2)];
+  const meme = (a: number[][], b: number[][]) => a.length === b.length && a.every((p, i) => Math.abs(p[0] - b[i][0]) < 1e-6 && Math.abs(p[1] - b[i][1]) < 1e-6);
+  const trouve = (pts: number[][]) => remplis.filter(r => meme(r.pts, pts.map(px)));
+  const pav = STATICS.filter((s): s is BoxShape => s.kind === 'box' && s.tag === 'pavilion');
+  const droit = (p: BoxShape, e = 0) => [[p.x - p.hw - e, p.y - p.hh - e], [p.x + p.hw + e, p.y - p.hh - e], [p.x + p.hw + e, p.y + p.hh + e], [p.x - p.hw - e, p.y + p.hh + e]];
+
+  it('les huit pavillons sont tournés, et leurs coins sont ceux du maillage', () => {
+    expect(pav.length).toBe(8);
+    for (const p of pav) { expect(p.ca).toBeDefined(); expect(Math.abs(p.ca! * p.sa!)).toBeGreaterThan(0.3);
+      for (const [x, y] of coinsBoite(p)) { expect(Math.abs(boxU(p, x, y))).toBeCloseTo(p.hw, 9); expect(Math.abs(boxV(p, x, y))).toBeCloseTo(p.hh, 9); }
+      // un coin tourné sort de plus de 0,9 m du carré droit d'avant
+      expect(Math.max(...coinsBoite(p).map(([x, y]) => Math.max(Math.abs(x - p.x), Math.abs(y - p.y)))) - p.hw).toBeGreaterThan(0.9); }
+  });
+  it('ombre portée : un remplissage plein par pavillon, enveloppe de l\'emprise tournée et de son image ; plus de carré droit', () => {
+    for (const p of pav) { const vol = trouve(ombreVolume(coinsBoite(p), PAVILLON_H));
+      expect(vol.length).toBe(1); expect(vol[0].alpha).toBe(1);
+      expect(trouve(droit(p)).length).toBe(0); }
+    // l'enveloppe contient les quatre coins tournés et leur image au bout de l'ombre
+    const p = pav[0], env = ombreVolume(coinsBoite(p), PAVILLON_H), dans = (x: number, y: number) => { let d = false; for (let i = 0, j = env.length - 1; i < env.length; j = i++) if ((env[i][1] > y) !== (env[j][1] > y) && x < (env[j][0] - env[i][0]) * (y - env[i][1]) / (env[j][1] - env[i][1]) + env[i][0]) d = !d; return d; };
+    for (const [x, y] of coinsBoite(p, -0.01)) { expect(dans(x, y)).toBe(true); expect(dans(x + SH.dx * PAVILLON_H * SH.k * 0.999, y + SH.dy * PAVILLON_H * SH.k * 0.999)).toBe(true); }
+  });
+  it('ombre de contact : le pied plein est tracé sur les quatre coins tournés, hors du calque d\'ombre', () => {
+    for (const p of pav) { const pied = trouve(coinsBoite(p)), ombre = trouve(ombreVolume(coinsBoite(p), PAVILLON_H))[0].toile;
+      expect(pied.length).toBe(1); expect(pied[0].toile).not.toBe(ombre); }
+  });
+  it('herbes folles : 36 touffes par pavillon, toutes sur le carré tourné à PAVILLON_HERBES du mur', () => {
+    for (const p of pav) { let n = 0, droites = 0;
+      for (const [x, y] of cuisson.tufts) { if (Math.hypot(x - p.x, y - p.y) > 7) continue;
+        if (Math.abs(Math.max(Math.abs(boxU(p, x, y)), Math.abs(boxV(p, x, y))) - p.hw - PAVILLON_HERBES) < 1e-6) n++;
+        if (Math.abs(Math.max(Math.abs(x - p.x), Math.abs(y - p.y)) - p.hw - PAVILLON_HERBES) < 1e-6) droites++; }
+      expect(n).toBe(36); expect(droites).toBeLessThan(6); }
   });
 });
