@@ -2,7 +2,7 @@
 // flancs) ou de haut en bas (capot, malle) : armé, frappe, accompagnement, retour. Le corps tourne avec le coup, la tête regarde la cible.
 import * as THREE from 'three';
 import { BATTE_IMPACT } from '@shared/dommages';
-import { B, eul, SUB, sstep } from './squelette';
+import { B, eul, sstep, tourner } from './squelette';
 import { ORDRE, parProfil, type FabriqueCouche } from './couche';
 
 // Une clé : [instant, rotation du buste, bras droit, avant-bras droit, bras gauche, avant-bras gauche, batte] ; directions dans le repère
@@ -12,7 +12,9 @@ type Cle = [number, number, D, D, D, D, D];
 const TI = BATTE_IMPACT, FIN = 0.68, LACHE = 0.3, LACHE_COUP = 0.18;
 // La main gauche rejoint le manche en MAIN_G s (T124, B316), avant la fin de l'armé (TI × 0,52) : son poids passait de 0 à 1 à la première
 // image du coup, et la main sautait de là où le bras se trouvait (11 cm debout, 25 en marchant, en une image à 120 Hz)
-const MAIN_G = 0.1;
+// Coup de haut en bas (T241, B309) : 0,06 s ; la main gauche restait en bas six images puis montait de 150° en huit (17,8 cm en une image à
+// 120 Hz, 12,6 maintenant). L'armé, la frappe et le contact ne bougent pas ; le coup à plat non plus.
+const MAIN_G = [0.1, 0.06];
 /** Durée du coup de batte (s) : au-delà, batteT est le temps passé batte sur l'épaule. */
 export const FIN_COUP = FIN;
 const REPOS_: Cle = [0, -0.1, [0.3, -0.92, 0.25], [0.42, 0.88, 0.12], [0.1, -0.98, -0.18], [0.35, -0.92, -0.1], [-0.62, 0.72, 0.2]];
@@ -59,13 +61,13 @@ export const batte: FabriqueCouche = k => {
         else { lache[i] = c.fresh ? 1 : Math.min(1, lache[i] + c.dt / (q.act !== undefined ? LACHE_COUP : LACHE)); tient[i] = de[i] * (1 - sstep(0, 1, lache[i])); }
         // lâchée en plein élan : les bras repartent de la dernière pose tenue, sans saut
         if (!q.batte) return;
-        const t = q.batteT ?? FIN; instant[i] = t < FIN ? t : 0; sens[i] = q.batteV ?? 0; frappe[i] = t < FIN ? sstep(0, MAIN_G, t) * (1 - sstep(FIN - 0.2, FIN, t)) : 0;
+        const t = q.batteT ?? FIN; instant[i] = t < FIN ? t : 0; sens[i] = q.batteV ?? 0; frappe[i] = t < FIN ? sstep(0, MAIN_G[sens[i] ? 1 : 0], t) * (1 - sstep(FIN - 0.2, FIN, t)) : 0;
       } },
       { ordre: ORDRE.TENUE, run(c) {
         const { i, pf } = c, w = tient[i]; if (w < 0.01) return;
         const f = frappe[i], r = lire(instant[i], sens[i]) * w;
-        eul(qb, 0, r, 0); for (const o of SUB[B.spine_02]) Q[o].premultiply(qb);
-        eul(qb, 0, -0.75 * r, 0); for (const o of SUB[B.neck_01]) Q[o].premultiply(qb);
+        eul(qb, 0, r, 0); tourner(Q, B.spine_02, qb);
+        eul(qb, 0, -0.75 * r, 0); tourner(Q, B.neck_01, qb);
         for (let j = 0; j < 4; j++) {
           const p = j < 2 ? w : w * f; if (p < 0.01) continue;                    // la main gauche ne rejoint le manche que pour frapper
           qa.setFromUnitVectors(repos(pf)[j], w3.copy(lu[j]).applyAxisAngle(Y, r)); Q[os[j][0]].slerp(qa, p);

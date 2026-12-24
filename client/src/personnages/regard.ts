@@ -5,7 +5,7 @@
 // regardée, la perdre ou commencer un geste ne fait jamais sauter la tête. On garde la personne regardée un peu au-delà du rayon et
 // du cône (GARDE_R, GARDE_COS2), et une autre ne la remplace que nettement plus proche (PREF) : pas de va-et-vient entre deux voisins.
 import * as THREE from 'three';
-import { B, SUB, sstep } from './squelette';
+import { B, sstep, tourner } from './squelette';
 import { ORDRE, type FabriqueCouche } from './couche';
 import { FIN_COUP } from './batte';
 
@@ -36,8 +36,8 @@ export const regard: FabriqueCouche = k => {
       ang[i] += Math.max(-VIT * c.dt, Math.min(VIT * c.dt, cible - ang[i]));
       const a = ang[i]; if (Math.abs(a) < 0.002) return;
       // autour de la verticale du corps : un angle positif tourne vers la gauche (avant +x, gauche −z)
-      qa.setFromAxisAngle(AY, a * PART_COU); for (const b of SUB[B.neck_01]) Q[b].premultiply(qa);
-      qa.setFromAxisAngle(AY, a * (1 - PART_COU)); for (const b of SUB[B.head]) Q[b].premultiply(qa);
+      qa.setFromAxisAngle(AY, a * PART_COU); tourner(Q, B.neck_01, qa);
+      qa.setFromAxisAngle(AY, a * (1 - PART_COU)); tourner(Q, B.head, qa);
     } }],
   };
 };

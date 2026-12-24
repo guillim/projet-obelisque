@@ -8,7 +8,7 @@
 // Au relevé les mains reviennent où elles ont amorti avant que le clip ne pousse dessus (`attente` dans chute.ts).
 import * as THREE from 'three';
 import { META } from '../humans-data';
-import { B, NB, SUB } from './squelette';
+import { B, NB, tourner } from './squelette';
 import type { Ctx, Noyau } from './couche';
 import { alea } from './maintiens';
 
@@ -74,7 +74,7 @@ export function creerVentre(k: Noyau) {
   };
   const chaine = (R: THREE.Vector3[], de: number) => { for (let b = Math.max(1, de); b < NB; b++) { const pa = META.parent[b]; P[b].copy(v.copy(R[b]).sub(R[pa]).applyQuaternion(Q[pa])).add(P[pa]); } };
   // penche un os et ses descendants de `a` rad vers le sol, autour de l'axe horizontal perpendiculaire à `vers`
-  const baisse = (R: THREE.Vector3[], b: number, vers: THREE.Vector3, a: number) => { q.setFromAxisAngle(ax.crossVectors(Y, vers).normalize(), a); for (const o of SUB[b]) Q[o].premultiply(q); chaine(R, b); };
+  const baisse = (R: THREE.Vector3[], b: number, vers: THREE.Vector3, a: number) => { q.setFromAxisAngle(ax.crossVectors(Y, vers).normalize(), a); tourner(Q, b, q); chaine(R, b); };
 
   // Tourne l'os `pivot` et ses descendants, vers le sol ou vers le haut, jusqu'à ce que le premier de ses sommets touche le niveau y0 ;
   // `loin` : l'os du bout, qui donne la direction ; les sommets à moins de 8 cm du pivot ne comptent pas (tourner ne les déplace pas).

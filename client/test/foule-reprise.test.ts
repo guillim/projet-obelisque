@@ -76,6 +76,6 @@ describe('maintien repris où le corps de foule le laisse (B197)', () => {
     // le fil du jeu : promote() donne à la place de promeneur la foulée lue par concertView.pas, et concert.ts l'endroit de la boucle
     const src = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
     expect(src('../src/jeu/foule.ts')).toMatch(/people\.entree\(SLOT_PED \+ p, concertView\.pas\(i\)\)/);
-    expect(src('../src/concert.ts').match(/maintienT: phArret\(i, t\)/g)?.length).toBe(2);
+    expect(src('../src/concert.ts').match(/maintienT = phArret\(i, t\)/g)?.length).toBe(2);
   });
 });

@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T241 (24 déc., branche `t241-gestes-poses`) : gestes et poses : câlin où l'avant-bras entre moins dans les vêtements, coup de pied après un demi-tour et batte sans à-coup, téléphones et selfies de quelques personnes seules de la foule, rangés quand on les touche, poses sans objets créés à chaque image
 - T232 (24 déc.) : mur des Tuileries : dix touffes faites des petites images d'arbres au lieu de la bâche hérissée, ombre douce cuite sur la pierre, givrées à Noël
 - T224 (24 déc., branche `t224-finitions`) : petites finitions : vitrage lointain sans éclat blanc, blouson du joueur gardé sans le paquet, feu d'une épave qui éclaire le sol (chaussée et trottoir) et les gens, ficelle du ballon penchée ; reste B315 (tri en profondeur)
 - T231 (24 déc.) : monde de Noël : jardins blancs et givrés à toutes les distances, une seule source de givre pour couronnes, images, écrans et massifs ; plus de cristal au relais ; essais de la relecture T210/T212
@@ -174,6 +175,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 24 déc. — builder-visual — T241 relue, dernière passe faite, prête à fusionner (`t241-gestes-poses`) : coups debout identiques à `main`, posture et téléphone repris en sortant de la foule, tête sans saut, étreinte refermée, téléphones aux seules personnes seules ; `--fast` seulement, aucun test de rendu, pas vue sur iPhone. Restent B512 et B513.
 - 24 déc. — builder-visual — T224 relue, dernière passe faite, prête à fusionner (`t224-finitions`) : lueur du feu reprise (trottoir, fin avec les flammes, plein soleil, quatre feux les plus proches), huit trous des essais bouchés ; `--fast` seulement, aucun test de rendu, pas vue sur un iPhone ; B315 ne garde que le tri en profondeur
 - 24 déc. — builder-gameplay — T221 relue, corrections faites, prête à fusionner (`t221-contacts`) : plus de bond en quittant un toit, une scène ou une marche, câlin qui s'arrête quand la voiture part, PLAQUER affiché seulement où la prise est possible ; `--fast` seulement, aucun test de rendu, pas de `multi`, rien sur iPhone ; B492 et B493 restent.
 - 24 déc. — builder-visual — T220 relue, dernière passe faite, prête à fusionner (`t220-corps-proches`) : personne ne disparaît dans un câlin ou une prise, pieds tenus au sol jusqu'à 14 m, relevé vu en cours ; B490 laissée telle quelle par l'orchestrateur, pour la fluidité, B491 reste ; `--fast` seulement, aucun test de rendu, rien sur iPhone.
@@ -450,6 +452,12 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - B342 (T178, 24 Dec.) : festival pieces are in `SOLIDS` at night.
 - B324 (T178, 24 Dec.) : one stroll counter per simulation.
 - B330 (T178, 24 Dec.) : fixed bounds instead of a second chaotic run.
+- B120 (T241, 24 déc.) : réglé : trois personnes de la foule d'ambiance font des selfies.
+- B312 (T241, 24 déc.) : réglé pour la foule d'ambiance ; téléphone en main du joueur : B512.
+- B308 (T241, 24 déc.) : réglé en grande partie : 18,2 cm par image à 60 Hz, puis 11,6 (debout 8,1) ; le reste est le corps qui tourne encore.
+- B309 (T241, 24 déc.) : réglé : 17,8 cm par image à 120 Hz, puis 12,6 ; frappe et contact inchangés.
+- B188 (T241, 24 déc.) : réglé. Peau de l'avant-bras 5,7 cm au plus dans les vêtements, puis 4,4 (1,4 et 0,7 en moyenne), étreinte aussi fermée qu'avant.
+- B452 (T241, 24 déc.) : réglé : 24 spectateurs en entier, 564 objets par image, puis 146 ; poses identiques au bit près.
 - B400 (T170, 24 déc.) : (done in T170: `horsCouloir`, `noel-foule.test.ts`) A test that nobody enters the firing lane of the Christmas world.
 - B401 (T174, 24 déc.) : (done in T174: memory read with `ps`) `lien.test.mjs` read `/proc`, so the quick check was red on a Mac.
 - B326 (T171, 24 Dec.) : Lying face down the body relaxes on the ground, mirrored for one person in two; the legs stay the clip's (B402).
@@ -1072,4 +1080,5 @@ les notes ci-dessous disent l'état de chacun avant la réunion.
 | T223 | The quick check no longer fails because the machine is slow. Time assertions now count work, fake timers or freeze the server clock; one 180 s hang guard; lost test port retried. Green 3 times on the Mac, two copies at once, and on GitHub (vitest 2m20). Not made faster in any measurable way (B386). | done | t223-essais-temps | No browser step run. Still real time: `lien`'s message rate and memory. |
 | T220 | **People: changes of body near the camera, backlog lot** (owner, 24 Dec: "continue to do all the backlog"): B390, B329, B300, B403, B391, B376, B455 | done | builder-visual | Branch `t220-corps-proches`, reviewed, last pass done. Same pose on both sides of a change of body, one body per person, no draw call added; feet held on the ground up to 14 m; nobody vanishes during a hug or a hold; a get-up seen midway is drawn right. Left: B490 (coarse level at 16 m, as is, for fluidity), B491 (3 px silhouettes). `--fast` only: frame time and rendering tests not run (`t83`, `foules` advised); not seen on an iPhone |
 | T224 | **Small visual finishes** (owner, 24 Dec: "continue to do all the backlog"): B454, B384, B315 in part, B295 | done | builder-visual | Branch `t224-finitions`, reviewed, last pass done. Far car windows take no direct sun; the player keeps his jacket when the people pack arrives, with a chest patch; a burning wreck lights road, pavement and people, faintly by day, and its glow goes with the flames; the balloon string leans. No draw call, material, texture or program added. `--fast` only, no rendering test, frame time not measured, not seen on an iPhone. Left: B315 (depth sorting). |
+| T241 | **People's gestures and poses, backlog lot** (owner, 24 Dec: "continue to do all the backlog"): B188, B308, B309, B312, B120, B452 | done | builder-visual | Branch `t241-gestes-poses`, reviewed, last pass done. Hug, kick after a half-turn, overhead bat, phones and selfies in the ambient crowd, poses without per-frame objects. No added draw call. Limits: forearm still up to 4.4 cm in the clothes; crowd people without a phone still jump when taken out of the crowd. `--fast` only; no rendering test, frame time not measured, not seen on an iPhone. Left: B512, B513. |
 | T221 | **Contacts, backlog lot** (owner, 24 Dec): B221 car overhead in the loop, B141 pushing debris, B247 gestures between people at the same height, B458 truck doorway | done | builder-gameplay | Branch `t221-contacts`, reviewed, review fixes in. Limits: online, no takedown on top and nothing above 1.2 m until the server knows heights (B492); truck doorway (B493). `--fast` only, no rendering test, no `multi`, not on an iPhone |

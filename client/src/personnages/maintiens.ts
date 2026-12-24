@@ -27,7 +27,7 @@ const DEVANT = M.map((_, r) => r === 8 || r === 9 || r >= PARLE);
 const DETOUR = (a: number, b: number) => a !== b && (a === DOS || b === DOS);
 // Créneaux (s) : appui (changement de jambe) et maintien à bras ; part des arrêts où le maintien à bras vient dès l'arrêt ; attente sinon,
 // et pour un joueur (sobre) ; durées des passages (s) : entre appuis, vers ou depuis la parole, autres, et facteur du détour ; lâcher des bras
-const T_APPUI = 9, D_APPUI = 8, T_GESTE = 17, D_GESTE = 11, TOT = 0.7, IDLE_WAIT = 3.5, SOBRE_WAIT = 2, P_APPUI = 1.8, P_PARLE = 0.8, P_BRAS = 1.2, P_DETOUR = 1.45, LACHE = 0.55;
+const T_APPUI = 9, D_APPUI = 8, T_GESTE = 17, D_GESTE = 11, TOT = 0.7, IDLE_WAIT = 3.5, SOBRE_WAIT = 2, P_APPUI = 1.8, P_PARLE = 0.8, P_BRAS = 1.2, P_DETOUR = 1.45, LACHE = 0.55, RATTRAPE = 0.3;
 const BRAS = [B.clavicle_l, B.upperarm_l, B.lowerarm_l, B.hand_l, B.clavicle_r, B.upperarm_r, B.lowerarm_r, B.hand_r];
 // Tirage stable par personne et par créneau, dans [0, 1[
 export const alea = (i: number, k: number) => { let h = Math.imul(i * 2 + 1, 0x9e3779b1) ^ Math.imul(k + 7, 0x85ebca6b); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return (h >>> 0) / 4294967296; };
@@ -58,10 +58,10 @@ export function creerMaintiens(n: number, mix: Melange, Q: THREE.Quaternion[]) {
     qb.set(d[a] + (d[e] - d[a]) * fr, d[a + 1] + (d[e + 1] - d[a + 1]) * fr, d[a + 2] + (d[e + 2] - d[a + 2]) * fr, d[a + 3] + (d[e + 3] - d[a + 3]) * fr);
     const sg = qa.dot(qb) < 0 ? -w : w; qa.set(qa.x + qb.x * sg, qa.y + qb.y * sg, qa.z + qb.z * sg, qa.w + qb.w * sg);
   };
-  const phase = (i: number, t: number) => t * (0.85 + (i % 5) * 0.06) + i * 1.37;
+  const allant = (i: number) => 0.85 + (i % 5) * 0.06, phase = (i: number, t: number) => t * allant(i) + i * 1.37;
   // B197 : endroit imposé dans la boucle (Pose.maintienT, 0..1 ; −1 : l'horloge de la pose), pour le maintien d'arrivée (tb) et celui
   // que l'on quitte (ta, figé au début du passage : la boucle d'où l'on vient ne saute pas si la boucle imposée change de durée)
-  const ta = new Float32Array(n).fill(-1), tb = new Float32Array(n).fill(-1);
+  const ta = new Float32Array(n).fill(-1), tb = new Float32Array(n).fill(-1), seul = new Uint8Array(n);
   const img = (cl: Clip, f: number, it: number) => f >= 0 ? f * cl.n : it / cl.dur * cl.n;
   return {
     /** Étape BASE : avance le passage de la personne et ajoute ses clips au mélange avec le poids w0 (part « debout »). */
@@ -75,7 +75,14 @@ export function creerMaintiens(n: number, mix: Melange, Q: THREE.Quaternion[]) {
           if (u[i] < 1) { const a = de[i], b = vers[i], d = a < 2 && b < 2 ? P_APPUI : a >= PARLE || b >= PARLE ? P_PARLE : P_BRAS; u[i] = Math.min(1, u[i] + dt / (DETOUR(a, b) ? d * P_DETOUR : d)); }
         } else if (w0 < 0.002 && ga[i] < 0.004) { de[i] = vers[i] = appui(cle, tm); u[i] = 1; }   // en marche, maintien lâché : le prochain arrêt repart de l'appui simple
       }
-      if (q.maintienT !== undefined) tb[i] = q.maintienT; else if (c.fresh) tb[i] = -1;
+      // T241 : endroit qui n'est plus imposé (la personne sort d'une foule, ou fait des pas parce qu'on la pousse) : la boucle continue de là où
+      // elle en est ; imposé de nouveau alors qu'elle se voit, elle le rejoint à RATTRAPE au lieu d'y sauter (tête : 4° en une image)
+      const place = q.maintienT, libreT = tb[i] >= 0 && !c.fresh ? (tb[i] + dt * allant(i) / M[vers[i]].dur) % 1 : -1;
+      if (place === undefined) { tb[i] = libreT; seul[i] = 1; }
+      else {
+        const e = place - libreT - Math.round(place - libreT), r = RATTRAPE * dt;
+        if (libreT < 0 || !seul[i] || w0 < 0.1 || Math.abs(e) <= r) { tb[i] = place; seul[i] = 0; } else tb[i] = (libreT + Math.sign(e) * r + 1) % 1;
+      }
       if (c.fresh) ta[i] = tb[i];
       part = boucle ? 0 : w0;
       // une boucle (danse) reprend les bras sur-le-champ, raccord.ts fond le passage : relâcher peu à peu un maintien sur un clip

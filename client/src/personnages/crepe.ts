@@ -4,7 +4,7 @@
 // corps : le joueur mord comme les promeneurs. Les poids suivent leur consigne à vitesse bornée, donc un coup, une chute ou un
 // câlin qui coupe le geste le fait redescendre en 1 / COUPE s au lieu de sauter. La crêpe est dessinée par crepes.ts dans la main.
 import * as THREE from 'three';
-import { B, SUB, eul, sstep } from './squelette';
+import { B, eul, sstep, tourner } from './squelette';
 import { ACT_BODY, ACT_CROSS, ACT_HOOK, ACT_JAB, ACT_PUNCH_SOL, ACT_UPPER } from './gestes';
 import { parProfil, ORDRE, type FabriqueCouche } from './couche';
 import { brasDroit } from './deux-os';
@@ -66,13 +66,13 @@ export const crepe: FabriqueCouche = k => {
         if (m >= 0.002) {
           const e = m * m * (3 - 2 * m);
           Q[B.upperarm_r].slerp(z.m.u, e); Q[B.lowerarm_r].slerp(z.m.f, e); Q[B.hand_r].slerp(z.m.f, e);
-          eul(qa, 0, 0, -NUQUE * e); for (const b of SUB[B.neck_01]) Q[b].premultiply(qa);
+          eul(qa, 0, 0, -NUQUE * e); tourner(Q, B.neck_01, qa);
           eul(qa, 0, -z.sr * 0.08 * e, -TETE * e); Q[B.head].premultiply(qa);
         }
         if (s >= 0.002) {
           const e = s * s * (3 - 2 * s);
           Q[B.upperarm_r].slerp(z.s.u, e); Q[B.lowerarm_r].slerp(z.s.f, e); Q[B.hand_r].slerp(z.s.f, e);
-          eul(qa, 0, 0, -BUSTE * e); for (const b of SUB[B.spine_02]) Q[b].premultiply(qa);
+          eul(qa, 0, 0, -BUSTE * e); tourner(Q, B.spine_02, qa);
         }
       } },
     ],

@@ -29,7 +29,7 @@ export const pieds: FabriqueCouche = k => {
   const pieds = (i: number, R: THREE.Vector3[], q: Pose, h: number, dt: number, fresh: boolean, on: boolean, standing: boolean, sp: number, lg: number, frein: boolean, ex: number, delie: number) => {
     const ch = Math.cos(h), sh = Math.sin(h); let stepping = fSt[i * 2] >= 0 && fSt[i * 2] < 0.5 || fSt[i * 2 + 1] >= 0 && fSt[i * 2 + 1] < 0.5;   // l'autre pied peut partir à mi-pas
     for (let s = 0; s < 2; s++) {
-      const [th, ca, ft, bl] = LEGS[s], j = i * 2 + s, k = j * 2, ax = P[ft].x * ex, az = P[ft].z * ex, blx = P[bl].x * ex, blz = P[bl].z * ex;   // T220 (B300) : en mètres du monde (corps dessiné à l'échelle ex)
+      const G = LEGS[s], th = G[0], ca = G[1], ft = G[2], bl = G[3], j = i * 2 + s, k = j * 2, ax = P[ft].x * ex, az = P[ft].z * ex, blx = P[bl].x * ex, blz = P[bl].z * ex;   // T220 (B300) : en mètres du monde (corps dessiné à l'échelle ex)
       const wx = q.x + ax * ch + az * sh, wz = -q.y - ax * sh + az * ch;   // cheville du clip dans le monde
       const bx = q.x + blx * ch + blz * sh, bz = -q.y - blx * sh + blz * ch, hA = P[ft].y - R[ft].y, hB = P[bl].y - R[bl].y;
       const pb = hB < hA - 0.005 ? 1 : 0, px = pb ? bx : wx, pz = pb ? bz : wz, w4 = j * 4 + pb * 2;
