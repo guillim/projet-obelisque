@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { reserver } from './verrou-dist.mjs';
 const R = path.resolve(import.meta.dirname, '../..');
 // [ancien contrôle (script : libellé abrégé), fichier, avant, après, fichier de test, motif -t]
 const M = [
@@ -67,6 +68,11 @@ const CONNUS = new Set([]);
 const only = process.argv[2];
 let survived = 0;
 const base = new Map();
+// B132 : relais construit server/dist avec le code muté. Seul dessus, et le serveur intact est reconstruit à la fin.
+let rendre;
+try { rendre = reserver(); } catch (e) { console.log('REFUS', e.message); process.exit(1); }
+process.env.SERVEUR_RESERVE = String(process.pid);
+try {
 for (const [label, file, from, to, test, pat] of M) {
   if (only && !label.includes(only) && !test.includes(only)) continue;
   const f = path.join(R, file), src = fs.readFileSync(f, 'utf8'), n = src.split(from).length - 1;
@@ -83,6 +89,11 @@ for (const [label, file, from, to, test, pat] of M) {
   const ok = r.status !== 0 && failed;
   if (!ok && !CONNUS.has(label)) survived++;
   console.log(ok ? 'TUÉE  ' : CONNUS.has(label) ? 'CONNU ' : ran ? 'SURVIT' : 'ERREUR', label, `(${file})`, ok ? '' : (out.match(/Tests .*/) ?? [''])[0]);
+}
+} finally {
+  const b = spawnSync('npm', ['run', 'build'], { cwd: path.join(R, 'server'), encoding: 'utf8' });
+  rendre();
+  if (b.status !== 0) { console.log('ÉCHEC server/dist non reconstruit : lancer npm run build dans server/', b.stderr); survived++; }
 }
 console.log(survived ? `${survived} mutation(s) sans effet ou introuvable(s)` : 'toutes les mutations font échouer leur test');
 process.exit(survived ? 1 : 0);

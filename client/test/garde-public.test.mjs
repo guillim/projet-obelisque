@@ -167,3 +167,57 @@ describe('garde du dépôt public', () => {
     expect(g.contenu.map(x => `${x.ou} : ${x.sorte}`)).toEqual(['autre.md:1 : adresse e-mail', 'tiers/LICENCE.txt:2 : clé AWS']);
   });
 });
+
+// B374 : le crochet du dépôt, lancé par un vrai `git push` vers un dépôt nu temporaire.
+describe('crochet pre-push', () => {
+  const RACINE = path.resolve(import.meta.dirname, '../..');
+  let dossier, clone, nu;
+  const g = (...a) => execFileSync('git', a, { cwd: clone, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const poser = (f, c) => { fs.mkdirSync(path.dirname(path.join(clone, f)), { recursive: true }); fs.writeFileSync(path.join(clone, f), c); };
+  const signer = (msg, mail = j('12345+compte', '@', 'users.noreply.github.com')) => { g('add', '--all', '--', '.', ':!client', ':!.githooks');
+    execFileSync('git', ['commit', '-q', '--allow-empty', '-m', msg], { cwd: clone, env: { ...process.env, GIT_AUTHOR_NAME: 'a', GIT_AUTHOR_EMAIL: mail, GIT_COMMITTER_NAME: 'c', GIT_COMMITTER_EMAIL: mail } }); };
+  // { ok, texte } : le push est-il passé, et qu'a-t-il dit ?
+  const pousser = (ref = 'HEAD:refs/heads/essai') => { try { g('push', '-q', 'origin', ref); return { ok: true, texte: '' }; } catch (e) { return { ok: false, texte: String(e.stderr) }; } };
+  const arrivé = () => execFileSync('git', ['for-each-ref', '--format=%(objectname)'], { cwd: nu, encoding: 'utf8' });
+
+  beforeAll(() => {
+    dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'garde-push-')); clone = path.join(dossier, 'clone'); nu = path.join(dossier, 'nu.git');
+    execFileSync('git', ['init', '-q', '--bare', nu]); execFileSync('git', ['init', '-q', clone]);
+    poser('client/test/garde-public.mjs', fs.readFileSync(path.join(RACINE, 'client/test/garde-public.mjs')));
+    poser('.githooks/pre-push', fs.readFileSync(path.join(RACINE, '.githooks/pre-push'))); fs.chmodSync(path.join(clone, '.githooks/pre-push'), 0o755);
+    g('config', 'core.hooksPath', '.githooks'); g('remote', 'add', 'origin', nu);
+    poser('LISEZMOI.md', 'Rien de sensible.\n'); signer('Premier commit');
+  });
+  afterAll(() => fs.rmSync(dossier, { recursive: true, force: true }));
+
+  it('le crochet versionné est exécutable ; un envoi propre passe', () => {
+    expect(fs.statSync(path.join(RACINE, '.githooks/pre-push')).mode & 0o111).not.toBe(0);
+    expect(pousser()).toEqual({ ok: true, texte: '' });
+  });
+  it('refuse, sans écrire la valeur, ce qu\'un push publierait, même effacé depuis, et rien n\'arrive', () => {
+    const base = g('rev-parse', 'HEAD'), avant = arrivé();
+    const essais = [
+      ['adresse e-mail', () => { poser('a.txt', `contact : ${PERSO}\n`); signer('ajout'); fs.rmSync(path.join(clone, 'a.txt')); signer('retrait'); }],
+      ['adresse d\'auteur', () => signer('signé à mon nom', PERSO)],
+      ['dossier personnel', () => signer(`copié de ${DOSSIER}/essai`)],
+      ['nom à risque', () => { poser('.env', 'A=1\n'); signer('réglages'); }],
+      ['position GPS (XMP)', () => { poser('photo.jpg', 'xx exif:GPSLatitude="48,8N" xx'); signer('photo'); }],
+    ];
+    for (const [sorte, faire] of essais) {
+      faire();
+      const r = pousser();
+      expect(r.ok, sorte).toBe(false);
+      expect(r.texte, sorte).toContain('Envoi refusé'); expect(r.texte, sorte).toContain(sorte);
+      expect(r.texte).not.toContain(PERSO); expect(r.texte).not.toContain(DOSSIER);
+      expect(arrivé()).toBe(avant);
+      g('reset', '-q', '--hard', base);
+    }
+  });
+  it('ce que le dépôt distant a déjà n\'est pas relu ; une étiquette signée à un nom et la suppression d\'une branche', () => {
+    g('config', 'core.hooksPath', 'aucun'); signer(`déjà publié : ${PERSO}`); expect(pousser().ok).toBe(true); g('config', 'core.hooksPath', '.githooks');
+    signer('suite propre'); expect(pousser().ok).toBe(true);
+    execFileSync('git', ['tag', '-a', 'v1', '-m', 'version'], { cwd: clone, env: { ...process.env, GIT_COMMITTER_NAME: 'c', GIT_COMMITTER_EMAIL: PERSO } });
+    expect(pousser('refs/tags/v1').texte).toContain('adresse e-mail');
+    expect(pousser(':refs/heads/essai').ok).toBe(true);
+  });
+});

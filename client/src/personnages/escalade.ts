@@ -11,6 +11,7 @@ import { META } from '../humans-data';
 import { B, NB, eul, sstep, tourner } from './squelette';
 import { ORDRE, type Ctx, type FabriqueCouche } from './couche';
 import { FIN_COUP } from './batte';
+import { hypot } from '@shared/maths';
 
 // État par personne : âge du geste vu (s), dernier avancement, dernier geste, jambe d'attaque (0 gauche, 1 droite), chevilles au
 // départ (σ, λ, η × 2), puis la fin : temps écoulé (−1 : rien), durée et amorti (m) du retour à la pose normale ; enfin le milieu
@@ -266,7 +267,7 @@ export const escalade: FabriqueCouche = k => {
     et[o + PW] = w; if (w <= 0) return;
     const R = c.R, k = w * w * (3 - 2 * w), cs = Math.cos(c.rh), sn = Math.sin(c.rh), av = et[o + PGX] * cs + et[o + PGY] * sn, tr = et[o + PGX] * sn - et[o + PGY] * cs;
     // la jambe d'aval doit pouvoir s'allonger : le bassin descend de ce que la pente prend sur un demi-écart des pieds
-    const dz = k * (et[o + PDZ] - 0.1 * Math.hypot(av, tr)) / c.ey;
+    const dz = k * (et[o + PDZ] - 0.1 * hypot(av, tr)) / c.ey;
     for (let j = 0; j < 2; j++) base[j].copy(P[JAMBES[j][2]]);
     for (let b = 0; b < NB; b++) P[b].y += dz;
     for (let j = 0; j < 2; j++) {

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundSmooth } from '@shared/world';
+import { hypot } from '@shared/maths';
 
 const STRING = 1.6;           // m de ficelle sous le cœur
 const POST_H = 1.2;          // m : hauteur du poteau (la ficelle est nouée en haut)
@@ -80,7 +81,7 @@ export function buildBalloons(scene: THREE.Scene, spots: readonly [number, numbe
   // (rad, vers où la ficelle penche dans le repère du jeu), le rythme du balancement, la dernière image où il a servi
   const tenus = Array.from({ length: PENCHE_N }, () => ({ x: 0, y: 0, px: 0, py: 0, ph: 0, t: -1e9, image: -1 })); let image = 0;
   const tenu = (x: number, y: number, t: number, libre: boolean) => {
-    let q = null, d = 0.6; for (let i = 0; i < PENCHE_N; i++) { const p = tenus[i], e = Math.hypot(p.x - x, p.y - y); if (e < d && Math.abs(t - p.t) < 300 && (!libre || p.image !== image)) { d = e; q = p; } }
+    let q = null, d = 0.6; for (let i = 0; i < PENCHE_N; i++) { const p = tenus[i], e = hypot(p.x - x, p.y - y); if (e < d && Math.abs(t - p.t) < 300 && (!libre || p.image !== image)) { d = e; q = p; } }
     return q;
   };
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), QP = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1);
@@ -89,7 +90,7 @@ export function buildBalloons(scene: THREE.Scene, spots: readonly [number, numbe
   const put = (x: number, y: number, z: number, t: number, ph: number, amp: number, sc = 1, px = 0, py = 0) => {
     if (n >= max) return;
     E.set(Math.sin(t * 1.1 + ph) * amp, Math.sin(t * 0.4 + ph) * 0.35, Math.cos(t * 0.83 + ph * 1.7) * amp, 'YXZ');   // balancement seul (la face suit la caméra)
-    Q.setFromEuler(E); const a = Math.hypot(px, py); if (a > 1e-5) Q.premultiply(QP.setFromAxisAngle(P.set(-py / a, 0, -px / a), a));   // axe horizontal, en travers de la pente
+    Q.setFromEuler(E); const a = hypot(px, py); if (a > 1e-5) Q.premultiply(QP.setFromAxisAngle(P.set(-py / a, 0, -px / a), a));   // axe horizontal, en travers de la pente
     M.compose(P.set(x, z, -y), Q, S.setScalar(sc)); im.setMatrixAt(n++, M);
   };
   return {
@@ -102,7 +103,7 @@ export function buildBalloons(scene: THREE.Scene, spots: readonly [number, numbe
       if (!q) { q = tenus[0]; for (let i = 1; i < PENCHE_N; i++) if (tenus[i].t < q.t) q = tenus[i]; q.x = x; q.y = y; q.px = q.py = 0; q.ph = x * 0.7; q.t = t; }
       const dt = (t - q.t) / 1000;
       if (dt > 0) {
-        const vx = (x - q.x) / dt, vy = (y - q.y) / dt, v = Math.hypot(vx, vy), g = v > 1e-6 ? -Math.min(PENCHE_MAX, v * PENCHE_V) / v : 0, k = 1 - Math.exp(-dt / PENCHE_S);
+        const vx = (x - q.x) / dt, vy = (y - q.y) / dt, v = hypot(vx, vy), g = v > 1e-6 ? -Math.min(PENCHE_MAX, v * PENCHE_V) / v : 0, k = 1 - Math.exp(-dt / PENCHE_S);
         q.px += (vx * g - q.px) * k; q.py += (vy * g - q.py) * k;
       }
       q.x = x; q.y = y; q.t = t; q.image = image;

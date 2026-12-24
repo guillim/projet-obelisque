@@ -8,6 +8,7 @@ import { groundAt, groundSmooth, KERB_H } from '@shared/world';
 import { VENT_XZ } from './effects';
 import { SH } from './soleil';
 import { feuVivant, feuxImage, VACILLE_GLSL } from './personnages/feux';
+import { hypot } from '@shared/maths';
 
 // Trois lots dans le même tampon, dessinés dans cet ordre : volutes (boule de feu, fumée, poussière, lueur au sol), langues de feu,
 // traits (étincelles et braises). Une langue passe ainsi devant la fumée de son foyer, et les étincelles devant tout.
@@ -344,7 +345,7 @@ void main() {
       const lt = LUEUR_M * F.l * Math.sqrt(f.q); let neuve = false;
       if (f.s < 0 || mort[f.s] !== f.fin || f.fin <= ts) { f.s = emit(now, LUEUR_FEU, mx, my, 0, 0, 0, 0, 1e4, lt); f.fin = f.s < 0 ? 0 : mort[f.s]; neuve = true; }
       if (f.s >= 0 && (neuve || f.lx !== mx || f.ly !== my || Math.abs(f.lt - lt) > 1e-3)) {
-        if (Math.hypot(mx - f.hx, my - f.hy) > 0.5) { f.hx = mx; f.hy = my; f.h = hautLueur(mx, my, LUEUR_M * F.l / 2 + 0.5); }
+        if (hypot(mx - f.hx, my - f.hy) > 0.5) { f.hx = mx; f.hy = my; f.h = hautLueur(mx, my, LUEUR_M * F.l / 2 + 0.5); }
         poseLueur(f.s, f.lx = mx, f.ly = my, f.h, f.lt = lt);
       }
       feuVivant(cle, mx, my, groundSmooth(mx, my) + zm + 0.4, d, ts);

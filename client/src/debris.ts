@@ -16,6 +16,7 @@ import { collideStatics, crosses, makeWalker } from '@shared/walker';
 import { OMBRE_JOUR, SH } from './soleil';
 import { OMBRE_U } from './decor/sol-texture';
 import { WORLD } from '@shared/world';
+import { hypot } from '@shared/maths';
 
 const N_ECLATS = 848, N_GROS = 36, PAS = 17;   // flottants par débris : départ (3), vitesse (3), naissance / durée / taille / graine (4), forme / mouvement / sol / temps ou brillant (4), couleur (3)
 const G = 9.8, REB = 0.35, FROT = 0.55, GLISSE = 5;   // bonds : restitution, frottement à chaque contact, arrêt du glissement (1/s)
@@ -298,7 +299,7 @@ void main() {
       pose.x = d[o] + vx * e; pose.y = -(d[o + 2] + vz * e); pose.a = gr * 40 + 1.5 * e; pose.mode = POUSSE;
     } else {
       if (dt < Math.max(d[o + 13] + 0.7, 2)) return false;
-      const s = Math.hypot(vx, vz) * (1 - Math.exp(-K_ROULE * dt)) / K_ROULE, c0 = (gr - 0.5) * 0.16, cb = Math.abs(c0) < 0.01 ? 0.01 : c0, a0 = Math.atan2(vz, vx), lx = Math.sin(cb * s) / cb, lz = (1 - Math.cos(cb * s)) / cb;
+      const s = hypot(vx, vz) * (1 - Math.exp(-K_ROULE * dt)) / K_ROULE, c0 = (gr - 0.5) * 0.16, cb = Math.abs(c0) < 0.01 ? 0.01 : c0, a0 = Math.atan2(vz, vx), lx = Math.sin(cb * s) / cb, lz = (1 - Math.cos(cb * s)) / cb;
       pose.x = d[o] + Math.cos(a0) * lx - Math.sin(a0) * lz; pose.y = -(d[o + 2] + Math.sin(a0) * lx + Math.cos(a0) * lz);
       pose.a = -a0 - cb * s; pose.c = -s / (R_ROUE * d[o + 8]); pose.mode = POUSSE + 2;
     }
@@ -358,10 +359,10 @@ void main() {
     if (d[o0 + 11] >= POUSSE) { const rx = lot.repos[i * 2] - x, ry = lot.repos[i * 2 + 1] - y, k = Math.max(-e, Math.min(e, rx * ch + ry * sh)); if ((rx - ch * k) ** 2 + (ry - sh * k) ** 2 >= r * r) return false; }
     if (!posee(d, o0, t)) return false;
     // sa place par rapport à l'axe du corps qui pousse : il sort par le côté où il est, emporté un peu dans le sens de la marche
-    const k = Math.max(-e, Math.min(e, (pose.x - x) * ch + (pose.y - y) * sh)), px = pose.x - x - ch * k, py = pose.y - y - sh * k, dist = Math.hypot(px, py);
+    const k = Math.max(-e, Math.min(e, (pose.x - x) * ch + (pose.y - y) * sh)), px = pose.x - x - ch * k, py = pose.y - y - sh * k, dist = hypot(px, py);
     if (dist >= r) return false;
     essais++;
-    const gr = d[o0 + 9], v = Math.hypot(ux, uy), cote = gr < 0.5 ? 1 : -1;
+    const gr = d[o0 + 9], v = hypot(ux, uy), cote = gr < 0.5 ? 1 : -1;
     const nx = dist > 0.02 ? px / dist : v > 0.01 ? -uy / v * cote : -sh * cote, ny = dist > 0.02 ? py / dist : v > 0.01 ? ux / v * cote : ch * cote;
     const sort = r - dist + 0.12 + Math.min(0.5, v * 0.04) * gr;
     // emporté dans le sens de la marche s'il est devant ; derrière, cela le ramènerait sous le corps
