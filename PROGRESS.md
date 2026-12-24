@@ -4173,6 +4173,8 @@ Seconde passe (retours de relecture), un commit par point :
 - Riposte : `viser` dans `jeu/coups.ts`, 3,5 m au plus pour se retourner.
 - `voirFoule` sans son filtre de 12 m (`guet.voir` coupe déjà) ; `deLoin` rendu à 1 fait maintenant échouer 2 essais.
 - Regardés : planches `selfie-dos-obelisque-8m.jpg` et `crepe-remise.jpg`. Non regardés : cube de la nuit, riposte, selfie après une voiture (vitest seulement). Aucun test de rendu lancé.
+- Page après la seconde passe : 3 124 564 o (sur 3 123 632 o à la première).
+
 ## T172 — Place, lot 1 du backlog (24 déc. 2026)
 
 Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites sur six, une validation chacune (B282 et B296 ensemble) ; B245 non faite.
