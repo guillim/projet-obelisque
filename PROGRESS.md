@@ -4513,3 +4513,76 @@ Suite de la revue de T186. Mesures : sonde de la revue (ordre du jeu), 10 graine
 - Vie ordinaire, jour (avant → après) : pauses 7 182 → 7 634 (10,3 → 10,7 s), voisins sous 0,5 m 2,84 → 2,98 %, sous 0,84 m 12,55 → 12,8 %, suiveurs à 6,3 → 5,8 m de leur meneur, voitures inchangées. Nuit : pauses 6 932 → 7 712.
 - Code : aucun tableau ni objet de plus par pas (lu, pas mesuré). Page 3 314 788 (origin/main) → 3 315 172 octets (+384). Temps par pas non mesuré. `sosies.test.ts` inchangé et vert. `npm run check -- --fast` : 1369/1370 essais (un sauté).
 - Regardé (page construite, caméra du jeu) : suiveur arrêté au bord, but lâché ; planche `planches/T202/suiveur-et-but.jpg`. Aucun test de rendu, rien sur iPhone.
+## T94 — écran de chargement peint dès les premiers octets (23 déc., branche `t94-chargement` depuis deb61ee0 + `origin/main` 309f3459, builder-visual)
+
+Demande (propriétaire, iPhone, paysage) : un écran sombre avant l'accueil, « a little bit strange ».
+
+**Cause, mesurée** (Chrome sur la puce du Mac, 844 × 390, page servie en gzip, 1,55 Mo, processeur ralenti 4 fois, une passe par cas ; sonde hors dépôt : capture d'écran en continu par le protocole du navigateur, jalons `performance`).
+- Le script du jeu, mis en ligne, était dans `<head>` : octets 1 406 à 2 804 413 d'une page de 2 821 757, `<body>` à 2 804 421. Rien de nous ne pouvait être peint avant l'arrivée de 99 % de la page.
+- À 9 Mb/s : rien jusqu'à 1 536 ms (le blanc du navigateur ici ; sur le téléphone, ce que montrent le navigateur ou la page hôte, hors de notre portée et non vu), puis un beige uni sans contenu pendant que le script construit la place, accueil à 4 256 ms. À 1,6 Mb/s : rien jusqu'à 8 000 ms, accueil vers 10,7 s.
+- Dans notre page, aucun écran sombre en paysage : la toile noire est toujours couverte. En portrait, l'écran « Tourne ton téléphone » (fond `--ink`) s'affichait dès la page lue (1,7 s) : seul écran sombre du démarrage.
+
+**Fait.**
+- `client/vite.config.ts` : `scriptEnFin`, étape « post » après `viteSingleFile`, déplace le script à la fin de `<body>` (échec de la construction s'il est introuvable). Page construite : `#charge` à l'octet 3 352, toile 5 533, accueil 19 912, script 22 963.
+- `client/index.html` : `#charge`, premier élément de `<body>`, règles dans le premier `<style>` ; dessin SVG original (obélisque à pointe dorée devant un soleil bas, deux fontaines, deux façades à colonnade, réverbères), « Chargement de la place… », barre indéterminée (seule animation : `transform`), consigne de rotation en portrait, `<noscript>`. Petit script classique de garde : erreur avant le montage ou page finie sans le jeu → message et RECHARGER ; 45 s sans jeu → RECHARGER sous la barre. `#rotate` prend le fond clair.
+- `client/src/prechauffe.ts` : `indicateur()` ne crée plus d'élément, il pilote `#charge` (`montrer`, `cacher`, `fondre`) ; `monteFini()` (`jeu/boucle.ts`) appelé en dernière instruction de `jeu/crochets.ts`. Fondu de 0,35 s, retrait à 0,45 s, annulé par un toucher précoce ; retrait immédiat sur `#test`.
+- `deploy/publication.mjs` refuse une page dont `#charge` ne précède pas le script. `test/demarrage.mjs` : sélecteur et nom de l'animation (`.barre i`, `charge-va`) ; `test/accueil.mjs` attend le retrait de l'écran avant ses mesures. Ni l'un ni l'autre n'a été lancé (tests de rendu sans accord).
+
+**Mesures après** (mêmes conditions, une passe par cas ; les passes diffèrent d'environ 0,1 s).
+
+| | première peinture | jeu monté | prêt |
+|---|---|---|---|
+| 9 Mb/s avant | 1 536 ms (beige uni ; accueil 4 256) | 4 181 | 5 884 |
+| 9 Mb/s après | 172 ms (écran de chargement) | 4 131 | 5 882 |
+| 1,6 Mb/s avant | 8 000 ms | 10 739 | 12 497 |
+| 1,6 Mb/s après | 256 ms | 10 513 | 12 163 |
+
+- Barre vivante pendant que le script occupe le fil principal : 91 images distinctes entre `obelisque:debut` et `obelisque:fin` (0 avant ; 0 aussi avec `prefers-reduced-motion`, la barre reste alors un segment fixe au centre).
+- Fondu : les quatre coins gardent leur couleur sur les 266 images reçues de la première peinture à l'accueil (écart 0 sur 255) ; même contrôle sur l'ancienne page : écart 20 (le beige uni).
+- Cas joués : 568 × 320 et 390 × 844 (portrait) ; sans WebGL (`--disable-3d-apis`) → message d'échec ; réponse tronquée proprement → message 3 s après `load` ; connexion coupée en route → la page reste « loading » sans événement, RECHARGER à 45 s ; toucher JOUER 0,14 s après le montage, en plein fondu → l'écran revient (opacité 0,57 puis 1), animation `charge-va` en cours, puis départ et retrait ; page `#test` → retiré au montage.
+- Page : 2 821 757 → 2 825 313 octets (+3 556) ; gzip (zlib de Node, niveau 6) 1 552 012 → 1 552 251. Variante `build-cdn.mjs` construite une fois : carte d'import, `#charge`, puis script (le `dist-cdn/index.html` suivi par Git, ancien, a été remis tel quel).
+- `npm run check -- --fast` : tsc, vitest 385/385 (8 nouveaux, `test/chargement.test.mjs`), build, docs.
+
+**Limites.** Rien n'est vérifié sur iPhone ni sur aucun WebKit : la peinture pendant que le script arrive (WebKit attend un contenu « visuellement non vide » ; l'accueil et le dessin sont dans les 23 premiers kilo-octets), la barre qui continue pendant la construction, le fondu. Si l'hôte de l'artefact livre la page d'un bloc, l'écran n'apparaît qu'à la fin du téléchargement et ne couvre que la construction. Ce que l'hôte montre avant notre premier octet ne se change pas d'ici. Non lancés : `chaud`, `accueil`, `demarrage`, `hud`, `regression`, `proches`, `hd`, `multi`.
+
+## T94 — corrections de la revue (23 déc., même branche)
+
+- Le script de garde de `client/index.html` affichait l'échec à la première erreur non rattrapée de la fenêtre, donc aussi pour l'erreur d'un script étranger au jeu (page hôte), jusqu'au montage. L'échec ne se décide plus qu'à `load` : sans `data-ok` à ce moment, message tout de suite si une erreur a été vue, 3 s plus tard sinon. Une erreur seule ne change rien. Les scripts en ligne partagent l'adresse de la page : l'origine d'une erreur ne se lit pas de façon sûre.
+- `jeu/crochets.ts` : le commentaire dit « dernière instruction de ce module » (`main.ts` importe ensuite `jeu/remise`).
+- `test/chargement.test.mjs` : cas de l'erreur étrangère (rouge sur l'ancien script de garde).
+
+## T94 — fin : l'écran de chargement repris sur le `main` du 24 déc. (branche `t94-fin`, builder-visual)
+
+Demande (propriétaire, 24 déc.) : « The unmerged loading screen. Please finish it. » La branche `t94-chargement` avait 608 commits de retard.
+
+**Fusion.** Conflits résolus en gardant `main` et en y ajoutant l'écran : `jeu/boucle.ts` (préchauffage en trois tâches de T122, plus `monteFini`), `deploy/publication.mjs` (contrôle de `tex/` et `zones/` de T190, plus l'ordre `#charge` puis script), quatre fichiers de `docs/domaines/`. `PLAN.md` repris de `main` : l'union ramenait sept lignes déjà archivées. `client/index.html`, `jeu/crochets.ts`, `prechauffe.ts`, `vite.config.ts`, `test/accueil.mjs` et `test/demarrage.mjs` se sont fusionnés seuls, relus.
+
+**Ce que `main` avait changé depuis, vérifié.**
+- `main.ts` importe maintenant `jeu/remise` puis `jeu/banc` après `jeu/crochets` : `monteFini()` reste la dernière instruction de `crochets.ts` (commentaire corrigé).
+- `indicateur()` n'a qu'un appelant (`boucle.ts`) ; `quandPret` montre le même écran pour JOUER, SE CONNECTER et le solo de secours. Les états réseau de l'accueil (`attente`, `echec`) vivent sur `#start`, sous l'écran : rien à changer.
+- Un seul `<script type="module">` dans `index.html`, aucun `await` de premier niveau dans `client/src` : le jeu a posé `data-ok` avant `load`.
+- Couches : `#charge` 30, accueil et rotation 10, banc 35, rapport 40. Fond de `#charge`, de `#start` et de `#rotate` : le même dégradé ; même police, même encre (styles calculés lus dans la page).
+- `build-cdn.mjs` construit une fois : carte d'import à l'octet 63, `#charge` 3 547, script 26 961 (fichier suivi remis tel quel).
+- `deploy/publication.mjs` : 28 fichiers sur la page construite ; refuse la page de `main` 65f7c4f, d'avant T94 (script à l'octet 1 445, pas de `#charge`).
+
+**Tests.** `test/chargement.test.mjs` passe de 8 à 10 cas : l'étape `obelisque-script-en-fin` est bien inscrite après `vite:singlefile` et agit sur le lot (avant, retirer l'étape de `vite.config.ts` laissait tout vert), et `crochets.ts` finit par `monteFini();`. 12 mutations jouées, toutes rouges : étape retirée, étape avant la mise en ligne, `scriptEnFin` sans effet, un élément avant `#charge`, échec dès la première erreur, plus de message à `load`, plus de RECHARGER à 45 s, fondu sans `data-ok`, montage sans `monteFini`, fond différent de l'accueil, barre animée par `left`, page de test avec fondu ; plus le retrait non annulé par un toucher.
+
+**Mesures** (rendu logiciel SwiftShader, 844 × 390, sondes hors dépôt).
+- Page, sur le `main` 5bedf37 (T196 fusionné en cours de route) : 3 315 113 → 3 318 992 octets (+3 879) ; gzip niveau 6 : 1 799 256 → 1 801 288 (+2 032 ; le +239 du 23 déc. ne se retrouve pas). `#charge` à l'octet 3 407, toile 5 911, accueil 23 763, script 26 821 ; sur `main`, le script allait de l'octet 1 461 à 3 294 279, `<body>` à 3 294 297. Les mesures et les vues ci-dessous datent du `main` précédent, e05f0da (page de 3 318 673 octets) : elles n'ont pas été refaites après T196, qui ne change ni `index.html` ni l'ordre du démarrage (une ligne de `jeu/boucle.ts` pendant la partie, un crochet de test dans `jeu/crochets.ts`, les zones).
+- Première peinture, page servie à 700 ko/s (32 premiers Ko d'un coup, fin de réponse à 4,77 s), deux passes sous le verrou de mesure : avant 4 796 et 4 812 ms (page unie ; premier contenu 7 200 et 7 184 ms), après 48 et 44 ms.
+- Vu une fois dans le jeu (planches de la session, non suivies) : chargement à 0,95 s avec la barre en cours (`charge-va running`), fondu (opacité 0,06 puis 0,02 aux deux captures, prises tard : le fil principal construit), accueil, JOUER et partie ; JOUER pendant le fondu, avant la fin du préchauffage : l'écran revient (opacité 1, barre en cours) puis la partie démarre ; portrait pendant et après ; sans WebGL (contexte refusé) : message et RECHARGER dès `load` ; page coupée à 60 % : rien à 1,5 s, message à 3,5 s. Aucune erreur de page hors des deux cas de panne.
+- `npm run check -- --fast` après la dernière fusion de `main` : tsc, vitest, build (3 318 992 octets), docs, tous verts.
+
+**Non vérifié.** iPhone et tout WebKit (peinture pendant l'arrivée du script, barre qui continue pendant la construction, fondu) ; un hôte qui livre la page d'un bloc ; le fondu image par image (les 266 images du 23 déc. n'ont pas été refaites) ; la coupure du réseau en route et ses 45 s (test unitaire seulement) ; `prefers-reduced-motion`. Tests de rendu non lancés (pas d'accord) : `accueil`, `demarrage` et `chaud` lisent cet écran, ainsi que `proches` (indicateur du départ).
+
+## T196 — la sortie n'attend plus les gros paquets (24 déc.)
+
+Branche `t196-sortie-sans-attente` (depuis T195, `origin/main` fusionné après la PR #68). Décision de l'orchestrateur, à rapporter au propriétaire.
+
+- `jeu/zones.ts` : `attente` ne dépend plus de `hdFini()` ; restent la finesse au minimum (et les paquets qui l'attendent, `hdAttendFinesse`), le banc, la nuit, le serveur sans zones. Rien n'est demandé avant le départ ni avant la règle d'approche (inchangé, contrôle `depart` de la sonde et `zones-cycle.test.ts`).
+- `zones/zones.ts` : `fetch` en priorité basse ; `imageZones(envoi)` : une seule étape de chantier dans une image où un paquet vient d'envoyer des octets de texture (`hdEnvoie`, `hd.ts`). Essai écarté : passer son tour tant qu'un paquet envoie (30 images au plus) ; la zone n'ouvrait qu'à 7,2 à 20 s, avec les paquets (`sonde-defaut-essai-ecarte.log`).
+- Signe d'une zone voulue mais retenue par une garde (`retenue`, `cycle.ts`, 20 s au plus) : essai vitest ; pas vu en navigateur (garde-fou coupé dans la sonde).
+- Mesures (`zones.mjs --parts=defaut --n=2 --avant=<dist de T195>`, rendu logiciel, joueur posé à 20 m de la porte au départ, machine partagée) : sortie ouverte 8,7 et 18,5 s → 1,9 et 1,7 s sans bridage ; 13,5 et 10,9 s → 3,1 et 2,0 s à 10 Mbit/s. Arrivée des paquets, T195 / T196 / T196 sans zone : 8,3 et 17,3 / 7,9 et 7,6 / 7,9 et 7,9 s ; 12,4 et 10,5 / 16,5 et 11,1 / 10,4 et 10,7 s. Pire image jusque-là : 1 617 et 3 117 / 1 500 et 1 483 / 1 483 et 1 500 ms ; 1 533 et 1 567 / 2 000 et 1 550 / 1 533 et 1 567 ms. Une passe T196 à 10 Mbit/s en retard de 6 s (image de 2,0 s) : dans le bruit de la machine (mêmes écarts sur T195), non tranché à deux passes.
+- Non lancés : `regression`, `multi`, suite complète, les autres parties de la sonde. `textures-hd.md` non lu en entier (un drapeau exporté dans `hd.ts`).
+- Journaux (hors dépôt) : `planches/T196/sonde-defaut-avant-apres.log`, `sonde-defaut-essai-ecarte.log`.
+- Retard des paquets tranché (24 déc., `zones.mjs --parts=defaut --debit=10`, passes alternées avec zone puis `?zones=0`, même page, 4 puis 5 paires) : arrivée des paquets avec la zone 11,7 11,3 10,6 20,8 11,0 12,3 22,3 35,3 11,8 s (médiane 11,8) ; sans zone 12,2 11,0 13,4 11,0 10,8 23,2 39,0 24,4 19,7 s (médiane 13,4). Des passes à 20 à 39 s arrivent sans zone : bruit de la machine partagée, aucun retard dû à la zone. Journal : `planches/T196/sonde-defaut-alternee-10mbit.log`.

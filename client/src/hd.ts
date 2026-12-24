@@ -165,7 +165,12 @@ function envoyer(k: Ktx2): { t: THREE.ExternalTexture; fin: Promise<void> } {
   return { t: new THREE.ExternalTexture(tex), fin };
 }
 /** Envoie au plus `budget` octets (au moins une bande de blocs). */
+/** Vrai si la dernière image a envoyé des octets de texture d'un paquet à la carte graphique (T196 : une zone ne monte rien dans
+ *  cette image-là, client/src/zones/zones.ts). */
+export const hdEnvoie = (): boolean => envoiImage;
+let envoiImage = false;
 function pousser(budget: number): void {
+  envoiImage = envois.length > 0;
   if (!envois.length) return;
   const gl = glDe();
   while (envois.length && budget > 0) {
