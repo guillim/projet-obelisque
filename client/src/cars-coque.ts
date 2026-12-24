@@ -13,7 +13,7 @@
 // 62 à 128 entre le niveau lointain et la coque (86 à 205 avec la première coque), 72 à 181 pour un pas de caméra de 0,2 m sans
 // bascule. Il reste donc un liseré qui change au contour de la voiture ; détail et limites : docs/domaines/voitures.md.
 import * as THREE from 'three';
-import { Buf, beltAt, roofAt, curve, gradN, lerp, clamp01, PAINT, GLASS_FAR, BLACK, TYRE, PIECE_ROUE } from './cars';
+import { Buf, beltAt, roofAt, curve, gradN, lerp, clamp01, PAINT, BLACK, TYRE, PIECE_ROUE, JANTE_LOIN, vitreCuite } from './cars';
 import type { Body, V3 } from './cars';
 
 /** Distance (m) au-delà de laquelle une voiture garée passe du niveau lointain à la coque, et marge d'hystérésis. */
@@ -26,7 +26,7 @@ export const enCoque = (d: number, etait: boolean): boolean => d > COQUE_DIST + 
 export const maillageLoin = (coque: boolean, aCoque: boolean, lod: number): 'coque' | 'mid' | 'far' => coque && aCoque ? 'coque' : lod === 1 ? 'mid' : 'far';
 
 // flasques de jante du niveau lointain (`wheelGeo`, niveau 0), par modèle
-const JANTE = [0x5a5e66, 0x9ea3aa], JANTE_R = [0.74, 0.66];
+const JANTE_R = [0.74, 0.66];
 
 export function coque(B: Body, model: number): THREE.BufferGeometry {
   const s = B.s, b = new Buf(), roof = curve(s.roof);
@@ -66,8 +66,8 @@ export function coque(B: Body, model: number): THREE.BufferGeometry {
   G[0].flanc = G[1].flanc; G[ng - 1].flanc = G[ng - 2].flanc;
   for (let i = 0; i < ng - 1; i++) {
     const a = G[i], c = G[i + 1], xm = (XG[i] + XG[i + 1]) / 2, ea = som(a.flanc, a.dessus), ec = som(c.flanc, c.dessus);
-    const vitre = xm < s.rearPaint ? PAINT : xm > s.sail ? BLACK : GLASS_FAR, epaule = s.paintA || xm < s.aTop ? PAINT : BLACK;
-    const toit = xm > s.aTop || xm < s.rTop ? GLASS_FAR : s.glassRoof ? GLASS_FAR : PAINT;
+    const vitre = xm < s.rearPaint ? PAINT : xm > s.sail ? BLACK : vitreCuite(model, 'cote'), epaule = s.paintA || xm < s.aTop ? PAINT : BLACK;
+    const toit = xm > s.aTop ? vitreCuite(model, 'avant') : xm < s.rTop ? vitreCuite(model, 'arriere') : s.glassRoof ? vitreCuite(model, 'toit') : PAINT;
     b.quad(a.P[0], c.P[0], c.P[1], a.P[1], a.flanc, c.flanc, c.flanc, a.flanc, vitre, true);
     b.quad(a.P[1], c.P[1], c.P[2], a.P[2], a.flanc, c.flanc, ec, ea, epaule, true);
     b.quad(a.P[2], c.P[2], mir(c.P[2]), mir(a.P[2]), ea, ec, mir(ec), mir(ea), toit, false);
@@ -79,7 +79,7 @@ export function coque(B: Body, model: number): THREE.BufferGeometry {
     const zr = Math.max(s.wz + s.tw / 2, B.lat(ax, s.wr, false) + 0.012);
     // roue qu'une épave peut perdre (T126)
     b.piece = ax === s.axF ? PIECE_ROUE : PIECE_ROUE + 1;
-    for (const [h, col] of [[hex(ax, s.wr, zr), TYRE], [hex(ax, s.wr * JANTE_R[model] * 1.05, zr + 0.004), JANTE[model]]] as const)
+    for (const [h, col] of [[hex(ax, s.wr, zr), TYRE], [hex(ax, s.wr * JANTE_R[model] * 1.05, zr + 0.004), JANTE_LOIN[model]]] as const)
       for (const k of [0, 3]) b.quad(h(k), h(k + 1), h(k + 2), h(k + 3), dehors, dehors, dehors, dehors, col, true);
     const d = ax > 0 ? 1 : -1, x = ax + d * s.wr * 0.7, y = R[1].P[0][1] + 0.02, n: V3 = [d, 0, 0];
     b.quad([x, 0, zr - s.tw], [x, 0, zr], [x, y, zr], [x, y, zr - s.tw], n, n, n, n, TYRE, true);

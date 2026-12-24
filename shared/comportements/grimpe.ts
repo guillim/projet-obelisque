@@ -33,10 +33,12 @@ export interface Grimpeurs {
   pres: number[]; cale: number[];
   // recherches de chemin restées sans résultat, d'affilée : chacune double l'attente avant la suivante
   echecs: number[];
+  // promenade dans sa zone : plus courte distance à sa destination atteinte, et temps passé sans faire mieux (T186)
+  but: number[]; pietine: number[];
 }
 export function makeGrimpeurs(n: number, e: Entour): Grimpeurs {
   const z = () => new Array<number>(n).fill(0);
-  return { g: Array.from({ length: n }, makeGrimpe), e, x: z(), y: z(), dx: z(), dy: z(), pause: z(), haut: z(), bloq: z(), passe: new Array<boolean>(n).fill(false), droit: z(), via: Array.from({ length: n }, () => []), reste: z(), pres: new Array<number>(n).fill(Infinity), cale: z(), echecs: z() };
+  return { g: Array.from({ length: n }, makeGrimpe), e, x: z(), y: z(), dx: z(), dy: z(), pause: z(), haut: z(), bloq: z(), passe: new Array<boolean>(n).fill(false), droit: z(), via: Array.from({ length: n }, () => []), reste: z(), pres: new Array<number>(n).fill(Infinity), cale: z(), echecs: z(), but: new Array<number>(n).fill(Infinity), pietine: z() };
 }
 /** Le corps i est en plein geste ou debout sur un obstacle (hors ballon). */
 export const enHauteur = (G: Grimpeurs, i: number, p: Ped) => G.g[i].mv !== AUCUN || G.g[i].sortie || (p.fly.alt > 0 && p.fly.ph === 0);
@@ -98,11 +100,18 @@ function contourne(G: Grimpeurs, i: number, p: Ped, dx: number, dy: number, spee
 const CALE = 8;           // s sans se rapprocher de chez lui : il cherche un chemin
 const CIBLE = [0, 0, 0, 0];
 /** Plus rien à surveiller : rentré chez lui, ou conduit par un but. */
-export function oublie(G: Grimpeurs, i: number): void { G.pres[i] = Infinity; G.cale[i] = 0; G.echecs[i] = 0; }
+export function oublie(G: Grimpeurs, i: number): void { G.pres[i] = Infinity; G.cale[i] = 0; G.echecs[i] = 0; G.but[i] = Infinity; G.pietine[i] = 0; }
 
+/** Seul, dans sa zone, à d m de sa destination : true quand il ne s'en rapproche plus depuis CALE s (pris entre deux objets au bord,
+ *  T186) ; une autre destination lui est alors donnée. */
+export function pietine(G: Grimpeurs, i: number, d: number, dt: number): boolean {
+  if (d < G.but[i] - 0.5) { G.but[i] = d; G.pietine[i] = 0; return false; }
+  return (G.pietine[i] += dt) >= CALE;
+}
 /** Calme hors de chez lui (sa zone z ; un suiveur : près de son meneur L) qui ne s'en rapproche plus : un chemin lui est donné,
  *  que capRetour suit (T145, B319). */
 export function surveille(G: Grimpeurs, i: number, p: Ped, z: readonly number[], L: Ped | null, dt: number): void {
+  G.but[i] = Infinity; G.pietine[i] = 0;
   // un chemin en cours (passe faux : un reste d'avant son retour chez lui, sans effet)
   if (G.via[i].length && G.passe[i]) return;
   const s = p.st, c = CIBLE;

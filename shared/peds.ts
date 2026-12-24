@@ -9,9 +9,9 @@ import { stepStagger, type PunchCount } from './punch';
 import { RISE_RATE, TAKE_IMMUNE, TAKE_RISE } from './takedown';
 import { stepLunge, tickActor } from './actor';
 import { coteChute, TILT_CHUTE } from './chute';
-import { VENDOR } from './camion';
+import { inTruck, TRUCK, VENDOR } from './camion';
 import { barreLaNuit, flane, quitteChaussee, suitMeneur } from './comportements/groupe';
-import { capRetour, oublie, surveille, conduitGrimpe, enHauteur, tenteGrimpe, type Grimpeurs } from './comportements/grimpe';
+import { capRetour, oublie, pietine, surveille, conduitGrimpe, enHauteur, tenteGrimpe, type Grimpeurs } from './comportements/grimpe';
 import { occupe } from './escalade';
 import { auRepos, degage, depart } from './gisant';
 import { aloft, driftFlight, endFlight, flightFloor, FLY_NONE, holding, lowBody, lowCars, makeFlight, stepAlt, type Flight } from './balloon';
@@ -118,6 +118,7 @@ function turnTo(s: WalkerState, h: number, dt: number): void {
 // keep : il reste dans sa zone piétonne (ne descend pas sur la chaussée).
 export interface PedGo { dx: number; dy: number; speed: number; fh?: number; sep?: boolean; keep?: boolean; grimpe?: boolean; attend?: boolean; glisse?: Glisse; vrille?: number }   // glisse, vrille : patineur de Noël (noel.ts), lames et pirouette (rad/s)
 // grimpe (T56b) : fuit, poursuit ou suit, il franchit ce qui l'arrête ; attend : ami posé là-haut à côté de qui il suit
+const SEPARE = 3;                        // m : au-delà, un suiveur doit se rapprocher de son meneur
 const SEP = 0.75, SOLID = 0.5;           // m : un ami s'écarte des corps plus proches que SEP, et n'approche jamais à moins de SOLID
 // props : mobilier debout (bornes, potelets, feux…) ; chaque corps le contourne ou bute contre lui dans tous ses états (marche, titube, tombe, au sol, se fend).
 // shown : seuls les shown premiers promeneurs sont affichés (foule réduite) ; un ami ne s'écarte que d'eux.
@@ -164,7 +165,7 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
     else if (g) { dx = g.dx; dy = g.dy; speed = g.speed; if (speed <= 0) { dx = dy = 0; if (g.fh !== undefined) turnTo(s, g.fh, dt); } } // agit : va vers sa cible, fuit, ou reste sur place
     else if (p.lead >= 0) { const f = suitMeneur(peds, p, speed); dx = f.dx; dy = f.dy; speed = f.speed; if (!Number.isNaN(f.fh)) turnTo(s, f.fh, dt); }   // en groupe : à sa place, à côté du meneur (comportements/groupe.ts)
     else if (p.wait > 0) { p.wait -= dt; dx = dy = 0; }
-    else if (d < 0.8 || barreLaNuit(s.x, s.y, p.tx, p.ty)) { flane(peds, i, z); dx = dy = 0; }                              // arrivé : petite pause, puis nouvelle destination (comportements/groupe.ts)
+    else if (d < 0.8 || barreLaNuit(s.x, s.y, p.tx, p.ty) || (esc && !outside && pietine(esc, i, d, dt))) { if (esc) oublie(esc, i); flane(peds, i, z); dx = dy = 0; }                              // arrivé : petite pause, puis nouvelle destination (comportements/groupe.ts)
     else { dx /= d; dy /= d; }
     // S'écarte des joueurs ; presse le pas devant une voiture
     for (let k = 0; k < avoid.length; k++) {
@@ -179,16 +180,21 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
     const m = det.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
     // T56b : arrêté par un obstacle, il le franchit s'il fuit, poursuit ou suit ; calme, pour revenir : il contourne, ou passe du fin
     if (esc) {
-      if (!outside) esc.passe[i] = false;
-      if (!outside || g) oublie(esc, i);
-      else if (dx || dy) surveille(esc, i, p, z, p.lead >= 0 ? peds[p.lead] : null, dt);
-      const retour = !g && outside && esc.passe[i] && (dx !== 0 || dy !== 0);
+      const L = p.lead >= 0 ? peds[p.lead] : null;
+      // un suiveur se surveille aussi dans sa zone quand son meneur y est : l'obélisque peut les séparer (T186)
+      const loin = outside || (!!L && det.hypot(L.st.x - s.x, L.st.y - s.y) > SEPARE && L.st.x >= z[0] && L.st.x <= z[1] && L.st.y >= z[2] && L.st.y <= z[3]);
+      if (!loin) esc.passe[i] = false;
+      if (g || (!loin && (L || (!dx && !dy)))) oublie(esc, i);
+      else if (loin && (dx || dy)) surveille(esc, i, p, z, L, dt);
+      const retour = !g && loin && esc.passe[i] && (dx !== 0 || dy !== 0);
       if (retour) [dx, dy] = capRetour(esc, i, p, Math.max(z[0], Math.min(z[1], s.x)), Math.max(z[2], Math.min(z[3], s.y)), dx, dy, dt);
       if (tenteGrimpe(esc, i, p, dx, dy, speed, !!g?.grimpe || retour, retour, dt)) continue;
     }
     CFG.speed = speed; CFG.glisse = g?.glisse; if (g?.vrille) s.h += g.vrille * dt;
     const ox = s.x, oy = s.y;
     stepWalker(s, dx, dy, CFG, cars, dt);                                          // une voiture, arrêtée ou non, ne se traverse pas (T51)
+    // on n'entre pas à pied dans le camion à crêpes, sauf son vendeur : au seuil, on s'arrête (T186 ; projeté dedans, on en ressort : file-crepes.ts)
+    if (i !== VENDOR && inTruck(s.x, s.y) && !inTruck(ox, oy)) { s.y = TRUCK.y1; s.vy = 0; }
     if (g?.sep) {                                                                  // ne traverse personne : repoussé à SOLID m de tout corps
       for (let j = 0; j < shown; j++) { if (j !== i && peds[j].fly.ph === FLY_NONE) solidFrom(s, peds[j].st.x, peds[j].st.y); }
       for (let k = 0; k < avoid.length; k++) if (!avoid[k].fast) solidFrom(s, avoid[k].x, avoid[k].y);

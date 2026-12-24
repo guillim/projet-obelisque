@@ -292,7 +292,9 @@ function longue(graine: number, escalade: boolean) {
 // Fusion de T145 et de T147 (24 déc.) : relevées sur le code réuni, deux lancers identiques.
 // T178 (24 déc.) : graines 1 et 2 relevées, deux lancers identiques : le compteur de flânerie est celui de la simulation (B324, une graine ne
 // dépend plus des précédentes), puis B410, B257 et B245.
-const TRACES = ['8fdde1c9', 'e68eaf14', '14946b0e'];
+// T186 (24 déc.) : les trois relevées exprès, deux lancers identiques : la trémie du métro de l'est écartée de 28 cm du candélabre, le seuil
+// du camion à crêpes (un promeneur n'y entre plus à pied), et qui piétine dans sa zone change de destination ou rejoint son meneur (B319).
+const TRACES = ['21606d35', 'f84afa2c', '92bb6ae3'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
     const a = longue(graine, true);

@@ -1,4 +1,5 @@
 // Rendu d'une image : cœurs, ballons, joueurs distants, champ, secousse, caméra.
+import { hypot } from '@shared/maths';
 import './hud';
 import * as THREE from 'three';
 import { CHARGE_MAX } from '@shared/drift';
@@ -37,7 +38,6 @@ import { dedans, passageCam } from './passage';
 import { enNoel, majNoel } from '../decor/noel';
 import { poseGlisse, poseScooter, renderNoel, vueS } from './noel';
 import { vueTir } from './biathlon';
-import { hypot } from '@shared/maths';
 import { ENFOUI, fonduPersonne } from '../zones/recul';
 
 let walkPhase = 0;
@@ -102,7 +102,7 @@ const parDistance: RemoteVisual[] = [];
 function renderRemotes(dt: number): void {
   const moi = mode === 'car' ? cars[driving].s : walker;
   parDistance.length = 0;
-  for (const rv of remoteVisuals.values()) { rv.d = Math.hypot(rv.x - moi.x, rv.y - moi.y); parDistance.push(rv); }
+  for (const rv of remoteVisuals.values()) { rv.d = hypot(rv.x - moi.x, rv.y - moi.y); parDistance.push(rv); }
   ranger(parDistance);
   for (const [id, rv] of remoteVisuals) {
     const info = net.roster.get(id);
@@ -117,7 +117,7 @@ function renderRemotes(dt: number): void {
     }
     const onFoot = r.m === 0;
     if (onFoot) {
-      const speed = dt > 0 ? Math.min(9, Math.hypot(r.x - rv.x, r.y - rv.y) / dt) : 0;
+      const speed = dt > 0 ? Math.min(9, hypot(r.x - rv.x, r.y - rv.y) / dt) : 0;
       rv.phase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
       const ac = acts.get(r.id), an = ac ? actOf(ac[0], ac[1]) : null; if (ac && !an) acts.delete(r.id);
       // T184 : un joueur dans un geste (le sien ou celui qu'il reçoit), un câlin ou bercé garde le détail quel que soit son rang
@@ -181,7 +181,7 @@ export function render(alpha: number, dt: number): void {
     // Effets cosmétiques : roulis en virage, tangage à l'accélération / au freinage
     if (i === MOTO_SLOT) {
       // la moto se penche dans le virage (d'après son braquage : vaut aussi pour celle d'un autre joueur) ; sans pilote, sur sa béquille
-      const monte = qui > 0, v = c.remote ? Math.hypot(c.rvx, c.rvy) : s.vf;
+      const monte = qui > 0, v = c.remote ? hypot(c.rvx, c.rvy) : s.vf;
       // plus on tourne vite, plus elle se couche, jusqu'à 60° ; le pilote se déhanche avec, se couche en vitesse, se relève au freinage
       const lat = v * v / 1.45 * Math.tan(s.steer), acc = c.remote ? 0 : c.accel, a = c.cabre.a, pil = monPilote;
       c.roll += ((monte ? -1.05 * Math.tanh(lat * 0.036) - 0.13 * c.patine.w : -0.17) * (c.pose.p ? 0 : 1) - c.roll) * k; fleet.cabre(i, a);
@@ -248,7 +248,7 @@ export function render(alpha: number, dt: number): void {
     champ(fovCible(), dt);
   } else {
     const x = wPrev.x + (walker.x - wPrev.x) * alpha, y = wPrev.y + (walker.y - wPrev.y) * alpha;
-    const speed = flying(meBody.fly) ? 0 : lunging(meBody) ? meBody.lg.v : Math.hypot(walker.vx, walker.vy);   // en vol, les jambes pendent           // pas vers la cible : les jambes marchent
+    const speed = flying(meBody.fly) ? 0 : lunging(meBody) ? meBody.lg.v : hypot(walker.vx, walker.vy);   // en vol, les jambes pendent           // pas vers la cible : les jambes marchent
     walkPhase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
     const ac = acts.get(net.id), an = ac ? actOf(ac[0], ac[1]) : null; if (ac && !an) acts.delete(net.id);
     people.pose(SLOT_ME, poseEmote(net.id, SLOT_ME, poseBatte(-1, poseGlisse(-1, poseActions(duoPose(K_ME, { near: true, sobre: true, cle: net.online ? net.id : undefined, heure: net.online ? concertClock() : undefined, x, y, h: lerpAngle(wPrev.h, walker.h, alpha), phase: walkPhase, speed: meBody.down > 0 ? 0 : meBody.stag > 0 ? Math.min(speed, 1.7) : speed, lift: meBody.z + meBody.fly.alt - perche(maGrimpe, meBody.fly), floor: truckFloor(x, y) + perche(maGrimpe, meBody.fly), grimpe: maVue(alpha), pente: penteDe(maGrimpe, meBody.fly, x, y), elan: elanDe(maGrimpe), hang: holding(meBody.fly) ? 1 : 0, tilt: meBody.tilt, avant: meBody.av === 1, hug: (posing.get(net.id) ?? 0) > nowMs, avec: hugSlot(net.id), lull: lulled(), act: an?.act, actT: an?.actT, hold: crepes.hold[crepes.n] > 0, sert: pren === crepes.n }))))), nowMs / 1000);
@@ -258,7 +258,7 @@ export function render(alpha: number, dt: number): void {
     setFootYaw(footYaw - look.dx * foot.lookSens); look.dx = 0;
     // T64a : pendant le passage, la caméra regarde la porte
     const pc = passageCam(); if (pc !== null) setFootYaw(lerpAngle(footYaw, pc, Math.min(1, dt * 3)));
-    const drift = flying(meBody.fly) ? Math.hypot(walker.vx, walker.vy) : 0;
+    const drift = flying(meBody.fly) ? hypot(walker.vx, walker.vy) : 0;
     if (!look.active && (speed > 1.5 || drift > 0.6)) {
       let d = walker.h - footYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
       if (Math.abs(d) < 2.4) setFootYaw(footYaw + d * Math.min(1, dt * foot.autoTurn));
