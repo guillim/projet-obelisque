@@ -9,6 +9,7 @@ import { TACHE, taches } from '../contact';
 import { gateArms, tempMeshes, vaubanGeo } from '../temporaire';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { detailsFixes } from './details';
+import { abriBus } from './abri';
 import type { Decor } from './contexte';
 
 /** Mobilier renversable (T16 D-3) et ses taches d'ombre (T45). */
@@ -111,10 +112,7 @@ export function mobilierFixe(d: Decor): void {
     parts.push([cyl(0.635, 0.635, 2.15, 16, 0, 1.5, 0), 0x22392c], [cyl(0.74, 0.7, 0.14, 16, 0, 2.64, 0), 0x2c4a39], [lathe([[0.72, 2.7], [0.6, 2.95], [0.36, 3.25], [0.1, 3.45], [0.06, 3.6], [0, 3.62]], 16), 0x22392c], [ball(0.09, 0, 3.66, 0), 0x2c4a39]);
     place(parts, f.x, f.y);
   }
-  for (const f of SHELTERS) place([[box(4.7, 0.08, 1.6, 0, 2.45, 0), 0x3a3e41], [box(4.5, 0.12, 0.08, 0, 2.38, 0.76), 0x2c2f31],
-    ...[-2.25, 2.25].flatMap((x): Part[] => [[box(0.07, 2.4, 0.07, x, 1.2, -0.72), 0x2c2f31], [box(0.07, 2.4, 0.07, x, 1.2, 0.72), 0x2c2f31]]),
-    [box(4.4, 2.0, 0.02, 0, 1.25, -0.72), 0xa9b6b9], [box(0.05, 1.9, 1.3, 2.25, 1.25, 0), 0xf0eee6], [box(0.03, 1.9, 1.3, -2.25, 1.25, 0), 0xa9b6b9],
-    [box(2.2, 0.05, 0.36, 0, 0.5, -0.5), 0x5d6366], [box(0.05, 0.5, 0.05, -0.8, 0.25, -0.5), 0x2c2f31], [box(0.05, 0.5, 0.05, 0.8, 0.25, -0.5), 0x2c2f31]], f.x, f.y, f.h);
+  for (const f of SHELTERS) fParts.push(abriBus().applyMatrix4(T(f.x, groundAt(f.x, f.y), -f.y, f.h)));   // T252 : decor/abri.ts
   for (const f of BUS_POLE_LIST) place([[cyl(0.04, 0.045, 2.7, 7, 0, 1.35, 0), 0x6b6f71], [cyl(0.28, 0.28, 0.03, 14).rotateX(Math.PI / 2).translate(0, 2.45, 0), 0xdadcd7], [cyl(0.2, 0.2, 0.034, 14).rotateX(Math.PI / 2).translate(0, 2.45, 0), 0x41627a],
     [box(0.3, 0.45, 0.05, 0, 1.55, 0.06), 0x3a4a56]], f.x, f.y, 0.4);
   for (const f of BINS) place([[cyl(0.035, 0.035, 1.0, 6, 0, 0.5, -0.2), 0x5c6164], [new THREE.CylinderGeometry(0.21, 0.21, 0.05, 12, 1, true).translate(0, 0.93, 0), 0x6b7073],
