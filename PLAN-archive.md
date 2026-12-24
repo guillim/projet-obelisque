@@ -153,7 +153,8 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 - T34 — No stutter in the first seconds: warm-up of every program, texture and buffer, pixel ratio calibrated behind the start screen, shadow cut without relink (done, merged 19 Dec, full check 33/33)
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
-- 24 déc. — builder-gameplay — T178 relue, seconde passe faite, prête à fusionner (`t178-collisions`) : corps immobile au sol, relevé sans saut, coût réduit ; `--fast` seulement, aucun test de rendu, rien sur iPhone ; B414 et B415 restent.
+
+- 24 Dec — builder-gameplay — T186 to review: B319, B360, B415, B414, B411 (jeu/) done, B397 not reproduced.- 24 déc. — builder-gameplay — T178 relue, seconde passe faite, prête à fusionner (`t178-collisions`) : corps immobile au sol, relevé sans saut, coût réduit ; `--fast` seulement, aucun test de rendu, rien sur iPhone ; B414 et B415 restent.
 - 24 Dec — builder-gameplay — T178 handed to review on `t178-collisions`: B245, B410, B257, B340, B342, B324, B330 done, `--fast` only, no rendering test.
 - 24 Dec — orchestrator — T182 (merged as T177 in PR #53, renumbered: that ID was already the cars lot; owner: MIT licence, Dependabot merged by itself "for any major and minor alerts", no red PR into `main` but he may bypass): `LICENSE`, job `dependabot` in `publication.yml`, docs; the automatic merge has not run yet (no Dependabot PR exists).
 - 24 Dec — builder-visual — T177 reviewed and ready to merge from `t177-voitures`: last pass gives the driver's bust the pack model's head (h1, f1) when the people pack is loaded, removes the per-image allocations of the driver rule, adds a test each for the `fleet.fond` call and the halo scaling, fixes stale lines of `voitures.md`; `--fast` only, no rendering test, not on an iPhone; B412 and B413 remain.
@@ -371,6 +372,9 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B360 (24 déc., T186) : réglé. Le chemin d'un promeneur coincé évite la chaussée hors passage piéton (coût 4) ; 213 → 98 m sur 60 retours tirés au sort. Le temps calme total sur la chaussée ne bouge pas : voir B432.
+- B415 (24 déc., T186) : réglé. Voitures et éléphants prennent les mêmes cercles que le décor le long du corps couché ; `t186.test.ts`.
+- B414 (24 déc., T186) : réglé. Seul autre socle débordant mesuré : les pavillons (0,2 m) ; fontaines et obélisque tiennent dans leur emprise ; mobilier non mesuré.
 - B245 (T178, 24 Dec.) : bus shelter moved, a walker passes along the balustrade.
 - B410 (T178, 24 Dec.) : the lying body has a length against scenery and furniture (`shared/gisant.ts`).
 - B257 (T178, 24 Dec.) : scenery wins over a car pushing someone.
