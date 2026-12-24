@@ -4183,3 +4183,7 @@ Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites
 - Octets/s par joueur, fil TCP sans TLS, `server/bots.mjs`, 20 s, JSON → compact : 1 : 6282 → 515 ; 2 : 6831 → 629 ; 4 : 7930 → 851 ; 12 : 12464 → 1733 ; 24 : 12551 → 1720. Processeur 0,9/1,6/3,4/3,7 % → 1,3/1,6/3,3/4,3 % d'un cœur (1/4/12/24) ; mémoire 68-74 Mo. Page : 3 119 477 → 3 120 849 octets (gzip +468).
 - Essais : `instantane.test.mjs` (neuf) et un essai de plus dans `lien-page.test.mjs`. Non vérifié : service en ligne (non touché), iPhone.
 - `multi` (une passe, 24 déc., sur eeca4d5) : 91 « OK », une erreur de page venue de l'essai lui-même (son relais de la page publique passait les trames binaires en texte), corrigée dans `multi.mjs` ; ce bloc seul revérifié dans Chrome (30 trames binaires, aucune erreur). `multi` entier non relancé après ce correctif.
+
+### T162, fusion avec main
+
+- `--fast` vert (1002/1002). `multi` complet, deux passes sur af61fa0 : 90 sur 91, puis 91 sur 91. L'échec de la première (« deux joueurs courent l'un vers l'autre », Alice↔Chloé) : le câlin n'est jamais parti, les deux joueurs se sont croisés avant l'appui du test ; contrôle déjà noté instable sous la charge, sur des versions plus anciennes aussi.
