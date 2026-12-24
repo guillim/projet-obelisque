@@ -40,6 +40,7 @@ export function avancer(s: WalkerState, mx: number, my: number, c: WalkerConfig,
 export function stepWalker(s: WalkerState, mx: number, my: number, c: WalkerConfig, cars: readonly CarState[], dt: number): void {
   avancer(s, mx, my, c, dt);
   collideStatics(s);
+  const x0 = s.x, y0 = s.y;
   for (let i = 0; i < cars.length; i++) {
     const k = cars[i];
     if (Math.abs(s.x - k.x) > CAR_FAR || Math.abs(s.y - k.y) > CAR_FAR) continue;      // hors de portée des trois cercles
@@ -48,6 +49,7 @@ export function stepWalker(s: WalkerState, mx: number, my: number, c: WalkerConf
     pushFromCircle(s, k.x, k.y, r);
     pushFromCircle(s, k.x - cx, k.y - cy, r);
   }
+  if (s.x !== x0 || s.y !== y0) collideStatics(s);                                // le décor l'emporte : une voiture n'enfonce personne dans un mur (B257)
   const mxw = WORLD.halfW - WALKER_R, myw = WORLD.halfH - WALKER_R;
   if (s.x > mxw) { s.x = mxw; s.vx = Math.min(0, s.vx); } if (s.x < -mxw) { s.x = -mxw; s.vx = Math.max(0, s.vx); }
   if (s.y > myw) { s.y = myw; s.vy = Math.min(0, s.vy); } if (s.y < -myw) { s.y = -myw; s.vy = Math.max(0, s.vy); }

@@ -331,3 +331,16 @@ describe('T98, troisième relecture : poussé par une voiture, on se relève, sa
     console.log('S', moi, pilote, 'debout', pireT.toFixed(1), 'poussé', pireD.toFixed(1), 'chute', pireChute.toFixed(2), 'retours', rejoues);
   });
 });
+
+describe('B257 : entre une voiture qui accélère et le socle de l\'obélisque, personne ne finit dans le mur', () => {
+  // face ouest du socle en x = −4,7 ; le corps est couché dans l'axe, la voiture arrive plein est, accélérateur tenu
+  for (const moi of [false, true]) for (const h of [0, Math.PI]) it(`${moi ? 'moi' : 'un promeneur'}, cap ${h ? 'à l\'ouest' : 'à l\'est'}`, () => {
+    const p = couche(-5.9, 0, 2), s = makeCar(-8.9, 0, 0); p.st.h = p.spin = h;
+    H.mode = moi ? 'foot' : 'car'; H.gaz = 0.2; H.volant = 0;
+    if (moi) monde([], [s], p); else monde([p], [s]);
+    let pire = -9; pas(8, () => { pire = Math.max(pire, p.st.x + 4.7); });
+    // la racine (tête, poitrine et bassin autour d'elle) n'entre jamais à moins de 0,2 m de la face, et il est debout dehors
+    expect(pire).toBeLessThan(-0.2);
+    expect(p.down + p.tilt).toBe(0);
+  });
+});
