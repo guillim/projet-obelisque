@@ -8,7 +8,7 @@ const srv = surveiller(spawn('node', ['../server/dist/server.mjs'], { env: { ...
 let bad = 0; const ok = (nom, c, d) => { console.log(c ? 'OK ' : 'ÉCHEC', nom, d === undefined ? '' : JSON.stringify(d)); if (!c) bad++; };
 const joueur = async name => { const j = { deg: new Map(), gestes: [], roule: [], ws: new WebSocket(`ws://localhost:${PORT}/ws`) }; j.tx = o => j.ws.send(JSON.stringify(o));
   j.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 's') j.s = m; if (m.t === 'welcome') j.id = m.id; if (m.t === 'batte') j.gestes.push(m); if (m.t === 'roule') j.roule.push(m); if (m.t === 'deg') for (const [i, n, c] of m.l) j.deg.set(i, [n, c]); };
-  await new Promise(r => { j.ws.onopen = r; }); j.tx({ t: 'hello', name, color: 0 }); await sleep(100); return j; };
+  await new Promise(r => { j.ws.onopen = r; }); j.tx({ t: 'hello', v: 1, name, color: 0 }); await sleep(100); return j; };
 try {
   const A = await joueur('Ana'), B = await joueur('Bea');
   const pied = async (j, x, y) => { for (let i = 0; i < 6; i++) { j.tx({ t: 'st', m: 0, x, y, h: 0 }); await sleep(40); } };

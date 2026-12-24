@@ -86,7 +86,7 @@ try {
     await q.waitForFunction(() => window.__game.netId() >= 0);
     const j = { ws: new WebSocket(`ws://localhost:${PORT}/ws`) }; j.tx = o => j.ws.send(JSON.stringify(o));
     j.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'welcome') j.id = m.id; };
-    await new Promise(r => { j.ws.onopen = r; }); j.tx({ t: 'hello', name: 'Bea', color: 0 });
+    await new Promise(r => { j.ws.onopen = r; }); j.tx({ t: 'hello', v: 1, name: 'Bea', color: 0 });
     let yBea = -58;
     const bea = setInterval(() => j.tx({ t: 'st', m: 0, x: -40.2, y: yBea, h: 1.57 }), 66);
     const images = async (ms = 0) => { const v = []; for (let k = 0; k <= ms / 60; k++) { await sleep(60); v.push(...await q.evaluate(() => window.__fr(2))); } return v; };

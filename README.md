@@ -81,10 +81,10 @@ Chaque téléphone fait autorité sur son propre joueur ; le serveur relaie les 
 |---|---|
 | `shared/` | simulation déterministe et protocole, sans rendu ; le client et le serveur l'utilisent tous les deux |
 | `client/` | le jeu (`src/`), ses vérifications (`test/`) |
-| `server/` | page statique, relais WebSocket |
+| `server/` | relais WebSocket (et la page, en local) |
 | `tools/` | générateurs hors ligne (plan, personnages, animations, textures) |
 | `docs/` | `domaines/` (décisions, carte des fichiers et vérifications de chaque partie du jeu), `design.md` (conception technique), `marketing/` (logo, captures, visuels et textes prêts à poster) |
-| `deploy/` | publication et installation du serveur |
+| `deploy/`, `render.yaml` | publication de la page ; serveur sur Render |
 
 Règles communes : `CLAUDE.md` ; tâches ouvertes : `PLAN.md` ; tâches finies et journal : `PLAN-archive.md` ; historique technique : `PROGRESS.md`.
 

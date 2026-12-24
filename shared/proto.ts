@@ -1,7 +1,7 @@
 // Protocole réseau (JSON). Chaque client fait autorité sur son propre joueur ; le serveur relaie et vérifie le bon sens.
 //
 // Client → serveur
-//   { t:'hello', name, color }
+//   { t:'hello', v, name, color }   v : PROTO ; premier message, sans lui le serveur ferme au bout de 10 s
 //   { t:'st', m, x, y, h, steer, vx?, vy?, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; vx, vy : vitesse de ma voiture (m/s), qui dose les chocs chez les autres ; cs : voitures libres que je viens de pousser
 //   { t:'claim', i, re? }  { t:'claimAi', k }   prendre la voiture automatique k, arrêtée à portée (T21)  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }
 //   { t:'punch', to, c }   coup de poing (to : joueur visé, -1 dans le vide ; c : variante du geste, shared/coups.ts : 0 direct, 1 bras arrière, 2 crochet, 3 uppercut, 4 au corps, 5 vers une personne au sol)
@@ -17,7 +17,10 @@
 //   { t:'coup', i, x, y }   la batte porte, BATTE_IMPACT plus tard, au point (x, y) de la carrosserie de i (son repère)
 //   { t:'boom', a, b, x, y, v, c }   ma voiture (ou une libre que je pousse) vient d'en heurter une autre : explosion (a, b : rangs dans la flotte, partagées puis automatiques puis garées ; v : vitesse du choc ; c : [lx, ly] côté touché de a puis de b)
 // Serveur → client
-//   { t:'welcome', id, room }
+//   { t:'welcome', v, id, room }
+//   { t:'non', why, v }   refus ou renvoi, le serveur ferme ensuite : why 'version' (PROTO différent, v : celui du serveur), 'complet',
+//                         'muet' (aucun message depuis 60 s : la page revenue se reconnecte), 'absent' (pas bougé depuis 10 min : solo)
+//   { t:'bye' }   le serveur s'arrête (SIGTERM) : la page continue seule et se reconnecte
 //   { t:'roster', l:[[id,name,color]...] }
 //   { t:'bal', from, i }   relais : le ballon du poteau i a été pris
 //   { t:'s', p:[[id,m,x,y,h,car,steer,tl,z,fy,bh,vx?,vy?]...] (vx, vy : au volant seulement), c:[[x,y,h,owner]...], a:[s...] }   instantané (a : abscisse de chaque voiture automatique sur sa voie), SEND_HZ fois par seconde
@@ -41,6 +44,21 @@
 import * as det from './maths';
 
 export const MAX_PLAYERS = 12;
+// T156 : numéro du protocole, envoyé dans `hello` et `welcome`. À augmenter dès qu'une page et un serveur d'âges différents ne se
+// comprendraient plus (docs/domaines/reseau.md) : la page déjà ouverte se voit alors demander de se recharger.
+export const PROTO = 1;
+// La page publique (GitHub Pages) et le serveur de jeu qu'elle appelle (offre gratuite de Render, sans page)
+export const PAGE_HOTE = 'guillim.github.io';
+export const PAGE_URL = `https://${PAGE_HOTE}/projet-obelisque/`;
+export const SERVEUR_PUBLIC = 'projet-obelisque.onrender.com';
+/** Machine ou réseau privé : localhost, *.local, boucle locale, adresses IPv4 privées. */
+export function hoteLocal(hote: string): boolean {
+  if (hote === 'localhost' || hote === '[::1]' || hote.endsWith('.local')) return true;
+  const ip = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(hote);
+  if (!ip) return false;
+  const a = +ip[1], b = +ip[2];
+  return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+}
 export const SEND_HZ = 15;
 // ms : au-delà, le dernier état d'un joueur est trop vieux pour que le serveur relaie encore la vitesse de sa voiture (plus de 6 envois
 // manqués de suite à SEND_HZ : au-dessus des à-coups ordinaires d'un réseau mobile, 100 à 300 ms ; un onglet gelé se tait des secondes)

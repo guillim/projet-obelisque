@@ -2,7 +2,7 @@
 import { coinBest, coinCount, coinDoneAt, coinT0 } from './pas';
 import { fmtTime } from '@shared/lap';
 import { COINS, spawnPoint } from '@shared/proto';
-import { claim, net, sendState } from '../net';
+import { claim, net, revenir, sendState } from '../net';
 import { cars, el, lap, sx0, sy0, walker } from './monde';
 import { driving, leaveCarTo, mode } from './voiture';
 import { deNom } from '@shared/names';
@@ -33,6 +33,21 @@ export function hud(now: number): void {
   else lapBest.textContent = 'Franchis la ligne';
   if (mode === 'car') kmh.textContent = String(Math.round(Math.hypot(cars[driving].s.vx, cars[driving].s.vy) * 3.6));
 }
+
+// T156 : la liaison tombe ou revient pendant la partie ; une ligne courte, puis elle s'efface
+const AVIS = {
+  perdu: 'Connexion perdue : tu continues seul…', retrouve: 'Te revoilà avec les autres.', abandon: 'Serveur introuvable : tu joues en solo.',
+  complet: 'Serveur complet : tu joues en solo.', recharge: 'Le jeu a changé : recharge la page pour jouer à plusieurs.',
+  ancien: 'Serveur pas encore à jour : tu joues en solo.', absent: 'Immobile depuis 10 minutes : retour en solo.',
+  quota: 'Le serveur a atteint sa limite du jour. Reviens plus tard.',
+};
+let avisTo = 0;
+net.onAvis = a => {
+  const e = el('avis'); el('avisTexte').textContent = AVIS[a]; e.classList.add('on'); e.classList.toggle('revenir', a === 'absent');
+  // renvoyé pour immobilité : le joueur n'est sans doute pas là, la ligne reste avec son bouton
+  clearTimeout(avisTo); if (a !== 'absent') avisTo = window.setTimeout(() => e.classList.remove('on'), 8000);
+};
+el('revenir').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el('avis').classList.remove('on'); revenir(); });
 
 net.onChange = () => {
   const n = net.roster.size;
