@@ -120,8 +120,8 @@ export interface ConcertView {
   near: Int16Array;
   /** Donne à la place `slot` de people l'apparence de la personne i de la foule (son modèle, sa tenue ; profil de repli sans le paquet). */
   look(slot: number, i: number): void;
-  /** La personne i sort de la foule pour la place `slot` (déjà habillée, people.entree appelé) : si elle a un téléphone, la place est posée une fois
-   *  comme la foule la montrait, téléphone et bras compris ; ses poses suivantes partent de là, et le téléphone se range (T241). */
+  /** La personne i sort de la foule pour la place `slot` (déjà habillée, people.entree appelé) : la place est posée une fois comme la foule la montrait,
+   *  bras compris ; ses poses suivantes partent de là (T242), et le téléphone de qui en a un se range (T241). */
   sortir(slot: number, i: number): void;
   /** Tests : endroit de la foulée (0..1) montré pour la personne i, en corps de foule ou en personnage complet. */
   pas(i: number): number;
@@ -236,10 +236,10 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
     q.maintien = maintienDe(crowd.loop[i] === 3 ? tn.t[i * TENUE + 12] : crowd.loop[i]); q.maintienT = phArret(i, t); q.tel = tels.role[i] > 0 && !leve; q.selfie = leve ? 2 : undefined;
     people.pose(slot, q, tp);
   };
-  /** La pose d'un spectateur du concert, telle que la foule la montre à l'instant t. */
-  const specPose = (i: number, q: Pose, t: number, loin = false): Pose => {
+  /** Pour sortir() : la pose d'un spectateur telle que la foule la montrait. La boucle d'image garde les mêmes lignes en place : partagées, elles y créaient 10 objets par image (t241-alloc). */
+  const specPose = (i: number, q: Pose, t: number): Pose => {
     const o = posteSpec; o.x = specX(crowd, i); o.y = specY(crowd, i); o.h = crowd.h[i]; o.speed = marche(i); o.boucle = crowd.loop[i]; o.danse = humeur(crowd).l0[i]; o.loopT = loopPhase(crowd, i, t);
-    o.maintien = tn.t[i * TENUE + 12]; o.maintienT = phArret(i, t); o.loin = loin;
+    o.maintien = tn.t[i * TENUE + 12]; o.maintienT = phArret(i, t); o.loin = false;
     return poseSpectateur(o, q);
   };
   const foulees = (dt: number, vif: boolean) => { for (let i = n0; i < crowd.n; i++) if (marcheur(i)) pasF.avance(i, crowd.loop[i] === 5, crowd.ph[i], dt, vif); };
@@ -336,7 +336,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       // concert : les NEAR_CONCERT occupants les plus proches sous NEAR_D m peuvent prendre le niveau proche, comme avant T83
       let np = 0; for (let k = 0; k < nNear; k++) if (plein[k]) { if (dist[near[k]] > NEAR_D + 1) plein[k] = 0; else np++; }
       for (; np < NEAR_CONCERT; np++) { let kb = -1, db = NEAR_D; for (let k = 0; k < nNear; k++) { const i = near[k]; if (i >= 0 && i < n0 && !plein[k] && dist[i] < db) { db = dist[i]; kb = k; } } if (kb < 0) break; plein[kb] = 1; }
-      boitiers.n = 0;
+      boitiers.n = 0; const hum = humeur(crowd);
       // téléphone rangé par qui vient de sortir de la foule ; il le reprend une fois revenu à sa place et hors de l'image
       for (let k = 0; k < porteurs.length; k++) { const p = porteurs[k], i = p.i; if (tels.role[i]) continue;
         if (crowd.out[i]) { if (poseT - p.t0 < RANGE && people.hand(p.slot, mainT, yeuxT)) boitier(i, rangement(poseT - p.t0), p.slot); }
@@ -348,7 +348,9 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           poser(slotNear + k, poseAmb[k], i, t, poseT);
           if (tels.role[i] && boitiers.n < BOITIERS_MAX && people.hand(slotNear + k, mainT, yeuxT)) boitier(i);
         } else {
-          specPose(i, poseSpec[k], t, pret(i) && !plein[k]); people.pose(slotNear + k, poseSpec[k], poseT);
+          const o = posteSpec; o.x = specX(crowd, i); o.y = specY(crowd, i); o.h = crowd.h[i]; o.speed = marche(i); o.boucle = crowd.loop[i]; o.danse = hum.l0[i]; o.loopT = loopPhase(crowd, i, t);
+          o.maintien = tn.t[i * TENUE + 12]; o.maintienT = phArret(i, t); o.loin = pret(i) && !plein[k];
+          people.pose(slotNear + k, poseSpectateur(o, poseSpec[k]), poseT);
         }
       }
       mesh.begin();

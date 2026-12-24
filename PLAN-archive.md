@@ -414,6 +414,10 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B433 (24 déc., T242) : réglé. Marche à blanc avant chaque destination et pas de côté vers la file ; plus de 5 s contre quelque chose sous consigne : 24 → 1 le jour, 27 → 3 la nuit (22 graines de 420 s) ; `t242.test.ts`.
+- B434 (24 déc., T242) : réglé par T202 (arrêt au bord, tourné vers le meneur, `t202.test.ts`) ; depuis T242 le groupe suit son meneur à la file.
+- B457 (24 déc., T242) : réglé. Attente 59 → 0 % du temps le jour, 54 → 0,1 % la nuit ; mouvements de moins de 0,75 s : 1 594 → 290 et 2 345 → 284.
+- B514 (24 déc., T242) : réglé. `concertView.sortir` pour toute personne d'une foule ; `t242-sortie.test.ts`.
 - B374 (24 déc., T243) : réglé. Crochet `.githooks/pre-push` sur ce que le push va publier, à activer dans chaque clone ; `garde-public.test.mjs`.
 - B206 (24 déc., T243) : réglé. Ports des quatre essais à serveur dérivés de `MULTI_PORT` ; `outils-essais.test.mjs`.
 - B89 (24 déc., T243) : réglé. `multi.mjs` arrête son serveur dans un `finally` (essai `multi` non lancé) ; `outils-essais.test.mjs`.
