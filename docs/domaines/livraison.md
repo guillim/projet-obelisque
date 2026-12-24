@@ -15,7 +15,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - sur `main`, un passage en attente est remplacé par un push plus récent : si ce dernier échoue, le bon qui le précédait n'est pas publié avant une correction ou un lancement à la main ;
 - aucun navigateur n'est ouvert : un défaut visuel ou de fluidité peut arriver en ligne ;
 - revenir en arrière : `git revert` du commit fautif puis push sur `main` ;
-- `docs.mjs` tourne à part (travail « documents ») et ne retient pas la publication : 3 des 16 derniers commits de `main` y échouaient au 23 déc., pour le plan ou la carte des fichiers seulement. Il a besoin de la branche `claude/great-faraday-lhth7x` sur le dépôt : sans elle ce travail échoue ;
+- `docs.mjs` tourne à part (travail « documents ») et ne retient pas la publication : 3 des 16 derniers commits de `main` y échouaient au 23 déc., pour le plan ou la carte des fichiers seulement. Ses contrôles des commits partent de `origin/main` (T175, `tests.md`) ;
 - la page ne contient aucun serveur : SE CONNECTER y appelle celui de Render (T156, ci-dessous) ; service créé le 24 déc. ; s'il ne répond pas, l'essai s'arrête au bout de 90 s avec un message ;
 - la copie sur le blog reste telle quelle, avec sa procédure manuelle ci-dessus.
 

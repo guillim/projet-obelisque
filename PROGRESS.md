@@ -4185,3 +4185,8 @@ Chiffres de la relecture (« avant »), puis ce qui a changé et l'essai vitest 
 - **Retour à Paris** : 60 s après, 25 promeneurs au milieu de la place et 3 sur la chaussée (témoin 14 et 0). Chacun est remis, écran noir, là où il était en partant.
 - **Coût** : page 3 254 921 → 3 256 831 octets (+1 910, contre une construction de a65b909f). Triangles et appels de dessin : rien n'a été ajouté au décor, non mesurés à cette passe. Chiffres déjà écrits dans `performance.md` pour la branche (paquet de personnes chargé, 667 × 297 à ×2, rendu logiciel) : jour 347 000 triangles contre 342 000 sur `main` ; festival, vue la plus lourde, 367 000 et 148 appels contre 346 000 et 145 ; Noël 370 000 et 126. Les triangles relevés par la relecture elle-même n'étaient pas dans la consigne : non recopiés.
 - **Non vérifié** : aucun essai de rendu (`noel`, `playa`, `nuit`, `passage`, `regression`, `multi`), temps d'image, iPhone. Vu à l'écran : une seule séquence de nuit (planche `elephants-foule-planche.jpg`), pas le retour de Noël.
+## T175 — Branche d'intégration supprimée (24 déc. 2026, clôt B272)
+
+- `origin/claude/great-faraday-lhth7x` remplacée par `origin/main` : `docs.mjs`, `check.mjs` (`--impact`), `regression.mjs`, `docs/domaines/`, les agents. `checker-merger` passe par une pull request (CLAUDE.md §9).
+- `docs.mjs` : sur un commit déjà dans `main` ou sans `origin/main`, les commits sont lus depuis le premier parent ; clone d'un seul commit : ce commit.
+- Limite : un push direct de plusieurs commits sur `main` ne ferait lire que le dernier (la règle GitHub demande une pull request).
