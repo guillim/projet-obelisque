@@ -5,7 +5,8 @@ import * as det from '../maths';
 import { COUNTER } from '../camion';
 import { type Ped, zoneAt } from '../peds';
 import { TAKE_RISE } from '../takedown';
-import { PED_ZONES, surfaceAt } from '../world';
+import { crosses, WALKER_R } from '../walker';
+import { PED_ZONES, staticGap, STATICS, surfaceAt, type StaticShape } from '../world';
 
 const surChaussee = (x: number, y: number) => zoneAt(x, y) < 0 && surfaceAt(x, y) === 'road';
 /** Pas de causette sur la chaussée (B125) : un meneur de groupe qui s'y trouve (projeté, poussé, revenu d'une poursuite) n'y reste
@@ -28,9 +29,21 @@ export function suitMeneur(peds: Ped[], p: Ped, speed: number): typeof SUIT {
 
 // Un compteur par simulation (le tableau des promeneurs), pas par module : une simulation ne dépend pas de celles lancées avant elle (B324)
 const compteurs = new WeakMap<readonly Ped[], number>();
+// B340 : solides posés la nuit seulement (cube, pièces du festival) ; la liste est refaite quand STATICS change de longueur, vide de jour
+let nuit: StaticShape[] = [], nuitN = -1;
+/** Depuis (x, y), la destination (tx, ty) mène-t-elle dans un solide de la nuit, ou droit à travers ? */
+export function barreLaNuit(x: number, y: number, tx: number, ty: number): boolean {
+  if (nuitN !== STATICS.length) { nuitN = STATICS.length; nuit = STATICS.filter(s => s.tag === 'cube' || s.tag === 'festival'); }
+  for (let k = 0; k < nuit.length; k++) if (staticGap(nuit[k], tx, ty) < WALKER_R + 0.1 || crosses(nuit[k], x, y, tx, ty)) return true;
+  return false;
+}
 /** Arrivé : petite pause, puis nouvelle destination dans la même zone z ; un groupe s'arrête bavarder (T51), loin du camion à crêpes. */
 export function flane(peds: readonly Ped[], i: number, z: readonly number[]): void {
   const p = peds[i], s = p.st, c = ((compteurs.get(peds) ?? 1) * 1103515245 + 12345 + i) >>> 0; compteurs.set(peds, c);
-  const a = (c & 0xffff) / 65536, b = ((c >>> 16) & 0xffff) / 65536;
+  let a = (c & 0xffff) / 65536, b = ((c >>> 16) & 0xffff) / 65536, d = c;
+  // la nuit, pas de destination dans le cube ni dans une pièce, ni derrière (B340) : on retire, huit fois au plus
+  for (let n = 0; n < 8 && barreLaNuit(s.x, s.y, z[0] + a * (z[1] - z[0]), z[2] + b * (z[3] - z[2])); n++) {
+    d = (d * 1664525 + 1013904223) >>> 0; a = (d >>> 16) / 65536; d = (d * 1664525 + 1013904223) >>> 0; b = (d >>> 16) / 65536;
+  }
   p.tx = z[0] + a * (z[1] - z[0]); p.ty = z[2] + b * (z[3] - z[2]); p.wait = p.grp >= 0 && det.hypot(s.x - COUNTER.x, s.y - COUNTER.y) > 14 ? 5 + b * 14 : a * 2.5;
 }

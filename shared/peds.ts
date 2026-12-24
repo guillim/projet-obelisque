@@ -9,7 +9,7 @@ import { RISE_RATE, TAKE_IMMUNE, TAKE_RISE } from './takedown';
 import { stepLunge, tickActor } from './actor';
 import { coteChute, TILT_CHUTE } from './chute';
 import { VENDOR } from './camion';
-import { flane, quitteChaussee, suitMeneur } from './comportements/groupe';
+import { barreLaNuit, flane, quitteChaussee, suitMeneur } from './comportements/groupe';
 import { capRetour, oublie, surveille, conduitGrimpe, enHauteur, tenteGrimpe, type Grimpeurs } from './comportements/grimpe';
 import { occupe } from './escalade';
 import { degage } from './gisant';
@@ -159,7 +159,7 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
     else if (g) { dx = g.dx; dy = g.dy; speed = g.speed; if (speed <= 0) { dx = dy = 0; if (g.fh !== undefined) turnTo(s, g.fh, dt); } } // agit : va vers sa cible, fuit, ou reste sur place
     else if (p.lead >= 0) { const f = suitMeneur(peds, p, speed); dx = f.dx; dy = f.dy; speed = f.speed; if (!Number.isNaN(f.fh)) turnTo(s, f.fh, dt); }   // en groupe : à sa place, à côté du meneur (comportements/groupe.ts)
     else if (p.wait > 0) { p.wait -= dt; dx = dy = 0; }
-    else if (d < 0.8) { flane(peds, i, z); dx = dy = 0; }                              // arrivé : petite pause, puis nouvelle destination (comportements/groupe.ts)
+    else if (d < 0.8 || barreLaNuit(s.x, s.y, p.tx, p.ty)) { flane(peds, i, z); dx = dy = 0; }                              // arrivé : petite pause, puis nouvelle destination (comportements/groupe.ts)
     else { dx /= d; dy /= d; }
     // S'écarte des joueurs ; presse le pas devant une voiture
     for (let k = 0; k < avoid.length; k++) {

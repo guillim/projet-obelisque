@@ -4,9 +4,16 @@ import { knockPed, makeBody, makePeds, stepPeds, type Ped } from '../../shared/p
 import { makeWalker, stepWalker, WALKER_R } from '../../shared/walker';
 import { voituresSurCorps } from '../../shared/contacts';
 import { makeCar, type CarState } from '../../shared/car';
+import { CUBE, CUBE_H, poserCube } from '../../shared/cube';
+import { F_GO, FOLLOW, ordreLaHaut, stepFriend, type Lead } from '../../shared/friend';
+import { makeMind } from '../../shared/comportements/esprit';
+import { makeGrimpeurs } from '../../shared/comportements/grimpe';
+import type { Entour } from '../../shared/escalade';
+import { cerclesFestival } from '../../shared/festival';
+import { barreLaNuit } from '../../shared/comportements/groupe';
 import { takeDownPed } from '../../shared/takedown';
 import { stepPied, type Pied } from '../../shared/escalade';
-import { BALUSTRADES, makeProps, PK, SHELTERS, STATICS, staticGap, type Prop } from '../../shared/world';
+import { BALUSTRADES, makeProps, PED_ZONES, PK, SHELTERS, STATICS, staticGap, type Prop } from '../../shared/world';
 
 const DT = 1 / 60;
 const etat = (peds: Ped[]) => peds.map(p => [p.st.x, p.st.y, p.tx, p.ty, p.wait]);
@@ -123,4 +130,53 @@ describe('B245 : entre l’abri de bus et la balustrade nord, un piéton passe s
     expect(w.x).toBeGreaterThan(abri.x + 3);
     expect(pire).toBeGreaterThan(WALKER_R - 0.005);
   });
+});
+
+describe('B340 : la nuit, un ami rejoint celui qui est monté sur le cube', () => {
+  const rejoint = (x: number, y: number) => {
+    const lead: Lead = { x: CUBE.x, y: CUBE.y + 1, h: Math.PI / 2, v: 0, car: false, z: CUBE_H };
+    const peds = makePeds(1), p = peds[0], m = makeMind(1), e: Entour = { voitures: [], cars: [], props: [], gens: [] }, G = makeGrimpeurs(1, e);
+    Object.assign(p.st, { x, y, vx: 0, vy: 0 }); p.wait = 0; m.fr = 100; m.fs = 0;
+    for (let n = 0; n < 25 / DT; n++) {
+      const f = stepFriend(m, p.st, lead, true, DT), haut = p.fly.ph === 0 && p.fly.alt > 0;
+      const go = haut ? ordreLaHaut(p.st, p.fly.alt, lead) : f === F_GO ? { dx: FOLLOW.dx, dy: FOLLOW.dy, speed: FOLLOW.speed, grimpe: true } : { dx: 0, dy: 0, speed: 0, fh: FOLLOW.fh };
+      stepPeds(peds, [], DT, [go], undefined, 1, [], G);
+    }
+    return { alt: p.fly.alt, d: Math.hypot(p.st.x - lead.x, p.st.y - lead.y) };
+  };
+  it('du sud, de l’est, de l’ouest et du nord, il finit là-haut à côté de lui ; sans le cube (témoin), il ne s’y passe rien', () => {
+    poserCube(true);
+    try {
+      for (const [x, y] of [[CUBE.x, CUBE.y - 9], [CUBE.x + 7, CUBE.y], [CUBE.x - 7, CUBE.y + 2], [CUBE.x + 1, CUBE.y + 8]]) {
+        const r = rejoint(x, y);
+        expect(r.alt, `${x} ${y}`).toBeCloseTo(CUBE_H, 1);
+        expect(r.d, `${x} ${y}`).toBeLessThan(2);
+      }
+    } finally { poserCube(false); }
+    expect(rejoint(CUBE.x + 7, CUBE.y).alt).toBe(0);
+  });
+});
+
+describe('B340 : la nuit, les promeneurs ne visent ni le cube ni une pièce du festival', () => {
+  // douze promeneurs autour du cube, dans la zone qui le contient, trois minutes ; on compte le temps passé à pousser contre une face
+  const pousse = () => {
+    const zone = PED_ZONES.findIndex(z => CUBE.x > z[0] && CUBE.x < z[1] && CUBE.y > z[2] && CUBE.y < z[3]);
+    expect(zone).toBeGreaterThanOrEqual(0);
+    const peds = makePeds(12); peds.forEach((p, i) => { const a = i / 12 * 2 * Math.PI; p.zone = zone; p.lead = p.grp = -1; Object.assign(p.st, { x: CUBE.x + 9 * Math.cos(a), y: CUBE.y + 9 * Math.sin(a) }); p.tx = p.st.x; p.ty = p.st.y; });
+    const t = new Array(12).fill(0); let pire = 0;
+    for (let n = 0; n < 180 / DT; n++) {
+      stepPeds(peds, [], DT);
+      peds.forEach((p, i) => {
+        const contre = p.wait <= 0 && STATICS.some(o => (o.tag === 'cube' || o.tag === 'festival') && staticGap(o, p.st.x, p.st.y) < 0.45);
+        t[i] = contre && Math.hypot(p.st.vx, p.st.vy) < 0.3 ? t[i] + DT : 0; pire = Math.max(pire, t[i]);
+      });
+    }
+    return pire;
+  };
+  it('personne ne reste à pousser contre une face plus de 3 s ; les cibles tirées la nuit sont libres', () => {
+    const pieces = cerclesFestival().map(c => ({ kind: 'circle' as const, x: c.x, y: c.y, r: c.r, tag: 'festival' }));
+    const n = STATICS.length; poserCube(true); STATICS.push(...pieces);
+    try { expect(pousse()).toBeLessThan(3); } finally { poserCube(false); STATICS.length = n; }
+  });
+  it('de jour, la règle n’existe pas', () => { expect(barreLaNuit(CUBE.x - 9, CUBE.y, CUBE.x, CUBE.y)).toBe(false); });
 });
