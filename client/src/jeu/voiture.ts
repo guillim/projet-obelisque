@@ -1,11 +1,12 @@
 // Modes à pied / en voiture : entrer, sortir, prendre une voiture de la circulation.
 import { ai, aiColor, aiModel, body, cars, carSrc, fade, fleetColors, fleetModels, meBody, minds, PED_N, pedSt, TEST, TOUCH_MS, walker, world, wPrev } from './monde';
+import { dansAire } from '@shared/zones';
 import { makeCar, type CarState } from '@shared/car';
 import { pickSpare } from '@shared/proto';
 import { WALKER_R } from '@shared/walker';
 import { aiTakeable, replaceDelay, retireAi } from '@shared/traffic';
 import { flying, holding } from '@shared/balloon';
-import { boxU, boxV, STATICS, WORLD } from '@shared/world';
+import { boxU, boxV, STATICS } from '@shared/world';
 import { indiceConduite, releaseAll } from '../input';
 import { claim, claimAi, net, sendProp, sendRelease, sendState } from '../net';
 import { lulled } from './calins';
@@ -26,7 +27,7 @@ function withFade(fn: () => void): void {
   fade.classList.add('on'); setTimeout(() => { fn(); fade.classList.remove('on'); }, 130);
 }
 function blocked(x: number, y: number): boolean {
-  if (Math.abs(x) > WORLD.halfW - 1 || Math.abs(y) > WORLD.halfH - 1) return true;
+  if (!dansAire(x, y, 1)) return true;
   for (const sh of STATICS) {
     if (sh.kind === 'circle' ? Math.hypot(x - sh.x, y - sh.y) < sh.r + WALKER_R : Math.abs(boxU(sh, x, y)) < sh.hw + WALKER_R && Math.abs(boxV(sh, x, y)) < sh.hh + WALKER_R) return true;
   }

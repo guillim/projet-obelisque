@@ -37,16 +37,19 @@ const ciel = `tex/${vCiel}-ciel.jpg${ext.endsWith('.txt') ? '.txt' : ''}`;
 const manifeste = `tex/${v}-manifeste.txt`;
 const modeles = fs.existsSync(path.join(DIST, manifeste)) ? JSON.parse(fs.readFileSync(path.join(DIST, manifeste), 'utf8')).modeles.map(m => m.nom) : [];
 // la notice de licence accompagne les personnes, le code ne la demande pas
-const liste = ['index.html', ...photos, ciel, manifeste, ...modeles.flatMap(m => suffixes.map(s => `tex/${v}-${m}-${s}`)), 'tex/LICENCE-Rocketbox-MIT.txt'];
+// T190 : un paquet par zone du catalogue (shared/zones.ts), récupéré à l'approche ; sans lui la sortie reste fermée
+const zones = [...fs.readFileSync(path.join(CLIENT, '..', 'shared', 'zones.ts'), 'utf8').matchAll(/\{ nom: '(\w+)', version: (\d+),/g)].map(m => `zones/${m[1]}-v${m[2]}.txt`);
+if (!zones.length) { console.error('publication : aucune zone lue dans shared/zones.ts'); process.exit(1); }
+const liste = ['index.html', ...photos, ciel, manifeste, ...modeles.flatMap(m => suffixes.map(s => `tex/${v}-${m}-${s}`)), 'tex/LICENCE-Rocketbox-MIT.txt', ...zones];
 
 const cites = [...src(EMPREINTES).matchAll(/^\s*'([^']+)':/gm)].map(m => `tex/${m[1]}`), personnes = modeles.flatMap(m => suffixes.map(s => `tex/${v}-${m}-${s}`));
 const ecart = [...cites.filter(f => !personnes.includes(f)), ...personnes.filter(f => !cites.includes(f))];
 if (modeles.length && ecart.length) { console.error(`publication : ${EMPREINTES} et les fichiers des personnes ne disent pas la même chose : ${ecart.join(' ')}`); process.exit(1); }
 
 const manquants = liste.filter(f => !fs.existsSync(path.join(DIST, f)));
-const enTrop = fs.existsSync(path.join(DIST, 'tex')) ? fs.readdirSync(path.join(DIST, 'tex'), { recursive: true }).map(f => `tex/${f}`).filter(f => !liste.includes(f)) : [];
+const enTrop = ['tex', 'zones'].flatMap(d => fs.existsSync(path.join(DIST, d)) ? fs.readdirSync(path.join(DIST, d), { recursive: true }).map(f => `${d}/${f}`).filter(f => !liste.includes(f)) : []);
 console.log(liste.filter(f => !manquants.includes(f)).join('\n'));
 if (manquants.length || !modeles.length) console.error(`publication : ${manquants.length} fichier(s) manquant(s) dans ${DIST} : ${manquants.join(' ')}`);
-if (enTrop.length) console.error(`publication : ${enTrop.length} fichier(s) de tex/ que personne ne demande : ${enTrop.join(' ')}`);
+if (enTrop.length) console.error(`publication : ${enTrop.length} fichier(s) de tex/ ou zones/ que personne ne demande : ${enTrop.join(' ')}`);
 if (manquants.length || enTrop.length || !modeles.length) process.exit(1);
 console.error(`publication : ${liste.length} fichiers`);
