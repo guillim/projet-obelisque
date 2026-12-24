@@ -11,6 +11,7 @@
 // distances au-delà de 900 m sont ramenées à 900 m en gardant l'azimut et la taille apparente (plan lointain de la caméra :
 // 1200 m). Aucune enseigne, aucune marque. Tout est peint et construit par le code.
 import * as THREE from 'three';
+import { ROYALE_MURS } from '@shared/zones';
 import { JOUR, lineaire, OMBRE_JOUR, PIERRE_SOLEIL_JOUR, T36, tons } from './soleil';
 import { QUAI } from './pierre';
 import { EDGE, WORLD } from '@shared/world';
@@ -494,16 +495,19 @@ export function verdureMur(m: Maille, r: () => number, xm: number, y: number, L:
 }
 /** Combles des immeubles de la rue Royale (24 m), par tronçons de 40 m des deux côtés : mansardes, zinc, souches. */
 export function comblesRoyale(royale: Maille, r: () => number): void {
-  for (const sx of [-1, 1]) for (let y = ROYALE_Y0; y < 474; y += 40) {   // mansardes et souches sur les immeubles de la rue Royale (24 m)
-    const P = repere(sx * 26.4, y + 20, 0), t: V3 = [1, 1, 1]; royale.objet(sx * 26.4, y + 20);
+  // T180 : les combles suivent les murs du relevé (`ROYALE_MURS`) : deux suites d'immeubles par côté, coupées par le carrefour
+  // Saint-Honoré, chacune fermée d'une croupe à son bout sud (le seul que la place voit) ; d : demi-longueur du tronçon.
+  for (const sx of [-1, 1]) for (let k = 0; k < ROYALE_MURS.length; k++) for (let ya = k ? ROYALE_MURS[k][0] : ROYALE_Y0, y = ya; y < ROYALE_MURS[k][1] - 1; y += 40) {
+    const d = Math.min(40, ROYALE_MURS[k][1] - y) / 2, x = sx * (ROYALE_MURS[k][sx < 0 ? 2 : 3] + 15), bout = y === ya;
+    const P = repere(x, y + d, 0), t: V3 = [1, 1, 1]; royale.objet(x, y + d);
     // T159 : le comble du premier immeuble finit en croupe du côté de la place (`ROYALE_CROUPE` m de recul au faîte). Sans face au
     // bout, on voyait de la place à travers le toit : un pan seul, comme une lame posée sur la façade. Les autres bouts se touchent.
-    const y0 = y === ROYALE_Y0 ? -20 + ROYALE_CROUPE : -20;
-    if (y === ROYALE_Y0) royale.quad(P(-15, -20, 24), P(15, -20, 24), P(12.8, y0, 28.5), P(-12.8, y0, 28.5), [0, V_MAN[0], 2.25, V_MAN[1]], t);
-    royale.quad(P(15, -20, 24), P(15, 20, 24), P(12.8, 20, 28.5), P(12.8, y0, 28.5), [0, V_MAN[0], 3, V_MAN[1]], t);
-    royale.quad(P(-15, 20, 24), P(-15, -20, 24), P(-12.8, y0, 28.5), P(-12.8, 20, 28.5), [0, V_MAN[0], 3, V_MAN[1]], t);
-    royale.quad(P(-12.8, y0, 28.5), P(12.8, y0, 28.5), P(12.8, 20, 28.5), P(-12.8, 20, 28.5), [0, V_ZINC[0], 2, V_ZINC[1]], t);
-    for (const ly of [-19.4, 0.2]) { const q = P((r() - 0.5) * 14, ly + 0.6, 0); souche(royale, q[0], -q[2], 5 + r() * 4, 1.1, 0, 27.5, 30 + r()); }
+    const y0 = bout ? -d + ROYALE_CROUPE : -d;
+    if (bout) royale.quad(P(-15, -d, 24), P(15, -d, 24), P(12.8, y0, 28.5), P(-12.8, y0, 28.5), [0, V_MAN[0], 2.25, V_MAN[1]], t);
+    royale.quad(P(15, -d, 24), P(15, d, 24), P(12.8, d, 28.5), P(12.8, y0, 28.5), [0, V_MAN[0], 3 * d / 20, V_MAN[1]], t);
+    royale.quad(P(-15, d, 24), P(-15, -d, 24), P(-12.8, y0, 28.5), P(-12.8, d, 28.5), [0, V_MAN[0], 3 * d / 20, V_MAN[1]], t);
+    royale.quad(P(-12.8, y0, 28.5), P(12.8, y0, 28.5), P(12.8, d, 28.5), P(-12.8, d, 28.5), [0, V_ZINC[0], 2 * d / 20, V_ZINC[1]], t);
+    for (const ly of [-d + 0.6, 0.2]) { const q = P((r() - 0.5) * 14, ly + 0.6, 0); souche(royale, q[0], -q[2], 5 + r() * 4, 1.1, 0, 27.5, 30 + r()); }
   }
 }
 /** Construit le lointain et l'ajoute à la scène (maillages `lointain-ville`, `lointain-royale`, `lointain-panorama`).

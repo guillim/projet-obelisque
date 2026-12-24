@@ -2,6 +2,7 @@
 // damier de la ligne de départ en petites cases nettes, pièces frappées, mur des Tuileries à pilastres, chaperon et verdure.
 // Les pièces du décor sont construites sans navigateur, sur une toile qui enregistre les remplissages.
 import { describe, expect, it } from 'vitest';
+import { ROYALE_MURS } from '@shared/zones';
 import * as THREE from 'three';
 import { ShaderLib } from 'three';
 import { EDGE, START_LINE, WORLD } from '@shared/world';
@@ -102,9 +103,11 @@ describe('combles de la rue Royale (T159)', () => {
   const m = new Maille(() => [1, 1, 1]); comblesRoyale(m, () => 0.5);
   const T = triangles(m.geo().geo), sud = T.filter(t => { const n = normale(t), l = Math.hypot(...n); return n[2] / l > 0.3 && n[1] / l > 0.3; });
   it('une croupe au bout sud du premier immeuble de chaque côté, tournée vers la place', () => {
-    expect(sud.length).toBe(4);
-    for (const c of [-1, 1]) { const q = sud.filter(t => Math.sign(t[0][0]) === c).flat();
-      expect(Math.min(...q.map(p => p[0]))).toBeCloseTo(c * 26.4 - 15, 4); expect(Math.max(...q.map(p => p[0]))).toBeCloseTo(c * 26.4 + 15, 4);
+    // T180 : deux suites d'immeubles par côté (carrefour Saint-Honoré), une croupe au bout sud de chacune ; ici celles de la première
+    expect(sud.length).toBe(8);
+    for (const c of [-1, 1]) { const q = sud.filter(t => Math.sign(t[0][0]) === c && t.every(p => -p[2] < ROYALE_Y0 + 20)).flat(), ax = c * (ROYALE_MURS[0][c < 0 ? 2 : 3] + 15);
+      expect(q.length).toBe(6);
+      expect(Math.min(...q.map(p => p[0]))).toBeCloseTo(ax - 15, 4); expect(Math.max(...q.map(p => p[0]))).toBeCloseTo(ax + 15, 4);
       expect(Math.min(...q.map(p => p[1]))).toBeCloseTo(24, 4); expect(Math.max(...q.map(p => p[1]))).toBeCloseTo(28.5, 4);
       expect(Math.max(...q.map(p => p[2]))).toBeCloseTo(-ROYALE_Y0, 4); expect(Math.min(...q.map(p => p[2]))).toBeCloseTo(-ROYALE_Y0 - ROYALE_CROUPE, 4); }
   });
@@ -118,7 +121,7 @@ describe('combles de la rue Royale (T159)', () => {
     const auBout = libres.filter(([a, b]) => Math.max(a[1], b[1]) > 24.01 && Math.min(-a[2], -b[2]) < ROYALE_Y0 + 20);
     expect(auBout).toEqual([]);
     // témoin : le bout nord du dernier immeuble, laissé ouvert (jamais vu de la place), a bien des arêtes libres
-    expect(libres.filter(([a, b]) => Math.max(a[1], b[1]) > 24.01 && Math.max(-a[2], -b[2]) > 474).length).toBeGreaterThan(0);
+    expect(libres.filter(([a, b]) => Math.max(a[1], b[1]) > 24.01 && Math.max(-a[2], -b[2]) > ROYALE_MURS[1][1] - 0.01).length).toBeGreaterThan(0);
   });
 });
 

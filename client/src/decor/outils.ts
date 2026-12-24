@@ -52,6 +52,8 @@ export function texBox(w: number, h: number, d: number): THREE.BoxGeometry {
   return g;
 }
 export const vcFlat = aoSol(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));   // T45 : pied assombri par le sol
+// T180 : le paquet d'une zone nomme son matériau ; le moteur des zones le retrouve dans la scène par ce nom
+vcFlat.name = 'vcFlat';
 export const vcSmooth = aoSol(new THREE.MeshLambertMaterial({ vertexColors: true }));
 // T52 : les mêmes pour la pierre des palais, du quai, du pont et des chevaux, à part du mobilier et des personnages (le calcaire
 // photo n'y est posé que sur les sommets couleur pierre) ; même programme que les deux ci-dessus tant que le paquet n'est pas là

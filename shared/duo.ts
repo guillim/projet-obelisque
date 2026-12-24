@@ -3,8 +3,9 @@
 // donne la place nécessaire, le temps dans les clips et la position des deux corps ; pur et déterministe (client et serveur).
 // Non violent : la prise se termine toujours par l'abandon (trois tapes au sol) et le relâchement ; personne n'est blessé ni ne perd connaissance.
 import * as det from './maths';
+import { margeAire } from './zones';
 import { ecartV, rayonV } from './car';
-import { boxU, boxV, STATICS, WORLD, type BoxShape } from './world';
+import { boxU, boxV, STATICS, type BoxShape } from './world';
 import { inTruck } from './camion';
 
 // Repères de la séquence, en images à DUO_SEQ.fps : ils doivent être ceux de ANIM.prise (tools/anim/prise.py) ; un test vitest les compare.
@@ -72,7 +73,7 @@ export function duoClearance(ox: number, oy: number, c: number, s: number, sx: n
       : sh.ca !== undefined ? segBox(dansBoite(sh, g), 0, 0, sh.hw, sh.hh) : segBox(g, sh.x, sh.y, sh.hw, sh.hh));
     for (const q of props) m = Math.min(m, segPoint(g, q.x, q.y) - q.r);
     for (const k of cars) { const ch = det.cos(k.h), sh = det.sin(k.h); for (const o of [ecartV(k), 0, -ecartV(k)]) m = Math.min(m, segPoint(g, k.x + ch * o, k.y + sh * o) - (rayonV(k) - 0.05)); }
-    m = Math.min(m, WORLD.halfW - Math.max(Math.abs(g.x0), Math.abs(g.x1)), WORLD.halfH - Math.max(Math.abs(g.y0), Math.abs(g.y1)));
+    m = Math.min(m, margeAire(g.x0, g.y0), margeAire(g.x1, g.y1));
   }
   return m - DUO_BODY_R;
 }

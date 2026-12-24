@@ -23,8 +23,11 @@
 // Pendant un geste et debout là-haut, p.lock > 0 : ni coup donné, ni câlin ou plaquage reçu. Un coup reçu près du sol, une
 // voiture, une prise au sol, un ballon ou un câlin interrompt : le corps sort de tout obstacle et retombe (p.z).
 import * as det from './maths';
+import { dansAire } from './zones';
+// T180 : un geste relayé peut venir d'une zone ; le serveur vérifie qu'il est à 5 m du joueur
+const PORTEE_XY = 1200;
 import { avancer, stepWalker, WALKER_R, type WalkerConfig, type WalkerState } from './walker';
-import { PARKED, PARKED_R, PK, halfX, halfY, propNearest, pushFromProps, staticGap, staticZ, STATICS, STATICS_UP, WORLD, type Prop, type SolidShape, type StaticShape } from './world';
+import { PARKED, PARKED_R, PK, halfX, halfY, propNearest, pushFromProps, staticGap, staticZ, STATICS, STATICS_UP, type Prop, type SolidShape, type StaticShape } from './world';
 import { MIC, SINGER, STAGE } from './concert';
 import { knockPed, stepFlightBody, stepKnocked, type Ped } from './peds';
 import { stepLunge } from './actor';
@@ -247,7 +250,7 @@ export function tole(x: number, y: number, z: number, e: Entour, out: Tole): boo
   }
   return false;
 }
-const dansLeMonde = (x: number, y: number) => Math.abs(x) <= WORLD.halfW - WALKER_R && Math.abs(y) <= WORLD.halfH - WALKER_R;
+const dansLeMonde = (x: number, y: number) => dansAire(x, y, WALKER_R);
 const personne = (e: Entour, x: number, y: number) => e.gens.some(g => g !== e.moi && (g.x - x) ** 2 + (g.y - y) ** 2 < 0.75 * 0.75);
 /** Place libre au sol : ni décor, ni voiture, ni mobilier debout, ni le bord de la carte (les personnes à part). */
 export function libreAuSol(x: number, y: number, e: Entour): boolean {
@@ -582,7 +585,7 @@ export function lireGrimpe(g: Grimpe, m: Record<string, unknown>): boolean {
   const n = (v: unknown, a: number, b: number) => (typeof v === 'number' && v >= a && v <= b ? v : NaN);
   const mv = n(m.mv, AUCUN, DESCENDRE);
   if (mv === AUCUN) { g.mv = AUCUN; g.t = 0; return true; }
-  const d = n(m.d, 0.1, 2), h = n(m.h, 0, H_PIEDS_MAX), z = n(m.z, 0, H_PIEDS_MAX), x = n(m.x, -WORLD.halfW, WORLD.halfW), y = n(m.y, -WORLD.halfH, WORLD.halfH), dx = n(m.dx, -1.01, 1.01), dy = n(m.dy, -1.01, 1.01);
+  const d = n(m.d, 0.1, 2), h = n(m.h, 0, H_PIEDS_MAX), z = n(m.z, 0, H_PIEDS_MAX), x = n(m.x, -PORTEE_XY, PORTEE_XY), y = n(m.y, -PORTEE_XY, PORTEE_XY), dx = n(m.dx, -1.01, 1.01), dy = n(m.dy, -1.01, 1.01);
   if (!Number.isInteger(mv) || Number.isNaN(d + h + z + x + y + dx + dy)) return false;
   g.mv = mv; g.t = 0; g.dur = d; g.h = h; g.z1 = z; g.ex = x; g.ey = y; g.dx = dx; g.dy = dy;
   // pour la pose (T56c) : le départ se déduit de l'arrivée ; la longueur du chemin ne voyage pas, valeur courante

@@ -46,7 +46,7 @@ import * as det from './maths';
 export const MAX_PLAYERS = 12;
 // T156 : numéro du protocole, envoyé dans `hello` et `welcome`. À augmenter dès qu'une page et un serveur d'âges différents ne se
 // comprendraient plus (docs/domaines/reseau.md) : la page déjà ouverte se voit alors demander de se recharger.
-export const PROTO = 1;
+export const PROTO = 2;   // 2 (T180) : positions admises dans les zones du catalogue, voitures rappelées des zones
 // La page publique (GitHub Pages) et le serveur de jeu qu'elle appelle (offre gratuite de Render, sans page)
 export const PAGE_HOTE = 'guillim.github.io';
 export const PAGE_URL = `https://${PAGE_HOTE}/projet-obelisque/`;
