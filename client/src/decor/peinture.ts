@@ -106,8 +106,8 @@ export function rubansPeinture(): Ruban[] {
  *  des deux roues ; `marge` : géométrie au-delà de la trace (plus serrée que celle de la peinture : chaque pixel du maillage paie
  *  le calcul de la peinture) ; `alpha` : opacité au plus fort, de la plus pâle à la plus marquée sur la chaussée, et sur les
  *  dalles claires de la demi-place, où le même noir se voit deux fois plus (sur la chaussée la trace suit les passages de roues,
- *  là où la tenue de la peinture tombe au tiers : il en reste 0,17 à 0,3 à l'écran, calculé) ; `rgb` : la gomme (sRGB). */
-export const GOMME = { demi: 0.1, voie: 0.74, marge: 0.05, alpha: [0.5, 0.75], dalles: 0.22, rgb: [34, 32, 31] };
+ *  là où la tenue de la peinture tombe au tiers : il en reste 0,24 à 0,39 à l'écran, calculé ; T244 : un tiers de plus qu'en T200, où elles se voyaient à peine sur les pavés) ; `rgb` : la gomme (sRGB). */
+export const GOMME = { demi: 0.1, voie: 0.74, marge: 0.05, alpha: [0.72, 0.98], dalles: 0.22, rgb: [34, 32, 31] };
 const lcg = (g: number) => () => (g = (Math.imul(g, 1664525) + 1013904223) >>> 0) / 4294967296;
 /** Les traces, pures (aucune toile, tirage à graine fixe) : freinages qui finissent avant chaque passage piéton que croise une
  *  voie de la circulation (les feux y sont), sur la file et parfois sur sa voisine ; démarrages vers les loopings et freinages à
