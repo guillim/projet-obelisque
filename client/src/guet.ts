@@ -19,6 +19,10 @@ export interface Sorties {
   chute(vol: number): void;
 }
 
+/** Coups et prises entre d'autres que moi (B292) : pleins jusqu'à COUP_PRES m, puis de plus en plus faibles, muets à COUP_PORTEE m. */
+export const COUP_PRES = 2, COUP_PORTEE = 25;
+export const porteeCoup = (d: number): number => Math.max(0, Math.min(1, (COUP_PORTEE - d) / (COUP_PORTEE - COUP_PRES)));
+
 export function creerGuet(n: number, sorties: Sorties) {
   const lx = new Float32Array(n), ly = new Float32Array(n), ph = new Float32Array(n), v = new Float32Array(n);
   // u : foulée déroulée ; dit : dernière pose de pied comptée (chaque demi-foulée n'est comptée qu'une fois, même quand

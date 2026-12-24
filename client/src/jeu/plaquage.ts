@@ -1,5 +1,5 @@
 // Plaquage au sol à deux et prise (T28) : ancrage, caméra du duo, décisions.
-import { acts, bodyOf, type Duo, flashHit, hitAct, hugLulled, hugOfKey, impacts, K_ME, kickBy, NOBODY, pedAct, provoked, reactAct, receivePunch, remoteShielded, safeUntil, setAct, strike } from './coups';
+import { acts, bodyOf, type Duo, flashHit, hitAct, hugLulled, hugOfKey, impacts, K_ME, kickBy, NOBODY, pedAct, provoked, reactAct, receivePunch, remoteShielded, safeUntil, setAct, strike, deLoin, sonDe } from './coups';
 import * as THREE from 'three';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, ecartV, rayonV } from '@shared/car';
 import { sightBlocked } from '@shared/walker';
@@ -77,7 +77,7 @@ function duoStop(d: Duo): void {
 function duoBreak(d: Duo, vx: number, vy: number): void {
   d.freed = true; duoStop(d);
   if (net.online && (d.from === K_ME || d.to === K_ME)) sendDuoEnd();            // B131 : le serveur recompte le délai de l'auteur depuis la casse
-  for (const k of [d.from, d.to]) if (isLocalKey(k)) { const b = bodyOf(k); b.tk = 0; b.down = 0; knockPed(b, vx, vy); if (k === K_ME) { thud(1); setShake(1); } else thud(0.6); }
+  for (const k of [d.from, d.to]) if (isLocalKey(k)) { const b = bodyOf(k); b.tk = 0; b.down = 0; knockPed(b, vx, vy); if (k === K_ME) { thud(1); setShake(1); } else thud(0.6 * deLoin(k)); }
 }
 // Tout choc de voiture sur un corps : s'il est dans une prise, elle s'arrête et les deux sont projetés ; sinon le choc normal
 export function knockKey(k: number, vx: number, vy: number): void { if (k === K_ME && abri) return; const d = duoOf(k); if (d) duoBreak(d, vx, vy); else if (isLocalKey(k)) knockPed(bodyOf(k), vx, vy); }
@@ -221,7 +221,7 @@ export function npcDuo(k: number, to: number): boolean {
   const a = bodyOf(k), b = bodyOf(to);
   if (!npcCanTake(a, b, hugLulled(to)) || (to === K_ME && mode !== 'foot')) return false;   // shared/cibles.ts
   const an = duoAnchor(a.st.x, a.st.y, b.st.x, b.st.y, b.st.h); if (!an) { a.tcd = 1; return false; }
-  duoBegin(k, to, an); whoosh(0.5); return true;
+  duoBegin(k, to, an); whoosh(0.5 * sonDe(k, to)); return true;
 }
 // Cible valable devant moi : promeneur ou joueur à pied debout, non protégé ; la plus proche
 export function findTake(): { ped: number; rid: number; x: number; y: number } | null {

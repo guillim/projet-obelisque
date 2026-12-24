@@ -14,8 +14,9 @@ import { type DuoAnchor } from '@shared/duo';
 import { releaseAll } from '../input';
 import { thud, smack, whoosh } from '../audio';
 import { net, sendKick, sendNpc, sendPunch, sendState } from '../net';
-import { el2, meBody, minds, npcTrace, PED_AMB, PED_N, peds, pedSt, shown, specPos, walker } from './monde';
-import { mode, myState } from './voiture';
+import { el2, meBody, minds, npcTrace, PED_AMB, PED_N, peds, pedSt, shown, specPos, walker, cars } from './monde';
+import { driving, mode, myState } from './voiture';
+import { porteeCoup } from '../guet';
 import { canAct, duoOf } from './plaquage';
 import { npcReady } from './pnj';
 import { abri, nowMs, setShake, shake } from './etat';
@@ -66,7 +67,7 @@ export function receivePunch(from: number, to: number, k: 1 | 2, dx: number, dy:
   if (to >= 0 && from !== NOBODY) { onPunched(minds[to], minds, from, dx, dy, k === 2); provoked(to, from); npcReact(hugOfKey(to), EV_PUNCHED); }
   if (to === K_ME && from >= 0 && from < PED_AMB && net.online) { const q = peds[from].st; sendNpc(from, kick ? A_KICK : A_PUNCH, c, k, q.x, q.y, q.h); npcTrace.out = { i: from, x: q.x, y: q.y, t: nowMs }; }
   if (to === K_ME) { releaseAll(); smack(1); if (kick) thud(0.5); setShake(Math.max(shake, k === 2 || kick ? 1 : 0.6)); flashHit(); }
-  else { smack(byMe ? (k === 2 || kick ? 1 : 0.8) : 0.5); if (byMe) setShake(Math.max(shake, k === 2 || kick ? 0.5 : 0.3)); }
+  else { smack(byMe ? (k === 2 || kick ? 1 : 0.8) : 0.5 * deLoin(to)); if (byMe) setShake(Math.max(shake, k === 2 || kick ? 0.5 : 0.3)); }
 }
 // Coups lancés par un corps local sur un corps local : appliqués quand le poing (ou le pied) arrive, PUNCH_IMPACT (KICK_IMPACT) s après le geste
 export const impacts: { at: number; from: number; to: number; c: number; kick: boolean }[] = [];
@@ -104,19 +105,23 @@ export function recoitAuSol(to: number, dx: number, dy: number, byMe: boolean): 
   pousseAuSol(bodyOf(to), dx, dy);
   const [act, t0] = to >= 0 ? [pedAct[to], pedActT[to]] : acts.get(net.id) ?? [-1, 0];
   if (act !== ACT_FALL || nowMs - t0 >= actDuration(ACT_FALL) * 1000) setAct(to, ACT_HIT_SOL);
-  smack(byMe || to === K_ME ? 0.7 : 0.4); thud(0.4); if (byMe || to === K_ME) setShake(Math.max(shake, 0.35));
+  const moi = byMe || to === K_ME, v = moi ? 1 : deLoin(to); smack((moi ? 0.7 : 0.4) * v); thud(0.4 * v); if (byMe || to === K_ME) setShake(Math.max(shake, 0.35));
 }
 /** Autre joueur au sol, d'après ses instantanés. */
 const remoteAuSol = (r: { m: number; tilt: number; z: number; fy: number; id: number }) => r.m === 0 && r.tilt > 1 && r.z < 0.2 && r.fy < 0.2 && !remoteShielded(r.id);
+/** Part d'un son de corps qui me parvient (B292) : d'après la distance du corps k à moi, à pied ou au volant. */
+export function deLoin(k: number): number { const s = bodyOf(k).st, f = mode === 'foot' ? walker : cars[driving].s; return porteeCoup(Math.hypot(s.x - f.x, s.y - f.y)); }
+// un geste dont je suis l'un des deux s'entend en entier
+export const sonDe = (from: number, to: number): number => from === K_ME || to === K_ME ? 1 : deLoin(from);
 export function stepImpacts(): void {
   for (let j = impacts.length - 1; j >= 0; j--) {
     const m = impacts[j]; if (nowMs < m.at) continue; impacts.splice(j, 1);
     const a = bodyOf(m.from), b = bodyOf(m.to), d = Math.hypot(b.st.x - a.st.x, b.st.y - a.st.y) || 1;
     if (versSol(m.kick, m.c)) {
-      if (solLands(a, b) && !(m.to === K_ME && mode !== 'foot')) recoitAuSol(m.to, (b.st.x - a.st.x) / d, (b.st.y - a.st.y) / d, m.from === K_ME); else whoosh(0.8);
+      if (solLands(a, b) && !(m.to === K_ME && mode !== 'foot')) recoitAuSol(m.to, (b.st.x - a.st.x) / d, (b.st.y - a.st.y) / d, m.from === K_ME); else whoosh(0.8 * sonDe(m.from, m.to));
       continue;
     }
-    if (!impactLands(a, b, m.kick) || hugLulled(m.to) || (m.to === K_ME && mode !== 'foot')) { whoosh(0.8); continue; }
+    if (!impactLands(a, b, m.kick) || hugLulled(m.to) || (m.to === K_ME && mode !== 'foot')) { whoosh(0.8 * sonDe(m.from, m.to)); continue; }
     const dx = (b.st.x - a.st.x) / d, dy = (b.st.y - a.st.y) / d;
     receivePunch(m.from, m.to, m.kick ? countKick(b.pc, b.stag > 0, nowMs / 1000) : countPunch(b.pc, nowMs / 1000), dx, dy, m.c, m.kick);
   }
