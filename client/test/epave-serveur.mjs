@@ -8,7 +8,7 @@ const srv = surveiller(spawn('node', ['../server/dist/server.mjs'], { env: { ...
 let bad = 0; const ok = (nom, c, d) => { console.log(c ? 'OK ' : 'ÉCHEC', nom, d === undefined ? '' : JSON.stringify(d)); if (!c) bad++; };
 const joueur = async name => { const j = { deg: new Map(), s: null, claimed: [], boom: 0, tout: 0, ws: new WebSocket(`ws://localhost:${PORT}/ws`) }; j.tx = o => j.ws.send(JSON.stringify(o));
   j.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 's') j.s = m; if (m.t === 'claimed') j.claimed.push(m.ok); if (m.t === 'boom') { j.boom++; j.dernier = m; } if (m.t === 'deg') { if (m.tout) { j.tout++; j.deg.clear(); } for (const [i, n] of m.l) j.deg.set(i, n); } if (m.t === 'welcome') j.id = m.id; };
-  await new Promise(r => { j.ws.onopen = r; }); j.tx({ t: 'hello', name, color: 0 }); await sleep(100); return j; };
+  await new Promise(r => { j.ws.onopen = r; }); j.tx({ t: 'hello', v: 1, name, color: 0 }); await sleep(100); return j; };
 try {
   const A = await joueur('Ana'), B = await joueur('Bea');
   A.tx({ t: 'st', m: 0, x: 22, y: -40, h: 0 }); B.tx({ t: 'st', m: 0, x: 22, y: 30, h: 0 }); await sleep(80);

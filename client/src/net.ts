@@ -1,5 +1,5 @@
 // Réseau côté client : connexion, envoi de son propre état, tampons d'interpolation des autres joueurs.
-import { INTERP_MS, CAR_SLOTS } from '@shared/proto';
+import { CAR_SLOTS, hoteLocal, INTERP_MS, PAGE_HOTE, PROTO, SERVEUR_PUBLIC } from '@shared/proto';
 
 // fy : hauteur au ballon cœur (T25), bh : 1 s'il tient le ballon
 export interface Remote { id: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number; vx?: number; vy?: number; cvx?: number; cvy?: number; cz?: number; cp?: number }   // cz, cp : sa voiture dans le looping, hauteur et cabré ; vx, vy : vitesse (m/s) entre les deux états encadrant l'instant rendu ; cvx, cvy : vitesse de sa voiture, portée par ses instantanés (dosage des chocs)
@@ -15,6 +15,8 @@ export const net = {
   aiS: null as number[] | null, aiG: null as number[] | null, it: -1,
   onProp: (_i: number, _dx: number, _dy: number) => { /* remplacé par le jeu */ },
   onChange: () => { /* remplacé par le jeu */ },
+  /** Ce que devient la liaison en cours de partie (T156). */
+  onAvis: (_a: Avis) => { /* remplacé par le jeu */ },
   onHug: (_from: number, _to: number, _m?: { x: number; y: number; x2: number; y2: number }) => { /* remplacé par le jeu */ },
   onHit: (_vx: number, _vy: number) => { /* remplacé par le jeu */ },
   onPunch: (_from: number, _to: number, _k: number, _dx: number, _dy: number, _c: number) => { /* remplacé par le jeu */ },
@@ -44,10 +46,21 @@ export const net = {
   onGuard: (_from: number, _i: number, _to: number, _k: number, _c: number, _r: number, _dx: number, _dy: number, _x: number, _y: number, _h: number) => { /* remplacé par le jeu */ },
 };
 
+// perdu : la liaison est tombée, la partie continue seule et on rappelle ; retrouve ; abandon : introuvable depuis DELAIS.retour ;
+// les autres : le serveur ne veut plus de nous
+// quota : le serveur a atteint sa limite de trafic du jour
+export type Avis = 'perdu' | 'retrouve' | 'abandon' | Refus;
+// complet ; recharge : la page est plus ancienne que le serveur ; ancien : l'inverse ; absent : pas bougé depuis 10 min
+export type Refus = 'complet' | 'recharge' | 'ancien' | 'absent' | 'quota';
+// ms. rejoindre : première connexion, le temps qu'un serveur endormi se réveille (local : il est là ou pas) ; reveil : au-delà, on dit
+// qu'il se réveille ; retour : après une coupure ; essai : une tentative restée sans réponse ; silence : liaison morte sans le dire
+export const DELAIS = { rejoindre: 90_000, local: 5_000, reveil: 4_000, retour: 120_000, essai: 40_000, silence: 12_000 };
+
 let ws: WebSocket | null = null, everConnected = false, attempts = 0, hello: (() => object) | null = null;
-let stopped = true, onFail: (() => void) | null = null;   // T35 : aucune connexion tant que le joueur n'a pas choisi SE CONNECTER
-// Première connexion impossible (aucun serveur ne répond) : on le dit une seule fois à l'écran d'accueil, qui propose le solo.
-function fail(): void { const f = onFail; onFail = null; f?.(); }
+let stopped = true, onFail: ((r?: Refus) => void) | null = null;   // T35 : aucune connexion tant que le joueur n'a pas choisi SE CONNECTER
+let url = '', limite = 0, recu = 0, veille = 0, essai = 0, jeton = '';   // jeton : donné par le serveur, il rend sa place au retour   // limite : fin des rappels après une coupure ; recu : dernier message du serveur
+// Première connexion impossible (aucun serveur ne répond, ou il refuse) : on le dit une seule fois à l'écran d'accueil, qui propose le solo.
+function fail(r?: Refus): void { const f = onFail; onFail = null; f?.(r); }
 const buffers = new Map<number, Snap[]>();
 let claimCb: ((ok: boolean, i: number) => void) | null = null;
 const out: Remote[] = [];
@@ -58,15 +71,28 @@ let retry = 0;                           // essai suivant en attente (setTimeout
 function open(): void {
   let sock: WebSocket;
   if (stopped) return;
-  try { sock = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); }
+  clearTimeout(retry); retry = 0;
+  try { sock = new WebSocket(url); }
   catch { fail(); return; }
   ws = sock; attempts++;
-  sock.onopen = () => { everConnected = true; attempts = 0; sock.send(JSON.stringify({ t: 'hello', ...hello!() })); };
+  clearTimeout(essai); essai = window.setTimeout(() => couper(), DELAIS.essai);
+  sock.onopen = () => { clearTimeout(essai); recu = performance.now(); sock.send(JSON.stringify({ t: 'hello', ...hello!(), v: PROTO, ...(jeton && { jeton }) })); };
   sock.onmessage = e => {
+    if (sock !== ws) return;
+    recu = performance.now();
     const msg = JSON.parse(e.data as string);
     const at = performance.now();
     switch (msg.t) {
-      case 'welcome': net.id = msg.id; net.online = true; onFail = null; net.onChange(); break;
+      case 'welcome': {
+        if ((msg.v ?? 0) !== PROTO) { refuser((msg.v ?? 0) > PROTO ? 'recharge' : 'ancien'); break; }
+        const revenu = everConnected;
+        jeton = msg.jeton ?? '';
+        net.id = msg.id; net.online = true; everConnected = true; attempts = 0; limite = 0; onFail = null; net.onChange();
+        if (revenu) net.onAvis('retrouve');
+        break;
+      }
+      // 'muet' n'est qu'une coupure : la page revenue rappelle
+      case 'non': if (msg.why !== 'muet') refuser(msg.why === 'version' ? (msg.v > PROTO ? 'recharge' : 'ancien') : msg.why === 'absent' || msg.why === 'quota' ? msg.why : 'complet'); break;
       case 'roster': net.roster.clear(); for (const [id, name, color, pf = 0] of msg.l) net.roster.set(id, { name, color, pf }); net.onChange(); break;
       case 'board': net.board = msg.l; net.onChange(); break;
       case 'hug': net.onHug(msg.from, msg.to, msg); break;
@@ -105,38 +131,95 @@ function open(): void {
       }
     }
   };
-  sock.onclose = () => {
-    const was = net.online; net.online = false; net.aiS = null; net.aiG = null; net.it = -1; buffers.clear(); claimCb?.(false, -1); claimCb = null;
-    if (was) net.onChange();
-    if (stopped || sock !== ws) return;
-    // Hors d'un vrai serveur (page d'essai, fichier local) : deux essais, puis on prévient l'écran d'accueil sans insister.
-    if (everConnected || attempts < 2) retry = window.setTimeout(open, everConnected ? 1000 + Math.min(4000, attempts * 800) : 1500); else fail();
-  };
+  sock.onclose = () => { if (sock === ws) ferme(); };
   sock.onerror = () => { /* suivi par onclose */ };
 }
 
-// Hôtes publics où un serveur de jeu répond. Vide tant qu'aucun n'est déployé (T9) : le déploiement y ajoute son nom d'hôte.
-export const HOTES_JEU: readonly string[] = [];
-/** Un serveur de jeu peut-il répondre à cette page (T131) ? Fichier local, machine ou réseau privé, ou hôte de la liste ; sinon SE CONNECTER reste grisé. */
-export function serveurPossible(protocole: string, hote: string, hotes: readonly string[] = HOTES_JEU): boolean {
-  if (protocole === 'file:') return true;
-  if (protocole !== 'http:' && protocole !== 'https:') return false;
-  if (hote === 'localhost' || hote === '[::1]' || hote.endsWith('.local') || hotes.includes(hote)) return true;
-  const ip = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(hote);
-  if (!ip) return false;
-  const a = +ip[1], b = +ip[2];
-  return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+// La liaison courante est perdue : la partie continue seule, et on rappelle (sauf page cachée : on attend son retour).
+function ferme(): void {
+  ws = null; clearTimeout(essai);
+  const was = net.online; net.online = false; net.aiS = null; net.aiG = null; net.it = -1; buffers.clear(); claimCb?.(false, -1); claimCb = null;
+  if (was) net.onChange();
+  if (stopped) return;
+  if (was) { limite = performance.now() + DELAIS.retour; attempts = 0; net.onAvis('perdu'); }
+  rappeler();
+}
+function rappeler(): void {
+  clearTimeout(retry); retry = 0;
+  if (everConnected) {
+    if (cachee()) return;
+    if (performance.now() > limite) { disconnect(); net.onAvis('abandon'); return; }
+  } else if (url.includes('//' + SERVEUR_PUBLIC)) {
+    // serveur endormi : on insiste, l'écran d'accueil tient le délai (DELAIS.rejoindre)
+  } else if (attempts >= 2) { fail(); return; }   // hors d'un vrai serveur (page d'essai) : deux essais, puis on le dit sans insister
+  // après une coupure (redéploiement compris), un délai tiré au sort : tous les téléphones ne reviennent pas au même instant
+  const delai = everConnected ? (attempts ? Math.min(5000, 500 + attempts * 800) * (0.75 + Math.random() / 2) : 300 + Math.random() * 3000) : url.includes('//' + SERVEUR_PUBLIC) ? 3000 : 1500;
+  retry = window.setTimeout(open, delai);
+}
+// Fermer sans attendre le navigateur (liaison morte : la fermeture pourrait ne jamais revenir).
+function couper(): void {
+  const s = ws; if (!s) return;
+  ferme();
+  try { s.close(); } catch { /* ignoré */ }
+}
+/** Le serveur ne veut pas (ou plus) de nous : on n'insiste pas. */
+function refuser(r: Refus): void {
+  const enPartie = everConnected, f = onFail;
+  disconnect();
+  if (enPartie) net.onAvis(r); else f?.(r);
 }
 
-// Connexion demandée par le joueur (SE CONNECTER). `failed` est appelé une fois, de façon asynchrone, si aucun serveur ne répond.
-export function connect(getHello: () => object, failed?: () => void): void {
-  disconnect(); stopped = false; everConnected = false; attempts = 0; hello = getHello; onFail = failed ?? null;
-  if (!location.protocol.startsWith('http') || !serveurPossible(location.protocol, location.hostname)) { setTimeout(fail, 0); return; }
+const cachee = () => typeof document !== 'undefined' && document.hidden;
+// iOS gèle une page cachée (appel, autre application) : au retour, la liaison a pu mourir sans rien dire.
+function retour(): void {
+  if (stopped || cachee()) return;
+  if (net.online) recu = performance.now() - DELAIS.silence + 3000;   // trois secondes pour donner signe de vie
+  else if (everConnected) { limite = performance.now() + DELAIS.retour; attempts = 0; if (!ws) open(); }
+}
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', retour);
+/** Chaque seconde : plus rien du serveur depuis DELAIS.silence, la liaison est morte. Un tour en retard (page chargée) ne juge pas. */
+let tour = 0;
+function surveiller(): void {
+  const now = performance.now(), retard = now - tour > 3000; tour = now;
+  if (!retard && net.online && !cachee() && now - recu > DELAIS.silence) couper();
+}
+
+/** Où est le serveur de cette page ? Elle-même sur la machine ou le réseau privé ; SERVEUR_PUBLIC pour la page GitHub Pages ;
+ *  ailleurs (artefact, qui bloque WebSocket ; autre site) : nulle part. */
+export function adresseServeur(protocole: string, hote: string, port: string): string | null {
+  if (protocole !== 'http:' && protocole !== 'https:') return null;
+  if (hote === PAGE_HOTE) return `wss://${SERVEUR_PUBLIC}/ws`;
+  return hoteLocal(hote) ? (protocole === 'https:' ? 'wss://' : 'ws://') + port + '/ws' : null;
+}
+/** Un serveur de jeu peut-il répondre à cette page (T131) ? Sinon SE CONNECTER reste grisé. Un fichier local ne vaut que pour les
+ *  scripts d'essai : aucune connexion n'en part. */
+export const serveurPossible = (protocole: string, hote: string) => protocole === 'file:' || adresseServeur(protocole, hote, hote) !== null;
+/** Temps laissé à la première connexion. */
+export const patience = (hote: string) => (hote === PAGE_HOTE ? DELAIS.rejoindre : DELAIS.local);
+/** Depuis la page publique, une requête légère qui réveille le serveur, sans rien attendre : le solo ne dépend pas d'elle. */
+export function reveiller(hote: string): void {
+  if (hote === PAGE_HOTE) void fetch(`https://${SERVEUR_PUBLIC}/health`, { mode: 'no-cors', cache: 'no-store' }).catch(() => { /* serveur absent : rien à dire */ });
+}
+
+// Connexion demandée par le joueur (SE CONNECTER). `failed` est appelé une fois, de façon asynchrone, si aucun serveur ne répond ou
+// s'il refuse.
+export function connect(getHello: () => object, failed?: (r?: Refus) => void): void {
+  disconnect(); stopped = false; everConnected = false; attempts = 0; limite = 0; jeton = ''; hello = getHello; onFail = failed ?? null;
+  const adresse = adresseServeur(location.protocol, location.hostname, location.host);
+  if (!adresse) { setTimeout(fail, 0); return; }
+  url = adresse; tour = performance.now(); veille = window.setInterval(surveiller, 1000);
+  open();
+}
+/** Après un renvoi pour immobilité : le joueur revient d'un geste, avec les mêmes essais qu'après une coupure. */
+export function revenir(): void {
+  if (!stopped || !hello || !url) return;
+  stopped = false; everConnected = true; attempts = 0; jeton = ''; limite = performance.now() + DELAIS.retour;
+  tour = performance.now(); veille = window.setInterval(surveiller, 1000);
   open();
 }
 // Abandon (solo après un échec, retour à l'accueil) : la connexion en cours est fermée et plus aucun essai n'est fait.
 export function disconnect(): void {
-  stopped = true; onFail = null; clearTimeout(retry); const s = ws; ws = null;   // l'essai en attente est annulé : il ne doit pas rouvrir une connexion après un nouveau connect()
+  stopped = true; onFail = null; clearTimeout(retry); clearTimeout(essai); clearInterval(veille); const s = ws; ws = null;   // l'essai en attente est annulé : il ne doit pas rouvrir une connexion après un nouveau connect()
   if (s) { try { s.close(); } catch { /* ignoré */ } }
   if (net.online) { net.online = false; net.aiS = null; net.aiG = null; net.it = -1; buffers.clear(); net.onChange(); }
 }

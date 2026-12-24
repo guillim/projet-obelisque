@@ -1,10 +1,12 @@
 // Test multijoueur : 3 téléphones émulés sur le serveur local, puis redémarrage du serveur (reconnexion).
 import { lancer } from './navigateur.mjs';
 import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
 import { portLibre, surveiller } from './port.mjs';
 const PORT = Number(process.env.MULTI_PORT ?? 2599),   // MULTI_PORT : plusieurs worktrees en parallèle
   sleep = ms => new Promise(r => setTimeout(r, ms));
-const startServer = () => surveiller(spawn('node', [process.env.LIGHT ? '../server/dist/server-all.cjs' : '../server/dist/server.mjs'], { env: { ...process.env, PORT: String(PORT), CLIENT_DIST: process.cwd() + (process.env.LIGHT ? '/dist-cdn' : '/dist'), THREE_DIR: process.cwd() + '/node_modules/three' }, stdio: 'inherit' }));
+const startServer = () => surveiller(spawn('node', [process.env.LIGHT ? '../server/dist/server-all.cjs' : '../server/dist/server.mjs'], { env: { ...process.env, PORT: String(PORT), ABSENT_MS: '3600000', CLIENT_DIST: process.cwd() + (process.env.LIGHT ? '/dist-cdn' : '/dist'), THREE_DIR: process.cwd() + '/node_modules/three' }, stdio: 'inherit' }));
 await portLibre(PORT);
 let srv = startServer(); await sleep(700);
 // rendu logiciel par défaut : sur la puce graphique, la prise à deux et le coup de pied échouent (T71, B154)
@@ -80,10 +82,15 @@ await sleep(700);
 const dc = await C.evaluate(() => window.__game.render().calls); await C.screenshot({ path: '../qa/m2-ensemble.jpg', type: 'jpeg', quality: 80 });
 console.log('draw calls (3 joueurs, 6 voitures) :', dc);
 // Redémarrage du serveur : tout le monde doit se reconnecter, Alice doit garder sa voiture.
+const ouC = () => C.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y })), avis = () => C.evaluate(() => document.getElementById('avis').textContent);
+const avant = await ouC();
 srv.kill(); await sleep(600);
+check('T156 : coupure annoncée en une ligne, la partie continue sur place', /Connexion perdue/.test(await avis()), await avis());
 check('clients hors ligne après coupure', await A.evaluate(() => !window.__game.net.online));
 srv = startServer(); await sleep(4500);
 check('reconnexion automatique', await C.evaluate(() => window.__game.net.online && window.__game.net.roster.size === 3), await C.evaluate(() => window.__game.net.roster.size));
+{ const apres = await ouC(), d = Math.hypot(apres.x - avant.x, apres.y - avant.y);
+  check('T156 : revenue d\'elle-même sans saut, et elle le dit', d < 1 && /revoilà/.test(await avis()), `${d.toFixed(2)} m, ${await avis()}`); }
 check('Alice a repris sa voiture', await A.evaluate(() => window.__game.mode() === 'car') && await C.evaluate(i => window.__game.net.carOwner[i] !== -1, carA.i));
 // Alice sort : la voiture redevient libre pour tous
 await A.evaluate(() => { const g = window.__game; const c = g.cars[g.driving()]; c.vx = c.vy = c.vf = 0; g.exit(); }); await sleep(500);
@@ -339,7 +346,7 @@ await sleep(1200);
 { const got = [];
   for (const bad of ['<img src=x onerror=1>', 'x'.repeat(40)]) {
     const w = new WebSocket(`ws://localhost:${PORT}/ws`); let id = -1, nm = null;
-    await new Promise(res => { w.onopen = () => w.send(JSON.stringify({ t: 'hello', name: bad, color: 0, pf: 0 })); w.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'welcome') id = m.id; if (m.t === 'roster' && id >= 0) { const r = m.l.find(q => q[0] === id); if (r) { nm = r[1]; res(); } } }; setTimeout(res, 3000); });
+    await new Promise(res => { w.onopen = () => w.send(JSON.stringify({ t: 'hello', v: 1, name: bad, color: 0, pf: 0 })); w.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'welcome') id = m.id; if (m.t === 'roster' && id >= 0) { const r = m.l.find(q => q[0] === id); if (r) { nm = r[1]; res(); } } }; setTimeout(res, 3000); });
     w.close(); got.push(nm);
   }
   check('T35 : le serveur remplace un pseudo non valable par un nom du générateur', got.every((n, k) => typeof n === 'string' && /^[\p{L}]+ [\p{L}]+$/u.test(n) && n.length <= 16), JSON.stringify(got));
@@ -518,5 +525,30 @@ check('en ligne, un promeneur s\'envole au ballon, vu par tous au même poteau',
   }
   for (const P of pages) await aPied(P);
 }
+// T156 : la page publique (GitHub Pages, servie ici depuis le dossier construit) appelle le serveur public, mené au serveur d'essai
+{ const VraiWS = createRequire(process.cwd() + '/../server/x.js')('ws'), html = fs.readFileSync('dist/index.html', 'utf8');
+  const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  const E = await ctx.newPage(); E.on('pageerror', e => errs.push('publique: ' + e));
+  let reveils = 0; const adresses = [];
+  await ctx.route('https://guillim.github.io/**', r => r.request().url().includes('/tex/') ? r.fulfill({ status: 404, body: '' }) : r.fulfill({ contentType: 'text/html; charset=utf-8', body: html }));
+  await ctx.route('https://projet-obelisque.onrender.com/**', r => { reveils++; return r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); });
+  await E.routeWebSocket('wss://projet-obelisque.onrender.com/ws', page => {
+    adresses.push(page.url());
+    const s = new VraiWS(`ws://127.0.0.1:${PORT}/ws`, { headers: { origin: 'https://guillim.github.io' } }), file = [];
+    page.onMessage(m => s.readyState === 1 ? s.send(m) : file.push(m)); s.on('open', () => { for (const m of file) s.send(m); });
+    s.on('message', d => page.send(d.toString())); s.on('close', () => page.close()); page.onClose(() => s.close());
+  });
+  await E.goto('https://guillim.github.io/projet-obelisque/#test'); await E.waitForFunction(() => window.__game);
+  await E.evaluate(() => { document.getElementById('start').style.display = 'flex'; });
+  await sleep(500);
+  check('T156 : la page publique réveille le serveur dès l\'ouverture, SE CONNECTER actif', reveils === 1 && await E.evaluate(() => !document.getElementById('connect').disabled), String(reveils));
+  await E.evaluate(() => { window.__loop = setInterval(() => window.__game.run(1), 16); });
+  await E.tap('#connect'); await E.fill('#pseudo', 'Emma'); await E.tap('#valider');
+  const entre = await E.waitForFunction(() => window.__game.net.online, null, { timeout: 15000 }).then(() => true, () => false);
+  await sleep(1500);
+  check('T156 : page sur un hôte, serveur sur un autre : Emma entre et les autres la voient', entre && adresses.length === 1 && (await C.evaluate(() => [...window.__game.net.roster.values()].some(r => r.name === 'Emma'))), JSON.stringify(adresses));
+}
+// T156 : aucun téléphone honnête n'a été coupé par les limites du serveur
+check('T156 : tous les téléphones sont encore en ligne à la fin', (await Promise.all(pages.map(p => p.evaluate(() => window.__game.net.online)))).every(Boolean));
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); srv.kill(); process.exit(fail ? 1 : 0);

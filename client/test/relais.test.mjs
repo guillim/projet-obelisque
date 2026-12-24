@@ -10,7 +10,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { cleanName, nameOr } from '@shared/names';
-import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, ST_FRAIS_MS } from '@shared/proto';
+import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, PROTO, ST_FRAIS_MS } from '@shared/proto';
 import { BOOM_CD_NET, BOOM_DOUBLON, BOOM_RAFALE, BOOM_VOLANT } from '@shared/explosion';
 import { BALLOON_SPOTS } from '@shared/balloon';
 import { duoFreeAt } from '@shared/duo';
@@ -21,7 +21,7 @@ const SERVER = path.resolve(import.meta.dirname, '../../server'), sleep = (ms) =
 let port = 0, srv = null, saut = '';
 const freePort = () => new Promise(res => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 async function start() {
-    srv = spawn('node', ['--import', path.resolve(import.meta.dirname, 'horloge-serveur.mjs'), 'dist/server.mjs'], { cwd: SERVER, env: { ...process.env, PORT: String(port), HORLOGE_SAUT: saut }, stdio: ['ignore', 'pipe', 'inherit'] });
+    srv = spawn('node', ['--import', path.resolve(import.meta.dirname, 'horloge-serveur.mjs'), 'dist/server.mjs'], { cwd: SERVER, env: { ...process.env, PORT: String(port), HORLOGE_SAUT: saut, MUET_MS: '1e12', ABSENT_MS: '1e12' }, stdio: ['ignore', 'pipe', 'inherit'] });
     await new Promise((res, rej) => { srv.stdout.on('data', d => { if (String(d).includes('localhost'))
         res(); }); srv.on('exit', c => rej(new Error('serveur arrêté ' + c))); });
 }
@@ -53,7 +53,7 @@ class Phone {
         this.ws.onmessage = e => { const o = JSON.parse(String(e.data)); this.log.push(o); if (o.t === 'welcome')
             this.id = o.id; };
         await new Promise((res, rej) => { this.ws.onopen = res; this.ws.onerror = rej; });
-        this.send({ t: 'hello', name: this.typed, color: 0x3f78c9, pf: 1 });
+        this.send({ t: 'hello', v: PROTO, name: this.typed, color: 0x3f78c9, pf: 1 });
         await this.wait(o => o.t === 'welcome');
         return this;
     }

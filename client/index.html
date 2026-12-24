@@ -111,6 +111,10 @@ body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,
 /* B229 : teinte légère aux bords, message dans le même verre que le reste de l'interface */
 #lull span{background:var(--verre);border:1px solid var(--fil);border-radius:14px;padding:4px 12px;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 #lull.on{display:flex}
+#avis{position:fixed;left:50%;top:calc(8px + var(--st));transform:translateX(-50%);z-index:4;display:none;pointer-events:none;background:var(--verre);border:1px solid var(--fil);border-radius:14px;padding:4px 12px;color:#fff;font-size:13px;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+#avis.on{display:flex;align-items:center;gap:10px}
+#avis button{display:none;pointer-events:auto;touch-action:manipulation;border:0;border-radius:12px;padding:8px 14px;background:var(--gold);color:var(--ink);font:700 13px inherit;font-family:inherit}
+#avis.revenir button{display:block}
 #fade{position:fixed;inset:0;background:#2a2233;opacity:0;pointer-events:none;transition:opacity .13s;z-index:4}
 #fade.on{opacity:1}
 /* T64a : écran noir et titre du passage secret ; boutons de gestes cachés pendant la séquence */
@@ -150,6 +154,7 @@ body.passage .pedal,body.passage #emote{display:none!important}
 body.debug #stats{display:block}
 #board div{white-space:nowrap}
 </style>
+<div id="avis" role="status"><span id="avisTexte"></span><button type="button" id="revenir">REVENIR</button></div>
 <div id="stats"><div id="fps">-- i/s</div><div id="netState">solo</div><div id="board"></div></div>
 
 <style>
@@ -183,7 +188,7 @@ body.debug #stats{display:block}
 #start #lienMsg{font-size:16px;min-height:42px}
 #start .back{min-height:44px;padding:0 18px;border:0;background:transparent;color:var(--ink);font-size:15px;font-weight:600;text-decoration:underline}
 #start #solo{display:none}
-#start.echec #solo{display:block}
+#start.echec #solo,#start.attente #solo{display:block}
 #start .tag{font-size:11px;opacity:.65;max-width:700px}
 #start #pseudo::placeholder{color:var(--ink);opacity:.45;font-weight:500}
 #start[data-step=pseudo]{justify-content:flex-start;gap:6px;padding-top:calc(6px + var(--st))}

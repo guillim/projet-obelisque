@@ -3,6 +3,7 @@
 // non cassée garde le délai compté depuis sa fin normale. Clients WebSocket bruts (Node 22), serveur construit ici avec esbuild. ~6 s.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { build } from 'esbuild';
+import { PROTO } from '@shared/proto';
 import { TAKE_CD_NET } from '@shared/takedown';
 
 // Modules de Node chargés sans leurs types (le client n'a pas @types/node)
@@ -18,7 +19,7 @@ class Client {
     this.ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`); this.ws.onmessage = e => { const m = JSON.parse(String(e.data)); if (m.t === 'welcome') this.id = m.id; this.inbox.push(m); };
     this.opened = new Promise<void>((ok, ko) => { this.ws.onopen = () => ok(); this.ws.onerror = () => ko(new Error('ws')); });
   }
-  async open(): Promise<void> { await this.opened; this.send({ t: 'hello', name: 'test' }); for (let k = 0; k < 200 && this.id < 0; k++) await sleep(10); }
+  async open(): Promise<void> { await this.opened; this.send({ t: 'hello', v: PROTO, name: 'test' }); for (let k = 0; k < 200 && this.id < 0; k++) await sleep(10); }
   send(o: object): void { this.ws.send(JSON.stringify(o)); }
   at(x: number, y: number): void { this.send({ t: 'st', x, y, h: 0, steer: 0, tl: 0, z: 0, fy: 0, bh: 0, m: 0 }); }
   take(to: Client, x: number, y: number): void { this.send({ t: 'take', to: to.id, ox: x + 1, oy: y, h: 0, sx: x, sy: y, dh: 0 }); }

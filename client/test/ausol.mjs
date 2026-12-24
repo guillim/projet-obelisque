@@ -27,7 +27,7 @@ await b.close();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const srv = surveiller(spawn('node', ['../server/dist/server.mjs'], { env: { ...process.env, PORT }, stdio: 'ignore' })); await sleep(700);
 try {
-  const joueur = async name => { const j = { l: [], ws: new WebSocket(`ws://localhost:${PORT}/ws`) }; j.tx = o => j.ws.send(JSON.stringify(o)); j.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'welcome') j.id = m.id; if (m.t === 'kick' || m.t === 'punch') j.l.push(m); }; await new Promise(r => { j.ws.onopen = r; }); j.tx({ t: 'hello', name, color: 0 }); await sleep(100); return j; };
+  const joueur = async name => { const j = { l: [], ws: new WebSocket(`ws://localhost:${PORT}/ws`) }; j.tx = o => j.ws.send(JSON.stringify(o)); j.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'welcome') j.id = m.id; if (m.t === 'kick' || m.t === 'punch') j.l.push(m); }; await new Promise(r => { j.ws.onopen = r; }); j.tx({ t: 'hello', v: 1, name, color: 0 }); await sleep(100); return j; };
   const A = await joueur('Ana'), B = await joueur('Bea'), pos = async tl => { for (let i = 0; i < 6; i++) { A.tx({ t: 'st', m: 0, x: 30, y: 0, h: 0 }); B.tx({ t: 'st', m: 0, x: 31, y: 0, h: 0, tl }); await sleep(40); } };
   await pos(1.57); A.tx({ t: 'kick', to: B.id, c: 3 }); A.tx({ t: 'punch', to: B.id, c: 5 }); await sleep(80); ok('joueur au sol : relayé à tous, sans compter dans une série', B.l.length === 2 && B.l.every(m => m.k === 3 && m.to === B.id && m.dx === 1), B.l);
   await pos(0); await sleep(1200); B.l.length = 0; A.tx({ t: 'kick', to: B.id, c: 3 }); await sleep(80); ok('il s\'est relevé entre-temps : dans le vide', B.l.length === 1 && B.l[0].k === 0 && B.l[0].to === -1, B.l);
