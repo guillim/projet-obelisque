@@ -49,6 +49,38 @@ export function eventail(polys: readonly (readonly number[])[]): THREE.BufferGeo
   g.setAttribute('aX', new THREE.BufferAttribute(aX, 4)); g.setAttribute('aY', new THREE.BufferAttribute(aY, 4)); g.setIndex(idx); return g;
 }
 
+/** Voile des images des massifs lointains : celui de la ville lointaine (`lointain.ts`), plus fort que le brouillard de la
+ *  scène au-delà de `debut` m. Calculé par sommet ; nul pour les arbres de la place, dont le brouillard ne change pas. */
+export const BRUME_LOIN = { debut: 110, longueur: 950 } as const;
+const BROUILLARD_CARTE = `#ifdef USE_FOG
+	float fogFactor = max( smoothstep( fogNear, fogFar, vFogDepth ), vBrume );
+	gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
+#endif`;
+/** Cadre de chaque image de l'atlas, serré sur son enveloppe : le carré des images des massifs lointains. */
+export const CADRES_MASSIF: number[][] = ENVELOPPES.map(p => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let k = 0; k < p.length; k += 2) { x0 = Math.min(x0, p[k]); x1 = Math.max(x1, p[k]); y0 = Math.min(y0, p[k + 1]); y1 = Math.max(y1, p[k + 1]); }
+  return [x0, y0, x1, y0, x1, y1, x0, y1]; });
+/** Matrice d'une image de massif : place, échelles, et le drapeau « lointain » dans un élément de la dernière ligne que
+ *  rien d'autre ne lit (la matrice du maillage est l'identité ; le shader ne prend que les colonnes de place et d'échelle). */
+export const MASSIF_DRAPEAU = 3;
+export function matriceMassif(m: THREE.Matrix4, x: number, y: number, hs: number, hx: number): THREE.Matrix4 {
+  m.makeScale(hx, hs, hx).setPosition(x, 0, -y); m.elements[MASSIF_DRAPEAU] = 1; return m;
+}
+
+/** Nombres par image dans la liste des massifs (`lointain.ts`) : x, y (simulation), échelle verticale, échelle horizontale, ton. */
+export const CARTE_N = 5;
+let materiau: THREE.Material | null = null;
+/** T210 : les images des massifs lointains (`liste`, `CARTE_N` nombres par arbre), fixes, dans un second maillage du matériau
+ *  des images de T141 (même programme) : un carré de quatre triangles par arbre au lieu de l'éventail de 24 (à plus de 60 m, la
+ *  découpe serrée ne rapporte plus rien). Pièce du décor appelée après `buildLointain`, qui remplit la liste ; rien sous
+ *  `?feuilles=0` (liste vide, pas de matériau). */
+export function cartesMassifs(scene: THREE.Scene, liste: readonly number[]): THREE.InstancedMesh | null {
+  if (!materiau || !liste.length) return null;
+  const nm = liste.length / CARTE_N, wm = new THREE.InstancedMesh(eventail(CADRES_MASSIF), materiau, nm), mm = new THREE.Matrix4(), c = new THREE.Color();
+  for (let k = 0; k < nm; k++) { matriceMassif(mm, liste[k * CARTE_N], liste[k * CARTE_N + 1], liste[k * CARTE_N + 2], liste[k * CARTE_N + 3]); wm.setMatrixAt(k, mm); wm.setColorAt(k, c.setScalar(liste[k * CARTE_N + 4])); }
+  wm.frustumCulled = false; wm.name = 't210-massifs'; wm.renderOrder = 1; scene.add(wm); return wm;
+}
+
 export interface ArbresLoin {
   /** Vrai quand la caméra a changé d'étage (sol ou ballon) : les listes sont à refaire sans attendre 4 m de marche. */
   perime(): boolean;
@@ -71,7 +103,7 @@ export function arbresLoin(scene: THREE.Scene, temoin: THREE.Object3D, n: number
     sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol; sh.uniforms.uCarte = CARTE_U;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
 uniform float uVent; uniform vec2 uJoueur; uniform vec3 uLS; uniform vec3 uLC; uniform vec3 uLG; uniform vec4 uCarte; attribute vec4 aX; attribute vec4 aY;
-varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB;`).replace('#include <project_vertex>', `
+varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying float vBrume;`).replace('#include <project_vertex>', `
 	mat4 hm = modelMatrix * instanceMatrix; vec2 hj = instanceMatrix[3].xz;
 	float hs = length( instanceMatrix[1].xyz ), hx = 0.5 * ( length( instanceMatrix[0].xyz ) + length( instanceMatrix[2].xyz ) ), hdj = distance( hj, uJoueur );
 	// propres à chaque arbre, tirés de sa place : hauteur du dôme (la même que celle de sa couronne pleine), image, sens
@@ -85,9 +117,12 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB;`).replac
 	float hd = max( length( hv.xz ), 1.0 ), he = hv.y / hd;
 	vec3 hF = vec3( hv.x, 0.0, hv.z ) / hd, hR = vec3( hF.z, 0.0, -hF.x );
 	float hk = smoothstep( uCarte.x, uCarte.y, hdj ) * ( 1.0 - smoothstep( ${f(CARTE_LOIN.penteCarte[0])}, ${f(CARTE_LOIN.penteCarte[1])}, he ) );
+	// T210 : image d'un massif lointain (drapeau dans la matrice) : toujours entière, et voilée comme la ville lointaine
+	float hlo = instanceMatrix[0].w; hk = max( hk, hlo );
 	vec3 hw = hm[3].xyz + vec3( 0.0, ( ${f(BAS)} + ( hp.y - ${f(BAS)} ) * hh ) * hs, 0.0 ) + hR * ( hp.x * hmi * hx * LARGEUR );
 	hw = mix( hc, hw, hk ) - hF * 0.4;
 	vec4 mvPosition = viewMatrix * vec4( hw, 1.0 ); gl_Position = projectionMatrix * mvPosition;
+	vBrume = hlo * ( 1.0 - exp( - max( 0.0, - mvPosition.z - ${f(BRUME_LOIN.debut)} ) / ${f(BRUME_LOIN.longueur)} ) );
 	// d'où vient le soleil pour cette carte : de sa droite, de sa gauche, de face (dans le dos de la caméra) ou à contre-jour
 	vec2 hso = vec2( ${f(-SH.dx * SH.k / k)}, ${f(SH.dy * SH.k / k)} );
 	float hsr = dot( hso, hR.xz ) * hmi, hsf = dot( hso, hF.xz ), hwf = max( hsf, 0.0 );
@@ -98,7 +133,7 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB;`).replac
 	vCG = uLS * hal * ( 0.85 * max( -hsr, 0.0 ) + 0.07 * hwf ); vCD = uLS * hal * ( 0.85 * max( hsr, 0.0 ) + 0.07 * hwf );
 	vCC = hal * ( uLC * CIEL + uLG * 0.5 + uLS * ( 0.09 * hwf ) ); vCB = uLS * vec3( 0.25, 0.36, 0.07 ) * ( CONTRE * max( -hsf, 0.0 ) );
 ` + ventBloc(BAS + 0.1, 7, VENT_ARBRES.houle, 0.03, 0.06, VENT_ARBRES.vite, 0));
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB;').replace('#include <map_fragment>', `
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying float vBrume;').replace('#include <fog_fragment>', BROUILLARD_CARTE).replace('#include <map_fragment>', `
 	vec4 hT = texture2D( map, vMapUv ); vec3 hL = hT.rgb * hT.rgb;
 	diffuseColor = vec4( hL.r * vCG + hL.g * vCD + hL.b * ( vCC + hL.b * vCB ), hT.a );`);
   };
@@ -108,6 +143,7 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB;`).replac
   mat.customProgramCacheKey = () => 't141-cartes'; mat.userData.eclaire = mat.userData.givre = true;
   const w = new THREE.InstancedMesh(eventail(ENVELOPPES), mat, n);
   w.setColorAt(0, new THREE.Color()); w.frustumCulled = false; w.name = 't141-cartes'; w.renderOrder = 1; w.count = 0; scene.add(w);
+  materiau = mat;
   const etat: Listes[] = Array.from({ length: n }, () => ({ carte: false, coeur: true }));
   let nb = 0, haut = false, vu = false;
   temoin.onBeforeRender = (_r, _s, cam) => { const y = cam.position.y; if (y > LISTES.altitude[1]) haut = true; else if (y < LISTES.altitude[0]) haut = false; };
