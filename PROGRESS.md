@@ -4310,3 +4310,4 @@ Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites
 - Personne n'est hôte : `test/departs.test.mjs`, tous les cas passaient dès le serveur d'avant côté règles (les échecs de la première passe venaient de l'essai lui-même : sauts refusés, horloge).
 - Téléphone : 47 places de joueurs au lieu de 13, noms et détail aux 8 plus proches ; une sonde à 47 faux joueurs : 105 → 124 appels de dessin, 257 669 → 458 388 triangles, sans erreur de page.
 - Non vérifié : temps d'image, iPhone, serveur Render (processeur à 48, compression, borne par adresse), ancienne page réelle contre le nouveau serveur au-delà de ce que rejoue `instantane.test.mjs`.
+- Serveur tenu à 0,1 cœur (quota cgroup v1 `cpu.cfs_quota_us` 10000, 17 s par palier) : 48 joueurs à 14,9 instantanés/s, pire écart 99 ms, 5,7 % d'un cœur, 79 Mo ; à 0,05 cœur, 12,1 par seconde et des écarts de 300 ms. À relire sur Render avec de vrais joueurs (métriques du service).
