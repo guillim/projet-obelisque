@@ -383,6 +383,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B433 (24 déc., T202) : réglé. Vers la file, on renonce après 8 s sans se rapprocher ; la nuit, personne n'est appelé à travers le cube ou une pièce ; un but retenu au bord est lâché ; `t202.test.ts`.
+- B434 (24 déc., T202) : réglé. Le suiveur retenu au bord s'arrête, tourné vers son meneur, et repart ; `t202.test.ts`.
 - B360 (24 déc., T186) : essayé puis écarté. Un chemin qui évite la chaussée ne change pas le temps passé dessus (1 010 contre 1 000 piétons-secondes) et coûte en fluidité (pas le plus lent avec recherche 51,6 ms contre 13,1 ; médiane à chaud 4,3 contre 3,3) ; il rendait aussi un trajet dépendant des recherches d'avant (186 sur 400).
 - B432 (24 déc., T186) : fermé, pas voulu. Dévier le retour ordinaire changerait la façon de marcher des promeneurs.
 - B319 (24 déc., T186) : réglé aussi dans le jeu (camion, obélisque, bornes, trémie de l'est) ; `camion-sortie.test.ts`, `chemin.test.ts`.

@@ -4502,3 +4502,14 @@ Branche `t195-zones-corrections`. Les sept constats de la revue à contexte neuf
 - Fermeture (avant fusion) : voiture laissée en y = 300, joueur en (3, -70) : 32 s plus tard zone ouverte et voiture en y = 300 ; voiture remise à sa place : zone libérée 20,2 s après, solides et géométries comme avant (356, 209).
 - Non remesuré : de l'approche à l'ouverture (partie `charge`). Non lancés : `regression`, `multi`, suite complète. Témoin non rejoué : l'essai du relais contre le serveur d'avant T195.
 - Planches (hors dépôt, dossier de la session) : `planches/T195/temple-avant-apres-axe.jpg`, `porte-signe-sans-circulation.jpg`, journaux `sonde-zones-apres-fusion.log`, `sonde-zones-fermeture.log`.
+
+## T202 — personne ne marche sur place (24 déc., branche `t202-surplace`)
+
+Suite de la revue de T186. Mesures : sonde de la revue (ordre du jeu), 10 graines de 600 s, jour et nuit, avant (main 65f7c4f9) → après.
+
+- Bord de zone : la consigne « keep » et la zone propre ramenaient le corps sans toucher la vitesse, lue par les jambes et par la règle des 6 s. La vitesse vers l'extérieur est annulée ; le suiveur arrêté se tourne vers son meneur. Jambes sur place (moins de 0,3 m en 3 s avec plus de 0,5 m/s affiché) : 10 750 → 151 (jour), 11 625 → 332 (nuit), puis 140 et 133 avec le point suivant. Allure réelle en mouvement : seuls 1,308 → 1,308, suiveurs 1,167 → 1,184 (jour). La moyenne du champ vitesse (1,49 → 1,27) comptait les jambes sur place.
+- File : renonce après 8 s sans se rapprocher du comptoir de 0,5 m ; la nuit, pas d'appel à travers le cube ou une pièce. Aucune recherche de chemin. Plus de 40 s à vouloir marcher sans bouger de 1 m : 5 348 → 1 076 (jour), 11 588 → 1 079 (nuit) ; crêpes par 10 min : 30,3 → 30,3 et 26,5 → 28,4.
+- Camion : qui est dedans attend au fond le vendeur qui revient (dedans ou à moins de 4 m de la porte). 1 072 couples de places vendeur et promeneur : aucun de plus de 8 s au-delà du vendeur seul. Des trois places de la revue, seule (50,5 ; -35) bloquait encore après les deux points précédents.
+- Vie ordinaire, jour (avant → après) : pauses 7 182 → 7 634 (10,3 → 10,7 s), voisins sous 0,5 m 2,84 → 2,98 %, sous 0,84 m 12,55 → 12,8 %, suiveurs à 6,3 → 5,8 m de leur meneur, voitures inchangées. Nuit : pauses 6 932 → 7 712.
+- Code : aucun tableau ni objet de plus par pas.
+- Regardé (page construite, caméra du jeu) : suiveur arrêté au bord, but lâché ; planche `planches/T202/suiveur-et-but.jpg`. Aucun test de rendu, rien sur iPhone.
