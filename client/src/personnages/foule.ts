@@ -121,9 +121,10 @@ export function tenueFixe(nom: string, haut: number, variante: number, hTete: nu
   return { repli: FOULE[s].repli, tenue: { rang: FOULE[s].rang, t, o: 0 } };
 }
 
-/** Longueur de foulée (m par cycle de marche) du corps de foule du modèle s à la taille donnée (B196) : celle du clip à l'échelle de
+/** Longueur de foulée (m par cycle de marche) du corps de foule du modèle s à la carrure donnée (B196 ; T220 : la carrure et non la
+ *  taille, c'est elle qui met le corps à l'échelle dans le sens de la marche) : celle du clip à l'échelle de
  *  ses jambes, comme le personnage complet du même modèle (locomotion.ts : vitesse du clip × durée × hauteur du bassin). */
-export const fouleeFoule = (s: number, taille: number) => CLIPS.marche.speed * CLIPS.marche.dur * FOULE[s].joints[0][1] * taille;
+export const fouleeFoule = (s: number, carrure: number) => CLIPS.marche.speed * CLIPS.marche.dur * FOULE[s].joints[0][1] * carrure;
 
 /** Pose d'un spectateur du concert dessiné en personnage complet (concert.ts). Il ne danse que dans ses trois boucles de concert ;
  *  poussé (B42, il marche) ou devant une bagarre (B43, attente), il prend son maintien, et raccord.ts fond le passage. Mêler la

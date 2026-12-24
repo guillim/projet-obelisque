@@ -64,8 +64,9 @@ export const locomotion: FabriqueCouche = k => {
         const vW = WALK.speed * hipH, vJ = JOG.speed * hipH, vR = RUN.speed * hipH, lim = c.fresh ? 9 : dt / ALLURE_T, bas = c.fresh ? 9 : dt / ALLURE_BAS;
         // en accélérant, on ne change pas d'allure en moins de ALLURE_T s : un départ au sprint passait des bras de la marche à ceux de la course en trois images
         const u1 = a1[i] = Math.max(a1[i] - bas, Math.min(sstep(1.55 * vW, 0.74 * vJ, sp), a1[i] + lim)), u2 = a2[i] = Math.max(a2[i] - bas, Math.min(sstep(1.3 * vJ, 0.86 * vR, sp), a2[i] + lim));
-        wW = 1 - u1; wJ = u1 * (1 - u2); wR = u1 * u2; const stride = vW * WALK.dur * wW + vJ * JOG.dur * wJ + vR * RUN.dur * wR;
-        cyc[i] = ((cyc[i] + dist / (stride * (1 + PAS * dem[i * 6] * wW))) % 1 + 1) % 1;
+        wW = 1 - u1; wJ = u1 * (1 - u2); wR = u1 * u2; // T220 (B300) : à l'échelle du corps dessiné dans le sens de la marche (ex) ; sans tirage pour quelqu'un des foules (son corps de foule n'en a pas)
+        const stride = (vW * WALK.dur * wW + vJ * JOG.dur * wJ + vR * RUN.dur * wR) * c.ex;
+        cyc[i] = ((cyc[i] + dist / (stride * (1 + (q.propre === undefined ? PAS * dem[i * 6] * wW : 0)))) % 1 + 1) % 1;
         const move = c.move = mv[i] = Math.max(c.fresh ? 0 : mv[i] - dt / MOVE_BAS, sstep(0.08, 0.5 * vW, sp));
         // Arrêt : le pas en cours se termine jusqu'aux pieds côte à côte (phases STEP_REST du cycle) au lieu de glisser vers l'attente,
         // et le départ suivant part de là, d'un vrai premier pas. Seulement en ralentissant ou à l'arrêt, sous l'allure de marche.
@@ -83,7 +84,7 @@ export const locomotion: FabriqueCouche = k => {
       { ordre: ORDRE.BRAS, run(c) { maintiens.bras(c); } },
       { ordre: ORDRE.DEMARCHE, run(c) {
         // Démarche de la personne, par-dessus le clip commun : en marche surtout (w), presque rien au sprint. Avant les gestes, qui passent par-dessus.
-        const { i } = c, w = c.move * (1 - c.sol) * (1 - c.berce) * (wW + 0.5 * wJ + 0.25 * wR); if (w < 0.01) return;
+        const { i } = c, w = c.move * (1 - c.sol) * (1 - c.berce) * (wW + 0.5 * wJ + 0.25 * wR) * (c.q.propre ?? 1); if (w < 0.01) return;
         const d = i * 6, ph = 2 * Math.PI * cyc[i], co = Math.cos(ph - 0.2);
         eul(qb, ROULIS * dem[d + 3] * w * Math.sin(ph + 0.3), TORSION * dem[d + 2] * w * co, -PENCHE * dem[d + 4] * w);
         for (const kk of SUB[B.spine_01]) Q[kk].premultiply(qb);

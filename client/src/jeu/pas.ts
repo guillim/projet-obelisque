@@ -25,7 +25,7 @@ import { readCarInput, readStick } from '../input';
 import { car as carCfg, carOf } from '../tuning';
 import { ding, honk, thud } from '../audio';
 import { net, sendHit, sendLap, sendState } from '../net';
-import { ai, AI_N, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, DT, folk, honkAt, lap, meBody, minds, obstacles, PED_N, pedCars, pedFlyIn, pedGo, peds, pedSt, shown, specPos, TOUCH_MS, walker, world, wPrev, crowdShown } from './monde';
+import { ai, AI_N, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, DT, folk, honkAt, lap, meBody, minds, obstacles, PED_N, pedCars, pedFlyIn, pedGo, peds, pedSt, shown, specPos, TOUCH_MS, walker, world, wPrev, pedVus } from './monde';
 import { carFree, driving, knockPropBy, mode, myState } from './voiture';
 import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, sepVolBas, SPEC_HUG, stepHugs } from './calins';
 import { acts, stepImpacts } from './coups';
@@ -89,7 +89,7 @@ export function step(): void {
   stepNpcs(); patiner();
   stepBalloons(balloons, DT);
   // Par jeu, un promeneur qui passe près d'un ballon le prend parfois (en ligne : demandé au serveur, qui tient les poteaux)
-  for (let i = 0; i < crowdShown; i++) {
+  for (let i = 0; i < pedVus; i++) {
     const p = peds[i]; if (pedGo[i] || !free(p) || p.lull > 0 || minds[i].fr > 0) continue;   // un ami (T22) ne prend pas de ballon ; les spectateurs non plus
     const b = pedWantsBalloon(balloons, p.st.x, p.st.y, DT); if (b < 0) continue;
     pedTakeBalloon(i, b); break;
@@ -99,7 +99,7 @@ export function step(): void {
     pedFlyIn.delete(i); const p = peds[i]; if (p.down <= 0 && p.stag <= 0 && p.tk === 0 && !flying(p.fly)) { startFlight(p.fly); p.st.vx = p.st.vy = 0; }
   }
   pedCars.length = 0; for (const c of cars) pedCars.push(c.s); for (const a of ai) pedCars.push(a.st);
-  stepPeds(peds, avoid, DT, pedGo, world.props, crowdShown, pedCars, grimpeurs);   // une voiture, arrêtée ou non, ne se traverse pas (T51)                                  // bornes, potelets et feux : contournés, ou arrêtent qui titube ou tombe
+  stepPeds(peds, avoid, DT, pedGo, world.props, pedVus, pedCars, grimpeurs);   // une voiture, arrêtée ou non, ne se traverse pas (T51)                                  // bornes, potelets et feux : contournés, ou arrêtent qui titube ou tombe
   for (let i = 0; i < cars.length; i++) {
     if (!simulated(i)) continue;
     const c = cars[i], s = c.s; c.px = s.x; c.py = s.y; c.ph = s.h;
