@@ -207,6 +207,14 @@ describe('le vendeur revient pendant que quelqu’un est dans le camion', () => 
     }
     expect(n).toBe(480); expect(bloques).toBe(0); expect(pire).toBeLessThan(14);
   });
+  it('un groupe de trois : les deux suiveurs attendent chacun à sa place, sans se gêner (B458)', () => {
+    const m = camion(VENDOR_AREA[0] + 0.1, (VENDOR_AREA[2] + VENDOR_AREA[3]) / 2, [[52.3, -37.8], [TRUCK.door0 + 0.3, TRUCK.y1 + 0.4], [0, -400], [TRUCK.door1 - 0.3, TRUCK.y1 + 1.2]]), [L, a, , b] = m.gens;   // (le rang 8 est le vendeur)
+    L.grp = a.grp = b.grp = 0; a.lead = b.lead = 6; a.slot = 0.95; b.slot = -0.95;
+    // le meneur retenu dedans : ils ont le temps de s'installer
+    for (let t = 0; t < 4; t += DT) { m.pas(); L.st.x = 52.3; L.st.y = -37.8; }
+    expect(Math.hypot(a.st.x - b.st.x, a.st.y - b.st.y)).toBeGreaterThan(0.5);
+    for (const p of [a, b]) { expect(p.st.x).toBeGreaterThan(TRUCK.door1); expect(p.amp).toBeLessThan(0.3); }
+  });
   it('deux personnes dedans ne se bloquent pas l’une l’autre', () => {
     const m = camion(50.5, -35, [[52.4, -38.6], [52.2, -37.5]]);
     let t = 0;

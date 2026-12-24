@@ -24,7 +24,7 @@ import { NPC_BLEND } from './pnj';
 import { abri, setShake, nowMs, lerpAngle, nearPlayer, nearSpec, setNearPlayer, nearBal, setNearBal } from './etat';
 import { npcReact } from './emoticones';
 import { remotes } from './reseau';
-import { garde, pasDe } from './escalade';
+import { enChemin, garde, grimpeurs, pasDe, vientDeHaut } from './escalade';
 import { MEME_H, memeNiveau } from '@shared/punch';
 import { promote } from './foule';
 
@@ -80,7 +80,8 @@ export const RK = (id: number) => -100 - id, ridOfKey = (k: number) => k <= -100
 function makeFriend(k: number, lead: number): void {
   if (k === VENDOR) return;
   const old = befriend(minds[k], minds, lead); if (!minds[k].fr) return;
-  if (lead === K_ME && k >= 0 && k < PED_AMB && net.online) { const q = peds[k].st; sendNpc(k, 5, 0, 0, q.x, q.y, q.h); }    // les autres le voient me suivre, depuis sa pose
+  // là-haut, rien : le message ne dit pas la hauteur, les autres le poseraient au sol, dans la scène (B492)
+  if (lead === K_ME && k >= 0 && k < PED_AMB && net.online && peds[k].sur <= 0) { const q = peds[k].st; sendNpc(k, 5, 0, 0, q.x, q.y, q.h); }    // les autres le voient me suivre, depuis sa pose
   if (old && lead === K_ME && net.online) { const j = minds.indexOf(old); if (j >= 0 && j < PED_AMB) sendNpc(j, 5, 1, 0, 0, 0, 0); }
 }
 export function dropFriend(k: number): void {
@@ -154,9 +155,10 @@ export function faceHug(id: number, h: number, x: number, y: number): number {
   return lerpAngle(h, Math.atan2(p.y - y, p.x - x) + hugSkew(hypot(p.x - x, p.y - y), age), k * k * (3 - 2 * k));
 }
 // Rien ne se traverse : promeneurs (ils cèdent) et autres joueurs (c'est moi qui suis repoussé), aussi quand je titube ou que je suis projeté (T33b : un coup en plein câlin ne fait plus traverser le partenaire)
+const DOUX = 0.05;   // m par pas, en plus de mon allure : l'écart avec qui descend d'un dessus
 export function sepFromPeople(): void {
   const mx = walker.x, my = walker.y;
-  for (let i = 0; i < PED_N; i++) { const pd = peds[i]; if (!shown(i)) continue; const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = hypot(dx, dy); if (pd.down === 0 && Math.abs(pd.fly.alt - meBody.fly.alt) < 1 && memeNiveau(meBody, pd) && d < 0.8 && d > 0.01) { const px = pd.st.x, py = pd.st.y, o = hugPush(PEDK(i), 0.8 - d, d) / d; pd.st.x += dx * o * 0.7; pd.st.y += dy * o * 0.7; garde(pd, px, py); walker.x -= dx * o * 0.3; walker.y -= dy * o * 0.3; } }
+  for (let i = 0; i < PED_N; i++) { const pd = peds[i]; if (!shown(i) || grimpeurs.g[i].sortie) continue; const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = hypot(dx, dy); if (pd.down === 0 && Math.abs(pd.fly.alt - meBody.fly.alt) < 1 && memeNiveau(meBody, pd) && d < 0.8 && d > 0.01) { const px = pd.st.x, py = pd.st.y, o = Math.min(hugPush(PEDK(i), 0.8 - d, d), vientDeHaut(i) ? DOUX + hypot(walker.vx, walker.vy) * DT : 1) / d; pd.st.x += dx * o * 0.7; pd.st.y += dy * o * 0.7; garde(pd, px, py); walker.x -= dx * o * 0.3; walker.y -= dy * o * 0.3; } }
   for (const r of remotes) { if (r.m !== 0 || Math.abs(r.fy - meBody.fly.alt) >= 1 || (meBody.sur > 0 && Math.abs(r.fy - meBody.sur) > MEME_H)) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = hypot(dx, dy); if (d < 0.8 && d > 0.01) { const o = hugPush(r.id, 0.8 - d, d) / d; walker.x += dx * o; walker.y += dy * o; } }
   garde(meBody, mx, my);
 }
@@ -171,8 +173,8 @@ export function stepHugs(): void {
   for (const id of posing.keys()) {
     const k = keyOfHug(id), q = hugPair.get(id); if (k === NOBODY || q === undefined) continue;   // un autre joueur : son téléphone le déplace
     const b = bodyOf(k), st = b.st, p = hugPartnerPos(id), relayed = hugRelay.has(id);
-    // Interrompu (coup, voiture, plaquage, ballon, voiture prise, partenaire parti) : le geste s'arrête là, personne n'est tiré
-    if (!p || (k === K_ME && mode !== 'foot') || b.duo !== 0 || b.down > 0 || b.stag > 0 || b.tilt > 0.3 || (aloft(b.fly) && b.sur <= 0) || (lunging(b) && !relayed)) { endHug(id); continue; }
+    // Interrompu (coup, voiture, plaquage, ballon, voiture prise, dessus qui se dérobe, partenaire parti) : le geste s'arrête là, personne n'est tiré
+    if (!p || (k === K_ME && mode !== 'foot') || b.duo !== 0 || b.down > 0 || b.stag > 0 || b.tilt > 0.3 || (aloft(b.fly) && b.sur <= 0) || enChemin(k) || (lunging(b) && !relayed)) { endHug(id); continue; }
     if (relayed) continue;                       // promeneur d'un autre téléphone : il glisse vers la pose annoncée (le but de là-bas), rien d'autre à faire ici
     const t = hugT.get(id) ?? 0; hugT.set(id, t + DT);
     let g = hugGoals.get(id); if (!g) { g = hugGoal(st, p.x, p.y, hugLead.has(id)); hugGoals.set(id, g); }
@@ -181,7 +183,7 @@ export function stepHugs(): void {
   }
   for (const [id, o] of hugOut) {
     const k = keyOfHug(id), pk = keyOfHug(o.q), b = k >= 0 ? bodyOf(k) : null, p = pk >= 0 ? bodyOf(pk).st : null;
-    if (!b || !p || o.t > HUG_PART_S || b.down > 0 || b.stag > 0 || b.duo !== 0 || hypot(b.st.x - p.x, b.st.y - p.y) >= HUG_PART) { hugOut.delete(id); continue; }
+    if (!b || !p || o.t > HUG_PART_S || b.down > 0 || b.stag > 0 || b.duo !== 0 || enChemin(k) || hypot(b.st.x - p.x, b.st.y - p.y) >= HUG_PART) { hugOut.delete(id); continue; }
     hugPart(b.st, p.x, p.y, o.t, DT, allCarStates, pasDe(b)); o.t += DT;
   }
 }

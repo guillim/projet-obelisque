@@ -11,7 +11,7 @@ import { knockPed, makeBody, stepPeds } from '@shared/peds';
 import { voituresSurCorps } from '@shared/contacts';
 import { AUCUN, libreAuSol, makeGrimpe, stepEscalade as stepGrimpe, type Entour } from '@shared/escalade';
 import { collideStatics, makeWalker, sightBlocked, stepWalker, WALKER_R } from '@shared/walker';
-import { BALLOON_SPOTS, boxU, boxV, makeProps, PARKED, staticGap, STATICS, turnX, turnY, type BoxShape } from '@shared/world';
+import { BALLOON_SPOTS, boxU, boxV, groundSmooth, makeProps, PARKED, staticGap, STATICS, turnX, turnY, type BoxShape } from '@shared/world';
 import { buildDebris } from '../src/debris';
 
 const pavs = STATICS.filter(s => s.tag === 'pavilion') as BoxShape[];
@@ -312,6 +312,22 @@ describe('B141 : une personne ou une voiture qui passe écarte les débris posé
     const restes = libres.filter(p => reste.some(q => q[0] === p[0] && q[1] === p[1])).length;
     expect(restes).toBeLessThan(libres.length / 3);
   });
+  it('poussé, un débris disparaît à son heure, pas plus tard', () => {
+    const { d, t } = pose(X, Y), temoin = pose(X, Y).d; let fin = t; while (temoin.stats(fin).repos.length && fin < 1e6) fin += 250;
+    expect(fin).toBeLessThan(1e6); const [x, y] = tas(d.stats(fin - 2000).repos); passe(d, fin - 2000, x, y, 3, 0, 0, 3);
+    expect(d.stats(fin - 500).repos.length).toBe(temoin.stats(fin - 500).repos.length); expect(d.stats(fin).repos.length).toBe(0);
+  });
+  it('au bord d’un trottoir : poussé vers la chaussée, un débris ne franchit pas la marche ; il va ailleurs ou reste', () => {
+    // un bord franc : même sol sur 1 m d'un côté, un autre de l'autre côté, rien de fixe autour
+    let bx = 0, by = 0; for (let y = -100; y < 100 && !bx; y += 3) for (let x = -90; x < 90 && !bx; x += 0.25) {
+      if (Math.abs(groundSmooth(x - 0.7, y) - groundSmooth(x + 0.7, y)) > 0.08 && [-3, -1.5].every(k => groundSmooth(x + k, y) === groundSmooth(x - 0.7, y)) && STATICS.every(o => staticGap(o, x, y) > 5)) { bx = x; by = y; }
+    }
+    expect(bx).not.toBe(0);
+    const { d, t } = pose(bx - 0.9, by), avant = d.stats(t).repos; let bouges = 0;
+    for (let k = 0; k <= 30; k++) for (let j = -8; j <= 8; j++) passe(d, t + k * 100, bx - 3 + k * 0.15, by + j * 0.3, 3, 0, 0, 0.45, 1);
+    d.stats(t + 5000).repos.forEach(([x, y], i) => { const [x0, y0] = avant[i]; if (x === x0 && y === y0) return; bouges++; expect(Math.abs(groundSmooth(x, y) - groundSmooth(x0, y0)), `débris ${i}`).toBeLessThan(0.05); });
+    expect(bouges).toBeGreaterThan(10);
+  });
   it('voiture qui pivote sur place (vitesse nulle) : elle écarte aussi, sans rien perdre en route', () => {
     const { d, t } = pose(X, Y), avant = d.stats(t).repos, [x, y] = tas(avant);
     for (let k = 0; k < 90; k++) { d.nouveauPas(t + k * 16); d.pousse(x, y, k * 0.07, 1.3, 1, 0, 0, t + k * 16); }
@@ -354,7 +370,7 @@ describe('B141 : le jeu fait passer tout le monde sur les débris', () => {
     const corps = src.slice(src.indexOf('function ecarterDebris'), src.indexOf('const FUME_DE'));
     // debout en hauteur : rien ; voiture qui pivote : ses bouts comptent ; rien d’alloué par débris poussé
     for (const alt of ['walker.vy, meBody.fly.alt)', 'r.fy)', 'peds[i].fly.alt)', 'c.yawRate)']) expect(corps).toContain(alt);
-    expect(src).toMatch(/if \(alt <= MEME_H && /); expect(src.slice(src.indexOf('debris.obstacles('), src.indexOf('const BOUGE_V'))).not.toMatch(/=> \{[\s\S]*=> /);
+    expect(src).toMatch(/if \(!enHauteur\(s\) && vx \* vx/); expect(src).toMatch(/if \(alt <= MEME_H && /); expect(src.slice(src.indexOf('debris.obstacles('), src.indexOf('const BOUGE_V'))).not.toMatch(/=> \{[\s\S]*=> /);
     for (const qui of ['walker.x', 'cars[i]', 'ai[i].st', 'remotes[i]', 'pedSt[i]']) expect(corps).toContain(qui);
   });
 });

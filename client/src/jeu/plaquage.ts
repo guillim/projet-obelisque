@@ -104,8 +104,8 @@ function shoveFrom(s: { x: number; y: number }, px: number, py: number, r: numbe
   const dx = s.x - px, dy = s.y - py, d = hypot(dx, dy); if (d < r && d > 1e-3) { s.x = px + dx / d * r; s.y = py + dy / d * r; }
 }
 function duoShove(d: Duo, el: number): void {
-  const [ax, ay] = duoAtkPos(d, el), [bx, by] = duoTgtPos(d, el), lying = el > DUO_SOL - 0.3;
-  const push = (b: Ped) => { const s = b.st, x0 = s.x, y0 = s.y; if (Math.abs(b.fly.alt - d.haut) > (d.haut > 0 || b.sur > 0 ? MEME_H : BAL_REACH_Z)) return; shoveFrom(s, ax, ay, 0.75); if (lying) for (const u of [-0.6, 0, 0.6]) shoveFrom(s, bx + d.c * u, by + d.s * u, 0.6); else shoveFrom(s, bx, by, 0.75); garde(b, x0, y0); };
+  const [ax, ay] = duoAtkPos(d, el), [bx, by] = duoTgtPos(d, el), lying = el > DUO_SOL - 0.3, tenu = isLocalKey(d.to) ? bodyOf(d.to) : null;
+  const push = (b: Ped) => { const s = b.st, x0 = s.x, y0 = s.y; if (Math.abs(b.fly.alt - d.haut) > (d.haut > 0 || b.sur > 0 ? MEME_H : BAL_REACH_Z)) return; shoveFrom(s, ax, ay, 0.75); if (d.haut > 0 && b === tenu) { /* relâché là-haut, il se relève où il est : il ne se pousse pas de sa propre place */ } else if (lying) for (const u of [-0.6, 0, 0.6]) shoveFrom(s, bx + d.c * u, by + d.s * u, 0.6); else shoveFrom(s, bx, by, 0.75); garde(b, x0, y0); };
   for (let i = 0; i < pedVus; i++) { const p = peds[i]; if (p.duo || p.down > 0) continue; push(p); }
   if (mode === 'foot' && !meBody.duo && meBody.down <= 0) push(meBody);
 }
@@ -239,6 +239,11 @@ export function findTake(): { ped: number; rid: number; x: number; y: number } |
   const dp = pi >= 0 ? hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9, dr = ri >= 0 ? hypot(remotes[ri].x - walker.x, remotes[ri].y - walker.y) : 1e9;
   if (pi < 0 && ri < 0) return null;
   return dp <= dr ? { ped: pi, rid: 0, x: pedSt[pi].x, y: pedSt[pi].y } : { ped: -1, rid: remotes[ri].id, x: remotes[ri].x, y: remotes[ri].y };
+}
+/** Le bouton PLAQUER : quelqu'un à portée, et la place de l'allonger (la règle de duoAnchor, celle de npcDuo pour un promeneur). */
+export function peutPlaquer(): boolean {
+  if (!upright() || flying(meBody.fly)) return false;
+  const t = findTake(); return t !== null && duoAnchor(walker.x, walker.y, t.x, t.y, 0, meBody.sur) !== null;
 }
 export const upright = () => mode === 'foot' && meBody.down <= 0 && meBody.stag <= 0 && meBody.tk === 0 && !busy(), canAct = () => upright() && !lulled();
 export function takedown(): void {

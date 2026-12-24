@@ -1,7 +1,7 @@
 // T56a : mon personnage et les obstacles (règle dans shared/escalade.ts, commune à tous les corps).
 import { ageGrimpe, AUCUN, elanGrimpe, lireGrimpe, makeGrimpe, marcherLaHaut, msgGrimpe, placeDuo, stepEscalade, tientLaHaut, tole, vueGrimpe, type Entour, type Grimpe, type VoitureHaute, type VueGrimpe } from '@shared/escalade';
 import { makeGrimpeurs } from '@shared/comportements/grimpe';
-import { AI_N, ai, allCarStates, cars, DT, fleetModels, meBody, PED_N, pedSt, shown, walker, world } from './monde';
+import { AI_N, ai, allCarStates, cars, DT, fleetModels, meBody, PED_N, peds, pedSt, shown, walker, world } from './monde';
 import { horsService } from './explosions';
 import { enLAir } from './looping';
 import { remotes } from './reseau';
@@ -36,7 +36,14 @@ export function majEntour(aPied: boolean): void {
   if (aPied) gens.push(walker);
   for (let i = 0; i < pedSt.length; i++) if (shown(i)) gens.push(pedSt[i]);
   for (const r of remotes) if (r.m === 0) gens.push(r);
+  if (enChemin(-1) || (auSol(meBody) && nowMs - descenteMoi < DOUX_MS)) descenteMoi = nowMs;
+  for (let i = 0; i < PED_N; i++) if (enChemin(i) || (auSol(peds[i]) && nowMs - descente[i] < DOUX_MS)) descente[i] = nowMs;
 }
+// Quand le corps a quitté un dessus pour la dernière fois (ms) ; tombé, le temps compte une fois relevé
+const DOUX_MS = 1500, auSol = (p: Ped): boolean => p.down > 0 || p.tilt > 0;
+let descenteMoi = -1e9; const descente = new Float64Array(PED_N).fill(-1e9);
+/** Le promeneur i, ou moi, vient de quitter un dessus (ou le quitte) : on se retrouve serrés en bas, l'écart se refait sans bond. */
+export const vientDeHaut = (i: number): boolean => nowMs - Math.max(descenteMoi, descente[i]) < DOUX_MS;
 /** Un pas ; true : l'escalade conduit mon corps (geste en cours, ou debout sur un obstacle). */
 export function escalader(mx: number, my: number, gene: boolean, fige: boolean): boolean {
   entour.moi = walker;
@@ -49,6 +56,8 @@ const marcheHaut: typeof stepWalker = (s, mx, my, c, _cars, dt) => marcherLaHaut
 export function pasDe(p: Ped): typeof stepWalker { if (p.sur <= 0) return stepWalker; hautZ = p.sur; return marcheHaut; }
 /** Poussé par quelqu'un, un corps debout là-haut ne sort pas de son dessus : il revient en (x, y). */
 export function garde(p: Ped, x: number, y: number): void { if (p.sur > 0 && !tientLaHaut(p, entour)) { p.st.x = x; p.st.y = y; } }
+/** Le corps k (promeneur, ou moi : k < 0) quitte un dessus, ou est en plein geste d'escalade : c'est elle qui le déplace. */
+export const enChemin = (k: number): boolean => { const g = k < 0 ? maGrimpe : grimpeurs.g[k]; return g.mv !== AUCUN || g.sortie; };
 /** Place d'une prise au sol à la hauteur z d'un dessus (shared/duo.ts, takeAnchor). */
 export const placeHaut = (z: number) => (segs: readonly Seg[]): boolean => placeDuo(segs, z, entour);
 /** Un autre joueur et ce corps d'ici sont-ils au même niveau (memeNiveau) ? Le serveur refuse au-dessus de BAL_REACH_Z : là-haut, aucun

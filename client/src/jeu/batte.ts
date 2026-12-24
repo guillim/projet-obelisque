@@ -62,7 +62,7 @@ export function frapper(): void {
 }
 const visee = { x: 0, y: 0 };
 export function stepBatte(): void {
-  cible = mode === 'foot' && (canAct() || nowMs < pret) && meBody.down <= 0 ? aPortee() : -1;   // le bouton reste affiché pendant l'élan
+  cible = mode === 'foot' && meBody.sur <= 0 && (canAct() || nowMs < pret) && meBody.down <= 0 ? aPortee() : -1;   // le bouton reste affiché pendant l'élan
   if (!attente || nowMs < attente.at) return;
   const { i } = attente; attente = null;
   // renversé pendant l'élan, ou voiture partie : coup dans le vide

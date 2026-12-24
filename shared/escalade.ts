@@ -435,21 +435,30 @@ const zero = (g: Grimpe) => { g.mv = AUCUN; g.pousse = 0; g.t = 0; g.voit = -1; 
 export function lacher(g: Grimpe, p: Ped, e: Entour): void {
   const z = p.fly.alt;
   if (g.mv === AUCUN && !(z > 0 && p.fly.ph === 0)) { g.pousse = 0; return; }
+  const debout = g.mv === AUCUN && p.down <= 0;
   zero(g);
   if (!p.duo) p.lock = 0;
   // au ballon, il tient la hauteur et passe au-dessus de tout : rien à ressortir
   if (p.fly.ph !== 0) return;
+  // son pas vers une cible (stepLunge) partait d'ici : une fois au sol, il l'y ramènerait, dans la voiture
+  p.lg.t = p.lg.dur = 0;
+  // titubant là-haut, son élan aussi l'y ramènerait ; il finit de descendre sur ses pieds (un corps qui titube ignore les voitures)
+  if (debout) p.st.vx = p.st.vy = p.stag = 0;
   p.z = Math.max(p.z, z); p.fly.alt = 0;
   [g.sx, g.sy] = placeLibre(p.st.x, p.st.y, e);
   g.sortie = g.sx !== p.st.x || g.sy !== p.st.y; g.sz = 0; g.sp = PAS_SORTIE;
 }
 /** Un pas de sortie ; true : le corps est encore conduit par l'escalade (l'appelant ne le déplace pas). */
-function sortir(g: Grimpe, p: Ped, dt: number): boolean {
+function sortir(g: Grimpe, p: Ped, e: Entour, dt: number): boolean {
   if (!g.sortie) return false;
   if (p.fly.ph !== 0) { g.sortie = false; return false; }
-  const s = p.st, dx = g.sx - s.x, dy = g.sy - s.y, d = det.hypot(dx, dy);
+  const s = p.st;
+  // la voiture quittée a glissé jusqu'à la place choisie : une autre, sinon ses cercles l'en chasseraient d'un bond
+  if (g.sz <= 0 && (g.sx - s.x) ** 2 + (g.sy - s.y) ** 2 < 0.09 && !libreAuSol(g.sx, g.sy, e)) [g.sx, g.sy] = placeLibre(s.x, s.y, e);
+  const dx = g.sx - s.x, dy = g.sy - s.y, d = det.hypot(dx, dy);
   if (p.down > 0) { p.tilt = Math.min(Math.PI / 2, p.tilt + TILT_CHUTE * dt); s.h = p.spin; }
-  if (d <= g.sp) { s.x = g.sx; s.y = g.sy; g.sortie = false; if (g.sz > 0) { p.fly.alt = g.sz; p.z = Math.max(0, p.z - g.sz); } if (!p.duo) p.lock = 0; }
+  // arrivé (depart) : la suite au sol compte d'ici ; le dernier départ connu, resté là-haut, l'y ramenait d'un bond (gisant.ts, degage)
+  if (d <= g.sp) { s.x = g.sx; s.y = g.sy; g.sortie = false; if (g.sz > 0) { p.fly.alt = g.sz; p.z = Math.max(0, p.z - g.sz); } if (!p.duo) p.lock = 0; depart(p); }
   else { s.x += dx / d * g.sp; s.y += dy / d * g.sp; p.lock = Math.max(p.lock, 2 * dt); }
   g.lx = s.x; g.ly = s.y;
   return true;
@@ -625,14 +634,14 @@ function pasEscalade(g: Grimpe, p: Ped, mx: number, my: number, c: WalkerConfig,
   // corps déplacé par autre chose (voiture quittée, téléportation) : on oublie tout
   if ((g.mv !== AUCUN || p.fly.alt > 0 || g.sortie) && p.fly.ph === 0 && (s.x - g.lx) ** 2 + (s.y - g.ly) ** 2 > 4) { p.fly.alt = 0; g.sortie = false; zero(g); }
   g.lx = s.x; g.ly = s.y;
-  if (g.sortie) return sortir(g, p, dt);
+  if (g.sortie) return sortir(g, p, e, dt);
   // B247 : debout là-haut, il y vit ce qu'il vivrait au sol (vitLaHaut) ; en plein geste, tout ce qui le prend le fait lâcher
   const haut = g.mv === AUCUN && p.fly.alt > 0;
-  if (gene || p.fly.ph !== 0 || (!haut && (fige || p.down > 0 || p.stag > 0 || p.tk > 0 || p.duo !== 0))) { lacher(g, p, e); return sortir(g, p, dt); }
+  if (gene || p.fly.ph !== 0 || (!haut && (fige || p.down > 0 || p.stag > 0 || p.tk > 0 || p.duo !== 0))) { lacher(g, p, e); return sortir(g, p, e, dt); }
   // la voiture sous mes pieds (ou que je grimpe) démarre, est poussée, explose ou disparaît
   if (g.voit >= 0 && g.voit < e.voitures.length) {
     const w = e.voitures[g.voit], v = w?.st, vit = v ? det.hypot(v.vx, v.vy) : 0;
-    if (!w || vit > ARRET || !enPlace(g, w)) { lacher(g, p, e); if (v && vit > 1.6) knockPed(p, v.vx, v.vy); return sortir(g, p, dt); }
+    if (!w || vit > ARRET || !enPlace(g, w)) { lacher(g, p, e); if (v && vit > 1.6) knockPed(p, v.vx, v.vy); return sortir(g, p, e, dt); }
   }
   if (g.mv !== AUCUN) { avanceGeste(g, p, c, dt); p.lock = g.mv !== AUCUN ? Math.max(2 * dt, (1 - g.t) * g.dur) : p.lock; g.lx = s.x; g.ly = s.y; return true; }
   if (haut && vitLaHaut(g, p, e, dt)) { g.pousse = 0; g.lx = s.x; g.ly = s.y; return true; }
@@ -665,7 +674,7 @@ function pasEscalade(g: Grimpe, p: Ped, mx: number, my: number, c: WalkerConfig,
   const fs = formesPres(s.x, s.y, e);
   // plus rien sous les pieds
   const sol = appui(fs, s.x, s.y, z);
-  if (sol < z - 0.05) { lacher(g, p, e); return sortir(g, p, dt); }
+  if (sol < z - 0.05) { lacher(g, p, e); return sortir(g, p, e, dt); }
   z = p.fly.alt = sol;
   g.lx = s.x; g.ly = s.y;
   if (!pousse) { g.pousse = 0; g.frais = true; return true; }
