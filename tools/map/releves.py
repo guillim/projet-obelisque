@@ -34,6 +34,7 @@ JEUX = {
     'portes': ('plan-de-voirie-portes-cocheres', 'geo_point_2d'),
     'kiosques': ('plan-de-voirie-mobiliers-urbains-kiosques-toilettes-publiques-panneaux-publicita', 'geo_point_2d'),
     'murs': ('plan-de-voirie-murs', 'geo_point_2d'),
+    'bordures': ('plan-de-voirie-trottoirs', 'geo_point_2d'),
     'volumes': ('volumesbatisparis', 'geom_x_y'),
 }
 
