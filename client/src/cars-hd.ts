@@ -8,7 +8,7 @@
 // Astuces de coût : pas de texture ni de carte de normales (la matière est un attribut de sommet lu par un seul matériau, voir
 // `parSommet` dans cars.ts), faces cachées non construites, tout fusionné en deux maillages instanciés (garnitures, roues).
 import * as THREE from 'three';
-import { Buf, decal, hit, side, front, back, cylF, cylR, K_, beltAt, roofAt, curve, lerp, clamp01, BLACK, GLASS, TAIL } from './cars';
+import { Buf, decal, hit, side, front, back, cylF, cylR, K_, beltAt, roofAt, curve, lerp, clamp01, BLACK, GLASS, TAIL, JANTE, DISQUE, RESTE } from './cars';
 import type { Body, Out, Ray, Spec, V3 } from './cars';
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -268,12 +268,12 @@ const lerp3 = (a: V3, b: V3, t: number): V3 => [lerp(a[0], b[0], t), lerp(a[1], 
 // leger : roue du niveau proche (revue du 20 déc.) — mêmes formes, teintes et matières, moins de segments, ni écrous ni pavés du
 // pneu : à la bascule détaillé ↔ proche (16 m), la roue ne change ni de teinte ni d'éclat.
 export function wheelHD(s: Spec, model: number, leger = false): THREE.BufferGeometry {
-  const b = new Buf(), suv = model === 0, R = s.wr, h = s.tw / 2, rim = R * (suv ? 0.74 : 0.66), z0 = h - 0.02, zd = z0 - 0.1, te = h - 0.045, seg = leger ? 14 : 24, s12 = leger ? 8 : 12, s16 = leger ? 10 : 16;
+  const b = new Buf(), suv = model === 0, R = s.wr, h = s.tw / 2, rim = R * JANTE[model], z0 = h - 0.02, zd = z0 - 0.1, te = h - 0.045, seg = leger ? 14 : 24, s12 = leger ? 8 : 12, s16 = leger ? 10 : 16;
   // Ordre de construction = ordre de dessin : du plus en avant au plus en retrait, pour que le test de profondeur écarte
   // tôt les fragments cachés (disque derrière les rayons, fût, fond) — la roue en gros plan coûte moins de remplissage.
   // moyeu, cache central uni, écrous
-  b.mat(0.3, 0.9); tour(b, [[rim * 0.26, z0 - 0.06, suv ? 0x2c2e32 : 0x8d9299], [rim * 0.26, z0 - 0.026, suv ? 0x3a3c41 : 0xa4a9b0], [rim * 0.13, z0 - 0.024, suv ? 0x1c1d20 : 0x7c8188], [rim * 0.11, z0 - 0.012, suv ? 0x1c1d20 : 0x7c8188], [0, z0 - 0.011, -1]], s12, () => [0.5, 1]);
-  b.mat(0.25, 1);
+  b.mat(0.3, 0.9, RESTE); tour(b, [[rim * 0.26, z0 - 0.06, suv ? 0x2c2e32 : 0x8d9299], [rim * 0.26, z0 - 0.026, suv ? 0x3a3c41 : 0xa4a9b0], [rim * 0.13, z0 - 0.024, suv ? 0x1c1d20 : 0x7c8188], [rim * 0.11, z0 - 0.012, suv ? 0x1c1d20 : 0x7c8188], [0, z0 - 0.011, -1]], s12, () => [0.5, 1]);
+  b.mat(0.25, 1, RESTE);
   const ne = suv ? 5 : 4;
   for (let k = 0; k < (leger ? 0 : ne); k++) { const a = (k + 0.5) / ne * Math.PI * 2 + Math.PI / 2, c: V3 = [rim * 0.195 * Math.cos(a), rim * 0.195 * Math.sin(a), z0 - 0.026];
     skin(b, [ring4(c, X, Y, 0.008, 0.008), ring4(add(c, Z, 0.008), X, Y, 0.0055, 0.0055)], 0x8e939a, { cap1: true }); }
@@ -307,9 +307,9 @@ export function wheelHD(s: Spec, model: number, leger = false): THREE.BufferGeom
     for (const a of [-0.42, 0.42]) { const nn: V3 = [-Math.sin(c + a) * Math.sign(a), Math.cos(c + a) * Math.sign(a), 0]; b.quad(P(r1, a, zc), P(r2, a, zc), P(r2, a, zd), P(r1, a, zd), nn, nn, nn, nn, ecol, false); }
   }
   // frein : bol du disque, piste de friction, fond sombre ; dos de la roue
-  b.mat(0.5, 0.6); tour(b, [[0, zd + 0.016, 0x33353a], [rim * 0.37, zd + 0.016, 0x33353a], [rim * 0.39, zd + 0.003, -1]], s12, () => [0.3, 1]);
-  b.mat(0.3, 1); tour(b, [[rim * 0.39, zd + 0.003, 0x9aa0a8], [rim * 0.87, zd + 0.003, -1]], s16, () => [0, 1]);
-  b.mat(0.9, 0); tour(b, [[rim * 0.87, zd, 0x0c0c0d], [rim - 0.03, zd, -1]], s16, () => [0, 1]);
+  b.mat(0.5, 0.6, RESTE); tour(b, [[0, zd + 0.016, 0x33353a], [rim * 0.37, zd + 0.016, 0x33353a], [rim * 0.39, zd + 0.003, -1]], s12, () => [0.3, 1]);
+  b.mat(0.3, 1, RESTE); tour(b, [[rim * 0.39, zd + 0.003, 0x9aa0a8], [rim * DISQUE, zd + 0.003, -1]], s16, () => [0, 1]);
+  b.mat(0.9, 0); tour(b, [[rim * DISQUE, zd, 0x0c0c0d], [rim - 0.03, zd, -1]], s16, () => [0, 1]);
   tour(b, [[0, -h + 0.03, 0x0d0d0e], [rim, -h + 0.02, -1]], s12, () => [0, -1]);
   // pneu : flanc intérieur, bande de roulement à trois nervures et deux rainures, épaule à pavés, flanc extérieur avec son bandeau
   const FL = 0x161617, RIB = 0x19191b, RAIN = 0x070708, BANDE = 0x232325, rc = (rim + R) / 2;
