@@ -10,7 +10,12 @@ import { buildFleet, buildModel, GAREE_BOITE, GAREE_ECH, GAREE_MARGE, OMBRE_AIR,
 import { buildF1 } from '../src/cars-f1';
 import { buildMoto, buildPilote } from '../src/cars-moto';
 import { GAREE_OMBRE, OMBRE_U, ombresGarees } from '../src/decor/sol-texture';
-import { SH } from '../src/soleil';
+import { ombrePlateau, PLATEAU_BORD, SH } from '../src/soleil';
+import { ombreRecue } from '../src/personnages/materiaux';
+import { SINGER, STAGE } from '@shared/concert';
+import silhouettes from '../src/personnages/silhouettes.ts?raw';
+import accessoires from '../src/personnages/accessoires.ts?raw';
+import materiaux from '../src/personnages/materiaux.ts?raw';
 import { PARKED, WORLD } from '@shared/world';
 
 type Nuanceur = { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string };
@@ -168,5 +173,57 @@ describe('T200 (B172) : une voiture dans une ombre cuite du sol', () => {
     expect(noms.some(n => n.endsWith('-roues'))).toBe(true);
     expect(noms.some(n => n.includes('garnitures'))).toBe(true);
     expect([...vus].filter(n => !['t38-peinture', 't38-vitres-voiture', 'voiture-roues', 't47-roues'].includes(n.split('|')[0]) && !n.includes('garnitures')).length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('T200 (B297) : les personnes dans l\'ombre du plateau du concert', () => {
+  // le vrai crochet des corps proches (profils et paquet) : ses lignes du plateau, sorties du nuanceur composé et exécutées
+  const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.standard.vertexShader }; ombreRecue(sh);
+  const lignes = /float pdz = [\s\S]+?vSoleil \*= 1\.0 - plateau;/.exec(sh.vertexShader)![0];
+  const f = new Function('transformed', 'vSoleil', 'max', 'min', 'clamp', lignes.replace(/float /g, 'let ') + ' return vSoleil;') as (...a: unknown[]) => number;
+  /** Part de soleil laissée par le plateau à un point (x, y du jeu, hauteur h). */
+  const soleil = (x: number, y: number, h: number) => f({ x, y: h, z: -y }, 1, Math.max, Math.min, clamp);
+  const S = STAGE, ox = SH.dx * SH.k, oy = SH.dy * SH.k, dans = (x: number, y: number, m = 0) => Math.abs(x - S.x) <= S.hw + m && Math.abs(y - S.y) <= S.hh + m;
+  /** Longueur (m, au sol) que le rayon monté du point vers le soleil parcourt dans l'emprise avant la hauteur du plateau. */
+  const traverse = (x: number, y: number, h: number) => { let n = 0; const N = 400, dz = S.z - h; if (dz <= 0) return 0; for (let i = 0; i < N; i++) { const t = (i + 0.5) / N * dz; if (dans(x - ox * t, y - oy * t)) n++; } return n / N * dz * Math.hypot(ox, oy); };
+
+  it('les quatre lectures des personnes portent les mêmes lignes : corps proches, foule, silhouettes, objets portés', () => {
+    expect(sh.vertexShader.split('float plateau =').length - 1).toBe(1);
+    expect(lignes).toBe(ombrePlateau('transformed', 'vSoleil').trim());
+    expect(materiaux.split('ombrePlateau(').length - 1).toBe(2); expect(materiaux).toContain("ombrePlateau('wp', 'soleil')");
+    expect(silhouettes).toContain("ombrePlateau('wp', 'soleil')"); expect(accessoires).toContain("ombrePlateau('wpA', 'vSoleil')");
+    // aucune texture, aucun uniforme : des constantes tirées du plateau et du soleil
+    expect(lignes).not.toMatch(/texture|uniform|u[A-Z]/);
+  });
+
+  it('au sol dans les 2 m d\'ombre du plateau : à l\'ombre, jusqu\'à la hauteur que le plateau cache ; au-delà et côté soleil : au soleil', () => {
+    const y = S.y, est = S.x + S.hw;
+    expect(soleil(est + 0.5, y, 0)).toBe(0); expect(soleil(est + 0.5, y, 0.5)).toBe(0); expect(soleil(est + 1.0, y, 0.1)).toBe(0);
+    // à 0,5 m du bord, le plateau cache jusqu'à 1,2 − 0,5 / (dx k) : la tête et les épaules sont au soleil
+    const haut = S.z - 0.5 / ox; expect(haut).toBeGreaterThan(0.8); expect(soleil(est + 0.5, y, haut + 0.02)).toBe(1); expect(soleil(est + 0.5, y, 1.6)).toBe(1);
+    expect(soleil(est + S.z * ox + 0.05, y, 0)).toBe(1);
+    // devant la scène (nord) : 0,8 m d'ombre
+    expect(soleil(S.x, S.y + S.hh + 0.3, 0)).toBe(0); expect(soleil(S.x, S.y + S.hh + S.z * oy + 0.05, 0)).toBe(1);
+    // côté soleil (ouest, sud) : jamais, à aucune hauteur
+    for (let h = 0; h <= 1.8; h += 0.1) { expect(soleil(S.x - S.hw - 0.5, y, h)).toBe(1); expect(soleil(S.x, S.y - S.hh - 0.5, h)).toBe(1); }
+  });
+
+  it('partout autour : la pleine ombre où le rayon traverse le plateau, le plein soleil où il ne le touche pas, sans marche', () => {
+    let ombre = 0, clair = 0;
+    for (let x = S.x - S.hw - 4; x <= S.x + S.hw + 4; x += 0.23) for (let y = S.y - S.hh - 4; y <= S.y + S.hh + 4; y += 0.23) for (const h of [0, 0.3, 0.6, 0.9, 1.05]) { if (dans(x, y, 0.02)) continue;
+      const l = traverse(x, y, h), r = soleil(x, y, h);
+      if (l > PLATEAU_BORD + 0.03) { expect(r, `${x} ${y} ${h}`).toBeLessThan(0.02 + (h > S.z - 0.13 ? 1 : 0)); if (h < 1) ombre++; } else if (l < 0.005) { expect(r, `${x} ${y} ${h}`).toBeGreaterThan(0.98); clair++; } else expect(r).toBeGreaterThanOrEqual(0); }
+    expect(ombre).toBeGreaterThan(300); expect(clair).toBeGreaterThan(3000);
+    // en traversant le bord de l'ombre et en montant : jamais plus de 12 % par 2 cm
+    let saut = 0; for (let d = 0; d < 3; d += 0.02) saut = Math.max(saut, Math.abs(soleil(S.x + S.hw + d + 0.02, S.y, 0.2) - soleil(S.x + S.hw + d, S.y, 0.2)));
+    for (let h = 0; h < 1.5; h += 0.02) saut = Math.max(saut, Math.abs(soleil(S.x + S.hw + 0.6, S.y, h + 0.02) - soleil(S.x + S.hw + 0.6, S.y, h)));
+    expect(saut).toBeLessThan(0.12); expect(saut).toBeGreaterThan(0.02);
+  });
+
+  it('sur le plateau, la chanteuse et un joueur restent au soleil des pieds à la tête, où qu\'ils se tiennent', () => {
+    for (let h = S.z; h <= S.z + 1.9; h += 0.05) expect(soleil(SINGER.x, SINGER.y, h)).toBe(1);
+    for (let x = S.x - S.hw; x <= S.x + S.hw; x += 0.25) for (let y = S.y - S.hh; y <= S.y + S.hh; y += 0.25) for (const h of [S.z - 0.015, S.z, S.z + 0.4, S.z + 1.0, S.z + 1.8]) expect(soleil(x, y, h), `${x} ${y} ${h}`).toBe(1);
+    // témoin : la couche d'ombre du sol, lue comme les personnes la lisent, mettrait sa tête à l'ombre du plateau (T118)
+    const tete = S.z + 1.7, gx = SINGER.x + ox * tete, gy = SINGER.y + oy * tete; expect(traverse(gx, gy, 0)).toBeGreaterThan(0);
   });
 });
