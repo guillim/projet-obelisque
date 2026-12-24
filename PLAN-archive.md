@@ -396,6 +396,12 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B390 (24 déc., T220) : réglé pour la pose et l'ombre au sol au changement de corps ; le niveau grossier à 16 m reste, en B490 ; `t220-bascule.test.ts`.
+- B329 (24 déc., T220) : réglé. La simulation arrête un marcheur en plein pas ; son corps de foule finit maintenant son pas et se pose ; `t220-bascule.test.ts`.
+- B300 (24 déc., T220) : réglé. Longueur de pas à la carrure du corps, sans tirage, des deux côtés ; `t220-bascule.test.ts`, `foule-foulee.test.ts`.
+- B403 (24 déc., T220) : réglé. Vu pour la première fois à terre, il y est ; `t220-corps.test.ts`.
+- B391 et B376 (24 déc., T220) : réglés. Promeneurs et spectateurs partent quelques-uns à la fois, gestes et sons lisent qui est dessiné ; les taches de 3 px restent, en B491 ; `t220-garde.test.ts`.
+- B455 (24 déc., T220) : réglé. Plein soleil hors de la place pour les quatre corps ; `t220-corps.test.ts`.
 - B395 (24 déc., T200) : réglé. Le maillage d'une plaque de fonte serre son joint (polygone de 12 côtés) : autour, c'est le sol lui-même ; `t200.test.ts`.
 - B394 (24 déc., T200) : réglé. 20 paires de traces de pneus dans le maillage de la peinture (freinages devant les passages, accès des loopings), même draw call ; restes en B450.
 - B294 (24 déc., T200) : réglé. Ombre portée, ombre de contact et herbes des pavillons sur leur emprise tournée ; `sol-ombres.test.ts`.

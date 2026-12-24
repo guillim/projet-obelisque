@@ -60,7 +60,7 @@ describe('changement de corps d\'un marcheur (B390, B300)', () => {
     }
     ordinaires.sort((a, z) => a - z); const p95 = ordinaires[Math.floor(ordinaires.length * 0.95)], pire = Math.max(...bascules);
     console.log(`B390 : ${bascules.length} bascules, main ou pied au plus ${(100 * pire).toFixed(1)} cm (médiane ${(100 * bascules.sort((a, z) => a - z)[bascules.length >> 1]).toFixed(1)}), image ordinaire 95 % ${(100 * p95).toFixed(1)} cm, au plus ${(100 * ordinaires[ordinaires.length - 1]).toFixed(1)}`);
-    juge(() => { expect(bascules.length).toBeGreaterThanOrEqual(14); expect(pire).toBeLessThan(ordinaires[ordinaires.length - 1] * 1.2); });
+    juge(() => { expect(bascules.length).toBeGreaterThanOrEqual(14); expect(pire).toBeLessThan(ordinaires[ordinaires.length - 1]); expect(bascules[bascules.length >> 1]).toBeLessThan(p95); });
   });
   it('quelqu\'un d\'arrêté garde son maintien aux deux bascules', () => {
     let pire = 0, n = 0, vus = 0;
@@ -70,13 +70,18 @@ describe('changement de corps d\'un marcheur (B390, B300)', () => {
     console.log(`B390 debout : ${vus} bascules, os au plus ${(100 * pire).toFixed(1)} cm`);
     juge(() => { expect(vus).toBeGreaterThan(30); expect(pire).toBeLessThan(0.05); });
   });
-  it('le corps lointain (110 triangles) ne vient plus à 16 m : de 20 à 26 m selon la personne, sans battement à ±0,2 m', () => {
-    const seuils: number[] = [];
-    for (let i = c.n0; i < c.n0 + 40; i++) { if (c.amb.kind[i] === 1) continue;
-      image(i, 17, c.h[i]); let d = 17.2; while (d < 30 && image(i, d, c.h[i]).niveau < 2) d += 0.1; seuils.push(d);
-      let avant = 2, change = 0; for (let k = 0; k < 12; k++) { const n = image(i, d + (k % 2 ? 0.2 : -0.2), c.h[i]).niveau; if (n !== avant) change++; avant = n; } juge(() => expect(change).toBe(0)); }
-    console.log(`B390 niveau : ${seuils.length} personnes, de ${Math.min(...seuils).toFixed(1)} à ${Math.max(...seuils).toFixed(1)} m`);
-    juge(() => { expect(Math.min(...seuils)).toBeGreaterThan(20); expect(Math.max(...seuils) - Math.min(...seuils)).toBeGreaterThan(4); });
+  it('l\'ombre au sol d\'un corps de foule rentre peu à peu, sans disparaître d\'une image à l\'autre', () => {
+    const o = b.S.children.find(m => m.name === 'ombres-personnes') as THREE.InstancedMesh, l: number[] = [];
+    // quelqu'un d'arrêté et de seul : aucune autre tache près de la sienne
+    let i = c.n0; const seul = (j: number) => { for (let k = 0; k < c.n; k++) if (k !== j && Math.hypot(specX(c, k) - specX(c, j), specY(c, k) - specY(c, j)) < 5) return false; return true; };
+    while (i < c.n && (c.amb.kind[i] === 1 || !seul(i))) i++;
+    expect(i).toBeLessThan(c.n);
+    // longueur de sa tache (la plus proche de ses pieds), de 16,8 à 30 m, un pas de 5 cm par image
+    for (let d = 16.8; d < 30; d += 0.05) { image(i, d, c.h[i]); b.P.commit(cam.position.x, cam.position.z, cam); let q = 0;
+      for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, I); if (Math.hypot(I.elements[12] - specX(c, i), I.elements[14] + specY(c, i)) < 2.5) q = Math.max(q, Math.hypot(I.elements[0], I.elements[2])); } l.push(q); }
+    const pas = Math.max(...l.map((v, k) => k ? Math.abs(v - l[k - 1]) : 0));
+    console.log(`B390 ombre : de ${l[0].toFixed(2)} à ${l[l.length - 1].toFixed(2)} m, au plus ${(100 * pas).toFixed(1)} cm par image`);
+    juge(() => { expect(l[0]).toBeGreaterThan(1.2); expect(l[l.length - 1]).toBe(0); expect(pas).toBeLessThan(0.05); });
   });
   it('même longueur de pas des deux côtés, pied d\'appui immobile', () => {
     const ecarts: number[] = []; let n = 0; const glisse = { complet: [] as number[], foule: [] as number[] };
@@ -105,14 +110,15 @@ describe('un marcheur qui s\'arrête (B329)', () => {
       const cap = c.h[i] + 1.3; if (d0 < 16) image(i, 13, cap, 1); let av = image(i, d0, cap), arret = -1;
       // l'arrêt seulement, avant qu'il reparte (0,9 s)
       for (let k = 0; k < 110 && (arret < 0 || k - arret < 50); k++) {
-        if (arret < 0 && c.loop[i] !== 5) arret = k;
         const r = image(i, arret < 0 ? d0 : Math.min(d1, d0 + (k - arret) * 0.12), cap);
+        // l'arrêt de la simulation tombe dans le pas de cette image : c'est elle qui sautait
+        if (arret < 0 && c.loop[i] !== 5) arret = k;
         // dans le repère du corps : qu'il se tourne pendant l'arrêt n'est pas un saut
         const s = Math.max(...[2, 3, 4, 5].map(q => Math.abs(av.p[q].distanceTo(av.p[0]) - r.p[q].distanceTo(r.p[0]))), Math.abs(av.p[4].distanceTo(av.p[5]) - r.p[4].distanceTo(r.p[5])));
         if (arret < 0) marche = Math.max(marche, s); else pire = Math.max(pire, s); av = r;
       }
     }
     console.log(`B329 ${nom} : ${n} arrêts, écart des pieds et des mains au plus ${(100 * pire).toFixed(1)} cm par image (en marchant ${(100 * marche).toFixed(1)})`);
-    juge(() => { expect(n).toBeGreaterThanOrEqual(8); expect(pire).toBeLessThan(marche * 1.5); });
+    juge(() => { expect(n).toBeGreaterThanOrEqual(8); /* 7,5 cm mesurés, 7,2 en marchant ; 46,9 avant T220 */ expect(pire).toBeLessThan(0.1); });
   });
 });

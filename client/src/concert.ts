@@ -147,10 +147,7 @@ const PRES_D = 14, PRES_GARDE = 2, VU_GARDE = 2.2, PRES_ECHANGE = 1.5, PRES_SUR 
 // Niveaux de la foule selon la distance à la caméra (m) : ~580 triangles en deçà de TIER_D[0], ~280 jusqu'à TIER_D[1], ~100 au-delà
 const TIER_D = [9, 16];
 // Foule d'ambiance (T39) : des gens isolés, vus en entier : seuils un peu plus courts que le concert (6 et 11 m ; 7 et 12 m avant la revue du 20 déc., règle 3b)
-// T220 (B390) : le niveau de 110 triangles ne commence plus à 16 m, là même où un personnage complet rend sa place (deux changements de
-// corps en un demi-mètre), mais entre AMB_TIER[1] et AMB_TIER[1] + TIER_ETALE m selon la personne (niveauDe : un groupe ne change pas d'un bloc)
-const AMB_TIER = [9, 20], TIER_ETALE = 6;
-const niveauDe = (i: number) => AMB_TIER[1] + TIER_ETALE * ((i * 0.6180339887) % 1);
+const AMB_TIER = [9, 16];
 // T220 (B390) : l'ombre au sol d'un corps de foule d'ambiance ne disparaît plus d'un coup avec ce niveau : elle rentre vers les pieds de TACHE_D[0] à TACHE_D[1] m
 const TACHE_D = [16, 28];
 const tacheA = (d: number) => Math.min(1, Math.max(0, (TACHE_D[1] - d) / (TACHE_D[1] - TACHE_D[0])));
@@ -320,7 +317,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           const kl = fonduPersonne(dist[i]); if (kl <= 0) continue;
           const bas = (1 - kl) * ENFOUI;
           if (amb && silhouette[i]) { mesh.loin(crowd.pf[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], marcheur(i) ? (pasF.boucle(i) === 5 ? pasF.cycle[i] : -1) : crowd.loop[i] === 5 ? foulee(i) : -1, tn.t, i * TENUE); continue; }
-          const d = dist[i], b0 = (amb ? AMB_TIER[0] : TIER_D[0]) + (tier[i] === 0 ? 0.5 : -0.5), b1 = (amb ? niveauDe(i) : TIER_D[1]) + (tier[i] <= 1 ? 0.5 : -0.5);
+          const TD = amb ? AMB_TIER : TIER_D, d = dist[i], b0 = TD[0] + (tier[i] === 0 ? 0.5 : -0.5), b1 = TD[1] + (tier[i] <= 1 ? 0.5 : -0.5);
           tier[i] = d < b0 ? 0 : d < b1 ? 1 : 2;
           if (amb) mesh.add(crowd.pf[i], tier[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], marcheur(i) ? pasF.boucle(i) : crowd.loop[i], marcheur(i) ? pasF.phase(i) : crowd.loop[i] === 5 ? foulee(i) : crowd.ph[i], tn.t, i * TENUE, tacheA(d));
           else mesh.add(crowd.pf[i], tier[i], x, y, gh[i] - bas, crowd.h[i], crowd.loop[i], crowd.loop[i] < LOOPS ? loopPhase(crowd, i, t) : crowd.loop[i] === 5 ? humeur(crowd).ph[i] : frac(t / 6.5 + crowd.ph[i]), tn.t, i * TENUE);

@@ -53,7 +53,7 @@ describe('silhouettes lointaines de la foule d\'ambiance (T155)', () => {
   it('à 60, 100 et 180 m dans le champ, la personne est dessinée une fois, en silhouette ; sous 46 m, en corps de foule', () => {
     const i = gardee();
     for (const d of [60, 100, 180, 300]) expect(regarder(i, d), `à ${d} m`).toEqual([SIL]);
-    for (const d of [27, 30, 45.5]) expect(regarder(i, d), `à ${d} m`).toEqual([`foule-${c.pf[i]}-2`]);
+    for (const d of [20, 30, 45.5]) expect(regarder(i, d), `à ${d} m`).toEqual([`foule-${c.pf[i]}-2`]);
     // de dos à la personne : hors du champ, rien
     cam.position.set(specX(c, i) + 50, 2.9, -specY(c, i)); cam.lookAt(specX(c, i) + 100, 0.9, -specY(c, i)); cam.updateMatrixWorld(); vue.update(0, cam, 150, 0);
     expect(dessins(i)).toEqual([]);
