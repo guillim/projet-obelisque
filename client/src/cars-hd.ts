@@ -107,6 +107,15 @@ export function feuxProches(B: Body, o: Out, model: number) {
 
 // ---------- Garnitures communes aux deux niveaux proches (T112, B133) ----------
 
+/** T185 (B412) : barres de toit du SUV au niveau intermédiaire, où elles manquaient (un trait clair sur le toit qui apparaissait à
+ *  32 m). Même tracé que les barres proches, deux tronçons, le dessus et le flanc extérieur seulement : 16 triangles par voiture. */
+export const BARRE_LOIN = 0xb4b8be;
+export function barresLoin(B: Body, T: Buf) {
+  const G = pavillon(B), P = [[-0.06, 0.04], [-0.66, 0.046], [-1.24, 0.04]].map(([x, lift]) => add(G.dessus(x, G.base(x).wEdge - 0.012), Y, lift)), hw = 0.016, hh = 0.011;
+  for (let k = 0; k < P.length - 1; k++) { const a = P[k], b = P[k + 1];
+    T.quad([a[0], a[1] + hh, a[2] - hw], [b[0], b[1] + hh, b[2] - hw], [b[0], b[1] + hh, b[2] + hw], [a[0], a[1] + hh, a[2] + hw], Y, Y, Y, Y, BARRE_LOIN, true);
+    T.quad([a[0], a[1] - hh, a[2] + hw], [a[0], a[1] + hh, a[2] + hw], [b[0], b[1] + hh, b[2] + hw], [b[0], b[1] - hh, b[2] + hw], Z, Z, Z, Z, BARRE_LOIN, true); }
+}
 // Entourage de vitres chromé, barres de toit, antenne, sabots, joncs et catadioptres des boucliers : ce qui brille ou dépasse de
 // la silhouette apparaissait d'un coup à la bascule du modèle détaillé (16 m). Ces pièces sont construites une seule fois, dans
 // le tampon commun aux deux niveaux proches (mêmes sommets, même matière par sommet) : rien d'elles ne change à la bascule.

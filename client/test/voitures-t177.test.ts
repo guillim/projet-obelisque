@@ -86,7 +86,7 @@ describe('B321 — le conducteur a les cheveux et la peau de son profil ; le pil
     const m = (scene.children as THREE.Mesh[]).map(o => o.material as THREE.Material).find(q => q.name === 'f1-loin')!;
     const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
     m.onBeforeCompile(sh as never, null as never);
-    const v = sh.vertexShader, i = v.indexOf(`if ( aPiece.x > ${PIECE_CONDUCTEUR - 0.5} ) { vVernis = 0.0;`);
+    const v = sh.vertexShader, i = v.indexOf(`if ( aPiece.x > ${PIECE_CONDUCTEUR - 0.5} ) { vVernis = vec2( 0.0 );`);
     expect(i).toBeGreaterThan(v.indexOf('void main')); expect(v).toContain('const vec3 C_HAUTS[ 16 ]'); expect(v.indexOf('float cQ', i)).toBeGreaterThan(i);
     // le pli de la roue perdue ne s'applique plus au buste (marque 7, après les roues 5 et 6)
     expect(v.indexOf('} else if ( aPiece.x > 4.5 ) {', i)).toBeGreaterThan(i);
