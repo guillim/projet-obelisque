@@ -10,6 +10,24 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 type V = [number, number, number];
+
+/** B307 (T172) — bronze patiné des figures des fontaines. Classe de matière lue par `vcMetal` (alpha de la couleur de sommet) :
+ *  métal 0,24 et rugosité 0,68, donc une surface mate que le soleil et le ciel éclairent par sa couleur. En métal à 0,5 la
+ *  couleur sombre du bronze n'était que sa réflectance (0,05 à 0,08) : des silhouettes noires, sans modelé. Aucun coût au
+ *  pixel : même matériau, même programme, seules les couleurs de sommet changent. */
+export const PATINE = 0.24;
+/** Vert-de-gris des surfaces lavées par la pluie (dessus des épaules, des têtes, des genoux), en linéaire. */
+export const VERT_DE_GRIS = new THREE.Color(0x7fa690);
+/** Part du vert-de-gris sur une surface tournée vers le ciel et dégagée. */
+export const PATINE_PART = 0.72;
+/** Couleur d'un sommet de bronze patiné, écrite dans `out[o..o+3]`. `ny` : composante verticale de la normale ; `ouv` : ouverture
+ *  de 0 (creux) à 1 (dégagé), tirée du champ. Les dessus dégagés tirent vers le vert-de-gris, les creux et les dessous gardent
+ *  le brun sombre du bronze, assombri comme avant par l'occlusion : c'est ce contraste qui donne le modelé à distance. */
+export function patine(col: THREE.Color, ny: number, ouv: number, out: Float32Array | number[], o = 0): void {
+  const sh = 0.5 + 0.5 * ouv, haut = Math.min(1, Math.max(0, ny * 0.75 + 0.25)), k = PATINE_PART * haut * haut * (0.35 + 0.65 * ouv);
+  out[o] = (col.r + (VERT_DE_GRIS.r - col.r) * k) * sh; out[o + 1] = (col.g + (VERT_DE_GRIS.g - col.g) * k) * sh;
+  out[o + 2] = (col.b + (VERT_DE_GRIS.b - col.b) * k) * sh; out[o + 3] = PATINE;
+}
 interface Prim { d(x: number, y: number, z: number): number; k: number; col: THREE.Color; mat: number; lo: V; hi: V; sub?: boolean }
 
 const len3 = (x: number, y: number, z: number) => Math.sqrt(x * x + y * y + z * z);
@@ -146,6 +164,7 @@ export class Sculpt {
       for (const p of this.prims) { if (p.sub) continue; const d = p.d(x, y, z); if (d < best) { best = d; bp = p; } }
       const ao = Math.min(1, Math.max(0, this.field(x + gx * 0.04, y + gy * 0.04, z + gz * 0.04) / 0.04)) + Math.min(1, Math.max(0, this.field(x + gx * 0.09, y + gy * 0.09, z + gz * 0.09) / 0.09));
       const sh = 0.5 + 0.5 * ao / 2;
+      if (bp.mat === PATINE) { patine(bp.col, gy, ao / 2, C, v * 4); continue; }
       C[v * 4] = bp.col.r * sh; C[v * 4 + 1] = bp.col.g * sh; C[v * 4 + 2] = bp.col.b * sh; C[v * 4 + 3] = bp.mat;
     }
     // sortie indexée (un sommet partagé par ~6 triangles : 6 fois moins de travail de sommets), triangles retournés si leur normale contredit le gradient
@@ -258,7 +277,7 @@ const FISH_ARMS = { armL: [[-0.06, 1.02, -0.16], [0.1, 0.9, -0.22], [0.42, 0.95,
 
 /** Triton barbu à queue de poisson enroulée sur un rocher, poisson doré dans les bras. */
 export function triton(col: number, gold: number, rock: number, cell: number, clipY = -1e9, grow = 0): THREE.BufferGeometry {
-  const s = new Sculpt(col, 0.5);
+  const s = new Sculpt(col, PATINE);
   s.ell([0.03, 0.26, 0], [0.36, 0.22, 0.36], undefined, 0.08, rock, 0, 0.03);                                  // rocher
   body(s, { legs: false, beard: true, turn: -0.15, lean: 0.05, ...FISH_ARMS });
   s.chain([[0.05, 0.52, 0], [0.32, 0.47, 0.04], [0.5, 0.33, 0.1], [0.46, 0.2, 0.26], [0.26, 0.17, 0.34], [0.1, 0.3, 0.36]], [0.13, 0.1, 0.08, 0.065, 0.05, 0.035], 0.05);
@@ -271,7 +290,7 @@ export function triton(col: number, gold: number, rock: number, cell: number, cl
 
 /** Néréide assise sur un rocher, jambes drapées, poisson doré dans les bras. */
 export function nereid(col: number, gold: number, rock: number, cell: number, clipY = -1e9, grow = 0): THREE.BufferGeometry {
-  const s = new Sculpt(col, 0.5);
+  const s = new Sculpt(col, PATINE);
   s.ell([0.03, 0.26, 0], [0.36, 0.22, 0.36], undefined, 0.08, rock, 0, 0.03);
   body(s, { female: true, turn: 0.1, legR: [[0.36, 0.62, 0.16], [0.28, 0.12, 0.2]], ...FISH_ARMS });
   s.box([0.2, 0.62, 0], [0.24, 0.048, 0.19], 0.04, [0, 0, -0.06], 0.05);
