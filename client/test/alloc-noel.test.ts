@@ -16,6 +16,7 @@ vi.hoisted(() => {
   (globalThis as { document?: unknown }).document ??= { createElement: () => { let c: unknown; return { width: 0, height: 0, getContext: () => c ??= contexte() }; } };
 });
 vi.mock('../src/jeu/monde', async () => (await import('./monde-factice')).mondeFactice());
+vi.mock('../src/jeu/calins', () => ({ lulled: () => false, posing: new Map(), PEDK: (i: number) => -1000 - i }));
 vi.mock('../src/jeu/voiture', () => ({ mode: 'foot', driving: 0 }));
 vi.mock('../src/jeu/coups', () => ({ pedAct: [], K_ME: -2 }));
 vi.mock('../src/jeu/emoticones', () => ({ mainsSelfie: [], couperSelfie: H.couper }));

@@ -5,7 +5,7 @@ import { ecartV, rayonV } from '@shared/car';
 import { SPEC_N } from '@shared/concert';
 import { STATICS, staticGap } from '@shared/world';
 import { margeAire } from '@shared/zones';
-import { allCarStates, specPos, specShown, world } from './monde';
+import { allCarStates, concertView, specPos, world } from './monde';
 import { gensAutour } from './foule';
 
 let cx = 0, cy = 0, portee = 0, frais = false;
@@ -25,7 +25,7 @@ function relever(): void {
     rond(c.x + dx, c.y + dy, r); rond(c.x, c.y, r); rond(c.x - dx, c.y - dy, r);
   }
   nG = gensAutour(cx, cy, portee, gens);
-  for (let i = 0; i < SPEC_N && i < specShown; i++) if (hypot(specPos[i].x - cx, specPos[i].y - cy) < portee) { gens[nG++] = specPos[i].x; gens[nG++] = specPos[i].y; }
+  for (let i = 0; i < SPEC_N; i++) if (concertView.montre(i) && hypot(specPos[i].x - cx, specPos[i].y - cy) < portee) { gens[nG++] = specPos[i].x; gens[nG++] = specPos[i].y; }
 }
 /** À chaque image : les questions suivantes portent à `r` m au plus de (x, y). Le relevé ne se fait qu'à la première question. */
 export function autourDe(x: number, y: number, r: number): void { cx = x; cy = y; portee = r + 0.5; frais = false; }

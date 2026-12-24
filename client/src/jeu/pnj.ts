@@ -16,7 +16,7 @@ import { memeNiveau } from '@shared/punch';
 import { niveauDistant } from './escalade';
 import { ding, whoosh } from '../audio';
 import { net, sendGuard, sendState } from '../net';
-import { ai, cands, cars, crepes, DT, goals, meBody, minds, movers, PED_AMB, PED_N, pedGo, peds, pedSt, people, shown, SLOT_ME, SLOT_PED, spontRng, walker, crowdShown } from './monde';
+import { ai, cands, cars, crepes, DT, goals, meBody, minds, movers, PED_AMB, PED_N, pedGo, peds, pedSt, people, shown, SLOT_ME, SLOT_PED, spontRng, walker, pedVus } from './monde';
 import { mode, myState } from './voiture';
 import { dropFriend, leadOf, onHug, ridOfKey } from './calins';
 import { bodyOf, hitAct, hugLulled, hugOfKey, K_ME, kickBy, pickKick, pickPunch, remoteShielded, setAct, strike, enLAir, deLoin, sonDe } from './coups';
@@ -88,20 +88,20 @@ export function stepNpcs(): void {
   promoGo();                                                                      // spectateurs sortis de la foule : sans autre consigne, ils rejoignent leur place
   // Rares initiatives spontanées, toujours amicales : un promeneur câline un voisin, ou moi (au plus une fois toutes les 3 min environ)
   cands.length = 0;
-  for (let i = 0; i < crowdShown; i++) cands.push({ key: i, x: pedSt[i].x, y: pedSt[i].y, ok: npcReady(i) && peds[i].sur <= 0 });
+  for (let i = 0; i < pedVus; i++) cands.push({ key: i, x: pedSt[i].x, y: pedSt[i].y, ok: npcReady(i) && peds[i].sur <= 0 });
   if (mode === 'foot') cands.push({ key: K_ME, x: walker.x, y: walker.y, ok: npcReady(K_ME) && meBody.sur <= 0 });
-  spontaneous(spontRng, minds, cands, crowdShown, k => k === K_ME, DT);
+  spontaneous(spontRng, minds, cands, pedVus, k => k === K_ME, DT);
   // File du camion à crêpes : prend les promeneurs sans consigne ; moi aussi, à pied et debout
   // Pas de sosie dans la file (T171, B181) : n'est pas attiré celui dont le corps y est déjà, ni celui qui porte le mien quand j'y
   // suis ou m'en approche à pied, ni celui qui a le corps du vendeur ; ceux qui y sont déjà restent. Un ami (T22) suit, il ne fait pas la queue.
   corpsFile.length = 0; corpsFile.push(people.silhouette(SLOT_PED + VENDOR)); for (const k of crepes.line) corpsFile.push(people.silhouette(k === PED_AMB ? SLOT_ME : SLOT_PED + k));
   if (mode === 'foot' && crepes.line.indexOf(PED_AMB) < 0 && hypot(walker.x - COUNTER.x, walker.y - COUNTER.y) < FILE_MOI) corpsFile.push(people.silhouette(SLOT_ME));
-  if (stepCrepes(crepes, peds, crowdShown, pedGo, mode === 'foot' && meBody.down <= 0 && !flying(meBody.fly) ? walker : null, DT, i => minds[i].fr > 0 || (crepes.line.indexOf(i) < 0 && sosieFile(people.silhouette(SLOT_PED + i), corpsFile)))) ding();
+  if (stepCrepes(crepes, peds, pedVus, pedGo, mode === 'foot' && meBody.down <= 0 && !flying(meBody.fly) ? walker : null, DT, i => minds[i].fr > 0 || (crepes.line.indexOf(i) < 0 && sosieFile(people.silhouette(SLOT_PED + i), corpsFile)))) ding();
   // Buts des promeneurs seuls (T51, après la file du camion : elle a la priorité et les prend avant) : traversée au passage quand aucune voiture n'approche, regard sur un monument ou le concert
   let nm = 0;
   const addMover = (x: number, y: number, vx: number, vy: number) => { const m = movers[nm] ?? (movers[nm] = { x: 0, y: 0, v: 0 }); m.x = x; m.y = y; m.v = hypot(vx, vy); nm++; };
   for (const c of cars) addMover(c.s.x, c.s.y, c.s.vx, c.s.vy);
   for (const a of ai) addMover(a.st.x, a.st.y, a.st.vx, a.st.vy);
   movers.length = nm;
-  if (!enNoel()) stepGoals(goals, peds, crowdShown, pedGo, movers, DT, i => minds[i].fr > 0 || crepes.arr[i] >= 0);
+  if (!enNoel()) stepGoals(goals, peds, pedVus, pedGo, movers, DT, i => minds[i].fr > 0 || crepes.arr[i] >= 0);
 }

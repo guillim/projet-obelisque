@@ -3,7 +3,7 @@
 import { hypot } from '@shared/maths';
 import { surfaceAt } from '@shared/world';
 import { SPEC_N } from '@shared/concert';
-import { ambShown, cars, concertView, crowd, meBody, PED_N, peds, pedSt, people, shown, SLOT_MAX, SLOT_ME, SLOT_PED, specShown, walker } from './monde';
+import { cars, concertView, crowd, meBody, PED_N, peds, pedSt, people, shown, SLOT_MAX, SLOT_ME, SLOT_PED, walker } from './monde';
 import { driving, mode } from './voiture';
 import { K_ME } from './coups';
 import { remoteVisuals } from './calins';
@@ -25,7 +25,7 @@ function gens(x: number, y: number): number {
   let s = 0;
   for (let i = 0; i < PED_N; i++) if (shown(i)) s += part(pedSt[i].x - x, pedSt[i].y - y);
   // foules : les spectateurs puis la foule d'ambiance, tels qu'ils sont dessinés (un promu compte déjà comme promeneur)
-  for (let i = 0; i < SPEC_N + ambShown; i++) if ((i < specShown || i >= SPEC_N) && !crowd.out[i]) s += part(crowd.hx[i] + crowd.ox[i] - x, crowd.hy[i] + crowd.oy[i] - y);
+  for (let i = 0; i < crowd.n; i++) if (concertView.montre(i) && !crowd.out[i]) s += part(crowd.hx[i] + crowd.ox[i] - x, crowd.hy[i] + crowd.oy[i] - y);
   return s;
 }
 
@@ -44,7 +44,7 @@ export function sonner(now: number): void {
     const rv = remoteVisuals.get(r.id); if (!rv || r.m !== 0) continue;
     guet.voir(rv.slot, r.x, r.y, people.foulee(rv.slot), r.tilt, r.fy < 0.05 && r.z < 0.05, !!duoOf(keyOfRemote(r.id)), false);
   }
-  if (pied) voirFoule(guet, crowd, SPEC_N, SPEC_N + ambShown, SLOT_MAX, foulee);
+  if (pied) voirFoule(guet, crowd, SPEC_N, crowd.n, SLOT_MAX, foulee, concertView.montre);
   // en voiture, les pas du dehors sont couverts par le moteur
   if (pied) guet.fin();
   // la rumeur change lentement : quatre comptes par seconde suffisent
