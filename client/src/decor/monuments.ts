@@ -6,7 +6,7 @@ import { pierreAuSoleil, pierreSansSoleil } from '../soleil';
 import { CLE_ARCADES, hdMurShader } from '../hd';
 import { aoSol } from '../contact';
 import { balusterPanels, balusterTexture, grimeMaterial, setSoot } from '../saison';
-import { basinGeo, curtainGeo, curtainTexture, fountainMetal, obeliskMetal, pavilionStatue, pedestalBox, pedestalTextures, vcMetal, waterGeo } from '../ornements';
+import { basinGeo, curtainGeo, curtainTexture, peindreNappe, fountainMetal, obeliskMetal, pavilionStatue, pedestalBox, pedestalTextures, vcMetal, waterGeo } from '../ornements';
 import { hdMonu } from '../hd';
 import { effacer } from './efface';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -52,6 +52,9 @@ export function obelisque(d: Decor): void {
 let gel: ((on: boolean) => void) | null = null;
 /** Monde de Noël : l'eau des fontaines prise en glace, nappes et houle arrêtées. */
 export const geler = (on: boolean) => gel?.(on);
+let arcEnCiel: ((on: boolean) => void) | null = null;
+/** Nuit du festival : l'eau des fontaines aux couleurs de l'arc-en-ciel (nappes rayées, bassins et embruns qui changent de teinte). */
+export const eauNuit = (on: boolean) => arcEnCiel?.(on);
 /** (B114, T115) L'eau des bassins : couleur, rugosité et part du reflet du ciel (`sol.test.ts`). */
 export const EAU_BASSIN = { couleur: 0x44724f, rugosite: 0.24, reflet: 0.68 };
 
@@ -93,9 +96,21 @@ export function fontaines(d: Decor): void {
   spray.frustumCulled = false; scene.add(spray);
   const libre = water.color.clone(), rugosite = water.roughness, opacite = water.opacity, houle = water.normalScale.x, nappes = d.scene.children[d.scene.children.indexOf(spray) - 1] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>, nap = nappes.material.color.clone();
   gel = on => { spray.visible = !on; water.color.set(on ? 0x9fc6dc : libre); water.roughness = on ? 0.22 : rugosite; water.opacity = on ? 1 : opacite; water.normalScale.setScalar(on ? 0.05 : houle); nappes.material.color.set(on ? 0xb8dcf2 : nap); };
+  // Nuit : aucun programme ni texture de plus. La nappe est repeinte rayée d'arc-en-ciel sur sa propre toile, l'eau garde sa
+  // matière (seule sa lueur propre, `emissive`, toujours lue par le programme, change de teinte), les embruns leur couleur.
+  const embruns = spray.material.color.clone(); let nuit = false;
+  arcEnCiel = on => {
+    if (on === nuit) return;
+    nuit = on; peindreNappe(fall, on); nappes.material.color.set(on ? 0xffffff : nap);
+    if (!on) { water.emissive.setScalar(0); spray.material.color.copy(embruns); fall.offset.x = 0; }
+  };
   d.maj.push(t => {
     if (!spray.visible) return;   // gelées : ni houle, ni chute, ni embruns
     waves.offset.set(t * 0.05, t * 0.035); fall.offset.y = (t * 0.9) % 1;
+    if (nuit) {   // les bandes tournent lentement autour des vasques ; bassins et embruns parcourent le cercle des teintes
+      fall.offset.x = (t * 0.04) % 1;
+      water.emissive.setHSL((t * 0.05) % 1, 1, 0.3); spray.material.color.setHSL((t * 0.05 + 0.5) % 1, 1, 0.72);
+    }
     // Embruns : gouttes sur des paraboles, recyclées en boucle ; brume qui monte et s'étale au pied de la nappe basse
     let n = 0; const sp = (x: number, y: number, z: number) => { sprayPos[n++] = x; sprayPos[n++] = y; sprayPos[n++] = z; };
     for (const f of fountains) {

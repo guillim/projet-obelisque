@@ -1,9 +1,9 @@
 // T64c : pièces du festival de la place de nuit. Posées sur la demi-place, hors des voies, du concert, des ballons, des départs,
 // du chantier et des cabines, sans toucher aucun solide du décor ; le manège passe au-dessus des têtes ; mouvements bornés.
 import { describe, expect, it } from 'vitest';
-import { BOUCLES, cerclesFestival, chaises, FINALE, flamme, flammeBouche, longueurBoucle, MANEGE, ondule, PIECES_FESTIVAL, posVelo, surBoucle, VELOS } from '@shared/festival';
+import { abscisseAllumeur, ALLUMEURS, BOUCLES, cerclesFestival, LONGUEUR_ROUTE, procheRoute, surRoute, chaises, FINALE, flamme, flammeBouche, longueurBoucle, MANEGE, ondule, PIECES_FESTIVAL, posVelo, surBoucle, VELOS } from '@shared/festival';
 import { staticGap, BALLOON_SPOTS, CHANTIERS, LANES, laneDist, START_LINE, STATICS, surfaceAt } from '@shared/world';
-import { STAGE } from '@shared/concert';
+import { makeCrowd, STAGE } from '@shared/concert';
 import { CAR_SPAWNS } from '@shared/proto';
 import { CABINES } from '@shared/passage';
 import { makeWalker, stepWalker, WALKER_R } from '@shared/walker';
@@ -99,4 +99,22 @@ describe('festival de nuit : vélos lumineux', () => {
       for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) if (VELOS[i].b === VELOS[j].b) expect(Math.hypot(p[i].x - p[j].x, p[i].y - p[j].y)).toBeGreaterThan(0.9);
     }
   });
+  it('allumeurs : le chemin évite solides, pièces, vélos, voies et foule du concert ; va-et-vient sans saut', () => {
+    const L = LONGUEUR_ROUTE, foule = makeCrowd().box; let prev = surRoute(0);
+    for (let s = 0.5; s <= 2 * L; s += 0.5) {
+      const p = surRoute(s);
+      if (!(Math.hypot(p.x - prev.x, p.y - prev.y) < 0.6)) expect(Math.hypot(p.x - prev.x, p.y - prev.y)).toBeLessThan(0.6);
+      prev = p;
+      if (s > L) continue;
+      for (const st of STATICS) if (!(ecart(p.x, p.y, st) > 0.9)) expect(ecart(p.x, p.y, st)).toBeGreaterThan(0.9);   // palanche de 2,4 m : 1,2 m de part et d'autre
+      for (const c of C) if (!(Math.hypot(p.x - c.x, p.y - c.y) - c.r > 1.5)) expect(Math.hypot(p.x - c.x, p.y - c.y) - c.r).toBeGreaterThan(1.5);
+      for (const l of LANES) if (!(laneDist(l, p.x, p.y) > 2.5)) expect(laneDist(l, p.x, p.y)).toBeGreaterThan(2.5);
+      for (let b = 0; b < BOUCLES.length; b++) for (let u = 0; u < longueurBoucle(b); u += 1) { const q = surBoucle(b, u); if (!(Math.hypot(q.x - p.x, q.y - p.y) > 2.5)) expect(Math.hypot(q.x - p.x, q.y - p.y)).toBeGreaterThan(2.5); }
+      expect(p.x < foule[0] - 3 || p.x > foule[1] + 3 || p.y < foule[2] - 3 || p.y > foule[3] + 3).toBe(true);
+    }
+    // le meneur passe au plus près de chaque lampe du chemin dans l'ordre de la marche, et la file part déjà sur le chemin
+    expect(abscisseAllumeur(ALLUMEURS.n - 1, 0)).toBe(0);
+    expect(procheRoute(59, -40).d).toBeLessThan(0.01);   // sur le chemin, à l'abscisse de la marche
+  });
 });
+
