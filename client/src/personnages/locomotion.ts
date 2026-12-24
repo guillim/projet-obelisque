@@ -18,6 +18,9 @@ const ALLURE_BAS = 0.22;
 // RATT foulée/s tant que la marche domine, 1,7 quand elle s'efface (à 1,7 d'emblée, le pied qui finissait son pas allait deux fois plus
 // vite qu'en marchant)
 const RATT = 0.8, MOVE_BAS = 0.45;
+// T245 (B513) : arrivé dans une étreinte (Pose.hug), la marche s'efface plus vite, une fois le rapprochement fini (Ctx.calin de
+// 0,85 à 0,95 : 0,21 à 0,33 s) : part de marche en MOVE_CALIN s, sur la vitesse vraie, cycle à RATT_ARRET ; les pieds, posés en arc par pieds.ts, trouvent leur place définitive.
+const RATT_ARRET = 1.7, MOVE_CALIN = 0.2;
 // Démarche propre à chacun (T77) : tirages stables par personne, pour qu'un groupe ne marche jamais au pas. Longueur du pas (± 5 %, donc la
 // cadence), ampleur du balancier des bras, torsion des épaules, roulis du buste, buste plus ou moins penché, bras plus ou moins écartés
 // (vers l'extérieur seulement : la main ne doit pas entrer dans la hanche).
@@ -42,6 +45,7 @@ export const locomotion: FabriqueCouche = k => {
   // Maintiens à l'arrêt (T73) : qui se tient comment et le passage d'un maintien à l'autre, dans maintiens.ts
   const maintiens = creerMaintiens(n, mix, Q);
   return {
+    etat: [dem, libre, a1, a2, mv, cyc, spd, lx, ly, lh, yawR, acl, ...maintiens.etat],
     debug(i, cycle) { cyc[i] = cycle; libre[i] = 0; },
     foulee: i => cyc[i],
     etapes: [
@@ -68,10 +72,10 @@ export const locomotion: FabriqueCouche = k => {
         wW = 1 - u1; wJ = u1 * (1 - u2); wR = u1 * u2; // T220 (B300) : à l'échelle du corps dessiné dans le sens de la marche (ex) ; sans tirage pour quelqu'un des foules (son corps de foule n'en a pas)
         const stride = (vW * WALK.dur * wW + vJ * JOG.dur * wJ + vR * RUN.dur * wR) * c.ex;
         cyc[i] = ((cyc[i] + dist / (stride * (1 + (q.propre === undefined ? PAS * dem[i * 6] * wW : 0)))) % 1 + 1) % 1;
-        const move = c.move = mv[i] = Math.max(c.fresh ? 0 : mv[i] - dt / MOVE_BAS, sstep(0.08, 0.5 * vW, sp));
+        const k = q.hug ? sstep(0.85, 0.95, c.calin) : 0, move = c.move = mv[i] = Math.max(c.fresh ? 0 : mv[i] - dt / (MOVE_BAS + (MOVE_CALIN - MOVE_BAS) * k), sstep(0.08, 0.5 * vW, sp - Math.max(0, sp - q.speed) * k));
         // Arrêt : le pas en cours se termine jusqu'aux pieds côte à côte (phases STEP_REST du cycle) au lieu de glisser vers l'attente,
         // et le départ suivant part de là, d'un vrai premier pas. Seulement en ralentissant ou à l'arrêt, sous l'allure de marche.
-        if (move < 1 && q.speed < sp - 0.02 || q.speed < 0.05) { const cc = cyc[i], tg = cc <= STEP_REST[0] ? STEP_REST[0] : cc <= STEP_REST[1] ? STEP_REST[1] : STEP_REST[0] + 1; cyc[i] = (cc + Math.min(tg - cc, dt * (RATT + (1.7 - RATT) * (1 - move)))) % 1; }
+        if (move < 1 && q.speed < sp - 0.02 || q.speed < 0.05) { const cc = cyc[i], tg = cc <= STEP_REST[0] ? STEP_REST[0] : cc <= STEP_REST[1] ? STEP_REST[1] : STEP_REST[0] + 1; cyc[i] = (cc + Math.min(tg - cc, dt * (RATT + (RATT_ARRET - RATT) * Math.max(k, 1 - move)))) % 1; }
       } },
       { ordre: ORDRE.BASE, run(c) {
         const { i, q, sol, move } = c;

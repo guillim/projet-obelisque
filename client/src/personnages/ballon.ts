@@ -13,6 +13,7 @@ export const ballon: FabriqueCouche = k => {
     return { uL: arc(B.upperarm_l, B.lowerarm_l, 0.06, 1, -sl * 0.26), fL: arc(B.lowerarm_l, B.hand_l, 0.08, 1, -sl * 0.08), uR: arc(B.upperarm_r, B.lowerarm_r, 0.06, 1, -sr * 0.26), fR: arc(B.lowerarm_r, B.hand_r, 0.08, 1, -sr * 0.12) };
   });
   return {
+    etat: [hangA],
     etapes: [
       { ordre: ORDRE.LISSAGE, run(c) { const { i, q } = c; hangA[i] += ((q.hang ?? 0) - hangA[i]) * c.ease(5); c.pendu = hangA[i]; } },
       { ordre: ORDRE.BALLON, run(c) {

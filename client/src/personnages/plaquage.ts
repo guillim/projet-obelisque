@@ -15,6 +15,7 @@ export const plaquage: FabriqueCouche = k => {
   const { Q, mix } = k, { acc, ab } = mix;
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
   return {
+    etat: [],
     etapes: [{ ordre: ORDRE.PRISE, run(c) {
       const { q, t } = c;
       const duo = c.duo = (q.act === ACT_DUO_A || q.act === ACT_DUO_B) && q.ax !== undefined && (q.actT ?? -1) >= 0;

@@ -4912,6 +4912,25 @@ Revue du 24 déc., points 4, 7 et 8 : boîtes plates d'une seule couleur vues à
 - **Essais** : `client/test/t252.test.ts` (9 essais) ; six mutations d'une ligne vues rouges (verre sans dégradé, ombre à 1, lumières toujours dessinées, carte de la tour déplacée de 200 m, faces non tournées vers l'extérieur, panneau sans creux).
 - **Non fait** : partie 3 du brief (pierre de nuit en dégradé, sapin et pelouses de Noël : B534). **Faible** : contenu des chantiers derrière les grilles, mini-pelle intacte, autocar et camionnette encore simples (B535), gain léger sur la voiture-son à la caméra du jeu.
 - **Non vérifié** : temps d'image, tout essai de rendu (`regression`, `lointain`, `mobilier`, `ouvertures`, `nuit`, `noel`, `demarrage`), le paquet photo sur les piédestaux, le mouvement (captures fixes et une marche de huit images), un iPhone. Planches : `planches/T252/` du dossier de session.
+## T245 — finitions des personnes, second lot du carnet (24 déc., builder-visual, branche `t245-personnes-finitions`)
+
+- **Fait** : B540, B521, B511, un commit chacun. **Non commencé** : B176, B365 (mains), B163. **B513** : cause cherchée, puis réglé en dernière passe (plus bas).
+- **B540** : ombre au sol des gens des foules pleine jusqu'à 44 m, éteinte à 60 m (avant : 16 et 28 m), silhouettes comprises, dans le même appel de dessin. Quatre vues à la caméra du jeu (667 × 297, rapport 2, `origin/main` def06559 → branche) : appels 123, 89, 138, 113, égaux ; triangles 273 299 → 273 351, 241 787 → 241 833, 268 181 → 268 227, 217 877 → 217 927 ; taches 41 → 67, 45 → 68, 41 → 64, 41 → 66 ; pixels de taches 2 567 → 3 431, 1 547 → 3 171, 1 825 → 3 046, 5 445 → 6 990, soit 0,11 à 0,20 % de l'image en plus (0,30 % sur la pire vue trouvée par la revue). Aucune erreur de page.
+- **B521** : chaque couche de pose déclare son état (`Couche.etat`) ; `people.reprend(de, vers)` le copie d'une place à l'autre, sans allocation, quand `concertView.sortir` prend quelqu'un qui tient une place de détail. Première image, 11 personnes, trois gestes, six instants : bassin 4,4 à 12,4 cm avant, 0,5 à 1,7 après ; main 11 à 34 cm avant, 0,6 à 2,7 après (5,3 pour un câlin).
+- **B511** : le déplacement total de `sep` est plafonné à 5 cm par pas plus l'allure. Premier essai, plafond corps par corps : deux voisins s'additionnaient (10,7 cm en un pas) ; le plafond porte sur la somme. Chiffres avant et après : `docs/domaines/comportements.md`. Empreintes relevées exprès (graine 0 dès 70 s, graine 1 à 100 s ; graine 2 inchangée) ; avec l'ancien `peds.ts`, les anciennes repassent.
+- **B513, cause** : image par image sur trois paires, le genou plié est celui d'un pied encore en l'air, dernier pas de rattrapage posé entre 1,1 et 1,2 s, alors que l'étreinte est jugée posée dès 0,9 s. La main la plus rapide passe à 0,18 s, quand les bras se ferment.
+- **Page** : 3 350 352 → 3 351 230 octets (+ 878), même base.
+- **Essais** : `t220-bascule.test.ts` (ombre), `t245-reprise.test.ts`, `t245-ecart.test.ts` (3 des 4 cas rouges sur l'ancien code ; le quatrième garde qu'on ne traverse personne en courant).
+- **Non vérifié** : temps d'image ; tout essai de rendu (`regression`, `t80`, `demarrage`, `calin`, `concert`, `perf`, `ab`, `multi`) ; B521 pour qui est encore dessiné en corps de foule ; un iPhone.
+
+**Dernière passe, après la revue (24 déc.).**
+- **B511, régression corrigée** : le plafond ne comptait que l'allure de qui est poussé ; un coureur traversait donc quelqu'un d'arrêté à la file. Il compte aussi la vitesse à laquelle l'autre arrive, sauf un corps projeté ou couché (31,8 cm en un pas sinon). Distances minimales égales à celles de `main` dans les 36 cas joués. Empreintes : seule la graine 0 a encore bougé, de 70 à 100 s, pour cela seul.
+- **B521 depuis un corps de foule** : la première pose est la marche entière que joue ce corps, sans téléphone levé. Pire main 103 → 8,3 cm. Sans le paquet, 12 à 13 cm restent : ce sont d'autres os, l'écart existe déjà à l'arrêt.
+- **Public du concert** : 73 ombres pour 150 spectateurs ; toutes ensemble, elles s'empilaient jusqu'à 8 fois (presque noir) et repeignaient jusqu'à 8 % d'image de plus.
+- **Essai de reprise** : un tableau retiré à la fois, 137 essais. 59 retraits ne se voyaient sur aucun os, dont `tenu` de `chute` : la scène précédente laissait les mêmes angles sur la place d'arrivée (ordre des scènes changé). Pour les autres, un contrôle de la liste elle-même : tout tableau rangé par personne y figure, ou a sa raison dans l'essai.
+- **B513** : effacer la marche dès la première image cassait la sortie de foule de B521 (bassin 2,7 cm pour 2) et faisait sauter un pied quand on arrivait en marchant ; le raccourci n'agit donc qu'une fois le rapprochement fini. `HUG_RATE` 2,5 ouvrait les paumes, 3 dépassait la borne des mains.
+- **Page** : 3 350 366 (`main` b5ef6518) → 3 351 994 octets (+ 1 628), pour toute la tâche.
+- **Non vérifié** : temps d'image ; tout essai de rendu, `calin --paquet` compris ; `multi` ; un iPhone.
 
 ## T254 — pierre de nuit en relief ; jardins, sapin et car de Noël (24 déc., builder-visual, branche `t254-pierre-nuit` depuis l'intégration eeb7bcb)
 

@@ -36,6 +36,7 @@ export const selfie: FabriqueCouche = k => {
   const holdA = new Float32Array(n), selA = new Float32Array(n), selL = new Float32Array(n), hudA = new Float32Array(n);
   const q0 = parProfil(rest, brasTenu), qSel = parProfil(rest, brasSelfie);
   return {
+    etat: [holdA, selA, selL, hudA],
     etapes: [
       { ordre: ORDRE.LISSAGE, run(c) {
         const { i, q } = c;

@@ -41,7 +41,8 @@ function corps(i: number): Corps {
 /** Caméra du jeu à d m de la personne i, du côté `cote` (0 : devant elle, le long de sa marche). */
 function camera(i: number, d: number, cap: number): void { const x = specX(c, i), y = specY(c, i); cam.position.set(x + d * Math.cos(cap), 2.9, -(y + d * Math.sin(cap))); cam.lookAt(x, 1.2, -y); cam.updateMatrixWorld(); }
 let t = 100;
-const image = (i: number, d: number, cap: number, pas = 1) => { for (let k = 0; k < pas; k++) { stepAmbient(c, 1 / 60); t += 1 / 60; } camera(i, d, cap); vue.update(t, cam, 0, t); return corps(i); };
+const avance = (i: number, d: number, cap: number, pas = 1) => { for (let k = 0; k < pas; k++) { stepAmbient(c, 1 / 60); t += 1 / 60; } camera(i, d, cap); vue.update(t, cam, 0, t); };
+const image = (i: number, d: number, cap: number, pas = 1) => { avance(i, d, cap, pas); return corps(i); };
 const saut = (a: Corps, z: Corps) => a.p.map((p, k) => p.clone().sub(a.p[0]).distanceTo(z.p[k].clone().sub(z.p[0])));
 /** Glissement au sol (m) d'une image à l'autre : l'os le plus immobile des deux pieds (cheville ou avant). */
 const glisse = (a: Corps, z: Corps) => Math.min(...[4, 5, 6, 7].map(q => Math.hypot(a.p[q].x - z.p[q].x, a.p[q].z - z.p[q].z)));
@@ -79,12 +80,13 @@ describe('changement de corps d\'un marcheur (B390, B300)', () => {
     let i = c.n0; const seul = (j: number) => { for (let k = 0; k < c.n; k++) if (k !== j && Math.hypot(specX(c, k) - specX(c, j), specY(c, k) - specY(c, j)) < 5) return false; return true; };
     while (i < c.n && (c.amb.kind[i] === 1 || !seul(i))) i++;
     expect(i).toBeLessThan(c.n);
-    // longueur de sa tache (la plus proche de ses pieds), de 16,8 à 30 m, un pas de 5 cm par image
-    for (let d = 16.8; d < 30; d += 0.05) { image(i, d, c.h[i]); b.P.commit(cam.position.x, cam.position.z, cam); let q = 0;
+    // longueur de sa tache (la plus proche de ses pieds), de 16,8 à 64 m, un pas de 18 cm par image
+    for (let d = 16.8; d < 64; d += 0.18) { avance(i, d, c.h[i]); b.P.commit(cam.position.x, cam.position.z, cam); let q = 0;
       for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, I); if (Math.hypot(I.elements[12] - specX(c, i), I.elements[14] + specY(c, i)) < 2.5) q = Math.max(q, Math.hypot(I.elements[0], I.elements[2])); } l.push(q); }
     const pas = Math.max(...l.map((v, k) => k ? Math.abs(v - l[k - 1]) : 0));
     console.log(`B390 ombre : de ${l[0].toFixed(2)} à ${l[l.length - 1].toFixed(2)} m, au plus ${(100 * pas).toFixed(1)} cm par image`);
-    juge(() => { expect(l[0]).toBeGreaterThan(1.2); expect(l[l.length - 1]).toBe(0); expect(pas).toBeLessThan(0.05); });
+    // T245 (B540) : entière jusqu'à 43 m, encore là quand le corps de foule devient une silhouette (46 à 56 m), nulle à 60 m
+    juge(() => { expect(l[0]).toBeGreaterThan(2.9); expect(Math.min(...l.slice(0, Math.floor((43 - 16.8) / 0.18)))).toBeGreaterThan(l[0] - 1e-4); expect(l[Math.floor((55 - 16.8) / 0.18)]).toBeGreaterThan(0.8); expect(l[l.length - 1]).toBe(0); expect(pas).toBeLessThan(0.05); });
   });
   it('même longueur de pas des deux côtés, pied d\'appui immobile', () => {
     const ecarts: number[] = []; let n = 0; const glisse = { complet: [] as number[], foule: [] as number[] };

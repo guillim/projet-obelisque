@@ -64,6 +64,8 @@ export function creerMaintiens(n: number, mix: Melange, Q: THREE.Quaternion[]) {
   const ta = new Float32Array(n).fill(-1), tb = new Float32Array(n).fill(-1), seul = new Uint8Array(n);
   const img = (cl: Clip, f: number, it: number) => f >= 0 ? f * cl.n : it / cl.dur * cl.n;
   return {
+    /** état par personne (couche.ts, `etat`) */
+    etat: [de, vers, u, still, ga, ta, tb, seul],
     /** Étape BASE : avance le passage de la personne et ajoute ses clips au mélange avec le poids w0 (part « debout »). */
     base(c: Ctx, w0: number, boucle: boolean) {
       const { i, q, dt, move, sol } = c, cle = q.cle ?? i, tm = q.heure ?? c.t, debout = move < 0.15 && sol === 0;

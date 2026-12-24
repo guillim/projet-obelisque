@@ -22,7 +22,7 @@ import { JEAN, HAUTS, BAS } from './tenues';
 import { basPlace, coiffurePlace, hautPlace } from './sosies';
 import { splitPlanes, patch, crowdMat, texturerFoule, matFondu, suivreLumiere, ombreRecue, SKIN_LIGHT } from './materiaux';
 import { cartesAttente, matProche, profondeurProche, type CartesProche, type Proche } from './proches';
-import { ORDRE, type Ctx, type Etape, type Noyau, type Pose } from './couche';
+import { ORDRE, type Ctx, type Etape, type Etat, type Noyau, type Pose } from './couche';
 import { COUCHES } from './registre';
 import { YCC_GLSL } from '../ycc';
 import { envoyerLignes } from './envoi';
@@ -39,6 +39,8 @@ export interface CrowdMesh {
    *  (x, y) au sol à la hauteur g ; cap h ; boucle et avancement (0..1) ; tenue : TENUE nombres lus dans ten à partir de o
    *  (foule.ts). Appeler du plus proche au plus loin. */
   add(slot: number, tier: number, x: number, y: number, g: number, h: number, loop: number, phase: number, ten: Float32Array, o: number, /** ombre au sol : 0 aucune, 1 entière, entre les deux raccourcie vers les pieds (T220) */ tache?: number): void;
+  /** Ombre au sol seule (T245 : celle des silhouettes) ; k comme `tache` de add(). */
+  ombre(x: number, y: number, g: number, k: number): void;
   /** T241 : point tenu dans la main droite et yeux (monde du rendu) de la personne que add() dessine avec les mêmes nombres. */
   main(slot: number, x: number, y: number, g: number, h: number, loop: number, phase: number, ten: Float32Array, o: number, out: THREE.Vector3, yeux: THREE.Vector3): void;
   /** T155 : la même personne en silhouette lointaine (silhouettes.ts) ; cycle de marche de 0 à 1, négatif à l'arrêt. */
@@ -82,6 +84,9 @@ export interface People {
   crepeCachee(i: number): number;
   /** Cap du corps tel qu'il est dessiné (rad) à la dernière pose de la personne i : il suit celui de la simulation avec un court retard (cap.ts, T99) ; tout objet tenu en main s'oriente avec lui. */
   cap(i: number): number;
+  /** T245 (B521) : la place `vers`, déjà habillée comme `de` (look), continue la personne que `de` montrait, allures lissées, pieds tenus et
+   *  gestes en cours compris : sa prochaine pose s'enchaîne comme si c'était la même place. Aucune allocation. */
+  reprend(de: number, vers: number): void;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
   probe(i: number): Float32Array;
   /** T171 (B181) : place de chaque promeneur dans la garde-robe (sosies.ts), donnée une fois à la création du jeu, avant la première
@@ -443,6 +448,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
 
   const etapes = [...couches.flatMap(k => k.etapes), ...coeur].sort((a, b) => a.ordre - b.ordre);
   const nE = etapes.length;
+  // T245 (B521) : tout l'état d'une personne d'une image à l'autre, couches et cœur ; l'apparence (look) n'en est pas
+  const etats: Etat[] = [...couches.flatMap(k => k.etat), exw, gaze, nextBlink, lastT, snap, vis, px, pz, ph_, prio, gy, couche, lf, crowd, wasNear, wasFar, accK, accFin, capR, couvert, mats];
 
   // Foule du concert (T24) : matrices des os d'une image de boucle pour le profil pf, dans le repère de la personne (avant +x),
   // pieds posés au sol comme dans pose() ; écrites dans out à partir de off (même disposition qu'une ligne de la texture des os).
@@ -523,6 +530,9 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     drawn() { let k = 0; for (const pm of meshes) for (const m of pm) k += m.im.count; return k; },
     debug(i, cycle, up) { snap[i] = 1; for (const k of couches) k.debug?.(i, cycle, up); },
     entree(i, cycle) { snap[i] = 1; if (cycle !== undefined) for (const k of couches) k.debug?.(i, cycle); },
+    reprend(de, vers) {
+      for (const a of etats) { const w = a.length / n; a.copyWithin(vers * w, de * w, (de + 1) * w); }
+    },
     cap: i => capR[i],
     foulee(i) { for (const k of couches) if (k.foulee) return k.foulee(i); return 0; },
     crepeCachee(i) { for (const k of couches) if (k.crepeCachee) return k.crepeCachee(i); return 0; },
@@ -636,7 +646,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         [m.im, ...(m.plus ?? [])].forEach((im, j) => { if (im.material !== m.paire[j][t]) im.material = m.paire[j][t]; });
         if (m.im.count) m.fondu.needsUpdate = true; }
       for (const pm of meshes) for (const m of pm) { if (m.im.count) { envoyerLignes(m.bones, m.im.count, ROW); m.shirt.needsUpdate = true; if (m.ex) m.ex.needsUpdate = true; if (m.bas) m.bas.needsUpdate = true; if (m.chev) m.chev.needsUpdate = true; } if (m.plus) for (const e of m.plus) e.count = m.im.count; }
-      for (let k = 0; k < crowdBlobs; k++) { shadow.instanceMatrix.array.set(crowdBlob.subarray(k * 16, k * 16 + 16), ns * 16); tuile.array[ns++] = TACHE.CORPS; }   // foule du concert
+      // foules : recopiées nombre par nombre (T245 : une vue du tableau par tache créait un objet par personne et par image)
+      { const m = shadow.instanceMatrix.array, n0 = ns * 16; for (let k = crowdBlobs * 16 - 1; k >= 0; k--) m[n0 + k] = crowdBlob[k]; for (let k = 0; k < crowdBlobs; k++) tuile.array[ns++] = TACHE.CORPS; }
       shadow.count = ns; shadow.instanceMatrix.needsUpdate = tuile.needsUpdate = true;
     },
     modelePret(rang) { return parRang[rang] !== undefined; },
@@ -731,8 +742,9 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           M.makeRotationY(h).scale(V3.set(ten[o + 11], ten[o + 10], ten[o + 11])).setPosition(x, g, -y); m.im.setMatrixAt(k, M);
           m.row.setXY(k, slot * par + image(l, phase), motifDe(graineTenue(ten, o))); m.shirt.setXYZ(k, ten[o], ten[o + 1], ten[o + 2]); m.bas.setXYZ(k, ten[o + 3], ten[o + 4], ten[o + 5]); m.chev.setXYZW(k, ten[o + 6], ten[o + 7], ten[o + 8], ten[o + 9]);
           // ombre au sol, allongée à l'opposé du soleil (T36) : premiers rangs du concert, deux premiers niveaux de la foule d'ambiance (T39) (plus loin, le sol entre des gens serrés ne se voit plus)
-          if (tache > 0) { const lt = LB * tache, o1 = lt / 2 - CORPS_MARGE * tache; MB.makeRotationY(OMBRE_CAP).scale(SB.set(lt, 1, 0.62 * (0.4 + 0.6 * tache))).setPosition(x + SH.dx * o1, g, -y - SH.dy * o1); MB.toArray(crowdBlob, crowdBlobs++ * 16); }
+          if (tache > 0) this.ombre(x, y, g, tache);
         },
+        ombre(x, y, g, k) { const lt = LB * k, o1 = lt / 2 - CORPS_MARGE * k; MB.makeRotationY(OMBRE_CAP).scale(SB.set(lt, 1, 0.62 * (0.4 + 0.6 * k))).setPosition(x + SH.dx * o1, g, -y - SH.dy * o1); MB.toArray(crowdBlob, crowdBlobs++ * 16); },
         end(visible) {
           for (const m of ms) {
             m.im.count = visible ? m.k : 0; if (!m.im.count) continue;
