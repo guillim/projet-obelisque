@@ -23,6 +23,10 @@ const K_AIR = 1.6, V_CHUTE = 2.6;                       // feuille morte : frein
 export const ROUE_M = 8;
 const K_ROULE = 0.55, V_BASCULE = 0.45, R_ROUE = 0.2;   // enjoliveur : ralentissement (1/s), vitesse où il se couche (m/s), rayon (m)
 const BONDS = 0, FEUILLE = 1, ROULE = 2;
+// B141 : un débris posé, poussé par une personne ou une voiture, glisse : modes 3 (à plat), 4 (retourné), 5 (roue couchée).
+// Il repart de sa pose exacte : aPos = sa place, aPos.y = son tour sur lui-même (roue), aVel = (vitesse, lacet de départ, vitesse).
+const POUSSE = 3, K_POUSSE = 6, VIRE = 3, REPOS_S = 1.2;
+const PAR_PAS = 8;                                      // débris poussés ou essayés par pas, toutes personnes et voitures confondues
 const ENJOLIVEUR = 0, BAGUETTE = 1, PANNEAU = 2, LAMBEAU = 3, RETRO = 4, GOMME = 5, ROUE = 6;
 const FONDU = 1.5;                                      // s : disparition en fin de vie
 // Places gardées libres pour les deux prochains chocs (le plus gros jet : 200 éclats, 6 pièces). Une place en vie n'est jamais réécrite,
@@ -47,6 +51,11 @@ export interface Debris {
   /** Pneu qui éclate : lanières et miettes de gomme. */
   pneu(x: number, y: number, nx: number, ny: number, ux: number, uy: number, now: number): void;
   update(now: number): void;
+  /** Quelque chose qui bouge (vitesse (ux, uy)) passe sur les débris posés : un disque de rayon r, étiré de ±e le long du cap h.
+   *  Ceux qu'il couvre sont écartés, jamais dans le décor ni à travers lui ; au plus `PAR_PAS` entre deux appels de `nouveauPas`. */
+  pousse(x: number, y: number, h: number, e: number, r: number, ux: number, uy: number, now: number): void;
+  /** À chaque pas : remet le compte à zéro et relève où sont les débris ; faux s'il n'y en a aucun (rien à pousser). */
+  nouveauPas(now: number): boolean;
   /** Branche ce qui, à chaque jet, donne les voitures à l'arrêt et les personnes debout. */
   obstacles(f: Corps): void;
   /** Pour les tests : débris en vie, maillages dessinés, points de repos des débris en vie [x, y, secondes qu'il leur reste] ;
@@ -106,7 +115,7 @@ export function buildDebris(scene: THREE.Scene): Debris {
 attribute vec3 aPos; attribute vec3 aVel; attribute vec4 aVie; attribute vec4 aGenre; attribute vec3 aCoul;
 attribute float aForme; attribute float aPeint; attribute vec3 aTeinte;
 varying vec3 vCol; varying float vFond;
-const float G = ${G.toFixed(1)}, REB = ${REB}, FROT = ${FROT}, GLISSE = ${GLISSE.toFixed(1)}, K_AIR = ${K_AIR}, V_CHUTE = ${V_CHUTE}, K_ROULE = ${K_ROULE};
+const float G = ${G.toFixed(1)}, REB = ${REB}, FROT = ${FROT}, GLISSE = ${GLISSE.toFixed(1)}, K_AIR = ${K_AIR}, V_CHUTE = ${V_CHUTE}, K_ROULE = ${K_ROULE}, K_POUSSE = ${K_POUSSE.toFixed(1)}, VIRE = ${VIRE.toFixed(1)};
 const vec3 SOLEIL = vec3( ${soleil.map(v => v.toFixed(4)).join(', ')} );
 mat3 rotX( float a ) { float c = cos( a ), s = sin( a ); return mat3( 1.0, 0.0, 0.0, 0.0, c, s, 0.0, - s, c ); }
 mat3 rotY( float a ) { float c = cos( a ), s = sin( a ); return mat3( c, 0.0, - s, 0.0, 1.0, 0.0, s, 0.0, c ); }
@@ -138,6 +147,12 @@ void main() {
 		c.xz += aVel.xz * e + vec2( - dir.y, dir.x ) * 0.55 * sin( om * tt ) * w;
 		c.y = max( h0 + ( aVel.y + V_CHUTE ) * e - V_CHUTE * tt, 0.0 );
 		M = rotY( gr * 40.0 + 1.5 * e ) * rotX( 6.28318 * floor( 1.5 + gr ) * smoothstep( 0.0, 0.5 * T, tt ) + 0.9 * cos( om * tt ) * w );
+	} else if ( aGenre.y > 2.5 ) {                                                // poussé : glisse depuis sa pose de repos, en tournant un peu
+		float u = 1.0 - exp( - K_POUSSE * t ), an = aGenre.y > 3.5 && aGenre.y < 4.5 ? 3.14159 : 0.0;
+		c.xz += aVel.xz * u / K_POUSSE;
+		M = rotY( aVel.y + ( gr - 0.5 ) * VIRE * u );
+		M *= aGenre.y > 4.5 ? rotX( - 1.5708 ) * rotZ( aPos.y ) : rotX( an );
+		if ( aGenre.y < 4.5 ) brillant = aGenre.w;
 	} else {                                                                      // enjoliveur : roule sur un arc, ralentit, puis se couche
 		float T = aGenre.w, s = length( aVel.xz ) * ( 1.0 - exp( - K_ROULE * t ) ) / K_ROULE, cb = ( gr - 0.5 ) * 0.16;
 		cb = abs( cb ) < 0.01 ? 0.01 : cb;
@@ -233,7 +248,7 @@ void main() {
   mE.name = 'debris-eclats'; mG.name = 'debris-pieces';
   for (const m of [mE, mG]) { m.frustumCulled = false; m.visible = false; scene.add(m); }
 
-  const lots = [{ ...E, n: N_ECLATS, garde: GARDE_E, pn: 0, fin: -1, sale: false, mesh: mE, repos: new Float32Array(N_ECLATS * 2) }, { ...Gr, n: N_GROS, garde: GARDE_G, pn: 0, fin: -1, sale: false, mesh: mG, repos: new Float32Array(N_GROS * 2) }];
+  const lots = [{ ...E, n: N_ECLATS, garde: GARDE_E, pn: 0, fin: -1, sale: false, bas: Infinity, haut: 0, plage: { start: 0, count: 0 }, mesh: mE, repos: new Float32Array(N_ECLATS * 2) }, { ...Gr, n: N_GROS, garde: GARDE_G, pn: 0, fin: -1, sale: false, bas: Infinity, haut: 0, plage: { start: 0, count: 0 }, mesh: mG, repos: new Float32Array(N_GROS * 2) }];
   let epoch = NaN, refuses = 0, congedies = 0;
   const sec = (now: number) => { if (epoch !== epoch) epoch = now; return (now - epoch) / 1000; };
   const R = Math.random, col = new THREE.Color();
@@ -257,13 +272,37 @@ void main() {
   const rp = { x: 0, y: 0, T: 0 }, pas = { x: 0, y: 0 };
   let autour: Corps | null = null;
   // Au début de chaque jet : ce qui se tient là ; ce qui couvre le point du choc (les voitures qui se touchent) ne compte pas.
-  const releve = (x: number, y: number) => {
-    releverDecor(x, y);
-    nCorps = 0;
-    autour?.((cx, cy, r) => {
-      if (nCorps >= MAX_CORPS || (cx - x) ** 2 + (cy - y) ** 2 <= (r + 0.1) ** 2) return;
-      corps[nCorps * 3] = cx; corps[nCorps * 3 + 1] = cy; corps[nCorps * 3 + 2] = r; nCorps++;
-    });
+  let ox = 0, oy = 0, essais = 0, bx0 = 0, by0 = 0, bx1 = 0, by1 = 0;
+  const ajoute = (cx: number, cy: number, r: number) => {
+    if (nCorps >= MAX_CORPS || (cx - ox) ** 2 + (cy - oy) ** 2 <= (r + 0.1) ** 2) return;
+    corps[nCorps * 3] = cx; corps[nCorps * 3 + 1] = cy; corps[nCorps * 3 + 2] = r; nCorps++;
+  };
+  const releve = (x: number, y: number) => { releverDecor(x, y); nCorps = 0; ox = x; oy = y; autour?.(ajoute); };
+  // Pose d'un débris à la date t, relue dans son état de naissance par les formules du shader : sa place (x, y), son lacet a, son
+  // tour sur lui-même c, son mode de glissade et son reflet ; faux tant qu'il vole ou roule.
+  const pose = { x: 0, y: 0, a: 0, c: 0, mode: 0, brillant: 0 };
+  const posee = (d: Float32Array, o: number, t: number): boolean => {
+    const dt = t - d[o + 6], gr = d[o + 9], mode = d[o + 11], vx = d[o + 3], vz = d[o + 5];
+    pose.c = 0; pose.brillant = 0.25;
+    if (mode >= POUSSE) {
+      const u = 1 - Math.exp(-K_POUSSE * dt);
+      pose.x = d[o] + vx * u / K_POUSSE; pose.y = -(d[o + 2] + vz * u / K_POUSSE); pose.a = d[o + 4] + (gr - 0.5) * VIRE * u; pose.c = d[o + 1]; pose.mode = mode; pose.brillant = d[o + 13];
+    } else if (mode === BONDS) {
+      const vy = d[o + 4], vl = Math.sqrt(vy * vy + 2 * G * Math.max(d[o + 1] - d[o + 12], 0)), t1 = (vy + vl) / G, t2 = 2 * vl * REB / G, t3 = t2 * REB, vol = t1 + t2 + t3;
+      if (dt < vol + REPOS_S) return false;
+      const f = t1 + FROT * t2 + FROT * FROT * t3 + FROT ** 3 * (1 - Math.exp(-GLISSE * (dt - vol))) / GLISSE;
+      pose.x = d[o] + vx * f; pose.y = -(d[o + 2] + vz * f); pose.a = gr * 40 + 6; pose.mode = POUSSE + (Math.floor(1.5 + gr * 2.5) % 2); pose.brillant = d[o + 13];
+    } else if (mode === FEUILLE) {
+      if (dt < d[o + 13]) return false;
+      const e = (1 - Math.exp(-K_AIR * d[o + 13])) / K_AIR;
+      pose.x = d[o] + vx * e; pose.y = -(d[o + 2] + vz * e); pose.a = gr * 40 + 1.5 * e; pose.mode = POUSSE;
+    } else {
+      if (dt < Math.max(d[o + 13] + 0.7, 2)) return false;
+      const s = Math.hypot(vx, vz) * (1 - Math.exp(-K_ROULE * dt)) / K_ROULE, c0 = (gr - 0.5) * 0.16, cb = Math.abs(c0) < 0.01 ? 0.01 : c0, a0 = Math.atan2(vz, vx), lx = Math.sin(cb * s) / cb, lz = (1 - Math.cos(cb * s)) / cb;
+      pose.x = d[o] + Math.cos(a0) * lx - Math.sin(a0) * lz; pose.y = -(d[o + 2] + Math.sin(a0) * lx + Math.cos(a0) * lz);
+      pose.a = -a0 - cb * s; pose.c = -s / (R_ROUE * d[o + 8]); pose.mode = POUSSE + 2;
+    }
+    return true;
   };
   /** Le trajet au sol d'un débris jusqu'à son repos rp (l'enjoliveur décrit un arc : suivi en six cordes). */
   const trajetLibre = (mode: number, gr: number, x: number, y: number, vx: number, vy: number) => {
@@ -312,8 +351,72 @@ void main() {
       congedies++; lot.sale = true;
     }
   };
+  /** Le débris i du lot, posé et couvert, repart en glissant ; faux s'il n'a pas bougé. */
+  const chasse = (lot: typeof lots[number], i: number, t: number, x: number, y: number, ch: number, sh: number, e: number, r: number, ux: number, uy: number): boolean => {
+    const d = lot.data, o0 = i * lot.copies * PAS;
+    // déjà en train de glisser vers un endroit découvert : on le laisse faire
+    if (d[o0 + 11] >= POUSSE) { const rx = lot.repos[i * 2] - x, ry = lot.repos[i * 2 + 1] - y, k = Math.max(-e, Math.min(e, rx * ch + ry * sh)); if ((rx - ch * k) ** 2 + (ry - sh * k) ** 2 >= r * r) return false; }
+    if (!posee(d, o0, t)) return false;
+    // sa place par rapport à l'axe du corps qui pousse : il sort par le côté où il est, emporté un peu dans le sens de la marche
+    const k = Math.max(-e, Math.min(e, (pose.x - x) * ch + (pose.y - y) * sh)), px = pose.x - x - ch * k, py = pose.y - y - sh * k, dist = Math.hypot(px, py);
+    if (dist >= r) return false;
+    essais++;
+    const gr = d[o0 + 9], v = Math.hypot(ux, uy), cote = gr < 0.5 ? 1 : -1;
+    const nx = dist > 0.02 ? px / dist : -uy / v * cote, ny = dist > 0.02 ? py / dist : ux / v * cote;
+    const sort = r - dist + 0.12 + Math.min(0.5, v * 0.04) * gr;
+    // emporté dans le sens de la marche s'il est devant ; derrière, cela le ramènerait sous le corps
+    const avec = nx * ux + ny * uy < 0 ? 0 : Math.min(0.7, v * 0.07);
+    const sol = groundSmooth(pose.x, pose.y);
+    releve(pose.x, pose.y);
+    let dx = 0, dy = 0;
+    // à travers rien : d'abord de côté et vers l'avant, puis de côté seulement, sinon à mi-chemin, sinon il reste là
+    for (let essai = 0; ; essai++) {
+      const q = essai < 2 ? 1 : 0.5, a = essai ? 0 : avec / Math.max(v, 1e-6);
+      dx = nx * sort * q + ux * a; dy = ny * sort * q + uy * a;
+      if (voieLibre(pose.x, pose.y, pose.x + dx, pose.y + dy) && Math.abs(groundSmooth(pose.x + dx, pose.y + dy) - sol) < 0.02) break;
+      if (essai === 2) return false;
+    }
+    const fin = d[o0 + 6] + d[o0 + 7], debut = Math.min(t, uT.value);
+    for (let c = 0, o = o0; c < lot.copies; c++, o += PAS) {
+      d[o] = pose.x; d[o + 1] = pose.c; d[o + 2] = -pose.y; d[o + 3] = dx * K_POUSSE; d[o + 4] = pose.a; d[o + 5] = -dy * K_POUSSE;
+      d[o + 6] = debut; d[o + 7] = fin - debut; d[o + 11] = pose.mode; d[o + 13] = pose.brillant;
+    }
+    lot.repos[i * 2] = pose.x + dx; lot.repos[i * 2 + 1] = pose.y + dy;
+    lot.bas = Math.min(lot.bas, o0); lot.haut = Math.max(lot.haut, o0 + lot.copies * PAS);
+    return true;
+  };
   return {
     obstacles(f) { autour = f; },
+    nouveauPas(now) {
+      const t = sec(now); essais = 0; bx0 = by0 = Infinity; bx1 = by1 = -Infinity;
+      if (t >= lots[0].fin && t >= lots[1].fin) return false;
+      // le rectangle des débris en vie : une personne ou une voiture loin d'eux ne coûte qu'une comparaison
+      for (let l = 0; l < 2; l++) {
+        const lot = lots[l], n = Math.min(lot.n, lot.pn), d = lot.data;
+        for (let i = 0, o = 0; i < n; i++, o += lot.copies * PAS) {
+          if (t >= d[o + 6] + d[o + 7]) continue;
+          const x = lot.repos[i * 2], y = lot.repos[i * 2 + 1];
+          if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y;
+        }
+      }
+      return bx1 >= bx0;
+    },
+    pousse(x, y, h, e, r, ux, uy, now) {
+      const loin = e + r + 0.05;
+      if (x < bx0 - loin || x > bx1 + loin || y < by0 - loin || y > by1 + loin) return;
+      const t = sec(now), ch = Math.cos(h), sh = Math.sin(h), large = loin + 1;
+      for (let l = 0; l < 2 && essais < PAR_PAS; l++) {
+        const lot = lots[l]; if (t >= lot.fin) continue;
+        const n = Math.min(lot.n, lot.pn), d = lot.data;
+        for (let i = 0; i < n && essais < PAR_PAS; i++) {
+          // d'abord sa place d'arrivée (un tableau court), puis seulement son état
+          // (1 m de marge : une roue qui finit de rouler n'est pas encore à sa place d'arrivée)
+          if (Math.abs(lot.repos[i * 2] - x) > large || Math.abs(lot.repos[i * 2 + 1] - y) > large) continue;
+          const o = i * lot.copies * PAS; if (t >= d[o + 6] + d[o + 7]) continue;
+          chasse(lot, i, t, x, y, ch, sh, e, r, ux, uy);
+        }
+      }
+    },
     jet(x, y, nx, ny, ux, uy, v, niveau, teintes, now) {
       releve(x, y);
       const a = Math.max(0, Math.min(1, (v - 3) / 25)), tx = -ny, ty = nx, [le, lg] = lots;
@@ -378,7 +481,17 @@ void main() {
       const t = sec(now);
       if (t < uT.value - 0.5) for (const l of lots) { for (let o = 7; o < l.data.length; o += PAS) { l.data[o] = 0; l.data[o - 1] = -1e6; } l.fin = -1; l.sale = true; }   // horloge revenue en arrière (tests) : tout disparaît
       uT.value = t;
-      for (const l of lots) { l.mesh.visible = t < l.fin; if (l.sale) { l.sale = false; l.buf.needsUpdate = true; } }
+      for (const l of lots) {
+        l.mesh.visible = t < l.fin;
+        const r = l.buf.updateRanges;
+        if (l.sale) { r.length = 0; l.buf.needsUpdate = true; }
+        else if (l.haut > l.bas) {
+          // les poussées seules : l'envoi se limite aux places touchées (un seul objet, réutilisé)
+          if (r.length) { l.haut = Math.max(l.haut, r[0].start + r[0].count); l.bas = Math.min(l.bas, r[0].start); }
+          l.plage.start = l.bas; l.plage.count = l.haut - l.bas; r.length = 0; r.push(l.plage); l.buf.needsUpdate = true;
+        }
+        l.sale = false; l.bas = Infinity; l.haut = 0;
+      }
     },
     stats(now) {
       const t = sec(now), n = [0, 0], out: [number, number, number][] = [];

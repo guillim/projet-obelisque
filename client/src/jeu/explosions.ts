@@ -8,7 +8,7 @@ import { ai, AI_N, boomFx, cars, carSrc, crowdShown, debris, DT, fleet, fleetCol
 import { aloft, BAL_REACH_Z } from '@shared/balloon';
 import { APLAT_XY, batte, BRAISE, bride, casseDe, heurte, MOBILIER, OBST_CD, ROULE, rouePerdue, union, visible, VOITURE } from '@shared/dommages';
 import { BOOM_CAR_V, BOOM_HOLD, BOOM_HS_V, blastAt, BOOM_CD, boomDoublon, boomLibre, boomPair, CHOC, CHOC_HOLD, type Contact, contact, type Cote, cote, type Degats, EPAVE, estHS, gravite, HS_S, IMPACTS_HS, lacet, SECOUSSE_S, type Secousse, secousse, stepVrille, suitDegats, TONNEAU } from '@shared/explosion';
-import { CAR_OFF, ecartV, rayonV, type CarConfig, type CarState, DEFAULT_CAR, makeCar } from '@shared/car';
+import { CAR_OFF, ecartV, enHauteur, rayonV, type CarConfig, type CarState, DEFAULT_CAR, makeCar } from '@shared/car';
 import { CAR_SLOTS, MOTO_SLOT } from '@shared/proto';
 import { replaceDelay, retireAi } from '@shared/traffic';
 import { PARKED_OFF, PARKED_R } from '@shared/world';
@@ -37,6 +37,22 @@ debris.obstacles(ajoute => {
   if (mode === 'foot' && meBody.down === 0 && !aloft(meBody.fly)) ajoute(walker.x, walker.y, R_PERSONNE);
   for (const r of remotes) if (r.m === 0 && r.tilt <= 0.3 && r.fy <= BAL_REACH_Z) ajoute(r.x, r.y, R_PERSONNE);
 });
+// Débris posés (B141) : ce qui marche ou roule dessus les écarte. Moi, les voitures, les autres joueurs, les promeneurs : tous pareil.
+const BOUGE_V = 0.4, R_PIED = 0.45;                              // m/s : immobile, on ne pousse rien ; m
+function pousseVoiture(s: CarState, vx: number, vy: number): void {
+  if (!enHauteur(s) && vx * vx + vy * vy > BOUGE_V * BOUGE_V) debris.pousse(s.x, s.y, s.h, ecartV(s), rayonV(s), vx, vy, nowMs);
+}
+function poussePied(x: number, y: number, vx: number, vy: number): void {
+  if (vx * vx + vy * vy > BOUGE_V * BOUGE_V) debris.pousse(x, y, 0, 0, R_PIED, vx, vy, nowMs);
+}
+function ecarterDebris(): void {
+  if (!debris.nouveauPas(nowMs)) return;
+  if (mode === 'foot' && !aloft(meBody.fly)) poussePied(walker.x, walker.y, walker.vx, walker.vy);
+  for (let i = 0; i < cars.length; i++) { const c = cars[i]; pousseVoiture(c.s, c.remote ? c.rvx : c.s.vx, c.remote ? c.rvy : c.s.vy); }
+  for (let i = 0; i < AI_N; i++) if (ai[i].gone <= 0) pousseVoiture(ai[i].st, ai[i].st.vx, ai[i].st.vy);
+  for (let i = 0; i < remotes.length; i++) { const r = remotes[i]; if (r.m === 0 && r.fy <= BAL_REACH_Z) poussePied(r.x, r.y, r.vx ?? 0, r.vy ?? 0); }
+  for (let i = 0; i < PED_N; i++) if (shown(i) && !aloft(peds[i].fly)) poussePied(pedSt[i].x, pedSt[i].y, pedSt[i].vx, pedSt[i].vy);
+}
 const FUME_DE = 0.3, FUME_A = 1.3, FUME_PAS = 85;                // s, s, ms : après un choc moyen, le moteur fume de 0,3 à 1,3 s, une bouffée toutes les 85 ms
 const REPRISE = 0.25;                                         // s : fondu de la pose quittée quand un nouveau choc arrive en plein mouvement
 const until = new Map<number, number>();                      // fin du délai de chaque voiture (s)
@@ -236,6 +252,7 @@ export function aSaPlace(i: number): void {
   Object.assign(c.s, makeCar(x, y, h, i === MOTO_SLOT)); c.tour = null; c.patine.on = false; c.patine.k = c.patine.w = c.drift.q = c.drift.t = c.cabre.a = c.cabre.w = 0; c.pose.z = c.pose.p = c.pose.l = 0; c.px = x; c.py = y; c.ph = h; c.roll = c.pitch = c.yawRate = c.accel = 0; c.touched = 0; carSrc[i] = -1;
 }
 export function stepEpaves(): void {
+  ecarterDebris();
   for (const [k, w] of attente) if (nowMs - w.t > ATTENTE_MS) { attente.delete(k); annonce(w.a, w.b, w.v); }
   if (mode === 'car' && horsService(driving)) descendJete(5);
   for (const [i, e] of degats) {
