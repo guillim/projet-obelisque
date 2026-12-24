@@ -1,6 +1,6 @@
 // Grande texture du sol (T16 D-1, T11) : couleurs, marquages, usure, ombres et occlusion cuites ; texture de détail répétée.
 import * as THREE from 'three';
-import { BALUSTRADES, BLOCKS, CHANTIERS, EDGE, EDGE_LAMPS, HERAS_LINES, ISLETS, LANES, makeProps, PK, PLAZA, SCENERY_LAMPS, START_LINE, STATICS, STONE_BLOCKS, surfaceAt, TRENCH, type Lane, WORLD } from '@shared/world';
+import { BALUSTRADES, BLOCKS, CHANTIERS, EDGE, EDGE_LAMPS, HERAS_LINES, ISLETS, LANES, makeProps, PARKED, PK, PLAZA, SCENERY_LAMPS, START_LINE, STATICS, STONE_BLOCKS, surfaceAt, TRENCH, type Lane, WORLD } from '@shared/world';
 import { G, inPolyXY, rng } from './outils';
 import { SH } from '../soleil';
 import * as MOS from '@shared/mosaique';
@@ -17,6 +17,36 @@ import { paintMarks } from '../marks';
 // bout (m), couverture au pied et au bout]. Un profil en cloche d'au moins un pixel d'écart-type se relit sans marche
 // d'escalier ni perles ; il s'élargit et s'éclaircit avec la distance au fût (la pénombre). Grands candélabres, puis ceux de 5 m.
 const FUT_GRAND = [0.14, 0.26, 0.95, 0.55], FUT_PETIT = [0.105, 0.17, 0.85, 0.5];
+/** B306 (T172) — mâts des projecteurs LED (`MATS_LED`, 8,2 m, fût conique de 20 à 11 cm) : même calcul que les candélabres,
+ *  fût plus mince donc ombre plus légère ; la traverse et ses trois projecteurs font la tache du bout. */
+export const MAT_LED_H = 8.2, FUT_MAT = [0.105, 0.2, 0.8, 0.45];
+/** B306 — paquets de barrières Vauban rangées debout (`VAUBAN_PILES`) : hauteur et part du soleil arrêtée par les lames
+ *  serrées (un treillis, comme les tours de la scène : la moitié). */
+export const PILE_H = 1.1, PILE_COUV = 0.5;
+/** Ombre au sol d'un volume droit posé sur l'emprise convexe `coins`, haut de `h` : enveloppe convexe de l'emprise et de son
+ *  image décalée de h × k le long du soleil. D'un seul tenant, donc peinte en un remplissage : elle peut porter une couverture
+ *  partielle sans se recouvrir elle-même. */
+export function ombreVolume(coins: number[][], h: number): [number, number][] {
+  const ox = SH.dx * h * SH.k, oy = SH.dy * h * SH.k, P = [...coins, ...coins.map(([x, y]) => [x + ox, y + oy])].sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const tour = (Q: number[][]) => { const E: number[][] = [];
+    for (const p of Q) { while (E.length > 1 && (E[E.length - 1][0] - E[E.length - 2][0]) * (p[1] - E[E.length - 2][1]) - (E[E.length - 1][1] - E[E.length - 2][1]) * (p[0] - E[E.length - 2][0]) <= 0) E.pop(); E.push(p); }
+    E.pop(); return E; };
+  return [...tour(P), ...tour(P.slice().reverse())].map(([x, y]): [number, number] => [x, y]);
+}
+/** Emprise rectangulaire centrée en (x, y), tournée du cap `cap`, de x0 à x1 le long du cap et de demi-largeur `hw`. */
+const emprise = (x: number, y: number, cap: number, x0: number, x1: number, hw: number): number[][] => { const c = Math.cos(cap), s = Math.sin(cap);
+  return [[x0, -hw], [x1, -hw], [x1, hw], [x0, hw]].map(([u, v]) => [x + c * u - s * v, y + s * u + c * v]); };
+/** B363 (T172) — volumes d'ombre des deux modèles garés (`PARKED.model`, indice de `CAR_MODELS` : 0 SUV, 1 citadine), dans le repère de la voiture
+ *  (avant = +x) : [arrière, avant, demi-largeur, hauteur] de la caisse puis du pavillon, tirés des gabarits de `cars.ts`. */
+export const GAREE_OMBRE: [number, number, number, number][][] = [
+  [[-2.31, 2.32, 0.95, 1.15], [-2.0, 0.9, 0.72, 1.7]],
+  [[-1.99, 1.99, 0.86, 1.0], [-1.7, 0.7, 0.66, 1.52]]];
+/** Ombres cuites des voitures garées (B363) : elles ne bougent jamais, leur ombre est donc dans le calque du sol comme celle du
+ *  mobilier, et se pose sur la chaussée comme sur le dessus d'un trottoir surélevé (la tache étirée, dessinée 3 cm au-dessus
+ *  de la chaussée, passait sous la dalle). Deux pièces par voiture. */
+export function ombresGarees(): [number, number][][] {
+  return PARKED.flatMap(v => GAREE_OMBRE[v.model].map(([x0, x1, hw, h]) => ombreVolume(emprise(v.x, v.y, v.h, x0, x1, hw), h)));
+}
 // Occlusion de contact cuite dans le sol (T45), par étiquette de `STATICS` : [portée du halo (m), part de lumière retirée au
 // contact] ; null : rien (grillages et lisses ajourés, trous, voitures garées qui ont leur contact dynamique, pieds fins traités à part).
 const AO_DEFAUT: [number, number] = [0.6, 0.55];
@@ -284,7 +314,14 @@ export function groundTextures(maxSize: number): Groundmaps {
       else if (sh.kind === 'box' && sh.tag === 'shelter') boxSh(sh.x, sh.y, sh.hw, sh.hh, 2.5);
       else if (sh.kind === 'box' && sh.tag === 'truck') boxSh(sh.x, sh.y, sh.hw, sh.hh, 2.75);          // camion à crêpes (toit à 2,75 m)
       else if (sh.tag === 'cabine') { quad(sh.x, sh.y, 0.62, 2.4, 0.6); blob(sh.x, sh.y, 1.0); }      // toilettes de chantier (T64a)
+      else if (sh.tag === 'mat') futs.push([sh.x, sh.y, MAT_LED_H, FUT_MAT]);                           // mâts LED (B306)
     }
+    // Paquets de barrières rangées (B306) : une seule pièce chacun, à demi-couverture
+    c.globalAlpha = PILE_COUV;
+    for (const sh of STATICS) if (sh.kind === 'box' && sh.tag === 'pile') pg(ombreVolume(emprise(sh.x, sh.y, 0, -sh.hw, sh.hw, sh.hh), PILE_H));
+    c.globalAlpha = 1;
+    // Voitures garées (B363)
+    for (const o of ombresGarees()) pg(o);
     // Scène du concert (T118 : B98, B228) : toile de fond, tours, poutre et projecteurs, enceintes (shared/concert.ts)
     for (const o of ombresScene(SH.dx, SH.dy, SH.k)) { c.globalAlpha = o.couv; pg(o.pts); }
     c.globalAlpha = 1;
