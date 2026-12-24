@@ -1,8 +1,8 @@
 // Rendu des chocs de voitures (T64, T66, T69) : étincelles et poussière du contact, fumée du moteur, boule de feu, épave qui brûle
 // (flammes, braises, colonne de fumée) et lueur au sol, dans un seul maillage (un draw call tant qu'une particule vit, aucun au
 // repos). Comme effects.ts, les particules vivent dans le vertex shader : le processeur n'écrit qu'à la naissance. Pas de lumière
-// ajoutée : en changer le nombre ferait recompiler tous les programmes. Pas d'instances : quatre sommets par particule et une plage
-// de dessin qui s'arrête à la dernière particule en vie (le rendu logiciel des tests paie chaque instance, même éteinte).
+// ajoutée : en changer le nombre ferait recompiler tous les programmes. Pas d'instances : quatre sommets par particule et un
+// index qui ne porte que les particules en vie (le rendu logiciel des tests paie chaque instance, même éteinte).
 import * as THREE from 'three';
 import { groundAt, groundSmooth, KERB_H } from '@shared/world';
 import { VENT_XZ } from './effects';
@@ -11,9 +11,12 @@ import { feuVivant, feuxImage, VACILLE_GLSL } from './personnages/feux';
 import { hypot } from '@shared/maths';
 import { LUM } from './personnages/materiaux';
 
-// Trois lots dans le même tampon, dessinés dans cet ordre : volutes (boule de feu, fumée, poussière, lueur au sol), langues de feu,
-// traits (étincelles et braises). Une langue passe ainsi devant la fumée de son foyer, et les étincelles devant tout.
+// Trois lots dans le même tampon : volutes (boule de feu, fumée, poussière, lueur au sol), langues de feu, traits (étincelles et
+// braises). Ordre de dessin (T244, B315) : les lueurs, puis volutes et langues ensemble de la plus lointaine à la plus proche, puis les
+// traits. Les langues comptent AVANCE m plus près qu'elles ne sont : devant la fumée de leur propre foyer, derrière celle d'une épave
+// plus proche. Seules les particules en vie sont dans l'index ; le tri part de l'ordre de l'image d'avant, presque toujours déjà bon.
 const N_VOL = 320, N_FLAMME = 96, N_TRAIT = 224, N = N_VOL + N_FLAMME + N_TRAIT;
+const AVANCE = 2.5;
 // flottants par sommet : départ (3), vitesse (3), naissance / durée / taille / graine (4), genre, force, hauteur du sol (3)
 const PAS = 13;
 // FLAMME : langue de feu dressée ; FEU : volute de la boule, qui refroidit en fumée ; de 1 à 1,4, la fumée s'éclaircit (noire, grise, poussière)
@@ -139,7 +142,7 @@ export function buildExplosions(scene: THREE.Scene): Explosions {
   buf.setUsage(THREE.DynamicDrawUsage);
   const geo = new THREE.BufferGeometry(), coin = new Float32Array(N * 8), idx = new Uint16Array(N * 6);
   for (let i = 0; i < N; i++) { coin.set([-0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, 0.5], i * 8); idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6); }
-  geo.setAttribute('coin', new THREE.BufferAttribute(coin, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.setAttribute('coin', new THREE.BufferAttribute(coin, 2)); const index = new THREE.BufferAttribute(idx, 1).setUsage(THREE.DynamicDrawUsage); geo.setIndex(index);
   geo.setAttribute('aPos', new THREE.InterleavedBufferAttribute(buf, 3, 0)); geo.setAttribute('aVel', new THREE.InterleavedBufferAttribute(buf, 3, 3));
   geo.setAttribute('aVie', new THREE.InterleavedBufferAttribute(buf, 4, 6)); geo.setAttribute('aGenre', new THREE.InterleavedBufferAttribute(buf, 3, 10));
   geo.setDrawRange(0, 0);
@@ -255,6 +258,33 @@ void main() {
 }`,
   });
   const parts = new THREE.Mesh(geo, mat); parts.frustumCulled = false; parts.visible = false; parts.name = 'explosions'; parts.renderOrder = 4; scene.add(parts);
+  // tri : place et axe de regard de la caméra à la dernière image rendue (une image de retard ne change pas l'ordre)
+  const oeil = [0, 0, 0, 0, 0, -1];
+  parts.onBeforeRender = (_r, _s, cam) => { const e = cam.matrixWorld.elements; oeil[0] = e[12]; oeil[1] = e[13]; oeil[2] = e[14]; oeil[3] = -e[8]; oeil[4] = -e[9]; oeil[5] = -e[10]; };
+  const N_TRI = N_VOL + N_FLAMME, ordre = new Uint16Array(N_TRI), range = new Uint8Array(N_TRI), recul = new Float32Array(N_TRI); let rangs = 0;
+  /** Recul d'une volute ou d'une langue le long du regard : même trajet que dans le vertex shader. */
+  const reculDe = (s: number, t: number): number => {
+    const o = s * 4 * PAS, g = data[o + 10]; if (g > 2.5) return Infinity;
+    const a = Math.max(0, t - data[o + 6]), k = g < -0.5 ? a : (1 - Math.exp(-a * 3.6)) / 3.6, d = g < -0.5 ? 0 : a - k, dv = d * (1 + COUCHE * a);
+    return (data[o] + data[o + 3] * k + VENT_XZ[0] * dv - oeil[0]) * oeil[3] + (data[o + 1] + data[o + 4] * k + (g < 0.5 ? 1.6 : 1.7 - 3.6 * (g - 1)) * d - oeil[1]) * oeil[4] + (data[o + 2] + data[o + 5] * k + VENT_XZ[1] * dv - oeil[2]) * oeil[5] - (g < -0.5 ? AVANCE : 0);
+  };
+  let change = false;
+  /** Place k de l'index : la particule s. */
+  const pose = (k: number, s: number) => { const v = s * 4, o = k * 6; if (idx[o] === v) return; idx[o] = idx[o + 3] = v; idx[o + 1] = v + 1; idx[o + 2] = idx[o + 4] = v + 2; idx[o + 5] = v + 3; change = true; };
+  /** Refait l'index des particules en vie, dans l'ordre de dessin ; rend leur nombre. Rien n'est alloué. */
+  const trier = (t: number): number => {
+    let n = 0;
+    for (let i = 0; i < rangs; i++) { const s = ordre[i]; if (mort[s] > t) ordre[n++] = s; else range[s] = 0; }
+    for (let q = 0; q < 2; q++) for (let s = lots[q].d, f = s + lots[q].haut; s < f; s++) if (mort[s] > t && !range[s]) { range[s] = 1; ordre[n++] = s; }
+    rangs = n;
+    for (let i = 0; i < n; i++) { const s = ordre[i], r = recul[s] = reculDe(s, t); let j = i; while (j > 0 && recul[ordre[j - 1]] < r) { ordre[j] = ordre[j - 1]; j--; } ordre[j] = s; }
+    change = false;
+    for (let i = 0; i < n; i++) pose(i, ordre[i]);
+    for (let s = lots[2].d, f = s + lots[2].haut; s < f; s++) if (mort[s] > t) pose(n++, s);
+    // index entier (8 Ko) : une plage d'envoi créerait un objet par image
+    if (change) index.needsUpdate = true;
+    return n;
+  };
 
   // Une place n'est jamais reprise à une particule en vie : sans place libre dans son lot, la nouvelle est abandonnée
   const mort = new Float64Array(N).fill(-1), genres = new Float32Array(N);
@@ -397,8 +427,8 @@ void main() {
       // une épave que le jeu ne montre plus (compte corrigé par le serveur) n'éclaire plus
       image = now; brulent = 0; feux.forEach(perdu);
       uT.value = t; feuxImage(t);
-      let fin = 0;
-      for (const l of lots) { l.libre = 0; while (l.haut > 0 && mort[l.d + l.haut - 1] <= t) l.haut--; if (l.haut) fin = l.d + l.haut; }
+      for (const l of lots) { l.libre = 0; while (l.haut > 0 && mort[l.d + l.haut - 1] <= t) l.haut--; }
+      const fin = trier(t);
       geo.setDrawRange(0, fin * 6); parts.visible = fin > 0;
       if (sale1 >= sale0) { buf.addUpdateRange(sale0 * 4 * PAS, (sale1 - sale0 + 1) * 4 * PAS); buf.needsUpdate = true; sale0 = N; sale1 = -1; }
     },
