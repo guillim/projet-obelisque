@@ -4730,6 +4730,21 @@ Quatre lignes du carnet : B454, B384, B315 (sol, personnes, monoplace et moto), 
 - **Essais.** Les nuanceurs sont exécutés en JavaScript ; vingt-deux mutations, toutes rouges, dont les huit signalées par la relecture (la pente du fondu enchaîné n'existe plus : c'est celle des fondus de début et de fin qui est mutée).
 - **Non vérifié.** Temps par image, tests de rendu, iPhone ; la monoplace et la moto en feu au bord d'un trottoir ; plus de quatre épaves dans le jeu (vitest seulement).
 
+## T232 — verdure du mur des Tuileries en images d'arbres (24 déc. 2026, builder-visual, branche `t232-verdure-mur`, base `origin/main` 7800a05)
+
+**Constat.** La verdure venait d'un seul endroit, `verdureMur` dans `lointain.ts` (maillage de la ville lointaine) ; `bords.ts` ne porte que le mur. Drapé de 844 triangles à pousses pointues, teinté la nuit et à Noël comme les massifs lointains : vert vif la nuit, turquoise à Noël.
+
+**Fait.** Drapé supprimé. `decor/verdure.ts` : dix touffes (`VERDURE` : travée, décalage, longueur), 72 images d'arbres de T141 en trois rangs (`RANGS` : dos, retombées, brins), ajoutées en tête de la liste des massifs lointains dans le même maillage (`verdureEtMassifs`, appelé par `scene.ts` à la place de `cartesMassifs`), levées par la hauteur de leur matrice. `arbres-loin.ts`, `feuillage.ts` et `arbres.ts` ne sont pas modifiés : seuls leurs exports existants sont lus (`cartesMassifs`, `CADRES_MASSIF`, `CARTE_N`, `BAS`, `sansFeuilles`). Ombre sur la pierre : plaques à 3 cm de la face dans le maillage du mur (`bords.ts`), couleurs de sommet de la pierre à `sombre`.
+
+**Essais en cours de route.** Première pose derrière un lampadaire (travée 1) : la touffe se lisait comme la couronne d'un arbre dont le fût serait le tronc ; les touffes sont dans des travées sans lampadaire au milieu (2, 3, 5, 8, 11). Tons 0,74–0,9 : plus sombres que les arbres de derrière, remontés à 0,84–1,12. Rangs étalés sur toute la longueur (part 0,7) : la touffe se défaisait en bouquets séparés, la pierre visible entre eux ; part 0,8.
+
+**Mesures** (caméra du jeu, 667 × 297 à 2, rendu logiciel, sans paquet ; avant = 7800a05). Appels de dessin égaux : 52 / 56 / 54 / 58 à 10, 22, 28, 40 m, 87 le long du mur, 63 la nuit, 56 et 92 à Noël (deux vues le long du mur à 94 → 92 et 101 → 99 : d'autres passants). Triangles construits : 780 (288 + 492) contre 844 ; dans une vue + 260 à + 300 (le drapé était trié par secteur). Page 3 301 659 → 3 301 641 octets. Carrés à test alpha par pixel d'écran, majorant calculé depuis les instances (plus grand cadre, sans le masquage par le mur) : 0,102 à 10 m, 0,034 à 22 m, 0,039 à 28 m, 0,020 à 40 m, 0,040 et 0,038 le long du mur, 0,106 avec une touffe 7 m devant ; 0 avant. La limite de la tâche était + 0,1 : atteinte à 10 m, dépassée de 0,006 sur la vue rasante proche, par ce majorant.
+
+**Vu** sur trois planches avant / après (`planches/T232/`) : jour à 10, 22, 28 et 40 m, le long du mur (trois vues), gros plan, nuit et Noël à 22 m et le long du mur. Lecture : arbustes feuillus qui débordent du mur, ombre douce sur la pierre, bleu sombre la nuit et givrés à Noël comme les arbres de derrière.
+
+**Limites.** Des arbustes plus que du lierre : les brins sont des lobes courts. Les images tournent face à la caméra : le long du mur une touffe déborde jusqu'à environ 2,5 m au-dessus du trottoir, entre 2,2 et 7 m de haut, sans rien de solide. Le vent du matériau des arbres bouge les cimes autant que celles d'un grand arbre. Ombre : une forme douce par touffe, inchangée la nuit. Sous `?feuilles=0` : ni verdure ni ombre.
+
+**Pas fait.** Temps d'image ; aucun test de rendu (`lointain`, `noel`, `nuit`, `demarrage`, `regression`) ; couches comptées par rastérisation ; vent regardé sur une suite d'images ; iPhone.
 ## T223 — la passe rapide ne dépend plus de la vitesse de la machine (24 déc., branche `t223-essais-temps`)
 
 **Assertions de durée de `--fast`, et ce qui les remplace** (mutation qui rend chacune rouge) :
