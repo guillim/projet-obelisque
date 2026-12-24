@@ -375,6 +375,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B448 (T196, 24 Dec.) : became T196, the exit no longer waits for the photo and people packs.
 - B245 (T178, 24 Dec.) : bus shelter moved, a walker passes along the balustrade.
 - B410 (T178, 24 Dec.) : the lying body has a length against scenery and furniture (`shared/gisant.ts`).
 - B257 (T178, 24 Dec.) : scenery wins over a car pushing someone.

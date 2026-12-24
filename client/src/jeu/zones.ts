@@ -1,6 +1,6 @@
 // Zones au-delà de la place (T190), côté jeu : ce que le moteur (client/src/zones/) ne sait pas. Ce qui interdit de charger
-// (finesse au minimum, paquets photo et personnes pas encore arrivés, banc, nuit) et ce qui oblige à fermer (passage, autre
-// monde, banc, serveur en ligne qui ne connaît pas les zones). `?zones=0` les coupe ; `?zones=1` charge sans attendre finesse ni paquets (tests). Peu d'imports, et aucun
+// (finesse au minimum, banc, nuit ; T196 : plus les paquets photo et personnes) et ce qui oblige à fermer (passage, autre
+// monde, banc, serveur en ligne qui ne connaît pas les zones). `?zones=0` les coupe ; `?zones=1` charge sans attendre la finesse (tests). Peu d'imports, et aucun
 // accès au monde avant la première image : des essais chargent le pas avec un monde factice.
 import { AIRES } from '@shared/zones';
 import { net } from '../net';
@@ -15,7 +15,9 @@ const choix = typeof location === 'undefined' ? '0' : new URLSearchParams(locati
 let loin = typeof location === 'undefined' || new URLSearchParams(location.search).get('loin') !== '0';
 /** Coupe ou remet l'effacement de la place par la distance (sonde `test/zones.mjs`) ; rend l'état. */
 export function placeLoin(on?: boolean): boolean { if (on !== undefined) loin = on; return loin; }
-let branchees = false, enVeille = false, attente = 'pas encore de première image';
+let branchees = false, enVeille = false, attente = 'pas encore de première image', paquetsFinis = false;
+/** Paquets photo et personnes arrivés ou écartés (crochet de test : mesure de leur arrivée avec et sans zone). */
+export const paquetsArrives = (): boolean => paquetsFinis;
 /** Vrai tant que mon joueur est au-delà de la ligne de veille d'une zone (docs/domaines/zones.md). */
 export const zoneVeille = (): boolean => enVeille;
 let dort = false;
@@ -40,13 +42,16 @@ export function stepZones(s: { x: number; y: number; vx: number; vy: number }, t
   const d = droitsJeu();
   pasZones(t, s.x, s.y, s.vx, s.vy, d.peutCharger, d.doitFermer, AIRES.length > 0 && occupee(s, t, d.doitFermer));
 }
-/** Une image, avant le rendu : `paquets` vrai quand photos et personnes sont arrivées (ou n'arriveront pas), `finesseMin`
- *  vrai tant que la finesse est à son minimum ou que les paquets l'attendent. Une zone ne coûte rien à un téléphone qui peine. */
-export function imageDesZones(paquets: boolean, finesseMin: boolean): void {
+/** Une image, avant le rendu : `paquets` vrai quand photos et personnes sont arrivées (ou n'arriveront pas ; dit par le crochet
+ *  de test seulement : depuis T196 la sortie ne les attend plus), `finesseMin` vrai tant que la finesse est à son minimum ou que
+ *  les paquets l'attendent, `envoi` vrai si un paquet vient d'envoyer des octets de texture dans cette image (le chantier d'une
+ *  zone passe alors son tour). Une zone ne coûte rien à un téléphone qui peine. */
+export function imageDesZones(paquets: boolean, finesseMin: boolean, envoi: boolean): void {
+  paquetsFinis = paquets;
   if (coupees) return;
   if (!branchees) { branchees = true; brancherZones({ scene, renderer, camera, veille: on => { enVeille = on; } }); inscrirePlaceLoin(scene); }
-  attente = forcees ? '' : finesseMin ? 'finesse au minimum' : paquets ? '' : 'paquets photo et personnes en cours';
-  imageZones();
+  attente = forcees || !finesseMin ? '' : 'finesse au minimum';
+  imageZones(envoi);
   imagePlaceLoin(camera);   // T193 : le petit mobilier de la place s'efface par la distance, vu d'une zone
 }
 /** Ligne du rapport iPhone. */
