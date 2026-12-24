@@ -80,7 +80,7 @@ function keepOut(props: readonly { x: number; y: number; r: number; l?: number }
 export function horsPieces(tard: readonly { x: number; y: number; r: number }[], x: number, y: number, ux: number, uy: number, L: number, e: number): [number, number] {
   let a = 0, b = 0, d = 0;
   for (let s = 0; s <= L + 0.25; s += 0.25) {
-    if (s <= L && tard.every(q => det.hypot(x + ux * s - q.x, y + uy * s - q.y) >= q.r + 0.75 + e)) continue;
+    if (s <= L && tard.every(q => (x + ux * s - q.x) ** 2 + (y + uy * s - q.y) ** 2 >= (q.r + 0.75 + e) ** 2)) continue;   // carrés : aucun appel de `det`
     if (s - 0.25 - d > b - a) { a = d; b = s - 0.25; }
     d = s + 0.25;
   }

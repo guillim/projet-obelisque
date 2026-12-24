@@ -5053,4 +5053,5 @@ Revue du 24 déc., point 5 : la demi-place piétonne était une grille égale de
   | chemin des allumeurs (50 ; −60) | 65 / 194 302 | 73 / 265 517 | 73 / 278 597 |
 
   De jour, la fusion égale main sur 7 vues (oblique : 223 657, −52). Programmes 100 → 101, textures 126 → 129, géométries 212 → 227 du jour à la nuit, pareil des deux côtés. Aucune erreur de page.
+- **Page** : main 5a54b08 3 376 848 octets → fusion 3 392 383 (+15 535), les deux construites hors de Git (même étiquette de version). Paquets inchangés.
 - **Non fait** : `nuit.mjs`, `regression`, `multi`, `ab`, `perf` (pas d'accord du propriétaire) ; temps d'image ; l'allumage lampe par lampe au passage du meneur et les allumeurs eux-mêmes, pas vus dans mes captures (l'horloge de la sonde a sauté au-delà de la première marche).
