@@ -45,7 +45,7 @@ export function imageDesZones(paquets: boolean, finesseMin: boolean): void {
   if (!branchees) { branchees = true; brancherZones({ scene, renderer, camera, veille: on => { enVeille = on; } }); inscrirePlaceLoin(scene); }
   attente = forcees ? '' : finesseMin ? 'finesse au minimum' : paquets ? '' : 'paquets photo et personnes en cours';
   imageZones();
-  imagePlaceLoin(camera.position.x, camera.position.z);   // T193 : le petit mobilier de la place s'efface par la distance, vu d'une zone
+  imagePlaceLoin(camera);   // T193 : le petit mobilier de la place s'efface par la distance, vu d'une zone
 }
 /** Ligne du rapport iPhone. */
 export function ligneZones(): string {

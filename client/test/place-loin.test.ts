@@ -9,6 +9,7 @@ import { DEFAULT_CAM } from '../src/tuning';
 import { BANDE, BORD, fondu, placeHorsDePortee, portee, PORTEE_MIN, PORTEE_PERSONNES, PORTEE_PLACE, porteeDe, PROFONDEUR, reculDe, VUE } from '../src/zones/recul';
 import { imagePlaceLoin, inscrirePlaceLoin, inscrits } from '../src/jeu/place-loin';
 
+const image = (x: number, z: number) => imagePlaceLoin({ position: { x, z } });
 const PORTEES = [PORTEE_MIN, porteeDe(1.2), PORTEE_PERSONNES, porteeDe(2.6), 400];
 afterEach(() => { VUE.recul = 0; });
 
@@ -81,49 +82,49 @@ describe('mobilier de la place', () => {
   });
   it('sur la place : tableaux, nombre d\'instances et pièces intacts, où que soit la caméra', () => {
     const s = scene(), avant = copie(s.bornes);
-    for (const z of [-170, 0, 170, -400]) imagePlaceLoin(0, z);
+    for (const z of [-170, 0, 170, -400]) image(0, z);
     expect(copie(s.bornes)).toEqual(avant); expect(s.pieces.visible).toBe(true); expect(s.pieces.position.y).toBe(0);
   });
   it('vu d\'une zone : les bornes hors de portée sortent du tableau, les autres gardent matrice et couleur ; au retour tout est remis au bit près', () => {
     const s = scene(), avant = copie(s.bornes), autres = [s.reverberes, s.mobiles, s.balustres].map(copie);
-    VUE.recul = 40; imagePlaceLoin(0, -212);
+    VUE.recul = 40; image(0, -212);
     // caméra à y = 212 : bornes à 52, 82, 112… m ; portée 85,7 m, bande de 17,1 m : la première entière, la deuxième réduite, plus de troisième
     expect(s.bornes.count).toBe(2);
     expect(Array.from(s.bornes.instanceMatrix.array.subarray(0, 16))).toEqual(Array.from(avant.m.subarray(0, 16)));
     // caméra à y = 235 : la première borne (y = 160) est à 75 m, dans la bande : rétrécie vers son pied, à sa place
-    imagePlaceLoin(0, -235);
+    image(0, -235);
     expect(s.bornes.count).toBe(1); const k = (porteeDe(1) - Math.hypot(3, 75)) / (porteeDe(1) * BANDE), a = s.bornes.instanceMatrix.array;
     expect(Math.hypot(a[0], a[1], a[2])).toBeCloseTo(k, 5); expect(k).toBeGreaterThan(0.5); expect(k).toBeLessThan(0.7); expect([a[12], a[13], a[14]]).toEqual([avant.m[12], avant.m[13], avant.m[14]]);
     // caméra à y = 140 : bornes 0 à 2 (160, 130, 100) entières avec leurs couleurs, la quatrième (70 m) réduite
-    imagePlaceLoin(0, -140); expect(s.bornes.count).toBe(4);
+    image(0, -140); expect(s.bornes.count).toBe(4);
     expect(Array.from(s.bornes.instanceColor!.array.subarray(0, 9))).toEqual(Array.from(avant.c.subarray(0, 9)));
     expect([s.reverberes, s.mobiles, s.balustres].map(copie)).toEqual(autres);
-    VUE.recul = 0; imagePlaceLoin(0, -140); expect(copie(s.bornes)).toEqual(avant);
+    VUE.recul = 0; image(0, -140); expect(copie(s.bornes)).toEqual(avant);
   });
   it('pas de saut : caméra reculée par pas de 0,2 m, une borne ne sort du tableau qu\'une fois réduite à moins de 3 % de sa taille', () => {
     const s = scene(); VUE.recul = 40; let n = -1, sorties = 0;
     for (let y = 172; y < 420; y += 0.2) { const a = s.bornes.instanceMatrix.array, dernier = n > 0 ? Math.hypot(a[(n - 1) * 16], a[(n - 1) * 16 + 1], a[(n - 1) * 16 + 2]) : 1;
-      imagePlaceLoin(0, -y);
+      image(0, -y);
       if (n >= 0 && s.bornes.count < n) { sorties++; expect(s.bornes.count).toBe(n - 1); expect(dernier).toBeLessThan(0.03); }
       n = s.bornes.count; }
     expect(sorties).toBeGreaterThanOrEqual(3); expect(n).toBe(0);
   });
   it('une borne renversée pendant ce temps (écriture de decor/mobilier.ts à sa place d\'origine) garde sa pose, vue de loin et au retour', () => {
     const s = scene(), avant = copie(s.bornes), tombee = new THREE.Matrix4().makeRotationX(1.5).setPosition(-3, 0.2, -100);
-    VUE.recul = 40; imagePlaceLoin(0, -212); expect(s.bornes.count).toBe(2);
+    VUE.recul = 40; image(0, -212); expect(s.bornes.count).toBe(2);
     s.bornes.setMatrixAt(2, tombee); s.bornes.instanceMatrix.needsUpdate = true;
-    imagePlaceLoin(0, -140); expect(s.bornes.count).toBe(4);
+    image(0, -140); expect(s.bornes.count).toBe(4);
     expect(Array.from(s.bornes.instanceMatrix.array.subarray(32, 48))).toEqual(Array.from(Float32Array.from(tombee.elements)));
-    VUE.recul = 0; imagePlaceLoin(0, -140);
+    VUE.recul = 0; image(0, -140);
     const fin = copie(s.bornes); expect(Array.from(fin.m.subarray(32, 48))).toEqual(Array.from(Float32Array.from(tombee.elements)));
     fin.m.set(avant.m.subarray(32, 48), 32); expect(fin).toEqual(avant);
   });
   it('les pièces s\'enfoncent puis ne sont plus dessinées, selon la distance à leur emprise, et reviennent', () => {
     const s = scene(); VUE.recul = 40;
-    imagePlaceLoin(0, -150); expect(s.pieces.visible).toBe(true); expect(s.pieces.position.y).toBe(0);
-    imagePlaceLoin(0, -166); expect(s.pieces.visible).toBe(true); expect(s.pieces.position.y).toBeLessThan(-0.5); expect(s.eclats.position.y).toBe(s.pieces.position.y);
-    imagePlaceLoin(0, -171); expect(s.pieces.visible).toBe(false); expect(s.eclats.visible).toBe(false);
-    VUE.recul = 0; imagePlaceLoin(0, -171); expect(s.pieces.visible).toBe(true); expect(s.pieces.position.y).toBe(0); expect(s.eclats.visible).toBe(true);
+    image(0, -150); expect(s.pieces.visible).toBe(true); expect(s.pieces.position.y).toBe(0);
+    image(0, -166); expect(s.pieces.visible).toBe(true); expect(s.pieces.position.y).toBeLessThan(-0.5); expect(s.eclats.position.y).toBe(s.pieces.position.y);
+    image(0, -171); expect(s.pieces.visible).toBe(false); expect(s.eclats.visible).toBe(false);
+    VUE.recul = 0; image(0, -171); expect(s.pieces.visible).toBe(true); expect(s.pieces.position.y).toBe(0); expect(s.eclats.visible).toBe(true);
   });
 });
 

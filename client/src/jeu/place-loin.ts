@@ -34,6 +34,8 @@ function tailleDe(g: THREE.BufferGeometry): number {
  *  façades, fontaines, réverbères : plus grands, ou réécrits à chaque image par leur domaine) n'est pas touché. */
 export function inscrirePlaceLoin(scene: THREE.Scene): void {
   fixes.length = 0; entiers.length = 0;
+  // des essais chargent la boucle avec un monde factice (jeu/zones.ts) : rien à inscrire
+  if (!scene.isScene) return;
   scene.updateMatrixWorld();
   scene.traverse(o => {
     const m = o as THREE.InstancedMesh;
@@ -58,9 +60,10 @@ function rendre(f: Fixe): void {
   for (const c of f.colonnes) { (c.attr.array as Tableau).set(c.origine!); c.attr.needsUpdate = true; c.origine = null; }
   f.m.count = f.n; f.actif = false;
 }
-/** Une image : `cx`, `cz` la caméra dans le repère du rendu. */
-export function imagePlaceLoin(cx: number, cz: number): void {
-  const recul = VUE.recul;
+/** Une image, avant le rendu : `camera` celle du jeu (seule sa position est lue). */
+export function imagePlaceLoin(camera: { position: { x: number; z: number } }): void {
+  if (!fixes.length && !entiers.length) return;
+  const recul = VUE.recul, cx = camera.position.x, cz = camera.position.z;
   for (let q = 0; q < fixes.length; q++) {
     const f = fixes[q];
     if (recul <= 0) { if (f.actif) rendre(f); continue; }
