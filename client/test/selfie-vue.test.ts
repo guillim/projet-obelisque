@@ -63,4 +63,14 @@ describe('B322 : caméra du selfie', () => {
     for (let t = 0; t < 1.5; t += 1 / 60) { moi.t = t; image(1 / 60); }
     la = true; const r = image(1 / 60); expect(r.k).toBe(0); expect(ecart(r.cam, base())).toBe(0);
   });
+  it('relancé avant le retour (tenue, puis pendant le retour) : la vue repart devant, sans saut', () => {
+    for (const quand of [1.2, ALLER + FIN_VUE]) {
+      const { moi, image, base } = scene(), dt = 1 / 120;
+      let avant = base(), pas = 0, k = 0;
+      for (let t = 0; t < quand; t += dt) { moi.t = t; avant = image(dt).cam; }
+      moi.geste = 2000;
+      for (let t = 0; t < 1.2; t += dt) { moi.t = t; const r = image(dt); k = r.k; pas = Math.max(pas, ecart(r.cam, avant)); avant = r.cam; }
+      expect(k).toBe(1); expect(pas).toBeLessThan(1.5 * 14.5 / RETOUR * dt);
+    }
+  });
 });

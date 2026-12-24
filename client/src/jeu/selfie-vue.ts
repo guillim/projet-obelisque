@@ -1,7 +1,8 @@
 // Caméra de mon selfie (B322), sans rendu : elle tourne autour de moi jusque devant mon visage, du côté du téléphone et
-// l'obélisque derrière quand mon cap le permet, puis revient. Elle part toujours de la vue de jeu de l'image (à k = 0 elle ne
-// change rien), ne touche ni au corps ni aux commandes, et ne traverse rien : sans chemin libre elle ne bouge pas, et ce qui
-// vient se mettre à sa place la renvoie aussitôt.
+// l'obélisque derrière quand mon cap le permet, puis revient. Elle part de la vue de jeu de l'image et ne touche ni au corps ni
+// aux commandes. Elle n'entre dans rien : quand le début du chemin est pris (dos à un monument, où la vue de jeu elle-même est
+// dedans), elle saute d'un coup au premier point libre, tourne de là, et saute pareil au retour ; sans point libre devant moi
+// elle ne bouge pas, et ce qui vient se mettre à sa place la renvoie aussitôt.
 
 /** Durées (s) : aller, retour quand le bras redescend, retour quand le geste est interrompu. */
 export const ALLER = 0.7, RETOUR = 0.6, COUPE = 0.3;
@@ -26,29 +27,47 @@ export interface Lieu {
 
 const tour = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const doux = (u: number): number => u * u * (3 - 2 * u);
+/** L'avancée u pour laquelle doux(u) = k. */
+const durci = (k: number): number => 0.5 - Math.sin(Math.asin(1 - 2 * k) / 3);
+/** Pas (en part du chemin) auquel le chemin est essayé ; en deçà de VUE_DE_JEU c'est encore la vue de jeu, qu'on ne juge pas. */
+const PAS = 0.02, VUE_DE_JEU = 0.15;
 
 export function creerVueSelfie(lieu: Lieu) {
   // u : avancée linéaire 0..1 ; d : tour à faire depuis la vue de jeu, gardé continu quand elle tourne
-  let geste = -1, u = 0, d = 0, b = 0, phase: 0 | 1 | 2 | 3 = 0, x = 0, y = 0, sol = 0, taille = 0, cible = 0;
+  // u0 : avancée où commence le chemin libre (0 : depuis la vue de jeu, sans saut)
+  let geste = -1, u = 0, u0 = 0, d = 0, b = 0, phase: 0 | 1 | 2 | 3 = 0, x = 0, y = 0, sol = 0, taille = 0, cible = 0;
   const p = { x: 0, y: 0, z: 0 };
   function place(k: number, cam: Point, tourne: number): void {
     const rb = Math.hypot(cam.x - x, -cam.z - y), a = b + tourne * k, r = rb + (RECUL - rb) * k;
     p.x = x + Math.cos(a) * r; p.y = y + Math.sin(a) * r; p.z = cam.y + (sol + taille - SOUS - cam.y) * k;
   }
-  /** Choisit un point d'arrivée et un sens de rotation dont tout le chemin est libre ; faux s'il n'y en a pas. */
+  /** Part du chemin à partir de laquelle tout est libre jusqu'au bout, visage en vue (au-delà de 1 : le bout lui-même est pris). */
+  function depuis(h: Point, sens: number): number {
+    let k0 = 2;
+    for (let k = 1; k >= VUE_DE_JEU; k -= PAS) {
+      place(k, h, sens);
+      if (!lieu.libre(p.x, p.y, p.z) || !lieu.voit(p.x, p.y, x, y)) break;
+      k0 = k;
+    }
+    return k0;
+  }
+  /** Choisit une arrivée et un sens de rotation : d'abord un chemin libre depuis la vue de jeu, sinon celui qui saute le moins. */
   function choisir(h: number, cam: Point): boolean {
     // vers où regarder de devant pour avoir l'obélisque (l'origine) derrière moi
     const vers = Math.atan2(y, x), ideal = h + Math.max(DROITE, Math.min(GAUCHE, tour(vers - h)));
+    let k0 = 2;
     for (const a of [Math.abs(tour(vers - h)) < 1.6 ? ideal : h + COTE, h + COTE, ...AUTRES.map(o => h + o)]) {
       const court = tour(a - b);
       for (const sens of [court, court - Math.sign(court || 1) * 2 * Math.PI]) {
         let bon = true;
-        // le tout début est la vue de jeu elle-même, qu'on ne juge pas
-        for (let k = 0.15; bon && k <= 1.001; k += 0.085) { place(k, cam, sens); bon = lieu.libre(p.x, p.y, p.z); }
-        if (bon && lieu.voit(p.x, p.y, x, y)) { d = sens; cible = a; return true; }
+        for (let k = VUE_DE_JEU; bon && k < 1; k += PAS) { place(k, cam, sens); bon = lieu.libre(p.x, p.y, p.z); }
+        place(1, cam, sens);
+        if (bon && lieu.libre(p.x, p.y, p.z) && lieu.voit(p.x, p.y, x, y)) { d = sens; cible = a; u0 = 0; return true; }
+        const k = depuis(cam, sens);
+        if (k < k0) { k0 = k; d = sens; cible = a; u0 = durci(Math.min(1, k)); }
       }
     }
-    return false;
+    return k0 <= 1;
   }
   return {
     /** Déplace `cam` et `vise` (repère du rendu : x, hauteur, -y) ; rend la part de la vue du selfie (0 : vue de jeu). */
@@ -59,18 +78,20 @@ export function creerVueSelfie(lieu: Lieu) {
         if (u <= 0 && !moi.coupe && moi.t < 0.5) {
           x = moi.x; y = moi.y; sol = moi.sol; taille = moi.taille; b = Math.atan2(-cam.z - y, cam.x - x);
           phase = choisir(moi.h, cam) ? 1 : 0;
-        } else phase = u > 0 ? 3 : 0;
+          u = phase ? u0 : 0;
+        // relancé avant que la vue soit revenue : elle repart devant d'où elle en est, par le même chemin
+        } else phase = u > 0 ? (moi.coupe ? 3 : 1) : 0;
       }
       if (phase === 0) return 0;
       if (moi.coupe || moi.geste < 0 || moi.geste !== geste) phase = 3;
       else if (moi.t >= FIN_VUE && phase === 1) phase = 2;
       u = Math.max(0, Math.min(1, u + (phase === 1 ? dt / ALLER : phase === 2 ? -dt / RETOUR : -dt / COUPE)));
-      if (u <= 0) { if (phase !== 1) phase = 0; return 0; }
+      if (phase !== 1 && u <= u0) { u = 0; phase = 0; return 0; }
       x = moi.x; y = moi.y; sol = moi.sol;
       const nb = Math.atan2(-cam.z - y, cam.x - x), dev = tour(nb - b); b = nb; d -= dev;
       const k = doux(u); place(k, cam, d);
       // quelque chose est venu à la place de la caméra, ou devant le visage : vue de jeu, tout de suite
-      if (k > 0.15 && (!lieu.libre(p.x, p.y, p.z) || (k > 0.95 && !lieu.voit(p.x, p.y, x, y)))) { u = 0; phase = 0; return 0; }
+      if (k > VUE_DE_JEU && (!lieu.libre(p.x, p.y, p.z) || (k > 0.95 && !lieu.voit(p.x, p.y, x, y)))) { u = 0; phase = 0; return 0; }
       cam.x = p.x; cam.y = p.z; cam.z = -p.y;
       vise.x += (x - vise.x) * k; vise.y += (sol + taille - 0.18 - vise.y) * k; vise.z += (-y - vise.z) * k;
       return k;

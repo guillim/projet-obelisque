@@ -28,6 +28,7 @@ function image(): number {
   return cam.distanceTo(base);
 }
 const images = (s: number): number[] => Array.from({ length: Math.round(s / DT) }, image);
+const dernier = (r: number[]): number => r[r.length - 1];
 beforeEach(() => {
   oublierSelfie();
   Object.assign(h, { mode: 'foot', dedans: false, porte: null, duo: 0 });
@@ -44,13 +45,13 @@ describe('B322 : colle de la caméra du selfie', () => {
     ['autre mode', () => { h.mode = 'car'; }], ['geste coupé', () => { h.selfie.coupe = true; }],
   ];
   for (const [nom, coupe] of coupures) it(`${nom} : retour à la vue de jeu en ${COUPE} s, sans saut`, () => {
-    expect(images(ALLER + 0.3).at(-1)).toBeGreaterThan(5);
+    expect(dernier(images(ALLER + 0.3))).toBeGreaterThan(5);
     coupe();
     const r = images(COUPE + 2 * DT);
-    expect(r[0]).toBeGreaterThan(4); expect(r.at(-1)).toBe(0);
+    expect(r[0]).toBeGreaterThan(4); expect(dernier(r)).toBe(0);
   });
   it('monté en voiture puis sorti pendant le selfie : la caméra de jeu, sans reprise', () => {
-    expect(images(1.2).at(-1)).toBeGreaterThan(5);
+    expect(dernier(images(1.2))).toBeGreaterThan(5);
     h.mode = 'car'; for (let t = 0; t < 5; t += DT) oublierSelfie();
     h.mode = 'foot';
     expect(Math.max(...images(1))).toBe(0);
