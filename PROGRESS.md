@@ -4630,3 +4630,10 @@ Branche `t196-sortie-sans-attente` (depuis T195, `origin/main` fusionné après 
 - `test/chargement.test.mjs`, 11 cas : règles de style des états (`.fini`, `.panne`, consigne en portrait) et fin du fondu ; trois mutations du code et trois du style, toutes rouges.
 - `test/proches.mjs` (C9) et `test/demarrage.mjs` : « indicateur affiché » exclut l'écran en train de s'effacer. Modifiés sans être lancés (tests de rendu, sans accord).
 - `CLAUDE.md` §2 : l'écran de chargement est dans la liste de ce qui n'a pas été vu sur un vrai téléphone.
+
+## T221 : contacts (B221, B141) (24 déc.)
+
+- B221 reproduit avec le vrai `jeu/pas.ts` (`contacts.test.ts`) : une voiture à z = 10 m poussait un marcheur de 0,89 m et un promeneur de 0,97 m en 0,5 s. Cause : la simulation à plat ignorait la hauteur. `CarState.z` + `enHauteur`. Les voitures automatiques n'entrent jamais dans la boucle.
+- B141 : trois modes de glissade dans le shader des débris (à plat, retourné, roue couchée), départ relu de l'état de naissance. Piège rencontré : retester la place actuelle d'un débris qui glisse le relançait à chaque pas ; c'est sa place d'arrivée qui décide. Un débris « emporté » vers l'avant quand il est derrière le corps revenait sous lui.
+- Aucune empreinte dorée ni la table des sosies ne bouge.
+- Reste (non commencé) : B247 et B458. Pour B247, ce qui bloque : `p.lock` tenu debout là-haut (`shared/escalade.ts`), `aloft` dans `punchable` et `reachable`, `hugStep` qui passe par `stepWalker` (le décor éjecterait le corps de la scène) ; en ligne, le serveur refuse au-dessus de 1,2 m (`low`, `server/index.ts`).

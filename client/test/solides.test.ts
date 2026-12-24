@@ -327,8 +327,8 @@ describe('B141 : une personne ou une voiture qui passe écarte les débris posé
 });
 
 describe('B141 : le jeu fait passer tout le monde sur les débris', () => {
-  it('à chaque pas : moi, les voitures, la circulation, les autres joueurs et les promeneurs', async () => {
-    const src = (await import('node:fs')).readFileSync(new URL('../src/jeu/explosions.ts', import.meta.url), 'utf8');
+  it('à chaque pas : moi, les voitures, la circulation, les autres joueurs et les promeneurs', () => {
+    const src = Object.values(import.meta.glob('../src/jeu/explosions.ts', { query: '?raw', import: 'default', eager: true }))[0] as string;
     expect(src).toMatch(/export function stepEpaves\(\): void \{\n  ecarterDebris\(\);/);
     const corps = src.slice(src.indexOf('function ecarterDebris'), src.indexOf('const FUME_DE'));
     for (const qui of ['walker.x', 'cars[i]', 'ai[i].st', 'remotes[i]', 'pedSt[i]']) expect(corps).toContain(qui);

@@ -400,6 +400,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - B294 (24 déc., T200) : réglé. Ombre portée, ombre de contact et herbes des pavillons sur leur emprise tournée ; `sol-ombres.test.ts`.
 - B290 (24 déc., T200) : réglé par le calcul. La tache suit la luminance du sol (part de lumière et bleu de l'ombre du sol à 5 % près) ; le constat d'origine n'était qu'à moitié juste (`lumiere.md`) ; restes en B451.
 - B433 (24 déc., T202) : réglé. Vers la file, on renonce après 8 s sans se rapprocher ; la nuit, personne n'est appelé à travers le cube ou une pièce ; un but retenu au bord est lâché ; `t202.test.ts`.
+- B221 (24 déc., T221) : réglé. Une voiture à plus de 1,2 m dans le looping ne pousse plus ni moi, ni les promeneurs, ni la foule (`enHauteur`, `shared/car.ts`).
+- B141 (24 déc., T221) : réglé. Une personne ou une voiture qui passe écarte les débris posés ; ils glissent depuis leur pose de repos et se reposent, hors des murs.
 - B434 (24 déc., T202) : réglé. Le suiveur retenu au bord s'arrête, tourné vers son meneur, et repart ; `t202.test.ts`.
 - B448 (T196, 24 Dec.) : became T196, the exit no longer waits for the photo and people packs.
 - B360 (24 déc., T186) : essayé puis écarté. Un chemin qui évite la chaussée ne change pas le temps passé dessus (1 010 contre 1 000 piétons-secondes) et coûte en fluidité (pas le plus lent avec recherche 51,6 ms contre 13,1 ; médiane à chaud 4,3 contre 3,3) ; il rendait aussi un trajet dépendant des recherches d'avant (186 sur 400).
