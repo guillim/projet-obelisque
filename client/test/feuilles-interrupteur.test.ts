@@ -44,7 +44,7 @@ describe('T113 : interrupteur des feuilles', () => {
   it('« ?feuilles=0 » cache les cartes proches ; les franges de T88 n\'existent plus', () => {
     expect(caches('?bench&feuilles=0')).toEqual(['t80-cartes']); expect(decor.scene.getObjectByName('t88-franges')).toBeUndefined();
   });
-  it('T212 : à 50 m du premier rang, chaque arbre a son image et son écran opaque, dessiné avant elle ; aucun cœur lointain au sol', () => {
+  it('T212, T233 : à 50 m comme à 6 m du premier rang, chaque arbre a son image et sa coque opaque, dessinée avant elle ; aucun cœur plein au sol', () => {
     caches('');
     const m = (n: string) => decor.scene.getObjectByName(n) as THREE.InstancedMesh, [cartes, ecrans, coeurs, bois] = ['t141-cartes', 't212-ecrans', 't36-couronnes-loin', 't36-bois-loin'].map(m);
     // l'arbre de l'ouest le plus proche de la place, entre y = 20 et y = 80
@@ -54,9 +54,14 @@ describe('T113 : interrupteur des feuilles', () => {
     expect(ecrans.instanceMatrix).toBe(cartes.instanceMatrix); expect(ecrans.instanceColor).toBe(cartes.instanceColor);
     const [mc, me] = [cartes, ecrans].map(w => w.material as THREE.MeshBasicMaterial);
     expect([mc.alphaTest, me.alphaTest, me.transparent, me.depthWrite]).toEqual([0.5, 0, false, true]); expect(ecrans.renderOrder).toBeLessThan(cartes.renderOrder);
-    // à 14 m du premier rang : les arbres à moins de 16 m n'ont pas d'image, ceux du niveau proche gardent leur cœur
-    for (const f of decor.lods) f(x1 + 14, 50);
-    expect(cartes.count).toBeLessThan(380); expect(cartes.count).toBeGreaterThan(300); expect(ecrans.count).toBe(cartes.count); expect(m('t36-couronnes').count).toBeGreaterThan(10);
+    // T233 — à 6 m du premier rang, caméra du jeu : chaque arbre est encore son image ; ni cœur ni cartes de feuilles, même tout près
+    for (const f of decor.lods) f(x1 + 6, 50);
+    const pres = m('t36-bois').count; expect(pres).toBeGreaterThan(10);
+    expect([cartes.count, ecrans.count, coeurs.count, m('t36-couronnes').count, m('t80-cartes').count]).toEqual([380, 380, 0, 0, 0]);
+    // la caméra monte (scène, voiture, cube) : les couronnes pleines des arbres proches sont listées sans avoir marché, puis rendues
+    const camera = (y: number) => { bois.onBeforeRender(null as never, null as never, { position: { y } } as never, null as never, null as never, null as never); for (const f of decor.lods) f(x1 + 6, 50); };
+    camera(6); expect([m('t36-couronnes').count, m('t80-cartes').count, cartes.count]).toEqual([pres, pres, 380]);
+    camera(4.2); expect(m('t36-couronnes').count).toBe(pres); camera(3); expect([m('t36-couronnes').count, m('t80-cartes').count, coeurs.count]).toEqual([0, 0, 0]);
   });
   it('le rapport iPhone le dit, et n\'en parle pas sans lui', () => {
     for (const [nom, v] of [['navigator', { userAgent: 'x' }], ['screen', {}], ['innerWidth', 1], ['innerHeight', 1], ['devicePixelRatio', 2]] as const) vi.stubGlobal(nom, v);
