@@ -4502,3 +4502,40 @@ Branche `t195-zones-corrections`. Les sept constats de la revue à contexte neuf
 - Fermeture (avant fusion) : voiture laissée en y = 300, joueur en (3, -70) : 32 s plus tard zone ouverte et voiture en y = 300 ; voiture remise à sa place : zone libérée 20,2 s après, solides et géométries comme avant (356, 209).
 - Non remesuré : de l'approche à l'ouverture (partie `charge`). Non lancés : `regression`, `multi`, suite complète. Témoin non rejoué : l'essai du relais contre le serveur d'avant T195.
 - Planches (hors dépôt, dossier de la session) : `planches/T195/temple-avant-apres-axe.jpg`, `porte-signe-sans-circulation.jpg`, journaux `sonde-zones-apres-fusion.log`, `sonde-zones-fermeture.log`.
+## T94 — écran de chargement peint dès les premiers octets (23 déc., branche `t94-chargement` depuis deb61ee0 + `origin/main` 309f3459, builder-visual)
+
+Demande (propriétaire, iPhone, paysage) : un écran sombre avant l'accueil, « a little bit strange ».
+
+**Cause, mesurée** (Chrome sur la puce du Mac, 844 × 390, page servie en gzip, 1,55 Mo, processeur ralenti 4 fois, une passe par cas ; sonde hors dépôt : capture d'écran en continu par le protocole du navigateur, jalons `performance`).
+- Le script du jeu, mis en ligne, était dans `<head>` : octets 1 406 à 2 804 413 d'une page de 2 821 757, `<body>` à 2 804 421. Rien de nous ne pouvait être peint avant l'arrivée de 99 % de la page.
+- À 9 Mb/s : rien jusqu'à 1 536 ms (le blanc du navigateur ici ; sur le téléphone, ce que montrent le navigateur ou la page hôte, hors de notre portée et non vu), puis un beige uni sans contenu pendant que le script construit la place, accueil à 4 256 ms. À 1,6 Mb/s : rien jusqu'à 8 000 ms, accueil vers 10,7 s.
+- Dans notre page, aucun écran sombre en paysage : la toile noire est toujours couverte. En portrait, l'écran « Tourne ton téléphone » (fond `--ink`) s'affichait dès la page lue (1,7 s) : seul écran sombre du démarrage.
+
+**Fait.**
+- `client/vite.config.ts` : `scriptEnFin`, étape « post » après `viteSingleFile`, déplace le script à la fin de `<body>` (échec de la construction s'il est introuvable). Page construite : `#charge` à l'octet 3 352, toile 5 533, accueil 19 912, script 22 963.
+- `client/index.html` : `#charge`, premier élément de `<body>`, règles dans le premier `<style>` ; dessin SVG original (obélisque à pointe dorée devant un soleil bas, deux fontaines, deux façades à colonnade, réverbères), « Chargement de la place… », barre indéterminée (seule animation : `transform`), consigne de rotation en portrait, `<noscript>`. Petit script classique de garde : erreur avant le montage ou page finie sans le jeu → message et RECHARGER ; 45 s sans jeu → RECHARGER sous la barre. `#rotate` prend le fond clair.
+- `client/src/prechauffe.ts` : `indicateur()` ne crée plus d'élément, il pilote `#charge` (`montrer`, `cacher`, `fondre`) ; `monteFini()` (`jeu/boucle.ts`) appelé en dernière instruction de `jeu/crochets.ts`. Fondu de 0,35 s, retrait à 0,45 s, annulé par un toucher précoce ; retrait immédiat sur `#test`.
+- `deploy/publication.mjs` refuse une page dont `#charge` ne précède pas le script. `test/demarrage.mjs` : sélecteur et nom de l'animation (`.barre i`, `charge-va`) ; `test/accueil.mjs` attend le retrait de l'écran avant ses mesures. Ni l'un ni l'autre n'a été lancé (tests de rendu sans accord).
+
+**Mesures après** (mêmes conditions, une passe par cas ; les passes diffèrent d'environ 0,1 s).
+
+| | première peinture | jeu monté | prêt |
+|---|---|---|---|
+| 9 Mb/s avant | 1 536 ms (beige uni ; accueil 4 256) | 4 181 | 5 884 |
+| 9 Mb/s après | 172 ms (écran de chargement) | 4 131 | 5 882 |
+| 1,6 Mb/s avant | 8 000 ms | 10 739 | 12 497 |
+| 1,6 Mb/s après | 256 ms | 10 513 | 12 163 |
+
+- Barre vivante pendant que le script occupe le fil principal : 91 images distinctes entre `obelisque:debut` et `obelisque:fin` (0 avant ; 0 aussi avec `prefers-reduced-motion`, la barre reste alors un segment fixe au centre).
+- Fondu : les quatre coins gardent leur couleur sur les 266 images reçues de la première peinture à l'accueil (écart 0 sur 255) ; même contrôle sur l'ancienne page : écart 20 (le beige uni).
+- Cas joués : 568 × 320 et 390 × 844 (portrait) ; sans WebGL (`--disable-3d-apis`) → message d'échec ; réponse tronquée proprement → message 3 s après `load` ; connexion coupée en route → la page reste « loading » sans événement, RECHARGER à 45 s ; toucher JOUER 0,14 s après le montage, en plein fondu → l'écran revient (opacité 0,57 puis 1), animation `charge-va` en cours, puis départ et retrait ; page `#test` → retiré au montage.
+- Page : 2 821 757 → 2 825 313 octets (+3 556) ; gzip (zlib de Node, niveau 6) 1 552 012 → 1 552 251. Variante `build-cdn.mjs` construite une fois : carte d'import, `#charge`, puis script (le `dist-cdn/index.html` suivi par Git, ancien, a été remis tel quel).
+- `npm run check -- --fast` : tsc, vitest 385/385 (8 nouveaux, `test/chargement.test.mjs`), build, docs.
+
+**Limites.** Rien n'est vérifié sur iPhone ni sur aucun WebKit : la peinture pendant que le script arrive (WebKit attend un contenu « visuellement non vide » ; l'accueil et le dessin sont dans les 23 premiers kilo-octets), la barre qui continue pendant la construction, le fondu. Si l'hôte de l'artefact livre la page d'un bloc, l'écran n'apparaît qu'à la fin du téléchargement et ne couvre que la construction. Ce que l'hôte montre avant notre premier octet ne se change pas d'ici. Non lancés : `chaud`, `accueil`, `demarrage`, `hud`, `regression`, `proches`, `hd`, `multi`.
+
+## T94 — corrections de la revue (23 déc., même branche)
+
+- Le script de garde de `client/index.html` affichait l'échec à la première erreur non rattrapée de la fenêtre, donc aussi pour l'erreur d'un script étranger au jeu (page hôte), jusqu'au montage. L'échec ne se décide plus qu'à `load` : sans `data-ok` à ce moment, message tout de suite si une erreur a été vue, 3 s plus tard sinon. Une erreur seule ne change rien. Les scripts en ligne partagent l'adresse de la page : l'origine d'une erreur ne se lit pas de façon sûre.
+- `jeu/crochets.ts` : le commentaire dit « dernière instruction de ce module » (`main.ts` importe ensuite `jeu/remise`).
+- `test/chargement.test.mjs` : cas de l'erreur étrangère (rouge sur l'ancien script de garde).

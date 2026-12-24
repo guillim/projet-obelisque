@@ -122,7 +122,9 @@ export function frame(now: number): void {
 // s'affiche, les constructions différées sont finies d'une traite et le jeu part dès que c'est prêt.
 export let pret = TEST, attente: (() => void) | null = null, chauffe: Chauffe | null = null, borne = 0, departs = 0;
 const charge = indicateur(), ATTENTE_MAX = 10000;   // ms : au-delà, le jeu part quand même
-/** Préchauffage en trois tâches (l'anneau de l'indicateur et la page respirent entre elles), puis calibrage de la finesse. */
+/** T94 : le jeu est monté, l'écran de chargement de la page laisse la place à l'accueil (tout de suite sur une page de test). */
+export const monteFini = (): void => charge.fondre(TEST);
+/** Préchauffage en trois tâches (la barre de l'écran de chargement et la page respirent entre elles), puis calibrage de la finesse. */
 export function chauffer(): void {
   if (pret) return;                                 // départ déjà donné (attente bornée)
   try {
