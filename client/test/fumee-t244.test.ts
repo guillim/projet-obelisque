@@ -15,9 +15,11 @@ function banc() {
   /** Places dans l'ordre de dessin. */
   const ordre = () => { const o: number[] = []; for (let i = 0; i < g.drawRange.count; i += 6) { const a = index.array, v = a[i]; expect([a[i + 1], a[i + 2], a[i + 3], a[i + 4], a[i + 5]]).toEqual([v + 1, v + 2, v, v + 2, v + 3]); expect(v % 4).toBe(0); o.push(v / 4); } return o; };
   const genre = (s: number) => buf.array[s * 4 * PAS + 10];
+  // la fumée se couche avec l'âge (T251) : la part est lue dans le vertex shader, pour que le tri ne puisse pas s'en écarter
+  const couche = Number(/tv = \( t - k \) \* \( 1\.0 \+ ([\d.]+) \* t \)/.exec((m.material as THREE.ShaderMaterial).vertexShader)![1]); expect(couche).toBeGreaterThan(0);
   /** Recul du centre d'une particule, refait ici d'après le vertex shader. */
-  const recul = (s: number, t: number) => { const d = buf.array, o = s * 4 * PAS, a = Math.max(0, t - d[o + 6]), g1 = genre(s), k = g1 < -0.5 ? a : (1 - Math.exp(-3.6 * a)) / 3.6, w = g1 < -0.5 ? 0 : a - k;
-    return new THREE.Vector3(d[o] + d[o + 3] * k + VENT_XZ[0] * w, d[o + 1] + d[o + 4] * k + (g1 < 0.5 ? 1.6 : 1.7 - 3.6 * (g1 - 1)) * w, d[o + 2] + d[o + 5] * k + VENT_XZ[1] * w).sub(cam.position).dot(cam.getWorldDirection(new THREE.Vector3())); };
+  const recul = (s: number, t: number) => { const d = buf.array, o = s * 4 * PAS, a = Math.max(0, t - d[o + 6]), g1 = genre(s), k = g1 < -0.5 ? a : (1 - Math.exp(-3.6 * a)) / 3.6, w = g1 < -0.5 ? 0 : a - k, wv = w * (1 + couche * a);
+    return new THREE.Vector3(d[o] + d[o + 3] * k + VENT_XZ[0] * wv, d[o + 1] + d[o + 4] * k + (g1 < 0.5 ? 1.6 : 1.7 - 3.6 * (g1 - 1)) * w, d[o + 2] + d[o + 5] * k + VENT_XZ[1] * wv).sub(cam.position).dot(cam.getWorldDirection(new THREE.Vector3())); };
   return { fx, g, rendre, regarder, ordre, genre, recul, envois: () => envois, index };
 }
 /** Deux épaves qui brûlent, l'une derrière l'autre dans l'axe du regard. */

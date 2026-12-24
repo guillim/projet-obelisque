@@ -4922,3 +4922,4 @@ Revue du 24 déc., points 4, 7 et 8 : boîtes plates d'une seule couleur vues à
 - **Page** : 3 350 352 → 3 351 230 octets (+ 878), même base.
 - **Essais** : `t220-bascule.test.ts` (ombre), `t245-reprise.test.ts`, `t245-ecart.test.ts` (3 des 4 cas rouges sur l'ancien code ; le quatrième garde qu'on ne traverse personne en courant).
 - **Non vérifié** : temps d'image ; tout essai de rendu (`regression`, `t80`, `demarrage`, `calin`, `concert`, `perf`, `ab`, `multi`) ; B521 pour qui est encore dessiné en corps de foule ; un iPhone.
+- T244 + T251 réunis (24 déc.) : Git avait fondu les deux sans conflit, mais le tri de T244 suivait l'ancien trajet des volutes, sans l'inclinaison de T251. `reculDe` la prend en compte ; l'essai lit le coefficient dans le vertex shader (rouge avant la correction, vert après).
