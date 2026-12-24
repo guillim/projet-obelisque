@@ -1,6 +1,6 @@
 // Grande texture du sol (T16 D-1, T11) : couleurs, marquages, usure, ombres et occlusion cuites ; texture de détail répétée.
 import * as THREE from 'three';
-import { BALUSTRADES, BLOCKS, CHANTIERS, EDGE, EDGE_LAMPS, HERAS_LINES, ISLETS, LANES, makeProps, PK, PLAZA, SCENERY_LAMPS, START_LINE, STATICS, STONE_BLOCKS, surfaceAt, TRENCH, type Lane, WORLD } from '@shared/world';
+import { BALUSTRADES, BLOCKS, CHANTIERS, EDGE, EDGE_LAMPS, HERAS_LINES, ISLETS, LANES, makeProps, PARKED, PK, PLAZA, SCENERY_LAMPS, START_LINE, STATICS, STONE_BLOCKS, surfaceAt, TRENCH, type Lane, WORLD } from '@shared/world';
 import { G, inPolyXY, rng } from './outils';
 import { SH } from '../soleil';
 import * as MOS from '@shared/mosaique';
@@ -36,6 +36,17 @@ export function ombreVolume(coins: number[][], h: number): [number, number][] {
 /** Emprise rectangulaire centrée en (x, y), tournée du cap `cap`, de x0 à x1 le long du cap et de demi-largeur `hw`. */
 const emprise = (x: number, y: number, cap: number, x0: number, x1: number, hw: number): number[][] => { const c = Math.cos(cap), s = Math.sin(cap);
   return [[x0, -hw], [x1, -hw], [x1, hw], [x0, hw]].map(([u, v]) => [x + c * u - s * v, y + s * u + c * v]); };
+/** B363 (T172) — volumes d'ombre des deux modèles garés (`PARKED.model`, indice de `CAR_MODELS` : 0 SUV, 1 citadine), dans le repère de la voiture
+ *  (avant = +x) : [arrière, avant, demi-largeur, hauteur] de la caisse puis du pavillon, tirés des gabarits de `cars.ts`. */
+export const GAREE_OMBRE: [number, number, number, number][][] = [
+  [[-2.31, 2.32, 0.95, 1.15], [-2.0, 0.9, 0.72, 1.7]],
+  [[-1.99, 1.99, 0.86, 1.0], [-1.7, 0.7, 0.66, 1.52]]];
+/** Ombres cuites des voitures garées (B363) : elles ne bougent jamais, leur ombre est donc dans le calque du sol comme celle du
+ *  mobilier, et se pose sur la chaussée comme sur le dessus d'un trottoir surélevé (la tache étirée, dessinée 3 cm au-dessus
+ *  de la chaussée, passait sous la dalle). Deux pièces par voiture. */
+export function ombresGarees(): [number, number][][] {
+  return PARKED.flatMap(v => GAREE_OMBRE[v.model].map(([x0, x1, hw, h]) => ombreVolume(emprise(v.x, v.y, v.h, x0, x1, hw), h)));
+}
 // Occlusion de contact cuite dans le sol (T45), par étiquette de `STATICS` : [portée du halo (m), part de lumière retirée au
 // contact] ; null : rien (grillages et lisses ajourés, trous, voitures garées qui ont leur contact dynamique, pieds fins traités à part).
 const AO_DEFAUT: [number, number] = [0.6, 0.55];
@@ -309,6 +320,8 @@ export function groundTextures(maxSize: number): Groundmaps {
     c.globalAlpha = PILE_COUV;
     for (const sh of STATICS) if (sh.kind === 'box' && sh.tag === 'pile') pg(ombreVolume(emprise(sh.x, sh.y, 0, -sh.hw, sh.hw, sh.hh), PILE_H));
     c.globalAlpha = 1;
+    // Voitures garées (B363)
+    for (const o of ombresGarees()) pg(o);
     // Scène du concert (T118 : B98, B228) : toile de fond, tours, poutre et projecteurs, enceintes (shared/concert.ts)
     for (const o of ombresScene(SH.dx, SH.dy, SH.k)) { c.globalAlpha = o.couv; pg(o.pts); }
     c.globalAlpha = 1;

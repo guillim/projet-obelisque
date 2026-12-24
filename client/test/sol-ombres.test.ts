@@ -2,7 +2,7 @@
 // vraie `groundTextures` sur une toile qui enregistre chaque remplissage (tracé et opacité) au lieu de peindre.
 import { describe, expect, it } from 'vitest';
 import { ombresScene, STAGE } from '@shared/concert';
-import { MATS_LED, STATICS, WORLD } from '@shared/world';
+import { groundAt, MATS_LED, PARKED, SLAB_H, STATICS, WORLD } from '@shared/world';
 import { SH } from '../src/soleil';
 
 type Toile = { width: number; height: number; getContext(): unknown };
@@ -26,7 +26,7 @@ function contexte(toile: Toile): unknown {
 (globalThis as Record<string, unknown>).document = { createElement: () => { let c: unknown; const toile: Toile = { width: 0, height: 0, getContext: () => c ??= contexte(toile) }; return toile; } };
 // tracés gardés par le jeu (marquages, usure) : rien à enregistrer ici
 (globalThis as Record<string, unknown>).Path2D = class { constructor() { return new Proxy(this, { get: () => () => undefined }); } };
-const { groundTextures, ombreVolume, FUT_MAT, MAT_LED_H, PILE_COUV, PILE_H } = await import('../src/decor/sol-texture');
+const { groundTextures, ombresGarees, ombreVolume, GAREE_OMBRE, FUT_MAT, MAT_LED_H, PILE_COUV, PILE_H } = await import('../src/decor/sol-texture');
 const H = 1024, cuisson = groundTextures(H);
 
 describe('ombre de la scène du concert dans la cuisson du sol', () => {
@@ -51,8 +51,8 @@ describe('ombre de la scène du concert dans la cuisson du sol', () => {
   });
 });
 
-// T172 (B306) : mâts LED et paquets de barrières dans la même cuisson (toile qui enregistre)
-describe('ombres cuites du mobilier ajouté (T172)', () => {
+// T172 (B306, B363) : mâts LED, paquets de barrières et voitures garées dans la même cuisson (toile qui enregistre)
+describe('ombres cuites du mobilier ajouté et des voitures garées (T172)', () => {
   const W = Math.round(H * WORLD.halfW / WORLD.halfH / 4) * 4, px = ([x, y]: number[]) => [(x + WORLD.halfW) * W / (WORLD.halfW * 2), (WORLD.halfH - y) * H / (WORLD.halfH * 2)];
   const meme = (a: number[][], b: number[][]) => a.length === b.length && a.every((p, i) => Math.abs(p[0] - b[i][0]) < 1e-6 && Math.abs(p[1] - b[i][1]) < 1e-6);
   const trouve = (pts: number[][]) => remplis.filter(r => meme(r.pts, pts.map(px)));
@@ -86,5 +86,20 @@ describe('ombres cuites du mobilier ajouté (T172)', () => {
       // 1,6 m en travers, d'un côté au moins (l'ombre d'un candélabre voisin peut passer de l'autre) : plus d'ombre
       expect(Math.min(lire(x - SH.dy * 1.6, y + SH.dx * 1.6), lire(x + SH.dy * 1.6, y - SH.dx * 1.6))).toBeLessThan(4); }
     expect(lus).toBeGreaterThanOrEqual(12);
+  });
+  it('B363 : chaque voiture garée a ses deux pièces d\'ombre cuites, pleines, avant la carte des personnes', () => {
+    const O = ombresGarees(); expect(O.length).toBe(PARKED.length * 2);
+    for (const o of O) { const r = trouve(o); expect(r.length).toBe(1); expect(r[0].alpha).toBe(1); expect(r[0].rang).toBeLessThan(copie().rang); }
+    for (const [caisse, toit] of GAREE_OMBRE) { expect(toit[3]).toBeGreaterThan(caisse[3]); expect(toit[2]).toBeLessThan(caisse[2]); expect(toit[0]).toBeGreaterThanOrEqual(caisse[0]); expect(toit[1]).toBeLessThan(caisse[1]); }
+  });
+  it('B363 : l\'ombre cuite couvre le dessus des trottoirs surélevés qu\'elle atteint (la tache à 3 cm y passait sous la dalle)', () => {
+    // points à 20 cm de pas dans chaque ombre, hors de l'emprise de la voiture : ceux qui tombent sur une dalle surélevée alors
+    // que la voiture est sur la chaussée
+    const O = ombresGarees(); let hauts = 0, voitures = 0;
+    PARKED.forEach((v, k) => { if (groundAt(v.x, v.y) !== 0) return; let n = 0;
+      for (let x = v.x - 6; x <= v.x + 6; x += 0.2) for (let y = v.y - 6; y <= v.y + 6; y += 0.2)
+        if (groundAt(x, y) === SLAB_H && (dedans(O[k * 2], x, y) || dedans(O[k * 2 + 1], x, y))) n++;
+      hauts += n; if (n) voitures++; });
+    expect(voitures).toBeGreaterThan(0); expect(hauts).toBeGreaterThan(20);
   });
 });
