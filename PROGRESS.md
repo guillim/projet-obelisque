@@ -4835,3 +4835,12 @@ Les chiffres ci-dessus sont ceux de la première version ; ceux-ci les remplacen
 - **Objets par image.** Debout 2, marche 2, batte 2,1, étreinte à deux 8, concert avec 24 personnes complètes 146.
 - **Essais.** Chacune de ces mutations fait tomber un essai : jambes du coup de pied ralenties, `entree` en 32 bits, contact de la batte 15 % plus tard, `passe()` toujours faux, horloge propre du coup d'œil, limiteur retiré, tableau créé dans `tourner`, objet de pose par personne (concert et foule), `sortir` non appelé.
 - **Non vérifié** : temps d'image, tout test de rendu, un iPhone.
+
+## T243 — outils d'essai et garde du dépôt public (24 déc., branche `t243-outils-essais`)
+
+- **B374.** `.githooks/pre-push` → `garde-public.mjs --pre-push=<distant>` : contenu, images, noms, auteurs, messages et étiquettes de ce que le distant n'a pas. Essayé par de vrais `git push` vers un dépôt nu temporaire ; avec un crochet vidé (`exit 0`), deux des trois essais échouent. Activé dans aucun clone. `.githooks/` ajouté au tableau de `CLAUDE.md` (29 998 octets).
+- **B206.** `portEssai` : `MULTI_PORT` + 10000 à 13000, variables propres prioritaires, défauts inchangés sans `MULTI_PORT`.
+- **B89.** `try`/`finally` dans `multi.mjs`. Le cas de l'erreur non rattrapée était déjà couvert par `surveiller` (B155) : montré sur un essai factice, avec témoin sans surveillance qui laisse un orphelin.
+- **B132.** `verrou-dist.mjs`. Vu à la main : avec un faux essai vivant, `mutants-monde.mjs` refuse (code 1) ; avec un filtre sans mutation, il passe et reconstruit `server/dist`. Aucune mutation lancée.
+- **B411.** 136 appels sur 53 fichiers avant (les 121 de la ligne comptaient les lignes), 104 après : 32 remplacés, ceux de chaque image. Gardés : chargement (textures, géométries), évènements (débris émis, meuble renversé, doigt), trois arguments (`cars.ts` voiture renversée, `personnages/batte.ts`), `concert.ts` laissé à T242 (2). Bits identiques à `Math.hypot` sur 200 000 couples (Node) ; Safari non vérifié.
+- Aucun test de rendu ni réseau : `multi`, `ausol`, `casse-serveur`, `epave-serveur`, `batte-personnes`, mutations de `mutants-monde`.

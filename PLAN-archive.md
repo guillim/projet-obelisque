@@ -413,6 +413,11 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B374 (24 déc., T243) : réglé. Crochet `.githooks/pre-push` sur ce que le push va publier, à activer dans chaque clone ; `garde-public.test.mjs`.
+- B206 (24 déc., T243) : réglé. Ports des quatre essais à serveur dérivés de `MULTI_PORT` ; `outils-essais.test.mjs`.
+- B89 (24 déc., T243) : réglé. `multi.mjs` arrête son serveur dans un `finally` (essai `multi` non lancé) ; `outils-essais.test.mjs`.
+- B132 (24 déc., T243) : réglé. `mutants-monde.mjs` réserve `server/dist` et le reconstruit à la fin ; `outils-essais.test.mjs`.
+- B411 (24 déc., T243) : réglé pour ce qui tourne à chaque image ; restent le chargement, les évènements, les appels à trois arguments et `concert.ts` (104 appels) ; `hypot.test.ts`.
 - B454 (24 déc., T224) : réglé. Le vitrage cuit ne reçoit plus le soleil direct, à aucun azimut ; `voitures-t185.test.ts`.
 - B384 (24 déc., T224) : réglé. Même blouson sur les dix profils de secours, écusson sur la poitrine ; le buste au volant reste en B321 ; `tenue-t224.test.ts`.
 - B295 (24 déc., T224) : réglé. La ficelle penche contre la dérive, 11° au plus ; `ballon-t224.test.ts`.
