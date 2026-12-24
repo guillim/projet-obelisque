@@ -5,6 +5,7 @@
 // En JavaScript (.mjs) : le client compile ses tests sans les types de Node (tsconfig), ce fichier a besoin de node:child_process et fs.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawn, spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
@@ -18,6 +19,7 @@ import { TAKE_IMMUNE, TAKE_RISE } from '@shared/takedown';
 import { AI_TAKE_R, makeTraffic } from '@shared/traffic';
 import { lanePoint, LANES } from '@shared/world';
 const SERVER = path.resolve(import.meta.dirname, '../../server'), sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const WebSocket = createRequire(path.join(SERVER, 'package.json'))('ws');   // celui du serveur : il sait envoyer un ping
 let port = 0, srv = null, saut = '';
 const freePort = () => new Promise(res => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 async function start() {
@@ -28,8 +30,11 @@ async function start() {
 }
 function stop() { const s = srv; srv = null; if (!s || s.exitCode !== null)
     return Promise.resolve(); return new Promise(r => { s.removeAllListeners('exit'); s.on('exit', () => r()); s.kill(); }); }
+/** Le serveur a traité tout ce que les téléphones ont envoyé, et chacun a reçu ce qui en découle (deux tours : l'envoi, puis le relais). */
+async function traites() { for (let n = 0; n < 2; n++) await Promise.all(all.filter(p => p.ws?.readyState === 1).map(p => p.traite())); }
 /** Avance l'horloge du serveur de ms millisecondes. */
 async function jump(ms) {
+    await traites();                // rien d'envoyé avant le saut n'est lu après
     fs.rmSync(saut + '.ok', { force: true });
     fs.writeFileSync(saut, String(ms));
     process.kill(srv.pid, 'SIGUSR2');
@@ -75,6 +80,10 @@ class Phone {
     /** Rien de tel reçu pendant ms. */
     async none(f, ms = 300, from = this.log.length) { await sleep(ms); return !this.log.slice(from).some(f); }
     /** Dernier instantané du serveur : la ligne du joueur id. */
+    /** Le serveur a traité tout ce que ce téléphone a envoyé, et tout ce qu'il lui avait envoyé avant est arrivé. */
+    traite() { return new Promise(r => { this.ws.once('pong', r); this.ws.once('close', r); this.ws.ping(); }); }
+    /** Ce que ce téléphone voit de q une fois le dernier état de q traité, jamais un instantané parti avant. */
+    async voit(q) { await q.traite(); await this.traite(); return this.seen(q.id); }
     async seen(id, from = this.log.length) { const s = await this.wait(o => o.t === 's' && o.p.some((r) => r[0] === id), 1500, from); return s.p.find((r) => r[0] === id); }
 }
 const A = new Phone('Alice'), B = new Phone('Bob'), C = new Phone('  Chloé ');
@@ -369,43 +378,43 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
     // T67 : les chocs de voitures. Le serveur compte les dégâts et relaie chaque choc aux autres ; l'annonceur a déjà compté le sien
     // sur son téléphone, donc tout refus lui rend les dégâts tenus ici.
     it('chocs de voitures : carambolage relayé en entier, même paire 1,1 s plus tard, annonce juste après l\'éjection, refus qui rend les dégâts, cadence bornée, vitesse portée par les instantanés', async () => {
-        const prend = async (i) => { const [x, y] = CAR_SPAWNS[i]; B.send({ t: 'release', x: B.x, y: B.y, h: 0 }); B.m = 0; B.at(x + 2, y); await sleep(80);
-            const m = B.mark(); B.send({ t: 'claim', i }); expect((await B.wait(o => o.t === 'claimed', 2500, m)).ok).toBe(true); B.m = 1; B.at(x + 3, y); await sleep(80); };
+        const prend = async (i) => { const [x, y] = CAR_SPAWNS[i]; B.send({ t: 'release', x: B.x, y: B.y, h: 0 }); B.m = 0; B.at(x + 2, y); await traites();
+            const m = B.mark(); B.send({ t: 'claim', i }); expect((await B.wait(o => o.t === 'claimed', 2500, m)).ok).toBe(true); B.m = 1; B.at(x + 3, y); await traites(); };
         const boom = (a, b, v = 9) => B.send({ t: 'boom', a, b, x: B.x, y: B.y, v });
         const relais = (from) => A.log.slice(from).filter(o => o.t === 'boom').map(o => `${o.a}-${o.b}:${o.e}`);
         const degs = (P, from) => { const d = {}; for (const o of P.log.slice(from)) if (o.t === 'deg') for (const [i, n] of o.l) d[i] = n; return d; };
         await prend(1);
         // carambolage : la 1 heurte la 5, que le choc envoie dans la 6, dans la même trame
-        let m = A.mark(); boom(1, 5); boom(5, 6); await sleep(150);
+        let m = A.mark(); boom(1, 5); boom(5, 6); await traites();
         expect(relais(m)).toEqual(['1-5:0', '5-6:0']);
         expect(degs(A, m)).toEqual({ 1: 1, 5: 2, 6: 1 });
         // la même paire avant la fin de son délai : ni relais ni dégât, mais l'annonceur reçoit le compte du serveur
-        m = A.mark(); let mb = B.mark(); boom(1, 5); await sleep(120);
+        m = A.mark(); let mb = B.mark(); boom(1, 5); await traites();
         expect(relais(m)).toEqual([]); expect(degs(A, m)).toEqual({}); expect(degs(B, mb)).toEqual({ 1: 1, 5: 2 });
         // 1,1 s plus tard, ce n'est plus le même choc vu par deux téléphones : accepté (le délai de paire de 2,5 s est tenu par le
         // téléphone, dont les messages n'arrivent pas à cadence fixe ; le serveur ne refuse plus pour 0,3 s d'écart), la 5 devient une épave
-        await jump(BOOM_DOUBLON * 1000 + 100); m = A.mark(); boom(1, 5); await sleep(120);
+        await jump(BOOM_DOUBLON * 1000 + 100); m = A.mark(); boom(1, 5); await traites();
         expect(relais(m)).toEqual(['1-5:2']); expect(degs(A, m)).toEqual({ 1: 2, 5: 3 });
         // troisième choc de la 1 : épave, son conducteur est éjecté ; la 6 qu'il vient de pousser heurte la 4, il l'annonce encore
-        await jump(2300); B.at(B.x, B.y); await sleep(60); m = A.mark(); boom(1, 6); boom(6, 4); B.m = 0; await sleep(150);
+        await jump(2300); B.at(B.x, B.y); await traites(); m = A.mark(); boom(1, 6); boom(6, 4); B.m = 0; await traites();
         expect(relais(m)).toEqual(['1-6:1', '6-4:1']); expect(degs(A, m)).toEqual({ 1: 3, 6: 3, 4: 1 });
         // bien après avoir quitté le volant : refusé, et le compte du serveur revient à l'annonceur
-        await jump(BOOM_VOLANT * 1000 + 300); m = A.mark(); mb = B.mark(); boom(4, 2); await sleep(120);
+        await jump(BOOM_VOLANT * 1000 + 300); m = A.mark(); mb = B.mark(); boom(4, 2); await traites();
         expect(relais(m)).toEqual([]); expect(degs(B, mb)).toEqual({ 4: 1, 2: 0 });
         // cadence : une rafale de BOOM_RAFALE annonces, pas plus, puis une par BOOM_CD_NET ; une annonce refusée compte aussi
         await jump(BOOM_RAFALE * BOOM_CD_NET * 1000); await prend(2); const g0 = CAR_SLOTS.length + AI_CARS; m = A.mark();
         for (let k = 0; k < BOOM_RAFALE + 4; k++) boom(2, g0 + k % 10, 4);
-        await jump(BOOM_CD_NET * 1000 + 20); boom(2, g0 + 8, 4); boom(2, g0 + 9, 4); await sleep(150);
+        await jump(BOOM_CD_NET * 1000 + 20); boom(2, g0 + 8, 4); boom(2, g0 + 9, 4); await traites();
         expect(relais(m)).toEqual([...Array.from({ length: BOOM_RAFALE }, (_, k) => `2-${g0 + k}:${k === 2 ? 1 : 0}`), `2-${g0 + 8}:0`]);
         // la vitesse de la voiture d'un joueur au volant voyage avec ses instantanés (elle dose les chocs chez les autres), bornée ; rien à pied
-        await prend(3); B.at(B.x, B.y, { vx: 12.3, vy: -500 }); let r = await A.seen(B.id);
+        await prend(3); B.at(B.x, B.y, { vx: 12.3, vy: -500 }); let r = await A.voit(B);
         expect(r.slice(11)).toEqual([12.3, -90]);
         // son téléphone se tait (onglet en arrière-plan, réseau coupé) : 0,2 s de silence, la vitesse est encore relayée ; passé ST_FRAIS_MS
         // elle ne l'est plus (sa voiture figée ne dose plus les chocs avec une vitesse qu'elle n'a plus) ; elle revient dès qu'il renvoie son état
-        await jump(200); r = await A.seen(B.id); expect(r.slice(11)).toEqual([12.3, -90]);
-        await jump(ST_FRAIS_MS); r = await A.seen(B.id); expect([r[1], r.length]).toEqual([1, 11]);
-        B.at(B.x, B.y, { vx: 7, vy: 0 }); r = await A.seen(B.id); expect(r.slice(11)).toEqual([7, 0]);
-        B.send({ t: 'release', x: B.x, y: B.y, h: 0 }); B.m = 0; B.at(B.x, B.y, { vx: 9, vy: 9 }); r = await A.seen(B.id); expect(r.length).toBe(11);
+        await jump(200); r = await A.voit(B); expect(r.slice(11)).toEqual([12.3, -90]);
+        await jump(ST_FRAIS_MS); r = await A.voit(B); expect([r[1], r.length]).toEqual([1, 11]);
+        B.at(B.x, B.y, { vx: 7, vy: 0 }); r = await A.voit(B); expect(r.slice(11)).toEqual([7, 0]);
+        B.send({ t: 'release', x: B.x, y: B.y, h: 0 }); B.m = 0; B.at(B.x, B.y, { vx: 9, vy: 9 }); r = await A.voit(B); expect(r.length).toBe(11);
     }, 15000);
 });
 const GUARD_LATE = 8500;

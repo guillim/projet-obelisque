@@ -4220,3 +4220,4 @@ Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites
 
 - Après la fusion, `test/relais.test.mjs` a échoué deux fois chez le constructeur, sur un cas différent à chaque fois. Le cas relevé (second coup de pied pendant le titubement) laisse 0,25 s de marge en heure réelle : une machine chargée la dépasse.
 - L'horloge du serveur d'essai est maintenant figée (« fige », T161) et n'avance que par les sauts ; elle coule seulement pour la voiture de la circulation (« coule »). 15 sur 15, trois fois de suite, avec six boucles infinies à côté (charge 13).
+- Deux autres courses au même endroit : le saut d'horloge pouvait passer avant les derniers messages envoyés, et un instantané parti avant pouvait arriver après. Chaque saut attend maintenant que le serveur ait tout traité (aller-retour ping/pong), et les pauses fixes de l'essai des chocs ont disparu.
