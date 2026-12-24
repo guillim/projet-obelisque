@@ -4228,6 +4228,15 @@ Seconde passe (retours de relecture), un commit par point :
 - Regardés : planches `selfie-dos-obelisque-8m.jpg` et `crepe-remise.jpg`. Non regardés : cube de la nuit, riposte, selfie après une voiture (vitest seulement). Aucun test de rendu lancé.
 - Page après la seconde passe : 3 124 564 o (sur 3 123 632 o à la première).
 
+## T163 — le sol près de la caméra : peinture routière nette, débris, pièces, plaques (24 déc., builder-visual, branche `t163-sol-proche`)
+
+- **Peinture routière** : sortie de la texture du sol (11 cm par texel), dessinée par `decor/peinture.ts` en un maillage de 269 rubans et 2 288 triangles fondu sur le sol (`t163-peinture`, `renderOrder` −5, sans écriture de profondeur, décalage de polygone). Couverture exacte d'un filtre boîte en u et en v dans le fragment (`peintS` : primitive des rayures), usure calculée, relief repris de la texture de détail, ombre unique (`ombreUniquePars('Lambert')`). `paintMarks` ne garde que fil d'eau, avaloirs et bandes podotactiles ; `layer`, `finish`, `wearStamp` supprimés. Raidissement de la peinture retiré du shader du sol.
+- **Shader du sol** : débris par case de 60 cm derrière une branche (`DEBRIS`), joints des grandes dalles variés et fissure fine (`FISSURE`), grain de l'enrobé de près.
+- **Ajouts de la revue de T158/T159** (message de l'orchestrateur en cours de tâche) : lueur des pièces qui suit le relief (0,62 le jour, 1,5 la nuit) ; reflet du soleil sur la fonte 0,22 → 0,055, modulé par les bossages. Avant : disque crème uni à contre-jour, reproduit sur deux plaques ; après : grille sombre lisible.
+- **Mesuré dans cette passe** (rendu logiciel, 667 × 297, densité 2, sans paquets) : + 1 draw call sur 13 vues à la caméra de jeu (78 → 79, 64 → 65, 119 → 120, 104 → 105 au volant, 76 → 77 de nuit…) ; page 3 119 477 → 3 124 751 octets ; 0 erreur de console. Les totaux de triangles de deux pages ne se comparent pas (le corps du joueur change avec le nombre de géométries créées).
+- **Essayé, écarté** : un grain calculé de 1,6 cm par case (il scintillerait dès qu'un pixel couvre plus qu'une case, soit partout à la caméra de jeu) ; le blanc à 244 (trop neuf), ramené à 236 avec plus d'usure.
+- **Non fait** : pièces manquantes des îlots et trottoirs (B25), traces de pneus (B394). **Non vérifié** : temps d'image, tout test de rendu, scintillement en marche sur une suite d'images, iPhone. En mode test, `enter()` n'a pas fait monter en voiture en 900 pas à la vue « b » (le joueur reste à côté) : la vue au volant est « e ».
+- Planches (hors dépôt) : `<scratchpad>/planches/T163/`.
 ## T172 — Place, lot 1 du backlog (24 déc. 2026)
 
 Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites sur six, une validation chacune (B282 et B296 ensemble) ; B245 non faite.
@@ -4256,6 +4265,18 @@ Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites
 **Taille.** Page 3 125 563 → 3 126 312 octets (+749, résumés de `check --fast` avant et après). Aucun maillage, matériau, texture, attribut ni appel de dessin ; temps d'image non mesuré (une lecture de table par promeneur dessiné).
 **Coup d'œil (puce graphique du Mac, paquet servi en http par `test/avec-paquet.mjs`, images fixes).** File au départ et dix promeneurs en rang, avant et après : trois personnes différentes dans la file dans les deux versions, rien de cassé ; aucune paire de sosies saisie à l'écran, ni avant ni après. Première passe revue sur trois corps du paquet, 12 images : chute sur genoux et mains, à plat (de près, de dessus, caméra du jeu), sur le dos après un choc de côté, relevé.
 **Non fait.** B26 (poing fermé) : non tenté, budget d'appels ; piste écrite dans sa ligne de `PLAN.md`. `jeu.md`, `lumiere.md` et `tests.md` non lus en entier (deux lignes de câblage dans `jeu/`). Aucun test de rendu (`proches`, `crepes`, `npc`, `looks`, `regression`, `perf`) : `proches.mjs` lit les tenues par rang et peut échouer sur ses contrôles de parts ou de groupes, non vérifié.
+
+## T164 — retouches après la revue de T158 et T159 (24 déc. 2026, builder-visual, branche `t164-retouches-tenues`, base `origin/main` cebbfdb)
+
+- **Blouson du joueur** (`motifs.ts`, `TENUE_GLSL`) : le liseré du col est retiré. Il suivait une hauteur constante au-dessus de l'épaule ; sur le dessus des épaules et du dos, presque horizontal, il se coupait en points (rangée de points à 3 m, sur les deux corps). Ourlet et poignets coupent leur surface en travers : gardés, vus nets à 1,7 m, 3 m et à la caméra du jeu, sur f1 et h1, de jour, et de nuit sur h1.
+- **Objets pendant un câlin** (`accessoires.ts`, `rendu.ts`) : les lunettes s'effacent aussi ; rien ne revient avant `DEGAGE_S` = 0,4 s après la fin du geste. Banc (deux corps du paquet qui ne s'écartent pas) : poignet de l'autre à 0,188 m du centre du sac pendant l'étreinte, 0,745 m au repos, mi-chemin repassé 0,208 s après la fin, sac redessiné à 0,408 s, poignet alors à 0,747 m. Dans le jeu (une passe, rendu logiciel) : sac et lunettes absents de 0,2 s à 1,9 s après le début, à moitié à 2,0 s, entiers à 2,1 s ; avant, le sac revenait à 1,6 s et les lunettes restaient.
+- **Verdure du mur des Tuileries** (`lointain.ts`, `verdureMur`) : sections à pas inégal, frange en dents, dessus bosselé, ton par sommet, normale lissée, deux pousses par section, teinte plus claire et plus verte. 844 triangles contre 660 ; vue du mur à la caméra du jeu : 56 appels et 151 676 triangles avant, 56 et 151 860 après.
+- **Fronton** (`fronton.ts`) : l'ombre du tympan prend le relevé du mur de la loggia à mi-hauteur (× 1,5). Mesuré sur la même vue (667 × 297 à 2, deux paquets, rendu logiciel) : tympan à l'ombre 68 / 67 / 71 avant, 88 / 87 / 91 après ; mur de la loggia à l'ombre 90 / 89 / 94, haut d'un fût 92 / 90 / 92, mur du pavillon derrière les colonnes et abaque 65 à 71 (inchangés). Bleu sur rouge 1,044 avant et 1,034 après, 1,045 pour la loggia : le « plus bleu » de la revue n'a pas été retrouvé, seulement le plus sombre.
+- **Documents** : `personnages.md` disait encore `aMotif` en attribut séparé ; le motif voyage dans `aShirt.w` et le fondu des corps proches est à 16 attributs sur 16 (`motifs.test.ts` exige maintenant 16 exactement, vert).
+- **Coût** : page 3 119 477 → 3 120 717 octets (+ 1 240, builds de `origin/main` cebbfdb et de la branche) ; aucun appel de dessin, texture ni programme de plus (86 programmes liés avant et après sur la vue du mur, aucun en échec) ; le nuanceur du joueur perd un `smoothstep` et deux mélanges. Temps d'image non mesuré.
+- **Vu rouge** : délai à 0,01 s et présence des lunettes d'avant : 2 essais de `accessoires.test.ts` échouent. Non vu rouge : l'essai du tympan (échoue par construction sur × 1) et le compte de 16.
+- **Non fait** : aucun test de rendu (`lointain.mjs` et sa limite de 14 000 triangles, `t84`, `regression`, `calin`) ; rien sur iPhone ; la verdure et le blouson n'ont pas été regardés en mouvement, le câlin sur 13 images seulement.
+- Planches (hors dépôt, fin de session) : `planches/T164/`.
 ## T162 — instantanés compacts (24 déc. 2026)
 
 - Le relais de Render retire `permessage-deflate` : le serveur en ligne envoyait les octets non compressés de T156. Presque tout le volume est l'instantané `s` (15 par seconde : circulation, voitures, joueurs).
@@ -4267,6 +4288,12 @@ Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites
 ### T162, fusion avec main
 
 - `--fast` vert (1002/1002). `multi` complet, deux passes sur af61fa0 : 90 sur 91, puis 91 sur 91. L'échec de la première (« deux joueurs courent l'un vers l'autre », Alice↔Chloé) : le câlin n'est jamais parti, les deux joueurs se sont croisés avant l'appui du test ; contrôle déjà noté instable sous la charge, sur des versions plus anciennes aussi.
+
+### T163, fusion avec main : l'essai du relais ne dépend plus de la charge
+
+- Après la fusion, `test/relais.test.mjs` a échoué deux fois chez le constructeur, sur un cas différent à chaque fois. Le cas relevé (second coup de pied pendant le titubement) laisse 0,25 s de marge en heure réelle : une machine chargée la dépasse.
+- L'horloge du serveur d'essai est maintenant figée (« fige », T161) et n'avance que par les sauts ; elle coule seulement pour la voiture de la circulation (« coule »). 15 sur 15, trois fois de suite, avec six boucles infinies à côté (charge 13).
+- Deux autres courses au même endroit : le saut d'horloge pouvait passer avant les derniers messages envoyés, et un instantané parti avant pouvait arriver après. Chaque saut attend maintenant que le serveur ait tout traité (aller-retour ping/pong), et les pauses fixes de l'essai des chocs ont disparu.
 ## T171 — dernière passe avant fusion (24 déc., après la fusion de T173)
 
 - **Table des places refaite** (`SOSIES=1`), avec deux contraintes : ni le vendeur (promeneur 8, il avait h1) ni la file du départ (le 6 en portait un) sur un modèle de joueur, et le vendeur différent de la tête de file. La règle de la file compte maintenant le corps du vendeur (`jeu/pnj.ts`) : la plus longue paire de sosies était le vendeur et son client. Mesures (`T171_MESURE=1`, 6 × 600 s) : paires à moins de 2 m 110 488 ; de même modèle 2 970 (place = rang) → 175 ; même modèle et coiffure 1 090 → 0 ; plus longue paire 59,5 s → 6,5 s. Avec la nouvelle table sans le vendeur dans la règle : 622 et 57 s. File : 32 364 pas avec deux mêmes modèles sans la règle, 0 avec ; 4 au plus. Paires de même zone et de même modèle : 4 → 2.

@@ -9,6 +9,7 @@ import { aoSol } from '../contact';
 import { OMBRE_CUITE, OMBRE_FONCE, OMBRE_SOL, ombreUniquePars, SOL_REFLET, SOL_SOLEIL } from '../soleil';
 import { kerbGeometry, kerbMaterial, raisedTops } from '../marks';
 import { lam } from './outils';
+import { peintureGeometry, peintureMaterial, rubansPeinture } from './peinture';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { trenchHole } from '../temporaire';
 import type { Decor } from './contexte';
@@ -18,6 +19,12 @@ import type { Decor } from './contexte';
 export const FONDU_DALLES = { plein: 1.4, pente: 14 };
 /** Jumelle du GLSL : part de la teinte gardée quand un pixel couvre `m` mètres de sol. */
 export const fonduDalles = (m: number): number => Math.max(0, Math.min(1, FONDU_DALLES.plein - FONDU_DALLES.pente * m / DETAIL_TILE));
+
+/** (T163, B117) Menus débris calculés par le shader du sol : une case de `case` m sur 1 / `part` en porte un, et rien n'est
+ *  calculé quand un pixel couvre plus de `loin` m de sol. */
+export const DEBRIS = { case: 0.6, part: 0.25, loin: 0.085 };
+/** (T163) Fissure fine des grandes dalles : part des dalles qui en portent une (au-dessus de `part`), largeur en mètres. */
+export const FISSURE = { part: 0.86, large: 0.003 };
 
 /** Le bloc du shader du sol qui remplace `map_fragment` : couleur, ombre cuite, détail, dalles calculées, peinture raidie.
  *  Rien n'y dépend du temps : une ombre cuite ne bouge pas (B112 est restée ouverte, voir PLAN). Testé (`sol.test.ts`). */
@@ -46,7 +53,12 @@ export const SOL_CARTE_GLSL = `
 	vec2 gw = max( fwD * vec2( 1.5, 3.0 ), vec2( 1e-5 ) ), ge = 0.5 - abs( fract( gq ) - 0.5 );
 	vec2 gj = clamp( ( vec2( 0.005, 0.01 ) - ge ) / gw + 0.5, 0.0, 1.0 ) * min( vec2( 1.0 ), vec2( 0.012, 0.024 ) / gw );
 	float gt = fract( sin( dot( floor( gq ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5;
-	dd.b = mix( dd.b, ( 0.5 + ( dd.b - 0.5 ) * 0.85 ) * ( 1.0 + gt * 0.08 * clamp( 1.4 - max( gw.x, gw.y ) * 4.0, 0.0, 1.0 ) ) * ( 1.0 - 0.5 * max( gj.x, gj.y ) ), grand );
+	// (T163) d'une dalle à l'autre le joint est plus ou moins creux (0,3 à 0,8 ; 0,5 partout avant), et une dalle sur sept porte
+	// une fissure fine en travers (3 mm, à peine sinueuse, filtrée à la taille du pixel comme le joint : elle pâlit au loin)
+	float gh = fract( gt * 91.7 + 0.5 ), gy = fract( gq.y );
+	float gx = 0.3 + 0.4 * fract( gh * 7.7 ) + ( gy - 0.5 ) * ( fract( gh * 13.3 ) - 0.5 ) * 0.5 + 0.012 * sin( gy * 31.0 + gh * 40.0 );
+	float gfi = step( ${FISSURE.part.toFixed(2)}, gh ) * clamp( 1.0 - abs( fract( gq.x ) - gx ) / gw.x, 0.0, 1.0 ) * min( 1.0, ${(FISSURE.large / 1.6).toFixed(5)} / gw.x );
+	dd.b = mix( dd.b, ( 0.5 + ( dd.b - 0.5 ) * 0.85 ) * ( 1.0 + gt * 0.08 * clamp( 1.4 - max( gw.x, gw.y ) * 4.0, 0.0, 1.0 ) ) * ( 1.0 - ( 0.3 + 0.5 * fract( gh * 3.3 ) ) * max( gj.x, gj.y ) - 0.5 * gfi ), grand );
 	float dt = dot( dd, wm );
 	vec2 sg = dUv * vec2( 2.0, 4.0 ); sg.x -= 0.5 * mod( floor( sg.y ), 2.0 );
 	// T91 : ±4 % (±14 % en T46 : le damier de dalles claires et sombres se lisait comme calculé). B190 (T115) : la teinte s'efface
@@ -55,17 +67,28 @@ export const SOL_CARTE_GLSL = `
 	// Contre la répétition : le détail s'efface avec la distance (là où sa grille se lit en moiré) et une teinte
 	// basse fréquence, cuite dans la texture de sol, casse la répétition de 2,4 m. Une seule lecture du détail par pixel (revue de D-2).
 	float fd = clamp( 1.45 - lfD * 4.5, 0.3, 1.0 );
-	dt = 0.5 + ( dt - 0.5 ) * fd;
+	// (T163) de près le grain de l'enrobé est plus marqué (× 1,6 sous 1,5 cm par pixel, rien au-delà de 5 cm) : il se lisait lisse
+	dt = 0.5 + ( dt - 0.5 ) * fd * ( 1.0 + 0.6 * wm.b * ( 1.0 - grand ) * clamp( 1.4 - lfD * 50.0, 0.0, 1.0 ) );
 	// (la teinte basse fréquence qui casse la répétition est cuite dans la texture de sol : plus de lecture floue ici)
-	// Peinture des chaussées plus nette de près (revue de D-2) : la couverture de peinture, lue dans la luminance sur pavés et
-	// asphalte (la peinture n'est jamais posée ailleurs), est raidie autour de 0,5 en proportion du grossissement de la texture.
-	// T81 : pas sur les grandes dalles de la demi-place est. Leur gris clair tombe au milieu de la rampe : le raidissement y
-	// changeait des marbrures de 3 % en grandes taches sombres à bord franc (le « camouflage » vu du ballon).
-	float pw = ( wm.r + wm.b ) * ( 1.0 - grand );
-	float pl = smoothstep( 0.3, 0.62, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) * pw;
-	float pk = clamp( 0.22 / max( fwidth( pl ), 1e-4 ), 1.0, 5.0 );
-	diffuseColor.rgb += ( clamp( ( pl - 0.5 ) * pk + 0.5, 0.0, 1.0 ) - pl ) * pw * vec3( 0.36, 0.35, 0.33 );
-	diffuseColor.rgb *= dt * 2.0;`;
+	// (T163) La peinture routière n'est plus dans la texture (peinture.ts) : son raidissement d'ici (un fwidth, un smoothstep,
+	// une vingtaine d'opérations par pixel de sol) est retiré, et paie ce qui suit.
+	diffuseColor.rgb *= dt * 2.0;
+	// (T163, B117) Menus débris nets de près : au plus un par case de 60 cm (une case sur ${Math.round(1 / DEBRIS.part)}), tiré de la case : feuille sèche,
+	// mégot, tache sombre de gomme, gravillon clair ; ellipse filtrée à la taille du pixel, donc sans scintillement, et rien
+	// n'est calculé au-delà de ${(DEBRIS.loin * 100).toFixed(0)} cm par pixel (branche : le lointain ne paie rien). Aucune lecture de texture.
+	if ( lfD < ${(DEBRIS.loin / (DETAIL_TILE * 0.7)).toFixed(4)} ) {
+	  vec2 bq = dUv * ${(DETAIL_TILE / DEBRIS.case).toFixed(1)}, bc = floor( bq );
+	  float bh = fract( sin( dot( bc, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
+	  if ( bh < ${DEBRIS.part.toFixed(2)} ) {
+	    float bk = bh * ${(1 / DEBRIS.part).toFixed(3)}, b2 = fract( bh * 157.3 ), b3 = fract( bh * 731.9 ), ba = ( b2 + b3 ) * 6.283;
+	    vec2 bl = ( bq - bc - 0.25 - 0.5 * vec2( b2, b3 ) ) * ${DEBRIS.case.toFixed(2)}, bx = vec2( cos( ba ), sin( ba ) );
+	    // demi-axes en mètres et couleur selon l'espèce : feuille, mégot, gomme, gravillon
+	    vec2 br = bk < 0.12 ? vec2( 0.05, 0.028 ) : ( bk < 0.3 ? vec2( 0.015, 0.006 ) : ( bk < 0.62 ? vec2( 0.02 + 0.02 * b3, 0.013 + 0.014 * b2 ) : vec2( 0.008 + 0.008 * b3 ) ) );
+	    vec4 bt = bk < 0.12 ? vec4( vec3( 0.36, 0.25, 0.09 ) * ( 0.6 + 0.8 * b3 ), 0.9 ) : ( bk < 0.3 ? vec4( 0.74, 0.69, 0.58, 0.85 ) : ( bk < 0.62 ? vec4( vec3( 0.07 ), 0.34 ) : vec4( 0.66, 0.64, 0.58, 0.6 ) ) );
+	    float bm = min( br.x, br.y ), bp = lfD * ${(DETAIL_TILE * 0.7).toFixed(2)};
+	    float bcv = clamp( ( 1.0 - length( vec2( dot( bl, bx ), dot( bl, vec2( - bx.y, bx.x ) ) ) / br ) ) * bm / bp + 0.5, 0.0, 1.0 ) * min( 1.0, 2.0 * bm / bp );
+	    diffuseColor.rgb = mix( diffuseColor.rgb, bt.rgb, bcv * bt.a );
+	  } }`;
 
 // Plan du sol (repère local : x, y de la simulation) percé de trous rectangulaires, avec les UV de PlaneGeometry.
 function holedRect(hw: number, hh: number, holes: [number, number][][]): THREE.BufferGeometry {
@@ -119,6 +142,10 @@ export function sols(d: Decor): void {
   // murs, 1,1 m, toute la face de 22 cm fonçait de 40 %) ; un programme de plus, aucun draw call.
   OMBRE_CUITE.value = gt.map;
   add(kerbGeometry(), aoSol(kerbMaterial(gt.map), 0.3)).receiveShadow = true;
+  // (T163) peinture routière par-dessus le sol : un maillage fondu, dessiné avant tout autre transparent (les taches d'ombre
+  // la foncent comme le sol), dans la scène dès le chargement
+  const peinture = new THREE.Mesh(peintureGeometry(rubansPeinture()), peintureMaterial(gt.map, gt.mask, detail));
+  peinture.name = 't163-peinture'; peinture.renderOrder = -5; peinture.receiveShadow = true; scene.add(peinture);
   // Sol lointain : dodécagone de 580 m (l'horizon de la ville, anneau à 560 m, se pose sur son bord). T38 : il couvrait le
   // fleuve ; il est maintenant coupé en deux le long des berges (calotte nord avec la place, calotte sud) et la Seine coule entre.
   const farRing = Array.from({ length: 12 }, (_, k) => new THREE.Vector2(580 * Math.cos(k * Math.PI / 6), 580 * Math.sin(k * Math.PI / 6)));

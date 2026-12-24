@@ -7,15 +7,15 @@
 // maillage du sol (même matériau, même texture), leur bordure de granit est un seul maillage à couleurs de sommets.
 import * as THREE from 'three';
 import { OMBRE_SOL, ombreUniquePars, SOL_SOLEIL } from './soleil';
-import { BLOCKS, DIR_ISLETS, EDGE, groundAt, ISLETS, KERB_H, lanePoint, laneS, LANES, PLAZA, SLAB_H, surfaceAt, WORLD } from '@shared/world';
-import { OSM_ISLAND, OSM_ROADS } from '@shared/map-data';
+import { BLOCKS, DIR_ISLETS, EDGE, groundAt, ISLETS, KERB_H, lanePoint, laneS, LANES, SLAB_H, surfaceAt, WORLD } from '@shared/world';
+import { OSM_ISLAND } from '@shared/map-data';
 import { OSM_KERB_DROPS, PARIS_CROSSINGS } from '@shared/marks-data';
 
 type P2 = [number, number];
 type Poly = readonly P2[];
 type G = CanvasRenderingContext2D;
 function rng(seed: number) { return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296); }
-function inPoly(poly: Poly, x: number, y: number): boolean {
+export function inPoly(poly: Poly, x: number, y: number): boolean {
   let c = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const [xi, yi] = poly[i], [xj, yj] = poly[j];
@@ -95,6 +95,10 @@ export function kerbGeometry(): THREE.BufferGeometry {
 }
 /** Granit gris pâle des bordures (T81) : pierres de 1,2 à 1,8 m chacune sa teinte, joint sombre, arête usée plus claire, pied
  *  sali ; l'ombre cuite du sol (canal V de `sol`) y est lue par pixel et l'ombre dynamique y est reçue (étape 2), dans la teinte de l'ombre unique : la plus forte des deux compte. Un seul matériau. */
+/** (T163) Force du reflet du soleil sur la fonte des plaques, en part de la couleur du soleil. À 0,22 la plaque entière virait
+ *  au disque crème uni à contre-jour (le soleil vaut 3,1 : + 0,68 en lumière linéaire sur une fonte qui en renvoie 0,2) ; ici le
+ *  reflet au plus fort ajoute moins que la fonte ne renvoie déjà. */
+export const FONTE_REFLET = 0.055;
 export function kerbMaterial(sol: THREE.Texture): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ color: 0xb9b7b0 });
   m.onBeforeCompile = sh => { sh.uniforms.solCarte = { value: sol }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solSoleil = SOL_SOLEIL;
@@ -119,7 +123,8 @@ float kH( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }`)
 	  vec3 col = mix( vec3( pow( solK.r, 2.2 ) ) * vec3( 0.84, 0.79, 0.70 ), vec3( 0.07 ), joint * ( 1.0 - cadre ) );
 	  col = mix( col, vec3( 0.31, 0.30, 0.29 ), cadre );
 	  diffuseColor.rgb = mix( col, vec3( 0.176, 0.172, 0.166 ) * ( 1.0 + 0.55 * bos ), dedans );
-	  plaqueFonte = cadre;
+	  // (T163) le reflet suit les bossages (moitié moins dans les creux) : la grille reste lisible quand la fonte luit
+	  plaqueFonte = cadre * ( 0.45 + 0.55 * bos );
 	} else { float f = vK.x / 1.5, i = floor( f ), ja = i + ( kH( i ) - 0.5 ) * 0.4, jb = i + 1.0 + ( kH( i + 1.0 ) - 0.5 ) * 0.4;
 	  float id = f < ja ? i - 1.0 : ( f > jb ? i + 1.0 : i ), dj = min( abs( f - ja ), abs( f - jb ) ) * 1.5, px = max( fwidth( vK.x ), 1e-4 );
 	  // joint de 2,4 cm, filtré à la taille du pixel : il s'efface au loin au lieu de scintiller
@@ -130,8 +135,8 @@ float kH( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }`)
       .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',
         `vec3 outgoingLight = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) * mix( solOmbre, solSoleil, solReste ) + totalEmissiveRadiance;
 	#if NUM_DIR_LIGHTS > 0
-	// la fonte luit un peu face au soleil (un lobe large, sur la plaque seulement, éteint dans l'ombre)
-	if ( plaqueFonte > 0.0 ) outgoingLight += directionalLights[ 0 ].color * ( plaqueFonte * solReste * 0.22 * pow( max( dot( normal, normalize( directionalLights[ 0 ].direction + normalize( vViewPosition ) ) ), 0.0 ), 24.0 ) );
+	// la fonte luit un peu face au soleil (un lobe large, sur la plaque seulement, éteint dans l'ombre ; T163 : FONTE_REFLET)
+	if ( plaqueFonte > 0.0 ) outgoingLight += directionalLights[ 0 ].color * ( plaqueFonte * solReste * ${FONTE_REFLET.toFixed(3)} * pow( max( dot( normal, normalize( directionalLights[ 0 ].direction + normalize( vViewPosition ) ) ), 0.0 ), 24.0 ) );
 	#endif`); };
   m.customProgramCacheKey = () => 'bordure';
   return m;
@@ -168,7 +173,7 @@ export function plaquesFonte(): readonly [number, number, number][] {
 /** Demi-côté de la collerette carrée d'une plaque, en rayons de la plaque. */
 const COLLERETTE = 1.42;
 // Repère propre d'un passage : axe de marche u (grand côté du plus petit rectangle englobant), largeur v.
-function frame(p: Poly) {
+export function frame(p: Poly) {
   let best = { a: 0, u0: 0, u1: 0, v0: 0, v1: 0, area: 1e18 };
   for (let i = 0; i < p.length; i++) {
     const [x0, y0] = p[i], [x1, y1] = p[(i + 1) % p.length], a = Math.atan2(y1 - y0, x1 - x0), ca = Math.cos(a), sa = Math.sin(a);
@@ -183,62 +188,8 @@ function frame(p: Poly) {
   return { ca, sa, u0, u1, v0, v1, at: (u: number, v: number): P2 => [u * ca - v * sa, u * sa + v * ca] };
 }
 
-// Points de dessin dans un petit calque (emprise du marquage), puis usure et collage dans la grande texture.
-type Layer = { c: G; x0: number; y1: number; s: number; X(x: number): number; Y(y: number): number; poly(p: Poly): void };
-function layer(x0: number, x1: number, y0: number, y1: number, s: number): Layer {
-  const cv = document.createElement('canvas'); cv.width = Math.max(2, Math.ceil((x1 - x0) * s)); cv.height = Math.max(2, Math.ceil((y1 - y0) * s));
-  const c = cv.getContext('2d')!;
-  const L: Layer = { c, x0, y1, s, X: x => (x - x0) * s, Y: y => (y1 - y) * s,
-    poly(p) { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(L.X(x), L.Y(y)) : c.moveTo(L.X(x), L.Y(y))); c.closePath(); } };
-  return L;
-}
-const PLAZA_P = PLAZA as Poly;
-// Tampon d'usure 512 px (≈ 57 m) : alpha à effacer, nappes douces et écailles de 1 à 2 px
-let stamp: HTMLCanvasElement | null = null;
-function wearStamp(s: number): HTMLCanvasElement {
-  if (stamp) return stamp;
-  const N = 512, cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d')!, r = rng(4242);
-  for (let i = 0, n = Math.round(N * N / (s * s) / 5); i < n; i++) {
-    const x = r() * N, y = r() * N, rad = (0.4 + r() * 1.6) * s, a = 0.2 + r() * 0.4;
-    for (const [ox, oy] of [[0, 0], [N, 0], [-N, 0], [0, N], [0, -N]]) { const gr = c.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rad);
-      gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2); } }
-  const img = c.getImageData(0, 0, N, N), d = img.data;
-  for (let i = 0, n = Math.round(N * N * 0.07); i < n; i++) { const x = (r() * N) | 0, y = (r() * N) | 0, a = 90 + r() * 165, sz = r() < 0.5 ? 1 : 2;
-    for (let yy = 0; yy < sz; yy++) for (let xx = 0; xx < sz; xx++) { const k = (((y + yy) % N) * N + (x + xx) % N) * 4; d[k + 3] = Math.max(d[k + 3], a); } }
-  c.putImageData(img, 0, 0);
-  return (stamp = cv);
-}
-function finish(L: Layer, g: G, gx: (x: number) => number, gy: (y: number) => number, seed: number, wear = 1): void {
-  const { c } = L, w = c.canvas.width, h = c.canvas.height, r = rng(seed), s = L.s;
-  c.globalCompositeOperation = 'destination-out';
-  // jamais sur les dallages ni sur la demi-place piétonne
-  c.fillStyle = '#000'; for (const p of [...RAISED, PLAZA_P]) { L.poly(p); c.fill(); }
-  // traces de roues : peinture effacée par le passage des pneus
-  c.lineWidth = 0.5 * s; c.lineJoin = 'round'; c.strokeStyle = `rgba(0,0,0,${0.5 * wear})`;
-  const xa = L.x0 - 2, xb = L.x0 + w / s + 2, ya = L.y1 - h / s - 2, yb = L.y1 + 2;
-  for (const l of LANES) for (const side of [-0.8, 0.8]) {
-    let on = false; c.beginPath();
-    for (let i = 0; i < l.n; i++) { const x = l.x[i] - Math.sin(l.h[i]) * side, y = l.y[i] + Math.cos(l.h[i]) * side;
-      if (x < xa || x > xb || y < ya || y > yb) { on = false; continue; }
-      if (on) c.lineTo(L.X(x), L.Y(y)); else c.moveTo(L.X(x), L.Y(y)); on = true; }
-    c.stroke(); }
-  // nappes usées et écailles : un tampon d'usure tiré une fois, posé en motif avec un décalage par marquage
-  const ox = r() * 512, oy = r() * 512;
-  c.save(); c.globalAlpha = Math.min(1, wear); c.translate(-ox, -oy); c.fillStyle = c.createPattern(wearStamp(s), 'repeat')!;
-  c.fillRect(ox, oy, w, h); c.restore();
-  c.globalCompositeOperation = 'source-over';
-  g.drawImage(c.canvas, gx(L.x0), gy(L.y1));
-}
-
-const WHITE = 'rgba(236,233,224,0.86)', YELLOW = 'rgba(222,178,48,0.84)';
-// Pictogrammes vélo des traversées cyclables (nœuds OSM crossing:markings=pictograms)
-const BIKE_PICTOS: P2[] = [[-45.3, 25.3], [-31.1, 25.2], [-17.6, 25.2], [-45.2, -22.3], [-30.6, -22.6], [-18.2, -22.5]];
-// Couloirs de bus (OSM busway:right) : double ligne jaune continue côté droit, à une voie de bus du bord
-const BUSWAYS = ['14882355', '517156336'];
-
-// Peint tous les marquages dans la grande texture. bikeLanes : traversées cyclables [x0, x1, y0, y1] (scene.ts).
-export function paintMarks(g: G, X: (x: number) => number, Y: (y: number) => number, s: number, bikeLanes: readonly [number, number, number, number][]): { crossings: number; pads: number } {
-  let seed = 500;
+// Peint dans la grande texture ce qui reste au sol : fil d'eau, avaloirs, bandes podotactiles (la peinture routière : `decor/peinture.ts`).
+export function paintMarks(g: G, X: (x: number) => number, Y: (y: number) => number, s: number): { crossings: number; pads: number } {
   // --- Fil d'eau : crasse au pied de toutes les bordures, côté chaussée ---
   g.lineJoin = 'round'; g.lineWidth = 0.7 * s; g.strokeStyle = 'rgba(48,42,36,0.24)';
   for (const p of RAISED) { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); g.stroke(); }
@@ -256,76 +207,9 @@ export function paintMarks(g: G, X: (x: number) => number, Y: (y: number) => num
         g.restore(); acc = 0; }
       acc = Math.max(0, acc - L); } }
 
-  // --- Passages piétons : bandes de 50 cm tous les mètres, parallèles à la circulation ---
-  for (const p of CROSSINGS) {
-    const f = frame(p), xs = p.map(q => q[0]), ys = p.map(q => q[1]);
-    const L = layer(Math.min(...xs) - 0.5, Math.max(...xs) + 0.5, Math.min(...ys) - 0.5, Math.max(...ys) + 0.5, s), c = L.c, r = rng(seed++);
-    c.save(); L.poly(p); c.clip(); c.fillStyle = WHITE;
-    const len = f.u1 - f.u0, nb = Math.floor((len + 0.5) / 1.0), start = f.u0 + (len - (nb * 1.0 - 0.5)) / 2;
-    for (let k = 0; k < nb; k++) {
-      const u = start + k * 1.0 + (r() - 0.5) * 0.05, w = 0.5 + (r() - 0.5) * 0.06;
-      const q = [f.at(u, f.v0 - 0.3), f.at(u + w, f.v0 - 0.3), f.at(u + w, f.v1 + 0.3), f.at(u, f.v1 + 0.3)];
-      L.poly(q); c.fill(); }
-    c.restore();
-    finish(L, g, X, Y, seed++, 1.1);
-  }
-
-  // --- Traversées cyclables : deux lignes de carrés de 50 cm, pictogrammes vélo ---
-  for (const [x0, x1, y0, y1] of bikeLanes) {
-    const L = layer(x0 - 1, x1 + 1, y0 - 1, y1 + 1, s), c = L.c; c.fillStyle = WHITE;
-    for (const y of [y0 - 0.05, y1 + 0.05]) for (let x = x0 + 0.25; x < x1 - 0.5; x += 1.0) c.fillRect(L.X(x), L.Y(y + 0.25), 0.5 * s, 0.5 * s);
-    for (const [px, py] of BIKE_PICTOS) if (px > x0 - 1 && px < x1 + 1 && py > y0 - 1.5 && py < y1 + 1.5) {
-      c.strokeStyle = WHITE; c.lineWidth = Math.max(1, 0.12 * s);
-      for (const ox of [-0.55, 0.55]) { c.beginPath(); c.arc(L.X(px + ox), L.Y(py - 0.1), 0.38 * s, 0, 7); c.stroke(); }
-      c.beginPath(); c.moveTo(L.X(px - 0.55), L.Y(py - 0.1)); c.lineTo(L.X(px - 0.1), L.Y(py + 0.45)); c.lineTo(L.X(px + 0.35), L.Y(py + 0.45)); c.lineTo(L.X(px + 0.55), L.Y(py - 0.1));
-      c.moveTo(L.X(px - 0.1), L.Y(py + 0.45)); c.lineTo(L.X(px), L.Y(py - 0.1)); c.lineTo(L.X(px + 0.35), L.Y(py + 0.45)); c.stroke(); }
-    finish(L, g, X, Y, seed++, 1.0);
-  }
-
-  // --- Lignes de voies : tirets de 3 m (intervalle 7 m), 15 cm, entre les voies des chaussées ouvertes ---
-  const inCrossing = (x: number, y: number) => CROSSINGS.some(p => inPoly(p, x, y)) || bikeLanes.some(([a, b, c, d]) => x > a - 1 && x < b + 1 && y > c - 1 && y < d + 1);
-  const offsetAt = (pts: P2[], cum: number[], t: number, o: number): P2 => {
-    let i = 1; while (i < pts.length - 1 && cum[i] < t) i++;
-    const [ax, ay] = pts[i - 1], [bx, by] = pts[i], seg = cum[i] - cum[i - 1] || 1, u = Math.min(1, Math.max(0, (t - cum[i - 1]) / seg));
-    const d = norm(bx - ax, by - ay); return [ax + (bx - ax) * u + d[1] * o, ay + (by - ay) * u - d[0] * o];   // o > 0 : à droite
-  };
-  const ok = (q: P2) => Math.abs(q[0]) < HW && Math.abs(q[1]) < HH && surfaceAt(q[0], q[1]) === 'road' && !inCrossing(q[0], q[1]);
-  // ajoute un tronçon au chemin courant (un seul trait par ligne)
-  const strokeAlong = (L: Layer, pts: P2[], cum: number[], o: number, t0: number, t1: number) => {
-    for (let t = t0; ; t = Math.min(t1, t + 1)) { const q = offsetAt(pts, cum, t, o); if (t === t0) L.c.moveTo(L.X(q[0]), L.Y(q[1])); else L.c.lineTo(L.X(q[0]), L.Y(q[1])); if (t >= t1) break; } };
-  for (const [id, rd] of Object.entries(OSM_ROADS)) {
-    if (rd.restricted || rd.lanes < 2 || rd.lanes > 6) continue;
-    const pts = rd.pts.filter(([x, y]) => Math.abs(x) < HW + 30 && Math.abs(y) < HH + 30) as P2[]; if (pts.length < 2) continue;
-    const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-    const len = cum[cum.length - 1], bus = BUSWAYS.includes(id); if (len < 20) continue;
-    const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), m = rd.lanes * 1.6 + 2;
-    const L = layer(Math.max(-HW, Math.min(...xs) - m), Math.min(HW, Math.max(...xs) + m), Math.max(-HH, Math.min(...ys) - m), Math.min(HH, Math.max(...ys) + m), s);
-    if (L.c.canvas.width < 4 || L.c.canvas.height < 4) continue;
-    L.c.lineCap = 'butt'; L.c.lineJoin = 'round';
-    // lignes entre voies (la voie de bus, à droite, est séparée par la double ligne jaune)
-    L.c.strokeStyle = WHITE; L.c.lineWidth = 0.15 * s;
-    for (let k = 1; k < rd.lanes; k++) { const o = (k - rd.lanes / 2) * 3.2; if (bus && k === rd.lanes - 1) continue; L.c.beginPath();
-      for (let t = 9; t + 3 < len - 9; t += 10) { const a = offsetAt(pts, cum, t, o), b = offsetAt(pts, cum, t + 3, o), mid = offsetAt(pts, cum, t + 1.5, o);
-        if (ok(a) && ok(b) && ok(mid)) strokeAlong(L, pts, cum, o, t, t + 3); }
-      L.c.stroke(); }
-    if (bus) { const o = rd.lanes * 1.6 - 3.3; L.c.strokeStyle = YELLOW; L.c.lineWidth = 0.11 * s;
-      for (const oo of [o - 0.13, o + 0.13]) { L.c.beginPath(); let run = -1;
-        for (let t = 6; t < len - 6; t += 1) { const good = ok(offsetAt(pts, cum, t, oo));
-          if (good && run < 0) run = t; if ((!good || t + 1 >= len - 6) && run >= 0) { if (t - run >= 1) strokeAlong(L, pts, cum, oo, run, t); run = -1; } }
-        L.c.stroke(); } }
-    finish(L, g, X, Y, seed++, 0.9);
-  }
-
-  // --- Hachures jaunes de carrefour devant l'Hôtel de la Marine (relevé photo, oct. 2026) ---
-  { const cx = 73, cy = 154.5, a = Math.atan2(15.76, 21.51), hl = 10, hw = 5, ca = Math.cos(a), sa = Math.sin(a);
-    const at = (u: number, v: number): P2 => [cx + u * ca - v * sa, cy + u * sa + v * ca];
-    const L = layer(cx - 13, cx + 13, cy - 11, cy + 11, s), c = L.c; c.strokeStyle = YELLOW; c.lineWidth = 0.2 * s;
-    const quad = [at(-hl, -hw), at(hl, -hw), at(hl, hw), at(-hl, hw)];
-    L.poly(quad); c.stroke(); c.save(); L.poly(quad); c.clip(); c.lineWidth = 0.15 * s;
-    for (let k = -hl - hw * 2; k <= hl + hw * 2; k += 2.2) for (const sg of [-1, 1]) {
-      const p0 = at(k - sg * hw * 1.2, -hw * 1.2), p1 = at(k + sg * hw * 1.2, hw * 1.2); c.beginPath(); c.moveTo(L.X(p0[0]), L.Y(p0[1])); c.lineTo(L.X(p1[0]), L.Y(p1[1])); c.stroke(); }
-    c.restore(); finish(L, g, X, Y, seed++, 1.3); }
-
+  // (T163) Bandes des passages, traversées cyclables et leurs pictogrammes, lignes de voies, couloirs de bus et hachures ne sont
+  // plus peints ici : à 11 cm par texel ils étaient flous et crénelés de près (B291). Ils sont dessinés par-dessus le sol, nets
+  // à toute distance, par `decor/peinture.ts`.
   // --- Bandes d'éveil de vigilance (podotactiles) : au bout de chaque passage sur le dallage, et aux bateaux OSM ---
   const pads: [P2, P2, number][] = [];   // centre, direction de la bordure, longueur
   const nearestEdge = (x: number, y: number): { q: P2; d: P2; inw: P2; dist: number } => {

@@ -16,7 +16,7 @@ import { geler } from './monuments';
 export const NOEL: Lumieres & { flocons: number; aurore: number } = {
   expo: 0.74, brume: 0x5f6fa6, pres: 45, loin: 520,
   lune: { c: 0xd2deff, i: 2.3 }, hemi: { ciel: 0x86a2e4, sol: 0xa4a6cc, i: 2.8 }, env: 0.42, plat: 0.5, pano: 0x39456f,
-  seine: { profond: 0x0a1c30, clair: 0x1d3c58, quai: 0x4a5878, ville: [70, 82, 124] }, ombre: [0.52, 0.58, 0.7],
+  seine: { profond: 0x0a1c30, clair: 0x1d3c58, quai: 0x4a5878, ville: [70, 82, 124] }, ombre: [0.52, 0.58, 0.7], piece: 1,
   lointain: { feuillage: [13, 12, 130], sol: [2.5, 4.1, 12] },   // massifs givrés, allées et pelouses sous la neige (T170)
   flocons: 1500, aurore: 1,
 };
@@ -127,6 +127,7 @@ export function preparerNoel(scene: THREE.Scene, budget: number, compiler: [THRE
 export function basculerNoel(scene: THREE.Scene, renderer: THREE.WebGLRenderer, n: boolean): void {
   if (n && !vue) { eclairer(scene, renderer, null); preparerNoel(scene, Infinity); }
   actif = n; eclairer(scene, renderer, n ? NOEL : null); basculerNeige(scene, n); geler(n);
+  const peinture = scene.getObjectByName('t163-peinture'); if (peinture) peinture.visible = !n;   // la peinture routière est sous la glace
   if (!vue) return;
   for (const o of vue.objets) o.visible = n; vue.porte.visible = false; (vue.ciel.material as THREE.MeshBasicMaterial).color.setScalar(1 / expoBase());
   for (const c of SOLIDES) { const i = STATICS.indexOf(c); if (n && i < 0) STATICS.push(c); else if (!n && i >= 0) STATICS.splice(i, 1); }
