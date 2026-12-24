@@ -79,7 +79,9 @@ renderer.shadowMap.enabled = true;
 
 export const world = buildScene(renderer), scene = world.scene;
 performance.mark('obelisque:scene');
-export const camera = new THREE.PerspectiveCamera(cam.fov, 1, 0.5, 1200);
+// T191 : plan lointain à 1 600 m (1 200 avant) : du fond d'une zone (jusqu'à 610 m de l'obélisque), la voûte du ciel (rayon 900) et l'horizon
+// du côté opposé sortaient du champ et laissaient un trou noir au-dessus de la place
+export const camera = new THREE.PerspectiveCamera(cam.fov, 1, 0.5, 1600);
 
 export function resize(): void {
   const w = window.innerWidth, h = window.innerHeight;

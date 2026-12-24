@@ -28,10 +28,7 @@ ZONES = {
 # --- constantes de la place, lues dans shared/world.ts et client/src/lointain.ts (ne pas les changer ici seulement) ---
 BORD_PLACE = 172.0          # WORLD.halfH
 RECOUVRE = 3.0              # une boîte étroite avance d'autant dans sa voisine plus large (plus de deux rayons de voiture)
-DALLE = 0.10                # SLAB_H
-TEMPLE = (0.0, 546.0, 21.5, 52.0)   # temple du lointain : centre, demi-largeur, demi-longueur
 PLACE_X, PLACE_Y1 = 68.0, 606.0     # sol d'asphalte du lointain : ±70 de large, jusqu'à y = 610
-CHAUSSEE_SUD, CHAUSSEE_NORD = 6.6, 10.0   # demi-largeur de chaussée avant et après la rue Saint-Honoré (notre dessin)
 FOND_RUE = 12.0             # profondeur jouable dans les rues transversales, jusqu'à leur fermeture
 
 

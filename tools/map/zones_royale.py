@@ -56,6 +56,8 @@ def construire(S):
     rgb, masque, AL, AH = atlas_facade()
     BAY = AL / 4
     M = Murs(O, AL, AH); P = Relief(O, PIERRE_SOLEIL); F = Relief(O)
+    # l'église a son maillage : dos à elle (regard vers la place, où chaque triangle compte), elle sort du champ et n'est pas dessinée
+    E = Relief(O, PIERRE_SOLEIL)
     TOILES = [(30, 30, 34), (96, 26, 32), (26, 58, 46), (222, 214, 192), (32, 46, 86), (120, 30, 36)]
 
     def facade(x0, y0, x1, y1, nx, ny, relief=2, graine=0):
@@ -101,6 +103,7 @@ def construire(S):
 
     # ------------------------------------------------------------------ église de la Madeleine (enveloppe le temple du lointain)
     def eglise():
+        P = E
         so = EGL['socle'] + 0.03
         P.bloc(-ew - 2.04, ey - ed - 2.04, ew + 2.04, ey + ed + 2.04, 0, so, EGLISE, 'hsnoe')
         P.bloc(-ew - 2.2, ey - ed - 2.2, ew + 2.2, ey + ed + 2.2, 0, 0.7, EGLISE, 'hsnoe', 0.92)
@@ -196,7 +199,7 @@ def construire(S):
         if g == 'p':                                                             # parvis : le socle de l'église le couvre ; derrière elle, la feuille est celle de la rue
             dalle(x0, y0, -15, 516, SLAB_H); dalle(15, y0, x1, 516, SLAB_H); dalle(-15, y0, 15, ey - ed - 2, SLAB_H)
             dalle(x0, 516, -ew - 2, y1, SLAB_H); dalle(ew + 2, 516, x1, y1, SLAB_H)
-            dalle(-ew - 2, ey + ed + 2, 0, y1, SLAB_H, -8.5); dalle(0, ey + ed + 2, ew + 2, y1, SLAB_H, 8.5)
+            dalle(-ew - 2, ey + ed + 2, 0, y1, SLAB_H, -15.5); dalle(0, ey + ed + 2, ew + 2, y1, SLAB_H, 15.5)
         else: dalle(x0, y0, x1, y1, SLAB_H)
     dalle(-RUE, Y_BORD, RUE, Y1, 0); dalle(-SW, Y1, SE, T0, 0); dalle(-xsw, T0, xse, T1, 0); dalle(-NW, T1, NE, FIN, 0)
     dalle(-PX, FIN, PX, PARVIS_Y, 0); dalle(-PX, PARVIS_Y, -PARVIS_X, PY, 0); dalle(PARVIS_X, PARVIS_Y, PX, PY, 0)
@@ -251,13 +254,13 @@ def construire(S):
     mailles = [dict(nom='royale-sol', mat='z-sol', m=sol, ombre=1), dict(nom='royale-bordures', mat='z-bordure', m=bord, ombre=1),
                dict(nom='royale-peinture', mat='z-peinture', m=peint, ombre=1, ordre=-5),
                dict(nom='royale-murs', mat='z-mur', m=M.soleil), dict(nom='royale-murs-ombre', mat='z-mur-ombre', m=M.ombre),
-               dict(nom='royale-pierre', mat='vcFlatP', m=P), dict(nom='royale-mobilier', mat='vcFlat', m=F)]
+               dict(nom='royale-pierre', mat='vcFlatP', m=P), dict(nom='royale-eglise', mat='vcFlatP', m=E), dict(nom='royale-mobilier', mat='vcFlat', m=F)]
     textures = [dict(nom='sol', l=Fe.W, h=Fe.H, c=2, data=plein.tobytes(), rep=1, aniso=8), dict(nom='sol-c', l=Fe.W // 2, h=Fe.H // 2, c=2, data=demi.tobytes(), rep=1, aniso=4),
                 dict(nom='sol-m', l=Fe.W // 2, h=Fe.H // 2, c=4, data=masq.tobytes(), rep=1, aniso=1),
                 dict(nom='facade', l=rgb.shape[1], h=rgb.shape[0], c=0, data=webp(rgb), rep=1, aniso=8, srgb=1, type='image/webp'),
                 dict(nom='facade-m', l=masque.shape[1], h=masque.shape[0], c=4, data=masque.tobytes(), rep=1, aniso=4)]
     # l'ombre portée sur un mur tourné vers l'ouest (soleil.ts `ombreMur`, avec le gain de la pierre au soleil)
-    nl_o = SH_NL_OUEST = 0.92 * math.cos(math.atan(1 / 1.7))
+    nl_o = 0.92 * math.cos(math.atan(1 / 1.7))
     mats = [dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}),
             dict(nom='z-bordure', base='bordure', tex={'solCarte': 'sol'}), dict(nom='z-peinture', base='peinture', tex={'solCarte': 'sol', 'matMask': 'sol-m'}),
             dict(nom='z-mur', base='t38-vitres', tex={'map': 'facade', 'roughnessMap': 'facade-m', 'metalnessMap': 'facade-m'}),
