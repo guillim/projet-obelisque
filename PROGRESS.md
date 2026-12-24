@@ -4660,7 +4660,13 @@ Branche `t196-sortie-sans-attente` (depuis T195, `origin/main` fusionné après 
 - Débris, trouvé en relisant : huit débris coincés prenaient tout le compte de chaque pas (18 libres sur 18 restaient en place, 3 sur 18 après, une cage en travers) ; une voiture pivotant sur place ne poussait rien ; debout sur la scène on poussait ceux du sol ; une fonction allouée par débris poussé. Voiture tournant sur trois jets de débris (Mac, page `#test`) : 0,112 ms par pas en moyenne, 0,40 ms au pire. Aucun débris sur la scène : `voieLibre` y arrête les trajets.
 - Vu dans le jeu à la caméra normale : sur la scène, coup, chute par-dessus bord, renversé puis relevé, prise, câlin ; voiture traversant des débris puis pivotant dessus. Non faits : `regression`, `multi`, `ab`, `perf`, iPhone.
 - `check -- --fast` après fusion de `main` (T201, T212) : vitest 1494/1495 (1 sauté), build 3 344 956 o, +9 636 contre `main` pour toute la tâche ; aucune empreinte dorée ne bouge.
-@@TROISIEME@@
+- **Troisième passe (24 déc., après relecture).**
+- Bond après une chute d'un toit : `gisant.ts` corrige un couché depuis son dernier départ connu, resté sur le toit. `sortir` repart maintenant de la place d'arrivée (`depart`). Première tentative écartée : ne rien corriger tant qu'il descend laissait le départ encore plus vieux (bonds de 15 m).
+- Câlin sur un toit quand la voiture bouge : le câlin et la séparation ramenaient les corps d'un coup. Rejoué dans le jeu (page `#test`, Mac), 25 câlins, voiture de 0,4 à 28 m/s : 24 bonds de plus de 0,2 m avant (pire 1,51 m), 0 après (pire 0,18 m). Coup de poing sur le toit : 2,03 m avant, 0,08 m après, un cas.
+- Gestes tirés au hasard : 520 par support dans l'essai. Sur 3 000 par support (une fois), scène et cube sans bond ; sur le toit, 2 sur 3 000 ressortent de 0,36 et 0,39 m : quelqu'un qui titube au sol contre une voiture arrêtée entre dans ses cercles puis en est chassé. La règle est celle du sol de `main` (`stepPeds` ignore les voitures pour qui titube), laissée telle quelle.
+- Les 26 mutations de la relecture sont toutes vues par un essai (elles étaient 20 à passer), comme celles des gardes ajoutés ici. Deux gardes ajoutés puis retirés : sans eux, mêmes résultats sur 3 000 gestes par support.
+- Le bouton PLAQUER et la batte disent vrai là-haut ; le message d'ami en ligne n'est plus envoyé d'un dessus (B492). Le cas du vendeur et du suiveur tous deux dans la porte du camion rejoint B493.
+- **Vérifications.** `check -- --fast` seulement, et de courts regards dans le jeu. Non faits : `regression`, `multi` (une version précédente de ce paragraphe citait deux passages de `multi` : à ne pas retenir), `ab`, `perf`, iPhone.
 
 ## T220 — changements de corps près de la caméra (24 déc., branche `t220-corps-proches`)
 

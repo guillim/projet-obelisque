@@ -258,6 +258,21 @@ describe('ce qui tient ces règles, une à une (T221)', () => {
       expect(battePrete(), `batte ${z}`).toBe(z === 0); stepBatte(); expect(batteCible() >= 0, `cible ${z}`).toBe(z === 0);
     }
   });
+  it('titubant sur un toit quand la voiture part : arrivé en bas, il ne titube plus (son élan l’y ramènerait, un corps qui titube ignore les voitures)', () => {
+    const toit = PROFILS[0].find(f => f[3] === 1.59 || f[2] === 1.59)!, kx = 40 + (toit[0] + toit[1]) / 2; let vus = 0;
+    for (let i = 0; i < 16; i++) {
+      const a = i * Math.PI / 8, s = voitures[0] = makeCar(40, 0, 0); M.allCarStates[0] = M.cars[0].s = s; pose(me, 20, 20, 0); pose(peds[0], 39.7, 0, 1.59);
+      const q = peds[0], g = grimpeurs.g[0]; Object.assign(q, { down: 0, tilt: 0, z: 0, stag: 0 }); Object.assign(g, makeGrimpe(), { lx: q.st.x, ly: q.st.y, voit: 0, kx, ky: 0 }); reste(0); un(); expect(q.fly.alt).toBe(1.59);
+      q.stag = 0.9; Object.assign(q.st, { vx: Math.cos(a) * 1.5, vy: Math.sin(a) * 1.5 }); s.vx = 0.6; let descend = false;
+      for (let n = 0; n < 60; n++) { un(); if (g.sortie) descend = true; else if (descend && q.fly.alt === 0) { vus++; expect(q.stag, `cap ${i}`).toBe(0); break; } }
+    }
+    expect(vus).toBeGreaterThan(8);
+  });
+  it('il se relève sous mes pieds, sur la scène : on s’écarte peu à peu, pas d’un bond', () => {
+    setNowMs(horloge += 9000); pose(me, SX, SY, Z); pose(peds[0], SX + 0.25, SY, Z); peds[0].down = 1; reste(0); un(); Object.assign(peds[0], { down: 0.1, tilt: Math.PI / 2, spin: 0 });
+    let saut = 0; for (let n = 0; n < 90; n++) { const x = peds[0].st.x, y = peds[0].st.y, u = me.st.x, v = me.st.y; un(); saut = Math.max(saut, det.hypot(peds[0].st.x - x, peds[0].st.y - y), det.hypot(me.st.x - u, me.st.y - v)); }
+    expect(saut).toBeLessThan(0.08); expect(det.hypot(peds[0].st.x - me.st.x, peds[0].st.y - me.st.y)).toBeGreaterThan(0.75);
+  });
   it('le corps titubant ne traverse pas la chanteuse', () => {
     for (let i = 0; i < 24; i++) {
       const a = i * Math.PI / 12, x = SINGER.x + Math.cos(a) * 1.1, y = SINGER.y + Math.sin(a) * 1.1; if (y > STAGE.y + STAGE.hh - 1) continue;
