@@ -1,6 +1,7 @@
 // Conducteur visible derrière les vitres (T128, B19). Un buste assis, mains au volant, fondu dans le tampon de garnitures que
 // partagent les deux niveaux proches d'une voiture : aucun maillage, matériau, texture ni appel de dessin de plus, et rien aux
-// niveaux d'un seul tenant (intermédiaire, lointain, coque), où le vitrage est opaque.
+// niveaux d'un seul tenant (intermédiaire, lointain, coque) des deux modèles de voiture, où le vitrage est opaque ; le pilote
+// casqué de la monoplace, à l'air libre, est aussi à son niveau intermédiaire (T177).
 //  - Chaque sommet du buste est marqué `aPiece` = [PIECE_CONDUCTEUR, partie]. Le shader des garnitures (`cabosse`, cars.ts) le
 //    replie en un point tant que l'instance ne dit pas que quelqu'un conduit, et toujours dans une épave.
 //  - L'instance le dit par un nombre, `qui` (× 16 dans le quatrième nombre de `aBosse2`, à côté de l'état d'épave) : 0 personne,
@@ -25,23 +26,48 @@ const N_VILLE = HAUTS.length - PLAYER_COLORS.length;
 
 export interface Allure { haut: number; cheveux: number; peau: number; longs: boolean; courtes: boolean }
 /** `qui` d'une allure : jamais 0 (0 : personne au volant). */
-export const allure = (a: Allure): number => 1 + a.haut + 16 * (a.cheveux + 6 * a.peau + 30 * (a.longs ? 1 : 0) + 60 * (a.courtes ? 1 : 0));
+export const allure = (a: Allure): number => 1 + a.haut + 16 * tete(a.cheveux, a.peau, a.longs, a.courtes);
+/** La tête et les manches d'un `qui` : ce qui s'y ajoute, × 16, au haut. */
+const tete = (cheveux: number, peau: number, longs: boolean, courtes: boolean): number => cheveux + 6 * peau + 30 * (longs ? 1 : 0) + 60 * (courtes ? 1 : 0);
 /** L'allure d'un `qui` (même calcul que le shader, `conducteurGLSL`). */
 export function lireAllure(qui: number): Allure {
   const v = Math.floor((qui - 1) / 16);
   return { haut: (qui - 1) % 16, cheveux: v % 6, peau: Math.floor(v / 6) % 5, longs: Math.floor(v / 30) % 2 === 1, courtes: Math.floor(v / 60) === 1 };
 }
 const hache = (a: number, b: number): number => { let h = Math.imul(a + 1, 0x9e3779b1) ^ Math.imul(b + 7, 0x85ebca6b); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return h >>> 0; };
-const variee = (h: number, haut: number): number => allure({ haut, cheveux: (h >>> 4) % 6, peau: (h >>> 9) % 5, longs: ((h >>> 14) & 3) < 2, courtes: ((h >>> 17) & 1) === 1 });
+const variee = (h: number, haut: number): number => 1 + haut + 16 * tete((h >>> 4) % 6, (h >>> 9) % 5, ((h >>> 14) & 3) < 2, ((h >>> 17) & 1) === 1);
 /** Conducteur d'une voiture de la circulation : le même tant que c'est la même voiture (k, génération), un autre pour sa remplaçante. */
 export const allureCirculation = (k: number, gen: number): number => { const h = hache(k, gen); return variee(h, PLAYER_COLORS.length + h % N_VILLE); };
-/** Conducteur d'un joueur : le haut à sa couleur ; cheveux et peau tirés de son profil (toujours les mêmes pour le même profil). */
-export const allureJoueur = (couleur: number, pf: number): number => { const h = hache(pf, 4099), i = PLAYER_COLORS.indexOf(couleur); return variee(h, i < 0 ? PLAYER_COLORS.length + h % N_VILLE : i); };
+/** Cheveux et peau (sRGB) des dix profils et cheveux longs ou non : les valeurs de `tools/humans/profiles.json` (`hair`, `skin`, et
+ *  `long` quand la longueur `len` n'est pas réduite sous la moitié), recopiées ici et comparées au fichier par le test (T177, B321). */
+export const PROFILS_ALLURE: [number, number, boolean][] = [[0x2b1d14, 0xe8b997, false], [0x15100d, 0x8d5a3b, false], [0xa8672c, 0xf1c9a8, false], [0x1a1210, 0xc68a5e, false], [0x6b6b6e, 0xe2ad88, true],
+  [0x0e0b0a, 0x5e3a26, false], [0xd9b56a, 0xf4d3b6, true], [0x241711, 0xd59b6f, false], [0x18110d, 0xb9794c, false], [0x7a2f1c, 0xeac0a0, false]];
+/** La teinte de la table la plus proche d'une couleur (écart en sRGB). */
+export const teinteProche = (table: number[], c: number): number => { let m = 0, dm = Infinity;
+  table.forEach((t, k) => { let d = 0; for (const s of [16, 8, 0]) { const e = ((t >> s) & 255) - ((c >> s) & 255); d += e * e; } if (d < dm) { dm = d; m = k; } }); return m; };
+/** Avec le paquet des personnes proches, le joueur à pied n'est plus son profil mais l'un de deux modèles, cheveux d'origine
+ *  (`joueurs` de `tools/humans/proches/modeles.json`, comparé à cette table par le test ; le rang dans la table est celui du
+ *  modèle dans le paquet). Teinte de cheveux et peau : rangs dans les tables du shader, choisis à l'œil à côté du piéton (T177,
+ *  B321) ; manches longues, comme le blouson du joueur. */
+export const MODELES_ALLURE: { nom: string; joueurs: number[]; cheveux: number; peau: number; longs: boolean }[] = [
+  { nom: 'h1', joueurs: [0, 1, 4, 5, 8], cheveux: 1, peau: 0, longs: false }, { nom: 'f1', joueurs: [2, 3, 6, 7, 9], cheveux: 3, peau: 0, longs: false }];
+// Têtes calculées une fois au chargement : `allureJoueur` est appelée à chaque image pour chaque voiture qu'un joueur conduit, et
+// n'alloue rien (ni table, ni fonction, ni objet).
+const TETES_PROFIL = PROFILS_ALLURE.map(([c, p, longs], pf) => tete(teinteProche(TEINTES_CHEVEUX, c), teinteProche(PEAUX, p), longs, ((hache(pf, 4099) >>> 17) & 1) === 1));
+const TETES_MODELE = MODELES_ALLURE.map(m => tete(m.cheveux, m.peau, m.longs, false));
+/** Conducteur d'un joueur : le haut à sa couleur. `modele` : rang dans le paquet du modèle qu'il porte à pied, −1 sans paquet
+ *  (`People.modelesJoueurs`) : avec l'un des deux modèles des joueurs, la tête de ce modèle ; sinon cheveux, peau et longueur des
+ *  cheveux de son profil (la teinte la plus proche des tables du shader) et manches tirées du numéro ; un numéro hors des profils
+ *  garde un tirage fixe. */
+export function allureJoueur(couleur: number, pf: number, modele = -1): number {
+  const i = PLAYER_COLORS.indexOf(couleur), haut = i < 0 ? PLAYER_COLORS.length + hache(pf, 4099) % N_VILLE : i, t = TETES_MODELE[modele] ?? TETES_PROFIL[pf];
+  return t === undefined ? variee(hache(pf, 4099), haut) : 1 + haut + 16 * t;
+}
 
 /** Chocs à partir desquels le moteur fume (jeu/explosions.ts : fumée à IMPACTS_HS − 1, flammes ensuite, épave à IMPACTS_HS) : dès
  *  ce stade plus personne ne se voit au volant, avant toute flamme. */
 export const CHOCS_FUMEE = IMPACTS_HS - 1;
-export interface Joueur { couleur: number; pf: number }
+export interface Joueur { couleur: number; pf: number; /** rang de son modèle du paquet, −1 ou absent : son profil */ modele?: number }
 /** Ce qu'on sait d'une voiture de la flotte pour décider qui se voit à son volant. chocs : son compte de chocs (shared/explosion.ts) ;
  *  battue : elle a reçu un coup de batte depuis qu'elle est neuve. */
 export interface Volant { garee: boolean; chocs: number; battue: boolean; joueur: Joueur | null; circulation: { k: number; gen: number } | null }
@@ -50,14 +76,20 @@ export interface Volant { garee: boolean; chocs: number; battue: boolean; joueur
  *  ni ne reste assis dans une voiture qu'on casse). */
 export function auVolant(v: Volant): number {
   if (v.garee || v.chocs >= CHOCS_FUMEE) return 0;
-  if (v.joueur) return allureJoueur(v.joueur.couleur, v.joueur.pf);
+  if (v.joueur) return allureJoueur(v.joueur.couleur, v.joueur.pf, v.joueur.modele);
   return v.circulation && !v.battue ? allureCirculation(v.circulation.k, v.circulation.gen) : 0;
 }
 /** Voiture partagée i, telle que le jeu la connaît à cette image : moi si je la conduis (mode voiture et c'est la mienne), sinon le
- *  joueur qui la tient (`distant` ; `autre` : sa ligne dans la liste du relais, absente s'il vient d'arriver), sinon personne. */
-export function conducteurPartagee(i: number, j: { mode: 'foot' | 'car'; driving: number; moi: Joueur; distant: boolean; autre: { color: number; pf: number } | undefined; chocs: number }): number {
-  const joueur = j.mode === 'car' && i === j.driving ? j.moi : j.distant ? { couleur: j.autre?.color ?? -1, pf: j.autre?.pf ?? i } : null;
-  return auVolant({ garee: false, chocs: j.chocs, battue: false, joueur, circulation: null });
+ *  joueur qui la tient (`distant` ; `autre` : sa ligne dans la liste du relais, absente s'il vient d'arriver), sinon personne.
+ *  `modeles` : la table vivante de `People.modelesJoueurs` (par profil, le modèle du paquet des joueurs, −1 tant qu'il n'est pas
+ *  là) : le buste change à l'image où le modèle arrive, pour moi comme pour un autre joueur. Même règle que `auVolant`, sans
+ *  rien allouer : appelée à chaque image pour chaque voiture partagée. */
+export function conducteurPartagee(i: number, j: { mode: 'foot' | 'car'; driving: number; moi: Joueur; distant: boolean; autre: { color: number; pf: number } | undefined; chocs: number; modeles: ArrayLike<number> }): number {
+  if (j.chocs >= CHOCS_FUMEE) return 0;
+  if (j.mode === 'car' && i === j.driving) return allureJoueur(j.moi.couleur, j.moi.pf, j.modeles[j.moi.pf] ?? -1);
+  if (!j.distant) return 0;
+  const pf = j.autre?.pf ?? i;
+  return allureJoueur(j.autre?.color ?? -1, pf, j.modeles[pf] ?? -1);
 }
 /** Voiture k de la circulation : son conducteur tant qu'elle roule pour elle-même (`gone` à 0), intacte de tout coup de batte. */
 export function conducteurCirculation(k: number, a: { gone: number; gen: number }, chocs: number, battue: boolean): number {

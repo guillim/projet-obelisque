@@ -8,9 +8,9 @@
 
 ### [Jouer maintenant : guillim.github.io/projet-obelisque](https://guillim.github.io/projet-obelisque/)
 
-Sur téléphone, tenu en paysage, commandes tactiles. En solo.
+Sur téléphone, tenu en paysage, commandes tactiles. En solo, ou à plusieurs avec SE CONNECTER.
 
-> **In English.** Projet Obélisque is an original open-world street game for phones that runs in the browser, on one small, carefully made map: the Place de la Concorde in Paris, at real size. Walk or drive around the obelisk, take the double loop, hug passers-by, find the concert and the night festival. Nothing to install: [open the link](https://guillim.github.io/projet-obelisque/) on a phone held in landscape. The public page is solo; multiplayer works against a local server and no server is deployed yet. The rest of this page is in French.
+> **In English.** Projet Obélisque is an original open-world street game for phones that runs in the browser, on one small, carefully made map: the Place de la Concorde in Paris, at real size. Walk or drive around the obelisk, take the double loop, hug passers-by, find the concert and the night festival. Nothing to install: [open the link](https://guillim.github.io/projet-obelisque/) on a phone held in landscape. Play solo, or join other players with SE CONNECTER (a free server that may take about a minute to wake up; multiplayer has not been tried between real phones yet). The code is under the MIT licence; the map and other third-party data keep their own. The rest of this page is in French.
 
 ## En images
 
@@ -32,7 +32,7 @@ Captures du jeu telles quelles, interface comprise, prises le 23 déc. 2026 sur 
 - **Gestes entre personnes**, mêmes règles pour tout le monde (joueur, autre joueur, promeneur) : câlin (la personne câlinée devient un ami qui te suit et te défend 2 min), coup de poing, coup de pied, plaquage au sol à deux. Rien de violent : personne n'est blessé, tout le monde se relève.
 - **Chocs de voitures dosés par la vitesse**, jusqu'à l'épave en feu, remplacée par une voiture neuve au bout de 20 s. Une batte de baseball aussi, pour les voitures seulement.
 - **Lieux et rencontres** : petit concert avec 150 spectateurs et sa musique, camion à crêpes avec sa file d'attente, ballon cœur à l'hélium qui emporte à 10 m, et des passages secrets : l'un vers un festival de nuit, l'autre vers une place gelée de Noël (patins, skis, biathlon).
-- **Défis** : tour chronométré de l'îlot, 14 pièces d'or, jeu du chat en multijoueur (serveur local, voir « Jouer »).
+- **Défis** : tour chronométré de l'îlot, 14 pièces d'or, jeu du chat en multijoueur (voir « Jouer »).
 - **Émoticônes** au-dessus des têtes (jamais de texte libre) et pseudo choisi par le joueur.
 - **À pied, on franchit les obstacles** (bornes, barrières, blocs) sans bouton.
 - **Décor** : obélisque, fontaines animées, pavillons et statues sculptés, colonnes rostrales, candélabres, palais, mobilier urbain renversable, marquages, chantiers de l'hiver 2026.
@@ -49,9 +49,9 @@ Jeu original : aucun nom, logo, personnage ni ressource d'un jeu existant ; voit
 
 ## Jouer
 
-**https://guillim.github.io/projet-obelisque/** : le jeu en solo, sur téléphone, en paysage. Rien à installer ; la page pèse 3 Mo environ, puis deux paquets facultatifs (photos et ciel, 1,5 Mo ; personnes détaillées, 6 Mo) arrivent une fois la partie commencée. Chaque push sur `main` qui passe les tests met cette page à jour.
+**https://guillim.github.io/projet-obelisque/** : le jeu, sur téléphone, en paysage. Rien à installer ; la page pèse 3 Mo environ, puis deux paquets facultatifs (photos et ciel, 1,5 Mo ; personnes détaillées, 6 Mo) arrivent une fois la partie commencée. Chaque push sur `main` qui passe les tests met cette page à jour.
 
-- **Multijoueur** : il marche contre un serveur local (commandes ci-dessous) ; aucun serveur public n'est déployé, la page en ligne est donc en solo.
+- **Multijoueur** : bouton SE CONNECTER. Le serveur public est sur une offre gratuite : il s'endort sans joueur et met environ une minute à se réveiller ; 24 joueurs au plus en tout. Il n'a pas encore été essayé entre de vrais téléphones. On peut aussi lancer son propre serveur (commandes ci-dessous).
 - Pensé pour l'iPhone, où la fluidité passe avant tout le reste. Tout ce qui est récent n'a pas encore été vérifié sur un vrai téléphone : la liste est dans `CLAUDE.md` §2.
 
 ## Lancer
@@ -68,7 +68,7 @@ npm run check -- --fast          # vérifications courantes (tsc, vitest, build,
 # serveur multijoueur (relais WebSocket qui sert aussi la page)
 cd server && npm ci && npm run build && npm start     # port 2567
 ```
-Chaque téléphone fait autorité sur son propre joueur ; le serveur relaie les états 15 fois par seconde, vérifie le bon sens des déplacements et des gestes, et possède l'état partagé. `deploy/setup.sh` installe le serveur sur une petite machine Ubuntu avec HTTPS automatique (pas encore déployé).
+Chaque téléphone fait autorité sur son propre joueur ; le serveur relaie les états 15 fois par seconde, vérifie le bon sens des déplacements et des gestes, et possède l'état partagé. Le serveur public est décrit par `render.yaml` (`docs/domaines/reseau.md`).
 
 
 ## Contribuer
@@ -87,6 +87,10 @@ Chaque téléphone fait autorité sur son propre joueur ; le serveur relaie les 
 | `deploy/`, `render.yaml` | publication de la page ; serveur sur Render |
 
 Règles communes : `CLAUDE.md` ; tâches ouvertes : `PLAN.md` ; tâches finies et journal : `PLAN-archive.md` ; historique technique : `PROGRESS.md`.
+
+## Licence
+
+Le code et les visuels faits dans ce dépôt sont sous licence MIT (`LICENSE`). Ce qui vient de tiers garde sa propre licence, détaillée dans « Crédits » : le plan et le mobilier tirés d'OpenStreetMap (ODbL, dont `shared/map-data.ts` et `tools/map/concorde.json`), les données de la Ville de Paris (Licence Ouverte v2), les modèles Microsoft Rocketbox (MIT, © Microsoft), les corps, animations et photos en CC0.
 
 ## Crédits
 **Plan de la place** — dimensions et positions (terre-plein, anciens fossés, fontaines, pavillons, balustrades, colonnes rostrales, candélabres, feux, arbres, façades, quai et pont) : © les contributeurs d'OpenStreetMap, données sous licence ODbL (https://www.openstreetmap.org/copyright). Extraction : `tools/map/extract.py` ; le fichier dérivé `shared/map-data.ts` et `tools/map/concorde.json` restent sous ODbL. Le téléchargement brut n'est ni versionné ni embarqué.

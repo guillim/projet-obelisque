@@ -5,6 +5,7 @@
 // (© les contributeurs d'OpenStreetMap, ODbL). Ce fichier-ci n'ajoute que ce que la donnée ne contient pas : voies de jeu,
 // ligne de départ, zones de promenade. Mobilier urbain : shared/furniture-data.ts (tools/map/furniture.py).
 import * as det from './maths';
+import { AIRES, PLACE, dansZone, desinscrire, inscrire, trottoirZone, zoneOuverte, type ZoneSim } from './zones';
 import { OSM_BALUSTRADES, OSM_BLOCKS, OSM_FOUNTAINS, OSM_ISLAND, OSM_ISLETS, OSM_LAMPS, OSM_PAVILIONS, OSM_PLAZA, OSM_REF, OSM_ROADS, OSM_ROSTRAL, OSM_SIGNALS } from './map-data';
 import { PARIS_DIR_ISLETS } from './marks-data';
 import { BUS_POLES, BUS_SHELTERS, MORRIS, OSM_BIKE_RACKS, OSM_BINS, OSM_CAMERAS, OSM_METRO, PARIS_BORNES, PARIS_BORNES_HAUTES, PARIS_MUSOIRS } from './furniture-data';
@@ -16,7 +17,7 @@ import { CABINE_R, CABINES } from './passage';
 import { HAUTEUR as MOSAIQUE_H, MUR_CERCLES, MUR_R } from './mosaique';
 
 // Limites jouables : pied des terrasses des Tuileries à l'est, bord des jardins à l'ouest, façades au nord, quai au sud.
-export const WORLD = { halfW: 106.5, halfH: 172 };
+export const WORLD = PLACE;
 export const inWorld = (x: number, y: number, m = 0) => Math.abs(x) <= WORLD.halfW - m && Math.abs(y) <= WORLD.halfH - m;
 
 export type StaticShape =
@@ -73,6 +74,8 @@ export const PLAZA = OSM_PLAZA;
 // Lue à chaque image : boucles par indice, une boucle « for of » alloue un itérateur tant que V8 n'a pas optimisé (B234).
 export type Surface = 'island' | 'block' | 'walk' | 'plaza' | 'road';
 export function surfaceAt(x: number, y: number): Surface {
+  // T190 : hors de la place, une zone ouverte répond de son sol (trottoirs surélevés, chaussée ailleurs)
+  if (AIRES.length !== 0 && !inWorld(x, y) && dansZone(x, y)) return trottoirZone(x, y) ? 'walk' : 'road';
   if (Math.abs(x) < 17 && Math.abs(y) < 80 && inPoly(OSM_ISLAND, x, y)) return 'island';
   if (Math.abs(x) > 18 && Math.abs(x) < 92 && Math.abs(y) < 130) for (let i = 0; i < BLOCKS.length; i++) if (inPoly(BLOCKS[i], x, y)) return 'block';
   if (y > EDGE.north && Math.abs(x) > EDGE.royaleHalf) return 'walk';
@@ -316,8 +319,10 @@ for (const [x, y] of EDGE_LAMPS) STATICS.push({ kind: 'circle', x, y, r: LAMP_R,
 // Solide et non renversable (scellé au sol) : colonnes Morris, bouches de métro, abri et poteaux de bus, corbeilles,
 // arceaux vélos, mâts de caméra. Chaque objet est repris seulement s'il tient hors chaussée, loin des files, des
 // monuments, des candélabres, des voitures garées et des points d'apparition ; sinon il est abandonné (jamais déplacé loin).
-const clearOf = (x: number, y: number, hw: number, hh: number, m: number) => STATICS.every(s => s.kind === 'circle'
-  ? Math.abs(x - s.x) > hw + s.r + m || Math.abs(y - s.y) > hh + s.r + m : Math.abs(x - s.x) > hw + s.hw + m || Math.abs(y - s.y) > hh + s.hh + m);
+// Le long d'une balustrade, la marge laisse passer un piéton (0,84 m) : entre elle et l'abri de bus, il était comprimé dedans (B245)
+const PASSAGE = 0.95;
+const clearOf = (x: number, y: number, hw: number, hh: number, m: number) => STATICS.every(s => { const g = s.tag === 'balustrade' ? PASSAGE : m; return s.kind === 'circle'
+  ? Math.abs(x - s.x) > hw + s.r + g || Math.abs(y - s.y) > hh + s.r + g : Math.abs(x - s.x) > hw + s.hw + g || Math.abs(y - s.y) > hh + s.hh + g; });
 const boxOk = (x: number, y: number, hw: number, hh: number) => Math.abs(x) + hw <= WORLD.halfW && Math.abs(y) + hh <= WORLD.halfH
   && [[0, 0], [-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh], [0, hh], [0, -hh], [hw, 0], [-hw, 0]].every(([dx, dy]) => surfaceAt(x + dx, y + dy) !== 'road')
   && offLanes(x, y, det.hypot(hw, hh) + 1.6) && clearOf(x, y, hw, hh, 0.5)
@@ -343,8 +348,12 @@ const furn = (tag: string, list: Furn[], circle = false) => {
 // Bouches de métro : trémie dans le trottoir, garde-corps sur trois côtés, descente vers le mur. Rue Royale et avenue
 // Gabriel : le long des façades (escalier dans le sens x) ; Orangerie : dans le mur des Tuileries (sens y), ramenée dans
 // l'aire de jeu au pied du mur. h = direction de la descente.
+// L'Orangerie s'écarte aussi le long de y à 1 m du candélabre voisin (T186) : entre eux et le bord de la place, 2 cm manquaient à un
+// corps pour passer (0,84 m), et il y restait. Le candélabre garde sa place relevée.
+const horsLampe = (x: number, y: number) => EDGE_LAMPS.reduce((v, [lx, ly]) =>
+  Math.abs(lx - x) < 1.25 + LAMP_R && Math.abs(ly - v) < 3.4 + LAMP_R + 1 ? r1x(ly + (Math.sign(v - ly) || 1) * (3.4 + LAMP_R + 1)) : v, y);
 export const METRO: Furn[] = furn('metro', OSM_METRO.map(([x, y]): Furn => x > WORLD.halfW - 3
-  ? { x: WORLD.halfW - 1.3, y, hw: 1.25, hh: 3.4, h: Math.PI / 2 }
+  ? { x: WORLD.halfW - 1.3, y: horsLampe(WORLD.halfW - 1.3, y), hw: 1.25, hh: 3.4, h: Math.PI / 2 }
   : { x, y: Math.min(y, WORLD.halfH - 1.45) - 0.9, hw: 3.4, hh: 1.25, h: x < 0 ? Math.PI : 0 }));
 export const MORRIS_COLS: Furn[] = furn('morris', MORRIS.map(([x, y]): Furn => ({ x, y: Math.min(y, WORLD.halfH - 0.75), hw: 0.68, hh: 0.68, h: 0 })), true);
 export const SHELTERS: Furn[] = furn('shelter', BUS_SHELTERS.map(([x, y, d]): Furn => {
@@ -473,6 +482,9 @@ export function gateTarget(arm: number, cars: readonly GateCar[]): number {
 // place ce qui s'était avancé dessous (jamais de corps coincé derrière, jamais de saut : la descente dure au moins `drop` s,
 // même si la voiture automatique disparaît d'un coup, prise par quelqu'un).
 export const GATE_LIFT: number[] = GATES.flatMap(() => [0, 0]);
+// T190 : levée minimale imposée à une porte, quelles que soient les voitures : 1 tant que sa zone est ouverte (les deux lisses
+// restent levées pour tous et leur volume disparaît), une petite valeur qui bat pendant que la zone se charge (signe « ça ouvre »).
+export const PORTE_MIN: number[] = GATES.map(() => 0);
 const GATE_BOX = GATE_LIFT.map(() => ({ kind: 'box' as const, x: 0, y: 0, hw: 0, hh: 0, tag: 'ouv-lisse' }));
 export function setGate(arm: number, lift: number): void {
   const g = GATES[arm >> 1], sg = arm & 1 ? 1 : -1, k = lift * lift * (3 - 2 * lift);
@@ -480,9 +492,13 @@ export function setGate(arm: number, lift: number): void {
   const along = (near + far) / 2, across = sg * (GATE.x0 + g.x1) / 2, ha = (far - near) / 2, hc = (g.x1 - GATE.x0) / 2, b = GATE_BOX[arm];
   GATE_LIFT[arm] = lift; b.x = g.x + g.nx * along + g.ny * across; b.y = g.y + g.ny * along - g.nx * across;
   b.hw = g.nx ? ha : hc; b.hh = g.nx ? hc : ha;
+  // porte tenue ouverte et lisse levée : plus de volume du tout (au-delà du bord, c'est la zone)
+  if (PORTE_MIN[arm >> 1] >= 1 && lift >= 1) { b.x = 0; b.y = -4000; b.hw = 0; b.hh = 0; }
 }
+/** Somme qui change dès qu'une lisse bouge (gisant.ts : un corps posé dessous se réveille). */
+export const leveesLisses = (): number => { let n = 0; for (let i = 0; i < GATE_LIFT.length; i++) n = n * 3 + GATE_LIFT[i]; return n; };
 export function stepClosures(cars: readonly GateCar[], dt: number): void {
-  for (let arm = 0; arm < GATE_LIFT.length; arm++) setGate(arm, Math.max(Math.min(gateTarget(arm, cars), GATE_LIFT[arm] + dt / GATE.lever), GATE_LIFT[arm] - dt / GATE.drop));
+  for (let arm = 0; arm < GATE_LIFT.length; arm++) setGate(arm, Math.max(Math.min(Math.max(gateTarget(arm, cars), PORTE_MIN[arm >> 1]), GATE_LIFT[arm] + dt / GATE.lever), GATE_LIFT[arm] - dt / GATE.drop));
 }
 GATE_LIFT.forEach((_, arm) => setGate(arm, 0)); STATICS.push(...GATE_BOX);
 
@@ -580,6 +596,18 @@ export const STATICS_UP: SolidShape[] = [
 ];
 // Tout le décor solide en vol : pieds (avec leur hauteur) et parties hautes
 export const SOLIDS: SolidShape[] = [...STATICS.map(s => ({ ...s, z: staticZ(s) })), ...STATICS_UP];
+// T190 : une zone ouverte pose ses solides (marche, voitures, escalade : STATICS ; vol au ballon : SOLIDS), son aire et ses
+// trottoirs (zones.ts), et tient sa porte levée ; fermée, tout est retiré et les lisses redescendent d'elles-mêmes. Sans effet si
+// c'est déjà fait. Le client n'appelle `fermerZone` ni avec son joueur ni avec rien de mobile dans la zone (T195, zones/cycle.ts).
+export function ouvrirZone(z: ZoneSim, porte: number): void {
+  if (zoneOuverte(z.nom)) return;
+  inscrire(z); for (const b of z.solides) { STATICS.push(b); SOLIDS.push(b); }
+  PORTE_MIN[porte] = 1;
+}
+export function fermerZone(nom: string, porte: number): void {
+  const z = desinscrire(nom); PORTE_MIN[porte] = 0; if (!z) return;
+  for (const b of z.solides) { let i = STATICS.indexOf(b); if (i >= 0) STATICS.splice(i, 1); i = SOLIDS.indexOf(b); if (i >= 0) SOLIDS.splice(i, 1); }
+}
 
 // Zones de promenade des piétons d'ambiance [xmin, xmax, ymin, ymax] : terre-plein, intérieur des huit anciens fossés,
 // trottoirs nord et sud, et (zones 13 à 18) la demi-place est piétonne : le long du terre-plein, sur l'axe vers la grille
@@ -723,15 +751,28 @@ export function makeProps(): Prop[] {
 const near = { x: 0, y: 0 };
 const PROP_CELL = 4, propGrids = new WeakMap<Prop[], Map<number, number[]>>();
 const cellKey = (cx: number, cy: number) => (cx + 512) * 1024 + (cy + 512);
+function grilleProps(props: Prop[]): Map<number, number[]> {
+  let g = propGrids.get(props);
+  if (!g) {
+    const m = g = new Map<number, number[]>(); propGrids.set(props, m);
+    props.forEach((q, i) => { const k = cellKey(Math.floor(q.x / PROP_CELL), Math.floor(q.y / PROP_CELL)); const l = m.get(k); if (l) l.push(i); else m.set(k, [i]); });
+  }
+  return g;
+}
+/** Écrit dans `out` le mobilier debout dont le centre est à moins de `d` m (4 au plus) de (x, y) sur chaque axe ; renvoie leur nombre. */
+export function mobilierPres(props: Prop[], x: number, y: number, d: number, out: Prop[]): number {
+  const g = grilleProps(props), cx = Math.floor(x / PROP_CELL), cy = Math.floor(y / PROP_CELL); let n = 0;
+  for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iy = cy - 1; iy <= cy + 1; iy++) {
+    const l = g.get(cellKey(ix, iy)); if (!l) continue;
+    for (let k = 0; k < l.length; k++) { const q = props[l[k]]; if (!q.down && Math.abs(q.x - x) < d && Math.abs(q.y - y) < d) out[n++] = q; }
+  }
+  return n;
+}
 // Si s porte une vitesse (vx, vy), sa composante vers le mobilier est annulée : un corps qui glisse (titube, tombe, se fend) s'arrête contre lui au lieu de forcer.
 // Un corps au centre d'un obstacle (à 1 cm près) n'a plus de côté : il sort vers `venu` (départ de son dernier pas, actor.ts),
 // sinon à rebours de sa vitesse, sinon dans son dos (B298).
 export function pushFromProps(props: Prop[], s: { x: number; y: number; vx?: number; vy?: number; h?: number }, rad: number, venu?: { x0: number; y0: number }): void {
-  let g = propGrids.get(props);
-  if (!g) {
-    g = new Map(); propGrids.set(props, g);
-    props.forEach((q, i) => { const k = cellKey(Math.floor(q.x / PROP_CELL), Math.floor(q.y / PROP_CELL)); const l = g!.get(k); if (l) l.push(i); else g!.set(k, [i]); });
-  }
+  const g = grilleProps(props);
   const cx = Math.floor(s.x / PROP_CELL), cy = Math.floor(s.y / PROP_CELL);
   for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iy = cy - 1; iy <= cy + 1; iy++) {
     const l = g.get(cellKey(ix, iy)); if (!l) continue;

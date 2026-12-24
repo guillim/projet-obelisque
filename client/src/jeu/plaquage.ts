@@ -1,5 +1,7 @@
 // Plaquage au sol à deux et prise (T28) : ancrage, caméra du duo, décisions.
+import { hypot } from '@shared/maths';
 import { acts, bodyOf, type Duo, flashHit, hitAct, hugLulled, hugOfKey, impacts, K_ME, kickBy, NOBODY, pedAct, provoked, reactAct, receivePunch, remoteShielded, safeUntil, setAct, strike, deLoin, sonDe } from './coups';
+import { dansAire, margeAire } from '@shared/zones';
 import * as THREE from 'three';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, ecartV, rayonV } from '@shared/car';
 import { sightBlocked } from '@shared/walker';
@@ -9,7 +11,7 @@ import { A_HUG, A_KICK, A_PUNCH, A_TAKE, mindFired, onTaken } from '@shared/npc'
 import { befriend, friendOf, unfriend } from '@shared/friend';
 import { aloft, flying } from '@shared/balloon';
 import { EV_TAKEN } from '@shared/emote';
-import { staticGap, STATICS, WORLD } from '@shared/world';
+import { staticGap, STATICS } from '@shared/world';
 import { VENDOR } from '@shared/crepes';
 import { npcCanTake } from '@shared/cibles';
 import { ACT_TAKE, ACT_TAKEN, ACT_DUO_A, ACT_DUO_B, type Pose } from '../people';
@@ -90,14 +92,14 @@ function duoCarHit(d: Duo, el: number): boolean {
     const ch = Math.cos(a.st.h), sh = Math.sin(a.st.h);
     for (const o of [CAR_CIRCLE_OFF, 0, -CAR_CIRCLE_OFF]) {
       const cx = a.st.x + ch * o, cy = a.st.y + sh * o;
-      if (duoPts.some(([x, y]) => Math.hypot(x - cx, y - cy) < CAR_CIRCLE_R + 0.3)) { duoBreak(d, a.st.vx, a.st.vy); return true; }
+      if (duoPts.some(([x, y]) => hypot(x - cx, y - cy) < CAR_CIRCLE_R + 0.3)) { duoBreak(d, a.st.vx, a.st.vy); return true; }
     }
   }
   return false;
 }
 // Personne ne traverse les corps au sol : les autres sont repoussés de l'auteur et du corps allongé
 function shoveFrom(s: { x: number; y: number }, px: number, py: number, r: number): void {
-  const dx = s.x - px, dy = s.y - py, d = Math.hypot(dx, dy); if (d < r && d > 1e-3) { s.x = px + dx / d * r; s.y = py + dy / d * r; }
+  const dx = s.x - px, dy = s.y - py, d = hypot(dx, dy); if (d < r && d > 1e-3) { s.x = px + dx / d * r; s.y = py + dy / d * r; }
 }
 function duoShove(d: Duo, el: number): void {
   const [ax, ay] = duoAtkPos(d, el), [bx, by] = duoTgtPos(d, el), lying = el > DUO_SOL - 0.3;
@@ -120,7 +122,7 @@ export function stepDuos(): void {
       const b = bodyOf(d.to), [x, y] = duoTgtPos(d, el); b.st.x = x; b.st.y = y; b.st.vx = b.st.vy = 0; b.amp = 0; b.tilt = 0; b.down = 0; b.z = 0;
       b.st.h = lerpAngle(b.st.h, d.h + Math.PI, 0.3);
     }
-    const near = Math.max(0, 1 - Math.hypot(d.ox - walker.x, d.oy - walker.y) / 25);
+    const near = Math.max(0, 1 - hypot(d.ox - walker.x, d.oy - walker.y) / 25);
     if (!d.thud && el >= DUO_SOL - 0.1) { d.thud = true; thud(0.7 * near); tumble(0.6 * near, 0); if (d.to === K_ME || d.from === K_ME) setShake(Math.max(shake, 0.5)); }
     if (d.pe >= 0 && d.taps < DUO_SEQ.taps.length && ct >= DUO_SEQ.taps[d.taps] * PK && ct < DUO_SEQ.lache * PK) {   // abandon : la main libre frappe le sol (claque, petite bouffée)
       d.taps++; slap((0.75 + 0.12 * d.taps) * near); const [tx, ty] = duoTapAt(d); fx.puff(tx, ty, nowMs);
@@ -149,27 +151,27 @@ const smo = (x: number) => { const k = Math.max(0, Math.min(1, x)); return k * k
 export const duoCamK = (): number => duoCam.k0 + ((duoCam.on ? 1 : 0) - duoCam.k0) * smo((nowMs - duoCam.t) / DUO_CAM_MS);
 function duoCamSet(on: boolean): void { if (on === duoCam.on) return; duoCam.k0 = duoCamK(); duoCam.on = on; duoCam.t = nowMs; }
 function duoCamFree(x0: number, y0: number, x1: number, y1: number): boolean {
-  if (Math.abs(x1) > WORLD.halfW - 0.5 || Math.abs(y1) > WORLD.halfH - 0.5 || sightBlocked(x0, y0, x1, y1)) return false;
+  if (!dansAire(x1, y1, 0.5) || sightBlocked(x0, y0, x1, y1)) return false;
   const dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy || 1e-9;
   for (const c of allCarStates) { if (Math.abs(c.x - x0) > 9 || Math.abs(c.y - y0) > 9) continue; const ch = Math.cos(c.h), sh = Math.sin(c.h);
-    for (const o of [ecartV(c), 0, -ecartV(c)]) { const px = c.x + ch * o, py = c.y + sh * o, k = Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / l2)); if (Math.hypot(x0 + dx * k - px, y0 + dy * k - py) < rayonV(c) + 0.3) return false; } }
+    for (const o of [ecartV(c), 0, -ecartV(c)]) { const px = c.x + ch * o, py = c.y + sh * o, k = Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / l2)); if (hypot(x0 + dx * k - px, y0 + dy * k - py) < rayonV(c) + 0.3) return false; } }
   return true;
 }
 // Jeu (m) entre un point et le décor plein le plus proche : décor fixe, mobilier debout, voitures, bord de la carte
 export function solidClear(x: number, y: number): number {
-  let m = Math.min(WORLD.halfW - Math.abs(x), WORLD.halfH - Math.abs(y));
+  let m = margeAire(x, y);
   for (const sh of STATICS) m = Math.min(m, staticGap(sh, x, y));
-  for (const q of world.props) if (!q.down) m = Math.min(m, Math.hypot(x - q.x, y - q.y) - q.r);
-  for (const c of allCarStates) { const ch = Math.cos(c.h), sh = Math.sin(c.h); for (const o of [ecartV(c), 0, -ecartV(c)]) m = Math.min(m, Math.hypot(x - c.x - ch * o, y - c.y - sh * o) - rayonV(c)); }
+  for (const q of world.props) if (!q.down) m = Math.min(m, hypot(x - q.x, y - q.y) - q.r);
+  for (const c of allCarStates) { const ch = Math.cos(c.h), sh = Math.sin(c.h); for (const o of [ecartV(c), 0, -ecartV(c)]) m = Math.min(m, hypot(x - c.x - ch * o, y - c.y - sh * o) - rayonV(c)); }
   return m;
 }
 function duoCamOk(ex: number, ey: number, targets: readonly (readonly [number, number])[], others: readonly (readonly [number, number])[]): boolean {
   if (solidClear(ex, ey) < 0.9) return false;
-  for (const [px, py] of others) if (Math.hypot(px - ex, py - ey) < 0.9) return false;
+  for (const [px, py] of others) if (hypot(px - ex, py - ey) < 0.9) return false;
   for (const [tx, ty] of targets) {
-    const dx = tx - ex, dy = ty - ey, L = Math.hypot(dx, dy), n = Math.max(2, Math.ceil(L / 0.2)), use = L - 0.4;
+    const dx = tx - ex, dy = ty - ey, L = hypot(dx, dy), n = Math.max(2, Math.ceil(L / 0.2)), use = L - 0.4;
     for (let k = 1; k <= n; k++) { const u = k / n * L; if (u > use) break; if (solidClear(ex + dx * u / L, ey + dy * u / L) < 0.3) return false; }
-    for (const [px, py] of others) { const u = Math.max(0, Math.min(use, ((px - ex) * dx + (py - ey) * dy) / L)); if (Math.hypot(ex + dx * u / L - px, ey + dy * u / L - py) < 0.5) return false; }
+    for (const [px, py] of others) { const u = Math.max(0, Math.min(use, ((px - ex) * dx + (py - ey) * dy) / L)); if (hypot(ex + dx * u / L - px, ey + dy * u / L - py) < 0.5) return false; }
   }
   return true;
 }
@@ -228,10 +230,10 @@ export function findTake(): { ped: number; rid: number; x: number; y: number } |
   const si = pickTakeTarget(walker.x, walker.y, walker.h, specPos, specSkip);
   const pi = pickTakeTarget(walker.x, walker.y, walker.h, pedSt, i => !shown(i) || !takeable(peds[i]) || peds[i].lull > 0 || flying(peds[i].fly));
   // un spectateur du concert plus proche que tout autre : il sortira de la foule au moment du geste (ped = -2 - rang du spectateur)
-  if (si >= 0) { const ds = Math.hypot(specPos[si].x - walker.x, specPos[si].y - walker.y);
-    if (ds < (pi >= 0 ? Math.hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9)) return { ped: -2 - si, rid: 0, x: specPos[si].x, y: specPos[si].y }; }
+  if (si >= 0) { const ds = hypot(specPos[si].x - walker.x, specPos[si].y - walker.y);
+    if (ds < (pi >= 0 ? hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9)) return { ped: -2 - si, rid: 0, x: specPos[si].x, y: specPos[si].y }; }
   const ri = pickTakeTarget(walker.x, walker.y, walker.h, remotes, i => remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remotes[i].fy > 0.05 || remoteShielded(remotes[i].id));
-  const dp = pi >= 0 ? Math.hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9, dr = ri >= 0 ? Math.hypot(remotes[ri].x - walker.x, remotes[ri].y - walker.y) : 1e9;
+  const dp = pi >= 0 ? hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9, dr = ri >= 0 ? hypot(remotes[ri].x - walker.x, remotes[ri].y - walker.y) : 1e9;
   if (pi < 0 && ri < 0) return null;
   return dp <= dr ? { ped: pi, rid: 0, x: pedSt[pi].x, y: pedSt[pi].y } : { ped: -1, rid: remotes[ri].id, x: remotes[ri].x, y: remotes[ri].y };
 }
@@ -273,10 +275,10 @@ net.onNpc = (from, i, k, c, r, x, y, h) => {
   if (k === 5) {                                                                  // T22 : il suit (ou quitte) ce joueur
     if (c) { if (friendOf(minds[i], RK(from))) unfriend(minds[i]); return; }
     if (i === VENDOR) return;                                                     // le vendeur reste à son comptoir (T26)
-    const q = peds[i]; if (Math.hypot(x - q.st.x, y - q.st.y) > 1 && q.down <= 0) { q.st.x = x; q.st.y = y; q.st.h = h; q.st.vx = q.st.vy = 0; }   // là où il a été câliné
+    const q = peds[i]; if (hypot(x - q.st.x, y - q.st.y) > 1 && q.down <= 0) { q.st.x = x; q.st.y = y; q.st.h = h; q.st.vx = q.st.vy = 0; }   // là où il a été câliné
     befriend(minds[i], minds, RK(from)); return;
   }
-  const q = peds[i], m = minds[i], d = Math.hypot(x - q.st.x, y - q.st.y); q.st.h = h; q.st.vx = q.st.vy = 0; q.wait = Math.max(q.wait, 1);
+  const q = peds[i], m = minds[i], d = hypot(x - q.st.x, y - q.st.y); q.st.h = h; q.st.vx = q.st.vy = 0; q.wait = Math.max(q.wait, 1);
   // Rejoint la pose annoncée en 0,3 s (glissé, pas de téléportation) ; s'il en est très loin (simulations divergentes), il y est placé
   if (d < 6 && q.down <= 0) Object.assign(q.lg, { x0: q.st.x, y0: q.st.y, x1: x, y1: y, t: 0, dur: NPC_BLEND, v: d / NPC_BLEND }); else { q.st.x = x; q.st.y = y; }
   m.act = k; m.n = 0; mindFired(m);                                               // il reste sur place le temps du geste
@@ -291,7 +293,7 @@ net.onGuard = (from, i, to, k, c, r, dx, dy, x, y, h) => {
   if (i < 0 || i >= PED_AMB) return;
   const fall = r === 2 ? 2 : 1;
   if (from !== net.id) {                                                          // chez moi, le geste de mon ami est déjà joué
-    const q = peds[i], d = Math.hypot(x - q.st.x, y - q.st.y); q.st.h = h; q.st.vx = q.st.vy = 0;
+    const q = peds[i], d = hypot(x - q.st.x, y - q.st.y); q.st.h = h; q.st.vx = q.st.vy = 0;
     if (d < 6 && q.down <= 0) Object.assign(q.lg, { x0: q.st.x, y0: q.st.y, x1: x, y1: y, t: 0, dur: NPC_BLEND, v: d / NPC_BLEND }); else { q.st.x = x; q.st.y = y; }
     const m = minds[i]; m.act = k; m.n = 0; mindFired(m);
     setAct(i, k === A_PUNCH ? hitAct(false, c) : k === A_KICK ? hitAct(true, c) : ACT_TAKE, nowMs - (k === A_PUNCH ? PUNCH_IMPACT : k === A_KICK ? KICK_IMPACT : TAKE_GRAB) * 1000);
@@ -311,7 +313,7 @@ net.onGuard = (from, i, to, k, c, r, dx, dy, x, y, h) => {
 export function pedDo(i: number, kind: 'punch' | 'take' | 'kick', c = -1): boolean {
   const b = peds[i];
   if (net.online || !shown(i) || !punchable(b) || hugLulled(i)) return false;
-  const d = Math.hypot(walker.x - b.st.x, walker.y - b.st.y);
+  const d = hypot(walker.x - b.st.x, walker.y - b.st.y);
   if (kind === 'punch') { if (d > PUNCH_REACH + PUNCH_STEP || !canPunch(b)) return false; strike(i, K_ME, c); return true; }
   if (kind === 'kick') { if (d > KICK_REACH + KICK_STEP || !canKick(b)) return false; kickBy(i, K_ME, c); return true; }
   if (lulled() || flying(meBody.fly)) return false;

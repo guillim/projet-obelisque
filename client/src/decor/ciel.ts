@@ -1,6 +1,6 @@
 // Pièce « ciel » : brume, ciel peint, carte d'environnement, soleil d'été et son ombre dynamique qui suit le joueur.
 import * as THREE from 'three';
-import { JOUR, OMBRE_CENTRE, SH } from '../soleil';
+import { JOUR, OMBRE_CENTRE, OMBRE_DEMI, SH } from '../soleil';
 import { canvasTex, rng } from './outils';
 import { vcMetal } from '../ornements';
 import type { Decor } from './contexte';
@@ -139,7 +139,7 @@ export function ciel(d: Decor): void {
   const sun = new THREE.DirectionalLight(JOUR.soleil, JOUR.soleilI);
   const sunDir = new THREE.Vector3(-SH.dx * SH.k, 1, SH.dy * SH.k).normalize();
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
-  const sc = sun.shadow.camera; sc.left = sc.bottom = -24; sc.right = sc.top = 24; sc.near = 1; sc.far = 160; sc.updateProjectionMatrix();
+  const sc = sun.shadow.camera; sc.left = sc.bottom = -OMBRE_DEMI; sc.right = sc.top = OMBRE_DEMI; sc.near = 1; sc.far = 160; sc.updateProjectionMatrix();
   sun.shadow.bias = -0.0015; sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
   d.skyTex = skyTex; d.env = env; d.sun = sun; d.sunDir = sunDir;
@@ -147,7 +147,7 @@ export function ciel(d: Decor): void {
   const off = new THREE.Vector3();
   d.maj.push((_t, px, py) => {
     // L'ombre dynamique ne couvre que les environs du joueur ; elle est recalée sur la grille de texels pour ne pas scintiller
-    const texel = 48 / 1024, cx = Math.round(px / texel) * texel, cz = Math.round(-py / texel) * texel;
+    const texel = 2 * OMBRE_DEMI / 1024, cx = Math.round(px / texel) * texel, cz = Math.round(-py / texel) * texel;
     OMBRE_CENTRE.x = px; OMBRE_CENTRE.y = py;
     sun.target.position.set(cx, 0, cz); off.copy(sunDir).multiplyScalar(80); sun.position.set(cx + off.x, off.y, cz + off.z); sun.target.updateMatrixWorld();
   });

@@ -2,6 +2,8 @@
 // fixes (banc-parcours.ts), la même trajectoire à chaque fois ; le joueur est posé sur le parcours, à l'abri des gestes et des chocs,
 // puis remis où il était et le rapport s'ouvre. Rien ne tourne tant qu'il n'est pas lancé. Solo seulement.
 import { flying } from '@shared/balloon';
+import { GEL } from '../zones/cycle';
+import { inWorld } from '@shared/world';
 import { unlockAudio } from '../audio';
 import { HD_N, hdAttendFinesse, hdEtat, hdFini } from '../hd';
 import { FOULE_REDUITE } from '../finesse';
@@ -40,7 +42,7 @@ function empechement(): string | null {
   if (net.online) return 'SOLO SEULEMENT';
   if (!started) return null;
   // ailleurs que sur la place du départ, le banc ne se lance pas, et son refus ne dit rien de l'endroit
-  if (monde !== 'jour') return 'PAS DISPONIBLE ICI';
+  if (monde !== 'jour' || !inWorld(walker.x, walker.y)) return 'PAS DISPONIBLE ICI';
   if (mode !== 'foot' || meBody.down > 0 || meBody.stag > 0 || flying(meBody.fly) || busy() || lulled() || enPassage()) return 'À PIED ET DEBOUT SEULEMENT';
   return null;
 }
@@ -74,7 +76,7 @@ export function lancerBanc(): string | null {
   const non = empechement(); if (non) return non;
   // depuis l'écran d'accueil : même chemin que JOUER, son compris (le toucher est le seul moment où iOS l'autorise)
   if (!started) { unlockAudio(); begin(null); }
-  course = nouvelle();
+  course = nouvelle(); GEL.banc = true;
   prec = 0;
   return null;
 }
@@ -131,7 +133,7 @@ function image(now: number): void {
   if (!c || !started) return;
   if (document.hidden) return;
   // « ?bench » puis SE CONNECTER : le banc est solo seulement, il ne part pas
-  if (!c.depuis && empechement()) { course = null; return; }
+  if (!c.depuis && empechement()) { course = null; GEL.banc = false; return; }
   const ms = prec ? now - prec : 0; prec = now;
   if (!ms) {
     // retour d'arrière-plan : la vue en cours est reprise depuis le début
@@ -164,7 +166,7 @@ function image(now: number): void {
 function finir(coupe?: string): void {
   const c = course;
   if (!c) return;
-  course = null; imposerVue(null);
+  course = null; GEL.banc = false; imposerVue(null);
   if (voile) voile.style.display = 'none';
   // arrêt avant le départ de la partie : rien n'a encore été pris au joueur
   if (c.depuis) {
@@ -181,5 +183,5 @@ document.addEventListener('visibilitychange', () => { prec = 0; });
 brancherBanc({ image, lancer: lancerBanc, enCours: () => course !== null });
 // « ?bench » : lancé tout seul au départ de la partie (image() attend qu'elle soit partie)
 if (new URLSearchParams(location.search).has('bench')) {
-  course = nouvelle();
+  course = nouvelle(); GEL.banc = true;
 }

@@ -1,12 +1,13 @@
 // Serveur du Projet Obélisque : relaie les états entre joueurs (WebSocket sur /ws). En local il sert aussi la page ; sur Render (T156),
 // non : `/` renvoie à la page GitHub Pages. Les limites d'un serveur seul sur internet sont dans garde.ts.
 import type { WebSocket } from 'ws';
-import { PARKED, WORLD } from '../shared/world';
+import { PARKED } from '../shared/world';
+import { admettre, enVue, zoneEn } from '../shared/zones';
 import { batte, BATTE_CD_NET, BATTE_R_NET, carrosserie, CAISSE_L, CAISSE_l, FIXE, ROULE, heurte, MOBILIER, OBST_CD, VOITURE } from '../shared/dommages';
 import { BOOM_CD, BOOM_CD_NET, BOOM_HOLD, BOOM_RAFALE, BOOM_VOLANT, boomDoublon, CHOC_FORT_V, CHOC_HOLD, estHS, gravite, suitDegats, type Degats } from '../shared/explosion';
 import { AUCUN, H_PIEDS_MAX, lireGrimpe, makeGrimpe, msgGrimpe } from '../shared/escalade';
 import { histoire, tourDiffusion, type Histoire, type Suivi } from './diffusion';
-import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, pickSpare, PROTO, SEND_HZ, ST_FRAIS_MS } from '../shared/proto';
+import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, pickSpare, PROTO, SEND_HZ, ST_FRAIS_MS, ZONES_PROTO } from '../shared/proto';
 import { randomBytes } from 'node:crypto';
 import { ACTES, BOUGE_M, cadence, envoyer, LIMITES } from './garde';
 import { serveurHttp } from './page';
@@ -33,7 +34,7 @@ interface Player { compact: boolean; rythme: boolean; suivi: Map<number, Suivi>;
 interface Friend { x: number; y: number; ms: number; pcd: number; kcd: number; takeCd: number; safe: number; on: number; onT: number }
 // Qui a frappé ce joueur (id → instant en ms, et s'il l'avait provoqué : lui-même avait frappé l'agresseur dans les FRIEND_PROVOKED s)
 interface HitMark { ms: number; prov: boolean }
-interface Car { x: number; y: number; h: number; owner: number; src: number }   // src : voiture automatique d'origine d'une place de réserve (k * 1000 + teinte), -1 sinon
+interface Car { x: number; y: number; h: number; owner: number; src: number; hors?: number }   // src : voiture automatique d'origine d'une place de réserve (k * 1000 + teinte), -1 sinon
 // Ballons cœur (T25), tenus par le serveur : bal[i] = instant (ms) où le poteau i aura de nouveau un ballon (0 : présent) ;
 // balBy[i] = qui tient le dernier ballon pris (id de joueur, -1000 - rang d'un promeneur, 0 personne) ; pedBal : prochaine prise permise à un promeneur
 interface Room { histoire: Histoire; players: Map<number, Player>; cars: Car[]; ai: AiCar[]; it: number; tagCd: number; prevIt: number; noBack: number; down: Map<number, [number, number]>; bal: number[]; balBy: number[]; pedBal: number; deg: Degats; boomFin: Map<number, number>; obstFin: Map<number, number>; envoye: Entiers | null }   // envoye : le dernier instantané, dont part la trame suivante ; histoire : lignes des derniers tours (diffusion.ts) ; deg, boomFin : dégâts des voitures et délai entre deux explosions (rangs de la flotte)
@@ -42,6 +43,12 @@ let nextId = 1;
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const num = (v: unknown, lo: number, hi: number, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
+// T190 : une position est admise telle quelle sur la place ou dans l'aire d'une zone du catalogue (shared/zones.ts : le serveur ne
+// charge aucun paquet et ne sait pas quelles zones sont ouvertes chez qui), sinon ramenée sur la place comme avant.
+const LIEU = { x: 0, y: 0 }, LOIN = 1200;
+const lieu = (vx: unknown, vy: unknown, dx = 0, dy = 0) => { admettre(num(vx, -LOIN, LOIN, dx), num(vy, -LOIN, LOIN, dy), LIEU); return LIEU; };
+/** Une voiture libre laissée dans une zone revient à sa place au bout de ce délai, compté tant que personne n'est dans cette zone. */
+const RAPPEL_MS = Number(process.env.RAPPEL_MS) || 60000;
 
 const noBalloons = () => ({ bal: BALLOON_SPOTS.map(() => 0), balBy: BALLOON_SPOTS.map(() => 0), pedBal: 0 });
 const balState = (room: Room, now: number) => ({ t: 'bals', l: room.bal.map(t => Math.max(0, Math.round((t - now) / 100) / 10)) });
@@ -87,7 +94,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       p.color = num(msg.color, 0, 0xffffff, 0xe9b548) | 0; p.pf = num(msg.pf, 0, 9, 0) | 0;
       p.ready = true;
       p.compact = msg.c === 1; p.rythme = p.compact && msg.r === 1; p.entier = true;
-      send(p, { t: 'welcome', v: PROTO, id: p.id, jeton: p.jeton });
+      send(p, { t: 'welcome', v: PROTO, id: p.id, jeton: p.jeton, z: ZONES_PROTO });
       broadcast(room, roster(room)); send(p, board(room)); send(p, { t: 'tag', it: room.it });
       for (const [i, [dx, dy]] of room.down) send(p, { t: 'prop', i, dx, dy });
       send(p, { t: 'deg', l: [...room.deg.keys()].map(i => etat(room, i)), tout: 1 });   // voitures abîmées et épaves
@@ -105,7 +112,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
     }
     case 'st': {
       if (!p.ready) return;
-      const now = Date.now(), x = num(msg.x, -WORLD.halfW, WORLD.halfW), y = num(msg.y, -WORLD.halfH, WORLD.halfH);
+      const now = Date.now(), x = lieu(msg.x, msg.y).x, y = LIEU.y;
       // Bon sens : pas de téléportation (80 m/s max, avec marge pour les à-coups réseau).
       const dt = Math.max(0.03, (now - p.lastMs) / 1000);
       // Un saut isolé est ignoré ; s'il persiste (reprise après une coupure, par exemple), la nouvelle position est acceptée.
@@ -120,7 +127,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       if (Array.isArray(msg.fp)) for (const e of msg.fp.slice(0, FRIEND_MAX)) {   // T22 : position de ses amis (seulement ceux que le serveur connaît, sans saut)
         if (!Array.isArray(e)) continue;
         const f = p.fr.get(num(e[0], 0, 63, -1) | 0); if (!f) continue;
-        const fx = num(e[1], -WORLD.halfW, WORLD.halfW), fy = num(e[2], -WORLD.halfH, WORLD.halfH);
+        const fx = lieu(e[1], e[2]).x, fy = LIEU.y;
         if (now - f.ms < 2000 && Math.hypot(fx - f.x, fy - f.y) > 8 * Math.max(0.05, (now - f.ms) / 1000) + 2) continue;   // un promeneur court à 6,4 m/s au plus (sans nouvelles depuis 2 s : position reprise)
         f.x = fx; f.y = fy; f.ms = now;
       }
@@ -129,7 +136,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
         if (!Array.isArray(e)) continue;
         const c = room.cars[num(e[0], 0, room.cars.length - 1, -1) | 0];
         if (!c || c.owner !== -1) continue;
-        const cx = num(e[1], -WORLD.halfW, WORLD.halfW), cy = num(e[2], -WORLD.halfH, WORLD.halfH);
+        const cx = lieu(e[1], e[2]).x, cy = LIEU.y;
         if (Math.hypot(cx - p.x, cy - p.y) > 14 || Math.hypot(cx - c.x, cy - c.y) > 12) continue;
         c.x = cx; c.y = cy; c.h = num(e[3], -1e4, 1e4);
       }
@@ -162,7 +169,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
     case 'release': {
       if (p.car < 0) return;
       const c = room.cars[p.car];
-      c.owner = -1; c.x = num(msg.x, -WORLD.halfW, WORLD.halfW, c.x); c.y = num(msg.y, -WORLD.halfH, WORLD.halfH, c.y); c.h = num(msg.h, -1e4, 1e4, c.h);
+      c.owner = -1; c.x = lieu(msg.x, msg.y, c.x, c.y).x; c.y = LIEU.y; c.h = num(msg.h, -1e4, 1e4, c.h);
       p.car = -1; p.m = 0;
       break;
     }
@@ -263,7 +270,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       if (k === 5) {
         // quitter un ami et en prendre un autre part d'un coup : une petite rafale, puis deux par seconde
         if (!cadence(p.cd, 'ami', now, 4, 500)) return;
-        const x = num(msg.x, -WORLD.halfW, WORLD.halfW), y = num(msg.y, -WORLD.halfH, WORLD.halfH);
+        const x = lieu(msg.x, msg.y).x, y = LIEU.y;
         // Amis connus du serveur (pour vérifier leurs défenses) : au plus FRIEND_MAX. Pas de test de distance ici (juste après un saut du joueur,
         // le serveur garde quelques instants son ancienne position) : guard exige de toute façon l'ami près du joueur et près de sa position relayée.
         if (msg.c === 1) p.fr.delete(i);
@@ -278,7 +285,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       p.npcCd = now + 250;
       if (k === 3) p.immune = now + 2 * HUG_MS; else if (k === 2) p.safe = now / 1000 + TAKE_SAFE_NET;
       else p.stagT = msg.r === 2 ? 0 : now / 1000 + stagNet(k === 4);                  // coup de poing ou de pied d'un promeneur : il titube (ou tombe)
-      const o = { t: 'npc', from: p.id, i, k, c: k === 1 || k === 4 ? variant(msg.c, k === 4) : msg.c === 1 ? 1 : 0, r: msg.r === 2 ? 2 : 1, x: num(msg.x, -WORLD.halfW, WORLD.halfW), y: num(msg.y, -WORLD.halfH, WORLD.halfH), h: num(msg.h, -1e4, 1e4) };
+      const o = { t: 'npc', from: p.id, i, k, c: k === 1 || k === 4 ? variant(msg.c, k === 4) : msg.c === 1 ? 1 : 0, r: msg.r === 2 ? 2 : 1, x: lieu(msg.x, msg.y).x, y: LIEU.y, h: num(msg.h, -1e4, 1e4) };
       for (const q of room.players.values()) if (q !== p) send(q, o);
       break;
     }
@@ -296,7 +303,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       const f = p.fr.get(i), hb = p.hitBy.get(to.id);
       if (!f || !hb || hb.prov || now - hb.ms > GUARD_WINDOW || now - f.ms > 2000) return;
       for (const [j, o] of p.fr) if (j !== i && o.on === to.id && now - o.onT < GUARD_GANG) return;
-      const x = num(msg.x, -WORLD.halfW, WORLD.halfW), y = num(msg.y, -WORLD.halfH, WORLD.halfH), h = num(msg.h, -1e4, 1e4), c = k === 1 || k === 4 ? variant(msg.c, k === 4) : 0;
+      const x = lieu(msg.x, msg.y).x, y = LIEU.y, h = num(msg.h, -1e4, 1e4), c = k === 1 || k === 4 ? variant(msg.c, k === 4) : 0;
       if (Math.hypot(x - f.x, y - f.y) > GUARD_POSE || Math.hypot(f.x - p.x, f.y - p.y) > 25) return;
       if (k === 1 ? t < f.pcd : k === 4 ? t < f.kcd : !takeAllowed({ x, y, takeCd: f.takeCd, safe: 0 }, to, t, TAKE_REACH_NET)) return;
       const reach = k === 1 ? PUNCH_REACH_NET : k === 4 ? KICK_REACH_NET : TAKE_REACH_NET, d = Math.hypot(to.x - x, to.y - y) || 1;
@@ -335,7 +342,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       // avec la vitesse de rapprochement v (bornée ici : elle dose le choc sur tous les téléphones) et e, les voitures devenues des épaves
       // (bit 0 : a, bit 1 : b), que seul le serveur décide. Une voiture automatique touchée s'arrête aussi ici, la circulation des téléphones suivant celle du serveur.
       const now = Date.now(), nc = room.cars.length, na = room.ai.length, max = nc + na + PARKED.length - 1;
-      const a = num(msg.a, 0, max, -1) | 0, b = num(msg.b, 0, max, -1) | 0, x = num(msg.x, -WORLD.halfW, WORLD.halfW), y = num(msg.y, -WORLD.halfH, WORLD.halfH), v = num(msg.v, 0, 120);
+      const a = num(msg.a, 0, max, -1) | 0, b = num(msg.b, 0, max, -1) | 0, x = lieu(msg.x, msg.y).x, y = LIEU.y, v = num(msg.v, 0, 120);
       if (!gravite(v) || !p.ready || a < 0 || b < 0 || a === b) return;
       // Annonce refusée : son auteur a déjà compté le choc sur son téléphone, je lui rends les dégâts que je tiens.
       const refus = () => send(p, { t: 'deg', l: [a, b].map(i => etat(room, i)) });
@@ -424,6 +431,7 @@ function tick(): void {
     const ps: number[][] = [];
     for (const p of room.players.values()) if (p.ready && p.lastMs) { const r = [p.id, p.m, r2(p.x), r2(p.y), r2(p.h), p.car, r2(p.steer), r2(p.tl), r2(p.z), r2(p.fy), p.bh]; if (p.m === 1 && now - p.lastMs <= ST_FRAIS_MS) r.push(p.vx, p.vy); if (p.m === 1 && (p.cz || p.cp)) { while (r.length < 13) r.push(0); r.push(r2(p.cz), r2(p.cp)); } ps.push(r); }
     stepEpaves(room, now);
+    rappelerVoitures(room, now);
     // Circulation : mêmes règles que sur les téléphones, obstacles = voitures et joueurs à pied
     // (T21 : les joueurs à pied, debout ou au sol, comptent comme personnes sur la trajectoire ; les promeneurs, locaux à chaque téléphone, non)
     const foot: { x: number; y: number }[] = []; for (const p of room.players.values()) if (p.ready && p.lastMs && p.m === 0 && low(p)) foot.push(p);
@@ -447,6 +455,24 @@ function instantane(room: Room, s: Instantane): void {
 
 // Épaves : une voiture automatique reste arrêtée ; au bout du délai, chacune est remplacée par une neuve (la partagée à sa place
 // de départ dès que celle-ci est libre, la place de réserve rendue, l'automatique revient par la rue Royale).
+// T190 : une voiture partagée laissée libre dans une zone serait hors d'atteinte d'un joueur dont la zone ne se charge pas. Elle
+// revient à sa place RAPPEL_MS après y être restée libre sans qu'aucun joueur ne soit dans l'aire de cette zone ; `hors` : instant
+// (ms) depuis lequel c'est le cas, 0 sinon. Sa place doit être libre, comme pour une épave. T195 : et seulement à un instant où
+// aucun joueur ne peut voir ni la voiture ni sa place (`enVue`, shared/zones.ts : un joueur à la porte la voyait disparaître à 5 m).
+function rappelerVoitures(room: Room, now: number): void {
+  for (let i = 0; i < room.cars.length; i++) {
+    const c = room.cars[i], z = c.owner < 0 ? zoneEn(c.x, c.y) : null;
+    if (!z) { c.hors = 0; continue; }
+    const [x, y, h] = CAR_SLOTS[i];
+    let dans = false, vue = false;
+    for (const q of room.players.values()) if (q.ready) { if (zoneEn(q.x, q.y) === z) dans = true; else if (enVue(q.x, q.y, c.x, c.y) || enVue(q.x, q.y, x, y)) vue = true; }
+    if (dans) { c.hors = 0; continue; }
+    if (!c.hors) { c.hors = now; continue; }
+    if (now - c.hors < RAPPEL_MS || vue) continue;
+    if (room.cars.some((o, j) => j !== i && Math.hypot(o.x - x, o.y - y) < 5) || [...room.players.values()].some(q => Math.hypot(q.x - x, q.y - y) < 4)) continue;
+    Object.assign(c, { x, y, h, src: -1, hors: 0 });
+  }
+}
 function stepEpaves(room: Room, now: number): void {
   const nc = room.cars.length;
   for (const [i, e] of room.deg) {
