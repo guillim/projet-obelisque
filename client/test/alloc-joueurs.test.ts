@@ -35,7 +35,10 @@ function poses(): Map<number, object> {
   image(); M.people.pose = pose;
   return vu;
 }
-const mesure = () => ({ pas: objets(() => { etat.setNowMs(now += 1000 / 60); step(); }, 100, 400), rendu: objets(() => { etat.setNowMs(now += 1000 / 60); render(0.5, 1 / 60); }, 100, 400) });
+// B421_MESURE=1 : affiche les totaux par image, sur la mesure longue (100 images après 400 d'échauffement) des chiffres de PROGRESS ; les
+// totaux dépendent de l'échauffement, les pentes jugées non : la courte suffit à l'essai
+const MESURE = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.B421_MESURE, [N, CHAUFFE] = MESURE ? [100, 400] : [30, 150];
+const mesure = () => ({ pas: objets(() => { etat.setNowMs(now += 1000 / 60); step(); }, N, CHAUFFE), rendu: objets(() => { etat.setNowMs(now += 1000 / 60); render(0.5, 1 / 60); }, N, CHAUFFE) });
 
 describe('B421 : aucun objet de pose par image', () => {
   it('chaque place reçoit le même objet de pose d’une image à l’autre, sans reste de l’image précédente', () => {
@@ -57,9 +60,10 @@ describe('B421 : aucun objet de pose par image', () => {
     // ce que créent les fonctions du jeu qui parcourent les autres joueurs, par autre joueur et par image ou par pas (le reste, les
     // couches de pose et la foule, bouge avec la scène) : un seul objet par joueur ferait 1
     const somme = (m: { par: Map<string, number> }, noms: string[]) => noms.reduce((t, k) => t + (m.par.get(k) ?? 0), 0);
+    const PAS = ['step', 'eviter'], RENDU = ['renderRemotes', 'classer', 'retirerAbsent', 'render'];
     const pente = (p: 'pas' | 'rendu', noms: string[]) => (somme(plein[p], noms) - somme(un[p], noms)) / 46;
-    if ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.B421_MESURE) console.log('TOTAUX', un.pas.parAppel, plein.pas.parAppel, un.rendu.parAppel, plein.rendu.parAppel);
-    expect(pente('pas', ['step', 'eviter'])).toBeLessThan(0.3);
-    expect(pente('rendu', ['renderRemotes', 'classer', 'retirerAbsent', 'render'])).toBeLessThan(0.3);
+    if (MESURE) console.log('TOTAUX', un.pas.parAppel + un.rendu.parAppel, plein.pas.parAppel + plein.rendu.parAppel, 'par autre joueur', pente('pas', PAS), pente('rendu', RENDU));
+    expect(pente('pas', PAS)).toBeLessThan(0.3);
+    expect(pente('rendu', RENDU)).toBeLessThan(0.3);
   });
 });

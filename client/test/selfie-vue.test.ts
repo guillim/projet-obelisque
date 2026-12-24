@@ -108,6 +108,18 @@ describe('B407 : la vue n’est pas abandonnée en route', () => {
       expect(haut, `${x} ${y}`).toBeGreaterThan(0); expect(coupes, `${x} ${y}`).toBe(0);
     }
   });
+  // la part du chemin où le visage doit être en vue (VISAGE) : la caméra va de 6 m à 2 m, 2,2 m en est les 95 %
+  it('visage caché entre 2,05 et 2,15 m : jamais montré ainsi ; caché entre 2,25 et 2,4 m, trop tôt pour compter : même vue que sans rien', () => {
+    const joue = (r0: number, r1: number) => {
+      const dist = (x: number, y: number) => Math.hypot(x, y + 20), { moi, image } = scene({ libre: () => true, voit: (x, y) => !(dist(x, y) > r0 && dist(x, y) < r1) });
+      const r: number[] = []; for (let t = 0; t < FIN_VUE; t += 1 / 120) { moi.t = t; const { cam } = image(1 / 120); r.push(dist(cam.x, -cam.z)); }
+      return r;
+    };
+    const temoin = joue(0, 0), dans = (r: number[]) => r.filter(d => d > 2.05 && d < 2.15).length;
+    expect(dans(temoin)).toBeGreaterThan(2);
+    const cache = joue(2.05, 2.15); expect(dans(cache)).toBe(0); expect(cache[cache.length - 1]).toBeCloseTo(RECUL, 9);
+    expect(joue(2.25, 2.4)).toEqual(temoin);
+  });
   // après un saut, par le court chemin seulement (la ligne « if (sens !== court) continue; »)
   it('après un saut, la caméra ne prend jamais le long chemin, deux fois plus rapide', () => {
     // moi en (0, −20), cap vers le sud ; la vue de jeu, tournée au pouce, est à l'ouest-nord-ouest (angle 2,6 autour de moi) : le

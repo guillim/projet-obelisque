@@ -27,6 +27,16 @@ function fichiers(d: URL): URL[] {
 }
 const SRC = new URL('../src/', import.meta.url);
 
+// les variantes photo de tous les maillages (hd.ts, poser) : le même code avec HD défini, accordé au monde du moment (NEIGE à Noël)
+function variantesPhoto(M: { scene: THREE.Scene; renderer: THREE.WebGLRenderer; camera: THREE.Camera }, accorder: (m: THREE.Material) => void): void {
+  const maillages: THREE.Mesh[] = []; M.scene.traverse(o => { if ((o as THREE.Mesh).isMesh) maillages.push(o as THREE.Mesh); });
+  for (const m of maillages) {
+    const base = m.material as THREE.Material, v = base.clone(); v.onBeforeCompile = base.onBeforeCompile; const cle = base.customProgramCacheKey();
+    v.customProgramCacheKey = () => cle; v.defines = { ...(v.defines ?? {}), HD: 1 }; accorder(v);
+    m.material = v; M.renderer.compile(m, M.camera, M.scene); m.material = base;
+  }
+}
+
 async function toutConstruire(): Promise<void> {
   await import('../src/jeu/crochets');
   const M = await import('../src/jeu/monde'), { renderer, scene, camera, world, people } = M;
@@ -44,10 +54,10 @@ async function toutConstruire(): Promise<void> {
   const { buildLabel } = await import('../src/scene'); scene.add(buildLabel('Alice'));
   compiler();
   // la nuit, puis le monde de Noël avec ses variantes enneigées, puis retour à Paris
-  const nuit = await import('../src/decor/nuit'), noel = await import('../src/decor/noel');
+  const nuit = await import('../src/decor/nuit'), noel = await import('../src/decor/noel'), { accorder } = await import('../src/neige');
   nuit.basculerNuit(scene, renderer, true); compiler(); nuit.basculerNuit(scene, renderer, false);
   noel.preparerNoel(scene, Infinity, [renderer, camera]);
-  noel.basculerNoel(scene, renderer, true); compiler(); noel.basculerNoel(scene, renderer, false);
+  noel.basculerNoel(scene, renderer, true); compiler(); variantesPhoto(M, accorder); noel.basculerNoel(scene, renderer, false);
 }
 
 describe('B388 : le compte lui-même', () => {
@@ -70,16 +80,10 @@ describe('B388 : tous les nuanceurs du jeu tiennent dans ce que WebGL2 garantit'
   it('jeu chargé, nuit, Noël, corps du paquet et variantes photo', async () => {
     await toutConstruire();
     const { renderer, scene, camera } = await import('../src/jeu/monde');
-    // les variantes photo (hd.ts) : le même code avec HD défini ; et les ombres portées, qui ont leur propre programme
+    variantesPhoto({ scene, renderer, camera }, (await import('../src/neige')).accorder);
+    // les ombres portées ont leur propre programme
     const vide = new THREE.Scene(), profondeur = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-    const maillages: THREE.Mesh[] = []; scene.traverse(o => { if ((o as THREE.Mesh).isMesh) maillages.push(o as THREE.Mesh); });
-    for (const m of maillages) {
-      const base = m.material as THREE.Material, v = base.clone(); v.onBeforeCompile = base.onBeforeCompile; const cle = base.customProgramCacheKey();
-      v.customProgramCacheKey = () => cle; v.defines = { ...(v.defines ?? {}), HD: 1 };
-      m.material = v; renderer.compile(m, camera, scene);
-      if (m.castShadow) { m.material = m.customDepthMaterial ?? profondeur; renderer.compile(m, camera, vide); }
-      m.material = base;
-    }
+    scene.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh || !m.castShadow) return; const base = m.material; m.material = m.customDepthMaterial ?? profondeur; renderer.compile(m, camera, vide); m.material = base; });
 
     // un matériau posé sur aucun maillage à cet instant (la copie qui se fond, mise en place pendant le changement de corps) est
     // compté aussi, sur un maillage instancié (le cas le plus lourd : quatre attributs pour la matrice)
@@ -103,7 +107,8 @@ describe('B388 : tous les nuanceurs du jeu tiennent dans ce que WebGL2 garantit'
     }
     if ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.B388_MESURE) console.log(PROGRAMMES.length, 'programmes', JSON.stringify(pires));
     expect([...new Set(fautes)]).toEqual([]);
-    // témoin : le compte voit bien les programmes chargés du jeu (le corps proche qui se fond touche la limite)
+    // témoins : les variantes photo sous la neige sont là ; le compte voit bien les programmes chargés du jeu (le corps proche qui se fond touche la limite)
+    expect(PROGRAMMES.filter(p => /#define HD\b/.test(p.fs) && /#define NEIGE\b/.test(p.fs)).length).toBeGreaterThan(20);
     expect(pires.attributs).toBeGreaterThanOrEqual(14);
   });
 });
