@@ -151,10 +151,25 @@ if (PARTS.includes('vues')) {
     ecart = dos.apres.v.filter((v, i) => v !== dos.avant.v[i]).join(' '); memes = ecart === ''; }
   console.log(`ligne de veille, regard vers la place : avant (${dos.avant.z}) ${f1(dos.avant.med)} ms, ${dos.avant.dc} appels, ${dos.avant.tri} triangles ; après (${dos.apres.z}) ${f1(dos.apres.med)} ms, ${dos.apres.dc} appels, ${dos.apres.tri} triangles ; repère d'aujourd'hui (place vue de son bout nord, sans zone) ${f1(repere.med)} ms, ${repere.dc} appels, ${repere.tri} triangles`);
   check('ligne de veille : l\'état change (ouverte → dedans), aucun objet de la scène n\'apparaît ni ne disparaît', dos.avant.z === 'ouverte' && dos.apres.z === 'dedans' && memes && dos.avant.v.length > 50, `${dos.avant.v.length} objets ${ecart}`);
-  check('regard en arrière à la ligne : au plus 140 appels de dessin', dos.apres.dc <= 140, String(dos.apres.dc));
+  // T193 : la place s'efface par la distance. Même page, même endroit (la ligne de veille), règle coupée puis remise : l'écart
+  // est celui de la règle seule (le plafond se déduit de la scène du jour, pas d'un nombre figé). Trois relevés de chaque,
+  // alternés : la circulation fait bouger les appels de dessin.
+  const regle = async on => { await p1.evaluate(on => window.__game.placeLoin(on), on); await p1.waitForTimeout(700); return images(p1, 12); };
+  const sans = [], avec = []; for (let k = 0; k < 3; k++) { sans.push(await regle(false)); if (!k) await photo(p1, 'ligne-regard-arriere-sans-regle'); avec.push(await regle(true)); }
+  const m3 = (l, c) => med(l.map(m => m[c]));
+  console.log(`ligne de veille, regard vers la place, règle de distance coupée puis remise (médianes de 3) : ${m3(sans, 'dc')} → ${m3(avec, 'dc')} appels, ${m3(sans, 'tri')} → ${m3(avec, 'tri')} triangles, ${f1(m3(sans, 'med'))} → ${f1(m3(avec, 'med'))} ms ; inscrits : ${(await p1.evaluate(() => window.__game.zones().loin)).map(e => `${e.nom || 'mobilier'}×${e.n} ${Math.round(e.portee)} m`).join(', ')}`);
+  check('regard en arrière à la ligne : la règle retire au moins 50 000 triangles et 5 appels à la même vue', m3(sans, 'tri') - m3(avec, 'tri') >= 50000 && m3(sans, 'dc') - m3(avec, 'dc') >= 5, `${m3(sans, 'tri') - m3(avec, 'tri')} triangles, ${m3(sans, 'dc') - m3(avec, 'dc')} appels`);
+  check('regard en arrière à la ligne : au plus 125 appels de dessin et 260 000 triangles', m3(avec, 'dc') <= 125 && m3(avec, 'tri') <= 260000, `${m3(avec, 'dc')} appels, ${m3(avec, 'tri')} triangles`);
+  // descente de portée : du bord de la place à la ligne, regard vers la place ; une capture par étape (paires avant/après)
+  const desc = [];
+  for (const y of [171, 173.5, 178, 184, 190, 198, 204]) { await poser(p1, 3, y, -Math.PI / 2); await p1.waitForTimeout(900); const m = await images(p1, 12), recul = await p1.evaluate(() => window.__game.zones().recul);
+    desc.push({ y, recul, ...m }); await photo(p1, `descente-y${y}`); console.log(`descente, y = ${y} (recul ${f1(recul)} m) : ${m.dc} appels, ${m.tri} triangles, ${f1(m.med)} ms`); }
+  const fin = desc.filter(d => d.y >= 198);
+  check('descente : recul nul sur la place (y = 171), positif dès la sortie ; descente finie (y = 198 et 204) : au plus 125 appels et 260 000 triangles', desc[0].recul === 0 && desc[1].recul > 0 && fin.length === 2 && fin.every(d => d.dc <= 125 && d.tri <= 260000), desc.map(d => `${d.dc}/${d.tri}`).join(' '));
   for (const [nom, x, y, s] of [['rue-sud', 3, 215, 1], ['rue-milieu', -4, 290, 1], ['carrefour', 2, 352, 1], ['rue-nord', 0, 415, 1], ['madeleine', 30, 470, 1], ['retour-vers-la-place', 2, 300, -1], ['retour-du-fond', 0, 440, -1]]) {
     const m = await vue(p1, nom, x, y, s, `zone-${nom}`);
     check(`vue ${nom} : au plus 140 appels de dessin`, m.dc <= 140, String(m.dc));
+    if (s < 0) check(`vue ${nom} : regard vers la place, au plus 125 appels et 260 000 triangles`, m.dc <= 125 && m.tri <= 260000, `${m.dc} appels, ${m.tri} triangles`);
   }
   await c1.close();
 }

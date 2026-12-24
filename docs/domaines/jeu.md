@@ -93,6 +93,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 - `jeu/actions/` (one file per player action: `voiture`, `poing`, `plaquage`, `pied`, `ballon`, `calin`, `emote`, and the test hooks of `passage` and `mosaique`; `index.ts` lists them in key-reading order)
 - `jeu/voiture.ts` (foot/car modes, entering and leaving cars, other uses of the MONTER button)
 - `jeu/zones.ts` (T190: the game side of the zones beyond the square: what forbids loading and what forces closing, the report line; rules in `zones.md`)
+- `jeu/place-loin.ts` (T193: seen from a zone, the square's small furniture in instances and the coins go by distance; rule and figures in `zones.md`)
 - `jeu/passage.ts` (T64a: the secret passage's state machine, door sequence, switch to the night world and back)
 - `jeu/elephants.ts` (night elephants and fireworks on the game side: people make room, contacts with me and the cars, sounds)
 - `jeu/noel.ts` (Christmas world on the game side: skates and skis on, strollers' skating, traffic parked, cars held by the ice, snowmobile, equipment placed on the poses), `jeu/biathlon.ts` (race, aiming view, HUD, best time) and `jeu/actions/noel.ts` (their buttons and test hooks); in `shared/`: `glisse.ts`, `noel.ts`, `biathlon.ts`
