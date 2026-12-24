@@ -83,7 +83,7 @@ describe('corps de foule texturés (T96)', () => {
 
   it('le matériau de foule lit l’atlas et les masques de son modèle une fois le paquet posé, et s’y fond', () => {
     const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(), new THREE.DirectionalLight());
-    const m = crowdMat(new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType), [0.2, 0.2, 0.2], scene);
+    const m = crowdMat(new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType), [0.2, 0.2, 0.2], scene, new THREE.Vector2(0.2, 1.4), new THREE.Vector3(0.2, 0.4, 0.1));
     const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
     m.onBeforeCompile(sh as never, null as never);
     // sans le paquet : aucune lecture (uTex à 0 ferme la branche)

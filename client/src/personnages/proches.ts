@@ -3,7 +3,8 @@
 // livrée (tools/humans/proches/geo.mjs) et matériau : couleur photo, carte de normales au niveau proche, rugosité, peau moins
 // rouge et moins brillante, haut et bas du vêtement teintés par personne, clignement, liseré de ciel, ombre cuite de la place reçue.
 import * as THREE from 'three';
-import { NB } from './squelette';
+import { B, NB } from './squelette';
+import { MOTIF_GLSL, corpsMotif, moyMotif } from './motifs';
 import { LUM, ombreRecue, patch, suivreLumiere } from './materiaux';
 
 /** Les trois cartes d'un modèle, en un seul atlas chacune : couleur (alpha : découpe des cheveux), normales, et R = haut du
@@ -60,7 +61,10 @@ const CARTE = `float roughnessFactor = roughness;
 	// négative : vêtement d'origine. Ni la peau, ni les cheveux, ni les chaussures ne sont dans ces masques (pack.py).
 	float lumT = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) + 1e-4;
 	float tete = step( 0.66668, vMapUv.y );
-	diffuseColor.rgb = mix( diffuseColor.rgb, min( pow( lumT * uTissu.x, uTissu.y ) * vShirt, vec3( 0.94 ) ), texelRoughness.r * ( 1.0 - tete ) * step( 0.0, vShirt.r ) );
+	// T158 : la teinte du haut porte le motif de la personne (motifs.ts), calculé dans la pose de repos
+	float pxM = length( fwidth( vRepos ) ) * 0.6;
+	vec3 hautM = motifTeinte( vBaseM, vMotif.rgb, motifPart( vRepos, vMotif.a, uCorps, pxM, pxM ) );
+	diffuseColor.rgb = mix( diffuseColor.rgb, min( pow( lumT * uTissu.x, uTissu.y ) * hautM, vec3( 0.94 ) ), texelRoughness.r * ( 1.0 - tete ) * step( 0.0, vShirt.r ) );
 	// cheveux (tiers bas de l'atlas, même canal que le haut) : teinte de la variante de la personne, même règle que les vêtements,
 	// mais le plafond porte sur le gain et non sur chaque canal : un reflet garde la teinte (T100 : il virait au jaune-vert)
 	diffuseColor.rgb = mix( diffuseColor.rgb, vChev.rgb * min( pow( lumT * uChev.x, uChev.y ), 0.94 / max( max( vChev.r, vChev.g ), max( vChev.b, 0.05 ) ) ), texelRoughness.r * tete * step( 0.0, vChev.r ) );
@@ -88,19 +92,20 @@ export function cartesAttente(): CartesProche {
 
 /** Matériau d'un maillage : un seul code, quatre variantes compilées (proche avec normales ou lointain, opaque ou découpé).
  *  `mod` : le modèle, pour ses moyennes de tissu et sa peau (absent : gabarit de préchauffage). */
-export function matProche(k: CartesProche, bones: THREE.DataTexture, pres: boolean, coupe: boolean, scene: THREE.Scene, mod?: Proche): THREE.MeshStandardMaterial {
+export function matProche(k: CartesProche, bones: THREE.DataTexture, pres: boolean, coupe: boolean, scene: THREE.Scene, mod?: Proche, rang = -1): THREE.MeshStandardMaterial {
   const pli = (l: number) => 0.55 + 0.45 * THREE.MathUtils.smoothstep(l, 0.03, 0.2);
   const tissu = mod ? new THREE.Vector4(1 / Math.max(mod.lum, 0.02), pli(mod.lum), 1 / Math.max(mod.lumBas, 0.02), pli(mod.lumBas)) : new THREE.Vector4(1, 1, 1, 1);
   const chev = mod ? new THREE.Vector2(1 / Math.max(mod.lumChev, 0.01), pli(mod.lumChev)) : new THREE.Vector2(1, 1);
   const peau = mod ? new THREE.Color().setRGB(mod.peau[0], mod.peau[1], mod.peau[2], THREE.SRGBColorSpace).multiplyScalar(0.9) : new THREE.Color(0.5, 0.4, 0.3);
+  const corps = mod ? corpsMotif(mod.joints[B.upperarm_l]) : new THREE.Vector2(0.2, 1.4);
   const mat = new THREE.MeshStandardMaterial({ map: k.c, normalMap: pres ? k.n : null, roughnessMap: k.r, roughness: 1, metalness: 0 });
   // convention glTF des cartes, tangentes calculées dans le nuanceur à partir d'UV dont v descend
   mat.normalScale.set(1, -1);
   if (coupe) { mat.alphaTest = 0.5; mat.alphaToCoverage = true; mat.side = THREE.DoubleSide; }
   patch(mat, bones, sh => {
-    suivreLumiere(scene); sh.uniforms.uCielBord = LUM.uCielBord; sh.uniforms.uTissu = { value: tissu }; sh.uniforms.uChev = { value: chev }; sh.uniforms.uPeau = { value: peau }; ombreRecue(sh);
-    sh.vertexShader = 'attribute vec4 aBas; attribute vec4 aChev; varying vec4 vBas; varying vec4 vChev;\n' + sh.vertexShader.replace('vShirt = aShirt;', 'vShirt = aShirt; vBas = aBas; vChev = aChev;');
-    sh.fragmentShader = 'uniform vec4 uCielBord; uniform vec4 uTissu; uniform vec2 uChev; uniform vec3 uPeau; varying float vSoleil; varying vec3 vShirt; varying vec4 vBas; varying vec4 vChev;\nfloat gPeau = 0.0; float gFace = 1.0;\n' + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
+    suivreLumiere(scene); sh.uniforms.uCielBord = LUM.uCielBord; sh.uniforms.uTissu = { value: tissu }; sh.uniforms.uChev = { value: chev }; sh.uniforms.uPeau = { value: peau }; sh.uniforms.uCorps = { value: corps }; sh.uniforms.uMoy = { value: moyMotif(rang) }; ombreRecue(sh);
+    sh.vertexShader = 'attribute vec4 aBas; attribute vec4 aChev; attribute float aMotif; varying vec4 vBas; varying vec4 vChev; uniform vec3 uMoy; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\n' + MOTIF_GLSL + sh.vertexShader.replace('vShirt = aShirt;', 'vShirt = aShirt; vBas = aBas; vChev = aChev; vRepos = position; { vec3 deuxM; vBaseM = motifCouleurs( aShirt, aMotif, uMoy, deuxM ); vMotif = vec4( deuxM, aMotif ); }');
+    sh.fragmentShader = 'uniform vec4 uCielBord; uniform vec4 uTissu; uniform vec2 uChev; uniform vec3 uPeau; uniform vec2 uCorps; varying float vSoleil; varying vec3 vShirt; varying vec4 vBas; varying vec4 vChev; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\nfloat gPeau = 0.0; float gFace = 1.0;\n' + MOTIF_GLSL + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
       .replace('#include <roughnessmap_fragment>', CARTE).replace('#include <normal_fragment_begin>', NORMALE).replace('#include <normal_fragment_maps>', RELIEF).replace('#include <opaque_fragment>', BORD).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 	// peau : reflet moins « plastique » (moitié moins fort, jamais plus lisse que 0,62 ; les yeux ne sont pas de la peau)
 	material.specularColor *= 1.0 - 0.55 * gPeau; material.roughness = mix( material.roughness, max( material.roughness, 0.62 ), gPeau );
@@ -111,7 +116,7 @@ export function matProche(k: CartesProche, bones: THREE.DataTexture, pres: boole
 	#ifdef DOUBLE_SIDED
 		gFace = saturate( 1.0 + 4.0 * dot( normal, normalize( vViewPosition ) ) ); material.specularColor *= gFace; material.specularF90 *= gFace;
 	#endif`);
-    if (!sh.fragmentShader.includes('gPeau = texelRoughness.b') || !sh.fragmentShader.includes('uCielBord.rgb') || !sh.fragmentShader.includes('material.specularColor *= 1.0 - 0.55') || !sh.vertexShader.includes('vChev = aChev;') || !sh.fragmentShader.includes('uChev.x') || !sh.fragmentShader.includes('smoothstep( 8.5, 12.5')) throw new Error('proches : nuanceur');
+    if (!sh.fragmentShader.includes('gPeau = texelRoughness.b') || !sh.fragmentShader.includes('uCielBord.rgb') || !sh.fragmentShader.includes('material.specularColor *= 1.0 - 0.55') || !sh.vertexShader.includes('vChev = aChev;') || !sh.fragmentShader.includes('uChev.x') || !sh.fragmentShader.includes('smoothstep( 8.5, 12.5') || !sh.vertexShader.includes('vRepos = position;') || !sh.fragmentShader.includes('* hautM,')) throw new Error('proches : nuanceur');
   });
   mat.customProgramCacheKey = () => 'proche';
   return mat;
