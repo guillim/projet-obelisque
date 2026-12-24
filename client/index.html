@@ -112,7 +112,9 @@ body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,
 #lull span{background:var(--verre);border:1px solid var(--fil);border-radius:14px;padding:4px 12px;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 #lull.on{display:flex}
 #avis{position:fixed;left:50%;top:calc(8px + var(--st));transform:translateX(-50%);z-index:4;display:none;pointer-events:none;background:var(--verre);border:1px solid var(--fil);border-radius:14px;padding:4px 12px;color:#fff;font-size:13px;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.5)}
-#avis.on{display:block}
+#avis.on{display:flex;align-items:center;gap:10px}
+#avis button{display:none;pointer-events:auto;touch-action:manipulation;border:0;border-radius:12px;padding:8px 14px;background:var(--gold);color:var(--ink);font:700 13px inherit;font-family:inherit}
+#avis.revenir button{display:block}
 #fade{position:fixed;inset:0;background:#2a2233;opacity:0;pointer-events:none;transition:opacity .13s;z-index:4}
 #fade.on{opacity:1}
 /* T64a : écran noir et titre du passage secret ; boutons de gestes cachés pendant la séquence */
@@ -151,7 +153,7 @@ body.passage .pedal,body.passage #emote{display:none!important}
 body.debug #stats{display:block}
 #board div{white-space:nowrap}
 </style>
-<div id="avis" role="status"></div>
+<div id="avis" role="status"><span id="avisTexte"></span><button type="button" id="revenir">REVENIR</button></div>
 <div id="stats"><div id="fps">-- i/s</div><div id="netState">solo</div><div id="board"></div></div>
 
 <style>

@@ -13,6 +13,7 @@ const ECHEC = {
   complet: 'Le serveur est complet. Réessaie dans quelques minutes, ou joue en solo.',
   recharge: 'Le jeu a changé : recharge la page pour jouer à plusieurs.',
   ancien: 'Le serveur n\'est pas encore à jour. Réessaie dans quelques minutes, ou joue en solo.',
+  quota: 'Le serveur a atteint sa limite du jour. Reviens plus tard, ou joue en solo.',
   absent: 'Aucun serveur ne répond : le jeu à plusieurs n\'est pas disponible ici pour le moment. Tu peux jouer en solo.',
 };
 let joinPoll = 0, joinTo = 0, reveil = 0;

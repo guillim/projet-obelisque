@@ -6,7 +6,8 @@ import { batte, BATTE_CD_NET, BATTE_R_NET, carrosserie, CAISSE_L, CAISSE_l, FIXE
 import { BOOM_CD, BOOM_CD_NET, BOOM_HOLD, BOOM_RAFALE, BOOM_VOLANT, boomDoublon, CHOC_FORT_V, CHOC_HOLD, estHS, gravite, suitDegats, type Degats } from '../shared/explosion';
 import { AUCUN, H_PIEDS_MAX, lireGrimpe, makeGrimpe, msgGrimpe } from '../shared/escalade';
 import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, pickSpare, PROTO, SEND_HZ, ST_FRAIS_MS } from '../shared/proto';
-import { ACTES, BOUGE_M, LIMITES } from './garde';
+import { randomBytes } from 'node:crypto';
+import { ACTES, BOUGE_M, cadence, envoyer, LIMITES } from './garde';
 import { serveurHttp } from './page';
 import { ouvrirPrises } from './prises';
 import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, type AiCar } from '../shared/traffic';
@@ -23,7 +24,8 @@ import { BAL_PED_CD, BAL_REACH_Z, BAL_RESPAWN, BALLOON_SPOTS } from '../shared/b
 
 const PORT = Number(process.env.PORT ?? 2567);
 
-interface Player { room: Room; cz: number; cp: number; vu: number; actif: number; ax: number; ay: number; id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; fy: number; bh: number; balCd: number; balT: number; grCd: number; hitCd: number; boomCd: number; batCd: number; batG: number; vol: number; vx: number; vy: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; guardCd: number; kickCd: number; stagT: number; emo: { last: number }; duoTo: number; duoT0: number; duoPe: number; duoUntil: number; fr: Map<number, Friend>; hitBy: Map<number, HitMark>; hits: Map<number, number> }
+// jeton : secret donné au premier `welcome`, qui rend sa place au téléphone revenu (jamais relayé ni écrit) ; cd : cadences des relais
+interface Player { jeton: string; cd: Record<string, number>; room: Room; cz: number; cp: number; vu: number; actif: number; ax: number; ay: number; id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; fy: number; bh: number; balCd: number; balT: number; grCd: number; hitCd: number; boomCd: number; batCd: number; batG: number; vol: number; vx: number; vy: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; guardCd: number; kickCd: number; stagT: number; emo: { last: number }; duoTo: number; duoT0: number; duoPe: number; duoUntil: number; fr: Map<number, Friend>; hitBy: Map<number, HitMark>; hits: Map<number, number> }
 // T22 : un ami (promeneur i) de ce joueur, d'après le relais du câlin (npc k 5) : dernière position relayée (st.fp), ses délais à lui (s), comme tout attaquant
 interface Friend { x: number; y: number; ms: number; pcd: number; kcd: number; takeCd: number; safe: number; on: number; onT: number }
 // Qui a frappé ce joueur (id → instant en ms, et s'il l'avait provoqué : lui-même avait frappé l'agresseur dans les FRIEND_PROVOKED s)
@@ -49,10 +51,10 @@ function pickRoom(): Room | undefined {
   if (!room) { room = { id: nextRoom++, players: new Map(), cars: CAR_SLOTS.map(([x, y, h]) => ({ x, y, h, owner: -1, src: -1 })), ai: makeTraffic(AI_CARS), it: -1, tagCd: 0, prevIt: -1, noBack: 0, down: new Map(), deg: new Map(), boomFin: new Map(), obstFin: new Map(), ...noBalloons() }; rooms.push(room); }
   return room;
 }
-function send(p: Player, o: unknown): void { if (p.ws.readyState === 1) p.ws.send(JSON.stringify(o)); }
+function send(p: Player, o: unknown): void { envoyer(p.ws, JSON.stringify(o)); }
 function broadcast(room: Room, o: unknown): void {
   const s = JSON.stringify(o);
-  for (const p of room.players.values()) if (p.ws.readyState === 1) p.ws.send(s);
+  for (const p of room.players.values()) envoyer(p.ws, s);
 }
 const roster = (room: Room) => ({ t: 'roster', l: [...room.players.values()].filter(p => p.ready).map(p => [p.id, p.name, p.color, p.pf]) });
 const board = (room: Room) => ({ t: 'board', l: [...room.players.values()].filter(p => p.best !== null).sort((a, b) => a.best! - b.best!).slice(0, 5).map(p => [p.name, r2(p.best!)]) });
@@ -85,10 +87,12 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
   if (ACTES.has(msg.t as string)) p.actif = p.vu;
   switch (msg.t) {
     case 'hello': {
+      // une seule fois par connexion : répété, il rejouerait la liste des joueurs et le mobilier à toute la salle
+      if (p.ready) break;
       p.name = nameOr(msg.name, p.id);   // T35 : pseudo tapé, nettoyé par cleanName (shared/names.ts, même règle que le client) ; refusé → un nom du générateur tiré du numéro
       p.color = num(msg.color, 0, 0xffffff, 0xe9b548) | 0; p.pf = num(msg.pf, 0, 9, 0) | 0;
       p.ready = true;
-      send(p, { t: 'welcome', v: PROTO, id: p.id, room: room.id });
+      send(p, { t: 'welcome', v: PROTO, id: p.id, room: room.id, jeton: p.jeton });
       broadcast(room, roster(room)); send(p, board(room)); send(p, { t: 'tag', it: room.it });
       for (const [i, [dx, dy]] of room.down) send(p, { t: 'prop', i, dx, dy });
       send(p, { t: 'deg', l: [...room.deg.keys()].map(i => etat(room, i)), tout: 1 });   // voitures abîmées et épaves
@@ -99,8 +103,9 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       const g = makeGrimpe(), now = Date.now();
       if (!p.ready || p.m !== 0 || !lireGrimpe(g, msg)) return;
       if (g.mv !== AUCUN) { if (now < p.grCd || Math.hypot(g.ex - p.x, g.ey - p.y) > 5) return; p.grCd = now + 200; }
+      else if (!cadence(p.cd, 'finEscalade', now, 2, 200)) return;
       const s = JSON.stringify({ ...msgGrimpe(g), from: p.id });
-      for (const q of room.players.values()) if (q !== p && q.ready && q.ws.readyState === 1) q.ws.send(s);
+      for (const q of room.players.values()) if (q !== p && q.ready) envoyer(q.ws, s);
       break;
     }
     case 'st': {
@@ -261,6 +266,8 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       const now = Date.now(), i = num(msg.i, 0, 63, -1) | 0, k = num(msg.k, 1, 5, 0) | 0;
       if (!p.ready || i < 0 || !k || (k !== 5 && (p.m !== 0 || now < p.npcCd))) return;
       if (k === 5) {
+        // quitter un ami et en prendre un autre part d'un coup : une petite rafale, puis deux par seconde
+        if (!cadence(p.cd, 'ami', now, 4, 500)) return;
         const x = num(msg.x, -WORLD.halfW, WORLD.halfW), y = num(msg.y, -WORLD.halfH, WORLD.halfH);
         // Amis connus du serveur (pour vérifier leurs défenses) : au plus FRIEND_MAX. Pas de test de distance ici (juste après un saut du joueur,
         // le serveur garde quelques instants son ancienne position) : guard exige de toute façon l'ami près du joueur et près de sa position relayée.
@@ -396,7 +403,8 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
     }
     case 'lap': {
       const time = num(msg.time, 0, 3600, 0);
-      if (p.m !== 1 || time < MIN_LAP_S) return;
+      // un tour dure MIN_LAP_S au moins : pas deux annonces plus rapprochées
+      if (p.m !== 1 || time < MIN_LAP_S || !cadence(p.cd, 'tour', Date.now(), 1, (MIN_LAP_S - 1) * 1000)) return;
       if (p.best === null || time < p.best) { p.best = time; broadcast(room, board(room)); }
       break;
     }
@@ -447,17 +455,29 @@ function stepEpaves(room: Room, now: number): void {
   }
 }
 
+const jetons = new Map<string, Player>();
 /** Un joueur de plus, après son `hello` : dans une salle qui a de la place. */
 function entre(ws: WebSocket): Player | undefined {
   const room = pickRoom();
   if (!room) return;
   const now = Date.now();
-  const p: Player = { room, cz: 0, cp: 0, vu: now, actif: now, ax: 0, ay: 0, id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, fy: 0, bh: 0, balCd: 0, balT: -1e12, grCd: 0, hitCd: 0, boomCd: 0, batCd: 0, batG: 0, vol: -1e12, vx: 0, vy: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0, guardCd: 0, kickCd: 0, stagT: 0, emo: { last: -1e9 }, duoTo: -1, duoT0: 0, duoPe: -1, duoUntil: 0, fr: new Map(), hitBy: new Map(), hits: new Map() };
+  const p: Player = { jeton: randomBytes(16).toString('hex'), cd: {}, room, cz: 0, cp: 0, vu: now, actif: now, ax: 0, ay: 0, id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, fy: 0, bh: 0, balCd: 0, balT: -1e12, grCd: 0, hitCd: 0, boomCd: 0, batCd: 0, batG: 0, vol: -1e12, vx: 0, vy: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0, guardCd: 0, kickCd: 0, stagT: 0, emo: { last: -1e9 }, duoTo: -1, duoT0: 0, duoPe: -1, duoUntil: 0, fr: new Map(), hitBy: new Map(), hits: new Map() };
   room.players.set(p.id, p);
+  jetons.set(p.jeton, p);
+  return p;
+}
+/** Retour après une coupure que le serveur n'a pas vue : même joueur (numéro, place, chat, tour) sur la nouvelle connexion. Sa
+ *  voiture est libérée, le téléphone la redemande (`claim` re), comme après un redémarrage. */
+function reprend(ws: WebSocket, jeton: unknown): Player | undefined {
+  const p = typeof jeton === 'string' ? jetons.get(jeton) : undefined;
+  if (!p) return;
+  if (p.car >= 0) { p.room.cars[p.car].owner = -1; p.car = -1; p.m = 0; }
+  p.ws = ws; p.ready = false; p.vu = p.actif = Date.now();
   return p;
 }
 function quitte(p: Player): void {
   const room = p.room;
+  jetons.delete(p.jeton);
   if (p.car >= 0) room.cars[p.car].owner = -1;
   room.players.delete(p.id);
   for (const q of room.players.values()) { q.hitBy.delete(p.id); q.hits.delete(p.id); }
@@ -467,7 +487,7 @@ function quitte(p: Player): void {
   if (!room.players.size && rooms.length > 1) rooms.splice(rooms.indexOf(room), 1);
 }
 
-const server = serveurHttp(), prises = ouvrirPrises<Player>(server, { entre, quitte, message: (p, msg) => onMessage(p.room, p, msg) });
+const server = serveurHttp(), prises = ouvrirPrises<Player>(server, { entre, reprend, quitte, message: (p, msg) => onMessage(p.room, p, msg) });
 const battement = setInterval(tick, 1000 / SEND_HZ);
 server.listen(PORT, () => console.log(`Projet Obélisque : port ${PORT} (http://localhost:${PORT})`));
 
