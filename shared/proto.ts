@@ -51,9 +51,11 @@ export const PROTO = 1;
 // T190 : un serveur qui admet les positions dans les zones du catalogue (shared/zones.ts) le dit dans `welcome` (champ `z`). PROTO
 // ne bouge pas : le serveur en ligne n'est redéployé qu'à la main, une page plus récente que lui doit toujours pouvoir se connecter.
 // Sans ce champ (serveur d'avant T190), la page en ligne garde toutes les sorties fermées et ne charge aucune zone.
-export const ZONES_PROTO = 1;
+export const ZONES_PROTO = 2;
+/** Niveau des zones annoncé par le serveur joint (0 : aucune) ; chaque zone du catalogue dit le niveau qu'il lui faut. */
+export const niveauZones = (welcome: { z?: unknown }): number => typeof welcome.z === 'number' ? welcome.z : 0;
 /** Vrai si le `welcome` reçu vient d'un serveur qui connaît les zones. */
-export const serveurSaitZones = (welcome: { z?: unknown }): boolean => typeof welcome.z === 'number' && welcome.z >= ZONES_PROTO;
+export const serveurSaitZones = (welcome: { z?: unknown }): boolean => niveauZones(welcome) >= 1;
 // La page publique (GitHub Pages) et le serveur de jeu qu'elle appelle (offre gratuite de Render, sans page)
 export const PAGE_HOTE = 'guillim.github.io';
 export const PAGE_URL = `https://${PAGE_HOTE}/projet-obelisque/`;

@@ -5,7 +5,7 @@
 // porte levée. Depuis T191 un paquet porte aussi ses textures et ses matériaux : chacun est celui d'un matériau de la place, avec
 // d'autres textures, donc le même programme. Ce fichier ne connaît pas le jeu : jeu/zones.ts lui donne la scène et, à chaque pas, où est le joueur.
 import * as THREE from 'three';
-import { fermerZone, ouvrirZone, PORTE_MIN } from '@shared/world';
+import { fermerZone, GRILLE, ouvrirZone, PORTE_MIN } from '@shared/world';
 import { nomPaquet, ZONES, type ZoneCat } from '@shared/zones';
 import { avancer, cycleNeuf, REGLES, retenue, type Cycle, type Entree } from './cycle';
 import { deBase64, decompresser, lirePaquet, type MatZone, type PaquetZone } from './paquet';
