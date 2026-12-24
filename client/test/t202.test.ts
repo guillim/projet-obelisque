@@ -125,13 +125,17 @@ function versLaFile(x: number, y: number) {
 }
 
 describe('en chemin vers la file', () => {
-  it('pris contre l’emprise de chantier, il renonce au bout de quelques secondes', () => {
-    const m = versLaFile(11.3, -45.2), p = m.peds[0];
+  it('tenu sur place (pris contre une voiture), il renonce au bout de quelques secondes', () => {
+    const m = versLaFile(30, -20), p = m.peds[0];
     let t = 0;
-    for (; t < 60 && m.dans(); t += DT) m.pas();
+    for (; t < 60 && m.dans(); t += DT) { m.pas(); p.st.x = 30; p.st.y = -20; }
     expect(t).toBeGreaterThan(7);
-    expect(t).toBeLessThan(14);
-    expect(hypot(p.st.x - COUNTER.x, p.st.y - COUNTER.y)).toBeGreaterThan(20);
+    expect(t).toBeLessThan(9);
+  });
+  it('contre l’emprise de chantier, un pas de côté le dégage et il arrive à la file (T242)', () => {
+    const m = versLaFile(11.3, -45.2);
+    for (let t = 0; t < 50 && m.q.arr[0] < 0 && m.dans(); t += DT) m.pas();
+    expect(m.q.arr[0]).toBeGreaterThan(0);
   });
   it('par un chemin libre, long, il va jusqu’à sa place', () => {
     const m = versLaFile(45, 20);

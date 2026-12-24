@@ -3,10 +3,11 @@
 import * as det from '../maths';
 import { PARIS_CROSSINGS } from '../marks-data';
 import { collideStatics, makeWalker } from '../walker';
-import { surfaceAt } from '../world';
+import { PED_ZONES, surfaceAt } from '../world';
 import { zoneAt } from '../peds';
 import { type But, type Debut, GAP, K_NONE, MEET, type Mover, type Pas, P_GO, P_WALK, rnd } from './etat';
 import { drop } from './trottoir';
+import { marcheLibre } from './voie';
 
 /** Un passage piéton : points d'attente A et B sur les deux trottoirs (zones piétonnes za et zb). */
 export interface Cross { ax: number; ay: number; bx: number; by: number; cx: number; cy: number; len: number; za: number; zb: number }
@@ -49,12 +50,13 @@ function voieLibre(e: Cross, movers: Mover[]): boolean {
 }
 
 /** Le passage le plus proche de sa zone (avec un peu de hasard) ; aucun : il essaie autre chose. */
-function debut({ g, peds, i }: Debut): boolean {
+function debut({ g, peds, i, props }: Debut): boolean {
   const p = peds[i], s = p.st;
   let b = -1, bd = 1e9;
   for (let k = 0; k < PEDX.length; k++) { const e = PEDX[k]; if (e.za !== p.zone && e.zb !== p.zone) continue; const d = det.hypot((e.za === p.zone ? e.ax : e.bx) - s.x, (e.za === p.zone ? e.ay : e.by) - s.y) + rnd(g) * 25; if (d < bd) { bd = d; b = k; } }
   if (b < 0) return false;
   const e = PEDX[b], fromA = e.za === p.zone;
+  if (!marcheLibre(s.x, s.y, fromA ? e.ax : e.bx, fromA ? e.ay : e.by, props, PED_ZONES[p.zone])) return false;
   g.kind[i] = K_CROSS; g.ph[i] = P_WALK; g.cr[i] = b; g.t[i] = 0; g.stuck[i] = 0; g.clear[i] = 0;
   g.x[i] = fromA ? e.ax : e.bx; g.y[i] = fromA ? e.ay : e.by; g.ex[i] = fromA ? e.bx : e.ax; g.ey[i] = fromA ? e.by : e.ay; g.ez[i] = fromA ? e.zb : e.za;
   return true;

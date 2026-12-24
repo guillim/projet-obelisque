@@ -30,7 +30,7 @@ vi.mock('../src/jeu/noel', async () => { const { foot } = await import('../src/t
 vi.mock('../src/jeu/biathlon', () => ({ enTir: () => false, stepBiathlon: rien }));
 vi.mock('../src/jeu/emoticones', () => ({ npcReact: rien }));
 vi.mock('../src/decor/noel', () => ({ enNoel: () => true }));
-vi.mock('../src/personnages/sosies', () => ({ sosieFile: () => false }));
+vi.mock('../src/personnages/sosies', () => ({ sosieFile: () => false, sosieGroupe: () => false }));
 vi.mock('../src/people', () => new Proxy({}, { has: () => true, get: (_o, k) => (k === 'then' ? undefined : k === 'actDuration' ? () => 1 : 1) }));
 vi.mock('../src/input', () => ({ readCarInput: () => ({}), readStick: () => ({ x: H.x, y: H.y }), releaseAll: () => { H.x = H.y = 0; }, el: rien }));
 vi.mock('../src/audio', () => new Proxy({}, { has: () => true, get: (_o, k) => (k === 'then' ? undefined : rien) }));

@@ -3,7 +3,7 @@
 // Les décisions sont peu coûteuses et déterministes (graine, horloge de la simulation) ; elles passent par les consignes PedGo des
 // promeneurs, comme la file du camion à crêpes : qui agit, tombe, titube, est câliné ou masqué abandonne son but sur-le-champ.
 import { VENDOR } from '../camion';
-import { surfaceAt } from '../world';
+import { type Prop, surfaceAt } from '../world';
 import { FLY_NONE } from '../balloon';
 import { type Ped, type PedGo, zoneAt } from '../peds';
 
@@ -47,7 +47,7 @@ export const onRoad = (x: number, y: number) => zoneAt(x, y) < 0 && surfaceAt(x,
 
 /** Contexte d'un essai de but (début) : u est le tirage commun du moment, déjà fait. variante(kind) donne leur chance, dans l'ordre du
  *  registre, aux buts déclarés « à la place de » kind ; true si l'un a commencé. */
-export interface Debut { g: Goals; peds: Ped[]; i: number; u: number; variante: (kind: number) => boolean }
+export interface Debut { g: Goals; peds: Ped[]; i: number; u: number; props?: Prop[]; variante: (kind: number) => boolean }
 /** Contexte d'un pas d'attente ou de trajet (phases P_WAIT et P_GO). dx, dy, d : vers le point visé (calculés avant l'arrivée). */
 export interface Pas { g: Goals; peds: Ped[]; i: number; p: Ped; shown: number; go: (PedGo | null)[]; movers: Mover[]; dt: number; busy?: (i: number) => boolean; dx: number; dy: number; d: number }
 
