@@ -15,7 +15,7 @@ const rien = vi.hoisted(() => () => {});
 vi.mock('../src/jeu/monde', () => new Proxy(M, { has: () => true, get: (o, k) => (k === 'then' ? undefined : o[k as string]) }));
 vi.mock('../src/jeu/pnj', () => ({ huggable: () => false, stepNpcs: rien }));
 vi.mock('../src/jeu/voiture', () => ({ get mode() { return H.mode; }, driving: 0, carFree: () => true, knockPropBy: rien, myState: () => ({}) }));
-vi.mock('../src/jeu/looping', () => ({ enLAir: () => false, entreLooping: rien, looping: () => false }));
+vi.mock('../src/jeu/looping', () => ({ enLAir: (i: number) => M.cars[i].pose.z > 1.2, entreLooping: rien, looping: () => false }));
 vi.mock('../src/jeu/calins', () => ({ hitAt: new Map(), hugPair: new Map(), lulled: () => false, PEDK: (i: number) => -1000 - i, pedTakeBalloon: rien, posing: new Map(), RK: (i: number) => -100 - i, sepFromPeople: rien, SPEC_HUG: -7777, stepHugs: rien }));
 vi.mock('../src/jeu/coups', () => ({ acts: new Map(), stepImpacts: rien, K_ME: -2, recoitAuSol: (k: number) => H.sursauts.push(k) }));
 vi.mock('../src/jeu/plaquage', async () => {
@@ -43,7 +43,7 @@ import { car as carCfg } from '../src/tuning';
 // Terrain libre de la place (rien à moins de 15 m dans ces essais : le témoin le vérifie)
 const X = 40, Y = 40;
 const LOIN = () => makeCar(-60, -120, 0);
-const voiture = (s: CarState) => ({ s, px: s.x, py: s.y, ph: s.h, yawRate: 0, accel: 0, touched: 0, remote: false, rvx: 0, rvy: 0, drift: { t: 0 }, patine: { on: false, k: 0, w: 0 }, tour: null });
+const voiture = (s: CarState) => ({ s, px: s.x, py: s.y, ph: s.h, yawRate: 0, accel: 0, touched: 0, remote: false, rvx: 0, rvy: 0, drift: { t: 0 }, patine: { on: false, k: 0, w: 0 }, tour: null, pose: { z: 0, p: 0, l: 0 } });
 function monde(peds: Ped[], cars: CarState[], me = makeBody(makeWalker(-60, -100, 0))): void {
   Object.assign(M, {
     cfg: carCfg, ai: [], AI_N: 0, allCarStates: cars, avoid: [], balloons: makeBalloons(), cars: cars.map(voiture), coinGot: [], coins: { show: rien },
@@ -346,5 +346,25 @@ describe('B257 : entre une voiture qui accélère et le socle de l\'obélisque, 
     // la racine (tête, poitrine et bassin autour d'elle) n'entre jamais à moins de 0,2 m de la face, et il est debout dehors
     expect(pire).toBeLessThan(-0.2);
     expect(p.down + p.tilt).toBe(0);
+  });
+});
+
+describe('B221 : une voiture en l\'air dans le looping ne pousse personne au sol', () => {
+  /** Écart (m) entre la place d'un corps avant et après 0,5 s, une voiture arrêtée à sa verticale à la hauteur z. */
+  function pousseDe(qui: 'moi' | 'promeneur', z: number): number {
+    H.mode = qui === 'moi' ? 'foot' : 'car';
+    const me = makeBody(makeWalker(X + 0.3, Y + 0.5, 0)), p = makeBody(makeWalker(X + 0.3, Y + 0.5, 0)); p.zone = 0; p.wait = 99; p.tx = p.st.x; p.ty = p.st.y;
+    // moi : la voiture d'un autre joueur ; un promeneur : la mienne
+    monde(qui === 'moi' ? [] : [p], [makeCar(X, Y, 0)], qui === 'moi' ? me : undefined);
+    M.cars[0].pose.z = z;
+    const st = qui === 'moi' ? me.st : p.st, x0 = st.x, y0 = st.y;
+    pas(0.5);
+    return Math.hypot(st.x - x0, st.y - y0);
+  }
+  for (const qui of ['moi', 'promeneur'] as const) it(qui, () => {
+    expect(pousseDe(qui, 10)).toBeLessThan(0.05);
+    // témoins : au sol, et encore en bas de la boucle, elle pousse
+    expect(pousseDe(qui, 0)).toBeGreaterThan(0.5);
+    expect(pousseDe(qui, 1)).toBeGreaterThan(0.5);
   });
 });

@@ -54,7 +54,7 @@ describe('ombre cuite hors de la place (B455)', () => {
     return (x: number, y: number) => f({ x, y }, k, () => ({ r: 1 }), () => 0, 0, clamp, Math.abs); };
   const compose = (m: THREE.Material) => { const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader }; m.onBeforeCompile(sh as never, null as never); return sh.vertexShader; };
   it('à l\'ombre dedans, plein soleil dehors, sans marche au bord, pour les quatre corps', () => {
-    const pres = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader }; ombreRecue(pres);
+    const pres = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; ombreRecue(pres);
     const std = (m: THREE.Material) => { const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; m.onBeforeCompile(sh as never, null as never); return sh.vertexShader; };
     b.P.crowd(1);
     const de = (nom: string) => (b.S.children.find(o => o.name === nom) as THREE.InstancedMesh).material as THREE.Material;

@@ -1,4 +1,5 @@
 // Looping (règles : shared/looping.ts) : la voiture que je conduis entre, tourne, ressort ou s'écrase ; caméra de côté le temps du tour.
+import { HAUT_AUTO } from '@shared/car';
 import { FIXE } from '@shared/dommages';
 import { centre, entre, LOOP, stepTour } from '@shared/looping';
 import { thud } from '../audio';
@@ -7,7 +8,7 @@ import { obstacle } from './explosions';
 import { cars } from './monde';
 
 /** La voiture i est-elle dans la boucle, au-dessus de ce qui passe au sol ? (la mienne ou celle d'un autre joueur) */
-export const enLAir = (i: number) => cars[i].pose.z > 1.2;
+export const enLAir = (i: number) => cars[i].pose.z > HAUT_AUTO;
 /** Après stepCar : la voiture i vient-elle de passer la porte ? */
 export function entreLooping(i: number): void { const c = cars[i]; if (!c.tour) { c.tour = entre(c.s, c.py); if (c.tour) c.pose.z = c.pose.p = c.pose.l = c.pose.z0 = c.pose.p0 = 0; } }
 /** Un pas dans la boucle ; faux si la voiture i n'y est pas. */

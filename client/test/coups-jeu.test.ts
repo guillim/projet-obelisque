@@ -21,6 +21,7 @@ vi.mock('../src/jeu/emoticones', () => ({ npcReact: () => {} }));
 vi.mock('../src/jeu/foule', () => ({ promoteFor: () => {}, specSkip: () => false }));
 vi.mock('../src/jeu/reseau', () => ({ get remotes() { return h.remotes; } }));
 
+vi.mock('../src/jeu/escalade', () => ({ niveauDistant: () => true }));
 vi.stubGlobal('requestAnimationFrame', () => 0);
 import { deLoin, impacts, kick, K_ME, punch, receivePunch, stepImpacts } from '../src/jeu/coups';
 import { net } from '../src/net';

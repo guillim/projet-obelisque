@@ -4,9 +4,10 @@
 // ajoutée : en changer le nombre ferait recompiler tous les programmes. Pas d'instances : quatre sommets par particule et une plage
 // de dessin qui s'arrête à la dernière particule en vie (le rendu logiciel des tests paie chaque instance, même éteinte).
 import * as THREE from 'three';
-import { groundSmooth } from '@shared/world';
+import { groundAt, groundSmooth, KERB_H } from '@shared/world';
 import { VENT_XZ } from './effects';
 import { SH } from './soleil';
+import { feuVivant, feuxImage, VACILLE_GLSL } from './personnages/feux';
 
 // Trois lots dans le même tampon, dessinés dans cet ordre : volutes (boule de feu, fumée, poussière, lueur au sol), langues de feu,
 // traits (étincelles et braises). Une langue passe ainsi devant la fumée de son foyer, et les étincelles devant tout.
@@ -14,7 +15,14 @@ const N_VOL = 320, N_FLAMME = 96, N_TRAIT = 224, N = N_VOL + N_FLAMME + N_TRAIT;
 // flottants par sommet : départ (3), vitesse (3), naissance / durée / taille / graine (4), genre, force, hauteur du sol (3)
 const PAS = 13;
 // FLAMME : langue de feu dressée ; FEU : volute de la boule, qui refroidit en fumée ; de 1 à 1,4, la fumée s'éclaircit (noire, grise, poussière)
-const FLAMME = -1, FEU = 0, FUMEE = 1, POUSSIERE = 1.4, ETINCELLE = 2, LUEUR = 3;
+const FLAMME = -1, FEU = 0, FUMEE = 1, POUSSIERE = 1.4, ETINCELLE = 2, LUEUR = 3, LUEUR_FEU = 4;
+// T224 (B315) : la lueur d'une épave au sol, un seul carré qui vit autant que ses flammes : côté (m), fondus d'entrée et de sortie (s)
+const LUEUR_M = 10, LUEUR_FONDU = 0.5;
+// En plein soleil un feu n'éclaire presque pas le sol : sa part de la force de nuit, et une teinte moins rouge, qui réchauffe l'ombre
+// de la voiture sans la rendre rose
+const LUEUR_JOUR = 0.14, LUEUR_NUIT_C = [1, 0.36, 0.07], LUEUR_JOUR_C = [0.8, 0.46, 0.1];
+// m : hauteur où une lueur est dessinée, sur un sol plat et dès que son disque touche un trottoir (le dallage est à 10 cm, le granit à 12)
+const LUEUR_H = 0.06, LUEUR_H_BORD = KERB_H + 0.02;
 // part de sa vie pendant laquelle une volute de la boule est encore du feu (compteurs des tests ; le shader la refroidit par les bords)
 const FEU_PART = 0.6;
 // m : en deçà de PRES de la caméra, une volute n'est pas dessinée du tout (le fragment shader la rendait déjà transparente)
@@ -123,10 +131,11 @@ export function buildExplosions(scene: THREE.Scene): Explosions {
     uniforms: { uT, uVent: { value: new THREE.Vector2(VENT_XZ[0], VENT_XZ[1]) }, uSoleil: { value: SOLEIL }, vol: { value: vol }, bruit: { value: bru } },
     // couleur prémultipliée : feu, étincelles et lueur s'ajoutent à l'image, la fumée la couvre, dans le même appel de dessin
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    vertexShader: `uniform float uT; uniform vec2 uVent; uniform vec3 uSoleil;
+    vertexShader: `uniform float toneMappingExposure; uniform float uT; uniform vec2 uVent; uniform vec3 uSoleil;
 attribute vec2 coin; attribute vec3 aPos; attribute vec3 aVel; attribute vec4 aVie; attribute vec3 aGenre;
 // âge (0 à 1), genre, force, graine ; soleil et haut dans le repère du carré ; hauteur au-dessus du sol, recul
 varying vec2 vUv; varying vec4 vEtat; varying vec3 vSol; varying vec2 vHaut; varying vec2 vFond;
+${VACILLE_GLSL}
 void main() {
 	float age = ( uT - aVie.x ) / aVie.y;
 	vUv = coin + 0.5; vEtat = vec4( age, aGenre.xy, aVie.w ); vSol = vec3( 0.0 ); vHaut = vec2( 0.0 ); vFond = vec2( 1.0, 9.0 );
@@ -134,8 +143,16 @@ void main() {
 	if ( age < 0.0 || age >= 1.0 ) return;
 	float t = age * aVie.y;
 	if ( aGenre.x > 2.5 ) {
-		// lueur : à plat sur le sol
-		gl_Position = projectionMatrix * viewMatrix * vec4( aPos + vec3( coin.x, 0.0, coin.y ) * aVie.z, 1.0 ); return;
+		// lueur : sa force et sa couleur sont calculées ici (le pixel n'a plus que son profil) ; celle d'une épave (genre 4) monte et
+		// s'éteint en fondu, vacille, et pâlit au soleil (l'exposition du rendu dit l'heure, soleil.ts)
+		float feuS = step( 3.5, aGenre.x ), jourS = feuS * clamp( toneMappingExposure * 2.0 - 1.0, 0.0, 1.0 ); vEtat.x = feuS;
+		vSol = mix( vec3( ${LUEUR_NUIT_C.join(', ')} ), vec3( ${LUEUR_JOUR_C.join(', ')} ), jourS );
+		vEtat.z *= mix( pow( 1.0 - age, 2.0 ) * smoothstep( 0.0, 0.06, age ), clamp( min( t, aVie.y - t ) * ${(1 / LUEUR_FONDU).toFixed(3)}, 0.0, 1.0 ) * vacille( uT ) * mix( 1.0, ${LUEUR_JOUR.toFixed(3)}, jourS ), feuS );
+		// posée au sol, puis rapprochée de la caméra le long de son regard jusqu'à la hauteur aGenre.z : elle reste au même endroit de
+		// l'écran (rien ne flotte au bord d'un trottoir) et passe devant le dallage et la bordure, plus hauts que la chaussée
+		vec3 g = aPos + vec3( coin.x, 0.0, coin.y ) * aVie.z;
+		g += ( cameraPosition - g ) * min( 0.5, ( aGenre.z - aPos.y ) / max( 0.1, cameraPosition.y - aPos.y ) );
+		gl_Position = projectionMatrix * viewMatrix * vec4( g, 1.0 ); return;
 	}
 	if ( aGenre.x > 1.5 ) {
 		// étincelle (force 1 : retombe ; négative : braise qui monte avec le vent) : trait dans le sens de sa course
@@ -174,7 +191,7 @@ vec3 feu( float h ) {                                                           
 }
 void main() {
 	float age = vEtat.x, a, couvre = 0.0; vec3 c;
-	if ( vEtat.y > 2.5 ) { float d = length( vUv - 0.5 ) * 2.0; a = pow( max( 0.0, 1.0 - d ), 2.0 ) * pow( 1.0 - age, 2.0 ) * smoothstep( 0.0, 0.06, age ) * 0.7 * vEtat.z; c = vec3( 1.0, 0.36, 0.07 ); }
+	if ( vEtat.y > 2.5 ) { vec2 v = vUv * 2.0 - 1.0; float d2 = dot( v, v ), p = max( 0.0, 1.0 - mix( sqrt( d2 ), d2, vEtat.x ) ); a = p * p * 0.7 * vEtat.z; c = vSol; }
 	else if ( vEtat.y > 1.5 ) { vec2 d = abs( vUv - 0.5 ) * 2.0; a = ( 1.0 - d.x * d.x ) * ( 1.0 - d.y ) * ( 1.0 - age * age ) * 1.4; a = min( a, 1.0 ); c = mix( vec3( 1.3, 0.95, 0.4 ), vec3( 1.0, 0.27, 0.02 ), smoothstep( 0.0, 0.7, age ) ); couvre = 0.7; }
 	else if ( vEtat.y < - 0.5 ) {
 		vec2 p = vUv; float g = vEtat.w * 9.0;
@@ -213,10 +230,10 @@ void main() {
   const sec = (now: number) => { if (epoch !== epoch) epoch = now; return (now - epoch) / 1000; };
   const R = Math.random;
   /** Naissance d'une particule ; z : hauteur au-dessus du sol ; reserve : places du lot qu'elle n'a pas le droit de prendre. */
-  const emit = (now: number, genre: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, vie: number, taille: number, force = 1, delai = 0, reserve = 0) => {
+  const emit = (now: number, genre: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, vie: number, taille: number, force = 1, delai = 0, reserve = 0): number => {
     const t = sec(now), l = lots[genre < -0.5 ? 1 : genre > 1.5 && genre < 2.5 ? 2 : 0], n = l.n - reserve; let i = l.libre;
     while (i < n && mort[l.d + i] > t) i++;
-    if (i >= n) { l.libre = Math.max(l.libre, n); return; }
+    if (i >= n) { l.libre = Math.max(l.libre, n); return -1; }
     l.libre = i + 1; if (i >= l.haut) l.haut = i + 1;
     const s = l.d + i, sol = groundSmooth(x, y), gr = R(); mort[s] = t + delai + vie; genres[s] = genre;
     for (let k = 0, o = s * 4 * PAS; k < 4; k++, o += PAS) {
@@ -224,13 +241,42 @@ void main() {
       data[o + 6] = t + delai; data[o + 7] = vie; data[o + 8] = taille; data[o + 9] = gr; data[o + 10] = genre; data[o + 11] = force; data[o + 12] = sol;
     }
     if (s < sale0) sale0 = s; if (s > sale1) sale1 = s;
+    return s;
+  };
+  /** Hauteur où dessiner une lueur de rayon r : par-dessus les bordures si son disque touche un trottoir, sinon au ras du sol. */
+  const hautLueur = (x: number, y: number, r: number): number => {
+    for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) if (i * i + j * j <= 16 && groundAt(x + i * r / 4, y + j * r / 4) > 0) return LUEUR_H_BORD;
+    return LUEUR_H;
+  };
+  /** Écrit la place, la hauteur de dessin et la taille d'une lueur. */
+  const poseLueur = (s: number, x: number, y: number, haut: number, taille: number) => {
+    const sol = groundSmooth(x, y);
+    for (let k = 0, o = s * 4 * PAS; k < 4; k++, o += PAS) { data[o] = x; data[o + 1] = sol; data[o + 2] = -y; data[o + 8] = taille; data[o + 12] = haut; }
+    if (s < sale0) sale0 = s; if (s > sale1) sale1 = s;
+  };
+  /** Lueur brève d'un choc ou d'une explosion. */
+  const eclair = (now: number, x: number, y: number, vie: number, taille: number, force: number) => {
+    const s = emit(now, LUEUR, x, y, 0, 0, 0, 0, vie, taille, force); if (s >= 0) poseLueur(s, x, y, hautLueur(x, y, taille / 2), taille);
   };
   // braise : étincelle sans poids, qui monte et part avec le vent
   const braise = (now: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, reserve = 0) =>
     emit(now, ETINCELLE, x, y, z, vx, vy, vz, 1.1 + R(), 0.022, -0.06, 0, reserve);
 
   // Épaves et voitures abîmées : instant et place à la dernière image vue, restes d'émission de chaque foyer
-  const feux = new Map<number, { t: number; x: number; y: number; r: number[] }>();
+  // et sa lueur au sol : place dans le tampon (−1 : aucune), fin de vie, part de sa surface, dernière pose, où sa hauteur a été lue
+  interface Foyer { t: number; x: number; y: number; r: number[]; s: number; fin: number; q: number; lx: number; ly: number; lt: number; hx: number; hy: number; h: number }
+  const feux = new Map<number, Foyer>();
+  /** La lueur de ce foyer s'éteint, en LUEUR_FONDU s à partir de la dernière image où il brûlait. */
+  const eteint = (f: Foyer) => {
+    if (f.s >= 0 && mort[f.s] === f.fin) {
+      const fin = mort[f.s] = Math.min(f.fin, sec(f.t) + LUEUR_FONDU);
+      for (let k = 0, o = f.s * 4 * PAS; k < 4; k++, o += PAS) data[o + 7] = fin - data[o + 6];
+      if (f.s < sale0) sale0 = f.s; if (f.s > sale1) sale1 = f.s;
+    }
+    f.s = -1;
+  };
+  let image = 0;
+  const perdu = (f: Foyer) => { if (f.t < image) eteint(f); }, oublieLueur = (f: Foyer) => { f.s = -1; };
   /** Nombre de naissances d'un foyer pendant dt, à la cadence c (par seconde) : le reste est gardé pour l'image suivante. */
   const du = (r: number[], k: number, c: number, dt: number) => { r[k] += c * dt; const n = Math.floor(r[k]); r[k] -= n; return n; };
 
@@ -238,7 +284,7 @@ void main() {
     contact(x, y, now, niveau, nx, ny) {
       const fort = niveau >= 2, tx = -ny, ty = nx;
       // reflet bref au sol, plus large que les voitures
-      emit(now, LUEUR, x, y, 0.06, 0, 0, 0, 0.22, fort ? 8 : 6, 0.9);
+      eclair(now, x, y, 0.22, fort ? 8 : 6, 0.9);
       // poussière née au sol de part et d'autre des voitures, chassée le long de la tôle : large et basse
       for (let i = 0, n = fort ? 16 : 10; i < n; i++) {
         const c = i % 2 ? -1 : 1, d = 0.7 + R() * 1.1, a = R() * 6.283, v = 5 + R() * (fort ? 7 : 4.5);
@@ -257,7 +303,7 @@ void main() {
       emit(now, FUMEE + 0.3, x + (R() - 0.5) * 0.6, y + (R() - 0.5) * 0.6, 0.5 + R() * 0.2, (R() - 0.5) * 1.6, (R() - 0.5) * 1.6, 0.3, 1.4 + R() * 0.6, 0.7 + R() * 0.3, 0.3);
     },
     boom(x, y, now) {
-      emit(now, LUEUR, x, y, 0.06, 0, 0, 0, 1, 20);
+      eclair(now, x, y, 1, 20, 1);
       // poussière chassée au ras du sol, en anneau ; fumée qui prend le relais de la boule ; puis la boule, ses étincelles et ses braises
       for (let i = 0; i < 14; i++) { const a = (i + R()) / 14 * 6.283, v = 7 + R() * 5; emit(now, POUSSIERE, x + Math.cos(a), y + Math.sin(a), 0.4, Math.cos(a) * v, Math.sin(a) * v, 0.5, 1.2 + R() * 0.7, 1.3 + R() * 0.6, 0.5); }
       for (let i = 0; i < 9; i++) emit(now, FUMEE, x + (R() - 0.5) * 2, y + (R() - 0.5) * 2, 1.6 + R() * 1.6, (R() - 0.5) * 2, (R() - 0.5) * 2, 3 + R() * 4, 3 + R() * 1.6, 2 + R() * 1.1, 0.9, 0.45 + i * 0.09);
@@ -275,13 +321,13 @@ void main() {
     },
     jante(x, y, ux, uy, now) { emit(now, ETINCELLE, x, y, 0.05, ux * 0.35 + (R() - 0.5) * 2.5, uy * 0.35 + (R() - 0.5) * 2.5, 0.8 + R() * 1.8, 0.18 + R() * 0.25, 0.02 + R() * 0.02, 1, 0, RESERVE_TRAIT); },
     epave(cle, x, y, h, modele, hs, d, now, braise_ = false) {
-      let f = feux.get(cle); if (!f) feux.set(cle, f = { t: now, x, y, r: [0, 0, 0, 0, 0] });
+      let f = feux.get(cle); if (!f) feux.set(cle, f = { t: now, x, y, r: [0, 0, 0, 0], s: -1, fin: 0, q: -1, lx: 0, ly: 0, lt: 0, hx: 1e9, hy: 0, h: 0 });
       const dt = Math.min(0.1, Math.max(0, (now - f.t) / 1000)), loin = Math.max(0, Math.min(1, (d - LOIN_0) / (LOIN_1 - LOIN_0))), q = (1 - 0.5 * loin) * (econome ? 0.5 : 1), F = FOYERS[modele] ?? FOYERS[0], r = f.r;
       // vitesse de la voiture, lue entre deux images : ce qui naît d'une épave qui glisse part avec elle
       const ux = dt > 0 ? (x - f.x) / dt : 0, uy = dt > 0 ? (y - f.y) / dt : 0; f.t = now; f.x = x; f.y = y;
       const ch = Math.cos(h), sh = Math.sin(h), mx = x + ch * F.moteur[0], my = y + sh * F.moteur[0], zm = F.moteur[1];
       // voiture abîmée : un filet de fumée grise au moteur prévient
-      if (!hs) { for (let n = du(r, 0, 2.2 * q, dt); n > 0; n--) emit(now, FUMEE + 0.12, mx + (R() - 0.5) * 0.5, my + (R() - 0.5) * 0.5, zm + 0.3, 0, 0, 1.4 + R(), 1.8 + R() * 0.8, 1 + R() * 0.5, 0.6, 0, RESERVE_VOL);
+      if (!hs) { eteint(f); for (let n = du(r, 0, 2.2 * q, dt); n > 0; n--) emit(now, FUMEE + 0.12, mx + (R() - 0.5) * 0.5, my + (R() - 0.5) * 0.5, zm + 0.3, 0, 0, 1.4 + R(), 1.8 + R() * 0.8, 1 + R() * 0.5, 0.6, 0, RESERVE_VOL);
         // un coup de plus et elle explose : de petites flammes lèchent déjà le capot
         if (braise_) for (let n = du(r, 1, 7 * q, dt); n > 0; n--) emit(now, FLAMME, mx + (R() - 0.5) * 0.7 * F.l, my + (R() - 0.5) * 0.7 * F.l, zm + R() * 0.1, ux * 0.7, uy * 0.7, 0.15, 0.4 + R() * 0.3, (0.55 + R() * 0.4) * F.l);
         return; }
@@ -292,18 +338,28 @@ void main() {
         emit(now, FLAMME, x + ch * a - sh * c * F.cabine[1], y + sh * a + ch * c * F.cabine[1], F.cabine[2] + R() * 0.1, ux * 0.7, uy * 0.7, 0.15, 0.4 + R() * 0.3, (0.55 + R() * 0.35) * F.l);
       }
       for (let n = du(r, 3, 5.5 * q * (1 - loin), dt); n > 0; n--) braise(now, mx + (R() - 0.5), my + (R() - 0.5), zm + 0.4 + R() * 0.5, 0, 0, 1.4 + R() * 1.6, RESERVE_TRAIT);
-      // lumière chaude qui vacille au sol près du foyer
-      for (let n = du(r, 4, 3 * q, dt); n > 0; n--) emit(now, LUEUR, mx, my, 0.06, 0, 0, 0, 0.7, 6 + R() * 2, 1, 0, RESERVE_VOL);
+      // lumière chaude qui vacille au sol près du foyer ; au loin et au dernier cran de la garde elle peint moitié moins de surface,
+      // comme les particules, et y passe en un quart de seconde
+      const ts = sec(now); f.q = f.q < 0 ? q : f.q + Math.max(-2 * dt, Math.min(2 * dt, q - f.q));
+      const lt = LUEUR_M * F.l * Math.sqrt(f.q); let neuve = false;
+      if (f.s < 0 || mort[f.s] !== f.fin || f.fin <= ts) { f.s = emit(now, LUEUR_FEU, mx, my, 0, 0, 0, 0, 1e4, lt); f.fin = f.s < 0 ? 0 : mort[f.s]; neuve = true; }
+      if (f.s >= 0 && (neuve || f.lx !== mx || f.ly !== my || Math.abs(f.lt - lt) > 1e-3)) {
+        if (Math.hypot(mx - f.hx, my - f.hy) > 0.5) { f.hx = mx; f.hy = my; f.h = hautLueur(mx, my, LUEUR_M * F.l / 2 + 0.5); }
+        poseLueur(f.s, f.lx = mx, f.ly = my, f.h, f.lt = lt);
+      }
+      feuVivant(cle, mx, my, groundSmooth(mx, my) + zm + 0.4, d, ts);
       // colonne de fumée noire, née au-dessus des flammes, entre le moteur et l'habitacle
       for (let n = du(r, 0, 5.9 * q, dt); n > 0; n--) emit(now, FUMEE, x + ch * F.moteur[0] * 0.6 + (R() - 0.5) * 0.7, y + sh * F.moteur[0] * 0.6 + (R() - 0.5) * 0.7, zm + 0.9, ux * 0.5, uy * 0.5, 2.2 + R() * 1.2, 3 + R() * 1.2, 1.5 + R() * 0.8, 0.92, 0, RESERVE_VOL);
     },
-    oublie(cle) { feux.delete(cle); },
+    oublie(cle) { const f = feux.get(cle); if (f) { eteint(f); feux.delete(cle); } },
     sobre(oui) { econome = oui; },
     update(now) {
       const t = sec(now);
       // horloge revenue en arrière (tests) : tout s'éteint
-      if (t < uT.value - 0.5) { mort.fill(-1); for (let o = 7; o < data.length; o += PAS) data[o] = 0; sale0 = 0; sale1 = N - 1; }
-      uT.value = t;
+      if (t < uT.value - 0.5) { mort.fill(-1); for (let o = 7; o < data.length; o += PAS) data[o] = 0; sale0 = 0; sale1 = N - 1; feux.forEach(oublieLueur); }
+      // une épave que le jeu ne montre plus (compte corrigé par le serveur) n'éclaire plus
+      image = now; feux.forEach(perdu);
+      uT.value = t; feuxImage(t);
       let fin = 0;
       for (const l of lots) { l.libre = 0; while (l.haut > 0 && mort[l.d + l.haut - 1] <= t) l.haut--; if (l.haut) fin = l.d + l.haut; }
       geo.setDrawRange(0, fin * 6); parts.visible = fin > 0;

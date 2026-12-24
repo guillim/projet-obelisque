@@ -34,11 +34,11 @@ export function sonner(now: number): void {
   if (!corpsPret() || dt <= 0) return;
   const pied = mode === 'foot', f = pied ? walker : cars[driving].s;
   guet.debut(dt, f.x, f.y);
-  if (pied) guet.voir(SLOT_ME, walker.x, walker.y, people.foulee(SLOT_ME), meBody.tilt, meBody.fly.alt < 0.05 && meBody.z < 0.05, meBody.tk === 1 || !!duoOf(K_ME), true);
+  if (pied) guet.voir(SLOT_ME, walker.x, walker.y, people.foulee(SLOT_ME), meBody.tilt, (meBody.fly.alt < 0.05 || meBody.sur > 0) && meBody.z < 0.05, meBody.tk === 1 || !!duoOf(K_ME), true);
   for (let i = 0; i < PED_N; i++) {
     if (!shown(i)) continue;
     const p = peds[i];
-    guet.voir(SLOT_PED + i, p.st.x, p.st.y, people.foulee(SLOT_PED + i), p.tilt, p.fly.alt < 0.05 && p.z < 0.05, p.tk === 1 || !!duoOf(i), false);
+    guet.voir(SLOT_PED + i, p.st.x, p.st.y, people.foulee(SLOT_PED + i), p.tilt, (p.fly.alt < 0.05 || p.sur > 0) && p.z < 0.05, p.tk === 1 || !!duoOf(i), false);
   }
   for (const r of remotes) {
     const rv = remoteVisuals.get(r.id); if (!rv || r.m !== 0) continue;

@@ -4648,7 +4648,25 @@ Branche `t196-sortie-sans-attente` (depuis T195, `origin/main` fusionné après 
 - `test/chargement.test.mjs`, 11 cas : règles de style des états (`.fini`, `.panne`, consigne en portrait) et fin du fondu ; trois mutations du code et trois du style, toutes rouges.
 - `test/proches.mjs` (C9) et `test/demarrage.mjs` : « indicateur affiché » exclut l'écran en train de s'effacer. Modifiés sans être lancés (tests de rendu, sans accord).
 - `CLAUDE.md` §2 : l'écran de chargement est dans la liste de ce qui n'a pas été vu sur un vrai téléphone.
-- **Vérifications (24 déc.).** `check -- --fast` après fusion de `main` : vitest 1415/1416 (1 sauté), build 3 326 848 o (+758 contre `main`). `multi` : premier passage 90 sur 91 (le câlin « Alice↔Chloé courant l'un vers l'autre » n'a pas eu lieu, les deux restés à 10,43 m, machine chargée ; cause non établie), second passage 91 sur 91. Ces deux passages précèdent la dernière fusion de `main` (T202, T210).
+
+## T221 : contacts (B221, B141, B247, B458) (24 déc.)
+
+- B221 reproduit avec le vrai `jeu/pas.ts` (`contacts.test.ts`) : une voiture à z = 10 m poussait un marcheur de 0,89 m et un promeneur de 0,97 m en 0,5 s. Cause : la simulation à plat ignorait la hauteur. `CarState.z` + `enHauteur`. Les voitures automatiques n'entrent jamais dans la boucle.
+- B141 : trois modes de glissade dans le shader des débris (à plat, retourné, roue couchée), départ relu de l'état de naissance. Piège rencontré : retester la place actuelle d'un débris qui glisse le relançait à chaque pas ; c'est sa place d'arrivée qui décide. Un débris « emporté » vers l'avant quand il est derrière le corps revenait sous lui.
+- Aucune empreinte dorée ni la table des sosies ne bouge.
+- **Seconde partie (B247, B458, relecture des débris).**
+- B247 : ce qui bloquait était `p.lock` tenu debout là-haut, `aloft` dans `punchable` et `reachable`, `hugStep` par `stepWalker` (le décor éjectait le corps de la scène). Le verrou est retiré, la hauteur du dessus est dans `Ped.sur`, le câlin reçoit son pas de marche en argument (`pas`), titubement et chute passent par `vitLaHaut`. Piège : `memeNiveau` demande la même hauteur dès que l'un est sur un dessus ; la règle des 1,2 m seule laissait frapper la scène depuis le sol. `la-haut.test.ts` : 13 des 18 essais échouent sur l'ancien code.
+- B458 : mesure par placements du nouvel essai (meneur dans la caisse, suiveur sur le seuil, vendeur à son poste) : 445 bloqués sur 480 avant, 0 après, 4,4 s au plus. Ce ne sont pas les 480 placements de T202 (240 bloqués), non repris. Une ou deux personnes seules : code non touché.
+- Débris, trouvé en relisant : huit débris coincés prenaient tout le compte de chaque pas (18 libres sur 18 restaient en place, 3 sur 18 après, une cage en travers) ; une voiture pivotant sur place ne poussait rien ; debout sur la scène on poussait ceux du sol ; une fonction allouée par débris poussé. Voiture tournant sur trois jets de débris (Mac, page `#test`) : 0,112 ms par pas en moyenne, 0,40 ms au pire. Aucun débris sur la scène : `voieLibre` y arrête les trajets.
+- Vu dans le jeu à la caméra normale : sur la scène, coup, chute par-dessus bord, renversé puis relevé, prise, câlin ; voiture traversant des débris puis pivotant dessus. Non faits : `regression`, `multi`, `ab`, `perf`, iPhone.
+- `check -- --fast` après fusion de `main` (T201, T212) : vitest 1494/1495 (1 sauté), build 3 344 956 o, +9 636 contre `main` pour toute la tâche ; aucune empreinte dorée ne bouge.
+- **Troisième passe (24 déc., après relecture).**
+- Bond après une chute d'un toit : `gisant.ts` corrige un couché depuis son dernier départ connu, resté sur le toit. `sortir` repart maintenant de la place d'arrivée (`depart`). Première tentative écartée : ne rien corriger tant qu'il descend laissait le départ encore plus vieux (bonds de 15 m).
+- Câlin sur un toit quand la voiture bouge : le câlin et la séparation ramenaient les corps d'un coup. Rejoué dans le jeu (page `#test`, Mac), 25 câlins, voiture de 0,4 à 28 m/s : 24 bonds de plus de 0,2 m avant (pire 1,51 m), 0 après (pire 0,18 m). Coup de poing sur le toit : 2,03 m avant, 0,08 m après, un cas.
+- Gestes tirés au hasard : 520 par support dans l'essai. Sur 3 000 par support (une fois), scène et cube sans bond ; sur le toit, 2 sur 3 000 ressortent de 0,36 et 0,39 m : quelqu'un qui titube au sol contre une voiture arrêtée entre dans ses cercles puis en est chassé. La règle est celle du sol de `main` (`stepPeds` ignore les voitures pour qui titube), laissée telle quelle.
+- Les 26 mutations de la relecture sont toutes vues par un essai (elles étaient 20 à passer), comme celles des gardes ajoutés ici. Deux gardes ajoutés puis retirés : sans eux, mêmes résultats sur 3 000 gestes par support.
+- Le bouton PLAQUER et la batte disent vrai là-haut ; le message d'ami en ligne n'est plus envoyé d'un dessus (B492). Le cas du vendeur et du suiveur tous deux dans la porte du camion rejoint B493.
+- **Vérifications.** `check -- --fast` après fusion de `main` (T220, T223, T230) : vitest 1571/1572 (1 sauté), build 3 313 696 o, +9 543 contre `main` pour toute la tâche. Rien d'autre que de courts regards dans le jeu. Non faits : `regression`, `multi` (une version précédente de ce paragraphe citait deux passages de `multi` : à ne pas retenir), `ab`, `perf`, iPhone.
 
 ## T220 — changements de corps près de la caméra (24 déc., branche `t220-corps-proches`)
 
@@ -4692,6 +4710,25 @@ La course est dans les essais, pas dans le serveur.
 **À la fusion de `t201-controles`.** Cette branche-là passe `LISTES.altitude` à [12 ; 14,2] pour ne plus lister les cœurs lointains depuis le ballon (B354). Avec T212 la liste des cœurs s'arrête vers 42 m : depuis le ballon (13,9 m) les arbres à 36–45 m ont une pente de 0,14 à 0,25 et doivent retrouver leur cœur, donc garder [7,5 ; 9,5] ici ; ses tests sur ce seuil sont à reprendre.
 
 **T212 et T201 réunis (24 déc., à la fusion).** T201 avait monté le seuil d'altitude à 14,2 m : au ballon, les cœurs lointains étaient dessinés rétractés, pour rien. T212 les fait revenir de près, donc ce seuil les aurait fait manquer jusqu'à 67 m. Les deux gains sont gardés : `niveau` (0 sol, 1 ballon, 2 au-dessus) liste au ballon les cœurs jusqu'à 74 m seulement. Mesuré à la caméra du ballon (13,9 m), cinq caps, contre tous les cœurs listés : −19 700 à −20 900 triangles, 0 à 3 pixels différents sur 198 099.
+
+## T224 — petites finitions visuelles (24 déc., branche `t224-finitions`, builder-visual)
+
+Quatre lignes du carnet : B454, B384, B315 (sol, personnes, monoplace et moto), B295. Décisions et limites : `docs/domaines/` (voitures, lumiere, personnages, jeu).
+
+- **B454, cause.** Sonde par vitre (2 modèles, 8 caps, 2 côtés, 34,5 m, niveau proche contre niveau intermédiaire) : ce n'est pas le reflet du ciel qui éclaircit le vitrage à 50°, c'est le soleil direct sur une surface opaque. Une recherche de paramètres qui gardait la règle de T185 (rayon réfléchi) restait moins bonne que la règle simple, sans soleil direct. Premier essai avec les seules teintes cuites éclaircies : vitres bleu vif (bleu 1,1 à 1,6 fois celui de la vitre proche, rouge 0,4 à 0,6 fois) ; d'où `TEINTE_VITRE`. Vu de nuit, cette teinte chaude donnait des vitres rouges ; d'où `TEINTE_NUIT`.
+- **B315, essai retiré.** Une lueur au sol qui partait avec la vitesse de l'épave restait en arrière quand une épave arrêtée était poussée (0,6 m et plus) ; les carrés vivants sont maintenant ramenés sous l'épave à chaque image où elle bouge.
+- **B384.** Le rouge négatif de la teinte porte le drapeau du joueur : le corps proche en fondu est déjà à 16 attributs sur 16.
+- **Coût** (page `#test`, puce graphique du Mac, 844 × 390 à ratio 2, avant → après, sans puis avec le paquet des gens) : œil 132 appels et 249 776 triangles, 131 et 264 837 ; oblique 125 et 299 262, 121 et 256 735 ; îlot 105 et 180 910, 107 et 185 073 ; tous inchangés. Programmes 80 → 78, 92 → 90. Page 3 301 653 → 3 306 563 octets (+4 910, `origin/main` contre la branche après fusion).
+- **Essais.** Les douze essais neufs ou récrits qui portent sur le changement échouent avec les fichiers d'avant.
+- **Non vérifié.** Temps par image ; aucun test de rendu lancé ; iPhone ; une vraie collision en jeu (épaves posées par la sonde) ; le passage de niveau des voitures image par image.
+
+**Dernière passe (24 déc., après relecture).**
+
+- **Sol.** Cause de la coupure au trottoir : carré à 6 cm, dallage à 10, granit à 12. Le relever aurait décalé la lueur à l'écran (calculé : une cinquantaine de centimètres sous un regard à 15°) ; elle est donc rapprochée de la caméra le long du regard (homothétie centrée sur la caméra), ce qui ne change que sa profondeur. Les relais de 1,6 s sont supprimés : une seule particule par épave, dont la fin est écrite quand le feu s'arrête ; le creux à 20 images par seconde (0,78) disparaît avec eux.
+- **Jour.** Mesuré sur la puce graphique du Mac (sonde, 844 × 390, épave posée, moyenne des pixels de sol que la lueur éclaircit, sans lueur → avec). Place : dalles au soleil 174 / 169 / 160 → 205 / 190 / 172 avant cette passe, 182 / 174 / 163 après ; ombre de la voiture 55 / 59 / 69 → 136 / 112 / 99 avant, 54 / 59 / 69 → 67 / 68 / 74 après ; pixels de rouge 250 ou plus 3,53 % → 0,68 %, flammes comprises. Nuit, même vue : 94 / 86 / 91 avant, 96 / 88 / 91 après.
+- **Vraie collision** (voiture lancée à 34 m/s sur une autre, chaussée au bord d'un trottoir puis place, jour et nuit, caméra du jeu, 1,5 à 21,2 s) : à 20,7 s plus rien au sol, le disque restait à 21,2 s avant. Appels de dessin égaux avant et après aux quatre vues (122, 120, 133, 127). Page 3 309 063 → 3 310 571 octets (+1 508), avant la dernière fusion de `origin/main`.
+- **Essais.** Les nuanceurs sont exécutés en JavaScript ; vingt-deux mutations, toutes rouges, dont les huit signalées par la relecture (la pente du fondu enchaîné n'existe plus : c'est celle des fondus de début et de fin qui est mutée).
+- **Non vérifié.** Temps par image, tests de rendu, iPhone ; la monoplace et la moto en feu au bord d'un trottoir ; plus de quatre épaves dans le jeu (vitest seulement).
 
 ## T223 — la passe rapide ne dépend plus de la vitesse de la machine (24 déc., branche `t223-essais-temps`)
 

@@ -11,7 +11,7 @@ import { knockPed, makeBody, stepPeds } from '@shared/peds';
 import { voituresSurCorps } from '@shared/contacts';
 import { AUCUN, libreAuSol, makeGrimpe, stepEscalade as stepGrimpe, type Entour } from '@shared/escalade';
 import { collideStatics, makeWalker, sightBlocked, stepWalker, WALKER_R } from '@shared/walker';
-import { BALLOON_SPOTS, boxU, boxV, makeProps, PARKED, staticGap, STATICS, turnX, turnY, type BoxShape } from '@shared/world';
+import { BALLOON_SPOTS, boxU, boxV, groundSmooth, makeProps, PARKED, staticGap, STATICS, turnX, turnY, type BoxShape } from '@shared/world';
 import { buildDebris } from '../src/debris';
 
 const pavs = STATICS.filter(s => s.tag === 'pavilion') as BoxShape[];
@@ -242,5 +242,135 @@ describe('B141 : les débris ne passent ni les murs minces, ni les voitures, ni 
     expect(devant[0]).toBeLessThan(X + 3 - 0.36); expect(devant[0]).toBeGreaterThan(X + 1);
     const pied = roue(mur.x - mur.hw - 2, mur.y, 1);
     expect(pied[0]).toBeLessThan(mur.x - mur.hw);
+  });
+});
+
+describe('B141 : une personne ou une voiture qui passe écarte les débris posés', () => {
+  const mur = STATICS.find(s => s.tag === 'balustrade' && s.kind === 'box' && s.hw < s.hh && s.hh > 6) as BoxShape;
+  /** Un jet de débris en (x, y), laissé se poser ; `t` : 8 s après. */
+  function pose(x: number, y: number) {
+    let g = 7;
+    const hasard = vi.spyOn(Math, 'random').mockImplementation(() => (g = (g * 16807) % 2147483647) / 2147483647);
+    const scene = new THREE.Scene(), d = buildDebris(scene);
+    d.update(1000); d.jet(x, y, 1, 0, 0, 0, 30, 3, [0xff0000, 0x00ff00], 1000); d.roue(x, y, 0, 1, 0, 0, 0.33, 1000);
+    hasard.mockRestore();
+    d.update(9000);
+    return { d, scene, t: 9000 };
+  }
+  const dans = (r: [number, number, number][], x: number, y: number, rayon: number) => r.filter(([a, b]) => Math.hypot(a - x, b - y) < rayon).length;
+  const passe = (d: ReturnType<typeof buildDebris>, t: number, x: number, y: number, vx: number, vy: number, e = 0, r = 0.45, n = 60) => {
+    for (let k = 0; k < n; k++) { d.nouveauPas(t + k * 16); d.pousse(x, y, Math.atan2(vy, vx), e, r, vx, vy, t + k * 16); }
+  };
+  /** Le plus gros tas : un point de repos, le plus entouré. */
+  const tas = (r: [number, number, number][]) => r.reduce((m, p) => (dans(r, p[0], p[1], 0.45) > dans(r, m[0], m[1], 0.45) ? p : m));
+
+  it('à pied et en voiture : plus aucun débris sous celui qui passe ; témoins : immobile ou loin, ils restent', () => {
+    for (const [e, r, v] of [[0, 0.45, 3], [1.3, 1, 8]]) {
+      const { d, t } = pose(X, Y), avant = d.stats(t).repos, [x, y] = tas(avant);
+      expect(dans(avant, x, y, r)).toBeGreaterThan(3);
+      passe(d, t, x + 30, y, v, 0, e, r);
+      expect(d.stats(t).repos).toEqual(avant);
+      passe(d, t, x, y, v, 0, e, r);
+      const apres = d.stats(t).repos;
+      expect(apres.length).toBe(avant.length);
+      expect(dans(apres, x, y, r)).toBe(0);
+      // ils se reposent : un second passage au même endroit ne change plus rien
+      passe(d, t + 3000, x, y, v, 0, e, r);
+      expect(d.stats(t).repos).toEqual(apres);
+    }
+  });
+  it('au plus huit débris par pas', () => {
+    const { d, t } = pose(X, Y), avant = d.stats(t).repos, [x, y] = tas(avant);
+    passe(d, t, x, y, 3, 0, 3, 3, 1);
+    const bouges = d.stats(t).repos.filter((p, i) => p[0] !== avant[i][0] || p[1] !== avant[i][1]).length;
+    expect(bouges).toBeGreaterThan(0); expect(bouges).toBeLessThanOrEqual(8);
+  });
+  it('contre une balustrade : aucun débris poussé ne la traverse ; témoin sans elle : ils vont plus loin', () => {
+    const bord = mur.x - mur.hw, au = (m: number) => {
+      const { d, t } = pose(m - 0.5, mur.y);
+      // on marche vers le mur, en balayant le tas
+      for (let k = 0; k <= 40; k++) for (let j = -6; j <= 6; j++) passe(d, t + k * 100, m - 3 + k * 0.07, mur.y + j * 0.3, 3, 0, 0, 0.45, 1);
+      return d.stats(t + 5000).repos.filter(([, y]) => Math.abs(y - mur.y) < 2.5);
+    };
+    const pres = au(bord);
+    expect(pres.length).toBeGreaterThan(50);
+    expect(pres.filter(([x]) => x > bord).length).toBe(0);
+    expect(au(X).filter(([x]) => x > X + 0.3).length).toBeGreaterThan(5);
+  });
+  it('dix débris coincés contre un mur ne privent pas les autres : tous les libres finissent écartés', () => {
+    // dix débris couverts ne peuvent aller nulle part : une cage de corps autour de chacun
+    const { d, t } = pose(X, Y), avant = d.stats(t).repos, [x, y] = tas(avant);
+    const couverts = avant.filter(([a, b]) => Math.hypot(a - x, b - y) < 2.9);
+    const coinces = couverts.slice(0, 10), pris = (p: [number, number, number]) => coinces.some(c => c[0] === p[0] && c[1] === p[1]);
+    d.obstacles(ajoute => { for (const [a, b] of coinces) for (let k = 0; k < 12; k++) ajoute(a + 0.2 * Math.cos(k * Math.PI / 6), b + 0.2 * Math.sin(k * Math.PI / 6), 0.09); });
+    const libres = couverts.filter(p => !pris(p) && coinces.every(c => Math.hypot(p[0] - c[0], p[1] - c[1]) > 0.32));
+    expect(coinces.length).toBe(10); expect(libres.length).toBeGreaterThan(2);
+    passe(d, t, x, y, 3, 0, 0, 3, 200);
+    const reste = d.stats(t).repos;
+    expect(coinces.filter(p => reste.some(q => q[0] === p[0] && q[1] === p[1])).length).toBeGreaterThanOrEqual(8);
+    // (ancien parcours : 18 sur 18 restaient ; quelques-uns ont une cage en travers de leur chemin)
+    const restes = libres.filter(p => reste.some(q => q[0] === p[0] && q[1] === p[1])).length;
+    expect(restes).toBeLessThan(libres.length / 3);
+  });
+  it('poussé, un débris disparaît à son heure, pas plus tard', () => {
+    const { d, t } = pose(X, Y), temoin = pose(X, Y).d; let fin = t; while (temoin.stats(fin).repos.length && fin < 1e6) fin += 250;
+    expect(fin).toBeLessThan(1e6); const [x, y] = tas(d.stats(fin - 2000).repos); passe(d, fin - 2000, x, y, 3, 0, 0, 3);
+    expect(d.stats(fin - 500).repos.length).toBe(temoin.stats(fin - 500).repos.length); expect(d.stats(fin).repos.length).toBe(0);
+  });
+  it('au bord d’un trottoir : poussé vers la chaussée, un débris ne franchit pas la marche ; il va ailleurs ou reste', () => {
+    // un bord franc : même sol sur 1 m d'un côté, un autre de l'autre côté, rien de fixe autour
+    let bx = 0, by = 0; for (let y = -100; y < 100 && !bx; y += 3) for (let x = -90; x < 90 && !bx; x += 0.25) {
+      if (Math.abs(groundSmooth(x - 0.7, y) - groundSmooth(x + 0.7, y)) > 0.08 && [-3, -1.5].every(k => groundSmooth(x + k, y) === groundSmooth(x - 0.7, y)) && STATICS.every(o => staticGap(o, x, y) > 5)) { bx = x; by = y; }
+    }
+    expect(bx).not.toBe(0);
+    const { d, t } = pose(bx - 0.9, by), avant = d.stats(t).repos; let bouges = 0;
+    for (let k = 0; k <= 30; k++) for (let j = -8; j <= 8; j++) passe(d, t + k * 100, bx - 3 + k * 0.15, by + j * 0.3, 3, 0, 0, 0.45, 1);
+    d.stats(t + 5000).repos.forEach(([x, y], i) => { const [x0, y0] = avant[i]; if (x === x0 && y === y0) return; bouges++; expect(Math.abs(groundSmooth(x, y) - groundSmooth(x0, y0)), `débris ${i}`).toBeLessThan(0.05); });
+    expect(bouges).toBeGreaterThan(10);
+  });
+  it('voiture qui pivote sur place (vitesse nulle) : elle écarte aussi, sans rien perdre en route', () => {
+    const { d, t } = pose(X, Y), avant = d.stats(t).repos, [x, y] = tas(avant);
+    for (let k = 0; k < 90; k++) { d.nouveauPas(t + k * 16); d.pousse(x, y, k * 0.07, 1.3, 1, 0, 0, t + k * 16); }
+    const apres = d.stats(t).repos;
+    expect(apres.every(p => Number.isFinite(p[0] + p[1]))).toBe(true); expect(dans(avant, x, y, 1)).toBeGreaterThan(3); expect(dans(apres, x, y, 1)).toBe(0);
+  });
+  it('sans à-coup : poussé, un débris repart de sa place et de son orientation de repos (formules du shader)', () => {
+    const { d, scene, t } = pose(X, Y);
+    const rx = (a: number) => new THREE.Matrix4().makeRotationX(a), ry = (a: number) => new THREE.Matrix4().makeRotationY(a), rz = (a: number) => new THREE.Matrix4().makeRotationZ(a);
+    const lire = (nom: string) => { const g = (scene.getObjectByName(nom) as THREE.Mesh).geometry; return { d: (g.getAttribute('aPos') as THREE.InterleavedBufferAttribute).data.array as Float32Array, copies: nom === 'debris-eclats' ? 3 : 1 }; };
+    let essayes = 0;
+    for (const nom of ['debris-eclats', 'debris-pieces']) {
+      const { d: a, copies } = lire(nom), avant = a.slice();
+      const repos = d.stats(t).repos;
+      for (const [x, y] of repos) { d.nouveauPas(t); d.pousse(x, y, 0, 0, 0.3, 3, 1, t); }
+      for (let o = 0; o < a.length; o += 17 * copies) {
+        const mode = a[o + 11]; if (mode < 3 || avant[o + 11] >= 3) continue;
+        const gr = avant[o + 9], dt = (t - 1000) / 1000 - avant[o + 6];
+        // orientation de repos selon le shader, avant et après
+        let r0: THREE.Matrix4;
+        if (avant[o + 11] === 0) r0 = ry(gr * 40 + 6).multiply(rx(3.14159 * (Math.floor(1.5 + gr * 2.5) + 2)));
+        else if (avant[o + 11] === 1) r0 = ry(gr * 40 + 1.5 * (1 - Math.exp(-1.6 * avant[o + 13])) / 1.6);
+        else {
+          const s = Math.hypot(avant[o + 3], avant[o + 5]) * (1 - Math.exp(-0.55 * dt)) / 0.55, cb = Math.abs((gr - 0.5) * 0.16) < 0.01 ? 0.01 : (gr - 0.5) * 0.16;
+          r0 = ry(-Math.atan2(avant[o + 5], avant[o + 3]) - cb * s).multiply(rx(-Math.PI / 2)).multiply(rz(-s / (0.2 * avant[o + 8])));
+        }
+        const r1 = mode === 5 ? ry(a[o + 4]).multiply(rx(-1.5708)).multiply(rz(a[o + 1])) : ry(a[o + 4]).multiply(rx(mode === 4 ? 3.14159 : 0));
+        for (let k = 0; k < 16; k++) expect(Math.abs(r0.elements[k] - r1.elements[k]), `${nom} mode ${avant[o + 11]}`).toBeLessThan(2e-3);
+        essayes++;
+      }
+    }
+    expect(essayes).toBeGreaterThan(100);
+  });
+});
+
+describe('B141 : le jeu fait passer tout le monde sur les débris', () => {
+  it('à chaque pas : moi, les voitures, la circulation, les autres joueurs et les promeneurs', () => {
+    const src = Object.values(import.meta.glob('../src/jeu/explosions.ts', { query: '?raw', import: 'default', eager: true }))[0] as string;
+    expect(src).toMatch(/export function stepEpaves\(\): void \{\n  ecarterDebris\(\);/);
+    const corps = src.slice(src.indexOf('function ecarterDebris'), src.indexOf('const FUME_DE'));
+    // debout en hauteur : rien ; voiture qui pivote : ses bouts comptent ; rien d’alloué par débris poussé
+    for (const alt of ['walker.vy, meBody.fly.alt)', 'r.fy)', 'peds[i].fly.alt)', 'c.yawRate)']) expect(corps).toContain(alt);
+    expect(src).toMatch(/if \(!enHauteur\(s\) && vx \* vx/); expect(src).toMatch(/if \(alt <= MEME_H && /); expect(src.slice(src.indexOf('debris.obstacles('), src.indexOf('const BOUGE_V'))).not.toMatch(/=> \{[\s\S]*=> /);
+    for (const qui of ['walker.x', 'cars[i]', 'ai[i].st', 'remotes[i]', 'pedSt[i]']) expect(corps).toContain(qui);
   });
 });

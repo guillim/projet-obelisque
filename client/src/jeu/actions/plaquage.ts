@@ -3,7 +3,7 @@ import { duoTime } from '@shared/duo';
 import { body, meBody, peds } from '../monde';
 import { lulled } from '../calins';
 import { K_ME, safeUntil, takeBtn } from '../coups';
-import { busy, chokeMine, duoCamEssai, duoCamK, duoEl, duoOf, duos, findTake, holdPed, npcDuo, pedDo, takedown, upright } from '../plaquage';
+import { busy, chokeMine, duoCamEssai, duoCamK, duoEl, duoOf, duos, findTake, holdPed, npcDuo, pedDo, peutPlaquer, takedown } from '../plaquage';
 import { action } from '../actions';
 
 let chokeShown = false;
@@ -12,7 +12,7 @@ action({
   touches: ['KeyG'],
   fait: takedown,
   hud: () => {
-    const choke = chokeMine(), canTake = choke || (upright() && findTake() !== null); body.classList.toggle('cantake', canTake); takeBtn.classList.toggle('cd', !choke && canTake && (meBody.tcd > 0 || lulled()));
+    const choke = chokeMine(), canTake = choke || peutPlaquer(); body.classList.toggle('cantake', canTake); takeBtn.classList.toggle('cd', !choke && canTake && (meBody.tcd > 0 || lulled()));
     if (choke !== chokeShown) { chokeShown = choke; takeBtn.lastChild!.textContent = choke ? 'ÉTRANGLER' : 'PLAQUER'; takeBtn.classList.toggle('choke', choke); }   // T28 : au sol, la seconde pression étrangle
   },
   crochets: {
