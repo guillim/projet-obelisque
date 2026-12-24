@@ -4511,5 +4511,5 @@ Suite de la revue de T186. Mesures : sonde de la revue (ordre du jeu), 10 graine
 - File : renonce après 8 s sans se rapprocher du comptoir de 0,5 m ; la nuit, pas d'appel à travers le cube ou une pièce. Aucune recherche de chemin. Plus de 40 s à vouloir marcher sans bouger de 1 m : 5 348 → 1 076 (jour), 11 588 → 1 079 (nuit) ; crêpes par 10 min : 30,3 → 30,3 et 26,5 → 28,4.
 - Camion : qui est dedans attend au fond le vendeur qui revient (dedans ou à moins de 4 m de la porte). 1 072 couples de places vendeur et promeneur : aucun de plus de 8 s au-delà du vendeur seul. Des trois places de la revue, seule (50,5 ; -35) bloquait encore après les deux points précédents.
 - Vie ordinaire, jour (avant → après) : pauses 7 182 → 7 634 (10,3 → 10,7 s), voisins sous 0,5 m 2,84 → 2,98 %, sous 0,84 m 12,55 → 12,8 %, suiveurs à 6,3 → 5,8 m de leur meneur, voitures inchangées. Nuit : pauses 6 932 → 7 712.
-- Code : aucun tableau ni objet de plus par pas.
+- Code : aucun tableau ni objet de plus par pas (lu, pas mesuré). Page 3 314 788 (origin/main) → 3 315 172 octets (+384). Temps par pas non mesuré. `sosies.test.ts` inchangé et vert. `npm run check -- --fast` : 1369/1370 essais (un sauté).
 - Regardé (page construite, caméra du jeu) : suiveur arrêté au bord, but lâché ; planche `planches/T202/suiveur-et-but.jpg`. Aucun test de rendu, rien sur iPhone.
