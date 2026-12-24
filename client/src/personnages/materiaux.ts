@@ -6,7 +6,7 @@ import { NB } from './squelette';
 import { planeTexture } from '../ycc';
 import { WORLD } from '@shared/world';
 import { OMBRE_U } from '../decor/sol-texture';
-import { SH, T36 } from '../soleil';
+import { ombrePlateau, SH, T36 } from '../soleil';
 import { MOTIF_GLSL } from './motifs';
 
 // Textures des corps et des visages (T11) : une image en niveaux de gris par carte, plans Y (n × n) puis Cb | Cr (n/2 × n/2) dessous
@@ -62,7 +62,7 @@ if (!SKIN_LIGHT.includes('directLight.color * vSoleil;') || !SKIN_LIGHT.includes
 export function ombreRecue(sh: { uniforms: Record<string, THREE.IUniform>; vertexShader: string }): void {
   sh.uniforms.uOmbre = OMBRE_U; sh.uniforms.uOmbreK = { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) };
   sh.vertexShader = 'uniform sampler2D uOmbre; uniform vec4 uOmbreK; varying float vSoleil;\n' + sh.vertexShader.replace('#include <project_vertex>', `{ vec2 gs = vec2( transformed.x, -transformed.z ) + uOmbreK.zw * max( transformed.y, 0.0 );
-	vSoleil = 1.0 - texture2D( uOmbre, vec2( 0.5 + gs.x * uOmbreK.x, 0.5 - gs.y * uOmbreK.y ) ).r; }
+	vSoleil = 1.0 - texture2D( uOmbre, vec2( 0.5 + gs.x * uOmbreK.x, 0.5 - gs.y * uOmbreK.y ) ).r;${ombrePlateau('transformed', 'vSoleil')} }
 #include <project_vertex>`);
   if (!sh.vertexShader.includes('vSoleil = 1.0')) throw new Error('people : ombre reçue');
 }
@@ -168,7 +168,7 @@ void main() {
 	transformed = ( skM * vec4( transformed, 1.0 ) ).xyz;
 	vec3 wn = normalize( mat3( instanceMatrix ) * mat3( skM ) * normal ), wp = ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz;
 	vec2 gs = vec2( wp.x, -wp.z ) + uOmbreK.zw * max( wp.y, 0.0 );
-	float soleil = 1.0 - texture2D( uOmbre, vec2( 0.5 + gs.x * uOmbreK.x, 0.5 - gs.y * uOmbreK.y ) ).r;
+	float soleil = 1.0 - texture2D( uOmbre, vec2( 0.5 + gs.x * uOmbreK.x, 0.5 - gs.y * uOmbreK.y ) ).r;${ombrePlateau('wp', 'soleil')}
 	vec3 alb = aCouleur * aCouleur * ( aCouleur * 0.305306011 + 0.682171111 ) + aCouleur * 0.012522878;
 	float lumT = dot( alb, vec3( 0.2126, 0.7152, 0.0722 ) ) + 1e-4;
 	// le motif voyage avec la ligne des os (aRow.y) : un attribut de plus dépassait les 16 que WebGL garantit (le programme ne se liait plus)

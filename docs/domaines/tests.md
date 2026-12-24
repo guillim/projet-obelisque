@@ -15,6 +15,7 @@ One command runs the checks and prints a short summary with each step's time (lo
 
 - **Keeping the quick tier quick (T161, 24 Dec).** Never make a test wait for a duration: wait for an event (a ping and pong proves the server has handled what was sent), move the server's clock (`horloge-serveur.mjs`: a jump, which also runs the server's repeated timers when `HORLOGE_TOURS` is set, or `fige` to freeze it against rate limits), or fake the page's timers (`lien-page.test.mjs`). The timeouts of `vitest.config.ts` (60 s a test) only stop a hang. In a hot loop, call `expect` only when the condition is false (`if (!(x > 3)) expect(x).toBeGreaterThan(3)`, which keeps the message and catches NaN) or judge the worst value once: one `expect` per drone and per instant cost 11 s of 12. `vitest.config.ts` runs one worker per core and starts the longest files first (list `LONGS`: add a new file of more than about 8 s).
 - **A test whose cost is computing gets its own limit (B480, 24 Dec).** `alloc-nuit` passed 60 s and turned PRs red when other tests shared the cores (20 s alone): 180 s for that file, assertions unchanged. The common limit stays at 60 s.
+- **Declare what a test imports (24 Dec).** `relais-prise.test.ts` and `lien-outils.mjs` import `esbuild`, which only came along with Vite 6; Vite 8 no longer brings it, and Dependabot's PR #78 went red. It is now in the client's `devDependencies`.
 
 ## Scripts common to every domain
 

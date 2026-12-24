@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { CAISSE_MARGE, ombrePortee, TACHE, taches } from './contact';
 import { OMBRE_CENTRE, OMBRE_DEMI, SH } from './soleil';
+import { OMBRE_U } from './decor/sol-texture';
 import { buildF1 } from './cars-f1';
 import { buildBequille, buildMoto, buildPilote } from './cars-moto';
 import { C_ALU, C_CHROME, detailsHD, feuxProches, barresLoin, garnituresCommunes, wheelHD } from './cars-hd';
@@ -644,6 +645,66 @@ function parSommet<M extends THREE.MeshStandardMaterial>(m: M, tourne: boolean):
   m.customProgramCacheKey = () => 't47|' + tourne; return m;
 }
 
+// T200 (B172) — une voiture dans une ombre cuite du sol n'est plus éclairée comme au soleil. Comme les personnes (`ombreRecue`,
+// personnages/materiaux.ts), chaque sommet lit une fois leur copie de la couche d'ombre cuite (`OMBRE_U`), au point du sol que
+// le même rayon de soleil atteint, et `vSoleil` (0 à l'ombre, 1 au soleil) coupe la lumière directe du pixel : diffus et éclat
+// de Three.js (par `RE_Direct`, redirigé comme le fait le sol), et l'éclat net du vernis. L'ambiance et le reflet du ciel
+// restent : c'est ce que garde aussi le sol à l'ombre. La valeur ne dépend que du point du monde : les quatre niveaux d'une même
+// voiture lisent la même chose, rien ne saute à une bascule, et le bord d'une ombre traverse la caisse en dégradé (interpolé
+// entre sommets, aucun seuil). Trois gardes, en rampes et non en marches :
+//  - hors de la place la couche n'existe pas (la lecture rendrait son dernier texel, étiré à l'infini) : plein soleil, joint
+//    sur `OMBRE_BORD` mètres en deçà du bord ;
+//  - en l'air (looping, chute), l'ombre du sol ne vaut plus : elle s'efface entre `OMBRE_AIR` m de hauteur du sommet (au sol,
+//    le plus haut sommet d'un véhicule, pilote et moto cabrée compris, est en dessous).
+//  - une voiture garée a sa propre ombre cuite dans la couche (T172) : lue telle quelle, toute sa caisse y tomberait. Elle lit
+//    donc le sol là où le rayon venu du soleil entre sous elle : chaque sommet recule vers le soleil jusqu'à sortir de la boîte
+//    `GAREE_BOITE` (demi-longueur, demi-largeur ; elle couvre les deux modèles de `GAREE_OMBRE`) élargie de `GAREE_MARGE` de
+//    chaque côté (le flou de la couche, compté en travers du bord et non le long du rayon). L'ombre des arbres et des immeubles lui arrive ainsi comme aux autres, la sienne non. Elle se reconnaît sans
+//    attribut : sa matrice d'instance, et celle de ses roues, est étirée de `GAREE_ECH` en hauteur (3 mm au pavillon).
+// Limite, la même que pour les personnes : un sommet plus haut que ce qui porte l'ombre (le toit d'une voiture qui longe une
+// voiture garée ou une balustrade du côté du soleil) lit quand même cette ombre.
+// Un matériau par ligne de `buildFleet` : aucun programme de plus (la clé change pour tous ceux qui en partagent un), aucun
+// attribut (la position du monde vient de la matrice d'instance), une unité de texture du nuanceur de sommets.
+export const OMBRE_BORD = 2, OMBRE_AIR = [2.6, 4.2], GAREE_ECH = 1.002, GAREE_BOITE = [2.4, 1.0], GAREE_MARGE = 0.6;
+const OMBRE_K = { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) };
+const SOLEIL_SOL = [SH.dx / Math.hypot(SH.dx, SH.dy), SH.dy / Math.hypot(SH.dx, SH.dy)].map(v => v.toFixed(5));
+export function ombreCuite<M extends THREE.MeshStandardMaterial>(m: M): M {
+  const avant = m.onBeforeCompile, cle = m.customProgramCacheKey();
+  m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
+    const verni = sh.vertexShader.includes('varying vec2 vVernis;');
+    sh.uniforms.uOmbre = OMBRE_U; sh.uniforms.uOmbreK = OMBRE_K;
+    sh.vertexShader = 'uniform sampler2D uOmbre; uniform vec4 uOmbreK; varying float vSoleil;\n' + sh.vertexShader.replace('#include <project_vertex>', `{ vec4 pO = vec4( transformed, 1.0 );
+#ifdef USE_INSTANCING
+ pO = instanceMatrix * pO;
+#endif
+ vec3 P = ( modelMatrix * pO ).xyz;
+ float hs = max( P.y, 0.0 ), gx = P.x + uOmbreK.z * hs, gz = P.z - uOmbreK.w * hs;
+#ifdef USE_INSTANCING
+ if ( dot( instanceMatrix[ 1 ].xyz, instanceMatrix[ 1 ].xyz ) > ${((1 + GAREE_ECH * GAREE_ECH) / 2).toFixed(5)} ) {
+  float axx = instanceMatrix[ 0 ].x, axz = instanceMatrix[ 0 ].z, azx = instanceMatrix[ 2 ].x, azz = instanceMatrix[ 2 ].z, rx = pO.x - instanceMatrix[ 3 ].x, rz = pO.z - instanceMatrix[ 3 ].z;
+  float sx = ${SOLEIL_SOL[1]} * axz - ${SOLEIL_SOL[0]} * axx, sz = ${SOLEIL_SOL[1]} * azz - ${SOLEIL_SOL[0]} * azx, lx = rx * axx + rz * axz, lz = rx * azx + rz * azz;
+  sx = abs( sx ) < 0.001 ? 0.001 : sx; sz = abs( sz ) < 0.001 ? 0.001 : sz;
+  float recul = max( min( ( ${(GAREE_BOITE[0] + GAREE_MARGE).toFixed(2)} * sign( sx ) - lx ) / sx, ( ${(GAREE_BOITE[1] + GAREE_MARGE).toFixed(2)} * sign( sz ) - lz ) / sz ), 0.0 );
+  gx = P.x - ${SOLEIL_SOL[0]} * recul; gz = P.z + ${SOLEIL_SOL[1]} * recul;
+ }
+#endif
+ float ou = 0.5 + gx * uOmbreK.x, ov = 0.5 + gz * uOmbreK.y;
+ float dedans = clamp( ( 0.5 - abs( ou - 0.5 ) ) * ${(2 * WORLD.halfW / OMBRE_BORD).toFixed(2)}, 0.0, 1.0 ) * clamp( ( 0.5 - abs( ov - 0.5 ) ) * ${(2 * WORLD.halfH / OMBRE_BORD).toFixed(2)}, 0.0, 1.0 ) * clamp( ( ${OMBRE_AIR[1].toFixed(2)} - P.y ) * ${(1 / (OMBRE_AIR[1] - OMBRE_AIR[0])).toFixed(4)}, 0.0, 1.0 );
+ float sol = 1.0 - texture2D( uOmbre, vec2( ou, ov ) ).r * dedans;
+ vSoleil = sol;${verni ? '\n vVernis.y *= sol;' : ''} }
+#include <project_vertex>`);
+    // l'éclat du vernis : par sommet là où ses gains le sont déjà (niveaux d'une pièce), sinon une multiplication par pixel
+    const eclat = 'directionalLights[ 0 ].color * ( vs * ';
+    if (!verni && sh.fragmentShader.includes(eclat)) sh.fragmentShader = sh.fragmentShader.replace(eclat, 'directionalLights[ 0 ].color * ( vSoleil * vs * ');
+    sh.fragmentShader = 'varying float vSoleil;\n' + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
+void RE_Direct_Ombre( in IncidentLight lumiere, const in vec3 gP, const in vec3 gN, const in vec3 gV, const in vec3 gC, const in PhysicalMaterial matiere, inout ReflectedLight recue ) {
+	lumiere.color *= vSoleil; RE_Direct_Physical( lumiere, gP, gN, gV, gC, matiere, recue ); }
+#undef RE_Direct
+#define RE_Direct RE_Direct_Ombre`);
+    if (!sh.vertexShader.includes('vSoleil = sol;') || !sh.fragmentShader.includes('RE_Direct_Ombre')) throw new Error('voitures : ombre cuite'); };
+  m.customProgramCacheKey = () => 'ombre|' + cle; return m;
+}
+
 // ---------- Flotte : toutes les voitures, instanciées ----------
 
 export interface Fleet {
@@ -857,28 +918,28 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   // T38 — reflets du ciel. La couche de base de la peinture est celle d'avant T38 (teinte aussi saturée), identique aux trois
   // niveaux de détail : pas de saut de teinte à la bascule. Le vernis s'ajoute par-dessus (voir `vernis`).
   const env = scene.environment;
-  const paintMat = cabosse(vernis(new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: PAINT_METAL, roughness: PAINT_ROUGH }), null), 'tole', LUEUR);
+  const paintMat = ombreCuite(cabosse(vernis(new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: PAINT_METAL, roughness: PAINT_ROUGH }), null), 'tole', LUEUR));
   paintMat.name = 't38-peinture';
   // ombre portée pleine : la caisse est une coque ouverte sous le pavillon, ses faces arrière seules laissaient un trou dans l'ombre
   paintMat.shadowSide = THREE.DoubleSide;
   // Vitres : miroir teinté. Métal plein, la couleur de sommet est la réflectance de face (≈ 0,15) et Fresnel monte à 1 en incidence
   // rasante : le ciel et les nuages se lisent sur le vitrage, l'habitacle reste visible à travers (transparence par sommet).
-  const glassMat = cabosse(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, transparent: true, roughness: 0.04, metalness: 1, envMap: env, envMapIntensity: GLASS_ENV, depthWrite: false, side: THREE.DoubleSide }), 'vitre');
+  const glassMat = ombreCuite(cabosse(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, transparent: true, roughness: 0.04, metalness: 1, envMap: env, envMapIntensity: GLASS_ENV, depthWrite: false, side: THREE.DoubleSide }), 'vitre'));
   glassMat.name = 't38-vitres-voiture';
   // garnitures sans matière par sommet : pilote de la moto, et point de départ de la monoplace et de la moto
-  const trimMat = cabosse(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.1 }), 'garniture'); trimMat.name = 'garnitures-simples';
+  const trimMat = ombreCuite(cabosse(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.1 }), 'garniture')); trimMat.name = 'garnitures-simples';
   // roues du niveau proche : même matière par sommet et même rotation dans le shader que les roues détaillées (même programme)
-  const wheelMat = parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), true); wheelMat.name = 'voiture-roues';
-  const trimHDMat = cabosse(parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), false), 'garniture'); trimHDMat.name = 't47-garnitures';
+  const wheelMat = ombreCuite(parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), true)); wheelMat.name = 'voiture-roues';
+  const trimHDMat = ombreCuite(cabosse(parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), false), 'garniture')); trimHDMat.name = 't47-garnitures';
   // T112 (B133) : les garnitures du niveau proche ordinaire lisent la même matière par sommet (même programme que les détaillées) :
   // leur entourage de vitres, leurs barres de toit et leurs joncs sont le même chrome qu'au modèle détaillé
-  const trimProcheMat = cabosse(parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), false), 'garniture'); trimProcheMat.name = 'voiture-garnitures';
-  const wheelHDMat = parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), true); wheelHDMat.name = 't47-roues';
+  const trimProcheMat = ombreCuite(cabosse(parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), false), 'garniture')); trimProcheMat.name = 'voiture-garnitures';
+  const wheelHDMat = ombreCuite(parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), true)); wheelHDMat.name = 't47-roues';
   const cnt = [n, n, models.filter(m => m === 2).length, models.filter(m => m === 3).length];   // la monoplace et la moto ne changent jamais de place
   // capacité de n par modèle : le modèle d'une voiture peut changer en jeu (T21 : voiture prise à la circulation)
   const tour = (g: THREE.BufferGeometry, c: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(c * 3), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aTour', a); return a; };
   const lampMat = cabosse(maskedTint(new THREE.MeshBasicMaterial({ vertexColors: true }), `step(color.g * ${STOP_RAPPORT.toFixed(1)} + 0.02, color.r)`), 'feu');
-  const farMat = cabosse(vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: PAINT_ROUGH, metalness: PAINT_METAL }), MASQUE_LOIN), MASQUE_LOIN, VITRE_LOIN), 'loin', LUEUR);
+  const farMat = ombreCuite(cabosse(vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: PAINT_ROUGH, metalness: PAINT_METAL }), MASQUE_LOIN), MASQUE_LOIN, VITRE_LOIN), 'loin', LUEUR));
   const mk = (g: THREE.BufferGeometry, m: THREE.Material, c: number, shadow = false) => { const im = new THREE.InstancedMesh(g, m, Math.max(1, c)); im.frustumCulled = false; im.castShadow = shadow; im.count = 0; scene.add(im);
     // dégâts par instance ; le tampon n'est renvoyé au processeur graphique que lorsqu'une valeur change
     if (g.attributes.aPiece && m !== wheelMat && m !== wheelHDMat) { const b = new THREE.InstancedInterleavedBuffer(new Float32Array(Math.max(1, c) * 12), 12).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedInterleavedBuffer;
@@ -895,9 +956,9 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   // que les autres voitures (seuls des uniformes changent) ; les mêmes maillages, donc aucun appel de dessin de plus.
   const laque = <T extends THREE.MeshStandardMaterial>(m: T, rough: number, metal: number, gain: number): T => { m.roughness = rough; m.metalness = metal; m.envMap = env; m.envMapIntensity = gain; return m; };
   const f1 = M[2], moto = M[3];
-  f1.paint.material = laque(cabosse(vernis(new THREE.MeshStandardMaterial({ color: 0xffffff }), null), 'tole'), 0.07, 0.85, F1_ENV * 0.65); f1.paint.material.name = 'f1-laque'; f1.paint.material.shadowSide = THREE.DoubleSide;
-  f1.trim.material = laque(cabosse(new THREE.MeshStandardMaterial({ vertexColors: true }), 'garniture'), 0.2, 0.3, F1_ENV); f1.trim.material.name = 'f1-garnitures';
-  const farF1 = laque(cabosse(vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true }), MASQUE_LOIN), MASQUE_LOIN, VITRE_LOIN), 'loin'), 0.12, 0.8, F1_ENV * 0.65); farF1.name = 'f1-loin';
+  f1.paint.material = laque(ombreCuite(cabosse(vernis(new THREE.MeshStandardMaterial({ color: 0xffffff }), null), 'tole')), 0.07, 0.85, F1_ENV * 0.65); f1.paint.material.name = 'f1-laque'; f1.paint.material.shadowSide = THREE.DoubleSide;
+  f1.trim.material = laque(ombreCuite(cabosse(new THREE.MeshStandardMaterial({ vertexColors: true }), 'garniture')), 0.2, 0.3, F1_ENV); f1.trim.material.name = 'f1-garnitures';
+  const farF1 = laque(ombreCuite(cabosse(vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true }), MASQUE_LOIN), MASQUE_LOIN, VITRE_LOIN), 'loin')), 0.12, 0.8, F1_ENV * 0.65); farF1.name = 'f1-loin';
   f1.mid.material = f1.far.material = farF1;
   // la moto partage ces matériaux de course
   moto.paint.material = f1.paint.material; moto.trim.material = f1.trim.material; moto.mid.material = moto.far.material = farF1;
@@ -921,7 +982,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   const col = new THREE.Color(), brakeCol = new THREE.Color(4, 4, 4), off = new THREE.Color(1, 1, 1);
   const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), solM = new THREE.Matrix4(), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), eb = new THREE.Euler(0, 0, 0, 'ZYX'), up = new THREE.Vector3(0, 1, 0), axeZ = new THREE.Vector3(0, 0, 1), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   const frustum = new THREE.Frustum(), sphere = new THREE.Sphere(new THREE.Vector3(), 3.2), pv = new THREE.Matrix4(), order: { i: number; d: number }[] = [];
-  const sz = new THREE.Vector3(), echV = new THREE.Vector3();
+  const sz = new THREE.Vector3(), echV = new THREE.Vector3(), gareeV = new THREE.Vector3(1, GAREE_ECH, 1);   // garée : marque lue par `ombreCuite`
 
   let suivie = -1, figees = false;
   /** Voiture garée, ou prise dans la glace du monde de Noël (toutes, sauf le scooter qui tient la place de la moto) : mêmes niveaux de détail. */
@@ -960,7 +1021,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       // roue perdue (B140) : ce coin descend jusqu'à reposer sur le moyeu
       const bas = (w: number) => (c.roue === w ? sp.wr * (1 - moyeu(models[i])) : c.plat[w] ? PLAT : 0), sFR = bas(0), sFL = bas(1), sRR = bas(2), sRL = bas(3);
       const gp = ((gFR + gFL) - (gRR + gRL)) / 2 / (sp.axF - sp.axR) - ((sFR + sFL) - (sRR + sRL)) / 2 / (sp.axF - sp.axR), gr = ((gFL + gRL) - (gFR + gRR) - (sFL + sRL) + (sFR + sRR)) / 4 / w;
-      p.set(c.x, (gFR + gFL + gRR + gRL) / 4, -c.y); q.setFromAxisAngle(up, c.h); base.compose(p, q, c.ech < 1 ? echV.setScalar(c.ech) : one); solM.copy(base);   // solM : au sol, pour les ombres
+      p.set(c.x, (gFR + gFL + gRR + gRL) / 4, -c.y); q.setFromAxisAngle(up, c.h); base.compose(p, q, c.ech < 1 ? echV.setScalar(c.ech) : i >= stillFrom ? gareeV : one); solM.copy(base);   // solM : au sol, pour les ombres
       const boucle = c.oz !== 0 || c.op !== 0;   // dans le looping : hauteur, cabré, lacet dans le plan de la piste
       if (boucle) { p.set(0, c.oz, 0); q.setFromEuler(eb.set(0, c.ol, c.op)); base.multiply(tmp.compose(p, q, one)); }
       if (c.cab !== 0) { q.setFromAxisAngle(axeZ, c.cab); sz.set(c.cab > 0 ? sp.axR : sp.axF, sp.wr, 0); p.copy(sz).applyQuaternion(q).negate().add(sz); base.multiply(tmp.compose(p, q, one)); }
