@@ -4274,3 +4274,17 @@ Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites
 - **Second choc au sol** : le corps posé ne rejoint le nouveau cap qu'à 1 rad/s (`TOUR_SOL`), pire 1,24 rad/s mesuré avec l'horloge décalée (12,4 avec `TOUR`, essai vu en échec). Essai abandonné : garder le cap dans la simulation (`coteChute`) ; `contacts.test.ts` échouait (promeneur poussé par une voiture emporté de 13,4 et 15,2 m au lieu de 13 au plus).
 - **Mesure des corps au chargement** (`Couche.preparer`), sommets rangés par os en une passe : 0,49 à 0,59 ms par corps du paquet (node, Mac) ; la revue avait mesuré 6,5 à 9,4 ms en plein jeu.
 - **Planches** : `planches/T171/fin/homme.jpg`, `femme.jpg` (comptoir et file au départ, paquet chargé). Aucun test de rendu, temps d'image non mesuré, pas vu sur un iPhone.
+
+## T180 — zones chargeables au-delà de la place (pilote : rue Royale)
+
+**Phase A (24 déc.) : conception seule, aucun code de jeu, rien de mesuré.** Document : `docs/domaines/zones.md`. Relevé sur `origin/main` b5737758, lu dans le code :
+
+- Bornes : `WORLD.halfW` / `halfH` sur 113 lignes de 36 fichiers ; `STATICS` dans 25 fichiers ; `surfaceAt` 12, `groundAt` / `groundSmooth` 28, `LANES` 8.
+- Bornes de mouvement à rendre sensibles aux zones : `walker.ts` (l. 51), `car.ts` (l. 163 et 235), `contacts.ts` (l. 71), `escalade.ts` (l. 250 et 585) ; `peds.ts` (l. 73) à trier (corps du joueur ou promeneur seul). Le reste dimensionne les grilles propres à la place (`ambiance.ts`, `chemin.ts`, `pigeons.ts`, `balloon.ts`, `duo.ts`) et ne bouge pas.
+- Grille des objets fixes des marcheurs (`walker.ts`) : cases de 4 m sur la place + 40 m, reconstruite quand `STATICS` change de longueur ; à étendre à l'aire de jeu.
+- Précédents repris : solides posés et retirés en jeu (`shared/cube.ts`, `decor/nuit.ts`), construction par tranches de 4 ms (`preparerNuit`), paquet récupéré après le début du jeu avec Cache API (`hd.ts`).
+- Ouverture rue Royale : boîtes de chantier (±8,95 ; 170,8), îlot, deux lisses de 0,3 à 6,5 m à y = 170,3, bord du monde à 172. Files automatiques jusqu'à y = 302 (`LANE_END` 130), saut latéral ensuite.
+- Lointain de la rue : deux boîtes texturées de 280 × 24 m et une chaussée jusqu'à y = 472 (`decor/palais.ts`), combles `lointain-royale`, temple en (0, 546) de 43 × 104 m (`lointain.ts`).
+- Serveur : dix bornages de position sur `WORLD` dans `server/index.ts` ; instantané compact en entiers à longueur variable (aucune borne de portée).
+- `tools/map/data/concorde.osm` (téléchargement brut, hors Git) absent de la machine : l'extraction de la rue demandera le réseau.
+- `CLAUDE.md` : 29 999 octets après la ligne du tableau et celle des non-buts (limite 30 000).
