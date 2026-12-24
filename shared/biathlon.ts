@@ -5,33 +5,44 @@ import { N_PORTES, plaques, PORTE_DEMI, PORTE_R, PORTES, STAND, surTrace, TOUR_M
 
 /** Secondes ajoutées par plaque manquée, par porte manquée. */
 export const PENALITE = 10, RATEE = 5, BALLES = 5, COUCHE = 1, DEBOUT = 2;
-/** Rayon d'une plaque (m), hauteur de l'œil (m) et recharge de la carabine (s). */
-export const PLAQUE_R = { 1: 0.12, 2: 0.18 } as const, OEIL = { 1: 0.52, 2: 1.52 } as const, RECHARGE = 1;
+/** Rayon qui compte (m : couché, le petit point au centre ; debout, tout le disque), hauteur de l'œil (m) et recharge de la carabine (s). */
+export const PLAQUE_R = { 1: 0.1, 2: 0.18 } as const, OEIL = { 1: 0.52, 2: 1.52 } as const, RECHARGE = 0.4;
+/** Un appui donné pendant ces dernières secondes de recharge part dès que la carabine est prête ; plus tôt, c'est un doigt qui rebondit. */
+export const AVANCE = 0.25;
 export type Posture = 1 | 2;
 export interface Tir { on: boolean; p: Posture; az: number; el: number; t: number; cd: number; balles: number; touche: boolean[]; recul: number; fin: number }
 export const tir = (): Tir => ({ on: false, p: 2, az: 0, el: 0, t: 0, cd: 0, balles: 0, touche: [false, false, false, false, false], recul: 0, fin: 0 });
-export function epaule(w: Tir, p: Posture): void { Object.assign(w, tir()); w.on = true; w.p = p; w.balles = BALLES; const [a, e] = versPlaque(2, p); w.az = a + 0.011; w.el = e - 0.013; }
+export function epaule(w: Tir, p: Posture): void { Object.assign(w, tir()); w.on = true; w.p = p; w.balles = BALLES; const [a, e] = versPlaque(2, p); const l = p === 1 ? 0.5 : 1; w.az = a + 0.011 * l; w.el = e - 0.013 * l; }
 
 export const REPOS = 85, EFFORT = 178;
 /** Pouls (battements par minute) après dt secondes à l'effort e (0 à 1). */
 export function pouls(b: number, e: number, dt: number): number { const c = REPOS + (EFFORT - REPOS) * Math.max(0, Math.min(1, e)); return b + (c - b) * Math.min(1, dt / (c > b ? 7 : 9)); }
 /** Où la carabine s'écarte du point tenu (rad : à droite, en haut) : souffle lent, battement sec, tremblement. */
 export function flottement(t: number, b: number, p: Posture, dans: [number, number] = [0, 0]): [number, number] {
-  const k = (b - 60) / 118, a = (p === 1 ? 0.0025 : 0.0046) * (0.25 + 1.15 * k * k + 0.3 * k), s = 1.1 + 1.6 * k, ph = t * b / 60, c = ph - Math.floor(ph), choc = det.exp(-c * 9) * (p === 1 ? 0.6 : 1);
+  const k = (b - 60) / 118, a = (p === 1 ? 0.0011 : 0.0046) * (0.25 + 1.15 * k * k + 0.3 * k), s = 1.1 + 1.6 * k, ph = t * b / 60, c = ph - Math.floor(ph), choc = det.exp(-c * 9) * (p === 1 ? 0.6 : 1);
   dans[0] = a * (0.75 * det.sin(t * s) + 0.35 * det.sin(t * 2.7 * s + 1.3) + 0.25 * choc); dans[1] = a * (0.9 * det.sin(t * s * 1.37 + 0.6) + 0.25 * det.sin(t * 3.3 * s) + 0.8 * choc); return dans;
 }
 /** Direction de tir vers le centre de la plaque k, vue du poste du milieu (rad : à droite, en haut). */
 export function versPlaque(k: number, p: Posture): [number, number] {
   const [x, z] = plaques(2)[k], d = STAND.y1 - STAND.y0; return [det.atan2(x - STAND.x, d), det.atan2(z - OEIL[p], d)];
 }
+const AXES = { 1: [0, 1, 2, 3, 4].map(k => versPlaque(k, 1)), 2: [0, 1, 2, 3, 4].map(k => versPlaque(k, 2)) } as const;
+/** La plaque encore debout sous le point (a, e), à r mètres près ; −1 si aucune. */
+export function plaqueSous(w: Tir, a: number, e: number, r: number): number {
+  const d = STAND.y1 - STAND.y0; for (let k = 0; k < 5; k++) if (!w.touche[k] && det.hypot(a - AXES[w.p][k][0], e - AXES[w.p][k][1]) * d < r) return k;
+  return -1;
+}
+/** Couché, sur les coudes et la bretelle, la carabine se pose d'elle-même sur la plaque la plus proche (m), à ce rythme (par seconde). */
+const PRISE = 0.225, POSE = 2.4;
 /** Fait avancer la carabine d'un pas ; (dx, dy) : visée demandée (rad). */
 export function viser(w: Tir, dx: number, dy: number, dt: number): void {
-  w.t += dt; w.cd = Math.max(0, w.cd - dt); w.recul = Math.max(0, w.recul - dt * 2.2);
+  w.t += dt; w.cd = Math.max(0, w.cd - dt); w.recul = Math.max(0, w.recul - dt * 3.5);
   const m = 0.06; w.az = Math.max(-m, Math.min(m, w.az + dx)); w.el = Math.max(-m * 0.6, Math.min(m * 0.6, w.el + dy));
+  if (w.p === 1) { const k = plaqueSous(w, w.az, w.el, PRISE); if (k >= 0) { const q = Math.min(1, POSE * dt); w.az += (AXES[1][k][0] - w.az) * q; w.el += (AXES[1][k][1] - w.el) * q; } }
   if (w.balles === 0) w.fin += dt;
 }
 /** Point visé en cet instant (rad), flottement et recul compris. */
-export function mire(w: Tir, b: number, dans: [number, number] = [0, 0]): [number, number] { flottement(w.t, b, w.p, dans); dans[0] += w.az; dans[1] += w.el + w.recul * w.recul * 0.014; return dans; }
+export function mire(w: Tir, b: number, dans: [number, number] = [0, 0]): [number, number] { flottement(w.t, b, w.p, dans); dans[0] += w.az; dans[1] += w.el + w.recul * w.recul * (w.p === 1 ? 0.005 : 0.009); return dans; }
 /** Tire : rend la plaque touchée (0 à 4), −1 si aucune, −2 si la carabine n'est pas prête. */
 export function feu(w: Tir, b: number): number {
   if (!w.on || w.cd > 0 || w.balles <= 0) return -2;

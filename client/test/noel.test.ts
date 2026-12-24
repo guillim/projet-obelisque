@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { avancerGlisse, cap, elan, foulee, GLISSES, PATINS, SKIS, stepFoulee, taper, type Equip } from '@shared/glisse';
 import { cerclesNoel, CHALETS, depart, patineur, PORTE_DEMI, PORTES, RENNES, ATTELAGE, SAPIN, STAND, surTrace, TOUR_M, TRACE, traineau, TRAINEAU_T } from '@shared/noel';
-import { arrivee, auStand, BALLES, chemin, course, DECOMPTE, epaule, feu, finTir, flottement, manquees, partirCourse, PENALITE, penalites, PLAQUE_R, pouls, prochain, RATEE, REPOS, stepCourse, tir, versPlaque, viser } from '@shared/biathlon';
+import { arrivee, auStand, AVANCE, BALLES, chemin, course, DECOMPTE, epaule, feu, finTir, flottement, manquees, partirCourse, PENALITE, penalites, PLAQUE_R, plaqueSous, pouls, prochain, RATEE, RECHARGE, REPOS, stepCourse, tir, versPlaque, viser } from '@shared/biathlon';
 import { makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { CABINES, devantPorte, GIVREE, presPorte, SECRETE } from '@shared/passage';
 import { STATICS } from '@shared/world';
@@ -49,6 +49,15 @@ describe('biathlon', () => {
   it('bien visées, les cinq plaques tombent ; à côté, aucune', () => { for (const p of [1, 2] as const) { expect(manquees(vise(p, 90))).toBe(0); expect(manquees(vise(p, 90, PLAQUE_R[p] * 1.2 / 32))).toBe(5); } });
   it('essoufflé, la carabine bouge bien plus que reposé ; couché moins que debout', () => { const amp = (b: number, p: 1 | 2) => { let m = 0; for (let t = 0; t < 30; t += 0.02) m = Math.max(m, Math.hypot(...flottement(t, b, p))); return m * 32; };
     expect(amp(178, 2)).toBeGreaterThan(2 * amp(95, 2)); expect(amp(178, 1)).toBeLessThan(amp(178, 2)); expect(amp(95, 1)).toBeLessThan(PLAQUE_R[1]); expect(amp(178, 2)).toBeGreaterThan(PLAQUE_R[2]); expect(amp(178, 2)).toBeLessThan(0.6); });
+  it('couché, viser est bien plus facile que debout : amené près d\'une plaque et lâché, à tout pouls, presque chaque balle touche', () => {
+    const part = (p: 1 | 2, b: number) => { let ok = 0; for (let i = 0; i < 60; i++) { const w = tir(); epaule(w, p); w.t = i * 0.37; const k = i % 5, [a, e] = versPlaque(k, p), r = i * 2.4; w.az = a + Math.cos(r) * 0.18 / 32; w.el = e + Math.sin(r) * 0.18 / 32; for (let n = 0; n < 60; n++) viser(w, 0, 0, DT); if (feu(w, b) === k) ok++; } return ok / 60; };
+    expect(part(1, 95)).toBe(1); expect(part(1, 150)).toBeGreaterThan(0.95); expect(part(1, 178)).toBeGreaterThan(0.8); expect(part(2, 150)).toBeLessThan(0.6); });
+  it('couché, le pouce emmène la carabine d\'une plaque à la suivante ; une plaque tombée ne la retient plus', () => {
+    const w = tir(); epaule(w, 1); w.az = versPlaque(1, 1)[0]; w.el = versPlaque(1, 1)[1]; let n = 0; while (plaqueSous(w, w.az, w.el, 0.05) !== 2 && n++ < 300) viser(w, 0.02 * DT, 0, DT); expect(n).toBeLessThan(80);
+    w.touche[2] = true; const x = w.az; for (let i = 0; i < 30; i++) viser(w, 0, 0, DT); expect(w.az).toBe(x); });
+  it('la gâchette se reprend vite : cinq balles en moins de deux secondes, recul fini avant la suivante', () => {
+    const w = tir(); epaule(w, 2); let t = 0; while (w.balles) { if (feu(w, 90) !== -2) { expect(w.recul).toBe(1); } viser(w, 0, 0, DT); t += DT; if (w.cd === 0) expect(w.recul).toBe(0); } expect(t).toBeLessThan(2); expect(AVANCE).toBeLessThan(RECHARGE); });
+  it('la petite cible du couché est nettement plus petite que celle du debout', () => { expect(PLAQUE_R[1] / PLAQUE_R[2]).toBeLessThan(0.6); });
   it('le pouls monte à l\'effort et redescend au repos', () => { let b = REPOS; for (let i = 0; i < 60 * 30; i++) b = pouls(b, 1, DT); expect(b).toBeGreaterThan(170); for (let i = 0; i < 60 * 12; i++) b = pouls(b, 0, DT); expect(b).toBeLessThan(115); });
   const autour = (k: number, d: number, l = 0) => { const p = PORTES[k], c = Math.cos(p.h), n = Math.sin(p.h); return [p.x + c * d - n * l, p.y + n * d + c * l] as const; };
   const passe = (c: ReturnType<typeof course>, k: number, l = 0) => { stepCourse(c, ...autour(k, -0.6, l), 1); return stepCourse(c, ...autour(k, 0.6, l), 1); };
