@@ -79,7 +79,7 @@ const MASK_DIV = 3;                            // le masque est 3 fois moins dé
 const ASPHALT_SO: [number, number][] = [[-107, -9], [-36, -9], [-36, -58], [-44, -76], [-66, -98], [-107, -98]];
 const ASPHALT_MARINE: [number, number, number, number] = [-20, 60, 141, 149.5];
 const FOUNTAIN_RINGS = OSM_FOUNTAINS.map(([x, y, r]) => [x, y, r + 0.1] as const);
-const BIKE_LANES: [number, number, number, number][] = [[-55, 35, -23.2, -21.6], [-15, 16, 24.2, 25.8], [-90, -55, 18.6, 25.4]];
+export const BIKE_LANES: [number, number, number, number][] = [[-55, 35, -23.2, -21.6], [-15, 16, 24.2, 25.8], [-90, -55, 18.6, 25.4]];
 
 /** Hauteur (m) des objets renversables qui portent une tache d'ombre (T45, maillage `ombres-mobilier`). */
 export const PROP_H: Partial<Record<number, number>> = { [PK.POST]: 0.9, [PK.BORNE]: 0.9, [PK.MUSOIR]: 0.95 };
@@ -269,7 +269,7 @@ export function groundTextures(maxSize: number): Groundmaps {
     for (const [x, y] of [...EDGE_LAMPS, ...SCENERY_LAMPS]) { const gr = g.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), 1.3 * s);   // pied des candélabres : salissures
       gr.addColorStop(0, 'rgba(50,44,38,0.22)'); gr.addColorStop(1, 'rgba(50,44,38,0)'); g.fillStyle = gr; g.fillRect(X(x) - 1.3 * s, Y(y) - 1.3 * s, 2.6 * s, 2.6 * s); }
     // Marquages réels (T16 D-2) : passages piétons, lignes de voies, couloirs de bus, hachures, bandes podotactiles, fil d'eau
-    paintMarks(g, X, Y, s, BIKE_LANES);
+    paintMarks(g, X, Y, s);
     // Ligne de départ à damier (T159) : petites cases nettes, pleines, calées sur les texels (`casesDepart`). Les anciennes, de
     // 2,84 × 1,6 m, à 62 % et mouchetées d'usure, se lisaient comme des dalles sombres en travers du dallage (1,6 × 0,8 m).
     for (const [px, py, c, clair] of casesDepart(s, X(START_LINE.x0), X(START_LINE.x1), Y(START_LINE.y))) { g.fillStyle = clair ? DAMIER.clair : DAMIER.sombre; g.fillRect(px, py, c, c); }
