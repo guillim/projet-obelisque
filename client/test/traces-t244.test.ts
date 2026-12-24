@@ -12,7 +12,8 @@ function banc() {
   const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: '#include <begin_vertex>', fragmentShader: '#include <color_fragment>' }; (m.material as THREE.Material).onBeforeCompile(sh as never, null as never);
   const seg = () => { const o = []; for (let i = 0; i < g.instanceCount; i++) o.push([...D().slice(i * 14, i * 14 + 14)]); return o; };
   /** Opacité et place d'un coin, par les lignes du nuanceur. */
-  const coin = (s: number[], bout: number, bord: number) => { const [a, b] = [s.slice(0, 4), s.slice(4, 8)], P = bout ? b : a, h = s[8 + bout], op = s[10 + bout];
+  const coin = (s: number[], bout: number, bord: number) => { const [a, b] = [s.slice(0, 4), s.slice(4, 8)], P = bout ? b : a, op = s[10 + bout];
+    const h = new Function('sol', 'return ' + /bord_x, ([^,]*),/.exec(sh.vertexShader.replace(/vec3 transformed = vec3\( [^,]*,/, 'bord_x,'))![1])({ x: s[8 + bout], y: op }) as number;
     const ligne = /vGomme = vec2\( ([\s\S]*), position\.z \);/.exec(sh.vertexShader)![1];
     const alpha = new Function('sol', 'aD', 'uT', 'uTete', 'clamp', 'return ' + ligne)({ y: op }, { x: s[12], y: s[13] }, sh.uniforms.uT.value, sh.uniforms.uTete.value, (x: number, l: number, u: number) => Math.min(u, Math.max(l, x))) as number;
     return { alpha, x: P[0] + P[2] * bord * TRACE.demi, y: -(P[1] + P[3] * bord * TRACE.demi), h }; };
@@ -52,7 +53,7 @@ describe('T244, B450 : traces de gomme en jeu', () => {
   });
   it('sur les dalles : posée dessus et plus pâle ; une bordure coupe la trace', () => {
     const b = banc(); roule(b, 1000, 0.8, 60, -30); const s = b.seg(); expect(s.length).toBeGreaterThan(10);
-    for (const q of s) { expect(q[8]).toBeCloseTo(groundAt(q[0], -q[1]), 5); expect(Math.max(q[10], q[11])).toBeLessThanOrEqual(TRACE.dalles + 1e-6); expect(Math.abs(q[8] - q[9])).toBeLessThan(0.02); }
+    for (const q of s) { expect(q[8]).toBeCloseTo(groundAt(q[0], -q[1]), 5); expect(b.coin(q, 0, 0).h - groundAt(q[0], -q[1])).toBeCloseTo(0.03, 5); expect(Math.max(q[10], q[11])).toBeLessThanOrEqual(TRACE.dalles + 1e-6); expect(Math.abs(q[8] - q[9])).toBeLessThan(0.02); }
     // de la chaussée au trottoir est, de travers
     const c = banc(); let x = 20, t = 1000, marche = 0; for (; x < 60; x += 0.3) { t += DT * 1000; c.fx.car(0, { x, y: -30, h: 1.57, vx: 18, vy: 0 }, DT, t); c.fx.update(t); } const r = c.seg();
     for (const q of r) { expect(Math.abs(q[8] - q[9])).toBeLessThan(0.02); if (q[8] > 0.05) marche++; } expect(marche).toBeGreaterThan(0); expect(r.length - marche).toBeGreaterThan(0);

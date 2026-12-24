@@ -113,11 +113,11 @@ void main() {
   };
   /** La gomme suit les roues arrière (`avant` : place de la seule roue qui marque, pour une moto) ; `a` : son opacité ici, 0 pour finir. */
   const trace = (k: Suivi, x: number, y: number, ch: number, sh: number, avant: number, a: number, now: number) => {
-    const t = sec(now), n = avant ? 1 : 2, l = avant || -1.3, d0 = k.gomme;
+    const t = sec(now), n = avant ? 1 : 2, l = avant || -1.3;
     let loin = false;
-    for (let i = 0; i < n; i++) { const c = avant ? 0 : i ? -0.8 : 0.8, r = k.roues[i], d = hypot(x + ch * l - sh * c - r.x, y + sh * l + ch * c - r.y); if (d > TRACE.pas) loin = true; if (d > 3) k.gomme = 0; }
+    for (let i = 0; i < n; i++) { const c = avant ? 0 : i ? -0.8 : 0.8, r = k.roues[i], d = hypot(x + ch * l - sh * c - r.x, y + sh * l + ch * c - r.y); if (d > TRACE.pas) loin = true; }
     // un nouveau départ : on retient seulement où sont les roues
-    const neuf = d0 <= 0 || k.gomme <= 0; if (!neuf && !loin) return;
+    const neuf = k.gomme <= 0; if (!neuf && !loin) return;
     for (let i = 0; i < n; i++) {
       const c = avant ? 0 : i ? -0.8 : 0.8, r = k.roues[i], px = x + ch * l - sh * c, py = y + sh * l + ch * c, h = groundAt(px, py), dx = px - r.x, dy = py - r.y, d = hypot(dx, dy);
       if (neuf || d < 0.05) { r.x = px; r.y = py; r.nx = r.ny = 0; r.h = h; continue; }
