@@ -4,7 +4,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import net from 'node:net';
 import { PROTO, SERVEUR_PUBLIC } from '@shared/proto';
-import { connect, DELAIS, disconnect, net as lien, revenir } from '../src/net';
+import { connect, DELAIS, disconnect, net as lien, revenir, sampleRemotes } from '../src/net';
 import { banc, jusqua, libre, VraiWS } from './lien-outils.mjs';
 
 const b0 = banc('lien-page-test'), { serveur, phone } = b0;
@@ -48,6 +48,29 @@ describe('la page (net.ts) contre le serveur', { timeout: 90_000 }, () => {
     await avance(3000);
     await enLigne();
     expect([echecs, avis]).toEqual([[], []]);
+  });
+  it('instantanés compacts (T162) : l\'autre joueur est vu à sa place ; une trame fausse, et la page reprend la liaison en JSON', async () => {
+    const s = await serveur();
+    page(s.port);
+    connect(hello);
+    await enLigne();
+    const autre = await phone(s);
+    autre.send({ t: 'st', m: 0, x: 12.34, y: -56.78, h: 1.5, steer: 0 });
+    const vu = () => sampleRemotes(performance.now() + 1000).map(r => [r.x, r.y, r.h]);
+    let binaires = 0;
+    liaisons[0].on('message', (d, binaire) => { if (binaire) binaires++; });
+    expect(await jusqua(() => vu()[0]?.[0] === 12.34)).toBe(true);
+    expect(vu()).toEqual([[12.34, -56.78, 1.5]]);
+    expect(binaires).toBeGreaterThan(0);
+    liaisons[0].emit('message', Uint8Array.of(1, 0, 200).buffer, true);
+    expect([lien.online, avis]).toEqual([false, ['perdu']]);
+    await avance(3300);
+    await enLigne();
+    let apres = 0, textes = 0;
+    liaisons[1].on('message', (d, binaire) => { if (binaire) apres++; else if (String(d).startsWith('{"t":"s"')) textes++; });
+    autre.send({ t: 'st', m: 0, x: 13, y: -56, h: 1.5, steer: 0 });
+    expect(await jusqua(() => textes > 2 && vu()[0]?.[0] === 13)).toBe(true);
+    expect(apres).toBe(0);
   });
   it('SIGTERM puis redémarrage : « perdu », puis la page revient d\'elle-même', async () => {
     const s = await serveur();
