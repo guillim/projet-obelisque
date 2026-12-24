@@ -67,9 +67,11 @@ vec3 motifTeinte( vec3 base, vec3 deux, vec2 part ) { return mix( base, deux, pa
 
 /** Tenue du joueur : couleurs fixes (lumière linéaire) et coupe (m), les mêmes nombres dans `TENUE_GLSL`. `ourlet` : bas du
  * haut sous l'épaule quand le modèle n'a pas de corps de foule où le mesurer ; `bras` : épaule → poignet, même cas. */
-export const TENUE = { nuit: [0.024, 0.026, 0.033], blanc: [0.80, 0.80, 0.78], ourlet: -0.44, bras: 0.52, maillot: 0.022, cote: 0.05, poignet: 0.07, disque: 0.095, dos: -0.165, semelle: 0.028 } as const;
-// Tenue du joueur (code 7), matériau proche seulement (un joueur n'a ni corps de foule ni silhouette) : blouson sombre à manches
-// longues de la couleur du joueur, disque de cette couleur dans le dos, bords-côtes sombres à liseré (ourlet, poignets),
+export const TENUE = { nuit: [0.024, 0.026, 0.033], blanc: [0.80, 0.80, 0.78], ourlet: -0.44, bras: 0.52, maillot: 0.022, cote: 0.05, poignet: 0.07, disque: 0.095, dos: -0.165, ecusson: [-0.078, -0.1, 0.034], semelle: 0.028 } as const;
+// Tenue du joueur (code 7 du paquet, drapeau `vRepos.w` des profils de secours : `rendu.ts`, T224) ; un joueur n'a ni corps de foule
+// ni silhouette. Blouson sombre à manches
+// longues de la couleur du joueur, disque de cette couleur dans le dos, écusson rond sur la poitrine à gauche (le même disque,
+// déplacé et réduit devant : z, y sous l'épaule, rayon), bords-côtes sombres à liseré (ourlet, poignets),
 // fermeture devant, maillot blanc qui dépasse sous l'ourlet. Pas de liseré au col (T164) : une ligne à hauteur constante court
 // sur le dessus des épaules et du dos, presque horizontal, où quelques millimètres de pli la coupent en points et en pâtés ;
 // ourlet et poignets coupent leur surface en travers, leur liseré reste un trait. La manche couvre la peau du bras jusqu'au poignet : sur un modèle
@@ -86,7 +88,8 @@ vec3 tenueJoueur( vec3 p, vec3 C, vec2 corps, vec3 coupe, float px, inout float 
 	if ( couvre > poids ) pli = pliPeau;
 	poids = max( poids, couvre ); peau *= 1.0 - couvre;
 	vec3 nuit = ${v3(TENUE.nuit)};
-	float disque = step( p.x, 0.0 ) * buste * ( 1.0 - smoothstep( ${n(TENUE.disque)} - px, ${n(TENUE.disque)} + px, length( vec2( p.z, dy - ( ${n(TENUE.dos)} ) ) ) ) );
+	vec3 rond = p.x > 0.0 ? ${v3(TENUE.ecusson)} : ${v3([0, TENUE.dos, TENUE.disque])};
+	float disque = buste * ( 1.0 - smoothstep( rond.z - px, rond.z + px, length( vec2( p.z, dy ) - rond.xy ) ) );
 	vec3 col = mix( nuit, C, max( manche, disque ) );
 	float ho = dy - coupe.z - ${n(TENUE.maillot)}, cote = buste * step( 0.0, ho ) * ( 1.0 - smoothstep( ${n(TENUE.cote)} - px, ${n(TENUE.cote)} + px, ho ) );
 	float tp = t - ( coupe.x - ${n(TENUE.poignet)} ), poignet = manche * smoothstep( -px, px, tp );
@@ -155,6 +158,13 @@ export function basDuHaut(g: THREE.BufferGeometry, corps: THREE.Vector2): number
   const P = g.attributes.position, K = g.attributes.aClasse, ix = g.index!; let y = Infinity;
   for (let t = 0; t < ix.count; t += 3) { if (K.getX(ix.getX(t + 2)) !== 1) continue; for (let k = 0; k < 3; k++) { const s = ix.getX(t + k); if (Math.abs(P.getZ(s)) < corps.x - 0.03) y = Math.min(y, P.getY(s)); } }
   return y === Infinity ? TENUE.ourlet : y - corps.y;
+}
+/** Coupe de la tenue sur un profil de secours, d'après son épaule `e` et sa main `m` au repos : couture et épaule, longueur de la manche dans le plan où `tenueJoueur` la mesure
+ *  (l'avant-bras y est fléchi vers l'avant), bas du haut lu sur les sommets marqués (`sm`, deux drapeaux par sommet : court, long). */
+export function coupeSecours(e: THREE.Vector3, m: THREE.Vector3, pos: ArrayLike<number>, sm: ArrayLike<number>, long: boolean): { corps: THREE.Vector2; coupe: THREE.Vector3 } {
+  const corps = corpsMotif(e); let y = Infinity;
+  for (let i = 0; i < sm.length / 2; i++) if (sm[i * 2 + (long ? 1 : 0)] > 0.5 && Math.abs(pos[i * 3 + 2]) < corps.x - 0.03) y = Math.min(y, pos[i * 3 + 1]);
+  return { corps, coupe: new THREE.Vector3((Math.abs(m.z) - corps.x - m.y + e.y) * Math.SQRT1_2, 1, y - corps.y) };
 }
 export function mesurerMotif(rang: number, loin: THREE.BufferGeometry, corps: THREE.Vector2): THREE.Vector3 {
   coupeTenue(rang).z = basDuHaut(loin, corps);
