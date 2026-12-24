@@ -35,24 +35,35 @@ export function feuSurCorps(sh: { uniforms: Record<string, THREE.IUniform>; vert
   if (!sh.vertexShader.includes('vFeu = feuRecu(') || !sh.fragmentShader.includes('( vFeu )')) throw new Error('feux : nuanceur');
 }
 
-// ---- côté processeur : les places des feux ----
-interface Place { cle: number; x: number; y: number; z: number; k: number; vu: number }
-const PLACES: Place[] = Array.from({ length: FEUX_N }, () => ({ cle: NaN, x: 0, y: 0, z: 0, k: 0, vu: -1 }));
+// ---- côté processeur : les épaves qui brûlent, et les FEUX_N qui éclairent ----
+/** Épaves suivies (toutes les voitures du jeu) ; m : avance qu'une épave déjà allumée garde sur une plus proche ; s : fondu. */
+const SUIVIS_N = 32, AVANCE = 2, FONDU_S = 0.5;
+interface Feu { cle: number; x: number; y: number; z: number; d: number; k: number; vu: number }
+const SUIVIS: Feu[] = Array.from({ length: SUIVIS_N }, () => ({ cle: NaN, x: 0, y: 0, z: 0, d: 0, k: 0, vu: -1 }));
 let tPrec = NaN;
-/** L'épave `cle` brûle, foyer en (x, y) du jeu à la hauteur z (monde), à la seconde t. Sans place libre, elle n'éclaire pas encore. */
-export function feuVivant(cle: number, x: number, y: number, z: number, t: number): void {
-  let libre: Place | null = null;
-  for (let i = 0; i < FEUX_N; i++) { const p = PLACES[i]; if (p.cle === cle) { libre = p; break; } if (p.k <= 0 && !libre) libre = p; }
-  if (!libre) return;
-  libre.cle = cle; libre.x = x; libre.y = z; libre.z = -y; libre.vu = t;
+const vif = (f: Feu, t: number): boolean => f.cle === f.cle && f.vu >= t - 0.15;
+/** L'épave `cle` brûle à d mètres du joueur, foyer en (x, y) du jeu à la hauteur z (monde), à la seconde t. */
+export function feuVivant(cle: number, x: number, y: number, z: number, d: number, t: number): void {
+  let f: Feu | null = null;
+  for (let i = 0; i < SUIVIS_N; i++) { const p = SUIVIS[i]; if (p.cle === cle) { f = p; break; } if (!f && p.k <= 0 && !vif(p, t)) f = p; }
+  if (!f) return;
+  f.cle = cle; f.x = x; f.y = z; f.z = -y; f.d = d; f.vu = t;
 }
-/** À chaque image : un feu monte en une demi-seconde, s'éteint aussi vite quand son épave n'est plus là, et vacille. */
+/** À chaque image : les FEUX_N épaves les plus proches du joueur éclairent. Un feu monte en FONDU_S s, s'éteint aussi vite quand son
+ *  épave n'est plus là ou que d'autres sont plus proches, et ne cède sa place qu'une fois éteint : jamais de saut. Il vacille. */
 export function feuxImage(t: number): void {
-  const dt = Math.min(0.1, Math.max(0, t - tPrec)) || 0; if (t < tPrec - 0.5) for (let i = 0; i < FEUX_N; i++) { PLACES[i].k = 0; PLACES[i].cle = NaN; } tPrec = t;
-  let n = 0;
-  for (let i = 0; i < FEUX_N; i++) {
-    const p = PLACES[i], vif = p.vu >= t - 0.15 && p.cle === p.cle; p.k = Math.min(1, Math.max(0, p.k + (vif ? 2 : -2) * dt)); if (!vif && p.k <= 0) { p.cle = NaN; continue; }
-    if (p.k > 0) FEUX.uFeux.value[n++].set(p.x, p.y, p.z, FEUX_FORCE * p.k * vacille(t));
+  const dt = Math.min(0.1, Math.max(0, t - tPrec)) || 0; if (t < tPrec - 0.5) for (let i = 0; i < SUIVIS_N; i++) { SUIVIS[i].k = 0; SUIVIS[i].cle = NaN; } tPrec = t;
+  let n = 0, allumes = 0;
+  for (let i = 0; i < SUIVIS_N; i++) if (SUIVIS[i].k > 0) allumes++;
+  for (let i = 0; i < SUIVIS_N; i++) {
+    const f = SUIVIS[i]; let voulu = vif(f, t);
+    if (voulu) {
+      const d = f.d - (f.k > 0 ? AVANCE : 0); let devant = 0;
+      for (let j = 0; j < SUIVIS_N; j++) { const g = SUIVIS[j]; if (j === i || !vif(g, t)) continue; const e = g.d - (g.k > 0 ? AVANCE : 0); if (e < d || (e === d && j < i)) devant++; }
+      voulu = devant < FEUX_N; if (voulu && f.k <= 0 && ++allumes > FEUX_N) voulu = false;
+    }
+    f.k = Math.min(1, Math.max(0, f.k + (voulu ? dt : -dt) / FONDU_S));
+    if (f.k > 0) FEUX.uFeux.value[n++].set(f.x, f.y, f.z, FEUX_FORCE * f.k * vacille(t));
   }
   FEUX.uFeuxN.value = n;
 }

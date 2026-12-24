@@ -25,6 +25,11 @@ describe('ficelle penchée contre la dérive (B295)', () => {
     const avant = Array.from(im.instanceMatrix.array); fx.begin(); fx.hold(a, 0, 2, t); fx.hold(6 - a, 0.5, 2, t); fx.end(t); expect(Array.from(im.instanceMatrix.array)).toEqual(avant);
     fx.begin(); fx.hold(40, 40, 2, t); fx.end(t); expect(Math.abs(axe(0).x)).toBeLessThan(0.06);
   });
+  it('deux mains à 30 cm l\'une de l\'autre : chaque ballon garde le sien, aucun ne penche ni ne tremble', () => {
+    const { fx, axe } = banc(); let t = 1000, av = [axe(0), axe(1)], saut = 0; const pente: number[][] = [[], []];
+    for (let k = 0; k < 600; k++) { t += 1000 / 60; fx.begin(); fx.hold(0, 0, 2, t); fx.hold(0.3, 0, 2, t); fx.end(t); const a = [axe(0), axe(1)]; if (k) for (const i of [0, 1]) saut = Math.max(saut, Math.hypot(a[i].x - av[i].x, a[i].y - av[i].y)); a.forEach((q, i) => pente[i].push(q.x)); av = a; }
+    expect(saut).toBeLessThan(0.003); for (const p of pente) expect(Math.abs(lisse(p))).toBeLessThan(0.02);
+  });
   it('lâché, il part de la même pente et se redresse ; pas de saut au moment du lâcher', () => {
     const { fx, axe } = banc(); let t = 1000, x = 0; for (let k = 0; k < 240; k++) { t += 1000 / 60; x += 1.7 / 60; fx.begin(); fx.hold(x, 0, 3, t); fx.end(t); }
     let av = axe(0), saut = 0; fx.release(x, 0, 3, t); const fin: number[] = [];

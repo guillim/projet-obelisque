@@ -32,6 +32,17 @@ describe('blouson du joueur sur les profils de secours (B384)', () => {
     const j = lus.filter(v => v[0] < -0.5), p = lus.filter(v => v[0] >= 0); expect(j.length).toBeGreaterThan(0); expect(p.length).toBeGreaterThan(0);
     for (const v of j) { expect(-1 - v[0]).toBeCloseTo(C.r, 5); expect(v[1]).toBeCloseTo(C.g, 5); } for (const v of p) expect(v[0]).toBeCloseTo(C.r, 5);
   });
+  it('le nuanceur, exécuté, rend au joueur sa couleur et au passant la sienne ; lèvres satinées et peau du visage reconnues, rien hors du visage', () => {
+    const sh = compose(corps().map(o => o.material as THREE.Material).find(m => compose(m).fragmentShader.includes('uFace'))!), C = new THREE.Color(0xe0a52a);
+    const l = /vRepos = vec4\( position, ([^;]+) \); vShirt = vec3\( ([^;]+), aShirt\.gb \);/.exec(sh.vertexShader)!, f = new Function('aShirt', 'step', 'mix', `const w = ${l[1]}, vRepos = { w }; return [w, ${l[2]}];`) as (...a: unknown[]) => number[];
+    const lu = (r: number) => f({ r }, (e: number, x: number) => x < e ? 0 : 1, (a: number, b: number, t: number) => a + (b - a) * t);
+    for (const r of [C.r, 0, 1, 0.3]) { expect(lu(-1 - r)[0]).toBe(1); expect(lu(-1 - r)[1]).toBeCloseTo(r, 6); expect(lu(r)).toEqual([0, r]); }
+    // bloc du visage : (rugosité, peau) selon la place dans la carte du visage
+    const b0 = /if \( vFw > 0\.0 \) \{[\s\S]+?length\( \( vUv2 - vec2\( ([\d.]+), ([\d.]+) \) \) \/ vec2\( ([\d.]+), ([\d.]+) \) \);\s*([\s\S]+?)\}/.exec(sh.fragmentShader)!, [cx, cy, rx, ry] = b0.slice(1, 5).map(Number);
+    const visage = (u: number, v: number, vFw: number): number[] => { const cond = /if \( (vFw > 0\.0) \)/.exec(sh.fragmentShader)![1], ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      return new Function('vFw', 'lo', 'smoothstep', 'mix', `let roughnessFactor = 0.74, gSkin = 0; if (${cond}) { ${b0[5]} } return [roughnessFactor, gSkin];`)(vFw, Math.hypot((u - cx) / rx, (v - cy) / ry), ss, (a: number, b: number, t: number) => a + (b - a) * t) as number[]; };
+    expect(visage(0.5, 0.25, 1)).toEqual([0.42, 0]); expect(visage(0.5, 0.6, 1)).toEqual([0.74, 1]); expect(visage(0.5, 0.25, 0)).toEqual([0.74, 0]);
+  });
 });
 
 describe('écusson sur la poitrine (B384)', () => {
