@@ -207,6 +207,9 @@ function voute(m: Maille, cx: number, cy: number, len: number, rad: number, rot:
 /** Immeuble ou îlot : murs à fenêtres, mansarde de zinc, dessus à plat, souches de cheminées.
  *  `croupe` : mansarde sur les quatre côtés (îlot entier) ; sinon pignons aveugles sur les petits côtés (immeuble entre mitoyens),
  *  réduits à leur partie haute, la seule qui dépasse du voisin, sauf en bout de rang (`bout` : -1 côté x local négatif, 1 positif). */
+/** (T255) Façades à fenêtres des immeubles lointains, relevées à la construction : [pied a, pied b (sens direct vu de dehors),
+ *  hauteur, répétitions de la tuile]. Lues par la nuit pour y allumer des fenêtres (`decor/fenetres-nuit.ts`). */
+export const FACADES_LOIN: [V3, V3, number, number][] = [];
 export function bloc(m: Maille, r: () => number, cx: number, cy: number, w: number, d: number, rot: number, h: number,
   o: { croupe?: boolean; toit?: V3; pierre?: V3; souches?: number; comble?: number; bout?: number } = {}): void {
   const P = repere(cx, cy, rot), hw = w / 2, hd = d / 2, ms = 2.2, rise = o.comble ?? 4.5, croupe = o.croupe ?? true, toit = o.toit ?? [1, 1, 1], pierre = o.pierre ?? PIERRES[Math.floor(r() * PIERRES.length)];
@@ -219,6 +222,7 @@ export function bloc(m: Maille, r: () => number, cx: number, cy: number, w: numb
       m.quad(P(a[0], a[1], h), P(b[0], b[1], h), P(ib[0], ib[1], ht), P(ia[0], ia[1], ht), BLANC, PIGNON);
     } else {
       m.quad(P(a[0], a[1], 0), P(b[0], b[1], 0), P(b[0], b[1], h), P(a[0], a[1], h), [u0, V_FAC[0], u0 + n, V_FAC[1]], pierre, 0.8, 1, true);
+      FACADES_LOIN.push([P(a[0], a[1], 0), P(b[0], b[1], 0), h, n]);
       m.quad(P(a[0], a[1], h), P(b[0], b[1], h), P(ib[0], ib[1], ht), P(ia[0], ia[1], ht), [u0, V_MAN[0], u0 + n, V_MAN[1]], toit);
     }
   }

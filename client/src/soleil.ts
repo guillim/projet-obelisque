@@ -137,7 +137,7 @@ const PIERRE_NEUTRE = { value: [1, 1, 1] };
 export const PIERRE_NUIT_REGLAGE = {
   relief: { haut: [0.3, 0.4, 1.0], pied: [1.16, 1.5, 0.62], h: 9 },
   mur: { haut: [0.16, 0.2, 0.6], pied: [1.0, 1.25, 0.5], h: 11 },
-  aiguille: { haut: [0.45, 0.6, 0.9], pied: [1.0, 1.7, 0.7], h: 34 },
+  aiguille: { haut: [0.1, 0.15, 0.42], pied: [1.05, 1.9, 1.75], h: 30 },
 } as const;
 export type ClassePierre = keyof typeof PIERRE_NUIT_REGLAGE;
 const classeNuit = (h: number) => ({ a: { value: [1, 1, 1] }, b: { value: [0, 0, 0, 1 / h] } });
