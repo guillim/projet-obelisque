@@ -239,7 +239,7 @@ const partir = async p => { await p.evaluate(() => document.getElementById('go')
   await p.evaluate(() => { window.__game.garde(false); window.__game.hd.sansGarde(true); });
   const t = await (await p.waitForFunction(() => { const n = x => performance.getEntriesByName(x).length; if (!n('obelisque:proches-envoi') || !window.__game) return false;
     const avant = !n('obelisque:pret'); document.getElementById('go').click(); const e = document.getElementById('charge');
-    return { avant, parti: window.__game.started(), indicateur: !!e && getComputedStyle(e).display !== 'none' }; }, null, { polling: 5, timeout: 120000 })).jsonValue();
+    return { avant, parti: window.__game.started(), indicateur: !!e && getComputedStyle(e).display !== 'none' && !e.classList.contains('fini') }; }, null, { polling: 5, timeout: 120000 })).jsonValue();
   await p.waitForFunction(() => window.__game.started(), null, { timeout: 30000 });
   const fini1 = await p.evaluate(() => { const e = document.getElementById('charge'); return !e || getComputedStyle(e).display === 'none'; });
   check('C9 toucher pendant le départ retenu : indicateur dans la tâche du toucher, puis le jeu part et l\'indicateur disparaît', t.avant && !t.parti && t.indicateur && fini1, JSON.stringify(t));

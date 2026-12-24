@@ -4575,3 +4575,10 @@ Branche `t196-sortie-sans-attente` (depuis T195, `origin/main` fusionné après 
 - Non lancés : `regression`, `multi`, suite complète, les autres parties de la sonde. `textures-hd.md` non lu en entier (un drapeau exporté dans `hd.ts`).
 - Journaux (hors dépôt) : `planches/T196/sonde-defaut-avant-apres.log`, `sonde-defaut-essai-ecarte.log`.
 - Retard des paquets tranché (24 déc., `zones.mjs --parts=defaut --debit=10`, passes alternées avec zone puis `?zones=0`, même page, 4 puis 5 paires) : arrivée des paquets avec la zone 11,7 11,3 10,6 20,8 11,0 12,3 22,3 35,3 11,8 s (médiane 11,8) ; sans zone 12,2 11,0 13,4 11,0 10,8 23,2 39,0 24,4 19,7 s (médiane 13,4). Des passes à 20 à 39 s arrivent sans zone : bruit de la machine partagée, aucun retard dû à la zone. Journal : `planches/T196/sonde-defaut-alternee-10mbit.log`.
+
+## T94 — suites de la relecture après fusion (24 déc., PR #76)
+
+- Fondu coupé (constat 2) : l'écran était retiré par une minuterie de 450 ms, alors que le fondu de 0,35 s ne part qu'après la première image affichée. Mesuré ici (page construite, rendu logiciel, 844 × 390, une passe) : minuterie comptée depuis cette image, retrait à une opacité de 0,57 ; retrait sur `transitionend`, opacités 1, 0,57, 0,2, 0, puis retrait. Minuterie de 2 s pour le cas sans fondu (animations réduites, essai unitaire seulement). Toucher pendant le fondu : l'écran revient, puis le jeu part. Aucune erreur de page.
+- `test/chargement.test.mjs`, 11 cas : règles de style des états (`.fini`, `.panne`, consigne en portrait) et fin du fondu ; trois mutations du code et trois du style, toutes rouges.
+- `test/proches.mjs` (C9) et `test/demarrage.mjs` : « indicateur affiché » exclut l'écran en train de s'effacer. Modifiés sans être lancés (tests de rendu, sans accord).
+- `CLAUDE.md` §2 : l'écran de chargement est dans la liste de ce qui n'a pas été vu sur un vrai téléphone.
