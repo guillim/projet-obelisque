@@ -18,9 +18,10 @@ import { duoFreeAt } from '@shared/duo';
 import { TAKE_IMMUNE, TAKE_RISE } from '@shared/takedown';
 import { AI_TAKE_R, makeTraffic } from '@shared/traffic';
 import { lanePoint, LANES } from '@shared/world';
+import { utiliser } from './verrou-dist.mjs';
 const SERVER = path.resolve(import.meta.dirname, '../../server'), sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const WebSocket = createRequire(path.join(SERVER, 'package.json'))('ws');   // celui du serveur : il sait envoyer un ping
-let port = 0, srv = null, saut = '';
+let port = 0, srv = null, saut = '', rendreDist = null;
 const freePort = () => new Promise(res => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 async function start() {
     srv = spawn('node', ['--import', path.resolve(import.meta.dirname, 'horloge-serveur.mjs'), 'dist/server.mjs'], { cwd: SERVER, env: { ...process.env, PORT: String(port), HORLOGE_SAUT: saut, MUET_MS: '1e12', ABSENT_MS: '1e12' }, stdio: ['ignore', 'pipe', 'inherit'] });
@@ -89,6 +90,7 @@ class Phone {
 const A = new Phone('Alice'), B = new Phone('Bob'), C = new Phone('  Chloé ');
 const all = [A, B, C];
 beforeAll(async () => {
+    rendreDist = utiliser();
     const b = spawnSync('npm', ['run', 'build'], { cwd: SERVER, encoding: 'utf8' });
     if (b.status !== 0)
         throw new Error('construction du serveur : ' + b.stderr);
@@ -104,7 +106,7 @@ beforeAll(async () => {
     await B.voit(C);
 });
 afterAll(async () => { for (const p of all)
-    p.ws?.close(); await stop(); if (saut)
+    p.ws?.close(); await stop(); rendreDist?.(); if (saut)
     fs.rmSync(path.dirname(saut), { recursive: true, force: true }); });
 describe('relais multijoueur (serveur réel, clients Node)', () => {
     it('3 joueurs connectés ; les pseudos tapés (accent compris) sont lus nettoyés sur les trois téléphones', async () => {
