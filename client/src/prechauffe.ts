@@ -37,24 +37,28 @@ export function prechauffer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, c
   return { programmes: i.programs?.length ?? 0, textures: i.memory.textures, geometries: i.memory.geometries, ms: performance.now() - t0 };
 }
 
-/** Petit indicateur de chargement (élément à part, au-dessus de l'écran d'accueil, même fond jaune que lui) : affiché si l'on touche « jouer » avant la fin du préchauffage. */
-export function indicateur(): { montrer(): void; cacher(): void } {
-  let e: HTMLDivElement | null = null;
+/**
+ * Écran de chargement (T94) : l'élément `#charge` est écrit dans la page (index.html) et peint dès ses premiers octets, bien avant ce
+ * script. Le même écran sert deux fois : pendant l'arrivée et le montage du jeu, puis si l'on touche « jouer » avant la fin du
+ * préchauffage (T34). Son animation est une transformation CSS (@keyframes), prise en charge par le compositeur hors du fil
+ * principal : elle continue pendant que celui-ci construit ou compile (non vérifié sur iPhone).
+ */
+export function indicateur(): { montrer(): void; cacher(): void; fondre(sansFondu: boolean): void } {
+  const e = document.getElementById('charge') as HTMLDivElement;
+  let retrait = 0;
+  e.ontransitionend = ev => { if (ev.target === e && e.className === 'fini') poser(false); };
+  const poser = (visible: boolean) => { clearTimeout(retrait); e.className = ''; e.style.display = visible ? '' : 'none'; };
   return {
-    montrer() {
-      if (!e) {
-        e = document.createElement('div'); e.id = 'charge'; e.setAttribute('role', 'status'); e.setAttribute('aria-live', 'polite');
-        e.style.cssText = 'position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(#f6d7a6,#eab683);color:var(--ink,#2a2233);font:700 18px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:.5px;touch-action:none';
-        const rond = document.createElement('div');
-        // animation CSS d'une transformation (règle @keyframes) : elle est prise en charge par le compositeur, hors du fil principal,
-        // et continue donc de tourner pendant que celui-ci compile (non vérifié sur iPhone)
-        const regle = document.createElement('style'); regle.textContent = '@keyframes charge-tour{to{transform:rotate(360deg)}}'; e.appendChild(regle);
-        rond.style.cssText = 'width:38px;height:38px;border-radius:50%;border:4px solid rgba(42,34,51,.18);border-top-color:currentColor;will-change:transform;animation:charge-tour .9s linear infinite';
-        const txt = document.createElement('div'); txt.textContent = 'Chargement de la place…';
-        e.append(rond, txt); document.body.appendChild(e);
-      }
-      e.style.display = 'flex';
+    montrer() { poser(true); },
+    cacher() { poser(false); },
+    /** Jeu monté : l'écran d'accueil, dessous sur le même fond, apparaît en fondu et reçoit les touchers tout de suite (`.fini`). */
+    fondre(sansFondu) {
+      e.dataset.ok = '1';
+      if (sansFondu) { poser(false); return; }
+      // retrait à la fin du fondu lui-même : il ne part qu'à la première image affichée, parfois bien après cet appel (fil principal
+      // occupé), et une minuterie courte le couperait. Celle de 2 s sert quand aucun fondu n'a lieu (animations réduites) : l'écran
+      // est alors déjà transparent et laisse passer les touchers
+      e.className = 'fini'; clearTimeout(retrait); retrait = window.setTimeout(() => poser(false), 2000);
     },
-    cacher() { if (e) e.style.display = 'none'; },
   };
 }

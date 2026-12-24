@@ -3,7 +3,7 @@ import { hypot } from '@shared/maths';
 import { render } from './rendu';
 import { imageDesZones } from './zones';
 import { F1_SLOT, MOTO_SLOT, SEND_HZ } from '@shared/proto';
-import { HD_N, hdActif, hdAttendFinesse, hdCouper, hdDemarrer, hdEtat, hdFini, hdTick } from '../hd';
+import { HD_N, hdActif, hdAttendFinesse, hdCouper, hdDemarrer, hdEnvoie, hdEtat, hdFini, hdTick } from '../hd';
 import { STAGE } from '@shared/concert';
 import { prochesAvance } from '../people';
 import { AMB_N } from '@shared/ambiance';
@@ -111,7 +111,7 @@ export function frame(now: number): void {
   }
   // T34 : rien n'est dessiné avant la fin du préchauffage (l'écran d'accueil couvre tout) : les constructions différées ne
   // partagent pas le fil avec des images que personne ne voit, et la toute première image est celle du préchauffage
-  if (started) imageDesZones(hdFini(), pixelRatio <= PR_MIN || hdAttendFinesse());   // T190 : une tranche du chantier d'une zone, s'il y en a un
+  if (started) imageDesZones(hdFini(), pixelRatio <= PR_MIN || hdAttendFinesse(), hdEnvoie());   // T190 : une tranche du chantier d'une zone, s'il y en a un
   if (pret || calib) render(started ? acc / DT : 1, dt);
   if (started) sonner(now);
   if (calib && calib.saut > 0) renderer.getContext().finish();   // calibrage : la file du GPU est vidée avant les images comptées
@@ -122,7 +122,9 @@ export function frame(now: number): void {
 // s'affiche, les constructions différées sont finies d'une traite et le jeu part dès que c'est prêt.
 export let pret = TEST, attente: (() => void) | null = null, chauffe: Chauffe | null = null, borne = 0, departs = 0;
 const charge = indicateur(), ATTENTE_MAX = 10000;   // ms : au-delà, le jeu part quand même
-/** Préchauffage en trois tâches (l'anneau de l'indicateur et la page respirent entre elles), puis calibrage de la finesse. */
+/** T94 : le jeu est monté, l'écran de chargement de la page laisse la place à l'accueil (tout de suite sur une page de test). */
+export const monteFini = (): void => charge.fondre(TEST);
+/** Préchauffage en trois tâches (la barre de l'écran de chargement et la page respirent entre elles), puis calibrage de la finesse. */
 export function chauffer(): void {
   if (pret) return;                                 // départ déjà donné (attente bornée)
   try {
