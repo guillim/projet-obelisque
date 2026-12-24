@@ -3,7 +3,7 @@ import * as det from './maths';
 import { bornerCorps } from './zones';
 import type { CarState } from './car';
 import type { Glisse } from './glisse';
-import { collideStatics, makeWalker, stepWalker, type WalkerConfig, type WalkerState } from './walker';
+import { collideStatics, horsVoitures, makeWalker, stepWalker, type WalkerConfig, type WalkerState } from './walker';
 import { PED_ZONES, pushFromProps, type Prop } from './world';
 import { stepStagger, type PunchCount } from './punch';
 import { RISE_RATE, TAKE_IMMUNE, TAKE_RISE } from './takedown';
@@ -160,8 +160,8 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
       if (!stepKnocked(p, dt)) { p.tx = Math.max(z[0], Math.min(z[1], s.x)); p.ty = Math.max(z[2], Math.min(z[3], s.y)); p.wait = TAKE_RISE; }   // immobile le temps du relevé
       continue;
     }
-    if (p.stag > 0) { stepStagger(p, NO_CARS, dt); continue; }                      // titube après un coup de poing
-    if (stepLunge(p, dt)) { collideStatics(s); continue; }                          // son propre geste : pas vers la cible, ou bloqué après un plaquage
+    if (p.stag > 0) { stepStagger(p, cars, dt); continue; }                         // titube après un coup : contre une carrosserie, il s'arrête (B494)
+    if (stepLunge(p, dt)) { collideStatics(s); horsVoitures(s, cars); continue; }   // son propre geste : pas vers la cible, ou bloqué après un plaquage
     if (p.tilt > 0) { depart(p); p.tilt = Math.max(0, p.tilt - RISE_RATE * dt); }                     // se relève
     const outside = s.x < z[0] - 0.5 || s.x > z[1] + 0.5 || s.y < z[2] - 0.5 || s.y > z[3] + 0.5;   // projeté sur la chaussée : il regagne sa zone
     let dx = p.tx - s.x, dy = p.ty - s.y; const d = det.hypot(dx, dy);
