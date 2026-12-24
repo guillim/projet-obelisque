@@ -27,7 +27,8 @@ describe('T251 — un fût entre la caméra et le joueur', () => {
   });
   it('reste entier à côté du joueur, derrière lui, loin de l\'axe, et contre lui', () => {
     expect(fut(0.6, 0)).toBe(0); expect(fut(0, -2)).toBe(0); expect(fut(-0.7, 0.2)).toBe(0);
-    expect(fut(1.5, 3)).toBe(0); expect(fut(1.6, 4.5)).toBe(0);
+    // T256 : le cône est plus large devant la caméra (un fût à 0,9 m de l'axe restait une barre pleine à 30 px du joueur)
+    expect(fut(2.3, 3)).toBe(0); expect(fut(2.3, 4.5)).toBe(0);
     // le joueur collé au fût (0,5 m devant lui) : le fût reste
     expect(fut(0, 0.5)).toBeLessThan(0.1);
   });
@@ -37,7 +38,7 @@ describe('T251 — un fût entre la caméra et le joueur', () => {
     for (const x of [0, 0.3, 0.6]) for (let z = -1; z < 7; z += 0.02) pire = Math.max(pire, Math.abs(fut(x, z + 0.02) - fut(x, z)));
     expect(pire).toBeLessThan(0.13);
     // et il passe bien par des valeurs intermédiaires (trame partielle)
-    expect(fut(0.75, 3)).toBeGreaterThan(0.05); expect(fut(0.75, 3)).toBeLessThan(0.95);
+    expect(fut(1.6, 3)).toBeGreaterThan(0.05); expect(fut(1.6, 3)).toBeLessThan(0.95);
   });
   it('ne s\'efface pas vu du ballon, ni couché, et la voiture a sa longueur', () => {
     expect(partEffacee({ x: 0, y: 13.9, z: 7 }, { x: 0, y: 10, z: 0 }, CORPS, { x: 0, z: 3 }, R, H)).toBe(0);
