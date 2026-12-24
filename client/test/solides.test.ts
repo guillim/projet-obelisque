@@ -122,7 +122,7 @@ describe('B33 : l’emprise des pavillons suit leur maillage tourné', () => {
     for (const v of [4, 12, 25]) essai(no, 11 / 48 * 2 * Math.PI, -3, v);
     expect(essais).toBeGreaterThan(500);
     expect(coinces).toEqual([]);
-  }, 120_000);
+  });
   it('escalade : un pavillon tourné ne se grimpe pas, on s’arrête à sa face ; la place libre suit le coin tourné', () => {
     const vide: Entour = { voitures: [], cars: [], props: [], gens: [] };
     for (const p of pavs) {

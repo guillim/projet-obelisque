@@ -144,7 +144,7 @@ describe('comportements des promeneurs : simulation inchangée (T59c)', () => {
   for (const seed of [0, 1, 2]) it(`graine ${seed}, ${S} s`, async () => {
     const got = await run(seed, S);
     expect(got).toEqual(GOLD[seed]);
-  }, 60_000);
+  });
   it('la simulation exerce chaque comportement', () => {
     for (const k of Object.keys(ACT) as (keyof typeof ACT)[]) expect(ACT[k], k).toBeGreaterThan(0);
   });

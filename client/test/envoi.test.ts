@@ -64,4 +64,4 @@ test('rendu des personnes : autant de lignes envoyées que de personnes dessiné
     expect([...vues].filter(x => !avant.has(x) && x.updateRanges.length > 0).length).toBeGreaterThan(0);
     expect(image([0])).toBe(1);
   } finally { proto.clearUpdateRanges = vider; }
-}, 30000);
+});

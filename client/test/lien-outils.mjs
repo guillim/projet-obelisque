@@ -31,15 +31,21 @@ export function banc(nom) {
     },
     fermer() { for (const q of phones) q.ws.close(); for (const s of serveurs) s.p.kill('SIGKILL'); phones = []; serveurs = []; },
     ranger() { b.fermer(); fs.rmSync(b.dir, { recursive: true, force: true }); },
+    // T223 (vu sur GitHub) : entre le port trouvé libre et l'écoute, un autre peut le prendre : un autre port est alors essayé
     async serveur(env = {}, port) {
-      port ??= await libre();
+      for (let essai = 1; ; essai++) {
+        try { return await b.lancer(env, port ?? await libre()); }
+        catch (e) { if (port !== undefined || essai >= 5 || !e.message.includes('EADDRINUSE')) throw e; }
+      }
+    },
+    async lancer(env, port) {
       const saut = path.join(b.dir, 'saut-' + port);
       const s = { port, sorti: null, journal: '' };
       s.p = spawn('node', ['--import', path.resolve(import.meta.dirname, 'horloge-serveur.mjs'), OUT], { env: { ...process.env, RENDER: '', CLIENT_DIST: b.dir, PORT: String(port), HORLOGE_SAUT: saut, HORLOGE_TOURS: '1', ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
       serveurs.push(s);
       s.p.stderr.on('data', d => { s.journal += d; });
       s.p.on('exit', (code, sig) => { s.sorti = code ?? sig; });
-      await new Promise((res, rej) => { s.p.stdout.on('data', d => { s.journal += d; if (String(d).includes('localhost')) res(); }); s.p.on('exit', c => rej(new Error('serveur arrêté ' + c + s.journal))); });
+      await new Promise((res, rej) => { s.p.stdout.on('data', d => { s.journal += d; if (String(d).includes('localhost')) res(); }); s.p.on('close', c => rej(new Error('serveur arrêté ' + c + s.journal))); });
       const ordre = async o => { fs.rmSync(saut + '.ok', { force: true }); fs.writeFileSync(saut, o); s.p.kill('SIGUSR2'); if (!await jusqua(() => fs.existsSync(saut + '.ok'))) throw new Error('horloge sans réponse'); };
       // au retour, l'horloge a avancé ET le serveur a fait un tour de ses minuteries (dont le balayage des muets)
       s.avance = ms => ordre(String(ms));
