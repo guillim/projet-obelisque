@@ -79,11 +79,11 @@ class Phone {
     }
     /** Rien de tel reçu pendant ms. */
     async none(f, ms = 300, from = this.log.length) { await sleep(ms); return !this.log.slice(from).some(f); }
-    /** Dernier instantané du serveur : la ligne du joueur id. */
     /** Le serveur a traité tout ce que ce téléphone a envoyé, et tout ce qu'il lui avait envoyé avant est arrivé. */
     traite() { return new Promise(r => { this.ws.once('pong', r); this.ws.once('close', r); this.ws.ping(); }); }
     /** Ce que ce téléphone voit de q une fois le dernier état de q traité, jamais un instantané parti avant. */
     async voit(q) { await q.traite(); await this.traite(); return this.seen(q.id); }
+    /** Prochain instantané reçu : la ligne du joueur id. Il peut être parti avant le dernier envoi d'un autre téléphone : passer par `voit`. */
     async seen(id, from = this.log.length) { const s = await this.wait(o => o.t === 's' && o.p.some((r) => r[0] === id), 1500, from); return s.p.find((r) => r[0] === id); }
 }
 const A = new Phone('Alice'), B = new Phone('Bob'), C = new Phone('  Chloé ');
@@ -101,7 +101,7 @@ beforeAll(async () => {
     A.at(-6, 20);
     B.at(-3, 20);
     C.at(0, 20);
-    await B.seen(C.id);
+    await B.voit(C);
 }, 30000);
 afterAll(async () => { for (const p of all)
     p.ws?.close(); await stop(); if (saut)
@@ -135,21 +135,20 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
     });
     it('position relayée telle quelle ; un saut isolé (téléportation) est ignoré', async () => {
         B.at(-3, 21);
-        expect((await C.seen(B.id)).slice(2, 4)).toEqual([-3, 21]);
+        expect((await C.voit(B)).slice(2, 4)).toEqual([-3, 21]);
         B.at(60, 100, {}, 1);
-        await sleep(100);
-        expect((await C.seen(B.id)).slice(2, 4)).toEqual([-3, 21]);
+        expect((await C.voit(B)).slice(2, 4)).toEqual([-3, 21]);
         B.at(-3, 20);
-        await C.seen(B.id);
+        await C.voit(B);
     });
     it('zones (T190) : position dans la rue Royale relayée telle quelle, hors de toute aire ramenée sur la place ; une voiture laissée libre dans la zone revient à sa place 60 s après le départ du dernier joueur de la zone, pas avant, et pas tant qu\'il y reste', async () => {
         // le serveur neuf se dit capable de zones dans son `welcome`, au même numéro de protocole : une page d'avant T190 ignore ce champ
         const w = A.log.find(o => o.t === 'welcome');
         expect([w.v, w.z]).toEqual([PROTO, ZONES_PROTO]);
         B.at(2, 300);
-        expect((await C.seen(B.id)).slice(2, 4)).toEqual([2, 300]);
+        expect((await C.voit(B)).slice(2, 4)).toEqual([2, 300]);
         B.at(40, 300);
-        expect((await C.seen(B.id)).slice(2, 4)).toEqual([40, 172]);
+        expect((await C.voit(B)).slice(2, 4)).toEqual([40, 172]);
         B.at(-3, 20);
         const [cx, cy] = CAR_SPAWNS[0], voiture = async () => (await C.wait(o => o.t === 's', 1500, C.mark())).c[0].slice(0, 2);
         A.at(cx + 2, cy);
@@ -171,7 +170,7 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         B.at(-90, 150);
         C.at(-88, 150);
         A.at(0, 168);
-        await C.seen(A.id);
+        await C.voit(A);
         await sleep(200);
         await jump(58000);
         await sleep(200);
@@ -183,7 +182,7 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         // Alice au coin elle aussi, mais Bob regarde la place de départ depuis 60 m : la voiture n'y apparaît pas sous ses yeux
         A.at(-92, 150);
         B.at(cx, cy + 60);
-        await C.seen(B.id);
+        await C.voit(B);
         await jump(1000);
         await sleep(200);
         expect(await voiture()).toEqual([2, 300]);
@@ -212,7 +211,7 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         B.send({ t: 'release', x: dx, y: dy, h: 1 });
         B.m = 0;
         B.at(-90, 150);
-        await C.seen(B.id);
+        await C.voit(B);
         await jump(1000);
         await sleep(200);
         expect(await voiture()).toEqual([cx, cy]);
@@ -411,9 +410,8 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         // sans ballon : 9 m demandés, 2,3 m relayés ; Bob, à qui le serveur vient d'en accorder un, les garde
         A.at(-6, 20, { fy: 9 });
         B.at(-5, 20, { fy: 9, bh: 1 });
-        await sleep(120);
-        expect((await C.seen(A.id))[9]).toBe(2.3);
-        expect((await C.seen(B.id))[9]).toBe(9);
+        expect((await C.voit(A))[9]).toBe(2.3);
+        expect((await C.voit(B))[9]).toBe(9);
         // debout à 1,7 m : hors de portée ; à 1 m : touché
         await jump(2000);
         const coup = async (fy) => { A.h = 0; A.at(-6, 20, {}, 2); B.at(-5, 20, { fy }, 2); await sleep(100); const m = A.mark(); A.send({ t: 'punch', to: B.id, c: 0 }); return (await A.wait(o => o.t === 'punch', 2500, m)).to; };
