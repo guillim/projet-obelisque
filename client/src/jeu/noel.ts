@@ -21,7 +21,7 @@ import { crisse, grelots } from '../audio';
 import { look, readStick } from '../input';
 import { foot, setHiver } from '../tuning';
 import { groundAt } from '@shared/world';
-import { fleet, ai, camera, cars, crowd, DT, fx, goals, meBody, minds, PED_N, pedGo, peds, pedSt, people, scene, shown, SLOT_ME, SLOT_PED, walker } from './monde';
+import { fleet, ai, camera, cars, crowd, DT, fx, goals, meBody, minds, PED_AMB, PED_N, pedGo, peds, pedSt, people, scene, shown, SLOT_ME, SLOT_PED, walker } from './monde';
 import { nowMs } from './etat';
 import { ecarterFoule, nAbsents } from './foule';
 
@@ -64,17 +64,26 @@ export const demanderChoix = (fermer = false) => { choixFin = fermer || choixFin
 const seuil = devantPorte(CABINES[GIVREE], 1.6);
 export const choixOuvert = () => enNoel() && (choixFin > nowMs || (equip === A_PIED && Math.hypot(walker.x - seuil.x, walker.y - seuil.y) < 4.5));
 
+/** Où était chaque promeneur en quittant Paris : il y est rendu au retour, l'écran encore noir (sinon tous repartiraient du milieu de la place, où ils patinaient). */
+const places = peds.map(() => ({ x: 0, y: 0, h: 0, su: false }));
+function rendrePlaces(): void {
+  for (let i = 0; i < PED_AMB; i++) {
+    const p = peds[i], q = places[i]; if (!q.su || !shown(i) || !free(p) || flying(p.fly) || p.fly.alt > 0 || minds[i].fr > 0) continue;
+    p.st.x = q.x; p.st.y = q.y; p.st.h = q.h; p.st.vx = p.st.vy = 0;
+  }
+}
 export function entrerNoel(): void {
   if (!mat) { const g = construireEquipement(vcSmooth); for (;;) { const r = g.next(); if (r.done) { mat = r.value; break; } } scene.add(...mat.objets); }
   setHiver(true); equip = A_PIED; choixFin = 0; for (let i = 0; i < goals.n; i++) goals.kind[i] = K_NONE;
   for (let i = 0; i < PED_N; i++) {                                              // chacun chausse ses patins, à sa place sur sa figure
-    const p = peds[i]; if (!shown(i) || !free(p) || flying(p.fly) || p.fly.alt > 0 || minds[i].fr > 0) continue;
+    const p = peds[i], q = places[i]; q.x = p.st.x; q.y = p.st.y; q.h = p.st.h; q.su = shown(i) && !(p.fly.alt > 0);
+    if (!shown(i) || !free(p) || flying(p.fly) || p.fly.alt > 0 || minds[i].fr > 0) continue;
     const d = depart(i, Math.max(0, heureNoel())); Object.assign(p.st, { x: d.x, y: d.y, h: d.h, vx: 0, vy: 0 });
   }
   ecarterFoule(surParcours);
   fleet.figees(true); people.detaillees(1); people.hiver(true); gel.length = 0; cars.forEach((c, i) => { if (i !== MOTO_SLOT) gel.push({ i, x: c.s.x, y: c.s.y, h: c.s.h }); });
 }
-export function sortirNoel(): void { ecarterFoule(null); for (let i = 0; i < goals.n; i++) drop(goals, i, peds[i], 1); setHiver(false);   // de retour à Paris, qui patinait sur la chaussée regagne un trottoir
+export function sortirNoel(): void { ecarterFoule(null); rendrePlaces(); for (let i = 0; i < goals.n; i++) drop(goals, i, peds[i], 1); setHiver(false);   // de retour à Paris, qui patinait sur la chaussée regagne un trottoir
   equip = A_PIED; epaulee = false; fleet.figees(false); people.detaillees(); people.hiver(false); gel.length = 0; if (mat) { mat.debut(); mat.fin(); } }
 
 /** La circulation ne roule pas sur la glace : hors du monde le temps du séjour. */

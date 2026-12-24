@@ -74,3 +74,13 @@ describe('monde de Noël : la piste et le couloir de tir restent libres (B400)',
     expect(vu).toBe(0); expect(M.crowd.out[i]).toBe(0);
   });
 });
+
+describe('retour à Paris', () => {
+  it('chacun retrouve la place qu\'il avait en partant, écran noir ; un ami et quelqu\'un au sol ne sont pas déplacés', () => {
+    const avant = M.pedSt.slice(0, M.PED_AMB).map(s => [s.x, s.y]); noel(true); for (let k = 0; k < 60 * 60; k++) pas();
+    const loin = M.pedSt.slice(0, M.PED_AMB).filter((s, i) => Math.hypot(s.x - avant[i][0], s.y - avant[i][1]) > 5).length; expect(loin).toBeGreaterThan(25);   // témoin
+    M.minds[3].fr = 1; M.peds[7].down = 2; const [a, b] = [3, 7].map(i => [M.pedSt[i].x, M.pedSt[i].y]); noel(false);
+    for (let i = 0; i < M.PED_AMB; i++) { const v = i === 3 ? a : i === 7 ? b : avant[i]; expect([M.pedSt[i].x, M.pedSt[i].y]).toEqual(v); if (i !== 3 && i !== 7) expect(M.pedSt[i].vx).toBe(0); }
+    M.minds[3].fr = 0; M.peds[7].down = 0;
+  });
+});
