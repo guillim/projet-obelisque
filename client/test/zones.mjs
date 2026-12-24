@@ -2,7 +2,8 @@
 // à la main, seule, sous le verrou de mesure, quand le propriétaire a accepté une mesure de rendu.
 //   node test/zones.mjs [--avant=<dist du commit parent>] [--parts=depart,charge,porte,vues,fermeture] [--n=4]
 // Sert `dist/` en HTTP (une zone ne se charge pas depuis une page ouverte en fichier). `?zones=1` : charge sans attendre la
-// finesse ni les paquets photo (SwiftShader tient la finesse au minimum, où les zones ne chargent jamais).
+// finesse ni les paquets photo (SwiftShader tient la finesse au minimum, où les zones ne chargent jamais) ; `hd=0` : pas de
+// paquet photo, dont le décodage en rendu logiciel fait des images de 300 à 800 ms sans rapport avec les zones.
 // Écrit les captures dans ../qa/t180/ (hors Git) et les nombres sur la sortie.
 import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
@@ -44,7 +45,7 @@ const poser = (p, x, y, cap = Math.PI / 2) => p.evaluate(([x, y, c]) => window._
 const images = (p, n = 30) => p.evaluate(n => new Promise(fin => { const d = []; let t0 = 0; const tour = t => { if (t0) d.push(t - t0); t0 = t;
   if (d.length < n) requestAnimationFrame(tour); else { const s = [...d].sort((a, b) => a - b), r = window.__game.renderer.info; fin({ med: s[s.length >> 1], pire: s[s.length - 1], dc: r.render.calls, tri: r.render.triangles, tex: r.memory.textures, geo: r.memory.geometries, prog: r.programs.length }); } };
   requestAnimationFrame(tour); }), n);
-const etat = (p, e, ms = 60000) => p.waitForFunction(e => e.includes(window.__game.zones().zones[0].etat), e, { timeout: ms, polling: 16 });
+const etat = (p, e, ms = 60000) => p.waitForFunction(e => e.includes(window.__game.zones().zones[0].etat), e, { timeout: ms, polling: 16 }).catch(async () => { throw new Error(`état ${e.join('/')} jamais atteint : ${JSON.stringify(await p.evaluate(() => window.__game.zones()))}`); });
 const photo = async (p, nom) => { await p.screenshot({ path: path.join(QA, nom + '.jpg'), type: 'jpeg', quality: 88 }); return path.join(QA, nom + '.jpg'); };
 
 if (PARTS.includes('depart')) {
@@ -57,7 +58,7 @@ if (PARTS.includes('depart')) {
   for (let k = 0; k < N; k++) { if (AVANT) R.avant.push(await mesure('/avant/')); R.apres.push(await mesure('/')); }
   for (const c of ['avant', 'apres']) if (R[c].length) console.log(`démarrage ${c} (${R[c].length} chargements, médianes) : page lue ${f1(med(R[c].map(m => m.lue)))} ms, jeu monté ${f1(med(R[c].map(m => m.fin)))} ms, prêt ${f1(med(R[c].map(m => m.pret)))} ms ; prêt : ${R[c].map(m => Math.round(m.pret)).join(' ')}`);
   const tailles = [DIST, AVANT].filter(Boolean).map(d => fs.statSync(path.join(d, 'index.html')).size); console.log(`page : ${tailles[0]} octets${AVANT ? `, parent ${tailles[1]} (écart ${tailles[0] - tailles[1]})` : ''}`);
-  demandes.length = 0; const ctx = await contexte(), p = await ouvrir(ctx, `${ROOT}/?zones=1&proches=0#boucle`); await partir(p);
+  demandes.length = 0; const ctx = await contexte(), p = await ouvrir(ctx, `${ROOT}/?zones=1&proches=0&hd=0#boucle`); await partir(p);
   const z0 = await p.evaluate(() => ({ z: window.__game.zones().zones[0], n: window.__game.statics.length, noms: window.__game.scene.children.filter(o => o.name.startsWith('royale-sol')).length }));
   await p.waitForTimeout(5000); const z1 = await zone(p);
   check('au départ et 5 s de jeu au point de départ : aucun paquet de zone demandé, zone au repos, aucun objet de zone dans la scène', demandes.length === 0 && z0.z.etat === 'repos' && z1.etat === 'repos' && z0.noms === 0 && z1.mailles === 0, `${demandes.length} demande(s), ${z1.etat}`);
@@ -70,15 +71,16 @@ if (PARTS.includes('charge')) {
   for (const [nom, debit] of [['sans bridage', null], ['10 Mbit/s', [10e6 / 8, 40]]]) {
     const ctx = await contexte();
     for (const tour of ['à froid', 'du cache']) {
-      const p = await ouvrir(ctx, `${ROOT}/?zones=1&proches=0#boucle`, debit); await partir(p);
-      await poser(p, 0, 100); const avant = await images(p, 20), s0 = await p.evaluate(() => window.__game.statics.length);
+      const p = await ouvrir(ctx, `${ROOT}/?zones=1&proches=0&hd=0#boucle`, debit); await partir(p);
+      await poser(p, 0, 100); await p.waitForTimeout(6000); const avant = await images(p, 40), s0 = await p.evaluate(() => window.__game.statics.length);
       check(`${nom}, ${tour} : à 70 m de la porte, à l'arrêt, rien ne charge`, (await zone(p)).etat === 'repos');
-      // l'approche joue ; durée de chaque image jusqu'à l'ouverture, relevée dans la page
-      const r = await p.evaluate(() => new Promise(fin => { const G = window.__game, d = []; let t0 = 0, t = performance.now(); G.setWalker({ x: 0, y: 112, vx: 0, vy: 0 });
+      // l'approche joue sans déplacer le joueur (un saut de caméra coûte des images à lui seul) : une vitesse qui met la porte à
+      // moins de 6 s ; durée de chaque image jusqu'à l'ouverture, relevée dans la page
+      const r = await p.evaluate(() => new Promise(fin => { const G = window.__game, d = []; let t0 = 0, t = performance.now(); G.setWalker({ vy: 12 });
         const tour = now => { if (t0) d.push(now - t0); t0 = now; const z = G.zones().zones[0];
-          if (z.etat === 'ouverte' || z.etat === 'echec' || now - t > 30000) fin({ z, ms: performance.now() - t, pire: Math.max(...d), n: d.length, lisses: G.closures.slice(0, 2).map(c => c.hw) }); else requestAnimationFrame(tour); };
+          if (z.etat === 'ouverte' || z.etat === 'echec' || now - t > 30000) fin({ z, ms: performance.now() - t, pire: Math.max(...d), n: d.length, }); else requestAnimationFrame(tour); };
         requestAnimationFrame(tour); }));
-      const m = r.z.mesures, apres = await images(p, 20), s1 = await p.evaluate(() => ({ n: window.__game.statics.length, sol: window.__game.sol(8, 300) }));
+      await p.waitForTimeout(1500); const m = r.z.mesures, apres = await images(p, 40), s1 = await p.evaluate(() => ({ n: window.__game.statics.length, sol: window.__game.sol(8, 300) }));
       check(`${nom}, ${tour} : zone ouverte, solides inscrits, trottoir lu dans la rue`, r.z.etat === 'ouverte' && s1.n > s0 && s1.sol === 'walk', `${r.z.etat} ${r.z.raison}`);
       check(`${nom}, ${tour} : paquet ${tour === 'du cache' ? 'lu du cache' : 'pris au réseau'}`, m.cache === (tour === 'du cache'));
       check(`${nom}, ${tour} : aucune image du chargement ne dépasse de 30 ms la médiane d'avant (${f1(avant.med)} ms)`, r.pire < avant.med + 30, `pire image ${f1(r.pire)} ms sur ${r.n}`);
@@ -94,59 +96,74 @@ if (PARTS.includes('charge')) {
 if (PARTS.includes('porte')) {
   // Paquet lent (4 s) : la porte reste fermée et ses lisses battent ; paquet absent : fermée pour de bon, sans erreur de page
   const ctx = await contexte(); regle.retard = 4000;
-  let p = await ouvrir(ctx, `${ROOT}/?zones=1&proches=0#boucle`); await partir(p); await poser(p, 3, 163); await etat(p, ['charge']);
-  const leve = []; for (let k = 0; k < 12; k++) { leve.push(await p.evaluate(() => window.__game.closures[0].hw)); await p.waitForTimeout(110); }
-  const fermee = await p.evaluate(() => { const G = window.__game; G.setWalker({ x: 3, y: 169.4, vx: 0, vy: 0 }); G.step(30); return G.walker.y; });
-  check('pendant le chargement : les lisses bougent (signe d\'ouverture) et la porte arrête encore le joueur', Math.max(...leve) - Math.min(...leve) > 0.2 && fermee < 170.3, `demi-longueur des lisses ${f1(Math.min(...leve))} à ${f1(Math.max(...leve))} m, joueur à y = ${f1(fermee)}`);
+  let p = await ouvrir(ctx, `${ROOT}/?zones=1&proches=0&hd=0#boucle`); await partir(p); await poser(p, 3, 100); await p.waitForTimeout(6000);
+  // levée des lisses à chaque image pendant le chargement (déclenché sans saut de caméra) ; au-dessus de 0,3 c'est une voiture
+  // automatique qui passe la porte, pas le signe : ces images-là ne comptent pas
+  const leve = (await p.evaluate(() => new Promise(fin => { const G = window.__game, d = []; G.setWalker({ vy: 12 });
+    const tour = () => { const z = G.zones(); if (z.zones[0].etat === 'charge') d.push(z.lisses[0]); if (d.length < 45 && z.zones[0].etat !== 'ouverte') requestAnimationFrame(tour); else fin(d); };
+    requestAnimationFrame(tour); }))).filter(v => v < 0.3);
+  check('pendant le chargement : les lisses battent sans s\'ouvrir (signe d\'ouverture)', leve.length >= 8 && Math.max(...leve) - Math.min(...leve) > 0.03 && Math.min(...leve) > 0, `${leve.length} images, levée de ${Math.min(...leve).toFixed(2)} à ${Math.max(...leve).toFixed(2)} (1 = ouverte)`);
   await poser(p, 3, 158); await p.waitForTimeout(300); await photo(p, 'porte-en-chargement-1'); await p.waitForTimeout(330); await photo(p, 'porte-en-chargement-2');
   await etat(p, ['ouverte']); await p.waitForTimeout(1500); await photo(p, 'porte-ouverte'); await p.close();
-  regle.retard = 0; regle.absent = true; const n0 = errs.length;
-  p = await ouvrir(ctx, `${ROOT}/?zones=1&proches=0#boucle`); await partir(p); await poser(p, 3, 163); await etat(p, ['echec']);
+  // contexte neuf : dans le premier, le paquet est déjà dans le cache du navigateur et la zone s'ouvrirait sans le réseau
+  regle.retard = 0; regle.absent = true; const n0 = errs.length, ctx2 = await contexte();
+  p = await ouvrir(ctx2, `${ROOT}/?zones=1&proches=0&hd=0#boucle`); await partir(p); await poser(p, 3, 163); await etat(p, ['echec']);
   const z = await zone(p), y = await p.evaluate(() => { const G = window.__game; G.setWalker({ x: 3, y: 169.4, vx: 0, vy: 0 }); G.step(30); return G.walker.y; });
-  await p.waitForTimeout(600); const repos = await p.evaluate(() => window.__game.closures[0].hw);
-  check('paquet absent : échec dit, porte fermée, lisses immobiles et baissées, aucune erreur de page', z.etat === 'echec' && /absent/.test(z.raison) && y < 170.3 && repos > 3 && errs.length === n0, `${z.etat} (${z.raison}), y = ${f1(y)}`);
-  await poser(p, 3, 158); await p.waitForTimeout(300); await photo(p, 'porte-fermee'); regle.absent = false; await ctx.close();
+  await p.waitForTimeout(1500); const repos = await p.evaluate(() => window.__game.zones().lisses[0]);
+  check('paquet absent : échec dit, porte fermée, lisses immobiles et baissées, aucune erreur de page', z.etat === 'echec' && /absent/.test(z.raison) && y < 170.3 && repos === 0 && errs.length === n0, `${z.etat} (${z.raison}), y = ${f1(y)}`);
+  await poser(p, 3, 158); await p.waitForTimeout(300); await photo(p, 'porte-fermee'); regle.absent = false; await ctx.close(); await ctx2.close();
 }
 
 if (PARTS.includes('vues')) {
   // (c, e) Passage de témoin : les mêmes vues, zone fermée (?zones=0) puis ouverte ; puis la rue, et le regard en arrière à la ligne de veille
   const VUES = [['obelisque', 0, 12, 1], ['porte', 3, 150, 1], ['seuil', 3, 169, 1]];
-  const c0 = await contexte(), p0 = await ouvrir(c0, `${ROOT}/?zones=0&proches=0#boucle`); await partir(p0);
-  const c1 = await contexte(), p1 = await ouvrir(c1, `${ROOT}/?zones=1&proches=0#boucle`); await partir(p1);
-  await poser(p1, 3, 150); await etat(p1, ['ouverte']); await p1.waitForTimeout(1500);
-  for (const [nom, x, y, s] of VUES) for (const [p, quand] of [[p0, 'fermee'], [p1, 'ouverte']]) {
-    await poser(p, x, y, s * Math.PI / 2); await p.waitForTimeout(700); const m = await images(p, 30); await photo(p, `temoin-${nom}-${quand}`);
-    console.log(`vue ${nom}, zone ${quand} : image médiane ${f1(m.med)} ms, ${m.dc} appels, ${m.tri} triangles`);
-  }
-  // traversée à la vitesse de la moto (62 m/s), de 110 m avant la porte à 60 m après : pire image
-  await poser(p1, 3, 60); await p1.waitForTimeout(500); const base = await images(p1, 20);
-  const tr = await p1.evaluate(() => new Promise(fin => { const G = window.__game, d = []; let t0 = 0, y = 60;
+  // une page à la fois : deux pages en rendu logiciel se disputent le processeur et la seconde ne démarre pas en 2 min
+  const vue = async (p, nom, x, y, s, fichier) => { await poser(p, x, y, s * Math.PI / 2); await p.waitForTimeout(900); const m = await images(p, 30); await photo(p, fichier);
+    console.log(`vue ${nom} : image médiane ${f1(m.med)} ms, ${m.dc} appels, ${m.tri} triangles`); return m; };
+  const c0 = await contexte(), p0 = await ouvrir(c0, `${ROOT}/?zones=0&proches=0&hd=0#boucle`); await partir(p0); await p0.waitForTimeout(4000);
+  for (const [nom, x, y, s] of VUES) await vue(p0, `${nom}, zone fermée`, x, y, s, `temoin-${nom}-fermee`);
+  // repère d'aujourd'hui pour le regard en arrière depuis la rue : toute la place vue de son bout nord, sans zone
+  const repere = await vue(p0, 'place vue de son bout nord (sans zone)', 3, 165, -1, 'repere-place-du-nord');
+  await c0.close();
+  const c1 = await contexte(), p1 = await ouvrir(c1, `${ROOT}/?zones=1&proches=0&hd=0#boucle`); await partir(p1);
+  await poser(p1, 3, 150); await etat(p1, ['ouverte']); await p1.waitForTimeout(4000);
+  for (const [nom, x, y, s] of VUES) await vue(p1, `${nom}, zone ouverte`, x, y, s, `temoin-${nom}-ouverte`);
+  const course = (p, y1) => p.evaluate(y1 => new Promise(fin => { const G = window.__game, d = []; let t0 = 0, y = 20;
     const tour = now => { if (t0) { d.push(now - t0); y += 62 * Math.min(0.05, (now - t0) / 1000); } t0 = now; G.setWalker({ x: 3, y, vx: 0, vy: 62 });
-      if (y < 232) requestAnimationFrame(tour); else fin({ pire: Math.max(...d), n: d.length, etat: G.zones().zones[0].etat, veille: G.zones().veille }); };
-    requestAnimationFrame(tour); }));
-  check(`traversée à 62 m/s (de y = 60 à 232) : aucune image au-delà de la médiane d'avant (${f1(base.med)} ms) + 30 ms ; passé la ligne, la zone se dit « dedans »`, tr.pire < base.med + 30 && tr.etat === 'dedans' && tr.veille, `pire image ${f1(tr.pire)} ms sur ${tr.n}, ${tr.etat}`);
-  // la ligne de veille (30 m au-delà de la porte, y = 200,3) : regard vers la place juste avant et juste après, même image ?
-  const dos = {};
-  for (const [nom, y] of [['avant', 199.9], ['apres', 200.7]]) { await poser(p1, 3, y, -Math.PI / 2); await p1.waitForTimeout(900); dos[nom] = { ...await images(p1, 30), z: (await zone(p1)).etat, f: await photo(p1, `ligne-regard-arriere-${nom}`) }; }
-  console.log(`ligne de veille, regard vers la place : avant (${dos.avant.z}) ${f1(dos.avant.med)} ms, ${dos.avant.dc} appels, ${dos.avant.tri} triangles ; après (${dos.apres.z}) ${f1(dos.apres.med)} ms, ${dos.apres.dc} appels, ${dos.apres.tri} triangles`);
-  check('ligne de veille : l\'état change (ouverte → dedans) et le dessin non (mêmes appels, triangles à 2 % près)', dos.avant.z === 'ouverte' && dos.apres.z === 'dedans' && dos.avant.dc === dos.apres.dc && Math.abs(dos.avant.tri - dos.apres.tri) < 0.02 * dos.avant.tri);
+      if (y < y1) requestAnimationFrame(tour); else fin({ pire: Math.max(...d), n: d.length, etat: G.zones().zones[0].etat, veille: G.zones().veille }); };
+    requestAnimationFrame(tour); }), y1);
+  // témoin : la même course arrêtée avant la porte (y = 20 à 168), deux fois ; puis à travers la porte jusqu'à 62 m dans la rue
+  const temoin = []; for (let k = 0; k < 2; k++) { await poser(p1, 3, 20); await p1.waitForTimeout(2500); temoin.push((await course(p1, 168)).pire); }
+  await poser(p1, 3, 20); await p1.waitForTimeout(2500); const tr = await course(p1, 232);
+  check(`traversée à 62 m/s (de y = 20 à 232) : pire image au plus 30 ms au-dessus de la même course arrêtée avant la porte (${temoin.map(f1).join(' et ')} ms) ; passé la ligne, la zone se dit « dedans »`, tr.pire < Math.max(...temoin) + 30 && tr.etat === 'dedans' && tr.veille, `pire image ${f1(tr.pire)} ms sur ${tr.n}, ${tr.etat}`);
+  // la ligne de veille (30 m au-delà de la porte, y = 200,3) : regard vers la place juste avant et juste après. Rien ne doit
+  // sauter : mêmes objets visibles dans la scène de part et d'autre (les appels de dessin, eux, bougent avec la circulation)
+  // (trois essais : un effet ou un ballon peut paraître au même instant sans rapport avec la ligne ; un objet caché PAR la ligne
+  // manquerait aux trois)
+  const visibles = p => p.evaluate(() => window.__game.scene.children.map((o, i) => `${i}:${o.name || o.type}:${o.visible}`));
+  let dos = null, memes = false, ecart = '';
+  for (let k = 0; k < 3 && !memes; k++) { dos = {}; await poser(p1, 3, 185, -Math.PI / 2); await p1.waitForTimeout(1200);
+    for (const [nom, y] of [['avant', 199.9], ['apres', 200.7]]) { await poser(p1, 3, y, -Math.PI / 2); await p1.waitForTimeout(900); dos[nom] = { ...await images(p1, 30), z: (await zone(p1)).etat, v: await visibles(p1), f: await photo(p1, `ligne-regard-arriere-${nom}`) }; }
+    ecart = dos.apres.v.filter((v, i) => v !== dos.avant.v[i]).join(' '); memes = ecart === ''; }
+  console.log(`ligne de veille, regard vers la place : avant (${dos.avant.z}) ${f1(dos.avant.med)} ms, ${dos.avant.dc} appels, ${dos.avant.tri} triangles ; après (${dos.apres.z}) ${f1(dos.apres.med)} ms, ${dos.apres.dc} appels, ${dos.apres.tri} triangles ; repère d'aujourd'hui (place vue de son bout nord, sans zone) ${f1(repere.med)} ms, ${repere.dc} appels, ${repere.tri} triangles`);
+  check('ligne de veille : l\'état change (ouverte → dedans), aucun objet de la scène n\'apparaît ni ne disparaît', dos.avant.z === 'ouverte' && dos.apres.z === 'dedans' && memes && dos.avant.v.length > 50, `${dos.avant.v.length} objets ${ecart}`);
+  check('regard en arrière à la ligne : au plus 140 appels de dessin', dos.apres.dc <= 140, String(dos.apres.dc));
   for (const [nom, x, y, s] of [['rue-sud', 3, 215, 1], ['rue-milieu', -4, 290, 1], ['carrefour', 2, 352, 1], ['rue-nord', 0, 415, 1], ['madeleine', 30, 470, 1], ['retour-vers-la-place', 2, 300, -1], ['retour-du-fond', 0, 440, -1]]) {
-    await poser(p1, x, y, s * Math.PI / 2); await p1.waitForTimeout(700); const m = await images(p1, 30); await photo(p1, `zone-${nom}`);
-    console.log(`vue ${nom} : image médiane ${f1(m.med)} ms, ${m.dc} appels, ${m.tri} triangles`);
+    const m = await vue(p1, nom, x, y, s, `zone-${nom}`);
     check(`vue ${nom} : au plus 140 appels de dessin`, m.dc <= 140, String(m.dc));
   }
-  await c0.close(); await c1.close();
+  await c1.close();
 }
 
 if (PARTS.includes('fermeture')) {
   // Fermeture : 20 s loin de la porte, puis tout est rendu ; nuit : le passage ne part pas d'une zone (règle dans le cycle, zones-cycle.test.ts)
-  const ctx = await contexte(), p = await ouvrir(ctx, `${ROOT}/?zones=1&proches=0#boucle`); await partir(p);
+  const ctx = await contexte(), p = await ouvrir(ctx, `${ROOT}/?zones=1&proches=0&hd=0#boucle`); await partir(p);
   const n0 = await p.evaluate(() => ({ s: window.__game.statics.length, geo: window.__game.renderer.info.memory.geometries }));
   await poser(p, 3, 150); await etat(p, ['ouverte']); const visible = await p.evaluate(() => window.__game.scene.getObjectByName('royale-chaussee').visible);
   await poser(p, 3, -70); await p.waitForTimeout(15000); const tient = (await zone(p)).etat;
   await etat(p, ['repos'], 30000); await p.waitForTimeout(300);
-  const n1 = await p.evaluate(() => ({ s: window.__game.statics.length, geo: window.__game.renderer.info.memory.geometries, ch: window.__game.scene.getObjectByName('royale-chaussee').visible, sol: !!window.__game.scene.getObjectByName('royale-sol'), lisse: window.__game.closures[0].hw }));
-  check('fermeture : encore ouverte 15 s après s\'être éloigné, libérée ensuite ; solides, géométries, chaussée du lointain et lisses comme avant', tient === 'ouverte' && !visible && n1.s === n0.s && n1.geo === n0.geo && n1.ch && !n1.sol && n1.lisse > 3, JSON.stringify({ tient, ...n1, avant: n0 }));
+  const n1 = await p.evaluate(() => ({ s: window.__game.statics.length, geo: window.__game.renderer.info.memory.geometries, ch: window.__game.scene.getObjectByName('royale-chaussee').visible, sol: !!window.__game.scene.getObjectByName('royale-sol'), lisse: window.__game.zones().lisses[0] }));
+  check('fermeture : encore ouverte 15 s après s\'être éloigné, libérée ensuite ; solides, géométries, chaussée du lointain et lisses comme avant', tient === 'ouverte' && !visible && n1.s === n0.s && n1.geo === n0.geo && n1.ch && !n1.sol && n1.lisse === 0, JSON.stringify({ tient, ...n1, avant: n0 }));
   await ctx.close();
 }
 

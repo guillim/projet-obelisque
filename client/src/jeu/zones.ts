@@ -1,8 +1,9 @@
 // Zones au-delà de la place (T180), côté jeu : ce que le moteur (client/src/zones/) ne sait pas. Ce qui interdit de charger
 // (finesse au minimum, paquets photo et personnes pas encore arrivés, banc, nuit) et ce qui oblige à fermer (passage, autre
-// monde, banc). `?zones=0` les coupe ; `?zones=1` charge sans attendre finesse ni paquets (tests). Peu d'imports, et aucun
+// monde, banc, serveur en ligne qui ne connaît pas les zones). `?zones=0` les coupe ; `?zones=1` charge sans attendre finesse ni paquets (tests). Peu d'imports, et aucun
 // accès au monde avant la première image : des essais chargent le pas avec un monde factice.
-import { GEL } from '../zones/cycle';
+import { net } from '../net';
+import { droits, GEL } from '../zones/cycle';
 import { brancherZones, etatZones, imageZones, pasZones } from '../zones/zones';
 import { camera, renderer, scene } from './monde';
 
@@ -11,13 +12,14 @@ let branchees = false, enVeille = false, attente = 'pas encore de première imag
 /** Vrai tant que mon joueur est au-delà de la ligne de veille d'une zone (docs/domaines/zones.md). */
 export const zoneVeille = (): boolean => enVeille;
 /** Pourquoi rien ne se charge maintenant, ou '' : dit dans le rapport iPhone. */
-export const attenteZones = (): string => (coupees ? 'coupées (?zones=0)' : attente);
+export const attenteZones = (): string => (coupees ? 'coupées (?zones=0)' : droitsJeu().raison);
+const droitsJeu = () => droits({ enLigne: net.online, serveurZones: net.zones, ailleurs: GEL.ailleurs, banc: GEL.banc, attente });
 
 /** Un pas de simulation : `s` mon joueur (à pied ou sa voiture), `t` l'horloge du jeu en secondes. */
 export function stepZones(s: { x: number; y: number; vx: number; vy: number }, t: number): void {
   if (!branchees) return;
-  const ailleurs = GEL.ailleurs;
-  pasZones({ t, x: s.x, y: s.y, vx: s.vx, vy: s.vy, peutCharger: attente === '' && !ailleurs && !GEL.banc, doitFermer: ailleurs || GEL.banc });
+  const d = droitsJeu();
+  pasZones({ t, x: s.x, y: s.y, vx: s.vx, vy: s.vy, peutCharger: d.peutCharger, doitFermer: d.doitFermer });
 }
 /** Une image, avant le rendu : `paquets` vrai quand photos et personnes sont arrivées (ou n'arriveront pas), `finesseMin`
  *  vrai tant que la finesse est à son minimum ou que les paquets l'attendent. Une zone ne coûte rien à un téléphone qui peine. */

@@ -1,7 +1,8 @@
 // T180 : cycle de vie d'une zone (client/src/zones/cycle.ts), sans rendu ni réseau. Chaque seuil est franchi par pas de 0,2 m.
 import { describe, expect, it } from 'vitest';
 import { ZONES } from '@shared/zones';
-import { approche, avancer, cycleNeuf, REGLES, type Entree, type Ordre } from '../src/zones/cycle';
+import { PROTO, serveurSaitZones, ZONES_PROTO } from '@shared/proto';
+import { approche, avancer, bordPlace, cycleNeuf, droits, REGLES, type Entree, type Ordre } from '../src/zones/cycle';
 
 const Z = ZONES[0];
 const e = (o: Partial<Entree>): Entree => ({ t: 0, x: 0, y: 0, vx: 0, vy: 0, peutCharger: true, doitFermer: false, paquet: 'attente', chantierFini: false, lissesBaissees: true, ...o });
@@ -79,5 +80,39 @@ describe('cycle', () => {
     expect(c.etat).toBe('ouverte');
     expect(avancer(c, Z, a(40, { t: 100, doitFermer: true }))).toBe('baisser');
     expect(avancer(c, Z, a(40, { t: 101, doitFermer: true, vy: 5 }))).toBe('liberer');
+  });
+});
+
+// Le serveur en ligne n'est redéployé qu'à la main : la page publiée est plus récente que lui pendant un temps inconnu.
+describe('page et serveur d\'âges différents (T180)', () => {
+  const libre = { ailleurs: false, banc: false, attente: '' };
+  /** Ce que fait une page neuve à la porte selon le `welcome` reçu : cycle joué 10 s à 10 m de la porte. */
+  function aLaPorte(enLigne: boolean, welcome: { z?: unknown }): string[] {
+    const c = cycleNeuf(), d = droits({ enLigne, serveurZones: serveurSaitZones(welcome), ...libre }), vus: string[] = [];
+    for (let k = 0; k < 600; k++) { const o = avancer(c, Z, a(10, { t: k / 60, peutCharger: d.peutCharger, doitFermer: d.doitFermer, paquet: 'recu', chantierFini: true })); if (o !== 'rien') vus.push(o); }
+    return vus;
+  }
+  it('le numéro de protocole ne bouge pas : la page neuve est acceptée par le serveur déjà en ligne, l\'ancienne page par le neuf', () => {
+    // le serveur en ligne répond 1 ; l'augmenter refuse toute connexion jusqu'au redéploiement à la main : à décider avec le propriétaire
+    expect(PROTO).toBe(1);
+  });
+  it('hors ligne : les zones s\'ouvrent (rien ne dépend du serveur)', () => { expect(aLaPorte(false, {})).toEqual(['charger', 'ouvrir']); });
+  it('page neuve, serveur d\'avant (welcome sans `z`) : connexion gardée, aucune charge, porte fermée, et le rapport dit pourquoi', () => {
+    const ancien: Record<string, unknown> = { t: 'welcome', v: 1, id: 3, room: 1, jeton: 'x' };
+    expect(serveurSaitZones(ancien)).toBe(false); expect(aLaPorte(true, ancien)).toEqual([]);
+    expect(droits({ enLigne: true, serveurZones: false, ...libre })).toEqual({ peutCharger: false, doitFermer: true, raison: 'serveur sans zones' });
+  });
+  it('page neuve, serveur neuf (welcome avec `z`) : les zones s\'ouvrent comme hors ligne', () => {
+    const neuf = { t: 'welcome', v: 1, id: 3, room: 1, jeton: 'x', z: ZONES_PROTO };
+    expect(serveurSaitZones(neuf)).toBe(true); expect(aLaPorte(true, neuf)).toEqual(['charger', 'ouvrir']);
+    expect(serveurSaitZones({ z: '1' })).toBe(false); expect(serveurSaitZones({ z: 0 })).toBe(false);
+  });
+  it('zone ouverte hors ligne, puis connexion à un serveur d\'avant : fermée si le joueur est sur la place, jamais sous ses pieds', () => {
+    const d = droits({ enLigne: true, serveurZones: false, ...libre });
+    let c = ouverte(); expect(avancer(c, Z, a(40, { t: 1, ...d }))).toBe('baisser'); expect(avancer(c, Z, a(40, { t: 2, ...d }))).toBe('liberer');
+    c = ouverte(); for (let t = 0; t < 50; t++) expect(avancer(c, Z, a(-20, { t, ...d }))).toBe('rien');
+  });
+  it('le bord de la place derrière la porte vient du catalogue (1,7 m rue Royale ; une sortie à l\'est ou à l\'ouest se mesure en x)', () => {
+    expect(bordPlace(Z)).toBeCloseTo(1.7, 6); expect(bordPlace({ ...Z, x: 106.1, y: 3, nx: 1, ny: 0 })).toBeCloseTo(0.4, 6); expect(bordPlace({ ...Z, x: -105, y: 0, nx: -1, ny: 0 })).toBeCloseTo(1.5, 6);
   });
 });

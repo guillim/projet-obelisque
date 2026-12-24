@@ -78,6 +78,12 @@ describe('sans zone ouverte : la place d\'avant', () => {
     expect(marche(3, 162, 0, 1, 6).w.y).toBeLessThan(170.3);
     expect(roule(3.2, 150, Math.PI / 2, 16, 4).c.y).toBeLessThan(171);
   });
+  it('signe de chargement : lisses levées à 0,22 au plus, la porte arrête toujours marcheur et voiture ; tenue à 1 sans zone, c\'est le bord de la place qui arrête', () => {
+    PORTE_MIN[CAT.porte] = 0.22;
+    try { expect(marche(3, 162, 0, 1, 6).w.y).toBeLessThan(170.6); expect(GATE_LIFT[0]).toBeCloseTo(0.22, 5); expect(roule(3.2, 150, Math.PI / 2, 16, 4).c.y).toBeLessThan(171); }
+    finally { PORTE_MIN[CAT.porte] = 0; for (let i = 0; i < 120; i++) stepClosures([], DT); }
+    expect(porteBaissee(CAT.porte)).toBe(true);
+  });
 });
 
 describe('zone ouverte puis refermée', () => {

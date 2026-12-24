@@ -1,6 +1,6 @@
 // Réseau côté client : connexion, envoi de son propre état, tampons d'interpolation des autres joueurs.
 import { lecteur } from '@shared/instantane';
-import { CAR_SLOTS, hoteLocal, INTERP_MS, PAGE_HOTE, PROTO, SERVEUR_PUBLIC } from '@shared/proto';
+import { CAR_SLOTS, hoteLocal, INTERP_MS, PAGE_HOTE, PROTO, SERVEUR_PUBLIC, serveurSaitZones } from '@shared/proto';
 
 // fy : hauteur au ballon cœur (T25), bh : 1 s'il tient le ballon
 export interface Remote { id: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number; vx?: number; vy?: number; cvx?: number; cvy?: number; cz?: number; cp?: number }   // cz, cp : sa voiture dans le looping, hauteur et cabré ; vx, vy : vitesse (m/s) entre les deux états encadrant l'instant rendu ; cvx, cvy : vitesse de sa voiture, portée par ses instantanés (dosage des chocs)
@@ -8,6 +8,7 @@ interface Snap { at: number; m: number; x: number; y: number; h: number; car: nu
 
 export const net = {
   online: false, id: -1,
+  zones: false,   // T180 : le serveur joint connaît les zones (champ `z` de son `welcome`)
   roster: new Map<number, { name: string; color: number; pf: number }>(),
   board: [] as [string, number][],
   carOwner: CAR_SLOTS.map(() => -1),
@@ -98,6 +99,7 @@ function open(): void {
         if ((msg.v ?? 0) !== PROTO) { refuser((msg.v ?? 0) > PROTO ? 'recharge' : 'ancien'); break; }
         const revenu = everConnected;
         jeton = msg.jeton ?? '';
+        net.zones = serveurSaitZones(msg);
         net.id = msg.id; net.online = true; everConnected = true; attempts = 0; limite = 0; onFail = null; net.onChange();
         if (revenu) net.onAvis('retrouve');
         break;

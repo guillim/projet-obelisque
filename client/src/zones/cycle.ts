@@ -1,7 +1,7 @@
 // Cycle de vie d'une zone (T180, docs/domaines/zones.md) : machine à états pure, sans rendu ni réseau, testée dans vitest.
 // Le jeu lui donne à chaque pas où est mon joueur et ce qui est arrivé (paquet reçu, chantier fini, lisses baissées) ; elle
 // répond par un ordre, que client/src/zones/zones.ts exécute.
-import type { ZoneCat } from '@shared/zones';
+import { PLACE, type ZoneCat } from '@shared/zones';
 
 export type Etat = 'repos' | 'charge' | 'chantier' | 'ouverte' | 'dedans' | 'fermeture' | 'echec';
 export type Ordre = 'rien' | 'charger' | 'abandonner' | 'ouvrir' | 'veille' | 'reveil' | 'baisser' | 'relever' | 'liberer';
@@ -21,6 +21,14 @@ export interface Entree {
 /** Ce qui gèle les zones, écrit par le jeu sans que jeu/zones.ts ait à l'importer : le banc de mesure en cours (jeu/banc.ts),
  *  un passage en cours ou un autre monde que la place de jour (jeu/passage.ts, à chaque pas). */
 export const GEL = { banc: false, ailleurs: false };
+/** Ce que le jeu permet aux zones à cet instant. En ligne, seulement si le serveur joint les connaît (sinon il ramènerait sur la
+ *  place, pour les autres, quiconque entre dans une rue) : sorties fermées, rien de chargé. Hors ligne, rien ne dépend du serveur. */
+export function droits(o: { enLigne: boolean; serveurZones: boolean; ailleurs: boolean; banc: boolean; attente: string }): { peutCharger: boolean; doitFermer: boolean; raison: string } {
+  const sourd = o.enLigne && !o.serveurZones, doitFermer = sourd || o.ailleurs || o.banc;
+  return { peutCharger: !doitFermer && o.attente === '', doitFermer, raison: sourd ? 'serveur sans zones' : o.attente };
+}
+/** Distance de la porte au bord de la place, le long de la sortie (1,7 m rue Royale). */
+export const bordPlace = (z: ZoneCat): number => (z.nx ? PLACE.halfW : PLACE.halfH) - Math.abs(z.x * z.nx + z.y * z.ny);
 export const REGLES = {
   /** Charge à moins de PRES m de la porte… */ PRES: 60,
   /** …ou si le joueur l'atteindrait en moins de TEMPS s à la vitesse dont il s'en approche, à moins de PORTEE m. */ TEMPS: 6, PORTEE: 260,
@@ -42,7 +50,7 @@ export function approche(z: ZoneCat, e: Entree): boolean {
 /** Fait avancer le cycle d'un pas et renvoie l'ordre à exécuter (un seul changement d'état par appel). */
 export function avancer(c: Cycle, z: ZoneCat, e: Entree): Ordre {
   const va = (etat: Etat, o: Ordre): Ordre => { c.etat = etat; c.depuis = e.t; c.loin = -1; return o; };
-  const p = profondeur(z, e.x, e.y), horsPlace = p > 1.7;   // le bord de la place est 1,7 m derrière la porte
+  const p = profondeur(z, e.x, e.y), horsPlace = p > bordPlace(z);
   switch (c.etat) {
     case 'repos':
       return e.peutCharger && !e.doitFermer && c.echecs < REGLES.ECHECS && approche(z, e) ? va('charge', 'charger') : 'rien';

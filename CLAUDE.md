@@ -22,7 +22,7 @@ Read this first. With `docs/domaines/`, it records what we are building, why eac
 | `client/src/hd.ts`, `client/public/tex/`, `tools/tex/` | `docs/domaines/textures-hd.md` |
 | `client/test/`, `client/package.json`, `client/package-lock.json`, `client/tsconfig.json`, `client/vitest.config.ts`, `qa/`, `docs/`, `.claude/`, and any document at the root (what `docs.mjs` enforces) | `docs/domaines/tests.md` |
 | `.github/`, `deploy/`, `render.yaml`, `client/vite.config.ts`, `client/build-cdn.mjs`, `client/dist-cdn/`, and publishing anywhere | `docs/domaines/livraison.md` |
-| zones beyond the square (T180) | `docs/domaines/zones.md` |
+| `client/src/zones/`, `client/public/zones/`, `shared/zones.ts` | `docs/domaines/zones.md` |
 
 Owner: Guillim (GitHub `guillim`). He tests on his own iPhone and gives feedback in short messages, in French or English. Code comments, UI text, commit messages and docs are in French; keep that.
 
@@ -38,7 +38,7 @@ Product goals, in priority order:
 4. **Multiplayer free roam by default.** Several players on the same square, on foot and in cars, with light social mechanics.
 5. **Physical believability.** Nothing passes through anything "like a ghost": every contact has a visible physical consequence.
 
-Not goals for now: desktop polish, missions or story. The map grows by zones loaded on approach (`docs/domaines/zones.md`).
+Not goals for now: desktop polish, missions or story. The map grows by zones (table above).
 ## 2. Current state (23 Dec 2026)
 
 Playable solo as a single HTML page (2.79 MB on 23 Dec), plus two optional packs fetched after play starts, photos (buildings and sky, 1.5 MB) and people (6.0 MB), published as a Claude artifact. Multiplayer is online since 24 Dec (GitHub Pages page, Render free server: `docs/domaines/reseau.md`), never tried between real phones (T10).
