@@ -33,6 +33,17 @@ const AO_SOL: Record<string, [number, number] | null> = { obelisk: [2.0, 0.62], 
 export const DETAIL_TILE = 2.4;                       // m couverts par une répétition de la texture de détail
 /** Couverture de l'ombre cuite sous les arbres (T81 étape 2) : 1 = ombre pleine d'un mur. */
 const OMBRE_ARBRES = 0.89;
+/** Damier de la ligne de départ (T159) : côté d'une case en mètres, nombre de rangs, les deux peintures. */
+export const DAMIER = { cote: 0.8, rangs: 2, clair: '#eceae2', sombre: '#27262b' };
+/** Cases de la ligne de départ sur un canevas à `s` pixels par mètre : [x, y, côté, claire ?] en pixels entiers, pour que chaque
+ *  bord tombe entre deux texels. `x0`, `x1` : bouts de la ligne chronométrée, `yc` : son axe, en pixels. Le damier est centré sur
+ *  la ligne, n'en dépasse pas, et ne sert qu'au dessin : le chronomètre lit `START_LINE` (`shared/lap.ts`). */
+export function casesDepart(s: number, x0: number, x1: number, yc: number): [number, number, number, boolean][] {
+  const c = Math.max(1, Math.round(DAMIER.cote * s)), g = Math.ceil(x0), n = Math.floor((x1 - g) / c), px = g + Math.floor((Math.floor(x1) - g - n * c) / 2), py = Math.round(yc - DAMIER.rangs * c / 2);
+  const cases: [number, number, number, boolean][] = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < DAMIER.rangs; j++) cases.push([px + i * c, py + j * c, c, (i + j) % 2 === 1]);
+  return cases;
+}
 const MASK_DIV = 3;                            // le masque est 3 fois moins défini que la grande texture (≈ 0,33 m par pixel)
 // Zones d'asphalte sombre sur la chaussée (relevés photo 2026, voir docs/details-concorde.md §3)
 const ASPHALT_SO: [number, number][] = [[-107, -9], [-36, -9], [-36, -58], [-44, -76], [-66, -98], [-107, -98]];
@@ -229,16 +240,9 @@ export function groundTextures(maxSize: number): Groundmaps {
       gr.addColorStop(0, 'rgba(50,44,38,0.22)'); gr.addColorStop(1, 'rgba(50,44,38,0)'); g.fillStyle = gr; g.fillRect(X(x) - 1.3 * s, Y(y) - 1.3 * s, 2.6 * s, 2.6 * s); }
     // Marquages réels (T16 D-2) : passages piétons, lignes de voies, couloirs de bus, hachures, bandes podotactiles, fil d'eau
     paintMarks(g, X, Y, s, BIKE_LANES);
-    // Ligne de départ à damier : peinture de jeu, usée et assourdie
-    const n = 14, cw = (START_LINE.x1 - START_LINE.x0) / n, rs = rng(33);
-    g.globalAlpha = 0.62;
-    for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) {
-      g.fillStyle = (i + j) % 2 ? '#e8e2d4' : '#2e2a30';
-      g.fillRect(X(START_LINE.x0 + i * cw), Y(1.6 - j * 1.6), cw * s + 1, 1.6 * s + 1);
-    }
-    g.globalAlpha = 1; g.fillStyle = '#b2aea7';
-    for (let i = 0; i < 700; i++) { const x = START_LINE.x0 + rs() * (START_LINE.x1 - START_LINE.x0), y = -1.6 + rs() * 3.2; g.globalAlpha = 0.3 + rs() * 0.5; g.fillRect(X(x), Y(y), (0.1 + rs() * 0.5) * s, (0.05 + rs() * 0.15) * s); }
-    g.globalAlpha = 1;
+    // Ligne de départ à damier (T159) : petites cases nettes, pleines, calées sur les texels (`casesDepart`). Les anciennes, de
+    // 2,84 × 1,6 m, à 62 % et mouchetées d'usure, se lisaient comme des dalles sombres en travers du dallage (1,6 × 0,8 m).
+    for (const [px, py, c, clair] of casesDepart(s, X(START_LINE.x0), X(START_LINE.x1), Y(START_LINE.y))) { g.fillStyle = clair ? DAMIER.clair : DAMIER.sombre; g.fillRect(px, py, c, c); }
     peindreSolVie(C);   // T46 : dalles encrassées ou remplacées, taches, gouttes d'huile, reprises de la demi-place, gravier débordant
     // (le grain clair/sombre, 16 000 points, est posé sur les pixels à la fin : voir plus bas)
     // Ombres du décor (T36, soleil d'été) : nettes et longues. Dessinées opaques à demi-résolution (0,22 m par pixel : la pénombre

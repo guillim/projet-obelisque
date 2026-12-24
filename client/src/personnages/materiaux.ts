@@ -6,6 +6,7 @@ import { planeTexture } from '../ycc';
 import { WORLD } from '@shared/world';
 import { OMBRE_U } from '../decor/sol-texture';
 import { SH, T36 } from '../soleil';
+import { MOTIF_GLSL } from './motifs';
 
 // Textures des corps et des visages (T11) : une image en niveaux de gris par carte, plans Y (n × n) puis Cb | Cr (n/2 × n/2) dessous
 // (tools/humans/pack.py). Séparés ici en deux textures, luminance R8 et chrominance RG8 à demi-résolution (ycc.ts).
@@ -126,7 +127,7 @@ export const ENV_FOULE = 'const vec3 ENV_AMB = vec3( 0.12, 0.135, 0.165 );', REF
 export function texturerFoule(m: THREE.Material, c: THREE.Texture, r: THREE.Texture, k: number): void {
   const u = m.userData.cartes as Record<'uCarte' | 'uMasque' | 'uTex', THREE.IUniform>; u.uCarte.value = c; u.uMasque.value = r; u.uTex.value = k;
 }
-export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.Scene): THREE.MeshBasicMaterial {
+export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.Scene, corps: THREE.Vector2, moy: THREE.Vector3): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial();
   // éclairé par le nuanceur lui-même : la nuit du passage ne l'assombrit pas une seconde fois (decor/nuit.ts)
   m.userData.eclaire = true;
@@ -137,7 +138,7 @@ export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.S
     suivreLumiere(scene);
     Object.assign(sh.uniforms, cartes, { uBones: { value: bones }, uSky: LUM.uSky, uGround: LUM.uGround, uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U,
       uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) },
-      uTissu: { value: new THREE.Vector4(1 / Math.max(lum[0], 0.02), pli(lum[0]), 1 / Math.max(lum[1], 0.02), pli(lum[1])) }, uChev: { value: new THREE.Vector2(1 / Math.max(lum[2], 0.01), pli(lum[2])) } });
+      uTissu: { value: new THREE.Vector4(1 / Math.max(lum[0], 0.02), pli(lum[0]), 1 / Math.max(lum[1], 0.02), pli(lum[1])) }, uChev: { value: new THREE.Vector2(1 / Math.max(lum[2], 0.01), pli(lum[2])) }, uCorps: { value: corps }, uMoy: { value: moy } });
     // Les personnages complets reçoivent aussi le ciel de la scène (scene.environment : éclairage diffus et reflet), que ce matériau
     // n'échantillonne pas : une lumière d'ambiance et un reflet bleutés constants, ajustés à la main sur la même personne vue en
     // corps de foule puis en personnage complet au moment de l'échange (T78 : quatre points de mesure, haut, jean et pantalon de
@@ -151,11 +152,12 @@ export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.S
     // complet (tête −3 / −7 / −11 niveaux sur 255, haut −5 / −9 / −9, bas −3 / −5 / −5 ; un pantalon noir virait au bleu canard).
     // Le reflet constant passe à 0,3 fois sa valeur et les gains à 0,36 fois la leur ; de nuit les deux corps s'accordaient déjà et
     // ces termes, comptés avec uEnv, n'y pèsent presque rien.
-    sh.vertexShader = sh.vertexShader.replace('void main() {', `${ENV_FOULE} ${GAINS}
+    sh.vertexShader = sh.vertexShader.replace('void main() {', `${ENV_FOULE} ${GAINS} ${MOTIF_GLSL}
 attribute vec2 aUv; varying vec2 vUvF; flat varying vec3 vShirtF; flat varying vec3 vBasF; flat varying vec4 vChevF;
-attribute float aRow; attribute vec2 aOs; attribute float aPoids; attribute vec3 aCouleur; attribute float aClasse; attribute vec3 aShirt; attribute vec3 aBas; attribute vec4 aChev;
+uniform vec2 uCorps; uniform vec3 uMoy; uniform float uTex; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;
+attribute vec2 aRow; attribute vec2 aOs; attribute float aPoids; attribute vec3 aCouleur; attribute float aClasse; attribute vec3 aShirt; attribute vec3 aBas; attribute vec4 aChev;
 uniform highp sampler2D uBones; uniform sampler2D uOmbre; uniform vec4 uOmbreK; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uSun; uniform vec3 uSunDir; uniform float uEnv; uniform vec4 uTissu; uniform vec2 uChev; varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF;
-mat4 pBone( float i ) { int x = int( i + 0.5 ) * 3, r = int( aRow + 0.5 );
+mat4 pBone( float i ) { int x = int( i + 0.5 ) * 3, r = int( aRow.x + 0.5 );
 	vec4 a = texelFetch( uBones, ivec2( x, r ), 0 ), b = texelFetch( uBones, ivec2( x + 1, r ), 0 ), c = texelFetch( uBones, ivec2( x + 2, r ), 0 );
 	return mat4( a.x, b.x, c.x, 0.0, a.y, b.y, c.y, 0.0, a.z, b.z, c.z, 0.0, a.w, b.w, c.w, 1.0 ); }
 void main() {
@@ -167,10 +169,15 @@ void main() {
 	float soleil = 1.0 - texture2D( uOmbre, vec2( 0.5 + gs.x * uOmbreK.x, 0.5 - gs.y * uOmbreK.y ) ).r;
 	vec3 alb = aCouleur * aCouleur * ( aCouleur * 0.305306011 + 0.682171111 ) + aCouleur * 0.012522878;
 	float lumT = dot( alb, vec3( 0.2126, 0.7152, 0.0722 ) ) + 1e-4;
+	// le motif voyage avec la ligne des os (aRow.y) : un attribut de plus dépassait les 16 que WebGL garantit (le programme ne se liait plus)
+	float aMotif = aRow.y;
+	vRepos = position; vec3 deuxM; vBaseM = motifCouleurs( aShirt, aMotif, uMoy, deuxM ); vMotif = vec4( deuxM, aMotif );
 	if ( aClasse > 3.5 ) { alb = mix( alb, vec3( dot( alb, vec3( 0.3, 0.59, 0.11 ) ) ), 0.14 ); alb.r *= 0.95; alb *= aChev.a; }
 	else if ( aClasse > 2.5 ) { if ( aChev.r >= 0.0 ) alb = aChev.rgb * min( pow( lumT * uChev.x, uChev.y ), 0.94 / max( max( aChev.r, aChev.g ), max( aChev.b, 0.05 ) ) ); }
 	else if ( aClasse > 1.5 ) { if ( aBas.r >= 0.0 ) alb = min( pow( lumT * uTissu.z, uTissu.w ) * aBas, vec3( 0.94 ) ); }
-	else if ( aClasse > 0.5 ) { if ( aShirt.r >= 0.0 ) alb = min( pow( lumT * uTissu.x, uTissu.y ) * aShirt, vec3( 0.94 ) ); }
+	// T158 : motif du haut (motifs.ts), seulement avec les textures du paquet (uTex), comme sur les corps proches ; par sommet (triangles
+	// sans texture) les raies sont leur teinte moyenne ; sans le paquet, base et seconde couleur mêlées à leur part : la teinte elle-même
+	else if ( aClasse > 0.5 ) { if ( aShirt.r >= 0.0 ) alb = min( pow( lumT * uTissu.x, uTissu.y ) * mix( aShirt, motifTeinte( vBaseM, deuxM, motifPart( position, aMotif, uCorps, 0.004, 1.0 ) ), uTex ), vec3( 0.94 ) ); }
 	alb *= 1.0 + ( aClasse > 3.5 ? GAIN_PEAU : aClasse > 2.5 ? GAIN_CHEV : aClasse > 0.5 && aClasse < 1.5 ? GAIN_HAUT : 0.0 ) * min( uEnv, 1.0 );
 	vAlb = alb; vAlbF = alb; vK = aClasse; vKF = aClasse; vUvF = aUv; vShirtF = aShirt; vBasF = aBas; vChevF = aChev;
 	vLit = ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) * soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv;`);
@@ -178,13 +185,15 @@ void main() {
     // dernier sommet, qui porte sa classe (foule.mjs), donc un bord net entre vêtements, peau et chaussures sans sommet en plus
     // T96 : les lectures de texture sont sous une condition uniforme (uTex), jamais sous une condition par pixel ; un triangle
     // sans UV (vUvF.x < 0) garde la couleur par sommet par le mélange final
-    sh.fragmentShader = `uniform float uEnv; uniform sampler2D uCarte; uniform sampler2D uMasque; uniform float uTex; uniform vec4 uTissu; uniform vec2 uChev; ${REFLET_FOULE} ${GAINS}
-varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF; varying vec2 vUvF; flat varying vec3 vShirtF; flat varying vec3 vBasF; flat varying vec4 vChevF;
+    sh.fragmentShader = `uniform float uEnv; uniform sampler2D uCarte; uniform sampler2D uMasque; uniform float uTex; uniform vec4 uTissu; uniform vec2 uChev; uniform vec2 uCorps; ${REFLET_FOULE} ${GAINS} ${MOTIF_GLSL}
+varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM; varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF; varying vec2 vUvF; flat varying vec3 vShirtF; flat varying vec3 vBasF; flat varying vec4 vChevF;
 ` + sh.fragmentShader.replace('#include <map_fragment>', `vec3 albF = abs( vK - vKF ) < 0.01 ? vAlb : vAlbF;
 	if ( uTex > 0.0 ) {
 		vec3 tx = texture2D( uCarte, vUvF ).rgb; vec4 mq = texture2D( uMasque, vUvF );
 		float lumT = dot( tx, vec3( 0.2126, 0.7152, 0.0722 ) ) + 1e-4, tete = step( 0.66668, vUvF.y ), mh = mq.r * ( 1.0 - tete ), mc = mq.r * tete;
-		tx = mix( tx, min( pow( lumT * uTissu.x, uTissu.y ) * vShirtF, vec3( 0.94 ) ), mh * step( 0.0, vShirtF.r ) );
+		float pxM = length( fwidth( vRepos ) ) * 0.6;
+		vec3 hautM = motifTeinte( vBaseM, vMotif.rgb, motifPart( vRepos, vMotif.a, uCorps, pxM, pxM ) );
+		tx = mix( tx, min( pow( lumT * uTissu.x, uTissu.y ) * hautM, vec3( 0.94 ) ), mh * step( 0.0, vShirtF.r ) );
 		tx = mix( tx, vChevF.rgb * min( pow( lumT * uChev.x, uChev.y ), 0.94 / max( max( vChevF.r, vChevF.g ), max( vChevF.b, 0.05 ) ) ), mc * step( 0.0, vChevF.r ) );
 		tx = mix( tx, min( pow( lumT * uTissu.z, uTissu.w ) * vBasF, vec3( 0.94 ) ), mq.a * step( 0.0, vBasF.r ) );
 		tx = mix( tx, vec3( dot( tx, vec3( 0.3, 0.59, 0.11 ) ) ), 0.14 * mq.b ); tx.r *= 1.0 - 0.05 * mq.b; tx *= mix( 1.0, vChevF.a, mq.b );
@@ -192,7 +201,7 @@ varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK;
 		albF = mix( albF, tx, step( 0.0, vUvF.x ) * uTex );
 	}
 	diffuseColor.rgb = diffuseColor.rgb * albF * vLit + ENV_REFLET * uEnv;`);
-    if (!sh.vertexShader.includes('aPoids * pBone( aOs.x )') || !sh.vertexShader.includes('* soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv') || !sh.fragmentShader.includes('albF = mix( albF, tx, step( 0.0, vUvF.x ) * uTex );') || !sh.vertexShader.includes('vUvF = aUv;')) throw new Error('people : nuanceur de la foule');
+    if (!sh.vertexShader.includes('aPoids * pBone( aOs.x )') || !sh.vertexShader.includes('* soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv') || !sh.fragmentShader.includes('albF = mix( albF, tx, step( 0.0, vUvF.x ) * uTex );') || !sh.vertexShader.includes('vUvF = aUv;') || !sh.fragmentShader.includes('* hautM,') || !sh.vertexShader.includes('motifPart( position, aMotif')) throw new Error('people : nuanceur de la foule');
   };
   m.customProgramCacheKey = () => 'foule';
   return m;

@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { lineaire, PIERRE_SOLEIL_JOUR, tons } from './soleil';
 import { QUAI } from './pierre';
+import { EDGE, WORLD } from '@shared/world';
 
 type G = CanvasRenderingContext2D;
 type V3 = [number, number, number];
@@ -29,6 +30,8 @@ const EAU_LOIN: V3 = [0.3, 0.46, 0.55];   // le fleuve à 560 m, déjà voilé (
 const BAIE = 12;
 /** Teinte des massifs d'arbres lointains (B216) : neutre de jour ; la nuit, moins de rouge et de vert, plus de bleu. */
 export const FEUILLAGE_LOIN = { value: new THREE.Vector3(1, 1, 1) }, FEUILLAGE_LOIN_NUIT = [0.2, 0.5, 2.4] as const;
+/** Rue Royale : y du bout sud de ses combles, recul de leur croupe au faîte (T159). */
+export const ROYALE_Y0 = 195, ROYALE_CROUPE = 2.2;
 const V_FAC = [0.003, 0.51], V_MAN = [0.518, 0.656], V_ZINC = [0.668, 0.742], V_FEU = [0.754, 0.871];   // façade (21 m), mansarde (4,5 m), zinc à plat, feuillage
 const BLANC = [0.5, 0.941, 0.5, 0.941];                                                                  // texel blanc : la couleur vient du sommet
 function villeTexture(): THREE.CanvasTexture {
@@ -448,6 +451,41 @@ function panoramaGeo(Lx: number, Lz: number, haze: number, bank: number, far: nu
   return g;
 }
 
+/** Places de la verdure qui retombe du mur des Tuileries, sur chaque moitié du mur : [distance au portail, longueur] en mètres. */
+export const VERDURE: readonly [number, number][] = [[17, 6.5], [44, 4], [67, 8], [101, 5], [137, 7]];
+/** Profil d'une retombée, du pied de la frange au dos : [x devant (< 0) ou derrière la face du mur, hauteur, assombrissement].
+ *  La hauteur du premier point n'est qu'indicative : la frange pend de 0,3 à 1,2 m sous l'épaule, section par section. */
+const RETOMBEE: readonly [number, number, number][] = [[-0.1, 3.6, 0.6], [-0.48, 4.3, 0.8], [-0.6, 5.5, 0.95], [0.05, 6.5, 1], [1.0, 6.7, 1], [1.7, 5.4, 0.9]];
+/** Verdure du haut de la terrasse qui passe par-dessus le parapet et retombe devant le mur des Tuileries (T159) : un drapé de
+ *  feuillage (la tuile des houppiers du jardin, dont il est le bord), fermé contre le mur, à frange inégale. `xm` : face du mur. */
+export function verdureMur(m: Maille, r: () => number, xm: number, y: number, L: number): void {
+  const n = Math.max(3, Math.round(L / 1.1)), k = 1 + 0.3 * r(), t: V3 = [FEUILLE[0] * k * (0.85 + 0.3 * r()), FEUILLE[1] * k, FEUILLE[2] * k], u0 = Math.floor(r() * 4) * 0.25;
+  // sections le long du mur : gonflées au milieu, pincées aux bouts, la frange du bas tirée plus ou moins loin
+  const S = Array.from({ length: n + 1 }, (_, i) => { const f = Math.sin(Math.PI * (i + 0.35) / (n + 0.7)) ** 0.6, g = 0.8 + 0.35 * r(), bas = 0.1 + 0.8 * r();
+    const q = RETOMBEE.map(([x, z]): V3 => [xm + x * (x < 0 ? f * g : 1), 4.8 + (z - 4.8) * (0.55 + 0.45 * f) * (0.9 + 0.2 * r()), -(y - L / 2 + L * i / n)]);
+    q[0][1] = q[1][1] - 0.3 - f * bas; return q; });
+  m.objet(xm, y);
+  for (let i = 0; i < n; i++) { const a = S[i], b = S[i + 1], ua = u0 + i * 0.25, ub = ua + 0.25;
+    for (let j = 0; j + 1 < RETOMBEE.length; j++) { const v0 = V_FEU[0] + (V_FEU[1] - V_FEU[0]) * j / (RETOMBEE.length - 1), v1 = V_FEU[0] + (V_FEU[1] - V_FEU[0]) * (j + 1) / (RETOMBEE.length - 1);
+      m.quad(b[j], a[j], a[j + 1], b[j + 1], [ub, v0, ua, v1], t, RETOMBEE[j][2], RETOMBEE[j + 1][2]); } }
+  // bouts fermés : un éventail autour du point où le drapé touche le haut du mur
+  for (const [s, c] of [[S[0], -1], [S[n], 1]] as const) { const o: V3 = [xm + 0.3, 4.9, s[0][2]];
+    for (let j = 0; j + 1 < RETOMBEE.length; j++) m.tri(...(c < 0 ? [s[j], o, s[j + 1]] as const : [s[j + 1], o, s[j]] as const), [t[0] * 0.7, t[1] * 0.7, t[2] * 0.7], [u0, V_FEU[0], u0 + 0.25, V_FEU[0], u0 + 0.12, V_FEU[1]]); }
+}
+/** Combles des immeubles de la rue Royale (24 m), par tronçons de 40 m des deux côtés : mansardes, zinc, souches. */
+export function comblesRoyale(royale: Maille, r: () => number): void {
+  for (const sx of [-1, 1]) for (let y = ROYALE_Y0; y < 474; y += 40) {   // mansardes et souches sur les immeubles de la rue Royale (24 m)
+    const P = repere(sx * 26.4, y + 20, 0), t: V3 = [1, 1, 1]; royale.objet(sx * 26.4, y + 20);
+    // T159 : le comble du premier immeuble finit en croupe du côté de la place (`ROYALE_CROUPE` m de recul au faîte). Sans face au
+    // bout, on voyait de la place à travers le toit : un pan seul, comme une lame posée sur la façade. Les autres bouts se touchent.
+    const y0 = y === ROYALE_Y0 ? -20 + ROYALE_CROUPE : -20;
+    if (y === ROYALE_Y0) royale.quad(P(-15, -20, 24), P(15, -20, 24), P(12.8, y0, 28.5), P(-12.8, y0, 28.5), [0, V_MAN[0], 2.25, V_MAN[1]], t);
+    royale.quad(P(15, -20, 24), P(15, 20, 24), P(12.8, 20, 28.5), P(12.8, y0, 28.5), [0, V_MAN[0], 3, V_MAN[1]], t);
+    royale.quad(P(-15, 20, 24), P(-15, -20, 24), P(-12.8, y0, 28.5), P(-12.8, 20, 28.5), [0, V_MAN[0], 3, V_MAN[1]], t);
+    royale.quad(P(-12.8, y0, 28.5), P(12.8, y0, 28.5), P(12.8, 20, 28.5), P(-12.8, 20, 28.5), [0, V_ZINC[0], 2, V_ZINC[1]], t);
+    for (const ly of [-19.4, 0.2]) { const q = P((r() - 0.5) * 14, ly + 0.6, 0); souche(royale, q[0], -q[2], 5 + r() * 4, 1.1, 0, 27.5, 30 + r()); }
+  }
+}
 /** Construit le lointain et l'ajoute à la scène (maillages `lointain-ville`, `lointain-royale`, `lointain-panorama`).
  *  `sh` : direction et allongement des ombres (SH) ; `haze` : couleur de la brume ; `bank`, `far` : ordonnées des deux berges.
  *  La ville tient en un seul appel de dessin : avant chaque rendu, seuls les secteurs d'azimut dont un objet coupe le champ de la
@@ -466,13 +504,7 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   const ASPHALTE = lin(0x8d8882), TROTTOIR = lin(0xc6bda8), GRAVIER = lin(0xcbb88e), PELOUSE: V3 = [0.16, 0.3, 0.07], EAU: V3 = [0.2, 0.33, 0.4];
 
   // --- Nord : toits de la rue Royale (ses façades existent), temple au bout, îlots derrière les palais, rue de Rivoli ---
-  for (const sx of [-1, 1]) for (let y = 195; y < 474; y += 40) {   // mansardes et souches sur les immeubles de la rue Royale (24 m)
-    const P = repere(sx * 26.4, y + 20, 0), t: V3 = [1, 1, 1]; royale.objet(sx * 26.4, y + 20);
-    royale.quad(P(15, -20, 24), P(15, 20, 24), P(12.8, 20, 28.5), P(12.8, -20, 28.5), [0, V_MAN[0], 3, V_MAN[1]], t);
-    royale.quad(P(-15, 20, 24), P(-15, -20, 24), P(-12.8, -20, 28.5), P(-12.8, 20, 28.5), [0, V_MAN[0], 3, V_MAN[1]], t);
-    royale.quad(P(-12.8, -20, 28.5), P(12.8, -20, 28.5), P(12.8, 20, 28.5), P(-12.8, 20, 28.5), [0, V_ZINC[0], 2, V_ZINC[1]], t);
-    for (const ly of [-19.4, 0.2]) { const q = P((r() - 0.5) * 14, ly + 0.6, 0); souche(royale, q[0], -q[2], 5 + r() * 4, 1.1, 0, 27.5, 30 + r()); }
-  }
+  comblesRoyale(royale, r);
   temple(V, 0, 546, 43, 104, 0, { socle: 4, col: 19, nf: 8, nc: 12, dos: false });
   sol(V, -70, 474, 70, 610, ASPHALTE);
   for (const s of [-1, 1]) {
@@ -489,6 +521,9 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
 
   // --- Est : jardin (allée, bassins, bosquets en quinconce, terrasses plantées), palais à pavillons d'ardoise au fond ---
   sol(V, 112, -150, 800, 150, GRAVIER);
+  // T159 : le bord de ces plantations passe par endroits par-dessus le mur de la terrasse (dans ce maillage : aucun draw call ;
+  // son propre tirage, pour ne rien changer au reste de la ville)
+  { const rv = rng(159); for (const c of [-1, 1]) for (const [dz, L] of VERDURE) verdureMur(V, rv, WORLD.halfW + 0.3, c * (EDGE.gateHalf + dz), L); }
   disque(V, 186, 0, 30, EAU, 0.1); disque(V, 672, 0, 20, EAU, 0.1);
   for (const s of [-1, 1]) { sol(V, 566, s > 0 ? 26 : -120, 780, s > 0 ? 120 : -26, PELOUSE, 0.09);
     for (const [x0, x1] of [[232, 300], [312, 380], [392, 460], [472, 540]]) for (const [y0, y1] of [[20, 70], [80, 128]]) arbres(x0, s > 0 ? y0 : -y1, x1, s > 0 ? y1 : -y0, 14);
