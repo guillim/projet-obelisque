@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OSM_REF, OSM_TREES } from '@shared/map-data';
 import { treeWood, tuftTexture, VENT, ventFeuillage } from '../saison';
 import { arbresLoin } from './arbres-loin';
+import { effacer } from './efface';
 import { boisSousImage, cartes, couronne, JOUEUR, matFeuillage, piedFeuillage, VENT_ARBRES, VOUTE, voute, sansFeuilles } from './feuillage';
 import { EDGE_LAMPS, groundAt, SCENERY_LAMPS, WORLD } from '@shared/world';
 import { buildJardins } from '../sol-vie';
@@ -30,6 +31,8 @@ export const TREES = (() => {
 const CROWN_NEAR = 40;
 
 /** Arbres d'alignement en feuilles (T36) et vent (T49) ; pelouses de l'ouest en différé (T46). */
+/** T256 — tronc : rayon et hauteur du bois (m, à l'échelle 1 de l'arbre) pour la règle d'effacement (`efface.ts`). */
+export const EFFACE_TRONC: [number, number] = [0.3, 7];
 export function arbres(d: Decor): void {
   const { scene, lods } = d;
   // --- Arbres en alignements, en feuilles (T36, été ; feuillage T80, `feuillage.ts`). Deux niveaux de détail. Près (≤ 40 m) :
@@ -44,6 +47,9 @@ export function arbres(d: Decor): void {
     const N = trees.length, bc = new THREE.Color(), { opaque, carte, voute: voutMat, bois: boisMat } = matFeuillage();
     // T49 — le vent : couronnes et charpentières qui les portent ; sous 4,6 m le tronc ne bouge pas. Une seule horloge pour la place.
     ventFeuillage(boisMat, 't49-bois', 4.6, 8, VENT_ARBRES.houle, 0, 0, VENT_ARBRES.vite);
+    // T256 : un tronc entre la caméra et le joueur s'efface comme un fût (`efface.ts`), fourche comprise ; la voûte et l'image
+    // de sa couronne restent au-dessus. Sur le matériau du bois lui-même, proche et lointain : aucun programme de plus.
+    effacer(boisMat, EFFACE_TRONC[0], EFFACE_TRONC[1]);
     const mk = (g: THREE.BufferGeometry, m: THREE.Material, nom: string, ordre = 0) => { const w = new THREE.InstancedMesh(g, m, N);
       // T34 : couleur par instance créée d'emblée (sinon le premier arbre proche crée un tampon et change de programme en plein jeu)
       w.setColorAt(0, bc); w.frustumCulled = false; w.name = nom; w.renderOrder = ordre; scene.add(w); return w; };

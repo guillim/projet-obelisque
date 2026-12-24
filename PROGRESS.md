@@ -5025,3 +5025,31 @@ Revue du 24 déc., point 5 : la demi-place piétonne était une grille égale de
 - **Essais** : `t255.test.ts` (12 essais) ; 13 mutations d'une ligne vues rouges sur le code final, une à une (fenêtres gardées à Noël, petit-bois éclairé, aucune pièce groupée, bande sans son sens, face de dos éclairée, hauteur du maillage ignorée, façade de dos allumée, mezzanine perdue dans le jumeau, aucune découpe, toit de la lanterne en marche nette, gain au loin par seuil, lucarnes éteintes, plafond des fenêtres lointaines sans effet). `t254.test.ts` : le rapport rouge sur bleu au pied ne vaut plus pour `aiguille`.
 - **Faiblesses** : archivoltes, clefs et embrasures (`t48-relief`) non éclairées au-dessus d'un mur éclairé ; pas d'occultation ; les trois travées de face d'un pavillon s'allument ensemble ; de 30 à 60 m une fenêtre allumée est un rectangle crème, petits-bois et plis lisibles seulement à moins de 20 m environ ; le fût reste plus orange que rose ; vers le sud aucun immeuble vitré n'est à portée.
 - **Non vérifié** : temps d'image, tout test de rendu (`nuit`, `regression`, `hd`, `noel`, `demarrage`, `ab`, `perf`), le paquet photo en vraie boucle (la page de test le signale « chargé », 4 textures, aucune erreur), le mouvement autre que la marche ci-dessus, un iPhone.
+
+## T256 — rien n'avale la caméra : mur, grille, guérites, troncs (24 déc., builder-visual, branche `t256-camera-degagee`)
+
+Cadrage inchangé (6 m derrière, 2,9 m). Trois réponses selon l'objet.
+
+- **Bords de la carte, par l'orientation des faces.** Grille du jardin ouest : une seule face, tournée vers la place (`FrontSide`). Mur des Tuileries : `sansDos` ôte les faces tournées vers l'est et les dessous (sauf la saillie du chaperon, désormais une boîte à part) ; `aplatiMur` ramène dans le plan de la face (x local 0) ce qui dépasse encore vu de derrière, sur 1,2 m d'enfoncement de la caméra, dans le vertex shader du mur seul (`APLATI_VERT`), rien au-dessus de 1,5 à 4 m du haut du mur. Premier essai sans l'aplatissement : flancs de pilastres en barres claires flottantes et dessous du chaperon en bandeau sombre, vus sur la planche ; corrigé.
+- **Corps larges, en boîte.** `efface.ts` : `uEffaceB` (demi-côtés), la demi-largeur de la boîte vue le long de l'axe remplace le rayon ; effacée en entier quand l'axe y entre de 0,35 m, intacte à 0,25 m dehors ; pas d'élargissement de fût. Guérites (`effacer` sur leur matériau, avant `hdMonu`) et leurs statues (`lodSet`, même origine d'instance, même boîte : elles partent ensemble).
+- **Troncs** : `effacer(boisMat, 0,3, 7)`, bois proche et lointain, donc aucun programme de plus.
+- **Cône de T251 élargi** devant la caméra : `cam` [1 ; 3,5] → [2,5 ; 5], `bordCam` 0,45 → 1, `rampeCam` 0,35 → 0,5. Deux attentes de `t251.test.ts` déplacées en conséquence (« loin de l'axe » : 2,3 m ; valeur intermédiaire à 1,6 m).
+- **Tests** : `t256.test.ts`, 12 tests, dont le branchement de `viserSujet` dans les deux branches de `jeu/rendu.ts` (lu dans le source : le rendu ne se charge pas sans navigateur).
+
+Mesures (page construite, SwiftShader, 667 × 297 × 2, horloge figée, un seul passage) :
+
+| Vue | Appels avant → après | Triangles | Programmes | Joueur visible (pixels qui changent avec sa couleur, unité arbitraire) |
+|---|---|---|---|---|
+| dos au mur est (103, 45, π) | 116 → 114 | 244 730 → 244 594 | 77 → 77 | 0 → 28 |
+| mur de près (105,6, −60, π) | 118 → 116 | 275 223 → 275 087 | 80 → 80 | 0 → 27,5 |
+| guérite NE (80, 84, 3,6) | 110 → 108 | 243 880 → 243 744 | 80 → 80 | 0 → 27,5 |
+| guérite SO (−80, −84, 0,5) | 127 → 125 | 277 033 → 276 897 | 80 → 80 | 0 → 27,5 |
+| grille (−106, 55,6, 0) | 126 → 125 | 282 551 → 282 419 | 80 → 80 | 0 → 28,5 |
+| grille de biais (−106, 58, 1) | 98 → 97 | 193 237 → 193 105 | 80 → 80 | 26,5 → 29 |
+| le long du mur (105,9, 60, π/2), témoin | 83 → 83 | 157 971 → 157 843 | 80 → 80 | 29 → 29 |
+
+Page : 3 375 361 → 3 376 872 octets (+1 511). Temps d'image non mesuré.
+
+Inventaire avant le changement (614 poses : dos à deux objets de chaque famille de `STATICS` sur 8 caps, et le long des quatre bords) : 363 poses sous 70 % de joueur visible, dont 67 le long du mur est et 13 à l'ouest. Familles où il est caché en entier et que ce lot ne traite pas : camion à crêpes, scène, enceintes, cabines, mur de mosaïque, pieds du looping, colonnes Morris, abribus, barrières de chantier, autocar et camionnette des fermetures, piles (B548) ; piles de la grille des Tuileries, mâts LED, figures des fontaines, angle du piédestal (B549). L'inventaire n'a pas été refait après (20 minutes de navigateur).
+
+Non vérifié : en voiture (le crochet `enter` n'a pas pris dans la sonde, la vue est restée à pied ; l'appel `viserSujet` de la voiture est testé dans le source) ; vu du ballon à l'est du mur ; suite d'images à chaque pas de simulation ; temps d'image ; `regression` ; iPhone.
