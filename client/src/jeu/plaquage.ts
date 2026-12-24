@@ -156,7 +156,7 @@ function duoCamFree(x0: number, y0: number, x1: number, y1: number): boolean {
   return true;
 }
 // Jeu (m) entre un point et le décor plein le plus proche : décor fixe, mobilier debout, voitures, bord de la carte
-function solidClear(x: number, y: number): number {
+export function solidClear(x: number, y: number): number {
   let m = Math.min(WORLD.halfW - Math.abs(x), WORLD.halfH - Math.abs(y));
   for (const sh of STATICS) m = Math.min(m, staticGap(sh, x, y));
   for (const q of world.props) if (!q.down) m = Math.min(m, Math.hypot(x - q.x, y - q.y) - q.r);

@@ -27,6 +27,7 @@ import { setShake, shake, lerpAngle, setCamH, camH, setFootYaw, footYaw, nowMs }
 import { remotes } from './reseau';
 import { concertClock, someoneNear } from './foule';
 import { mainsSelfie, poseEmote, renderEmotes } from './emoticones';
+import { cameraSelfie } from './selfie';
 import { poseActions } from './actions';
 import { elanDe, grimpeDistante, grimpeurs, maGrimpe, maVue, penteDe, perche, vueDe } from './escalade';
 import { telPed, tels } from './telephone';
@@ -233,6 +234,8 @@ export function render(alpha: number, dt: number): void {
     cameraCube(camera.position, x, y, meBody.fly.alt + meBody.z, dt);
     tmp.set(x + cx * 2, 1.5 + camLift * 0.92 + camBal * 1.6, -(y + cy * 2));
     const dk = duoCamK(); if (dk > 0.001) { camera.position.lerp(duoCam.p, dk); tmp.lerp(duoCam.look, dk); }   // prise au sol (T28) : vue rapprochée, en fondu
+    // B322 : pendant mon selfie, la caméra passe devant mon visage
+    cameraSelfie(camera.position, tmp, x, y, lerpAngle(wPrev.h, walker.h, alpha), dt);
     camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16);
     champ(cam.fov, dt);
   }
