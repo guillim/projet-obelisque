@@ -118,7 +118,7 @@ describe('T126 : épaves', () => {
     const vitre = source(mat('t38-vitres-voiture'), std);
     expect(vitre.vertexShader).toContain('mod( aBosse2.w, 2.0 ) > 0.5 ? 3.0'); expect(vitre.fragmentShader).toContain('if ( vBris.z > 2.5 && vBris.x < 1.5 ) discard;');
     const tole = source(mat('t38-peinture'), std); expect(tole.fragmentShader).toContain('uniform float uFeu;'); expect(tole.fragmentShader).toContain('totalEmissiveRadiance += vec3( 1.0, 0.3, 0.05 )'); expect(tole.uniforms.uFeu).toBeDefined();
-    // niveau lointain des voitures : roue repliée et rougeoiement ; monoplace et moto (foyers ailleurs) : pas de rougeoiement
+    // niveau lointain des voitures : roue repliée et rougeoiement ; monoplace et moto : le même, à leurs foyers (T224)
     const loin = source(tous.find(o => o.geometry.attributes.position.count === G[0].far.attributes.position.count)!.material as THREE.Material, std);
     expect(loin.vertexShader).toContain('floor( mod( aBosse2.w, 16.0 ) * 0.5 ) ) < 0.5 ) transformed = vec3( 0.0, 0.5, 0.0 );'); expect(loin.fragmentShader).toContain('uniform float uFeu;');
     // revue : l'état des vitres ne se lit que sur les vitrages (pièces 2 à 4), jamais sur les roues cuites (5, 6), qui prenaient celui de la lunette
@@ -126,7 +126,7 @@ describe('T126 : épaves', () => {
     expect(source(mat('f1-loin'), std).vertexShader).toContain('else if ( aPiece.x > 1.5 && aPiece.x < 4.5 ) { float bv =');
     // épave : tout le vitrage cuit noircit et perd son reflet du ciel (toit et coque compris)
     expect(loin.vertexShader).toContain('if ( color.r * 1.5 <= color.b && color.b >= 0.03 ) { vColor.rgb *= 0.1; vVernis = vec2( 0.0 ); }');
-    expect(source(mat('f1-loin'), std).fragmentShader).not.toContain('uFeu'); expect(source(mat('f1-laque'), std).fragmentShader).not.toContain('uFeu');
+    expect(source(mat('f1-loin'), std).fragmentShader).toContain('uniform float uFeu;'); expect(source(mat('f1-laque'), std).fragmentShader).toContain('uniform float uFeu;');
     // garnitures et roues : suie par sommet, rugueuse et sans métal
     expect(source(mat('t47-garnitures'), std).vertexShader).toContain('vRM = vec2( 0.95, 0.0 );'); expect(source(mat('garnitures-simples'), std).vertexShader).not.toContain('vRM');
     expect(source(mat('t47-roues'), std).vertexShader).toContain('if ( abs( aTour.y ) > 1.5 )');

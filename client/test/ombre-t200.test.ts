@@ -178,7 +178,7 @@ describe('T200 (B172) : une voiture dans une ombre cuite du sol', () => {
 
 describe('T200 (B297) : les personnes dans l\'ombre du plateau du concert', () => {
   // le vrai crochet des corps proches (profils et paquet) : ses lignes du plateau, sorties du nuanceur composé et exécutées
-  const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.standard.vertexShader }; ombreRecue(sh);
+  const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; ombreRecue(sh);
   const lignes = /float pdz = [\s\S]+?vSoleil \*= 1\.0 - plateau;/.exec(sh.vertexShader)![0];
   const f = new Function('transformed', 'vSoleil', 'max', 'min', 'clamp', lignes.replace(/float /g, 'let ') + ' return vSoleil;') as (...a: unknown[]) => number;
   /** Part de soleil laissée par le plateau à un point (x, y du jeu, hauteur h). */

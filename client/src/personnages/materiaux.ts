@@ -8,6 +8,7 @@ import { WORLD } from '@shared/world';
 import { OMBRE_U } from '../decor/sol-texture';
 import { ombrePlateau, SH, T36 } from '../soleil';
 import { MOTIF_GLSL } from './motifs';
+import { FEUX, FEUX_GLSL, feuSurCorps } from '../feux';
 
 // Textures des corps et des visages (T11) : une image en niveaux de gris par carte, plans Y (n × n) puis Cb | Cr (n/2 × n/2) dessous
 // (tools/humans/pack.py). Séparés ici en deux textures, luminance R8 et chrominance RG8 à demi-résolution (ycc.ts).
@@ -65,7 +66,8 @@ export const partSoleil = (gs: string) => `1.0 - texture2D( uOmbre, vec2( 0.5 + 
 /** Ombre cuite de la place reçue par une personne (T74) : par sommet, on lit la couche des ombres du sol au point que le même
  *  rayon de soleil atteint (le sommet est en coordonnées du monde après le squelette) ; vSoleil (0 à l'ombre, 1 au soleil) coupe la
  *  lumière directe dans le nuanceur de fragments, qui déclare `varying float vSoleil`. Une lecture de texture par sommet. */
-export function ombreRecue(sh: { uniforms: Record<string, THREE.IUniform>; vertexShader: string }): void {
+export function ombreRecue(sh: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }): void {
+  feuSurCorps(sh, 'transformed', 'objectNormal');   // T224 : lumière d'une épave qui brûle à côté
   sh.uniforms.uOmbre = OMBRE_U; sh.uniforms.uOmbreK = { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) };
   sh.vertexShader = 'uniform sampler2D uOmbre; uniform vec4 uOmbreK; varying float vSoleil;\n' + sh.vertexShader.replace('#include <project_vertex>', `{ vec2 gs = vec2( transformed.x, -transformed.z ) + uOmbreK.zw * max( transformed.y, 0.0 );
 	vSoleil = ${partSoleil('gs')};${ombrePlateau('transformed', 'vSoleil')} }
@@ -144,7 +146,7 @@ export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.S
   const pli = (l: number) => 0.55 + 0.45 * THREE.MathUtils.smoothstep(l, 0.03, 0.2);
   m.onBeforeCompile = sh => {
     suivreLumiere(scene);
-    Object.assign(sh.uniforms, cartes, { uBones: { value: bones }, uSky: LUM.uSky, uGround: LUM.uGround, uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U,
+    Object.assign(sh.uniforms, cartes, { uBones: { value: bones }, uSky: LUM.uSky, uGround: LUM.uGround, uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, ...FEUX,
       uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) },
       uTissu: { value: new THREE.Vector4(1 / Math.max(lum[0], 0.02), pli(lum[0]), 1 / Math.max(lum[1], 0.02), pli(lum[1])) }, uChev: { value: new THREE.Vector2(1 / Math.max(lum[2], 0.01), pli(lum[2])) }, uCorps: { value: corps }, uMoy: { value: moy } });
     // Les personnages complets reçoivent aussi le ciel de la scène (scene.environment : éclairage diffus et reflet), que ce matériau
@@ -160,7 +162,7 @@ export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.S
     // complet (tête −3 / −7 / −11 niveaux sur 255, haut −5 / −9 / −9, bas −3 / −5 / −5 ; un pantalon noir virait au bleu canard).
     // Le reflet constant passe à 0,3 fois sa valeur et les gains à 0,36 fois la leur ; de nuit les deux corps s'accordaient déjà et
     // ces termes, comptés avec uEnv, n'y pèsent presque rien.
-    sh.vertexShader = sh.vertexShader.replace('void main() {', `${ENV_FOULE} ${GAINS} ${MOTIF_GLSL}
+    sh.vertexShader = sh.vertexShader.replace('void main() {', `${ENV_FOULE} ${GAINS} ${MOTIF_GLSL} ${FEUX_GLSL}
 attribute vec2 aUv; varying vec2 vUvF; flat varying vec3 vShirtF; flat varying vec3 vBasF; flat varying vec4 vChevF;
 uniform vec2 uCorps; uniform vec3 uMoy; uniform float uTex; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;
 attribute vec2 aRow; attribute vec2 aOs; attribute float aPoids; attribute vec3 aCouleur; attribute float aClasse; attribute vec3 aShirt; attribute vec3 aBas; attribute vec4 aChev;
@@ -188,7 +190,7 @@ void main() {
 	else if ( aClasse > 0.5 ) { if ( aShirt.r >= 0.0 ) alb = min( pow( lumT * uTissu.x, uTissu.y ) * mix( aShirt, motifTeinte( vBaseM, deuxM, motifPart( position, aMotif, uCorps, 0.004, 1.0 ) ), uTex ), vec3( 0.94 ) ); }
 	alb *= 1.0 + ( aClasse > 3.5 ? GAIN_PEAU : aClasse > 2.5 ? GAIN_CHEV : aClasse > 0.5 && aClasse < 1.5 ? GAIN_HAUT : 0.0 ) * min( uEnv, 1.0 );
 	vAlb = alb; vAlbF = alb; vK = aClasse; vKF = aClasse; vUvF = aUv; vShirtF = aShirt; vBasF = aBas; vChevF = aChev;
-	vLit = ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) * soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv;`);
+	vLit = ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) * soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv; vLit += feuRecu( wp, wn ) * RECIPROCAL_PI;`);
     // triangle dont les trois sommets sont de la même classe : couleur lissée ; triangle à cheval sur deux classes : celle de son
     // dernier sommet, qui porte sa classe (foule.mjs), donc un bord net entre vêtements, peau et chaussures sans sommet en plus
     // T96 : les lectures de texture sont sous une condition uniforme (uTex), jamais sous une condition par pixel ; un triangle

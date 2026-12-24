@@ -823,6 +823,10 @@ const BOSSE_SOMMET = `
  }`;
 const VITRE_SOMMET = '( aPiece.x < 1.5 ? 0.0 : aPiece.x < 2.5 ? aVitre.x : aPiece.x < 3.5 ? ( position.z < 0.0 ? aVitre.y : aVitre.z ) : aVitre.w )';
 type Partie = 'tole' | 'vitre' | 'feu' | 'garniture' | 'loin';
+// Teinte d'instance d'une épave, par modèle : un rouge négatif la distingue d'une peinture (`vernis`), et sa valeur donne ses foyers au
+// pixel sans attribut ni programme de plus. L'écart ne se voit pas : 0,01 en linéaire, sur une tôle noire.
+export const ROUGE_EPAVE = [-0.02, -0.02, -0.025, -0.03];
+const seuilEpave = (m: number): string => ((ROUGE_EPAVE[m] + ROUGE_EPAVE[m - 1]) / 2).toFixed(4);
 function cabosse<M extends THREE.Material>(m: M, partie: Partie, lueur = 0): M {
   const avant = m.onBeforeCompile, cle = m.customProgramCacheKey(), pixel = partie === 'tole' || partie === 'vitre' || partie === 'loin';
   m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
@@ -847,7 +851,10 @@ function cabosse<M extends THREE.Material>(m: M, partie: Partie, lueur = 0): M {
     if (lueur > 0) { sh.uniforms.uFeu = FEU; sh.fragmentShader = 'uniform float uFeu;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
  if ( vColor.r < 0.0 ) {
   // épave : la tôle rougeoie autour du moteur et de l'habitacle, où brûlent ses foyers (explosion.ts, FOYERS)
-  vec3 fm = vBosse.xyz - vec3( 1.32, 0.9, 0.0 ); vec2 fc = vBosse.xy - vec2( 0.1, 1.22 );
+  // T224 (B315) : le rouge de l'épave dit de quel modèle elle est (ROUGE_EPAVE) ; vf : place du moteur (x, z) puis de l'habitacle
+  bool moto = vColor.r < ${seuilEpave(3)}, course = vColor.r < ${seuilEpave(2)};
+  vec4 vf = moto ? vec4( 0.1, 0.62, -0.25, 0.85 ) : course ? vec4( -1.1, 0.62, 0.15, 0.72 ) : vec4( 1.32, 0.9, 0.1, 1.22 );
+  vec3 fm = vBosse.xyz - vec3( vf.xy, 0.0 ); vec2 fc = vBosse.xy - vf.zw;
   float fv = 0.78 + 0.22 * sin( uFeu * 11.0 + vBosse.x * 4.0 ) * sin( uFeu * 7.3 + vBosse.z * 5.0 );
   totalEmissiveRadiance += vec3( 1.0, 0.3, 0.05 ) * ( ( exp( - dot( fm, fm ) * 5.5 ) + 0.75 * exp( - fc.x * fc.x * 1.6 - fc.y * fc.y * 26.0 ) ) * fv * ${lueur.toFixed(2)} );
  }`); }
@@ -950,9 +957,9 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   // que les autres voitures (seuls des uniformes changent) ; les mêmes maillages, donc aucun appel de dessin de plus.
   const laque = <T extends THREE.MeshStandardMaterial>(m: T, rough: number, metal: number, gain: number): T => { m.roughness = rough; m.metalness = metal; m.envMap = env; m.envMapIntensity = gain; return m; };
   const f1 = M[2], moto = M[3];
-  f1.paint.material = laque(ombreCuite(cabosse(vernis(new THREE.MeshStandardMaterial({ color: 0xffffff }), null), 'tole')), 0.07, 0.85, F1_ENV * 0.65); f1.paint.material.name = 'f1-laque'; f1.paint.material.shadowSide = THREE.DoubleSide;
+  f1.paint.material = laque(ombreCuite(cabosse(vernis(new THREE.MeshStandardMaterial({ color: 0xffffff }), null), 'tole', LUEUR)), 0.07, 0.85, F1_ENV * 0.65); f1.paint.material.name = 'f1-laque'; f1.paint.material.shadowSide = THREE.DoubleSide;
   f1.trim.material = laque(ombreCuite(cabosse(new THREE.MeshStandardMaterial({ vertexColors: true }), 'garniture')), 0.2, 0.3, F1_ENV); f1.trim.material.name = 'f1-garnitures';
-  const farF1 = laque(ombreCuite(cabosse(vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true }), MASQUE_LOIN), MASQUE_LOIN, VITRE_LOIN), 'loin')), 0.12, 0.8, F1_ENV * 0.65); farF1.name = 'f1-loin';
+  const farF1 = laque(ombreCuite(cabosse(vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true }), MASQUE_LOIN), MASQUE_LOIN, VITRE_LOIN), 'loin', LUEUR)), 0.12, 0.8, F1_ENV * 0.65); farF1.name = 'f1-loin';
   f1.mid.material = f1.far.material = farF1;
   // la moto partage ces matériaux de course
   moto.paint.material = f1.paint.material; moto.trim.material = f1.trim.material; moto.mid.material = moto.far.material = farF1;
@@ -1027,7 +1034,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       }
       const cahot = c.m && c.plat.includes(true) ? Math.sin(c.spin) * Math.min(0.014, Math.abs(c.vf) * 0.002) : 0;   // la jante cogne à chaque tour
       p.set(0, -(sFR + sFL + sRR + sRL) / 4, 0); q.setFromEuler(e.set(c.roll + gr + c.cx + cahot, 0, c.pitch + gp + c.cz + cahot * 0.5)); tmp.compose(p, q, one); m4.multiplyMatrices(base, tmp);
-      col.setHex(colors[i]); if (c.suie > 1) col.setRGB(-0.02, 0.017, 0.015);   // rouge négatif : épave (voir `vernis`)
+      col.setHex(colors[i]); if (c.suie > 1) col.setRGB(ROUGE_EPAVE[models[i]] ?? ROUGE_EPAVE[0], 0.017, 0.015);   // rouge négatif : épave (voir `vernis`)
       if (isNear) {
         nearN++; const k = mm.paint.count++;
         mm.glass.count++; mm.lamps.count++;

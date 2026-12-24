@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { WORLD } from '@shared/world';
 import { OMBRE_U } from '../decor/sol-texture';
 import { ombrePlateau, SH } from '../soleil';
+import { FEUX, FEUX_GLSL } from '../feux';
 import { ENV_FOULE, GAINS, LUM, partSoleil, REFLET_FOULE, suivreLumiere } from './materiaux';
 
 // Battement des jambes d'un marcheur (rad) : un pas de 0,65 m pour une jambe de 0,9 m.
@@ -182,10 +183,10 @@ function materiau(scene: THREE.Scene, profil: Float32Array): THREE.MeshBasicMate
   m.userData.eclaire = true;
   m.onBeforeCompile = sh => {
     suivreLumiere(scene);
-    Object.assign(sh.uniforms, { uSky: LUM.uSky, uGround: LUM.uGround, uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, uProfil: { value: profil },
+    Object.assign(sh.uniforms, { uSky: LUM.uSky, uGround: LUM.uGround, uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, ...FEUX, uProfil: { value: profil },
       uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) } });
     // mêmes termes de lumière que crowdMat (materiaux.ts) : ENV_FOULE, GAINS et REFLET_FOULE sont ses constantes
-    sh.vertexShader = sh.vertexShader.replace('void main() {', `${ENV_FOULE} ${GAINS}
+    sh.vertexShader = sh.vertexShader.replace('void main() {', `${ENV_FOULE} ${GAINS} ${FEUX_GLSL}
 attribute float aClasse; attribute float aJambe; attribute float aAnneau; attribute vec2 aCoin; attribute vec3 aShirt; attribute vec3 aBas; attribute vec3 aChev; attribute vec3 aPeau; attribute vec3 aPas;
 uniform vec4 uProfil[ ${profil.length / 4} ]; uniform sampler2D uOmbre; uniform vec4 uOmbreK; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uSun; uniform vec3 uSunDir; uniform float uEnv; varying vec3 vLit; varying vec3 vAlb; varying float vH;
 void main() {`)
@@ -205,7 +206,7 @@ void main() {`)
 	vec3 alb = aClasse > 3.5 ? aPeau : aClasse > 2.5 ? aChev : aClasse > 1.5 ? aBas : aShirt;
 	alb *= 1.0 + ( aClasse > 3.5 ? GAIN_PEAU : aClasse > 2.5 ? GAIN_CHEV : aClasse < 1.5 ? GAIN_HAUT : 0.0 ) * min( uEnv, 1.0 );
 	vAlb = alb;
-	vLit = ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) * soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv;`);
+	vLit = ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) * soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv; vLit += feuRecu( wp, wn ) * RECIPROCAL_PI;`);
     sh.fragmentShader = `uniform float uEnv; ${REFLET_FOULE}
 varying vec3 vLit; varying vec3 vAlb; varying float vH;
 ` + sh.fragmentShader.replace('#include <map_fragment>', `diffuseColor.rgb = diffuseColor.rgb * mix( vec3( 0.03 ), vAlb, step( ${CHAUSSURE.toFixed(2)}, vH ) ) * vLit + ENV_REFLET * uEnv;`);
