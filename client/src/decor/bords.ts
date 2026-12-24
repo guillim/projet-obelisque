@@ -10,6 +10,14 @@ import { grimeMaterial, setSoot } from '../saison';
 import { ombrerPlaques, plaquesOmbre } from './verdure';
 import type { Decor } from './contexte';
 
+/** T250 — grille du jardin : hauteur, part du haut (fer de lance et bague) et lignes de la texture qui lui reviennent. */
+export const GRILLE = { haut: 3.4, tete: 0.5, rangs: 80, lignes: 128 } as const;
+/** Le plan de la grille, en deux bandes : la tête lit les `rangs` lignes du haut de la texture, les barreaux le reste. */
+export function grilleGeo(l: number): THREE.BufferGeometry {
+  const g = new THREE.PlaneGeometry(l, GRILLE.haut, 1, 2), p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 2; i < 4; i++) { p.setY(i, GRILLE.haut / 2 - GRILLE.tete); uv.setY(i, 1 - GRILLE.rangs / GRILLE.lignes); }
+  return g;
+}
 /** Ouest et est : chevaux, avenue, grilles du jardin, mur des Tuileries. */
 export function bords(d: Decor): void {
   const { add, inst } = d;
@@ -32,12 +40,24 @@ export function bords(d: Decor): void {
   add(new THREE.PlaneGeometry(600, EDGE.avenueHalf * 2).rotateX(-Math.PI / 2), lam(0x8d8882), -WORLD.halfW - 300, 0, 0);
 
   // --- Grilles du jardin, à l'est et à l'ouest ---
-  const fence = canvasTex(64, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#1f2a26'; for (let i = 0; i < 4; i++) g.fillRect(i * 16 + 6, 10, 3, h); g.fillRect(0, 22, w, 4); g.fillRect(0, h - 12, w, 5); g.fillStyle = '#d2a93f'; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(i * 16 + 3, 12); g.lineTo(i * 16 + 7.5, 0); g.lineTo(i * 16 + 12, 12); g.fill(); } });
-  fence.wrapS = THREE.RepeatWrapping; fence.repeat.x = 70;
+  // T250 : les pointes étaient de gros cônes jaune mat (15 cm de large, 32 cm de haut, 2,6 cm par texel). Même texture de
+  // 64 × 128, autrement employée : deux barreaux par répétition (8 mm par texel en largeur) et les `GRILLE.rangs` lignes du haut
+  // pour les `GRILLE.tete` m du haut de la grille (6 mm par texel : fer de lance, bague), le reste étiré sur les barreaux, qui
+  // ne varient pas en hauteur. Fer de lance élancé (6 cm × 21 cm), doré à deux pans (un au soleil, un à l'ombre) avec un filet
+  // clair sur l'arête : le métal est peint, le matériau n'est pas éclairé. Deux triangles de plus par côté.
+  const fence = canvasTex(64, 128, (g, w, h) => { g.clearRect(0, 0, w, h); const R = GRILLE.rangs;
+    for (let i = 0; i < 2; i++) { const x = i * 32 + 16;
+      g.fillStyle = '#1f2a26'; g.fillRect(x - 2, 44, 4, h - 44);
+      const lame = (sg: number) => { g.beginPath(); g.moveTo(x, 2); g.bezierCurveTo(x + sg * 1.2, 10, x + sg * 4.6, 20, x + sg * 3.4, 27); g.bezierCurveTo(x + sg * 2.6, 32, x + sg * 1.4, 35, x + sg * 1.3, 38); g.lineTo(x, 38); g.closePath(); g.fill(); };
+      g.fillStyle = '#f8d977'; lame(-1); g.fillStyle = '#b98a2a'; lame(1);
+      g.fillStyle = '#fff3c4'; g.fillRect(x - 0.7, 7, 0.9, 26);
+      g.fillStyle = '#d6a636'; g.beginPath(); g.ellipse(x, 41.5, 2.7, 2.8, 0, 0, 6.2832); g.fill(); }
+    g.fillStyle = '#1f2a26'; g.fillRect(0, R + 4, w, 2); g.fillRect(0, h - 5, w, 2); });
+  fence.wrapS = THREE.RepeatWrapping;
   const fenceMat = new THREE.MeshBasicMaterial({ map: fence, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide });
   const sideL = WORLD.halfH - EDGE.gateHalf, sideZ = (WORLD.halfH + EDGE.gateHalf) / 2;
-  fence.repeat.x = Math.round(sideL / 1.06);
-  for (const sz of [-1, 1]) add(new THREE.PlaneGeometry(sideL, 3.4), fenceMat, -WORLD.halfW - 0.5, 1.7, sz * sideZ, Math.PI / 2);
+  fence.repeat.x = Math.round(sideL / 0.53);
+  for (const sz of [-1, 1]) add(grilleGeo(sideL), fenceMat, -WORLD.halfW - 0.5, 1.7, sz * sideZ, Math.PI / 2);
   // mur de soutènement des Tuileries : coulures grises sous le chaperon, pied verdi (T16 D-5) ; T111 : appareil déréglé (B199)
   // T159 : une boîte nue de 4,4 m à joints marqués se lisait comme un mur de parpaings. Socle, pilastres peu saillants tous les
   // 12 m environ, chaperon plus épais et plus saillant avec la ligne d'ombre qu'il porte sur le mur (cuite pour le soleil de

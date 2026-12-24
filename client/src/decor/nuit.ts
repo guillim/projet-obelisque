@@ -9,9 +9,9 @@
 // De nuit : +3 appels de dessin mesurés (lasers, flaques, lanternes) et 6 pour le festival (T64c, decor/festival.ts) ;
 // aucune passe plein écran.
 import * as THREE from 'three';
-import { groundAt, STATICS } from '@shared/world';
+import { EDGE, groundAt, STATICS, WORLD } from '@shared/world';
 import { eclat, LASER_L, LASERS, rayon } from '@shared/nuit';
-import { OMBRE_JOUR, OMBRE_NUIT, OMBRE_SOL, PIERRE_SOLEIL, PIERRE_SOLEIL_JOUR, REFLET_SOL_JOUR, SH, SOL_REFLET, SOL_SOLEIL, SOL_SOLEIL_JOUR, T36, TONS } from '../soleil';
+import { OMBRE_JOUR, OMBRE_NUIT, OMBRE_SOL, pierreDeNuit, PIERRE_SOLEIL, PIERRE_SOLEIL_JOUR, REFLET_SOL_JOUR, SH, SOL_REFLET, SOL_SOLEIL, SOL_SOLEIL_JOUR, T36, TONS } from '../soleil';
 import { ECRAN, ECRAN_JOUR, ECRAN_NUIT } from '../ornements';
 import { lointainNuit, type TeinteLoin } from '../lointain';
 import { rng } from './outils';
@@ -23,6 +23,7 @@ import { DRONES, spectacle } from '@shared/drones';
 import { poserFestival } from '@shared/festival';
 import { construireCube, poserCubeNuit } from './cube';
 import type { Decor } from './contexte';
+import { MUR_TUILERIES } from './bords';
 
 /** Réglages de la nuit (couleurs en hexadécimal sRGB). */
 /** (T163) Lueur propre des pièces la nuit (`PIECE_LUEUR` le jour, `scene.ts`) : l'exposition de nuit est 0,29 fois celle du
@@ -41,12 +42,13 @@ export const NUIT = {
   plat: 0.5,                                             // × matières sans éclairage (lumière du jour cuite dans leurs couleurs ; 0,2 puis 0,34)
   pano: 0x120f1c,                                        // toits peints de l'horizon (lointain.ts) : silhouettes
   seine: { profond: 0x04101a, clair: 0x0a2430, quai: 0x1e1a26, ville: [26, 20, 38] as [number, number, number] },
+  chantier: [0.62, 0.8, 1.5] as [number, number, number],   // (T254) teinte des volumes de chantier sans éclairage : kaki le jour, bleu-gris la nuit
   flaque: { c: 0xffad5c, a: 0.6 },                       // flaque de lumière des réverbères (sodium chaud ; 0,3 puis 0,45 : le sol est plus clair)
   lanterne: { c: 0xffc27a, taille: 2.4 },
 };
 
 /** Lumières d'un monde (la nuit du festival, Noël) : tout ce que le décor du jour partage. */
-export interface Lumieres { expo: number; brume: number; pres: number; loin: number; lune: { c: number; i: number }; hemi: { ciel: number; sol: number; i: number }; env: number; plat: number; pano: number; seine: { profond: number; clair: number; quai: number; ville: [number, number, number] }; ombre?: number[]; ecran?: number; piece?: number; lointain?: TeinteLoin }
+export interface Lumieres { expo: number; brume: number; pres: number; loin: number; lune: { c: number; i: number }; hemi: { ciel: number; sol: number; i: number }; env: number; plat: number; pano: number; seine: { profond: number; clair: number; quai: number; ville: [number, number, number] }; ombre?: number[]; ecran?: number; piece?: number; lointain?: TeinteLoin; chantier?: [number, number, number] }
 interface Etat { scene: THREE.Scene; renderer: THREE.WebGLRenderer; sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight | null }
 let etat: Etat | null = null;
 let horloge = 0;
@@ -178,6 +180,11 @@ function poserLasers(cam: THREE.Vector3, t: number): void {
 }
 
 // --- Flaques de lumière au pied des réverbères : un disque par lampe, centre vif, bord éteint, posé sur le sol ---
+/** (T254) Flaque de lumière d'un réverbère sur le mur des Tuileries : plan à 4,5 cm de la face du mur (x), devant les plaques d'ombre de la verdure (3 cm), entre le dessus du
+ *  socle et le dessous du chaperon, rayon et force au centre. `surMur` : la lampe longe-t-elle le mur (à moins de `pres` m
+ *  de sa face, hors de la grille du jardin) ? */
+export const MUR_FLAQUE = { x: WORLD.halfW + 0.255, bas: MUR_TUILERIES.socle.h, haut: MUR_TUILERIES.haut - 0.3, r: 4.6, a: 0.42, pres: 3 };
+export const surMur = (x: number, y: number) => x > WORLD.halfW + 0.3 - MUR_FLAQUE.pres && x < WORLD.halfW + 0.3 && Math.abs(y) > EDGE.gateHalf + 2.6 && Math.abs(y) < WORLD.halfH;
 export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.flaque): Generator<void, THREE.Mesh> {
   const SEG = 16, pos: number[] = [], col: number[] = [], idx: number[] = [];
   couleur.setHex(teinte.c);
@@ -193,6 +200,20 @@ export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.fla
     }
     for (let s = 0; s < SEG; s++) { const s1 = (s + 1) % SEG, a = o + 1 + s, b = o + 1 + s1, c = o + 1 + SEG + s, d = o + 1 + SEG + s1;
       idx.push(o, a, b, a, c, d, a, d, b); }   // sens direct vu d'en haut (face avant)
+  }
+  // T254 : la même flaque, debout sur le mur des Tuileries derrière chaque réverbère qui le longe (même maillage, aucun appel
+  // de dessin de plus) : la pierre est chaude près d'une lampe et froide entre deux. Posée à 4,5 cm de la face : socle, pilastres
+  // et chaperon, plus saillants, la coupent par la profondeur.
+  for (const l of ls) {
+    const y = -l.z; if (!surMur(l.x, y)) continue;
+    const o = pos.length / 3, hc = Math.min(l.y - 1.3, MUR_FLAQUE.haut - 0.5), h = (v: number) => Math.min(MUR_FLAQUE.haut, Math.max(MUR_FLAQUE.bas, v));
+    pos.push(MUR_FLAQUE.x, hc, -y); col.push(couleur.r, couleur.g, couleur.b, MUR_FLAQUE.a);
+    for (const [kr, ka] of [[0.45, 0.45], [1, 0]]) for (let s = 0; s < SEG; s++) {
+      const a = s / SEG * Math.PI * 2;
+      pos.push(MUR_FLAQUE.x, h(hc + Math.sin(a) * MUR_FLAQUE.r * kr), -y + Math.cos(a) * MUR_FLAQUE.r * kr); col.push(couleur.r, couleur.g, couleur.b, MUR_FLAQUE.a * ka);
+    }
+    for (let s = 0; s < SEG; s++) { const s1 = (s + 1) % SEG, a = o + 1 + s, b = o + 1 + s1, c = o + 1 + SEG + s, d = o + 1 + SEG + s1;
+      idx.push(o, a, b, a, c, d, a, d, b); }   // face avant vers la place (−x)
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx); normalesPlates(geo);
@@ -300,6 +321,8 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   sun.color.set(L ? L.lune.c : jour.sunC); sun.intensity = L ? L.lune.i : jour.sunI;
   // T81 : l'ombre unique du sol suit la lumière (la lune pèse moins que le soleil devant la lumière du ciel)
   OMBRE_SOL.value = L ? L.ombre ?? OMBRE_NUIT : OMBRE_JOUR; SOL_SOLEIL.value = L ? [1, 1, 1] : SOL_SOLEIL_JOUR; SOL_REFLET.value = L ? 1 : REFLET_SOL_JOUR; PIERRE_SOLEIL.value = L ? [1, 1, 1] : PIERRE_SOLEIL_JOUR;
+  // T254 : la pierre de nuit (chaude au pied, bleu-violet en haut) ne vaut que pour la nuit du festival
+  pierreDeNuit(L === NUIT);
   // T92 : la toile de fond du concert s'éclaire elle-même davantage (sans cela, un trou noir derrière la chanteuse)
   ECRAN.value = L ? L.ecran ?? ECRAN_NUIT : ECRAN_JOUR;
   // T163 : les pièces, ternes la nuit depuis que leur lueur propre est faible (T159) ; hors du jour seulement, elle remonte
@@ -315,7 +338,8 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   const v = commun;
   if (v.voute) v.voute.visible = !L; if (v.halo) v.halo.visible = !L;
   for (const [m, i] of v.reflets) m.envMapIntensity = L ? i * L.env : i;
-  for (const [m, c] of v.plats) m.color.copy(c).multiplyScalar(L ? L.plat : 1);
+  // T254 : les volumes de chantier et de fermeture (car, camionnette, blocs), sans éclairage, prennent en plus la teinte du monde
+  for (const [m, c] of v.plats) { m.color.copy(c).multiplyScalar(L ? L.plat : 1); if (L?.chantier && m.userData.chantier) m.color.multiply(couleur.setRGB(L.chantier[0], L.chantier[1], L.chantier[2])); }
   if (v.pano) { if (L) v.pano.color.set(L.pano); else v.pano.color.copy(v.panoJour); }
   if (v.seine) { const u = v.seine.uniforms; u.tDome.value = L ? dome : v.domeJour;
     if (L) { u.uDeep.value.set(L.seine.profond); u.uShallow.value.set(L.seine.clair); u.uQuay.value.set(L.seine.quai); }
