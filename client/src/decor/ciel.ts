@@ -5,6 +5,7 @@ import { canvasTex, rng } from './outils';
 import { vcMetal } from '../ornements';
 import type { Decor } from './contexte';
 import { cielPhotoInit } from './ciel-photo';
+import { creerReflets } from './reflets-ciel';
 
 // Brume claire, presque neutre, à peine bleutée, d'un après-midi d'été (T80 : plus pâle et plus chaude que le #b2d0f0 de T36 ;
 // restée du côté bleu du gris pour que les rangs lointains bleuissent encore avec la distance, `test/lointain.mjs`) ; c'est aussi la
@@ -88,35 +89,46 @@ export function soleilSurToile(g: CanvasRenderingContext2D, W: number, H: number
 // Carte d'environnement (revue D-4, D-5 ; été en T36) : le ciel seul rendait l'or et le bronze plats. On y ajoute ce qu'un métal
 // poli reflète vraiment sur la place : le ciel bleu et son soleil, l'horizon de façades crème ensoleillées à fenêtres sombres et
 // toits d'ardoise, des arbres en feuilles, puis le sol clair. Image d'équirectangle, filtrée une fois par PMREM au chargement.
-function envTexture(sky: THREE.CanvasTexture): THREE.CanvasTexture {
-  const t = canvasTex(512, 256, (g, w, h) => {
-    g.drawImage(sky.image as HTMLCanvasElement, 0, 0, w, h / 2);   // la toile du ciel ne couvre que l'hémisphère du haut
-    // T80 : le ciel repeint est plus pâle et plus chaud que celui de T36. Pour que l'appoint que cette carte donne au sol, aux
-    // façades et aux gens reste celui d'avant (ni plus clair, ni plus chaud, ni plus bleu à l'ombre), sa moitié ciel est ramenée,
-    // canal par canal, à la moyenne du ciel de T36 (linéaire, pondérée pour une surface horizontale, mesurée sur origin/main
-    // à cette résolution). Les reflets gardent les formes du nouveau ciel, un peu plus bleues que lui.
-    const im = g.getImageData(0, 0, w, h / 2), q = im.data, moy = [0, 0, 0]; let poids = 0;
-    for (let y = 0; y < h / 2; y++) { const e = (1 - (y + 0.5) / (h / 2)) * Math.PI / 2, pe = Math.sin(e) * Math.cos(e); poids += pe * w;
-      for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) moy[c] += pe * Math.pow(q[(y * w + x) * 4 + c] / 255, 2.2); }
-    const gain = [0.0943, 0.2283, 0.6299].map((v, c) => Math.pow(v * poids / moy[c], 1 / 2.2));
-    gain.forEach((v, c) => { TEINTE_T36[c] = v; });
-    for (let i = 0; i < q.length; i += 4) for (let c = 0; c < 3; c++) q[i + c] = Math.min(255, q[i + c] * gain[c]);
-    g.putImageData(im, 0, 0);
-    const br = g.createLinearGradient(0, h * 0.18, 0, h * 0.42); br.addColorStop(0, 'rgba(255,255,255,0)'); br.addColorStop(0.7, 'rgba(250,250,248,0.2)'); br.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = br; g.fillRect(0, h * 0.18, w, h * 0.24);
-    const r = rng(71), hz = h * 0.5;
-    for (let x = 0; x < w;) {                                                  // façades et arbres sur l'horizon
-      const bw = 12 + r() * 40, bh = h * (0.03 + r() * 0.07), tree = r() < 0.3;
-      if (tree) { g.fillStyle = '#4d6a36'; g.beginPath(); g.ellipse(x + bw / 2, hz - bh * 0.6, bw / 2, bh * 0.7, 0, 0, 7); g.fill(); }
-      else { g.fillStyle = r() < 0.5 ? '#dccba6' : '#c6b692'; g.fillRect(x, hz - bh, bw, bh); g.fillStyle = '#4c5260'; g.fillRect(x, hz - bh - 3, bw, 3);
-        g.fillStyle = '#3a3c42'; for (let yy = hz - bh + 3; yy < hz - 3; yy += 5) for (let xx = x + 2; xx < x + bw - 2; xx += 4) g.fillRect(xx, yy, 2, 2.5); }
-      x += bw + r() * 6;
-    }
-    const gr = g.createLinearGradient(0, hz, 0, h); gr.addColorStop(0, '#a3977f'); gr.addColorStop(0.15, '#7a705e'); gr.addColorStop(1, '#4c463c');
-    g.fillStyle = gr; g.fillRect(0, hz, w, h - hz);
-  });
-  t.mapping = THREE.EquirectangularReflectionMapping; return t;
+// `photo` (T244, B186) : le même dessin sur le ciel photo, après le départ, pour les reflets nets (reflets-ciel.ts) ; en morceaux.
+export function* toileEnv(ciel: CanvasImageSource, photo: boolean): Generator<void, HTMLCanvasElement> {
+  const cv = document.createElement('canvas'), w = cv.width = 512, h = cv.height = 256, g = cv.getContext('2d', photo ? { willReadFrequently: true } : undefined)!;
+  // la toile du ciel ne couvre que l'hémisphère du haut ; en jeu, elle est réduite en huit bandes (relire un pixel fait le travail tout de suite)
+  if (photo) for (let i = 0; i < 8; i++) { g.drawImage(ciel, 0, i * 64, 2048, 64, 0, i * 16, w, 16); g.getImageData(0, i * 16, 1, 1); yield; }
+  else g.drawImage(ciel, 0, 0, w, h / 2);
+  // T80 : le ciel repeint est plus pâle et plus chaud que celui de T36. Pour que l'appoint que cette carte donne au sol, aux
+  // façades et aux gens reste celui d'avant (ni plus clair, ni plus chaud, ni plus bleu à l'ombre), sa moitié ciel est ramenée,
+  // canal par canal, à la moyenne du ciel de T36 (linéaire, pondérée pour une surface horizontale, mesurée sur origin/main
+  // à cette résolution). Les reflets gardent les formes du nouveau ciel, un peu plus bleues que lui.
+  // une seule bande au chargement : la carte y reste celle d'avant, au bit près
+  const B = photo ? 8 : h / 2, bandes: ImageData[] = [], moy = [0, 0, 0], lin = Float64Array.from({ length: 256 }, (_, i) => Math.pow(i / 255, 2.2)); let poids = 0;
+  for (let y0 = 0; y0 < h / 2; y0 += B) { const im = g.getImageData(0, y0, w, B), q = im.data; bandes.push(im);
+    for (let y = 0; y < B; y++) { const e = (1 - (y0 + y + 0.5) / (h / 2)) * Math.PI / 2, pe = Math.sin(e) * Math.cos(e); poids += pe * w;
+      for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) moy[c] += pe * lin[q[(y * w + x) * 4 + c]]; }
+    yield; }
+  // T244 : la photo est deux fois plus claire et bien moins bleue ; ramenée canal par canal, ses nuages seraient bleus. Un seul
+  // gain pour les trois canaux : la clarté moyenne du ciel peint (rien ne saute sur les voitures), les teintes de la photo.
+  const T36 = [0.0943, 0.2283, 0.6299], clair = (v: number[]) => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2], uni = clair(T36) * poids / clair(moy);
+  const gain = T36.map((v, c) => Math.pow(photo ? uni : v * poids / moy[c], 1 / 2.2));
+  if (!photo) gain.forEach((v, c) => { TEINTE_T36[c] = v; });
+  for (let k = 0; k < bandes.length; k++) { const q = bandes[k].data; for (let i = 0; i < q.length; i += 4) for (let c = 0; c < 3; c++) q[i + c] = Math.min(255, q[i + c] * gain[c]);
+    g.putImageData(bandes[k], 0, k * B); yield; }
+  const br = g.createLinearGradient(0, h * 0.18, 0, h * 0.42); br.addColorStop(0, 'rgba(255,255,255,0)'); br.addColorStop(0.7, 'rgba(250,250,248,0.2)'); br.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = br; g.fillRect(0, h * 0.18, w, h * 0.24);
+  const r = rng(71), hz = h * 0.5;
+  for (let x = 0; x < w;) {                                                  // façades et arbres sur l'horizon
+    const bw = 12 + r() * 40, bh = h * (0.03 + r() * 0.07), tree = r() < 0.3;
+    if (tree) { g.fillStyle = '#4d6a36'; g.beginPath(); g.ellipse(x + bw / 2, hz - bh * 0.6, bw / 2, bh * 0.7, 0, 0, 7); g.fill(); }
+    else { g.fillStyle = r() < 0.5 ? '#dccba6' : '#c6b692'; g.fillRect(x, hz - bh, bw, bh); g.fillStyle = '#4c5260'; g.fillRect(x, hz - bh - 3, bw, 3);
+      g.fillStyle = '#3a3c42'; for (let yy = hz - bh + 3; yy < hz - 3; yy += 5) for (let xx = x + 2; xx < x + bw - 2; xx += 4) g.fillRect(xx, yy, 2, 2.5); }
+    x += bw + r() * 6;
+  }
+  const gr = g.createLinearGradient(0, hz, 0, h); gr.addColorStop(0, '#a3977f'); gr.addColorStop(0.15, '#7a705e'); gr.addColorStop(1, '#4c463c');
+  g.fillStyle = gr; g.fillRect(0, hz, w, h - hz);
+  return cv;
 }
+
+/** Déroule d'un trait un travail écrit en morceaux (au chargement). */
+const fini = <T>(g: Generator<void, T>): T => { for (;;) { const r = g.next(); if (r.done) return r.value; } };
 
 /** Brume, ciel, carte d'environnement, lumières (T36) ; le soleil et son ombre suivent le joueur. */
 export function ciel(d: Decor): void {
@@ -126,7 +138,7 @@ export function ciel(d: Decor): void {
   const voute = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false }));
   voute.name = 'ciel'; scene.add(voute);   // nommé pour la nuit du passage secret (T64a, decor/nuit.ts)
   // Reflets : le ciel sert de carte d'environnement aux carrosseries, aux vitres et à l'eau
-  const envSrc = envTexture(skyTex);
+  const toile = fini(toileEnv(skyTex.image as HTMLCanvasElement, false)), envSrc = new THREE.CanvasTexture(toile); envSrc.colorSpace = THREE.SRGBColorSpace; envSrc.mapping = THREE.EquirectangularReflectionMapping;
   const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(envSrc).texture; scene.environment = env; pm.dispose(); envSrc.dispose();
   scene.environmentIntensity = JOUR.env;
   // T38 : `envMapIntensity` d'un matériau n'agit que si la carte lui est donnée en propre (sinon Three.js applique l'intensité de
@@ -143,7 +155,8 @@ export function ciel(d: Decor): void {
   sun.shadow.bias = -0.0015; sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
   d.skyTex = skyTex; d.env = env; d.sun = sun; d.sunDir = sunDir;
-  cielPhotoInit(scene, renderer, voute);
+  // la carte est tirée : la toile est relue maintenant, avant le jeu, puis rendue
+  cielPhotoInit(scene, renderer, voute, creerReflets(renderer, env, toile.getContext('2d')!.getImageData(0, 0, toile.width, toile.height))); toile.width = toile.height = 0;
   const off = new THREE.Vector3();
   d.maj.push((_t, px, py) => {
     // L'ombre dynamique ne couvre que les environs du joueur ; elle est recalée sur la grille de texels pour ne pas scintiller

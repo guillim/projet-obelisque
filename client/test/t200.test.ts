@@ -74,6 +74,8 @@ describe('B394 : traces de pneus dans le maillage de la peinture', () => {
     for (let i = 0; i < seul.getAttribute('color').count; i++) if (col.getW(i) !== 1) expect(col.getW(i)).toBe(1);
     let max = 0; for (let i = seul.getAttribute('color').count; i < col.count; i++) { max = Math.max(max, col.getW(i)); expect(col.getX(i)).toBeLessThan(0.03); }
     expect(max).toBeGreaterThan(0.1); expect(max).toBeLessThanOrEqual(GOMME.alpha[1]);
+    // T244 (B450) : sur la chaussée la tenue de la peinture en prend les deux tiers ; à 0,5-0,75 (avant) elles se voyaient à peine
+    const route = traces.map(t => Math.max(...t.gomme!)).filter(a => a > GOMME.dalles); expect(route.length).toBeGreaterThan(10); expect(Math.max(...route)).toBeGreaterThan(0.8); expect(Math.min(...route)).toBeGreaterThan(0.55);
     // six triangles par trace, et une marge plus serrée que celle de la peinture
     expect(g.getIndex()!.count - seul.getIndex()!.count).toBe(traces.length * 18); expect(GOMME.marge).toBeLessThan(MARGE / 2);
     const scene = new THREE.Scene(), t = new THREE.DataTexture(new Uint8Array(4), 1, 1), mesh = poserPeinture(scene, t, t, t);

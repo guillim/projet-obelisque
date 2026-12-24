@@ -172,7 +172,7 @@ if (base) {
   console.log('planche : ' + path.join(dir, 'planche.jpg'));
 }
 // Ciel photo : le fichier du paquet, posé comme en jeu (envoi par bandes puis fondu), au départ. Zones : ciel (haut de l'image),
-// sol au soleil et dos du joueur (la lumière d'appoint ne doit pas bouger : la carte d'environnement reste celle du ciel peint).
+// sol au soleil et dos du joueur (la lumière d'appoint ne doit pas bouger : seuls les deux niveaux nets de la carte d'environnement suivent la photo).
 { const fichier = path.join(process.cwd(), 'public', 'tex', 'v1-ciel.jpg.txt');
   const Z = { ciel: [0.05, 0.0, 0.5, 0.12], sol: [0.55, 0.7, 0.95, 0.95], joueur: [0.485, 0.56, 0.515, 0.66] };
   const lire = () => P.evaluate(Z => Object.fromEntries(Object.entries(Z).map(([n, z]) => [n, window.__zone(...z)])), Z);
@@ -180,10 +180,13 @@ if (base) {
   const d0 = await P.evaluate(v => window.__vue(v), VUES.start), z0 = await lire();
   await P.evaluate(b => { window.__game.ciel.poser(b, false); }, fs.readFileSync(fichier, 'latin1'));
   await P.waitForFunction(() => window.__game.ciel.etat().etat === 'envoi', null, { timeout: 20000 });
-  // envoi : une bande par image ; l'image ne change pas tant que le fondu n'a pas commencé
+  // envoi : une bande par image ; l'image ne change pas tant que le fondu n'a pas commencé. T244 : avant les 32 bandes de la voûte, les deux
+  // ciels sont lus pour les reflets nets par morceaux de 2 000 directions (environ 1 ms chacun sur un Mac) : 377 images en tout, 43 avant.
+  // C'est voulu : six secondes de plus à 60 images par seconde, avant un fondu de 24 s, plutôt que des images longues. Plancher : la lecture
+  // d'un trait (43 images) échoue ; plafond : un peu au-dessus de la mesure.
   let bandes = 0, pireEnvoi = 0;
-  while ((await P.evaluate(() => { const g = window.__game; g.ciel.tick(); return g.ciel.etat().etat; })) === 'envoi' && bandes < 200) { bandes++; if (bandes % 8 === 0) pireEnvoi = Math.max(pireEnvoi, ec((await lire()).ciel, z0.ciel)); }
-  ok(bandes >= 32 && bandes <= 48, `ciel photo envoyé par morceaux (${bandes} images, 32 bandes de 16 lignes et les étapes de préparation)`);
+  while ((await P.evaluate(() => { const g = window.__game; g.ciel.tick(); return g.ciel.etat().etat; })) === 'envoi' && bandes < 600) { bandes++; if (bandes % 32 === 0) pireEnvoi = Math.max(pireEnvoi, ec((await lire()).ciel, z0.ciel)); }
+  ok(bandes >= 200 && bandes <= 400, `ciel photo envoyé par morceaux (${bandes} images : 32 bandes de 16 lignes, la préparation et la lecture des reflets)`);
   ok(pireEnvoi === 0, `pendant l'envoi le ciel ne change pas (écart ${pireEnvoi.toFixed(2)})`);
   // fondu : 48 pas d'une demi-seconde ; le plus grand pas ne dépasse pas ce que la courbe du fondu permet (pente 1,5 / 24 s), marge 30 %
   let avant = z0, pire = 0; const suite = [];
