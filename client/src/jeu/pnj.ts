@@ -7,7 +7,7 @@ import { A_KICK, A_PUNCH, A_TAKE, grimpant, mindFired, NPC_FIRE, NPC_GO, NPC_NOT
 import { F_GO, F_STAND, FOLLOW, ordreLaHaut, stepFriend } from '@shared/friend';
 import { flying } from '@shared/balloon';
 import { stepGoals } from '@shared/but';
-import { stepCrepes } from '@shared/crepes';
+import { seFraie, stepCrepes } from '@shared/crepes';
 import { VENDOR, COUNTER } from '@shared/camion';
 import { sosieFile } from '../personnages/sosies';
 import { ACT_TAKE } from '../people';
@@ -97,7 +97,7 @@ export function stepNpcs(): void {
   corpsFile.length = 0; corpsFile.push(people.silhouette(SLOT_PED + VENDOR)); for (const k of crepes.line) corpsFile.push(people.silhouette(k === PED_AMB ? SLOT_ME : SLOT_PED + k));
   if (mode === 'foot' && crepes.line.indexOf(PED_AMB) < 0 && hypot(walker.x - COUNTER.x, walker.y - COUNTER.y) < FILE_MOI) corpsFile.push(people.silhouette(SLOT_ME));
   if (stepCrepes(crepes, peds, pedVus, pedGo, mode === 'foot' && meBody.down <= 0 && !flying(meBody.fly) ? walker : null, DT, i => minds[i].fr > 0 || (crepes.line.indexOf(i) < 0 && sosieFile(people.silhouette(SLOT_PED + i), corpsFile)))) ding();
-  if (crepes.pousse >= 0 && npcReady(K_ME)) { crepes.serre.t = 0; bouscule(crepes.px, crepes.py); }   // dans le passage de qui sort du camion (B493)
+  if (crepes.pousse >= 0 && npcReady(K_ME)) { seFraie(crepes); bouscule(crepes.px, crepes.py); }   // dans le passage de qui sort du camion (B493)
   // Buts des promeneurs seuls (T51, après la file du camion : elle a la priorité et les prend avant) : traversée au passage quand aucune voiture n'approche, regard sur un monument ou le concert
   let nm = 0;
   const addMover = (x: number, y: number, vx: number, vy: number) => { const m = movers[nm] ?? (movers[nm] = { x: 0, y: 0, v: 0 }); m.x = x; m.y = y; m.v = hypot(vx, vy); nm++; };

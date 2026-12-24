@@ -5,6 +5,7 @@ import { driving, mode, myState } from './voiture';
 import * as THREE from 'three';
 import { HUG_MS } from '@shared/proto';
 import { BODY_R } from '@shared/peds';
+import { collideStatics } from '@shared/walker';
 import { free, lunging } from '@shared/actor';
 import type { VueChute } from '@shared/chute';
 import { HUG_GESTURE_S, HUG_NEAR, HUG_PART, HUG_PART_S, HUG_SIDE, HUG_TURN_S, hugApart, hugGoal, hugGoalNet, hugPart, hugPlace, hugSkew, lullBody, hugStep, hugTurn, type HugGoal } from '@shared/hug';
@@ -17,7 +18,7 @@ import { VENDOR } from '@shared/crepes';
 import { releaseAll } from '../input';
 import { thud, whoosh } from '../audio';
 import { net, sendBalloon, sendHug, sendNpc, sendState } from '../net';
-import { allCarStates, balloons, cars, DT, meBody, minds, PED_AMB, PED_N, pedFlyIn, peds, promo, shown, SLOT_MAX, SLOT_ME, SLOT_PED, SLOT_REMOTE, walker, world } from './monde';
+import { allCarStates, balloons, cars, crepes, DT, meBody, minds, PED_AMB, PED_N, pedFlyIn, peds, promo, shown, SLOT_MAX, SLOT_ME, SLOT_PED, SLOT_REMOTE, walker, world } from './monde';
 import { bodyOf, K_ME, keyOfHug, NOBODY } from './coups';
 import { canAct, knockKey } from './plaquage';
 import { NPC_BLEND } from './pnj';
@@ -157,10 +158,13 @@ export function faceHug(id: number, h: number, x: number, y: number): number {
 // Rien ne se traverse : promeneurs (ils cèdent) et autres joueurs (c'est moi qui suis repoussé), aussi quand je titube ou que je suis projeté (T33b : un coup en plein câlin ne fait plus traverser le partenaire)
 /** m par pas, en plus de l'allure de chacun : deux corps trop proches (après un geste, une chute, une descente) s'écartent sans bond (T221, T240). */
 export const DOUX = 0.05;
+// m : plus serrés que cela, je recule aussi de toute la correction ; acculé, il ne peut pas céder sa part, et en courant sur lui je le traversais
+const SERRE = 0.5;
 export function sepFromPeople(): void {
   const mx = walker.x, my = walker.y;
-  for (let i = 0; i < PED_N; i++) { const pd = peds[i]; if (!shown(i)) continue; const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = hypot(dx, dy); if (pd.down === 0 && Math.abs(pd.fly.alt - meBody.fly.alt) < 1 && memeNiveau(meBody, pd) && d < 0.8 && d > 0.01) { const px = pd.st.x, py = pd.st.y, o = Math.min(hugPush(PEDK(i), 0.8 - d, d), DOUX + (hypot(walker.vx, walker.vy) + hypot(pd.st.vx, pd.st.vy)) * DT) / d; pd.st.x += dx * o * 0.7; pd.st.y += dy * o * 0.7; garde(pd, px, py); walker.x -= dx * o * 0.3; walker.y -= dy * o * 0.3; } }
-  for (const r of remotes) { if (r.m !== 0 || Math.abs(r.fy - meBody.fly.alt) >= 1 || (meBody.sur > 0 && Math.abs(r.fy - meBody.sur) > MEME_H)) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = hypot(dx, dy); if (d < 0.8 && d > 0.01) { const o = hugPush(r.id, 0.8 - d, d) / d; walker.x += dx * o; walker.y += dy * o; } }
+  for (let i = 0; i < PED_N; i++) { const pd = peds[i]; if (!shown(i)) continue; const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = hypot(dx, dy); if (pd.down === 0 && Math.abs(pd.fly.alt - meBody.fly.alt) < 1 && memeNiveau(meBody, pd) && d < 0.8 && d > 0.01) { const px = pd.st.x, py = pd.st.y, o = Math.min(hugPush(PEDK(i), 0.8 - d, d), DOUX + (hypot(walker.vx, walker.vy) + hypot(pd.st.vx, pd.st.vy)) * DT) / d, c = crepes.passe >= 0 && (i === crepes.passe || i === VENDOR) && d > SERRE ? 0 : 0.7, e = d > SERRE ? 1 - c : 1; pd.st.x += dx * o * c; pd.st.y += dy * o * c; garde(pd, px, py); walker.x -= dx * o * e; walker.y -= dy * o * e; } }
+  for (const r of remotes) { if (r.m !== 0 || Math.abs(r.fy - meBody.fly.alt) >= 1 || (meBody.sur > 0 && Math.abs(r.fy - meBody.sur) > MEME_H)) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = hypot(dx, dy); if (d < 0.8 && d > 0.01) { const o = Math.min(hugPush(r.id, 0.8 - d, d), DOUX + (hypot(walker.vx, walker.vy) + hypot(r.vx ?? 0, r.vy ?? 0)) * DT) / d; walker.x += dx * o; walker.y += dy * o; } }
+  if (crepes.passe >= 0) collideStatics(walker);                                  // écarté par qui sort du camion : jusqu'à la paroi, pas dedans
   garde(meBody, mx, my);
 }
 // Au ballon à moins de BAL_REACH_Z : ni voiture ni personne ne se traverse (on glisse à côté, voir shared/balloon.ts)
