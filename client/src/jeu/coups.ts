@@ -5,6 +5,7 @@ import { beginKick, beginPunch, beginSol, canKick, canPunch, impactLands, solLan
 import { A_KICK, A_PUNCH, A_TAKE, M_CHASE, M_HOLD, M_LATER, onPunched, rally, RALLY_RANGE, type Mind } from '@shared/npc';
 import { friendOf } from '@shared/friend';
 import { aloft, BAL_REACH_Z } from '@shared/balloon';
+import { dansLeDos } from '@shared/chute';
 import { EV_PUNCHED } from '@shared/emote';
 import { ACT_BODY, ACT_CROSS, ACT_FALL, ACT_HIT_BEND, ACT_HIT_CHEST, ACT_HIT_CHIN, ACT_HIT_HEAD, ACT_HIT_LEFT, ACT_HIT_LEG, ACT_HIT_RIGHT, ACT_HOOK, ACT_JAB, ACT_KICK, ACT_HIT_SOL, ACT_KICK_LOW, ACT_KICK_ROUND, ACT_KICK_SOL, ACT_PUNCH_SOL, ACT_UPPER, actDuration } from '../people';
 import { K_SOL, makeMoves, nextKick, nextPunch, P_SOL, reactOf, variant, versSol, type Moves } from '@shared/coups';
@@ -62,6 +63,7 @@ export function receivePunch(from: number, to: number, k: 1 | 2, dx: number, dy:
   if (from >= 0 && friendOf(minds[from], to)) dropFriend(from);                                                // il frappe celui qu'il suivait : plus ami
   if (to === K_ME) rescueMe(from);                                                                             // mes amis me défendent (T22)
   if (kick) applyKick(bodyOf(to), k, dx, dy); else applyPunch(bodyOf(to), k, dx, dy);
+  if (to === K_ME && from >= 0) noteDos(from, -1, dx, dy);
   setAct(to, reactAct(kick, c, k));
   // il réagit (rend le coup, fuit…, émoji), son groupe aussi ; pas pour un attaquant sans corps ici (NOBODY : c'est le téléphone de l'attaquant qui décide)
   if (to >= 0 && from !== NOBODY) { onPunched(minds[to], minds, from, dx, dy, k === 2); provoked(to, from); npcReact(hugOfKey(to), EV_PUNCHED); }
@@ -136,13 +138,31 @@ function solRelaye(from: number, to: number, k: number, dx: number, dy: number):
   else { acts.set(to, [ACT_HIT_SOL, nowMs]); if (from === net.id) { smack(0.7); setShake(Math.max(shake, 0.35)); } }
   return true;
 }
+// Frappé dans le dos, je garde le dos tourné (B327) ; si je frappe peu après sans personne devant moi, je me retourne vers lui,
+// comme un promeneur qui rend le coup. `ped` : son rang, ou -1 et `id` s'il s'agit d'un autre joueur.
+const RIPOSTE_MS = 2000, RIPOSTE_R = 3.5;
+let dos: { ped: number; id: number; at: number } | null = null;
+// après le coup reçu : de face ou de côté, je me suis déjà tourné vers lui et rien n'est retenu
+function noteDos(ped: number, id: number, dx: number, dy: number): void { if (dansLeDos(meBody.st.h, dx, dy)) dos = { ped, id, at: nowMs }; }
+/** Ma cible parmi les promeneurs et les autres joueurs : devant moi d'abord ; sinon celui qui vient de me frapper dans le dos, s'il
+ *  est tout près : je me tourne vers lui, et le coup porte s'il est à portée. */
+function viser(pick: (h: number, l: readonly { x: number; y: number }[], skip: (i: number) => boolean) => number,
+  hors: (i: number) => boolean, horsR: (i: number) => boolean): [number, number] {
+  const pi = pick(walker.h, pedSt, hors), ri = pick(walker.h, remotes, horsR), d = dos;
+  if (pi >= 0 || ri >= 0 || !d || nowMs - d.at > RIPOSTE_MS) return [pi, ri];
+  const k = d.ped >= 0 ? d.ped : remotes.findIndex(r => r.id === d.id), a = d.ped >= 0 ? pedSt[k] : remotes[k];
+  if (!a || (d.ped >= 0 ? hors(k) : horsR(k)) || Math.hypot(a.x - walker.x, a.y - walker.y) > RIPOSTE_R) return [pi, ri];
+  walker.h = Math.atan2(a.y - walker.y, a.x - walker.x);
+  return d.ped >= 0 ? [pick(walker.h, pedSt, i => i !== k || hors(i)), -1] : [-1, pick(walker.h, remotes, i => i !== k || horsR(i))];
+}
 // Mon coup : cible = promeneur ou joueur à pied le plus proche devant moi, à portée en comptant le pas vers elle, non protégé
 export function punch(force = -1): void {   // force : variante imposée (tests, test/t44.mjs)
   if (mode !== 'foot' || lulled() || !canPunch(meBody)) return;
   const c = force >= 0 ? force : pickPunch(K_ME), R = PUNCH_REACH + PUNCH_STEP;
   promoteFor(pickPunchTarget(walker.x, walker.y, walker.h, specPos, specSkip, R));
-  const pi = pickPunchTarget(walker.x, walker.y, walker.h, pedSt, i => !shown(i) || !(punchable(peds[i]) || auSol(peds[i])) || peds[i].lull > 0, R);
-  const ri = pickPunchTarget(walker.x, walker.y, walker.h, remotes, i => (remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remotes[i].fy > BAL_REACH_Z || remoteShielded(remotes[i].id)) && !remoteAuSol(remotes[i]), R);
+  const [pi, ri] = viser((h, l, skip) => pickPunchTarget(walker.x, walker.y, h, l, skip, R),
+    i => !shown(i) || !(punchable(peds[i]) || auSol(peds[i])) || peds[i].lull > 0,
+    i => (remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remotes[i].fy > BAL_REACH_Z || remoteShielded(remotes[i].id)) && !remoteAuSol(remotes[i]));
   const dp = pi >= 0 ? Math.hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9, dr = ri >= 0 ? Math.hypot(remotes[ri].x - walker.x, remotes[ri].y - walker.y) : 1e9;
   const tx = dp <= dr ? (pi >= 0 ? pedSt[pi] : null) : remotes[ri];
   if (!tx) { beginPunch(meBody); setAct(K_ME, hitAct(false, c)); whoosh(0.8); if (net.online) sendPunch(-1, c); return; }
@@ -154,7 +174,7 @@ net.onPunch = (from, to, k, dx, dy, c) => {
   if (from !== net.id) acts.set(from, [hitAct(false, c), nowMs]);
   if (to < 0 || k === 0 || solRelaye(from, to, k, dx, dy)) return;
   if (from === net.id) myHits.set(RK(to), nowMs / 1000);
-  if (to === net.id) { if (mode === 'foot' && meBody.down <= 0 && !aloft(meBody.fly)) { receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, c); rescueMe(RK(from)); } }
+  if (to === net.id) { if (mode === 'foot' && meBody.down <= 0 && !aloft(meBody.fly)) { receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, c); noteDos(-1, from, dx, dy); rescueMe(RK(from)); } }
   else { acts.set(to, [reactAct(false, c, k), nowMs]); if (from === net.id) { smack(0.8); setShake(Math.max(shake, 0.3)); } }
 };
 
@@ -163,8 +183,9 @@ net.onPunch = (from, to, k, dx, dy, c) => {
 export function kick(force = -1): void {
   if (!canAct() || !canKick(meBody)) return;
   promoteFor(pickKickTarget(walker.x, walker.y, walker.h, specPos, specSkip));
-  const pi = pickKickTarget(walker.x, walker.y, walker.h, pedSt, i => !shown(i) || !(punchable(peds[i]) || auSol(peds[i])) || peds[i].lull > 0);
-  const ri = pickKickTarget(walker.x, walker.y, walker.h, remotes, i => (remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remotes[i].fy > BAL_REACH_Z || remoteShielded(remotes[i].id)) && !remoteAuSol(remotes[i]));
+  const [pi, ri] = viser((h, l, skip) => pickKickTarget(walker.x, walker.y, h, l, skip),
+    i => !shown(i) || !(punchable(peds[i]) || auSol(peds[i])) || peds[i].lull > 0,
+    i => (remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remotes[i].fy > BAL_REACH_Z || remoteShielded(remotes[i].id)) && !remoteAuSol(remotes[i]));
   const dp = pi >= 0 ? Math.hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9, dr = ri >= 0 ? Math.hypot(remotes[ri].x - walker.x, remotes[ri].y - walker.y) : 1e9;
   whoosh(0.9); const c = force >= 0 ? force : pickKick(K_ME);
   if (pi < 0 && ri < 0) { beginKick(meBody); setAct(K_ME, hitAct(true, c)); if (net.online) sendKick(-1, c); return; }
@@ -176,7 +197,7 @@ net.onKick = (from, to, k, dx, dy, c) => {
   if (from !== net.id) acts.set(from, [hitAct(true, c), nowMs]);
   if (to < 0 || k === 0 || solRelaye(from, to, k, dx, dy)) return;
   if (from === net.id) myHits.set(RK(to), nowMs / 1000);
-  if (to === net.id) { if (mode === 'foot' && meBody.down <= 0 && !aloft(meBody.fly)) { receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, c, true); rescueMe(RK(from)); } }
+  if (to === net.id) { if (mode === 'foot' && meBody.down <= 0 && !aloft(meBody.fly)) { receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, c, true); noteDos(-1, from, dx, dy); rescueMe(RK(from)); } }
   else { acts.set(to, [reactAct(true, c, k), nowMs]); if (from === net.id) { smack(1); setShake(Math.max(shake, 0.5)); } }
 };
 
