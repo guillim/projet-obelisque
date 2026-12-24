@@ -510,11 +510,18 @@ export function curtainGeo(FS: number): THREE.BufferGeometry {
 /** Texture des nappes : filets verticaux clairs, irréguliers, sur fond presque transparent (répétée et défilante).
  *  T42 : voile de fond 0,32 → 0,12 ; les photos montrent des nappes minces à travers lesquelles on voit le bronze et l'or. */
 export function curtainTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d')!;
+  const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+  const t = new THREE.CanvasTexture(c); peindreNappe(t, false); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(9, 1); return t;
+}
+/** Peint la nappe sur sa toile ; `arc` : celle de la nuit du festival (T64c), rayée des teintes de l'arc-en-ciel sur sa largeur,
+ *  filets blancs par-dessus. Même texture repeinte (aucune texture de plus) ; envoyée de nouveau à la carte graphique. */
+export function peindreNappe(t: THREE.CanvasTexture, arc: boolean): void {
+  const c = t.image as HTMLCanvasElement, g = c.getContext('2d')!;
   let seed = 5; const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-  g.fillStyle = 'rgba(220,236,240,0.12)'; g.fillRect(0, 0, 64, 128);
+  g.clearRect(0, 0, 64, 128); g.fillStyle = 'rgba(220,236,240,0.12)'; g.fillRect(0, 0, 64, 128);
+  if (arc) for (let x = 0; x < 64; x++) { g.fillStyle = `hsla(${x / 64 * 360},100%,60%,0.55)`; g.fillRect(x, 0, 1, 128); }
   for (let i = 0; i < 90; i++) { const x = r() * 64, y = r() * 128, l = 10 + r() * 50, a = 0.25 + r() * 0.6;
     const gr = g.createLinearGradient(0, y, 0, y + l); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr; g.fillRect(x, y, 1 + r() * 2.5, l); if (y + l > 128) g.fillRect(x, y - 128, 1 + r() * 2.5, l); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(9, 1); return t;
+  t.needsUpdate = true;
 }

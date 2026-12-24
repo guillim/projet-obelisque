@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundAt } from '@shared/world';
-import { ARCHES, chaises, flamme, flammeBouche, FLEUR, FLEURS, MANEGE, ondule, PIEUVRE, abscisseVelo, posVelo, ROBOT, SONO, VELOS, type Piece } from '@shared/festival';
+import { ALLUMEURS, ARCHES, CABINE_DJ, chaises, flamme, flammeBouche, FLEUR, FLEURS, MANEGE, ondule, PANNEAUX, PIEUVRE, abscisseAllumeur, abscisseVelo, posVelo, surRoute, ROBOT, SONO, VELOS, type Piece } from '@shared/festival';
 import { colored, vcSmooth, type Part } from './outils';
 import { drones, DRONES } from '@shared/drones';
 import { teinteFeu } from './feu';
@@ -516,6 +516,80 @@ function poserDanseurs(tg: THREE.BufferGeometry, g: THREE.BufferGeometry, debut:
   g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true;
 }
 
+// --- Allumeurs de réverbères (shared/festival.ts, ALLUMEURS) : longs manteaux bleu nuit, ceinture ambre, bonnet sombre ; une
+// palanche de six lanternes sur les épaules, le meneur une perche dont la flamme allume les lampes. Corps ajoutés au maillage des
+// bras (comme les danseurs), sommets posés à chaque image dans le repère de la pieuvre ; lanternes en petits rubans croisés dans le
+// maillage du feu. Aucun appel de dessin, aucun programme ni texture de plus.
+const LANT = 6, PORTEES = ALLUMEURS.n * LANT + 1, NA = PORTEES * 8;   // lanternes portées (+ la flamme de la perche) ; sommets
+const LANT_Z = [-1.05, -0.75, -0.45, 0.45, 0.75, 1.05];
+let tAllum = -1;
+/** Retient l'heure de la première nuit : la procession part de là (une seule fois ; basculer jour et nuit ne la relance pas). */
+export function departAllumeurs(t: number): void { if (tAllum < 0) tAllum = t; }
+/** Secondes depuis le départ de la procession (0 avant la première nuit). */
+export const tempsAllumeurs = (t: number) => tAllum < 0 ? 0 : t - tAllum;
+function allumeurGeo(k: number): THREE.BufferGeometry {
+  const meneur = k === 0, BLEU = [0x1f2f5a, 0x24345e, 0x1c2a50][k % 3], peau = [0x8a6a52, 0x5a3e2e, 0x9c7c64, 0x6e4e3a][k % 4];
+  const parts: Part[] = [[new THREE.CylinderGeometry(0.06, 0.055, 0.5, 5).translate(0, 0.25, -0.1), 0x1c1c22], [new THREE.CylinderGeometry(0.06, 0.055, 0.5, 5).translate(0, 0.25, 0.1), 0x1c1c22],
+    [new THREE.CylinderGeometry(0.21, 0.33, 1.0, 6).translate(0, 0.98, 0), BLEU], [new THREE.CapsuleGeometry(0.17, 0.3, 1, 6).scale(0.85, 1, 1.1).translate(0, 1.4, 0), BLEU],
+    [new THREE.CylinderGeometry(0.225, 0.225, 0.09, 6, 1, true).translate(0, 1.18, 0), 0xd08a2a], [new THREE.SphereGeometry(0.115, 6, 4).translate(0.02, 1.76, 0), peau],
+    [new THREE.CylinderGeometry(0.1, 0.12, 0.1, 6).translate(0, 1.87, 0), 0x18181e]];
+  if (meneur) parts.push([new THREE.CylinderGeometry(0.02, 0.025, 2.9, 4).translate(0, 1.45, 0).rotateZ(-0.55).translate(0.25, 1.15, 0.22), 0x5a4a2a]);
+  else {
+    parts.push([new THREE.CylinderGeometry(0.03, 0.03, 2.4, 5).rotateX(Math.PI / 2).translate(0, 1.58, 0), 0x6a5434]);
+    for (const z of LANT_Z) parts.push([box(0.12, 0.17, 0.12, 0, 1.33, z), 0x5a4a2a], [box(0.01, 0.12, 0.01, 0, 1.48, z), 0x3a3a3a]);
+    for (const s of [-1, 1]) parts.push([new THREE.CylinderGeometry(0.045, 0.04, 0.42, 4).translate(0, -0.21, 0).rotateX(s * 2.6).translate(0, 1.5, s * 0.2), BLEU]);   // mains sur la palanche
+  }
+  return colored(parts);
+}
+/** Lanternes portées, repère de l'allumeur : la flamme de la perche (meneur), ou les six lanternes de la palanche. */
+const LUEUR_PERCHE = new THREE.Vector3(1.6, 3.55, 0.22);
+let DEB_ALLUM = 0, N_ALLUM: number[] = [], BASE_ALLUM = new Float32Array(0), NOR_ALLUM = new Float32Array(0);
+function ajouterAllumeurs(tg: THREE.BufferGeometry): THREE.BufferGeometry {
+  const gs = Array.from({ length: ALLUMEURS.n }, (_, k) => allumeurGeo(k)), n0 = tg.attributes.position.count; DEB_ALLUM = n0; N_ALLUM = gs.map(g => g.attributes.position.count);
+  const na = N_ALLUM.reduce((a, b) => a + b, 0), n = n0 + na, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  pos.set(tg.attributes.position.array as Float32Array); nor.set(tg.attributes.normal.array as Float32Array); col.set(tg.attributes.color.array as Float32Array);
+  BASE_ALLUM = new Float32Array(na * 3); NOR_ALLUM = new Float32Array(na * 3);
+  let o = 0; for (const g of gs) { BASE_ALLUM.set(g.attributes.position.array as Float32Array, o); NOR_ALLUM.set(g.attributes.normal.array as Float32Array, o); col.set(g.attributes.color.array as Float32Array, n0 * 3 + o); o += g.attributes.position.count * 3; }
+  const idx = Array.from(tg.index!.array); for (let i = n0; i < n; i++) idx.push(i);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(idx);
+  return g;
+}
+function allumGeo(): THREE.BufferGeometry {
+  const idx: number[] = [];
+  for (let k = 0; k < PORTEES * 2; k++) { const o = k * 4; idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3, o, o + 2, o + 1, o + 2, o + 3, o + 1); }
+  return vide(NA, 4, idx);
+}
+const PA = { x: 0, y: 0, h: 0 }, mA = new THREE.Matrix4(), mA2 = new THREE.Matrix4(), nA = new THREE.Matrix3(), vA = new THREE.Vector3(), vA2 = new THREE.Vector3();
+/** Pose la procession : corps (maillage des bras `tg`) et lanternes (maillage du feu `g` à partir de `debut`) ; `tr` : secondes depuis le départ. */
+function poserAllumeurs(tg: THREE.BufferGeometry, g: THREE.BufferGeometry, debut: number, tr: number, t: number): void {
+  const dp = tg.attributes.position.array as Float32Array, dn = tg.attributes.normal.array as Float32Array, pos = g.attributes.position.array as Float32Array, col = g.attributes.color.array as Float32Array;
+  let o = DEB_ALLUM * 3, b = 0, q = 0;
+  for (let k = 0; k < ALLUMEURS.n; k++) {
+    const s = abscisseAllumeur(k, tr), p = surRoute(s, PA), pas = s * 2.2 + k, bob = 0.03 * Math.abs(Math.sin(pas));
+    mA.makeRotationY(p.h + 0.04 * Math.sin(pas * 0.5)).setPosition(p.x, groundAt(p.x, p.y) + bob, -p.y); mA2.multiplyMatrices(REPERE_INV, mA); nA.getNormalMatrix(mA2);
+    for (let i = 0; i < N_ALLUM[k] * 3; i += 3) {
+      vA.set(BASE_ALLUM[b + i], BASE_ALLUM[b + i + 1], BASE_ALLUM[b + i + 2]).applyMatrix4(mA2); dp[o + i] = vA.x; dp[o + i + 1] = vA.y; dp[o + i + 2] = vA.z;
+      vA.set(NOR_ALLUM[b + i], NOR_ALLUM[b + i + 1], NOR_ALLUM[b + i + 2]).applyMatrix3(nA).normalize(); dn[o + i] = vA.x; dn[o + i + 1] = vA.y; dn[o + i + 2] = vA.z;
+    }
+    o += N_ALLUM[k] * 3; b += N_ALLUM[k] * 3;
+    // lanternes : deux rubans croisés de 0,16 m, flamme qui tremble
+    const nl = k === 0 ? 1 : LANT;
+    for (let j = 0; j < nl; j++, q++) {
+      if (k === 0) vA2.copy(LUEUR_PERCHE); else vA2.set(0, 1.33, LANT_Z[j]);
+      vA2.applyMatrix4(mA); const a = 0.75 + 0.25 * Math.sin(t * 13 + q * 2.7), w = k === 0 ? 0.07 : 0.09, hh = k === 0 ? 0.11 : 0.1;
+      for (let c = 0; c < 2; c++) for (let i = 0; i < 4; i++) {
+        const v = (debut + q * 8 + c * 4 + i) * 3, w4 = (debut + q * 8 + c * 4 + i) * 4, e = (i % 2 ? 1 : -1) * w, h2 = (i < 2 ? -1 : 1) * hh;
+        pos[v] = vA2.x + (c ? e : 0); pos[v + 1] = vA2.y + h2; pos[v + 2] = vA2.z + (c ? 0 : e);
+        col[w4] = 1; col[w4 + 1] = 0.62; col[w4 + 2] = 0.22; col[w4 + 3] = a;
+      }
+    }
+  }
+  tg.attributes.position.needsUpdate = true; (tg.attributes.normal as THREE.BufferAttribute).needsUpdate = true; g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true;
+}
+
 // --- Tunnel de demi-anneaux lumineux, aux couleurs de l'arc-en-ciel ; on passe dessous ---
 const ARC = [0xff3b30, 0xff9500, 0xffd60a, 0x34c759, 0x2fe4ff, 0x5856d6, 0xc644fc];
 function arches(): { corps: Part[]; lum: Lum[] } {
@@ -526,6 +600,62 @@ function arches(): { corps: Part[]; lum: Lum[] } {
     for (const s of [-1, 1]) corps.push([box(0.5, 0.2, 0.5, u, 0.1, s * ARCHES.r), 0x2c2c34]);
     lum.push([new THREE.TorusGeometry(ARCHES.r - 0.12, 0.06, 4, 28, Math.PI).rotateY(Math.PI / 2).translate(u, 0.2, 0), ARC[i % ARC.length], 1]);
   }
+  return { corps, lum };
+}
+
+// --- Draft Punkash (duo inventé) : cabine contre la clôture du chantier, et panneaux lumineux qui l'annoncent ---
+// Texte en points lumineux (police 5 × 7) : chaque suite de points allumés d'une rangée est un seul trait, dans les lumières fixes
+// (aucune texture, aucun appel de dessin). Face au +u de la pièce ; la colonne avance vers -z (la droite de qui regarde la face).
+const POLICE: Record<string, string> = {
+  A: '01110100011000111111100011000110001', C: '01111100001000010000100001000001111', D: '11110100011000110001100011000111110',
+  E: '11111100001000011110100001000011111', F: '11111100001000011110100001000010000', H: '10001100011000111111100011000110001',
+  K: '10001100101010011000101001001010001', N: '10001110011010110011100011000110001', O: '01110100011000110001100011000101110',
+  P: '11110100011000111110100001000010000', R: '11110100011000111110101001001010001', S: '01111100001000001110000010000111110',
+  T: '11111001000010000100001000010000100', U: '10001100011000110001100011000101110', 'Û': '00100010100000010001100011000101110',
+  '1': '00100011000010000100001000010001110', '9': '01110100011000101111000010000101110', ' ': '00000000000000000000000000000000000',
+};
+/** Lignes de texte centrées en (y, z) sur le plan u = `u` ; `pas` : écart entre deux points (m). */
+function texte(lignes: [string, number][], u: number, y: number, z: number, pas: number): Lum[] {
+  const out: Lum[] = [], haut = lignes.length * 9 * pas;
+  lignes.forEach(([mot, c], l) => {
+    const traits: THREE.BufferGeometry[] = [], large = mot.length * 6 * pas, y0 = y + haut / 2 - l * 9 * pas;
+    [...mot].forEach((ch, i) => {
+      const g = POLICE[ch] ?? POLICE[' '];
+      for (let r = 0; r < 7; r++) for (let q = 0; q < 5;) {
+        if (g[r * 5 + q] !== '1') { q++; continue; }
+        let f = q; while (f < 5 && g[r * 5 + f] === '1') f++;
+        const n = f - q, cz = z + large / 2 - (i * 6 + q + n / 2) * pas;
+        traits.push(new THREE.PlaneGeometry(n * pas - pas * 0.2, pas * 0.8).rotateY(Math.PI / 2).translate(u, y0 - r * pas, cz)); q = f;
+      }
+    });
+    out.push([mergeGeometries(traits)!, c, 1]);
+  });
+  return out;
+}
+const ANNONCE: [string, number][] = [['DRAFT PUNKASH', 0xff3fd2], ['TRASH FENCE', 0x2fe4ff], ['19 AOÛT', 0xffd60a]];
+function panneau(): { corps: Part[]; lum: Lum[] } {
+  const corps: Part[] = [[cyl(0.06, 0.07, 3.3, 6, -0.06, 1.65, 0), 0x3a3a42], [box(0.08, 1.35, 2.75, 0, 2.95, 0), 0x121216], [box(0.1, 0.06, 2.85, 0, 3.65, 0), 0x3a3a42]];
+  return { corps, lum: texte(ANNONCE, 0.045, 2.95, 0, 0.034) };
+}
+/** Cabine : plancher, mur de LED au fond, table du duo (nom en points sur sa face), deux enceintes, le duo, lueur au sol. */
+function cabineDJ(): { corps: Part[]; lum: Lum[] } {
+  const N = 0x1e1e24, corps: Part[] = [[box(3.6, 0.6, 4.4, 0, 0.3, 0), 0x2a2a30], [box(0.25, 3.6, 4.4, -1.68, 2.4, 0), N], [box(0.2, 0.2, 4.6, -1.5, 4.25, 0), 0x4a4a52],
+    [box(0.8, 1.0, 2.8, 0.75, 1.1, 0), N]];
+  for (const s of [-1, 1]) corps.push([box(0.9, 1.9, 0.9, -0.9, 1.55, s * 1.75), 0x26262c], [cyl(0.05, 0.05, 3.7, 5, -1.5, 2.4, s * 2.2), 0x4a4a52]);
+  // le duo : vestes sombres, casques sur les oreilles, mains sur les platines
+  const lum: Lum[] = [[sol(4), 0xff3fd2, 0.22, 4], ...texte([['DRAFT PUNKASH', 0xff3fd2]], 1.16, 1.15, 0, 0.032)];
+  for (const s of [-1, 1]) {
+    const v = s * 0.7, veste = s < 0 ? 0x2a2a38 : 0x38262e, peau = s < 0 ? 0x8a6a52 : 0x5a3e2e;
+    for (const j of [-1, 1]) corps.push([cyl(0.07, 0.06, 0.85, 5, 0, 1.02, v + j * 0.1), 0x18181e]);
+    corps.push([new THREE.CapsuleGeometry(0.17, 0.4, 1, 6).scale(0.8, 1, 1.1).translate(0, 1.78, v), veste], [new THREE.SphereGeometry(0.12, 6, 4).translate(0.02, 2.24, v), peau],
+      [new THREE.TorusGeometry(0.13, 0.025, 4, 8, Math.PI).translate(0, 2.27, v), 0x101014]);
+    for (const j of [-1, 1]) corps.push([new THREE.CylinderGeometry(0.045, 0.04, 0.55, 4).translate(0, -0.27, 0).rotateZ(0.9).translate(0, 1.98, v + j * 0.2), veste]);
+    lum.push([box(0.02, 0.5, 0.04, 0.14, 1.78, v + 0.12), s < 0 ? 0x2fe4ff : 0xff3fd2, 0.9]);   // bande lumineuse de la veste
+  }
+  // mur de LED : damier chaud et froid ; anneaux des enceintes ; bande sous la table
+  for (let r = 0; r < 4; r++) for (let q = 0; q < 6; q++) lum.push([new THREE.PlaneGeometry(0.62, 0.72).rotateY(Math.PI / 2).translate(-1.54, 1.15 + r * 0.8, -1.8 + q * 0.72), [0xff3fd2, 0x2fe4ff, 0x9b5cff, 0xffd60a][(r + q) % 4], 0.45]);
+  for (const s of [-1, 1]) for (const y of [1.0, 1.95]) lum.push([new THREE.TorusGeometry(0.28, 0.03, 4, 16).rotateY(Math.PI / 2).translate(-0.44, y, s * 1.75), 0xffb347, 0.9]);
+  lum.push([box(0.04, 0.05, 2.8, 1.16, 0.64, 0), 0x2fe4ff, 1]);
   return { corps, lum };
 }
 
@@ -566,7 +696,7 @@ const PRES = 140;
 // caméra (comme les lasers), recalculés à chaque image dans un seul maillage. Repère du vélo : u vers l'avant, y vers le haut.
 const SEG_VELO = 39, ROUE = 0.34, PLAT = 0.17;
 /** Les vélos suivent les flammes dans le même maillage (un seul appel de dessin pour tout ce qui bouge en lumière). */
-const NF = JETS * PAR + 1 + SOL_SEG; let O_ARTIFICE = 0, O_SCENE = 0, O_VELOS = 0;   // flammes, lumières et feu des éléphants, feu d'artifice, scène, vélos
+const NF = JETS * PAR + 1 + SOL_SEG; let O_ARTIFICE = 0, O_SCENE = 0, O_ALLUM = 0, O_VELOS = 0;   // flammes, lumières et feu des éléphants, feu d'artifice, scène, vélos
 function velosGeo(): THREE.BufferGeometry {
   const n = VELOS.length * SEG_VELO * 4, idx: number[] = [];
   for (let k = 0; k < VELOS.length * SEG_VELO; k++) { const o = k * 4; idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3, o, o + 2, o + 1, o + 2, o + 3, o + 1); }   // deux faces
@@ -659,7 +789,8 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   // quatre ou cinq morceaux par pièce (formes, couleurs, reflets du métal, corps posé, lumières) : le premier passage est à froid, chaque morceau reste court
   type Faire = () => { corps: Part[]; lum: Lum[]; metal?: true };
   const pieces: [{ x: number; y: number; h: number }, Faire][] = [
-    [PIEUVRE, pieuvre], [SONO, sono], [ROBOT, robot], [ARCHES, arches], ...FLEUR.map((p: Piece, i) => [p, () => fleur(i, FLEURS[i][2])] as [Piece, Faire])];
+    [PIEUVRE, pieuvre], [SONO, sono], [ROBOT, robot], [ARCHES, arches], ...FLEUR.map((p: Piece, i) => [p, () => fleur(i, FLEURS[i][2])] as [Piece, Faire]),
+    [CABINE_DJ, cabineDJ], ...PANNEAUX.map(p => [p, panneau] as [Piece, Faire])];
   for (const [p, faire] of pieces) {
     const f = faire(); yield;
     const geo = colored(f.corps); yield;
@@ -670,15 +801,15 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   const fixes = seul(mergeGeometries(corps)!); fixes.name = 'festival-corps'; yield;
   const lumMat = matLum(), lumieresFixes = new THREE.Mesh(mergeGeometries(lum)!, lumMat); lumieresFixes.name = 'festival-lumieres'; yield;
   // pieuvre : tentacules et flammes, dans le repère de la pieuvre
-  const N_ELEPHANTS = elephantsN(); O_ARTIFICE = NF + N_ELEPHANTS.lum; O_SCENE = O_ARTIFICE + ARTIFICE_N; O_VELOS = O_SCENE + NS; yield;
+  const N_ELEPHANTS = elephantsN(); O_ARTIFICE = NF + N_ELEPHANTS.lum; O_SCENE = O_ARTIFICE + ARTIFICE_N; O_ALLUM = O_SCENE + NS; O_VELOS = O_ALLUM + NA; yield;
   const bi = elephantsIdx(); yield;
   // bras, corps des éléphants, puis danseurs (ajouterDanseurs rend une géométrie dynamique)
-  const tg = ajouterDanseurs(mergeGeometries([tentaculesGeo(), vide(N_ELEPHANTS.corps, 3, bi.corps)])!); yield;
+  const tg = ajouterAllumeurs(ajouterDanseurs(mergeGeometries([tentaculesGeo(), vide(N_ELEPHANTS.corps, 3, bi.corps)])!)); yield;
   poserTentacules(tg, 0, 0); yield;
   const tentacules = seul(tg); tentacules.name = 'festival-tentacules'; tentacules.frustumCulled = false; tentacules.matrixAutoUpdate = false; tentacules.matrix.copy(REPERE);
   // feu de la pieuvre, éléphants, feu d'artifice, scène (faisceaux, plastron, bâtons) et vélos lumineux : un seul maillage, réécrit à chaque image
-  const fg = mergeGeometries([flammesGeo(), vide(N_ELEPHANTS.lum, 4, bi.lum), vide(ARTIFICE_N, 4, artificeIdx()), sceneGeo(), velosGeo()])!; (fg.attributes.position as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage); (fg.attributes.color as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
-  poserFlammes(fg, 0); poserVelos(fg, 0, CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, 0); poserScene(fg, O_SCENE, 0); poserDanseurs(tg, fg, O_SCENE, 0);
+  const fg = mergeGeometries([flammesGeo(), vide(N_ELEPHANTS.lum, 4, bi.lum), vide(ARTIFICE_N, 4, artificeIdx()), sceneGeo(), allumGeo(), velosGeo()])!; (fg.attributes.position as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage); (fg.attributes.color as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
+  poserFlammes(fg, 0); poserVelos(fg, 0, CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, 0); poserScene(fg, O_SCENE, 0); poserDanseurs(tg, fg, O_SCENE, 0); poserAllumeurs(tg, fg, O_ALLUM, 0, 0);
   const feux = new THREE.Mesh(fg, matLum()); feux.name = 'festival-feux'; feux.frustumCulled = false;
   yield;
   // manège : un groupe posé sur l'obélisque, qui tourne
@@ -695,7 +826,7 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
       ride.rotation.y = t * MANEGE.vitesse;
       poserVelos(fg, t, cam ?? CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, t);
       poserArtifice(fg.attributes.position.array as Float32Array, fg.attributes.color.array as Float32Array, O_ARTIFICE, t, cam ?? CAM_DEFAUT);
-      poserScene(fg, O_SCENE, t); poserDanseurs(tg, fg, O_SCENE, t);
+      poserScene(fg, O_SCENE, t); poserDanseurs(tg, fg, O_SCENE, t); poserAllumeurs(tg, fg, O_ALLUM, tempsAllumeurs(t), t);
       if (lanternesGeo) poserDrones(lanternesGeo, debutDrones, t, drEtAT);
       if (cam && (cam.x - PIEUVRE.x) ** 2 + (cam.z + PIEUVRE.y) ** 2 > PRES * PRES) return;   // de loin, feu et bras restent tels quels
       poserTentacules(tg, t, feu); feu = poserFlammes(fg, t);   // le feu de l'image d'avant éclaire les bras
