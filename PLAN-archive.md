@@ -383,6 +383,10 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B395 (24 déc., T200) : réglé. Le maillage d'une plaque de fonte serre son joint (polygone de 12 côtés) : autour, c'est le sol lui-même ; `t200.test.ts`.
+- B394 (24 déc., T200) : réglé. 20 paires de traces de pneus dans le maillage de la peinture (freinages devant les passages, accès des loopings), même draw call ; restes en B450.
+- B294 (24 déc., T200) : réglé. Ombre portée, ombre de contact et herbes des pavillons sur leur emprise tournée ; `sol-ombres.test.ts`.
+- B290 (24 déc., T200) : réglé par le calcul. La tache suit la luminance du sol (part de lumière et bleu de l'ombre du sol à 5 % près) ; le constat d'origine n'était qu'à moitié juste (`lumiere.md`) ; restes en B451.
 - B360 (24 déc., T186) : essayé puis écarté. Un chemin qui évite la chaussée ne change pas le temps passé dessus (1 010 contre 1 000 piétons-secondes) et coûte en fluidité (pas le plus lent avec recherche 51,6 ms contre 13,1 ; médiane à chaud 4,3 contre 3,3) ; il rendait aussi un trajet dépendant des recherches d'avant (186 sur 400).
 - B432 (24 déc., T186) : fermé, pas voulu. Dévier le retour ordinaire changerait la façon de marcher des promeneurs.
 - B319 (24 déc., T186) : réglé aussi dans le jeu (camion, obélisque, bornes, trémie de l'est) ; `camion-sortie.test.ts`, `chemin.test.ts`.

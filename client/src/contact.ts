@@ -137,9 +137,12 @@ export function tachesMat(): THREE.MeshBasicMaterial {
 	vOmA = pow( solOmbre * vec3( ${TACHE_SOL.clair.join(', ')} ), vec3( ${ECRAN} ) ); vOmB = pow( solOmbre * vec3( ${TACHE_SOL.pave.join(', ')} ), vec3( ${ECRAN} ) ); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSol;\nvarying vec3 vOmA;\nvarying vec3 vOmB;\nuniform sampler2D solCuit;')
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
-	{ float a = gl_FragColor.a; vec3 om = vOmA;
-	  if ( vSol.z < 0.5 || vSol.z > 3.5 ) { vec2 sk = texture2D( solCuit, vSol.xy ).rg; float f = 1.0 - sk.r * sk.r * ${TACHE_SOL.k.toFixed(2)};
-	    a *= 1.0 - sk.g; om = mix( vOmA, vOmB, clamp( min( f * ${TACHE_SOL.monte.toFixed(1)}, ( ${TACHE_SOL.descend[0].toFixed(2)} - f ) * ${TACHE_SOL.descend[1].toFixed(1)} ), 0.0, 1.0 ) ); }
+	{ // un seul texel, lu par les seules taches d'ombre portée de la place : ombre cuite (G) et luminance du sol (R ; sans
+	  // lecture R = 0, où le relevé est nul)
+	  vec2 sk = vSol.z < 0.5 || vSol.z > 3.5 ? texture2D( solCuit, vSol.xy ).rg : vec2( 0.0 );
+	  float a = gl_FragColor.a * ( vSol.z < 0.5 || vSol.z > 3.5 ? 1.0 - sk.g : 1.0 );
+	  float f = 1.0 - sk.r * sk.r * ${TACHE_SOL.k.toFixed(2)};
+	  vec3 om = mix( vOmA, vOmB, clamp( min( f * ${TACHE_SOL.monte.toFixed(1)}, ( ${TACHE_SOL.descend[0].toFixed(2)} - f ) * ${TACHE_SOL.descend[1].toFixed(1)} ), 0.0, 1.0 ) );
 	  gl_FragColor = vec4( mix( vec3( 1.0 ), om, a ), 1.0 ); }`); };
   m.customProgramCacheKey = () => 'taches';
   return m;

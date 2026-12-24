@@ -109,14 +109,14 @@ describe('B290 : les taches d\'ombre s\'accordent aux ombres cuite et dynamique 
   it('le texel lu donne la luminance du sol : k × R² suit lum / seuil à 0,07 près sur les sols sombres', () => {
     for (const alb of [0.42, 0.32, 0.25, 0.19]) expect(Math.abs(TACHE_SOL.k * texel(alb) ** 2 - alb / OMBRE_FONCE.seuil)).toBeLessThan(0.07);
     // sans lecture (pieds, caisse, hors de la place) : la teinte des sols clairs
-    expect(teinteTache(null)).toEqual(teinteTache(texel(0.62)));
+    expect(teinteTache(null)).toEqual(teinteTache(texel(0.62))); expect(teinteTache(null)).toEqual(teinteTache(0));
   });
   it('le fragment n\'élève plus rien à une puissance : les deux teintes viennent du sommet, le texel n\'est lu que par les taches d\'ombre portée', () => {
     (globalThis as Record<string, unknown>).document = { createElement: () => ({ width: 0, height: 0, getContext: () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() { /* rien */ } }) }) };
     const sh = { uniforms: {} as Record<string, unknown>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
     tachesMat().onBeforeCompile(sh as never, null as never);
     const bloc = sh.fragmentShader.slice(sh.fragmentShader.indexOf('#include <dithering_fragment>'));
-    expect(bloc).not.toContain('pow('); expect(bloc.match(/texture2D/g)!.length).toBe(1); expect(bloc).toContain('if ( vSol.z < 0.5 || vSol.z > 3.5 )');
+    expect(bloc).not.toContain('pow('); expect(bloc.match(/texture2D/g)!.length).toBe(1); expect(bloc).toContain('vec2 sk = vSol.z < 0.5 || vSol.z > 3.5 ? texture2D( solCuit, vSol.xy ).rg : vec2( 0.0 );');
     expect(sh.fragmentShader).not.toContain('uniform vec3 solOmbre');
     expect(sh.vertexShader.match(/pow\( solOmbre \* vec3/g)!.length).toBe(2);
     // hors de la place, la tache ne lit toujours rien (T185)
