@@ -125,7 +125,7 @@ describe('T126 : épaves', () => {
     expect(loin.vertexShader).toContain('else if ( aPiece.x > 1.5 && aPiece.x < 4.5 ) { float bv ='); expect(loin.vertexShader).not.toMatch(/if \( aPiece\.x > 1\.5 \) \{ float bv/);
     expect(source(mat('f1-loin'), std).vertexShader).toContain('else if ( aPiece.x > 1.5 && aPiece.x < 4.5 ) { float bv =');
     // épave : tout le vitrage cuit noircit et perd son reflet du ciel (toit et coque compris)
-    expect(loin.vertexShader).toContain('if ( color.r * 1.5 <= color.b && color.b >= 0.03 ) { vColor.rgb *= 0.2; vVernis = vec2( 0.0 ); }');
+    expect(loin.vertexShader).toContain('if ( color.r * 1.5 <= color.b && color.b >= 0.03 ) { vColor.rgb *= 0.1; vVernis = vec2( 0.0 ); }');
     expect(source(mat('f1-loin'), std).fragmentShader).not.toContain('uFeu'); expect(source(mat('f1-laque'), std).fragmentShader).not.toContain('uFeu');
     // garnitures et roues : suie par sommet, rugueuse et sans métal
     expect(source(mat('t47-garnitures'), std).vertexShader).toContain('vRM = vec2( 0.95, 0.0 );'); expect(source(mat('garnitures-simples'), std).vertexShader).not.toContain('vRM');
