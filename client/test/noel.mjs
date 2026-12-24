@@ -1,0 +1,94 @@
+// Monde de Noël (règles : shared/noel.ts, glisse.ts, biathlon.ts) : la cabine au flocon y mène ; patins et skis se chaussent et glissent, les promeneurs
+// patinent, les voitures sont prises dans la glace, le scooter roule, le biathlon se court et se tire ; le retour rend Paris intact.
+// Usage : node test/noel.mjs → ../qa/noel-*.jpg ; environ une minute.
+import { lancer } from './navigateur.mjs';
+const b = await lancer();
+const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
+p.setDefaultTimeout(600000);
+const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });
+await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);
+let bad = 0; const ok = (nom, c, d) => { console.log(c ? 'OK ' : 'ÉCHEC', nom, d === undefined ? '' : JSON.stringify(d)); if (!c) bad++; };
+const img = async n => { await p.evaluate(() => { const g = window.__game; g.renderer.setPixelRatio(2); if (window.vue) g.shot(...window.vue); else g.render(true); }); await p.screenshot({ path: `../qa/noel-${n}.jpg`, type: 'jpeg', quality: 88 }); await p.evaluate(() => window.__game.renderer.setPixelRatio(0.5)); };
+await p.evaluate(() => { const g = window.__game; let t = performance.now(); g.npcCalm(true); g.prechauffer(); g.renderer.setPixelRatio(0.5);
+  window.film = (n, f) => { for (let i = 0; i < n; i++) { t += 1000 / 60; g.clock(t); g.step(1); if (i % 2 || f) g.render(true); if (f && f(i)) return i; } return n; };
+  window.pas = n => { for (let i = 0; i < n; i++) { t += 1000 / 60; g.clock(t); g.step(1); } };
+  window.touche = (c, bas) => dispatchEvent(new KeyboardEvent(bas ? 'keydown' : 'keyup', { code: c })); window.taper = id => { const e = document.getElementById(id), vu = getComputedStyle(e).display !== 'none'; if (vu) e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); return vu; };
+  window.devant = d => { const c = g.cabines[4], q = g.devantPorte(c, d); g.setWalker({ x: q.x, y: q.y, vx: 0, vy: 0, h: c.h + Math.PI }, c.h + Math.PI); }; film(4); });
+ok('de jour : rien n’est construit', await p.evaluate(() => { const e = window.__game.noel(); return !e.construit && e.solides === 0 && e.neige === 0; }));
+const sources = () => p.evaluate(() => { const R = window.__game.renderer, gl = R.getContext(); return R.info.programs.filter(q => [q.vertexShader, q.fragmentShader].some(s => /uNeige|solNeige|nBr\s*\(|uniform vec4 neige/.test((gl.getShaderSource(s) ?? '').replace(/#ifdef NEIGE[\s\S]*?#endif/g, m => q.cacheKey.includes('NEIGE') ? m : '').replace(/#if defined\( NEIGE \)[\s\S]*/, m => q.cacheKey.includes('NEIGE') ? m : '')))).length; });
+ok('de jour : aucun programme de la carte graphique ne contient la neige', await sources() === 0);
+
+// la cabine au flocon
+const v = await p.evaluate(() => { const g = window.__game, pr = g.renderer.info.programs.length, tx = g.renderer.info.memory.textures; devant(0.66); film(12); const bouton = document.getElementById('enter').textContent; g.enter(); let prets = 0; film(330, () => { if (g.passage().monde === 'noel') return true; prets = g.renderer.info.programs.length; return false; });
+  const titre = document.querySelector('#passage b').textContent; film(400, () => g.passage().e === null); film(8); return { bouton, titre, monde: g.passage().monde, fini: g.passage().e === null, noel: g.noel(), neufs: prets - pr, progs: g.renderer.info.programs.length - prets, tex: g.renderer.info.memory.textures - tx, choix: g.glisse().choix, vus: ['patins', 'skis'].map(i => getComputedStyle(document.getElementById(i)).display) }; });
+ok('la cabine au flocon mène au monde de Noël', v.bouton.includes('ENTRER') && v.titre === 'CONCORDE ON ICE' && v.monde === 'noel' && v.fini && v.noel.actif && v.noel.solides > 20 && v.noel.neige === 1, v);
+ok('les matériaux enneigés sont compilés pendant le noir : plus aucun après', v.neufs > 5 && v.progs === 0, { neufs: v.neufs, progs: v.progs, textures: v.tex });
+const fo = await p.evaluate(() => { const g = window.__game, e = g.glisse(); return { absents: e.absents, genants: e.genants }; });
+ok('personne de la foule sur la piste, entre les drapeaux, dans un chalet ni au stand', fo.absents >= 8 && fo.genants === 0, fo);
+ok('en sortant, patins ou skis au choix', v.choix && v.vus.every(x => x === 'flex'), v.vus);
+await img('1-sortie');
+
+// patins : élan, glisse, arrêt de côté
+const pa = await p.evaluate(() => { const g = window.__game, w = g.walker, vit = () => Math.hypot(w.vx, w.vy); const vu = taper('patins'); g.setWalker({ x: -30, y: 30, h: -1.57, vx: 0, vy: 0 }, -1.57); film(2); touche('ArrowUp', true); pas(150); film(20); const pointe = vit(), o = g.glisse(); const d = Math.hypot(w.x + 30, w.y - 30);
+  window.vue = [w.x + 2.7, 1.1, -w.y + 1.1, w.x, 0.9, -w.y, 42]; return { vu, pointe, d, equip: o.equip, patins: o.outils['noel-patin'], bonnets: o.outils['noel-bonnet'] }; });
+await img('2-patins');
+const gl = await p.evaluate(() => { const g = window.__game, w = g.walker, vit = () => Math.hypot(w.vx, w.vy); window.vue = null; touche('ArrowUp', false); const x = w.x, y = w.y; pas(60); const loin = Math.hypot(w.x - x, w.y - y), reste = vit(); touche('ArrowDown', true); let fr = 0; for (let i = 0; i < 70; i++) { pas(1); fr = Math.max(fr, g.glisse().freine); } touche('ArrowDown', false); return { loin, reste, fr, apres: vit() }; });
+ok('patins : pointe, longue glisse une fois lâché, freinage de côté', pa.vu && pa.equip === 1 && pa.pointe > 7.5 && pa.patins > 2 && gl.loin > 6 && gl.fr > 0.5 && gl.apres < 3, { ...pa, ...gl });
+
+// les promeneurs
+// Paul, 23 déc. : « ça rebondit » (la tête montait et descendait de 26 à 36 cm). Hauteur de ma tête, image par image, à allure établie, suivie par mon bonnet : le dernier posé (renderNoel). Le plus proche de moi pouvait être celui d'un patineur qui me croise.
+for (const [eq, nom] of [[1, 'patins'], [2, 'skis']]) {
+  const re = await p.evaluate(eq => { const g = window.__game, w = g.walker, y = []; window.vue = null; g.chausser(eq); g.setWalker({ x: -30, y: 32, h: -1.57, vx: 0, vy: -7 }, -1.57); touche('ArrowUp', true);
+    for (let i = 0; i < 200; i++) { if (eq === 2 && g.foulee.s >= 0.8 && !g.foulee.suivante) g.pousser(); pas(1); if (i < 60) continue; g.render(); if (i < 95) continue; const b = g.scene.getObjectByName('noel-bonnet'), M = b.instanceMatrix.array; const k = b.count - 1; y.push(M[k * 16 + 13]); }
+    touche('ArrowUp', false); return { ampleur: Math.max(...y) - Math.min(...y), secousse: Math.max(...y.slice(2).map((v, i) => Math.abs(v - 2 * y[i + 1] + y[i]) * 3600)) }; }, eq);
+  ok(`${nom} : ça glisse sans rebondir (tête à 8 cm près, aucune secousse)`, re.ampleur < 0.08 && re.secousse < 6, re);
+}
+await p.evaluate(() => { const g = window.__game; g.chausser(1); pas(30); });
+const pr = await p.evaluate(() => { const g = window.__game; pas(240); const s = g.pedSt.slice(0, 36), v = s.map(q => Math.hypot(q.vx, q.vy)); return { roulent: v.filter(x => x > 1).length, vite: Math.max(...v), perdus: s.filter(q => !(Math.abs(q.x) < 120 && Math.abs(q.y) < 180)).length, circulation: g.ai.filter(a => Math.abs(a.st.x) < 200).length }; });
+ok('les promeneurs patinent partout, plus aucune circulation', pr.roulent >= 14 && pr.vite > 4 && pr.perdus === 0 && pr.circulation === 0, pr);
+
+// voitures prises, scooter
+const vo = await p.evaluate(() => { const g = window.__game, c = g.cars[1], x = c.x, y = c.y; g.chausser(0); g.setWalker({ x: c.x + 1.7, y: c.y + 1.7, h: 0, vx: 0, vy: 0 }, 0); film(6); g.enter(); film(12); const refuse = g.mode() === 'foot', dit = document.getElementById('gelee').classList.contains('on');
+  g.setCar(7, { x: -30, y: 34, h: -1.57, vx: 0, vy: 0 }); g.setWalker({ x: -28.4, y: 34, h: 0, vx: 0, vy: 0 }, 0); film(4); g.enter(); return { refuse, dit, x, y }; });
+await p.waitForTimeout(400);
+const sc = await p.evaluate(({ x, y }) => { const g = window.__game, s = g.cars[7]; const conduit = g.mode() === 'car'; touche('ArrowUp', true); film(50); const v = s.vf; window.vue = [s.x + 3, 1.5, -s.y + 2.2, s.x, 0.8, -s.y, 45]; g.setCar(7, { x: x - 6, y, h: 0, vx: 9, vy: 0 }); return { conduit, v, x, y, sx: s.x }; }, vo);
+await p.evaluate(() => { const g = window.__game; g.setCar(7, { x: -30, y: 20, h: -1.57, vx: 0, vy: -9 }); film(12); const s = g.cars[7]; window.vue = [s.x + 3, 1.5, -s.y + 2.2, s.x, 0.8, -s.y, 45]; }); await img('3-scooter');
+const ch = await p.evaluate(({ x, y }) => { const g = window.__game; window.vue = null; g.setCar(7, { x: x - 6, y, h: 0, vx: 9, vy: 0 }); film(50); touche('ArrowUp', false); return { bouge: Math.hypot(g.cars[1].x - x, g.cars[1].y - y) }; }, vo);
+ok('voitures prises dans la glace : ni conduites, ni poussées', vo.refuse && vo.dit && ch.bouge < 0.01, { ...vo, ...ch });
+ok('le scooter des neiges roule, mon personnage au guidon', sc.conduit && sc.v > 6, sc);
+
+// biathlon : course entière, bien visée
+const co = await p.evaluate(() => { const g = window.__game, w = g.walker, T = g.tirBrut; if (g.mode() === 'car') g.exit(); film(30); return g.mode(); });
+await p.waitForTimeout(400);
+const bi = await p.evaluate(() => { const g = window.__game, w = g.walker, T = g.tirBrut, postures = []; g.chausser(0); g.setWalker({ x: -30, y: 30, vx: 0, vy: 0 }, 0); film(4); taper('glisser'); film(6); const m = document.getElementById('mcourse'), bouton = getComputedStyle(m).display === 'flex'; m.click(); film(6); const regles = getComputedStyle(document.querySelector('#biathlon .regles')).display === 'block'; touche('ArrowUp', true); pas(310); let n = 0, fleches = 0, pousses = 0, coeur = 0, bl = 0, lx = 0, ly = 0, tirs = 0;
+  while (n++ < 12000) { const e = g.biathlon(); if (e.course.ph === 'fini') break; coeur = Math.max(coeur, e.pouls);
+    if (T.on) { if (!postures.includes(T.p)) postures.push(T.p); if (T.cd <= 0 && T.balles > 0) { const k = 5 - T.balles, z = T.p === 1 ? 0.52 : 1.52, f = e.tir.flot; T.az = (k - 2) * 0.46 / 32 - f[0]; T.el = (1.05 - z) / 32 - f[1] + (tirs === 9 ? 0.03 : 0); g.tirer(); tirs++; } }   // la dernière balle est manquée exprès
+    else if (e.but) { let a = Math.atan2(e.but.y - w.y, e.but.x - w.x); if (n % 60 === 0) { if (Math.hypot(w.x - lx, w.y - ly) < 1) bl = 50; lx = w.x; ly = w.y; } if (bl-- > 0) a += 1.4; g.setWalker({}, a); if (g.foulee.s >= 0.8 && !g.foulee.suivante) { g.pousser(); pousses++; } if (n === 200) { film(6); fleches = g.glisse().outils['noel-chevron']; } }
+    pas(1); }
+  touche('ArrowUp', false); film(6); return { bouton, regles, fleches, pousses, postures, coeur: Math.round(coeur), tirs, ...g.biathlon().course, record: g.biathlon().record, msg: document.querySelector('#biathlon .msg').textContent }; });
+ok('biathlon : règles, flèches, portes, deux tours, couché puis debout, une pénalité, un temps', bi.bouton && bi.regles && bi.fleches >= 10 && bi.pousses > 60 && bi.ph === 'fini' && bi.postures.join() === '1,2' && bi.tirs === 10 && bi.pen === 1 && Math.abs(bi.total - bi.t - 10 - 5 * bi.ratees) < 0.01 && bi.ratees <= 2 && bi.total < 150 && bi.record === bi.total && bi.coeur > 130, { ...bi, co });
+const ti = await p.evaluate(() => { const g = window.__game; g.setWalker({ x: 71, y: -56, h: 1.57, vx: 0, vy: 0 }, 1.57); film(10); const vu = taper('epauler'); film(40); const T = g.tirBrut, f = g.biathlon().tir.flot; T.az = -f[0]; T.el = (1.05 - (T.p === 1 ? 0.52 : 1.52)) / 32 - f[1]; const b2 = taper('tirer'); film(40); const suite = document.getElementById('posture'), libre = getComputedStyle(suite).display === 'flex'; return { vu, b2, libre, touche: [...T.touche], fov: g.camera?.fov }; });
+ok('entraînement au stand, sans courir : épauler, viser, toucher', ti.vu && ti.b2 && ti.libre && ti.touche[2] === true && ti.touche.filter(Boolean).length === 1, ti);
+await img('4-tir');
+const en = await p.evaluate(() => { const g = window.__game, T = g.tirBrut, serie = () => { while (T.balles > 0) { while (T.cd > 0) pas(1); const f = g.biathlon().tir.flot; T.az = -f[0]; T.el = 0.05 - f[1]; g.tirer(); } }; serie(); pas(120); const releve = T.on && T.balles === 5 && !T.touche.some(Boolean); const p0 = T.p; document.getElementById('posture').click(); const p1 = T.p; document.getElementById('souffle').click(); pas(240); const c1 = g.biathlon().pouls; document.getElementById('souffle').click(); pas(240); return { releve, p0, p1, c1, c2: g.biathlon().pouls, ecole: { ...g.ecole } }; });
+ok('entraînement : plaques relevées après la série, posture et souffle au choix', en.releve && en.p0 !== en.p1 && en.c1 > 150 && en.c2 < 110 && en.ecole.tirs === 5, en);
+await p.evaluate(() => { document.getElementById('abandon').click(); film(4); });
+
+// coût, traîneau
+const cout = await p.evaluate(() => { const g = window.__game, V = { sapin: [8, 5, 34, 34, 6, -4, 55], stand: [71, 3, 64, 71, 1.2, 24, 50], place: [-30, 3, -34, 0, 1, 0, 60] }, o = {}; for (const [n, v] of Object.entries(V)) { g.shot(...v); const r = g.renderer.info.render; o[n] = [r.calls, r.triangles]; } return o; });
+ok('coût : au plus 140 appels et 350 000 triangles, ombres comprises', Object.values(cout).every(([c, t]) => c <= 140 && t <= 350000), cout);
+await p.evaluate(() => { window.vue = [8, 5, 34, 34, 6, -4, 55]; }); await img('5-place');
+const tr = await p.evaluate(() => { const g = window.__game, m = g.scene.getObjectByName('noel-traineau'); window.vue = null; const l = []; for (let i = 0; i < 5; i++) { pas(400); g.render(true); l.push(m.getWorldPosition(m.position.clone()).toArray().map(x => Math.round(x))); } return l; });
+ok('le traîneau fait le tour de la place, au-dessus des toits', tr.every(q => q.every(Number.isFinite)) && Math.max(...tr.map(q => q[0])) - Math.min(...tr.map(q => q[0])) > 30, tr);
+
+// retour, en pleine course : parti par la vraie cabine, le chrono et la flèche ne suivent pas sur la place de jour
+const ca = await p.evaluate(() => { const g = window.__game, n = () => g.glisse().outils['noel-carabine']; g.setWalker({ x: 69, y: -58, vx: 0, vy: 0 }, 1.57); g.chausser(2); film(4); const stand = n(); g.setWalker({ x: -30, y: 30, vx: 0, vy: 0 }, 0); film(4); return { stand, ailleurs: n() }; });
+ok('la carabine ne quitte pas le stand de tir', ca.stand === 1 && ca.ailleurs === 0, ca);
+const av = await p.evaluate(() => { const g = window.__game; g.allerCourse(); film(400, () => g.biathlon().course.ph === 'ski'); film(10); return { ph: g.biathlon().course.ph, chrono: getComputedStyle(document.querySelector('#biathlon .chrono')).display }; });
+const r = await p.evaluate(() => { const g = window.__game; devant(0.66); film(12); const bouton = document.getElementById('enter').textContent; g.enter(); film(620, () => g.passage().monde === 'jour' && g.passage().e === null); film(8); const e = g.noel(); return { bouton, monde: g.passage().monde, solides: e.solides, neige: e.neige, equip: g.glisse().equip, restes: g.scene.getObjectByName('noel-lisses').visible, circulation: g.ai.filter(a => Math.abs(a.st.x) < 200).length, outils: Object.values(g.glisse().outils).reduce((a, x) => a + x, 0) }; });
+ok('retour à Paris : plus rien de Noël, la circulation reprend', r.bouton.includes('RETOUR') && r.monde === 'jour' && r.solides === 0 && r.neige === 0 && r.equip === 0 && !r.restes && r.circulation > 5 && r.outils === 0, r);
+const ap = await p.evaluate(() => ({ ph: window.__game.biathlon().course.ph, hud: getComputedStyle(document.getElementById('biathlon')).display, anneau: getComputedStyle(document.getElementById('anneau')).display, corps: [...document.body.classList].filter(c => ['vise', 'courseski', 'skieur', 'noel', 'ecole'].includes(c)), genants: window.__game.glisse().absents }));
+ok('quitter Noël en pleine course arrête la course et efface son affichage', av.ph === 'ski' && av.chrono === 'block' && ap.ph === 'non' && ap.hud === 'none' && ap.anneau === 'none' && !ap.corps.length && ap.genants === 0, { av, ap });
+ok('retour : les matériaux ont repris leur programme de jour', await p.evaluate(() => { let n = 0; window.__game.scene.traverse(o => { for (const m of [o.material].flat()) if (m?.defines?.NEIGE) n++; }); return n === 0; }));
+ok('aucune erreur de page', errs.length === 0, errs);
+await b.close(); process.exit(bad ? 1 : 0);

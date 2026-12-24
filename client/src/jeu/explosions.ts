@@ -235,7 +235,7 @@ export function stepEpaves(): void {
     if (k < 0) {
       const [x, y, h] = CAR_SLOTS[i], c = cars[i];
       if (cars.some((o, j) => j !== i && Math.hypot(o.s.x - x, o.s.y - y) < 5) || (mode === 'foot' && Math.hypot(walker.x - x, walker.y - y) < 4)) continue;   // sa place est occupée : plus tard
-      neuve(i); Object.assign(c.s, makeCar(x, y, h, i === MOTO_SLOT)); c.tour = null; c.drift.q = c.drift.t = 0; c.pose.z = c.pose.p = c.pose.l = 0; c.px = x; c.py = y; c.ph = h; c.roll = c.pitch = c.yawRate = c.accel = 0; c.touched = 0; carSrc[i] = -1;
+      neuve(i); Object.assign(c.s, makeCar(x, y, h, i === MOTO_SLOT)); c.tour = null; c.patine.on = false; c.patine.k = c.patine.w = c.drift.q = c.drift.t = c.cabre.a = c.cabre.w = 0; c.pose.z = c.pose.p = c.pose.l = 0; c.px = x; c.py = y; c.ph = h; c.roll = c.pitch = c.yawRate = c.accel = 0; c.touched = 0; carSrc[i] = -1;
     } else { neuve(i); if (a && a.gone === 0) retireAi(ai, k, replaceDelay(k, a.gen)); }
   }
 }

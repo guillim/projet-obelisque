@@ -27,6 +27,9 @@ vi.mock('../src/jeu/foule', () => ({ specSkip: () => true, stepConcert: rien }))
 vi.mock('../src/jeu/actions', () => ({ touchesActions: rien, pasActions: rien }));
 vi.mock('../src/jeu/passage', () => ({ stepPassage: () => false }));
 // l'escalade (T56) : coupée ici, comme dans les empreintes dorées (stepPeds sans son dernier argument)
+vi.mock('../src/jeu/elephants', () => ({ placerElephants: rien, stepElephants: rien }));
+vi.mock('../src/jeu/noel', async () => { const { foot } = await import('../src/tuning'); return { garerCirculation: rien, gelee: () => false, marche: () => foot, pasGlisse: rien, patiner: rien, retenir: rien }; });
+vi.mock('../src/jeu/biathlon', () => ({ enTir: () => false, stepBiathlon: rien }));
 vi.mock('../src/jeu/escalade', () => ({ annoncerGrimpe: rien, escalader: () => false, grimpeurs: undefined, majEntour: rien }));
 vi.mock('../src/people', () => ({ ACT_TAKE: 1 }));
 vi.mock('../src/input', () => ({ readCarInput: () => ({ steer: H.volant, throttle: H.gaz, brake: 0, handbrake: false }), readStick: () => ({ x: 0, y: 0 }), releaseAll: rien }));
@@ -39,7 +42,7 @@ import { car as carCfg } from '../src/tuning';
 // Terrain libre de la place (rien à moins de 15 m dans ces essais : le témoin le vérifie)
 const X = 40, Y = 40;
 const LOIN = () => makeCar(-60, -120, 0);
-const voiture = (s: CarState) => ({ s, px: s.x, py: s.y, ph: s.h, yawRate: 0, accel: 0, touched: 0, remote: false, rvx: 0, rvy: 0, drift: { t: 0 }, tour: null });
+const voiture = (s: CarState) => ({ s, px: s.x, py: s.y, ph: s.h, yawRate: 0, accel: 0, touched: 0, remote: false, rvx: 0, rvy: 0, drift: { t: 0 }, patine: { on: false, k: 0, w: 0 }, tour: null });
 function monde(peds: Ped[], cars: CarState[], me = makeBody(makeWalker(-60, -100, 0))): void {
   Object.assign(M, {
     cfg: carCfg, ai: [], AI_N: 0, allCarStates: cars, avoid: [], balloons: makeBalloons(), cars: cars.map(voiture), coinGot: [], coins: { show: rien },

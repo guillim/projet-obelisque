@@ -13,7 +13,7 @@ import { groundAt, STATICS } from '@shared/world';
 import { eclat, LASER_L, LASERS, rayon } from '@shared/nuit';
 import { OMBRE_JOUR, OMBRE_NUIT, OMBRE_SOL, PIERRE_SOLEIL, PIERRE_SOLEIL_JOUR, REFLET_SOL_JOUR, SH, SOL_REFLET, SOL_SOLEIL, SOL_SOLEIL_JOUR, T36, TONS } from '../soleil';
 import { ECRAN, ECRAN_JOUR, ECRAN_NUIT } from '../ornements';
-import { lointainNuit } from '../lointain';
+import { lointainNuit, type TeinteLoin } from '../lointain';
 import { rng } from './outils';
 import { glowTex, lanternes } from './reverberes';
 import { domeParLignes } from './sud';
@@ -42,6 +42,8 @@ export const NUIT = {
   lanterne: { c: 0xffc27a, taille: 2.4 },
 };
 
+/** Lumières d'un monde (la nuit du festival, Noël) : tout ce que le décor du jour partage. */
+export interface Lumieres { expo: number; brume: number; pres: number; loin: number; lune: { c: number; i: number }; hemi: { ciel: number; sol: number; i: number }; env: number; plat: number; pano: number; seine: { profond: number; clair: number; quai: number; ville: [number, number, number] }; ombre?: number[]; ecran?: number; lointain?: TeinteLoin }
 interface Etat { scene: THREE.Scene; renderer: THREE.WebGLRenderer; sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight | null }
 let etat: Etat | null = null;
 let horloge = 0;
@@ -50,15 +52,18 @@ let nuitActive = false;
 
 // Le jour, retenu au premier appel (avant tout fondu)
 let jour: { expo: number; brume: THREE.Color; pres: number; loin: number; sunC: THREE.Color; sunI: number; hemiC: THREE.Color; hemiS: THREE.Color; hemiI: number; envI: number } | null = null;
-// La nuit, construite au premier passage
-let vue: {
-  voute: THREE.Mesh | null; ciel: THREE.Mesh; lasers: THREE.Mesh; flaques: THREE.Mesh; lanternes: THREE.Points;
-  halo: THREE.Object3D | null; pano: THREE.MeshBasicMaterial | null; panoJour: THREE.Color; seine: THREE.ShaderMaterial | null; domeJour: THREE.Texture | null; domeNuit: THREE.Texture | null;
+// Ce que les lumières de la scène n'atteignent pas (relevé une fois, au premier passage vers l'un des mondes)
+let commun: {
+  voute: THREE.Mesh | null; halo: THREE.Object3D | null; pano: THREE.MeshBasicMaterial | null; panoJour: THREE.Color; seine: THREE.ShaderMaterial | null; domeJour: THREE.Texture | null;
   reflets: [THREE.MeshStandardMaterial, number][]; plats: [THREE.MeshBasicMaterial, THREE.Color][]; seineJour: THREE.Color[];
-  festival: Festival;
 } | null = null;
+// La nuit, construite au premier passage
+let vue: { ciel: THREE.Mesh; lasers: THREE.Mesh; flaques: THREE.Mesh; lanternes: THREE.Points; domeNuit: THREE.Texture | null; festival: Festival } | null = null;
 // Emprises solides des pièces du festival (T64c) : ajoutées aux solides du monde de nuit, retirées au retour de jour
 const SOLIDES_FESTIVAL = cerclesFestival().map(c => ({ kind: 'circle' as const, x: c.x, y: c.y, r: c.r, tag: 'festival' }));
+
+/** Horloge de la nuit (s) ; −1 de jour. */
+export const heureNuit = () => nuitActive ? horloge : -1;
 
 /** Exposition du monde courant (jour ou nuit), avant les fondus du passage. */
 export const expoBase = () => base;
@@ -129,7 +134,7 @@ function* dessinerCiel(g: CanvasRenderingContext2D, K: number): Generator<void, 
 
 // Une normale par sommet (inutilisée par la matière sans éclairage) : la géométrie de la lueur de la porte en a une, et sa
 // présence entre dans la clé du programme (vertexNormals) ; sans elle, lasers et flaques compileraient un programme à eux
-function normalesPlates(geo: THREE.BufferGeometry): void {
+export function normalesPlates(geo: THREE.BufferGeometry): void {
   const n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a[i * 3 + 1] = 1;
   geo.setAttribute('normal', new THREE.BufferAttribute(a, 3));
 }
@@ -172,18 +177,18 @@ function poserLasers(cam: THREE.Vector3, t: number): void {
 }
 
 // --- Flaques de lumière au pied des réverbères : un disque par lampe, centre vif, bord éteint, posé sur le sol ---
-function* flaquesMesh(ls: ReturnType<typeof lanternes>): Generator<void, THREE.Mesh> {
+export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.flaque): Generator<void, THREE.Mesh> {
   const SEG = 16, pos: number[] = [], col: number[] = [], idx: number[] = [];
-  couleur.setHex(NUIT.flaque.c);
+  couleur.setHex(teinte.c);
   const sol = (px: number, py: number) => groundAt(px, py) + 0.05;
   for (const [n, l] of ls.entries()) {
     if (n % 30 === 29) yield;
     if (l.r <= 0) continue;
     const x = l.x, y = -l.z, o = pos.length / 3;
-    pos.push(x, sol(x, y), -y); col.push(couleur.r, couleur.g, couleur.b, NUIT.flaque.a);
+    pos.push(x, sol(x, y), -y); col.push(couleur.r, couleur.g, couleur.b, teinte.a);
     for (const [kr, ka] of [[0.45, 0.42], [1, 0]]) for (let s = 0; s < SEG; s++) {
       const a = s / SEG * Math.PI * 2, px = x + Math.cos(a) * l.r * kr, py = y + Math.sin(a) * l.r * kr;
-      pos.push(px, sol(px, py), -py); col.push(couleur.r, couleur.g, couleur.b, NUIT.flaque.a * ka);
+      pos.push(px, sol(px, py), -py); col.push(couleur.r, couleur.g, couleur.b, teinte.a * ka);
     }
     for (let s = 0; s < SEG; s++) { const s1 = (s + 1) % SEG, a = o + 1 + s, b = o + 1 + s1, c = o + 1 + SEG + s, d = o + 1 + SEG + s1;
       idx.push(o, a, b, a, c, d, a, d, b); }   // sens direct vu d'en haut (face avant)
@@ -211,11 +216,35 @@ function lanternesPoints(ls: ReturnType<typeof lanternes>): THREE.Points {
 }
 
 const origine = new THREE.Vector3(0, 2, 0);
+/** Relève, une fois, les matières que les lumières de la scène n'atteignent pas (par morceaux, comme le reste). */
+export function* relever(): Generator<void, void> {
+  if (commun) return;
+  const { scene } = etat!, voute = (scene.getObjectByName('ciel') as THREE.Mesh | undefined) ?? null;
+  const seineM = (scene.getObjectByName('t38-seine') as THREE.Mesh | undefined)?.material as THREE.ShaderMaterial | undefined;
+  const panoM = (scene.getObjectByName('lointain-panorama') as THREE.Mesh | undefined)?.material as THREE.MeshBasicMaterial | undefined;
+  // Matières qui ne suivent pas les lumières : reflets du ciel du jour (carte propre) et matières sans éclairage, opaques, tonalisées
+  // (sauf le feuillage, `userData.eclaire` : il a ses propres uniformes de lumière, posés par basculerNuit)
+  const reflets: [THREE.MeshStandardMaterial, number][] = [], plats: [THREE.MeshBasicMaterial, THREE.Color][] = [], vus = new Set<THREE.Material>();
+  // parcours de la scène à la main (même ordre que traverse) pour rendre la main toutes les 150 objets
+  const pile: THREE.Object3D[] = [scene];
+  for (let n = 1; pile.length; n++) {
+    if (n % 150 === 0) yield;
+    const o = pile.pop()!; for (let i = o.children.length - 1; i >= 0; i--) pile.push(o.children[i]);
+    const mats = (o as THREE.Mesh).material; if (!mats || o === voute || o.name.startsWith('nuit-') || o.name.startsWith('noel-')) continue;
+    for (const m of Array.isArray(mats) ? mats : [mats]) {
+      if (vus.has(m)) continue; vus.add(m);
+      const s = m as THREE.MeshStandardMaterial; if (s.isMeshStandardMaterial && s.envMap) reflets.push([s, s.envMapIntensity]);
+      const b = m as THREE.MeshBasicMaterial; if (b.isMeshBasicMaterial && !b.transparent && b.toneMapped && m !== panoM && !b.userData.eclaire) plats.push([b, b.color.clone()]);
+    }
+  }
+  const seineJour = seineM ? [seineM.uniforms.uDeep.value.clone(), seineM.uniforms.uShallow.value.clone(), seineM.uniforms.uQuay.value.clone()] : [];
+  commun = { voute, halo: scene.getObjectByName('halo-soleil') ?? null, pano: panoM ?? null, panoJour: panoM ? panoM.color.clone() : new THREE.Color(), seine: seineM ?? null, domeJour: seineM ? seineM.uniforms.tDome.value as THREE.Texture : null, reflets, plats, seineJour };
+}
+
 let chantier: Generator<void, void> | null = null;
 /** Construction de la nuit, en étapes courtes (chaque `yield` rend la main) ; pose `vue` à la fin. */
 function* construction(): Generator<void, void> {
-  const { scene } = etat!;
-  const voute = (scene.getObjectByName('ciel') as THREE.Mesh | undefined) ?? null;
+  const { scene } = etat!, voute = (scene.getObjectByName('ciel') as THREE.Mesh | undefined) ?? null;
   const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 512;
   // toile tenue côté processeur : chaque trait est peint tout de suite, dans son morceau (une toile accélérée garde les traits en
   // attente et les peint tous d'un bloc à la première lecture : on retrouvait le gel d'une seconde)
@@ -234,25 +263,8 @@ function* construction(): Generator<void, void> {
   { const cube = yield* construireCube(), m = festival.maj; festival.objets.push(...cube.objets); festival.maj = (t, cam) => { m(t, cam); cube.maj(t); }; }   // T64d : le cube suit le festival (montré, caché, animé avec lui)
   for (const o of festival.objets) o.visible = false;
   yield;
-  const seineM = (scene.getObjectByName('t38-seine') as THREE.Mesh | undefined)?.material as THREE.ShaderMaterial | undefined;
-  const panoM = (scene.getObjectByName('lointain-panorama') as THREE.Mesh | undefined)?.material as THREE.MeshBasicMaterial | undefined;
-  // Matières qui ne suivent pas les lumières : reflets du ciel du jour (carte propre) et matières sans éclairage, opaques, tonalisées
-  // (sauf le feuillage, `userData.eclaire` : il a ses propres uniformes de lumière, posés par basculerNuit)
-  const reflets: [THREE.MeshStandardMaterial, number][] = [], plats: [THREE.MeshBasicMaterial, THREE.Color][] = [], vus = new Set<THREE.Material>();
-  // parcours de la scène à la main (même ordre que traverse) pour rendre la main toutes les 150 objets
-  const pile: THREE.Object3D[] = [scene];
-  for (let n = 1; pile.length; n++) {
-    if (n % 150 === 0) yield;
-    const o = pile.pop()!; for (let i = o.children.length - 1; i >= 0; i--) pile.push(o.children[i]);
-    const mats = (o as THREE.Mesh).material; if (!mats || o === ciel || o === voute || o.name.startsWith('nuit-')) continue;
-    for (const m of Array.isArray(mats) ? mats : [mats]) {
-      if (vus.has(m)) continue; vus.add(m);
-      const s = m as THREE.MeshStandardMaterial; if (s.isMeshStandardMaterial && s.envMap) reflets.push([s, s.envMapIntensity]);
-      const b = m as THREE.MeshBasicMaterial; if (b.isMeshBasicMaterial && !b.transparent && b.toneMapped && m !== panoM && !b.userData.eclaire) plats.push([b, b.color.clone()]);
-    }
-  }
-  yield;
-  const domeJour = seineM ? seineM.uniforms.tDome.value as THREE.Texture : null;
+  yield* relever();
+  const seineM = commun!.seine;
   // reflet dans la Seine : calculé sur une copie réduite du ciel (512 × 128 suffit pour un dôme de 256 × 256, et la relecture des
   // pixels de la toile entière coûtait cher)
   let domeNuit: THREE.Texture | null = null;
@@ -260,9 +272,8 @@ function* construction(): Generator<void, void> {
     // le même ciel redessiné en petit (même tirage) : relire la grande toile pour la réduire coûtait 14 à 16 ms d'un bloc
     yield* dessinerCiel(petit.getContext('2d', { willReadFrequently: true })!, 0.5);
     domeNuit = yield* domeParLignes(new THREE.CanvasTexture(petit), NUIT.seine.ville); }
-  const seineJour = seineM ? [seineM.uniforms.uDeep.value.clone(), seineM.uniforms.uShallow.value.clone(), seineM.uniforms.uQuay.value.clone()] : [];
   scene.add(ciel, flaques, lant, lasers, ...festival.objets);   // en dernier : rien de la nuit n'est dans la scène avant d'être complet
-  vue = { voute, ciel, lasers, flaques, lanternes: lant, halo: scene.getObjectByName('halo-soleil') ?? null, pano: panoM ?? null, panoJour: panoM ? panoM.color.clone() : new THREE.Color(), seine: seineM ?? null, domeJour, domeNuit, reflets, plats, seineJour, festival };
+  vue = { ciel, lasers, flaques, lanternes: lant, domeNuit, festival };
 }
 
 /** Avance la construction de la nuit pendant au plus `budget` ms (un morceau commencé est fini). Vrai quand elle est prête.
@@ -276,45 +287,51 @@ export function preparerNuit(budget: number): boolean {
   return false;
 }
 
-/** Passe la place de jour (false) ou de nuit (true). Le premier passage de nuit construit le ciel, les lasers et les lumières. */
-export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, n: boolean): void {
+/** Pose les lumières d'un monde (`L`), ou celles du jour (null) ; `dome` : ciel reflété dans la Seine. La scène doit avoir été relevée. */
+export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: Lumieres | null, dome: THREE.Texture | null = null): void {
   etat ??= { scene, renderer, sun: scene.children.find(o => (o as THREE.DirectionalLight).isDirectionalLight) as THREE.DirectionalLight, hemi: null };
   const { sun, hemi } = etat, fog = scene.fog as THREE.Fog | null;
   jour ??= { expo: renderer.toneMappingExposure, brume: fog ? fog.color.clone() : new THREE.Color(), pres: fog?.near ?? 0, loin: fog?.far ?? 0,
     sunC: sun.color.clone(), sunI: sun.intensity, hemiC: hemi ? hemi.color.clone() : new THREE.Color(), hemiS: hemi ? hemi.groundColor.clone() : new THREE.Color(), hemiI: hemi?.intensity ?? 0, envI: scene.environmentIntensity };
-  if (n && !vue) preparerNuit(Infinity);   // filet : normalement déjà prête, construite pendant le passage
-  nuitActive = n;
-  base = n ? NUIT.expo : jour.expo;
+  base = L ? L.expo : jour.expo;
   renderer.toneMappingExposure = base;
-  if (fog) { fog.color.set(n ? NUIT.brume : jour.brume); fog.near = n ? NUIT.pres : jour.pres; fog.far = n ? NUIT.loin : jour.loin; }
-  sun.color.set(n ? NUIT.lune.c : jour.sunC); sun.intensity = n ? NUIT.lune.i : jour.sunI;
+  if (fog) { fog.color.set(L ? L.brume : jour.brume); fog.near = L ? L.pres : jour.pres; fog.far = L ? L.loin : jour.loin; }
+  sun.color.set(L ? L.lune.c : jour.sunC); sun.intensity = L ? L.lune.i : jour.sunI;
   // T81 : l'ombre unique du sol suit la lumière (la lune pèse moins que le soleil devant la lumière du ciel)
-  OMBRE_SOL.value = n ? OMBRE_NUIT : OMBRE_JOUR; SOL_SOLEIL.value = n ? [1, 1, 1] : SOL_SOLEIL_JOUR; SOL_REFLET.value = n ? 1 : REFLET_SOL_JOUR; PIERRE_SOLEIL.value = n ? [1, 1, 1] : PIERRE_SOLEIL_JOUR;
+  OMBRE_SOL.value = L ? L.ombre ?? OMBRE_NUIT : OMBRE_JOUR; SOL_SOLEIL.value = L ? [1, 1, 1] : SOL_SOLEIL_JOUR; SOL_REFLET.value = L ? 1 : REFLET_SOL_JOUR; PIERRE_SOLEIL.value = L ? [1, 1, 1] : PIERRE_SOLEIL_JOUR;
   // T92 : la toile de fond du concert s'éclaire elle-même davantage (sans cela, un trou noir derrière la chanteuse)
-  ECRAN.value = n ? ECRAN_NUIT : ECRAN_JOUR;
-  lointainNuit(n);
-  if (hemi) { hemi.color.set(n ? NUIT.hemi.ciel : jour.hemiC); hemi.groundColor.set(n ? NUIT.hemi.sol : jour.hemiS); hemi.intensity = n ? NUIT.hemi.i : jour.hemiI; }
-  scene.environmentIntensity = n ? T36.env * NUIT.env : jour.envI;   // T91 : la nuit garde sa part de reflets, réglée sur le jour de T36
+  ECRAN.value = L ? L.ecran ?? ECRAN_NUIT : ECRAN_JOUR;
+  lointainNuit(L !== null, L?.lointain);
+  if (hemi) { hemi.color.set(L ? L.hemi.ciel : jour.hemiC); hemi.groundColor.set(L ? L.hemi.sol : jour.hemiS); hemi.intensity = L ? L.hemi.i : jour.hemiI; }
+  scene.environmentIntensity = L ? T36.env * L.env : jour.envI;   // T91 : la nuit garde sa part de reflets, réglée sur le jour de T36
   // feuillage (T80) : éclairé par sommet hors des lumières de la scène, il reçoit le rapport de chacune à sa valeur du jour
   const rap = (c: THREE.Color, i: number, c0: THREE.Color, i0: number) => new THREE.Color(c.r * i / (c0.r * i0), c.g * i / (c0.g * i0), c.b * i / (c0.b * i0));
-  if (hemi) eclairerFeuillage(rap(sun.color, sun.intensity, jour.sunC, jour.sunI), rap(hemi.color, hemi.intensity, jour.hemiC, jour.hemiI), rap(hemi.groundColor, hemi.intensity, jour.hemiS, jour.hemiI), n);
+  if (hemi) eclairerFeuillage(rap(sun.color, sun.intensity, jour.sunC, jour.sunI), rap(hemi.color, hemi.intensity, jour.hemiC, jour.hemiI), rap(hemi.groundColor, hemi.intensity, jour.hemiS, jour.hemiI), L === NUIT);
+  if (!commun) return;
+  const v = commun;
+  if (v.voute) v.voute.visible = !L; if (v.halo) v.halo.visible = !L;
+  for (const [m, i] of v.reflets) m.envMapIntensity = L ? i * L.env : i;
+  for (const [m, c] of v.plats) m.color.copy(c).multiplyScalar(L ? L.plat : 1);
+  if (v.pano) { if (L) v.pano.color.set(L.pano); else v.pano.color.copy(v.panoJour); }
+  if (v.seine) { const u = v.seine.uniforms; u.tDome.value = L ? dome : v.domeJour;
+    if (L) { u.uDeep.value.set(L.seine.profond); u.uShallow.value.set(L.seine.clair); u.uQuay.value.set(L.seine.quai); }
+    else { u.uDeep.value.copy(v.seineJour[0]); u.uShallow.value.copy(v.seineJour[1]); u.uQuay.value.copy(v.seineJour[2]); } }
+}
+
+/** Passe la place de jour (false) ou de nuit (true). Le premier passage de nuit construit le ciel, les lasers et les lumières. */
+export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, n: boolean): void {
+  if (n && !vue) { etat ??= { scene, renderer, sun: scene.children.find(o => (o as THREE.DirectionalLight).isDirectionalLight) as THREE.DirectionalLight, hemi: null }; preparerNuit(Infinity); }   // filet : normalement déjà prête, construite pendant le passage
+  nuitActive = n;
+  eclairer(scene, renderer, n ? NUIT : null, vue?.domeNuit ?? null);
   if (!vue) return;
   const v = vue;
-  v.ciel.visible = n; if (v.voute) v.voute.visible = !n; if (v.halo) v.halo.visible = !n;
-  (v.ciel.material as THREE.MeshBasicMaterial).color.setScalar(1 / base);   // la voûte de nuit compense l'exposition : étoiles nettes
+  v.ciel.visible = n; (v.ciel.material as THREE.MeshBasicMaterial).color.setScalar(1 / base);   // la voûte de nuit compense l'exposition : étoiles nettes
   v.lasers.visible = v.flaques.visible = v.lanternes.visible = n;
   for (const o of v.festival.objets) o.visible = n;
   // les pièces du festival sont solides de nuit seulement (joueur, promeneurs, voitures : tous lisent STATICS)
   for (const c of SOLIDES_FESTIVAL) { const i = STATICS.indexOf(c); if (n && i < 0) STATICS.push(c); else if (!n && i >= 0) STATICS.splice(i, 1); }
   poserCubeNuit(n);   // T64d : le cube arc-en-ciel, solide de nuit seulement
-  if (n) v.festival.maj(horloge);
-  for (const [m, i] of v.reflets) m.envMapIntensity = n ? i * NUIT.env : i;
-  for (const [m, c] of v.plats) m.color.copy(c).multiplyScalar(n ? NUIT.plat : 1);
-  if (v.pano) { if (n) v.pano.color.set(NUIT.pano); else v.pano.color.copy(v.panoJour); }
-  if (v.seine) { const u = v.seine.uniforms; u.tDome.value = n ? v.domeNuit : v.domeJour;
-    if (n) { u.uDeep.value.set(NUIT.seine.profond); u.uShallow.value.set(NUIT.seine.clair); u.uQuay.value.set(NUIT.seine.quai); }
-    else { u.uDeep.value.copy(v.seineJour[0]); u.uShallow.value.copy(v.seineJour[1]); u.uQuay.value.copy(v.seineJour[2]); } }
-  if (n) poserLasers(origine, horloge);   // une première pose ; ensuite avant chaque rendu
+  if (n) { v.festival.maj(horloge); poserLasers(origine, horloge); }   // une première pose ; ensuite avant chaque rendu
 }
 
 /** Pour les tests : ce qui est construit et allumé. */

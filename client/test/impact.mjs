@@ -29,10 +29,12 @@ export const REGLES = [
   // comportements des piétons (T59c), gestes partagés, voitures
   [/^shared\/comportements\/|^shared\/(but|npc|friend|peds|crepes|camion)\.ts$/, PIETONS],
   [/^shared\/(punch|kick|takedown|duo|actor|coups)\.ts$/, COMBAT],
-  [/^shared\/(car|traffic)\.ts$/, ['voitures', 'ouvertures', 'cars', 'mouvement', 't47', 'demarrage', 'densite', 'but', 't43', 'concert', 'explosion', 'casse', 'batte-personnes', 't69', 'f1', 'looping', 'drift']],
+  [/^shared\/(car|traffic)\.ts$/, ['voitures', 'ouvertures', 'cars', 'mouvement', 't47', 'demarrage', 'densite', 'but', 't43', 'concert', 'explosion', 'casse', 'batte-personnes', 't69', 'f1', 'looping', 'drift', 'moto']],
   [/^shared\/balloon\.ts$/, ['ballon', 'demarrage']],
   [/^shared\/(emote|names)\.ts$/, ['emote']],
   // actions de jeu (T59e : client/src/jeu/actions/) : tous les gestes et ce sur quoi ils agissent
+  [/^shared\/(noel|glisse|biathlon)\.ts$|^client\/src\/(neige|equipement)\.ts$|^client\/src\/decor\/(noel|noel-objets|traineau)\.ts$|^client\/src\/jeu\/(actions\/)?(noel|biathlon)\.ts$|^client\/src\/personnages\/glisse\.ts$/, ['noel', 'passage', 'nuit']],
+  [/^shared\/(festival|playa)\.ts$|^client\/src\/decor\/(festival|elephants|artifice|feu)\.ts$/, ['passage', 'nuit', 'playa']],
   [/^client\/src\/jeu\/actions\//, JEU],
   // écran d'accueil et connexion (DOM seul) ; crochet de remise des tests
   [/^client\/src\/jeu\/(accueil|remise)\.ts$/, ['demarrage']],

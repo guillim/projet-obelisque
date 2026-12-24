@@ -14,6 +14,9 @@ vi.mock('../src/jeu/monde', () => new Proxy(M, { has: () => true, get: (o, k) =>
 vi.mock('../src/jeu/pnj', () => ({ huggable: () => false, stepNpcs: rien }));
 vi.mock('../src/jeu/voiture', () => ({ get mode() { return H.mode; }, driving: 0, carFree: () => true, knockPropBy: rien, myState: () => ({}) }));
 vi.mock('../src/jeu/looping', () => ({ enLAir: () => false, entreLooping: rien, looping: () => false }));
+vi.mock('../src/jeu/elephants', () => ({ placerElephants: rien, stepElephants: rien }));
+vi.mock('../src/jeu/noel', async () => { const { foot } = await import('../src/tuning'); return { garerCirculation: rien, gelee: () => false, marche: () => foot, pasGlisse: rien, patiner: rien, retenir: rien }; });
+vi.mock('../src/jeu/biathlon', () => ({ enTir: () => false, stepBiathlon: rien }));
 // l'escalade (T56) coupée : seul le vol est en jeu
 vi.mock('../src/jeu/escalade', () => ({ annoncerGrimpe: rien, escalader: () => false, grimpeurs: undefined, majEntour: rien }));
 vi.mock('../src/jeu/emoticones', () => ({ npcReact: rien }));
@@ -36,7 +39,7 @@ import { step } from '../src/jeu/pas';
 import { car as carCfg } from '../src/tuning';
 
 const X = 40, Y = 40;
-const voiture = (s: CarState) => ({ s, px: s.x, py: s.y, ph: s.h, yawRate: 0, accel: 0, touched: 0, remote: false, rvx: 0, rvy: 0, drift: { t: 0 }, tour: null });
+const voiture = (s: CarState) => ({ s, px: s.x, py: s.y, ph: s.h, yawRate: 0, accel: 0, touched: 0, remote: false, rvx: 0, rvy: 0, drift: { t: 0 }, patine: { on: false, k: 0, w: 0 }, tour: null });
 let horloge = 1e6;
 function descend(cars: CarState[], peds: Ped[], x: number, y: number) {
   const me = makeBody(makeWalker(x, y, 0)); me.fly.ph = FLY_DOWN; me.fly.alt = 2.5;

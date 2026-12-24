@@ -168,8 +168,10 @@ if (!PARTIE || PARTIE === '3') {
     const P3 = await page({ echelle: 2, faux: true, ctx: P1.ctx, avant: () => { if (!sessionStorage.getItem('fait')) { sessionStorage.setItem('fait', '1'); localStorage.setItem('obelisque.finesse', '1d'); } } }), e3 = await lire(P3);
     // (flou, 20 déc.) le cliquet « d » est retiré : un ancien « 1d » n'est qu'un point de départ, la recherche va jusqu'au plus fin
     ctl('ancien niveau « 1d » (descente en jeu) : point de départ seulement, la visite cherche plus fin et retrouve 1,125', JSON.stringify(e3.calib?.essais.map(e => e[0])) === '[1,2,1.5,1.25,1.125,2]' && e3.pixelRatio === 1.125 && e3.memo === '1.125', JSON.stringify(e3));
+    await P3.p.close();
     const P4 = await page({ echelle: 1, faux: true, acoup: [9, 40] }), e4 = await lire(P4);
     ctl('un à-coup isolé (+40 ms, une image sur neuf, au plus un par essai) pendant le calibrage (x1 : 15 ms, 66 i/s) : non compté, x1 tient', JSON.stringify(e4.calib?.essais.map(e => e[0])) === '[1]' && e4.pixelRatio === 1, JSON.stringify(e4));
+    await P4.p.close();   // une page restée ouverte continue de dessiner et affame la suivante (plus de 120 s au lieu de 45 en rendu logiciel)
     const P5 = await page({ echelle: 1, faux: true, acoup: [4, 25] }), e5 = await lire(P5);
     ctl('à-coups répétés (+25 ms une image sur quatre, 47 i/s en moyenne à x1) : tous comptés, x1 ne tient pas, 0,875 retenu', JSON.stringify(e5.calib?.essais.map(e => e[0])) === '[1,0.75,0.875,1]' && e5.pixelRatio === 0.875, JSON.stringify(e5));
     await P5.ctx.close();
