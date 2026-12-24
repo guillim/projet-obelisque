@@ -30,3 +30,17 @@ describe('B311 — le flanc renvoie le soleil au même endroit aux niveaux proch
     const em = ecart(G[k].mid), ef = ecart(G[k].far); expect(em).toBeLessThan(1); expect(ef).toBeLessThan(1);
   });
 });
+
+describe('B320 — pas de marche au pied de la lunette', () => {
+  // Sur l'axe de la voiture, de la base de la lunette au haut de la lunette, rien du pavillon (tôle ou vitrage) n'est sous le faîte
+  // de la malle. Les deux parois verticales qui ferment la caisse (normale le long de x) ne comptent pas.
+  for (const k of [0, 1]) for (const niveau of ['proche', 'mid', 'far'] as const) it(`modèle ${k}, niveau ${niveau}`, () => {
+    const s = CAR_MODELS[k], B = makeBody(s), g = G[k];
+    const v = niveau === 'proche' ? [...sommets(g.paint), ...sommets(g.glass)] : sommets(g[niveau]);
+    const axe = v.filter(q => Math.abs(q.p[2]) < 1e-3 && q.p[0] >= s.gR - 1e-4 && q.p[0] <= s.rTop && Math.abs(q.n[0]) < 0.999 && q.p[1] > beltAt(B, q.p[0])[0] - 0.02);
+    expect(axe.length).toBeGreaterThan(2);
+    const marche = Math.max(...axe.map(q => B.sec(q.p[0]).top - q.p[1]));
+    // avant T177 : 13,7 cm (SUV) et 10,9 cm (citadine) au pied de la lunette
+    expect(marche).toBeLessThan(0.002);
+  });
+});

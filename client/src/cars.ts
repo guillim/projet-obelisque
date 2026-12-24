@@ -204,6 +204,12 @@ export function pointAnneau(s: Spec, c: Sec, x: number, t: number): V3 {
   let l = c.hw * Math.pow(Math.max(0, Math.cos(t)), 2 / n); if (up) l *= 1 - s.tumble * Math.pow(f, 1.5);
   return [x, y, l];
 }
+/** Hauteur du dessus de caisse du niveau lv à l'abscisse x, selon la demi-largeur z : la ligne brisée de son anneau, de la ceinture
+ *  (30°) au faîte ; −∞ plus large que la ceinture. Le pied de la lunette s'y pose (T177, B320). */
+export function dessusCaisse(B: Body, x: number, lv: number): (z: number) => number {
+  const c = B.sec(x), P = anglesAnneau(lv).filter(t => t > 0.5).map(t => pointAnneau(B.s, c, x, t));
+  return z => { for (let j = 0; j < P.length - 1; j++) if (z >= P[j + 1][2]) { const k = (P[j][2] - z) / Math.max(1e-9, P[j][2] - P[j + 1][2]); return k < 0 ? -Infinity : lerp(P[j][1], P[j + 1][1], k); } return P[P.length - 1][1]; };
+}
 const J_CAP = 8;   // anneau : indices > J_CAP = dessus de caisse, retiré au-dessus de l'habitacle (le pavillon s'y pose)
 // ceinture de caisse (bord de l'ouverture d'habitacle) : hauteur et demi-largeur au point J_CAP de l'anneau
 export function beltAt(B: Body, x: number): [number, number] {
@@ -307,12 +313,17 @@ function greenhouse(B: Body, o: Out, lv: number, far: Buf | null) {
   // côté du pavillon : [hauteur relative, zone de la bande qui commence ici], puis 4 points du dessus (arête de toit → milieu)
   const sideZ: [number, Zone][] = hi ? [[0, 'seal'], [0.06, 'side'], [0.4, 'side'], [0.72, 'side'], [0.84, 'frame'], [0.9, 'shoulder']] : [[0, 'side'], [0.88, 'shoulder']];
   const zoneOf = (j: number): Zone => j < sideZ.length ? sideZ[j][1] : 'top';
+  // hauteur de toit sous laquelle l'arrière du pavillon est peint : le faîte de la malle au-dessus de la ceinture (B320), 7 cm au moins
+  const pied = (x: number) => Math.max(0.07, B.sec(x).top - beltAt(B, x)[0]);
   const ring = (x: number) => {
     const [yb, wb] = beltAt(B, x), H = roofAt(roof, x), r = clamp01(H / s.roofH), wt = lerp(wb, s.roofW, r), P: V3[] = [];
     for (const [u] of sideZ) P.push([x, yb + H * u, lerp(wb, wt, u) + 0.02 * Math.sin(Math.PI * u) * r - (u > 0 ? 0.004 : 0)]);
     const wEdge = wt - Math.min(0.07, 0.25 * H), yEdge = yb + H * 0.97;
     const nt = lv === 2 ? 3 : lv === 1 ? 2 : 1;
     for (let q = 0; q <= nt; q++) P.push([x, yEdge + (H * 0.03 + 0.025 * r) * Math.sin(q / nt * Math.PI / 2), wEdge * (1 - q / nt)]);
+    // B320 : à l'arrière le pavillon ne descend jamais sous le dessus de caisse (il rejoignait la ceinture, plus basse que le faîte de
+    // la malle : une marche au pied de la lunette). Il se pose sur la ligne brisée de l'anneau de ce niveau, sans jour ni ressaut.
+    if (x < s.rTop) { const dy = dessusCaisse(B, x, lv); for (const p of P) p[1] = Math.max(p[1], dy(Math.abs(p[2]))); }
     return P;
   };
   const R = xs.map(ring), K = R[0].length - 1;
@@ -329,7 +340,7 @@ function greenhouse(B: Body, o: Out, lv: number, far: Buf | null) {
   // choix de la matière de chaque bande
   const glassA = (x: number, z: Zone) => z === 'top' ? (x > s.aTop ? 0.42 : x < s.rTop ? 0.7 : 0.88) : ALPHA_COTE;
   const pick = (x: number, z: Zone, j: number): { b: 'paint' | 'glass' | 'trim'; col: number } => {
-    if (z === 'top' && x < s.rTop && ((j === sideZ.length && lv > 0) || roof(x) < 0.07)) return { b: 'paint', col: PAINT };   // lunette plus étroite que le hayon, bordée en bas
+    if (z === 'top' && x < s.rTop && ((j === sideZ.length && lv > 0) || roof(x) < pied(x))) return { b: 'paint', col: PAINT };   // lunette plus étroite que le hayon, bordée en bas
     const inPillar = s.pillars.some(([a, b]) => x <= a && x >= b);
     if (z === 'top') {
       if (x > s.aTop || x < s.rTop) return { b: 'glass', col: GLASS };
@@ -343,7 +354,7 @@ function greenhouse(B: Body, o: Out, lv: number, far: Buf | null) {
     return { b: 'glass', col: GLASS_COTE };
   };
   // distance au joint de la vitre (dents de verre qui y restent quand elle est brisée) : montants et bords en x, puis hauteur ou largeur
-  const joints = [s.gF, s.sail, s.aTop, s.rTop, s.rearPaint, ...s.pillars.flat()], basLunette = Math.min(...xs.filter(x => x < s.rTop && roof(x) >= 0.07), s.rTop);
+  const joints = [s.gF, s.sail, s.aTop, s.rTop, s.rearPaint, ...s.pillars.flat()], basLunette = Math.min(...xs.filter(x => x < s.rTop && roof(x) >= pied(x)), s.rTop);
   const bordVitre = ([x, y, z]: V3, dessus: boolean): number => {
     const [yb, wb] = beltAt(B, x), H = roofAt(roof, x);
     if (dessus) return Math.max(0, Math.min(x > s.aTop ? Math.min(s.gF - x, x - s.aTop) : Math.min(s.rTop - x, x - basLunette), lerp(wb, s.roofW, clamp01(H / s.roofH)) - 0.07 - Math.abs(z)));
