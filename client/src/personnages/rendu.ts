@@ -73,6 +73,8 @@ export interface People {
   cap(i: number): number;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
   probe(i: number): Float32Array;
+  /** Tests : maillage de repos du corps affiché pour la personne i (positions, 4 os et 4 poids par sommet). */
+  maillage(i: number): { pos: ArrayLike<number>; bi: ArrayLike<number>; bw: ArrayLike<number> };
   /** tests : mesures du corps affiché pour la personne i (calin.ts), ses articulations au repos, sa carrure et sa taille, son profil */
   gabarit(i: number): { g: number[]; R: number[]; ech: number[]; pf: number } | null;
   /** Tests : nombre de personnes dessinées (maillages détaillés et simplifiés) au dernier commit. */
@@ -447,6 +449,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       return !!out.addScaledVector(handTmp.sub(out).normalize(), -0.085);   // poignet + 8,5 cm dans le prolongement de l'avant-bras
     },
     probe(i) { probed = i; return probeOut; },
+    maillage(i) { return geo(eff[i]); },
     gabarit(i) { const pf = eff[i], tenue = tenRang[i] >= 0 && pf >= PROFILE_COUNT; for (const k of couches) { const g = k.gabarit?.(pf); if (g) return { g, R: rest[pf].flatMap(v => [v.x, v.y, v.z]), ech: [tenue ? ten[i * 12 + 11] : 1, tenue ? ten[i * 12 + 10] : 1], pf }; } return null; },
     blinkAt(i, t) { nextBlink[i] = t; },
     expr(i) { return Array.from(exw.subarray(i * 4, i * 4 + 4)); },

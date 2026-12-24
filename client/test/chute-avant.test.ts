@@ -16,6 +16,7 @@ import { RISE_RATE } from '@shared/takedown';
 import { coteChute, coteVu, DOS_COS, VUE_TILT, vueChute } from '@shared/chute';
 import { CORPS_R, voituresSurCorps } from '@shared/contacts';
 import { makeCar } from '@shared/car';
+import { miroirVentre } from '../src/personnages/ventre';
 
 const DT = 1 / 60, MESURE = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.T130_MESURE;
 const tour = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -145,7 +146,9 @@ type Mes = {
   face: number; mains: number; pieds: number; bas: Record<string, number>; tete: number[]; bassin: number[]; pied: number[]; genouG: number; piedD: number; mainsSol: number;
   debout: number; hTete: number; cap: number; monde: number; capPas: number; axe: number[]; trace: { ts: number; ecart: number; mains: number[]; relief: number; tilt: number }[];
 };
-type Opt = { re?: number; sansCote?: boolean; sec?: number; pose?: (ts: number, p: Ped, tChute: number) => Partial<Pose>; sim?: (ts: number, p: Ped) => boolean };
+/** Clé d'une personne qui tombe à l'endroit, et d'une qui tombe en miroir (T171 : une sur deux, tirée de Pose.cle). */
+const CLE = [0, 1].map(m => Array.from({ length: 64 }, (_, k) => k).find(k => miroirVentre(k) === !!m)!);
+type Opt = { /** en miroir : genou droit et pied gauche portent le relevé */ mir?: boolean; re?: number; sansCote?: boolean; sec?: number; pose?: (ts: number, p: Ped, tChute: number) => Partial<Pose>; sim?: (ts: number, p: Ped) => boolean };
 let b: Banc;
 /** Joue un renversement (projection de cap 0,3 rad, à `d` rad du cap du corps, à l'instant 0,2 s, second choc éventuel à `re` s) et
  *  mesure la pose image par image. `sim` remplace le pas du corps renversé quand il renvoie true (geste ou pas repris pendant le relevé). */
@@ -166,7 +169,7 @@ function joue(i: number, pf: number, hz: number, d: number, o: Opt = {}): Mes {
     }
     const al = (f % par + 1) / par, x = px + (p.st.x - px) * al, y = py + (p.st.y - py) * al, h = ph + tour(p.st.h - ph) * al;
     t += 1 / hz + (f % 3 - 1) * 0.002;
-    P.probe(i); P.pose(i, { x, y, h, phase: 0, speed: 0, lift: p.z, tilt: p.tilt, avant: !o.sansCote && p.av === 1, ...o.pose?.(ts, p, tChute) }, t);
+    P.probe(i); P.pose(i, { x, y, h, phase: 0, speed: 0, lift: p.z, tilt: p.tilt, avant: !o.sansCote && p.av === 1, cle: CLE[o.mir ? 1 : 0], ...o.pose?.(ts, p, tChute) }, t);
     const c = Math.cos(J[CAP]), s = Math.sin(J[CAP]);
     const cur = [...HAND, ...FOOT].map(q => os(q, 0, 0, c, s).map((w, a) => w - os(0, 0, 0, c, s)[a]));
     if (prev && tChute >= 0) cur.forEach((w, q) => { const dd = Math.hypot(w[0] - prev![q][0], w[1] - prev![q][1], w[2] - prev![q][2]); if (q < 2) m.mains = Math.max(m.mains, dd); else m.pieds = Math.max(m.pieds, dd); });
@@ -188,9 +191,11 @@ function joue(i: number, pf: number, hz: number, d: number, o: Opt = {}): Mes {
       m.axe = [...le(m.tete), ...le(m.bassin), ...le(m.pied)];
     }
     if (re <= 0 && !o.sim) {
-      if (p.down > 0 && ts - tChute > 0.75 || rise >= 0 && rise < 0.25) ms.push(os(HAND[0], x, y, c, s), os(HAND[1], x, y, c, s).map(w => w + 50));
-      if (rise >= 0.02 && rise <= 0.55) g.push(os(KNEE[0], x, y, c, s));
-      if (rise >= 0.52 && rise <= 0.8) pd.push(os(FOOT[1], x, y, c, s));
+      // T171 : à terre le corps se relâche et les mains s'étalent ; elles reviennent pendant le premier cinquième du relevé, puis portent
+      // (jusqu'à l'image 5 du clip, comme avant ; le genou dès la fin de la chute, le pied droit une fois posé, image 10 du clip)
+      if (rise >= 0.21 && rise <= 0.26) ms.push(os(HAND[0], x, y, c, s), os(HAND[1], x, y, c, s).map(w => w + 50));
+      if (rise >= 0.02 && rise <= 0.6) g.push(os(KNEE[o.mir ? 1 : 0], x, y, c, s));
+      if (rise >= 0.52 && rise <= 0.8) pd.push(os(FOOT[o.mir ? 0 : 1], x, y, c, s));
     }
     if (p.down <= 0 && p.tilt <= 0) { m.debout = J[HEAD * 3 + 1]; m.cap = Math.abs(tour(J[CAP] - p.st.h)); }
     // pieds dans le monde, des 30 derniers centièmes du relevé à la fin : plus grand déplacement par image
@@ -222,8 +227,14 @@ describe('pose : chute en avant, à plat ventre, relevé', () => {
       ex(Math.hypot(av.tete[0] - ar.tete[0], av.tete[1] - ar.tete[1]), c + ' tête').toBeLessThan(0.08);
       ex(Math.hypot(av.bassin[0] - ar.bassin[0], av.bassin[1] - ar.bassin[1]), c + ' bassin').toBeLessThan(0.06);
       ex(Math.hypot(av.pied[0] - ar.pied[0], av.pied[1] - ar.pied[1]), c + ' pieds').toBeLessThan(0.08);
-      // rien sous le sol : os des mains, de la tête, des genoux et des pieds
-      ex(av.bas.main, c).toBeGreaterThan(0.03); ex(av.bas.tete, c).toBeGreaterThan(0.09); ex(av.bas.genou, c).toBeGreaterThan(0.03); ex(av.bas.pied, c).toBeGreaterThan(0);
+      // rien sous le sol : os des mains, de la tête, des genoux et des pieds (T171 : relâchée, la main repose sur son dos et la tête sur la joue,
+      // leurs os descendent à 1,3 et 8,7 cm ; la peau elle-même est mesurée par ventre.test.ts)
+      ex(av.bas.main, c).toBeGreaterThan(0.01); ex(av.bas.tete, c).toBeGreaterThan(0.07); ex(av.bas.genou, c).toBeGreaterThan(0.03); ex(av.bas.pied, c).toBeGreaterThan(0);
+      // en miroir (T171) : mêmes tenues, par le genou droit et le pied gauche ; visage contre terre, même emprise
+      const mi = joue(pf % 8, pf, hz, 0, { mir: true });
+      note(nom + ' miroir genou tenu', mi.genouG); note(nom + ' miroir pied tenu', mi.piedD); note(nom + ' miroir mains tenues', mi.mainsSol);
+      ex(mi.face, c + ' miroir').toBeLessThan(-0.9); ex(mi.mainsSol, c + ' miroir, mains').toBeLessThan(0.045); ex(mi.genouG, c + ' miroir, genou').toBeLessThan(0.06); ex(mi.piedD, c + ' miroir, pied').toBeLessThan(0.04);
+      ex(Math.hypot(mi.tete[0] - ar.tete[0], mi.tete[1] - ar.tete[1]), c + ' miroir, tête').toBeLessThan(0.08); ex(mi.mains, c + ' miroir').toBeLessThan(ar.mains); ex(mi.pieds, c + ' miroir').toBeLessThan(ar.pieds);
       // rien ne glisse : mains du sol au début du relevé, genou gauche puis pied droit pendant le relevé
       ex(av.mainsSol, c + ' mains').toBeLessThan(0.045); ex(av.genouG, c + ' genou').toBeLessThan(0.06); ex(av.piedD, c + ' pied').toBeLessThan(0.04);
       // (le relevé depuis le dos ramène ses pieds sous lui : la même mesure y est au moins quatre fois plus grande)
@@ -247,7 +258,7 @@ describe('pose : chute en avant, à plat ventre, relevé', () => {
         note(`${nom} ${hz} second ${re} mains av/ar`, a2.mains / r2.mains); note(`${nom} ${hz} second ${re} pieds av/ar`, a2.pieds / r2.pieds); note(`${nom} ${hz} second ${re} pieds av`, a2.pieds); note(`${nom} second cap (rad/s)`, a2.capPas);
         ex(a2.mains, c2).toBeLessThan(r2.mains); ex(a2.pieds, c2).toBeLessThan(r2.pieds);
         ex(a2.pieds, c2 + ' : plus de retour à la pose debout en une image').toBeLessThan(0.3);
-        ex(a2.bas.main, c2).toBeGreaterThan(0.03); ex(a2.bas.tete, c2).toBeGreaterThan(0.09); ex(a2.bas.genou, c2).toBeGreaterThan(0.03);
+        ex(a2.bas.main, c2).toBeGreaterThan(0.01); ex(a2.bas.tete, c2).toBeGreaterThan(0.07); ex(a2.bas.genou, c2).toBeGreaterThan(0.03);
         ex(a2.debout, c2).toBeGreaterThan(a2.hTete - 0.03); ex(a2.cap, c2 + ' cap').toBeLessThan(0.02);
         // le second choc projette le corps à 1 rad de là : le corps dessiné tourne à 10 rad/s au plus, jamais d'un coup
         ex(a2.capPas, c2 + ' cap par image').toBeLessThan(CAP_MAX(hz)); ex(a2.face, c2).toBeLessThan(re < 2 ? -0.9 : 0.01);
