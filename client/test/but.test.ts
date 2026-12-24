@@ -37,12 +37,12 @@ describe('passages piétons', () => {
     const free = sim(120, () => NO); expect(free.g.crossed).toBeGreaterThan(0);
   });
   it('il part dès que la voie se libère, après un moment à attendre', () => {
-    // qui veut traverser dépend du tirage : on recommence (l'état de la flânerie avance) jusqu'à voir quelqu'un attendre
+    // qui veut traverser dépend du tirage : on recommence, départs décalés (chaque simulation est la même à départ égal, B324)
     let blocked = true, wait = 0, went = -1;
     for (let k = 0; k < 6 && wait <= 60; k++) { blocked = true; wait = 0; went = -1; sim(100, t => (t < 40 ? PEDX.map(e => ({ x: e.cx, y: e.cy, v: 6 })) : NO), (gg, _p, t) => {
       for (let i = 0; i < N; i++) { if (gg.kind[i] === K_CROSS && gg.ph[i] === P_WAIT && t < 40) wait++; if (gg.kind[i] === K_CROSS && gg.ph[i] === P_GO && went < 0) went = t; }
       if (t > 40) blocked = false;
-    }); }
+    }, peds => { for (const p of peds) p.wait += k * 1.3; }); }
     expect(wait).toBeGreaterThan(60); expect(went).toBeGreaterThan(40); expect(went).toBeLessThan(80); expect(blocked).toBe(false);
   });
   it('une voiture garée en travers de son chemin en pleine traversée : il s\'arrête devant, puis renonce et regagne le trottoir', () => {
