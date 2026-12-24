@@ -1,7 +1,8 @@
 // T242 (B433) : avant d'envoyer un promeneur quelque part (file du camion, monument, passage, flânerie), on joue sa marche à blanc,
 // avec les poussées mêmes du décor et du mobilier : il contourne un mât, longe un mur, mais ne passe ni une balustrade ni une
 // encoignure. Pas de recherche de chemin : le coût est celui de la distance (quelques dizaines de µs), une fois par destination.
-// Les voitures qui roulent et les autres corps n'y comptent pas. Déterministe, rien n'est alloué.
+// Les voitures qui roulent et les autres corps n'y comptent pas. Déterministe. Mémoire : environ 4 Ko de petits
+// objets par marche, 6 avec le détour du camion (mesuré sous node), rendus au ramasse-miettes.
 import * as det from '../maths';
 import { collideStatics, makeWalker } from '../walker';
 import { pushFromProps, type Prop } from '../world';

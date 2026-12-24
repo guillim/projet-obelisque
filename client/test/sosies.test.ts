@@ -8,7 +8,7 @@ import { VENDOR } from '@shared/camion';
 import { makeTraffic, stepTraffic } from '@shared/traffic';
 import { makeProps } from '@shared/world';
 import { BAS, HAUTS } from '../src/personnages/tenues';
-import { AMBIANCE, MODELES, PLACES, basPlace, coiffurePlace, hautPlace, placeDe, sosieFile, sosieGroupe } from '../src/personnages/sosies';
+import { AMBIANCE, COIFFURES, distincts, ecartHaut, JOUEUR, MODELES, PLACES, basPlace, coiffurePlace, hautPlace, placeDe, sosieFile, sosieGroupe } from '../src/personnages/sosies';
 import { banc } from './banc-pose';
 import { chargerPaquet } from './main-tenue.test';
 import { fichierPaquet } from './paquet-commite';
@@ -16,32 +16,29 @@ import { fichierPaquet } from './paquet-commite';
 const ENV = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 const MESURE = !!ENV.T171_MESURE, N = 42, DT = 1 / 60, A = AMBIANCE;
 const MAN = JSON.parse(fichierPaquet('manifeste')) as { modeles: { nom: string; joueurs: number[]; cheveux: [string | null, number][] }[] };
-const JOUEUR = MAN.modeles.map(m => m.joueurs.length > 0);
-// coiffures distinctes d'un promeneur par modèle (h1 et f1, que portent les joueurs, perdent celle d'origine)
-const COIFFURES = MAN.modeles.map((m, k) => m.cheveux.length - (JOUEUR[k] && m.cheveux.length > 1 && m.cheveux[0][0] === null ? 1 : 0));
 const coiffure = (p: number) => Math.floor(p / MODELES) % COIFFURES[p % MODELES];
 const monde = (graine: number) => { const peds = makePeds(N), crepes = makeCrepes(A, 1337 + graine); seedCrepes(crepes, peds, A); return { peds, crepes, goals: makeGoals(A, 5151 + graine) }; };
 const RANGS = Int16Array.from({ length: A }, (_, i) => i);
 
-interface Bilan { pres: number; modele: number; cheveux: number; groupe: number; file: number; fileMax: number; longue: number }
+interface Bilan { pres: number; modele: number; cheveux: number; groupe: number; file: number; jumeaux: number; fileMax: number; longue: number; vide: number }
 /** `sec` secondes des vrais promeneurs du jeu (buts, file du camion, circulation). veto : la règle de la file, avec PLACES. Pour
  *  chaque table de `comptees`, toutes les demi-secondes : paires à moins de 2 m, dont de même modèle, dont de même coiffure aussi ;
- *  membres d'un groupe de même modèle ; à chaque pas, deux personnes de même modèle parmi celles qui attendent au comptoir.
+ *  membres d'un groupe de même modèle ; à chaque pas, deux personnes de même modèle (file) ou qui se ressemblent (jumeaux) parmi celles qui attendent au comptoir ; vide : part du temps sans personne qui attend.
  *  longue : plus longue durée (s) d'une paire de même modèle à moins de 2 m. C : secondes passées à moins de 2,5 m, par paire. */
 function jouer(graine: number, sec: number, veto: boolean, comptees: Int16Array[], C?: Float32Array, mi?: { sec: number; bilan?: Bilan[] }): Bilan[] {
   const { peds, crepes, goals } = monde(graine), props = makeProps(), ai = makeTraffic(14), go: (PedGo | null)[] = new Array(N).fill(null), pris: number[] = [];
-  const B = comptees.map(() => ({ pres: 0, modele: 0, cheveux: 0, groupe: 0, file: 0, fileMax: 0, longue: 0 })), duree = comptees.map(() => new Float32Array(A * A));
+  const B = comptees.map(() => ({ pres: 0, modele: 0, cheveux: 0, groupe: 0, file: 0, jumeaux: 0, fileMax: 0, longue: 0, vide: 0 })), duree = comptees.map(() => new Float32Array(A * A));
   for (let n = 0; n < Math.round(sec / DT); n++) {
     // le bilan à mi-course est celui d'une simulation arrêtée là
     if (mi && n === Math.round(mi.sec / DT)) mi.bilan = B.map(b => ({ ...b }));
     stepTraffic(ai, [], DT, peds.slice(0, A).map(p => p.st), true);
-    go.fill(null); pris.length = 0; for (const k of [VENDOR, ...crepes.line]) pris.push(PLACES[k] % MODELES); for (let k = 0; k < A; k++) if (crepes.line.includes(peds[k].lead)) pris.push(PLACES[k] % MODELES);
-    stepCrepes(crepes, peds, A, go, null, DT, i => veto && crepes.line.indexOf(i) < 0 && sosieGroupe(peds, i, j => PLACES[j] % MODELES, pris), props);
+    go.fill(null); pris.length = 0; pris.push(PLACES[VENDOR] % MODELES);
+    stepCrepes(crepes, peds, A, go, null, DT, i => veto && crepes.line.indexOf(i) < 0 && sosieGroupe(peds, crepes, i, j => PLACES[j] % MODELES, pris), props);
     stepGoals(goals, peds, A, go, ai.map(c => ({ x: c.st.x, y: c.st.y, v: Math.hypot(c.st.vx, c.st.vy) })), DT, i => crepes.arr[i] >= 0, props);
     stepPeds(peds, [], DT, go, props, A, ai.map(c => c.st));
     const la = crepes.line.filter(k => crepes.arr[k] >= 0 && crepes.arr[k] <= crepes.clock);
-    comptees.forEach((pl, c) => { let f = 0; for (let a = 0; a < la.length; a++) for (let b = a + 1; b < la.length; b++) if (pl[la[a]] % MODELES === pl[la[b]] % MODELES) f++;
-      B[c].file += f > 0 ? 1 : 0; B[c].fileMax = Math.max(B[c].fileMax, la.length); });
+    comptees.forEach((pl, c) => { let f = 0, s = 0; for (let a = 0; a < la.length; a++) for (let b = a + 1; b < la.length; b++) if (pl[la[a]] % MODELES === pl[la[b]] % MODELES) { f++; if (!distincts(la[a], la[b])) s++; }
+      B[c].file += f > 0 ? 1 : 0; B[c].jumeaux += s > 0 ? 1 : 0; B[c].fileMax = Math.max(B[c].fileMax, la.length); B[c].vide += la.length ? 0 : DT / sec; });
     if (n % 30) continue;
     for (let i = 0; i < A; i++) for (let j = i + 1; j < A; j++) {
       const d = Math.hypot(peds[i].st.x - peds[j].st.x, peds[i].st.y - peds[j].st.y), g = peds[i].grp >= 0 && peds[i].grp === peds[j].grp;
@@ -65,13 +62,6 @@ function partagee(g: number): { a600: Bilan[]; a900: Bilan[] } {
 }
 
 // ---- Écriture de PLACES (SOSIES=1) : qui côtoie qui, puis la permutation où ceux qui se côtoient se ressemblent le moins ----
-const gamma = (x: number): number => x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
-// écart de couleur entre deux hauts, à l'écran ; un vêtement d'origine n'est proche que d'un autre vêtement d'origine
-function ecartHaut(a: number, b: number): number {
-  const ha = hautPlace(a, JOUEUR[a % MODELES]), hb = hautPlace(b, JOUEUR[b % MODELES]), oa = HAUTS[ha] < 0, ob = HAUTS[hb] < 0;
-  if (oa || ob) return oa && ob ? 0 : 1;
-  return Math.hypot(gamma(HAUTS[ha]) - gamma(HAUTS[hb]), gamma(HAUTS[ha + 1]) - gamma(HAUTS[hb + 1]), gamma(HAUTS[ha + 2]) - gamma(HAUTS[hb + 2]));
-}
 /** À quel point deux places se ressemblent : 0 pour deux modèles différents ; sinon 4, plus la même coiffure (3), le même profil de
  *  secours (sans le paquet : (7 p + 3) mod 10), un haut proche (écart sous 0,3), le même bas. */
 function ressemblance(a: number, b: number): number {
@@ -110,6 +100,9 @@ describe('T171 (B181) : la garde-robe des promeneurs', () => {
     expect(PLACES.length).toBe(A); expect([...PLACES].sort((a, b) => a - b)).toEqual([...RANGS]);
     expect(new Set([...PLACES].map(p => `${p % MODELES}/${hautPlace(p, JOUEUR[p % MODELES])}`)).size).toBe(A);
     expect(MAN.modeles.length).toBe(MODELES);
+    // ce que `distincts` sait du paquet : h1 et f1, que portent les joueurs, perdent la coiffure d'origine
+    expect(JOUEUR).toEqual(MAN.modeles.map(m => m.joueurs.length > 0));
+    expect(COIFFURES).toEqual(MAN.modeles.map((m, k) => m.cheveux.length - (JOUEUR[k] && m.cheveux.length > 1 && m.cheveux[0][0] === null ? 1 : 0)));
   });
   it('petits groupes, file du départ et voisins de zone : jamais deux fois le même modèle', () => {
     const { peds, crepes } = monde(0); let groupes = 0, zones = 0, zonesAvant = 0;
@@ -150,15 +143,16 @@ describe('T171 (B181) : la garde-robe des promeneurs', () => {
       T[0] += ap.pres; T[1] += ap.modele; T[2] += ap.cheveux; T[3] += av.modele; T[4] += av.cheveux; T[5] += ap.groupe; T[6] = Math.max(T[6], ap.longue); T[7] = Math.max(T[7], av.longue); }
     if (MESURE) console.log(`paires à moins de 2 m : ${T[0]} ; même modèle ${T[3]} avant, ${T[1]} après ; même modèle et coiffure ${T[4]} avant, ${T[2]} après ; plus longue paire ${T[7]} s avant, ${T[6]} s après`);
     expect(T[0]).toBeGreaterThan(10000); expect(T[5]).toBe(0);
-    // l'ancienne règle, rejouée sur les mêmes échantillons : 1,9 % des paires proches sont de même modèle (T242 : 2 299 sur 123 351)
+    // l'ancienne règle, rejouée sur les mêmes échantillons : 1,9 % des paires proches sont de même modèle (mesurée : 1,9 à 2,1 %)
     expect(T[3]).toBeGreaterThan(T[0] * 0.015);
     expect(T[1]).toBeLessThan(T[3] * 0.35); expect(T[2]).toBeLessThan(T[4] * 0.25); expect(T[6]).toBeLessThan(T[7]);
   });
-  it('file du camion, 3 × 900 s : avec la règle, jamais deux personnes de même modèle au comptoir ; sans elle, si', () => {
-    let avec = 0, sans = 0, max = 0, maxSans = 0;
-    for (const g of [0, 1, 2]) { const a = partagee(g).a900[0], s = jouer(g, 900, false, [PLACES])[0]; avec += a.file; sans += s.file; max = Math.max(max, a.fileMax); maxSans = Math.max(maxSans, s.fileMax); }
-    if (MESURE) console.log(`pas avec deux mêmes modèles au comptoir : ${sans} sans la règle, ${avec} avec ; file la plus longue ${maxSans} et ${max}`);
-    expect(max).toBeGreaterThanOrEqual(3); expect(sans).toBeGreaterThan(600); expect(avec).toBe(0);
+  it('file du camion, 3 × 900 s : avec la règle, jamais deux personnes qui se ressemblent au comptoir, presque jamais deux de même modèle, et une file rarement vide', () => {
+    let avec = 0, sans = 0, jumeaux = 0, vide = 0, max = 0, maxSans = 0;
+    for (const g of [0, 1, 2]) { const a = partagee(g).a900[0], s = jouer(g, 900, false, [PLACES])[0]; avec += a.file; sans += s.file; jumeaux += a.jumeaux; vide += a.vide / 3; max = Math.max(max, a.fileMax); maxSans = Math.max(maxSans, s.fileMax); }
+    if (MESURE) console.log(`pas avec deux mêmes modèles au comptoir : ${sans} sans la règle, ${avec} avec, dont ${jumeaux} qui se ressemblent ; file vide ${(100 * vide).toFixed(1)} % ; file la plus longue ${maxSans} et ${max}`);
+    expect(max).toBeGreaterThanOrEqual(3); expect(sans).toBeGreaterThan(600); expect(jumeaux).toBe(0); expect(avec).toBeLessThan(sans * 0.03);
+    expect(vide).toBeLessThan(0.12);
     expect(sosieFile(2, [0, 2, 3])).toBe(true); expect(sosieFile(1, [0, 2, 3])).toBe(false); expect(sosieFile(2, [])).toBe(false);
   });
   it('le rendu lit la place : même corps pour la même place, tenue de la place ; les trois niveaux passent par la même ligne', async () => {
@@ -171,6 +165,6 @@ describe('T171 (B181) : la garde-robe des promeneurs', () => {
     // une seule ligne habille un promeneur, pour les trois niveaux (ajouter), et elle lit pl[i] ; cible aussi
     expect(src.match(/hautPlace\(pl\[i\], m\.joueur\), b = basPlace\(pl\[i\]\), v = m\.vari!, q = variante\(pl\[i\]/g)?.length).toBe(1);
     expect(src).toMatch(/parRang\[pl\[i\] % nbModeles\]/); expect(src).not.toMatch(/parRang\[i % nbModeles\]/);
-    expect(jeu).toMatch(/people\.places\(PLACES\)/); expect(jeu).toMatch(/sosieGroupe\(peds, i, j => people\.silhouette\(SLOT_PED \+ j\), corpsFile\)/);
+    expect(jeu).toMatch(/people\.places\(PLACES\)/); expect(jeu).toMatch(/sosieGroupe\(peds, crepes, i, corpsDe, corpsFile\)/);
   });
 });

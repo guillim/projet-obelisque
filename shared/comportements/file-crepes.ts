@@ -71,6 +71,16 @@ function arrive(q: Crepes, k: number, idx: number): boolean {
 }
 /** Combien marchent avec le promeneur k (0 pour quelqu'un de seul, ou moi). */
 function suiveurs(peds: readonly Ped[], k: number): number { let n = 0; for (let j = k + 1; j < peds.length && j <= k + 2; j++) if (peds[j].lead === k) n++; return n; }
+const CROISE = 6;                                      // s où l'un peut encore attendre quand l'autre arrive
+/** k, dans la file, aura-t-il sa crêpe avant que le promeneur i, appelé maintenant, n'arrive au comptoir, à CROISE s près ? (au plus tôt : tout droit) */
+export function serviAvant(q: Crepes, peds: readonly Ped[], k: number, i: number): boolean {
+  const p = peds[i]; return q.open && q.arr[k] >= 0 && q.leave[k] < q.clock + det.hypot(p.st.x - COUNTER.x, p.st.y - COUNTER.y) / p.speed + CROISE;
+}
+/** i et ses suiveurs, chacun d'où il est, arrivent-ils à la place w ? (un suiveur pris derrière une balustrade y restait REJOIN_CD s sans son meneur) */
+function arriventTous(peds: readonly Ped[], i: number, w: { x: number; y: number }, props?: Prop[]): boolean {
+  for (let j = i; j <= i + 2 && j < peds.length; j++) if ((j === i || peds[j].lead === i) && !marcheLibre(peds[j].st.x, peds[j].st.y, w.x, w.y, props, null, detour)) return false;
+  return true;
+}
 // Contourner le camion : les promeneurs marchent droit vers leur but ; si le trajet traverse le camion (marge 0,7 m), ils passent
 // d'abord par le coin du bon côté, à l'extrémité la plus courte. Renvoie true et le point de passage dans `out`.
 // Parti de l'intérieur (T186, B319) : la porte arrière d'abord ; le point d'un flanc le tenait contre la paroi pour de bon.
@@ -252,7 +262,7 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
         if (me && det.hypot(me.x - s.x, me.y - s.y) < 4) continue;
         const d = det.hypot(s.x - COUNTER.x, s.y - COUNTER.y), score = d + ((i * 7 + off * 13) % 12);
         // la nuit, personne dont le chemin est barré par le cube ou une pièce du festival (T202) ; ni qui resterait contre une balustrade (T242)
-        if (d < ATTRACT_R && score < bd && !barreLaNuit(s.x, s.y, COUNTER.x, COUNTER.y) && marcheLibre(s.x, s.y, slot(n, S).x, S.y, props, null, detour)) { bd = score; best = i; }
+        if (d < ATTRACT_R && score < bd && !barreLaNuit(s.x, s.y, COUNTER.x, COUNTER.y) && arriventTous(peds, i, slot(n, S), props)) { bd = score; best = i; }
       }
       if (best >= 0) {
         const p = peds[best], d = det.hypot(p.st.x - COUNTER.x, p.st.y - COUNTER.y), eta = q.clock + d / p.speed + 2;

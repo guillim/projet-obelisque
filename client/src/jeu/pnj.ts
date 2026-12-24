@@ -80,8 +80,9 @@ function guardRemote(k: number, to: number, act: number): void {
   enLAir(r.id); sendState(myState()); sendGuard(k, r.id, act, c, x, y, a.st.h); whoosh(0.6 * deLoin(k));   // position de mes amis à jour d'abord : le serveur vérifie d'après elle
 }
 
-// corps déjà dans la file du camion (réutilisé à chaque pas) ; FILE_MOI : à cette distance du comptoir (m), je compte comme dans la file
-const corpsFile: number[] = [], FILE_MOI = 12;
+// corps qui restent au camion : le vendeur, et le mien si je suis près (réutilisé à chaque pas) ; FILE_MOI : à cette distance du comptoir (m), je compte comme dans la file ;
+// plus loin, un promeneur qui a mon corps vient (ni ma coiffure, ni mon haut, ni mon bas : sosies.ts) : à 12 m, regarder le camion le vidait (T242)
+const corpsFile: number[] = [], FILE_MOI = 5, corpsDe = (k: number) => people.silhouette(k === PED_AMB ? SLOT_ME : SLOT_PED + k);
 export function stepNpcs(): void {
   for (let i = 0; i < PED_N; i++) if (!shown(i) && minds[i].fr > 0) dropFriend(i);   // foule réduite (garde-fou de fluidité) : les amis cachés s'en vont
   for (let i = 0; i < PED_N; i++) pedGo[i] = shown(i) ? thinkNpc(i, minds[i]) : i >= PED_AMB ? NPC_STILL : null;
@@ -92,12 +93,11 @@ export function stepNpcs(): void {
   if (mode === 'foot') cands.push({ key: K_ME, x: walker.x, y: walker.y, ok: npcReady(K_ME) && meBody.sur <= 0 });
   spontaneous(spontRng, minds, cands, pedVus, k => k === K_ME, DT);
   // File du camion à crêpes : prend les promeneurs sans consigne ; moi aussi, à pied et debout
-  // Pas de sosie dans la file (T171, B181) : n'est pas attiré celui dont le corps y est déjà, ni celui qui porte le mien quand j'y
-  // suis ou m'en approche à pied, ni celui qui a le corps du vendeur ; ceux qui y sont déjà restent. Un ami (T22) suit, il ne fait pas la queue.
-  corpsFile.length = 0; corpsFile.push(people.silhouette(SLOT_PED + VENDOR)); for (const k of crepes.line) corpsFile.push(people.silhouette(k === PED_AMB ? SLOT_ME : SLOT_PED + k));
-  for (let i = 0; i < PED_AMB; i++) if (peds[i].lead >= 0 && crepes.line.indexOf(peds[i].lead) >= 0) corpsFile.push(people.silhouette(SLOT_PED + i));   // un meneur y vient avec les siens (T242)
+  // Pas de sosie dans la file (T171, B181) : n'est pas attiré celui dont le corps y est déjà (sauf s'il sera servi avant, sosieGroupe), ni celui qui
+  // porte le mien quand j'y suis ou m'en approche à pied, ni celui qui a le corps du vendeur ; ceux qui y sont déjà restent. Un ami (T22) suit, il ne fait pas la queue.
+  corpsFile.length = 0; corpsFile.push(people.silhouette(SLOT_PED + VENDOR));
   if (mode === 'foot' && crepes.line.indexOf(PED_AMB) < 0 && hypot(walker.x - COUNTER.x, walker.y - COUNTER.y) < FILE_MOI) corpsFile.push(people.silhouette(SLOT_ME));
-  if (stepCrepes(crepes, peds, pedVus, pedGo, mode === 'foot' && meBody.down <= 0 && !flying(meBody.fly) ? walker : null, DT, i => minds[i].fr > 0 || (crepes.line.indexOf(i) < 0 && sosieGroupe(peds, i, j => people.silhouette(SLOT_PED + j), corpsFile)), world.props)) ding();
+  if (stepCrepes(crepes, peds, pedVus, pedGo, mode === 'foot' && meBody.down <= 0 && !flying(meBody.fly) ? walker : null, DT, i => minds[i].fr > 0 || (crepes.line.indexOf(i) < 0 && sosieGroupe(peds, crepes, i, corpsDe, corpsFile)), world.props)) ding();
   if (crepes.pousse >= 0 && npcReady(K_ME)) { seFraie(crepes); bouscule(crepes.px, crepes.py); }   // dans le passage de qui sort du camion (B493)
   // Buts des promeneurs seuls (T51, après la file du camion : elle a la priorité et les prend avant) : traversée au passage quand aucune voiture n'approche, regard sur un monument ou le concert
   let nm = 0;

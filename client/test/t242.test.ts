@@ -3,10 +3,12 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { hypot } from '@shared/maths';
 import { makePeds, stepPeds, type Ped, type PedGo } from '@shared/peds';
-import { makeGoals, stepGoals } from '@shared/but';
-import { COUNTER, GENS_MAX, makeCrepes, seedCrepes, stepCrepes, VENDOR } from '@shared/crepes';
+import { K_CROSS, K_LOOK, makeGoals, stepGoals } from '@shared/but';
+import { BUTE, COUNTER, GENS_MAX, makeCrepes, seedCrepes, stepCrepes, TRUCK, VENDOR } from '@shared/crepes';
 import { makeGrimpeurs } from '@shared/comportements/grimpe';
 import { suitMeneur } from '@shared/comportements/groupe';
+import { REGARDER } from '@shared/comportements/regarder';
+import { TRAVERSER } from '@shared/comportements/traverser';
 import { marcheLibre } from '@shared/comportements/voie';
 import { makeProps, PED_ZONES, propNearest, STATICS, staticGap } from '@shared/world';
 import { poserFestival } from '@shared/festival';
@@ -94,7 +96,60 @@ describe('vie ordinaire, quatre graines de cinq minutes', () => {
   });
 });
 
+describe('un but n’est pris que si l’on y arrive (B433)', () => {
+  it.each([['regarder', REGARDER, K_LOOK], ['traverser', TRAVERSER, K_CROSS]] as const)('%s', (_nom, but, kind) => {
+    let pris = 0, refus = 0;
+    for (let g = 0; g < 150; g++) {
+      const peds = makePeds(AMB), goals = makeGoals(AMB, 900 + g);
+      for (let i = 0; i < AMB; i++) {
+        if (i === VENDOR || peds[i].lead >= 0) continue;
+        // sorti de sa zone (la file, une poursuite), jusqu'à 25 m : une balustrade ou un socle peut l'en séparer
+        const s = peds[i].st, z = PED_ZONES[peds[i].zone];
+        s.x = z[0] - 25 + (g * 7919 + i * 104729) % 10007 / 10007 * (z[1] - z[0] + 50); s.y = z[2] - 25 + (g * 6151 + i * 3571) % 9973 / 9973 * (z[3] - z[2] + 50);
+        but.debut!({ g: goals, peds, i, u: 0.9, props, variante: () => false });
+        if (goals.kind[i] !== kind) { refus++; continue; }
+        pris++;
+        expect(marcheLibre(s.x, s.y, goals.x[i], goals.y[i], props, z), `graine ${g}, promeneur ${i}`).toBe(true);
+      }
+    }
+    expect(pris).toBeGreaterThan(100); expect(refus).toBeGreaterThan(0);
+  });
+});
+
+/** Neuf personnes rangées au loin, le vendeur à son poste ; à chacun de placer les siennes. */
+function scene(n = 9) {
+  const peds = makePeds(n), q = makeCrepes(n), go: (PedGo | null)[] = new Array(n).fill(null);
+  for (const [i, p] of peds.entries()) if (i !== VENDOR) { place(p, 0, 140 + i); p.wait = 1e9; p.lead = p.grp = -1; }
+  const pas = () => { go.fill(null); stepCrepes(q, peds, n, go, null, DT, undefined, props); stepPeds(peds, [], DT, go, props, n); };
+  const suit = (i: number, L: number) => { peds[i].lead = peds[i].grp = peds[L].grp = L; peds[i].slot = 0.8; peds[i].wait = 0; };
+  const attend = (i: number, s = 1e6) => { q.line.push(i); q.arr[i] = q.clock; q.leave[i] = q.clock + s; };
+  return { peds, q, go, pas, suit, attend };
+}
+
 describe('suiveurs (B457)', () => {
+  it.each([true, false])('le camion entre lui et son meneur : il en fait le tour (meneur dans la file : %s)', file => {
+    const { peds, pas, suit, attend } = scene();
+    // le meneur au comptoir, ou arrêté contre le flanc ouest ; le suiveur de l'autre côté
+    place(peds[0], file ? COUNTER.x : TRUCK.x0 - 0.8, file ? COUNTER.y : TRUCK.y); peds[0].wait = 1e9; suit(1, 0);
+    place(peds[1], TRUCK.x1 + (file ? 0.2 : 0.8), TRUCK.y + (file ? 4 : 0)); if (file) attend(0);
+    let n = 0; while (n < 900 && hypot(peds[1].st.x - peds[0].st.x, peds[1].st.y - peds[0].st.y) > 1.5) { pas(); n++; }
+    // dans la file : 6 s, 11 en butant contre le camion
+    expect(n * DT).toBeLessThan(file ? 8 : 12);
+  });
+  it('tenu sur place, il renonce à accompagner son meneur au bout de BUTE s, pas avant', () => {
+    const { peds, q, go, pas, suit, attend } = scene();
+    place(peds[0], COUNTER.x, COUNTER.y); suit(1, 0); attend(0);
+    let t = 0; do { place(peds[1], 30, -20); pas(); t += DT; } while (go[1] && t < 20);
+    expect(t).toBeGreaterThan(BUTE - 0.1); expect(t).toBeLessThan(BUTE + 0.2); expect(q.cd[1]).toBeGreaterThan(60);
+  });
+  it.each([[1, true], [2, false]])('deux trios dans la file : un meneur et %d suiveur(s) appelés : %s (GENS_MAX)', (k, appele) => {
+    const { peds, q, pas, suit, attend } = scene(18);
+    for (const [L, m] of [[0, 0], [3, 1]]) { place(peds[L], COUNTER.x - m, COUNTER.y); for (const j of [1, 2]) { suit(L + j, L); place(peds[L + j], COUNTER.x - m, COUNTER.y + j); } attend(L, 20 + 6 * m); }
+    for (let j = 1; j <= k; j++) suit(12 + j, 12);
+    peds[12].grp = 12;
+    for (let n = 0; n < 900; n++) { for (let j = 0; j <= k; j++) { place(peds[12 + j], 30, -30 + j); peds[12 + j].amp = 1; } pas(); if (q.line.includes(12)) break; }
+    expect(q.line.includes(12)).toBe(appele); expect(6 + 1 + k > GENS_MAX).toBe(!appele);
+  });
   it('un meneur dans la file a les siens à côté de lui, hors de leur zone', () => {
     const peds = makePeds(9), q = makeCrepes(9), go: (PedGo | null)[] = new Array(9).fill(null);
     for (const [i, p] of peds.entries()) if (i > 2 && i !== VENDOR) { place(p, 0, 140 + i); p.wait = 1e9; p.lead = p.grp = -1; }
@@ -131,5 +186,17 @@ describe('suiveurs (B457)', () => {
     expect(L.st.y).toBeLessThan(25);
     expect(pres).toBeGreaterThan(0.6);
     for (let i = 1; i < n; i++) expect(hypot(peds[i].st.x - L.st.x, peds[i].st.y - L.st.y)).toBeLessThan(1.2);
+  });
+});
+
+describe('dans la marge de sa zone (0,5 m), une consigne finie', () => {
+  it.each([0, 1, 2, 3])('bord %d : il y rentre à pied, sans être posé d’un coup sur le bord', b => {
+    const { peds, pas } = scene(), p = peds[0], z = PED_ZONES[p.zone], cx = (z[0] + z[1]) / 2, cy = (z[2] + z[3]) / 2;
+    place(p, b === 0 ? z[0] - 0.45 : b === 1 ? z[1] + 0.45 : cx, b === 2 ? z[2] - 0.45 : b === 3 ? z[3] + 0.45 : cy); if (b > 1) p.st.x += 5; p.wait = 1e9;
+    const hors = () => Math.max(z[0] - p.st.x, p.st.x - z[1], z[2] - p.st.y, p.st.y - z[3]);
+    expect(hors()).toBeCloseTo(0.45, 5);
+    let n = 0, saut = 0, amp = 0;
+    while (n < 120 && hors() > 1e-9) { const x = p.st.x, y = p.st.y; pas(); saut = Math.max(saut, hypot(p.st.x - x, p.st.y - y)); amp = Math.max(amp, p.amp); n++; }
+    expect(saut).toBeLessThan(0.03); expect(n * DT).toBeGreaterThan(0.2); expect(n * DT).toBeLessThan(0.6); expect(amp).toBeGreaterThan(0.8);
   });
 });
