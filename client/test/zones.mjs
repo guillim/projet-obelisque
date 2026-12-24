@@ -203,7 +203,8 @@ if (PARTS.includes('defaut')) {
         if (paquets >= 0 && (ouverte >= 0 || z.attente.startsWith('coupées')) || dt > 200000) { const s = [...d].sort((x, y) => x - y); fin({ vus, paquets, ouverte, signe, repos, pire: s[s.length - 1], med: s[s.length >> 1], n: d.length }); } else requestAnimationFrame(tour); };
       requestAnimationFrame(tour); }));
     await ctx.close(); return r; };
-  for (const [nom, debit] of [['sans bridage', null], ['10 Mbit/s', [10e6 / 8, 40]]]) {
+  // --debit=10 : le seul débit bridé (passes alternées avec et sans zone, pour que le bruit de la machine tombe sur les deux)
+  for (const [nom, debit] of [['sans bridage', null], ['10 Mbit/s', [10e6 / 8, 40]]].filter(d => !arg('debit') || d[1])) {
     for (let k = 0; k < N; k++) for (const [quoi, base] of [['avant', AVANT ? '/avant/' : null], ['apres', '/'], ['sans zone', '/?zones=0']]) {
       if (!base) continue;
       const r = await course(base, debit);
