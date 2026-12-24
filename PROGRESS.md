@@ -4175,6 +4175,15 @@ Seconde passe (retours de relecture), un commit par point :
 - Regardés : planches `selfie-dos-obelisque-8m.jpg` et `crepe-remise.jpg`. Non regardés : cube de la nuit, riposte, selfie après une voiture (vitest seulement). Aucun test de rendu lancé.
 - Page après la seconde passe : 3 124 564 o (sur 3 123 632 o à la première).
 
+## T163 — le sol près de la caméra : peinture routière nette, débris, pièces, plaques (24 déc., builder-visual, branche `t163-sol-proche`)
+
+- **Peinture routière** : sortie de la texture du sol (11 cm par texel), dessinée par `decor/peinture.ts` en un maillage de 269 rubans et 2 288 triangles fondu sur le sol (`t163-peinture`, `renderOrder` −5, sans écriture de profondeur, décalage de polygone). Couverture exacte d'un filtre boîte en u et en v dans le fragment (`peintS` : primitive des rayures), usure calculée, relief repris de la texture de détail, ombre unique (`ombreUniquePars('Lambert')`). `paintMarks` ne garde que fil d'eau, avaloirs et bandes podotactiles ; `layer`, `finish`, `wearStamp` supprimés. Raidissement de la peinture retiré du shader du sol.
+- **Shader du sol** : débris par case de 60 cm derrière une branche (`DEBRIS`), joints des grandes dalles variés et fissure fine (`FISSURE`), grain de l'enrobé de près.
+- **Ajouts de la revue de T158/T159** (message de l'orchestrateur en cours de tâche) : lueur des pièces qui suit le relief (0,62 le jour, 1,5 la nuit) ; reflet du soleil sur la fonte 0,22 → 0,055, modulé par les bossages. Avant : disque crème uni à contre-jour, reproduit sur deux plaques ; après : grille sombre lisible.
+- **Mesuré dans cette passe** (rendu logiciel, 667 × 297, densité 2, sans paquets) : + 1 draw call sur 13 vues à la caméra de jeu (78 → 79, 64 → 65, 119 → 120, 104 → 105 au volant, 76 → 77 de nuit…) ; page 3 119 477 → 3 124 751 octets ; 0 erreur de console. Les totaux de triangles de deux pages ne se comparent pas (le corps du joueur change avec le nombre de géométries créées).
+- **Essayé, écarté** : un grain calculé de 1,6 cm par case (il scintillerait dès qu'un pixel couvre plus qu'une case, soit partout à la caméra de jeu) ; le blanc à 244 (trop neuf), ramené à 236 avec plus d'usure.
+- **Non fait** : pièces manquantes des îlots et trottoirs (B25), traces de pneus (B394). **Non vérifié** : temps d'image, tout test de rendu, scintillement en marche sur une suite d'images, iPhone. En mode test, `enter()` n'a pas fait monter en voiture en 900 pas à la vue « b » (le joueur reste à côté) : la vue au volant est « e ».
+- Planches (hors dépôt) : `<scratchpad>/planches/T163/`.
 ## T172 — Place, lot 1 du backlog (24 déc. 2026)
 
 Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites sur six, une validation chacune (B282 et B296 ensemble) ; B245 non faite.

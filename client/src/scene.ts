@@ -95,13 +95,23 @@ export function pieceGeo(): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
   g.computeVertexNormals(); return g;
 }
-/** Matière des pièces : or poli qui renvoie le ciel, lueur propre faible (0,85 jusqu'à T159 : elle aplatissait tout relief en
- *  disque orange) ; ce qu'il en reste garde la pièce lisible à contre-jour et la nuit. */
-export const PIECE_LUEUR = 0.3;
+/** Matière des pièces : or poli qui renvoie le ciel, plus une lueur propre. T159 l'avait baissée de 0,85 à 0,3 (unie, elle
+ *  aplatissait tout relief en disque orange), et la pièce était devenue plus sombre que le dallage le jour, brune la nuit (revue
+ *  du 24 déc.). T163 : la lueur suit le relief au lieu d'être unie (`PIECE_GLSL` : × la teinte du sommet, donc moitié moins dans
+ *  le champ en creux, et × l'orientation de la facette vers la caméra), ce qui permet de la remonter sans rien aplatir. */
+export const PIECE_LUEUR = 0.62;
+export const PIECE_GLSL = `#include <emissivemap_fragment>
+	totalEmissiveRadiance *= vColor.rgb * ( 0.3 + 0.7 * pow( max( dot( normal, normalize( vViewPosition ) ), 0.0 ), 2.0 ) );`;
 export interface Coins { show(i: number, on: boolean): void; update(t: number): void }
+export function pieceMaterial(): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffc93a, metalness: 1, roughness: 0.22, emissive: 0xe2a312, emissiveIntensity: PIECE_LUEUR, vertexColors: true });
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', PIECE_GLSL); };
+  m.customProgramCacheKey = () => 'piece';
+  return m;
+}
 export function buildCoins(scene: THREE.Scene, pts: readonly [number, number][]): Coins {
-  const im = new THREE.InstancedMesh(pieceGeo(), new THREE.MeshStandardMaterial({ color: 0xffc93a, metalness: 1, roughness: 0.22, emissive: 0xb07a00, emissiveIntensity: PIECE_LUEUR, vertexColors: true }), pts.length);
-  im.frustumCulled = false; scene.add(im);
+  const im = new THREE.InstancedMesh(pieceGeo(), pieceMaterial(), pts.length);
+  im.frustumCulled = false; im.name = 'pieces'; scene.add(im);
   // Éclat : cœur doux et quatre branches effilées qui s'éteignent avant le bord de l'image (revue de D-5 : les branches peintes
   // en rectangles pleins se lisaient comme une barre blanche verticale)
   const glintTex = canvasTex(64, 64, g => { const img = g.createImageData(64, 64);
