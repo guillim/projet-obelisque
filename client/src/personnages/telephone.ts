@@ -50,6 +50,7 @@ export function poserTel(Q: THREE.Quaternion[], z: BrasTel, s: number, oeil: num
 export const telephone: FabriqueCouche = k => {
   const { n, rest, Q } = k, w = new Float32Array(n), oeil = new Float32Array(n), tab: BrasTel[] = [];
   return {
+    etat: [w, oeil],
     etapes: [
       { ordre: ORDRE.LISSAGE, run(c) {
         const { i, q } = c;

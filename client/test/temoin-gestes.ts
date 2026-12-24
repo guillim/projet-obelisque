@@ -7,7 +7,7 @@ import type * as Gestes from '../src/personnages/gestes';
 
 export const temoin = ({ ACTS, ACT_FALL }: typeof Gestes): FabriqueCouche => k => {
   const { Q, mix } = k, { acc, ab } = mix, qa = new THREE.Quaternion();
-  return { etapes: [{ ordre: ORDRE.GESTE, run(c) {
+  return { etat: [], etapes: [{ ordre: ORDRE.GESTE, run(c) {
     const { q } = c, A = !c.duo && q.act !== undefined && q.act >= 0 && q.act < ACTS.length ? ACTS[q.act] : null;
     if (!A || c.avant && q.act === ACT_FALL) return;
     const at = q.actT ?? 0, len = A.clip.dur / A.rate, o4 = NB * 4; if (at < 0 || at >= len) return;

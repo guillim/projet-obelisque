@@ -53,6 +53,7 @@ export const gestes: FabriqueCouche = k => {
   const { n, Q, mix } = k, { acc, ab } = mix, course = new Float32Array(n), entree = new Float64Array(n), dernier = new Float32Array(n).fill(9);
   const qa = new THREE.Quaternion();   // entree en double précision : comparée à A.in, qu'un Float32Array arrondissait au-dessus (0,07 et 0,14 : tous les coups prenaient l'entrée lente)
   return {
+    etat: [course, entree, dernier],
     etapes: [{ ordre: ORDRE.GESTE, run(c) {
       course[c.i] = c.fresh ? c.sp : Math.max(c.sp, course[c.i] - OUBLI * c.dt);
       // Geste par-dessus : fondu d'entrée et de sortie selon le geste ; jambes et bassin seulement à l'arrêt (ou geste du corps entier)

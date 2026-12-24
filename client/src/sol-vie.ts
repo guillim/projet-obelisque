@@ -6,6 +6,7 @@ import { EDGE, ISLETS, BLOCKS, LANES, PLAZA, WORLD, surfaceAt } from '../../shar
 import { OSM_FOUNTAINS, OSM_ISLAND } from '../../shared/map-data';
 import * as THREE from 'three';
 import { SH } from './soleil';
+import { CALEPIN } from './decor/calepinage';
 import { piedFeuillage } from './decor/feuillage';
 
 type G = CanvasRenderingContext2D;
@@ -25,8 +26,10 @@ export const TROTTOIRS: readonly [number, number, number, number][] = [
 const gravier = (x: number, y: number) => (y < EDGE.south - 4.5 && Math.abs(x) > EDGE.bridgeHalf) || (x > EDGE.east && Math.abs(y) < EDGE.gateHalf);
 const dallage = (x: number, y: number) => { const k = surfaceAt(x, y); return (k === 'island' || k === 'block' || k === 'walk') && !gravier(x, y); };
 /** Hors de la couronne de pavés en rangs droits autour des fontaines (rayon du bassin + 0,1 à + 4,9 m, scene.ts), avec une marge m :
- *  ces pavés gardent leur dessin, ni teinte de dalle ni tache n'y sont posées (revue T46). */
-export const horsAnneaux = (x: number, y: number, m: number) => OSM_FOUNTAINS.every(([fx, fy, fr]) => Math.hypot(x - fx, y - fy) > fr + 4.9 + m);
+ *  ces pavés gardent leur dessin, ni teinte de dalle ni tache n'y sont posées (revue T46). T253 : hors aussi du cours de dalles
+ *  qui borde cette couronne et des deux cours de pavés de l'obélisque (calepinage.ts). */
+export const horsAnneaux = (x: number, y: number, m: number) => OSM_FOUNTAINS.every(([fx, fy, fr]) => Math.hypot(x - fx, y - fy) > fr + CALEPIN.couronne + CALEPIN.tablier + m)
+  && CALEPIN.obelisque.every(([r0, r1]) => { const d = Math.hypot(x, y); return d < r0 - m || d > r1 + m; });
 /** Couleur rgba à alpha arrondi au cinquantième : les formes de même teinte sont réunies en un seul tracé, remplies d'un coup
  *  par lots (deux formes d'un même lot qui se chevauchent n'assombrissent pas deux fois). */
 const teinte = (rgb: string, a: number) => `rgba(${rgb},${(Math.round(a * 50) / 50).toFixed(2)})`;
@@ -89,14 +92,18 @@ export function tirerDalles(): [number, number, string, number][] {
 }
 /** Tirage des taches (coulures de deux à quatre gouttes) : [x, y, rayon, rvb, alpha, angle, gouttes, graine] ; jamais à moins de
  *  2 m d’une couronne de pavés (la plus longue coulure s’étend à 1,9 m de son départ). Pur, testé. */
+/** (T253) Taches de la demi-place : part du rayon et de l'opacité qu'elles gardent. */
+export const PLACE_TACHE = { rayon: 0.6, alpha: 0.7 };
 export type Tache = [number, number, number, string, number, number, number, number];
 export function tirerTaches(): Tache[] {
   const r = rng(4604), out: Tache[] = [];
   for (let i = 0; out.length < 2600 && i < 40000; i++) {
     const x = -WORLD.halfW + r() * WORLD.halfW * 2, y = -WORLD.halfH + r() * WORLD.halfH * 2, pl = r() < 0.4;
     if (!((dallage(x, y) || (pl && surfaceAt(x, y) === 'plaza')) && horsAnneaux(x, y, 2.0))) continue;
-    const rad = 0.12 + r() ** 2 * 0.45, dark = r() < 0.8;
-    out.push([x, y, rad, dark ? (r() < 0.5 ? '58,50,44' : '44,44,48') : '240,236,224', dark ? 0.08 + r() * 0.14 : 0.1 + r() * 0.1, r() * 7, 1 + Math.floor(r() * 3), i]);
+    // T253 : sur la demi-place, des taches plus petites et plus légères (× 0,6 et × 0,7) : isolées sur les grandes dalles
+    // pâles, celles d'un mètre se lisaient comme des défauts de l'image
+    const k = dallage(x, y) ? 1 : PLACE_TACHE.rayon, rad = (0.12 + r() ** 2 * 0.45) * k, dark = r() < 0.8, ka = k < 1 ? PLACE_TACHE.alpha : 1;
+    out.push([x, y, rad, dark ? (r() < 0.5 ? '58,50,44' : '44,44,48') : '240,236,224', (dark ? 0.08 + r() * 0.14 : 0.1 + r() * 0.1) * ka, r() * 7, 1 + Math.floor(r() * 3), i]);
   }
   return out;
 }

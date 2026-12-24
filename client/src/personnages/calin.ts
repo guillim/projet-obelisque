@@ -19,7 +19,7 @@ const LULL = CLIPS.torpeur;
 // le plus grand passe les deux bras par-dessus ; PRES : distance entre les centres (m) où les bras se ferment (en deçà) et restent ouverts (au-delà) ;
 // SERRE, BALANCE : petite pression et balancement lent pendant l'étreinte (rad),
 // la pression à partir de POSE secondes (le pas d'arrivée est posé).
-const HUG_UP = [B.spine_01, B.spine_02, B.spine_03, B.neck_01, B.head, B.clavicle_l, B.clavicle_r], HUG_RATE = 3, HUG_PENCHE = 0.13, PENCHE_MAX = 0.14, JEU = 0.015;
+const HUG_UP = [B.spine_01, B.spine_02, B.spine_03, B.neck_01, B.head, B.clavicle_l, B.clavicle_r], HUG_RATE = 2.8, HUG_PENCHE = 0.13, PENCHE_MAX = 0.14, JEU = 0.015;
 // LOIN : distance le long de l'axe (m) à partir de laquelle l'autre n'a pas pu venir à sa place (obstacle, retard) et où elle est tout à fait hors de
 // portée de corps droits : entre les deux, le penché et l'avancée du bassin retrouvent leurs plafonds de la première passe (0,3 rad, 7 cm)
 const LOIN = [0.36, 0.44, 0.3, 0.07];
@@ -136,6 +136,7 @@ export const calin: FabriqueCouche = k => {
   };
 
   return {
+    etat: [hugA, lullA, hugW, brasW, age, pres, role, rec, recT, recPf, gel, connu, mem, penP, avP, dec],
     gabarit(pf) { const G = gab(pf); return [...G.s0, ...G.s1, G.yT, G.xf, G.rT, G.tete.x, G.tete.y, G.tete.z, G.l.Lh, G.r.Lh]; },
     etapes: [
       { ordre: ORDRE.LISSAGE, run(c) {
