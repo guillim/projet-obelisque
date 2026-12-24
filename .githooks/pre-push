@@ -1,0 +1,3 @@
+#!/bin/sh
+# Garde du dépôt public avant le push (B374). S'active une fois : git config core.hooksPath .githooks
+exec node "$(git rev-parse --show-toplevel)/client/test/garde-public.mjs" --pre-push="$1"

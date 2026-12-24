@@ -33,6 +33,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T191 | **Rue Royale up to the Madeleine: finished look** (façades, church, ground, furniture, life of the street), on the zones of T190 | todo | — | After T190 is merged; budgets in `docs/domaines/zones.md` |
 | T192 | **Tuileries garden as the second zone** (owner, 24 Dec: "quand tu auras fini la rue royale, je pense que tu pourras faire le parc des Tuileries"), after T191 | todo | — | Entered on foot through the east gate. What the zones design must gain first (closure kind, on-foot flag, instanced trees, two zones in a chain) is listed in `docs/domaines/zones.md` |
 | T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (takes over B440) | blocked | builder (t194) | Tried and reverted (24 Dec): end behind the Saint-Honoré corner costs 13 % of passes (outer lane −8 %, inner −18 %), over the 5 % agreed; speed × 1.2 does not make it up. Owner to choose: keep today (cars shrink out at y = 302), take the loss, or 16 cars (lane ranks and old page/server compatibility to build). `docs/domaines/zones.md`, Limits |
+| T243 | **Test tools and public-repository guard** (backlog lot, owner, 24 Dec: "continue to do all the backlog"): B374, B206, B89, B132, B411 | doing | builder (t243) | Branch `t243-outils-essais` |
 
 ## Backlog (not ordered, not started)
 

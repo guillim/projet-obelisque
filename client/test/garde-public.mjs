@@ -5,6 +5,7 @@
 //   node test/garde-public.mjs [--racine=<dossier>] [--ref=<rév.>] [--depuis=<rév.> | --tout] [--historique]
 //   --tout : auteurs et messages de tous les commits de --ref ; --historique : en plus, le contenu de chaque fichier
 //   qu'un commit de --ref a porté un jour (lent : lit tout l'historique ; jamais lancé par docs.mjs ni en CI).
+//   --pre-push=<dépôt distant> : ce qu'un push va publier, lu sur l'entrée standard (crochet .githooks/pre-push, B374).
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -123,15 +124,21 @@ export function garde({ racine, depuis = null, ref = 'HEAD', exceptions = EXCEPT
     if (img) for (const sorte of metadonnees(img)) images.push({ fichier: f, sorte, ou: f });
   }
   const noms = suivis.filter(nomRisque).map(f => ({ fichier: f, sorte: 'nom à risque', ou: f }));
+  const { auteurs, messages, commits } = signatures(git, [depuis ? `${depuis}..${ref}` : ref]);
+  return { contenu: sauf(contenu), noms: sauf(noms), images: sauf(images), auteurs: sauf(auteurs), messages: sauf(messages), servies: [...servies], fichiers: suivis.length, octets, commits };
+}
+
+// auteurs et messages des commits que désignent ces révisions
+function signatures(git, revs) {
   const auteurs = [], messages = [];
-  const commits = git('log', '--format=%H%x00%ae%x00%ce%x00%B%x01', depuis ? `${depuis}..${ref}` : ref).split('\x01').map(c => c.replace(/^\s+/, '')).filter(Boolean);
+  const commits = git('log', '--format=%H%x00%ae%x00%ce%x00%B%x01', ...revs).split('\x01').map(c => c.replace(/^\s+/, '')).filter(Boolean);
   for (const c of commits) {
     const [sha, ae, ce, msg = ''] = c.split('\0'), court = sha.slice(0, 9);
     if (adressePerso(ae)) auteurs.push({ commit: sha, sorte: 'adresse d\'auteur', ou: court });
     if (adressePerso(ce)) auteurs.push({ commit: sha, sorte: 'adresse de committer', ou: court });
     for (const { sorte, i } of chercher(msg)) messages.push({ commit: sha, sorte, ou: `${court} (ligne ${ligne(msg, i)} du message)` });
   }
-  return { contenu: sauf(contenu), noms: sauf(noms), images: sauf(images), auteurs: sauf(auteurs), messages: sauf(messages), servies: [...servies], fichiers: suivis.length, octets, commits: commits.length };
+  return { auteurs, messages, commits: commits.length };
 }
 
 // Les deux commandes qui corrigent une adresse personnelle avant de pousser (elle ne s'efface plus d'un commit publié).
@@ -141,12 +148,13 @@ export const REMEDE = depuis => `à corriger AVANT de pousser (un commit publié
 
 // Contenu de tous les fichiers qu'un commit de `ref` a portés (hors images, vidéos et paquets encodés : pas de texte à y lire).
 // Rend { ou: 'chemin (objet abcdef1)', sorte } ; un même contenu n'est lu qu'une fois.
-export function historique({ racine, ref = 'HEAD' }) {
+export function historique({ racine, ref = 'HEAD', revs = [ref], images = false }) {
   const git = (a, o = {}) => execFileSync('git', a, { cwd: racine, maxBuffer: 1 << 30, ...o });
   const objets = new Map();
-  for (const l of git(['rev-list', '--objects', ref]).toString('utf8').split('\n')) { const s = l.indexOf(' '); if (s > 0 && !objets.has(l.slice(0, s))) objets.set(l.slice(0, s), l.slice(s + 1)); }
+  for (const l of git(['rev-list', '--objects', ...revs]).toString('utf8').split('\n')) { const s = l.indexOf(' '); if (s > 0 && !objets.has(l.slice(0, s))) objets.set(l.slice(0, s), l.slice(s + 1)); }
   const infos = git(['cat-file', '--batch-check'], { input: [...objets.keys()].join('\n') + '\n' }).toString('utf8').split('\n').map(l => l.split(' ')).filter(l => l[1] === 'blob');
-  const aLire = infos.filter(([sha]) => !/\.(jpe?g|png|webp|gif|mp4|webm|ktx2?)(\.txt)?$/i.test(objets.get(sha))), trouves = [];
+  const muet = f => /\.(jpe?g|png|webp|gif|mp4|webm|ktx2?)(\.txt)?$/i.test(f);
+  const aLire = infos.filter(([sha]) => !muet(objets.get(sha)) || (images && (IMAGE.test(objets.get(sha)) || IMAGE_B64.test(objets.get(sha))))), trouves = [];
   let octets = 0;
   for (let a = 0; a < aLire.length;) {
     let b = a, somme = 0;
@@ -156,6 +164,8 @@ export function historique({ racine, ref = 'HEAD' }) {
       const fin = sortie.indexOf(10, p), taille = +sortie.subarray(p, fin).toString().split(' ')[2], buf = sortie.subarray(fin + 1, fin + 1 + taille);
       p = fin + 2 + taille; octets += taille;
       const bin = buf.subarray(0, 8000).includes(0), t = buf.toString('latin1'), f = objets.get(aLire[k][0]);
+      const img = !images ? null : IMAGE.test(f) ? buf : IMAGE_B64.test(f) ? Buffer.from(t, 'base64') : null;
+      if (img) for (const sorte of metadonnees(img)) trouves.push({ fichier: f, sorte, ou: `${f} (objet ${aLire[k][0].slice(0, 9)})` });
       for (const { sorte, i } of chercher(t, bin)) trouves.push({ fichier: f, sorte, ou: `${f}${bin ? '' : ':' + ligne(t, i)} (objet ${aLire[k][0].slice(0, 9)})` });
       if (nomRisque(f)) trouves.push({ fichier: f, sorte: 'nom à risque', ou: `${f} (objet ${aLire[k][0].slice(0, 9)})` });
     }
@@ -164,10 +174,42 @@ export function historique({ racine, ref = 'HEAD' }) {
   return { trouves, objets: aLire.length, octets };
 }
 
+// Ce qu'un push va publier (B374) : `entree` est celle du crochet pre-push de Git, une ligne « réf locale, sha, réf distante, sha ».
+// Ne lit que les commits et les objets que le dépôt distant n'a pas encore (d'après ses branches de suivi et le sha qu'il annonce).
+export function avantPush({ racine, distant, entree, exceptions = EXCEPTIONS }) {
+  const git = (...a) => execFileSync('git', a, { cwd: racine, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'ignore'] });
+  const connu = s => { try { git('cat-file', '-e', `${s}^{commit}`); return true; } catch { return false; } };
+  const tetes = [], deja = [], etiquettes = [];
+  for (const l of entree.split('\n').filter(Boolean)) {
+    const [, local, , loin] = l.split(' ');
+    // suppression d'une branche : rien n'est publié
+    if (/^0+$/.test(local)) continue;
+    tetes.push(local);
+    if (!/^0+$/.test(loin) && connu(loin)) deja.push(loin);
+    if (git('cat-file', '-t', local).trim() === 'tag') etiquettes.push(local);
+  }
+  if (!tetes.length) return { trouves: [], commits: 0 };
+  const revs = [...tetes, '--not', `--remotes=${distant}`, ...deja];
+  const { auteurs, messages, commits } = signatures(git, revs);
+  const trouves = [...auteurs, ...messages, ...historique({ racine, revs, images: true }).trouves.filter(x => x.sorte !== 'nom à risque')];
+  // les noms se lisent dans les commits : un nom à risque donné à un contenu déjà publié ne fait aucun objet neuf
+  for (const f of new Set(git('log', '-m', '--diff-filter=ACRT', '--name-only', '--format=', '-z', ...revs).split('\0').map(f => f.replace(/^\n+/, '')).filter(Boolean))) if (nomRisque(f)) trouves.push({ fichier: f, sorte: 'nom à risque', ou: f });
+  for (const sha of etiquettes) for (const { sorte } of chercher(git('cat-file', 'tag', sha))) trouves.push({ commit: sha, sorte, ou: `étiquette ${sha.slice(0, 9)}` });
+  return { trouves: trouves.filter(x => !exceptions.some(e => e.sorte === x.sorte && (x.fichier ?? x.commit ?? '').startsWith(e.ou))), commits };
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const opt = Object.fromEntries(process.argv.slice(2).map(a => { const m = a.match(/^--([^=]+)(?:=(.*))?$/); return m ? [m[1], m[2] ?? true] : [a, true]; }));
   const racine = path.resolve(typeof opt.racine === 'string' ? opt.racine : path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'));
   const ref = typeof opt.ref === 'string' ? opt.ref : 'HEAD', t0 = Date.now();
+  if (opt['pre-push']) {
+    const p = avantPush({ racine, distant: String(opt['pre-push']), entree: fs.readFileSync(0, 'utf8') });
+    if (!p.trouves.length) process.exit(0);
+    console.error(`Envoi refusé : le dépôt est public, et ${p.trouves.length} donnée(s) à ne pas publier sont dans ce que tu pousses.`);
+    for (const x of p.trouves) console.error(`  ${x.ou} : ${x.sorte}`);
+    console.error('Retire-les des commits eux-mêmes (git commit --amend, ou git rebase) : effacer la ligne dans un commit suivant ne suffit pas.\nUne clé ou un jeton déjà sorti de ta machine se révoque. Faux positif : liste EXCEPTIONS de client/test/garde-public.mjs.');
+    process.exit(1);
+  }
   const g = garde({ racine, ref, depuis: opt.tout ? null : typeof opt.depuis === 'string' ? opt.depuis : `${ref}~1` });
   let n = 0;
   const dire = (titre, l) => { n += l.length; console.log(`${l.length ? 'ÉCHEC' : 'ok  '} ${titre}${l.length ? ' : ' + l.length : ''}`); for (const x of l) console.log(`  ${x.ou} : ${x.sorte}`); };
