@@ -4666,7 +4666,7 @@ Branche `t196-sortie-sans-attente` (depuis T195, `origin/main` fusionné après 
 - Gestes tirés au hasard : 520 par support dans l'essai. Sur 3 000 par support (une fois), scène et cube sans bond ; sur le toit, 2 sur 3 000 ressortent de 0,36 et 0,39 m : quelqu'un qui titube au sol contre une voiture arrêtée entre dans ses cercles puis en est chassé. La règle est celle du sol de `main` (`stepPeds` ignore les voitures pour qui titube), laissée telle quelle.
 - Les 26 mutations de la relecture sont toutes vues par un essai (elles étaient 20 à passer), comme celles des gardes ajoutés ici. Deux gardes ajoutés puis retirés : sans eux, mêmes résultats sur 3 000 gestes par support.
 - Le bouton PLAQUER et la batte disent vrai là-haut ; le message d'ami en ligne n'est plus envoyé d'un dessus (B492). Le cas du vendeur et du suiveur tous deux dans la porte du camion rejoint B493.
-- **Vérifications.** `check -- --fast` seulement, et de courts regards dans le jeu. Non faits : `regression`, `multi` (une version précédente de ce paragraphe citait deux passages de `multi` : à ne pas retenir), `ab`, `perf`, iPhone.
+- **Vérifications.** `check -- --fast` après fusion de `main` (T220, T223, T230) : vitest 1571/1572 (1 sauté), build 3 313 696 o, +9 543 contre `main` pour toute la tâche. Rien d'autre que de courts regards dans le jeu. Non faits : `regression`, `multi` (une version précédente de ce paragraphe citait deux passages de `multi` : à ne pas retenir), `ab`, `perf`, iPhone.
 
 ## T220 — changements de corps près de la caméra (24 déc., branche `t220-corps-proches`)
 

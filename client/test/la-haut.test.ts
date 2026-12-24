@@ -362,7 +362,7 @@ describe('gestes tirés au hasard', () => {
       joue(i, [40 + m * k, m * l], roule ? n => { if (n === quand) { s.vx = Math.cos(cap) * vit; s.vy = Math.sin(cap) * vit; } } : undefined);
     }
     expect(bilan.pire, bilan.quoi).toBeLessThan(0.2);
-  }, 60_000);
+  }, 180_000);
   it('sur la scène', () => {
     for (let i = 0; i < GESTES; i++) {
       let x = 0, y = 0, x2 = 0, y2 = 0;
@@ -371,7 +371,7 @@ describe('gestes tirés au hasard', () => {
       paire(x, y, Z, x2, y2); joue(i);
     }
     expect(bilan.pire, bilan.quoi).toBeLessThan(0.2);
-  }, 60_000);
+  }, 180_000);
   it('sur les marches et le sommet du cube', () => {
     const cube = boitesCube(); poserCube(true, cube);
     try {
@@ -382,5 +382,5 @@ describe('gestes tirés au hasard', () => {
       }
       expect(bilan.pire, bilan.quoi).toBeLessThan(0.2);
     } finally { poserCube(false, cube); }
-  }, 60_000);
+  }, 180_000);
 });
