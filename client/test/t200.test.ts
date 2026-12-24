@@ -1,8 +1,10 @@
 // T200 : le sol et la lumière de la place, lot du carnet. Un bloc par point (B395, B394, B294, B290, B297, B172 côté voitures).
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { groundAt } from '@shared/world';
-import { kerbGeometry, kerbMaterial, PLAQUE_BORD, PLAQUE_COTES, PLAQUE_JOINT, plaquesFonte } from '../src/marks';
+import { groundAt, surfaceAt } from '@shared/world';
+import { surAcces } from '@shared/looping';
+import { CROSSINGS, inPoly, kerbGeometry, kerbMaterial, PLAQUE_BORD, PLAQUE_COTES, PLAQUE_JOINT, plaquesFonte, surPassage } from '../src/marks';
+import { GOMME, MARGE, peintureGeometry, peintureMaterial, poserPeinture, rubansPeinture, tracesPneus } from '../src/decor/peinture';
 
 describe('B395 : autour d\'une plaque de fonte, le sol lui-même', () => {
   const g = kerbGeometry(), aK = g.getAttribute('aK'), pos = g.getAttribute('position'), plaques = plaquesFonte();
@@ -30,5 +32,52 @@ describe('B395 : autour d\'une plaque de fonte, le sol lui-même', () => {
     const sh = { uniforms: {} as Record<string, unknown>, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader };
     kerbMaterial(new THREE.DataTexture(new Uint8Array(4), 1, 1)).onBeforeCompile(sh as never, null as never);
     expect(sh.fragmentShader).toContain(`( ${PLAQUE_JOINT.toFixed(3)} - d ) / w`);
+  });
+});
+
+describe('B394 : traces de pneus dans le maillage de la peinture', () => {
+  const traces = tracesPneus(), peinture = rubansPeinture();
+  it('des paires de roues, à opacité discrète, qui naissent et meurent à zéro', () => {
+    expect(traces.length).toBeGreaterThanOrEqual(16); expect(traces.length % 2).toBe(0);
+    for (let i = 0; i < traces.length; i += 2) { const a = traces[i], b = traces[i + 1];
+      // deux roues parallèles à l'écart d'un essieu
+      for (let k = 0; k < a.pts.length; k++) expect(Math.hypot(a.pts[k][0] - b.pts[k][0], a.pts[k][1] - b.pts[k][1])).toBeCloseTo(2 * GOMME.voie, 1); }
+    for (const t of traces) { const g = t.gomme!; expect(g.length).toBe(t.pts.length); expect(g[0]).toBe(0); expect(g[g.length - 1]).toBe(0);
+      const m = Math.max(...g); expect(m).toBeGreaterThan(0.1); expect(m).toBeLessThanOrEqual(GOMME.alpha[1]);
+      expect(t.hi[0] - t.lo[0]).toBeCloseTo(2 * GOMME.demi, 6); expect(t.raye).toBe(false); }
+  });
+  it('jamais sur un passage, un dallage surélevé ou hors chaussée ; sur la demi-place, seulement l\'accès des loopings', () => {
+    let dalles = 0;
+    for (const t of traces) for (let k = 0; k + 1 < t.pts.length; k++) for (let f = 0; f <= 1; f += 0.125) {
+      const x = t.pts[k][0] + (t.pts[k + 1][0] - t.pts[k][0]) * f, y = t.pts[k][1] + (t.pts[k + 1][1] - t.pts[k][1]) * f, sf = surfaceAt(x, y);
+      if (surPassage(x, y) || groundAt(x, y) >= 0.02 || !(sf === 'road' || (sf === 'plaza' && surAcces(x, y)))) expect(`${x.toFixed(1)}, ${y.toFixed(1)} : ${sf}`).toBe('libre');
+      if (sf === 'plaza') dalles++; }
+    expect(dalles).toBeGreaterThan(0);
+  });
+  it('un freinage finit devant les bandes d\'un passage : 0,4 à 2,1 m avant, dans son sens', () => {
+    const route = traces.filter(t => surfaceAt(t.pts[0][0], t.pts[0][1]) === 'road'); expect(route.length).toBeGreaterThanOrEqual(8);
+    for (let i = 0; i < route.length; i += 2) { const a = route[i].pts, b = route[i + 1].pts, n = a.length;
+      // de la fin de chaque roue aux bandes, dans le sens de la marche : la plus proche des deux
+      const dx = a[n - 1][0] - a[n - 2][0], dy = a[n - 1][1] - a[n - 2][1], m = Math.hypot(dx, dy);
+      const devant = (q: number[]) => { for (let s = 0.05; s < 6; s += 0.05) if (CROSSINGS.some(p => inPoly(p, q[0] + dx / m * s, q[1] + dy / m * s))) return s; return 99; };
+      const d = Math.min(devant(a[n - 1]), devant(b[n - 1]));
+      expect(d).toBeGreaterThan(0.4); expect(d).toBeLessThan(2.1);
+      // la gomme fonce jusqu'à l'arrêt
+      const g = route[i].gomme!; expect(g[2]).toBeGreaterThan(g[1]); }
+  });
+  it('même maillage, même matériau : l\'opacité voyage dans la couleur du sommet et le fragment la garde', () => {
+    const g = peintureGeometry([...peinture, ...traces]), col = g.getAttribute('color'), seul = peintureGeometry(peinture);
+    expect(col.itemSize).toBe(4);
+    // la peinture reste pleine ; les traces sont les derniers sommets
+    for (let i = 0; i < seul.getAttribute('color').count; i++) if (col.getW(i) !== 1) expect(col.getW(i)).toBe(1);
+    let max = 0; for (let i = seul.getAttribute('color').count; i < col.count; i++) { max = Math.max(max, col.getW(i)); expect(col.getX(i)).toBeLessThan(0.03); }
+    expect(max).toBeGreaterThan(0.1); expect(max).toBeLessThanOrEqual(GOMME.alpha[1]);
+    // six triangles par trace, et une marge plus serrée que celle de la peinture
+    expect(g.getIndex()!.count - seul.getIndex()!.count).toBe(traces.length * 18); expect(GOMME.marge).toBeLessThan(MARGE / 2);
+    const scene = new THREE.Scene(), t = new THREE.DataTexture(new Uint8Array(4), 1, 1), mesh = poserPeinture(scene, t, t, t);
+    expect(scene.children.length).toBe(1); expect(mesh.geometry.getIndex()!.count).toBe(g.getIndex()!.count);
+    const sh = { uniforms: {} as Record<string, unknown>, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader };
+    peintureMaterial(t, t, t).onBeforeCompile(sh as never, null as never);
+    expect(sh.fragmentShader).toContain('diffuseColor.a *= cu * cv'); expect(sh.fragmentShader).not.toContain('diffuseColor.a = ');
   });
 });
