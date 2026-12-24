@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { banc, type Banc } from './banc-pose';
 import { chargerPaquet } from './main-tenue.test';
-import { GENRE_FOULE, GENRE_JOUEUR } from '../src/people';
+import { ACT_DUO_A, ACT_DUO_B, GENRE_FOULE, GENRE_JOUEUR } from '../src/people';
 import { CRANS, MARGE, SEUILS, VITESSE, cranDe, reglage, suivre, type Reglage } from '../src/personnages/charge';
 import { CORPS } from '../src/jeu/rang-joueurs';
 
@@ -115,11 +115,17 @@ describe('T184 : triangles et appels de dessin estimés, banc de pose avec le pa
     expect(loinDeMoi).toBeGreaterThan(8);
     b.P.look(1 + k0, pfF, 0x7040c0, GENRE_JOUEUR); pose(47); pose(47);
     expect(b.P.tris()[0]).toBe(2 * un);
-    // jeu/rendu.ts lève Pose.loin pour qui est pris dans un geste ; à portée du niveau détaillé (13 m de la caméra)
-    const geste = (k: number) => k === k0 ? { x: 11, y: 3, loin: false, act: 0, actT: 0.1 } : {};
-    pose(47, geste);
-    expect(b.P.tris()[0]).toBe(un + unF); expect(b.P.drawn()).toBe(48);
-    expect((readFileSync(new URL('../src/jeu/rendu.ts', import.meta.url), 'utf8') as string)).toContain('q.loin = rv.loin && !pris');
+    // le rang le tient loin (image() pose Pose.loin, comme jeu/rendu.ts) : sans geste il reste simplifié, à 11 m de la caméra
+    const pres = { x: 11, y: 3 }, ici = (o: object) => (k: number) => k === k0 ? { ...pres, ...o } : {};
+    pose(47, ici({})); pose(47, ici({}));
+    expect(b.P.tris()[0]).toBe(2 * un);
+    // T211 : prise à deux (duoPose ne pose que le geste), coup, câlin, bercement : le corps détaillé malgré le rang
+    for (const o of [{ act: ACT_DUO_B, actT: 1, ax: 11, ay: 3, ah: 0 }, { act: ACT_DUO_A, actT: 1, ax: 11, ay: 3, ah: 0 }, { act: 0, actT: 0.1 }, { hug: true }, { lull: true }]) {
+      pose(47, ici(o)); pose(47, ici(o));
+      expect(b.P.tris()[0], JSON.stringify(o)).toBe(un + unF); expect(b.P.drawn()).toBe(48);
+      pose(47, ici({})); pose(47, ici({}));
+      expect(b.P.tris()[0]).toBe(2 * un);
+    }
     b.P.look(1 + k0, pfH, 0x7040c0, GENRE_JOUEUR);
     // 47 personnes des foules (concert : 24 places) autour de moi : charge nulle, corps d'aujourd'hui
     for (let i = 1; i < N; i++) b.P.look(i, pfH, 0x7040c0, GENRE_FOULE);

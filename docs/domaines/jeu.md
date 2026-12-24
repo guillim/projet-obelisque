@@ -112,7 +112,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 - `jeu/voisinage.ts` (T201: solids and people around me, listed once a frame, for the selfie camera)
 - `jeu/telephone.ts` (T125: which pedestrians look at their phone this frame, and what `crepes.ts` draws in each hand; hook `__game.tels`) Checked by `telephone-jeu.test.ts` (`personnages.md`).
 - `jeu/reseau.ts` (remote players sampled, remote-held cars, `simulated`)
-- `jeu/rang-joueurs.ts` (T180: with many players, detailed bodies and name labels go to the nearest)
+- `jeu/rang-joueurs.ts` (T180: with many players, detailed bodies and name labels go to the nearest) and `jeu/etiquette.ts` (T211: the name label, made when first shown, freed on leave)
 - `jeu/foule.ts` (concert and ambient crowd pushing, spectator promotion)
 - `jeu/explosions.ts` (car-to-car crashes, obstacles, bat hits, see `voitures.md`)
 - `jeu/looping.ts` (the loop, see `voitures.md`), `jeu/actions/frein.ts` (handbrake button, same)

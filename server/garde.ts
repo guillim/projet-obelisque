@@ -4,9 +4,11 @@ import type { Socket } from 'node:net';
 import { hoteLocal, MAX_PLAYERS, PAGE_HOTE } from '../shared/proto';
 
 const n = (nom: string, defaut: number) => Number(process.env[nom] ?? defaut);
+const places = n('LIMITE_JOUEURS', MAX_PLAYERS);
 export const LIMITES = {
   // joueurs en tout (une seule salle, T180) ; connexions ouvertes en tout, `hello` dit ou non
-  joueurs: n('LIMITE_JOUEURS', MAX_PLAYERS), prises: 128,
+  // jamais plus de MAX_PLAYERS (les points d'apparition), réglage illisible compris
+  joueurs: Number.isFinite(places) ? Math.min(places, MAX_PLAYERS) : MAX_PLAYERS, prises: 128,
   // par adresse : tous les joueurs peuvent être sur un même Wi-Fi ou derrière l'adresse partagée d'un opérateur mobile ; les
   // connexions d'une adresse restent bornées, il en reste toujours autant qu'il y a de places aux autres
   parAdresse: n('LIMITE_PAR_ADRESSE', MAX_PLAYERS), prisesParAdresse: n('LIMITE_PRISES_PAR_ADRESSE', 72),
