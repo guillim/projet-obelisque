@@ -8,7 +8,7 @@ import { VENDOR } from '@shared/camion';
 import { makeTraffic, stepTraffic } from '@shared/traffic';
 import { makeProps } from '@shared/world';
 import { BAS, HAUTS } from '../src/personnages/tenues';
-import { AMBIANCE, MODELES, PLACES, basPlace, coiffurePlace, hautPlace, placeDe, sosieFile } from '../src/personnages/sosies';
+import { AMBIANCE, MODELES, PLACES, basPlace, coiffurePlace, hautPlace, placeDe, sosieFile, sosieGroupe } from '../src/personnages/sosies';
 import { banc } from './banc-pose';
 import { chargerPaquet } from './main-tenue.test';
 import { fichierPaquet } from './paquet-commite';
@@ -35,9 +35,9 @@ function jouer(graine: number, sec: number, veto: boolean, comptees: Int16Array[
     // le bilan à mi-course est celui d'une simulation arrêtée là
     if (mi && n === Math.round(mi.sec / DT)) mi.bilan = B.map(b => ({ ...b }));
     stepTraffic(ai, [], DT, peds.slice(0, A).map(p => p.st), true);
-    go.fill(null); pris.length = 0; for (const k of [VENDOR, ...crepes.line]) pris.push(PLACES[k] % MODELES);
-    stepCrepes(crepes, peds, A, go, null, DT, i => veto && crepes.line.indexOf(i) < 0 && sosieFile(PLACES[i] % MODELES, pris));
-    stepGoals(goals, peds, A, go, ai.map(c => ({ x: c.st.x, y: c.st.y, v: Math.hypot(c.st.vx, c.st.vy) })), DT, i => crepes.arr[i] >= 0);
+    go.fill(null); pris.length = 0; for (const k of [VENDOR, ...crepes.line]) pris.push(PLACES[k] % MODELES); for (let k = 0; k < A; k++) if (crepes.line.includes(peds[k].lead)) pris.push(PLACES[k] % MODELES);
+    stepCrepes(crepes, peds, A, go, null, DT, i => veto && crepes.line.indexOf(i) < 0 && sosieGroupe(peds, i, j => PLACES[j] % MODELES, pris), props);
+    stepGoals(goals, peds, A, go, ai.map(c => ({ x: c.st.x, y: c.st.y, v: Math.hypot(c.st.vx, c.st.vy) })), DT, i => crepes.arr[i] >= 0, props);
     stepPeds(peds, [], DT, go, props, A, ai.map(c => c.st));
     const la = crepes.line.filter(k => crepes.arr[k] >= 0 && crepes.arr[k] <= crepes.clock);
     comptees.forEach((pl, c) => { let f = 0; for (let a = 0; a < la.length; a++) for (let b = a + 1; b < la.length; b++) if (pl[la[a]] % MODELES === pl[la[b]] % MODELES) f++;
@@ -150,8 +150,8 @@ describe('T171 (B181) : la garde-robe des promeneurs', () => {
       T[0] += ap.pres; T[1] += ap.modele; T[2] += ap.cheveux; T[3] += av.modele; T[4] += av.cheveux; T[5] += ap.groupe; T[6] = Math.max(T[6], ap.longue); T[7] = Math.max(T[7], av.longue); }
     if (MESURE) console.log(`paires à moins de 2 m : ${T[0]} ; même modèle ${T[3]} avant, ${T[1]} après ; même modèle et coiffure ${T[4]} avant, ${T[2]} après ; plus longue paire ${T[7]} s avant, ${T[6]} s après`);
     expect(T[0]).toBeGreaterThan(10000); expect(T[5]).toBe(0);
-    // l'ancienne règle, rejouée sur les mêmes échantillons : plus de 2 % des paires proches sont de même modèle
-    expect(T[3]).toBeGreaterThan(T[0] * 0.02);
+    // l'ancienne règle, rejouée sur les mêmes échantillons : 1,9 % des paires proches sont de même modèle (T242 : 2 299 sur 123 351)
+    expect(T[3]).toBeGreaterThan(T[0] * 0.015);
     expect(T[1]).toBeLessThan(T[3] * 0.35); expect(T[2]).toBeLessThan(T[4] * 0.25); expect(T[6]).toBeLessThan(T[7]);
   });
   it('file du camion, 3 × 900 s : avec la règle, jamais deux personnes de même modèle au comptoir ; sans elle, si', () => {
@@ -171,6 +171,6 @@ describe('T171 (B181) : la garde-robe des promeneurs', () => {
     // une seule ligne habille un promeneur, pour les trois niveaux (ajouter), et elle lit pl[i] ; cible aussi
     expect(src.match(/hautPlace\(pl\[i\], m\.joueur\), b = basPlace\(pl\[i\]\), v = m\.vari!, q = variante\(pl\[i\]/g)?.length).toBe(1);
     expect(src).toMatch(/parRang\[pl\[i\] % nbModeles\]/); expect(src).not.toMatch(/parRang\[i % nbModeles\]/);
-    expect(jeu).toMatch(/people\.places\(PLACES\)/); expect(jeu).toMatch(/sosieFile\(people\.silhouette\(SLOT_PED \+ i\), corpsFile\)/);
+    expect(jeu).toMatch(/people\.places\(PLACES\)/); expect(jeu).toMatch(/sosieGroupe\(peds, i, j => people\.silhouette\(SLOT_PED \+ j\), corpsFile\)/);
   });
 });

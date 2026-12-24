@@ -296,7 +296,7 @@ function longue(graine: number, escalade: boolean) {
 // du camion à crêpes (un promeneur n'y entre plus à pied), et qui piétine dans sa zone change de destination ou rejoint son meneur (B319).
 // T202 : relevées exprès, deux lancers identiques : retenu au bord d'une zone, on n'y marche plus sur place.
 // Seconde passe de T202, deux lancers identiques : freinage avant le bord d'une zone, suiveur à l'allure de son meneur.
-const TRACES = ['36aa7750', '4120e9ea', '3221d1b1'];
+const TRACES = ['21d67769', '9e14e7ab', 'eb147593'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
     const a = longue(graine, true);

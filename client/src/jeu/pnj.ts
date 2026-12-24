@@ -9,14 +9,14 @@ import { flying } from '@shared/balloon';
 import { stepGoals } from '@shared/but';
 import { seFraie, stepCrepes } from '@shared/crepes';
 import { VENDOR, COUNTER } from '@shared/camion';
-import { sosieFile } from '../personnages/sosies';
+import { sosieGroupe } from '../personnages/sosies';
 import { ACT_TAKE } from '../people';
 import { npcAim, reachable } from '@shared/cibles';
 import { memeNiveau } from '@shared/punch';
 import { niveauDistant } from './escalade';
 import { ding, whoosh } from '../audio';
 import { net, sendGuard, sendState } from '../net';
-import { ai, cands, cars, crepes, DT, goals, meBody, minds, movers, PED_AMB, PED_N, pedGo, peds, pedSt, people, shown, SLOT_ME, SLOT_PED, spontRng, walker, pedVus } from './monde';
+import { ai, cands, cars, crepes, DT, goals, meBody, minds, movers, PED_AMB, PED_N, pedGo, peds, pedSt, people, shown, SLOT_ME, SLOT_PED, spontRng, walker, world, pedVus } from './monde';
 import { mode, myState } from './voiture';
 import { dropFriend, leadOf, onHug, ridOfKey } from './calins';
 import { bodyOf, bouscule, hitAct, hugLulled, hugOfKey, K_ME, kickBy, pickKick, pickPunch, remoteShielded, setAct, strike, enLAir, deLoin, sonDe } from './coups';
@@ -95,8 +95,9 @@ export function stepNpcs(): void {
   // Pas de sosie dans la file (T171, B181) : n'est pas attiré celui dont le corps y est déjà, ni celui qui porte le mien quand j'y
   // suis ou m'en approche à pied, ni celui qui a le corps du vendeur ; ceux qui y sont déjà restent. Un ami (T22) suit, il ne fait pas la queue.
   corpsFile.length = 0; corpsFile.push(people.silhouette(SLOT_PED + VENDOR)); for (const k of crepes.line) corpsFile.push(people.silhouette(k === PED_AMB ? SLOT_ME : SLOT_PED + k));
+  for (let i = 0; i < PED_AMB; i++) if (peds[i].lead >= 0 && crepes.line.indexOf(peds[i].lead) >= 0) corpsFile.push(people.silhouette(SLOT_PED + i));   // un meneur y vient avec les siens (T242)
   if (mode === 'foot' && crepes.line.indexOf(PED_AMB) < 0 && hypot(walker.x - COUNTER.x, walker.y - COUNTER.y) < FILE_MOI) corpsFile.push(people.silhouette(SLOT_ME));
-  if (stepCrepes(crepes, peds, pedVus, pedGo, mode === 'foot' && meBody.down <= 0 && !flying(meBody.fly) ? walker : null, DT, i => minds[i].fr > 0 || (crepes.line.indexOf(i) < 0 && sosieFile(people.silhouette(SLOT_PED + i), corpsFile)))) ding();
+  if (stepCrepes(crepes, peds, pedVus, pedGo, mode === 'foot' && meBody.down <= 0 && !flying(meBody.fly) ? walker : null, DT, i => minds[i].fr > 0 || (crepes.line.indexOf(i) < 0 && sosieGroupe(peds, i, j => people.silhouette(SLOT_PED + j), corpsFile)), world.props)) ding();
   if (crepes.pousse >= 0 && npcReady(K_ME)) { seFraie(crepes); bouscule(crepes.px, crepes.py); }   // dans le passage de qui sort du camion (B493)
   // Buts des promeneurs seuls (T51, après la file du camion : elle a la priorité et les prend avant) : traversée au passage quand aucune voiture n'approche, regard sur un monument ou le concert
   let nm = 0;
@@ -104,5 +105,5 @@ export function stepNpcs(): void {
   for (const c of cars) addMover(c.s.x, c.s.y, c.s.vx, c.s.vy);
   for (const a of ai) addMover(a.st.x, a.st.y, a.st.vx, a.st.vy);
   movers.length = nm;
-  if (!enNoel()) stepGoals(goals, peds, pedVus, pedGo, movers, DT, i => minds[i].fr > 0 || crepes.arr[i] >= 0);
+  if (!enNoel()) stepGoals(goals, peds, pedVus, pedGo, movers, DT, i => minds[i].fr > 0 || crepes.arr[i] >= 0, world.props);
 }

@@ -135,9 +135,9 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // Seconde passe de T202 : relevées une fois à la fin, deux lancers identiques : on freine avant le bord au lieu de s'y arrêter net, un
 // suiveur à sa place marche à l'allure de son meneur, et qui attend dans le camion se range contre la paroi.
 const S = 100, GOLD: Record<number, string[]> = {
-  0: ['a8a0a61a', '899913d8', 'a8400366', '0f386b6d', '711500a7', '388fdaaf', 'd99d05c2', '3242a431', '5f1b17e7', '3d21ebc0'],
-  1: ['08e30a50', '77d7d9c8', '201201ad', 'a1473853', '01578886', 'ff9d6584', 'acd2b337', '1ab26952', 'bad65472', '01f24836'],
-  2: ['d10beb5c', 'dfec2fe3', 'a96dafae', 'abda38ca', '4126ae86', '50f8d98e', '2244c216', '56d2e9ac', 'd3caa11d', '16adec75'],
+  0: ['2b5a441c', '52f5826f', 'aad3813f', 'f817e58c', '2b5d2257', '12787035', 'ce4b5c8d', '53a3b306', '194d9c33', '12bb8976'],
+  1: ['0ae16bbb', '4b61da0a', 'cf441973', '1eda926c', '7482a2e9', 'a8b8df67', '66b671e2', 'c4f899a0', 'd3a14ca9', 'cd7db35e'],
+  2: ['80b4e7e5', '4c72f55f', '66726db0', 'e0ac3f51', '038d3ad9', 'd9be7c72', 'c42d23d4', '7e6d64f2', '993575af', '08c73c6f'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

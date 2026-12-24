@@ -29,7 +29,7 @@ export const coiffurePlace = (p: number, nv: number, joueur: boolean, origine: b
 /** Place de chacun des 36 promeneurs d'ambiance (rang → place) : une permutation, écrite par `SOSIES=1 npx vitest run
  *  test/sosies.test.ts`, qui simule les vrais promeneurs, mesure qui se tient près de qui et cherche la répartition où ceux qui se
  *  côtoient se ressemblent le moins, sans modèle de joueur pour le vendeur ni la file du départ. À refaire quand makePeds, les zones ou les buts changent (le test échoue alors). */
-export const PLACES = Int16Array.of(1, 8, 17, 13, 23, 5, 9, 27, 2, 11, 12, 33, 18, 20, 14, 24, 6, 35, 22, 30, 21, 7, 34, 25, 16, 28, 31, 10, 32, 29, 26, 15, 3, 19, 0, 4);
+export const PLACES = Int16Array.of(10, 19, 11, 8, 4, 6, 29, 32, 27, 31, 34, 15, 12, 25, 7, 13, 2, 21, 23, 0, 17, 33, 16, 24, 28, 18, 22, 14, 30, 26, 5, 35, 1, 3, 20, 9);
 
 /** Place du promeneur de rang i ; au-delà de la table (réserves du concert, ou plus de promeneurs qu'elle n'en compte) : son rang. */
 export const placeDe = (i: number): number => i < PLACES.length ? PLACES[i] : i;
@@ -39,5 +39,10 @@ export const placeDe = (i: number): number => i < PLACES.length ? PLACES[i] : i;
  *  corps : cinq avec le paquet, moi compris. */
 export function sosieFile(corps: number, pris: ArrayLike<number>): boolean {
   for (let k = 0; k < pris.length; k++) if (pris[k] === corps) return true;
+  return false;
+}
+/** La même question pour qui est appelé avec les siens (T242) : i, puis les suiveurs dont il est le meneur (les deux rangs suivants au plus). */
+export function sosieGroupe(peds: readonly { lead: number }[], i: number, corps: (i: number) => number, pris: ArrayLike<number>): boolean {
+  for (let j = i; j <= i + 2 && j < AMBIANCE; j++) if ((j === i || peds[j].lead === i) && sosieFile(corps(j), pris)) return true;
   return false;
 }
