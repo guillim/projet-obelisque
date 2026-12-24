@@ -9,7 +9,7 @@ import { aoSol } from '../contact';
 import { OMBRE_CUITE, OMBRE_FONCE, OMBRE_SOL, ombreUniquePars, SOL_REFLET, SOL_SOLEIL } from '../soleil';
 import { kerbGeometry, kerbMaterial, raisedTops } from '../marks';
 import { lam } from './outils';
-import { peintureGeometry, peintureMaterial, rubansPeinture } from './peinture';
+import { poserPeinture } from './peinture';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { trenchHole } from '../temporaire';
 import type { Decor } from './contexte';
@@ -144,10 +144,8 @@ export function sols(d: Decor): void {
   OMBRE_CUITE.value = gt.map;
   const bordure = aoSol(kerbMaterial(gt.map), 0.3); bordure.name = 'bordure';
   add(kerbGeometry(), bordure).receiveShadow = true;
-  // (T163) peinture routière par-dessus le sol : un maillage fondu, dessiné avant tout autre transparent (les taches d'ombre
-  // la foncent comme le sol), dans la scène dès le chargement
-  const peinture = new THREE.Mesh(peintureGeometry(rubansPeinture()), peintureMaterial(gt.map, gt.mask, detail));
-  peinture.name = 't163-peinture'; peinture.material.name = 'peinture'; peinture.renderOrder = -5; peinture.receiveShadow = true; scene.add(peinture);
+  // (T163) peinture routière par-dessus le sol, dans la scène dès le chargement
+  (poserPeinture(scene, gt.map, gt.mask, detail).material as THREE.Material).name = 'peinture';
   // Sol lointain : dodécagone de 580 m (l'horizon de la ville, anneau à 560 m, se pose sur son bord). T38 : il couvrait le
   // fleuve ; il est maintenant coupé en deux le long des berges (calotte nord avec la place, calotte sud) et la Seine coule entre.
   const farRing = Array.from({ length: 12 }, (_, k) => new THREE.Vector2(580 * Math.cos(k * Math.PI / 6), 580 * Math.sin(k * Math.PI / 6)));

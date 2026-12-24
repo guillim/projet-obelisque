@@ -37,6 +37,8 @@ import { dedans, passageCam } from './passage';
 import { enNoel, majNoel } from '../decor/noel';
 import { poseGlisse, poseScooter, renderNoel, vueS } from './noel';
 import { vueTir } from './biathlon';
+import { hypot } from '@shared/maths';
+import { ENFOUI, fonduPersonne } from '../zones/recul';
 
 let walkPhase = 0;
 const tmp = new THREE.Vector3();
@@ -118,8 +120,10 @@ function renderRemotes(dt: number): void {
       const speed = dt > 0 ? Math.min(9, Math.hypot(r.x - rv.x, r.y - rv.y) / dt) : 0;
       rv.phase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
       const ac = acts.get(r.id), an = ac ? actOf(ac[0], ac[1]) : null; if (ac && !an) acts.delete(r.id);
+      // T184 : un joueur dans un geste (le sien ou celui qu'il reçoit), un câlin ou bercé garde le détail quel que soit son rang
+      const pris = an !== null || (posing.get(r.id) ?? 0) > nowMs || (hugged.get(r.id) ?? 0) > nowMs;
       const reel = an !== null && reeling(an.act);                             // repoussé par un coup : petits pas en arrière
-      people.pose(rv.slot, poseEmote(r.id, rv.slot, poseBatte(r.id, duoPose(keyOfRemote(r.id), { loin: rv.loin, sobre: true, cle: r.id, heure: concertClock(), x: r.x, y: r.y, h: faceHug(r.id, r.h, r.x, r.y), phase: rv.phase, speed: r.tilt > 0 || (r.bh === 1 && r.fy > 0.05) ? 0 : reel ? Math.min(speed, 1.7) : speed, lift: r.z + r.fy, grimpe: vueDe(grimpeDistante(r.id)), hang: r.bh, tilt: r.tilt, avant: coteVu(rv.chute, r.x, r.y, r.h, r.tilt, nowMs / 1000) === 1, hug: (posing.get(r.id) ?? 0) > nowMs, avec: hugSlot(r.id), lull: (hugged.get(r.id) ?? 0) > nowMs, act: an?.act, actT: an?.actT }))), nowMs / 1000);
+      people.pose(rv.slot, poseEmote(r.id, rv.slot, poseBatte(r.id, duoPose(keyOfRemote(r.id), { loin: rv.loin && !pris, sobre: true, cle: r.id, heure: concertClock(), x: r.x, y: r.y, h: faceHug(r.id, r.h, r.x, r.y), phase: rv.phase, speed: r.tilt > 0 || (r.bh === 1 && r.fy > 0.05) ? 0 : reel ? Math.min(speed, 1.7) : speed, lift: r.z + r.fy, grimpe: vueDe(grimpeDistante(r.id)), hang: r.bh, tilt: r.tilt, avant: coteVu(rv.chute, r.x, r.y, r.h, r.tilt, nowMs / 1000) === 1, hug: (posing.get(r.id) ?? 0) > nowMs, avec: hugSlot(r.id), lull: (hugged.get(r.id) ?? 0) > nowMs, act: an?.act, actT: an?.actT }))), nowMs / 1000);
     } else people.hide(rv.slot);
     rv.x = r.x; rv.y = r.y;
     rv.label.visible = rv.nom;
@@ -205,7 +209,8 @@ export function render(alpha: number, dt: number): void {
   // B313 : le client au comptoir tend la main vers la crêpe qu'on lui offre
   const pren = preneur(crepes, peds, mode === 'foot' ? walker : null);
   for (let i = 0; i < PED_N; i++) {
-    const p = peds[i]; if (!shown(i)) { people.hide(SLOT_PED + i); continue; }
+    // T193 : vu d'une zone, le promeneur trop loin pour être lu s'enfonce puis n'est plus dessiné (zones/recul.ts)
+    const p = peds[i], kl = shown(i) ? fonduPersonne(hypot(p.st.x - camera.position.x, p.st.y + camera.position.z)) : 0; if (kl <= 0) { people.hide(SLOT_PED + i); continue; }
     const an = pedAct[i] >= 0 ? actOf(pedAct[i], pedActT[i]) : null; if (!an) pedAct[i] = -1;
     // file du camion (T26) : ceux qui attendent et le vendeur forment un groupe dont seuls les plus proches sont détaillés (people.ts, CROWD_NEAR)
     const queued = i === VENDOR || (crepes.arr[i] >= 0 && crepes.line.includes(i));
@@ -213,7 +218,7 @@ export function render(alpha: number, dt: number): void {
     // T73 : petit groupe arrêté qui bavarde (comportements/groupe.ts) : chacun parle à son tour, mains qui bougent ; les autres écoutent dans leur maintien
     const L = p.grp >= 0 ? peds[p.grp] : null, parle = !!L && L.wait > 0 && L.amp < 0.05 && p.amp < 0.05 && Math.floor(nowMs / 4200 + p.grp) % gTaille[p.grp] === gRang[i];
     const tel = enNoel() ? undefined : telPed(i, !!an || parle, nowMs);
-    people.pose(SLOT_PED + i, poseEmote(PEDK(i), SLOT_PED + i, poseGlisse(i, duoPose(i, { tel, x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp, lift: p.z + p.fly.alt - perche(grimpeurs.g[i], p.fly), floor: truckFloor(p.st.x, p.st.y) + perche(grimpeurs.g[i], p.fly), grimpe: vueDe(grimpeurs.g[i]), pente: penteDe(grimpeurs.g[i], p.fly, p.st.x, p.st.y), elan: elanDe(grimpeurs.g[i]), hang: holding(p.fly) ? 1 : 0, tilt: p.tilt, avant: p.av === 1, hug: (posing.get(PEDK(i)) ?? 0) > nowMs, avec: hugSlot(PEDK(i)), lull: p.lull > 0, act: an?.act, actT: an?.actT, angry: angry(minds[i]), smile: (minds[i].fr > 0 || sf === 2 || hd !== 0) && !angry(minds[i]), crowd: queued, hold: crepes.hold[i] > 0, sert: i === pren || (i === VENDOR && serviceTendu(crepes) > 0), selfie: sf, huddle: hd, parle }))), nowMs / 1000);
+    people.pose(SLOT_PED + i, poseEmote(PEDK(i), SLOT_PED + i, poseGlisse(i, duoPose(i, { tel, x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp, lift: p.z + p.fly.alt - perche(grimpeurs.g[i], p.fly), floor: truckFloor(p.st.x, p.st.y) + perche(grimpeurs.g[i], p.fly) - (1 - kl) * ENFOUI, grimpe: vueDe(grimpeurs.g[i]), pente: penteDe(grimpeurs.g[i], p.fly, p.st.x, p.st.y), elan: elanDe(grimpeurs.g[i]), hang: holding(p.fly) ? 1 : 0, tilt: p.tilt, avant: p.av === 1, hug: (posing.get(PEDK(i)) ?? 0) > nowMs, avec: hugSlot(PEDK(i)), lull: p.lull > 0, act: an?.act, actT: an?.actT, angry: angry(minds[i]), smile: (minds[i].fr > 0 || sf === 2 || hd !== 0) && !angry(minds[i]), crowd: queued, hold: crepes.hold[i] > 0, sert: i === pren || (i === VENDOR && serviceTendu(crepes) > 0), selfie: sf, huddle: hd, parle }))), nowMs / 1000);
   }
   if (mode === 'car') { if (enNoel()) poseScooter(vueS.x, vueS.y, vueS.h, cars[driving].roll); else people.hide(SLOT_ME); }
   renderRemotes(dt); renderHearts(); renderBalloons(alpha); coins.update(nowMs / 1000);

@@ -15,6 +15,7 @@ import { mparts, MAT, type MP } from './ornements';
 import { TOILE, toileDeFond } from './concert-fond';
 import { GENRE_FOULE, LOOP_SING, type CrowdMesh, type People } from './people';
 import { placeARendre } from './finesse';
+import { ENFOUI, fonduPersonne } from './zones/recul';
 
 export const SINGER_PF = 9;                                // profil de la chanteuse (cheveux courts roux), haut rouge sombre
 export const SINGER_SHIRT = 0x7a1f2b;
@@ -241,8 +242,10 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       // public aussi. D'abord les gens hors de l'image, puis le plus loin ; dans l'image à moins de PRES_SUR m, en dernier recours.
       // Quand le téléphone peine, un changement de corps visible est le moindre mal : sans cela le garde-fou ne soulage rien là
       // où le coût est le plus fort (caméra dans le public, tout le monde à moins de 6 m).
+      // T184 : place pleine de joueurs et de promeneurs, les gens des foules cèdent leurs places de la même façon (charge.ts)
+      const libres = Math.min(quota, people.charge().places);
       let occ = 0; for (let k = 0; k < nNear; k++) if (near[k] >= 0) occ++;
-      if (occ > quota && ++images >= QUOTA_IMAGES) {
+      if (occ > libres && ++images >= QUOTA_IMAGES) {
         images = 0;
         for (let j = 0; j < nNear; j++) { const i = near[j]; dk[j] = i < 0 ? -1 : dist[i]; vk[j] = i >= 0 && vu(i, VU_IMAGE) ? 1 : 0; }
         const k = placeARendre(dk, vk, PRES_SUR); if (k >= 0) { depuis[near[k]] = img; lacher(k); occ--; }
@@ -263,8 +266,8 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
         const i = cand[c]; if (!pret(i) && sans >= NEAR_CONCERT) continue;
         const tot = !revient[i] && img - depuis[i] < TENUE_MIN;
         // qui vient de céder sa place ne reprend pas une place libre avant TENUE_MIN images, sauf à moins de ECHANGE_TOT m de la caméra
-        if (tot && dist[i] >= ECHANGE_TOT && occ < quota) continue;
-        let k = occ < quota ? near.indexOf(-1) : -1;
+        if (tot && dist[i] >= ECHANGE_TOT && occ < libres) continue;
+        let k = occ < libres ? near.indexOf(-1) : -1;
         if (k < 0) {
           // plus de place : le plus éloigné des occupants la cède à qui est plus près de PRES_ECHANGE m au moins
           let df = dist[i];
@@ -303,11 +306,14 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           // tri par personne (sphère de 1 m autour du buste) : ceux hors du champ ne coûtent aucun triangle
           const x = specX(crowd, i), y = specY(crowd, i); one.center.set(x, gh[i] + 0.9, -y);
           if (!frustum.intersectsSphere(one)) continue;
-          if (amb && silhouette[i]) { mesh.loin(crowd.pf[i], x, y, crowd.loop[i] === 5 ? groundAt(x, y) : gh[i], crowd.h[i], crowd.loop[i] === 5 ? foulee(i) : -1, tn.t, i * TENUE); continue; }
+          // T193 : vue d'une zone, la personne trop loin pour être lue s'enfonce puis n'est plus dessinée (zones/recul.ts)
+          const kl = fonduPersonne(dist[i]); if (kl <= 0) continue;
+          const bas = (1 - kl) * ENFOUI;
+          if (amb && silhouette[i]) { mesh.loin(crowd.pf[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], crowd.loop[i] === 5 ? foulee(i) : -1, tn.t, i * TENUE); continue; }
           const TD = amb ? AMB_TIER : TIER_D, d = dist[i], b0 = TD[0] + (tier[i] === 0 ? 0.5 : -0.5), b1 = TD[1] + (tier[i] <= 1 ? 0.5 : -0.5);
           tier[i] = d < b0 ? 0 : d < b1 ? 1 : 2;
-          if (amb) mesh.add(crowd.pf[i], tier[i], x, y, crowd.loop[i] === 5 ? groundAt(x, y) : gh[i], crowd.h[i], crowd.loop[i], crowd.loop[i] === 5 ? foulee(i) : crowd.ph[i], tn.t, i * TENUE, tier[i] < 2);
-          else mesh.add(crowd.pf[i], tier[i], x, y, gh[i], crowd.h[i], crowd.loop[i], crowd.loop[i] < LOOPS ? loopPhase(crowd, i, t) : crowd.loop[i] === 5 ? humeur(crowd).ph[i] : frac(t / 6.5 + crowd.ph[i]), tn.t, i * TENUE);
+          if (amb) mesh.add(crowd.pf[i], tier[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], crowd.loop[i], crowd.loop[i] === 5 ? foulee(i) : crowd.ph[i], tn.t, i * TENUE, tier[i] < 2);
+          else mesh.add(crowd.pf[i], tier[i], x, y, gh[i] - bas, crowd.h[i], crowd.loop[i], crowd.loop[i] < LOOPS ? loopPhase(crowd, i, t) : crowd.loop[i] === 5 ? humeur(crowd).ph[i] : frac(t / 6.5 + crowd.ph[i]), tn.t, i * TENUE);
         }
       }
       mesh.end(visible || n0 < crowd.n);

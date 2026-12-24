@@ -1,8 +1,8 @@
 # Domain: zones beyond the square
 
-Read in full before editing `client/src/zones/`, `client/src/jeu/zones.ts`, `shared/zones.ts`, `client/public/zones/` or `tools/map/zones.py`. New decisions, limits, files and checks of this domain are written here, in the same commit as the code.
+Read in full before editing `client/src/zones/`, `client/src/jeu/zones.ts`, `client/src/jeu/place-loin.ts`, `shared/zones.ts`, `client/public/zones/` or `tools/map/zones.py`. New decisions, limits, files and checks of this domain are written here, in the same commit as the code.
 
-**State on 24 Dec (T190): built, with a rough rue Royale as the pilot.** The square starts exactly as before; the street up to the Madeleine loads when the player heads for its gate and can be walked and driven. Its finished look is T191; the Tuileries garden is the next zone (T192). Nothing of this was seen on a real iPhone.
+**State on 24 Dec (T190): built, with a rough rue Royale as the pilot.** The square starts exactly as before; the street up to the Madeleine loads when the player heads for its gate and can be walked and driven. Its finished look is T191; the Tuileries garden is the next zone (T192). Since T193 the square seen from a zone loses by distance what can no longer be read (people, small furniture, coins). Nothing of this was seen on a real iPhone.
 
 ## What the owner asked (24 Dec)
 
@@ -18,7 +18,7 @@ Agreed with him the same day: start-up unchanged; loading starts early when the 
 - **Building walls are not solids.** The play-area boxes are the walls: a body or a wheel circle is brought back to the nearest point of the union of boxes (`versAire`). A narrower box overlaps its wider neighbour by 3 m so no seam catches anything. Solids are only for what stands inside (the church, the separators closing side streets).
 - **Materials are the square's.** A pack names its materials; the engine finds each one by name on a plain mesh already in the scene (`vcFlat` today), so a zone links no program and creates no texture. A zone that needs another material adds its name in the hub first (`material.name`), where the start-up warm-up compiles it.
 - **AI lanes are global, not zone data.** The rue Royale lanes already run to y = 302 in page and server; the zone only makes the street real around them.
-- **Traffic, pedestrians and crowds of the square are never paused** (they are shared, deterministic and cheap in simulation).
+- **Traffic and pedestrians of the square are never paused** (they are shared, deterministic and cheap in simulation). The concert and ambient crowds, which each phone steps for itself, sleep once the player is more than 160 m beyond the square (T193, below).
 
 ## What a zone is made of
 
@@ -64,7 +64,47 @@ The hub's far street was a straight corridor at ±11.4 m up to y = 475; the real
 
 Frame cost of the realignment (A/B, software renderer, 16 pairs, parent `96831e60` against this branch): see `PROGRESS.md`, T190.
 
-**No pop at the standby line (measured).** `dedans` hides nothing: the visible objects of the scene are the same on both sides of the line (`zones.mjs`). Looking back from the street the whole square is in view, which costs about what the square seen from its own north end costs today: 124 to 140 draw calls and 309,000 to 322,000 triangles at the line over five samples (they move with the traffic), 117 ms a frame in the emulator, against 124 draw calls, 317,000 triangles and 117 ms for the square from its north end without any zone (one sample). The zone's own share is 1 draw call. Hiding what is too far to read (pedestrians, crowd, small furniture beyond about 150 m) is the next saving if a phone needs it: it must be a fade by distance, not a switch at the line (B441).
+**No pop at the standby line (measured).** `dedans` hides nothing: the visible objects of the scene are the same on both sides of the line (`zones.mjs`). What the square costs from the street is decided by distance, not by the line: next section.
+
+## The square seen from a zone (T193, 24 Dec)
+
+Looking back from the street the whole square is in the picture: before T193 that view cost 124 to 140 draw calls and 309,000 to 338,000 triangles, the ceiling of the budget, for a zone of 1 draw call. Now each kind of thing that belongs to the square stops being drawn beyond the distance where it can no longer be read at the game camera. **On the square nothing changes**: the rule is tied to how far the player stands outside the square's rectangle (`VUE.recul`, 0 on the square and in the other worlds), so with no zone open, or with a zone open and the player still on the square, every array, count and position is the one its domain built (`place-loin.test.ts`).
+
+**The rule (`client/src/zones/recul.ts`, pure).**
+- A thing has a range R: `porteeDe(size)` = 85.7 m per metre of its largest dimension, never under 80 m. That is the screen height of a person at 150 m (1.75 m: 3.9 px of the 390 of an iPhone in landscape, field of view 60°), the range the plan row asked for people.
+- **No switch at a line.** At the square's edge the applied range is 520 m, whose fade band starts beyond the longest sight line of the square (405 m of diagonal plus the camera's 8.6 m), so crossing the edge removes nothing. It then comes down linearly to R over the first 25 m outside the square (the standby line is at 27 m): what goes is always the farthest thing, already beyond R, so smaller than 4 px.
+- **A fade, not a pop.** Over the last 20 % of the applied range (120 to 150 m for a person) a person sinks into the ground by up to 2.2 m and a piece of furniture shrinks towards its foot; only then is it left out. One 0.2 m step of the player or of the thing changes its visible share by less than a quarter (tested against the same rule written as a threshold, which jumps by 1).
+
+**What goes, and where** (ranges once 25 m outside the square):
+
+| Kind | Range | How | Where |
+|---|---|---|---|
+| Pedestrians (36) | 150 m | sink (`Pose.floor`), then `people.hide` | `jeu/rendu.ts` |
+| Ambient crowd (200: bodies and far silhouettes), concert crowd (150) | 150 m | sink (ground height given to the crowd mesh), then not added | `concert.ts` |
+| Bollards and posts (165 + 56 instances) | 80 m | shrink, then compacted out of the instance array (`count` drops) | `jeu/place-loin.ts` |
+| Other small ground furniture in static instances (4 to 14 instances each: ranges 108, 195, 306 and 326 m by their size) | by size | same | `jeu/place-loin.ts` |
+| Coins and their glints | 106 m from the nearest coin | the whole object sinks, then `visible = false` | `jeu/place-loin.ts` |
+
+`jeu/place-loin.ts` enrols by itself, at the first frame of play, every instanced mesh that is static (static usage, culled by Three.js), stands on the ground and whose range is shorter than the square: anything taller than about 4.8 m (lamp posts, traffic lights), fountains, trees, façades and everything rewritten each frame by its own domain (cars, people, coins) are not touched by it. While the player is outside the square it keeps a copy of the original arrays (matrix, colour, any per-instance attribute), packs the instances still in range at the head and gives everything back bit for bit on return. A post knocked over meanwhile (`decor/mobilier.ts` writes its original slot) is detected by the attribute's version and carried into the copy.
+
+**Kept on purpose:** obelisk, fountains, palaces, lamps, trees, ground, far city, bridge, loop-the-loops, cabins, the stage and the truck (all larger than the rule's size at these distances); **cars** (AI, parked, shared): a 4.5 m car reads up to 386 m by the same rule and the traffic is what makes the square look alive from the street (35,090 triangles and 14 draw calls at the line, one frame, one of them close to the camera); other players (server-owned, few).
+
+**Simulation.** Pedestrians and traffic keep being stepped (shared, cars hit them, goals). The concert and ambient crowds are local to each phone: their step (`stepConcert`) is skipped once the player is more than 160 m outside the square (no one of the square can then be in range), and resumes under 155 m; they stand where they were, unseen.
+
+**Measured** (`zones.mjs --parts=vues`, software renderer, 844 × 390, `?zones=1&proches=0&hd=0`, 24 Dec). Same page, same place, rule off then on (`window.__game.placeLoin`), medians of 3 alternated readings:
+
+| View (looking back at the square) | Draw calls | Triangles | Frame |
+|---|---|---|---|
+| Standby line (y = 200.7), rule off → on | 124 → 110 | 309,662 → 223,148 | 133 → 100 ms |
+| Mid-street (y = 300), rule on | 115 | 225,136 | 133 ms |
+| Far end (y = 440), rule on | 104 | 209,248 | 83 ms |
+| Leaving: y = 171 (on the square), 173.5, 178, 184, 190, 198, 204 | 127, 128, 140, 140, 122, 112, 110 | 317k, 321k, 343k, 331k, 274k, 229k, 222k | |
+
+Per kind at the line (Mac GPU, one frame of each build, parent → T193; 132 → 118 draw calls and 328,286 → 240,302 triangles in all): people of the square 16 → 5 draw calls and 73,318 → 9,328 triangles; small furniture in instances 11 → 11 draw calls (some instance of each kind is always near the gate) and 34,532 → 17,574 triangles; coins 5,040 → 0 triangles; cars 14 draw calls and 35,090 triangles, kept; the rest (scenery, my player and his shadow) 84 → 82 draw calls and about 178,000 triangles, of which **28 draw calls for 355 triangles in all** (palace, quay and far-ground pieces of under 40 triangles each: B444). **Target of T193: 100 draw calls and 260,000 triangles. Triangles: met (209,000 to 225,000). Draw calls: not met (104 to 115)**, because what remains is the scenery that must stay and the cars. With a zone at its full 40 draw calls the look-back view would read about 150: until B444 or B445, a zone should stay under 25 draw calls in view while looking back.
+
+On the square, parent against T193 (`ab.mjs`, software renderer, 16 pairs, noise ±1 to 3 %): departure view −0.3 %, north view −0.2 %; the probe's obelisk view with the zone closed reads 112 draw calls as before.
+
+`?loin=0` on the URL keeps the whole square drawn and stepped from a zone, to time the difference on a phone (not verified that the artifact viewer keeps query parameters).
 
 ## Simulation (`shared/`)
 
@@ -91,8 +131,8 @@ Frame cost of the realignment (A/B, software renderer, 16 pairs, parent `96831e6
 | Download | ≤ 2 MB | 41,612 bytes (298,072 decoded) |
 | Approach to open | before the motorbike arrives (4.2 s from 260 m) | 456 ms cold, 427 ms cached; at 10 Mbit/s with 40 ms latency 521 ms cold (pack 82 ms), 399 ms cached; the motorbike covers 25 to 32 m of the 260 m. The build is counted in frames (4 to 5): 264–295 ms at the emulator's 15 frames a second |
 | Longest build slice | < 30 ms | 4 ms; worst frame while loading 83 ms against a median of 67 (one refresh step) |
-| Draw calls | 40 of 140 | 1; in the street 17 to 40 in all, looking back at the square 124 to 135 |
-| Triangles | 60,000 of 350,000 | 3,804; in the street 54,000 to 134,000 in all, looking back 308,000 to 334,000 |
+| Draw calls | 40 of 140 | 1; in the street 15 to 38 in all, looking back at the square 104 to 115 since T193 (124 to 135 before) |
+| Triangles | 60,000 of 350,000 | 3,804; in the street 50,000 to 117,000 in all, looking back 209,000 to 225,000 since T193 (308,000 to 334,000 before) |
 | GPU textures, programs | 24 MB, none new for the pilot | 0 textures, 0 programs (126 and 96 before and after), 1 geometry, about 0.3 MB of buffers |
 | After closing | nothing left | solids, geometries, far roadway and arms as before (`zones.mjs`) |
 
@@ -102,7 +142,7 @@ It fits the catalogue, the pack, the life cycle, the approach rule and the union
 1. **The closure.** `porte` is an index in `GATES` (lifting arms). The Tuileries gate is a fixed grille (`CLOSURE_BOXES`): the catalogue needs a closure kind (arms, or a grille whose boxes are removed and whose mesh swings or hides), and the loading cue another sign than beating arms.
 2. **On foot only.** Play-area boxes admit cars. A zone needs a `pietons` flag that `horsAire`/`versAire` ignore for cars (the car is stopped at the square's edge, the walker is not).
 3. **Trees and basins.** The builder makes plain meshes only; the garden needs the instanced copies of hub objects described under "Slot for life" (the hub's trees, one draw call per kind and level). With that, 40 draw calls is realistic; 60,000 triangles is tight for a garden of 700 m and is the reason to cut it in two.
-4. **Two zones in a chain.** Today a zone hangs on the square and the square is always in the play area and always drawn. A second garden zone entered from the first needs a `parent` in the catalogue, the rule "two neighbouring areas at a time" instead of "hub plus one", and a real standby of the hub by distance (the look-back view above is already at 135 draw calls with a one-draw-call zone: a 40-draw-call garden looking back at the square would pass 140 without it).
+4. **Two zones in a chain.** Today a zone hangs on the square and the square is always in the play area and always drawn. A second garden zone entered from the first needs a `parent` in the catalogue, the rule "two neighbouring areas at a time" instead of "hub plus one", and room in the look-back view: since T193 it reads 104 to 115 draw calls with a one-draw-call zone, so a 40-draw-call garden looking back at the square would still pass 140 (B444, B445).
 
 ## How to add a zone
 
@@ -119,7 +159,10 @@ It fits the catalogue, the pack, the life cycle, the approach rule and the union
 - Seen in the captures of 24 Dec: when the zone opens, its pale pavements replace the far roadway's uniform grey, a visible change from within about 60 m of the gate (nothing moves from the obelisk); around the church the hub's brown far ground shows beside the zone's grey; the pale far city shows at street level behind the separators. All three are for T191.
 - A player standing on the roadway of the street is hit by the AI traffic as on the square.
 - People and blob shadows in the street sample the square's baked shadow map out of range (not looked at closely; fixed with the life slot).
-- Looking back at the square from the street is the game's most expensive kind of view (up to 140 draw calls and 338,000 triangles in the emulator, the ceiling of the budget), close to the square seen from its north end today (124 and 317,000, one sample).
+- Looking back at the square from the street: 104 to 115 draw calls and 209,000 to 225,000 triangles since T193; during the first 15 m outside the square the view is still as heavy as before (up to 140 and 343,000 at y = 178 and 184, where the range has not come down yet).
+- T193, not done: the pedestrians' simulation is not paused; pigeons, scooters, balloons, the crêpe truck, the cabins and the stage are drawn at any distance; the furniture's ground shadow patches stay when their post has gone (2 triangles each, one call); from the street the palaces hide most of the square but everything inside the camera's field is still drawn (B445).
+- T193, never seen on a phone, and only looked at in still captures of the software renderer (the leaving sequence, the line with and without the rule): the sinking of people between 120 and 150 m was not watched in motion, and on the race motorbike (62 m/s) the range comes down in 0.4 s.
+- T193: a person or post beyond its range is absent for a player in the street but present for a player on the square (each phone draws its own view; nothing is relayed).
 - Online against a server that does not know zones, every exit stays closed. A player who opened a zone solo, stands in it and then joins such a server stays where he is on his phone; that server relays him on the square's edge.
 - A shared car driven into the zone by a new page is seen by an old page beyond its world.
 - **Not measured: the zone opening while the player approaches fast.** The opening is timed with the player standing still (worst frame 83 ms against a 67 ms median); the crossing at 62 m/s is timed with the zone already open, and in the software renderer its control (the same run stopped before the gate) varies from 133 to 1,433 ms a frame because of the camera jumps, so that check cannot see a hitch smaller than that. Only a phone can settle it.
@@ -129,7 +172,8 @@ It fits the catalogue, the pack, the life cycle, the approach rule and the union
 
 - `zones.ts` in `shared/` (catalogue `ZONES`, `ROYALE_MURS`, play-area registry and queries, `admettre`/`zoneEn` for the server); `shared/world.ts` (`ouvrirZone`, `fermerZone`, `PORTE_MIN`, `porteBaissee`); `shared/proto.ts` (`ZONES_PROTO`, `serveurSaitZones`).
 - `client/src/zones/paquet.ts` (pack reader), `client/src/zones/cycle.ts` (life cycle, `droits`, `GEL`), `client/src/zones/zones.ts` (fetch and cache, sliced build, execution of the cycle's orders, gate cue, measurements).
-- `client/src/jeu/zones.ts` (game side: what forbids and what closes, report line, `window.__game.zones()`).
+- `client/src/jeu/zones.ts` (game side: what forbids and what closes, report line, `window.__game.zones()`; T193: writes `VUE.recul` each step, `fouleDort`, `placeLoin` and `?loin=0`).
+- `client/src/zones/recul.ts` (T193: the distance rule, pure), `client/src/jeu/place-loin.ts` (T193: small furniture in instances and coins); the people's side of the rule is one line each in `client/src/jeu/rendu.ts` (pedestrians), `client/src/concert.ts` (crowds) and `client/src/jeu/pas.ts` (crowd step).
 - `client/public/zones/royale-v1.txt` (generated pack), `tools/map/zones.py` (survey and pack builder; raw download in `tools/map/data/`, git-ignored).
 - `server/index.ts` (`lieu`, `rappelerVoitures`), `deploy/publication.mjs` (pack in the list of files to publish).
 
@@ -137,5 +181,6 @@ It fits the catalogue, the pack, the life cycle, the approach rule and the union
 
 - `client/test/zones.test.mjs` (vitest): pack against catalogue and budgets; old arithmetic with no zone; gate closed, cue, open, closed again, each with its control; the whole street on foot with no step over 0.25 m; walls, crossing, church with a control without its solid; pavements; lanes inside the area.
 - `client/test/zones-cycle.test.ts` (vitest): approach rule and every threshold at ±0.2 m, failure and retry, passage, never closed under the player, the four page and server pairs.
+- `client/test/place-loin.test.ts` (vitest, T193): nothing removed on the square (4,000 points, any distance); nothing removed when crossing the edge; no jump over a quarter per 0.2 m against a threshold control that jumps by 1; ±0.2 m around both ends of a person's fade; the range by size; the crowd's sleep and its margin; on a small scene: only ground furniture and coins enrolled, arrays untouched on the square, instances out of range packed out and given back bit for bit, no instance leaves above 3 % of its size, a post knocked over meanwhile keeps its pose (fails without the version check), coins sink and return; the four hook lines read in the source.
 - `client/test/relais.test.mjs` (vitest, real server): `welcome` carries `z` at the same `PROTO`; a position in the street relayed as sent, outside any area brought back; the car recall with its control (player still in the zone) and its 60 s.
-- `client/test/zones.mjs` (browser probe, software renderer, not in `npm run check`; run alone under the measurement lock, only when the owner agreed to a rendering measurement): `node test/zones.mjs [--avant=<parent dist>] [--parts=depart,charge,porte,vues,fermeture]`. Start-up before and after, no request at start, approach to open cold and cached with and without throttling, gate cue, missing pack, hand-over views, crossing at 62 m/s, standby line, street views, closing. Captures in `qa/t190/`.
+- `client/test/zones.mjs` (browser probe, software renderer, not in `npm run check`; run alone under the measurement lock, only when the owner agreed to a rendering measurement): `node test/zones.mjs [--avant=<parent dist>] [--parts=depart,charge,porte,vues,fermeture]`. Start-up before and after, no request at start, approach to open cold and cached with and without throttling, gate cue, missing pack, hand-over views, crossing at 62 m/s, standby line, the look back with the distance rule off then on in the same page (at least 50,000 triangles and 5 draw calls fewer, at most 125 and 260,000), the leaving sequence from the square's edge to the line with one capture per step, street views, closing. Captures in `qa/t190/`.

@@ -2,10 +2,11 @@
 // plaques de fonte, sans navigateur. Ce que seul un navigateur voit (l'édition de liens des shaders, l'image) n'est pas ici.
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { surfaceAt } from '@shared/world';
-import { couvertureRayee, MARGE, PEINTURE_GLSL, PEINTURE_H, peintureGeometry, peintureMaterial, rubansPeinture } from '../src/decor/peinture';
+import { surfaceAt, WORLD } from '@shared/world';
+import { couvertureRayee, hachePeinture, MARGE, PEINTURE_GLSL, PEINTURE_H, peintureGeometry, peintureMaterial, rubansPeinture, teintePeinture, tenueLoin, tenuePres, USURE, usurePeinture } from '../src/decor/peinture';
+import { detailTexture } from '../src/decor/sol-texture';
 import { DEBRIS, FISSURE, SOL_CARTE_GLSL } from '../src/decor/sol';
-import { CROSSINGS, FONTE_REFLET, kerbMaterial, paintMarks } from '../src/marks';
+import { CROSSINGS, FONTE_REFLET, inPoly, kerbMaterial, paintMarks } from '../src/marks';
 import { JOUR } from '../src/soleil';
 import { PIECE_LUEUR_NUIT } from '../src/decor/nuit';
 
@@ -18,7 +19,10 @@ const compiler = (m: THREE.Material) => { const sh = { uniforms: {} as Record<st
 describe('rubans de peinture', () => {
   it('un ruban rayé par passage piéton, un nombre entier de bandes de 50 cm au pas de 1 m, jamais sur la demi-place piétonne', () => {
     const passages = rayes.filter(r => r.hi[0] - r.lo[0] > 0.6);
-    expect(passages.length).toBe(CROSSINGS.length);
+    // (T183) un ruban par suite de bandes dont l'étendue va en ligne droite : au moins un par passage, chaque passage servi
+    expect(passages.length).toBeGreaterThanOrEqual(CROSSINGS.length); expect(passages.length).toBeLessThan(CROSSINGS.length * 2);
+    for (const p of CROSSINGS) expect(passages.some(r => { const L = longueur(r), v = (r.lo[0] + r.hi[0]) / 2, d = [(r.pts[1][0] - r.pts[0][0]) / L, (r.pts[1][1] - r.pts[0][1]) / L];
+      return inPoly(p, r.pts[0][0] + d[0] * 0.25 - d[1] * v, r.pts[0][1] + d[1] * 0.25 + d[0] * v); })).toBe(true);
     for (const r of rayes) { const L = longueur(r), nb = L + 0.5; expect(Math.abs(nb - Math.round(nb))).toBeLessThan(1e-6); expect(nb).toBeGreaterThanOrEqual(1);
       expect(r.pts).toHaveLength(2);
       const d = [(r.pts[1][0] - r.pts[0][0]) / L, (r.pts[1][1] - r.pts[0][1]) / L];
@@ -26,6 +30,19 @@ describe('rubans de peinture', () => {
       for (const [k, u] of [[0, 0.25], [1, L - 0.25]] as const) for (const v of [r.lo[k] + 0.05, r.hi[k] - 0.05]) {
         expect(r.hi[k]).toBeGreaterThan(r.lo[k]);
         expect(surfaceAt(r.pts[0][0] + d[0] * u - d[1] * v, r.pts[0][1] + d[1] * u + d[0] * v)).not.toBe('plaza'); } }
+  });
+  it('(T183) aucune bande ne sort du contour de son passage ni ne mord sur la demi-place ; aucun carré de traversée cyclable non plus', () => {
+    // points semés dans chaque bande telle que le shader la dessine (étendue en v interpolée de la première à la dernière bande du ruban), 2 cm en dedans
+    let n = 0; const dehors: string[] = [], place: string[] = [];
+    for (const r of rayes) { const L = longueur(r), nb = Math.round(L + 0.5), d = [(r.pts[1][0] - r.pts[0][0]) / L, (r.pts[1][1] - r.pts[0][1]) / L];
+      const pt = (u: number, v: number): [number, number] => [r.pts[0][0] + d[0] * u - d[1] * v, r.pts[0][1] + d[1] * u + d[0] * v];
+      const passage = r.hi[0] - r.lo[0] > 0.6, milieu = pt(0.25, (r.lo[0] + r.hi[0]) / 2), contour = passage ? CROSSINGS.find(p => inPoly(p, milieu[0], milieu[1])) : undefined;
+      if (passage) expect(contour, `ruban en (${milieu.map(v => v.toFixed(1))}) hors de tout passage`).toBeDefined();
+      for (let k = 0; k < nb; k++) { const tb = Math.min(1, k / Math.max(L - 0.5, 1)), lo = r.lo[0] + (r.lo[1] - r.lo[0]) * tb, hi = r.hi[0] + (r.hi[1] - r.hi[0]) * tb;
+        for (const u of [k + 0.02, k + 0.25, k + 0.48]) for (let j = 0; j < 5; j++) { const [x, y] = pt(u, lo + 0.02 + (hi - lo - 0.04) * j / 4); n++;
+          if (contour && !inPoly(contour, x, y)) dehors.push(`${x.toFixed(1)};${y.toFixed(1)}`); if (surfaceAt(x, y) === 'plaza') place.push(`${x.toFixed(1)};${y.toFixed(1)}`); } } }
+    expect(n).toBeGreaterThan(900);
+    expect(dehors, `${dehors.length} points sur ${n} hors du contour`).toEqual([]); expect(place, `${place.length} points sur ${n} sur la demi-place`).toEqual([]);
   });
   it('tirets blancs d\'environ 3 m (de 2 à 4 m dans les courbes) sur 15 cm, lignes jaunes des couloirs de bus et hachures : tous sur la chaussée', () => {
     const tirets = traits.filter(r => !r.jaune && r.hi[0] === 0.075);
@@ -79,6 +96,61 @@ describe('couverture des rayures filtrée à la taille du pixel', () => {
   });
   it('le GLSL porte la même primitive', () => {
     expect(PEINTURE_GLSL).toContain('peintS( ub ) - peintS( ua )'); expect(PEINTURE_GLSL).toContain('fwidth( vP.x )');
+  });
+});
+
+describe('(T183) usure qui suit les pavés', () => {
+  // la vraie texture de détail du sol : canal R les pavés en éventail, canal B l'enrobé
+  const d = detailTexture().image.data as Uint8Array, N = 512, M = N * N, PAVE = 0.1;
+  const tenues = (us: number, wr: number) => { const a = new Float32Array(M); for (let k = 0; k < M; k++) a[k] = tenuePres(teintePeinture(d[k * 4] / 255, d[k * 4 + 2] / 255, wr), us, wr); return a; };
+  const moyenne = (a: Float32Array) => a.reduce((s, v) => s + v, 0) / a.length;
+  it('plus de grille d\'écailles ni de sinus : quatre tirages sur de petits nombres, les mêmes à la précision d\'une puce graphique près', () => {
+    expect(PEINTURE_GLSL).not.toContain('floor( vW.zw * 28.0 )'); expect(PEINTURE_GLSL.match(/peintH\(/g)).toHaveLength(4);
+    const sh = compiler(peintureMaterial(new THREE.Texture(), new THREE.Texture(), new THREE.Texture()));
+    expect(sh.fragmentShader).toMatch(/float peintH\( vec2 p \) \{[^}]*fract\([^}]*\}/); expect(sh.fragmentShader).not.toMatch(/float peintH\( vec2 p \) \{[^}]*sin\(/);
+    // nœuds de la grille des nappes sur toute la place : flottants de 32 bits (la puce) contre 64 bits
+    const nx = Math.ceil(WORLD.halfW / USURE.maille) + 2, ny = Math.ceil(WORLD.halfH / USURE.maille) + 2, ecart = (a: number, b: number) => Math.min(Math.abs(a - b), 1 - Math.abs(a - b));
+    let pire = 0, somme = 0, n = 0, ancien = 0;
+    const sinus = (x: number, y: number, r: (v: number) => number) => { const v = r(Math.sin(r(r(x * r(12.9898)) + r(y * r(78.233)))) * r(43758.5453)); return v - Math.floor(v); };
+    for (let x = -nx; x <= nx; x++) for (let y = -ny; y <= ny; y++) { const h = hachePeinture(x, y); pire = Math.max(pire, ecart(h, hachePeinture(x, y, v => v))); somme += h; n++;
+      // témoin : l'ancien tirage (sinus) aux nœuds de son ancienne grille de 3,6 cm, mêmes deux précisions
+      if (ecart(sinus(x * 25, y * 25, Math.fround), sinus(x * 25, y * 25, v => v)) > 0.02) ancien++; }
+    expect(pire).toBeLessThan(0.02); expect(Math.abs(somme / n - 0.5)).toBeLessThan(0.01); expect(ancien / n).toBeGreaterThan(0.5);
+  });
+  it('de loin, la moyenne des éclats de près : pas de saut de clarté quand ils s\'effacent (mesuré sur la vraie texture de détail)', () => {
+    for (let us = 0; us <= 1.001; us += 0.125) { expect(Math.abs(moyenne(tenues(us, 1)) - tenueLoin(us)), `pavés, usure ${us}`).toBeLessThan(0.05); expect(Math.abs(moyenne(tenues(us, 0)) - tenueLoin(us)), `enrobé, usure ${us}`).toBeLessThan(0.13); }
+    // la moyenne des nappes (hors passages de roues), où tout s'efface plus loin encore
+    let s = 0, n = 0; const h = (x: number, y: number) => hachePeinture(x, y);
+    for (let x = -100; x < 100; x += 0.37) for (let y = -150; y < 150; y += 0.41) { const gx = x / USURE.maille, gy = y / USURE.maille, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+      s += tenueLoin(usurePeinture((h(ix, iy) * (1 - sx) + h(ix + 1, iy) * sx) * (1 - sy) + (h(ix, iy + 1) * (1 - sx) + h(ix + 1, iy + 1) * sx) * sy, 0)); n++; }
+    expect(Math.abs(s / n - USURE.moyenne)).toBeLessThan(0.02);
+  });
+  it('les joints cèdent d\'abord, puis les pavés un à un ; une peinture neuve couvre tout', () => {
+    const joint = (k: number) => d[k * 4] / 255 < 0.33, coeur = (k: number) => d[k * 4] / 255 > 0.56;
+    const part = (a: Float32Array, f: (k: number) => boolean) => { let s = 0, n = 0; for (let k = 0; k < M; k++) if (f(k)) { s += a[k]; n++; } expect(n).toBeGreaterThan(M * 0.1); return s / n; };
+    const neuve = tenues(0.2, 1), mi = tenues(0.5, 1), usee = tenues(1, 1);
+    expect(part(neuve, joint)).toBeGreaterThan(0.9); expect(part(neuve, coeur)).toBeGreaterThan(0.99);
+    expect(part(mi, joint)).toBeLessThan(0.15); expect(part(mi, coeur)).toBeGreaterThan(0.75);
+    // des éclats francs aux bords tendres : la plupart des texels tiennent ou ont cédé, quelques-uns font le bord
+    const bord = mi.reduce((s, v) => s + (v > 0.1 && v < 0.9 ? 1 : 0), 0) / M; expect(bord).toBeGreaterThan(0.03); expect(bord).toBeLessThan(0.25);
+    expect(part(usee, coeur)).toBeGreaterThan(0.3); expect(part(usee, coeur)).toBeLessThan(0.75);
+  });
+  it('aucun trou dans une bande : à l\'usure la plus forte, toute fenêtre de 50 cm garde au moins 0,6 fois la tenue moyenne de la tuile', () => {
+    const F = Math.round(0.5 / (2.4 / N));
+    for (const us of [usurePeinture(1, 0), 1]) { const a = tenues(us, 1), moy = moyenne(a), I = new Float64Array((N + 1) * (N + 1)); let pire = 1;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) I[(y + 1) * (N + 1) + x + 1] = a[y * N + x] + I[y * (N + 1) + x + 1] + I[(y + 1) * (N + 1) + x] - I[y * (N + 1) + x];
+      for (let y = 0; y + F <= N; y += 8) for (let x = 0; x + F <= N; x += 8) pire = Math.min(pire, (I[(y + F) * (N + 1) + x + F] - I[y * (N + 1) + x + F] - I[(y + F) * (N + 1) + x] + I[y * (N + 1) + x]) / F / F);
+      expect(moy, `tenue moyenne à l'usure ${us}`).toBeGreaterThan(0.3); expect(pire / moy, `fenêtre la plus nue à l'usure ${us}`).toBeGreaterThan(0.6);
+      // la bande se lit encore : opacité moyenne d'au moins 0,4 là où elle est la plus usée
+      expect(USURE.fond + (USURE.plein - USURE.fond) * moy).toBeGreaterThan(0.4); }
+    // hors des passages de roues l'usure plafonne : les nappes seules ne vont pas au bout
+    expect(usurePeinture(1, 0)).toBeLessThan(0.8); expect(usurePeinture(1, 1)).toBe(1); expect(usurePeinture(0, 0)).toBe(0);
+  });
+  it('rien de plus petit qu\'un pixel : les éclats s\'effacent quand un pavé (10 cm) couvre encore plus d\'un pixel et demi, les nappes de même', () => {
+    expect(USURE.loin).toBeLessThan(PAVE / 1.5); expect(USURE.pres).toBeLessThan(USURE.loin); expect(USURE.uni[1]).toBeLessThan(USURE.maille / 1.5); expect(USURE.uni[0]).toBeGreaterThan(USURE.loin);
+    expect(PEINTURE_GLSL).toContain(`clamp( ( ${USURE.loin.toFixed(3)} - px ) *`); expect(PEINTURE_GLSL).toContain(`tenue = mix( ${USURE.moyenne.toFixed(3)}, tenue, clamp( ( ${USURE.uni[1].toFixed(3)} - px ) *`);
+    // les passages de roues : le poli du masque du sol, déjà lu, sur les pavés seulement ; toujours trois lectures de texture
+    expect(PEINTURE_GLSL).toContain('* pm.a * wr * wr'); expect(PEINTURE_GLSL.match(/texture2D\(/g)).toHaveLength(3);
   });
 });
 
