@@ -4301,3 +4301,12 @@ Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites
 - **Second choc au sol** : le corps posé ne rejoint le nouveau cap qu'à 1 rad/s (`TOUR_SOL`), pire 1,24 rad/s mesuré avec l'horloge décalée (12,4 avec `TOUR`, essai vu en échec). Essai abandonné : garder le cap dans la simulation (`coteChute`) ; `contacts.test.ts` échouait (promeneur poussé par une voiture emporté de 13,4 et 15,2 m au lieu de 13 au plus).
 - **Mesure des corps au chargement** (`Couche.preparer`), sommets rangés par os en une passe : 0,49 à 0,59 ms par corps du paquet (node, Mac) ; la revue avait mesuré 6,5 à 9,4 ms en plein jeu.
 - **Planches** : `planches/T171/fin/homme.jpg`, `femme.jpg` (comptoir et file au départ, paquet chargé). Aucun test de rendu, temps d'image non mesuré, pas vu sur un iPhone.
+
+## T180 — 48 joueurs sur une seule place (24 déc.)
+
+- Une seule salle de 48 (`MAX_PLAYERS`), le code à plusieurs salles retiré. 128 connexions en tout, 48 joueurs et 72 connexions par adresse (429 à la poignée de main au-delà). `controle.mjs` juge désormais la borne par adresse sur des connexions sans `hello` (pas encore lancé sur le serveur en ligne).
+- Joueurs lointains : trame 2 (`r: 1` dans `hello`), périodes 1, 2, 3 ou 5 tours selon le rang et la distance (`shared/diffusion.ts`, `server/diffusion.ts`) ; la page allonge son retard d'interpolation d'autant. Pas de changement de `PROTO`.
+- Octets et processeur avant → après : tableau dans `docs/domaines/reseau.md`. Première version à un rang par tour : 8,0 à 8,2 % d'un cœur à 48 ; rangs un tour sur 3 et trames sans tableaux intermédiaires : 1,23 → 0,70 ms de calcul par tour, mais 7,8 à 8,05 % mesurés, l'essentiel étant l'envoi lui-même (profil : `writev`).
+- Personne n'est hôte : `test/departs.test.mjs`, tous les cas passaient dès le serveur d'avant côté règles (les échecs de la première passe venaient de l'essai lui-même : sauts refusés, horloge).
+- Téléphone : 47 places de joueurs au lieu de 13, noms et détail aux 8 plus proches ; une sonde à 47 faux joueurs : 105 → 124 appels de dessin, 257 669 → 458 388 triangles, sans erreur de page.
+- Non vérifié : temps d'image, iPhone, serveur Render (processeur à 48, compression, borne par adresse), ancienne page réelle contre le nouveau serveur au-delà de ce que rejoue `instantane.test.mjs`.
