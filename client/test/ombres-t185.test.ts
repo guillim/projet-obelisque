@@ -31,7 +31,7 @@ describe('B138 — ombre portée d\'une voiture lointaine : forme de voiture au 
     (tachesMat().onBeforeCompile as unknown as (s: typeof sh) => void)(sh);
     // les deux lignes du shader, telles qu'il les compile : numéro de tuile passé au fragment selon le centre de la tache, puis opacité
     const tz = new Function('oc', 'aTuile', 'max', 'abs', 'return ' + /float tz = ([^;]+);/.exec(sh.vertexShader)![1]) as (oc: { x: number; z: number }, t: number, max: typeof Math.max, abs: typeof Math.abs) => number;
-    const alpha = new Function('vSol', 'alpha', 'cuit', 'return ' + /float a = ([^;]+);/.exec(sh.fragmentShader)![1].replace('gl_FragColor.a', 'alpha').replace('texture2D( solCuit, vSol.xy ).g', 'cuit')) as (v: { z: number }, a: number, cuit: number) => number;
+    const alpha = new Function('vSol', 'alpha', 'cuit', 'return ' + /float a = ([^;]+);/.exec(sh.fragmentShader)![1].replace('gl_FragColor.a', 'alpha').replace('sk.g', 'cuit')) as (v: { z: number }, a: number, cuit: number) => number;
     const voit = (tuile: number, x: number, y: number, cuit: number) => alpha({ z: tz({ x, z: -y }, tuile, Math.max, Math.abs) }, 0.8, cuit);
     for (const [x, y] of [[0, 0], [WORLD.halfW - 1, 20], [-30, -WORLD.halfH + 1]]) {
       for (const t of [TACHE.OMBRE, TACHE.CORPS, TACHE.VOITURE]) { expect(voit(t, x, y, 1)).toBe(0); expect(voit(t, x, y, 0.5)).toBeCloseTo(0.4, 12); expect(voit(t, x, y, 0)).toBe(0.8); }

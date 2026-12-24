@@ -6,15 +6,18 @@
 // repris de la texture de détail du sol, ombre unique du sol (cuite et dynamique). Un draw call et un programme de plus.
 import * as THREE from 'three';
 import { OSM_ROADS } from '@shared/map-data';
-import { surfaceAt, WORLD } from '@shared/world';
-import { CROSSINGS, frame, inPoly } from '../marks';
+import { groundAt, LANES, lanePoint, surfaceAt, WORLD } from '@shared/world';
+import { centre, LOOP, voie } from '@shared/looping';
+import { CROSSINGS, frame, inPoly, surPassage } from '../marks';
 import { OMBRE_SOL, ombreUniquePars, SOL_SOLEIL } from '../soleil';
 import { BIKE_LANES, DETAIL_TILE } from './sol-texture';
 
 type P2 = [number, number];
 /** Un ruban : ligne brisée `pts` (repère de la simulation), u = mètres le long, v = mètres à gauche de l'axe. La peinture couvre
  *  v de `lo` à `hi` (valeurs au début et à la fin : un passage en trapèze) ; `raye` : bandes de 50 cm tous les mètres le long de u. */
-export interface Ruban { pts: P2[]; lo: P2; hi: P2; jaune: boolean; raye: boolean }
+export interface Ruban { pts: P2[]; lo: P2; hi: P2; jaune: boolean; raye: boolean;
+  /** (T200) Trace de pneu : opacité de la gomme en chaque point de `pts` (la peinture vaut 1 partout). */
+  gomme?: number[] }
 
 /** Hauteur de la peinture au-dessus de la chaussée, et marge de géométrie autour de la peinture (le filtre du bord y tient). */
 export const PEINTURE_H = 0.006, MARGE = 0.2;
@@ -98,26 +101,71 @@ export function rubansPeinture(): Ruban[] {
   return out;
 }
 
+/** (T200, B394) Traces de pneus : des rubans de gomme dans le maillage de la peinture (même draw call, même programme, même
+ *  calcul par pixel : bords filtrés, tenue pavé par pavé, ombre unique). `demi` : demi-largeur d'une trace (m) ; `voie` : demi-écart
+ *  des deux roues ; `marge` : géométrie au-delà de la trace (plus serrée que celle de la peinture : chaque pixel du maillage paie
+ *  le calcul de la peinture) ; `alpha` : opacité au plus fort, de la plus pâle à la plus marquée sur la chaussée, et sur les
+ *  dalles claires de la demi-place, où le même noir se voit deux fois plus (sur la chaussée la trace suit les passages de roues,
+ *  là où la tenue de la peinture tombe au tiers : il en reste 0,17 à 0,3 à l'écran, calculé) ; `rgb` : la gomme (sRGB). */
+export const GOMME = { demi: 0.1, voie: 0.74, marge: 0.05, alpha: [0.5, 0.75], dalles: 0.22, rgb: [34, 32, 31] };
+const lcg = (g: number) => () => (g = (Math.imul(g, 1664525) + 1013904223) >>> 0) / 4294967296;
+/** Les traces, pures (aucune toile, tirage à graine fixe) : freinages qui finissent avant chaque passage piéton que croise une
+ *  voie de la circulation (les feux y sont), sur la file et parfois sur sa voisine ; démarrages vers les loopings et freinages à
+ *  leur sortie. Jamais sur un passage, un dallage surélevé ni hors de la chaussée (demi-place : seulement l'accès des loopings). */
+export function tracesPneus(): Ruban[] {
+  const out: Ruban[] = [], r = lcg(394), p = { x: 0, y: 0, h: 0 };
+  const libre = (x: number, y: number, dalles: boolean) => Math.abs(x) < HW - 1 && Math.abs(y) < HH - 1 && surfaceAt(x, y) === (dalles ? 'plaza' : 'road') && groundAt(x, y) < 0.02 && !surPassage(x, y);
+  // deux roues le long d'une courbe `pt(t)` (t en mètres), profil d'opacité `prof` aux quatre points [t0, tm, t1 − 0,4, t1]
+  const paire = (pt: (t: number, o: number) => P2, t0: number, t1: number, tm: number, prof: number[], dalles: boolean) => {
+    const ts = [t0, tm, t1 - 0.4, t1], rubans: Ruban[] = [];
+    for (const o of [-GOMME.voie, GOMME.voie]) {
+      for (let t = t0; t <= t1; t += 0.5) { const q = pt(t, o); if (!libre(q[0], q[1], dalles)) return; }
+      const k = 0.8 + 0.2 * r();
+      rubans.push({ pts: ts.map(t => pt(t, o)), lo: [-GOMME.demi, -GOMME.demi], hi: [GOMME.demi, GOMME.demi], jaune: false, raye: false, gomme: prof.map(a => a * k) }); }
+    out.push(...rubans); };
+  // --- freinages avant les passages : la trace fonce jusqu'à l'arrêt, 0,6 à 2 m avant les bandes ---
+  for (const l of LANES) { let dans = -1;
+    const sur = (s: number, o: number): P2 => { lanePoint(l, Math.max(0, Math.min(l.L, s)), p); return [p.x - Math.sin(p.h) * o, p.y + Math.cos(p.h) * o]; };
+    for (let s = 0; s < l.L; s += 0.5) { const q = sur(s, 0), c = CROSSINGS.findIndex(poly => inPoly(poly, q[0], q[1]));
+      if (c >= 0 && c !== dans) for (const cote of [0, r() < 0.5 ? -3.2 : 3.2]) {
+        const len = 3.5 + 5 * r(), a = GOMME.alpha[0] + (GOMME.alpha[1] - GOMME.alpha[0]) * r(), lat = cote + (r() - 0.5) * 0.5, recul = 0.5 + 1.4 * r();
+        // où la première des deux roues de cette file touche les bandes (un passage en biais ne le dit pas sur l'axe)
+        let bord = s - 4; while (bord < s + 4 && ![-GOMME.voie, GOMME.voie].some(o => { const w = sur(bord, lat + o); return surPassage(w[0], w[1]); })) bord += 0.1;
+        if (bord >= s + 4) continue;
+        const fin = bord - recul;
+        paire((t, o) => sur(t, lat + o), fin - len, fin, fin - len * 0.45, [0, 0.6 * a, a, 0], false); }
+      dans = c; } }
+  // --- loopings : on y entre des deux bouts par la piste 0, lancé (la gomme part au démarrage et s'efface), on en sort par la
+  //     piste 1 en freinant ---
+  for (const d of [1, -1]) { const a = GOMME.dalles;
+    const y0 = centre(d, 0) - d * (LOOP.r + 30), y1 = centre(d, 0) - d * (LOOP.r + 9), z0 = centre(d, 1) + d * (LOOP.r + 8), z1 = centre(d, 1) + d * (LOOP.r + 19);
+    for (const lat of [-0.12, 0.2]) paire((t, o) => [voie(0) + lat + o, y0 + (y1 - y0) * t / 21], 0, 21 - 6 * (lat > 0 ? 1 : 0), 2.5, [0, a, 0.45 * a, 0], true);
+    paire((t, o) => [voie(1) + 0.1 + o, z0 + (z1 - z0) * t / 11], 0, 11, 5, [0, 0.6 * a, a, 0], true); }
+  return out;
+}
+
 /** Les rubans en un seul maillage : deux sommets par point, écartés de `MARGE` au-delà de la peinture (onglets aux coudes), et
- *  les bouts prolongés d'autant. `aP` = (u, v, longueur, rayé), `aQ` = (lo début, lo fin, hi début, hi fin), couleur par sommet. */
+ *  les bouts prolongés d'autant. `aP` = (u, v, longueur, rayé), `aQ` = (lo début, lo fin, hi début, hi fin), couleur par sommet,
+ *  dont l'opacité (T200 : 1 pour la peinture, celle de la gomme pour une trace de pneu, qui garde une marge plus serrée). */
 export function peintureGeometry(rubans: readonly Ruban[]): THREE.BufferGeometry {
   const pos: number[] = [], nor: number[] = [], col: number[] = [], aP: number[] = [], aQ: number[] = [], idx: number[] = [];
-  const blanc = new THREE.Color().setRGB(236 / 255, 234 / 255, 226 / 255, THREE.SRGBColorSpace), jaune = new THREE.Color().setRGB(226 / 255, 180 / 255, 44 / 255, THREE.SRGBColorSpace);
+  const gomme = new THREE.Color().setRGB(GOMME.rgb[0] / 255, GOMME.rgb[1] / 255, GOMME.rgb[2] / 255, THREE.SRGBColorSpace), blanc = new THREE.Color().setRGB(236 / 255, 234 / 255, 226 / 255, THREE.SRGBColorSpace), jaune = new THREE.Color().setRGB(226 / 255, 180 / 255, 44 / 255, THREE.SRGBColorSpace);
   for (const r of rubans) {
     const n = r.pts.length, cum = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]));
-    const len = cum[n - 1], c = r.jaune ? jaune : blanc, v0 = Math.min(r.lo[0], r.lo[1]) - MARGE, v1 = Math.max(r.hi[0], r.hi[1]) + MARGE, base = pos.length / 3;
+    const marge = r.gomme ? GOMME.marge : MARGE;
+    const len = cum[n - 1], c = r.gomme ? gomme : r.jaune ? jaune : blanc, v0 = Math.min(r.lo[0], r.lo[1]) - marge, v1 = Math.max(r.hi[0], r.hi[1]) + marge, base = pos.length / 3;
     const dir = (i: number): P2 => { const a = r.pts[Math.max(0, Math.min(n - 2, i))], b = r.pts[Math.max(0, Math.min(n - 2, i)) + 1], m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / m, (b[1] - a[1]) / m]; };
     for (let i = 0; i < n; i++) {
       const d0 = dir(i - 1), d1 = dir(i), mx = d0[0] + d1[0], my = d0[1] + d1[1], mm = Math.hypot(mx, my) || 1, tx = mx / mm, ty = my / mm;
       // normale à gauche, allongée en onglet (bornée : un rebroussement ne part pas à l'infini)
-      const k = 1 / Math.max(0.4, tx * d1[0] + ty * d1[1]), nx = -ty * k, ny = tx * k, bout = i === 0 ? -MARGE : i === n - 1 ? MARGE : 0;
+      const k = 1 / Math.max(0.4, tx * d1[0] + ty * d1[1]), nx = -ty * k, ny = tx * k, bout = i === 0 ? -marge : i === n - 1 ? marge : 0;
       const x = r.pts[i][0] + tx * bout, y = r.pts[i][1] + ty * bout;
-      for (const v of [v0, v1]) { pos.push(x + nx * v, PEINTURE_H, -(y + ny * v)); nor.push(0, 1, 0); col.push(c.r, c.g, c.b); aP.push(cum[i] + bout, v, len, r.raye ? 1 : 0); aQ.push(r.lo[0], r.lo[1], r.hi[0], r.hi[1]); }
+      for (const v of [v0, v1]) { pos.push(x + nx * v, PEINTURE_H, -(y + ny * v)); nor.push(0, 1, 0); col.push(c.r, c.g, c.b, r.gomme ? r.gomme[i] : 1); aP.push(cum[i] + bout, v, len, r.raye ? 1 : 0); aQ.push(r.lo[0], r.lo[1], r.hi[0], r.hi[1]); }
       if (i) { const q = base + 2 * i; idx.push(q - 2, q, q - 1, q, q + 1, q - 1); }
     }
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
   g.setAttribute('aP', new THREE.Float32BufferAttribute(aP, 4)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(aQ, 4)); g.setIndex(idx);
   return g;
 }
@@ -185,7 +233,7 @@ export const PEINTURE_GLSL = `#include <color_fragment>
 	tenue = mix( tenue, smoothstep( seuil - eb, seuil + eb, ph ), clamp( ( ${fx(USURE.loin)} - px ) * ${fx(1 / (USURE.loin - USURE.pres))}, 0.0, 1.0 ) );
 	tenue = mix( ${fx(USURE.moyenne)}, tenue, clamp( ( ${fx(USURE.uni[1])} - px ) * ${fx(1 / (USURE.uni[1] - USURE.uni[0]))}, 0.0, 1.0 ) );
 	diffuseColor.rgb *= 0.1 + 1.8 * dt;
-	diffuseColor.a = cu * cv * ( ${fx(USURE.fond, 2)} + ${fx(USURE.plein - USURE.fond, 2)} * tenue ) * clamp( 0.5 + dt, 0.0, 1.0 );`;
+	diffuseColor.a *= cu * cv * ( ${fx(USURE.fond, 2)} + ${fx(USURE.plein - USURE.fond, 2)} * tenue ) * clamp( 0.5 + dt, 0.0, 1.0 );`;
 
 export function peintureMaterial(sol: THREE.Texture, masque: THREE.Texture, detail: THREE.Texture): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
@@ -216,7 +264,7 @@ export const NOM_PEINTURE = 't163-peinture';
 /** Pose la peinture dans la scène, dès le chargement : un maillage fondu, dessiné avant tout autre transparent (les taches
  *  d'ombre la foncent comme le sol). */
 export function poserPeinture(scene: THREE.Scene, sol: THREE.Texture, masque: THREE.Texture, detail: THREE.Texture): THREE.Mesh {
-  const peinture = new THREE.Mesh(peintureGeometry(rubansPeinture()), peintureMaterial(sol, masque, detail));
+  const peinture = new THREE.Mesh(peintureGeometry([...rubansPeinture(), ...tracesPneus()]), peintureMaterial(sol, masque, detail));
   peinture.name = NOM_PEINTURE; peinture.renderOrder = -5; peinture.receiveShadow = true; scene.add(peinture);
   return peinture;
 }

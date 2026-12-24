@@ -1,6 +1,6 @@
 // Grande texture du sol (T16 D-1, T11) : couleurs, marquages, usure, ombres et occlusion cuites ; texture de détail répétée.
 import * as THREE from 'three';
-import { BALUSTRADES, BLOCKS, CHANTIERS, EDGE, EDGE_LAMPS, HERAS_LINES, ISLETS, LANES, makeProps, PARKED, PK, PLAZA, SCENERY_LAMPS, START_LINE, STATICS, STONE_BLOCKS, surfaceAt, TRENCH, type Lane, WORLD } from '@shared/world';
+import { BALUSTRADES, BLOCKS, CHANTIERS, EDGE, EDGE_LAMPS, HERAS_LINES, ISLETS, LANES, makeProps, PARKED, PK, PLAZA, SCENERY_LAMPS, START_LINE, STATICS, STONE_BLOCKS, surfaceAt, TRENCH, turnX, turnY, type BoxShape, type Lane, WORLD } from '@shared/world';
 import { G, inPolyXY, rng } from './outils';
 import { SH } from '../soleil';
 import * as MOS from '@shared/mosaique';
@@ -23,6 +23,9 @@ export const MAT_LED_H = 8.2, FUT_MAT = [0.105, 0.2, 0.8, 0.45];
 /** B306 — paquets de barrières Vauban rangées debout (`VAUBAN_PILES`) : hauteur et part du soleil arrêtée par les lames
  *  serrées (un treillis, comme les tours de la scène : la moitié). */
 export const PILE_H = 1.1, PILE_COUV = 0.5;
+/** (T200, B294) Les quatre coins d'une boîte de `STATICS`, tournée ou non (les pavillons le sont depuis T117), élargie de `e` m :
+ *  l'ombre portée, l'ombre de contact et les herbes au pied suivent l'emprise que dessine le maillage. */
+export const coinsBoite = (b: BoxShape, e = 0): [number, number][] => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]): [number, number] => [b.x + turnX(b, u * (b.hw + e), v * (b.hh + e)), b.y + turnY(b, u * (b.hw + e), v * (b.hh + e))]);
 /** Ombre au sol d'un volume droit posé sur l'emprise convexe `coins`, haut de `h` : enveloppe convexe de l'emprise et de son
  *  image décalée de h × k le long du soleil. D'un seul tenant, donc peinte en un remplissage : elle peut porter une couverture
  *  partielle sans se recouvrir elle-même. */
@@ -33,6 +36,8 @@ export function ombreVolume(coins: number[][], h: number): [number, number][] {
     E.pop(); return E; };
   return [...tour(P), ...tour(P.slice().reverse())].map(([x, y]): [number, number] => [x, y]);
 }
+/** Hauteur du volume d'ombre d'un pavillon, et recul des herbes folles autour de son pied (m). */
+export const PAVILLON_H = 6.4, PAVILLON_HERBES = 0.35;
 /** Emprise rectangulaire centrée en (x, y), tournée du cap `cap`, de x0 à x1 le long du cap et de demi-largeur `hw`. */
 const emprise = (x: number, y: number, cap: number, x0: number, x1: number, hw: number): number[][] => { const c = Math.cos(cap), s = Math.sin(cap);
   return [[x0, -hw], [x1, -hw], [x1, hw], [x0, hw]].map(([u, v]) => [x + c * u - s * v, y + s * u + c * v]); };
@@ -307,7 +312,7 @@ export function groundTextures(maxSize: number): Groundmaps {
     for (const sh of STATICS) {
       if (sh.tag === 'obelisk') { quad(sh.x, sh.y, 4.6, 5.5); quad(sh.x, sh.y, 1.5, 28.5, 0.15); blob(sh.x, sh.y, 6.5); }
       else if (sh.kind === 'circle' && sh.tag === 'fountain') { const k = sh.r / 9.5; quad(sh.x, sh.y, sh.r, 1.3); quad(sh.x, sh.y, 3.4 * k, 5, 3 * k); quad(sh.x, sh.y, 1.6 * k, 8, 1.2 * k); blob(sh.x, sh.y, sh.r + 0.8); }
-      else if (sh.tag === 'pavilion') { boxSh(sh.x, sh.y, 3.5, 3.5, 6.4); quad(sh.x, sh.y, 1.2, 10, 0.8); blob(sh.x, sh.y, 5.0); }
+      else if (sh.tag === 'pavilion' && sh.kind === 'box') { pg(ombreVolume(coinsBoite(sh), PAVILLON_H)); quad(sh.x, sh.y, 1.2, 10, 0.8); blob(sh.x, sh.y, 5.0); }
       else if (sh.tag === 'lamp') { futs.push([sh.x, sh.y, 9.5, FUT_GRAND]); blob(sh.x, sh.y, 1); }
       else if (sh.kind === 'box' && sh.tag === 'balustrade') boxSh(sh.x, sh.y, sh.hw, sh.hh, 1.05);
       else if (sh.tag === 'morris') { quad(sh.x, sh.y, 0.68, 3.5, 0.3); blob(sh.x, sh.y, 0.95); }
@@ -355,7 +360,8 @@ export function groundTextures(maxSize: number): Groundmaps {
       const gris = (v: number) => { const n = Math.round(255 * v); return `rgb(${n},${n},${n})`; }, PAS = 6;
       const halo = (trace: () => void, r: number, k: number) => { for (let i = PAS - 1; i >= 0; i--) { const u = 1 - i / PAS; a.strokeStyle = gris(1 - k * u * u); a.lineWidth = 2 * r * (i + 1) / PAS * s; trace(); a.stroke(); } };
       for (const sh of STATICS) { const p = sh.tag in AO_SOL ? AO_SOL[sh.tag] : AO_DEFAUT; if (!p) continue;
-        const trace = sh.kind === 'box' ? () => { a.beginPath(); a.rect(X(sh.x - sh.hw), Y(sh.y + sh.hh), sh.hw * 2 * s, sh.hh * 2 * s); } : () => { a.beginPath(); a.arc(X(sh.x), Y(sh.y), sh.r * s, 0, 7); };
+        const trace = sh.kind === 'box' ? sh.ca === undefined ? () => { a.beginPath(); a.rect(X(sh.x - sh.hw), Y(sh.y + sh.hh), sh.hw * 2 * s, sh.hh * 2 * s); }
+          : () => { a.beginPath(); coinsBoite(sh).forEach(([x, y], i) => i ? a.lineTo(X(x), Y(y)) : a.moveTo(X(x), Y(y))); a.closePath(); } : () => { a.beginPath(); a.arc(X(sh.x), Y(sh.y), sh.r * s, 0, 7); };
         halo(trace, p[0], p[1]); a.fillStyle = gris(1 - p[1]); trace(); a.fill(); }
       // mur de soutènement des Tuileries, dans le plan du bord est de la texture, de part et d'autre de la grille
       for (const sg of [-1, 1]) halo(() => { a.beginPath(); a.moveTo(X(WORLD.halfW), Y(sg * (EDGE.gateHalf + 2.4))); a.lineTo(X(WORLD.halfW), Y(sg * WORLD.halfH)); }, 1.5, 0.5);
@@ -435,8 +441,8 @@ export function groundTextures(maxSize: number): Groundmaps {
       if (ns) { dust(x - e - 0.2, y - hh, x - e - 0.2, y + hh, 0.8); weeds(x - e + 0.1, y - hh, x - e + 0.1, y + hh, hh * 1.2); weeds(x + e - 0.1, y - hh, x + e - 0.1, y + hh, hh * 0.8); }
       else { dust(x - hw, y - e - 0.2, x + hw, y - e - 0.2, 0.8); weeds(x - hw, y - e + 0.1, x + hw, y - e + 0.1, hw * 1.2); weeds(x - hw, y + e - 0.1, x + hw, y + e - 0.1, hw * 0.8); }
     }
-    for (const sh of STATICS) if (sh.tag === 'pavilion') { const e = 3.85;
-      for (const [a, b, c, d] of [[-e, -e, -e, e], [-e, -e, e, -e], [e, -e, e, e], [-e, e, e, e]]) weeds(sh.x + a, sh.y + b, sh.x + c, sh.y + d, 9); }
+    for (const sh of STATICS) if (sh.tag === 'pavilion' && sh.kind === 'box') { const k = coinsBoite(sh, PAVILLON_HERBES);
+      for (let i = 0; i < 4; i++) weeds(k[i][0], k[i][1], k[(i + 1) % 4][0], k[(i + 1) % 4][1], 9); }
     for (const [x, y, r] of OSM_FOUNTAINS) for (let k = 0; k < 40; k++) { const a = rw() * 7; weeds(x + Math.cos(a) * (r + 0.18), y + Math.sin(a) * (r + 0.18), x + Math.cos(a + 0.03) * (r + 0.18), y + Math.sin(a + 0.03) * (r + 0.18), 1); }
     weeds(WORLD.halfW - 0.12, -WORLD.halfH, WORLD.halfW - 0.12, -EDGE.gateHalf, 120); weeds(WORLD.halfW - 0.12, EDGE.gateHalf, WORLD.halfW - 0.12, WORLD.halfH, 120);
     for (const [y0, y1] of [[EDGE.avenueHalf, WORLD.halfH], [-WORLD.halfH, -EDGE.avenueHalf]]) dust(-WORLD.halfW + 0.9, y0, -WORLD.halfW + 0.9, y1, 1.6);   // trottoir ouest, sous les arbres
