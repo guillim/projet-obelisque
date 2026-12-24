@@ -340,6 +340,12 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B292 (T173, 24 Dec.) : Sounds of punch, kick, takedown between others fade with distance (to silence at 25 m).
+- B293 (T173, 24 Dec.) : Ambient walkers within 12 m have footsteps, in the two existing voices for others.
+- B298 (T173, 24 Dec.) : A step ending on a prop centre leaves it on the side it came from.
+- B322 (T173, 24 Dec.) : Selfie camera in front of the face, obelisk behind when the heading allows; returns when interrupted.
+- B313 (T173, 24 Dec.) : Customer reaches, crêpe shrinks with bites, gone from the fist during a punch.
+- B327 (T173, 24 Dec.) : Hit from behind keeps the back turned; third hit falls forward.
 - B166 (T120, 23 déc.) : (done in T120) Crowd bodies (T78): trousers a third darker than as a full person; h3's T-shirt stays dark under a tinted jacket
 - B196 (T120, 23 déc.) : (done in T120) Crowd walkers (ambient 200): all share one step length whatever the body, seen on pack bodies near the camera (T83)
 - B197 (T120, 23 déc.) : (done in T120) A crowd person who gets a full body near the camera restarts their stance from the beginning (T83)

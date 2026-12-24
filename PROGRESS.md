@@ -4155,3 +4155,13 @@ Mesures sur la machine à 4 cœurs, rien d'autre en marche sauf mention.
 - **Ailleurs** : `expect` appelé seulement quand la condition est fausse, ou une fois sur la pire valeur (`drones`, `festival`, `but`, `chute-avant`) ; une marche de 1500 s au lieu de deux dans `but` ; `vitest.config.ts` : un processus par cœur, les longs fichiers d'abord, 60 s par essai comme garde-fou. `relais-prise` prend un port libre (2962 fixe : la seconde de deux passes échouait).
 - **Les essais échouent toujours** : 13 pannes mises une à une dans `server/` et `net.ts` (origine, hello, muet, débit, jeton, cadence, quota, hello répété, réveil, tirage du rappel, abandon, silence, refus), chacune fait échouer `lien` ou `lien-page` ; drones à mi-hauteur et boucle déplacée font échouer `drones` et `festival`.
 - Rien n'est retiré ; aucun essai redondant repéré. Aucun test de rendu lancé. Suite possible : B386.
+
+## T173 — Gestes et sons, lot 1 du backlog (24 déc. 2026)
+
+- **B292** : `porteeCoup` (`guet.ts`) : plein jusqu'à 2 m, muet à 25 m ; `deLoin` / `sonDe` (`jeu/coups.ts`). Ce qui me concerne ne change pas.
+- **B293** : `voirFoule` montre les marcheurs de la foule (boucle 5, moins de 12 m) au guet ; mêmes deux places pour les autres, aucun nœud audio de plus.
+- **B298** : `pushFromProps` reçoit le départ du dernier pas ; 5 essais, tous en échec sur l'ancien code.
+- **B322** : `jeu/selfie-vue.ts` (sans rendu) et `jeu/selfie.ts`. Séquence regardée à 844 × 390 sur puce graphique : visage de face, obélisque derrière (dos à lui au départ), retour après interruption par la marche. Planche : `planches/T173/selfie-sequence.jpg` (scratchpad de la session). Le retour sur un coup n'est essayé qu'en vitest.
+- **B313** : `preneur`, `makeMorsures`, `crepeCachee` ; vérifié image par image à 60 et 120 Hz (`crepe-tenue.test.ts`), non regardé à l'écran.
+- **B327** : `dansLeDos` (60° autour du cap) : la cible ne se retourne plus ; un essai de `sim.test.ts` part désormais de côté. Les empreintes de `comportements.test.ts` n'ont pas changé.
+- Page : 3 123,6 ko (build de cette branche) ; la taille de `origin/main` n'a pas été reconstruite pour comparer. Aucun appel de dessin ajouté (crêpes dans le maillage existant).
