@@ -1,9 +1,14 @@
 // T141 — arbres lointains en images : les listes changent là où rien ne se voit, la carte et le cœur plein ne manquent
 // jamais ensemble, la clarté des couronnes pleines rejoint celle des images avant le relais, la géométrie tient dans son image.
+// matFeuillage peint ses images sur une toile : page factice
+import './faux-page';
 import { describe, expect, it } from 'vitest';
 import { eventail, fondus, LISTES, listes, type Listes } from '../src/decor/arbres-loin';
 import { ATLAS, CADRE, ENVELOPPES } from '../src/decor/arbres-loin-data';
-import { CARTE_LOIN, CARTE_U, FONDU, piedFeuillage } from '../src/decor/feuillage';
+import { CARTE_LOIN, CARTE_U, eclairerFeuillage, FONDU, matFeuillage, piedFeuillage } from '../src/decor/feuillage';
+import * as THREE from 'three';
+import { BAL_TOP } from '@shared/balloon';
+import { foot } from '../src/tuning';
 
 describe('arbres lointains en images (T141)', () => {
   it('un aller-retour de 20 cm autour d\'un seuil ne change aucune liste', () => {
@@ -24,12 +29,14 @@ describe('arbres lointains en images (T141)', () => {
   });
 
   it('un arbre absent d\'une liste y serait invisible : listes refaites tous les 4 m, toutes les phases, dans les deux sens', () => {
-    let pire = 0;
+    let pire = 0; const bascules = new Set<string>();
     for (let phase = 0; phase < LISTES.pas; phase += 0.1) for (const sens of [1, -1]) {
-      let e: Listes = { carte: sens < 0, coeur: sens > 0 }, dernier = -1e9;
+      // les listes ont été faites `phase` mètres avant le départ, puis sont refaites tous les `pas` mètres
+      const depart = sens > 0 ? 20 : 100;
+      let dernier = depart - phase * sens, e: Listes = listes(dernier, { carte: sens < 0, coeur: sens > 0 }, false);
       for (let k = 0; k <= 400; k++) {
-        const d = (sens > 0 ? 20 : 100) + sens * 0.2 * k;
-        if (Math.abs(d - dernier) >= LISTES.pas || k === 0 && (dernier = d - phase * sens, false)) { dernier = d; e = listes(d, e, false); }
+        const d = depart + sens * 0.2 * k;
+        if (Math.abs(d - dernier) >= LISTES.pas) { dernier = d; e = listes(d, e, false); bascules.add(`${sens} ${phase.toFixed(1)} ${e.carte} ${e.coeur} ${d.toFixed(1)}`); }
         const f = fondus(d);
         if (!e.carte) pire = Math.max(pire, f.carte);
         if (!e.coeur) pire = Math.max(pire, 1 - f.retrait);
@@ -38,6 +45,8 @@ describe('arbres lointains en images (T141)', () => {
       }
     }
     expect(pire).toBe(0);
+    // les phases sont bien des suites différentes : une liste est refaite à des distances que la phase décale (témoin : une seule phase en donnerait une vingtaine)
+    expect(new Set([...bascules].filter(b => b.startsWith('1 ')).map(b => b.split(' ')[4])).size).toBeGreaterThan(200);
     // la marge elle-même : un seuil de liste déplacé de 2 m vers le fondu ferait apparaître la carte déjà poussée
     expect(LISTES.carte + LISTES.marge + LISTES.pas).toBeLessThanOrEqual(CARTE_LOIN.pousse[0]);
     expect(LISTES.coeur - LISTES.marge - LISTES.pas).toBeGreaterThanOrEqual(CARTE_LOIN.retrait[1]);
@@ -53,6 +62,20 @@ describe('arbres lointains en images (T141)', () => {
     const loin = LISTES.coeur - LISTES.marge - LISTES.pas, bas = piedFeuillage(0.55) + CARTE_LOIN.centre * 0.55;
     expect(fondus(loin, (LISTES.altitude[1] - bas) / loin).retrait).toBe(1);
     expect(listes(200, { carte: true, coeur: false }, true)).toEqual({ carte: true, coeur: true });
+  });
+
+  it('au ballon, les cœurs lointains ne sont pas dessinés pour rien : le seuil d\'altitude passe au-dessus de sa caméra (B354)', () => {
+    // la plus haute caméra du ballon, comme jeu/rendu.ts : à hauteur, plus la montée suivie (BAL_TOP) et le cadrage du ballon tenu
+    const haut = foot.camHeight + BAL_TOP * 1.05 + 0.5;
+    expect(haut).toBeGreaterThan(13); expect(LISTES.altitude[1]).toBeGreaterThan(haut + 0.2);
+    expect(LISTES.altitude[1] - LISTES.altitude[0]).toBeGreaterThanOrEqual(2);
+  });
+
+  it('la nuit, les couronnes pleines ne sont pas éclaircies au loin ; le jour, elles le sont', () => {
+    const sh = { uniforms: {} as Record<string, { value: number }>, vertexShader: '', fragmentShader: '' }, m = matFeuillage(), blanc = new THREE.Color(1, 1, 1);
+    m.opaque.onBeforeCompile(sh as never, null as never);
+    eclairerFeuillage(blanc, blanc, blanc, true); expect(sh.uniforms.uGainLoin.value).toBe(0);
+    eclairerFeuillage(blanc, blanc, blanc); expect(sh.uniforms.uGainLoin.value).toBeGreaterThan(0);
   });
 
   it('la clarté des couronnes pleines rejoint celle des images après le fondu des feuilles proches et avant le relais', () => {

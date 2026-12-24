@@ -2,33 +2,27 @@
 import { hypot } from '@shared/maths';
 import type * as THREE from 'three';
 import { dansAire } from '@shared/zones';
-import { SPEC_N } from '@shared/concert';
 import { flying, holding } from '@shared/balloon';
 import { truckFloor } from '@shared/crepes';
 import { look, stick } from '../input';
-import { creerVueSelfie, type Moi } from './selfie-vue';
-import { concertView, meBody, people, SLOT_ME, specPos, walker } from './monde';
+import { creerVueSelfie, RECUL, type Moi } from './selfie-vue';
+import { meBody, people, SLOT_ME, walker } from './monde';
 import { mode } from './voiture';
 import { dedans, passageCam } from './passage';
 import { monSelfie } from './emoticones';
-import { someoneNear } from './foule';
-import { duoCamK, solidClear } from './plaquage';
+import { duoCamK } from './plaquage';
+import { autourDe, quelquunPres, solidePres } from './voisinage';
 
 // sous cette hauteur la caméra pourrait entrer dans quelqu'un
 const TETES = 2.1;
-function quelquun(x: number, y: number, r: number): boolean {
-  if (someoneNear(x, y, r)) return true;
-  for (let i = 0; i < SPEC_N; i++) if (concertView.montre(i) && hypot(specPos[i].x - x, specPos[i].y - y) < r) return true;
-  return false;
-}
 const vue = creerVueSelfie({
-  libre: (x, y, z) => dansAire(x, y, 0.3) && solidClear(x, y) >= 0.25 && (z >= TETES || !quelquun(x, y, 0.45)),
+  libre: (x, y, z) => dansAire(x, y, 0.3) && !solidePres(x, y, 0.25) && (z >= TETES || !quelquunPres(x, y, 0.45)),
   voit: (x, y, fx, fy) => {
     const L = hypot(fx - x, fy - y), n = Math.ceil(L / 0.25);
     for (let k = 0; k < n; k++) {
       const u = k / n * L; if (u > L - 0.5) break;
       const px = x + (fx - x) * u / L, py = y + (fy - y) * u / L;
-      if (solidClear(px, py) < 0.1 || quelquun(px, py, 0.35)) return false;
+      if (solidePres(px, py, 0.1) || quelquunPres(px, py, 0.35)) return false;
     }
     return true;
   },
@@ -43,6 +37,8 @@ export function cameraSelfie(cam: THREE.Vector3, vise: THREE.Vector3, x: number,
   moi.coupe = s.coupe || mode !== 'foot' || dedans() || passageCam() !== null || duoCamK() > 0.001 || look.active
     || hypot(stick.x, stick.y) > 0.15 || hypot(walker.vx, walker.vy) > 0.3 || flying(meBody.fly) || holding(meBody.fly) || meBody.down > 0 || meBody.stag > 0;
   moi.x = x; moi.y = y; moi.h = h; moi.sol = meBody.z + meBody.fly.alt + truckFloor(x, y); moi.taille = people.height(SLOT_ME);
+  // la caméra reste entre son recul de jeu et RECUL autour de moi
+  autourDe(x, y, Math.max(RECUL, hypot(cam.x - x, -cam.z - y)));
   vue.image(moi, cam, vise, dt);
 }
 /** À chaque image au volant : la vue à pied ne reste pas figée là où je l'ai laissée, elle repartirait à la sortie. */

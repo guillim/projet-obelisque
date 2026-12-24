@@ -22,9 +22,10 @@ import { SH } from '../soleil';
  *  `pas` : le joueur marche jusqu'à 4 m entre deux affectations). Un arbre sans carte est donc à moins de carte + marge + pas
  *  = 49 m, où le shader tient encore la carte à zéro (`CARTE_LOIN.pousse` commence à 50 m) ; un arbre sans cœur à plus de
  *  cœur − marge − pas = 69 m, où le cœur est déjà rétracté (`CARTE_LOIN.retrait` finit à 68 m) : entrer dans une liste ou en
- *  sortir ne se voit pas. `altitude` : caméra au-dessus de 10 m (ballon ; 8 m pour redescendre), tous les cœurs restent listés
- *  et le shader les fait revenir arbre par arbre selon la pente du regard. */
-export const LISTES = { carte: 43, coeur: 75, marge: 2, pas: 4, altitude: [8, 10] } as const;
+ *  sortir ne se voit pas. `altitude` : caméra au-dessus de 14,2 m (12 m pour redescendre), tous les cœurs restent listés et le shader
+ *  les fait revenir arbre par arbre selon la pente du regard. Au-dessus de la caméra du ballon (13,9 m au plus) : plus bas, les
+ *  cœurs lointains y étaient dessinés entièrement rétractés, pour rien (B354) ; au-delà de 14,4 m ils commenceraient à revenir. */
+export const LISTES = { carte: 43, coeur: 75, marge: 2, pas: 4, altitude: [12, 14.2] } as const;
 export interface Listes { carte: boolean; coeur: boolean }
 export function listes(dd: number, avant: Listes, haut: boolean): Listes {
   return { carte: dd > LISTES.carte + LISTES.marge ? true : dd < LISTES.carte - LISTES.marge ? false : avant.carte,
