@@ -72,7 +72,7 @@ describe('T244, B450 : traces de gomme en jeu', () => {
   });
   it('freinage appuyé en ligne droite : deux traces ; freinage ordinaire : aucune', () => {
     const freine = (dec: number) => { const b = banc(); conduit(b, 1.2, t => [Math.max(0, 25 - dec * t), 0]); return b.seg().map(s => b.coin(s, 0, 0).alpha); };
-    const fort = freine(20); expect(fort.length).toBeGreaterThan(20); expect(Math.max(...fort)).toBeGreaterThan(0.25); expect(freine(9).length).toBe(0);
+    const fort = freine(20); expect(fort.length).toBeGreaterThan(20); expect(Math.max(...fort)).toBeGreaterThan(0.25); expect(freine(9).length).toBe(0); expect(freine(13.6).length).toBe(0);
   });
   it('arrêt net ou choc en pleine glissade, bordure : la trace finit en fondu, jamais d\'un trait', () => {
     // « travers » : arrêt d'une voiture qui ne glisse que de côté, sans à-coup de sa vitesse le long de l'axe
