@@ -101,7 +101,7 @@ describe('passages piétons', () => {
       for (let i = 0; i < N; i++) if (gg.kind[i] === K_LOOK && gg.ph[i] === P_WAIT) {
         const s = peds[i].st, want = Math.atan2(gg.fy[i] - s.y, gg.fx[i] - s.x); let e = s.h - want; e = Math.abs(Math.atan2(Math.sin(e), Math.cos(e)));
         if (Math.hypot(s.vx, s.vy) < 0.1 && e < 0.3) faced++; worst = Math.max(worst, Math.hypot(gg.fx[i] - s.x, gg.fy[i] - s.y));
-        expect(go[i]?.speed).toBe(0);
+        if (go[i]?.speed !== 0) expect(go[i]?.speed).toBe(0);
       }
     });
     expect(g.looked).toBeGreaterThan(2); expect(faced).toBeGreaterThan(200); expect(worst).toBeGreaterThan(2);
@@ -109,7 +109,7 @@ describe('passages piétons', () => {
   it('les promeneurs en groupe, le vendeur et ceux qui agissent n\'ont pas de but', () => {
     // T43 : un meneur de groupe ne prend que le selfie ; ses voisins viennent s'y serrer, sans but à eux
     let hud = 0, posed = 0;
-    const { g, peds } = sim(300, () => NO, (gg, peds2) => { for (let i = 0; i < N; i++) { if (gg.hd[i]) { hud++; expect(peds2[i].lead).toBeGreaterThanOrEqual(0); } if (gg.sf[i] === 2) { posed++; const s = peds2[i].st; expect(Math.hypot(s.vx, s.vy)).toBeLessThan(0.05); } if (gg.kind[i] !== K_NONE) { expect(peds2[i].lead).toBe(-1); if (peds2[i].grp >= 0) expect(gg.kind[i]).toBe(K_SELFIE); expect(i).not.toBe(8); } } });
+    const { g, peds } = sim(300, () => NO, (gg, peds2) => { for (let i = 0; i < N; i++) { if (gg.hd[i]) { hud++; if (!(peds2[i].lead >= 0)) expect(peds2[i].lead).toBeGreaterThanOrEqual(0); } if (gg.sf[i] === 2) { posed++; const s = peds2[i].st; if (!(Math.hypot(s.vx, s.vy) < 0.05)) expect(Math.hypot(s.vx, s.vy)).toBeLessThan(0.05); } if (gg.kind[i] !== K_NONE) { if (peds2[i].lead !== -1) expect(peds2[i].lead).toBe(-1); if (peds2[i].grp >= 0 && gg.kind[i] !== K_SELFIE) expect(gg.kind[i]).toBe(K_SELFIE); if (i === 8) expect(i).not.toBe(8); } } });
     expect(peds.length).toBe(N); expect(g.n).toBe(N); expect(g.selfies).toBeGreaterThan(2); expect(hud).toBeGreaterThan(0); expect(posed).toBeGreaterThan(0);
     const p2 = makePeds(N), g2 = makeGoals(N), go2: (PedGo | null)[] = new Array(N).fill(null);
     for (let t = 0; t < 120; t += DT) { go2.fill(null); for (let i = 0; i < N; i++) go2[i] = { dx: 0, dy: 0, speed: 0 }; stepGoals(g2, p2, N, go2, NO, DT); }
@@ -149,12 +149,24 @@ describe('voitures et promeneurs', () => {
   });
   it('selfie sur le quai (T129, B120) : des promeneurs du trottoir sud posent dos à la Seine, près du parapet, hors de tout objet ; sans les lieux du quai, aucun', () => {
     // la pose (bras levé) au sud de y = -160 : seuls les lieux du quai y mènent (témoin : la même simulation sans eux, QUAI vidé le temps du témoin)
-    const poses = () => { const vus: number[][] = []; sim(1500, () => NO, (gg, peds) => { for (let i = 0; i < N; i++) if (gg.sf[i] === 2 && peds[i].st.y < -160) vus.push([i, peds[i].st.x, peds[i].st.y, peds[i].st.h]); }); return vus; };
+    // une seule marche de 1500 s sert aux poses et aux regards vers l'eau (même graine : T161)
+    let regards = 0;
+    const poses = () => {
+      const vus: number[][] = []; regards = 0;
+      sim(1500, () => NO, (gg, peds) => { for (let i = 0; i < N; i++) {
+        if (peds[i].st.y >= -160) continue;
+        if (gg.sf[i] === 2) vus.push([i, peds[i].st.x, peds[i].st.y, peds[i].st.h]);
+        if (gg.kind[i] === K_LOOK && gg.ph[i] === P_WAIT) { regards++; if (Math.hypot(peds[i].st.vx, peds[i].st.vy) < 0.05 && gg.t[i] < -1 && !(Math.sin(peds[i].st.h) < -0.5)) expect(Math.sin(peds[i].st.h), `promeneur ${i}`).toBeLessThan(-0.5); }
+      } });
+      return vus;
+    };
     const vus = poses(), qui = new Set(vus.map(v => v[0]));
     // deux promeneurs vivent sur ce trottoir, un de chaque côté du pont (rangs 15 et 24, zones 11 et 12) : chacun pose, plus de 5 s bras levé en tout
     expect(qui.has(15)).toBe(true); expect(qui.has(24)).toBe(true);
     expect(vus.filter(v => v[1] > 0).length).toBeGreaterThan(300); expect(vus.filter(v => v[1] < 0).length).toBeGreaterThan(300);
     for (const [i, x, y, h] of vus) {
+      // jugé sans `expect` d'abord : il n'est appelé que pour une pose fautive (des milliers de poses, T161)
+      if (PED_ZONES.some(z => x >= z[0] && x <= z[1] && y >= z[2] && y <= z[3]) && y >= -170.01 && y <= -165.5 && Math.sin(h) > 0.5 && surfaceAt(x, y) !== 'road') continue;
       expect(PED_ZONES.findIndex(z => x >= z[0] && x <= z[1] && y >= z[2] && y <= z[3]), `promeneur ${i}`).toBeGreaterThanOrEqual(0);
       expect(y, `promeneur ${i}`).toBeGreaterThanOrEqual(-170.01); expect(y).toBeLessThanOrEqual(-165.5);
       // dos à l'eau : le cap a une part vers le nord (la place), jamais vers le fleuve
@@ -162,8 +174,6 @@ describe('voitures et promeneurs', () => {
       expect(surfaceAt(x, y)).not.toBe('road');
     }
     // et l'on vient aussi regarder l'eau : arrêté au parapet, tourné vers le fleuve
-    let regards = 0;
-    sim(1500, () => NO, (gg, peds) => { for (let i = 0; i < N; i++) if (gg.kind[i] === K_LOOK && gg.ph[i] === P_WAIT && peds[i].st.y < -160) { regards++; if (Math.hypot(peds[i].st.vx, peds[i].st.vy) < 0.05 && gg.t[i] < -1) expect(Math.sin(peds[i].st.h), `promeneur ${i}`).toBeLessThan(-0.5); } });
     expect(regards).toBeGreaterThan(60);
     const garde = QUAI.splice(0, QUAI.length);
     try { expect(poses().length).toBe(0); } finally { QUAI.push(...garde); }

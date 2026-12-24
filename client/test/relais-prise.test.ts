@@ -9,7 +9,8 @@ import { TAKE_CD_NET } from '@shared/takedown';
 // Modules de Node chargés sans leurs types (le client n'a pas @types/node)
 const node = globalThis as unknown as { process: { env: Record<string, string | undefined> } };
 const ROOT = new URL('../..', import.meta.url).pathname, OUT = ROOT + 'server/dist/relais-test.mjs';
-const PORT = Number(node.process.env.RELAIS_PORT ?? 2962);
+// un port libre, sauf demande : un port fixe faisait échouer deux passes lancées en même temps (T161)
+let PORT = Number(node.process.env.RELAIS_PORT ?? 0);
 let srv: { kill(): void } | undefined;
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
@@ -38,6 +39,10 @@ beforeAll(async () => {
   const { spawn } = await import(/* @vite-ignore */ 'node:child_process' as string);
   await build({ entryPoints: [ROOT + 'server/index.ts'], bundle: true, platform: 'node', format: 'esm', external: ['ws'], outfile: OUT, logLevel: 'silent' });
   const { portLibre } = await import('./port.mjs' as string);
+  if (!PORT) {
+    const net = await import(/* @vite-ignore */ 'node:net' as string);
+    PORT = await new Promise<number>(res => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
+  }
   await portLibre(PORT);
   srv = spawn('node', [OUT], { env: { ...node.process.env, PORT: String(PORT) }, stdio: 'ignore' });
   for (let k = 0; k < 100; k++) { try { const w = new WebSocket(`ws://127.0.0.1:${PORT}/ws`); await new Promise((ok, ko) => { w.onopen = ok; w.onerror = ko; }); w.close(); return; } catch { await sleep(50); } }

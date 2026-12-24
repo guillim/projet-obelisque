@@ -76,16 +76,17 @@ describe('festival de nuit : vélos lumineux', () => {
       const L = longueurBoucle(b); let prev = surBoucle(b, 0);
       for (let s = 0.25; s <= L + 1e-6; s += 0.25) {
         const p = surBoucle(b, s);
-        expect(Math.hypot(p.x - prev.x, p.y - prev.y)).toBeLessThan(0.3);
+        if (!(Math.hypot(p.x - prev.x, p.y - prev.y) < 0.3)) expect(Math.hypot(p.x - prev.x, p.y - prev.y)).toBeLessThan(0.3);
         let dh = p.h - prev.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); expect(Math.abs(dh)).toBeLessThan(0.1);   // pas de demi-tour
         prev = p;
         for (const dec of [-1.1, 1.1]) {   // largeur des groupes de front
           const x = p.x - Math.sin(p.h) * dec, y = p.y + Math.cos(p.h) * dec;
-          expect(surfaceAt(x, y)).toBe('plaza');
-          for (const st of STATICS) expect(ecart(x, y, st)).toBeGreaterThan(0.3);
-          for (const c of C) expect(Math.hypot(x - c.x, y - c.y) - c.r).toBeGreaterThan(0.3);
-          for (const l of LANES) expect(laneDist(l, x, y)).toBeGreaterThan(1.7);
-          for (const [bx, by] of BALLOON_SPOTS) expect(Math.hypot(x - bx, y - by)).toBeGreaterThan(1.2);
+          // `expect` appelé seulement quand la condition est fausse : un par point et par obstacle coûtait l'essentiel de l'essai (T161)
+          if (surfaceAt(x, y) !== 'plaza') expect(surfaceAt(x, y)).toBe('plaza');
+          for (const st of STATICS) if (!(ecart(x, y, st) > 0.3)) expect(ecart(x, y, st)).toBeGreaterThan(0.3);
+          for (const c of C) if (!(Math.hypot(x - c.x, y - c.y) - c.r > 0.3)) expect(Math.hypot(x - c.x, y - c.y) - c.r).toBeGreaterThan(0.3);
+          for (const l of LANES) if (!(laneDist(l, x, y) > 1.7)) expect(laneDist(l, x, y)).toBeGreaterThan(1.7);
+          for (const [bx, by] of BALLOON_SPOTS) if (!(Math.hypot(x - bx, y - by) > 1.2)) expect(Math.hypot(x - bx, y - by)).toBeGreaterThan(1.2);
         }
       }
     }
