@@ -199,9 +199,16 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
       for (let j = 0; j < shown; j++) { if (j !== i && peds[j].fly.ph === FLY_NONE) solidFrom(s, peds[j].st.x, peds[j].st.y); }
       for (let k = 0; k < avoid.length; k++) if (!avoid[k].fast) solidFrom(s, avoid[k].x, avoid[k].y);
     }
-    // Reste dans sa zone (ne descend pas sur la chaussée) ; un ami qui suit : dans la zone où il était
-    if (!outside && !g) { if (s.x < z[0]) s.x = z[0]; if (s.x > z[1]) s.x = z[1]; if (s.y < z[2]) s.y = z[2]; if (s.y > z[3]) s.y = z[3]; }
-    else if (g?.keep) { const k = zoneAt(ox, oy); if (k >= 0) { const q = ZONES[k]; s.x = Math.max(q[0], Math.min(q[1], s.x)); s.y = Math.max(q[2], Math.min(q[3], s.y)); } }
+    // Reste dans sa zone (ne descend pas sur la chaussée) ; un ami qui suit : dans la zone où il était.
+    // Retenu au bord, il perd sa vitesse vers l'extérieur (T202) : les jambes s'arrêtent, et la règle des 6 s d'un but le voit à l'arrêt
+    const k = g?.keep ? zoneAt(ox, oy) : -1, q = !outside && !g ? z : k >= 0 ? ZONES[k] : null;
+    if (q) {
+      const x = Math.max(q[0], Math.min(q[1], s.x)), y = Math.max(q[2], Math.min(q[3], s.y));
+      if (x !== s.x) { s.x = x; s.vx = 0; }
+      if (y !== s.y) { s.y = y; s.vy = 0; }
+      // un suiveur arrêté là, son meneur hors de la zone : il se tourne vers lui, et repart dès qu'il le peut
+      if (!g && p.lead >= 0 && det.hypot(s.vx, s.vy) <= 0.4) { const L = peds[p.lead].st; if (L.x < q[0] || L.x > q[1] || L.y < q[2] || L.y > q[3]) turnTo(s, det.atan2(L.y - s.y, L.x - s.x), dt); }
+    }
     const v = det.hypot(s.vx, s.vy); p.phase += v * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (v - 2.2) / 3))); p.amp = v;   // amp = vitesse (m/s), lue par l'animation
   }
 }
