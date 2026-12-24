@@ -110,6 +110,8 @@ export function stageGeo(): { geo: THREE.BufferGeometry; glows: [number, number,
 
 export interface ConcertView {
   /** t : horloge de la musique (s) ; cam : caméra de l'image ; shown : spectateurs affichés (garde-fou de fluidité) ; poseT : horloge des poses de people.ts. */
+  /** La personne i est dans la foule dessinée : ce que lisent les gestes et les sons (T220, B376). */
+  montre(i: number): boolean;
   update(t: number, cam: THREE.Camera, shown: number, poseT: number, ambShown?: number): void;
   /** Garde-fou de fluidité (T89) : nombre de places de détail utilisables (toutes au départ) ; les occupants de trop rendent la leur peu à peu. */
   quota(n: number): void;
@@ -198,8 +200,8 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   const depuis = new Int32Array(crowd.n).fill(-99999); let img = 0;
   // silhouette[i] : la personne d'ambiance i est dessinée en silhouette lointaine (T155)
   const silhouette = new Uint8Array(crowd.n);
-  // montre[i] : la personne d'ambiance i est dessinée (elle suit ambShown, pas d'un coup : GARDE_MIN) ; tGarde : instant de l'image d'avant
-  const montre = new Uint8Array(crowd.n).fill(1); let tGarde = -1e9;
+  // montre[i] : la personne i est dessinée (elle suit shown et ambShown, pas d'un coup : GARDE_MIN) ; retenu[i] : promue, puis son rang a été retiré ; tGarde : instant de l'image d'avant
+  const montre = new Uint8Array(crowd.n).fill(1), retenu = new Uint8Array(crowd.n); let tGarde = -1e9;
   const revient = new Uint8Array(crowd.n), rg = new Float32Array(crowd.n), dk = new Float32Array(nNear), vk = new Uint8Array(nNear);
   // dph : décalage de la foulée du corps de foule d'un marcheur, repris du personnage complet quand il rend sa place (son pas à lui
   // suit la longueur de pas de son modèle, celui de la simulation une longueur commune)
@@ -219,8 +221,9 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
     near, look, tenues: tn, etat: () => mesh.etat(),
     quota(n) { quota = Math.max(0, Math.min(nNear, n)); },
     pas: i => { const k = near.indexOf(i); return k >= 0 ? people.foulee(slotNear + k) : foulee(i); },
+    montre: i => montre[i] === 1,
     update(t, cam, shown, poseT, ambShown = crowd.n) {
-      const on = (i: number) => i < n0 ? i < shown : montre[i] === 1, voulu = (i: number) => i - n0 < ambShown ? 1 : 0;
+      const on = (i: number) => montre[i] === 1, voulu = (i: number) => (i < n0 ? i < shown : i - n0 < ambShown) ? 1 : 0;
       // le temps écoulé depuis l'image d'avant ; suivi : l'horloge du rendu avance normalement (ni image refaite, ni saut)
       const dt = poseT - tGarde, suivi = dt > 0 && dt < GARDE_SAUT; tGarde = poseT;
       foulees(dt, suivi);
@@ -231,9 +234,11 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       // revient[i] > 0 : la personne i sortait de la foule (coup, câlin, plaquage) il y a moins de RETOUR_IMAGES images
       for (let i = 0; i < crowd.n; i++) { dist[i] = Math.hypot(specX(crowd, i) - px, specY(crowd, i) - py); if (crowd.out[i]) revient[i] = RETOUR_IMAGES; else if (revient[i]) revient[i]--; }
       // foule d'ambiance réduite ou rendue : hors de l'image tout de suite, dans l'image les plus loin d'abord et quelques-uns par image
-      let reste = 0; for (let i = n0; i < crowd.n; i++) if (montre[i] !== voulu(i)) { if (suivi && vu(i, GARDE_VU)) reste++; else montre[i] ^= 1; }
+      // T220 (B391) : les spectateurs aussi ; qui est sorti de la foule (promu) et dont le rang est retiré ne part qu'une fois hors de l'image
+      let reste = 0; for (let i = 0; i < crowd.n; i++) { if (montre[i] === voulu(i)) { retenu[i] = 0; continue; }
+        if (suivi && crowd.out[i]) retenu[i] = montre[i]; else if (suivi && vu(i, GARDE_VU)) { if (!retenu[i]) reste++; } else { montre[i] ^= 1; retenu[i] = 0; } }
       for (let q = Math.ceil(Math.max(GARDE_MIN, reste * GARDE_PART) * dt); reste > 0 && q > 0; q--) {
-        let b = -1; for (let i = n0; i < crowd.n; i++) if (montre[i] !== voulu(i) && (b < 0 || dist[i] > dist[b])) b = i;
+        let b = -1; for (let i = 0; i < crowd.n; i++) if (!retenu[i] && !crowd.out[i] && montre[i] !== voulu(i) && (b < 0 || dist[i] > dist[b])) b = i;
         if (b < 0) break; montre[b] ^= 1;
       }
       // Places de détail (T83) : on garde ceux qui y sont encore (marge de distance et de champ), puis les plus proches d'abord

@@ -7,7 +7,7 @@ import { flying, holding } from '@shared/balloon';
 import { truckFloor } from '@shared/crepes';
 import { look, stick } from '../input';
 import { creerVueSelfie, type Moi } from './selfie-vue';
-import { meBody, people, SLOT_ME, specPos, specShown, walker } from './monde';
+import { concertView, meBody, people, SLOT_ME, specPos, walker } from './monde';
 import { mode } from './voiture';
 import { dedans, passageCam } from './passage';
 import { monSelfie } from './emoticones';
@@ -18,7 +18,7 @@ import { duoCamK, solidClear } from './plaquage';
 const TETES = 2.1;
 function quelquun(x: number, y: number, r: number): boolean {
   if (someoneNear(x, y, r)) return true;
-  for (let i = 0; i < Math.min(SPEC_N, specShown); i++) if (hypot(specPos[i].x - x, specPos[i].y - y) < r) return true;
+  for (let i = 0; i < SPEC_N; i++) if (concertView.montre(i) && hypot(specPos[i].x - x, specPos[i].y - y) < r) return true;
   return false;
 }
 const vue = creerVueSelfie({

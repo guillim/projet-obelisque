@@ -22,7 +22,7 @@ import { chokeOpen, DUO_CTRL, DUO_FREE, DUO_MAX_MS, DUO_SEQ, DUO_SOL, DUO_TURN, 
 import { releaseAll } from '../input';
 import { thud, slap, smack, tumble, whoosh } from '../audio';
 import { net, sendNpc, sendTake, sendChoke, sendDuoEnd, sendState } from '../net';
-import { ai, allCarStates, fx, meBody, minds, npcTrace, PED_AMB, peds, pedSt, shown, specPos, walker, world, crowdShown } from './monde';
+import { ai, allCarStates, fx, meBody, minds, npcTrace, PED_AMB, peds, pedSt, shown, specPos, walker, world, pedVus } from './monde';
 import { mode, myState } from './voiture';
 import { dropFriend, hugRelay, lulled, myHits, onHug, PEDK, rescueMe, ridOfKey, RK } from './calins';
 import { NPC_BLEND } from './pnj';
@@ -104,7 +104,7 @@ function shoveFrom(s: { x: number; y: number }, px: number, py: number, r: numbe
 function duoShove(d: Duo, el: number): void {
   const [ax, ay] = duoAtkPos(d, el), [bx, by] = duoTgtPos(d, el), lying = el > DUO_SOL - 0.3;
   const push = (s: { x: number; y: number }) => { shoveFrom(s, ax, ay, 0.75); if (lying) for (const u of [-0.6, 0, 0.6]) shoveFrom(s, bx + d.c * u, by + d.s * u, 0.6); else shoveFrom(s, bx, by, 0.75); };
-  for (let i = 0; i < crowdShown; i++) { const p = peds[i]; if (p.duo || p.down > 0 || aloft(p.fly)) continue; push(p.st); }
+  for (let i = 0; i < pedVus; i++) { const p = peds[i]; if (p.duo || p.down > 0 || aloft(p.fly)) continue; push(p.st); }
   if (mode === 'foot' && !meBody.duo && meBody.down <= 0 && !aloft(meBody.fly)) push(walker);
 }
 export function stepDuos(): void {
@@ -180,7 +180,7 @@ function duoCamPlace(d: Duo): boolean {
   const w = (X: number, Z: number): [number, number] => [d.ox + d.c * X + d.s * Z, d.oy + d.s * X - d.c * Z];
   const targets = [w(DUO_SEQ.b - 0.4, 0), w(DUO_SEQ.b + 0.4, 0), w(DUO_SEQ.tap[0], DUO_SEQ.tap[1]), w(0.1, 0.7), w(1.0, 0.7)];
   const others: [number, number][] = [];
-  for (let i = 0; i < crowdShown; i++) if (i !== d.to && i !== d.from) others.push([peds[i].st.x, peds[i].st.y]);
+  for (let i = 0; i < pedVus; i++) if (i !== d.to && i !== d.from) others.push([peds[i].st.x, peds[i].st.y]);
   for (const r of remotes) { const k = keyOfRemote(r.id); if (k !== d.from && k !== d.to) others.push([r.x, r.y]); }
   const view = footYaw + Math.PI;
   for (const [deg, loin] of DUO_CAM_VUES) {

@@ -12,15 +12,26 @@ import { stepHumeur, VU_BAGARRE } from '@shared/foule-humeur';
 import { fleeBonus } from '../densite';
 import { car as carCfg } from '../tuning';
 import { thud } from '../audio';
-import { ai, cars, crowd, DT, meBody, minds, PARK, PED_AMB, PED_N, pedGo, peds, people, pedSt, concertView, promo, PROMO_N, promoCalm, refreshPedOn, shown, SLOT_PED, specPos, TEST, walker, world, specShown, ambShown } from './monde';
+import { camera, crowdShown, pedVus, setPedVus, ai, cars, crowd, DT, meBody, minds, PARK, PED_AMB, PED_N, pedGo, peds, people, pedSt, concertView, promo, PROMO_N, promoCalm, refreshPedOn, shown, SLOT_PED, specPos, TEST, walker, world } from './monde';
+import { eclaircir, type Eclaircie } from '../personnages/eclaircie';
+import * as THREE from 'three';
 import { driving, mode } from './voiture';
 import { pedAct } from './coups';
 import { nowMs, setShake, shake } from './etat';
 import { remotes } from './reseau';
 
+// --- Garde-fou de fluidité : les promeneurs retirés partent quelques-uns à la fois (T220, B391), une fois par image dessinée ---
+const promeneurs: Eclaircie = { n: PED_AMB, att: 0, depuis: 0 }, cadre = new THREE.Frustum(), PV = new THREE.Matrix4(), corps = new THREE.Sphere(new THREE.Vector3(), 1.5);
+const vuA = (i: number) => { const s = pedSt[i]; corps.center.set(s.x, 0.9, -s.y); return cadre.intersectsSphere(corps) ? hypot(s.x - camera.position.x, s.y + camera.position.z) : -1; };
+export function eclaircirPromeneurs(dt: number): void {
+  if (pedVus === crowdShown) return;
+  camera.updateMatrixWorld(); cadre.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  promeneurs.n = pedVus; eclaircir(promeneurs, crowdShown, vuA, dt); if (promeneurs.n !== pedVus) setPedVus(promeneurs.n);
+}
+
 // --- Concert (T24) : la foule est poussée par tous les corps ; un spectateur visé par un geste sort de la foule le temps d'agir ---
 // Même règle pour tous : une fois sorti, c'est un promeneur comme les autres (coups, plaquage, câlin, ami, riposte, voiture).
-export const specSkip = (i: number) => (i < SPEC_N ? i >= specShown : i - SPEC_N >= ambShown) || crowd.out[i] === 1;
+export const specSkip = (i: number) => !concertView.montre(i) || crowd.out[i] === 1;
 export function promote(i: number): number {
   if (i < 0 || i >= crowd.n) return -1;
   let k = promo.indexOf(i); if (k >= 0) return PED_AMB + k;
