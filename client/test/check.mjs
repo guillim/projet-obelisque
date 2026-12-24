@@ -7,7 +7,7 @@
 // T61 : deux passes. Par défaut, la passe rapide (`rapide: true` : tsc, vitest, build, server, chaud, regression, docs ; < 10 min visé).
 // --profond : passe rapide + passe profonde (toutes les étapes sauf `multi`, T86 : temps d'image, planches, longues étapes visuelles ;
 // `--only=multi` lance le multijoueur à vrais navigateurs). --impact[=<réf>] : passe rapide + les étapes profondes que demandent les fichiers modifiés depuis <réf> (défaut
-// origin/claude/great-faraday-lhth7x ; carte dans test/impact.mjs ; le rendu ou un fichier sans règle demande toute la passe profonde).
+// origin/main ; carte dans test/impact.mjs ; le rendu ou un fichier sans règle demande toute la passe profonde).
 // --vues : captures du banc chaud (qa/chaud/).
 // Options : --fast (tsc, vitest, build) · --only=a,b (toutes passes) · --profond · --impact[=réf] · --vues · --skip=a,b · --seq=nom[,nom] (anim) · --jobs=N (1 = à la suite) · --paquet (étapes d'actions avec les personnes du paquet T74)
 //           --resume (même code exigé : commit, diff et fichiers non suivis identiques) · --keepGoing · --lockWait=<min> (défaut 45)
@@ -110,7 +110,7 @@ if (opt.profond) steps = STEPS.filter(s => s.name !== 'multi');
 if (opt.only) steps = STEPS;
 let paquetImpact = false;
 if (opt.impact && !opt.profond && !opt.only) {
-  const ref = typeof opt.impact === 'string' ? opt.impact : 'origin/claude/great-faraday-lhth7x', gi = a => execFileSync('git', a, { cwd: root, encoding: 'utf8' });
+  const ref = typeof opt.impact === 'string' ? opt.impact : 'origin/main', gi = a => execFileSync('git', a, { cwd: root, encoding: 'utf8' });
   // fichiers modifiés depuis le point de départ (merge-base), plus le travail non commité et les fichiers non suivis
   const files = [...new Set([...gi(['diff', '--name-only', `${ref}...HEAD`]).split('\n'), ...gi(['diff', '--name-only', 'HEAD']).split('\n'), ...gi(['ls-files', '-o', '--exclude-standard', '--full-name', '..']).split('\n')].filter(Boolean))];
   const { etapes, raisons } = impact(files, STEPS.map(s => s.name)), tout = etapes.has(PROFOND);

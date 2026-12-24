@@ -3,7 +3,7 @@
 //  2. un fichier .ts de client/src ou de shared/ (hors tests) manque à la carte du dépôt (section « Files » des fichiers de docs/domaines/), ou la carte nomme un .ts disparu ;
 //  3. un commentaire `//` avale des instructions écrites après lui sur la même ligne (trois tests désactivés ainsi en déc.) ;
 //  4. un nom interdit (CLAUDE.md §3) paraît dans un fichier suivi, un nom de branche ou un message de commit depuis --depuis
-//     (défaut : merge-base avec origin/claude/great-faraday-lhth7x). Les noms ne sont pas écrits ici : seules les empreintes
+//     (défaut : merge-base avec origin/main ; sur un commit déjà dans main ou sans origin/main, depuis le premier parent). Les noms ne sont pas écrits ici : seules les empreintes
 //     SHA-256 de leur forme normalisée (minuscules, sans accents) le sont ; on compare celles des mots et des paires de mots.
 //  5. (T68) le tableau de CLAUDE.md « chemins → fichier de domaine » est incomplet : fichier de docs/domaines/ non nommé, fichier nommé
 //     disparu, chemin nommé disparu, ou fichier suivi du dépôt sous aucun chemin du tableau ;
@@ -153,6 +153,15 @@ function interdit(texte) {
   for (let i = 0; i < mots.length; i++) if (mots[i].length < 40 && (h(mots[i]) || (i + 1 < mots.length && h(mots[i] + ' ' + mots[i + 1])))) return true;
   return false;
 }
+// Point de départ des contrôles des commits : la bifurcation d'avec origin/main. Sur un commit déjà dans main (elle serait HEAD, donc
+// rien à lire) ou sans origin/main : le premier parent (sur une fusion, tous les commits fusionnés). Sans parent (clone d'un seul
+// commit) : null, tout ce que le clone contient.
+function departParDefaut() {
+  const essai = (...a) => { try { return execFileSync('git', a, { cwd: TOP, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return null; } };
+  const base = essai('merge-base', 'HEAD', 'origin/main');
+  return base && base !== essai('rev-parse', 'HEAD') ? base : essai('rev-parse', '--verify', '-q', 'HEAD^1');
+}
+
 { const touches = [];
   for (const f of git('ls-files').split('\n').filter(Boolean)) {
     if (interdit(f)) { touches.push(f + ' (nom)'); continue; }
@@ -164,9 +173,9 @@ function interdit(texte) {
   check('aucun nom interdit dans les fichiers suivis', touches.length === 0, touches.join(', '));
   const branches = git('branch', '-a', '--format=%(refname:short)').split('\n').filter(b => b && interdit(b));
   check('aucun nom interdit dans les noms de branche', branches.length === 0, branches.join(', '));
-  const depuis = typeof opt.depuis === 'string' ? opt.depuis : git('merge-base', 'HEAD', 'origin/claude/great-faraday-lhth7x');
-  const commits = git('log', '--format=%H%x00%B%x01', `${depuis}..HEAD`).split('\x01').map(c => c.trim()).filter(Boolean).filter(c => interdit(c.split('\0')[1] ?? '')).map(c => c.slice(0, 7));
-  check(`aucun nom interdit dans les messages de commit depuis ${depuis.slice(0, 12)}`, commits.length === 0, commits.join(', '));
+  const depuis = typeof opt.depuis === 'string' ? opt.depuis : departParDefaut(), borne = depuis ? `depuis ${depuis.slice(0, 12)}` : 'sur tout le clone';
+  const commits = git('log', '--format=%H%x00%B%x01', depuis ? `${depuis}..HEAD` : 'HEAD').split('\x01').map(c => c.trim()).filter(Boolean).filter(c => interdit(c.split('\0')[1] ?? '')).map(c => c.slice(0, 7));
+  check(`aucun nom interdit dans les messages de commit ${borne}`, commits.length === 0, commits.join(', '));
 
   // ---- 10 à 14. dépôt public (T157) : rien de sensible dans les fichiers, les images, les adresses et les messages des commits
   const g = garde({ racine: TOP, depuis }), liste = l => (l.length ? '\n  ' + l.map(x => `${x.ou} : ${x.sorte}`).join('\n  ') : '');
@@ -174,8 +183,8 @@ function interdit(texte) {
   check(`dépôt public : ni clé, ni jeton, ni adresse e-mail, ni dossier personnel dans les ${g.fichiers} fichiers suivis`, g.contenu.length === 0, suite(g.contenu));
   check('dépôt public : aucun fichier suivi au nom à risque (.env, clés, credentials)', g.noms.length === 0, g.noms.length ? `${liste(g.noms)}\n  à retirer de Git : git rm --cached -- ${g.noms.map(x => `':/${x.fichier}'`).join(' ')}` : '');
   check('dépôt public : ni position GPS ni auteur dans les métadonnées des images suivies', g.images.length === 0, g.images.length ? `${liste(g.images)}\n  à réenregistrer sans métadonnées (EXIF, XMP)` : '');
-  check(`dépôt public : aucune adresse personnelle d'auteur ou de committer depuis ${depuis.slice(0, 12)}`, g.auteurs.length === 0, g.auteurs.length ? `${liste(g.auteurs)}\n  ${REMEDE(depuis)}` : '');
-  check(`dépôt public : ni clé, ni jeton, ni adresse dans les messages de commit depuis ${depuis.slice(0, 12)}`, g.messages.length === 0, g.messages.length ? `${liste(g.messages)}\n  à réécrire avant de pousser : git rebase -i ${depuis.slice(0, 12)} (reword)` : '');
+  check(`dépôt public : aucune adresse personnelle d'auteur ou de committer ${borne}`, g.auteurs.length === 0, g.auteurs.length ? `${liste(g.auteurs)}\n  ${REMEDE(depuis)}` : '');
+  check(`dépôt public : ni clé, ni jeton, ni adresse dans les messages de commit ${borne}`, g.messages.length === 0, g.messages.length ? `${liste(g.messages)}\n  à réécrire avant de pousser : git rebase -i ${depuis ? depuis.slice(0, 12) : '--root'} (reword)` : '');
   for (const e of g.servies) console.log(`avert. exception de la garde du dépôt public : ${e.ou} (${e.sorte}) — ${e.raison}`); }
 
 process.exit(fails ? 1 : 0);

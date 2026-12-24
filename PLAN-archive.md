@@ -12,6 +12,8 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T175 (24 déc.) : `docs.mjs`, `check.mjs`, `regression.mjs` et les agents partent de `origin/main` ; la branche d'intégration supprimée ne fait plus échouer la CI.
+- T174 (24 déc.) : `lien.test.mjs` lit la mémoire du serveur avec `ps` (macOS et Linux), la vérification rapide repasse au vert sur Mac.
 - T155 (24 déc., PR #43 et #44) : les gens au loin restent visibles. Au-delà de 46 à 56 m, chaque personne de la foule d'ambiance devient une silhouette de 50 triangles ajustée à son corps, sans limite de distance ; le garde-fou réduit la foule par petits groupes. Temps d'image de −2,6 à +4,4 % (rendu logiciel). Restent B370, B376, B377, B390 et B391 ; rien vu sur iPhone.
 - T156 (24 déc.) : multijoueur en ligne, serveur sur l'offre gratuite de Render, page de GitHub Pages ; T161 : vérifications rapides de 2 min 20 à environ 1 min 40
 - T158 (24 déc.) : vêtements à motifs (près et dans la foule), sacs, casquettes, chapeaux et lunettes, blouson du joueur avec manches et disque à sa couleur. Pas encore relu à froid. Restent B378, B379, B384, B385.
@@ -138,6 +140,8 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 - T34 — No stutter in the first seconds: warm-up of every program, texture and buffer, pixel ratio calibrated behind the start screen, shadow cut without relink (done, merged 19 Dec, full check 33/33)
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
+- 24 Dec — builder — T175 (`t175-branche-supprimee`): default base of `docs.mjs`, `check --impact`, `regression` and the agent files is `origin/main`; the checker-merger goes through a pull request. Closes B272.
+- 24 Dec — builder — T174 (`t174-lien-mac`): `/proc` replaced by `ps -o rss=`; on macOS the server grows 3.7 to 4.8 MiB in the flood test (threshold 60 kept), a 32 KiB leak per message gives 161 MiB and fails; CI (Linux) not run.
 - 24 Dec — orchestrator — owner: PR #18 into `main` (T170), then the backlog in lots (T171 to T173 started). T120, T121, T130, T132 (PRs #41, #26, #40, #39) archived, finished backlog rows brought back by union merges removed.
 - 24 Dec — merger — T147 (`t147-escalade-finitions`, second review ready) merged into `main` by a real merge commit on top of `origin/main` 506c44fa, with `--fast` only; two doc corrections on the way (page 3 082 128 bytes, +3 902; dry-run cost in `docs/domaines/jeu.md`); B246 and B250 closed, B364 and B365 kept in the backlog.
 - 24 Dec — merger — T145 (reviewed at a55aac36, ready; findings fixed, probes rerun at 7a0d84a4) merged into `main` as 49d151b8 with `--fast` only; B319 and B325 closed, B360 kept in the backlog.
@@ -346,6 +350,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - B322 (T173, 24 Dec.) : Selfie camera in front of the face, obelisk behind when the heading allows; returns when interrupted.
 - B313 (T173, 24 Dec.) : Customer reaches, crêpe shrinks with bites, gone from the fist during a punch.
 - B327 (T173, 24 Dec.) : Hit from behind keeps the back turned; third hit falls forward.
+- B272 (T175, 24 déc.) : `docs.mjs` plantait sans `origin/claude/great-faraday-lhth7x` (branche supprimée de GitHub) ; il part de `origin/main`.
 - B166 (T120, 23 déc.) : (done in T120) Crowd bodies (T78): trousers a third darker than as a full person; h3's T-shirt stays dark under a tinted jacket
 - B196 (T120, 23 déc.) : (done in T120) Crowd walkers (ambient 200): all share one step length whatever the body, seen on pack bodies near the camera (T83)
 - B197 (T120, 23 déc.) : (done in T120) A crowd person who gets a full body near the camera restarts their stance from the beginning (T83)
