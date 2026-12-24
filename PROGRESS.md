@@ -4215,3 +4215,8 @@ Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites
 ### T162, fusion avec main
 
 - `--fast` vert (1002/1002). `multi` complet, deux passes sur af61fa0 : 90 sur 91, puis 91 sur 91. L'échec de la première (« deux joueurs courent l'un vers l'autre », Alice↔Chloé) : le câlin n'est jamais parti, les deux joueurs se sont croisés avant l'appui du test ; contrôle déjà noté instable sous la charge, sur des versions plus anciennes aussi.
+
+### T163, fusion avec main : l'essai du relais ne dépend plus de la charge
+
+- Après la fusion, `test/relais.test.mjs` a échoué deux fois chez le constructeur, sur un cas différent à chaque fois. Le cas relevé (second coup de pied pendant le titubement) laisse 0,25 s de marge en heure réelle : une machine chargée la dépasse.
+- L'horloge du serveur d'essai est maintenant figée (« fige », T161) et n'avance que par les sauts ; elle coule seulement pour la voiture de la circulation (« coule »). 15 sur 15, trois fois de suite, avec six boucles infinies à côté (charge 13).

@@ -24,6 +24,7 @@ async function start() {
     srv = spawn('node', ['--import', path.resolve(import.meta.dirname, 'horloge-serveur.mjs'), 'dist/server.mjs'], { cwd: SERVER, env: { ...process.env, PORT: String(port), HORLOGE_SAUT: saut, MUET_MS: '1e12', ABSENT_MS: '1e12' }, stdio: ['ignore', 'pipe', 'inherit'] });
     await new Promise((res, rej) => { srv.stdout.on('data', d => { if (String(d).includes('localhost'))
         res(); }); srv.on('exit', c => rej(new Error('serveur arrêté ' + c))); });
+    await jump('fige');           // l'heure du serveur ne bouge que par les sauts : une machine chargée ne décale plus les fenêtres de coup
 }
 function stop() { const s = srv; srv = null; if (!s || s.exitCode !== null)
     return Promise.resolve(); return new Promise(r => { s.removeAllListeners('exit'); s.on('exit', () => r()); s.kill(); }); }
@@ -339,6 +340,7 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         B.at(-3, 20);
     });
     it('voiture de la circulation : Chloé l\'arrête en se plaçant devant, la prend (place de réserve), tous la voient sortie de la circulation', async () => {
+        await jump('coule');          // la circulation avance avec l'heure du serveur
         const ai = makeTraffic(AI_CARS), pt = { x: 0, y: 0, h: 0 };
         A.at(-6, 20);
         B.at(-3, 20);
@@ -362,6 +364,7 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         expect(got.i).toBeGreaterThanOrEqual(CAR_SPAWNS.length);
         const s = await A.wait(o => o.t === 's' && o.a[k] === -1 && o.c[got.i][3] === C.id, 1500, A.mark());
         expect(Math.floor(s.c[got.i][4] / 1000)).toBe(k);
+        await jump('fige');
     }, 15000);
     // T67 : les chocs de voitures. Le serveur compte les dégâts et relaie chaque choc aux autres ; l'annonceur a déjà compté le sien
     // sur son téléphone, donc tout refus lui rend les dégâts tenus ici.
