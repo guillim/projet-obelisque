@@ -9,11 +9,12 @@ import { F_GO, FOLLOW, ordreLaHaut, stepFriend, type Lead } from '../../shared/f
 import { makeMind } from '../../shared/comportements/esprit';
 import { makeGrimpeurs } from '../../shared/comportements/grimpe';
 import type { Entour } from '../../shared/escalade';
-import { cerclesFestival } from '../../shared/festival';
+import { driftFlight, makeFlight } from '../../shared/balloon';
+import { cerclesFestival, poserFestival } from '../../shared/festival';
 import { barreLaNuit } from '../../shared/comportements/groupe';
 import { takeDownPed } from '../../shared/takedown';
 import { stepPied, type Pied } from '../../shared/escalade';
-import { BALUSTRADES, makeProps, PED_ZONES, PK, SHELTERS, STATICS, staticGap, type Prop } from '../../shared/world';
+import { BALUSTRADES, SOLIDS, makeProps, PED_ZONES, PK, SHELTERS, STATICS, staticGap, type Prop } from '../../shared/world';
 
 const DT = 1 / 60;
 const etat = (peds: Ped[]) => peds.map(p => [p.st.x, p.st.y, p.tx, p.ty, p.wait]);
@@ -179,4 +180,21 @@ describe('B340 : la nuit, les promeneurs ne visent ni le cube ni une pièce du f
     try { expect(pousse()).toBeLessThan(3); } finally { poserCube(false); STATICS.length = n; }
   });
   it('de jour, la règle n’existe pas', () => { expect(barreLaNuit(CUBE.x - 9, CUBE.y, CUBE.x, CUBE.y)).toBe(false); });
+});
+
+describe('B342 : la nuit, les pièces du festival arrêtent aussi le ballon', () => {
+  // vol à 2 m du sol, droit sur la pièce la plus haute, poussé pendant 6 s
+  const vole = () => {
+    const c = cerclesFestival().reduce((a, b) => (b.z > a.z ? b : a)), f = makeFlight(), s = makeWalker(c.x - c.r - 4, c.y, 0);
+    f.ph = 1; f.alt = 2; let pres = 9;
+    for (let n = 0; n < 6 / DT; n++) { driftFlight(f, s, 1.5, 0, DT); pres = Math.min(pres, Math.hypot(s.x - c.x, s.y - c.y) - c.r); }
+    return { pres, passe: s.x - c.x };
+  };
+  it('de nuit il s’arrête contre elle, de jour il passe (témoin)', () => {
+    const n = STATICS.length, m = SOLIDS.length;
+    poserFestival(true);
+    try { const r = vole(); expect(r.pres).toBeGreaterThan(0.2); } finally { poserFestival(false); }
+    expect([STATICS.length, SOLIDS.length]).toEqual([n, m]);
+    const jour = vole(); expect(jour.pres).toBeLessThan(0); expect(jour.passe).toBeGreaterThan(0);
+  });
 });

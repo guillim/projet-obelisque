@@ -20,7 +20,7 @@ import { domeParLignes } from './sud';
 import { eclairerFeuillage } from './feuillage';
 import { construireFestival, type Festival } from './festival';
 import { DRONES, spectacle } from '@shared/drones';
-import { cerclesFestival } from '@shared/festival';
+import { poserFestival } from '@shared/festival';
 import { construireCube, poserCubeNuit } from './cube';
 import type { Decor } from './contexte';
 
@@ -59,8 +59,6 @@ let commun: {
 } | null = null;
 // La nuit, construite au premier passage
 let vue: { ciel: THREE.Mesh; lasers: THREE.Mesh; flaques: THREE.Mesh; lanternes: THREE.Points; domeNuit: THREE.Texture | null; festival: Festival } | null = null;
-// Emprises solides des pièces du festival (T64c) : ajoutées aux solides du monde de nuit, retirées au retour de jour
-const SOLIDES_FESTIVAL = cerclesFestival().map(c => ({ kind: 'circle' as const, x: c.x, y: c.y, r: c.r, tag: 'festival' }));
 
 /** Horloge de la nuit (s) ; −1 de jour. */
 export const heureNuit = () => nuitActive ? horloge : -1;
@@ -328,8 +326,8 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   v.ciel.visible = n; (v.ciel.material as THREE.MeshBasicMaterial).color.setScalar(1 / base);   // la voûte de nuit compense l'exposition : étoiles nettes
   v.lasers.visible = v.flaques.visible = v.lanternes.visible = n;
   for (const o of v.festival.objets) o.visible = n;
-  // les pièces du festival sont solides de nuit seulement (joueur, promeneurs, voitures : tous lisent STATICS)
-  for (const c of SOLIDES_FESTIVAL) { const i = STATICS.indexOf(c); if (n && i < 0) STATICS.push(c); else if (!n && i >= 0) STATICS.splice(i, 1); }
+  // les pièces du festival sont solides de nuit seulement (joueur, promeneurs, voitures, ballon)
+  poserFestival(n);
   poserCubeNuit(n);   // T64d : le cube arc-en-ciel, solide de nuit seulement
   if (n) { v.festival.maj(horloge); poserLasers(origine, horloge); }   // une première pose ; ensuite avant chaque rendu
 }
