@@ -3,6 +3,7 @@
 // couleur et classe par sommet). Ici : lecture des données, et la tenue de chacun (haut, bas, cheveux, hâle, taille, maintien),
 // tirée des mêmes listes que les promeneurs, pour qu'une personne tirée de la foule garde la sienne en devenant un personnage complet.
 import type { Pose } from './couche';
+import { ombreCuite } from './foule-ombre';
 import { CLIPS } from './squelette';
 import * as THREE from 'three';
 import { CROWD_LOD, CROWD_BIN } from '../crowd-data';
@@ -39,6 +40,9 @@ export function geometriesFoule(): THREE.BufferGeometry[][] {
       for (const s of [ix[j], ix[j + 1], ix[j + 2]]) { const o = un[s] * 3; acc[o] += uy * vz - uz * vy; acc[o + 1] += uz * vx - ux * vz; acc[o + 2] += ux * vy - uy * vx; }
     }
     for (let i = 0; i < n.nv; i++) { const o = un[i] * 3, l = Math.hypot(acc[o], acc[o + 1], acc[o + 2]) || 1; nrm[i * 3] = acc[o] / l; nrm[i * 3 + 1] = acc[o + 1] / l; nrm[i * 3 + 2] = acc[o + 2] / l; }
+    // T258 : l'ombre propre cuite voyage dans la longueur de la normale (foule-ombre.ts)
+    const ombre = ombreCuite(pos, nrm, ix, new Uint8Array(bin, n.k, n.nv));
+    for (let i = 0; i < n.nv; i++) { nrm[i * 3] *= ombre[i]; nrm[i * 3 + 1] *= ombre[i]; nrm[i * 3 + 2] *= ombre[i]; }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
     g.setAttribute('aOs', new THREE.BufferAttribute(new Uint8Array(bin, n.b, n.nv * 2), 2)); g.setAttribute('aPoids', new THREE.BufferAttribute(new Uint8Array(bin, n.w, n.nv), 1, true));
