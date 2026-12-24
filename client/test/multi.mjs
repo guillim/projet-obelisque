@@ -536,7 +536,7 @@ check('en ligne, un promeneur s\'envole au ballon, vu par tous au même poteau',
     adresses.push(page.url());
     const s = new VraiWS(`ws://127.0.0.1:${PORT}/ws`, { headers: { origin: 'https://guillim.github.io' } }), file = [];
     page.onMessage(m => s.readyState === 1 ? s.send(m) : file.push(m)); s.on('open', () => { for (const m of file) s.send(m); });
-    s.on('message', d => page.send(d.toString())); s.on('close', () => page.close()); page.onClose(() => s.close());
+    s.on('message', (d, binaire) => page.send(binaire ? d : d.toString())); s.on('close', () => page.close()); page.onClose(() => s.close());
   });
   await E.goto('https://guillim.github.io/projet-obelisque/#test'); await E.waitForFunction(() => window.__game);
   await E.evaluate(() => { document.getElementById('start').style.display = 'flex'; });
