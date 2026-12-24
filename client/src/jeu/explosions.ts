@@ -225,6 +225,16 @@ net.onDegats = (l, tout) => {
   }
 };
 /** À chaque pas : le conducteur d'une épave est éjecté (il tombe, puis se relève) ; hors ligne, l'épave est remplacée après son délai. */
+/** Vrai si la place de départ de la voiture partagée i est libre (aucune autre voiture à 5 m, pas mon joueur à pied à 4 m). */
+export function placeLibre(i: number): boolean {
+  const [x, y] = CAR_SLOTS[i];
+  return !cars.some((o, j) => j !== i && hypot(o.s.x - x, o.s.y - y) < 5) && !(mode === 'foot' && hypot(walker.x - x, walker.y - y) < 4);
+}
+/** Repose la voiture partagée i à sa place de départ, à l'arrêt (épave remplacée ; voiture rappelée d'une zone, jeu/zones-mobiles.ts). */
+export function aSaPlace(i: number): void {
+  const [x, y, h] = CAR_SLOTS[i], c = cars[i];
+  Object.assign(c.s, makeCar(x, y, h, i === MOTO_SLOT)); c.tour = null; c.patine.on = false; c.patine.k = c.patine.w = c.drift.q = c.drift.t = c.cabre.a = c.cabre.w = 0; c.pose.z = c.pose.p = c.pose.l = 0; c.px = x; c.py = y; c.ph = h; c.roll = c.pitch = c.yawRate = c.accel = 0; c.touched = 0; carSrc[i] = -1;
+}
 export function stepEpaves(): void {
   for (const [k, w] of attente) if (nowMs - w.t > ATTENTE_MS) { attente.delete(k); annonce(w.a, w.b, w.v); }
   if (mode === 'car' && horsService(driving)) descendJete(5);
@@ -234,9 +244,9 @@ export function stepEpaves(): void {
     if (a && a.gone === 0) a.hold = Math.max(a.hold, 1);
     if (net.online || nowMs / 1000 < e.fin) continue;
     if (k < 0) {
-      const [x, y, h] = CAR_SLOTS[i], c = cars[i];
-      if (cars.some((o, j) => j !== i && hypot(o.s.x - x, o.s.y - y) < 5) || (mode === 'foot' && hypot(walker.x - x, walker.y - y) < 4)) continue;   // sa place est occupée : plus tard
-      neuve(i); Object.assign(c.s, makeCar(x, y, h, i === MOTO_SLOT)); c.tour = null; c.patine.on = false; c.patine.k = c.patine.w = c.drift.q = c.drift.t = c.cabre.a = c.cabre.w = 0; c.pose.z = c.pose.p = c.pose.l = 0; c.px = x; c.py = y; c.ph = h; c.roll = c.pitch = c.yawRate = c.accel = 0; c.touched = 0; carSrc[i] = -1;
+      // sa place est occupée : plus tard
+      if (!placeLibre(i)) continue;
+      neuve(i); aSaPlace(i);
     } else { neuve(i); if (a && a.gone === 0) retireAi(ai, k, replaceDelay(k, a.gen)); }
   }
 }

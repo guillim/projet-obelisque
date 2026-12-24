@@ -485,7 +485,6 @@ export const GATE_LIFT: number[] = GATES.flatMap(() => [0, 0]);
 // T190 : levée minimale imposée à une porte, quelles que soient les voitures : 1 tant que sa zone est ouverte (les deux lisses
 // restent levées pour tous et leur volume disparaît), une petite valeur qui bat pendant que la zone se charge (signe « ça ouvre »).
 export const PORTE_MIN: number[] = GATES.map(() => 0);
-export const porteBaissee = (porte: number): boolean => GATE_LIFT[2 * porte] === 0 && GATE_LIFT[2 * porte + 1] === 0;
 const GATE_BOX = GATE_LIFT.map(() => ({ kind: 'box' as const, x: 0, y: 0, hw: 0, hh: 0, tag: 'ouv-lisse' }));
 export function setGate(arm: number, lift: number): void {
   const g = GATES[arm >> 1], sg = arm & 1 ? 1 : -1, k = lift * lift * (3 - 2 * lift);
@@ -598,8 +597,8 @@ export const STATICS_UP: SolidShape[] = [
 // Tout le décor solide en vol : pieds (avec leur hauteur) et parties hautes
 export const SOLIDS: SolidShape[] = [...STATICS.map(s => ({ ...s, z: staticZ(s) })), ...STATICS_UP];
 // T190 : une zone ouverte pose ses solides (marche, voitures, escalade : STATICS ; vol au ballon : SOLIDS), son aire et ses
-// trottoirs (zones.ts), et tient sa porte levée ; fermée, tout est retiré. Sans effet si c'est déjà fait. Le client appelle
-// `fermerZone` une fois les lisses redescendues (`PORTE_MIN` à 0 puis `porteBaissee`), jamais avec son joueur dans la zone.
+// trottoirs (zones.ts), et tient sa porte levée ; fermée, tout est retiré et les lisses redescendent d'elles-mêmes. Sans effet si
+// c'est déjà fait. Le client n'appelle `fermerZone` ni avec son joueur ni avec rien de mobile dans la zone (T195, zones/cycle.ts).
 export function ouvrirZone(z: ZoneSim, porte: number): void {
   if (zoneOuverte(z.nom)) return;
   inscrire(z); for (const b of z.solides) { STATICS.push(b); SOLIDS.push(b); }

@@ -2,7 +2,7 @@
 // non : `/` renvoie à la page GitHub Pages. Les limites d'un serveur seul sur internet sont dans garde.ts.
 import type { WebSocket } from 'ws';
 import { PARKED } from '../shared/world';
-import { admettre, zoneEn } from '../shared/zones';
+import { admettre, enVue, zoneEn } from '../shared/zones';
 import { batte, BATTE_CD_NET, BATTE_R_NET, carrosserie, CAISSE_L, CAISSE_l, FIXE, ROULE, heurte, MOBILIER, OBST_CD, VOITURE } from '../shared/dommages';
 import { BOOM_CD, BOOM_CD_NET, BOOM_HOLD, BOOM_RAFALE, BOOM_VOLANT, boomDoublon, CHOC_FORT_V, CHOC_HOLD, estHS, gravite, suitDegats, type Degats } from '../shared/explosion';
 import { AUCUN, H_PIEDS_MAX, lireGrimpe, makeGrimpe, msgGrimpe } from '../shared/escalade';
@@ -456,17 +456,19 @@ function instantane(room: Room, s: Instantane): void {
 // Épaves : une voiture automatique reste arrêtée ; au bout du délai, chacune est remplacée par une neuve (la partagée à sa place
 // de départ dès que celle-ci est libre, la place de réserve rendue, l'automatique revient par la rue Royale).
 // T190 : une voiture partagée laissée libre dans une zone serait hors d'atteinte d'un joueur dont la zone ne se charge pas. Elle
-// revient à sa place RAPPEL_MS après y être restée libre sans qu'aucun joueur ne soit dans l'aire de cette zone (personne ne la
-// voit disparaître de près) ; `hors` : instant (ms) depuis lequel c'est le cas, 0 sinon. Sa place doit être libre, comme pour une épave.
+// revient à sa place RAPPEL_MS après y être restée libre sans qu'aucun joueur ne soit dans l'aire de cette zone ; `hors` : instant
+// (ms) depuis lequel c'est le cas, 0 sinon. Sa place doit être libre, comme pour une épave. T195 : et seulement à un instant où
+// aucun joueur ne peut voir ni la voiture ni sa place (`enVue`, shared/zones.ts : un joueur à la porte la voyait disparaître à 5 m).
 function rappelerVoitures(room: Room, now: number): void {
   for (let i = 0; i < room.cars.length; i++) {
     const c = room.cars[i], z = c.owner < 0 ? zoneEn(c.x, c.y) : null;
     if (!z) { c.hors = 0; continue; }
-    let vue = false; for (const q of room.players.values()) if (q.ready && zoneEn(q.x, q.y) === z) { vue = true; break; }
-    if (vue) { c.hors = 0; continue; }
-    if (!c.hors) { c.hors = now; continue; }
-    if (now - c.hors < RAPPEL_MS) continue;
     const [x, y, h] = CAR_SLOTS[i];
+    let dans = false, vue = false;
+    for (const q of room.players.values()) if (q.ready) { if (zoneEn(q.x, q.y) === z) dans = true; else if (enVue(q.x, q.y, c.x, c.y) || enVue(q.x, q.y, x, y)) vue = true; }
+    if (dans) { c.hors = 0; continue; }
+    if (!c.hors) { c.hors = now; continue; }
+    if (now - c.hors < RAPPEL_MS || vue) continue;
     if (room.cars.some((o, j) => j !== i && Math.hypot(o.x - x, o.y - y) < 5) || [...room.players.values()].some(q => Math.hypot(q.x - x, q.y - y) < 4)) continue;
     Object.assign(c, { x, y, h, src: -1, hors: 0 });
   }

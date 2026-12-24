@@ -166,17 +166,57 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         await jump(120000);
         await sleep(200);
         expect(await voiture()).toEqual([2, 300]);
-        // Alice revient sur la place : le délai part de là
-        A.at(-6, 20);
+        // Alice revient sur la place, devant la porte : le délai part de là. Bob et Chloé vont au coin nord-ouest, d'où l'on ne voit
+        // ni la rue (derrière le coin des immeubles) ni la place de départ (à plus de 150 m)
+        B.at(-90, 150);
+        C.at(-88, 150);
+        A.at(0, 168);
         await C.seen(A.id);
         await sleep(200);
         await jump(58000);
         await sleep(200);
         expect(await voiture()).toEqual([2, 300]);
+        // T195 : délai passé, mais Alice, à la porte, voit la voiture dans l'axe de la rue (132 m) : elle ne disparaît pas sous ses yeux
         await jump(3000);
         await sleep(200);
+        expect(await voiture()).toEqual([2, 300]);
+        // Alice au coin elle aussi, mais Bob regarde la place de départ depuis 60 m : la voiture n'y apparaît pas sous ses yeux
+        A.at(-92, 150);
+        B.at(cx, cy + 60);
+        await C.seen(B.id);
+        await jump(1000);
+        await sleep(200);
+        expect(await voiture()).toEqual([2, 300]);
+        // plus personne ne voit rien, mais la place est prise : Bob y a laissé la voiture 1
+        const [dx, dy] = CAR_SPAWNS[1];
+        B.at(dx - 2, dy);
+        await sleep(80);
+        B.send({ t: 'claim', i: 1 });
+        expect((await B.wait(o => o.t === 'claimed', 2500, B.mark() - 1)).ok).toBe(true);
+        B.m = 1;
+        B.at(cx + 1, cy);
+        B.send({ t: 'release', x: cx + 1, y: cy, h: 1 });
+        B.m = 0;
+        B.at(-90, 150);
+        await C.wait(o => o.t === 's' && o.c[1][3] === -1 && o.c[1][0] === cx + 1, 1500, C.mark());
+        await jump(1000);
+        await sleep(200);
+        expect(await voiture()).toEqual([2, 300]);
+        // la place rendue, toujours personne en vue : elle rentre
+        B.at(cx + 3, cy);
+        await sleep(80);
+        B.send({ t: 'claim', i: 1 });
+        expect((await B.wait(o => o.t === 'claimed', 2500, B.mark() - 1)).ok).toBe(true);
+        B.m = 1;
+        B.at(dx, dy);
+        B.send({ t: 'release', x: dx, y: dy, h: 1 });
+        B.m = 0;
+        B.at(-90, 150);
+        await C.seen(B.id);
+        await jump(1000);
+        await sleep(200);
         expect(await voiture()).toEqual([cx, cy]);
-    }, 15000);
+    }, 25000);
     it('voiture : Alice monte, Chloé la voit au volant ; Bob ne peut pas la prendre ; libérée ; reprise après une coupure du serveur', async () => {
         const [cx, cy] = CAR_SPAWNS[0];
         A.at(cx + 2, cy);

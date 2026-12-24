@@ -126,12 +126,27 @@ export function margeAire(x: number, y: number): number {
   return m;
 }
 
+/** Vrai si (x, y) est dans une zone ouverte au-delà de la place : ce qui s'y trouve sauterait au bord de la place à la fermeture. */
+export const horsPlaceEnZone = (x: number, y: number): boolean => AIRES.length > 0 && !dansPlace(x, y, 0) && dansZone(x, y);
+
 // ---- catalogue : ce que lit le serveur (aucun paquet chez lui) ----
 /** Zone du catalogue dont l'aire contient (x, y), ouverte ou non ; null sur la place ou nulle part. */
 export function zoneEn(x: number, y: number): ZoneCat | null {
   if (dansPlace(x, y, 0)) return null;
   for (const z of ZONES) for (const [bx, by, hw, hh] of z.aire) if (Math.abs(x - bx) <= hw && Math.abs(y - by) <= hh) return z;
   return null;
+}
+/** Portée de vue (m) retenue pour « personne ne le voit » (T195). À 150 m une voiture de 4,5 m tient dans 1,7° : c'est aussi la
+ *  distance au-delà de laquelle docs/domaines/zones.md propose d'estomper piétons et petit mobilier (B441). */
+export const VUE_M = 150;
+/** Vrai si un joueur en (px, py) peut voir le point (x, y) : à moins de VUE_M, et la ligne droite entre eux ne sort pas de la place
+ *  ni des aires du catalogue (les bords d'une aire SONT les murs des immeubles : ce qui est derrière un coin de rue n'est pas vu).
+ *  Lu par le serveur (rappel d'une voiture) et par la page hors ligne : sur le catalogue, zone ouverte ou non. */
+export function enVue(px: number, py: number, x: number, y: number): boolean {
+  const dx = x - px, dy = y - py, d2 = dx * dx + dy * dy; if (d2 >= VUE_M * VUE_M) return false;
+  const n = Math.ceil(Math.sqrt(d2) / 2);
+  for (let i = 1; i < n; i++) { const qx = px + dx * i / n, qy = py + dy * i / n; if (!dansPlace(qx, qy, 0) && !zoneEn(qx, qy)) return false; }
+  return true;
 }
 /** Position admise par le relais : telle quelle sur la place ou dans une zone du catalogue, sinon ramenée sur la place. */
 export function admettre(x: number, y: number, out: { x: number; y: number }): void {
