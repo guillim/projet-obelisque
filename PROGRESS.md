@@ -4661,7 +4661,7 @@ Branche `t196-sortie-sans-attente` (depuis T195, `origin/main` fusionné après 
 - **Non lancé** : tout test de rendu (`t83`, `foules`, `concert`, `ab`, `regression`, `multi`).
 
 **Dernière passe après relecture (24 déc.).** Mesures de la vue du concert sans page, paquet chargé, 60 images par seconde ; glissement = l'os le plus immobile des deux pieds (cheville ou avant), dans le monde. `main` / première passe / maintenant.
-- En marchant (8 marcheurs) : à 12 m 0,022 / 0,14 (chevilles seules) / 0,001 m/s ; à 14,6 m 0,179 (échanges de corps compris) / non mesuré / 0,04 ; à 15,8 m 0,022 / non mesuré / 0,04 ; corps de foule à 18 m 1,21 / 0,24 (chevilles seules) / 0,12.
+- En marchant (8 marcheurs) : à 12 m 0,022 / 0,14 (chevilles seules) / 0,001 m/s ; à 14,6 m 0,179 (échanges de corps compris) / non mesuré / 0,05 ; à 15,8 m 0,022 / non mesuré / 0,04 ; corps de foule à 18 m 1,21 / 0,24 (chevilles seules) / 0,12.
 - Dans la demi-seconde d'un arrêt (12 arrêts) : à 12 m 1,5 / 24 / 1,6 cm ; à 13 m 2,0 / 26 / 1,4 ; corps de foule à 20 m 31 / 41 / 29. Dans le test du dépôt, sur d'autres arrêts : 2,2, 3,0 et 31 cm.
 - Bascule, plus grand écart d'une main ou d'un pied : 5,4 cm, inchangé (16 bascules, 3 m/s) ; place rendue seule, 11 à 12 bascules : 4,1 cm à 3 m/s, 3,9 à 6 m/s (13,3 et 13,0 sur `main`).
 - Ce qui a changé : la tenue des pieds ne s'efface plus avec la distance, le point tenu rejoint le clip à partir de 14,2 m seulement ; à l'arrêt le corps de foule va aux pieds côte à côte les plus proches, quitte à reprendre un pas à peine commencé (seuils 0,15, 0,2, 0,25 et 0,3 de cycle essayés : 32, 29, 30 et 31 cm).
