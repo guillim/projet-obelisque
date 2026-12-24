@@ -13,6 +13,7 @@ import { ouvrirPrises } from './prises';
 import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, type AiCar } from '../shared/traffic';
 import { emoteAllowed, emoteId } from '../shared/emote';
 import { nameOr } from '../shared/names';
+import { ecrit, entiers, type Entiers, type Instantane } from '../shared/instantane';
 import { CONE_NET, countPunch, inCone, PUNCH_CD_NET, PUNCH_REACH_NET, type PunchCount } from '../shared/punch';
 import { LOOP } from '../shared/looping';
 import { FRIEND_MAX, FRIEND_PROVOKED } from '../shared/friend';
@@ -25,7 +26,8 @@ import { BAL_PED_CD, BAL_REACH_Z, BAL_RESPAWN, BALLOON_SPOTS } from '../shared/b
 const PORT = Number(process.env.PORT ?? 2567);
 
 // jeton : secret donné au premier `welcome`, qui rend sa place au téléphone revenu (jamais relayé ni écrit) ; cd : cadences des relais
-interface Player { jeton: string; cd: Record<string, number>; room: Room; cz: number; cp: number; vu: number; actif: number; ax: number; ay: number; id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; fy: number; bh: number; balCd: number; balT: number; grCd: number; hitCd: number; boomCd: number; batCd: number; batG: number; vol: number; vx: number; vy: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; guardCd: number; kickCd: number; stagT: number; emo: { last: number }; duoTo: number; duoT0: number; duoPe: number; duoUntil: number; fr: Map<number, Friend>; hitBy: Map<number, HitMark>; hits: Map<number, number> }
+// compact : sa page lit les instantanés binaires (T162) ; entier : le prochain doit être une trame entière
+interface Player { compact: boolean; entier: boolean; jeton: string; cd: Record<string, number>; room: Room; cz: number; cp: number; vu: number; actif: number; ax: number; ay: number; id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; fy: number; bh: number; balCd: number; balT: number; grCd: number; hitCd: number; boomCd: number; batCd: number; batG: number; vol: number; vx: number; vy: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; guardCd: number; kickCd: number; stagT: number; emo: { last: number }; duoTo: number; duoT0: number; duoPe: number; duoUntil: number; fr: Map<number, Friend>; hitBy: Map<number, HitMark>; hits: Map<number, number> }
 // T22 : un ami (promeneur i) de ce joueur, d'après le relais du câlin (npc k 5) : dernière position relayée (st.fp), ses délais à lui (s), comme tout attaquant
 interface Friend { x: number; y: number; ms: number; pcd: number; kcd: number; takeCd: number; safe: number; on: number; onT: number }
 // Qui a frappé ce joueur (id → instant en ms, et s'il l'avait provoqué : lui-même avait frappé l'agresseur dans les FRIEND_PROVOKED s)
@@ -33,7 +35,7 @@ interface HitMark { ms: number; prov: boolean }
 interface Car { x: number; y: number; h: number; owner: number; src: number }   // src : voiture automatique d'origine d'une place de réserve (k * 1000 + teinte), -1 sinon
 // Ballons cœur (T25), tenus par le serveur : bal[i] = instant (ms) où le poteau i aura de nouveau un ballon (0 : présent) ;
 // balBy[i] = qui tient le dernier ballon pris (id de joueur, -1000 - rang d'un promeneur, 0 personne) ; pedBal : prochaine prise permise à un promeneur
-interface Room { id: number; players: Map<number, Player>; cars: Car[]; ai: AiCar[]; it: number; tagCd: number; prevIt: number; noBack: number; down: Map<number, [number, number]>; bal: number[]; balBy: number[]; pedBal: number; deg: Degats; boomFin: Map<number, number>; obstFin: Map<number, number> }   // deg, boomFin : dégâts des voitures et délai entre deux explosions (rangs de la flotte)
+interface Room { id: number; players: Map<number, Player>; cars: Car[]; ai: AiCar[]; it: number; tagCd: number; prevIt: number; noBack: number; down: Map<number, [number, number]>; bal: number[]; balBy: number[]; pedBal: number; deg: Degats; boomFin: Map<number, number>; obstFin: Map<number, number>; envoye: Entiers | null }   // envoye : le dernier instantané, dont part la trame suivante ; deg, boomFin : dégâts des voitures et délai entre deux explosions (rangs de la flotte)
 
 const rooms: Room[] = [];
 let nextId = 1, nextRoom = 1;
@@ -48,13 +50,13 @@ function pickRoom(): Room | undefined {
   if (rooms.reduce((n, r) => n + r.players.size, 0) >= LIMITES.joueurs) return;
   let room = rooms.find(r => r.players.size < MAX_PLAYERS);
   if (!room && rooms.length >= LIMITES.salles) return;
-  if (!room) { room = { id: nextRoom++, players: new Map(), cars: CAR_SLOTS.map(([x, y, h]) => ({ x, y, h, owner: -1, src: -1 })), ai: makeTraffic(AI_CARS), it: -1, tagCd: 0, prevIt: -1, noBack: 0, down: new Map(), deg: new Map(), boomFin: new Map(), obstFin: new Map(), ...noBalloons() }; rooms.push(room); }
+  if (!room) { room = { id: nextRoom++, players: new Map(), cars: CAR_SLOTS.map(([x, y, h]) => ({ x, y, h, owner: -1, src: -1 })), ai: makeTraffic(AI_CARS), it: -1, tagCd: 0, prevIt: -1, noBack: 0, down: new Map(), deg: new Map(), boomFin: new Map(), obstFin: new Map(), envoye: null, ...noBalloons() }; rooms.push(room); }
   return room;
 }
-function send(p: Player, o: unknown): void { envoyer(p.ws, JSON.stringify(o)); }
+function send(p: Player, o: unknown): void { envoyer(p.ws, JSON.stringify(o), p.compact); }
 function broadcast(room: Room, o: unknown): void {
   const s = JSON.stringify(o);
-  for (const p of room.players.values()) envoyer(p.ws, s);
+  for (const p of room.players.values()) envoyer(p.ws, s, p.compact);
 }
 const roster = (room: Room) => ({ t: 'roster', l: [...room.players.values()].filter(p => p.ready).map(p => [p.id, p.name, p.color, p.pf]) });
 const board = (room: Room) => ({ t: 'board', l: [...room.players.values()].filter(p => p.best !== null).sort((a, b) => a.best! - b.best!).slice(0, 5).map(p => [p.name, r2(p.best!)]) });
@@ -92,6 +94,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       p.name = nameOr(msg.name, p.id);   // T35 : pseudo tapé, nettoyé par cleanName (shared/names.ts, même règle que le client) ; refusé → un nom du générateur tiré du numéro
       p.color = num(msg.color, 0, 0xffffff, 0xe9b548) | 0; p.pf = num(msg.pf, 0, 9, 0) | 0;
       p.ready = true;
+      p.compact = msg.c === 1; p.entier = true;
       send(p, { t: 'welcome', v: PROTO, id: p.id, room: room.id, jeton: p.jeton });
       broadcast(room, roster(room)); send(p, board(room)); send(p, { t: 'tag', it: room.it });
       for (const [i, [dx, dy]] of room.down) send(p, { t: 'prop', i, dx, dy });
@@ -105,7 +108,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       if (g.mv !== AUCUN) { if (now < p.grCd || Math.hypot(g.ex - p.x, g.ey - p.y) > 5) return; p.grCd = now + 200; }
       else if (!cadence(p.cd, 'finEscalade', now, 2, 200)) return;
       const s = JSON.stringify({ ...msgGrimpe(g), from: p.id });
-      for (const q of room.players.values()) if (q !== p && q.ready) envoyer(q.ws, s);
+      for (const q of room.players.values()) if (q !== p && q.ready) envoyer(q.ws, s, q.compact);
       break;
     }
     case 'st': {
@@ -433,9 +436,21 @@ function tick(): void {
     // (T21 : les joueurs à pied, debout ou au sol, comptent comme personnes sur la trajectoire ; les promeneurs, locaux à chaque téléphone, non)
     const foot: { x: number; y: number }[] = []; for (const p of room.players.values()) if (p.ready && p.lastMs && p.m === 0 && low(p)) foot.push(p);
     stepTraffic(room.ai, room.cars, 1 / SEND_HZ, foot);
-    broadcast(room, { t: 's', p: ps, c: room.cars.map((c, i) => i < CAR_SPAWNS.length ? [r2(c.x), r2(c.y), r2(c.h), c.owner] : [r2(c.x), r2(c.y), r2(c.h), c.owner, c.src]),
+    instantane(room, { p: ps, c: room.cars.map((c, i) => i < CAR_SPAWNS.length ? [r2(c.x), r2(c.y), r2(c.h), c.owner] : [r2(c.x), r2(c.y), r2(c.h), c.owner, c.src]),
       a: room.ai.map(c => c.gone > 0 ? -1 : Math.round(c.s * 10) / 10), g: room.ai.map(c => c.gen) });
   }
+}
+
+// L'instantané, sous la forme que chaque page sait lire ; chaque forme n'est écrite qu'une fois par tour
+function instantane(room: Room, s: Instantane): void {
+  const apres = entiers(s);
+  let texte: string | undefined, suite: Uint8Array | undefined, entiere: Uint8Array | undefined;
+  for (const p of room.players.values()) {
+    if (!p.compact) { envoyer(p.ws, texte ??= JSON.stringify({ t: 's', ...s }), false); continue; }
+    envoyer(p.ws, p.entier || !room.envoye ? entiere ??= ecrit(null, apres) : suite ??= ecrit(room.envoye, apres), true);
+    p.entier = false;
+  }
+  room.envoye = apres;
 }
 
 // Épaves : une voiture automatique reste arrêtée ; au bout du délai, chacune est remplacée par une neuve (la partagée à sa place
@@ -461,7 +476,7 @@ function entre(ws: WebSocket): Player | undefined {
   const room = pickRoom();
   if (!room) return;
   const now = Date.now();
-  const p: Player = { jeton: randomBytes(16).toString('hex'), cd: {}, room, cz: 0, cp: 0, vu: now, actif: now, ax: 0, ay: 0, id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, fy: 0, bh: 0, balCd: 0, balT: -1e12, grCd: 0, hitCd: 0, boomCd: 0, batCd: 0, batG: 0, vol: -1e12, vx: 0, vy: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0, guardCd: 0, kickCd: 0, stagT: 0, emo: { last: -1e9 }, duoTo: -1, duoT0: 0, duoPe: -1, duoUntil: 0, fr: new Map(), hitBy: new Map(), hits: new Map() };
+  const p: Player = { compact: false, entier: true, jeton: randomBytes(16).toString('hex'), cd: {}, room, cz: 0, cp: 0, vu: now, actif: now, ax: 0, ay: 0, id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, fy: 0, bh: 0, balCd: 0, balT: -1e12, grCd: 0, hitCd: 0, boomCd: 0, batCd: 0, batG: 0, vol: -1e12, vx: 0, vy: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0, guardCd: 0, kickCd: 0, stagT: 0, emo: { last: -1e9 }, duoTo: -1, duoT0: 0, duoPe: -1, duoUntil: 0, fr: new Map(), hitBy: new Map(), hits: new Map() };
   room.players.set(p.id, p);
   jetons.set(p.jeton, p);
   return p;

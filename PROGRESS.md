@@ -4161,3 +4161,10 @@ Mesures sur la machine à 4 cœurs, rien d'autre en marche sauf mention.
 - `origin/claude/great-faraday-lhth7x` remplacée par `origin/main` : `docs.mjs`, `check.mjs` (`--impact`), `regression.mjs`, `docs/domaines/`, les agents. `checker-merger` passe par une pull request (CLAUDE.md §9).
 - `docs.mjs` : sur un commit déjà dans `main` ou sans `origin/main`, les commits sont lus depuis le premier parent ; clone d'un seul commit : ce commit.
 - Limite : un push direct de plusieurs commits sur `main` ne ferait lire que le dernier (la règle GitHub demande une pull request).
+## T162 — instantanés compacts (24 déc. 2026)
+
+- Le relais de Render retire `permessage-deflate` : le serveur en ligne envoyait les octets non compressés de T156. Presque tout le volume est l'instantané `s` (15 par seconde : circulation, voitures, joueurs).
+- Choix : trame binaire en écarts (`shared/instantane.ts`), sans bibliothèque ni décompresseur, plutôt que deflate fait par le serveur et décodé par la page. Détail et mesures : `docs/domaines/reseau.md`.
+- Octets/s par joueur, fil TCP sans TLS, `server/bots.mjs`, 20 s, JSON → compact : 1 : 6282 → 515 ; 2 : 6831 → 629 ; 4 : 7930 → 851 ; 12 : 12464 → 1733 ; 24 : 12551 → 1720. Processeur 0,9/1,6/3,4/3,7 % → 1,3/1,6/3,3/4,3 % d'un cœur (1/4/12/24) ; mémoire 68-74 Mo. Page : 3 119 477 → 3 120 849 octets (gzip +468).
+- Essais : `instantane.test.mjs` (neuf) et un essai de plus dans `lien-page.test.mjs`. Non vérifié : service en ligne (non touché), iPhone.
+- `multi` (une passe, 24 déc., sur eeca4d5) : 91 « OK », une erreur de page venue de l'essai lui-même (son relais de la page publique passait les trames binaires en texte), corrigée dans `multi.mjs` ; ce bloc seul revérifié dans Chrome (30 trames binaires, aucune erreur). `multi` entier non relancé après ce correctif.
