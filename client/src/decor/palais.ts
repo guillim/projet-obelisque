@@ -8,7 +8,7 @@ import { aoSol } from '../contact';
 import { arcadesMur, corniche, futColonne, LANTERNE, LOG_COLS, LOGGIA, loggiaMur, loggiaPlan, logX, OMBRE_PALAIS, ombreGalerie, ombreLoggia, ombrer, PORTE, reliefPierre } from '../facades';
 import { OMBRE_FACADE, pierreAuSoleil } from '../soleil';
 import { flags } from '../saison';
-import { hdInscrire, hdMurShader } from '../hd';
+import { CLE_ARCADES, hdInscrire, hdMurShader } from '../hd';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LANTERNON, lanternonGeo } from './lanternon';
 import { frontonParts } from './fronton';
@@ -226,7 +226,7 @@ export function palais(d: Decor): void {
   const colGeo = mergeGeometries([futColonne(0xeae7df, LOGGIA.plafond - 7.2, 1.8), colored([[box(1.75, 0.6, 1.75, 0, 0.3, 0), 0xdfdcd3], [box(1.7, 0.7, 1.7, 0, 12.15, 0), ombrer(0xe5e1d9, OMBRE_PALAIS)],
     [new THREE.CylinderGeometry(0.8, 0.62, 0.4, 14, 1, true).translate(0, 11.6, 0), ombrer(0xdfdcd3, OMBRE_PALAIS)]])])!;
   // T48 : faces lointaines (une par palais) et proches (les deux palais dans un seul draw call par matériau) des arcades et de la loggia
-  const arcM = hdInscrire(lam(0xffffff, { map: rep(tex.arcade, 17) }), 'mur'); arcM.onBeforeCompile = sh => hdMurShader(sh, false); arcM.customProgramCacheKey = () => 'arcades';
+  const arcM = hdInscrire(lam(0xffffff, { map: rep(tex.arcade, 17) }), 'mur'); arcM.onBeforeCompile = sh => hdMurShader(sh, false); arcM.customProgramCacheKey = () => CLE_ARCADES;
   const vitM = glazed(tex.loggia, orm.loggia, 1), arcLoin: THREE.Mesh[] = [], logLoin: THREE.Mesh[] = [];
   const cols: THREE.Matrix4[] = [];
   // T84 : mur d'un pavillon d'about : la face (trois travées et l'ombre de son portique, u de 0 à 0,75) et les deux flancs (trois fois

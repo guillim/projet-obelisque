@@ -40,10 +40,12 @@ const TEX: Record<Mat, { value: THREE.Texture | null }[]> = { pierre: [hdU.hdPie
 
 // ---------------------------------------------------------------- shaders (insérés par scene.ts, inertes sans #define HD)
 
+/** Clé du programme Lambert à texture des arcades des palais (`decor/palais.ts`) ; le fût de l'obélisque la partage (T254). */
+export const CLE_ARCADES = 'arcades';
 /** Façades (palais, hôtels) : coordonnées prises dans le monde (mètres le long du mur, hauteur), pierre seulement (les vitres,
  *  métal du masque, gardent leur reflet). `standard` : matériau à rugosité et métal ; sinon Lambert (soubassement à arcades). */
 export function hdMurShader(sh: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }, standard: boolean): void {
-  pierreAuSoleil(sh);
+  pierreAuSoleil(sh, true, 'mur');
   Object.assign(sh.uniforms, hdU);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n#ifdef HD\nvarying vec2 vHdUv;\n#endif')
     .replace('#include <begin_vertex>', `#include <begin_vertex>
