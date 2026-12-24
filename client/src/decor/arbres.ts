@@ -57,13 +57,13 @@ export function arbres(d: Decor): void {
     // T141 : au loin, une image d'arbre à la place du cœur et des touffes (`arbres-loin.ts`) ; `null` sous `?feuilles=0`
     const cl = arbresLoin(scene, loin[0], N), ton = new THREE.Color(); if (cl) boisSousImage(boisMat);
     const at = { x: 1e9, y: 1e9 }, proche = new Uint8Array(N);
-    const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4 && !cl?.perime()) return; at.x = px; at.y = py; let n = 0, k = 0, kc = 0; cl?.debut();
+    const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4 && !cl?.perime()) return; at.x = px; at.y = py; let n = 0, k = 0, nc = 0, kc = 0; cl?.debut();
       trees.forEach((m, i) => { const t = TREES[i], dd = Math.hypot(t.x - px, t.y - py); if (dd < CROWN_NEAR - 2) proche[i] = 1; else if (dd > CROWN_NEAR + 2) proche[i] = 0;
         const [bois, ...feuilles] = proche[i] ? pres : loin, j = proche[i] ? n++ : k++;
         bois.setMatrixAt(j, m); bois.setColorAt(j, bc.setScalar(t.bark)); bc.setRGB(...tons[i]);
-        const coeur = !cl || cl.arbre(i, dd, !!proche[i], feuil[i], ton.setRGB(...tons[i])), jc = proche[i] ? j : coeur ? kc++ : -1;
+        const coeur = !cl || cl.arbre(i, dd, !!proche[i], feuil[i], ton.setRGB(...tons[i])), jc = !coeur ? -1 : proche[i] ? nc++ : kc++;
         if (jc >= 0) for (const w of feuilles) { w.setMatrixAt(jc, feuil[i]); w.setColorAt(jc, bc); } });
-      for (const w of pres) w.count = n; loin[0].count = k; loin[1].count = kc; cl?.fin();
+      pres[0].count = n; pres[1].count = pres[2].count = nc; loin[0].count = k; loin[1].count = kc; cl?.fin();
       for (const w of [...pres, ...loin]) { w.instanceMatrix.needsUpdate = true; w.instanceColor!.needsUpdate = true; } };
     f(0, 0); lods.push(f);
     if (sansFeuilles()) pres[2].visible = false; }

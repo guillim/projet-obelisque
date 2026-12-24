@@ -19,28 +19,24 @@ export const JOUEUR = { value: new THREE.Vector2(1e6, 1e6) };
 export const FONDU = [26, 34] as const;
 /** Hauteur du dessous de la couronne dans le repère de l'arbre ; sommet ; profil (hauteur, rayon) du coussin. */
 export const BAS = 4.5;
-/** T141, rapprochées par T212 — les images d'arbres (`arbres-loin.ts`). La carte qui remplace une couronne pousse depuis le
- *  centre de la couronne entre `pousse` (m du joueur), cachée dans le cœur plein et sous les cartes de feuilles proches ; puis
- *  le cœur se rétracte vers ce centre entre `retrait` (T141 : 50–57 puis 57–68 m ; entre 34 et 57 m une couronne était une
- *  boule de 28 triangles à la tuile étirée). Vu de haut (pente du regard : hauteur de la caméra au-dessus du centre, sur la
- *  distance), l'ordre inverse : le cœur et ses touffes reviennent (`penteCoeur`), puis la carte, à plat, s'efface
- *  (`penteCarte`). `centre` : hauteur du centre (m, repère de l'arbre). `clair` : les images de T141 sont plus claires que les
- *  couronnes proches (ton choisi par le propriétaire sur les planches du 23 déc.) ; près du joueur l'image a le ton des
- *  couronnes pleines, et tout (image, écran, cœur) rejoint la clarté de T141 entre les deux distances de `clair`. */
-export const CARTE_LOIN = { pousse: [24, 30], retrait: [30, 36], penteCoeur: [0.14, 0.24], penteCarte: [0.24, 0.34], centre: 7.6, clair: [30, 50] } as const;
+/** T141, T212, T233 — les images d'arbres (`arbres-loin.ts`). Au sol, tout arbre est son image à toute distance (T233 : en deçà
+ *  de 30 m c'était le coussin de T80, une masse sombre à facettes et à pointe, d'un autre contour que l'image qui le relayait) ;
+ *  la couronne pleine (cœur, touffes, cartes de feuilles) n'existe plus que vue de haut, arbre par arbre selon la pente du regard
+ *  (hauteur de la caméra au-dessus du centre, sur la distance) : le cœur revient (`penteCoeur`), puis l'image, à plat, s'efface
+ *  (`penteCarte`). `centre` : hauteur du centre (m, repère de l'arbre). `clair` : les images de T141 sont plus claires que le
+ *  ton de près (choisi par le propriétaire sur les planches du 23 déc.) ; près du joueur l'image garde le ton des couronnes
+ *  pleines, et tout (image, coque, cœur) rejoint la clarté de T141 entre les deux distances de `clair`. */
+export const CARTE_LOIN = { penteCoeur: [0.14, 0.24], penteCarte: [0.24, 0.34], centre: 7.6, clair: [30, 50] } as const;
 /** Givre du monde de Noël sur les arbres (T231), une seule source pour les trois matériaux d'arbres. `blanc`, `part` : la couleur
  *  vers laquelle va le sommet d'une couronne pleine (avant la lumière et la tuile de feuilles, qui n'a presque pas de bleu) et la
  *  part prise, dessous puis en plus sur le dessus. `image` : une image d'arbre n'a pas de tuile, son albédo givré est `blanc` ×
  *  `rapport`, mesuré pour que sa moyenne à l'écran soit celle des couronnes pleines tenues à la même place (`decor.md`) ; `bas` :
  *  ce qu'il en reste au pied de la couronne ; `contre` : part du contre-jour ; `ton` : part du ton propre de l'arbre effacée
  *  (sous leur givre les couronnes pleines n'en gardent presque rien) ; `ecran` : l'écran opaque, vu entre les feuilles, éclairci
- *  d'autant (le givre prend aussi à l'intérieur). `aplat` : distances au joueur (m) entre lesquelles le cœur plein s'aplatit
- *  derrière son image, à `recul` m derrière l'axe (entre l'image et son écran). */
-export const GIVRE = { blanc: [4.3, 3.3, 8.0], part: [0.35, 0.5], image: { rapport: [0.574, 0.679, 0.299], bas: 0.6, contre: 0.3, ton: 0.8, ecran: 1.35 }, aplat: { de: 27, a: 30, recul: 0.65 } } as const;
+ *  d'autant (le givre prend aussi à l'intérieur). */
+export const GIVRE = { blanc: [4.3, 3.3, 8.0], part: [0.35, 0.5], image: { rapport: [0.574, 0.679, 0.299], bas: 0.6, contre: 0.3, ton: 0.8, ecran: 1.35 } } as const;
 /** Albédo givré d'une image d'arbre (linéaire). */
 export const givreImage = (): number[] => GIVRE.blanc.map((v, k) => v * GIVRE.image.rapport[k]);
-/** Les distances ci-dessus pour les shaders (pousse, puis retrait). */
-export const CARTE_U = { value: new THREE.Vector4(CARTE_LOIN.pousse[0], CARTE_LOIN.pousse[1], CARTE_LOIN.retrait[0], CARTE_LOIN.retrait[1]) };
 /** Écart de clarté entre les couronnes pleines et les images de T141 (linéaire, ajouté à 1). Mesuré en T141 : cœurs pleins tenus
  *  au loin contre images, même vue ; il faudrait 0,53 à contre-jour, 0,65 soleil dans le dos, 0,70 soleil de côté (`decor.md`) :
  *  une seule valeur laisse moins de 3,5 % d'écart de luminance à l'écran. Zéro la nuit, où les deux se valent déjà. */
@@ -58,7 +54,10 @@ export const VENT_ARBRES = { houle: 0.36, vite: 0.85 } as const;
  *  Partagé avec les ombres cuites (`sol-texture.ts`, `sol-vie.ts`), qui placent la couronne à `piedFeuillage(sc) + 8 sc`. */
 export const piedFeuillage = (sc: number): number => sc < 0.8 ? BAS * 0.25 * sc : BAS * (1 - sc);
 export const HAUT = 11.5;
-const ANN: [number, number][] = [[BAS, 3.3], [6.2, 4.3], [9.8, 3.2], [HAUT, 0]];
+/** T233 : le sommet du cœur, plus bas que `HAUT`, sur un troisième anneau plus haut et plus large : un dôme taillé, presque
+ *  plat, au lieu d'une pointe (le profil des images, qui ont encore 2 m de rayon à 11,3 m). */
+const CIME = HAUT - 0.35;
+const ANN: [number, number][] = [[BAS, 3.3], [6.2, 4.3], [10.1, 3.3], [CIME, 0]];
 const h3 = (x: number, y: number, z: number) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return v - Math.floor(v); };
 function rayon(y: number): number {
   let k = 0; while (k < 2 && ANN[k + 1][0] < y) k++;
@@ -88,7 +87,7 @@ export function couronne(pres: boolean): THREE.BufferGeometry {
   const P: V3[] = [], T: number[][] = [[0, 1, 2], [0, 2, 3], [0, 3, 4]];
   ANN.slice(0, 3).forEach(([y, r], k) => { for (let i = 0; i < 5; i++) { const a = (i + (k === 1 ? 0.5 : 0)) / 5 * 6.2832 + 0.3, q = 1 + (k ? 0.2 : 0.08) * (h3(k, i, 3) - 0.5);
     P.push([Math.cos(a) * r * q, y + (k ? 0.7 * (h3(i, k, 7) - 0.5) : 0), Math.sin(a) * r * q]); } });
-  P.push([0.25, HAUT, -0.15]);
+  P.push([0.25, CIME, -0.15]);
   for (let i = 0; i < 5; i++) { const j = (i + 1) % 5; T.push([i, j, 5 + i], [j, 5 + j, 5 + i], [5 + i, 5 + j, 10 + j], [5 + i, 10 + j, 10 + i], [10 + i, 10 + j, 15]); }
   const far = P.map(p => [...p] as V3), ton = P.map(() => 1), col = P.map((p, i) => teinte(p[1], 0.88 + 0.24 * h3(i, 2, 5)));
   let tris = T;
@@ -229,15 +228,15 @@ export function eclairerFeuillage(soleil: THREE.Color, ciel: THREE.Color, sol: T
 }
 
 /** T212 — le bois sous une image d'arbre. L'image porte sa fourche et ses branches peintes, 40 cm derrière l'axe : les
- *  charpentières du maillage, droites, se dessinaient devant elle comme des baguettes sombres en travers du feuillage. Là où
- *  l'image a poussé elles se replient sur l'axe, en un court prolongement du tronc (jusqu'à 4,5 m × échelle : le pied de l'image
- *  d'un petit arbre est plus haut que son tronc). Vu de haut, où l'image s'efface, les cœurs revenus les cachent de toute façon. */
+ *  charpentières du maillage, droites, se dessinaient devant elle comme des baguettes sombres en travers du feuillage. Elles se
+ *  replient sur l'axe, en un court prolongement du tronc (jusqu'à 4,5 m × échelle : le pied de l'image d'un petit arbre est plus
+ *  haut que son tronc), à toute distance depuis T233. Vu de haut, où l'image s'efface, les cœurs revenus les cachent de toute façon. */
 export function boisSousImage(bois: THREE.Material): void {
   const vent = bois.onBeforeCompile;
-  bois.onBeforeCompile = (sh, r) => { vent.call(bois, sh, r); sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uCarte = CARTE_U;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uJoueur; uniform vec4 uCarte;').replace('#include <begin_vertex>', `#include <begin_vertex>
+  bois.onBeforeCompile = (sh, r) => { vent.call(bois, sh, r);
+    sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 	#ifdef USE_INSTANCING
-	  transformed = mix( transformed, vec3( 0.08, min( position.y, 4.5 ), 0.0 ), smoothstep( uCarte.x, uCarte.y, distance( instanceMatrix[3].xz, uJoueur ) ) * smoothstep( 3.25, 3.6, position.y ) );
+	  transformed = mix( transformed, vec3( 0.08, min( position.y, 4.5 ), 0.0 ), smoothstep( 3.25, 3.6, position.y ) );
 	#endif`); };
 }
 
@@ -285,7 +284,7 @@ vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
 	#ifdef T141_CARTES
 	  vec3 hc = ( hm * vec4( 0.0, ${f(CARTE_LOIN.centre)}, 0.0, 1.0 ) ).xyz;
 	  float hpe = 1.0 - smoothstep( ${f(CARTE_LOIN.penteCoeur[0])}, ${f(CARTE_LOIN.penteCoeur[1])}, ( cameraPosition.y - hc.y ) / max( distance( cameraPosition.xz, hc.xz ), 1.0 ) );
-	  hre = smoothstep( uCarte.z, uCarte.w, hdj ) * hpe; hto = 1.0 - smoothstep( uCarte.x, uCarte.y, hdj ) * hpe;
+	  hre = hpe; hto = 1.0 - hpe;
 	#endif`;
   // monde de Noël : le givre blanchit la couronne, plus sur le dessus (la couleur du sommet passe avant la lumière)
   const givre = `
@@ -293,22 +292,16 @@ vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
 	if ( uNeige.x > 0.0 ) vColor.rgb = mix( vColor.rgb, vec3( ${GIVRE.blanc.map(f).join(', ')} ), uNeige.x * ( ${f(GIVRE.part[0])} + ${f(GIVRE.part[1])} * smoothstep( -0.2, 0.8, normal.y ) ) );
 #endif
 `;
-  // T231, dans `pose` sous `NEIGE` : givré, le cœur plein, blanc à facettes, se lisait devant l'image comme un cristal pendant
-  // son retrait ; il s'aplatit derrière elle (`GIVRE.aplat`, entre l'image et son écran) pendant qu'elle finit de pousser.
   const pose = (m: THREE.MeshBasicMaterial, cle: string, corps: string) => {
     m.onBeforeCompile = sh => {
-      sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol; sh.uniforms.uLL = LUM.lampes; sh.uniforms.uCarte = CARTE_U; sh.uniforms.uGainLoin = GAIN_LOIN; sh.uniforms.uNeige = NEIGE;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent; uniform vec2 uJoueur; uniform vec3 uLS; uniform vec3 uLC; uniform vec3 uLG; uniform vec3 uLL; uniform vec4 uCarte; uniform float uGainLoin;\n#ifdef NEIGE\nuniform vec4 uNeige;\n#endif\nattribute vec4 aB;' + lumFn)
+      sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol; sh.uniforms.uLL = LUM.lampes; sh.uniforms.uGainLoin = GAIN_LOIN; sh.uniforms.uNeige = NEIGE;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent; uniform vec2 uJoueur; uniform vec3 uLS; uniform vec3 uLC; uniform vec3 uLG; uniform vec3 uLL; uniform float uGainLoin;\n#ifdef NEIGE\nuniform vec4 uNeige;\n#endif\nattribute vec4 aB;' + lumFn)
         .replace('#include <project_vertex>', tete + givre + corps + `
 	#ifdef T141_CARTES
 	  // T141 : vers l'image qui remplace la couronne. Clarté rejointe avec la distance ; le cœur rentre dans la carte, sauf vu
 	  // de haut (pente du regard), où il reste
 	  vColor.rgb *= 1.0 + ${glslClair('hdj')} * uGainLoin;
-	  ${cle === 't80-opaque' ? `hw = mix( hw, hc, hre );
-	  #ifdef NEIGE
-	    vec2 hfa = normalize( cameraPosition.xz - hc.xz );
-	    hw.xz -= hfa * ( ( dot( hw.xz - hc.xz, hfa ) + ${f(GIVRE.aplat.recul)} ) * smoothstep( ${f(GIVRE.aplat.de)}, ${f(GIVRE.aplat.a)}, hdj ) * hpe );
-	  #endif` : ''}
+	  ${cle === 't80-opaque' ? 'hw = mix( hw, hc, hre );' : ''}
 	#endif
 	vec4 mvPosition = viewMatrix * vec4( hw, 1.0 ); gl_Position = projectionMatrix * mvPosition;
 ` + ventBloc(BAS + 0.1, 7, VENT_ARBRES.houle, 0.045, 0.1, VENT_ARBRES.vite, 0.005));
@@ -341,7 +334,7 @@ vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
 	  // carte proche : rétrécie à rien à moins de 3 m de la caméra (vue du ballon, une carte de 4 m emplissait l'écran) ; à la
 	  // largeur de la couronne (hx) : sur une couronne taillée autour d'un lampadaire, des cartes à l'échelle de la hauteur
 	  // dépassaient de partout (0,35 couche tramée par pixel au bord des jardins au lieu de 0,16)
-	  hw += hd * ( ( 1.0 - hf ) * smoothstep( -0.4, -0.1, hq ) * ( 1.0 - smoothstep( 0.35, 0.85, hq ) ) * min( hs, hx ) * smoothstep( 3.0, 8.0, distance( cameraPosition, hw ) ) );
+	  hw += hd * ( hto * ( 1.0 - hf ) * smoothstep( -0.4, -0.1, hq ) * ( 1.0 - smoothstep( 0.35, 0.85, hq ) ) * min( hs, hx ) * smoothstep( 3.0, 8.0, distance( cameraPosition, hw ) ) );
 	  hn = normalize( hn + hd * 0.18 );
 	  vColor.rgb *= hLum( hn, hy, hb, 0.0, hl ) + smoothstep( 0.2, 1.0, 1.0 - hq ) * smoothstep( -0.3, 0.6, hn.y ) * ( 0.05 + 0.7 * hb * hb ) * uLS * vec3( 1.34, 1.50, 1.01 );
 	}`);

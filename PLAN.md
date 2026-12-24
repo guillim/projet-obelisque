@@ -33,6 +33,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T191 | **Rue Royale up to the Madeleine: finished look** (façades, church, ground, furniture, life of the street), on the zones of T190 | todo | — | After T190 is merged; budgets in `docs/domaines/zones.md` |
 | T192 | **Tuileries garden as the second zone** (owner, 24 Dec: "quand tu auras fini la rue royale, je pense que tu pourras faire le parc des Tuileries"), after T191 | todo | — | Entered on foot through the east gate. What the zones design must gain first (closure kind, on-foot flag, instanced trees, two zones in a chain) is listed in `docs/domaines/zones.md` |
 | T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (takes over B440) | blocked | builder (t194) | Tried and reverted (24 Dec): end behind the Saint-Honoré corner costs 13 % of passes (outer lane −8 %, inner −18 %), over the 5 % agreed; speed × 1.2 does not make it up. Owner to choose: keep today (cars shrink out at y = 302), take the loss, or 16 cars (lane ranks and old page/server compatibility to build). `docs/domaines/zones.md`, Limits |
+| T233 | Near trees: at ground level every tree is its T141 picture at any distance, behind an opaque shell that carries the same picture (takes in B501) | review | builder-visual | Branch `t233-arbres-proches`. Cushion, cards and cores only from above. Draw calls −3 to 0, triangles −6.4 to +1.8 %, alpha layers worst 0.362 → 0.301, programs equal, page +339 bytes. Weak: leaves soft within 10 m (B504), no parallax inside a crown. Not run: frame time, any rendering test, iPhone. Sheets: `planches/T233/` |
 
 ## Backlog (not ordered, not started)
 
@@ -115,7 +116,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B490 | After T220 (rest of B390): the crowd body's coarse level still starts at 16 m and shows on people who stand (269 pixels in one frame against 11). Measured: 20 to 26 m per person halves it for 1.3 draw calls on average, 4 at most; no coarse level for the ambient crowd costs 1.1, 4 at most, and 1.1 % of triangles (`AMB_TIER`, `concert.ts`) |
 | B491 | After T155 and T220 (rest of B391): at pixel ratio 0.75 the far silhouettes are 3 px blobs whose area varies twofold from image to image for about a third of them |
 | B500 | T231, seen in the Christmas world before and after it: the greenery drapes over the Tuileries wall (`verdureMur`, `lointain.ts`) read as teal faceted crystals beside the white trees (east side at the game camera); give them the frost tone of the far masses |
-| B501 | After T231: by day the retracting solid core still stands in front of its tree picture between 30 and 36 m (same tone, hardly seen); the flattening T231 does under `NEIGE` (`GIVRE.aplat`) could apply by day too, which changes the day image at that distance (look at it first) |
+| B504 | After T233: the tree atlas holds 3.9 cm per texel, so within about 10 m the leaves of a near tree are enlarged two to three times and soft; a 1024 px atlas (about +200 KB in the page, or in the optional pack, B352) or a fine leaf grain multiplied near the camera (one more texture read on crown pixels: measure it) |
+| B505 | After T233: the near wood (`t36-bois`, 116 triangles a tree) is drawn with its limbs folded onto the axis at every distance; use the 20-triangle far wood for every tree, or give near trees real limbs under the crown in front of the picture's painted ones |
 
 ## For later: multiplayer and server deployment
 
