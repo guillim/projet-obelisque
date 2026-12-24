@@ -44,7 +44,7 @@ export function tourDiffusion(h: Histoire, avant: Entiers | null, apres: Entiers
       if (id === r.id) continue;
       let s = r.suivi.get(id);
       // à plein rythme : qui roule (il peut me heurter), le chat, mon partenaire de prise ; à l'arrivée, tout le monde
-      const plein = !ici || lignes[i][1] === 100 || lignes[i][1] === 1 || id === chat || id === r.duoTo;
+      const plein = !ici || lignes[i][1] === 1 || id === chat || id === r.duoTo;
       if (!s) r.suivi.set(id, s = { veut: 1, annonce: 1, reel: 1, preavis: 0, tour: 0 });
       if (juge) s.veut = periode(Math.max(0, d[i] - vite), rang[i], s.annonce);
       const veut = plein ? 1 : s.veut;

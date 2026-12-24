@@ -12,11 +12,16 @@
 // Trame 2 (T180, page qui dit `r: 1`) : [2][entière ?], puis seulement les joueurs envoyés à ce tour : n, et pour chacun
 // id * 4 + rang de sa période (PERIODES), ligne ; puis les joueurs partis : n, id... ; puis voitures, a et g comme ci-dessus.
 // Une ligne part de la dernière reçue pour ce joueur ; un joueur absent de la trame n'a pas bougé de la liste.
+//
+// Gestes des autres (T211, page qui dit `g: 1`) : ajoutés après une trame 2, seulement quand il y en a : n, et pour chacun
+// un octet (type + 8 × nombre de champs écrits), puis les champs de `GESTES` en zigzag ; les zéros de la fin ne sont pas écrits.
+// La page les rejoue comme les messages JSON qu'ils remplacent.
 import { PERIODES } from './diffusion';
 
 export interface Instantane { p: number[][]; c: number[][]; a: number[]; g: number[] }
-/** Ce que rend le lecteur d'une trame 2 : `p` les seuls joueurs envoyés, `periodes` la leur (même ordre), `partis` ceux à retirer. */
-export interface Lu extends Instantane { periodes?: number[]; partis?: number[]; entiere?: boolean }
+/** Ce que rend le lecteur d'une trame 2 : `p` les seuls joueurs envoyés, `periodes` la leur (même ordre), `partis` ceux à retirer,
+ *  `gestes` ceux des autres depuis la trame précédente. */
+export interface Lu extends Instantane { periodes?: number[]; partis?: number[]; entiere?: boolean; gestes?: Geste[] }
 /** L'instantané en entiers, les joueurs par identifiant. */
 export interface Entiers { p: Map<number, number[]>; c: number[][]; a: number[]; g: number[] }
 
@@ -25,6 +30,39 @@ const P = [1, 1, 100, 100, 100, 1, 100, 100, 100, 100, 1, 100, 100, 100, 100], C
 // bornes du lecteur : une trame hostile ne fait ni boucler longtemps ni allouer gros
 export const TRAME_MAX = 4096;
 const LISTE_MAX = 64, VALEUR_MAX = 1e9;
+
+// Les relais de gestes qui voyagent ainsi : le type, puis ses champs, leur unité et le décalage qui met leur valeur courante à
+// zéro. Le rang dans la liste (8 au plus) et l'ordre des champs sont sur le fil : en ajouter à la fin seulement. Un champ absent
+// du message vaut 0 sur le fil (dx et dy d'un coup ne servent qu'à sa cible, servie en JSON).
+const GESTES: [string, [string, number, number?][]][] = [
+  ['punch', [['from', 1], ['c', 1], ['k', 1], ['to', 1, 1]]],
+  ['kick', [['from', 1], ['c', 1], ['k', 1], ['to', 1, 1]]],
+  ['emote', [['from', 1], ['e', 1]]],
+  ['npc', [['from', 1], ['i', 1], ['k', 1], ['c', 1], ['r', 1], ['x', 100], ['y', 100], ['h', 100]]],
+  ['grimpe', [['from', 1], ['mv', 1], ['d', 1000], ['h', 1000], ['z', 1000], ['x', 100], ['y', 100], ['dx', 1000], ['dy', 1000]]],
+];
+export type Geste = { t: string } & Record<string, number | string>;
+/** Au plus tant de gestes dans une trame (au-delà, le serveur les envoie en JSON) : la trame reste loin de TRAME_MAX. */
+export const GESTES_MAX = 64;
+/** Le geste `o` écrit pour la fin d'une trame ; null s'il ne voyage qu'en JSON. */
+export function geste(o: Record<string, unknown>): number[] | null {
+  const type = GESTES.findIndex(g => g[0] === o.t);
+  if (type < 0) return null;
+  const v = GESTES[type][1].map(([nom, unite, decalage = 0]) => (nom in o ? Math.round(Number(o[nom]) * unite) + decalage : 0));
+  while (v.length && !v[v.length - 1]) v.pop();
+  const c: Sortie = [type + 8 * v.length];
+  for (const x of v) ecart(c, x);
+  return c;
+}
+/** La trame `t` suivie des gestes écrits par `geste`. */
+export function avecGestes(t: Uint8Array, gestes: readonly number[][]): Uint8Array {
+  const tete = u2(gestes.length);
+  const r = new Uint8Array(gestes.reduce((n, g) => n + g.length, t.length + tete.length));
+  r.set(t); r.set(tete, t.length);
+  let i = t.length + tete.length;
+  for (const g of gestes) { r.set(g, i); i += g.length; }
+  return r;
+}
 
 export function entiers(s: Instantane): Entiers {
   return {
@@ -36,6 +74,7 @@ export function entiers(s: Instantane): Entiers {
 
 type Sortie = number[];
 function u(o: Sortie, v: number): void { while (v >= 128) { o.push(v % 128 + 128); v = Math.floor(v / 128); } o.push(v); }
+const u2 = (v: number) => { const o: Sortie = []; u(o, v); return o; };
 const ecart = (o: Sortie, d: number) => u(o, d < 0 ? -2 * d - 1 : 2 * d);
 function masque(ref: number[] | undefined, l: number[]): number { let m = 0; for (let i = 0; i < l.length; i++) if (l[i] !== (ref?.[i] ?? 0)) m |= 1 << i; return m; }
 /** La ligne qui mène de `ref` (rien : de zéro) à `l`. */
@@ -141,11 +180,19 @@ export function lecteur(): (trame: Uint8Array) => Lu | null {
       for (let n = u(total); n > 0; n--) { const i = u(total - 1); c[i] = rangee(ref?.c[i], C.length); }
       for (let i = 0; i < total; i++) if (!c[i]) faux();
       const a = vecteur(ref?.a), g = vecteur(ref?.g);
+      const gestes: Geste[] = [];
+      if (choisis && k < t.length) for (let n = u(GESTES_MAX); n > 0; n--) {
+        const tete = u(255), type = GESTES[tete % 8], n2 = tete >> 3;
+        if (!type || n2 > type[1].length) faux();
+        const o: Geste = { t: type[0] };
+        type[1].forEach(([nom, unite, decalage = 0], i) => { o[nom] = ((i < n2 ? ajoute(0) : 0) - decalage) / unite; });
+        gestes.push(o);
+      }
       if (k !== t.length) faux();
       avant = { p, c, a, g };
       const vu = (l: number[]) => l.map((v, i) => v / P[i]);
       const lu: Lu = { p: choisis ? envoyes.map(id => vu(p.get(id)!)) : [...p.values()].map(vu), c: c.map(l => l.map((v, i) => v / C[i])), a: a.map(v => v / A), g: g.slice() };
-      if (choisis) { lu.periodes = periodes; lu.partis = partis; lu.entiere = t[1] === 1; }
+      if (choisis) { lu.periodes = periodes; lu.partis = partis; lu.entiere = t[1] === 1; lu.gestes = gestes; }
       return lu;
     } catch { return null; }
   };
