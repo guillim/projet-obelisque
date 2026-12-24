@@ -40,6 +40,17 @@ describe('promeneurs coincés (B319)', () => {
   it('le cas signalé : entre le pavillon nord-est et sa balustrade, cible de l\'autre côté', () => {
     expect(rentre(84.7, 82.5, 15, 120, [96.4, 88.3])).toBeLessThan(90);
   }, 60000);
+  // T186 : les deux restes de la sonde de 30 graines (restés pour de bon)
+  it('entré dans le camion à crêpes par la porte arrière : il en ressort et rentre', () => {
+    expect(rentre(52.83, -40.78, 3, 120)).toBeLessThan(90);
+    expect(rentre(52.83, -37.82, 3, 120)).toBeLessThan(90);
+  }, 60000);
+  it('au bord est, entre le candélabre et la trémie du métro : il en sort', () => {
+    expect(rentre(105.77, 33.18, 15, 120, [95.4, 42.8])).toBeLessThan(90);
+    // entre les deux, un corps (0,42 m de rayon) passe
+    const lampe = STATICS.find(s => s.tag === 'edgelamp' && s.x > 104 && s.y > 25 && s.y < 40)!, trou = STATICS.find(s => s.tag === 'metro' && s.x > 104 && s.y > 30 && s.y < 45)!;
+    expect(staticGap(trou, lampe.x, lampe.y) - 0.3).toBeGreaterThan(0.9);
+  }, 60000);
   it('les encoignures des huit pavillons, vers chaque zone à moins de 40 m', () => {
     const coins = encoignures(), restes: string[] = [];
     let essais = 0;

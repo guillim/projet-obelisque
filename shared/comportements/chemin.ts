@@ -4,6 +4,7 @@
 // fixes présents (les lisses mobiles de la rue Royale en sont exclues), le mobilier debout est ajouté à chaque demande.
 import { propNearest, STATICS, staticGap, halfX, halfY, WORLD, type Prop, type StaticShape } from '../world';
 import { WALKER_R } from '../walker';
+import { inTruck, TRUCK } from '../camion';
 import * as det from '../maths';
 
 const C = 0.5, J = WALKER_R - 0.03;   // m : côté d'une case ; dégagement voulu autour de son centre
@@ -47,8 +48,13 @@ const droit = (x0: number, y0: number, x1: number, y1: number): boolean => {
   return true;
 };
 
+// La porte arrière du camion à crêpes ne laisse que 16 cm au corps : la grille ne la voit pas. Devant, puis dehors.
+const PORTE_X = (TRUCK.door0 + TRUCK.door1) / 2, DEDANS: [number, number] = [PORTE_X, TRUCK.y1 - 0.9], DEHORS: [number, number] = [PORTE_X, TRUCK.y1 + 0.7];
+
 /** Points à rejoindre, l'un après l'autre en ligne droite, de (x, y) jusque dans le rectangle [xmin, xmax, ymin, ymax] ; vide : pas de chemin. */
 export function chemin(x: number, y: number, z: readonly number[], props: readonly Prop[]): [number, number][] {
+  // dans le camion (un promeneur y est entré par la porte) : il en ressort par là, puis cherche depuis dehors
+  if (inTruck(x, y)) { const suite = chemin(DEHORS[0], DEHORS[1], z, props); return suite.length ? [DEDANS, DEHORS, ...suite] : []; }
   prepare(props);
   // départ : la case libre la plus proche (il peut être collé à un objet)
   let depart = -1, pres = Infinity;

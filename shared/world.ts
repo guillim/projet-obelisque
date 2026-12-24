@@ -300,7 +300,14 @@ export const LAMP_R = 0.3;
 // Revue D-3 : le candélabre de la rue Royale tombait contre l'angle du garde-corps de la bouche de métro (même calcul de trémie
 // que METRO plus bas) ; il est poussé le long de x jusqu'à 1 m du garde-corps (63 cm, dans la tolérance du relevé).
 const nudgeOffMetro = ([x, y]: [number, number]): [number, number] => {
-  for (const [mx, my0] of OSM_METRO) { if (mx > WORLD.halfW - 3) continue; const my = Math.min(my0, WORLD.halfH - 1.45) - 0.9;
+  for (const [mx, my0] of OSM_METRO) {
+    // trémie tournée contre le mur est (voir METRO) : à moins d'1 m d'un de ses bouts, un passant restait pris entre elle, le
+    // candélabre et le bord de la place (T186) ; le candélabre s'en écarte le long de y
+    if (mx > WORLD.halfW - 3) {
+      if (Math.abs(x - (WORLD.halfW - 1.3)) < 1.25 + LAMP_R && Math.abs(y - my0) < 3.4 + LAMP_R + 1) return [x, r1x(my0 + Math.sign(y - my0) * (3.4 + LAMP_R + 1))];
+      continue;
+    }
+    const my = Math.min(my0, WORLD.halfH - 1.45) - 0.9;
     if (Math.abs(x - mx) < 3.4 + 1 && Math.abs(y - my) < 1.25 + 1) return [r1x(mx + Math.sign(x - mx) * (3.4 + 1)), y]; }
   return [x, y];
 };
