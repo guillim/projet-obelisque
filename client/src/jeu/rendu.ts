@@ -153,12 +153,17 @@ function secousse(dt: number, amp: number, loi: number): number {
 let vueImposee: (() => void) | null = null;
 export function imposerVue(f: (() => void) | null): void { vueImposee = f; }
 
+// T128, T177 : ce que `conducteurPartagee` lit, réécrit pour chaque voiture (rien d'alloué par image) ; `modeles` est la table vivante
+// du rendu des personnes : le buste prend la tête du modèle du paquet à l'image où ce modèle arrive, même si quelqu'un conduit déjà
+const volant = { mode: 'foot' as 'foot' | 'car', driving: -1, moi: { couleur: 0, pf: 0 }, distant: false, autre: undefined as { color: number; pf: number } | undefined, chocs: 0, modeles: people.modelesJoueurs() };
+
 export function render(alpha: number, dt: number): void {
   const k = Math.min(1, dt * 8);
   cars.forEach((c, i) => {
     const s = c.s, x = c.px + (s.x - c.px) * alpha, y = c.py + (s.y - c.py) * alpha;
     // T128 : qui se voit au volant (règle entière dans cars-conducteur.ts) : moi dans ma voiture, un autre joueur dans la sienne
-    const qui = conducteurPartagee(i, { mode, driving, moi: { couleur: me.color, pf: myProfile }, distant: c.remote, autre: net.roster.get(net.carOwner[i]), chocs: chocsDe(i) });
+    volant.mode = mode; volant.driving = driving; volant.moi.couleur = me.color; volant.moi.pf = myProfile; volant.distant = c.remote; volant.autre = net.roster.get(net.carOwner[i]); volant.chocs = chocsDe(i);
+    const qui = conducteurPartagee(i, volant);
     fleet.conduit(i, qui);
     // Effets cosmétiques : roulis en virage, tangage à l'accélération / au freinage
     if (i === MOTO_SLOT) {

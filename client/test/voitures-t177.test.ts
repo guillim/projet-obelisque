@@ -157,4 +157,29 @@ describe('B303 — la circulation s\'efface au bout de ses rues, le saut ne se v
     flotte.fond(2, 0); image(); expect(loin.count).toBe(0); expect(taches.count).toBe(0); expect(flotte.lod(2)).toBe(0);
     flotte.fond(2, 1); image(); expect(loin.count).toBe(1); expect(taille(loin)).toBeCloseTo(1, 5);
   });
+  it('flotte réelle : les halos des feux se resserrent et s\'éteignent avec la voiture, ceux des autres ne bougent pas', () => {
+    const scene = new THREE.Scene(), flotte = buildFleet(scene, [0, 1, 0, 1], [0xffffff, 0xffffff, 0xffffff, 0xffffff], 4, 4);
+    const halos = scene.children.find(o => (o as THREE.Points).isPoints) as THREE.Points, P = halos.geometry.attributes.position, C = halos.geometry.attributes.color;
+    const X = 90, Y = 12, VOIT = 2, TEMOIN = 1;
+    // les quatre halos d'une voiture : écart au centre de la voiture (x, hauteur, z) et couleur
+    const lire = (i: number) => [0, 1, 2, 3].map(k => { const o = i * 4 + k; return { d: [P.getX(o) - (i === VOIT ? X : -40), P.getY(o), P.getZ(o) + (i === VOIT ? Y : 0)], c: [C.getX(o), C.getY(o), C.getZ(o)] }; });
+    const image = () => { flotte.set(TEMOIN, -40, 0, 0, 0); flotte.set(VOIT, X, Y, 0.6, 0); flotte.commit(1 / 60); return [lire(VOIT), lire(TEMOIN)]; };
+    const [plein, temoin] = image();
+    // la scène de référence a bien des halos allumés à leur place (phares à plus de 1,5 m du centre)
+    for (const h of plein) { expect(Math.hypot(h.d[0], h.d[2])).toBeGreaterThan(1.5); expect(h.d[1]).toBeGreaterThan(0.5); expect(Math.max(...h.c)).toBeGreaterThan(0.04); }
+    for (const k of [0.5, 0.2]) {
+      flotte.fond(VOIT, k); const [fondu, t] = image();
+      fondu.forEach((h, q) => { for (let a = 0; a < 3; a++) { expect(h.d[a], `halo ${q} à ${k}`).toBeCloseTo(plein[q].d[a] * k, 4); expect(h.c[a]).toBeCloseTo(plein[q].c[a] * k, 5); } });
+      expect(t).toEqual(temoin);
+    }
+    // à zéro : éteints (mélange additif : rien n'est ajouté à l'image), et de retour à 1 comme avant
+    flotte.fond(VOIT, 0); for (const h of image()[0]) expect(Math.max(...h.c)).toBe(0);
+    flotte.fond(VOIT, 1); expect(image()[0]).toEqual(plein);
+  });
+  it('jeu/rendu.ts donne à chaque voiture de la circulation, à chaque image, la taille de son abscisse sur sa file', async () => {
+    const src = (await import('../src/jeu/rendu.ts?raw')).default as string;
+    const boucle = src.split('\n').filter(l => l.includes('for (let i = 0; i < AI_N; i++)') && l.includes('fleet.set(cars.length + i, ai[i].st.x'));
+    expect(boucle).toHaveLength(1);
+    expect(boucle[0]).toContain('fleet.fond(cars.length + i, fonduBout(ai[i].lane, ai[i].s));');
+  });
 });

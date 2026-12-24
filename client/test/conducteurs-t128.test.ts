@@ -54,7 +54,7 @@ describe('T128 : conducteur visible', () => {
   });
 
   it('branchement du jeu : moi dans la voiture que je conduis et nulle part ailleurs, le joueur distant dans la sienne, la circulation tant qu\'elle roule', () => {
-    const moi = { couleur: PLAYER_COLORS[4], pf: 7 }, etat = { mode: 'car' as const, driving: 3, moi, distant: false, autre: undefined, chocs: 0 };
+    const moi = { couleur: PLAYER_COLORS[4], pf: 7 }, etat = { mode: 'car' as const, driving: 3, moi, distant: false, autre: undefined, chocs: 0, modeles: new Int8Array(10).fill(-1) };
     // je conduis la voiture 3 : elle seule a mon buste (ni la 0, ni une autre)
     for (let i = 0; i < 8; i++) expect(conducteurPartagee(i, etat), 'voiture ' + i).toBe(i === 3 ? allureJoueur(moi.couleur, moi.pf) : 0);
     // à pied, même si le numéro de ma dernière voiture traîne : personne
@@ -168,7 +168,7 @@ describe('T128 : conducteur visible', () => {
       // les tables sont déclarées avant `main`, le pli vient après `begin_vertex`
       expect(v.indexOf('C_HAUTS[ 16 ]')).toBeLessThan(v.indexOf('void main')); expect(v.indexOf('float cQ')).toBeGreaterThan(v.indexOf('void main'));
     }
-    // niveaux d'un seul tenant, peinture, vitres : aucune ligne du conducteur ; la roue perdue (T126) est lue sous 16
+    // niveaux d'un seul tenant : les lignes du conducteur depuis T177 (pilote de la monoplace au niveau intermédiaire) ; peinture et vitres : aucune ; la roue perdue (T126) est lue sous 16
     const loin = source(tous.find(o => o.geometry.attributes.position.count === G[0].far.attributes.position.count)!.material as THREE.Material);
     expect(loin).toContain('C_HAUTS'); expect(loin).toContain('floor( mod( aBosse2.w, 16.0 ) * 0.5 )');
     for (const nom of ['t38-peinture', 't38-vitres-voiture']) expect(source(mat(nom))).not.toContain('C_HAUTS');
