@@ -1,7 +1,7 @@
 // Gestes ponctuels (T59b, tiré de people.ts) : coups de poing et de pied, réactions à un coup, chute en arrière, plaquage debout.
 // Un clip joué par-dessus l'allure, sur le haut du corps seul quand la personne se déplace (corps entier pour la chute et les coups de pied).
 import * as THREE from 'three';
-import { CLIPS, NB, FS, UPPER } from './squelette';
+import { CLIPS, NB, FS, UPPER, sstep } from './squelette';
 import { ORDRE, type FabriqueCouche } from './couche';
 import { ACT_DUO_A, ACT_DUO_B, DUO_FREE_S, DUO_END_S } from './plaquage';
 
@@ -43,19 +43,29 @@ export const actDuration = (k: number) => k === ACT_DUO_A ? DUO_END_S : k === AC
 /** Repoussé par un coup (petits pas en arrière) : tout geste à partir de ACT_HIT_HEAD, sauf les coups variés de l'attaquant (T44). */
 export const reeling = (k: number) => k >= ACT_HIT_HEAD && (k < ACT_HOOK || k >= ACT_HIT_LEFT && k < ACT_KICK_SOL);
 
+// Coup de pied lancé pendant un sprint ou un demi-tour en course (T241, B308) : les bras quittaient la foulée pour le clip en 0,06 s (15 à
+// 18 cm par image) ; buste et bras y entrent en BRAS_S s, jambes et bassin comme toujours, le contact (0,3 s) ne bouge pas. `course` : plus
+// grande vitesse récente (m/s), oubliée à OUBLI m/s² parce qu'un demi-tour passe par zéro ; sous V_BRAS[0] l'entrée est celle d'avant.
+const BRAS_S = 0.18, OUBLI = 9, V_BRAS = [2, 3.5];
+
 export const gestes: FabriqueCouche = k => {
-  const { Q, mix } = k, { acc, ab } = mix;
+  const { n, Q, mix } = k, { acc, ab } = mix, course = new Float32Array(n), entree = new Float32Array(n), dernier = new Float32Array(n).fill(9);
   const qa = new THREE.Quaternion();
   return {
     etapes: [{ ordre: ORDRE.GESTE, run(c) {
+      course[c.i] = c.fresh ? c.sp : Math.max(c.sp, course[c.i] - OUBLI * c.dt);
       // Geste par-dessus : fondu d'entrée et de sortie selon le geste ; jambes et bassin seulement à l'arrêt (ou geste du corps entier)
       const { q } = c, A = !c.duo && q.act !== undefined && q.act >= 0 && q.act < ACTS.length ? ACTS[q.act] : null;
+      if (!A) dernier[c.i] = 9;
       if (!A || c.avant && q.act === ACT_FALL) return;   // chute en avant (T130) : jouée par la base de chute.ts, pas par le relevé à l'envers
       const at = q.actT ?? 0, len = A.clip.dur / A.rate, o4 = NB * 4;
+      if (at < dernier[c.i] || c.fresh) entree[c.i] = A.full && 'feet' in A && q.act !== ACT_TAKE ? A.in + (BRAS_S - A.in) * sstep(V_BRAS[0], V_BRAS[1], course[c.i]) : A.in;
+      dernier[c.i] = at;
       if (at >= 0 && at < len) {
+        const haut = entree[c.i] > A.in ? sstep(0, 1, at / entree[c.i]) * (A.out ? Math.min(1, (len - at) / A.out) : 1) : -1;
         const aw = Math.min(1, at / A.in) * (A.out ? Math.min(1, (len - at) / A.out) : 1); const u = at * A.rate / A.clip.dur; mix.sample(A.clip, ('rev' in A ? 1 - u : u) * (A.clip.n - 1));
         const lw = aw * (A.full ? 1 : Math.max(1 - c.move, A.legs ?? 0)); c.legA = lw;
-        for (let b = 0; b < NB; b++) { const w = UPPER[b] ? aw : lw; if (w > 0.002) Q[b].slerp(qa.set(ab[b * 4], ab[b * 4 + 1], ab[b * 4 + 2], ab[b * 4 + 3]).normalize(), w); }
+        for (let b = 0; b < NB; b++) { const w = UPPER[b] ? (haut < 0 ? aw : haut) : lw; if (w > 0.002) Q[b].slerp(qa.set(ab[b * 4], ab[b * 4 + 1], ab[b * 4 + 2], ab[b * 4 + 3]).normalize(), w); }
         for (let kk = o4; kk < FS; kk++) acc[kk] += (ab[kk] - acc[kk]) * lw;
         if (A.full && !('feet' in A)) c.fall = aw;                                   // chute : posé au sol par l'os le plus bas ; plaquage : appui sur les pieds, comme le clip
       }
