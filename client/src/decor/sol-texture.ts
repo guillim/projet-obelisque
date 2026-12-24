@@ -23,12 +23,12 @@ export const MAT_LED_H = 8.2, FUT_MAT = [0.105, 0.2, 0.8, 0.45];
 /** B306 — paquets de barrières Vauban rangées debout (`VAUBAN_PILES`) : hauteur et part du soleil arrêtée par les lames
  *  serrées (un treillis, comme les tours de la scène : la moitié). */
 export const PILE_H = 1.1, PILE_COUV = 0.5;
-/** Ombre au sol d'un volume droit posé sur l'emprise convexe `coins`, haut de `h` : enveloppe convexe de l'emprise et de son
- *  image décalée de h × k le long du soleil. D'un seul tenant, donc peinte en un remplissage : elle peut porter une couverture
- *  partielle sans se recouvrir elle-même. */
 /** (T200, B294) Les quatre coins d'une boîte de `STATICS`, tournée ou non (les pavillons le sont depuis T117), élargie de `e` m :
  *  l'ombre portée, l'ombre de contact et les herbes au pied suivent l'emprise que dessine le maillage. */
 export const coinsBoite = (b: BoxShape, e = 0): [number, number][] => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]): [number, number] => [b.x + turnX(b, u * (b.hw + e), v * (b.hh + e)), b.y + turnY(b, u * (b.hw + e), v * (b.hh + e))]);
+/** Ombre au sol d'un volume droit posé sur l'emprise convexe `coins`, haut de `h` : enveloppe convexe de l'emprise et de son
+ *  image décalée de h × k le long du soleil. D'un seul tenant, donc peinte en un remplissage : elle peut porter une couverture
+ *  partielle sans se recouvrir elle-même. */
 export function ombreVolume(coins: number[][], h: number): [number, number][] {
   const ox = SH.dx * h * SH.k, oy = SH.dy * h * SH.k, P = [...coins, ...coins.map(([x, y]) => [x + ox, y + oy])].sort((p, q) => p[0] - q[0] || p[1] - q[1]);
   const tour = (Q: number[][]) => { const E: number[][] = [];
@@ -36,9 +36,9 @@ export function ombreVolume(coins: number[][], h: number): [number, number][] {
     E.pop(); return E; };
   return [...tour(P), ...tour(P.slice().reverse())].map(([x, y]): [number, number] => [x, y]);
 }
-/** Emprise rectangulaire centrée en (x, y), tournée du cap `cap`, de x0 à x1 le long du cap et de demi-largeur `hw`. */
 /** Hauteur du volume d'ombre d'un pavillon, et recul des herbes folles autour de son pied (m). */
 export const PAVILLON_H = 6.4, PAVILLON_HERBES = 0.35;
+/** Emprise rectangulaire centrée en (x, y), tournée du cap `cap`, de x0 à x1 le long du cap et de demi-largeur `hw`. */
 const emprise = (x: number, y: number, cap: number, x0: number, x1: number, hw: number): number[][] => { const c = Math.cos(cap), s = Math.sin(cap);
   return [[x0, -hw], [x1, -hw], [x1, hw], [x0, hw]].map(([u, v]) => [x + c * u - s * v, y + s * u + c * v]); };
 /** B363 (T172) — volumes d'ombre des deux modèles garés (`PARKED.model`, indice de `CAR_MODELS` : 0 SUV, 1 citadine), dans le repère de la voiture

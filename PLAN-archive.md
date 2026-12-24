@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T200 (24 déc., branche `t200-sol-lumiere`) : sol et lumière de la place, lot du carnet (B395, B394, B294, B290, B172 moitié voitures, B297) ; relue, `--fast` seulement, pas de test de rendu, pas vue sur iPhone.
 - T195 (24 déc.) : zones, corrections de la revue de T190 (rien de mobile ne saute à la fermeture, fermeture sans attendre les lisses, rappel d'une voiture hors de vue, grille des marcheurs sur la zone) ; reste la vue de la rue depuis la place (constat 6)
 - T186 (24 déc., branche `t186-promeneurs`) : promeneurs et collisions, lot 2 du carnet (B319, B414, B415, B411). Plus personne ne reste contre l'obélisque, entre deux bornes ou dans le camion à crêpes, ni ne danse à ses coins ; un corps couché garde la tête hors des voitures et des socles de pavillon. Relu, `--fast` seulement, pas sur iPhone. Écarté : B360. Restent B397, B433, B434.
 - T185 (24 déc.) : voitures, lot 2 du carnet : jantes, vitrage par vitre et à contre-jour, barres de toit du SUV, une seule ombre par voiture (aussi hors de la place), ombre des voitures lointaines à leur forme, débris à l'ombre
@@ -159,6 +160,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 24 déc. — builder-visual — T200 relue, prête à fusionner (`t200-sol-lumiere`) : B395, B394, B294, B290, B172 (moitié voitures) et B297 faits ; textes de `sol-texture.ts` remis sur leurs fonctions ; `--fast` seulement, pas de test de rendu, pas vue sur iPhone.
 - 24 déc. — builder-gameplay — T186 relue, seconde passe faite, prête à fusionner (`t186-promeneurs`) : B360 retiré, sortie du camion corrigée dans l'ordre du jeu, plus personne pris dans sa zone ; `--fast` seulement, aucun test de rendu, rien sur iPhone.
 - 24 Dec — builder-gameplay — T186 to review: B319, B360, B415, B414, B411 (jeu/) done, B397 not reproduced.
 - 24 déc. — builder-visual — T185 relue, dernière passe faite, prête à fusionner (`t185-voitures`) : pare-brise intermédiaire à contre-jour ramené vers celui du niveau proche, une seule ombre par voiture (plus de double ombre à 21–24 m en travers du soleil, tache hors de la place), débris et taches gardés hors de la place, essais sur la vraie flotte (15 mutations vues rouges) ; `--fast` seulement, aucun test de rendu, rien sur iPhone ; B412 et B141 restent.
