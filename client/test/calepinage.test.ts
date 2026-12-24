@@ -45,14 +45,19 @@ describe('T253 calepinage : géométrie', () => {
     const px = WORLD.halfH * 2 / (3072 / 3);
     for (const l of [CALEPIN.cours, CALEPIN.rive, CALEPIN.rang, 2 * CALEPIN.fil.demi, ...CALEPIN.obelisque.map(([a, b]) => b - a)]) expect(l).toBeGreaterThanOrEqual(2 * px);
   });
-  it('les cours sont des pavés adoucis : plus francs au pied des bordures, à peine marqués dans le caniveau', () => {
-    const { bordure, rang, fil } = MASQUE_PAVE;
+  it('les cours sont des pavés adoucis, plus francs au pied des bordures ; le creux du caniveau est léger et étroit', () => {
+    const { bordure, rang } = MASQUE_PAVE;
     // rouge + bleu seulement (le vert en ferait des dalles) ; parts mesurées à l'image dans decor.md
-    for (const h of [bordure, rang, fil]) expect(h.slice(3, 5)).toBe('00');
+    for (const h of [bordure, rang]) expect(h.slice(3, 5)).toBe('00');
     expect(partPave('#ff0000')).toBe(1); expect(partPave('#800080')).toBeCloseTo(0.5, 9);
     expect(partPave(bordure)).toBeGreaterThan(0.5); expect(partPave(bordure)).toBeLessThan(0.6);
     expect(partPave(rang)).toBeGreaterThan(0.38); expect(partPave(rang)).toBeLessThan(0.46);
-    expect(partPave(fil)).toBeGreaterThan(0.24); expect(partPave(fil)).toBeLessThan(0.32);
+    // creux : au plus un tiers des 18 % de la passe d'avant, plus étroit que le cours de pavés (texel de 11 cm)
+    const fonce = 1 - CALEPIN.creux.reduce((q, [, a]) => q * (1 - a), 1), large = (2 * Math.max(...CALEPIN.creux.map(c => c[0])) + 1) * 0.112;
+    expect(fonce).toBeGreaterThan(0.03); expect(fonce).toBeLessThan(0.06); expect(large).toBeLessThan(CALEPIN.fil.demi);
+    // ses pavés sont peints 4 à 7 % plus clairs que ceux des rangs : vus dans sa longueur ils tombaient 8 à 10 % sous les dalles
+    const v = (h: string) => parseInt(h.slice(3, 5), 16), gain = v(CALEPIN.paveFil) / v(CALEPIN.pave);
+    expect(gain).toBeGreaterThan(1.04); expect(gain).toBeLessThan(1.07);
   });
   it('rives dans leur bande, rangs hors des bandes, caniveau sur la demi-place', () => {
     for (const b of CALEPIN.bandes) { const r = rives(b); expect(r.length).toBe(2);
@@ -101,6 +106,10 @@ describe('T253 calepinage : dans la vraie cuisson du sol', () => {
     }
     for (const [x0, x1, y0, y1] of rangs()) for (const [toile, style] of [[mat, MASQUE_PAVE.rang], [alpha, '#fff']] as const)
       expect(traces.filter(t => t.toile === toile && !t.trait && t.style === style && meme(t.pts, boite(x0, x1, y0, y1))).length).toBe(1);
+    // caniveau : les pavés des rangs, peint avant les bandes, qui le recouvrent là où ils se croisent (un seul des deux se lit)
+    { const f = CALEPIN.fil, c = traces.filter(t => t.toile === mat && !t.trait && t.style === MASQUE_PAVE.rang && meme(t.pts, boite(f.x - f.demi, f.x + f.demi, f.y0, f.y1)));
+      expect(c.length).toBe(1);
+      for (const b of CALEPIN.bandes) expect(traces.find(t => t.toile === mat && !t.trait && t.style === '#00ff00' && meme(t.pts, boite(b.x0, b.x1, b.y0, b.y1)))!.rang).toBeGreaterThan(c[0].rang); }
     // cours de pavés des bordures : un trait de deux fois sa largeur sur chaque canal, avant le noir du terre-plein
     for (const [toile, style] of [[mat, MASQUE_PAVE.bordure], [alpha, '#fff']] as const) { const tr = traces.filter(t => t.toile === toile && t.trait && t.style === style && pres(t.large, 2 * CALEPIN.cours * MW / (WORLD.halfW * 2)));
       expect(tr.length).toBe(1); expect(tr[0].pts.length).toBeGreaterThan(100); expect(tr[0].rang).toBeLessThan(ile.rang);
