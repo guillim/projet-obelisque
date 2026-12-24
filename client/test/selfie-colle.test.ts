@@ -8,12 +8,12 @@ const h = vi.hoisted(() => ({
   walker: { x: 0, y: -20, vx: 0, vy: 0, h: -Math.PI / 2 }, corps: { z: 0, fly: { ph: 0, alt: 0 }, down: 0, stag: 0 },
 }));
 vi.mock('../src/input', () => ({ look: h.look, stick: h.stick }));
-vi.mock('../src/jeu/monde', () => ({ meBody: h.corps, people: { height: () => 1.75 }, SLOT_ME: 0, specPos: [], specShown: 0, walker: h.walker }));
+vi.mock('../src/jeu/monde', () => ({ meBody: h.corps, people: { height: () => 1.75 }, SLOT_ME: 0, walker: h.walker }));
 vi.mock('../src/jeu/voiture', () => ({ get mode() { return h.mode; } }));
 vi.mock('../src/jeu/passage', () => ({ dedans: () => h.dedans, passageCam: () => h.porte }));
 vi.mock('../src/jeu/emoticones', () => ({ monSelfie: () => h.selfie }));
-vi.mock('../src/jeu/foule', () => ({ someoneNear: () => false }));
-vi.mock('../src/jeu/plaquage', () => ({ duoCamK: () => h.duo, solidClear: () => 9 }));
+vi.mock('../src/jeu/voisinage', () => ({ autourDe: () => {}, solidePres: () => false, quelquunPres: () => false }));
+vi.mock('../src/jeu/plaquage', () => ({ duoCamK: () => h.duo }));
 
 import { cameraSelfie, oublierSelfie } from '../src/jeu/selfie';
 import { FLY_RISE, FLY_NONE } from '@shared/balloon';

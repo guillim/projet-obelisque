@@ -1,35 +1,42 @@
 // T141 — arbres lointains en images : les listes changent là où rien ne se voit, la carte et le cœur plein ne manquent
 // jamais ensemble, la clarté des couronnes pleines rejoint celle des images avant le relais, la géométrie tient dans son image.
+// matFeuillage peint ses images sur une toile : page factice
+import './faux-page';
 import { describe, expect, it } from 'vitest';
-import { ECRAN, ETROIT, eventail, fondus, LISTES, listes, type Listes } from '../src/decor/arbres-loin';
+import { ECRAN, ETROIT, eventail, fondus, LISTES, listes, niveau, type Listes, type Niveau } from '../src/decor/arbres-loin';
 import { ATLAS, CADRE, ECRANS, ENVELOPPES } from '../src/decor/arbres-loin-data';
-import { CARTE_LOIN, CARTE_U, FONDU, piedFeuillage } from '../src/decor/feuillage';
+import { CARTE_LOIN, CARTE_U, eclairerFeuillage, FONDU, matFeuillage, piedFeuillage } from '../src/decor/feuillage';
+import * as THREE from 'three';
+import { BAL_TOP } from '@shared/balloon';
+import { foot } from '../src/tuning';
 
 describe('arbres lointains en images (T141)', () => {
   it('un aller-retour de 20 cm autour d\'un seuil ne change aucune liste', () => {
     for (const seuil of [LISTES.carte, LISTES.coeur]) for (const depart of [seuil - 9, seuil + 9]) {
-      let e: Listes = listes(depart, { carte: false, coeur: true }, false); const vus = new Set<string>();
-      e = listes(seuil - 0.2 * Math.sign(seuil - depart), e, false);
-      for (let k = 0; k < 20; k++) { e = listes(seuil + (k % 2 ? -0.2 : 0.2), e, false); vus.add(`${e.carte} ${e.coeur}`); }
+      let e: Listes = listes(depart, { carte: false, coeur: true }, 0); const vus = new Set<string>();
+      e = listes(seuil - 0.2 * Math.sign(seuil - depart), e, 0);
+      for (let k = 0; k < 20; k++) { e = listes(seuil + (k % 2 ? -0.2 : 0.2), e, 0); vus.add(`${e.carte} ${e.coeur}`); }
       expect(vus.size, `seuil ${seuil} abordé depuis ${depart}`).toBe(1);
     }
   });
 
   it('une seule bascule par seuil et par sens, en marchant par pas de 20 cm', () => {
     let e: Listes = { carte: false, coeur: true }, cartes = 0, coeurs = 0;
-    for (let d = 5; d <= 60; d += 0.2) { const s = listes(d, e, false); if (s.carte !== e.carte) cartes++; if (s.coeur !== e.coeur) coeurs++; e = s; }
+    for (let d = 5; d <= 60; d += 0.2) { const s = listes(d, e, 0); if (s.carte !== e.carte) cartes++; if (s.coeur !== e.coeur) coeurs++; e = s; }
     expect([cartes, coeurs, e.carte, e.coeur]).toEqual([1, 1, true, false]);
-    for (let d = 60; d >= 5; d -= 0.2) { const s = listes(d, e, false); if (s.carte !== e.carte) cartes++; if (s.coeur !== e.coeur) coeurs++; e = s; }
+    for (let d = 60; d >= 5; d -= 0.2) { const s = listes(d, e, 0); if (s.carte !== e.carte) cartes++; if (s.coeur !== e.coeur) coeurs++; e = s; }
     expect([cartes, coeurs, e.carte, e.coeur]).toEqual([2, 2, false, true]);
   });
 
   it('un arbre absent d\'une liste y serait invisible : listes refaites tous les 4 m, toutes les phases, dans les deux sens', () => {
-    let pire = 0;
+    let pire = 0; const bascules = new Set<string>();
     for (let phase = 0; phase < LISTES.pas; phase += 0.1) for (const sens of [1, -1]) {
-      let e: Listes = { carte: sens < 0, coeur: sens > 0 }, dernier = -1e9;
+      // les listes ont été faites `phase` mètres avant le départ, puis sont refaites tous les `pas` mètres
+      const depart = sens > 0 ? 10 : 90;
+      let dernier = depart - phase * sens, e: Listes = listes(dernier, { carte: sens < 0, coeur: sens > 0 }, 0);
       for (let k = 0; k <= 400; k++) {
-        const d = (sens > 0 ? 10 : 90) + sens * 0.2 * k;
-        if (Math.abs(d - dernier) >= LISTES.pas || k === 0 && (dernier = d - phase * sens, false)) { dernier = d; e = listes(d, e, false); }
+        const d = depart + sens * 0.2 * k;
+        if (Math.abs(d - dernier) >= LISTES.pas) { dernier = d; e = listes(d, e, 0); bascules.add(`${sens} ${phase.toFixed(1)} ${e.carte} ${e.coeur} ${d.toFixed(1)}`); }
         const f = fondus(d);
         if (!e.carte) pire = Math.max(pire, f.carte);
         if (!e.coeur) pire = Math.max(pire, 1 - f.retrait);
@@ -38,6 +45,8 @@ describe('arbres lointains en images (T141)', () => {
       }
     }
     expect(pire).toBe(0);
+    // les phases sont bien des suites différentes : une liste est refaite à des distances que la phase décale (témoin : une seule phase en donnerait une vingtaine)
+    expect(new Set([...bascules].filter(b => b.startsWith('1 ')).map(b => b.split(' ')[4])).size).toBeGreaterThan(200);
     // la marge elle-même : un seuil de liste déplacé de 2 m vers le fondu ferait apparaître la carte déjà poussée
     expect(LISTES.carte + LISTES.marge + LISTES.pas).toBeLessThanOrEqual(CARTE_LOIN.pousse[0]);
     expect(LISTES.coeur - LISTES.marge - LISTES.pas).toBeGreaterThanOrEqual(CARTE_LOIN.retrait[1]);
@@ -52,7 +61,33 @@ describe('arbres lointains en images (T141)', () => {
     // (pente du regard comptée depuis le centre de couronne le plus bas : un jeune arbre d'échelle 0,55)
     const loin = LISTES.coeur - LISTES.marge - LISTES.pas, bas = piedFeuillage(0.55) + CARTE_LOIN.centre * 0.55;
     expect(fondus(loin, (LISTES.altitude[1] - bas) / loin).retrait).toBe(1);
-    expect(listes(200, { carte: true, coeur: false }, true)).toEqual({ carte: true, coeur: true });
+    expect(listes(200, { carte: true, coeur: false }, 2)).toEqual({ carte: true, coeur: true });
+  });
+
+  it('au ballon, un cœur est listé là où il revient, et pas au-delà (B354, T212)', () => {
+    // la plus haute caméra du ballon, comme jeu/rendu.ts : à hauteur, plus la montée suivie (BAL_TOP) et le cadrage du ballon tenu
+    const haut = foot.camHeight + BAL_TOP * 1.05 + 0.5, bas = piedFeuillage(0.55) + CARTE_LOIN.centre * 0.55, sans: Listes = { carte: true, coeur: false };
+    expect(haut).toBeGreaterThan(13); expect(niveau(haut, 0)).toBe(1); expect(niveau(haut, 1)).toBe(1);
+    // un arbre laissé hors de la liste, au plus près où il peut l'être : son cœur est rétracté en entier, il ne manque pas
+    const absent = LISTES.ballon - LISTES.marge - LISTES.pas;
+    expect(fondus(absent, (haut - bas) / absent).retrait).toBe(1); expect(listes(200, { carte: true, coeur: true }, 1).coeur).toBe(false);
+    // à 45 m, hors de la liste du sol, il revient déjà : il doit y être (témoin : au niveau du sol il n'y serait pas)
+    expect(fondus(45, (haut - bas) / 45).retrait).toBeLessThan(1); expect(listes(45, sans, 1).coeur).toBe(true); expect(listes(45, sans, 0).coeur).toBe(false);
+  });
+
+  it('au-dessus du ballon tous les cœurs sont listés ; monter et redescendre ne fait pas clignoter le niveau', () => {
+    const suite = (ys: number[]) => { let n: Niveau = 0; return ys.map(y => n = niveau(y, n)); };
+    expect(suite([2.9, 9, 10, 9, 8, 7, 9])).toEqual([0, 0, 1, 1, 1, 0, 0]); expect(suite([10, 14, 15, 13, 11, 7])).toEqual([1, 1, 2, 2, 1, 0]);
+    // au passage au-dessus, les cœurs qui entrent dans la liste sont encore rétractés
+    const absent = LISTES.ballon - LISTES.marge - LISTES.pas, bas = piedFeuillage(0.55) + CARTE_LOIN.centre * 0.55;
+    expect(fondus(absent, (LISTES.tres[1] - bas) / absent).retrait).toBe(1);
+  });
+
+  it('la nuit, les couronnes pleines ne sont pas éclaircies au loin ; le jour, elles le sont', () => {
+    const sh = { uniforms: {} as Record<string, { value: number }>, vertexShader: '', fragmentShader: '' }, m = matFeuillage(), blanc = new THREE.Color(1, 1, 1);
+    m.opaque.onBeforeCompile(sh as never, null as never);
+    eclairerFeuillage(blanc, blanc, blanc, true); expect(sh.uniforms.uGainLoin.value).toBe(0);
+    eclairerFeuillage(blanc, blanc, blanc); expect(sh.uniforms.uGainLoin.value).toBeGreaterThan(0);
   });
 
   it('la clarté des couronnes pleines rejoint celle des images après le fondu des feuilles proches et avant le relais', () => {

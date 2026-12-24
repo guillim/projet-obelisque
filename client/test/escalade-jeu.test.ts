@@ -65,8 +65,8 @@ describe('l\'escalade dessinée est branchée', () => {
   });
   it('par jeu/rendu.ts : mon personnage, les promeneurs et les joueurs relayés demandent la pose, et tiennent debout là-haut', () => {
     const src: string = readFileSync(new URL('../src/jeu/rendu.ts', import.meta.url), 'utf8');
-    for (const demande of ['grimpe: maVue(alpha)', 'grimpe: vueDe(grimpeurs.g[i])', 'grimpe: vueDe(grimpeDistante(r.id))']) expect(src.split(demande).length - 1, demande).toBe(1);
+    for (const demande of ['q.grimpe = maVue(alpha)', 'q.grimpe = vueDe(g)', 'q.grimpe = vueDe(grimpeDistante(r.id))', 'const q = posee(SLOT_PED + i), g = grimpeurs.g[i];']) expect(src.split(demande).length - 1, demande).toBe(1);
     // debout sur un obstacle, sa hauteur passe du `lift` au `floor` (pieds plantés) : moi et chaque promeneur
-    for (const qui of ['perche(maGrimpe, meBody.fly)', 'perche(grimpeurs.g[i], p.fly)']) expect(src.split(qui).length - 1, qui).toBe(2);
+    for (const qui of ['perche(maGrimpe, meBody.fly)', 'perche(g, p.fly)']) expect(src.split(qui).length - 1, qui).toBe(2);
   });
 });

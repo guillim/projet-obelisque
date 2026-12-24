@@ -23,13 +23,20 @@ import { SH } from '../soleil';
  *  = 24 m, où le shader tient encore la carte à zéro (`CARTE_LOIN.pousse` commence à 24 m) ; un arbre sans cœur à plus de
  *  cœur − marge − pas = 36 m, où le cœur est déjà rétracté (`CARTE_LOIN.retrait` finit à 36 m) : entrer dans une liste ou en
  *  sortir ne se voit pas. Le cœur dont il s'agit est celui du niveau lointain (au-delà de 38 à 42 m, `arbres.ts`) : au sol il
- *  n'est donc presque jamais dessiné ; un arbre du niveau proche garde le sien, rétracté par le même shader. `altitude` : caméra au-dessus de 9,5 m (ballon ; 7,5 m pour redescendre), tous les cœurs restent listés
- *  et le shader les fait revenir arbre par arbre selon la pente du regard. */
-export const LISTES = { carte: 18, coeur: 42, marge: 2, pas: 4, altitude: [7.5, 9.5] } as const;
+ *  n'est donc presque jamais dessiné ; un arbre du niveau proche garde le sien, rétracté par le même shader. `altitude` : caméra au-dessus de 9,5 m
+ *  (ballon ; 7,5 m pour redescendre), le shader fait revenir les cœurs arbre par arbre selon la pente du regard : ils sont listés
+ *  jusqu'à `ballon` m, et pas plus loin (B354) : de la caméra du ballon (13,9 m au plus), le cœur d'un arbre à plus de 67 m reste
+ *  rétracté en entier, il serait dessiné pour rien. `tres` : au-dessus de 14,2 m (12 m pour redescendre), tous sont listés. */
+export const LISTES = { carte: 18, coeur: 42, ballon: 74, marge: 2, pas: 4, altitude: [7.5, 9.5], tres: [12, 14.2] } as const;
+/** Hauteur de la caméra : 0 au sol, 1 au ballon, 2 au-dessus, avec un écart entre monter et redescendre. */
+export type Niveau = 0 | 1 | 2;
+export const niveau = (y: number, avant: Niveau): Niveau =>
+  y > LISTES.tres[1] || avant === 2 && y >= LISTES.tres[0] ? 2 : y > LISTES.altitude[1] || avant > 0 && y >= LISTES.altitude[0] ? 1 : 0;
 export interface Listes { carte: boolean; coeur: boolean }
-export function listes(dd: number, avant: Listes, haut: boolean): Listes {
+export function listes(dd: number, avant: Listes, niv: Niveau): Listes {
+  const loin = niv === 2 ? Infinity : niv ? LISTES.ballon : LISTES.coeur;
   return { carte: dd > LISTES.carte + LISTES.marge ? true : dd < LISTES.carte - LISTES.marge ? false : avant.carte,
-    coeur: haut || (dd < LISTES.coeur - LISTES.marge ? true : dd > LISTES.coeur + LISTES.marge ? false : avant.coeur) };
+    coeur: dd < loin - LISTES.marge ? true : dd > loin + LISTES.marge ? false : avant.coeur };
 }
 /** Taille de la carte (0 à 1) et part rétractée du cœur (0 à 1) à la distance `d` du joueur, pour une pente du regard `e`
  *  (hauteur de la caméra au-dessus du centre de la couronne, sur la distance) : ce que calculent les deux shaders. */
@@ -171,11 +178,11 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying 
   we.instanceMatrix = w.instanceMatrix; we.instanceColor = w.instanceColor; we.frustumCulled = false; we.name = 't212-ecrans'; we.count = 0; scene.add(we);
   materiau = mat;
   const etat: Listes[] = Array.from({ length: n }, () => ({ carte: false, coeur: true }));
-  let nb = 0, haut = false, vu = false;
-  temoin.onBeforeRender = (_r, _s, cam) => { const y = cam.position.y; if (y > LISTES.altitude[1]) haut = true; else if (y < LISTES.altitude[0]) haut = false; };
+  let nb = 0, niv: Niveau = 0, vu: Niveau = 0;
+  temoin.onBeforeRender = (_r, _s, cam) => { niv = niveau(cam.position.y, niv); };
   return {
-    perime: () => haut !== vu,
-    debut: () => { nb = 0; vu = haut; },
+    perime: () => niv !== vu,
+    debut: () => { nb = 0; vu = niv; },
     arbre: (i, dd, proche, m, ton) => {
       const e = etat[i] = listes(dd, etat[i], vu);
       if (e.carte) { w.setMatrixAt(nb, m); w.setColorAt(nb++, ton); }
