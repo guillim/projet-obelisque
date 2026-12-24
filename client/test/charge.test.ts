@@ -119,7 +119,7 @@ describe('T184 : triangles et appels de dessin estimés, banc de pose avec le pa
     const geste = (k: number) => k === k0 ? { x: 11, y: 3, loin: false, act: 0, actT: 0.1 } : {};
     pose(47, geste);
     expect(b.P.tris()[0]).toBe(un + unF); expect(b.P.drawn()).toBe(48);
-    expect((readFileSync(new URL('../src/jeu/rendu.ts', import.meta.url), 'utf8') as string)).toContain('loin: rv.loin && !pris');
+    expect((readFileSync(new URL('../src/jeu/rendu.ts', import.meta.url), 'utf8') as string)).toContain('q.loin = rv.loin && !pris');
     b.P.look(1 + k0, pfH, 0x7040c0, GENRE_JOUEUR);
     // 47 personnes des foules (concert : 24 places) autour de moi : charge nulle, corps d'aujourd'hui
     for (let i = 1; i < N; i++) b.P.look(i, pfH, 0x7040c0, GENRE_FOULE);
