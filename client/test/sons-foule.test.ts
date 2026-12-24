@@ -32,7 +32,7 @@ describe('B293 : pas de la foule qui marche', () => {
   });
   it('le jeu montre la foule au guet', () => {
     const src = Object.values(import.meta.glob('../src/jeu/sons.ts', { query: '?raw', import: 'default', eager: true }))[0];
-    expect(src).toContain('voirFoule(guet, crowd, SPEC_N, SPEC_N + ambShown, SLOT_MAX, foulee)');
+    expect(src).toContain('voirFoule(guet, crowd, SPEC_N, crowd.n, SLOT_MAX, foulee, concertView.montre)');
     expect(src).toContain('creerGuet(SLOT_MAX + crowd.n,');
   });
 });

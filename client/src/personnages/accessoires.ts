@@ -13,6 +13,7 @@ import type { Proche } from './proches';
 import { WORLD } from '@shared/world';
 import { OMBRE_U } from '../decor/sol-texture';
 import { ombrePlateau, SH } from '../soleil';
+import { partSoleil } from './materiaux';
 
 export const SAC = 1, SACOCHE = 2, CASQUETTE = 4, PAILLE = 8, LUNETTES = 16;
 /** Distances à la caméra (m) : entier en deçà de la première, effacé au-delà de la seconde. Promeneurs (toujours en corps
@@ -164,7 +165,7 @@ export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
     sh.vertexShader = 'attribute vec3 aCol; attribute float aPart; attribute vec4 aAcc; uniform sampler2D uOmbre; uniform vec4 uOmbreK; varying vec3 vAccC; varying float vAccF; varying float vSoleil;\n' + sh.vertexShader.replace('#include <project_vertex>', `float accS = floor( aAcc.a * 0.5 + 0.01 );
 	vAccF = aAcc.a - 2.0 * accS; vAccC = mix( aCol * aAcc.rgb, aCol, mod( aPart, 2.0 ) );
 	{ vec3 wpA = ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz; vec2 gs = vec2( wpA.x, -wpA.z ) + uOmbreK.zw * max( wpA.y, 0.0 );
-	vSoleil = 1.0 - texture2D( uOmbre, vec2( 0.5 + gs.x * uOmbreK.x, 0.5 - gs.y * uOmbreK.y ) ).r;${ombrePlateau('wpA', 'vSoleil')} }
+	vSoleil = ${partSoleil('gs')};${ombrePlateau('wpA', 'vSoleil')} }
 #include <project_vertex>
 	if ( abs( floor( aPart * 0.5 + 0.01 ) - accS ) > 0.5 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );`);
     sh.fragmentShader = 'varying vec3 vAccC; varying float vAccF; varying float vSoleil;\n' + sh.fragmentShader

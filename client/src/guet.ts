@@ -82,9 +82,9 @@ export function creerGuet(n: number, sorties: Sorties) {
 export interface FouleVue { hx: ArrayLike<number>; hy: ArrayLike<number>; ox: ArrayLike<number>; oy: ArrayLike<number>; loop: ArrayLike<number>; out: ArrayLike<number> }
 /** Montre au guet les marcheurs de la foule d'indices `de` à `a` (B293 ; `voir` écarte les trop loin) : mêmes places parmi les PAS_AUTRES que
  *  les autres gens, donc pas une voix de plus. `base` : première place du guet réservée à la foule ; `foulee` : celle qui est DESSINÉE. */
-export function voirFoule(g: ReturnType<typeof creerGuet>, c: FouleVue, de: number, a: number, base: number, foulee: (i: number) => number): void {
+export function voirFoule(g: ReturnType<typeof creerGuet>, c: FouleVue, de: number, a: number, base: number, foulee: (i: number) => number, montre?: (i: number) => boolean): void {
   for (let i = de; i < a; i++) {
-    if (c.loop[i] !== 5 || c.out[i]) continue;
+    if (montre && !montre(i) || c.loop[i] !== 5 || c.out[i]) continue;
     g.voir(base + i, c.hx[i] + c.ox[i], c.hy[i] + c.oy[i], foulee(i), 0, true, true, false);
   }
 }

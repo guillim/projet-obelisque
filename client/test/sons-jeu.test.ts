@@ -12,8 +12,8 @@ const jeu = vi.hoisted(() => {
   };
 });
 vi.mock('../src/jeu/monde', () => ({
-  get ambShown() { return jeu.vus; }, specShown: 0, cars: [], crowd: jeu.foule, meBody: jeu.moi, PED_N: 2, peds: jeu.peds, pedSt: jeu.peds.map(p => p.st),
-  people: { foulee: () => 0 }, concertView: { pas: () => 0 }, shown: () => true, SLOT_MAX: 8, SLOT_ME: 2, SLOT_PED: 0, walker: jeu.marcheur,
+  cars: [], crowd: jeu.foule, meBody: jeu.moi, PED_N: 2, peds: jeu.peds, pedSt: jeu.peds.map(p => p.st),
+  people: { foulee: () => 0 }, concertView: { pas: () => 0, montre: (i: number) => i < jeu.vus }, shown: () => true, SLOT_MAX: 8, SLOT_ME: 2, SLOT_PED: 0, walker: jeu.marcheur,
 }));
 vi.mock('@shared/concert', async o => ({ ...await o<object>(), SPEC_N: 0 }));
 vi.mock('../src/jeu/voiture', () => ({ driving: -1, mode: 'foot' }));

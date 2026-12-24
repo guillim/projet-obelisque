@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T220 (24 déc., branche `t220-corps-proches`) : changement de corps près de la caméra sans saut (même pose des deux côtés, arrêts qui se posent, pieds tenus au sol), personne ne disparaît pendant un câlin ou une prise quand le garde-fou éclaircit la foule ; restent B490 et B491
 - T212 (24 déc.) : arbres entre 25 et 60 m : les images feuillues prennent le relais à 24–36 m au lieu de 50–68, un écran opaque derrière chacune ; moins de pixels testés dans la pire vue au sol (0,65 → 0,36)
 - T201 (24 déc.) : contrôles et allocations, lot du carnet (B388, B421, B407, B354) : nuanceurs trop lourds vus par le contrôle rapide, aucun objet créé par autre joueur, départ du selfie sans gel, 20 900 triangles de moins au ballon ; reste B452
 - T211 (24 déc.) : place pleine après relecture : gestes des autres en quelques octets et selon la distance (48 qui se battent : 10 076 → 3 816 o/s), serveur borné à 48, corps détaillés pendant un plaquage, étiquettes libérées
@@ -167,6 +168,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 24 déc. — builder-visual — T220 relue, dernière passe faite, prête à fusionner (`t220-corps-proches`) : personne ne disparaît dans un câlin ou une prise, pieds tenus au sol jusqu'à 14 m, relevé vu en cours ; B490 laissée telle quelle par l'orchestrateur, pour la fluidité, B491 reste ; `--fast` seulement, aucun test de rendu, rien sur iPhone.
 - 24 déc. — builder-gameplay — T201 relue, dernière passe faite, prête à fusionner (`t201-controles`) : première image du selfie de 5,59 à 0,055 ms en moyenne (Mac), mêmes vues ; `--fast` seulement, aucun test de rendu, rien sur iPhone.
 - 24 déc. — builder-visual — T200 relue, prête à fusionner (`t200-sol-lumiere`) : B395, B394, B294, B290, B172 (moitié voitures) et B297 faits ; textes de `sol-texture.ts` remis sur leurs fonctions ; `--fast` seulement, pas de test de rendu, pas vue sur iPhone.
 - 24 déc. : T202, relu puis seconde passe (freinage au bord, suiveurs, deux personnes dans le camion) ; `--fast` seulement, aucun test de rendu, rien sur iPhone.
@@ -399,6 +401,12 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B390 (24 déc., T220) : réglé pour la pose et l'ombre au sol au changement de corps ; le niveau grossier à 16 m reste, en B490 ; `t220-bascule.test.ts`.
+- B329 (24 déc., T220) : réglé. La simulation arrête un marcheur en plein pas ; son corps de foule finit maintenant son pas et se pose ; `t220-bascule.test.ts`.
+- B300 (24 déc., T220) : réglé. Longueur de pas à la carrure du corps, sans tirage, des deux côtés ; `t220-bascule.test.ts`, `foule-foulee.test.ts`.
+- B403 (24 déc., T220) : réglé. Vu pour la première fois à terre, il y est ; `t220-corps.test.ts`.
+- B391 et B376 (24 déc., T220) : réglés. Promeneurs et spectateurs partent quelques-uns à la fois, gestes et sons lisent qui est dessiné ; les taches de 3 px restent, en B491 ; `t220-garde.test.ts`.
+- B455 (24 déc., T220) : réglé. Plein soleil hors de la place pour les quatre corps ; `t220-corps.test.ts`.
 - B388 (24 déc., T201) : réglé. `test/programmes.test.ts` compte attributs, varyings et textures de chaque nuanceur du jeu dans le contrôle rapide ; les deux cas du 24 déc. échouent à 17.
 - B421 (24 déc., T201) : réglé. Poses réutilisées (`jeu/poses.ts`), rien par autre joueur dans `jeu/pas.ts` ; le reste (couches de pose, concert) : B452.
 - B407 (24 déc., T201) : réglé. Même règle pour choisir et suivre le chemin du selfie, essayé tous les 1 % ; la ligne du court chemin est tenue par un essai.
@@ -1038,3 +1046,4 @@ les notes ci-dessous disent l'état de chacun avant la réunion.
 | T129 | **Gestures lot, last part** (after T125; owner, 23 Dec: "I want to have the whole backlog tackled during the night, one PR after the other"): B120, B72 | done | builder-visual | branch `t129-selfie-chute`, on `t125-gestes-suite` 21edd7fc. Done (B120): selfie from the emote wheel (ninth emote, relayed like the others, same pose for every body, bubble lifted clear of the phone); pedestrians of the south pavement look at the Seine and pose back to it, from the pavement (B323). Not reached: selfies in the ambient crowd (T120), B72 (no code; notes in its row and PROGRESS). Vitest only, three looks in emulation, never on an iPhone. Page +2,040 bytes against 21edd7fc. B322, B323 used |
 | T170 | **PR #18 of Straussette into `main`** (owner, 24 Dec: "make sure all the work we did on this branch is also in main"): race motorbike, drift on the spot, elephants, Christmas world with biathlon. The rifle is accepted by this merge, at the shooting range only | done | builder-visual | branch `t170-pr18` = PR #18 (every commit kept) + `origin/main`; `t170-fusion` holds the same tree in one commit. Reviewed twice, every finding fixed (B400 and B401 closed). `check --fast` only: no rendering test on this code by us, nothing on an iPhone. The night and Christmas are heavier: review figures, heaviest night view 143 calls / 297k triangles → 144 / 325k, Christmas at most 128 calls / 343k with the built-in people; 367k and 370k with the people pack (`docs/domaines/performance.md`). Page +137,684 bytes against `main`. Left to the orchestrator: `CLAUDE.md` §3 still says "proposed" for the rifle. Detail: `PROGRESS.md` T170. |
 | T201 | **Checks and allocations, backlog lot** (owner, 24 Dec: "continue to do all the backlog"): B388, B421, B407, B354 | done | builder-gameplay | Branch `t201-controles`, reviewed, review fixes in (selfie start listed once a frame, photo variants under snow counted). `--fast` only, no rendering test, not seen on an iPhone. Left: B452. |
+| T220 | **People: changes of body near the camera, backlog lot** (owner, 24 Dec: "continue to do all the backlog"): B390, B329, B300, B403, B391, B376, B455 | done | builder-visual | Branch `t220-corps-proches`, reviewed, last pass done. Same pose on both sides of a change of body, one body per person, no draw call added; feet held on the ground up to 14 m; nobody vanishes during a hug or a hold; a get-up seen midway is drawn right. Left: B490 (coarse level at 16 m, as is, for fluidity), B491 (3 px silhouettes). `--fast` only: frame time and rendering tests not run (`t83`, `foules` advised); not seen on an iPhone |

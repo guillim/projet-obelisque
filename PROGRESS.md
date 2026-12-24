@@ -4650,6 +4650,25 @@ Branche `t196-sortie-sans-attente` (depuis T195, `origin/main` fusionné après 
 - `CLAUDE.md` §2 : l'écran de chargement est dans la liste de ce qui n'a pas été vu sur un vrai téléphone.
 - **Vérifications (24 déc.).** `check -- --fast` après fusion de `main` : vitest 1415/1416 (1 sauté), build 3 326 848 o (+758 contre `main`). `multi` : premier passage 90 sur 91 (le câlin « Alice↔Chloé courant l'un vers l'autre » n'a pas eu lieu, les deux restés à 10,43 m, machine chargée ; cause non établie), second passage 91 sur 91. Ces deux passages précèdent la dernière fusion de `main` (T202, T210).
 
+## T220 — changements de corps près de la caméra (24 déc., branche `t220-corps-proches`)
+
+- **Mesure de la bascule (os dessinés, vitest, 8 marcheurs, 16 bascules).** Main ou pied au plus : 13,1 cm avant (médiane 10,2), 5,4 après (2,4) ; image de marche ordinaire au plus 11,4 avant, 7,2 après. Avant, le corps de foule tenait une image de marche deux à trois images d'écran, d'où la boucle passée de 24 à 72 images (lignes de la même texture). Sur 48 bascules à tous les moments du pas : 7,0 cm au plus (relevé une fois, hors du test).
+- **Pixels changés (même instant, même caméra, un corps puis l'autre, 12 marcheurs et 10 personnes debout, à 15 m).** Marcheurs : 368 avant, 289 après en médiane, image ordinaire 318 et 234. Debout : 262 et 262, image ordinaire 16 et 9 : la pose y était déjà la même, l'écart vient des formes (corps de 300 triangles). Le rapport « bascule sur image ordinaire » caméra en marche passe de 1,98 à 1,77 en médiane (mesure bruitée : recadrage, voisins).
+- **Arrêt d'un marcheur (11 arrêts).** Écart d'un pied ou d'une main par image au plus : 46,9 cm avant ; après, 7,4 en corps de foule et 7,5 en rendant sa place ; en marchant 7,2.
+- **Essayé et laissé.** Niveau grossier de la foule d'ambiance reculé de 16 m à 20–26 m selon la personne : 128 pixels au lieu de 269, mais 95,5 appels en moyenne au lieu de 94,2 et jusqu'à 4 de plus. Sans niveau grossier : 95,3 appels, 217 031 triangles au lieu de 214 609. Aucun des deux n'est payé : B490.
+- **Coût (40 vues de la place, puis six vues choisies, contre `main` du même jour).** Appels 94,2 en moyenne et 130 au plus, inchangés ; triangles 214 616 contre 214 609 ; concert vu de dos 99 appels et 296 048 triangles (296 046). Page 3 335,98 ko contre 3 333,08. Temps d'image non mesuré.
+- **Planches regardées** (12 images de suite, jour et nuit, paquet chargé) : bras et jambes se suivent à la bascule, les arrêts se posent. Il reste visible : le corps de foule a un pantalon plus plein et un haut plus plat, et un marcheur pris au milieu du passage de la jambe (cycle proche de 0,8, vu de nuit sur un pantalon clair) montre encore ses pieds un peu plus écartés d'une image à l'autre.
+- **Non lancé** : tout test de rendu (`t83`, `foules`, `concert`, `ab`, `regression`, `multi`).
+
+**Dernière passe après relecture (24 déc.).** Mesures de la vue du concert sans page, paquet chargé, 60 images par seconde ; glissement = l'os le plus immobile des deux pieds (cheville ou avant), dans le monde. `main` / première passe / maintenant.
+- En marchant (8 marcheurs) : à 12 m 0,022 / 0,14 (chevilles seules) / 0,001 m/s ; à 14,6 m 0,179 (échanges de corps compris) / non mesuré / 0,05 ; à 15,8 m 0,022 / non mesuré / 0,04 ; corps de foule à 18 m 1,21 / 0,24 (chevilles seules) / 0,12.
+- Dans la demi-seconde d'un arrêt (12 arrêts) : à 12 m 1,5 / 24 / 1,6 cm ; à 13 m 2,0 / 26 / 1,4 ; corps de foule à 20 m 31 / 41 / 29. Dans le test du dépôt, sur d'autres arrêts : 2,2, 3,0 et 31 cm.
+- Bascule, plus grand écart d'une main ou d'un pied : 5,4 cm, inchangé (16 bascules, 3 m/s) ; place rendue seule, 11 à 12 bascules : 4,1 cm à 3 m/s, 3,9 à 6 m/s (13,3 et 13,0 sur `main`).
+- Ce qui a changé : la tenue des pieds ne s'efface plus avec la distance, le point tenu rejoint le clip à partir de 14,2 m seulement ; à l'arrêt le corps de foule va aux pieds côte à côte les plus proches, quitte à reprendre un pas à peine commencé (seuils 0,15, 0,2, 0,25 et 0,3 de cycle essayés : 32, 29, 30 et 31 cm).
+- Garde-fou, dans le jeu (câlin du rang 30 commencé 2,8 s après le signal) : avant, le rang 30 partait pendant le câlin (30, 27, 23, 18, 12 personnes) ; maintenant 31 jusqu'à la fin du geste, 12 environ 3 s plus tard.
+- Relevé vu en cours (B403) : première image à moins de 0,1 cm du témoin à 20, 50 et 80 %, sur le dos et à plat ventre. Trouvé en route : un corps revu debout gardait la fin du relevé interrompu quand on l'avait quitté ; corrigé.
+- Treize mutations essayées, toutes vues par les tests, dont les cinq que la relecture avait laissées passer. Page + 785 octets contre la première passe. Regardé : câlin à la caméra du jeu, marche et arrêt à 12 m, un arrêt de foule à 19 m, de jour. Pas regardé : une prise à deux sous le garde-fou (tests seulement), la nuit, l'iPhone. Temps d'image non mesuré.
+
 ## T222 — deux essais réseau capricieux (24 déc., branche `t222-essais-reseau`)
 
 La course est dans les essais, pas dans le serveur.
