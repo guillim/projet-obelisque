@@ -4978,3 +4978,14 @@ Revue du 24 déc., points 4, 7 et 8 : boîtes plates d'une seule couleur vues à
 - **B406** : quatre promeneurs du paquet au pas, crêpe puis téléphone, à 4,5, 12 et 14,5 m : rien ne quitte la main au changement de niveau. La batte n'est portée que par les joueurs.
 - **Page** : 3 351 994 → 3 355 242 octets (+3,2 Ko) avant la fusion de `main` et le retrait du bombé par pied. Aucun maillage, texture, matériau ni programme ajouté.
 - **Non vérifié** : iPhone, temps d'image, tests de rendu et `multi`, cube de nuit et descente à l'œil, coût du regard des promeneurs, joueur relayé.
+
+## T246 (suite) — ce que la revue a trouvé : clôture cachée, pierre, manche relâché (24 déc., builder-visual, branche `t246-suite`)
+
+- **Départ (`partirait`)** : au-delà de 0,35 m, seul un appui part ; devant les paquets de barrières contre la clôture des Tuileries, le corps s'arrête à x 102,69 au lieu de 102,38 (dans le jeu, paquet de (103,9, 77,5)). Balayage de 2 152 abords, tous les obstacles fins, deux allures : grimper à deux mains part à 0,35 m au plus, appui à 6,1 m/s au plus (6,7 dans ce balayage avant, jusqu'à 7,3 selon la revue).
+- **Pierre** (os, six corps intégrés, 17 angles de ±0,5 rad, six élans, 120 Hz), avant T246 → première passe → ici, en cm : mollet dans le bloc 4,8 → 16,4 → 4,0 ; avant-pied 0 → 5,8 → 2,6 ; mollet dans la scène 19,2 → 24,9 → 9,2 (un genou basculait en une image quand la cheville passait sous la hanche) ; poignet dans la balustrade 7,1 → 9,3 → 2,0 ; dans la scène 6,4 → 8,8 → 2,0. Plus grand pas d'une main par image : 7,3 cm à la balustrade (5,9 avant T246), 6,2 à la scène (6,9). Le pied le plus rapide y reste sous sa valeur d'avant T246, sauf à la scène (9,0 pour 8,8).
+- **Essayé et retiré** : lever la cible de la main de 15 à 25 cm avant l'arête (poignet encore à 6,3 cm, main plus vive) ; borner la main selon sa hauteur seule (saut de 13 à 15 cm au relâcher), d'où la retenue rendue à 3 m/s.
+- **Commandes** (balustrade, pleine course) : relâcher à 1,30 m du milieu suffit (1,40 en première passe, 1,09 avant T246, même banc) ; relâché en plein geste, arrêt à 0,98 à 1,03 m (1,47 ; 0,89 avant). Départ avancé de 0,2 m au lieu de 0,25 : 1,20 m, mais pieds de la règle à 10,2 m/s et geste de 0,42 s à une borne ; non retenu.
+- **Empreintes** : graine 0 seule, `47f47af9` → `33322506`, pour la durée des franchissements larges ; ce plafond remis, l'ancienne revient.
+- **Tests** : quatorze changements de la règle ou de la pose retirés un à un (départ, durée, retombée, élan de 0,4, hauteur, place du pas, pieds tenus, mains retenues, bassin à la scène, `monte`, torsion, paume, pied de côté, `coursGeste` dans la pose) : chacun fait tomber au moins un test.
+- **Page** : 3 361 742 → 3 362 7xx octets. Aucun maillage, texture, matériau ni programme ajouté ; `server/` inchangé.
+- **Non vérifié** : iPhone, temps d'image, tests de rendu, `multi`, corps du paquet contre la pierre (mesuré sur les corps intégrés).

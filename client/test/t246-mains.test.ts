@@ -19,6 +19,20 @@ const bal = BALUSTRADES.map(([x, y, hw, hh]) => ({ x, y, hw, hh })).find(b => b.
 let b: Banc;
 beforeAll(async () => { b = await banc(1); });
 
+/** Paume au repos, lue sur le maillage et non sur les os : la direction où la main est la plus mince, du côté du corps (bras le long
+ *  du corps, les paumes regardent les cuisses). */
+function paumeDuMaillage(pf: number, ha: number, la: number): THREE.Vector3 {
+  const { pos, bi, bw } = b.P.maillage(0), f = REPOS[pf][ha].clone().sub(REPOS[pf][la]).normalize(), u = new THREE.Vector3(1, 0, 0).addScaledVector(f, -f.x).normalize(), w = f.clone().cross(u), pts: THREE.Vector3[] = [];
+  for (let v = 0; v < pos.length / 3; v++) for (let j = 0; j < 4; j++) if (bi[v * 4 + j] === ha && bw[v * 4 + j] > 0.5) pts.push(new THREE.Vector3(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]));
+  let mince = Infinity; const n = new THREE.Vector3(), essai = new THREE.Vector3();
+  for (let k = 0; k < 180; k++) {
+    essai.copy(u).multiplyScalar(Math.cos(k * Math.PI / 180)).addScaledVector(w, Math.sin(k * Math.PI / 180));
+    const d = pts.map(q => q.dot(essai)), m = d.reduce((x, y) => x + y, 0) / d.length, e = d.reduce((x, y) => x + (y - m) ** 2, 0) / d.length;
+    if (e < mince) { mince = e; n.copy(essai); }
+  }
+  expect(pts.length, 'sommets de la main').toBeGreaterThan(20);
+  return n.z * REPOS[pf][ha].z > 0 ? n.negate() : n;
+}
 /** Le corps de profil pf joue la règle ; `voir` lit les os de chaque image pendant et après le geste. */
 function jouer(pf: number, x: number, y: number, dx: number, dy: number, e: Entour, pas: number, voir: (g: Grimpe, p: Ped, os: (o: number) => number[]) => void, pousse: (k: number) => boolean = () => true): void {
   const { P, J } = b, p = makeBody(makeWalker(x, y, Math.atan2(dy, dx))), g = makeGrimpe(), vue = makeGrimpe(), pt: Tole = { dz: 0, gx: 0, gy: 0 };
@@ -50,25 +64,50 @@ describe('T246 : les mains sur le bord', () => {
       expect(pres, `balustrade, profil ${pf}, biais ${biais}`).toBeLessThan(0.05);
     }
   });
-  it('la main posée est à plat : son axe est presque horizontal et la paume regarde le dessus', () => {
-    const q = new THREE.Quaternion(), t = new THREE.Vector3();
+  it('la main posée est à plat : son axe est presque horizontal, la paume regarde le dessus, l’avant-bras prend sa part de la torsion', () => {
+    const q = new THREE.Quaternion(), r = new THREE.Quaternion(), t = new THREE.Vector3();
     for (const pf of [0, 2, 7]) {
-      const incl: number[] = [];
+      const incl: number[] = [], paume: number[] = [], torsion: number[] = [], os = [[B.hand_l, B.lowerarm_l], [B.hand_r, B.lowerarm_r]];
+      b.P.hide(0); b.P.look(0, pf, 0x808080);
+      const P = os.map(([ha, la]) => paumeDuMaillage(pf, ha, la));
       jouer(pf, STAGE.x - STAGE.hw - 2, STAGE.y, 1, 0, vide(), 90, g => {
         if (!(g.mv !== AUCUN && g.t > 0.32 && g.t < 0.5)) return;
-        for (const [ha, la] of [[B.hand_l, B.lowerarm_l], [B.hand_r, B.lowerarm_r]]) {
-          q.fromArray(b.J, CAP + 1 + ha * 4);
-          t.copy(REPOS[pf][ha]).sub(REPOS[pf][la]).normalize().applyQuaternion(q);
-          incl.push(Math.asin(Math.abs(t.y)));
-        }
+        os.forEach(([ha, la], a) => {
+          q.fromArray(b.J, CAP + 1 + ha * 4); r.fromArray(b.J, CAP + 1 + la * 4);
+          t.copy(REPOS[pf][ha]).sub(REPOS[pf][la]).normalize();
+          const axe = t.clone();
+          incl.push(Math.asin(Math.abs(t.applyQuaternion(q).y)));
+          paume.push(t.copy(P[a]).applyQuaternion(q).y);
+          // torsion de la main par rapport à l'avant-bras, autour de l'axe de l'avant-bras
+          const d = r.invert().multiply(q); if (d.w < 0) d.set(-d.x, -d.y, -d.z, -d.w);
+          torsion.push(Math.abs(2 * Math.atan2(d.x * axe.x + d.y * axe.y + d.z * axe.z, d.w)));
+        });
       });
       expect(incl.length).toBeGreaterThan(8);
       expect(Math.max(...incl), `profil ${pf}`).toBeLessThan(0.45);
+      // -1 : droit vers le bas ; -0,88 à -0,93 mesuré, +0,88 à +0,93 paume vers le ciel
+      expect(Math.max(...paume), `profil ${pf} : paume vers le dessus`).toBeLessThan(-0.8);
+      // 0,91 à 0,95 ; 2,02 à 2,05 si le poignet prenait tout
+      expect(Math.max(...torsion), `profil ${pf} : poignet tordu`).toBeLessThan(1.2);
     }
   });
 });
 
 describe('T246 : les pieds sur la tôle', () => {
+  it('au bord du capot et du toit, chaque pied penche de côté comme la tôle dessinée sous lui', () => {
+    const q = new THREE.Quaternion(), haut3 = new THREE.Vector3();
+    for (const m of [0, 1]) for (const i of [0, 1]) for (const pf of [0, 7]) for (const cote of [1, -1]) {
+      const st = makeCar(60, 40, 0), e = vide({ voitures: [{ st, model: m }], cars: [st] }), [, , haut, a0, a1, av] = PROFILS[m][i], { P, J } = b;
+      // face à l'avant de la voiture : la pente en travers est sur le côté du pied
+      const u = (a0 + a1) / 2, v = cote * (av - 0.02), pt: Tole = { dz: 0, gx: 0, gy: 0 };
+      const penche = (z: number, t0: number, sur: boolean) => { P.hide(0); P.look(0, pf, 0x808080); for (let k = 0; k < 90; k++) P.pose(0, { x: 60 + u, y: 40 + v, h: 0, phase: 0, speed: 0, sobre: true, lift: 0, floor: z, pente: sur && tole(60 + u, 40 + v, z, e, pt) ? pt : undefined }, t0 + k * DT); return [B.foot_l, B.foot_r].map(o => { haut3.set(0, 1, 0).applyQuaternion(q.fromArray(J, CAP + 1 + o * 4)); return Math.atan2(haut3.z, haut3.y); }); };
+      const plat = penche(0, 3000, false), la = penche(haut, 3010, true), pente = Math.atan((hauteurTole(m, u, v + 0.05) - hauteurTole(m, u, v - 0.05)) / 0.1), nom = `modèle ${m}, ${i ? 'toit' : 'capot'}, profil ${pf}, côté ${cote}`;
+      // le toit tombe vers ses bords de 0,088 et 0,094 ; le capot dessiné, à facettes, de 0,02 seulement à cet endroit
+      if (i) expect(Math.abs(pente), nom).toBeGreaterThan(0.08);
+      // la verticale du pied penche vers l'aval : de côté (z vers la droite), du signe de la pente en y
+      for (const [j, x] of la.entries()) expect(Math.abs(x - plat[j] - pente), `${nom}, pied ${j}`).toBeLessThan(0.04);
+    }
+  });
   it('au saut-mouton pris en courant, l’avant-pied reste dans le prolongement du pied au lieu de pendre à l’angle de la course', () => {
     const q = new THREE.Quaternion(), r = new THREE.Quaternion(), e = vide({ props: [{ x: 60, y: 40, r: 0.12, kind: 2 }] as unknown as Entour['props'] });
     for (const pf of [0, 7]) {

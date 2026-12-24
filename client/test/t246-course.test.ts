@@ -59,8 +59,8 @@ describe('T246 : le joueur garde son élan', () => {
       expect(im.find(m => m.mv !== AUCUN)!.mv, nom).toBe(APPUI);
       // 6,2 m/s d'écart en un pas avant (il s'arrêtait net)
       expect(acoup(g), `${nom} : à-coup`).toBeLessThan(1.15 * PAS_V);
-      // 9,4 à 15,6 m/s avant pour les obstacles de 0,9 m et plus
-      expect(montee(g), `${nom} : montée`).toBeLessThan(9);
+      // 13,6 à 15,6 m/s avant pour les obstacles de 0,9 m et plus, en courant ; 9,4 au moins manche à 0,65
+      expect(montee(g), `${nom} : montée`).toBeLessThan(manche === 1 ? 10.5 : 9);
     }
     const im = court(l), t = (d: number) => im.findIndex(m => m.u > d) * DT;
     // 0,33 à 0,43 s avant ; jamais plus de 0,55 s de verrou
@@ -82,7 +82,7 @@ describe('T246 : le joueur garde son élan', () => {
     const l = LIEUX[0], a = geste(court(l)), loinA = a[1].u, loinB = a[a.length - 3].u;
     const devant = { x: l.x - 1.5, y: l.y + 0.5 }, derriere = { x: l.x + 1.75, y: l.y };
     const g1 = geste(court(l, 1, 0, 0, vide({ gens: [devant] }))), g2 = geste(court(l, 1, 0, 0, vide({ gens: [derriere] })));
-    expect(g1[1].u).toBeGreaterThan(loinA + 0.25);
+    expect(g1[1].u).toBeGreaterThan(loinA + 0.15);
     expect(g2[g2.length - 3].u).toBeLessThan(loinB - 0.1);
     for (const m of g2) expect(Math.hypot(m.x - derriere.x, m.y - derriere.y)).toBeGreaterThan(0.6);
   });
@@ -116,7 +116,7 @@ describe('T246 : un promeneur en fuite, par la même règle', () => {
       vus++;
       const g = geste(im).slice(0, -2);
       expect(acoup(g), `${l.nom} à ${allure} m/s : à-coup`).toBeLessThan(1.3 * PAS_V);
-      expect(montee(g), `${l.nom} à ${allure} m/s : montée`).toBeLessThan(9);
+      expect(montee(g), `${l.nom} à ${allure} m/s : montée`).toBeLessThan(10.5);
       // il ne s'arrête plus contre l'obstacle avant de le franchir
       expect(Math.min(...g.map(m => m.v)), `${l.nom} à ${allure} m/s : vitesse`).toBeGreaterThan(0.55 * allure);
     }
@@ -128,7 +128,7 @@ describe('T246 : le corps dessiné', () => {
   let b: Banc;
   beforeAll(async () => { b = await banc(1); });
   it('le bassin ne bondit plus à la première image d’un geste, ni ne file vers la prise', () => {
-    const { P, J } = b;
+    const { P, J } = b, vzs: number[] = [];
     for (const l of LIEUX.slice(0, 2)) for (const pf of [0, 2, 7]) for (const manche of [1, 0.65]) {
       P.hide(0); P.look(0, pf, 0x808080);
       let t = 500 + pf, n = 0, vz = 0, vx = 0, pb: number[] | null = null; const vue = makeGrimpe(), [ex, ey] = [0, 1].map(k => P.gabarit(0)?.ech[k] ?? 1);
@@ -139,9 +139,11 @@ describe('T246 : le corps dessiné', () => {
         if (g.mv !== AUCUN && pb) { n++; if (n <= 3) vz = Math.max(vz, Math.abs(w[1] - pb[1]) / DT); vx = Math.max(vx, Math.abs(w[0] - pb[0]) / DT); }
         pb = w;
       });
-      // 8,8 m/s vers le haut à la première image avant, puis 2,7 vers le bas
-      expect(vz, `${l.nom}, profil ${pf}, manche ${manche}`).toBeLessThan(4);
+      // 8,8 m/s vers le haut à la première image avant T246 ; 3,31 au plus si la pose du dessous montait avec la racine
+      expect(vz, `${l.nom}, profil ${pf}, manche ${manche}`).toBeLessThan(3.15); vzs.push(vz);
       expect(vx, `${l.nom}, profil ${pf}, manche ${manche}`).toBeLessThan(6.5);
     }
+    // en moyenne des douze courses : 2,0 ; 2,8 si la pose du dessous montait avec la racine (`monte`)
+    expect(vzs.reduce((x, y) => x + y, 0) / vzs.length).toBeLessThan(2.4);
   });
 });

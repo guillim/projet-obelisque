@@ -19,7 +19,7 @@ import { hypot } from '@shared/maths';
 // Puis le dessus en pente sous un corps debout là-haut (capot d'une voiture, T147) : poids, écart à la racine, pente (monde) ;
 // enfin l'élan : la part des bras déjà tendus vers l'obstacle pendant que la règle compte la poussée, avant le geste (EL le bras
 // gauche, EL + 1 le droit).
-const NE = 21, EL = 19, AGE = 0, VU = 1, MV = 2, ATT = 3, DEP = 4, QUEUE = 10, DUREE = 11, AMORTI = 12, MILIEU = 13, RACINE = 14, PW = 15, PDZ = 16, PGX = 17, PGY = 18;
+const NE = 23, EL = 19, RETENUE = 21, AGE = 0, VU = 1, MV = 2, ATT = 3, DEP = 4, QUEUE = 10, DUREE = 11, AMORTI = 12, MILIEU = 13, RACINE = 14, PW = 15, PDZ = 16, PGX = 17, PGY = 18;
 // /s : vitesse à laquelle l'élan rend les bras à un coup ou à tout geste qui prend le corps (celle du téléphone et de la crêpe)
 const FRAPPE = 6.5;
 // Pose voulue : bassin (écart, repère du modèle), tangage et roulis du buste, chevilles, mains, poids des mains, poids des pieds,
@@ -28,7 +28,7 @@ const FRAPPE = 6.5;
 // TEND : hors de portée, le bras reste tendu vers la prise au lieu de la lâcher (on tend les mains vers le poteau avant d'y être)
 // ASSIETTE : pointe du pied baissée (rad) ; 0 : pied à plat, comme posé (T147 : le pied ne garde plus l'assiette du clip dessous)
 // PLAT : part de la main posée à plat sur le dessus (elle suit l'avant-bras sinon) ; VERS : direction des doigts (repère du modèle)
-const NS = 31, PLAT = 26, VERS = 28, TANG = 3, ROUL = 4, PIED = 5, MAIN = 11, PM = 17, PP = 19, GENOU = 20, VIENT = 22, TEND = 23, ASSIETTE = 24, OUVERT = 0.25, LACHE = 0.15;
+const NS = 32, TENU = 31, PLAT = 26, VERS = 28, TANG = 3, ROUL = 4, PIED = 5, MAIN = 11, PM = 17, PP = 19, GENOU = 20, VIENT = 22, TEND = 23, ASSIETTE = 24, OUVERT = 0.25, LACHE = 0.15;
 // ENTREE : un geste vu en cours de route (personne qui apparaît) se pose en ce temps ; SUITE : ce qui reste du geste précédent
 // s'efface en ce temps sous le suivant ; COUPE : retour d'un geste interrompu
 const HAUT_MAIN = 0.045, PRISE = 0.985, VENIR = 0.35, ENTREE = 0.08, SUITE = 0.18, COUPE = 0.45;
@@ -67,7 +67,7 @@ export const escalade: FabriqueCouche = k => {
   };
   // chevilles de la pose en cours dans le repère du geste, et ce qui reste du geste précédent quand un autre s'enchaîne (bassin, buste)
   // et des bras (T147 : cible de chaque main dans le repère du modèle, puis son poids), qui traînaient encore
-  const ici = new Float32Array(6), reste = new Float32Array(n * 5), resteB = new Float32Array(n * 8);
+  const prise = new Float32Array(3), ici = new Float32Array(6), reste = new Float32Array(n * 5), resteB = new Float32Array(n * 8);
   const fk = (R: THREE.Vector3[]) => { for (let b = 1; b < NB; b++) { const pa = META.parent[b]; P[b].copy(vT.copy(R[b]).sub(R[pa]).applyQuaternion(Q[pa])).add(P[pa]); } };
   // Membre à deux os vers une cible : le milieu (genou, coude) du côté de `pole` ; la main suit l'avant-bras, le pied garde son assiette
   const membre = (R: THREE.Vector3[], a: number, b: number, e: number, cible: THREE.Vector3, suit: boolean) => {
@@ -109,7 +109,7 @@ export const escalade: FabriqueCouche = k => {
       const s0 = sr + chemin(u), s = s0 - Math.max(0, s0 + 0.25) * (1 - sstep(0.38, 0.56, t)), e = (h + haut) * sstep(0, 0.45, t) * (1 - sstep(2 * mi + 0.3, 2 * mi + 1.1, s));
       // la hauteur part de celle du départ (celle de la pose en cours monte avec la racine, que la règle lève d'un coup : la
       // rattraper en quatre images faisait sauter le pied de 12 cm, T147)
-      pied(j, lerp(ici[j * 3], s, part), lerp(ici[j * 3 + 1], lr + sg[j] * 0.09 + lat, part), lerp(A(j, 2), e + ah[j], sstep(0, 0.3, t)));
+      pied(j, lerp(Math.min(ici[j * 3], Math.max(A(j, 0), -0.25)), s, part), lerp(ici[j * 3 + 1], lr + sg[j] * 0.09 + lat, part), lerp(A(j, 2), e + ah[j], sstep(0, 0.3, t)));
       S[ASSIETTE + j] = 0.3 * bosse;
     };
     // main qui a lâché (part k) : elle ne rend pas le bras au clip d'un coup, elle traîne près de la hanche, en arrière ; le poids
@@ -130,15 +130,17 @@ export const escalade: FabriqueCouche = k => {
       et[o + DUREE] = 0.42; et[o + AMORTI] = Math.min(0.2, 0.07 + 0.09 * h);
     } else if (g.z1 > g.z0 && h <= 0.75) {
       // marche haute : le pied d'attaque se pose là-haut, le corps passe dessus, l'autre pied suit
-      equerre(att, (t - 0.02) / 0.46, 0.2, A(att, 1), h);
-      equerre(tr, (t - 0.45) / 0.52, sr + 0.02, lr + sg[tr] * 0.09, h);
-      hv = hp + h * sstep(0.3, 0.95, t) - 0.05 * bosse; tang = 0.3 * bosse * Math.min(1, h / 0.5);
+      // selon la place et non le temps : pris en courant, le corps est plus tôt au-dessus, et le mollet resté derrière entrait dans la pierre
+      const u = Math.max(t, cours);
+      equerre(att, (u - 0.02) / 0.46, 0.2, A(att, 1), h);
+      equerre(tr, (u - 0.45) / 0.52, sr + 0.02, lr + sg[tr] * 0.09, h);
+      hv = hp + h * sstep(0.3, 0.95, u) - 0.05 * bosse; tang = 0.3 * bosse * Math.min(1, h / 0.5);
     } else if (g.z1 > g.z0) {
       // rétablissement : deux mains sur le bord, on se hisse bras tendus, un pied monte, on se redresse
       const a = sstep(0.12, 0.45, t), b = sstep(0.5, 0.97, t), bas = hp - 0.1 * sstep(0, 0.12, t), w = sstep(0.02, 0.18, t) * (1 - sstep(0.6, 0.78, t));
       hv = lerp(lerp(bas, Math.max(bas, h + 0.12), a), h + hp, b);
-      ps = (Math.min(sr, -0.27) - sr) * (1 - sstep(0.4, 0.62, t));
-      equerre(att, (t - 0.25) / 0.42, 0.17, A(att, 1), h);
+      ps = (Math.min(sr, -0.27) - sr) * (1 - sstep(0.5, 0.75, t));
+      equerre(att, (t - 0.18) / 0.42, 0.17, A(att, 1), h);
       // l'autre jambe pend sous le bassin devant l'obstacle, puis se replie et passe le bord, la hauteur d'abord
       const pend = sstep(0.12, 0.4, t), s2 = borne((t - 0.5) / 0.47), av = sstep(0.4, 1, s2);
       pied(tr, lerp(lerp(A(tr, 0), Math.min(sr + ps - 0.12, -0.26), pend), sr + 0.02, av), lerp(A(tr, 1), lr + sg[tr] * 0.09, Math.max(pend, av)),
@@ -185,7 +187,7 @@ export const escalade: FabriqueCouche = k => {
     } else if (g.mv === APPUI) {
       // appui d'une main : le buste se couche sur le bras planté, les deux jambes passent groupées de l'autre côté
       // un appui pris en courant dure peu : les jambes s'écartent moins, le buste se couche moins
-      const bout = sr + chemin(1) - 2 * mi, vif = Math.min(1, g.dur / 0.55), m = sstep(0, 0.4, t) * (1 - sstep(0.62, 1, t)), d = Math.min(0.25, 0.22 / (g.l || 1)), part = sstep(0, 0.3, t), pose = h >= 0.7;
+      const bout = sr + chemin(1) - 2 * mi, vif = Math.min(1, g.dur / 0.5), m = sstep(0, 0.4, t) * (1 - sstep(0.62, 1, t)), d = Math.min(0.25, 0.22 / (g.l || 1)), part = sstep(0, 0.3, t), pose = h >= 0.7;
       courbe(att, t + d * 0.6 * bosse * sstep(0.15, 0.4, t), (cote * 0.4 * vif - sg[att] * 0.09) * m, 0.04, part);
       courbe(tr, t - d * (0.25 * sstep(0, 0.15, t) + 0.5 * bosse), (cote * 0.28 * vif - sg[tr] * 0.09) * m, 0.04, part);
       // le bassin reste haut tant que les genoux sont au-dessus de l'obstacle : sa descente suit la place, pas le temps
@@ -239,8 +241,10 @@ export const escalade: FabriqueCouche = k => {
     Q[ha].slerp(qa, w);
   };
   // Applique S à la pose en cours ; rend dans S ce qui a été réellement posé (corps venu vers la prise, chevilles), pour la fin du geste
-  const applique = (c: Ctx) => {
+  const applique = (c: Ctx, g?: VueGrimpe) => {
     const R = c.R, wp = S[PP];
+    // tant que la main n'est pas au-dessus du bord, elle ne passe pas son aplomb : le corps lancé l'y poussait (abord en biais, T246)
+    const mur = g && g.mv === APPUI && g.pr === 0 && g.h >= 0.7 ? sstep(0, 0.07, g.t) * (1 - sstep(0.24, 0.34, g.t)) : 0;
     for (let j = 0; j < 2; j++) { base[j].copy(P[JAMBES[j][2]]); base[j].y -= monte; }
     P[B.pelvis].x += S[0]; P[B.pelvis].y += S[1]; P[B.pelvis].z += S[2];
     // buste penché : un tiers par tout le corps, le reste à partir de la taille ; la tête se redresse de moitié
@@ -261,7 +265,7 @@ export const escalade: FabriqueCouche = k => {
     }
     for (let j = 0; j < 2; j++) {
       const [th, ca, ft, bl] = JAMBES[j];
-      vT.fromArray(S, PIED + j * 3); base[j].lerp(vT, wp); base[j].toArray(S, PIED + j * 3);
+      vT.fromArray(S, PIED + j * 3); base[j].lerp(vT, S[TENU] > 0 ? 1 : wp); base[j].toArray(S, PIED + j * 3);
       // genou ouvert : il plie vers le côté et le haut, plus vers l'avant
       const ouv = borne((Math.abs(S[GENOU + j]) - OUVERT) / 0.75);
       pole.set(1 - 0.8 * ouv, 0.1 + ouv, S[GENOU + j]);
@@ -272,11 +276,19 @@ export const escalade: FabriqueCouche = k => {
       P[bl].copy(vT.copy(R[bl]).sub(R[ft]).applyQuaternion(Q[ft])).add(P[ft]);
     }
     for (let a = 0; a < 2; a++) {
-      if (S[PM + a] <= 0) continue;
+      if (S[PM + a] <= 0 && mur <= 0 && !(g && et[c.i * NE + RETENUE + a] > 0)) continue;
       // hors de portée, la main lâche d'elle-même au lieu de retenir le corps
       const [ua, la, ha] = BRAS[a], w = S[PM + a] * (1 - (1 - S[TEND]) * sstep(0, LACHE, vM.fromArray(S, MAIN + a * 3).distanceTo(P[ua]) - (R[la].distanceTo(R[ua]) + R[ha].distanceTo(R[la])) * PRISE));
       vE.copy(P[ha]).lerp(vM, w);
-      pole.set(-0.5, -0.45, (Math.sign(R[ua].z) || 1) * 0.7);
+      if (g && (mur > 0 || et[c.i * NE + RETENUE + a] > 0)) {
+        versGeste(vE, prise, 0);
+        const ns = g.nx * dx + g.ny * dy, nl = g.nx * dy - g.ny * dx, r = c.i * NE + RETENUE + a;
+        // au-dessus du bord, ce qui la retenait se relâche à vitesse bornée : elle rattrape sa prise au lieu d'y sauter
+        const d = et[r] = Math.max(prise[2] < g.h ? (prise[0] * ns + prise[1] * nl + 0.03) * mur : 0, et[r] - 3 * c.dt, 0);
+        if (d > 0) versModele(vE, prise[0] - d * ns, prise[1] - d * nl, prise[2]);
+      }
+      // un bras que le geste ne demande pas garde son coude où il est
+      if (S[PM + a] > 0) pole.set(-0.5, -0.45, (Math.sign(R[ua].z) || 1) * 0.7); else pole.copy(P[la]).sub(P[ua]);
       membre(R, ua, la, ha, v2.copy(vE), true);
       if (S[PLAT + a] > 0) aPlat(c.pf, a, S[PLAT + a]);
     }
@@ -291,7 +303,7 @@ export const escalade: FabriqueCouche = k => {
     S.set(fin.subarray(i * NS, i * NS + NS));
     for (let a = 0; a < 5; a++) S[a] *= kq;
     for (let j = 0; j < 2; j++) S[GENOU + j] = lerp((Math.sign(c.R[JAMBES[j][2]].z) || 1) * OUVERT, S[GENOU + j], kq);
-    S[1] -= am / c.ey; S[TANG] += 0.9 * am; S[PM] *= kq; S[PM + 1] *= kq; S[PLAT] *= kq; S[PLAT + 1] *= kq; S[VIENT] = 0; S[PP] *= 1 - sstep(0, 0.8, x);
+    S[1] -= am / c.ey; S[TANG] += 0.9 * am; S[PM] *= kq; S[PM + 1] *= kq; S[PLAT] *= kq; S[PLAT + 1] *= kq; S[VIENT] = S[TENU] = 0; S[PP] *= 1 - sstep(0, 0.8, x);
     return true;
   };
 
@@ -349,7 +361,7 @@ export const escalade: FabriqueCouche = k => {
           for (let a = 0; a < 5; a++) reste[i * 5 + a] = suite ? S[a] : 0;
           for (let a = 0; a < 2; a++) { resteB[i * 8 + 6 + a] = suite ? S[PM + a] : 0; for (let b = 0; b < 3; b++) resteB[i * 8 + a * 3 + b] = S[MAIN + a * 3 + b]; }
           for (let j = 0; j < 2; j++) { vT.copy(P[JAMBES[j][2]]); if (suite) vT.lerp(vM.fromArray(S, PIED + j * 3), S[PP]); versGeste(vT, et, o + DEP + j * 3); }
-          et[o + AGE] = c.fresh ? 1 : 0; et[o + QUEUE] = -1;
+          et[o + AGE] = c.fresh ? 1 : 0; et[o + RETENUE] = et[o + RETENUE + 1] = 0; et[o + QUEUE] = -1;
           et[o + ATT] = et[o + DEP + 3] < et[o + DEP] ? 1 : 0;
           et[o + MILIEU] = g.z1 > g.z0 || g.mv === DESCENDRE ? 0 : Math.max(0, (rx - ex) * dx + (ry - ey) * dy + (g.ub - coursGeste(g, g.t)) * g.l - 0.03) / 2;
         }
@@ -357,7 +369,7 @@ export const escalade: FabriqueCouche = k => {
         voulue(c, g, o);
         const w = sstep(0, ENTREE, et[o + AGE]), r = 1 - sstep(0, SUITE, et[o + AGE]);
         for (let a = 0; a < 5; a++) S[a] = S[a] * w + reste[i * 5 + a] * r;
-        S[PM] *= w; S[PM + 1] *= w; S[PLAT] *= w; S[PLAT + 1] *= w; S[PP] = w;
+        S[PM] *= w; S[PM + 1] *= w; S[PLAT] *= w; S[PLAT + 1] *= w; S[PP] = w; S[TENU] = 1;
         // la pose du dessous monte avec la racine : ce qui en reste est tenu à la hauteur du départ, sinon le bassin bondit de
         // 15 cm à la première image puis redescend (T246)
         monte = dz / ky; S[1] -= monte * (1 - w);
@@ -368,7 +380,7 @@ export const escalade: FabriqueCouche = k => {
           pole.set(-0.5, -0.45, (Math.sign(c.R[ua].z) || 1) * 0.7);
           membre(c.R, ua, la, ha, v2.copy(P[ha]).lerp(vM.fromArray(resteB, i * 8 + a * 3), wr), true);
         }
-        applique(c); monte = 0;
+        applique(c, g); monte = 0;
         fin.set(S, i * NS); et[o + RACINE] = (q.lift ?? 0) + (q.floor ?? 0);
       } else if (et[o + MV] !== AUCUN) {
         // geste fini (amorti des genoux) ou interrompu (retour bref) : la dernière pose posée se défait sans saut
