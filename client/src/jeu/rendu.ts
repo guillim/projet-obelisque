@@ -1,4 +1,5 @@
 // Rendu d'une image : cœurs, ballons, joueurs distants, champ, secousse, caméra.
+import { hypot } from '@shared/maths';
 import './hud';
 import * as THREE from 'three';
 import { CHARGE_MAX } from '@shared/drift';
@@ -12,6 +13,7 @@ import { look } from '../input';
 import { cam, car as carCfg, foot } from '../tuning';
 import { net } from '../net';
 import { conducteurCirculation, conducteurPartagee } from '../cars-conducteur';
+import { fonduBout } from '../cars-bouts';
 import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, cars, carSrc, coins, concertView, crepes, crepeView, fleet, fleetColors, fleetModels, fx, goals, meBody, minds, parked, PED_N, peds, pedSt, people, renderer, scene, shown, SLOT_ME, SLOT_PED, tagMarker, vie, walker, world, wPrev, crowdShown, specShown, ambShown, me, myProfile } from './monde';
 import { driving, mode } from './voiture';
 import { coteVu, vueChute } from '@shared/chute';
@@ -36,6 +38,7 @@ import { dedans, passageCam } from './passage';
 import { enNoel, majNoel } from '../decor/noel';
 import { poseGlisse, poseScooter, renderNoel, vueS } from './noel';
 import { vueTir } from './biathlon';
+import { ENFOUI, fonduPersonne } from '../zones/recul';
 
 let walkPhase = 0;
 const tmp = new THREE.Vector3();
@@ -99,7 +102,7 @@ const parDistance: RemoteVisual[] = [];
 function renderRemotes(dt: number): void {
   const moi = mode === 'car' ? cars[driving].s : walker;
   parDistance.length = 0;
-  for (const rv of remoteVisuals.values()) { rv.d = Math.hypot(rv.x - moi.x, rv.y - moi.y); parDistance.push(rv); }
+  for (const rv of remoteVisuals.values()) { rv.d = hypot(rv.x - moi.x, rv.y - moi.y); parDistance.push(rv); }
   ranger(parDistance);
   for (const [id, rv] of remoteVisuals) {
     const info = net.roster.get(id);
@@ -114,11 +117,13 @@ function renderRemotes(dt: number): void {
     }
     const onFoot = r.m === 0;
     if (onFoot) {
-      const speed = dt > 0 ? Math.min(9, Math.hypot(r.x - rv.x, r.y - rv.y) / dt) : 0;
+      const speed = dt > 0 ? Math.min(9, hypot(r.x - rv.x, r.y - rv.y) / dt) : 0;
       rv.phase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
       const ac = acts.get(r.id), an = ac ? actOf(ac[0], ac[1]) : null; if (ac && !an) acts.delete(r.id);
+      // T184 : un joueur dans un geste (le sien ou celui qu'il reçoit), un câlin ou bercé garde le détail quel que soit son rang
+      const pris = an !== null || (posing.get(r.id) ?? 0) > nowMs || (hugged.get(r.id) ?? 0) > nowMs;
       const reel = an !== null && reeling(an.act);                             // repoussé par un coup : petits pas en arrière
-      people.pose(rv.slot, poseEmote(r.id, rv.slot, poseBatte(r.id, duoPose(keyOfRemote(r.id), { loin: rv.loin, sobre: true, cle: r.id, heure: concertClock(), x: r.x, y: r.y, h: faceHug(r.id, r.h, r.x, r.y), phase: rv.phase, speed: r.tilt > 0 || (r.bh === 1 && r.fy > 0.05) ? 0 : reel ? Math.min(speed, 1.7) : speed, lift: r.z + r.fy, grimpe: vueDe(grimpeDistante(r.id)), hang: r.bh, tilt: r.tilt, avant: coteVu(rv.chute, r.x, r.y, r.h, r.tilt, nowMs / 1000) === 1, hug: (posing.get(r.id) ?? 0) > nowMs, avec: hugSlot(r.id), lull: (hugged.get(r.id) ?? 0) > nowMs, act: an?.act, actT: an?.actT }))), nowMs / 1000);
+      people.pose(rv.slot, poseEmote(r.id, rv.slot, poseBatte(r.id, duoPose(keyOfRemote(r.id), { loin: rv.loin && !pris, sobre: true, cle: r.id, heure: concertClock(), x: r.x, y: r.y, h: faceHug(r.id, r.h, r.x, r.y), phase: rv.phase, speed: r.tilt > 0 || (r.bh === 1 && r.fy > 0.05) ? 0 : reel ? Math.min(speed, 1.7) : speed, lift: r.z + r.fy, grimpe: vueDe(grimpeDistante(r.id)), hang: r.bh, tilt: r.tilt, avant: coteVu(rv.chute, r.x, r.y, r.h, r.tilt, nowMs / 1000) === 1, hug: (posing.get(r.id) ?? 0) > nowMs, avec: hugSlot(r.id), lull: (hugged.get(r.id) ?? 0) > nowMs, act: an?.act, actT: an?.actT }))), nowMs / 1000);
     } else people.hide(rv.slot);
     rv.x = r.x; rv.y = r.y;
     rv.label.visible = rv.nom;
@@ -161,17 +166,22 @@ function secousse(dt: number, amp: number, loi: number): number {
 let vueImposee: (() => void) | null = null;
 export function imposerVue(f: (() => void) | null): void { vueImposee = f; }
 
+// T128, T177 : ce que `conducteurPartagee` lit, réécrit pour chaque voiture (rien d'alloué par image) ; `modeles` est la table vivante
+// du rendu des personnes : le buste prend la tête du modèle du paquet à l'image où ce modèle arrive, même si quelqu'un conduit déjà
+const volant = { mode: 'foot' as 'foot' | 'car', driving: -1, moi: { couleur: 0, pf: 0 }, distant: false, autre: undefined as { color: number; pf: number } | undefined, chocs: 0, modeles: people.modelesJoueurs() };
+
 export function render(alpha: number, dt: number): void {
   const k = Math.min(1, dt * 8);
   cars.forEach((c, i) => {
     const s = c.s, x = c.px + (s.x - c.px) * alpha, y = c.py + (s.y - c.py) * alpha;
     // T128 : qui se voit au volant (règle entière dans cars-conducteur.ts) : moi dans ma voiture, un autre joueur dans la sienne
-    const qui = conducteurPartagee(i, { mode, driving, moi: { couleur: me.color, pf: myProfile }, distant: c.remote, autre: net.roster.get(net.carOwner[i]), chocs: chocsDe(i) });
+    volant.mode = mode; volant.driving = driving; volant.moi.couleur = me.color; volant.moi.pf = myProfile; volant.distant = c.remote; volant.autre = net.roster.get(net.carOwner[i]); volant.chocs = chocsDe(i);
+    const qui = conducteurPartagee(i, volant);
     fleet.conduit(i, qui);
     // Effets cosmétiques : roulis en virage, tangage à l'accélération / au freinage
     if (i === MOTO_SLOT) {
       // la moto se penche dans le virage (d'après son braquage : vaut aussi pour celle d'un autre joueur) ; sans pilote, sur sa béquille
-      const monte = qui > 0, v = c.remote ? Math.hypot(c.rvx, c.rvy) : s.vf;
+      const monte = qui > 0, v = c.remote ? hypot(c.rvx, c.rvy) : s.vf;
       // plus on tourne vite, plus elle se couche, jusqu'à 60° ; le pilote se déhanche avec, se couche en vitesse, se relève au freinage
       const lat = v * v / 1.45 * Math.tan(s.steer), acc = c.remote ? 0 : c.accel, a = c.cabre.a, pil = monPilote;
       c.roll += ((monte ? -1.05 * Math.tanh(lat * 0.036) - 0.13 * c.patine.w : -0.17) * (c.pose.p ? 0 : 1) - c.roll) * k; fleet.cabre(i, a);
@@ -187,7 +197,7 @@ export function render(alpha: number, dt: number): void {
     const o = c.pose, z0 = o.z0 ?? o.z, p0 = o.p0 ?? o.p; fleet.tour(i, z0 + (o.z - z0) * alpha, p0 + (o.p - p0) * alpha, o.l);
   });
   for (let i = 0; i < parked.length; i++) fleet.set(cars.length + AI_N + i, parked[i].x, parked[i].y, parked[i].h, 0);
-  for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleetColors[cars.length + i] = aiColor(i, ai[i].gen);
+  for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleet.fond(cars.length + i, fonduBout(ai[i].lane, ai[i].s)); fleetColors[cars.length + i] = aiColor(i, ai[i].gen);
     fleet.conduit(cars.length + i, conducteurCirculation(i, ai[i], chocsDe(cars.length + i), battue(cars.length + i))); }
   for (let j = CAR_SPAWNS.length; j < cars.length; j++) if (carSrc[j] >= 0) { const k = Math.floor(carSrc[j] / 1000); fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, carSrc[j] % 1000); }
   // T49 — fumée et poussière : mêmes règles pour toutes les voitures (la mienne, les libres, celles des autres, les automatiques)
@@ -199,7 +209,8 @@ export function render(alpha: number, dt: number): void {
   // B313 : le client au comptoir tend la main vers la crêpe qu'on lui offre
   const pren = preneur(crepes, peds, mode === 'foot' ? walker : null);
   for (let i = 0; i < PED_N; i++) {
-    const p = peds[i]; if (!shown(i)) { people.hide(SLOT_PED + i); continue; }
+    // T193 : vu d'une zone, le promeneur trop loin pour être lu s'enfonce puis n'est plus dessiné (zones/recul.ts)
+    const p = peds[i], kl = shown(i) ? fonduPersonne(hypot(p.st.x - camera.position.x, p.st.y + camera.position.z)) : 0; if (kl <= 0) { people.hide(SLOT_PED + i); continue; }
     const an = pedAct[i] >= 0 ? actOf(pedAct[i], pedActT[i]) : null; if (!an) pedAct[i] = -1;
     // file du camion (T26) : ceux qui attendent et le vendeur forment un groupe dont seuls les plus proches sont détaillés (people.ts, CROWD_NEAR)
     const queued = i === VENDOR || (crepes.arr[i] >= 0 && crepes.line.includes(i));
@@ -207,7 +218,7 @@ export function render(alpha: number, dt: number): void {
     // T73 : petit groupe arrêté qui bavarde (comportements/groupe.ts) : chacun parle à son tour, mains qui bougent ; les autres écoutent dans leur maintien
     const L = p.grp >= 0 ? peds[p.grp] : null, parle = !!L && L.wait > 0 && L.amp < 0.05 && p.amp < 0.05 && Math.floor(nowMs / 4200 + p.grp) % gTaille[p.grp] === gRang[i];
     const tel = enNoel() ? undefined : telPed(i, !!an || parle, nowMs);
-    people.pose(SLOT_PED + i, poseEmote(PEDK(i), SLOT_PED + i, poseGlisse(i, duoPose(i, { tel, x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp, lift: p.z + p.fly.alt - perche(grimpeurs.g[i], p.fly), floor: truckFloor(p.st.x, p.st.y) + perche(grimpeurs.g[i], p.fly), grimpe: vueDe(grimpeurs.g[i]), pente: penteDe(grimpeurs.g[i], p.fly, p.st.x, p.st.y), elan: elanDe(grimpeurs.g[i]), hang: holding(p.fly) ? 1 : 0, tilt: p.tilt, avant: p.av === 1, hug: (posing.get(PEDK(i)) ?? 0) > nowMs, avec: hugSlot(PEDK(i)), lull: p.lull > 0, act: an?.act, actT: an?.actT, angry: angry(minds[i]), smile: (minds[i].fr > 0 || sf === 2 || hd !== 0) && !angry(minds[i]), crowd: queued, hold: crepes.hold[i] > 0, sert: i === pren || (i === VENDOR && serviceTendu(crepes) > 0), selfie: sf, huddle: hd, parle }))), nowMs / 1000);
+    people.pose(SLOT_PED + i, poseEmote(PEDK(i), SLOT_PED + i, poseGlisse(i, duoPose(i, { tel, x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp, lift: p.z + p.fly.alt - perche(grimpeurs.g[i], p.fly), floor: truckFloor(p.st.x, p.st.y) + perche(grimpeurs.g[i], p.fly) - (1 - kl) * ENFOUI, grimpe: vueDe(grimpeurs.g[i]), pente: penteDe(grimpeurs.g[i], p.fly, p.st.x, p.st.y), elan: elanDe(grimpeurs.g[i]), hang: holding(p.fly) ? 1 : 0, tilt: p.tilt, avant: p.av === 1, hug: (posing.get(PEDK(i)) ?? 0) > nowMs, avec: hugSlot(PEDK(i)), lull: p.lull > 0, act: an?.act, actT: an?.actT, angry: angry(minds[i]), smile: (minds[i].fr > 0 || sf === 2 || hd !== 0) && !angry(minds[i]), crowd: queued, hold: crepes.hold[i] > 0, sert: i === pren || (i === VENDOR && serviceTendu(crepes) > 0), selfie: sf, huddle: hd, parle }))), nowMs / 1000);
   }
   if (mode === 'car') { if (enNoel()) poseScooter(vueS.x, vueS.y, vueS.h, cars[driving].roll); else people.hide(SLOT_ME); }
   renderRemotes(dt); renderHearts(); renderBalloons(alpha); coins.update(nowMs / 1000);
@@ -237,7 +248,7 @@ export function render(alpha: number, dt: number): void {
     champ(fovCible(), dt);
   } else {
     const x = wPrev.x + (walker.x - wPrev.x) * alpha, y = wPrev.y + (walker.y - wPrev.y) * alpha;
-    const speed = flying(meBody.fly) ? 0 : lunging(meBody) ? meBody.lg.v : Math.hypot(walker.vx, walker.vy);   // en vol, les jambes pendent           // pas vers la cible : les jambes marchent
+    const speed = flying(meBody.fly) ? 0 : lunging(meBody) ? meBody.lg.v : hypot(walker.vx, walker.vy);   // en vol, les jambes pendent           // pas vers la cible : les jambes marchent
     walkPhase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
     const ac = acts.get(net.id), an = ac ? actOf(ac[0], ac[1]) : null; if (ac && !an) acts.delete(net.id);
     people.pose(SLOT_ME, poseEmote(net.id, SLOT_ME, poseBatte(-1, poseGlisse(-1, poseActions(duoPose(K_ME, { near: true, sobre: true, cle: net.online ? net.id : undefined, heure: net.online ? concertClock() : undefined, x, y, h: lerpAngle(wPrev.h, walker.h, alpha), phase: walkPhase, speed: meBody.down > 0 ? 0 : meBody.stag > 0 ? Math.min(speed, 1.7) : speed, lift: meBody.z + meBody.fly.alt - perche(maGrimpe, meBody.fly), floor: truckFloor(x, y) + perche(maGrimpe, meBody.fly), grimpe: maVue(alpha), pente: penteDe(maGrimpe, meBody.fly, x, y), elan: elanDe(maGrimpe), hang: holding(meBody.fly) ? 1 : 0, tilt: meBody.tilt, avant: meBody.av === 1, hug: (posing.get(net.id) ?? 0) > nowMs, avec: hugSlot(net.id), lull: lulled(), act: an?.act, actT: an?.actT, hold: crepes.hold[crepes.n] > 0, sert: pren === crepes.n }))))), nowMs / 1000);
@@ -247,7 +258,7 @@ export function render(alpha: number, dt: number): void {
     setFootYaw(footYaw - look.dx * foot.lookSens); look.dx = 0;
     // T64a : pendant le passage, la caméra regarde la porte
     const pc = passageCam(); if (pc !== null) setFootYaw(lerpAngle(footYaw, pc, Math.min(1, dt * 3)));
-    const drift = flying(meBody.fly) ? Math.hypot(walker.vx, walker.vy) : 0;
+    const drift = flying(meBody.fly) ? hypot(walker.vx, walker.vy) : 0;
     if (!look.active && (speed > 1.5 || drift > 0.6)) {
       let d = walker.h - footYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
       if (Math.abs(d) < 2.4) setFootYaw(footYaw + d * Math.min(1, dt * foot.autoTurn));

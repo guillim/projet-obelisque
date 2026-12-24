@@ -1,5 +1,6 @@
 // Batte de baseball : à pied près d'une voiture, on la frappe (règles : shared/dommages.ts ; effets : explosions.ts ; geste : personnages/batte.ts).
 // Elle ne touche que les voitures. Entre joueurs, le serveur vérifie, compte les dégâts et relaie le geste.
+import { hypot } from '@shared/maths';
 import * as THREE from 'three';
 import { free } from '@shared/actor';
 import { flying } from '@shared/balloon';
@@ -34,7 +35,7 @@ let occupe = false;                                          // mon personnage e
 /** Pose et vitesse de la voiture i de la flotte. */
 const voiture = (i: number): { x: number; y: number; h: number; v: number } | null => {
   const c = cars[i], a = ai[i - cars.length], g = parked[i - cars.length - AI_N];
-  return c ? { x: c.s.x, y: c.s.y, h: c.s.h, v: Math.hypot(c.remote ? c.rvx : c.s.vx, c.remote ? c.rvy : c.s.vy) } : a ? (a.gone === 0 ? { x: a.st.x, y: a.st.y, h: a.st.h, v: a.v } : null) : g ? { x: g.x, y: g.y, h: g.h, v: 0 } : null;
+  return c ? { x: c.s.x, y: c.s.y, h: c.s.h, v: hypot(c.remote ? c.rvx : c.s.vx, c.remote ? c.rvy : c.s.vy) } : a ? (a.gone === 0 ? { x: a.st.x, y: a.st.y, h: a.st.h, v: a.v } : null) : g ? { x: g.x, y: g.y, h: g.h, v: 0 } : null;
 };
 /** Voiture à portée de batte : la plus proche qui ne roule pas et n'est pas déjà une épave ; −1 si aucune. */
 function aPortee(): number {

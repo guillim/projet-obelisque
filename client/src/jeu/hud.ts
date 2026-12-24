@@ -1,4 +1,5 @@
 // Interface en jeu : chrono, vitesse, pièces, poursuite, état réseau.
+import { hypot } from '@shared/maths';
 import { coinBest, coinCount, coinDoneAt, coinT0 } from './pas';
 import { fmtTime } from '@shared/lap';
 import { COINS, spawnPoint } from '@shared/proto';
@@ -31,7 +32,7 @@ export function hud(now: number): void {
   if (lap.best !== null) lapBest.textContent = 'Meilleur tour ' + fmtTime(lap.best);
   else if (lap.running) lapBest.textContent = 'Fais le tour';
   else lapBest.textContent = 'Franchis la ligne';
-  if (mode === 'car') kmh.textContent = String(Math.round(Math.abs(cars[driving].tour?.v ?? Math.hypot(cars[driving].s.vx, cars[driving].s.vy)) * 3.6));
+  if (mode === 'car') kmh.textContent = String(Math.round(Math.abs(cars[driving].tour?.v ?? hypot(cars[driving].s.vx, cars[driving].s.vy)) * 3.6));
 }
 
 // T156 : la liaison tombe ou revient pendant la partie ; une ligne courte, puis elle s'efface
@@ -56,7 +57,7 @@ net.onChange = () => {
   if (!net.online) { needReclaim = mode === 'car'; return; }
   if (!spawnedOnline) {
     spawnedOnline = true;
-    if (mode === 'foot' && Math.hypot(walker.x - sx0, walker.y - sy0) < 1) { const [x, y, h] = spawnPoint(net.id); leaveCarTo(x, y, h); }
+    if (mode === 'foot' && hypot(walker.x - sx0, walker.y - sy0) < 1) { const [x, y, h] = spawnPoint(net.id); leaveCarTo(x, y, h); }
   }
   // Après une coupure : je reprends ma voiture si elle est encore libre, sinon je me retrouve à pied.
   if (needReclaim && mode === 'car') {

@@ -1,0 +1,140 @@
+// Zones au-delà de la place (T190, docs/domaines/zones.md) : le moteur. Rien d'une zone n'existe avant que la règle
+// d'approche ne joue : ni octet, ni objet, ni solide. Ensuite : paquet récupéré (même origine, Cache API), décodé hors du
+// fil, maillages montés par tranches de 4 ms, chacun dessiné une fois à taille nulle (tampons et états de rendu prêts),
+// puis, en une image, la zone est montrée, les pièces du lointain qu'elle remplace cachées, ses solides inscrits et sa
+// porte levée. Ce fichier ne connaît pas le jeu : jeu/zones.ts lui donne la scène et, à chaque pas, où est le joueur.
+import * as THREE from 'three';
+import { fermerZone, ouvrirZone, PORTE_MIN } from '@shared/world';
+import { nomPaquet, ZONES, type ZoneCat } from '@shared/zones';
+import { avancer, cycleNeuf, REGLES, retenue, type Cycle, type Entree } from './cycle';
+import { deBase64, decompresser, lirePaquet, type PaquetZone } from './paquet';
+
+/** Un paquet nomme ses matériaux ; ce sont ceux de la place, retrouvés par leur nom sur un maillage simple déjà dans la scène
+ *  (donc déjà compilés pour cette forme : aucun programme de plus). */
+function materiau(scene: THREE.Scene, nom: string): THREE.Material | null {
+  let m: THREE.Material | null = null;
+  scene.traverse(o => { const x = o as THREE.Mesh; if (!m && x.isMesh && !(x as unknown as THREE.InstancedMesh).isInstancedMesh && !(x as unknown as THREE.SkinnedMesh).isSkinnedMesh && !Array.isArray(x.material) && x.material.name === nom) m = x.material; });
+  return m;
+}
+const CACHE = 'obelisque-zones-';
+const TRANCHE_MS = 4, DELAI_MS = 20000;
+
+export interface Hote { scene: THREE.Scene; renderer: THREE.WebGLRenderer; camera: THREE.Camera; veille: (on: boolean) => void }
+/** Mesures du dernier chargement (ms), pour le rapport iPhone et la sonde. */
+export interface MesuresZone { octets: number; cache: boolean; reseau: number; decodage: number; chantier: number; total: number; tranche: number; triangles: number }
+interface Active {
+  cat: ZoneCat; cycle: Cycle; essai: number; coupe: AbortController | null; paquet: PaquetZone | null; etatPaquet: Entree['paquet']; raison: string;
+  retenue: number; mailles: THREE.Mesh[]; chantier: Generator<void, void, void> | null; fini: boolean; images: number; t0: number; tRecu: number; mes: MesuresZone | null;
+}
+let hote: Hote | null = null, images = 0;
+const zones: Active[] = ZONES.map(cat => ({ cat, cycle: cycleNeuf(), essai: 0, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], chantier: null, fini: false, images: 0, t0: 0, tRecu: 0, mes: null }));
+export function brancherZones(h: Hote): void { hote = h; }
+
+/** Adresse du paquet : `?zonebase=` (tests), sinon le dossier zones/ à côté de la page ; null pour une page ouverte en fichier. */
+function adresse(cat: ZoneCat): string | null {
+  const q = new URLSearchParams(location.search).get('zonebase'), base = q ?? (location.protocol === 'file:' ? null : 'zones/');
+  return base === null ? null : new URL(base + nomPaquet(cat), document.baseURI).href;
+}
+async function recuperer(a: Active, essai: number): Promise<void> {
+  const { cat } = a, url = adresse(cat); a.t0 = performance.now();
+  if (!url) throw new Error('pas de paquet ici');
+  const coupe = a.coupe = new AbortController(), delai = setTimeout(() => coupe.abort(), DELAI_MS), nom = CACHE + nomPaquet(cat);
+  try {
+    let texte: string | null = null, duCache = false;
+    try {
+      for (const k of await caches.keys()) if (k.startsWith(CACHE + cat.nom + '-') && k !== nom) await caches.delete(k);
+      const r = await (await caches.open(nom)).match(url); if (r) { texte = await r.text(); duCache = true; }
+    } catch { /* pas de cache ici (cadre isolé) */ }
+    if (texte === null) {
+      // T196 : priorité basse (ignorée là où elle n'existe pas) : le paquet d'une zone ne passe pas devant les paquets photo et personnes
+      const r = await fetch(url, { signal: coupe.signal, credentials: 'same-origin', priority: 'low' } as RequestInit);
+      if (!r.ok) throw new Error(`paquet absent (${r.status})`);
+      if (Number(r.headers.get('content-length') ?? 0) > cat.octetsMax) throw new Error('paquet au-dessus du budget');
+      texte = await r.text();
+    }
+    if (texte.length > cat.octetsMax) throw new Error('paquet au-dessus du budget');
+    const t1 = performance.now(), paquet = lirePaquet(await decompresser(deBase64(texte)), cat, texte.length);
+    if (coupe.signal.aborted || a.essai !== essai) return;
+    if (!duCache) try { await (await caches.open(nom)).put(url, new Response(texte, { headers: { 'Content-Type': 'text/plain' } })); } catch { /* quota, cadre isolé */ }
+    a.paquet = paquet; a.tRecu = performance.now();
+    a.mes = { octets: texte.length, cache: duCache, reseau: t1 - a.t0, decodage: a.tRecu - t1, chantier: 0, total: 0, tranche: 0, triangles: paquet.mailles.reduce((n, m) => n + m.tri, 0) };
+    a.etatPaquet = 'recu';
+  } finally { clearTimeout(delai); }
+}
+/** Le chantier : une étape par maillage, puis les programmes, puis une image où tout est dessiné à taille nulle. */
+function* chantier(a: Active): Generator<void, void, void> {
+  const h = hote!, p = a.paquet!;
+  const mats = new Map<string, THREE.Material | null>();
+  for (const m of p.mailles) {
+    if (!mats.has(m.mat)) mats.set(m.mat, materiau(h.scene, m.mat));
+    const mat = mats.get(m.mat); if (!mat) throw new Error(`matériau inconnu : ${m.mat}`);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.nor, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(m.col, 3)); g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere();
+    const o = new THREE.Mesh(g, mat); o.name = m.nom; o.matrixAutoUpdate = false; o.visible = false; a.mailles.push(o);
+    yield;
+  }
+  let lies = false; const groupe = new THREE.Group(); for (const o of a.mailles) groupe.add(o);
+  // les programmes sont demandés sans rien dessiner (ceux de la place servent déjà : rien à lier pour le pilote) ; borne de 3 s
+  h.renderer.compileAsync(groupe, h.camera, h.scene).then(() => { lies = true; }, () => { lies = true; });
+  const t = performance.now(); while (!lies && performance.now() - t < 3000) yield;
+  // une image à taille nulle : tampons envoyés, même programme, même cible et mêmes états que le vrai dessin
+  for (const o of a.mailles) { o.matrix.makeScale(1e-5, 1e-5, 1e-5); o.matrixWorldNeedsUpdate = true; o.frustumCulled = false; o.visible = true; h.scene.add(o); }
+  a.images = images; while (images < a.images + 2) yield;
+  for (const o of a.mailles) { o.visible = false; o.matrix.identity(); o.matrixWorldNeedsUpdate = true; o.frustumCulled = true; }
+}
+function liberer(a: Active): void {
+  fermerZone(a.cat.nom, a.cat.porte); montrer(a, false);
+  for (const o of a.mailles) { o.removeFromParent(); o.geometry.dispose(); }
+  a.mailles = []; a.paquet = null; a.chantier = null; a.fini = false; a.etatPaquet = 'attente'; a.essai++; a.coupe?.abort(); a.coupe = null;
+}
+function montrer(a: Active, on: boolean): void {
+  for (const o of a.mailles) o.visible = on;
+  for (const n of a.cat.remplace) { const o = hote!.scene.getObjectByName(n); if (o) o.visible = !on; }
+}
+
+/** À chaque pas de simulation : fait avancer le cycle de chaque zone et exécute son ordre. */
+/** Entrée du cycle, remplie à chaque pas (aucune allocation par pas : règle de docs/domaines/performance.md). */
+const E: Entree = { t: 0, x: 0, y: 0, vx: 0, vy: 0, peutCharger: false, doitFermer: false, paquet: 'attente', chantierFini: false, occupee: false };
+/** `mobiles` : quelque chose de mobile (hors mon joueur) est dans une zone ouverte, au-delà du bord de la place (jeu/zones-mobiles.ts). */
+export function pasZones(t: number, x: number, y: number, vx: number, vy: number, peutCharger: boolean, doitFermer: boolean, mobiles: boolean): void {
+  if (!hote) return;
+  E.t = t; E.x = x; E.y = y; E.vx = vx; E.vy = vy; E.doitFermer = doitFermer;
+  // la place et une zone à la fois : tant qu'une zone n'est pas au repos, les autres n'ont pas le droit de charger
+  let occupee: Active | null = null;
+  for (let k = 0; k < zones.length && !occupee; k++) if (zones[k].cycle.etat !== 'repos' && zones[k].cycle.etat !== 'echec') occupee = zones[k];
+  for (let k = 0; k < zones.length; k++) {
+    const a = zones[k], cat = a.cat, cycle = a.cycle;
+    E.peutCharger = peutCharger;
+    // T196 : voulue mais retenue par une garde (jamais par une autre zone en cours) : signe à la porte, SIGNE_S s au plus
+    if (retenue(cycle, cat, E)) { if (a.retenue < 0) a.retenue = t; } else a.retenue = -1;
+    E.peutCharger = peutCharger && (!occupee || occupee === a); E.paquet = a.etatPaquet; E.chantierFini = a.fini; E.occupee = mobiles;
+    const o = avancer(cycle, cat, E);
+    if (o === 'charger') { a.etatPaquet = 'attente'; a.raison = ''; const essai = ++a.essai; recuperer(a, essai).catch(err => { if (a.essai === essai) { a.etatPaquet = 'echec'; a.raison = String((err as Error)?.message ?? err); } }); }
+    else if (o === 'abandonner') { if (cycle.etat !== 'echec') a.raison = 'abandonné'; liberer(a); }
+    else if (o === 'ouvrir') { montrer(a, true); ouvrirZone(a.paquet!.sim, cat.porte); if (a.mes) a.mes.total = performance.now() - a.t0; }
+    else if (o === 'veille') hote.veille(true);
+    else if (o === 'reveil') hote.veille(false);
+    else if (o === 'liberer') liberer(a);
+    // signe à la porte pendant le chargement : les lisses battent un peu, sans rien de plus à dessiner
+    if (cycle.etat === 'charge' || cycle.etat === 'chantier' || (cycle.etat === 'repos' && a.retenue >= 0 && t - a.retenue < REGLES.SIGNE_S)) PORTE_MIN[cat.porte] = 0.14 + 0.08 * Math.sin(t * 5);
+    else if (cycle.etat === 'repos' || cycle.etat === 'echec') PORTE_MIN[cat.porte] = 0;
+  }
+}
+/** À chaque image, avant le rendu : une tranche de chantier. `envoi` (T196) : un paquet photo ou personnes vient d'envoyer des
+ *  octets de texture dans cette image ; le chantier n'y fait alors qu'une étape (un maillage) au lieu d'une tranche de 4 ms.
+ *  (Passer son tour tant qu'un paquet envoie a été essayé : la zone n'ouvrait qu'une fois les paquets finis, 7 à 20 s.) Une
+ *  étape qui enverrait une texture de zone, le jour où un paquet de zone en porte, doit attendre une image sans `envoi`. */
+export function imageZones(envoi = false): void {
+  images++;
+  for (const a of zones) {
+    if (a.cycle.etat !== 'chantier' || a.fini || !a.paquet) continue;
+    a.chantier ??= chantier(a);
+    const t0 = performance.now();
+    try { do { if (a.chantier.next().done) { a.fini = true; if (a.mes) a.mes.chantier = performance.now() - a.tRecu; break; } } while (!envoi && performance.now() - t0 < TRANCHE_MS); }
+    catch (err) { a.etatPaquet = 'echec'; a.raison = String((err as Error)?.message ?? err); a.cycle.etat = 'charge'; }
+    if (a.mes) a.mes.tranche = Math.max(a.mes.tranche, performance.now() - t0);
+  }
+}
+/** État lisible de chaque zone (rapport iPhone, crochets de test). */
+export const etatZones = () => zones.map(a => ({ nom: a.cat.nom, etat: a.cycle.etat, echecs: a.cycle.echecs, raison: a.raison, mesures: a.mes, mailles: a.mailles.length }));

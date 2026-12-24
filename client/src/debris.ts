@@ -10,9 +10,12 @@
 // Une épave perd une roue entière (`roue`, B140), que la flotte cache alors sur elle ; pour le reste, on ne lance que ce qu'une voiture
 // peut perdre sans que cela se voie sur elle.
 import * as THREE from 'three';
-import { groundSmooth, halfX, halfY, inWorld, STATICS, type StaticShape } from '@shared/world';
+import { dansAire } from '@shared/zones';
+import { groundSmooth, halfX, halfY, STATICS, type StaticShape } from '@shared/world';
 import { collideStatics, crosses, makeWalker } from '@shared/walker';
-import { SH } from './soleil';
+import { OMBRE_JOUR, SH } from './soleil';
+import { OMBRE_U } from './decor/sol-texture';
+import { WORLD } from '@shared/world';
 
 const N_ECLATS = 848, N_GROS = 36, PAS = 17;   // flottants par débris : départ (3), vitesse (3), naissance / durée / taille / graine (4), forme / mouvement / sol / temps ou brillant (4), couleur (3)
 const G = 9.8, REB = 0.35, FROT = 0.55, GLISSE = 5;   // bonds : restitution, frottement à chaque contact, arrêt du glissement (1/s)
@@ -71,7 +74,7 @@ const rond: Extract<StaticShape, { kind: 'circle' }> = { kind: 'circle', x: 0, y
 
 /** Vrai si un débris parti de (x0, y0) peut aller en ligne droite jusqu'en (x1, y1) : dans la place, sans rien traverser. */
 function voieLibre(x0: number, y0: number, x1: number, y1: number): boolean {
-  if (!inWorld(x1, y1, 0.3)) return false;
+  if (!dansAire(x1, y1, 0.3)) return false;
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, ex = Math.abs(x1 - x0) / 2, ey = Math.abs(y1 - y0) / 2;
   const liste = Math.abs(x1 - presX) < PORTEE && Math.abs(y1 - presY) < PORTEE && Math.abs(x0 - presX) < PORTEE && Math.abs(y0 - presY) < PORTEE ? pres : STATICS;
   for (let i = 0; i < liste.length; i++) {
@@ -90,12 +93,16 @@ function voieLibre(x0: number, y0: number, x1: number, y1: number): boolean {
 }
 const depart = makeWalker(0, 0, 0);
 
+// Éclairage d'un débris (T185, B141) : ambiance, soleil direct, teinte de l'ambiance à l'ombre (celle de l'ombre du sol, `OMBRE_JOUR`,
+// ramenée à son vert). `eclairage` est la même formule que le shader, pour les essais : ns = |normale · soleil|, sol = part de soleil.
+export const AMBIANT = 0.34, DIRECT = 0.86, FROID = [OMBRE_JOUR[0] / OMBRE_JOUR[1], 1, OMBRE_JOUR[2] / OMBRE_JOUR[1]].map(v => +v.toFixed(3));
+export const eclairage = (ns: number, sol: number): number[] => FROID.map(f => AMBIANT * (f + (1 - f) * sol) + DIRECT * ns * sol);
 export function buildDebris(scene: THREE.Scene): Debris {
   const el = Math.hypot(SH.dx, SH.dy), soleil = [-SH.dx / el * 0.866, 0.5, SH.dy / el * 0.866];
   const uT = { value: 0 };
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uT }, side: THREE.DoubleSide,
-    vertexShader: `uniform float uT;
+    uniforms: { uT, uOmbre: OMBRE_U, uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) } }, side: THREE.DoubleSide,
+    vertexShader: `uniform float uT; uniform sampler2D uOmbre; uniform vec4 uOmbreK;
 attribute vec3 aPos; attribute vec3 aVel; attribute vec4 aVie; attribute vec4 aGenre; attribute vec3 aCoul;
 attribute float aForme; attribute float aPeint; attribute vec3 aTeinte;
 varying vec3 vCol; varying float vFond;
@@ -143,7 +150,12 @@ void main() {
 	vec3 vue = normalize( cameraPosition - P ), ns = normalize( n + vec3( fract( gr * 13.7 ) - 0.5, 0.0, fract( gr * 71.3 ) - 0.5 ) * 0.8 );
 	ns *= sign( dot( ns, vue ) );
 	float eclat = pow( max( dot( reflect( - SOLEIL, ns ), vue ), 0.0 ), 24.0 ) * brillant;
-	vCol = mix( aTeinte, aCoul, aPeint ) * ( 0.34 + 0.86 * abs( dot( n, SOLEIL ) ) ) + vec3( 1.4, 1.35, 1.2 ) * eclat;
+	// T185 (B141) : part de soleil au sol sous le débris, lue une fois par sommet dans la couche d'ombre cuite que lisent déjà les
+	// personnes (au point où le même rayon touche le sol) : à l'ombre il ne garde que l'ambiance, refroidie, et perd son éclat
+	// Hors de la place la couche n'existe pas (la lecture rendrait son dernier texel, étiré à l'infini) : plein soleil.
+	float hs = max( P.y, 0.0 ), ou = 0.5 + ( P.x + uOmbreK.z * hs ) * uOmbreK.x, ov = 0.5 - ( uOmbreK.w * hs - P.z ) * uOmbreK.y;
+	float sol = 1.0 - texture2D( uOmbre, vec2( ou, ov ) ).r * step( abs( ou - 0.5 ), 0.5 ) * step( abs( ov - 0.5 ), 0.5 );
+	vCol = mix( aTeinte, aCoul, aPeint ) * ( ${AMBIANT} * mix( vec3( ${FROID.map(v => v.toFixed(3)).join(', ')} ), vec3( 1.0 ), sol ) + ${DIRECT} * abs( dot( n, SOLEIL ) ) * sol ) + vec3( 1.4, 1.35, 1.2 ) * eclat * sol;
 	vFond = ( aVie.y - t ) / ${FONDU.toFixed(1)};
 	gl_Position = projectionMatrix * viewMatrix * vec4( P, 1.0 );
 }`,

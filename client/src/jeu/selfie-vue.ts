@@ -5,6 +5,7 @@
 // elle ne bouge pas, et ce qui vient se mettre à sa place la renvoie aussitôt.
 
 /** Durées (s) : aller, retour quand le bras redescend, retour quand le geste est interrompu. */
+import { hypot } from '@shared/maths';
 export const ALLER = 0.7, RETOUR = 0.6, COUPE = 0.3;
 /** Recul (m) et hauteur sous le sommet du crâne (m) de la vue devant le visage ; début du retour dans le geste (s). */
 export const RECUL = 2, SOUS = 0.3, FIN_VUE = 2.15;
@@ -38,7 +39,7 @@ export function creerVueSelfie(lieu: Lieu) {
   let geste = -1, u = 0, u0 = 0, d = 0, b = 0, phase: 0 | 1 | 2 | 3 = 0, x = 0, y = 0, sol = 0, taille = 0, cible = 0;
   const p = { x: 0, y: 0, z: 0 };
   function place(k: number, cam: Point, tourne: number): void {
-    const rb = Math.hypot(cam.x - x, -cam.z - y), a = b + tourne * k, r = rb + (RECUL - rb) * k;
+    const rb = hypot(cam.x - x, -cam.z - y), a = b + tourne * k, r = rb + (RECUL - rb) * k;
     p.x = x + Math.cos(a) * r; p.y = y + Math.sin(a) * r; p.z = cam.y + (sol + taille - SOUS - cam.y) * k;
   }
   /** Part du chemin à partir de laquelle tout est libre jusqu'au bout, visage en vue (au-delà de 1 : le bout lui-même est pris). */

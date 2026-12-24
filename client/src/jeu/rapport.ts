@@ -1,7 +1,9 @@
 // Rapport à copier-coller (T60) : ce que l'iPhone a mesuré, en quelques ko de texte. Cinq touchers rapides sur le compteur de pièces
 // en jeu, ou sur le titre de l'écran d'accueil. Rien n'est envoyé nulle part : le texte s'affiche et se copie.
 // Le même panneau lance le banc de mesure guidé (banc.ts).
+import { hypot } from '@shared/maths';
 import { sansFeuilles } from '../decor/feuillage';
+import { ligneZones } from './zones';
 import { ligneCalib } from '../finesse';
 import type * as THREE from 'three';
 import { hdEtat } from '../hd';
@@ -94,6 +96,7 @@ export function rapport(): string {
     `photos HD : ${h.etat}${h.raison ? ` (${h.raison})` : ''}, ${h.poses.join('+') || 'rien de posé'}`,
     `personnes proches : ${pp.etat}${pp.raison ? ` (${pp.raison})` : ''}, ${pp.modeles.join('+') || 'aucun modèle posé'}`,
     `ombre dynamique ${ombre ? 'oui' : 'coupée'}, foule ${crowdShown}, spectateurs ${specShown}, ambiance ${ambShown}`,
+    ligneZones(),
     `chargement : page lue ${t(nav?.domContentLoadedEventEnd)}, jeu monté ${t(marque('obelisque:fin'))}, préchauffage ${t(chauffe?.ms)}, prêt ${t(marque('obelisque:pret'))}`,
     `erreurs : ${erreurs.join(' | ') || 'aucune'}`,
   ].join('\n');
@@ -141,7 +144,7 @@ function touchers(cibles: HTMLElement[]): void {
     // pendant le banc, les touchers vont au banc
     if (banc?.enCours()) return;
     // un glissé ou un appui qui dure n'est pas un toucher
-    if (ev.timeStamp - t0 > 400 || Math.hypot(ev.clientX - x, ev.clientY - y) > 12 || !cibles.some(dedans)) { instants = []; return; }
+    if (ev.timeStamp - t0 > 400 || hypot(ev.clientX - x, ev.clientY - y) > 12 || !cibles.some(dedans)) { instants = []; return; }
     const t = performance.now(); instants = [...instants.filter(i => t - i < TOUCHERS_MS), t];
     if (instants.length >= TOUCHERS) { instants = []; ouvrirRapport(); }
   }, true);
