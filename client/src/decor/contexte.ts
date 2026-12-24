@@ -8,6 +8,7 @@ import type { stageGeo } from '../concert';
 import type { Groundmaps } from './sol-texture';
 import type { PalaisMat } from './palais';
 import { hypot } from '@shared/maths';
+import { effacable } from './efface';
 
 /** Une pièce du décor : construit sa part de la place dans `d.scene`. */
 export type Piece = (d: Decor) => void;
@@ -36,8 +37,9 @@ export class Decor {
   // 2 draw calls par famille. Couleurs d'instance facultatives (statues noircies ou restaurées), suivies lors des réaffectations.
   // Un niveau proche donné comme fonction (figures sculptées, T7) est calculé plus tard, une famille par tâche après la construction
   // de la scène : le chargement n'attend pas, et d'ici là le niveau proche montre la géométrie lointaine.
-  readonly lodSet = (near: THREE.BufferGeometry | (() => THREE.BufferGeometry), farG: THREE.BufferGeometry, ms: THREE.Matrix4[], R = 45, cols?: THREE.Color[]) => {
-    const a = new THREE.InstancedMesh(typeof near === 'function' ? farG : near, vcMetal, ms.length), b = new THREE.InstancedMesh(farG, vcMetal, ms.length), p = new THREE.Vector3(), at = { x: 1e9, y: 1e9 };
+  // efface (T251) : [rayon, hauteur] d'une famille haute et mince, dont le niveau proche s'efface entre la caméra et le joueur (efface.ts).
+  readonly lodSet = (near: THREE.BufferGeometry | (() => THREE.BufferGeometry), farG: THREE.BufferGeometry, ms: THREE.Matrix4[], R = 45, cols?: THREE.Color[], efface?: [number, number]) => {
+    const a = new THREE.InstancedMesh(typeof near === 'function' ? farG : near, efface ? effacable(vcMetal, efface[0], efface[1]) : vcMetal, ms.length), b = new THREE.InstancedMesh(farG, vcMetal, ms.length), p = new THREE.Vector3(), at = { x: 1e9, y: 1e9 };
     this.scene.add(a, b); if (cols) { a.setColorAt(0, cols[0]); b.setColorAt(0, cols[0]); }
     // tri hors champ (revue T7) : sphère englobante des seules instances affichées, recalculée à chaque réaffectation
     const xy = ms.map(m => { p.setFromMatrixPosition(m); return [p.x, -p.z]; });

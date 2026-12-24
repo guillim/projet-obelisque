@@ -11,7 +11,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { detailsFixes } from './details';
 import { abriBus } from './abri';
 import type { Decor } from './contexte';
+import { effacable } from './efface';
 
+/** T251 : [rayon, hauteur] (m) du feu tricolore, qui s'efface entre la caméra et le joueur (efface.ts). */
+export const EFFACE_FEU: [number, number] = [0.13, 3.8];
 /** Mobilier renversable (T16 D-3) et ses taches d'ombre (T45). */
 export function renversables(d: Decor): void {
   const { scene, inst } = d;
@@ -33,7 +36,7 @@ export function renversables(d: Decor): void {
     [box(0.14, 0.44, 0.26, -0.11, 2.6, 0), 0x1c1f22], [box(0.02, 0.15, 0.15, -0.185, 2.71, 0), 0x6e1c16], [box(0.02, 0.15, 0.15, -0.185, 2.5, 0), 0x1f6a3c],
     [box(0.1, 0.16, 0.08, -0.09, 1.1, 0), 0x8b8f91], [box(0.02, 0.05, 0.05, -0.145, 1.12, 0), 0xd8d4c4]]);
   const bhGeo = colored([[cyl(0.13, 0.15, 0.92, 9, 0, 0.46, 0), 0xe8e6e0], [cyl(0.135, 0.135, 0.12, 9, 0, 0.78, 0), 0xd86a1e], [cyl(0.15, 0.16, 0.06, 9, 0, 0.03, 0), 0x8e897f], [ball(0.13, 0, 0.92, 0, 1, 0.4, 1), 0xdcdad3]]);
-  const propGeo = [postGeo, sigGeo, borneGeo, bhGeo, vaubanGeo()], propMat = [vcSmooth, vcFlat, vcSmooth, vcSmooth, vcFlat];
+  const propGeo = [postGeo, sigGeo, borneGeo, bhGeo, vaubanGeo()], propMat = [vcSmooth, effacable(vcFlat, EFFACE_FEU[0], EFFACE_FEU[1]), vcSmooth, vcSmooth, vcFlat];
   const slot = props.map(() => 0), meshes: THREE.InstancedMesh[] = [], SANS_TACHE = new THREE.Matrix4().makeScale(0, 0, 0);
   for (let k = 0; k < propGeo.length; k++) {
     const ids = props.map((q, i) => q.kind === k ? i : -1).filter(i => i >= 0);

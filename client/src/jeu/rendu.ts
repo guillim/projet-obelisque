@@ -41,6 +41,7 @@ import { enNoel, majNoel } from '../decor/noel';
 import { poseGlisse, poseScooter, renderNoel, vueS } from './noel';
 import { vueTir } from './biathlon';
 import { ENFOUI, fonduPersonne } from '../zones/recul';
+import { viserSujet } from '../decor/efface';
 
 let walkPhase = 0;
 const tmp = new THREE.Vector3();
@@ -259,6 +260,8 @@ export function render(alpha: number, dt: number): void {
     camera.position.set(x - cx * dist + skX * sk * cy, cam.height * (moto ? 0.66 : 1) + skY * sk, -(y - cy * dist) + skX * sk * cx);
     const dev = cam.lookAhead * c.patine.k; tmp.set(x + Math.cos(h) * (cam.lookAhead - dev) + cx * dev, 1.1, -(y + Math.sin(h) * (cam.lookAhead - dev) + cy * dev));
     camLooping(driving, dt, camera.position, tmp, x, y, c.pose.z);
+    // T251 : ce qui se dresse entre la caméra et la voiture s'efface (decor/efface.ts)
+    viserSujet(x, c.pose.z, -y, moto ? 0.4 : 0.95, moto ? 1.1 : 2.3);
       oublierSelfie();
     camRoulis += ((moto && !c.tour ? c.roll * 0.13 : 0) - camRoulis) * Math.min(1, dt * 6);
     camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16 - camRoulis);
@@ -293,6 +296,8 @@ export function render(alpha: number, dt: number): void {
     // T64d : le cube ne cache pas le joueur (la caméra peut y entrer : on voit à travers de l'intérieur)
     cameraCube(camera.position, x, y, meBody.fly.alt + meBody.z, dt);
     tmp.set(x + cx * 2, 1.5 + camLift * 0.92 + camBal * 1.6, -(y + cy * 2));
+    // T251 : ce qui se dresse entre la caméra et moi s'efface (decor/efface.ts)
+    viserSujet(x, meBody.fly.alt + meBody.z, -y, 0.3, 0.3);
     const dk = duoCamK(); if (dk > 0.001) { camera.position.lerp(duoCam.p, dk); tmp.lerp(duoCam.look, dk); }   // prise au sol (T28) : vue rapprochée, en fondu
     // B322 : pendant mon selfie, la caméra passe devant mon visage
     cameraSelfie(camera.position, tmp, x, y, lerpAngle(wPrev.h, walker.h, alpha), dt);
