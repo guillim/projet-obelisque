@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OSM_REF, OSM_TREES } from '@shared/map-data';
 import { treeWood, tuftTexture, VENT, ventFeuillage } from '../saison';
 import { arbresLoin } from './arbres-loin';
-import { boisSousImage, cartes, couronne, JOUEUR, matFeuillage, piedFeuillage, VENT_ARBRES, sansFeuilles } from './feuillage';
+import { boisSousImage, cartes, couronne, JOUEUR, matFeuillage, piedFeuillage, VENT_ARBRES, VOUTE, voute, sansFeuilles } from './feuillage';
 import { EDGE_LAMPS, groundAt, SCENERY_LAMPS, WORLD } from '@shared/world';
 import { buildJardins } from '../sol-vie';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -41,7 +41,7 @@ export function arbres(d: Decor): void {
   { const q = (t: typeof TREES[number]) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.rot);
     const trees = TREES.map(t => new THREE.Matrix4().compose(new THREE.Vector3(t.x, 0, -t.y), q(t), new THREE.Vector3(t.sx, t.sc, t.sz)));
     const feuil = TREES.map(t => new THREE.Matrix4().compose(new THREE.Vector3(t.x, piedFeuillage(t.sc), -t.y), q(t), new THREE.Vector3(t.sx, t.sc, t.sz)));
-    const N = trees.length, bc = new THREE.Color(), { opaque, carte, bois: boisMat } = matFeuillage();
+    const N = trees.length, bc = new THREE.Color(), { opaque, carte, voute: voutMat, bois: boisMat } = matFeuillage();
     // T49 — le vent : couronnes et charpentières qui les portent ; sous 4,6 m le tronc ne bouge pas. Une seule horloge pour la place.
     ventFeuillage(boisMat, 't49-bois', 4.6, 8, VENT_ARBRES.houle, 0, 0, VENT_ARBRES.vite);
     const mk = (g: THREE.BufferGeometry, m: THREE.Material, nom: string, ordre = 0) => { const w = new THREE.InstancedMesh(g, m, N);
@@ -57,14 +57,20 @@ export function arbres(d: Decor): void {
       return [t.tint[0] * cl * g[0], t.tint[1] * cl * g[1], t.tint[2] * cl * g[2]] as const; });
     // T141 : au loin, une image d'arbre à la place du cœur et des touffes (`arbres-loin.ts`) ; `null` sous `?feuilles=0`
     const cl = arbresLoin(scene, loin[0], N), ton = new THREE.Color(); if (cl) boisSousImage(boisMat);
+    // T250 : la voûte fixe des arbres voisins du joueur (dessous et bas des flancs), avec le bois détaillé ; au-delà, le tronc seul
+    const vout = cl ? mk(voute(), voutMat, 't250-voute') : null, voisin = new Uint8Array(N);
     const at = { x: 1e9, y: 1e9 }, proche = new Uint8Array(N);
     const f = (px: number, py: number) => { if (hypot(px - at.x, py - at.y) < 4 && !cl?.perime()) return; at.x = px; at.y = py; let n = 0, k = 0, nc = 0, kc = 0; cl?.debut();
+      const sol = !cl || cl.auSol(); let nv = 0;
       trees.forEach((m, i) => { const t = TREES[i], dd = hypot(t.x - px, t.y - py); if (dd < CROWN_NEAR - 2) proche[i] = 1; else if (dd > CROWN_NEAR + 2) proche[i] = 0;
-        const [bois, ...feuilles] = proche[i] ? pres : loin, j = proche[i] ? n++ : k++;
+        if (dd < VOUTE.liste[0]) voisin[i] = 1; else if (dd > VOUTE.liste[1]) voisin[i] = 0;
+        const [, ...feuilles] = proche[i] ? pres : loin, detail = cl ? !!voisin[i] : !!proche[i], bois = detail ? pres[0] : loin[0], j = detail ? n++ : k++;
         bois.setMatrixAt(j, m); bois.setColorAt(j, bc.setScalar(t.bark)); bc.setRGB(...tons[i]);
+        if (vout && sol && voisin[i]) { vout.setMatrixAt(nv, feuil[i]); vout.setColorAt(nv++, bc); }
         const coeur = !cl || cl.arbre(i, dd, !!proche[i], feuil[i], ton.setRGB(...tons[i])), jc = !coeur ? -1 : proche[i] ? nc++ : kc++;
         if (jc >= 0) for (const w of feuilles) { w.setMatrixAt(jc, feuil[i]); w.setColorAt(jc, bc); } });
       pres[0].count = n; pres[1].count = pres[2].count = nc; loin[0].count = k; loin[1].count = kc; cl?.fin();
+      if (vout) { vout.count = nv; vout.instanceMatrix.needsUpdate = true; vout.instanceColor!.needsUpdate = true; }
       for (const w of [...pres, ...loin]) { w.instanceMatrix.needsUpdate = true; w.instanceColor!.needsUpdate = true; } };
     f(0, 0); lods.push(f);
     if (sansFeuilles()) pres[2].visible = false; }
