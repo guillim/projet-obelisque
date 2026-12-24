@@ -414,11 +414,11 @@ function panoramaTexture(haze: number): THREE.CanvasTexture {
     bandeToits(g, 768, 80, 0.46, 404, mix);    // anneau proche (640 m) : 80 m sur 256 px
   });
 }
-/** Lumière cuite d'une face de normale (nx, ny, nz), pour le soleil de `sh` (SH). T111 (B235) : sur la pierre de taille des façades
- *  (`pierre`), le soleil direct prend la teinte que T95 donne à la pierre claire de la place (`PIERRE_SOLEIL_JOUR` : plus clair, moins
- *  de rouge, plus de bleu) ; toits, feuillages et sols gardent le soleil de T36. */
 /** Lumière cuite de la ville lointaine aux niveaux de T36 (soleil 2,7), et part de lumière que l'ombre gardait alors au sol. */
 export const LUM_T36 = { soleil: [0.86, 0.7, 0.5], ciel: [0.1, 0.115, 0.142], sol: [0.5, 0.44, 0.36] }, OMBRE_T36 = [0.27, 0.285, 0.325];
+/** Lumière cuite d'une face de normale (nx, ny, nz), pour le soleil de `sh` (SH). T111 (B235) : sur la pierre de taille des façades
+ *  (`pierre`), le soleil direct prend la teinte que T95 donne à la pierre claire de la place (`PIERRE_SOLEIL_JOUR` : plus clair, moins
+ *  de rouge, plus de bleu) ; toits, feuillages et sols ne prennent pas cette teinte. */
 export function lumiereCuite(sh: { dx: number; dy: number; k: number }): (nx: number, ny: number, nz: number, pierre?: boolean) => V3 {
   const el = Math.atan(1 / sh.k), hl = Math.hypot(sh.dx, sh.dy), L: V3 = [-sh.dx / hl * Math.cos(el), Math.sin(el), sh.dy / hl * Math.cos(el)];
   // T172 (B282) : la cuisson suit la lumière de T91 comme la place : soleil × 3,1 / 2,7, et la part laissée à l'ombre (ciel et

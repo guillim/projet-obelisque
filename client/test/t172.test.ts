@@ -4,10 +4,16 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { BRONZE_FIG, GOLD, MAT, SCULPT } from '../src/ornements';
 import { PATINE, PATINE_PART, VERT_DE_GRIS, patine } from '../src/sculpture';
-import { BLANC, CLAIR, FEUILLAGE_LOIN, lointainNuit, lumiereCuite, LUM_T36, OMBRE_T36, RIVE, SOL_LOIN, SOL_LOIN_NUIT, SOL_UV, V_SOL_SEUIL } from '../src/lointain';
-import { JOUR, OMBRE_JOUR, SH, T36 } from '../src/soleil';
+import { buildFleet } from '../src/cars';
+import { basculerNuit } from '../src/decor/nuit';
+import { BLANC, buildLointain, CLAIR, FEUILLAGE_LOIN, lointainNuit, lumiereCuite, LUM_T36, OMBRE_T36, RIVE, SOL_LOIN, SOL_LOIN_NUIT, SOL_UV, V_SOL_SEUIL } from '../src/lointain';
+import { JOUR, OMBRE_CENTRE, OMBRE_JOUR, SH, T36 } from '../src/soleil';
 
 const lum = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+// canevas factice pour les textures du lointain et de la flotte : rien n'est dessiné
+const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), getImageData: (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }),
+  createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), measureText: () => ({ width: 10 }) } as Record<string, unknown>, { get: (o, k: string) => o[k] ?? (() => undefined), set: () => true });
+(globalThis as unknown as Record<string, unknown>).document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: ctx2d, addEventListener() {} }) };
 
 describe('B307 : bronze patiné des figures des fontaines', () => {
   it('la classe de matière est mate : peu de métal, rugosité au-dessus de 0,6 dans `vcMetal`', () => {
@@ -79,5 +85,49 @@ describe('B296 : sols lointains la nuit', () => {
   it('les sols ont leur point de la bande blanche, au-dessus du seuil du nuanceur ; les murs blancs restent dessous', () => {
     expect(SOL_UV[1]).toBeGreaterThan(V_SOL_SEUIL + 0.004); expect(BLANC[1]).toBeLessThan(V_SOL_SEUIL - 0.004); expect(SOL_UV[1]).toBeLessThan(0.99);
     expect(SOL_UV[0]).toBe(BLANC[0]);
+  });
+});
+
+describe('B296 : le lointain construit et la bascule de nuit', () => {
+  const scene = new THREE.Scene(); buildLointain(scene, SH, 0xc4d4e4, 160, -160);
+  const ville = scene.getObjectByName('lointain-ville') as THREE.Mesh;
+  it('les sols du maillage portent le point de la bande blanche que la nuit teinte', () => {
+    const P = ville.geometry.getAttribute('position'), U = ville.geometry.getAttribute('uv'); let sols = 0, rue = 0;
+    for (let v = 0; v < P.count; v++) { if (Math.abs(U.getY(v) - SOL_UV[1]) > 1e-4) continue;
+      sols++;
+      // la chaussée au pied du temple (rue Royale prolongée) : x de -70 à 70, y de 474 à 610
+      if (Math.abs(P.getX(v)) <= 70.01 && -P.getZ(v) >= 473.99 && -P.getZ(v) <= 610.01 && P.getY(v) < 0.2) rue++; }
+    expect(rue).toBeGreaterThanOrEqual(8); expect(sols).toBeGreaterThan(100);
+  });
+  it('le nuanceur de sommets multiplie ces sols par `uSolNuit`, branché sur `SOL_LOIN`', () => {
+    const s = { uniforms: {} as Record<string, unknown>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
+    (ville.material as THREE.Material).onBeforeCompile(s as never, null as never);
+    expect(s.uniforms.uSolNuit).toBe(SOL_LOIN);
+    expect(s.vertexShader).toMatch(/uniform vec3 [^;]*\buSolNuit\b/);
+    expect(s.vertexShader).toContain(`else if ( uv.y > ${V_SOL_SEUIL.toFixed(3)} ) vColor.rgb *= uSolNuit;`);
+  });
+  it('`basculerNuit` passe la teinte aux sols lointains', () => {
+    const s = new THREE.Scene(); s.add(new THREE.DirectionalLight());
+    // retour au jour depuis une teinte de nuit : sans l'appel à `lointainNuit`, elle resterait
+    lointainNuit(true);
+    basculerNuit(s, { toneMappingExposure: 1 } as THREE.WebGLRenderer, false);
+    expect(SOL_LOIN.value.toArray()).toEqual([1, 1, 1]); expect(FEUILLAGE_LOIN.value.toArray()).toEqual([1, 1, 1]);
+  });
+});
+
+describe('B363 : pas de tache étirée sous une voiture garée', () => {
+  it('une voiture partagée a son contact et sa tache d\'ombre, une garée son contact seul', () => {
+    const taches = (stillFrom: number) => {
+      const scene = new THREE.Scene(), flotte = buildFleet(scene, [0, 0], [0xffffff, 0xffffff], stillFrom, stillFrom);
+      const cam = new THREE.PerspectiveCamera(55, 844 / 390, 0.3, 900); cam.position.set(0, 6, 0); cam.lookAt(15, 0, 0); cam.updateMatrixWorld(true);
+      flotte.set(0, 15, 3, 0); flotte.set(1, 15, -3, 0);
+      scene.onBeforeRender(null as never, scene, cam, null as never, null as never, null as never);
+      return (scene.getObjectByName('ombres-voitures') as THREE.InstancedMesh).count;
+    };
+    // ombre dynamique coupée : toute voiture est sans ombre portée par la carte, donc candidate à la tache étirée
+    OMBRE_CENTRE.on = false;
+    // témoin : sans voiture garée, deux taches par voiture
+    expect(taches(2)).toBe(4);
+    expect(taches(1)).toBe(3);
   });
 });

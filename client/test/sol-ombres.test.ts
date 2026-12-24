@@ -92,6 +92,14 @@ describe('ombres cuites du mobilier ajouté et des voitures garées (T172)', () 
     for (const o of O) { const r = trouve(o); expect(r.length).toBe(1); expect(r[0].alpha).toBe(1); expect(r[0].rang).toBeLessThan(copie().rang); }
     for (const [caisse, toit] of GAREE_OMBRE) { expect(toit[3]).toBeGreaterThan(caisse[3]); expect(toit[2]).toBeLessThan(caisse[2]); expect(toit[0]).toBeGreaterThanOrEqual(caisse[0]); expect(toit[1]).toBeLessThan(caisse[1]); }
   });
+  it('B363 : chaque ombre cuite suit le cap de sa voiture : le nez et la queue de `PARKED` sont dans l\'ombre de la caisse', () => {
+    const O = ombresGarees();
+    PARKED.forEach((v, k) => {
+      // à 1,8 m du centre le long du cap, au-delà des cercles solides : une ombre tournée d'un quart de tour ne tient pas les deux
+      for (const d of [-1.8, 1.8]) { const x = v.x + Math.cos(v.h) * d, y = v.y + Math.sin(v.h) * d;
+        expect(dedans(O[k * 2], x, y), `voiture ${k} à ${d} m`).toBe(true); }
+    });
+  });
   it('B363 : l\'ombre cuite couvre le dessus des trottoirs surélevés qu\'elle atteint (la tache à 3 cm y passait sous la dalle)', () => {
     // points à 20 cm de pas dans chaque ombre, hors de l'emprise de la voiture : ceux qui tombent sur une dalle surélevée alors
     // que la voiture est sur la chaussée
