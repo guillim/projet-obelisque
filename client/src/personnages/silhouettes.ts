@@ -206,7 +206,7 @@ void main() {`)
 	vec3 alb = aClasse > 3.5 ? aPeau : aClasse > 2.5 ? aChev : aClasse > 1.5 ? aBas : aShirt;
 	alb *= 1.0 + ( aClasse > 3.5 ? GAIN_PEAU : aClasse > 2.5 ? GAIN_CHEV : aClasse < 1.5 ? GAIN_HAUT : 0.0 ) * min( uEnv, 1.0 );
 	vAlb = alb;
-	vLit = ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) * soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv; vLit += feuRecu( wp, wn ) * RECIPROCAL_PI;`);
+	vLit = ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) * soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv; vLit += ( feuRecu( wp, wn ) + lampeRecue( wp, wn ) ) * RECIPROCAL_PI;`);
     sh.fragmentShader = `uniform float uEnv; ${REFLET_FOULE}
 varying vec3 vLit; varying vec3 vAlb; varying float vH;
 ` + sh.fragmentShader.replace('#include <map_fragment>', `diffuseColor.rgb = diffuseColor.rgb * mix( vec3( 0.03 ), vAlb, step( ${CHAUSSURE.toFixed(2)}, vH ) ) * vLit + ENV_REFLET * uEnv;`);

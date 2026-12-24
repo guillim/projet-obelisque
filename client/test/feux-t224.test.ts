@@ -125,16 +125,16 @@ describe('lumière sur les personnes (B315)', () => {
   });
   it('reçue par les corps proches et la foule, au sommet : le pixel n\'a qu\'une addition déjà payée', () => {
     const pres = nu(THREE.ShaderLib.standard); ombreRecue(pres);
-    expect(pres.vertexShader).toContain('vFeu = feuRecu( transformed, objectNormal );'); expect(pres.uniforms.uFeux).toBe(FEUX.uFeux); expect(pres.uniforms.uFeuxN).toBe(FEUX.uFeuxN);
+    expect(pres.vertexShader).toContain('vFeu = feuRecu( transformed, objectNormal ) + lampeRecue( transformed, objectNormal );'); expect(pres.uniforms.uFeux).toBe(FEUX.uFeux); expect(pres.uniforms.uFeuxN).toBe(FEUX.uFeuxN);
     expect(pres.fragmentShader).toContain('getAmbientLightIrradiance( vFeu )'); expect(pres.fragmentShader).not.toContain('getAmbientLightIrradiance( ambientLightColor )'); expect(pres.fragmentShader).not.toContain('uFeux');
     const f = nu(THREE.ShaderLib.basic); crowdMat(new THREE.DataTexture(new Float32Array(4), 1, 1), [0.2, 0.2, 0.1], new THREE.Scene(), new THREE.Vector2(), new THREE.Vector3()).onBeforeCompile(f as never, null as never);
-    expect(f.vertexShader).toContain('vLit += feuRecu( wp, wn ) * RECIPROCAL_PI;'); expect(f.uniforms.uFeux).toBe(FEUX.uFeux); expect(f.fragmentShader).not.toContain('uFeux');
+    expect(f.vertexShader).toContain('vLit += ( feuRecu( wp, wn ) + lampeRecue( wp, wn ) ) * RECIPROCAL_PI;'); expect(f.uniforms.uFeux).toBe(FEUX.uFeux); expect(f.fragmentShader).not.toContain('uFeux');
   });
   it('reçue aussi par les silhouettes lointaines et les objets portés', async () => {
     const b = await banc(5), c = makeCrowd(); buildConcertView(b.P, c, b.P.crowd(c.n), 0, 1, 4);
     const lu = (nom: string, l: { vertexShader: string; fragmentShader: string }) => { const sh = nu(l); ((b.S.getObjectByName(nom) as THREE.Mesh).material as THREE.Material).onBeforeCompile(sh as never, null as never); expect(sh.uniforms.uFeux).toBe(FEUX.uFeux); expect(sh.uniforms.uFeuxN).toBe(FEUX.uFeuxN); expect(sh.vertexShader).toContain(FEUX_GLSL); return sh; };
-    expect(lu('foule-silhouettes', THREE.ShaderLib.basic).vertexShader).toContain('vLit += feuRecu( wp, wn ) * RECIPROCAL_PI;');
-    const o = lu('accessoires-sac', THREE.ShaderLib.standard); expect(o.vertexShader).toContain('vFeu = feuRecu( ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz, normalize( mat3( instanceMatrix ) * objectNormal ) );'); expect(o.fragmentShader).toContain('getAmbientLightIrradiance( vFeu )');
+    expect(lu('foule-silhouettes', THREE.ShaderLib.basic).vertexShader).toContain('vLit += ( feuRecu( wp, wn ) + lampeRecue( wp, wn ) ) * RECIPROCAL_PI;');
+    const o = lu('accessoires-sac', THREE.ShaderLib.standard); expect(o.vertexShader).toContain('vFeu = feuRecu( ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz, normalize( mat3( instanceMatrix ) * objectNormal ) ) + lampeRecue( ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz, normalize( mat3( instanceMatrix ) * objectNormal ) );'); expect(o.fragmentShader).toContain('getAmbientLightIrradiance( vFeu )');
   });
 });
 
