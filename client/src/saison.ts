@@ -140,39 +140,30 @@ function limb(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, sides:
   return g;
 }
 /** Bois d'un arbre (T250). Près : tronc à 8 pans évasé au pied, un peu courbe, puis une fourche de trois branches coudées qui
- *  montent dans la couronne (96 triangles). Loin : le tronc seul, 4 pans, prolongé jusque dans la couronne (16 triangles).
- *  `aPli` : la place du sommet fourche repliée (`boisSousImage`, feuillage.ts) : la maîtresse branche sur le prolongement du
- *  tronc, les deux autres sur l'axe. Normales lisses (le tronc se lit rond). Couleur par sommet : pied sombre et verdi, écorce
- *  brun-gris inégale d'un sommet à l'autre, plus sombre vers le haut (à l'ombre du feuillage). */
+ *  montent jusque dans la voûte de feuilles (96 triangles) : rien ne les replie, de près comme de loin. Loin : le tronc seul,
+ *  4 pans, prolongé plus haut (`BOIS.loin`) derrière la coque de l'image (16 triangles). Normales lisses (le tronc se lit
+ *  rond). Couleur par sommet : pied sombre et verdi, écorce brun-gris inégale d'un sommet à l'autre, plus sombre vers le haut
+ *  (à l'ombre du feuillage). */
 export function treeWood(pres = false): THREE.BufferGeometry {
-  const r = rng(77), parts: THREE.BufferGeometry[] = [], plis: (((x: number, y: number, z: number) => [number, number, number]) | null)[] = [];
+  const r = rng(77), parts: THREE.BufferGeometry[] = [];
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  const Y0 = 3.0, Y1 = 5.9, top = V(0.08, Y0, 0), rt = 0.23, rAxe = (y: number) => rt + (0.1 - rt) * (y - Y0) / (Y1 - Y0);
-  const tronc = (g: THREE.BufferGeometry) => { parts.push(g); plis.push(null); };
-  if (!pres) { tronc(limb(V(0, 0, 0), top, 0.36, rt * 1.1, 4)); tronc(limb(top, V(0.08, Y1, 0), rt * 1.1, 0.11, 4)); }
+  const Y0 = 3.0, Y1 = 5.9, top = V(0.08, Y0, 0), rt = 0.23;
+  if (!pres) parts.push(limb(V(0, 0, 0), top, 0.36, rt * 1.1, 4), limb(top, V(0.08, Y1 + 1.2, 0), rt * 1.1, 0.07, 4));
   else {
-    tronc(limb(V(0, 0, 0), V(0.01, 0.45, 0), 0.47, 0.31, 8)); tronc(limb(V(0.01, 0.45, 0), V(0.05, 1.8, 0.03), 0.31, 0.265, 8)); tronc(limb(V(0.05, 1.8, 0.03), top, 0.265, rt, 8));
+    parts.push(limb(V(0, 0, 0), V(0.01, 0.45, 0), 0.47, 0.31, 8), limb(V(0.01, 0.45, 0), V(0.05, 1.8, 0.03), 0.31, 0.265, 8), limb(V(0.05, 1.8, 0.03), top, 0.265, rt, 8));
     for (let i = 0; i < 3; i++) {
-      const a = i * Math.PI * 2 / 3 + 0.4 + r() * 0.5, d = i ? 1.25 + r() * 0.3 : 0.75, r0 = i ? 0.15 : 0.19;
-      const mi = V(top.x + Math.cos(a) * d * 0.55, Y0 + 1.25 + r() * 0.3, top.z + Math.sin(a) * d * 0.55), fin = V(top.x + Math.cos(a) * d, Y1, top.z + Math.sin(a) * d);
-      // repliée : la première branche fait le prolongement du tronc (anneaux à la largeur de l'axe), les autres rentrent dans l'axe
-      const pli = (c0: THREE.Vector3, y0: number, c1: THREE.Vector3, y1: number) => (x: number, y: number, z: number): [number, number, number] => {
-        const bas = Math.abs(y - c0.y) < Math.abs(y - c1.y), c = bas ? c0 : c1, yy = bas ? y0 : y1;
-        if (i) return [top.x, yy, top.z];
-        const ex = x - c.x, ez = z - c.z, l = Math.hypot(ex, ez) || 1;
-        return [top.x + ex / l * rAxe(yy), yy, top.z + ez / l * rAxe(yy)]; };
-      const pied = V(top.x, Y0 - 0.15, top.z);
-      parts.push(limb(pied, mi, r0, r0 * 0.7, 4)); plis.push(pli(pied, Y0, mi, mi.y)); parts.push(limb(mi, fin, r0 * 0.7, 0.05, 4)); plis.push(pli(mi, mi.y, fin, Y1));
+      const a = i * Math.PI * 2 / 3 + 0.4 + r() * 0.5, d = i ? 1.15 + r() * 0.3 : 0.7, r0 = i ? 0.15 : 0.19;
+      const mi = V(top.x + Math.cos(a) * d * 0.5, Y0 + 1.25 + r() * 0.3, top.z + Math.sin(a) * d * 0.5), fin = V(top.x + Math.cos(a) * d, Y1, top.z + Math.sin(a) * d);
+      parts.push(limb(V(top.x, Y0 - 0.15, top.z), mi, r0, r0 * 0.75, 4), limb(mi, fin, r0 * 0.75, 0.07, 4));
     }
   }
-  return mergeGeometries(parts.map((g, k) => {
-    g.deleteAttribute('uv'); const p = g.attributes.position, arr = new Float32Array(p.count * 3), pl = new Float32Array(p.count * 3), q = plis[k];
+  return mergeGeometries(parts.map(g => {
+    g.deleteAttribute('uv'); const p = g.attributes.position, arr = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), u = Math.abs(Math.sin(x * 91.7 + y * 37.3 + z * 53.1) * 4375.85) % 1;
       const h = y < 1.2 ? 0.62 + 0.38 * y / 1.2 : Math.max(0.5, 1 - (y - 1.2) * 0.085), c = h * (0.84 + 0.32 * u);
       // linéaire : écorce brun-gris, autour de #7c6f5e ; le pied verdi
-      arr[i * 3] = 0.2 * c; arr[i * 3 + 1] = 0.158 * c * (y < 0.8 ? 1.1 : 1); arr[i * 3 + 2] = 0.112 * c;
-      const f = q ? q(x, y, z) : [x, y, z]; pl[i * 3] = f[0]; pl[i * 3 + 1] = f[1]; pl[i * 3 + 2] = f[2]; }
-    g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); g.setAttribute('aPli', new THREE.BufferAttribute(pl, 3)); return g;
+      arr[i * 3] = 0.2 * c; arr[i * 3 + 1] = 0.158 * c * (y < 0.8 ? 1.1 : 1); arr[i * 3 + 2] = 0.112 * c; }
+    g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); return g;
   }))!;
 }
 

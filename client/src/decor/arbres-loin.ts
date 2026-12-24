@@ -162,9 +162,10 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying 
 	float hd = max( length( hv.xz ), 1.0 ), he = hv.y / hd;
 	vec3 hF = vec3( hv.x, 0.0, hv.z ) / hd, hR = vec3( hF.z, 0.0, -hF.x );
 	float hk = 1.0 - smoothstep( ${f(CARTE_LOIN.penteCarte[0])}, ${f(CARTE_LOIN.penteCarte[1])}, he );
-	// T250 : caméra au sol, à quelques mètres du tronc, l'image et sa coque rentrent dans leur centre : la voûte fixe a pris le relais
+	// T250 : caméra au sol sous la voûte de l'arbre (qui la cache), l'image et sa coque rentrent dans leur centre : elles n'y
+	// seraient qu'un plan qui pivote au-dessus de la tête. Seuils à l'échelle de l'arbre, en deçà du bord de la voûte.
 	// T210 : image d'un massif lointain (drapeau dans la matrice) : toujours entière, et voilée comme la ville lointaine
-	hk *= mix( 1.0, smoothstep( ${f(VOUTE.image[0])}, ${f(VOUTE.image[1])}, hd ), 1.0 - smoothstep( ${f(VOUTE.hauteur[0])}, ${f(VOUTE.hauteur[1])}, cameraPosition.y ) );
+	hk *= mix( 1.0, smoothstep( ${f(VOUTE.image[0])}, ${f(VOUTE.image[1])}, hd / hx ), 1.0 - smoothstep( ${f(VOUTE.hauteur[0])}, ${f(VOUTE.hauteur[1])}, cameraPosition.y ) );
 	float hlo = instanceMatrix[0].w; hk = max( hk, hlo );
 	vec3 hw = hm[3].xyz + vec3( 0.0, ( ${f(BAS)} + ( hp.y - ${f(BAS)} ) * hh ) * hs, 0.0 ) + hR * ( hp.x * hmi * mix( max( hx, ETROIT * hs ), hx, hlo ) * LARGEUR );
 	hw = mix( hc, hw, hk ) + hF * ( position.z * ${f(COQUE.bombe)} * min( hx, hs ) * hk - RECUL );

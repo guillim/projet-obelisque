@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { arbres } from '../src/decor/arbres';
 import { ECRAN, LISTES } from '../src/decor/arbres-loin';
+import { ENVELOPPES } from '../src/decor/arbres-loin-data';
 import { GRILLE, grilleGeo } from '../src/decor/bords';
 import type { Decor } from '../src/decor/contexte';
 import { BAS, BOIS, GIVRE, HAUT, piedFeuillage, VOUTE, voute } from '../src/decor/feuillage';
@@ -64,29 +65,47 @@ describe('T250 : la voûte fixe et le bois des arbres voisins', () => {
     camera(LISTES.sol[0] + 0.1); joueur(x1 + 3, 50); expect(maillage('t250-voute').count).toBe(0);
     camera(LISTES.sol[0] - 0.1); joueur(x1 + 3, 50); expect(maillage('t250-voute').count).toBeGreaterThan(0);
     expect(VOUTE.hauteur[1]).toBeLessThanOrEqual(LISTES.sol[0]);
-    const v = source('t250-voute').vertexShader;
-    expect(v).toContain(`hgy = 1.0 - smoothstep( ${f(VOUTE.hauteur[0])}, ${f(VOUTE.hauteur[1])}, cameraPosition.y )`);
-    expect(v).toContain(`hp.xz *= ( 1.0 - smoothstep( ${f(VOUTE.disque[0])}, ${f(VOUTE.disque[1])}, hdc ) ) * hgy;`);
+    expect(ligne(source('t250-voute').vertexShader, `vec3 hp = position; hp.xz *= 1.0 - smoothstep( ${f(VOUTE.hauteur[0])}, ${f(VOUTE.hauteur[1])}, cameraPosition.y );`)).toBe(true);
   });
-  it('enchaîne sans saut : disque ouvert avant que l’image rentre, flancs levés avant qu’elle ait disparu, liste plus large que tout', () => {
-    expect(VOUTE.image[1]).toBeLessThanOrEqual(VOUTE.disque[0]); expect(VOUTE.flanc[0]).toBeGreaterThanOrEqual(VOUTE.image[0]); expect(VOUTE.flanc[1]).toBeLessThanOrEqual(VOUTE.disque[1]);
-    // caméra à 5 m au plus derrière le joueur, listes refaites tous les 4 m
-    expect(VOUTE.liste[0]).toBeGreaterThanOrEqual(VOUTE.disque[1] + 5 + LISTES.pas);
-    const v = source('t250-voute').vertexShader;
-    expect(v).toContain(`vec3 hp = mix( aB.xyz, position, 1.0 - smoothstep( ${f(VOUTE.flanc[0])}, ${f(VOUTE.flanc[1])}, hdc ) );`);
-    expect(v).toContain('float hdc = distance( cameraPosition.xz, hm[3].xz )');
-    for (const n of ['t141-cartes', 't212-ecrans']) expect(ligne(source(n).vertexShader, `hk *= mix( 1.0, smoothstep( ${f(VOUTE.image[0])}, ${f(VOUTE.image[1])}, hd ), 1.0 - smoothstep( ${f(VOUTE.hauteur[0])}, ${f(VOUTE.hauteur[1])}, cameraPosition.y ) );`), n).toBe(true);
+  it('rien ne grandit ni ne s’ouvre avec la distance : la place d’un sommet ne dépend que de la hauteur de la caméra', () => {
+    const v = source('t250-voute').vertexShader, corps = v.slice(v.indexOf('vec3 hp = position;'), v.indexOf('vec4 mvPosition'));
+    expect(corps.length).toBeGreaterThan(100);
+    // la seule distance à la caméra du shader est la direction du regard, pour la lumière : ni `distance(`, ni `length(` sur la place
+    expect(corps).not.toMatch(/distance\(|length\(|aB\.xyz/); expect(corps.match(/hp\.(xz|y|xyz) [*+-]?=/g)).toEqual(['hp.xz *=', 'hp.y =']);
+    expect(corps).toContain('vec3 hw = ( hm * vec4( hp, 1.0 ) ).xyz');
+    const w = source('t36-bois').vertexShader, bloc = w.slice(w.indexOf('vEc = position;'), w.indexOf('#endif', w.indexOf('vEc = position;')));
+    expect(bloc).toContain('transformed.y +='); expect(bloc).not.toContain('cameraPosition'); expect(treeWood(true).attributes.aPli).toBeUndefined();
   });
-  it('la voûte : dessous à la hauteur des couronnes, flancs et dôme rentrés sur le disque, dans l’enveloppe de la couronne', () => {
-    const g = voute(), p = g.attributes.position, b = g.attributes.aB, N = VOUTE.n; let rmax = 0, bas = 1e9, haut = 0;
-    expect(g.index!.count / 3).toBe(14 * N); expect(maillage('t250-voute').geometry.index!.count).toBe(g.index!.count);
-    for (let i = 0; i < p.count; i++) { rmax = Math.max(rmax, Math.hypot(p.getX(i), p.getZ(i))); bas = Math.min(bas, p.getY(i)); haut = Math.max(haut, p.getY(i));
-      const rr = Math.hypot(b.getX(i), b.getZ(i));
-      if (i <= 2 * N) { expect([b.getX(i), b.getY(i), b.getZ(i)]).toEqual([p.getX(i), p.getY(i), p.getZ(i)]); expect(p.getY(i)).toBeLessThanOrEqual(VOUTE.centre + 1e-5); }
-      else { expect(rr).toBeLessThan(4.1); expect(b.getY(i)).toBeLessThanOrEqual(VOUTE.centre + 0.5 + 1e-5); expect(b.getY(i)).toBeGreaterThanOrEqual(BAS - 1e-5); } }
-    expect(bas).toBeGreaterThanOrEqual(BAS); expect(bas).toBeLessThan(BAS + 0.25); expect(haut).toBeLessThan(HAUT); expect(rmax).toBeLessThan(5.6); expect(rmax).toBeGreaterThan(4.3);
+  it('l’image ne rentre que caméra sous la voûte, à l’échelle de l’arbre', () => {
+    const g = voute(), p = g.attributes.position; let rmin = 1e9;
+    for (let i = 1 + 2 * VOUTE.n; i < p.count; i++) rmin = Math.min(rmin, Math.hypot(p.getX(i), p.getZ(i)));
+    expect(VOUTE.image[1]).toBeLessThanOrEqual(rmin); expect(VOUTE.image[0]).toBeLessThan(VOUTE.image[1]);
+    for (const n of ['t141-cartes', 't212-ecrans']) expect(ligne(source(n).vertexShader, `hk *= mix( 1.0, smoothstep( ${f(VOUTE.image[0])}, ${f(VOUTE.image[1])}, hd / hx ), 1.0 - smoothstep( ${f(VOUTE.hauteur[0])}, ${f(VOUTE.hauteur[1])}, cameraPosition.y ) );`), n).toBe(true);
+  });
+  it('la voûte : une coupe sous la couronne, dans le contour des quatre images vues de côté', () => {
+    const g = voute(), p = g.attributes.position, N = VOUTE.n; let bas = 1e9, marge = 1e9;
+    expect(g.index!.count / 3).toBe(6 * N); expect(maillage('t250-voute').geometry.index!.count).toBe(g.index!.count);
+    const demi = (poly: readonly number[], y: number) => { let l = 1e9, r = -1e9; for (let i = 0; i < poly.length; i += 2) { const j = (i + 2) % poly.length, y0 = poly[i + 1], y1 = poly[j + 1];
+      if ((y0 - y) * (y1 - y) <= 0 && y0 !== y1) { const x = poly[i] + (poly[j] - poly[i]) * (y - y0) / (y1 - y0); l = Math.min(l, x); r = Math.max(r, x); } } return Math.min(-l, r); };
+    for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getZ(i)), y = p.getY(i); bas = Math.min(bas, y);
+      expect(y).toBeLessThan(VOUTE.bord[1] + 0.16); for (const e of ENVELOPPES) marge = Math.min(marge, demi(e, y) - r); }
+    // mesuré : le sommet le plus sorti reste à 0,35 m au plus hors de la plus étroite des quatre images (ses feuilles de bord), jamais en soucoupe
+    expect(marge).toBeGreaterThan(-0.4); expect(bas).toBe(Math.fround(VOUTE.fond)); expect(VOUTE.fond).toBeGreaterThan(BAS);
+    // les dents du bord : jamais deux sommets voisins au même rayon ni à la même hauteur (pas d'arête droite d'un mètre)
+    for (let i = 0; i < 2 * N; i++) { const a = 1 + 2 * N + i, b = 1 + 2 * N + (i + 1) % (2 * N);
+      expect(Math.abs(Math.hypot(p.getX(a), p.getZ(a)) - Math.hypot(p.getX(b), p.getZ(b)))).toBeGreaterThan(0.25); expect(Math.abs(p.getY(a) - p.getY(b))).toBeGreaterThan(0.2); }
     const m = maillage('t250-voute').material as THREE.MeshBasicMaterial;
-    expect(m.side).toBe(THREE.DoubleSide); expect(m.alphaTest).toBe(0); expect(m.transparent).toBe(false); expect(m.map).toBe((maillage('t36-couronnes').material as THREE.MeshBasicMaterial).map);
+    expect(m.side).toBe(THREE.FrontSide); expect(m.alphaTest).toBe(0); expect(m.transparent).toBe(false); expect(m.map).toBe((maillage('t36-couronnes').material as THREE.MeshBasicMaterial).map);
+  });
+  it('même arbre que l’image : feuilles agrandies, dessous sombre, givre dessus seulement', () => {
+    const g = voute(), p = g.attributes.position, u = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) { expect(u.getX(i)).toBeCloseTo(p.getX(i) / VOUTE.tuile, 5); expect(u.getY(i)).toBeCloseTo(p.getZ(i) / VOUTE.tuile, 5); }
+    // tuile de 512 px : entre 2,3 cm par texel et celui de l'image d'arbre (3,9 cm, 10 m sur 256 px)
+    expect(VOUTE.tuile / 512).toBeGreaterThan(0.023); expect(VOUTE.tuile / 512).toBeLessThan(10 / 256);
+    const v = source('t250-voute').vertexShader;
+    expect(ligne(v, `vColor.rgb *= ${f(VOUTE.ombre)} * hLum( hn, hy, hb, 0.0, hl ) + aB.w * hb * hb * uLS`)).toBe(true); expect(VOUTE.ombre).toBeLessThan(0.7);
+    expect(v).toContain(`uNeige.x * mix( ${f(VOUTE.givre[0])}, ${f(VOUTE.givre[1])}, smoothstep( ${f(VOUTE.fond)}, ${f(VOUTE.bord[1])}, position.y ) ) ) * ( 1.0 - ${f(VOUTE.givre[2])} * uNeige.x );`);
+    expect(VOUTE.givre[1]).toBeLessThan(GIVRE.part[1] / 2); expect(VOUTE.givre[2]).toBeGreaterThanOrEqual(0.4);
   });
 });
 
@@ -95,25 +114,23 @@ describe('T250 : le tronc entre dans sa couronne', () => {
     const pres = treeWood(true), loin = treeWood(false), pied = (g: THREE.BufferGeometry) => { let n = 0; for (let i = 0; i < g.attributes.position.count; i++) if (Math.abs(g.attributes.position.getY(i)) < 0.02) n++; return n; };
     expect(pres.index!.count / 3).toBeLessThanOrEqual(116); expect(loin.index!.count / 3).toBeLessThanOrEqual(20);
     expect(pied(pres)).toBeGreaterThanOrEqual(8); expect(maillage('t36-bois').geometry.index!.count).toBe(pres.index!.count);
-    expect([...loin.attributes.aPli.array]).toEqual([...loin.attributes.position.array]);
   });
-  it('repliée, la fourche tient dans le prolongement du tronc ; déployée, elle s’écarte de plus de 1 m', () => {
-    const g = treeWood(true), p = g.attributes.position, q = g.attributes.aPli; let ecart = 0, plie = 0, haut = 0;
-    for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i) - 0.08, p.getZ(i)), e = Math.hypot(q.getX(i) - 0.08, q.getZ(i));
-      if (p.getY(i) < BOIS.fourche - 0.35) { expect([q.getX(i), q.getY(i), q.getZ(i)]).toEqual([p.getX(i), p.getY(i), p.getZ(i)]); continue; }
-      ecart = Math.max(ecart, d); plie = Math.max(plie, e); haut = Math.max(haut, q.getY(i)); expect(q.getY(i)).toBeGreaterThanOrEqual(BOIS.fourche - 0.02); }
-    expect(ecart).toBeGreaterThan(1); expect(plie).toBeLessThan(0.25); expect(haut).toBeCloseTo(BOIS.cime, 5);
+  it('la fourche s’écarte de plus de 1 m et finit à `BOIS.cime` ; le tronc lointain monte `BOIS.loin` m plus haut, sur l’axe', () => {
+    const haut = (g: THREE.BufferGeometry) => { const p = g.attributes.position; let h = 0, e = 0, eh = 0; for (let i = 0; i < p.count; i++) h = Math.max(h, p.getY(i));
+      for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i) - 0.08, p.getZ(i)); e = Math.max(e, d); if (p.getY(i) > h - 0.05) eh = Math.max(eh, d); } return [h, e, eh]; };
+    const [hp, ep] = haut(treeWood(true)), [hl, , el] = haut(treeWood(false));
+    expect(ep).toBeGreaterThan(1); expect(Math.abs(hp - BOIS.cime)).toBeLessThan(0.08); expect(Math.abs(hl - BOIS.cime - BOIS.loin)).toBeLessThan(0.02); expect(el).toBeLessThan(0.12);
   });
-  it('le shader replie par la distance de la caméra, monte le haut du tronc dans la couronne de chaque arbre et le recule derrière la coque', () => {
+  it('le shader porte le bout des branches juste au-dessus du fond de la voûte de chaque arbre, sous son bord', () => {
     const v = source('t36-bois').vertexShader;
-    expect(ligne(v, 'transformed = mix( position, aPli, bp );')).toBe(true);
-    expect(v).toContain(`float bp = max( smoothstep( ${f(VOUTE.flanc[0])}, ${f(VOUTE.flanc[1])}, bd ), smoothstep( ${f(VOUTE.hauteur[0])}, ${f(VOUTE.hauteur[1])}, cameraPosition.y ) );`);
-    expect(v).toContain(`float bu = bs < 0.8 ? ${f(BAS * 1.25)} * bs : ${f(BAS)}, bc = ( bu + ${f(BOIS.entre)} * min( bs / 0.8, 1.0 ) ) / bs;`);
-    expect(v).toContain('transformed.y = mix( transformed.y, bc, bh );');
-    expect(v).toMatch(/transformed\.x \+= bq \* dot\( bv, bx \)/); expect(BOIS.recul).toBeGreaterThan(0.4 + 0.1);
-    // le jumeau du calcul : à toute échelle le haut du tronc dépasse le dessous de la couronne (celui des ombres cuites) et reste sous sa cime
-    for (const sc of [0.55, 0.7, 0.8, 1, 1.3]) { const dessous = piedFeuillage(sc) + BAS * sc, haut = (sc < 0.8 ? BAS * 1.25 * sc : BAS) + BOIS.entre * Math.min(sc / 0.8, 1);
-      expect(dessous).toBeCloseTo(sc < 0.8 ? BAS * 1.25 * sc : BAS, 6); expect(haut - dessous).toBeGreaterThan(0.7); expect(haut).toBeLessThan(piedFeuillage(sc) + HAUT * sc * 0.84); }
+    expect(ligne(v, `transformed.y += ( bu / bs + ${f(BOIS.entre - BOIS.cime)} ) * clamp( ( position.y - ${f(BOIS.fourche)} ) / ${f(BOIS.cime - BOIS.fourche)}, 0.0, 1.0 );`)).toBe(true);
+    expect(v).toContain(`bu = bs < 0.8 ? ${f(BAS * 1.25)} * bs : ${f(BAS)};`);
+    // le jumeau du calcul : à toute échelle et toute hauteur de dôme (0,84 à 1,24) le bout des branches perce le fond de la voûte
+    // (son anneau intérieur, 0,14 m au plus au-dessus du fond) et reste sous le creux de ses dents ; le tronc lointain reste sous la cime
+    for (const sc of [0.55, 0.7, 0.8, 1, 1.3]) { const dessous = piedFeuillage(sc) + BAS * sc, haut = (sc < 0.8 ? BAS * 1.25 * sc : BAS) + BOIS.entre * sc;
+      expect(dessous).toBeCloseTo(sc < 0.8 ? BAS * 1.25 * sc : BAS, 6);
+      expect(haut - (dessous + sc * (VOUTE.fond + 0.14 - BAS) * 1.24)).toBeGreaterThan(0.05); expect(haut).toBeLessThan(dessous + sc * (VOUTE.bord[0] - 0.15 - BAS) * 0.84);
+      expect(haut + BOIS.loin * sc).toBeLessThan(piedFeuillage(sc) + HAUT * sc * 0.84); }
     expect(source('t36-bois').fragmentShader).toContain(`diffuseColor.rgb *= 1.0 + ${f(BOIS.ecorce)} * be * ( 1.0 - smoothstep( 0.03, 0.09, fwidth( vEc.x ) + fwidth( vEc.z ) ) );`);
   });
 });
