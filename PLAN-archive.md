@@ -445,6 +445,12 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - B342 (T178, 24 Dec.) : festival pieces are in `SOLIDS` at night.
 - B324 (T178, 24 Dec.) : one stroll counter per simulation.
 - B330 (T178, 24 Dec.) : fixed bounds instead of a second chaotic run.
+- B120 (T241, 24 déc.) : réglé : cinq personnes de la foule d'ambiance font des selfies.
+- B312 (T241, 24 déc.) : réglé pour la foule d'ambiance ; téléphone en main du joueur : B512.
+- B308 (T241, 24 déc.) : réglé en grande partie : 18,2 cm par image à 60 Hz, puis 12,5 (debout 8,1) ; le reste est le corps qui tourne encore.
+- B309 (T241, 24 déc.) : réglé : 17,8 cm par image à 120 Hz, puis 12,6 ; frappe et contact inchangés.
+- B188 (T241, 24 déc.) : réglé. Peau de l'avant-bras 5,7 cm au plus dans les vêtements, puis 3,6 (0,8 et 0,5 en moyenne), étreinte pas ouverte.
+- B452 (T241, 24 déc.) : réglé : 24 spectateurs en entier, 564 objets par image, puis 146 ; poses identiques au bit près.
 - B400 (T170, 24 déc.) : (done in T170: `horsCouloir`, `noel-foule.test.ts`) A test that nobody enters the firing lane of the Christmas world.
 - B401 (T174, 24 déc.) : (done in T174: memory read with `ps`) `lien.test.mjs` read `/proc`, so the quick check was red on a Mac.
 - B326 (T171, 24 Dec.) : Lying face down the body relaxes on the ground, mirrored for one person in two; the legs stay the clip's (B402).
