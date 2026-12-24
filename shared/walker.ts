@@ -41,6 +41,11 @@ export function avancer(s: WalkerState, mx: number, my: number, c: WalkerConfig,
 export function stepWalker(s: WalkerState, mx: number, my: number, c: WalkerConfig, cars: readonly CarState[], dt: number): void {
   avancer(s, mx, my, c, dt);
   collideStatics(s);
+  horsVoitures(s, cars);
+  borner(s, WALKER_R);   // T190 : la place, ou une zone ouverte
+}
+/** Repousse un corps debout hors des voitures, arrêtées ou non, quel que soit ce qui l'a fait bouger (marche, titubement, pas d'un geste). */
+export function horsVoitures(s: WalkerState, cars: readonly CarState[]): void {
   const x0 = s.x, y0 = s.y;
   for (let i = 0; i < cars.length; i++) {
     const k = cars[i];
@@ -52,7 +57,6 @@ export function stepWalker(s: WalkerState, mx: number, my: number, c: WalkerConf
     pushFromCircle(s, k.x - cx, k.y - cy, r);
   }
   if (s.x !== x0 || s.y !== y0) collideStatics(s);                                // le décor l'emporte : une voiture n'enfonce personne dans un mur (B257)
-  borner(s, WALKER_R);   // T190 : la place, ou une zone ouverte
 }
 
 // Repousse un corps hors du décor fixe (monuments, bancs, kiosques…) et annule sa vitesse vers l'obstacle.

@@ -2,6 +2,7 @@
 // Le joueur peut faire la queue aussi. Déterministe, sans rendu (client/src/crepes.ts dessine). Emprise du camion : camion.ts.
 import * as det from '../maths';
 import type { Ped, PedGo } from '../peds';
+import { sightBlocked } from '../walker';
 import { barreLaNuit } from './groupe';
 import { COUNTER, inTruck, sortieCamion, TRUCK as T, VENDOR, VENDOR_AREA } from '../camion';
 
@@ -41,11 +42,16 @@ export interface Crepes {
   pat: Float32Array; idle: Float32Array; open: boolean; quit: number;
   // pres : le plus près du comptoir qu'il soit venu en chemin ; bute : temps passé depuis
   pres: Float32Array; bute: Float32Array;
+  // serre : qui veut sortir du camion et que je gêne, d'où il n'avance plus, depuis quand ; pousse : il me pousse (sinon −1), vers (px, py)
+  serre: { i: number; x: number; y: number; t: number }; pousse: number; px: number; py: number;
+  // passe : qui m'a poussé et se fraie un passage, jusqu'à ce qu'il soit dehors ou `passeT` s (sinon −1) : c'est moi qui m'écarte de lui (calins.ts)
+  passe: number; passeT: number;
 }
 export function makeCrepes(n: number, seed = 1337): Crepes {
   return { n, clock: 1000, line: [], arr: new Float64Array(n + 1).fill(-1), leave: new Float64Array(n + 1), stay: new Float64Array(n + 1).fill(-1), cd: new Float32Array(n + 1), hold: new Float32Array(n + 1),
     away: 0, lastLeave: -1e9, attract: 0, r: seed >>> 0 || 1, served: 0, vout: 0, gos: Array.from({ length: n }, () => ({ dx: 0, dy: 0, speed: 0, sep: true })),
-    pat: new Float32Array(n + 1), idle: new Float32Array(n + 1), open: true, quit: 0, pres: new Float32Array(n + 1), bute: new Float32Array(n + 1) };
+    pat: new Float32Array(n + 1), idle: new Float32Array(n + 1), open: true, quit: 0, pres: new Float32Array(n + 1), bute: new Float32Array(n + 1),
+    serre: { i: -1, x: 0, y: 0, t: 0 }, pousse: -1, px: 0, py: 0, passe: -1, passeT: 0 };
 }
 const rnd = (q: Crepes) => (q.r = (q.r * 1664525 + 1013904223) >>> 0) / 4294967296;
 const S = { x: 0, y: 0 };
@@ -197,7 +203,8 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
       let a = det.atan2(COUNTER.y - s.y, T.x - s.x) - s.h; a = det.atan2(det.sin(a), det.cos(a)); s.h += a * Math.min(1, 5 * dt);
     }
   }
-  // Les autres promeneurs proches contournent le camion ; un suiveur s'y trouvant en sort aussi
+  // Les autres promeneurs proches contournent le camion ; un suiveur s'y trouvant en sort aussi, même avec un reste de pause : rien ne la
+  // décompte chez un suiveur, il restait dans le passage de son meneur pour de bon (B493)
   for (let i = 0; i < Math.min(shown, q.n); i++) {
     const p = peds[i], s = p.st;
     if (p.lead >= 0 && !go[i] && calmPed(p) && inTruck(peds[p.lead].st.x, peds[p.lead].st.y) && devantPorte(s.x, s.y)) {
@@ -208,10 +215,11 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
       else { g.dx = g.dy = g.speed = 0; let a = det.atan2(T.y1 - s.y, DOOR_X - s.x) - s.h; a = det.atan2(det.sin(a), det.cos(a)); s.h += a * Math.min(1, 5 * dt); }
       go[i] = g; continue;
     }
-    if (i === VENDOR || go[i] || (p.lead >= 0 && !inTruck(s.x, s.y)) || !calmPed(p) || p.wait > 0 || Math.abs(s.x - T.x) > 12 || Math.abs(s.y - T.y) > 12) continue;
+    if (i === VENDOR || go[i] || (p.lead >= 0 && !inTruck(s.x, s.y)) || !calmPed(p) || (p.wait > 0 && p.lead < 0) || Math.abs(s.x - T.x) > 12 || Math.abs(s.y - T.y) > 12) continue;
     if (!detour(s.x, s.y, p.tx, p.ty, W2, attend)) continue;
-    vers(q.gos[i], s, W2, p.speed); go[i] = q.gos[i];
+    vers(q.gos[i], s, W2, p.speed); go[i] = q.gos[i]; if (!attend) laissePasser(peds, Math.min(shown, q.n), i, q.gos[i]);
   }
+  jeGene(q, peds, shown, go, me, attend, dt);
   // Moi : je rejoins la file en me plaçant à la suite du dernier arrivé (place libre, attente possible)
   if (me && q.line.indexOf(ME) < 0 && arrivedCount(q) < Q_MAX && q.cd[ME] <= 0) {
     const a = arrivedCount(q); slot(a, S);
@@ -241,6 +249,51 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
     }
   }
   return mine;
+}
+
+// B493 : je me tiens dans le passage de qui veut sortir du camion. Il patiente POUSSE_T s contre moi, puis me pousse vers la sortie
+// (le vendeur, vers l'intérieur, quand c'est lui que j'empêche de rentrer ; on l'attend alors)
+// (`q.pousse`, joué par jeu/pnj.ts : `seFraie`) et passe : PASSE_T s au plus, notre contact ne déplace que moi, même si je pousse contre lui.
+export const POUSSE_T = 3, PASSE_T = 6;
+const GENE_R = 1.3, AVANCE = 0.3, SEUIL = 0.9, RECUL_V = 1;
+/** Dans la caisse, ou devant la porte ouverte dans son axe : ailleurs, une paroi nous sépare. */
+const auPassage = (x: number, y: number) => inTruck(x, y) || (x > T.door0 && x < T.door1 && y >= T.y1 && y < T.y1 + SEUIL);
+/** Moi au coin du fond, lui déjà du côté de la porte. */
+const auCoin = (me: { x: number; y: number }, s: { x: number; y: number }) => me.y >= T.y1 - 1 && me.x > T.door1 - 0.1 && s.x < me.x - 0.2 && s.y > T.y1 - 1.6;
+/** Il me pousse : le compte repart, et il passe. */
+export function seFraie(q: Crepes): void { q.serre.t = 0; q.passe = q.pousse; q.passeT = PASSE_T; }
+function jeGene(q: Crepes, peds: readonly Ped[], shown: number, go: (PedGo | null)[], me: { x: number; y: number } | null, attend: boolean, dt: number): void {
+  const e = q.serre; q.pousse = -1;
+  if (q.passe >= 0) { const p = peds[q.passe]; if (!me || (q.passeT -= dt) <= 0 || q.passe >= shown || !calmPed(p) || !auPassage(p.st.x, p.st.y) || (q.passe === VENDOR) !== attend) q.passe = -1; }
+  // il se fraie un passage et je suis au coin : droit vers la porte, sans passer par le coin
+  if (q.passe >= 0 && !attend && me && go[q.passe] && auCoin(me, peds[q.passe].st)) { W2.x = DOOR_X; W2.y = T.y1 + 0.7; vers(go[q.passe]!, peds[q.passe].st, W2, go[q.passe]!.speed); }
+  // le vendeur, que ma présence tenait au nord de son poste, devant la porte, rend la place au sud
+  const v = peds[VENDOR];
+  if (q.passe >= 0 && !attend && !go[VENDOR] && calmPed(v) && v.st.y > VENDOR_AREA[3] - RECUL_V) { W2.x = VENDOR_AREA[1]; W2.y = VENDOR_AREA[3] - RECUL_V - 0.3; vers(q.gos[VENDOR], v.st, W2, 1); go[VENDOR] = q.gos[VENDOR]; }
+  let qui = -1, pres = GENE_R;
+  if (me && auPassage(me.x, me.y)) for (let i = 0; i < Math.min(shown, q.n); i++) {
+    const s = peds[i].st; if ((i === VENDOR) !== attend || !go[i] || go[i]!.speed <= 0 || !(attend ? auPassage(s.x, s.y) : inTruck(s.x, s.y))) continue;
+    const d = det.hypot(s.x - me.x, s.y - me.y); if (d < pres && !sightBlocked(s.x, s.y, me.x, me.y)) { pres = d; qui = i; }
+  }
+  if (qui < 0 || !me) { e.i = -1; e.t = 0; return; }
+  const s = peds[qui].st;
+  if (e.i !== qui || det.hypot(s.x - e.x, s.y - e.y) > AVANCE) { e.i = qui; e.x = s.x; e.y = s.y; e.t = 0; return; }
+  if ((e.t += dt) < POUSSE_T) return;
+  if (attend || auCoin(me, s)) { W2.x = 2 * me.x - s.x; W2.y = 2 * me.y - s.y; }              // il est entre la porte et moi, ou c'est le vendeur qui rentre : il m'écarte de lui
+  // vers la sortie, moi aussi ; contre la paroi du fond, le long d'elle jusqu'à la porte
+  else if (!sortieCamion(me.x, me.y, W2)) { W2.x = me.x; W2.y = me.y + 1; } else if (me.y >= T.y1 - 1 && me.x > T.door1 - 0.4) W2.y = me.y;
+  const dx = W2.x - me.x, dy = W2.y - me.y, d = det.hypot(dx, dy) || 1;
+  q.pousse = qui; q.px = dx / d; q.py = dy / d;
+}
+// Deux personnes au coin de la caisse, l'une vers la porte, l'autre vers le coin : elles se calaient l'une l'autre. Celle qui est le plus loin de la
+// sortie laisse passer : elle recule contre la paroi du fond, ou attend sur place.
+const PLACE_Y = T.y1 - 2, SERRE_R = 1, RECULE_R = 0.8;
+function laissePasser(peds: readonly Ped[], n: number, i: number, g: PedGo): void {
+  const s = peds[i].st; if (!inTruck(s.x, s.y) || s.y >= T.y1 - 1) return;
+  let d = SERRE_R;
+  for (let j = 0; j < n; j++) { const o = peds[j].st; if (j !== i && j !== VENDOR && inTruck(o.x, o.y) && o.y >= T.y1 - 1 && calmPed(peds[j])) d = Math.min(d, det.hypot(o.x - s.x, o.y - s.y)); }
+  if (d >= SERRE_R) return;
+  if (d < RECULE_R && s.y > PLACE_Y) { W2.x = T.x1 - T.wall - 0.42; W2.y = PLACE_Y - 0.2; vers(g, s, W2, 0.9); } else g.dx = g.dy = g.speed = 0;
 }
 
 /** Geste du vendeur (T125, B38). Fonction pure de l'état de la file, rien n'y est écrit et rien n'est tiré : 1, il tend la crêpe,

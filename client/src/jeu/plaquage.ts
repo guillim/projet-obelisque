@@ -22,9 +22,9 @@ import { chokeOpen, DUO_CTRL, DUO_FREE, DUO_MAX_MS, DUO_SEQ, DUO_SOL, DUO_TURN, 
 import { releaseAll } from '../input';
 import { thud, slap, smack, tumble, whoosh } from '../audio';
 import { net, sendNpc, sendTake, sendChoke, sendDuoEnd, sendState } from '../net';
-import { ai, allCarStates, fx, meBody, minds, npcTrace, PED_AMB, peds, pedSt, shown, specPos, walker, world, pedVus } from './monde';
+import { DT, ai, allCarStates, fx, meBody, minds, npcTrace, PED_AMB, peds, pedSt, shown, specPos, walker, world, pedVus } from './monde';
 import { mode, myState } from './voiture';
-import { dropFriend, hugRelay, lulled, myHits, onHug, PEDK, rescueMe, ridOfKey, RK } from './calins';
+import { DOUX, dropFriend, hugRelay, lulled, myHits, onHug, PEDK, rescueMe, ridOfKey, RK } from './calins';
 import { NPC_BLEND } from './pnj';
 import { abri, nowMs, setShake, lerpAngle, shake, footYaw } from './etat';
 import { npcReact } from './emoticones';
@@ -104,8 +104,11 @@ function shoveFrom(s: { x: number; y: number }, px: number, py: number, r: numbe
   const dx = s.x - px, dy = s.y - py, d = hypot(dx, dy); if (d < r && d > 1e-3) { s.x = px + dx / d * r; s.y = py + dy / d * r; }
 }
 function duoShove(d: Duo, el: number): void {
-  const [ax, ay] = duoAtkPos(d, el), [bx, by] = duoTgtPos(d, el), lying = el > DUO_SOL - 0.3, tenu = isLocalKey(d.to) ? bodyOf(d.to) : null;
-  const push = (b: Ped) => { const s = b.st, x0 = s.x, y0 = s.y; if (Math.abs(b.fly.alt - d.haut) > (d.haut > 0 || b.sur > 0 ? MEME_H : BAL_REACH_Z)) return; shoveFrom(s, ax, ay, 0.75); if (d.haut > 0 && b === tenu) { /* relâché là-haut, il se relève où il est : il ne se pousse pas de sa propre place */ } else if (lying) for (const u of [-0.6, 0, 0.6]) shoveFrom(s, bx + d.c * u, by + d.s * u, 0.6); else shoveFrom(s, bx, by, 0.75); garde(b, x0, y0); };
+  const [ax, ay] = duoAtkPos(d, el), [bx, by] = duoTgtPos(d, el), lying = el > DUO_SOL - 0.3, tenu = isLocalKey(d.to) ? bodyOf(d.to) : null, parti = d.freed && !!tenu && tenu.down <= 0 && tenu.tilt <= 0.3;
+  const push = (b: Ped) => { const s = b.st, x0 = s.x, y0 = s.y; if (Math.abs(b.fly.alt - d.haut) > (d.haut > 0 || b.sur > 0 ? MEME_H : BAL_REACH_Z)) return; shoveFrom(s, ax, ay, 0.75); if (b === tenu || parti) { /* relâché, il se relève où il est, sans être poussé de sa propre place (T221 là-haut, B495 au sol) ; debout, elle n'est plus prise */ } else if (lying) for (const u of [-0.6, 0, 0.6]) shoveFrom(s, bx + d.c * u, by + d.s * u, 0.6); else shoveFrom(s, bx, by, 0.75);
+    // la place prise au sol grandit d'un coup : qui s'y trouve en est écarté peu à peu
+    const ex = s.x - x0, ey = s.y - y0, e = hypot(ex, ey), m = DOUX + hypot(s.vx, s.vy) * DT; if (e > m) { s.x = x0 + ex * m / e; s.y = y0 + ey * m / e; }
+    garde(b, x0, y0); };
   for (let i = 0; i < pedVus; i++) { const p = peds[i]; if (p.duo || p.down > 0) continue; push(p); }
   if (mode === 'foot' && !meBody.duo && meBody.down <= 0) push(meBody);
 }

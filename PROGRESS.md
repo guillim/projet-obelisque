@@ -4791,6 +4791,21 @@ Demande (propriétaire, 22 déc.) : un rendu nettement plus proche de la référ
 
 **Après la fusion de `origin/main` c453281 (T230, chevaux).** Page du build fusionné : 3 304 818 octets (`check --fast`). Un coup d'œil sur ce build : monde de Noël, 0 erreur de page, 112 programmes comme avant, bande des couronnes à 30 m 127,2 (127,5 avant la fusion) ; de jour à 40 m des jardins de l'ouest, 1 960 pixels diffèrent du build mesuré, tous dans le cadre du groupe sculpté (T230). Dans le monde de Noël l'image entière diffère de 1,3 à 2,5 niveaux en moyenne entre les deux builds (flocons, ciel) : cause non cherchée, les arbres n'y sont pour rien de jour.
 
+## T240 : restes des contacts (B494, B495, B493, B385, B397) (24 déc.)
+
+- **B494**, reproduit au banc de `la-haut.test.ts` (vrai pas de jeu, 520 gestes par décor) : `stepPeds` appelait `stepStagger` avec `NO_CARS` et le pas d'un geste ignorait les voitures ; le promeneur entrait dans la carrosserie, et le premier pas de marche le sortait d'un coup (1,46 m au pire, contre 0,4 m notés). Restait ensuite l'écart entre deux corps à 0,8 m, refait en un pas (0,32 m) : la vitesse douce de T221 devient la règle, `vientDeHaut` et son suivi disparaissent.
+- **B495**, reproduit : la place de la prise chassait aussi la personne lâchée dès qu'elle bougeait d'un rien (au centre exact, la poussée est nulle : c'est pourquoi le cas simple ne montrait rien). Voisins : 0,42 m au moment où le corps se couche, ramené à 0,05 m par pas plus l'allure.
+- **B493** : balayage dans la vraie boucle (`pas.ts`, `pnj.ts`, file du camion), limite 30 s puis 60 s. Avant : moi immobile dans la caisse 42 bloqués sur 452, stick vers le nord 19 sur 236, vers l'est 90 sur 236, sud et ouest 0 ; vendeur et suiveur dans la porte 5 sur 648. Après : 0 dans ce balayage, 25 s au plus, le stick n'y étant pas remis après une bousculade (voir la dernière passe). Les 144 sur 192 de la relecture de T221 ne se retrouvent pas dans cette boucle ; leur banc n'est pas décrit.
+- Contrôles : chaque règle retirée fait échouer un essai (voitures au titubement, voitures au pas du geste, place de la prise, place vide, écart doux, borne des voisins, poussée du camion, reste de pause).
+- Aucune empreinte enregistrée ne bouge. `server/` intact ; la bousculade du camion ne demande rien au serveur (mon corps, mon téléphone), les autres joueurs voient le recul par mes instantanés, sans la réaction du buste.
+- **B385** : sonde dans la page (30 pas au départ, puis (20 ; −8), 5 vues) ; **B397** : 1 100 câlins au banc, places et caps tirés.
+- Piège de sonde : l'horloge des tests (`g.clock`) n'avance pour les gestes qu'à `render` ; `step` seul fige coups et prises.
+- Non lancés : tous les essais de rendu, `multi`. Vu une fois dans le jeu, puce du Mac : coup de pied contre une voiture, lâcher d'une prise, bousculade dans le camion.
+- **Dernière passe (relecture)**. Le pouce resté posé reprenait le passage après chaque bousculade : jusqu'à 91 en 400 s. Désormais `Crepes.passe` : 6 s au plus, le contact ne déplace que moi. Tirage de 2 400 placements (1 à 3 personnes, stick tenu ou non, 60 s) : 64 bloqués avant ; version finale, 3 600 placements : 0, 54 s au pire. Restaient en route trois nœuds, trouvés par ce tirage : moi au coin et lui déjà vers la porte (il visait le coin) ; le vendeur que ma présence repousse au nord, devant la porte ; le vendeur sorti de son poste que je tiens dehors.
+- Trouvé en chemin, dû à la première passe : l'écart plafonné ne me retenait plus face à quelqu'un d'acculé (30 % de la correction contre mon allure) : distance 0,00 m au fond de la caisse. Sous 0,5 m, je recule de toute la correction.
+- `la-haut.test.ts` coupé en deux : banc commun `banc-gestes.ts` (les `vi.mock` d'un module importé s'appliquent), les six mutations de B494 et B495 toujours tuées, 42 essais en tout. Vingt mutations du camion et de l'écart, toutes tuées.
+- Pièges : `retenir` quelqu'un par un autre posé dans la porte ne le retient pas vraiment (trois essais passaient à vide) ; le reposer à chaque pas.
+
 ## T241 — gestes et poses des personnes, lot du carnet (24 déc., builder-visual, branche `t241-gestes-poses`)
 
 Mesures faites dans vitest, sans navigateur (`test/banc-pose.ts`, paquet des personnes chargé). Le détail est dans `docs/domaines/personnages.md`, `comportements.md` et `performance.md`.
