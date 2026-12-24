@@ -14,7 +14,8 @@ import { CORPS_MARGE, TACHE, taches } from '../contact';
 import { B, CLIPS, NB, FS, creerMelange, sstep, miroir, type Clip } from './squelette';
 import { FOULE, geometriesFoule, type Tenue } from './foule';
 import { silhouettes, type Silhouettes } from './silhouettes';
-import { JEAN, HAUTS, BAS, NB_HAUTS, VIF } from './tenues';
+import { JEAN, HAUTS, BAS } from './tenues';
+import { basPlace, coiffurePlace, hautPlace } from './sosies';
 import { splitPlanes, patch, crowdMat, texturerFoule, matFondu, suivreLumiere, ombreRecue, SKIN_LIGHT } from './materiaux';
 import { cartesAttente, matProche, profondeurProche, type CartesProche, type Proche } from './proches';
 import { ORDRE, type Ctx, type Etape, type Noyau, type Pose } from './couche';
@@ -75,6 +76,13 @@ export interface People {
   cap(i: number): number;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
   probe(i: number): Float32Array;
+  /** T171 (B181) : place de chaque promeneur dans la garde-robe (sosies.ts), donnée une fois à la création du jeu, avant la première
+   *  image : elle ne change plus ensuite, ni en vue ni d'un niveau de détail à l'autre. */
+  places(t: ArrayLike<number>): void;
+  /** Corps que prend la personne i (profil de secours, ou modèle du paquet une fois arrivé) : deux personnes de même corps se ressemblent. */
+  silhouette(i: number): number;
+  /** Tests : maillage de repos du corps affiché pour la personne i (positions, 4 os et 4 poids par sommet). */
+  maillage(i: number): { pos: ArrayLike<number>; bi: ArrayLike<number>; bw: ArrayLike<number> };
   /** tests : mesures du corps affiché pour la personne i (calin.ts), ses articulations au repos, sa carrure et sa taille, son profil */
   gabarit(i: number): { g: number[]; R: number[]; ech: number[]; pf: number } | null;
   /** Tests : nombre de personnes dessinées (maillages détaillés et simplifiés) au dernier commit. */
@@ -91,11 +99,8 @@ export interface People {
 export const PROFILE_COUNT = META.profiles.length;
 /** Genre d'une personne pour le paquet des personnes proches (look) : promeneur, joueur (le sien ou un autre), tirée de la foule. */
 export const GENRE_PROMENEUR = 0, GENRE_JOUEUR = 1, GENRE_FOULE = 2;
-// Tenues d'été des promeneurs du paquet (T74, listes dans tenues.ts). La place i d'un promeneur choisit tout : modèle i mod 5 et
-// haut i mod 12, donc aucun des 42 promeneurs n'a le même modèle et le même haut qu'un autre (test/proches.mjs le vérifie sur les
-// vrais promeneurs) ; la place VIF de HAUTS est celle des hauts vifs, portés chacun par un seul des 36 promeneurs d'ambiance.
-const AMBIANCE = 36;
-const haut = (i: number) => (i % NB_HAUTS === VIF && i < AMBIANCE ? NB_HAUTS + Math.floor(i / NB_HAUTS) : i % NB_HAUTS) * 3, bas = (i: number) => i % (BAS.length / 3) * 3;
+// Tenues d'été des promeneurs du paquet (T74, listes dans tenues.ts). La « place » d'un promeneur choisit tout : modèle, cheveux, haut
+// et bas (sosies.ts, T171 : les places sont réparties d'après les voisins ; aucune ne partage modèle et haut avec une autre).
 // Une personne qui attend son nouveau corps et reste en vue le prend quand même au-delà de SWAP_DIST de la caméra (les deux corps
 // y sont à leur niveau lointain, hauts d'une vingtaine de pixels), la plus lointaine d'abord, une seule toutes les SWAP_MS (en
 // temps et non en images : dix personnes en 3 s quelle que soit la cadence)
@@ -288,8 +293,9 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   const corpsN = new Uint8Array(n), attDep = new Float64Array(n).fill(-1), couvert = new Uint8Array(n), mats2 = new Float32Array(NB * 12);
   // variante (cheveux, peau) du promeneur i parmi celles de son modèle : la k-ième personne d'un modèle prend la k-ième
   // (jamais les cheveux d'origine sur un modèle que porte un joueur : pas de sosie à côté de lui)
-  const variante = (i: number, v: Float32Array, joueur?: boolean): number => { const k = Math.floor(i / Math.max(nbModeles, 1)), nv = v.length / 4;
-    return joueur && nv > 1 && v[0] < 0 ? 1 + k % (nv - 1) : k % nv; };
+  const variante = (p: number, v: Float32Array, joueur?: boolean): number => coiffurePlace(p, v.length / 4, !!joueur, v[0] < 0);
+  // place de chaque promeneur dans la garde-robe (sosies.ts) : son rang tant que le jeu n'a rien réparti
+  const pl = Int16Array.from({ length: n }, (_, i) => i);
   // tenue d'une personne tirée de la foule (T78) : rang de son modèle dans le paquet (−1 : aucune) et ses douze nombres (foule.ts :
   // teintes, hâle, puis taille et carrure, appliquées au corps du paquet seulement)
   const tenRang = new Int8Array(n).fill(-1), ten = new Float32Array(n * 12);
@@ -297,7 +303,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   // et quel motif (un promeneur : sa place ; une personne des foules : sa tenue, la même dans son corps de foule ; un joueur : rien)
   const objets = accessoires(n, scene), accK = new Float32Array(n).fill(1);
   const graine = (i: number): number => genre[i] === GENRE_PROMENEUR ? grainePromeneur(i) : tenRang[i] >= 0 ? graineTenue(ten, i * 12) : -1;
-  const cible = (i: number): number => { const r = genre[i] === GENRE_FOULE ? (tenRang[i] >= 0 ? parRang[tenRang[i]] ?? -1 : -1) : genre[i] === GENRE_JOUEUR ? remplJ[prof[i]] : nbModeles ? parRang[i % nbModeles] ?? -1 : -1; return r < 0 ? prof[i] : r; };
+  const cible = (i: number): number => { const r = genre[i] === GENRE_FOULE ? (tenRang[i] >= 0 ? parRang[tenRang[i]] ?? -1 : -1) : genre[i] === GENRE_JOUEUR ? remplJ[prof[i]] : nbModeles ? parRang[pl[i] % nbModeles] ?? -1 : -1; return r < 0 ? prof[i] : r; };
   const prof = new Int8Array(n), vis = new Uint8Array(n), px = new Float32Array(n), pz = new Float32Array(n), ph_ = new Float32Array(n), col = new Float32Array(n * 3), mats = new Float32Array(n * NB * 12);
   const prio = new Uint8Array(n), gy = new Float32Array(n), couche = new Float32Array(n), wasNear = new Uint8Array(n), wasFar = new Uint8Array(n), nearD = new Float32Array(n), cand = new Float32Array(n);
   const frustum = new THREE.Frustum(), PV = new THREE.Matrix4(), sphere = new THREE.Sphere(), V3 = new THREE.Vector3();
@@ -323,6 +329,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   const geo = (pf: number) => { const g = meshes[pf][0].im.geometry; return { pos: g.getAttribute('position').array, bi: g.getAttribute('aBi').array, bw: g.getAttribute('aBw').array }; };
   const noyau: Noyau = { n, rest, corr, Q, P, mix, geo, vis, px, pz, wasNear, exw, gaze, nextBlink };
   const couches = COUCHES.map(f => f(noyau));
+  // mesures des corps faites au chargement (profils ici, modèles du paquet à leur arrivée) : aucune au milieu d'une chute (T171)
+  for (let pf = 0; pf < meshes.length; pf++) for (const k of couches) k.preparer?.(pf);
   const ctx: Ctx = { i: 0, q: { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, t: 0, dt: 0, fresh: true, pf: 0, R: rest[0], C: corr[0], hipH: 0, tilt: 0, ex: 1, ey: 1,
     ease(k) { return this.fresh ? 1 : 1 - Math.exp(-this.dt * k); },
     sp: 0, move: 0, calin: 0, berceA: 0, berce: 0, pendu: 0, tombe: 0, releve: 0, sol: 0, avant: 0, duo: false, dw: 0, fall: 0, legA: 0, large: 0, lean: 0, pitch: 0, rk: 0, gs: 0, rh: 0 };
@@ -449,6 +457,9 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       return !!out.addScaledVector(handTmp.sub(out).normalize(), -0.085);   // poignet + 8,5 cm dans le prolongement de l'avant-bras
     },
     probe(i) { probed = i; return probeOut; },
+    places(t) { for (let i = 0; i < t.length && i < n; i++) { pl[i] = t[i]; eff[i] = cible(i); } },
+    silhouette: i => cible(i),
+    maillage(i) { return geo(eff[i]); },
     gabarit(i) { const pf = eff[i], tenue = tenRang[i] >= 0 && pf >= PROFILE_COUNT; for (const k of couches) { const g = k.gabarit?.(pf); if (g) return { g, R: rest[pf].flatMap(v => [v.x, v.y, v.z]), ech: [tenue ? ten[i * 12 + 11] : 1, tenue ? ten[i * 12 + 10] : 1], pf }; } return null; },
     blinkAt(i, t) { nextBlink[i] = t; },
     expr(i) { return Array.from(exw.subarray(i * 4, i * 4 + 4)); },
@@ -516,7 +527,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const ajouter = (i: number, pf: number, lvl: number, src: Float32Array, off: number, trame: number) => {
         const m = meshes[pf][lvl], k = m.im.count++; corpsN[i]++;
         m.data.set(src.subarray(off, off + NB * 12), k * ROW); m.data[k * ROW + NB * 12] = 0; m.fondu.array[k] = trame;
-        if (m.bas && genre[i] === GENRE_PROMENEUR) { const h = haut(i), b = bas(i), v = m.vari!, q = variante(i, v, m.joueur) * 4;
+        if (m.bas && genre[i] === GENRE_PROMENEUR) { const h = hautPlace(pl[i], m.joueur), b = basPlace(pl[i]), v = m.vari!, q = variante(pl[i], v, m.joueur) * 4;
           m.shirt.setXYZ(k, HAUTS[h], HAUTS[h + 1], HAUTS[h + 2]); m.bas.setXYZ(k, BAS[b], BAS[b + 1], BAS[b + 2]); m.chev!.setXYZW(k, v[q], v[q + 1], v[q + 2], v[q + 3]); m.motif!.setW(k, motifDe(grainePromeneur(i))); }
         else if (m.bas && tenRang[i] >= 0) { const o = i * 12; m.motif!.setW(k, motifDe(graineTenue(ten, o))); m.shirt.setXYZ(k, ten[o], ten[o + 1], ten[o + 2]); m.bas.setXYZ(k, ten[o + 3], ten[o + 4], ten[o + 5]); m.chev!.setXYZW(k, ten[o + 6], ten[o + 7], ten[o + 8], ten[o + 9]); }
         else { m.shirt.setXYZ(k, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
@@ -564,7 +575,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     enFondu() { return fondu && fondu.pret ? { i: fondu.i, k: Math.max(0, (lastT[fondu.i] - fondu.t0) / FONDU_S) } : null; },
     proches(i = -1) { let poses = 0, att = 0; for (let j = 0; j < n; j++) if (vis[j]) { if (eff[j] >= PROFILE_COUNT) poses++; if (eff[j] !== cible(j)) att++; }
       const pr = i >= 0 && genre[i] === GENRE_PROMENEUR, nul = (t: Float32Array, j: number) => t[j] < 0 ? -1 : j / 3;
-      return { poses, attente: att, profil: i < 0 ? -1 : prof[i], foule: i >= 0 && tenRang[i] >= 0 ? [tenRang[i], ...ten.subarray(i * 12, i * 12 + 12)] : null, tenue: i < 0 || eff[i] < PROFILE_COUNT ? '' : `${eff[i] - PROFILE_COUNT}/${pr ? nul(HAUTS, haut(i)) : 'j'}/${pr ? nul(BAS, bas(i)) : -1}/${pr ? variante(i, meshes[eff[i]][0].vari!, meshes[eff[i]][0].joueur) : -1}` }; },
+      return { poses, attente: att, profil: i < 0 ? -1 : prof[i], foule: i >= 0 && tenRang[i] >= 0 ? [tenRang[i], ...ten.subarray(i * 12, i * 12 + 12)] : null, tenue: i < 0 || eff[i] < PROFILE_COUNT ? '' : `${eff[i] - PROFILE_COUNT}/${pr ? nul(HAUTS, hautPlace(pl[i], meshes[eff[i]][0].joueur)) : 'j'}/${pr ? nul(BAS, basPlace(pl[i])) : -1}/${pr ? variante(pl[i], meshes[eff[i]][0].vari!, meshes[eff[i]][0].joueur) : -1}` }; },
     modele(mod, cartes, rang, total, joueurs, variantes, tout) {
       cartesFoule.set(rang, { k: cartes, t0: tout ? -Infinity : performance.now() }); texturerFoules();
       const vari = new Float32Array(variantes.length * 4), cv = new THREE.Color();
@@ -589,6 +600,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         });
         return { im: ims[0], bones, data, shirt, ex: null, plus: ims.slice(1), bas, chev, motif: shirt, vari, fondu, paire: doubler(...ims), joueur: joueurs.length > 0 };
       }));
+      for (const k of couches) k.preparer?.(pf);
       nbModeles = total; parRang[rang] = pf;
       for (const p of joueurs) remplJ[p] = pf;
       // `tout` (personne ne regarde : avant le départ, ou page sans boucle) : échange fait ici même, pour que la pose de la prochaine

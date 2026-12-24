@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T171 (24 déc., branche `t171-personnes`) : personnes, lot 1 du backlog. Corps à plat ventre relâché (B326), corps sur le dos dans son emprise (B332), sosies parmi les promeneurs et au camion à crêpes (B181). Relu, `--fast` seulement, aucun test de rendu (`proches` recommandé par la revue, non lancé), pas vu sur un iPhone ; B402 et B403 restent ; B26 continue en T176.
 - T173 (24 déc.) : gestes et sons, lot 1 du backlog (B292, B293, B298, B322, B313, B327) : sons atténués par la distance, pas de la foule proche, selfie de face, crêpe passée main à main, coups dans le dos. Relu deux fois, `--fast` seulement, aucun test de rendu, sons jamais entendus, pas sur iPhone. B406 et B407 restent.
 - T172 (24 déc., branche `t172-place`) : place, lot 1 du backlog. Figures des fontaines en bronze patiné mat (B307, elles lisent plus près de la terre cuite que du métal), ombres cuites des mâts, des paquets et des voitures garées (B306, B363), ville lointaine plus pâle et sols bleus la nuit (B282, B296). B245 reste. Relu, `--fast` seulement, pas de test de rendu, pas sur iPhone.
 - T175 (24 déc.) : `docs.mjs`, `check.mjs`, `regression.mjs` et les agents partent de `origin/main` ; la branche d'intégration supprimée ne fait plus échouer la CI.
@@ -143,6 +144,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 - T34 — No stutter in the first seconds: warm-up of every program, texture and buffer, pixel ratio calibrated behind the start screen, shadow cut without relink (done, merged 19 Dec, full check 33/33)
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
+- 24 Dec — builder-visual — T171 reviewed and ready to merge from `t171-personnes`: `--fast` only, no rendering test (`proches` recommended by the reviewer, not run), not on an iPhone; B402 and B403 remain; B26 continues as T176.
 - 24 Dec — orchestrator — T173 reviewed twice and ready to merge from `t173-gestes-sons`: `--fast` only, no rendering test; sounds never heard, not on an iPhone; B406 and B407 remain.
 - 24 Dec — builder-visual — T172 reviewed and ready to merge from `t172-place`: tests added for B296 and B363, docs fixed; `--fast` only, no rendering test, not seen on an iPhone; B245 stays in the backlog.
 - 24 Dec — builder-visual — T172 handed to review on `t172-place`: B307, B306, B363, B282, B296 done with `--fast` only (no rendering test, no frame time); B245 left in the backlog.
@@ -248,6 +250,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T171 | **People, backlog lot 1** (owner, 24 Dec: "continue to do all the backlog"): B26 closed fists, B326 prone pose, B332 lying body off its footprint, B181 look-alikes | done | builder-visual | branch `t171-personnes`. Done: B326, B332, B181 (`sosies.ts`, `ventre.ts`; `sosies.test.ts`, `ventre.test.ts`, `chute-avant.test.ts`). B26 not done (T176). Reviewed, `--fast` only, no rendering test (`proches` recommended, not run), not on an iPhone. B402, B403 remain |
 | T173 | **Gestures and sounds, backlog lot 1** (owner, 24 Dec: "continue to do all the backlog"): B292, B293, B298, B322, B313, B327 | done | builder-gameplay | branch `t173-gestes-sons`. Reviewed twice; `--fast` only, no rendering test; sounds never heard, not on an iPhone. B406 and B407 remain | 
 | T172 | **Square, backlog lot 1** (owner, 24 Dec: "continue to do all the backlog"): B307, B306, B363, B282, B296 | done | builder-visual | branch `t172-place`. Matte patinated bronze figures (they read closer to clay than metal); baked shadows of masts, stacks and parked cars; far stone paler, far ground blue at night. Draw calls equal, page +1,682 bytes. B245 stays in the backlog. Reviewed; `--fast` only, no rendering test, not seen on an iPhone. |
 | T132 | **Combined lot of the night of 23 Dec.** One branch for one PR: T110 to T119, T122 to T126, T128, T129 (rows in `PLAN-archive.md`), real merge commits | done | builder-gameplay | Branch `lots-nuit-23dec`. Every hand-made resolution re-read, lost doc sentences restored, T117 back in, bench at five views without the night, wreck wheel stops before people and walls (T126 × T117), digests recorded once for the four lots that move them. Left out: T120, T121, T127, T130, `claude/explosion-voitures`. Departure view at night: 143 draw calls, over the 140 of `nuit.mjs` (B331). No rendering test, frame time not measured, nothing on an iPhone. PROGRESS, T132; B330. |
@@ -352,6 +355,9 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B326 (T171, 24 Dec.) : Lying face down the body relaxes on the ground, mirrored for one person in two; the legs stay the clip's (B402).
+- B181 (T171, 24 Dec.) : Each pedestrian has a wardrobe place fitted on who meets whom; no same body twice between the crêpe vendor and the queue.
+- B332 (T171, 24 Dec.) : A body thrown onto its back turns to the simulated heading while falling and lies in its footprint.
 - B292 (T173, 24 Dec.) : Sounds of punch, kick, takedown between others fade with distance (to silence at 25 m).
 - B293 (T173, 24 Dec.) : Ambient walkers within 12 m have footsteps, in the two existing voices for others.
 - B298 (T173, 24 Dec.) : A step ending on a prop centre leaves it on the side it came from.
