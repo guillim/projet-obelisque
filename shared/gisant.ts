@@ -9,6 +9,11 @@ import type { Ped } from './peds';
 /** Trois cercles de rayon CORPS_R le long du corps (m depuis la racine, le long du cap : tête vers −cap sur le dos). */
 export const AXE = [-0.55, 0.05, 0.65];
 export const CORPS_R = 0.27;
+/** Contre le décor, les cercles suivent le corps dessiné : la tête de la personne couchée est à 0,78 m de la racine (chute-avant.test.ts),
+ *  plus loin que le dernier cercle d'AXE, gardé tel quel contre les voitures. */
+const LONG = [-0.66, -0.3, 0.05, 0.65];
+/** Ce que la pierre dessinée déborde de son emprise : le socle des balustrades fait 0,9 m de large (decor/monuments.ts), la boîte 0,6 m. */
+const debord = (s: StaticShape) => s.tag === 'balustrade' ? 0.15 : 0;
 /** Correction la plus grande par pas (m) : le corps glisse dehors, il ne saute pas. */
 const PAS_MAX = 0.1;
 /** Sans place pour reculer, le corps pivote au plus de tant (rad/s) pour se ranger le long de l'obstacle. */
@@ -47,12 +52,12 @@ function sonde(x: number, y: number, ax: number, ay: number, props: Prop[] | und
   pire.pen = 0;
   for (const s of STATICS) {
     const hw = s.kind === 'circle' ? s.r : halfX(s), hh = s.kind === 'circle' ? s.r : halfY(s);
-    if (Math.abs(x - s.x) > hw + 1 || Math.abs(y - s.y) > hh + 1) continue;
-    for (const a of AXE) cercle(s, s.kind === 'circle' ? s.r : 0, x, y, ax * a, ay * a);
+    if (Math.abs(x - s.x) > hw + 1.2 || Math.abs(y - s.y) > hh + 1.2) continue;
+    for (const a of LONG) cercle(s, debord(s) + (s.kind === 'circle' ? s.r : 0), x, y, ax * a, ay * a);
   }
   if (props) for (const p of props) {
-    if (p.down || Math.abs(x - p.x) > p.l + p.r + 1 || Math.abs(y - p.y) > p.l + p.r + 1) continue;
-    for (const a of AXE) cercle(p, p.r, x, y, ax * a, ay * a);
+    if (p.down || Math.abs(x - p.x) > p.l + p.r + 1.2 || Math.abs(y - p.y) > p.l + p.r + 1.2) continue;
+    for (const a of LONG) cercle(p, p.r, x, y, ax * a, ay * a);
   }
   return pire.pen;
 }

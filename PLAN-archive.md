@@ -147,6 +147,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 - T34 — No stutter in the first seconds: warm-up of every program, texture and buffer, pixel ratio calibrated behind the start screen, shadow cut without relink (done, merged 19 Dec, full check 33/33)
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
+- 24 Dec — builder-gameplay — T178 handed to review on `t178-collisions`: B245, B410, B257, B340, B342, B324, B330 done, `--fast` only, no rendering test.
 - 24 Dec — builder-gameplay — T170 reviewed twice and ready for `main` (`t170-pr18`, single-commit copy `t170-fusion`): last pass gives the far city its Christmas tint, tests the crowd removal through the door and the walkers' full width, keeps friends out of the firing lane; B400 and B401 closed; `--fast` only.
 - 24 Dec — builder-visual — T171 reviewed and ready to merge from `t171-personnes`: `--fast` only, no rendering test (`proches` recommended by the reviewer, not run), not on an iPhone; B402 and B403 remain; B26 continues as T176.
 - 24 Dec — orchestrator — T173 reviewed twice and ready to merge from `t173-gestes-sons`: `--fast` only, no rendering test; sounds never heard, not on an iPhone; B406 and B407 remain.
@@ -359,6 +360,13 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B245 (T178, 24 Dec.) : bus shelter moved, a walker passes along the balustrade.
+- B410 (T178, 24 Dec.) : the lying body has a length against scenery and furniture (`shared/gisant.ts`).
+- B257 (T178, 24 Dec.) : scenery wins over a car pushing someone.
+- B340 (T178, 24 Dec.) : night strolling targets avoid cube and pieces, the friend climbs the stair.
+- B342 (T178, 24 Dec.) : festival pieces are in `SOLIDS` at night.
+- B324 (T178, 24 Dec.) : one stroll counter per simulation.
+- B330 (T178, 24 Dec.) : fixed bounds instead of a second chaotic run.
 - B400 (T170, 24 déc.) : (done in T170: `horsCouloir`, `noel-foule.test.ts`) A test that nobody enters the firing lane of the Christmas world.
 - B401 (T174, 24 déc.) : (done in T174: memory read with `ps`) `lien.test.mjs` read `/proc`, so the quick check was red on a Mac.
 - B326 (T171, 24 Dec.) : Lying face down the body relaxes on the ground, mirrored for one person in two; the legs stay the clip's (B402).

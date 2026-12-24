@@ -4301,3 +4301,13 @@ Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites
 - **Second choc au sol** : le corps posé ne rejoint le nouveau cap qu'à 1 rad/s (`TOUR_SOL`), pire 1,24 rad/s mesuré avec l'horloge décalée (12,4 avec `TOUR`, essai vu en échec). Essai abandonné : garder le cap dans la simulation (`coteChute`) ; `contacts.test.ts` échouait (promeneur poussé par une voiture emporté de 13,4 et 15,2 m au lieu de 13 au plus).
 - **Mesure des corps au chargement** (`Couche.preparer`), sommets rangés par os en une passe : 0,49 à 0,59 ms par corps du paquet (node, Mac) ; la revue avait mesuré 6,5 à 9,4 ms en plein jeu.
 - **Planches** : `planches/T171/fin/homme.jpg`, `femme.jpg` (comptoir et file au départ, paquet chargé). Aucun test de rendu, temps d'image non mesuré, pas vu sur un iPhone.
+
+## T178 — promeneurs et collisions, lot 1 du backlog (24 déc., branche `t178-collisions`)
+
+- B324 : compteur de flânerie par simulation (`WeakMap` sur le tableau des promeneurs). B330 : `grimpe.test.ts`, bornes fixes (12 graines mesurées : coincés 0, loin 0 à 2 ; borne 3).
+- B410 : `shared/gisant.ts`. Deux pièges vus en regardant : la tête dessinée est à 0,78 m de la racine (le cercle de 0,55 m laissait la tête dans la pierre) et le socle dessiné des balustrades fait 0,9 m de large pour une boîte de 0,6 m. `glisse` (contacts.ts) refuse d'enfoncer la longueur : la voiture freine contre le corps retenu.
+- B257 : `stepWalker` rejoue le décor après les voitures. B245 : marge de 0,95 m du mobilier aux balustrades, seul l'abri bouge (-27,71 ; 118,29). B340 : `barreLaNuit`, `parLEscalier`. B342 : `poserFestival`.
+- Essais : `t178.test.ts` ; vus en échec sur l'ancien code pour B324, B410, B257, B245 et B340 (cibles) ; l'ami au cube et le ballon ont leur témoin mais n'ont pas été rejoués sur l'ancien code. `contacts.test.ts` : la poussée ignore la distance quand le corps atteint le chantier (15,4 m au lieu de 12,6, corps retenu plus tôt) ; `but.test.ts` : essais décalés exprès.
+- `sosies.test.ts` : inchangé et vert, table non refaite.
+- Coût node (Mac, médiane de 7) : 36 debout 14,5 → 15,3 µs par pas ; 36 couchés à la fois 7 → 129 µs. Page 3 279 027 → 3 282 085 octets (+3 058).
+- Vu en jeu (puce du Mac, page en fichier, balustrade nord, de jour) : `planches/T178/b410-balustrade-camera-de-jeu-avant-apres.jpg` et `-de-cote-`. Non vu : mur, voiture, mobilier, joueur, cube de nuit, ballon. Aucun test de rendu, rien sur iPhone, temps d'image non mesuré.

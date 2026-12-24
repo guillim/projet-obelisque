@@ -30,11 +30,12 @@ describe('B324 : une simulation ne dépend pas des précédentes', () => {
 });
 
 // Les points du corps dessiné couché : tête (dernier cercle, côté tête), poitrine, jambes ; le long du cap, signe selon le côté de chute
-const corpsPts = (p: Ped): [number, number][] => [-0.55, -0.3, 0.05, 0.65].map(a => {
+const corpsPts = (p: Ped): [number, number][] => [-0.78, -0.3, 0.05, 0.65].map(a => {
   const k = Math.sin(p.tilt) * (p.av ? -1 : 1) * a; return [p.st.x + Math.cos(p.st.h) * k, p.st.y + Math.sin(p.st.h) * k];
 });
-// De combien la tête ou la poitrine (rayon 0,2 m) entrent dans un solide fixe
-const dedans = (p: Ped) => Math.max(...corpsPts(p).slice(0, 2).map(([x, y]) => Math.max(...STATICS.map(o => 0.2 - staticGap(o, x, y)))));
+// De combien la tête (rayon 0,12 m, à 0,78 m de la racine) ou la poitrine (0,2 m) entrent dans un solide fixe tel qu'il est dessiné
+// (le socle d'une balustrade déborde de 0,15 m de sa boîte)
+const dedans = (p: Ped) => Math.max(...corpsPts(p).slice(0, 2).map(([x, y], k) => Math.max(...STATICS.map(o => (k ? 0.2 : 0.12) + (o.tag === 'balustrade' ? 0.15 : 0) - staticGap(o, x, y)))));
 // une balustrade est-ouest, et une nord-sud, chacune frappée de ses deux côtés, de biais, à plusieurs vitesses, sur le dos et à plat ventre
 const EO = BALUSTRADES.find(([, , hw, hh]) => hh === 0.3 && hw > 5)!, NS = BALUSTRADES.find(([, , hw, hh]) => hw === 0.3 && hh > 5)!;
 type Coup = { x: number; y: number; vx: number; vy: number; h: number; face: [number, number]; b: readonly number[] };
@@ -85,7 +86,7 @@ describe('B410 : un corps projeté ne finit ni la tête ni la poitrine dans un s
     for (const v of [2, 4, 7]) for (const dos of [false, true]) {
       const p = makeBody(makeWalker(40.8, 20, dos ? 0 : Math.PI)); knockPed(p, v, 0);
       for (let n = 0; n < 2.5 / DT; n++) stepPeds([p], [], DT, [{ dx: 0, dy: 0, speed: 0 }], [barriere]);
-      for (const [x] of corpsPts(p)) expect(x, `v ${v} dos ${dos}`).toBeLessThan(42 - 0.1 - 0.15);
+      for (const [x] of corpsPts(p)) expect(x, `v ${v} dos ${dos}`).toBeLessThan(42 - 0.1 - 0.12);
     }
     // plaqué dos à la balustrade, à 0,5 m : la tête part vers elle
     const p = makeBody(makeWalker(EO[0], EO[1] + 0.8, Math.PI / 2)); takeDownPed(p, 0, -1);

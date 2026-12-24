@@ -123,10 +123,12 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // T121 (réuni avec T120) : les trois graines relevées exprès, sur 100 s au lieu de 70, une fois tout le reste vert, les mêmes sur deux passes. Les voitures
 // automatiques suivent d'autres files (rue Royale, pont, Champs-Élysées) : les promeneurs qui traversent ou s'écartent bougent dès la première empreinte.
 // T173 (B313) : graines 0 et 2 refaites exprès, le client de la crêpe reste PRENDRE s au comptoir avant de repartir.
+// T178 (24 déc.) : relevées exprès, deux lancers identiques, pour le corps allongé qui a une longueur (B410), le décor qui l'emporte sur
+// une voiture (B257) et l'abri de bus déplacé (B245). Le compteur de flânerie par simulation (B324) ne les change pas.
 const S = 100, GOLD: Record<number, string[]> = {
-  0: ['d82f469c', 'e5a222f1', '7e5f5df1', '35d34523', 'ee4005be', '20122dc6', '910566bf', '05417cc2', 'fa147d58', 'bb0093aa'],
-  1: ['6241603d', 'd769287d', '4c8d7193', 'a90fcd1b', '8270955b', '911086b1', '60ddc4a7', 'd62bfbc7', '4362e81b', 'e8ea63ac'],
-  2: ['67e73dcd', 'c44debd6', '2aa569c5', '7d212b1c', 'b3726947', '91607930', 'b8b60dcd', 'f67adb96', 'b6314d27', '17733627'],
+  0: ['315e9eab', 'c9651c28', '33953d96', '5c63a556', '7efc2e06', '70f30093', 'ff9fbeb6', 'deeffb2f', '7b3f5e8e', '8616bce2'],
+  1: ['61801a71', '65e07290', '26f17ae1', '0e0d0c1e', 'aaa0a7de', 'eb32cd62', 'f9ddc299', '0ccfdb7e', '61c8ccd6', '03a87800'],
+  2: ['ecadffc0', 'e262e901', '7d1362df', '11c9e933', '52ee563d', '0065c9b8', 'd625f21c', 'd76fa3e5', '389edf7e', '1263528a'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {
