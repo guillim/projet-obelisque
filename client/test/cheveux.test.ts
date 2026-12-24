@@ -55,7 +55,7 @@ describe('T100 — cheveux et oreilles des personnes du paquet', () => {
     const plafond = (v: string) => `${v}.rgb * min( pow( lumT * uChev.x, uChev.y ), 0.94 / max( max( ${v}.r, ${v}.g ), max( ${v}.b, 0.05 ) ) )`;
     expect(sh.fragmentShader).toContain(plafond('vChev'));
     const f = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
-    crowdMat(os, [0.2, 0.2, 0.2], scene).onBeforeCompile(f as never, null as never);
+    crowdMat(os, [0.2, 0.2, 0.2], scene, new THREE.Vector2(0.2, 1.4), new THREE.Vector3(0.2, 0.4, 0.1)).onBeforeCompile(f as never, null as never);
     expect(f.vertexShader).toContain(plafond('aChev')); expect(f.fragmentShader).toContain(plafond('vChevF'));
     // plus aucun plafond canal par canal sur une teinte de cheveux
     for (const s of [sh.fragmentShader, f.vertexShader, f.fragmentShader]) expect(s).not.toMatch(/uChev\.y \) \* \w+\.rgb, vec3\( 0\.94 \)/);
