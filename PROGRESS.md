@@ -4165,6 +4165,15 @@ Mesures sur la machine à 4 cœurs, rien d'autre en marche sauf mention.
 - **B313** : `preneur`, `makeMorsures`, `crepeCachee` ; vérifié image par image à 60 et 120 Hz (`crepe-tenue.test.ts`), non regardé à l'écran.
 - **B327** : `dansLeDos` (60° autour du cap) : la cible ne se retourne plus ; un essai de `sim.test.ts` part désormais de côté. Les empreintes de `comportements.test.ts` n'ont pas changé.
 - Page : 3 123 632 o contre 3 119 478 o pour `origin/main` (+4 154 o). Aucun appel de dessin ajouté (crêpes dans le maillage existant).
+Seconde passe (retours de relecture), un commit par point :
+
+- Selfie au volant : `cameraSelfie` n'est appelée qu'à pied, la vue restait figée et rejouait à la sortie (2 m devant le visage, retour en 14 images) ; `oublierSelfie` à chaque image au volant. Le ballon, le passage et la prise au sol passent par la branche à pied, donc par la coupure. `selfie-colle.test.ts` joue `jeu/selfie.ts` pour de vrai (11 coupures).
+- Dos à un monument : saut au premier point d'où tout est libre, court chemin, saut au retour. Sonde (844 × 390, dos à l'obélisque à 8 m) : un saut de 5,5 m à l'aller et au retour, 0,60 m au plus par image à 60 Hz entre les deux ; le premier essai tournait par le long chemin (0,76 m), corrigé.
+- Crêpe : passage de 0,5 s et client qui attend autant ; sans l'attente il partait dos tourné et la crêpe le suivait en l'air. Empreintes refaites : graine 0 à partir de 30 s, graine 2 de 50 s, graine 1 inchangée.
+- Riposte : `viser` dans `jeu/coups.ts`, 3,5 m au plus pour se retourner.
+- `voirFoule` sans son filtre de 12 m (`guet.voir` coupe déjà) ; `deLoin` rendu à 1 fait maintenant échouer 2 essais.
+- Regardés : planches `selfie-dos-obelisque-8m.jpg` et `crepe-remise.jpg`. Non regardés : cube de la nuit, riposte, selfie après une voiture (vitest seulement). Aucun test de rendu lancé.
+
 ## T175 — Branche d'intégration supprimée (24 déc. 2026, clôt B272)
 
 - `origin/claude/great-faraday-lhth7x` remplacée par `origin/main` : `docs.mjs`, `check.mjs` (`--impact`), `regression.mjs`, `docs/domaines/`, les agents. `checker-merger` passe par une pull request (CLAUDE.md §9).
