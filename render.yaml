@@ -1,0 +1,21 @@
+# T156 : le serveur multijoueur seul, sur l'offre gratuite de Render (la page reste sur GitHub Pages). Aucun secret ici : le dépôt
+# est public. Détails et limites : docs/domaines/reseau.md et livraison.md.
+services:
+  - type: web
+    name: projet-obelisque
+    runtime: node
+    plan: free
+    region: frankfurt
+    # pas de rootDir : la construction a besoin de shared/
+    buildCommand: cd server && npm ci --include=dev && npm run build
+    startCommand: node server/dist/server.mjs
+    healthCheckPath: /health
+    # un déploiement seulement quand le serveur ou les règles partagées changent, et après les vérifications de GitHub
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - server/**
+        - shared/**
+    envVars:
+      - key: NODE_VERSION
+        value: "22"

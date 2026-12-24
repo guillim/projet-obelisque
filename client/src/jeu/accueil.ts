@@ -3,27 +3,36 @@ import { begin, calib, setLast } from './boucle';
 import { cleanName, nameFault, PSEUDO_MAX, PSEUDO_MIN, suggestName } from '@shared/names';
 import { initInput } from '../input';
 import { muteAudio, unlockAudio } from '../audio';
-import { connect, disconnect, net, serveurPossible } from '../net';
+import { connect, DELAIS, disconnect, net, patience, reveiller, serveurPossible, type Refus } from '../net';
 import { canvas, el, me, myProfile, startEl } from './monde';
 
 const pseudoEl = el('pseudo') as HTMLInputElement, pseudoMsg = el('pseudoMsg'), lienMsg = el('lienMsg');
 export const helloMsg = () => ({ name: me.name, color: me.color, pf: myProfile });
-const JOIN_WAIT = 5000;                  // ms : sans réponse d'un serveur au bout de ce délai, on le dit et on propose le solo
-let joinPoll = 0, joinTo = 0;
-function setStep(s: 'accueil' | 'pseudo' | 'lien'): void { startEl.dataset.step = s; startEl.classList.remove('echec'); if (s !== 'pseudo') pseudoEl.blur(); fitStart(); }
-function joinStop(): void { clearInterval(joinPoll); clearTimeout(joinTo); joinPoll = joinTo = 0; }
+// Pourquoi on n'entre pas : le serveur refuse, ou rien ne répond
+const ECHEC = {
+  complet: 'Le serveur est complet. Réessaie dans quelques minutes, ou joue en solo.',
+  recharge: 'Le jeu a changé : recharge la page pour jouer à plusieurs.',
+  ancien: 'Le serveur n\'est pas encore à jour. Réessaie dans quelques minutes, ou joue en solo.',
+  absent: 'Aucun serveur ne répond : le jeu à plusieurs n\'est pas disponible ici pour le moment. Tu peux jouer en solo.',
+};
+let joinPoll = 0, joinTo = 0, reveil = 0;
+function setStep(s: 'accueil' | 'pseudo' | 'lien'): void { startEl.dataset.step = s; startEl.classList.remove('echec', 'attente'); if (s !== 'pseudo') pseudoEl.blur(); fitStart(); }
+function joinStop(): void { clearInterval(joinPoll); clearTimeout(joinTo); clearTimeout(reveil); joinPoll = joinTo = 0; }
 // SE CONNECTER, pseudo validé : on attend la réponse du serveur sur l'écran d'accueil ; la partie ne commence qu'une fois accueilli.
 function join(name: string): void {
   joinStop(); me.name = name;
   try { localStorage.setItem('obelisque.name', name); } catch { /* ignoré */ }
   setStep('lien'); lienMsg.textContent = 'Connexion…';
-  const failed = () => {
+  const failed = (r: Refus = 'absent') => {
     if (!joinPoll) return;
-    joinStop(); disconnect(); startEl.classList.add('echec');
-    lienMsg.textContent = 'Aucun serveur ne répond : le jeu à plusieurs n\'est pas disponible ici pour le moment. Tu peux jouer en solo.';
+    joinStop(); disconnect(); startEl.classList.remove('attente'); startEl.classList.add('echec');
+    lienMsg.textContent = ECHEC[r];
   };
   joinPoll = window.setInterval(() => { if (net.online) { joinStop(); begin(name); } }, 50);
-  joinTo = window.setTimeout(failed, JOIN_WAIT);
+  const attente = patience(location.hostname);
+  joinTo = window.setTimeout(failed, attente);
+  // un serveur endormi met environ une minute à répondre : on le dit, et le solo reste à portée
+  if (attente > DELAIS.reveil) reveil = window.setTimeout(() => { startEl.classList.add('attente'); lienMsg.textContent = 'Le serveur se réveille, environ une minute…'; }, DELAIS.reveil);
   connect(helloMsg, failed);
 }
 // Clavier d'iOS en paysage : il couvre à peu près la moitié basse de l'écran. L'étape du pseudo est toujours posée en haut de l'écran (CSS), que le
@@ -55,6 +64,7 @@ initInput();
   pseudoEl.value = saved ?? ''; suggest();
 }
 el('go').addEventListener('click', () => { unlockAudio(); begin(null); });
+reveiller(location.hostname);                // T156 : le serveur public dort après 15 min sans personne
 // T131 : la page arrive avec le bouton désactivé ; il ne s'allume que là où un serveur peut répondre.
 const seConnecter = el('connect') as HTMLButtonElement;
 if (serveurPossible(location.protocol, location.hostname)) { seConnecter.disabled = false; seConnecter.querySelector('small')!.textContent = 'avec d\'autres joueurs'; }

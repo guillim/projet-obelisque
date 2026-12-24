@@ -34,6 +34,18 @@ export function hud(now: number): void {
   if (mode === 'car') kmh.textContent = String(Math.round(Math.hypot(cars[driving].s.vx, cars[driving].s.vy) * 3.6));
 }
 
+// T156 : la liaison tombe ou revient pendant la partie ; une ligne courte, puis elle s'efface
+const AVIS = {
+  perdu: 'Connexion perdue : tu continues seul…', retrouve: 'Te revoilà avec les autres.', abandon: 'Serveur introuvable : tu joues en solo.',
+  complet: 'Serveur complet : tu joues en solo.', recharge: 'Le jeu a changé : recharge la page pour jouer à plusieurs.',
+  ancien: 'Serveur pas encore à jour : tu joues en solo.', absent: 'Immobile depuis 10 minutes : retour en solo.',
+};
+let avisTo = 0;
+net.onAvis = a => {
+  const e = el('avis'); e.textContent = AVIS[a]; e.classList.add('on');
+  clearTimeout(avisTo); avisTo = window.setTimeout(() => e.classList.remove('on'), 8000);
+};
+
 net.onChange = () => {
   const n = net.roster.size;
   netState.textContent = net.online ? (n > 1 ? `${n} joueurs` : 'en ligne, seul pour l\'instant') : 'solo';

@@ -1,13 +1,14 @@
-// Serveur du Projet Obélisque : sert la page du jeu et relaie les états entre joueurs (WebSocket sur /ws).
-import http from 'node:http';
-import fs from 'node:fs';
-import path from 'node:path';
-import { WebSocketServer, type WebSocket } from 'ws';
+// Serveur du Projet Obélisque : relaie les états entre joueurs (WebSocket sur /ws). En local il sert aussi la page ; sur Render (T156),
+// non : `/` renvoie à la page GitHub Pages. Les limites d'un serveur seul sur internet sont dans garde.ts.
+import type { WebSocket } from 'ws';
 import { PARKED, WORLD } from '../shared/world';
 import { batte, BATTE_CD_NET, BATTE_R_NET, carrosserie, CAISSE_L, CAISSE_l, FIXE, ROULE, heurte, MOBILIER, OBST_CD, VOITURE } from '../shared/dommages';
 import { BOOM_CD, BOOM_CD_NET, BOOM_HOLD, BOOM_RAFALE, BOOM_VOLANT, boomDoublon, CHOC_FORT_V, CHOC_HOLD, estHS, gravite, suitDegats, type Degats } from '../shared/explosion';
 import { AUCUN, H_PIEDS_MAX, lireGrimpe, makeGrimpe, msgGrimpe } from '../shared/escalade';
-import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, pickSpare, SEND_HZ, ST_FRAIS_MS } from '../shared/proto';
+import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, pickSpare, PROTO, SEND_HZ, ST_FRAIS_MS } from '../shared/proto';
+import { ACTES, BOUGE_M, LIMITES } from './garde';
+import { serveurHttp } from './page';
+import { ouvrirPrises } from './prises';
 import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, type AiCar } from '../shared/traffic';
 import { emoteAllowed, emoteId } from '../shared/emote';
 import { nameOr } from '../shared/names';
@@ -21,10 +22,8 @@ import { variant, versSol } from '../shared/coups';
 import { BAL_PED_CD, BAL_REACH_Z, BAL_RESPAWN, BALLOON_SPOTS } from '../shared/balloon';
 
 const PORT = Number(process.env.PORT ?? 2567);
-const DIST = process.env.CLIENT_DIST ?? path.resolve(process.cwd(), '../client/dist');
-const THREE_DIR = process.env.THREE_DIR ?? '';
 
-interface Player { id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; fy: number; bh: number; balCd: number; balT: number; grCd: number; hitCd: number; boomCd: number; batCd: number; batG: number; vol: number; vx: number; vy: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; guardCd: number; kickCd: number; stagT: number; emo: { last: number }; duoTo: number; duoT0: number; duoPe: number; duoUntil: number; fr: Map<number, Friend>; hitBy: Map<number, HitMark>; hits: Map<number, number> }
+interface Player { room: Room; vu: number; actif: number; ax: number; ay: number; id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; fy: number; bh: number; balCd: number; balT: number; grCd: number; hitCd: number; boomCd: number; batCd: number; batG: number; vol: number; vx: number; vy: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; guardCd: number; kickCd: number; stagT: number; emo: { last: number }; duoTo: number; duoT0: number; duoPe: number; duoUntil: number; fr: Map<number, Friend>; hitBy: Map<number, HitMark>; hits: Map<number, number> }
 // T22 : un ami (promeneur i) de ce joueur, d'après le relais du câlin (npc k 5) : dernière position relayée (st.fp), ses délais à lui (s), comme tout attaquant
 interface Friend { x: number; y: number; ms: number; pcd: number; kcd: number; takeCd: number; safe: number; on: number; onT: number }
 // Qui a frappé ce joueur (id → instant en ms, et s'il l'avait provoqué : lui-même avait frappé l'agresseur dans les FRIEND_PROVOKED s)
@@ -36,22 +35,24 @@ interface Room { id: number; players: Map<number, Player>; cars: Car[]; ai: AiCa
 
 const rooms: Room[] = [];
 let nextId = 1, nextRoom = 1;
-const stats = { bytesOut: 0, msgsIn: 0 };
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const num = (v: unknown, lo: number, hi: number, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
 
 const noBalloons = () => ({ bal: BALLOON_SPOTS.map(() => 0), balBy: BALLOON_SPOTS.map(() => 0), pedBal: 0 });
 const balState = (room: Room, now: number) => ({ t: 'bals', l: room.bal.map(t => Math.max(0, Math.round((t - now) / 100) / 10)) });
-function pickRoom(): Room {
+/** Une salle avec une place, ou une neuve ; rien si le serveur est plein (salles ou joueurs). */
+function pickRoom(): Room | undefined {
+  if (rooms.reduce((n, r) => n + r.players.size, 0) >= LIMITES.joueurs) return;
   let room = rooms.find(r => r.players.size < MAX_PLAYERS);
+  if (!room && rooms.length >= LIMITES.salles) return;
   if (!room) { room = { id: nextRoom++, players: new Map(), cars: CAR_SLOTS.map(([x, y, h]) => ({ x, y, h, owner: -1, src: -1 })), ai: makeTraffic(AI_CARS), it: -1, tagCd: 0, prevIt: -1, noBack: 0, down: new Map(), deg: new Map(), boomFin: new Map(), obstFin: new Map(), ...noBalloons() }; rooms.push(room); }
   return room;
 }
-function send(p: Player, o: unknown): void { if (p.ws.readyState === 1) { const s = JSON.stringify(o); stats.bytesOut += s.length; p.ws.send(s); } }
+function send(p: Player, o: unknown): void { if (p.ws.readyState === 1) p.ws.send(JSON.stringify(o)); }
 function broadcast(room: Room, o: unknown): void {
   const s = JSON.stringify(o);
-  for (const p of room.players.values()) if (p.ws.readyState === 1) { stats.bytesOut += s.length; p.ws.send(s); }
+  for (const p of room.players.values()) if (p.ws.readyState === 1) p.ws.send(s);
 }
 const roster = (room: Room) => ({ t: 'roster', l: [...room.players.values()].filter(p => p.ready).map(p => [p.id, p.name, p.color, p.pf]) });
 const board = (room: Room) => ({ t: 'board', l: [...room.players.values()].filter(p => p.best !== null).sort((a, b) => a.best! - b.best!).slice(0, 5).map(p => [p.name, r2(p.best!)]) });
@@ -80,17 +81,14 @@ function ejecte(room: Room, i: number): void {
   const c = room.cars[i]; if (!c || c.owner === -1) return;
   const q = room.players.get(c.owner); c.owner = -1; if (q) { q.car = -1; q.m = 0; }
 }
-function onMessage(room: Room, p: Player, raw: string): void {
-  if (raw.length > 2000) return;
-  let msg: Record<string, unknown>;
-  try { msg = JSON.parse(raw); } catch { return; }
-  stats.msgsIn++;
+function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
+  if (ACTES.has(msg.t as string)) p.actif = p.vu;
   switch (msg.t) {
     case 'hello': {
       p.name = nameOr(msg.name, p.id);   // T35 : pseudo tapé, nettoyé par cleanName (shared/names.ts, même règle que le client) ; refusé → un nom du générateur tiré du numéro
       p.color = num(msg.color, 0, 0xffffff, 0xe9b548) | 0; p.pf = num(msg.pf, 0, 9, 0) | 0;
       p.ready = true;
-      send(p, { t: 'welcome', id: p.id, room: room.id });
+      send(p, { t: 'welcome', v: PROTO, id: p.id, room: room.id });
       broadcast(room, roster(room)); send(p, board(room)); send(p, { t: 'tag', it: room.it });
       for (const [i, [dx, dy]] of room.down) send(p, { t: 'prop', i, dx, dy });
       send(p, { t: 'deg', l: [...room.deg.keys()].map(i => etat(room, i)), tout: 1 });   // voitures abîmées et épaves
@@ -102,7 +100,7 @@ function onMessage(room: Room, p: Player, raw: string): void {
       if (!p.ready || p.m !== 0 || !lireGrimpe(g, msg)) return;
       if (g.mv !== AUCUN) { if (now < p.grCd || Math.hypot(g.ex - p.x, g.ey - p.y) > 5) return; p.grCd = now + 200; }
       const s = JSON.stringify({ ...msgGrimpe(g), from: p.id });
-      for (const q of room.players.values()) if (q !== p && q.ready && q.ws.readyState === 1) { stats.bytesOut += s.length; q.ws.send(s); }
+      for (const q of room.players.values()) if (q !== p && q.ready && q.ws.readyState === 1) q.ws.send(s);
       break;
     }
     case 'st': {
@@ -113,6 +111,7 @@ function onMessage(room: Room, p: Player, raw: string): void {
       // Un saut isolé est ignoré ; s'il persiste (reprise après une coupure, par exemple), la nouvelle position est acceptée.
       if (p.lastMs && Math.hypot(x - p.x, y - p.y) > 80 * dt + 6 && ++p.jumps < 5) { p.lastMs = now; return; }
       p.jumps = 0;
+      if (Math.hypot(x - p.ax, y - p.ay) > BOUGE_M) { p.ax = x; p.ay = y; p.actif = now; }
       p.lastMs = now; p.x = x; p.y = y; p.h = num(msg.h, -1e4, 1e4); p.steer = num(msg.steer, -1.2, 1.2); p.tl = num(msg.tl, 0, 1.6); p.z = num(msg.z, 0, 8); p.cz = msg.m === 1 ? num(msg.cz, 0, 2 * LOOP.r + 1) : 0; p.cp = msg.m === 1 ? num(msg.cp, -7, 7) : 0; // sans ballon accordé récemment par le serveur, à pied on ne monte pas plus haut que les gestes d'escalade
       p.fy = num(msg.fy, 0, now - p.balT < VOL_MS ? 12 : H_PIEDS_MAX); p.bh = msg.bh === 1 ? 1 : 0;
       if (!p.bh && p.fy === 0) { const k = room.balBy.indexOf(p.id); if (k >= 0 && now > room.bal[k] - (BAL_RESPAWN - 2) * 1000) room.balBy[k] = 0; }   // posé : il ne tient plus de ballon
@@ -431,49 +430,6 @@ function tick(): void {
   }
 }
 
-const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
-const server = http.createServer((req, res) => {
-  const url = (req.url ?? '/').split('?')[0];
-  if (url === '/health') {
-    res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ ok: true, rooms: rooms.length, players: rooms.reduce((n, r) => n + r.players.size, 0), ...stats }));
-    return;
-  }
-  // Three.js servi depuis le paquet npm installé sur le serveur (variante légère du client).
-  if (THREE_DIR && /^\/vendor\/three\/(build|examples\/jsm)\/[\w./-]+\.js$/.test(url) && !url.includes('..')) {
-    fs.readFile(path.join(THREE_DIR, url.slice('/vendor/three/'.length)), (err, data) => {
-      if (err) { res.writeHead(404); res.end(); return; }
-      res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'public, max-age=31536000, immutable' }); res.end(data);
-    });
-    return;
-  }
-  const file = path.join(DIST, path.normalize(url === '/' ? '/index.html' : url));
-  if (!file.startsWith(DIST)) { res.writeHead(403); res.end(); return; }
-  fs.readFile(file, (err, data) => {
-    if (err) { res.writeHead(404); res.end('Introuvable'); return; }
-    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' });
-    res.end(data);
-  });
-});
-
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
-wss.on('connection', ws => {
-  const room = pickRoom();
-  const p: Player = { id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, fy: 0, bh: 0, balCd: 0, balT: -1e12, grCd: 0, hitCd: 0, boomCd: 0, batCd: 0, batG: 0, vol: -1e12, vx: 0, vy: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0, guardCd: 0, kickCd: 0, stagT: 0, emo: { last: -1e9 }, duoTo: -1, duoT0: 0, duoPe: -1, duoUntil: 0, fr: new Map(), hitBy: new Map(), hits: new Map() };
-  room.players.set(p.id, p);
-  ws.on('message', d => onMessage(room, p, d.toString()));
-  ws.on('close', () => {
-    if (p.car >= 0) room.cars[p.car].owner = -1;
-    room.players.delete(p.id);
-    for (const q of room.players.values()) { q.hitBy.delete(p.id); q.hits.delete(p.id); }
-    for (let k = 0; k < room.balBy.length; k++) if (room.balBy[k] === p.id) room.balBy[k] = 0;
-    if (!room.players.size) { room.down.clear(); room.deg.clear(); room.boomFin.clear(); room.obstFin.clear(); room.it = -1; Object.assign(room, noBalloons()); }
-    broadcast(room, roster(room));
-    if (!room.players.size && rooms.length > 1) rooms.splice(rooms.indexOf(room), 1);
-  });
-  ws.on('error', () => ws.close());
-});
-
 // Épaves : une voiture automatique reste arrêtée ; au bout du délai, chacune est remplacée par une neuve (la partagée à sa place
 // de départ dès que celle-ci est libre, la place de réserve rendue, l'automatique revient par la rue Royale).
 function stepEpaves(room: Room, now: number): void {
@@ -491,5 +447,35 @@ function stepEpaves(room: Room, now: number): void {
   }
 }
 
-setInterval(tick, 1000 / SEND_HZ);
-server.listen(PORT, () => console.log(`Projet Obélisque : http://localhost:${PORT}`));
+/** Un joueur de plus, après son `hello` : dans une salle qui a de la place. */
+function entre(ws: WebSocket): Player | undefined {
+  const room = pickRoom();
+  if (!room) return;
+  const now = Date.now();
+  const p: Player = { room, vu: now, actif: now, ax: 0, ay: 0, id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, fy: 0, bh: 0, balCd: 0, balT: -1e12, grCd: 0, hitCd: 0, boomCd: 0, batCd: 0, batG: 0, vol: -1e12, vx: 0, vy: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0, guardCd: 0, kickCd: 0, stagT: 0, emo: { last: -1e9 }, duoTo: -1, duoT0: 0, duoPe: -1, duoUntil: 0, fr: new Map(), hitBy: new Map(), hits: new Map() };
+  room.players.set(p.id, p);
+  return p;
+}
+function quitte(p: Player): void {
+  const room = p.room;
+  if (p.car >= 0) room.cars[p.car].owner = -1;
+  room.players.delete(p.id);
+  for (const q of room.players.values()) { q.hitBy.delete(p.id); q.hits.delete(p.id); }
+  for (let k = 0; k < room.balBy.length; k++) if (room.balBy[k] === p.id) room.balBy[k] = 0;
+  if (!room.players.size) { room.down.clear(); room.deg.clear(); room.boomFin.clear(); room.obstFin.clear(); room.it = -1; Object.assign(room, noBalloons()); }
+  broadcast(room, roster(room));
+  if (!room.players.size && rooms.length > 1) rooms.splice(rooms.indexOf(room), 1);
+}
+
+const server = serveurHttp(), prises = ouvrirPrises<Player>(server, { entre, quitte, message: (p, msg) => onMessage(p.room, p, msg) });
+const battement = setInterval(tick, 1000 / SEND_HZ);
+server.listen(PORT, () => console.log(`Projet Obélisque : port ${PORT} (http://localhost:${PORT})`));
+
+function arret(): void {
+  clearInterval(battement);
+  server.close();
+  prises.arreter();
+  setTimeout(() => process.exit(0), 500);
+}
+process.once('SIGTERM', arret);
+process.once('SIGINT', arret);
