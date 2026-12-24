@@ -2,7 +2,7 @@
 // tirets des voies, doubles lignes jaunes des couloirs de bus, hachures de carrefour. Jusque-là peinte dans la texture du sol
 // (11 cm par texel : bandes floues et crénelées aux pieds et au volant, B291). Un seul maillage de rubans posés 6 mm au-dessus
 // de la chaussée, fondu sur le sol : chaque bord est filtré à la taille du pixel (couverture exacte d'un filtre boîte, rayures
-// des passages comprises), donc net de près et sans crénelage au loin ; usure calculée (nappes et écailles), relief des pavés
+// des passages comprises), donc net de près et sans crénelage au loin ; usure qui suit les pavés (T183), relief des pavés
 // repris de la texture de détail du sol, ombre unique du sol (cuite et dynamique). Un draw call et un programme de plus.
 import * as THREE from 'three';
 import { OSM_ROADS } from '@shared/map-data';
@@ -33,21 +33,31 @@ export function rubansPeinture(): Ruban[] {
   // --- Passages piétons : bandes de 50 cm tous les mètres, parallèles à la circulation, coupées au contour du passage ---
   for (const p of CROSSINGS) {
     const f = frame(p), len = f.u1 - f.u0, nb = Math.floor((len + 0.5) / 1.0), start = f.u0 + (len - (nb - 0.5)) / 2; if (nb < 1) continue;
-    // étendue en v de la bande centrée en u : ce que le contour et la chaussée en laissent
-    const etendue = (u: number): P2 => { let lo = 0, hi = -1, run = NaN;
-      // la plus longue suite de points peints d'un seul tenant (pas de 10 cm)
-      for (let v = f.v0; v <= f.v1 + 0.1; v += 0.1) { const [x, y] = f.at(u, v), bon = v <= f.v1 + 1e-6 && inPoly(p, x, y) && peint(x, y);
-        if (bon && Number.isNaN(run)) run = v; if (!bon && !Number.isNaN(run)) { if (v - 0.1 - run > hi - lo) { lo = run; hi = v - 0.1; } run = NaN; } }
-      return [lo, hi]; };
-    // première et dernière bande qui tiennent (un contour en biseau peut manquer sous les bandes des bouts)
-    const ext = Array.from({ length: nb }, (_, k) => etendue(start + k + 0.25)), tient = (e: P2) => e[1] - e[0] >= 0.5;
-    const k0 = ext.findIndex(tient), k1 = ext.length - 1 - [...ext].reverse().findIndex(tient); if (k0 < 0) continue;
-    out.push({ pts: [f.at(start + k0, 0), f.at(start + k1 + 0.5, 0)], lo: [ext[k0][0], ext[k1][0]], hi: [ext[k0][1], ext[k1][1]], jaune: false, raye: true });
+    // étendue en v de la colonne u : la plus longue suite de points peints d'un seul tenant (pas de 10 cm), ses deux bouts
+    // affinés par dichotomie jusqu'au contour (au pas seul, une bande s'arrêtait jusqu'à 10 cm avant lui)
+    const bon = (u: number, v: number) => { const [x, y] = f.at(u, v); return v >= f.v0 - 1e-6 && v <= f.v1 + 1e-6 && inPoly(p, x, y) && peint(x, y); };
+    const bord = (u: number, dedans: number, dehors: number) => { for (let k = 0; k < 6; k++) { const m = (dedans + dehors) / 2; if (bon(u, m)) dedans = m; else dehors = m; } return dedans; };
+    const colonne = (u: number): P2 => { let lo = 0, hi = -1, run = NaN;
+      for (let v = f.v0; v <= f.v1 + 0.2; v += 0.1) { const b = bon(u, v);
+        if (b && Number.isNaN(run)) run = v; if (!b && !Number.isNaN(run)) { if (v - 0.1 - run > hi - lo) { lo = run; hi = v - 0.1; } run = NaN; } }
+      return hi < lo ? [0, -1] : [bord(u, lo, lo - 0.1), bord(u, hi, hi + 0.1)]; };
+    // (T183) une bande est un rectangle : ce que le contour et la chaussée laissent sur toute sa largeur (ses deux bords et son
+    // milieu), pas en son seul milieu (un contour en biais laissait dépasser un coin)
+    const etendue = (u: number): P2 => { const c = [colonne(u + 0.005), colonne(u + 0.25), colonne(u + 0.495)]; return [Math.max(c[0][0], c[1][0], c[2][0]), Math.min(c[0][1], c[1][1], c[2][1])]; };
+    const ext = Array.from({ length: nb }, (_, k) => etendue(start + k)), tient = (e: P2) => e[1] - e[0] >= 0.5;
+    // (T183) un ruban par suite de bandes dont l'étendue va en ligne droite de la première à la dernière (le shader l'interpole) :
+    // un seul trapèze par passage sortait du contour dès que celui-ci n'en est pas un (jusqu'à 20 points sur 4 785 dehors)
+    const droit = (a: number, b: number) => { for (let j = a + 1; j < b; j++) for (const c of [0, 1] as const) { const e = ext[a][c] + (ext[b][c] - ext[a][c]) * (j - a) / (b - a) - ext[j][c];
+      if ((c ? e : -e) > 0.005 || Math.abs(e) > 0.05) return false; } return true; };
+    for (let a = 0; a < nb; a++) { if (!tient(ext[a])) continue;
+      let b = a; while (b + 1 < nb && tient(ext[b + 1]) && droit(a, b + 1)) b++;
+      out.push({ pts: [f.at(start + a, 0), f.at(start + b + 0.5, 0)], lo: [ext[a][0], ext[b][0]], hi: [ext[a][1], ext[b][1]], jaune: false, raye: true }); a = b; }
   }
   // --- Traversées cyclables : deux lignes de carrés de 50 cm, pictogrammes vélo ---
   for (const [x0, x1, y0, y1] of BIKE_LANES) {
     for (const y of [y0 - 0.05, y1 + 0.05]) { let run = -1, n = 0;
-      for (let x = x0 + 0.25; ; x += 1.0) { const bon = x < x1 - 0.5 && peint(x + 0.25, y - 0.2) && peint(x + 0.25, y + 0.2);
+      // (T183) le carré entier sur la chaussée, ses quatre coins et son centre (son seul milieu le laissait mordre d'un quart sur la demi-place)
+      for (let x = x0 + 0.25; ; x += 1.0) { const bon = x < x1 - 0.5 && [[0, -0.25], [0, 0.25], [0.5, -0.25], [0.5, 0.25], [0.25, 0]].every(([dx, dy]) => peint(x + dx, y + dy));
         if (bon) { if (run < 0) { run = x; n = 0; } n++; } else if (run >= 0) { out.push({ pts: [[run, y], [run + n - 0.5, y]], lo: [-0.25, -0.25], hi: [0.25, 0.25], jaune: false, raye: true }); run = -1; }
         if (x >= x1 - 0.5) break; } }
     for (const [px, py] of BIKE_PICTOS) if (px > x0 - 1 && px < x1 + 1 && py > y0 - 1.5 && py < y1 + 1.5 && peint(px, py)) {
@@ -112,6 +122,41 @@ export function peintureGeometry(rubans: readonly Ruban[]): THREE.BufferGeometry
   return g;
 }
 
+/** (T183) Usure de la peinture. De près elle suit les pavés : la texture de détail du sol, déjà lue pour le relief, dit pavé par
+ *  pavé (sa teinte) et joint par joint ce qui tient encore ; les nappes de 3,6 cm tirées d'une grille (des carrés durs alignés sur
+ *  les axes, lus comme une texture basse résolution à 3 m) et les nappes de 45 cm (des trous de 0,5 à 1 m dans une bande) sont
+ *  parties. `maille` : mètres d'une nappe d'usure (bruit de valeur) ; `nappe` : [seuil, pente, plafond] de sa part ; `roues` : part
+ *  du poli des passages de roues (canal A du masque du sol, déjà lu) ; `seuil` : teinte au-dessus de laquelle la peinture tient,
+ *  d'une peinture neuve à la plus usée ; `bord` : demi-largeur du bord d'un éclat, sur l'enrobé (large : la peinture s'y amincit et
+ *  laisse voir le grain, elle ne s'écaille pas) et sur les pavés ; `joint` : plancher de la teinte (les joints
+ *  cèdent les premiers, puis les pavés sombres) ; `grain` : part du canal de l'enrobé, qui ébrèche le bord des éclats sur les
+ *  pavés ; `enrobe` : [gain, décalage] qui donnent à l'enrobé la même tenue moyenne qu'aux pavés ; `pres`, `loin` : taille du
+ *  pixel au sol (m) où les éclats sont entiers, puis effacés au profit de leur moyenne `tenueLoin` (un pavé fait 10 cm : rien ne
+ *  reste qui soit plus petit qu'un pixel) ; `fond`, `plein` : opacité d'un pavé nu (la trace qui reste) et d'un pavé peint ;
+ *  `uni` : [début, fin] de la taille du pixel où les nappes elles-mêmes s'effacent vers la tenue moyenne `moyenne`. */
+export const USURE = { maille: 0.9, nappe: [0.3, 1.5, 0.75], roues: 0.55, seuil: [-0.16, 0.1], bord: [0.15, 0.04], joint: -0.06, grain: 0.5, enrobe: [2, 0.04],
+  pres: 0.02, loin: 0.06, fond: 0.16, plein: 0.92, uni: [0.2, 0.55], moyenne: 0.8,
+  // moyenne des éclats sur la tuile de détail selon l'usure (le test la mesure sur la vraie texture) : rien ne cède jusqu'à
+  // l'usure `u0`, puis les joints et les pavés sombres (`a1` perdu de `u0` à `u1`), puis les pavés un à un (`a2` de `u1` à 1)
+  u0: 0.25, u1: 0.5, a1: 0.4, a2: 0.27 } as const;
+const fx = (x: number, n = 3) => x.toFixed(n);
+const sat = (x: number) => Math.max(0, Math.min(1, x)), lisse = (a: number, b: number, x: number) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+/** Jumelles TypeScript du GLSL, pour le test. Tirage d'un nœud de la grille des nappes : sans sinus (un sinus de plusieurs milliers
+ *  ne rend pas la même chose d'une puce graphique à l'autre) ; `r` arrondit comme la puce (Math.fround) ou pas du tout. */
+export function hachePeinture(x: number, y: number, r: (v: number) => number = Math.fround): number {
+  const fr = (v: number) => r(v - Math.floor(v)), q = [fr(r(x * r(0.1031))), fr(r(y * r(0.103))), fr(r(x * r(0.0973)))];
+  const d = r(r(r(q[0] * r(q[1] + r(19.19))) + r(q[1] * r(q[2] + r(19.19)))) + r(q[2] * r(q[0] + r(19.19))));
+  return fr(r(r(r(q[0] + d) + r(q[1] + d)) * r(q[2] + d)));
+}
+/** Usure d'un point : nappe `n` (bruit de valeur, 0 à 1) et poli des roues `poli` (0 à 1). */
+export const usurePeinture = (n: number, poli: number): number => Math.min(1, Math.max(0, Math.min(USURE.nappe[2], (n - USURE.nappe[0]) * USURE.nappe[1])) + USURE.roues * poli);
+/** Teinte qui décide de la tenue : canaux pavés `r` et enrobé `b` de la texture de détail, part de pavés `wr` du masque. */
+export const teintePeinture = (r: number, b: number, wr: number): number =>
+  Math.max(USURE.joint, wr * (r - 0.5) + (b - 0.5) * (USURE.enrobe[0] + (USURE.grain - USURE.enrobe[0]) * wr) + (1 - wr) * USURE.enrobe[1]);
+/** Ce qui tient de la peinture, de près (éclat par éclat) et de loin (leur moyenne), pour une usure `us` de 0 à 1. */
+export function tenuePres(teinte: number, us: number, wr = 1): number { const s = USURE.seuil[0] + (USURE.seuil[1] - USURE.seuil[0]) * us, e = USURE.bord[0] + (USURE.bord[1] - USURE.bord[0]) * wr; return lisse(s - e, s + e, teinte); }
+export const tenueLoin = (us: number): number => 1 - USURE.a1 * sat((us - USURE.u0) / (USURE.u1 - USURE.u0)) - USURE.a2 * sat((us - USURE.u1) / (1 - USURE.u1));
+
 /** Le bloc du fragment qui pose couverture, usure et relief (remplace `color_fragment`). Trois lectures de texture par pixel de
  *  peinture (ombre cuite, masque et détail du sol), aucune ailleurs : le maillage ne couvre que les marquages. */
 export const PEINTURE_GLSL = `#include <color_fragment>
@@ -123,17 +168,24 @@ export const PEINTURE_GLSL = `#include <color_fragment>
 	float cv = clamp( ( min( vP.y + 0.5 * wv, hi ) - max( vP.y - 0.5 * wv, lo ) ) / wv, 0.0, 1.0 );
 	float ua = clamp( vP.x - 0.5 * wu, 0.0, vP.z ), ub = clamp( vP.x + 0.5 * wu, 0.0, vP.z );
 	float cu = clamp( ( vP.w > 0.5 ? peintS( ub ) - peintS( ua ) : ub - ua ) / wu, 0.0, 1.0 );
-	// usure : nappes de 45 cm et écailles de 3,6 cm, chacune effacée avant de devenir plus petite qu'un pixel (pas de scintillement)
-	vec2 pg = vW.zw * 2.2, pi = floor( pg ), pf = pg - pi; pf = pf * pf * ( 3.0 - 2.0 * pf );
-	float n1 = mix( mix( peintH( pi ), peintH( pi + vec2( 1.0, 0.0 ) ), pf.x ), mix( peintH( pi + vec2( 0.0, 1.0 ) ), peintH( pi + vec2( 1.0, 1.0 ) ), pf.x ), pf.y );
-	float tenue = smoothstep( 0.27, 0.5, n1 + ( peintH( floor( vW.zw * 28.0 ) ) - 0.5 ) * 0.5 * clamp( 1.5 - px * 40.0, 0.0, 1.0 ) );
-	tenue = mix( 0.82, tenue, clamp( 1.5 - px * 3.0, 0.0, 1.0 ) );
-	// relief du sol dessous (pavés ou enrobé, lus comme le fait le sol) : la peinture épouse les joints et s'y use davantage
+	// relief du sol dessous (pavés ou enrobé, lus comme le fait le sol) : la peinture épouse les joints
 	vec2 pd = vW.xy * vec2( ${(WORLD.halfW * 2 / DETAIL_TILE).toFixed(3)}, ${(WORLD.halfH * 2 / DETAIL_TILE).toFixed(3)} );
 	vec4 pm = texture2D( matMask, vW.xy ), pt = texture2D( detailMap, pd );
-	float dt = 0.5 + ( ( pt.r * pm.r + pt.b * pm.b ) / max( pm.r + pm.b, 1e-3 ) - 0.5 ) * clamp( 1.45 - length( fwidth( pd ) ) * 4.5, 0.3, 1.0 );
+	float wr = pm.r / max( pm.r + pm.b, 1e-3 );
+	float dt = 0.5 + ( mix( pt.b, pt.r, wr ) - 0.5 ) * clamp( 1.45 - length( fwidth( pd ) ) * 4.5, 0.3, 1.0 );
+	// (T183) usure à l'échelle du mètre : nappes (bruit de valeur) et passages de roues (poli du masque, sur les pavés seulement)
+	vec2 pg = vW.zw * ${fx(1 / USURE.maille)}, pi = floor( pg ), pf = pg - pi; pf = pf * pf * ( 3.0 - 2.0 * pf );
+	float n1 = mix( mix( peintH( pi ), peintH( pi + vec2( 1.0, 0.0 ) ), pf.x ), mix( peintH( pi + vec2( 0.0, 1.0 ) ), peintH( pi + vec2( 1.0, 1.0 ) ), pf.x ), pf.y );
+	float us = min( 1.0, clamp( ( n1 - ${fx(USURE.nappe[0])} ) * ${fx(USURE.nappe[1])}, 0.0, ${fx(USURE.nappe[2])} ) + ${fx(USURE.roues)} * pm.a * wr * wr );
+	// de près, la peinture tient ou saute pavé par pavé (teinte du pavé dans la texture de détail, lissée par ses mipmaps : pas de
+	// scintillement), les joints d'abord ; de loin, la moyenne de ces éclats ; plus loin encore, la moyenne des nappes
+	float ph = max( wr * ( pt.r - 0.5 ) + ( pt.b - 0.5 ) * mix( ${fx(USURE.enrobe[0])}, ${fx(USURE.grain)}, wr ) + ( 1.0 - wr ) * ${fx(USURE.enrobe[1])}, ${fx(USURE.joint)} );
+	float seuil = mix( ${fx(USURE.seuil[0])}, ${fx(USURE.seuil[1])}, us ), eb = mix( ${fx(USURE.bord[0])}, ${fx(USURE.bord[1])}, wr );
+	float tenue = 1.0 - ${fx(USURE.a1)} * clamp( ( us - ${fx(USURE.u0)} ) * ${fx(1 / (USURE.u1 - USURE.u0))}, 0.0, 1.0 ) - ${fx(USURE.a2)} * clamp( ( us - ${fx(USURE.u1)} ) * ${fx(1 / (1 - USURE.u1))}, 0.0, 1.0 );
+	tenue = mix( tenue, smoothstep( seuil - eb, seuil + eb, ph ), clamp( ( ${fx(USURE.loin)} - px ) * ${fx(1 / (USURE.loin - USURE.pres))}, 0.0, 1.0 ) );
+	tenue = mix( ${fx(USURE.moyenne)}, tenue, clamp( ( ${fx(USURE.uni[1])} - px ) * ${fx(1 / (USURE.uni[1] - USURE.uni[0]))}, 0.0, 1.0 ) );
 	diffuseColor.rgb *= 0.1 + 1.8 * dt;
-	diffuseColor.a = cu * cv * ( 0.16 + 0.76 * tenue ) * clamp( 0.5 + dt, 0.0, 1.0 );`;
+	diffuseColor.a = cu * cv * ( ${fx(USURE.fond, 2)} + ${fx(USURE.plein - USURE.fond, 2)} * tenue ) * clamp( 0.5 + dt, 0.0, 1.0 );`;
 
 export function peintureMaterial(sol: THREE.Texture, masque: THREE.Texture, detail: THREE.Texture): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
@@ -147,7 +199,8 @@ varying vec4 vW;
 uniform sampler2D solCarte;
 uniform sampler2D matMask;
 uniform sampler2D detailMap;
-float peintH( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
+// tirage sans sinus, sur de petits nombres (nœuds de la grille des nappes) : le même sur toutes les puces graphiques
+float peintH( vec2 p ) { vec3 q = fract( p.xyx * vec3( 0.1031, 0.103, 0.0973 ) ); q += dot( q, q.yzx + 19.19 ); return fract( ( q.x + q.y ) * q.z ); }
 // primitive des rayures (0,5 m de peinture puis 0,5 m de vide) : leur moyenne exacte sur un pixel, quelle que soit sa taille
 float peintS( float x ) { return floor( x ) * 0.5 + min( fract( x ), 0.5 ); }`)
       .replace('#include <lights_lambert_pars_fragment>', '#include <lights_lambert_pars_fragment>' + ombreUniquePars('Lambert'))
@@ -156,6 +209,16 @@ float peintS( float x ) { return floor( x ) * 0.5 + min( fract( x ), 0.5 ); }`)
         'vec3 outgoingLight = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) * mix( solOmbre, solSoleil, solReste ) + totalEmissiveRadiance;'); };
   m.customProgramCacheKey = () => 'peinture'; m.userData.nue = true;   // pas de variante enneigée : le monde de Noël la cache sous la glace (noel.ts)
   return m;
+}
+
+/** Nom du maillage de la peinture dans la scène : le monde de Noël le cache sous la glace (`decor/noel.ts`). */
+export const NOM_PEINTURE = 't163-peinture';
+/** Pose la peinture dans la scène, dès le chargement : un maillage fondu, dessiné avant tout autre transparent (les taches
+ *  d'ombre la foncent comme le sol). */
+export function poserPeinture(scene: THREE.Scene, sol: THREE.Texture, masque: THREE.Texture, detail: THREE.Texture): THREE.Mesh {
+  const peinture = new THREE.Mesh(peintureGeometry(rubansPeinture()), peintureMaterial(sol, masque, detail));
+  peinture.name = NOM_PEINTURE; peinture.renderOrder = -5; peinture.receiveShadow = true; scene.add(peinture);
+  return peinture;
 }
 
 /** Jumelle TypeScript de la couverture du GLSL le long de u (pour le test) : part peinte d'un pixel large de `w` centré en `u`. */
