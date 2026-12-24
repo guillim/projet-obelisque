@@ -11,7 +11,7 @@
 // et habitacle, feux (le rouge s'allume au freinage), roues (braquage et rotation par instance) ; plus un modèle lointain d'un seul
 // tenant, une ombre portée et les halos des feux. 14 draw calls pour les 18 voitures (41 avant).
 import * as THREE from 'three';
-import { CAISSE_MARGE, TACHE, taches } from './contact';
+import { CAISSE_MARGE, ombrePortee, TACHE, taches } from './contact';
 import { OMBRE_CENTRE, SH } from './soleil';
 import { buildF1 } from './cars-f1';
 import { buildBequille, buildMoto, buildPilote } from './cars-moto';
@@ -671,6 +671,8 @@ export interface Fleet {
 // mais ±24 / sin(hauteur du soleil) le long de son azimut (47 m à 30°). L'ancienne règle, un cercle de 23 m, posait la tache étirée
 // sous des voitures proches qui projetaient déjà leur ombre (deux ombres l'une sur l'autre de 23 à 43 m dans l'axe du soleil, puis
 // une seule à la bascule de 32 m). Marges : la demi-voiture en travers, la demi-voiture et son ombre en long.
+// OMBRE_H (B138) : hauteur (m) dont la tache d'ombre portée s'allonge, celle de l'épaule de la caisse (1,35 du temps de l'ellipse)
+const OMBRE_H = 1.2, OP = [0, 0, 0, 0];
 const OMBRE_TRAVERS = 24 - 2.6, OMBRE_LONG = 24 * Math.sqrt(1 + SH.k * SH.k) - 5.2;
 export const dansOmbreDyn = (dx: number, dy: number): boolean => Math.abs(dx * SH.dy - dy * SH.dx) < OMBRE_TRAVERS && Math.abs(dx * SH.dx + dy * SH.dy) < OMBRE_LONG;
 export const TRAFFIC_COLORS = [0xe8e6e1, 0x23262b, 0x8d9299, 0x2c4a7a, 0x7a1f24, 0xd8d2c2, 0x3d4a42, 0x9a6b3a, 0x5b6068, 0xc8ccd2];
@@ -964,10 +966,11 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       const L = sp.xF - sp.xR + 0.7, W = sp.hw.reduce((a, b) => Math.max(a, b[1]), 0) * 2 + 0.55;
       // T36 : une voiture sans ombre dynamique (hors du niveau proche, qui seul la projette ; hors de sa portée ; ombre coupée par
       // le garde-fou) allonge sa tache du côté opposé au soleil, de la hauteur de la caisse × l'allongement des ombres.
-      const ext = c.lod !== 2 || !OMBRE_CENTRE.on || !dansOmbreDyn(c.x - OMBRE_CENTRE.x, c.y - OMBRE_CENTRE.y) ? 1.35 * SH.k : 0, ch = Math.cos(c.h), shh = Math.sin(c.h), ex = (SH.dx * ch + SH.dy * shh) * ext, ey = (SH.dy * ch - SH.dx * shh) * ext;
+      const ext = c.lod !== 2 || !OMBRE_CENTRE.on || !dansOmbreDyn(c.x - OMBRE_CENTRE.x, c.y - OMBRE_CENTRE.y) ? OMBRE_H * SH.k : 0, ch = Math.cos(c.h), shh = Math.sin(c.h), ex = (SH.dx * ch + SH.dy * shh) * ext, ey = (SH.dy * ch - SH.dx * shh) * ext;
       q.identity();
       // B363 (T172) : l'ombre portée d'une voiture garée est cuite dans le sol (`ombresGarees`, `decor/sol-texture.ts`), pas de tache étirée
-      if (ext && i < stillFrom) { p.set(ex / 2, 0, -ey / 2); tmp.compose(p, q, sz.set(L + Math.abs(ex), 1, W + Math.abs(ey))); tuile.array[shadow.count] = TACHE.OMBRE; shadow.setMatrixAt(shadow.count++, tmp.premultiply(solM)); }
+      // T185 (B138) : tuile à la forme de la voiture, couchée vers l'opposé du soleil (côtés du parallélogramme dans le repère de la voiture)
+      if (ext && i < stillFrom) { ombrePortee(L - 0.7, W - 0.55, ex, ey, OP); tmp.set(OP[0], 0, -OP[2], ex / 2, 0, 1, 0, 0, -OP[1], 0, OP[3], -ey / 2, 0, 0, 0, 1); tuile.array[shadow.count] = TACHE.VOITURE; shadow.setMatrixAt(shadow.count++, tmp.premultiply(solM)); }
       // T45 : contact sous la caisse, toujours là (bord estompé, noir sous le plancher) : la voiture est posée, ombre dynamique ou non
       const pose = c.cab ? Math.max(0.3, 1 - Math.abs(c.cab) * 1.1) : 1;   // moto sur une roue : le contact se resserre sous la roue posée
       p.set((sp.xF + sp.xR) / 2 + (1 - pose) * (c.cab > 0 ? sp.axR : sp.axF), 0, 0); tmp.compose(p, q, sz.set((L - 0.7 + 2 * CAISSE_MARGE) * pose, 1, W - 0.55 + 2 * CAISSE_MARGE)); tuile.array[shadow.count] = TACHE.CAISSE; shadow.setMatrixAt(shadow.count++, tmp.premultiply(solM));

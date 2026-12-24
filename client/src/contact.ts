@@ -36,12 +36,36 @@ export function aoSol<T extends THREE.Material>(m: T, h = AO_H): T {
 /** Tuiles de l'atlas : ombre portée (ellipse à bord franc), contact sous les pieds (disque doux), contact sous une caisse de voiture,
  *  bande de contact au pied d'un mur (estompée en travers, le mur sur son axe), ombre portée d'une personne debout (T83 : silhouette
  *  couchée, les pieds au bord u = −1 du quad, la tête vers u = 1). */
-export const TACHE = { OMBRE: 0, PIEDS: 1, CAISSE: 2, BANDE: 3, CORPS: 4 } as const;
+export const TACHE = { OMBRE: 0, PIEDS: 1, CAISSE: 2, BANDE: 3, CORPS: 4, VOITURE: 5 } as const;
+/** Tuile `VOITURE` (T185, B138) : ombre portée d'une voiture sans ombre dynamique. L'ellipse de la tuile `OMBRE`, inscrite dans un
+ *  rectangle aligné sur la voiture, se lisait comme une tache ovale pâle sur ses bords, sans rapport avec l'ombre nette que la même
+ *  voiture projette de près. Ici un rectangle aux coins ronds, plein, au bord adouci, que `ombrePortee` couche vers l'opposé du
+ *  soleil. Marge de la tuile autour du bord (en demi-tuile), demi-largeur du bord adouci, rayon des coins. */
+export const VOITURE_MARGE = 0.14;
+const VOITURE_FLOU = 0.11, VOITURE_COIN = 0.4;
+/** Couverture de la tuile `VOITURE` en (u, v) de −1 à 1 : 1 au cœur, 0,5 sur le bord nominal (|u| ou |v| = 1 − marge), 0 au bord de la tuile. */
+export function alphaVoiture(u: number, v: number): number {
+  const qx = Math.abs(u) - (1 - VOITURE_MARGE) + VOITURE_COIN, qy = Math.abs(v) - (1 - VOITURE_MARGE) + VOITURE_COIN;
+  const d = Math.sqrt(Math.max(qx, 0) ** 2 + Math.max(qy, 0) ** 2) + Math.min(Math.max(qx, qy), 0) - VOITURE_COIN, t = Math.min(1, Math.max(0, (d + VOITURE_FLOU) / (2 * VOITURE_FLOU)));
+  return 1 - t * t * (3 - 2 * t);
+}
+/**
+ * Parallélogramme de l'ombre portée d'une voiture de longueur L et de largeur W (m), pour un déplacement de l'ombre (ex, ey) dans le
+ * repère de la voiture (ex vers l'avant, ey vers sa gauche) : écrit dans `o` ses deux côtés [ax, ay, bx, by], marge de la tuile
+ * comprise ; son centre est en (ex / 2, ey / 2). Soleil dans l'axe ou en travers : le rectangle exact (L + |ex|) × W ou L × (W + |ey|).
+ * Entre les deux, les côtés se couchent vers l'ombre, de façon continue quand la voiture tourne (aucun saut de forme), dans la boîte
+ * (L + |ex|) × (W + |ey|) ; les deux coins de l'ombre d'une boîte pleine n'y sont pas, comme sous une vraie voiture, dont le pavillon
+ * est plus étroit et plus court que la caisse. Aucune allocation.
+ */
+export function ombrePortee(L: number, W: number, ex: number, ey: number, o: number[] | Float32Array): void {
+  const ax = Math.abs(ex), ay = Math.abs(ey), w = W * ax / (W * ax + L * ay + 1e-9), k = 1 / (1 - VOITURE_MARGE);
+  o[0] = (L + w * ax) * k; o[1] = w * Math.sign(ex) * ey * k; o[2] = (1 - w) * Math.sign(ey) * ex * k; o[3] = (W + (1 - w) * ay) * k;
+}
 /** Quad de la tuile `CORPS` : il commence cette distance (m) derrière les pieds, côté soleil. */
 export const CORPS_MARGE = 0.1;
 /** La tuile `CAISSE` déborde de la caisse de cette marge (m) sur chaque côté : le quad d'une voiture mesure (L + 2 marges) × (l + 2 marges). */
 export const CAISSE_MARGE = 0.5;
-const TUILES = 5, PX = 64;
+const TUILES = 6, PX = 64;
 // Exposant qui ramène la teinte d'ombre (linéaire) à l'espace de l'écran, où la tache multiplie l'image : celui que la fonction
 // de tons (T91, `tons`) donne à l'ombre du jour sur un sol gris moyen (0,64 avec la courbe Neutre seule, avant T91)
 const SOL_GRIS = 0.3, ECRAN = (Math.log(srgb(tons(Array(3).fill(SOL_GRIS * OMBRE_JOUR[1]))[1]) / srgb(tons(Array(3).fill(SOL_GRIS))[1])) / Math.log(OMBRE_JOUR[1])).toFixed(3);
@@ -66,6 +90,7 @@ export function tachesMat(): THREE.MeshBasicMaterial {
     if (k === TACHE.OMBRE) a = 1 - ss(0.5, 0.97, d);                    // 1 au centre : l'ombre unique (T81)
     else if (k === TACHE.PIEDS) a = 0.72 * (1 - ss(0.1, 0.96, d));
     else if (k === TACHE.CORPS) a = corps(u, v);
+    else if (k === TACHE.VOITURE) a = alphaVoiture(u, v);
     else if (k === TACHE.BANDE) a = 0.72 * (1 - ss(0, 1, Math.abs(v))) * (1 - ss(0.96, 1, Math.abs(u)));
     else { const qx = Math.abs(u) * (HL + CAISSE_MARGE) - HL + R, qy = Math.abs(v) * (HW + CAISSE_MARGE) - HW + R;
       a = 0.77 * (1 - ss(-0.4, CAISSE_MARGE - 0.05, Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - R)); }
@@ -74,7 +99,7 @@ export function tachesMat(): THREE.MeshBasicMaterial {
   g.putImageData(im, 0, 0);
   const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace;
   // T81 : la tache multiplie le sol (au lieu de le recouvrir d'une teinte) par la couleur de l'ombre unique, ramenée à l'espace
-  // de l'écran ; une tache d'ombre portée (tuiles 0 et 4) s'efface là où le sol est déjà dans l'ombre cuite, lue par pixel.
+  // de l'écran ; une tache d'ombre portée (tuiles 0, 4 et 5) s'efface là où le sol est déjà dans l'ombre cuite, lue par pixel.
   const m = _mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
   m.onBeforeCompile = sh => { sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solCuit = OMBRE_CUITE;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTuile;\nvarying vec3 vSol;')
