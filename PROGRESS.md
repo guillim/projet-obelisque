@@ -4660,7 +4660,7 @@ Branche `t196-sortie-sans-attente` (depuis T195, `origin/main` fusionné après 
 - Débris, trouvé en relisant : huit débris coincés prenaient tout le compte de chaque pas (18 libres sur 18 restaient en place, 3 sur 18 après, une cage en travers) ; une voiture pivotant sur place ne poussait rien ; debout sur la scène on poussait ceux du sol ; une fonction allouée par débris poussé. Voiture tournant sur trois jets de débris (Mac, page `#test`) : 0,112 ms par pas en moyenne, 0,40 ms au pire. Aucun débris sur la scène : `voieLibre` y arrête les trajets.
 - Vu dans le jeu à la caméra normale : sur la scène, coup, chute par-dessus bord, renversé puis relevé, prise, câlin ; voiture traversant des débris puis pivotant dessus. Non faits : `regression`, `multi`, `ab`, `perf`, iPhone.
 - `check -- --fast` après fusion de `main` (T201, T212) : vitest 1494/1495 (1 sauté), build 3 344 956 o, +9 636 contre `main` pour toute la tâche ; aucune empreinte dorée ne bouge.
-- **Vérifications (24 déc.).** `check -- --fast` après fusion de `main` : vitest 1415/1416 (1 sauté), build 3 326 848 o (+758 contre `main`). `multi` : premier passage 90 sur 91 (le câlin « Alice↔Chloé courant l'un vers l'autre » n'a pas eu lieu, les deux restés à 10,43 m, machine chargée ; cause non établie), second passage 91 sur 91. Ces deux passages précèdent la dernière fusion de `main` (T202, T210).
+@@TROISIEME@@
 
 ## T220 — changements de corps près de la caméra (24 déc., branche `t220-corps-proches`)
 
