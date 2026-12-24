@@ -78,4 +78,16 @@ export function creerGuet(n: number, sorties: Sorties) {
     },
   };
 }
+/** La foule telle que le guet la lit : places, boucle jouée (5 : marche) et personnes retirées (devenues promeneurs). */
+export interface FouleVue { hx: ArrayLike<number>; hy: ArrayLike<number>; ox: ArrayLike<number>; oy: ArrayLike<number>; loop: ArrayLike<number>; out: ArrayLike<number> }
+/** Montre au guet les marcheurs de la foule d'indices `de` à `a` proches de (x, y) (B293) : mêmes places parmi les PAS_AUTRES que
+ *  les autres gens, donc pas une voix de plus. `base` : première place du guet réservée à la foule ; `foulee` : celle qui est DESSINÉE. */
+export function voirFoule(g: ReturnType<typeof creerGuet>, c: FouleVue, de: number, a: number, base: number, foulee: (i: number) => number, x: number, y: number): void {
+  for (let i = de; i < a; i++) {
+    if (c.loop[i] !== 5 || c.out[i]) continue;
+    const px = c.hx[i] + c.ox[i], py = c.hy[i] + c.oy[i], dx = px - x, dy = py - y;
+    if (dx * dx + dy * dy < PAS_PORTEE * PAS_PORTEE) g.voir(base + i, px, py, foulee(i), 0, true, true, false);
+  }
+}
+
 const course = (v: number): number => Math.max(0, Math.min(1, (v - 2) / 3));

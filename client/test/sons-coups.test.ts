@@ -1,9 +1,9 @@
 // B292 : coups de poing, de pied et prises entre d'autres que moi, plus faibles avec la distance.
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { porteeCoup, COUP_PORTEE, COUP_PRES } from '../src/guet';
 
-const lu = (f: string) => readFileSync(new URL(`../src/jeu/${f}`, import.meta.url), 'utf8');
+const sources = import.meta.glob('../src/jeu/{coups,plaquage,pnj}.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const lu = (f: string) => sources[`../src/jeu/${f}`];
 
 describe('B292 : distance des coups', () => {
   it('plein de près, décroissant sans saut, muet au loin', () => {
