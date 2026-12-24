@@ -1,18 +1,22 @@
 // Rendu des chocs de voitures (T64, T66, T69) : étincelles et poussière du contact, fumée du moteur, boule de feu, épave qui brûle
 // (flammes, braises, colonne de fumée) et lueur au sol, dans un seul maillage (un draw call tant qu'une particule vit, aucun au
 // repos). Comme effects.ts, les particules vivent dans le vertex shader : le processeur n'écrit qu'à la naissance. Pas de lumière
-// ajoutée : en changer le nombre ferait recompiler tous les programmes. Pas d'instances : quatre sommets par particule et une plage
-// de dessin qui s'arrête à la dernière particule en vie (le rendu logiciel des tests paie chaque instance, même éteinte).
+// ajoutée : en changer le nombre ferait recompiler tous les programmes. Pas d'instances : quatre sommets par particule et un
+// index qui ne porte que les particules en vie (le rendu logiciel des tests paie chaque instance, même éteinte).
 import * as THREE from 'three';
 import { groundAt, groundSmooth, KERB_H } from '@shared/world';
 import { VENT_XZ } from './effects';
 import { SH } from './soleil';
 import { feuVivant, feuxImage, VACILLE_GLSL } from './personnages/feux';
 import { hypot } from '@shared/maths';
+import { LUM } from './personnages/materiaux';
 
-// Trois lots dans le même tampon, dessinés dans cet ordre : volutes (boule de feu, fumée, poussière, lueur au sol), langues de feu,
-// traits (étincelles et braises). Une langue passe ainsi devant la fumée de son foyer, et les étincelles devant tout.
+// Trois lots dans le même tampon : volutes (boule de feu, fumée, poussière, lueur au sol), langues de feu, traits (étincelles et
+// braises). Ordre de dessin (T244, B315) : les lueurs, puis volutes et langues ensemble de la plus lointaine à la plus proche, puis les
+// traits. Les langues comptent AVANCE m plus près qu'elles ne sont : devant la fumée de leur propre foyer, derrière celle d'une épave
+// plus proche. Seules les particules en vie sont dans l'index ; le tri part de l'ordre de l'image d'avant, presque toujours déjà bon.
 const N_VOL = 320, N_FLAMME = 96, N_TRAIT = 224, N = N_VOL + N_FLAMME + N_TRAIT;
+const AVANCE = 2.5;
 // flottants par sommet : départ (3), vitesse (3), naissance / durée / taille / graine (4), genre, force, hauteur du sol (3)
 const PAS = 13;
 // FLAMME : langue de feu dressée ; FEU : volute de la boule, qui refroidit en fumée ; de 1 à 1,4, la fumée s'éclaircit (noire, grise, poussière)
@@ -30,6 +34,14 @@ const FEU_PART = 0.6;
 const PRES = 0.8;
 // m : de 35 à 50 m du joueur, une épave passe peu à peu à moitié moins de particules, sans braises
 const LOIN_0 = 35, LOIN_1 = 50;
+// T251 : fumée des épaves. Quand plusieurs brûlent, elles se partagent la fumée de PLAFOND colonnes : la surface transparente
+// ne grandit plus avec leur nombre. FUMEE_EPAVE : naissances par seconde, durée (s) et taille (m) d'une bouffée, de [min, étendue].
+/** Bouffées d'une explosion : moins nombreuses et plus grandes qu'avant T251 (9 de fumée de 2 à 3,1 m, 22 de feu de 2,5 à 4,2 m, 14 de poussière). */
+export const BOOM = { fumee: 6, feu: 12 };
+export const PLAFOND = 2.5, FUMEE_EPAVE = { cadence: 3.4, vie: [3.4, 1.4], taille: [1.8, 0.8] };
+// La colonne se couche sous le vent en montant : part de vent en plus par seconde d'âge. Le bas d'une bouffée fond sur FOND × sa
+// taille (entre FOND_MIN et FOND_MAX m) au-dessus de son plancher : le sol, ou le dessus de la voiture d'où elle sort.
+const COUCHE = 0.22, FOND = 0.3, FOND_MIN = 0.25, FOND_MAX = 1.1;
 // places que les épaves laissent libres dans les lots des volutes et des traits, pour qu'un choc ou une explosion ait toujours les siennes
 const RESERVE_VOL = 70, RESERVE_TRAIT = 120;
 
@@ -73,7 +85,7 @@ export interface Explosions {
 }
 
 // Textures calculées au chargement (quelques ms), graine fixe. bruit() : 64 × 64, se répète sans couture. volutes() : quatre bouffées
-// de 128 px en relief, amas de bosses comme un chou-fleur : normale (r, v), saillie de la bosse (b, 0 au creux), densité (a).
+// de 128 px, masses rondes aux bords effilochés (T251) : normale d'un relief doux (r, v), creux (b, 0 au creux), densité (a).
 const BN = 64;
 let graine = 23; const rnd = () => (graine = (graine * 16807) % 2147483647) / 2147483647;
 function bruit(): Uint8Array {
@@ -89,24 +101,31 @@ function bruit(): Uint8Array {
   return Uint8Array.from(o, v => (v - lo) / (hi - lo) * 255);
 }
 function volutes(BRUIT: Uint8Array): Uint8Array {
-  const N = 128, W = 256, out = new Uint8Array(W * W * 4), h = new Float32Array(N * N), bos = new Float32Array(N * N), den = new Float32Array(N * N);
+  const N = 128, W = 256, out = new Uint8Array(W * W * 4), den = new Float32Array(N * N), h = new Float32Array(N * N), tmp = new Float32Array(N * N);
+  const lisse = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // bruit lu entre ses points (il se répète) ; flou en carré de rayon r, dans les deux sens
+  const br = (x: number, y: number) => { const a = Math.floor(x), b = Math.floor(y), fx = x - a, fy = y - b, v = (i: number, j: number) => BRUIT[((b + j) & (BN - 1)) * BN + ((a + i) & (BN - 1))];
+    return ((v(0, 0) * (1 - fx) + v(1, 0) * fx) * (1 - fy) + (v(0, 1) * (1 - fx) + v(1, 1) * fx) * fy) / 255 - 0.5; };
+  const flou = (src: Float32Array, r: number): Float32Array => { const o = new Float32Array(N * N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let t = 0; for (let d = -r; d <= r; d++) t += src[y * N + Math.min(N - 1, Math.max(0, x + d))]; tmp[y * N + x] = t / (2 * r + 1); }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let t = 0; for (let d = -r; d <= r; d++) t += tmp[Math.min(N - 1, Math.max(0, y + d)) * N + x]; o[y * N + x] = t / (2 * r + 1); }
+    return o; };
   for (let k = 0; k < 4; k++) {
-    h.fill(-0.4); bos.fill(0); den.fill(0);
-    for (let i = 0; i < 74; i++) {                                               // d'abord le corps, puis des bosses de plus en plus petites à sa surface
-      const gros = i < 9, a = rnd() * 6.283, d = Math.sqrt(rnd()) * (gros ? 0.36 : 0.66), r = gros ? 0.27 + rnd() * 0.13 : 0.1 + rnd() * 0.16;
-      const cx = Math.cos(a) * d, cy = Math.sin(a) * d, cz = gros ? 0 : Math.sqrt(Math.max(0, 0.42 - d * d)) * 0.62;
-      const px = (v: number) => (v + 1) * N / 2;
-      for (let y = Math.max(0, px(cy - r) | 0); y < Math.min(N, px(cy + r) + 1); y++) for (let x = Math.max(0, px(cx - r) | 0); x < Math.min(N, px(cx + r) + 1); x++) {
-        const b = BRUIT[(y * 2 % BN) * BN + (x * 2 + k * 17) % BN] / 255 - 0.5, dx = (x + 0.5) * 2 / N - 1 - cx, dy = (y + 0.5) * 2 / N - 1 - cy, q = Math.hypot(dx, dy) / r + b * 0.35;
-        if (q >= 1) continue;
-        const o = y * N + x, s = Math.sqrt(1 - Math.max(0, q) ** 2), z = cz + r * s;
-        if (z > h[o]) { h[o] = z; bos[o] = s; } den[o] = Math.max(den[o], (1 - q) * (gros ? 1.5 : 1.1));
-      }
-    }
-    const H = (x: number, y: number) => h[Math.min(N - 1, Math.max(0, y)) * N + Math.min(N - 1, Math.max(0, x))];
+    // T251 : un corps et des lobes larges autour, tous dans le disque (la densité est nulle avant le bord du carré), fondus les uns
+    // dans les autres ; le bord est effiloché en décalant la lecture par le bruit. Plus de chou-fleur à bord net.
+    const lobes: number[][] = [[(rnd() - 0.5) * 0.14, (rnd() - 0.5) * 0.14, 0.5, 1]];
+    for (let i = 0; i < 8; i++) { const a = (i + rnd()) / 8 * 6.283, r = 0.21 + rnd() * 0.15, d = Math.min(0.86 - r, 0.26 + rnd() * 0.34); lobes.push([Math.cos(a) * d, Math.sin(a) * d, r, 0.5 + rnd() * 0.45]); }
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const o = y * N + x, t = ((y + (k >> 1) * N) * W + x + (k & 1) * N) * 4, gx = (H(x - 2, y) - H(x + 2, y)) * 14, gy = (H(x, y - 2) - H(x, y + 2)) * 14, n = 1 / Math.hypot(gx, gy, 1);
-      out[t] = 127.5 + 127 * gx * n; out[t + 1] = 127.5 + 127 * gy * n; out[t + 2] = bos[o] * 255; out[t + 3] = Math.min(1, den[o]) * 255;
+      const u0 = (x + 0.5) * 2 / N - 1, v0 = (y + 0.5) * 2 / N - 1, u = u0 + br(x * 0.37 + k * 13, y * 0.37) * 0.34 + br(x * 1.1, y * 1.1 + k * 29) * 0.08, v = v0 + br(x * 0.37 + 31, y * 0.37 + k * 7) * 0.34 + br(x * 1.1 + 17, y * 1.1) * 0.08;
+      let t = 0; for (const [cx, cy, r, w] of lobes) { const q = ((u - cx) ** 2 + (v - cy) ** 2) / (r * r); if (q < 1) t += w * (1 - q) ** 2.2; }
+      const o = y * N + x; den[o] = Math.min(1, t * 1.05) * (1 - lisse(0.74, 0.97, Math.hypot(u0, v0))); h[o] = Math.sqrt(Math.min(1.5, t)) * 0.5;
+    }
+    // relief doux pour la lumière, et creux : ce que la hauteur perd sur sa moyenne alentour
+    const hd = flou(h, 2), hl = flou(hd, 9);
+    const H = (x: number, y: number) => hd[Math.min(N - 1, Math.max(0, y)) * N + Math.min(N - 1, Math.max(0, x))];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const o = y * N + x, t = ((y + (k >> 1) * N) * W + x + (k & 1) * N) * 4, gx = (H(x - 3, y) - H(x + 3, y)) * 11, gy = (H(x, y - 3) - H(x, y + 3)) * 11, n = 1 / Math.hypot(gx, gy, 1);
+      out[t] = 127.5 + 127 * gx * n; out[t + 1] = 127.5 + 127 * gy * n; out[t + 2] = Math.max(0, Math.min(1, 0.5 + (hd[o] - hl[o]) * 5)) * 255; out[t + 3] = den[o] * 255;
     }
   }
   return out;
@@ -123,13 +142,14 @@ export function buildExplosions(scene: THREE.Scene): Explosions {
   buf.setUsage(THREE.DynamicDrawUsage);
   const geo = new THREE.BufferGeometry(), coin = new Float32Array(N * 8), idx = new Uint16Array(N * 6);
   for (let i = 0; i < N; i++) { coin.set([-0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, 0.5], i * 8); idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6); }
-  geo.setAttribute('coin', new THREE.BufferAttribute(coin, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.setAttribute('coin', new THREE.BufferAttribute(coin, 2)); const index = new THREE.BufferAttribute(idx, 1).setUsage(THREE.DynamicDrawUsage); geo.setIndex(index);
   geo.setAttribute('aPos', new THREE.InterleavedBufferAttribute(buf, 3, 0)); geo.setAttribute('aVel', new THREE.InterleavedBufferAttribute(buf, 3, 3));
   geo.setAttribute('aVie', new THREE.InterleavedBufferAttribute(buf, 4, 6)); geo.setAttribute('aGenre', new THREE.InterleavedBufferAttribute(buf, 3, 10));
   geo.setDrawRange(0, 0);
   const uT = { value: 0 };
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uT, uVent: { value: new THREE.Vector2(VENT_XZ[0], VENT_XZ[1]) }, uSoleil: { value: SOLEIL }, vol: { value: vol }, bruit: { value: bru } },
+    // uSun, uSky, uGround : les lumières de la scène, relues à chaque image (jour, nuit du passage, monde de Noël)
+    uniforms: { uT, uVent: { value: new THREE.Vector2(VENT_XZ[0], VENT_XZ[1]) }, uSoleil: { value: SOLEIL }, vol: { value: vol }, bruit: { value: bru }, uSun: LUM.uSun, uSky: LUM.uSky, uGround: LUM.uGround },
     // couleur prémultipliée : feu, étincelles et lueur s'ajoutent à l'image, la fumée la couvre, dans le même appel de dessin
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: `uniform float toneMappingExposure; uniform float uT; uniform vec2 uVent; uniform vec3 uSoleil;
@@ -172,8 +192,8 @@ void main() {
 		mv.x += coin.x * aVie.z; vFond.y = - mv.z; gl_Position = projectionMatrix * mv; return;
 	}
 	// l'élan s'amortit, puis le vent emporte et la chaleur fait monter
-	float k = ( 1.0 - exp( - t * 3.6 ) ) / 3.6;
-	vec3 c = aPos + aVel * k + vec3( uVent.x, aGenre.x < 0.5 ? 1.6 : 1.7 - 3.6 * ( aGenre.x - 1.0 ), uVent.y ) * ( t - k );
+	float k = ( 1.0 - exp( - t * 3.6 ) ) / 3.6, tv = ( t - k ) * ( 1.0 + ${COUCHE.toFixed(2)} * t );
+	vec3 c = aPos + aVel * k + vec3( uVent.x * tv, ( aGenre.x < 0.5 ? 1.6 : 1.7 - 3.6 * ( aGenre.x - 1.0 ) ) * ( t - k ), uVent.y * tv );
 	float taille = aVie.z * ( aGenre.x < 0.5 ? 0.35 + 0.85 * pow( age, 0.35 ) : 0.5 + 1.5 * sqrt( age ) ), an = aVie.w * 6.283 + ( aVie.w - 0.5 ) * 1.2 * t, co = cos( an ), si = sin( an );
 	vec2 q = mat2( co, si, - si, co ) * coin * taille; mat2 inv = mat2( co, - si, si, co );
 	vec3 s = ( viewMatrix * vec4( uSoleil, 0.0 ) ).xyz; vSol = vec3( inv * s.xy, s.z ); vHaut = inv * vec2( 0.0, 1.0 );
@@ -181,11 +201,12 @@ void main() {
 	// contre la caméra, le fragment shader la rend transparente : autant ne rien dessiner
 	if ( - mv.z < ${PRES.toFixed(1)} ) return;
 	mv.xy += q;
-	vFond = vec2( c.y - aGenre.z + viewMatrix[ 1 ][ 0 ] * q.x + viewMatrix[ 1 ][ 1 ] * q.y, - mv.z );
+	// hauteur du pixel au-dessus du plancher de la bouffée, en parts de la hauteur où son bas fond
+	vFond = vec2( ( c.y - aGenre.z + viewMatrix[ 1 ][ 0 ] * q.x + viewMatrix[ 1 ][ 1 ] * q.y ) / clamp( taille * ${FOND.toFixed(2)}, ${FOND_MIN.toFixed(2)}, ${FOND_MAX.toFixed(2)} ), - mv.z );
 	float g = floor( fract( aVie.w * 7.0 ) * 4.0 ); vUv = ( vUv + vec2( mod( g, 2.0 ), floor( g / 2.0 ) ) ) * 0.5;
 	gl_Position = projectionMatrix * mv;
 }`,
-    fragmentShader: `uniform sampler2D vol; uniform sampler2D bruit; varying vec2 vUv; varying vec4 vEtat; varying vec3 vSol; varying vec2 vHaut; varying vec2 vFond;
+    fragmentShader: `uniform sampler2D vol; uniform sampler2D bruit; uniform vec3 uSun; uniform vec3 uSky; uniform vec3 uGround; varying vec2 vUv; varying vec4 vEtat; varying vec3 vSol; varying vec2 vHaut; varying vec2 vFond;
 vec3 feu( float h ) {                                                           // couleur du feu : rouge sombre, orangé, jaune, presque blanc
 	vec3 c = mix( vec3( 0.0 ), vec3( 0.6, 0.05, 0.004 ), smoothstep( 0.0, 0.3, h ) ); c = mix( c, vec3( 0.98, 0.3, 0.012 ), smoothstep( 0.2, 0.6, h ) );
 	return mix( c, vec3( 1.12, 0.78, 0.2 ), smoothstep( 0.62, 1.2, h ) );
@@ -203,18 +224,32 @@ void main() {
 		a = smoothstep( 0.02, 0.3, h ) * vEtat.z; c = feu( 0.24 + h * 0.8 ); couvre = 0.75;
 	}
 	else {
-		vec4 s = texture2D( vol, vUv ); vec2 e = s.rg * 2.0 - 1.0; e *= 0.8; vec3 nv = vec3( e, sqrt( max( 0.04, 1.0 - dot( e, e ) ) ) );
-		float n = texture2D( bruit, vUv * 1.7 + vEtat.w * 5.0 ).r, clair = clamp( ( vEtat.y - 1.0 ) * 2.5, 0.0, 1.0 );
-		float soleil = clamp( dot( nv, vSol ) * 0.65 + 0.35, 0.0, 1.0 ), ciel = 0.5 + 0.5 * dot( nv.xy, vHaut );
-		vec3 alb = mix( vec3( 0.03, 0.028, 0.027 ), vec3( 0.42, 0.37, 0.3 ), clair );
-		c = alb * ( vec3( 2.5, 2.1, 1.65 ) * soleil + vec3( 0.42, 0.52, 0.68 ) * ciel ) * ( 0.68 + 0.32 * s.b );   // face au soleil, face au ciel, creux sombres
+		vec4 s = texture2D( vol, vUv ); vec3 nv = normalize( vec3( s.rg * 2.0 - 1.0, 0.8 ) );
+		// le bruit glisse dans la bouffée : elle roule et s'effiloche au lieu de pâlir d'un bloc
+		float n = texture2D( bruit, vUv * 1.3 + vEtat.w * 5.0 + vec2( 0.0, age * 0.5 ) ).r, clair = clamp( ( vEtat.y - 1.0 ) * 2.5, 0.0, 1.0 );
+		float soleil = clamp( dot( nv, vSol ) * 0.6 + 0.4, 0.0, 1.0 ), ciel = 0.5 + 0.5 * dot( nv.xy, vHaut );
+		// suie noire près du feu, qui grisonne en montant ; poussière beige. Soleil à demi désaturé : sa teinte chaude brunissait la suie
+		float gris = vEtat.y < 0.5 ? 0.25 + 0.5 * smoothstep( 0.3, 1.0, age ) : age;
+		vec3 alb = mix( mix( vec3( 0.03, 0.03, 0.033 ), vec3( 0.2, 0.2, 0.208 ), gris * gris ), vec3( 0.42, 0.37, 0.3 ), clair );
+		vec3 dir = mix( uSun, vec3( dot( uSun, vec3( 0.3, 0.59, 0.11 ) ) ), 0.55 );
+		// ambiance : le ciel surtout, un peu du sol par-dessous, à demi désaturée (la nuit du passage a un sol rose vif et un ciel bleu vif)
+		vec3 amb = uSky * ( 0.5 + 0.5 * ciel ) + uGround * ( 0.12 * ( 1.0 - ciel ) ); amb = mix( amb, vec3( dot( amb, vec3( 0.3, 0.59, 0.11 ) ) ), 0.5 );
+		c = alb * ( dir * ( soleil * soleil * 0.85 ) + amb * 1.5 ) * ( 0.62 + 0.38 * s.b );   // face au soleil, face au ciel, creux sombres
 		couvre = 1.0;
-		// la bouffée se déchire et se troue en vieillissant, au lieu de pâlir d'un bloc
-		float use = vEtat.y < 0.5 ? smoothstep( 0.35, 1.0, age ) : age * age * 0.9 + 0.08;
-		a = smoothstep( use, use + 0.32 + 0.4 * age, s.a * ( 0.62 + 0.6 * n ) );
-		if ( vEtat.y < 0.5 ) { float h = 1.22 - age * 2.5 + ( n - 0.5 ) * 0.9 + ( 0.55 - s.b ) * 0.55; c = c * ( 1.0 - clamp( h, 0.0, 0.8 ) ) + feu( h ) * ( 0.6 + 0.4 * s.b ); }
-		else { a *= vEtat.z * smoothstep( 0.0, 0.12, age ) * ( 1.0 - smoothstep( 0.55, 1.0, age ) ); if ( vEtat.y < 1.1 ) c += vec3( 0.26, 0.06, 0.006 ) * max( 0.0, 1.0 - age * 6.0 ) * ( 1.0 - ciel ); }   // dessous rougi par le feu
-		a *= smoothstep( 0.0, 0.5, vFond.x ) * smoothstep( ${PRES.toFixed(1)}, 3.2, vFond.y );        // fond au ras du sol et contre la caméra
+		float dens = s.a * ( 0.6 + n );
+		if ( vEtat.y < 0.5 ) {
+			// boule de feu : pleine, elle se troue en refroidissant par les bords, puis fond
+			float use = 0.7 * smoothstep( 0.3, 1.0, age ), h = 1.22 - age * 2.5 + ( n - 0.5 ) * 0.9 + ( 0.55 - s.b ) * 0.55;
+			a = smoothstep( use, use + 0.45 + 0.3 * age, dens ) * ( 1.0 - smoothstep( 0.7, 1.0, age ) );
+			c = c * ( 1.0 - clamp( h, 0.0, 0.8 ) ) + feu( h ) * ( 0.6 + 0.4 * s.b );
+		} else {
+			// fumée : bord large et doux, rongé par le bruit avec l'âge
+			float use = 0.02 + 0.5 * age * age;
+			a = smoothstep( use, use + 0.72, dens * 1.3 ) * vEtat.z * smoothstep( 0.0, 0.06, age ) * ( 1.0 - smoothstep( 0.5, 1.0, age ) );
+			// dessous éclairé par le feu, au début
+			if ( vEtat.y < 1.1 ) c += vec3( 0.55, 0.17, 0.02 ) * pow( max( 0.0, 1.0 - age * 4.0 ), 2.0 ) * ( 1.3 - ciel );
+		}
+		a *= smoothstep( 0.0, 1.0, vFond.x ) * smoothstep( ${PRES.toFixed(1)}, 3.2, vFond.y );        // fond vers son plancher et contre la caméra
 	}
 	gl_FragColor = vec4( c, 1.0 );
 	#include <tonemapping_fragment>
@@ -223,6 +258,33 @@ void main() {
 }`,
   });
   const parts = new THREE.Mesh(geo, mat); parts.frustumCulled = false; parts.visible = false; parts.name = 'explosions'; parts.renderOrder = 4; scene.add(parts);
+  // tri : place et axe de regard de la caméra à la dernière image rendue (une image de retard ne change pas l'ordre)
+  const oeil = [0, 0, 0, 0, 0, -1];
+  parts.onBeforeRender = (_r, _s, cam) => { const e = cam.matrixWorld.elements; oeil[0] = e[12]; oeil[1] = e[13]; oeil[2] = e[14]; oeil[3] = -e[8]; oeil[4] = -e[9]; oeil[5] = -e[10]; };
+  const N_TRI = N_VOL + N_FLAMME, ordre = new Uint16Array(N_TRI), range = new Uint8Array(N_TRI), recul = new Float32Array(N_TRI); let rangs = 0;
+  /** Recul d'une volute ou d'une langue le long du regard : même trajet que dans le vertex shader. */
+  const reculDe = (s: number, t: number): number => {
+    const o = s * 4 * PAS, g = data[o + 10]; if (g > 2.5) return Infinity;
+    const a = Math.max(0, t - data[o + 6]), k = g < -0.5 ? a : (1 - Math.exp(-a * 3.6)) / 3.6, d = g < -0.5 ? 0 : a - k;
+    return (data[o] + data[o + 3] * k + VENT_XZ[0] * d - oeil[0]) * oeil[3] + (data[o + 1] + data[o + 4] * k + (g < 0.5 ? 1.6 : 1.7 - 3.6 * (g - 1)) * d - oeil[1]) * oeil[4] + (data[o + 2] + data[o + 5] * k + VENT_XZ[1] * d - oeil[2]) * oeil[5] - (g < -0.5 ? AVANCE : 0);
+  };
+  let change = false;
+  /** Place k de l'index : la particule s. */
+  const pose = (k: number, s: number) => { const v = s * 4, o = k * 6; if (idx[o] === v) return; idx[o] = idx[o + 3] = v; idx[o + 1] = v + 1; idx[o + 2] = idx[o + 4] = v + 2; idx[o + 5] = v + 3; change = true; };
+  /** Refait l'index des particules en vie, dans l'ordre de dessin ; rend leur nombre. Rien n'est alloué. */
+  const trier = (t: number): number => {
+    let n = 0;
+    for (let i = 0; i < rangs; i++) { const s = ordre[i]; if (mort[s] > t) ordre[n++] = s; else range[s] = 0; }
+    for (let q = 0; q < 2; q++) for (let s = lots[q].d, f = s + lots[q].haut; s < f; s++) if (mort[s] > t && !range[s]) { range[s] = 1; ordre[n++] = s; }
+    rangs = n;
+    for (let i = 0; i < n; i++) { const s = ordre[i], r = recul[s] = reculDe(s, t); let j = i; while (j > 0 && recul[ordre[j - 1]] < r) { ordre[j] = ordre[j - 1]; j--; } ordre[j] = s; }
+    change = false;
+    for (let i = 0; i < n; i++) pose(i, ordre[i]);
+    for (let s = lots[2].d, f = s + lots[2].haut; s < f; s++) if (mort[s] > t) pose(n++, s);
+    // index entier (8 Ko) : une plage d'envoi créerait un objet par image
+    if (change) index.needsUpdate = true;
+    return n;
+  };
 
   // Une place n'est jamais reprise à une particule en vie : sans place libre dans son lot, la nouvelle est abandonnée
   const mort = new Float64Array(N).fill(-1), genres = new Float32Array(N);
@@ -230,8 +292,9 @@ void main() {
   let epoch = NaN, sale0 = N, sale1 = -1, econome = false;
   const sec = (now: number) => { if (epoch !== epoch) epoch = now; return (now - epoch) / 1000; };
   const R = Math.random;
-  /** Naissance d'une particule ; z : hauteur au-dessus du sol ; reserve : places du lot qu'elle n'a pas le droit de prendre. */
-  const emit = (now: number, genre: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, vie: number, taille: number, force = 1, delai = 0, reserve = 0): number => {
+  /** Naissance d'une particule ; z : hauteur au-dessus du sol ; reserve : places du lot qu'elle n'a pas le droit de prendre ;
+   *  plancher : hauteur au-dessus du sol sous laquelle une bouffée n'est pas dessinée (le dessus de la voiture d'où elle sort). */
+  const emit = (now: number, genre: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, vie: number, taille: number, force = 1, delai = 0, reserve = 0, plancher = 0): number => {
     const t = sec(now), l = lots[genre < -0.5 ? 1 : genre > 1.5 && genre < 2.5 ? 2 : 0], n = l.n - reserve; let i = l.libre;
     while (i < n && mort[l.d + i] > t) i++;
     if (i >= n) { l.libre = Math.max(l.libre, n); return -1; }
@@ -239,7 +302,7 @@ void main() {
     const s = l.d + i, sol = groundSmooth(x, y), gr = R(); mort[s] = t + delai + vie; genres[s] = genre;
     for (let k = 0, o = s * 4 * PAS; k < 4; k++, o += PAS) {
       data[o] = x; data[o + 1] = sol + z; data[o + 2] = -y; data[o + 3] = vx; data[o + 4] = vz; data[o + 5] = -vy;
-      data[o + 6] = t + delai; data[o + 7] = vie; data[o + 8] = taille; data[o + 9] = gr; data[o + 10] = genre; data[o + 11] = force; data[o + 12] = sol;
+      data[o + 6] = t + delai; data[o + 7] = vie; data[o + 8] = taille; data[o + 9] = gr; data[o + 10] = genre; data[o + 11] = force; data[o + 12] = sol + plancher;
     }
     if (s < sale0) sale0 = s; if (s > sale1) sale1 = s;
     return s;
@@ -265,7 +328,7 @@ void main() {
 
   // Épaves et voitures abîmées : instant et place à la dernière image vue, restes d'émission de chaque foyer
   // et sa lueur au sol : place dans le tampon (−1 : aucune), fin de vie, part de sa surface, dernière pose, où sa hauteur a été lue
-  interface Foyer { t: number; x: number; y: number; r: number[]; s: number; fin: number; q: number; lx: number; ly: number; lt: number; hx: number; hy: number; h: number }
+  interface Foyer { t: number; x: number; y: number; r: number[]; s: number; fin: number; q: number; lx: number; ly: number; lt: number; hx: number; hy: number; h: number; hs: boolean }
   const feux = new Map<number, Foyer>();
   /** La lueur de ce foyer s'éteint, en LUEUR_FONDU s à partir de la dernière image où il brûlait. */
   const eteint = (f: Foyer) => {
@@ -276,8 +339,9 @@ void main() {
     }
     f.s = -1;
   };
-  let image = 0;
-  const perdu = (f: Foyer) => { if (f.t < image) eteint(f); }, oublieLueur = (f: Foyer) => { f.s = -1; };
+  // épaves en feu à la dernière image : elles se partagent la fumée (PLAFOND)
+  let image = 0, brulent = 0;
+  const perdu = (f: Foyer) => { if (f.t < image) eteint(f); else if (f.hs) brulent++; }, oublieLueur = (f: Foyer) => { f.s = -1; };
   /** Nombre de naissances d'un foyer pendant dt, à la cadence c (par seconde) : le reste est gardé pour l'image suivante. */
   const du = (r: number[], k: number, c: number, dt: number) => { r[k] += c * dt; const n = Math.floor(r[k]); r[k] -= n; return n; };
 
@@ -300,15 +364,15 @@ void main() {
     },
     moteur(x, y, now) {
       // deux fumées distinctes : sombre et dense au capot, vapeur claire qui traîne plus bas
-      emit(now, FUMEE + 0.12, x + (R() - 0.5) * 0.4, y + (R() - 0.5) * 0.4, 0.9 + R() * 0.2, (R() - 0.5) * 0.8, (R() - 0.5) * 0.8, 1 + R() * 0.7, 1.3 + R() * 0.7, 0.5 + R() * 0.25, 0.75);
+      emit(now, FUMEE + 0.12, x + (R() - 0.5) * 0.4, y + (R() - 0.5) * 0.4, 0.9 + R() * 0.2, (R() - 0.5) * 0.8, (R() - 0.5) * 0.8, 1 + R() * 0.7, 1.3 + R() * 0.7, 0.5 + R() * 0.25, 0.75, 0, 0, 0.75);
       emit(now, FUMEE + 0.3, x + (R() - 0.5) * 0.6, y + (R() - 0.5) * 0.6, 0.5 + R() * 0.2, (R() - 0.5) * 1.6, (R() - 0.5) * 1.6, 0.3, 1.4 + R() * 0.6, 0.7 + R() * 0.3, 0.3);
     },
     boom(x, y, now) {
       eclair(now, x, y, 1, 20, 1);
       // poussière chassée au ras du sol, en anneau ; fumée qui prend le relais de la boule ; puis la boule, ses étincelles et ses braises
-      for (let i = 0; i < 14; i++) { const a = (i + R()) / 14 * 6.283, v = 7 + R() * 5; emit(now, POUSSIERE, x + Math.cos(a), y + Math.sin(a), 0.4, Math.cos(a) * v, Math.sin(a) * v, 0.5, 1.2 + R() * 0.7, 1.3 + R() * 0.6, 0.5); }
-      for (let i = 0; i < 9; i++) emit(now, FUMEE, x + (R() - 0.5) * 2, y + (R() - 0.5) * 2, 1.6 + R() * 1.6, (R() - 0.5) * 2, (R() - 0.5) * 2, 3 + R() * 4, 3 + R() * 1.6, 2 + R() * 1.1, 0.9, 0.45 + i * 0.09);
-      for (let i = 0; i < 22; i++) { const a = R() * 6.283, u = Math.sqrt(R()), v = u * 7, haut = i % 3 === 0; emit(now, FEU, x + Math.cos(a) * u * 0.7, y + Math.sin(a) * u * 0.7, 0.8 + R() * 0.6, Math.cos(a) * v, Math.sin(a) * v, haut ? 6 + R() * 6 : 1 + R() * 5, 0.95 + R() * 0.75, 2.5 + R() * 1.7, 1, R() * 0.1); }
+      for (let i = 0; i < 10; i++) { const a = (i + R()) / 10 * 6.283, v = 7 + R() * 5; emit(now, POUSSIERE, x + Math.cos(a), y + Math.sin(a), 0.4, Math.cos(a) * v, Math.sin(a) * v, 0.5, 1.2 + R() * 0.7, 1.3 + R() * 0.6, 0.5); }
+      for (let i = 0; i < BOOM.fumee; i++) emit(now, FUMEE, x + (R() - 0.5) * 2, y + (R() - 0.5) * 2, 1.6 + R() * 1.6, (R() - 0.5) * 2, (R() - 0.5) * 2, 3 + R() * 4, 3.4 + R() * 1.4, 2.7 + R() * 1.3, 0.9, 0.5 + i * 0.13);
+      for (let i = 0; i < BOOM.feu; i++) { const a = R() * 6.283, u = Math.sqrt(R()), v = u * 7, haut = i % 3 === 0; emit(now, FEU, x + Math.cos(a) * u * 0.7, y + Math.sin(a) * u * 0.7, 0.8 + R() * 0.6, Math.cos(a) * v, Math.sin(a) * v, haut ? 6 + R() * 6 : 1 + R() * 5, 0.95 + R() * 0.75, 2.9 + R() * 1.8, 1, R() * 0.1); }
       for (let i = 0; i < 46; i++) { const a = R() * 6.283, v = 5 + R() * 13; emit(now, ETINCELLE, x, y, 0.7, Math.cos(a) * v, Math.sin(a) * v, 1.5 + R() * 9, 0.5 + R() * 0.8, 0.028 + R() * 0.025); }
       for (let i = 0; i < 14; i++) { const a = R() * 6.283, v = 1 + R() * 4; braise(now, x + Math.cos(a) * 0.8, y + Math.sin(a) * 0.8, 1.2 + R() * 1.5, Math.cos(a) * v, Math.sin(a) * v, 2 + R() * 4); }
     },
@@ -322,13 +386,13 @@ void main() {
     },
     jante(x, y, ux, uy, now) { emit(now, ETINCELLE, x, y, 0.05, ux * 0.35 + (R() - 0.5) * 2.5, uy * 0.35 + (R() - 0.5) * 2.5, 0.8 + R() * 1.8, 0.18 + R() * 0.25, 0.02 + R() * 0.02, 1, 0, RESERVE_TRAIT); },
     epave(cle, x, y, h, modele, hs, d, now, braise_ = false) {
-      let f = feux.get(cle); if (!f) feux.set(cle, f = { t: now, x, y, r: [0, 0, 0, 0], s: -1, fin: 0, q: -1, lx: 0, ly: 0, lt: 0, hx: 1e9, hy: 0, h: 0 });
+      let f = feux.get(cle); if (!f) feux.set(cle, f = { t: now, x, y, r: [0, 0, 0, 0], s: -1, fin: 0, q: -1, lx: 0, ly: 0, lt: 0, hx: 1e9, hy: 0, h: 0, hs: false });
       const dt = Math.min(0.1, Math.max(0, (now - f.t) / 1000)), loin = Math.max(0, Math.min(1, (d - LOIN_0) / (LOIN_1 - LOIN_0))), q = (1 - 0.5 * loin) * (econome ? 0.5 : 1), F = FOYERS[modele] ?? FOYERS[0], r = f.r;
       // vitesse de la voiture, lue entre deux images : ce qui naît d'une épave qui glisse part avec elle
-      const ux = dt > 0 ? (x - f.x) / dt : 0, uy = dt > 0 ? (y - f.y) / dt : 0; f.t = now; f.x = x; f.y = y;
+      const ux = dt > 0 ? (x - f.x) / dt : 0, uy = dt > 0 ? (y - f.y) / dt : 0; f.t = now; f.x = x; f.y = y; f.hs = hs;
       const ch = Math.cos(h), sh = Math.sin(h), mx = x + ch * F.moteur[0], my = y + sh * F.moteur[0], zm = F.moteur[1];
       // voiture abîmée : un filet de fumée grise au moteur prévient
-      if (!hs) { eteint(f); for (let n = du(r, 0, 2.2 * q, dt); n > 0; n--) emit(now, FUMEE + 0.12, mx + (R() - 0.5) * 0.5, my + (R() - 0.5) * 0.5, zm + 0.3, 0, 0, 1.4 + R(), 1.8 + R() * 0.8, 1 + R() * 0.5, 0.6, 0, RESERVE_VOL);
+      if (!hs) { eteint(f); for (let n = du(r, 0, 2.2 * q, dt); n > 0; n--) emit(now, FUMEE + 0.12, mx + (R() - 0.5) * 0.5, my + (R() - 0.5) * 0.5, zm + 0.3, 0, 0, 1.4 + R(), 1.8 + R() * 0.8, 1 + R() * 0.5, 0.6, 0, RESERVE_VOL, zm);
         // un coup de plus et elle explose : de petites flammes lèchent déjà le capot
         if (braise_) for (let n = du(r, 1, 7 * q, dt); n > 0; n--) emit(now, FLAMME, mx + (R() - 0.5) * 0.7 * F.l, my + (R() - 0.5) * 0.7 * F.l, zm + R() * 0.1, ux * 0.7, uy * 0.7, 0.15, 0.4 + R() * 0.3, (0.55 + R() * 0.4) * F.l);
         return; }
@@ -350,7 +414,9 @@ void main() {
       }
       feuVivant(cle, mx, my, groundSmooth(mx, my) + zm + 0.4, d, ts);
       // colonne de fumée noire, née au-dessus des flammes, entre le moteur et l'habitacle
-      for (let n = du(r, 0, 5.9 * q, dt); n > 0; n--) emit(now, FUMEE, x + ch * F.moteur[0] * 0.6 + (R() - 0.5) * 0.7, y + sh * F.moteur[0] * 0.6 + (R() - 0.5) * 0.7, zm + 0.9, ux * 0.5, uy * 0.5, 2.2 + R() * 1.2, 3 + R() * 1.2, 1.5 + R() * 0.8, 0.92, 0, RESERVE_VOL);
+      // T251 : moins de bouffées, plus grandes, qui vivent plus longtemps ; elles sortent d'au-dessus du capot, jamais de la tôle
+      const E = FUMEE_EPAVE, part = Math.min(1, PLAFOND / Math.max(1, brulent));
+      for (let n = du(r, 0, E.cadence * q * part, dt); n > 0; n--) emit(now, FUMEE, x + ch * F.moteur[0] * 0.6 + (R() - 0.5) * 0.7, y + sh * F.moteur[0] * 0.6 + (R() - 0.5) * 0.7, zm + 0.9, ux * 0.5, uy * 0.5, 2.2 + R() * 1.2, E.vie[0] + R() * E.vie[1], (E.taille[0] + R() * E.taille[1]) * F.l ** 0.5, 0.92, 0, RESERVE_VOL, zm + 0.45);
     },
     oublie(cle) { const f = feux.get(cle); if (f) { eteint(f); feux.delete(cle); } },
     sobre(oui) { econome = oui; },
@@ -359,10 +425,10 @@ void main() {
       // horloge revenue en arrière (tests) : tout s'éteint
       if (t < uT.value - 0.5) { mort.fill(-1); for (let o = 7; o < data.length; o += PAS) data[o] = 0; sale0 = 0; sale1 = N - 1; feux.forEach(oublieLueur); }
       // une épave que le jeu ne montre plus (compte corrigé par le serveur) n'éclaire plus
-      image = now; feux.forEach(perdu);
+      image = now; brulent = 0; feux.forEach(perdu);
       uT.value = t; feuxImage(t);
-      let fin = 0;
-      for (const l of lots) { l.libre = 0; while (l.haut > 0 && mort[l.d + l.haut - 1] <= t) l.haut--; if (l.haut) fin = l.d + l.haut; }
+      for (const l of lots) { l.libre = 0; while (l.haut > 0 && mort[l.d + l.haut - 1] <= t) l.haut--; }
+      const fin = trier(t);
       geo.setDrawRange(0, fin * 6); parts.visible = fin > 0;
       if (sale1 >= sale0) { buf.addUpdateRange(sale0 * 4 * PAS, (sale1 - sale0 + 1) * 4 * PAS); buf.needsUpdate = true; sale0 = N; sale1 = -1; }
     },
