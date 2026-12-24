@@ -1,6 +1,13 @@
 // Port d'un serveur de test (B155) : refuser de tourner si quelqu'un écoute déjà dessus, au lieu de rejoindre le serveur d'un autre.
 import net from 'node:net';
 
+// B206 : le port d'un essai qui lance son serveur. Sa variable l'emporte ; sinon il suit MULTI_PORT, pour que deux contrôles
+// tournent à la fois sur la machine ; sinon le défaut. Les décalages sont loin de ceux de check.mjs (+100 à +300).
+export const DECALAGES = { PERSONNES_PORT: 10000, AUSOL_PORT: 11000, EPAVE_PORT: 12000, CASSE_PORT: 13000 };
+export function portEssai(variable, defaut, env = process.env) {
+  return +(env[variable] || (env.MULTI_PORT ? +env.MULTI_PORT + DECALAGES[variable] : defaut));
+}
+
 const repond = (port, host) => new Promise(ok => {
   const s = net.connect({ port, host }), fin = v => { s.destroy(); ok(v); };
   s.once('connect', () => fin(true)); s.once('error', () => fin(false)); s.setTimeout(1000, () => fin(true));

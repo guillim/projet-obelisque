@@ -1,10 +1,10 @@
 // Coup de pied et coup de poing vers le bas sur une personne au sol : geste, contact, relevé à l'heure ; relais du serveur entre joueurs.
-// Usage : node test/ausol.mjs (page et serveur construits) → ../qa/ausol/*.jpg ; port : AUSOL_PORT, défaut 2596. Dure environ 30 s.
+// Usage : node test/ausol.mjs (page et serveur construits) → ../qa/ausol/*.jpg ; port : AUSOL_PORT, défaut MULTI_PORT + 11000, sinon 2596. Dure environ 30 s.
 import { lancer } from './navigateur.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import { portLibre, surveiller } from './port.mjs';
-const PORT = process.env.AUSOL_PORT ?? '2596';
+import { portEssai, portLibre, surveiller } from './port.mjs';
+const PORT = String(portEssai('AUSOL_PORT', 2596));
 await portLibre(+PORT);
 let bad = 0; const ok = (nom, c, d) => { console.log(c ? 'OK ' : 'ÉCHEC', nom, d === undefined ? '' : JSON.stringify(d)); if (!c) bad++; };
 const b = await lancer();
