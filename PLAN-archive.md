@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T177 (24 déc.) : licence MIT, corrections de sécurité de Dependabot fusionnées seules quand les vérifications sont vertes, README et textes à jour (multijoueur en ligne). Réglages GitHub à faire par le propriétaire : H8.
 - T170 (24 déc., PR #18, branche `t170-pr18`) : moto de course, dérapage sur place, éléphants de la nuit et monde de Noël (patins, skis, biathlon). Relu deux fois, `--fast` seulement, aucun test de rendu de notre part sur ce code, rien sur iPhone. Nuit et Noël plus lourds : vue de nuit la plus lourde de 143 appels et 297 000 triangles à 144 et 325 000, Noël au plus 128 appels et 343 000 avec les gens intégrés (367 000 et 370 000 avec le paquet de personnes). Page +137 684 octets.
 - T171 (24 déc., branche `t171-personnes`) : personnes, lot 1 du backlog. Corps à plat ventre relâché (B326), corps sur le dos dans son emprise (B332), sosies parmi les promeneurs et au camion à crêpes (B181). Relu, `--fast` seulement, aucun test de rendu (`proches` recommandé par la revue, non lancé), pas vu sur un iPhone ; B402 et B403 restent ; B26 continue en T176.
 - T173 (24 déc.) : gestes et sons, lot 1 du backlog (B292, B293, B298, B322, B313, B327) : sons atténués par la distance, pas de la foule proche, selfie de face, crêpe passée main à main, coups dans le dos. Relu deux fois, `--fast` seulement, aucun test de rendu, sons jamais entendus, pas sur iPhone. B406 et B407 restent.
@@ -147,6 +148,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 - T34 — No stutter in the first seconds: warm-up of every program, texture and buffer, pixel ratio calibrated behind the start screen, shadow cut without relink (done, merged 19 Dec, full check 33/33)
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
+- 24 Dec — orchestrator — T177 (owner: MIT licence, Dependabot merged by itself "for any major and minor alerts", no red PR into `main` but he may bypass): `LICENSE`, job `dependabot` in `publication.yml`, docs; the automatic merge has not run yet (no Dependabot PR exists).
 - 24 Dec — builder-gameplay — T170 reviewed twice and ready for `main` (`t170-pr18`, single-commit copy `t170-fusion`): last pass gives the far city its Christmas tint, tests the crowd removal through the door and the walkers' full width, keeps friends out of the firing lane; B400 and B401 closed; `--fast` only.
 - 24 Dec — builder-visual — T171 reviewed and ready to merge from `t171-personnes`: `--fast` only, no rendering test (`proches` recommended by the reviewer, not run), not on an iPhone; B402 and B403 remain; B26 continues as T176.
 - 24 Dec — orchestrator — T173 reviewed twice and ready to merge from `t173-gestes-sons`: `--fast` only, no rendering test; sounds never heard, not on an iPhone; B406 and B407 remain.
