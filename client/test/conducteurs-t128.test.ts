@@ -114,7 +114,7 @@ describe('T128 : conducteur visible', () => {
       for (const v of a) expect(v[2]).toBeLessThan(0);
     }
     // monoplace : pilote casqué au niveau proche, rien plus loin
-    const f = buste(F1.trim); expect(f.length).toBeGreaterThan(200); expect(buste(F1.trimHD)).toEqual(f); expect(buste(F1.mid).length).toBe(0); expect(buste(F1.far).length).toBe(0);
+    const f = buste(F1.trim); expect(f.length).toBeGreaterThan(200); expect(buste(F1.trimHD)).toEqual(f); expect(buste(F1.mid).length).toBe(f.length); expect(buste(F1.far).length).toBe(0);   // T177 (B321) : aussi au niveau intermédiaire
     expect([...new Set(f.map(v => v[3]))].sort()).toEqual([HAUT, FIXE]);
   });
 
@@ -170,7 +170,7 @@ describe('T128 : conducteur visible', () => {
     }
     // niveaux d'un seul tenant, peinture, vitres : aucune ligne du conducteur ; la roue perdue (T126) est lue sous 16
     const loin = source(tous.find(o => o.geometry.attributes.position.count === G[0].far.attributes.position.count)!.material as THREE.Material);
-    expect(loin).not.toContain('C_HAUTS'); expect(loin).toContain('floor( mod( aBosse2.w, 16.0 ) * 0.5 )');
+    expect(loin).toContain('C_HAUTS'); expect(loin).toContain('floor( mod( aBosse2.w, 16.0 ) * 0.5 )');
     for (const nom of ['t38-peinture', 't38-vitres-voiture']) expect(source(mat(nom))).not.toContain('C_HAUTS');
   });
 

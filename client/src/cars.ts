@@ -17,7 +17,7 @@ import { buildF1 } from './cars-f1';
 import { buildBequille, buildMoto, buildPilote } from './cars-moto';
 import { C_ALU, C_CHROME, detailsHD, feuxProches, garnituresCommunes, wheelHD } from './cars-hd';
 import { coque, enCoque, maillageLoin } from './cars-coque';
-import { conducteur, CONDUCTEUR_TABLES, conducteurGLSL, type Poste } from './cars-conducteur';
+import { conducteur, CONDUCTEUR_TABLES, conducteurGLSL, PIECE_CONDUCTEUR, type Poste } from './cars-conducteur';
 
 const OMBRE_DYN = 23;   // m du joueur : portée sûre de l'ombre dynamique (boîte de ±24 m autour de lui)
 import { aPlat, AR_G, AV_G, faussee, retro, tole, vitre } from '@shared/dommages';
@@ -712,7 +712,7 @@ type Partie = 'tole' | 'vitre' | 'feu' | 'garniture' | 'loin';
 function cabosse<M extends THREE.Material>(m: M, partie: Partie, lueur = 0): M {
   const avant = m.onBeforeCompile, cle = m.customProgramCacheKey(), pixel = partie === 'tole' || partie === 'vitre' || partie === 'loin';
   m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
-    sh.vertexShader = `attribute vec2 aPiece; attribute vec4 aBosse; attribute vec4 aBosse2; attribute vec4 aVitre;\n${partie === 'garniture' ? CONDUCTEUR_TABLES + '\n' : ''}${pixel ? 'varying vec4 vBosse;\n' : ''}${partie === 'vitre' ? 'varying vec3 vBris;\n' : ''}` + sh.vertexShader
+    sh.vertexShader = `attribute vec2 aPiece; attribute vec4 aBosse; attribute vec4 aBosse2; attribute vec4 aVitre;\n${partie === 'garniture' || partie === 'loin' ? CONDUCTEUR_TABLES + '\n' : ''}${pixel ? 'varying vec4 vBosse;\n' : ''}${partie === 'vitre' ? 'varying vec3 vBris;\n' : ''}` + sh.vertexShader
       .replace('#include <begin_vertex>', `#include <begin_vertex>${BOSSE_SOMMET}
  ${pixel ? 'vBosse = vec4( position, bosseF );' : ''}
  ${partie === 'vitre' ? `vBris = vec3( aPiece, ${EPAVE_GLSL} ? 3.0 : ${VITRE_SOMMET} );` : ''}
@@ -723,7 +723,9 @@ function cabosse<M extends THREE.Material>(m: M, partie: Partie, lueur = 0): M {
  ${partie === 'feu' ? `if ( bosseF > 0.7 && abs( position.x ) > 1.4 ) transformed = vec3( 0.0, 0.5, 0.0 );
  if ( ${EPAVE_GLSL} ) vColor.rgb *= 0.06;` : ''}
  ${partie === 'garniture' ? `if ( ${EPAVE_GLSL} ) { vColor.rgb = vColor.rgb * ${SUIE} + 0.006;${sh.vertexShader.includes('vRM') ? ' vRM = vec2( 0.95, 0.0 );' : ''} }${conducteurGLSL(EPAVE_GLSL)}` : ''}
- ${partie === 'loin' ? `if ( aPiece.x > ${PIECE_ROUE - 0.5} ) {
+ ${partie === 'loin' ? `// buste du pilote de la monoplace au niveau intermédiaire (B321) : replié sans conducteur, jamais verni comme une vitre
+ if ( aPiece.x > ${PIECE_CONDUCTEUR - 0.5} ) {${sh.vertexShader.includes('vVernis') ? ' vVernis = 0.0;' : ''}${conducteurGLSL(EPAVE_GLSL)}
+ } else if ( aPiece.x > ${PIECE_ROUE - 0.5} ) {
   // roue cuite : repliée si l'épave l'a perdue ; jante couverte de suie
   if ( abs( ( aPiece.x - ${PIECE_ROUE}.0 ) * 2.0 + step( position.z, 0.0 ) + 1.0 - floor( mod( aBosse2.w, 16.0 ) * 0.5 ) ) < 0.5 ) transformed = vec3( 0.0, 0.5, 0.0 );
   if ( ${EPAVE_GLSL} ) vColor.rgb *= 0.3;

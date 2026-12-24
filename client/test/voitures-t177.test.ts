@@ -7,7 +7,10 @@ const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ wi
   { get: (o, k: string) => o[k] ?? (() => undefined), set: () => true });
 (globalThis as unknown as Record<string, unknown>).document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: ctx2d, addEventListener() {} }) };
 
-import { beltAt, buildModel, CAR_MODELS, makeBody } from '../src/cars';
+import { beltAt, buildFleet, buildModel, CAR_MODELS, makeBody } from '../src/cars';
+import { buildF1 } from '../src/cars-f1';
+import { allure, allureJoueur, lireAllure, PEAUX, PIECE_CONDUCTEUR, PROFILS_ALLURE, sommetConducteur, TEINTES_CHEVEUX, FIXE, HAUT } from '../src/cars-conducteur';
+import { PLAYER_COLORS } from '../../shared/proto';
 
 interface Som { p: number[]; n: number[]; c: number[] }
 const sommets = (g: THREE.BufferGeometry): Som[] => { const P = g.attributes.position, C = g.attributes.color, N = g.attributes.normal;
@@ -42,5 +45,49 @@ describe('B320 — pas de marche au pied de la lunette', () => {
     const marche = Math.max(...axe.map(q => B.sec(q.p[0]).top - q.p[1]));
     // avant T177 : 13,7 cm (SUV) et 10,9 cm (citadine) au pied de la lunette
     expect(marche).toBeLessThan(0.002);
+  });
+});
+
+describe('B321 — le conducteur a les cheveux et la peau de son profil ; le pilote de la monoplace au niveau intermédiaire', () => {
+  const ecart = (a: number, b: number) => [16, 8, 0].reduce((d, s) => d + (((a >> s) & 255) - ((b >> s) & 255)) ** 2, 0);
+  it('la table des profils est celle de tools/humans/profiles.json', async () => {
+    const P = JSON.parse((await import('../../tools/humans/profiles.json?raw')).default as string) as { hair: string; skin: string; long: boolean; len?: number }[];
+    expect(PROFILS_ALLURE).toEqual(P.map(p => [parseInt(p.hair, 16), parseInt(p.skin, 16), p.long && (p.len ?? 1) >= 0.5]));
+  });
+  it('chaque profil : la teinte de cheveux et de peau la plus proche des siennes, sa longueur de cheveux, le haut à la couleur du joueur', () => {
+    const vus = new Set<string>();
+    PROFILS_ALLURE.forEach(([cheveux, peau, longs], pf) => { const a = lireAllure(allureJoueur(PLAYER_COLORS[pf % 8], pf));
+      for (const t of TEINTES_CHEVEUX) expect(ecart(TEINTES_CHEVEUX[a.cheveux], cheveux)).toBeLessThanOrEqual(ecart(t, cheveux));
+      for (const t of PEAUX) expect(ecart(PEAUX[a.peau], peau)).toBeLessThanOrEqual(ecart(t, peau));
+      expect(a.longs).toBe(longs); expect(a.haut).toBe(pf % 8); vus.add(`${a.cheveux}/${a.peau}/${a.longs}`);
+      // le même profil sous une autre couleur : même tête
+      const b = lireAllure(allureJoueur(PLAYER_COLORS[(pf + 3) % 8], pf)); expect([b.cheveux, b.peau, b.longs]).toEqual([a.cheveux, a.peau, a.longs]);
+    });
+    // les dix profils ne se réduisent pas à deux ou trois têtes (mesuré : 8 têtes différentes)
+    expect(vus.size).toBeGreaterThanOrEqual(7);
+    // profil 5 : peau la plus foncée, cheveux noirs ; profil 6 : peau la plus claire, blonde aux cheveux longs
+    expect(lireAllure(allureJoueur(PLAYER_COLORS[0], 5))).toMatchObject({ cheveux: 0, peau: 4, longs: false });
+    expect(lireAllure(allureJoueur(PLAYER_COLORS[0], 6))).toMatchObject({ cheveux: 3, peau: 0, longs: true });
+    // numéro hors des profils : quelqu'un quand même
+    expect(allureJoueur(PLAYER_COLORS[0], 57)).toBeGreaterThan(0);
+  });
+  it('monoplace : le même buste aux niveaux proche et intermédiaire, rien au lointain ni dans les autres modèles', () => {
+    const F = buildF1(), buste = (g: THREE.BufferGeometry) => { const K = g.attributes.aPiece, P = g.attributes.position; const v: string[] = [];
+      for (let i = 0; i < K.count; i++) if (K.getX(i) === PIECE_CONDUCTEUR) v.push([P.getX(i), P.getY(i), P.getZ(i), K.getY(i)].map(n => n.toFixed(4)).join(' ')); return v.sort(); };
+    const proche = buste(F.trim); expect(proche.length).toBeGreaterThan(200); expect(buste(F.mid)).toEqual(proche); expect(buste(F.far).length).toBe(0);
+    for (const g of G) { expect(buste(g.mid).length).toBe(0); expect(buste(g.far).length).toBe(0); }
+  });
+  it('le programme des niveaux d\'un seul tenant replie le buste sans conducteur et le colore sinon, sans vernis', () => {
+    const scene = new THREE.Scene(); buildFleet(scene, [0, 1, 2, 3], [0xffffff, 0xffffff, 0xffffff, 0xffffff]);
+    const m = (scene.children as THREE.Mesh[]).map(o => o.material as THREE.Material).find(q => q.name === 'f1-loin')!;
+    const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    m.onBeforeCompile(sh as never, null as never);
+    const v = sh.vertexShader, i = v.indexOf(`if ( aPiece.x > ${PIECE_CONDUCTEUR - 0.5} ) { vVernis = 0.0;`);
+    expect(i).toBeGreaterThan(v.indexOf('void main')); expect(v).toContain('const vec3 C_HAUTS[ 16 ]'); expect(v.indexOf('float cQ', i)).toBeGreaterThan(i);
+    // le pli de la roue perdue ne s'applique plus au buste (marque 7, après les roues 5 et 6)
+    expect(v.indexOf('} else if ( aPiece.x > 4.5 ) {', i)).toBeGreaterThan(i);
+    // même règle que les garnitures : replié sans conducteur ou dans une épave, casque à sa couleur, combinaison à celle du joueur
+    const qui = allure({ haut: 2, cheveux: 0, peau: 0, longs: false, courtes: false });
+    expect(sommetConducteur(FIXE, 0, false)).toBeNull(); expect(sommetConducteur(FIXE, qui, true)).toBeNull(); expect(sommetConducteur(FIXE, qui, false)).toBe(-1); expect(sommetConducteur(HAUT, qui, false)).toBe(PLAYER_COLORS[2]);
   });
 });

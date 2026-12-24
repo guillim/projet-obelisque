@@ -35,8 +35,17 @@ const hache = (a: number, b: number): number => { let h = Math.imul(a + 1, 0x9e3
 const variee = (h: number, haut: number): number => allure({ haut, cheveux: (h >>> 4) % 6, peau: (h >>> 9) % 5, longs: ((h >>> 14) & 3) < 2, courtes: ((h >>> 17) & 1) === 1 });
 /** Conducteur d'une voiture de la circulation : le même tant que c'est la même voiture (k, génération), un autre pour sa remplaçante. */
 export const allureCirculation = (k: number, gen: number): number => { const h = hache(k, gen); return variee(h, PLAYER_COLORS.length + h % N_VILLE); };
-/** Conducteur d'un joueur : le haut à sa couleur ; cheveux et peau tirés de son profil (toujours les mêmes pour le même profil). */
-export const allureJoueur = (couleur: number, pf: number): number => { const h = hache(pf, 4099), i = PLAYER_COLORS.indexOf(couleur); return variee(h, i < 0 ? PLAYER_COLORS.length + h % N_VILLE : i); };
+/** Cheveux et peau (sRGB) des dix profils et cheveux longs ou non : les valeurs de `tools/humans/profiles.json` (`hair`, `skin`, et
+ *  `long` quand la longueur `len` n'est pas réduite sous la moitié), recopiées ici et comparées au fichier par le test (T177, B321). */
+export const PROFILS_ALLURE: [number, number, boolean][] = [[0x2b1d14, 0xe8b997, false], [0x15100d, 0x8d5a3b, false], [0xa8672c, 0xf1c9a8, false], [0x1a1210, 0xc68a5e, false], [0x6b6b6e, 0xe2ad88, true],
+  [0x0e0b0a, 0x5e3a26, false], [0xd9b56a, 0xf4d3b6, true], [0x241711, 0xd59b6f, false], [0x18110d, 0xb9794c, false], [0x7a2f1c, 0xeac0a0, false]];
+/** La teinte de la table la plus proche d'une couleur (écart en sRGB). */
+export const teinteProche = (table: number[], c: number): number => { let m = 0, dm = Infinity;
+  table.forEach((t, k) => { let d = 0; for (const s of [16, 8, 0]) { const e = ((t >> s) & 255) - ((c >> s) & 255); d += e * e; } if (d < dm) { dm = d; m = k; } }); return m; };
+/** Conducteur d'un joueur : le haut à sa couleur ; cheveux, peau et longueur des cheveux sont ceux de son profil (la teinte la plus
+ *  proche des tables du shader) ; un numéro hors des profils garde un tirage fixe. Les manches restent tirées du numéro. */
+export const allureJoueur = (couleur: number, pf: number): number => { const h = hache(pf, 4099), i = PLAYER_COLORS.indexOf(couleur), haut = i < 0 ? PLAYER_COLORS.length + h % N_VILLE : i, p = PROFILS_ALLURE[pf];
+  return p ? allure({ haut, cheveux: teinteProche(TEINTES_CHEVEUX, p[0]), peau: teinteProche(PEAUX, p[1]), longs: p[2], courtes: ((h >>> 17) & 1) === 1 }) : variee(h, haut); };
 
 /** Chocs à partir desquels le moteur fume (jeu/explosions.ts : fumée à IMPACTS_HS − 1, flammes ensuite, épave à IMPACTS_HS) : dès
  *  ce stade plus personne ne se voit au volant, avant toute flamme. */
