@@ -3,7 +3,7 @@
 // Sans navigateur, sur les vrais fichiers du paquet du dépôt.
 // @ts-expect-error module Node, absent des types du client
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ATTENTE_MS, CACHE_PROCHES, cacheProches, lireModele, type Lu } from '../src/personnages/paquet-cache';
 import { EMPREINTES } from '../src/personnages/paquet-empreintes';
 import { deBase64 } from '../src/hd';
@@ -79,12 +79,17 @@ describe('copie locale du paquet des personnes (B157)', () => {
     }
   });
   it('stockage muet (match ou has sans réponse) : la lecture rend la main dans le délai, le départ n\'attend pas', async () => {
-    for (const o of [{ muet: true }, { sourd: true }]) {
-      const f = faux(o); f.tout.set(NOM, new Map([[url(H1N), fichier(H1N)]]));
-      const c = cacheProches(V, () => f.depot, 30), t0 = performance.now();
-      expect(await c.lire(url(H1N), EMPREINTES[H1N])).toBeNull();
-      const dt = performance.now() - t0; expect(dt).toBeGreaterThan(20); expect(dt).toBeLessThan(250);
-    }
+    // T223 : minuteries commandées, le délai se compte à la milliseconde près quelle que soit la machine
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      for (const o of [{ muet: true }, { sourd: true }]) {
+        const f = faux(o); f.tout.set(NOM, new Map([[url(H1N), fichier(H1N)]]));
+        const c = cacheProches(V, () => f.depot, 30);
+        let rendu: ArrayBuffer | null | undefined; void c.lire(url(H1N), EMPREINTES[H1N]).then(v => { rendu = v; });
+        await vi.advanceTimersByTimeAsync(29); expect(rendu).toBeUndefined();
+        await vi.advanceTimersByTimeAsync(1); expect(rendu).toBeNull();
+      }
+    } finally { vi.useRealTimers(); }
     expect(ATTENTE_MS).toBeLessThanOrEqual(500);
   });
   it('nouvelle version : les anciennes copies sont effacées, le paquet photo est laissé', async () => {
