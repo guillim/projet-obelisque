@@ -4,7 +4,7 @@
 // « Crêpes », ardoise, ombre au sol, vapeur, crêpes tenues à la main), mis à jour à chaque image.
 // Camion original : aucune marque, aucun logo ; seules inscriptions, l'enseigne peinte et l'ardoise, en français.
 import * as THREE from 'three';
-import { serviceTendu, TRUCK, VENDOR, type Crepes } from '@shared/crepes';
+import { PRENDRE, serviceTendu, TRUCK, VENDOR, type Crepes } from '@shared/crepes';
 import { groundAt } from '@shared/world';
 import type { People } from './people';
 import { makeMorsures } from './personnages/crepe';
@@ -134,9 +134,9 @@ const u = (px: number) => px / 512, v = (py: number) => 1 - py / 512;
 /** mains (T129) : emplacements de rendu de qui tient le téléphone d'un selfie d'émoticône (joueur, autre joueur). phones (T43) : étape du selfie de chaque promeneur (0 : pas de téléphone en main) ; les téléphones passent par le même maillage que les crêpes (aucun appel de dessin de plus). */
 export interface CrepeView { update(t: number, cam: THREE.Camera, q: Crepes, people: People, shown: number, slotPed: number, slotMe: number, phones?: ArrayLike<number>, mains?: readonly number[]): void }
 
-/** Durée (s) du passage de la crêpe de la main du vendeur à celle du client : de part et d'autre du comptoir elles restent à près
+/** Passage de la crêpe de la main du vendeur à celle du client : de part et d'autre du comptoir elles restent à près
  *  d'un mètre l'une de l'autre, la crêpe fait le chemin au lieu de sauter. */
-const PASSE = 0.5;
+const PASSE = PRENDRE;
 export function buildCrepes(scene: THREE.Scene): CrepeView {
   const g0 = groundAt(T.x, T.y), body = new THREE.Mesh(truckGeo(), vcMetal);
   body.position.y = g0; body.matrixAutoUpdate = false; body.updateMatrix(); scene.add(body);
