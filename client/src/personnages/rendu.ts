@@ -711,6 +711,9 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       }));
       const MB = new THREE.Matrix4(), LB = 1.7 * SH.k + CORPS_MARGE, SB = new THREE.Vector3();
       crowdBlob = new Float32Array(cap * 16);
+      // B452 : la plage envoyée est toujours le même objet, un par attribut (addUpdateRange en crée un à chaque appel)
+      const plages = new Map<THREE.InstancedBufferAttribute, { start: number; count: number }>();
+      const envoi = (a: THREE.InstancedBufferAttribute, n: number) => { let r = plages.get(a); if (!r) plages.set(a, r = { start: 0, count: 0 }); r.count = n * a.itemSize; a.updateRanges.length = 0; a.updateRanges.push(r); a.needsUpdate = true; };
       const image = (loop: number, phase: number) => { const F = CROWD_F[loop]; return base[loop] + (loop >= POSE_PAS ? Math.min(F - 1, Math.floor(phase * F)) : Math.floor(phase * F) % F); };
       return {
         main(slot, x, y, g, h, loop, phase, ten, o, out, yeux) {
@@ -734,9 +737,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
             m.im.count = visible ? m.k : 0; if (!m.im.count) continue;
             // envoi au GPU des seules instances utilisées
             const n = m.im.count, im = m.im.instanceMatrix;
-            im.clearUpdateRanges(); im.addUpdateRange(0, n * 16); im.needsUpdate = true;
-            m.row.clearUpdateRanges(); m.row.addUpdateRange(0, n * 2); m.row.needsUpdate = true;
-            for (const [a, q] of [[m.shirt, 3], [m.bas, 3], [m.chev, 4]] as [THREE.InstancedBufferAttribute, number][]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * q); a.needsUpdate = true; }
+            envoi(im, n); envoi(m.row, n); envoi(m.shirt, n); envoi(m.bas, n); envoi(m.chev, n);
           }
           if (!visible) crowdBlobs = 0;
           sil.end(visible);

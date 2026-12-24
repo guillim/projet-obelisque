@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { HUG_GESTURE_S, HUG_SIDE as COTE } from '@shared/hug';
 import { groundSmooth } from '@shared/world';
 import { META } from '../humans-data';
-import { B, CLIPS, SUB, AX, AZ, eul, sstep } from './squelette';
+import { B, CLIPS, AX, AZ, eul, sstep, tourner } from './squelette';
 import { ORDRE, type FabriqueCouche } from './couche';
 
 const LULL = CLIPS.torpeur;
@@ -180,20 +180,20 @@ export const calin: FabriqueCouche = k => {
           mem[i * 5] = th; mem[i * 5 + 1] = tour; mem[i * 5 + 2] = baisse; mem[i * 5 + 3] = sens; mem[i * 5 + 4] = av;
         } else if (connu[i]) { th = mem[i * 5]; tour = mem[i * 5 + 1]; baisse = mem[i * 5 + 2]; sens = mem[i * 5 + 3]; av = mem[i * 5 + 4]; }   // câlin fini : le buste garde son penché le temps que les bras retombent
         const a = Math.min(1, Math.max(0, (age[i] - POSE) / (HUG_GESTURE_S - POSE))), serre = Math.sin(Math.PI * a) ** 2, pr = suivi || connu[i] ? pres[i] : 1;
-        for (const b of HUG_UP) Q[b].slerp(C[b], 0.85 * w);   // buste redressé face à l'autre (ni torsion ni voûte du clip d'attente)
+        for (let k = 0; k < HUG_UP.length; k++) Q[HUG_UP[k]].slerp(C[HUG_UP[k]], 0.85 * w);   // buste redressé face à l'autre (ni torsion ni voûte du clip d'attente)
         P[B.pelvis].x += avP[i] = av * pr * w;   // le bassin avance, les pieds restent (pieds.ts)
         // pieds écartés d'au moins le pas de côté de la règle : les quatre lignes de pieds s'intercalent, quel que soit l'écart du modèle
         c.large = suivi || connu[i] ? COTE * pr * w : 0;
         const pen = penP[i] = (th * pr + SERRE * serre) * w, bal = sens * BALANCE * Math.sin(age[i] * 3.6) * w * pr;
-        qb.setFromAxisAngle(AZ, -0.55 * pen); qc.setFromAxisAngle(AX, bal); qb.multiply(qc); for (const b of SUB[B.spine_01]) Q[b].premultiply(qb);
-        qb.setFromAxisAngle(AZ, -0.45 * pen); qc.setFromAxisAngle(AX, hl * HUG_SIDE * w); qb.multiply(qc); for (const b of SUB[B.spine_02]) Q[b].premultiply(qb);
-        eul(qb, hl * HUG_HEAD[0] * w, -hl * HUG_HEAD[1] * tour * w, -baisse * w); for (const b of SUB[B.neck_01]) Q[b].premultiply(qb);
-        if (role[i] < 3) [B.clavicle_l, B.clavicle_r].forEach((cl, e) => { qb.setFromAxisAngle(VERT, (e ? -hl : hl) * (role[i] > e ? EPAULE : EP_BAS) * w * pr); for (const b of SUB[cl]) Q[b].premultiply(qb); });
+        qb.setFromAxisAngle(AZ, -0.55 * pen); qc.setFromAxisAngle(AX, bal); qb.multiply(qc); tourner(Q, B.spine_01, qb);
+        qb.setFromAxisAngle(AZ, -0.45 * pen); qc.setFromAxisAngle(AX, hl * HUG_SIDE * w); qb.multiply(qc); tourner(Q, B.spine_02, qb);
+        eul(qb, hl * HUG_HEAD[0] * w, -hl * HUG_HEAD[1] * tour * w, -baisse * w); tourner(Q, B.neck_01, qb);
+        if (role[i] < 3) for (let e = 0; e < 2; e++) { qb.setFromAxisAngle(VERT, (e ? -hl : hl) * (role[i] > e ? EPAULE : EP_BAS) * w * pr); tourner(Q, e ? B.clavicle_r : B.clavicle_l, qb); }
       } },
       { ordre: ORDRE.ETREINTE, run(c) {
         const { i, q, pf, R } = c;
         if (q.hug) {
-          const o = i * REC; OS_T.forEach((b, e) => { P[b].toArray(rec, o + e * 7); Q[b].toArray(rec, o + e * 7 + 3); });
+          const o = i * REC; for (let e = 0; e < OS_T.length; e++) { P[OS_T[e]].toArray(rec, o + e * 7); Q[OS_T[e]].toArray(rec, o + e * 7 + 3); }
           rec[o + RAC] = q.x; rec[o + RAC + 1] = groundSmooth(q.x, q.y) + (q.floor ?? 0) + (q.lift ?? 0); rec[o + RAC + 2] = -q.y; rec[o + RAC + 3] = c.rh; rec[o + RAC + 4] = c.ex; rec[o + RAC + 5] = c.ey;
           recT[i] = c.t; recPf[i] = pf;
         }
@@ -203,7 +203,8 @@ export const calin: FabriqueCouche = k => {
           const pj = recPf[q.avec!]; Gj = gab(pj); Rj = rest[pj]; T = Math.min(pf, pj) >= META.profiles.length ? PAQUET : ANCIENS; face = cF < 0 ? -1 : 1;
           // dessous : à hauteur de ma poitrine, entre la taille et le dessous des bras de l'autre (hauteurs de son repos)
           hBas = Math.max(Gj.s0[0], Math.min(Gj.yS - 0.22, (G.yS * eyI + T.h[0] - tY) / eyJ)); hHaut = Gj.yS + T.h[1];
-          [G.l, G.r].forEach((A, e) => {
+          for (let e = 0; e < 2; e++) {
+            const A = e ? G.r : G.l;
             const dessus = role[i] > e, o = g0 + e * 12, up = e ? B.upperarm_r : B.upperarm_l;
             // la paume près de la colonne si le bras y arrive, sinon d'autant plus près du flanc qu'il lui manque de longueur
             const LAT = T.lat[dessus ? 1 : 0], L = PORTEE * (A.Lu + A.Lf), h = dessus ? hHaut : hBas, d1 = viser(A, up, dessus, LAT[1], h), d0 = viser(A, up, dessus, LAT[0], h);
@@ -222,14 +223,15 @@ export const calin: FabriqueCouche = k => {
             const haut = Math.max(-0.5, Math.min(0.95, (T.coude - Math.max(0, dH) - ca / dd * vP.y) / hh));
             gel[o + 3] = dessus ? T.av : T.bas[0]; gel[o + 4] = dessus ? haut : T.bas[1]; gel[o + 5] = A.sz * (dessus ? Math.sqrt(1 - haut * haut) : T.bas[2]);
             vD.toArray(gel, o + 6); vN.toArray(gel, o + 9);
-          });
+          }
           connu[i] = 1;
         }
         // Bras : poids du geste, tant qu'une cible est connue ; ouverts tant que l'autre est loin
         const but = connu[i] ? hugW[i] * pres[i] : 0, wb = brasW[i] = c.fresh ? but : brasW[i] + Math.max(-HUG_RATE * c.dt, Math.min(HUG_RATE * c.dt, but - brasW[i]));
         if (wb <= 0) return;
         const sw = Math.min(1, wb * 4);
-        [G.l, G.r].forEach((A, e) => {
+        for (let e = 0; e < 2; e++) {
+          const A = e ? G.r : G.l;
           const o = g0 + e * 12, up = e ? B.upperarm_r : B.upperarm_l, lo = e ? B.lowerarm_r : B.lowerarm_l, ha = e ? B.hand_r : B.hand_l;
           // Le poignet va en ligne droite de sa place dans le clip à sa place dans le câlin (et le coude de sa direction du clip à la sienne) :
           // au début et à la fin du geste, aucun os ne prend le long chemin d'une rotation (revue T5)
@@ -253,7 +255,7 @@ export const calin: FabriqueCouche = k => {
           Q[lo].slerp(qb.setFromAxisAngle(hF, tw * 0.5 * wb).multiply(hS), sw);
           Q[ha].slerp(qa, sw);
           P[lo].copy(hT.copy(R[lo]).sub(R[up]).applyQuaternion(Q[up])).add(P[up]); P[ha].copy(hT.copy(R[ha]).sub(R[lo]).applyQuaternion(Q[lo])).add(P[lo]);
-        });
+        }
       } },
     ],
   };

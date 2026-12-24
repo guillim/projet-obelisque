@@ -2,7 +2,7 @@
 // la jambe s'abat devant ; poing : un genou à terre, buste penché, le bras descend. Le contact tombe à KICK_IMPACT s.
 import * as THREE from 'three';
 import { KICK_IMPACT } from '@shared/kick';
-import { B, eul, SUB, sstep } from './squelette';
+import { B, eul, sstep, tourner } from './squelette';
 import { ORDRE, parProfil, type FabriqueCouche } from './couche';
 import { ACT_HIT_SOL, ACT_KICK_SOL, ACT_PUNCH_SOL, SOL_S } from './gestes';
 
@@ -28,7 +28,7 @@ export const sol: FabriqueCouche = k => {
   const { rest, Q } = k, qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
   const os = [[B.thigh_r, B.calf_r], [B.calf_r, B.foot_r], [B.thigh_l, B.calf_l], [B.calf_l, B.foot_l], [B.upperarm_r, B.lowerarm_r], [B.lowerarm_r, B.hand_r], [B.upperarm_l, B.lowerarm_l], [B.lowerarm_l, B.hand_l]];
   const repos = parProfil(rest, R => os.map(([a, b]) => R[b].clone().sub(R[a]).normalize()));
-  const penche = (b: number, a: number) => { eul(qb, 0, 0, -a); for (const o of SUB[b]) Q[o].premultiply(qb); };
+  const penche = (b: number, a: number) => { eul(qb, 0, 0, -a); tourner(Q, b, qb); };
   const vers = (b: number, a: number, w: number) => Q[b].slerp(eul(qa, 0, 0, -a), w);
   return {
     etapes: [{ ordre: ORDRE.TENUE, run(c) {

@@ -2,7 +2,7 @@
 // flancs) ou de haut en bas (capot, malle) : armé, frappe, accompagnement, retour. Le corps tourne avec le coup, la tête regarde la cible.
 import * as THREE from 'three';
 import { BATTE_IMPACT } from '@shared/dommages';
-import { B, eul, SUB, sstep } from './squelette';
+import { B, eul, sstep, tourner } from './squelette';
 import { ORDRE, parProfil, type FabriqueCouche } from './couche';
 
 // Une clé : [instant, rotation du buste, bras droit, avant-bras droit, bras gauche, avant-bras gauche, batte] ; directions dans le repère
@@ -68,8 +68,8 @@ export const batte: FabriqueCouche = k => {
       { ordre: ORDRE.TENUE, run(c) {
         const { i, pf } = c, w = tient[i]; if (w < 0.01) return;
         const f = frappe[i], r = lire(instant[i], sens[i]) * w;
-        eul(qb, 0, r, 0); for (const o of SUB[B.spine_02]) Q[o].premultiply(qb);
-        eul(qb, 0, -0.75 * r, 0); for (const o of SUB[B.neck_01]) Q[o].premultiply(qb);
+        eul(qb, 0, r, 0); tourner(Q, B.spine_02, qb);
+        eul(qb, 0, -0.75 * r, 0); tourner(Q, B.neck_01, qb);
         for (let j = 0; j < 4; j++) {
           const p = j < 2 ? w : w * f; if (p < 0.01) continue;                    // la main gauche ne rejoint le manche que pour frapper
           qa.setFromUnitVectors(repos(pf)[j], w3.copy(lu[j]).applyAxisAngle(Y, r)); Q[os[j][0]].slerp(qa, p);

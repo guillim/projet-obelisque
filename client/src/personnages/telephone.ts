@@ -4,7 +4,7 @@
 // bornée, donc un coup, une chute ou un câlin qui coupe le geste le fait redescendre en 1 / COUPE s au lieu de sauter.
 // Le boîtier est dessiné par crepes.ts dans la main (même maillage que les crêpes et les téléphones des selfies).
 import * as THREE from 'three';
-import { B, SUB, eul, sstep } from './squelette';
+import { B, eul, sstep, tourner } from './squelette';
 import { ORDRE, type FabriqueCouche } from './couche';
 import { brasDroit } from './deux-os';
 
@@ -38,7 +38,7 @@ export function poserTel(Q: THREE.Quaternion[], z: BrasTel, s: number, u: number
   Q[B.upperarm_r].slerp(z.u, s); Q[B.lowerarm_r].slerp(z.f, s); Q[B.hand_r].slerp(z.f, s);
   // la tête : penchée vers l'écran, relevée un instant de temps en temps (bosse lisse d'une seconde dans la période)
   const f = u - Math.floor(u), bas = s * (1 - COUP * sstep(0, 0.07, f) * (1 - sstep(0.1, 0.17, f)));
-  eul(qa, 0, 0, -NUQUE * bas); for (const b of SUB[B.neck_01]) Q[b].premultiply(qa);
+  eul(qa, 0, 0, -NUQUE * bas); tourner(Q, B.neck_01, qa);
   eul(qa, 0, -z.sr * LACET * bas, -TETE * bas); Q[B.head].premultiply(qa);
 }
 

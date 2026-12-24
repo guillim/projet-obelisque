@@ -1,7 +1,7 @@
 // Objets tenus et selfie (T26, T43 ; T59b, tiré de people.ts) : crêpe ou téléphone en main (bras droit plié devant), selfie bras
 // levé, et serré contre qui tient le téléphone dans un selfie de groupe. Un câlin passe par-dessus.
 import * as THREE from 'three';
-import { B, SUB, AX, eul } from './squelette';
+import { B, AX, eul, tourner } from './squelette';
 import { parProfil, ORDRE, type FabriqueCouche } from './couche';
 
 /** Selfie (T43) : directions du bras et de l'avant-bras levés, dans le repère du corps (avant, haut, côté du bras). */
@@ -55,8 +55,8 @@ export const selfie: FabriqueCouche = k => {
         if (selA[i] > 0.01) poserSelfie(Q, qSel(pf), selA[i] * (1 - hugA));
         if (Math.abs(hudA[i]) > 0.01) {
           const sr = qSel(pf).sr, a = hudA[i] * sr * (1 - hugA);
-          qb.setFromAxisAngle(AX, a * 0.12); for (const b of SUB[B.spine_02]) Q[b].premultiply(qb);
-          qb.setFromAxisAngle(AX, a * 0.2); for (const b of SUB[B.neck_01]) Q[b].premultiply(qb);
+          qb.setFromAxisAngle(AX, a * 0.12); tourner(Q, B.spine_02, qb);
+          qb.setFromAxisAngle(AX, a * 0.2); tourner(Q, B.neck_01, qb);
         }
       } },
     ],

@@ -40,6 +40,8 @@ export const LOOPC = [CLIPS.foule_balance, CLIPS.foule_tape, CLIPS.foule_bras, C
 export const UPPER = META.bones.map(nm => /spine|neck|head|clav|arm|hand/.test(nm) ? 1 : 0);
 // Os et ses descendants (pour courber la colonne autour d'une vertèbre, pencher le buste ou la tête)
 export const SUB = META.bones.map((_, b) => META.bones.map((_, k) => k).filter(k => { for (let a = k; a >= 0; a = a ? META.parent[a] : -1) if (a === b) return true; return false; }));
+/** Tourne l'os b et tout ce qu'il porte ; boucle par rang (B452) : aucun itérateur créé, ces gestes passent plusieurs fois par personne et par image. */
+export function tourner(Q: THREE.Quaternion[], b: number, q: THREE.Quaternion): void { const s = SUB[b]; for (let k = 0; k < s.length; k++) Q[s[k]].premultiply(q); }
 export const AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
 const e = new THREE.Euler();
 export const eul = (out: THREE.Quaternion, rx: number, ry: number, rz: number) => out.setFromEuler(e.set(rx, ry, rz, 'YXZ'));
