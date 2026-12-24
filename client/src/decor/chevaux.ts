@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sculpt } from '../sculpture';
+import { cadre, moulure } from './volumes';
 
 type V = [number, number, number];
 /** Dessus du piédestal (m) ; mailles du champ (m, avant l'échelle) : masses, pièces fines, niveau lointain et son gonflement
@@ -126,12 +127,22 @@ export function aile(): Sculpt {
   s.fin = false; s.cap(B([-0.06, 3.46, -0.66]), B([0, 3.5, -1.12]), 0.2, 0.14, 0.08).cap(B([0, 3.5, -1.12]), B([0.06, 3.36, -1.5]), 0.14, 0.11, 0.06);   // manteau   // manteau
   return s;
 }
-/** Piédestal et sa tablette (les boîtes de toujours), indexés, sans uv. */
+/** Tailles du piédestal (T252) : dé de 3,4 × 5,6 m à panneaux en creux entre une base moulurée et une corniche ; saillie
+ *  de 0,2 m au plus, l'enveloppe de la boîte de toujours (3,8 × 6 m sous la tablette : solide et ombre cuite inchangés). */
+export const PIEDESTAL = { l: 3.4, p: 5.6, de: [0.9, 4.75], saillie: 0.2, marge: 0.5, creux: 0.07, ombre: 0.74 } as const;
+/** Piédestal (T252 : la boîte nue et sa tablette se lisaient comme un bloc de béton) : plinthe et base moulurée, dé dont
+ *  chaque face porte un panneau en creux, corniche à larmier. L'ombre de la corniche sur le haut du dé et le dessous des
+ *  moulures sont cuits dans les couleurs de sommets (`ombre`), le reste vient de la lumière. Indexé, sans uv. */
 function piedestal(): THREE.BufferGeometry[] {
-  return ([[new THREE.BoxGeometry(3.4, 5.4, 5.6).translate(0, 2.7, 0), TEINTES.piedestal], [new THREE.BoxGeometry(3.8, 0.5, 6).translate(0, 5.6, 0), TEINTES.tablette]] as [THREE.BufferGeometry, number][]).map(([g, c]) => {
-    const col = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { a[i * 3] = col.r; a[i * 3 + 1] = col.g; a[i * 3 + 2] = col.b; }
-    g.deleteAttribute('uv'); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; });
+  const { l, p, de: [y0, y1], saillie: S, marge, creux, ombre } = PIEDESTAL, h = y1 - y0, ym = (y0 + y1) / 2;
+  const base = moulure(l, p, [[S, 0], [S, 0.42], [0.11, 0.5], [0.11, 0.66], [0.04, 0.78], [0, y0]], false);
+  const corniche = moulure(l, p, [[0, y1], [0.05, y1 + 0.1], [0.05, y1 + 0.22], [S, y1 + 0.45], [S, SOCLE]]);
+  const de = [0, 1, 2, 3].map(k => cadre(k % 2 ? p : l, h, marge, creux).translate(0, ym, (k % 2 ? l : p) / 2).rotateY(k * Math.PI / 2));
+  return ([[base, TEINTES.tablette], [corniche, TEINTES.tablette], ...de.map(g => [g, TEINTES.piedestal])] as [THREE.BufferGeometry, number][]).map(([g, c]) => {
+    const col = new THREE.Color(c), P = g.attributes.position, N = g.attributes.normal, n = P.count, a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const y = P.getY(i), ny = N.getY(i), k = ny < -0.3 || (y > y1 - 0.01 && y < y1 + 0.01) ? ombre : ny > 0.3 && y < SOCLE - 0.01 ? 1.05 : 1;
+      a[i * 3] = col.r * k; a[i * 3 + 1] = col.g * k; a[i * 3 + 2] = col.b * k; }
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; });
 }
 /** Les morceaux d'une figure, tirés du même champ : `'gros'` (masses, à `MAILLE`), `'fin'` (pièces fines, à `FIN`) ou
  *  `'loin'` (toute la figure à `LOIN`, gonflée). Un morceau par tâche différée : aucun ne coûte plus que la figure de T210. */

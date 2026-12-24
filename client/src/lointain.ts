@@ -40,7 +40,16 @@ export const SOL_LOIN = { value: new THREE.Vector3(1, 1, 1) }, SOL_LOIN_NUIT = [
 export interface TeinteLoin { feuillage: readonly [number, number, number]; sol: readonly [number, number, number] }
 const LOIN_NUIT: TeinteLoin = { feuillage: FEUILLAGE_LOIN_NUIT, sol: SOL_LOIN_NUIT };
 /** Bascule jour / soir des teintes par sommet de la ville lointaine (massifs d'arbres et sols), appelée par `eclairer` : `t`, celles du monde (sans elles, la nuit du festival). */
+/** T252 — la tour métallique du panorama (2,1 km au sud-ouest, ramenée à 900 m : carte de 53 × 141 m). `profil` : [hauteur,
+ *  demi-largeur] en mètres de la tour réelle ; `etages` : [hauteur, demi-largeur, épaisseur] des plates-formes ; `brun` voilé de
+ *  `voile` (sommet, deux tiers, pied) vers la brume ; `or` : teinte de ses lumières à l'écran (linéaire), quelle que soit la
+ *  teinte que la nuit ou Noël donne au panorama. */
+export const TOUR = { haut: 330, brun: 0x4f4034, voile: [0.2, 0.3, 0.46], or: [1, 0.7, 0.34],
+  profil: [[0, 62.5], [10, 55.5], [20, 49.5], [30, 44.5], [40, 40], [57, 33.5], [62, 31.5], [80, 26], [100, 21.5], [115, 18.5], [125, 16], [140, 13.3], [160, 10.8], [180, 9], [200, 7.7], [230, 6.3], [260, 5.3], [276, 4.9], [281, 4.9], [284, 3.4], [296, 3.4], [300, 1.6], [306, 1.2], [330, 0.7]],
+  etages: [[57, 36, 5], [115, 21, 4.5], [276, 8.5, 5]] } as const;
+const FEUX_TOUR: { geo: THREE.BufferGeometry | null } = { geo: null };
 export function lointainNuit(n: boolean, t: TeinteLoin = LOIN_NUIT): void {
+  { const g = FEUX_TOUR.geo; if (g) g.setDrawRange(0, g.index!.count - (n ? 0 : 6)); }
   if (n) { FEUILLAGE_LOIN.value.fromArray(t.feuillage); SOL_LOIN.value.fromArray(t.sol); } else { FEUILLAGE_LOIN.value.setScalar(1); SOL_LOIN.value.setScalar(1); }
 }
 /** Rue Royale : y du bout sud de ses combles, recul de leur croupe au faîte (T159). */
@@ -359,7 +368,7 @@ function futRive(m: Maille, x: number, y: number, r: number, h0: number, h1: num
 
 // ---------- Panorama peint : 1024 × 1024 ; en haut les monuments lointains, en bas deux bandes de toits ----------
 // cases [x, y, largeur, hauteur] en pixels
-const CASE = { tour: [0, 0, 192, 512], grue: [192, 0, 256, 256], dome: [448, 0, 256, 256], arc: [704, 0, 128, 128], barre: [832, 0, 64, 256], butte: [192, 256, 320, 128], fleches: [512, 256, 128, 256], coupole: [640, 256, 192, 256], blanc: [904, 8, 112, 112] } as const;
+const CASE = { tour: [0, 0, 192, 512], grue: [192, 0, 256, 256], dome: [448, 0, 256, 256], arc: [704, 0, 128, 128], barre: [832, 0, 64, 256], butte: [192, 256, 320, 128], fleches: [512, 256, 128, 256], coupole: [640, 256, 192, 256], blanc: [904, 8, 112, 112], feux: [832, 256, 96, 256] } as const;
 function bandeToits(g: G, top: number, metres: number, k: number, seed: number, mix: Mix): void {
   const Y0 = top + 256, px = 256 / metres, r = rng(seed);
   g.save(); g.beginPath(); g.rect(0, top, 1024, 256); g.clip();
@@ -389,14 +398,32 @@ function panoramaTexture(haze: number): THREE.CanvasTexture {
     g.clearRect(0, 0, 1024, 1024);
     const dans = (c: readonly number[], f: (w: number, h: number) => void) => { g.save(); g.translate(c[0] + 3, c[1] + 3); g.beginPath(); g.rect(0, 0, c[2] - 6, c[3] - 6); g.clip(); f(c[2] - 6, c[3] - 6); g.restore(); };
     g.fillStyle = '#fff'; g.fillRect(...CASE.blanc);
-    // Tour métallique à contre-jour (2,1 km) : quatre pieds courbes, trois plates-formes, arche, treillis ajouré
+    // T252 — tour métallique à contre-jour (2,1 km). Son profil réel ([hauteur, demi-largeur] en mètres, `TOUR.profil`) : pieds
+    // courbes, trois plates-formes en léger débord, campanile et antenne ; arche entre les pieds et jour entre les piliers du
+    // premier au deuxième étage. Brun-gris (elle était d'un gris pâle voilé à 52 % : une pointe blanche sur le ciel), plus
+    // voilé vers le pied, où l'air est plus épais ; le treillis n'est qu'un léger ajour.
     dans(CASE.tour, (w, h) => {
-      g.fillStyle = mix(0x5f564c, 0.52);
-      g.beginPath(); g.moveTo(w * 0.04, h); g.bezierCurveTo(w * 0.3, h * 0.8, w * 0.43, h * 0.55, w * 0.475, h * 0.035); g.lineTo(w * 0.525, h * 0.035); g.bezierCurveTo(w * 0.57, h * 0.55, w * 0.7, h * 0.8, w * 0.96, h);
-      g.lineTo(w * 0.72, h); g.quadraticCurveTo(w * 0.5, h * 0.66, w * 0.28, h); g.closePath(); g.fill();
-      g.fillRect(w * 0.2, h * 0.795, w * 0.6, h * 0.024); g.fillRect(w * 0.36, h * 0.615, w * 0.28, h * 0.018); g.fillRect(w * 0.455, h * 0.2, w * 0.09, h * 0.012); g.fillRect(w * 0.492, 0, w * 0.016, h * 0.04);
-      g.globalCompositeOperation = 'destination-out'; g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 1.4;
-      for (let y = h * 0.08; y < h; y += 8) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + 8); g.moveTo(0, y + 8); g.lineTo(w, y); g.stroke(); }
+      const cx = w / 2, X = (m: number) => m * (w / 2 - 2) / TOUR.profil[0][1], Y = (m: number) => h * (1 - m / TOUR.haut), P = TOUR.profil;
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, mix(TOUR.brun, TOUR.voile[0])); gr.addColorStop(0.62, mix(TOUR.brun, TOUR.voile[1])); gr.addColorStop(1, mix(TOUR.brun, TOUR.voile[2]));
+      g.fillStyle = gr; g.beginPath(); g.moveTo(cx - X(P[0][1]), Y(P[0][0]));
+      for (const [m, l] of P) g.lineTo(cx - X(l), Y(m));
+      for (let k = P.length - 1; k >= 0; k--) g.lineTo(cx + X(P[k][1]), Y(P[k][0]));
+      g.closePath(); g.fill();
+      for (const [m, l, e] of TOUR.etages) g.fillRect(cx - X(l), Y(m + e), 2 * X(l), Y(m) - Y(m + e));
+      g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = 'rgba(0,0,0,0.94)'; g.beginPath(); g.ellipse(cx, h, X(37.5), h - Y(39), 0, Math.PI, 2 * Math.PI); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(0,0,0,0.8)'; g.beginPath(); g.moveTo(cx - X(15), Y(66)); g.lineTo(cx + X(15), Y(66)); g.lineTo(cx + X(5.5), Y(111)); g.lineTo(cx - X(5.5), Y(111)); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.13)'; g.lineWidth = 1.2;
+      for (let y = h * 0.1; y < h; y += 9) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + 9); g.moveTo(0, y + 9); g.lineTo(w, y); g.stroke(); }
+    });
+    // T252 — ses lumières (nuit et Noël seulement : dernière carte du panorama, hors de la plage dessinée le jour) : points
+    // chauds le long des pieds et des piliers, plates-formes, phare du sommet ; la même mise en page à demi-taille
+    dans(CASE.feux, (w, h) => {
+      const cx = w / 2, X = (m: number) => m * (w / 2 - 2) / TOUR.profil[0][1], Y = (m: number) => h * (1 - m / TOUR.haut);
+      const point = (x: number, y: number, r: number, a: number) => { g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+      for (const [m, l] of TOUR.profil) if (m > 5 && m < 270 && m % 20 < 11) for (const sx of [-1, 1]) point(cx + sx * X(l * 0.86), Y(m), 2.2, 0.8);
+      for (const [m, l, e] of TOUR.etages) { g.fillStyle = 'rgba(255,255,255,0.75)'; g.fillRect(cx - X(l), Y(m + e), 2 * X(l), Math.max(2, Y(m) - Y(m + e))); }
+      point(cx, Y(302), 3.2, 1);
     });
     // Grue à tour (chantiers de 2026) : mât en treillis, flèche, contre-flèche et lest, cabine, câble et crochet
     dans(CASE.grue, () => {
@@ -495,6 +522,7 @@ function panoramaGeo(Lx: number, Lz: number, haze: number, bank: number, far: nu
     [CASE.coupole, 304, 788, 46, 46, 0, true, [0.82, 1, 0.9]],   // dôme vert-de-gris au nord-est (21°, 1,05 km)
     [CASE.grue, 420, -470, 60, 60, 0, false], [CASE.grue, -150, 300, 64, 64, 0, true], [CASE.grue, 640, 420, 56, 56, 0, true],
   ];
+  cartes.push([CASE.feux, cartes[0][1], cartes[0][2], cartes[0][3], cartes[0][4], 0, false, [0, 0, 0]]);   // T252 : lumières de la tour, toujours la dernière carte
   for (const [cs, x, y, w, h, pied, miroir, teinte] of cartes) {
     const d = Math.hypot(x, y), tx = -y / d * w / 2, ty = x / d * w / 2, u0 = (cs[0] + 3) / 1024, u1 = (cs[0] + cs[2] - 3) / 1024, v0 = 1 - (cs[1] + cs[3] - 3) / 1024, v1 = 1 - (cs[1] + 3) / 1024;
     quad([x - tx, pied, -(y - ty)], [x + tx, pied, -(y + ty)], [x + tx, pied + h, -(y + ty)], [x - tx, pied + h, -(y - ty)], miroir ? [u1, v0, u0, v1] : [u0, v0, u1, v1], teinte ?? [1, 1, 1]);
@@ -621,6 +649,13 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   const pano = new THREE.Mesh(panoramaGeo(L[0], L[2], haze, bank, far), new THREE.MeshBasicMaterial({ map: panoramaTexture(haze), vertexColors: true, transparent: true, alphaTest: 0.05, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false, toneMapped: false }));
   // T91 : l'horizon peint ne passe pas par la fonction de tons ; sa couleur suit ce qu'elle fait de la brume, dans laquelle il est fondu
   { const b = lineaire(haze), e = tons(b); (pano.material as THREE.MeshBasicMaterial).color.setRGB(e[0] / b[0], e[1] / b[1], e[2] / b[2]); }
+  // T252 : la dernière carte (lumières de la tour) n'est dessinée que la nuit et à Noël (`lointainNuit`) ; sa teinte de sommets
+  // compense celle que le monde donne au matériau du panorama, relue seulement quand elle change
+  { const g = pano.geometry, m = pano.material as THREE.MeshBasicMaterial, c = g.attributes.color as THREE.BufferAttribute, vu = new THREE.Color(-1, -1, -1);
+    FEUX_TOUR.geo = g; g.setDrawRange(0, g.index!.count - 6);
+    pano.onBeforeRender = () => { if (g.drawRange.count < g.index!.count || vu.equals(m.color)) return;
+      vu.copy(m.color); for (let k = c.count - 4; k < c.count; k++) c.setXYZ(k, TOUR.or[0] / Math.max(vu.r, 1e-3), TOUR.or[1] / Math.max(vu.g, 1e-3), TOUR.or[2] / Math.max(vu.b, 1e-3));
+      c.needsUpdate = true; }; }
   pano.name = 'lointain-panorama'; pano.renderOrder = -2; pano.matrixAutoUpdate = false; pano.frustumCulled = false; scene.add(pano);
 
   // Visibilité par secteur, pour la caméra du rendu qui commence (jeu ou prise de vue) : l'arc de secteurs à dessiner est le
