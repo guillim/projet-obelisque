@@ -49,6 +49,25 @@ describe('la page (net.ts) contre le serveur', { timeout: 90_000 }, () => {
     await enLigne();
     expect([echecs, avis]).toEqual([[], []]);
   });
+  // avant l'essai de la trame fausse, qui laisse ce module en JSON
+  it('gestes au bout de la trame (T211) : la page les rejoue comme les messages JSON', async () => {
+    const s = await serveur();
+    page(s.port);
+    const recus = [], avant = [lien.onPunch, lien.onEmote];
+    lien.onPunch = (...a) => recus.push(['punch', ...a]); lien.onEmote = (...a) => recus.push(['emote', ...a]);
+    connect(hello);
+    await enLigne();
+    const autre = await phone(s);
+    const id = autre.a('welcome').id;
+    let textes = 0;
+    liaisons[0].on('message', (d, binaire) => { if (!binaire && /"t":"(punch|emote)"/.test(String(d))) textes++; });
+    autre.send({ t: 'st', m: 0, x: 0, y: 30, h: 0, steer: 0 });
+    autre.send({ t: 'punch', to: -1, c: 2 }); autre.send({ t: 'emote', e: 3 });
+    expect(await jusqua(() => recus.length === 2)).toBe(true);
+    expect(recus).toEqual([['punch', id, -1, 0, 0, 0, 2], ['emote', id, 3]]);
+    expect(textes).toBe(0);
+    [lien.onPunch, lien.onEmote] = avant;
+  });
   it('instantanés compacts (T162) : l\'autre joueur est vu à sa place ; une trame fausse, et la page reprend la liaison en JSON', async () => {
     const s = await serveur();
     page(s.port);

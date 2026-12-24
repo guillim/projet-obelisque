@@ -4503,6 +4503,14 @@ Branche `t195-zones-corrections`. Les sept constats de la revue à contexte neuf
 - Non remesuré : de l'approche à l'ouverture (partie `charge`). Non lancés : `regression`, `multi`, suite complète. Témoin non rejoué : l'essai du relais contre le serveur d'avant T195.
 - Planches (hors dépôt, dossier de la session) : `planches/T195/temple-avant-apres-axe.jpg`, `porte-signe-sans-circulation.jpg`, journaux `sonde-zones-apres-fusion.log`, `sonde-zones-fermeture.log`.
 
+## T211 — place pleine : corrections après la relecture de T180 et T184 (24 déc., branche `t211-place-pleine`)
+
+- **Gestes des autres.** `relayer` (`server/index.ts`) : JSON tout de suite aux concernés, sinon au bout de la trame 2 (`geste`, `avecGestes`, `shared/instantane.ts`, page `g: 1`), rien au-delà de la plus longue période sauf câlin et plaquage de promeneur. Chiffres avant et après, et ce qui reste à 1,32 : `docs/domaines/reseau.md`. Premier essai avec longueur par geste : 1,33 sur des gestes dans le vide ; l'octet type + nombre de champs et les zéros de fin non écrits l'ont ramené à environ 1,2 (1,15 à la mesure finale).
+- **Plafond.** `LIMITE_JOUEURS` borné à `MAX_PLAYERS` au démarrage, boucle des numéros bornée.
+- **Plaquage et détail.** Reproduit au banc de pose : `Pose.loin` l'emportait sur `act` (`duoPose` ne touche que la pose, pas `acts`). La règle est maintenant dans le rendu ; `pris` de `jeu/rendu.ts` retiré (conflit probable et simple avec `t201-controles` sur ces lignes : garder `loin: rv.loin`).
+- **Étiquettes** (`jeu/etiquette.ts`), **`duoTo`** vidé au tour qui suit la fin de la prise, test `=== 100` retiré.
+- **Départs en pleine prise** (auteur, cible) et conducteur muet : comportements d'avant corrects, maintenant couverts. La séquence continue sur les téléphones jusqu'à sa fin (bornée), le serveur ne la coupe pas.
+- **Contrôle que les tests échouent** : avec `server/index.ts`, `garde.ts`, `diffusion.ts` et `personnages/rendu.ts` d'avant, 5 des 16 tests de `gestes` et `charge` échouent (les trois cas de départ passent : couverture, pas correction).
 ## T202 — personne ne marche sur place (24 déc., branche `t202-surplace`)
 
 Suite de la revue de T186. Mesures : sonde de la revue (ordre du jeu), 10 graines de 600 s, jour et nuit, avant (main 65f7c4f9) → après.
@@ -4637,3 +4645,4 @@ Branche `t196-sortie-sans-attente` (depuis T195, `origin/main` fusionné après 
 - B141 : trois modes de glissade dans le shader des débris (à plat, retourné, roue couchée), départ relu de l'état de naissance. Piège rencontré : retester la place actuelle d'un débris qui glisse le relançait à chaque pas ; c'est sa place d'arrivée qui décide. Un débris « emporté » vers l'avant quand il est derrière le corps revenait sous lui.
 - Aucune empreinte dorée ni la table des sosies ne bouge.
 - Reste (non commencé) : B247 et B458. Pour B247, ce qui bloque : `p.lock` tenu debout là-haut (`shared/escalade.ts`), `aloft` dans `punchable` et `reachable`, `hugStep` qui passe par `stepWalker` (le décor éjecterait le corps de la scène) ; en ligne, le serveur refuse au-dessus de 1,2 m (`low`, `server/index.ts`).
+- **Vérifications (24 déc.).** `check -- --fast` après fusion de `main` : vitest 1415/1416 (1 sauté), build 3 326 848 o (+758 contre `main`). `multi` : premier passage 90 sur 91 (le câlin « Alice↔Chloé courant l'un vers l'autre » n'a pas eu lieu, les deux restés à 10,43 m, machine chargée ; cause non établie), second passage 91 sur 91. Ces deux passages précèdent la dernière fusion de `main` (T202, T210).
