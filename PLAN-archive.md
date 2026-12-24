@@ -383,6 +383,10 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B388 (24 déc., T201) : réglé. `test/programmes.test.ts` compte attributs, varyings et textures de chaque nuanceur du jeu dans le contrôle rapide ; les deux cas du 24 déc. échouent à 17.
+- B421 (24 déc., T201) : réglé. Poses réutilisées (`jeu/poses.ts`), rien par autre joueur dans `jeu/pas.ts` ; le reste (couches de pose, concert) : B452.
+- B407 (24 déc., T201) : réglé. Même règle pour choisir et suivre le chemin du selfie, essayé tous les 1 % ; la ligne du court chemin est tenue par un essai.
+- B354 (24 déc., T201) : réglé. Les phases balaient vraiment, le zéro de nuit est tenu, seuil d'altitude [12, 14,2] m : 20 900 triangles de moins au ballon.
 - B360 (24 déc., T186) : essayé puis écarté. Un chemin qui évite la chaussée ne change pas le temps passé dessus (1 010 contre 1 000 piétons-secondes) et coûte en fluidité (pas le plus lent avec recherche 51,6 ms contre 13,1 ; médiane à chaud 4,3 contre 3,3) ; il rendait aussi un trajet dépendant des recherches d'avant (186 sur 400).
 - B432 (24 déc., T186) : fermé, pas voulu. Dévier le retour ordinaire changerait la façon de marcher des promeneurs.
 - B319 (24 déc., T186) : réglé aussi dans le jeu (camion, obélisque, bornes, trémie de l'est) ; `camion-sortie.test.ts`, `chemin.test.ts`.
