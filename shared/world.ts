@@ -497,7 +497,31 @@ export function setGate(arm: number, lift: number): void {
 }
 /** Somme qui change dès qu'une lisse bouge (gisant.ts : un corps posé dessous se réveille). */
 export const leveesLisses = (): number => { let n = 0; for (let i = 0; i < GATE_LIFT.length; i++) n = n * 3 + GATE_LIFT[i]; return n; };
+// T192 : portail à deux vantaux de la grille des Tuileries. `min` : signe pendant le chargement (les vantaux bougent, rien ne
+// s'ouvre) ; `cible` 1 tant que la zone est ouverte. La boîte fermée ne laisse place aux grilles fixes et aux vantaux rabattus
+// qu'une fois le portail grand ouvert : personne ne passe au travers d'un vantail encore en travers.
+export const GRILLE = { levee: 0, cible: 0, min: 0, duree: 1.2 };
+export const PORTAIL = { x: 106.3, demi: 3.1 };
+let ouvertes: StaticShape[] | null = null, fermee: { b: BoxShape; s: BoxShape } | null = null;
+function poserGrille(ouverte: boolean): void {
+  if (ouverte === !!ouvertes) return;
+  if (!fermee) fermee = { b: STATICS.find(o => o.tag === 'ouv-grille') as BoxShape, s: SOLIDS.find(o => o.tag === 'ouv-grille') as BoxShape };
+  if (ouverte) {
+    const H = fermee.b.hh, P = PORTAIL, c = (x: number, y: number, hw: number, hh: number): BoxShape => ({ kind: 'box', x, y, hw, hh, tag: 'ouv-grille' });
+    ouvertes = [-1, 1].flatMap(k => [c(fermee!.b.x, k * (H + P.demi - 0.16) / 2, fermee!.b.hw, (H - P.demi + 0.16) / 2), c(P.x + P.demi / 2, k * (P.demi + 0.02), P.demi / 2, 0.08)]);
+    fermee.b.y = fermee.s.y = -4000;
+    for (const b of ouvertes) { STATICS.push(b); SOLIDS.push({ ...b, z: CLOSURE_Z['ouv-grille'] }); }
+  } else {
+    fermee.b.y = fermee.s.y = 0;
+    for (const b of ouvertes!) STATICS.splice(STATICS.indexOf(b), 1);
+    for (let i = SOLIDS.length - 1; i >= 0; i--) if (SOLIDS[i].tag === 'ouv-grille' && SOLIDS[i] !== fermee.s) SOLIDS.splice(i, 1);
+    ouvertes = null;
+  }
+}
 export function stepClosures(cars: readonly GateCar[], dt: number): void {
+  const vers = Math.max(GRILLE.cible, GRILLE.min), pas = dt / GRILLE.duree;
+  GRILLE.levee = vers > GRILLE.levee ? Math.min(vers, GRILLE.levee + pas) : Math.max(vers, GRILLE.levee - pas);
+  poserGrille(GRILLE.cible >= 1 && GRILLE.levee >= 1);
   for (let arm = 0; arm < GATE_LIFT.length; arm++) setGate(arm, Math.max(Math.min(Math.max(gateTarget(arm, cars), PORTE_MIN[arm >> 1]), GATE_LIFT[arm] + dt / GATE.lever), GATE_LIFT[arm] - dt / GATE.drop));
 }
 GATE_LIFT.forEach((_, arm) => setGate(arm, 0)); STATICS.push(...GATE_BOX);
@@ -602,10 +626,13 @@ export const SOLIDS: SolidShape[] = [...STATICS.map(s => ({ ...s, z: staticZ(s) 
 export function ouvrirZone(z: ZoneSim, porte: number): void {
   if (zoneOuverte(z.nom)) return;
   inscrire(z); for (const b of z.solides) { STATICS.push(b); SOLIDS.push(b); }
-  PORTE_MIN[porte] = 1;
+  if (porte < 0) GRILLE.cible = 1; else PORTE_MIN[porte] = 1;
 }
 export function fermerZone(nom: string, porte: number): void {
-  const z = desinscrire(nom); PORTE_MIN[porte] = 0; if (!z) return;
+  const z = desinscrire(nom);
+  // la grille se referme pour la simulation dans le pas (son aire vient de partir) ; les vantaux reviennent en 1,2 s à l'image
+  if (porte < 0) { GRILLE.cible = 0; poserGrille(false); } else PORTE_MIN[porte] = 0;
+  if (!z) return;
   for (const b of z.solides) { let i = STATICS.indexOf(b); if (i >= 0) STATICS.splice(i, 1); i = SOLIDS.indexOf(b); if (i >= 0) SOLIDS.splice(i, 1); }
 }
 
