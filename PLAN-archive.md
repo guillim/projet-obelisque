@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T178 (24 déc., branche `t178-collisions`) : promeneurs et collisions, lot 1 du backlog (B245, B257, B324, B330, B340, B342, B410). Un corps au sol ne finit plus dans une balustrade, un mur ou un meuble, y reste immobile et se relève sans saut ; la nuit, les promeneurs évitent le cube et les pièces du festival. Relu, `--fast` seulement, aucun test de rendu, rien sur iPhone. Restent B414, B415.
 - T182 (24 déc.) : licence MIT, corrections de sécurité de Dependabot fusionnées seules quand les vérifications sont vertes, README et textes à jour (multijoueur en ligne). Réglages GitHub à faire par le propriétaire : H8.
  - T177 (24 déc., branche `t177-voitures`) : voitures, lot 1 du backlog (B311, B320, B321, B314, B303) : flanc au soleil du niveau intermédiaire, pied de lunette sans marche, conducteur à la tête du corps que le joueur a à pied (profil, ou modèle du paquet des personnes), pilote de la monoplace jusqu'à 60 m, disque de frein à la place d'une roue perdue, circulation qui s'efface au bout de ses rues. Relu, `--fast` seulement, aucun test de rendu, pas vu sur un iPhone. B412 et B413 restent, ainsi que le reste de B321.
 - T180 (24 déc.) : 48 joueurs sur une seule place, joueurs lointains envoyés moins souvent, personne n’est l’hôte
@@ -150,6 +151,8 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 - T34 — No stutter in the first seconds: warm-up of every program, texture and buffer, pixel ratio calibrated behind the start screen, shadow cut without relink (done, merged 19 Dec, full check 33/33)
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
+- 24 déc. — builder-gameplay — T178 relue, seconde passe faite, prête à fusionner (`t178-collisions`) : corps immobile au sol, relevé sans saut, coût réduit ; `--fast` seulement, aucun test de rendu, rien sur iPhone ; B414 et B415 restent.
+- 24 Dec — builder-gameplay — T178 handed to review on `t178-collisions`: B245, B410, B257, B340, B342, B324, B330 done, `--fast` only, no rendering test.
 - 24 Dec — orchestrator — T182 (merged as T177 in PR #53, renumbered: that ID was already the cars lot; owner: MIT licence, Dependabot merged by itself "for any major and minor alerts", no red PR into `main` but he may bypass): `LICENSE`, job `dependabot` in `publication.yml`, docs; the automatic merge has not run yet (no Dependabot PR exists).
 - 24 Dec — builder-visual — T177 reviewed and ready to merge from `t177-voitures`: last pass gives the driver's bust the pack model's head (h1, f1) when the people pack is loaded, removes the per-image allocations of the driver rule, adds a test each for the `fleet.fond` call and the halo scaling, fixes stale lines of `voitures.md`; `--fast` only, no rendering test, not on an iPhone; B412 and B413 remain.
 - 24 Dec — builder-gameplay — T170 reviewed twice and ready for `main` (`t170-pr18`, single-commit copy `t170-fusion`): last pass gives the far city its Christmas tint, tests the crowd removal through the door and the walkers' full width, keeps friends out of the firing lane; B400 and B401 closed; `--fast` only.
@@ -259,6 +262,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T178 | **Pedestrians and collisions, backlog lot 1** (owner, 24 Dec: "continue to do all the backlog"): B245 bus shelter gap, B410 and B257 bodies ending inside a balustrade or wall, B340 and B342 night festival solids, B324 and B330 simulation tests | done | builder-gameplay | branch `t178-collisions`: B324, B330, B410, B257, B245, B340, B342 done; `--fast` only, no rendering test, not on an iPhone. Second pass: a body at rest is still, no hop when getting up, cost cut. Digests re-recorded. Limits: B414, B415; detail in `PROGRESS.md`. |
 | T177 | **Cars, backlog lot 1** (owner, 24 Dec: "continue to do all the backlog"): B311 white band at the 32–37 m switch, B320 step under the SUV's rear glass, B321 drivers with real hair and skin and the race car's driver at mid level, B314 hub of a lost wheel, B303 AI cars fading at the far ends | done | builder-visual | branch `t177-voitures`. B311 (flank tilt 10.3° → 0.02°), B320 (step 13.7/11.0 cm gone at 3 levels), B314 (disc, caliper, hub), B303 (shrink over 14 m, 114.7 m out), B321 (hair and skin of the profile, or of the pack model h1/f1 once the people pack is there; race driver at mid). Reviewed; `check --fast` only, no rendering test, no frame time, B303 not seen in a browser, no iPhone. Left: B412, B413, rest of B321 (jacket, head from the driving camera) |
 | T171 | **People, backlog lot 1** (owner, 24 Dec: "continue to do all the backlog"): B26 closed fists, B326 prone pose, B332 lying body off its footprint, B181 look-alikes | done | builder-visual | branch `t171-personnes`. Done: B326, B332, B181 (`sosies.ts`, `ventre.ts`; `sosies.test.ts`, `ventre.test.ts`, `chute-avant.test.ts`). B26 not done (T176). Reviewed, `--fast` only, no rendering test (`proches` recommended, not run), not on an iPhone. B402, B403 remain |
 | T173 | **Gestures and sounds, backlog lot 1** (owner, 24 Dec: "continue to do all the backlog"): B292, B293, B298, B322, B313, B327 | done | builder-gameplay | branch `t173-gestes-sons`. Reviewed twice; `--fast` only, no rendering test; sounds never heard, not on an iPhone. B406 and B407 remain | 
@@ -365,6 +369,13 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B245 (T178, 24 Dec.) : bus shelter moved, a walker passes along the balustrade.
+- B410 (T178, 24 Dec.) : the lying body has a length against scenery and furniture (`shared/gisant.ts`).
+- B257 (T178, 24 Dec.) : scenery wins over a car pushing someone.
+- B340 (T178, 24 Dec.) : night strolling targets avoid cube and pieces, the friend climbs the stair.
+- B342 (T178, 24 Dec.) : festival pieces are in `SOLIDS` at night.
+- B324 (T178, 24 Dec.) : one stroll counter per simulation.
+- B330 (T178, 24 Dec.) : fixed bounds instead of a second chaotic run.
 - B400 (T170, 24 déc.) : (done in T170: `horsCouloir`, `noel-foule.test.ts`) A test that nobody enters the firing lane of the Christmas world.
 - B401 (T174, 24 déc.) : (done in T174: memory read with `ps`) `lien.test.mjs` read `/proc`, so the quick check was red on a Mac.
 - B326 (T171, 24 Dec.) : Lying face down the body relaxes on the ground, mirrored for one person in two; the legs stay the clip's (B402).

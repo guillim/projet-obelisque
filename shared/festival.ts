@@ -2,9 +2,10 @@
 // de chaises volantes autour de l'obélisque (la nuit seulement ; l'obélisque du jour n'est jamais touché). Pièces originales,
 // dans l'esprit des festivals du désert : aucune œuvre, aucun artiste ni aucun nom réels.
 // Ici, la partie pure : emplacements, emprises solides (ajoutées aux solides du monde à l'arrivée de nuit, retirées au retour),
-// mouvements (tentacules, jets de flammes, manège). Aucun import du monde : le client ajoute les cercles à STATICS.
+// mouvements (tentacules, jets de flammes, manège). `poserFestival` ajoute ces emprises à STATICS (marche, voitures) et à SOLIDS (ballon).
 
 import * as det from './maths';
+import { SOLIDS, STATICS, type SolidShape } from './world';
 
 /** x puissance 1,5, exact sur tout moteur (T85). */
 const puiss15 = (x: number) => x * Math.sqrt(x);
@@ -33,6 +34,13 @@ export const PIECES_FESTIVAL: Piece[] = [PIEUVRE, SONO, ROBOT, ARCHE, ...FLEUR];
 export function cerclesFestival(): { x: number; y: number; r: number; z: number }[] {
   return PIECES_FESTIVAL.flatMap(p => p.cercles.map(([u, v, r]) => ({
     x: +(p.x + det.cos(p.h) * u - det.sin(p.h) * v).toFixed(3), y: +(p.y + det.sin(p.h) * u + det.cos(p.h) * v).toFixed(3), r, z: p.z })));
+}
+
+// Les solides du monde de nuit (marche, voitures, escalade : STATICS ; vol au ballon, avec leur hauteur : SOLIDS, B342)
+const SOLIDES: SolidShape[] = cerclesFestival().map(c => ({ kind: 'circle', x: c.x, y: c.y, r: c.r, tag: 'festival', z: c.z }));
+/** Pose ou retire les solides des pièces du festival. Sans effet si c'est déjà fait. */
+export function poserFestival(on: boolean): void {
+  for (const c of SOLIDES) for (const liste of [STATICS, SOLIDS] as SolidShape[][]) { const i = liste.indexOf(c); if (on && i < 0) liste.push(c); else if (!on && i >= 0) liste.splice(i, 1); }
 }
 
 /** Manège de chaises volantes autour du fût : collier à `z` m au-dessus du sol de l'obélisque, bras de `bras` m, chaînes de

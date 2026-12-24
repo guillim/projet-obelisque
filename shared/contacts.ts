@@ -4,6 +4,7 @@ import { collideCars, DEFAULT_CAR, ecartV, makeCar, rayonV, type CarConfig, type
 import { collideStatics } from './walker';
 import { pushFromProps, WORLD, type Prop } from './world';
 import type { Ped } from './peds';
+import { AXE, CORPS_R, enfonce } from './gisant';
 
 const copie = makeCar(0, 0, 0);
 /** Voiture `s` contre une voiture qui ne dévie pas (circulation) : `s` prend toute la séparation. Renvoie le choc (m/s), 0 sans approche. */
@@ -15,9 +16,8 @@ export function heurteAuto(s: CarState, auto: CarState, c: CarConfig): number {
   return copie.hit;
 }
 
-// Corps allongé : trois cercles le long de son axe (tête vers −cap, pieds vers +cap, comme pointAuSol ; tombé en avant, T130 : l'inverse), rassemblés en un point tant qu'il est debout.
-const AXE = [-0.55, 0.05, 0.65];
-export const CORPS_R = 0.27;
+// Corps allongé : ses trois cercles (gisant.ts : tête vers −cap, pieds vers +cap, comme pointAuSol ; tombé en avant, T130 : l'inverse), rassemblés en un point tant qu'il est debout.
+export { CORPS_R };
 /** Écart corrigé par pas (m), en plus de ce dont la voiture s'est approchée : jamais de saut. */
 const PAS = 0.08;
 
@@ -64,12 +64,13 @@ const appuis: Appui[] = [];
 const sens = new WeakMap<Ped, number>();
 
 /** Déplace le corps de `pas` m vers (dx, dy) ; refuse (et ne bouge rien) si le décor ou le mobilier l'en empêchent. */
-function glisse(b: Ped['st'], dx: number, dy: number, pas: number, props: Prop[] | undefined): boolean {
-  const x0 = b.x, y0 = b.y;
+function glisse(p: Ped, dx: number, dy: number, pas: number, props: Prop[] | undefined): boolean {
+  const b = p.st, x0 = b.x, y0 = b.y, e0 = enfonce(p, props);
   b.x += dx * pas; b.y += dy * pas;
   collideStatics(b); if (props) pushFromProps(props, b, 0.36);
   b.x = Math.max(-WORLD.halfW + 1, Math.min(WORLD.halfW - 1, b.x)); b.y = Math.max(-WORLD.halfH + 1, Math.min(WORLD.halfH - 1, b.y));
-  if ((b.x - x0) * dx + (b.y - y0) * dy >= pas * 0.5) return true;
+  // ni la racine, ni le reste du corps (B410) : il ne s'enfonce pas plus dans le décor qu'avant
+  if ((b.x - x0) * dx + (b.y - y0) * dy >= pas * 0.5 && enfonce(p, props) <= e0 + 0.005) return true;
   b.x = x0; b.y = y0; return false;
 }
 
@@ -82,8 +83,8 @@ export function rondSurCorps(p: Ped, x: number, y: number, r: number, vx: number
   const k = det.sin(p.tilt) * (p.av ? -1 : 1), bc = det.cos(b.h) * k, bs = det.sin(b.h) * k, R = r + CORPS_R; let pen = 0;
   for (const a of AXE) { const dx = b.x + bc * a - x, dy = b.y + bs * a - y, d = det.hypot(dx, dy); if (R - d > pen && d > 1e-6) { pen = R - d; sortie.x = dx / d; sortie.y = dy / d; } }
   if (pen <= 0) return false;
-  glisse(b, sortie.x, sortie.y, pen, props);
-  if (p.tilt > 0.3) { const v = det.hypot(vx, vy) || 1, lx = -vy / v, ly = vx / v, cote = (b.x - x) * lx + (b.y - y) * ly < 0 ? -1 : 1; glisse(b, lx * cote, ly * cote, 3.6 * dt, props); }
+  glisse(p, sortie.x, sortie.y, pen, props);
+  if (p.tilt > 0.3) { const v = det.hypot(vx, vy) || 1, lx = -vy / v, ly = vx / v, cote = (b.x - x) * lx + (b.y - y) * ly < 0 ? -1 : 1; glisse(p, lx * cote, ly * cote, 3.6 * dt, props); }
   return true;
 }
 
@@ -103,7 +104,9 @@ export function voituresSurCorps(p: Ped, autos: readonly CarState[], props: Prop
     const s = autos[i]; if (Math.abs(b.x - s.x) > 4 || Math.abs(b.y - s.y) > 4) continue;
     const vs = det.hypot(s.vx, s.vy), deja = pousse(p, s);
     if (!deja && (debout || (releve && vs > FAUCHE_V))) continue;
-    const pen = enfoncement(s, p); if (pen <= 0.005) continue;
+    const pen = enfoncement(s, p);
+    // pendant le relevé, le rond debout (walker.ts) garde la voiture à 10 cm du corps : elle le suit encore, elle ne « revient pas de loin »
+    if (pen <= 0.005) { if (deja && releve && !debout && pen > -0.15) note(p, s); continue; }
     note(p, s);
     // le corps file devant elle, au moins aussi vite (le vol du choc) : elle ne l'a pas rattrapé, le choc reste celui d'origine
     if (!p.roue && vb > 0.5 && vb >= vs * 0.99 && b.vx * n.x + b.vy * n.y >= -0.01 * vb) continue;
@@ -122,12 +125,12 @@ export function voituresSurCorps(p: Ped, autos: readonly CarState[], props: Prop
   const f = appuis[fort], s = autos[f.i], pas = Math.min(f.pen, Math.max(0, f.v - (b.vx * f.nx + b.vy * f.ny)) * dt + PAS), v = det.hypot(s.vx, s.vy);
   let pince = false;
   for (let k = 0; k < nb; k++) if (appuis[k].nx * f.nx + appuis[k].ny * f.ny < 0) pince = true;
-  const ecarte = !pince && glisse(b, f.nx, f.ny, pas, props);
+  const ecarte = !pince && glisse(p, f.nx, f.ny, pas, props);
   if (!ecarte && (pince || v < 0.5)) {
     // par le bout : dans la longueur de la voiture, ou en travers si c'est déjà dans la longueur qu'on bute
     const ch = det.cos(s.h), sh = det.sin(s.h), long = Math.abs(f.nx * ch + f.ny * sh) < 0.7, ax = long ? ch : -sh, ay = long ? sh : ch;
     let k = sens.get(p) ?? ((b.x - s.x) * ax + (b.y - s.y) * ay < 0 ? -1 : 1);
-    if (!glisse(b, ax * k, ay * k, PAS, props) && glisse(b, -ax * k, -ay * k, PAS, props)) k = -k;
+    if (!glisse(p, ax * k, ay * k, PAS, props) && glisse(p, -ax * k, -ay * k, PAS, props)) k = -k;
     sens.set(p, k);
   }
   if (ecarte && !releve && v > 0.5) {

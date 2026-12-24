@@ -316,8 +316,10 @@ for (const [x, y] of EDGE_LAMPS) STATICS.push({ kind: 'circle', x, y, r: LAMP_R,
 // Solide et non renversable (scellé au sol) : colonnes Morris, bouches de métro, abri et poteaux de bus, corbeilles,
 // arceaux vélos, mâts de caméra. Chaque objet est repris seulement s'il tient hors chaussée, loin des files, des
 // monuments, des candélabres, des voitures garées et des points d'apparition ; sinon il est abandonné (jamais déplacé loin).
-const clearOf = (x: number, y: number, hw: number, hh: number, m: number) => STATICS.every(s => s.kind === 'circle'
-  ? Math.abs(x - s.x) > hw + s.r + m || Math.abs(y - s.y) > hh + s.r + m : Math.abs(x - s.x) > hw + s.hw + m || Math.abs(y - s.y) > hh + s.hh + m);
+// Le long d'une balustrade, la marge laisse passer un piéton (0,84 m) : entre elle et l'abri de bus, il était comprimé dedans (B245)
+const PASSAGE = 0.95;
+const clearOf = (x: number, y: number, hw: number, hh: number, m: number) => STATICS.every(s => { const g = s.tag === 'balustrade' ? PASSAGE : m; return s.kind === 'circle'
+  ? Math.abs(x - s.x) > hw + s.r + g || Math.abs(y - s.y) > hh + s.r + g : Math.abs(x - s.x) > hw + s.hw + g || Math.abs(y - s.y) > hh + s.hh + g; });
 const boxOk = (x: number, y: number, hw: number, hh: number) => Math.abs(x) + hw <= WORLD.halfW && Math.abs(y) + hh <= WORLD.halfH
   && [[0, 0], [-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh], [0, hh], [0, -hh], [hw, 0], [-hw, 0]].every(([dx, dy]) => surfaceAt(x + dx, y + dy) !== 'road')
   && offLanes(x, y, det.hypot(hw, hh) + 1.6) && clearOf(x, y, hw, hh, 0.5)
@@ -481,6 +483,8 @@ export function setGate(arm: number, lift: number): void {
   GATE_LIFT[arm] = lift; b.x = g.x + g.nx * along + g.ny * across; b.y = g.y + g.ny * along - g.nx * across;
   b.hw = g.nx ? ha : hc; b.hh = g.nx ? hc : ha;
 }
+/** Somme qui change dès qu'une lisse bouge (gisant.ts : un corps posé dessous se réveille). */
+export const leveesLisses = (): number => { let n = 0; for (let i = 0; i < GATE_LIFT.length; i++) n = n * 3 + GATE_LIFT[i]; return n; };
 export function stepClosures(cars: readonly GateCar[], dt: number): void {
   for (let arm = 0; arm < GATE_LIFT.length; arm++) setGate(arm, Math.max(Math.min(gateTarget(arm, cars), GATE_LIFT[arm] + dt / GATE.lever), GATE_LIFT[arm] - dt / GATE.drop));
 }
@@ -723,15 +727,28 @@ export function makeProps(): Prop[] {
 const near = { x: 0, y: 0 };
 const PROP_CELL = 4, propGrids = new WeakMap<Prop[], Map<number, number[]>>();
 const cellKey = (cx: number, cy: number) => (cx + 512) * 1024 + (cy + 512);
+function grilleProps(props: Prop[]): Map<number, number[]> {
+  let g = propGrids.get(props);
+  if (!g) {
+    const m = g = new Map<number, number[]>(); propGrids.set(props, m);
+    props.forEach((q, i) => { const k = cellKey(Math.floor(q.x / PROP_CELL), Math.floor(q.y / PROP_CELL)); const l = m.get(k); if (l) l.push(i); else m.set(k, [i]); });
+  }
+  return g;
+}
+/** Écrit dans `out` le mobilier debout dont le centre est à moins de `d` m (4 au plus) de (x, y) sur chaque axe ; renvoie leur nombre. */
+export function mobilierPres(props: Prop[], x: number, y: number, d: number, out: Prop[]): number {
+  const g = grilleProps(props), cx = Math.floor(x / PROP_CELL), cy = Math.floor(y / PROP_CELL); let n = 0;
+  for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iy = cy - 1; iy <= cy + 1; iy++) {
+    const l = g.get(cellKey(ix, iy)); if (!l) continue;
+    for (let k = 0; k < l.length; k++) { const q = props[l[k]]; if (!q.down && Math.abs(q.x - x) < d && Math.abs(q.y - y) < d) out[n++] = q; }
+  }
+  return n;
+}
 // Si s porte une vitesse (vx, vy), sa composante vers le mobilier est annulée : un corps qui glisse (titube, tombe, se fend) s'arrête contre lui au lieu de forcer.
 // Un corps au centre d'un obstacle (à 1 cm près) n'a plus de côté : il sort vers `venu` (départ de son dernier pas, actor.ts),
 // sinon à rebours de sa vitesse, sinon dans son dos (B298).
 export function pushFromProps(props: Prop[], s: { x: number; y: number; vx?: number; vy?: number; h?: number }, rad: number, venu?: { x0: number; y0: number }): void {
-  let g = propGrids.get(props);
-  if (!g) {
-    g = new Map(); propGrids.set(props, g);
-    props.forEach((q, i) => { const k = cellKey(Math.floor(q.x / PROP_CELL), Math.floor(q.y / PROP_CELL)); const l = g!.get(k); if (l) l.push(i); else g!.set(k, [i]); });
-  }
+  const g = grilleProps(props);
   const cx = Math.floor(s.x / PROP_CELL), cy = Math.floor(s.y / PROP_CELL);
   for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iy = cy - 1; iy <= cy + 1; iy++) {
     const l = g.get(cellKey(ix, iy)); if (!l) continue;
