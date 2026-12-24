@@ -21,7 +21,7 @@ beforeAll(async () => { b = await banc(1); });
 
 /** Le corps de profil pf joue la règle ; `voir` lit les os de chaque image pendant et après le geste. */
 function jouer(pf: number, x: number, y: number, dx: number, dy: number, e: Entour, pas: number, voir: (g: Grimpe, p: Ped, os: (o: number) => number[]) => void, pousse: (k: number) => boolean = () => true): void {
-  const { P, J } = b, p = makeBody(makeWalker(x, y, Math.atan2(dy, dx))), g = makeGrimpe(), vue = makeGrimpe(), pt: Tole = { dz: 0, gx: 0, gy: 0, ax: 1, ay: 0, kl: 0, kt: 0 };
+  const { P, J } = b, p = makeBody(makeWalker(x, y, Math.atan2(dy, dx))), g = makeGrimpe(), vue = makeGrimpe(), pt: Tole = { dz: 0, gx: 0, gy: 0 };
   P.hide(0); P.look(0, pf, 0x808080);
   for (let k = 0; k < pas; k++) {
     const m = pousse(k) ? 1 : 0;
@@ -36,13 +36,13 @@ function jouer(pf: number, x: number, y: number, dx: number, dy: number, e: Ento
 }
 
 describe('T246 : les mains sur le bord', () => {
-  it('abord en biais : les deux mains à la même distance du bord de la scène, la main d’appui au milieu de la balustrade', () => {
-    for (const pf of [0, 2, 7]) for (const biais of [-0.5, -0.3, 0.3, 0.5]) {
-      const c = Math.cos(biais), s = Math.sin(biais), bord = STAGE.x - STAGE.hw, d: number[] = [];
-      jouer(pf, bord - 2 * c, STAGE.y - 2 * s, c, s, vide(), 90, (g, _p, os) => { if (g.mv !== AUCUN && g.t > 0.3 && g.t < 0.5) for (const o of [B.hand_l, B.hand_r]) d.push(os(o)[0] - bord); });
-      expect(d.length, `scène, biais ${biais}`).toBeGreaterThan(8);
-      // 6 cm en dedans du bord pour les deux ; rangées en travers du geste, l'écart allait jusqu'à 10 cm d'une main à l'autre
-      for (const v of d) expect(Math.abs(v - 0.06), `scène, profil ${pf}, biais ${biais}`).toBeLessThan(0.02);
+  it('abord en biais : les deux mains à la même distance du bord du capot, la main d’appui au milieu de la balustrade', () => {
+    // capot du crossover pris par le côté, le long de v : la règle garde là jusqu'à 0,25 rad d'écart avec la perpendiculaire
+    for (const pf of [0, 2, 7]) {
+      const st = makeCar(60, 40, 0), e = vide({ voitures: [{ st, model: 0 }], cars: [st] }), h = Math.PI / 2 + 0.3, c = Math.cos(h), s = Math.sin(h), d: number[] = []; let ecart = 0;
+      jouer(pf, 61.7 - 2.6 * c, 39.1 - 2.6 * s, c, s, e, 120, (g, _p, os) => { if (g.mv === AUCUN || g.t < 0.32 || g.t > 0.5) return; ecart = Math.abs(Math.asin(g.dx * g.ny - g.dy * g.nx)); d.push(Math.abs(os(B.hand_l)[1] - os(B.hand_r)[1])); });
+      expect(d.length, `capot, profil ${pf}`).toBeGreaterThan(8); expect(ecart, 'abord en biais').toBeGreaterThan(0.15);
+      expect(Math.max(...d), `capot, profil ${pf}`).toBeLessThan(0.02);
     }
     for (const pf of [0, 2, 7]) for (const biais of [-0.3, 0.3]) {
       const c = Math.cos(biais), s = Math.sin(biais); let pres = 9;
@@ -91,7 +91,7 @@ describe('T246 : les pieds sur la tôle', () => {
   it('debout au milieu et au bord de la place, capot et toit : chaque pied à 2,5 cm au plus de la tôle', () => {
     for (const m of [0, 1]) for (const i of [0, 1]) for (const pf of [0, 7]) for (const bord of [0, 1]) {
       const st = makeCar(60, 40, 0), e = vide({ voitures: [{ st, model: m }], cars: [st] }), [, , haut, a0, a1, av] = PROFILS[m][i], { P, J } = b;
-      const x = 60 + (a0 + a1) / 2, y = 40 + bord * (av - 0.02), pt: Tole = { dz: 0, gx: 0, gy: 0, ax: 1, ay: 0, kl: 0, kt: 0 }, ecarts: number[] = [];
+      const x = 60 + (a0 + a1) / 2, y = 40 + bord * (av - 0.02), pt: Tole = { dz: 0, gx: 0, gy: 0 }, ecarts: number[] = [];
       const pose = (z: number, t: number, sur: boolean) => { P.pose(0, { x, y, h: 0.6, phase: 0, speed: 0, sobre: true, lift: 0, floor: z, pente: sur && tole(x, y, z, e, pt) ? pt : undefined }, t); return [B.foot_l, B.foot_r, B.ball_l, B.ball_r].map(o => { const [ex, ey] = P.gabarit(0)!.ech, ch = Math.cos(J[CAP]), sh = Math.sin(J[CAP]); return [(x - 60) + (J[o * 3] * ch + J[o * 3 + 2] * sh) * ex, (y - 40) + (J[o * 3] * sh - J[o * 3 + 2] * ch) * ex, J[o * 3 + 1] * ey + z]; }); };
       P.hide(0); P.look(0, pf, 0x808080);
       let ref: number[][] = []; for (let k = 0; k < 90; k++) ref = pose(0, 2000 + k * DT, false);

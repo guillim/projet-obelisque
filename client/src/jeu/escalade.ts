@@ -66,7 +66,7 @@ export const vueDe = (g: Grimpe | undefined, recul = 0): VueGrimpe | undefined =
 /** alpha : part du pas simulé déjà écoulée à l'image dessinée. */
 export const maVue = (alpha: number): VueGrimpe | undefined => vueDe(maGrimpe, (1 - alpha) * DT);
 /** Debout sur un obstacle, hors geste : sa hauteur est un sol (les pieds s'y posent comme par terre), 0 sinon. */
-const tolePt: Tole = { dz: 0, gx: 0, gy: 0, ax: 1, ay: 0, kl: 0, kt: 0 };
+const tolePt: Tole = { dz: 0, gx: 0, gy: 0 };
 /** T147 : la tôle d'une voiture (capot, toit) sous un corps debout là-haut, pour la pose (`Pose.pente`) ; l'objet rendu est réutilisé. */
 export const penteDe = (g: Grimpe, fly: { ph: number; alt: number }, x: number, y: number): Tole | undefined =>
   g.mv === AUCUN && fly.ph === 0 && fly.alt > 0 && tole(x, y, fly.alt, entour, tolePt) ? tolePt : undefined;

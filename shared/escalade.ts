@@ -255,8 +255,8 @@ export function appui(fs: readonly Forme[], x: number, y: number, z: number): nu
   return h;
 }
 /** Tôle d'une voiture sous un corps debout à la hauteur z (T147, T246), pour le dessin seulement : écart de la tôle à z sous (x, y), sa
- *  pente dans le monde, l'axe de la caisse et le bombé le long (kl) et en travers (kt) : à (u, v) de là, dz + pente + kl u² + kt v². */
-export interface Tole { dz: number; gx: number; gy: number; ax: number; ay: number; kl: number; kt: number }
+ * pente dans le monde, au point demandé de la tôle bombée. */
+export interface Tole { dz: number; gx: number; gy: number }
 export function tole(x: number, y: number, z: number, e: Entour, out: Tole): boolean {
   if (z <= 0) return false;
   const fs = formesPres(x, y, e);
@@ -266,7 +266,6 @@ export function tole(x: number, y: number, z: number, e: Entour, out: Tole): boo
     const u = (x - f.x) * f.c + (y - f.y) * f.s - f.ou, v = (y - f.y) * f.c - (x - f.x) * f.s, d0 = f.pp[0], p = f.pp[1], kl = f.pp[2], kt = f.pp[3];
     const gu = p + 2 * kl * u, gv = 2 * kt * v;
     out.dz = d0 + (p + kl * u) * u + kt * v * v; out.gx = gu * f.c - gv * f.s; out.gy = gu * f.s + gv * f.c;
-    out.ax = f.c; out.ay = f.s; out.kl = kl; out.kt = kt;
     return true;
   }
   return false;

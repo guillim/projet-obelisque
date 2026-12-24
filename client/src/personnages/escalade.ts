@@ -19,7 +19,7 @@ import { hypot } from '@shared/maths';
 // Puis le dessus en pente sous un corps debout là-haut (capot d'une voiture, T147) : poids, écart à la racine, pente (monde) ;
 // enfin l'élan : la part des bras déjà tendus vers l'obstacle pendant que la règle compte la poussée, avant le geste (EL le bras
 // gauche, EL + 1 le droit).
-const NE = 25, EL = 19, PAX = 21, AGE = 0, VU = 1, MV = 2, ATT = 3, DEP = 4, QUEUE = 10, DUREE = 11, AMORTI = 12, MILIEU = 13, RACINE = 14, PW = 15, PDZ = 16, PGX = 17, PGY = 18;   // PAX : axe de la caisse, bombé le long et en travers
+const NE = 21, EL = 19, AGE = 0, VU = 1, MV = 2, ATT = 3, DEP = 4, QUEUE = 10, DUREE = 11, AMORTI = 12, MILIEU = 13, RACINE = 14, PW = 15, PDZ = 16, PGX = 17, PGY = 18;
 // /s : vitesse à laquelle l'élan rend les bras à un coup ou à tout geste qui prend le corps (celle du téléphone et de la crêpe)
 const FRAPPE = 6.5;
 // Pose voulue : bassin (écart, repère du modèle), tangage et roulis du buste, chevilles, mains, poids des mains, poids des pieds,
@@ -299,19 +299,16 @@ export const escalade: FabriqueCouche = k => {
   // lui. Le poids monte et descend en 0,17 s : la règle tient le corps à une hauteur plate, la tôle s'en écarte de 5 cm au plus.
   const pente = (c: Ctx, o: number) => {
     const p = c.q.pente, w = p ? (c.fresh ? 1 : Math.min(1, et[o + PW] + c.dt * 6)) : c.fresh ? 0 : Math.max(0, et[o + PW] - c.dt * 6);
-    if (p) { et[o + PDZ] = p.dz; et[o + PGX] = p.gx; et[o + PGY] = p.gy; et[o + PAX] = p.ax; et[o + PAX + 1] = p.ay; et[o + PAX + 2] = p.kl; et[o + PAX + 3] = p.kt; }
+    if (p) { et[o + PDZ] = p.dz; et[o + PGX] = p.gx; et[o + PGY] = p.gy; }
     et[o + PW] = w; if (w <= 0) return;
     const R = c.R, k = w * w * (3 - 2 * w), cs = Math.cos(c.rh), sn = Math.sin(c.rh), av = et[o + PGX] * cs + et[o + PGY] * sn, tr = et[o + PGX] * sn - et[o + PGY] * cs;
-    const al = et[o + PAX] * cs + et[o + PAX + 1] * sn, at = et[o + PAX] * sn - et[o + PAX + 1] * cs;
     // la jambe d'aval doit pouvoir s'allonger : le bassin descend de ce que la pente prend sur un demi-écart des pieds
     const dz = k * (et[o + PDZ] - 0.1 * hypot(av, tr)) / c.ey;
     for (let j = 0; j < 2; j++) base[j].copy(P[JAMBES[j][2]]);
     for (let b = 0; b < NB; b++) P[b].y += dz;
     for (let j = 0; j < 2; j++) {
       const [th, ca, ft, bl] = JAMBES[j];
-      // la tôle sous ce pied-là, bombé compris (T246)
-      const u = (al * base[j].x + at * base[j].z) * c.ex, v = (al * base[j].z - at * base[j].x) * c.ex;
-      base[j].y += k * (et[o + PDZ] + (av * base[j].x + tr * base[j].z) * c.ex + et[o + PAX + 2] * u * u + et[o + PAX + 3] * v * v) / c.ey;
+      base[j].y += k * (et[o + PDZ] + (av * base[j].x + tr * base[j].z) * c.ex) / c.ey;
       pole.set(1, 0.1, (Math.sign(R[ft].z) || 1) * OUVERT);
       membre(R, th, ca, ft, base[j], false);
       eul(qa, -k * Math.atan(tr), 0, k * Math.atan(av)); Q[ft].premultiply(qa);

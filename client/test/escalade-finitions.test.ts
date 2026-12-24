@@ -46,7 +46,7 @@ interface Image {
 function jouer({ P, J }: Banc, i: number, pf: number, cas: Cas, avec = true): Image[] {
   P.hide(i); P.look(i, pf, 0x808080);
   const g = makeGrimpe(), p = makeBody(makeWalker(cas.x, cas.y, cas.h)), vue = makeGrimpe(), out: Image[] = [];
-  const pt = { dz: 0, gx: 0, gy: 0, ax: 1, ay: 0, kl: 0, kt: 0 };
+  const pt = { dz: 0, gx: 0, gy: 0 };
   let t = 3000 + pf, f = 0, t0 = NaN, tf = NaN, prec: number[][] | null = null;
   for (const [mx, my, s, lache] of cas.temps) {
     let fini = false;
