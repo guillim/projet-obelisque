@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { ZONES } from '@shared/zones';
 import { PROTO, serveurSaitZones, ZONES_PROTO } from '@shared/proto';
-import { approche, avancer, bordPlace, cycleNeuf, droits, REGLES, type Entree, type Ordre } from '../src/zones/cycle';
+import { approche, avancer, bordPlace, cycleNeuf, droits, REGLES, retenue, type Entree, type Ordre } from '../src/zones/cycle';
 
 const Z = ZONES[0];
 const e = (o: Partial<Entree>): Entree => ({ t: 0, x: 0, y: 0, vx: 0, vy: 0, peutCharger: true, doitFermer: false, paquet: 'attente', chantierFini: false, occupee: false, ...o });
@@ -31,6 +31,18 @@ describe('règle d\'approche', () => {
     for (let t = 0; t < 600; t++) expect(avancer(c, Z, a(150, { t }))).toBe('rien');
     expect(avancer(c, Z, a(10, { peutCharger: false }))).toBe('rien'); expect(avancer(c, Z, a(10, { doitFermer: true }))).toBe('rien');
     expect(c.etat).toBe('repos');
+  });
+});
+
+describe('T196 : zone voulue mais retenue par une garde', () => {
+  it('signe à la porte dès que la règle d\'approche joue sans droit de charger (±0,2 m), rien n\'est demandé ; pas pendant un passage, ni après trois échecs, ni une fois le droit revenu', () => {
+    const c = cycleNeuf(), garde = { peutCharger: false };
+    expect(retenue(c, Z, a(REGLES.PRES - 0.2, garde))).toBe(true); expect(retenue(c, Z, a(REGLES.PRES + 0.2, garde))).toBe(false);
+    for (let t = 0; t < 100; t++) expect(avancer(c, Z, a(10, { t, ...garde }))).toBe('rien');
+    expect(c.etat).toBe('repos');
+    expect(retenue(c, Z, a(10, { ...garde, doitFermer: true }))).toBe(false); expect(retenue(c, Z, a(10))).toBe(false);
+    expect(avancer(c, Z, a(10))).toBe('charger'); expect(retenue(c, Z, a(10, garde))).toBe(false);
+    const k = cycleNeuf(); k.echecs = REGLES.ECHECS; expect(retenue(k, Z, a(10, garde))).toBe(false);
   });
 });
 
