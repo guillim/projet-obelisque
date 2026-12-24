@@ -13,7 +13,6 @@
 // au loin ils ne scintillent pas, ils deviennent M. La tenue du joueur (7) n'est pas tenue à cette règle : un joueur n'a ni corps
 // de foule ni silhouette, et la couleur de son buste est sa couleur de joueur telle quelle.
 import * as THREE from 'three';
-import { EMBLEME, EMBLEME_GLSL } from './embleme';
 
 export const MOTIF_JOUEUR = 7;
 /** Part de chaque motif parmi les passants et les foules (pour mille), dans l'ordre des codes 0 à 6. */
@@ -66,6 +65,9 @@ vec2 motifPart( vec3 p, float code, vec2 corps, float px, float pr ) {
 vec3 motifTeinte( vec3 base, vec3 deux, vec2 part ) { return mix( base, deux, part.x ); }
 `;
 
+// T258 : l'écusson du dos. Importé ici, près de son seul usage, et non en tête : la branche des tenues de festival (PR 95) ajoute
+// son import sous celui de three, deux lignes voisines se seraient heurtées à la fusion.
+import { EMBLEME, EMBLEME_GLSL } from './embleme';
 /** Tenue du joueur : couleurs fixes (lumière linéaire) et coupe (m), les mêmes nombres dans `TENUE_GLSL`. `ourlet` : bas du
  * haut sous l'épaule quand le modèle n'a pas de corps de foule où le mesurer ; `bras` : épaule → poignet, même cas. */
 export const TENUE = { nuit: [0.024, 0.026, 0.033], blanc: [0.80, 0.80, 0.78], ourlet: -0.44, bras: 0.52, maillot: 0.022, cote: 0.05, poignet: 0.07, dos: -0.165, ecusson: [-0.078, -0.1, 0.034], semelle: 0.028 } as const;
