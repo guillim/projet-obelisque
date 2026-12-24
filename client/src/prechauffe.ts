@@ -46,6 +46,7 @@ export function prechauffer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, c
 export function indicateur(): { montrer(): void; cacher(): void; fondre(sansFondu: boolean): void } {
   const e = document.getElementById('charge') as HTMLDivElement;
   let retrait = 0;
+  e.ontransitionend = ev => { if (ev.target === e && e.className === 'fini') poser(false); };
   const poser = (visible: boolean) => { clearTimeout(retrait); e.className = ''; e.style.display = visible ? '' : 'none'; };
   return {
     montrer() { poser(true); },
@@ -54,7 +55,10 @@ export function indicateur(): { montrer(): void; cacher(): void; fondre(sansFond
     fondre(sansFondu) {
       e.dataset.ok = '1';
       if (sansFondu) { poser(false); return; }
-      e.className = 'fini'; clearTimeout(retrait); retrait = window.setTimeout(() => poser(false), 450);
+      // retrait à la fin du fondu lui-même : il ne part qu'à la première image affichée, parfois bien après cet appel (fil principal
+      // occupé), et une minuterie courte le couperait. Celle de 2 s sert quand aucun fondu n'a lieu (animations réduites) : l'écran
+      // est alors déjà transparent et laisse passer les touchers
+      e.className = 'fini'; clearTimeout(retrait); retrait = window.setTimeout(() => poser(false), 2000);
     },
   };
 }

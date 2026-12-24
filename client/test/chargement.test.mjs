@@ -48,6 +48,13 @@ describe('T94 : écran de chargement dans la page', () => {
     e = essai(); e.c.dataset.ok = '1'; e.ecoute.error(); e.ecoute.load(); for (const m of e.minuteries) m.f(); expect(e.c.className).toBe('');
     for (const classe of ['panne', 'lent']) expect(style).toContain(`#charge.${classe} button`);
   });
+  it('règles de style des états : fondu qui laisse passer les touchers, échec sans barre ni « Chargement », consigne en portrait', () => {
+    expect(style).toContain('#charge.fini{opacity:0;pointer-events:none}');
+    const cachees = entre(style, '#charge .panne,', '{display:none}').replace('{display:none}', '').split(',');
+    for (const s of ['#charge .tourne', '#charge .lent', '#charge button', '#charge.panne .msg', '#charge.panne .barre']) expect(cachees).toContain(s);
+    expect(entre(style, '#charge.panne .panne,', '{display:block}').replace('{display:block}', '').split(',')).toEqual(expect.arrayContaining(['#charge.lent .lent', '#charge.panne button', '#charge.lent button']));
+    expect(style).toContain('@media (orientation:portrait) and (pointer:coarse){#charge .tourne{display:block}}');
+  });
 });
 
 describe('T94 : le script du jeu passe derrière la page à la construction', () => {
@@ -79,13 +86,18 @@ describe('T94 : le script du jeu passe derrière la page à la construction', ()
 describe('T94 : le même écran sert à l\'attente du préchauffage (prechauffe.ts)', () => {
   const monter = () => { const e = { dataset: {}, className: '', style: { display: '' } };
     vi.stubGlobal('document', { getElementById: id => id === 'charge' ? e : null }); vi.stubGlobal('window', globalThis); return { e, i: indicateur() }; };
-  it('jeu monté : fondu (.fini), puis retrait ; un toucher pendant le fondu le ramène et annule le retrait', () => {
-    vi.useFakeTimers(); const { e, i } = monter();
+  it('jeu monté : fondu (.fini), retrait à la fin du fondu ; un toucher pendant le fondu le ramène et annule le retrait', () => {
+    vi.useFakeTimers(); const { e, i } = monter(); const finDuFondu = (target = e) => e.ontransitionend({ target });
     i.fondre(false); expect(e).toMatchObject({ className: 'fini', dataset: { ok: '1' }, style: { display: '' } });
-    vi.advanceTimersByTime(449); expect(e.style.display).toBe(''); vi.advanceTimersByTime(1); expect(e).toMatchObject({ className: '', style: { display: 'none' } });
+    // fil principal occupé : le fondu (0,35 s) commence tard, l'écran attend sa fin, pas celle d'un élément qu'il contient
+    vi.advanceTimersByTime(1500); finDuFondu({}); expect(e.style.display).toBe('');
+    finDuFondu(); expect(e).toMatchObject({ className: '', style: { display: 'none' } });
+    // toucher en plein fondu : l'écran revient, la fin de la transition de retour et l'ancienne minuterie ne le retirent pas
     i.fondre(false); vi.advanceTimersByTime(200); i.montrer(); expect(e).toMatchObject({ className: '', style: { display: '' } });
-    vi.advanceTimersByTime(1000); expect(e.style.display).toBe('');
+    finDuFondu(); vi.advanceTimersByTime(5000); expect(e.style.display).toBe('');
     i.cacher(); expect(e.style.display).toBe('none');
+    // animations réduites : aucun fondu, donc aucun événement ; la minuterie retire l'écran, déjà transparent
+    i.montrer(); i.fondre(false); vi.advanceTimersByTime(1999); expect(e.style.display).toBe(''); vi.advanceTimersByTime(1); expect(e.style.display).toBe('none');
     vi.useRealTimers(); vi.unstubAllGlobals();
   });
   it('le montage du jeu se termine par le retrait de l\'écran : sans cet appel, la page afficherait son message d\'échec 3 s après son chargement', () => {
