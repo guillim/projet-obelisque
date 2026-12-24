@@ -127,6 +127,42 @@ export function couronne(pres: boolean): THREE.BufferGeometry {
   g.setAttribute('aB', new THREE.Float32BufferAttribute(aB, 4)); g.setIndex(idx); return g;
 }
 
+/** T250 — la voûte : le dessous d'une couronne, fixe dans le monde (il ne tourne pas avec la caméra), toujours à sa taille et
+ *  à sa place : rien ne s'ouvre, ne grandit ni ne se replie avec la distance (la première version s'ouvrait entre 11 et 5,5 m
+ *  et se lisait comme un parasol qui pousse sur le tronc). Une coupe peu profonde, sous l'image de l'arbre (T233) et dans son
+ *  contour vu de côté (`rayon` ≤ la demi-largeur des quatre images à cette hauteur) : de loin elle ne change pas la silhouette,
+ *  elle donne à l'image un dessous sombre où la fourche du bois disparaît ; de près et de dessous c'est elle qu'on voit, et
+ *  elle ne pivote pas. Opaque (aucun fragment tramé de plus). Ton : la lumière du dessous d'une couronne × `ombre`, feuilles
+ *  de la tuile agrandies (`tuile` m par répétition : 2,7 cm par texel, près des 3,9 cm de l'image) ; à Noël à peine givrée
+ *  (`givre` : part au fond, au bord) et assombrie de `givre[2]` : le givre est dessus, le dessous reste sombre. Listée pour
+ *  les arbres à moins de `liste` m du joueur (entrée, sortie). L'image et sa coque ne rentrent dans leur centre que caméra
+ *  sous la voûte, qui les cache (`image`, en mètres à l'échelle de l'arbre, `arbres-loin.ts`) ; caméra au sol seulement
+ *  (`hauteur` : elle est rentrée avant de quitter la liste et quand elle y revient, `LISTES.sol`). */
+export const VOUTE = { image: [1.2, 2.5], liste: [21, 25], hauteur: [3.5, 4], n: 12, fond: 4.62, bord: [5.2, 5.75], rayon: [2.7, 3.3], tuile: 14, ombre: 0.62, givre: [0.0, 0.14, 0.5] } as const;
+/** Géométrie de la voûte, dans le repère des couronnes (dessous à `BAS`) : un fond presque plat au-dessus de la fourche, puis
+ *  une pente jusqu'à un bord en dents (une sur deux haute et sortie, l'autre basse et rentrée, tirées au hasard) : 72 triangles.
+ *  Tuile de feuilles posée à plat, vue de dessous. `aB.w` : part de lumière à travers les feuilles. */
+export function voute(): THREE.BufferGeometry {
+  const N = VOUTE.n, P: V3[] = [[0, VOUTE.fond, 0]], idx: number[] = [];
+  const anneau = (k: number, n: number, r: (i: number) => number, y: (i: number) => number, dec: number) => { for (let i = 0; i < n; i++) { const a = (i + dec) / n * 6.2832, q = r(i);
+    P.push([Math.cos(a) * q, y(i), Math.sin(a) * q]); } };
+  anneau(1, N, i => 1.45 + 0.3 * h3(1, i, 11), i => VOUTE.fond + 0.04 + 0.1 * h3(i, 1, 13), 0.5);
+  anneau(2, N, i => 2.25 + 0.35 * h3(2, i, 11), i => VOUTE.fond + 0.22 + 0.2 * h3(i, 2, 13), 0);
+  anneau(3, 2 * N, i => VOUTE.rayon[i % 2] + 0.3 * (h3(3, i, 11) - 0.5), i => VOUTE.bord[i % 2] + 0.3 * (h3(i, 3, 13) - 0.5), 0);
+  for (let i = 0; i < N; i++) { const j = (i + 1) % N, a = 1 + i, a2 = 1 + j, b = 1 + N + i, b2 = 1 + N + j, c = 1 + 2 * N + 2 * i, c2 = 1 + 2 * N + 2 * j;
+    // faces tournées vers le bas et le dehors : vue de dessus, la voûte ne se dessine pas
+    idx.push(0, a2, a, a, a2, b2, a, b2, b, b, b2, c + 1, b, c + 1, c, b2, c2, c + 1); }
+  const pos: number[] = [], nor: number[] = [], cl: number[] = [], uv: number[] = [], aB: number[] = [];
+  P.forEach((p, i) => { const r = Math.hypot(p[0], p[2]) || 1, nr = i > 2 * N ? 0.9 : i > N ? 0.45 : 0.1, l = Math.hypot(nr, 1);
+    pos.push(...p); nor.push(p[0] / r * nr / l, -1 / l, p[2] / r * nr / l);
+    cl.push(...teinte(p[1], 0.8 + 0.4 * h3(i, 5, 17))); uv.push(p[0] / VOUTE.tuile, p[2] / VOUTE.tuile);
+    aB.push(0, 0, 0, i > N ? 0.35 * h3(i, 1, 6) : 0.06); });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aB', new THREE.Float32BufferAttribute(aB, 4)); g.setIndex(idx); return g;
+}
+
 /** Cartes de feuilles (près seulement) : des hexagones (4 triangles) tournés vers la caméra par le vertex shader, centrés un peu
  *  sous la surface de la couronne, en spirale du sommet vers le dessous. Vue de face, une carte reste donc cachée derrière le
  *  cœur ; de biais elle mord sur lui ; sur le contour elle dépasse. `position` : le centre de la carte pour ses six sommets ;
@@ -227,17 +263,25 @@ export function eclairerFeuillage(soleil: THREE.Color, ciel: THREE.Color, sol: T
   GAIN_LOIN.value = nuit ? 0 : GAIN_JOUR;
 }
 
-/** T212 — le bois sous une image d'arbre. L'image porte sa fourche et ses branches peintes, 40 cm derrière l'axe : les
- *  charpentières du maillage, droites, se dessinaient devant elle comme des baguettes sombres en travers du feuillage. Elles se
- *  replient sur l'axe, en un court prolongement du tronc (jusqu'à 4,5 m × échelle : le pied de l'image d'un petit arbre est plus
- *  haut que son tronc), à toute distance depuis T233. Vu de haut, où l'image s'efface, les cœurs revenus les cachent de toute façon. */
+/** Le bois sous une image d'arbre (T212, refait par T250). T233 repliait les charpentières sur l'axe à toute distance : chaque
+ *  tronc finissait en aiguille et n'atteignait pas sa couronne. Maintenant rien ne se replie ni ne bouge avec la caméra : le
+ *  haut du bois (`BOIS.cime`, dans son repère) est porté à `BOIS.entre` m (× l'échelle de l'arbre) au-dessus du dessous de la
+ *  couronne. Près, c'est le bout des trois branches de la fourche, juste au-dessus du fond de la voûte de feuilles
+ *  qui les cache ; loin, le tronc monte `BOIS.loin` m plus haut, sur l'axe, derrière la coque de l'image. Écorce : taches
+ *  claires et sombres calculées par pixel, effacées quand elles passent sous le pixel. */
+export const BOIS = { fourche: 3.0, cime: 5.9, entre: 0.45, loin: 1.2, ecorce: 0.26 } as const;
 export function boisSousImage(bois: THREE.Material): void {
-  const vent = bois.onBeforeCompile;
+  const vent = bois.onBeforeCompile, f = (v: number) => v.toFixed(4);
   bois.onBeforeCompile = (sh, r) => { vent.call(bois, sh, r);
-    sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vEc;').replace('#include <begin_vertex>', `#include <begin_vertex>
+	vEc = position;
 	#ifdef USE_INSTANCING
-	  transformed = mix( transformed, vec3( 0.08, min( position.y, 4.5 ), 0.0 ), smoothstep( 3.25, 3.6, position.y ) );
-	#endif`); };
+	  float bs = length( instanceMatrix[1].xyz ), bu = bs < 0.8 ? ${f(BAS * 1.25)} * bs : ${f(BAS)};
+	  transformed.y += ( bu / bs + ${f(BOIS.entre - BOIS.cime)} ) * clamp( ( position.y - ${f(BOIS.fourche)} ) / ${f(BOIS.cime - BOIS.fourche)}, 0.0, 1.0 );
+	#endif`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEc;').replace('#include <color_fragment>', `#include <color_fragment>
+	{ float be = sin( vEc.x * 21.0 + 1.6 * sin( vEc.y * 2.3 ) ) * sin( vEc.z * 21.0 + 1.6 * sin( vEc.y * 1.7 + 2.0 ) );
+	  diffuseColor.rgb *= 1.0 + ${f(BOIS.ecorce)} * be * ( 1.0 - smoothstep( 0.03, 0.09, fwidth( vEc.x ) + fwidth( vEc.z ) ) ); }`); };
 }
 
 /** B171 : « ?feuilles=0 » retire les feuilles à alpha testé (cartes proches, images d'arbres), pour chronométrer leur coût sur un iPhone. */
@@ -250,7 +294,7 @@ export const sansFeuilles = (): boolean => typeof location !== 'undefined' && ne
  *  tourne le dos à la caméra ou lui fait face (seuls le contour et les biais paient des fragments tramés ; de face, un
  *  petit disque de feuilles se lisait sur le cœur). Alpha testé avec « alpha to coverage » : le bord est lissé par
  *  le MSAA du contexte, sans tri ni mélange. */
-export function matFeuillage(): { opaque: THREE.MeshBasicMaterial; carte: THREE.MeshBasicMaterial; bois: THREE.MeshLambertMaterial } {
+export function matFeuillage(): { opaque: THREE.MeshBasicMaterial; carte: THREE.MeshBasicMaterial; voute: THREE.MeshBasicMaterial; bois: THREE.MeshLambertMaterial } {
   const map = texFeuilles(), f = (v: number) => v.toFixed(4);
   const n = Math.hypot(SH.dx * SH.k, 1, SH.dy * SH.k), sol = `vec3( ${f(-SH.dx * SH.k / n)}, ${f(1 / n)}, ${f(SH.dy * SH.k / n)} )`;
   // Éclairage d'un point de la couronne, par sommet (`hLum`). `hy` : hauteur dans la couronne (0 en bas, 1 au sommet) ; `hb` : 1
@@ -338,6 +382,18 @@ vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
 	  hn = normalize( hn + hd * 0.18 );
 	  vColor.rgb *= hLum( hn, hy, hb, 0.0, hl ) + smoothstep( 0.2, 1.0, 1.0 - hq ) * smoothstep( -0.3, 0.6, hn.y ) * ( 0.05 + 0.7 * hb * hb ) * uLS * vec3( 1.34, 1.50, 1.01 );
 	}`);
-  const bois = boisArbres = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  return { opaque, carte, bois };
+  // T250 — la voûte (`voute`) : fixe dans le monde, à sa taille à toute distance ; rentrée seulement quand la caméra quitte le
+  // sol. Sa lumière : celle du dessous d'une couronne, assombrie (`VOUTE.ombre`), plus le jaune du soleil à travers les
+  // feuilles par taches (`aB.w`) quand on regarde vers le soleil.
+  const voute = pose(new THREE.MeshBasicMaterial({ map, vertexColors: true }), 't250-voute', `
+	vec3 hp = position; hp.xz *= 1.0 - smoothstep( ${f(VOUTE.hauteur[0])}, ${f(VOUTE.hauteur[1])}, cameraPosition.y );
+	hp.y = ${f(BAS)} + ( hp.y - ${f(BAS)} ) * hh;
+	vec3 hw = ( hm * vec4( hp, 1.0 ) ).xyz, hv = normalize( cameraPosition - hw );
+	float hb = max( 0.0, dot( -hv, ${sol} ) );
+	#ifdef NEIGE
+	  if ( uNeige.x > 0.0 ) vColor.rgb = mix( vColor.rgb, vec3( ${GIVRE.blanc.map(f).join(', ')} ), uNeige.x * mix( ${f(VOUTE.givre[0])}, ${f(VOUTE.givre[1])}, smoothstep( ${f(VOUTE.fond)}, ${f(VOUTE.bord[1])}, position.y ) ) ) * ( 1.0 - ${f(VOUTE.givre[2])} * uNeige.x );
+	#endif
+	vColor.rgb *= ${f(VOUTE.ombre)} * hLum( hn, hy, hb, 0.0, hl ) + aB.w * hb * hb * uLS * vec3( 1.34, 1.50, 1.01 );`);
+  const bois = boisArbres = new THREE.MeshLambertMaterial({ vertexColors: true });
+  return { opaque, carte, voute, bois };
 }
