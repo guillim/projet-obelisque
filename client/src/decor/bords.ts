@@ -7,6 +7,7 @@ import { aile, groupe, marly } from './chevaux';
 import { ombreMur, PIERRE_SOLEIL_JOUR, SH } from '../soleil';
 import { ombrer } from '../facades';
 import { grimeMaterial, setSoot } from '../saison';
+import { ombrerPlaques, plaquesOmbre } from './verdure';
 import type { Decor } from './contexte';
 
 /** Ouest et est : chevaux, avenue, grilles du jardin, mur des Tuileries. */
@@ -34,14 +35,18 @@ export function bords(d: Decor): void {
   // T159 : une boîte nue de 4,4 m à joints marqués se lisait comme un mur de parpaings. Socle, pilastres peu saillants tous les
   // 12 m environ, chaperon plus épais et plus saillant avec la ligne d'ombre qu'il porte sur le mur (cuite pour le soleil de
   // `soleil.ts`, comme les ombres des façades), joints adoucis. Tout reste dans ce maillage ; la verdure qui retombe du haut de la
-  // terrasse est avec les arbres du jardin (`verdureMur`, `lointain.ts`).
+  // terrasse est faite d'images d'arbres (T232, `verdure.ts`).
   const { chaperon: ch, pilastre: pi, socle: so, haut: H } = MUR_TUILERIES, hb = H - ombreChaperon(), pas = sideL / Math.round(sideL / pi.pas);
   const pierre = 0xc4c3bc, sombre = ombrer(pierre, ombreMur(NL_MUR, PIERRE_SOLEIL_JOUR));
-  add(setSoot(colored([-1, 1].flatMap((sz): [THREE.BufferGeometry, number][] => [[box(1.6, hb, sideL, 0.8, hb / 2, sz * sideZ), pierre], [box(1.6, H - hb, sideL, 0.8, (H + hb) / 2, sz * sideZ), sombre],
+  // T232 : l'ombre de chaque touffe de verdure, cuite dans les couleurs d'une plaque à 3 cm de la face (`verdure.ts`)
+  const plaques = plaquesOmbre(hb), nPlaques = plaques.reduce((q, g) => q + g.index!.count, 0);
+  const mur = colored([...[-1, 1].flatMap((sz): [THREE.BufferGeometry, number][] => [[box(1.6, hb, sideL, 0.8, hb / 2, sz * sideZ), pierre], [box(1.6, H - hb, sideL, 0.8, (H + hb) / 2, sz * sideZ), sombre],
     [box(1.6 + ch.saillie + 0.15, ch.ep, sideL, 0.8 + (0.15 - ch.saillie) / 2, H + ch.ep / 2, sz * sideZ), 0xb8b7b0], [box(0.5, 1.0, sideL, 0.6, 5.15, sz * sideZ), 0xd0cfc8],
     [box(so.saillie + 0.1, so.h, sideL, (0.1 - so.saillie) / 2, so.h / 2, sz * sideZ), 0xbcbbb4],
     ...Array.from({ length: Math.round(sideL / pi.pas) - 1 }, (_, k): [THREE.BufferGeometry, number] => [box(pi.saillie + 0.1, H, pi.l, (0.1 - pi.saillie) / 2, H / 2, sz * (EDGE.gateHalf + (k + 1) * pas)), 0xcdccc5]),
-    [box(2.4, 5.8, 2.4, 0.9, 2.9, sz * (EDGE.gateHalf + 1.2)), 0xcccbc4]])), 0.3, 2), grimeMaterial({ vertexColors: true, flatShading: true }, [H], 0.5, 'mur', 0.3, MUR_TUILERIES.joints, true), WORLD.halfW + 0.3, 0, 0).name = 'd5-mur';
+    [box(2.4, 5.8, 2.4, 0.9, 2.9, sz * (EDGE.gateHalf + 1.2)), 0xcccbc4]]), ...plaques.map((g): [THREE.BufferGeometry, number] => [g, pierre])]);
+  ombrerPlaques(mur, nPlaques, pierre, sombre);
+  add(setSoot(mur, 0.3, 2), grimeMaterial({ vertexColors: true, flatShading: true }, [H], 0.5, 'mur', 0.3, MUR_TUILERIES.joints, true), WORLD.halfW + 0.3, 0, 0).name = 'd5-mur';
 }
 
 /** Mur des Tuileries (T159) : hauteur du mur sous le chaperon ; chaperon (épaisseur, saillie devant le mur) ; pilastres (pas visé,
