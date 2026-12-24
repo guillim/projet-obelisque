@@ -1,4 +1,5 @@
 // Autres joueurs, câlins face à face, amis (T22), ballons cœur (T25).
+import type { Range } from './rang-joueurs';
 import { driving, mode, myState } from './voiture';
 import * as THREE from 'three';
 import { HUG_MS } from '@shared/proto';
@@ -25,7 +26,7 @@ import { remotes } from './reseau';
 import { promote } from './foule';
 
 // --- Autres joueurs ---
-interface RemoteVisual { slot: number; label: THREE.Sprite; x: number; y: number; phase: number; name: string; color: number; chute: VueChute }
+export interface RemoteVisual extends Range { slot: number; label: THREE.Sprite; x: number; y: number; phase: number; name: string; color: number; chute: VueChute }
 export const freeSlots = Array.from({ length: SLOT_MAX - SLOT_REMOTE }, (_, i) => SLOT_MAX - 1 - i);   // les plus petits numéros d'abord
 export const remoteVisuals = new Map<number, RemoteVisual>();
 
