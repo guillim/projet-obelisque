@@ -4170,3 +4170,8 @@ Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites
 - **Non vérifié** : temps d'image ; tout essai de rendu (`ressemblance`, `lointain`, `t84`, `t81`, `contact`, `nuit`, `regression` lisent des couleurs ou des ombres que ce lot déplace) ; durée de la cuisson du sol ; la tache étirée absente sous une voiture garée (lu dans le code, pas d'essai) ; un iPhone.
 - **Reste, B245** : l'abri de bus de (-27, 119) laisse 0,79 m devant la balustrade nord. Déplacer ou élargir un solide de `STATICS` change les traces enregistrées des piétons (`comportements.test.ts`, `grimpe.test.ts`) : à faire à part, avec leur réenregistrement.
 
+## T175 — Branche d'intégration supprimée (24 déc. 2026, clôt B272)
+
+- `origin/claude/great-faraday-lhth7x` remplacée par `origin/main` : `docs.mjs`, `check.mjs` (`--impact`), `regression.mjs`, `docs/domaines/`, les agents. `checker-merger` passe par une pull request (CLAUDE.md §9).
+- `docs.mjs` : sur un commit déjà dans `main` ou sans `origin/main`, les commits sont lus depuis le premier parent ; clone d'un seul commit : ce commit.
+- Limite : un push direct de plusieurs commits sur `main` ne ferait lire que le dernier (la règle GitHub demande une pull request).
