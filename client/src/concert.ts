@@ -144,10 +144,19 @@ const PRES_D = 14, PRES_GARDE = 2, VU_GARDE = 2.2, PRES_ECHANGE = 1.5, PRES_SUR 
 const TIER_D = [9, 16];
 // Foule d'ambiance (T39) : des gens isolés, vus en entier : seuils un peu plus courts que le concert (6 et 11 m ; 7 et 12 m avant la revue du 20 déc., règle 3b)
 const AMB_TIER = [9, 16];
-// T155 : au-delà de AMB_LOIN m de la caméra, une personne d'ambiance est une silhouette (personnages/silhouettes.ts) au lieu d'un
-// corps de foule : plus personne n'apparaît ni ne disparaît à une distance donnée (avant : rien au-delà de 46 m). AMB_MARGE :
-// elle devient silhouette à AMB_LOIN + AMB_MARGE, reprend son corps à AMB_LOIN − AMB_MARGE, pour ne pas clignoter sur la limite.
-export const AMB_LOIN = 38, AMB_MARGE = 2;
+// T155 : au-delà de sa distance de relais, une personne d'ambiance est une silhouette (personnages/silhouettes.ts) au lieu d'un
+// corps de foule : plus personne n'apparaît ni ne disparaît à une distance donnée (avant : rien au-delà de 46 m). Deuxième
+// passe : le relais est propre à chacun, de AMB_LOIN à AMB_LOIN + AMB_ETALE m (relaisDe), pour qu'un groupe ne change pas de
+// corps d'un bloc ; AMB_MARGE : silhouette à partir du relais + AMB_MARGE, corps de foule de nouveau sous le relais − AMB_MARGE,
+// donc toujours sous 46 m, comme avant T155 (le premier relais, à 38 m, enlaidissait les gens entre 36 et 46 m).
+export const AMB_LOIN = 48, AMB_MARGE = 2, AMB_ETALE = 6;
+/** Distance de relais (m) de la personne i de la foule : stable, étalée par le nombre d'or pour que deux voisins diffèrent. */
+export const relaisDe = (i: number) => AMB_LOIN + AMB_ETALE * ((i * 0.6180339887) % 1);
+// Foule d'ambiance réduite par le garde-fou (ou rendue) : les gens hors de l'image changent tout de suite, ceux de l'image les
+// plus loin d'abord, au rythme de GARDE_MIN personnes par seconde au moins et de GARDE_PART fois par seconde ceux qui restent
+// (130 personnes dans l'image : 0,8 s, quelle que soit la cadence). Le rythme suit l'horloge du rendu : une image refaite au
+// même instant, ou après un saut de plus de GARDE_SAUT s (page revenue du fond, tests à l'horloge figée), montre l'état voulu.
+const GARDE_MIN = 120, GARDE_PART = 2.5, GARDE_SAUT = 0.5, GARDE_VU = 1.5;
 export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, slotSinger: number, slotNear: number, nNear: number): ConcertView {
   // la chanteuse : avec le paquet, la jeune femme du modèle f1, cheveux roux, haut rouge sombre ; sans lui, le profil d'aujourd'hui
   people.look(slotSinger, SINGER_PF, SINGER_SHIRT, GENRE_FOULE, tenueFixe('f1', SINGER_SHIRT, 3, META.profiles[SINGER_PF].joints[META.bones.indexOf('head')][1] + TETE_MICRO).tenue);
@@ -176,6 +185,8 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   const depuis = new Int32Array(crowd.n).fill(-99999); let img = 0;
   // silhouette[i] : la personne d'ambiance i est dessinée en silhouette lointaine (T155)
   const silhouette = new Uint8Array(crowd.n);
+  // montre[i] : la personne d'ambiance i est dessinée (elle suit ambShown, pas d'un coup : GARDE_MIN) ; tGarde : instant de l'image d'avant
+  const montre = new Uint8Array(crowd.n).fill(1); let tGarde = -1e9;
   const revient = new Uint8Array(crowd.n), rg = new Float32Array(crowd.n), dk = new Float32Array(nNear), vk = new Uint8Array(nNear);
   // dph : décalage de la foulée du corps de foule d'un marcheur, repris du personnage complet quand il rend sa place (son pas à lui
   // suit la longueur de pas de son modèle, celui de la simulation une longueur commune)
@@ -204,7 +215,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
     quota(n) { quota = Math.max(0, Math.min(nNear, n)); },
     pas: i => { const k = near.indexOf(i); return k >= 0 ? people.foulee(slotNear + k) : foulee(i); },
     update(t, cam, shown, poseT, ambShown = crowd.n) {
-      const on = (i: number) => i < n0 ? i < shown : i - n0 < ambShown;
+      const on = (i: number) => i < n0 ? i < shown : montre[i] === 1, voulu = (i: number) => i - n0 < ambShown ? 1 : 0;
       foulees();
       people.pose(slotSinger, { x: SINGER.x, y: SINGER.y, h: SINGER.h, phase: 0, speed: 0, lift: STAGE.z, loop: LOOP_SING, loopT: (t / (2 * BAR)) % 1 }, poseT);
       cam.updateMatrixWorld(); frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
@@ -212,6 +223,13 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       const vu = (i: number, r: number) => frustum.intersectsSphere(one.set(V1.set(specX(crowd, i), gh[i] + 0.9, -specY(crowd, i)), r));
       // revient[i] > 0 : la personne i sortait de la foule (coup, câlin, plaquage) il y a moins de RETOUR_IMAGES images
       for (let i = 0; i < crowd.n; i++) { dist[i] = Math.hypot(specX(crowd, i) - px, specY(crowd, i) - py); if (crowd.out[i]) revient[i] = RETOUR_IMAGES; else if (revient[i]) revient[i]--; }
+      // foule d'ambiance réduite ou rendue : hors de l'image tout de suite, dans l'image les plus loin d'abord et quelques-uns par image
+      const dt = poseT - tGarde, suivi = dt > 0 && dt < GARDE_SAUT; tGarde = poseT;
+      let reste = 0; for (let i = n0; i < crowd.n; i++) if (montre[i] !== voulu(i)) { if (suivi && vu(i, GARDE_VU)) reste++; else montre[i] ^= 1; }
+      for (let q = Math.ceil(Math.max(GARDE_MIN, reste * GARDE_PART) * dt); reste > 0 && q > 0; q--) {
+        let b = -1; for (let i = n0; i < crowd.n; i++) if (montre[i] !== voulu(i) && (b < 0 || dist[i] > dist[b])) b = i;
+        if (b < 0) break; montre[b] ^= 1;
+      }
       // Places de détail (T83) : on garde ceux qui y sont encore (marge de distance et de champ), puis les plus proches d'abord
       let sans = 0; img++;
       for (let k = 0; k < nNear; k++) {
@@ -281,7 +299,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           const i = order[k];
           const amb = i >= n0;
           if (!on(i) || crowd.out[i] || isNear[i] || (!amb && !visible)) continue;
-          if (amb && (silhouette[i] ? dist[i] < AMB_LOIN - AMB_MARGE : dist[i] > AMB_LOIN + AMB_MARGE)) silhouette[i] ^= 1;
+          if (amb && (silhouette[i] ? dist[i] < relaisDe(i) - AMB_MARGE : dist[i] > relaisDe(i) + AMB_MARGE)) silhouette[i] ^= 1;
           // tri par personne (sphère de 1 m autour du buste) : ceux hors du champ ne coûtent aucun triangle
           const x = specX(crowd, i), y = specY(crowd, i); one.center.set(x, gh[i] + 0.9, -y);
           if (!frustum.intersectsSphere(one)) continue;

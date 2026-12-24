@@ -596,7 +596,9 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       // Un maillage par niveau (premiers rangs, milieu, fond) et par modèle, chacun ses sommets (aucune texture).
       // Ordre de rendu : premiers rangs d'abord (les rangs cachés derrière sont écartés par le test de profondeur avant d'être peints).
       const geos = geometriesFoule(), mats = FOULE.map(mo => crowdMat(bones, mo.lum, scene));
-      const sil = silhouettes(cap, scene, geos);
+      // profils des silhouettes : mesurés sur les corps posés dans chaque maintien à l'arrêt (l'attente, boucle 3, et les maintiens
+      // de B161, boucles 6 et suivantes ; première image)
+      const sil = silhouettes(cap, scene, geos, data, s => CROWD_F.flatMap((_, l) => l === 3 || l >= 6 ? [(s * par + base[l]) * ROW] : []), FOULE.map(mo => mo.joints[B.thigh_l][1]));
       matsFoule = mats; texturerFoules();
       const ms = [0, 1, 2].flatMap(t => FOULE.map((_, s) => {
         const g = geos[s][t], dyn = (k: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; };
