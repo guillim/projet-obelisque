@@ -142,8 +142,12 @@ const TETE_MICRO = 0.05;
 const PRES_D = 14, PRES_GARDE = 2, VU_GARDE = 2.2, PRES_ECHANGE = 1.5, PRES_SUR = 3, VU_IMAGE = 0.4, PRISES_MAX = 2, QUOTA_IMAGES = 6, TENUE_MIN = 90, ECHANGE_TOT = 4, RETOUR_IMAGES = 30, NEAR_CONCERT = 2;
 // Niveaux de la foule selon la distance à la caméra (m) : ~580 triangles en deçà de TIER_D[0], ~280 jusqu'à TIER_D[1], ~100 au-delà
 const TIER_D = [9, 16];
-// Foule d'ambiance (T39) : des gens isolés, vus en entier : seuils un peu plus courts que le concert (6 et 11 m ; 7 et 12 m avant la revue du 20 déc., règle 3b), et rien au-delà de AMB_FAR (à 46 m, une personne fait 14 pixels de haut sur l'iPhone ; 55 m avant la revue du 20 déc., règle 3b)
-const AMB_TIER = [9, 16], AMB_FAR = 46;
+// Foule d'ambiance (T39) : des gens isolés, vus en entier : seuils un peu plus courts que le concert (6 et 11 m ; 7 et 12 m avant la revue du 20 déc., règle 3b)
+const AMB_TIER = [9, 16];
+// T155 : au-delà de AMB_LOIN m de la caméra, une personne d'ambiance est une silhouette (personnages/silhouettes.ts) au lieu d'un
+// corps de foule : plus personne n'apparaît ni ne disparaît à une distance donnée (avant : rien au-delà de 46 m). AMB_MARGE :
+// elle devient silhouette à AMB_LOIN + AMB_MARGE, reprend son corps à AMB_LOIN − AMB_MARGE, pour ne pas clignoter sur la limite.
+export const AMB_LOIN = 38, AMB_MARGE = 2;
 export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, slotSinger: number, slotNear: number, nNear: number): ConcertView {
   // la chanteuse : avec le paquet, la jeune femme du modèle f1, cheveux roux, haut rouge sombre ; sans lui, le profil d'aujourd'hui
   people.look(slotSinger, SINGER_PF, SINGER_SHIRT, GENRE_FOULE, tenueFixe('f1', SINGER_SHIRT, 3, META.profiles[SINGER_PF].joints[META.bones.indexOf('head')][1] + TETE_MICRO).tenue);
@@ -170,6 +174,8 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   // pendant TENUE_MIN images elle ne change de nouveau de corps par un échange que pour un écart de ECHANGE_TOT m au lieu de
   // PRES_ECHANGE (aucun clignotement, mais quelqu'un qui arrive tout près de la caméra a toujours sa place)
   const depuis = new Int32Array(crowd.n).fill(-99999); let img = 0;
+  // silhouette[i] : la personne d'ambiance i est dessinée en silhouette lointaine (T155)
+  const silhouette = new Uint8Array(crowd.n);
   const revient = new Uint8Array(crowd.n), rg = new Float32Array(crowd.n), dk = new Float32Array(nNear), vk = new Uint8Array(nNear);
   // dph : décalage de la foulée du corps de foule d'un marcheur, repris du personnage complet quand il rend sa place (son pas à lui
   // suit la longueur de pas de son modèle, celui de la simulation une longueur commune)
@@ -274,10 +280,12 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
         for (let k = 0; k < crowd.n; k++) {
           const i = order[k];
           const amb = i >= n0;
-          if (!on(i) || crowd.out[i] || isNear[i] || (amb ? dist[i] > AMB_FAR : !visible)) continue;
+          if (!on(i) || crowd.out[i] || isNear[i] || (!amb && !visible)) continue;
+          if (amb && (silhouette[i] ? dist[i] < AMB_LOIN - AMB_MARGE : dist[i] > AMB_LOIN + AMB_MARGE)) silhouette[i] ^= 1;
           // tri par personne (sphère de 1 m autour du buste) : ceux hors du champ ne coûtent aucun triangle
           const x = specX(crowd, i), y = specY(crowd, i); one.center.set(x, gh[i] + 0.9, -y);
           if (!frustum.intersectsSphere(one)) continue;
+          if (amb && silhouette[i]) { mesh.loin(crowd.pf[i], x, y, crowd.loop[i] === 5 ? groundAt(x, y) : gh[i], crowd.h[i], crowd.loop[i] === 5 ? foulee(i) : -1, tn.t, i * TENUE); continue; }
           const TD = amb ? AMB_TIER : TIER_D, d = dist[i], b0 = TD[0] + (tier[i] === 0 ? 0.5 : -0.5), b1 = TD[1] + (tier[i] <= 1 ? 0.5 : -0.5);
           tier[i] = d < b0 ? 0 : d < b1 ? 1 : 2;
           if (amb) mesh.add(crowd.pf[i], tier[i], x, y, crowd.loop[i] === 5 ? groundAt(x, y) : gh[i], crowd.h[i], crowd.loop[i], crowd.loop[i] === 5 ? foulee(i) : crowd.ph[i], tn.t, i * TENUE, tier[i] < 2);
