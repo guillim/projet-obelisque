@@ -134,6 +134,9 @@ const u = (px: number) => px / 512, v = (py: number) => 1 - py / 512;
 /** mains (T129) : emplacements de rendu de qui tient le téléphone d'un selfie d'émoticône (joueur, autre joueur). phones (T43) : étape du selfie de chaque promeneur (0 : pas de téléphone en main) ; les téléphones passent par le même maillage que les crêpes (aucun appel de dessin de plus). */
 export interface CrepeView { update(t: number, cam: THREE.Camera, q: Crepes, people: People, shown: number, slotPed: number, slotMe: number, phones?: ArrayLike<number>, mains?: readonly number[]): void }
 
+/** Durée (s) du passage de la crêpe de la main du vendeur à celle du client : de part et d'autre du comptoir elles restent à près
+ *  d'un mètre l'une de l'autre, la crêpe fait le chemin au lieu de sauter. */
+const PASSE = 0.5;
 export function buildCrepes(scene: THREE.Scene): CrepeView {
   const g0 = groundAt(T.x, T.y), body = new THREE.Mesh(truckGeo(), vcMetal);
   body.position.y = g0; body.matrixAutoUpdate = false; body.updateMatrix(); scene.add(body);
@@ -172,6 +175,9 @@ export function buildCrepes(scene: THREE.Scene): CrepeView {
   // Crêpe en cornet : pointe en bas dans la main, papier rayé sur la moitié basse, crêpe dorée au-dessus (6 côtés)
   // vis : 0 escamotée pendant un coup de poing → 1 ; reste : ce que les bouchées ont laissé de la garniture (B313)
   const morsures = makeMorsures(MAX_PERSONNES);
+  // qui vient d'être servi (-1 : personne) : le premier de la file à l'image d'avant, depuis `serviA`
+  const V0 = new THREE.Vector3();
+  let servis = 0, tete = -1, pris = -1, serviA = 0;
   const crepe = (h: THREE.Vector3, k: number, vis: number, reste: number) => {
     const s6 = 6, r0 = 0.03 * vis, r1 = r0 + 0.012 * vis * reste, tip = h.y - 0.07 * vis, mid = h.y + 0.035 * vis, top = mid + 0.115 * vis * reste, lean = 0.02 * vis * Math.sin(k);
     const ring = (rad: number, y: number, a: number, o: THREE.Vector3) => o.set(h.x + Math.cos(a) * rad + lean, y, h.z + Math.sin(a) * rad);
@@ -209,11 +215,16 @@ export function buildCrepes(scene: THREE.Scene): CrepeView {
       for (let i = 0; mains && i < mains.length && k < MAX_PHONES; i++) if (people.hand(mains[i], H, EYE)) { box(H, EYE, mains[i]); k++; }
       for (let i = 0; phones && i < shown && k < MAX_PHONES; i++) if (phones[i] && people.hand(slotPed + i, H, EYE)) { box(H, EYE, i); k++; }
       let n = 0;
+      if (q.served > servis) { pris = tete; serviA = t; }
+      servis = q.served; tete = q.line.length ? q.line[0] : -1;
+      if (t - serviA >= PASSE) pris = -1;
       // la crêpe que le vendeur tend (T125) est dans sa main jusqu'à l'instant où le client la prend
       const tend = serviceTendu(q) === 1 ? VENDOR : -1;
       const tenue = (p: number, slot: number, look: number, tient: boolean) => {
         const reste = morsures(p, slot, t, q.hold[p] > 0), vis = 1 - people.crepeCachee(slot);
-        if (tient && n < MAX_CREPES && vis > 0.02 && people.hand(slot, H)) { crepe(H, look, vis, reste); n++; }
+        if (!tient || n >= MAX_CREPES || vis <= 0.02 || !people.hand(slot, H)) return;
+        if (p === pris && people.hand(slotPed + VENDOR, V0)) { const e = (t - serviA) / PASSE; H.lerpVectors(V0, H, e * e * (3 - 2 * e)); }
+        crepe(H, look, vis, reste); n++;
       };
       for (let i = 0; i < shown; i++) tenue(i, slotPed + i, i, q.hold[i] > 0 || i === tend);
       if (slotMe >= 0) tenue(q.n, slotMe, 99, q.hold[q.n] > 0);
