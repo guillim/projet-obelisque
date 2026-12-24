@@ -18,8 +18,8 @@ export const PIEUVRE: Piece = { nom: 'pieuvre', x: 36, y: -80, h: -0.35, z: 12, 
   cercles: [[-0.3, 0, 3.8], [3.6, 0, 1.9], [-3.9, 0, 1.9]] };
 export const SONO: Piece = { nom: 'sono', x: 40, y: -30, h: Math.PI, z: 6.8,                 // le masque regarde l'obélisque
   cercles: [[-3.6, 0, 2.1], [0, 0, 2.1], [3.6, 0, 2.1]] };
-export const ROBOT: Piece = { nom: 'robot', x: 40, y: 40, h: Math.PI, z: 11.5,   // scène-son, la mascotte au sommet
-  cercles: [[-4, 0, 2.7], [0, 0, 2.7], [4, 0, 2.7]] };
+export const ROBOT: Piece = { nom: 'robot', x: 40, y: 40, h: Math.PI, z: 15.5,   // scène-son, la mascotte au sommet
+  cercles: [[-4, 0, 2.7], [0, 0, 2.7], [4, 0, 2.7], [12.2, 0, 2.0]] };                     // le dernier : les danseurs, au-delà de la boucle des vélos
 /** Tunnel d'arches lumineuses : on le traverse ; seuls les pieds sont solides. */
 export const ARCHES = { x: 32, y: 72, h: Math.PI / 2, n: 7, pas: 2.3, r: 3.2 };
 export const ARCHE: Piece = { nom: 'arches', x: ARCHES.x, y: ARCHES.y, h: ARCHES.h, z: 3.5,
