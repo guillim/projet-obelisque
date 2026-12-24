@@ -93,7 +93,7 @@ describe('camion à crêpes : personne n’y reste enfermé', () => {
         expect(p.n, `${lx} ${ly} ${mx} ${my} ${sx} ${sy}`).toBeLessThan(3);
       }
     expect(n).toBeGreaterThan(100); expect(bloques).toBe(0); expect(pire).toBeLessThan(25);
-  }, 60_000);
+  });
   it('je peux barrer le passage un moment ; puis je suis poussé, en titubant, vers la sortie, sans bond', () => {
     neuf(); prete(0, 52.83, -38.7); pose(me, 52.83, -37.8, 0); let t = 0, pas = 0, d = 0;
     for (; t < 10 && me.stag <= 0; t += 1 / 60) { const { x, y } = me.st; un(); if (me.stag <= 0) d = Math.max(d, det.hypot(me.st.x - x, me.st.y - y)); }
@@ -114,7 +114,7 @@ describe('camion à crêpes : personne n’y reste enfermé', () => {
       const t = sortent([0, 1], () => M.crepes.open); n++; if (t >= 60) bloques++; else pire = Math.max(pire, t);
     }
     expect(n).toBe(144); expect(bloques).toBe(0); expect(pire).toBeLessThan(40);
-  }, 60_000);
+  });
   it('un suiveur dedans avec un reste de pause sort quand même, et laisse passer son meneur', () => {
     for (const h of [1.4, 1.6, 1.8, 2, 2.2]) for (const x of [52.18, 52.23]) {
       neuf(); prete(0, 52.82, -37.82); peds[0].st.h = h; prete(1, x, -37.82); peds[1].lead = 0; peds[1].grp = peds[0].grp = 0; peds[1].slot = 0.8; peds[1].wait = 0.3; pose(me, 0, 60, 0);
@@ -138,11 +138,11 @@ describe('camion à crêpes : personne n’y reste enfermé', () => {
       n++; pire = Math.max(pire, t); expect(t, `essai ${e}`).toBeLessThan(60); expect(d, `essai ${e}`).toBeGreaterThan(0.3);
     }
     expect(n).toBeGreaterThan(150); expect(pire).toBeLessThan(55);
-  }, 60_000);
+  });
   it('deux personnes au coin, sans moi : l’une laisse passer l’autre', () => {
     for (const [a, b] of [[[52.49, -38.18], [52.83, -37.82]], [[52.43, -38.12], [52.83, -37.82]]]) { neuf(); prete(0, a[0], a[1]); prete(1, b[0], b[1]); pose(me, 0, 60, 0); expect(sortent([0, 1])).toBeLessThan(15); }
     graine = 21; for (let e = 0; e < 80; e++) { const l = tire(2, [0, 0]); neuf(); l.forEach((q, k) => prete(k, q[0], q[1])); pose(me, 0, 60, 0); expect(sortent([0, 1]), `essai ${e}`).toBeLessThan(25); }
-  }, 60_000);
+  });
   // La personne 0 veut marcher mais ne bouge pas d'un point. Renvoie les instants où je suis poussé, en 8 s
   const retenu = (lui: [number, number], moi: [number, number], chaque?: () => void) => {
     neuf(); prete(0, ...lui); pose(me, moi[0], moi[1], 0); const l: number[] = []; let av = 0;
