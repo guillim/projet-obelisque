@@ -4513,6 +4513,15 @@ Suite de la revue de T186. Mesures : sonde de la revue (ordre du jeu), 10 graine
 - Vie ordinaire, jour (avant → après) : pauses 7 182 → 7 634 (10,3 → 10,7 s), voisins sous 0,5 m 2,84 → 2,98 %, sous 0,84 m 12,55 → 12,8 %, suiveurs à 6,3 → 5,8 m de leur meneur, voitures inchangées. Nuit : pauses 6 932 → 7 712.
 - Code : aucun tableau ni objet de plus par pas (lu, pas mesuré). Page 3 314 788 (origin/main) → 3 315 172 octets (+384). Temps par pas non mesuré. `sosies.test.ts` inchangé et vert. `npm run check -- --fast` : 1369/1370 essais (un sauté).
 - Regardé (page construite, caméra du jeu) : suiveur arrêté au bord, but lâché ; planche `planches/T202/suiveur-et-but.jpg`. Aucun test de rendu, rien sur iPhone.
+
+**Seconde passe, après la revue (24 déc.).** Sonde de la revue, 20 graines (20 à 39) de 600 s, jour et nuit ; main → première passe → maintenant.
+
+- Bord de zone : la vitesse voulue vers le bord est bornée par la distance qui reste (`versBord`, `FREIN` = 6 m/s², sous les 7 du corps), et qui rentre dans sa zone garde sa vitesse. Arrêts nets (plus de 1 à moins de 0,2 m/s en un pas) causés par le bord lui-même : 197 → 1 le jour, 204 → 0 la nuit. Compte de la revue (tout arrêt net à moins de 2 cm d'un bord, seuls et suiveurs) : 54 → 254 → 57 le jour, 57 → 258 → 66 la nuit ; ce qui reste, sauf un, vient d'un contact (décor, surtout ; voiture garée ; poussée).
+- Suiveurs : à moins de 0,25 m de sa place, le suiveur prend la vitesse du meneur au lieu de s'arrêter. Mouvements de moins de 0,75 s : 3 273 → 3 980 → 738 le jour, 2 581 → 7 918 → 2 207 la nuit.
+- Camion : qui attend le vendeur se range contre la paroi opposée au comptoir, à sa hauteur, au lieu d'aller au même point que les autres ; la règle « jambes arrêtées à 0,15 m du point » est retirée (elle laissait quelqu'un à 15 cm de la paroi, la paroi arrête les jambes). Deux personnes seules : 456 → 480 placements réglés sur 480, 12,3 s au plus ; une : 96 sur 96, 11,1 s au plus. Meneur dedans et suiveur au seuil : 240 sur 480 bloqués (291 sur main), B458.
+- Tenu : jambes sur place, au pas près, 41 383 → 88 → 37 piéton-secondes le jour, 35 972 → 87 → 54 la nuit ; allure réelle des seuls 1,302 → 1,301 → 1,301, des suiveurs 1,171 → 1,174 → 1,174 (jour) ; crêpes par 10 min 30,1 → 30,8 → 30,4 et 25,4 → 28,9 → 28,2.
+- Essais : 12 de plus dans `t202.test.ts`, chacun vu échouer (`CEDE` = 0, `GAIN` = 5, freinage retiré, vitesse perdue en rentrant, suiveur arrêté à sa place, même point d'attente pour deux). Empreintes relevées une fois ; `sosies.test.ts` inchangé et vert.
+- Regardé image par image (page construite, caméra du jeu, puce graphique du Mac) : un suiveur arrive au bord, de 2,1 à 0,4 m/s en 0,3 s sur 0,3 m, pas qui se raccourcit (`planches/T202/fin/planche2-arret.jpg`). Aucun test de rendu, rien sur iPhone.
 ## T94 — écran de chargement peint dès les premiers octets (23 déc., branche `t94-chargement` depuis deb61ee0 + `origin/main` 309f3459, builder-visual)
 
 Demande (propriétaire, iPhone, paysage) : un écran sombre avant l'accueil, « a little bit strange ».

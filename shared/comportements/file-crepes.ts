@@ -84,9 +84,9 @@ export function detour(sx: number, sy: number, tx: number, ty: number, out: { x:
   return true;
 }
 const W2 = { x: 0, y: 0 };
-// Vers un point de passage ; arrivé (on y attend le vendeur), il s'y tient sans remuer les jambes
+// Vers un point de passage
 function vers(g: PedGo, s: { x: number; y: number }, w: { x: number; y: number }, speed: number): void {
-  const ex = w.x - s.x, ey = w.y - s.y, e = det.hypot(ex, ey) || 1; g.dx = ex / e; g.dy = ey / e; g.speed = e < 0.15 ? 0 : speed;
+  const ex = w.x - s.x, ey = w.y - s.y, e = det.hypot(ex, ey) || 1; g.dx = ex / e; g.dy = ey / e; g.speed = speed;
 }
 // Chemin du vendeur sorti vers son poste : contourner le camion jusqu'au marchepied, puis entrer droit par la porte arrière.
 const DOOR_X = (T.door0 + T.door1) / 2;

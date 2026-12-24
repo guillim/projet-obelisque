@@ -27,7 +27,9 @@ const CORPS = 0.42;   // m : rayon d'un corps (WALKER_R ; ce fichier n'importe r
  *  (face à face à la porte, aucun des deux ne passait). */
 export function sortieCamion(x: number, y: number, out: { x: number; y: number }, attend = false): boolean {
   if (!inTruck(x, y) && !(x > T.door0 && x < T.door1 && y >= T.y1 && y < T.y1 + 0.5)) return false;
-  if (y < T.y1 - 1 || (attend && inTruck(x, y))) { out.x = T.x1 - T.wall - CORPS; out.y = T.y1 - T.wall - CORPS; } else { out.x = (T.door0 + T.door1) / 2; out.y = T.y1 + 0.7; }
+  const fond = T.y1 - T.wall - CORPS;
+  if (attend && inTruck(x, y)) { out.x = T.x1 - T.wall - CORPS; out.y = Math.min(y, fond); }
+  else if (y < T.y1 - 1) { out.x = T.x1 - T.wall - CORPS; out.y = fond; } else { out.x = (T.door0 + T.door1) / 2; out.y = T.y1 + 0.7; }
   return true;
 }
 // Hauteur du plancher sous (x, y), pour le rendu de quiconque y monte (vendeur, joueur, promeneur poussé) : le plancher dans la

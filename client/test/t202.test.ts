@@ -58,6 +58,61 @@ describe('retenu au bord d’une zone', () => {
   });
 });
 
+/** Plus grande perte de vitesse en un pas, sur n pas. */
+function freinage(peds: Ped[], p: Ped, n: number, go?: (PedGo | null)[]): number {
+  let pire = 0;
+  for (let k = 0; k < n; k++) { const v = hypot(p.st.vx, p.st.vy); stepPeds(peds, [], DT, go); pire = Math.max(pire, v - hypot(p.st.vx, p.st.vy)); }
+  return pire;
+}
+// l’accélération d’un corps : 7 m/s², soit 0,117 m/s par pas
+const PAS = 7 * DT + 1e-6;
+
+describe('il freine avant le bord, à l’allure ordinaire', () => {
+  it.each([1.2, 1.55, 2.6, 3.6])('consigne « keep » à %d m/s, droit sur le bord : au repos sur le bord, sans arrêt net ni attente', v => {
+    const peds = monde(), p = peds[0];
+    seul(p, BORD + 4, 27.5);
+    const g: PedGo = { dx: -1, dy: 0, speed: v, keep: true };
+    let pire = 0, vite = 0, t = 0;
+    for (; t < 10 && p.st.x > BORD + 0.01; t += DT) { pire = Math.max(pire, freinage(peds, p, 1, [g])); vite = Math.max(vite, p.amp); }
+    expect(vite).toBeCloseTo(v, 6);
+    expect(pire).toBeLessThan(PAS);
+    expect(t).toBeLessThan(4 / v + 1);
+    expect(freinage(peds, p, 60, [g])).toBeLessThan(PAS);
+    expect(p.st.x).toBeCloseTo(BORD, 6);
+    expect(p.amp).toBeLessThan(0.01);
+  });
+  it('un suiveur dont le meneur sort de la zone freine de même', () => {
+    const peds = monde(), L = peds[0], p = peds[1];
+    seul(L, BORD - 6, 27.5); L.wait = 1e9;
+    seul(p, BORD + 5, 27.5); p.lead = 0; p.grp = L.grp = 0; p.slot = 0.8;
+    expect(freinage(peds, p, 600)).toBeLessThan(PAS);
+    expect(p.st.x).toBeCloseTo(BORD, 6);
+  });
+  it('qui rentre dans sa zone ne s’arrête pas en passant le bord', () => {
+    const peds = monde(), p = peds[0];
+    seul(p, BORD - 3, 27.5); p.tx = BORD + 8;
+    expect(freinage(peds, p, 210)).toBeLessThan(0.01);
+    expect(p.st.x).toBeGreaterThan(BORD + 0.5);
+  });
+});
+
+describe('à sa place dans le groupe', () => {
+  it.each([0.3, 0.5, 1.3])('meneur à %d m/s : le suiveur marche avec lui, sans s’arrêter et repartir', v => {
+    const peds = monde(), L = peds[0], p = peds[1];
+    seul(L, BORD + 3, 27.5); L.st.h = 0; L.grp = 0;
+    seul(p, BORD + 2, 28.3); p.lead = p.grp = 0; p.slot = 0.8;
+    const go: (PedGo | null)[] = [{ dx: 1, dy: 0, speed: v }, null, null];
+    for (let n = 0; n < 240; n++) stepPeds(peds, [], DT, go);
+    let min = 9;
+    for (let n = 0; n < 600; n++) { stepPeds(peds, [], DT, go); min = Math.min(min, p.amp); }
+    expect(min).toBeGreaterThan(v * 0.8);
+    expect(hypot(p.st.x - L.st.x, p.st.y - L.st.y)).toBeLessThan(1.3);
+    go[0] = null; L.wait = 1e9;
+    for (let n = 0; n < 120; n++) stepPeds(peds, [], DT, go);
+    expect(p.amp).toBeLessThan(0.01);
+  });
+});
+
 /** Le promeneur i en chemin vers la file ; personne d’autre n’est attiré. */
 function versLaFile(x: number, y: number) {
   const peds = makePeds(3), q = makeCrepes(3), i = 0;
@@ -83,6 +138,11 @@ describe('en chemin vers la file', () => {
     for (let t = 0; t < 70 && m.q.arr[0] < 0 && m.dans(); t += DT) m.pas();
     expect(m.dans()).toBe(true);
     expect(m.q.arr[0]).toBeGreaterThan(0);
+  });
+  it('à 0,55 m/s, il approche moins vite que les autres mais ne renonce pas', () => {
+    const m = versLaFile(45, -39); m.peds[0].speed = 0.55;
+    for (let t = 0; t < 30 && m.q.arr[0] < 0 && m.dans(); t += DT) m.pas();
+    expect(m.q.arr[0]).toBeGreaterThan(9);
   });
   it('la nuit, qui a une pièce du festival en travers n’est pas appelé ; de jour, si', () => {
     const appele = () => {
@@ -116,5 +176,30 @@ describe('le vendeur revient pendant que quelqu’un est dans le camion', () => 
     }
     expect(dehors).toBe(true);
     expect(sert).toBe(true);
+  });
+  /** Des promeneurs dans le camion, le vendeur en (vx ; vy) ; tenu : il n’avance pas. */
+  function camion(vx: number, vy: number, places: number[][], tenu = false) {
+    const peds = makePeds(36), q = makeCrepes(36), v = peds[VENDOR];
+    q.attract = 1e9;
+    for (const o of peds) { if (o !== v) seul(o, 0, -400); }
+    v.st.x = vx; v.st.y = vy; v.wait = 0;
+    const gens = places.map(([x, y], k) => { const p = peds[6 + k]; seul(p, x, y); p.tx = 30; return p; });
+    const go: (PedGo | null)[] = new Array(36).fill(null);
+    const pas = () => { go.fill(null); stepCrepes(q, peds, 36, go, null, DT); stepPeds(peds, [], DT, go); if (tenu) { v.st.x = vx; v.st.y = vy; v.st.vx = v.st.vy = 0; } };
+    return { q, gens, pas };
+  }
+  it('à 3 m de la porte, il passe d’abord : qui est dedans attend, jambes immobiles ; à 6 m, on sort', () => {
+    const pres = camion(52.1, -34, [[52.3, -37.8]], true), loin = camion(52.1, -31, [[52.3, -37.8]], true);
+    for (let n = 0; n < 180; n++) { pres.pas(); loin.pas(); }
+    const p = pres.gens[0];
+    expect(inTruck(p.st.x, p.st.y)).toBe(true);
+    for (let n = 0; n < 120; n++) { pres.pas(); expect(p.amp).toBeLessThan(0.01); }
+    expect(inTruck(loin.gens[0].st.x, loin.gens[0].st.y)).toBe(false);
+  });
+  it('deux personnes dedans ne se bloquent pas l’une l’autre', () => {
+    const m = camion(50.5, -35, [[52.4, -38.6], [52.2, -37.5]]);
+    let t = 0;
+    for (; t < 30 && !(m.q.open && m.gens.every(p => !inTruck(p.st.x, p.st.y))); t += DT) m.pas();
+    expect(t).toBeLessThan(20);
   });
 });
