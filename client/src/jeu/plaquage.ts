@@ -3,7 +3,7 @@ import { hypot } from '@shared/maths';
 import { acts, bodyOf, type Duo, flashHit, hitAct, hugLulled, hugOfKey, impacts, K_ME, kickBy, NOBODY, pedAct, provoked, reactAct, receivePunch, remoteShielded, safeUntil, setAct, strike, deLoin, sonDe } from './coups';
 import { dansAire, margeAire } from '@shared/zones';
 import * as THREE from 'three';
-import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, ecartV, rayonV } from '@shared/car';
+import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, ecartV, enHauteur, rayonV } from '@shared/car';
 import { sightBlocked } from '@shared/walker';
 import { knockPed } from '@shared/peds';
 import { canKick, canPunch, canTake, stopActing } from '@shared/actor';
@@ -153,7 +153,7 @@ function duoCamSet(on: boolean): void { if (on === duoCam.on) return; duoCam.k0 
 function duoCamFree(x0: number, y0: number, x1: number, y1: number): boolean {
   if (!dansAire(x1, y1, 0.5) || sightBlocked(x0, y0, x1, y1)) return false;
   const dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy || 1e-9;
-  for (const c of allCarStates) { if (Math.abs(c.x - x0) > 9 || Math.abs(c.y - y0) > 9) continue; const ch = Math.cos(c.h), sh = Math.sin(c.h);
+  for (const c of allCarStates) { if (Math.abs(c.x - x0) > 9 || Math.abs(c.y - y0) > 9 || enHauteur(c)) continue; const ch = Math.cos(c.h), sh = Math.sin(c.h);
     for (const o of [ecartV(c), 0, -ecartV(c)]) { const px = c.x + ch * o, py = c.y + sh * o, k = Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / l2)); if (hypot(x0 + dx * k - px, y0 + dy * k - py) < rayonV(c) + 0.3) return false; } }
   return true;
 }
@@ -162,7 +162,7 @@ export function solidClear(x: number, y: number): number {
   let m = margeAire(x, y);
   for (const sh of STATICS) m = Math.min(m, staticGap(sh, x, y));
   for (const q of world.props) if (!q.down) m = Math.min(m, hypot(x - q.x, y - q.y) - q.r);
-  for (const c of allCarStates) { const ch = Math.cos(c.h), sh = Math.sin(c.h); for (const o of [ecartV(c), 0, -ecartV(c)]) m = Math.min(m, hypot(x - c.x - ch * o, y - c.y - sh * o) - rayonV(c)); }
+  for (const c of allCarStates) { if (enHauteur(c)) continue; const ch = Math.cos(c.h), sh = Math.sin(c.h); for (const o of [ecartV(c), 0, -ecartV(c)]) m = Math.min(m, hypot(x - c.x - ch * o, y - c.y - sh * o) - rayonV(c)); }
   return m;
 }
 function duoCamOk(ex: number, ey: number, targets: readonly (readonly [number, number])[], others: readonly (readonly [number, number])[]): boolean {

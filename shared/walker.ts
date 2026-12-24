@@ -1,7 +1,7 @@
 // Personnage à pied : cercle 2D, déplacement direct, collisions avec le décor et les voitures.
 import * as det from './maths';
 import { AIRES, borner } from './zones';
-import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, ecartV, rayonV, type CarState } from './car';
+import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, ecartV, enHauteur, rayonV, type CarState } from './car';
 import { boxU, boxV, halfX, halfY, STATICS, turnX, turnY, WORLD, type BoxShape, type StaticShape } from './world';
 import { avancerGlisse, type Glisse } from './glisse';
 
@@ -45,6 +45,7 @@ export function stepWalker(s: WalkerState, mx: number, my: number, c: WalkerConf
   for (let i = 0; i < cars.length; i++) {
     const k = cars[i];
     if (Math.abs(s.x - k.x) > CAR_FAR || Math.abs(s.y - k.y) > CAR_FAR) continue;      // hors de portée des trois cercles
+    if (enHauteur(k)) continue;                                                        // elle passe au-dessus (B221)
     const cx = det.cos(k.h) * ecartV(k), cy = det.sin(k.h) * ecartV(k), r = rayonV(k) - 0.05;
     pushFromCircle(s, k.x + cx, k.y + cy, r);
     pushFromCircle(s, k.x, k.y, r);

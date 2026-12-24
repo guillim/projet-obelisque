@@ -39,7 +39,7 @@ import { step } from '../src/jeu/pas';
 import { car as carCfg } from '../src/tuning';
 
 const X = 40, Y = 40;
-const voiture = (s: CarState) => ({ s, px: s.x, py: s.y, ph: s.h, yawRate: 0, accel: 0, touched: 0, remote: false, rvx: 0, rvy: 0, drift: { t: 0 }, patine: { on: false, k: 0, w: 0 }, tour: null });
+const voiture = (s: CarState) => ({ s, px: s.x, py: s.y, ph: s.h, yawRate: 0, accel: 0, touched: 0, remote: false, rvx: 0, rvy: 0, drift: { t: 0 }, patine: { on: false, k: 0, w: 0 }, tour: null, pose: { z: 0, p: 0, l: 0 } });
 let horloge = 1e6;
 function descend(cars: CarState[], peds: Ped[], x: number, y: number) {
   const me = makeBody(makeWalker(x, y, 0)); me.fly.ph = FLY_DOWN; me.fly.alt = 2.5;

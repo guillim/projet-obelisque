@@ -51,7 +51,8 @@ export let camBal = 0;
 try { const b = parseFloat(localStorage.getItem('obelisque.coins') ?? ''); if (b > 0) coinBest = b; } catch { /* ignoré */ }
 export function step(): void {
   obstacles.length = 0; folk.length = 0;
-  for (const c of cars) obstacles.push(c.s);
+  // c.s.z : la hauteur dans le looping, pour que personne au sol ne soit poussé d'en haut (B221)
+  for (const c of cars) { c.s.z = c.pose.z; obstacles.push(c.s); }
   // T21 : les voitures automatiques freinent pour toute personne sur leur trajectoire (moi, autres joueurs, promeneurs ;
   // en ligne, les promeneurs sont propres à chaque téléphone et la circulation suit le serveur : ils n'en font pas partie)
   if (mode === 'foot' && !aloft(meBody.fly)) folk.push(walker);                   // au ballon, en l'air : plus sur la trajectoire (T25)
