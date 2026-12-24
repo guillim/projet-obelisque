@@ -4155,3 +4155,10 @@ Mesures sur la machine à 4 cœurs, rien d'autre en marche sauf mention.
 - **Ailleurs** : `expect` appelé seulement quand la condition est fausse, ou une fois sur la pire valeur (`drones`, `festival`, `but`, `chute-avant`) ; une marche de 1500 s au lieu de deux dans `but` ; `vitest.config.ts` : un processus par cœur, les longs fichiers d'abord, 60 s par essai comme garde-fou. `relais-prise` prend un port libre (2962 fixe : la seconde de deux passes échouait).
 - **Les essais échouent toujours** : 13 pannes mises une à une dans `server/` et `net.ts` (origine, hello, muet, débit, jeton, cadence, quota, hello répété, réveil, tirage du rappel, abandon, silence, refus), chacune fait échouer `lien` ou `lien-page` ; drones à mi-hauteur et boucle déplacée font échouer `drones` et `festival`.
 - Rien n'est retiré ; aucun essai redondant repéré. Aucun test de rendu lancé. Suite possible : B386.
+
+## T162 — instantanés compacts (24 déc. 2026)
+
+- Le relais de Render retire `permessage-deflate` : le serveur en ligne envoyait les octets non compressés de T156. Presque tout le volume est l'instantané `s` (15 par seconde : circulation, voitures, joueurs).
+- Choix : trame binaire en écarts (`shared/instantane.ts`), sans bibliothèque ni décompresseur, plutôt que deflate fait par le serveur et décodé par la page. Détail et mesures : `docs/domaines/reseau.md`.
+- Octets/s par joueur, fil TCP sans TLS, `server/bots.mjs`, 20 s, JSON → compact : 1 : 6282 → 515 ; 2 : 6831 → 629 ; 4 : 7930 → 851 ; 12 : 12464 → 1733 ; 24 : 12551 → 1720. Processeur 0,9/1,6/3,4/3,7 % → 1,3/1,6/3,3/4,3 % d'un cœur (1/4/12/24) ; mémoire 68-74 Mo. Page : 3 119 477 → 3 120 849 octets (gzip +468).
+- Essais : `instantane.test.mjs` (neuf) et un essai de plus dans `lien-page.test.mjs`. Non vérifié : service en ligne (non touché), iPhone.
