@@ -11,7 +11,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { cleanName, nameOr } from '@shared/names';
-import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, PROTO, ST_FRAIS_MS } from '@shared/proto';
+import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, PROTO, ST_FRAIS_MS, ZONES_PROTO } from '@shared/proto';
 import { BOOM_CD_NET, BOOM_DOUBLON, BOOM_RAFALE, BOOM_VOLANT } from '@shared/explosion';
 import { BALLOON_SPOTS } from '@shared/balloon';
 import { duoFreeAt } from '@shared/duo';
@@ -142,6 +142,41 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         B.at(-3, 20);
         await C.seen(B.id);
     });
+    it('zones (T190) : position dans la rue Royale relayée telle quelle, hors de toute aire ramenée sur la place ; une voiture laissée libre dans la zone revient à sa place 60 s après le départ du dernier joueur de la zone, pas avant, et pas tant qu\'il y reste', async () => {
+        // le serveur neuf se dit capable de zones dans son `welcome`, au même numéro de protocole : une page d'avant T190 ignore ce champ
+        const w = A.log.find(o => o.t === 'welcome');
+        expect([w.v, w.z]).toEqual([PROTO, ZONES_PROTO]);
+        B.at(2, 300);
+        expect((await C.seen(B.id)).slice(2, 4)).toEqual([2, 300]);
+        B.at(40, 300);
+        expect((await C.seen(B.id)).slice(2, 4)).toEqual([40, 172]);
+        B.at(-3, 20);
+        const [cx, cy] = CAR_SPAWNS[0], voiture = async () => (await C.wait(o => o.t === 's', 1500, C.mark())).c[0].slice(0, 2);
+        A.at(cx + 2, cy);
+        await sleep(80);
+        A.send({ t: 'claim', i: 0 });
+        expect((await A.wait(o => o.t === 'claimed', 2500, A.mark() - 1)).ok).toBe(true);
+        A.m = 1;
+        A.at(2, 300);
+        A.send({ t: 'release', x: 2, y: 300, h: 1 });
+        A.m = 0;
+        A.at(4, 300);
+        await C.wait(o => o.t === 's' && o.c[0][3] === -1 && o.c[0][1] === 300, 1500, C.mark());
+        // témoin : Alice reste dans la zone, deux minutes passent, la voiture ne bouge pas
+        await jump(120000);
+        await sleep(200);
+        expect(await voiture()).toEqual([2, 300]);
+        // Alice revient sur la place : le délai part de là
+        A.at(-6, 20);
+        await C.seen(A.id);
+        await sleep(200);
+        await jump(58000);
+        await sleep(200);
+        expect(await voiture()).toEqual([2, 300]);
+        await jump(3000);
+        await sleep(200);
+        expect(await voiture()).toEqual([cx, cy]);
+    }, 15000);
     it('voiture : Alice monte, Chloé la voit au volant ; Bob ne peut pas la prendre ; libérée ; reprise après une coupure du serveur', async () => {
         const [cx, cy] = CAR_SPAWNS[0];
         A.at(cx + 2, cy);

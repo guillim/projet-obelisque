@@ -22,6 +22,7 @@ Read this first. With `docs/domaines/`, it records what we are building, why eac
 | `client/src/hd.ts`, `client/public/tex/`, `tools/tex/` | `docs/domaines/textures-hd.md` |
 | `client/test/`, `client/package.json`, `client/package-lock.json`, `client/tsconfig.json`, `client/vitest.config.ts`, `qa/`, `docs/`, `.claude/`, and any document at the root (what `docs.mjs` enforces) | `docs/domaines/tests.md` |
 | `.github/`, `deploy/`, `render.yaml`, `client/vite.config.ts`, `client/build-cdn.mjs`, `client/dist-cdn/`, and publishing anywhere | `docs/domaines/livraison.md` |
+| `client/src/zones/`, `client/public/zones/`, `shared/zones.ts` | `docs/domaines/zones.md` |
 
 Owner: Guillim (GitHub `guillim`). He tests on his own iPhone and gives feedback in short messages, in French or English. Code comments, UI text, commit messages and docs are in French; keep that.
 
@@ -37,7 +38,7 @@ Product goals, in priority order:
 4. **Multiplayer free roam by default.** Several players on the same square, on foot and in cars, with light social mechanics.
 5. **Physical believability.** Nothing passes through anything "like a ghost": every contact has a visible physical consequence.
 
-Not goals for now: desktop polish, missions or story, a larger map.
+Not goals for now: desktop polish, missions or story.
 ## 2. Current state (23 Dec 2026)
 
 Playable solo as a single HTML page (2.79 MB on 23 Dec), plus two optional packs fetched after play starts, photos (buildings and sky, 1.5 MB) and people (6.0 MB), published as a Claude artifact. Multiplayer is online since 24 Dec (GitHub Pages page, Render free server: `docs/domaines/reseau.md`), never tried between real phones (T10).
@@ -48,7 +49,7 @@ Owner's verdict on iPhone (16 Dec, before tonight): fluidity and load time good;
 
 Measured on his iPhone on 23 Dec (build 1f921fd, `docs/domaines/performance.md`): both packs load inside the game, and it holds 60 fps at x2 with the new light and at the concert with its detailed people. Build a0bf49d (far trees as pictures, T141): "It is smooth" (owner, no report pasted).
 
-**Never verified on a real device** (undated: 23 Dec)**:** T155's far people; the rainbow cube of the night, its climb, lights and techno, which nobody has heard (T64d); the hair, ears and renamed people pack `p2` of T100; climbing and its moves (T56); the half-turns, sprint stops, last steps and bat hand of T99; the contacts of T98 (a car against someone lying down or a pushed car); the sunlight, contrast and ground of T91 and the pale palace stone and dark glass of T95, the glowing concert poster of T92, the glass buttons of T93; the double loop, the race motorbike, the handbrake button, the roll and the drift on the spot, the night elephants and fireworks, the Christmas world and its biathlon; the opaque canvas and trees of T88; the looks of the detailed people near the camera and the palace façades of T83, T84, T89; the baseball bat, damage from obstacles and strikes on someone lying down (PR #11, T87); the trees, photo sky, closed hug and new ground of T80, T76, T81; the new people, their poses, walk, crowds and night (T73, T74, T77, T78) and the ground-hold camera (T82); the graded crashes of T67 and their effects of T69 (and their frame cost; 22 Dec); the motion pass of T49 (and its fill cost; 20 Dec); the summer light, sky, trees, baked shadows and grade of T36–T37 (19 Dec); the real-size square (T6) and the clips (T2); everything added in the night of 17–18 Dec; multiplayer between real phones; WebP textures and the blob decoder on iOS Safari; the music and sounds on iOS.
+**Never verified on a real device** (undated: 23 Dec)**:** T155's far people; the night's rainbow cube, its climb, lights and techno, which nobody has heard (T64d); the hair, ears and renamed people pack `p2` of T100; climbing and its moves (T56); T99's half-turns, sprint stops, last steps and bat hand; T98's contacts (a car against someone lying down or a pushed car); T91's sunlight, contrast and ground, T95's pale palace stone and dark glass, T92's glowing concert poster, T93's glass buttons; the double loop, the race motorbike, the handbrake button, the roll and the drift on the spot, the night elephants and fireworks, the Christmas world and its biathlon; the opaque canvas and trees of T88; the looks of the detailed people near the camera and the palace façades of T83, T84, T89; the baseball bat, damage from obstacles and strikes on someone lying down (PR #11, T87); the trees, photo sky, closed hug and new ground of T80, T76, T81; the new people, their poses, walk, crowds and night (T73, T74, T77, T78) and the ground-hold camera (T82); the graded crashes of T67 and their effects of T69 (and their frame cost; 22 Dec); the motion pass of T49 (and its fill cost; 20 Dec); the summer light, sky, trees, baked shadows and grade of T36–T37 (19 Dec); the real-size square (T6) and the clips (T2); everything added in the night of 17–18 Dec; multiplayer between real phones; WebP textures and the blob decoder on iOS Safari; the music and sounds on iOS.
 
 ## 3. Hard rules
 

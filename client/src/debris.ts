@@ -10,7 +10,8 @@
 // Une épave perd une roue entière (`roue`, B140), que la flotte cache alors sur elle ; pour le reste, on ne lance que ce qu'une voiture
 // peut perdre sans que cela se voie sur elle.
 import * as THREE from 'three';
-import { groundSmooth, halfX, halfY, inWorld, STATICS, type StaticShape } from '@shared/world';
+import { dansAire } from '@shared/zones';
+import { groundSmooth, halfX, halfY, STATICS, type StaticShape } from '@shared/world';
 import { collideStatics, crosses, makeWalker } from '@shared/walker';
 import { SH } from './soleil';
 
@@ -71,7 +72,7 @@ const rond: Extract<StaticShape, { kind: 'circle' }> = { kind: 'circle', x: 0, y
 
 /** Vrai si un débris parti de (x0, y0) peut aller en ligne droite jusqu'en (x1, y1) : dans la place, sans rien traverser. */
 function voieLibre(x0: number, y0: number, x1: number, y1: number): boolean {
-  if (!inWorld(x1, y1, 0.3)) return false;
+  if (!dansAire(x1, y1, 0.3)) return false;
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, ex = Math.abs(x1 - x0) / 2, ey = Math.abs(y1 - y0) / 2;
   const liste = Math.abs(x1 - presX) < PORTEE && Math.abs(y1 - presY) < PORTEE && Math.abs(x0 - presX) < PORTEE && Math.abs(y0 - presY) < PORTEE ? pres : STATICS;
   for (let i = 0; i < liste.length; i++) {

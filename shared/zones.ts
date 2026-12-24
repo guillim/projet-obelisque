@@ -1,0 +1,140 @@
+// Zones au-delà de la place (T190, docs/domaines/zones.md). Un seul repère : celui de la place (origine = obélisque).
+// Ce module ne porte que des nombres et un registre : le catalogue (dans la page ET dans le serveur, qui doit admettre un
+// joueur dans une zone sans jamais charger son paquet), les zones ouvertes sur ce téléphone, et l'aire de jeu = la place
+// plus les boîtes des zones ouvertes. Aucun import de valeur depuis world.ts (qui importe celui-ci) : pas de cycle.
+// Déterministe, sans rendu ; ouvrir et fermer sont des appels du client, la simulation ne télécharge rien.
+import type { BoxShape, SolidShape } from './world';
+
+/** La place : limites jouables de toujours (world.ts : `WORLD` est ce même objet). */
+export const PLACE = { halfW: 106.5, halfH: 172 };
+
+/** Entrée de catalogue : ce que la page et le serveur savent d'une zone avant tout chargement. */
+export interface ZoneCat {
+  nom: string; version: number;
+  /** Octets au plus du paquet (base64) : au-delà il est refusé avant décodage. */
+  octetsMax: number;
+  /** Porte : rang dans `GATES` (world.ts), point de la porte et direction de sortie. */
+  porte: number; x: number; y: number; nx: number; ny: number;
+  /** Aire de jeu : boîtes [x, y, demi-largeur, demi-hauteur], les mêmes que celles du paquet (zones.test.ts). */
+  aire: [number, number, number, number][];
+  /** Pièces du lointain de la place cachées tant que la zone est montrée (noms de maillages). */
+  remplace: string[];
+}
+/** Murs de la rue Royale relevés par tools/map/zones.py : [y0, y1, |x| ouest, x est]. Le lointain de la place
+ *  (decor/palais.ts, lointain.ts) et le paquet de la zone les lisent tous deux : même plan de façade des deux côtés du relais. */
+export const ROYALE_MURS: [number, number, number, number][] = [[199.5, 347.5, 13.9, 14.4], [365.5, 455.5, 21.4, 21.4]];
+export const ZONES: ZoneCat[] = [
+  { nom: 'royale', version: 1, octetsMax: 2 * 1024 * 1024, porte: 0, x: 0, y: 170.3, nx: 0, ny: 1,
+    aire: [[0.2, 185.75, 11.4, 16.75], [0.25, 275, 14.15, 75.5], [0.25, 356.5, 26.15, 9], [0, 410.25, 21.4, 47.75], [0, 530.5, 68, 75.5]],
+    remplace: ['royale-chaussee'] },
+];
+export const nomPaquet = (z: ZoneCat) => `${z.nom}-v${z.version}.txt`;
+
+/** Ce qu'une zone ouverte inscrit dans la simulation (décodé de son paquet par le client). */
+export interface ZoneSim { nom: string; aire: BoxShape[]; solides: SolidShape[]; trottoirs: [number, number][][] }
+export const boiteAire = ([x, y, hw, hh]: readonly number[]): BoxShape => ({ kind: 'box', x, y, hw, hh, tag: 'zone-aire' });
+
+const ouvertes: ZoneSim[] = [];
+/** Boîtes des zones ouvertes sur ce téléphone (vide au démarrage : la place seule, calculs d'avant T190). */
+export const AIRES: BoxShape[] = [];
+const TROTTOIRS: [number, number][][] = [];
+export const zonesOuvertes = (): readonly ZoneSim[] => ouvertes;
+export const zoneOuverte = (nom: string): boolean => { for (let i = 0; i < ouvertes.length; i++) if (ouvertes[i].nom === nom) return true; return false; };
+function refaire(): void {
+  AIRES.length = 0; TROTTOIRS.length = 0;
+  for (const z of ouvertes) { AIRES.push(...z.aire); TROTTOIRS.push(...z.trottoirs); }
+}
+/** Inscrit l'aire et les trottoirs d'une zone (world.ts `ouvrirZone` pose aussi ses solides). Sans effet si déjà fait. */
+export function inscrire(z: ZoneSim): void { if (!zoneOuverte(z.nom)) { ouvertes.push(z); refaire(); } }
+export function desinscrire(nom: string): ZoneSim | null {
+  const i = ouvertes.findIndex(z => z.nom === nom); if (i < 0) return null;
+  const z = ouvertes.splice(i, 1)[0]; refaire(); return z;
+}
+
+// boîte tournée ou non : coordonnées dans son repère (mêmes formules que boxU, boxV de world.ts)
+const bu = (b: BoxShape, x: number, y: number) => b.ca === undefined ? x - b.x : (x - b.x) * b.ca + (y - b.y) * b.sa!;
+const bv = (b: BoxShape, x: number, y: number) => b.ca === undefined ? y - b.y : (y - b.y) * b.ca - (x - b.x) * b.sa!;
+const dansBoite = (b: BoxShape, x: number, y: number, m: number) => Math.abs(bu(b, x, y)) <= b.hw - m && Math.abs(bv(b, x, y)) <= b.hh - m;
+const dansPlace = (x: number, y: number, m: number) => Math.abs(x) <= PLACE.halfW - m && Math.abs(y) <= PLACE.halfH - m;
+
+/** Vrai si (x, y) est dans la boîte d'une zone ouverte, à m du bord au moins. */
+export function dansZone(x: number, y: number, m = 0): boolean {
+  for (let i = 0; i < AIRES.length; i++) if (dansBoite(AIRES[i], x, y, m)) return true;
+  return false;
+}
+/** Vrai si (x, y) est dans l'aire de jeu : la place ou une zone ouverte, à m du bord au moins. */
+export const dansAire = (x: number, y: number, m = 0): boolean => dansPlace(x, y, m) || dansZone(x, y, m);
+/** Vrai si (x, y) est sur un trottoir (surélevé) d'une zone ouverte. */
+export function trottoirZone(x: number, y: number): boolean {
+  for (let k = 0; k < TROTTOIRS.length; k++) {
+    const p = TROTTOIRS[k]; let c = false;
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+      const xi = p[i][0], yi = p[i][1], xj = p[j][0], yj = p[j][1];
+      if ((yi > y) !== (yj > y) && x < xi + (y - yi) * (xj - xi) / (yj - yi)) c = !c;
+    }
+    if (c) return true;
+  }
+  return false;
+}
+
+/** Point de l'aire de jeu le plus proche de (x, y) pour un rond de rayon r. Renvoie false (et n'écrit rien) s'il y est déjà. */
+export function versAire(x: number, y: number, r: number, out: { x: number; y: number }): boolean {
+  if (dansPlace(x, y, r) || dansZone(x, y, r)) return false;
+  const mx = PLACE.halfW - r, my = PLACE.halfH - r;
+  let px = Math.max(-mx, Math.min(mx, x)), py = Math.max(-my, Math.min(my, y)), d = (px - x) * (px - x) + (py - y) * (py - y);
+  for (let i = 0; i < AIRES.length; i++) {
+    const b = AIRES[i], hu = Math.max(0, b.hw - r), hv = Math.max(0, b.hh - r);
+    const u = Math.max(-hu, Math.min(hu, bu(b, x, y))), v = Math.max(-hv, Math.min(hv, bv(b, x, y)));
+    const qx = b.x + (b.ca === undefined ? u : u * b.ca - v * b.sa!), qy = b.y + (b.ca === undefined ? v : u * b.sa! + v * b.ca);
+    const e = (qx - x) * (qx - x) + (qy - y) * (qy - y);
+    if (e < d) { d = e; px = qx; py = qy; }
+  }
+  out.x = px; out.y = py; return true;
+}
+const P = { x: 0, y: 0 };
+/** Ramène un corps de rayon r dans l'aire de jeu et annule la vitesse qui en sort. Sans zone ouverte : le bornage de
+ *  toujours, axe par axe, à l'opération près (les empreintes des simulations enregistrées n'en bougent pas). */
+export function borner(s: { x: number; y: number; vx: number; vy: number }, r: number): void {
+  if (AIRES.length === 0) {
+    const mxw = PLACE.halfW - r, myw = PLACE.halfH - r;
+    if (s.x > mxw) { s.x = mxw; s.vx = Math.min(0, s.vx); } if (s.x < -mxw) { s.x = -mxw; s.vx = Math.max(0, s.vx); }
+    if (s.y > myw) { s.y = myw; s.vy = Math.min(0, s.vy); } if (s.y < -myw) { s.y = -myw; s.vy = Math.max(0, s.vy); }
+    return;
+  }
+  if (!versAire(s.x, s.y, r, P)) return;
+  if (P.x < s.x) s.vx = Math.min(0, s.vx); else if (P.x > s.x) s.vx = Math.max(0, s.vx);
+  if (P.y < s.y) s.vy = Math.min(0, s.vy); else if (P.y > s.y) s.vy = Math.max(0, s.vy);
+  s.x = P.x; s.y = P.y;
+}
+/** Même bornage pour un corps au sol (renversé, poussé couché), sans toucher à sa vitesse. */
+export function bornerCorps(s: { x: number; y: number }, r: number): void {
+  if (AIRES.length === 0) {
+    s.x = Math.max(-PLACE.halfW + r, Math.min(PLACE.halfW - r, s.x)); s.y = Math.max(-PLACE.halfH + r, Math.min(PLACE.halfH - r, s.y));
+    return;
+  }
+  if (versAire(s.x, s.y, r, P)) { s.x = P.x; s.y = P.y; }
+}
+/** De combien un rond de rayon r centré en (x, y) dépasse de l'aire de jeu (≤ 0 : dedans). */
+export function horsAire(x: number, y: number, r: number): number {
+  if (AIRES.length === 0) return Math.max(Math.abs(x) - PLACE.halfW + r, Math.abs(y) - PLACE.halfH + r);
+  return versAire(x, y, r, P) ? Math.sqrt((P.x - x) * (P.x - x) + (P.y - y) * (P.y - y)) : 0;
+}
+/** Jeu (m) entre un point et le bord de l'aire de jeu (négatif : dehors). Sans zone : la distance au bord de la place. */
+export function margeAire(x: number, y: number): number {
+  let m = Math.min(PLACE.halfW - Math.abs(x), PLACE.halfH - Math.abs(y));
+  for (let i = 0; i < AIRES.length; i++) { const b = AIRES[i]; m = Math.max(m, Math.min(b.hw - Math.abs(bu(b, x, y)), b.hh - Math.abs(bv(b, x, y)))); }
+  return m;
+}
+
+// ---- catalogue : ce que lit le serveur (aucun paquet chez lui) ----
+/** Zone du catalogue dont l'aire contient (x, y), ouverte ou non ; null sur la place ou nulle part. */
+export function zoneEn(x: number, y: number): ZoneCat | null {
+  if (dansPlace(x, y, 0)) return null;
+  for (const z of ZONES) for (const [bx, by, hw, hh] of z.aire) if (Math.abs(x - bx) <= hw && Math.abs(y - by) <= hh) return z;
+  return null;
+}
+/** Position admise par le relais : telle quelle sur la place ou dans une zone du catalogue, sinon ramenée sur la place. */
+export function admettre(x: number, y: number, out: { x: number; y: number }): void {
+  if (zoneEn(x, y)) { out.x = x; out.y = y; return; }
+  out.x = Math.max(-PLACE.halfW, Math.min(PLACE.halfW, x)); out.y = Math.max(-PLACE.halfH, Math.min(PLACE.halfH, y));
+}

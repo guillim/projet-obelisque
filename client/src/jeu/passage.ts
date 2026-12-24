@@ -4,6 +4,8 @@
 // ressort de la même cabine dans l'autre monde. Les commandes sont gelées pendant la séquence (durée fixe, DUREE_PASSAGE) ;
 // un coup ou une chute avant d'avoir franchi le seuil l'annule. Le monde de nuit est propre à chaque téléphone.
 import { flying } from '@shared/balloon';
+import { GEL } from '../zones/cycle';
+import { inWorld } from '@shared/world';
 import { ARRET, CABINE_DEMI, CABINES, devantPorte, ENGAGE, ETAPES, etapeA, GIVREE, presPorte, SECRETE, type Etape } from '@shared/passage';
 import { body, camera, DT, el, meBody, renderer, scene, walker, wPrev } from './monde';
 import { mode, ajouterUsageMonter, enEntree } from './voiture';
@@ -73,10 +75,12 @@ function place(x: number, y: number, h: number): void {
 
 /** Un pas de simulation (tous modes : hors du mode à pied, aucun passage ne reste actif). Vrai si le passage conduit le joueur : la marche, les gestes et les commandes attendent. */
 export function stepPassage(): boolean {
+  // T190 : aucune zone ne charge ni ne reste ouverte pendant un passage ou dans un autre monde que la place de jour
+  GEL.ailleurs = t >= 0 || monde !== 'jour';
   if (t >= 0 && mode !== 'foot') finir();
   if (t < 0) {
     const pres = PORTES_.find(p => presPorte(walker.x, walker.y, p.n)); if (pres) ici = pres;
-    pret = !!pres && mode === 'foot' && !enEntree() && !lulled() && !busy() && meBody.down <= 0 && meBody.stag <= 0 && !flying(meBody.fly);
+    pret = !!pres && inWorld(walker.x, walker.y) && mode === 'foot' && !enEntree() && !lulled() && !busy() && meBody.down <= 0 && meBody.stag <= 0 && !flying(meBody.fly);
     return false;
   }
   t += DT;

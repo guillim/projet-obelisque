@@ -1,8 +1,9 @@
 // Contacts voiture-voiture et voiture-personne au sol (T98). Rien ne se traverse, personne n'est blessé : mêmes règles pour tous les corps.
 import * as det from './maths';
+import { bornerCorps } from './zones';
 import { collideCars, DEFAULT_CAR, ecartV, makeCar, rayonV, type CarConfig, type CarState } from './car';
 import { collideStatics } from './walker';
-import { pushFromProps, WORLD, type Prop } from './world';
+import { pushFromProps, type Prop } from './world';
 import type { Ped } from './peds';
 import { CORPS_R, enfonce, LONG } from './gisant';
 
@@ -68,7 +69,7 @@ function glisse(p: Ped, dx: number, dy: number, pas: number, props: Prop[] | und
   const b = p.st, x0 = b.x, y0 = b.y, e0 = enfonce(p, props);
   b.x += dx * pas; b.y += dy * pas;
   collideStatics(b); if (props) pushFromProps(props, b, 0.36);
-  b.x = Math.max(-WORLD.halfW + 1, Math.min(WORLD.halfW - 1, b.x)); b.y = Math.max(-WORLD.halfH + 1, Math.min(WORLD.halfH - 1, b.y));
+  bornerCorps(b, 1);
   // ni la racine, ni le reste du corps (B410) : il ne s'enfonce pas plus dans le décor qu'avant
   if ((b.x - x0) * dx + (b.y - y0) * dy >= pas * 0.5 && enfonce(p, props) <= e0 + 0.005) return true;
   b.x = x0; b.y = y0; return false;

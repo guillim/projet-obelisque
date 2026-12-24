@@ -3,8 +3,9 @@
 // traitées à part (contacts.ts), le joueur et le promeneur à pied restent des cercles (walker.ts, pushFromProps).
 import * as det from './maths';
 import { collideStatics, fixesPres, WALKER_R } from './walker';
-import { boxU, boxV, halfX, halfY, leveesLisses, mobilierPres, propNearest, pushFromProps, staticGap, STATICS, turnX, turnY, WORLD, type Prop, type StaticShape } from './world';
+import { boxU, boxV, halfX, halfY, leveesLisses, mobilierPres, propNearest, pushFromProps, staticGap, STATICS, turnX, turnY, type Prop, type StaticShape } from './world';
 import type { Ped } from './peds';
+import { bornerCorps, dansAire } from './zones';
 
 /** Rayon des cercles posés le long du corps couché. */
 export const CORPS_R = 0.27;
@@ -174,7 +175,7 @@ function range(p: Ped, r: Pose): boolean {
   let mieux = e0 * 30, bx = 0, by = 0, bh = 0;
   for (let i = 0; i <= 48; i++) {
     const l = i ? 0.15 * (1 + ((i - 1) >> 3)) : 0, x = l * det.cos(i * Math.PI / 4), y = l * det.sin(i * Math.PI / 4);
-    if (Math.abs(s.x + x) > WORLD.halfW - 1 || Math.abs(s.y + y) > WORLD.halfH - 1 || !passe(s.x, s.y, x, y)) continue;
+    if (!dansAire(s.x + x, s.y + y, 1) || !passe(s.x, s.y, x, y)) continue;
     for (let j = -12; j < 12; j++) {
       const w = j * Math.PI / 12, prix = l + Math.abs(w) * 0.3; if (prix >= mieux) continue;
       const c = prix + Math.max(0, tout(s.x + x, s.y + y, s.h + w, p) - 0.01) * 30; if (c < mieux) { mieux = c; bx = x; by = y; bh = w; }
@@ -207,7 +208,7 @@ function recule(p: Ped, props: Prop[] | undefined, dt: number): void {
     if (det.hypot(s.x - x0, s.y - y0) < d * 0.5) break;
     tout(s.x, s.y, s.h, p);
   }
-  s.x = Math.max(-WORLD.halfW + 1, Math.min(WORLD.halfW - 1, s.x)); s.y = Math.max(-WORLD.halfH + 1, Math.min(WORLD.halfH - 1, s.y));
+  bornerCorps(s, 1);
   const apres = tout(s.x, s.y, s.h, p);
   // le recul n'a presque rien donné (dos à un autre obstacle) : il pivote du côté qui l'enfonce le moins
   if (apres <= 0.03 || apres < avant - 0.03) return;
