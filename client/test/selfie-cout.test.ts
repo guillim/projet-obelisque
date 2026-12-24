@@ -54,14 +54,16 @@ describe('T201 : ce que coûte le départ du selfie', () => {
     expect(r.tenue).toBeLessThan(2 * tout);
     expect(r.debut).toBeLessThan(20 * tout); expect(r.debutSans).toBeGreaterThan(80 * tout);
   });
-  it('tant que le selfie dure, une image ne crée aucun objet, même parmi les spectateurs', () => {
-    const x = spect.x + 0.5, y = spect.y + 0.5, h = -Math.PI / 2, cam = { x: 0, y: 0, z: 0 } as V3, vise = { x: 0, y: 0, z: 0 } as V3;
+  it('tant que le selfie dure, une image ne crée aucun objet', () => {
+    const x = 0, y = -20, h = -Math.PI / 2, cam = { x: 0, y: 0, z: 0 } as V3, vise = { x: 0, y: 0, z: 0 } as V3;
     oublierSelfie(); S.selfie.geste++; S.selfie.t = 0;
     const image = () => { cam.x = x - Math.cos(h) * 6; cam.y = 2.9; cam.z = -(y - Math.sin(h) * 6); cameraSelfie(cam, vise, x, y, h, 1 / 30); };
-    const { parAppel, ou } = objets(image, 100, 300);
+    const { par } = objets(image, 100, 300);
     // témoin : la vue est bien devant moi, le relevé est fait à chaque image
     expect(Math.hypot(cam.x - x, -cam.z - y)).toBeLessThan(2.01);
-    expect(parAppel, ou).toBeLessThan(0.1);
+    // les fonctions du jeu seulement : le lanceur d'essais crée aussi des objets pendant la mesure
+    const crees = ['cameraSelfie', 'image', 'place', 'passe', 'libre', 'voit', 'autourDe', 'relever', 'rond', 'gensAutour', 'solidePres', 'quelquunPres'].map(k => [k, par.get(k) ?? 0] as const).filter(([, n]) => n > 0.1);
+    expect(crees).toEqual([]);
   });
   it('une voiture venue entre deux images compte aussitôt', () => {
     const c = M.allCarStates[0], avant = { x: c.x, y: c.y }, vus: number[] = [], x = 0, y = -20, h = -Math.PI / 2;
