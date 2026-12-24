@@ -61,8 +61,9 @@ function caisse(o: Out, lv: number): void {
   for (const [x, zi, yb, yh] of [[1.5, 0.17, 0.3, 0.45], [-1.45, 0.14, 0.24, 0.42]]) for (const d of [-0.22, 0.2]) {
     barre(T, [x + d, yb, zi], [x, yb - 0.03, 0.7], 0.016, 0.008, CARBONE, Y, true); barre(T, [x + d, yh, zi], [x, yh + 0.02, 0.7], 0.014, 0.008, CARBONE, Y, true);
   }
-  // T128 : le pilote (casque, épaules, bras au volant), au niveau proche seulement ; replié tant que personne ne conduit
-  if (lv === 2) conducteur(T, POSTE_F1);
+  // T128 : le pilote (casque, épaules, bras au volant), replié tant que personne ne conduit ; T177 (B321) : au niveau intermédiaire
+  // aussi (le poste de pilotage se vidait à 32 m), le même buste dans le tampon unique
+  if (lv >= 1) conducteur(T, POSTE_F1);
   // petit saute-vent au bord du poste de pilotage
   o.glass.quad([0.62, 0.655, -0.17], [0.62, 0.655, 0.17], [0.53, 0.73, 0.15], [0.53, 0.73, -0.15], [1, 0.8, 0], [1, 0.8, 0], [1, 0.8, 0], [1, 0.8, 0], 0x66707c, false, 0.6);
 }

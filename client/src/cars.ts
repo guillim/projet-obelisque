@@ -17,7 +17,7 @@ import { buildF1 } from './cars-f1';
 import { buildBequille, buildMoto, buildPilote } from './cars-moto';
 import { C_ALU, C_CHROME, detailsHD, feuxProches, garnituresCommunes, wheelHD } from './cars-hd';
 import { coque, enCoque, maillageLoin } from './cars-coque';
-import { conducteur, CONDUCTEUR_TABLES, conducteurGLSL, type Poste } from './cars-conducteur';
+import { conducteur, CONDUCTEUR_TABLES, conducteurGLSL, PIECE_CONDUCTEUR, type Poste } from './cars-conducteur';
 
 const OMBRE_DYN = 23;   // m du joueur : portée sûre de l'ombre dynamique (boîte de ±24 m autour de lui)
 import { aPlat, AR_G, AV_G, faussee, retro, tole, vitre } from '@shared/dommages';
@@ -189,6 +189,27 @@ function stations(s: Spec, lv: number): number[] {
   for (const x of ghStations(s, lv)) xs.add(+x.toFixed(4));   // mêmes stations que le pavillon : la ceinture des deux lofts coïncide
   return [...xs].sort((a, b) => b - a);
 }
+// Anneau de la caisse (T177, B311) : angles de ses points, du dessous (−90°) au faîte (90°). Proche : tous les 20°. Intermédiaire et
+// lointain : six bandes seulement, mais le flanc a les trois points du niveau proche (−30°, −10°, 10°, puis la ceinture à 30°) et les
+// normales se prennent sur la même corde de ±20° : du bas de caisse à la ceinture, le flanc renvoie le soleil et le ciel au même
+// endroit qu'au niveau proche. Avant, ses points étaient tous les 30° (−30°, 0°, 30°) : la normale s'inclinait de 2° à 30° sur
+// toute la hauteur de la porte, d'où une large bande claire au soleil. Le point retiré est celui du dessous (−60°) : le plancher
+// est un pan droit de l'axe au bas de caisse, à l'ombre et presque jamais vu.
+const PAS_ANNEAU = Math.PI / 9, ANNEAU_LOIN = [-90, -30, -10, 10, 30, 60, 90].map(a => a * Math.PI / 180);
+export const anglesAnneau = (lv: number): number[] => lv === 2 ? Array.from({ length: 10 }, (_, j) => -Math.PI / 2 + Math.PI * j / 9) : ANNEAU_LOIN;
+/** Point de la section `c` de la caisse à l'abscisse x pour l'angle t, avant la découpe des passages de roue. */
+export function pointAnneau(s: Spec, c: Sec, x: number, t: number): V3 {
+  const up = t >= 0, n = up ? s.nUp : s.nLo, f = Math.pow(Math.abs(Math.sin(t)), 2 / n);
+  const y = up ? c.yc + (c.top - c.yc) * f : c.yc - (c.yc - c.bot) * f;
+  let l = c.hw * Math.pow(Math.max(0, Math.cos(t)), 2 / n); if (up) l *= 1 - s.tumble * Math.pow(f, 1.5);
+  return [x, y, l];
+}
+/** Hauteur du dessus de caisse du niveau lv à l'abscisse x, selon la demi-largeur z : la ligne brisée de son anneau, de la ceinture
+ *  (30°) au faîte ; −∞ plus large que la ceinture. Le pied de la lunette s'y pose (T177, B320). */
+export function dessusCaisse(B: Body, x: number, lv: number): (z: number) => number {
+  const c = B.sec(x), P = anglesAnneau(lv).filter(t => t > 0.5).map(t => pointAnneau(B.s, c, x, t));
+  return z => { for (let j = 0; j < P.length - 1; j++) if (z >= P[j + 1][2]) { const k = (P[j][2] - z) / Math.max(1e-9, P[j][2] - P[j + 1][2]); return k < 0 ? -Infinity : lerp(P[j][1], P[j + 1][1], k); } return P[P.length - 1][1]; };
+}
 const J_CAP = 8;   // anneau : indices > J_CAP = dessus de caisse, retiré au-dessus de l'habitacle (le pavillon s'y pose)
 // ceinture de caisse (bord de l'ouverture d'habitacle) : hauteur et demi-largeur au point J_CAP de l'anneau
 export function beltAt(B: Body, x: number): [number, number] {
@@ -198,10 +219,11 @@ export function beltAt(B: Body, x: number): [number, number] {
 
 // normales lisses d'une grille [station][anneau] : différences centrées, orientées vers l'extérieur (axe (x, yc(x), 0)),
 // puis lissées le long de l'axe avant-arrière pour effacer les petites cassures des courbes de profil (reflets sans bosses)
-function gridNormals(G: V3[][], axis: (i: number) => [number, number]): V3[][] {
+// `V` : les deux voisins de chaque point le long de l'anneau, quand ce ne sont pas ceux de la grille (niveaux à anneau grossier).
+function gridNormals(G: V3[][], axis: (i: number) => [number, number], V: [V3, V3][][] | null = null): V3[][] {
   const I = G.length, K = G[0].length - 1;
   let N = G.map((r, i) => r.map((p, j) => {
-    const a = G[Math.max(0, i - 1)][j], b = G[Math.min(I - 1, i + 1)][j], c = r[Math.max(0, j - 1)], d = r[Math.min(K, j + 1)];
+    const a = G[Math.max(0, i - 1)][j], b = G[Math.min(I - 1, i + 1)][j], c = V ? V[i][j][0] : r[Math.max(0, j - 1)], d = V ? V[i][j][1] : r[Math.min(K, j + 1)];
     const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]];
     let n: V3 = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
     const [ax, ay] = axis(i), out = [p[0] - ax, p[1] - ay, p[2]];
@@ -216,21 +238,21 @@ function gridNormals(G: V3[][], axis: (i: number) => [number, number]): V3[][] {
 }
 
 function lowerBody(B: Body, o: Out, lv: number, far: Buf | null) {
-  const s = B.s, xs = stations(s, lv), K = lv === 2 ? 9 : 6, JC = J_CAP * K / 12;
+  const s = B.s, xs = stations(s, lv), T = anglesAnneau(lv), K = T.length - 1, JC = J_CAP * K / 12;
   const O: V3[][] = [];   // points avant découpe des passages de roue : leurs normales servent aussi aux points découpés
+  const W: [V3, V3][][] | null = lv === 2 ? null : [];   // voisins à ±20° le long de l'anneau (au niveau proche : ceux de la grille)
   const ring = (x: number) => {
-    const c = B.sec(x), P: V3[] = [], Q: V3[] = []; O.push(Q);
+    const c = B.sec(x), P: V3[] = [], Q: V3[] = [], w: [V3, V3][] = []; O.push(Q); W?.push(w);
     for (let j = 0; j <= K; j++) {
-      const t = -Math.PI / 2 + Math.PI * j / K, up = t >= 0, n = up ? s.nUp : s.nLo, f = Math.pow(Math.abs(Math.sin(t)), 2 / n);
-      const y = up ? c.yc + (c.top - c.yc) * f : c.yc - (c.yc - c.bot) * f;
-      let l = c.hw * Math.pow(Math.max(0, Math.cos(t)), 2 / n); if (up) l *= 1 - s.tumble * Math.pow(f, 1.5);
+      const [, y, l] = pointAnneau(s, c, x, T[j]);
+      if (W) w.push([pointAnneau(s, c, x, Math.max(-Math.PI / 2, T[j] - PAS_ANNEAU)), pointAnneau(s, c, x, Math.min(Math.PI / 2, T[j] + PAS_ANNEAU))]);
       // passage de roue : la section est coupée à plat à la hauteur de l'arche (plafond du passage)
       Q.push([x, y, l]);
       P.push(y < c.arch ? [x, c.arch, Math.min(l, Math.max(0, B.lat(x, c.arch + 1e-4)))] : [x, y, l]);
     }
     return P;
   };
-  const R = xs.map(ring), N = gridNormals(O, i => [xs[i], B.sec(xs[i]).yc]);
+  const R = xs.map(ring), N = gridNormals(O, i => [xs[i], B.sec(xs[i]).yc], W);
   const open = (x0: number, x1: number) => Math.min(x0, x1) >= s.gR - 1e-4 && Math.max(x0, x1) <= s.gF + 1e-4;
   for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < K; j++) {
     if (j >= JC && open(xs[i], xs[i + 1])) continue;
@@ -291,12 +313,17 @@ function greenhouse(B: Body, o: Out, lv: number, far: Buf | null) {
   // côté du pavillon : [hauteur relative, zone de la bande qui commence ici], puis 4 points du dessus (arête de toit → milieu)
   const sideZ: [number, Zone][] = hi ? [[0, 'seal'], [0.06, 'side'], [0.4, 'side'], [0.72, 'side'], [0.84, 'frame'], [0.9, 'shoulder']] : [[0, 'side'], [0.88, 'shoulder']];
   const zoneOf = (j: number): Zone => j < sideZ.length ? sideZ[j][1] : 'top';
+  // hauteur de toit sous laquelle l'arrière du pavillon est peint : le faîte de la malle au-dessus de la ceinture (B320), 7 cm au moins
+  const pied = (x: number) => Math.max(0.07, B.sec(x).top - beltAt(B, x)[0]);
   const ring = (x: number) => {
     const [yb, wb] = beltAt(B, x), H = roofAt(roof, x), r = clamp01(H / s.roofH), wt = lerp(wb, s.roofW, r), P: V3[] = [];
     for (const [u] of sideZ) P.push([x, yb + H * u, lerp(wb, wt, u) + 0.02 * Math.sin(Math.PI * u) * r - (u > 0 ? 0.004 : 0)]);
     const wEdge = wt - Math.min(0.07, 0.25 * H), yEdge = yb + H * 0.97;
     const nt = lv === 2 ? 3 : lv === 1 ? 2 : 1;
     for (let q = 0; q <= nt; q++) P.push([x, yEdge + (H * 0.03 + 0.025 * r) * Math.sin(q / nt * Math.PI / 2), wEdge * (1 - q / nt)]);
+    // B320 : à l'arrière le pavillon ne descend jamais sous le dessus de caisse (il rejoignait la ceinture, plus basse que le faîte de
+    // la malle : une marche au pied de la lunette). Il se pose sur la ligne brisée de l'anneau de ce niveau, sans jour ni ressaut.
+    if (x < s.rTop) { const dy = dessusCaisse(B, x, lv); for (const p of P) p[1] = Math.max(p[1], dy(Math.abs(p[2]))); }
     return P;
   };
   const R = xs.map(ring), K = R[0].length - 1;
@@ -313,7 +340,7 @@ function greenhouse(B: Body, o: Out, lv: number, far: Buf | null) {
   // choix de la matière de chaque bande
   const glassA = (x: number, z: Zone) => z === 'top' ? (x > s.aTop ? 0.42 : x < s.rTop ? 0.7 : 0.88) : ALPHA_COTE;
   const pick = (x: number, z: Zone, j: number): { b: 'paint' | 'glass' | 'trim'; col: number } => {
-    if (z === 'top' && x < s.rTop && ((j === sideZ.length && lv > 0) || roof(x) < 0.07)) return { b: 'paint', col: PAINT };   // lunette plus étroite que le hayon, bordée en bas
+    if (z === 'top' && x < s.rTop && ((j === sideZ.length && lv > 0) || roof(x) < pied(x))) return { b: 'paint', col: PAINT };   // lunette plus étroite que le hayon, bordée en bas
     const inPillar = s.pillars.some(([a, b]) => x <= a && x >= b);
     if (z === 'top') {
       if (x > s.aTop || x < s.rTop) return { b: 'glass', col: GLASS };
@@ -327,7 +354,7 @@ function greenhouse(B: Body, o: Out, lv: number, far: Buf | null) {
     return { b: 'glass', col: GLASS_COTE };
   };
   // distance au joint de la vitre (dents de verre qui y restent quand elle est brisée) : montants et bords en x, puis hauteur ou largeur
-  const joints = [s.gF, s.sail, s.aTop, s.rTop, s.rearPaint, ...s.pillars.flat()], basLunette = Math.min(...xs.filter(x => x < s.rTop && roof(x) >= 0.07), s.rTop);
+  const joints = [s.gF, s.sail, s.aTop, s.rTop, s.rearPaint, ...s.pillars.flat()], basLunette = Math.min(...xs.filter(x => x < s.rTop && roof(x) >= pied(x)), s.rTop);
   const bordVitre = ([x, y, z]: V3, dessus: boolean): number => {
     const [yb, wb] = beltAt(B, x), H = roofAt(roof, x);
     if (dessus) return Math.max(0, Math.min(x > s.aTop ? Math.min(s.gF - x, x - s.aTop) : Math.min(s.rTop - x, x - basLunette), lerp(wb, s.roofW, clamp01(H / s.roofH)) - 0.07 - Math.abs(z)));
@@ -585,8 +612,8 @@ function parSommet<M extends THREE.MeshStandardMaterial>(m: M, tourne: boolean):
   m.onBeforeCompile = sh => {
     sh.vertexShader = 'attribute vec3 rm;\nvarying vec2 vRM;\n' + (tourne ? 'attribute vec3 aTour;\n' : '') + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vRM = rm.xy;' + (tourne ? `\n if ( abs( aTour.y ) > 1.5 ) { vColor.rgb = vColor.rgb * 0.3 + 0.012; vRM = vec2( 0.9, 0.0 ); }` : ''));
     if (tourne) sh.vertexShader = sh.vertexShader
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float tA = aTour.x * rm.z, tC = cos( tA ), tS = sin( tA ); mat2 tM = mat2( tC, tS, - tS, tC ); objectNormal.xy = tM * objectNormal.xy;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.xy = tM * transformed.xy;\n // pneu à plat (aTour.z : hauteur de jante qui reste, 0 pour un pneu gonflé) : la gomme s\'écrase sous la roue et déborde\n if ( aTour.z > 0.0 && transformed.y < - aTour.z ) { transformed.z += sign( transformed.z ) * ( - aTour.z - transformed.y ) * 0.55; transformed.y = - aTour.z; }\n if ( rm.z < 0.5 && position.x * aTour.y > 0.0 ) transformed = vec3( 0.0 );');
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float tA = aTour.x * step( 0.5, rm.z ), tC = cos( tA ), tS = sin( tA ); mat2 tM = mat2( tC, tS, - tS, tC ); objectNormal.xy = tM * objectNormal.xy;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.xy = tM * transformed.xy;\n // pneu à plat (aTour.z : hauteur de jante qui reste, 0 pour un pneu gonflé) : la gomme s\'écrase sous la roue et déborde\n if ( aTour.z > 0.0 && transformed.y < - aTour.z ) { transformed.z += sign( transformed.z ) * ( - aTour.z - transformed.y ) * 0.55; transformed.y = - aTour.z; }\n if ( rm.z < 0.5 && position.x * aTour.y > 0.0 ) transformed = vec3( 0.0 );\n if ( abs( aTour.y ) > 2.5 && rm.z > 0.9 ) transformed = vec3( 0.0 );');
     sh.fragmentShader = 'varying vec2 vRM;\n' + sh.fragmentShader
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = vRM.x;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = vRM.y;')
@@ -621,6 +648,8 @@ export interface Fleet {
   lod(i: number): number;
   /** voiture que la caméra suit (celle qu'on conduit), −1 si aucune : toujours détaillée, quelle que soit la distance de la caméra */
   suivie(i: number): void;
+  /** T177 (B303) : taille de la voiture, 1 entière, 0 pas dessinée (`fonduBout`, cars-bouts.ts : la circulation s'efface au bout de ses rues) */
+  fond(i: number, k: number): void;
   /** Monde de Noël : les voitures prises dans la glace passent aux niveaux de détail des voitures garées. */
   figees(on: boolean): void;
 }
@@ -658,7 +687,12 @@ const PLAT = 0.075;                                 // m : un pneu à plat s'aff
 // sellerie, feux et roues couverts de suie, et la tôle rougeoie près de ses deux foyers (moteur, habitacle ; pas de lumière ajoutée).
 // Roue perdue : aux niveaux d'un seul tenant ses sommets sont repliés ; au niveau proche elle est réduite à son moyeu, sur lequel le
 // coin de la caisse repose.
-export const MOYEU = 0.56;                          // rayon du moyeu, en part du rayon de la roue
+// Moyeu d'une roue perdue (T177, B314) : la roue garde son disque de frein, son étrier, son moyeu et ses goujons, à leur taille,
+// et replie pneu, jante et rayons (c'était toute la roue rapetissée : une roue minuscule vue de près). Le coin de la caisse repose
+// sur le disque. JANTE : rayon de la jante en part du rayon de la roue, par modèle ; DISQUE : rayon du disque en part de la jante ;
+// RESTE : marque `rm.z` des sommets qui restent (ils tournent comme la roue ; 0 : étrier, fixe ; 1 : tout ce qui part avec la roue).
+export const JANTE = [0.74, 0.66], DISQUE = 0.87, RESTE = 0.75;
+export const moyeu = (model: number): number => (JANTE[model] ?? JANTE[1]) * DISQUE;
 export const etatEpave = (suie: number, roue: number, qui = 0) => (suie > 1 ? 1 : 0) + 2 * (roue + 1) + 16 * (suie > 1 ? 0 : qui);
 const SUIE = '0.08', LUEUR = 0.3;
 const FEU = { value: 0 };                           // s : horloge du rougeoiement, commune à tous les matériaux
@@ -685,7 +719,7 @@ type Partie = 'tole' | 'vitre' | 'feu' | 'garniture' | 'loin';
 function cabosse<M extends THREE.Material>(m: M, partie: Partie, lueur = 0): M {
   const avant = m.onBeforeCompile, cle = m.customProgramCacheKey(), pixel = partie === 'tole' || partie === 'vitre' || partie === 'loin';
   m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
-    sh.vertexShader = `attribute vec2 aPiece; attribute vec4 aBosse; attribute vec4 aBosse2; attribute vec4 aVitre;\n${partie === 'garniture' ? CONDUCTEUR_TABLES + '\n' : ''}${pixel ? 'varying vec4 vBosse;\n' : ''}${partie === 'vitre' ? 'varying vec3 vBris;\n' : ''}` + sh.vertexShader
+    sh.vertexShader = `attribute vec2 aPiece; attribute vec4 aBosse; attribute vec4 aBosse2; attribute vec4 aVitre;\n${partie === 'garniture' || partie === 'loin' ? CONDUCTEUR_TABLES + '\n' : ''}${pixel ? 'varying vec4 vBosse;\n' : ''}${partie === 'vitre' ? 'varying vec3 vBris;\n' : ''}` + sh.vertexShader
       .replace('#include <begin_vertex>', `#include <begin_vertex>${BOSSE_SOMMET}
  ${pixel ? 'vBosse = vec4( position, bosseF );' : ''}
  ${partie === 'vitre' ? `vBris = vec3( aPiece, ${EPAVE_GLSL} ? 3.0 : ${VITRE_SOMMET} );` : ''}
@@ -696,7 +730,9 @@ function cabosse<M extends THREE.Material>(m: M, partie: Partie, lueur = 0): M {
  ${partie === 'feu' ? `if ( bosseF > 0.7 && abs( position.x ) > 1.4 ) transformed = vec3( 0.0, 0.5, 0.0 );
  if ( ${EPAVE_GLSL} ) vColor.rgb *= 0.06;` : ''}
  ${partie === 'garniture' ? `if ( ${EPAVE_GLSL} ) { vColor.rgb = vColor.rgb * ${SUIE} + 0.006;${sh.vertexShader.includes('vRM') ? ' vRM = vec2( 0.95, 0.0 );' : ''} }${conducteurGLSL(EPAVE_GLSL)}` : ''}
- ${partie === 'loin' ? `if ( aPiece.x > ${PIECE_ROUE - 0.5} ) {
+ ${partie === 'loin' ? `// buste du pilote de la monoplace au niveau intermédiaire (B321) : replié sans conducteur, jamais verni comme une vitre
+ if ( aPiece.x > ${PIECE_CONDUCTEUR - 0.5} ) {${sh.vertexShader.includes('vVernis') ? ' vVernis = 0.0;' : ''}${conducteurGLSL(EPAVE_GLSL)}
+ } else if ( aPiece.x > ${PIECE_ROUE - 0.5} ) {
   // roue cuite : repliée si l'épave l'a perdue ; jante couverte de suie
   if ( abs( ( aPiece.x - ${PIECE_ROUE}.0 ) * 2.0 + step( position.z, 0.0 ) + 1.0 - floor( mod( aBosse2.w, 16.0 ) * 0.5 ) ) < 0.5 ) transformed = vec3( 0.0, 0.5, 0.0 );
   if ( ${EPAVE_GLSL} ) vColor.rgb *= 0.3;
@@ -829,11 +865,11 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   halos.frustumCulled = false; scene.add(halos); hg.setDrawRange(0, Math.min(n, stillFrom) * 4);   // pas de feux pour les voitures garées (les dernières de la flotte)
   const LAMP = [{ hx: 2.29, hy: 0.83, hz: 0.72, tx: -2.3, ty: 1.05, tz: 0.74, av: 1 }, { hx: 1.95, hy: 0.7, hz: 0.62, tx: -1.97, ty: 0.88, tz: 0.7, av: 1 }, { hx: 0, hy: 0.4, hz: 0, tx: -2.4, ty: 0.325, tz: 0.02, av: 0 }, { hx: 0, hy: 0.4, hz: 0, tx: -1.08, ty: 1.115, tz: 0.02, av: 0 }];   // av : feux avant (aucun sur la monoplace ni la moto)
 
-  const st = Array.from({ length: n }, () => ({ hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, spinAr: 0, pat: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false, z: 0, rx: 0, rz: 0, cx: 0, cz: 0, ton: false, suie: 0, m: 0, casse: new Float32Array(12), plat: [false, false, false, false], fauss: 0, oz: 0, op: 0, ol: 0, oz0: 0, qui: 0, roue: -1, cab: 0 }));
+  const st = Array.from({ length: n }, () => ({ hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, spinAr: 0, pat: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false, z: 0, rx: 0, rz: 0, cx: 0, cz: 0, ton: false, suie: 0, m: 0, casse: new Float32Array(12), plat: [false, false, false, false], fauss: 0, oz: 0, op: 0, ol: 0, oz0: 0, qui: 0, roue: -1, cab: 0, ech: 1 }));
   const col = new THREE.Color(), brakeCol = new THREE.Color(4, 4, 4), off = new THREE.Color(1, 1, 1);
   const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), solM = new THREE.Matrix4(), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), eb = new THREE.Euler(0, 0, 0, 'ZYX'), up = new THREE.Vector3(0, 1, 0), axeZ = new THREE.Vector3(0, 0, 1), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   const frustum = new THREE.Frustum(), sphere = new THREE.Sphere(new THREE.Vector3(), 3.2), pv = new THREE.Matrix4(), order: { i: number; d: number }[] = [];
-  const sz = new THREE.Vector3();
+  const sz = new THREE.Vector3(), echV = new THREE.Vector3();
 
   let suivie = -1, figees = false;
   /** Voiture garée, ou prise dans la glace du monde de Noël (toutes, sauf le scooter qui tient la place de la moto) : mêmes niveaux de détail. */
@@ -844,6 +880,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
     const cp = camera.position;
     for (let i = 0; i < n; i++) { const c = st[i]; sphere.center.set(c.x, 0.8 + c.oz, -c.y); if (!frustum.intersectsSphere(sphere)) { c.hd = false; continue; } const d = sphere.center.distanceTo(cp);
       if (d > 2000) { c.hid = true; c.hd = false; continue; }   // rangée hors du monde (monde de Noël)
+      if (c.ech <= 0.002) { c.hd = false; continue; }   // effacée au bout de sa rue (B303)
       if (i >= stillFrom) c.hid = enCoque(d, c.hid);   // voiture garée très loin : en coque (hystérésis : pas de clignotement à la limite)
       order.push({ i, d }); }
     for (const mm of M) { mm.paint.count = mm.glass.count = mm.trim.count = mm.lamps.count = mm.wheel.count = mm.mid.count = mm.far.count = mm.trimHD.count = mm.wheelHD.count = 0; if (mm.coque) mm.coque.count = 0; }
@@ -869,9 +906,9 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       const gFR = gc[0], gFL = gc[1], gRR = gc[2], gRL = gc[3];
       // pneus à plat : la caisse penche vers eux
       // roue perdue (B140) : ce coin descend jusqu'à reposer sur le moyeu
-      const bas = (w: number) => (c.roue === w ? sp.wr * (1 - MOYEU) : c.plat[w] ? PLAT : 0), sFR = bas(0), sFL = bas(1), sRR = bas(2), sRL = bas(3);
+      const bas = (w: number) => (c.roue === w ? sp.wr * (1 - moyeu(models[i])) : c.plat[w] ? PLAT : 0), sFR = bas(0), sFL = bas(1), sRR = bas(2), sRL = bas(3);
       const gp = ((gFR + gFL) - (gRR + gRL)) / 2 / (sp.axF - sp.axR) - ((sFR + sFL) - (sRR + sRL)) / 2 / (sp.axF - sp.axR), gr = ((gFL + gRL) - (gFR + gRR) - (sFL + sRL) + (sFR + sRR)) / 4 / w;
-      p.set(c.x, (gFR + gFL + gRR + gRL) / 4, -c.y); q.setFromAxisAngle(up, c.h); base.compose(p, q, one); solM.copy(base);   // solM : au sol, pour les ombres
+      p.set(c.x, (gFR + gFL + gRR + gRL) / 4, -c.y); q.setFromAxisAngle(up, c.h); base.compose(p, q, c.ech < 1 ? echV.setScalar(c.ech) : one); solM.copy(base);   // solM : au sol, pour les ombres
       const boucle = c.oz !== 0 || c.op !== 0;   // dans le looping : hauteur, cabré, lacet dans le plan de la piste
       if (boucle) { p.set(0, c.oz, 0); q.setFromEuler(eb.set(0, c.ol, c.op)); base.multiply(tmp.compose(p, q, one)); }
       if (c.cab !== 0) { q.setFromAxisAngle(axeZ, c.cab); sz.set(c.cab > 0 ? sp.axR : sp.axF, sp.wr, 0); p.copy(sz).applyQuaternion(q).negate().add(sz); base.multiply(tmp.compose(p, q, one)); }
@@ -894,11 +931,11 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
         for (let w = 0; w < 4; w += deux ? 2 : 1) {
           const fr = w < 2, right = w % 2 === 0, sgn = right ? 1 : -1;
           const partie = c.roue === w, pl = c.plat[w] && !partie, tordue = fr && (right ? c.fauss < 0 : c.fauss > 0);   // roue de la direction faussée : ouverte et penchée
-          p.set(fr ? sp.axF : sp.axR, partie ? sp.wr * MOYEU : sp.wr - (pl ? PLAT : 0), sgn * sp.wz);
-          q.setFromEuler(e.set(tordue ? 0.13 : pl ? -0.05 : 0, (fr ? c.steer : 0) + (right ? 0 : Math.PI) + (tordue ? sgn * -0.2 : 0), 0, 'YXZ')); tmp.compose(p, q, partie ? sz.set(MOYEU, MOYEU, 0.4) : one);   // roue partie : il reste le moyeu, posé au sol
-          // rotation de la roue dans le shader (étrier fixe) ; |aTour.y| = 2 : roue calcinée
+          p.set(fr ? sp.axF : sp.axR, partie ? sp.wr * moyeu(models[i]) : sp.wr - (pl ? PLAT : 0), sgn * sp.wz);
+          q.setFromEuler(e.set(tordue ? 0.13 : pl ? -0.05 : 0, (fr ? c.steer : 0) + (right ? 0 : Math.PI) + (tordue ? sgn * -0.2 : 0), 0, 'YXZ')); tmp.compose(p, q, one);   // roue partie : son axe descend à la hauteur du disque de frein, posé au sol
+          // rotation de la roue dans le shader (étrier fixe) ; |aTour.y| = 2 : roue calcinée, 3 : roue partie, il n'en reste que le frein et le moyeu
           const im = hd ? mm.wheelHD : mm.wheel, kw = im.count++;
-          (hd ? mm.tour : mm.tourN).setXYZ(kw, partie ? 0 : (right ? 1 : -1) * (c.spin + (fr ? 0 : c.spinAr)), c.suie > 1 ? sgn * 2 : sgn, pl ? sp.wr - PLAT : 0); im.setMatrixAt(kw, tmp.premultiply(deux ? m4 : base));
+          (hd ? mm.tour : mm.tourN).setXYZ(kw, partie ? 0 : (right ? 1 : -1) * (c.spin + (fr ? 0 : c.spinAr)), partie ? sgn * 3 : c.suie > 1 ? sgn * 2 : sgn, pl ? sp.wr - PLAT : 0); im.setMatrixAt(kw, tmp.premultiply(deux ? m4 : base));
         }
       } else { const im = mm[maillageLoin(c.hid, !!mm.coque, c.lod)] as THREE.InstancedMesh, k = im.count++; im.setMatrixAt(k, m4); im.setColorAt(k, col); marque(im, k, c.casse); }
       if (sp.wz === 0 && c.qui > 0) { pilote.setMatrixAt(0, m4); pilote.count = 1; pilote.instanceMatrix.needsUpdate = true; }
@@ -934,7 +971,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       for (let k = 0; k < 4; k++) c.plat[k] = aPlat(m, k ^ 1);   // les roues d'ici : droite puis gauche
       c.fauss = faussee(m);
     },
-    patine(i, v) { st[i].pat = v; },
+    patine(i, v) { st[i].pat = v; }, fond(i, k) { st[i].ech = k; },
     commit(dt) {
       if (dt > 0) FEU.value = (FEU.value + dt) % 600;
       for (let i = 0; i < n; i++) {
@@ -957,10 +994,10 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
           c.prevVf = c.vf; c.prevH = c.h;
         }
         const L = LAMP[models[i]], sp0 = M[models[i]].spec, cx = Math.cos(c.h), cy = Math.sin(c.h), bk = c.brake ? 1 : 0.05;   // plein jour (T36) : feux arrière éteints hors freinage, feux de jour discrets à l'avant
-        const av = c.suie > 1 || c.op ? 0 : L.av, ar = c.op ? 0 : 1;   // dans le looping, pas de halos
+        const av = (c.suie > 1 || c.op ? 0 : L.av) * c.ech, ar = (c.op ? 0 : 1) * c.ech;   // dans le looping, pas de halos
         for (let k = 0; k < 4; k++) {
-          const head = k < 2, f = head ? L.hx : L.tx, sd = (k % 2 ? 1 : -1) * (head ? L.hz : L.tz), o = (i * 4 + k) * 3;
-          hp[o] = c.x + cx * f + cy * sd; hp[o + 1] = (head ? L.hy : L.ty) + c.z; hp[o + 2] = -(c.y + cy * f - cx * sd);
+          const head = k < 2, f = (head ? L.hx : L.tx) * c.ech, sd = (k % 2 ? 1 : -1) * (head ? L.hz : L.tz) * c.ech, o = (i * 4 + k) * 3;
+          hp[o] = c.x + cx * f + cy * sd; hp[o + 1] = (head ? L.hy : L.ty) * c.ech + c.z; hp[o + 2] = -(c.y + cy * f - cx * sd);
           if (L.tz < 0.03 && !head) {   // moto : le feu suit la moto penchée ou sur une roue
             const y1 = L.ty * Math.cos(c.roll), z1 = L.ty * Math.sin(c.roll), px = c.cab > 0 ? sp0.axR : sp0.axF, py = sp0.wr, ca = Math.cos(c.cab), sa = Math.sin(c.cab), x2 = px + (L.tx - px) * ca - (y1 - py) * sa, y2 = py + (L.tx - px) * sa + (y1 - py) * ca;
             if (sp0.wz === 0) { hp[o] = c.x + cx * x2 + cy * z1; hp[o + 1] = y2 + c.z; hp[o + 2] = -(c.y + cy * x2 - cx * z1); }
