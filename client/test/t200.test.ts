@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { groundAt, surfaceAt } from '@shared/world';
 import { surAcces } from '@shared/looping';
 import { CROSSINGS, inPoly, kerbGeometry, kerbMaterial, PLAQUE_BORD, PLAQUE_COTES, PLAQUE_JOINT, plaquesFonte, surPassage } from '../src/marks';
+import { OMBRE_FONCE, OMBRE_JOUR, ombreSurSol, SOL_SOLEIL_JOUR, srgb, tons } from '../src/soleil';
+import { tachesMat, TACHE_SOL, teinteTache } from '../src/contact';
 import { GOMME, MARGE, peintureGeometry, peintureMaterial, poserPeinture, rubansPeinture, tracesPneus } from '../src/decor/peinture';
 
 describe('B395 : autour d\'une plaque de fonte, le sol lui-même', () => {
@@ -79,5 +81,45 @@ describe('B394 : traces de pneus dans le maillage de la peinture', () => {
     const sh = { uniforms: {} as Record<string, unknown>, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader };
     peintureMaterial(t, t, t).onBeforeCompile(sh as never, null as never);
     expect(sh.fragmentShader).toContain('diffuseColor.a *= cu * cv'); expect(sh.fragmentShader).not.toContain('diffuseColor.a = ');
+  });
+});
+
+describe('B290 : les taches d\'ombre s\'accordent aux ombres cuite et dynamique du sol, sur sol clair comme sur sol sombre', () => {
+  // le modèle de `lumiere.test.ts` (B173) : l'écran d'un sol au soleil et dans l'ombre unique, d'après la mesure des dalles
+  const ecran = (c: number[]) => tons(c).map(v => srgb(v) * 255), lum = (c: number[]) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+  const inverse = (cible: number[]) => { let L = [0.3, 0.3, 0.3];
+    for (let i = 0; i < 400; i++) { const e = ecran(L); L = L.map((v, k) => Math.max(1e-5, v * (1 + 0.5 * (cible[k] - e[k]) / 255 / Math.max(e[k] / 255, 0.05)))); }
+    return L; };
+  const DALLE = 0.62, dalle = inverse([185, 177, 170]);
+  // texel de luminance d'un sol gris de luminance linéaire `alb` (canal R de la carte du sol, codé sRGB)
+  const texel = (alb: number) => srgb(alb);
+  const mesure = (alb: number, tache: (r: number) => number[]) => { const soleil = dalle.map(v => v * alb / DALLE), es = ecran(soleil), o = ombreSurSol(alb), sol = ecran(soleil.map((v, i) => v / SOL_SOLEIL_JOUR[i] * o[i])), t = tache(texel(alb)), ta = es.map((v, i) => v * t[i]);
+    return { part: lum(ta) / lum(es) / (lum(sol) / lum(es)), br: ta[2] / ta[0] / (sol[2] / sol[0]), ecart: Math.max(...ta.map((v, i) => Math.abs(v - sol[i]))) }; };
+  const avant = () => teinteTache(null).map((_, i) => Math.pow(OMBRE_JOUR[i], Math.log(srgb(tons(Array(3).fill(0.3 * OMBRE_JOUR[1]))[1]) / srgb(tons(Array(3).fill(0.3))[1])) / Math.log(OMBRE_JOUR[1])));
+  const SOLS = [0.62, 0.5, 0.42, 0.32, 0.25, 0.19];
+
+  it('des dalles claires à l\'enrobé sombre, la tache garde la part de lumière et le bleu de l\'ombre du sol, à 3 niveaux près', () => {
+    for (const alb of SOLS) { const m = mesure(alb, r => teinteTache(r));
+      expect(m.part).toBeGreaterThan(0.95); expect(m.part).toBeLessThan(1.05); expect(m.br).toBeGreaterThan(0.95); expect(m.br).toBeLessThan(1.05); expect(m.ecart).toBeLessThan(3); }
+  });
+  it('la tache d\'avant échoue : plus sombre sur les pavés, moins bleue partout', () => {
+    expect(mesure(0.32, avant).part).toBeLessThan(0.92); expect(mesure(0.32, avant).ecart).toBeGreaterThan(5);
+    for (const alb of SOLS) expect(mesure(alb, avant).br).toBeLessThan(0.95);
+  });
+  it('le texel lu donne la luminance du sol : k × R² suit lum / seuil à 0,07 près sur les sols sombres', () => {
+    for (const alb of [0.42, 0.32, 0.25, 0.19]) expect(Math.abs(TACHE_SOL.k * texel(alb) ** 2 - alb / OMBRE_FONCE.seuil)).toBeLessThan(0.07);
+    // sans lecture (pieds, caisse, hors de la place) : la teinte des sols clairs
+    expect(teinteTache(null)).toEqual(teinteTache(texel(0.62)));
+  });
+  it('le fragment n\'élève plus rien à une puissance : les deux teintes viennent du sommet, le texel n\'est lu que par les taches d\'ombre portée', () => {
+    (globalThis as Record<string, unknown>).document = { createElement: () => ({ width: 0, height: 0, getContext: () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() { /* rien */ } }) }) };
+    const sh = { uniforms: {} as Record<string, unknown>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
+    tachesMat().onBeforeCompile(sh as never, null as never);
+    const bloc = sh.fragmentShader.slice(sh.fragmentShader.indexOf('#include <dithering_fragment>'));
+    expect(bloc).not.toContain('pow('); expect(bloc.match(/texture2D/g)!.length).toBe(1); expect(bloc).toContain('if ( vSol.z < 0.5 || vSol.z > 3.5 )');
+    expect(sh.fragmentShader).not.toContain('uniform vec3 solOmbre');
+    expect(sh.vertexShader.match(/pow\( solOmbre \* vec3/g)!.length).toBe(2);
+    // hors de la place, la tache ne lit toujours rien (T185)
+    expect(sh.vertexShader).toContain('? 2.0 : aTuile');
   });
 });
