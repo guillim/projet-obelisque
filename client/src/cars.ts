@@ -189,6 +189,21 @@ function stations(s: Spec, lv: number): number[] {
   for (const x of ghStations(s, lv)) xs.add(+x.toFixed(4));   // mêmes stations que le pavillon : la ceinture des deux lofts coïncide
   return [...xs].sort((a, b) => b - a);
 }
+// Anneau de la caisse (T177, B311) : angles de ses points, du dessous (−90°) au faîte (90°). Proche : tous les 20°. Intermédiaire et
+// lointain : six bandes seulement, mais le flanc a les trois points du niveau proche (−30°, −10°, 10°, puis la ceinture à 30°) et les
+// normales se prennent sur la même corde de ±20° : du bas de caisse à la ceinture, le flanc renvoie le soleil et le ciel au même
+// endroit qu'au niveau proche. Avant, ses points étaient tous les 30° (−30°, 0°, 30°) : la normale s'inclinait de 2° à 30° sur
+// toute la hauteur de la porte, d'où une large bande claire au soleil. Le point retiré est celui du dessous (−60°) : le plancher
+// est un pan droit de l'axe au bas de caisse, à l'ombre et presque jamais vu.
+const PAS_ANNEAU = Math.PI / 9, ANNEAU_LOIN = [-90, -30, -10, 10, 30, 60, 90].map(a => a * Math.PI / 180);
+export const anglesAnneau = (lv: number): number[] => lv === 2 ? Array.from({ length: 10 }, (_, j) => -Math.PI / 2 + Math.PI * j / 9) : ANNEAU_LOIN;
+/** Point de la section `c` de la caisse à l'abscisse x pour l'angle t, avant la découpe des passages de roue. */
+export function pointAnneau(s: Spec, c: Sec, x: number, t: number): V3 {
+  const up = t >= 0, n = up ? s.nUp : s.nLo, f = Math.pow(Math.abs(Math.sin(t)), 2 / n);
+  const y = up ? c.yc + (c.top - c.yc) * f : c.yc - (c.yc - c.bot) * f;
+  let l = c.hw * Math.pow(Math.max(0, Math.cos(t)), 2 / n); if (up) l *= 1 - s.tumble * Math.pow(f, 1.5);
+  return [x, y, l];
+}
 const J_CAP = 8;   // anneau : indices > J_CAP = dessus de caisse, retiré au-dessus de l'habitacle (le pavillon s'y pose)
 // ceinture de caisse (bord de l'ouverture d'habitacle) : hauteur et demi-largeur au point J_CAP de l'anneau
 export function beltAt(B: Body, x: number): [number, number] {
@@ -198,10 +213,11 @@ export function beltAt(B: Body, x: number): [number, number] {
 
 // normales lisses d'une grille [station][anneau] : différences centrées, orientées vers l'extérieur (axe (x, yc(x), 0)),
 // puis lissées le long de l'axe avant-arrière pour effacer les petites cassures des courbes de profil (reflets sans bosses)
-function gridNormals(G: V3[][], axis: (i: number) => [number, number]): V3[][] {
+// `V` : les deux voisins de chaque point le long de l'anneau, quand ce ne sont pas ceux de la grille (niveaux à anneau grossier).
+function gridNormals(G: V3[][], axis: (i: number) => [number, number], V: [V3, V3][][] | null = null): V3[][] {
   const I = G.length, K = G[0].length - 1;
   let N = G.map((r, i) => r.map((p, j) => {
-    const a = G[Math.max(0, i - 1)][j], b = G[Math.min(I - 1, i + 1)][j], c = r[Math.max(0, j - 1)], d = r[Math.min(K, j + 1)];
+    const a = G[Math.max(0, i - 1)][j], b = G[Math.min(I - 1, i + 1)][j], c = V ? V[i][j][0] : r[Math.max(0, j - 1)], d = V ? V[i][j][1] : r[Math.min(K, j + 1)];
     const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]];
     let n: V3 = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
     const [ax, ay] = axis(i), out = [p[0] - ax, p[1] - ay, p[2]];
@@ -216,21 +232,21 @@ function gridNormals(G: V3[][], axis: (i: number) => [number, number]): V3[][] {
 }
 
 function lowerBody(B: Body, o: Out, lv: number, far: Buf | null) {
-  const s = B.s, xs = stations(s, lv), K = lv === 2 ? 9 : 6, JC = J_CAP * K / 12;
+  const s = B.s, xs = stations(s, lv), T = anglesAnneau(lv), K = T.length - 1, JC = J_CAP * K / 12;
   const O: V3[][] = [];   // points avant découpe des passages de roue : leurs normales servent aussi aux points découpés
+  const W: [V3, V3][][] | null = lv === 2 ? null : [];   // voisins à ±20° le long de l'anneau (au niveau proche : ceux de la grille)
   const ring = (x: number) => {
-    const c = B.sec(x), P: V3[] = [], Q: V3[] = []; O.push(Q);
+    const c = B.sec(x), P: V3[] = [], Q: V3[] = [], w: [V3, V3][] = []; O.push(Q); W?.push(w);
     for (let j = 0; j <= K; j++) {
-      const t = -Math.PI / 2 + Math.PI * j / K, up = t >= 0, n = up ? s.nUp : s.nLo, f = Math.pow(Math.abs(Math.sin(t)), 2 / n);
-      const y = up ? c.yc + (c.top - c.yc) * f : c.yc - (c.yc - c.bot) * f;
-      let l = c.hw * Math.pow(Math.max(0, Math.cos(t)), 2 / n); if (up) l *= 1 - s.tumble * Math.pow(f, 1.5);
+      const [, y, l] = pointAnneau(s, c, x, T[j]);
+      if (W) w.push([pointAnneau(s, c, x, Math.max(-Math.PI / 2, T[j] - PAS_ANNEAU)), pointAnneau(s, c, x, Math.min(Math.PI / 2, T[j] + PAS_ANNEAU))]);
       // passage de roue : la section est coupée à plat à la hauteur de l'arche (plafond du passage)
       Q.push([x, y, l]);
       P.push(y < c.arch ? [x, c.arch, Math.min(l, Math.max(0, B.lat(x, c.arch + 1e-4)))] : [x, y, l]);
     }
     return P;
   };
-  const R = xs.map(ring), N = gridNormals(O, i => [xs[i], B.sec(xs[i]).yc]);
+  const R = xs.map(ring), N = gridNormals(O, i => [xs[i], B.sec(xs[i]).yc], W);
   const open = (x0: number, x1: number) => Math.min(x0, x1) >= s.gR - 1e-4 && Math.max(x0, x1) <= s.gF + 1e-4;
   for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < K; j++) {
     if (j >= JC && open(xs[i], xs[i + 1])) continue;
