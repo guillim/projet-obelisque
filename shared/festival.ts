@@ -77,21 +77,23 @@ export function ondule(k: number, s: number, t: number, dans: { cap: number; el:
 // --- Vélos lumineux (T64c) : des cyclistes en costumes de LED tournent sur la demi-place, en petits groupes, sur deux boucles
 // (rectangles aux coins arrondis, parcourus à vitesse constante). Décor : ils ne poussent personne et rien ne les arrête.
 /** Boucle : [x0, x1, y0, y1, rayon des coins, sens (+1 trigonométrique, −1 horaire)]. */
-export const BOUCLES: [number, number, number, number, number, number][] = [[31.5, 49.5, -60, 56, 7, 1], [37, 46, -20, 26, 4, -1]];
-function longueur(b: number): number { const [x0, x1, y0, y1, r] = BOUCLES[b]; return 2 * (x1 - x0 - 2 * r) + 2 * (y1 - y0 - 2 * r) + 2 * Math.PI * r; }
+export type Boucle = [number, number, number, number, number, number];
+export const BOUCLES: Boucle[] = [[31.5, 49.5, -60, 56, 7, 1], [37.9, 43.1, -14, 23, 2.6, -1]];   // la petite tient à l'intérieur de la piste des éléphants (shared/playa.ts)
+/** Un tracé et ce qui n'en dépend que de lui. Parcours trigonométrique depuis le bas, côté gauche du bord bas : bas →, coin, droite ↑,
+ *  coin, haut ←, coin, gauche ↓, coin. Tronçons [longueur, x, y, cap, coin (x, y = centre, cap = angle de départ)], calculés une fois
+ *  par tracé (B234 : ils étaient refaits à chaque appel, soit neuf tableaux par cycliste et par image). */
+export interface Trace { B: Boucle; L: number; segs: [number, number, number, number, number][] }
+export function tracer(B: Boucle): Trace {
+  const [x0, x1, y0, y1, r] = B, w = x1 - x0 - 2 * r, hh = y1 - y0 - 2 * r, q = Math.PI / 2 * r;
+  return { B, L: 2 * w + 2 * hh + 2 * Math.PI * r, segs: [[w, x0 + r, y0, 0, 0], [q, x1 - r, y0 + r, -Math.PI / 2, 1], [hh, x1, y0 + r, Math.PI / 2, 0], [q, x1 - r, y1 - r, 0, 1],
+    [w, x1 - r, y1, Math.PI, 0], [q, x0 + r, y1 - r, Math.PI / 2, 1], [hh, x0, y1 - r, -Math.PI / 2, 0], [q, x0 + r, y0 + r, Math.PI, 1]] };
+}
+const TRACES = BOUCLES.map(tracer);
 /** Point de la boucle `b` à l'abscisse curviligne `s` (m) : position et cap (sens de la marche). */
-// Parcours trigonométrique depuis le bas, côté gauche du bord bas : bas →, coin, droite ↑, coin, haut ←, coin, gauche ↓, coin.
-// Tronçons [longueur, x, y, cap, coin (x, y = centre, cap = angle de départ)], calculés une fois par boucle (B234 : ils
-// étaient refaits à chaque appel, soit neuf tableaux par cycliste et par image).
-const TRONCONS: [number, number, number, number, number][][] = BOUCLES.map(([x0, x1, y0, y1, r]) => {
-  const w = x1 - x0 - 2 * r, hh = y1 - y0 - 2 * r, q = Math.PI / 2 * r;
-  return [[w, x0 + r, y0, 0, 0], [q, x1 - r, y0 + r, -Math.PI / 2, 1], [hh, x1, y0 + r, Math.PI / 2, 0], [q, x1 - r, y1 - r, 0, 1],
-    [w, x1 - r, y1, Math.PI, 0], [q, x0 + r, y1 - r, Math.PI / 2, 1], [hh, x0, y1 - r, -Math.PI / 2, 0], [q, x0 + r, y0 + r, Math.PI, 1]];
-});
-const LONGUEURS = BOUCLES.map((_, b) => longueur(b));
-/** `dans` : objet à remplir (appels faits à chaque image) ; sans lui, un objet neuf. */
-export function surBoucle(b: number, s: number, dans: { x: number; y: number; h: number } = { x: 0, y: 0, h: 0 }): { x: number; y: number; h: number } {
-  const B = BOUCLES[b], r = B[4], sens = B[5], L = LONGUEURS[b], segs = TRONCONS[b], q = segs[7][0];
+export const surBoucle = (b: number, s: number, dans?: { x: number; y: number; h: number }) => surTrace(TRACES[b], s, dans);
+/** Le même calcul pour n'importe quel tracé. `dans` : objet à remplir (appels faits à chaque image) ; sans lui, un objet neuf. */
+export function surTrace(T: Trace, s: number, dans: { x: number; y: number; h: number } = { x: 0, y: 0, h: 0 }): { x: number; y: number; h: number } {
+  const { B, L, segs } = T, r = B[4], sens = B[5], q = segs[7][0];
   let d = ((s % L) + L) % L; if (sens < 0) d = L - d;
   for (let i = 0; i < 8; i++) {
     const sg = segs[i], l = sg[0], a = sg[1], c = sg[2], h = sg[3];
@@ -115,7 +117,7 @@ const TEINTES = [0x2fe4ff, 0xff3fd2, 0x39ff6a, 0xffd60a, 0x9b5cff, 0xff8a2a];
 export const VELOS: Velo[] = (() => {
   const out: Velo[] = [];
   // groupes : [boucle, départ du groupe, vitesse, nombre]
-  const groupes: [number, number, number][] = [[0, 0, 4], [0, 65, 3], [0, 130, 5], [0, 205, 2], [1, 0, 3], [1, 52, 3]];   // [boucle, départ du groupe, nombre]
+  const groupes: [number, number, number][] = [[0, 0, 4], [0, 65, 3], [0, 130, 5], [0, 205, 2], [1, 0, 3], [1, 38, 3]];   // [boucle, départ du groupe, nombre]
   let k = 0;
   for (const [b, s, n] of groupes) for (let i = 0; i < n; i++, k++) {
     out.push({ b, s0: s - i * 2.6, v: VITESSE[b], ph: k * 1.9, dec: (i % 2 ? 0.7 : -0.7) * (b ? 0.8 : 1), roues: TEINTES[k % 6], tenue: TEINTES[(k * 5 + 2) % 6] });
@@ -130,4 +132,5 @@ export function posVelo(v: Velo, t: number, dans: { x: number; y: number; h: num
   p.x -= dx; p.y += dy;
   return p;
 }
-export const longueurBoucle = longueur;
+/** Longueur de la boucle `b` (m). */
+export const longueurBoucle = (b: number): number => TRACES[b].L;

@@ -242,8 +242,9 @@ async function rendu(url, hd) {
   }
   // même page, mêmes vues, textures photo coupées : seul témoin sûr pour les draw calls et les triangles (d'un chargement à
   // l'autre, l'état des voitures et des piétons change le compte de quelques centaines de triangles)
-  if (hd) { await p.evaluate(() => window.__game.hd.couper('test'));
-    for (const [n, v] of Object.entries(VUES)) if (v.length === 7) out[n].coupe = await p.evaluate(v => { const g = window.__game; g.clock(1e6); g.shot(...v); const i = g.renderer.info.render; return [i.calls, i.triangles]; }, v); }
+  // les deux séries à la suite, sans pas de simulation entre elles (un passant peut changer de niveau de détail d'une vue à l'autre)
+  if (hd) { const compte = async cle => { for (const [n, v] of Object.entries(VUES)) if (v.length === 7) out[n][cle] = await p.evaluate(v => { const g = window.__game; g.clock(1e6); g.shot(...v); const i = g.renderer.info.render; return [i.calls, i.triangles]; }, v); };
+    await compte('info'); await p.evaluate(() => window.__game.hd.couper('test')); await compte('coupe'); }
   await ctx.close(); return out;
 }
 const sans = await rendu(`${ROOT}/?proches=0#test`, false), avec = await rendu(`${ROOT}/?hd=1&proches=0#test`, true);

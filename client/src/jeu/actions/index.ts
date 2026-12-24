@@ -3,6 +3,7 @@ import './voiture';
 import './frein';
 import './passage';
 import './mosaique';
+import './noel';
 import './poing';
 import './plaquage';
 import './pied';

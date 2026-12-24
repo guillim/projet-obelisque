@@ -5,13 +5,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundAt } from '@shared/world';
-import { CABINE_DEMI as W, CABINE_H, CABINES, SECRETE } from '@shared/passage';
+import { CABINE_DEMI as W, CABINE_H, CABINES, GIVREE, SECRETE } from '@shared/passage';
 import { box, colored, cyl, rng, vcFlat, type Part } from './outils';
 import type { Decor } from './contexte';
 
 const COQUES = [0x1d3566, 0x2a9bb0, 0x2593a8, 0xe6e8e4, 0x1a2f5c];   // une teinte par cabine ; la cabine du passage : turquoise
 const POUSSIERE = 0xb8a98a;
 const ARC = [0xe8312f, 0xf08a24, 0xf2d230, 0x3fae4a, 0x2f6fd6, 0x7d3fb8];   // bande arc-en-ciel de la cabine du passage
+const GIVRE = [0xffffff, 0xd8f0ff, 0xa9dcff, 0xd8f0ff, 0xffffff];   // cabine du monde de Noël : flocon et lueur glacée
 const PORTE_L = 0.86, PORTE_H = 1.98, SEUIL = 0.14;
 
 const melange = (a: number, b: number, k: number) => new THREE.Color(a).lerp(new THREE.Color(b), k).getHex();
@@ -66,7 +67,7 @@ function coque(teinte: number, r: () => number, passage: boolean): THREE.BufferG
 }
 
 /** Porte (gond à l'origine, la porte s'étend vers −z), avec poignée et voyant ; bande arc-en-ciel pour la cabine du passage. */
-function porte(teinte: number, arc: boolean): Part[] {
+function porte(teinte: number, arc: boolean, flocon = false): Part[] {
   const p: Part[] = [
     [box(0.04, PORTE_H, PORTE_L, 0, SEUIL + PORTE_H / 2, -PORTE_L / 2), melange(teinte, 0x000000, 0.08)],
     [box(0.03, PORTE_H * 0.32, PORTE_L * 0.9, 0.02, SEUIL + 0.17, -PORTE_L / 2), melange(teinte, POUSSIERE, 0.3)],   // bas de porte poussiéreux
@@ -75,15 +76,19 @@ function porte(teinte: number, arc: boolean): Part[] {
   ];
   // le bas de la porte du passage descend jusqu'au plancher : fermée, elle ne laisse pas voir l'intérieur
   if (arc) p.push([box(0.04, SEUIL - 0.02, PORTE_L, 0, (SEUIL + 0.02) / 2, -PORTE_L / 2), 0x3a3e44]);
-  if (arc) ARC.forEach((c, i) => p.push([box(0.012, 0.05, 0.26, 0.026, SEUIL + 1.55 - i * 0.05, -0.22), c]));   // petit autocollant arc-en-ciel
+  if (flocon) {   // flocon à six branches, et le givre qui monte du bas de la porte
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, b = (d: number, w: number, r: number, t = 0) => box(0.012, w, 0.022, 0, w / 2, 0).rotateX(t).translate(0, d, 0).rotateX(a).translate(0.027, SEUIL + 1.45 + r, -0.27);
+      p.push([b(0, 0.17, 0), 0xf2faff], [b(0.08, 0.06, 0, 0.9), 0xf2faff], [b(0.08, 0.06, 0, -0.9), 0xf2faff]); }
+    for (let k = 0; k < 9; k++) p.push([box(0.012, 0.05 + 0.13 * Math.abs(Math.sin(k * 2.4)), 0.1, 0.042, SEUIL + 0.04, -0.05 - k * 0.095), 0xdcefff]);
+  } else if (arc) ARC.forEach((c, i) => p.push([box(0.012, 0.05, 0.26, 0.026, SEUIL + 1.55 - i * 0.05, -0.22), c]));   // petit autocollant arc-en-ciel
   return p;
 }
 
 export interface VuePassage {
   /** Ouverture de la porte de la cabine du passage, de 0 (fermée) à 1 (grande ouverte, vers l'extérieur). */
-  ouvrir(k: number): void;
+  ouvrir(k: number, i?: number): void;
   /** Lumière colorée sous la porte, de 0 (éteinte) à 1. */
-  lueur(k: number, t: number): void;
+  lueur(k: number, t: number, i?: number): void;
 }
 export let vuePassage: VuePassage | null = null;
 
@@ -91,7 +96,7 @@ export let vuePassage: VuePassage | null = null;
 export function cabines(d: Decor): void {
   const r = rng(64), parts: THREE.BufferGeometry[] = [];
   CABINES.forEach((c, i) => {
-    const g = coque(COQUES[i], r, i === SECRETE);
+    const g = coque(COQUES[i], r, i === SECRETE || i === GIVREE);
     g.applyMatrix4(new THREE.Matrix4().makeRotationY(c.h)).translate(c.x, groundAt(c.x, c.y), -c.y);
     parts.push(g);
   });
@@ -99,10 +104,11 @@ export function cabines(d: Decor): void {
   // maillage simple lui faisait lier un programme de plus au préchauffage. Des boîtes : le rendu à facettes est le même.
   d.add(mergeGeometries(parts)!, vcFlat).name = 't64-cabines';
 
-  // Porte de la cabine du passage : objet à part, pivoté autour de son gond
-  const s = CABINES[SECRETE], z0 = groundAt(s.x, s.y);
+  // Porte d'une cabine de passage : objet à part, pivoté autour de son gond
+  const vues = [SECRETE, GIVREE].map(i => {
+  const givre = i === GIVREE, BANDE = givre ? GIVRE : ARC, s = CABINES[i], z0 = groundAt(s.x, s.y);
   const cab = new THREE.Group(); cab.position.set(s.x, z0, -s.y); cab.rotation.y = s.h; d.scene.add(cab);
-  const gond = new THREE.Mesh(colored(porte(COQUES[SECRETE], true)), vcFlat); gond.name = 't64-porte';
+  const gond = new THREE.Mesh(colored(porte(COQUES[i], true, givre)), vcFlat); gond.name = givre ? 'noel-porte-cabine' : 't64-porte';
   gond.position.set(W + 0.02, 0, PORTE_L / 2); cab.add(gond);
   // Lueur : fine bande sous la porte et halo au sol devant elle, couleurs de l'arc-en-ciel, additives, hors tonalité
   const lg: THREE.BufferGeometry[] = [];
@@ -111,17 +117,19 @@ export function cabines(d: Decor): void {
   for (const g of [bande, halo]) {
     const pos = g.attributes.position, col = new Float32Array(pos.count * 4), c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
-      const u = (pos.getZ(i) / (PORTE_L + 0.2) + 0.5) * (ARC.length - 1); c.setHex(ARC[Math.max(0, Math.min(ARC.length - 1, Math.round(u)))]);
+      const u = (pos.getZ(i) / (PORTE_L + 0.2) + 0.5) * (BANDE.length - 1); c.setHex(BANDE[Math.max(0, Math.min(BANDE.length - 1, Math.round(u)))]);
       const loin = g === halo ? Math.max(0, 1 - (pos.getX(i) - W) / 1.6) * (Math.abs(pos.getZ(i)) > PORTE_L / 2 ? 0 : 1) : 1;   // halo : s'éteint en s'éloignant et sur les bords
       col.set([c.r, c.g, c.b, loin], i * 4);
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 4)); lg.push(g);
   }
   const lmat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
-  const lueur = new THREE.Mesh(mergeGeometries(lg)!, lmat); lueur.name = 't64-lueur'; lueur.visible = false; cab.add(lueur);
+  const lueur = new THREE.Mesh(mergeGeometries(lg)!, lmat); lueur.name = givre ? 'noel-lueur-cabine' : 't64-lueur'; lueur.visible = false; cab.add(lueur);
+  return { i, gond, lueur, lmat };
+  });
+  const de = (i: number) => vues.find(v => v.i === i)!;
   vuePassage = {
-    ouvrir(k) { gond.rotation.y = -1.75 * Math.max(0, Math.min(1, k)); },
-    lueur(k, t) { lueur.visible = k > 0.002; lmat.opacity = Math.min(1, k) * (0.85 + 0.15 * Math.sin(t * 9.0)); },
+    ouvrir(k, i = SECRETE) { de(i).gond.rotation.y = -1.75 * Math.max(0, Math.min(1, k)); },
+    lueur(k, t, i = SECRETE) { const v = de(i); v.lueur.visible = k > 0.002; v.lmat.opacity = Math.min(1, k) * (0.85 + 0.15 * Math.sin(t * 9.0)); },
   };
 }
-

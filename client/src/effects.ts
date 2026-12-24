@@ -5,16 +5,17 @@ import * as THREE from 'three';
 import { surfaceAt } from '@shared/world';
 
 export const PART_MAX = 144;
+const PAIRE = [0.8, -0.8], SEULE = [0];
 const MARKS = 320, PAS = 14;            // flottants par particule : départ (3), vitesse (3), naissance / durée / taille / graine (4), couleur et opacité (4)
 /** Vent de la place (m/s, repère du rendu) : vers l'est comme les drapeaux ; la fumée dérive avec lui (le feuillage : saison.ts). */
 export const VENT_XZ: [number, number] = [0.9, 0.25];
 const FUMEE = [0.86, 0.86, 0.88], POUSSIERE = [0.82, 0.72, 0.56];   // linéaire : gomme brûlée blanche, poussière claire du dallage
 
-export interface CarKin { x: number; y: number; h: number; vx: number; vy: number }
+export interface CarKin { x: number; y: number; h: number; vx: number; vy: number; fin?: boolean }   // fin : moto, deux roues dans l'axe, donc une seule trace
 export interface Effects {
   /** Une voiture, quelle qu'elle soit (joueur, automatique, autre joueur), une fois par image : dérapage, freinage appuyé,
    *  démarrage en trombe et poussière hors chaussée sont déduits de son seul mouvement. */
-  car(key: number, s: CarKin, dt: number, now: number): void;
+  car(key: number, s: CarKin, dt: number, now: number, patine?: number): void;
   puff(x: number, y: number, now: number): void;
   update(now: number): void;
   /** Remise à zéro (banc de test chaud, T63) : toutes les particules éteintes, mouvements des voitures oubliés. */
@@ -90,10 +91,10 @@ void main() {
     data[o + 10] = c[0]; data[o + 11] = c[1]; data[o + 12] = c[2]; data[o + 13] = a;
     if (t + vie > fin) fin = t + vie; sale = true;
   };
-  const trace = (x: number, y: number, h: number, sens = h) => {   // roues arrière selon le cap ; la gomme s'étire dans le sens du déplacement
+  const trace = (x: number, y: number, h: number, sens = h, roue = 0) => {   // roues arrière selon le cap ; la gomme s'étire dans le sens du déplacement
     const cx = Math.cos(h), cy = Math.sin(h); q.setFromAxisAngle(up, sens);
-    for (const side of [0.8, -0.8]) {
-      p.set(x - cx * 1.3 - cy * side, 0.035, -(y - cy * 1.3 + cx * side)); m4.compose(p, q, one);
+    for (const side of roue ? SEULE : PAIRE) {   // roue : place de la seule roue qui marque, pour une moto
+      const l = roue || -1.3; p.set(x + cx * l - cy * side, 0.035, -(y + cy * l + cx * side)); m4.compose(p, q, one);
       marks.setMatrixAt(mn % MARKS, m4); mn++;
     }
     marks.count = Math.min(mn, MARKS); marks.instanceMatrix.needsUpdate = true;
@@ -101,7 +102,7 @@ void main() {
   const melange = (k: number) => [FUMEE[0] + (POUSSIERE[0] - FUMEE[0]) * k, FUMEE[1] + (POUSSIERE[1] - FUMEE[1]) * k, FUMEE[2] + (POUSSIERE[2] - FUMEE[2]) * k];
 
   return {
-    car(key, s, dt, now) {
+    car(key, s, dt, now, pat = 0) {   // pat : roues arrière qui patinent sur place (0 à 1, shared/drift.ts)
       let k = suivis.get(key);
       if (!k) { k = { x: s.x, y: s.y, evx: 0, evy: 0, av: 0, acc: 0, solT: -1e9, terre: false, reste: 0, mx: 1e9, my: 1e9 }; suivis.set(key, k); return; }
       const saut = Math.hypot(s.x - k.x, s.y - k.y) > 3;
@@ -116,25 +117,25 @@ void main() {
       // voiture replacée (remplaçante, reprise, correction du réseau) ou vitesse imposée d'un coup : pas une accélération
       if (saut || dt <= 0 || Math.abs(a) > 70) { k.acc = 0; k.reste = 0; if (saut) k.solT = -1e9; return; }
       k.acc += (a - k.acc) * Math.min(1, dt * 12);
-      if (av < 0.4 && lat < 1) { k.reste = 0; return; }
+      if (av < 0.4 && lat < 1 && pat < 0.1) { k.reste = 0; return; }
       if (now - k.solT > 200 || now < k.solT) { k.solT = now; k.terre = surfaceAt(s.x, s.y) !== 'road'; }
       const derape = lat > 3.2 ? Math.min(1, lat / 9 + 0.3) : 0;                                           // glissement latéral (frein à main compris)
       const freine = k.acc < -13 && av > 4 ? Math.min(1, (-k.acc - 13) / 12 + 0.4) * Math.min(1, av / 12) : 0;   // roues bloquées
       const demarre = k.acc > 8 && av < 9 ? 1 - av / 9 : 0;                                                // patinage au départ
       const roule = k.terre && av > 6 ? Math.min(1, (av - 6) / 14) : 0;                                    // poussière soulevée hors chaussée
-      const force = Math.max(derape, freine * 0.75, demarre * 0.6, roule * 0.6);
+      const force = Math.max(pat, derape, freine * 0.75, demarre * 0.6, roule * 0.6);
       if (force <= 0) { k.reste = 0; return; }
-      if ((derape > 0 || freine > 0.5) && Math.hypot(s.x - k.mx, s.y - k.my) > 0.55) { k.mx = s.x; k.my = s.y; trace(s.x, s.y, s.h, Math.atan2(vy, vx)); }
-      k.reste += dt * (9 + 24 * force);
+      if ((derape > 0 || freine > 0.5) && Math.hypot(s.x - k.mx, s.y - k.my) > 0.55) { k.mx = s.x; k.my = s.y; trace(s.x, s.y, s.h, Math.atan2(vy, vx), s.fin ? (derape > 0 ? -0.73 : 0.72) : 0); }
+      k.reste += dt * (9 + 24 * force + 22 * pat);
       for (let n = 0; k.reste >= 1 && n < 2; n++) {
         k.reste -= 1;
-        const side = pn % 2 ? 0.8 : -0.8, avant = freine > derape && freine > 0 && pn % 4 < 2 ? 1.3 : -1.4, r1 = Math.random(), r2 = Math.random();
+        const side = s.fin ? 0 : pn % 2 ? 0.8 : -0.8, avant = freine > derape && freine > 0 && (s.fin || pn % 4 < 2) ? (s.fin ? 0.72 : 1.3) : s.fin ? -0.75 : -1.4, r1 = Math.random(), r2 = Math.random();
         const x = s.x + ch * avant - sh * side, y = s.y + sh * avant + ch * side;
         // sur le dallage, tout tire sur le beige ; sur la chaussée, fumée blanche (plus légère pour un simple démarrage)
-        const sec0 = derape > 0 || freine > 0 ? (k.terre ? 0.7 : 0) : k.terre ? 1 : 0.15;
-        const jet = demarre > 0 && derape === 0 ? -2.2 * demarre : 0;                                      // projetée vers l'arrière par la roue
-        emit(now, x, y, 0.22 + r1 * 0.12, vx * 0.16 + ch * jet + (r1 - 0.5) * 0.9, vy * 0.16 + sh * jet + (r2 - 0.5) * 0.9, 0.45 + r2 * 0.5 + force * 0.25,
-          (derape === 0 && freine === 0 && demarre === 0 ? 0.9 : 1.2) + r1 * 0.7, 0.55 + force * 0.55 + r2 * 0.3, melange(sec0), (derape > 0 ? 0.6 + 0.3 * derape : freine > 0 ? 0.62 : k.terre ? 0.64 : 0.42) * (0.8 + 0.2 * r2));
+        const sec0 = pat > 0.1 ? 0 : derape > 0 || freine > 0 ? (k.terre ? 0.7 : 0) : k.terre ? 1 : 0.15;
+        const jet = pat > 0.1 ? -1.8 * pat : demarre > 0 && derape === 0 ? -2.2 * demarre : 0;                                      // projetée vers l'arrière par la roue
+        emit(now, x, y, 0.22 + r1 * 0.12, vx * 0.16 + ch * jet + (r1 - 0.5) * 0.9, vy * 0.16 + sh * jet + (r2 - 0.5) * 0.9, 0.45 + r2 * 0.5 + force * 0.25 + 0.75 * pat,
+          (derape === 0 && freine === 0 && demarre === 0 ? 0.9 : 1.2) * (1 + 0.8 * pat) + r1 * 0.7, 0.55 + force * 0.55 + r2 * 0.3, melange(sec0), (pat > 0.1 ? 0.6 + 0.25 * pat : derape > 0 ? 0.6 + 0.3 * derape : freine > 0 ? 0.62 : k.terre ? 0.64 : 0.42) * (0.8 + 0.2 * r2));
       }
       if (k.reste > 2) k.reste = 2;
     },

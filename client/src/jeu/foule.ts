@@ -6,7 +6,7 @@ import { M_IDLE, makeMind } from '@shared/npc';
 import { flying } from '@shared/balloon';
 import { boxU, boxV, pushFromProps, STATICS, turnX, turnY } from '@shared/world';
 import { nearCrowd, rejoin, specX, specY, SPEC_N, SPEC_R, stepCrowd, type Pusher } from '@shared/concert';
-import { stepAmbient } from '@shared/ambiance';
+import { stepAmbient, surTrajet } from '@shared/ambiance';
 import { stepHumeur, VU_BAGARRE } from '@shared/foule-humeur';
 import { fleeBonus } from '../densite';
 import { car as carCfg } from '../tuning';
@@ -40,6 +40,16 @@ function release(k: number): void {
   const i = promo[k], p = PED_AMB + k, s = peds[p].st;
   rejoin(crowd, i, s.x, s.y); promo[k] = -1; s.x = PARK[0]; s.y = PARK[1]; s.vx = s.vy = 0; pedAct[p] = -1; refreshPedOn();
 }
+// Mondes de nuit et de Noël : qui a sa place ou son trajet là où passent les éléphants ou les skieurs reste hors de la foule le temps du séjour
+let absents = new Set<number>();
+/** Au changement de monde, écran noir : fait sortir de la foule ceux que `gene` désigne, et rend les précédents (null : tout le monde revient). */
+export function ecarterFoule(gene: ((x: number, y: number) => boolean) | null): void {
+  for (const i of absents) if (!promo.includes(i)) crowd.out[i] = 0;
+  absents = new Set(gene ? surTrajet(crowd, gene) : []);
+  for (const i of absents) { const k = promo.indexOf(i); if (k >= 0 && minds[PED_AMB + k].fr <= 0) release(k); if (promo.indexOf(i) < 0) crowd.out[i] = 1; }
+}
+/** Pour les tests : combien sont écartés. */
+export const nAbsents = () => absents.size;
 const promoGos: PedGo[] = Array.from({ length: PROMO_N }, () => ({ dx: 0, dy: 0, speed: 0 }));
 export function promoGo(): void {
   for (let k = 0; k < PROMO_N; k++) {
@@ -47,13 +57,15 @@ export function promoGo(): void {
     const q = peds[p], m = minds[p], s = q.st, hx = crowd.hx[i], hy = crowd.hy[i], d = Math.hypot(hx - s.x, hy - s.y);
     const calm = pedGo[p] === null && q.down <= 0 && q.stag <= 0 && q.tk === 0 && q.lull <= 0 && q.tilt === 0 && q.lg.dur === 0 && q.lock <= 0 && m.fr <= 0 && m.mode === M_IDLE && !flying(q.fly);
     promoCalm[k] = calm ? promoCalm[k] + DT : 0;
-    if (pedGo[p]) continue;
+    if (pedGo[p] || absents.has(i)) continue;   // sa place est prise par ce monde : il flâne comme un promeneur jusqu'au retour
     const g = promoGos[k];
     if (d > 0.2) { g.dx = (hx - s.x) / d; g.dy = (hy - s.y) / d; g.speed = Math.min(1.1, 0.4 + d); g.fh = undefined; } else { g.dx = g.dy = g.speed = 0; g.fh = crowd.h[i]; }
     pedGo[p] = g;
     if ((promoCalm[k] > 1.5 && d < 0.3) || promoCalm[k] > 8) release(k);
   }
 }
+/** Gros corps qui ne dévient pas (éléphants de la nuit, elephants.ts) : ils écartent la foule comme les voitures, et les marcheurs les voient venir. */
+export const gros: Pusher[] = [];
 const pushPool: Pusher[] = Array.from({ length: 192 }, () => ({ x: 0, y: 0, r: 0 })), pushList: Pusher[] = [];
 const pushAt = (x: number, y: number, r: number) => { if (pushList.length >= pushPool.length || !nearCrowd(crowd, x, y, r)) return; const q = pushPool[pushList.length]; q.x = x; q.y = y; q.r = r; pushList.push(q); };
 const pushCar = (x: number, y: number, h: number, v: { fin?: boolean } = {}) => { if (!nearCrowd(crowd, x, y, CAR_OFF + CAR_R)) return; for (const o of [-ecartV(v), 0, ecartV(v)]) pushAt(x + Math.cos(h) * o, y + Math.sin(h) * o, rayonV(v)); };
@@ -98,6 +110,7 @@ export function stepConcert(): void {
   for (const r of remotes) { if (r.m === 1) pushCar(r.x, r.y, r.h); else if (r.fy + r.z < 1) pushAt(r.x, r.y, WALKER_R); }
   for (const c of cars) pushCar(c.s.x, c.s.y, c.s.h, c.s);
   for (const a of ai) pushCar(a.st.x, a.st.y, a.st.h);
+  for (const q of gros) pushAt(q.x, q.y, q.r);
   // Ma voiture lancée renverse qui elle touche (comme un promeneur : il sort de la foule et tombe), au plus autant que de places de réserve ;
   // les autres sont écartés. Chaque choc la freine un peu.
   if (mode === 'car') {

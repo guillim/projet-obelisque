@@ -36,6 +36,7 @@ try {
   const haut = async o => { for (let k = 0; k < 4; k++) { A.tx({ t: 'st', x: -19.5, y: 34, h: 1.57, ...o }); await sleep(40); } await sleep(80); return vu(); };
   ok('à pied : pas de hauteur de voiture', !(await haut({ m: 0, cz: 9, cp: 2 }))?.length);
   ok('dans la boucle : hauteur et cabré relayés', JSON.stringify(await haut({ m: 1, cz: 15.98, cp: 3.1 })) === '[15.98,3.1]', vu());
+  ok('moto sur la roue avant : angle relayé, au sol', JSON.stringify(await haut({ m: 1, cz: 0, cp: -0.5 })) === '[0,-0.5]', vu());
   const f = await haut({ m: 1, cz: 1e9, cp: 'a' }); ok('valeurs absurdes : bornées', !f?.length || (f[0] <= 17 && f[1] === 0), f); ok('au sol : rien de plus dans l\'instantané', !(await haut({ m: 1 }))?.length);
   // Batte jusqu'à l'épave, sur une voiture garée (fixe) ou de réserve : la voiture 2, en (19,5 ; 30)
   await pied(B, 21, 30); for (let k = 0; k < 24; k++) { B.tx({ t: 'coup', i: 2, x: 0.8, y: -0.92 }); await sleep(600); if (k === 22) ok('vingt-trois coups : pas encore', B.deg.get(2)[0] === 2.875, B.deg.get(2)); }

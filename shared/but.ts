@@ -4,5 +4,5 @@ export { K_NONE, makeGoals, P_GO, P_WAIT, P_WALK, type Goals, type Mover } from 
 export { K_CROSS, PEDX, type Cross } from './comportements/traverser';
 export { K_LOOK } from './comportements/regarder';
 export { K_SELFIE } from './comportements/selfie';
-export { K_RETREAT } from './comportements/trottoir';
+export { drop, K_RETREAT } from './comportements/trottoir';
 export { stepGoals } from './comportements/registre';

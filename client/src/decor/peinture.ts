@@ -154,7 +154,7 @@ float peintS( float x ) { return floor( x ) * 0.5 + min( fract( x ), 0.5 ); }`)
       .replace('#include <color_fragment>', PEINTURE_GLSL)
       .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',
         'vec3 outgoingLight = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) * mix( solOmbre, solSoleil, solReste ) + totalEmissiveRadiance;'); };
-  m.customProgramCacheKey = () => 'peinture';
+  m.customProgramCacheKey = () => 'peinture'; m.userData.nue = true;   // pas de variante enneigée : le monde de Noël la cache sous la glace (noel.ts)
   return m;
 }
 

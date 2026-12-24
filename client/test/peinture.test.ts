@@ -62,7 +62,7 @@ describe('maillage et matériau de la peinture', () => {
     expect(sh.fragmentShader).toContain('float peintS( float x )'); expect(sh.fragmentShader).toContain('#define RE_Direct RE_Direct_Sol');
     expect(sh.fragmentShader).toContain('diffuseColor.a = cu * cv'); expect(sh.fragmentShader).toContain('* mix( solOmbre, solSoleil, solReste ) + totalEmissiveRadiance');
     expect(PEINTURE_GLSL.match(/texture2D\(/g)).toHaveLength(3);
-    expect(m.transparent).toBe(true); expect(m.depthWrite).toBe(false); expect(m.customProgramCacheKey()).toBe('peinture');
+    expect(m.transparent).toBe(true); expect(m.depthWrite).toBe(false); expect(m.customProgramCacheKey()).toBe('peinture'); expect(m.userData.nue).toBe(true);   // pas de neige sur la peinture : le monde de Noël la cache
   });
 });
 

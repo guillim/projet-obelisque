@@ -20,6 +20,8 @@ const RANG: [number, number, number][] = [[5.0, 2.1, 0.09], [6.55, 1.9, -0.05], 
 export const CABINES: Cabine[] = RANG.map(([t, r, dh]) => ({ x: +(A.x + D.x * t + N.x * r).toFixed(2), y: +(A.y + D.y * t + N.y * r).toFixed(2), h: +(CAP + dh).toFixed(3) }));
 /** La cabine du passage : celle du milieu. */
 export const SECRETE = 2;
+/** La cabine du monde de Noël (Paul, 23 déc.) : la dernière du rang, givrée. */
+export const GIVREE = 4;
 
 /** Point devant la porte d'une cabine, à d m de la façade (0 : sur le seuil). */
 export function devantPorte(c: Cabine, d: number): { x: number; y: number } {
@@ -27,8 +29,8 @@ export function devantPorte(c: Cabine, d: number): { x: number; y: number } {
 }
 /** Distance à partir de laquelle on peut entrer : centre de la marche à moins de PORTEE m du point d'arrêt devant la porte. */
 export const PORTEE = 1.15, ARRET = 0.66;
-export function presPorte(x: number, y: number): boolean {
-  const p = devantPorte(CABINES[SECRETE], ARRET); return det.hypot(x - p.x, y - p.y) < PORTEE;
+export function presPorte(x: number, y: number, i = SECRETE): boolean {
+  const p = devantPorte(CABINES[i], ARRET); return det.hypot(x - p.x, y - p.y) < PORTEE;
 }
 
 /** Étapes de la séquence et leur durée (s). Dans l'ordre ; `inverse` vaut pour l'aller comme pour le retour. */

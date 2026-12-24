@@ -23,7 +23,7 @@ let pret = 0, attente: { i: number; at: number } | null = null, cible = -1;
 const pt = { x: 0, y: 0 };
 // La batte n'est jamais en main pendant une action avec une personne, portée ou reçue, dès qu'une attaque part vers son porteur (vise) ;
 // pour le reste, règle générale lue sur la pose à dessiner : seuls les champs ci-dessous (se tenir debout, marcher) la laissent en main ; tout geste, coup reçu ou tenue, présent ou à venir, la fait lâcher.
-const LIBRE = new Set<string>(['x', 'y', 'h', 'phase', 'speed', 'lift', 'floor', 'near', 'sobre', 'cle', 'heure', 'avec']);
+const LIBRE = new Set<string>(['x', 'y', 'h', 'phase', 'speed', 'lift', 'floor', 'near', 'sobre', 'cle', 'heure', 'avec', 'gPhase', 'gPousse', 'vrille', 'assisRoulis']);
 function prise(p: Pose): boolean {
   // le geste 0 compte : act est jugé sur sa présence, les autres champs sur leur valeur
   if (p.act !== undefined) return true;

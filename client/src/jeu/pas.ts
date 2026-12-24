@@ -2,9 +2,10 @@
 import { huggable, stepNpcs } from './pnj';
 import { carVsCircle, carVsProps, collideCars, heurt, IDLE_INPUT, makeCar, stepCar } from '@shared/car';
 import { stepLap } from '@shared/lap';
+import { guidonLibre, stepCabre, versAngle } from '@shared/cabre';
 import { FAUCHE_V, heurteAuto, pousse } from '@shared/contacts';
 import { stepContacts } from './contacts';
-import { charge, stepRoule } from '@shared/drift';
+import { charge, stepPatine, stepRoule } from '@shared/drift';
 import { guide } from '@shared/looping';
 import { enLAir, entreLooping, looping } from './looping';
 import { COINS, HUG_RANGE } from '@shared/proto';
@@ -18,7 +19,7 @@ import { stepClosures } from '@shared/world';
 import { nearCrowd } from '@shared/concert';
 import { ACT_TAKE } from '../people';
 import { readCarInput, readStick } from '../input';
-import { car as carCfg, carOf, foot } from '../tuning';
+import { car as carCfg, carOf } from '../tuning';
 import { ding, honk, thud } from '../audio';
 import { net, sendHit, sendLap, sendState } from '../net';
 import { ai, AI_N, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, DT, folk, honkAt, lap, meBody, minds, obstacles, PED_N, pedCars, pedFlyIn, pedGo, peds, pedSt, shown, specPos, TOUCH_MS, walker, world, wPrev, crowdShown } from './monde';
@@ -34,6 +35,9 @@ import { remotes, simulated } from './reseau';
 import { specSkip, stepConcert } from './foule';
 import { touchesActions, pasActions } from './actions';
 import { stepPassage } from './passage';
+import { placerElephants, stepElephants } from './elephants';
+import { garerCirculation, gelee, marche, pasGlisse, patiner, retenir } from './noel';
+import { enTir, stepBiathlon } from './biathlon';
 
 export let coinCount = 0;
 export let coinT0 = 0;
@@ -61,6 +65,7 @@ export function step(): void {
     // En ligne, la circulation suit celle du serveur
     followAi(ai[i], net.aiS[i]);
   }
+  garerCirculation();   // monde de Noël : personne ne roule
   stepClosures(ai, DT);   // barrières levantes de la rue Royale (T33a) : levées par les seules voitures automatiques en circulation
   stepEpaves();
   const meS = mode === 'car' ? cars[driving].s : walker;
@@ -69,8 +74,9 @@ export function step(): void {
   }
   avoid.length = 0; avoid.push({ x: meS.x, y: meS.y, fast: mode === 'car' && Math.abs(cars[driving].s.vf) > 2, gisant: mode === 'foot' && (meBody.down > 0 || aloft(meBody.fly)) });
   for (const r of remotes) avoid.push({ x: r.x, y: r.y, fast: r.m === 1, gisant: r.m === 0 && (r.tilt > 0.3 || r.fy > BAL_REACH_Z) });
+  placerElephants();
   majEntour(mode === 'foot');
-  stepNpcs();
+  stepNpcs(); patiner();
   stepBalloons(balloons, DT);
   // Par jeu, un promeneur qui passe près d'un ballon le prend parfois (en ligne : demandé au serveur, qui tient les poteaux)
   for (let i = 0; i < crowdShown; i++) {
@@ -88,10 +94,12 @@ export function step(): void {
     if (!simulated(i)) continue;
     const c = cars[i], s = c.s; c.px = s.x; c.py = s.y; c.ph = s.h;
     const vf0 = s.vf;
+    if (s.fin && c.cabre.a !== 0 && (i !== driving || c.tour || c.drift.t > 0)) versAngle(c.cabre, 0, DT);   // plus personne aux gaz : elle retombe sur ses roues
+    if (i !== driving && c.patine.k) { c.patine.on = false; c.patine.k = c.patine.w = 0; }   // plus personne aux gaz
     if (looping(i, DT)) { c.yawRate = 0; c.accel = 0; continue; }   // dans la boucle : la piste conduit
     vrille(i, s);   // lacet d'un choc (T67) ; stepCar la sort ensuite de tout obstacle fixe
     if (stepRoule(c.drift, s, carOf(i), DT)) { /* en tonneau (shared/drift.ts) : personne ne la conduit */ }
-    else if (i === driving) { const c0 = reglages(i); Object.assign(volant, readCarInput()); volant.steer = Math.max(-1, Math.min(1, volant.steer + derive(i, s.vf))); guide(s, DT); stepCar(s, volant, c0, DT); entreLooping(i); if (!c.tour && charge(c.drift, s, volant, c0, DT)) tonneau(i); }   // voiture abîmée : elle tire d'un côté, va moins vite
+    else if (i === driving) { const c0 = reglages(i); Object.assign(volant, readCarInput()); volant.steer = Math.max(-1, Math.min(1, volant.steer + derive(i, s.vf))); if (s.fin) { const v = stepCabre(c.cabre, s, volant, c0, DT); volant.steer *= guidonLibre(c.cabre); if (v > 1) { thud(Math.min(0.3, v * 0.12)); setShake(Math.max(shake, Math.min(0.16, v * 0.05))); } } guide(s, DT); if (!stepPatine(c.patine, s, volant, c0, DT)) stepCar(s, volant, c0, DT); entreLooping(i); if (!c.tour && !c.patine.on && charge(c.drift, s, volant, c0, DT)) tonneau(i); }   // voiture abîmée : elle tire d'un côté, va moins vite
     else stepCar(s, IDLE_INPUT, carOf(i), DT);
     if (s.hit > 0) { const p = parkedHit(s); if (p >= 0) crash(i, p, s.hit); else obstacle(i, heurt.x, heurt.y, heurt.nx, heurt.ny, s.hit, FIXE); }   // voiture garée (fixe) : le choc vient du décor
     c.yawRate = (s.h - c.ph) / DT; c.accel = (s.vf - vf0) / DT;
@@ -151,16 +159,16 @@ export function step(): void {
     if (lap.justFinished && lap.last !== null) sendLap(lap.last);
   } else {
     wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h;
-    const st = readStick(), slow = (lulled() ? 0.12 : 1) * (meBody.tilt > 0.28 ? 0 : 1);   // pas de déplacement avant d'être presque debout (relevé, B15)
+    const st = readStick(), slow = (enTir() ? 0 : lulled() ? 0.12 : 1) * (meBody.tilt > 0.28 ? 0 : 1);   // pas de déplacement avant d'être presque debout (relevé, B15)
     const fx = Math.cos(footYaw), fy = Math.sin(footYaw);
     if (meBody.safe > 0) meBody.safe = Math.max(0, meBody.safe - DT);
     tickActor(meBody, DT);
     if (meBody.down > 0 && acts.get(net.id)?.[0] === ACT_TAKE) acts.delete(net.id);   // renversé pendant un plaquage : il s'arrête
     const conduit = stepPassage(), etreint = (posing.get(net.id) ?? 0) > nowMs && hugPair.has(net.id);
     // T56a : passer un obstacle, marcher dessus ; le joystick poussé contre lui suffit
-    const grimpe = escalader((fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, !!conduit || lulled() || etreint);
+    const grimpe = escalader((fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, !!conduit || lulled() || etreint || enTir());
     pied.conduit = !!conduit; pied.gele = etreint;
-    stepPied(meBody, grimpe, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, foot, allCarStates, world.props, pied, DT);
+    stepPied(meBody, grimpe, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, marche(), allCarStates, world.props, pied, DT);
     setNearPlayer(-1); let bestP = HUG_RANGE;
     for (const r of remotes) { if (r.m !== 0 || r.fy > BAL_REACH_Z) continue; const d = Math.hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; setNearPlayer(r.id); } }   // en l'air au ballon : pas de câlin
     for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const q = pedSt[i], d = Math.hypot(q.x - walker.x, q.y - walker.y); if (d < bestP && huggable(i)) { bestP = d; setNearPlayer(PEDK(i)); } }   // les promeneurs aussi
@@ -168,7 +176,7 @@ export function step(): void {
     if (nearCrowd(crowd, walker.x, walker.y, bestP)) for (let i = 0; i < crowd.n; i++) { if (specSkip(i) || Math.abs(specPos[i].x - walker.x) > bestP) continue; const d = Math.hypot(specPos[i].x - walker.x, specPos[i].y - walker.y); if (d < bestP) { bestP = d; setNearSpec(i); setNearPlayer(SPEC_HUG); } }
     setNearCar(-1); let best = 3.8;
     for (let i = 0; i < cars.length; i++) {
-      if (!carFree(i) || horsService(i)) continue;
+      if (!carFree(i) || horsService(i) || gelee(i)) continue;
       const d = Math.hypot(cars[i].s.x - walker.x, cars[i].s.y - walker.y); if (d < best) { best = d; setNearCar(i); }
     }
     // T21 : une voiture de la circulation arrêtée à portée de portière se prend comme une voiture garée (indice cars.length + k)
@@ -178,6 +186,7 @@ export function step(): void {
     if (grimpe) { setNearCar(-1); setNearPlayer(-1); setNearSpec(-1); }
   }
   annoncerGrimpe();
+  stepElephants(); retenir(); pasGlisse(); stepBiathlon();
   stepContacts();
   stepHugs();                                                                     // câlin face à face de tout corps local (moi, promeneurs), T33b
   stepConcert();

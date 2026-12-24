@@ -148,6 +148,8 @@ export interface Accessoires {
    *  à d mètres de la caméra ; k : 1, ou moins pendant un câlin ou une prise ; foule : personne des foules en corps complet. */
   poser(rang: number, g: number, mats: Float32Array, off: number, d: number, k: number, foule: boolean): void;
   fin(): void;
+  /** Monde de Noël : tête nue sous le bonnet (ni couvre-chef d'été ni lunettes de soleil) ; les sacs restent. */
+  hiver(on: boolean): void;
   /** Tests : les quatre maillages (sac, sacoche, couvre-chef, lunettes). */
   mailles: THREE.InstancedMesh[];
 }
@@ -172,13 +174,13 @@ export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
 	if ( vAccF < 0.999 && vAccF <= fract( dot( floor( gl_FragCoord.xy ), vec2( 0.7548776662, 0.5698402910 ) ) ) ) discard;`);
     if (!sh.vertexShader.includes('vAccF = aAcc.a') || !sh.fragmentShader.includes('directLight.color * vSoleil;') || !sh.fragmentShader.includes('vAccF <= fract')) throw new Error('accessoires : nuanceur');
   };
-  mat.customProgramCacheKey = () => 'accessoires';
+  mat.customProgramCacheKey = () => 'accessoires'; mat.userData.nue = true;   // porté par quelqu'un qui bouge : la neige n'y tient pas (neige.ts)
   const mailles = [formeSac(), formeSacoche(), formeChapeau(), formeLunettes()].map((g, j) => {
     const acc = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); acc.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aAcc', acc);
     const im = new THREE.InstancedMesh(g, mat, cap); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false;
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.name = `accessoires-${['sac', 'sacoche', 'chapeau', 'lunettes'][j]}`; scene.add(im); return im;
   });
-  const aj: (Ajustement | undefined)[] = [], M = new THREE.Matrix4(), nb = [0, 0, 0, 0];
+  const aj: (Ajustement | undefined)[] = [], M = new THREE.Matrix4(), nb = [0, 0, 0, 0]; let garde = ~0;
   const un = (j: number, mats: Float32Array, o: number, L: THREE.Matrix4, t: THREE.Color | null, a: number) => {
     const im = mailles[j], k = nb[j]; if (k >= cap) return; nb[j]++;
     M.set(mats[o], mats[o + 1], mats[o + 2], mats[o + 3], mats[o + 4], mats[o + 5], mats[o + 6], mats[o + 7], mats[o + 8], mats[o + 9], mats[o + 10], mats[o + 11], 0, 0, 0, 1).multiply(L);
@@ -188,9 +190,10 @@ export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
     mailles,
     modele(rang, m) { aj[rang] = ajuster(m); },
     debut() { nb.fill(0); },
+    hiver(on) { garde = on ? SAC | SACOCHE : ~0; },
     poser(rang, g, mats, off, d, k, foule) {
       const a = aj[rang]; if (!a) return;
-      const q = porte(g, !!a.chapeau); if (!q) return;
+      const q = porte(g, !!a.chapeau) & garde; if (!q) return;
       const f = fondu(d, foule ? PORTEE_FOULE : PORTEE) * k, fl = fondu(d, PORTEE_LUNETTES) * k;
       if (f > 0) {
         if (q & SAC) un(0, mats, off + B.spine_03 * 12, a.sac, TEINTES[(g >>> 8) % 7], f);

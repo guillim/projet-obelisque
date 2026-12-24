@@ -100,7 +100,7 @@ export const DIR_ISLETS: [number, number][][] = PARIS_DIR_ISLETS.filter(p => {
 export function groundAt(x: number, y: number): number {
   const s = surfaceAt(x, y);
   if (s === 'island' || s === 'block' || s === 'walk') return SLAB_H;
-  for (const b of DIR_ISLETS) if (inPoly(b, x, y)) return SLAB_H;
+  for (let i = 0; i < DIR_ISLETS.length; i++) if (inPoly(DIR_ISLETS[i], x, y)) return SLAB_H;
   return 0;
 }
 // Hauteur de sol lissée, pour le rendu seulement : moyenne de quatre points à 0,3 m. Une personne ou une roue monte la
