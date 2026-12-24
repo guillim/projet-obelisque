@@ -28,9 +28,12 @@ export function patine(col: THREE.Color, ny: number, ouv: number, out: Float32Ar
   out[o] = (col.r + (VERT_DE_GRIS.r - col.r) * k) * sh; out[o + 1] = (col.g + (VERT_DE_GRIS.g - col.g) * k) * sh;
   out[o + 2] = (col.b + (VERT_DE_GRIS.b - col.b) * k) * sh; out[o + 3] = PATINE;
 }
-interface Prim { d(x: number, y: number, z: number): number; k: number; col: THREE.Color; mat: number; lo: V; hi: V; sub?: boolean }
+interface Prim { d(x: number, y: number, z: number): number; k: number; col: THREE.Color; mat: number; lo: V; hi: V; sub?: boolean; fin?: boolean }
 
 const len3 = (x: number, y: number, z: number) => Math.sqrt(x * x + y * y + z * z);
+/** T230 — recouvrement (m, en écart de distance aux primitives) des deux zones d'un maillage à deux mailles : plus que la
+ *  somme des deux mailles sur deux, pour que le bord de l'une tombe toujours dans l'autre. */
+export const RECOUVRE = 0.2;
 
 /** Rotation (x, y, z en radians, ordre XYZ) → matrice inverse 3×3 pour ramener un point dans le repère local. */
 function invRot(r?: V): number[] | null {
@@ -48,8 +51,11 @@ export class Sculpt {
   prims: Prim[] = [];
   extra: THREE.BufferGeometry[] = [];
   constructor(public col = 0x3a4a3c, public mat = 0.5) {}
+  /** T230 — les primitives ajoutées tant que `fin` est vrai sont les pièces fines de la figure (tête, membres, crins) :
+   *  `mesh(…, 'fin')` ne maille qu'elles, à une maille plus serrée que le reste (`'gros'`). Sans zone, rien ne change. */
+  fin = false;
   private push(d: Prim['d'], lo: V, hi: V, k: number, col?: number, mat?: number) {
-    this.prims.push({ d, k, col: new THREE.Color(col ?? this.col), mat: mat ?? this.mat, lo, hi });
+    this.prims.push({ d, k, col: new THREE.Color(col ?? this.col), mat: mat ?? this.mat, lo, hi, fin: this.fin });
   }
   /** Cône arrondi de a vers b (rayons ra → rb) : membres, plis, queue. */
   cap(a: V, b: V, ra: number, rb = ra, k = 0.04, col?: number, mat?: number) {
@@ -108,11 +114,14 @@ export class Sculpt {
   /** Gonflement du champ (m) : au niveau lointain, épaissit les pièces fines plus minces que la maille. */
   grow = 0;
 
-  /** Polygonisation « surface nets » à la maille `cell`, rien sous `clipY` (partie immergée, invisible) ; renvoie une géométrie (position, normale, couleur RGBA, A = matière), indexée. */
-  mesh(cell: number, clipY = -1e9, grow = 0): THREE.BufferGeometry {
+  /** Polygonisation « surface nets » à la maille `cell`, rien sous `clipY` (partie immergée, invisible) ; renvoie une géométrie (position, normale, couleur RGBA, A = matière), indexée.
+   *  `zone` (T230) : deux maillages du même champ à deux mailles, l'un des pièces fines, l'autre du reste. Un sommet revient
+   *  à la zone dont une primitive est la plus proche, les deux zones se recouvrant sur `RECOUVRE` de part et d'autre de la
+   *  jonction : comme les deux surfaces sortent du même champ, elles s'y confondent et aucun jour ne s'ouvre entre elles. */
+  mesh(cell: number, clipY = -1e9, grow = 0, zone?: 'gros' | 'fin'): THREE.BufferGeometry {
     this.grow = grow;
-    const lo: V = [1e9, 1e9, 1e9], hi: V = [-1e9, -1e9, -1e9];
-    for (const p of this.prims) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], p.lo[a]); hi[a] = Math.max(hi[a], p.hi[a]); }
+    const lo: V = [1e9, 1e9, 1e9], hi: V = [-1e9, -1e9, -1e9], fin = zone === 'fin';
+    for (const p of this.prims) if (!zone || !!p.fin === fin) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], p.lo[a]); hi[a] = Math.max(hi[a], p.hi[a]); }
     for (let a = 0; a < 3; a++) { lo[a] -= cell * 2; hi[a] += cell * 2; }
     lo[1] = Math.max(lo[1], clipY);
     const nx = Math.ceil((hi[0] - lo[0]) / cell) + 1, ny = Math.ceil((hi[1] - lo[1]) / cell) + 1, nz = Math.ceil((hi[2] - lo[2]) / cell) + 1;
@@ -123,7 +132,10 @@ export class Sculpt {
       const a = [lo[0] + i * B * cell, lo[1] + j * B * cell, lo[2] + k * B * cell], m = B * cell, g = 0.12;
       lists.push(this.prims.filter(p => p.hi[0] + g >= a[0] && p.lo[0] - g <= a[0] + m && p.hi[1] + g >= a[1] && p.lo[1] - g <= a[1] + m && p.hi[2] + g >= a[2] && p.lo[2] - g <= a[2] + m));
     }
-    const at = (i: number, j: number, k: number) => this.field(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell, lists[((k / B) | 0) * bx * by + ((j / B) | 0) * bx + ((i / B) | 0)]);
+    // T230 : un bloc sans primitive de la zone à moins de 50 cm ne donnera aucun sommet retenu : son champ n'est pas calculé
+    const vide = zone ? lists.map((_, b) => { const a = [lo[0] + (b % bx) * B * cell, lo[1] + (((b / bx) | 0) % by) * B * cell, lo[2] + ((b / (bx * by)) | 0) * B * cell], m = B * cell, g = 0.5;
+      return !this.prims.some(p => !!p.fin === fin && p.hi[0] + g >= a[0] && p.lo[0] - g <= a[0] + m && p.hi[1] + g >= a[1] && p.lo[1] - g <= a[1] + m && p.hi[2] + g >= a[2] && p.lo[2] - g <= a[2] + m); }) : null;
+    const at = (i: number, j: number, k: number) => { const b = ((k / B) | 0) * bx * by + ((j / B) | 0) * bx + ((i / B) | 0); return vide && vide[b] ? 0.12 : this.field(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell, lists[b]); };
     // grossier d'abord (pas de 2 mailles) ; le fin n'est calculé que près de la surface, ailleurs le signe du grossier suffit
     for (let k = 0; k < nz; k += 2) for (let j = 0; j < ny; j += 2) for (let i = 0; i < nx; i += 2) F[I(i, j, k)] = at(i, j, k);
     const far = cell * 2.6;
@@ -143,7 +155,12 @@ export class Sculpt {
       let sx = 0, sy = 0, sz = 0, n = 0;
       for (let q = 0; q < 24; q += 2) { const a = E[q], b = E[q + 1]; if ((cv[a] < 0) === (cv[b] < 0)) continue; const t = cv[a] / (cv[a] - cv[b]);
         sx += (a & 1) + (((b & 1) - (a & 1)) * t); sy += ((a >> 1) & 1) + ((((b >> 1) & 1) - ((a >> 1) & 1)) * t); sz += ((a >> 2) & 1) + ((((b >> 2) & 1) - ((a >> 2) & 1)) * t); n++; }
-      vid[I(i, j, k)] = P.length / 3; P.push(lo[0] + (i + sx / n) * cell, lo[1] + (j + sy / n) * cell, lo[2] + (k + sz / n) * cell);
+      const x = lo[0] + (i + sx / n) * cell, y = lo[1] + (j + sy / n) * cell, z = lo[2] + (k + sz / n) * cell;
+      if (zone) { let ici = 1e9, autre = 1e9;
+        for (const p of this.prims) { if (p.sub || x < p.lo[0] - 0.4 || y < p.lo[1] - 0.4 || z < p.lo[2] - 0.4 || x > p.hi[0] + 0.4 || y > p.hi[1] + 0.4 || z > p.hi[2] + 0.4) continue;
+          const e = p.d(x, y, z); if (!!p.fin === fin) { if (e < ici) ici = e; } else if (e < autre) autre = e; }
+        if (ici - autre > RECOUVRE) continue; }
+      vid[I(i, j, k)] = P.length / 3; P.push(x, y, z);
     }
     // une face par arête de la grille qui change de signe, entre les quatre cellules qui la partagent
     const tris: number[] = [];
@@ -155,14 +172,18 @@ export class Sculpt {
       if (f0 !== (F[I(i, j, k + 1)] < 0)) quad(vid[I(i - 1, j - 1, k)], vid[I(i, j - 1, k)], vid[I(i, j, k)], vid[I(i - 1, j, k)], !f0);
     }
     // normales du gradient, couleur de la primitive la plus proche, occlusion ambiante tirée du champ
-    const nv = P.length / 3, N = new Float32Array(nv * 3), C = new Float32Array(nv * 4), e = cell * 0.5;
+    const nv = P.length / 3, N = new Float32Array(nv * 3), C = new Float32Array(nv * 4), e = cell * 0.5, mp = 0.1201 + Math.max(e, 0.09);
     for (let v = 0; v < nv; v++) {
       const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
-      let gx = this.field(x + e, y, z) - this.field(x - e, y, z), gy = this.field(x, y + e, z) - this.field(x, y - e, z), gz = this.field(x, y, z + e) - this.field(x, y, z - e);
+      // T230 : les huit lectures du champ autour du sommet ne parcourent que les primitives qui peuvent y compter (le champ
+      // ignore celles dont la boîte est à plus de 12 cm du point lu, et aucune lecture n'est à plus de `e` ou 9 cm du sommet) :
+      // même résultat au bit près, plusieurs fois moins de calcul sur une figure de 80 primitives.
+      const pres = this.prims.filter(p => x >= p.lo[0] - mp && y >= p.lo[1] - mp && z >= p.lo[2] - mp && x <= p.hi[0] + mp && y <= p.hi[1] + mp && z <= p.hi[2] + mp);
+      let gx = this.field(x + e, y, z, pres) - this.field(x - e, y, z, pres), gy = this.field(x, y + e, z, pres) - this.field(x, y - e, z, pres), gz = this.field(x, y, z + e, pres) - this.field(x, y, z - e, pres);
       const l = len3(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l; N[v * 3] = gx; N[v * 3 + 1] = gy; N[v * 3 + 2] = gz;
       let best = 1e9, bp = this.prims[0];
       for (const p of this.prims) { if (p.sub) continue; const d = p.d(x, y, z); if (d < best) { best = d; bp = p; } }
-      const ao = Math.min(1, Math.max(0, this.field(x + gx * 0.04, y + gy * 0.04, z + gz * 0.04) / 0.04)) + Math.min(1, Math.max(0, this.field(x + gx * 0.09, y + gy * 0.09, z + gz * 0.09) / 0.09));
+      const ao = Math.min(1, Math.max(0, this.field(x + gx * 0.04, y + gy * 0.04, z + gz * 0.04, pres) / 0.04)) + Math.min(1, Math.max(0, this.field(x + gx * 0.09, y + gy * 0.09, z + gz * 0.09, pres) / 0.09));
       const sh = 0.5 + 0.5 * ao / 2;
       if (bp.mat === PATINE) { patine(bp.col, gy, ao / 2, C, v * 4); continue; }
       C[v * 4] = bp.col.r * sh; C[v * 4 + 1] = bp.col.g * sh; C[v * 4 + 2] = bp.col.b * sh; C[v * 4 + 3] = bp.mat;
