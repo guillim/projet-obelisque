@@ -236,7 +236,7 @@ describe('l’escalade est branchée dans le jeu', () => {
   });
   it('fuite, poursuite et amis qui suivent ont le droit de grimper ; l’ami là-haut a sa consigne', () => {
     expect(pnj).toMatch(/return \{[^}]*speed: FOLLOW\.speed[^}]*grimpe: k < PED_AMB \}/);
-    expect(pnj).toMatch(/return \{[^}]*NPC_GO\.speed[^}]*grimpe: k < PED_AMB && grimpant\(m\) \}/);
+    expect(pnj).toMatch(/return \{[^}]*NPC_GO\.speed[^}]*grimpe: k < PED_AMB && \(laHaut \|\| grimpant\(m\)\) \}/);
     expect(pnj).toMatch(/^\s*if \(f && laHaut && lead\) return ordreLaHaut\(/m);
     expect(pnj).toMatch(/laHaut = self\.fly\.ph === 0 && self\.fly\.alt > 0/);
   });

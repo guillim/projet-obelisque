@@ -1,6 +1,6 @@
 // Foule du concert et personnes d'ambiance (T24, T39) : poussées par tous les corps, spectateurs promus le temps d'une action.
 import { hypot } from '@shared/maths';
-import { CAR_OFF, CAR_R, carVsCircle, ecartV, rayonV } from '@shared/car';
+import { CAR_OFF, CAR_R, carVsCircle, ecartV, enHauteur, rayonV } from '@shared/car';
 import { makeWalker, WALKER_R } from '@shared/walker';
 import { BODY_R, knockPed, makeBody, type PedGo } from '@shared/peds';
 import { M_IDLE, makeMind } from '@shared/npc';
@@ -135,14 +135,14 @@ export function stepConcert(): void {
   if (mode === 'foot' && meBody.z + meBody.fly.alt < 1) pushAt(walker.x, walker.y, WALKER_R);
   for (let i = 0; i < PED_N; i++) if (shown(i) && peds[i].z + peds[i].fly.alt < 1) pushAt(pedSt[i].x, pedSt[i].y, BODY_R);
   for (const r of remotes) { if (r.m === 1) pushCar(r.x, r.y, r.h); else if (r.fy + r.z < 1) pushAt(r.x, r.y, WALKER_R); }
-  for (const c of cars) pushCar(c.s.x, c.s.y, c.s.h, c.s);
+  for (const c of cars) if (!enHauteur(c.s)) pushCar(c.s.x, c.s.y, c.s.h, c.s);
   for (const a of ai) pushCar(a.st.x, a.st.y, a.st.h);
   for (const q of gros) pushAt(q.x, q.y, q.r);
   // Ma voiture lancée renverse qui elle touche (comme un promeneur : il sort de la foule et tombe), au plus autant que de places de réserve ;
   // les autres sont écartés. Chaque choc la freine un peu.
   if (mode === 'car') {
     const ps = cars[driving].s, sp = hypot(ps.vx, ps.vy);
-    if (sp > 1.6 && nearCrowd(crowd, ps.x, ps.y, CAR_OFF + CAR_R)) for (let i = 0; i < crowd.n; i++) {
+    if (sp > 1.6 && !enHauteur(ps) && nearCrowd(crowd, ps.x, ps.y, CAR_OFF + CAR_R)) for (let i = 0; i < crowd.n; i++) {
       if (specSkip(i) || Math.abs(specPos[i].x - ps.x) > 4 || Math.abs(specPos[i].y - ps.y) > 4 || carVsCircle(ps, carCfg, specPos[i].x, specPos[i].y, SPEC_R, false) < 0) continue;
       const p = promote(i); if (p < 0) break;
       knockPed(peds[p], ps.vx, ps.vy); ps.vx *= 0.95; ps.vy *= 0.95; thud(Math.min(1, sp / 14)); setShake(Math.max(shake, Math.min(0.7, sp / 25)));

@@ -10,7 +10,7 @@ import { dansLeDos } from '@shared/chute';
 import { EV_PUNCHED } from '@shared/emote';
 import { ACT_BODY, ACT_CROSS, ACT_FALL, ACT_HIT_BEND, ACT_HIT_CHEST, ACT_HIT_CHIN, ACT_HIT_HEAD, ACT_HIT_LEFT, ACT_HIT_LEG, ACT_HIT_RIGHT, ACT_HOOK, ACT_JAB, ACT_KICK, ACT_HIT_SOL, ACT_KICK_LOW, ACT_KICK_ROUND, ACT_KICK_SOL, ACT_PUNCH_SOL, ACT_UPPER, actDuration } from '../people';
 import { K_SOL, makeMoves, nextKick, nextPunch, P_SOL, reactOf, variant, versSol, type Moves } from '@shared/coups';
-import { applyPunch, auSol, countPunch, pickPunchTarget, pousseAuSol, punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP } from '@shared/punch';
+import { applyPunch, auSol, countPunch, memeNiveau, pickPunchTarget, pousseAuSol, punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP } from '@shared/punch';
 import { applyKick, countKick, KICK_IMPACT, pickKickTarget } from '@shared/kick';
 import { type DuoAnchor } from '@shared/duo';
 import { releaseAll } from '../input';
@@ -25,6 +25,7 @@ import { abri, nowMs, setShake, shake } from './etat';
 import { npcReact } from './emoticones';
 import { promoteFor, specSkip } from './foule';
 import { remotes } from './reseau';
+import { niveauDistant } from './escalade';
 
 // --- Gestes entre personnes : coup de poing, coup de pied et plaquage ---
 // Règle : tout le monde frappe et reçoit de la même façon (moi, les autres joueurs, les promeneurs). Les règles et les effets
@@ -111,7 +112,7 @@ export function recoitAuSol(to: number, dx: number, dy: number, byMe: boolean): 
   const moi = byMe || to === K_ME, v = moi ? 1 : deLoin(to); smack((moi ? 0.7 : 0.4) * v); thud(0.4 * v); if (byMe || to === K_ME) setShake(Math.max(shake, 0.35));
 }
 /** Autre joueur au sol, d'après ses instantanés. */
-const remoteAuSol = (r: { m: number; tilt: number; z: number; fy: number; id: number }) => r.m === 0 && r.tilt > 1 && r.z < 0.2 && r.fy < 0.2 && !remoteShielded(r.id);
+const remoteAuSol = (r: { m: number; tilt: number; z: number; fy: number; bh: number; id: number }) => r.m === 0 && r.tilt > 1 && r.z < 0.2 && niveauDistant(meBody, r) && !remoteShielded(r.id);
 /** Part d'un son de corps qui me parvient (B292) : d'après la distance du corps k à moi, à pied ou au volant. */
 export function deLoin(k: number): number { const s = bodyOf(k).st, f = mode === 'foot' ? walker : cars[driving].s; return porteeCoup(hypot(s.x - f.x, s.y - f.y)); }
 // un geste dont je suis l'un des deux s'entend en entier
@@ -160,10 +161,10 @@ function viser(pick: (h: number, l: readonly { x: number; y: number }[], skip: (
 export function punch(force = -1): void {   // force : variante imposée (tests, test/t44.mjs)
   if (mode !== 'foot' || lulled() || !canPunch(meBody)) return;
   const c = force >= 0 ? force : pickPunch(K_ME), R = PUNCH_REACH + PUNCH_STEP;
-  promoteFor(pickPunchTarget(walker.x, walker.y, walker.h, specPos, specSkip, R));
+  if (meBody.sur <= 0) promoteFor(pickPunchTarget(walker.x, walker.y, walker.h, specPos, specSkip, R));   // la foule est au sol
   const [pi, ri] = viser((h, l, skip) => pickPunchTarget(walker.x, walker.y, h, l, skip, R),
-    i => !shown(i) || !(punchable(peds[i]) || auSol(peds[i])) || peds[i].lull > 0,
-    i => (remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remotes[i].fy > BAL_REACH_Z || remoteShielded(remotes[i].id)) && !remoteAuSol(remotes[i]));
+    i => !shown(i) || !(punchable(peds[i]) || auSol(peds[i])) || !memeNiveau(meBody, peds[i]) || peds[i].lull > 0,
+    i => (remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remotes[i].fy > BAL_REACH_Z || !niveauDistant(meBody, remotes[i]) || remoteShielded(remotes[i].id)) && !remoteAuSol(remotes[i]));
   const dp = pi >= 0 ? hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9, dr = ri >= 0 ? hypot(remotes[ri].x - walker.x, remotes[ri].y - walker.y) : 1e9;
   const tx = dp <= dr ? (pi >= 0 ? pedSt[pi] : null) : remotes[ri];
   if (!tx) { beginPunch(meBody); setAct(K_ME, hitAct(false, c)); whoosh(0.8); if (net.online) sendPunch(-1, c); return; }
@@ -183,10 +184,10 @@ net.onPunch = (from, to, k, dx, dy, c) => {
 // la cible recule de 1,8 m, ou tombe si elle titubait déjà. Mêmes règles pour tous (shared/kick.ts) ; entre joueurs, le serveur vérifie et relaie.
 export function kick(force = -1): void {
   if (!canAct() || !canKick(meBody)) return;
-  promoteFor(pickKickTarget(walker.x, walker.y, walker.h, specPos, specSkip));
+  if (meBody.sur <= 0) promoteFor(pickKickTarget(walker.x, walker.y, walker.h, specPos, specSkip));
   const [pi, ri] = viser((h, l, skip) => pickKickTarget(walker.x, walker.y, h, l, skip),
-    i => !shown(i) || !(punchable(peds[i]) || auSol(peds[i])) || peds[i].lull > 0,
-    i => (remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remotes[i].fy > BAL_REACH_Z || remoteShielded(remotes[i].id)) && !remoteAuSol(remotes[i]));
+    i => !shown(i) || !(punchable(peds[i]) || auSol(peds[i])) || !memeNiveau(meBody, peds[i]) || peds[i].lull > 0,
+    i => (remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remotes[i].fy > BAL_REACH_Z || !niveauDistant(meBody, remotes[i]) || remoteShielded(remotes[i].id)) && !remoteAuSol(remotes[i]));
   const dp = pi >= 0 ? hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9, dr = ri >= 0 ? hypot(remotes[ri].x - walker.x, remotes[ri].y - walker.y) : 1e9;
   whoosh(0.9); const c = force >= 0 ? force : pickKick(K_ME);
   if (pi < 0 && ri < 0) { beginKick(meBody); setAct(K_ME, hitAct(true, c)); if (net.online) sendKick(-1, c); return; }
@@ -208,4 +209,4 @@ net.onKick = (from, to, k, dx, dy, c) => {
 // Mêmes règles pour tous : n'importe quel corps (moi, un promeneur, un autre joueur) peut la faire et la subir. La séquence
 // est écrite dans shared/duo.ts (ancrage, place libre, temps, positions) ; ici, chaque téléphone conduit les corps qu'il simule et pose les autres.
 // Clés des personnes : celles des gestes (K_ME, rang de promeneur), RK(id) pour un autre joueur.
-export interface Duo extends DuoAnchor { from: number; to: number; t0: number; pe: number; npcPe: number; thud: boolean; taps: number; freed: boolean; camOff: boolean }
+export interface Duo extends DuoAnchor { from: number; to: number; t0: number; pe: number; npcPe: number; thud: boolean; taps: number; freed: boolean; camOff: boolean; haut: number }

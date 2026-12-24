@@ -90,6 +90,10 @@ function vers(g: PedGo, s: { x: number; y: number }, w: { x: number; y: number }
 }
 // Chemin du vendeur sorti vers son poste : contourner le camion jusqu'au marchepied, puis entrer droit par la porte arrière.
 const DOOR_X = (T.door0 + T.door1) / 2;
+// Où un suiveur attend son meneur entré dans le camion : à l'est de la porte, hors du chemin de qui sort (T.y1 + 0,7, dans l'axe)
+// (le second suiveur d'un groupe de trois, un pas plus loin)
+const COTE_X = T.x1 + 0.35, COTE_Y = T.y1 + 0.95, COTE = { x: COTE_X, y: COTE_Y };
+const devantPorte = (x: number, y: number) => x > T.door0 - 0.8 && x < COTE_X + 1.5 && y >= T.y1 && y < T.y1 + 2;
 const CEDE = 4;                                        // m de la porte : le vendeur qui revient passe avant qui sort (T202)
 function vendorHome(x: number, y: number, out: { x: number; y: number }): void {
   const front = y > T.y1 - 0.5 && y < T.y1 + 1.6 && x > T.door0 && x < T.door1;  // devant la porte ou dans l'embrasure
@@ -196,6 +200,14 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
   // Les autres promeneurs proches contournent le camion ; un suiveur s'y trouvant en sort aussi
   for (let i = 0; i < Math.min(shown, q.n); i++) {
     const p = peds[i], s = p.st;
+    if (p.lead >= 0 && !go[i] && calmPed(p) && inTruck(peds[p.lead].st.x, peds[p.lead].st.y) && devantPorte(s.x, s.y)) {
+      // B458 : son meneur est dedans et sort par là ; il lui laisse la porte et l'attend à côté, tourné vers elle
+      COTE.x = p.slot > 0 ? COTE_X : COTE_X + 0.8;
+      const g = q.gos[i], ex = COTE.x - s.x, ey = COTE_Y - s.y, e = det.hypot(ex, ey);
+      if (e > 0.25) vers(g, s, COTE, p.speed);
+      else { g.dx = g.dy = g.speed = 0; let a = det.atan2(T.y1 - s.y, DOOR_X - s.x) - s.h; a = det.atan2(det.sin(a), det.cos(a)); s.h += a * Math.min(1, 5 * dt); }
+      go[i] = g; continue;
+    }
     if (i === VENDOR || go[i] || (p.lead >= 0 && !inTruck(s.x, s.y)) || !calmPed(p) || p.wait > 0 || Math.abs(s.x - T.x) > 12 || Math.abs(s.y - T.y) > 12) continue;
     if (!detour(s.x, s.y, p.tx, p.ty, W2, attend)) continue;
     vers(q.gos[i], s, W2, p.speed); go[i] = q.gos[i];

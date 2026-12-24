@@ -23,12 +23,13 @@ import { aloft, driftFlight, endFlight, flightFloor, FLY_NONE, holding, lowBody,
 // lull : secondes de léthargie restantes après un câlin reçu (il reste sur place).
 // roue : une voiture l'a touché au sol (contacts.ts), jusqu'à ce qu'il soit debout.
 // fly : vol au ballon cœur (balloon.ts), la hauteur s'ajoute à z au rendu.
+// sur : hauteur du dessus (scène, toit, bloc) où il tient, hors geste d'escalade (tenue par escalade.ts) ; 0 : au sol, en plein geste ou au ballon.
 // duo : 1 auteur, 2 personne tenue d'un plaquage au sol à deux (duo.ts), conduit par le jeu, 0 sinon ;
 // tk : 1 pendant un plaquage (jusqu'au relevé) ; safe : secondes d'immunité restantes après un plaquage (voir takedown.ts).
-export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number; stag: number; pc: PunchCount; tk: number; duo: number; safe: number; lull: number; lead: number; slot: number; grp: number; pcd: number; tcd: number; kcd: number; lock: number; lg: Lunge; fly: Flight; roue: boolean; av: number }
+export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number; stag: number; pc: PunchCount; tk: number; duo: number; safe: number; lull: number; lead: number; slot: number; grp: number; pcd: number; tcd: number; kcd: number; lock: number; lg: Lunge; fly: Flight; roue: boolean; av: number; sur: number }
 // Pas vers la cible : de (x0, y0) à (x1, y1) en dur s (t : écoulé) ; v : vitesse affichée
 export interface Lunge { x0: number; y0: number; x1: number; y1: number; t: number; dur: number; v: number }
-const actorInit = () => ({ duo: 0, pcd: 0, tcd: 0, kcd: 0, lock: 0, lg: { x0: 0, y0: 0, x1: 0, y1: 0, t: 0, dur: 0, v: 0 }, fly: makeFlight(), roue: false, av: 0 });
+const actorInit = () => ({ duo: 0, pcd: 0, tcd: 0, kcd: 0, lock: 0, lg: { x0: 0, y0: 0, x1: 0, y1: 0, t: 0, dur: 0, v: 0 }, fly: makeFlight(), roue: false, av: 0, sur: 0 });
 
 // Projette un promeneur : vitesse horizontale héritée du choc, petit saut, chute puis quelques secondes au sol.
 export function knockPed(p: Ped, vx: number, vy: number): void {
@@ -67,15 +68,15 @@ export function makePeds(n: number, seed = 77): Ped[] {
 }
 
 // Fait avancer un corps renversé : vol balistique, glissade, temps au sol. Renvoie false quand il peut se relever.
-export function stepKnocked(p: Ped, dt: number): boolean {
+// sol faux (B247) : couché sur un dessus, dont escalade.ts tient les bords ; le décor au sol ne le repousse pas.
+export function stepKnocked(p: Ped, dt: number, sol = true): boolean {
   const s = p.st;
   if (auRepos(p)) { p.amp = 0; p.down -= dt; }                                    // immobile tant que rien ne le touche (gisant.ts)
   else {
     depart(p);
     p.vz -= 16 * dt; p.z += p.vz * dt; s.x += s.vx * dt; s.y += s.vy * dt;
     if (p.z <= 0) { p.z = 0; if (p.vz < -3) p.vz = -p.vz * 0.25; else p.vz = 0; const f = Math.max(0, 1 - 6 * dt); s.vx *= f; s.vy *= f; }
-    collideStatics(s);                                                              // glisse au sol sans traverser le décor
-    bornerCorps(s, 1);
+    if (sol) { collideStatics(s); bornerCorps(s, 1); }                              // glisse au sol sans traverser le décor
     s.h = p.spin; p.tilt = Math.min(Math.PI / 2, p.tilt + TILT_CHUTE * dt); p.amp = 0;
     if (p.z === 0 && (p.tk || p.roue || det.hypot(s.vx, s.vy) < 0.3)) p.down -= dt;   // plaqué, ou emporté par une voiture : le temps court même en glissant
   }

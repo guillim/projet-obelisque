@@ -11,6 +11,7 @@ vi.mock('../src/jeu/voiture', () => ({ driving: 0, mode: 'foot', myState: () => 
 vi.mock('../src/jeu/coups', () => ({ bodyOf: (k: number) => (k >= 0 ? M.peds[k] : M.meBody), K_ME: -2, keyOfHug: (id: number) => (id <= -1000 ? -1000 - id : -2), NOBODY: -9 }));
 vi.mock('../src/jeu/plaquage', () => ({ canAct: () => true, knockKey: rien }));
 vi.mock('../src/jeu/pnj', () => ({ NPC_BLEND: 0.3 }));
+vi.mock('../src/jeu/escalade', () => ({ garde: rien, niveauDistant: () => true, pasDe: () => undefined }));
 vi.mock('../src/jeu/emoticones', () => ({ npcReact: rien }));
 vi.mock('../src/jeu/reseau', () => ({ remotes: [] }));
 vi.mock('../src/jeu/foule', () => ({ promote: () => -1 }));

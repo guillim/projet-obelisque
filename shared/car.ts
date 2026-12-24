@@ -55,10 +55,14 @@ export interface CarState {
   hit: number;                       // intensité du dernier choc (0 si aucun ce pas)
   fin?: boolean;                     // moto : étroite, d'où des cercles de collision plus petits (rayonV, ecartV)
   ax?: number; ay?: number;          // position avant le dernier stepCar : chemin essayé contre le mobilier (carVsProps)
+  z?: number;                        // hauteur dans le looping, tenue par le jeu (pas de simulation) : enHauteur
 }
 
 export interface CarInput { steer: number; throttle: number; brake: number; handbrake: boolean }
 
+/** Hauteur (m) au-delà de laquelle une voiture (dans le looping) passe au-dessus des personnes et des autres voitures. */
+export const HAUT_AUTO = 1.2;
+export const enHauteur = (k: { z?: number }): boolean => k.z !== undefined && k.z > HAUT_AUTO;
 export function makeCar(x: number, y: number, h: number, fin = false): CarState {
   return { x, y, h, vx: 0, vy: 0, steer: 0, slip: 0, vf: 0, hit: 0, fin };
 }

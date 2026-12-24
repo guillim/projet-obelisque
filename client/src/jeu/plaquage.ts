@@ -3,19 +3,19 @@ import { hypot } from '@shared/maths';
 import { acts, bodyOf, type Duo, flashHit, hitAct, hugLulled, hugOfKey, impacts, K_ME, kickBy, NOBODY, pedAct, provoked, reactAct, receivePunch, remoteShielded, safeUntil, setAct, strike, deLoin, sonDe } from './coups';
 import { dansAire, margeAire } from '@shared/zones';
 import * as THREE from 'three';
-import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, ecartV, rayonV } from '@shared/car';
+import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, ecartV, enHauteur, rayonV } from '@shared/car';
 import { sightBlocked } from '@shared/walker';
-import { knockPed } from '@shared/peds';
+import { knockPed, type Ped } from '@shared/peds';
 import { canKick, canPunch, canTake, stopActing } from '@shared/actor';
 import { A_HUG, A_KICK, A_PUNCH, A_TAKE, mindFired, onTaken } from '@shared/npc';
 import { befriend, friendOf, unfriend } from '@shared/friend';
-import { aloft, flying } from '@shared/balloon';
+import { aloft, BAL_REACH_Z, flying } from '@shared/balloon';
 import { EV_TAKEN } from '@shared/emote';
 import { staticGap, STATICS } from '@shared/world';
 import { VENDOR } from '@shared/crepes';
 import { npcCanTake } from '@shared/cibles';
 import { ACT_TAKE, ACT_TAKEN, ACT_DUO_A, ACT_DUO_B, type Pose } from '../people';
-import { punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP } from '@shared/punch';
+import { MEME_H, memeNiveau, punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP } from '@shared/punch';
 import { KICK_IMPACT, KICK_REACH, KICK_STEP } from '@shared/kick';
 import { endTake, pickTakeTarget, takeable, TAKE_CD, TAKE_GRAB, TAKE_IMMUNE, TAKE_RISE, TAKE_SAFE_NET } from '@shared/takedown';
 import { chokeOpen, DUO_CTRL, DUO_FREE, DUO_MAX_MS, DUO_SEQ, DUO_SOL, DUO_TURN, takeAnchor, duoAtkPos, duoAtkRoot, duoEndAt, duoFreeAt, duoTapAt, duoTgtPos, duoTgtRoot, duoTime, npcChoke, PK, propDiscs, type Disc, type DuoAnchor } from '@shared/duo';
@@ -29,6 +29,7 @@ import { NPC_BLEND } from './pnj';
 import { abri, nowMs, setShake, lerpAngle, shake, footYaw } from './etat';
 import { npcReact } from './emoticones';
 import { remotes } from './reseau';
+import { garde, placeHaut } from './escalade';
 import { specSkip, promote } from './foule';
 
 export const duos: Duo[] = [];
@@ -40,12 +41,12 @@ export const busy = () => meBody.lock > 0 || meBody.duo > 0;   // bloqué pendan
 const duoDiscs: Disc[] = [];
 const duoRng = { r: 777 };
 // Ancrage de la prise : dans l'axe de l'attaque s'il y a la place d'aller au sol (décor, mobilier debout, voitures, bord de carte), sinon en tournant autour de la cible
-function duoAnchor(sx: number, sy: number, tx: number, ty: number, th: number): DuoAnchor | null {
-  return takeAnchor(sx, sy, tx, ty, th, allCarStates, propDiscs(world.props, duoDiscs));   // camion à crêpes : refusé (shared/duo.ts)
+function duoAnchor(sx: number, sy: number, tx: number, ty: number, th: number, haut = 0): DuoAnchor | null {
+  return takeAnchor(sx, sy, tx, ty, th, allCarStates, propDiscs(world.props, duoDiscs), haut > 0 ? placeHaut(haut) : undefined);   // camion à crêpes : refusé (shared/duo.ts)
 }
 // Départ, pour tous les corps : la cible et l'auteur cessent tout geste ; réactions (amis, riposte, groupe, émoji) comme pour un coup
 function duoBegin(from: number, to: number, a: DuoAnchor, t0 = nowMs): Duo {
-  const d: Duo = { ...a, from, to, t0, pe: -1, npcPe: -1, thud: false, taps: 0, freed: false, camOff: false };
+  const d: Duo = { ...a, from, to, t0, pe: -1, npcPe: -1, thud: false, taps: 0, freed: false, camOff: false, haut: isLocalKey(from) ? bodyOf(from).sur : 0 };
   duos.push(d);
   for (const k of [from, to]) {
     if (!isLocalKey(k)) continue;
@@ -86,6 +87,7 @@ export function knockKey(k: number, vx: number, vy: number): void { if (k === K_
 const duoPts: [number, number][] = [[0, 0], [0, 0], [0, 0], [0, 0]];
 function duoCarHit(d: Duo, el: number): boolean {
   const [ax, ay] = duoAtkPos(d, el), [bx, by] = duoTgtPos(d, el);
+  if (d.haut > 0) return false;                                                   // sur la scène ou le cube : aucune voiture n'y monte
   duoPts[0] = [ax, ay]; duoPts[1] = [bx, by]; duoPts[2] = [bx + d.c * 0.6, by + d.s * 0.6]; duoPts[3] = [bx - d.c * 0.6, by - d.s * 0.6];
   for (const a of ai) {
     if (a.v < 2.5 || Math.abs(a.st.x - bx) > 9 || Math.abs(a.st.y - by) > 9) continue;
@@ -102,10 +104,10 @@ function shoveFrom(s: { x: number; y: number }, px: number, py: number, r: numbe
   const dx = s.x - px, dy = s.y - py, d = hypot(dx, dy); if (d < r && d > 1e-3) { s.x = px + dx / d * r; s.y = py + dy / d * r; }
 }
 function duoShove(d: Duo, el: number): void {
-  const [ax, ay] = duoAtkPos(d, el), [bx, by] = duoTgtPos(d, el), lying = el > DUO_SOL - 0.3;
-  const push = (s: { x: number; y: number }) => { shoveFrom(s, ax, ay, 0.75); if (lying) for (const u of [-0.6, 0, 0.6]) shoveFrom(s, bx + d.c * u, by + d.s * u, 0.6); else shoveFrom(s, bx, by, 0.75); };
-  for (let i = 0; i < pedVus; i++) { const p = peds[i]; if (p.duo || p.down > 0 || aloft(p.fly)) continue; push(p.st); }
-  if (mode === 'foot' && !meBody.duo && meBody.down <= 0 && !aloft(meBody.fly)) push(walker);
+  const [ax, ay] = duoAtkPos(d, el), [bx, by] = duoTgtPos(d, el), lying = el > DUO_SOL - 0.3, tenu = isLocalKey(d.to) ? bodyOf(d.to) : null;
+  const push = (b: Ped) => { const s = b.st, x0 = s.x, y0 = s.y; if (Math.abs(b.fly.alt - d.haut) > (d.haut > 0 || b.sur > 0 ? MEME_H : BAL_REACH_Z)) return; shoveFrom(s, ax, ay, 0.75); if (d.haut > 0 && b === tenu) { /* relâché là-haut, il se relève où il est : il ne se pousse pas de sa propre place */ } else if (lying) for (const u of [-0.6, 0, 0.6]) shoveFrom(s, bx + d.c * u, by + d.s * u, 0.6); else shoveFrom(s, bx, by, 0.75); garde(b, x0, y0); };
+  for (let i = 0; i < pedVus; i++) { const p = peds[i]; if (p.duo || p.down > 0) continue; push(p); }
+  if (mode === 'foot' && !meBody.duo && meBody.down <= 0) push(meBody);
 }
 export function stepDuos(): void {
   for (let j = duos.length - 1; j >= 0; j--) {
@@ -125,7 +127,7 @@ export function stepDuos(): void {
     const near = Math.max(0, 1 - hypot(d.ox - walker.x, d.oy - walker.y) / 25);
     if (!d.thud && el >= DUO_SOL - 0.1) { d.thud = true; thud(0.7 * near); tumble(0.6 * near, 0); if (d.to === K_ME || d.from === K_ME) setShake(Math.max(shake, 0.5)); }
     if (d.pe >= 0 && d.taps < DUO_SEQ.taps.length && ct >= DUO_SEQ.taps[d.taps] * PK && ct < DUO_SEQ.lache * PK) {   // abandon : la main libre frappe le sol (claque, petite bouffée)
-      d.taps++; slap((0.75 + 0.12 * d.taps) * near); const [tx, ty] = duoTapAt(d); fx.puff(tx, ty, nowMs);
+      d.taps++; slap((0.75 + 0.12 * d.taps) * near); const [tx, ty] = duoTapAt(d); if (d.haut <= 0) fx.puff(tx, ty, nowMs);   // la poussière est au sol
     }
     duoShove(d, el);
     if (!d.freed && el >= duoFreeAt(d.pe)) duoFreeTarget(d);
@@ -153,7 +155,7 @@ function duoCamSet(on: boolean): void { if (on === duoCam.on) return; duoCam.k0 
 function duoCamFree(x0: number, y0: number, x1: number, y1: number): boolean {
   if (!dansAire(x1, y1, 0.5) || sightBlocked(x0, y0, x1, y1)) return false;
   const dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy || 1e-9;
-  for (const c of allCarStates) { if (Math.abs(c.x - x0) > 9 || Math.abs(c.y - y0) > 9) continue; const ch = Math.cos(c.h), sh = Math.sin(c.h);
+  for (const c of allCarStates) { if (Math.abs(c.x - x0) > 9 || Math.abs(c.y - y0) > 9 || enHauteur(c)) continue; const ch = Math.cos(c.h), sh = Math.sin(c.h);
     for (const o of [ecartV(c), 0, -ecartV(c)]) { const px = c.x + ch * o, py = c.y + sh * o, k = Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / l2)); if (hypot(x0 + dx * k - px, y0 + dy * k - py) < rayonV(c) + 0.3) return false; } }
   return true;
 }
@@ -162,7 +164,7 @@ export function solidClear(x: number, y: number): number {
   let m = margeAire(x, y);
   for (const sh of STATICS) m = Math.min(m, staticGap(sh, x, y));
   for (const q of world.props) if (!q.down) m = Math.min(m, hypot(x - q.x, y - q.y) - q.r);
-  for (const c of allCarStates) { const ch = Math.cos(c.h), sh = Math.sin(c.h); for (const o of [ecartV(c), 0, -ecartV(c)]) m = Math.min(m, hypot(x - c.x - ch * o, y - c.y - sh * o) - rayonV(c)); }
+  for (const c of allCarStates) { if (enHauteur(c)) continue; const ch = Math.cos(c.h), sh = Math.sin(c.h); for (const o of [ecartV(c), 0, -ecartV(c)]) m = Math.min(m, hypot(x - c.x - ch * o, y - c.y - sh * o) - rayonV(c)); }
   return m;
 }
 function duoCamOk(ex: number, ey: number, targets: readonly (readonly [number, number])[], others: readonly (readonly [number, number])[]): boolean {
@@ -222,20 +224,26 @@ export const chokeMine = () => { const d = duoOf(K_ME); return !!d && d.from ===
 export function npcDuo(k: number, to: number): boolean {
   const a = bodyOf(k), b = bodyOf(to);
   if (!npcCanTake(a, b, hugLulled(to)) || (to === K_ME && mode !== 'foot')) return false;   // shared/cibles.ts
-  const an = duoAnchor(a.st.x, a.st.y, b.st.x, b.st.y, b.st.h); if (!an) { a.tcd = 1; return false; }
+  const an = duoAnchor(a.st.x, a.st.y, b.st.x, b.st.y, b.st.h, a.sur); if (!an) { a.tcd = 1; return false; }
   duoBegin(k, to, an); whoosh(0.5 * sonDe(k, to)); return true;
 }
 // Cible valable devant moi : promeneur ou joueur à pied debout, non protégé ; la plus proche
 export function findTake(): { ped: number; rid: number; x: number; y: number } | null {
-  const si = pickTakeTarget(walker.x, walker.y, walker.h, specPos, specSkip);
-  const pi = pickTakeTarget(walker.x, walker.y, walker.h, pedSt, i => !shown(i) || !takeable(peds[i]) || peds[i].lull > 0 || flying(peds[i].fly));
+  const si = meBody.sur > 0 ? -1 : pickTakeTarget(walker.x, walker.y, walker.h, specPos, specSkip);   // la foule est au sol
+  const pi = pickTakeTarget(walker.x, walker.y, walker.h, pedSt, i => !shown(i) || !takeable(peds[i]) || !memeNiveau(meBody, peds[i]) || peds[i].lull > 0 || flying(peds[i].fly));
   // un spectateur du concert plus proche que tout autre : il sortira de la foule au moment du geste (ped = -2 - rang du spectateur)
   if (si >= 0) { const ds = hypot(specPos[si].x - walker.x, specPos[si].y - walker.y);
     if (ds < (pi >= 0 ? hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9)) return { ped: -2 - si, rid: 0, x: specPos[si].x, y: specPos[si].y }; }
-  const ri = pickTakeTarget(walker.x, walker.y, walker.h, remotes, i => remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remotes[i].fy > 0.05 || remoteShielded(remotes[i].id));
+  // entre joueurs, seulement au sol : le message ne dit pas la hauteur de la prise (B492)
+  const ri = meBody.sur > 0 ? -1 : pickTakeTarget(walker.x, walker.y, walker.h, remotes, i => remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remotes[i].fy > 0.05 || remoteShielded(remotes[i].id));
   const dp = pi >= 0 ? hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9, dr = ri >= 0 ? hypot(remotes[ri].x - walker.x, remotes[ri].y - walker.y) : 1e9;
   if (pi < 0 && ri < 0) return null;
   return dp <= dr ? { ped: pi, rid: 0, x: pedSt[pi].x, y: pedSt[pi].y } : { ped: -1, rid: remotes[ri].id, x: remotes[ri].x, y: remotes[ri].y };
+}
+/** Le bouton PLAQUER : quelqu'un à portée, et la place de l'allonger (la règle de duoAnchor, celle de npcDuo pour un promeneur). */
+export function peutPlaquer(): boolean {
+  if (!upright() || flying(meBody.fly)) return false;
+  const t = findTake(); return t !== null && duoAnchor(walker.x, walker.y, t.x, t.y, 0, meBody.sur) !== null;
 }
 export const upright = () => mode === 'foot' && meBody.down <= 0 && meBody.stag <= 0 && meBody.tk === 0 && !busy(), canAct = () => upright() && !lulled();
 export function takedown(): void {
@@ -246,7 +254,7 @@ export function takedown(): void {
   if (t.ped <= -2) { t.ped = promote(-2 - t.ped); if (t.ped < 0) return; }
   const to = t.ped >= 0 ? t.ped : RK(t.rid);
   const th = isLocalKey(to) ? bodyOf(to).st.h : remotes.find(r => r.id === t.rid)?.h ?? 0;
-  const an = duoAnchor(walker.x, walker.y, t.x, t.y, th);
+  const an = duoAnchor(walker.x, walker.y, t.x, t.y, th, meBody.sur);
   if (!an) { meBody.tcd = 0.4; whoosh(0.3); return; }                             // pas la place d'aller au sol : refus bref
   whoosh(0.5);
   duoBegin(K_ME, to, an);
@@ -312,7 +320,7 @@ net.onGuard = (from, i, to, k, c, r, dx, dy, x, y, h) => {
 // Tests : le promeneur i frappe (poing, pied) ou plaque le joueur, exactement comme le joueur le fait (mêmes fonctions, mêmes effets)
 export function pedDo(i: number, kind: 'punch' | 'take' | 'kick', c = -1): boolean {
   const b = peds[i];
-  if (net.online || !shown(i) || !punchable(b) || hugLulled(i)) return false;
+  if (net.online || !shown(i) || !punchable(b) || !memeNiveau(meBody, b) || hugLulled(i)) return false;
   const d = hypot(walker.x - b.st.x, walker.y - b.st.y);
   if (kind === 'punch') { if (d > PUNCH_REACH + PUNCH_STEP || !canPunch(b)) return false; strike(i, K_ME, c); return true; }
   if (kind === 'kick') { if (d > KICK_REACH + KICK_STEP || !canKick(b)) return false; kickBy(i, K_ME, c); return true; }
