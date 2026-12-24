@@ -7,7 +7,8 @@ const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ wi
   { get: (o, k: string) => o[k] ?? (() => undefined), set: () => true });
 (globalThis as unknown as Record<string, unknown>).document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: ctx2d, addEventListener() {} }) };
 
-import { beltAt, buildFleet, buildModel, CAR_MODELS, makeBody } from '../src/cars';
+import { beltAt, buildFleet, buildModel, CAR_MODELS, makeBody, moyeu, RESTE } from '../src/cars';
+import { visible } from '../../shared/dommages';
 import { buildF1 } from '../src/cars-f1';
 import { allure, allureJoueur, lireAllure, PEAUX, PIECE_CONDUCTEUR, PROFILS_ALLURE, sommetConducteur, TEINTES_CHEVEUX, FIXE, HAUT } from '../src/cars-conducteur';
 import { PLAYER_COLORS } from '../../shared/proto';
@@ -89,5 +90,32 @@ describe('B321 — le conducteur a les cheveux et la peau de son profil ; le pil
     // même règle que les garnitures : replié sans conducteur ou dans une épave, casque à sa couleur, combinaison à celle du joueur
     const qui = allure({ haut: 2, cheveux: 0, peau: 0, longs: false, courtes: false });
     expect(sommetConducteur(FIXE, 0, false)).toBeNull(); expect(sommetConducteur(FIXE, qui, true)).toBeNull(); expect(sommetConducteur(FIXE, qui, false)).toBe(-1); expect(sommetConducteur(HAUT, qui, false)).toBe(PLAYER_COLORS[2]);
+  });
+});
+
+describe('B314 — une roue perdue laisse son frein et son moyeu, pas une roue minuscule', () => {
+  const marque = Math.round(RESTE * 255) / 255;
+  for (const k of [0, 1]) for (const cle of ['wheel', 'wheelHD'] as const) it(`modèle ${k}, ${cle} : ce qui reste tient dans le disque de frein, pneu et jante partent`, () => {
+    const g = G[k][cle], P = g.attributes.position, R = g.attributes.rm, s = CAR_MODELS[k], disque = s.wr * moyeu(k);
+    const reste: number[] = [], part: number[] = [], etrier: number[] = [];
+    for (let i = 0; i < P.count; i++) { const z = R.getZ(i), r = Math.hypot(P.getX(i), P.getY(i)); (z < 0.5 ? etrier : Math.abs(z - marque) < 0.01 ? reste : part).push(r); expect(z < 0.01 || Math.abs(z - marque) < 0.01 || z > 0.99).toBe(true); }
+    // le disque va jusqu'à son rayon et pas au-delà ; le moyeu est au centre ; l'étrier tient dans le disque
+    expect(Math.max(...reste)).toBeCloseTo(disque, 3); expect(Math.min(...reste)).toBeLessThan(0.02); expect(reste.length).toBeGreaterThan(40);
+    expect(Math.max(...etrier)).toBeLessThan(disque); expect(etrier.length).toBeGreaterThan(0);
+    // le pneu (rayon de la roue) et la jante partent ; le disque est bien plus petit que la roue et plus gros qu'un simple axe
+    expect(Math.max(...part)).toBeCloseTo(s.wr, 2); expect(moyeu(k)).toBeGreaterThan(0.5); expect(moyeu(k)).toBeLessThan(0.7);
+  });
+  it('flotte réelle : la roue perdue garde sa taille, marquée 3, son axe à la hauteur du disque ; le shader replie le reste', () => {
+    const scene = new THREE.Scene(), flotte = buildFleet(scene, [0, 1, 0, 1], [0xffffff, 0xffffff, 0xffffff, 0xffffff], 2, 2), s = CAR_MODELS[0];
+    const cam = new THREE.PerspectiveCamera(55, 844 / 390, 0.3, 900); cam.position.set(0, 0.8, 0); cam.lookAt(1, 0.8, 0); cam.updateMatrixWorld(true);
+    const roues = (scene.children as THREE.InstancedMesh[]).find(o => o.isInstancedMesh && (o.material as THREE.Material).name === 't47-roues')!, m4 = new THREE.Matrix4();
+    const image = () => { [[8, 0], [-300, 0], [-300, 0], [-300, 0]].forEach(([x, y], i) => flotte.set(i, x, y, 0, 0)); scene.onBeforeRender(null as never, scene, cam, null as never, null as never, null as never); };
+    const lire = () => [0, 1, 2, 3].map(w => { roues.getMatrixAt(w, m4); const e = m4.elements; return { ech: Math.hypot(e[0], e[1], e[2]), y: e[13], marque: Math.abs((roues.geometry.attributes.aTour as THREE.InstancedBufferAttribute).getY(w)) }; });
+    image(); const sol = lire()[3].y - s.wr;
+    flotte.boum(0, null, 2); flotte.degats(0, visible(0, true), 2); image();
+    const r = lire(); expect(r.map(q => q.marque)).toEqual([2, 2, 2, 3]); expect(r.map(q => +q.ech.toFixed(4))).toEqual([1, 1, 1, 1]); expect(r[3].y - sol).toBeCloseTo(s.wr * moyeu(0), 3);
+    const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    (roues.material as THREE.Material).onBeforeCompile(sh as never, null as never);
+    expect(sh.vertexShader).toContain('if ( abs( aTour.y ) > 2.5 && rm.z > 0.9 ) transformed = vec3( 0.0 );'); expect(sh.vertexShader).toContain('aTour.x * step( 0.5, rm.z )');
   });
 });

@@ -612,8 +612,8 @@ function parSommet<M extends THREE.MeshStandardMaterial>(m: M, tourne: boolean):
   m.onBeforeCompile = sh => {
     sh.vertexShader = 'attribute vec3 rm;\nvarying vec2 vRM;\n' + (tourne ? 'attribute vec3 aTour;\n' : '') + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vRM = rm.xy;' + (tourne ? `\n if ( abs( aTour.y ) > 1.5 ) { vColor.rgb = vColor.rgb * 0.3 + 0.012; vRM = vec2( 0.9, 0.0 ); }` : ''));
     if (tourne) sh.vertexShader = sh.vertexShader
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float tA = aTour.x * rm.z, tC = cos( tA ), tS = sin( tA ); mat2 tM = mat2( tC, tS, - tS, tC ); objectNormal.xy = tM * objectNormal.xy;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.xy = tM * transformed.xy;\n // pneu à plat (aTour.z : hauteur de jante qui reste, 0 pour un pneu gonflé) : la gomme s\'écrase sous la roue et déborde\n if ( aTour.z > 0.0 && transformed.y < - aTour.z ) { transformed.z += sign( transformed.z ) * ( - aTour.z - transformed.y ) * 0.55; transformed.y = - aTour.z; }\n if ( rm.z < 0.5 && position.x * aTour.y > 0.0 ) transformed = vec3( 0.0 );');
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float tA = aTour.x * step( 0.5, rm.z ), tC = cos( tA ), tS = sin( tA ); mat2 tM = mat2( tC, tS, - tS, tC ); objectNormal.xy = tM * objectNormal.xy;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.xy = tM * transformed.xy;\n // pneu à plat (aTour.z : hauteur de jante qui reste, 0 pour un pneu gonflé) : la gomme s\'écrase sous la roue et déborde\n if ( aTour.z > 0.0 && transformed.y < - aTour.z ) { transformed.z += sign( transformed.z ) * ( - aTour.z - transformed.y ) * 0.55; transformed.y = - aTour.z; }\n if ( rm.z < 0.5 && position.x * aTour.y > 0.0 ) transformed = vec3( 0.0 );\n if ( abs( aTour.y ) > 2.5 && rm.z > 0.9 ) transformed = vec3( 0.0 );');
     sh.fragmentShader = 'varying vec2 vRM;\n' + sh.fragmentShader
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = vRM.x;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = vRM.y;')
@@ -685,7 +685,12 @@ const PLAT = 0.075;                                 // m : un pneu à plat s'aff
 // sellerie, feux et roues couverts de suie, et la tôle rougeoie près de ses deux foyers (moteur, habitacle ; pas de lumière ajoutée).
 // Roue perdue : aux niveaux d'un seul tenant ses sommets sont repliés ; au niveau proche elle est réduite à son moyeu, sur lequel le
 // coin de la caisse repose.
-export const MOYEU = 0.56;                          // rayon du moyeu, en part du rayon de la roue
+// Moyeu d'une roue perdue (T177, B314) : la roue garde son disque de frein, son étrier, son moyeu et ses goujons, à leur taille,
+// et replie pneu, jante et rayons (c'était toute la roue rapetissée : une roue minuscule vue de près). Le coin de la caisse repose
+// sur le disque. JANTE : rayon de la jante en part du rayon de la roue, par modèle ; DISQUE : rayon du disque en part de la jante ;
+// RESTE : marque `rm.z` des sommets qui restent (ils tournent comme la roue ; 0 : étrier, fixe ; 1 : tout ce qui part avec la roue).
+export const JANTE = [0.74, 0.66], DISQUE = 0.87, RESTE = 0.75;
+export const moyeu = (model: number): number => (JANTE[model] ?? JANTE[1]) * DISQUE;
 export const etatEpave = (suie: number, roue: number, qui = 0) => (suie > 1 ? 1 : 0) + 2 * (roue + 1) + 16 * (suie > 1 ? 0 : qui);
 const SUIE = '0.08', LUEUR = 0.3;
 const FEU = { value: 0 };                           // s : horloge du rougeoiement, commune à tous les matériaux
@@ -898,7 +903,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       const gFR = gc[0], gFL = gc[1], gRR = gc[2], gRL = gc[3];
       // pneus à plat : la caisse penche vers eux
       // roue perdue (B140) : ce coin descend jusqu'à reposer sur le moyeu
-      const bas = (w: number) => (c.roue === w ? sp.wr * (1 - MOYEU) : c.plat[w] ? PLAT : 0), sFR = bas(0), sFL = bas(1), sRR = bas(2), sRL = bas(3);
+      const bas = (w: number) => (c.roue === w ? sp.wr * (1 - moyeu(models[i])) : c.plat[w] ? PLAT : 0), sFR = bas(0), sFL = bas(1), sRR = bas(2), sRL = bas(3);
       const gp = ((gFR + gFL) - (gRR + gRL)) / 2 / (sp.axF - sp.axR) - ((sFR + sFL) - (sRR + sRL)) / 2 / (sp.axF - sp.axR), gr = ((gFL + gRL) - (gFR + gRR) - (sFL + sRL) + (sFR + sRR)) / 4 / w;
       p.set(c.x, (gFR + gFL + gRR + gRL) / 4, -c.y); q.setFromAxisAngle(up, c.h); base.compose(p, q, one); solM.copy(base);   // solM : au sol, pour les ombres
       const boucle = c.oz !== 0 || c.op !== 0;   // dans le looping : hauteur, cabré, lacet dans le plan de la piste
@@ -923,11 +928,11 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
         for (let w = 0; w < 4; w += deux ? 2 : 1) {
           const fr = w < 2, right = w % 2 === 0, sgn = right ? 1 : -1;
           const partie = c.roue === w, pl = c.plat[w] && !partie, tordue = fr && (right ? c.fauss < 0 : c.fauss > 0);   // roue de la direction faussée : ouverte et penchée
-          p.set(fr ? sp.axF : sp.axR, partie ? sp.wr * MOYEU : sp.wr - (pl ? PLAT : 0), sgn * sp.wz);
-          q.setFromEuler(e.set(tordue ? 0.13 : pl ? -0.05 : 0, (fr ? c.steer : 0) + (right ? 0 : Math.PI) + (tordue ? sgn * -0.2 : 0), 0, 'YXZ')); tmp.compose(p, q, partie ? sz.set(MOYEU, MOYEU, 0.4) : one);   // roue partie : il reste le moyeu, posé au sol
-          // rotation de la roue dans le shader (étrier fixe) ; |aTour.y| = 2 : roue calcinée
+          p.set(fr ? sp.axF : sp.axR, partie ? sp.wr * moyeu(models[i]) : sp.wr - (pl ? PLAT : 0), sgn * sp.wz);
+          q.setFromEuler(e.set(tordue ? 0.13 : pl ? -0.05 : 0, (fr ? c.steer : 0) + (right ? 0 : Math.PI) + (tordue ? sgn * -0.2 : 0), 0, 'YXZ')); tmp.compose(p, q, one);   // roue partie : son axe descend à la hauteur du disque de frein, posé au sol
+          // rotation de la roue dans le shader (étrier fixe) ; |aTour.y| = 2 : roue calcinée, 3 : roue partie, il n'en reste que le frein et le moyeu
           const im = hd ? mm.wheelHD : mm.wheel, kw = im.count++;
-          (hd ? mm.tour : mm.tourN).setXYZ(kw, partie ? 0 : (right ? 1 : -1) * (c.spin + (fr ? 0 : c.spinAr)), c.suie > 1 ? sgn * 2 : sgn, pl ? sp.wr - PLAT : 0); im.setMatrixAt(kw, tmp.premultiply(deux ? m4 : base));
+          (hd ? mm.tour : mm.tourN).setXYZ(kw, partie ? 0 : (right ? 1 : -1) * (c.spin + (fr ? 0 : c.spinAr)), partie ? sgn * 3 : c.suie > 1 ? sgn * 2 : sgn, pl ? sp.wr - PLAT : 0); im.setMatrixAt(kw, tmp.premultiply(deux ? m4 : base));
         }
       } else { const im = mm[maillageLoin(c.hid, !!mm.coque, c.lod)] as THREE.InstancedMesh, k = im.count++; im.setMatrixAt(k, m4); im.setColorAt(k, col); marque(im, k, c.casse); }
       if (sp.wz === 0 && c.qui > 0) { pilote.setMatrixAt(0, m4); pilote.count = 1; pilote.instanceMatrix.needsUpdate = true; }
