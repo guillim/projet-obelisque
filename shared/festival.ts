@@ -31,8 +31,10 @@ export const FLEUR: Piece[] = FLEURS.map(([x, y, s], i) => ({ nom: `fleur${i}`, 
 // Cabine du duo Draft Punkash (groupe inventé), contre la clôture du chantier au sud-est de l'obélisque, face à la demi-place ;
 // et quatre panneaux lumineux qui l'annoncent (« Draft Punkash à la Trash Fence le 19 août »), tournés vers l'obélisque.
 export const CABINE_DJ: Piece = { nom: 'cabine-dj', x: 19.5, y: -52, h: 0, z: 4.8, cercles: [[0, 1.2, 1.9], [0, -1.2, 1.9]] };
-export const PANNEAUX: Piece[] = ([[52, -56, 2.32], [24, -36, 2.16], [-16, -12, 0.64], [20, 52, -1.94]] as const)
-  .map(([x, y, h], i) => ({ nom: `panneau${i}`, x, y, h, z: 3.8, cercles: [[0, 0, 0.35]] as [number, number, number][] }));
+// Les panneaux sont accrochés en bannière au fût d'un candélabre de bord (EDGE_LAMPS, déjà solide), entre 3,0 et 4,1 m : aucun
+// cercle à eux, donc aucune place de la foule d'ambiance réservée en plus (B232) et rien ne change de jour.
+export const PANNEAUX: Piece[] = ([[56.51, -51.49], [14.82, -39.66], [-13.77, -15.36], [14.81, 51.46]] as const)
+  .map(([x, y], i) => ({ nom: `panneau${i}`, x, y, h: det.atan2(-y, -x), z: 0, cercles: [] as [number, number, number][] }));
 
 // Allumeurs de réverbères (groupe inventé) : à la première nuit, une procession part du pied des cabines du passage, porte des
 // palanches chargées de lanternes et allume au passage les lampes de son chemin (le meneur, à la perche) ; puis elle va et vient

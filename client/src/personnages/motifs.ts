@@ -13,6 +13,7 @@
 // au loin ils ne scintillent pas, ils deviennent M. La tenue du joueur (7) n'est pas tenue à cette règle : un joueur n'a ni corps
 // de foule ni silhouette, et la couleur de son buste est sa couleur de joueur telle quelle.
 import * as THREE from 'three';
+import { FESTIVAL } from './tenues';
 
 export const MOTIF_JOUEUR = 7;
 /** Part de chaque motif parmi les passants et les foules (pour mille), dans l'ordre des codes 0 à 6. */
@@ -168,7 +169,9 @@ export const grainePromeneur = (i: number): number => melange(Math.imul(i + 1, 0
 const mk = (h: number, v: number): number => melange(h ^ Math.round(v * 65535));
 export const graineTenue = (t: ArrayLike<number>, o: number): number => mk(mk(mk(mk(mk(0x2545f491, t[o]), t[o + 1]), t[o + 2]), t[o + 10]), t[o + 11]);
 /** Code du motif pour une graine : motif tiré selon PARTS, seconde couleur dans la partie décimale. */
-export function motifDe(g: number): number {
-  let u = g % 1000, k = 0; while (k < PARTS.length - 1 && u >= PARTS[k]) u -= PARTS[k++];
+/** La nuit du festival (T64c) : moins d'unis, plus de raies, de manches contrastées et de bandes (mêmes motifs, même nuanceur). */
+export const PARTS_FESTIVAL = [150, 200, 160, 80, 170, 110, 130];
+export function motifDe(g: number, parts: readonly number[] = FESTIVAL.on ? PARTS_FESTIVAL : PARTS): number {
+  let u = g % 1000, k = 0; while (k < parts.length - 1 && u >= parts[k]) u -= parts[k++];
   return k + ((g >>> 10) % 997) / 997 * 0.98;
 }

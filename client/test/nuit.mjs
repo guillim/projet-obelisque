@@ -80,7 +80,7 @@ check('aucun programme nouveau au passage (mêmes réglages que des matières pr
 check('nouvelles textures : le ciel de nuit et son reflet dans la Seine, rien d\'autre', s.textures - avant.textures <= 2, `${avant.textures} → ${s.textures}`);
 check('ciel, lasers, flaques et lanternes allumés ; ciel du jour et halo du soleil cachés', ['nuit-ciel+', 'nuit-lasers+', 'nuit-flaques+', 'nuit-lanternes+'].every(n => s.objetsNuit.includes(n)) && !s.voute && !s.halo, s.objetsNuit);
 check('festival (T64c) : voitures d\'art, lumières, bras, feu et vélos, manège', ['festival-corps+', 'festival-lumieres+', 'festival-tentacules+', 'festival-feux+', 'festival-manege+'].every(n => s.objetsNuit.includes(n)), s.objetsNuit);
-check('festival : pièces solides de nuit', s.solides === 33, String(s.solides));
+check('festival : pièces solides de nuit', s.solides === 29, String(s.solides));
 // Solide : posé dans la pieuvre, le joueur en est repoussé ; le manège tourne et les tentacules ondulent
 const solide = await p.evaluate(() => { const g = window.__game, x = 36, y = -80.5; g.setWalker({ x, y, vx: 0, vy: 0, h: 0 }, 0); g.step(3);
   const d = Math.hypot(g.walker.x - 36, g.walker.y + 80);
