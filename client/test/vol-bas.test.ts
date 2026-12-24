@@ -44,7 +44,7 @@ let horloge = 1e6;
 function descend(cars: CarState[], peds: Ped[], x: number, y: number) {
   const me = makeBody(makeWalker(x, y, 0)); me.fly.ph = FLY_DOWN; me.fly.alt = 2.5;
   Object.assign(M, {
-    cfg: carCfg, ai: [], AI_N: 0, allCarStates: cars, avoid: [], balloons: makeBalloons(), cars: cars.map(voiture), coinGot: [], coins: { show: rien },
+    cfg: carCfg, ai: [], AI_N: 0, allCarStates: cars, avoid: [], crepes: { passe: -1 }, balloons: makeBalloons(), cars: cars.map(voiture), coinGot: [], coins: { show: rien },
     crowd: { n: 0, box: [1e6, 1e6, 1e6, 1e6] }, DT: 1 / 60, folk: [], honkAt: [], lap: makeLap(), meBody: me, minds: peds.map(() => ({ fr: 0 })),
     obstacles: [], PED_N: peds.length, pedCars: [], pedFlyIn: new Map(), pedGo: peds.map(() => null), peds, pedSt: peds.map(p => p.st),
     shown: () => true, specPos: [], TOUCH_MS: 500, walker: me.st, world: { props: [] }, wPrev: { x: 0, y: 0, h: 0 }, pedVus: 0,
@@ -61,7 +61,7 @@ function descend(cars: CarState[], peds: Ped[], x: number, y: number) {
 // T220 (B391) : la boucle lit les promeneurs encore dessinés, pas un nombre fixe
 describe('un promeneur prend un ballon tant qu\'il est dessiné', () => {
   const envols = (vus: number) => { const loin = makeCar(X, Y - 30, 0), peds = Array.from({ length: 36 }, (_, i) => makeBody(makeWalker(X + 10 + 2 * i, Y + 30, 0))); peds.forEach(p => { p.wait = 1e9; }); descend([loin], [], X, Y);
-    const b = makeBalloons(); Object.assign(M, { peds, pedSt: peds.map(p => p.st), PED_N: 36, pedGo: peds.map(() => null), minds: peds.map(() => ({ fr: 0 })), pedVus: vus, balloons: b }); b.pedCd = 0; const q = BALLOON_SPOTS[0]; peds[20].st.x = q[0] + 0.8; peds[20].st.y = q[1];
+    const b = makeBalloons(); Object.assign(M, { peds, pedSt: peds.map(p => p.st), PED_N: 36, pedGo: peds.map(() => null), minds: peds.map(() => ({ fr: 0 })), pedVus: vus, crepes: { passe: -1 }, balloons: b }); b.pedCd = 0; const q = BALLOON_SPOTS[0]; peds[20].st.x = q[0] + 0.8; peds[20].st.y = q[1];
     for (let n = 0; n < 60 * 30 && peds[20].fly.ph === 0; n++) { setNowMs(horloge += 1000 / 60); step(); } return peds[20].fly.ph !== 0; };
   it('rang 20 : oui s\'ils sont 21 à l\'écran, non s\'ils sont 20', () => { expect(envols(21)).toBe(true); expect(envols(20)).toBe(false); });
 });

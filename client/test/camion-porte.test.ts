@@ -1,4 +1,4 @@
-// B493 : personne ne reste enfermé dans le camion à crêpes par qui se tient dans la porte, avec le vrai jeu (pas, pnj, file du camion) ;
+// B493 : qui est dans le camion à crêpes en sort, même si je me tiens dans le passage, avec le vrai jeu (pas, pnj, file du camion) ;
 // rendu, son, réseau et interface remplacés par des vides.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CAR, makeCar, type CarState } from '@shared/car';
