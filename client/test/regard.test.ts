@@ -36,7 +36,7 @@ const joue = (sec: number, x: number | ((s: number) => number), y: number, o: (s
 const saut = (a: number[]) => { let m = 0; for (let k = 1; k < a.length; k++) m = Math.max(m, Math.abs(a[k] - a[k - 1])); return m; };
 const fin = (a: number[]) => a[a.length - 1];
 
-beforeAll(async () => { b = await banc(4); b.P.look(0, 0, 0x808080); b.P.look(1, 4, 0x808080); b.P.look(2, 0, 0x808080); joue(1, 2, 0, undefined, false); }, 120000);
+beforeAll(async () => { b = await banc(4); b.P.look(0, 0, 0x808080); b.P.look(1, 4, 0x808080); b.P.look(2, 0, 0x808080); joue(1, 2, 0, undefined, false); });
 
 describe('la tête se tourne vers la personne regardée (T119, B70)', () => {
   it('quelqu\'un devant à gauche : la tête tourne à gauche de PART fois l\'angle ; à droite : à droite ; personne : droit devant', () => {

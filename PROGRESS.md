@@ -4703,6 +4703,24 @@ Quatre lignes du carnet : B454, B384, B315 (sol, personnes, monoplace et moto), 
 - **Coût** (page `#test`, puce graphique du Mac, 844 × 390 à ratio 2, avant → après, sans puis avec le paquet des gens) : œil 132 appels et 249 776 triangles, 131 et 264 837 ; oblique 125 et 299 262, 121 et 256 735 ; îlot 105 et 180 910, 107 et 185 073 ; tous inchangés. Programmes 80 → 78, 92 → 90. Page 3 301 653 → 3 306 563 octets (+4 910, `origin/main` contre la branche après fusion).
 - **Essais.** Les douze essais neufs ou récrits qui portent sur le changement échouent avec les fichiers d'avant.
 - **Non vérifié.** Temps par image ; aucun test de rendu lancé ; iPhone ; une vraie collision en jeu (épaves posées par la sonde) ; le passage de niveau des voitures image par image.
+## T223 — la passe rapide ne dépend plus de la vitesse de la machine (24 déc., branche `t223-essais-temps`)
+
+**Assertions de durée de `--fast`, et ce qui les remplace** (mutation qui rend chacune rouge) :
+- `densite` « créées vite » (ms) : lectures du sol, chacune d'une maille neuve (41 522), écarts aux boîtes (1 473), appels de `maths.ts` (3 460). Sans la mémoire du sol : 259 904 lectures. Boîtes élargies : 2 851 écarts.
+- `densite` pas de foule (< 0,5 ms) : 745 places lues et 206 calculs par pas, limites 950 et 260. Sans la grille : 88 483.
+- `paquet-cache` (20 à 250 ms) : minuteries commandées, rien à 29 ms, `null` à 30 ms. Délai doublé : rouge.
+- `relais-prise` (attentes réelles) : horloge du serveur figée et sauts. Casse ignorée, décalée de -0,4 s ou de +0,4 s : rouge.
+- `inflate` et `garde-public` (< 1 s) : durée écrite sans échec ; seul le délai commun arrête un blocage.
+- Restent en temps réel, sans lien avec la puissance : le débit de messages et la mémoire du déluge de `lien`.
+
+**Délais.** Un seul, 180 s (essais et crochets, `vitest.config.ts`) ; les limites plus courtes des fichiers sont retirées, celles de 240 et 600 s restent. Attente d'un événement dans `relais.test.mjs` : 2,5 → 20 s ; requête `/health` de `gestes` : 3 → 20 s. Le « 90 s » de `gestes` sur un Mac chargé n'a pas été reproduit : cause non établie.
+
+**Vu sur GitHub** (run 51601750883) : `lien` rouge, `EADDRINUSE`, le port trouvé libre pris avant l'écoute. `lien-outils.mjs` en essaie un autre (5 fois). Vérifié avec un port occupé : vert avec la reprise, rouge sans.
+
+**Coût.** `sosies` : les graines 0 à 2 avec la règle ne sont simulées qu'une fois (7 200 s de jeu au lieu de 9 000), chiffres imprimés identiques ; sans `sosieFile`, ses deux contrôles sont rouges. `check.mjs` écrit les dix fichiers les plus longs.
+- Mac, avant : 53,3 / 52,6 / 54,8 s (vitest 48,1 / 47,2 / 49,2). Après : 55,3 / 50,9 / 51,7 s (51,5 / 47,1 / 47,2). Pas de gain mesurable. Machine partagée : jusqu'à 1 min 48 quand d'autres sessions testaient, toujours vert.
+- GitHub, vitest : avant 4 min 21 à 4 min 26 (trois runs de `main` ou de PR) et 2 min 40 (run manuel, rouge) ; après 2 min 20 (run 51605770003, vert). D'un run à l'autre la machine varie trop pour conclure à un gain.
+- Deux passes en même temps (deux worktrees) : vertes, 1 min 45 et 2 min 05.
 ## T230 — chevaux, seconde passe (24 déc., branche `t230-chevaux`, builder-visual)
 
 Demande (propriétaire, 22 déc.) : un rendu nettement plus proche de la référence AAA ; les quatre groupes de chevaux de T210 ne se lisaient pas comme des chevaux depuis la place. Remplace B470.

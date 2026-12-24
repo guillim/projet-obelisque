@@ -14,11 +14,11 @@ const b0 = banc('lien-test'), { serveur, phone } = b0;
 const PUBLIQUE = 'https://guillim.github.io';
 let dir = '';
 
-beforeAll(async () => { await b0.construire(); dir = b0.dir; }, 120_000);
+beforeAll(async () => { await b0.construire(); dir = b0.dir; });
 afterAll(() => b0.ranger());
 
 // côte à côte : chaque essai a ses serveurs et ses téléphones, qui ne se gênent pas
-describe.concurrent('serveur seul sur internet', { timeout: 90_000 }, () => {
+describe.concurrent('serveur seul sur internet', () => {
   it('origine : la page publique et les pages locales entrent (port différent compris), les autres sont refusées à la poignée de main', async () => {
     const s = await serveur();
     for (const o of ['https://guillim.github.io', 'http://localhost:5173', 'http://192.168.1.20:4000', undefined]) expect((await phone(s, { origine: o })).a('welcome'), String(o)).toBeTruthy();

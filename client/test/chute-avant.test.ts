@@ -283,8 +283,8 @@ describe('pose : chute en avant, à plat ventre, relevé', () => {
       if (re < 2) { ex(m.axe[1], c + ' : tête à côté').toBeLessThan(COTE_MAX); ex(m.axe[5], c + ' : pieds à côté').toBeLessThan(COTE_MAX); }
     }
     if (MESURE) console.log('second choc ' + JSON.stringify(pire));
-  }, 120000);
-  it('sur les dix profils', () => tous([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 'profil'), 120000);
+  });
+  it('sur les dix profils', () => tous([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 'profil'));
   it('geste et pas repris à tilt 0,3 après une chute en avant : alignés sur la simulation', () => {
     for (const pf of [0, 4, 7]) for (const hz of [120, 60]) for (const d of [0, 0.9]) {
       // un direct vers une cible à 2,85 rad du cap, cap posé d'un coup comme au début d'un geste, dès que tilt ≤ 0,3
@@ -353,11 +353,11 @@ describe('pose : chute en avant, à plat ventre, relevé', () => {
     }
     note('relayé, pose : cas', cas); note('relayé, pose : témoin, pire saut ajouté par l\'ancienne lecture (m)', ancienPire); note('relayé, pose : témoin, cas au-delà de la borne', ancienAuDela);
     expect(ancienAuDela, 'le témoin ne saute plus : la borne ne prouve rien').toBeGreaterThan(10); expect(ancienPire).toBeGreaterThan(0.15);
-  }, 120000);
+  });
   it('sur les cinq corps du paquet', async () => {
     await chargerPaquet(b);
     for (let i = 0; i < 5; i++) { b.P.look(i, i, 0x808080); expect(b.P.gabarit(i)!.pf).toBeGreaterThanOrEqual(10); }
     tous([0, 1, 2, 3, 4], 'corps du paquet');
     if (MESURE) console.log(JSON.stringify(pire, null, 0).replace(/,"/g, '\n"'));
-  }, 120000);
+  });
 });

@@ -39,7 +39,7 @@ function encoignures(): [number, number][] {
 describe('promeneurs coincés (B319)', () => {
   it('le cas signalé : entre le pavillon nord-est et sa balustrade, cible de l\'autre côté', () => {
     expect(rentre(84.7, 82.5, 15, 120, [96.4, 88.3])).toBeLessThan(90);
-  }, 60000);
+  });
   // T186 ; le camion à crêpes : camion-sortie.test.ts, dans l'ordre du jeu
   it('au bord est, entre le candélabre et la trémie du métro : il en sort', () => {
     // le candélabre a sa place relevée ; la trémie est à 1 m de lui : un corps (0,42 m de rayon) passe entre les deux
@@ -47,7 +47,7 @@ describe('promeneurs coincés (B319)', () => {
     expect([lampe.x, lampe.y]).toEqual([105.38, 32.58]);
     expect(staticGap(trou, lampe.x, lampe.y) - 0.3).toBeCloseTo(1, 2);
     expect(rentre(105.77, 33.18, 15, 60, [95.4, 42.8])).toBeLessThan(30);
-  }, 60000);
+  });
   it('les encoignures des huit pavillons, vers chaque zone à moins de 40 m', () => {
     const coins = encoignures(), restes: string[] = [];
     let essais = 0;
@@ -60,7 +60,7 @@ describe('promeneurs coincés (B319)', () => {
     });
     expect(essais).toBeGreaterThan(30);
     expect(restes).toEqual([]);
-  }, 120000);
+  });
 });
 
 /** Un promeneur calme seul, avec l'état de l'escalade. */
@@ -125,7 +125,7 @@ it('les recherches donnent les mêmes chemins dans un ordre et dans l\'autre', a
   const b = await neuf(), inverse = cas.slice().reverse().map(([x, y, k]) => b(x, y, PED_ZONES[k], props)).reverse();
   expect(a).not.toBe(b); expect(direct.filter(v => v.length > 1).length).toBeGreaterThan(150);
   expect(inverse).toEqual(direct);
-}, 60000);
+});
 
 describe('pris pour de bon dans sa propre zone (T186)', () => {
   /** Plus long temps (s) passé dans un cercle de 1 m, sans pause, par le promeneur `i` d'un groupe `peds` ; `tient` : à chaque pas. */
