@@ -14,11 +14,11 @@ import type { People, Pose } from '../src/people';
 import { DEFAULT_WALKER, makeWalker, stepWalker } from '@shared/walker';
 
 const HAND = [9, 13], FOOT = [16, 20], FB = [16, 17, 20, 21], CAP = 66;
-export type Banc = { P: People; J: Float32Array };
+export type Banc = { P: People; J: Float32Array; /** la scène où le rendu pose ses maillages (T155 : lire ce qui est dessiné) */ S: THREE.Scene };
 export async function banc(n: number): Promise<Banc> {
   const { buildPeople } = await import('../src/people');
-  const P = buildPeople(new THREE.Scene(), n);
-  return { P, J: P.probe(0) };
+  const S = new THREE.Scene(), P = buildPeople(S, n);
+  return { P, J: P.probe(0), S };
 }
 
 /** Passages image par image, comme test/marche.mjs (§ 4) : la personne i suit shared/walker.ts (vitesse à accélération bornée, cap qui

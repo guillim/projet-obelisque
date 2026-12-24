@@ -13,6 +13,7 @@ import { OMBRE_CENTRE, SH } from '../soleil';
 import { CORPS_MARGE, TACHE, taches } from '../contact';
 import { B, CLIPS, NB, FS, creerMelange, sstep, miroir, type Clip } from './squelette';
 import { FOULE, geometriesFoule, type Tenue } from './foule';
+import { silhouettes, type Silhouettes } from './silhouettes';
 import { PANTALONS, HAUTS, BAS, NB_HAUTS, VIF } from './tenues';
 import { splitPlanes, patch, crowdMat, texturerFoule, matFondu, suivreLumiere, ombreRecue, SKIN_LIGHT } from './materiaux';
 import { cartesAttente, matProche, profondeurProche, type CartesProche, type Proche } from './proches';
@@ -29,11 +30,13 @@ export interface CrowdMesh {
    *  (x, y) au sol à la hauteur g ; cap h ; boucle et avancement (0..1) ; tenue : TENUE nombres lus dans ten à partir de o
    *  (foule.ts). Appeler du plus proche au plus loin. */
   add(slot: number, tier: number, x: number, y: number, g: number, h: number, loop: number, phase: number, ten: Float32Array, o: number, blob?: boolean): void;
+  /** T155 : la même personne en silhouette lointaine (silhouettes.ts) ; cycle de marche de 0 à 1, négatif à l'arrêt. */
+  loin: Silhouettes['add'];
   /** Fin de l'image : visible = la foule est dans le champ (sinon rien n'est dessiné). */
   end(visible: boolean): void;
   drawn(): number; tris(): number;
   /** Tests : par maillage (niveau × modèle), triangles du corps et personnes dessinées ; texture : un matériau en lit une. */
-  etat(): { tris: number[]; n: number[]; texture: boolean };
+  etat(): { tris: number[]; n: number[]; /** silhouettes lointaines dessinées (T155) */ loin: number; texture: boolean };
 }
 export interface People {
   ready: Promise<void>; limit(count: number): void; look(i: number, profile: number, shirt: number, genre?: number, tenue?: Tenue): void; pose(i: number, p: Pose, t: number): void;
@@ -593,6 +596,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       // Un maillage par niveau (premiers rangs, milieu, fond) et par modèle, chacun ses sommets (aucune texture).
       // Ordre de rendu : premiers rangs d'abord (les rangs cachés derrière sont écartés par le test de profondeur avant d'être peints).
       const geos = geometriesFoule(), mats = FOULE.map(mo => crowdMat(bones, mo.lum, scene));
+      const sil = silhouettes(cap, scene, geos);
       matsFoule = mats; texturerFoules();
       const ms = [0, 1, 2].flatMap(t => FOULE.map((_, s) => {
         const g = geos[s][t], dyn = (k: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; };
@@ -605,7 +609,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const MB = new THREE.Matrix4(), LB = 1.6 * SH.k + CORPS_MARGE, SB = new THREE.Vector3(LB, 1, 0.62);
       crowdBlob = new Float32Array(cap * 16);
       return {
-        begin() { for (const m of ms) m.k = 0; crowdBlobs = 0; if (fonduFoule) texturerFoules(); },
+        begin() { for (const m of ms) m.k = 0; crowdBlobs = 0; sil.begin(); if (fonduFoule) texturerFoules(); },
+        loin: sil.add,
         add(slot, tier, x, y, g, h, loop, phase, ten, o, blob = tier === 0) {
           // à l'arrêt (boucle 3), le maintien de la personne ; taille et carrure par personne
           const m = ms[tier * FOULE.length + slot], k = m.k++, l = loop === 3 ? ten[o + 12] : loop, F = CROWD_F[l], f = Math.floor(phase * F) % F;
@@ -624,10 +629,11 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
             for (const [a, q] of [[m.shirt, 3], [m.bas, 3], [m.chev, 4]] as [THREE.InstancedBufferAttribute, number][]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * q); a.needsUpdate = true; }
           }
           if (!visible) crowdBlobs = 0;
+          sil.end(visible);
         },
         drawn() { return ms.reduce((a, m) => a + m.im.count, 0); },
         tris() { return ms.reduce((a, m) => a + m.im.count * (m.im.geometry.index?.count ?? 0) / 3, 0); },
-        etat() { return { tris: ms.map(m => (m.im.geometry.index?.count ?? 0) / 3), n: ms.map(m => m.im.count), texture: mats.some(m => m.map !== null || (m.userData.cartes as { uTex: THREE.IUniform<number> }).uTex.value > 0) }; },
+        etat() { return { tris: ms.map(m => (m.im.geometry.index?.count ?? 0) / 3), n: ms.map(m => m.im.count), loin: sil.im.count, texture: mats.some(m => m.map !== null || (m.userData.cartes as { uTex: THREE.IUniform<number> }).uTex.value > 0) }; },
       };
     },
   };
