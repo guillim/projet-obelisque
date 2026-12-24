@@ -17,6 +17,7 @@ import { OMBRE_U } from './decor/sol-texture';
 import { buildF1 } from './cars-f1';
 import { buildBequille, buildMoto, buildPilote } from './cars-moto';
 import { C_ALU, C_CHROME, detailsHD, feuxProches, barresLoin, garnituresCommunes, wheelHD } from './cars-hd';
+import { AUCUN, debutPhares, DEUX, niveauPhare, PHARES, phareVoiture, poserPhares, UN } from './decor/phares';
 import { coque, enCoque, maillageLoin } from './cars-coque';
 import { conducteur, CONDUCTEUR_TABLES, conducteurGLSL, PIECE_CONDUCTEUR, type Poste } from './cars-conducteur';
 
@@ -981,7 +982,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   const LAMP = [{ hx: 2.29, hy: 0.83, hz: 0.72, tx: -2.3, ty: 1.05, tz: 0.74, av: 1 }, { hx: 1.95, hy: 0.7, hz: 0.62, tx: -1.97, ty: 0.88, tz: 0.7, av: 1 }, { hx: 0, hy: 0.4, hz: 0, tx: -2.4, ty: 0.325, tz: 0.02, av: 0 }, { hx: 0, hy: 0.4, hz: 0, tx: -1.08, ty: 1.115, tz: 0.02, av: 0 }];   // av : feux avant (aucun sur la monoplace ni la moto)
 
   const st = Array.from({ length: n }, () => ({ hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, spinAr: 0, pat: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false, z: 0, rx: 0, rz: 0, cx: 0, cz: 0, ton: false, suie: 0, m: 0, casse: new Float32Array(12), plat: [false, false, false, false], fauss: 0, oz: 0, op: 0, ol: 0, oz0: 0, qui: 0, roue: -1, cab: 0, ech: 1 }));
-  const col = new THREE.Color(), brakeCol = new THREE.Color(4, 4, 4), off = new THREE.Color(1, 1, 1);
+  const col = new THREE.Color(), brakeCol = new THREE.Color(4, 4, 4), off = new THREE.Color(1, 1, 1), veille = new THREE.Color().setScalar(PHARES.feuVeille);
   const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), solM = new THREE.Matrix4(), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), eb = new THREE.Euler(0, 0, 0, 'ZYX'), up = new THREE.Vector3(0, 1, 0), axeZ = new THREE.Vector3(0, 0, 1), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   const frustum = new THREE.Frustum(), sphere = new THREE.Sphere(new THREE.Vector3(), 3.2), pv = new THREE.Matrix4(), order: { i: number; d: number }[] = [];
   const sz = new THREE.Vector3(), echV = new THREE.Vector3(), gareeV = new THREE.Vector3(1, GAREE_ECH, 1);   // garée : marque lue par `ombreCuite`
@@ -1041,7 +1042,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
         mm.glass.count++; mm.lamps.count++;
         for (const im of [mm.paint, mm.glass, mm.lamps]) { im.setMatrixAt(k, m4); marque(im, k, c.casse); }
         const tr = hd ? mm.trimHD : mm.trim; marque(tr, tr.count, c.casse); tr.setMatrixAt(tr.count++, m4);
-        mm.paint.setColorAt(k, col); mm.lamps.setColorAt(k, c.brake > 0.5 ? brakeCol : off);
+        mm.paint.setColorAt(k, col); mm.lamps.setColorAt(k, c.brake > 0.5 ? brakeCol : niveauPhare(i) > 0.5 ? veille : off);
         const deux = sp.wz === 0;   // moto : deux roues dans l'axe, penchées avec elle
         for (let w = 0; w < 4; w += deux ? 2 : 1) {
           const fr = w < 2, right = w % 2 === 0, sgn = right ? 1 : -1;
@@ -1073,7 +1074,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
     shadow.instanceMatrix.needsUpdate = tuile.needsUpdate = true;
   }
   const prev = scene.onBeforeRender;
-  scene.onBeforeRender = (r, sc, camera, ...rest) => { prev.call(scene, r, sc, camera, ...rest); assign(camera); };
+  scene.onBeforeRender = (r, sc, camera, ...rest) => { prev.call(scene, r, sc, camera, ...rest); assign(camera); if (PHARES.nuit) poserPhares(camera.position); };
 
   return {
     lod: i => st[i].hd ? 3 : st[i].hid ? -1 : st[i].lod, suivie(i) { suivie = i; }, figees(on) { figees = on; },
@@ -1091,6 +1092,8 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
     patine(i, v) { st[i].pat = v; }, fond(i, k) { st[i].ech = k; },
     commit(dt) {
       if (dt > 0) FEU.value = (FEU.value + dt) % 600;
+      // T257 : la nuit du festival, phares et feux allumés (decor/phares.ts) ; de jour, rien ne change
+      const nuit = PHARES.nuit; if (nuit) debutPhares();
       for (let i = 0; i < n; i++) {
         const c = st[i], sp = M[models[i]].spec;
         if (dt > 0) {
@@ -1110,7 +1113,11 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
           }
           c.prevVf = c.vf; c.prevH = c.h;
         }
-        const L = LAMP[models[i]], sp0 = M[models[i]].spec, cx = Math.cos(c.h), cy = Math.sin(c.h), bk = c.brake ? 1 : 0.05;   // plein jour (T36) : feux arrière éteints hors freinage, feux de jour discrets à l'avant
+        const L = LAMP[models[i]], sp0 = M[models[i]].spec, cx = Math.cos(c.h), cy = Math.sin(c.h); let bk = c.brake ? 1 : 0.05;   // plein jour (T36) : feux arrière éteints hors freinage, feux de jour discrets à l'avant
+        // T257 : niveau des feux (0 de jour) ; la moto n'a qu'un phare, la monoplace son seul feu de pluie
+        const genre = models[i] === 3 ? UN : models[i] === 2 ? AUCUN : DEUX, nez = genre === UN ? sp0.axF + 0.25 : L.hx;
+        const nv = nuit && i < stillFrom ? phareVoiture(i, c.x, c.y, c.h, genre, nez, L.hz, L.tx, L.tz, c.qui > 0, Math.abs(c.vf), c.suie > 1 || c.op !== 0 || c.hid, c.brake, c.ech, dt) : 0;
+        if (nuit && !c.brake) bk = 0.05 + (PHARES.haloArriere - 0.05) * nv;
         const av = (c.suie > 1 || c.op ? 0 : L.av) * c.ech, ar = (c.op ? 0 : 1) * c.ech;   // dans le looping, pas de halos
         for (let k = 0; k < 4; k++) {
           const head = k < 2, f = (head ? L.hx : L.tx) * c.ech, sd = (k % 2 ? 1 : -1) * (head ? L.hz : L.tz) * c.ech, o = (i * 4 + k) * 3;
@@ -1120,7 +1127,11 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
             if (sp0.wz === 0) { hp[o] = c.x + cx * x2 + cy * z1; hp[o + 1] = y2 + c.z; hp[o + 2] = -(c.y + cy * x2 - cx * z1); }
           }
           const casse = tole(c.m, (head ? AV_G : AR_G) + (k % 2)) >= 2 ? 0 : 1;   // feu brisé : plus de halo
-          if (head) { hc[o] = 0.22 * av * casse; hc[o + 1] = 0.2 * av * casse; hc[o + 2] = 0.17 * av * casse; } else { hc[o] = bk * casse * ar; hc[o + 1] = 0.1 * bk * casse * ar; hc[o + 2] = 0.07 * bk * casse * ar; }
+          if (head && nv > 0) {   // T257 : phare allumé (moto : un seul, au nez)
+            const e = (genre === DEUX ? av * casse : genre === UN ? c.ech * 0.5 : 0) * (1 + (PHARES.haloAvant - 1) * nv);
+            hc[o] = 0.22 * e; hc[o + 1] = 0.2 * e; hc[o + 2] = 0.17 * e;
+            if (genre === UN) { hp[o] = c.x + cx * nez; hp[o + 1] = 0.86 * Math.cos(c.roll) + c.z; hp[o + 2] = -(c.y + cy * nez); }
+          } else if (head) { hc[o] = 0.22 * av * casse; hc[o + 1] = 0.2 * av * casse; hc[o + 2] = 0.17 * av * casse; } else { hc[o] = bk * casse * ar; hc[o + 1] = 0.1 * bk * casse * ar; hc[o + 2] = 0.07 * bk * casse * ar; }
         }
       }
       hg.attributes.position.needsUpdate = true; hg.attributes.color.needsUpdate = true;

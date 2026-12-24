@@ -1,6 +1,7 @@
 // T111 : façades et pierre. Fenêtres de la loggia axées entre les colonnes (B198), variantes de travée lues par les UV (B101, B236),
 // appareil déréglé du mur des Tuileries (B199), joints et teintes pâles du quai et du pont (B53, B235).
 import { describe, expect, it } from 'vitest';
+import nuitSource from '../src/decor/nuit.ts?raw';
 import * as THREE from 'three';
 import { Color, ShaderLib } from 'three';
 import { LOG_COLS, LOG_SUITE, LOG_VARIANTES, loggiaMur, loggiaPlan, logX } from '../src/facades';
@@ -119,6 +120,27 @@ describe('câblage dans la scène (T111)', () => {
   const VOILAGE = '#b6b8ba', MAT = 'rgb(0,200,0)';
   const d = decor(); materiauxPalais(d); palais(d);
   const rects = (t: THREE.Texture, style: string) => [...new Set((t.image as Faux).appels.filter(a => a.style === style).map(a => a.rect.join()))].sort();
+  // T257 : le câblage de T255 dans la vraie scène (quatre mutations d'une ligne passaient : crochet des fenêtres retiré de la
+  // matière vitrée, états des pavillons, états de la loggia proche, scène non passée aux flaques)
+  const allumes = (m: Maillage) => { const f = m.geometry.attributes.aFen; let n = 0; for (let k = 0; k < f.count; k++) if (f.getX(k) > 0) n++; return n / f.count; };
+  const vitres = () => maillages(d).filter(m => m.geometry?.attributes?.aFen);
+  it('T255 : toute matière dont la géométrie porte un état de fenêtre reçoit la ligne de lueur', () => {
+    const v = vitres(); expect(v.length).toBeGreaterThanOrEqual(7);
+    for (const m of v) { const sh = { uniforms: {} as Record<string, unknown>, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader };
+      m.material.onBeforeCompile(sh as never, null as never); expect(sh.fragmentShader, m.name).toContain('vFenC'); expect(sh.vertexShader, m.name).toContain('aFen'); }
+  });
+  it('T255 : les quatre pavillons portent des fenêtres allumées, pas partout', () => {
+    const pav = vitres().filter(m => Math.abs(m.position.y - 13.3) < 0.01); expect(pav.length).toBe(4);
+    for (const m of pav) { expect(allumes(m)).toBeGreaterThan(0.1); expect(allumes(m)).toBeLessThan(0.5); }
+  });
+  it('T255 : la loggia proche est allumée comme la loggia lointaine, travée pour travée en proportion', () => {
+    const pres = vitres().find(m => m.name === 't48-loggia')!, loin = vitres().filter(m => m.position.y === 0 && Math.abs(Math.abs(m.position.x) - 58.7) < 0.1);
+    expect(loin.length).toBe(2); expect(allumes(pres)).toBeGreaterThan(0.2);
+    expect(allumes(pres)).toBeCloseTo((allumes(loin[0]) + allumes(loin[1])) / 2, 6);
+  });
+  it('T255 : la construction de la nuit passe la scène aux flaques (lumière sur la pierre, fenêtres lointaines)', () => {
+    expect(nuitSource).toMatch(/flaquesMesh\(ls, NUIT\.flaque, scene\)/);
+  });
   it('B236 : pans mats du masque des vitres et voilages peints au même endroit, loggia comme pavillons', () => {
     const mats = rects(d.pal.orm.loggia, MAT); expect(mats.length).toBe(6);
     expect(rects(d.pal.tex.loggia, VOILAGE)).toEqual(mats); expect(rects(d.pal.tex.wall, VOILAGE)).toEqual(mats);
