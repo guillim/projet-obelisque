@@ -1,5 +1,6 @@
 // Matériaux des personnages (T59b, tiré de people.ts) : déformation par le squelette lue dans la texture des os (une ligne par
 // personne), expressions du visage, regard, peau ; matériau sans éclairage par pixel de la foule du concert.
+import { sansNeige } from '../neige';
 import * as THREE from 'three';
 import { NB } from './squelette';
 import { planeTexture } from '../ycc';
@@ -66,7 +67,8 @@ export function ombreRecue(sh: { uniforms: Record<string, THREE.IUniform>; verte
   if (!sh.vertexShader.includes('vSoleil = 1.0')) throw new Error('people : ombre reçue');
 }
 export function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }) => void, morph?: { tex: THREE.DataTexture; s: number }): void {
-  m.onBeforeCompile = sh => {
+  m.userData.nue = true;   // pas de variante enneigée (neige.ts)
+  m.onBeforeCompile = sh => { sansNeige(sh);
     sh.uniforms.uBones = { value: bones };
     if (morph) { sh.uniforms.uMorph = { value: morph.tex }; sh.uniforms.uMs = { value: morph.s }; }
     sh.vertexShader = sh.vertexShader.replace('void main() {', (morph ? '#define FACE_MORPH\nattribute float aMi; attribute vec4 aEx; uniform highp sampler2D uMorph; uniform float uMs;\n' : '') + SKIN_VERT)

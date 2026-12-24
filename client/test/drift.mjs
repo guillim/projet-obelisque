@@ -10,7 +10,7 @@ await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitF
 let bad = 0; const ok = (nom, c, d) => { console.log(c ? 'OK ' : 'ÉCHEC', nom, d === undefined ? '' : JSON.stringify(d)); if (!c) bad++; };
 const img = n => p.screenshot({ path: `../qa/drift-${n}.jpg`, type: 'jpeg', quality: 88 });
 // Comme en jeu : l'horloge avance avec les pas, et la caméra suit librement (render(true)) au lieu d'être recalée derrière la voiture
-await p.evaluate(() => { const g = window.__game; let t = performance.now(); window.film = (n, voir = true) => { for (let i = 0; i < n; i++) { t += 1000 / 60; g.clock(t); g.step(1); } if (voir) g.render(true); }; g.npcCalm(true); g.ai.forEach((a, k) => { a.gone = 1e9; a.st.x = 5000 + k * 40; a.st.y = 5000; }); g.render(); });
+await p.evaluate(() => { const g = window.__game; let t = performance.now(); window.film = (n, voir = true) => { for (let i = 0; i < n; i++) { t += 1000 / 60; g.clock(t); g.step(1); } if (voir) g.render(true); return t; }; g.npcCalm(true); g.ai.forEach((a, k) => { a.gone = 1e9; a.st.x = 5000 + k * 40; a.st.y = 5000; }); g.render(); });
 const monter = i => p.evaluate(async i => { const g = window.__game; g.setCar(i, { x: 20, y: 60, h: 0, vx: 0, vy: 0, vf: 0, steer: 0 }); g.setWalker({ x: 20, y: 57.7, vx: 0, vy: 0 }); g.step(2); g.enter(); await new Promise(r => setTimeout(r, 200)); g.step(1); return g.driving(); }, i);
 const cdp = await p.context().newCDPSession(p);
 const doigts = (type, l) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: l.map(([x, y, id]) => ({ x, y, id })) });
@@ -31,6 +31,12 @@ ok('le bouton tenu est allumé', await p.evaluate(() => document.getElementById(
 await doigts('touchEnd', [F]); await pas(50);   // seul le pouce droit se lève
 const l = await pas(30); l.frein = await p.evaluate(() => document.getElementById('frein').classList.contains('on')); l.ou = await p.evaluate(() => { const c = window.__game.cars[0]; return [c.x, c.y, c.steer]; }); ok('bouton lâché, joystick tenu : elle reprend sa route', l.lat < 14 && l.vf > 8, l);
 await doigts('touchEnd', []);
+// à l'arrêt, frein à main tenu et gaz : elle patine sur place, et tourne autour de ses roues avant dès que le volant est tourné
+const surPlace = async (n, dx) => { await p.evaluate(() => { const g = window.__game, i = g.driving(); g.setCar(i, { x: 40, y: 0, h: 1, vx: 0, vy: 0, vf: 0, steer: 0, slip: 0 }); film(2); }); await doigts('touchStart', [F]); await doigts('touchStart', [J, F]); await doigts('touchMove', [[J[0] + dx, J[1] - 50, 1], F]);
+  return p.evaluate(n => { const g = window.__game, i = g.driving(); let tours = 0, loin = 0, h = g.cars[i].h; for (let k = 0; k < n; k++) { film(1, k % 4 === 0 || k > n - 45); const c = g.cars[i], d = c.h - h; tours += Math.atan2(Math.sin(d), Math.cos(d)) / 6.2832; h = c.h; loin = Math.max(loin, Math.hypot(c.x - 40, c.y)); } film(0); return { tours: +tours.toFixed(2), loin: +loin.toFixed(2), k: +g.patine(i).k.toFixed(2), fumee: g.fx.stats(film(0)).vivantes, degats: g.degats(i) }; }, n); };
+const droit = await surPlace(90, 0); await img('6-patine'); await doigts('touchEnd', []); ok('à l\'arrêt, frein à main et gaz : les roues patinent, elle reste sur place dans la fumée', Math.abs(droit.tours) < 0.02 && droit.loin < 0.3 && droit.k > 0.9 && droit.fumee > 25, droit);
+const rond = await surPlace(200, 50); await img('7-sur-place'); ok('volant tourné : elle tourne sur place, plus d\'un tour en 3 s, sans s\'éloigner ni s\'abîmer', rond.tours < -1 && rond.loin < 3.2 && rond.fumee > 25 && rond.degats === 0, rond);
+await doigts('touchEnd', [F]); await doigts('touchMove', [[J[0], J[1] - 50, 1]]); const part = await pas(60); await doigts('touchEnd', []); ok('frein à main lâché, gaz tenus : elle part', part.vf > 5, part);
 // trop serré, trop vite
 await virage(33); await doigts('touchStart', [J, F]); await doigts('touchMove', [[J[0] + 52, J[1] - 8, 1], F]);
 const t = await pas(120, 0.75); await img('2-tonneau'); await pas(16); await img('3-tonneau'); ok('à 119 km/h, volant à fond : tonneau, compté comme un choc', t.ton > 0 && t.i === 0 && t.degats === 1, t);

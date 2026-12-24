@@ -1,7 +1,8 @@
 // Piétons d'ambiance : promeneurs qui flânent sur le terre-plein et les trottoirs, et s'écartent des joueurs.
 import * as det from './maths';
 import type { CarState } from './car';
-import { collideStatics, makeWalker, stepWalker, type WalkerState } from './walker';
+import type { Glisse } from './glisse';
+import { collideStatics, makeWalker, stepWalker, type WalkerConfig, type WalkerState } from './walker';
 import { PED_ZONES, pushFromProps, WORLD, type Prop } from './world';
 import { stepStagger, type PunchCount } from './punch';
 import { RISE_RATE, TAKE_IMMUNE, TAKE_RISE } from './takedown';
@@ -38,7 +39,7 @@ export function knockPed(p: Ped, vx: number, vy: number): void {
 // Le terre-plein et la demi-place piétonne sont les plus fréquentés.
 const ZONES = PED_ZONES;
 const WEIGHTS = [0, 13, 1, 14, 2, 9, 3, 15, 0, 4, 10, 16, 5, 6, 17, 11, 0, 7, 8, 18, 12, 1, 3, 14];
-const CFG = { speed: 1, accel: 7 }, NO_CARS: CarState[] = [];
+const CFG: WalkerConfig = { speed: 1, accel: 7 }, NO_CARS: CarState[] = [];
 function rnd(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
 export function makePeds(n: number, seed = 77): Ped[] {
@@ -109,7 +110,7 @@ function turnTo(s: WalkerState, h: number, dt: number): void {
 // fh : sur place, cap vers lequel il se tourne (un ami regarde la personne qu'il suit, T22).
 // sep (ami, T22) : il s'écarte des autres corps (promeneurs, joueurs) même en courant, et ne les traverse pas ;
 // keep : il reste dans sa zone piétonne (ne descend pas sur la chaussée).
-export interface PedGo { dx: number; dy: number; speed: number; fh?: number; sep?: boolean; keep?: boolean; grimpe?: boolean; attend?: boolean }
+export interface PedGo { dx: number; dy: number; speed: number; fh?: number; sep?: boolean; keep?: boolean; grimpe?: boolean; attend?: boolean; glisse?: Glisse; vrille?: number }   // glisse, vrille : patineur de Noël (noel.ts), lames et pirouette (rad/s)
 // grimpe (T56b) : fuit, poursuit ou suit, il franchit ce qui l'arrête ; attend : ami posé là-haut à côté de qui il suit
 const SEP = 0.75, SOLID = 0.5;           // m : un ami s'écarte des corps plus proches que SEP, et n'approche jamais à moins de SOLID
 // props : mobilier debout (bornes, potelets, feux…) ; chaque corps le contourne ou bute contre lui dans tous ses états (marche, titube, tombe, au sol, se fend).
@@ -178,7 +179,7 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
       if (retour) [dx, dy] = capRetour(esc, i, p, Math.max(z[0], Math.min(z[1], s.x)), Math.max(z[2], Math.min(z[3], s.y)), dx, dy, dt);
       if (tenteGrimpe(esc, i, p, dx, dy, speed, !!g?.grimpe || retour, retour, dt)) continue;
     }
-    CFG.speed = speed;
+    CFG.speed = speed; CFG.glisse = g?.glisse; if (g?.vrille) s.h += g.vrille * dt;
     const ox = s.x, oy = s.y;
     stepWalker(s, dx, dy, CFG, cars, dt);                                          // une voiture, arrêtée ou non, ne se traverse pas (T51)
     if (g?.sep) {                                                                  // ne traverse personne : repoussé à SOLID m de tout corps

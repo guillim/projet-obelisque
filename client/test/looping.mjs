@@ -24,6 +24,7 @@ for (const dir of [1, -1]) {
   await lancerA(dir, 26);
   if (dir > 0) {
     for (const [n, a] of [['2-montee', 1.2], ['3-sommet', 3.1], ['4-descente', 4.9], ['4b-seconde', -2]]) { const r = await suivre(200, a); await img(n);
+      if (n === '3-sommet') { const k = +await p.evaluate(() => document.getElementById('kmh').textContent); ok('compteur dans la boucle : la vitesse sur la piste', Math.abs(k - Math.abs(r.v) * 3.6) <= 3, [k, r.v]); }
       if (n === '3-sommet') { ok('tête en bas au sommet, à 16 m', r.zmax > 15.8 && Math.abs(r.p - Math.PI) < 0.3, r); ok('on ne descend pas dans la boucle', await p.evaluate(async () => { const g = window.__game; g.exit(); await new Promise(r => setTimeout(r, 100)); g.step(1); return g.driving(); }) === MOTO); } }
   }
   const r = await suivre(700); ok(`moto à 94 km/h, sens ${dir > 0 ? 'nord' : 'sud'} : les deux boucles, sortie de l'autre côté`, r.conduit === MOTO && Math.abs(r.x - X) < 0.6 && (r.y - centre(dir, 1)) * dir >= 0 && r.v > 22 && (dir > 0 || r.zmax > 15.8), r);

@@ -26,7 +26,9 @@ await devant(S, 7); await tick(20);
 let s = await etat(); check('à 7 m de la porte : pas d\'invite', s.bouton === '' && !s.pret, JSON.stringify(s));
 await p.screenshot({ path: '../qa/t64a/cabines.jpg', type: 'jpeg', quality: 82, timeout: 180000 }); await snap('à 7 m');
 // Devant une autre cabine : rien
-for (let i = 0; i < N; i++) if (i !== S) { await devant(i, 0.66); await tick(4); s = await etat(); check(`devant la cabine ${i} : pas d'invite`, s.bouton === '' && !s.pret, JSON.stringify(s)); }
+const G = 4;   // la cabine au flocon mène au monde de Noël (noel.mjs) : elle aussi invite à entrer
+await devant(G, 0.66); await tick(4); s = await etat(); check('devant la cabine au flocon : invite à entrer', s.bouton === 'ENTRER', JSON.stringify(s));
+for (let i = 0; i < N; i++) if (i !== S && i !== G) { await devant(i, 0.66); await tick(4); s = await etat(); check(`devant la cabine ${i} : pas d'invite`, s.bouton === '' && !s.pret, JSON.stringify(s)); }
 // Près d'une voiture : MONTER, inchangé
 const car = await p.evaluate(() => { const g = window.__game, c = g.cars[0]; g.setWalker({ x: c.x + 1.6, y: c.y + 0.4, vx: 0, vy: 0 }); g.step(3); g.render(); return [c.x, c.y]; });
 s = await etat(); check('près d\'une voiture : MONTER', s.bouton === 'MONTER', JSON.stringify(s));
