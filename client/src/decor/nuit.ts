@@ -25,6 +25,9 @@ import { construireCube, poserCubeNuit } from './cube';
 import type { Decor } from './contexte';
 
 /** Réglages de la nuit (couleurs en hexadécimal sRGB). */
+/** (T163) Lueur propre des pièces la nuit (`PIECE_LUEUR` le jour, `scene.ts`) : l'exposition de nuit est 0,29 fois celle du
+ *  jour, la pièce n'y renvoyait presque rien et se confondait avec le sol. */
+export const PIECE_LUEUR_NUIT = 1.5;
 export const NUIT = {
   expo: TONS.expoNuit,                                   // exposition de nuit (0,42 × celle du jour d'avant T91, 1,08 ; la courbe de tons s'y règle)
   brume: 0x1f1830, pres: 40, loin: 620,                  // brume violette, raccord avec le bas du ciel de nuit ; la ville se perd plus tôt
@@ -49,7 +52,7 @@ let base = 1;
 let nuitActive = false;
 
 // Le jour, retenu au premier appel (avant tout fondu)
-let jour: { expo: number; brume: THREE.Color; pres: number; loin: number; sunC: THREE.Color; sunI: number; hemiC: THREE.Color; hemiS: THREE.Color; hemiI: number; envI: number } | null = null;
+let jour: { expo: number; brume: THREE.Color; pres: number; loin: number; sunC: THREE.Color; sunI: number; hemiC: THREE.Color; hemiS: THREE.Color; hemiI: number; envI: number; piece?: number } | null = null;
 // La nuit, construite au premier passage
 let vue: {
   voute: THREE.Mesh | null; ciel: THREE.Mesh; lasers: THREE.Mesh; flaques: THREE.Mesh; lanternes: THREE.Points;
@@ -292,6 +295,9 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   OMBRE_SOL.value = n ? OMBRE_NUIT : OMBRE_JOUR; SOL_SOLEIL.value = n ? [1, 1, 1] : SOL_SOLEIL_JOUR; SOL_REFLET.value = n ? 1 : REFLET_SOL_JOUR; PIERRE_SOLEIL.value = n ? [1, 1, 1] : PIERRE_SOLEIL_JOUR;
   // T92 : la toile de fond du concert s'éclaire elle-même davantage (sans cela, un trou noir derrière la chanteuse)
   ECRAN.value = n ? ECRAN_NUIT : ECRAN_JOUR;
+  // T163 : les pièces, ternes la nuit depuis que leur lueur propre est faible (T159) ; de nuit seulement, elle remonte
+  { const pieces = scene.getObjectByName('pieces') as THREE.Mesh | undefined, mp = pieces?.material as THREE.MeshStandardMaterial | undefined;
+    if (mp) { jour.piece ??= mp.emissiveIntensity; mp.emissiveIntensity = n ? PIECE_LUEUR_NUIT : jour.piece; } }
   if (n) FEUILLAGE_LOIN.value.fromArray(FEUILLAGE_LOIN_NUIT); else FEUILLAGE_LOIN.value.setScalar(1);
   if (hemi) { hemi.color.set(n ? NUIT.hemi.ciel : jour.hemiC); hemi.groundColor.set(n ? NUIT.hemi.sol : jour.hemiS); hemi.intensity = n ? NUIT.hemi.i : jour.hemiI; }
   scene.environmentIntensity = n ? T36.env * NUIT.env : jour.envI;   // T91 : la nuit garde sa part de reflets, réglée sur le jour de T36

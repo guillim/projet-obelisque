@@ -167,13 +167,14 @@ describe('pièces (T159)', () => {
     for (const t of T) { const n = normale(t), c = [0, 1, 2].map(k => (t[0][k] + t[1][k] + t[2][k]) / 3); expect(n[0] * c[0] + n[1] * c[1] + n[2] * c[2] * 40).toBeGreaterThan(0); }
     expect(Math.max(...T.flat().map(r))).toBeCloseTo(R, 4);
   });
-  it('pas plus lourde qu\'avant à 40 triangles près, et la lueur propre au tiers de l\'ancienne', () => {
+  it('pas plus lourde qu\'avant à 40 triangles près, et une lueur propre sous l\'ancienne (T163 : elle suit le relief)', () => {
     const ancienne = 4 * 20 + 2 * 6 * 20;
     expect(T.length).toBe(20 * PIECE_COTES); expect(T.length).toBeLessThanOrEqual(ancienne + 40);
     const sc = new THREE.Scene(); buildCoins(sc, [[0, 0], [5, 5]]);
     const im = sc.children.find(o => (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh, mat = im.material as THREE.MeshStandardMaterial;
     expect(im.geometry.attributes.position.count).toBe(T.length * 3);
-    expect(mat.emissiveIntensity).toBe(PIECE_LUEUR); expect(PIECE_LUEUR).toBeLessThanOrEqual(0.85 * 0.4); expect(PIECE_LUEUR).toBeGreaterThan(0.15);
+    // T163 : la lueur n'est plus unie, elle suit le relief (teinte du sommet × orientation) ; sa valeur de crête reste sous l'ancienne
+    expect(mat.emissiveIntensity).toBe(PIECE_LUEUR); expect(PIECE_LUEUR).toBeLessThan(0.85); expect(PIECE_LUEUR).toBeGreaterThan(0.15);
     expect(mat.vertexColors).toBe(true); expect(sc.children.length).toBe(2);
   });
 });
