@@ -36,7 +36,7 @@ const ANONYMES = new Set(['user', 'users', 'utilisateur', 'username', 'name', 'n
 const SUITES = /\.(png|jpe?g|webp|svg|gif|js|mjs|ts|json|md|txt|html|css|py|sh)$/i;
 
 // Une adresse désigne-t-elle une personne ? Non pour les `noreply`, les noms de machine (`*.lan`, `*.local`, `*.home`, `localhost`,
-// sans point), les domaines réservés aux exemples et l'adresse de service dont Dependabot signe chacun de ses commits (T177).
+// sans point), les domaines réservés aux exemples et l'adresse de service dont Dependabot signe chacun de ses commits (T182).
 export function adressePerso(a) {
   a = a.toLowerCase(); const dom = a.slice(a.lastIndexOf('@') + 1);
   return !(/no-?reply/.test(a) || a === 'support@github.com' || !dom.includes('.') || /\.(lan|local|home|localdomain|internal|invalid|example|test)$/.test(dom) || /(^|\.)example\.(com|org|net)$/.test(dom));

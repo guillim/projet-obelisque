@@ -19,7 +19,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | ID | What | Since |
 |---|---|---|
 | H7 | The game publishes itself at https://guillim.github.io/projet-obelisque/ (live since 23 Dec): try it on his iPhone. The card on his blog's `/about` opens that address; the old copy at `/products/obelisque/` stays online, unlinked | 23 Dec |
-| H8 | GitHub settings that agents cannot change (T177, `livraison.md`): Settings → Advanced Security, enable Dependabot alerts and security updates; Settings → Rules → « main protection », require the two status checks of `publication.yml` (his bypass is already there). Also ask Straussette and OrqueStoique21 to agree to the MIT licence for the code they already wrote. Branch `t94-chargement` (loading screen, never merged, in no plan row): finish or drop | 24 Dec |
+| H8 | GitHub setting that agents cannot change (T182, `livraison.md`; Dependabot is on since 24 Dec): Settings → Rules → « main protection », require the two status checks of `publication.yml` (his bypass is already there). Also ask Straussette and OrqueStoique21 to agree to the MIT licence for the code they already wrote. Branch `t94-chargement` (loading screen, never merged, in no plan row): finish or drop | 24 Dec |
 
 ## Next (ordered)
 

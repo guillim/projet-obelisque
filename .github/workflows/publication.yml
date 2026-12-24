@@ -91,7 +91,7 @@ jobs:
       - id: deploiement
         uses: actions/deploy-pages@v5
 
-  # T177 (propriétaire, 24 déc.) : une correction de sécurité ouverte par Dependabot, mineure ou majeure, se fusionne seule quand les
+  # T182 (propriétaire, 24 déc.) : une correction de sécurité ouverte par Dependabot, mineure ou majeure, se fusionne seule quand les
   # deux vérifications sont vertes. En rouge, la PR reste ouverte. Seulement si Dependabot a lui-même poussé le commit vérifié.
   # Une fusion faite avec GITHUB_TOKEN ne déclenche pas le passage de main : on le lance à la main, il publie la page.
   dependabot:
