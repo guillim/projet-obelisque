@@ -20,6 +20,7 @@ import { regard } from './regard';
 import { escalade } from './escalade';
 import { telephone } from './telephone';
 import { crepe } from './crepe';
+import { poing } from './poing';
 
 export const COUCHES: FabriqueCouche[] = [
   locomotion,
@@ -40,4 +41,5 @@ export const COUCHES: FabriqueCouche[] = [
   visage,
   raccord,
   escalade,
+  poing,
 ];

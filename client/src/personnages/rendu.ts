@@ -24,6 +24,7 @@ import { YCC_GLSL } from '../ycc';
 import { envoyerLignes } from './envoi';
 import { MOTIF_JOUEUR, corpsMotif, grainePromeneur, graineTenue, mesurerMotif, motifDe } from './motifs';
 import { PRISE_S, accessoires } from './accessoires';
+import { OS_AVANT_BRAS, OS_MAINS, POING_NUL, mesurerPoing } from './poing';
 
 /** Foule du concert (T24) : spectateurs dessinés au niveau « foule » (tools/humans/foule.mjs), poses tirées d'images de boucles précalculées. */
 export interface CrowdMesh {
@@ -80,7 +81,9 @@ export interface People {
   places(t: ArrayLike<number>): void;
   /** Corps que prend la personne i (profil de secours, ou modèle du paquet une fois arrivé) : deux personnes de même corps se ressemblent. */
   silhouette(i: number): number;
-  maillage(i: number): { pos: ArrayLike<number>; bi: ArrayLike<number>; bw: ArrayLike<number> };
+  maillage(i: number): { pos: ArrayLike<number>; bi: ArrayLike<number>; bw: ArrayLike<number>; /** triangles du niveau proche */ idx: ArrayLike<number>; /** charnières des doigts (poing.ts) */ poing: Float32Array };
+  /** Tests : fermeture des mains de la personne i, droite puis gauche (T176, poing.ts). */
+  poing(i: number): [number, number];
   /** tests : mesures du corps affiché pour la personne i (calin.ts), ses articulations au repos, sa carrure et sa taille, son profil */
   gabarit(i: number): { g: number[]; R: number[]; ech: number[]; pf: number } | null;
   /** Tests : nombre de personnes dessinées (maillages détaillés et simplifiés) au dernier commit. */
@@ -186,6 +189,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   // bas : pour un modèle du paquet, teinte du bas du vêtement et clignement de chaque personne
   interface Mesh { paire: [THREE.Material, THREE.Material][]; fondu: THREE.InstancedBufferAttribute; im: THREE.InstancedMesh; bones: THREE.DataTexture; data: Float32Array; shirt: THREE.InstancedBufferAttribute; ex: THREE.InstancedBufferAttribute | null; plus?: THREE.InstancedMesh[]; joueur?: boolean; bas?: THREE.InstancedBufferAttribute; chev?: THREE.InstancedBufferAttribute; motif?: THREE.InstancedBufferAttribute; vari?: Float32Array }
   const meshes: Mesh[][] = [], rest: THREE.Vector3[][] = [];
+  // T176 : charnières des doigts de chaque corps (profils, puis modèles du paquet dans l'ordre de leur arrivée)
+  const poingsU: Float32Array[] = [];
   const doubler = (...ims: THREE.InstancedMesh[]): [THREE.Material, THREE.Material][] => ims.map(im => [im.material as THREE.Material, matFondu(im.material as THREE.Material)]);
   const matOf: ((bones: THREE.DataTexture, lod: number) => THREE.MeshStandardMaterial)[] = [];
   META.profiles.forEach((pm, pi) => {
@@ -233,6 +238,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       }, lod === 0 ? { tex: morphTex, s: pm.s } : undefined);
       return mat;
     };
+    // T176 : les dix profils gardent leur main cuite (leurs doigts simplifiés se retournent en se refermant, personnages.md)
+    poingsU.push(POING_NUL);
     const a = (arr: Float32Array, s: number) => new THREE.BufferAttribute(arr, s);
     // les trois niveaux ne diffèrent que par leur liste de triangles : les sommets sont créés une fois par profil et partagés
     // (un seul jeu de tampons sur le GPU au lieu d'un par niveau)
@@ -325,7 +332,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
 
   // Couches de pose (registre.ts) et étapes du cœur, rangées une fois par ORDRE
   const geo = (pf: number) => { const g = meshes[pf][0].im.geometry; return { pos: g.getAttribute('position').array, bi: g.getAttribute('aBi').array, bw: g.getAttribute('aBw').array }; };
-  const noyau: Noyau = { n, rest, corr, Q, P, mix, geo, vis, px, pz, wasNear, exw, gaze, nextBlink };
+  const poings = new Float32Array(n * 2);
+  const noyau: Noyau = { n, rest, corr, Q, P, mix, geo, vis, px, pz, wasNear, exw, gaze, nextBlink, poing: poings };
   const couches = COUCHES.map(f => f(noyau));
   const ctx: Ctx = { i: 0, q: { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, t: 0, dt: 0, fresh: true, pf: 0, R: rest[0], C: corr[0], hipH: 0, tilt: 0, ex: 1, ey: 1,
     ease(k) { return this.fresh ? 1 : 1 - Math.exp(-this.dt * k); },
@@ -455,7 +463,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     probe(i) { probed = i; return probeOut; },
     places(t) { for (let i = 0; i < t.length && i < n; i++) { pl[i] = t[i]; eff[i] = cible(i); } },
     silhouette: i => cible(i),
-    maillage(i) { return geo(eff[i]); },
+    maillage(i) { return { ...geo(eff[i]), idx: meshes[eff[i]][0].im.geometry.index!.array, poing: poingsU[eff[i]] }; },
+    poing(i) { return [poings[i * 2], poings[i * 2 + 1]]; },
     gabarit(i) { const pf = eff[i], tenue = tenRang[i] >= 0 && pf >= PROFILE_COUNT; for (const k of couches) { const g = k.gabarit?.(pf); if (g) return { g, R: rest[pf].flatMap(v => [v.x, v.y, v.z]), ech: [tenue ? ten[i * 12 + 11] : 1, tenue ? ten[i * 12 + 10] : 1], pf }; } return null; },
     blinkAt(i, t) { nextBlink[i] = t; },
     expr(i) { return Array.from(exw.subarray(i * 4, i * 4 + 4)); },
@@ -529,6 +538,9 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           // un joueur garde la couleur de son pantalon d'aujourd'hui
           if (genre[i] === GENRE_JOUEUR) m.bas?.setXYZ(k, JEAN[0], JEAN[1], JEAN[2]); else m.bas?.setXYZ(k, -1, 0, 0);
           m.chev?.setXYZW(k, -1, 0, 0, 1); m.motif?.setW(k, genre[i] === GENRE_JOUEUR ? MOTIF_JOUEUR : 0); }
+        // mains qui se ferment (T176, corps du paquet au niveau proche) : après les os de la ligne, effacées avant la distance de coupure comme les expressions
+        if (lvl === 0 && m.bas) { const f = cx === undefined || cz === undefined ? 1 : 1 - sstep(EX_FADE[0], EX_FADE[1], Math.hypot(px[i] - cx, pz[i] - cz));
+          m.data[k * ROW + NB * 12 + 2] = poings[i * 2] * f; m.data[k * ROW + NB * 12 + 3] = poings[i * 2 + 1] * f; }
         // paupières des modèles du paquet (niveau proche) : le clignement de visage.ts, effacé avant la distance de coupure
         if (m.bas) m.bas.setW(k, lvl > 0 ? 0 : exw[i * 4] * (cx === undefined || cz === undefined ? 1 : 1 - sstep(EX_FADE[0], EX_FADE[1], Math.hypot(px[i] - cx, pz[i] - cz))));
         if (m.ex) {   // niveau proche : expressions et regard, effacés avant la distance de coupure
@@ -575,6 +587,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       cartesFoule.set(rang, { k: cartes, t0: tout ? -Infinity : performance.now() }); texturerFoules();
       const vari = new Float32Array(variantes.length * 4), cv = new THREE.Color();
       variantes.forEach(([hex, peau], j) => { if (hex === null) vari[j * 4] = -1; else { cv.setHex(hex); vari.set([cv.r, cv.g, cv.b], j * 4); } vari[j * 4 + 3] = peau; });
+      mod.poing = mesurerPoing(mod.pos, mod.bi, mod.bw, mod.listes.find(l => !l.coupe)!.idx[0], mod.joints, OS_MAINS, OS_AVANT_BRAS)?.u; poingsU.push(mod.poing ?? POING_NUL);
       const C0 = corriger(mod.joints), pf = meshes.length; objets.modele(pf - PROFILE_COUNT, mod); rest.push(mod.joints); corr.push(C0); hautProche.push(mod.hauteur);
       aligner(C0, mod.joints, ha => paume([mod], ha, mod.joints[ha]));
       const a = (arr: Float32Array, s: number) => new THREE.BufferAttribute(arr, s);
