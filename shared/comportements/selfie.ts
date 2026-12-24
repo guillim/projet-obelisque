@@ -4,11 +4,12 @@
 import * as det from '../maths';
 import { STAGE, STAGE_FRONT } from '../concert';
 import { collideStatics, makeWalker } from '../walker';
-import { PED_ZONES, ROSTRAL, STATICS } from '../world';
+import { PED_ZONES, type Prop, ROSTRAL, STATICS } from '../world';
 import { type Ped, type PedGo, zoneAt } from '../peds';
 import { type But, type Goals, leader, type Pas, P_WAIT, P_WALK, rnd, steady } from './etat';
 import { K_LOOK, QUAI, SIGHTS } from './regarder';
 import { drop } from './trottoir';
+import { marcheLibre } from './voie';
 
 export const K_SELFIE = 4;
 /** Lieux d'un selfie : les monuments regardés, les colonnes rostrales, la scène du concert, le camion à crêpes (centre, rayon de recul). */
@@ -30,7 +31,7 @@ function selfieStage(g: Goals, i: number, t: number): number {
   return t < SEL_END ? 1 : 0;
 }
 /** Selfie : un point devant un lieu proche (moins de 40 m), dans la zone du promeneur, libre pour lui et pour les voisins de son groupe. */
-function beginSelfie(g: Goals, peds: Ped[], i: number): boolean {
+function beginSelfie(g: Goals, peds: Ped[], i: number, props?: Prop[]): boolean {
   if (!g.selfie) return false;
   const p = peds[i], s = p.st, z = PED_ZONES[p.zone], pts: number[][] = [], mates = leader(p, i) ? peds.filter(q => q.lead === i).length : 0;
   for (const L of LIEUX) for (const m of L) {
@@ -43,6 +44,7 @@ function beginSelfie(g: Goals, peds: Ped[], i: number): boolean {
   }
   if (!pts.length) return false;
   const c = pts[Math.floor(rnd(g) * pts.length)];
+  if (!marcheLibre(s.x, s.y, c[0], c[1], props, z)) return false;
   for (let j = 0; j < peds.length; j++) if (peds[j].lead === i) g.hs[j] = 0;           // les voisins choisiront leur côté à l'arrivée
   g.kind[i] = K_SELFIE; g.ph[i] = P_WALK; g.x[i] = c[0]; g.y[i] = c[1]; g.fx[i] = c[2]; g.t[i] = 0; g.stuck[i] = 0;
   g.sn[i] = rnd(g) < 0.4 ? 2 : 1; g.sa[i] = 2.6 + rnd(g) * 1.6;
@@ -76,7 +78,7 @@ export const SELFIE: But = {
   // Seul : à la place d'un regard possible, 60 % des tirages ; en groupe : une fois sur trois environ
   aLaPlace: K_LOOK, quand: u => u < 0.6,
   groupe: { p: 0.35, actif: g => g.selfie },
-  debut: c => beginSelfie(c.g, c.peds, c.i),
+  debut: c => beginSelfie(c.g, c.peds, c.i, c.props),
   // il pose là où il s'arrête
   arrive: (g, i, s) => { g.x[i] = s.x; g.y[i] = s.y; },
   attente,

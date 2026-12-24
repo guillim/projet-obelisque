@@ -100,7 +100,8 @@ export function stepFlightBody(p: Ped, dt: number): boolean {
 export function makeBody(st: WalkerState): Ped { return { st, tx: 0, ty: 0, zone: 0, speed: 0, wait: 0, phase: 0, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, lead: -1, slot: 0, grp: -1, ...actorInit() }; }
 
 function solidFrom(s: WalkerState, x: number, y: number): void {
-  const ax = s.x - x, ay = s.y - y, d = det.hypot(ax, ay);
+  const ax = s.x - x, ay = s.y - y; if (Math.abs(ax) >= SOLID || Math.abs(ay) >= SOLID) return;   // presque tous : sans racine
+  const d = det.hypot(ax, ay);
   if (d < SOLID && d > 0.01) { s.x = x + ax / d * SOLID; s.y = y + ay / d * SOLID; }
 }
 // Zone piétonne qui contient (x, y) (marge de 0,3 m), -1 sur la chaussée
@@ -119,6 +120,11 @@ function versBord(d: number, speed: number, a: number, lo: number, hi: number, d
   const e = Math.max(0, d > 0 ? hi - a : a - lo), h = FREIN * dt / 2, v = Math.min(e / dt, Math.sqrt(h * h + 2 * FREIN * e) - h) / speed;
   return d > v ? v : d < -v ? -v : d;
 }
+const RENTRE = 1.2;                      // m/s : allure de qui, une consigne finie, se trouve dans la marge de sa zone et y rentre
+/** Position tenue dans la zone lo..hi sur un axe, a0 au pas d'avant : le bord arrête ; qui était déjà au-delà le regagne à pied, sans bond (T242). */
+function auBord(a: number, a0: number, lo: number, hi: number, dt: number): number {
+  return a < lo ? (a0 < lo ? Math.min(lo, Math.max(a, a0 + RENTRE * dt)) : lo) : a > hi ? (a0 > hi ? Math.max(hi, Math.min(a, a0 - RENTRE * dt)) : hi) : a;
+}
 // Consigne d'un personnage qui agit (voir npc.ts) : direction (dx, dy) et allure, ou rester sur place (speed 0) ; null : promenade normale.
 // fh : sur place, cap vers lequel il se tourne (un ami regarde la personne qu'il suit, T22).
 // sep (ami, T22) : il s'écarte des autres corps (promeneurs, joueurs) même en courant, et ne les traverse pas ;
@@ -132,12 +138,12 @@ const SEP = 0.75, SOLID = 0.5;           // m : un ami s'écarte des corps plus 
 /** Une personne (ou une voiture) dont les promeneurs s'écartent ; gisant : couchée ou en l'air, un corps en vol bas l'ignore. */
 export interface Autre { x: number; y: number; fast: boolean; gisant?: boolean }
 export function stepPeds(peds: Ped[], avoid: readonly Autre[], dt: number, go?: readonly (PedGo | null)[], props?: Prop[], shown = peds.length, cars: readonly CarState[] = NO_CARS, esc?: Grimpeurs): void {
-  stepPedsInner(peds, avoid, dt, go, shown, cars, esc);
+  stepPedsInner(peds, avoid, dt, go, shown, cars, esc, props);
   if (props) for (let i = 0; i < peds.length; i++) if ((!esc || !enHauteur(esc, i, peds[i])) && !auRepos(peds[i])) pushFromProps(props, peds[i].st, BODY_R, peds[i].lg);
   for (let i = 0; i < peds.length; i++) if (!esc || !enHauteur(esc, i, peds[i])) degage(peds[i], props, dt);   // allongé, il ne finit dans rien (B410)
 }
 export const BODY_R = 0.36;              // m : rayon d'un corps contre le mobilier (le joueur : 0,42)
-function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: readonly (PedGo | null)[] | undefined, shown: number, cars: readonly CarState[], esc?: Grimpeurs): void {
+function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: readonly (PedGo | null)[] | undefined, shown: number, cars: readonly CarState[], esc?: Grimpeurs, props?: Prop[]): void {
   for (let i = 0; i < peds.length; i++) {
     const p = peds[i], s = p.st, z = ZONES[p.zone];
     if (p.safe > 0) p.safe = Math.max(0, p.safe - dt);
@@ -172,7 +178,7 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
     else if (g) { dx = g.dx; dy = g.dy; speed = g.speed; if (speed <= 0) { dx = dy = 0; if (g.fh !== undefined) turnTo(s, g.fh, dt); } } // agit : va vers sa cible, fuit, ou reste sur place
     else if (p.lead >= 0) { const f = suitMeneur(peds, p, speed); dx = f.dx; dy = f.dy; speed = f.speed; if (!Number.isNaN(f.fh)) turnTo(s, f.fh, dt); }   // en groupe : à sa place, à côté du meneur (comportements/groupe.ts)
     else if (p.wait > 0) { p.wait -= dt; dx = dy = 0; }
-    else if (d < 0.8 || barreLaNuit(s.x, s.y, p.tx, p.ty) || (esc && !outside && pietine(esc, i, d, dt))) { if (esc) oublie(esc, i); flane(peds, i, z); dx = dy = 0; }                              // arrivé : petite pause, puis nouvelle destination (comportements/groupe.ts)
+    else if (d < 0.8 || barreLaNuit(s.x, s.y, p.tx, p.ty) || (esc && !outside && pietine(esc, i, d, dt))) { if (esc) oublie(esc, i); flane(peds, i, z, props); dx = dy = 0; }                              // arrivé : petite pause, puis nouvelle destination (comportements/groupe.ts)
     else { dx /= d; dy /= d; }
     // S'écarte des joueurs ; presse le pas devant une voiture
     for (let k = 0; k < avoid.length; k++) {
@@ -181,7 +187,7 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
       if (ad < reach && ad > 0.01) { const w = (1 - ad / reach) * (avoid[k].fast ? 3 : 1.6); dx += ax / ad * w; dy += ay / ad * w; if (avoid[k].fast) speed = 3.6; p.wait = 0; }
     }
     if (g?.sep && (dx || dy)) {                                                    // ami (T22) : s'écarte des autres corps au passage
-      for (let j = 0; j < shown; j++) { if (j !== i) { const o = peds[j].st, ax = s.x - o.x, ay = s.y - o.y, ad = det.hypot(ax, ay); if (ad < SEP && ad > 0.01) { const w = (1 - ad / SEP) * 2; dx += ax / ad * w; dy += ay / ad * w; } } }
+      for (let j = 0; j < shown; j++) { if (j !== i) { const o = peds[j].st, ax = s.x - o.x, ay = s.y - o.y; if (Math.abs(ax) >= SEP || Math.abs(ay) >= SEP) continue; const ad = det.hypot(ax, ay); if (ad < SEP && ad > 0.01) { const w = (1 - ad / SEP) * 2; dx += ax / ad * w; dy += ay / ad * w; } } }
       for (let k = 0; k < avoid.length; k++) { if (avoid[k].fast) continue; const ax = s.x - avoid[k].x, ay = s.y - avoid[k].y, ad = det.hypot(ax, ay); if (ad < SEP && ad > 0.01) { const w = (1 - ad / SEP) * 2; dx += ax / ad * w; dy += ay / ad * w; } }
     }
     const m = det.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
@@ -212,9 +218,9 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
     // Retenu au bord, il perd sa vitesse vers l'extérieur (T202) : les jambes s'arrêtent, et la règle des 6 s d'un but le voit à l'arrêt.
     // Qui rentre dans sa zone garde la sienne
     if (q) {
-      const x = Math.max(q[0], Math.min(q[1], s.x)), y = Math.max(q[2], Math.min(q[3], s.y));
-      if (x !== s.x) { if ((s.x - x) * s.vx > 0) s.vx = 0; s.x = x; }
-      if (y !== s.y) { if ((s.y - y) * s.vy > 0) s.vy = 0; s.y = y; }
+      const x = auBord(s.x, ox, q[0], q[1], dt), y = auBord(s.y, oy, q[2], q[3], dt);
+      if (x !== s.x) { if (x < q[0] || x > q[1]) s.vx = (x - ox) / dt; else if ((s.x - x) * s.vx > 0) s.vx = 0; s.x = x; }
+      if (y !== s.y) { if (y < q[2] || y > q[3]) s.vy = (y - oy) / dt; else if ((s.y - y) * s.vy > 0) s.vy = 0; s.y = y; }
       // un suiveur arrêté là, son meneur hors de la zone : il se tourne vers lui, et repart dès qu'il le peut
       if (!g && p.lead >= 0 && det.hypot(s.vx, s.vy) <= 0.4) { const L = peds[p.lead].st; if (L.x < q[0] || L.x > q[1] || L.y < q[2] || L.y > q[3]) turnTo(s, det.atan2(L.y - s.y, L.x - s.x), dt); }
     }

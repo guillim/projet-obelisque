@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T242 (24 déc., branche `t242-pietons-bloques`) : promeneurs qui avaient l'air bloqués : personne n'est envoyé là où il resterait coincé, un groupe fait la queue aux crêpes ensemble sans que la file se vide, on rentre dans sa zone à pied, et qui sort d'une foule part de sa pose ; reste B521
 - T233 (24 déc.) : arbres proches : du sol, chaque arbre est son image à toute distance, même contour et même ton jusqu'au pied ; le coussin pointu ne sert plus que vu d'en haut
 - T243 (24 déc., branche `t243-outils-essais`) : garde du dépôt public avant l'envoi (crochet à activer), ports d'essai par machine, serveurs d'essai arrêtés, `Math.hypot` retiré des calculs par image ; scripts `multi` et mutations non lancés.
 - T240 (24 déc., branche `t240-contacts-restes`) : restes des contacts (B494, B495, B493) : qui titube s'arrête à la carrosserie, on se relève d'une prise où l'on est couché, deux corps trop proches s'écartent sans bond, et qui est dans le camion à crêpes en sort après une bousculade même si je pousse encore ; B385 et B397 non reproduits, reste B511
@@ -178,6 +179,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 24 déc. — builder-gameplay — T242 relue, dernière passe faite, prête à fusionner (`t242-pietons-bloques`) : file du camion vide 8 à 9 % du temps au lieu de 17 (7 à 8 sur `main`), personne ne s'y ressemble, retour dans la zone sans bond ; `--fast` seulement, aucun test de rendu, pas de `multi`, pas vue sur iPhone. Reste B521.
 - 24 déc. — builder-gameplay — T240 relue, dernière passe faite, prête à fusionner (`t240-contacts-restes`) : une bousculade suffit, jamais à travers la paroi, essais au sol dans leur propre fichier ; `--fast` seulement, aucun test de rendu, pas de `multi`, rien sur iPhone.
 - 24 déc. — builder-visual — T241 relue, dernière passe faite, prête à fusionner (`t241-gestes-poses`) : coups debout identiques à `main`, posture et téléphone repris en sortant de la foule, tête sans saut, étreinte refermée, téléphones aux seules personnes seules ; `--fast` seulement, aucun test de rendu, pas vue sur iPhone. Restent B512 et B513.
 - 24 déc. — builder-visual — T224 relue, dernière passe faite, prête à fusionner (`t224-finitions`) : lueur du feu reprise (trottoir, fin avec les flammes, plein soleil, quatre feux les plus proches), huit trous des essais bouchés ; `--fast` seulement, aucun test de rendu, pas vue sur un iPhone ; B315 ne garde que le tri en profondeur
@@ -415,6 +417,11 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B433 (24 déc., T242) : réglé. Marche à blanc avant chaque destination et pas de côté vers la file ; plus de 5 s contre quelque chose sous consigne : 24 → 1 le jour, 27 → 3 la nuit (22 graines de 420 s) ; `t242.test.ts`.
+- B434 (24 déc., T242) : réglé par T202 (arrêt au bord, tourné vers le meneur, `t202.test.ts`) ; depuis T242 le groupe suit son meneur à la file.
+- B457 (24 déc., T242) : réglé. Attente 59 → 0 % du temps le jour, 54 → 0,1 % la nuit ; mouvements de moins de 0,75 s : 1 594 → 290 et 2 345 → 284.
+- B514 (24 déc., T242) : réglé. `concertView.sortir` pour toute personne d'une foule ; `t242-sortie.test.ts` ; reste qui fait des pas à cet instant : B521.
+- B520 (24 déc., T242) : réglé. On appelle qui a le corps de quelqu'un bientôt servi s'il ne lui ressemble pas : file vide 16,6 → 8,0 % du temps le jour, 16,5 → 8,6 % la nuit (`main` 6,7 et 8,0) ; `sosies.test.ts`.
 - B374 (24 déc., T243) : réglé. Crochet `.githooks/pre-push` sur ce que le push va publier, à activer dans chaque clone ; `garde-public.test.mjs`.
 - B206 (24 déc., T243) : réglé. Ports des quatre essais à serveur dérivés de `MULTI_PORT` ; `outils-essais.test.mjs`.
 - B89 (24 déc., T243) : réglé. `multi.mjs` arrête son serveur dans un `finally` (essai `multi` non lancé) ; `outils-essais.test.mjs`.
@@ -1093,4 +1100,5 @@ les notes ci-dessous disent l'état de chacun avant la réunion.
 | T241 | **People's gestures and poses, backlog lot** (owner, 24 Dec: "continue to do all the backlog"): B188, B308, B309, B312, B120, B452 | done | builder-visual | Branch `t241-gestes-poses`, reviewed, last pass done. Hug, kick after a half-turn, overhead bat, phones and selfies in the ambient crowd, poses without per-frame objects. No added draw call. Limits: forearm still up to 4.4 cm in the clothes; crowd people without a phone still jump when taken out of the crowd. `--fast` only; no rendering test, frame time not measured, not seen on an iPhone. Left: B512, B513. |
 | T221 | **Contacts, backlog lot** (owner, 24 Dec): B221 car overhead in the loop, B141 pushing debris, B247 gestures between people at the same height, B458 truck doorway | done | builder-gameplay | Branch `t221-contacts`, reviewed, review fixes in. Limits: online, no takedown on top and nothing above 1.2 m until the server knows heights (B492); truck doorway (B493). `--fast` only, no rendering test, no `multi`, not on an iPhone |
 | T243 | **Test tools and public-repository guard** (backlog lot, owner, 24 Dec: "continue to do all the backlog"): B374, B206, B89, B132, B411 | done | builder (t243) | Branch `t243-outils-essais`. `pre-push` hook (off until `git config core.hooksPath .githooks`), ports from `MULTI_PORT`, `server/dist` reserved by `mutants-monde`, 32 per-image `Math.hypot` calls replaced (104 kept). `multi`, `ausol`, `casse`, `epave`, `batte` not run |
+| T242 | **Pedestrians that look stuck** (backlog lot, owner, 24 Dec: "continue to do all the backlog"): B433, B434, B457, B514, B520 | done | builder-gameplay | Branch `t242-pietons-bloques`, reviewed, last pass done. Nobody sent where he would stay stuck; groups queue for crêpes together, the queue is empty 8 to 9 % of the time (`main` 7 to 8); back into one's zone on foot; step time +2.3 %. Left: B521 (someone struck while stepping), about 10 % fewer crêpes. `--fast` only, no rendering test, no `multi`, not on an iPhone |
 | T240 | **What is left of contacts, backlog lot** (owner, 24 Dec): B494 stagger into a car, B495 release from a ground takedown, B493 truck, B385 and B397 not reproduced | done | builder-gameplay | Branch `t240-contacts-restes`, reviewed, last pass done. Whoever the player blocks in the truck shoves him after 3 s, then gets past (owner may judge it, `POUSSE_T`). Left: B511. `--fast` only, no rendering test, no `multi`, not on an iPhone |

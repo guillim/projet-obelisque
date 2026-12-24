@@ -134,10 +134,12 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // renonce à la file après 8 s sans se rapprocher, qui est dans le camion attend le vendeur.
 // Seconde passe de T202 : relevées une fois à la fin, deux lancers identiques : on freine avant le bord au lieu de s'y arrêter net, un
 // suiveur à sa place marche à l'allure de son meneur, et qui attend dans le camion se range contre la paroi.
+// T242, dernière passe : relevées exprès, deux lancers identiques : dans la marge de sa zone, on y rentre à pied au lieu d'y être posé d'un
+// coup (`auBord`) ; sans elle, les empreintes d'avant reviennent toutes (vérifié).
 const S = 100, GOLD: Record<number, string[]> = {
-  0: ['a8a0a61a', '899913d8', 'a8400366', '0f386b6d', '711500a7', '388fdaaf', 'd99d05c2', '3242a431', '5f1b17e7', '3d21ebc0'],
-  1: ['08e30a50', '77d7d9c8', '201201ad', 'a1473853', '01578886', 'ff9d6584', 'acd2b337', '1ab26952', 'bad65472', '01f24836'],
-  2: ['d10beb5c', 'dfec2fe3', 'a96dafae', 'abda38ca', '4126ae86', '50f8d98e', '2244c216', '56d2e9ac', 'd3caa11d', '16adec75'],
+  0: ['2b5a441c', '52f5826f', '73dfb9ed', '9bcb36d4', 'b2c90ca0', '2a5800a8', '2f637088', '1cb8db98', 'eac178ff', '258cc8b3'],
+  1: ['6006df1a', '7b8ffd68', 'ed3da7a8', '6f491bc4', 'f86175d0', '56cb6d97', '8ddbcc61', '03cb2bca', 'a8a68200', '54343613'],
+  2: ['80b4e7e5', '08518ca2', '0d34d811', '4bc35d32', 'da729343', '363fafb1', 'd3054a09', '2f3dd0db', 'fd6b3919', 'dacb4cfb'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

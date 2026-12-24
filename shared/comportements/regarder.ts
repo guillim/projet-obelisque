@@ -6,6 +6,7 @@ import { collideStatics, makeWalker } from '../walker';
 import { PED_ZONES, STATICS, WORLD } from '../world';
 import { type But, type Debut, type Pas, P_WALK, rnd } from './etat';
 import { drop } from './trottoir';
+import { marcheLibre } from './voie';
 
 export const K_LOOK = 2;
 /** Lieux regardés : monuments (point de repère et rayon de recul) ; le concert est traité à part. */
@@ -35,7 +36,7 @@ function debut(c: Debut): boolean {
   // l'échec suivi d'un nouveau tirage, qui mène souvent à une traversée)
   if (c.variante(K_LOOK)) return true;
   const e = pts[Math.floor(rnd(g) * pts.length)], w = makeWalker(e.x, e.y, 0); collideStatics(w);
-  if (det.hypot(w.x - e.x, w.y - e.y) > 0.02) { g.cd[i] = 3; return true; }
+  if (det.hypot(w.x - e.x, w.y - e.y) > 0.02 || !marcheLibre(s.x, s.y, e.x, e.y, c.props, z)) { g.cd[i] = 3; return true; }
   g.kind[i] = K_LOOK; g.ph[i] = P_WALK; g.x[i] = e.x; g.y[i] = e.y; g.fx[i] = e.fx; g.fy[i] = e.fy; g.t[i] = e.dwell; g.stuck[i] = 0;
   return true;
 }
