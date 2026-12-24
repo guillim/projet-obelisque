@@ -2,6 +2,7 @@
 // Le joueur peut faire la queue aussi. Déterministe, sans rendu (client/src/crepes.ts dessine). Emprise du camion : camion.ts.
 import * as det from '../maths';
 import type { Ped, PedGo } from '../peds';
+import { barreLaNuit } from './groupe';
 import { COUNTER, inTruck, sortieCamion, TRUCK as T, VENDOR, VENDOR_AREA } from '../camion';
 
 export const Q_MAX = 4, Q_MIN = 3, Q_WALK = 4;         // la file : au plus quatre qui attendent (coût d’image, revue T26), quatre en chemin ; on en attire tant
@@ -15,6 +16,9 @@ export const REJOIN_CD = 90;                           // s avant de revenir fai
 export const ATTRACT_R = 80;                           // m : distance d'où un promeneur peut être attiré
 export const ATTRACT_DT = 2;                           // s entre deux tentatives d'attirer quelqu'un
 export const P_ATTRACT = 0.3;                          // chance d'attirer quelqu'un quand trois personnes attendent déjà au comptoir
+// en chemin vers la file sans se rapprocher du comptoir de GAIN m depuis BUTE s (pris contre une voiture, une enceinte, une barrière) : il renonce (T202)
+export const BUTE = 8;
+const GAIN = 0.5;
 const ARRIVE = 0.6, DROP = 3, ME_LEAVE = 2.5, ME_JOIN = 1.0, ME_AWAY_T = 1.5;
 // Vendeur absent (renversé, titubant, engourdi, occupé ou sorti du camion) : personne n'est servi, la file attend ; chacun a sa
 // patience (PAT_MIN à PAT_MAX s d'attente sans service) avant de renoncer. Sorti : il revient à pied par la porte arrière ;
@@ -35,11 +39,13 @@ export interface Crepes {
   away: number; lastLeave: number; attract: number; r: number; served: number; vout: number; gos: PedGo[];
   // pat : patience de chacun (s sans service) ; idle : attente sans service déjà subie ; open : le vendeur sert (sinon la file attend) ; quit : abandons
   pat: Float32Array; idle: Float32Array; open: boolean; quit: number;
+  // pres : le plus près du comptoir qu'il soit venu en chemin ; bute : temps passé depuis
+  pres: Float32Array; bute: Float32Array;
 }
 export function makeCrepes(n: number, seed = 1337): Crepes {
   return { n, clock: 1000, line: [], arr: new Float64Array(n + 1).fill(-1), leave: new Float64Array(n + 1), stay: new Float64Array(n + 1).fill(-1), cd: new Float32Array(n + 1), hold: new Float32Array(n + 1),
     away: 0, lastLeave: -1e9, attract: 0, r: seed >>> 0 || 1, served: 0, vout: 0, gos: Array.from({ length: n }, () => ({ dx: 0, dy: 0, speed: 0, sep: true })),
-    pat: new Float32Array(n + 1), idle: new Float32Array(n + 1), open: true, quit: 0 };
+    pat: new Float32Array(n + 1), idle: new Float32Array(n + 1), open: true, quit: 0, pres: new Float32Array(n + 1), bute: new Float32Array(n + 1) };
 }
 const rnd = (q: Crepes) => (q.r = (q.r * 1664525 + 1013904223) >>> 0) / 4294967296;
 const S = { x: 0, y: 0 };
@@ -143,7 +149,9 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
     }
     const p = peds[k];
     if (k >= shown || p.down > 0 || p.stag > 0 || aloft(p) || go[k] || taken?.(k)) { drop(q, k, REJOIN_CD / 2); continue; }
-    if (q.arr[k] >= 0 && det.hypot(p.st.x - slot(j, S).x, p.st.y - S.y) > DROP) drop(q, k, REJOIN_CD / 2);
+    if (q.arr[k] >= 0) { if (det.hypot(p.st.x - slot(j, S).x, p.st.y - S.y) > DROP) drop(q, k, REJOIN_CD / 2); continue; }
+    const d = det.hypot(p.st.x - COUNTER.x, p.st.y - COUNTER.y);
+    if (d < q.pres[k] - GAIN) { q.pres[k] = d; q.bute[k] = 0; } else if ((q.bute[k] += dt) >= BUTE) drop(q, k, REJOIN_CD);
   }
   // Pas de vendeur : le temps d'attente ne compte plus (chacun garde son tour) ; qui a épuisé sa patience renonce et s'en va.
   if (!q.open) for (let j = q.line.length - 1; j >= 0; j--) {
@@ -203,12 +211,13 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
         if (i === VENDOR || p.lead >= 0 || go[i] || taken?.(i) || q.cd[i] > 0 || q.line.indexOf(i) >= 0 || !calmPed(p) || p.wait > 0 || p.amp < 0.4) continue;
         if (me && det.hypot(me.x - s.x, me.y - s.y) < 4) continue;
         const d = det.hypot(s.x - COUNTER.x, s.y - COUNTER.y), score = d + ((i * 7 + off * 13) % 12);
-        if (d < ATTRACT_R && score < bd) { bd = score; best = i; }
+        // la nuit, personne dont le chemin est barré par le cube ou une pièce du festival (T202)
+        if (d < ATTRACT_R && score < bd && !barreLaNuit(s.x, s.y, COUNTER.x, COUNTER.y)) { bd = score; best = i; }
       }
       if (best >= 0) {
         const p = peds[best], d = det.hypot(p.st.x - COUNTER.x, p.st.y - COUNTER.y), eta = q.clock + d / p.speed + 2;
         const walkers = q.line.length - arrivedCount(q), lv = Math.max(eta + STAY_MIN, tailLeave(q) + SERVE_GAP * (walkers + 1));
-        if (lv - eta <= STAY_MAX - 8) { q.line.push(best); q.arr[best] = -1; }
+        if (lv - eta <= STAY_MAX - 8) { q.line.push(best); q.arr[best] = -1; q.pres[best] = Infinity; q.bute[best] = 0; }
       }
     }
   }

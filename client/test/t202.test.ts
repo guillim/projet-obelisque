@@ -4,6 +4,9 @@ import { hypot } from '@shared/maths';
 import { makePeds, stepPeds, zoneAt, type Ped, type PedGo } from '@shared/peds';
 import { K_LOOK, makeGoals, stepGoals } from '@shared/but';
 import { PED_ZONES } from '@shared/world';
+import { COUNTER, makeCrepes, stepCrepes } from '@shared/crepes';
+import { barreLaNuit } from '@shared/comportements/groupe';
+import { poserFestival } from '@shared/festival';
 
 const DT = 1 / 60;
 // la bande de promenade est (x de 19 à 48) : ses deux bords sont libres en y = 27,5
@@ -52,5 +55,48 @@ describe('retenu au bord d’une zone', () => {
     L.st.x = BORD + 8;
     for (let n = 0; n < 240; n++) stepPeds(peds, [], DT);
     expect(hypot(L.st.x - p.st.x, L.st.y - p.st.y)).toBeLessThan(1.5);
+  });
+});
+
+/** Le promeneur i en chemin vers la file ; personne d’autre n’est attiré. */
+function versLaFile(x: number, y: number) {
+  const peds = makePeds(3), q = makeCrepes(3), i = 0;
+  for (const p of peds) seul(p, 0, peds.indexOf(p) * 3);
+  seul(peds[i], x, y); peds[i].zone = zoneAt(x, y); q.attract = 1e9;
+  q.line.push(i); q.arr[i] = -1; q.pres[i] = Infinity;
+  const go: (PedGo | null)[] = [null, null, null];
+  const pas = () => { go.fill(null); stepCrepes(q, peds, 3, go, null, DT); stepPeds(peds, [], DT, go); };
+  return { peds, q, pas, dans: () => q.line.includes(i) };
+}
+
+describe('en chemin vers la file', () => {
+  it('pris contre l’emprise de chantier, il renonce au bout de quelques secondes', () => {
+    const m = versLaFile(11.3, -45.2), p = m.peds[0];
+    let t = 0;
+    for (; t < 60 && m.dans(); t += DT) m.pas();
+    expect(t).toBeGreaterThan(7);
+    expect(t).toBeLessThan(14);
+    expect(hypot(p.st.x - COUNTER.x, p.st.y - COUNTER.y)).toBeGreaterThan(20);
+  });
+  it('par un chemin libre, long, il va jusqu’à sa place', () => {
+    const m = versLaFile(45, 20);
+    for (let t = 0; t < 70 && m.q.arr[0] < 0 && m.dans(); t += DT) m.pas();
+    expect(m.dans()).toBe(true);
+    expect(m.q.arr[0]).toBeGreaterThan(0);
+  });
+  it('la nuit, qui a une pièce du festival en travers n’est pas appelé ; de jour, si', () => {
+    const appele = () => {
+      const peds = makePeds(3), q = makeCrepes(3);
+      for (const p of peds) seul(p, 30, -17);
+      peds[0].amp = 1.2; peds[1].amp = peds[2].amp = 0; q.attract = 0;
+      stepCrepes(q, peds, 3, [null, null, null], null, DT);
+      return q.line.includes(0);
+    };
+    expect(appele()).toBe(true);
+    poserFestival(true);
+    try {
+      expect(barreLaNuit(30, -17, COUNTER.x, COUNTER.y)).toBe(true);
+      expect(appele()).toBe(false);
+    } finally { poserFestival(false); }
   });
 });
