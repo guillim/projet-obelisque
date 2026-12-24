@@ -37,10 +37,10 @@ Product goals, in priority order:
 4. **Multiplayer free roam by default.** Several players on the same square, on foot and in cars, with light social mechanics.
 5. **Physical believability.** Nothing passes through anything "like a ghost": every contact has a visible physical consequence.
 
-Not goals for now: desktop polish, missions or story, a larger map. The owner wants "a much better version" before the multiplayer server is deployed.
+Not goals for now: desktop polish, missions or story, a larger map.
 ## 2. Current state (23 Dec 2026)
 
-Playable solo as a single HTML page (2.79 MB on 23 Dec), plus two optional packs fetched after play starts, photos (buildings and sky, 1.5 MB) and people (6.0 MB), published as a Claude artifact. Multiplayer works against a local server and passes emulated tests; no server is deployed (T9, T10 wait on the owner).
+Playable solo as a single HTML page (2.79 MB on 23 Dec), plus two optional packs fetched after play starts, photos (buildings and sky, 1.5 MB) and people (6.0 MB), published as a Claude artifact. Multiplayer is online since 24 Dec (GitHub Pages page, Render free server: `docs/domaines/reseau.md`), never tried between real phones (T10).
 
 In the game: the real square in summer afternoon light with the city around it, walking and driving (8 shared vehicles, one a single-seater race car and one a race motorbike, two loop-the-loops in a row, a handbrake to drift, 14 AI cars; cars that hit each other explode and end up as wrecks), 36 pedestrians with goals, an ambient crowd of 200, a concert with 150 spectators, a crêpe truck, a secret passage to a night festival with a climbable rainbow cube and its techno, pigeons, heart balloons, climbing over barriers and bollards and onto cars and the stage, hugs, punches, kicks and ground takedowns between any two people, emotes, lap timer and 14 coins. What exists in detail, and its known limits, is at the top of each domain file.
 
