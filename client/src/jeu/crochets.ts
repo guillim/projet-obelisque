@@ -1,6 +1,6 @@
 // Crochets de test (window.__game) et lancement.
 import { elephantsEtat } from './elephants';
-import { attenteZones, etatZones, placeLoin, zoneVeille } from './zones';
+import { attenteZones, etatZones, placeLoin, zoneVeille, paquetsArrives } from './zones';
 import { inscrits } from './place-loin';
 import { VUE } from '../zones/recul';
 import { FOULE } from '../personnages/foule';
@@ -33,7 +33,7 @@ import { netSend, step } from './pas';
 import { hud, setHudTick } from './hud';
 import { boomEtat, boomRaz, chocFx, poseDegats } from './explosions';
 import { fovCible, render, setFovNow } from './rendu';
-import { advance, begin, calibFait, chauffe, chauffer, departs, frame, monte, pret, setAcc, shadowsOn, setHdSansGarde, setGardeOn, forcerFinesse } from './boucle';
+import { advance, begin, calibFait, chauffe, chauffer, departs, frame, monte, monteFini, pret, setAcc, shadowsOn, setHdSansGarde, setGardeOn, forcerFinesse } from './boucle';
 import { started, nearCar, setNowMs, nowMs, setCamH, setShake, shake, setFootYaw, setStarted } from './etat';
 import { remotes, syncNet } from './reseau';
 import { concertClock, someoneNear, promote } from './foule';
@@ -123,7 +123,7 @@ if (TEST || BOUCLE) {
     tels,
     pedx: PEDX,
     // T190 : état des zones au-delà de la place (cycle, mesures du dernier chargement), ce qui les retient, veille
-    zones: () => ({ zones: etatZones(), attente: attenteZones(), veille: zoneVeille(), lisses: Array.from(GATE_LIFT), recul: VUE.recul, loin: inscrits() }),
+    zones: () => ({ zones: etatZones(), attente: attenteZones(), paquets: paquetsArrives(), veille: zoneVeille(), lisses: Array.from(GATE_LIFT), recul: VUE.recul, loin: inscrits() }),
     placeLoin,
     // Concert (T24) : foule, places de réserve (spectateur porté, -1), sortie forcée d'un spectateur, spectateurs affichés (garde-fou)
     concertCrowd: crowd,
@@ -164,3 +164,6 @@ if (TEST) {
   // une construction différée ou une texture en échec n'empêche pas le départ (erreur notée, préchauffage fait avec ce qui existe)
   void (FIGE ? new Promise<void>(() => {}) : Promise.all([world.ready, people.ready]).catch(e => console.error(e))).then(chauffer);
 }
+// T94 : tout est branché, l'écran de chargement s'efface sur l'accueil. Dernière instruction de ce module : une erreur avant elle
+// laisse le message d'échec de la page s'afficher (main.ts n'importe ensuite que jeu/remise et jeu/banc, crochets des bancs)
+monteFini();
