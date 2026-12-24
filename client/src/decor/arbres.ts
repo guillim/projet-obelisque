@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OSM_REF, OSM_TREES } from '@shared/map-data';
 import { treeWood, tuftTexture, VENT, ventFeuillage } from '../saison';
 import { arbresLoin } from './arbres-loin';
-import { cartes, couronne, FRANGE, franges, JOUEUR, RANG_FRANGE, matFeuillage, piedFeuillage, VENT_ARBRES, sansFeuilles } from './feuillage';
+import { boisSousImage, cartes, couronne, JOUEUR, matFeuillage, piedFeuillage, VENT_ARBRES, sansFeuilles } from './feuillage';
 import { EDGE_LAMPS, groundAt, SCENERY_LAMPS, WORLD } from '@shared/world';
 import { buildJardins } from '../sol-vie';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -47,10 +47,6 @@ export function arbres(d: Decor): void {
       w.setColorAt(0, bc); w.frustumCulled = false; w.name = nom; w.renderOrder = ordre; scene.add(w); return w; };
     const pres = [mk(treeWood(true), boisMat, 't36-bois'), mk(couronne(true), opaque, 't36-couronnes'), mk(cartes(), carte, 't80-cartes', 1)];
     const loin = [mk(treeWood(), boisMat, 't36-bois-loin'), mk(couronne(false), opaque, 't36-couronnes-loin')];
-    // T88 : franges de feuilles du plan moyen, pour tout arbre des premiers rangs (`RANG_FRANGE`) à moins de FRANGE + 6 m (± 2 m) : à cette distance, même après
-    // 4 m de marche sans réaffectation, le shader les a déjà réduites à rien ; entrer ou sortir de la liste ne se voit pas
-    const frange = mk(franges(), carte, 't88-franges', 1), aFrange = new Uint8Array(N), R_FRANGE = FRANGE[1] + 6;
-    const rang = TREES.map(t => Math.max(Math.abs(t.x) - WORLD.halfW, Math.abs(t.y) - WORLD.halfH) < RANG_FRANGE + 2);
     // T88 : le ton de chaque arbre. Clarté propre (0,63 à 1,31), par plages d'une cinquantaine de mètres (des groupes plus
     // sombres, d'autres plus clairs), et un arbre sur six d'un autre vert : sombre et bleuté, ou clair et jaune. Avant, les
     // rangées se lisaient d'un seul vert.
@@ -58,21 +54,18 @@ export function arbres(d: Decor): void {
       const cl = (0.83 + 0.38 * u) * (0.92 + 0.16 * Math.sin(t.x * 0.061 + 1.7) * Math.sin(t.y * 0.047 + 0.6)), g = e < 0.09 ? [0.74, 0.86, 1.02] : e > 0.92 ? [1.2, 1.1, 0.74] : [1, 1, 1];
       return [t.tint[0] * cl * g[0], t.tint[1] * cl * g[1], t.tint[2] * cl * g[2]] as const; });
     // T141 : au loin, une image d'arbre à la place du cœur et des touffes (`arbres-loin.ts`) ; `null` sous `?feuilles=0`
-    const cl = arbresLoin(scene, loin[0], N), ton = new THREE.Color();
+    const cl = arbresLoin(scene, loin[0], N), ton = new THREE.Color(); if (cl) boisSousImage(boisMat);
     const at = { x: 1e9, y: 1e9 }, proche = new Uint8Array(N);
-    const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4 && !cl?.perime()) return; at.x = px; at.y = py; let n = 0, k = 0, kc = 0, nf = 0; cl?.debut();
+    const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4 && !cl?.perime()) return; at.x = px; at.y = py; let n = 0, k = 0, kc = 0; cl?.debut();
       trees.forEach((m, i) => { const t = TREES[i], dd = Math.hypot(t.x - px, t.y - py); if (dd < CROWN_NEAR - 2) proche[i] = 1; else if (dd > CROWN_NEAR + 2) proche[i] = 0;
         const [bois, ...feuilles] = proche[i] ? pres : loin, j = proche[i] ? n++ : k++;
         bois.setMatrixAt(j, m); bois.setColorAt(j, bc.setScalar(t.bark)); bc.setRGB(...tons[i]);
         const coeur = !cl || cl.arbre(i, dd, !!proche[i], feuil[i], ton.setRGB(...tons[i])), jc = proche[i] ? j : coeur ? kc++ : -1;
-        if (jc >= 0) for (const w of feuilles) { w.setMatrixAt(jc, feuil[i]); w.setColorAt(jc, bc); }
-        if (dd < R_FRANGE - 2) aFrange[i] = 1; else if (dd > R_FRANGE + 2) aFrange[i] = 0;
-        if (aFrange[i] && rang[i]) { frange.setMatrixAt(nf, feuil[i]); frange.setColorAt(nf++, bc); } });
-      frange.count = nf; frange.instanceMatrix.needsUpdate = true; frange.instanceColor!.needsUpdate = true;
+        if (jc >= 0) for (const w of feuilles) { w.setMatrixAt(jc, feuil[i]); w.setColorAt(jc, bc); } });
       for (const w of pres) w.count = n; loin[0].count = k; loin[1].count = kc; cl?.fin();
       for (const w of [...pres, ...loin]) { w.instanceMatrix.needsUpdate = true; w.instanceColor!.needsUpdate = true; } };
     f(0, 0); lods.push(f);
-    if (sansFeuilles()) pres[2].visible = frange.visible = false; }
+    if (sansFeuilles()) pres[2].visible = false; }
   d.maj.push((t, px, py) => { VENT.value = t; JOUEUR.value.set(px, -py); });
   // T46 : pelouses, massifs et allée derrière la grille ouest (deux moitiés, gravier du détail, ombre des arbres), construits avec
   // les figures, avant le préchauffage qui les dessine (T34)
