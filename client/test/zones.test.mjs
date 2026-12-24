@@ -18,6 +18,8 @@ const N0 = STATICS.length, S0 = SOLIDS.length, avant = STATICS.slice();
 function ouvrir() { ouvrirZone(paquet.sim, CAT.porte); for (let i = 0; i < 60; i++) stepClosures([], DT); }
 function fermer() { PORTE_MIN[CAT.porte] = 0; for (let i = 0; i < 120 && !porteBaissee(CAT.porte); i++) stepClosures([], DT); fermerZone(CAT.nom, CAT.porte); }
 afterEach(fermer);
+/** Distance (m) d'un point à l'aire du paquet (0 dedans). */
+const horsAireDe = (x, y) => Math.min(...paquet.sim.aire.map(b => Math.hypot(Math.max(0, Math.abs(x - b.x) - b.hw), Math.max(0, Math.abs(y - b.y) - b.hh))));
 /** Marche tout droit `s` secondes ; renvoie le marcheur et le plus grand déplacement d'un pas. */
 function marche(x, y, dx, dy, s) {
   const w = makeWalker(x, y, Math.atan2(dy, dx)); let saut = 0;
@@ -33,27 +35,62 @@ function roule(x, y, h, v, s) {
 describe('paquet de la rue Royale', () => {
   it('tient dans le budget et dit la même aire que le catalogue', () => {
     expect(texte.length).toBeLessThanOrEqual(CAT.octetsMax);
-    expect(texte.length).toBeLessThan(100 * 1024);   // le pilote : des volumes simples
     expect(paquet.sim.aire.map(b => [b.x, b.y, b.hw, b.hh])).toEqual(CAT.aire);
     // les murs du lointain de la place et l'aire de la zone sont le même relevé
     const rue = CAT.aire[1], nord = CAT.aire[3];
     expect([-(rue[0] - rue[2]), rue[0] + rue[2]]).toEqual([ROYALE_MURS[0][2], ROYALE_MURS[0][3]].map(v => expect.closeTo(v, 2)));
     expect([-(nord[0] - nord[2]), nord[0] + nord[2]]).toEqual([ROYALE_MURS[1][2], ROYALE_MURS[1][3]].map(v => expect.closeTo(v, 2)));
   });
-  it('maillages cuits : normales et couleurs à trois composantes pour chaque sommet, matériau de la place, sous 60 000 triangles', () => {
+  // T191 : budgets de docs/domaines/zones.md. Chaque maillage est un appel de dessin ; la mémoire des textures est calculée
+  // (largeur × hauteur × canaux, mipmaps compris, 4 canaux pour une image décodée).
+  it('maillages cuits : au plus 40 appels de dessin et 60 000 triangles, index dans les bornes', () => {
     let tri = 0;
     for (const m of paquet.mailles) {
-      expect(m.mat).toBe('vcFlat'); expect(m.nor.length).toBe(m.pos.length); expect(m.col.length).toBe(m.pos.length);
-      expect(Math.max(...m.idx)).toBeLessThan(m.pos.length / 3); expect(m.idx.length).toBe(m.tri * 3); tri += m.tri;
+      const n = m.att.position.a.length / 3;
+      for (const k in m.att) expect(m.att[k].a.length, `${m.nom}.${k}`).toBe(n * m.att[k].t);
+      let max = 0; for (const i of m.idx) if (i > max) max = i;
+      expect(max).toBeLessThan(n); expect(m.idx.length).toBe(m.tri * 3); tri += m.tri;
     }
-    expect(paquet.mailles.length).toBeLessThanOrEqual(40); expect(tri).toBeGreaterThan(500); expect(tri).toBeLessThanOrEqual(60000);
+    expect(paquet.mailles.length).toBeLessThanOrEqual(40); expect(tri).toBeGreaterThan(20000); expect(tri).toBeLessThanOrEqual(60000);
   });
-  it('porte les emplacements de vie (vides pour le pilote) et le crédit OpenStreetMap', () => {
-    expect(paquet.vie).toEqual({ gens: [], garees: [], mobilier: [] }); expect(paquet.source).toContain('OpenStreetMap');
+  it('matériaux : ceux de la place ou dérivés d\'eux, et chaque maillage porte exactement les attributs de la géométrie de la place qui a ce matériau (sinon un programme de plus)', () => {
+    // attributs des géométries de la place : sol (decor/sol.ts), bordures (kerbGeometry), peinture (peintureGeometry), façades
+    // vitrées (texBox), volumes à couleurs de sommet (decor/outils.ts)
+    // (fusion de T191 sur main : nombre de composantes compris. La peinture de la place a une couleur à quatre composantes depuis
+    // T200 et ses murs vitrés portent `aFen` depuis T255 ; avec une couleur à trois, three.js liait un programme de plus à l'ouverture.)
+    const ATT = { sol: 'normal:3 position:3 uv:2', bordure: 'aK:2 normal:3 position:3', peinture: 'aP:4 aQ:4 color:4 normal:3 position:3', 't38-vitres': 'aFen:4 normal:3 position:3 uv:2', vcFlat: 'color:3 normal:3 position:3', vcFlatP: 'color:3 normal:3 position:3' };
+    const base = new Map(Object.keys(ATT).map(k => [k, k])), tex = new Set(paquet.tex.map(t => t.nom));
+    for (const d of paquet.mats) { expect(ATT[d.base], d.base).toBeDefined(); base.set(d.nom, d.base); for (const k in d.tex) expect(tex.has(d.tex[k]), d.tex[k]).toBe(true); }
+    for (const m of paquet.mailles) { expect(base.has(m.mat), m.mat).toBe(true); expect(Object.keys(m.att).sort().map(k => `${k}:${m.att[k].t}`).join(' '), m.nom).toBe(ATT[base.get(m.mat)]); }
+    // les deux attributs qui ont bougé sur main sont relus dans le code de la place : le contrôle tombe s'ils changent encore sans le paquet
+    const lire = f => fs.readFileSync(path.resolve(import.meta.dirname, '../src/decor', f), 'utf8');
+    expect(lire('peinture.ts')).toMatch(/g\.setAttribute\('color', new THREE\.Float32BufferAttribute\(col, 4\)\)/);
+    expect([...lire('fenetres-nuit.ts').matchAll(/attribute (\w+) (\w+);/g)].map(x => x.slice(1).join(' '))).toEqual(['vec4 aFen']);
+    expect(lire('palais.ts')).toMatch(/hdMurShader\(sh, true\); fenetreShader\(sh\); \};\s*mat\.customProgramCacheKey = \(\) => 'vitres'; mat\.name = 't38-vitres'/);
+    // les murs d'une zone gardent leurs fenêtres noires : `aFen` nul à chaque sommet
+    for (const m of paquet.mailles) if (m.att.aFen) expect(m.att.aFen.a.every(v => v === 0), m.nom).toBe(true);
+    for (const m of paquet.mailles) if (base.get(m.mat) === 'peinture') for (let i = 3; i < m.att.color.a.length; i += 4) expect(m.att.color.a[i]).toBe(1);
+    // les maillages qui lisent la feuille du sol reçoivent l'ombre dynamique, comme ceux de la place
+    for (const m of paquet.mailles) expect(m.ombre, m.nom).toBe(['sol', 'bordure', 'peinture'].includes(base.get(m.mat)));
+  });
+  it('textures : dimensions en puissances de deux ou multiples de 256, au plus 24 Mo en mémoire graphique', () => {
+    expect(paquet.tex.length).toBeGreaterThan(0);
+    for (const t of paquet.tex) { expect(t.l % 256).toBe(0); expect(t.h % 256).toBe(0); if (t.c) expect(t.data.length).toBe(t.l * t.h * t.c); else expect(t.type).toBe('image/webp'); }
+    expect(paquet.gpu).toBeCloseTo(paquet.tex.reduce((n, t) => n + t.l * t.h * (t.c || 4) * 4 / 3, 0), 0);
+    expect(paquet.gpu).toBeLessThanOrEqual(24 * 1024 * 1024);
+  });
+  it('emplacements de vie : gens et voitures garées laissés vides (autre tâche), mobilier listé, chaque pièce avec son solide ; crédit OpenStreetMap', () => {
+    expect(paquet.vie.gens).toEqual([]); expect(paquet.vie.garees).toEqual([]); expect(paquet.source).toContain('OpenStreetMap');
+    expect(paquet.vie.mobilier.length).toBeGreaterThan(20);
+    for (const [genre, x, y] of paquet.vie.mobilier) {
+      expect(['reverbere', 'feu', 'potelet']).toContain(genre);
+      expect(paquet.sim.solides.some(s => s.tag === 'zone-' + genre && Math.hypot(s.x - x, s.y - y) < 0.02), `${genre} ${x} ${y}`).toBe(true);
+      expect(horsAireDe(x, y)).toBe(0);
+    }
   });
   it('un paquet abîmé, d\'une autre zone ou d\'une autre version est refusé', async () => {
     const brut = await decompresser(deBase64(texte));
-    expect(() => lirePaquet(brut.slice(0, 200), CAT)).toThrow(); expect(() => lirePaquet(brut, { ...CAT, version: 2 })).toThrow(); expect(() => lirePaquet(brut, { ...CAT, nom: 'autre' })).toThrow();
+    expect(() => lirePaquet(brut.slice(0, 200), CAT)).toThrow(); expect(() => lirePaquet(brut, { ...CAT, version: CAT.version + 1 })).toThrow(); expect(() => lirePaquet(brut, { ...CAT, nom: 'autre' })).toThrow();
     const faux = brut.slice(); faux[1] = 0x58; expect(() => lirePaquet(faux, CAT)).toThrow();
   });
 });
@@ -101,14 +138,14 @@ describe('zone ouverte puis refermée', () => {
     expect(marche(3, 162, 0, 1, 6).w.y).toBeLessThan(170.3);
     expect(roule(3.2, 150, Math.PI / 2, 16, 4).c.y).toBeLessThan(171);
   });
-  it('toute la rue à pied : de la porte à la place de la Madeleine sans un pas de plus de 0,25 m, puis arrêt contre l\'église', () => {
+  it('toute la rue à pied : de la porte à la place de la Madeleine sans un pas de plus de 0,25 m, puis arrêt au pied des marches de l\'église', () => {
     ouvrir();
     const a = marche(3, 168, 0, 1, 80); expect(a.saut).toBeLessThan(0.25); expect(a.w.y).toBeGreaterThan(460);
-    const egl = paquet.sim.solides.find(s => s.tag === 'zone-eglise'), face = egl.y - egl.hh;
+    const egl = paquet.sim.solides.find(s => s.tag === 'zone-marches'), face = egl.y - egl.hh, mur = paquet.sim.solides.find(s => s.tag === 'zone-eglise');
     const b = marche(0, 470, 0, 1, 12); expect(b.w.y).toBeLessThan(face - WALKER_R + 0.02); expect(b.w.y).toBeGreaterThan(face - WALKER_R - 0.1);
-    // témoin : sans le solide de l'église, le même marcheur la traverse
+    // témoin : sans le solide des marches, le même marcheur les traverse et s'arrête au mur de l'église
     const i = STATICS.indexOf(egl); STATICS.splice(i, 1);
-    try { expect(marche(0, 470, 0, 1, 12).w.y).toBeGreaterThan(face + 5); } finally { STATICS.splice(i, 0, egl); }
+    try { const c = marche(0, 470, 0, 1, 12).w.y; expect(c).toBeGreaterThan(face + 5); expect(c).toBeCloseTo(mur.y - mur.hh - WALKER_R, 1); } finally { STATICS.splice(i, 0, egl); }
   });
   it('les murs de la rue arrêtent marcheur et voiture au plan de façade du relevé ; au carrefour on va plus loin, jusqu\'aux séparateurs', () => {
     ouvrir();
@@ -179,7 +216,10 @@ describe('T195 : rien de mobile ne saute à la fermeture, ballon, grille des mar
     const source = [...fs.readdirSync(dossier).filter(f => f.endsWith('.ts')).map(f => lire(path.join(dossier, f))), lire(path.resolve(dossier, '../lointain.ts'))].join('\n');
     const nommes = new Set([...source.matchAll(/\.name = '([^']+)'/g)].map(m => m[1])), materiaux = new Set([...lire(path.join(dossier, 'outils.ts')).matchAll(/^(\w+)\.name = '([^']+)';/gm)].map(m => m[2]));
     for (const z of ZONES) { expect(z.remplace.length).toBeGreaterThan(0); for (const n of z.remplace) expect([n, nommes.has(n)]).toEqual([n, true]); }
-    for (const m of paquet.mailles) expect([m.mat, materiaux.has(m.mat)]).toEqual([m.mat, true]);
+    // T191 : un matériau dérivé (`mats`) se ramène à sa base, nommée dans le code de la place (sol, bordures, peinture, façades vitrées)
+    const bases = new Map(paquet.mats.map(d => [d.nom, d.base]));
+    for (const m of paquet.mailles) { const b = bases.get(m.mat); expect([m.mat, b ? nommes.has(b) : materiaux.has(m.mat)]).toEqual([m.mat, true]); }
+    expect(bases.size).toBeGreaterThan(0); expect(nommes.has('sol-x')).toBe(false);
     expect(nommes.has('royale-chaussee-x')).toBe(false); expect(materiaux.has('vcFlatX')).toBe(false); expect(materiaux.size).toBeGreaterThan(0);
   });
   it('vue : dans l\'axe de la rue depuis la porte, pas derrière le coin des immeubles, pas au-delà de 150 m (±0,2 m)', () => {
