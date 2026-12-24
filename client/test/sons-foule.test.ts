@@ -12,7 +12,7 @@ function joue(gens: { d: number; loop?: number; out?: number }[], s = 3) {
   const ph = gens.map((_, i) => (i * 0.17) % 1);
   for (let k = 0; k < s / DT; k++, t += DT) {
     for (let i = 0; i < n; i++) { c.ox[i] += 1.3 * DT * (i % 2 ? 0.1 : -0.1); c.hx[i] = 0; ph[i] = (ph[i] + 1.3 * DT / FOULEE) % 1; }
-    g.debut(DT, 0, 0); voirFoule(g, c, 0, n, 0, i => ph[i], 0, 0); g.fin();
+    g.debut(DT, 0, 0); voirFoule(g, c, 0, n, 0, i => ph[i]); g.fin();
   }
   return sons;
 }
@@ -32,7 +32,7 @@ describe('B293 : pas de la foule qui marche', () => {
   });
   it('le jeu montre la foule au guet', () => {
     const src = Object.values(import.meta.glob('../src/jeu/sons.ts', { query: '?raw', import: 'default', eager: true }))[0];
-    expect(src).toContain('voirFoule(guet, crowd, SPEC_N, SPEC_N + ambShown, SLOT_MAX, foulee, f.x, f.y)');
+    expect(src).toContain('voirFoule(guet, crowd, SPEC_N, SPEC_N + ambShown, SLOT_MAX, foulee)');
     expect(src).toContain('creerGuet(SLOT_MAX + crowd.n,');
   });
 });

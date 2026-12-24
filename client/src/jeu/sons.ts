@@ -43,7 +43,7 @@ export function sonner(now: number): void {
     const rv = remoteVisuals.get(r.id); if (!rv || r.m !== 0) continue;
     guet.voir(rv.slot, r.x, r.y, people.foulee(rv.slot), r.tilt, r.fy < 0.05 && r.z < 0.05, !!duoOf(keyOfRemote(r.id)), false);
   }
-  if (pied) voirFoule(guet, crowd, SPEC_N, SPEC_N + ambShown, SLOT_MAX, foulee, f.x, f.y);
+  if (pied) voirFoule(guet, crowd, SPEC_N, SPEC_N + ambShown, SLOT_MAX, foulee);
   // en voiture, les pas du dehors sont couverts par le moteur
   if (pied) guet.fin();
   // la rumeur change lentement : quatre comptes par seconde suffisent
