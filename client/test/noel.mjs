@@ -72,6 +72,12 @@ ok('entraînement au stand, sans courir : épauler, viser, toucher', ti.vu && ti
 await img('4-tir');
 const en = await p.evaluate(() => { const g = window.__game, T = g.tirBrut, serie = () => { while (T.balles > 0) { while (T.cd > 0) pas(1); const f = g.biathlon().tir.flot; T.az = -f[0]; T.el = 0.05 - f[1]; g.tirer(); } }; serie(); pas(120); const releve = T.on && T.balles === 5 && !T.touche.some(Boolean); const p0 = T.p; document.getElementById('posture').click(); const p1 = T.p; document.getElementById('souffle').click(); pas(240); const c1 = g.biathlon().pouls; document.getElementById('souffle').click(); pas(240); return { releve, p0, p1, c1, c2: g.biathlon().pouls, ecole: { ...g.ecole } }; });
 ok('entraînement : plaques relevées après la série, posture et souffle au choix', en.releve && en.p0 !== en.p1 && en.c1 > 150 && en.c2 < 110 && en.ecole.tirs === 5, en);
+// couché : petit point noir dans une bague claire ; debout : tout le disque ; gâchette : un appui un peu en avance part tout seul
+const po = await p.evaluate(() => { const g = window.__game, T = g.tirBrut, h = document.getElementById('biathlon'), bt = () => document.getElementById('posture').click(), vise = (p, r = 0) => { if (T.p !== p) bt(); else { bt(); bt(); } film(60); T.az = r; T.el = (1.05 - (p === 1 ? 0.52 : 1.52)) / 32; film(1); }, o = {};
+  vise(1); film(20); o.couche = h.classList.contains('couche'); o.pret = h.classList.contains('pret');
+  const t0 = T.balles; taper('tirer'); pas(3); taper('tirer'); pas(8); const rebond = T.balles; taper('tirer'); const avant = T.balles; pas(16); o.gachette = [t0, rebond, avant, T.balles]; return o; });
+ok('couché : petites cibles, anneau vert sur la plaque ; gâchette : rebond ignoré, appui en avance retenu', po.couche && po.pret && po.gachette[0] - po.gachette[1] === 1 && po.gachette[2] === po.gachette[1] && po.gachette[3] === po.gachette[1] - 1, po);
+for (const [q, n] of [[1, 'couche'], [2, 'debout']]) { await p.evaluate(q => { const g = window.__game, T = g.tirBrut, bt = () => document.getElementById('posture').click(); bt(); if (T.p !== q) bt(); film(150); T.az = 0; T.el = (1.05 - (q === 1 ? 0.52 : 1.52)) / 32; film(2); taper('tirer'); film(30); T.az = 0.46 / 32; film(2); }, q); await img('4-tir-' + n); }
 await p.evaluate(() => { document.getElementById('abandon').click(); film(4); });
 
 // coût, traîneau
