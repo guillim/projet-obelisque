@@ -9,6 +9,7 @@
 // (Pilastres derrière les colonnes essayés puis retirés : cachés par les colonnes à la caméra du jeu, surdessin payé pour rien.)
 // Sans texture nouvelle : la pierre est en couleurs de sommet (calcaire photo T52 par projection en espace monde), les murs percés
 // gardent les UV de la face qu'ils remplacent (pierre T52 en espace monde aussi).
+import { poserFen, type Fen } from './decor/fenetres-nuit';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NL_SUD, OMBRE_FACADE, ombreMur, PIERRE_SOLEIL_JOUR } from './soleil';
@@ -139,18 +140,18 @@ export function logUvDe(i: number, dec = 0): (p: V3) => [number, number] {
 // largeur de la grande baie (une bande par travée) : son retrait montre de chaque côté le cadre peint de la texture, comme un tableau
 const BAIES: [number, number, number, number][] = [[0.925, 8.28, 13.45, 0.3], [0.925, 15.17, 17.88, 0.2]];
 /** Mur plein de la loggia, niveau lointain : un quad par travée (26 triangles au lieu de 2), chacun avec les UV de sa variante. */
-export function loggiaPlan(dec = 0): THREE.BufferGeometry {
+export function loggiaPlan(dec = 0, fen: Record<number, Fen> = {}): THREE.BufferGeometry {
   const y0 = LOG.yc - LOG.h / 2, y1 = LOG.yc + LOG.h / 2, parts: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < LOG.n; i++) parts.push(percee(logBord(i), logBord(i + 1), y0, y1, LOG.z, [], logUvDe(i, dec)));
+  for (let i = 0; i < LOG.n; i++) parts.push(poserFen(percee(logBord(i), logBord(i + 1), y0, y1, LOG.z, [], logUvDe(i, dec)), fen[i]));
   return mergeGeometries(parts)!;
 }
 /** Mur de la loggia percé et vitres en retrait (matériau vitré de la loggia, mêmes UV que le mur plein), travée par travée. */
-export function loggiaMur(dec = 0): THREE.BufferGeometry {
+export function loggiaMur(dec = 0, fen: Record<number, Fen> = {}): THREE.BufferGeometry {
   const hw = BAIES[0][0], y0 = LOG.yc - LOG.h / 2, y1 = LOG.yc + LOG.h / 2, murs: THREE.BufferGeometry[] = [], vitres: THREE.BufferGeometry[] = [];
   for (let i = 0; i < LOG.n; i++) {
     const x = logX(i), uv = logUvDe(i, dec), v = new Maille(uv);
     for (const [, b0, b1, r] of BAIES) { const z = LOG.z - r; v.quad([x - hw, b0, z], [x + hw, b0, z], [x + hw, b1, z], [x - hw, b1, z], [0, 0, 1]); }
-    murs.push(percee(logBord(i), logBord(i + 1), y0, y1, LOG.z, [[x - hw, x + hw, BAIES.map(([, b0, b1]) => [b0, b1] as [number, number]), false]], uv)); vitres.push(v.geo());
+    murs.push(poserFen(percee(logBord(i), logBord(i + 1), y0, y1, LOG.z, [[x - hw, x + hw, BAIES.map(([, b0, b1]) => [b0, b1] as [number, number]), false]], uv), fen[i])); vitres.push(poserFen(v.geo(), fen[i]));
   }
   return mergeGeometries([...murs, ...vitres])!;
 }
