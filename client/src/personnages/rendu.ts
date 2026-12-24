@@ -268,7 +268,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     for (const pres of [true, false]) for (const coupe of [false, true]) {
       const g = new THREE.BufferGeometry(), z = (s: number) => new THREE.BufferAttribute(new Float32Array(3 * s), s);
       for (const [nom, s] of [['position', 3], ['normal', 3], ['uv', 2], ['aBi', 4], ['aBw', 4]] as [string, number][]) g.setAttribute(nom, z(s));
-      g.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 1, 2]), 1)); g.setAttribute('aShirt', new THREE.InstancedBufferAttribute(new Float32Array(3), 3)); g.setAttribute('aBas', new THREE.InstancedBufferAttribute(new Float32Array(4), 4)); g.setAttribute('aChev', new THREE.InstancedBufferAttribute(new Float32Array(4), 4)); g.setAttribute('aMotif', new THREE.InstancedBufferAttribute(new Float32Array(1), 1));
+      g.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 1, 2]), 1)); g.setAttribute('aShirt', new THREE.InstancedBufferAttribute(new Float32Array(4), 4)); g.setAttribute('aBas', new THREE.InstancedBufferAttribute(new Float32Array(4), 4)); g.setAttribute('aChev', new THREE.InstancedBufferAttribute(new Float32Array(4), 4));
       const im = new THREE.InstancedMesh(g, matProche(k, bones, pres, coupe, scene), 1); im.count = 0; im.frustumCulled = false; im.castShadow = pres; im.receiveShadow = false; im.visible = false;
       im.name = `gabarit-proche-${pres ? 'pres' : 'loin'}${coupe ? '-coupe' : ''}`; if (pres) im.customDepthMaterial = profondeurProche(k, bones, coupe); if (coupe) im.renderOrder = 1;
       scene.add(im);
@@ -514,12 +514,12 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         const m = meshes[pf][lvl], k = m.im.count++; corpsN[i]++;
         m.data.set(src.subarray(off, off + NB * 12), k * ROW); m.data[k * ROW + NB * 12] = 0; m.fondu.array[k] = trame;
         if (m.bas && genre[i] === GENRE_PROMENEUR) { const h = haut(i), b = bas(i), v = m.vari!, q = variante(i, v, m.joueur) * 4;
-          m.shirt.setXYZ(k, HAUTS[h], HAUTS[h + 1], HAUTS[h + 2]); m.bas.setXYZ(k, BAS[b], BAS[b + 1], BAS[b + 2]); m.chev!.setXYZW(k, v[q], v[q + 1], v[q + 2], v[q + 3]); m.motif!.setX(k, motifDe(grainePromeneur(i))); }
-        else if (m.bas && tenRang[i] >= 0) { const o = i * 12; m.motif!.setX(k, motifDe(graineTenue(ten, o))); m.shirt.setXYZ(k, ten[o], ten[o + 1], ten[o + 2]); m.bas.setXYZ(k, ten[o + 3], ten[o + 4], ten[o + 5]); m.chev!.setXYZW(k, ten[o + 6], ten[o + 7], ten[o + 8], ten[o + 9]); }
+          m.shirt.setXYZ(k, HAUTS[h], HAUTS[h + 1], HAUTS[h + 2]); m.bas.setXYZ(k, BAS[b], BAS[b + 1], BAS[b + 2]); m.chev!.setXYZW(k, v[q], v[q + 1], v[q + 2], v[q + 3]); m.motif!.setW(k, motifDe(grainePromeneur(i))); }
+        else if (m.bas && tenRang[i] >= 0) { const o = i * 12; m.motif!.setW(k, motifDe(graineTenue(ten, o))); m.shirt.setXYZ(k, ten[o], ten[o + 1], ten[o + 2]); m.bas.setXYZ(k, ten[o + 3], ten[o + 4], ten[o + 5]); m.chev!.setXYZW(k, ten[o + 6], ten[o + 7], ten[o + 8], ten[o + 9]); }
         else { m.shirt.setXYZ(k, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
           // un joueur garde la couleur de son pantalon d'aujourd'hui
           if (genre[i] === GENRE_JOUEUR) m.bas?.setXYZ(k, JEAN[0], JEAN[1], JEAN[2]); else m.bas?.setXYZ(k, -1, 0, 0);
-          m.chev?.setXYZW(k, -1, 0, 0, 1); m.motif?.setX(k, genre[i] === GENRE_JOUEUR ? MOTIF_JOUEUR : 0); }
+          m.chev?.setXYZW(k, -1, 0, 0, 1); m.motif?.setW(k, genre[i] === GENRE_JOUEUR ? MOTIF_JOUEUR : 0); }
         // paupières des modèles du paquet (niveau proche) : le clignement de visage.ts, effacé avant la distance de coupure
         if (m.bas) m.bas.setW(k, lvl > 0 ? 0 : exw[i * 4] * (cx === undefined || cz === undefined ? 1 : 1 - sstep(EX_FADE[0], EX_FADE[1], Math.hypot(px[i] - cx, pz[i] - cz))));
         if (m.ex) {   // niveau proche : expressions et regard, effacés avant la distance de coupure
@@ -552,7 +552,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       for (const pm of meshes) for (const m of pm) { let t = 0; for (let j = 0; j < m.im.count; j++) if (m.fondu.array[j] !== 0) t = 1;
         [m.im, ...(m.plus ?? [])].forEach((im, j) => { if (im.material !== m.paire[j][t]) im.material = m.paire[j][t]; });
         if (m.im.count) m.fondu.needsUpdate = true; }
-      for (const pm of meshes) for (const m of pm) { if (m.im.count) { envoyerLignes(m.bones, m.im.count, ROW); m.shirt.needsUpdate = true; if (m.ex) m.ex.needsUpdate = true; if (m.bas) m.bas.needsUpdate = true; if (m.chev) m.chev.needsUpdate = true; if (m.motif) m.motif.needsUpdate = true; } if (m.plus) for (const e of m.plus) e.count = m.im.count; }
+      for (const pm of meshes) for (const m of pm) { if (m.im.count) { envoyerLignes(m.bones, m.im.count, ROW); m.shirt.needsUpdate = true; if (m.ex) m.ex.needsUpdate = true; if (m.bas) m.bas.needsUpdate = true; if (m.chev) m.chev.needsUpdate = true; } if (m.plus) for (const e of m.plus) e.count = m.im.count; }
       for (let k = 0; k < crowdBlobs; k++) { shadow.instanceMatrix.array.set(crowdBlob.subarray(k * 16, k * 16 + 16), ns * 16); tuile.array[ns++] = TACHE.CORPS; }   // foule du concert
       shadow.count = ns; shadow.instanceMatrix.needsUpdate = tuile.needsUpdate = true;
     },
@@ -573,10 +573,10 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const verts: [string, THREE.BufferAttribute][] = [['position', a(mod.pos, 3)], ['normal', a(mod.nrm, 3)], ['uv', a(mod.uv, 2)], ['aBi', a(mod.bi, 4)], ['aBw', a(mod.bw, 4)]];
       meshes.push([0, 1, 2].map(lod => {
         const data = new Float32Array(ROW * n), bones = new THREE.DataTexture(data, NB * 3 + 1, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
-        const fondu = new THREE.InstancedBufferAttribute(new Float32Array(n), 1), shirt = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3), bas = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), chev = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), motif = new THREE.InstancedBufferAttribute(new Float32Array(n), 1);
+        const fondu = new THREE.InstancedBufferAttribute(new Float32Array(n), 1), shirt = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), bas = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), chev = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
         const ims = mod.listes.map(l => {
           const g = new THREE.BufferGeometry(); for (const [name, at] of verts) g.setAttribute(name, at);
-          g.setIndex(new THREE.BufferAttribute(l.idx[lod], 1)); g.setAttribute('aShirt', shirt); g.setAttribute('aBas', bas); g.setAttribute('aChev', chev); g.setAttribute('aMotif', motif); g.setAttribute('aFondu', fondu);
+          g.setIndex(new THREE.BufferAttribute(l.idx[lod], 1)); g.setAttribute('aShirt', shirt); g.setAttribute('aBas', bas); g.setAttribute('aChev', chev); g.setAttribute('aFondu', fondu);
           const im = new THREE.InstancedMesh(g, matProche(cartes, bones, lod === 0, l.coupe, scene, mod, rang), n); im.count = 0; im.frustumCulled = false; im.castShadow = lod === 0; im.receiveShadow = false;
           im.name = `proche-${pf - PROFILE_COUNT}-${lod}${l.coupe ? '-coupe' : ''}`;
           if (lod === 0) im.customDepthMaterial = profondeurProche(cartes, bones, l.coupe);
@@ -584,7 +584,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           if (l.coupe) im.renderOrder = 1;
           scene.add(im); return im;
         });
-        return { im: ims[0], bones, data, shirt, ex: null, plus: ims.slice(1), bas, chev, motif, vari, fondu, paire: doubler(...ims), joueur: joueurs.length > 0 };
+        return { im: ims[0], bones, data, shirt, ex: null, plus: ims.slice(1), bas, chev, motif: shirt, vari, fondu, paire: doubler(...ims), joueur: joueurs.length > 0 };
       }));
       nbModeles = total; parRang[rang] = pf;
       for (const p of joueurs) remplJ[p] = pf;

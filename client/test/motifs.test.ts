@@ -75,7 +75,7 @@ describe('T158 : la même personne, le même motif dans ses deux corps', () => {
     const rendu: string = readFileSync(new URL('../src/personnages/rendu.ts', import.meta.url), 'utf8');
     // corps de foule (add) et corps complet (ajouter) : la même expression sur la tenue ; le joueur a sa tenue à lui
     expect(rendu.split('motifDe(graineTenue(ten, o))').length - 1).toBe(2);
-    expect(rendu).toContain('m.motif!.setX(k, motifDe(grainePromeneur(i)))'); expect(rendu).toContain('genre[i] === GENRE_JOUEUR ? MOTIF_JOUEUR : 0');
+    expect(rendu).toContain('m.motif!.setW(k, motifDe(grainePromeneur(i)))'); expect(rendu).toContain('genre[i] === GENRE_JOUEUR ? MOTIF_JOUEUR : 0');
   });
   it('tous les motifs dans la rue, l’uni en tête, jamais la tenue du joueur', () => {
     const n = new Array(8).fill(0); for (let i = 0; i < 4000; i++) n[Math.floor(motifDe(grainePromeneur(i)))]++;
@@ -94,7 +94,7 @@ describe('T158 : la même personne, le même motif dans ses deux corps', () => {
     for (const sh of [f, p]) {
       expect(sh.vertexShader).toContain(MOTIF_GLSL); expect(sh.fragmentShader).toContain(MOTIF_GLSL);
       expect(sh.fragmentShader).toContain('motifTeinte( vBaseM, vMotif.rgb, motifPart( vRepos, vMotif.a, uCorps, pxM, pxM ) )');
-      expect(sh.vertexShader).toMatch(/vBaseM = motifCouleurs\( aShirt, aMotif, uMoy, deuxM \)/);
+      expect(sh.vertexShader).toMatch(/vBaseM = motifCouleurs\( aShirt(\.rgb)?, aMotif, uMoy, deuxM \)/);
       expect(sh.uniforms.uCorps).toBeDefined(); expect(sh.uniforms.uMoy).toBeDefined();
     }
     // sans le paquet (uTex nul) un corps de foule garde sa teinte : le motif n'existe que là où les corps proches le portent aussi
@@ -112,6 +112,17 @@ describe('T158, deuxième passe : attributs du matériau de foule et tenue du jo
     matProche(cartesAttente(), os, true, false, scene).onBeforeCompile(p as never, null as never);
     return { f, p };
   };
+  it('un corps proche qui se fond tient dans les 16 attributs que WebGL garantit (17 : « Too many attributes », la personne disparaissait pendant le fondu)', async () => {
+    const { p } = await nuanceurs(), { matFondu } = await import('../src/personnages/materiaux');
+    const q = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    const { matProche, cartesAttente } = await import('../src/personnages/proches');
+    const os = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType);
+    (matFondu(matProche(cartesAttente(), os, true, false, new THREE.Scene())) as THREE.Material).onBeforeCompile(q as never, null as never);
+    const nb = (t: string) => (t.match(/\battribute\s+\w+\s+\w+\s*;/g) ?? []).length;
+    expect(nb(q.vertexShader)).toBe(nb(p.vertexShader) + 1);
+    // position, normal, uv, et instanceMatrix qui en compte quatre
+    expect(nb(q.vertexShader) + 3 + 4).toBeLessThanOrEqual(16);
+  });
   it('le matériau de foule déclare 9 attributs, comme avant T158 : avec un dixième le programme ne se liait plus (« Too many attributes »)', async () => {
     const { f } = await nuanceurs();
     expect((f.vertexShader.match(/\battribute\s+\w+\s+\w+\s*;/g) ?? []).length).toBe(9);

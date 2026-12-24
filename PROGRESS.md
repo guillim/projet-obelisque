@@ -4139,3 +4139,8 @@ Audit du troisième regard, points 4, 7 et 8. Le détail des décisions, des co�
 - **Après la fusion, contre `origin/main` 0418955** (mêmes prises, 0 erreur de page des deux côtés) : groupe 116 / 301 094 → 120 / 302 224 ; foule du concert 82 / 298 649 → 86 / 299 095.
 - **Vérifié** : `npm run check -- --fast` vert après la fusion (tsc, vitest 982 sur 982, build 3 116 042 o, docs). Page 3 088 227 → 3 107 774 o avant la fusion de `main` (+19 547).
 - **Non fait, non vérifié** : aucune suite de rendu, temps d'image, `demarrage` ; blouson de face et de profil de près, en voiture, joueur distant, fondu depuis un corps de secours ; mouvement image par image ; les passants de la bande sont posés debout à chaque distance, ils ne marchent pas ; iPhone. Planches (hors dépôt, dossier de la session) : `planches/T158/tenue-essais.jpg`, `planches/T158/avant-apres.jpg`, scripts à côté.
+
+## Fusion de T158 et T159, 24 déc. : fondu des corps proches réparé
+
+- La version fusionnée 4a732ed, poussée sur `main` et vérifiée par `--fast` seulement, montrait à l'ouverture « Too many attributes (aSm) » : le matériau qui se fond (`matFondu`) des corps proches comptait 17 attributs avec `aMotif` (16 garantis par WebGL2). La personne qui changeait de corps disparaissait au lieu de se fondre. Le motif est maintenant dans la quatrième composante de `aShirt` pour les corps proches.
+- Vérifié : 95 programmes, aucun en échec d'attributs, avec et sans le paquet des personnes ; page ouverte une fois, 0 erreur ; test vitest du compte d'attributs, vu rouge avec 17.
