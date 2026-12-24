@@ -18,7 +18,7 @@ const JEU = [...new Set([...COMBAT, ...PIETONS, 'emote', 'voitures', 'mouvement'
 export const REGLES = [
   [/^(PLAN|PROGRESS|PLAN-archive|CLAUDE|README|CONTRIBUTING)\.md$|^docs\/|^qa\/|^\.claude\/|^deploy\/|^reports\/|^\.git(ignore|attributes)$/, []],
   [/^client\/test\/avec-paquet\.mjs$/, AVEC_PAQUET.filter(n => n !== 'multi')],
-  [/^client\/test\/(check|impact|docs|sheet|regression|chaud|accueil|hud)\.mjs$|^client\/test\/[^/]+\.test\.(ts|mjs)$|^client\/test\/docs-connus\.json$/, []],
+  [/^client\/test\/(check|impact|docs|garde-public|sheet|regression|chaud|accueil|hud)\.mjs$|^client\/test\/[^/]+\.test\.(ts|mjs)$|^client\/test\/docs-connus\.json$/, []],
   // gestes partagés par demarrage.mjs (profond) et chaud.mjs (rapide)
   [/^client\/test\/gl-compte\.mjs$/, ['demarrage']],
   // client/test/<x>.mjs : l'étape x si elle existe (impact(files, connues)), sinon toute la passe profonde

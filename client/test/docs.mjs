@@ -13,12 +13,21 @@
 //     client/index.html (crédits de l'écran d'accueil) ;
 //  8. (T70) Git suit un fichier sous qa/ (sauf qa/regression/accepte.json), ou une image de plus de 200 Ko ailleurs, hors liste IMAGES ;
 //  7. (T68) un fichier de decor/, personnages/, jeu/ ou comportements/ manque à la section « Files » de son domaine.
+// Dépôt public (T157, CLAUDE.md §3 ; code et liste EXCEPTIONS dans garde-public.mjs ; le message dit fichier, ligne et sorte, jamais la valeur) :
+// 10. un fichier suivi, texte ou binaire, porte une forme de clé ou de jeton (clé privée, Anthropic, OpenAI, GitHub, Slack, AWS, Google,
+//     Render, Cloudflare, Stripe, JWT), un mot de passe dans une adresse, une adresse e-mail autre que `noreply`, ou un dossier
+//     personnel qui nomme quelqu'un (`/Users/<nom>`, `C:\Users\<nom>`, `/home/<nom>`) ;
+// 11. un fichier suivi a un nom à risque (`.env*`, `*.pem`, `*.key`, `*.p12`, `credentials*`, `id_rsa*`, `.claude/settings.local.json`…) ;
+// 12. une image suivie porte une position GPS, un auteur ou un numéro d'appareil (EXIF, XMP, IPTC, textes PNG) ;
+// 13. un commit depuis --depuis a une adresse d'auteur ou de committer personnelle (ni `noreply`, ni nom de machine) ;
+// 14. un message de commit depuis --depuis porte une des formes du contrôle 10.
 // Usage : node test/docs.mjs [--depuis=<rév. git>]
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { garde, REMEDE } from './garde-public.mjs';
 
 const TOP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const opt = Object.fromEntries(process.argv.slice(2).map(a => { const m = a.match(/^--([^=]+)(?:=(.*))?$/); return m ? [m[1], m[2] ?? true] : [a, true]; }));
@@ -157,6 +166,16 @@ function interdit(texte) {
   check('aucun nom interdit dans les noms de branche', branches.length === 0, branches.join(', '));
   const depuis = typeof opt.depuis === 'string' ? opt.depuis : git('merge-base', 'HEAD', 'origin/claude/great-faraday-lhth7x');
   const commits = git('log', '--format=%H%x00%B%x01', `${depuis}..HEAD`).split('\x01').map(c => c.trim()).filter(Boolean).filter(c => interdit(c.split('\0')[1] ?? '')).map(c => c.slice(0, 7));
-  check(`aucun nom interdit dans les messages de commit depuis ${depuis.slice(0, 12)}`, commits.length === 0, commits.join(', ')); }
+  check(`aucun nom interdit dans les messages de commit depuis ${depuis.slice(0, 12)}`, commits.length === 0, commits.join(', '));
+
+  // ---- 10 à 14. dépôt public (T157) : rien de sensible dans les fichiers, les images, les adresses et les messages des commits
+  const g = garde({ racine: TOP, depuis }), liste = l => (l.length ? '\n  ' + l.map(x => `${x.ou} : ${x.sorte}`).join('\n  ') : '');
+  const suite = l => (l.length ? `${liste(l)}\n  à retirer du fichier et, pour une clé, à révoquer et à dire au propriétaire (CLAUDE.md §3) ; faux positif : une ligne dans EXCEPTIONS (garde-public.mjs)` : '');
+  check(`dépôt public : ni clé, ni jeton, ni adresse e-mail, ni dossier personnel dans les ${g.fichiers} fichiers suivis`, g.contenu.length === 0, suite(g.contenu));
+  check('dépôt public : aucun fichier suivi au nom à risque (.env, clés, credentials)', g.noms.length === 0, g.noms.length ? `${liste(g.noms)}\n  à retirer de Git : git rm --cached -- ${g.noms.map(x => `':/${x.fichier}'`).join(' ')}` : '');
+  check('dépôt public : ni position GPS ni auteur dans les métadonnées des images suivies', g.images.length === 0, g.images.length ? `${liste(g.images)}\n  à réenregistrer sans métadonnées (EXIF, XMP)` : '');
+  check(`dépôt public : aucune adresse personnelle d'auteur ou de committer depuis ${depuis.slice(0, 12)}`, g.auteurs.length === 0, g.auteurs.length ? `${liste(g.auteurs)}\n  ${REMEDE(depuis)}` : '');
+  check(`dépôt public : ni clé, ni jeton, ni adresse dans les messages de commit depuis ${depuis.slice(0, 12)}`, g.messages.length === 0, g.messages.length ? `${liste(g.messages)}\n  à réécrire avant de pousser : git rebase -i ${depuis.slice(0, 12)} (reword)` : '');
+  for (const e of g.servies) console.log(`avert. exception de la garde du dépôt public : ${e.ou} (${e.sorte}) — ${e.raison}`); }
 
 process.exit(fails ? 1 : 0);
