@@ -147,7 +147,7 @@ export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: 
 
 const LOOK = 3.2;        // m : distance à laquelle un marcheur voit un corps sur sa ligne (2,8 s de marche)
 const V_LAT = 0.6;       // m/s : vitesse latérale d'un contournement
-const DV_MAX = 1.8;      // m : écart latéral maximal autour de sa ligne
+export const DV_MAX = 1.8;      // m : écart latéral maximal autour de sa ligne
 const WAIT_MAX = 5;      // s : arrêté devant un obstacle sans issue, il fait demi-tour au bout de ce temps
 const NONE: readonly { x: number; y: number; r: number }[] = [];
 const bA = new Float32Array(16), bL = new Float32Array(16), bR = new Float32Array(16);
@@ -228,6 +228,18 @@ export function stepAmbient(c: AmbCrowd, dt: number, bodies: readonly { x: numbe
     c.loop[i] = a.st[i] === 0 ? A_WALK : A_IDLE;
     if (a.st[i] !== 0) { const v = a.clock / IDLE_T[0]; c.ph[i] = v - Math.floor(v); }
   }
+}
+/** Ceux qui se trouveraient un jour là où `gene` est vrai : spectateurs et gens debout par leur place (0,7 m de jeu, le temps d'être poussés),
+ *  marcheurs par tout leur trajet, sur la largeur entière de leurs écarts (contournement et poussée, voir stepAmbient). */
+export function surTrajet(c: AmbCrowd, gene: (x: number, y: number) => boolean): number[] {
+  const a = c.amb, l: number[] = [];
+  for (let i = 0; i < c.n; i++) {
+    let oui = false;
+    if (!a.kind[i]) { const x = c.hx[i], y = c.hy[i]; oui = gene(x, y) || gene(x + 0.7, y) || gene(x - 0.7, y) || gene(x, y + 0.7) || gene(x, y - 0.7); }
+    else for (let s = 0; s <= a.len[i] + 0.5 && !oui; s += 0.5) for (let k = -2; k <= 2 && !oui; k++) { const v = a.lat[i] + k * (DV_MAX + 0.7) / 2; oui = gene(a.ax[i] + a.ux[i] * s - a.uy[i] * v, a.ay[i] + a.uy[i] * s + a.ux[i] * v); }
+    if (oui) l.push(i);
+  }
+  return l;
 }
 /** Vitesse d'avance (m/s) de la personne d'ambiance i : celle des marcheurs en marche, 0 sinon. */
 export const ambSpeed = (c: AmbCrowd, i: number) => c.amb.kind[i] && c.loop[i] === A_WALK ? AMB_V : 0;

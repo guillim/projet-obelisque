@@ -92,6 +92,9 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB;`).replac
 	vec2 hso = vec2( ${f(-SH.dx * SH.k / k)}, ${f(SH.dy * SH.k / k)} );
 	float hsr = dot( hso, hR.xz ) * hmi, hsf = dot( hso, hF.xz ), hwf = max( hsf, 0.0 );
 	vec3 hal = vec3( ALBEDO );
+	#ifdef NEIGE
+	hal = GIVRE;   // monde de Noël (neige.ts) : couronnes givrées, du ton des couronnes pleines
+	#endif
 	vCG = uLS * hal * ( 0.85 * max( -hsr, 0.0 ) + 0.07 * hwf ); vCD = uLS * hal * ( 0.85 * max( hsr, 0.0 ) + 0.07 * hwf );
 	vCC = hal * ( uLC * CIEL + uLG * 0.5 + uLS * ( 0.09 * hwf ) ); vCB = uLS * vec3( 0.25, 0.36, 0.07 ) * ( CONTRE * max( -hsf, 0.0 ) );
 ` + ventBloc(BAS + 0.1, 7, VENT_ARBRES.houle, 0.03, 0.06, VENT_ARBRES.vite, 0));
@@ -101,8 +104,8 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB;`).replac
   };
   // albédo des feuilles (linéaire), part du ciel et du contre-jour : le ton des planches montrées au propriétaire le 23 déc. ;
   // largeur : les couronnes voisines se recouvrent pour faire une seule voûte, comme les cœurs pleins
-  mat.defines = { ALBEDO: '0.34, 0.50, 0.10', CIEL: '1.45', CONTRE: '1.15', LARGEUR: '1.17' };
-  mat.customProgramCacheKey = () => 't141-cartes'; mat.userData.eclaire = true;
+  mat.defines = { ALBEDO: '0.34, 0.50, 0.10', CIEL: '1.45', CONTRE: '1.15', LARGEUR: '1.17', GIVRE: 'vec3( 0.95, 0.86, 0.92 )' };
+  mat.customProgramCacheKey = () => 't141-cartes'; mat.userData.eclaire = mat.userData.givre = true;
   const w = new THREE.InstancedMesh(eventail(ENVELOPPES), mat, n);
   w.setColorAt(0, new THREE.Color()); w.frustumCulled = false; w.name = 't141-cartes'; w.renderOrder = 1; w.count = 0; scene.add(w);
   const etat: Listes[] = Array.from({ length: n }, () => ({ carte: false, coeur: true }));

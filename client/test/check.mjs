@@ -81,6 +81,9 @@ const STEPS = [
   { name: 'epave-serveur', cmd: node('epave-serveur') },   // T66 : dégâts tenus par le serveur
   { name: 'f1', cmd: node('f1') },   // la monoplace : planches et performances
   { name: 'drift', cmd: node('drift') },   // frein à main, dérapage, tonneau
+  { name: 'playa', cmd: node('playa') },   // nuit de fête : éléphants, feu d'artifice
+  { name: 'noel', cmd: node('noel') },   // monde de Noël : passage, patins, skis, scooter, biathlon
+  { name: 'moto', cmd: node('moto') },   // roue arrière, roue avant, pilote
   { name: 'looping', cmd: node('looping') },   // la boucle et la moto de course
   { name: 'lointain', cmd: node('lointain') },
   { name: 'reflets', cmd: node('reflets') },

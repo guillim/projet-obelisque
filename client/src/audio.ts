@@ -273,3 +273,48 @@ export function grondement(duree = 6): void {
     kg.gain.setValueAtTime(0.9, at); kg.gain.exponentialRampToValueAtTime(0.001, at + 0.2); k.connect(kg).connect(lp); k.start(at); k.stop(at + 0.22);
   }
 }
+
+/** Bruit bref filtré : `s` s, enveloppe `env(u)`, filtre de `f0` à `f1` Hz. */
+function bruit(s: number, env: (u: number, i: number) => number, type: BiquadFilterType, f0: number, f1: number, vol: number, retard = 0): void {
+  const t = ctx!.currentTime + retard, n = Math.floor(ctx!.sampleRate * s), buf = ctx!.createBuffer(1, n, ctx!.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * env(i / n, i);
+  const src = ctx!.createBufferSource(), f = ctx!.createBiquadFilter(), g = ctx!.createGain(); src.buffer = buf;
+  f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + s); g.gain.value = vol; src.connect(f).connect(g).connect(ctx!.destination); src.start(t);
+}
+// Jet de feu des éléphants de la nuit : grondement soufflé de deux secondes ; volume de 0 à 1.
+export function souffle(volume = 1): void {
+  if (!ctx || volume <= 0.03) return;
+  bruit(2.2, u => Math.min(1, u * 12) * (1 - u) ** 0.6 * (0.75 + 0.25 * Math.sin(u * 90)), 'lowpass', 900, 320, 0.6 * volume);
+}
+// Barrissement : note cuivrée qui monte, tremble et retombe ; `h` : hauteur de la voix.
+export function barrit(volume = 1, h = 1): void {
+  if (!ctx || volume <= 0.03) return;
+  const t = ctx.currentTime, g = ctx.createGain(), f = ctx.createBiquadFilter(), lfo = ctx.createOscillator(), lg = ctx.createGain(); f.type = 'bandpass'; f.frequency.value = 1150 * h; f.Q.value = 0.9;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.32 * volume, t + 0.08); g.gain.setValueAtTime(0.32 * volume, t + 0.55); g.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
+  lfo.frequency.value = 27; lg.gain.value = 38 * h; lfo.connect(lg); lfo.start(t); lfo.stop(t + 1);
+  for (const k of [1, 1.503]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(330 * h * k, t); o.frequency.exponentialRampToValueAtTime(760 * h * k, t + 0.18); o.frequency.linearRampToValueAtTime(690 * h * k, t + 0.55); o.frequency.exponentialRampToValueAtTime(380 * h * k, t + 0.95); lg.connect(o.frequency); o.connect(f); o.start(t); o.stop(t + 1); }
+  f.connect(g).connect(ctx.destination);
+}
+// Fusée qui éclate au loin : coup sourd, et pour les saules un long crépitement.
+export function petard(volume = 1, crepite = false): void {
+  if (!ctx || volume <= 0.03) return;
+  bruit(0.9, u => (1 - u) ** 4, 'lowpass', 900, 90, 0.8 * volume);
+  if (crepite) bruit(1.6, u => (Math.random() < 0.004 ? 9 : 0) * (1 - u), 'highpass', 1800, 2600, 0.25 * volume, 0.35);
+}
+
+// Monde de Noël. Lame qui mord la glace ou ski qui racle : souffle aigu et bref ; volume de 0 à 1.
+export function crisse(volume = 1): void { if (ctx && volume > 0.03) bruit(0.16 + 0.16 * volume, u => Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u), 'bandpass', 2600, 4600, 0.5 * volume); }
+/** Note de cloche : partiels inharmoniques qui s'éteignent. */
+function cloche(f: number, vol: number, duree: number, retard = 0): void {
+  const t = ctx!.currentTime + retard; for (const [r, a, d] of [[1, 1, 1], [2.76, 0.5, 0.6], [5.4, 0.25, 0.35]]) { const o = ctx!.createOscillator(), g = ctx!.createGain(); o.frequency.value = f * r; g.gain.setValueAtTime(vol * a, t); g.gain.exponentialRampToValueAtTime(0.0001, t + duree * d); o.connect(g).connect(ctx!.destination); o.start(t); o.stop(t + duree * d); }
+}
+/** Grelots du traîneau. */
+export function grelots(volume = 1): void { if (!ctx || volume <= 0.04) return; for (let k = 0; k < 4; k++) cloche(2350 + 420 * Math.random(), 0.035 * volume, 0.16, k * 0.035 + 0.02 * Math.random()); }
+/** Coup de carabine : claquement sec, souffle, écho des façades. */
+export function coupDeFeu(volume = 1): void { if (!ctx) return; bruit(0.05, u => (1 - u) ** 2, 'highpass', 1800, 900, 0.9 * volume); bruit(0.3, u => (1 - u) ** 4, 'lowpass', 1500, 180, 0.8 * volume); bruit(0.7, u => (1 - u) ** 3, 'lowpass', 700, 200, 0.16 * volume, 0.19); }
+/** Plaque d'acier touchée. */
+export function plaque(volume = 1): void { if (ctx) cloche(1180, 0.22 * volume, 0.9, 0.05); }
+/** Battement de cœur : deux coups sourds. */
+export function coeur(volume = 1): void { if (!ctx) return; bruit(0.09, u => Math.sin(Math.PI * u), 'lowpass', 90, 55, 1.6 * volume); bruit(0.08, u => Math.sin(Math.PI * u), 'lowpass', 75, 50, 1.1 * volume, 0.16); }
+/** Culasse : deux clics. */
+export function culasse(): void { if (!ctx) return; bruit(0.03, u => 1 - u, 'highpass', 2400, 1800, 0.35, 0.3); bruit(0.04, u => 1 - u, 'highpass', 1900, 1500, 0.4, 0.46); }

@@ -34,9 +34,12 @@ export const FEUILLAGE_LOIN = { value: new THREE.Vector3(1, 1, 1) }, FEUILLAGE_L
  *  chaud du jour, seulement divisé par deux, restait ocre à côté des massifs bleus et du sol bleu de la place : moins de rouge
  *  et de vert, plus de bleu. Par sommet, comme les massifs : rien par pixel. */
 export const SOL_LOIN = { value: new THREE.Vector3(1, 1, 1) }, SOL_LOIN_NUIT = [0.4, 0.58, 1.25] as const;
-/** Bascule jour / nuit des teintes par sommet de la ville lointaine (massifs d'arbres et sols), appelée par `basculerNuit`. */
-export function lointainNuit(n: boolean): void {
-  if (n) { FEUILLAGE_LOIN.value.fromArray(FEUILLAGE_LOIN_NUIT); SOL_LOIN.value.fromArray(SOL_LOIN_NUIT); } else { FEUILLAGE_LOIN.value.setScalar(1); SOL_LOIN.value.setScalar(1); }
+/** Teinte des massifs et des sols lointains dans un monde du soir. */
+export interface TeinteLoin { feuillage: readonly [number, number, number]; sol: readonly [number, number, number] }
+const LOIN_NUIT: TeinteLoin = { feuillage: FEUILLAGE_LOIN_NUIT, sol: SOL_LOIN_NUIT };
+/** Bascule jour / soir des teintes par sommet de la ville lointaine (massifs d'arbres et sols), appelée par `eclairer` : `t`, celles du monde (sans elles, la nuit du festival). */
+export function lointainNuit(n: boolean, t: TeinteLoin = LOIN_NUIT): void {
+  if (n) { FEUILLAGE_LOIN.value.fromArray(t.feuillage); SOL_LOIN.value.fromArray(t.sol); } else { FEUILLAGE_LOIN.value.setScalar(1); SOL_LOIN.value.setScalar(1); }
 }
 /** Rue Royale : y du bout sud de ses combles, recul de leur croupe au faîte (T159). */
 export const ROYALE_Y0 = 195, ROYALE_CROUPE = 2.2;

@@ -97,6 +97,8 @@ export function renderEmotes(): void {
 export const emoWheel = initEmoteWheel(emo.atlas, e => { emote(e); }, () => started);
 /** Mon selfie d'émoticône en cours, pour sa caméra (B322) : identité du geste (-1 sans selfie), âge (s), interrompu. */
 const selfieMien = { geste: -1, t: 0, coupe: false };
+/** Mes deux mains sont prises (carabine épaulée) : mon selfie en cours s'arrête pour de bon, le bras redescend. */
+export function couperSelfie(): void { const g = gesteDe.get(net.id); if (g && g.e === E_SELFIE) g.coupe = true; }
 export function monSelfie(): { geste: number; t: number; coupe: boolean } {
   const g = gesteDe.get(net.id), s = selfieMien;
   s.geste = g && g.e === E_SELFIE && nowMs - g.t < SELFIE_RANGE * 1000 ? g.t : -1;
