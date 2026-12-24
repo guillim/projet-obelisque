@@ -38,10 +38,11 @@ export function adresse(entetes: Record<string, string | string[] | undefined>, 
   return surRender ? String(entetes['cf-connecting-ip'] ?? '').trim() || undefined : directe;
 }
 
-/** Envoi à une prise ; si elle ne lit plus et que ce qui l'attend déborde, elle est fermée. */
-export function envoyer(ws: { readyState: number; bufferedAmount: number; send(s: string): void; terminate(): void }, s: string): void {
+/** Envoi à une prise ; si elle ne lit plus et que ce qui l'attend déborde, elle est fermée. Vers une page compacte (T162), rien
+ *  n'est compressé : la mémoire de compression de la prise n'est alors jamais allouée. */
+export function envoyer(ws: { readyState: number; bufferedAmount: number; send(s: string | Uint8Array, o: { compress: boolean }): void; terminate(): void }, s: string | Uint8Array, compact = false): void {
   if (ws.readyState !== 1) return;
-  if (ws.bufferedAmount > LIMITES.tampon) ws.terminate(); else ws.send(s);
+  if (ws.bufferedAmount > LIMITES.tampon) ws.terminate(); else ws.send(s, { compress: !compact });
 }
 
 /** Les octets sortis sur les dernières 24 h (heure par heure), comptés sur les connexions TCP elles-mêmes, donc après compression.

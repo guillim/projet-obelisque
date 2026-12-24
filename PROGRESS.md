@@ -4185,8 +4185,43 @@ Chiffres de la relecture (« avant »), puis ce qui a changé et l'essai vitest 
 - **Retour à Paris** : 60 s après, 25 promeneurs au milieu de la place et 3 sur la chaussée (témoin 14 et 0). Chacun est remis, écran noir, là où il était en partant.
 - **Coût** : page 3 254 921 → 3 256 831 octets (+1 910, contre une construction de a65b909f). Triangles et appels de dessin : rien n'a été ajouté au décor, non mesurés à cette passe. Chiffres déjà écrits dans `performance.md` pour la branche (paquet de personnes chargé, 667 × 297 à ×2, rendu logiciel) : jour 347 000 triangles contre 342 000 sur `main` ; festival, vue la plus lourde, 367 000 et 148 appels contre 346 000 et 145 ; Noël 370 000 et 126. Les triangles relevés par la relecture elle-même n'étaient pas dans la consigne : non recopiés.
 - **Non vérifié** : aucun essai de rendu (`noel`, `playa`, `nuit`, `passage`, `regression`, `multi`), temps d'image, iPhone. Vu à l'écran : une seule séquence de nuit (planche `elephants-foule-planche.jpg`), pas le retour de Noël.
+
+### T170, dernière passe : constats de la deuxième relecture (24 déc., builder-gameplay)
+
+- **Fusion de T172** : `eclairer` appelle `lointainNuit(L !== null, L?.lointain)` ; sans teinte propre, un monde prend celle de la nuit du festival. Noël a la sienne, réglée à l'œil en six essais (rive et jardins, caméra du jeu et 22 m de haut) : sols 2,5 / 4,1 / 12, massifs 13 / 12 / 130. Essais écartés pour les massifs : jusqu'à 10 / 8,5 / 60, olive ; à 18 / 9,5 / 150, violets. `t172.test.ts` : un essai de plus, échoue si la teinte n'est plus passée.
+- **Trous des essais** : le passage se fait par `changerMonde` (retirer `ecarterFoule(surPiste)`, ou `ecarterFoule(null)` au retour, fait échouer `noel-foule.test.ts`) ; `surTrajet` réduit à la ligne du milieu échoue aussi.
+- **Couloir de tir** : un ami venu du nord y mordait (859 pas dedans sur 18 départs de 40 s, 11 arrivées sur 18). Il tourne plus tôt quand il va vite, et contourne par le côté le plus proche : 0 pas, 18 arrivées.
+- **Coût** : page 3 122 529 (`main` 87b99bed) → 3 260 098 octets, +137 569. Chiffres de la relecture (gens intégrés) : nuit, vue la plus lourde, 143 appels / 297 000 triangles → 144 / 325 000 ; Noël 128 / 343 000 au plus. La teinte est une valeur d'uniforme : aucun appel ni triangle.
+- **Non vérifié** : aucun essai de rendu, temps d'image, iPhone. Vu : captures de jour et de Noël (`lointain-noel-planche.jpg`) ; la nuit du festival après la fusion n'a pas été regardée.
+
+## T172 — Place, lot 1 du backlog (24 déc. 2026)
+
+Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites sur six, une validation chacune (B282 et B296 ensemble) ; B245 non faite.
+
+- **B307, bronze des figures.** `sculpture.ts` : classe de matière `PATINE` (0,24) dans l'alpha des couleurs de sommet, que `vcMetal` lit déjà (métal 0,24, rugosité 0,68) ; `patine()` mélange jusqu'à 72 % de vert-de-gris (`0x7fa690`) sur les sommets tournés vers le ciel et dégagés (occlusion du champ), bronze `0x54563c` ailleurs. Tritons, néréides (deux niveaux) et allégories sous la vasque. Nuanceur inchangé. Appels et triangles égaux sur quatre vues de la fontaine nord (100 / 204 200 à la caméra de jeu, 107 / 249 032 de nuit ; puce du Mac, 844 × 390 à 2).
+- **B306, mâts et paquets.** `decor/sol-texture.ts` : les cinq mâts entrent dans la liste des fûts (`FUT_MAT`, 8,2 m) ; les deux paquets sont un remplissage chacun à 0,5 (`ombreVolume`, enveloppe convexe). Vu : traits d'ombre de 14 m sur les pavés à l'ouest ; l'ombre des paquets tombe derrière la clôture, invisible depuis la place.
+- **B363, voitures garées.** `ombresGarees()` peint deux volumes par voiture (caisse, pavillon ; `GAREE_OMBRE` par modèle) dans le calque d'ombre du sol, avant la copie lue par les personnes ; `cars.ts` ne pose plus la tache étirée pour les indices à partir de `stillFrom`. 9 voitures garées sur 10 portent une partie de leur ombre sur une dalle surélevée (compté sur une grille de 25 cm le long de l'ombre). Vu de dessus : l'ombre franchit la bordure.
+- **B282, B296, ville lointaine.** `lointain.ts` : `CLAIR` 0,76 / 0,72 / 0,63, `RIVE` 0,76 / 0,725 / 0,65, gravier `0xd3c8ac` ; `lumiereCuite` : soleil × 3,1 / 2,7, ciel et rebond × `OMBRE_JOUR` / `OMBRE_T36` ; sols sur `SOL_UV`, teinte de nuit `SOL_LOIN` (0,4 / 0,58 / 1,25) dans le nuanceur de sommets, `lointainNuit` appelée par `basculerNuit` (deux lignes changées dans `decor/nuit.ts`).
+- **Page** : 3 119 478 → 3 121 160 octets (+1 682), constructions de la base et de la branche.
+- **Essais vitest** : `t172.test.ts` (13), `sol-ombres.test.ts` (+6). L'échec sur l'ancienne base n'a pas été rejoué.
+- **Dernière passe (revue)** : quatre essais ajoutés (sols lointains sur `SOL_UV`, ligne `uSolNuit`, `basculerNuit`, pas de tache étirée sous une voiture garée) et un cinquième (cap de chaque ombre garée contre `PARKED`). Cinq mutations d'une ligne, chacune vue en rouge puis rétablie : `sol()` sur `BLANC`, ligne `uSolNuit` retirée, `lointainNuit(n)` non appelé, `&& i < stillFrom` retiré, ombres tournées de 90°. Docs « Checks » à jour ; commentaire de `lumiereCuite` remis à sa place.
+- **Planches** (hors dépôt, caméra de jeu, jour et nuit, avant / après) : `planches/T172/b307-fontaine-avant-apres.jpg`, `b306-mats-piles-avant-apres.jpg`, `b363-voitures-garees-avant-apres.jpg`, `b282-lointain-jour-avant-apres.jpg`, `b282-b296-lointain-nuit-avant-apres.jpg`.
+- **Non vérifié** : temps d'image ; tout essai de rendu (`ressemblance`, `lointain`, `t84`, `t81`, `contact`, `nuit`, `regression` lisent des couleurs ou des ombres que ce lot déplace) ; durée de la cuisson du sol ; un iPhone.
+- **Reste, B245** : l'abri de bus de (-27, 119) laisse 0,79 m devant la balustrade nord. Déplacer ou élargir un solide de `STATICS` change les traces enregistrées des piétons (`comportements.test.ts`, `grimpe.test.ts`) : à faire à part, avec leur réenregistrement.
+
 ## T175 — Branche d'intégration supprimée (24 déc. 2026, clôt B272)
 
 - `origin/claude/great-faraday-lhth7x` remplacée par `origin/main` : `docs.mjs`, `check.mjs` (`--impact`), `regression.mjs`, `docs/domaines/`, les agents. `checker-merger` passe par une pull request (CLAUDE.md §9).
 - `docs.mjs` : sur un commit déjà dans `main` ou sans `origin/main`, les commits sont lus depuis le premier parent ; clone d'un seul commit : ce commit.
 - Limite : un push direct de plusieurs commits sur `main` ne ferait lire que le dernier (la règle GitHub demande une pull request).
+## T162 — instantanés compacts (24 déc. 2026)
+
+- Le relais de Render retire `permessage-deflate` : le serveur en ligne envoyait les octets non compressés de T156. Presque tout le volume est l'instantané `s` (15 par seconde : circulation, voitures, joueurs).
+- Choix : trame binaire en écarts (`shared/instantane.ts`), sans bibliothèque ni décompresseur, plutôt que deflate fait par le serveur et décodé par la page. Détail et mesures : `docs/domaines/reseau.md`.
+- Octets/s par joueur, fil TCP sans TLS, `server/bots.mjs`, 20 s, JSON → compact : 1 : 6282 → 515 ; 2 : 6831 → 629 ; 4 : 7930 → 851 ; 12 : 12464 → 1733 ; 24 : 12551 → 1720. Processeur 0,9/1,6/3,4/3,7 % → 1,3/1,6/3,3/4,3 % d'un cœur (1/4/12/24) ; mémoire 68-74 Mo. Page : 3 119 477 → 3 120 849 octets (gzip +468).
+- Essais : `instantane.test.mjs` (neuf) et un essai de plus dans `lien-page.test.mjs`. Non vérifié : service en ligne (non touché), iPhone.
+- `multi` (une passe, 24 déc., sur eeca4d5) : 91 « OK », une erreur de page venue de l'essai lui-même (son relais de la page publique passait les trames binaires en texte), corrigée dans `multi.mjs` ; ce bloc seul revérifié dans Chrome (30 trames binaires, aucune erreur). `multi` entier non relancé après ce correctif.
+
+### T162, fusion avec main
+
+- `--fast` vert (1002/1002). `multi` complet, deux passes sur af61fa0 : 90 sur 91, puis 91 sur 91. L'échec de la première (« deux joueurs courent l'un vers l'autre », Alice↔Chloé) : le câlin n'est jamais parti, les deux joueurs se sont croisés avant l'appui du test ; contrôle déjà noté instable sous la charge, sur des versions plus anciennes aussi.

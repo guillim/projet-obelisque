@@ -147,7 +147,7 @@ export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: 
 
 const LOOK = 3.2;        // m : distance à laquelle un marcheur voit un corps sur sa ligne (2,8 s de marche)
 const V_LAT = 0.6;       // m/s : vitesse latérale d'un contournement
-const DV_MAX = 1.8;      // m : écart latéral maximal autour de sa ligne
+export const DV_MAX = 1.8;      // m : écart latéral maximal autour de sa ligne
 const WAIT_MAX = 5;      // s : arrêté devant un obstacle sans issue, il fait demi-tour au bout de ce temps
 const NONE: readonly { x: number; y: number; r: number }[] = [];
 const bA = new Float32Array(16), bL = new Float32Array(16), bR = new Float32Array(16);

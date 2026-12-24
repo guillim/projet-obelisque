@@ -1,4 +1,5 @@
 // Réseau côté client : connexion, envoi de son propre état, tampons d'interpolation des autres joueurs.
+import { lecteur } from '@shared/instantane';
 import { CAR_SLOTS, hoteLocal, INTERP_MS, PAGE_HOTE, PROTO, SERVEUR_PUBLIC } from '@shared/proto';
 
 // fy : hauteur au ballon cœur (T25), bh : 1 s'il tient le ballon
@@ -56,6 +57,7 @@ export type Refus = 'complet' | 'recharge' | 'ancien' | 'absent' | 'quota';
 // qu'il se réveille ; retour : après une coupure ; essai : une tentative restée sans réponse ; silence : liaison morte sans le dire
 export const DELAIS = { rejoindre: 90_000, local: 5_000, reveil: 4_000, retour: 120_000, essai: 40_000, silence: 12_000 };
 
+let compacte = true;   // T162 : instantanés binaires, abandonnés (JSON) si une trame arrive fausse
 let ws: WebSocket | null = null, everConnected = false, attempts = 0, hello: (() => object) | null = null;
 let stopped = true, onFail: ((r?: Refus) => void) | null = null;   // T35 : aucune connexion tant que le joueur n'a pas choisi SE CONNECTER
 let url = '', limite = 0, recu = 0, veille = 0, essai = 0, jeton = '';   // jeton : donné par le serveur, il rend sa place au retour   // limite : fin des rappels après une coupure ; recu : dernier message du serveur
@@ -75,12 +77,21 @@ function open(): void {
   try { sock = new WebSocket(url); }
   catch { fail(); return; }
   ws = sock; attempts++;
+  sock.binaryType = 'arraybuffer';
+  const lit = lecteur();
   clearTimeout(essai); essai = window.setTimeout(() => couper(), DELAIS.essai);
-  sock.onopen = () => { clearTimeout(essai); recu = performance.now(); sock.send(JSON.stringify({ t: 'hello', ...hello!(), v: PROTO, ...(jeton && { jeton }) })); };
+  sock.onopen = () => { clearTimeout(essai); recu = performance.now(); sock.send(JSON.stringify({ t: 'hello', ...hello!(), v: PROTO, ...(compacte && { c: 1 }), ...(jeton && { jeton }) })); };
   sock.onmessage = e => {
     if (sock !== ws) return;
     recu = performance.now();
-    const msg = JSON.parse(e.data as string);
+    let msg;
+    if (typeof e.data === 'string') msg = JSON.parse(e.data);
+    else {
+      const s = lit(new Uint8Array(e.data as ArrayBuffer));
+      // trame fausse : la suite ne se lirait plus, on reprend la liaison sans la forme compacte
+      if (!s) { compacte = false; couper(); return; }
+      msg = { t: 's', ...s };
+    }
     const at = performance.now();
     switch (msg.t) {
       case 'welcome': {

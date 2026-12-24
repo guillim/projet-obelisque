@@ -13,7 +13,7 @@ import { groundAt, STATICS } from '@shared/world';
 import { eclat, LASER_L, LASERS, rayon } from '@shared/nuit';
 import { OMBRE_JOUR, OMBRE_NUIT, OMBRE_SOL, PIERRE_SOLEIL, PIERRE_SOLEIL_JOUR, REFLET_SOL_JOUR, SH, SOL_REFLET, SOL_SOLEIL, SOL_SOLEIL_JOUR, T36, TONS } from '../soleil';
 import { ECRAN, ECRAN_JOUR, ECRAN_NUIT } from '../ornements';
-import { FEUILLAGE_LOIN, FEUILLAGE_LOIN_NUIT } from '../lointain';
+import { lointainNuit, type TeinteLoin } from '../lointain';
 import { rng } from './outils';
 import { glowTex, lanternes } from './reverberes';
 import { domeParLignes } from './sud';
@@ -43,7 +43,7 @@ export const NUIT = {
 };
 
 /** Lumières d'un monde (la nuit du festival, Noël) : tout ce que le décor du jour partage. */
-export interface Lumieres { expo: number; brume: number; pres: number; loin: number; lune: { c: number; i: number }; hemi: { ciel: number; sol: number; i: number }; env: number; plat: number; pano: number; seine: { profond: number; clair: number; quai: number; ville: [number, number, number] }; ombre?: number[]; ecran?: number }
+export interface Lumieres { expo: number; brume: number; pres: number; loin: number; lune: { c: number; i: number }; hemi: { ciel: number; sol: number; i: number }; env: number; plat: number; pano: number; seine: { profond: number; clair: number; quai: number; ville: [number, number, number] }; ombre?: number[]; ecran?: number; lointain?: TeinteLoin }
 interface Etat { scene: THREE.Scene; renderer: THREE.WebGLRenderer; sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight | null }
 let etat: Etat | null = null;
 let horloge = 0;
@@ -301,7 +301,7 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   OMBRE_SOL.value = L ? L.ombre ?? OMBRE_NUIT : OMBRE_JOUR; SOL_SOLEIL.value = L ? [1, 1, 1] : SOL_SOLEIL_JOUR; SOL_REFLET.value = L ? 1 : REFLET_SOL_JOUR; PIERRE_SOLEIL.value = L ? [1, 1, 1] : PIERRE_SOLEIL_JOUR;
   // T92 : la toile de fond du concert s'éclaire elle-même davantage (sans cela, un trou noir derrière la chanteuse)
   ECRAN.value = L ? L.ecran ?? ECRAN_NUIT : ECRAN_JOUR;
-  if (L === NUIT) FEUILLAGE_LOIN.value.fromArray(FEUILLAGE_LOIN_NUIT); else FEUILLAGE_LOIN.value.setScalar(1);
+  lointainNuit(L !== null, L?.lointain);
   if (hemi) { hemi.color.set(L ? L.hemi.ciel : jour.hemiC); hemi.groundColor.set(L ? L.hemi.sol : jour.hemiS); hemi.intensity = L ? L.hemi.i : jour.hemiI; }
   scene.environmentIntensity = L ? T36.env * L.env : jour.envI;   // T91 : la nuit garde sa part de reflets, réglée sur le jour de T36
   // feuillage (T80) : éclairé par sommet hors des lumières de la scène, il reçoit le rapport de chacune à sa valeur du jour
