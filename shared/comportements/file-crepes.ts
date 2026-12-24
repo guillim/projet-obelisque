@@ -64,8 +64,8 @@ function arrive(q: Crepes, k: number, idx: number): boolean {
 // d'abord par le coin du bon côté, à l'extrémité la plus courte. Renvoie true et le point de passage dans `out`.
 // Parti de l'intérieur (T186, B319) : la porte arrière d'abord ; le point d'un flanc le tenait contre la paroi pour de bon.
 const BX0 = T.x0 - 0.7, BX1 = T.x1 + 0.7, BY0 = T.y0 - 0.7, BY1 = T.y1 + 0.7;
-export function detour(sx: number, sy: number, tx: number, ty: number, out: { x: number; y: number }): boolean {
-  if (sortieCamion(sx, sy, out)) return true;
+export function detour(sx: number, sy: number, tx: number, ty: number, out: { x: number; y: number }, attend = false): boolean {
+  if (sortieCamion(sx, sy, out, attend)) return true;
   // tout droit du même côté du camion : rien à contourner (une destination dans la marge l'arrêtait au coin, où il dansait, T186)
   if ((sx < T.x0 && tx < T.x0) || (sx > T.x1 && tx > T.x1) || (sy < T.y0 && ty < T.y0) || (sy > T.y1 && ty > T.y1)) return false;
   const dx = tx - sx, dy = ty - sy; let t0 = 0, t1 = 1;
@@ -84,8 +84,13 @@ export function detour(sx: number, sy: number, tx: number, ty: number, out: { x:
   return true;
 }
 const W2 = { x: 0, y: 0 };
+// Vers un point de passage ; arrivé (on y attend le vendeur), il s'y tient sans remuer les jambes
+function vers(g: PedGo, s: { x: number; y: number }, w: { x: number; y: number }, speed: number): void {
+  const ex = w.x - s.x, ey = w.y - s.y, e = det.hypot(ex, ey) || 1; g.dx = ex / e; g.dy = ey / e; g.speed = e < 0.15 ? 0 : speed;
+}
 // Chemin du vendeur sorti vers son poste : contourner le camion jusqu'au marchepied, puis entrer droit par la porte arrière.
 const DOOR_X = (T.door0 + T.door1) / 2;
+const CEDE = 4;                                        // m de la porte : le vendeur qui revient passe avant qui sort (T202)
 function vendorHome(x: number, y: number, out: { x: number; y: number }): void {
   const front = y > T.y1 - 0.5 && y < T.y1 + 1.6 && x > T.door0 && x < T.door1;  // devant la porte ou dans l'embrasure
   if (front) { out.x = DOOR_X; out.y = T.y1 - 1.0; return; }
@@ -118,6 +123,7 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
   // Le vendeur sert s'il est à son poste, debout et libre (mêmes états que pour quitter la file : renversé, titubant, engourdi,
   // occupé ailleurs ou sorti, il ne sert pas). Face au comptoir quand il ne bouge pas ; sorti du camion, il y revient à pied par la porte arrière.
   q.open = false;
+  let attend = false;                                                              // le vendeur arrive à la porte : on l'attend dedans
   if (VENDOR < shown) {
     const v = peds[VENDOR], s = v.st, A = VENDOR_AREA, inside = inTruck(s.x, s.y);
     q.open = calmPed(v) && !go[VENDOR] && inside;
@@ -132,6 +138,7 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
       const atPost = s.x >= A[0] - 0.05 && s.x <= A[1] + 0.05 && s.y >= A[2] - 0.05 && s.y <= A[3] + 0.05;
       if (!inside && q.vout > V_LOST) { s.x = (A[0] + A[1]) / 2; s.y = (A[2] + A[3]) / 2; s.vx = s.vy = 0; v.tx = s.x; v.ty = s.y; q.vout = 0; }   // dernier recours
       else if (!atPost) {                                                          // dehors, ou rentré mais pas encore au comptoir : il y va à pied
+        attend = inside || det.hypot(s.x - DOOR_X, s.y - T.y1) < CEDE;
         if (inside) { W2.x = Math.max(A[0], Math.min(A[1], s.x)); W2.y = Math.max(A[2], Math.min(A[3], s.y)); } else vendorHome(s.x, s.y, W2);
         const g = q.gos[VENDOR], ex = W2.x - s.x, ey = W2.y - s.y, e = det.hypot(ex, ey) || 1; g.dx = ex / e; g.dy = ey / e; g.speed = inside ? Math.min(1, 0.3 + e) : 1.2; go[VENDOR] = g;
         v.tx = W2.x; v.ty = W2.y; v.wait = 0;
@@ -178,7 +185,7 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
     const dx = S.x - s.x, dy = S.y - s.y, d = det.hypot(dx, dy);
     if (q.arr[k] < 0 && d < ARRIVE) { if (!arrive(q, k, j)) { j--; continue; } }
     const g = q.gos[k];
-    if (q.arr[k] < 0 && detour(s.x, s.y, S.x, S.y, W2)) { const ex = W2.x - s.x, ey = W2.y - s.y, e = det.hypot(ex, ey) || 1; g.dx = ex / e; g.dy = ey / e; g.speed = p.speed; }
+    if (q.arr[k] < 0 && detour(s.x, s.y, S.x, S.y, W2, attend)) vers(g, s, W2, p.speed);
     else if (d > 0.2) { g.dx = dx / d; g.dy = dy / d; g.speed = q.arr[k] >= 0 ? Math.min(0.9, 0.4 + d) : p.speed; }
     else { g.dx = g.dy = 0; g.speed = 0; }
     go[k] = g;
@@ -190,8 +197,8 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
   for (let i = 0; i < Math.min(shown, q.n); i++) {
     const p = peds[i], s = p.st;
     if (i === VENDOR || go[i] || (p.lead >= 0 && !inTruck(s.x, s.y)) || !calmPed(p) || p.wait > 0 || Math.abs(s.x - T.x) > 12 || Math.abs(s.y - T.y) > 12) continue;
-    if (!detour(s.x, s.y, p.tx, p.ty, W2)) continue;
-    const g = q.gos[i], ex = W2.x - s.x, ey = W2.y - s.y, e = det.hypot(ex, ey) || 1; g.dx = ex / e; g.dy = ey / e; g.speed = p.speed; go[i] = g;
+    if (!detour(s.x, s.y, p.tx, p.ty, W2, attend)) continue;
+    vers(q.gos[i], s, W2, p.speed); go[i] = q.gos[i];
   }
   // Moi : je rejoins la file en me plaçant à la suite du dernier arrivé (place libre, attente possible)
   if (me && q.line.indexOf(ME) < 0 && arrivedCount(q) < Q_MAX && q.cd[ME] <= 0) {

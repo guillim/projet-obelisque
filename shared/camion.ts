@@ -9,7 +9,7 @@
 export const TRUCK = { x: 52.5, y: -40, x0: 51.35, x1: 53.65, y0: -43.0, y1: -37.0, cab: -41.2, wall: 0.4, counter: 0.25, floor: 0.45, door0: 51.6, door1: 52.6 };
 // Boîtes de collision (alignées sur les axes) : cabine pleine, paroi arrière, paroi du comptoir, fond nord percé d'une porte.
 // L'intérieur reste creux : le vendeur s'y tient, tout le monde peut l'atteindre par-dessus le comptoir (mêmes gestes pour tous) ;
-// la porte arrière (1 m) laisse revenir à pied un vendeur sorti (ou y entrer quiconque, comme dans un vrai camion).
+// la porte arrière (1 m) laisse revenir à pied un vendeur sorti. Le joueur peut entrer ; un promeneur à pied s'arrête au seuil (peds.ts).
 // [x, y, demi-largeur, demi-hauteur]
 const T = TRUCK, W = T.wall / 2;
 export const TRUCK_BOXES: [number, number, number, number][] = [
@@ -22,10 +22,12 @@ export const TRUCK_BOXES: [number, number, number, number][] = [
 export const inTruck = (x: number, y: number) => x > T.x0 + T.counter && x < T.x1 - T.wall && y > T.cab && y < T.y1;
 const CORPS = 0.42;   // m : rayon d'un corps (WALKER_R ; ce fichier n'importe rien)
 /** Dans la caisse ou sur le seuil : le point à rejoindre pour en sortir par la porte arrière. D'abord le long de la paroi du fond, la
- *  seule place pour passer à côté du vendeur (0,53 m entre les centres), puis dehors, dans l'axe de la porte. false : pas dedans. */
-export function sortieCamion(x: number, y: number, out: { x: number; y: number }): boolean {
+ *  seule place pour passer à côté du vendeur (0,53 m entre les centres), puis dehors, dans l'axe de la porte. false : pas dedans.
+ *  attend (T202) : le vendeur revient à son poste ; qui est dans la caisse reste à ce point de la paroi du fond jusqu'à ce qu'il y soit
+ *  (face à face à la porte, aucun des deux ne passait). */
+export function sortieCamion(x: number, y: number, out: { x: number; y: number }, attend = false): boolean {
   if (!inTruck(x, y) && !(x > T.door0 && x < T.door1 && y >= T.y1 && y < T.y1 + 0.5)) return false;
-  if (y < T.y1 - 1) { out.x = T.x1 - T.wall - CORPS; out.y = T.y1 - T.wall - CORPS; } else { out.x = (T.door0 + T.door1) / 2; out.y = T.y1 + 0.7; }
+  if (y < T.y1 - 1 || (attend && inTruck(x, y))) { out.x = T.x1 - T.wall - CORPS; out.y = T.y1 - T.wall - CORPS; } else { out.x = (T.door0 + T.door1) / 2; out.y = T.y1 + 0.7; }
   return true;
 }
 // Hauteur du plancher sous (x, y), pour le rendu de quiconque y monte (vendeur, joueur, promeneur poussé) : le plancher dans la

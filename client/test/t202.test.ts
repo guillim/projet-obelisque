@@ -4,7 +4,7 @@ import { hypot } from '@shared/maths';
 import { makePeds, stepPeds, zoneAt, type Ped, type PedGo } from '@shared/peds';
 import { K_LOOK, makeGoals, stepGoals } from '@shared/but';
 import { PED_ZONES } from '@shared/world';
-import { COUNTER, makeCrepes, stepCrepes } from '@shared/crepes';
+import { COUNTER, inTruck, makeCrepes, stepCrepes, TRUCK, VENDOR } from '@shared/crepes';
 import { barreLaNuit } from '@shared/comportements/groupe';
 import { poserFestival } from '@shared/festival';
 
@@ -98,5 +98,23 @@ describe('en chemin vers la file', () => {
       expect(barreLaNuit(30, -17, COUNTER.x, COUNTER.y)).toBe(true);
       expect(appele()).toBe(false);
     } finally { poserFestival(false); }
+  });
+});
+
+describe('le vendeur revient pendant que quelqu’un est dans le camion', () => {
+  it.each([[50.5, -35], [52.1, -35.5], [52.5, -39]])('vendeur en (%d ; %d) : personne ne reste bloqué à la porte', (vx, vy) => {
+    const peds = makePeds(36), q = makeCrepes(36), v = peds[VENDOR], p = peds[6];
+    q.attract = 1e9;
+    for (const o of peds) { if (o !== v) seul(o, 0, -400); }
+    v.st.x = vx; v.st.y = vy; v.wait = 0;
+    seul(p, 52.83, -40); p.tx = 30;
+    let dehors = false, sert = false;
+    for (let t = 0; t < 20 && !(dehors && sert); t += DT) {
+      const go: (PedGo | null)[] = new Array(36).fill(null); stepCrepes(q, peds, 36, go, null, DT); stepPeds(peds, [], DT, go);
+      dehors ||= !inTruck(p.st.x, p.st.y) && p.st.y > TRUCK.y1;
+      sert = q.open;
+    }
+    expect(dehors).toBe(true);
+    expect(sert).toBe(true);
   });
 });
