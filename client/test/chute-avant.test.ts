@@ -116,7 +116,7 @@ describe('autre téléphone : le côté retrouvé de la position, du cap et de t
         const m = vueChute(), im = relaye(d, v, w, ph, hz, second); let n0 = -1, bon = -1;
         im.forEach((r, n) => {
           const vu = coteVu(m, r.x, r.y, r.h, r.tilt, r.t);
-          if (r.tilt > 0) { if (n0 < 0) n0 = n; if (vu !== r.av) bon = -1; else if (bon < 0) bon = n; } else expect(vu).toBe(0);
+          if (r.tilt > 0) { if (n0 < 0) n0 = n; if (vu !== r.av) bon = -1; else if (bon < 0) bon = n; } else if (vu !== 0) expect(vu).toBe(0);
         });
         const c = `choc à ${d.toFixed(2)} rad, ${v} m/s, marche ${w} m/s, phase ${ph}, ${hz} Hz${second ? ', second choc' : ''}`;
         expect(n0, c).toBeGreaterThan(0); expect(bon, c + ' : jamais bon').toBeGreaterThanOrEqual(n0);

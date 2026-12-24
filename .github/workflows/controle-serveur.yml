@@ -1,0 +1,28 @@
+# T156 : contrôle du serveur multijoueur en ligne (server/controle.mjs) depuis une machine de GitHub, lancé à la main seulement
+# (Actions → « Contrôle du serveur » → Run workflow). Il réveille le serveur et lui prend quelques dizaines de Ko.
+# Utile parce que l'environnement des agents passe par un mandataire qui retire la compression et change d'adresse à chaque connexion.
+name: Contrôle du serveur
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  controle:
+    name: Compression et limite par adresse
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+        working-directory: server
+      - run: curl -sS --retry 3 --max-time 90 https://projet-obelisque.onrender.com/health
+      - run: node controle.mjs
+        working-directory: server

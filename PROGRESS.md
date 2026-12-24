@@ -4151,3 +4151,14 @@ Audit du troisième regard, points 4, 7 et 8. Le détail des décisions, des co�
 
 - La version fusionnée 4a732ed, poussée sur `main` et vérifiée par `--fast` seulement, montrait à l'ouverture « Too many attributes (aSm) » : le matériau qui se fond (`matFondu`) des corps proches comptait 17 attributs avec `aMotif` (16 garantis par WebGL2). La personne qui changeait de corps disparaissait au lieu de se fondre. Le motif est maintenant dans la quatrième composante de `aShirt` pour les corps proches.
 - Vérifié : 95 programmes, aucun en échec d'attributs, avec et sans le paquet des personnes ; page ouverte une fois, 0 erreur ; test vitest du compte d'attributs, vu rouge avec 17.
+
+## T161 — Vérifications rapides (24 déc. 2026)
+
+Mesures sur la machine à 4 cœurs, rien d'autre en marche sauf mention.
+
+- **Avant** : `--fast` 2 min 20 (tsc 7,8 s, vitest 2 min 06, build 4,3 s, docs 1,9 s), 962 tests. Les plus longs : `lien` 80 s, `chute-avant` 32, `alloc-nuit` 30, `but` 25, `relais` 18, `trafic` 16, `drones` 11.
+- **Après** (fusion de `main`, 997 tests) : trois passes de suite 1 min 30, 1 min 37, 1 min 43 (vitest 1 min 18 à 1 min 29) ; deux passes à la fois dans deux copies 2 min 49 chacune, vertes. `lien` 14 s, `lien-page` 5 s, `drones` 0,8 s, `festival` 0,9 s ; `alloc-nuit` 31, `chute-avant` 27, `relais` 17, `but` 15.
+- **`lien`** : coupé en `lien.test.mjs` (serveur, essais côte à côte) et `lien-page.test.mjs` (page : minuteries et `performance.now` commandées), outils `lien-outils.mjs`. Attentes remplacées par un aller-retour ping/pong ; `horloge-serveur.mjs` fait tourner les minuteries répétées après un saut (`HORLOGE_TOURS`, pour ces essais seuls) et sait figer l'heure (« sans hello », cadences). Redéploiement : délais exacts 300 et 3297 ms (avant : bornes en temps réel). Garde du trafic : seuils d'essai 3000/15000 octets au lieu de 4000/30000 (valeurs données au serveur d'essai ; les 400 et 500 Mo du vrai ne changent pas). Débit du déluge rapporté au temps écoulé. Aucune variable ni ligne ajoutée au serveur.
+- **Ailleurs** : `expect` appelé seulement quand la condition est fausse, ou une fois sur la pire valeur (`drones`, `festival`, `but`, `chute-avant`) ; une marche de 1500 s au lieu de deux dans `but` ; `vitest.config.ts` : un processus par cœur, les longs fichiers d'abord, 60 s par essai comme garde-fou. `relais-prise` prend un port libre (2962 fixe : la seconde de deux passes échouait).
+- **Les essais échouent toujours** : 13 pannes mises une à une dans `server/` et `net.ts` (origine, hello, muet, débit, jeton, cadence, quota, hello répété, réveil, tirage du rappel, abandon, silence, refus), chacune fait échouer `lien` ou `lien-page` ; drones à mi-hauteur et boucle déplacée font échouer `drones` et `festival`.
+- Rien n'est retiré ; aucun essai redondant repéré. Aucun test de rendu lancé. Suite possible : B386.
