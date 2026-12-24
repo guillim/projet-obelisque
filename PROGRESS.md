@@ -4703,6 +4703,15 @@ Quatre lignes du carnet : B454, B384, B315 (sol, personnes, monoplace et moto), 
 - **Coût** (page `#test`, puce graphique du Mac, 844 × 390 à ratio 2, avant → après, sans puis avec le paquet des gens) : œil 132 appels et 249 776 triangles, 131 et 264 837 ; oblique 125 et 299 262, 121 et 256 735 ; îlot 105 et 180 910, 107 et 185 073 ; tous inchangés. Programmes 80 → 78, 92 → 90. Page 3 301 653 → 3 306 563 octets (+4 910, `origin/main` contre la branche après fusion).
 - **Essais.** Les douze essais neufs ou récrits qui portent sur le changement échouent avec les fichiers d'avant.
 - **Non vérifié.** Temps par image ; aucun test de rendu lancé ; iPhone ; une vraie collision en jeu (épaves posées par la sonde) ; le passage de niveau des voitures image par image.
+
+**Dernière passe (24 déc., après relecture).**
+
+- **Sol.** Cause de la coupure au trottoir : carré à 6 cm, dallage à 10, granit à 12. Le relever aurait décalé la lueur à l'écran (calculé : une cinquantaine de centimètres sous un regard à 15°) ; elle est donc rapprochée de la caméra le long du regard (homothétie centrée sur la caméra), ce qui ne change que sa profondeur. Les relais de 1,6 s sont supprimés : une seule particule par épave, dont la fin est écrite quand le feu s'arrête ; le creux à 20 images par seconde (0,78) disparaît avec eux.
+- **Jour.** Mesuré sur la puce graphique du Mac (sonde, 844 × 390, épave posée, moyenne des pixels de sol que la lueur éclaircit, sans lueur → avec). Place : dalles au soleil 174 / 169 / 160 → 205 / 190 / 172 avant cette passe, 182 / 174 / 163 après ; ombre de la voiture 55 / 59 / 69 → 136 / 112 / 99 avant, 54 / 59 / 69 → 67 / 68 / 74 après ; pixels de rouge 250 ou plus 3,53 % → 0,68 %, flammes comprises. Nuit, même vue : 94 / 86 / 91 avant, 96 / 88 / 91 après.
+- **Vraie collision** (voiture lancée à 34 m/s sur une autre, chaussée au bord d'un trottoir puis place, jour et nuit, caméra du jeu, 1,5 à 21,2 s) : à 20,7 s plus rien au sol, le disque restait à 21,2 s avant. Appels de dessin égaux avant et après aux quatre vues (122, 120, 133, 127). Page 3 309 063 → 3 310 571 octets (+1 508), avant la dernière fusion de `origin/main`.
+- **Essais.** Les nuanceurs sont exécutés en JavaScript ; vingt-deux mutations, toutes rouges, dont les huit signalées par la relecture (la pente du fondu enchaîné n'existe plus : c'est celle des fondus de début et de fin qui est mutée).
+- **Non vérifié.** Temps par image, tests de rendu, iPhone ; la monoplace et la moto en feu au bord d'un trottoir ; plus de quatre épaves dans le jeu (vitest seulement).
+
 ## T223 — la passe rapide ne dépend plus de la vitesse de la machine (24 déc., branche `t223-essais-temps`)
 
 **Assertions de durée de `--fast`, et ce qui les remplace** (mutation qui rend chacune rouge) :
