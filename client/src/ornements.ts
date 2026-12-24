@@ -7,12 +7,14 @@
 import * as THREE from 'three';
 import { aoSol } from './contact';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { allegory, indexed, nereid, triton } from './sculpture';
+import { allegory, indexed, nereid, PATINE, triton } from './sculpture';
 
 export const GOLD = 0xe3a838, BRASS = 0xc39a46, LAMP = 0x252f29, BRONZE = 0x3a4a3c, VERDI = 0x4f7b68, STONE_G = 0x9c9b96, SERP = 0x2c5a45;
 /** T42 : bronze vert sombre des vasques et des urnes des fontaines (« vert antique » des photos). */
 const BRONZE_V = 0x2f4b3d;
-export const MAT = { stone: 0, paint: 0.18, marble: 0.12, bronze: 0.5, gold: 1, glow: 2, ecran: 3 };
+export const MAT = { stone: 0, paint: 0.18, marble: 0.12, patine: PATINE, bronze: 0.5, gold: 1, glow: 2, ecran: 3 };
+/** B307 (T172) : brun-vert sombre du bronze des figures, sous sa patine (`patine`, `sculpture.ts`). */
+export const BRONZE_FIG = 0x54563c;
 /** T92 : part de sa propre couleur qu'émet la classe `MAT.ecran` (toile de fond du concert) ; `basculerNuit` la monte la nuit. */
 export const ECRAN_JOUR = 0.3, ECRAN_NUIT = 1.3;
 export const ECRAN = { value: ECRAN_JOUR };
@@ -393,14 +395,14 @@ const lazy = <T>(f: () => T) => { let v: T | undefined; return () => (v ??= f())
  *  chargement (quelques ms) ; la silhouette ne change pas au passage. `basin` / `basinFar` : les quatre allégories de bronze sous la
  *  vasque basse, à demi cachées, grossières de près et plus encore de loin. */
 export const SCULPT = {
-  triton: lazy(() => triton(0x41503f, GOLD, 0x50584c, 0.08, CLIP)),
-  nereid: lazy(() => nereid(0x41503f, GOLD, 0x50584c, 0.08, CLIP)),
+  triton: lazy(() => triton(BRONZE_FIG, GOLD, 0x50584c, 0.08, CLIP)),
+  nereid: lazy(() => nereid(BRONZE_FIG, GOLD, 0x50584c, 0.08, CLIP)),
   statue: lazy(() => allegory(0xbcb19c, MAT.stone, 0xb2a78f, MAT.stone, 0.08)),
-  tritonFar: lazy(() => triton(0x41503f, GOLD, 0x50584c, 0.15, CLIP, 0.02)),
-  nereidFar: lazy(() => nereid(0x41503f, GOLD, 0x50584c, 0.15, CLIP, 0.02)),
+  tritonFar: lazy(() => triton(BRONZE_FIG, GOLD, 0x50584c, 0.15, CLIP, 0.02)),
+  nereidFar: lazy(() => nereid(BRONZE_FIG, GOLD, 0x50584c, 0.15, CLIP, 0.02)),
   statueFar: lazy(() => allegory(0xbcb19c, MAT.stone, 0xb2a78f, MAT.stone, 0.2, 0.025)),
-  basin: lazy(() => allegory(BRONZE, MAT.bronze, GOLD, MAT.gold, 0.15, 0.02)),
-  basinFar: lazy(() => allegory(BRONZE, MAT.bronze, GOLD, MAT.gold, 0.2, 0.025)),
+  basin: lazy(() => allegory(BRONZE_FIG, MAT.patine, GOLD, MAT.gold, 0.15, 0.02)),
+  basinFar: lazy(() => allegory(BRONZE_FIG, MAT.patine, GOLD, MAT.gold, 0.2, 0.025)),
 };
 
 /** Bronze, dorures et figures d'une fontaine, en mètres, centrée sur l'origine. FS = échelle radiale (diamètre réel du bassin).

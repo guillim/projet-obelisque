@@ -33,7 +33,7 @@ describe('impact des fichiers modifiés (check --impact)', () => {
     expect(de('shared/traffic.ts')).toEqual(expect.arrayContaining(['densite', 'but', 't43', 'concert']));
   });
   it('T86 : multi seulement pour le code multijoueur et son script', () => {
-    for (const f of ['server/index.ts', 'shared/proto.ts', 'client/src/net.ts', 'client/src/jeu/reseau.ts', 'client/test/multi.mjs']) expect(de(f), f).toContain('multi');
+    for (const f of ['server/index.ts', 'shared/proto.ts', 'shared/instantane.ts', 'client/src/net.ts', 'client/src/jeu/reseau.ts', 'client/test/multi.mjs']) expect(de(f), f).toContain('multi');
     for (const f of ['shared/punch.ts', 'shared/peds.ts', 'shared/car.ts', 'shared/balloon.ts', 'shared/emote.ts', 'client/src/jeu/actions/coups.ts', 'client/src/jeu/accueil.ts', 'client/src/scene.ts', 'shared/world.ts', 'client/test/avec-paquet.mjs', 'client/test/port.mjs']) expect(de(f), f).not.toContain('multi');
   });
 });
