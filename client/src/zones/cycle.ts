@@ -3,8 +3,8 @@
 // répond par un ordre, que client/src/zones/zones.ts exécute.
 import { PLACE, type ZoneCat } from '@shared/zones';
 
-export type Etat = 'repos' | 'charge' | 'chantier' | 'ouverte' | 'dedans' | 'fermeture' | 'echec';
-export type Ordre = 'rien' | 'charger' | 'abandonner' | 'ouvrir' | 'veille' | 'reveil' | 'baisser' | 'relever' | 'liberer';
+export type Etat = 'repos' | 'charge' | 'chantier' | 'ouverte' | 'dedans' | 'echec';
+export type Ordre = 'rien' | 'charger' | 'abandonner' | 'ouvrir' | 'veille' | 'reveil' | 'liberer';
 export interface Cycle { etat: Etat; depuis: number; echecs: number; loin: number }
 export const cycleNeuf = (): Cycle => ({ etat: 'repos', depuis: 0, echecs: 0, loin: -1 });
 
@@ -15,7 +15,8 @@ export interface Entree {
   /** La zone doit se fermer dès que possible : passage vers la nuit ou le monde de Noël, banc de mesure. */ doitFermer: boolean;
   /** Paquet : en cours, reçu et décodé, ou en échec. */ paquet: 'attente' | 'recu' | 'echec';
   /** Tous les maillages sont sur la carte graphique. */ chantierFini: boolean;
-  /** Les deux lisses de la porte sont redescendues. */ lissesBaissees: boolean;
+  /** Quelque chose de mobile, autre que mon joueur, est dans la zone au-delà du bord de la place (voiture partagée, promeneur,
+   *  autre joueur) : la zone ne se ferme pas d'elle-même sous lui (T195 : rien ne saute au bord de la place). */ occupee: boolean;
 }
 /** Règles (m, s). Chaque seuil d'entrée a son seuil de sortie : rien ne clignote autour d'une distance. */
 /** Ce qui gèle les zones, écrit par le jeu sans que jeu/zones.ts ait à l'importer : le banc de mesure en cours (jeu/banc.ts),
@@ -35,7 +36,7 @@ export const bordPlace = (z: ZoneCat): number => (z.nx ? PLACE.halfW : PLACE.hal
 export const REGLES = {
   /** Charge à moins de PRES m de la porte… */ PRES: 60,
   /** …ou si le joueur l'atteindrait en moins de TEMPS s à la vitesse dont il s'en approche, à moins de PORTEE m. */ TEMPS: 6, PORTEE: 260,
-  /** Ferme après FERME_S s passées à plus de FERME_D m de la porte sans que la règle d'approche ne joue. */ FERME_D: 230, FERME_S: 20,
+  /** Ferme après FERME_S s passées à plus de FERME_D m de la porte sans que la règle d'approche ne joue et sans rien de mobile dans la zone. */ FERME_D: 230, FERME_S: 20,
   /** Ligne de veille : à VEILLE m au-delà de la porte on est « dedans » ; on en ressort à VEILLE - MARGE. */ VEILLE: 30, MARGE: 2.5,
   /** Après un échec, nouvel essai au bout de REESSAI s ; ECHECS échecs : plus d'essai dans cette page. */ REESSAI: 30, ECHECS: 3,
 };
@@ -67,16 +68,15 @@ export function avancer(c: Cycle, z: ZoneCat, e: Entree): Ordre {
     case 'ouverte': {
       if (p > REGLES.VEILLE) return va('dedans', 'veille');
       if (horsPlace) { c.loin = -1; return 'rien'; }           // jamais fermée avec mon joueur dans la zone
-      if (e.doitFermer) return va('fermeture', 'baisser');
-      if (distancePorte(z, e.x, e.y) > REGLES.FERME_D && !approche(z, e)) { if (c.loin < 0) c.loin = e.t; if (e.t - c.loin >= REGLES.FERME_S) return va('fermeture', 'baisser'); }
-      else c.loin = -1;
+      // T195 : fermeture immédiate, sans attendre les lisses (une voiture automatique les tient levées la moitié du temps) : l'aire,
+      // les solides et les maillages partent dans le pas ; les lisses redescendent ensuite d'elles-mêmes, comme derrière une voiture.
+      if (e.doitFermer) return va('repos', 'liberer');
+      if (e.occupee || distancePorte(z, e.x, e.y) <= REGLES.FERME_D || approche(z, e)) c.loin = -1;
+      else { if (c.loin < 0) c.loin = e.t; if (e.t - c.loin >= REGLES.FERME_S) return va('repos', 'liberer'); }
       return 'rien';
     }
     case 'dedans':
       return p < REGLES.VEILLE - REGLES.MARGE ? va('ouverte', 'reveil') : 'rien';
-    case 'fermeture':
-      if (horsPlace || (!e.doitFermer && approche(z, e))) return va('ouverte', 'relever');
-      return e.lissesBaissees ? va('repos', 'liberer') : 'rien';
     case 'echec':
       return e.t - c.depuis >= REGLES.REESSAI ? va('repos', 'rien') : 'rien';
   }
