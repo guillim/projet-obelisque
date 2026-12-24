@@ -8,8 +8,15 @@
 //   a puis g : longueur, un bit par valeur changée, les écarts
 // ligne : longueur, masque des champs changés, les écarts. Entiers à longueur variable (7 bits par octet), écarts signés en zigzag.
 // Une trame entière part de zéro ; les autres supposent la précédente reçue (WebSocket : dans l'ordre, sans perte).
+//
+// Trame 2 (T177, page qui dit `r: 1`) : [2][entière ?], puis seulement les joueurs envoyés à ce tour : n, et pour chacun
+// id * 4 + rang de sa période (PERIODES), ligne ; puis les joueurs partis : n, id... ; puis voitures, a et g comme ci-dessus.
+// Une ligne part de la dernière reçue pour ce joueur ; un joueur absent de la trame n'a pas bougé de la liste.
+import { PERIODES } from './diffusion';
 
 export interface Instantane { p: number[][]; c: number[][]; a: number[]; g: number[] }
+/** Ce que rend le lecteur d'une trame 2 : `p` les seuls joueurs envoyés, `periodes` la leur (même ordre), `partis` ceux à retirer. */
+export interface Lu extends Instantane { periodes?: number[]; partis?: number[]; entiere?: boolean }
 /** L'instantané en entiers, les joueurs par identifiant. */
 export interface Entiers { p: Map<number, number[]>; c: number[][]; a: number[]; g: number[] }
 
@@ -27,36 +34,55 @@ export function entiers(s: Instantane): Entiers {
   };
 }
 
+type Sortie = number[];
+function u(o: Sortie, v: number): void { while (v >= 128) { o.push(v % 128 + 128); v = Math.floor(v / 128); } o.push(v); }
+const ecart = (o: Sortie, d: number) => u(o, d < 0 ? -2 * d - 1 : 2 * d);
+function masque(ref: number[] | undefined, l: number[]): number { let m = 0; for (let i = 0; i < l.length; i++) if (l[i] !== (ref?.[i] ?? 0)) m |= 1 << i; return m; }
+/** La ligne qui mène de `ref` (rien : de zéro) à `l`. */
+export function ligne(ref: number[] | undefined, l: number[], o: Sortie = []): number[] {
+  const m = masque(ref, l);
+  u(o, l.length); u(o, m);
+  for (let i = 0; i < l.length; i++) if (m & 1 << i) ecart(o, l[i] - (ref?.[i] ?? 0));
+  return o;
+}
+/** Voitures, abscisses et teintes : la même fin pour toutes les pages qui ont reçu le tour précédent. */
+export function queue(avant: Entiers | null, apres: Entiers, o: Sortie = []): number[] {
+  const changees = apres.c.map((_, i) => i).filter(i => !avant?.c[i] || apres.c[i].length !== avant.c[i].length || masque(avant.c[i], apres.c[i]));
+  u(o, apres.c.length); u(o, changees.length);
+  for (const i of changees) { u(o, i); ligne(avant?.c[i], apres.c[i], o); }
+  for (const k of ['a', 'g'] as const) {
+    const l = apres[k], ref = avant?.[k];
+    u(o, l.length);
+    for (let i = 0; i < l.length; i += 7) { let m = 0; for (let j = i; j < Math.min(l.length, i + 7); j++) if (l[j] !== (ref?.[j] ?? 0)) m |= 1 << (j - i); o.push(m); }
+    for (let i = 0; i < l.length; i++) if (l[i] !== (ref?.[i] ?? 0)) ecart(o, l[i] - (ref?.[i] ?? 0));
+  }
+  return o;
+}
+
 /** La trame qui mène de `avant` à `apres` ; sans `avant`, une trame entière. */
 export function ecrit(avant: Entiers | null, apres: Entiers): Uint8Array {
   const o: number[] = [1, avant ? 0 : 1];
-  const u = (v: number) => { while (v >= 128) { o.push(v % 128 + 128); v = Math.floor(v / 128); } o.push(v); };
-  const ecart = (d: number) => u(d < 0 ? -2 * d - 1 : 2 * d);
-  const masque = (ref: number[] | undefined, l: number[]) => { let m = 0; for (let i = 0; i < l.length; i++) if (l[i] !== (ref?.[i] ?? 0)) m |= 1 << i; return m; };
-  const ligne = (ref: number[] | undefined, l: number[]) => {
-    const m = masque(ref, l);
-    u(l.length); u(m);
-    for (let i = 0; i < l.length; i++) if (m & 1 << i) ecart(l[i] - (ref?.[i] ?? 0));
-  };
-  u(apres.p.size);
-  for (const [id, l] of apres.p) { u(id); ligne(avant?.p.get(id), l); }
-  const changees = apres.c.map((_, i) => i).filter(i => !avant?.c[i] || apres.c[i].length !== avant.c[i].length || masque(avant.c[i], apres.c[i]));
-  u(apres.c.length); u(changees.length);
-  for (const i of changees) { u(i); ligne(avant?.c[i], apres.c[i]); }
-  for (const k of ['a', 'g'] as const) {
-    const l = apres[k], ref = avant?.[k];
-    u(l.length);
-    for (let i = 0; i < l.length; i += 7) { let m = 0; for (let j = i; j < Math.min(l.length, i + 7); j++) if (l[j] !== (ref?.[j] ?? 0)) m |= 1 << (j - i); o.push(m); }
-    for (let i = 0; i < l.length; i++) if (l[i] !== (ref?.[i] ?? 0)) ecart(l[i] - (ref?.[i] ?? 0));
-  }
+  u(o, apres.p.size);
+  for (const [id, l] of apres.p) { u(o, id); ligne(avant?.p.get(id), l, o); }
+  return Uint8Array.from(queue(avant, apres, o));
+}
+
+/** La trame 2 d'une page : ses lignes déjà écrites (`ligne`), les partis, la fin commune (`queue`). */
+export function ecritChoisis(entiere: boolean, choisis: { id: number; periode: number; octets: number[] }[], partis: number[], fin: number[]): Uint8Array {
+  const o: number[] = [2, entiere ? 1 : 0];
+  u(o, choisis.length);
+  for (const c of choisis) { u(o, c.id * 4 + PERIODES.indexOf(c.periode)); for (const v of c.octets) o.push(v); }
+  u(o, partis.length);
+  for (const id of partis) u(o, id);
+  for (const v of fin) o.push(v);
   return Uint8Array.from(o);
 }
 
 /** Le lecteur d'une liaison : rend l'instantané, ou null si la trame est fausse (la liaison est alors à reprendre). */
-export function lecteur(): (trame: Uint8Array) => Instantane | null {
+export function lecteur(): (trame: Uint8Array) => Lu | null {
   let avant: Entiers | null = null;
   return t => {
-    if (t.length > TRAME_MAX || t[0] !== 1 || t[1] > 1 || (!t[1] && !avant)) return null;
+    if (t.length > TRAME_MAX || (t[0] !== 1 && t[0] !== 2) || t[1] > 1 || (!t[1] && !avant)) return null;
     const ref: Entiers | null = t[1] ? null : avant;
     avant = null;
     let k = 2;
@@ -75,7 +101,7 @@ export function lecteur(): (trame: Uint8Array) => Instantane | null {
       const z = u(4 * VALEUR_MAX), v = base + (z % 2 ? -(z + 1) / 2 : z / 2);
       return Math.abs(v) <= VALEUR_MAX ? v : faux();
     };
-    const ligne = (r: number[] | undefined, max: number) => {
+    const rangee = (r: number[] | undefined, max: number) => {
       const n = u(max), m = u((1 << n) - 1), l: number[] = [];
       for (let i = 0; i < n; i++) l.push(m & 1 << i ? ajoute(r?.[i] ?? 0) : r?.[i] ?? 0);
       return l;
@@ -87,16 +113,28 @@ export function lecteur(): (trame: Uint8Array) => Instantane | null {
       return l;
     };
     try {
-      const p = new Map<number, number[]>();
-      for (let n = u(LISTE_MAX); n > 0; n--) { const id = u(VALEUR_MAX); p.set(id, ligne(ref?.p.get(id), P.length)); }
+      let p = new Map<number, number[]>();
+      const envoyes: number[] = [], periodes: number[] = [], partis: number[] = [], choisis = t[0] === 2;
+      if (choisis) {
+        if (ref) p = ref.p;
+        for (let n = u(LISTE_MAX); n > 0; n--) {
+          const cle = u(4 * VALEUR_MAX), id = Math.floor(cle / 4);
+          p.set(id, rangee(p.get(id), P.length)); envoyes.push(id); periodes.push(PERIODES[cle % 4]);
+        }
+        for (let n = u(LISTE_MAX); n > 0; n--) { const id = u(VALEUR_MAX); p.delete(id); partis.push(id); }
+        if (p.size > LISTE_MAX) faux();
+      } else for (let n = u(LISTE_MAX); n > 0; n--) { const id = u(VALEUR_MAX); p.set(id, rangee(ref?.p.get(id), P.length)); }
       const total = u(LISTE_MAX), c: number[][] = ref ? ref.c.slice() : [];
       if (ref && total !== c.length) faux();
-      for (let n = u(total); n > 0; n--) { const i = u(total - 1); c[i] = ligne(ref?.c[i], C.length); }
+      for (let n = u(total); n > 0; n--) { const i = u(total - 1); c[i] = rangee(ref?.c[i], C.length); }
       for (let i = 0; i < total; i++) if (!c[i]) faux();
       const a = vecteur(ref?.a), g = vecteur(ref?.g);
       if (k !== t.length) faux();
       avant = { p, c, a, g };
-      return { p: [...p.values()].map(l => l.map((v, i) => v / P[i])), c: c.map(l => l.map((v, i) => v / C[i])), a: a.map(v => v / A), g: g.slice() };
+      const vu = (l: number[]) => l.map((v, i) => v / P[i]);
+      const lu: Lu = { p: choisis ? envoyes.map(id => vu(p.get(id)!)) : [...p.values()].map(vu), c: c.map(l => l.map((v, i) => v / C[i])), a: a.map(v => v / A), g: g.slice() };
+      if (choisis) { lu.periodes = periodes; lu.partis = partis; lu.entiere = t[1] === 1; }
+      return lu;
     } catch { return null; }
   };
 }

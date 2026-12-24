@@ -1,14 +1,15 @@
 // Les limites d'un serveur seul sur internet (T156) : origine, adresses, débit, silence, immobilité. Sans état de jeu.
 import type { Server } from 'node:http';
 import type { Socket } from 'node:net';
-import { hoteLocal, PAGE_HOTE } from '../shared/proto';
+import { hoteLocal, MAX_PLAYERS, PAGE_HOTE } from '../shared/proto';
 
 const n = (nom: string, defaut: number) => Number(process.env[nom] ?? defaut);
 export const LIMITES = {
-  // salles de MAX_PLAYERS ; joueurs en tout ; connexions ouvertes en tout, `hello` dit ou non
-  salles: n('LIMITE_SALLES', 3), joueurs: n('LIMITE_JOUEURS', 24), prises: 64,
-  // par adresse : quatre amis sur un même Wi-Fi, ou les clients d'un opérateur mobile derrière une adresse partagée
-  parAdresse: n('LIMITE_PAR_ADRESSE', 16),
+  // joueurs en tout (une seule salle, T177) ; connexions ouvertes en tout, `hello` dit ou non
+  joueurs: n('LIMITE_JOUEURS', MAX_PLAYERS), prises: 128,
+  // par adresse : tous les joueurs peuvent être sur un même Wi-Fi ou derrière l'adresse partagée d'un opérateur mobile ; les
+  // connexions d'une adresse restent bornées, il en reste toujours autant qu'il y a de places aux autres
+  parAdresse: n('LIMITE_PAR_ADRESSE', MAX_PLAYERS), prisesParAdresse: n('LIMITE_PRISES_PAR_ADRESSE', 72),
   // ms : sans `hello` ; sans aucun message ; sans avoir bougé ni agi
   bonjourMs: 10_000, muetMs: n('MUET_MS', 60_000), absentMs: n('ABSENT_MS', 600_000),
   // débit : une rafale (ce qui s'accumule pendant une coupure de 10 s à 15 états par seconde), puis tant par seconde ; au-delà de

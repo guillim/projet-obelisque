@@ -1,6 +1,7 @@
 // Réseau côté client : connexion, envoi de son propre état, tampons d'interpolation des autres joueurs.
-import { lecteur } from '@shared/instantane';
-import { CAR_SLOTS, hoteLocal, INTERP_MS, PAGE_HOTE, PROTO, SERVEUR_PUBLIC } from '@shared/proto';
+import { retard, RETARD_DESCEND, RETARD_MONTE } from '@shared/diffusion';
+import { lecteur, type Lu } from '@shared/instantane';
+import { CAR_SLOTS, hoteLocal, PAGE_HOTE, PROTO, SERVEUR_PUBLIC } from '@shared/proto';
 
 // fy : hauteur au ballon cœur (T25), bh : 1 s'il tient le ballon
 export interface Remote { id: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number; vx?: number; vy?: number; cvx?: number; cvy?: number; cz?: number; cp?: number }   // cz, cp : sa voiture dans le looping, hauteur et cabré ; vx, vy : vitesse (m/s) entre les deux états encadrant l'instant rendu ; cvx, cvy : vitesse de sa voiture, portée par ses instantanés (dosage des chocs)
@@ -63,7 +64,11 @@ let stopped = true, onFail: ((r?: Refus) => void) | null = null;   // T35 : aucu
 let url = '', limite = 0, recu = 0, veille = 0, essai = 0, jeton = '';   // jeton : donné par le serveur, il rend sa place au retour   // limite : fin des rappels après une coupure ; recu : dernier message du serveur
 // Première connexion impossible (aucun serveur ne répond, ou il refuse) : on le dit une seule fois à l'écran d'accueil, qui propose le solo.
 function fail(r?: Refus): void { const f = onFail; onFail = null; f?.(r); }
-const buffers = new Map<number, Snap[]>();
+// ce qui est reçu d'un autre joueur : ses derniers états, le rythme annoncé par le serveur (T177) et le retard d'interpolation qui
+// le rejoint ; `vu` : l'objet rendu, réécrit à chaque image
+interface Piste { b: Snap[]; periode: number; retard: number; vu: Remote }
+const buffers = new Map<number, Piste>();
+let echantillon = 0;
 let claimCb: ((ok: boolean, i: number) => void) | null = null;
 const out: Remote[] = [];
 
@@ -80,7 +85,7 @@ function open(): void {
   sock.binaryType = 'arraybuffer';
   const lit = lecteur();
   clearTimeout(essai); essai = window.setTimeout(() => couper(), DELAIS.essai);
-  sock.onopen = () => { clearTimeout(essai); recu = performance.now(); sock.send(JSON.stringify({ t: 'hello', ...hello!(), v: PROTO, ...(compacte && { c: 1 }), ...(jeton && { jeton }) })); };
+  sock.onopen = () => { clearTimeout(essai); recu = performance.now(); sock.send(JSON.stringify({ t: 'hello', ...hello!(), v: PROTO, ...(compacte && { c: 1, r: 1 }), ...(jeton && { jeton }) })); };
   sock.onmessage = e => {
     if (sock !== ws) return;
     recu = performance.now();
@@ -128,14 +133,18 @@ function open(): void {
       case 'prop': net.onProp(msg.i, msg.dx, msg.dy); break;
       case 'claimed': claimCb?.(msg.ok, msg.i); claimCb = null; break;
       case 's': {
-        const seen = new Set<number>();
-        for (const [id, m, x, y, h, car, steer, tilt = 0, z = 0, fy = 0, bh = 0, cvx = 0, cvy = 0, cz = 0, cp = 0] of msg.p as number[][]) {
-          if (id === net.id) continue;
+        const { periodes, partis, entiere } = msg as Lu, seen = new Set<number>();
+        (msg.p as number[][]).forEach(([id, m, x, y, h, car, steer, tilt = 0, z = 0, fy = 0, bh = 0, cvx = 0, cvy = 0, cz = 0, cp = 0], k) => {
+          if (id === net.id) return;
           seen.add(id);
-          let b = buffers.get(id); if (!b) { b = []; buffers.set(id, b); }
-          b.push({ at, m, x, y, h, car, steer, tilt, z, fy, bh, cvx, cvy, cz, cp }); if (b.length > 12) b.shift();
-        }
-        for (const id of buffers.keys()) if (!seen.has(id)) buffers.delete(id);
+          const periode = periodes?.[k] ?? 1;
+          let q = buffers.get(id); if (!q) { q = { b: [], periode, retard: retard(periode), vu: { id, m, x, y, h, car, steer, tilt, z, fy, bh } }; buffers.set(id, q); }
+          q.periode = periode;
+          q.b.push({ at, m, x, y, h, car, steer, tilt, z, fy, bh, cvx, cvy, cz, cp }); if (q.b.length > 12) q.b.shift();
+        });
+        // trame à rythme réduit (T177) : un joueur absent est seulement en attente, sauf s'il est dit parti (ou trame entière)
+        if (partis && !entiere) for (const id of partis) buffers.delete(id);
+        else for (const id of buffers.keys()) if (!seen.has(id)) buffers.delete(id);
         net.aiS = msg.a ?? null; net.aiG = msg.g ?? null;
         (msg.c as number[][]).forEach(([x, y, h, owner, src = -1], i) => { net.carOwner[i] = owner; net.carPos[i] = [x, y, h]; net.carSrc[i] = src; });
         break;
@@ -285,14 +294,24 @@ export function claimAi(k: number): Promise<number> {
 // États interpolés des autres joueurs, avec un léger retard pour lisser le réseau.
 export function sampleRemotes(nowMs: number): Remote[] {
   out.length = 0;
-  const t = nowMs - INTERP_MS;
-  for (const [id, b] of buffers) {
+  const dt = Math.max(0, Math.min(250, nowMs - echantillon));
+  echantillon = nowMs;
+  for (const q of buffers.values()) {
+    const b = q.b;
     if (!b.length) continue;
+    const cible = retard(q.periode);
+    q.retard = cible > q.retard ? Math.min(cible, q.retard + dt * RETARD_MONTE) : Math.max(cible, q.retard - dt * RETARD_DESCEND);
+    const t = nowMs - q.retard;
     let i = b.length - 1; while (i > 0 && b[i].at > t) i--;
-    const a = b[i], c = b[Math.min(i + 1, b.length - 1)];
-    const k = c.at > a.at ? Math.max(0, Math.min(1.25, (t - a.at) / (c.at - a.at))) : 0;
+    const a = b[i], c = b[Math.min(i + 1, b.length - 1)], r = q.vu;
+    const k = c.at > a.at ? Math.max(0, Math.min(1.25, (t - a.at) / (c.at - a.at))) : 0, k1 = Math.min(1, k);
     const jump = Math.hypot(c.x - a.x, c.y - a.y) > 12;   // montée / sortie de voiture : pas d'interpolation
-    out.push({ id, m: c.m, car: c.car, steer: c.steer, cvx: c.cvx, cvy: c.cvy, cz: jump ? c.cz : a.cz + (c.cz - a.cz) * Math.min(1, k), cp: jump ? c.cp : lerpAngle(a.cp, c.cp, Math.min(1, k)), tilt: a.tilt + (c.tilt - a.tilt) * Math.min(1, k), z: a.z + (c.z - a.z) * Math.min(1, k), fy: a.fy + (c.fy - a.fy) * Math.min(1, k), bh: c.bh, vx: !jump && c.at > a.at ? (c.x - a.x) / (c.at - a.at) * 1000 : 0, vy: !jump && c.at > a.at ? (c.y - a.y) / (c.at - a.at) * 1000 : 0, x: jump ? c.x : a.x + (c.x - a.x) * k, y: jump ? c.y : a.y + (c.y - a.y) * k, h: jump ? c.h : lerpAngle(a.h, c.h, k) });
+    r.m = c.m; r.car = c.car; r.steer = c.steer; r.cvx = c.cvx; r.cvy = c.cvy; r.bh = c.bh;
+    r.cz = jump ? c.cz : a.cz + (c.cz - a.cz) * k1; r.cp = jump ? c.cp : lerpAngle(a.cp, c.cp, k1);
+    r.tilt = a.tilt + (c.tilt - a.tilt) * k1; r.z = a.z + (c.z - a.z) * k1; r.fy = a.fy + (c.fy - a.fy) * k1;
+    r.vx = !jump && c.at > a.at ? (c.x - a.x) / (c.at - a.at) * 1000 : 0; r.vy = !jump && c.at > a.at ? (c.y - a.y) / (c.at - a.at) * 1000 : 0;
+    r.x = jump ? c.x : a.x + (c.x - a.x) * k; r.y = jump ? c.y : a.y + (c.y - a.y) * k; r.h = jump ? c.h : lerpAngle(a.h, c.h, k);
+    out.push(r);
   }
   return out;
 }

@@ -6,7 +6,7 @@ import path from 'node:path';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { CAR_SPAWNS, PAGE_URL, PROTO } from '@shared/proto';
+import { CAR_SPAWNS, MAX_PLAYERS, PAGE_URL, PROTO } from '@shared/proto';
 import { envoyer, LIMITES } from '../../server/garde';
 import { banc, jusqua, sleep, st } from './lien-outils.mjs';
 
@@ -33,23 +33,35 @@ describe.concurrent('serveur seul sur internet', { timeout: 90_000 }, () => {
       expect(q.ferme).toBe(4000);
     }
   });
-  it('plein : joueurs en tout, salles, adresse', async () => {
-    const s = await serveur({ LIMITE_JOUEURS: '3' });
-    for (let k = 0; k < 3; k++) expect((await phone(s)).a('welcome')).toBeTruthy();
-    expect((await phone(s)).a('non')?.why).toBe('complet');
-    const t = await serveur({ LIMITE_SALLES: '1' });
-    let dernier;
-    for (let k = 0; k < 12; k++) dernier = await phone(t);
-    expect(dernier.a('welcome')).toBeTruthy();
-    expect((await phone(t)).a('non')?.why).toBe('complet');
-    const u = await serveur({ LIMITE_PAR_ADRESSE: '2', RENDER: '1' });
-    const de = ip => phone(u, { origine: PUBLIQUE, entetes: { 'cf-connecting-ip': ip } });
+  it('plein : une seule place de 48, puis « complet » ; une seule adresse (Wi-Fi d\'amis, opérateur mobile) peut la remplir', async () => {
+    const s = await serveur({ RENDER: '1' });
+    const de = ip => phone(s, { origine: PUBLIQUE, entetes: { 'cf-connecting-ip': ip } });
+    const tous = [];
+    for (let k = 0; k < MAX_PLAYERS; k++) tous.push(await de('203.0.113.1'));
+    expect(MAX_PLAYERS).toBe(48);
+    expect(tous.filter(q => q.a('welcome')).length).toBe(48);
+    // tous dans la même : le dernier voit la liste des 48
+    expect(await jusqua(() => tous[47].l.some(m => m.t === 'roster' && m.l.length === 48))).toBe(true);
+    for (const autre of [await de('203.0.113.1'), await de('203.0.113.2')]) {
+      await jusqua(() => autre.a('non'));
+      expect(autre.a('non')?.why).toBe('complet');
+    }
+    expect(s.journal).not.toMatch(/203\.0|Zoé/);
+  });
+  it('par adresse : joueurs et connexions bornés, une adresse ne prend pas toutes les prises du serveur', async () => {
+    const u = await serveur({ LIMITE_PAR_ADRESSE: '2', LIMITE_PRISES_PAR_ADRESSE: '5', RENDER: '1' });
+    const de = (ip, o) => phone(u, { origine: PUBLIQUE, entetes: { 'cf-connecting-ip': ip }, ...o });
     for (let k = 0; k < 2; k++) expect((await de('203.0.113.1')).a('welcome')).toBeTruthy();
     const trop = await de('203.0.113.1');
     await jusqua(() => trop.a('non'));
     expect(trop.a('non')?.why).toBe('complet');
+    await jusqua(() => trop.ferme);
+    // trois connexions de plus sans `hello` : la sixième est refusée à la poignée de main, une autre adresse entre toujours
+    for (let k = 0; k < 3; k++) expect((await de('203.0.113.1', { hello: null })).ouvert).toBe(true);
+    expect((await de('203.0.113.1', { hello: null })).ouvert).toBe(false);
     expect((await de('203.0.113.2')).a('welcome')).toBeTruthy();
-    expect(u.journal).not.toMatch(/203\.0|Zoé/);
+    expect(LIMITES.prises - LIMITES.prisesParAdresse).toBeGreaterThanOrEqual(MAX_PLAYERS);
+    expect(LIMITES.prisesParAdresse).toBeGreaterThanOrEqual(LIMITES.parAdresse);
   });
   it('sans `hello` en 10 s : fermé ; témoin, celui qui l\'a dit reste', async () => {
     const s = await serveur();
