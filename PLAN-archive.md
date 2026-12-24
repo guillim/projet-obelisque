@@ -428,6 +428,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - B315 (24 déc., T244) : réglé. Fumée et flammes triées de la plus lointaine à la plus proche ; `fumee-t244.test.ts`.
 - B450 (24 déc., T244) : réglé. La gomme d'une glissade suit les roues en rubans qui s'effacent, traces cuites plus marquées ; `traces-t244.test.ts`. Reste, sans suite : sous l'ombre des arbres elles se voient à peine ; temps d'image des 40 rubans non mesuré.
 - B451 (24 déc., T244) : mesuré à l'écran, rien à corriger. Tache contre ombre cuite, part de lumière verte 0,32 contre 0,33 de jour, 0,65 contre 0,63 de nuit.
+- B540 (24 déc., T245) : réglé. L'ombre au sol des gens des foules reste entière jusqu'à 44 m et rentre jusqu'à 60 m, silhouettes comprises ; `t220-bascule.test.ts`.
 - B514 (24 déc., T242) : réglé. `concertView.sortir` pour toute personne d'une foule ; `t242-sortie.test.ts` ; reste qui fait des pas à cet instant : B521.
 - B520 (24 déc., T242) : réglé. On appelle qui a le corps de quelqu'un bientôt servi s'il ne lui ressemble pas : file vide 16,6 → 8,0 % du temps le jour, 16,5 → 8,6 % la nuit (`main` 6,7 et 8,0) ; `sosies.test.ts`.
 - B374 (24 déc., T243) : réglé. Crochet `.githooks/pre-push` sur ce que le push va publier, à activer dans chaque clone ; `garde-public.test.mjs`.
