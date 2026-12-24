@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { OSM_REF } from '@shared/map-data';
 import { buildLointain, CARTES_MASSIFS } from './lointain';
-import { cartesMassifs } from './decor/arbres-loin';
+import { verdureEtMassifs } from './decor/verdure';
 import { OMBRE_CENTRE, SH } from './soleil';
 import { groundAt, type Prop } from '@shared/world';
 import { SCULPT } from './ornements';
@@ -37,7 +37,7 @@ const PIECES: Piece[] = [
   // Lointain (T40) : la ville au-delà de la place, en plans successifs voilés par la distance (voir lointain.ts)
   d => buildLointain(d.scene, SH, HAZE, OSM_REF.south.bankY, OSM_REF.south.farBankY),
   // T210 : les massifs d'arbres de cette ville lointaine, en images (le matériau est celui des arbres de la place, créé par `arbres`)
-  d => { cartesMassifs(d.scene, CARTES_MASSIFS); },
+  d => { verdureEtMassifs(d.scene, CARTES_MASSIFS); },
   // Passage secret (T64a) : toilettes de chantier au pied du pavillon de Lyon ; ajoutées en dernier, rien n'est déplacé pour elles
   cabines,
   looping,
