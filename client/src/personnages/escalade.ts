@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { APPUI, AUCUN, coursGeste, DESCENDRE, ENJAMBER, hauteurGeste, type VueGrimpe } from '@shared/escalade';
 import { WALKER_R } from '@shared/walker';
 import { META } from '../humans-data';
-import { B, NB, SUB, eul, sstep } from './squelette';
+import { B, NB, eul, sstep, tourner } from './squelette';
 import { ORDRE, type Ctx, type FabriqueCouche } from './couche';
 import { FIN_COUP } from './batte';
 
@@ -213,8 +213,8 @@ export const escalade: FabriqueCouche = k => {
     const tg = S[TANG], ro = S[ROUL];
     if (tg !== 0 || ro !== 0) {
       eul(qa, ro * 0.35, 0, -tg * 0.35); for (let b = 0; b < NB; b++) if (LIBRE[b]) Q[b].premultiply(qa);
-      eul(qa, ro * 0.65, 0, -tg * 0.65); for (const b of SUB[B.spine_01]) Q[b].premultiply(qa);
-      eul(qa, -ro * 0.4, 0, tg * 0.5); for (const b of SUB[B.neck_01]) Q[b].premultiply(qa);
+      eul(qa, ro * 0.65, 0, -tg * 0.65); tourner(Q, B.spine_01, qa);
+      eul(qa, -ro * 0.4, 0, tg * 0.5); tourner(Q, B.neck_01, qa);
     }
     fk(R);
     // main posée hors de portée : tout le corps vient vers la prise (c'est le saut vers le bord), la main ne glisse pas

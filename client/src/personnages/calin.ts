@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import { HUG_GESTURE_S, HUG_SIDE as COTE } from '@shared/hug';
 import { groundSmooth } from '@shared/world';
-import { B, CLIPS, SUB, AX, AZ, eul, sstep } from './squelette';
+import { META } from '../humans-data';
+import { B, CLIPS, AX, AZ, eul, sstep, tourner } from './squelette';
 import { ORDRE, type FabriqueCouche } from './couche';
 
 const LULL = CLIPS.torpeur;
@@ -15,7 +16,7 @@ const LULL = CLIPS.torpeur;
 // HUG_UP : os redressés face à l'autre ; HUG_PENCHE : penché sans partenaire connu, PENCHE_MAX : au plus (rad) ; JEU : espace laissé entre les poitrines (m) ;
 // HUG_HEAD : tête inclinée et tournée de côté (rad), HUG_SIDE : buste incliné du même côté ; ROLE_D : écart de hauteur d'épaules (m) au-delà duquel
 // le plus grand passe les deux bras par-dessus ; PRES : distance entre les centres (m) où les bras se ferment (en deçà) et restent ouverts (au-delà) ;
-// EPAIS : du centre de la paume à la surface du dos (m) ; SERRE, BALANCE : petite pression et balancement lent pendant l'étreinte (rad),
+// SERRE, BALANCE : petite pression et balancement lent pendant l'étreinte (rad),
 // la pression à partir de POSE secondes (le pas d'arrivée est posé).
 const HUG_UP = [B.spine_01, B.spine_02, B.spine_03, B.neck_01, B.head, B.clavicle_l, B.clavicle_r], HUG_RATE = 3, HUG_PENCHE = 0.13, PENCHE_MAX = 0.14, JEU = 0.015;
 // LOIN : distance le long de l'axe (m) à partir de laquelle l'autre n'a pas pu venir à sa place (obstacle, retard) et où elle est tout à fait hors de
@@ -29,10 +30,19 @@ const EPAULE = 0.3, EP_BAS = 0.25, MONTE = 0.12, AISSELLE = 0.1, VERT = new THRE
 // AVANCE : part de l'écart des poitrines que chacun comble en avançant le bassin, pieds en place (le reste en se penchant), son plafond (m),
 // et son plancher : le bassin recule d'autant quand les deux bustes sont plus épais que la distance de l'étreinte (shared/hug.ts, HUG_NEAR)
 const AVANCE = [0.5, 0.045, -0.03];
-const HUG_HEAD = [0.2, 0.25], HUG_SIDE = 0.03, ROLE_D = 0.07, PRES = [0.6, 1], EPAIS = 0.025, SERRE = 0.02, BALANCE = 0.03, POIGNET = 0.1, POSE = 0.6;
-// LAT : place de la paume sur le dos, en part de la demi-largeur (vers la colonne, puis vers le flanc quand le bras
-// est trop court) ; PORTEE : part du bras tendu ; COUDE : hauteur visée du coude du bras du dessus, au-dessus de sa propre épaule (m)
-const LAT_HAUT = [0.3, 0.95], LAT_BAS = [0.4, 0.95], PORTEE = 0.9, COUDE = 0.06;
+const HUG_HEAD = [0.2, 0.25], HUG_SIDE = 0.03, ROLE_D = 0.07, PRES = [0.6, 1], SERRE = 0.02, BALANCE = 0.03, POIGNET = 0.1, POSE = 0.6;
+// Réglage d'une étreinte (dessous, puis dessus). lat : place de la paume sur le dos, en part de la demi-largeur (vers la colonne, puis vers le
+// flanc quand le bras est trop court) ; epais : distance de la paume au dos (m) ; h : hauteur de la paume par rapport à mon épaule (dessous) et à
+// la sienne (dessus) ; coude : hauteur visée du coude du dessus au-dessus de sa propre épaule (m) ; bas, av : côté où part le coude du dessous
+// (avant, haut, dehors), part vers l'avant de celui du dessus ; tombe : part vers le bas de la main du dessus. PORTEE : part du bras tendu.
+interface Reglage { lat: number[][]; epais: number[]; incline: number[]; h: number[]; tombe: number; coude: number; bas: number[]; av: number }
+const PORTEE = 0.9;
+const ANCIENS: Reglage = { lat: [[0.4, 0.95], [0.3, 0.95]], epais: [0.025, 0.025], incline: [0, 0], h: [-0.15, -0.08], tombe: -0.9, coude: 0.06, bas: [-0.3, -0.7, 0.45], av: 0 };
+// T241 (B188), entre deux corps du paquet : la peau de l'avant-bras entrait dans les vêtements de l'autre. `incline` : sinus dont la main se
+// relève du dos vers le poignet, qui s'écarte du tissu. Cherché sur les 25 couples en gardant l'étreinte aussi fermée qu'avec le réglage des
+// anciens corps : main du dessus sur l'omoplate, coudes pas plus dehors. Les anciens corps gardent leur réglage : avec un poignet plus
+// écarté du dos, un avant-bras passait devant un visage.
+const PAQUET: Reglage = { lat: [[0.5, 0.945], [0.3, 1]], epais: [0.04, 0.03], incline: [0.02, 0.15], h: [-0.092, -0.06], tombe: -0.86, coude: 0.06, bas: [0.03, -0.718, 0.374], av: 0.118 };
 // PLI : cosinus de l'angle le plus ouvert du coude (bras du dessus 133°, du dessous 143°). Quand la place de la paume reste trop loin
 // malgré le flanc et la montée (corps plus grand, épaules déportées par l'appui), le poignet s'arrête en chemin sur la ligne qui va de
 // l'épaule à cette place, à moins de 1 cm d'elle sur les cas mesurés, plutôt que de tendre le bras (150° relevés dessous, 136° dessus).
@@ -117,10 +127,11 @@ export const calin: FabriqueCouche = k => {
     vP.set(G.xf - R[B.spine_03].x, G.yS - 0.12 - R[B.spine_03].y, -R[B.spine_03].z).applyQuaternion(qj); vP.x += rec[e]; vP.y += rec[e + 1]; vP.z += rec[e + 2];
   };
   // Poignet visé (par rapport à l'épaule `up`, dans vP) pour une paume posée à la part r de la demi-largeur du dos, à la hauteur h de son repos ; retourne sa distance à l'épaule
-  let Gj = table[0], Rj = rest[0], hBas = 0, hHaut = 0, face = 1;
+  let Gj = table[0], Rj = rest[0], hBas = 0, hHaut = 0, face = 1, T = ANCIENS;
   const viser = (A: Bras, up: number, dessus: boolean, r: number, h: number) => {
-    if (dessus) dos(Gj, Rj, h, face * A.sz * r * Gj.zS, -0.9); else dos(Gj, Rj, h, face * A.sz * r * Gj.s0[3], 0.4);
-    return vP.addScaledVector(vN, EPAIS).addScaledVector(vD, -A.Lh).sub(P[up]).length();
+    if (dessus) dos(Gj, Rj, h, face * A.sz * r * Gj.zS, T.tombe); else dos(Gj, Rj, h, face * A.sz * r * Gj.s0[3], 0.4);
+    const e = dessus ? 1 : 0, li = T.incline[e]; vD.multiplyScalar(Math.sqrt(1 - li * li)).addScaledVector(vN, -li);
+    return vP.addScaledVector(vN, T.epais[e]).addScaledVector(vD, -A.Lh).sub(P[up]).length();
   };
 
   return {
@@ -170,33 +181,34 @@ export const calin: FabriqueCouche = k => {
           mem[i * 5] = th; mem[i * 5 + 1] = tour; mem[i * 5 + 2] = baisse; mem[i * 5 + 3] = sens; mem[i * 5 + 4] = av;
         } else if (connu[i]) { th = mem[i * 5]; tour = mem[i * 5 + 1]; baisse = mem[i * 5 + 2]; sens = mem[i * 5 + 3]; av = mem[i * 5 + 4]; }   // câlin fini : le buste garde son penché le temps que les bras retombent
         const a = Math.min(1, Math.max(0, (age[i] - POSE) / (HUG_GESTURE_S - POSE))), serre = Math.sin(Math.PI * a) ** 2, pr = suivi || connu[i] ? pres[i] : 1;
-        for (const b of HUG_UP) Q[b].slerp(C[b], 0.85 * w);   // buste redressé face à l'autre (ni torsion ni voûte du clip d'attente)
+        for (let k = 0; k < HUG_UP.length; k++) Q[HUG_UP[k]].slerp(C[HUG_UP[k]], 0.85 * w);   // buste redressé face à l'autre (ni torsion ni voûte du clip d'attente)
         P[B.pelvis].x += avP[i] = av * pr * w;   // le bassin avance, les pieds restent (pieds.ts)
         // pieds écartés d'au moins le pas de côté de la règle : les quatre lignes de pieds s'intercalent, quel que soit l'écart du modèle
         c.large = suivi || connu[i] ? COTE * pr * w : 0;
         const pen = penP[i] = (th * pr + SERRE * serre) * w, bal = sens * BALANCE * Math.sin(age[i] * 3.6) * w * pr;
-        qb.setFromAxisAngle(AZ, -0.55 * pen); qc.setFromAxisAngle(AX, bal); qb.multiply(qc); for (const b of SUB[B.spine_01]) Q[b].premultiply(qb);
-        qb.setFromAxisAngle(AZ, -0.45 * pen); qc.setFromAxisAngle(AX, hl * HUG_SIDE * w); qb.multiply(qc); for (const b of SUB[B.spine_02]) Q[b].premultiply(qb);
-        eul(qb, hl * HUG_HEAD[0] * w, -hl * HUG_HEAD[1] * tour * w, -baisse * w); for (const b of SUB[B.neck_01]) Q[b].premultiply(qb);
-        if (role[i] < 3) [B.clavicle_l, B.clavicle_r].forEach((cl, e) => { qb.setFromAxisAngle(VERT, (e ? -hl : hl) * (role[i] > e ? EPAULE : EP_BAS) * w * pr); for (const b of SUB[cl]) Q[b].premultiply(qb); });
+        qb.setFromAxisAngle(AZ, -0.55 * pen); qc.setFromAxisAngle(AX, bal); qb.multiply(qc); tourner(Q, B.spine_01, qb);
+        qb.setFromAxisAngle(AZ, -0.45 * pen); qc.setFromAxisAngle(AX, hl * HUG_SIDE * w); qb.multiply(qc); tourner(Q, B.spine_02, qb);
+        eul(qb, hl * HUG_HEAD[0] * w, -hl * HUG_HEAD[1] * tour * w, -baisse * w); tourner(Q, B.neck_01, qb);
+        if (role[i] < 3) for (let e = 0; e < 2; e++) { qb.setFromAxisAngle(VERT, (e ? -hl : hl) * (role[i] > e ? EPAULE : EP_BAS) * w * pr); tourner(Q, e ? B.clavicle_r : B.clavicle_l, qb); }
       } },
       { ordre: ORDRE.ETREINTE, run(c) {
         const { i, q, pf, R } = c;
         if (q.hug) {
-          const o = i * REC; OS_T.forEach((b, e) => { P[b].toArray(rec, o + e * 7); Q[b].toArray(rec, o + e * 7 + 3); });
+          const o = i * REC; for (let e = 0; e < OS_T.length; e++) { P[OS_T[e]].toArray(rec, o + e * 7); Q[OS_T[e]].toArray(rec, o + e * 7 + 3); }
           rec[o + RAC] = q.x; rec[o + RAC + 1] = groundSmooth(q.x, q.y) + (q.floor ?? 0) + (q.lift ?? 0); rec[o + RAC + 2] = -q.y; rec[o + RAC + 3] = c.rh; rec[o + RAC + 4] = c.ex; rec[o + RAC + 5] = c.ey;
           recT[i] = c.t; recPf[i] = pf;
         }
         if (!actif) return;
         const G = gab(pf), g0 = i * 24;
         if (suivi) {
-          const pj = recPf[q.avec!]; Gj = gab(pj); Rj = rest[pj]; face = cF < 0 ? -1 : 1;
+          const pj = recPf[q.avec!]; Gj = gab(pj); Rj = rest[pj]; T = Math.min(pf, pj) >= META.profiles.length ? PAQUET : ANCIENS; face = cF < 0 ? -1 : 1;
           // dessous : à hauteur de ma poitrine, entre la taille et le dessous des bras de l'autre (hauteurs de son repos)
-          hBas = Math.max(Gj.s0[0], Math.min(Gj.yS - 0.22, (G.yS * eyI - 0.15 - tY) / eyJ)); hHaut = Gj.yS - 0.08;
-          [G.l, G.r].forEach((A, e) => {
+          hBas = Math.max(Gj.s0[0], Math.min(Gj.yS - 0.22, (G.yS * eyI + T.h[0] - tY) / eyJ)); hHaut = Gj.yS + T.h[1];
+          for (let e = 0; e < 2; e++) {
+            const A = e ? G.r : G.l;
             const dessus = role[i] > e, o = g0 + e * 12, up = e ? B.upperarm_r : B.upperarm_l;
             // la paume près de la colonne si le bras y arrive, sinon d'autant plus près du flanc qu'il lui manque de longueur
-            const LAT = dessus ? LAT_HAUT : LAT_BAS, L = PORTEE * (A.Lu + A.Lf), h = dessus ? hHaut : hBas, d1 = viser(A, up, dessus, LAT[1], h), d0 = viser(A, up, dessus, LAT[0], h);
+            const LAT = T.lat[dessus ? 1 : 0], L = PORTEE * (A.Lu + A.Lf), h = dessus ? hHaut : hBas, d1 = viser(A, up, dessus, LAT[1], h), d0 = viser(A, up, dessus, LAT[0], h);
             if (d0 > L && d0 > d1) viser(A, up, dessus, LAT[0] + (LAT[1] - LAT[0]) * Math.min(1, (d0 - L) / (d0 - d1)), h);
             if (d1 > L) {
               // le flanc même est trop loin : la paume monte de ce qu'il manque, vers l'aisselle (dessous) ou le dessus de l'épaule (dessus)
@@ -207,19 +219,20 @@ export const calin: FabriqueCouche = k => {
             vP.toArray(gel, o);
             // coude : vers le haut, juste ce qu'il faut pour que l'avant-bras passe sur l'épaule de l'autre (vers le bas quand elle est plus
             // basse), peu dehors ; dessous : vers le bas et l'arrière, le long des côtes
-            // (la part vers le haut se déduit du triangle du bras : le coude arrive à COUDE au-dessus de l'épaule, moins l'écart de hauteur)
+            // (la part vers le haut se déduit du triangle du bras : le coude arrive à T.coude au-dessus de l'épaule, moins l'écart de hauteur)
             const dd = Math.min((A.Lu + A.Lf) * 0.995, vP.length()), ca = (A.Lu * A.Lu - A.Lf * A.Lf + dd * dd) / (2 * dd), hh = Math.sqrt(Math.max(1e-6, A.Lu * A.Lu - ca * ca));
-            const haut = Math.max(-0.5, Math.min(0.95, (COUDE - Math.max(0, dH) - ca / dd * vP.y) / hh));
-            gel[o + 3] = dessus ? 0 : -0.3; gel[o + 4] = dessus ? haut : -0.7; gel[o + 5] = A.sz * (dessus ? Math.sqrt(1 - haut * haut) : 0.45);
+            const haut = Math.max(-0.5, Math.min(0.95, (T.coude - Math.max(0, dH) - ca / dd * vP.y) / hh));
+            gel[o + 3] = dessus ? T.av : T.bas[0]; gel[o + 4] = dessus ? haut : T.bas[1]; gel[o + 5] = A.sz * (dessus ? Math.sqrt(1 - haut * haut) : T.bas[2]);
             vD.toArray(gel, o + 6); vN.toArray(gel, o + 9);
-          });
+          }
           connu[i] = 1;
         }
         // Bras : poids du geste, tant qu'une cible est connue ; ouverts tant que l'autre est loin
         const but = connu[i] ? hugW[i] * pres[i] : 0, wb = brasW[i] = c.fresh ? but : brasW[i] + Math.max(-HUG_RATE * c.dt, Math.min(HUG_RATE * c.dt, but - brasW[i]));
         if (wb <= 0) return;
         const sw = Math.min(1, wb * 4);
-        [G.l, G.r].forEach((A, e) => {
+        for (let e = 0; e < 2; e++) {
+          const A = e ? G.r : G.l;
           const o = g0 + e * 12, up = e ? B.upperarm_r : B.upperarm_l, lo = e ? B.lowerarm_r : B.lowerarm_l, ha = e ? B.hand_r : B.hand_l;
           // Le poignet va en ligne droite de sa place dans le clip à sa place dans le câlin (et le coude de sa direction du clip à la sienne) :
           // au début et à la fin du geste, aucun os ne prend le long chemin d'une rotation (revue T5)
@@ -243,7 +256,7 @@ export const calin: FabriqueCouche = k => {
           Q[lo].slerp(qb.setFromAxisAngle(hF, tw * 0.5 * wb).multiply(hS), sw);
           Q[ha].slerp(qa, sw);
           P[lo].copy(hT.copy(R[lo]).sub(R[up]).applyQuaternion(Q[up])).add(P[up]); P[ha].copy(hT.copy(R[ha]).sub(R[lo]).applyQuaternion(Q[lo])).add(P[lo]);
-        });
+        }
       } },
     ],
   };

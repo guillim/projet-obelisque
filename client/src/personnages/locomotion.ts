@@ -1,7 +1,7 @@
 // Allure (T59b, tiré de people.ts) : attente, marche, petite foulée et sprint mélangés selon la vitesse, cycle de pas mené par la
 // distance parcourue, arrêt sur un pas complet, boucle du concert à l'arrêt ; virage et élan (le corps penche).
 import * as THREE from 'three';
-import { B, CLIPS, LOOPC, SUB, AX, eul, sstep } from './squelette';
+import { B, CLIPS, LOOPC, AX, eul, sstep, tourner } from './squelette';
 import { alea, creerMaintiens } from './maintiens';
 import { ORDRE, type FabriqueCouche } from './couche';
 
@@ -87,9 +87,9 @@ export const locomotion: FabriqueCouche = k => {
         const { i } = c, w = c.move * (1 - c.sol) * (1 - c.berce) * (wW + 0.5 * wJ + 0.25 * wR) * (c.q.propre ?? 1); if (w < 0.01) return;
         const d = i * 6, ph = 2 * Math.PI * cyc[i], co = Math.cos(ph - 0.2);
         eul(qb, ROULIS * dem[d + 3] * w * Math.sin(ph + 0.3), TORSION * dem[d + 2] * w * co, -PENCHE * dem[d + 4] * w);
-        for (const kk of SUB[B.spine_01]) Q[kk].premultiply(qb);
+        tourner(Q, B.spine_01, qb);
         Q[B.head].premultiply(qc.copy(qb).invert()); Q[B.neck_01].premultiply(qc.slerp(ID, 0.5));
-        for (let s = 0; s < 2; s++) { const sg = s ? 1 : -1; eul(qb, -sg * ECARTE * (0.5 + 0.5 * dem[d + 5]) * w, 0, sg * BALANCIER * 0.3 * dem[d + 1] * w * co); for (const kk of ARMS[s]) Q[kk].premultiply(qb); }
+        for (let s = 0; s < 2; s++) { const sg = s ? 1 : -1; eul(qb, -sg * ECARTE * (0.5 + 0.5 * dem[d + 5]) * w, 0, sg * BALANCIER * 0.3 * dem[d + 1] * w * co); for (let k = 0; k < 3; k++) Q[ARMS[s][k]].premultiply(qb); }
       } },
       { ordre: ORDRE.VIRAGE, run(c) {
         const { i, sp, move, sol, dw } = c;
@@ -102,8 +102,8 @@ export const locomotion: FabriqueCouche = k => {
         const look = move * (1 - sol) * Math.max(-0.3, Math.min(0.3, 0.12 * yawR[i]));
         const rk = c.rk = lean !== 0 ? wR + 0.5 * wJ : 0;
         if (rk > 0.01) {
-          for (const [b, f] of BEND) { qb.setFromAxisAngle(AX, -f * lean * rk); for (const kk of SUB[b]) Q[kk].premultiply(qb); }
-          qb.setFromAxisAngle(AX, -TUCK * lean * rk); for (const kk of SUB[lean > 0 ? B.upperarm_l : B.upperarm_r]) Q[kk].premultiply(qb);
+          for (let k = 0; k < BEND.length; k++) { qb.setFromAxisAngle(AX, -BEND[k][1] * lean * rk); tourner(Q, BEND[k][0], qb); }
+          qb.setFromAxisAngle(AX, -TUCK * lean * rk); tourner(Q, lean > 0 ? B.upperarm_l : B.upperarm_r, qb);
         }
         if (lean !== 0 || look !== 0) { eul(qb, (0.5 + 0.4 * rk) * lean, look, 0); Q[B.head].premultiply(qb); }
       } },

@@ -22,8 +22,9 @@ const MAINTIENS = [3, 3, 3, 3, 6, 6, 6, 6, 7, 7, 7, 7, 8, 8, 9, 9, 10, 10, 11, 3
 // Sans le grain du tissu, un haut sable ou crème se lit comme un torse nu à distance : ces deux places de HAUTS deviennent lilas et gris anthracite
 const PAS_PEAU: Record<number, number> = { 4: 15, 10: 16 };
 const HALE = 0.9;
+const RANGS = [10, 10, 10, 10, 11, 10, 0, 1, 2, 5, 6, 7];
 /** Rang du maintien de maintiens.ts (`Pose.maintien`) qui joue le même clip que la boucle l de la foule d'ambiance (3 : attente, 4 : parle, 6 à 11). */
-export const maintienDe = (l: number): number => [10, 10, 10, 10, 11, 10, 0, 1, 2, 5, 6, 7][l] ?? 10;   // une personne sur deux un peu plus hâlée (même gain que porte la variante d'un modèle du paquet)
+export const maintienDe = (l: number): number => RANGS[l] ?? 10;   // une personne sur deux un peu plus hâlée (même gain que porte la variante d'un modèle du paquet)
 
 /** Géométries [modèle][niveau] : position, normale (calculée ici, lissée à travers les sommets dédoublés aux frontières de
  *  classe), deux os et le poids du premier, couleur (sRGB), classe et UV par sommet. */
@@ -129,6 +130,6 @@ export const fouleeFoule = (s: number, carrure: number) => CLIPS.marche.speed * 
 /** Pose d'un spectateur du concert dessiné en personnage complet (concert.ts). Il ne danse que dans ses trois boucles de concert ;
  *  poussé (B42, il marche) ou devant une bagarre (B43, attente), il prend son maintien, et raccord.ts fond le passage. Mêler la
  *  danse bras levés à la marche faisait sauter les mains de 30 cm en une image. */
-export function poseSpectateur(o: { x: number; y: number; h: number; speed: number; boucle: number; danse: number; loopT: number; maintien: number; maintienT?: number; loin: boolean }): Pose {
-  return { x: o.x, y: o.y, h: o.h, phase: 0, speed: o.speed, loop: o.boucle < 3 ? o.danse : undefined, loopT: o.loopT, maintien: maintienDe(o.maintien), maintienT: o.maintienT, loin: o.loin };
+export function poseSpectateur(o: { x: number; y: number; h: number; speed: number; boucle: number; danse: number; loopT: number; maintien: number; maintienT?: number; loin: boolean }, q: Pose = { x: 0, y: 0, h: 0, phase: 0, speed: 0 }): Pose {
+  q.x = o.x; q.y = o.y; q.h = o.h; q.speed = o.speed; q.loop = o.boucle < 3 ? o.danse : undefined; q.loopT = o.loopT; q.maintien = maintienDe(o.maintien); q.maintienT = o.maintienT; q.loin = o.loin; return q;
 }

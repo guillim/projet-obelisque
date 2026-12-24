@@ -8,6 +8,7 @@ import { PRENDRE, serviceTendu, TRUCK, VENDOR, type Crepes } from '@shared/crepe
 import { groundAt } from '@shared/world';
 import type { People } from './people';
 import { makeMorsures } from './personnages/crepe';
+import { boitiers, BOITIERS_MAX } from './personnages/foule-telephone';
 import { mparts, MAT, vcMetal, type MP } from './ornements';
 
 const T = TRUCK, NAVY = 0x1f3557, CREAM = 0xeee6d4, RED = 0xb8322c, INOX = 0xb9bcbf, TYRE = 0x1b1b1d, GLASS = 0x23313b, WARM = 0xffd49a;
@@ -141,7 +142,7 @@ export function buildCrepes(scene: THREE.Scene): CrepeView {
   const g0 = groundAt(T.x, T.y), body = new THREE.Mesh(truckGeo(), vcMetal);
   body.position.y = g0; body.matrixAutoUpdate = false; body.updateMatrix(); scene.add(body);
   // Maillage transparent : quads fixes d'abord, puis crêpes et vapeur réécrites à chaque image
-  const nStatic = 8, nCrepeTri = 24, maxV = nStatic * 6 + MAX_CREPES * nCrepeTri * 3 + N_STEAM * 6 + MAX_PHONES * 36;
+  const nStatic = 8, nCrepeTri = 24, maxV = nStatic * 6 + MAX_CREPES * nCrepeTri * 3 + N_STEAM * 6 + (MAX_PHONES + BOITIERS_MAX) * 36;
   const pos = new Float32Array(maxV * 3), uv = new Float32Array(maxV * 2), col = new Float32Array(maxV * 4);
   let nv = 0;
   const vert = (x: number, y: number, z: number, uu: number, vv: number, r = 1, gg = 1, b = 1, a = 1) => {
@@ -198,15 +199,16 @@ export function buildCrepes(scene: THREE.Scene): CrepeView {
   // la personne, écran bleu-gris un peu clair ; texel blanc du papier, couleur par sommet, faces ombrées d'après leur orientation (haut plus clair)
   const EYE = new THREE.Vector3(), N = new THREE.Vector3(), PU = new THREE.Vector3(), PR = new THREE.Vector3(), CC = new THREE.Vector3();
   const CASES = [[0.03, 0.03, 0.035], [0.05, 0.07, 0.13], [0.42, 0.24, 0.26], [0.6, 0.6, 0.58], [0.1, 0.16, 0.12]], WU = u(450), WV = v(276);
-  const box = (h: THREE.Vector3, eye: THREE.Vector3, k: number) => {
+  const AXES = [PR, PU, N], DEMI = [0.037, 0.0775, 0.0045], COINS = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
+  // taille : 1, ou moins pour quelqu'un de la foule au loin (T241)
+  const box = (h: THREE.Vector3, eye: THREE.Vector3, k: number, taille = 1) => {
     N.copy(eye).sub(h).normalize(); PU.set(0, 1, 0).addScaledVector(N, -N.y).normalize(); PR.crossVectors(PU, N);
     CC.copy(h).addScaledVector(PU, 0.035).addScaledVector(N, 0.012);
-    const c = CASES[k % CASES.length], ax = [PR, PU, N], hs = [0.037, 0.0775, 0.0045];
-    for (let a = 0; a < 3; a++) for (const sg of [1, -1]) {
-      const n = ax[a], e1 = ax[(a + 1) % 3], e2 = ax[(a + 2) % 3], s1 = hs[(a + 1) % 3], s2 = hs[(a + 2) % 3];
+    const c = CASES[k % CASES.length];
+    for (let a = 0; a < 3; a++) for (let sg = 1; sg >= -1; sg -= 2) {
+      const n = AXES[a], e1 = AXES[(a + 1) % 3], e2 = AXES[(a + 2) % 3], s1 = DEMI[(a + 1) % 3] * taille, s2 = DEMI[(a + 2) % 3] * taille;
       const scr = a === 2 && sg > 0, sh = 0.7 + 0.3 * n.y * sg, r = scr ? 0.3 : c[0] * sh, gg = scr ? 0.38 : c[1] * sh, b = scr ? 0.48 : c[2] * sh;
-      const P = (p: number, q: number) => C0.copy(CC).addScaledVector(n, sg * hs[a]).addScaledVector(e1, p * s1 * sg).addScaledVector(e2, q * s2);
-      for (const [p, q] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { P(p, q); vert(C0.x, C0.y, C0.z, WU, WV, r, gg, b); }
+      for (let j = 0; j < 12; j += 2) { C0.copy(CC).addScaledVector(n, sg * DEMI[a] * taille).addScaledVector(e1, COINS[j] * s1 * sg).addScaledVector(e2, COINS[j + 1] * s2); vert(C0.x, C0.y, C0.z, WU, WV, r, gg, b); }
     }
   };
   return {
@@ -214,6 +216,8 @@ export function buildCrepes(scene: THREE.Scene): CrepeView {
       nv = fixed; let k = 0;
       for (let i = 0; mains && i < mains.length && k < MAX_PHONES; i++) if (people.hand(mains[i], H, EYE)) { box(H, EYE, mains[i]); k++; }
       for (let i = 0; phones && i < shown && k < MAX_PHONES; i++) if (phones[i] && people.hand(slotPed + i, H, EYE)) { box(H, EYE, i); k++; }
+      // foule d'ambiance (T241) : la liste de l'image d'avant (concert.ts se met à jour après), des gens debout ; qui vient d'en sortir bouge : sa main de cette image
+      for (let i = 0, v = boitiers.v; i < boitiers.n; i++) { if (boitiers.place[i] < 0 || !people.hand(boitiers.place[i], H, EYE)) { H.fromArray(v, i * 7); EYE.fromArray(v, i * 7 + 3); } box(H, EYE, boitiers.k[i], v[i * 7 + 6]); }
       let n = 0;
       if (q.served > servis) { pris = tete; serviA = t; }
       servis = q.served; tete = q.line.length ? q.line[0] : -1;
