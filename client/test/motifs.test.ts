@@ -130,7 +130,7 @@ describe('T158, deuxième passe : attributs du matériau de foule et tenue du jo
     // le motif voyage avec la ligne des os, écrit avec elle à chaque image
     expect(f.vertexShader).toContain('attribute vec2 aRow;'); expect(f.vertexShader).toContain('float aMotif = aRow.y;');
     const rendu = readFileSync(new URL('../src/personnages/rendu.ts', import.meta.url), 'utf8');
-    expect(rendu).toContain('m.row.setXY(k, slot * par + base[l] + f, motifDe(graineTenue(ten, o)))'); expect(rendu).toContain('m.row.addUpdateRange(0, n * 2)');
+    expect(rendu).toContain('m.row.setXY(k, slot * par + image(l, phase), motifDe(graineTenue(ten, o)))'); expect(rendu).toContain('m.row.addUpdateRange(0, n * 2)');
   });
   it('la tenue du joueur n’existe que dans le matériau proche, et sa manche longue couvre la peau du bras', async () => {
     const { f, p } = await nuanceurs();
