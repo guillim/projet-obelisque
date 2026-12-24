@@ -2,6 +2,7 @@
 // (finesse au minimum, paquets photo et personnes pas encore arrivés, banc, nuit) et ce qui oblige à fermer (passage, autre
 // monde, banc, serveur en ligne qui ne connaît pas les zones). `?zones=0` les coupe ; `?zones=1` charge sans attendre finesse ni paquets (tests). Peu d'imports, et aucun
 // accès au monde avant la première image : des essais chargent le pas avec un monde factice.
+import { AIRES } from '@shared/zones';
 import { net } from '../net';
 import { droits, GEL, type Droits } from '../zones/cycle';
 import { brancherZones, etatZones, imageZones, pasZones } from '../zones/zones';
@@ -21,10 +22,11 @@ function droitsJeu(): Droits {
 }
 
 /** Un pas de simulation : `s` mon joueur (à pied ou sa voiture), `t` l'horloge du jeu en secondes. */
-export function stepZones(s: { x: number; y: number; vx: number; vy: number }, t: number): void {
+/** `occupee(s, t, force)` : ce qui reste de mobile dans la zone (jeu/zones-mobiles.ts ; donné par le pas, ce fichier n'importe pas le monde simulé). */
+export function stepZones(s: { x: number; y: number; vx: number; vy: number }, t: number, occupee: (s: { x: number; y: number }, t: number, force: boolean) => boolean): void {
   if (!branchees) return;
   const d = droitsJeu();
-  pasZones(t, s.x, s.y, s.vx, s.vy, d.peutCharger, d.doitFermer);
+  pasZones(t, s.x, s.y, s.vx, s.vy, d.peutCharger, d.doitFermer, AIRES.length > 0 && occupee(s, t, d.doitFermer));
 }
 /** Une image, avant le rendu : `paquets` vrai quand photos et personnes sont arrivées (ou n'arriveront pas), `finesseMin`
  *  vrai tant que la finesse est à son minimum ou que les paquets l'attendent. Une zone ne coûte rien à un téléphone qui peine. */

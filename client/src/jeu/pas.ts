@@ -1,6 +1,7 @@
 // Pas de simulation (1/60 s) et envoi réseau.
 import { huggable, stepNpcs } from './pnj';
 import { stepZones } from './zones';
+import { zoneOccupee } from './zones-mobiles';
 import { carVsCircle, carVsProps, collideCars, heurt, IDLE_INPUT, makeCar, stepCar } from '@shared/car';
 import { stepLap } from '@shared/lap';
 import { guidonLibre, stepCabre, versAngle } from '@shared/cabre';
@@ -67,7 +68,7 @@ export function step(): void {
     followAi(ai[i], net.aiS[i]);
   }
   garerCirculation();   // monde de Noël : personne ne roule
-  stepZones(mode === 'car' ? cars[driving].s : walker, nowMs / 1000);   // T190 : cycle des zones (avant les lisses : il tient leur levée)
+  stepZones(mode === 'car' ? cars[driving].s : walker, nowMs / 1000, zoneOccupee);   // T190 : cycle des zones (avant les lisses : il tient leur levée)
   stepClosures(ai, DT);   // barrières levantes de la rue Royale (T33a) : levées par les seules voitures automatiques en circulation
   stepEpaves();
   const meS = mode === 'car' ? cars[driving].s : walker;

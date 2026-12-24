@@ -4410,3 +4410,19 @@ Non fait : fin de file des voitures automatiques derrière le carrefour Saint-Ho
 - Non fait : fondu entre niveaux (il n'en existe pas aujourd'hui, le fondu de `matFondu` sert au changement de corps : B425) ; B421 (objets de pose alloués par image), le code est voisin mais c'est une autre réécriture.
 - Non vérifié : temps d'image (aucun essai de rendu lancé), le passage image par image dans un navigateur, la cession des places des foules en jeu (2 places tenues seulement dans la vue sondée), iPhone. `jeu.md` et `decor.md` n'ont pas été lus en entier (une ligne touchée dans `jeu/rendu.ts`, quatre dans `concert.ts`).
 - Planches (hors dépôt, dossier de la session) : `planches/T184/avant-apres-47-rue-concert.jpg`, `avant-apres-24.jpg`.
+
+## T195 — zones : corrections après la revue de T190 (24 déc.)
+
+Branche `t195-zones-corrections`. Les sept constats de la revue à contexte neuf, et les mesures qui manquaient.
+
+**1. Rien de mobile ne reste dans une zone qui se ferme.** Témoin gardé dans `zones.test.mjs` : zone fermée sous eux, une voiture en y = 300 et un marcheur en y = 260 sautent de plus de 80 m en un pas (bornage de la place). Règle (`zones.md`) : la règle des 20 s ne ferme pas une zone occupée (`occupee` dans `cycle.ts`, calculée par `jeu/zones-mobiles.ts` : voitures partagées hors la mienne, 36 promeneurs, autres joueurs) ; hors ligne, une voiture libre rentre à sa place 60 s après mon départ de la zone, place libre, quand ni elle ni sa place ne sont en vue (`enVue`, `shared/zones.ts` : moins de 150 m et ligne droite dans la place ou les boîtes du catalogue) ; fermeture forcée : les voitures libres rentrent dans le pas. `aSaPlace` et `placeLibre` sortis de `stepEpaves` (`jeu/explosions.ts`, même code qu'avant pour l'épave). `zones-mobiles.test.mjs` : 7 essais sur le vrai cycle, la vraie zone et le vrai bornage.
+
+**2. Fermeture sans attendre les lisses.** L'état `fermeture`, les ordres `baisser` et `relever`, `lissesBaissees` et `porteBaissee` sont supprimés : `ouverte → repos` avec `liberer` dans le pas ; `PORTE_MIN` à 0, les lisses redescendent seules. Un passage ne peut plus rouvrir la zone (60 pas sous la lisse, en courant vers la porte : `rien`).
+
+**3. Rappel du serveur hors de vue.** `rappelerVoitures` : le délai de 60 s court comme avant (remis à zéro tant qu'un joueur est dans la zone) ; au moment du rappel, aucun joueur ne doit voir la voiture ni sa place (`enVue`). `relais.test.mjs` : Alice à la porte (132 m dans l'axe) : pas de rappel après 61 s ; Bob à 60 m de la place de départ : pas de rappel ; la voiture 1 garée sur la place de départ, plus personne en vue : pas de rappel (branche « place libre », sans essai jusqu'ici) ; place rendue : rappel.
+
+**4. Couplages à la place.** `zones.test.mjs` lit les sources de `client/src/decor/` et `lointain.ts` : chaque nom de `remplace` (`royale-chaussee`) et chaque matériau du paquet (`vcFlat`) y est nommé ; nommés aussi dans `decor.md` avec `ROYALE_MURS`. Limite : l'essai ne monte pas la scène (qu'un maillage simple porte encore le matériau n'est vu que par la sonde).
+
+**5. Grille des marcheurs.** `fixesPres` couvre les zones ouvertes (rangées de cases au nord et à l'est, origine inchangée ; clé de reconstruction : `STATICS.length` et `AIRES.length`). Node, 400 000 pas : 0,11 µs par pas en y = 300 et à la Madeleine, 0,13 µs sur la place (revue : 3,2 µs hors grille). Reconstruction : 0,62 ms à l'ouverture, 0,32 ms à la fermeture (médianes de 60, pire 1,7 ms), dans le pas de simulation suivant, hors des tranches de chantier.
+
+**7. Ballon.** Confirmé et tenu par un essai : les quatre poteaux sont sur la place, un vol part à 1,5 m d'un poteau, et trois minutes de dérive plein nord depuis la porte, zone ouverte, ne passent pas y = 170.
