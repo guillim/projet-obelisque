@@ -1,4 +1,5 @@
 // Autres joueurs, câlins face à face, amis (T22), ballons cœur (T25).
+import { hypot } from '@shared/maths';
 import type { Range } from './rang-joueurs';
 import { driving, mode, myState } from './voiture';
 import * as THREE from 'three';
@@ -96,7 +97,7 @@ export function rescueMe(from: number): void {
   groupOf.length = 0;
   if (from >= 0 && peds[from].grp >= 0) for (let j = 0; j < PED_N; j++) if (peds[j].grp === peds[from].grp) groupOf.push(j);
   const provoked = provokedBy(hitByMe, from, groupOf, nowMs / 1000);
-  rescue(minds, K_ME, from, j => j !== from && shown(j) && Math.hypot(peds[j].st.x - walker.x, peds[j].st.y - walker.y) < 14, provoked);
+  rescue(minds, K_ME, from, j => j !== from && shown(j) && hypot(peds[j].st.x - walker.x, peds[j].st.y - walker.y) < 14, provoked);
 }
 // Position de la personne suivie : moi (à pied ou en voiture), ou un autre joueur ; null si elle a disparu. En vol (ballon, T25), on
 // suit sa position au sol : l'ami marche sous elle sans s'envoler (il ne prend jamais de ballon) et l'attend là où elle se pose.
@@ -104,7 +105,7 @@ const leadTmp: Lead = { x: 0, y: 0, h: 0, v: 0, car: false };
 export function leadOf(k: number): Lead | null {
   if (k === K_ME) {
     if (mode === 'car') { const c = cars[driving].s; Object.assign(leadTmp, { x: c.x, y: c.y, h: c.h, v: 0, car: true, z: 0 }); }
-    else Object.assign(leadTmp, { x: walker.x, y: walker.y, h: walker.h, v: Math.hypot(walker.vx, walker.vy), car: false, z: meBody.fly.ph === 0 ? meBody.fly.alt : 0 });
+    else Object.assign(leadTmp, { x: walker.x, y: walker.y, h: walker.h, v: hypot(walker.vx, walker.vy), car: false, z: meBody.fly.ph === 0 ? meBody.fly.alt : 0 });
     return leadTmp;
   }
   const id = ridOfKey(k); if (id < 0 || !net.online) return null;
@@ -122,7 +123,7 @@ function sweepHugs(): void { for (const [id, until] of posing) if (until <= nowM
 // ne diminue jamais et ne grandit qu'à la vitesse de hugApart, qui part de zéro à la fin du geste (sinon le couple « saute » à 0,8 m, ou l'on traverse
 // l'autre en marchant sur lui). `d` : écart actuel (m) ; `r` : pas écoulés depuis la fin du geste. Frappé ou renversé en pleine étreinte (HUG_HIT_V) :
 // les deux sont serrés, je repousse l'autre aussi vite que le coup me projette, sinon je glisserais le long de lui, épaule dans l'épaule.
-const HUG_FLOOR = Math.hypot(HUG_NEAR, HUG_SIDE) - 0.05, HUG_HIT_V = 5, hugGap = new Map<number, { g: number; n: number; r: number }>();
+const HUG_FLOOR = hypot(HUG_NEAR, HUG_SIDE) - 0.05, HUG_HIT_V = 5, hugGap = new Map<number, { g: number; n: number; r: number }>();
 let hugN = 0;
 function hugPush(id: number, push: number, d: number): number {
   if (hugWith.get(id) === undefined) return push;
@@ -148,12 +149,12 @@ export function faceHug(id: number, h: number, x: number, y: number): number {
   const until = posing.get(id) ?? 0; if (until <= nowMs) return h;
   const p = hugPartnerPos(id); if (!p) return h;
   const age = (nowMs - (hugDebut.get(id) ?? nowMs)) / 1000, k = Math.min(1, age / HUG_TURN_S);
-  return lerpAngle(h, Math.atan2(p.y - y, p.x - x) + hugSkew(Math.hypot(p.x - x, p.y - y), age), k * k * (3 - 2 * k));
+  return lerpAngle(h, Math.atan2(p.y - y, p.x - x) + hugSkew(hypot(p.x - x, p.y - y), age), k * k * (3 - 2 * k));
 }
 // Rien ne se traverse : promeneurs (ils cèdent) et autres joueurs (c'est moi qui suis repoussé), aussi quand je titube ou que je suis projeté (T33b : un coup en plein câlin ne fait plus traverser le partenaire)
 export function sepFromPeople(): void {
-  for (let i = 0; i < PED_N; i++) { const pd = peds[i]; if (!shown(i)) continue; const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = Math.hypot(dx, dy); if (pd.down === 0 && Math.abs(pd.fly.alt - meBody.fly.alt) < 1 && d < 0.8 && d > 0.01) { const o = hugPush(PEDK(i), 0.8 - d, d) / d; pd.st.x += dx * o * 0.7; pd.st.y += dy * o * 0.7; walker.x -= dx * o * 0.3; walker.y -= dy * o * 0.3; } }
-  for (const r of remotes) { if (r.m !== 0 || Math.abs(r.fy - meBody.fly.alt) >= 1) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = Math.hypot(dx, dy); if (d < 0.8 && d > 0.01) { const o = hugPush(r.id, 0.8 - d, d) / d; walker.x += dx * o; walker.y += dy * o; } }
+  for (let i = 0; i < PED_N; i++) { const pd = peds[i]; if (!shown(i)) continue; const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = hypot(dx, dy); if (pd.down === 0 && Math.abs(pd.fly.alt - meBody.fly.alt) < 1 && d < 0.8 && d > 0.01) { const o = hugPush(PEDK(i), 0.8 - d, d) / d; pd.st.x += dx * o * 0.7; pd.st.y += dy * o * 0.7; walker.x -= dx * o * 0.3; walker.y -= dy * o * 0.3; } }
+  for (const r of remotes) { if (r.m !== 0 || Math.abs(r.fy - meBody.fly.alt) >= 1) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = hypot(dx, dy); if (d < 0.8 && d > 0.01) { const o = hugPush(r.id, 0.8 - d, d) / d; walker.x += dx * o; walker.y += dy * o; } }
 }
 // Au ballon à moins de BAL_REACH_Z : ni voiture ni personne ne se traverse (on glisse à côté, voir shared/balloon.ts)
 export function sepVolBas(): void {
@@ -176,7 +177,7 @@ export function stepHugs(): void {
   }
   for (const [id, o] of hugOut) {
     const k = keyOfHug(id), pk = keyOfHug(o.q), b = k >= 0 ? bodyOf(k) : null, p = pk >= 0 ? bodyOf(pk).st : null;
-    if (!b || !p || o.t > HUG_PART_S || b.down > 0 || b.stag > 0 || b.duo !== 0 || Math.hypot(b.st.x - p.x, b.st.y - p.y) >= HUG_PART) { hugOut.delete(id); continue; }
+    if (!b || !p || o.t > HUG_PART_S || b.down > 0 || b.stag > 0 || b.duo !== 0 || hypot(b.st.x - p.x, b.st.y - p.y) >= HUG_PART) { hugOut.delete(id); continue; }
     hugPart(b.st, p.x, p.y, o.t, DT, allCarStates); o.t += DT;
   }
 }
@@ -206,7 +207,7 @@ net.onBalloon = (i, w, x, y) => {
   const pi = pedOfHug(w); if (pi < 0 || pi >= PED_AMB) return;                   // un joueur : sa hauteur arrive avec ses états
   balloons.pedCd = BAL_PED_CD;
   // Le promeneur rejoint en 0,3 s l'endroit où il a pris le ballon (glissé ; placé s'il en est loin, simulations divergentes), puis s'envole
-  const q = peds[pi], d = Math.hypot(x - q.st.x, y - q.st.y); q.st.vx = q.st.vy = 0; q.wait = Math.max(q.wait, 1);
+  const q = peds[pi], d = hypot(x - q.st.x, y - q.st.y); q.st.vx = q.st.vy = 0; q.wait = Math.max(q.wait, 1);
   if (d < 6 && q.down <= 0) Object.assign(q.lg, { x0: q.st.x, y0: q.st.y, x1: x, y1: y, t: 0, dur: NPC_BLEND, v: d / NPC_BLEND }); else { q.st.x = x; q.st.y = y; }
   pedFlyIn.set(pi, d < 6 && q.down <= 0 ? NPC_BLEND : 0);
 };

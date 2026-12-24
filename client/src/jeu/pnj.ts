@@ -1,4 +1,5 @@
 // Décisions des promeneurs (shared/npc.ts) : mêmes gestes que le joueur, choisis puis exécutés avec les mêmes fonctions.
+import { hypot } from '@shared/maths';
 import { npcDuo } from './plaquage';
 import { type PedGo } from '@shared/peds';
 import { beginKick, beginPunch, beginTake, canKick, canPunch, canTake, free } from '@shared/actor';
@@ -90,11 +91,11 @@ export function stepNpcs(): void {
   // Pas de sosie dans la file (T171, B181) : n'est pas attiré celui dont le corps y est déjà, ni celui qui porte le mien quand j'y
   // suis ou m'en approche à pied, ni celui qui a le corps du vendeur ; ceux qui y sont déjà restent. Un ami (T22) suit, il ne fait pas la queue.
   corpsFile.length = 0; corpsFile.push(people.silhouette(SLOT_PED + VENDOR)); for (const k of crepes.line) corpsFile.push(people.silhouette(k === PED_AMB ? SLOT_ME : SLOT_PED + k));
-  if (mode === 'foot' && crepes.line.indexOf(PED_AMB) < 0 && Math.hypot(walker.x - COUNTER.x, walker.y - COUNTER.y) < FILE_MOI) corpsFile.push(people.silhouette(SLOT_ME));
+  if (mode === 'foot' && crepes.line.indexOf(PED_AMB) < 0 && hypot(walker.x - COUNTER.x, walker.y - COUNTER.y) < FILE_MOI) corpsFile.push(people.silhouette(SLOT_ME));
   if (stepCrepes(crepes, peds, crowdShown, pedGo, mode === 'foot' && meBody.down <= 0 && !flying(meBody.fly) ? walker : null, DT, i => minds[i].fr > 0 || (crepes.line.indexOf(i) < 0 && sosieFile(people.silhouette(SLOT_PED + i), corpsFile)))) ding();
   // Buts des promeneurs seuls (T51, après la file du camion : elle a la priorité et les prend avant) : traversée au passage quand aucune voiture n'approche, regard sur un monument ou le concert
   let nm = 0;
-  const addMover = (x: number, y: number, vx: number, vy: number) => { const m = movers[nm] ?? (movers[nm] = { x: 0, y: 0, v: 0 }); m.x = x; m.y = y; m.v = Math.hypot(vx, vy); nm++; };
+  const addMover = (x: number, y: number, vx: number, vy: number) => { const m = movers[nm] ?? (movers[nm] = { x: 0, y: 0, v: 0 }); m.x = x; m.y = y; m.v = hypot(vx, vy); nm++; };
   for (const c of cars) addMover(c.s.x, c.s.y, c.s.vx, c.s.vy);
   for (const a of ai) addMover(a.st.x, a.st.y, a.st.vx, a.st.vy);
   movers.length = nm;

@@ -2,7 +2,7 @@
 // Le joueur peut faire la queue aussi. Déterministe, sans rendu (client/src/crepes.ts dessine). Emprise du camion : camion.ts.
 import * as det from '../maths';
 import type { Ped, PedGo } from '../peds';
-import { COUNTER, inTruck, TRUCK as T, VENDOR, VENDOR_AREA } from '../camion';
+import { COUNTER, inTruck, sortieCamion, TRUCK as T, VENDOR, VENDOR_AREA } from '../camion';
 
 export const Q_MAX = 4, Q_MIN = 3, Q_WALK = 4;         // la file : au plus quatre qui attendent (coût d’image, revue T26), quatre en chemin ; on en attire tant
                                                        // qu'on n'en attend pas au moins quatre (arrivés et en chemin)
@@ -56,8 +56,12 @@ function arrive(q: Crepes, k: number, idx: number): boolean {
 }
 // Contourner le camion : les promeneurs marchent droit vers leur but ; si le trajet traverse le camion (marge 0,7 m), ils passent
 // d'abord par le coin du bon côté, à l'extrémité la plus courte. Renvoie true et le point de passage dans `out`.
+// Parti de l'intérieur (T186, B319) : la porte arrière d'abord ; le point d'un flanc le tenait contre la paroi pour de bon.
 const BX0 = T.x0 - 0.7, BX1 = T.x1 + 0.7, BY0 = T.y0 - 0.7, BY1 = T.y1 + 0.7;
 export function detour(sx: number, sy: number, tx: number, ty: number, out: { x: number; y: number }): boolean {
+  if (sortieCamion(sx, sy, out)) return true;
+  // tout droit du même côté du camion : rien à contourner (une destination dans la marge l'arrêtait au coin, où il dansait, T186)
+  if ((sx < T.x0 && tx < T.x0) || (sx > T.x1 && tx > T.x1) || (sy < T.y0 && ty < T.y0) || (sy > T.y1 && ty > T.y1)) return false;
   const dx = tx - sx, dy = ty - sy; let t0 = 0, t1 = 1;
   for (const [p, d, lo, hi] of [[sx, dx, BX0, BX1], [sy, dy, BY0, BY1]]) {
     if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) return false; continue; }
@@ -66,7 +70,9 @@ export function detour(sx: number, sy: number, tx: number, ty: number, out: { x:
   }
   const south = Math.abs(sy - BY0) + Math.abs(ty - BY0) < Math.abs(sy - BY1) + Math.abs(ty - BY1);
   const west = sx < T.x, westT = tx < T.x, sideS = west ? Math.min(sx, BX0 - 0.3) : Math.max(sx, BX1 + 0.3), sideT = westT ? BX0 - 0.3 : BX1 + 0.3;
-  if (sy > BY0 && sy < BY1) { out.x = sideS; out.y = south ? BY0 - 0.3 : BY1 + 0.3; }  // le long d'un flanc : jusqu'au coin de l'extrémité la plus courte
+  // contre une extrémité (dans la marge) : vers le coin du côté du but ; envoyé au coin du sien, il en revenait et y dansait sans fin (T186)
+  if (sx > BX0 && sx < BX1 && (sy > T.y1 || sy < T.y0)) { out.x = sideT; out.y = sy > T.y ? BY1 + 0.3 : BY0 - 0.3; }
+  else if (sy > BY0 && sy < BY1) { out.x = sideS; out.y = south ? BY0 - 0.3 : BY1 + 0.3; }  // le long d'un flanc : jusqu'au coin de l'extrémité la plus courte
   else if ((sx > BX0 && sx < BX1) || west !== westT) { out.x = sideT; out.y = sy; }   // devant une extrémité : la longer vers le côté du but
   else { out.x = sx; out.y = ty > T.y ? BY1 + 0.3 : BY0 - 0.3; }                      // au coin, du côté du but : longer le flanc
   return true;
@@ -172,10 +178,10 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
       let a = det.atan2(COUNTER.y - s.y, T.x - s.x) - s.h; a = det.atan2(det.sin(a), det.cos(a)); s.h += a * Math.min(1, 5 * dt);
     }
   }
-  // Les autres promeneurs proches contournent le camion
+  // Les autres promeneurs proches contournent le camion ; un suiveur s'y trouvant en sort aussi
   for (let i = 0; i < Math.min(shown, q.n); i++) {
     const p = peds[i], s = p.st;
-    if (i === VENDOR || go[i] || p.lead >= 0 || !calmPed(p) || p.wait > 0 || Math.abs(s.x - T.x) > 12 || Math.abs(s.y - T.y) > 12) continue;
+    if (i === VENDOR || go[i] || (p.lead >= 0 && !inTruck(s.x, s.y)) || !calmPed(p) || p.wait > 0 || Math.abs(s.x - T.x) > 12 || Math.abs(s.y - T.y) > 12) continue;
     if (!detour(s.x, s.y, p.tx, p.ty, W2)) continue;
     const g = q.gos[i], ex = W2.x - s.x, ey = W2.y - s.y, e = det.hypot(ex, ey) || 1; g.dx = ex / e; g.dy = ey / e; g.speed = p.speed; go[i] = g;
   }

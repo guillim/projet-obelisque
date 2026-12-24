@@ -1,5 +1,6 @@
 // T64d — le cube arc-en-ciel dans le jeu : la musique et la lumière sur l'horloge du concert, le niveau du son selon la place de
 // l'auditeur, qui se trouvait là quand le cube apparaît, et la caméra, que le cube ne cache jamais longtemps.
+import { hypot } from '@shared/maths';
 import type * as THREE from 'three';
 import { CUBE, CUBE_DEMI, cubePose, hauteurCube, horsCube, niveauTechno, sousLAutre, vueCube } from '@shared/cube';
 import { SONO } from '@shared/festival';
@@ -23,8 +24,8 @@ quandLeCubeArrive(() => {
 export function imageCube(x: number, y: number): void {
   const t = concertClock();
   horlogeCube(t);
-  const kt = cubePose() ? niveauTechno(Math.hypot(x - CUBE.x, y - CUBE.y), Math.hypot(x - SONO.x, y - SONO.y)) : 0;
-  const d = Math.max(0, 1 - Math.hypot(x - STAGE.x, y - STAGE.y) / 60), kc = d * Math.sqrt(d);
+  const kt = cubePose() ? niveauTechno(hypot(x - CUBE.x, y - CUBE.y), hypot(x - SONO.x, y - SONO.y)) : 0;
+  const d = Math.max(0, 1 - hypot(x - STAGE.x, y - STAGE.y) / 60), kc = d * Math.sqrt(d);
   baisserConcert(kt > 0 ? sousLAutre(kc, kt) : 1);
   majTechno(kc > 0 ? kt * sousLAutre(kt, kc) : kt, t);
 }
@@ -40,7 +41,7 @@ let recul = 1;
  *  l'arête 0,2 s avant la tête, et la caméra a ce temps d'avance pour venir se loger dans le cube. */
 export function cameraCube(pos: THREE.Vector3, x: number, y: number, pieds: number, dt: number): void {
   if (!cubePose() || Math.abs(x - CUBE.x) > CUBE_DEMI + 16 || Math.abs(y - CUBE.y) > CUBE_DEMI + 16) { recul = 1; return; }
-  const z = pieds + 0.05, dx = pos.x - x, dy = -pos.z - y, dz = pos.y - z, l = Math.hypot(dx, dy, dz) || 1, k = Math.min(vueCube(x, y, z, pos.x, -pos.z, pos.y), pieds > 0.5 && hauteurCube(x, y) > 0 ? PRES / l : 1);
+  const z = pieds + 0.05, dx = pos.x - x, dy = -pos.z - y, dz = pos.y - z, l = hypot(hypot(dx, dy), dz) || 1, k = Math.min(vueCube(x, y, z, pos.x, -pos.z, pos.y), pieds > 0.5 && hauteurCube(x, y) > 0 ? PRES / l : 1);
   // au plus VERS m/s vers le joueur (0,30 m par pas : pas de coupe), RETOUR m/s pour revenir
   recul = k < recul ? Math.max(k, recul - VERS * dt / l) : Math.min(k, recul + RETOUR * dt / l);
   if (recul < 1) pos.set(x + dx * recul, z + dz * recul, -(y + dy * recul));

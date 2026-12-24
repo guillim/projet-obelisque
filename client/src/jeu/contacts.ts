@@ -1,4 +1,5 @@
 // Contacts que les pas des voitures ne voient pas (T98, shared/contacts.ts) : voiture libre contre la circulation, voiture contre personne au sol.
+import { hypot } from '@shared/maths';
 import { makeCar, type CarState } from '@shared/car';
 import { aloft } from '@shared/balloon';
 import { heurteAuto, voituresSurCorps } from '@shared/contacts';
@@ -51,7 +52,7 @@ function contact(j: number, v: number, arret: boolean): void {
   // un sursaut et un bruit sourd au début du contact, pas à chaque pas
   const moi = corps < 0, key = moi ? K_ME : corps, debut = nowMs - (touche.get(key) ?? -1e9) > 600; touche.set(key, nowMs);
   if (!debut || v < 0.8) return;
-  const s = autos[j], b = (moi ? meBody : peds[corps]).st, d = Math.hypot(b.x - s.x, b.y - s.y) || 1, mienne = mode === 'car' && i === driving;
+  const s = autos[j], b = (moi ? meBody : peds[corps]).st, d = hypot(b.x - s.x, b.y - s.y) || 1, mienne = mode === 'car' && i === driving;
   recoitAuSol(key, (b.x - s.x) / d, (b.y - s.y) / d, mienne);
   thud(Math.min(1, 0.3 + v / 14)); if (mienne || moi) setShake(Math.max(shake, Math.min(0.6, 0.2 + v / 30)));
 }

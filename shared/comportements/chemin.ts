@@ -20,24 +20,23 @@ function marque(g: Uint8Array, x: number, y: number, hw: number, hh: number, eca
 }
 const pose = (g: Uint8Array, s: StaticShape, n: number) =>
   marque(g, s.x, s.y, s.kind === 'circle' ? s.r : halfX(s), s.kind === 'circle' ? s.r : halfY(s), (x, y) => staticGap(s, x, y), n);
-// par case, le nombre d'objets fixes qui la prennent ; vus : les objets comptés
-let decor: Uint8Array | null = null, vus: StaticShape[] = [];
+// par case, le nombre d'objets fixes qui la prennent, et le bord de la place ; vus : les objets comptés
+const decor = new Uint8Array(W * H);
+let vus: StaticShape[] = [];
 /** STATICS change en jeu (pièces du festival et cube, de nuit seulement) : seuls les objets ajoutés ou retirés sont recomptés. */
-function suitDecor(d: Uint8Array): void {
+function suitDecor(): void {
   if (vus.length === STATICS.length && vus.every((s, k) => s === STATICS[k])) return;
   const avant = new Set(vus);
-  for (const s of STATICS) if (!avant.delete(s) && s.tag !== 'ouv-lisse') pose(d, s, 1);
-  for (const s of avant) if (s.tag !== 'ouv-lisse') pose(d, s, -1);
+  for (const s of STATICS) if (!avant.delete(s) && s.tag !== 'ouv-lisse') pose(decor, s, 1);
+  for (const s of avant) if (s.tag !== 'ouv-lisse') pose(decor, s, -1);
   vus = STATICS.slice();
 }
+for (let i = 0; i < W * H; i++) if (Math.abs(cx(i)) > WORLD.halfW - J || Math.abs(cy(i)) > WORLD.halfH - J) decor[i] = 1;
+// compté dès le chargement : la première recherche, en jeu, n'a plus à le faire (T186)
+suitDecor();
 const grille = new Uint8Array(W * H), vient = new Int32Array(W * H), file = new Int32Array(W * H), p = { x: 0, y: 0 };
 function prepare(props: readonly Prop[]): void {
-  if (!decor) {
-    decor = new Uint8Array(W * H);
-    // le bord de la place
-    for (let i = 0; i < W * H; i++) if (Math.abs(cx(i)) > WORLD.halfW - J || Math.abs(cy(i)) > WORLD.halfH - J) decor[i] = 1;
-  }
-  suitDecor(decor);
+  suitDecor();
   grille.set(decor);
   for (const q of props) if (!q.down) marque(grille, q.x, q.y, q.r + q.l, q.r + q.l, (x, y) => { propNearest(q, x, y, p); return det.hypot(x - p.x, y - p.y) - q.r; });
 }

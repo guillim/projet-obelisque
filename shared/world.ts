@@ -348,8 +348,12 @@ const furn = (tag: string, list: Furn[], circle = false) => {
 // Bouches de métro : trémie dans le trottoir, garde-corps sur trois côtés, descente vers le mur. Rue Royale et avenue
 // Gabriel : le long des façades (escalier dans le sens x) ; Orangerie : dans le mur des Tuileries (sens y), ramenée dans
 // l'aire de jeu au pied du mur. h = direction de la descente.
+// L'Orangerie s'écarte aussi le long de y à 1 m du candélabre voisin (T186) : entre eux et le bord de la place, 2 cm manquaient à un
+// corps pour passer (0,84 m), et il y restait. Le candélabre garde sa place relevée.
+const horsLampe = (x: number, y: number) => EDGE_LAMPS.reduce((v, [lx, ly]) =>
+  Math.abs(lx - x) < 1.25 + LAMP_R && Math.abs(ly - v) < 3.4 + LAMP_R + 1 ? r1x(ly + (Math.sign(v - ly) || 1) * (3.4 + LAMP_R + 1)) : v, y);
 export const METRO: Furn[] = furn('metro', OSM_METRO.map(([x, y]): Furn => x > WORLD.halfW - 3
-  ? { x: WORLD.halfW - 1.3, y, hw: 1.25, hh: 3.4, h: Math.PI / 2 }
+  ? { x: WORLD.halfW - 1.3, y: horsLampe(WORLD.halfW - 1.3, y), hw: 1.25, hh: 3.4, h: Math.PI / 2 }
   : { x, y: Math.min(y, WORLD.halfH - 1.45) - 0.9, hw: 3.4, hh: 1.25, h: x < 0 ? Math.PI : 0 }));
 export const MORRIS_COLS: Furn[] = furn('morris', MORRIS.map(([x, y]): Furn => ({ x, y: Math.min(y, WORLD.halfH - 0.75), hw: 0.68, hh: 0.68, h: 0 })), true);
 export const SHELTERS: Furn[] = furn('shelter', BUS_SHELTERS.map(([x, y, d]): Furn => {

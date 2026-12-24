@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T186 (24 déc., branche `t186-promeneurs`) : promeneurs et collisions, lot 2 du carnet (B319, B414, B415, B411). Plus personne ne reste contre l'obélisque, entre deux bornes ou dans le camion à crêpes, ni ne danse à ses coins ; un corps couché garde la tête hors des voitures et des socles de pavillon. Relu, `--fast` seulement, pas sur iPhone. Écarté : B360. Restent B397, B433, B434.
 - T185 (24 déc.) : voitures, lot 2 du carnet : jantes, vitrage par vitre et à contre-jour, barres de toit du SUV, une seule ombre par voiture (aussi hors de la place), ombre des voitures lointaines à leur forme, débris à l'ombre
 - T193 (24 déc.) : vue depuis une zone, la place s'estompe avec la distance (personnes, petit mobilier, pièces) ; regard en arrière 110 à 115 appels de dessin
 - T190 (24 déc.) : zones chargeables au-delà de la place, rue Royale jusqu'à la Madeleine en pilote brut (paquet de 42 Ko chargé à l'approche de la porte, démarrage inchangé) ; corrections de la revue : T195
@@ -156,6 +157,9 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 - T34 — No stutter in the first seconds: warm-up of every program, texture and buffer, pixel ratio calibrated behind the start screen, shadow cut without relink (done, merged 19 Dec, full check 33/33)
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
+
+- 24 déc. — builder-gameplay — T186 relue, seconde passe faite, prête à fusionner (`t186-promeneurs`) : B360 retiré, sortie du camion corrigée dans l'ordre du jeu, plus personne pris dans sa zone ; `--fast` seulement, aucun test de rendu, rien sur iPhone.
+- 24 Dec — builder-gameplay — T186 to review: B319, B360, B415, B414, B411 (jeu/) done, B397 not reproduced.
 - 24 déc. — builder-visual — T185 relue, dernière passe faite, prête à fusionner (`t185-voitures`) : pare-brise intermédiaire à contre-jour ramené vers celui du niveau proche, une seule ombre par voiture (plus de double ombre à 21–24 m en travers du soleil, tache hors de la place), débris et taches gardés hors de la place, essais sur la vraie flotte (15 mutations vues rouges) ; `--fast` seulement, aucun test de rendu, rien sur iPhone ; B412 et B141 restent.
 - 24 déc. — builder-gameplay — T178 relue, seconde passe faite, prête à fusionner (`t178-collisions`) : corps immobile au sol, relevé sans saut, coût réduit ; `--fast` seulement, aucun test de rendu, rien sur iPhone ; B414 et B415 restent.
 - 24 Dec — builder-gameplay — T178 handed to review on `t178-collisions`: B245, B410, B257, B340, B342, B324, B330 done, `--fast` only, no rendering test.
@@ -268,6 +272,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T186 | **Pedestrians and collisions, backlog lot 2** (owner, 24 Dec: "continue to do all the backlog"): B319 wedged behind a pavilion, B360 way home over the roadway, B415 lying head in a stopped car, B414 drawn plinths, B397 hug beside the single-seater, B411 `Math.hypot` | done | builder-gameplay | branch `t186-promeneurs`: B319, B415, B414, B411 (`jeu/` only) done; B360 tried and set aside; B397 not reproduced, still open; B433, B434 opened. Reviewed, second pass done. No rendering test, no iPhone |
 | T185 | **Cars, backlog lot 2** (owner, 24 Dec: "continue to do all the backlog"): B412 wheels and glazing at the 32–37 m switch, B138 (car half) softer shadow of far cars, B141 debris lit in the shade and pushed aside | done | builder-visual | branch `t185-voitures`. B412 in part (mid rims, glazing per pane and against the light, SUV roof rails, one shadow per car also off the square; switch still above a plain step, target not reached), B138 car half (car-shaped soft tile), B141 shade only (push not done). Reviewed; `check --fast` only, no rendering test, no frame time, no iPhone. Left: B412 (geometry, set aside), B141 (push) |
 | T193 | **The square fades by distance when seen from a zone** (owner, 24 Dec: grow the map "without damaging the fluidity and the loading time"; takes over B441) | done | builder (t193) | Branch `t193-place-de-loin`. Outside the square, people beyond 150 m, small ground furniture and coins beyond their range by size sink or shrink, then are not drawn; crowds not stepped beyond 160 m; nothing changes on the square (A/B departure −0.3 %). Look back at the line: 124 → 110 draw calls, 309,662 → 223,148 triangles, 133 → 100 ms (software). Target 100 calls not met (110 to 115: scenery and cars kept; B444, B445). Not seen in motion nor on an iPhone; `regression`, `multi`, full suite not run. Detail: `docs/domaines/zones.md` |
 | T190 | **Loadable zones beyond the square, rue Royale as the rough pilot** (owner, 24 Dec: "if a player comes very close to a street going out of the square, then he should be able to switch into a new map that would load only at that time"; start unchanged; pilot: rue Royale up to the Madeleine, plain volumes) | done | builder (t190) | Branch `t190-zones`. Built (24 Dec): the street loads on approach, walked and driven. Pack 41.6 KB, page +12,653 bytes, opens 0.4–0.5 s after the approach rule (software renderer, also at 10 Mbit/s), 1 draw call, no program or texture, start-up unchanged. `PROTO` stays 1: the server says `z` in `welcome`; online with the old server the exits stay closed. Left: AI lane end behind the Saint-Honoré corner (B440), standby by distance (B441). Rough look (T191). Not seen on an iPhone; `regression`, `multi`, full suite not run. Detail: `docs/domaines/zones.md` |
@@ -378,6 +383,11 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B360 (24 déc., T186) : essayé puis écarté. Un chemin qui évite la chaussée ne change pas le temps passé dessus (1 010 contre 1 000 piétons-secondes) et coûte en fluidité (pas le plus lent avec recherche 51,6 ms contre 13,1 ; médiane à chaud 4,3 contre 3,3) ; il rendait aussi un trajet dépendant des recherches d'avant (186 sur 400).
+- B432 (24 déc., T186) : fermé, pas voulu. Dévier le retour ordinaire changerait la façon de marcher des promeneurs.
+- B319 (24 déc., T186) : réglé aussi dans le jeu (camion, obélisque, bornes, trémie de l'est) ; `camion-sortie.test.ts`, `chemin.test.ts`.
+- B415 (24 déc., T186) : réglé. Voitures et éléphants prennent les mêmes cercles que le décor le long du corps couché ; `t186.test.ts`.
+- B414 (24 déc., T186) : réglé. Seul autre socle débordant mesuré : les pavillons (0,2 m) ; fontaines et obélisque tiennent dans leur emprise ; mobilier non mesuré.
 - B245 (T178, 24 Dec.) : bus shelter moved, a walker passes along the balustrade.
 - B410 (T178, 24 Dec.) : the lying body has a length against scenery and furniture (`shared/gisant.ts`).
 - B257 (T178, 24 Dec.) : scenery wins over a car pushing someone.

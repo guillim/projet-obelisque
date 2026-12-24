@@ -7,14 +7,15 @@ import { boxU, boxV, halfX, halfY, leveesLisses, mobilierPres, propNearest, push
 import type { Ped } from './peds';
 import { bornerCorps, dansAire } from './zones';
 
-/** Trois cercles de rayon CORPS_R le long du corps (m depuis la racine, le long du cap : tête vers −cap sur le dos). */
-export const AXE = [-0.55, 0.05, 0.65];
+/** Rayon des cercles posés le long du corps couché. */
 export const CORPS_R = 0.27;
-/** Contre le décor, les cercles suivent le corps dessiné : l'os de la tête d'une personne couchée est de 0,77 à 0,86 m de la racine (personnages.md),
- *  plus loin que le dernier cercle d'AXE, gardé tel quel contre les voitures. */
-const LONG = [-0.72, -0.3, 0.05, 0.65];
-/** Ce que la pierre dessinée déborde de son emprise : le socle des balustrades fait 0,9 m de large (decor/monuments.ts), la boîte 0,6 m. */
-const debord = (s: StaticShape) => s.tag === 'balustrade' ? 0.15 : 0;
+/** Leurs places (m depuis la racine, le long du cap : tête vers −cap sur le dos). Ils suivent le corps dessiné : l'os de la tête d'une
+ *  personne couchée est de 0,77 à 0,86 m de la racine (personnages.md). Les mêmes contre le décor, les voitures (B415) et les éléphants. */
+export const LONG = [-0.72, -0.3, 0.05, 0.65];
+/** Ce que la pierre dessinée déborde de son emprise à hauteur de tête couchée (decor/monuments.ts) : le socle des balustrades fait
+ *  0,9 m de large pour une boîte de 0,6 m, celui des pavillons 7,4 m pour une emprise de 7 m (B414). La margelle des fontaines et les
+ *  marches de l'obélisque tiennent dans leur emprise. */
+const debord = (s: StaticShape) => s.tag === 'balustrade' ? 0.15 : s.tag === 'pavilion' ? 0.2 : 0;
 /** Correction la plus grande par pas (m) : le corps glisse dehors, il ne saute pas. */
 const PAS_MAX = 0.1;
 /** Sans place pour reculer, le corps pivote au plus de tant (rad/s) pour se ranger le long de l'obstacle. */
