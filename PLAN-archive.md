@@ -437,6 +437,10 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - B513 (24 déc., T245) : réglé. Arrivé dans une étreinte, le dernier pas est posé à 0,83 s au plus au lieu de 1,48 ; genoux et mains dans leurs bornes ; `t245-etreinte.test.ts`, `t241-calin.test.ts`.
 - B540 (24 déc., T245) : réglé. L'ombre au sol des gens des foules reste entière jusqu'à 44 m et rentre jusqu'à 60 m, silhouettes comprises ; `t220-bascule.test.ts`.
 - B521 (24 déc., T245) : réglé. Qui sort de la foule en plein pas garde l'état lissé de toutes ses couches de pose (`people.reprend`) ; `t245-reprise.test.ts`.
+- B364 (24 déc., T246) : réglé. Un geste garde l'élan : vitesse la plus basse 0 → 4,1 m/s, à-coup 6,2 → 0,6 m/s par pas, pied le plus rapide 15,6 → 8,3 m/s ; `t246-course.test.ts`.
+- B365 (24 déc., T246) : réglé pour qui est simulé ici. Mains à plat le long du bord (9,7 cm d'écart → moins de 2 sur un capot en biais), pieds à 2,5 cm au plus de la tôle bombée ; `t246-mains.test.ts`. Reste : joueur relayé (B544).
+- B176 (24 déc., T246) : mesuré, rien à corriger. L'avant du pied recule de 1 à 3 cm en se posant, corps intégrés comme corps du paquet (le pied bascule sur la cheville tenue) ; dès la deuxième image d'appui, moins de 2 mm ; `t246-avant-pied.test.ts`.
+- B406 (24 déc., T246) : regardé et mesuré, rien à corriger. Corps du paquet qui marchent, crêpe ou téléphone en main, à 4,5, 12 et 14,5 m : l'objet reste dans la main ; point tenu à moins de 1 cm du poignet, batte comprise (`main-tenue.test.ts`). Reste : B545.
 - B511 (24 déc., T245) : réglé. Un ami ou quelqu'un de la file ressort d'un passant à 5 cm par pas au plus, en plus de son allure (`ECART`, `shared/peds.ts`) ; `t245-ecart.test.ts`.
 - B514 (24 déc., T242) : réglé. `concertView.sortir` pour toute personne d'une foule ; `t242-sortie.test.ts` ; reste qui fait des pas à cet instant : B521.
 - B520 (24 déc., T242) : réglé. On appelle qui a le corps de quelqu'un bientôt servi s'il ne lui ressemble pas : file vide 16,6 → 8,0 % du temps le jour, 16,5 → 8,6 % la nuit (`main` 6,7 et 8,0) ; `sosies.test.ts`.

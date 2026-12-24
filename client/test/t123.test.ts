@@ -186,10 +186,11 @@ describe('paquets de barrières : franchis comme leurs voisines (T123, revue)', 
       expect(a.z).toBe(0); expect(enfonce(a.x, a.y)).toBeUndefined();
     });
     it(`paquet de ${n} : personne ne retombe entre le paquet et la clôture, d'aucun côté ni en biais ; par un bout, il bloque`, () => {
+      // (3,7 s et non 4 : parti de derrière la clôture, il atteint sinon une balustrade de la place, à 4 s pile depuis T246)
       // de face et en biais, des deux côtés, tout le long du paquet et au-delà de ses bouts
       for (const cote of [-1, 1]) for (const biais of [-0.5, 0, 0.5]) for (let dy = -PILE.long - 0.6; dy <= PILE.long + 0.6; dy += 0.3) {
         const l = Math.hypot(1, biais), x0 = cote < 0 ? x - ep - 2 : est + WALKER_R + 0.3;
-        const a = pousse(x0, y + dy, -cote / l, biais / l, 4, (px, py, z) => {
+        const a = pousse(x0, y + dy, -cote / l, biais / l, 3.7, (px, py, z) => {
           // au sol, jamais dans la fente (entre la face est du paquet et la face ouest de la clôture, sur la longueur du paquet)
           if (z === 0 && Math.abs(py - y) < PILE.long) expect(px < x + ep - 0.05 || px > ouest + 0.05, `fente : ${px.toFixed(2)}, ${py.toFixed(2)}`).toBe(true);
         });
