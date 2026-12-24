@@ -1,3 +1,19 @@
 import { defineConfig } from 'vitest/config';
+import { BaseSequencer, type TestSpecification } from 'vitest/node';
+import os from 'node:os';
 import path from 'node:path';
-export default defineConfig({ resolve: { alias: { '@shared': path.resolve(__dirname, '../shared') } } });
+
+// T161 : les fichiers les plus longs partent les premiers, sinon l'un d'eux finit seul. Vitest les rangeait par taille (ou par durée de
+// la passe précédente, absente d'un clone neuf). Un nom oublié ou disparu d'ici ne retire aucun essai : il change seulement l'ordre.
+const LONGS = ['alloc-nuit', 'chute-avant', 'but', 'relais', 'lien', 'crepes', 'densite', 'trafic', 'solides', 'ouvertures'];
+const rang = (s: TestSpecification) => { const i = LONGS.indexOf(path.basename(s.moduleId).replace(/\.test\.\w+$/, '')); return i < 0 ? LONGS.length : i; };
+class LongsDabord extends BaseSequencer {
+  async sort(files: TestSpecification[]) { return (await super.sort(files)).sort((a, b) => rang(a) - rang(b)); }
+}
+
+export default defineConfig({
+  resolve: { alias: { '@shared': path.resolve(__dirname, '../shared') } },
+  // T161 : un processus par cœur (par défaut : un de moins, et certains fichiers attendent plus qu'ils ne calculent). Le délai par essai
+  // n'est qu'un garde-fou contre un blocage : large, pour qu'une machine chargée ne fasse pas échouer un essai juste.
+  test: { maxWorkers: os.availableParallelism(), minWorkers: 1, testTimeout: 60_000, hookTimeout: 120_000, sequence: { sequencer: LongsDabord } },
+});

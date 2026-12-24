@@ -12,14 +12,22 @@ describe('spectacle de drones (dragon)', () => {
     expect(drones(SPECTACLE.debut - 1, pos, col)).toBe(false);
   });
   it('toujours haut au-dessus des toits et de la place, pendant tout le spectacle', () => {
+    // les pires valeurs d'abord, un jugement ensuite : un `expect` par drone et par instant coûtait 11 s (T161). Un NaN reste dans le
+    // pire (Math.min et Math.max le gardent) et fait échouer.
+    let bas = Infinity, loin = 0, terne = Infinity, finie = true;
     for (let q = 0; q < 38; q += 0.5) {
       expect(drones(SPECTACLE.debut + q, pos, col)).toBe(true);
       for (let i = 0; i < DRONES; i++) {
-        expect(pos[i * 3 + 2]).toBeGreaterThan(55);   // les toits culminent vers 35 m, l'obélisque et le manège vers 24 m
-        expect(Math.hypot(pos[i * 3] - SPECTACLE.cx, pos[i * 3 + 1] - SPECTACLE.cy)).toBeLessThan(260);
-        for (let k = 0; k < 3; k++) { expect(Number.isFinite(col[i * 3 + k])).toBe(true); expect(col[i * 3 + k]).toBeGreaterThanOrEqual(0); }
+        bas = Math.min(bas, pos[i * 3 + 2]);
+        loin = Math.max(loin, Math.hypot(pos[i * 3] - SPECTACLE.cx, pos[i * 3 + 1] - SPECTACLE.cy));
+        for (let k = 0; k < 3; k++) { finie &&= Number.isFinite(col[i * 3 + k]); terne = Math.min(terne, col[i * 3 + k]); }
       }
     }
+    // les toits culminent vers 35 m, l'obélisque et le manège vers 24 m
+    expect(bas).toBeGreaterThan(55);
+    expect(loin).toBeLessThan(260);
+    expect(finie).toBe(true);
+    expect(terne).toBeGreaterThanOrEqual(0);
   });
   it('en vol : un dragon de la bonne taille, qui avance et dont les ailes battent', () => {
     const t = SPECTACLE.debut + 15; drones(t, pos, col); const a = Float32Array.from(pos);
