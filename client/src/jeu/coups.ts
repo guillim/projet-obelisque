@@ -10,7 +10,7 @@ import { dansLeDos } from '@shared/chute';
 import { EV_PUNCHED } from '@shared/emote';
 import { ACT_BODY, ACT_CROSS, ACT_FALL, ACT_HIT_BEND, ACT_HIT_CHEST, ACT_HIT_CHIN, ACT_HIT_HEAD, ACT_HIT_LEFT, ACT_HIT_LEG, ACT_HIT_RIGHT, ACT_HOOK, ACT_JAB, ACT_KICK, ACT_HIT_SOL, ACT_KICK_LOW, ACT_KICK_ROUND, ACT_KICK_SOL, ACT_PUNCH_SOL, ACT_UPPER, actDuration } from '../people';
 import { K_SOL, makeMoves, nextKick, nextPunch, P_SOL, reactOf, variant, versSol, type Moves } from '@shared/coups';
-import { applyPunch, auSol, countPunch, memeNiveau, pickPunchTarget, pousseAuSol, punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP } from '@shared/punch';
+import { applyPunch, auSol, countPunch, memeNiveau, pickPunchTarget, staggerPed, pousseAuSol, punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP } from '@shared/punch';
 import { applyKick, countKick, KICK_IMPACT, pickKickTarget } from '@shared/kick';
 import { type DuoAnchor } from '@shared/duo';
 import { releaseAll } from '../input';
@@ -73,6 +73,8 @@ export function receivePunch(from: number, to: number, k: 1 | 2, dx: number, dy:
   if (to === K_ME) { releaseAll(); smack(1); if (kick) thud(0.5); setShake(Math.max(shake, k === 2 || kick ? 1 : 0.6)); flashHit(); }
   else { smack(byMe ? (k === 2 || kick ? 1 : 0.8) : 0.5 * deLoin(to)); if (byMe) setShake(Math.max(shake, k === 2 || kick ? 0.5 : 0.3)); }
 }
+/** Poussé de l'épaule par quelqu'un que je gêne (B493) : je titube ; ce n'est pas un coup, il n'entre dans aucune série. */
+export function bouscule(dx: number, dy: number): void { staggerPed(meBody, dx, dy, 0.9); releaseAll(); setAct(K_ME, ACT_HIT_CHEST); thud(0.35); setShake(Math.max(shake, 0.25)); }
 // Coups lancés par un corps local sur un corps local : appliqués quand le poing (ou le pied) arrive, PUNCH_IMPACT (KICK_IMPACT) s après le geste
 export const impacts: { at: number; from: number; to: number; c: number; kick: boolean }[] = [];
 // Coups variés (T44, shared/coups.ts) : chaque corps local (clé) garde la mémoire de ses derniers coups ; c = variante (0 direct, 1 bras arrière,
