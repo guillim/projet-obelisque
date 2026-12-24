@@ -4620,3 +4620,4 @@ Branche `t196-sortie-sans-attente` (depuis T195, `origin/main` fusionné après 
 - `test/chargement.test.mjs`, 11 cas : règles de style des états (`.fini`, `.panne`, consigne en portrait) et fin du fondu ; trois mutations du code et trois du style, toutes rouges.
 - `test/proches.mjs` (C9) et `test/demarrage.mjs` : « indicateur affiché » exclut l'écran en train de s'effacer. Modifiés sans être lancés (tests de rendu, sans accord).
 - `CLAUDE.md` §2 : l'écran de chargement est dans la liste de ce qui n'a pas été vu sur un vrai téléphone.
+- **Vérifications (24 déc.).** `check -- --fast` après fusion de `main` : vitest 1415/1416 (1 sauté), build 3 326 848 o (+758 contre `main`). `multi` : premier passage 90 sur 91 (le câlin « Alice↔Chloé courant l'un vers l'autre » n'a pas eu lieu, les deux restés à 10,43 m, machine chargée ; cause non établie), second passage 91 sur 91. Ces deux passages précèdent la dernière fusion de `main` (T202, T210).
