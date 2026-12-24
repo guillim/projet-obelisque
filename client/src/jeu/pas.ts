@@ -1,6 +1,6 @@
 // Pas de simulation (1/60 s) et envoi réseau.
 import { huggable, stepNpcs } from './pnj';
-import { stepZones } from './zones';
+import { fouleDort, stepZones } from './zones';
 import { zoneOccupee } from './zones-mobiles';
 import { carVsCircle, carVsProps, collideCars, heurt, IDLE_INPUT, makeCar, stepCar } from '@shared/car';
 import { stepLap } from '@shared/lap';
@@ -192,7 +192,7 @@ export function step(): void {
   stepElephants(); retenir(); pasGlisse(); stepBiathlon();
   stepContacts();
   stepHugs();                                                                     // câlin face à face de tout corps local (moi, promeneurs), T33b
-  stepConcert();
+  if (!fouleDort()) stepConcert();   // T193 : au fond d'une zone, personne de la place n'est plus à portée de vue
   // Pièces d'or
   if (coinDoneAt) { if (nowMs > coinDoneAt + 6000) { coinDoneAt = 0; coinCount = 0; coinGot.fill(false); COINS.forEach((_, i) => coins.show(i, true)); } }
   else if (mode === 'car' || !aloft(meBody.fly)) { const me3 = mode === 'car' ? cars[driving].s : walker, reach = mode === 'car' ? 2.4 : 1.3;

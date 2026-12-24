@@ -5,13 +5,23 @@
 import { AIRES } from '@shared/zones';
 import { net } from '../net';
 import { droits, GEL, type Droits } from '../zones/cycle';
+import { placeHorsDePortee, reculDe, VUE } from '../zones/recul';
 import { brancherZones, etatZones, imageZones, pasZones } from '../zones/zones';
 import { camera, renderer, scene } from './monde';
+import { imagePlaceLoin, inscrirePlaceLoin } from './place-loin';
 
 const choix = typeof location === 'undefined' ? '0' : new URLSearchParams(location.search).get('zones'), coupees = choix === '0', forcees = choix === '1';
+// T193 : `?loin=0` garde toute la place dessinée et simulée vue d'une zone (pour chronométrer l'écart sur un téléphone)
+let loin = typeof location === 'undefined' || new URLSearchParams(location.search).get('loin') !== '0';
+/** Coupe ou remet l'effacement de la place par la distance (sonde `test/zones.mjs`) ; rend l'état. */
+export function placeLoin(on?: boolean): boolean { if (on !== undefined) loin = on; return loin; }
 let branchees = false, enVeille = false, attente = 'pas encore de première image';
 /** Vrai tant que mon joueur est au-delà de la ligne de veille d'une zone (docs/domaines/zones.md). */
 export const zoneVeille = (): boolean => enVeille;
+let dort = false;
+/** T193 : vrai quand plus aucune personne de la place n'est à portée de vue (marge de 10 m pour s'endormir, 5 m pour se
+ *  réveiller) : la foule du concert et d'ambiance, propre à ce téléphone, n'est alors plus simulée. */
+export function fouleDort(): boolean { dort = placeHorsDePortee(VUE.recul, dort ? 5 : 10); return dort; }
 /** Pourquoi rien ne se charge maintenant, ou '' : dit dans le rapport iPhone. */
 export const attenteZones = (): string => (coupees ? 'coupées (?zones=0)' : droitsJeu().raison);
 // objets gardés : aucune allocation par pas
@@ -25,6 +35,8 @@ function droitsJeu(): Droits {
 /** `occupee(s, t, force)` : ce qui reste de mobile dans la zone (jeu/zones-mobiles.ts ; donné par le pas, ce fichier n'importe pas le monde simulé). */
 export function stepZones(s: { x: number; y: number; vx: number; vy: number }, t: number, occupee: (s: { x: number; y: number }, t: number, force: boolean) => boolean): void {
   if (!branchees) return;
+  // T193 : recul de mon joueur hors de la place ; nul sur la place et dans les autres mondes (rien n'y est retiré)
+  VUE.recul = GEL.ailleurs || !loin ? 0 : reculDe(s.x, s.y);
   const d = droitsJeu();
   pasZones(t, s.x, s.y, s.vx, s.vy, d.peutCharger, d.doitFermer, AIRES.length > 0 && occupee(s, t, d.doitFermer));
 }
@@ -32,9 +44,10 @@ export function stepZones(s: { x: number; y: number; vx: number; vy: number }, t
  *  vrai tant que la finesse est à son minimum ou que les paquets l'attendent. Une zone ne coûte rien à un téléphone qui peine. */
 export function imageDesZones(paquets: boolean, finesseMin: boolean): void {
   if (coupees) return;
-  if (!branchees) { branchees = true; brancherZones({ scene, renderer, camera, veille: on => { enVeille = on; } }); }
+  if (!branchees) { branchees = true; brancherZones({ scene, renderer, camera, veille: on => { enVeille = on; } }); inscrirePlaceLoin(scene); }
   attente = forcees ? '' : finesseMin ? 'finesse au minimum' : paquets ? '' : 'paquets photo et personnes en cours';
   imageZones();
+  imagePlaceLoin(camera);   // T193 : le petit mobilier de la place s'efface par la distance, vu d'une zone
 }
 /** Ligne du rapport iPhone. */
 export function ligneZones(): string {
