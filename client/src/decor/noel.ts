@@ -11,6 +11,7 @@ import { eclairer, expoBase, normalesPlates, relever, type Lumieres } from './nu
 import { glowTex, lanternes } from './reverberes';
 import { objetsNoel, type Caches, type Lampe, type Lueur } from './noel-objets';
 import { construireTraineau, type VueTraineau } from './traineau';
+import { NOM_PEINTURE } from './peinture';
 import { geler } from './monuments';
 
 export const NOEL: Lumieres & { flocons: number; aurore: number } = {
@@ -127,7 +128,7 @@ export function preparerNoel(scene: THREE.Scene, budget: number, compiler: [THRE
 export function basculerNoel(scene: THREE.Scene, renderer: THREE.WebGLRenderer, n: boolean): void {
   if (n && !vue) { eclairer(scene, renderer, null); preparerNoel(scene, Infinity); }
   actif = n; eclairer(scene, renderer, n ? NOEL : null); basculerNeige(scene, n); geler(n);
-  const peinture = scene.getObjectByName('t163-peinture'); if (peinture) peinture.visible = !n;   // la peinture routière est sous la glace
+  const peinture = scene.getObjectByName(NOM_PEINTURE); if (peinture) peinture.visible = !n;   // la peinture routière est sous la glace
   if (!vue) return;
   for (const o of vue.objets) o.visible = n; vue.porte.visible = false; (vue.ciel.material as THREE.MeshBasicMaterial).color.setScalar(1 / expoBase());
   for (const c of SOLIDES) { const i = STATICS.indexOf(c); if (n && i < 0) STATICS.push(c); else if (!n && i >= 0) STATICS.splice(i, 1); }
