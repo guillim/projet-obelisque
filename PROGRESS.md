@@ -4912,4 +4912,4 @@ Revue du 24 déc., points 4, 7 et 8 : boîtes plates d'une seule couleur vues à
 - **Essais** : `client/test/t252.test.ts` (9 essais) ; six mutations d'une ligne vues rouges (verre sans dégradé, ombre à 1, lumières toujours dessinées, carte de la tour déplacée de 200 m, faces non tournées vers l'extérieur, panneau sans creux).
 - **Non fait** : partie 3 du brief (pierre de nuit en dégradé, sapin et pelouses de Noël : B534). **Faible** : contenu des chantiers derrière les grilles, mini-pelle intacte, autocar et camionnette encore simples (B535), gain léger sur la voiture-son à la caméra du jeu.
 - **Non vérifié** : temps d'image, tout essai de rendu (`regression`, `lointain`, `mobilier`, `ouvertures`, `nuit`, `noel`, `demarrage`), le paquet photo sur les piédestaux, le mouvement (captures fixes et une marche de huit images), un iPhone. Planches : `planches/T252/` du dossier de session.
-
+- T244 + T251 réunis (24 déc.) : Git avait fondu les deux sans conflit, mais le tri de T244 suivait l'ancien trajet des volutes, sans l'inclinaison de T251. `reculDe` la prend en compte ; l'essai lit le coefficient dans le vertex shader (rouge avant la correction, vert après).
