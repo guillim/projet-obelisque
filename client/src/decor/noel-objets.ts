@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { groundAt } from '@shared/world';
 import { BONSHOMMES, CHALETS, plaques, PORTES, poste, SAPIN, STAND, surTrace, TOUR_M } from '@shared/noel';
+import { PLAQUE_R } from '@shared/biathlon';
 import { box, colored, cyl, rng, type Part } from './outils';
 
 export interface Lampe { x: number; y: number; z: number; c: number; k: number }   // repère de la scène ; k : clignote (0) ou fixe
@@ -144,8 +145,9 @@ function piste(o: Objets): void {
   for (let i = 0; i < 26; i++) { const p = surTrace(i / 26 * TOUR_M), s = i % 2 ? 1 : -1; o.lampes.push({ x: p.x - Math.sin(p.h) * s * 2, y: groundAt(p.x, p.y) + 0.22, z: -(p.y + Math.cos(p.h) * s * 2), c: 0xffa84a, k: -1 }); }
 }
 
-/** Plaques blanches qui recouvrent mes cibles touchées : rang du premier sommet dans la géométrie rendue, sommets par plaque. */
-export interface Caches { geo: THREE.BufferGeometry; n: number }
+/** Plaques blanches qui recouvrent mes cibles touchées, puis bagues claires du tir couché (elles ne laissent voir que le petit point noir qui compte) :
+ *  rang du premier sommet dans la géométrie rendue, sommets par plaque, sommets des cinq bagues. */
+export interface Caches { geo: THREE.BufferGeometry; n: number; bagues: number }
 function stand(o: Objets): Caches {
   const f: Part[] = [], l: Part[] = [], zc = -STAND.y1, z = groundAt(STAND.x, STAND.y1), zt = groundAt(STAND.x, STAND.y0), r = rng(8);
   // butte de neige derrière les cibles, boudins
@@ -169,7 +171,7 @@ function stand(o: Objets): Caches {
   f.push([box(14.6, 0.09, 0.09, STAND.x, z + 2.3, zc + 0.3), 0x2a3038]); for (const s of [-1, 1]) f.push([box(0.1, 2.3, 0.1, STAND.x + s * 7.25, z + 1.15, zc + 0.3), 0x2a3038]);
   o.lueurs.push({ d: [STAND.x, STAND.y0, 7.5, 0xbcd4ff, 0.4] }, { d: [STAND.x, STAND.y1 - 2, 7, 0xcfe0ff, 0.4] });
   o.facettes.push(colored(f)); o.lisses.push(colored(l));
-  const caches = colored(plaques(2).map(([x, h]): Part => [new THREE.CircleGeometry(0.19, 20).translate(x, z + h, zc + 0.012), 0xf4f7fb])); const cc = caches.attributes.color.array as Float32Array; for (let i = 0; i < cc.length; i++) cc[i] *= 1.9; return { geo: caches, n: caches.attributes.position.count / 5 };
+  const caches = colored(plaques(2).map(([x, h]): Part => [new THREE.CircleGeometry(0.19, 20).translate(x, z + h, zc + 0.016), 0xf4f7fb]).concat(plaques(2).map(([x, h]): Part => [new THREE.RingGeometry(PLAQUE_R[1] - 0.005, 0.158, 24, 1).translate(x, z + h, zc + 0.008), 0xf4f7fb]))); const cc = caches.attributes.color.array as Float32Array; for (let i = 0; i < cc.length; i++) cc[i] *= 1.9; const bagues = new THREE.RingGeometry(0.1, 0.2, 24, 1).toNonIndexed().attributes.position.count * 5; return { geo: caches, n: (caches.attributes.position.count - bagues) / 5, bagues };
 }
 
 /** Tous les objets, par morceaux. */

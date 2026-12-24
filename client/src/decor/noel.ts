@@ -97,7 +97,7 @@ function* construction(scene: THREE.Scene, compiler: [THREE.WebGLRenderer, THREE
   const marche = (g: THREE.BufferGeometry) => { g.computeBoundingSphere(); const c = g.boundingSphere!.center; return Math.hypot(c.x - SAPIN.x, c.z + SAPIN.y) < 32 && g.boundingSphere!.radius < 30; };
   const fm = new THREE.Mesh(yield* fondre(o.facettes.filter(marche)), vcFlat), f = new THREE.Mesh(yield* fondre(o.facettes.filter(g => !marche(g))), vcFlat), lm = new THREE.Mesh(yield* fondre(o.lisses.filter(marche)), vcSmooth), l = new THREE.Mesh(yield* fondre([...o.lisses.filter(g => !marche(g)), caches.geo]), vcSmooth);
   fm.name = 'noel-marche'; f.name = 'noel-facettes'; lm.name = 'noel-marche-lisse'; l.name = 'noel-lisses'; f.castShadow = fm.castShadow = true;
-  const nv = l.geometry.attributes.position.count - caches.n * 5, py = l.geometry.attributes.position.array as Float32Array, hauts = new Float32Array(caches.n * 5); for (let i = 0; i < hauts.length; i++) hauts[i] = py[(nv + i) * 3 + 1];
+  const nv = l.geometry.attributes.position.count - caches.n * 5 - caches.bagues, py = l.geometry.attributes.position.array as Float32Array, hauts = new Float32Array(caches.n * 5 + caches.bagues); for (let i = 0; i < hauts.length; i++) hauts[i] = py[(nv + i) * 3 + 1];
   yield;
   const rev = lanternes().filter(q => q.r > 0), lu = lueursMesh([...o.lueurs, ...rev.map((q): Lueur => ({ d: [q.x, -q.z, q.r * 0.8, 0xffb060, 0.42] }))]); lu.name = 'noel-lueurs'; yield;
   const liste: Lampe[] = [...o.lampes, ...lanternes().flatMap(q => [0, 1, 2].map(k => ({ x: q.x, y: q.y + (k - 1) * 0.12, z: q.z, c: 0xffb866, k: -2 })))], N = liste.length + TRAINE, lampes = nuage(N, 0.62), teintes = new Float32Array(N * 3), pos = lampes.geometry.attributes.position.array as Float32Array; lampes.name = 'noel-lampes';
@@ -106,13 +106,18 @@ function* construction(scene: THREE.Scene, compiler: [THREE.WebGLRenderer, THREE
   const tr = construireTraineau(); yield;
   const porte = arceau(); porte.name = 'noel-porte'; porte.scale.set(1, 1.15, 1.16); porte.visible = false;
   const objets = [ciel, fm, f, lm, l, lu, lampes, flocons, ...tr.objets]; for (const q of objets) q.visible = false;
-  scene.add(...objets, porte); vue = { ciel, objets, lampes, teintes, liste, flocons, graine, tr, caches: { geo: l.geometry, n: nv }, hauts, porte };
-  for (let k = 0; k < 5; k++) cacher(k, false);
+  scene.add(...objets, porte); vue = { ciel, objets, lampes, teintes, liste, flocons, graine, tr, caches: { geo: l.geometry, n: nv, bagues: caches.bagues }, hauts, porte };
+  for (let k = 0; k < 5; k++) cacher(k, false); petites(false);
   if (compiler) { yield; yield* preparerNeige(scene, ...compiler); }
+}
+/** Mes cibles au tir couché (true : un petit point noir dans une bague claire) ou debout (false : tout le disque noir). */
+export function petites(on: boolean): void {
+  if (!vue) return; const a = vue.caches.geo.attributes.position as THREE.BufferAttribute;
+  for (let i = vue.hauts.length - vue.caches.bagues; i < vue.hauts.length; i++) a.setY(vue.caches.n + i, on ? vue.hauts[i] : -4); a.needsUpdate = true;
 }
 /** Couvre (ou découvre) ma cible k d'une plaque blanche : elle est tombée. */
 export function cacher(k: number, on: boolean): void {
-  if (!vue) return; const a = vue.caches.geo.attributes.position as THREE.BufferAttribute, n = vue.hauts.length / 5;
+  if (!vue) return; const a = vue.caches.geo.attributes.position as THREE.BufferAttribute, n = (vue.hauts.length - vue.caches.bagues) / 5;
   for (let i = k * n; i < (k + 1) * n; i++) a.setY(vue.caches.n + i, on ? vue.hauts[i] : -4); a.needsUpdate = true;
 }
 /** Porte du parcours à montrer (null : aucune). */
