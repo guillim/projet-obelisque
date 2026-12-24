@@ -12,6 +12,7 @@ import { VENDOR } from './camion';
 import { flane, quitteChaussee, suitMeneur } from './comportements/groupe';
 import { capRetour, oublie, surveille, conduitGrimpe, enHauteur, tenteGrimpe, type Grimpeurs } from './comportements/grimpe';
 import { occupe } from './escalade';
+import { degage } from './gisant';
 import { aloft, driftFlight, endFlight, flightFloor, FLY_NONE, holding, lowBody, lowCars, makeFlight, stepAlt, type Flight } from './balloon';
 
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
@@ -120,6 +121,7 @@ export interface Autre { x: number; y: number; fast: boolean; gisant?: boolean }
 export function stepPeds(peds: Ped[], avoid: readonly Autre[], dt: number, go?: readonly (PedGo | null)[], props?: Prop[], shown = peds.length, cars: readonly CarState[] = NO_CARS, esc?: Grimpeurs): void {
   stepPedsInner(peds, avoid, dt, go, shown, cars, esc);
   if (props) for (let i = 0; i < peds.length; i++) if (!esc || !enHauteur(esc, i, peds[i])) pushFromProps(props, peds[i].st, BODY_R, peds[i].lg);
+  for (let i = 0; i < peds.length; i++) if (!esc || !enHauteur(esc, i, peds[i])) degage(peds[i], props, dt);   // allongé, il ne finit dans rien (B410)
 }
 export const BODY_R = 0.36;              // m : rayon d'un corps contre le mobilier (le joueur : 0,42)
 function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: readonly (PedGo | null)[] | undefined, shown: number, cars: readonly CarState[], esc?: Grimpeurs): void {

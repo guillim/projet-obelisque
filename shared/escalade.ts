@@ -26,6 +26,7 @@ import * as det from './maths';
 import { avancer, stepWalker, WALKER_R, type WalkerConfig, type WalkerState } from './walker';
 import { PARKED, PARKED_R, PK, halfX, halfY, propNearest, pushFromProps, staticGap, staticZ, STATICS, STATICS_UP, WORLD, type Prop, type SolidShape, type StaticShape } from './world';
 import { MIC, SINGER, STAGE } from './concert';
+import { degage } from './gisant';
 import { knockPed, stepFlightBody, stepKnocked, type Ped } from './peds';
 import { stepLunge } from './actor';
 import { stepStagger } from './punch';
@@ -621,4 +622,5 @@ export function stepPied(p: Ped, grimpe: boolean, mx: number, my: number, c: Wal
   }
   // le mobilier arrête dans tous les états (marche, titube, tombe, se fend)
   pushFromProps(props, s, 0.42, p.lg);
+  degage(p, props, dt);                                                              // allongé, il ne finit dans rien (B410)
 }

@@ -1,3 +1,4 @@
+import { STATICS, staticGap } from '../../shared/world';
 // T98 : contacts, avec le vrai pas de simulation (jeu/pas.ts et jeu/contacts.ts) ; rendu, son, réseau et interface remplacés par des vides.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeCar, type CarState } from '@shared/car';
@@ -298,6 +299,8 @@ describe('T98, troisième relecture : poussé par une voiture, on se relève, sa
       if (moi) monde([], [s], p); else monde([p], [s]);
       let n = 0, contact = -1, libre = 0, rejoue = false, v0 = 0;
       const x0 = p.st.x, y0 = p.st.y;
+      // B410 : le corps est une longueur (à 1 m d'un solide, il peut le toucher par la tête ou les pieds) ; la voiture y bute comme contre un mur
+      let auDecor = false;
       for (; n < 20 * 60; n++) {
         const dx = p.st.x - s.x, dy = p.st.y - s.y;
         if (pilote === 'volant') { const e = Math.atan2(dy, dx) - s.h; H.volant = Math.max(-1, Math.min(1, 2 * Math.atan2(Math.sin(e), Math.cos(e)))); }
@@ -306,7 +309,9 @@ describe('T98, troisième relecture : poussé par une voiture, on se relève, sa
         un();
         // hors décor heurté, et hors corps adossé au décor (là, la voiture bute contre lui)
         const adosse = [0, 1, 2, 3].some(q => { const c = { x: p.st.x + Math.cos(q * Math.PI / 2) * 0.3, y: p.st.y + Math.sin(q * Math.PI / 2) * 0.3, h: 0, vx: 0, vy: 0 }, x = c.x, y = c.y; collideStatics(c); return Math.hypot(c.x - x, c.y - y) > 1e-6; });
-        if (!s.hit && !adosse) pireChute = Math.max(pireChute, v0 - Math.hypot(s.vx, s.vy));
+        const long = STATICS.some(o => staticGap(o, p.st.x, p.st.y) < 1);
+        auDecor ||= long;
+        if (!s.hit && !adosse && !long) pireChute = Math.max(pireChute, v0 - Math.hypot(s.vx, s.vy));
         const touche = dedans(s, p) > 0;
         // un nouveau choc après plus d'une seconde sans contact : une voiture qui revient de loin, le compte repart
         if (contact >= 0 && p.down > bas + 0.5) { if (libre < 60) mal.push(`${gaz}/${d} fauché au contact à ${(n / 60).toFixed(1)} s`); rejoue = true; rejoues++; break; }
@@ -318,7 +323,7 @@ describe('T98, troisième relecture : poussé par une voiture, on se relève, sa
       const t = (n - Math.max(0, contact)) / 60, loin = Math.hypot(p.st.x - x0, p.st.y - y0);
       if (contact >= 0) { pireT = Math.max(pireT, t); pireD = Math.max(pireD, loin); }
       // poussée : quelques mètres, au plus le freinage d'une voiture arrivée pleine charge (12,6 m mesurés), jamais des dizaines
-      if (t > 6.5 || loin > 13) mal.push(`${gaz}/${d} debout ${t.toFixed(1)} s, poussé ${loin.toFixed(1)} m`);
+      if (t > 6.5 || (loin > 13 && !auDecor)) mal.push(`${gaz}/${d} debout ${t.toFixed(1)} s, poussé ${loin.toFixed(1)} m`);
     }
     expect(mal).toEqual([]);
     // jamais d'arrêt net : au plus un coup de frein et le choc d'origine par pas
