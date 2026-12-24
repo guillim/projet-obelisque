@@ -8,7 +8,7 @@ const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ wi
   { get: (o, k: string) => o[k] ?? (() => undefined), set: () => true });
 (globalThis as unknown as Record<string, unknown>).document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: ctx2d, addEventListener() {} }) };
 
-import { buildFleet, buildModel, CAR_MODELS, etatEpave, GLASS_FAR, moyeu, PAINT, PIECE_ROUE, wheelGeo } from '../src/cars';
+import { buildFleet, buildModel, CAR_MODELS, etatEpave, GLASS_FAR, moyeu, PAINT, PIECE_ROUE, VITRE_CUITE, wheelGeo } from '../src/cars';
 import { buildDebris, ROUE_M } from '../src/debris';
 import { AR_D, AV_D, rouePerdue, visible } from '@shared/dommages';
 
@@ -88,9 +88,11 @@ describe('T126 : épaves', () => {
   it('B143 — niveaux d\'un seul tenant : la règle qui noircit le vitrage d\'une épave prend tout le vitrage cuit, toit compris, et rien d\'autre', () => {
     const lin = (hex: number) => [16, 8, 0].map(d => Math.pow(((hex >> d) & 255) / 255, 2.2)), vitrage = (r: number, b: number) => r * 1.5 <= b && b >= 0.03, [vr, , vb] = lin(GLASS_FAR), [pr, , pb] = lin(PAINT);
     expect(vitrage(vr, vb)).toBe(true); expect(vitrage(pr, pb)).toBe(false);
+    // T185 (B412) : le vitrage cuit a une teinte par vitre (`VITRE_CUITE`), toutes dans la règle
+    const cuites = [VITRE_CUITE.cote, ...VITRE_CUITE.avant, VITRE_CUITE.arriere, VITRE_CUITE.toit].map(lin); for (const [r, , b] of cuites) expect(vitrage(r, b)).toBe(true);
     for (const model of [0, 1]) for (const lv of ['mid', 'far', 'coque'] as Niveau[]) { const g = G[model][lv]!, P = g.attributes.position, C = g.attributes.color, K = g.attributes.aPiece, h = CAR_MODELS[model];
       let vitres = 0, toit = 0, roues = 0, haut = 0; for (let i = 0; i < P.count; i++) haut = Math.max(haut, P.getY(i));
-      for (let i = 0; i < P.count; i++) { const v = vitrage(C.getX(i), C.getZ(i)); if (Math.abs(C.getX(i) - vr) < 1e-4 && Math.abs(C.getZ(i) - vb) < 1e-4) { expect(v).toBe(true); vitres++; if (P.getY(i) > haut - 0.12) toit++; }
+      for (let i = 0; i < P.count; i++) { const v = vitrage(C.getX(i), C.getZ(i)); if (cuites.some(([r, , b]) => Math.abs(C.getX(i) - r) < 1e-4 && Math.abs(C.getZ(i) - b) < 1e-4)) { expect(v).toBe(true); vitres++; if (P.getY(i) > haut - 0.12) toit++; }
         if (v && K.getX(i) > PIECE_ROUE - 0.5) roues++; }
       expect(vitres, lv).toBeGreaterThan(20); expect(roues).toBe(0);
       // le SUV a un toit vitré : il est dans la règle à chaque niveau
