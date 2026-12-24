@@ -64,7 +64,7 @@ export function lecteur(): (trame: Uint8Array) => Instantane | null {
     const u = (max: number) => {
       let v = 0;
       for (let poids = 1; ; poids *= 128) {
-        if (k >= t.length || poids > 2 ** 28) faux();
+        if (k >= t.length || poids > 268435456) faux();
         const b = t[k++];
         v += (b & 127) * poids;
         if (b < 128) break;
