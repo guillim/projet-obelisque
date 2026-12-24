@@ -12,7 +12,10 @@ type Cle = [number, number, D, D, D, D, D];
 const TI = BATTE_IMPACT, FIN = 0.68, LACHE = 0.3, LACHE_COUP = 0.18;
 // La main gauche rejoint le manche en MAIN_G s (T124, B316), avant la fin de l'armé (TI × 0,52) : son poids passait de 0 à 1 à la première
 // image du coup, et la main sautait de là où le bras se trouvait (11 cm debout, 25 en marchant, en une image à 120 Hz)
-const MAIN_G = 0.1;
+// Coup de haut en bas (T241, B309) : 0,06 s, et l'armé à vitesse presque constante (RAMPE : part de l'intervalle prise par chaque rampe)
+// au lieu d'un départ et d'une fin lents : la main gauche restait en bas six images puis montait de 150° en huit (17,8 cm en une image
+// à 120 Hz, 11,5 maintenant). La clé de l'armé, la frappe et le contact ne bougent pas ; le coup à plat non plus.
+const MAIN_G = [0.1, 0.06], RAMPE = 0.25;
 /** Durée du coup de batte (s) : au-delà, batteT est le temps passé batte sur l'épaule. */
 export const FIN_COUP = FIN;
 const REPOS_: Cle = [0, -0.1, [0.3, -0.92, 0.25], [0.42, 0.88, 0.12], [0.1, -0.98, -0.18], [0.35, -0.92, -0.1], [-0.62, 0.72, 0.2]];
@@ -26,10 +29,11 @@ const COUPS: Cle[][] = [
     [TI + 0.12, 0.2, [0.7, -0.68, 0.05], [0.84, -0.48, -0.2], [0.66, -0.72, 0], [0.8, -0.45, 0.35], [0.86, -0.48, -0.1]]),
 ];
 const lu = Array.from({ length: 5 }, () => new THREE.Vector3()), Y = new THREE.Vector3(0, 1, 0);
+const regulier = (u: number) => { const s = 1 / (1 - RAMPE); return u < RAMPE ? s * u * u / (2 * RAMPE) : u > 1 - RAMPE ? 1 - s * (1 - u) * (1 - u) / (2 * RAMPE) : s * (u - RAMPE / 2); };
 /** Pose du coup v à l'instant t : écrit les cinq directions dans `lu` ; rend la rotation du buste. */
 function lire(t: number, v: number): number {
   const K = COUPS[v ? 1 : 0]; let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++;
-  const a = K[i], b = K[i + 1], u = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))), k = i === 1 ? u * u : sstep(0, 1, u);   // la frappe accélère jusqu'au contact
+  const a = K[i], b = K[i + 1], u = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))), k = i === 1 ? u * u : i === 0 && v ? regulier(u) : sstep(0, 1, u);   // la frappe accélère jusqu'au contact
   // d'une direction à l'autre à vitesse angulaire régulière (T124, B316) : le mélange droit puis normalisé de deux directions presque
   // opposées (bras le long du corps, puis levé : 150°) faisait presque tout l'angle au milieu de l'intervalle, la main filait deux fois trop vite
   for (let d = 0; d < 5; d++) {
@@ -59,7 +63,7 @@ export const batte: FabriqueCouche = k => {
         else { lache[i] = c.fresh ? 1 : Math.min(1, lache[i] + c.dt / (q.act !== undefined ? LACHE_COUP : LACHE)); tient[i] = de[i] * (1 - sstep(0, 1, lache[i])); }
         // lâchée en plein élan : les bras repartent de la dernière pose tenue, sans saut
         if (!q.batte) return;
-        const t = q.batteT ?? FIN; instant[i] = t < FIN ? t : 0; sens[i] = q.batteV ?? 0; frappe[i] = t < FIN ? sstep(0, MAIN_G, t) * (1 - sstep(FIN - 0.2, FIN, t)) : 0;
+        const t = q.batteT ?? FIN; instant[i] = t < FIN ? t : 0; sens[i] = q.batteV ?? 0; frappe[i] = t < FIN ? sstep(0, MAIN_G[sens[i] ? 1 : 0], t) * (1 - sstep(FIN - 0.2, FIN, t)) : 0;
       } },
       { ordre: ORDRE.TENUE, run(c) {
         const { i, pf } = c, w = tient[i]; if (w < 0.01) return;
