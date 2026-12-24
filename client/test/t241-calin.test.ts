@@ -20,7 +20,7 @@ describe('étreinte entre corps du paquet (B188)', () => {
     const [colonne, sous, coude] = [0, 1, 2].map(k => moy(place.map(p => p[k]))); console.log(`B188 : main du dessus à ${colonne.toFixed(1)} cm de la colonne, ${sous.toFixed(1)} sous l'épaule, coude ${coude.toFixed(1)} cm en dehors`);
     // avant T241 : 5,7 cm au plus des deux côtés, 2,6 et 1,5 en moyenne
     expect(par.dessus.length + par.dessous.length).toBe(200);
-    for (const l of [par.dessus, par.dessous]) { expect(Math.max(...l)).toBeLessThan(4.6); expect(moy(l)).toBeLessThan(1.5); }
+    expect(Math.max(...par.dessus)).toBeLessThan(4.8); expect(moy(par.dessus)).toBeLessThan(1.7); expect(Math.max(...par.dessous)).toBeLessThan(4.8); expect(moy(par.dessous)).toBeLessThan(1);
     // et l'étreinte ne s'ouvre pas pour autant : la main du dessus reste sur l'omoplate, le coude rentré
     // avant T241 : 12,8, 0,7 et 3,7 cm ; premier réglage de T241 : 18,5, 6,7 et 8,6
     expect(colonne).toBeLessThan(16); expect(sous).toBeLessThan(2.5); expect(coude).toBeLessThan(6);

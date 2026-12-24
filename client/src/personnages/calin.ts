@@ -42,7 +42,7 @@ const ANCIENS: Reglage = { lat: [[0.4, 0.95], [0.3, 0.95]], epais: [0.025, 0.025
 // relève du dos vers le poignet, qui s'écarte du tissu. Cherché sur les 25 couples en gardant l'étreinte aussi fermée qu'avec le réglage des
 // anciens corps : main du dessus sur l'omoplate, coudes pas plus dehors. Les anciens corps gardent leur réglage : avec un poignet plus
 // écarté du dos, un avant-bras passait devant un visage.
-const PAQUET: Reglage = { lat: [[0.53, 0.945], [0.31, 1.065]], epais: [0.04, 0.026], incline: [0.02, 0.3], h: [-0.092, -0.06], tombe: -0.86, coude: 0.06, bas: [0.03, -0.718, 0.374], av: 0.118 };
+const PAQUET: Reglage = { lat: [[0.5, 0.945], [0.3, 1]], epais: [0.04, 0.03], incline: [0.02, 0.15], h: [-0.092, -0.06], tombe: -0.86, coude: 0.06, bas: [0.03, -0.718, 0.374], av: 0.118 };
 // PLI : cosinus de l'angle le plus ouvert du coude (bras du dessus 133°, du dessous 143°). Quand la place de la paume reste trop loin
 // malgré le flanc et la montée (corps plus grand, épaules déportées par l'appui), le poignet s'arrête en chemin sur la ligne qui va de
 // l'épaule à cette place, à moins de 1 cm d'elle sur les cas mesurés, plutôt que de tendre le bras (150° relevés dessous, 136° dessus).

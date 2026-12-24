@@ -4803,3 +4803,20 @@ Mesures faites dans vitest, sans navigateur (`test/banc-pose.ts`, paquet des per
 - **Coût.** Appels de dessin avant et après, puce graphique du Mac : œil 133, oblique 123, île 120, caméra du jeu 110, inchangés ; 12 triangles de plus sur les trois premières. Page : 3 320 759 octets sur 5fc9de6e, 3 324 220 après (3,5 Ko de plus).
 - **Vu.** Planches avant et après sur la puce graphique, paquet chargé : câlin, coup de pied, batte, téléphones de près, à 13,5, 17 et 27 m, cycle du selfie. Au bras levé, le téléphone est haut et de côté, comme le selfie des promeneurs.
 - **Non vérifié** : temps d'image, tout test de rendu (`calin --paquet`, `regression`, `ab`), un iPhone.
+
+### T241, dernière passe après relecture (24 déc.)
+
+Les chiffres ci-dessus sont ceux de la première version ; ceux-ci les remplacent.
+
+- **Coups debout.** `people.entree` était un `Float32Array` : l'arrondi changeait tous les gestes debout. En 64 bits, empreinte des os égale à celle de `main` (gestes 0 à 22, trois profils, 60 et 120 Hz, avec et sans paquet). Témoin : `test/temoin-gestes.ts`.
+- **Sortie de la foule, téléphone en main.** Dans le jeu, paquet chargé, main droite à la première image du geste : câlin au bras levé 66,5 cm avant, 0 après ; câlin en lisant 48,8 puis 0 ; coup de poing 66,5 et 48,8 puis 0. Au plus sur le geste : 11,6, 10,4, 17,9 et 13,9 cm par image à 60 Hz. Sur `main`, sans téléphone : 58,2 et 11,7 à la première image, car la posture d'attente n'est pas reprise non plus. Une personne de la foule sans téléphone garde ce défaut.
+- **Bousculade.** Dans le jeu, 28 chocs sur deux lecteurs : 17,7° en une image au plus avant (6 chocs au-dessus de 5°), 1,7° après (aucun), 2° sur `main`. Il faut que le joueur recule : le saut vient quand la boucle d'attente s'interrompt puis reprend.
+- **Câlin.** Le premier réglage ouvrait l'étreinte (main à 18,5 cm de la colonne, coude 8,6 cm en dehors). Réglage retenu : 13,5 et 3,9 (`main` : 12,8 et 3,7) ; peau 4,4 cm au plus dessus et 4,1 dessous, 1,42 et 0,67 en moyenne (`main` : 5,7 des deux côtés, 2,67 et 1,46). Un réglage à 4,0 et 3,9 cm relevait le poignet du dessous du dos sur les images : écarté à l'œil. `etreinte.mjs` rejoué : seuls les deux contrôles de B513 tombent (genoux −30,0° et −32,3° ; mains 10,2 cm à 60 Hz).
+- **Téléphones.** 9 personnes au lieu de 15, dont 3 selfies, personne d'autre debout à moins de 2,5 m.
+- **Batte.** `regulier` retiré : 12,6 cm avec et sans.
+- **Coup de pied après un demi-tour.** 11,6 cm au plus à 60 Hz.
+- **Page.** 3 320 741 octets sur `main` (1758f71a), 3 325 091 après (4,4 Ko de plus).
+- **Texture d'os de la foule.** 280 lignes de plus au lieu de 320, environ 300 Ko.
+- **Objets par image.** Debout 2, marche 2, batte 2,1, étreinte à deux 8, concert avec 24 personnes complètes 146.
+- **Essais.** Chacune de ces mutations fait tomber un essai : jambes du coup de pied ralenties, `entree` en 32 bits, contact de la batte 15 % plus tard, `passe()` toujours faux, horloge propre du coup d'œil, limiteur retiré, tableau créé dans `tourner`, objet de pose par personne (concert et foule), `sortir` non appelé.
+- **Non vérifié** : temps d'image, tout test de rendu, un iPhone.
