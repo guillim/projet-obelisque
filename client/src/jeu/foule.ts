@@ -64,6 +64,8 @@ export function promoGo(): void {
     if ((promoCalm[k] > 1.5 && d < 0.3) || promoCalm[k] > 8) release(k);
   }
 }
+/** Gros corps qui ne dévient pas (éléphants de la nuit, elephants.ts) : ils écartent la foule comme les voitures, et les marcheurs les voient venir. */
+export const gros: Pusher[] = [];
 const pushPool: Pusher[] = Array.from({ length: 192 }, () => ({ x: 0, y: 0, r: 0 })), pushList: Pusher[] = [];
 const pushAt = (x: number, y: number, r: number) => { if (pushList.length >= pushPool.length || !nearCrowd(crowd, x, y, r)) return; const q = pushPool[pushList.length]; q.x = x; q.y = y; q.r = r; pushList.push(q); };
 const pushCar = (x: number, y: number, h: number, v: { fin?: boolean } = {}) => { if (!nearCrowd(crowd, x, y, CAR_OFF + CAR_R)) return; for (const o of [-ecartV(v), 0, ecartV(v)]) pushAt(x + Math.cos(h) * o, y + Math.sin(h) * o, rayonV(v)); };
@@ -108,6 +110,7 @@ export function stepConcert(): void {
   for (const r of remotes) { if (r.m === 1) pushCar(r.x, r.y, r.h); else if (r.fy + r.z < 1) pushAt(r.x, r.y, WALKER_R); }
   for (const c of cars) pushCar(c.s.x, c.s.y, c.s.h, c.s);
   for (const a of ai) pushCar(a.st.x, a.st.y, a.st.h);
+  for (const q of gros) pushAt(q.x, q.y, q.r);
   // Ma voiture lancée renverse qui elle touche (comme un promeneur : il sort de la foule et tombe), au plus autant que de places de réserve ;
   // les autres sont écartés. Chaque choc la freine un peu.
   if (mode === 'car') {

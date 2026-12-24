@@ -2,8 +2,9 @@
 // au retour. Les vrais modules jeu/noel.ts, jeu/elephants.ts et jeu/foule.ts, avec la vraie foule et les vrais pas ; page et rendu remplacés.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { knockPed, stepPeds } from '@shared/peds';
-import { specX, specY } from '@shared/concert';
+import { specX, specY, SPEC_R } from '@shared/concert';
 import { cerclesNoel, dansCouloir, horsCouloir, STAND, surParcours } from '@shared/noel';
+import { surPiste } from '@shared/playa';
 import { STATICS } from '@shared/world';
 import type { Factice } from './monde-factice';
 
@@ -25,14 +26,15 @@ vi.mock('../src/net', () => ({ net: { online: false, id: 1 } }));
 
 const M = await import('../src/jeu/monde') as unknown as Factice;
 const { entrerNoel, patiner, sortirNoel } = await import('../src/jeu/noel');
-const { nAbsents, promoGo, promote, stepConcert } = await import('../src/jeu/foule');
+const { ecarterFoule, nAbsents, promoGo, promote, stepConcert } = await import('../src/jeu/foule');
+const { elephantsEtat, placerElephants, stepElephants } = await import('../src/jeu/elephants');
 
 const SOLIDES = cerclesNoel().map(c => ({ kind: 'circle' as const, x: c.x, y: c.y, r: c.r, tag: 'noel' }));
 const vus = (f: (x: number, y: number) => boolean) => { const l: number[] = []; for (let i = 0; i < M.crowd.n; i++) if (!M.crowd.out[i] && f(specX(M.crowd, i), specY(M.crowd, i))) l.push(i); return l; };
 /** Un pas du jeu, dans l'ordre de jeu/pas.ts. */
 function pas(): void {
-  H.t += M.DT; M.avoid.length = 0; for (let i = 0; i < M.PED_N; i++) M.pedGo[i] = H.ordre?.(i) ?? null; promoGo(); patiner();
-  stepPeds(M.peds, M.avoid, M.DT, M.pedGo, M.world.props, M.PED_AMB, []); stepConcert();
+  H.t += M.DT; M.avoid.length = 0; placerElephants(); for (let i = 0; i < M.PED_N; i++) M.pedGo[i] = H.ordre?.(i) ?? null; promoGo(); patiner();
+  stepPeds(M.peds, M.avoid, M.DT, M.pedGo, M.world.props, M.PED_AMB, []); stepElephants(); stepConcert();
 }
 const noel = (on: boolean) => { if (on) { STATICS.push(...SOLIDES); H.noel = true; entrerNoel(); } else { sortirNoel(); H.noel = false; STATICS.splice(STATICS.length - SOLIDES.length, SOLIDES.length); } };
 beforeEach(() => { H.chutes.length = 0; H.t = 0; });
@@ -83,4 +85,25 @@ describe('retour à Paris', () => {
     for (let i = 0; i < M.PED_AMB; i++) { const v = i === 3 ? a : i === 7 ? b : avant[i]; expect([M.pedSt[i].x, M.pedSt[i].y]).toEqual(v); if (i !== 3 && i !== 7) expect(M.pedSt[i].vx).toBe(0); }
     M.minds[3].fr = 0; M.peds[7].down = 0;
   });
+});
+
+describe('éléphants de la nuit et foule', () => {
+  /** Plus grand enfoncement (m) d'une personne de la foule dans une bête. */
+  const dedans = () => { let m = -9; for (const e of elephantsEtat()) for (const s of [-1, 1]) { const x = e.x + Math.cos(e.h) * s * e.r, y = e.y + Math.sin(e.h) * s * e.r;   // rayon et écart sont égaux (playa.ts)
+    for (let i = 0; i < M.crowd.n; i++) if (!M.crowd.out[i]) m = Math.max(m, e.r + SPEC_R - Math.hypot(specX(M.crowd, i) - x, specY(M.crowd, i) - y)); } return m; };
+  it('la nuit venue, personne n\'a sa place ni son trajet sur leur piste ; au retour, tous reviennent', () => {
+    H.nuit = true; ecarterFoule(surPiste); expect(nAbsents()).toBeGreaterThan(5); expect(nAbsents()).toBeLessThan(20);
+    let pire = -9, sur = 0; for (let k = 0; k < 60 * 60; k++) { pas(); if (k % 6 === 0) { pire = Math.max(pire, dedans()); sur = Math.max(sur, vus(surPiste).length); } }
+    expect(sur).toBe(0); expect(pire).toBeLessThan(0.02);
+    ecarterFoule(null); H.nuit = false; expect(nAbsents()).toBe(0); pas(); expect(M.crowd.out.reduce((n, o) => n + o, 0)).toBe(M.promo.filter(i => i >= 0).length);
+  });
+  it('même règle que les promeneurs : qui se trouve devant sort de la foule et tombe ; toutes les places prises, il est écarté', () => {
+    H.nuit = true; H.t = 0; let pire = -9; for (let k = 0; k < 45 * 60; k++) { pas(); pire = Math.max(pire, dedans()); }   // sans les écarter : dix trajets ou places coupent la piste
+    expect(H.chutes.filter(k => k >= M.PED_AMB).length).toBeGreaterThan(0); expect(pire).toBeLessThan(0.05);
+    M.promo.fill(0); H.chutes.length = 0; pire = -9; const garde = M.peds.slice(M.PED_AMB).map(p => p.st);
+    garde.forEach(s => { s.x = M.PARK[0]; s.y = M.PARK[1]; });
+    for (let k = 0; k < 30 * 60; k++) { H.t += M.DT; M.avoid.length = 0; placerElephants(); stepElephants(); stepConcert(); pire = Math.max(pire, dedans()); }
+    M.promo.fill(-1); H.nuit = false; expect(pire).toBeLessThan(0.05);
+  });
+  it('le public du concert est hors de leur portée', () => { for (let i = 0; i < M.crowd.amb.n0; i++) for (const d of [0, 5, 10]) expect(surPiste(M.crowd.hx[i], M.crowd.hy[i] + d)).toBe(false); });
 });

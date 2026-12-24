@@ -11,7 +11,9 @@ import { heureNuit } from '../decor/nuit';
 import { barrit, petard, souffle, thud } from '../audio';
 import { net } from '../net';
 import { car as carCfg } from '../tuning';
-import { avoid, cars, DT, meBody, PED_N, peds, shown, walker, world } from './monde';
+import { avoid, cars, crowd, DT, meBody, PED_N, peds, shown, specPos, walker, world } from './monde';
+import { nearCrowd, SPEC_R } from '@shared/concert';
+import { gros, promote, specSkip } from './foule';
 import { knockKey } from './plaquage';
 import { K_ME } from './coups';
 import { driving, mode } from './voiture';
@@ -23,9 +25,9 @@ const lieu = { x: 0, y: 0, h: 0 }, pas = { u: 0, z: 0 }, FUITE = ELEPHANTS.map((
 let t = -1, avant = -1;
 /** Avant les promeneurs : place les bêtes et leur fait place (les gens s'écartent comme devant une voiture qui roule). */
 export function placerElephants(): void {
-  avant = t; t = heureNuit(); if (t < 0) return;
+  avant = t; t = heureNuit(); gros.length = 0; if (t < 0) return;
   for (let i = 0; i < ELEPHANTS.length; i++) { const b = ELEPHANTS[i], p = posElephant(b, t, lieu), c = Math.cos(p.h), s = Math.sin(p.h);
-    for (let k = 0; k < 2; k++) { const q = C[i * 2 + k], u = (k ? -1 : 1) * ELEPHANT_E * b.taille; q.x = p.x + c * u; q.y = p.y + s * u; q.r = ELEPHANT_R * b.taille; q.vx = c * ELEPHANT_V; q.vy = s * ELEPHANT_V; }
+    for (let k = 0; k < 2; k++) { const q = C[i * 2 + k], u = (k ? -1 : 1) * ELEPHANT_E * b.taille; q.x = p.x + c * u; q.y = p.y + s * u; q.r = ELEPHANT_R * b.taille; q.vx = c * ELEPHANT_V; q.vy = s * ELEPHANT_V; gros.push(q); }
     const f = FUITE[i]; f.x = p.x + c * 2; f.y = p.y + s * 2; avoid.push(f); }
 }
 /** Un corps et les quatre bêtes, même règle pour tous : écarté, et renversé s'il était debout sur leur route (à deux, le geste se rompt et les deux tombent). */
@@ -38,10 +40,23 @@ function bousculer(k: number, p: Ped): void {
     const f = k === K_ME ? 1 : 0.6 / (1 + (Math.hypot(q.x - walker.x, q.y - walker.y) / 12) ** 2); thud(f); if (k === K_ME) setShake(1);
   }
 }
+/** La foule (ambiance, public du concert) suit la règle des promeneurs : pris de face, on sort de la foule (foule.ts) et `bousculer` renverse ; frôlé,
+ *  ou toutes les places de réserve prises, on est écarté comme par une voiture (stepConcert). */
+function sortirDeLaFoule(): void {
+  for (const q of C) {
+    if (!nearCrowd(crowd, q.x, q.y, q.r)) continue;
+    const r = q.r + SPEC_R;
+    for (let i = 0; i < crowd.n; i++) {
+      const dx = specPos[i].x - q.x, dy = specPos[i].y - q.y; if (Math.abs(dx) >= r || Math.abs(dy) >= r || specSkip(i)) continue;
+      const d = Math.hypot(dx, dy); if (d < r && dx * q.vx + dy * q.vy > 0.3 * ELEPHANT_V * d && promote(i) < 0) return;
+    }
+  }
+}
 /** Après le joueur et les voitures : contacts, puis sons. */
 export function stepElephants(): void {
   if (t < 0) return;
   if (mode === 'foot' && !abri) bousculer(K_ME, meBody);
+  sortirDeLaFoule();
   for (let i = 0; i < PED_N; i++) if (shown(i)) bousculer(i, peds[i]);
   for (let i = 0; i < cars.length; i++) {
     if (i !== driving && net.online) continue;

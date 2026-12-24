@@ -21,6 +21,13 @@ export const ELEPHANT_R = 1.25, ELEPHANT_E = 1.25;
 /** `dans` : objet à remplir (appels faits à chaque pas ou image) ; sans lui, un objet neuf. */
 export const posElephant = (b: Elephant, t: number, dans?: { x: number; y: number; h: number }) => surTrace(TRACE, b.s0 + ELEPHANT_V * t, dans);
 
+const LIGNE = Array.from({ length: Math.ceil(PISTE_L) }, (_, k) => surTrace(TRACE, k * PISTE_L / Math.ceil(PISTE_L)));   // la piste, un point par mètre
+/** Quelqu'un debout en (x, y) serait sur le chemin des éléphants (le plus gros, plus un corps). */
+export function surPiste(x: number, y: number): boolean {
+  const r = ELEPHANT_R * 1.12 + 0.4; for (const p of LIGNE) if (Math.abs(p.x - x) < r && Math.abs(p.y - y) < r && det.hypot(p.x - x, p.y - y) < r) return true;
+  return false;
+}
+
 /** Foulée (m) à la taille 1 ; chaque pied est posé la moitié du temps et ne glisse pas. */
 export const FOULEE = 3.3;
 /** Phase d'appui de chaque pied (avant gauche, avant droit, arrière gauche, arrière droit) : l'ordre du pas de l'éléphant, gardé en course. */

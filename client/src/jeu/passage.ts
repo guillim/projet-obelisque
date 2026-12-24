@@ -8,6 +8,8 @@ import { ARRET, CABINE_DEMI, CABINES, devantPorte, ENGAGE, ETAPES, etapeA, GIVRE
 import { body, camera, DT, el, meBody, renderer, scene, walker, wPrev } from './monde';
 import { mode, ajouterUsageMonter, enEntree } from './voiture';
 import { setAbri, setVerrou } from './etat';
+import { surPiste } from '@shared/playa';
+import { ecarterFoule } from './foule';
 import { lulled } from './calins';
 import { busy } from './plaquage';
 import { vuePassage } from '../decor/cabines';
@@ -112,9 +114,9 @@ export function stepPassage(): boolean {
 /** Change de monde : le quitté rend ses lumières et ses solides avant que l'autre ne pose les siens. */
 export function changerMonde(m: Monde): void {
   if (monde === 'noel' && m !== 'noel') { sortirNoel(); basculerNoel(scene, renderer, false); }
-  if (monde === 'nuit' && m !== 'nuit') basculerNuit(scene, renderer, false);
+  if (monde === 'nuit' && m !== 'nuit') { ecarterFoule(null); basculerNuit(scene, renderer, false); }
   monde = m;
-  if (m === 'nuit') basculerNuit(scene, renderer, true); else if (m === 'noel') { basculerNoel(scene, renderer, true); entrerNoel(); }
+  if (m === 'nuit') { basculerNuit(scene, renderer, true); ecarterFoule(surPiste); } else if (m === 'noel') { basculerNoel(scene, renderer, true); entrerNoel(); }
 }
 function lerpCap(a: number, b: number, k: number): number { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; }
 
