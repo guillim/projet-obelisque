@@ -86,7 +86,7 @@ function open(): void {
   sock.binaryType = 'arraybuffer';
   const lit = lecteur();
   clearTimeout(essai); essai = window.setTimeout(() => couper(), DELAIS.essai);
-  sock.onopen = () => { clearTimeout(essai); recu = performance.now(); sock.send(JSON.stringify({ t: 'hello', ...hello!(), v: PROTO, ...(compacte && { c: 1, r: 1 }), ...(jeton && { jeton }) })); };
+  sock.onopen = () => { clearTimeout(essai); recu = performance.now(); sock.send(JSON.stringify({ t: 'hello', ...hello!(), v: PROTO, ...(compacte && { c: 1, r: 1, g: 1 }), ...(jeton && { jeton }) })); };
   sock.onmessage = e => {
     if (sock !== ws) return;
     recu = performance.now();
@@ -99,7 +99,9 @@ function open(): void {
       msg = { t: 's', ...s };
     }
     const at = performance.now();
-    switch (msg.t) {
+    // les gestes joints à un instantané (T211) suivent, traités comme les messages qu'ils remplacent
+    const file = [msg];
+    for (let n = 0; n < file.length; n++) switch ((msg = file[n]).t) {
       case 'welcome': {
         if ((msg.v ?? 0) !== PROTO) { refuser((msg.v ?? 0) > PROTO ? 'recharge' : 'ancien'); break; }
         const revenu = everConnected;
@@ -135,7 +137,7 @@ function open(): void {
       case 'prop': net.onProp(msg.i, msg.dx, msg.dy); break;
       case 'claimed': claimCb?.(msg.ok, msg.i); claimCb = null; break;
       case 's': {
-        const { periodes, partis, entiere } = msg as Lu, seen = new Set<number>();
+        const { periodes, partis, entiere, gestes } = msg as Lu, seen = new Set<number>();
         (msg.p as number[][]).forEach(([id, m, x, y, h, car, steer, tilt = 0, z = 0, fy = 0, bh = 0, cvx = 0, cvy = 0, cz = 0, cp = 0], k) => {
           if (id === net.id) return;
           seen.add(id);
@@ -149,6 +151,7 @@ function open(): void {
         else for (const id of buffers.keys()) if (!seen.has(id)) buffers.delete(id);
         net.aiS = msg.a ?? null; net.aiG = msg.g ?? null;
         (msg.c as number[][]).forEach(([x, y, h, owner, src = -1], i) => { net.carOwner[i] = owner; net.carPos[i] = [x, y, h]; net.carSrc[i] = src; });
+        if (gestes) file.push(...gestes);
         break;
       }
     }

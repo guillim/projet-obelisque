@@ -18,6 +18,7 @@ import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, 
 import { driving, mode } from './voiture';
 import { coteVu, vueChute } from '@shared/chute';
 import { ranger } from './rang-joueurs';
+import { oterNom, poserNom } from './etiquette';
 import { faceHug, freeSlots, hugged, hugSlot, lulled, PEDK, posing, remoteVisuals, type RemoteVisual } from './calins';
 import { actOf, acts, angry, K_ME, pedAct, pedActT } from './coups';
 import { duoCam, duoCamK, duoPose, keyOfRemote } from './plaquage';
@@ -106,28 +107,25 @@ function renderRemotes(dt: number): void {
   ranger(parDistance);
   for (const [id, rv] of remoteVisuals) {
     const info = net.roster.get(id);
-    if (!remotes.some(r => r.id === id) || (info && (info.name !== rv.name || info.color !== rv.color))) { scene.remove(rv.label); people.hide(rv.slot); freeSlots.push(rv.slot); remoteVisuals.delete(id); }
+    if (!remotes.some(r => r.id === id) || (info && (info.name !== rv.name || info.color !== rv.color))) { oterNom(rv, scene); people.hide(rv.slot); freeSlots.push(rv.slot); remoteVisuals.delete(id); }
   }
   for (const r of remotes) {
     let rv = remoteVisuals.get(r.id);
     if (!rv) {
       const info = net.roster.get(r.id); if (!info || !freeSlots.length) continue;
-      rv = { slot: freeSlots.pop()!, label: buildLabel(info.name), x: r.x, y: r.y, phase: 0, name: info.name, color: info.color, chute: vueChute(), d: 1e9, loin: true, nom: false };
-      people.look(rv.slot, info.pf, info.color, GENRE_JOUEUR); scene.add(rv.label); remoteVisuals.set(r.id, rv);
+      rv = { slot: freeSlots.pop()!, label: null, x: r.x, y: r.y, phase: 0, name: info.name, color: info.color, chute: vueChute(), d: 1e9, loin: true, nom: false };
+      people.look(rv.slot, info.pf, info.color, GENRE_JOUEUR); remoteVisuals.set(r.id, rv);
     }
     const onFoot = r.m === 0;
     if (onFoot) {
       const speed = dt > 0 ? Math.min(9, hypot(r.x - rv.x, r.y - rv.y) / dt) : 0;
       rv.phase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
       const ac = acts.get(r.id), an = ac ? actOf(ac[0], ac[1]) : null; if (ac && !an) acts.delete(r.id);
-      // T184 : un joueur dans un geste (le sien ou celui qu'il reçoit), un câlin ou bercé garde le détail quel que soit son rang
-      const pris = an !== null || (posing.get(r.id) ?? 0) > nowMs || (hugged.get(r.id) ?? 0) > nowMs;
       const reel = an !== null && reeling(an.act);                             // repoussé par un coup : petits pas en arrière
-      people.pose(rv.slot, poseEmote(r.id, rv.slot, poseBatte(r.id, duoPose(keyOfRemote(r.id), { loin: rv.loin && !pris, sobre: true, cle: r.id, heure: concertClock(), x: r.x, y: r.y, h: faceHug(r.id, r.h, r.x, r.y), phase: rv.phase, speed: r.tilt > 0 || (r.bh === 1 && r.fy > 0.05) ? 0 : reel ? Math.min(speed, 1.7) : speed, lift: r.z + r.fy, grimpe: vueDe(grimpeDistante(r.id)), hang: r.bh, tilt: r.tilt, avant: coteVu(rv.chute, r.x, r.y, r.h, r.tilt, nowMs / 1000) === 1, hug: (posing.get(r.id) ?? 0) > nowMs, avec: hugSlot(r.id), lull: (hugged.get(r.id) ?? 0) > nowMs, act: an?.act, actT: an?.actT }))), nowMs / 1000);
+      people.pose(rv.slot, poseEmote(r.id, rv.slot, poseBatte(r.id, duoPose(keyOfRemote(r.id), { loin: rv.loin, sobre: true, cle: r.id, heure: concertClock(), x: r.x, y: r.y, h: faceHug(r.id, r.h, r.x, r.y), phase: rv.phase, speed: r.tilt > 0 || (r.bh === 1 && r.fy > 0.05) ? 0 : reel ? Math.min(speed, 1.7) : speed, lift: r.z + r.fy, grimpe: vueDe(grimpeDistante(r.id)), hang: r.bh, tilt: r.tilt, avant: coteVu(rv.chute, r.x, r.y, r.h, r.tilt, nowMs / 1000) === 1, hug: (posing.get(r.id) ?? 0) > nowMs, avec: hugSlot(r.id), lull: (hugged.get(r.id) ?? 0) > nowMs, act: an?.act, actT: an?.actT }))), nowMs / 1000);
     } else people.hide(rv.slot);
     rv.x = r.x; rv.y = r.y;
-    rv.label.visible = rv.nom;
-    rv.label.position.set(r.x, onFoot ? 2.25 + r.fy : 2.1, -r.y);
+    poserNom(rv, scene, buildLabel, r.x, onFoot ? 2.25 + r.fy : 2.1, -r.y);
   }
 }
 

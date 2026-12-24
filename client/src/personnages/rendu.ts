@@ -397,7 +397,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       couvert[i] = q.act !== undefined || cx.fall > 0 ? 1 : 0;
       if (fondu && fondu.i === i) { autreCorps(i, fondu.e, R, cx.C); fondu.pret = true; if (fondu.t0 < 0) fondu.t0 = cx.t; }
       if (dw > 0) { v.copy(P[B.pelvis]).applyMatrix4(Rm); px[i] = v.x; pz[i] = v.z; } couche[i] = Math.min(1, Math.max(0, dw));   // l'ombre au sol et le niveau de détail suivent le bassin (la racine est fixe, le corps s'en éloigne)
-      gy[i] = g0; lf[i] = q.lift ?? 0; prio[i] = q.near || q.hug || q.lull || (q.hang ?? 0) > 0 || q.act !== undefined ? 1 : 0; crowd[i] = q.loin ? 2 : q.crowd ? 1 : 0;
+      gy[i] = g0; lf[i] = q.lift ?? 0; prio[i] = q.near || q.hug || q.lull || (q.hang ?? 0) > 0 || q.act !== undefined ? 1 : 0; // Pose.loin cède devant un geste, subi ou fait (prise à deux comprise), un câlin ou un bercement : détail quel que soit le rang
+      crowd[i] = q.loin && q.act === undefined && !q.hug && !q.lull ? 2 : q.crowd ? 1 : 0;
     } },
   ];
   // La pose qu'on vient de calculer, reportée sur le corps qui arrive (mêmes rotations, ses os, le pied le plus bas à la même

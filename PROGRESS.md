@@ -4502,3 +4502,12 @@ Branche `t195-zones-corrections`. Les sept constats de la revue à contexte neuf
 - Fermeture (avant fusion) : voiture laissée en y = 300, joueur en (3, -70) : 32 s plus tard zone ouverte et voiture en y = 300 ; voiture remise à sa place : zone libérée 20,2 s après, solides et géométries comme avant (356, 209).
 - Non remesuré : de l'approche à l'ouverture (partie `charge`). Non lancés : `regression`, `multi`, suite complète. Témoin non rejoué : l'essai du relais contre le serveur d'avant T195.
 - Planches (hors dépôt, dossier de la session) : `planches/T195/temple-avant-apres-axe.jpg`, `porte-signe-sans-circulation.jpg`, journaux `sonde-zones-apres-fusion.log`, `sonde-zones-fermeture.log`.
+
+## T211 — place pleine : corrections après la relecture de T180 et T184 (24 déc., branche `t211-place-pleine`)
+
+- **Gestes des autres.** `relayer` (`server/index.ts`) : JSON tout de suite aux concernés, sinon au bout de la trame 2 (`geste`, `avecGestes`, `shared/instantane.ts`, page `g: 1`), rien au-delà de la plus longue période sauf câlin et plaquage de promeneur. Chiffres avant et après, et ce qui reste à 1,32 : `docs/domaines/reseau.md`. Premier essai avec longueur par geste : 1,33 sur des gestes dans le vide ; l'octet type + nombre de champs et les zéros de fin non écrits l'ont ramené à environ 1,2 (1,15 à la mesure finale).
+- **Plafond.** `LIMITE_JOUEURS` borné à `MAX_PLAYERS` au démarrage, boucle des numéros bornée.
+- **Plaquage et détail.** Reproduit au banc de pose : `Pose.loin` l'emportait sur `act` (`duoPose` ne touche que la pose, pas `acts`). La règle est maintenant dans le rendu ; `pris` de `jeu/rendu.ts` retiré (conflit probable et simple avec `t201-controles` sur ces lignes : garder `loin: rv.loin`).
+- **Étiquettes** (`jeu/etiquette.ts`), **`duoTo`** vidé au tour qui suit la fin de la prise, test `=== 100` retiré.
+- **Départs en pleine prise** (auteur, cible) et conducteur muet : comportements d'avant corrects, maintenant couverts. La séquence continue sur les téléphones jusqu'à sa fin (bornée), le serveur ne la coupe pas.
+- **Contrôle que les tests échouent** : avec `server/index.ts`, `garde.ts`, `diffusion.ts` et `personnages/rendu.ts` d'avant, 5 des 16 tests de `gestes` et `charge` échouent (les trois cas de départ passent : couverture, pas correction).
