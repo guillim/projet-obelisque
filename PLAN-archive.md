@@ -338,6 +338,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 | D15 | Repo pushed to GitHub, `CLAUDE.md` and this plan written | 16 Dec | — |
 
 ## Backlog clos
+| B326 | Settled by T171 (24 Dec): lying face down the body relaxes on the ground, computed on the drawn body (`personnages/ventre.ts`), mirrored for one person in two; the legs stay the clip's (B402) |
+| B332 | Settled by T171 (24 Dec): a body on its back joins the simulated heading at 10 rad/s while falling (`personnages/chute.ts`, step `CAP`); head within 1.7 cm of the capsule's axis on the bench |
 
 - B166 (T120, 23 déc.) : (done in T120) Crowd bodies (T78): trousers a third darker than as a full person; h3's T-shirt stays dark under a tinted jacket
 - B196 (T120, 23 déc.) : (done in T120) Crowd walkers (ambient 200): all share one step length whatever the body, seen on pack bodies near the camera (T83)

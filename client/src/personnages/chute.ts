@@ -4,6 +4,7 @@
 // ventre et se relève de là (clips « chute_av » et « releve_av », écrits dans tools/anim/chute.py) ; mêmes instants, même emprise au sol.
 // La simulation lui garde le dos au choc, le cap dans le sens de la projection : le corps dessiné, qui tient d'abord le cap qu'il avait,
 // le rejoint à TOUR rad/s au plus (60° au plus à la première chute ; plus si un second choc le projette ailleurs). Aucun pivot au relevé.
+// T171 (B332) : la chute sur le dos rejoint de même le cap de la simulation (choc de côté : jusqu'à 120°), le corps repose dans son emprise.
 // T171 (B326) : à plat ventre le corps se relâche (ventre.ts : poitrine et tête au sol, bras étalés, coudes et mains à terre), et une
 // personne sur deux tombe en miroir ; au relevé les mains reviennent où elles ont amorti pendant ATTENTE, puis le clip pousse dessus.
 import { CLIPS, miroir, sstep } from './squelette';
@@ -77,10 +78,12 @@ export const chute: FabriqueCouche = k => {
       // il rejoint le cap de la simulation à mesure qu'il se redresse
       { ordre: ORDRE.CAP, run(c) {
         const { i, sol } = c;
-        if (sol === 0) fallH[i] = c.rh;
+        // T171 (B332) : sur le dos aussi. Un choc de côté tourne la simulation face au choc ; le corps dessiné gardait le cap d'avant et
+        // reposait à 70 à 84 cm de son emprise simulée. Il le rejoint en tombant, à TOUR rad/s au plus ; au relevé il garde ce cap (T5).
+        if (sol === 0 || c.fresh) fallH[i] = c.rh;
         else {
-          if (av[i]) { const pas = TOUR * c.dt; fallH[i] += Math.max(-pas, Math.min(pas, court(c.rh - fallH[i]))); }
-          c.rh += court(fallH[i] - c.rh) * (av[i] && fallen[i] === 1 ? 1 : sol);
+          if (av[i] || fallen[i] === 1) { const pas = TOUR * c.dt; fallH[i] += Math.max(-pas, Math.min(pas, court(c.rh - fallH[i]))); }
+          c.rh += court(fallH[i] - c.rh) * (fallen[i] === 1 ? 1 : sol);
         }
         der[i] = c.rh;
       } },

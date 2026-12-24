@@ -141,7 +141,7 @@ describe('autre téléphone : le côté retrouvé de la position, du cap et de t
 // ---------- pose ----------
 /** Vitesse du cap dessiné (rad/s, comptée à l'image nominale) : TOUR de chute.ts, 10 rad/s, sur l'image la plus longue (horloge décalée de 2 ms). */
 const CAP_MAX = (hz: number) => 10 * (1 + 0.002 * hz) * 1.01;
-const HAND = [9, 13], KNEE = [15, 19], FOOT = [16, 20], HEAD = 5, CAP = 66;
+const HAND = [9, 13], KNEE = [15, 19], FOOT = [16, 20], HEAD = 5, CAP = 66, COTE_MAX = 0.08;
 type Mes = {
   face: number; mains: number; pieds: number; bas: Record<string, number>; tete: number[]; bassin: number[]; pied: number[]; genouG: number; piedD: number; mainsSol: number;
   debout: number; hTete: number; cap: number; monde: number; capPas: number; axe: number[]; trace: { ts: number; ecart: number; mains: number[]; relief: number; tilt: number }[];
@@ -265,6 +265,16 @@ describe('pose : chute en avant, à plat ventre, relevé', () => {
       }
     }
   };
+  it('choc de côté, chute sur le dos (T171, B332) : le corps dessiné rejoint le cap de la simulation à 10 rad/s au plus et repose dans la capsule', () => {
+    for (const pf of [0, 3, 7]) for (const hz of [120, 60]) for (const d of [1.2, 1.6, -1.6, 2.2, -2.7]) {
+      const m = joue(pf % 8, pf, hz, d), c = `profil ${pf}, ${hz} Hz, choc à ${d} rad du cap`;
+      note('côté cap (rad/s)', m.capPas); note('côté tête à côté', m.axe[1]); note('côté tête à côté min', m.axe[1], -1); note('côté bassin à côté', m.axe[3]); note('côté pieds à côté', m.axe[5]); note('côté tête axe', m.axe[0], -1); note('côté pieds axe', m.axe[4]); note('côté cap fin', m.cap);
+      ex(m.face, c).toBeGreaterThan(0.9); ex(m.capPas, c + ' cap par image').toBeLessThan(CAP_MAX(hz)); ex(m.cap, c + ' cap').toBeLessThan(0.02);
+      ex(m.axe[1], c + ' tête à côté').toBeLessThan(COTE_MAX); ex(m.axe[3], c + ' bassin à côté').toBeLessThan(COTE_MAX); ex(m.axe[5], c + ' pieds à côté').toBeLessThan(COTE_MAX);
+      ex(m.axe[0], c + ' tête').toBeGreaterThan(0.55); ex(-m.axe[4], c + ' pieds').toBeGreaterThan(0.5);
+    }
+    if (MESURE) console.log('B332 ' + JSON.stringify(pire));
+  });
   it('sur les dix profils', () => tous([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 'profil'), 120000);
   it('geste et pas repris à tilt 0,3 après une chute en avant : alignés sur la simulation', () => {
     for (const pf of [0, 4, 7]) for (const hz of [120, 60]) for (const d of [0, 0.9]) {
