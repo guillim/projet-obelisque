@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { arbres } from '../src/decor/arbres';
 import { ECRAN, LISTES } from '../src/decor/arbres-loin';
 import type { Decor } from '../src/decor/contexte';
-import { CARTE_LOIN, GIVRE, givreImage } from '../src/decor/feuillage';
+import { GIVRE, givreImage } from '../src/decor/feuillage';
 
 // toile 2D factice : les textures des feuilles se peignent sans navigateur, rien n'est dessiné
 const image = (w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) });
@@ -61,16 +61,12 @@ describe('T231 : le givre des arbres, des couronnes pleines aux images', () => {
     // il reste de l'ombre dans la couronne : plus blanc en haut qu'au pied, écran plus clair que de jour mais sous l'image
     expect(GIVRE.image.bas).toBeGreaterThan(0.4); expect(GIVRE.image.bas).toBeLessThan(0.8); expect(ECRAN.ombre * GIVRE.image.ecran).toBeLessThan(0.7); expect(GIVRE.image.ecran).toBeGreaterThan(1);
   });
-  it('le cœur plein est à plat derrière son image quand elle a fini de pousser : pas de cristal blanc devant elle', () => {
-    const v = source('t36-couronnes').vertexShader, { neige, nu } = blocs(v), img = source('t141-cartes'), ecran = source('t212-ecrans');
-    // une instruction, pas un commentaire : la ligne commence par le déplacement
-    const ligne = neige.split('\n').map(l => l.trim()).find(l => l.startsWith('hw.xz -= hfa * ( ( dot( hw.xz - hc.xz, hfa ) +'));
-    expect(ligne).toContain(`+ ${f(GIVRE.aplat.recul)} ) * smoothstep( ${f(GIVRE.aplat.de)}, ${f(GIVRE.aplat.a)}, hdj ) * hpe );`);
-    // entre l'image et son écran, pendant que l'image pousse, et fini quand le retrait du cœur commence ; vu de haut le cœur revient (hpe)
-    expect(GIVRE.aplat.recul).toBeGreaterThan(+img.defines.RECUL + 0.1); expect(GIVRE.aplat.recul).toBeLessThan(+ecran.defines.RECUL - 0.1);
-    expect(GIVRE.aplat.de).toBeGreaterThanOrEqual(CARTE_LOIN.pousse[0]); expect(GIVRE.aplat.a).toBeLessThanOrEqual(CARTE_LOIN.retrait[0]); expect(GIVRE.aplat.a - GIVRE.aplat.de).toBeGreaterThanOrEqual(2);
-    // les cartes de feuilles proches ne s'aplatissent pas ; de jour et de nuit, rien de tout cela n'est dans le shader
-    expect(source('t80-cartes').vertexShader).not.toContain('hfa'); expect(nu).not.toContain('hfa'); expect(blocs(img.vertexShader).nu).not.toMatch(/GIVRE|hcl = 1\.0/);
+  it('T233 : plus de cœur plein devant l\'image, dans aucun monde : il ne revient que par la pente du regard', () => {
+    const v = source('t36-couronnes').vertexShader, img = source('t141-cartes');
+    expect(v).toContain('hre = hpe; hto = 1.0 - hpe;'); expect(v).not.toContain('hfa'); expect(v).not.toContain('uCarte'); expect(img.vertexShader).not.toContain('uCarte');
+    // les cartes de feuilles suivent le cœur (une instruction, pas un commentaire)
+    expect(source('t80-cartes').vertexShader.split('\n').map(l => l.trim()).some(l => l.startsWith('hw += hd * ( hto * ( 1.0 - hf )'))).toBe(true);
+    expect(blocs(img.vertexShader).nu).not.toMatch(/GIVRE|hcl = 1\.0/);
   });
 });
 
