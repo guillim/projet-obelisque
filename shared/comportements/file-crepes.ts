@@ -3,7 +3,9 @@
 import * as det from '../maths';
 import type { Ped, PedGo } from '../peds';
 import { sightBlocked } from '../walker';
-import { barreLaNuit } from './groupe';
+import { type Prop } from '../world';
+import { barreLaNuit, suitMeneur } from './groupe';
+import { marcheLibre } from './voie';
 import { COUNTER, inTruck, sortieCamion, TRUCK as T, VENDOR, VENDOR_AREA } from '../camion';
 
 export const Q_MAX = 4, Q_MIN = 3, Q_WALK = 4;         // la file : au plus quatre qui attendent (coût d’image, revue T26), quatre en chemin ; on en attire tant
@@ -16,10 +18,11 @@ export const HOLD_T = 90;                              // s avec la crêpe à la
 export const REJOIN_CD = 90;                           // s avant de revenir faire la queue
 export const ATTRACT_R = 80;                           // m : distance d'où un promeneur peut être attiré
 export const ATTRACT_DT = 2;                           // s entre deux tentatives d'attirer quelqu'un
+export const GENS_MAX = 8;                             // personnes à la file, avec les suiveurs de leurs meneurs (coût d'image, T242) : au-delà, on n'appelle plus de groupe
 export const P_ATTRACT = 0.3;                          // chance d'attirer quelqu'un quand trois personnes attendent déjà au comptoir
 // en chemin vers la file sans se rapprocher du comptoir de GAIN m depuis BUTE s (pris contre une voiture, une enceinte, une barrière) : il renonce (T202)
 export const BUTE = 8;
-const GAIN = 0.5;
+const GAIN = 0.5, COTE_T = 1.5, COTE_MAX = 3;           // s arrêté avant un pas de côté ; s de pas de côté en tout sur le trajet : une encoignure ne s'en contourne pas
 const ARRIVE = 0.6, DROP = 3, ME_LEAVE = 2.5, ME_JOIN = 1.0, ME_AWAY_T = 1.5;
 // Vendeur absent (renversé, titubant, engourdi, occupé ou sorti du camion) : personne n'est servi, la file attend ; chacun a sa
 // patience (PAT_MIN à PAT_MAX s d'attente sans service) avant de renoncer. Sorti : il revient à pied par la porte arrière ;
@@ -65,6 +68,18 @@ function arrive(q: Crepes, k: number, idx: number): boolean {
   if (lv - q.clock > STAY_MAX || arrivedCount(q) >= Q_MAX) { drop(q, k, k === q.n ? 5 : REJOIN_CD / 3); return false; }
   q.line.splice(idx, 1); q.line.splice(arrivedCount(q), 0, k); q.arr[k] = q.clock; q.leave[k] = lv;
   q.idle[k] = 0; q.pat[k] = PAT_MIN + rnd(q) * (PAT_MAX - PAT_MIN); return true;
+}
+/** Combien marchent avec le promeneur k (0 pour quelqu'un de seul, ou moi). */
+function suiveurs(peds: readonly Ped[], k: number): number { let n = 0; for (let j = k + 1; j < peds.length && j <= k + 2; j++) if (peds[j].lead === k) n++; return n; }
+const CROISE = 6;                                      // s où l'un peut encore attendre quand l'autre arrive
+/** k, dans la file, aura-t-il sa crêpe avant que le promeneur i, appelé maintenant, n'arrive au comptoir, à CROISE s près ? (au plus tôt : tout droit) */
+export function serviAvant(q: Crepes, peds: readonly Ped[], k: number, i: number): boolean {
+  const p = peds[i]; return q.open && q.arr[k] >= 0 && q.leave[k] < q.clock + det.hypot(p.st.x - COUNTER.x, p.st.y - COUNTER.y) / p.speed + CROISE;
+}
+/** i et ses suiveurs, chacun d'où il est, arrivent-ils à la place w ? (un suiveur pris derrière une balustrade y restait REJOIN_CD s sans son meneur) */
+function arriventTous(peds: readonly Ped[], i: number, w: { x: number; y: number }, props?: Prop[]): boolean {
+  for (let j = i; j <= i + 2 && j < peds.length; j++) if ((j === i || peds[j].lead === i) && !marcheLibre(peds[j].st.x, peds[j].st.y, w.x, w.y, props, null, detour)) return false;
+  return true;
 }
 // Contourner le camion : les promeneurs marchent droit vers leur but ; si le trajet traverse le camion (marge 0,7 m), ils passent
 // d'abord par le coin du bon côté, à l'extrémité la plus courte. Renvoie true et le point de passage dans `out`.
@@ -125,7 +140,7 @@ export function seedCrepes(q: Crepes, peds: Ped[], shown = peds.length): void {
 // La fonction remplit go pour ceux de la file. shown : promeneurs affichés (les autres ne font pas la queue).
 // me : moi à pied et debout (null sinon). taken(i) : promeneur pris ailleurs (ami qui suit quelqu'un, T22) : ni attiré, ni gardé
 // dans la file. Renvoie true quand on vient de me servir une crêpe.
-export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | null)[], me: { x: number; y: number; vx: number; vy: number } | null, dt: number, taken?: (i: number) => boolean): boolean {
+export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | null)[], me: { x: number; y: number; vx: number; vy: number } | null, dt: number, taken?: (i: number) => boolean, props?: Prop[]): boolean {
   q.clock += dt; const ME = q.n; let mine = false;
   for (let k = 0; k <= q.n; k++) { if (q.cd[k] > 0) q.cd[k] = Math.max(0, q.cd[k] - dt); if (q.hold[k] > 0) q.hold[k] = Math.max(0, q.hold[k] - dt); }
   for (let i = 0; i < q.n; i++) if (peds[i].down > 0) q.hold[i] = 0;              // renversé : la crêpe tombe
@@ -198,11 +213,14 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
     if (q.arr[k] < 0 && detour(s.x, s.y, S.x, S.y, W2, attend)) vers(g, s, W2, p.speed);
     else if (d > 0.2) { g.dx = dx / d; g.dy = dy / d; g.speed = q.arr[k] >= 0 ? Math.min(0.9, 0.4 + d) : p.speed; }
     else { g.dx = g.dy = 0; g.speed = 0; }
+    // en chemin et arrêté net (un mât abordé pile en face, dont le détour du camion change de côté) : un pas de côté, toujours le même (T242)
+    if (q.arr[k] < 0) pasDeCote(q, k, g, dt);
     go[k] = g;
     if (q.arr[k] >= 0 && d < ARRIVE && det.hypot(s.vx, s.vy) < 0.4) {               // à sa place : tourné vers le camion
       let a = det.atan2(COUNTER.y - s.y, T.x - s.x) - s.h; a = det.atan2(det.sin(a), det.cos(a)); s.h += a * Math.min(1, 5 * dt);
     }
   }
+  accompagne(q, peds, Math.min(shown, q.n), go, dt);
   // Les autres promeneurs proches contournent le camion ; un suiveur s'y trouvant en sort aussi, même avec un reste de pause : rien ne la
   // décompte chez un suiveur, il restait dans le passage de son meneur pour de bon (B493)
   for (let i = 0; i < Math.min(shown, q.n); i++) {
@@ -215,8 +233,11 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
       else { g.dx = g.dy = g.speed = 0; let a = det.atan2(T.y1 - s.y, DOOR_X - s.x) - s.h; a = det.atan2(det.sin(a), det.cos(a)); s.h += a * Math.min(1, 5 * dt); }
       go[i] = g; continue;
     }
-    if (i === VENDOR || go[i] || (p.lead >= 0 && !inTruck(s.x, s.y)) || !calmPed(p) || (p.wait > 0 && p.lead < 0) || Math.abs(s.x - T.x) > 12 || Math.abs(s.y - T.y) > 12) continue;
-    if (!detour(s.x, s.y, p.tx, p.ty, W2, attend)) continue;
+    if (i === VENDOR || go[i] || Math.abs(s.x - T.x) > 12 || Math.abs(s.y - T.y) > 12 || !calmPed(p) || (p.wait > 0 && p.lead < 0)) continue;
+    // un suiveur que le camion sépare de son meneur en fait le tour aussi (T242)
+    const L = p.lead >= 0 && !inTruck(s.x, s.y) ? peds[p.lead].st : null;
+    if (L && det.hypot(L.x - s.x, L.y - s.y) < 1.5) continue;
+    if (!detour(s.x, s.y, L ? L.x : p.tx, L ? L.y : p.ty, W2, attend)) continue;
     vers(q.gos[i], s, W2, p.speed); go[i] = q.gos[i]; if (!attend) laissePasser(peds, Math.min(shown, q.n), i, q.gos[i]);
   }
   jeGene(q, peds, shown, go, me, attend, dt);
@@ -232,23 +253,49 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
     const n = q.line.length, a = arrivedCount(q);
     if (a < Q_MAX && n - a < Q_WALK && (n <= Q_MIN + 1 || rnd(q) < P_ATTRACT)) {
       let best = -1, bd = ATTRACT_R;
+      let gens = 0; for (let j = 0; j < n; j++) gens += 1 + suiveurs(peds, q.line[j]);
       const off = rnd(q) * 12;                                                       // un peu de hasard dans le choix
       for (let i = 0; i < Math.min(shown, q.n); i++) {
         const p = peds[i], s = p.st;
         if (i === VENDOR || p.lead >= 0 || go[i] || taken?.(i) || q.cd[i] > 0 || q.line.indexOf(i) >= 0 || !calmPed(p) || p.wait > 0 || p.amp < 0.4) continue;
+        if (p.grp === i && gens + 1 + suiveurs(peds, i) > GENS_MAX) continue;
         if (me && det.hypot(me.x - s.x, me.y - s.y) < 4) continue;
         const d = det.hypot(s.x - COUNTER.x, s.y - COUNTER.y), score = d + ((i * 7 + off * 13) % 12);
-        // la nuit, personne dont le chemin est barré par le cube ou une pièce du festival (T202)
-        if (d < ATTRACT_R && score < bd && !barreLaNuit(s.x, s.y, COUNTER.x, COUNTER.y)) { bd = score; best = i; }
+        // la nuit, personne dont le chemin est barré par le cube ou une pièce du festival (T202) ; ni qui resterait contre une balustrade (T242)
+        if (d < ATTRACT_R && score < bd && !barreLaNuit(s.x, s.y, COUNTER.x, COUNTER.y) && arriventTous(peds, i, slot(n, S), props)) { bd = score; best = i; }
       }
       if (best >= 0) {
         const p = peds[best], d = det.hypot(p.st.x - COUNTER.x, p.st.y - COUNTER.y), eta = q.clock + d / p.speed + 2;
         const walkers = q.line.length - arrivedCount(q), lv = Math.max(eta + STAY_MIN, tailLeave(q) + SERVE_GAP * (walkers + 1));
-        if (lv - eta <= STAY_MAX - 8) { q.line.push(best); q.arr[best] = -1; q.pres[best] = Infinity; q.bute[best] = 0; }
+        if (lv - eta <= STAY_MAX - 8) { q.line.push(best); q.arr[best] = -1; q.pres[best] = Infinity; q.bute[best] = q.idle[best] = 0; }
       }
     }
   }
   return mine;
+}
+
+/** Arrêté en chemin depuis COTE_T s, il part de côté (70° à gauche), COTE_MAX s en tout (`idle` ne compte l'attente qu'une fois arrivé). */
+function pasDeCote(q: Crepes, k: number, g: PedGo, dt: number): void {
+  if (q.bute[k] <= COTE_T || q.idle[k] > COTE_MAX) return;
+  q.idle[k] += dt; const x = g.dx; g.dx = 0.34 * x - 0.94 * g.dy; g.dy = 0.34 * g.dy + 0.94 * x;
+}
+// B457 (T242) : le meneur d'un petit groupe appelé à la file y emmène les siens. Avant, la zone de promenade les retenait et ils l'attendaient
+// au bord, une minute ou deux. Ils marchent à leur place à côté de lui, puis se tiennent là, tournés vers le comptoir ; quand il s'en va, leur
+// promenade ordinaire les ramène avec lui. Resté en arrière sans s'en rapprocher depuis BUTE s, l'un d'eux n'accompagne plus de REJOIN_CD s.
+function accompagne(q: Crepes, peds: Ped[], n: number, go: (PedGo | null)[], dt: number): void {
+  for (let i = 0; i < n; i++) {
+    const p = peds[i]; if (p.lead < 0) continue;
+    const L = peds[p.lead], j = q.line.indexOf(p.lead);
+    if (j < 0 || go[i] || q.cd[i] > 0 || !calmPed(p) || inTruck(p.st.x, p.st.y)) { q.pres[i] = Infinity; q.bute[i] = q.idle[i] = 0; continue; }
+    const s = p.st, d = det.hypot(L.st.x - s.x, L.st.y - s.y);
+    if (d < 2 || d < q.pres[i] - GAIN) { q.pres[i] = d; q.bute[i] = 0; } else if ((q.bute[i] += dt) >= BUTE) { q.cd[i] = REJOIN_CD; continue; }
+    const f = suitMeneur(peds, p, p.speed), g = q.gos[i];
+    g.dx = f.dx; g.dy = f.dy; g.speed = f.dx || f.dy ? f.speed : 0;
+    if (d > 1.5 && detour(s.x, s.y, L.st.x, L.st.y, W2)) vers(g, s, W2, Math.max(p.speed, g.speed));   // le camion entre eux
+    pasDeCote(q, i, g, dt);
+    if (q.arr[p.lead] >= 0 && g.speed === 0) { let a = det.atan2(COUNTER.y - s.y, T.x - s.x) - s.h; a = det.atan2(det.sin(a), det.cos(a)); s.h += a * Math.min(1, 5 * dt); }
+    go[i] = g;
+  }
 }
 
 // B493 : je me tiens dans le passage de qui veut sortir du camion. Il patiente POUSSE_T s contre moi, puis me pousse vers la sortie
