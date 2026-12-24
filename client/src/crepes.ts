@@ -7,10 +7,11 @@ import * as THREE from 'three';
 import { serviceTendu, TRUCK, VENDOR, type Crepes } from '@shared/crepes';
 import { groundAt } from '@shared/world';
 import type { People } from './people';
+import { makeMorsures } from './personnages/crepe';
 import { mparts, MAT, vcMetal, type MP } from './ornements';
 
 const T = TRUCK, NAVY = 0x1f3557, CREAM = 0xeee6d4, RED = 0xb8322c, INOX = 0xb9bcbf, TYRE = 0x1b1b1d, GLASS = 0x23313b, WARM = 0xffd49a;
-const MAX_CREPES = 12, N_STEAM = 6, MAX_PHONES = 12;
+const MAX_CREPES = 12, N_STEAM = 6, MAX_PHONES = 12, MAX_PERSONNES = 512;
 
 // Boîte en coordonnées de la simulation : x0..x1, y0..y1 au sol, z0..z1 en hauteur (rendu en (x, z, -y)).
 const bx = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
@@ -169,8 +170,10 @@ export function buildCrepes(scene: THREE.Scene): CrepeView {
 
   const H = new THREE.Vector3(), R = new THREE.Vector3(), U = new THREE.Vector3(), C0 = new THREE.Vector3(), C1 = new THREE.Vector3();
   // Crêpe en cornet : pointe en bas dans la main, papier rayé sur la moitié basse, crêpe dorée au-dessus (6 côtés)
-  const crepe = (h: THREE.Vector3, k: number) => {
-    const s6 = 6, r0 = 0.03, r1 = 0.042, tip = h.y - 0.07, mid = h.y + 0.035, top = h.y + 0.15, lean = 0.02 * Math.sin(k);
+  // vis : 0 escamotée pendant un coup de poing → 1 ; reste : ce que les bouchées ont laissé de la garniture (B313)
+  const morsures = makeMorsures(MAX_PERSONNES);
+  const crepe = (h: THREE.Vector3, k: number, vis: number, reste: number) => {
+    const s6 = 6, r0 = 0.03 * vis, r1 = r0 + 0.012 * vis * reste, tip = h.y - 0.07 * vis, mid = h.y + 0.035 * vis, top = mid + 0.115 * vis * reste, lean = 0.02 * vis * Math.sin(k);
     const ring = (rad: number, y: number, a: number, o: THREE.Vector3) => o.set(h.x + Math.cos(a) * rad + lean, y, h.z + Math.sin(a) * rad);
     for (let j = 0; j < s6; j++) {
       const a0 = j / s6 * Math.PI * 2, a1 = (j + 1) / s6 * Math.PI * 2, sh = 0.75 + 0.25 * Math.cos(a0 - 0.8);
@@ -179,10 +182,10 @@ export function buildCrepes(scene: THREE.Scene): CrepeView {
       ring(r0, mid, a0, C0); ring(r0, mid, a1, C1);
       vert(h.x + lean * 0.3, tip, h.z, pu(0.5), pv(1), sh, sh, sh); vert(C0.x, C0.y, C0.z, pu(0), pv(0), sh, sh, sh); vert(C1.x, C1.y, C1.z, pu(1), pv(0), sh, sh, sh);
       const b0x = C0.x, b0z = C0.z, b1x = C1.x, b1z = C1.z;
-      ring(r1, top + 0.035 * Math.cos(a0 + k), a0, C0); ring(r1, top + 0.035 * Math.cos(a1 + k), a1, C1);   // bord replié en biais
+      ring(r1, top + 0.035 * vis * reste * Math.cos(a0 + k), a0, C0); ring(r1, top + 0.035 * vis * reste * Math.cos(a1 + k), a1, C1);   // bord replié en biais
       vert(b0x, mid, b0z, cu(0), cv(1), sh, sh, sh); vert(C1.x, C1.y, C1.z, cu(1), cv(0), sh, sh, sh); vert(b1x, mid, b1z, cu(1), cv(1), sh, sh, sh);
       vert(b0x, mid, b0z, cu(0), cv(1), sh, sh, sh); vert(C0.x, C0.y, C0.z, cu(0), cv(0), sh, sh, sh); vert(C1.x, C1.y, C1.z, cu(1), cv(0), sh, sh, sh);
-      vert(h.x + lean, top - 0.01, h.z, cu(0.5), cv(0.5), 0.8, 0.8, 0.8); vert(C1.x, C1.y, C1.z, cu(1), cv(0), 0.8, 0.8, 0.8); vert(C0.x, C0.y, C0.z, cu(0), cv(0), 0.8, 0.8, 0.8);
+      vert(h.x + lean, top - 0.01 * vis * reste, h.z, cu(0.5), cv(0.5), 0.8, 0.8, 0.8); vert(C1.x, C1.y, C1.z, cu(1), cv(0), 0.8, 0.8, 0.8); vert(C0.x, C0.y, C0.z, cu(0), cv(0), 0.8, 0.8, 0.8);
     }
   };
   // Téléphone (T43) : boîtier de 7,4 × 15,5 × 0,9 cm dans la main, l'écran tourné vers les yeux, en mode portrait ; coque sombre teintée selon
@@ -208,8 +211,12 @@ export function buildCrepes(scene: THREE.Scene): CrepeView {
       let n = 0;
       // la crêpe que le vendeur tend (T125) est dans sa main jusqu'à l'instant où le client la prend
       const tend = serviceTendu(q) === 1 ? VENDOR : -1;
-      for (let i = 0; i < shown && n < MAX_CREPES; i++) if ((q.hold[i] > 0 || i === tend) && people.hand(slotPed + i, H)) { crepe(H, i); n++; }
-      if (slotMe >= 0 && q.hold[q.n] > 0 && n < MAX_CREPES && people.hand(slotMe, H)) { crepe(H, 99); n++; }
+      const tenue = (p: number, slot: number, look: number, tient: boolean) => {
+        const reste = morsures(p, slot, t, q.hold[p] > 0), vis = 1 - people.crepeCachee(slot);
+        if (tient && n < MAX_CREPES && vis > 0.02 && people.hand(slot, H)) { crepe(H, look, vis, reste); n++; }
+      };
+      for (let i = 0; i < shown; i++) tenue(i, slotPed + i, i, q.hold[i] > 0 || i === tend);
+      if (slotMe >= 0) tenue(q.n, slotMe, 99, q.hold[q.n] > 0);
       // Vapeur : bouffées qui montent de la hotte, grossissent et s'effacent, toujours face à la caméra
       cam.updateMatrixWorld(); R.setFromMatrixColumn(cam.matrixWorld, 0); U.setFromMatrixColumn(cam.matrixWorld, 1);
       for (let k = 0; k < N_STEAM; k++) {

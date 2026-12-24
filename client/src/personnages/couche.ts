@@ -78,7 +78,8 @@ export interface Ctx {
 }
 export interface Etape { ordre: number; run(c: Ctx): void }
 export interface Couche { etapes: Etape[]; /** tests : mesures du corps d'un profil (calin.ts) */ gabarit?(pf: number): number[]; /** tests, et entrée d'une personne des foules (T83) : fixe le cycle de pas et, si donné, l'avancement du relevé */ debug?(i: number, cycle: number, up?: number): void;
-  /** endroit de la foulée (0..1) de la personne i */ foulee?(i: number): number }
+  /** endroit de la foulée (0..1) de la personne i */ foulee?(i: number): number;
+  /** part (0..1) dont la crêpe de la personne i est escamotée (coup de poing) */ crepeCachee?(i: number): number }
 export type FabriqueCouche = (k: Noyau) => Couche;
 
 /** Ordre des étapes dans pose() (le cœur prend les siennes entre elles : REMISE, NORMALISE, REPOS, APPUI, SONDE, RACINE ;

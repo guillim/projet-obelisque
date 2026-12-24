@@ -225,3 +225,10 @@ export function serviceTendu(q: Crepes): 0 | 1 | 2 {
   if (!q.open) return 0;
   return etatService(q, 0);
 }
+/** Qui tend la main vers la crêpe que le vendeur lui offre (B313) : le premier de la file une fois au comptoir (rang dans les
+ *  promeneurs, q.n pour moi) ; -1 sinon. me : moi à pied et debout (null sinon). */
+export function preneur(q: Crepes, peds: readonly Ped[], me: { x: number; y: number } | null): number {
+  if (serviceTendu(q) !== 1) return -1;
+  const k = q.line[0], b = k === q.n ? me : peds[k].st;
+  return b && det.hypot(b.x - COUNTER.x, b.y - COUNTER.y) < 1.3 ? k : -1;
+}
