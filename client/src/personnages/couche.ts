@@ -16,6 +16,10 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   selfie?: number; huddle?: number;
   /** Escalade (T56c, escalade.ts) : le geste en cours de shared/escalade.ts, à l'instant dessiné (vueGrimpe) ; lift est alors la hauteur des pieds de la règle. */
   grimpe?: VueGrimpe;
+  /** Dessus en pente sous un corps debout là-haut (capot, T147) : écart de la tôle à la hauteur de la règle sous la racine (m), pente dans le monde (m/m). */
+  pente?: { dz: number; gx: number; gy: number };
+  /** Élan avant un geste d'escalade (T147), 0 à 1 : la part du compte de la poussée déjà écoulée ; les mains viennent devant. */
+  elan?: number;
   /** Téléphone en main, regardé à l'arrêt ou en marchant (T125, telephone.ts). */
   tel?: boolean;
   /** Le vendeur tend une crêpe par-dessus le comptoir (T125, crepe.ts) ; la bouchée de qui tient une crêpe ne demande rien : `hold` suffit. */
