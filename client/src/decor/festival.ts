@@ -9,6 +9,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundAt } from '@shared/world';
 import { ARCHES, chaises, flamme, flammeBouche, FLEUR, FLEURS, MANEGE, ondule, PIEUVRE, abscisseVelo, posVelo, ROBOT, SONO, VELOS, type Piece } from '@shared/festival';
 import { colored, vcSmooth, type Part } from './outils';
+import { biseau, moulure } from './volumes';
 import { drones, DRONES } from '@shared/drones';
 import { teinteFeu } from './feu';
 import { elephantsIdx, elephantsN, poserElephants } from './elephants';
@@ -274,18 +275,19 @@ function sono(): { corps: Part[]; lum: Lum[] } {
   const corps: Part[] = [...chassis(10, 3.6, 4)], lum: Lum[] = [...bandeLED(10, 3.6, 1.28, 0xff3fd2), [sol(5.5), 0xff3fd2, 0.22, 5.5]];
   const PIERRE = 0x8d7f6a, JADE = 0x3f8f86, OR = 0xc9a14a;
   [[8, 3.4, 1.25, 2.45], [6.2, 3.0, 2.45, 3.65], [4.4, 2.6, 3.65, 4.85]].forEach(([L, W, y0, y1], i) => {
-    corps.push([box(L, y1 - y0, W, -0.6, (y0 + y1) / 2, 0), PIERRE]);
+    // T252 : gradin à talus sous un bandeau en saillie (la boîte nue se lisait comme une caisse) ; même encombrement
+    corps.push([moulure(L - 0.36, W - 0.36, [[0.18, y0], [0.02, y1 - 0.36], [0.18, y1 - 0.36], [0.18, y1]]).translate(-0.6, 0, 0), i % 2 ? 0x82745f : PIERRE]);
     for (let k = 0; k < 9; k++) { const x = -0.6 - L / 2 + (k + 0.5) * L / 9, up = k % 2 ? 0.18 : 0.05;   // zigzag lumineux sur chaque gradin
       for (const s of [-1, 1]) lum.push([box(L / 9 * 0.9, 0.07, 0.04, x, y1 - 0.12 - up, s * (W / 2 + 0.03)), i % 2 ? 0x2fe4ff : 0xff3fd2, 1]); }
   });
-  corps.push([box(2.4, 1.5, 2.2, -0.9, 5.6, 0), PIERRE], [box(2.9, 0.25, 2.7, -0.9, 6.45, 0), OR]);   // petit temple au sommet
+  corps.push([moulure(2.2, 2.0, [[0.1, 4.85], [0.02, 6.2], [0.1, 6.2], [0.1, 6.35]]).translate(-0.9, 0, 0), PIERRE], [biseau(2.9, 0.25, 2.7, 0.09, -0.9, 6.45, 0), OR]);   // petit temple au sommet
   lum.push([box(0.05, 0.9, 1.0, 0.33, 5.4, 0), 0xffb347, 1]);   // sa porte éclairée
   // Masque à l'avant (x > 0), en relief sur le premier gradin
   const fx = 3.45;
-  corps.push([box(0.5, 3.1, 3.3, fx, 3.0, 0), JADE], [box(0.35, 0.45, 3.5, fx + 0.3, 4.35, 0), OR]);   // visage, bandeau du front
+  corps.push([biseau(0.5, 3.1, 3.3, 0.16, fx, 3.0, 0), JADE], [biseau(0.35, 0.45, 3.5, 0.09, fx + 0.3, 4.35, 0), OR]);   // visage, bandeau du front
   for (const s of [-1, 1]) corps.push([new THREE.CylinderGeometry(0.42, 0.42, 0.3, 14).rotateZ(Math.PI / 2).translate(fx + 0.15, 3.3, s * 1.85), OR],   // ornements d'oreille
     [box(0.3, 0.6, 0.8, fx + 0.3, 3.65, s * 0.75), 0x24564f]);                                                                          // orbites
-  corps.push([box(0.55, 0.9, 0.55, fx + 0.45, 3.05, 0), JADE], [box(0.3, 0.55, 1.7, fx + 0.3, 2.1, 0), 0x24564f]);   // nez, bouche
+  corps.push([biseau(0.55, 0.9, 0.55, 0.14, fx + 0.45, 3.05, 0), 0x4a9d93], [box(0.3, 0.55, 1.7, fx + 0.3, 2.1, 0), 0x24564f]);   // nez, bouche
   for (const s of [-1, 1]) lum.push([box(0.04, 0.34, 0.5, fx + 0.47, 3.65, s * 0.75), 0xffb347, 1]);
   for (let k = 0; k < 6; k++) lum.push([box(0.04, 0.22, 0.2, fx + 0.47, 2.15, -0.68 + k * 0.272), 0xfff2dc, 1]);
   // Piles d'enceintes à l'arrière, de chaque côté, membranes vers l'extérieur

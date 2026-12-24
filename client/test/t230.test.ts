@@ -32,17 +32,17 @@ const PM = pieces(marly), PA = pieces(aile), gm = groupe(PM), ga = groupe(PA), l
 const sousVentre = (v: P3[]) => v.filter(q => q[2] > 0.3 && q[2] < 0.9 && q[1] > 0.75 && q[1] < 1.6 && Math.abs(q[0]) < 0.7).length;
 
 describe('T230 : chevaux sculptés, seconde passe', () => {
-  it('le piédestal seul est celui de toujours ; la figure tient au-dessus de sa tablette, seules les ailes en débordent', () => {
+  it('le piédestal seul garde l\'enveloppe de toujours (mouluré depuis T252 : 146 triangles, `t252.test.ts`) ; la figure tient au-dessus de sa tablette, seules les ailes en débordent', () => {
     const p = groupe(); p.computeBoundingBox();
-    expect(tri(p)).toBe(24); expect(p.boundingBox!.min.toArray().map(v => +v.toFixed(3) + 0)).toEqual([-1.9, 0, -3]); expect(p.boundingBox!.max.toArray().map(v => +v.toFixed(3))).toEqual([1.9, SOCLE, 3]);
+    expect(tri(p)).toBe(146); expect(p.boundingBox!.min.toArray().map(v => +v.toFixed(3) + 0)).toEqual([-1.9, 0, -3]); expect(p.boundingBox!.max.toArray().map(v => +v.toFixed(3))).toEqual([1.9, SOCLE, 3]);
     for (const v of [M.m, A.m]) { expect(max(v, 2) * E).toBeLessThan(3); expect(min(v, 2) * E).toBeGreaterThan(-3); expect(max(v, 0) * E).toBeLessThan(1.9); }
     expect(min(M.m, 0) * E).toBeGreaterThan(-1.9); expect(min(A.m, 0) * E).toBeGreaterThan(-2.25);
     expect(min(A.m.filter(q => Math.abs(q[0]) * E > 1.9), 1)).toBeGreaterThan(2.8);
   });
   it('budget : au plus 1 250 triangles de plus que le groupe de T210, moins de 600 au loin ; indexé, couleur à trois composantes, sans uv', () => {
-    expect(tri(gm)).toBeLessThanOrEqual(T210_TRIANGLES.marly + 1250); expect(tri(ga)).toBeLessThanOrEqual(T210_TRIANGLES.aile + 1250);
+    expect(tri(gm)).toBeLessThanOrEqual(T210_TRIANGLES.marly + 1250 + 122); expect(tri(ga)).toBeLessThanOrEqual(T210_TRIANGLES.aile + 1250 + 122);
     expect(tri(gm)).toBeGreaterThan(2600); expect(tri(ga)).toBeGreaterThan(2600);
-    for (const g of [lm, la]) { expect(tri(g)).toBeLessThan(600); expect(tri(g)).toBeGreaterThan(300); }
+    for (const g of [lm, la]) { expect(tri(g)).toBeLessThan(600 + 122); expect(tri(g)).toBeGreaterThan(300 + 122); }
     for (const g of [gm, ga, lm, la]) { expect(g.attributes.color.itemSize).toBe(3); expect(g.attributes.uv).toBeUndefined(); expect(g.attributes.normal.count).toBe(g.attributes.position.count); }
   });
   it('cheval cabré : oreilles au sommet, tête longue et ramenée, antérieurs en l\'air, postérieurs posés, queue en panache', () => {
@@ -110,7 +110,7 @@ describe('T230 : chevaux sculptés, seconde passe', () => {
     const nord = OSM_HORSES[0][1] > 0 ? 0 : 1, yN = OSM_HORSES[nord][1], yS = OSM_HORSES[1 - nord][1];
     for (const [nom, un, cx] of [['marly', gm, OSM_HORSES[0][0] - 1.2], ['ailes', ga, -OSM_HORSES[0][0] + 1.2]] as const) {
       const pres = d.scene.getObjectByName('t230-' + nom) as THREE.InstancedMesh, loin = d.scene.getObjectByName('t230-' + nom + '-loin') as THREE.InstancedMesh;
-      expect(pres.count).toBe(1); expect(tri(pres.geometry)).toBe(2 * tri(un)); expect(tri(loin.geometry)).toBeLessThan(1200); expect(tri(loin.geometry)).toBeGreaterThan(600);
+      expect(pres.count).toBe(1); expect(tri(pres.geometry)).toBe(2 * tri(un)); expect(tri(loin.geometry)).toBeLessThan(1200 + 244); expect(tri(loin.geometry)).toBeGreaterThan(600);
       // l'avant de chaque groupe (son point le plus avancé vers la place : nez du cheval, palefrenier) est du côté extérieur de la
       // paire, au nord de son piédestal pour le groupe nord, au sud pour l'autre, et les deux groupes ont la même hauteur
       const p = pres.geometry.attributes.position, nez = [[1e9, 0, 0], [1e9, 0, 0]], haut = [0, 0];
