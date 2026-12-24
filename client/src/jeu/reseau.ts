@@ -1,3 +1,4 @@
+import { CABRE_AR } from '@shared/cabre';
 // Synchro réseau du pas : autres joueurs échantillonnés, voitures tenues par d'autres, ce que je simule moi-même.
 import { CAR_SPAWNS } from '@shared/proto';
 import { net, sampleRemotes, type Remote } from '../net';
@@ -9,7 +10,7 @@ export let remotes: Remote[] = [];
 
 export function syncNet(now: number): void {
   remotes = net.online ? sampleRemotes(now) : [];
-  for (let i = 0; i < cars.length; i++) { const c = cars[i]; c.remote = net.online && net.carOwner[i] !== -1 && net.carOwner[i] !== net.id && i !== driving; c.rvx = c.rvy = 0; if (!c.tour) c.pose.z = c.pose.p = c.pose.l = 0; }
+  for (let i = 0; i < cars.length; i++) { const c = cars[i]; c.remote = net.online && net.carOwner[i] !== -1 && net.carOwner[i] !== net.id && i !== driving; c.rvx = c.rvy = 0; if (!c.tour) c.pose.z = c.pose.p = c.pose.l = 0; if (net.online && i !== driving && !c.remote) c.cabre.a = c.cabre.w = 0; }
   for (const r of remotes) {
     if (r.m === 1 && r.car >= 0 && r.car < cars.length && r.car !== driving) {
       const c = cars[r.car], s = c.s; c.remote = true;
@@ -17,6 +18,8 @@ export function syncNet(now: number): void {
       // sa vraie vitesse, à part : elle dose les chocs (pas.ts), la simulation de ce téléphone continue de la voir immobile
       c.rvx = r.cvx ?? 0; c.rvy = r.cvy ?? 0;
       c.tour = null; c.pose.z = c.pose.z0 = r.cz ?? 0; c.pose.p = c.pose.p0 = r.cp ?? 0; c.pose.l = 0;
+      // moto sur une roue : même champ que le cabré du looping, mais au sol (shared/cabre.ts)
+      if (s.fin) { const roue = !r.cz && Math.abs(c.pose.p) <= CABRE_AR; c.cabre.a = roue ? c.pose.p : 0; c.cabre.w = 0; if (roue) c.pose.p = c.pose.p0 = 0; }
     }
   }
   if (!net.online) return;

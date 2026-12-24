@@ -154,7 +154,9 @@ ok(dal2.route === 0, 'contrôle : même allure sur la chaussée, rien', dal2.rou
 // six voitures qui glissent ensemble : le tampon plafonne, toujours un seul draw call
 const six = await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 6; i++) window.__pose(i, -48 + i * 3.2, -75, Math.PI / 2, 14, -7); window.__fr(1, false);
   let r; for (let k = 0; k < 100; k++) { for (let i = 0; i < 6; i++) { const c = g.cars[i]; window.__pose(i, c.x + c.vx / 60, c.y + c.vy / 60, c.h, 14, -7); } r = window.__fr(1, false); }
-  const v = window.__viv(); for (let i = 0; i < 6; i++) window.__pose(i, g.cars[i].x, g.cars[i].y, Math.PI / 2, 0); const r1 = window.__saut(2500); return { v, r, r1 }; });
+  const v = window.__viv(), part = g.scene.getObjectByName('t49-particules');
+  // même image, fumée cachée : 2,5 s plus tard, un passant proche a pu changer de niveau de détail (un draw call aussi)
+  r = window.__saut(0); const mat = part.material.visible; part.material.visible = false; const r1 = window.__saut(0); part.material.visible = mat; for (let i = 0; i < 6; i++) window.__pose(i, g.cars[i].x, g.cars[i].y, Math.PI / 2, 0); window.__saut(2500); return { v, r, r1 }; });
 ok(six.v.vivantes > 60 && six.v.vivantes <= six.v.max && six.r.calls - six.r1.calls === 1, 'six voitures en glissade : plafond du tampon tenu, un seul draw call de fumée', six);
 // voiture replacée d'un coup (remplaçante, correction du réseau) : rien ; horloge décalée de quelques ms ou revenue en arrière : rien de dessiné
 const bord = await p.evaluate(() => { const g = window.__game, o = {}; for (let i = 0; i < 4; i++) window.__saut(900);

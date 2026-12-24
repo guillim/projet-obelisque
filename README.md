@@ -28,10 +28,10 @@ Captures du jeu telles quelles, interface comprise, prises le 23 déc. 2026 sur 
 ## Ce qu'on y fait
 
 - **Se promener ou conduire.** 8 véhicules partagés, dont une monoplace et une moto de course bien plus rapides ; 14 voitures de circulation sur les voies réelles (on peut aussi prendre l'une d'elles) ; 36 promeneurs, une foule d'ambiance, des pigeons.
-- **Double looping**, à prendre à plus de 71 km/h, et **frein à main** pour déraper (trop serré, c'est le tonneau).
+- **Double looping**, à prendre à plus de 71 km/h, et **frein à main** pour déraper, même sur place (trop serré, c'est le tonneau) ; roue arrière et roue avant à moto.
 - **Gestes entre personnes**, mêmes règles pour tout le monde (joueur, autre joueur, promeneur) : câlin (la personne câlinée devient un ami qui te suit et te défend 2 min), coup de poing, coup de pied, plaquage au sol à deux. Rien de violent : personne n'est blessé, tout le monde se relève.
 - **Chocs de voitures dosés par la vitesse**, jusqu'à l'épave en feu, remplacée par une voiture neuve au bout de 20 s. Une batte de baseball aussi, pour les voitures seulement.
-- **Lieux et rencontres** : petit concert avec 150 spectateurs et sa musique, camion à crêpes avec sa file d'attente, ballon cœur à l'hélium qui emporte à 10 m, et un passage secret vers un festival de nuit.
+- **Lieux et rencontres** : petit concert avec 150 spectateurs et sa musique, camion à crêpes avec sa file d'attente, ballon cœur à l'hélium qui emporte à 10 m, et des passages secrets : l'un vers un festival de nuit, l'autre vers une place gelée de Noël (patins, skis, biathlon).
 - **Défis** : tour chronométré de l'îlot, 14 pièces d'or, jeu du chat en multijoueur (voir « Jouer »).
 - **Émoticônes** au-dessus des têtes (jamais de texte libre) et pseudo choisi par le joueur.
 - **À pied, on franchit les obstacles** (bornes, barrières, blocs) sans bouton.

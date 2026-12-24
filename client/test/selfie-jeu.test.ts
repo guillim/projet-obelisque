@@ -14,7 +14,7 @@ vi.mock('../src/jeu/voiture', () => ({ driving: -1, mode: 'foot' }));
 vi.mock('../src/jeu/calins', () => ({ PEDK: (i: number) => 1000 + i, pedOfHug: () => -1, remoteVisuals: new Map() }));
 vi.mock('../src/jeu/reseau', () => ({ remotes: [] }));
 
-import { bulleHaut, emote, mainsSelfie, poseEmote, selfiePris } from '../src/jeu/emoticones';
+import { bulleHaut, couperSelfie, emote, mainsSelfie, monSelfie, poseEmote, selfiePris } from '../src/jeu/emoticones';
 import { net } from '../src/net';
 import { selfieBoitier, selfieEtape, E_HELLO, E_SELFIE, EMOTE_MS, SELFIE_BAISSE, SELFIE_LEVE } from '@shared/emote';
 import type { Pose } from '../src/people';
@@ -57,6 +57,11 @@ describe('selfie depuis la roue des émoticônes (T129, B120)', () => {
       expect(jusqua(t0 + 1400, MOI, 0).selfie, 'ne revient pas').toBeUndefined();
     }
     expect(selfiePris({ speed: 1.4 })).toBe(false);
+  });
+  it('carabine épaulée : le geste s\'arrête pour de bon, sa caméra aussi ; une autre émoticône n\'est pas touchée', () => {
+    h.t += 10_000; const t0 = h.t; expect(emote(E_SELFIE)).toBe(true); expect(jusqua(t0 + 1000, MOI, 0).selfie).toBe(2); expect(monSelfie().coupe).toBe(false);
+    couperSelfie(); expect(monSelfie().coupe).toBe(true); expect(jusqua(t0 + 1100, MOI, 0).selfie).toBeUndefined(); expect(mainsSelfie).toEqual([]);
+    h.t += 10_000; expect(emote(E_HELLO)).toBe(true); couperSelfie(); expect(pose(MOI, 0).emo).toBe(E_HELLO);
   });
   it('un promeneur déjà en selfie par son but garde son étape, sans second boîtier ; relancé, le geste repart', () => {
     const t0 = h.t; expect(emote(E_SELFIE)).toBe(true);

@@ -6,7 +6,7 @@ const keys = new Set<string>();
 const touch = { jx: 0, jy: 0, frein: false };
 const CAR_DEAD = 0.15;                         // zone morte verticale : tourner pouce au repos ne fait pas avancer
 export const stick = { x: 0, y: 0 };            // x : droite, y : avant
-export const look = { dx: 0, active: false };   // glissement horizontal accumulé (pixels)
+export const look = { dx: 0, dy: 0, active: false, tapes: 0 };   // glissement accumulé (pixels) ; tapes : touches brèves sans glisser, à consommer
 
 const JOY_R = 52;
 // Un toucher qui commence sur un bouton (⚙, MONTER, POING…) n'est jamais pris par le joystick ni par le regard (T27).
@@ -53,10 +53,10 @@ export function initInput(): void {
   });
   zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
 
-  const lz = document.getElementById('lookzone')!; let lid = -1, lx = 0;
-  const lend = (e: PointerEvent) => { if (e.pointerId === lid) { lid = -1; look.active = false; } };
-  lz.addEventListener('pointerdown', e => { if (lid !== -1 || onButton(e)) return; lid = e.pointerId; lx = e.clientX; lz.setPointerCapture(lid); look.active = true; e.preventDefault(); });
-  lz.addEventListener('pointermove', e => { if (e.pointerId !== lid) return; look.dx += e.clientX - lx; lx = e.clientX; });
+  const lz = document.getElementById('lookzone')!; let lid = -1, lx = 0, ly = 0, lt = 0, lm = 0;
+  const lend = (e: PointerEvent) => { if (e.pointerId === lid) { lid = -1; look.active = false; if (e.type === 'pointerup' && e.timeStamp - lt < 220 && lm < 14) look.tapes++; } };
+  lz.addEventListener('pointerdown', e => { if (lid !== -1 || onButton(e)) return; lid = e.pointerId; lx = e.clientX; ly = e.clientY; lt = e.timeStamp; lm = 0; lz.setPointerCapture(lid); look.active = true; e.preventDefault(); });
+  lz.addEventListener('pointermove', e => { if (e.pointerId !== lid) return; look.dx += e.clientX - lx; look.dy += e.clientY - ly; lm += Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly); lx = e.clientX; ly = e.clientY; });
   lz.addEventListener('pointerup', lend); lz.addEventListener('pointercancel', lend);
 
   // Une touche tapée dans un champ de saisie (pseudo, réglages) appartient au champ : ni annulée, ni comptée comme touche du jeu.

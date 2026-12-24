@@ -142,4 +142,12 @@ describe('T158 : objets portés', () => {
     if (mesure) console.log('couvre-chef : hauteur debout', yDebout.toFixed(2), 'couché', yCouche.toFixed(2));
     expect(yDebout).toBeGreaterThan(1.5); expect(yCouche).toBeLessThan(0.5);
   });
+  it('monde de Noël : ni couvre-chef d\'été ni lunettes sous les bonnets, les sacs restent, et tout revient à Paris', () => {
+    for (let i = 0; i < N; i++) { b.P.look(i, 0, 0x808080); debout(i, 20); }
+    const compte = () => { for (let i = 0; i < N; i++) debout(i, 20); b.P.commit(3, 0); return mailles.map(m => m.count); };
+    const paris = compte(); b.P.hiver(true); const noel = compte(); b.P.hiver(false);
+    expect(paris[2]).toBeGreaterThan(0); expect(paris[3]).toBeGreaterThan(0);
+    expect(noel).toEqual([paris[0], paris[1], 0, 0]); expect(compte()).toEqual(paris);
+    expect((mailles[0].material as THREE.Material).userData.nue).toBe(true);
+  });
 });

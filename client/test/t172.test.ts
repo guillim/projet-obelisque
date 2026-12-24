@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { BRONZE_FIG, GOLD, MAT, SCULPT } from '../src/ornements';
 import { PATINE, PATINE_PART, VERT_DE_GRIS, patine } from '../src/sculpture';
 import { buildFleet } from '../src/cars';
-import { basculerNuit } from '../src/decor/nuit';
+import { basculerNuit, eclairer, NUIT } from '../src/decor/nuit';
+import { NOEL } from '../src/decor/noel';
 import { BLANC, buildLointain, CLAIR, FEUILLAGE_LOIN, lointainNuit, lumiereCuite, LUM_T36, OMBRE_T36, RIVE, SOL_LOIN, SOL_LOIN_NUIT, SOL_UV, V_SOL_SEUIL } from '../src/lointain';
 import { JOUR, OMBRE_CENTRE, OMBRE_JOUR, SH, T36 } from '../src/soleil';
 
@@ -112,6 +113,15 @@ describe('B296 : le lointain construit et la bascule de nuit', () => {
     lointainNuit(true);
     basculerNuit(s, { toneMappingExposure: 1 } as THREE.WebGLRenderer, false);
     expect(SOL_LOIN.value.toArray()).toEqual([1, 1, 1]); expect(FEUILLAGE_LOIN.value.toArray()).toEqual([1, 1, 1]);
+  });
+  it('chaque monde du soir a sa teinte : bleu sombre la nuit du festival, neige claire à Noël ; le jour la rend neutre (T170)', () => {
+    const s = new THREE.Scene(), rendu = { toneMappingExposure: 1 } as THREE.WebGLRenderer, sol = () => SOL_LOIN.value.toArray(), feu = () => FEUILLAGE_LOIN.value.toArray(); s.add(new THREE.DirectionalLight());
+    eclairer(s, rendu, NOEL); const neige = sol(), givre = feu();
+    // le sol sable multiplié par la teinte n'est plus chaud ; massifs et sols plus clairs que de jour comme de nuit
+    expect(neige).toEqual([...NOEL.lointain!.sol]); expect(givre).toEqual([...NOEL.lointain!.feuillage]); expect(neige[2] / neige[0]).toBeGreaterThan(4);
+    for (let k = 0; k < 3; k++) { expect(neige[k]).toBeGreaterThan(1); expect(givre[k]).toBeGreaterThan(1); }
+    eclairer(s, rendu, NUIT); expect(sol()).toEqual([...SOL_LOIN_NUIT]); expect(feu()[2]).toBeLessThan(givre[2]);
+    eclairer(s, rendu, NOEL); eclairer(s, rendu, null); expect(sol()).toEqual([1, 1, 1]); expect(feu()).toEqual([1, 1, 1]);
   });
 });
 
