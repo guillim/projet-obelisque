@@ -27,6 +27,7 @@ const SAUT = 1.5;
 export const cap: FabriqueCouche = k => {
   const rh = new Float64Array(k.n), sim = new Float64Array(k.n), vit = new Float32Array(k.n), lx = new Float64Array(k.n), ly = new Float64Array(k.n);
   return {
+    etat: [rh, sim, vit, lx, ly],
     etapes: [{ ordre: ORDRE.LISSAGE, run(c) {
       const { i, q, dt } = c;
       const saut = hypot(q.x - lx[i], q.y - ly[i]) > SAUT; lx[i] = q.x; ly[i] = q.y;

@@ -15,6 +15,7 @@ export const raccord: FabriqueCouche = k => {
   const reste = new Float32Array(n), cle = new Int16Array(n).fill(-1), at = new Float32Array(n);
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
   return {
+    etat: [prev, ecart, pp, pe, reste, cle, at],
     etapes: [{ ordre: ORDRE.RACCORD, run(c) {
       const { i, q } = c, o = i * N4, pel = P[B.pelvis], a = q.act !== undefined && q.act >= 0 ? q.act : -1, t = q.actT ?? 0, key = a + 64 * ((q.loop ?? -1) + 1);
       if (c.fresh) reste[i] = 0;

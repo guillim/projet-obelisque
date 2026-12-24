@@ -41,6 +41,7 @@ export const emote: FabriqueCouche = k => {
     w[i] = c.fresh ? cible : w[i] + Math.max(-pente * c.dt, Math.min(pente * c.dt, cible - w[i]));
   };
   return {
+    etat: [wS, wD, tS, tD, gauche],
     etapes: [
       { ordre: ORDRE.GESTE, run(c) {
         const { i, q } = c, t = q.emoT ?? -1;
