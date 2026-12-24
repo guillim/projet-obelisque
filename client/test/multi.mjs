@@ -8,7 +8,10 @@ const PORT = Number(process.env.MULTI_PORT ?? 2599),   // MULTI_PORT : plusieurs
   sleep = ms => new Promise(r => setTimeout(r, ms));
 const startServer = () => surveiller(spawn('node', [process.env.LIGHT ? '../server/dist/server-all.cjs' : '../server/dist/server.mjs'], { env: { ...process.env, PORT: String(PORT), ABSENT_MS: '3600000', CLIENT_DIST: process.cwd() + (process.env.LIGHT ? '/dist-cdn' : '/dist'), THREE_DIR: process.cwd() + '/node_modules/three' }, stdio: 'inherit' }));
 await portLibre(PORT);
-let srv = startServer(); await sleep(700);
+let srv = startServer();
+// B89 : quoi qu'il arrive, le serveur de l'essai (ce processus-là seulement) est arrêté
+try {
+await sleep(700);
 // rendu logiciel par défaut : sur la puce graphique, la prise à deux et le coup de pied échouent (T71, B154)
 const b = await lancer({ logiciel: true });
 const errs = [], pages = [];
@@ -552,3 +555,4 @@ check('en ligne, un promeneur s\'envole au ballon, vu par tous au même poteau',
 check('T156 : tous les téléphones sont encore en ligne à la fin', (await Promise.all(pages.map(p => p.evaluate(() => window.__game.net.online)))).every(Boolean));
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); srv.kill(); process.exit(fail ? 1 : 0);
+} finally { srv.kill(); }

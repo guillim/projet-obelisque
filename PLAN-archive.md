@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T243 (24 déc., branche `t243-outils-essais`) : garde du dépôt public avant l'envoi (crochet à activer), ports d'essai par machine, serveurs d'essai arrêtés, `Math.hypot` retiré des calculs par image ; scripts `multi` et mutations non lancés.
 - T240 (24 déc., branche `t240-contacts-restes`) : restes des contacts (B494, B495, B493) : qui titube s'arrête à la carrosserie, on se relève d'une prise où l'on est couché, deux corps trop proches s'écartent sans bond, et qui est dans le camion à crêpes en sort après une bousculade même si je pousse encore ; B385 et B397 non reproduits, reste B511
 - T241 (24 déc., branche `t241-gestes-poses`) : gestes et poses : câlin où l'avant-bras entre moins dans les vêtements, coup de pied après un demi-tour et batte sans à-coup, téléphones et selfies de quelques personnes seules de la foule, rangés quand on les touche, poses sans objets créés à chaque image
 - T232 (24 déc.) : mur des Tuileries : dix touffes faites des petites images d'arbres au lieu de la bâche hérissée, ombre douce cuite sur la pierre, givrées à Noël
@@ -413,6 +414,11 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B374 (24 déc., T243) : réglé. Crochet `.githooks/pre-push` sur ce que le push va publier, à activer dans chaque clone ; `garde-public.test.mjs`.
+- B206 (24 déc., T243) : réglé. Ports des quatre essais à serveur dérivés de `MULTI_PORT` ; `outils-essais.test.mjs`.
+- B89 (24 déc., T243) : réglé. `multi.mjs` arrête son serveur dans un `finally` (essai `multi` non lancé) ; `outils-essais.test.mjs`.
+- B132 (24 déc., T243) : réglé. `mutants-monde.mjs` réserve `server/dist` et le reconstruit à la fin ; `outils-essais.test.mjs`.
+- B411 (24 déc., T243) : réglé pour ce qui tourne à chaque image ; restent le chargement, les évènements, les appels à trois arguments et `concert.ts` (104 appels) ; `hypot.test.ts`.
 - B454 (24 déc., T224) : réglé. Le vitrage cuit ne reçoit plus le soleil direct, à aucun azimut ; `voitures-t185.test.ts`.
 - B384 (24 déc., T224) : réglé. Même blouson sur les dix profils de secours, écusson sur la poitrine ; le buste au volant reste en B321 ; `tenue-t224.test.ts`.
 - B295 (24 déc., T224) : réglé. La ficelle penche contre la dérive, 11° au plus ; `ballon-t224.test.ts`.
@@ -1084,4 +1090,5 @@ les notes ci-dessous disent l'état de chacun avant la réunion.
 | T224 | **Small visual finishes** (owner, 24 Dec: "continue to do all the backlog"): B454, B384, B315 in part, B295 | done | builder-visual | Branch `t224-finitions`, reviewed, last pass done. Far car windows take no direct sun; the player keeps his jacket when the people pack arrives, with a chest patch; a burning wreck lights road, pavement and people, faintly by day, and its glow goes with the flames; the balloon string leans. No draw call, material, texture or program added. `--fast` only, no rendering test, frame time not measured, not seen on an iPhone. Left: B315 (depth sorting). |
 | T241 | **People's gestures and poses, backlog lot** (owner, 24 Dec: "continue to do all the backlog"): B188, B308, B309, B312, B120, B452 | done | builder-visual | Branch `t241-gestes-poses`, reviewed, last pass done. Hug, kick after a half-turn, overhead bat, phones and selfies in the ambient crowd, poses without per-frame objects. No added draw call. Limits: forearm still up to 4.4 cm in the clothes; crowd people without a phone still jump when taken out of the crowd. `--fast` only; no rendering test, frame time not measured, not seen on an iPhone. Left: B512, B513. |
 | T221 | **Contacts, backlog lot** (owner, 24 Dec): B221 car overhead in the loop, B141 pushing debris, B247 gestures between people at the same height, B458 truck doorway | done | builder-gameplay | Branch `t221-contacts`, reviewed, review fixes in. Limits: online, no takedown on top and nothing above 1.2 m until the server knows heights (B492); truck doorway (B493). `--fast` only, no rendering test, no `multi`, not on an iPhone |
+| T243 | **Test tools and public-repository guard** (backlog lot, owner, 24 Dec: "continue to do all the backlog"): B374, B206, B89, B132, B411 | done | builder (t243) | Branch `t243-outils-essais`. `pre-push` hook (off until `git config core.hooksPath .githooks`), ports from `MULTI_PORT`, `server/dist` reserved by `mutants-monde`, 32 per-image `Math.hypot` calls replaced (104 kept). `multi`, `ausol`, `casse`, `epave`, `batte` not run |
 | T240 | **What is left of contacts, backlog lot** (owner, 24 Dec): B494 stagger into a car, B495 release from a ground takedown, B493 truck, B385 and B397 not reproduced | done | builder-gameplay | Branch `t240-contacts-restes`, reviewed, last pass done. Whoever the player blocks in the truck shoves him after 3 s, then gets past (owner may judge it, `POUSSE_T`). Left: B511. `--fast` only, no rendering test, no `multi`, not on an iPhone |

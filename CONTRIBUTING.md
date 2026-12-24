@@ -10,6 +10,14 @@ Tout ce qui est poussé (fichiers, commits de toutes les branches, texte des PR,
 git config user.email "<identifiant>+<pseudo>@users.noreply.github.com"
 ```
 
+Avant de pousser, active une fois dans ton clone la garde qui refuse l'envoi d'une clé, d'une adresse e-mail ou d'un dossier personnel (elle lit ce que le push va publier, en quelques secondes) :
+
+```
+git config core.hooksPath .githooks
+```
+
+Le réglage vaut pour le clone entier, tous ses worktrees compris ; une branche sans `.githooks/` n'a alors aucune garde.
+
 ## Licence
 
 Le projet est sous licence MIT (`LICENSE`). En proposant une pull request, tu acceptes que ta contribution soit publiée sous cette licence.

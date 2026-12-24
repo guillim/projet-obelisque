@@ -10,6 +10,7 @@ import { BALLOON_SPOTS, BINS, BUS_POLE_LIST, EDGE_LAMPS, groundAt, lanePoint, la
 import { FLIGHT, type Flock, makeFlocks, type Mover, stepFlocks } from '@shared/pigeons';
 export { fleeBonus } from '@shared/pigeons';
 import { CROSSINGS, surPassage } from './marks';
+import { hypot } from '@shared/maths';
 
 type G = CanvasRenderingContext2D;
 function rng(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -184,7 +185,7 @@ export function buildStreetLife(scene: THREE.Scene): StreetLife {
       for (const f of flocks) {
         // dessinée à moins de 50 m et dans le champ (en vol : sphère autour du trajet) ; au-delà, un pigeon fait moins de trois pixels
         const p2 = f.at ? f.b : f.a, p1 = f.at ? f.a : f.b; ball.center.set(f.live ? (p1[0] + p2[0]) / 2 : p2[0], 2, f.live ? -(p1[1] + p2[1]) / 2 : -p2[1]); ball.radius = f.live ? 18 : 5;
-        if (Math.hypot(p2[0] - cx, p2[1] - cy) < 50 && frustum.intersectsSphere(ball)) { place(f, t, used); used += f.n; }
+        if (hypot(p2[0] - cx, p2[1] - cy) < 50 && frustum.intersectsSphere(ball)) { place(f, t, used); used += f.n; }
       }
       im.count = used; im.visible = used > 0; if (used) { im.instanceMatrix.clearUpdateRanges(); im.instanceMatrix.addUpdateRange(0, used * 16); im.instanceMatrix.needsUpdate = true; }
     },

@@ -9,6 +9,7 @@ import { buildJardins } from '../sol-vie';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng } from './outils';
 import type { Decor } from './contexte';
+import { hypot } from '@shared/maths';
 
 /** Arbres des alignements hors de la place (positions OSM), du plus proche du bord au plus lointain. Partagés par les maillages
  *  et par les ombres cuites au sol (T36) ; `tint` : teinte du feuillage, variée d'un arbre à l'autre. */
@@ -57,8 +58,8 @@ export function arbres(d: Decor): void {
     // T141 : au loin, une image d'arbre à la place du cœur et des touffes (`arbres-loin.ts`) ; `null` sous `?feuilles=0`
     const cl = arbresLoin(scene, loin[0], N), ton = new THREE.Color(); if (cl) boisSousImage(boisMat);
     const at = { x: 1e9, y: 1e9 }, proche = new Uint8Array(N);
-    const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4 && !cl?.perime()) return; at.x = px; at.y = py; let n = 0, k = 0, kc = 0; cl?.debut();
-      trees.forEach((m, i) => { const t = TREES[i], dd = Math.hypot(t.x - px, t.y - py); if (dd < CROWN_NEAR - 2) proche[i] = 1; else if (dd > CROWN_NEAR + 2) proche[i] = 0;
+    const f = (px: number, py: number) => { if (hypot(px - at.x, py - at.y) < 4 && !cl?.perime()) return; at.x = px; at.y = py; let n = 0, k = 0, kc = 0; cl?.debut();
+      trees.forEach((m, i) => { const t = TREES[i], dd = hypot(t.x - px, t.y - py); if (dd < CROWN_NEAR - 2) proche[i] = 1; else if (dd > CROWN_NEAR + 2) proche[i] = 0;
         const [bois, ...feuilles] = proche[i] ? pres : loin, j = proche[i] ? n++ : k++;
         bois.setMatrixAt(j, m); bois.setColorAt(j, bc.setScalar(t.bark)); bc.setRGB(...tons[i]);
         const coeur = !cl || cl.arbre(i, dd, !!proche[i], feuil[i], ton.setRGB(...tons[i])), jc = proche[i] ? j : coeur ? kc++ : -1;
@@ -88,7 +89,7 @@ export function herbes(d: Decor): void {
     leafMesh.frustumCulled = false; leafMesh.name = 'd5-herbes'; scene.add(leafMesh);
     ventFeuillage(leafMesh.material as THREE.Material, 't49-herbes', 0, 1, 0.045, 0.012, 0, 2.2);   // T49 : la pointe des brins plie au vent
     const lxy = lm.map(m => [m.elements[12], -m.elements[14]]), at = { x: 1e9, y: 1e9 }, lcol = new THREE.Color();
-    const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py; let n = 0;
+    const f = (px: number, py: number) => { if (hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py; let n = 0;
       for (let i = 0; i < lm.length; i++) if (Math.abs(lxy[i][0] - px) < 16 && Math.abs(lxy[i][1] - py) < 16) { leafMesh.setMatrixAt(n, lm[i]); leafMesh.setColorAt(n++, lcol.setScalar(lc[i])); }
       leafMesh.count = n; leafMesh.instanceMatrix.needsUpdate = true; if (leafMesh.instanceColor) leafMesh.instanceColor.needsUpdate = true; };
     leafMesh.setColorAt(0, lcol);   // T34 : tampon de couleur créé avant la première touffe proche

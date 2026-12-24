@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { B } from './squelette';
 import { ORDRE, type FabriqueCouche, type Pose } from './couche';
+import { hypot } from '@shared/maths';
 
 const STEP_T = 0.3, STEP_LIFT = 0.06, STEP_D = 0.12, STEP_Y = 0.5;   // T50 : petit pas à l'arrêt (durée s, levée m, écart m et cap rad qui le déclenchent)
 // T99 (B160) : pas de freinage. Qui s'arrête net en courant (vitesse lissée encore au-dessus de V_FREIN quand la simulation est tombée
@@ -74,7 +75,7 @@ export const pieds: FabriqueCouche = k => {
       Q[th].premultiply(qi); Q[ca].premultiply(qi);
       if (y !== 0) { qi.setFromAxisAngle(AY, y); Q[ft].premultiply(qi); Q[bl].premultiply(qi); }
       if (fA[j] >= 0.01) {   // posé de force : le pied reprend l'inclinaison du repos (à plat), dans sa direction du moment
-        vA.copy(R[bl]).sub(R[ft]).applyQuaternion(Q[ft]); const L = vA.length(), ry = R[bl].y - R[ft].y, hz = Math.hypot(vA.x, vA.z), kh = Math.sqrt(Math.max(0, L * L - ry * ry));
+        vA.copy(R[bl]).sub(R[ft]).applyQuaternion(Q[ft]); const L = vA.length(), ry = R[bl].y - R[ft].y, hz = hypot(vA.x, vA.z), kh = Math.sqrt(Math.max(0, L * L - ry * ry));
         if (hz > 0.02) vP.set(vA.x / hz * kh, ry, vA.z / hz * kh); else vP.set(kh, ry, 0);
         qi.setFromUnitVectors(vA.normalize(), vP.normalize()); qp.copy(ID).slerp(qi, fA[j]); Q[ft].premultiply(qp); Q[bl].premultiply(qp);
       }

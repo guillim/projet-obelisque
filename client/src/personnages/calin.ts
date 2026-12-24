@@ -10,6 +10,7 @@ import { groundSmooth } from '@shared/world';
 import { META } from '../humans-data';
 import { B, CLIPS, AX, AZ, eul, sstep, tourner } from './squelette';
 import { ORDRE, type FabriqueCouche } from './couche';
+import { hypot } from '@shared/maths';
 
 const LULL = CLIPS.torpeur;
 // Poids du geste : hugA adouci (smoothstep) et limité à HUG_RATE par seconde, pour qu'aucun coude ni poignet ne saute à l'entrée ou à la sortie (revue T5).
@@ -156,7 +157,7 @@ export const calin: FabriqueCouche = k => {
           const Gj = gab(recPf[j]), o = oJ + RAC, dx = rec[o] - q.x, dz = rec[o + 2] + q.y, ci = Math.cos(c.rh), si = Math.sin(c.rh), f = rec[o + 3] - c.rh;
           cF = Math.cos(f); sF = Math.sin(f); tX = dx * ci - dz * si; tZ = dx * si + dz * ci; exJ = rec[o + 4]; eyJ = rec[o + 5]; exI = c.ex; eyI = c.ey;
           tY = rec[o + 1] - groundSmooth(q.x, q.y) - (q.floor ?? 0) - (q.lift ?? 0);
-          const d = Math.hypot(dx, dz), sI = G.yS * eyI, sJ = Gj.yS * eyJ + tY, RI = rest[pf], RJ = rest[recPf[j]];
+          const d = hypot(dx, dz), sI = G.yS * eyI, sJ = Gj.yS * eyJ + tY, RI = rest[pf], RJ = rest[recPf[j]];
           // avancée, à la hauteur y, des deux bustes par radian de penché (réparti sur spine_01 et spine_02)
           const bras = (y: number) => Math.max(0.1, 0.55 * (2 * y - RI[B.spine_01].y * eyI - RJ[B.spine_01].y * eyJ - tY) + 0.45 * (2 * y - RI[B.spine_02].y * eyI - RJ[B.spine_02].y * eyJ - tY));
           dH = sI - sJ; if (role[i] === 3) role[i] = dH > ROLE_D ? 2 : dH < -ROLE_D ? 0 : 1;

@@ -1,11 +1,11 @@
 // La batte n'est jamais en main pendant une action avec une personne, portée ou reçue (décision du propriétaire, 23 déc.) : relevé à chaque
 // image dessinée, en solo puis avec un autre joueur joué par un client brut. Usage : node test/batte-personnes.mjs (page et serveur
-// construits) → ../qa/batte-personnes/*.jpg ; port : PERSONNES_PORT, défaut 2595. Dure environ 40 s.
+// construits) → ../qa/batte-personnes/*.jpg ; port : PERSONNES_PORT, défaut MULTI_PORT + 10000, sinon 2595. Dure environ 40 s.
 import { lancer } from './navigateur.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import { portLibre, surveiller } from './port.mjs';
-const PORT = process.env.PERSONNES_PORT ?? '2595', sleep = ms => new Promise(r => setTimeout(r, ms));
+import { portEssai, portLibre, surveiller } from './port.mjs';
+const PORT = String(portEssai('PERSONNES_PORT', 2595)), sleep = ms => new Promise(r => setTimeout(r, ms));
 await portLibre(+PORT);
 let bad = 0; const ok = (nom, c, d) => { console.log(c ? 'OK ' : 'ÉCHEC', nom, d === undefined ? '' : JSON.stringify(d)); if (!c) bad++; };
 const errs = [];

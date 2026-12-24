@@ -1,8 +1,8 @@
 // Obstacles et batte vus du serveur : il compte les dégâts avec le même calcul que les téléphones, les envoie à tous, relaie le geste
-// et refuse ce qui n'est pas permis. Usage : node test/casse-serveur.mjs (serveur construit) ; port : CASSE_PORT, défaut 2598. Dure environ 10 s.
+// et refuse ce qui n'est pas permis. Usage : node test/casse-serveur.mjs (serveur construit) ; port : CASSE_PORT, défaut MULTI_PORT + 13000, sinon 2598. Dure environ 10 s.
 import { spawn } from 'node:child_process';
-import { portLibre, surveiller } from './port.mjs';
-const PORT = process.env.CASSE_PORT ?? '2598', sleep = ms => new Promise(r => setTimeout(r, ms));
+import { portEssai, portLibre, surveiller } from './port.mjs';
+const PORT = String(portEssai('CASSE_PORT', 2598)), sleep = ms => new Promise(r => setTimeout(r, ms));
 await portLibre(+PORT);
 const srv = surveiller(spawn('node', ['../server/dist/server.mjs'], { env: { ...process.env, PORT }, stdio: 'ignore' })); await sleep(700);
 let bad = 0; const ok = (nom, c, d) => { console.log(c ? 'OK ' : 'ÉCHEC', nom, d === undefined ? '' : JSON.stringify(d)); if (!c) bad++; };

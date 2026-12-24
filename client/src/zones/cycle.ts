@@ -2,6 +2,7 @@
 // Le jeu lui donne à chaque pas où est mon joueur et ce qui est arrivé (paquet reçu, chantier fini, lisses baissées) ; elle
 // répond par un ordre, que client/src/zones/zones.ts exécute.
 import { PLACE, type ZoneCat } from '@shared/zones';
+import { hypot } from '@shared/maths';
 
 export type Etat = 'repos' | 'charge' | 'chantier' | 'ouverte' | 'dedans' | 'echec';
 export type Ordre = 'rien' | 'charger' | 'abandonner' | 'ouvrir' | 'veille' | 'reveil' | 'liberer';
@@ -42,7 +43,7 @@ export const REGLES = {
   /** Après un échec, nouvel essai au bout de REESSAI s ; ECHECS échecs : plus d'essai dans cette page. */ REESSAI: 30, ECHECS: 3,
 };
 /** Distance à la porte, et profondeur au-delà d'elle le long de la sortie (négative : côté place). */
-export const distancePorte = (z: ZoneCat, x: number, y: number) => Math.hypot(x - z.x, y - z.y);
+export const distancePorte = (z: ZoneCat, x: number, y: number) => hypot(x - z.x, y - z.y);
 export const profondeur = (z: ZoneCat, x: number, y: number) => (x - z.x) * z.nx + (y - z.y) * z.ny;
 /** La règle d'approche : près de la porte, ou en route vers elle. */
 export function approche(z: ZoneCat, e: Entree): boolean {
