@@ -7,7 +7,7 @@ import type { Pose } from '../people';
 const neuve = (): { [K in keyof Required<Pose>]: Pose[K] | undefined } => ({
   x: 0, y: 0, h: 0, phase: 0, speed: 0,
   lift: undefined, tilt: undefined, avant: undefined, hug: undefined, avec: undefined, lull: undefined, act: undefined, actT: undefined,
-  hang: undefined, floor: undefined, near: undefined, loin: undefined, propre: undefined, crowd: undefined, angry: undefined, smile: undefined, hold: undefined,
+  hang: undefined, floor: undefined, near: undefined, loin: undefined, propre: undefined, delie: undefined, crowd: undefined, angry: undefined, smile: undefined, hold: undefined,
   selfie: undefined, huddle: undefined, grimpe: undefined, pente: undefined, elan: undefined, tel: undefined, sert: undefined,
   batte: undefined, batteT: undefined, batteV: undefined, glisse: undefined, gPhase: undefined, gPousse: undefined, vrille: undefined,
   assisRoulis: undefined, loop: undefined, loopT: undefined, emo: undefined, emoT: undefined, parle: undefined, maintien: undefined, sobre: undefined, cle: undefined,

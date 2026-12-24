@@ -9,7 +9,7 @@ import { STRIDE } from '@shared/ambiance';
 export const POSE_PAS = 12;
 export const DEBOUT = 0, MARCHE = 1, FINIT = 2, POSE = 3, PART = 4;
 /** Fin du pas en cours (cycles par seconde), puis durées (s) pour se poser et pour partir. */
-const FIN_PAS = 1.1, T_POSE = 0.3, T_PART = 0.12, T_ATTENTE = 6.5;
+const FIN_PAS = 1.1, FREIN_PAS = 15, RECUL = 0.2, T_POSE = 0.3, T_PART = 0.12, T_ATTENTE = 6.5;
 const frac = (v: number) => v - Math.floor(v);
 
 export interface MarcheFoule {
@@ -25,7 +25,7 @@ export interface MarcheFoule {
 }
 /** kf : par personne, longueur commune de la simulation sur celle de son corps (B196). */
 export function marcheFoule(n: number, kf: Float32Array): MarcheFoule {
-  const etat = new Uint8Array(n), cycle = new Float32Array(n), ph0 = new Float32Array(n), u = new Float32Array(n), att = new Float32Array(n), age = new Float32Array(n).fill(99), vu = new Uint8Array(n), pied = new Uint8Array(n);
+  const etat = new Uint8Array(n), cycle = new Float32Array(n), ph0 = new Float32Array(n), u = new Float32Array(n), att = new Float32Array(n), age = new Float32Array(n).fill(99), vu = new Uint8Array(n), vit = new Float32Array(n), recule = new Uint8Array(n), pied = new Uint8Array(n);
   return {
     etat, cycle,
     avance(i, marche, ph, dt, vif) {
@@ -36,18 +36,21 @@ export function marcheFoule(n: number, kf: Float32Array): MarcheFoule {
       if (!vu[i] || !vif) { const but = marche ? MARCHE : DEBOUT; vu[i] = 1; if (e !== but) { etat[i] = but; age[i] = 99; if (marche) cycle[i] = ph; } ph0[i] = ph; return; }
       const d = ph - ph0[i]; ph0[i] = ph; age[i] += dt; att[i] = frac(att[i] + dt / T_ATTENTE);
       if (marche) {
-        if (e === MARCHE) cycle[i] = frac(cycle[i] + (d - Math.round(d)) * kf[i]);
+        if (e === MARCHE) { const a = (d - Math.round(d)) * kf[i]; cycle[i] = frac(cycle[i] + a); vit[i] = a / dt; }
         else if (e === FINIT) { etat[i] = MARCHE; age[i] = 0; }
         else if (e === PART) { u[i] -= dt / T_PART; if (u[i] <= 0) etat[i] = MARCHE; }
         // de l'attente, ou à mi-pose : les pieds côte à côte puis le pas
         else { if (e === DEBOUT) u[i] = 1; etat[i] = PART; age[i] = 0; cycle[i] = pied[i] ? 0.75 : 0.25; }
         return;
       }
-      if (e === MARCHE) { etat[i] = FINIT; age[i] = 0; }
+      if (e === MARCHE) { etat[i] = FINIT; age[i] = 0; recule[i] = frac(cycle[i] - 0.25) % 0.5 < RECUL ? 1 : 0; }
       if (e === PART) { etat[i] = POSE; age[i] = 0; u[i] = Math.max(0, u[i]); }
       if (etat[i] === FINIT) {
-        const c = cycle[i], but = c <= 0.25 ? 0.25 : c <= 0.75 ? 0.75 : 1.25, pas = dt * FIN_PAS;
-        if (but - c > pas) cycle[i] = frac(c + pas); else { cycle[i] = frac(but); pied[i] = cycle[i] > 0.5 ? 1 : 0; etat[i] = POSE; u[i] = 0; }
+        // e : avance depuis les derniers pieds côte à côte ; il y revient si le pas est à peine commencé, sinon il le finit
+        const e = frac(cycle[i] - 0.25) % 0.5, r0 = frac(cycle[i] - e);
+        vit[i] += Math.max(-dt * FREIN_PAS, Math.min(dt * FREIN_PAS, (recule[i] ? -FIN_PAS : FIN_PAS) - vit[i]));
+        const z = e + vit[i] * dt;
+        if (z > 0 && z < 0.5) cycle[i] = frac(r0 + z); else { cycle[i] = frac(z > 0 ? r0 + 0.5 : r0); pied[i] = cycle[i] > 0.5 ? 1 : 0; etat[i] = POSE; u[i] = 0; }
       } else if (etat[i] === POSE) { u[i] += dt / T_POSE; if (u[i] >= 1) { etat[i] = DEBOUT; att[i] = 0; } }
     },
     reprend(i, c) { cycle[i] = c; if (etat[i] === POSE || etat[i] === PART) etat[i] = etat[i] === POSE ? DEBOUT : MARCHE; },

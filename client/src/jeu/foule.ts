@@ -14,19 +14,26 @@ import { car as carCfg } from '../tuning';
 import { thud } from '../audio';
 import { camera, crowdShown, pedVus, setPedVus, ai, cars, crowd, DT, meBody, minds, PARK, PED_AMB, PED_N, pedGo, peds, people, pedSt, concertView, promo, PROMO_N, promoCalm, refreshPedOn, shown, SLOT_PED, specPos, TEST, walker, world } from './monde';
 import { eclaircir, type Eclaircie } from '../personnages/eclaircie';
+import { acting } from '@shared/actor';
 import * as THREE from 'three';
 import { driving, mode } from './voiture';
-import { pedAct } from './coups';
+import { impacts, pedAct } from './coups';
+import { PEDK, posing } from './calins';
 import { nowMs, setShake, shake } from './etat';
 import { remotes } from './reseau';
 
 // --- Garde-fou de fluidité : les promeneurs retirés partent quelques-uns à la fois (T220, B391), une fois par image dessinée ---
 const promeneurs: Eclaircie = { n: PED_AMB, att: 0, depuis: 0 }, cadre = new THREE.Frustum(), PV = new THREE.Matrix4(), corps = new THREE.Sphere(new THREE.Vector3(), 1.5);
 const vuA = (i: number) => { const s = pedSt[i]; corps.center.set(s.x, 0.9, -s.y); return cadre.intersectsSphere(corps) ? hypot(s.x - camera.position.x, s.y + camera.position.z) : -1; };
+/** Le promeneur i est dans un geste, le sien ou celui d'un autre (câlin, prise au sol, coup parti vers lui ou reçu), à terre ou se relève : il reste dessiné. */
+export function enGeste(i: number): boolean {
+  const p = peds[i];
+  return p.duo > 0 || p.down > 0 || p.stag > 0 || p.tk > 0 || p.tilt > 0 || acting(p) || pedAct[i] >= 0 || (posing.get(PEDK(i)) ?? 0) > nowMs || impacts.some(q => q.to === i || q.from === i);
+}
 export function eclaircirPromeneurs(dt: number): void {
   if (pedVus === crowdShown) return;
   camera.updateMatrixWorld(); cadre.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-  promeneurs.n = pedVus; eclaircir(promeneurs, crowdShown, vuA, dt); if (promeneurs.n !== pedVus) setPedVus(promeneurs.n);
+  promeneurs.n = pedVus; eclaircir(promeneurs, crowdShown, vuA, enGeste, dt); if (promeneurs.n !== pedVus) setPedVus(promeneurs.n);
 }
 
 // --- Concert (T24) : la foule est poussée par tous les corps ; un spectateur visé par un geste sort de la foule le temps d'agir ---

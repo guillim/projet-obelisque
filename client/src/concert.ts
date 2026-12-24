@@ -155,6 +155,10 @@ const tacheA = (d: number) => Math.min(1, Math.max(0, (TACHE_D[1] - d) / (TACHE_
 // nulle là où il change de corps (le corps de foule joue le clip commun), entière sous PROPRE_D[0] m
 const PROPRE_D = [8.5, 13];
 const propreA = (d: number) => { const k = Math.min(1, Math.max(0, (PROPRE_D[1] - d) / (PROPRE_D[1] - PROPRE_D[0]))); return k * k * (3 - 2 * k); };
+// ses pieds, eux, restent tenus au sol jusqu'à DELIE_D[0] m : un corps complet part toujours des pieds de son corps de foule, il n'y a que
+// pour le rendre (PRES_D + PRES_GARDE) qu'il doit les retrouver ; DELIE_V : vitesse (1/s) à laquelle un pied tenu rejoint alors le clip
+const DELIE_D = [14.2, 15.2], DELIE_V = 20;
+const delieA = (d: number) => { const k = Math.min(1, Math.max(0, (d - DELIE_D[0]) / (DELIE_D[1] - DELIE_D[0]))); return DELIE_V * k; };
 const PASSAGE_ARRET = 1, PASSAGE_DEPART = 0.4, PASSAGE_D = 3;
 // T155 : au-delà de sa distance de relais, une personne d'ambiance est une silhouette (personnages/silhouettes.ts) au lieu d'un
 // corps de foule : plus personne n'apparaît ni ne disparaît à une distance donnée (avant : rien au-delà de 46 m). Deuxième
@@ -233,7 +237,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       // foule d'ambiance réduite ou rendue : hors de l'image tout de suite, dans l'image les plus loin d'abord et quelques-uns par image
       // T220 (B391) : les spectateurs aussi ; qui est sorti de la foule (promu) et dont le rang est retiré ne part qu'une fois hors de l'image
       let reste = 0; for (let i = 0; i < crowd.n; i++) { if (montre[i] === voulu(i)) { retenu[i] = 0; continue; }
-        if (suivi && crowd.out[i]) retenu[i] = montre[i]; else if (suivi && vu(i, GARDE_VU)) { if (!retenu[i]) reste++; } else { montre[i] ^= 1; retenu[i] = 0; } }
+        if (crowd.out[i]) retenu[i] = montre[i]; else if (suivi && vu(i, GARDE_VU)) { if (!retenu[i]) reste++; } else { montre[i] ^= 1; retenu[i] = 0; } }
       for (let q = Math.ceil(Math.max(GARDE_MIN, reste * GARDE_PART) * dt); reste > 0 && q > 0; q--) {
         let b = -1; for (let i = 0; i < crowd.n; i++) if (!retenu[i] && !crowd.out[i] && montre[i] !== voulu(i) && (b < 0 || dist[i] > dist[b])) b = i;
         if (b < 0) break; montre[b] ^= 1;
@@ -296,7 +300,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       for (let k = 0; k < nNear; k++) {
         const i = near[k];
         if (i < 0) { people.hide(slotNear + k); continue; }
-        if (i >= n0) people.pose(slotNear + k, { x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], phase: 0, speed: marche(i), loin: true, propre: propreA(dist[i]), maintien: maintienDe(crowd.loop[i] === 3 ? tn.t[i * TENUE + 12] : crowd.loop[i]), maintienT: phArret(i, t) }, poseT);
+        if (i >= n0) people.pose(slotNear + k, { x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], phase: 0, speed: marche(i), loin: true, propre: propreA(dist[i]), delie: delieA(dist[i]), maintien: maintienDe(crowd.loop[i] === 3 ? tn.t[i * TENUE + 12] : crowd.loop[i]), maintienT: phArret(i, t) }, poseT);
         else people.pose(slotNear + k, poseSpectateur({ x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], speed: marche(i), boucle: crowd.loop[i], danse: humeur(crowd).l0[i], loopT: loopPhase(crowd, i, t), maintien: tn.t[i * TENUE + 12], maintienT: phArret(i, t), loin: pret(i) && !plein[k] }), poseT);
       }
       mesh.begin();

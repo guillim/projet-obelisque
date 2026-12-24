@@ -1,7 +1,7 @@
 // T117 (B34) : mon personnage, au ballon à moins de 1,2 m, avec le vrai pas de simulation (jeu/pas.ts et jeu/calins.ts).
 import { describe, expect, it, vi } from 'vitest';
 import { ecartV, makeCar, rayonV, type CarState } from '@shared/car';
-import { makeBalloons, FLY_DOWN } from '@shared/balloon';
+import { BALLOON_SPOTS, makeBalloons, FLY_DOWN } from '@shared/balloon';
 import { makeBody, type Ped } from '@shared/peds';
 import { setNowMs } from '../src/jeu/etat';
 import { makeWalker, WALKER_R } from '@shared/walker';
@@ -58,6 +58,13 @@ function descend(cars: CarState[], peds: Ped[], x: number, y: number) {
   return { me, saut };
 }
 
+// T220 (B391) : la boucle lit les promeneurs encore dessinés, pas un nombre fixe
+describe('un promeneur prend un ballon tant qu\'il est dessiné', () => {
+  const envols = (vus: number) => { const loin = makeCar(X, Y - 30, 0), peds = Array.from({ length: 36 }, (_, i) => makeBody(makeWalker(X + 10 + 2 * i, Y + 30, 0))); peds.forEach(p => { p.wait = 1e9; }); descend([loin], [], X, Y);
+    const b = makeBalloons(); Object.assign(M, { peds, pedSt: peds.map(p => p.st), PED_N: 36, pedGo: peds.map(() => null), minds: peds.map(() => ({ fr: 0 })), pedVus: vus, balloons: b }); b.pedCd = 0; const q = BALLOON_SPOTS[0]; peds[20].st.x = q[0] + 0.8; peds[20].st.y = q[1];
+    for (let n = 0; n < 60 * 30 && peds[20].fly.ph === 0; n++) { setNowMs(horloge += 1000 / 60); step(); } return peds[20].fly.ph !== 0; };
+  it('rang 20 : oui s\'ils sont 21 à l\'écran, non s\'ils sont 20', () => { expect(envols(21)).toBe(true); expect(envols(20)).toBe(false); });
+});
 describe('au ballon, je ne me pose ni dans une voiture ni dans une personne', () => {
   it('voiture arrêtée dessous : je glisse sur son flanc, sans saut', () => {
     const s = makeCar(X, Y, 0), { me, saut } = descend([s], [], X, Y + 0.3);

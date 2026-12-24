@@ -13,7 +13,7 @@ import { FOULE } from '../src/personnages/foule';
 
 // @ts-expect-error process : module Node, absent des types du client
 const MESURE = !!process.env.T220_MESURE, juge = (f: () => void) => { if (!MESURE) f(); };
-const NEAR = 6, OS = { tete: 5, mains: [9, 13], pieds: [16, 20] }, TOUS = [0, OS.tete, ...OS.mains, ...OS.pieds];
+const NEAR = 6, OS = { tete: 5, mains: [9, 13], pieds: [16, 20], avant: [17, 21] }, TOUS = [0, OS.tete, ...OS.mains, ...OS.pieds, ...OS.avant];
 let b: Banc, vue: ConcertView, foules: THREE.InstancedMesh[], os: Float32Array;
 const c = addAmbient(makeCrowd(), makeProps()), cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500);
 beforeAll(async () => {
@@ -43,6 +43,9 @@ function camera(i: number, d: number, cap: number): void { const x = specX(c, i)
 let t = 100;
 const image = (i: number, d: number, cap: number, pas = 1) => { for (let k = 0; k < pas; k++) { stepAmbient(c, 1 / 60); t += 1 / 60; } camera(i, d, cap); vue.update(t, cam, 0, t); return corps(i); };
 const saut = (a: Corps, z: Corps) => a.p.map((p, k) => p.clone().sub(a.p[0]).distanceTo(z.p[k].clone().sub(z.p[0])));
+/** Glissement au sol (m) d'une image à l'autre : l'os le plus immobile des deux pieds (cheville ou avant). */
+const glisse = (a: Corps, z: Corps) => Math.min(...[4, 5, 6, 7].map(q => Math.hypot(a.p[q].x - z.p[q].x, a.p[q].z - z.p[q].z)));
+const moyenne = (l: number[]) => l.reduce((a, z) => a + z, 0) / l.length;
 const reste = (i: number) => { const a = c.amb; return a.dir[i] > 0 ? a.len[i] - a.s[i] : a.s[i]; };
 const marcheurs = () => { const o: number[] = []; for (let i = c.n0; i < c.n; i++) if (c.amb.kind[i] === 1 && c.amb.lat[i] === 0) o.push(i); return o; };
 
@@ -55,7 +58,7 @@ describe('changement de corps d\'un marcheur (B390, B300)', () => {
       // approche de 15 à 13 m, puis éloignement de 15 à 17 m, à 3 m/s
       for (const [d0, d1] of [[15, 13], [13, 17]]) for (let k = 0; k <= Math.abs(d1 - d0) * 20; k++) {
         const r = image(i, d0 + Math.sign(d1 - d0) * k / 20, cap);
-        if (av) { const s = Math.max(...saut(av, r).slice(2)); (av.complet !== r.complet ? bascules : ordinaires).push(s); } av = r;
+        if (av) { const s = Math.max(...saut(av, r).slice(2, 6)); (av.complet !== r.complet ? bascules : ordinaires).push(s); } av = r;
       }
     }
     ordinaires.sort((a, z) => a - z); const p95 = ordinaires[Math.floor(ordinaires.length * 0.95)], pire = Math.max(...bascules);
@@ -97,6 +100,34 @@ describe('changement de corps d\'un marcheur (B390, B300)', () => {
     const moy = (l: number[]) => l.reduce((a, z) => a + z, 0) / l.length, pire = Math.max(...ecarts.map(Math.abs));
     console.log(`B300 : ${ecarts.length} marcheurs, écart de longueur de pas au plus ${(100 * pire).toFixed(1)} %, pied le plus lent ${moy(glisse.complet).toFixed(3)} m/s en personnage complet, ${moy(glisse.foule).toFixed(3)} en corps de foule`);
     juge(() => { expect(ecarts.length).toBeGreaterThanOrEqual(5); expect(pire).toBeLessThan(0.01); });
+  });
+});
+
+describe('les pieds tiennent au sol (T220, dernière passe)', () => {
+  it('en marchant, un personnage complet ne glisse pas, à toute distance du joueur et à toute carrure', () => {
+    for (const d of [10, 12, 12.9, 13.8]) { let n = 0; const l: number[] = [];
+      for (const i of marcheurs()) { if (c.loop[i] !== 5 || reste(i) < 6) continue; if (++n > 8) break; const cap = c.h[i] + 1.3; for (let k = 0; k < 40; k++) image(i, Math.min(d, 13), cap); let av = image(i, d, cap), s = 0;
+        for (let k = 0; k < 90; k++) { const r = image(i, d, cap); expect(r.complet).toBe(true); s += glisse(av, r); av = r; } l.push(s / 1.5); }
+      console.log(`T220 glisse en marchant à ${d} m : ${moyenne(l).toFixed(3)} m/s en moyenne, au plus ${Math.max(...l).toFixed(3)}`);
+      /* 0,001 mesuré ; 0,022 à 0,027 avant T220, 0,14 à sa première passe */
+      juge(() => { expect(l.length).toBe(8); expect(Math.max(...l)).toBeLessThan(0.01); }); }
+  });
+  const arrets = (d: number) => { const l: number[] = []; let n = 0;
+    for (const i of marcheurs()) { if (c.loop[i] !== 5) continue; let att = 0; while (reste(i) > 2 && c.loop[i] === 5 && att++ < 2400) stepAmbient(c, 1 / 60); if (c.loop[i] !== 5) continue; t += att / 60; if (++n > 12) break;
+      const cap = c.h[i] + 1.3; for (let k = 0; k < 20; k++) image(i, d > 16 ? d : Math.min(d, 13), cap); let av = image(i, d, cap), arret = -1, s = 0;
+      for (let k = 0; k < 300 && (arret < 0 || k - arret < 30); k++) { const r = image(i, d, cap); if (arret < 0 && c.loop[i] !== 5) arret = k; if (arret >= 0) s += glisse(av, r); av = r; } if (arret >= 0) l.push(s); }
+    console.log(`T220 glisse à l'arrêt à ${d} m : ${(100 * moyenne(l)).toFixed(1)} cm en 0,5 s, au plus ${(100 * Math.max(...l)).toFixed(1)}`); return l; };
+  // en personnage complet 1,5 cm mesurés (1,5 à 2,0 avant T220, 24 à sa première passe) ; 2 à 3 dans ce test ; en corps de foule 29 à 31 (31 et 41)
+  for (const [d, borne] of [[12, 0.04], [13, 0.04], [15.5, 0.04], [20, 0.35]]) it(`à l'arrêt, à ${d} m`, () => { const l = arrets(d); juge(() => { expect(l.length).toBeGreaterThanOrEqual(8); expect(moyenne(l)).toBeLessThan(borne); }); });
+  it('rendu à la foule après un arrêt et un nouveau départ : au même endroit de sa foulée', () => {
+    let pire = 0, n = 0, autre = 0;
+    for (const i of marcheurs()) { if (c.loop[i] !== 5 || c.amb.len[i] < 9) continue; let att = 0; while (reste(i) > 1.5 && c.loop[i] === 5 && att++ < 2400) stepAmbient(c, 1 / 60); if (c.loop[i] !== 5) continue; t += att / 60; if (++n > 12) break;
+      // il s'arrête à 10 m de la caméra, repart, puis la caméra s'éloigne à 3 m/s
+      let k = 0; while (c.loop[i] === 5 && k++ < 200) image(i, 10, c.h[i] + 1.3); while (c.loop[i] !== 5 && k++ < 2000) image(i, 10, c.h[i] + 1.3); if (c.loop[i] !== 5) continue; for (let q = 0; q < 60; q++) image(i, 10, c.h[i] + 1.3);
+      let cy = vue.pas(i), av = image(i, 10, c.h[i] + 1.3); for (let q = 0; q < 160 && av.complet; q++) { cy = vue.pas(i); const r = image(i, 10 + q / 20, c.h[i] + 1.3); if (!r.complet && c.loop[i] === 5) { let e = vue.pas(i) - cy; e -= Math.round(e); autre++; pire = Math.max(pire, Math.abs(e)); } av = r; } }
+    console.log(`T220 : ${autre} places rendues après un nouveau départ, foulée décalée de ${pire.toFixed(3)} au plus`);
+    /* une image de marche fait avancer la foulée de 0,017 */
+    juge(() => { expect(autre).toBeGreaterThanOrEqual(5); expect(pire).toBeLessThan(0.03); });
   });
 });
 

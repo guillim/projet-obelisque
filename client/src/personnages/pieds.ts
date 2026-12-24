@@ -26,7 +26,7 @@ export const pieds: FabriqueCouche = k => {
   const fr = new Uint8Array(n), fA = new Float32Array(n * 2), vP = new THREE.Vector3(), qp = new THREE.Quaternion(), ID = new THREE.Quaternion();
   const LEGS = [[B.thigh_l, B.calf_l, B.foot_l, B.ball_l], [B.thigh_r, B.calf_r, B.foot_r, B.ball_r]], AY = new THREE.Vector3(0, 1, 0);
   const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vN = new THREE.Vector3(), vT = new THREE.Vector3(), qi = new THREE.Quaternion();
-  const pieds = (i: number, R: THREE.Vector3[], q: Pose, h: number, dt: number, fresh: boolean, on: boolean, standing: boolean, sp: number, lg: number, frein: boolean, ex: number, tenue: number) => {
+  const pieds = (i: number, R: THREE.Vector3[], q: Pose, h: number, dt: number, fresh: boolean, on: boolean, standing: boolean, sp: number, lg: number, frein: boolean, ex: number, delie: number) => {
     const ch = Math.cos(h), sh = Math.sin(h); let stepping = fSt[i * 2] >= 0 && fSt[i * 2] < 0.5 || fSt[i * 2 + 1] >= 0 && fSt[i * 2 + 1] < 0.5;   // l'autre pied peut partir à mi-pas
     for (let s = 0; s < 2; s++) {
       const [th, ca, ft, bl] = LEGS[s], j = i * 2 + s, k = j * 2, ax = P[ft].x * ex, az = P[ft].z * ex, blx = P[bl].x * ex, blz = P[bl].z * ex;   // T220 (B300) : en mètres du monde (corps dessiné à l'échelle ex)
@@ -53,14 +53,14 @@ export const pieds: FabriqueCouche = k => {
         y = Math.atan2(Math.sin(fLH[j] - h), Math.cos(fLH[j] - h)); const cy = Math.cos(y), sy = Math.sin(y), rx = px - wx, rz = pz - wz, rpx = rx * cy + rz * sy, rpz = rz * cy - rx * sy;
         if (!fLk[j] || fPt[j] !== pb) { fLk[j] = 1; fPt[j] = pb; fL[k] = wx + ox + rpx; fL[k + 1] = wz + oz + rpz; }
         ox = fL[k] - rpx - wx; oz = fL[k + 1] - rpz - wz;
+        // T220 (B390) : près de rendre sa place à un corps de foule, qui joue le clip sans tenir ses pieds, le point tenu rejoint le clip peu à
+        // peu (le pied s'en écarte de 5 à 13 cm) ; qui s'arrête pendant ce temps garde le pied là où il est
+        if (delie > 0) { const r = Math.exp(-dt * delie); ox *= r; oz *= r; fL[k] = wx + ox + rpx; fL[k + 1] = wz + oz + rpz; }
         const e2 = ox * ox + oz * oz;
         if (standing ? !stepping && (e2 > STEP_D * STEP_D || Math.abs(y) > STEP_Y) : e2 > 0.09) { fLk[j] = 0; if (standing) { fS0[j * 3] = wx + ox; fS0[j * 3 + 1] = wz + oz; fS0[j * 3 + 2] = fLH[j]; fSt[j] = 0; fSt[j + n * 2] = frein ? T_FREIN : Math.abs(y) > 1 || e2 > 0.09 ? STEP_T * 0.7 : STEP_T; stepping = true; } }
       } else if (frein) { fLk[j] = 0; fS0[j * 3] = wx + ox; fS0[j * 3 + 1] = wz + oz; fS0[j * 3 + 2] = h + y; fSt[j] = 0; fSt[j + n * 2] = T_FREIN; stepping = true; }   // freinage : le pied en l'air part se poser
       else { fLk[j] = 0; const d = Math.exp(-dt * 10); ox *= d; oz *= d; y *= d; }   // en l'air : l'écart se résorbe
       fO[k] = ox; fO[k + 1] = oz; fY[j] = y;
-      // T220 (B390) : tenue < 1 (quelqu'un des foules qui marche près de la distance où il change de corps) : le pied revient au clip que joue
-      // son corps de foule, dont il s'écarte de 5 à 13 cm quand il est tenu
-      ox *= tenue; oz *= tenue; y *= tenue;
       // T76 : chaque pied à `lg` m au moins de la ligne médiane du corps (étreinte : les pieds des deux s'intercalent), glissé avec le poids du geste
       const sg = Math.sign(R[ft].z), tz = az + ox * sh + oz * ch, dz = lg > 0 ? sg * Math.max(0, lg - sg * tz) : 0;
       if (ox * ox + oz * oz < 1e-8 && Math.abs(y) < 1e-4 && lift === 0 && Math.abs(dyF) < 1e-4 && !dz && fA[j] < 0.01) continue;
@@ -90,7 +90,7 @@ export const pieds: FabriqueCouche = k => {
       if (c.fresh || !on || q.speed > V_REPART) fr[i] = 0;
       else if (c.sp > V_FREIN && q.speed < V_ARRET) fr[i] = 1;
       else if (c.move < 0.15 && fSt[i * 2] < 0 && fSt[i * 2 + 1] < 0) fr[i] = 0;
-      pieds(i, R, q, c.rh, c.dt, c.fresh, on, c.move < 0.15 || fr[i] === 1, c.sp, c.large, fr[i] === 1, c.ex, 1 - c.move * (1 - (q.propre ?? 1)));
+      pieds(i, R, q, c.rh, c.dt, c.fresh, on, c.move < 0.15 || fr[i] === 1, c.sp, c.large, fr[i] === 1, c.ex, q.speed > V_ARRET ? q.delie ?? 0 : 0);
     } }],
   };
 };
