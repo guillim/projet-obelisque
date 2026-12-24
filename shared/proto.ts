@@ -17,7 +17,7 @@
 //   { t:'coup', i, x, y }   la batte porte, BATTE_IMPACT plus tard, au point (x, y) de la carrosserie de i (son repère)
 //   { t:'boom', a, b, x, y, v, c }   ma voiture (ou une libre que je pousse) vient d'en heurter une autre : explosion (a, b : rangs dans la flotte, partagées puis automatiques puis garées ; v : vitesse du choc ; c : [lx, ly] côté touché de a puis de b)
 // Serveur → client
-//   { t:'welcome', v, id, room, z? }      z : ZONES_PROTO, d'un serveur qui connaît les zones (T180)
+//   { t:'welcome', v, id, room, z? }      z : ZONES_PROTO, d'un serveur qui connaît les zones (T190)
 //   { t:'non', why, v }   refus ou renvoi, le serveur ferme ensuite : why 'version' (PROTO différent, v : celui du serveur), 'complet',
 //                         'muet' (aucun message depuis 60 s : la page revenue se reconnecte), 'absent' (pas bougé depuis 10 min : solo)
 //   { t:'bye' }   le serveur s'arrête (SIGTERM) : la page continue seule et se reconnecte
@@ -48,9 +48,9 @@ export const MAX_PLAYERS = 48;
 // T156 : numéro du protocole, envoyé dans `hello` et `welcome`. À augmenter dès qu'une page et un serveur d'âges différents ne se
 // comprendraient plus (docs/domaines/reseau.md) : la page déjà ouverte se voit alors demander de se recharger.
 export const PROTO = 1;
-// T180 : un serveur qui admet les positions dans les zones du catalogue (shared/zones.ts) le dit dans `welcome` (champ `z`). PROTO
+// T190 : un serveur qui admet les positions dans les zones du catalogue (shared/zones.ts) le dit dans `welcome` (champ `z`). PROTO
 // ne bouge pas : le serveur en ligne n'est redéployé qu'à la main, une page plus récente que lui doit toujours pouvoir se connecter.
-// Sans ce champ (serveur d'avant T180), la page en ligne garde toutes les sorties fermées et ne charge aucune zone.
+// Sans ce champ (serveur d'avant T190), la page en ligne garde toutes les sorties fermées et ne charge aucune zone.
 export const ZONES_PROTO = 1;
 /** Vrai si le `welcome` reçu vient d'un serveur qui connaît les zones. */
 export const serveurSaitZones = (welcome: { z?: unknown }): boolean => typeof welcome.z === 'number' && welcome.z >= ZONES_PROTO;

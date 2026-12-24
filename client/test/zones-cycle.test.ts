@@ -1,4 +1,4 @@
-// T180 : cycle de vie d'une zone (client/src/zones/cycle.ts), sans rendu ni réseau. Chaque seuil est franchi par pas de 0,2 m.
+// T190 : cycle de vie d'une zone (client/src/zones/cycle.ts), sans rendu ni réseau. Chaque seuil est franchi par pas de 0,2 m.
 import { describe, expect, it } from 'vitest';
 import { ZONES } from '@shared/zones';
 import { PROTO, serveurSaitZones, ZONES_PROTO } from '@shared/proto';
@@ -84,7 +84,7 @@ describe('cycle', () => {
 });
 
 // Le serveur en ligne n'est redéployé qu'à la main : la page publiée est plus récente que lui pendant un temps inconnu.
-describe('page et serveur d\'âges différents (T180)', () => {
+describe('page et serveur d\'âges différents (T190)', () => {
   const libre = { ailleurs: false, banc: false, attente: '' };
   /** Ce que fait une page neuve à la porte selon le `welcome` reçu : cycle joué 10 s à 10 m de la porte. */
   function aLaPorte(enLigne: boolean, welcome: { z?: unknown }): string[] {

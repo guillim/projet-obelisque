@@ -1,4 +1,4 @@
-// Cycle de vie d'une zone (T180, docs/domaines/zones.md) : machine à états pure, sans rendu ni réseau, testée dans vitest.
+// Cycle de vie d'une zone (T190, docs/domaines/zones.md) : machine à états pure, sans rendu ni réseau, testée dans vitest.
 // Le jeu lui donne à chaque pas où est mon joueur et ce qui est arrivé (paquet reçu, chantier fini, lisses baissées) ; elle
 // répond par un ordre, que client/src/zones/zones.ts exécute.
 import { PLACE, type ZoneCat } from '@shared/zones';

@@ -1,4 +1,4 @@
-// T180 : zones au-delà de la place, côté simulation (docs/domaines/zones.md). Le vrai paquet de la rue Royale est lu sur le
+// T190 : zones au-delà de la place, côté simulation (docs/domaines/zones.md). Le vrai paquet de la rue Royale est lu sur le
 // disque et décodé par le code de la page ; la zone est ouverte et refermée par les fonctions que le jeu appelle. Chaque essai
 // de passage a son témoin zone fermée (ou solide retiré). En .mjs : besoin de node:fs.
 import { afterEach, describe, expect, it } from 'vitest';
@@ -57,7 +57,7 @@ describe('paquet de la rue Royale', () => {
 });
 
 describe('sans zone ouverte : la place d\'avant', () => {
-  it('bornage du marcheur, d\'un corps et d\'une voiture : mêmes nombres que les formules d\'avant T180, au bit près', () => {
+  it('bornage du marcheur, d\'un corps et d\'une voiture : mêmes nombres que les formules d\'avant T190, au bit près', () => {
     expect(AIRES.length).toBe(0);
     let g = 12345; const r = () => (g = (g * 1103515245 + 12345) % 2147483648) / 2147483648;
     for (let i = 0; i < 4000; i++) {

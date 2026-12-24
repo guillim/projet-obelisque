@@ -9,7 +9,7 @@ interface Snap { at: number; m: number; x: number; y: number; h: number; car: nu
 
 export const net = {
   online: false, id: -1,
-  zones: false,   // T180 : le serveur joint connaît les zones (champ `z` de son `welcome`)
+  zones: false,   // T190 : le serveur joint connaît les zones (champ `z` de son `welcome`)
   roster: new Map<number, { name: string; color: number; pf: number }>(),
   board: [] as [string, number][],
   carOwner: CAR_SLOTS.map(() => -1),

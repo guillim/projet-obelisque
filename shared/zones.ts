@@ -1,4 +1,4 @@
-// Zones au-delà de la place (T180, docs/domaines/zones.md). Un seul repère : celui de la place (origine = obélisque).
+// Zones au-delà de la place (T190, docs/domaines/zones.md). Un seul repère : celui de la place (origine = obélisque).
 // Ce module ne porte que des nombres et un registre : le catalogue (dans la page ET dans le serveur, qui doit admettre un
 // joueur dans une zone sans jamais charger son paquet), les zones ouvertes sur ce téléphone, et l'aire de jeu = la place
 // plus les boîtes des zones ouvertes. Aucun import de valeur depuis world.ts (qui importe celui-ci) : pas de cycle.
@@ -35,7 +35,7 @@ export interface ZoneSim { nom: string; aire: BoxShape[]; solides: SolidShape[];
 export const boiteAire = ([x, y, hw, hh]: readonly number[]): BoxShape => ({ kind: 'box', x, y, hw, hh, tag: 'zone-aire' });
 
 const ouvertes: ZoneSim[] = [];
-/** Boîtes des zones ouvertes sur ce téléphone (vide au démarrage : la place seule, calculs d'avant T180). */
+/** Boîtes des zones ouvertes sur ce téléphone (vide au démarrage : la place seule, calculs d'avant T190). */
 export const AIRES: BoxShape[] = [];
 const TROTTOIRS: [number, number][][] = [];
 export const zonesOuvertes = (): readonly ZoneSim[] => ouvertes;

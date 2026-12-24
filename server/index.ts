@@ -43,7 +43,7 @@ let nextId = 1;
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const num = (v: unknown, lo: number, hi: number, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
-// T180 : une position est admise telle quelle sur la place ou dans l'aire d'une zone du catalogue (shared/zones.ts : le serveur ne
+// T190 : une position est admise telle quelle sur la place ou dans l'aire d'une zone du catalogue (shared/zones.ts : le serveur ne
 // charge aucun paquet et ne sait pas quelles zones sont ouvertes chez qui), sinon ramenée sur la place comme avant.
 const LIEU = { x: 0, y: 0 }, LOIN = 1200;
 const lieu = (vx: unknown, vy: unknown, dx = 0, dy = 0) => { admettre(num(vx, -LOIN, LOIN, dx), num(vy, -LOIN, LOIN, dy), LIEU); return LIEU; };
@@ -455,7 +455,7 @@ function instantane(room: Room, s: Instantane): void {
 
 // Épaves : une voiture automatique reste arrêtée ; au bout du délai, chacune est remplacée par une neuve (la partagée à sa place
 // de départ dès que celle-ci est libre, la place de réserve rendue, l'automatique revient par la rue Royale).
-// T180 : une voiture partagée laissée libre dans une zone serait hors d'atteinte d'un joueur dont la zone ne se charge pas. Elle
+// T190 : une voiture partagée laissée libre dans une zone serait hors d'atteinte d'un joueur dont la zone ne se charge pas. Elle
 // revient à sa place RAPPEL_MS après y être restée libre sans qu'aucun joueur ne soit dans l'aire de cette zone (personne ne la
 // voit disparaître de près) ; `hors` : instant (ms) depuis lequel c'est le cas, 0 sinon. Sa place doit être libre, comme pour une épave.
 function rappelerVoitures(room: Room, now: number): void {

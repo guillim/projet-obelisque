@@ -1,4 +1,4 @@
-// Zones au-delà de la place (T180, docs/domaines/zones.md) : le moteur. Rien d'une zone n'existe avant que la règle
+// Zones au-delà de la place (T190, docs/domaines/zones.md) : le moteur. Rien d'une zone n'existe avant que la règle
 // d'approche ne joue : ni octet, ni objet, ni solide. Ensuite : paquet récupéré (même origine, Cache API), décodé hors du
 // fil, maillages montés par tranches de 4 ms, chacun dessiné une fois à taille nulle (tampons et états de rendu prêts),
 // puis, en une image, la zone est montrée, les pièces du lointain qu'elle remplace cachées, ses solides inscrits et sa

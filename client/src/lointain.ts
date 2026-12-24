@@ -523,7 +523,7 @@ export function verdureMur(m: Maille, r: () => number, xm: number, y: number, L:
 }
 /** Combles des immeubles de la rue Royale (24 m), par tronçons de 40 m des deux côtés : mansardes, zinc, souches. */
 export function comblesRoyale(royale: Maille, r: () => number): void {
-  // T180 : les combles suivent les murs du relevé (`ROYALE_MURS`) : deux suites d'immeubles par côté, coupées par le carrefour
+  // T190 : les combles suivent les murs du relevé (`ROYALE_MURS`) : deux suites d'immeubles par côté, coupées par le carrefour
   // Saint-Honoré, chacune fermée d'une croupe à son bout sud (le seul que la place voit) ; d : demi-longueur du tronçon.
   for (const sx of [-1, 1]) for (let k = 0; k < ROYALE_MURS.length; k++) for (let ya = k ? ROYALE_MURS[k][0] : ROYALE_Y0, y = ya; y < ROYALE_MURS[k][1] - 1; y += 40) {
     const d = Math.min(40, ROYALE_MURS[k][1] - y) / 2, x = sx * (ROYALE_MURS[k][sx < 0 ? 2 : 3] + 15), bout = y === ya;

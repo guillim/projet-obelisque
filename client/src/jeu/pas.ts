@@ -67,7 +67,7 @@ export function step(): void {
     followAi(ai[i], net.aiS[i]);
   }
   garerCirculation();   // monde de Noël : personne ne roule
-  stepZones(mode === 'car' ? cars[driving].s : walker, nowMs / 1000);   // T180 : cycle des zones (avant les lisses : il tient leur levée)
+  stepZones(mode === 'car' ? cars[driving].s : walker, nowMs / 1000);   // T190 : cycle des zones (avant les lisses : il tient leur levée)
   stepClosures(ai, DT);   // barrières levantes de la rue Royale (T33a) : levées par les seules voitures automatiques en circulation
   stepEpaves();
   const meS = mode === 'car' ? cars[driving].s : walker;

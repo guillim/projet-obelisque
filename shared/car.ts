@@ -241,7 +241,7 @@ function collide(s: CarState, c: CarConfig, liste: readonly number[] | null = nu
       if (py > my) pushOut(s, c, 0, -1, py - my, px, py);
       if (py < -my) pushOut(s, c, 0, 1, -my - py, px, py);
     } else if (versAire(px, py, R, VERS)) {
-      // T180 : aire de jeu = place et zones ouvertes ; le rond est repoussé vers son point le plus proche
+      // T190 : aire de jeu = place et zones ouvertes ; le rond est repoussé vers son point le plus proche
       const dx = VERS.x - px, dy = VERS.y - py, d = det.hypot(dx, dy);
       if (d > 1e-9) pushOut(s, c, dx / d, dy / d, d, px, py);
     }

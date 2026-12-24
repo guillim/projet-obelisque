@@ -24,7 +24,7 @@
 // voiture, une prise au sol, un ballon ou un câlin interrompt : le corps sort de tout obstacle et retombe (p.z).
 import * as det from './maths';
 import { dansAire } from './zones';
-// T180 : un geste relayé peut venir d'une zone ; le serveur vérifie qu'il est à 5 m du joueur
+// T190 : un geste relayé peut venir d'une zone ; le serveur vérifie qu'il est à 5 m du joueur
 const PORTEE_XY = 1200;
 import { avancer, stepWalker, WALKER_R, type WalkerConfig, type WalkerState } from './walker';
 import { PARKED, PARKED_R, PK, halfX, halfY, propNearest, pushFromProps, staticGap, staticZ, STATICS, STATICS_UP, type Prop, type SolidShape, type StaticShape } from './world';

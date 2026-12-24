@@ -4302,7 +4302,7 @@ Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites
 - **Mesure des corps au chargement** (`Couche.preparer`), sommets rangés par os en une passe : 0,49 à 0,59 ms par corps du paquet (node, Mac) ; la revue avait mesuré 6,5 à 9,4 ms en plein jeu.
 - **Planches** : `planches/T171/fin/homme.jpg`, `femme.jpg` (comptoir et file au départ, paquet chargé). Aucun test de rendu, temps d'image non mesuré, pas vu sur un iPhone.
 
-## T180 — zones chargeables au-delà de la place (pilote : rue Royale)
+## T190 — zones chargeables au-delà de la place (pilote : rue Royale)
 
 **Phase A (24 déc.) : conception seule, aucun code de jeu, rien de mesuré.** Document : `docs/domaines/zones.md`. Relevé sur `origin/main` b5737758, lu dans le code :
 
@@ -4316,7 +4316,7 @@ Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites
 - `tools/map/data/concorde.osm` (téléchargement brut, hors Git) absent de la machine : l'extraction de la rue demandera le réseau.
 - `CLAUDE.md` : 29 999 octets après la ligne du tableau et celle des non-buts (limite 30 000).
 
-### T180, phase B (24 déc.) : ce qui est construit et mesuré
+### T190, phase B (24 déc.) : ce qui est construit et mesuré
 
 Construit : aire de jeu = place ∪ zones ouvertes (`shared/zones.ts`), bornage commun du marcheur, des voitures, des corps, de l'escalade, des duos, des selfies et des débris (sans zone ouverte : mêmes nombres qu'avant au bit près, 4 000 points tirés ; tous les condensés enregistrés de la suite inchangés) ; paquet `ZON1` de la rue Royale tiré d'OpenStreetMap par `tools/map/zones.py` (41 612 octets, 298 072 décodés, 1 maillage, 3 804 triangles, 8 solides, 6 trottoirs, listes de vie vides) ; lecteur, cycle de vie pur et moteur (`client/src/zones/`) ; côté jeu `client/src/jeu/zones.ts` ; serveur : positions admises dans les zones du catalogue, voiture libre rappelée 60 s après le départ du dernier joueur de la zone, `z` dans `welcome` (PROTO reste 1).
 
@@ -4336,7 +4336,7 @@ Piège rencontré : en rendu logiciel, poser le joueur ailleurs (saut de caméra
 
 Après la fusion de `origin/main` (41 commits, dont les corps au sol de `shared/gisant.ts`, bornés eux aussi par l'aire de jeu) : page de 3 302 084 octets ; `node test/zones.mjs --parts=fermeture,charge` relancé une fois, 22 ok, 0 échec, ouverture en 366 à 457 ms. Les vues, la porte et le démarrage n'ont pas été remesurés après cette fusion.
 
-Non fait : fin de file des voitures automatiques derrière le carrefour Saint-Honoré (B420) ; veille de la place par la distance (B421). Non vérifié : iPhone ; `regression`, `multi`, `--impact`, `--profond`, suite complète non lancés ; la nuit et le banc avec une zone ouverte ne sont couverts que par vitest (cycle), pas dans un navigateur ; ombres des personnes dans la rue non regardées de près.
+Non fait : fin de file des voitures automatiques derrière le carrefour Saint-Honoré (B440) ; veille de la place par la distance (B441). Non vérifié : iPhone ; `regression`, `multi`, `--impact`, `--profond`, suite complète non lancés ; la nuit et le banc avec une zone ouverte ne sont couverts que par vitest (cycle), pas dans un navigateur ; ombres des personnes dans la rue non regardées de près.
 ## T178 — promeneurs et collisions, lot 1 du backlog (24 déc., branche `t178-collisions`)
 
 - B324 : compteur de flânerie par simulation (`WeakMap` sur le tableau des promeneurs). B330 : `grimpe.test.ts`, bornes fixes (12 graines mesurées : coincés 0, loin 0 à 2 ; borne 3).

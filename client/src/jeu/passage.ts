@@ -75,7 +75,7 @@ function place(x: number, y: number, h: number): void {
 
 /** Un pas de simulation (tous modes : hors du mode à pied, aucun passage ne reste actif). Vrai si le passage conduit le joueur : la marche, les gestes et les commandes attendent. */
 export function stepPassage(): boolean {
-  // T180 : aucune zone ne charge ni ne reste ouverte pendant un passage ou dans un autre monde que la place de jour
+  // T190 : aucune zone ne charge ni ne reste ouverte pendant un passage ou dans un autre monde que la place de jour
   GEL.ailleurs = t >= 0 || monde !== 'jour';
   if (t >= 0 && mode !== 'foot') finir();
   if (t < 0) {

@@ -1,4 +1,4 @@
-// Zones au-delà de la place (T180), côté jeu : ce que le moteur (client/src/zones/) ne sait pas. Ce qui interdit de charger
+// Zones au-delà de la place (T190), côté jeu : ce que le moteur (client/src/zones/) ne sait pas. Ce qui interdit de charger
 // (finesse au minimum, paquets photo et personnes pas encore arrivés, banc, nuit) et ce qui oblige à fermer (passage, autre
 // monde, banc, serveur en ligne qui ne connaît pas les zones). `?zones=0` les coupe ; `?zones=1` charge sans attendre finesse ni paquets (tests). Peu d'imports, et aucun
 // accès au monde avant la première image : des essais chargent le pas avec un monde factice.

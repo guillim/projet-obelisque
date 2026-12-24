@@ -1,4 +1,4 @@
-// Paquet d'une zone (T180, docs/domaines/zones.md) : lecture seule, sans rendu. Écrit par tools/map/zones.py.
+// Paquet d'une zone (T190, docs/domaines/zones.md) : lecture seule, sans rendu. Écrit par tools/map/zones.py.
 // Fichier texte : base64 de [taille décodée u32][flux zlib] ; décodé : « ZON1 », longueur du JSON (u32), JSON, tableaux binaires.
 import { inflateRaw } from '../blob';
 import { boiteAire, type ZoneCat, type ZoneSim } from '@shared/zones';
@@ -6,7 +6,7 @@ import type { SolidShape } from '@shared/world';
 
 /** Un maillage cuit hors ligne : repère du rendu, couleurs en linéaire à trois composantes, une normale par sommet. */
 export interface MailleZone { nom: string; mat: string; pos: Float32Array; nor: Float32Array; col: Float32Array; idx: Uint16Array | Uint32Array; tri: number }
-/** Emplacements de vie d'une zone (vides pour le pilote ; T181) : passants d'ambiance [x, y, cap], voitures garées
+/** Emplacements de vie d'une zone (vides pour le pilote ; T191) : passants d'ambiance [x, y, cap], voitures garées
  *  [x, y, cap, modèle, couleur], mobilier fixe [genre, x, y, cap]. */
 export interface VieZone { gens: number[][]; garees: number[][]; mobilier: (string | number)[][] }
 export interface PaquetZone { nom: string; version: number; source: string; sim: ZoneSim; vie: VieZone; mailles: MailleZone[]; octets: number }

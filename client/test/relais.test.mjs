@@ -142,8 +142,8 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         B.at(-3, 20);
         await C.seen(B.id);
     });
-    it('zones (T180) : position dans la rue Royale relayée telle quelle, hors de toute aire ramenée sur la place ; une voiture laissée libre dans la zone revient à sa place 60 s après le départ du dernier joueur de la zone, pas avant, et pas tant qu\'il y reste', async () => {
-        // le serveur neuf se dit capable de zones dans son `welcome`, au même numéro de protocole : une page d'avant T180 ignore ce champ
+    it('zones (T190) : position dans la rue Royale relayée telle quelle, hors de toute aire ramenée sur la place ; une voiture laissée libre dans la zone revient à sa place 60 s après le départ du dernier joueur de la zone, pas avant, et pas tant qu\'il y reste', async () => {
+        // le serveur neuf se dit capable de zones dans son `welcome`, au même numéro de protocole : une page d'avant T190 ignore ce champ
         const w = A.log.find(o => o.t === 'welcome');
         expect([w.v, w.z]).toEqual([PROTO, ZONES_PROTO]);
         B.at(2, 300);

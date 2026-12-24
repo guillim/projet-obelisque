@@ -74,7 +74,7 @@ export const PLAZA = OSM_PLAZA;
 // Lue à chaque image : boucles par indice, une boucle « for of » alloue un itérateur tant que V8 n'a pas optimisé (B234).
 export type Surface = 'island' | 'block' | 'walk' | 'plaza' | 'road';
 export function surfaceAt(x: number, y: number): Surface {
-  // T180 : hors de la place, une zone ouverte répond de son sol (trottoirs surélevés, chaussée ailleurs)
+  // T190 : hors de la place, une zone ouverte répond de son sol (trottoirs surélevés, chaussée ailleurs)
   if (AIRES.length !== 0 && !inWorld(x, y) && dansZone(x, y)) return trottoirZone(x, y) ? 'walk' : 'road';
   if (Math.abs(x) < 17 && Math.abs(y) < 80 && inPoly(OSM_ISLAND, x, y)) return 'island';
   if (Math.abs(x) > 18 && Math.abs(x) < 92 && Math.abs(y) < 130) for (let i = 0; i < BLOCKS.length; i++) if (inPoly(BLOCKS[i], x, y)) return 'block';
@@ -478,7 +478,7 @@ export function gateTarget(arm: number, cars: readonly GateCar[]): number {
 // place ce qui s'était avancé dessous (jamais de corps coincé derrière, jamais de saut : la descente dure au moins `drop` s,
 // même si la voiture automatique disparaît d'un coup, prise par quelqu'un).
 export const GATE_LIFT: number[] = GATES.flatMap(() => [0, 0]);
-// T180 : levée minimale imposée à une porte, quelles que soient les voitures : 1 tant que sa zone est ouverte (les deux lisses
+// T190 : levée minimale imposée à une porte, quelles que soient les voitures : 1 tant que sa zone est ouverte (les deux lisses
 // restent levées pour tous et leur volume disparaît), une petite valeur qui bat pendant que la zone se charge (signe « ça ouvre »).
 export const PORTE_MIN: number[] = GATES.map(() => 0);
 export const porteBaissee = (porte: number): boolean => GATE_LIFT[2 * porte] === 0 && GATE_LIFT[2 * porte + 1] === 0;
@@ -593,7 +593,7 @@ export const STATICS_UP: SolidShape[] = [
 ];
 // Tout le décor solide en vol : pieds (avec leur hauteur) et parties hautes
 export const SOLIDS: SolidShape[] = [...STATICS.map(s => ({ ...s, z: staticZ(s) })), ...STATICS_UP];
-// T180 : une zone ouverte pose ses solides (marche, voitures, escalade : STATICS ; vol au ballon : SOLIDS), son aire et ses
+// T190 : une zone ouverte pose ses solides (marche, voitures, escalade : STATICS ; vol au ballon : SOLIDS), son aire et ses
 // trottoirs (zones.ts), et tient sa porte levée ; fermée, tout est retiré. Sans effet si c'est déjà fait. Le client appelle
 // `fermerZone` une fois les lisses redescendues (`PORTE_MIN` à 0 puis `porteBaissee`), jamais avec son joueur dans la zone.
 export function ouvrirZone(z: ZoneSim, porte: number): void {

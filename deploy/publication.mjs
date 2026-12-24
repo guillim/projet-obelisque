@@ -37,7 +37,7 @@ const ciel = `tex/${vCiel}-ciel.jpg${ext.endsWith('.txt') ? '.txt' : ''}`;
 const manifeste = `tex/${v}-manifeste.txt`;
 const modeles = fs.existsSync(path.join(DIST, manifeste)) ? JSON.parse(fs.readFileSync(path.join(DIST, manifeste), 'utf8')).modeles.map(m => m.nom) : [];
 // la notice de licence accompagne les personnes, le code ne la demande pas
-// T180 : un paquet par zone du catalogue (shared/zones.ts), récupéré à l'approche ; sans lui la sortie reste fermée
+// T190 : un paquet par zone du catalogue (shared/zones.ts), récupéré à l'approche ; sans lui la sortie reste fermée
 const zones = [...fs.readFileSync(path.join(CLIENT, '..', 'shared', 'zones.ts'), 'utf8').matchAll(/\{ nom: '(\w+)', version: (\d+),/g)].map(m => `zones/${m[1]}-v${m[2]}.txt`);
 if (!zones.length) { console.error('publication : aucune zone lue dans shared/zones.ts'); process.exit(1); }
 const liste = ['index.html', ...photos, ciel, manifeste, ...modeles.flatMap(m => suffixes.map(s => `tex/${v}-${m}-${s}`)), 'tex/LICENCE-Rocketbox-MIT.txt', ...zones];

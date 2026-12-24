@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zones au-delà de la place (T180) : extraction hors ligne depuis OpenStreetMap, une zone par commande.
+"""Zones au-delà de la place (T190) : extraction hors ligne depuis OpenStreetMap, une zone par commande.
 
   python3 zones.py royale --fetch      # télécharge tools/map/data/royale.osm (brut, jamais versionné)
   python3 zones.py royale              # écrit client/public/zones/royale-v1.txt et affiche le relevé du catalogue
@@ -12,7 +12,7 @@ page ne fait que décoder (client/src/zones/). Format : docs/domaines/zones.md.
 Données : © les contributeurs d'OpenStreetMap, licence ODbL. Seuls des nombres et l'étiquette « building » sont lus.
 Les murs de la rue lus ici sont aussi ceux du lointain de la place (ROYALE_MURS, shared/zones.ts) : la commande
 les affiche, à recopier si le relevé change. La place de la Madeleine et l'église suivent les volumes que le
-lointain dessine déjà (client/src/lointain.ts), pas le relevé : T181 les refera.
+lointain dessine déjà (client/src/lointain.ts), pas le relevé : T191 les refera.
 """
 import base64, json, math, os, struct, sys, urllib.request, zlib
 
@@ -203,7 +203,7 @@ def main():
         req = urllib.request.Request('https://www.openstreetmap.org/api/0.6/map?bbox=' + z['bbox'], headers={'User-Agent': 'map-extract/1.0'})
         open(src, 'wb').write(urllib.request.urlopen(req, timeout=120).read()); print('téléchargé :', src); return
     sim, mailles, releve = globals()[nom](src, projection())
-    # emplacements de vie : vides pour le pilote, remplis par T181 (format : docs/domaines/zones.md)
+    # emplacements de vie : vides pour le pilote, remplis par T191 (format : docs/domaines/zones.md)
     vie = {'gens': [], 'garees': [], 'mobilier': []}
     b64, brut = paquet(nom, z['version'], sim, mailles, vie)
     os.makedirs(SORTIE, exist_ok=True); dest = os.path.join(SORTIE, '%s-v%d.txt' % (nom, z['version']))

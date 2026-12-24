@@ -108,7 +108,7 @@ describe('combles de la rue Royale (T159)', () => {
   const m = new Maille(() => [1, 1, 1]); comblesRoyale(m, () => 0.5);
   const T = triangles(m.geo().geo), sud = T.filter(t => { const n = normale(t), l = Math.hypot(...n); return n[2] / l > 0.3 && n[1] / l > 0.3; });
   it('une croupe au bout sud du premier immeuble de chaque côté, tournée vers la place', () => {
-    // T180 : deux suites d'immeubles par côté (carrefour Saint-Honoré), une croupe au bout sud de chacune ; ici celles de la première
+    // T190 : deux suites d'immeubles par côté (carrefour Saint-Honoré), une croupe au bout sud de chacune ; ici celles de la première
     expect(sud.length).toBe(8);
     for (const c of [-1, 1]) { const q = sud.filter(t => Math.sign(t[0][0]) === c && t.every(p => -p[2] < ROYALE_Y0 + 20)).flat(), ax = c * (ROYALE_MURS[0][c < 0 ? 2 : 3] + 15);
       expect(q.length).toBe(6);

@@ -110,7 +110,7 @@ export function frame(now: number): void {
   }
   // T34 : rien n'est dessiné avant la fin du préchauffage (l'écran d'accueil couvre tout) : les constructions différées ne
   // partagent pas le fil avec des images que personne ne voit, et la toute première image est celle du préchauffage
-  if (started) imageDesZones(hdFini(), pixelRatio <= PR_MIN || hdAttendFinesse());   // T180 : une tranche du chantier d'une zone, s'il y en a un
+  if (started) imageDesZones(hdFini(), pixelRatio <= PR_MIN || hdAttendFinesse());   // T190 : une tranche du chantier d'une zone, s'il y en a un
   if (pret || calib) render(started ? acc / DT : 1, dt);
   if (started) sonner(now);
   if (calib && calib.saut > 0) renderer.getContext().finish();   // calibrage : la file du GPU est vidée avant les images comptées

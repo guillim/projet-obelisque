@@ -1,10 +1,10 @@
-// T180 : sonde des zones au-delà de la place (docs/domaines/zones.md), rendu logiciel. Pas dans `npm run check` : elle se lance
+// T190 : sonde des zones au-delà de la place (docs/domaines/zones.md), rendu logiciel. Pas dans `npm run check` : elle se lance
 // à la main, seule, sous le verrou de mesure, quand le propriétaire a accepté une mesure de rendu.
 //   node test/zones.mjs [--avant=<dist du commit parent>] [--parts=depart,charge,porte,vues,fermeture] [--n=4]
 // Sert `dist/` en HTTP (une zone ne se charge pas depuis une page ouverte en fichier). `?zones=1` : charge sans attendre la
 // finesse ni les paquets photo (SwiftShader tient la finesse au minimum, où les zones ne chargent jamais) ; `hd=0` : pas de
 // paquet photo, dont le décodage en rendu logiciel fait des images de 300 à 800 ms sans rapport avec les zones.
-// Écrit les captures dans ../qa/t180/ (hors Git) et les nombres sur la sortie.
+// Écrit les captures dans ../qa/t190/ (hors Git) et les nombres sur la sortie.
 import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -12,7 +12,7 @@ import path from 'node:path';
 
 const arg = n => { const a = process.argv.find(x => x.startsWith('--' + n)); return a ? (a.split('=')[1] ?? true) : null; };
 const PORT = +(process.env.ZONES_PORT || 2880), DIST = path.resolve('dist'), AVANT = arg('avant') ? path.resolve(String(arg('avant'))) : null;
-const QA = path.resolve('../qa/t180'), N = +(arg('n') || 4), PARTS = String(arg('parts') || 'depart,charge,porte,vues,fermeture').split(',');
+const QA = path.resolve('../qa/t190'), N = +(arg('n') || 4), PARTS = String(arg('parts') || 'depart,charge,porte,vues,fermeture').split(',');
 fs.mkdirSync(QA, { recursive: true });
 // `regle` : ce que le serveur fait d'un paquet de zone (retard en ms, ou absent) ; `demandes` : les paquets demandés
 const regle = { retard: 0, absent: false }, demandes = [];
@@ -135,7 +135,11 @@ if (PARTS.includes('vues')) {
   // témoin : la même course arrêtée avant la porte (y = 20 à 168), deux fois ; puis à travers la porte jusqu'à 62 m dans la rue
   const temoin = []; for (let k = 0; k < 2; k++) { await poser(p1, 3, 20); await p1.waitForTimeout(2500); temoin.push((await course(p1, 168)).pire); }
   await poser(p1, 3, 20); await p1.waitForTimeout(2500); const tr = await course(p1, 232);
-  check(`traversée à 62 m/s (de y = 20 à 232) : pire image au plus 30 ms au-dessus de la même course arrêtée avant la porte (${temoin.map(f1).join(' et ')} ms) ; passé la ligne, la zone se dit « dedans »`, tr.pire < Math.max(...temoin) + 30 && tr.etat === 'dedans' && tr.veille, `pire image ${f1(tr.pire)} ms sur ${tr.n}, ${tr.etat}`);
+  // Limite de cette mesure : la zone est déjà ouverte avant la course (son ouverture est chronométrée dans la partie « charge », joueur
+  // à l'arrêt) ; et le témoin varie beaucoup d'une course à l'autre en rendu logiciel (sauts de caméra), donc ce contrôle ne
+  // verrait pas un à-coup plus petit que le pire témoin. L'ouverture pendant une approche rapide n'est mesurée nulle part.
+  console.log(`traversée à 62 m/s, zone déjà ouverte : pire image ${f1(tr.pire)} ms sur ${tr.n} (y = 20 à 232, à travers la porte) ; témoin, même course arrêtée avant la porte (y = 20 à 168), deux fois : ${temoin.map(f1).join(' et ')} ms`);
+  check('traversée à 62 m/s, zone déjà ouverte : pire image au plus 30 ms au-dessus du pire témoin ; passé la ligne, la zone se dit « dedans »', tr.pire < Math.max(...temoin) + 30 && tr.etat === 'dedans' && tr.veille, `traversée ${f1(tr.pire)} ms, témoins ${temoin.map(f1).join(' et ')} ms, ${tr.etat}`);
   // la ligne de veille (30 m au-delà de la porte, y = 200,3) : regard vers la place juste avant et juste après. Rien ne doit
   // sauter : mêmes objets visibles dans la scène de part et d'autre (les appels de dessin, eux, bougent avec la circulation)
   // (trois essais : un effet ou un ballon peut paraître au même instant sans rapport avec la ligne ; un objet caché PAR la ligne

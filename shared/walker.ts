@@ -51,7 +51,7 @@ export function stepWalker(s: WalkerState, mx: number, my: number, c: WalkerConf
     pushFromCircle(s, k.x - cx, k.y - cy, r);
   }
   if (s.x !== x0 || s.y !== y0) collideStatics(s);                                // le décor l'emporte : une voiture n'enfonce personne dans un mur (B257)
-  borner(s, WALKER_R);   // T180 : la place, ou une zone ouverte
+  borner(s, WALKER_R);   // T190 : la place, ou une zone ouverte
 }
 
 // Repousse un corps hors du décor fixe (monuments, bancs, kiosques…) et annule sa vitesse vers l'obstacle.

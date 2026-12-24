@@ -317,7 +317,7 @@ export function palais(d: Decor): void {
   balMat.onBeforeCompile = sh => pierreAuSoleil(sh);
   for (const sx of [-1, 1]) add(new THREE.PlaneGeometry(97, 1.25), balMat, sx * PAL, 22.45, zF + 1.05);
   // Rue au nord, bordée d'immeubles (toits, temple à colonnes au bout et rues voisines : lointain.ts)
-  // T180 : les plans de façade sont ceux du relevé (`ROYALE_MURS`, shared/zones.ts : la rue s'élargit après les palais, s'ouvre au
+  // T190 : les plans de façade sont ceux du relevé (`ROYALE_MURS`, shared/zones.ts : la rue s'élargit après les palais, s'ouvre au
   // carrefour Saint-Honoré, s'élargit encore jusqu'à la Madeleine), les mêmes que l'aire de jeu de la zone : ces volumes sont ses
   // immeubles, vus de la place comme de la rue. Un maillage par côté comme avant ; même pas de travée (280 m pour 44 répétitions).
   const troncons: [number, number, number, number][] = [[-zF + 20, ROYALE_MURS[0][0], RUE, RUE], ...ROYALE_MURS];
@@ -328,7 +328,7 @@ export function palais(d: Decor): void {
   })), aoSol(glazed(tex.street, orm.street, 44)));
   // T146 : la chaussée part du bord de l'aire de jeu, dans le plan du sol (0). Elle commençait au droit des façades, 3 m plus loin, et
   // 2 cm plus haut : les voitures du trafic (T121) passaient 3 m au-dessus du sol lointain (6 cm plus bas), puis roulaient 2 cm dedans.
-  // T180 : la chaussée suit ces largeurs ; nommée, parce que la zone ouverte la cache et pose son sol à la place (`remplace`).
+  // T190 : la chaussée suit ces largeurs ; nommée, parce que la zone ouverte la cache et pose son sol à la place (`remplace`).
   const ch = (x0: number, x1: number, y0: number, y1: number) => new THREE.PlaneGeometry(x1 - x0, y1 - y0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0, -(y0 + y1) / 2);
   const [ra, rb] = ROYALE_MURS;
   add(mergeGeometries([ch(-RUE, RUE, WORLD.halfH, ra[0]), ch(-ra[2], ra[3], ra[0], ra[1]), ch(-ra[2] - 14, ra[3] + 14, ra[1], rb[0]), ch(-rb[2], rb[3], rb[0], 475)]), lam(0x8d8882)).name = 'royale-chaussee';
