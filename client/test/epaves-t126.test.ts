@@ -8,7 +8,7 @@ const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ wi
   { get: (o, k: string) => o[k] ?? (() => undefined), set: () => true });
 (globalThis as unknown as Record<string, unknown>).document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: ctx2d, addEventListener() {} }) };
 
-import { buildFleet, buildModel, CAR_MODELS, etatEpave, GLASS_FAR, MOYEU, PAINT, PIECE_ROUE, wheelGeo } from '../src/cars';
+import { buildFleet, buildModel, CAR_MODELS, etatEpave, GLASS_FAR, moyeu, PAINT, PIECE_ROUE, wheelGeo } from '../src/cars';
 import { buildDebris, ROUE_M } from '../src/debris';
 import { AR_D, AV_D, rouePerdue, visible } from '@shared/dommages';
 
@@ -68,10 +68,10 @@ describe('T126 : épaves', () => {
     // elle perd sa roue arrière gauche (2 dans l'ordre de la simulation, 3 dans celui de la flotte)
     flotte.degats(0, visible(0, true), 2); image([[8, 0], loin, loin, loin]);
     expect(etat(peinture)).toBe(etatEpave(2, 3)); expect(etat(vitres)).toBe(etatEpave(2, 3)); expect(etat(nomme('t47-garnitures')[0])).toBe(etatEpave(2, 3));
-    const r = lesRoues(); expect(roues.count).toBe(4); expect(r.map(q => +q[0].toFixed(3))).toEqual([1, 1, 1, MOYEU]);
+    const r = lesRoues(); expect(roues.count).toBe(4); expect(r.map(q => +q[0].toFixed(3))).toEqual([1, 1, 1, 1]); expect(tourY().map(Math.abs)).toEqual([2, 2, 2, 3]);   // T177 (B314) : plus rapetissée, repliée sur son frein
     // le moyeu : à l'arrière gauche, posé au sol (son centre à son rayon), et le coin de la caisse descendu dessus à 3 cm près (mesuré : 2,1 cm, les trois autres pneus étant à plat)
-    expect(r[3][2] - sol).toBeCloseTo(s.wr * MOYEU, 3);
-    expect(Math.abs(coin(3) - sol - s.wr * MOYEU)).toBeLessThan(0.03); expect(h1[3] - coin(3)).toBeGreaterThan(0.05); expect(h0[3] - h1[3]).toBeGreaterThan(0.05);
+    expect(r[3][2] - sol).toBeCloseTo(s.wr * moyeu(0), 3);
+    expect(Math.abs(coin(3) - sol - s.wr * moyeu(0))).toBeLessThan(0.03); expect(h1[3] - coin(3)).toBeGreaterThan(0.03); expect(h0[3] - h1[3]).toBeGreaterThan(0.05);
     // le coin opposé ne descend pas
     expect(coin(0)).toBeGreaterThan(h1[0] - 0.005);
     // niveau intermédiaire (50 m), lointain (70 m) : le même état, donc la même roue repliée

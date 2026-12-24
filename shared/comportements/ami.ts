@@ -10,6 +10,7 @@
 import * as det from '../maths';
 import { A_KICK, A_PUNCH, A_TAKE, attacked, chase, M_CHASE, M_HOLD, M_LATER, rand, type Mind } from './esprit';
 import { zoneAt } from '../peds';
+import { CUBE, CUBE_DEMI, cubePose, ESC_DEMI, hauteurCube } from '../cube';
 
 export const FRIEND_T = 120;             // s d'amitié (2 minutes) ; un nouveau câlin du même la relance
 export const FRIEND_MAX = 3;             // amis au plus par personne
@@ -83,6 +84,20 @@ export function ordreLaHaut(self: { x: number; y: number }, z: number, lead: Lea
   const attend = !lead.car && Math.abs((lead.z ?? 0) - z) < 0.4 && d < ATTENTE;
   return { dx: attend ? 0 : dx / d, dy: attend ? 0 : dy / d, speed: attend ? 0 : Math.max(1.4, Math.min(FRIEND_TOP, lead.v + 0.5)), fh: det.atan2(dy, dx), grimpe: true, attend };
 }
+// B340 : la personne suivie est sur le cube (huit mètres, gradins sur la seule face sud) : depuis le sol, il contourne le cube jusqu'au
+// pied de l'escalier, en face d'elle, puis monte vers elle avec les gestes de l'escalade ; là-haut, `ordreLaHaut` prend la suite
+function parLEscalier(self: { x: number; y: number }, lead: Lead): boolean {
+  if (!cubePose() || hauteurCube(lead.x, lead.y) <= 0) return false;
+  const pied = CUBE.y - CUBE_DEMI, bord = ESC_DEMI - 0.8, x = Math.max(CUBE.x - bord, Math.min(CUBE.x + bord, lead.x));
+  let tx = x, ty = pied - 1.2;
+  if (self.y > pied - 0.5) {                                                     // pas au sud : de côté d'abord, puis vers le sud
+    const cote = self.x < CUBE.x ? -1 : 1;
+    tx = CUBE.x + cote * (CUBE_DEMI + 1.2); if (Math.abs(self.x - CUBE.x) > CUBE_DEMI + 0.6) { tx = self.x; ty = pied - 1.2; } else ty = self.y;
+  } else if (Math.abs(self.x - x) < 0.6) ty = pied + 6;                          // face aux marches : il monte
+  const dx = tx - self.x, dy = ty - self.y, d = det.hypot(dx, dy) || 1;
+  FOLLOW.dx = dx / d; FOLLOW.dy = dy / d; FOLLOW.speed = FRIEND_RUN; FOLLOW.fh = det.atan2(dy, dx); FOLLOW.keep = false;
+  return true;
+}
 // Un pas d'amitié : le temps s'écoule ; si idle (pas d'autre geste en cours), il suit. Renvoie F_NONE (rien : promenade ou autre geste),
 // F_GO (aller selon FOLLOW) ou F_STAND (rester sur place, tourné vers FOLLOW.fh).
 export function stepFriend(m: Mind, self: { x: number; y: number }, lead: Lead | null, idle: boolean, dt: number): number {
@@ -95,6 +110,7 @@ export function stepFriend(m: Mind, self: { x: number; y: number }, lead: Lead |
   if (!idle) return F_NONE;
   FOLLOW.fh = det.atan2(dy, dx);
   if (lead.car) return F_STAND;                                                  // il attend là où il est
+  if ((lead.z ?? 0) > 1 && parLEscalier(self, lead)) return F_GO;                // B340 : elle est sur le cube de la nuit, il monte par l'escalier
   // Place derrière la personne suivie ; elle est arrêtée et lui pas trop loin : il ne bouge pas (pas de piétinement quand elle tourne sur place)
   const a = lead.h + SLOT_A[m.fs % SLOT_A.length], px = lead.x + det.cos(a) * FRIEND_DIST, py = lead.y + det.sin(a) * FRIEND_DIST;
   let ex = px - self.x, ey = py - self.y; const e = det.hypot(ex, ey);

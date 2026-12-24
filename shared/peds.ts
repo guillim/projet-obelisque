@@ -10,9 +10,10 @@ import { RISE_RATE, TAKE_IMMUNE, TAKE_RISE } from './takedown';
 import { stepLunge, tickActor } from './actor';
 import { coteChute, TILT_CHUTE } from './chute';
 import { VENDOR } from './camion';
-import { flane, quitteChaussee, suitMeneur } from './comportements/groupe';
+import { barreLaNuit, flane, quitteChaussee, suitMeneur } from './comportements/groupe';
 import { capRetour, oublie, surveille, conduitGrimpe, enHauteur, tenteGrimpe, type Grimpeurs } from './comportements/grimpe';
 import { occupe } from './escalade';
+import { auRepos, degage, depart } from './gisant';
 import { aloft, driftFlight, endFlight, flightFloor, FLY_NONE, holding, lowBody, lowCars, makeFlight, stepAlt, type Flight } from './balloon';
 
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
@@ -68,12 +69,16 @@ export function makePeds(n: number, seed = 77): Ped[] {
 // Fait avancer un corps renversé : vol balistique, glissade, temps au sol. Renvoie false quand il peut se relever.
 export function stepKnocked(p: Ped, dt: number): boolean {
   const s = p.st;
-  p.vz -= 16 * dt; p.z += p.vz * dt; s.x += s.vx * dt; s.y += s.vy * dt;
-  if (p.z <= 0) { p.z = 0; if (p.vz < -3) p.vz = -p.vz * 0.25; else p.vz = 0; const f = Math.max(0, 1 - 6 * dt); s.vx *= f; s.vy *= f; }
-  collideStatics(s);                                                              // glisse au sol sans traverser le décor
-  bornerCorps(s, 1);
-  s.h = p.spin; p.tilt = Math.min(Math.PI / 2, p.tilt + TILT_CHUTE * dt); p.amp = 0;
-  if (p.z === 0 && (p.tk || p.roue || det.hypot(s.vx, s.vy) < 0.3)) p.down -= dt;   // plaqué, ou emporté par une voiture : le temps court même en glissant
+  if (auRepos(p)) { p.amp = 0; p.down -= dt; }                                    // immobile tant que rien ne le touche (gisant.ts)
+  else {
+    depart(p);
+    p.vz -= 16 * dt; p.z += p.vz * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+    if (p.z <= 0) { p.z = 0; if (p.vz < -3) p.vz = -p.vz * 0.25; else p.vz = 0; const f = Math.max(0, 1 - 6 * dt); s.vx *= f; s.vy *= f; }
+    collideStatics(s);                                                              // glisse au sol sans traverser le décor
+    bornerCorps(s, 1);
+    s.h = p.spin; p.tilt = Math.min(Math.PI / 2, p.tilt + TILT_CHUTE * dt); p.amp = 0;
+    if (p.z === 0 && (p.tk || p.roue || det.hypot(s.vx, s.vy) < 0.3)) p.down -= dt;   // plaqué, ou emporté par une voiture : le temps court même en glissant
+  }
   if (p.down <= 0) { p.down = 0; s.vx = s.vy = 0; if (p.tk) { p.tk = 0; p.safe = TAKE_RISE + TAKE_IMMUNE; } return false; }
   return true;
 }
@@ -120,7 +125,8 @@ const SEP = 0.75, SOLID = 0.5;           // m : un ami s'écarte des corps plus 
 export interface Autre { x: number; y: number; fast: boolean; gisant?: boolean }
 export function stepPeds(peds: Ped[], avoid: readonly Autre[], dt: number, go?: readonly (PedGo | null)[], props?: Prop[], shown = peds.length, cars: readonly CarState[] = NO_CARS, esc?: Grimpeurs): void {
   stepPedsInner(peds, avoid, dt, go, shown, cars, esc);
-  if (props) for (let i = 0; i < peds.length; i++) if (!esc || !enHauteur(esc, i, peds[i])) pushFromProps(props, peds[i].st, BODY_R, peds[i].lg);
+  if (props) for (let i = 0; i < peds.length; i++) if ((!esc || !enHauteur(esc, i, peds[i])) && !auRepos(peds[i])) pushFromProps(props, peds[i].st, BODY_R, peds[i].lg);
+  for (let i = 0; i < peds.length; i++) if (!esc || !enHauteur(esc, i, peds[i])) degage(peds[i], props, dt);   // allongé, il ne finit dans rien (B410)
 }
 export const BODY_R = 0.36;              // m : rayon d'un corps contre le mobilier (le joueur : 0,42)
 function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: readonly (PedGo | null)[] | undefined, shown: number, cars: readonly CarState[], esc?: Grimpeurs): void {
@@ -148,7 +154,7 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
     }
     if (p.stag > 0) { stepStagger(p, NO_CARS, dt); continue; }                      // titube après un coup de poing
     if (stepLunge(p, dt)) { collideStatics(s); continue; }                          // son propre geste : pas vers la cible, ou bloqué après un plaquage
-    if (p.tilt > 0) p.tilt = Math.max(0, p.tilt - RISE_RATE * dt);                       // se relève
+    if (p.tilt > 0) { depart(p); p.tilt = Math.max(0, p.tilt - RISE_RATE * dt); }                     // se relève
     const outside = s.x < z[0] - 0.5 || s.x > z[1] + 0.5 || s.y < z[2] - 0.5 || s.y > z[3] + 0.5;   // projeté sur la chaussée : il regagne sa zone
     let dx = p.tx - s.x, dy = p.ty - s.y; const d = det.hypot(dx, dy);
     let speed = p.speed; const g = go?.[i] ?? null;
@@ -158,7 +164,7 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
     else if (g) { dx = g.dx; dy = g.dy; speed = g.speed; if (speed <= 0) { dx = dy = 0; if (g.fh !== undefined) turnTo(s, g.fh, dt); } } // agit : va vers sa cible, fuit, ou reste sur place
     else if (p.lead >= 0) { const f = suitMeneur(peds, p, speed); dx = f.dx; dy = f.dy; speed = f.speed; if (!Number.isNaN(f.fh)) turnTo(s, f.fh, dt); }   // en groupe : à sa place, à côté du meneur (comportements/groupe.ts)
     else if (p.wait > 0) { p.wait -= dt; dx = dy = 0; }
-    else if (d < 0.8) { flane(p, i, z); dx = dy = 0; }                              // arrivé : petite pause, puis nouvelle destination (comportements/groupe.ts)
+    else if (d < 0.8 || barreLaNuit(s.x, s.y, p.tx, p.ty)) { flane(peds, i, z); dx = dy = 0; }                              // arrivé : petite pause, puis nouvelle destination (comportements/groupe.ts)
     else { dx /= d; dy /= d; }
     // S'écarte des joueurs ; presse le pas devant une voiture
     for (let k = 0; k < avoid.length; k++) {

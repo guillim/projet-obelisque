@@ -1,6 +1,6 @@
 // Les connexions (T156) : qui entre (origine, adresse, protocole, place), à quel débit, qui sort (muet, immobile), et l'arrêt propre.
 // L'état du jeu reste dans index.ts, qui fournit `Jeu`.
-import type { Server } from 'node:http';
+import type { IncomingMessage, Server } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { PROTO } from '../shared/proto';
 import { adresse, compteurTrafic, debit, LIMITES, origineAdmise, type Seau } from './garde';
@@ -28,8 +28,11 @@ export function ouvrirPrises<J extends Present>(server: Server, jeu: Jeu<J>): { 
   const wss = new WebSocketServer({
     server, path: '/ws', maxPayload: 4096,
     perMessageDeflate: { serverMaxWindowBits: 12, zlibDeflateOptions: { level: 3, memLevel: 5 }, threshold: 64 },
-    verifyClient: (info: { origin: string }, fin: (ok: boolean, code?: number) => void) => {
-      if (!origineAdmise(info.origin, surRender)) fin(false, 403); else if (prises.size >= LIMITES.prises) fin(false, 503); else fin(true);
+    verifyClient: (info: { origin: string; req: IncomingMessage }, fin: (ok: boolean, code?: number) => void) => {
+      const ip = adresse(info.req.headers, info.req.socket.remoteAddress, surRender);
+      if (!origineAdmise(info.origin, surRender)) fin(false, 403);
+      else if (ip !== undefined && (parAdresse.get(ip) ?? 0) >= LIMITES.prisesParAdresse) fin(false, 429);
+      else if (prises.size >= LIMITES.prises) fin(false, 503); else fin(true);
     },
   });
 
@@ -75,8 +78,7 @@ export function ouvrirPrises<J extends Present>(server: Server, jeu: Jeu<J>): { 
       if (reste > 0) parAdresse.set(ip, reste); else parAdresse.delete(ip);
     });
     ws.on('error', () => ws.close());
-    // la place par adresse se juge au `hello` (un retour n'en prend pas de nouvelle) ; au double, la connexion est refusée d'emblée
-    if (n > 2 * LIMITES.parAdresse) { refuse(c, 'complet'); return; }
+    // la place par adresse se juge au `hello` (un retour n'en prend pas de nouvelle) ; ses connexions sont bornées à l'entrée
     ws.on('message', d => {
       const t = Date.now();
       if (ws.readyState !== 1 || c.parti) return;

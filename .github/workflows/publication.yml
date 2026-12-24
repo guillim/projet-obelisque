@@ -90,3 +90,25 @@ jobs:
     steps:
       - id: deploiement
         uses: actions/deploy-pages@v5
+
+  # T182 (propriétaire, 24 déc.) : une correction de sécurité ouverte par Dependabot, mineure ou majeure, se fusionne seule quand les
+  # deux vérifications sont vertes. En rouge, la PR reste ouverte. Seulement si Dependabot a lui-même poussé le commit vérifié.
+  # Une fusion faite avec GITHUB_TOKEN ne déclenche pas le passage de main : on le lance à la main, il publie la page.
+  dependabot:
+    name: Fusionner la correction de Dependabot
+    needs: [tests, documents]
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - run: gh pr merge "$PR" --merge --match-head-commit "$SHA"
+      - run: gh workflow run publication.yml --ref main
