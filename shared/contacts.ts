@@ -104,7 +104,9 @@ export function voituresSurCorps(p: Ped, autos: readonly CarState[], props: Prop
     const s = autos[i]; if (Math.abs(b.x - s.x) > 4 || Math.abs(b.y - s.y) > 4) continue;
     const vs = det.hypot(s.vx, s.vy), deja = pousse(p, s);
     if (!deja && (debout || (releve && vs > FAUCHE_V))) continue;
-    const pen = enfoncement(s, p); if (pen <= 0.005) continue;
+    const pen = enfoncement(s, p);
+    // pendant le relevé, le rond debout (walker.ts) garde la voiture à 10 cm du corps : elle le suit encore, elle ne « revient pas de loin »
+    if (pen <= 0.005) { if (deja && releve && !debout && pen > -0.15) note(p, s); continue; }
     note(p, s);
     // le corps file devant elle, au moins aussi vite (le vol du choc) : elle ne l'a pas rattrapé, le choc reste celui d'origine
     if (!p.roue && vb > 0.5 && vb >= vs * 0.99 && b.vx * n.x + b.vy * n.y >= -0.01 * vb) continue;

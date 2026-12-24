@@ -60,9 +60,7 @@ export function stepWalker(s: WalkerState, mx: number, my: number, c: WalkerConf
 export function collideStatics(s: WalkerState): void {
   // T62b (tests plus rapides) : seuls les objets de la case du corps sont essayés, dans le même ordre ; résultat identique au
   // parcours complet tant que le corps reste à moins de GRID_M de son point de départ, sinon on refait le parcours complet.
-  if (gridN !== STATICS.length) buildGrid();
-  const gx = Math.floor((s.x + GRID_OX) / GRID_C), gy = Math.floor((s.y + GRID_OY) / GRID_C);
-  const list = gx >= 0 && gy >= 0 && gx < GRID_W && gy < GRID_H ? grid[gy * GRID_W + gx] : null;
+  const list = fixesPres(s.x, s.y);
   if (!list) { pushStatics(s, null); return; }
   const x0 = s.x, y0 = s.y, vx0 = s.vx, vy0 = s.vy;
   pushStatics(s, list);
@@ -94,6 +92,12 @@ function pushFromTurned(s: WalkerState, sh: BoxShape): void {
   let du = 0, dv = 0;                      // à l'intérieur : sortir par le côté le plus proche
   if (sh.hw - Math.abs(u) < sh.hh - Math.abs(v)) du = (Math.sign(u) || 1) * (sh.hw + WALKER_R) - u; else dv = (Math.sign(v) || 1) * (sh.hh + WALKER_R) - v;
   s.x += turnX(sh, du, dv); s.y += turnY(sh, du, dv);
+}
+/** Rangs dans STATICS des objets à moins de GRID_M + WALKER_R (2,42 m) de (x, y), et d'autres un peu plus loin ; null hors de la grille : tous. */
+export function fixesPres(x: number, y: number): readonly number[] | null {
+  if (gridN !== STATICS.length) buildGrid();
+  const gx = Math.floor((x + GRID_OX) / GRID_C), gy = Math.floor((y + GRID_OY) / GRID_C);
+  return gx >= 0 && gy >= 0 && gx < GRID_W && gy < GRID_H ? grid[gy * GRID_W + gx] : null;
 }
 // Grille des objets fixes : cases de GRID_C m ; un objet est dans chaque case que touche sa boîte élargie de WALKER_R + GRID_M.
 // Les lisses de la rue Royale (tag ouv-lisse) changent de taille en jeu : elles sont dans toutes les cases. Reconstruite si STATICS grandit.

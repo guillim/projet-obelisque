@@ -125,10 +125,12 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // T173 (B313) : graines 0 et 2 refaites exprès, le client de la crêpe reste PRENDRE s au comptoir avant de repartir.
 // T178 (24 déc.) : relevées exprès, deux lancers identiques, pour le corps allongé qui a une longueur (B410), le décor qui l'emporte sur
 // une voiture (B257) et l'abri de bus déplacé (B245). Le compteur de flânerie par simulation (B324) ne les change pas.
+// T178, seconde passe : relevées une fois de plus, deux lancers identiques : un corps au sol s'arrête pour de bon (sous 2 cm/s, ou coincé) au lieu de
+// glisser de moins en moins, et son dégagement contre le décor n'est plus le même.
 const S = 100, GOLD: Record<number, string[]> = {
-  0: ['315e9eab', 'c9651c28', '33953d96', '5c63a556', '7efc2e06', '70f30093', 'ff9fbeb6', 'deeffb2f', '7b3f5e8e', '8616bce2'],
-  1: ['61801a71', '65e07290', '26f17ae1', '0e0d0c1e', 'aaa0a7de', 'eb32cd62', 'f9ddc299', '0ccfdb7e', '61c8ccd6', '03a87800'],
-  2: ['ecadffc0', 'e262e901', '7d1362df', '11c9e933', '52ee563d', '0065c9b8', 'd625f21c', 'd76fa3e5', '389edf7e', '1263528a'],
+  0: ['7a5ff51b', 'b58d0a0c', 'e86f0c18', 'c5e9eaf5', 'eedca1cd', '1f6fdf9a', '1dc6b378', 'd446fc94', 'd365c089', 'ec395c1c'],
+  1: ['00f2a0bc', '412b3063', 'f692bdf1', 'e34925c7', '364bc77f', '9b1b4ba5', '9e9a09b0', 'ede20912', 'f2373212', '92ab7373'],
+  2: ['9d23ef13', '62901eb5', '4adeb402', 'e797b2ee', '8631efbf', 'bf707332', 'f245071b', '5b73bf3a', 'b8b41c11', '1277e83a'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

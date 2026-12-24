@@ -291,7 +291,7 @@ describe('T98, troisième relecture : poussé par une voiture, on se relève, sa
   const PILOTES = ['volant', 'visée parfaite'] as const;
   for (const moi of [false, true]) for (const pilote of PILOTES) it(`${moi ? 'moi' : 'un promeneur'}, ${pilote}, accélérateur 0,1 à 1, de 3 à 25 m`, () => {
     const mal: string[] = [];
-    let pireT = 0, pireD = 0, pireChute = 0, rejoues = 0;
+    let pireT = 0, pireD = 0, pireChute = 0, retenus = 0, rejoues = 0;
     for (const gaz of [0.1, 0.15, 0.2, 0.25, 0.3, 0.5, 0.7, 1]) for (const d of [3, 6, 12, 25]) {
       // couché en travers d'une ligne sans décor, la voiture plein nord derrière lui
       const p = couche(24, -90 + d, 3.4), s = makeCar(24, -90, Math.PI / 2); p.st.h = p.spin = 0;
@@ -309,9 +309,10 @@ describe('T98, troisième relecture : poussé par une voiture, on se relève, sa
         un();
         // hors décor heurté, et hors corps adossé au décor (là, la voiture bute contre lui)
         const adosse = [0, 1, 2, 3].some(q => { const c = { x: p.st.x + Math.cos(q * Math.PI / 2) * 0.3, y: p.st.y + Math.sin(q * Math.PI / 2) * 0.3, h: 0, vx: 0, vy: 0 }, x = c.x, y = c.y; collideStatics(c); return Math.hypot(c.x - x, c.y - y) > 1e-6; });
-        const long = STATICS.some(o => staticGap(o, p.st.x, p.st.y) < 1);
-        auDecor ||= long;
-        if (!s.hit && !adosse && !long) pireChute = Math.max(pireChute, v0 - Math.hypot(s.vx, s.vy));
+        auDecor ||= STATICS.some(o => staticGap(o, p.st.x, p.st.y) < 1);
+        // retenu par la longueur : un de ses ronds (0,27 m) touche vraiment un solide, à 3 cm près
+        const retenu = [-0.72, 0.05, 0.65].some(a => STATICS.some(o => staticGap(o, p.st.x + Math.cos(p.st.h) * Math.sin(p.tilt) * a, p.st.y + Math.sin(p.st.h) * Math.sin(p.tilt) * a) < 0.3 + (o.tag === 'balustrade' ? 0.15 : 0)));
+        if (!s.hit && !adosse) { const c = v0 - Math.hypot(s.vx, s.vy); if (!retenu) pireChute = Math.max(pireChute, c); else if (c > 2) retenus++; }
         const touche = dedans(s, p) > 0;
         // un nouveau choc après plus d'une seconde sans contact : une voiture qui revient de loin, le compte repart
         if (contact >= 0 && p.down > bas + 0.5) { if (libre < 60) mal.push(`${gaz}/${d} fauché au contact à ${(n / 60).toFixed(1)} s`); rejoue = true; rejoues++; break; }
@@ -322,13 +323,16 @@ describe('T98, troisième relecture : poussé par une voiture, on se relève, sa
       if (rejoue) continue;
       const t = (n - Math.max(0, contact)) / 60, loin = Math.hypot(p.st.x - x0, p.st.y - y0);
       if (contact >= 0) { pireT = Math.max(pireT, t); pireD = Math.max(pireD, loin); }
-      // poussée : quelques mètres, au plus le freinage d'une voiture arrivée pleine charge (12,6 m mesurés), jamais des dizaines
-      if (t > 6.5 || (loin > 13 && !auDecor)) mal.push(`${gaz}/${d} debout ${t.toFixed(1)} s, poussé ${loin.toFixed(1)} m`);
+      // poussée : quelques mètres, au plus le freinage d'une voiture arrivée pleine charge (12,2 m mesurés en terrain libre, 15,6 m quand le corps
+      // frôle le chantier), jamais des dizaines
+      if (t > 6.5 || loin > (auDecor ? 16 : 13)) mal.push(`${gaz}/${d} debout ${t.toFixed(1)} s, poussé ${loin.toFixed(1)} m`);
     }
     expect(mal).toEqual([]);
     // jamais d'arrêt net : au plus un coup de frein et le choc d'origine par pas
     expect(pireChute).toBeLessThan(2);
-    console.log('S', moi, pilote, 'debout', pireT.toFixed(1), 'poussé', pireD.toFixed(1), 'chute', pireChute.toFixed(2), 'retours', rejoues);
+    // contre un corps que le décor retient par sa longueur, elle s'arrête comme contre un mur : une fois sur les 32 (mesuré), jamais en série
+    expect(retenus).toBeLessThanOrEqual(1);
+    console.log('S', moi, pilote, 'debout', pireT.toFixed(1), 'poussé', pireD.toFixed(1), 'chute', pireChute.toFixed(2), 'arrêts contre un corps retenu', retenus, 'retours', rejoues);
   });
 });
 

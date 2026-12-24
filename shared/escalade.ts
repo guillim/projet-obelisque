@@ -26,7 +26,7 @@ import * as det from './maths';
 import { avancer, stepWalker, WALKER_R, type WalkerConfig, type WalkerState } from './walker';
 import { PARKED, PARKED_R, PK, halfX, halfY, propNearest, pushFromProps, staticGap, staticZ, STATICS, STATICS_UP, WORLD, type Prop, type SolidShape, type StaticShape } from './world';
 import { MIC, SINGER, STAGE } from './concert';
-import { degage } from './gisant';
+import { auRepos, degage, depart } from './gisant';
 import { knockPed, stepFlightBody, stepKnocked, type Ped } from './peds';
 import { stepLunge } from './actor';
 import { stepStagger } from './punch';
@@ -615,12 +615,12 @@ export function stepPied(p: Ped, grimpe: boolean, mx: number, my: number, c: Wal
   // pas vers la cible (poing, plaquage) ; après un plaquage, plus de contrôle : le décor et les voitures repoussent toujours
   else if (stepLunge(p, dt)) { const cap = s.h; stepWalker(s, 0, 0, c, cars, dt); s.h = cap; }
   else {
-    if (p.tilt > 0) p.tilt = Math.max(0, p.tilt - RISE_RATE * dt);
+    if (p.tilt > 0) { depart(p); p.tilt = Math.max(0, p.tilt - RISE_RATE * dt); }
     if (!h.gele) stepWalker(s, mx, my, c, cars, dt);
     // rien ne se traverse : les promeneurs cèdent, les autres joueurs me repoussent
     h.repousse(); h.percute();
   }
   // le mobilier arrête dans tous les états (marche, titube, tombe, se fend)
-  pushFromProps(props, s, 0.42, p.lg);
+  if (!auRepos(p)) pushFromProps(props, s, 0.42, p.lg);
   degage(p, props, dt);                                                              // allongé, il ne finit dans rien (B410)
 }

@@ -1,7 +1,7 @@
 // T178 : promeneurs et collisions, lot 1 du backlog.
 import { describe, expect, it } from 'vitest';
 import { knockPed, makeBody, makePeds, stepPeds, type Ped } from '../../shared/peds';
-import { makeWalker, stepWalker, WALKER_R } from '../../shared/walker';
+import { collideStatics, makeWalker, stepWalker, WALKER_R } from '../../shared/walker';
 import { voituresSurCorps } from '../../shared/contacts';
 import { makeCar, type CarState } from '../../shared/car';
 import { CUBE, CUBE_H, poserCube } from '../../shared/cube';
@@ -10,11 +10,12 @@ import { makeMind } from '../../shared/comportements/esprit';
 import { makeGrimpeurs } from '../../shared/comportements/grimpe';
 import type { Entour } from '../../shared/escalade';
 import { driftFlight, makeFlight } from '../../shared/balloon';
+import { cerclesNoel } from '../../shared/noel';
 import { cerclesFestival, poserFestival } from '../../shared/festival';
 import { barreLaNuit } from '../../shared/comportements/groupe';
 import { takeDownPed } from '../../shared/takedown';
 import { stepPied, type Pied } from '../../shared/escalade';
-import { BALUSTRADES, SOLIDS, makeProps, PED_ZONES, PK, SHELTERS, STATICS, staticGap, type Prop } from '../../shared/world';
+import { BALUSTRADES, SOLIDS, makeProps, PED_ZONES, PK, propNearest, setGate, SHELTERS, STATICS, staticGap, WORLD, type Prop, type StaticShape } from '../../shared/world';
 
 const DT = 1 / 60;
 const etat = (peds: Ped[]) => peds.map(p => [p.st.x, p.st.y, p.tx, p.ty, p.wait]);
@@ -30,10 +31,10 @@ describe('B324 : une simulation ne dépend pas des précédentes', () => {
 });
 
 // Les points du corps dessiné couché : tête (dernier cercle, côté tête), poitrine, jambes ; le long du cap, signe selon le côté de chute
-const corpsPts = (p: Ped): [number, number][] => [-0.78, -0.3, 0.05, 0.65].map(a => {
+const corpsPts = (p: Ped): [number, number][] => [-0.86, -0.3, 0.05, 0.65].map(a => {
   const k = Math.sin(p.tilt) * (p.av ? -1 : 1) * a; return [p.st.x + Math.cos(p.st.h) * k, p.st.y + Math.sin(p.st.h) * k];
 });
-// De combien la tête (rayon 0,12 m, à 0,78 m de la racine) ou la poitrine (0,2 m) entrent dans un solide fixe tel qu'il est dessiné
+// De combien la tête (rayon 0,12 m, à 0,86 m de la racine au plus, personnages.md) ou la poitrine (0,2 m) entrent dans un solide fixe tel qu'il est dessiné
 // (le socle d'une balustrade déborde de 0,15 m de sa boîte)
 const dedans = (p: Ped) => Math.max(...corpsPts(p).slice(0, 2).map(([x, y], k) => Math.max(...STATICS.map(o => (k ? 0.2 : 0.12) + (o.tag === 'balustrade' ? 0.15 : 0) - staticGap(o, x, y)))));
 // une balustrade est-ouest, et une nord-sud, chacune frappée de ses deux côtés, de biais, à plusieurs vitesses, sur le dos et à plat ventre
@@ -100,6 +101,80 @@ describe('B410 : un corps projeté ne finit ni la tête ni la poitrine dans un s
     for (let n = 0; n < 2 / DT; n++) stepPied(p, false, 0, 0, { speed: 6, accel: 34 }, [], props, h, DT);
     expect(p.tilt).toBeCloseTo(Math.PI / 2, 6);
     expect(dedans(p)).toBeLessThan(0.03);
+  });
+});
+
+// Un lancer suivi pas à pas : demi-tours de la racine, bougé une fois posé (après 1 s de calme), plus grand pas du relevé, enfoncement posé
+const q = { x: 0, y: 0 };
+const dedansTout = (p: Ped, props: Prop[]) => Math.max(dedans(p), ...corpsPts(p).slice(0, 2).flatMap(([x, y], k) => props.map(o => { propNearest(o, x, y, q); return (k ? 0.2 : 0.12) + o.r - Math.hypot(x - q.x, y - q.y); })));
+function suit(x: number, y: number, vx: number, vy: number, h: number, props: Prop[]) {
+  const p = makeBody(makeWalker(x, y, h)); knockPed(p, vx, vy);
+  const pres = props.filter(o => Math.hypot(o.x - x, o.y - y) < 12);
+  let tours = 0, bouge = 0, saut = 0, fond = -9, lx = 0, ly = 0, calme = 0, debout = 0;
+  for (let n = 0; n < 12 / DT && debout < 30; n++) {
+    const a = p.st.x, b = p.st.y, h0 = p.st.h, sol = p.down > 0;
+    calme = sol && p.z === 0 && p.tilt === Math.PI / 2 && Math.hypot(p.st.vx, p.st.vy) < 0.3 ? calme + 1 : 0;
+    stepPeds([p], [], DT, [{ dx: 0, dy: 0, speed: 0 }], props);
+    const dx = p.st.x - a, dy = p.st.y - b;
+    if (sol) { if (dx * lx + dy * ly < -1e-10) tours++; if (calme > 60) { bouge = Math.max(bouge, Math.hypot(dx, dy) + Math.abs(p.st.h - h0)); if (calme === 61) fond = dedansTout(p, pres); } }
+    else { saut = Math.max(saut, Math.hypot(dx, dy)); if (p.tilt === 0) debout++; }
+    if (dx || dy) { lx = dx; ly = dy; }
+  }
+  return { p, tours, bouge, saut, fond };
+}
+const alea = (graine: number) => { let s = graine; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; };
+// les endroits étroits de la relecture : arceaux et trottinettes, abri, clôture et potelet, barrières, camion, bord ouest, clôture est
+const ETROITS = [[48.4, 134.58], [-27.64, 121.13], [62.3, 138.8], [25.4, 103.3], [85.5, 113.7], [-91, 133.4], [105.5, 59.9]];
+
+describe('un corps au sol est immobile, même coincé entre deux obstacles, et se relève sans saut', () => {
+  const props = makeProps();
+  it('les deux cas de la relecture : un demi-tour au plus, plus rien ne bouge ensuite', () => {
+    for (const dos of [0, Math.PI]) for (const [x, y, vx, vy] of [[48.4, 134.58, 0, -14], [-27.64, 121.13, -0.25, -2.22]]) {
+      const r = suit(x, y, vx, vy, Math.atan2(-vy, -vx) + dos, props);
+      expect(r.tours).toBeLessThanOrEqual(1); expect(r.bouge).toBe(0);
+    }
+  });
+  it('1 200 lancers au hasard, dont la moitié dans les endroits étroits : immobile, dehors à 3 cm près, relevé à 3 cm par pas au plus', () => {
+    const r = alea(20241224), mal: string[] = []; let n = 0;
+    while (n < 1200) {
+      const m = n % 4, c = m < 2 ? ETROITS[Math.floor(r() * ETROITS.length)] : m === 2 ? [STATICS[Math.floor(r() * STATICS.length)]].map(o => [o.x, o.y])[0] : [0, 0], d = m === 3 ? 2 * WORLD.halfH : 5;
+      const x = c[0] + (r() - 0.5) * d, y = c[1] + (r() - 0.5) * d, w = makeWalker(x, y, 0); collideStatics(w);
+      if (w.x !== x || w.y !== y || Math.abs(x) > WORLD.halfW - 1 || Math.abs(y) > WORLD.halfH - 1) continue;
+      n++;
+      const a = r() * 7, v = 1 + r() * 13, t = suit(x, y, Math.cos(a) * v, Math.sin(a) * v, r() * 7, props);
+      if (t.tours > 2 || t.bouge > 0 || t.saut > 0.0301 || t.fond > 0.03 || t.p.down + t.p.tilt > 0) mal.push(`${x.toFixed(2)} ${y.toFixed(2)} v ${v.toFixed(1)} vers ${a.toFixed(2)} : ${t.tours} demi-tours, bouge ${t.bouge.toFixed(4)}, saut ${t.saut.toFixed(3)}, fond ${t.fond.toFixed(3)}`);
+    }
+    expect(mal).toEqual([]);
+  }, 60000);
+  it('posé, il se réveille : coup, poussée, barrière levante qui descend ; témoin : sans rien, au bit près au même endroit', () => {
+    const pose = (x: number, y: number) => { const p = makeBody(makeWalker(x, y, 0)); knockPed(p, 0.5, 0); p.down = 60; for (let n = 0; n < 3 / DT; n++) stepPeds([p], [], DT, undefined, props); return p; };
+    const pas = (p: Ped, n: number) => { for (; n > 0; n--) stepPeds([p], [], DT, undefined, props); };
+    const p = pose(40, 20), x = p.st.x, y = p.st.y; pas(p, 60); expect([p.st.x, p.st.y]).toEqual([x, y]);
+    p.st.vx = 1; pas(p, 30); expect(p.st.x).toBeGreaterThan(x + 0.05);
+    // déplacé par une voiture ou un gros corps contre un mur : le corps ressort du mur
+    const face = EO[1] - EO[3]; p.st.x = EO[0]; p.st.y = face - 0.1; pas(p, 30); expect(p.st.y).toBeLessThan(face - 0.25);
+    // sous une lisse levée, puis baissée
+    const lisse = STATICS.find(o => o.tag === 'ouv-lisse') as StaticShape & { hw: number; hh: number };
+    setGate(0, 0); const lx = lisse.x, ly = lisse.y, nx = Math.abs(lx) > Math.abs(ly) * WORLD.halfW / WORLD.halfH ? Math.sign(lx) : 0, ny = nx ? 0 : Math.sign(ly);
+    setGate(0, 1);
+    try {
+      const g = pose(nx ? nx * (WORLD.halfW - 1.05) : lx, ny ? ny * (WORLD.halfH - 1.05) : ly), gx = g.st.x, gy = g.st.y;
+      pas(g, 30); expect([g.st.x, g.st.y]).toEqual([gx, gy]);
+      setGate(0, 0); const e = staticGap(lisse, gx, gy); pas(g, 60);
+      expect(e).toBeLessThan(0.27); expect(staticGap(lisse, g.st.x, g.st.y)).toBeGreaterThan(0.26);
+    } finally { setGate(0, 0); }
+  });
+  it('un corps posé ne coûte plus que sa vérification : le décor n’est plus lu', () => {
+    const p = makeBody(makeWalker(66, -72.7, 1)); knockPed(p, 1, -1.5); p.down = 60;
+    for (let n = 0; n < 3 / DT; n++) stepPeds([p], [], DT, undefined, props);
+    // le premier obstacle à portée compte ses lectures
+    const o = STATICS.find(s => s.tag !== 'ouv-lisse' && staticGap(s, p.st.x, p.st.y) < 2)!, vrai = o.x; let lu = 0;
+    Object.defineProperty(o, 'x', { configurable: true, enumerable: true, get: () => { lu++; return vrai; } });
+    try {
+      for (let n = 0; n < 60; n++) stepPeds([p], [], DT, undefined, props);
+      expect(lu).toBe(0);
+      p.st.vx = 1; stepPeds([p], [], DT, undefined, props); expect(lu).toBeGreaterThan(0);
+    } finally { Object.defineProperty(o, 'x', { configurable: true, enumerable: true, writable: true, value: vrai }); }
   });
 });
 
@@ -179,6 +254,16 @@ describe('B340 : la nuit, les promeneurs ne visent ni le cube ni une pièce du f
     const pieces = cerclesFestival().map(c => ({ kind: 'circle' as const, x: c.x, y: c.y, r: c.r, tag: 'festival' }));
     const n = STATICS.length; poserCube(true); STATICS.push(...pieces);
     try { expect(pousse()).toBeLessThan(3); } finally { poserCube(false); STATICS.length = n; }
+  });
+  it('de la nuit à un autre monde qui a autant de solides (passage direct vers Noël), la liste suit', () => {
+    const c = cerclesFestival()[0], autres = cerclesFestival().map((_, i) => ({ kind: 'circle' as const, x: cerclesNoel()[i % cerclesNoel().length].x, y: cerclesNoel()[i % cerclesNoel().length].y, r: 0.3, tag: 'noel' }));
+    const n = STATICS.length, barre = () => barreLaNuit(c.x - c.r - 3, c.y, c.x, c.y);
+    poserFestival(true);
+    try {
+      expect(barre()).toBe(true);
+      poserFestival(false); STATICS.push(...autres); expect(barre()).toBe(false);
+      STATICS.length = n; poserFestival(true); expect(barre()).toBe(true);
+    } finally { poserFestival(false); STATICS.length = n; }
   });
   it('de jour, la règle n’existe pas', () => { expect(barreLaNuit(CUBE.x - 9, CUBE.y, CUBE.x, CUBE.y)).toBe(false); });
 });

@@ -2,22 +2,33 @@
 // ne finit ni la poitrine ni la tête dedans, sur le dos comme à plat ventre. Mêmes règles pour tous les corps. Les voitures sont
 // traitées à part (contacts.ts), le joueur et le promeneur à pied restent des cercles (walker.ts, pushFromProps).
 import * as det from './maths';
-import { collideStatics } from './walker';
-import { boxU, boxV, halfX, halfY, propNearest, pushFromProps, STATICS, turnX, turnY, WORLD, type Prop, type StaticShape } from './world';
+import { collideStatics, fixesPres, WALKER_R } from './walker';
+import { boxU, boxV, halfX, halfY, leveesLisses, mobilierPres, propNearest, pushFromProps, staticGap, STATICS, turnX, turnY, WORLD, type Prop, type StaticShape } from './world';
 import type { Ped } from './peds';
 
 /** Trois cercles de rayon CORPS_R le long du corps (m depuis la racine, le long du cap : tête vers −cap sur le dos). */
 export const AXE = [-0.55, 0.05, 0.65];
 export const CORPS_R = 0.27;
-/** Contre le décor, les cercles suivent le corps dessiné : la tête de la personne couchée est à 0,78 m de la racine (chute-avant.test.ts),
+/** Contre le décor, les cercles suivent le corps dessiné : l'os de la tête d'une personne couchée est de 0,77 à 0,86 m de la racine (personnages.md),
  *  plus loin que le dernier cercle d'AXE, gardé tel quel contre les voitures. */
-const LONG = [-0.66, -0.3, 0.05, 0.65];
+const LONG = [-0.72, -0.3, 0.05, 0.65];
 /** Ce que la pierre dessinée déborde de son emprise : le socle des balustrades fait 0,9 m de large (decor/monuments.ts), la boîte 0,6 m. */
 const debord = (s: StaticShape) => s.tag === 'balustrade' ? 0.15 : 0;
 /** Correction la plus grande par pas (m) : le corps glisse dehors, il ne saute pas. */
 const PAS_MAX = 0.1;
 /** Sans place pour reculer, le corps pivote au plus de tant (rad/s) pour se ranger le long de l'obstacle. */
 const VIRAGE = 4;
+/** Sens et ampleur essayés pour pivoter, en pas de VIRAGE. */
+const ESSAIS = [1, -1, 8, -8];
+/** Rayon de la racine contre le mobilier (celui des promeneurs, peds.ts). */
+const RACINE_R = 0.36;
+/** Sous CALME (m/s), un corps qui touche quelque chose ne bouge plus que s'il en sort ; sous ARRET, rien ne le touchant, il est posé
+ *  (il lui restait 3 mm à glisser). */
+const CALME = 0.3, ARRET = 0.02;
+/** Pas (m) d'un corps coincé vers la place libre trouvée. */
+const RANGE_MAX = 0.02;
+/** Correction la plus grande par pas (m) pendant le relevé : plus qu'une voiture qui pousse sans faucher (FAUCHE_V, 2,7 cm par pas). */
+const RELEVE_MAX = 0.03;
 
 // Ce qu'il faut déplacer la racine pour sortir le cercle le plus enfoncé : (dx, dy), longueur pen
 const pire = { pen: 0, dx: 0, dy: 0 };
@@ -47,47 +58,159 @@ function cercle(o: StaticShape | Prop, e: number, x: number, y: number, ex: numb
   }
   if (pen > pire.pen) { pire.pen = pen; pire.dx = ux; pire.dy = uy; }
 }
+// Ce qui est à portée du corps, relevé une fois par appel (grilles de walker.ts et de world.ts) : rien n'est alloué ensuite
+const TOUS = STATICS.map((_, i) => i), autour: Prop[] = [];
+let fixes: readonly number[] = TOUS, nAutour = 0;
+function releve(x: number, y: number, props: Prop[] | undefined): void {
+  const l = fixesPres(x, y);
+  if (!l) while (TOUS.length < STATICS.length) TOUS.push(TOUS.length);
+  fixes = l ?? TOUS; nAutour = props ? mobilierPres(props, x, y, 3, autour) : 0;
+}
 /** Le pire enfoncement du corps de racine (x, y), d'axe (ax, ay) (longueur sin(tilt), signe du côté) ; résultat dans `pire`. */
-function sonde(x: number, y: number, ax: number, ay: number, props: Prop[] | undefined): number {
+function sonde(x: number, y: number, ax: number, ay: number): number {
   pire.pen = 0;
-  for (const s of STATICS) {
+  for (let i = 0; i < fixes.length; i++) {
+    const s = STATICS[fixes[i]]; if (!s) continue;
     const hw = s.kind === 'circle' ? s.r : halfX(s), hh = s.kind === 'circle' ? s.r : halfY(s);
     if (Math.abs(x - s.x) > hw + 1.2 || Math.abs(y - s.y) > hh + 1.2) continue;
-    for (const a of LONG) cercle(s, debord(s) + (s.kind === 'circle' ? s.r : 0), x, y, ax * a, ay * a);
+    const e = debord(s) + (s.kind === 'circle' ? s.r : 0);
+    for (let k = 0; k < LONG.length; k++) cercle(s, e, x, y, ax * LONG[k], ay * LONG[k]);
   }
-  if (props) for (const p of props) {
-    if (p.down || Math.abs(x - p.x) > p.l + p.r + 1.2 || Math.abs(y - p.y) > p.l + p.r + 1.2) continue;
-    for (const a of LONG) cercle(p, p.r, x, y, ax * a, ay * a);
+  for (let i = 0; i < nAutour; i++) {
+    const p = autour[i]; if (Math.abs(x - p.x) > p.l + p.r + 1.2 || Math.abs(y - p.y) > p.l + p.r + 1.2) continue;
+    for (let k = 0; k < LONG.length; k++) cercle(p, p.r, x, y, ax * LONG[k], ay * LONG[k]);
   }
   return pire.pen;
 }
+/** Enfoncement de la racine seule, le rond qui arrête une personne debout. */
+function racine(x: number, y: number): number {
+  let e = 0;
+  for (let i = 0; i < fixes.length; i++) { const s = STATICS[fixes[i]]; if (s) e = Math.max(e, WALKER_R - staticGap(s, x, y)); }
+  for (let i = 0; i < nAutour; i++) { propNearest(autour[i], x, y, q); e = Math.max(e, RACINE_R + autour[i].r - det.hypot(x - q.x, y - q.y)); }
+  return e;
+}
+/** Ce qu'une place a de mauvais : le corps dessiné d'abord ; la racine, plus large que lui, ne fait que départager. */
+const gene = (p: Ped, x: number, y: number, h: number): number => tout(x, y, h, p) + 0.2 * racine(x, y);
 /** Enfoncement (m) le plus grand du corps allongé dans le décor et le mobilier, 0 debout. */
 export function enfonce(p: Ped, props: Prop[] | undefined): number {
   if (p.tilt <= 0) return 0;
-  const k = det.sin(p.tilt) * (p.av ? -1 : 1);
-  return sonde(p.st.x, p.st.y, det.cos(p.st.h) * k, det.sin(p.st.h) * k, props);
+  releve(p.st.x, p.st.y, props);
+  return tout(p.st.x, p.st.y, p.st.h, p);
 }
-/** Le corps allongé (tilt > 0) sort de ce qu'il traverse : il recule, et s'il n'a pas la place, pivote pour se ranger à côté. */
+const tout = (x: number, y: number, h: number, p: Ped): number => { const k = det.sin(p.tilt) * (p.av ? -1 : 1); return sonde(x, y, det.cos(h) * k, det.sin(h) * k); };
+
+// --- Le repos : un corps couché que rien ne touche ne bouge plus du tout, et ne coûte plus rien ---
+/** Départ du pas en cours (x, y, h, vitesse ; `neuf` tant que degage ne l'a pas lu), dernier déplacement (dx, dy), dernière rotation dh et
+ *  `tours`, demi-tours faits. `repos` : posé en (x, y, h) ; `lisse` : une barrière levante est à portée, et `levees` leur état alors ; `n` : le
+ *  nombre d'objets fixes. `pas` : pas restants vers une place libre, de (mx, my, mh) chacun, attendu en (ax, ay) ; `cherche` : temps au sol
+ *  restant à la dernière recherche. */
+interface Pose { x: number; y: number; h: number; vx: number; vy: number; neuf: boolean; dx: number; dy: number; dh: number; tours: number; repos: boolean; lisse: boolean; levees: number; n: number; pas: number; mx: number; my: number; mh: number; ax: number; ay: number; cherche: number }
+const poses = new WeakMap<Ped, Pose>();
+/** À appeler au début du pas d'un corps à terre ou qui se relève, avant de le déplacer. */
+export function depart(p: Ped): void {
+  let r = poses.get(p); if (!r) poses.set(p, r = { x: 0, y: 0, h: 0, vx: 0, vy: 0, neuf: false, dx: 0, dy: 0, dh: 0, tours: 0, repos: false, lisse: false, levees: 0, n: 0, pas: 0, mx: 0, my: 0, mh: 0, ax: 0, ay: 0, cherche: 1e9 });
+  const s = p.st; if (p.tilt <= 0) { r.dx = r.dy = r.dh = r.tours = r.pas = 0; r.cherche = 1e9; }
+  // touché en chemin vers sa place : il l'oublie
+  if (r.pas > 0 && (s.x !== r.ax || s.y !== r.ay || s.vx !== 0 || s.vy !== 0)) r.pas = 0;
+  r.x = s.x; r.y = s.y; r.h = p.down > 0 ? p.spin : s.h; r.vx = s.vx; r.vy = s.vy; r.repos = false; r.neuf = true;
+  if (det.hypot(s.vx, s.vy) >= CALME) r.tours = 0;
+}
+/** Posé, et rien ne l'a touché depuis : ni coup, ni voiture, ni personne, ni barrière qui descend, ni décor qui change. */
+export function auRepos(p: Ped): boolean {
+  if (p.tilt !== Math.PI / 2 || p.z !== 0) return false;
+  const r = poses.get(p), s = p.st;
+  return r !== undefined && r.repos && s.vx === 0 && s.vy === 0 && p.vz === 0 && s.x === r.x && s.y === r.y && s.h === r.h && p.spin === r.h
+    && r.n === STATICS.length && (!r.lisse || r.levees === leveesLisses());
+}
+function pose(p: Ped, r: Pose): void {
+  const s = p.st; r.x = s.x; r.y = s.y; r.h = s.h; r.repos = true; r.n = STATICS.length; r.levees = leveesLisses(); r.lisse = false;
+  for (let i = 0; i < fixes.length; i++) { const o = STATICS[fixes[i]]; if (o && o.tag === 'ouv-lisse' && staticGap(o, s.x, s.y) < 3) r.lisse = true; }
+}
+
+/** Le corps allongé (tilt > 0) sort de ce qu'il traverse : il recule, et s'il n'a pas la place, pivote pour se ranger à côté. Coincé entre
+ *  deux obstacles qui le renvoient l'un vers l'autre, il s'arrête à la meilleure place trouvée. */
 export function degage(p: Ped, props: Prop[] | undefined, dt: number): void {
-  if (p.tilt <= 0 || p.duo !== 0) return;
-  const s = p.st, k = det.sin(p.tilt) * (p.av ? -1 : 1);
-  const ax = () => det.cos(s.h) * k, ay = () => det.sin(s.h) * k;
-  let reste = PAS_MAX, avant = sonde(s.x, s.y, ax(), ay(), props);
+  if (p.tilt <= 0 || p.duo !== 0 || auRepos(p)) return;
+  const s = p.st, r = poses.get(p); if (!r) return;
+  // titube ou se fend en se relevant : le pas n'est pas celui d'un corps à terre, il recule seulement
+  if (!r.neuf) { releve(s.x, s.y, props); recule(p, props, dt); return; }
+  r.neuf = false;
+  if (r.pas > 0) {
+    // en route vers une place libre, à pas égaux
+    s.x = r.ax = r.x + r.mx; s.y = r.ay = r.y + r.my; s.h = p.spin = r.h + r.mh; s.vx = s.vy = 0;
+    if (--r.pas === 0) { releve(s.x, s.y, props); pose(p, r); }
+    return;
+  }
+  releve(s.x, s.y, props);
+  recule(p, props, dt);
+  // ce que le décor a corrigé pendant ce pas, au-delà de son élan
+  const ex = s.x - r.x - r.vx * dt, ey = s.y - r.y - r.vy * dt, e = det.hypot(ex, ey), touche = e > 1e-4;
+  if (p.down <= 0) {
+    // se relève : la racine, plus large que le corps couché, est ramenée dehors peu à peu
+    const cx = s.x - r.x - s.vx * dt, cy = s.y - r.y - s.vy * dt, c = det.hypot(cx, cy);
+    if (c > RELEVE_MAX) { s.x -= cx * (1 - RELEVE_MAX / c); s.y -= cy * (1 - RELEVE_MAX / c); }
+    return;
+  }
+  // renvoyé d'où il vient : il est coincé, son élan s'arrête là
+  const retour = touche && (s.x - r.x) * r.dx + (s.y - r.y) * r.dy < 0; if (retour) s.vx = s.vy = 0;
+  const v = det.hypot(s.vx, s.vy), pleinement = p.tilt === Math.PI / 2 && p.z === 0 && p.vz === 0;
+  if (touche && v < CALME) {
+    // il ne revient sur ses pas qu'une fois, et ne bouge que s'il y gagne : jamais d'aller-retour entre deux obstacles
+    if (retour && ++r.tours > 1) { s.x = r.x; s.y = r.y; }
+    if ((s.h - r.h) * r.dh < 0) s.h = p.spin = r.h;
+    const ici = gene(p, s.x, s.y, s.h), la = gene(p, r.x, r.y, r.h);
+    if (ici > la - 1e-3) { s.x = r.x; s.y = r.y; s.h = p.spin = r.h; s.vx = s.vy = 0; if (pleinement && !range(p, r)) pose(p, r); }
+  } else if (pleinement && v < ARRET) { s.vx = s.vy = 0; if (!range(p, r)) pose(p, r); }
+  if (s.x !== r.x || s.y !== r.y) { r.dx = s.x - r.x; r.dy = s.y - r.y; }
+  if (s.h !== r.h) r.dh = s.h - r.h;
+}
+/** Coincé là où il s'est arrêté, la tête ou la poitrine encore dans quelque chose : cherche la place libre la plus proche (racine à moins de
+ *  0,9 m, tout cap) et l'y mène à petits pas, sans aller-retour. Au plus une recherche par seconde ; faux si rien n'est mieux. */
+function range(p: Ped, r: Pose): boolean {
+  const s = p.st, e0 = tout(s.x, s.y, s.h, p);
+  if (e0 <= 0.02 || r.cherche - p.down < 1 && p.down <= r.cherche) return false;
+  r.cherche = p.down;
+  let mieux = e0 * 30, bx = 0, by = 0, bh = 0;
+  for (let i = 0; i <= 48; i++) {
+    const l = i ? 0.15 * (1 + ((i - 1) >> 3)) : 0, x = l * det.cos(i * Math.PI / 4), y = l * det.sin(i * Math.PI / 4);
+    if (Math.abs(s.x + x) > WORLD.halfW - 1 || Math.abs(s.y + y) > WORLD.halfH - 1 || !passe(s.x, s.y, x, y)) continue;
+    for (let j = -12; j < 12; j++) {
+      const w = j * Math.PI / 12, prix = l + Math.abs(w) * 0.3; if (prix >= mieux) continue;
+      const c = prix + Math.max(0, tout(s.x + x, s.y + y, s.h + w, p) - 0.01) * 30; if (c < mieux) { mieux = c; bx = x; by = y; bh = w; }
+    }
+  }
+  if (bx === 0 && by === 0 && bh === 0) return false;
+  r.pas = Math.ceil(Math.max(det.hypot(bx, by) / RANGE_MAX, Math.abs(bh) * 60 / VIRAGE));
+  r.mx = bx / r.pas; r.my = by / r.pas; r.mh = bh / r.pas; r.ax = s.x; r.ay = s.y;
+  return true;
+}
+/** La racine peut-elle aller de (x, y) à (x + dx, y + dy) sans que le tronc traverse quelque chose ? */
+function passe(x: number, y: number, dx: number, dy: number): boolean {
+  for (let t = 0.25; t <= 1; t += 0.25) {
+    const px = x + dx * t, py = y + dy * t;
+    for (let i = 0; i < fixes.length; i++) { const o = STATICS[fixes[i]]; if (o && staticGap(o, px, py) < 0.1) return false; }
+    for (let i = 0; i < nAutour; i++) { propNearest(autour[i], px, py, q); if (det.hypot(px - q.x, py - q.y) < autour[i].r + 0.1) return false; }
+  }
+  return true;
+}
+function recule(p: Ped, props: Prop[] | undefined, dt: number): void {
+  const s = p.st, avant = tout(s.x, s.y, s.h, p);
   if (avant <= 0.01) return;
+  let reste = PAS_MAX;
   for (let n = 0; n < 3 && reste > 1e-4 && pire.pen > 0.005; n++) {
     const d = Math.min(reste, pire.pen), ux = pire.dx, uy = pire.dy, x0 = s.x, y0 = s.y;
     s.x += ux * d; s.y += uy * d; reste -= d;
-    collideStatics(s); if (props) pushFromProps(props, s, 0.36);
+    collideStatics(s); if (props) pushFromProps(props, s, RACINE_R);
     // sa vitesse vers l'obstacle s'arrête là
     const vn = s.vx * ux + s.vy * uy; if (vn < 0) { s.vx -= vn * ux; s.vy -= vn * uy; }
     if (det.hypot(s.x - x0, s.y - y0) < d * 0.5) break;
-    sonde(s.x, s.y, ax(), ay(), props);
+    tout(s.x, s.y, s.h, p);
   }
   s.x = Math.max(-WORLD.halfW + 1, Math.min(WORLD.halfW - 1, s.x)); s.y = Math.max(-WORLD.halfH + 1, Math.min(WORLD.halfH - 1, s.y));
-  const apres = sonde(s.x, s.y, ax(), ay(), props);
+  const apres = tout(s.x, s.y, s.h, p);
   // le recul n'a presque rien donné (dos à un autre obstacle) : il pivote du côté qui l'enfonce le moins
   if (apres <= 0.03 || apres < avant - 0.03) return;
-  const h = s.h, v = VIRAGE * dt; let cap = h, mieux = apres;
-  for (const w of [v, -v, 8 * v, -8 * v]) { s.h = h + w; const e = sonde(s.x, s.y, ax(), ay(), props); if (e < mieux - 1e-4) { mieux = e; cap = h + Math.sign(w) * v; } }
+  const v = VIRAGE * dt; let cap = s.h, mieux = apres;
+  for (let k = 0; k < ESSAIS.length; k++) { const w = ESSAIS[k] * v, e = tout(s.x, s.y, s.h + w, p); if (e < mieux - 1e-4) { mieux = e; cap = s.h + Math.sign(w) * v; } }
   s.h = p.spin = cap;
 }

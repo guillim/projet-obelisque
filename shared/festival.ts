@@ -2,7 +2,7 @@
 // de chaises volantes autour de l'obélisque (la nuit seulement ; l'obélisque du jour n'est jamais touché). Pièces originales,
 // dans l'esprit des festivals du désert : aucune œuvre, aucun artiste ni aucun nom réels.
 // Ici, la partie pure : emplacements, emprises solides (ajoutées aux solides du monde à l'arrivée de nuit, retirées au retour),
-// mouvements (tentacules, jets de flammes, manège). Aucun import du monde : le client ajoute les cercles à STATICS.
+// mouvements (tentacules, jets de flammes, manège). `poserFestival` ajoute ces emprises à STATICS (marche, voitures) et à SOLIDS (ballon).
 
 import * as det from './maths';
 import { SOLIDS, STATICS, type SolidShape } from './world';

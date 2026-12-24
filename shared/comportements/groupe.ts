@@ -29,11 +29,13 @@ export function suitMeneur(peds: Ped[], p: Ped, speed: number): typeof SUIT {
 
 // Un compteur par simulation (le tableau des promeneurs), pas par module : une simulation ne dépend pas de celles lancées avant elle (B324)
 const compteurs = new WeakMap<readonly Ped[], number>();
-// B340 : solides posés la nuit seulement (cube, pièces du festival) ; la liste est refaite quand STATICS change de longueur, vide de jour
-let nuit: StaticShape[] = [], nuitN = -1;
+// B340 : solides posés la nuit seulement (cube, pièces du festival) ; vide de jour. STATICS ne change que par le bout
+// (on y pousse, on en retire) : longueur et dernier objet suffisent à voir un passage direct de la nuit à Noël, même à nombre égal
+let nuit: StaticShape[] = [], nuitN = -1, nuitFin: StaticShape | undefined;
 /** Depuis (x, y), la destination (tx, ty) mène-t-elle dans un solide de la nuit, ou droit à travers ? */
 export function barreLaNuit(x: number, y: number, tx: number, ty: number): boolean {
-  if (nuitN !== STATICS.length) { nuitN = STATICS.length; nuit = STATICS.filter(s => s.tag === 'cube' || s.tag === 'festival'); }
+  const fin = STATICS[STATICS.length - 1];
+  if (nuitN !== STATICS.length || nuitFin !== fin) { nuitN = STATICS.length; nuitFin = fin; nuit = STATICS.filter(s => s.tag === 'cube' || s.tag === 'festival'); }
   for (let k = 0; k < nuit.length; k++) if (staticGap(nuit[k], tx, ty) < WALKER_R + 0.1 || crosses(nuit[k], x, y, tx, ty)) return true;
   return false;
 }
