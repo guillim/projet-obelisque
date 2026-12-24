@@ -2,8 +2,9 @@
 // l'arrête : derrière une longue balustrade, dans l'encoignure d'un pavillon ou contre la tranchée, il y restait. Recherche en
 // largeur sur une grille de la place, seulement quand il est coincé. Déterministe : la grille du décor ne dépend que des objets
 // fixes présents (les lisses mobiles de la rue Royale en sont exclues), le mobilier debout est ajouté à chaque demande.
-import { propNearest, STATICS, staticGap, halfX, halfY, WORLD, type Prop, type StaticShape } from '../world';
+import { propNearest, STATICS, staticGap, halfX, halfY, inPoly, surfaceAt, WORLD, type Prop, type StaticShape } from '../world';
 import { WALKER_R } from '../walker';
+import { PARIS_CROSSINGS } from '../marks-data';
 import { inTruck, TRUCK } from '../camion';
 import * as det from '../maths';
 
@@ -42,11 +43,35 @@ function prepare(props: readonly Prop[]): void {
   grille.set(decor);
   for (const q of props) if (!q.down) marque(grille, q.x, q.y, q.r + q.l, q.r + q.l, (x, y) => { propNearest(q, x, y, p); return det.hypot(x - p.x, y - p.y) - q.r; });
 }
-const droit = (x0: number, y0: number, x1: number, y1: number): boolean => {
+// T186 (B360) : une case de chaussée hors passage piéton coûte CHAUSSEE pas, les autres un : il fait le tour par le trottoir, la
+// place ou un passage tant que ce n'est pas CHAUSSEE fois plus long. 0 : pas encore regardée, 1 : bonne, 2 : chaussée.
+const CHAUSSEE = 4;
+// Regardé par pavés de 2 cases (1 m), une fois chacun : la première recherche n'interroge pas le sol 370 000 fois.
+const sols = new Uint8Array((W >> 1) * (H >> 1) + W + H);
+const pave = (i: number) => (Math.floor(i / W) >> 1) * ((W >> 1) + 1) + ((i % W) >> 1);
+// les passages piétons sont tracés une fois dans la carte : bien moins cher que de les essayer tous à chaque pavé
+for (const poly of PARIS_CROSSINGS) {
+  const xs = poly.map(q => q[0]), ys = poly.map(q => q[1]);
+  for (let l = lig(Math.min(...ys)); l <= lig(Math.max(...ys)); l++) for (let c = col(Math.min(...xs)); c <= col(Math.max(...xs)); c++) {
+    const i = l * W + c; if (inPoly(poly, cx(i), cy(i))) sols[pave(i)] = 1;
+  }
+}
+function sol(i: number): number {
+  const k = pave(i);
+  if (!sols[k]) sols[k] = surfaceAt(cx(i), cy(i)) === 'road' ? 2 : 1;
+  return sols[k];
+}
+/** Segment sans objet, et pas plus sur la chaussée que `permis` points (un tous les C / 2). */
+const droit = (x0: number, y0: number, x1: number, y1: number, permis: number): boolean => {
   const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / (C / 2));
-  for (let k = 1; k <= n; k++) if (grille[lig(y0 + (y1 - y0) * k / n) * W + col(x0 + (x1 - x0) * k / n)]) return false;
+  for (let k = 1; k <= n; k++) {
+    const i = lig(y0 + (y1 - y0) * k / n) * W + col(x0 + (x1 - x0) * k / n);
+    if (grille[i] || sol(i) === 2 && --permis < 0) return false;
+  }
   return true;
 };
+// deux files, chacune dans l'ordre des distances : la case d'après est la plus proche des deux têtes
+const loin = new Int32Array(W * H), chere = new Int32Array(W * H);
 
 // La porte arrière du camion à crêpes ne laisse que 16 cm au corps : la grille ne la voit pas. Devant, puis dehors.
 const PORTE_X = (TRUCK.door0 + TRUCK.door1) / 2, DEDANS: [number, number] = [PORTE_X, TRUCK.y1 - 0.9], DEHORS: [number, number] = [PORTE_X, TRUCK.y1 + 0.7];
@@ -62,16 +87,18 @@ export function chemin(x: number, y: number, z: readonly number[], props: readon
     const i = l * W + c, d = (cx(i) - x) ** 2 + (cy(i) - y) ** 2; if (!grille[i] && d < pres) { pres = d; depart = i; }
   }
   if (depart < 0) return [];
-  vient.fill(-1); vient[depart] = depart; file[0] = depart;
+  vient.fill(-1); vient[depart] = depart; file[0] = depart; loin[depart] = 0;
   let fin = -1;
-  for (let a = 0, b = 1; a < b && fin < 0; a++) {
-    const i = file[a], c = i % W, l = (i - c) / W;
+  for (let a = 0, b = 1, u = 0, v = 0; (a < b || u < v) && fin < 0;) {
+    const i = u < v && (a >= b || loin[chere[u]] < loin[file[a]]) ? chere[u++] : file[a++], c = i % W, l = (i - c) / W;
     if (cx(i) >= z[0] && cx(i) <= z[1] && cy(i) >= z[2] && cy(i) <= z[3]) { fin = i; break; }
     for (let dl = -1; dl <= 1; dl++) for (let dc = -1; dc <= 1; dc++) {
       const j = i + dl * W + dc;
       // en biais : seulement si les deux cases à côté sont libres (on ne coupe pas un coin)
       if ((!dl && !dc) || c + dc < 0 || c + dc >= W || l + dl < 0 || l + dl >= H || vient[j] >= 0 || grille[j] || grille[i + dc] || grille[i + dl * W]) continue;
-      vient[j] = i; file[b++] = j;
+      vient[j] = i;
+      // le prix ne dépend que de la case où l'on entre : la première venue est la meilleure
+      if (sol(j) === 2) { loin[j] = loin[i] + CHAUSSEE; chere[v++] = j; } else { loin[j] = loin[i] + 1; file[b++] = j; }
     }
   }
   if (fin < 0) return [];
@@ -81,8 +108,13 @@ export function chemin(x: number, y: number, z: readonly number[], props: readon
   // ne garde que les coins : chaque point est le plus lointain qu'on voit tout droit depuis le précédent
   const points: [number, number][] = [[cx(depart), cy(depart)]];
   for (let a = 0; a < cases.length - 1;) {
-    let b = a + 1;
-    while (b + 1 < cases.length && droit(cx(cases[a]), cy(cases[a]), cx(cases[b + 1]), cy(cases[b + 1]))) b++;
+    let b = a + 1, route = (sol(cases[a]) === 2 ? 1 : 0) + (sol(cases[b]) === 2 ? 1 : 0);
+    // un raccourci ne va pas plus sur la chaussée que le morceau de chemin qu'il remplace
+    while (b + 1 < cases.length) {
+      const r = route + (sol(cases[b + 1]) === 2 ? 1 : 0);
+      if (!droit(cx(cases[a]), cy(cases[a]), cx(cases[b + 1]), cy(cases[b + 1]), 2 * r)) break;
+      b++; route = r;
+    }
     points.push([cx(cases[b]), cy(cases[b])]); a = b;
   }
   return points;

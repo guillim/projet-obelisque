@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { libreAuSol, type Entour } from '../../shared/escalade';
 import { makeGrimpeurs, surveille } from '../../shared/comportements/grimpe';
 import { chemin } from '../../shared/comportements/chemin';
+import { PARIS_CROSSINGS } from '../../shared/marks-data';
 import { cerclesFestival } from '../../shared/festival';
 import { makePeds, stepPeds, type PedGo } from '../../shared/peds';
-import { makeProps, PED_ZONES, STATICS, staticGap, type BoxShape } from '../../shared/world';
+import { makeProps, PED_ZONES, STATICS, staticGap, inPoly, surfaceAt, type BoxShape } from '../../shared/world';
 
 const DT = 1 / 60;
 /** Temps (s) qu'un promeneur posé en (x, y) met à rentrer dans la zone k, personne ne le conduisant ; Infinity au-delà de max. */
@@ -114,5 +115,29 @@ describe('recherche de chemin', () => {
     for (let n = 0; n < 120 / DT; n++) { surveille(G, 0, p, ici, null, DT); if (G.cale[0] < avant) recherches++; avant = G.cale[0]; }
     expect(G.via[0]).toEqual([]);
     expect(recherches).toBeGreaterThan(1); expect(recherches).toBeLessThan(5);
+  });
+});
+
+// T186 (B360) : le chemin du retour évite la chaussée hors passage piéton
+describe('le chemin et la chaussée', () => {
+  const metres = (x: number, y: number, k: number) => {
+    let route = 0, long = 0, a: [number, number] = [x, y];
+    for (const b of chemin(x, y, PED_ZONES[k], makeProps())) {
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / 0.25);
+      for (let j = 1; j <= n; j++) {
+        const px = a[0] + (b[0] - a[0]) * j / n, py = a[1] + (b[1] - a[1]) * j / n;
+        long += d / n; if (surfaceAt(px, py) === 'road' && !PARIS_CROSSINGS.some(c => inPoly(c, px, py))) route += d / n;
+      }
+      a = b;
+    }
+    return { route, long };
+  };
+  it('avec un détour raisonnable, il ne passe pas par la chaussée (43 m de 60 sinon)', () => {
+    const m = metres(-11.8, -19.7, 4);
+    expect(m.route).toBeLessThan(3); expect(m.long).toBeGreaterThan(100); expect(m.long).toBeLessThan(160);
+  });
+  it('sans détour raisonnable, il traverse quand même', () => {
+    const m = metres(-21.8, -50.4, 8);
+    expect(m.route).toBeGreaterThan(20); expect(m.long).toBeLessThan(90);
   });
 });

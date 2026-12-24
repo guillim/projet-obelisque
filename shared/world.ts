@@ -57,7 +57,7 @@ export const EDGE = {
   gateHalf: r1(OSM_REF.east.gateHalf), avenueHalf: r1(OSM_REF.west.avenueHalf),
 };
 
-function inPoly(poly: readonly [number, number][], x: number, y: number): boolean {
+export function inPoly(poly: readonly [number, number][], x: number, y: number): boolean {
   let c = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
