@@ -121,7 +121,8 @@ describe('T158, deuxième passe : attributs du matériau de foule et tenue du jo
     const nb = (t: string) => (t.match(/\battribute\s+\w+\s+\w+\s*;/g) ?? []).length;
     expect(nb(q.vertexShader)).toBe(nb(p.vertexShader) + 1);
     // position, normal, uv, et instanceMatrix qui en compte quatre
-    expect(nb(q.vertexShader) + 3 + 4).toBeLessThanOrEqual(16);
+    // exactement 16 : plus aucune marge (personnages.md le dit ; un attribut libéré ou ajouté fait échouer ce test, et la ligne se met à jour)
+    expect(nb(q.vertexShader) + 3 + 4).toBe(16);
   });
   it('le matériau de foule déclare 9 attributs, comme avant T158 : avec un dixième le programme ne se liait plus (« Too many attributes »)', async () => {
     const { f } = await nuanceurs();

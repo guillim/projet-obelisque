@@ -23,7 +23,7 @@ import { COUCHES } from './registre';
 import { YCC_GLSL } from '../ycc';
 import { envoyerLignes } from './envoi';
 import { MOTIF_JOUEUR, corpsMotif, grainePromeneur, graineTenue, mesurerMotif, motifDe } from './motifs';
-import { PRISE_S, accessoires } from './accessoires';
+import { DEGAGE_S, PRISE_S, accessoires } from './accessoires';
 
 /** Foule du concert (T24) : spectateurs dessinés au niveau « foule » (tools/humans/foule.mjs), poses tirées d'images de boucles précalculées. */
 export interface CrowdMesh {
@@ -299,9 +299,10 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   // tenue d'une personne tirée de la foule (T78) : rang de son modèle dans le paquet (−1 : aucune) et ses douze nombres (foule.ts :
   // teintes, hâle, puis taille et carrure, appliquées au corps du paquet seulement)
   const tenRang = new Int8Array(n).fill(-1), ten = new Float32Array(n * 12);
-  // T158 : objets portés (accessoires.ts) ; accK : leur présence, qui s'efface pendant un câlin ou une prise ; graine : qui porte quoi
+  // T158 : objets portés (accessoires.ts) ; accK : leur présence, qui s'efface pendant un câlin ou une prise ; accFin : temps écoulé
+  // depuis la fin de ce geste, plafonné à DEGAGE_S, en deçà duquel ils ne reviennent pas encore (T164) ; graine : qui porte quoi
   // et quel motif (un promeneur : sa place ; une personne des foules : sa tenue, la même dans son corps de foule ; un joueur : rien)
-  const objets = accessoires(n, scene), accK = new Float32Array(n).fill(1);
+  const objets = accessoires(n, scene), accK = new Float32Array(n).fill(1), accFin = new Float64Array(n).fill(DEGAGE_S);
   const graine = (i: number): number => genre[i] === GENRE_PROMENEUR ? grainePromeneur(i) : tenRang[i] >= 0 ? graineTenue(ten, i * 12) : -1;
   const cible = (i: number): number => { const r = genre[i] === GENRE_FOULE ? (tenRang[i] >= 0 ? parRang[tenRang[i]] ?? -1 : -1) : genre[i] === GENRE_JOUEUR ? remplJ[prof[i]] : nbModeles ? parRang[pl[i] % nbModeles] ?? -1 : -1; return r < 0 ? prof[i] : r; };
   const prof = new Int8Array(n), vis = new Uint8Array(n), px = new Float32Array(n), pz = new Float32Array(n), ph_ = new Float32Array(n), col = new Float32Array(n * 3), mats = new Float32Array(n * NB * 12);
@@ -477,7 +478,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       // Temps écoulé depuis la dernière image de cette personne
       let dt = t - lastT[i]; const fresh = !(dt >= 0 && dt < 0.5) || snap[i] === 1; lastT[i] = t; snap[i] = 0; dt = fresh ? 0 : Math.min(dt, 0.1);
       x.dt = dt; x.fresh = fresh; x.dw = 0; x.fall = 0; x.legA = 0; x.large = 0;
-      { const c = q.hug || q.ax !== undefined ? 0 : 1; accK[i] = fresh ? c : accK[i] + Math.max(-PRISE_S * dt, Math.min(PRISE_S * dt, c - accK[i])); }
+      { accFin[i] = q.hug || q.ax !== undefined ? 0 : fresh ? DEGAGE_S : Math.min(DEGAGE_S, accFin[i] + dt);
+        const c = accFin[i] < DEGAGE_S ? 0 : 1; accK[i] = fresh ? c : accK[i] + Math.max(-PRISE_S * dt, Math.min(PRISE_S * dt, c - accK[i])); }
       for (let k = 0; k < nE; k++) etapes[k].run(x);
     },
     commit(cx, cz, cam) {

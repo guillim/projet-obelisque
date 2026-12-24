@@ -470,24 +470,52 @@ function panoramaGeo(Lx: number, Lz: number, haze: number, bank: number, far: nu
 
 /** Places de la verdure qui retombe du mur des Tuileries, sur chaque moitié du mur : [distance au portail, longueur] en mètres. */
 export const VERDURE: readonly [number, number][] = [[17, 6.5], [44, 4], [67, 8], [101, 5], [137, 7]];
-/** Profil d'une retombée, du pied de la frange au dos : [x devant (< 0) ou derrière la face du mur, hauteur, assombrissement].
- *  La hauteur du premier point n'est qu'indicative : la frange pend de 0,3 à 1,2 m sous l'épaule, section par section. */
-const RETOMBEE: readonly [number, number, number][] = [[-0.1, 3.6, 0.6], [-0.48, 4.3, 0.8], [-0.6, 5.5, 0.95], [0.05, 6.5, 1], [1.0, 6.7, 1], [1.7, 5.4, 0.9]];
+/** Profil d'une retombée, du pied de la frange au dos : [x devant (< 0) ou derrière la face du mur, hauteur, teinte].
+ *  La hauteur du premier point n'est qu'indicative : la frange pend de 0,3 à 1,25 m sous l'épaule, section par section.
+ *  Teinte : sombre à la frange, claire sur l'épaule et le dessus, que le soleil de l'ouest prend de face (T164). */
+const RETOMBEE: readonly [number, number, number][] = [[-0.1, 3.6, 0.6], [-0.48, 4.3, 0.9], [-0.6, 5.5, 1.25], [0.05, 6.5, 1.5], [1.0, 6.7, 1.3], [1.7, 5.4, 0.9]];
 /** Verdure du haut de la terrasse qui passe par-dessus le parapet et retombe devant le mur des Tuileries (T159) : un drapé de
- *  feuillage (la tuile des houppiers du jardin, dont il est le bord), fermé contre le mur, à frange inégale. `xm` : face du mur. */
+ *  feuillage (la tuile des houppiers du jardin, dont il est le bord), fermé contre le mur. `xm` : face du mur.
+ *  T164 : à 25 m le premier drapé se lisait comme une bâche, une masse sombre d'un seul ton, à facettes planes et à bords droits.
+ *  Les sections sont maintenant à pas inégal, la frange pend en dents, une section sur deux longue, le dessus est bosselé, chaque
+ *  sommet du devant avance ou recule de 12 cm et porte son propre ton (0,5 à 1,7 : clair sur les bosses, sombre dans les creux),
+ *  la lumière cuite est lue par sommet sur une normale lissée (plus de facette), et deux pousses par section, un triangle chacune,
+ *  dépassent du dessus et de la frange : le contour n'a plus de bord droit de plus d'un demi-mètre. */
 export function verdureMur(m: Maille, r: () => number, xm: number, y: number, L: number): void {
-  const n = Math.max(3, Math.round(L / 1.1)), k = 1 + 0.3 * r(), t: V3 = [FEUILLE[0] * k * (0.85 + 0.3 * r()), FEUILLE[1] * k, FEUILLE[2] * k], u0 = Math.floor(r() * 4) * 0.25;
-  // sections le long du mur : gonflées au milieu, pincées aux bouts, la frange du bas tirée plus ou moins loin
-  const S = Array.from({ length: n + 1 }, (_, i) => { const f = Math.sin(Math.PI * (i + 0.35) / (n + 0.7)) ** 0.6, g = 0.8 + 0.35 * r(), bas = 0.1 + 0.8 * r();
-    const q = RETOMBEE.map(([x, z]): V3 => [xm + x * (x < 0 ? f * g : 1), 4.8 + (z - 4.8) * (0.55 + 0.45 * f) * (0.9 + 0.2 * r()), -(y - L / 2 + L * i / n)]);
-    q[0][1] = q[1][1] - 0.3 - f * bas; return q; });
+  const n = Math.max(4, Math.round(L / 1.0)), NP = RETOMBEE.length, k = 1.1 + 0.3 * r(), t: V3 = [FEUILLE[0] * k * (0.7 + 0.25 * r()), FEUILLE[1] * k, FEUILLE[2] * k], u0 = r();
+  const pas = Array.from({ length: n }, () => 0.6 + 0.8 * r()), tot = pas.reduce((a, b) => a + b, 0), K: number[] = [], S: V3[][] = [], F: number[] = [];
   m.objet(xm, y);
-  for (let i = 0; i < n; i++) { const a = S[i], b = S[i + 1], ua = u0 + i * 0.25, ub = ua + 0.25;
-    for (let j = 0; j + 1 < RETOMBEE.length; j++) { const v0 = V_FEU[0] + (V_FEU[1] - V_FEU[0]) * j / (RETOMBEE.length - 1), v1 = V_FEU[0] + (V_FEU[1] - V_FEU[0]) * (j + 1) / (RETOMBEE.length - 1);
-      m.quad(b[j], a[j], a[j + 1], b[j + 1], [ub, v0, ua, v1], t, RETOMBEE[j][2], RETOMBEE[j + 1][2]); } }
+  const v0 = m.p.length / 3, vF = V_FEU[1] - V_FEU[0];
+  // sections le long du mur : gonflées au milieu, pincées aux bouts ; la frange du bas tirée plus ou moins loin, le dessus plus ou moins haut
+  for (let i = 0, s = 0; i <= n; s += pas[i++] ?? 0) {
+    const f = Math.sin(Math.PI * (i + 0.35) / (n + 0.7)) ** 0.6, g = 0.8 + 0.2 * r(), haut = 0.9 + 0.35 * r(), chute = i % 2 ? 0.45 + 0.5 * r() : 0.05 + 0.3 * r(), le = i === n ? L : L * s / tot;
+    const q = RETOMBEE.map(([x, h, c], j): V3 => { const b = r(); K.push(c * (0.5 + 1.2 * b ** 1.5));
+      return [xm + (x < 0 ? x * f * g : x) - (j === 1 || j === 2 ? (b - 0.5) * 0.24 * f : 0), 4.8 + (h - 4.8) * (0.55 + 0.45 * f) * (j < 3 ? 1 : haut), -(y - L / 2 + le)]; });
+    q[0][1] = q[1][1] - 0.3 - f * chute; S.push(q); F.push(f);
+    for (let j = 0; j < NP; j++) { m.p.push(...q[j]); m.u.push(u0 + le / 4.5, V_FEU[0] + vF * j / (NP - 1)); }
+  }
   // bouts fermés : un éventail autour du point où le drapé touche le haut du mur
-  for (const [s, c] of [[S[0], -1], [S[n], 1]] as const) { const o: V3 = [xm + 0.3, 4.9, s[0][2]];
-    for (let j = 0; j + 1 < RETOMBEE.length; j++) m.tri(...(c < 0 ? [s[j], o, s[j + 1]] as const : [s[j + 1], o, s[j]] as const), [t[0] * 0.7, t[1] * 0.7, t[2] * 0.7], [u0, V_FEU[0], u0 + 0.25, V_FEU[0], u0 + 0.12, V_FEU[1]]); }
+  for (const c of [-1, 1]) { m.p.push(xm + 0.3, 4.9, -(y + c * L / 2)); m.u.push(u0 + (c < 0 ? 0 : L / 4.5), V_FEU[0] + vF * 0.5); K.push(0.7); }
+  const I = (i: number, j: number) => v0 + i * NP + j, a0 = v0 + (n + 1) * NP, i0 = m.i.length;
+  for (let i = 0; i < n; i++) for (let j = 0; j + 1 < NP; j++) m.i.push(I(i + 1, j), I(i, j), I(i, j + 1), I(i + 1, j), I(i, j + 1), I(i + 1, j + 1));
+  for (let j = 0; j + 1 < NP; j++) m.i.push(I(0, j), a0, I(0, j + 1), I(n, j + 1), a0 + 1, I(n, j));
+  // lumière cuite par sommet, sur la normale moyenne des faces qui s'y rejoignent (pondérée par leur aire)
+  const N = new Float64Array((a0 + 2 - v0) * 3), P = m.p;
+  for (let q = i0; q < m.i.length; q += 3) { const [a, b, c] = [m.i[q] * 3, m.i[q + 1] * 3, m.i[q + 2] * 3];
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+    for (const e of [a, b, c]) { const o = e - v0 * 3; N[o] += uy * vz - uz * vy; N[o + 1] += uz * vx - ux * vz; N[o + 2] += ux * vy - uy * vx; } }
+  for (let e = 0; e < K.length; e++) { const d = Math.hypot(N[e * 3], N[e * 3 + 1], N[e * 3 + 2]) || 1, l = m.lum(N[e * 3] / d, N[e * 3 + 1] / d, N[e * 3 + 2] / d);
+    m.c.push(l[0] * t[0] * K[e], l[1] * t[1] * K[e], l[2] * t[2] * K[e]); }
+  // pousses : entre deux sections, un triangle debout sur l'arête du dessus (pointe en l'air) et un pendu à la frange (pointe en bas),
+  // face à la place, 3 cm devant le drapé ; chacun son ton
+  const entre = (a: V3, b: V3, w: number, dx: number): V3 => [a[0] + (b[0] - a[0]) * w + dx, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w];
+  for (let i = 0; i < n; i++) for (const bas of [false, true]) {
+    const j = bas ? 0 : 3, w0 = 0.08 + 0.4 * r(), w1 = w0 + 0.3 + 0.2 * r(), h = (F[i] + F[i + 1]) / 2 * (bas ? 0.2 + 0.25 * r() : 0.25 + 0.3 * r()), kc = 0.55 + 1.1 * r(), tc: V3 = [t[0] * kc, t[1] * kc, t[2] * kc];
+    const a = entre(S[i][j], S[i + 1][j], w0, -0.03), b = entre(S[i][j], S[i + 1][j], w1, -0.03), c = entre(a, b, 0.25 + 0.5 * r(), bas ? 0 : 0.05);
+    c[1] = bas ? Math.max(2.95, c[1] - h) : Math.min(7.25, c[1] + h);
+    const ua = u0 + (L / 2 - y - a[2]) / 4.5, ub = u0 + (L / 2 - y - b[2]) / 4.5, va = V_FEU[0] + vF * (bas ? 0.1 : 0.6), vc = V_FEU[0] + vF * (bas ? 0.3 : 0.9);
+    if (bas) m.tri(a, b, c, tc, [ua, va, ub, va, (ua + ub) / 2, vc]); else m.tri(b, a, c, tc, [ub, va, ua, va, (ua + ub) / 2, vc]);
+  }
 }
 /** Combles des immeubles de la rue Royale (24 m), par tronçons de 40 m des deux côtés : mansardes, zinc, souches. */
 export function comblesRoyale(royale: Maille, r: () => number): void {

@@ -22,6 +22,10 @@ export const SAC = 1, SACOCHE = 2, CASQUETTE = 4, PAILLE = 8, LUNETTES = 16;
 export const PORTEE = [19, 22] as const, PORTEE_FOULE = [11, 13.5] as const, PORTEE_LUNETTES = [6.5, 9] as const;
 /** Vitesse (par seconde) à laquelle les objets s'effacent quand un câlin ou une prise commence, et reviennent ensuite. */
 export const PRISE_S = 5;
+/** Délai (s) entre la fin d'un câlin ou d'une prise et le début du retour des objets : les bras de l'autre quittent le dos en
+ *  ligne droite pendant ce temps (poids de l'étreinte de calin.ts : nul 0,33 s après la fin au plus tôt). Revenu tout de suite, le
+ *  sac réapparaissait autour de l'avant-bras encore posé (T164). */
+export const DEGAGE_S = 0.4;
 const TEINTES = [0x1c2b4a, 0xb3362b, 0x2f2f33, 0xd8a23a, 0x3f5f4a, 0xe9e2d0, 0x8a4b2b].map(h => new THREE.Color(h));
 // profondeur du buste (dos → poitrine) et demi-largeur d'épaules du gabarit sur lequel sacs et bretelles sont dessinés
 const BUSTE = 0.26, EPAULE = 0.21;
@@ -187,7 +191,7 @@ export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
     poser(rang, g, mats, off, d, k, foule) {
       const a = aj[rang]; if (!a) return;
       const q = porte(g, !!a.chapeau); if (!q) return;
-      const f = fondu(d, foule ? PORTEE_FOULE : PORTEE) * k, fl = fondu(d, PORTEE_LUNETTES);
+      const f = fondu(d, foule ? PORTEE_FOULE : PORTEE) * k, fl = fondu(d, PORTEE_LUNETTES) * k;
       if (f > 0) {
         if (q & SAC) un(0, mats, off + B.spine_03 * 12, a.sac, TEINTES[(g >>> 8) % 7], f);
         if (q & SACOCHE) un(1, mats, off + B.spine_02 * 12, a.sacoche, TEINTES[(g >>> 8) % 7], f);
