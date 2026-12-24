@@ -275,6 +275,15 @@ describe('pose : chute en avant, à plat ventre, relevé', () => {
     }
     if (MESURE) console.log('B332 ' + JSON.stringify(pire));
   });
+  it('second choc, corps posé ou pendant le relevé : pas de pivot à plat (1 rad/s au plus), et le corps posé finit dans sa capsule (T171)', () => {
+    for (const pf of [0, 7]) for (const hz of [120, 60]) for (const d of [0, Math.PI]) for (const re of [1.0, 2.2, 2.6]) {
+      const m = joue(pf % 8, pf, hz, d, { re }), c = `profil ${pf}, ${hz} Hz, chute à ${d.toFixed(2)} rad du cap, second choc à ${re} s`;
+      note('second choc : cap (rad/s)', m.capPas); note('second choc : tête à côté', m.axe[1]);
+      ex(m.capPas, c + ' : cap par image').toBeLessThan(CAP_MAX(hz) / 10);
+      if (re < 2) { ex(m.axe[1], c + ' : tête à côté').toBeLessThan(COTE_MAX); ex(m.axe[5], c + ' : pieds à côté').toBeLessThan(COTE_MAX); }
+    }
+    if (MESURE) console.log('second choc ' + JSON.stringify(pire));
+  }, 120000);
   it('sur les dix profils', () => tous([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 'profil'), 120000);
   it('geste et pas repris à tilt 0,3 après une chute en avant : alignés sur la simulation', () => {
     for (const pf of [0, 4, 7]) for (const hz of [120, 60]) for (const d of [0, 0.9]) {

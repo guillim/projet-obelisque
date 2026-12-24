@@ -35,16 +35,20 @@ export function creerVentre(k: Noyau) {
   const Y = new THREE.Vector3(0, 1, 0), t2 = new THREE.Vector3(), q0 = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
 
   const mesurer = (pf: number): Gabarit => {
-    const R = rest[pf], C = corr[pf], C0 = corr[0], { pos, bi, bw } = geo(pf), nv = pos.length / 3, dom = new Uint8Array(nv);
-    for (let i = 0; i < nv; i++) { let m = 0; for (let j = 0; j < 4; j++) if (bw[i * 4 + j] > m) { m = bw[i * 4 + j]; dom[i] = bi[i * 4 + j]; } }
+    const R = rest[pf], C = corr[pf], C0 = corr[0], { pos, bi, bw } = geo(pf), nv = pos.length / 3;
+    // sommets rangés par os dominant, en une passe : ensuite chaque os ne relit que les siens (moins d'une milliseconde par corps)
+    const parOs: number[][] = Array.from({ length: NB }, () => []);
+    for (let i = 0; i < nv; i++) { let m = 0, o = 0; for (let j = 0; j < 4; j++) if (bw[i * 4 + j] > m) { m = bw[i * 4 + j]; o = bi[i * 4 + j]; } parOs[o].push(i); }
     // les PAR_OS sommets les plus avancés de chaque os le long de chaque direction : [os, x, y, z par rapport à l'os]
     const devant = (noms: string[], dirs: D3[]) => {
       const out: number[] = [], vus = new Set<number>();
       for (const nom of noms) for (const [dx, dy, dz] of dirs) {
-        const o = B[nom], l: [number, number][] = [];
-        for (let i = 0; i < nv; i++) if (dom[i] === o) l.push([pos[i * 3] * dx + pos[i * 3 + 1] * dy + pos[i * 3 + 2] * dz, i]);
-        l.sort((a, c) => c[0] - a[0]);
-        for (const [, i] of l.slice(0, PAR_OS)) if (!vus.has(i)) { vus.add(i); out.push(o, pos[i * 3] - R[o].x, pos[i * 3 + 1] - R[o].y, pos[i * 3 + 2] - R[o].z); }
+        const o = B[nom], meilleurs: number[] = [], h: number[] = [];
+        for (const i of parOs[o]) {
+          const d = pos[i * 3] * dx + pos[i * 3 + 1] * dy + pos[i * 3 + 2] * dz; let r = h.length; while (r > 0 && h[r - 1] < d) r--;
+          if (r < PAR_OS) { h.splice(r, 0, d); meilleurs.splice(r, 0, i); if (h.length > PAR_OS) { h.pop(); meilleurs.pop(); } }
+        }
+        for (const i of meilleurs) if (!vus.has(i)) { vus.add(i); out.push(o, pos[i * 3] - R[o].x, pos[i * 3 + 1] - R[o].y, pos[i * 3 + 2] - R[o].z); }
       }
       return new Float32Array(out);
     };
@@ -54,11 +58,8 @@ export function creerVentre(k: Noyau) {
       const vers = (b: number, x: number, zz: number, axe: THREE.Vector3) => { const w = new THREE.Vector3(x, 0, zz).applyQuaternion(C0[b]).applyQuaternion(C[b].clone().invert()); return w.addScaledVector(axe, -w.dot(axe)).normalize(); };
       const n0 = vers(up, 1, 0, a0), p0 = vers(ha, 0, -sz, f0);
       let coude = 0.03, paume = 0.01, dos = 0.01;
-      for (let i = 0; i < nv; i++) {
-        const w = v.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
-        if (dom[i] === up) { w.sub(R[up]); const l = w.dot(a0); if (l > Lu * 0.75) coude = Math.max(coude, Math.min(0.07, w.addScaledVector(a0, -l).length())); }
-        else if (dom[i] === ha) { const d = w.sub(R[ha]).dot(p0); paume = Math.max(paume, d); dos = Math.max(dos, -d); }
-      }
+      for (const i of parOs[up]) { const w = v.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]).sub(R[up]), l = w.dot(a0); if (l > Lu * 0.75) coude = Math.max(coude, Math.min(0.07, w.addScaledVector(a0, -l).length())); }
+      for (const i of parOs[ha]) { const d = v.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]).sub(R[ha]).dot(p0); paume = Math.max(paume, d); dos = Math.max(dos, -d); }
       return { main: devant([META.bones[ha]], AUTOUR), up, lo, ha, sz, a0, f0, iF: new THREE.Matrix4().makeBasis(a0, n0, a0.clone().cross(n0)).transpose(), iH: new THREE.Matrix4().makeBasis(f0, p0, f0.clone().cross(p0)).transpose(), coude, paume: Math.min(paume, 0.06), dos: Math.min(dos, 0.05) };
     };
     return { tronc: devant(TRONC, DEVANT), poitrine: devant(POITRINE, DEVANT), tete: devant(['head', 'neck_01'], AUTOUR),
@@ -129,5 +130,5 @@ export function creerVentre(k: Noyau) {
     // le tout repose sur le sol par son point le plus bas (le cœur l'avait posé par ses os, à un rayon près)
     for (let b = 0; b < NB; b++) P[b].y -= bas0 * w;
   }
-  return { relache };
+  return { relache, preparer(pf: number): void { table[pf] ??= mesurer(pf); } };
 }

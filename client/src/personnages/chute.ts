@@ -3,7 +3,8 @@
 // T130 : projetée dans son dos (Pose.avant, décidé par shared/chute.ts) elle tombe en avant sur les mains et les genoux, reste à plat
 // ventre et se relève de là (clips « chute_av » et « releve_av », écrits dans tools/anim/chute.py) ; mêmes instants, même emprise au sol.
 // La simulation lui garde le dos au choc, le cap dans le sens de la projection : le corps dessiné, qui tient d'abord le cap qu'il avait,
-// le rejoint à TOUR rad/s au plus (60° au plus à la première chute ; plus si un second choc le projette ailleurs). Aucun pivot au relevé.
+// le rejoint à TOUR rad/s au plus (60° au plus). Un second choc reçu à terre tourne la simulation : le corps posé
+// ne la rejoint plus qu'à TOUR_SOL, sans pivot visible. Aucun pivot au relevé.
 // T171 (B332) : la chute sur le dos rejoint de même le cap de la simulation (choc de côté : jusqu'à 120°), le corps repose dans son emprise.
 // T171 (B326) : à plat ventre le corps se relâche (ventre.ts : poitrine et tête au sol, bras étalés, coudes et mains à terre), et une
 // personne sur deux tombe en miroir ; au relevé les mains reviennent où elles ont amorti pendant ATTENTE, puis le clip pousse dessus.
@@ -24,6 +25,9 @@ const COTE_T = 0.15;
 // Renversée de nouveau pendant qu'elle se relève : elle retombe par le relevé joué à l'envers depuis où elle en était, à RETOUR par
 // seconde (le clip de chute repartait de sa première image, debout : les pieds sautaient de plus d'un mètre en une image)
 const RETOUR = 1.8, FINI = 10, TOUR = 10;
+// Une fois posé (après POSE), un second choc ne fait plus pivoter le corps à plat (tête à 9 cm par image à 120 Hz) : il ne rejoint
+// le nouveau cap qu'à TOUR_SOL rad/s (moins d'un centimètre par image), et finit ainsi dans son emprise
+const TOUR_SOL = 1;
 const court = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export const chute: FabriqueCouche = k => {
@@ -36,6 +40,7 @@ export const chute: FabriqueCouche = k => {
   // en miroir, étalement des bras, part relâchée ; angles du buste et du cou tenus pendant un coup reçu au sol
   const mir = new Uint8Array(n), etale = new Uint8Array(n), mou = new Float32Array(n), tenu = new Float32Array(n * 2), ventre = creerVentre(k);
   return {
+    preparer: ventre.preparer,
     debug(i, _cycle, up) { if (up !== undefined) { fallen[i] = 2; rise[i] = up; upT[i] = 1; } },
     etapes: [
       // état de l'image précédente, pour le visage (grimace au sol)
@@ -47,7 +52,7 @@ export const chute: FabriqueCouche = k => {
         // le redressement (tilt de π/2 à 0 en RISE_TIME, shared/takedown.ts), la personne est debout à l'instant où la simulation la libère (B15).
         // T5 : deux rendus sans pas de simulation entre eux (écran à 120 Hz) voient le même tilt : pendant le relevé ce n'est pas une nouvelle chute
         if (tilt > 0.05 && (tilt > prevTilt[i] + 1e-4 || fallen[i] !== 2 && tilt >= prevTilt[i] - 1e-4)) {
-          if (fallen[i] === 2) { retour[i] = av[i] ? apres(Math.min(1, rise[i])) : Math.min(1, rise[i]); fallT[i] = FINI; if (!av[i]) viaUp[i] = 1; } else if (fallen[i] !== 1) { fallT[i] = 0; retour[i] = 0; const cle = q.cle ?? i; mir[i] = miroirVentre(cle) ? 1 : 0; etale[i] = etaleVentre(cle); }
+          if (fallen[i] === 2) { retour[i] = av[i] ? apres(Math.min(1, rise[i])) : Math.min(1, rise[i]); fallT[i] = FINI; if (!av[i]) viaUp[i] = 1; fallH[i] = der[i]; } else if (fallen[i] !== 1) { fallT[i] = 0; retour[i] = 0; const cle = q.cle ?? i; mir[i] = miroirVentre(cle) ? 1 : 0; etale[i] = etaleVentre(cle); }
           fallen[i] = 1;
         }
         else if (fallen[i] === 1) { if (tilt > 0.05 && prevTilt[i] - tilt < 0.5) { fallen[i] = 2; rise[i] = 0; upT[i] = 0; } else fallen[i] = 0; }
@@ -82,7 +87,7 @@ export const chute: FabriqueCouche = k => {
         // reposait à 70 à 84 cm de son emprise simulée. Il le rejoint en tombant, à TOUR rad/s au plus ; au relevé il garde ce cap (T5).
         if (sol === 0 || c.fresh) fallH[i] = c.rh;
         else {
-          if (av[i] || fallen[i] === 1) { const pas = TOUR * c.dt; fallH[i] += Math.max(-pas, Math.min(pas, court(c.rh - fallH[i]))); }
+          if (av[i] || fallen[i] === 1) { const pas = (fallT[i] < POSE ? TOUR : TOUR_SOL) * c.dt; fallH[i] += Math.max(-pas, Math.min(pas, court(c.rh - fallH[i]))); }
           c.rh += court(fallH[i] - c.rh) * (fallen[i] === 1 ? 1 : sol);
         }
         der[i] = c.rh;

@@ -7,7 +7,7 @@ import { F_GO, F_STAND, FOLLOW, ordreLaHaut, stepFriend } from '@shared/friend';
 import { flying } from '@shared/balloon';
 import { stepGoals } from '@shared/but';
 import { stepCrepes } from '@shared/crepes';
-import { COUNTER } from '@shared/camion';
+import { VENDOR, COUNTER } from '@shared/camion';
 import { sosieFile } from '../personnages/sosies';
 import { ACT_TAKE } from '../people';
 import { npcAim, reachable } from '@shared/cibles';
@@ -87,8 +87,8 @@ export function stepNpcs(): void {
   spontaneous(spontRng, minds, cands, crowdShown, k => k === K_ME, DT);
   // File du camion à crêpes : prend les promeneurs sans consigne ; moi aussi, à pied et debout
   // Pas de sosie dans la file (T171, B181) : n'est pas attiré celui dont le corps y est déjà, ni celui qui porte le mien quand j'y
-  // suis ou m'en approche à pied ; ceux qui y sont déjà restent. Un ami (T22) suit, il ne fait pas la queue.
-  corpsFile.length = 0; for (const k of crepes.line) corpsFile.push(people.silhouette(k === PED_AMB ? SLOT_ME : SLOT_PED + k));
+  // suis ou m'en approche à pied, ni celui qui a le corps du vendeur ; ceux qui y sont déjà restent. Un ami (T22) suit, il ne fait pas la queue.
+  corpsFile.length = 0; corpsFile.push(people.silhouette(SLOT_PED + VENDOR)); for (const k of crepes.line) corpsFile.push(people.silhouette(k === PED_AMB ? SLOT_ME : SLOT_PED + k));
   if (mode === 'foot' && crepes.line.indexOf(PED_AMB) < 0 && Math.hypot(walker.x - COUNTER.x, walker.y - COUNTER.y) < FILE_MOI) corpsFile.push(people.silhouette(SLOT_ME));
   if (stepCrepes(crepes, peds, crowdShown, pedGo, mode === 'foot' && meBody.down <= 0 && !flying(meBody.fly) ? walker : null, DT, i => minds[i].fr > 0 || (crepes.line.indexOf(i) < 0 && sosieFile(people.silhouette(SLOT_PED + i), corpsFile)))) ding();
   // Buts des promeneurs seuls (T51, après la file du camion : elle a la priorité et les prend avant) : traversée au passage quand aucune voiture n'approche, regard sur un monument ou le concert

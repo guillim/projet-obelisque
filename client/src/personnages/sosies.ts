@@ -28,8 +28,11 @@ export const coiffurePlace = (p: number, nv: number, joueur: boolean, origine: b
 
 /** Place de chacun des 36 promeneurs d'ambiance (rang → place) : une permutation, écrite par `SOSIES=1 npx vitest run
  *  test/sosies.test.ts`, qui simule les vrais promeneurs, mesure qui se tient près de qui et cherche la répartition où ceux qui se
- *  côtoient se ressemblent le moins. À refaire quand makePeds, les zones ou les buts changent (le test échoue alors). */
-export const PLACES = Int16Array.of(22, 30, 8, 33, 15, 28, 5, 2, 10, 11, 19, 35, 7, 25, 13, 12, 14, 24, 32, 21, 20, 17, 6, 23, 3, 1, 26, 18, 34, 0, 29, 31, 4, 27, 16, 9);
+ *  côtoient se ressemblent le moins, sans modèle de joueur pour le vendeur ni la file du départ. À refaire quand makePeds, les zones ou les buts changent (le test échoue alors). */
+export const PLACES = Int16Array.of(1, 8, 17, 13, 23, 5, 9, 27, 2, 11, 12, 33, 18, 20, 14, 24, 6, 35, 22, 30, 21, 7, 34, 25, 16, 28, 31, 10, 32, 29, 26, 15, 3, 19, 0, 4);
+
+/** Place du promeneur de rang i ; au-delà de la table (réserves du concert, ou plus de promeneurs qu'elle n'en compte) : son rang. */
+export const placeDe = (i: number): number => i < PLACES.length ? PLACES[i] : i;
 
 /** File du camion : faut-il laisser ce promeneur ailleurs ? Oui quand son corps est déjà dans la file (pris : les corps de ceux
  *  qui attendent ou arrivent, et le mien quand j'y suis ou m'en approche). La file ne compte donc jamais plus de personnes que de

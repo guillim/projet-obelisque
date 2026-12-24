@@ -76,12 +76,12 @@ export interface People {
   cap(i: number): number;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
   probe(i: number): Float32Array;
-  /** Tests : maillage de repos du corps affiché pour la personne i (positions, 4 os et 4 poids par sommet). */
   /** T171 (B181) : place de chaque promeneur dans la garde-robe (sosies.ts), donnée une fois à la création du jeu, avant la première
    *  image : elle ne change plus ensuite, ni en vue ni d'un niveau de détail à l'autre. */
   places(t: ArrayLike<number>): void;
   /** Corps que prend la personne i (profil de secours, ou modèle du paquet une fois arrivé) : deux personnes de même corps se ressemblent. */
   silhouette(i: number): number;
+  /** Tests : maillage de repos du corps affiché pour la personne i (positions, 4 os et 4 poids par sommet). */
   maillage(i: number): { pos: ArrayLike<number>; bi: ArrayLike<number>; bw: ArrayLike<number> };
   /** tests : mesures du corps affiché pour la personne i (calin.ts), ses articulations au repos, sa carrure et sa taille, son profil */
   gabarit(i: number): { g: number[]; R: number[]; ech: number[]; pf: number } | null;
@@ -329,6 +329,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   const geo = (pf: number) => { const g = meshes[pf][0].im.geometry; return { pos: g.getAttribute('position').array, bi: g.getAttribute('aBi').array, bw: g.getAttribute('aBw').array }; };
   const noyau: Noyau = { n, rest, corr, Q, P, mix, geo, vis, px, pz, wasNear, exw, gaze, nextBlink };
   const couches = COUCHES.map(f => f(noyau));
+  // mesures des corps faites au chargement (profils ici, modèles du paquet à leur arrivée) : aucune au milieu d'une chute (T171)
+  for (let pf = 0; pf < meshes.length; pf++) for (const k of couches) k.preparer?.(pf);
   const ctx: Ctx = { i: 0, q: { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, t: 0, dt: 0, fresh: true, pf: 0, R: rest[0], C: corr[0], hipH: 0, tilt: 0, ex: 1, ey: 1,
     ease(k) { return this.fresh ? 1 : 1 - Math.exp(-this.dt * k); },
     sp: 0, move: 0, calin: 0, berceA: 0, berce: 0, pendu: 0, tombe: 0, releve: 0, sol: 0, avant: 0, duo: false, dw: 0, fall: 0, legA: 0, large: 0, lean: 0, pitch: 0, rk: 0, gs: 0, rh: 0 };
@@ -598,6 +600,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         });
         return { im: ims[0], bones, data, shirt, ex: null, plus: ims.slice(1), bas, chev, motif: shirt, vari, fondu, paire: doubler(...ims), joueur: joueurs.length > 0 };
       }));
+      for (const k of couches) k.preparer?.(pf);
       nbModeles = total; parRang[rang] = pf;
       for (const p of joueurs) remplJ[p] = pf;
       // `tout` (personne ne regarde : avant le départ, ou page sans boucle) : échange fait ici même, pour que la pose de la prochaine

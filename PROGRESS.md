@@ -4222,3 +4222,10 @@ Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites
 ### T162, fusion avec main
 
 - `--fast` vert (1002/1002). `multi` complet, deux passes sur af61fa0 : 90 sur 91, puis 91 sur 91. L'échec de la première (« deux joueurs courent l'un vers l'autre », Alice↔Chloé) : le câlin n'est jamais parti, les deux joueurs se sont croisés avant l'appui du test ; contrôle déjà noté instable sous la charge, sur des versions plus anciennes aussi.
+## T171 — dernière passe avant fusion (24 déc., après la fusion de T173)
+
+- **Table des places refaite** (`SOSIES=1`), avec deux contraintes : ni le vendeur (promeneur 8, il avait h1) ni la file du départ (le 6 en portait un) sur un modèle de joueur, et le vendeur différent de la tête de file. La règle de la file compte maintenant le corps du vendeur (`jeu/pnj.ts`) : la plus longue paire de sosies était le vendeur et son client. Mesures (`T171_MESURE=1`, 6 × 600 s) : paires à moins de 2 m 110 488 ; de même modèle 2 970 (place = rang) → 175 ; même modèle et coiffure 1 090 → 0 ; plus longue paire 59,5 s → 6,5 s. Avec la nouvelle table sans le vendeur dans la règle : 622 et 57 s. File : 32 364 pas avec deux mêmes modèles sans la règle, 0 avec ; 4 au plus. Paires de même zone et de même modèle : 4 → 2.
+- **Effectif** : `placeDe(i)` (rang au-delà de la table) ; un essai lit `PED_AMB` dans `jeu/monde.ts` et échoue s'il diffère de la table.
+- **Second choc au sol** : le corps posé ne rejoint le nouveau cap qu'à 1 rad/s (`TOUR_SOL`), pire 1,24 rad/s mesuré avec l'horloge décalée (12,4 avec `TOUR`, essai vu en échec). Essai abandonné : garder le cap dans la simulation (`coteChute`) ; `contacts.test.ts` échouait (promeneur poussé par une voiture emporté de 13,4 et 15,2 m au lieu de 13 au plus).
+- **Mesure des corps au chargement** (`Couche.preparer`), sommets rangés par os en une passe : 0,49 à 0,59 ms par corps du paquet (node, Mac) ; la revue avait mesuré 6,5 à 9,4 ms en plein jeu.
+- **Planches** : `planches/T171/fin/homme.jpg`, `femme.jpg` (comptoir et file au départ, paquet chargé). Aucun test de rendu, temps d'image non mesuré, pas vu sur un iPhone.

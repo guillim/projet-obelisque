@@ -4,7 +4,7 @@
 // des mains et des coudes au repos, rien sous le sol ; miroir une personne sur deux ; passages image par image à 120 et 60 Hz,
 // horloge décalée de ±2 ms. `T171_MESURE=1` écrit les mesures sans les juger ; avec MOU à 0 dans chute.ts (l'ancienne pose, essayé) 4 des 5 mesures de hauteur tombent.
 import * as THREE from 'three';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { banc, type Banc } from './banc-pose';
 import { chargerPaquet } from './main-tenue.test';
 import { makeBody, stepKnocked, type Ped } from '@shared/peds';
@@ -99,6 +99,16 @@ describe('à plat ventre, relâché (B326)', () => {
     let n = 0, e = 0; for (let k = 0; k < 400; k++) { if (miroirVentre(k)) n++; if (etaleVentre(k)) e++; }
     expect(n).toBeGreaterThan(170); expect(n).toBeLessThan(230); expect(e).toBeGreaterThan(120); expect(e).toBeLessThan(200);
     expect(miroirVentre(12)).toBe(miroirVentre(12));
+  });
+  it('les corps sont mesurés au chargement : aucun maillage relu pendant la chute, profils et corps du paquet', async () => {
+    const c = await banc(2), lire = vi.spyOn(THREE.BufferGeometry.prototype, 'getAttribute');
+    const tombe = () => { lire.mockClear(); for (let i = 0; i < 2; i++) { const p = makeBody(makeWalker(i * 3, 5, 0)); let t = 10; floorPed(p, 1, 0);
+      for (let n = 0; n < 90; n++) { if (p.down > 0) stepKnocked(p, DT); t += DT; c.P.pose(i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: 0, speed: 0, lift: p.z, tilt: p.tilt, avant: true, cle: i }, t); } }
+      return lire.mock.calls.filter(a => a[0] === 'aBi').length; };
+    c.P.look(0, 0, 0x808080); c.P.look(1, 7, 0x808080); expect(tombe()).toBe(0);
+    await chargerPaquet(c); c.P.hide(0); c.P.hide(1); expect(c.P.gabarit(1)!.pf).toBeGreaterThanOrEqual(10); expect(tombe()).toBe(0);
+    // témoin : un maillage relu est bien compté
+    lire.mockClear(); c.P.maillage(0); expect(lire.mock.calls.filter(a => a[0] === 'aBi').length).toBe(1); lire.mockRestore();
   });
   it('sur les dix profils', () => juge('profil', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]), 120000);
   it('sur les cinq corps du paquet', async () => {
