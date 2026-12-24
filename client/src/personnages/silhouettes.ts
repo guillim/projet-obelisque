@@ -1,6 +1,6 @@
 // Silhouettes lointaines de la foule d'ambiance (T155). Au-delà de la distance de relais (concert.ts), une personne d'ambiance
 // n'est plus un corps de foule déformé par ses os mais une forme minimale : deux jambes, un tronc effilé (bras compris) et une
-// tête, 50 triangles et 54 sommets sans squelette ni texture, aux couleurs de son haut, de son bas, de sa peau et de ses cheveux, à sa taille
+// tête, 50 triangles et 52 sommets sans squelette ni texture, aux couleurs de son haut, de son bas, de sa peau et de ses cheveux, à sa taille
 // et à son cap. Un seul maillage instancié pour tout le monde (un appel de dessin, aucun quand personne n'est loin), créé au
 // chargement. Deuxième passe : la forme n'est plus la même pour tous. Ses largeurs et ses profondeurs sont mesurées au
 // chargement sur le corps de foule le plus simple de chaque modèle, posé dans son attente (profilsFoule) : même surface vue de
