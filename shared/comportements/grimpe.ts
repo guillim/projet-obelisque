@@ -4,12 +4,13 @@
 // Personne ne reste debout là-haut : il traverse et redescend, sauf un ami qui attend à côté de la personne suivie (PedGo.attend).
 // Coût : la règle n'est consultée que si le corps n'avance plus (bloqué), et se tait PAUSE s après un refus.
 import * as det from '../maths';
-import { AUCUN, lacher, libreAuSol, makeGrimpe, stepEscalade, type Entour, type Grimpe } from '../escalade';
+import { AUCUN, finDevant, lacher, libreAuSol, makeGrimpe, PORTEE_LANCE, stepEscalade, TROT, type Entour, type Grimpe } from '../escalade';
 import type { Ped, PedGo } from '../peds';
 import { chemin } from './chemin';
 import { acting } from '../actor';
 
 const BLOQUE = 0.6;        // part de l'allure demandée sous laquelle le corps est tenu pour arrêté par quelque chose
+const GUET = 8;            // pas entre deux coups d'œil de qui court librement : un obstacle à prendre dans son élan ? (T246)
 const PAUSE = 0.5;         // s sans redemander après un refus (mur, mât…)
 const TOURNE = 1;          // s arrêté là-haut avant d'essayer une autre direction
 const LASSE = 12;           // s là-haut : on se laisse tomber à la place libre la plus proche
@@ -36,10 +37,12 @@ export interface Grimpeurs {
   echecs: number[];
   // promenade dans sa zone : plus courte distance à sa destination atteinte, et temps passé sans faire mieux (T186)
   but: number[]; pietine: number[];
+  // qui court : pas avant le prochain coup d'œil, et ce que le dernier a vu (T246)
+  guet: number[]; vu: boolean[];
 }
 export function makeGrimpeurs(n: number, e: Entour): Grimpeurs {
   const z = () => new Array<number>(n).fill(0);
-  return { g: Array.from({ length: n }, makeGrimpe), e, x: z(), y: z(), dx: z(), dy: z(), pause: z(), haut: z(), bloq: z(), passe: new Array<boolean>(n).fill(false), droit: z(), via: Array.from({ length: n }, () => []), reste: z(), pres: new Array<number>(n).fill(Infinity), cale: z(), echecs: z(), but: new Array<number>(n).fill(Infinity), pietine: z() };
+  return { g: Array.from({ length: n }, makeGrimpe), e, x: z(), y: z(), dx: z(), dy: z(), pause: z(), haut: z(), bloq: z(), passe: new Array<boolean>(n).fill(false), droit: z(), via: Array.from({ length: n }, () => []), reste: z(), pres: new Array<number>(n).fill(Infinity), cale: z(), echecs: z(), but: new Array<number>(n).fill(Infinity), pietine: z(), guet: z(), vu: new Array<boolean>(n).fill(false) };
 }
 /** Le corps i est en plein geste ou debout sur un obstacle (hors ballon). */
 export const enHauteur = (G: Grimpeurs, i: number, p: Ped) => G.g[i].mv !== AUCUN || G.g[i].sortie || (p.fly.alt > 0 && p.fly.ph === 0);
@@ -67,6 +70,8 @@ export function conduitGrimpe(G: Grimpeurs, i: number, p: Ped, go: PedGo | null,
     const d = det.hypot(G.dx[i], G.dy[i]) || 1, q = Math.floor(G.bloq[i] / TOURNE) % 4, c = COS[q], s = SIN[q];
     mx = (G.dx[i] * c - G.dy[i] * s) / d; my = (G.dx[i] * s + G.dy[i] * c) / d;
   }
+  // en plein geste il va au bout : seul un manche relâché (le joueur) fait retomber plus court
+  if (g.mv !== AUCUN) { mx = g.dx; my = g.dy; }
   G.e.moi = p.st;
   g.calme = !go?.grimpe;
   const conduit = stepEscalade(g, p, mx, my, CFG, G.e, false, dt, p.lull > 0 || p.tilt > 0.28);
@@ -145,6 +150,13 @@ export function capRetour(G: Grimpeurs, i: number, p: Ped, zx: number, zy: numbe
   return [x / d, y / d];
 }
 
+/** T246 : il court librement vers quelque chose qu'il passera dans son élan ; un coup d'œil tous les GUET pas, la règle le reste du temps muette. */
+function lance(G: Grimpeurs, i: number, s: Ped['st'], dx: number, dy: number, m: number, speed: number, calme: boolean): boolean {
+  if (calme || speed < TROT) return false;
+  if (--G.guet[i] > 0) return G.vu[i];
+  G.guet[i] = GUET;
+  return G.vu[i] = finDevant(s.x, s.y, dx / m, dy / m, PORTEE_LANCE + speed * GUET / 60, G.e);
+}
 /** Au sol, avant de marcher vers (dx, dy) : arrêté par un obstacle qu'il peut franchir, il le fait. true : le geste conduit le corps. */
 export function tenteGrimpe(G: Grimpeurs, i: number, p: Ped, dx: number, dy: number, speed: number, permis: boolean, calme: boolean, dt: number): boolean {
   const g = G.g[i], s = p.st, m = det.hypot(dx, dy);
@@ -153,14 +165,14 @@ export function tenteGrimpe(G: Grimpeurs, i: number, p: Ped, dx: number, dy: num
   if (G.pause[i] > 0) G.pause[i] -= dt;
   G.droit[i] -= dt;
   if (!calme) G.via[i].length = 0;
-  if (!permis || G.via[i].length || G.pause[i] > 0 || m < 0.6 || speed <= 0 || avance >= BLOQUE * speed) { g.pousse = 0; return false; }
+  if (!permis || G.via[i].length || m < 0.6 || speed <= 0 || (avance >= BLOQUE * speed ? !lance(G, i, s, dx, dy, m, speed, calme) : G.pause[i] > 0)) { g.pousse = 0; return false; }
   G.dx[i] = dx / m; G.dy[i] = dy / m;
   CFG.speed = speed;
   G.e.moi = s;
   g.calme = calme;
   if (calme && g.pousse === 0 && contourne(G, i, p, G.dx[i], G.dy[i], speed, PRES_DE)) return false;
   if (stepEscalade(g, p, G.dx[i], G.dy[i], CFG, G.e, p.lull > 0 || p.tilt > 0.28, dt)) { G.passe[i] = true; G.haut[i] = 0; joue(p, dt); return true; }
-  if (g.pousse === 0) {
+  if (g.pousse === 0 && avance < BLOQUE * speed) {
     G.pause[i] = PAUSE;
     if (calme && contourne(G, i, p, G.dx[i], G.dy[i], speed, LOIN_DE)) return false;
     if (G.passe[i] && G.droit[i] < -DROIT) G.droit[i] = DROIT;
