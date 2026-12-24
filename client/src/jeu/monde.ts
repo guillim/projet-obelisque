@@ -28,6 +28,7 @@ import { buildExplosions } from '../explosion';
 import { buildDebris } from '../debris';
 import { buildBattes } from '../battes';
 import { buildPeople, GENRE_JOUEUR, prochesInscrire } from '../people';
+import { PLACES } from '../personnages/sosies';
 import { cam } from '../tuning';
 import { flap, honk } from '../audio';
 import { net } from '../net';
@@ -122,12 +123,15 @@ for (let i = PED_AMB; i < PED_N; i++) Object.assign(peds[i], { lead: -1, grp: -1
 export const minds = makeMinds(PED_N);
 minds.forEach((m, i) => { m.g = peds[i].grp; });                                  // petits groupes (peds.ts) : ils ripostent ensemble
 export const pedGo: (PedGo | null)[] = new Array(PED_N).fill(null), spontRng = { r: 977, me: 0 }, cands: Cand[] = [];
-for (let i = 0; i < PED_N; i++) people.look(SLOT_PED + i, (i * 7 + 3) % 10, SHIRTS[(i * 5) % SHIRTS.length]);
 export const avoid: Autre[] = [];
 // Camion à crêpes (T26) : file d'attente (shared/crepes.ts, locale comme les promeneurs) et son rendu
 export const goals = makeGoals(PED_AMB), movers: Mover[] = [], pedCars: CarState[] = [];   // T51 : traverser au passage, regarder un monument ou le concert
 export const crepes = makeCrepes(PED_AMB), crepeView = buildCrepes(scene);   // la file ne prend que les promeneurs d'ambiance (le joueur : rang PED_AMB)
 seedCrepes(crepes, peds, PED_AMB);
+// Qui porte quoi (T171, B181, personnages/sosies.ts) : chaque promeneur a sa place dans la garde-robe, choisie d'après ceux qu'il
+// côtoie, une fois pour toutes ; le profil de secours et sa chemise suivent la même place
+people.places(PLACES);
+for (let i = 0; i < PED_N; i++) { const p = i < PED_AMB ? PLACES[i] : i; people.look(SLOT_PED + i, (p * 7 + 3) % 10, SHIRTS[(p * 5) % SHIRTS.length]); }
 // Concert (T24, shared/concert.ts) : 150 spectateurs déterministes, dessinés à part (concert.ts) ; promo[k] : spectateur porté par la
 // place de réserve PED_AMB + k (-1 libre). pedOn[i] : le promeneur i est affiché et simulé (les crowdShown premiers et les places occupées).
 export const crowd = addAmbient(makeCrowd(), world.props), concertView = buildConcertView(people, crowd, people.crowd(crowd.n), SLOT_SINGER, SLOT_SPEC, NEAR_SPEC);
