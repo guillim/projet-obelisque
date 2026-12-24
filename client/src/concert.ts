@@ -241,8 +241,10 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       // public aussi. D'abord les gens hors de l'image, puis le plus loin ; dans l'image à moins de PRES_SUR m, en dernier recours.
       // Quand le téléphone peine, un changement de corps visible est le moindre mal : sans cela le garde-fou ne soulage rien là
       // où le coût est le plus fort (caméra dans le public, tout le monde à moins de 6 m).
+      // T184 : place pleine de joueurs et de promeneurs, les gens des foules cèdent leurs places de la même façon (charge.ts)
+      const libres = Math.min(quota, people.charge().places);
       let occ = 0; for (let k = 0; k < nNear; k++) if (near[k] >= 0) occ++;
-      if (occ > quota && ++images >= QUOTA_IMAGES) {
+      if (occ > libres && ++images >= QUOTA_IMAGES) {
         images = 0;
         for (let j = 0; j < nNear; j++) { const i = near[j]; dk[j] = i < 0 ? -1 : dist[i]; vk[j] = i >= 0 && vu(i, VU_IMAGE) ? 1 : 0; }
         const k = placeARendre(dk, vk, PRES_SUR); if (k >= 0) { depuis[near[k]] = img; lacher(k); occ--; }
@@ -263,8 +265,8 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
         const i = cand[c]; if (!pret(i) && sans >= NEAR_CONCERT) continue;
         const tot = !revient[i] && img - depuis[i] < TENUE_MIN;
         // qui vient de céder sa place ne reprend pas une place libre avant TENUE_MIN images, sauf à moins de ECHANGE_TOT m de la caméra
-        if (tot && dist[i] >= ECHANGE_TOT && occ < quota) continue;
-        let k = occ < quota ? near.indexOf(-1) : -1;
+        if (tot && dist[i] >= ECHANGE_TOT && occ < libres) continue;
+        let k = occ < libres ? near.indexOf(-1) : -1;
         if (k < 0) {
           // plus de place : le plus éloigné des occupants la cède à qui est plus près de PRES_ECHANGE m au moins
           let df = dist[i];
