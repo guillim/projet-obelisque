@@ -38,6 +38,7 @@ export const REGLES = {
   /** …ou si le joueur l'atteindrait en moins de TEMPS s à la vitesse dont il s'en approche, à moins de PORTEE m. */ TEMPS: 6, PORTEE: 260,
   /** Ferme après FERME_S s passées à plus de FERME_D m de la porte sans que la règle d'approche ne joue et sans rien de mobile dans la zone. */ FERME_D: 230, FERME_S: 20,
   /** Ligne de veille : à VEILLE m au-delà de la porte on est « dedans » ; on en ressort à VEILLE - MARGE. */ VEILLE: 30, MARGE: 2.5,
+  /** Signe à la porte d'une zone retenue : SIGNE_S s au plus, puis lisse immobile (un téléphone qui reste à la finesse minimale n'ouvrira pas). */ SIGNE_S: 20,
   /** Après un échec, nouvel essai au bout de REESSAI s ; ECHECS échecs : plus d'essai dans cette page. */ REESSAI: 30, ECHECS: 3,
 };
 /** Distance à la porte, et profondeur au-delà d'elle le long de la sortie (négative : côté place). */
@@ -50,6 +51,11 @@ export function approche(z: ZoneCat, e: Entree): boolean {
   const v = ((z.x - e.x) * e.vx + (z.y - e.y) * e.vy) / d;   // vitesse de rapprochement
   return v > 0 && d < v * REGLES.TEMPS;
 }
+
+/** T196 : la zone est voulue (la règle d'approche joue) mais retenue par une garde qui peut se lever d'elle-même (finesse au
+ *  minimum, paquets qui l'attendent) : la porte fait le même signe qu'en chargement. Pas pendant un passage, la nuit, le banc ou
+ *  face à un serveur sans zones (`doitFermer`), ni après un échec : là, la lisse immobile dit « fermée pour de bon ». */
+export const retenue = (c: Cycle, z: ZoneCat, e: Entree): boolean => c.etat === 'repos' && !e.peutCharger && !e.doitFermer && c.echecs < REGLES.ECHECS && approche(z, e);
 
 /** Fait avancer le cycle d'un pas et renvoie l'ordre à exécuter (un seul changement d'état par appel). */
 export function avancer(c: Cycle, z: ZoneCat, e: Entree): Ordre {

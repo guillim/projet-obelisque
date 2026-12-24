@@ -11,7 +11,9 @@ import { objets } from './jauge-alloc';
 const SEUIL = 1;
 const puits: unknown[] = [];
 
-describe('aucune allocation par image (B234)', () => {
+// B480 : délai de trois minutes. La jauge relève chaque nombre mis en boîte (54 000 par image du festival, 5,4 millions en tout) :
+// 20 s de calcul seule, plus de 60 s quand d'autres essais prennent les cœurs. Le seuil, lui, ne dépend pas du temps.
+describe('aucune allocation par image (B234)', { timeout: 180_000 }, () => {
   it('la jauge voit une fonction qui alloue', () => {
     const o = objets(() => { for (let i = 0; i < 100; i++) puits[i] = [i, i + 1.5, i + 2]; });
     console.log(`témoin : ${o.parAppel.toFixed(1)} objets par appel pour 100 tableaux de trois nombres (${o.ou})`);

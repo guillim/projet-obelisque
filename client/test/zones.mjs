@@ -186,21 +186,31 @@ if (PARTS.includes('vues')) {
 }
 
 if (PARTS.includes('defaut')) {
-  // T195 : la page telle qu'elle est publiée (aucun paramètre) : la sortie n'ouvre qu'une fois les paquets photo et personnes arrivés
-  // ou écartés et la finesse au-dessus du minimum. Le joueur est posé devant la porte dès le départ : temps jusqu'à ce que rien
-  // n'interdise de charger, puis jusqu'à « ouverte », et ce que la porte montre entre-temps. Le garde-fou de finesse est coupé
-  // (le rendu logiciel le tiendrait au minimum pour toujours : ce cas-là, sortie fermée, est celui d'un téléphone qui peine).
-  for (const [nom, debit] of [['sans bridage', null], ['10 Mbit/s', [10e6 / 8, 40]]]) {
-    const ctx = await contexte(), p = await ouvrir(ctx, `${ROOT}/#boucle`, debit); await partir(p); await poser(p, 3, 150);
-    const r = await p.evaluate(() => new Promise(fin => { const G = window.__game, t = performance.now(), vus = []; let d = null, lisseMax = 0;
-      const tour = () => { const z = G.zones(), a = `${z.zones[0].etat} | ${z.attente}`, dt = performance.now() - t; if (a !== d) { vus.push([Math.round(dt), a]); d = a; }
-        if (z.zones[0].etat === 'repos') lisseMax = Math.max(lisseMax, z.lisses[0]);
-        if (z.zones[0].etat === 'ouverte' || dt > 200000) fin({ vus, lisseMax, pr: G.renderer.getPixelRatio() }); else setTimeout(tour, 30); };
-      tour(); }));
-    const permis = r.vus.find(v => v[1].endsWith('| ') && !v[1].startsWith('repos')) ?? r.vus.find(v => v[1].endsWith('| ')), ouverte = r.vus.find(v => v[1].startsWith('ouverte'));
-    console.log(`page par défaut, ${nom}, joueur à 20 m de la porte dès le départ : rien n'interdit plus de charger ${permis ? permis[0] + ' ms' : 'jamais'} après le départ, zone ouverte ${ouverte ? ouverte[0] + ' ms' : 'jamais (200 s)'} ; finesse ${r.pr} ; levée la plus haute des lisses pendant l'attente ${r.lisseMax.toFixed(2)} ; suite : ${r.vus.map(v => `${v[0]} ms ${v[1]}`).join(' → ')}`);
-    check(`page par défaut, ${nom} : la sortie finit par ouvrir`, !!ouverte, JSON.stringify(r.vus.slice(-2)));
-    await ctx.close();
+  // T195, T196 : la page telle qu'elle est publiée (aucun paramètre), joueur posé à 20 m de la porte dès le départ (le pire cas d'une
+  // course droit vers la sortie). Trois pages par débit : le commit d'avant (--avant), cette page, et le témoin sans zone
+  // (?zones=0). Relevés : départ → zone ouverte ; départ → paquets photo et personnes arrivés ; pire image et médiane jusque-là ;
+  // ce que la porte montre pendant l'attente. Le garde-fou de finesse est coupé (le rendu logiciel le tiendrait au minimum pour
+  // toujours : ce cas-là, sortie fermée, est celui d'un téléphone qui peine).
+  const course = async (base, debit) => {
+    const ctx = await contexte(), p = await ouvrir(ctx, `${ROOT}${base}#boucle`, debit); await partir(p); await poser(p, 3, 150);
+    const r = await p.evaluate(() => new Promise(fin => { const G = window.__game, t = performance.now(), vus = [], d = []; let der = null, t0 = 0, paquets = -1, ouverte = -1, signe = 0, repos = 0;
+      const tour = now => { const z = G.zones(), e = z.zones[0].etat, dt = performance.now() - t; if (t0) d.push(now - t0); t0 = now;
+        const a = `${e} | ${z.attente}`; if (a !== der) { vus.push([Math.round(dt), a]); der = a; }
+        if (e === 'repos') { repos++; if (z.lisses[0] > 0.05 && z.lisses[0] < 0.3) signe++; }
+        if (ouverte < 0 && e === 'ouverte') ouverte = dt;
+        // page d'avant T196 : pas de `paquets` dans le crochet ; ils sont arrivés quand plus rien n'interdit de charger
+        if (paquets < 0 && (z.paquets ?? (z.attente === '' && dt > 100))) paquets = dt;
+        if (paquets >= 0 && (ouverte >= 0 || z.attente.startsWith('coupées')) || dt > 200000) { const s = [...d].sort((x, y) => x - y); fin({ vus, paquets, ouverte, signe, repos, pire: s[s.length - 1], med: s[s.length >> 1], n: d.length }); } else requestAnimationFrame(tour); };
+      requestAnimationFrame(tour); }));
+    await ctx.close(); return r; };
+  // --debit=10 : le seul débit bridé (passes alternées avec et sans zone, pour que le bruit de la machine tombe sur les deux)
+  for (const [nom, debit] of [['sans bridage', null], ['10 Mbit/s', [10e6 / 8, 40]]].filter(d => !arg('debit') || d[1])) {
+    for (let k = 0; k < N; k++) for (const [quoi, base] of [['avant', AVANT ? '/avant/' : null], ['apres', '/'], ['sans zone', '/?zones=0']]) {
+      if (!base) continue;
+      const r = await course(base, debit);
+      console.log(`page par défaut, ${nom}, ${quoi} (${k + 1}/${N}) : zone ouverte ${r.ouverte < 0 ? 'jamais' : Math.round(r.ouverte) + ' ms'} après le départ ; paquets photo et personnes arrivés ${Math.round(r.paquets)} ms ; images jusque-là : médiane ${f1(r.med)} ms, pire ${f1(r.pire)} ms sur ${r.n} ; au repos ${r.repos} images dont ${r.signe} avec le signe à la porte ; suite : ${r.vus.map(v => `${v[0]} ms ${v[1]}`).join(' → ')}`);
+      if (quoi === 'apres') check(`page par défaut, ${nom} (${k + 1}/${N}) : la sortie ouvre sans attendre les paquets photo et personnes`, r.ouverte >= 0 && r.ouverte < r.paquets, `${Math.round(r.ouverte)} ms, paquets ${Math.round(r.paquets)} ms`);
+    }
   }
 }
 
