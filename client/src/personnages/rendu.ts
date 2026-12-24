@@ -81,6 +81,9 @@ export interface People {
   places(t: ArrayLike<number>): void;
   /** Corps que prend la personne i (profil de secours, ou modèle du paquet une fois arrivé) : deux personnes de même corps se ressemblent. */
   silhouette(i: number): number;
+  /** Par profil de secours, le rang dans le paquet du modèle que portent les joueurs de ce profil, −1 tant que ce modèle n'est pas
+   *  arrivé (jamais sans paquet) : la table vivante elle-même, la même à chaque appel (le buste au volant y lit son allure, T177). */
+  modelesJoueurs(): Int8Array;
   /** Tests : maillage de repos du corps affiché pour la personne i (positions, 4 os et 4 poids par sommet). */
   maillage(i: number): { pos: ArrayLike<number>; bi: ArrayLike<number>; bw: ArrayLike<number> };
   /** tests : mesures du corps affiché pour la personne i (calin.ts), ses articulations au repos, sa carrure et sa taille, son profil */
@@ -292,7 +295,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       scene.add(f);
     } }
   // prof : profil demandé (look) ; eff : profil dessiné (celui du paquet qui le remplace, une fois la personne passée hors champ)
-  const eff = new Int16Array(n), genre = new Uint8Array(n), remplJ = new Int16Array(PROFILE_COUNT).fill(-1), parRang: number[] = [], hautProche: number[] = [];
+  const eff = new Int16Array(n), genre = new Uint8Array(n), remplJ = new Int16Array(PROFILE_COUNT).fill(-1), rangJ = new Int8Array(PROFILE_COUNT).fill(-1), parRang: number[] = [], hautProche: number[] = [];
   let attente = false, toutEchanger = false, nbModeles = 0, echange = -1e9;
   // fondu en cours (une personne) : profil qui arrive, début (horloge de ses poses, −1 : pas encore posé sur les deux corps), ses
   // matrices ; attDep : depuis quand une personne en vue attend ; couvert : dans un coup, une chute ou une prise à cette image
@@ -471,6 +474,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     probe(i) { probed = i; return probeOut; },
     places(t) { for (let i = 0; i < t.length && i < n; i++) { pl[i] = t[i]; eff[i] = cible(i); } },
     silhouette: i => cible(i),
+    modelesJoueurs: () => rangJ,
     maillage(i) { return geo(eff[i]); },
     gabarit(i) { const pf = eff[i], tenue = tenRang[i] >= 0 && pf >= PROFILE_COUNT; for (const k of couches) { const g = k.gabarit?.(pf); if (g) return { g, R: rest[pf].flatMap(v => [v.x, v.y, v.z]), ech: [tenue ? ten[i * 12 + 11] : 1, tenue ? ten[i * 12 + 10] : 1], pf }; } return null; },
     blinkAt(i, t) { nextBlink[i] = t; },
@@ -617,7 +621,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       }));
       for (const k of couches) k.preparer?.(pf);
       nbModeles = total; parRang[rang] = pf;
-      for (const p of joueurs) remplJ[p] = pf;
+      for (const p of joueurs) { remplJ[p] = pf; rangJ[p] = rang; }
       // `tout` (personne ne regarde : avant le départ, ou page sans boucle) : échange fait ici même, pour que la pose de la prochaine
       // image soit déjà calculée sur le nouveau squelette (un départ donné dans la foulée montre le nouveau corps dès sa première image)
       if (tout) for (let i = 0; i < n; i++) { const e = cible(i); if (eff[i] !== e) { eff[i] = e; lastT[i] = -1e9; } }
