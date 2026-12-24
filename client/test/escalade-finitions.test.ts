@@ -342,7 +342,7 @@ describe('T147, deuxième passe — l\'élan ne se montre que quand le geste par
     expect(annonces).toBeGreaterThan(0.97 * gestes);
   });
   it('jeu/rendu.ts demande l\'élan et la pente pour mon personnage et pour chaque promeneur', () => {
-    for (const demande of ['elan: elanDe(maGrimpe)', 'elan: elanDe(grimpeurs.g[i])', 'pente: penteDe(maGrimpe, meBody.fly, x, y)', 'pente: penteDe(grimpeurs.g[i], p.fly, p.st.x, p.st.y)']) expect(rendu.split(demande).length - 1, demande).toBe(1);
+    for (const demande of ['q.elan = elanDe(maGrimpe)', 'q.elan = elanDe(g)', 'q.pente = penteDe(maGrimpe, meBody.fly, x, y)', 'q.pente = penteDe(g, p.fly, p.st.x, p.st.y)', 'const q = posee(SLOT_PED + i), g = grimpeurs.g[i];']) expect(rendu.split(demande).length - 1, demande).toBe(1);
   });
 });
 
