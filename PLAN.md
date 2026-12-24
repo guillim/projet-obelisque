@@ -163,4 +163,5 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B450 | T200: the tyre marks (B394) are faint on setts and nearly invisible under tree shade at the game camera; none follows a skid made in play; frame time of the 40 ribbons not measured | backlog | — | — |
 | B451 | T200: the blob shadows' fit to the ground (B290) is computed for the day and not measured on screen; at night the same factors apply, not looked at; contact tiles take the pale-ground tint only | backlog | — | — |
 | B512 | After T241: phone in hand for the player (pose and box exist, `Pose.tel`); only the button and when it is put away are missing |
+| B514 | Found in T241, same before it: people of the ambient crowd without a phone jump 20 to 46 cm at the hand in one image (vitest) when a hug or a hit takes them out of the crowd; extending `concertView.sortir` (T241, phone holders) to everyone should fix it |
 | B513 | Replayed in vitest on the pack, `test/etreinte.mjs` already fails two bounds before T241: knees at −30° to −32° (bound −22°), hands 10.0 cm in one 60 Hz image as the arms close (bound 9.3; 10.2 after T241). Fix the knees or review the bounds |
