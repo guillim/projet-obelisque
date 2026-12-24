@@ -1,0 +1,118 @@
+// T220 : changement de corps près de la caméra (concert.ts). La vue du concert est construite sans page (banc-pose.ts), avec le paquet
+// des personnes proches ; les os de la personne sont lus dans ce qui est dessiné : personnage complet (people.os) ou corps de foule (sa
+// ligne de la texture des os). T220_MESURE=1 affiche les chiffres sans juger.
+import * as THREE from 'three';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { makeCrowd, specX, specY } from '@shared/concert';
+import { addAmbient, stepAmbient } from '@shared/ambiance';
+import { makeProps } from '@shared/world';
+import { banc, type Banc } from './banc-pose';
+import { chargerPaquet } from './main-tenue.test';
+import { buildConcertView, type ConcertView } from '../src/concert';
+import { FOULE } from '../src/personnages/foule';
+
+// @ts-expect-error process : module Node, absent des types du client
+const MESURE = !!process.env.T220_MESURE, juge = (f: () => void) => { if (!MESURE) f(); };
+const NEAR = 6, OS = { tete: 5, mains: [9, 13], pieds: [16, 20] }, TOUS = [0, OS.tete, ...OS.mains, ...OS.pieds];
+let b: Banc, vue: ConcertView, foules: THREE.InstancedMesh[], os: Float32Array;
+const c = addAmbient(makeCrowd(), makeProps()), cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500);
+beforeAll(async () => {
+  b = await banc(1 + NEAR); await chargerPaquet(b); vue = buildConcertView(b.P, c, b.P.crowd(c.n), 0, 1, NEAR);
+  foules = b.S.children.filter((o): o is THREE.InstancedMesh => /^foule-\d-\d$/.test(o.name));
+  const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
+  (foules[0].material as THREE.Material).onBeforeCompile(sh as never, null as never); os = sh.uniforms.uBones.value.image.data;
+});
+const LIGNE = () => os.length / (b.S, (foules[0].geometry, texH()));
+const texH = () => { const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader }; (foules[0].material as THREE.Material).onBeforeCompile(sh as never, null as never); return sh.uniforms.uBones.value.image.height as number; };
+
+type Corps = { complet: boolean; niveau: number; p: THREE.Vector3[] };
+const M = new THREE.Matrix4(), I = new THREE.Matrix4(), R = new THREE.Vector3();
+/** Les os dessinés de la personne i (m, dans le monde), par le corps qu'elle porte à cette image. */
+function corps(i: number): Corps {
+  const k = vue.near.indexOf(i);
+  if (k >= 0) return { complet: true, niveau: -1, p: TOUS.map(o => { b.P.os(1 + k, o, M, R); return R.clone().applyMatrix4(M); }) };
+  const x = specX(c, i), z = -specY(c, i), L = LIGNE();
+  for (const m of foules) for (let j = 0; j < m.count; j++) { m.getMatrixAt(j, I); if (Math.abs(I.elements[12] - x) > 1e-3 || Math.abs(I.elements[14] - z) > 1e-3) continue;
+    const s = +m.name[6], r = Math.round((m.geometry.getAttribute('aRow') as THREE.BufferAttribute).getX(j));
+    return { complet: false, niveau: +m.name[8], p: TOUS.map(o => { const q = r * L + o * 12, J = FOULE[s].joints[o]; M.set(os[q], os[q + 1], os[q + 2], os[q + 3], os[q + 4], os[q + 5], os[q + 6], os[q + 7], os[q + 8], os[q + 9], os[q + 10], os[q + 11], 0, 0, 0, 1);
+      return new THREE.Vector3(J[0], J[1], J[2]).applyMatrix4(M).applyMatrix4(I); }) }; }
+  throw new Error('personne ' + i + ' pas dessinée');
+}
+/** Caméra du jeu à d m de la personne i, du côté `cote` (0 : devant elle, le long de sa marche). */
+function camera(i: number, d: number, cap: number): void { const x = specX(c, i), y = specY(c, i); cam.position.set(x + d * Math.cos(cap), 2.9, -(y + d * Math.sin(cap))); cam.lookAt(x, 1.2, -y); cam.updateMatrixWorld(); }
+let t = 100;
+const image = (i: number, d: number, cap: number, pas = 1) => { for (let k = 0; k < pas; k++) { stepAmbient(c, 1 / 60); t += 1 / 60; } camera(i, d, cap); vue.update(t, cam, 0, t); return corps(i); };
+const saut = (a: Corps, z: Corps) => a.p.map((p, k) => p.clone().sub(a.p[0]).distanceTo(z.p[k].clone().sub(z.p[0])));
+const reste = (i: number) => { const a = c.amb; return a.dir[i] > 0 ? a.len[i] - a.s[i] : a.s[i]; };
+const marcheurs = () => { const o: number[] = []; for (let i = c.n0; i < c.n; i++) if (c.amb.kind[i] === 1 && c.amb.lat[i] === 0) o.push(i); return o; };
+
+describe('changement de corps d\'un marcheur (B390, B300)', () => {
+  it('prise à 14 m et rendue à 16 m : ni les mains ni les pieds ne bougent plus qu\'en une image de marche ordinaire', () => {
+    const bascules: number[] = [], ordinaires: number[] = []; let n = 0;
+    for (const i of marcheurs()) {
+      if (c.loop[i] !== 5 || reste(i) < 14) continue; if (++n > 8) break;
+      const cap = c.h[i] + 1.3; let av: Corps | null = null;
+      // approche de 15 à 13 m, puis éloignement de 15 à 17 m, à 3 m/s
+      for (const [d0, d1] of [[15, 13], [13, 17]]) for (let k = 0; k <= Math.abs(d1 - d0) * 20; k++) {
+        const r = image(i, d0 + Math.sign(d1 - d0) * k / 20, cap);
+        if (av) { const s = Math.max(...saut(av, r).slice(2)); (av.complet !== r.complet ? bascules : ordinaires).push(s); } av = r;
+      }
+    }
+    ordinaires.sort((a, z) => a - z); const p95 = ordinaires[Math.floor(ordinaires.length * 0.95)], pire = Math.max(...bascules);
+    console.log(`B390 : ${bascules.length} bascules, main ou pied au plus ${(100 * pire).toFixed(1)} cm (médiane ${(100 * bascules.sort((a, z) => a - z)[bascules.length >> 1]).toFixed(1)}), image ordinaire 95 % ${(100 * p95).toFixed(1)} cm, au plus ${(100 * ordinaires[ordinaires.length - 1]).toFixed(1)}`);
+    juge(() => { expect(bascules.length).toBeGreaterThanOrEqual(14); expect(pire).toBeLessThan(ordinaires[ordinaires.length - 1] * 1.2); });
+  });
+  it('quelqu\'un d\'arrêté garde son maintien aux deux bascules', () => {
+    let pire = 0, n = 0, vus = 0;
+    for (let i = c.n0; i < c.n && n < 24; i++) { if (c.amb.kind[i] === 1) continue; n++; let av: Corps | null = null;
+      for (const [d0, d1] of [[14.5, 13.5], [15.5, 16.5]]) { av = null; for (let k = 0; k <= 12; k++) { const r = image(i, d0 + (d1 - d0) * k / 12, c.h[i] + 0.4); if (av && av.complet !== r.complet) { vus++; const s = saut(av, r); if (Math.max(...s) > pire) { pire = Math.max(...s); } } av = r; } }
+    }
+    console.log(`B390 debout : ${vus} bascules, os au plus ${(100 * pire).toFixed(1)} cm`);
+    juge(() => { expect(vus).toBeGreaterThan(30); expect(pire).toBeLessThan(0.05); });
+  });
+  it('le corps lointain (110 triangles) ne vient plus à 16 m : de 20 à 26 m selon la personne, sans battement à ±0,2 m', () => {
+    const seuils: number[] = [];
+    for (let i = c.n0; i < c.n0 + 40; i++) { if (c.amb.kind[i] === 1) continue;
+      image(i, 17, c.h[i]); let d = 17.2; while (d < 30 && image(i, d, c.h[i]).niveau < 2) d += 0.1; seuils.push(d);
+      let avant = 2, change = 0; for (let k = 0; k < 12; k++) { const n = image(i, d + (k % 2 ? 0.2 : -0.2), c.h[i]).niveau; if (n !== avant) change++; avant = n; } juge(() => expect(change).toBe(0)); }
+    console.log(`B390 niveau : ${seuils.length} personnes, de ${Math.min(...seuils).toFixed(1)} à ${Math.max(...seuils).toFixed(1)} m`);
+    juge(() => { expect(Math.min(...seuils)).toBeGreaterThan(20); expect(Math.max(...seuils) - Math.min(...seuils)).toBeGreaterThan(4); });
+  });
+  it('même longueur de pas des deux côtés, pied d\'appui immobile', () => {
+    const ecarts: number[] = []; let n = 0; const glisse = { complet: [] as number[], foule: [] as number[] };
+    for (const i of marcheurs()) {
+      if (c.loop[i] !== 5 || reste(i) < 12) continue; if (++n > 8) break;
+      const cap = c.h[i] + 1.3, tempo = (d: number, nom: 'complet' | 'foule') => { image(i, d, cap, 1); for (let k = 0; k < 20; k++) image(i, d, cap); let cy = vue.pas(i), tours = 0, dist = 0, x = specX(c, i), y = specY(c, i), av = corps(i);
+        for (let k = 0; k < 120; k++) { const r = image(i, d, cap); let e = vue.pas(i) - cy; e -= Math.round(e); tours += e; cy = vue.pas(i); dist += Math.hypot(specX(c, i) - x, specY(c, i) - y); x = specX(c, i); y = specY(c, i);
+          expect(r.complet).toBe(nom === 'complet');
+          glisse[nom].push(Math.min(...[4, 5].map(q => Math.hypot(r.p[q].x - av.p[q].x, r.p[q].z - av.p[q].z) * 60))); av = r; }
+        return dist / tours; };
+      ecarts.push(tempo(17.5, 'foule') / tempo(12.5, 'complet') - 1);
+    }
+    const moy = (l: number[]) => l.reduce((a, z) => a + z, 0) / l.length, pire = Math.max(...ecarts.map(Math.abs));
+    console.log(`B300 : ${ecarts.length} marcheurs, écart de longueur de pas au plus ${(100 * pire).toFixed(1)} %, pied le plus lent ${moy(glisse.complet).toFixed(3)} m/s en personnage complet, ${moy(glisse.foule).toFixed(3)} en corps de foule`);
+    juge(() => { expect(ecarts.length).toBeGreaterThanOrEqual(5); expect(pire).toBeLessThan(0.01); });
+  });
+});
+
+describe('un marcheur qui s\'arrête (B329)', () => {
+  for (const [nom, d0, d1] of [['en corps de foule', 20, 20], ['en rendant sa place', 15.2, 16.6]] as const) it(`${nom} : il finit son pas, jamais une personne debout à la place d'une enjambée`, () => {
+    let pire = 0, marche = 0, n = 0;
+    for (const i of marcheurs()) {
+      // on attend qu'il arrive au bout de son trajet, vu de côté ; la caméra s'éloigne pendant l'arrêt
+      if (c.loop[i] !== 5) continue; let att = 0; while (reste(i) > 0.7 && c.loop[i] === 5 && att++ < 2400) stepAmbient(c, 1 / 60); if (c.loop[i] !== 5) continue;
+      t += att / 60; if (++n > 10) break;
+      const cap = c.h[i] + 1.3; if (d0 < 16) image(i, 13, cap, 1); let av = image(i, d0, cap), arret = -1;
+      // l'arrêt seulement, avant qu'il reparte (0,9 s)
+      for (let k = 0; k < 110 && (arret < 0 || k - arret < 50); k++) {
+        if (arret < 0 && c.loop[i] !== 5) arret = k;
+        const r = image(i, arret < 0 ? d0 : Math.min(d1, d0 + (k - arret) * 0.12), cap);
+        // dans le repère du corps : qu'il se tourne pendant l'arrêt n'est pas un saut
+        const s = Math.max(...[2, 3, 4, 5].map(q => Math.abs(av.p[q].distanceTo(av.p[0]) - r.p[q].distanceTo(r.p[0]))), Math.abs(av.p[4].distanceTo(av.p[5]) - r.p[4].distanceTo(r.p[5])));
+        if (arret < 0) marche = Math.max(marche, s); else pire = Math.max(pire, s); av = r;
+      }
+    }
+    console.log(`B329 ${nom} : ${n} arrêts, écart des pieds et des mains au plus ${(100 * pire).toFixed(1)} cm par image (en marchant ${(100 * marche).toFixed(1)})`);
+    juge(() => { expect(n).toBeGreaterThanOrEqual(8); expect(pire).toBeLessThan(marche * 1.5); });
+  });
+});

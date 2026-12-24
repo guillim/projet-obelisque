@@ -26,16 +26,16 @@ export const pieds: FabriqueCouche = k => {
   const fr = new Uint8Array(n), fA = new Float32Array(n * 2), vP = new THREE.Vector3(), qp = new THREE.Quaternion(), ID = new THREE.Quaternion();
   const LEGS = [[B.thigh_l, B.calf_l, B.foot_l, B.ball_l], [B.thigh_r, B.calf_r, B.foot_r, B.ball_r]], AY = new THREE.Vector3(0, 1, 0);
   const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vN = new THREE.Vector3(), vT = new THREE.Vector3(), qi = new THREE.Quaternion();
-  const pieds = (i: number, R: THREE.Vector3[], q: Pose, h: number, dt: number, fresh: boolean, on: boolean, standing: boolean, sp: number, lg: number, frein: boolean) => {
+  const pieds = (i: number, R: THREE.Vector3[], q: Pose, h: number, dt: number, fresh: boolean, on: boolean, standing: boolean, sp: number, lg: number, frein: boolean, ex: number, tenue: number) => {
     const ch = Math.cos(h), sh = Math.sin(h); let stepping = fSt[i * 2] >= 0 && fSt[i * 2] < 0.5 || fSt[i * 2 + 1] >= 0 && fSt[i * 2 + 1] < 0.5;   // l'autre pied peut partir à mi-pas
     for (let s = 0; s < 2; s++) {
-      const [th, ca, ft, bl] = LEGS[s], j = i * 2 + s, k = j * 2, ax = P[ft].x, az = P[ft].z;
+      const [th, ca, ft, bl] = LEGS[s], j = i * 2 + s, k = j * 2, ax = P[ft].x * ex, az = P[ft].z * ex, blx = P[bl].x * ex, blz = P[bl].z * ex;   // T220 (B300) : en mètres du monde (corps dessiné à l'échelle ex)
       const wx = q.x + ax * ch + az * sh, wz = -q.y - ax * sh + az * ch;   // cheville du clip dans le monde
-      const bx = q.x + P[bl].x * ch + P[bl].z * sh, bz = -q.y - P[bl].x * sh + P[bl].z * ch, hA = P[ft].y - R[ft].y, hB = P[bl].y - R[bl].y;
+      const bx = q.x + blx * ch + blz * sh, bz = -q.y - blx * sh + blz * ch, hA = P[ft].y - R[ft].y, hB = P[bl].y - R[bl].y;
       const pb = hB < hA - 0.005 ? 1 : 0, px = pb ? bx : wx, pz = pb ? bz : wz, w4 = j * 4 + pb * 2;
-      const mx = (pb ? P[bl].x : ax) - fW[w4], mz = (pb ? P[bl].z : az) - fW[w4 + 1], rdx = q.x - fR[i * 2], rdy = q.y - fR[i * 2 + 1];
+      const mx = (pb ? blx : ax) - fW[w4], mz = (pb ? blz : az) - fW[w4 + 1], rdx = q.x - fR[i * 2], rdy = q.y - fR[i * 2 + 1];
       const vp = dt > 0 && !fresh ? ((rdx + mx * ch + mz * sh) * ch + (rdy + mx * sh - mz * ch) * sh) / dt : 0;   // vers l'avant seulement : un pied d'appui que le clip recule est tenu
-      fW[j * 4] = ax; fW[j * 4 + 1] = az; fW[j * 4 + 2] = P[bl].x; fW[j * 4 + 3] = P[bl].z;
+      fW[j * 4] = ax; fW[j * 4 + 1] = az; fW[j * 4 + 2] = blx; fW[j * 4 + 3] = blz;
       let ox = fO[k], oz = fO[k + 1], y = fY[j], lift = 0;
       const gT = standing && on ? 1 : 0, g = fG[j] = fresh ? gT : fG[j] + (gT - fG[j]) * (1 - Math.exp(-dt * (gT ? 8 : 20))), uF = Math.max(0, Math.min(1, (hA - 0.03) / 0.05)), plat = g * (1 - uF * uF * (3 - 2 * uF));   // un pied levé de plus de 8 cm (pas, coup de pied) est libre
       if (!frein || !on || fresh) fA[j] = fresh ? 0 : fA[j] * Math.exp(-dt * 12);
@@ -58,11 +58,14 @@ export const pieds: FabriqueCouche = k => {
       } else if (frein) { fLk[j] = 0; fS0[j * 3] = wx + ox; fS0[j * 3 + 1] = wz + oz; fS0[j * 3 + 2] = h + y; fSt[j] = 0; fSt[j + n * 2] = T_FREIN; stepping = true; }   // freinage : le pied en l'air part se poser
       else { fLk[j] = 0; const d = Math.exp(-dt * 10); ox *= d; oz *= d; y *= d; }   // en l'air : l'écart se résorbe
       fO[k] = ox; fO[k + 1] = oz; fY[j] = y;
+      // T220 (B390) : tenue < 1 (quelqu'un des foules qui marche près de la distance où il change de corps) : le pied revient au clip que joue
+      // son corps de foule, dont il s'écarte de 5 à 13 cm quand il est tenu
+      ox *= tenue; oz *= tenue; y *= tenue;
       // T76 : chaque pied à `lg` m au moins de la ligne médiane du corps (étreinte : les pieds des deux s'intercalent), glissé avec le poids du geste
       const sg = Math.sign(R[ft].z), tz = az + ox * sh + oz * ch, dz = lg > 0 ? sg * Math.max(0, lg - sg * tz) : 0;
       if (ox * ox + oz * oz < 1e-8 && Math.abs(y) < 1e-4 && lift === 0 && Math.abs(dyF) < 1e-4 && !dz && fA[j] < 0.01) continue;
       // cible de la cheville (repère du modèle), puis jambe à deux os : plier le genou à la bonne distance, puis tourner la jambe depuis la hanche
-      vT.set(ax + ox * ch - oz * sh, P[ft].y + lift + dyF, tz + dz);
+      vT.set((ax + ox * ch - oz * sh) / ex, P[ft].y + lift + dyF, (tz + dz) / ex);
       const H = P[th], K = P[ca], a = K.distanceTo(H), b = P[ft].distanceTo(K);
       const d = Math.max(Math.abs(a - b) + 1e-3, Math.min((a + b) * 0.999, vT.distanceTo(H)));
       vA.copy(H).sub(K); vB.copy(P[ft]).sub(K); vN.crossVectors(vA, vB);
@@ -87,7 +90,7 @@ export const pieds: FabriqueCouche = k => {
       if (c.fresh || !on || q.speed > V_REPART) fr[i] = 0;
       else if (c.sp > V_FREIN && q.speed < V_ARRET) fr[i] = 1;
       else if (c.move < 0.15 && fSt[i * 2] < 0 && fSt[i * 2 + 1] < 0) fr[i] = 0;
-      pieds(i, R, q, c.rh, c.dt, c.fresh, on, c.move < 0.15 || fr[i] === 1, c.sp, c.large, fr[i] === 1);
+      pieds(i, R, q, c.rh, c.dt, c.fresh, on, c.move < 0.15 || fr[i] === 1, c.sp, c.large, fr[i] === 1, c.ex, 1 - c.move * (1 - (q.propre ?? 1)));
     } }],
   };
 };
