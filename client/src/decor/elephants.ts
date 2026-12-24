@@ -4,7 +4,7 @@
 // écrites dans les maillages des bras de la pieuvre et des lumières qui bougent (decor/festival.ts) : aucun appel de dessin de plus.
 import * as THREE from 'three';
 import { groundAt } from '@shared/world';
-import { BABARS, feuBabar, FOULEE, BABAR_V, pied, posBabar, trompe, type Babar } from '@shared/playa';
+import { ELEPHANTS, feuElephant, FOULEE, ELEPHANT_V, pied, posElephant, trompe, type Elephant } from '@shared/playa';
 import { teinteFeu } from './feu';
 
 const PEAU = 0x8f9cb4, IVOIRE = 0xf0e2bd, ONGLE = 0xcbbba4, OEIL = 0x120c08, ROSE = 0xa87a70, OR = 0xe0b040, TAPIS = -1, OMBRE = 0x131c33;
@@ -114,10 +114,10 @@ const TR = 13, TC = 7, TL = 2.35;
 const RUB = 3, RANGS = 8, FLAMME = RUB * RANGS * 3, SOL = 12;
 let corps: Forme, lum: Forme, CN = 0, LN = 0, parts: Float32Array;   // CN, LN : sommets par éléphant
 function preparer(): void { if (parts) return; corps = modele(); lum = lumieres(); CN = corps.part.length + TR * TC; LN = lum.part.length + FLAMME + SOL + 1; parts = new Float32Array(P.N * 12); }
-export const babarsN = () => { preparer(); return { corps: CN * BABARS.length, lum: LN * BABARS.length }; };
-export function babarsIdx(): { corps: number[]; lum: number[] } {
+export const elephantsN = () => { preparer(); return { corps: CN * ELEPHANTS.length, lum: LN * ELEPHANTS.length }; };
+export function elephantsIdx(): { corps: number[]; lum: number[] } {
   preparer(); const c: number[] = [], l: number[] = [];
-  BABARS.forEach((_, b) => {
+  ELEPHANTS.forEach((_, b) => {
     const o = b * CN, t = o + corps.part.length; for (const i of corps.idx) c.push(o + i);
     for (let j = 0; j < TR - 1; j++) for (let k = 0; k < TC; k++) { const a = t + j * TC + k, d = t + j * TC + (k + 1) % TC; c.push(a, d, a + TC, a + TC, d, d + TC); }
     const p = b * LN, q = p + lum.part.length; for (const i of lum.idx) l.push(p + i);
@@ -138,8 +138,8 @@ function jambe(du: number, dz: number): [number, number] {
 }
 /** Un sommet de la lueur au sol. */
 function sommet(lp: Float32Array, lc: Float32Array, i: number, x: number, y: number, z: number, a: number): void { lp[i * 3] = x; lp[i * 3 + 1] = y; lp[i * 3 + 2] = z; lc[i * 4] = 1; lc[i * 4 + 1] = 0.45; lc[i * 4 + 2] = 0.1; lc[i * 4 + 3] = a; }
-function poserUn(b: Babar, n: number, t: number, inv: THREE.Matrix4, gp: Float32Array, gn: Float32Array, gc: Float32Array, o: number, lp: Float32Array, lc: Float32Array, ol: number): void {
-  const p = posBabar(b, t, lieu), T = b.taille, cad = t * BABAR_V / (FOULEE * T) + b.dec, bat = cad * Math.PI * 4, feu = feuBabar(b, t), tr = trompe(b, t), saut = 0.07 * Math.sin(bat), y0 = groundAt(p.x, p.y);
+function poserUn(b: Elephant, n: number, t: number, inv: THREE.Matrix4, gp: Float32Array, gn: Float32Array, gc: Float32Array, o: number, lp: Float32Array, lc: Float32Array, ol: number): void {
+  const p = posElephant(b, t, lieu), T = b.taille, cad = t * ELEPHANT_V / (FOULEE * T) + b.dec, bat = cad * Math.PI * 4, feu = feuElephant(b, t), tr = trompe(b, t), saut = 0.07 * Math.sin(bat), y0 = groundAt(p.x, p.y);
   E.makeRotationY(p.h).setPosition(p.x, y0, -p.y).multiply(A.makeScale(T, T, T));
   B.copy(inv).multiply(E);
   garde(P.Ombre, M.copy(B).multiply(A.makeTranslation(0.1, 0.05 / T, 0)));
@@ -204,9 +204,9 @@ function poserUn(b: Babar, n: number, t: number, inv: THREE.Matrix4, gp: Float32
   for (let k = 0; k < SOL; k++) { const an = k / SOL * Math.PI * 2; sommet(lp, lc, s + 1 + k, gx + Math.cos(an) * R, y0 + 0.08, gz - Math.sin(an) * R, 0); }
 }
 /** Pose les éléphants à l'instant t : corps à partir du sommet `o` de `g` (dans le repère dont `inv` est l'inverse), lumières et feu à partir du sommet `ol` de `l` (repère du monde). */
-export function poserBabars(g: THREE.BufferGeometry, o: number, inv: THREE.Matrix4, l: THREE.BufferGeometry, ol: number, t: number): void {
+export function poserElephants(g: THREE.BufferGeometry, o: number, inv: THREE.Matrix4, l: THREE.BufferGeometry, ol: number, t: number): void {
   const gp = g.attributes.position.array as Float32Array, gn = g.attributes.normal.array as Float32Array, gc = g.attributes.color.array as Float32Array, lp = l.attributes.position.array as Float32Array, lc = l.attributes.color.array as Float32Array;
-  for (let n = 0; n < BABARS.length; n++) poserUn(BABARS[n], n, t, inv, gp, gn, gc, o + n * CN, lp, lc, ol + n * LN);
+  for (let n = 0; n < ELEPHANTS.length; n++) poserUn(ELEPHANTS[n], n, t, inv, gp, gn, gc, o + n * CN, lp, lc, ol + n * LN);
   g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = g.attributes.color.needsUpdate = true;
   l.attributes.position.needsUpdate = l.attributes.color.needsUpdate = true;
 }

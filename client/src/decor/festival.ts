@@ -11,7 +11,7 @@ import { ARCHES, chaises, flamme, flammeBouche, FLEUR, FLEURS, MANEGE, ondule, P
 import { colored, vcSmooth, type Part } from './outils';
 import { drones, DRONES } from '@shared/drones';
 import { teinteFeu } from './feu';
-import { babarsIdx, babarsN, poserBabars } from './babars';
+import { elephantsIdx, elephantsN, poserElephants } from './elephants';
 import { ARTIFICE_N, artificeIdx, poserArtifice } from './artifice';
 
 // Les corps sont éclairés par leurs propres lumières : leurs couleurs de sommets dépassent 1 (la lune seule les laisserait noirs).
@@ -509,14 +509,14 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   const fixes = seul(mergeGeometries(corps)!); fixes.name = 'festival-corps'; yield;
   const lumMat = matLum(), lumieresFixes = new THREE.Mesh(mergeGeometries(lum)!, lumMat); lumieresFixes.name = 'festival-lumieres'; yield;
   // pieuvre : tentacules et flammes, dans le repère de la pieuvre
-  const N_BABARS = babarsN(); O_ARTIFICE = NF + N_BABARS.lum; O_VELOS = O_ARTIFICE + ARTIFICE_N; yield;
-  const bi = babarsIdx(); yield;
-  const tg = mergeGeometries([tentaculesGeo(), vide(N_BABARS.corps, 3, bi.corps)])!; for (const a of ['position', 'normal', 'color']) (tg.attributes[a] as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage); yield;
+  const N_ELEPHANTS = elephantsN(); O_ARTIFICE = NF + N_ELEPHANTS.lum; O_VELOS = O_ARTIFICE + ARTIFICE_N; yield;
+  const bi = elephantsIdx(); yield;
+  const tg = mergeGeometries([tentaculesGeo(), vide(N_ELEPHANTS.corps, 3, bi.corps)])!; for (const a of ['position', 'normal', 'color']) (tg.attributes[a] as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage); yield;
   poserTentacules(tg, 0, 0); yield;
   const tentacules = seul(tg); tentacules.name = 'festival-tentacules'; tentacules.frustumCulled = false; tentacules.matrixAutoUpdate = false; tentacules.matrix.copy(REPERE);
   // feu de la pieuvre et vélos lumineux : un seul maillage, réécrit à chaque image
-  const fg = mergeGeometries([flammesGeo(), vide(N_BABARS.lum, 4, bi.lum), vide(ARTIFICE_N, 4, artificeIdx()), velosGeo()])!; (fg.attributes.position as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage); (fg.attributes.color as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
-  poserFlammes(fg, 0); poserVelos(fg, 0, CAM_DEFAUT); poserBabars(tg, O_CORPS, REPERE_INV, fg, NF, 0);
+  const fg = mergeGeometries([flammesGeo(), vide(N_ELEPHANTS.lum, 4, bi.lum), vide(ARTIFICE_N, 4, artificeIdx()), velosGeo()])!; (fg.attributes.position as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage); (fg.attributes.color as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
+  poserFlammes(fg, 0); poserVelos(fg, 0, CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, 0);
   const feux = new THREE.Mesh(fg, matLum()); feux.name = 'festival-feux'; feux.frustumCulled = false;
   yield;
   // manège : un groupe posé sur l'obélisque, qui tourne
@@ -531,7 +531,7 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
     maj(t, cam) {
       lumMat.opacity = 0.82 + 0.18 * Math.sin(t * 3.1);   // les lumières respirent
       ride.rotation.y = t * MANEGE.vitesse;
-      poserVelos(fg, t, cam ?? CAM_DEFAUT); poserBabars(tg, O_CORPS, REPERE_INV, fg, NF, t);
+      poserVelos(fg, t, cam ?? CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, t);
       poserArtifice(fg.attributes.position.array as Float32Array, fg.attributes.color.array as Float32Array, O_ARTIFICE, t, cam ?? CAM_DEFAUT);
       if (lanternesGeo) poserDrones(lanternesGeo, debutDrones, t, drEtAT);
       if (cam && (cam.x - PIEUVRE.x) ** 2 + (cam.z + PIEUVRE.y) ** 2 > PRES * PRES) return;   // de loin, feu et bras restent tels quels

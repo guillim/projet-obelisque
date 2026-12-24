@@ -1,5 +1,5 @@
 // Crochets de test (window.__game) et lancement.
-import { babarsEtat } from './babars';
+import { elephantsEtat } from './elephants';
 import { FOULE } from '../personnages/foule';
 import { OMBRE_U } from '../decor/sol-texture';
 import { WORLD } from '@shared/world';
@@ -61,7 +61,7 @@ if (TEST || BOUCLE) {
     carLod: (i: number) => fleet.lod(i),
     near: () => nearCar,
     driving: () => driving,
-    babars: babarsEtat,
+    elephants: elephantsEtat,
     patine: (i: number) => ({ ...cars[i].patine }),
     drift: (i: number) => ({ ...cars[i].drift }),   // charge du dérapage, tonneau en cours
     cabre: (i: number) => cars[i].cabre.a,   // moto sur une roue

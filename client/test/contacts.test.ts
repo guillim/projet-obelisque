@@ -27,7 +27,7 @@ vi.mock('../src/jeu/foule', () => ({ specSkip: () => true, stepConcert: rien }))
 vi.mock('../src/jeu/actions', () => ({ touchesActions: rien, pasActions: rien }));
 vi.mock('../src/jeu/passage', () => ({ stepPassage: () => false }));
 // l'escalade (T56) : coupée ici, comme dans les empreintes dorées (stepPeds sans son dernier argument)
-vi.mock('../src/jeu/babars', () => ({ placerBabars: rien, stepBabars: rien }));
+vi.mock('../src/jeu/elephants', () => ({ placerElephants: rien, stepElephants: rien }));
 vi.mock('../src/jeu/noel', async () => { const { foot } = await import('../src/tuning'); return { garerCirculation: rien, gelee: () => false, marche: () => foot, pasGlisse: rien, patiner: rien, retenir: rien }; });
 vi.mock('../src/jeu/biathlon', () => ({ enTir: () => false, stepBiathlon: rien }));
 vi.mock('../src/jeu/escalade', () => ({ annoncerGrimpe: rien, escalader: () => false, grimpeurs: undefined, majEntour: rien }));

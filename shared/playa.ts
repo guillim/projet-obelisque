@@ -10,38 +10,38 @@ export const PISTE: Boucle = [35, 46, -22.5, 31, 5, 1];
 const TRACE = tracer(PISTE);
 export const PISTE_L = TRACE.L;
 /** Un éléphant : place sur la piste (m), taille (1 : 3,2 m au garrot), décalage de ses salves (s), couleurs du tapis et des lumières. */
-export interface Babar { s0: number; taille: number; dec: number; tapis: number; lum: number }
-export const BABARS: Babar[] = [
+export interface Elephant { s0: number; taille: number; dec: number; tapis: number; lum: number }
+export const ELEPHANTS: Elephant[] = [
   { s0: 0, taille: 1.12, dec: 0, tapis: 0x7a1f8f, lum: 0xff3fd2 }, { s0: PISTE_L * 0.22, taille: 0.94, dec: 2.3, tapis: 0x0f6f7a, lum: 0x2fe4ff },
-  { s0: PISTE_L * 0.5, taille: 1.04, dec: 1.1, tapis: 0xa8401a, lum: 0xffb020 }, { s0: PISTE_L * 0.72, taille: 0.98, dec: 3.4, tapis: 0x2c7a2a, lum: 0x39ff6a }];
+  { s0: PISTE_L * 0.5, taille: 1.04, dec: 1.1, tapis: 0xa8401a, lum: 0xffb020 }, { s0: PISTE_L * 0.72, taille: 0.98, dec: 3.4, tapis: 0x24408f, lum: 0x39ff6a }];
 /** Allure (m/s) : la course d'un vrai éléphant ; tous la même, personne ne rattrape personne. */
-export const BABAR_V = 6.8;
+export const ELEPHANT_V = 6.8;
 /** Emprise au sol, à la taille 1 : deux cercles de ce rayon, à ± cet écart le long du corps (m). */
-export const BABAR_R = 1.25, BABAR_E = 1.25;
+export const ELEPHANT_R = 1.25, ELEPHANT_E = 1.25;
 /** `dans` : objet à remplir (appels faits à chaque pas ou image) ; sans lui, un objet neuf. */
-export const posBabar = (b: Babar, t: number, dans?: { x: number; y: number; h: number }) => surTrace(TRACE, b.s0 + BABAR_V * t, dans);
+export const posElephant = (b: Elephant, t: number, dans?: { x: number; y: number; h: number }) => surTrace(TRACE, b.s0 + ELEPHANT_V * t, dans);
 
 /** Foulée (m) à la taille 1 ; chaque pied est posé la moitié du temps et ne glisse pas. */
 export const FOULEE = 3.3;
 /** Phase d'appui de chaque pied (avant gauche, avant droit, arrière gauche, arrière droit) : l'ordre du pas de l'éléphant, gardé en course. */
 const PHASE = [0.25, 0.75, 0, 0.5];
 /** Pied `k` à l'instant t : avancée par rapport à la hanche et hauteur (m, à la taille 1). */
-export function pied(b: Babar, k: number, t: number, dans: { u: number; z: number } = { u: 0, z: 0 }): { u: number; z: number } {
-  const p = ((t * BABAR_V / (FOULEE * b.taille) + PHASE[k] + b.dec) % 1 + 1) % 1, d = FOULEE / 4;
+export function pied(b: Elephant, k: number, t: number, dans: { u: number; z: number } = { u: 0, z: 0 }): { u: number; z: number } {
+  const p = ((t * ELEPHANT_V / (FOULEE * b.taille) + PHASE[k] + b.dec) % 1 + 1) % 1, d = FOULEE / 4;
   if (p < 0.5) { dans.u = d - 4 * d * p; dans.z = 0; return dans; }                            // à l'appui : il recule à la vitesse du sol
   const q = (p - 0.5) * 2; dans.u = -d + 2 * d * q * q * (3 - 2 * q); dans.z = 0.55 * det.sin(Math.PI * q); return dans;
 }
 
 /** Salves : une toutes les `periode` s, `tenue` s de feu ; la trompe se lève juste avant. */
 export const SALVE = { periode: 4.6, leve: 0.7, tenue: 1.7, fin: 0.5 };
-const phase = (b: Babar, t: number) => (((t + b.dec) % SALVE.periode) + SALVE.periode) % SALVE.periode;
+const phase = (b: Elephant, t: number) => (((t + b.dec) % SALVE.periode) + SALVE.periode) % SALVE.periode;
 /** Trompe levée, 0 (elle pend) à 1 (droit devant, prête à cracher). */
-export function trompe(b: Babar, t: number): number {
+export function trompe(b: Elephant, t: number): number {
   const p = phase(b, t), fin = SALVE.leve + SALVE.tenue + SALVE.fin, k = p < SALVE.leve ? p / SALVE.leve : p < fin ? 1 : Math.max(0, 1 - (p - fin) / 0.8);
   return k * k * (3 - 2 * k);
 }
 /** Force du feu, 0 à 1. */
-export function feuBabar(b: Babar, t: number): number {
+export function feuElephant(b: Elephant, t: number): number {
   const p = phase(b, t) - SALVE.leve; if (p < 0 || p > SALVE.tenue + SALVE.fin) return 0;
   return p < 0.15 ? p / 0.15 : p < SALVE.tenue ? 1 : Math.max(0, 1 - (p - SALVE.tenue) / SALVE.fin);
 }

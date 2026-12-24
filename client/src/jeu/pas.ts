@@ -35,7 +35,7 @@ import { remotes, simulated } from './reseau';
 import { specSkip, stepConcert } from './foule';
 import { touchesActions, pasActions } from './actions';
 import { stepPassage } from './passage';
-import { placerBabars, stepBabars } from './babars';
+import { placerElephants, stepElephants } from './elephants';
 import { garerCirculation, gelee, marche, pasGlisse, patiner, retenir } from './noel';
 import { enTir, stepBiathlon } from './biathlon';
 
@@ -74,7 +74,7 @@ export function step(): void {
   }
   avoid.length = 0; avoid.push({ x: meS.x, y: meS.y, fast: mode === 'car' && Math.abs(cars[driving].s.vf) > 2, gisant: mode === 'foot' && (meBody.down > 0 || aloft(meBody.fly)) });
   for (const r of remotes) avoid.push({ x: r.x, y: r.y, fast: r.m === 1, gisant: r.m === 0 && (r.tilt > 0.3 || r.fy > BAL_REACH_Z) });
-  placerBabars();
+  placerElephants();
   majEntour(mode === 'foot');
   stepNpcs(); patiner();
   stepBalloons(balloons, DT);
@@ -186,7 +186,7 @@ export function step(): void {
     if (grimpe) { setNearCar(-1); setNearPlayer(-1); setNearSpec(-1); }
   }
   annoncerGrimpe();
-  stepBabars(); retenir(); pasGlisse(); stepBiathlon();
+  stepElephants(); retenir(); pasGlisse(); stepBiathlon();
   stepContacts();
   stepHugs();                                                                     // câlin face à face de tout corps local (moi, promeneurs), T33b
   stepConcert();
