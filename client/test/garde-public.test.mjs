@@ -131,7 +131,7 @@ describe('garde du dépôt public', () => {
 
   it('4. adresse personnelle d\'auteur ou de committer depuis --depuis, sans l\'écrire ; les deux commandes du remède', () => {
     remise(base);
-    for (const a of [PERSO, j('nore', 'ply', '@', 'github.com'), j('moi', '@', 'poste.lan'), j('moi', '@', 'mac.home'), j('root', '@', 'localhost'), j('moi', '@', 'machine')]) expect(adressePerso(a), a.split('@')[1]).toBe(a === PERSO);
+    for (const a of [PERSO, j('nore', 'ply', '@', 'github.com'), j('support', '@', 'github.com'), j('moi', '@', 'poste.lan'), j('moi', '@', 'mac.home'), j('root', '@', 'localhost'), j('moi', '@', 'machine')]) expect(adressePerso(a), a.split('@')[1]).toBe(a === PERSO);
     const c1 = commit('Auteur personnel', PERSO, j('nore', 'ply', '@', 'github.com')), c2 = commit('Committer personnel', j('moi', '@', 'poste.local'), PERSO), c3 = commit('Machine', j('moi', '@', 'mac.home'));
     const g = garde({ racine, depuis: base, exceptions: [] });
     expect(g.auteurs.map(x => `${x.ou} : ${x.sorte}`).sort()).toEqual([`${c1.slice(0, 9)} : adresse d'auteur`, `${c2.slice(0, 9)} : adresse de committer`].sort());
