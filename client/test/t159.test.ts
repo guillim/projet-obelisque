@@ -24,6 +24,7 @@ function contexte(toile: Toile): unknown {
 (globalThis as Record<string, unknown>).document = { createElement: () => { let c: unknown; const toile: Toile = { width: 0, height: 0, getContext: () => c ??= contexte(toile) }; return toile; } };
 (globalThis as Record<string, unknown>).Path2D = class { constructor() { return new Proxy(this, { get: () => () => undefined }); } };
 const { FRONTON, frontonParts, tympanAuSoleil } = await import('../src/decor/fronton');
+const { LOGGIA, OMBRE_PALAIS, ombreLoggia } = await import('../src/facades');
 const { Decor } = await import('../src/decor/contexte');
 const { materiauxPalais, palais } = await import('../src/decor/palais');
 const { bords, MUR_TUILERIES, NL_MUR, ombreChaperon } = await import('../src/decor/bords');
@@ -82,7 +83,11 @@ describe('frontons des pavillons (T159)', () => {
     const O = triangles(parts[1][0]), aireCote = (c: number) => O.reduce((a, t) => a + (Math.sign(t.reduce((q, p) => q + p[0] - 41, 0)) === c ? aire2(t) : 0), 0);
     expect(aireCote(-1)).toBeGreaterThan(aireCote(1));
     const cl = new THREE.Color(parts[0][1]).toArray(), co = new THREE.Color(parts[1][1]).toArray();
-    for (const k of [0, 1, 2]) { expect(co[k] / cl[k]).toBeGreaterThan(0.15); expect(co[k] / cl[k]).toBeLessThan(0.4); }
+    // T164 : la part de lumière du mur de la loggia, entre son pied et son plafond, et non l'ombre de mur nue (× 1 : un triangle
+    // anthracite, 68 / 67 / 71 à l'écran contre 85 à 97 pour le mur de la loggia) ; les couleurs de sommets sont à 1/255 près en sRGB
+    const pied = ombreLoggia(LOGGIA.bas), plafond = ombreLoggia(LOGGIA.haut);
+    for (const k of [0, 1, 2]) { const r = co[k] / cl[k];
+      expect(r).toBeGreaterThan(plafond[k] - 0.01); expect(r).toBeLessThan(pied[k] + 0.01); expect(r / OMBRE_PALAIS[k]).toBeGreaterThan(1.3); expect(r).toBeLessThan(0.45); }
   });
   it('dans la scène : les quatre pavillons portent leur faîte sur leur axe, rien ne pointe plus à côté ; triangles ajoutés', () => {
     const d = new Decor(new THREE.Scene(), null as never); materiauxPalais(d); palais(d);
@@ -170,13 +175,14 @@ describe('pièces (T159)', () => {
     for (const t of T) { const n = normale(t), c = [0, 1, 2].map(k => (t[0][k] + t[1][k] + t[2][k]) / 3); expect(n[0] * c[0] + n[1] * c[1] + n[2] * c[2] * 40).toBeGreaterThan(0); }
     expect(Math.max(...T.flat().map(r))).toBeCloseTo(R, 4);
   });
-  it('pas plus lourde qu\'avant à 40 triangles près, et la lueur propre au tiers de l\'ancienne', () => {
+  it('pas plus lourde qu\'avant à 40 triangles près, et une lueur propre sous l\'ancienne (T163 : elle suit le relief)', () => {
     const ancienne = 4 * 20 + 2 * 6 * 20;
     expect(T.length).toBe(20 * PIECE_COTES); expect(T.length).toBeLessThanOrEqual(ancienne + 40);
     const sc = new THREE.Scene(); buildCoins(sc, [[0, 0], [5, 5]]);
     const im = sc.children.find(o => (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh, mat = im.material as THREE.MeshStandardMaterial;
     expect(im.geometry.attributes.position.count).toBe(T.length * 3);
-    expect(mat.emissiveIntensity).toBe(PIECE_LUEUR); expect(PIECE_LUEUR).toBeLessThanOrEqual(0.85 * 0.4); expect(PIECE_LUEUR).toBeGreaterThan(0.15);
+    // T163 : la lueur n'est plus unie, elle suit le relief (teinte du sommet × orientation) ; sa valeur de crête reste sous l'ancienne
+    expect(mat.emissiveIntensity).toBe(PIECE_LUEUR); expect(PIECE_LUEUR).toBeLessThan(0.85); expect(PIECE_LUEUR).toBeGreaterThan(0.15);
     expect(mat.vertexColors).toBe(true); expect(sc.children.length).toBe(2);
   });
 });

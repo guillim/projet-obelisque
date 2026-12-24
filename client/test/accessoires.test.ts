@@ -10,9 +10,9 @@ import { fichierPaquet } from './paquet-commite';
 import { banc, type Banc } from './banc-pose';
 import { chargerPaquet } from './main-tenue.test';
 import { GENRE_FOULE, GENRE_JOUEUR } from '../src/people';
-import { B } from '../src/personnages/squelette';
+import { B, NB } from '../src/personnages/squelette';
 import { grainePromeneur, graineTenue } from '../src/personnages/motifs';
-import { CASQUETTE, LUNETTES, PAILLE, PORTEE, PORTEE_FOULE, PORTEE_LUNETTES, PRISE_S, SAC, SACOCHE, ajuster, formeChapeau, formeLunettes, formeSac, formeSacoche, porte } from '../src/personnages/accessoires';
+import { CASQUETTE, DEGAGE_S, LUNETTES, PAILLE, PORTEE, PORTEE_FOULE, PORTEE_LUNETTES, PRISE_S, SAC, SACOCHE, ajuster, formeChapeau, formeLunettes, formeSac, formeSacoche, porte } from '../src/personnages/accessoires';
 import type { Proche } from '../src/personnages/proches';
 
 const mesure = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.T158_MESURE, N = 40;
@@ -131,9 +131,21 @@ describe('T158 : objets portés', () => {
     for (let k = 0; k < 60; k++) { image(sac, { hug: true }); const f = mailles[0].count ? presence(0) : 0; expect(avant - f).toBeLessThanOrEqual(PRISE_S / 120 + 1e-4); expect(f).toBeLessThanOrEqual(avant + 1e-6); if (f === 0 && nul < 0) nul = k; avant = f; }
     // parti avant que les mains de l'autre ne se posent sur le dos (l'arrivée du câlin dure 0,6 s)
     expect(nul).toBeGreaterThan(0); expect(nul / 120).toBeLessThan(0.3);
-    for (let k = 0; k < 60; k++) { image(sac, {}); const f = mailles[0].count ? presence(0) : 0; expect(f - avant).toBeLessThanOrEqual(PRISE_S / 120 + 1e-4); avant = f; }
-    expect(avant).toBeCloseTo(1, 5);
+    // T164 : rien ne revient avant DEGAGE_S (les bras de l'autre quittent le dos), puis retour à vitesse bornée, en temps borné
+    let retour = -1;
+    for (let k = 1; k <= 120; k++) { image(sac, {}); const f = mailles[0].count ? presence(0) : 0; expect(f - avant).toBeLessThanOrEqual(PRISE_S / 120 + 1e-4);
+      if (k / 120 < DEGAGE_S - 0.01) expect(f).toBe(0); if (f > 0.999 && retour < 0) retour = k / 120; avant = f; }
+    expect(avant).toBeCloseTo(1, 5); expect(retour).toBeGreaterThan(DEGAGE_S + 1 / PRISE_S - 0.02); expect(retour).toBeLessThan(DEGAGE_S + 1 / PRISE_S + 0.03);
     b.P.hide(sac);
+    // T164 : les lunettes s'effacent aussi (elles restaient pendant tout le câlin : leur présence ne lisait que la distance)
+    const lun = Array.from({ length: N }, (_, i) => i).find(i => porte(grainePromeneur(i), ok[i % 5]) === LUNETTES)!;
+    for (let k = 0; k < 30; k++) image(lun, {});
+    expect(mailles[3].count).toBe(1); expect(presence(3)).toBeCloseTo(1, 5);
+    for (let k = 0; k < 36; k++) image(lun, { hug: true });
+    expect(mailles[3].count ? presence(3) : 0).toBe(0);
+    for (let k = 0; k < 120; k++) image(lun, {});
+    expect(presence(3)).toBeCloseTo(1, 5);
+    b.P.hide(lun);
     const M = new THREE.Matrix4(), p = new THREE.Vector3(), haut = (j: number) => { mailles[j].getMatrixAt(0, M); return p.setFromMatrixPosition(M).y; };
     for (let k = 0; k < 30; k++) image(chap, {});
     expect(mailles[2].count).toBe(1); const yDebout = haut(2);
@@ -141,6 +153,39 @@ describe('T158 : objets portés', () => {
     expect(mailles[2].count).toBe(1); const yCouche = haut(2);
     if (mesure) console.log('couvre-chef : hauteur debout', yDebout.toFixed(2), 'couché', yCouche.toFixed(2));
     expect(yDebout).toBeGreaterThan(1.5); expect(yCouche).toBeLessThan(0.5);
+    b.P.hide(chap);
+  });
+  it('T164, câlin à deux : le sac ne revient qu’une fois les mains de l’autre reparties du dos', () => {
+    // Deux corps du paquet à la place de l'étreinte, qui ne s'écartent pas ensuite (le pire cas : dans le jeu ils se séparent).
+    // Distance du poignet le plus proche de l'autre au sac : au repos avant le câlin, pendant l'étreinte, puis image par image
+    // après la fin. Tant que le sac est dessiné, ce poignet a refait plus de la moitié du chemin vers le repos.
+    const ok = chapeauOK(), ids = Array.from({ length: N }, (_, i) => i), sac = ids.find(i => porte(grainePromeneur(i), ok[i % 5]) === SAC)!;
+    const autre = ids.find(i => i % 5 !== sac % 5 && !porte(grainePromeneur(i), ok[i % 5]))!;
+    for (let i = 0; i < N; i++) b.P.hide(i);
+    const M = new THREE.Matrix4(), centre = new THREE.Vector3(), { P, J } = b; let t = 700;
+    // centre du sac : le pavé principal de formeSac est centré en (−0,078 ; −0,3 ; 0) du repère de pose
+    const image = (c: boolean): [number, number] => { t += 1 / 120;
+      P.probe(autre); P.pose(autre, { x: 0.33, y: 0.1, h: Math.PI, phase: 0, speed: 0, hug: c, avec: c ? sac : undefined }, t);
+      // la sonde rend les os dans le repère du corps (+x devant) et le cap rendu : ramenés au monde du rendu (x, hauteur, −y)
+      const h = J[NB * 3], ch = Math.cos(h), sh = Math.sin(h);
+      const mains = [B.hand_l, B.hand_r].map(q => new THREE.Vector3(0.33 + J[q * 3] * ch + J[q * 3 + 2] * sh, J[q * 3 + 1], -0.1 - J[q * 3] * sh + J[q * 3 + 2] * ch));
+      P.probe(-1); P.pose(sac, { x: 0, y: 0, h: 0, phase: 0, speed: 0, hug: c, avec: c ? autre : undefined }, t); P.commit(4, 0);
+      const f = mailles[0].count ? presence(0) : 0;
+      if (mailles[0].count) { mailles[0].getMatrixAt(0, M); centre.set(-0.078, -0.3, 0).applyMatrix4(M); }
+      return [f, Math.min(...mains.map(m => m.distanceTo(centre)))]; };
+    let repos = 9, tenu = 9;
+    for (let k = 0; k < 90; k++) { const [f, d] = image(false); if (k >= 60) { expect(f).toBeCloseTo(1, 5); repos = Math.min(repos, d); } }
+    for (let k = 0; k < 180; k++) { const [f, d] = image(true); if (k >= 120) { expect(f).toBe(0); tenu = Math.min(tenu, d); } }
+    const mi = (repos + tenu) / 2; let degage = -1, vu = -1, pire = 9;
+    for (let k = 1; k <= 150; k++) { const [f, d] = image(false);
+      if (d > mi && degage < 0) degage = k / 120; if (d <= mi) degage = -1;
+      if (f > 0) { if (vu < 0) vu = k / 120; pire = Math.min(pire, d); } }
+    if (mesure) console.log('sac et mains de l’autre : repos', repos.toFixed(3), 'étreinte', tenu.toFixed(3), 'mi-chemin passé à', degage.toFixed(3), 's ; sac revu à', vu.toFixed(3), 's, poignet alors à', pire.toFixed(3));
+    // la scène est bien une étreinte : les mains sont nettement plus près du sac qu'au repos
+    expect(tenu).toBeLessThan(repos - 0.15);
+    expect(degage).toBeGreaterThan(0); expect(vu).toBeGreaterThanOrEqual(degage); expect(pire).toBeGreaterThan(mi);
+    expect(vu).toBeLessThan(DEGAGE_S + 0.03);
+    for (const i of [sac, autre]) P.hide(i);
   });
   it('monde de Noël : ni couvre-chef d\'été ni lunettes sous les bonnets, les sacs restent, et tout revient à Paris', () => {
     for (let i = 0; i < N; i++) { b.P.look(i, 0, 0x808080); debout(i, 20); }
