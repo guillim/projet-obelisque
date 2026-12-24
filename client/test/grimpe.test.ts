@@ -96,11 +96,11 @@ describe('T147 : mêmes règles pour un promeneur', () => {
   // la règle du nez n'agit pas pour lui, il glisse autour du nez et monte de côté. Ce test passe aussi avec NEZ à 0.
   it('en fuite droit sur le nez d’une citadine, il finit sur le capot', () => {
     const st = makeCar(60, 40, 0), a = seul(63.6, 40); let haut = 0, loin = 9;
-    // haut : le premier dessus où il se tient (le manche tenu mène ensuite au toit)
+    // haut : le premier dessus où il se tient (le manche tenu mène ensuite au toit, puis derrière la voiture avant les 4 s depuis T246)
     a.G = makeGrimpeurs(1, entour({ voitures: [{ st, model: 1 }], cars: [st] }));
     for (let n = 0; n < 4 / DT; n++) {
       stepPeds(a.peds, [], DT, [cours(-1, 0)], undefined, 1, [st], a.G);
-      if (a.peds[0].fly.alt === 0 && a.G.g[0].mv === AUCUN) loin = Math.min(loin, a.peds[0].st.x - 60 - PROFILS[1][0][1]);
+      if (!haut && a.peds[0].fly.alt === 0 && a.G.g[0].mv === AUCUN) loin = Math.min(loin, a.peds[0].st.x - 60 - PROFILS[1][0][1]);
       if (!haut && a.G.g[0].mv === AUCUN) haut = a.peds[0].fly.alt;
     }
     expect(loin).toBeGreaterThan(0.3);
@@ -199,15 +199,16 @@ describe('un calme qui rentre', () => {
 
 describe('réglages tenus', () => {
   // Compte les fois où la règle d'escalade regarde autour (elle lit le mobilier de l'entour)
-  function compte(props: Prop[]) {
+  function compte(props: Prop[], allure = 3.6) {
     let n = 0;
     const e: Entour = { voitures: [], cars: [], gens: [], get props() { n++; return props; } };
     const p = seul(70, 40).peds[0], G = makeGrimpeurs(1, e);
-    for (let i = 0; i < 3 / DT; i++) stepPeds([p], [], DT, [cours(1, 0)], props, 1, [], G);
+    for (let i = 0; i < 3 / DT; i++) stepPeds([p], [], DT, [{ ...cours(1, 0), speed: allure }], props, 1, [], G);
     return n;
   }
-  it('qui avance librement n’interroge pas la règle', () => {
-    expect(compte([])).toBeLessThanOrEqual(1);
+  it('qui avance librement ne jette qu’un coup d’œil tous les huit pas (T246) ; au trot, rien', () => {
+    expect(compte([])).toBeLessThanOrEqual(3 / DT / 8 + 1);
+    expect(compte([], 3)).toBeLessThanOrEqual(1);
   });
   it('après un refus, elle se tait un moment', () => {
     const feu: Prop = { kind: PK.SIGNAL, x: 71.5, y: 40, r: 0.2, l: 0, h: 0, down: false, dx: 0, dy: 0, t0: 0 };
@@ -298,7 +299,12 @@ function longue(graine: number, escalade: boolean) {
 // Seconde passe de T202, deux lancers identiques : freinage avant le bord d'une zone, suiveur à l'allure de son meneur.
 // T242, dernière passe : relevées exprès, deux lancers identiques : dans la marge de sa zone, on y rentre à pied (`auBord`) ; sans elle, les traces
 // d'avant ('21d67769', '9e14e7ab', 'eb147593') reviennent (vérifié).
-const TRACES = ['eb072c48', '2fd0d98', '3c07d00a'];
+// T246 (B364) : relevées exprès, deux lancers identiques. Chaque changement de la règle les déplace, retiré un à un : le premier pas d'un
+// geste avance (le corps s'arrêtait un pas), durée en nombre entier de pas, vitesse de la course gardée au départ et rendue à l'arrivée,
+// pieds levés selon la place et non le temps. Partir et retomber plus loin ne les déplace pas. Tous retirés, les anciennes reviennent
+// ('eb072c48', '2fd0d98', '3c07d00a', vérifié). Puis qui court (fuite, poursuite, ami) regarde devant lui tous les huit pas et prend
+// l'obstacle dans son élan au lieu de s'y arrêter ; sans ce coup d'œil : 'a97d2518', '2d51dcb2', 'c7ad6544' (vérifié).
+const TRACES = ['47f47af9', 'e3ded38c', '3167dcc9'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
     const a = longue(graine, true);

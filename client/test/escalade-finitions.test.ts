@@ -118,8 +118,8 @@ describe('T147 — B250 : le début et la fin des gestes pris en courant, image 
       const k0 = Math.round(n0 - 16) * 2, sm = Math.max(...im.slice(k0).map(m => m.sm)), ecart = Math.max(...im.slice(k0).map((m, k) => Math.hypot(m.main[0][0] - sans[k0 + k].main[0][0], m.main[0][1] - sans[k0 + k].main[0][1], m.main[0][2] - sans[k0 + k].main[0][2])));
       if (MESURE) { console.log('élan interrompu', pf, 'main par image', cm(sm), 'écart max à la course sans élan', cm(ecart)); continue; }
       expect(im.every(m => m.mv === AUCUN), 'pas de geste').toBe(true);
-      // les mains sont bien venues devant (sans la demande d'élan, écart nul), et aucune image ne les déplace de plus que le geste lui-même
-      expect(ecart, `profil ${pf} : les mains viennent devant`).toBeGreaterThan(0.08);
+      // les mains sont bien venues devant (sans la demande d'élan, écart nul ; T246 : 7,6 cm au moins, le compte tombe à un autre moment de la foulée), et aucune image ne les déplace de plus que le geste lui-même
+      expect(ecart, `profil ${pf} : les mains viennent devant`).toBeGreaterThan(0.06);
       expect(sm, `profil ${pf} : main par image`).toBeLessThan(0.065);
     }
   });

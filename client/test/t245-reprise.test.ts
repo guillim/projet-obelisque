@@ -44,7 +44,7 @@ function poussee(i: number, cote: number, apres: number, geste: (s: number) => P
 }
 
 type Scene = (s: number, x: number, y: number) => Partial<Pose> & { v?: number; /** quelqu'un d'autre à tant de mètres devant, et autant à gauche */ voisin?: number };
-const obstacle = (t: number, x: number, y: number): Pose['grimpe'] => ({ mv: APPUI, t, dur: 0.4, h: 0.9, ex: x + 0.3, ey: y, dx: 1, dy: 0, z0: 0, z1: 0, l: 1.2, b: 0.5, px: x + 0.5, py: y, pr: 0 });
+const obstacle = (t: number, x: number, y: number): Pose['grimpe'] => ({ mv: APPUI, t, dur: 0.4, h: 0.9, ex: x + 0.3, ey: y, dx: 1, dy: 0, z0: 0, z1: 0, l: 1.2, b: 0.5, px: x + 0.5, py: y, pr: 0, va: 1, vb: 1, ua: 0.38, ub: 0.62 });
 /** Ce qu'une place peut être en train de faire quand on la reprend : chaque couche de pose y laisse un état. */
 const SCENES: Record<string, Scene> = {
   'marche': () => ({ v: 1.4 }), 'arrêt net d\'un sprint': s => ({ v: s < 2 ? 6 : 0 }), 'demi-tour': s => ({ v: 1.4, h: s < 2 ? 0 : 3 }), 'maintien quitté': s => ({ maintien: s < 1.9 ? 2 : 4, maintienT: 0.3 }),
