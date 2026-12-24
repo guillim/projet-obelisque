@@ -4387,3 +4387,9 @@ Non fait : fin de file des voitures automatiques derrière le carrefour Saint-Ho
 - Téléphone : 47 places de joueurs au lieu de 13, noms et détail aux 8 plus proches ; une sonde à 47 faux joueurs : 105 → 124 appels de dessin, 257 669 → 458 388 triangles, sans erreur de page.
 - Non vérifié : temps d'image, iPhone, serveur Render (processeur à 48, compression, borne par adresse), ancienne page réelle contre le nouveau serveur au-delà de ce que rejoue `instantane.test.mjs`.
 - Serveur tenu à 0,1 cœur (quota cgroup v1 `cpu.cfs_quota_us` 10000, 17 s par palier) : 48 joueurs à 14,9 instantanés/s, pire écart 99 ms, 5,7 % d'un cœur, 79 Mo ; à 0,05 cœur, 12,1 par seconde et des écarts de 300 ms. À relire sur Render avec de vrais joueurs (métriques du service).
+
+## T194 — bout de voie de la rue Royale : essai mesuré puis retiré (24 déc., branche `t194-fin-de-voie`)
+
+- Essai (`shared/world.ts`) : `royaleIn` / `royaleOut` avec leur propre bout : arc de 7 m depuis y = 345 (file extérieure ; 10,2 m pour la file intérieure), saut d'une rue transversale à l'autre à x = ±22,5 (45 m). Mesure (vitest, 30 min à pas de 1/60, 14 voitures, personne sur la route ; passages = distance de la file / longueur / 30) : avant 3,050 et 2,877 par minute (5,927), 8,74 voitures dans l'aire ; essai 2,807 et 2,369 (5,177), 7,74. Longueurs 1625,1 / 654,1 m → 1754,3 / 793,3 m.
+- Compensation essayée : allure de croisière × (1,05 ; 1,15) à (1,2 ; 1,2) par file : au mieux −0,2 % et −11,4 %. Règle convenue (plus de 5 % perdus) : retiré, aucun code changé.
+- Relevé au passage pour qui reprendra : l'abscisse envoyée par le serveur impose la compatibilité page / serveur (voir `zones.md`, Limits) ; vu de la place, les murs lointains laissent déjà le carrefour ouvert (lu dans `palais.ts`, pas regardé). Non vérifié : rien n'a été regardé dans le jeu, aucun test de rendu.
