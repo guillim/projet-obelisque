@@ -1,6 +1,6 @@
 // T62b : chargé avant le serveur par test/relais.test.mjs et test/lien*.test.mjs (node --import) pour commander son horloge sans
 // attendre : à chaque SIGUSR2, le fichier HORLOGE_SAUT est lu. Un nombre : Date.now() avance d'autant de millisecondes. « fige » :
-// l'heure ne bouge plus que par ces sauts (les cadences du serveur ne dépendent alors plus de la charge de la machine, T161).
+// l'heure ne bouge plus que par ces sauts (les cadences du serveur ne dépendent alors plus de la charge de la machine, T161). « coule » : elle repart d'où elle était.
 import fs from 'node:fs';
 const vrai = Date.now.bind(Date);
 let avance = 0, fige = null;
@@ -12,6 +12,7 @@ if (process.env.HORLOGE_TOURS) globalThis.setInterval = (f, ms, ...a) => { tours
 process.on('SIGUSR2', () => {
   const ordre = fs.readFileSync(process.env.HORLOGE_SAUT, 'utf8');
   if (ordre === 'fige') fige = Date.now();
+  else if (ordre === 'coule') { if (fige !== null) avance = fige - vrai(); fige = null; }
   else {
     const ms = Number(ordre) || 0;
     if (fige === null) avance += ms; else fige += ms;

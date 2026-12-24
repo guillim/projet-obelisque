@@ -4,7 +4,7 @@
 // +x devant, y en haut, z sur les côtés, bras à 45° vers le bas.
 // Code d'une personne : partie entière = le motif, partie décimale = le tirage de la seconde couleur.
 //   0 uni · 1 raies fines · 2 raies larges · 3 carreaux · 4 manches contrastées · 5 empiècement (haut du buste et manches) ·
-//   6 bande de poitrine · 7 tenue du joueur (manches crème, bande d'épaules à liseré, flancs foncés)
+//   6 bande de poitrine · 7 tenue du joueur (blouson sombre, manches et disque du dos de la couleur du joueur : `TENUE_GLSL`)
 // LA TEINTE D'UNE PERSONNE RESTE LA COULEUR MOYENNE DE SON HAUT. Les silhouettes lointaines (silhouettes.ts), les règles de sosies
 // et les teintes de tenues.ts lisent cette teinte : un motif ne la déplace donc pas. Ses deux couleurs sont tirées de part et
 // d'autre de la teinte M, sur la droite qui va de M à une couleur de contraste : base = M − κ g, seconde = M + κ d, avec
@@ -69,8 +69,10 @@ vec3 motifTeinte( vec3 base, vec3 deux, vec2 part ) { return mix( base, deux, pa
  * haut sous l'épaule quand le modèle n'a pas de corps de foule où le mesurer ; `bras` : épaule → poignet, même cas. */
 export const TENUE = { nuit: [0.024, 0.026, 0.033], blanc: [0.80, 0.80, 0.78], ourlet: -0.44, bras: 0.52, maillot: 0.022, cote: 0.05, poignet: 0.07, disque: 0.095, dos: -0.165, semelle: 0.028 } as const;
 // Tenue du joueur (code 7), matériau proche seulement (un joueur n'a ni corps de foule ni silhouette) : blouson sombre à manches
-// longues de la couleur du joueur, disque de cette couleur dans le dos, bords-côtes sombres à liseré (ourlet, poignets, col),
-// fermeture devant, maillot blanc qui dépasse sous l'ourlet. La manche couvre la peau du bras jusqu'au poignet : sur un modèle
+// longues de la couleur du joueur, disque de cette couleur dans le dos, bords-côtes sombres à liseré (ourlet, poignets),
+// fermeture devant, maillot blanc qui dépasse sous l'ourlet. Pas de liseré au col (T164) : une ligne à hauteur constante court
+// sur le dessus des épaules et du dos, presque horizontal, où quelques millimètres de pli la coupent en points et en pâtés ;
+// ourlet et poignets coupent leur surface en travers, leur liseré reste un trait. La manche couvre la peau du bras jusqu'au poignet : sur un modèle
 // en manches courtes le bras nu devient la manche (c'était « un gilet sur des bras nus »).
 // p : repos ; C : couleur du joueur ; corps : (z de la couture, y de l'épaule) ; coupe : (épaule → poignet, ·, bas du haut sous
 // l'épaule) ; px : pixel (m). poids : masque du haut à l'entrée, étendu à la peau couverte ; pli : relief du tissu (celui de la
@@ -88,8 +90,7 @@ vec3 tenueJoueur( vec3 p, vec3 C, vec2 corps, vec3 coupe, float px, inout float 
 	vec3 col = mix( nuit, C, max( manche, disque ) );
 	float ho = dy - coupe.z - ${n(TENUE.maillot)}, cote = buste * step( 0.0, ho ) * ( 1.0 - smoothstep( ${n(TENUE.cote)} - px, ${n(TENUE.cote)} + px, ho ) );
 	float tp = t - ( coupe.x - ${n(TENUE.poignet)} ), poignet = manche * smoothstep( -px, px, tp );
-	float enc = buste * smoothstep( 0.045 - px, 0.045 + px, dy );
-	float bord = max( cote, max( poignet, enc ) ), u = mix( mix( ho, dy - 0.045, enc ), tp, poignet );
+	float bord = max( cote, poignet ), u = mix( ho, tp, poignet );
 	col = mix( col, mix( nuit, C, 1.0 - smoothstep( 0.007 - px, 0.007 + px, abs( u - 0.025 ) ) ), bord );
 	col = mix( col, mix( nuit, C, 0.5 ), buste * step( 0.0, p.x ) * ( 1.0 - bord ) * ( 1.0 - smoothstep( 0.004, 0.004 + px, az ) ) );
 	return mix( col, ${v3(TENUE.blanc)}, buste * ( 1.0 - smoothstep( -px, px, ho ) ) );
