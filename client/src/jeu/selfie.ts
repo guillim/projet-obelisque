@@ -5,7 +5,7 @@ import { WORLD } from '@shared/world';
 import { flying, holding } from '@shared/balloon';
 import { truckFloor } from '@shared/crepes';
 import { look, stick } from '../input';
-import { creerVueSelfie, type Moi } from '../selfie-vue';
+import { creerVueSelfie, type Moi } from './selfie-vue';
 import { meBody, people, SLOT_ME, specPos, specShown, walker } from './monde';
 import { mode } from './voiture';
 import { dedans, passageCam } from './passage';

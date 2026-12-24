@@ -1,6 +1,6 @@
 // B322 : la caméra de mon selfie, image par image : départ, retour, interruption, rien traversé.
 import { describe, expect, it } from 'vitest';
-import { creerVueSelfie, ALLER, COUPE, RECUL, RETOUR, FIN_VUE, type Lieu, type Moi } from '../src/selfie-vue';
+import { creerVueSelfie, ALLER, COUPE, RECUL, RETOUR, FIN_VUE, type Lieu, type Moi } from '../src/jeu/selfie-vue';
 
 const libreur: Lieu = { libre: () => true, voit: () => true };
 const H = 1.75;
