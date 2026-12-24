@@ -259,7 +259,10 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       // T245 (B521) : dessiné en personnage complet, il change de place avec tout ce que ses couches de pose gardent (allure lissée d'un pas
       // en cours, pieds tenus, passage d'un maintien à l'autre, téléphone) : la pose suivante s'enchaîne
       if (k >= 0) people.reprend(slotNear + k, slot);
-      // en corps de foule (T242, B514) : la place est posée une fois comme la foule la montrait, maintien et foulée compris, et le geste part de là
+      // en corps de foule et en plein pas (poussé, ou regagnant sa place), il montrait la marche entière quelle que soit son allure, sans
+      // téléphone levé : à sa vitesse vraie la première pose était à moitié debout
+      else if (crowd.loop[i] === 5 && !marcheur(i)) people.pose(slot, { x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], phase: 0, speed: AMB_V }, tGarde);
+      // en corps de foule, arrêté (T242, B514) : la place est posée une fois comme la foule la montrait, maintien et foulée compris, et le geste part de là
       else if (!p || !tels.role[i]) { if (i < n0) people.pose(slot, specPose(i, { ...poseSpec[0] }, tFoule), tGarde); else poser(slot, { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, i, tFoule, tGarde); }
       else {
         // le bras montait ou descendait : on rejoue le passage depuis son début (0,56 s au plus), sinon la première pose suffit

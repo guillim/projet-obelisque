@@ -2,7 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { hypot } from '@shared/maths';
 import { makePeds, stepPeds, type PedGo } from '@shared/peds';
+import pas from '../src/jeu/pas.ts?raw';
 
+// @ts-expect-error process : module Node, absent des types du client
+const MESURE = !!process.env.T245_MESURE;
 const DT = 1 / 60, X = -30, Y = 60;   // dalles libres
 function joue(ecart: number, go: PedGo, n: number, voisins = 1) {
   const peds = makePeds(1 + voisins), l: { pas: number; d: number }[] = [];
@@ -16,8 +19,32 @@ describe('écart sans bond (B511)', () => {
     expect(Math.max(...l.map(o => o.pas))).toBeLessThan(0.0501);
     expect(l[14].d).toBeGreaterThan(0.499); expect(l[59].d).toBeGreaterThan(0.499);
   });
-  it('en courant droit sur quelqu\'un il ne le traverse toujours pas', () => {
-    const { l } = joue(3, { dx: 1, dy: 0, speed: 4.5, sep: true }, 240);
-    expect(Math.min(...l.map(o => o.d))).toBeGreaterThan(0.45); expect(Math.max(...l.map(o => o.pas))).toBeLessThan(0.16);
+  // Un coureur (promeneur, ou moi : `avoid`) et quelqu'un à l'arrêt, l'un des deux sous consigne `sep` ; ecart : décalage de la course (m).
+  function course(v: number, ecart: number, qui: 'coureur sep' | 'arrêté sep' | 'moi'): { d: number; pas: number } {
+    const peds = makePeds(2), [a, c] = peds; let d = 9, pas = 0;
+    peds.forEach(p => { p.lead = p.grp = -1; p.st.vx = p.st.vy = 0; p.wait = 1e9; });
+    a.st.x = a.tx = X; a.st.y = a.ty = Y; c.st.x = c.tx = X - 3; c.st.y = c.ty = Y + ecart;
+    const moi = { x: X - 3, y: Y + ecart, fast: false, vx: v, vy: 0 }, moiSeul = qui === 'moi'; if (moiSeul) c.st.x = c.tx = X - 30;
+    const reste: PedGo = { dx: 0, dy: 0, speed: 0, sep: qui !== 'coureur sep' }, court: PedGo = { dx: 1, dy: 0, speed: v, sep: qui === 'coureur sep' };
+    for (let k = 0; k < 90; k++) {
+      const x = a.st.x, y = a.st.y; if (moiSeul) moi.x += v * DT;
+      stepPeds(peds, moiSeul ? [moi] : [], DT, [reste, moiSeul ? null : court]);
+      const o = moiSeul ? moi : c.st; d = Math.min(d, hypot(o.x - a.st.x, o.y - a.st.y)); pas = Math.max(pas, hypot(a.st.x - x, a.st.y - y) - v * DT);
+    }
+    return { d, pas };
+  }
+  // Le promeneur qui court bouge après celui qu'il pousse : la distance lue garde son dernier pas, v / 60
+  it.each((['coureur sep', 'arrêté sep', 'moi'] as const).flatMap(q => [3, 4.5, 6.2].flatMap(v => [0, 0.1, 0.25, 0.4].map(e => [q, v, e] as const))))('%s, à %f m/s, décalé de %f m : on ne traverse personne', (q, v, e) => {
+    const r = course(v, e, q); if (MESURE) { console.log(`${q} ${v} ${e} : ${r.d.toFixed(3)} ${r.pas.toFixed(3)}`); return; }
+    expect(r.d).toBeGreaterThan(0.499 - (q === 'arrêté sep' ? v * DT : 0)); expect(r.pas).toBeLessThan(0.0501);
+  });
+  it('un corps projeté très vite n\'emporte pas d\'un bond celui qu\'il frôle', () => {
+    const peds = makePeds(2), [a, c] = peds; peds.forEach(p => { p.lead = p.grp = -1; p.wait = 1e9; p.st.vx = p.st.vy = 0; });
+    a.st.x = a.tx = X; a.st.y = a.ty = Y; c.st.x = X - 0.3; c.st.y = Y; c.st.vx = 20; c.down = 3; c.tilt = 1;
+    stepPeds(peds, [], DT, [{ dx: 0, dy: 0, speed: 0, sep: true }, null]); const d = hypot(a.st.x - X, a.st.y - Y);
+    expect(d).toBeLessThan(0.0501); expect(d).toBeGreaterThan(0.02);
+  });
+  it('le jeu donne à stepPeds ma vitesse et celle des autres joueurs', () => {
+    expect(pas).toMatch(/eviter\(meS\.x, meS\.y,.*, meS\.vx, meS\.vy\);/); expect(pas).toMatch(/eviter\(r\.x, r\.y,.*, r\.vx \?\? 0, r\.vy \?\? 0\);/);
   });
 });

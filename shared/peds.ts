@@ -99,12 +99,14 @@ export function stepFlightBody(p: Ped, dt: number): boolean {
 }
 export function makeBody(st: WalkerState): Ped { return { st, tx: 0, ty: 0, zone: 0, speed: 0, wait: 0, phase: 0, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, lead: -1, slot: 0, grp: -1, ...actorInit() }; }
 
-function solidFrom(s: WalkerState, x: number, y: number): void {
-  const ax = s.x - x, ay = s.y - y; if (Math.abs(ax) >= SOLID || Math.abs(ay) >= SOLID) return;   // presque tous : sans racine
-  const d = det.hypot(ax, ay);
-  if (d < SOLID && d > 0.01) { s.x = x + ax / d * SOLID; s.y = y + ay / d * SOLID; }
+/** Repousse s à SOLID m du corps en (x, y) ; rend l'allure (m/s) à laquelle ce corps venait sur lui, 0 sans contact. */
+function solidFrom(s: WalkerState, x: number, y: number, vx: number, vy: number): number {
+  const ax = s.x - x, ay = s.y - y; if (Math.abs(ax) >= SOLID || Math.abs(ay) >= SOLID) return 0;   // presque tous : sans racine
+  const d = det.hypot(ax, ay); if (d >= SOLID || d <= 0.01) return 0;
+  s.x = x + ax / d * SOLID; s.y = y + ay / d * SOLID; return Math.max(0, (vx * ax + vy * ay) / d);
 }
-// m par pas, en plus de son allure : qui se trouve dans un autre corps en ressort peu à peu, sans bond (T245, B511 ; DOUX de jeu/calins.ts)
+// m par pas, en plus de son allure et de celle à laquelle on vient sur lui (sinon un coureur le traverse) : qui se trouve dans un autre corps en
+// ressort peu à peu, sans bond (T245, B511 ; DOUX de jeu/calins.ts)
 const ECART = 0.05;
 // Zone piétonne qui contient (x, y) (marge de 0,3 m), -1 sur la chaussée
 export function zoneAt(x: number, y: number): number {
@@ -137,8 +139,9 @@ const SEPARE = 3;                        // m : au-delà, un suiveur doit se rap
 const SEP = 0.75, SOLID = 0.5;           // m : un ami s'écarte des corps plus proches que SEP, et n'approche jamais à moins de SOLID
 // props : mobilier debout (bornes, potelets, feux…) ; chaque corps le contourne ou bute contre lui dans tous ses états (marche, titube, tombe, au sol, se fend).
 // shown : seuls les shown premiers promeneurs sont affichés (foule réduite) ; un ami ne s'écarte que d'eux.
-/** Une personne (ou une voiture) dont les promeneurs s'écartent ; gisant : couchée ou en l'air, un corps en vol bas l'ignore. */
-export interface Autre { x: number; y: number; fast: boolean; gisant?: boolean }
+/** Une personne (ou une voiture) dont les promeneurs s'écartent ; gisant : couchée ou en l'air, un corps en vol bas l'ignore ;
+ *  vx, vy : sa vitesse (m/s), pour que celui sur qui elle court cède assez vite (T245) ; absente : à l'arrêt. */
+export interface Autre { x: number; y: number; fast: boolean; gisant?: boolean; vx?: number; vy?: number }
 export function stepPeds(peds: Ped[], avoid: readonly Autre[], dt: number, go?: readonly (PedGo | null)[], props?: Prop[], shown = peds.length, cars: readonly CarState[] = NO_CARS, esc?: Grimpeurs): void {
   stepPedsInner(peds, avoid, dt, go, shown, cars, esc, props);
   if (props) for (let i = 0; i < peds.length; i++) if ((!esc || !enHauteur(esc, i, peds[i])) && !auRepos(peds[i])) pushFromProps(props, peds[i].st, BODY_R, peds[i].lg);
@@ -214,10 +217,10 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
     // on n'entre pas à pied dans le camion à crêpes, sauf son vendeur : au seuil, on s'arrête (T186 ; projeté dedans, on en ressort : file-crepes.ts)
     if (i !== VENDOR && inTruck(s.x, s.y) && !inTruck(ox, oy)) { s.y = TRUCK.y1; s.vy = 0; }
     if (g?.sep) {                                                                  // ne traverse personne : repoussé à SOLID m de tout corps, au pas
-      const px = s.x, py = s.y;
-      for (let j = 0; j < shown; j++) { if (j !== i && peds[j].fly.ph === FLY_NONE) solidFrom(s, peds[j].st.x, peds[j].st.y); }
-      for (let k = 0; k < avoid.length; k++) if (!avoid[k].fast) solidFrom(s, avoid[k].x, avoid[k].y);
-      const ex = s.x - px, ey = s.y - py, e = det.hypot(ex, ey), m = ECART + det.hypot(s.vx, s.vy) * dt;
+      const px = s.x, py = s.y; let va = 0;                                        // allure de qui vient ; un corps projeté ne court pas : il ne compte pas
+      for (let j = 0; j < shown; j++) { const o = peds[j].st; if (j !== i && peds[j].fly.ph === FLY_NONE) { const v = solidFrom(s, o.x, o.y, o.vx, o.vy); if (peds[j].down <= 0) va += v; } }
+      for (let k = 0; k < avoid.length; k++) { const o = avoid[k]; if (!o.fast) { const v = solidFrom(s, o.x, o.y, o.vx ?? 0, o.vy ?? 0); if (!o.gisant) va += v; } }
+      const ex = s.x - px, ey = s.y - py, e = det.hypot(ex, ey), m = ECART + (det.hypot(s.vx, s.vy) + va) * dt;
       if (e > m) { s.x = px + ex / e * m; s.y = py + ey / e * m; }
     }
     // Retenu au bord, il perd sa vitesse vers l'extérieur (T202) : les jambes s'arrêtent, et la règle des 6 s d'un but le voit à l'arrêt.
