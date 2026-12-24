@@ -4,7 +4,7 @@ import { collideCars, DEFAULT_CAR, ecartV, makeCar, rayonV, type CarConfig, type
 import { collideStatics } from './walker';
 import { pushFromProps, WORLD, type Prop } from './world';
 import type { Ped } from './peds';
-import { AXE, CORPS_R, enfonce } from './gisant';
+import { CORPS_R, enfonce, LONG } from './gisant';
 
 const copie = makeCar(0, 0, 0);
 /** Voiture `s` contre une voiture qui ne dévie pas (circulation) : `s` prend toute la séparation. Renvoie le choc (m/s), 0 sans approche. */
@@ -16,7 +16,7 @@ export function heurteAuto(s: CarState, auto: CarState, c: CarConfig): number {
   return copie.hit;
 }
 
-// Corps allongé : ses trois cercles (gisant.ts : tête vers −cap, pieds vers +cap, comme pointAuSol ; tombé en avant, T130 : l'inverse), rassemblés en un point tant qu'il est debout.
+// Corps allongé : ses cercles (gisant.ts : tête vers −cap, pieds vers +cap, comme pointAuSol ; tombé en avant, T130 : l'inverse), rassemblés en un point tant qu'il est debout.
 export { CORPS_R };
 /** Écart corrigé par pas (m), en plus de ce dont la voiture s'est approchée : jamais de saut. */
 const PAS = 0.08;
@@ -27,7 +27,7 @@ const n = { x: 0, y: 0 };
 function enfoncement(s: CarState, p: Ped): number {
   const R = rayonV(s) + CORPS_R, O = ecartV(s), ch = det.cos(s.h), sh = det.sin(s.h), k = det.sin(p.tilt) * (p.av ? -1 : 1), bc = det.cos(p.st.h) * k, bs = det.sin(p.st.h) * k;
   let pen = 0;
-  for (const a of AXE) {
+  for (const a of LONG) {
     const rx = p.st.x + bc * a - s.x, ry = p.st.y + bs * a - s.y, t = Math.max(-O, Math.min(O, rx * ch + ry * sh));
     pen = Math.max(pen, R - det.hypot(rx - ch * t, ry - sh * t));
   }
@@ -77,11 +77,11 @@ function glisse(p: Ped, dx: number, dy: number, pas: number, props: Prop[] | und
 /** Direction (unitaire) qui sort le dernier corps touché du rond de `rondSurCorps`. */
 export const sortie = { x: 0, y: 0 };
 /** Un gros corps rond qui ne dévie pas (éléphant de la nuit, shared/playa.ts), de rayon `r` et de vitesse (vx, vy), contre une personne, debout ou
- *  couchée (les trois cercles du corps au sol). Elle est écartée de ce qu'il faut ; au sol, elle glisse aussi de côté, hors de sa route. Vrai au contact. */
+ *  couchée (les cercles du corps au sol). Elle est écartée de ce qu'il faut ; au sol, elle glisse aussi de côté, hors de sa route. Vrai au contact. */
 export function rondSurCorps(p: Ped, x: number, y: number, r: number, vx: number, vy: number, props: Prop[] | undefined, dt: number): boolean {
   const b = p.st; if (Math.abs(b.x - x) > r + 1.3 || Math.abs(b.y - y) > r + 1.3) return false;
   const k = det.sin(p.tilt) * (p.av ? -1 : 1), bc = det.cos(b.h) * k, bs = det.sin(b.h) * k, R = r + CORPS_R; let pen = 0;
-  for (const a of AXE) { const dx = b.x + bc * a - x, dy = b.y + bs * a - y, d = det.hypot(dx, dy); if (R - d > pen && d > 1e-6) { pen = R - d; sortie.x = dx / d; sortie.y = dy / d; } }
+  for (const a of LONG) { const dx = b.x + bc * a - x, dy = b.y + bs * a - y, d = det.hypot(dx, dy); if (R - d > pen && d > 1e-6) { pen = R - d; sortie.x = dx / d; sortie.y = dy / d; } }
   if (pen <= 0) return false;
   glisse(p, sortie.x, sortie.y, pen, props);
   if (p.tilt > 0.3) { const v = det.hypot(vx, vy) || 1, lx = -vy / v, ly = vx / v, cote = (b.x - x) * lx + (b.y - y) * ly < 0 ? -1 : 1; glisse(p, lx * cote, ly * cote, 3.6 * dt, props); }

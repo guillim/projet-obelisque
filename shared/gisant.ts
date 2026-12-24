@@ -6,12 +6,11 @@ import { collideStatics, fixesPres, WALKER_R } from './walker';
 import { boxU, boxV, halfX, halfY, leveesLisses, mobilierPres, propNearest, pushFromProps, staticGap, STATICS, turnX, turnY, WORLD, type Prop, type StaticShape } from './world';
 import type { Ped } from './peds';
 
-/** Trois cercles de rayon CORPS_R le long du corps (m depuis la racine, le long du cap : tête vers −cap sur le dos). */
-export const AXE = [-0.55, 0.05, 0.65];
+/** Rayon des cercles posés le long du corps couché. */
 export const CORPS_R = 0.27;
-/** Contre le décor, les cercles suivent le corps dessiné : l'os de la tête d'une personne couchée est de 0,77 à 0,86 m de la racine (personnages.md),
- *  plus loin que le dernier cercle d'AXE, gardé tel quel contre les voitures. */
-const LONG = [-0.72, -0.3, 0.05, 0.65];
+/** Leurs places (m depuis la racine, le long du cap : tête vers −cap sur le dos). Ils suivent le corps dessiné : l'os de la tête d'une
+ *  personne couchée est de 0,77 à 0,86 m de la racine (personnages.md). Les mêmes contre le décor, les voitures (B415) et les éléphants. */
+export const LONG = [-0.72, -0.3, 0.05, 0.65];
 /** Ce que la pierre dessinée déborde de son emprise : le socle des balustrades fait 0,9 m de large (decor/monuments.ts), la boîte 0,6 m. */
 const debord = (s: StaticShape) => s.tag === 'balustrade' ? 0.15 : 0;
 /** Correction la plus grande par pas (m) : le corps glisse dehors, il ne saute pas. */
