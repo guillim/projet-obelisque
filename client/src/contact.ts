@@ -68,8 +68,24 @@ export const CAISSE_MARGE = 0.5;
 const TUILES = 6, PX = 64;
 // Exposant qui ramène la teinte d'ombre (linéaire) à l'espace de l'écran, où la tache multiplie l'image : celui que la fonction
 // de tons (T91, `tons`) donne à l'ombre du jour sur un sol gris moyen (0,64 avec la courbe Neutre seule, avant T91)
-const SOL_GRIS = 0.3, ECRAN = (Math.log(srgb(tons(Array(3).fill(SOL_GRIS * OMBRE_JOUR[1]))[1]) / srgb(tons(Array(3).fill(SOL_GRIS))[1])) / Math.log(OMBRE_JOUR[1])).toFixed(3);
+const SOL_GRIS = 0.3, ECRAN_N = Math.log(srgb(tons(Array(3).fill(SOL_GRIS * OMBRE_JOUR[1]))[1]) / srgb(tons(Array(3).fill(SOL_GRIS))[1])) / Math.log(OMBRE_JOUR[1]), ECRAN = ECRAN_N.toFixed(3);
 
+/** (T200, B290) La tache multiplie l'image déjà passée par la fonction de tons : sa part de lumière à l'écran est la même sur
+ *  tous les sols, alors que l'ombre cuite et l'ombre dynamique du sol, posées avant la fonction de tons et relevées sur sol
+ *  sombre (`OMBRE_FONCE`), gardent 0,335 de la lumière sur les dalles, 0,373 sur les pavés, 0,332 sur l'enrobé sombre, et sont
+ *  partout plus bleues que la tache (bleu / rouge 1,26 à 1,30 contre 1,14 à 1,20 ; calculé avec `tons`). La teinte de la tache
+ *  est donc multipliée, canal par canal, par `clair` partout et par `pave` au plus fort du relevé, entre les deux selon la
+ *  luminance du sol lue dans le texel que la tache d'ombre portée lit déjà (canal R, à côté de l'ombre cuite) : `k` × R² est la
+ *  luminance linéaire sur `OMBRE_FONCE.seuil` ; le relevé monte (`monte`) jusqu'aux pavés puis redescend (`descend` : zéro,
+ *  pente) vers l'enrobé sombre, comme le fait à l'écran l'ombre du sol. Les deux teintes sont élevées à l'exposant de l'écran
+ *  par sommet : le fragment perd son `pow` et gagne un mélange. */
+export const TACHE_SOL = { clair: [0.945, 0.997, 1.1], pave: [1.127, 1.149, 1.226], k: 1.76, monte: 3, descend: [0.64, 5] };
+/** Jumelle du GLSL : ce par quoi une tache pleine multiplie l'écran, par canal, sur un sol dont le texel de luminance vaut `r`
+ *  (`null` : tache qui ne lit pas le sol, pieds, caisse, bande, ou hors de la place). */
+export function teinteTache(r: number | null, ombre: readonly number[] = OMBRE_JOUR): number[] {
+  const f = r === null ? 0 : 1 - r * r * TACHE_SOL.k, t = r === null ? 0 : Math.min(1, Math.max(0, Math.min(f * TACHE_SOL.monte, (TACHE_SOL.descend[0] - f) * TACHE_SOL.descend[1])));
+  return ombre.map((o, i) => { const a = Math.pow(o * TACHE_SOL.clair[i], ECRAN_N), b = Math.pow(o * TACHE_SOL.pave[i], ECRAN_N); return a + (b - a) * t; });
+}
 // numéro de tuile donné au fragment pour une tache hors de la place : entre les seuils du test qui lit l'ombre cuite (0,5 et 3,5)
 const SANS_LECTURE = 2;
 let _mat: THREE.MeshBasicMaterial | null = null;
@@ -104,7 +120,7 @@ export function tachesMat(): THREE.MeshBasicMaterial {
   // de l'écran ; une tache d'ombre portée (tuiles 0, 4 et 5) s'efface là où le sol est déjà dans l'ombre cuite, lue par pixel.
   const m = _mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
   m.onBeforeCompile = sh => { sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solCuit = OMBRE_CUITE;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTuile;\nvarying vec3 vSol;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTuile;\nvarying vec3 vSol;\nvarying vec3 vOmA;\nvarying vec3 vOmB;\nuniform vec3 solOmbre;')
       .replace('#include <uv_vertex>', `#include <uv_vertex>\n vMapUv.x = ( MAP_UV.x + aTuile ) / ${TUILES.toFixed(1)};`)
       .replace('#include <project_vertex>', `#include <project_vertex>
 	{ vec4 wp = vec4( transformed, 1.0 ), centre = vec4( 0.0, 0.0, 0.0, 1.0 );
@@ -116,11 +132,18 @@ export function tachesMat(): THREE.MeshBasicMaterial {
 	// prend un numéro que le test du fragment ne lit pas (${SANS_LECTURE.toFixed(1)}), par sommet, donc sans rien de plus par pixel.
 	vec4 oc = modelMatrix * centre;
 	float tz = max( abs( oc.x ) - ${WORLD.halfW.toFixed(2)}, abs( oc.z ) - ${WORLD.halfH.toFixed(2)} ) > 0.0 ? ${SANS_LECTURE.toFixed(1)} : aTuile;
-	vSol = vec3( ( wp.x + ${WORLD.halfW.toFixed(2)} ) / ${(2 * WORLD.halfW).toFixed(2)}, ( ${WORLD.halfH.toFixed(2)} - wp.z ) / ${(2 * WORLD.halfH).toFixed(2)}, tz ); }`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSol;\nuniform vec3 solOmbre;\nuniform sampler2D solCuit;')
+	vSol = vec3( ( wp.x + ${WORLD.halfW.toFixed(2)} ) / ${(2 * WORLD.halfW).toFixed(2)}, ( ${WORLD.halfH.toFixed(2)} - wp.z ) / ${(2 * WORLD.halfH).toFixed(2)}, tz );
+	// (T200, B290) les deux teintes de la tache à l'écran, sur sol clair et au plus fort du relevé : par sommet
+	vOmA = pow( solOmbre * vec3( ${TACHE_SOL.clair.join(', ')} ), vec3( ${ECRAN} ) ); vOmB = pow( solOmbre * vec3( ${TACHE_SOL.pave.join(', ')} ), vec3( ${ECRAN} ) ); }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSol;\nvarying vec3 vOmA;\nvarying vec3 vOmB;\nuniform sampler2D solCuit;')
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
-	{ float a = gl_FragColor.a * ( vSol.z < 0.5 || vSol.z > 3.5 ? 1.0 - texture2D( solCuit, vSol.xy ).g : 1.0 );
-	  gl_FragColor = vec4( mix( vec3( 1.0 ), pow( solOmbre, vec3( ${ECRAN} ) ), a ), 1.0 ); }`); };
+	{ // un seul texel, lu par les seules taches d'ombre portée de la place : ombre cuite (G) et luminance du sol (R ; sans
+	  // lecture R = 0, où le relevé est nul)
+	  vec2 sk = vSol.z < 0.5 || vSol.z > 3.5 ? texture2D( solCuit, vSol.xy ).rg : vec2( 0.0 );
+	  float a = gl_FragColor.a * ( vSol.z < 0.5 || vSol.z > 3.5 ? 1.0 - sk.g : 1.0 );
+	  float f = 1.0 - sk.r * sk.r * ${TACHE_SOL.k.toFixed(2)};
+	  vec3 om = mix( vOmA, vOmB, clamp( min( f * ${TACHE_SOL.monte.toFixed(1)}, ( ${TACHE_SOL.descend[0].toFixed(2)} - f ) * ${TACHE_SOL.descend[1].toFixed(1)} ), 0.0, 1.0 ) );
+	  gl_FragColor = vec4( mix( vec3( 1.0 ), om, a ), 1.0 ); }`); };
   m.customProgramCacheKey = () => 'taches';
   return m;
 }

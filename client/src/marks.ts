@@ -84,11 +84,15 @@ export function kerbGeometry(): THREE.BufferGeometry {
       bande(0, 0, 0, 0, KERB_H, 1, false); bande(0, KERB_H, 1, TOP, KERB_H, 2, true);
     }
   }
-  // Plaques de fonte (T81 étape 2) : un carré à plat par plaque, 12 mm au-dessus du sol, dans le même maillage et le même
+  // Plaques de fonte (T81 étape 2) : un polygone à plat par plaque, 12 mm au-dessus du sol, dans le même maillage et le même
   // matériau (aK.y ≥ 10 : repère de la plaque, en rayons, décalé de 11). Aucun draw call de plus, et le disque reste net de
   // près : peint dans la texture du sol (11 cm par texel), il faisait sept texels de large et se lisait en tache de fusain.
-  for (const [x, y, r] of plaquesFonte()) for (const [u, w] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
-    pos.push(x + u * r * COLLERETTE, groundAt(x, y) + 0.012, -(y + w * r * COLLERETTE)); nrm.push(0, 1, 0); aK.push(u * COLLERETTE, 11 + w * COLLERETTE); }
+  // (T200, B395) Le polygone serre le joint (`PLAQUE_BORD`) : autour de la plaque c'est le sol lui-même qu'on voit, avec sa
+  // couleur, son grain, ses dalles et ses ombres. Le carré d'avant portait une collerette de 1 à 1,25 m de côté qui n'avait du
+  // sol que la luminance : un aplat gris lavande sur les dalles claires.
+  for (const [x, y, r] of plaquesFonte()) { const h = groundAt(x, y) + 0.012, k = PLAQUE_BORD / Math.cos(Math.PI / PLAQUE_COTES);
+    const coin = (i: number) => { const a = (i + 0.5) * 2 * Math.PI / PLAQUE_COTES, u = Math.cos(a) * k, w = Math.sin(a) * k; pos.push(x + u * r, h, -(y + w * r)); nrm.push(0, 1, 0); aK.push(u, 11 + w); };
+    for (let i = 1; i < PLAQUE_COTES - 1; i++) { coin(0); coin(i); coin(i + 1); } }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(aK, 2));
   return g;
@@ -114,12 +118,12 @@ float kH( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }`)
 	vec2 solK = texture2D( solCarte, vK.zw ).rg;
 	solReste = solCuit = 1.0 - solK.g;
 	if ( vK.y > 9.0 ) {
-	  // Plaque de fonte (étape 2) : disque gris moyen à bossages carrés, cadre plus clair poli par les roues, joint fin, collerette
-	  // de béton du ton du sol autour (sa luminance, lue dans la carte) ; bords filtrés à la taille du pixel, motif effacé au loin
+	  // Plaque de fonte (étape 2) : disque gris moyen à bossages carrés, cadre plus clair poli par les roues, joint fin ; au-delà,
+	  // le liseré que le maillage laisse dépasser (T200 : 2 cm au plus) prend la luminance du sol lue dans la carte ; bords filtrés à la taille du pixel, motif effacé au loin
 	  vec2 q = vec2( vK.x, vK.y - 11.0 ); float d = length( q ), w = max( fwidth( d ), 1e-4 );
 	  vec2 c = abs( fract( q * 4.5 + 0.5 ) - 0.5 );
 	  float bos = ( 1.0 - smoothstep( 0.24, 0.34, max( c.x, c.y ) ) ) * clamp( 1.3 - w * 9.0, 0.0, 1.0 ) * step( 0.2, d ) * step( d, 0.76 ) + ( 1.0 - smoothstep( 0.1, 0.14, d ) );
-	  float dedans = clamp( ( 0.86 - d ) / w + 0.5, 0.0, 1.0 ), cadre = clamp( ( 1.0 - d ) / w + 0.5, 0.0, 1.0 ), joint = clamp( ( 1.06 - d ) / w + 0.5, 0.0, 1.0 ) * min( 1.0, 0.06 / w );
+	  float dedans = clamp( ( 0.86 - d ) / w + 0.5, 0.0, 1.0 ), cadre = clamp( ( 1.0 - d ) / w + 0.5, 0.0, 1.0 ), joint = clamp( ( ${PLAQUE_JOINT.toFixed(3)} - d ) / w + 0.5, 0.0, 1.0 ) * min( 1.0, 0.06 / w );
 	  vec3 col = mix( vec3( pow( solK.r, 2.2 ) ) * vec3( 0.84, 0.79, 0.70 ), vec3( 0.07 ), joint * ( 1.0 - cadre ) );
 	  col = mix( col, vec3( 0.31, 0.30, 0.29 ), cadre );
 	  diffuseColor.rgb = mix( col, vec3( 0.176, 0.172, 0.166 ) * ( 1.0 + 0.55 * bos ), dedans );
@@ -170,8 +174,11 @@ export function plaquesFonte(): readonly [number, number, number][] {
   for (let i = 0; i < 40; i++) pose((r() * 2 - 1) * (WORLD.halfW - 2), (r() * 2 - 1) * (WORLD.halfH - 2), 0.36);
   return plaquesListe = out;
 }
-/** Demi-côté de la collerette carrée d'une plaque, en rayons de la plaque. */
-const COLLERETTE = 1.42;
+/** (T200, B395) Bord du maillage d'une plaque, en rayons de la plaque : le rayon inscrit d'un polygone de `PLAQUE_COTES` côtés.
+ *  Le joint sombre finit à `PLAQUE_JOINT` rayons ; ce qui dépasse (1,5 % du rayon au milieu d'un côté, 5 % dans un angle : 6 mm à
+ *  2 cm) laisse au filtre du joint son demi-pixel de près. De loin le filtre est coupé par le bord, que l'anticrénelage du
+ *  canevas adoucit comme celui des bordures. */
+export const PLAQUE_JOINT = 1.06, PLAQUE_BORD = 1.075, PLAQUE_COTES = 12;
 // Repère propre d'un passage : axe de marche u (grand côté du plus petit rectangle englobant), largeur v.
 export function frame(p: Poly) {
   let best = { a: 0, u0: 0, u1: 0, v0: 0, v1: 0, area: 1e18 };
