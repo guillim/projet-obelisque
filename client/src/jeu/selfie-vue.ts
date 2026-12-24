@@ -63,6 +63,8 @@ export function creerVueSelfie(lieu: Lieu) {
         for (let k = VUE_DE_JEU; bon && k < 1; k += PAS) { place(k, cam, sens); bon = lieu.libre(p.x, p.y, p.z); }
         place(1, cam, sens);
         if (bon && lieu.libre(p.x, p.y, p.z) && lieu.voit(p.x, p.y, x, y)) { d = sens; cible = a; u0 = 0; return true; }
+        // après un saut, le court chemin seulement : par le long, la caméra filerait deux fois plus vite
+        if (sens !== court) continue;
         const k = depuis(cam, sens);
         if (k < k0) { k0 = k; d = sens; cible = a; u0 = durci(Math.min(1, k)); }
       }
