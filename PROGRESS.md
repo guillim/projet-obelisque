@@ -4156,6 +4156,40 @@ Mesures sur la machine à 4 cœurs, rien d'autre en marche sauf mention.
 - **Les essais échouent toujours** : 13 pannes mises une à une dans `server/` et `net.ts` (origine, hello, muet, débit, jeton, cadence, quota, hello répété, réveil, tirage du rappel, abandon, silence, refus), chacune fait échouer `lien` ou `lien-page` ; drones à mi-hauteur et boucle déplacée font échouer `drones` et `festival`.
 - Rien n'est retiré ; aucun essai redondant repéré. Aucun test de rendu lancé. Suite possible : B386.
 
+## T173 — Gestes et sons, lot 1 du backlog (24 déc. 2026)
+
+- **B292** : `porteeCoup` (`guet.ts`) : plein jusqu'à 2 m, muet à 25 m ; `deLoin` / `sonDe` (`jeu/coups.ts`). Ce qui me concerne ne change pas.
+- **B293** : `voirFoule` montre les marcheurs de la foule (boucle 5, moins de 12 m) au guet ; mêmes deux places pour les autres, aucun nœud audio de plus.
+- **B298** : `pushFromProps` reçoit le départ du dernier pas ; 5 essais, tous en échec sur l'ancien code.
+- **B322** : `jeu/selfie-vue.ts` (sans rendu) et `jeu/selfie.ts`. Séquence regardée à 844 × 390 sur puce graphique : visage de face, obélisque derrière (dos à lui au départ), retour après interruption par la marche. Planche : `planches/T173/selfie-sequence.jpg` (scratchpad de la session). Le retour sur un coup n'est essayé qu'en vitest.
+- **B313** : `preneur`, `makeMorsures`, `crepeCachee` ; vérifié image par image à 60 et 120 Hz (`crepe-tenue.test.ts`), non regardé à l'écran.
+- **B327** : `dansLeDos` (60° autour du cap) : la cible ne se retourne plus ; un essai de `sim.test.ts` part désormais de côté. Les empreintes de `comportements.test.ts` n'ont pas changé.
+- Page : 3 123 632 o contre 3 119 478 o pour `origin/main` (+4 154 o). Aucun appel de dessin ajouté (crêpes dans le maillage existant).
+Seconde passe (retours de relecture), un commit par point :
+
+- Selfie au volant : `cameraSelfie` n'est appelée qu'à pied, la vue restait figée et rejouait à la sortie (2 m devant le visage, retour en 14 images) ; `oublierSelfie` à chaque image au volant. Le ballon, le passage et la prise au sol passent par la branche à pied, donc par la coupure. `selfie-colle.test.ts` joue `jeu/selfie.ts` pour de vrai (11 coupures).
+- Dos à un monument : saut au premier point d'où tout est libre, court chemin, saut au retour. Sonde (844 × 390, dos à l'obélisque à 8 m) : un saut de 5,5 m à l'aller et au retour, 0,60 m au plus par image à 60 Hz entre les deux ; le premier essai tournait par le long chemin (0,76 m), corrigé.
+- Crêpe : passage de 0,5 s et client qui attend autant ; sans l'attente il partait dos tourné et la crêpe le suivait en l'air. Empreintes refaites : graine 0 à partir de 30 s, graine 2 de 50 s, graine 1 inchangée.
+- Riposte : `viser` dans `jeu/coups.ts`, 3,5 m au plus pour se retourner.
+- `voirFoule` sans son filtre de 12 m (`guet.voir` coupe déjà) ; `deLoin` rendu à 1 fait maintenant échouer 2 essais.
+- Regardés : planches `selfie-dos-obelisque-8m.jpg` et `crepe-remise.jpg`. Non regardés : cube de la nuit, riposte, selfie après une voiture (vitest seulement). Aucun test de rendu lancé.
+- Page après la seconde passe : 3 124 564 o (sur 3 123 632 o à la première).
+
+## T172 — Place, lot 1 du backlog (24 déc. 2026)
+
+Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites sur six, une validation chacune (B282 et B296 ensemble) ; B245 non faite.
+
+- **B307, bronze des figures.** `sculpture.ts` : classe de matière `PATINE` (0,24) dans l'alpha des couleurs de sommet, que `vcMetal` lit déjà (métal 0,24, rugosité 0,68) ; `patine()` mélange jusqu'à 72 % de vert-de-gris (`0x7fa690`) sur les sommets tournés vers le ciel et dégagés (occlusion du champ), bronze `0x54563c` ailleurs. Tritons, néréides (deux niveaux) et allégories sous la vasque. Nuanceur inchangé. Appels et triangles égaux sur quatre vues de la fontaine nord (100 / 204 200 à la caméra de jeu, 107 / 249 032 de nuit ; puce du Mac, 844 × 390 à 2).
+- **B306, mâts et paquets.** `decor/sol-texture.ts` : les cinq mâts entrent dans la liste des fûts (`FUT_MAT`, 8,2 m) ; les deux paquets sont un remplissage chacun à 0,5 (`ombreVolume`, enveloppe convexe). Vu : traits d'ombre de 14 m sur les pavés à l'ouest ; l'ombre des paquets tombe derrière la clôture, invisible depuis la place.
+- **B363, voitures garées.** `ombresGarees()` peint deux volumes par voiture (caisse, pavillon ; `GAREE_OMBRE` par modèle) dans le calque d'ombre du sol, avant la copie lue par les personnes ; `cars.ts` ne pose plus la tache étirée pour les indices à partir de `stillFrom`. 9 voitures garées sur 10 portent une partie de leur ombre sur une dalle surélevée (compté sur une grille de 25 cm le long de l'ombre). Vu de dessus : l'ombre franchit la bordure.
+- **B282, B296, ville lointaine.** `lointain.ts` : `CLAIR` 0,76 / 0,72 / 0,63, `RIVE` 0,76 / 0,725 / 0,65, gravier `0xd3c8ac` ; `lumiereCuite` : soleil × 3,1 / 2,7, ciel et rebond × `OMBRE_JOUR` / `OMBRE_T36` ; sols sur `SOL_UV`, teinte de nuit `SOL_LOIN` (0,4 / 0,58 / 1,25) dans le nuanceur de sommets, `lointainNuit` appelée par `basculerNuit` (deux lignes changées dans `decor/nuit.ts`).
+- **Page** : 3 119 478 → 3 121 160 octets (+1 682), constructions de la base et de la branche.
+- **Essais vitest** : `t172.test.ts` (13), `sol-ombres.test.ts` (+6). L'échec sur l'ancienne base n'a pas été rejoué.
+- **Dernière passe (revue)** : quatre essais ajoutés (sols lointains sur `SOL_UV`, ligne `uSolNuit`, `basculerNuit`, pas de tache étirée sous une voiture garée) et un cinquième (cap de chaque ombre garée contre `PARKED`). Cinq mutations d'une ligne, chacune vue en rouge puis rétablie : `sol()` sur `BLANC`, ligne `uSolNuit` retirée, `lointainNuit(n)` non appelé, `&& i < stillFrom` retiré, ombres tournées de 90°. Docs « Checks » à jour ; commentaire de `lumiereCuite` remis à sa place.
+- **Planches** (hors dépôt, caméra de jeu, jour et nuit, avant / après) : `planches/T172/b307-fontaine-avant-apres.jpg`, `b306-mats-piles-avant-apres.jpg`, `b363-voitures-garees-avant-apres.jpg`, `b282-lointain-jour-avant-apres.jpg`, `b282-b296-lointain-nuit-avant-apres.jpg`.
+- **Non vérifié** : temps d'image ; tout essai de rendu (`ressemblance`, `lointain`, `t84`, `t81`, `contact`, `nuit`, `regression` lisent des couleurs ou des ombres que ce lot déplace) ; durée de la cuisson du sol ; un iPhone.
+- **Reste, B245** : l'abri de bus de (-27, 119) laisse 0,79 m devant la balustrade nord. Déplacer ou élargir un solide de `STATICS` change les traces enregistrées des piétons (`comportements.test.ts`, `grimpe.test.ts`) : à faire à part, avec leur réenregistrement.
+
 ## T175 — Branche d'intégration supprimée (24 déc. 2026, clôt B272)
 
 - `origin/claude/great-faraday-lhth7x` remplacée par `origin/main` : `docs.mjs`, `check.mjs` (`--impact`), `regression.mjs`, `docs/domaines/`, les agents. `checker-merger` passe par une pull request (CLAUDE.md §9).
@@ -4173,3 +4207,14 @@ Mesures sur la machine à 4 cœurs, rien d'autre en marche sauf mention.
 - **Vu rouge** : délai à 0,01 s et présence des lunettes d'avant : 2 essais de `accessoires.test.ts` échouent. Non vu rouge : l'essai du tympan (échoue par construction sur × 1) et le compte de 16.
 - **Non fait** : aucun test de rendu (`lointain.mjs` et sa limite de 14 000 triangles, `t84`, `regression`, `calin`) ; rien sur iPhone ; la verdure et le blouson n'ont pas été regardés en mouvement, le câlin sur 13 images seulement.
 - Planches (hors dépôt, fin de session) : `planches/T164/`.
+## T162 — instantanés compacts (24 déc. 2026)
+
+- Le relais de Render retire `permessage-deflate` : le serveur en ligne envoyait les octets non compressés de T156. Presque tout le volume est l'instantané `s` (15 par seconde : circulation, voitures, joueurs).
+- Choix : trame binaire en écarts (`shared/instantane.ts`), sans bibliothèque ni décompresseur, plutôt que deflate fait par le serveur et décodé par la page. Détail et mesures : `docs/domaines/reseau.md`.
+- Octets/s par joueur, fil TCP sans TLS, `server/bots.mjs`, 20 s, JSON → compact : 1 : 6282 → 515 ; 2 : 6831 → 629 ; 4 : 7930 → 851 ; 12 : 12464 → 1733 ; 24 : 12551 → 1720. Processeur 0,9/1,6/3,4/3,7 % → 1,3/1,6/3,3/4,3 % d'un cœur (1/4/12/24) ; mémoire 68-74 Mo. Page : 3 119 477 → 3 120 849 octets (gzip +468).
+- Essais : `instantane.test.mjs` (neuf) et un essai de plus dans `lien-page.test.mjs`. Non vérifié : service en ligne (non touché), iPhone.
+- `multi` (une passe, 24 déc., sur eeca4d5) : 91 « OK », une erreur de page venue de l'essai lui-même (son relais de la page publique passait les trames binaires en texte), corrigée dans `multi.mjs` ; ce bloc seul revérifié dans Chrome (30 trames binaires, aucune erreur). `multi` entier non relancé après ce correctif.
+
+### T162, fusion avec main
+
+- `--fast` vert (1002/1002). `multi` complet, deux passes sur af61fa0 : 90 sur 91, puis 91 sur 91. L'échec de la première (« deux joueurs courent l'un vers l'autre », Alice↔Chloé) : le câlin n'est jamais parti, les deux joueurs se sont croisés avant l'appui du test ; contrôle déjà noté instable sous la charge, sur des versions plus anciennes aussi.

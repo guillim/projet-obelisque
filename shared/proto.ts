@@ -1,7 +1,7 @@
-// Protocole réseau (JSON). Chaque client fait autorité sur son propre joueur ; le serveur relaie et vérifie le bon sens.
+// Protocole réseau (JSON ; l'instantané aussi en binaire, shared/instantane.ts). Chaque client fait autorité sur son propre joueur ; le serveur relaie et vérifie le bon sens.
 //
 // Client → serveur
-//   { t:'hello', v, name, color }   v : PROTO ; premier message, sans lui le serveur ferme au bout de 10 s
+//   { t:'hello', v, name, color, c? }   v : PROTO ; c 1 : la page lit les instantanés binaires (T162) ; premier message, sans lui le serveur ferme au bout de 10 s
 //   { t:'st', m, x, y, h, steer, vx?, vy?, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; vx, vy : vitesse de ma voiture (m/s), qui dose les chocs chez les autres ; cs : voitures libres que je viens de pousser
 //   { t:'claim', i, re? }  { t:'claimAi', k }   prendre la voiture automatique k, arrêtée à portée (T21)  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }
 //   { t:'punch', to, c }   coup de poing (to : joueur visé, -1 dans le vide ; c : variante du geste, shared/coups.ts : 0 direct, 1 bras arrière, 2 crochet, 3 uppercut, 4 au corps, 5 vers une personne au sol)

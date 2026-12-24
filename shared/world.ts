@@ -613,6 +613,15 @@ export function propNearest(q: Prop, x: number, y: number, out: { x: number; y: 
   const ux = det.cos(q.h), uy = det.sin(q.h), t = Math.max(-q.l, Math.min(q.l, (x - q.x) * ux + (y - q.y) * uy));
   out.x = q.x + ux * t; out.y = q.y + uy * t;
 }
+function sortDuCentre(q: Prop, s: { x: number; y: number; vx?: number; vy?: number; h?: number }, rr: number, venu?: { x0: number; y0: number }): void {
+  let dx = venu ? venu.x0 - near.x : 0, dy = venu ? venu.y0 - near.y : 0;
+  if (det.hypot(dx, dy) <= 0.01) { dx = -(s.vx ?? 0); dy = -(s.vy ?? 0); }
+  if (det.hypot(dx, dy) <= 0.01) { dx = -det.cos(s.h ?? 0); dy = -det.sin(s.h ?? 0); }
+  // obstacle allongé : on en sort par le travers, jamais le long de son axe
+  if (q.l > 0) { const ux = det.cos(q.h), uy = det.sin(q.h), k = dx * -uy + dy * ux < 0 ? -1 : 1; dx = -uy * k; dy = ux * k; }
+  const d = det.hypot(dx, dy);
+  s.x = near.x + dx / d * rr; s.y = near.y + dy / d * rr;
+}
 export const KNOCK_SPEED = 5;
 // Points espacés de `step` le long d'un contour fermé, décalés de `inset` vers l'intérieur ; départ au sommet `start`,
 // parcours dans le sens inverse des aiguilles d'une montre.
@@ -715,7 +724,9 @@ const near = { x: 0, y: 0 };
 const PROP_CELL = 4, propGrids = new WeakMap<Prop[], Map<number, number[]>>();
 const cellKey = (cx: number, cy: number) => (cx + 512) * 1024 + (cy + 512);
 // Si s porte une vitesse (vx, vy), sa composante vers le mobilier est annulée : un corps qui glisse (titube, tombe, se fend) s'arrête contre lui au lieu de forcer.
-export function pushFromProps(props: Prop[], s: { x: number; y: number; vx?: number; vy?: number }, rad: number): void {
+// Un corps au centre d'un obstacle (à 1 cm près) n'a plus de côté : il sort vers `venu` (départ de son dernier pas, actor.ts),
+// sinon à rebours de sa vitesse, sinon dans son dos (B298).
+export function pushFromProps(props: Prop[], s: { x: number; y: number; vx?: number; vy?: number; h?: number }, rad: number, venu?: { x0: number; y0: number }): void {
   let g = propGrids.get(props);
   if (!g) {
     g = new Map(); propGrids.set(props, g);
@@ -731,7 +742,7 @@ export function pushFromProps(props: Prop[], s: { x: number; y: number; vx?: num
       if (d < rr && d > 0.01) {
         s.x += dx * (rr - d) / d; s.y += dy * (rr - d) / d;
         if (s.vx !== undefined && s.vy !== undefined) { const vn = (s.vx * dx + s.vy * dy) / d; if (vn < 0) { s.vx -= vn * dx / d; s.vy -= vn * dy / d; } }
-      }
+      } else if (d <= 0.01) sortDuCentre(q, s, rr, venu);
     }
   }
 }
