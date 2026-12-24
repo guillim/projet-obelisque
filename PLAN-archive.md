@@ -137,6 +137,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 - T34 — No stutter in the first seconds: warm-up of every program, texture and buffer, pixel ratio calibrated behind the start screen, shadow cut without relink (done, merged 19 Dec, full check 33/33)
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
+- 24 Dec — builder-visual — T172 handed to review on `t172-place`: B307, B306, B363, B282, B296 done with `--fast` only (no rendering test, no frame time); B245 left in the backlog.
 - 24 Dec — orchestrator — owner: PR #18 into `main` (T170), then the backlog in lots (T171 to T173 started). T120, T121, T130, T132 (PRs #41, #26, #40, #39) archived, finished backlog rows brought back by union merges removed.
 - 24 Dec — merger — T147 (`t147-escalade-finitions`, second review ready) merged into `main` by a real merge commit on top of `origin/main` 506c44fa, with `--fast` only; two doc corrections on the way (page 3 082 128 bytes, +3 902; dry-run cost in `docs/domaines/jeu.md`); B246 and B250 closed, B364 and B365 kept in the backlog.
 - 24 Dec — merger — T145 (reviewed at a55aac36, ready; findings fixed, probes rerun at 7a0d84a4) merged into `main` as 49d151b8 with `--fast` only; B319 and B325 closed, B360 kept in the backlog.
@@ -339,6 +340,11 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B307 (T172, 24 déc.) : (done in T172: matte patinated bronze class in the vertex colours) Fountain figures are black silhouettes: `vcMetal` draws their dark bronze as metal (reflectance 0.05–0.08). Give them a matte patinated bronze or a lighter verdigris, judged with `ressemblance`
+- B306 (T172, 24 déc.) : (done in T172: masts through the lamp-shaft bake, stacks as one half-coverage fill) T123's LED masts and barrier stacks cast no baked shadow (default contact halo only): add tags `mat` and `pile` to the baked casters of `sol-texture.ts`; the floodlights are dark at night
+- B363 (T172, 24 déc.) : (done in T172: baked into the ground shadow layer, no stretched blob for parked cars) After T146: a parked car's blob shadow is drawn 3 cm above the road, so the part that falls over a raised pavement is hidden under the slab (51 of 458 rays that met such a shadow).
+- B282 (T172, 24 déc.) : (done in T172: pale grey far stone, far bake at T91 light levels) After T111: the far temple, the far monuments and the far-bank palace keep sandy or beige tints (`CLAIR`, `RIVE` in `lointain.ts`), and the far city's baked light is still at T36's levels (sun 2.7, old shadow share) while the square is at T91's.
+- B296 (T172, 24 déc.) : (done in T172: night tint per vertex on the far grounds) At night the far gardens' ground (`lointain.ts`) keeps its warm day colour, halved, beside the blue tree masses (T118)
 - B166 (T120, 23 déc.) : (done in T120) Crowd bodies (T78): trousers a third darker than as a full person; h3's T-shirt stays dark under a tinted jacket
 - B196 (T120, 23 déc.) : (done in T120) Crowd walkers (ambient 200): all share one step length whatever the body, seen on pack bodies near the camera (T83)
 - B197 (T120, 23 déc.) : (done in T120) A crowd person who gets a full body near the camera restarts their stance from the beginning (T83)
