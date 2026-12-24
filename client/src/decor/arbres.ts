@@ -35,7 +35,8 @@ export function arbres(d: Decor): void {
   // bois (116 triangles), cœur bosselé et touffes (139), cartes de feuilles à alpha testé (80) ; loin : bois (20), cœur et touffes
   // opaques (55). Réaffectés quand le joueur s'est déplacé de plus de 4 m, avec 2 m de marge de part et d'autre du seuil (un arbre
   // ne change pas de niveau à chaque pas). Les cartes sont dessinées après tout l'opaque (`renderOrder`) : ce que les cœurs, les
-  // façades ou les gens cachent est rejeté par le test de profondeur avant le shader. Cinq draw calls.
+  // façades ou les gens cachent est rejeté par le test de profondeur avant le shader. Sept maillages d'arbres depuis T212 : ces
+  // cinq-ci, puis les images des arbres et leurs écrans opaques (`arbres-loin.ts`) ; celui des cœurs lointains est presque toujours vide au sol.
   { const q = (t: typeof TREES[number]) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.rot);
     const trees = TREES.map(t => new THREE.Matrix4().compose(new THREE.Vector3(t.x, 0, -t.y), q(t), new THREE.Vector3(t.sx, t.sc, t.sz)));
     const feuil = TREES.map(t => new THREE.Matrix4().compose(new THREE.Vector3(t.x, piedFeuillage(t.sc), -t.y), q(t), new THREE.Vector3(t.sx, t.sc, t.sz)));
