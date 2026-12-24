@@ -416,4 +416,27 @@ describe('gestes tirés au hasard', () => {
       if (!voiture) expect(p.st.x - x0).toBeGreaterThan(1); else expect(p.st.x - x0).toBeLessThan(cap ? 1.6 : 0.9);
     }
   });
+  it('la personne lâchée est debout ailleurs : plus rien au sol, personne n’est chassé de la place vide ; tant qu’elle y est couchée, si', () => {
+    for (const tilt of [0, 1.5]) {
+      duos.length = 0; pose(peds[0], 40, 30, 0); pose(peds[1], 41, 30, 0, Math.PI); Object.assign(peds[0], { duo: 0, tcd: 0, down: 0, tilt: 0, lock: 0 }); Object.assign(peds[1], { duo: 0, safe: 0, down: 0, tilt: 0 });
+      expect(npcDuo(0, 1)).toBe(true); const d = duos[0]; setNowMs(horloge += 3700); d.freed = true; Object.assign(peds[1], { duo: 0, tilt });
+      const x = d.ox + 0.7 * d.c + 0.1, y = d.oy + 0.7 * d.s + 0.1; pose(peds[1], tilt ? x : 45, 30, 0); pose(peds[2], x, y, 0); stepDuos();
+      expect(duos.length).toBe(1); const e = det.hypot(peds[2].st.x - x, peds[2].st.y - y); if (tilt) expect(e).toBeGreaterThan(0.04); else expect(e).toBe(0);
+    }
+  });
+  it('B495 : lâché d’une prise au sol, il se relève où il est couché : seul, contre une voiture, un mur, quelqu’un', () => {
+    for (const parMoi of [true, false]) for (const [quoi, x, y] of [['seul', 40, 0], ['voiture', 40, 0], ['mur', STAGE.x + STAGE.hw + 1.1, STAGE.y], ['personne', 40, 0]] as const) for (const cap of [0.35, 2.1, -1.2]) {
+      [me, ...peds].forEach(p => Object.assign(p, { down: 0, tilt: 0, stag: 0, lock: 0, duo: 0, tk: 0, safe: 0, tcd: 0 })); duos.length = 0;
+      const [a, c] = parMoi ? [me, peds[0]] : [peds[0], me], k = Math.cos(cap), l = Math.sin(cap);
+      voitures[0] = makeCar(quoi === 'voiture' ? 40 + 3.6 * k : -60, 3.6 * l, cap + 1.57); M.allCarStates[0] = M.cars[0].s = voitures[0];
+      pose(a, x, y, 0, cap); pose(c, x + k, y + l, 0, cap + Math.PI); if (quoi === 'personne') pose(peds[1], x + 1.4 * k - 0.8 * l, y + 1.4 * l + 0.8 * k, 0); else pose(peds[1], -100, 40, 0);
+      reste(0); reste(1); un(); if (quoi === 'mur' && !peutPlaquer() && parMoi) continue;
+      if (parMoi) takedown(); else npcDuo(0, K_ME); if (!duos.length) continue;
+      vus[quoi] = (vus[quoi] ?? 0) + 1; let lx = NaN, ly = 0, loin = 0;
+      // lâché, un rien le déplace d'un centimètre (un voisin, un pas) : la place de la prise ne doit pas le chasser pour autant
+      pas(8, () => { if (c.duo) return; if (lx !== lx) { c.st.x += 0.01; lx = c.st.x; ly = c.st.y; } if (c.tilt > 0 || (c === me && duos.length)) loin = Math.max(loin, det.hypot(c.st.x - lx, c.st.y - ly)); });
+      expect(lx, quoi).not.toBeNaN(); expect(c.tilt).toBe(0); expect(loin, `${quoi} ${parMoi} ${cap}`).toBeLessThan(0.05); expect(saut).toBeLessThan(0.12);
+    }
+    for (const q of ['seul', 'voiture', 'mur', 'personne']) expect(vus[q], q).toBeGreaterThan(1);
+  });
 });
