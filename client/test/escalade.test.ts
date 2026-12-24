@@ -215,5 +215,5 @@ describe('balayage de toute la carte', () => {
     expect([...a.montes].sort()).toEqual(expect.arrayContaining(['balustrade', 'bloc', 'heras', 'rack']));
     for (const tag of ['obelisk', 'fountain', 'chantier', 'tranchee', 'metro', 'pavilion', 'truck']) expect(a.montes.has(tag), tag).toBe(false);
     expect(balaie().trace).toBe(a.trace);
-  }, 60000);
+  });
 });

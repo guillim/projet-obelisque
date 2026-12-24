@@ -26,14 +26,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');  
 process.chdir(root);
 const opt = Object.fromEntries(process.argv.slice(2).map(a => { const m = a.match(/^--([^=]+)(?:=(.*))?$/); return m ? [m[1], m[2] ?? true] : [a, true]; }));
 const list = v => (typeof v === 'string' ? v.split(',').filter(Boolean) : []);
-const logDir = path.join(root, '..', 'qa', '.logs'); fs.mkdirSync(logDir, { recursive: true });
+const logDir = path.join(root, '..', 'qa', '.logs'); fs.mkdirSync(logDir, { recursive: true }); fs.rmSync(path.join(logDir, 'vitest.json'), { force: true });
 
 const node = f => ['node', [`test/${f}.mjs`]];
 // deux fois : personnes de base, puis personnes du paquet (T74), dont le squelette est ajouté après la création des poses
 const deuxCorps = f => ['sh', ['-c', `node test/${f}.mjs && node --import ./test/avec-paquet.mjs test/${f}.mjs`]];
 const STEPS = [
   { name: 'tsc', cmd: ['npx', ['tsc', '--noEmit']], fast: true },
-  { name: 'vitest', cmd: ['npx', ['vitest', 'run']], fast: true },
+  { name: 'vitest', cmd: ['npx', ['vitest', 'run', '--reporter=default', '--reporter=json', '--outputFile.json=../qa/.logs/vitest.json']], fast: true },
   { name: 'build', cmd: ['npx', ['vite', 'build']], fast: true },
   { name: 'server', cmd: ['npm', ['run', 'build', '--prefix', '../server']], rapide: true },
   { name: 'chaud', cmd: ['node', ['test/chaud.mjs', ...(opt.vues ? ['--vues'] : [])]], rapide: true },   // T63 : banc chaud (accueil, préchauffage, hud, budgets)
@@ -242,6 +242,14 @@ else {
   for (const s of rest.filter(s => s.timed)) record(await run(s));
   console.log(`réserve : ${jobs} processus en parallèle`);
 }
+// T223 : la durée des dix fichiers d'essai les plus longs, seule trace de ce qui pèse sur la machine de GitHub
+function lents() {
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(logDir, 'vitest.json'), 'utf8'));
+    const t = j.testResults.map(f => [path.basename(f.name).replace(/\.test\.\w+$/, ''), (f.endTime - f.startTime) / 1000]).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    return `      plus longs (s) : ${t.map(([n, d]) => `${n} ${d.toFixed(1)}`).join(', ')}`;
+  } catch { return '      plus longs : rapport absent'; }
+}
 let failed = 0; const out = [];
 const order = s => STEPS.findIndex(t => t.name === s.step.name);
 for (const s of reused) results.push({ step: s, reused: state.res[s.name] });
@@ -251,6 +259,7 @@ for (const r of results) {
   if (r.reused) { out.push(`ok    ${r.step.name.padEnd(7)} ${fmt(r.reused.ms).padStart(6)}  ${r.reused.info} (passe précédente)`); continue; }
   const a = r.a; if (!a.ok) failed++;
   out.push(`${a.ok ? 'ok   ' : 'FAIL '} ${r.step.name.padEnd(7)} ${fmt(r.ms).padStart(6)}  ${a.info}${r.nolock ? ` (verrou de mesure non obtenu en ${fmt(r.wait)})` : r.wait > 1000 ? ` (verrou attendu ${fmt(r.wait)})` : ''}`);
+  if (r.step.name === 'vitest') out.push(lents());
   if (!a.ok) { out.push(...tail(r.logPath)); out.push(`    journal : ${path.relative(process.cwd(), r.logPath)}`); }
 }
 if (state.avisMulti && !results.some(r => r.step.name === 'multi')) out.push('multi non lancé (T86 : aucun serveur déployé) : npm run check -- --only=multi');

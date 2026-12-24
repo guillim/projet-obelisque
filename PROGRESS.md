@@ -4693,6 +4693,24 @@ La course est dans les essais, pas dans le serveur.
 
 **T212 et T201 réunis (24 déc., à la fusion).** T201 avait monté le seuil d'altitude à 14,2 m : au ballon, les cœurs lointains étaient dessinés rétractés, pour rien. T212 les fait revenir de près, donc ce seuil les aurait fait manquer jusqu'à 67 m. Les deux gains sont gardés : `niveau` (0 sol, 1 ballon, 2 au-dessus) liste au ballon les cœurs jusqu'à 74 m seulement. Mesuré à la caméra du ballon (13,9 m), cinq caps, contre tous les cœurs listés : −19 700 à −20 900 triangles, 0 à 3 pixels différents sur 198 099.
 
+## T223 — la passe rapide ne dépend plus de la vitesse de la machine (24 déc., branche `t223-essais-temps`)
+
+**Assertions de durée de `--fast`, et ce qui les remplace** (mutation qui rend chacune rouge) :
+- `densite` « créées vite » (ms) : lectures du sol, chacune d'une maille neuve (41 522), écarts aux boîtes (1 473), appels de `maths.ts` (3 460). Sans la mémoire du sol : 259 904 lectures. Boîtes élargies : 2 851 écarts.
+- `densite` pas de foule (< 0,5 ms) : 745 places lues et 206 calculs par pas, limites 950 et 260. Sans la grille : 88 483.
+- `paquet-cache` (20 à 250 ms) : minuteries commandées, rien à 29 ms, `null` à 30 ms. Délai doublé : rouge.
+- `relais-prise` (attentes réelles) : horloge du serveur figée et sauts. Casse ignorée, décalée de -0,4 s ou de +0,4 s : rouge.
+- `inflate` et `garde-public` (< 1 s) : durée écrite sans échec ; seul le délai commun arrête un blocage.
+- Restent en temps réel, sans lien avec la puissance : le débit de messages et la mémoire du déluge de `lien`.
+
+**Délais.** Un seul, 180 s (essais et crochets, `vitest.config.ts`) ; les limites plus courtes des fichiers sont retirées, celles de 240 et 600 s restent. Attente d'un événement dans `relais.test.mjs` : 2,5 → 20 s ; requête `/health` de `gestes` : 3 → 20 s. Le « 90 s » de `gestes` sur un Mac chargé n'a pas été reproduit : cause non établie.
+
+**Vu sur GitHub** (run 51601750883) : `lien` rouge, `EADDRINUSE`, le port trouvé libre pris avant l'écoute. `lien-outils.mjs` en essaie un autre (5 fois). Vérifié avec un port occupé : vert avec la reprise, rouge sans.
+
+**Coût.** `sosies` : les graines 0 à 2 avec la règle ne sont simulées qu'une fois (7 200 s de jeu au lieu de 9 000), chiffres imprimés identiques ; sans `sosieFile`, ses deux contrôles sont rouges. `check.mjs` écrit les dix fichiers les plus longs.
+- Mac, avant : 53,3 / 52,6 / 54,8 s (vitest 48,1 / 47,2 / 49,2). Après : 55,3 / 50,9 / 51,7 s (51,5 / 47,1 / 47,2). Pas de gain mesurable. Machine partagée : jusqu'à 1 min 48 quand d'autres sessions testaient, toujours vert.
+- GitHub, vitest : avant 4 min 21 à 4 min 26 (trois runs de `main` ou de PR) et 2 min 40 (run manuel, rouge) ; après 2 min 20 (run 51605770003, vert). D'un run à l'autre la machine varie trop pour conclure à un gain.
+- Deux passes en même temps (deux worktrees) : vertes, 1 min 45 et 2 min 05.
 ## T230 — chevaux, seconde passe (24 déc., branche `t230-chevaux`, builder-visual)
 
 Demande (propriétaire, 22 déc.) : un rendu nettement plus proche de la référence AAA ; les quatre groupes de chevaux de T210 ne se lisaient pas comme des chevaux depuis la place. Remplace B470.

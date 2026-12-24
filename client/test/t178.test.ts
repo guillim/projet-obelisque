@@ -145,7 +145,7 @@ describe('un corps au sol est immobile, même coincé entre deux obstacles, et s
       if (t.tours > 2 || t.bouge > 0 || t.saut > 0.0301 || t.fond > 0.03 || t.p.down + t.p.tilt > 0) mal.push(`${x.toFixed(2)} ${y.toFixed(2)} v ${v.toFixed(1)} vers ${a.toFixed(2)} : ${t.tours} demi-tours, bouge ${t.bouge.toFixed(4)}, saut ${t.saut.toFixed(3)}, fond ${t.fond.toFixed(3)}`);
     }
     expect(mal).toEqual([]);
-  }, 60000);
+  });
   it('posé, il se réveille : coup, poussée, barrière levante qui descend ; témoin : sans rien, au bit près au même endroit', () => {
     const pose = (x: number, y: number) => { const p = makeBody(makeWalker(x, y, 0)); knockPed(p, 0.5, 0); p.down = 60; for (let n = 0; n < 3 / DT; n++) stepPeds([p], [], DT, undefined, props); return p; };
     const pas = (p: Ped, n: number) => { for (; n > 0; n--) stepPeds([p], [], DT, undefined, props); };

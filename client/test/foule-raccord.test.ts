@@ -37,5 +37,5 @@ describe('spectateur en personnage complet : attente, danse et pas sans saut (T1
     // le fondu (0,24 s) d'un bras levé vers le dos, environ 1,2 m : sa pointe reste sous 12 m/s ; le saut d'une image
     // passait 25 m/s (f4aa0112)
     expect(passage).toBeLessThan(12 / hz);
-  }, 120_000);
+  });
 });

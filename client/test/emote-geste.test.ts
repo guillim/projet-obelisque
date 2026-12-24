@@ -64,7 +64,7 @@ beforeAll(async () => {
     b.P.hide(pf % 8);
   }
   if ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.T119_MESURE) for (const k of Object.keys(S).sort()) if (k) console.log(k.padEnd(28), Object.entries(S[k]).map(([n, x]) => `${n} ${(x * 100).toFixed(1)}`).join('  '), 'cm');
-}, 120000);
+});
 
 const cas = (f: (c: string) => void) => { for (const hz of [120, 60]) for (const pf of [0, 4, 7]) f(` ${hz} p${pf}`); };
 

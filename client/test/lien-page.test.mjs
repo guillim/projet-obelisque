@@ -10,11 +10,11 @@ import { banc, jusqua, libre, VraiWS } from './lien-outils.mjs';
 const b0 = banc('lien-page-test'), { serveur, phone } = b0;
 const DeNode = globalThis.WebSocket;
 
-beforeAll(() => b0.construire(), 120_000);
+beforeAll(() => b0.construire());
 afterEach(() => { disconnect(); b0.fermer(); vi.useRealTimers(); vi.restoreAllMocks(); });
 afterAll(() => b0.ranger());
 
-describe('la page (net.ts) contre le serveur', { timeout: 90_000 }, () => {
+describe('la page (net.ts) contre le serveur', () => {
   const delais = { ...DELAIS };
   let avis = [], liaisons = [];
   /** La page publique : ses connexions vers le serveur public sont menées au serveur d'essai, sur un autre port. */

@@ -69,7 +69,7 @@ class Phone {
         this.send({ t: 'st', m: this.m, x, y, h: this.h, steer: 0, tl: 0, z: 0, fy: 0, bh: 0, ...o }); }
     face(q) { this.h = Math.atan2(q.y - this.y, q.x - this.x); this.at(this.x, this.y); }
     mark() { return this.log.length; }
-    async wait(f, ms = 2500, from = 0) {
+    async wait(f, ms = 20_000, from = 0) {
         for (const t0 = Date.now(); Date.now() - t0 < ms; await sleep(10)) {
             const o = this.log.slice(from).find(f);
             if (o)
@@ -102,7 +102,7 @@ beforeAll(async () => {
     B.at(-3, 20);
     C.at(0, 20);
     await B.voit(C);
-}, 30000);
+});
 afterAll(async () => { for (const p of all)
     p.ws?.close(); await stop(); if (saut)
     fs.rmSync(path.dirname(saut), { recursive: true, force: true }); });
@@ -215,7 +215,7 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         await jump(1000);
         await sleep(200);
         expect(await voiture()).toEqual([cx, cy]);
-    }, 25000);
+    });
     it('voiture : Alice monte, Chloé la voit au volant ; Bob ne peut pas la prendre ; libérée ; reprise après une coupure du serveur', async () => {
         const [cx, cy] = CAR_SPAWNS[0];
         A.at(cx + 2, cy);
@@ -258,7 +258,7 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         A.m = 0;
         A.at(-6, 20);
         await sleep(80);
-    }, 15000);
+    });
     it('câlin relayé à tous ; Bob engourdi : le serveur refuse coup et plaquage sur lui, pas de second câlin, léthargie finie après 5 s', async () => {
         C.at(-2.5, 20);
         B.at(-3, 20);
@@ -373,7 +373,7 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         await sleep(50);
         expect(await guard({ i: 7, x: -5, y: 21, h: face })).toBe(false);
         await jump(10000);
-    }, 10000);
+    });
     it('ballon : accordé à Bob près du poteau et vu par tous ; le même demandé par Chloé ensuite est refusé ; qui arrive voit le poteau vide', async () => {
         const [bx, by] = BALLOON_SPOTS[0];
         B.at(bx + 1, by);
@@ -447,7 +447,7 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         const s = await A.wait(o => o.t === 's' && o.a[k] === -1 && o.c[got.i][3] === C.id, 1500, A.mark());
         expect(Math.floor(s.c[got.i][4] / 1000)).toBe(k);
         await jump('fige');
-    }, 15000);
+    });
     // T67 : les chocs de voitures. Le serveur compte les dégâts et relaie chaque choc aux autres ; l'annonceur a déjà compté le sien
     // sur son téléphone, donc tout refus lui rend les dégâts tenus ici.
     it('chocs de voitures : carambolage relayé en entier, même paire 1,1 s plus tard, annonce juste après l\'éjection, refus qui rend les dégâts, cadence bornée, vitesse portée par les instantanés', async () => {
@@ -488,6 +488,6 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         await jump(ST_FRAIS_MS); r = await A.voit(B); expect([r[1], r.length]).toEqual([1, 11]);
         B.at(B.x, B.y, { vx: 7, vy: 0 }); r = await A.voit(B); expect(r.slice(11)).toEqual([7, 0]);
         B.send({ t: 'release', x: B.x, y: B.y, h: 0 }); B.m = 0; B.at(B.x, B.y, { vx: 9, vy: 9 }); r = await A.voit(B); expect(r.length).toBe(11);
-    }, 15000);
+    });
 });
 const GUARD_LATE = 8500;
