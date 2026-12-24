@@ -6,6 +6,7 @@ import { hypot } from '@shared/maths';
 import { FOULE_REDUITE } from '../finesse';
 import { ai, AI_N, boomFx, cars, carSrc, crowdShown, debris, DT, fleet, fleetColors, fleetModels, meBody, parked, PED_N, peds, pedSt, shown, TOUCH_MS, walker } from './monde';
 import { aloft, BAL_REACH_Z } from '@shared/balloon';
+import { MEME_H } from '@shared/punch';
 import { APLAT_XY, batte, BRAISE, bride, casseDe, heurte, MOBILIER, OBST_CD, ROULE, rouePerdue, union, visible, VOITURE } from '@shared/dommages';
 import { BOOM_CAR_V, BOOM_HOLD, BOOM_HS_V, blastAt, BOOM_CD, boomDoublon, boomLibre, boomPair, CHOC, CHOC_HOLD, type Contact, contact, type Cote, cote, type Degats, EPAVE, estHS, gravite, HS_S, IMPACTS_HS, lacet, SECOUSSE_S, type Secousse, secousse, stepVrille, suitDegats, TONNEAU } from '@shared/explosion';
 import { CAR_OFF, ecartV, enHauteur, rayonV, type CarConfig, type CarState, DEFAULT_CAR, makeCar } from '@shared/car';
@@ -25,33 +26,35 @@ import { CAR_MODELS } from '../cars';
 interface Touchee { t0: number; v: number; lx: number; ly: number; genre: number; alea: number; pose: Secousse; de: Secousse | null; fum: number }   // de : pose quittée, si elle bougeait encore ; fum : prochaine bouffée du moteur (ms)
 // Débris (T117) : ils s'arrêtent aussi devant les voitures à l'arrêt (les garées sont déjà du décor) et les personnes debout.
 const R_PERSONNE = 0.36, V_ARRET = 2;                            // m, m/s
+function arretee(ajoute: (x: number, y: number, r: number) => void, s: CarState): void {
+  if (hypot(s.vx, s.vy) > V_ARRET) return;
+  const c = Math.cos(s.h), n = Math.sin(s.h), r = rayonV(s), e = ecartV(s);
+  ajoute(s.x + c * e, s.y + n * e, r); ajoute(s.x, s.y, r); ajoute(s.x - c * e, s.y - n * e, r);
+}
 debris.obstacles(ajoute => {
-  const voiture = (s: CarState) => {
-    if (hypot(s.vx, s.vy) > V_ARRET) return;
-    const c = Math.cos(s.h), n = Math.sin(s.h), r = rayonV(s), e = ecartV(s);
-    ajoute(s.x + c * e, s.y + n * e, r); ajoute(s.x, s.y, r); ajoute(s.x - c * e, s.y - n * e, r);
-  };
-  for (const c of cars) if (!c.remote || hypot(c.rvx, c.rvy) <= V_ARRET) voiture(c.s);
-  for (const a of ai) if (a.gone <= 0) voiture(a.st);
+  for (const c of cars) if (!c.remote || hypot(c.rvx, c.rvy) <= V_ARRET) arretee(ajoute, c.s);
+  for (const a of ai) if (a.gone <= 0) arretee(ajoute, a.st);
   for (let i = 0; i < PED_N; i++) if (shown(i) && peds[i].down === 0 && !aloft(peds[i].fly)) ajoute(pedSt[i].x, pedSt[i].y, R_PERSONNE);
   if (mode === 'foot' && meBody.down === 0 && !aloft(meBody.fly)) ajoute(walker.x, walker.y, R_PERSONNE);
   for (const r of remotes) if (r.m === 0 && r.tilt <= 0.3 && r.fy <= BAL_REACH_Z) ajoute(r.x, r.y, R_PERSONNE);
 });
 // Débris posés (B141) : ce qui marche ou roule dessus les écarte. Moi, les voitures, les autres joueurs, les promeneurs : tous pareil.
 const BOUGE_V = 0.4, R_PIED = 0.45;                              // m/s : immobile, on ne pousse rien ; m
-function pousseVoiture(s: CarState, vx: number, vy: number): void {
-  if (!enHauteur(s) && vx * vx + vy * vy > BOUGE_V * BOUGE_V) debris.pousse(s.x, s.y, s.h, ecartV(s), rayonV(s), vx, vy, nowMs);
+// lacet (rad/s) : une voiture qui pivote sur place balaie avec ses bouts
+function pousseVoiture(s: CarState, vx: number, vy: number, lacet: number): void {
+  if (!enHauteur(s) && vx * vx + vy * vy + (lacet * ecartV(s)) ** 2 > BOUGE_V * BOUGE_V) debris.pousse(s.x, s.y, s.h, ecartV(s), rayonV(s), vx, vy, nowMs);
 }
-function poussePied(x: number, y: number, vx: number, vy: number): void {
-  if (vx * vx + vy * vy > BOUGE_V * BOUGE_V) debris.pousse(x, y, 0, 0, R_PIED, vx, vy, nowMs);
+// alt : ses pieds ; debout sur la scène, un bloc ou un toit, il ne touche pas ce qui est au sol
+function poussePied(x: number, y: number, vx: number, vy: number, alt: number): void {
+  if (alt <= MEME_H && vx * vx + vy * vy > BOUGE_V * BOUGE_V) debris.pousse(x, y, 0, 0, R_PIED, vx, vy, nowMs);
 }
 function ecarterDebris(): void {
   if (!debris.nouveauPas(nowMs)) return;
-  if (mode === 'foot' && !aloft(meBody.fly)) poussePied(walker.x, walker.y, walker.vx, walker.vy);
-  for (let i = 0; i < cars.length; i++) { const c = cars[i]; pousseVoiture(c.s, c.remote ? c.rvx : c.s.vx, c.remote ? c.rvy : c.s.vy); }
-  for (let i = 0; i < AI_N; i++) if (ai[i].gone <= 0) pousseVoiture(ai[i].st, ai[i].st.vx, ai[i].st.vy);
-  for (let i = 0; i < remotes.length; i++) { const r = remotes[i]; if (r.m === 0 && r.fy <= BAL_REACH_Z) poussePied(r.x, r.y, r.vx ?? 0, r.vy ?? 0); }
-  for (let i = 0; i < PED_N; i++) if (shown(i) && !aloft(peds[i].fly)) poussePied(pedSt[i].x, pedSt[i].y, pedSt[i].vx, pedSt[i].vy);
+  if (mode === 'foot') poussePied(walker.x, walker.y, walker.vx, walker.vy, meBody.fly.alt);
+  for (let i = 0; i < cars.length; i++) { const c = cars[i]; pousseVoiture(c.s, c.remote ? c.rvx : c.s.vx, c.remote ? c.rvy : c.s.vy, c.yawRate); }
+  for (let i = 0; i < AI_N; i++) if (ai[i].gone <= 0) pousseVoiture(ai[i].st, ai[i].st.vx, ai[i].st.vy, 0);
+  for (let i = 0; i < remotes.length; i++) { const r = remotes[i]; if (r.m === 0) poussePied(r.x, r.y, r.vx ?? 0, r.vy ?? 0, r.fy); }
+  for (let i = 0; i < PED_N; i++) if (shown(i)) poussePied(pedSt[i].x, pedSt[i].y, pedSt[i].vx, pedSt[i].vy, peds[i].fly.alt);
 }
 const FUME_DE = 0.3, FUME_A = 1.3, FUME_PAS = 85;                // s, s, ms : après un choc moyen, le moteur fume de 0,3 à 1,3 s, une bouffée toutes les 85 ms
 const REPRISE = 0.25;                                         // s : fondu de la pose quittée quand un nouveau choc arrive en plein mouvement

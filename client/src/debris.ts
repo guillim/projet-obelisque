@@ -248,7 +248,7 @@ void main() {
   mE.name = 'debris-eclats'; mG.name = 'debris-pieces';
   for (const m of [mE, mG]) { m.frustumCulled = false; m.visible = false; scene.add(m); }
 
-  const lots = [{ ...E, n: N_ECLATS, garde: GARDE_E, pn: 0, fin: -1, sale: false, bas: Infinity, haut: 0, plage: { start: 0, count: 0 }, mesh: mE, repos: new Float32Array(N_ECLATS * 2) }, { ...Gr, n: N_GROS, garde: GARDE_G, pn: 0, fin: -1, sale: false, bas: Infinity, haut: 0, plage: { start: 0, count: 0 }, mesh: mG, repos: new Float32Array(N_GROS * 2) }];
+  const lots = [{ ...E, n: N_ECLATS, garde: GARDE_E, pn: 0, tour: 0, fin: -1, sale: false, bas: Infinity, haut: 0, plage: { start: 0, count: 0 }, mesh: mE, repos: new Float32Array(N_ECLATS * 2) }, { ...Gr, n: N_GROS, garde: GARDE_G, pn: 0, tour: 0, fin: -1, sale: false, bas: Infinity, haut: 0, plage: { start: 0, count: 0 }, mesh: mG, repos: new Float32Array(N_GROS * 2) }];
   let epoch = NaN, refuses = 0, congedies = 0;
   const sec = (now: number) => { if (epoch !== epoch) epoch = now; return (now - epoch) / 1000; };
   const R = Math.random, col = new THREE.Color();
@@ -362,7 +362,7 @@ void main() {
     if (dist >= r) return false;
     essais++;
     const gr = d[o0 + 9], v = Math.hypot(ux, uy), cote = gr < 0.5 ? 1 : -1;
-    const nx = dist > 0.02 ? px / dist : -uy / v * cote, ny = dist > 0.02 ? py / dist : ux / v * cote;
+    const nx = dist > 0.02 ? px / dist : v > 0.01 ? -uy / v * cote : -sh * cote, ny = dist > 0.02 ? py / dist : v > 0.01 ? ux / v * cote : ch * cote;
     const sort = r - dist + 0.12 + Math.min(0.5, v * 0.04) * gr;
     // emporté dans le sens de la marche s'il est devant ; derrière, cela le ramènerait sous le corps
     const avec = nx * ux + ny * uy < 0 ? 0 : Math.min(0.7, v * 0.07);
@@ -407,8 +407,10 @@ void main() {
       const t = sec(now), ch = Math.cos(h), sh = Math.sin(h), large = loin + 1;
       for (let l = 0; l < 2 && essais < PAR_PAS; l++) {
         const lot = lots[l]; if (t >= lot.fin) continue;
-        const n = Math.min(lot.n, lot.pn), d = lot.data;
-        for (let i = 0; i < n && essais < PAR_PAS; i++) {
+        const n = Math.min(lot.n, lot.pn), d = lot.data, de = lot.tour;
+        // on reprend après le dernier essayé : huit débris coincés contre un mur ne privent pas les autres de leur tour
+        for (let j = 0; j < n && essais < PAR_PAS; j++) {
+          const i = (de + j) % n; lot.tour = i + 1;
           // d'abord sa place d'arrivée (un tableau court), puis seulement son état
           // (1 m de marge : une roue qui finit de rouler n'est pas encore à sa place d'arrivée)
           if (Math.abs(lot.repos[i * 2] - x) > large || Math.abs(lot.repos[i * 2 + 1] - y) > large) continue;

@@ -297,6 +297,27 @@ describe('B141 : une personne ou une voiture qui passe écarte les débris posé
     expect(pres.filter(([x]) => x > bord).length).toBe(0);
     expect(au(X).filter(([x]) => x > X + 0.3).length).toBeGreaterThan(5);
   });
+  it('dix débris coincés contre un mur ne privent pas les autres : tous les libres finissent écartés', () => {
+    // dix débris couverts ne peuvent aller nulle part : une cage de corps autour de chacun
+    const { d, t } = pose(X, Y), avant = d.stats(t).repos, [x, y] = tas(avant);
+    const couverts = avant.filter(([a, b]) => Math.hypot(a - x, b - y) < 2.9);
+    const coinces = couverts.slice(0, 10), pris = (p: [number, number, number]) => coinces.some(c => c[0] === p[0] && c[1] === p[1]);
+    d.obstacles(ajoute => { for (const [a, b] of coinces) for (let k = 0; k < 12; k++) ajoute(a + 0.2 * Math.cos(k * Math.PI / 6), b + 0.2 * Math.sin(k * Math.PI / 6), 0.09); });
+    const libres = couverts.filter(p => !pris(p) && coinces.every(c => Math.hypot(p[0] - c[0], p[1] - c[1]) > 0.32));
+    expect(coinces.length).toBe(10); expect(libres.length).toBeGreaterThan(2);
+    passe(d, t, x, y, 3, 0, 0, 3, 200);
+    const reste = d.stats(t).repos;
+    expect(coinces.filter(p => reste.some(q => q[0] === p[0] && q[1] === p[1])).length).toBeGreaterThanOrEqual(8);
+    // (ancien parcours : 18 sur 18 restaient ; quelques-uns ont une cage en travers de leur chemin)
+    const restes = libres.filter(p => reste.some(q => q[0] === p[0] && q[1] === p[1])).length;
+    expect(restes).toBeLessThan(libres.length / 3);
+  });
+  it('voiture qui pivote sur place (vitesse nulle) : elle écarte aussi, sans rien perdre en route', () => {
+    const { d, t } = pose(X, Y), avant = d.stats(t).repos, [x, y] = tas(avant);
+    for (let k = 0; k < 90; k++) { d.nouveauPas(t + k * 16); d.pousse(x, y, k * 0.07, 1.3, 1, 0, 0, t + k * 16); }
+    const apres = d.stats(t).repos;
+    expect(apres.every(p => Number.isFinite(p[0] + p[1]))).toBe(true); expect(dans(avant, x, y, 1)).toBeGreaterThan(3); expect(dans(apres, x, y, 1)).toBe(0);
+  });
   it('sans à-coup : poussé, un débris repart de sa place et de son orientation de repos (formules du shader)', () => {
     const { d, scene, t } = pose(X, Y);
     const rx = (a: number) => new THREE.Matrix4().makeRotationX(a), ry = (a: number) => new THREE.Matrix4().makeRotationY(a), rz = (a: number) => new THREE.Matrix4().makeRotationZ(a);
@@ -331,6 +352,9 @@ describe('B141 : le jeu fait passer tout le monde sur les débris', () => {
     const src = Object.values(import.meta.glob('../src/jeu/explosions.ts', { query: '?raw', import: 'default', eager: true }))[0] as string;
     expect(src).toMatch(/export function stepEpaves\(\): void \{\n  ecarterDebris\(\);/);
     const corps = src.slice(src.indexOf('function ecarterDebris'), src.indexOf('const FUME_DE'));
+    // debout en hauteur : rien ; voiture qui pivote : ses bouts comptent ; rien d’alloué par débris poussé
+    for (const alt of ['walker.vy, meBody.fly.alt)', 'r.fy)', 'peds[i].fly.alt)', 'c.yawRate)']) expect(corps).toContain(alt);
+    expect(src).toMatch(/if \(alt <= MEME_H && /); expect(src.slice(src.indexOf('debris.obstacles('), src.indexOf('const BOUGE_V'))).not.toMatch(/=> \{[\s\S]*=> /);
     for (const qui of ['walker.x', 'cars[i]', 'ai[i].st', 'remotes[i]', 'pedSt[i]']) expect(corps).toContain(qui);
   });
 });
