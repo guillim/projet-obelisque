@@ -4156,6 +4156,25 @@ Mesures sur la machine à 4 cœurs, rien d'autre en marche sauf mention.
 - **Les essais échouent toujours** : 13 pannes mises une à une dans `server/` et `net.ts` (origine, hello, muet, débit, jeton, cadence, quota, hello répété, réveil, tirage du rappel, abandon, silence, refus), chacune fait échouer `lien` ou `lien-page` ; drones à mi-hauteur et boucle déplacée font échouer `drones` et `festival`.
 - Rien n'est retiré ; aucun essai redondant repéré. Aucun test de rendu lancé. Suite possible : B386.
 
+## T173 — Gestes et sons, lot 1 du backlog (24 déc. 2026)
+
+- **B292** : `porteeCoup` (`guet.ts`) : plein jusqu'à 2 m, muet à 25 m ; `deLoin` / `sonDe` (`jeu/coups.ts`). Ce qui me concerne ne change pas.
+- **B293** : `voirFoule` montre les marcheurs de la foule (boucle 5, moins de 12 m) au guet ; mêmes deux places pour les autres, aucun nœud audio de plus.
+- **B298** : `pushFromProps` reçoit le départ du dernier pas ; 5 essais, tous en échec sur l'ancien code.
+- **B322** : `jeu/selfie-vue.ts` (sans rendu) et `jeu/selfie.ts`. Séquence regardée à 844 × 390 sur puce graphique : visage de face, obélisque derrière (dos à lui au départ), retour après interruption par la marche. Planche : `planches/T173/selfie-sequence.jpg` (scratchpad de la session). Le retour sur un coup n'est essayé qu'en vitest.
+- **B313** : `preneur`, `makeMorsures`, `crepeCachee` ; vérifié image par image à 60 et 120 Hz (`crepe-tenue.test.ts`), non regardé à l'écran.
+- **B327** : `dansLeDos` (60° autour du cap) : la cible ne se retourne plus ; un essai de `sim.test.ts` part désormais de côté. Les empreintes de `comportements.test.ts` n'ont pas changé.
+- Page : 3 123 632 o contre 3 119 478 o pour `origin/main` (+4 154 o). Aucun appel de dessin ajouté (crêpes dans le maillage existant).
+Seconde passe (retours de relecture), un commit par point :
+
+- Selfie au volant : `cameraSelfie` n'est appelée qu'à pied, la vue restait figée et rejouait à la sortie (2 m devant le visage, retour en 14 images) ; `oublierSelfie` à chaque image au volant. Le ballon, le passage et la prise au sol passent par la branche à pied, donc par la coupure. `selfie-colle.test.ts` joue `jeu/selfie.ts` pour de vrai (11 coupures).
+- Dos à un monument : saut au premier point d'où tout est libre, court chemin, saut au retour. Sonde (844 × 390, dos à l'obélisque à 8 m) : un saut de 5,5 m à l'aller et au retour, 0,60 m au plus par image à 60 Hz entre les deux ; le premier essai tournait par le long chemin (0,76 m), corrigé.
+- Crêpe : passage de 0,5 s et client qui attend autant ; sans l'attente il partait dos tourné et la crêpe le suivait en l'air. Empreintes refaites : graine 0 à partir de 30 s, graine 2 de 50 s, graine 1 inchangée.
+- Riposte : `viser` dans `jeu/coups.ts`, 3,5 m au plus pour se retourner.
+- `voirFoule` sans son filtre de 12 m (`guet.voir` coupe déjà) ; `deLoin` rendu à 1 fait maintenant échouer 2 essais.
+- Regardés : planches `selfie-dos-obelisque-8m.jpg` et `crepe-remise.jpg`. Non regardés : cube de la nuit, riposte, selfie après une voiture (vitest seulement). Aucun test de rendu lancé.
+- Page après la seconde passe : 3 124 564 o (sur 3 123 632 o à la première).
+
 ## T172 — Place, lot 1 du backlog (24 déc. 2026)
 
 Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites sur six, une validation chacune (B282 et B296 ensemble) ; B245 non faite.

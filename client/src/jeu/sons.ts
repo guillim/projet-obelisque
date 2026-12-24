@@ -2,19 +2,20 @@
 // d'être dessinés, et règle la rumeur d'après le monde alentour. Appelé après le rendu de l'image.
 import { surfaceAt } from '@shared/world';
 import { SPEC_N } from '@shared/concert';
-import { ambShown, cars, crowd, meBody, PED_N, peds, pedSt, people, shown, SLOT_MAX, SLOT_ME, SLOT_PED, specShown, walker } from './monde';
+import { ambShown, cars, concertView, crowd, meBody, PED_N, peds, pedSt, people, shown, SLOT_MAX, SLOT_ME, SLOT_PED, specShown, walker } from './monde';
 import { driving, mode } from './voiture';
 import { K_ME } from './coups';
 import { remoteVisuals } from './calins';
 import { remotes } from './reseau';
 import { duoOf, keyOfRemote } from './plaquage';
-import { creerGuet } from '../guet';
+import { creerGuet, voirFoule } from '../guet';
 import { chuteSon, corpsPret, murmure, pasSon } from '../audio-corps';
 
-const guet = creerGuet(SLOT_MAX, { pas: (x, y, vol, course) => pasSon(surfaceAt(x, y), vol, course), chute: chuteSon });
+const guet = creerGuet(SLOT_MAX + crowd.n, { pas: (x, y, vol, course) => pasSon(surfaceAt(x, y), vol, course), chute: chuteSon });
 /** Rayon de la rumeur (m) et nombre de personnes pondérées qui la mettent au plus fort. */
 const RAYON = 14, PLEINE = 30;
 let avant = 0, attente = 0;
+const foulee = (i: number): number => concertView.pas(i);
 
 // part d'une personne dans la rumeur : 1 tout près, 0 au-delà de RAYON
 const part = (dx: number, dy: number) => Math.max(0, 1 - Math.hypot(dx, dy) / RAYON);
@@ -42,6 +43,7 @@ export function sonner(now: number): void {
     const rv = remoteVisuals.get(r.id); if (!rv || r.m !== 0) continue;
     guet.voir(rv.slot, r.x, r.y, people.foulee(rv.slot), r.tilt, r.fy < 0.05 && r.z < 0.05, !!duoOf(keyOfRemote(r.id)), false);
   }
+  if (pied) voirFoule(guet, crowd, SPEC_N, SPEC_N + ambShown, SLOT_MAX, foulee);
   // en voiture, les pas du dehors sont couverts par le moteur
   if (pied) guet.fin();
   // la rumeur change lentement : quatre comptes par seconde suffisent

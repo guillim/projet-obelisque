@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T173 (24 déc.) : gestes et sons, lot 1 du backlog (B292, B293, B298, B322, B313, B327) : sons atténués par la distance, pas de la foule proche, selfie de face, crêpe passée main à main, coups dans le dos. Relu deux fois, `--fast` seulement, aucun test de rendu, sons jamais entendus, pas sur iPhone. B406 et B407 restent.
 - T172 (24 déc., branche `t172-place`) : place, lot 1 du backlog. Figures des fontaines en bronze patiné mat (B307, elles lisent plus près de la terre cuite que du métal), ombres cuites des mâts, des paquets et des voitures garées (B306, B363), ville lointaine plus pâle et sols bleus la nuit (B282, B296). B245 reste. Relu, `--fast` seulement, pas de test de rendu, pas sur iPhone.
 - T175 (24 déc.) : `docs.mjs`, `check.mjs`, `regression.mjs` et les agents partent de `origin/main` ; la branche d'intégration supprimée ne fait plus échouer la CI.
 - T174 (24 déc.) : `lien.test.mjs` lit la mémoire du serveur avec `ps` (macOS et Linux), la vérification rapide repasse au vert sur Mac.
@@ -142,6 +143,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 - T34 — No stutter in the first seconds: warm-up of every program, texture and buffer, pixel ratio calibrated behind the start screen, shadow cut without relink (done, merged 19 Dec, full check 33/33)
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
+- 24 Dec — orchestrator — T173 reviewed twice and ready to merge from `t173-gestes-sons`: `--fast` only, no rendering test; sounds never heard, not on an iPhone; B406 and B407 remain.
 - 24 Dec — builder-visual — T172 reviewed and ready to merge from `t172-place`: tests added for B296 and B363, docs fixed; `--fast` only, no rendering test, not seen on an iPhone; B245 stays in the backlog.
 - 24 Dec — builder-visual — T172 handed to review on `t172-place`: B307, B306, B363, B282, B296 done with `--fast` only (no rendering test, no frame time); B245 left in the backlog.
 - 24 Dec — builder — T175 (`t175-branche-supprimee`): default base of `docs.mjs`, `check --impact`, `regression` and the agent files is `origin/main`; the checker-merger goes through a pull request. Closes B272.
@@ -246,6 +248,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T173 | **Gestures and sounds, backlog lot 1** (owner, 24 Dec: "continue to do all the backlog"): B292, B293, B298, B322, B313, B327 | done | builder-gameplay | branch `t173-gestes-sons`. Reviewed twice; `--fast` only, no rendering test; sounds never heard, not on an iPhone. B406 and B407 remain | 
 | T172 | **Square, backlog lot 1** (owner, 24 Dec: "continue to do all the backlog"): B307, B306, B363, B282, B296 | done | builder-visual | branch `t172-place`. Matte patinated bronze figures (they read closer to clay than metal); baked shadows of masts, stacks and parked cars; far stone paler, far ground blue at night. Draw calls equal, page +1,682 bytes. B245 stays in the backlog. Reviewed; `--fast` only, no rendering test, not seen on an iPhone. |
 | T132 | **Combined lot of the night of 23 Dec.** One branch for one PR: T110 to T119, T122 to T126, T128, T129 (rows in `PLAN-archive.md`), real merge commits | done | builder-gameplay | Branch `lots-nuit-23dec`. Every hand-made resolution re-read, lost doc sentences restored, T117 back in, bench at five views without the night, wreck wheel stops before people and walls (T126 × T117), digests recorded once for the four lots that move them. Left out: T120, T121, T127, T130, `claude/explosion-voitures`. Departure view at night: 143 draw calls, over the 140 of `nuit.mjs` (B331). No rendering test, frame time not measured, nothing on an iPhone. PROGRESS, T132; B330. |
 | T130 | **Forward fall** (B72; owner, 23 Dec: "I want to have the whole backlog tackled during the night, one PR after the other"): a person hit from behind falls forward, lies face down and gets up from there | done | builder-visual | branch `t130-chute-avant`, on `lots-nuit-23dec` 6af5b5d3 (merged in); review fixes in. The simulated heading carries the side (back to the hit), so drawing, collisions, gestures and other phones agree; digests of seeds 0 and 1 re-recorded. Real car hits seen at the game camera as thumbnails. No rendering test run. Limits: PROGRESS T130, `personnages.md`. |
@@ -349,6 +352,12 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B292 (T173, 24 Dec.) : Sounds of punch, kick, takedown between others fade with distance (to silence at 25 m).
+- B293 (T173, 24 Dec.) : Ambient walkers within 12 m have footsteps, in the two existing voices for others.
+- B298 (T173, 24 Dec.) : A step ending on a prop centre leaves it on the side it came from.
+- B322 (T173, 24 Dec.) : Selfie camera in front of the face, obelisk behind when the heading allows; returns when interrupted; works with the back to a monument (cut) and no longer replays after a car.
+- B313 (T173, 24 Dec.) : Customer reaches, crêpe carried into the hand, shrinks with bites, gone from the fist during a punch. Rest: B406.
+- B327 (T173, 24 Dec.) : Hit from behind keeps the back turned; third hit falls forward; POING or PIED within 2 s turns the player to the attacker.
 - B307 (T172, 24 déc.) : (done in T172: matte patinated bronze class in the vertex colours) Fountain figures are black silhouettes: `vcMetal` draws their dark bronze as metal (reflectance 0.05–0.08). Give them a matte patinated bronze or a lighter verdigris, judged with `ressemblance`
 - B306 (T172, 24 déc.) : (done in T172: masts through the lamp-shaft bake, stacks as one half-coverage fill) T123's LED masts and barrier stacks cast no baked shadow (default contact halo only): add tags `mat` and `pile` to the baked casters of `sol-texture.ts`; the floodlights are dark at night
 - B363 (T172, 24 déc.) : (done in T172: baked into the ground shadow layer, no stretched blob for parked cars) After T146: a parked car's blob shadow is drawn 3 cm above the road, so the part that falls over a raised pavement is hidden under the slab (51 of 458 rays that met such a shadow).
