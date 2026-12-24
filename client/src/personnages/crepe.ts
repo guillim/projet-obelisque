@@ -46,6 +46,7 @@ export const crepe: FabriqueCouche = k => {
   });
   const vers = (w: number, cible: number, bas: number, dt: number) => w + Math.max(-bas * dt, Math.min(MONTE * dt, cible - w));
   return {
+    etat: [wm, ws, wp],
     crepeCachee: i => wp[i],
     etapes: [
       { ordre: ORDRE.LISSAGE, run(c) {

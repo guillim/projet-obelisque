@@ -60,7 +60,7 @@ export const glisse: FabriqueCouche = k => {
     c2.copy(u).multiplyScalar(d).addScaledVector(g, -l1).normalize(); qa.setFromUnitVectors(R.j[s][1], c2); Q[J[s][1]].slerp(qa, w);
     eul(qa, 0, -lacet * sg, pointe); Q[J[s][2]].slerp(qa, w); Q[J[s][3]].slerp(qa, w);
   };
-  return { etapes: [
+  return { etat: [poids, genre, force, toupie, phase], etapes: [
     { ordre: ORDRE.LISSAGE, run(c) { const { i, q } = c, on = q.glisse && !q.hug && q.act === undefined && !(q.tilt && q.tilt > 0.05); if (q.glisse) genre[i] = q.glisse;
       poids[i] += ((on ? 1 : 0) - poids[i]) * c.ease(q.act !== undefined || q.tilt ? 20 : 9); force[i] += ((q.gPousse ?? 0) - force[i]) * c.ease(5); toupie[i] += ((q.vrille ?? 0) - toupie[i]) * c.ease(4); phase[i] = q.gPhase ?? 0; } },
     // la course à pied ne joue plus dessous (bassin, envol, épaules) ; l'inclinaison en virage la retrouve ensuite

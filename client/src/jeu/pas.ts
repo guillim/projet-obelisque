@@ -52,9 +52,9 @@ export let camBal = 0;
 try { const b = parseFloat(localStorage.getItem('obelisque.coins') ?? ''); if (b > 0) coinBest = b; } catch { /* ignoré */ }
 // B421 : les personnes à éviter de chaque pas, un objet par rang gardé d'un pas à l'autre (stepPeds les lit sans les garder)
 const aEviter: Autre[] = [];
-function eviter(x: number, y: number, fast: boolean, gisant: boolean): void {
-  const a = aEviter[avoid.length] ??= { x: 0, y: 0, fast: false, gisant: false };
-  a.x = x; a.y = y; a.fast = fast; a.gisant = gisant; avoid.push(a);
+function eviter(x: number, y: number, fast: boolean, gisant: boolean, vx: number, vy: number): void {
+  const a = aEviter[avoid.length] ??= { x: 0, y: 0, fast: false, gisant: false, vx: 0, vy: 0 };
+  a.x = x; a.y = y; a.fast = fast; a.gisant = gisant; a.vx = vx; a.vy = vy; avoid.push(a);
 }
 export function step(): void {
   obstacles.length = 0; folk.length = 0;
@@ -84,8 +84,8 @@ export function step(): void {
   for (let i = 0; i < AI_N; i++) if (ai[i].blocked > 2.2 && nowMs > honkAt[i]) {   // une voiture bloquée s'impatiente
     honkAt[i] = nowMs + 3500 + i * 150; honk(Math.max(0, 1 - hypot(ai[i].st.x - meS.x, ai[i].st.y - meS.y) / 60), 0.9 + (i % 5) * 0.06);
   }
-  avoid.length = 0; eviter(meS.x, meS.y, mode === 'car' && Math.abs(cars[driving].s.vf) > 2, mode === 'foot' && (meBody.down > 0 || aloft(meBody.fly)));
-  for (let k = 0; k < remotes.length; k++) { const r = remotes[k]; eviter(r.x, r.y, r.m === 1, r.m === 0 && (r.tilt > 0.3 || r.fy > BAL_REACH_Z)); }
+  avoid.length = 0; eviter(meS.x, meS.y, mode === 'car' && Math.abs(cars[driving].s.vf) > 2, mode === 'foot' && (meBody.down > 0 || aloft(meBody.fly)), meS.vx, meS.vy);
+  for (let k = 0; k < remotes.length; k++) { const r = remotes[k]; eviter(r.x, r.y, r.m === 1, r.m === 0 && (r.tilt > 0.3 || r.fy > BAL_REACH_Z), r.vx ?? 0, r.vy ?? 0); }
   placerElephants();
   majEntour(mode === 'foot');
   stepNpcs(); patiner();

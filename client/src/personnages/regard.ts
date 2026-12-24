@@ -18,6 +18,7 @@ export const regard: FabriqueCouche = k => {
   const { n, vis, px, pz, wasNear, Q } = k;
   const ang = new Float32Array(n), vers = new Int16Array(n).fill(-1), qa = new THREE.Quaternion();
   return {
+    etat: [ang, vers],
     etapes: [{ ordre: ORDRE.TENUE + 2, run(c) {
       const { i, q } = c; let cible = 0;
       // Libre de sa tête : ni geste, ni coup de batte (la tête reste sur ce que vise la batte), ni escalade, ni prise, ni chute, ni ballon, ni selfie, ni boucle du concert (on y regarde la scène) ; en courant on regarde devant soi

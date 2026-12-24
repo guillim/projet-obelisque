@@ -345,6 +345,7 @@ export const escalade: FabriqueCouche = k => {
   };
 
   return {
+    etat: [et, fin, reste, resteB],
     etapes: [{ ordre: ORDRE.ESCALADE, run(c) {
       if ((c.q.elan ?? 0) > 0 || et[c.i * NE + EL] > 0 || et[c.i * NE + EL + 1] > 0) elan(c, c.i * NE);
       gestes(c);

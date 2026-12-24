@@ -51,6 +51,7 @@ export const batte: FabriqueCouche = k => {
   const os = [[B.upperarm_r, B.lowerarm_r], [B.lowerarm_r, B.hand_r], [B.upperarm_l, B.lowerarm_l], [B.lowerarm_l, B.hand_l]];
   const repos = parProfil(rest, R => os.map(([a, b]) => R[b].clone().sub(R[a]).normalize()));
   return {
+    etat: [tient, de, lache, frappe, instant, sens],
     etapes: [
       { ordre: ORDRE.LISSAGE, run(c) {
         // prise comme avant (à 12/s) ; lâcher en LACHE s, sans à-coup au départ ni à l'arrivée (T99, B207 : un lissage exponentiel part à sa

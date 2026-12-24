@@ -27,7 +27,7 @@ describe('étreinte entre corps du paquet (B188)', () => {
   }, 60000);
   it('paumes sur le dos, coudes pliés, aucun bras devant un visage', async () => {
     const l: [string, boolean][] = []; await etreinte(pageDe(b), (n: string, ok: boolean) => l.push([n, ok]), S);
-    const vus = l.filter(([n]) => /paumes sur le dos|ni main ni avant-bras|coude à|têtes côte|poitrine dans le tronc/.test(n));
-    expect(vus.length).toBe(10); for (const [n, ok] of vus) expect(ok, n).toBe(true);
+    // T245 (B513) : toute la liste passe, genoux et vitesse des mains compris (genoux −30 à −32°, mains 10,2 cm par image avant)
+    expect(l.length).toBeGreaterThanOrEqual(17); for (const [n, ok] of l) expect.soft(ok, n).toBe(true);
   }, 60000);
 });
