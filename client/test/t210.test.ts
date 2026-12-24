@@ -1,4 +1,4 @@
-// T210 — l'horizon : massifs lointains en images d'arbres, chevaux sculptés.
+// T210 — l'horizon : massifs lointains en images d'arbres (les chevaux sculptés, repris par T230 : `t230.test.ts`).
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 // @ts-expect-error module Node, absent des types du client
@@ -7,7 +7,11 @@ import { WORLD } from '@shared/world';
 import { buildLointain, CARTES_MASSIFS, MASSIF } from '../src/lointain';
 import { arbresLoin, BRUME_LOIN, CADRES_MASSIF, CARTE_N, cartesMassifs, MASSIF_DRAPEAU, matriceMassif } from '../src/decor/arbres-loin';
 import { CADRE, ENVELOPPES } from '../src/decor/arbres-loin-data';
+<<<<<<< HEAD
 import { aile, ECHELLE, groupe, marly, SOCLE } from '../src/decor/chevaux';
+=======
+import { CARTE_LOIN } from '../src/decor/feuillage';
+>>>>>>> origin/main
 import { SH } from '../src/soleil';
 
 /** Distance (m) au bord de la place en deçà de laquelle T210 ne veut aucune image de massif. */
@@ -68,53 +72,5 @@ describe('T210 : massifs lointains en images d\'arbres', () => {
     CADRES_MASSIF.forEach((c, q) => { const p = ENVELOPPES[q];
       for (let k = 0; k < p.length; k += 2) { expect(p[k]).toBeGreaterThanOrEqual(c[0]); expect(p[k]).toBeLessThanOrEqual(c[2]); expect(p[k + 1]).toBeGreaterThanOrEqual(c[1]); expect(p[k + 1]).toBeLessThanOrEqual(c[5]); }
       expect(c[0]).toBeGreaterThanOrEqual(CADRE.x0); expect(c[2]).toBeLessThanOrEqual(CADRE.x0 + CADRE.cote); expect(c[1]).toBeGreaterThanOrEqual(CADRE.y0); expect(c[5]).toBeLessThanOrEqual(CADRE.y0 + CADRE.cote); });
-  });
-});
-
-describe('T210 : chevaux sculptés', () => {
-  const E = ECHELLE;
-  /** Sommets de la figure (au-dessus de la tablette), en mètres du modèle : x, hauteur au-dessus du piédestal, z. */
-  const figure = (g: THREE.BufferGeometry): [number, number, number][] => { const p = g.attributes.position, out: [number, number, number][] = [];
-    for (let i = 0; i < p.count; i++) if (p.getY(i) > SOCLE + 0.03) out.push([p.getX(i) / E, (p.getY(i) - SOCLE) / E, p.getZ(i) / E]); return out; };
-  const gm = groupe(marly()), ga = groupe(aile()), M = figure(gm), A = figure(ga);
-  const min = (v: [number, number, number][], k: number) => v.reduce((a, q) => Math.min(a, q[k]), 1e9), max = (v: [number, number, number][], k: number) => v.reduce((a, q) => Math.max(a, q[k]), -1e9);
-  it('le piédestal seul est celui de toujours ; la figure tient sur sa tablette', () => {
-    const p = groupe(null); p.computeBoundingBox();
-    expect(p.index!.count / 3).toBe(24); expect(p.boundingBox!.min.toArray().map(v => +v.toFixed(3) + 0)).toEqual([-1.9, 0, -3]); expect(p.boundingBox!.max.toArray().map(v => +v.toFixed(3))).toEqual([1.9, SOCLE, 3]);
-    for (const v of [M, A]) { expect(max(v, 0) * E).toBeLessThan(1.8); expect(min(v, 0) * E).toBeGreaterThan(-1.8); expect(max(v, 2) * E).toBeLessThan(2.9); expect(min(v, 2) * E).toBeGreaterThan(-2.9); }
-  });
-  it('budget : moins de 2 800 triangles par groupe, indexé, couleur à trois composantes, sans uv', () => {
-    for (const g of [gm, ga]) { expect(g.index!.count / 3).toBeLessThan(2800); expect(g.index!.count / 3).toBeGreaterThan(1200); expect(g.attributes.color.itemSize).toBe(3); expect(g.attributes.uv).toBeUndefined(); expect(g.attributes.normal.count).toBe(g.attributes.position.count); }
-  });
-  it('cheval cabré : tête en haut et en avant, antérieurs en l\'air, postérieurs au sol, queue derrière', () => {
-    for (const v of [M, A]) {
-      const haut = v.filter(q => Math.abs(q[0]) < 0.3).reduce((a, q) => q[1] > a[1] ? q : a);
-      // le point le plus haut de l'axe est la tête (oreilles), en avant du garrot, à plus de deux fois la hauteur de la croupe au-dessus des sabots
-      expect(haut[1]).toBeGreaterThan(4.1); expect(haut[2]).toBeGreaterThan(0.8);
-      // rien ne touche le sol en avant du poitrail : les antérieurs battent l'air, repliés (le sabot revient sous le genou,
-      // plus bas et en arrière de lui)
-      const devant = v.filter(q => q[2] > 1.15 && Math.abs(q[0]) < 0.5);
-      expect(min(devant, 1)).toBeGreaterThan(2.0); expect(min(devant, 1)).toBeLessThan(2.7);
-      const sous = (y0: number, y1: number) => v.filter(q => q[2] > 0.75 && q[2] < 1.12 && Math.abs(q[0]) > 0.12 && Math.abs(q[0]) < 0.48 && q[1] > y0 && q[1] < y1).length;
-      expect(sous(1.7, 2.45)).toBeGreaterThan(4); expect(sous(1.15, 1.6)).toBe(0);
-      // encolure arquée : le bout du nez est plus bas que la nuque et en avant d'elle
-      const nez = v.filter(q => Math.abs(q[0]) < 0.3).reduce((a, q) => q[2] > a[2] ? q : a);
-      expect(nez[2]).toBeGreaterThan(haut[2] + 0.4); expect(nez[1]).toBeLessThan(haut[1] - 0.5); expect(nez[1]).toBeGreaterThan(3.1);
-      // postérieurs posés, queue en panache derrière la croupe
-      expect(min(v.filter(q => q[2] < -0.4 && q[2] > -1.2 && Math.abs(q[0]) > 0.15), 1)).toBeLessThan(0.3);
-      expect(min(v, 2)).toBeLessThan(-1.9); expect(max(v, 2)).toBeGreaterThan(1.6);
-    }
-  });
-  it('Marly a son palefrenier au flanc, bras levé vers la bride ; pas d\'ailes', () => {
-    const flanc = M.filter(q => q[0] > 0.72 && q[2] > -0.6 && q[2] < 0.9);
-    expect(min(flanc, 1)).toBeLessThan(0.3); expect(max(flanc, 1)).toBeGreaterThan(2.1); expect(max(flanc, 1)).toBeLessThan(2.6);
-    expect(M.filter(q => Math.abs(q[0]) > 0.75 && q[1] > 3.0).length).toBe(0);
-  });
-  it('le groupe du jardin a deux ailes et un cavalier, pas de palefrenier', () => {
-    for (const sx of [-1, 1]) expect(max(A.filter(q => q[0] * sx > 0.75 && q[2] < 0), 1)).toBeGreaterThan(3.5);
-    expect(A.filter(q => q[0] > 0.75 && q[1] < 1.2).length).toBe(0);
-    // le cavalier dépasse du dos, derrière l'encolure
-    expect(max(A.filter(q => Math.abs(q[0]) < 0.3 && q[2] < -0.2 && q[2] > -0.9), 1)).toBeGreaterThan(3.6);
-    expect(max(M.filter(q => Math.abs(q[0]) < 0.3 && q[2] < -0.2 && q[2] > -0.9), 1)).toBeLessThan(3.0);
   });
 });
