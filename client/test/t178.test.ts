@@ -1,12 +1,12 @@
 // T178 : promeneurs et collisions, lot 1 du backlog.
 import { describe, expect, it } from 'vitest';
 import { knockPed, makeBody, makePeds, stepPeds, type Ped } from '../../shared/peds';
-import { makeWalker } from '../../shared/walker';
+import { makeWalker, stepWalker, WALKER_R } from '../../shared/walker';
 import { voituresSurCorps } from '../../shared/contacts';
 import { makeCar, type CarState } from '../../shared/car';
 import { takeDownPed } from '../../shared/takedown';
 import { stepPied, type Pied } from '../../shared/escalade';
-import { BALUSTRADES, makeProps, PK, STATICS, staticGap, type Prop } from '../../shared/world';
+import { BALUSTRADES, makeProps, PK, SHELTERS, STATICS, staticGap, type Prop } from '../../shared/world';
 
 const DT = 1 / 60;
 const etat = (peds: Ped[]) => peds.map(p => [p.st.x, p.st.y, p.tx, p.ty, p.wait]);
@@ -106,5 +106,21 @@ describe('B410 : contre une voiture arrêtée (contacts.ts, joué à chaque pas 
   for (const dos of [false, true]) it(`corps ${dos ? 'à plat ventre' : 'sur le dos'} : dehors, et dedans sans la règle (témoin)`, () => {
     expect(jette(true, dos)).toBeLessThan(0.05);
     expect(jette(false, dos)).toBeGreaterThan(0.2);
+  });
+});
+
+describe('B245 : entre l’abri de bus et la balustrade nord, un piéton passe sans être comprimé dedans', () => {
+  it('il longe la balustrade d’un bout à l’autre de l’abri, sans jamais entrer dans la pierre ni dans l’abri', () => {
+    const abri = SHELTERS[0], mur = BALUSTRADES.find(([x, y, hw]) => Math.abs(x - abri.x) < hw && y > abri.y && y - abri.y < 6)!;
+    const face = mur[1] - mur[3], haut = abri.y + abri.hh, mi = (face + haut) / 2;
+    // témoin : le passage est là où le piéton marche
+    expect(face - haut).toBeGreaterThanOrEqual(2 * WALKER_R);
+    const w = makeWalker(abri.x - 4, mi, 0); let pire = 9;
+    for (let n = 0; n < 8 / DT; n++) {
+      stepWalker(w, 1, 0, { speed: 1.4, accel: 7 }, [], DT);
+      pire = Math.min(pire, ...STATICS.filter(o => o.tag === 'balustrade' || o.tag === 'shelter').map(o => staticGap(o, w.x, w.y)));
+    }
+    expect(w.x).toBeGreaterThan(abri.x + 3);
+    expect(pire).toBeGreaterThan(WALKER_R - 0.005);
   });
 });

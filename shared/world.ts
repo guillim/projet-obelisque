@@ -316,8 +316,10 @@ for (const [x, y] of EDGE_LAMPS) STATICS.push({ kind: 'circle', x, y, r: LAMP_R,
 // Solide et non renversable (scellé au sol) : colonnes Morris, bouches de métro, abri et poteaux de bus, corbeilles,
 // arceaux vélos, mâts de caméra. Chaque objet est repris seulement s'il tient hors chaussée, loin des files, des
 // monuments, des candélabres, des voitures garées et des points d'apparition ; sinon il est abandonné (jamais déplacé loin).
-const clearOf = (x: number, y: number, hw: number, hh: number, m: number) => STATICS.every(s => s.kind === 'circle'
-  ? Math.abs(x - s.x) > hw + s.r + m || Math.abs(y - s.y) > hh + s.r + m : Math.abs(x - s.x) > hw + s.hw + m || Math.abs(y - s.y) > hh + s.hh + m);
+// Le long d'une balustrade, la marge laisse passer un piéton (0,84 m) : entre elle et l'abri de bus, il était comprimé dedans (B245)
+const PASSAGE = 0.95;
+const clearOf = (x: number, y: number, hw: number, hh: number, m: number) => STATICS.every(s => { const g = s.tag === 'balustrade' ? PASSAGE : m; return s.kind === 'circle'
+  ? Math.abs(x - s.x) > hw + s.r + g || Math.abs(y - s.y) > hh + s.r + g : Math.abs(x - s.x) > hw + s.hw + g || Math.abs(y - s.y) > hh + s.hh + g; });
 const boxOk = (x: number, y: number, hw: number, hh: number) => Math.abs(x) + hw <= WORLD.halfW && Math.abs(y) + hh <= WORLD.halfH
   && [[0, 0], [-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh], [0, hh], [0, -hh], [hw, 0], [-hw, 0]].every(([dx, dy]) => surfaceAt(x + dx, y + dy) !== 'road')
   && offLanes(x, y, det.hypot(hw, hh) + 1.6) && clearOf(x, y, hw, hh, 0.5)
