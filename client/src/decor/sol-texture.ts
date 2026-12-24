@@ -9,6 +9,7 @@ import { OSM_FOUNTAINS, OSM_ISLAND } from '@shared/map-data';
 import { TREES } from './arbres';
 import { piedFeuillage } from './feuillage';
 import { peindreCaniveaux, peindreSolVie, TROTTOIRS } from '../sol-vie';
+import { masqueCalepin, masqueObelisque, peindreCalepin, peindreObelisque, peindreTabliers } from './calepinage';
 import { groundPlanes, planeTexture } from '../ycc';
 import { paintBreakup } from '../densite';
 import { paintMarks } from '../marks';
@@ -165,9 +166,11 @@ export function groundTextures(maxSize: number): Groundmaps {
   gp.fillStyle = '#000'; Pp.poly(ASPHALT_SO); gp.fill(); Pp.rect(...ASPHALT_MARINE); gp.fill(); Pp.rect(-EDGE.bridgeHalf, EDGE.bridgeHalf, -WORLD.halfH, EDGE.south); gp.fill();
   for (const [x, y, l, w, a] of patches) { Pp.obox(x, y, l + 0.7, w + 0.7, a); gp.fill(); } for (const [x0, x1, y0, y1] of BIKE_LANES) { Pp.rect(x0 - 0.4, x1 + 0.4, y0 - 0.4, y1 + 0.4); gp.fill(); }
   gp.fillStyle = '#fff'; Pp.poly(PLAZA); gp.fill();
+  masqueCalepin(M, Pp, SLAB, walks);   // T253 : cours de pavés au pied des bordures, bandes transversales, caniveau central
   gp.fillStyle = '#000'; for (const w of walks) { Pp.rect(...w); gp.fill(); } for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { Pp.poly(b); gp.fill(); }
   // Couronne de pavés en rangs droits autour des fontaines (A sur un dallage : lu comme tel par le shader du sol)
   gp.fillStyle = '#fff'; for (const [x, y, r] of FOUNTAIN_RINGS) { gp.beginPath(); gp.arc(Pp.X(x), Pp.Y(y), (r + 4.8) * Pp.s, 0, 7); gp.arc(Pp.X(x), Pp.Y(y), r * Pp.s, 0, 7, true); gp.fill(); }
+  masqueObelisque(Pp);          // T253 : les deux cours de pavés autour de l'obélisque
   const md = gm.getImageData(0, 0, MW, MH).data, pd = gp.getImageData(0, 0, MW, MH).data, mdata = new Uint8Array(MW * MH * 4);
   for (let j = 0; j < MH; j++) { const src = (MH - 1 - j) * MW * 4, dst = j * MW * 4;           // retournement : ligne 0 = sud (v = 0)
     for (let i = 0; i < MW * 4; i += 4) { mdata[dst + i] = md[src + i]; mdata[dst + i + 1] = md[src + i + 1]; mdata[dst + i + 2] = md[src + i + 2]; mdata[dst + i + 3] = pd[src + i]; } }
@@ -237,11 +240,8 @@ export function groundTextures(maxSize: number): Groundmaps {
     for (const ch of [[[30, -122], [28, -60], [22, 0], [26, 60], [34, 126]], [[60, -126], [64, -60], [70, 0], [66, 70], [60, 130]], [[8, -56], [40, -30], [75, -10], [99, -1]], [[8, 56], [45, 30], [99, 2]]])
       for (const [lw, al] of [[8, 0.035], [5, 0.04], [2.6, 0.045]]) { g.strokeStyle = `rgba(240,240,232,${al})`; g.lineWidth = lw * s;
         g.beginPath(); ch.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke(); }
-    const rt = rng(30);
-    // Reprises de revêtement : bandes et carrés plus sombres à bords nets, joints de reprise
-    for (let i = 0; i < 12; i++) { const x = -5 + rt() * 100, y = -125 + rt() * 250, long = rt() < 0.6;
-      g.fillStyle = `rgba(${rt() < 0.5 ? '70,68,66' : '150,148,144'},${0.18 + rt() * 0.14})`; C.obox(x, y, long ? 8 + rt() * 25 : 2 + rt() * 3, long ? 0.8 + rt() * 0.8 : 2 + rt() * 2, (rt() < 0.5 ? 0 : Math.PI / 2) + (rt() - 0.5) * 0.04); g.fill();
-      g.lineWidth = 0.05 * s; g.strokeStyle = 'rgba(50,48,46,0.35)'; g.stroke(); }
+    // (T253 : les douze reprises de revêtement, bandes sombres de 8 à 33 m à bords nets, étaient celles d'un enrobé ; sur un
+    // dallage elles se lisaient comme des taches. Ce qui structure la demi-place est peint par calepinage.ts.)
     mottle(120, 0.6, 2.2, 0.05, 34);
     // Marelles et traits de craie (aucun texte)
     g.strokeStyle = 'rgba(250,250,245,0.4)'; g.lineWidth = Math.max(1, 0.05 * s);
@@ -250,6 +250,7 @@ export function groundTextures(maxSize: number): Groundmaps {
       g.restore(); }
     // (gribouillis de craie retirés en D-4 : un trait d'un texel, 25 cm, fait une tache blanche à forme de corps une fois la peinture affûtée en D-2)
     g.restore();
+    peindreCalepin(C, walks);   // T253 : bandes de petites dalles, cours de pavés, caniveau central
     g.lineWidth = 0.35 * s; g.strokeStyle = '#7f7a73'; poly(PLAZA); g.stroke();
     // Refuges, aires d'angle et terre-plein : dalles de granit (le dessin des dalles vient de la texture de détail)
     const slabs = (b: readonly [number, number][], col: string, _edge: string, _wEdge: number) => { g.fillStyle = col; poly(b); g.fill(); };   // le bord est la bordure de granit (D-2)
@@ -261,12 +262,12 @@ export function groundTextures(maxSize: number): Groundmaps {
       g.fillStyle = '#d5d5c2'; g.fillRect(X(x - r - 5), Y(y + r + 5), (r + 5) * 2 * s, (r + 5) * 2 * s); const rr = rng(35 + Math.round(y));
       for (let i = 0; i < 160; i++) { const an = rr() * 7, d = r + rr() * 4.8; g.fillStyle = `rgba(${rr() < 0.5 ? '90,84,76' : '245,240,228'},${0.08 + rr() * 0.14})`; C.blob(x + Math.cos(an) * d, y + Math.sin(an) * d, 0.3 + rr() * 0.9, 600 + i); g.fill(); }
       g.restore(); }
+    peindreTabliers(C);   // T253 : cours de dalles claires autour de la couronne pavée des fontaines
     // Crasse : bord des dallages plus sombre (poussière poussée contre les bordures), auréoles humides, chewing-gums
     g.save(); g.beginPath(); for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { b.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); } g.clip();
     mottle(260, 1.5, 6, 0.07, 31, true);
     g.lineWidth = 1.2 * s; g.strokeStyle = 'rgba(60,58,54,0.09)'; for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { poly(b); g.stroke(); }
-    g.strokeStyle = 'rgba(150,120,80,0.45)'; g.lineWidth = 0.6 * s;                                 // motif autour de l'obélisque
-    g.beginPath(); g.arc(X(0), Y(0), 9 * s, 0, 7); g.stroke(); g.beginPath(); g.arc(X(0), Y(0), 13.5 * s, 0, 7); g.stroke();
+    peindreObelisque(C);   // T253 : deux cours de pavés gris entre joints (c'étaient deux traits bruns : une tache)
     const rg = rng(32);
     for (const [cx, cy, rad, n] of [[0, -6, 14, 500], [0, 70, 9, 250], [0, -70, 9, 250], [0, 0, 30, 400]] as const) for (let i = 0; i < n; i++) {
       const a = rg() * 7, d = Math.sqrt(rg()) * rad; g.fillStyle = `rgba(40,36,34,${0.25 + rg() * 0.3})`; g.beginPath(); g.arc(X(cx + Math.cos(a) * d), Y(cy + Math.sin(a) * d), (0.03 + rg() * 0.03) * s, 0, 7); g.fill(); }
