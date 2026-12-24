@@ -3,7 +3,7 @@
 // zéro une fois lue) au lieu de peindre.
 import { describe, expect, it } from 'vitest';
 import { PLAZA, surfaceAt, WORLD } from '@shared/world';
-import { OSM_FOUNTAINS } from '@shared/map-data';
+import { OSM_FOUNTAINS, OSM_ISLAND } from '@shared/map-data';
 
 type Toile = { width: number; height: number; getContext(): unknown };
 type Trace = { toile: Toile; w: number; h: number; style: string; trait: boolean; large: number; pts: number[][]; arcs: number[][]; rang: number };
@@ -26,7 +26,7 @@ function contexte(toile: Toile): unknown {
 (globalThis as Record<string, unknown>).document = { createElement: () => { let c: unknown; const toile: Toile = { width: 0, height: 0, getContext: () => c ??= contexte(toile) }; return toile; } };
 (globalThis as Record<string, unknown>).Path2D = class { constructor() { return new Proxy(this, { get: () => () => undefined }); } };
 const { groundTextures, DETAIL_TILE } = await import('../src/decor/sol-texture');
-const { CALEPIN, TUILE, rives, rangs } = await import('../src/decor/calepinage');
+const { CALEPIN, TUILE, rives, rangs, MASQUE_PAVE, partPave } = await import('../src/decor/calepinage');
 const { tirerDalles, tirerTaches, PLACE_TACHE } = await import('../src/sol-vie');
 const H = 1024; groundTextures(H);
 const W = Math.round(H * WORLD.halfW / WORLD.halfH / 4) * 4, MW = Math.round(W / 3), MH = Math.round(H / 3);
@@ -44,6 +44,15 @@ describe('T253 calepinage : géométrie', () => {
   it('aucun cours n\'a moins de deux pixels du masque de large', () => {
     const px = WORLD.halfH * 2 / (3072 / 3);
     for (const l of [CALEPIN.cours, CALEPIN.rive, CALEPIN.rang, 2 * CALEPIN.fil.demi, ...CALEPIN.obelisque.map(([a, b]) => b - a)]) expect(l).toBeGreaterThanOrEqual(2 * px);
+  });
+  it('les cours sont des pavés adoucis : plus francs au pied des bordures, à peine marqués dans le caniveau', () => {
+    const { bordure, rang, fil } = MASQUE_PAVE;
+    // rouge + bleu seulement (le vert en ferait des dalles) ; parts mesurées à l'image dans decor.md
+    for (const h of [bordure, rang, fil]) expect(h.slice(3, 5)).toBe('00');
+    expect(partPave('#ff0000')).toBe(1); expect(partPave('#800080')).toBeCloseTo(0.5, 9);
+    expect(partPave(bordure)).toBeGreaterThan(0.5); expect(partPave(bordure)).toBeLessThan(0.6);
+    expect(partPave(rang)).toBeGreaterThan(0.38); expect(partPave(rang)).toBeLessThan(0.46);
+    expect(partPave(fil)).toBeGreaterThan(0.24); expect(partPave(fil)).toBeLessThan(0.32);
   });
   it('rives dans leur bande, rangs hors des bandes, caniveau sur la demi-place', () => {
     for (const b of CALEPIN.bandes) { const r = rives(b); expect(r.length).toBe(2);
@@ -90,11 +99,13 @@ describe('T253 calepinage : dans la vraie cuisson du sol', () => {
       for (const [x0, x1, y0, y1] of rives(b)) { const blanc = traces.filter(t => t.toile === alpha && !t.trait && t.style === '#fff' && meme(t.pts, boite(x0, x1, y0, y1)));
         expect(blanc.length).toBe(1); expect(blanc[0].rang).toBeGreaterThan(noir[0].rang); expect(blanc[0].rang).toBeLessThan(ile.rang); }
     }
-    for (const [x0, x1, y0, y1] of rangs()) for (const [toile, style] of [[mat, '#00ff00'], [alpha, '#fff']] as const)
+    for (const [x0, x1, y0, y1] of rangs()) for (const [toile, style] of [[mat, MASQUE_PAVE.rang], [alpha, '#fff']] as const)
       expect(traces.filter(t => t.toile === toile && !t.trait && t.style === style && meme(t.pts, boite(x0, x1, y0, y1))).length).toBe(1);
     // cours de pavés des bordures : un trait de deux fois sa largeur sur chaque canal, avant le noir du terre-plein
-    for (const [toile, style] of [[mat, '#00ff00'], [alpha, '#fff']] as const) { const tr = traces.filter(t => t.toile === toile && t.trait && t.style === style && pres(t.large, 2 * CALEPIN.cours * MW / (WORLD.halfW * 2)));
-      expect(tr.length).toBe(1); expect(tr[0].pts.length).toBeGreaterThan(100); expect(tr[0].rang).toBeLessThan(ile.rang); }
+    for (const [toile, style] of [[mat, MASQUE_PAVE.bordure], [alpha, '#fff']] as const) { const tr = traces.filter(t => t.toile === toile && t.trait && t.style === style && pres(t.large, 2 * CALEPIN.cours * MW / (WORLD.halfW * 2)));
+      expect(tr.length).toBe(1); expect(tr[0].pts.length).toBeGreaterThan(100); expect(tr[0].rang).toBeLessThan(ile.rang);
+      // le trait a débordé sur les dallages surélevés : le terre-plein est repeint en dallage après lui sur le masque des matériaux
+      if (toile === mat) expect(traces.filter(t => t.toile === mat && !t.trait && t.style === '#00ff00' && t.rang > tr[0].rang && meme(t.pts, OSM_ISLAND.map(pxm))).length).toBe(1); }
   });
   it('masque : les deux cours de pavés de l\'obélisque, après le noir du terre-plein', () => {
     const s = MW / (WORLD.halfW * 2), [ox, oy] = pxm([0, 0]);
