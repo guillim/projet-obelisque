@@ -12,14 +12,16 @@ const puiss15 = (x: number) => x * Math.sqrt(x);
 
 /** Une pièce posée : centre (m), cap de l'avant (0 = est, sens trigonométrique), cercles solides dans le repère de la pièce
  *  [u vers l'avant, v vers la gauche, rayon], hauteur pour le vol en ballon (m). */
-export interface Piece { nom: string; x: number; y: number; h: number; cercles: [number, number, number][]; z: number }
+/** `tard` : nombre de ses derniers cercles posés après le tirage de la foule d'ambiance (T64c, `shared/ambiance.ts`) : le tirage les
+ *  ignore, pour que la foule de jour ne soit pas retirée au sort à chaque pièce de nuit ajoutée ; les trajets des marcheurs s'arrêtent avant eux. */
+export interface Piece { nom: string; x: number; y: number; h: number; cercles: [number, number, number][]; z: number; tard?: number }
 
 export const PIEUVRE: Piece = { nom: 'pieuvre', x: 36, y: -80, h: -0.35, z: 12,              // face au chemin qui vient des cabines
   cercles: [[-0.3, 0, 3.8], [3.6, 0, 1.9], [-3.9, 0, 1.9]] };
 export const SONO: Piece = { nom: 'sono', x: 40, y: -30, h: Math.PI, z: 6.8,                 // le masque regarde l'obélisque
   cercles: [[-3.6, 0, 2.1], [0, 0, 2.1], [3.6, 0, 2.1]] };
 export const ROBOT: Piece = { nom: 'robot', x: 40, y: 40, h: Math.PI, z: 15.5,   // scène-son, la mascotte au sommet
-  cercles: [[-4, 0, 2.7], [0, 0, 2.7], [4, 0, 2.7], [12.2, 0, 2.0]] };                     // le dernier : les danseurs, au-delà de la boucle des vélos
+  cercles: [[-4, 0, 2.7], [0, 0, 2.7], [4, 0, 2.7], [12.2, 0, 2.0]], tard: 1 };                     // le dernier : les danseurs, au-delà de la boucle des vélos
 /** Tunnel d'arches lumineuses : on le traverse ; seuls les pieds sont solides. */
 export const ARCHES = { x: 32, y: 72, h: Math.PI / 2, n: 7, pas: 2.3, r: 3.2 };
 export const ARCHE: Piece = { nom: 'arches', x: ARCHES.x, y: ARCHES.y, h: ARCHES.h, z: 3.5,
@@ -30,7 +32,7 @@ export const FLEUR: Piece[] = FLEURS.map(([x, y, s], i) => ({ nom: `fleur${i}`, 
 
 // Cabine du duo Draft Punkash (groupe inventé), contre la clôture du chantier au sud-est de l'obélisque, face à la demi-place ;
 // et quatre panneaux lumineux qui l'annoncent (« Draft Punkash à la Trash Fence le 19 août »), tournés vers l'obélisque.
-export const CABINE_DJ: Piece = { nom: 'cabine-dj', x: 19.5, y: -52, h: 0, z: 4.8, cercles: [[0, 1.2, 1.9], [0, -1.2, 1.9]] };
+export const CABINE_DJ: Piece = { nom: 'cabine-dj', x: 19.5, y: -52, h: 0, z: 4.8, cercles: [[0, 1.2, 1.9], [0, -1.2, 1.9]], tard: 2 };
 // Les panneaux sont accrochés en bannière au fût d'un candélabre de bord (EDGE_LAMPS, déjà solide), entre 3,0 et 4,1 m : aucun
 // cercle à eux, donc aucune place de la foule d'ambiance réservée en plus (B232) et rien ne change de jour.
 export const PANNEAUX: Piece[] = ([[56.51, -51.49], [14.82, -39.66], [-13.77, -15.36], [14.81, 51.46]] as const)
@@ -72,9 +74,9 @@ export function procheRoute(x: number, y: number): { s: number; d: number } {
 export const PIECES_FESTIVAL: Piece[] = [PIEUVRE, SONO, ROBOT, ARCHE, ...FLEUR, CABINE_DJ, ...PANNEAUX];
 
 /** Cercles solides en coordonnées du monde, avec leur hauteur (vol en ballon). */
-export function cerclesFestival(): { x: number; y: number; r: number; z: number }[] {
-  return PIECES_FESTIVAL.flatMap(p => p.cercles.map(([u, v, r]) => ({
-    x: +(p.x + det.cos(p.h) * u - det.sin(p.h) * v).toFixed(3), y: +(p.y + det.sin(p.h) * u + det.cos(p.h) * v).toFixed(3), r, z: p.z })));
+export function cerclesFestival(): { x: number; y: number; r: number; z: number; tard: boolean }[] {
+  return PIECES_FESTIVAL.flatMap(p => p.cercles.map(([u, v, r], k) => ({
+    x: +(p.x + det.cos(p.h) * u - det.sin(p.h) * v).toFixed(3), y: +(p.y + det.sin(p.h) * u + det.cos(p.h) * v).toFixed(3), r, z: p.z, tard: k >= p.cercles.length - (p.tard ?? 0) })));
 }
 
 // Les solides du monde de nuit (marche, voitures, escalade : STATICS ; vol au ballon, avec leur hauteur : SOLIDS, B342)
