@@ -14,7 +14,7 @@
 // `feuillage.ts`), que la nuit du passage règle déjà. Fragment : une lecture de texture et quatre multiplications.
 import * as THREE from 'three';
 import { ATLAS, CADRE, ECRANS, ENVELOPPES } from './arbres-loin-data';
-import { BAS, CARTE_LOIN, CARTE_U, GAIN_LOIN, glslClair, JOUEUR, LUM, sansFeuilles, VENT_ARBRES } from './feuillage';
+import { BAS, CARTE_LOIN, CARTE_U, GAIN_LOIN, GIVRE, givreImage, glslClair, HAUT, JOUEUR, LUM, sansFeuilles, VENT_ARBRES } from './feuillage';
 import { VENT, ventBloc } from '../saison';
 import { SH } from '../soleil';
 
@@ -64,7 +64,6 @@ const BROUILLARD_CARTE = `#ifdef USE_FOG
 	float fogFactor = max( smoothstep( fogNear, fogFar, vFogDepth ), vBrume );
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
 #endif`;
-/** Cadre de chaque image de l'atlas, serré sur son enveloppe : le carré des images des massifs lointains. */
 /** T212 — écran opaque derrière chaque image (`ECRANS`, six triangles dans la découpe) : recul derrière l'axe de l'arbre (m ;
  *  l'image est à `RECUL_CARTE`), et ce qu'il garde de la lumière du ciel et du sol sur les feuilles (du feuillage à l'ombre). */
 export const ECRAN = { recul: 0.9, ombre: 0.42 } as const;
@@ -72,6 +71,7 @@ const RECUL_CARTE = 0.4;
 /** Largeur d'une image, au moins cette part de sa hauteur : une couronne taillée autour d'un lampadaire (jusqu'à 45 % de sa
  *  largeur, `arbres.ts`) donnait une image écrasée, aux feuilles étirées en hauteur ; à plat derrière l'axe, l'image n'avale pas la lanterne. */
 export const ETROIT = 0.8;
+/** Cadre de chaque image de l'atlas, serré sur son enveloppe : le carré des images des massifs lointains. */
 export const CADRES_MASSIF: number[][] = ENVELOPPES.map(p => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (let k = 0; k < p.length; k += 2) { x0 = Math.min(x0, p[k]); x1 = Math.max(x1, p[k]); y0 = Math.min(y0, p[k + 1]); y1 = Math.max(y1, p[k + 1]); }
   return [x0, y0, x1, y0, x1, y1, x0, y1]; });
@@ -117,6 +117,10 @@ export function arbresLoin(scene: THREE.Scene, temoin: THREE.Object3D, n: number
   const mat = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.5, alphaToCoverage: true });
   // T212 : l'écran, même vertex shader (place, pousse, vent, lumière), opaque et sans texture, dessiné avec l'opaque
   const matEcran = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  // Monde de Noël (`#ifdef NEIGE`, neige.ts), T231 : le givre des couronnes pleines (`GIVRE`, feuillage.ts). Un seul blanc à toute
+  // distance (pas d'assombrissement près du joueur), plus blanc vers le haut ; le ton propre de l'arbre (un sur six bleuté ou
+  // jaune) presque effacé, comme sous le givre des couronnes pleines ; contre-jour de la couleur du givre ; écran éclairci.
+  // (Pas de commentaire dans le GLSL : il part dans la page.)
   const shader = (sh: THREE.WebGLProgramParametersWithUniforms) => {
     sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol; sh.uniforms.uCarte = CARTE_U; sh.uniforms.uGainLoin = GAIN_LOIN;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
@@ -147,14 +151,19 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying 
 	// d'où vient le soleil pour cette carte : de sa droite, de sa gauche, de face (dans le dos de la caméra) ou à contre-jour
 	vec2 hso = vec2( ${f(-SH.dx * SH.k / k)}, ${f(SH.dy * SH.k / k)} );
 	float hsr = dot( hso, hR.xz ) * hmi, hsf = dot( hso, hF.xz ), hwf = max( hsf, 0.0 );
-	vec3 hal = vec3( ALBEDO );
-	#ifdef NEIGE
-	hal = GIVRE;   // monde de Noël (neige.ts) : couronnes givrées, du ton des couronnes pleines
-	#endif
+	vec3 hal = vec3( ALBEDO ), hct = vec3( 0.25, 0.36, 0.07 );
 	// T212 : près du joueur l'image a le ton des couronnes pleines, au loin celui de T141 (les massifs : toujours)
-	float hcl = ( 1.0 + max( hlo, ${glslClair('hdj')} ) * uGainLoin ) / ( 1.0 + uGainLoin ); hal *= hcl;
+	float hcl = ( 1.0 + max( hlo, ${glslClair('hdj')} ) * uGainLoin ) / ( 1.0 + uGainLoin );
+	#ifdef NEIGE
+	hal = vec3( GIVRE_IMAGE ) * mix( ${f(GIVRE.image.bas)}, 1.0, smoothstep( ${f(BAS)}, ${f(HAUT)}, hp.y ) ); hct = hal * ${f(GIVRE.image.contre)}; hcl = 1.0;
+	vColor.rgb = mix( vColor.rgb, vec3( 1.0 ), ${f(GIVRE.image.ton)} );
+	#endif
+	hal *= hcl;
 	vCG = uLS * hal * ( 0.85 * max( -hsr, 0.0 ) + 0.07 * hwf ); vCD = uLS * hal * ( 0.85 * max( hsr, 0.0 ) + 0.07 * hwf );
-	vCC = hal * ( uLC * CIEL + uLG * 0.5 + uLS * ( 0.09 * hwf ) ); vCB = uLS * vec3( 0.25, 0.36, 0.07 ) * ( CONTRE * hcl * max( -hsf, 0.0 ) );
+	vCC = hal * ( uLC * CIEL + uLG * 0.5 + uLS * ( 0.09 * hwf ) ); vCB = uLS * hct * ( CONTRE * hcl * max( -hsf, 0.0 ) );
+	#if defined( NEIGE ) && ! defined( USE_MAP )
+	vCC *= ${f(GIVRE.image.ecran)};
+	#endif
 ` + ventBloc(BAS + 0.1, 7, VENT_ARBRES.houle, 0.03, 0.06, VENT_ARBRES.vite, 0));
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying float vBrume;').replace('#include <fog_fragment>', BROUILLARD_CARTE).replace('#include <map_fragment>', `
 	#ifdef USE_MAP
@@ -167,7 +176,7 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying 
   mat.onBeforeCompile = matEcran.onBeforeCompile = shader;
   // albédo des feuilles (linéaire), part du ciel et du contre-jour : le ton des planches montrées au propriétaire le 23 déc. ;
   // largeur : les couronnes voisines se recouvrent pour faire une seule voûte, comme les cœurs pleins
-  mat.defines = { ALBEDO: '0.34, 0.50, 0.10', CIEL: '1.45', CONTRE: '1.15', LARGEUR: '1.17', GIVRE: 'vec3( 0.95, 0.86, 0.92 )', RECUL: f(RECUL_CARTE), NETTETE: '-0.5', ETROIT: f(ETROIT) };
+  mat.defines = { ALBEDO: '0.34, 0.50, 0.10', CIEL: '1.45', CONTRE: '1.15', LARGEUR: '1.17', GIVRE_IMAGE: givreImage().map(f).join(', '), RECUL: f(RECUL_CARTE), NETTETE: '-0.5', ETROIT: f(ETROIT) };
   matEcran.defines = { ...mat.defines, RECUL: f(ECRAN.recul), OMBRE: f(ECRAN.ombre) };
   mat.customProgramCacheKey = () => 't141-cartes'; matEcran.customProgramCacheKey = () => 't212-ecrans';
   mat.userData.eclaire = mat.userData.givre = matEcran.userData.eclaire = matEcran.userData.givre = true;

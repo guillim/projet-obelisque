@@ -28,6 +28,17 @@ export const BAS = 4.5;
  *  couronnes proches (ton choisi par le propriétaire sur les planches du 23 déc.) ; près du joueur l'image a le ton des
  *  couronnes pleines, et tout (image, écran, cœur) rejoint la clarté de T141 entre les deux distances de `clair`. */
 export const CARTE_LOIN = { pousse: [24, 30], retrait: [30, 36], penteCoeur: [0.14, 0.24], penteCarte: [0.24, 0.34], centre: 7.6, clair: [30, 50] } as const;
+/** Givre du monde de Noël sur les arbres (T231), une seule source pour les trois matériaux d'arbres. `blanc`, `part` : la couleur
+ *  vers laquelle va le sommet d'une couronne pleine (avant la lumière et la tuile de feuilles, qui n'a presque pas de bleu) et la
+ *  part prise, dessous puis en plus sur le dessus. `image` : une image d'arbre n'a pas de tuile, son albédo givré est `blanc` ×
+ *  `rapport`, mesuré pour que sa moyenne à l'écran soit celle des couronnes pleines tenues à la même place (`decor.md`) ; `bas` :
+ *  ce qu'il en reste au pied de la couronne ; `contre` : part du contre-jour ; `ton` : part du ton propre de l'arbre effacée
+ *  (sous leur givre les couronnes pleines n'en gardent presque rien) ; `ecran` : l'écran opaque, vu entre les feuilles, éclairci
+ *  d'autant (le givre prend aussi à l'intérieur). `aplat` : distances au joueur (m) entre lesquelles le cœur plein s'aplatit
+ *  derrière son image, à `recul` m derrière l'axe (entre l'image et son écran). */
+export const GIVRE = { blanc: [4.3, 3.3, 8.0], part: [0.35, 0.5], image: { rapport: [0.574, 0.679, 0.299], bas: 0.6, contre: 0.3, ton: 0.8, ecran: 1.35 }, aplat: { de: 27, a: 30, recul: 0.65 } } as const;
+/** Albédo givré d'une image d'arbre (linéaire). */
+export const givreImage = (): number[] => GIVRE.blanc.map((v, k) => v * GIVRE.image.rapport[k]);
 /** Les distances ci-dessus pour les shaders (pousse, puis retrait). */
 export const CARTE_U = { value: new THREE.Vector4(CARTE_LOIN.pousse[0], CARTE_LOIN.pousse[1], CARTE_LOIN.retrait[0], CARTE_LOIN.retrait[1]) };
 /** Écart de clarté entre les couronnes pleines et les images de T141 (linéaire, ajouté à 1). Mesuré en T141 : cœurs pleins tenus
@@ -46,7 +57,8 @@ export const VENT_ARBRES = { houle: 0.36, vite: 0.85 } as const;
  *  hauteur (4,5 m) quelle que soit leur taille, comme une voûte taillée ; les jeunes arbres (échelle < 0,8) restent plus bas.
  *  Partagé avec les ombres cuites (`sol-texture.ts`, `sol-vie.ts`), qui placent la couronne à `piedFeuillage(sc) + 8 sc`. */
 export const piedFeuillage = (sc: number): number => sc < 0.8 ? BAS * 0.25 * sc : BAS * (1 - sc);
-const HAUT = 11.5, ANN: [number, number][] = [[BAS, 3.3], [6.2, 4.3], [9.8, 3.2], [HAUT, 0]];
+export const HAUT = 11.5;
+const ANN: [number, number][] = [[BAS, 3.3], [6.2, 4.3], [9.8, 3.2], [HAUT, 0]];
 const h3 = (x: number, y: number, z: number) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return v - Math.floor(v); };
 function rayon(y: number): number {
   let k = 0; while (k < 2 && ANN[k + 1][0] < y) k++;
@@ -278,9 +290,11 @@ vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
   // monde de Noël : le givre blanchit la couronne, plus sur le dessus (la couleur du sommet passe avant la lumière)
   const givre = `
 #ifdef NEIGE
-	if ( uNeige.x > 0.0 ) vColor.rgb = mix( vColor.rgb, vec3( 4.3, 3.3, 8.0 ), uNeige.x * ( 0.35 + 0.5 * smoothstep( -0.2, 0.8, normal.y ) ) );
+	if ( uNeige.x > 0.0 ) vColor.rgb = mix( vColor.rgb, vec3( ${GIVRE.blanc.map(f).join(', ')} ), uNeige.x * ( ${f(GIVRE.part[0])} + ${f(GIVRE.part[1])} * smoothstep( -0.2, 0.8, normal.y ) ) );
 #endif
 `;
+  // T231, dans `pose` sous `NEIGE` : givré, le cœur plein, blanc à facettes, se lisait devant l'image comme un cristal pendant
+  // son retrait ; il s'aplatit derrière elle (`GIVRE.aplat`, entre l'image et son écran) pendant qu'elle finit de pousser.
   const pose = (m: THREE.MeshBasicMaterial, cle: string, corps: string) => {
     m.onBeforeCompile = sh => {
       sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol; sh.uniforms.uLL = LUM.lampes; sh.uniforms.uCarte = CARTE_U; sh.uniforms.uGainLoin = GAIN_LOIN; sh.uniforms.uNeige = NEIGE;
@@ -290,7 +304,11 @@ vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
 	  // T141 : vers l'image qui remplace la couronne. Clarté rejointe avec la distance ; le cœur rentre dans la carte, sauf vu
 	  // de haut (pente du regard), où il reste
 	  vColor.rgb *= 1.0 + ${glslClair('hdj')} * uGainLoin;
-	  ${cle === 't80-opaque' ? 'hw = mix( hw, hc, hre );' : ''}
+	  ${cle === 't80-opaque' ? `hw = mix( hw, hc, hre );
+	  #ifdef NEIGE
+	    vec2 hfa = normalize( cameraPosition.xz - hc.xz );
+	    hw.xz -= hfa * ( ( dot( hw.xz - hc.xz, hfa ) + ${f(GIVRE.aplat.recul)} ) * smoothstep( ${f(GIVRE.aplat.de)}, ${f(GIVRE.aplat.a)}, hdj ) * hpe );
+	  #endif` : ''}
 	#endif
 	vec4 mvPosition = viewMatrix * vec4( hw, 1.0 ); gl_Position = projectionMatrix * mvPosition;
 ` + ventBloc(BAS + 0.1, 7, VENT_ARBRES.houle, 0.045, 0.1, VENT_ARBRES.vite, 0.005));

@@ -7,10 +7,11 @@ import { WORLD } from '@shared/world';
 import { buildLointain, CARTES_MASSIFS, MASSIF } from '../src/lointain';
 import { arbresLoin, BRUME_LOIN, CADRES_MASSIF, CARTE_N, cartesMassifs, MASSIF_DRAPEAU, matriceMassif } from '../src/decor/arbres-loin';
 import { CADRE, ENVELOPPES } from '../src/decor/arbres-loin-data';
-import { CARTE_LOIN } from '../src/decor/feuillage';
 import { aile, ECHELLE, groupe, marly, SOCLE } from '../src/decor/chevaux';
 import { SH } from '../src/soleil';
 
+/** Distance (m) au bord de la place en deçà de laquelle T210 ne veut aucune image de massif. */
+const MASSIF_AU_MOINS = 59;
 const ctx2d = () => new Proxy({}, { get: (_t, k) => k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 1 }) : () => {}, set: () => true });
 (globalThis as unknown as Record<string, unknown>).document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: ctx2d, addEventListener() {} }) };
 const G = globalThis as unknown as { location?: { search: string } };
@@ -33,7 +34,9 @@ describe('T210 : massifs lointains en images d\'arbres', () => {
   it('chaque image est au-delà de la distance où une carte est entière, où que soit le joueur sur la place', () => {
     let dmin = 1e9;
     for (let k = 0; k < images.cartes.length; k += CARTE_N) dmin = Math.min(dmin, Math.hypot(Math.max(0, Math.abs(images.cartes[k]) - WORLD.halfW), Math.max(0, Math.abs(images.cartes[k + 1]) - WORLD.halfH)));
-    expect(dmin).toBeGreaterThan(CARTE_LOIN.pousse[1] + 2);
+    // 59 m : l'intention de T210 (57 m, où une carte de T141 était entière, plus 2 m). La borne ne suit plus `CARTE_LOIN.pousse`,
+    // que T212 a rapproché à 30 m : elle laissait alors passer un massif à 40 m de la place (T231)
+    expect(dmin).toBeGreaterThan(MASSIF_AU_MOINS);
   });
   it('rangées de la plus proche à la plus lointaine ; échelles et tons bornés', () => {
     let d0 = 0;
