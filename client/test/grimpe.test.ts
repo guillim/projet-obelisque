@@ -290,16 +290,19 @@ function longue(graine: number, escalade: boolean) {
 // 1,15 à 1,45, crossover 1,3 à 1,9) déplacent les graines 1 et 2 ; NEZ à 0 n'en déplace aucune (un promeneur s'arrête à 0,65 m du
 // capot, hors de sa portée). L'essai à blanc de l'élan et le compte remis à zéro de stepPeds (2e passe) n'en déplacent aucune.
 // Fusion de T145 et de T147 (24 déc.) : relevées sur le code réuni, deux lancers identiques.
-const TRACES = ['8fdde1c9', 'dc271db6', '3e2b3b52'];
+// T178 (24 déc.) : graines 1 et 2 relevées, deux lancers identiques : le compteur de flânerie est celui de la simulation (B324, une graine ne
+// dépend plus des précédentes), puis B410, B257 et B245.
+const TRACES = ['8fdde1c9', 'e68eaf14', '14946b0e'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
-    const a = longue(graine, true), sans = longue(graine, false);
+    const a = longue(graine, true);
     expect(a.gestes).toBeGreaterThan(5);
     expect(a.hors).toBe(0);
-    expect(a.coinces).toBeLessThanOrEqual(sans.coinces);
+    // B330 : bornes fixes, plus de comparaison à une seconde simulation chaotique sans escalade (12 graines mesurées : coincés 0, loin 2 au plus)
+    expect(a.coinces).toBe(0);
     expect(a.enLAir).toBe(0);
     expect(a.long).toBeLessThan(13);
-    expect(a.loin).toBeLessThanOrEqual(sans.loin);
+    expect(a.loin).toBeLessThanOrEqual(3);
     // trace figée, escalade comprise (les empreintes dorées de comportements.test.ts la coupent) : à réenregistrer exprès
     expect(a.trace).toBe(TRACES[graine]);
   }, 60000);
