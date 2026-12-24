@@ -15,6 +15,7 @@ import { mparts, MAT, type MP } from './ornements';
 import { TOILE, toileDeFond } from './concert-fond';
 import { GENRE_FOULE, LOOP_SING, type CrowdMesh, type People } from './people';
 import { placeARendre } from './finesse';
+import { ENFOUI, fonduPersonne } from './zones/recul';
 
 export const SINGER_PF = 9;                                // profil de la chanteuse (cheveux courts roux), haut rouge sombre
 export const SINGER_SHIRT = 0x7a1f2b;
@@ -303,11 +304,14 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           // tri par personne (sphère de 1 m autour du buste) : ceux hors du champ ne coûtent aucun triangle
           const x = specX(crowd, i), y = specY(crowd, i); one.center.set(x, gh[i] + 0.9, -y);
           if (!frustum.intersectsSphere(one)) continue;
-          if (amb && silhouette[i]) { mesh.loin(crowd.pf[i], x, y, crowd.loop[i] === 5 ? groundAt(x, y) : gh[i], crowd.h[i], crowd.loop[i] === 5 ? foulee(i) : -1, tn.t, i * TENUE); continue; }
+          // T193 : vue d'une zone, la personne trop loin pour être lue s'enfonce puis n'est plus dessinée (zones/recul.ts)
+          const kl = fonduPersonne(dist[i]); if (kl <= 0) continue;
+          const bas = (1 - kl) * ENFOUI;
+          if (amb && silhouette[i]) { mesh.loin(crowd.pf[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], crowd.loop[i] === 5 ? foulee(i) : -1, tn.t, i * TENUE); continue; }
           const TD = amb ? AMB_TIER : TIER_D, d = dist[i], b0 = TD[0] + (tier[i] === 0 ? 0.5 : -0.5), b1 = TD[1] + (tier[i] <= 1 ? 0.5 : -0.5);
           tier[i] = d < b0 ? 0 : d < b1 ? 1 : 2;
-          if (amb) mesh.add(crowd.pf[i], tier[i], x, y, crowd.loop[i] === 5 ? groundAt(x, y) : gh[i], crowd.h[i], crowd.loop[i], crowd.loop[i] === 5 ? foulee(i) : crowd.ph[i], tn.t, i * TENUE, tier[i] < 2);
-          else mesh.add(crowd.pf[i], tier[i], x, y, gh[i], crowd.h[i], crowd.loop[i], crowd.loop[i] < LOOPS ? loopPhase(crowd, i, t) : crowd.loop[i] === 5 ? humeur(crowd).ph[i] : frac(t / 6.5 + crowd.ph[i]), tn.t, i * TENUE);
+          if (amb) mesh.add(crowd.pf[i], tier[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], crowd.loop[i], crowd.loop[i] === 5 ? foulee(i) : crowd.ph[i], tn.t, i * TENUE, tier[i] < 2);
+          else mesh.add(crowd.pf[i], tier[i], x, y, gh[i] - bas, crowd.h[i], crowd.loop[i], crowd.loop[i] < LOOPS ? loopPhase(crowd, i, t) : crowd.loop[i] === 5 ? humeur(crowd).ph[i] : frac(t / 6.5 + crowd.ph[i]), tn.t, i * TENUE);
         }
       }
       mesh.end(visible || n0 < crowd.n);
