@@ -4,15 +4,17 @@
 // puis, en une image, la zone est montrée, les pièces du lointain qu'elle remplace cachées, ses solides inscrits et sa
 // porte levée. Depuis T191 un paquet porte aussi ses textures et ses matériaux : chacun est celui d'un matériau de la place, avec
 // d'autres textures, donc le même programme. Ce fichier ne connaît pas le jeu : jeu/zones.ts lui donne la scène et, à chaque pas, où est le joueur.
+import { dansBoite } from './camera-mur';
 import * as THREE from 'three';
 import { inscrire } from '../decor/devant';
 import { fermerZone, GRILLE, ouvrirZone, PORTE_MIN } from '@shared/world';
-import { nomPaquet, VUE_M, ZONES, type ZoneCat } from '@shared/zones';
+import { nomPaquet, VUE_M, ZONES, type ZoneCat, type ZoneSim } from '@shared/zones';
 import type { BoxShape } from '@shared/world';
 import { garer, peuplerPas, type Garee, type Peuple } from '@shared/comportements/vie-zones';
 import { asseoir, type Assis } from '@shared/comportements/assis';
 import { cacherArbres } from './masque';
 import { derriere, monterCopies, type Copies } from './inst';
+import { partPortee, reculDe, voilee } from './recul';
 import { approche, avancer, cycleNeuf, distancePorte, REGLES, retenue, type Cycle, type Entree } from './cycle';
 import { deBase64, decompresser, lirePaquet, type MatZone, type PaquetZone } from './paquet';
 import { hdBase } from '../hd';
@@ -51,14 +53,14 @@ export interface Hote { scene: THREE.Scene; renderer: THREE.WebGLRenderer; camer
 export interface MesuresZone { octets: number; cache: boolean; reseau: number; decodage: number; chantier: number; total: number; tranche: number; triangles: number; /** Mémoire graphique des textures (octets). */ textures: number }
 interface Active {
   cat: ZoneCat; cycle: Cycle; essai: number; coupe: AbortController | null; paquet: PaquetZone | null; etatPaquet: Entree['paquet']; raison: string;
-  retenue: number; mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[]; bitmaps: Map<string, ImageBitmap>; geometries: THREE.BufferGeometry[]; copies: Copies | null; garees: Garee[]; assis: Assis[]; peuple: Peuple | null; montree: boolean; chantier: Generator<void, void, void> | null; fini: boolean; images: number; t0: number; tRecu: number; mes: MesuresZone | null;
+  retenue: number; mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[]; bitmaps: Map<string, ImageBitmap>; geometries: THREE.BufferGeometry[]; copies: Copies | null; /** T283 : pièces de la place voilées au fond de la zone, et si elles le sont. */ voiles: THREE.Object3D[][]; voile: boolean[]; garees: Garee[]; assis: Assis[]; peuple: Peuple | null; montree: boolean; chantier: Generator<void, void, void> | null; fini: boolean; images: number; t0: number; tRecu: number; mes: MesuresZone | null;
 }
 let hote: Hote | null = null, images = 0, envoiEnCours = false, joueurX = 0, joueurY = 0;
 /** B549 : images au plus qu'un chantier attend, en tout, qu'un paquet photo ou personnes ait fini d'envoyer (≈ 2 s à 60 images par seconde). */
 export const ATTENTE_MAX = 120;
 /** Signe de la sortie pendant le chargement : les lisses ou les vantaux bougent un peu. */
 const signe = (cat: ZoneCat, v: number) => { if (cat.porte < 0) GRILLE.min = v; else PORTE_MIN[cat.porte] = v; };
-const zones: Active[] = ZONES.map(cat => ({ cat, cycle: cycleNeuf(), essai: 0, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], geometries: [], copies: null, garees: [], assis: [], peuple: null, montree: false, textures: [], materiaux: [], bitmaps: new Map(), chantier: null, fini: false, images: 0, t0: 0, tRecu: 0, mes: null }));
+const zones: Active[] = ZONES.map(cat => ({ cat, cycle: cycleNeuf(), essai: 0, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], geometries: [], copies: null, voiles: (cat.voile ?? []).map(() => []), voile: (cat.voile ?? []).map(() => false), garees: [], assis: [], peuple: null, montree: false, textures: [], materiaux: [], bitmaps: new Map(), chantier: null, fini: false, images: 0, t0: 0, tRecu: 0, mes: null }));
 export function brancherZones(h: Hote): void { hote = h; }
 
 /** Adresse du paquet : `?zonebase=` (tests), sinon le dossier zones/ à côté de la page ; null pour une page ouverte en fichier. */
@@ -125,7 +127,7 @@ function* chantier(a: Active): Generator<void, void, void> {
     g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); a.geometries.push(g);
     if (m.modele) { modeles.set(m.nom, { geo: g, mat: m.mat, ordre: m.ordre, ombre: m.ombre }); yield; continue; }
     // B548 : un nom propre à la zone, jamais celui d'une pièce de la place qu'elle remplace
-    const o = new THREE.Mesh(g, mat!); o.name = `zone-${a.cat.nom}-${m.nom}`; o.matrixAutoUpdate = false; o.visible = false; o.receiveShadow = m.ombre; o.renderOrder = m.ordre; a.mailles.push(o);
+    const o = new THREE.Mesh(g, mat!); o.name = `zone-${a.cat.nom}-${m.nom}`; o.matrixAutoUpdate = false; o.visible = false; o.receiveShadow = m.ombre; o.renderOrder = m.ordre; if (m.portee) o.userData.portee = m.portee; a.mailles.push(o);
     yield;
   }
   if (p.inst.length) {
@@ -159,9 +161,30 @@ function liberer(a: Active): void {
   for (const b of a.bitmaps.values()) b.close();
   a.mailles = []; a.geometries = []; a.copies = null; a.materiaux = []; a.textures = []; a.bitmaps = new Map(); a.paquet = null; a.chantier = null; a.fini = false; a.etatPaquet = 'attente'; a.essai++; a.coupe?.abort(); a.coupe = null;
 }
+/** T283 : un maillage du paquet qui a une portée rétrécit vers le sol sur son dernier cinquième, puis n'est plus dessiné. */
+function aPortee(o: THREE.Mesh, r: number): void {
+  const b = o.geometry.boundingBox!, dx = Math.max(b.min.x - joueurX, 0, joueurX - b.max.x), dz = Math.max(b.min.z + joueurY, 0, -joueurY - b.max.z), part = partPortee(Math.hypot(dx, dz), r);
+  if (part <= 0) { o.visible = false; return; }
+  if (o.matrix.elements[5] !== part) { o.matrix.elements[5] = part; o.matrixWorldNeedsUpdate = true; }
+}
+/** T283 : met les pièces voilées de la place hors de la couche que la caméra dessine (leur `visible` reste à leur domaine). */
+function voiler(a: Active, k: number, on: boolean): void {
+  if (a.voile[k] === on) return; a.voile[k] = on;
+  for (const o of a.voiles[k]) o.layers.set(on ? 31 : 0);
+}
 function montrer(a: Active, on: boolean): void {
   for (const o of a.mailles) o.visible = on;
-  hote!.scene.traverse(o => { if (a.cat.remplace.includes(o.name)) o.visible = !on; });
+  // T283 : une pièce remplacée qui dit `garde` (maillage d'instances) n'est pas cachée : ses `garde` premières copies restent
+  // (les images d'arbres des terrasses, que le paquet ne redessine pas : rien ne change au-dessus du mur quand le jardin ouvre)
+  for (let k = 0; k < a.voiles.length; k++) { voiler(a, k, false); a.voiles[k].length = 0; }
+  hote!.scene.traverse(o => {
+    // un maillage sans nom est reconnu au nom de son matériau ; jamais une pièce d'une zone
+    const nom = o.name || ((o as THREE.Mesh).isMesh && !Array.isArray((o as THREE.Mesh).material) ? ((o as THREE.Mesh).material as THREE.Material).name : '');
+    if (on && nom && !o.name.startsWith('zone-')) for (let k = 0; k < a.voiles.length; k++) if (a.cat.voile![k].noms.includes(nom)) a.voiles[k].push(o);
+    if (!a.cat.remplace.includes(o.name)) return;
+    const w = o as THREE.InstancedMesh, garde = o.userData.garde as number | undefined;
+    if (w.isInstancedMesh && garde) { o.userData.plein ??= w.count; w.count = on ? garde : o.userData.plein as number; } else o.visible = !on;
+  });
   // les arbres de la place restent cachés dans toutes les zones montrées (T280 : elles peuvent être deux)
   a.montree = on && a.paquet !== null;
   const vues = zones.filter(z => z.montree);
@@ -221,7 +244,11 @@ export function imageZones(envoi = false): void {
   for (const a of zones) {
     if (a.copies && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) a.copies.maj(joueurX, joueurY);
     // T271 : ce que la caméra a tout entier dans son dos n'est pas dessiné
-    if (hote && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) for (const o of a.mailles) o.visible = !derriere(hote.camera, o instanceof THREE.InstancedMesh ? o.boundingBox : o.geometry.boundingBox);
+    if (hote && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) {
+      for (const o of a.mailles) { o.visible = !derriere(hote.camera, o instanceof THREE.InstancedMesh ? o.boundingBox : o.geometry.boundingBox); if (o.visible && o.userData.portee) aPortee(o, o.userData.portee as number); }
+      // T283 : au fond de la zone, les pièces basses ou plates de la place (`voile`) ne sont plus dessinées
+      if (a.cat.voile) { const r = reculDe(joueurX, joueurY); for (let k = 0; k < a.cat.voile.length; k++) voiler(a, k, voilee(r, a.voile[k], a.cat.voile[k].recul)); }
+    }
     if (a.cycle.etat !== 'chantier' || a.fini || !a.paquet) continue;
     a.chantier ??= chantier(a);
     const t0 = performance.now();
@@ -251,3 +278,11 @@ export function gareesOuvertes(): Garee[] | undefined {
 }
 /** État lisible de chaque zone (rapport iPhone, crochets de test). */
 export const etatZones = () => zones.map(a => ({ nom: a.cat.nom, etat: a.cycle.etat, echecs: a.cycle.echecs, raison: a.raison, mesures: a.mes, mailles: a.mailles.length }));
+/** T281 : la zone montrée dont l'aire contient (x, y), au-delà de sa porte ; undefined sur la place. */
+export function zoneIci(x: number, y: number): { cat: ZoneCat; aire: ZoneSim['aire'] } | undefined {
+  for (let k = 0; k < zones.length; k++) {
+    const a = zones[k], c = a.cat;
+    if (montree(a) && (x - c.x) * c.nx + (y - c.y) * c.ny > 0 && a.paquet!.sim.aire.some(b => dansBoite(b, x, y))) return { cat: c, aire: a.paquet!.sim.aire };
+  }
+  return undefined;
+}

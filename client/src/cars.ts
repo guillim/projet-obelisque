@@ -996,7 +996,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
     const cp = camera.position;
     for (let i = 0; i < n; i++) { const c = st[i]; sphere.center.set(c.x, 0.8 + c.oz, -c.y); if (!frustum.intersectsSphere(sphere)) { c.hd = false; continue; } const d = sphere.center.distanceTo(cp);
       if (d > 2000) { c.hid = true; c.hd = false; continue; }   // rangée hors du monde (monde de Noël)
-      if (c.ech <= 0.002) { c.hd = false; continue; }   // effacée au bout de sa rue (B303)
+      if (c.ech <= 0.002) { c.hd = false; c.px = NaN; continue; }   // effacée au bout de sa rue (B303), ou place de zone vide (T281)
       if (i >= stillFrom) c.hid = enCoque(d, c.hid);   // voiture garée très loin : en coque (hystérésis : pas de clignotement à la limite)
       order.push({ i, d }); }
     for (const mm of M) { mm.paint.count = mm.glass.count = mm.trim.count = mm.lamps.count = mm.wheel.count = mm.mid.count = mm.far.count = mm.trimHD.count = mm.wheelHD.count = 0; if (mm.coque) mm.coque.count = 0; }

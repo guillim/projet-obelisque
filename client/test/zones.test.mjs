@@ -58,7 +58,9 @@ describe('paquet de la rue Royale', () => {
     // vitrées (texBox), volumes à couleurs de sommet (decor/outils.ts)
     // (fusion de T191 sur main : nombre de composantes compris. La peinture de la place a une couleur à quatre composantes depuis
     // T200 et ses murs vitrés portent `aFen` depuis T255 ; avec une couleur à trois, three.js liait un programme de plus à l'ouverture.)
-    const ATT = { sol: 'normal:3 position:3 uv:2', bordure: 'aK:2 normal:3 position:3', peinture: 'aP:4 aQ:4 color:4 normal:3 position:3', 't38-vitres': 'aFen:4 normal:3 position:3 uv:2', vcFlat: 'color:3 normal:3 position:3', vcFlatP: 'color:3 normal:3 position:3' };
+    const ATT = { sol: 'normal:3 position:3 uv:2', bordure: 'aK:2 normal:3 position:3', peinture: 'aP:4 aQ:4 color:4 normal:3 position:3', 't38-vitres': 'aFen:4 normal:3 position:3 uv:2', vcFlat: 'color:3 normal:3 position:3', vcFlatP: 'color:3 normal:3 position:3',
+      // T284 : houppiers sur le matériau ajouré (temporaire.ts), bois des platanes sur le bois de la place (modèles copiés par instances)
+      ajoure: 'color:3 normal:3 position:3 uv:2', 'bois-arbre': 'color:3 normal:3 position:3' };
     const base = new Map(Object.keys(ATT).map(k => [k, k])), tex = new Set(paquet.tex.map(t => t.nom));
     for (const d of paquet.mats) { expect(ATT[d.base], d.base).toBeDefined(); base.set(d.nom, d.base); for (const k in d.tex) expect(tex.has(d.tex[k]), d.tex[k]).toBe(true); }
     for (const m of paquet.mailles) { expect(base.has(m.mat), m.mat).toBe(true); expect(Object.keys(m.att).sort().map(k => `${k}:${m.att[k].t}`).join(' '), m.nom).toBe(ATT[base.get(m.mat)]); }
@@ -214,12 +216,12 @@ describe('T195 : rien de mobile ne saute à la fermeture, ballon, grille des mar
   });
   it('couplages à la place : chaque maillage qu\'une zone remplace et chaque matériau que son paquet nomme est nommé dans le code de la place (témoin : un nom voisin n\'y est pas)', () => {
     const dossier = path.resolve(import.meta.dirname, '../src/decor'), lire = f => fs.readFileSync(f, 'utf8');
-    const source = [...fs.readdirSync(dossier).filter(f => f.endsWith('.ts')).map(f => lire(path.join(dossier, f))), lire(path.resolve(dossier, '../lointain.ts'))].join('\n');
+    const source = [...fs.readdirSync(dossier).filter(f => f.endsWith('.ts')).map(f => lire(path.join(dossier, f))), lire(path.resolve(dossier, '../lointain.ts')), lire(path.resolve(dossier, '../temporaire.ts'))].join('\n');
     const nommes = new Set([...source.matchAll(/\.name = '([^']+)'/g)].map(m => m[1])), materiaux = new Set([...lire(path.join(dossier, 'outils.ts')).matchAll(/^(\w+)\.name = '([^']+)';/gm)].map(m => m[2]));
     for (const z of ZONES) { expect(z.remplace.length).toBeGreaterThanOrEqual(z.porte < 0 ? 0 : 1); for (const n of z.remplace) expect([n, nommes.has(n)]).toEqual([n, true]); }
     // T191 : un matériau dérivé (`mats`) se ramène à sa base, nommée dans le code de la place (sol, bordures, peinture, façades vitrées)
     const bases = new Map(paquet.mats.map(d => [d.nom, d.base]));
-    for (const m of paquet.mailles) { const b = bases.get(m.mat); expect([m.mat, b ? nommes.has(b) : materiaux.has(m.mat)]).toEqual([m.mat, true]); }
+    for (const m of paquet.mailles) { const b = bases.get(m.mat); expect([m.mat, b ? nommes.has(b) : materiaux.has(m.mat) || (m.modele && nommes.has(m.mat))]).toEqual([m.mat, true]); }
     expect(bases.size).toBeGreaterThan(0); expect(nommes.has('sol-x')).toBe(false);
     expect(nommes.has('royale-chaussee-x')).toBe(false); expect(materiaux.has('vcFlatX')).toBe(false); expect(materiaux.size).toBeGreaterThan(0);
   });

@@ -47,8 +47,9 @@ describe('T271 : rue Royale, lumière et relief', () => {
     const tym = triangles(S).filter(t => t.p.some(q => q[2] > 35) && t.p.filter(q => Math.abs(q[2] - 27.8) < 0.1 && Math.abs(q[0]) > 20).length === 2 && t.n[1] < -0.9); expect(tym.length).toBe(1);
   });
   it('place : platanes élancés, marché aux fleurs garni, quatre terrasses et leurs solides, refuge aux coins arrondis', () => {
-    const a = paquet.inst.find(i => i.nom === 'arbres-pres-royale'); expect(a.large).toBeCloseTo(0.62, 5);
-    for (let i = 4; i < a.poses.length; i += 5) { expect(a.poses[i]).toBeGreaterThan(1.1); expect(a.poses[i] * a.large).toBeLessThan(0.92); }
+    // T284 : les platanes sont un bois du paquet et des houppiers découpés (t284.test.mjs) ; ici, leur nombre et leur taille
+    const a = paquet.inst.find(i => i.nom === 'platanes'); expect(a.poses.length / 5).toBe(86);
+    for (let i = 4; i < a.poses.length; i += 5) { expect(a.poses[i]).toBeGreaterThan(0.9); expect(a.poses[i]).toBeLessThan(1.3); }
     const m = maille('royale-mobilier'), P = m.att.position.a, dans = (x0, x1, y0, y1, z0, z1) => { let n = 0; for (let i = 0; i < P.length; i += 3) if (P[i] > x0 && P[i] < x1 && -P[i + 2] > y0 && -P[i + 2] < y1 && P[i + 1] > z0 && P[i + 1] < z1) n++; return n; };
     expect(dans(38.7, 40.3, 584, 599, 0.5, 1.3)).toBeGreaterThan(400);   // seaux et fleurs d'un étal, devant la baraque
     expect(paquet.sim.solides.filter(s => s.tag === 'zone-terrasse').length).toBe(4);

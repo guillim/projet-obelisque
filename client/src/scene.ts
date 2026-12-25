@@ -4,7 +4,7 @@
 // Depuis T59d, chaque pièce du décor est une fonction dans `decor/` ; `buildScene` les appelle dans l'ordre de `PIECES`.
 import * as THREE from 'three';
 import { OSM_REF } from '@shared/map-data';
-import { buildLointain, CARTES_MASSIFS, MASSIFS_JARDIN } from './lointain';
+import { buildLointain, CARTES_MASSIFS, MASSIFS_JARDIN, MASSIFS_TERRASSES } from './lointain';
 import { massifsJardin } from './decor/arbres-loin';
 import { verdureEtMassifs } from './decor/verdure';
 import { OMBRE_CENTRE, SH } from './soleil';
@@ -38,7 +38,7 @@ const PIECES: Piece[] = [
   // Lointain (T40) : la ville au-delà de la place, en plans successifs voilés par la distance (voir lointain.ts)
   d => buildLointain(d.scene, SH, HAZE, OSM_REF.south.bankY, OSM_REF.south.farBankY),
   // T210 : les massifs d'arbres de cette ville lointaine, en images (le matériau est celui des arbres de la place, créé par `arbres`)
-  d => { verdureEtMassifs(d.scene, CARTES_MASSIFS); massifsJardin(d.scene, MASSIFS_JARDIN); },
+  d => { verdureEtMassifs(d.scene, CARTES_MASSIFS); massifsJardin(d.scene, MASSIFS_JARDIN, MASSIFS_TERRASSES.n); },
   // Passage secret (T64a) : toilettes de chantier au pied du pavillon de Lyon ; ajoutées en dernier, rien n'est déplacé pour elles
   cabines,
   looping,

@@ -8,11 +8,12 @@ import type { ZoneSim } from '../zones';
 import { noterRepos } from '../foule-humeur';
 import { installerAssis, retirerAssis, ASSIS_JARDIN, type Assis } from './assis';
 
-export const ZGENS_N = 60;
-/** Places de voitures garées réservées dans la flotte, par modèle (0 SUV, 1 citadine) : un modèle de place est fixé au chargement. */
-export const ZGAREES_PAR = 10;
-/** Distance (m) de la porte au-delà de laquelle personne n'est posé. */
-const PORTEE = 300;
+/** Passants d'une zone, sur toute son aire (T281) ; seuls les plus proches sont animés et dessinés (jeu/vie-zones.ts). */
+export const ZGENS_N = 150;
+/** Places de dessin des voitures garées dans la flotte, par modèle (0 SUV, 1 citadine) : une zone en a plus, les plus proches les prennent. */
+export const ZGAREES_PAR = 22;
+/** Longueur (m) d'une tranche de la zone, depuis sa porte : chacune reçoit sa part des passants qui ne sont pas à un étal ou une terrasse. */
+const TRANCHE = 100;
 const MAILLE = 0.5;
 
 export interface Porte { x: number; y: number; nx: number; ny: number }
@@ -36,10 +37,16 @@ function jeu(s: SolidShape, x: number, y: number): number {
   return du > 0 && dv > 0 ? det.hypot(du, dv) : Math.max(du, dv);
 }
 const dansAires = (sim: ZoneSim, x: number, y: number, m: number) => sim.aire.some(b => jeu(b as SolidShape, x, y) <= -m);
-/** Points des files à portée d'une porte (x, y à la suite) : les seuls à regarder autour d'une zone. */
-function filesPres(porte: Porte): number[] {
-  const out: number[] = [];
-  for (const l of LANES) for (let i = 0; i < l.n; i++) if (Math.abs(l.x[i] - porte.x) < PORTEE + 5 && Math.abs(l.y[i] - porte.y) < PORTEE + 5) out.push(l.x[i], l.y[i]);
+/** Emprise (x0, x1, y0, y1) des boîtes de l'aire d'une zone. */
+function emprise(sim: ZoneSim): [number, number, number, number] {
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const b of sim.aire) { const e = det.hypot(b.hw, b.hh), ex = b.ca === undefined ? b.hw : e, ey = b.ca === undefined ? b.hh : e; x0 = Math.min(x0, b.x - ex); x1 = Math.max(x1, b.x + ex); y0 = Math.min(y0, b.y - ey); y1 = Math.max(y1, b.y + ey); }
+  return [x0, x1, y0, y1];
+}
+/** Points des files dans l'emprise d'une zone (x, y à la suite) : les seuls à regarder autour d'elle. */
+function filesPres(sim: ZoneSim): number[] {
+  const out: number[] = [], [x0, x1, y0, y1] = emprise(sim);
+  for (const l of LANES) for (let i = 0; i < l.n; i++) if (l.x[i] > x0 - 5 && l.x[i] < x1 + 5 && l.y[i] > y0 - 5 && l.y[i] < y1 + 5) out.push(l.x[i], l.y[i]);
   return out;
 }
 function voie(files: number[], x: number, y: number, m: number): boolean {
@@ -52,17 +59,16 @@ function voie(files: number[], x: number, y: number, m: number): boolean {
  *  Décor seulement : hors des rangs de `boom`, `batte` et `coup` (rien ne les enfonce ni ne les fait sauter). Aucune dans un jardin. */
 export function garer(sim: ZoneSim, vie: Vie, porte: Porte): Garee[] {
   if (sim.pietons) return [];
-  const r = rnd(4242), out: Garee[] = [], n = [0, 0], files = filesPres(porte);
+  const r = rnd(4242), out: Garee[] = [], files = filesPres(sim);
   const ronds = (g: { x: number; y: number; h: number }) => [-PARKED_OFF, 0, PARKED_OFF].map(o => ({ x: g.x + det.cos(g.h) * o, y: g.y + det.sin(g.h) * o }));
   const poser = (x: number, y: number, h: number, model: number, color: number): void => {
-    if (n[model] >= ZGAREES_PAR) model ^= 1;
-    if (n[model] >= ZGAREES_PAR) return;
-    n[model]++; out.push({ x, y, h, model, color });
+    out.push({ x, y, h, model, color });
     for (const c of ronds({ x, y, h })) sim.solides.push({ kind: 'circle', x: c.x, y: c.y, r: PARKED_R, tag: 'garee', z: 1.5 });
   };
-  const libre = (x: number, y: number, h: number) => ronds({ x, y, h }).every(c => dansAires(sim, c.x, c.y, PARKED_R) && !voie(files, c.x, c.y, 2.1)
-    && !sim.trottoirs.some(p => dansPoly(p, c.x, c.y)) && sim.solides.every(s => jeu(s, c.x, c.y) > PARKED_R + 0.3));
-  const places: { loin: number; x: number; y: number; h: number; model: number; color: number }[] = [];
+  // `dalle` : le long d'une grille, on se gare sur le dallage
+  const libre = (x: number, y: number, h: number, dalle = false) => ronds({ x, y, h }).every(c => dansAires(sim, c.x, c.y, PARKED_R) && !voie(files, c.x, c.y, 2.1)
+    && (dalle || !sim.trottoirs.some(p => dansPoly(p, c.x, c.y))) && sim.solides.every(s => jeu(s, c.x, c.y) > PARKED_R + 0.3));
+  const places: { loin: number; x: number; y: number; h: number; model: number; color: number; dalle?: boolean }[] = [];
   if (vie.garees.length) { for (const [x, y, h, m, c] of vie.garees) poser(x, y, h, m & 1, c ?? COULEURS[0]); return out; }
   for (const p of sim.trottoirs) for (let i = 0; i < p.length; i++) {
     const [ax, ay] = p[i], [bx, by] = p[(i + 1) % p.length], L = det.hypot(bx - ax, by - ay);
@@ -81,11 +87,20 @@ export function garer(sim: ZoneSim, vie: Vie, porte: Porte): Garee[] {
     for (let d = 4 + r() * 6; d < L - 3; d += 6.2 + (r() < 0.35 ? 6 + r() * 12 : r())) {
       const x = x0 + sx * d + px * 1.05, y = y0 + sy * d + py * 1.05;
       const loin = (x - porte.x) * porte.nx + (y - porte.y) * porte.ny, model = r() < 0.5 ? 0 : 1, color = COULEURS[Math.floor(r() * COULEURS.length)];
-      if (loin > 30 && loin < PORTEE && libre(x, y, h)) places.push({ loin, x, y, h, model, color });
+      if (loin > 30 && libre(x, y, h)) places.push({ loin, x, y, h, model, color });
+    }
+  }
+  // T281 : le long d'une grille (un solide long et fin parallèle à la rue), côté extérieur, comme sur les photos de la Madeleine
+  for (const g of sim.solides) {
+    if (g.kind !== 'box' || g.tag !== 'zone-grille' || g.hw > 0.5 || g.hh < 20 || Math.abs(porte.ny) < 0.98) continue;
+    const s = Math.sign(g.x - porte.x), h = det.atan2(s * porte.ny, 0), x = g.x + s * (g.hw + 3.6);
+    for (let y = g.y - g.hh + 4 + r() * 6; y < g.y + g.hh - 3; y += 6.2 + (r() < 0.35 ? 6 + r() * 12 : r())) {
+      const model = r() < 0.5 ? 0 : 1, color = COULEURS[Math.floor(r() * COULEURS.length)];
+      if (libre(x, y, h, true)) places.push({ loin: (y - porte.y) * porte.ny, x, y, h, model, color, dalle: true });
     }
   }
   // les plus proches de la porte d'abord, des deux côtés de la rue ; la place est revérifiée contre les voitures déjà posées
-  for (const v of places.sort((a, b) => a.loin - b.loin)) if (libre(v.x, v.y, v.h)) poser(v.x, v.y, v.h, v.model, v.color);
+  for (const v of places.sort((a, b) => a.loin - b.loin)) if (libre(v.x, v.y, v.h, v.dalle)) poser(v.x, v.y, v.h, v.model, v.color);
   return out;
 }
 
@@ -99,9 +114,7 @@ export function peupler(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, seed 
 }
 /** Le même calcul en tranches : le chantier d'une zone le déroule entre deux images (100 à 200 ms d'un coup sinon). */
 export function* peuplerPas(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, seed = 2701): Generator<void, Peuple, void> {
-  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-  for (const b of sim.aire) { const e = det.hypot(b.hw, b.hh), ex = b.ca === undefined ? b.hw : e, ey = b.ca === undefined ? b.hh : e; x0 = Math.min(x0, b.x - ex); x1 = Math.max(x1, b.x + ex); y0 = Math.min(y0, b.y - ey); y1 = Math.max(y1, b.y + ey); }
-  x0 = Math.max(x0, porte.x - PORTEE); x1 = Math.min(x1, porte.x + PORTEE); y0 = Math.max(y0, porte.y - PORTEE); y1 = Math.min(y1, porte.y + PORTEE);
+  const [x0, x1, y0, y1] = emprise(sim);
   const kw = Math.ceil((x1 - x0) / MAILLE), kh = Math.ceil((y1 - y0) / MAILLE), ko = new Uint8Array(kw * kh).fill(1);
   const cases = (ax: number, ay: number, bx: number, by: number, f: (k: number, x: number, y: number) => void) => {
     for (let j = Math.max(0, Math.floor((ay - y0) / MAILLE)); j < Math.min(kh, Math.ceil((by - y0) / MAILLE)); j++)
@@ -121,11 +134,12 @@ export function* peuplerPas(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, s
     else yield* bandes(b.x - ex, b.y - ey, b.x + ex, b.y + ey, (k, x, y) => { if (ko[k] && jeu(b as SolidShape, x, y) <= -0.4) ko[k] = 0; });
   }
   yield;
+  // (0,55 m des solides : un point est à 0,36 m au plus du centre de sa case)
   // T280 : les promeneurs d'un jardin restent en deçà de sa grille (un segment ne repart pas vers la place, à travers les bornes)
   if (sim.pietons) cases(x0, y0, x1, y1, (k, x, y) => { if ((x - porte.x) * porte.nx + (y - porte.y) * porte.ny < 1) ko[k] |= 1; });
   for (const s of sim.solides) {
-    const e = (s.kind === 'circle' ? s.r : det.hypot(s.hw, s.hh)) + 0.45;
-    yield* bandes(s.x - e, s.y - e, s.x + e, s.y + e, (k, x, y) => { if (jeu(s, x, y) < 0.4) ko[k] |= 2; });
+    const e = (s.kind === 'circle' ? s.r : det.hypot(s.hw, s.hh)) + 0.6;
+    yield* bandes(s.x - e, s.y - e, s.x + e, s.y + e, (k, x, y) => { if (jeu(s, x, y) < 0.55) ko[k] |= 2; });
   }
   for (const p of vie.pelouses ?? []) {
     const xs = p.map(q => q[0]), ys = p.map(q => q[1]), poly = p as [number, number][];
@@ -157,13 +171,33 @@ export function* peuplerPas(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, s
   const debout = (x: number, y: number, h: number, loop: number) => { prendre(x, y); liste.push({ x, y, s: 0, h, loop, kind: 0, ux: 0, uy: 0, len: 0, v: 0, face: h }); };
   for (const [x, y, h] of vie.gens) if (liste.length < n && libre(x, y)) debout(x, y, h, A_IDLE);
   const axe = det.atan2(porte.ny, porte.nx);
+  // T281 : du monde aux terrasses, aux étals, aux bancs et au pied des marches, tourné vers eux (tirage à part)
+  const q = rnd(seed + 1);
+  for (const o of sim.pietons ? [] : sim.solides) {
+    if (o.kind !== 'box') continue;
+    const veut = o.tag === 'zone-marches' ? 9 : o.tag === 'zone-terrasse' ? 4 : o.tag === 'zone-kiosque' ? 3 : o.tag === 'zone-banc' ? 1 : 0;
+    for (let essai = 0, mis = 0; essai < veut * 8 && mis < veut && liste.length < n; essai++) {
+      // à une terrasse ou un étal : devant, du côté de la rue (là où on les voit et où ils servent)
+      const devant = o.tag === 'zone-terrasse' || o.tag === 'zone-kiosque', face = devant ? ((o.x - porte.x) * porte.ny - (o.y - porte.y) * porte.nx > 0 ? 0 : 1) : Math.floor(q() * 4), t = q() * 2 - 1, d = 0.6 + q() * (o.tag === 'zone-marches' ? 3 : 0.9);
+      const x = o.x + (face < 2 ? (face ? 1 : -1) * (o.hw + d) : t * o.hw), y = o.y + (face < 2 ? t * o.hh : (face === 3 ? 1 : -1) * (o.hh + d));
+      if (!libre(x, y) || !seul(x, y, 0.9)) continue;
+      debout(x, y, det.atan2(face < 2 ? 0 : o.y - y, face < 2 ? o.x - x : 0) + (q() - 0.5) * 0.5, q() < 0.5 ? A_TALK : A_IDLE); mis++;
+    }
+  }
+  // le reste se partage les tranches de la zone
+  const tranche = (x: number, y: number) => Math.max(0, Math.floor(((x - porte.x) * porte.nx + (y - porte.y) * porte.ny) / TRANCHE));
+  let nt = 1; for (const b of sim.aire) nt = Math.max(nt, 1 + tranche(b.x + b.hw * porte.nx, b.y + b.hh * porte.ny));
+  const part = Math.ceil(n / nt), mis = new Int32Array(nt + 1);
+  for (const p of liste) mis[Math.min(nt, tranche(p.x, p.y))]++;
   // près de deux sur trois marchent, tant qu'il reste des segments à trouver
   let marchent = 0; const quota = Math.round(n * 0.62);
-  for (let essai = 0; essai < 6000 && liste.length < n && np; essai++) {
+  for (let essai = 0; essai < 16000 && liste.length < n && np; essai++) {
     if (essai % 8 === 7) yield;
     const k = places[Math.floor(r() * np)], x = x0 + (k % kw + 0.5) * MAILLE, y = y0 + (Math.floor(k / kw) + 0.5) * MAILLE;
-    const d = det.hypot(x - porte.x, y - porte.y), u = essai < 4000 && marchent < quota ? 0 : 0.66 + 0.34 * r();
-    if (d > PORTEE || d < 6 || (d > 150 && r() < 0.6) || !seul(x, y, 1.6)) continue;
+    const d = det.hypot(x - porte.x, y - porte.y), u = essai < 11000 && marchent < quota && r() < 0.9 ? 0 : 0.66 + 0.34 * r();
+    const t = Math.min(nt, tranche(x, y)), avant = liste.length;
+    // passé 12 000 essais, les tranches étroites étant pleines, les autres prennent le reste
+    if (d < 6 || (essai < 12000 && mis[t] >= part) || !seul(x, y, 1.6)) continue;
     if (u < 0.66) {
       // marcheur : le plus long segment libre et à lui, d'abord dans l'axe de la rue et en travers
       let best = 0, ba = 0;
@@ -189,6 +223,7 @@ export function* peuplerPas(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, s
       for (let q = 0; q < m; q++) { const a = a0 + q * 2 * Math.PI / m; grp.push([x + det.cos(a) * R, y + det.sin(a) * R, a + Math.PI]); }
       if (grp.every(([px, py]) => libre(px, py) && seul(px, py, 1.1))) for (const [px, py, h] of grp) debout(px, py, h, r() < 0.7 ? A_TALK : A_IDLE);
     }
+    mis[t] += liste.length - avant;
   }
   const bx = liste.map(p => p.x), by = liste.map(p => p.y);
   // emprise des passants, segments entiers compris : sans elle la foule ne les cherche pas au-delà de la place
