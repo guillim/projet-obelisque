@@ -23,7 +23,7 @@ import { bodyOf, bouscule, hitAct, hugLulled, hugOfKey, K_ME, kickBy, pickKick, 
 import { remotes } from './reseau';
 import { promoGo, promote } from './foule';
 import { INVITE, veutBien, vivreFoule } from './foule-memoire';
-import { marcheLibre } from '@shared/comportements/voie';
+import { degage, marcheLibre } from '@shared/comportements/voie';
 import { npcDit } from './emoticones';
 import { temoinsPas } from './temoins';
 import { enRixe, stepBagarre } from './rixe';
@@ -70,6 +70,7 @@ function grilleLibre(x: number, y: number, tx: number, ty: number): boolean {
   return true;
 }
 const libre = (x: number, y: number, tx: number, ty: number) => grilleLibre(x, y, tx, ty) && marcheLibre(x, y, tx, ty, world.props, null);
+const auSec = (x: number, y: number) => degage(x, y, world.props);
 // T400 : la cible d'une bagarre, un corps d'ici ou un autre joueur
 const vueTmp: CibleVue = { x: 0, y: 0, v: 0, parti: false, bas: false, sonne: false, serie: 0 };
 function cibleVue(k: number): CibleVue | null {
@@ -84,7 +85,7 @@ function thinkNpc(k: number, m: Mind): PedGo | null {
   const self = bodyOf(k);
   stepCaractere(m, minds, self.st.x, self.st.y, ouEst, libre, npcReady(k), DT);
   if (m.dit >= 0) { npcDit(hugOfKey(k), m.dit); m.dit = -1; }
-  const tgt = npcTarget(m, self), r = stepEsprit(m, minds, self, npcReady(k), tgt, libre, DT);
+  const tgt = npcTarget(m, self), r = stepEsprit(m, minds, self, npcReady(k), tgt, libre, auSec, DT);
   // Ami (T22) : il suit quand il n'a pas d'autre geste en cours (son amitié s'écoule dans tous les cas)
   const lead = m.fr > 0 ? leadOf(m.fl) : null, laHaut = self.fly.ph === 0 && self.fly.alt > 0;   // T56b : debout sur un obstacle
   const f = m.fr > 0 ? stepFriend(m, self.st, lead, r === NPC_NOTHING && m.mode === 0 && (npcReady(k) || laHaut), DT) : 0;
@@ -134,7 +135,7 @@ export function stepNpcs(): void {
   vivreFoule(ouEst);                                                              // T315 : qui se souvient sort de la foule
   // Rares initiatives spontanées, toujours amicales : un promeneur câline un voisin, ou moi (au plus une fois toutes les 3 min environ)
   cands.length = 0;
-  for (let i = 0; i < pedVus; i++) cands.push({ key: i, x: pedSt[i].x, y: pedSt[i].y, ok: npcReady(i) && peds[i].sur <= 0 && !enRixe(i) });
+  for (let i = 0; i < pedVus; i++) cands.push({ key: i, x: pedSt[i].x, y: pedSt[i].y, ok: npcReady(i) && peds[i].sur <= 0 && !enRixe(i) && !minds[i].bg });
   if (mode === 'foot') cands.push({ key: K_ME, x: walker.x, y: walker.y, ok: npcReady(K_ME) && meBody.sur <= 0 });
   spontaneous(spontRng, minds, cands, pedVus, estMoi, DT);
   // T311 : les mêmes avec le public du concert (jamais à Noël ni quand la fluidité baisse ; en ligne, pas sur moi : les autres ne le verraient pas)

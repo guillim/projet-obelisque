@@ -40,7 +40,7 @@ export const NOBODY = -9;                                   // attaquant distant
 export const keyOfHug = (id: number) => id <= -1000 ? -1000 - id : id === net.id ? K_ME : NOBODY;
 export const hugOfKey = (k: number) => k >= 0 ? PEDK(k) : net.id;
 // Visage (T4) : un personnage qui va frapper, plaquer ou donner un coup de pied (riposte, vengeance) fronce les sourcils
-export const angry = (m: Mind) => (m.act === A_PUNCH || m.act === A_TAKE || m.act === A_KICK) && (m.mode === M_CHASE || m.mode === M_LATER || m.mode === M_HOLD);
+export const angry = (m: Mind) => !!m.bg || (m.act === A_PUNCH || m.act === A_TAKE || m.act === A_KICK) && (m.mode === M_CHASE || m.mode === M_LATER || m.mode === M_HOLD);
 // Gestes en cours (clip joué par-dessus l'allure) : moi et autres joueurs par identifiant, promeneurs par rang ; [geste, début en ms]
 export const acts = new Map<number, [number, number]>(), pedAct = new Int8Array(PED_N).fill(-1), pedActT = new Float64Array(PED_N);
 export function setAct(k: number, act: number, t0 = nowMs): void { if (k >= 0) { pedAct[k] = act; pedActT[k] = t0; } else acts.set(net.id, [act, t0]); }

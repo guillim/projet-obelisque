@@ -35,10 +35,10 @@ export function oublierRixe(): void { etat = null; essai = 0; oublierPlaces(); }
 export const enRixe = (k: number): boolean => k >= 0 && !!etat && (etat.a === k || etat.b === k);
 export const coupDeRixe = (from: number, to: number): boolean => from !== to && enRixe(from) && enRixe(to);
 
-/** Ce qui doit rester vrai du début à la fin : ni ami, ni calmé, ni le vendeur, ni à la file du camion, ni protégé, ni là-haut. */
+/** Ce qui doit rester vrai du début à la fin : ni ami, ni calmé, ni pris dans une bagarre de groupe (T400), ni le vendeur, ni à la file du camion, ni protégé, ni là-haut. */
 function disponible(i: number): boolean {
   const p = peds[i], m = minds[i];
-  return i >= 0 && i !== VENDOR && shown(i) && (i >= PED_AMB || i < pedVus) && !enNoel() && !m.calm && m.fr <= 0 && p.sur <= 0 && p.fly.ph === 0 && p.fly.alt <= 0
+  return i >= 0 && i !== VENDOR && shown(i) && (i >= PED_AMB || i < pedVus) && !enNoel() && !m.calm && !m.bg && m.fr <= 0 && p.sur <= 0 && p.fly.ph === 0 && p.fly.alt <= 0
     && !hugLulled(i) && !shielded(p) && crepes.line.indexOf(i) < 0 && crepes.arr[i] < 0;
 }
 const loinDuPublic = (x: number, y: number) => { const [x0, x1, y0, y1] = crowd.box; return hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)) >= RIXE_PUBLIC; };
