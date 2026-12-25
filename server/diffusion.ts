@@ -5,7 +5,7 @@ import { cle, ecritChoisis, ligne, queue, type Entiers } from '../shared/instant
 
 // Ce qu'une page sait d'un joueur : période voulue, annoncée, suivie, instantanés d'annonce restants, tour du dernier envoi
 export interface Suivi { veut: number; annonce: number; reel: number; preavis: number; tour: number }
-export interface Receveur { id: number; x: number; y: number; vx: number; vy: number; ready: boolean; lastMs: number; duoTo: number; entier: boolean; suivi: Map<number, Suivi> }
+export interface Receveur { id: number; x: number; y: number; vx: number; vy: number; ready: boolean; lastMs: number; duoTo: number; avant?: boolean; entier: boolean; suivi: Map<number, Suivi> }
 
 // les lignes des derniers tours, d'où partent les écarts : plus longue que la plus longue période
 const MEMOIRE = 8;
@@ -17,13 +17,14 @@ export interface Histoire { tour: number; lignes: Map<number, number[]>[] }
 export const histoire = (): Histoire => ({ tour: 0, lignes: [] });
 
 /** Prépare le tour : rend la fonction qui écrit la trame d'une page. `positions` : (x, y, m) de chaque joueur de `apres`. */
-export function tourDiffusion(h: Histoire, avant: Entiers | null, apres: Entiers, chat: number): (r: Receveur) => Uint8Array {
+export function tourDiffusion(h: Histoire, avant: Entiers | null, apres: Entiers, chat: number, vieux: (e: Entiers) => Entiers = e => e): (r: Receveur) => Uint8Array {
   const tour = ++h.tour;
   h.lignes[tour % MEMOIRE] = apres.p;
   const ids = [...apres.p.keys()], lignes = ids.map(id => apres.p.get(id)!), n = ids.length;
   const d = new Float64Array(n), ordre: number[] = [], rang = new Int32Array(n), cache = new Map<number, Uint8Array>();
   const cles: number[] = [], octets: Uint8Array[] = [], parDistance = (a: number, b: number) => d[a] - d[b];
-  let finSuite: Uint8Array | undefined, finEntiere: Uint8Array | undefined;
+  // la fin commune, et celle d'une page d'avant T194 (mêmes voitures comptées sur ses voies)
+  const fins: (Uint8Array | undefined)[] = [];
   return r => {
     if (r.entier) r.suivi.clear();
     const ici = r.ready && r.lastMs > 0, vite = 2 * Math.hypot(r.vx, r.vy), juge = ici && (tour + r.id) % JUGE === 0;
@@ -62,7 +63,8 @@ export function tourDiffusion(h: Histoire, avant: Entiers | null, apres: Entiers
       cles[m] = cle(id, s.annonce); octets[m++] = o;
     }
     for (const id of r.suivi.keys()) if (!apres.p.has(id)) { r.suivi.delete(id); partis.push(id); }
-    const entiere = r.entier || !avant, fin = entiere ? finEntiere ??= Uint8Array.from(queue(null, apres)) : finSuite ??= Uint8Array.from(queue(avant, apres));
+    const entiere = r.entier || !avant, v = r.avant ? vieux : (e: Entiers) => e;
+    const fin = fins[(entiere ? 0 : 1) + (r.avant ? 2 : 0)] ??= Uint8Array.from(queue(entiere ? null : v(avant!), v(apres)));
     return ecritChoisis(entiere, m, cles, octets, partis, fin);
   };
 }

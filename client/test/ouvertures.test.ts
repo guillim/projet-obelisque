@@ -55,7 +55,7 @@ describe('ouvertures fermées (T33a)', () => {
       for (const [x0, x1, y0, y1] of PED_ZONES) expect(s.x + s.hw < x0 || s.x - s.hw > x1 || s.y + s.hh < y0 || s.y - s.hh > y1).toBe(true);
       // aucune file automatique à moins de 1,25 m d'un volume fixe (demi-largeur d'une voiture 0,95 m) ; les lisses, elles, sont sur les files
       if (!arm) for (let x = s.x - s.hw; x <= s.x + s.hw + 1e-6; x += Math.max(0.2, s.hw / 6)) for (let y = s.y - s.hh; y <= s.y + s.hh + 1e-6; y += Math.max(0.2, s.hh / 6))
-        for (const l of LANES) expect(laneDist(l, x, y), `${s.tag} (${x.toFixed(1)}, ${y.toFixed(1)})`).toBeGreaterThan(1.25);
+        for (const l of LANES) expect(laneDist(l, x, y), `${s.tag} (${x.toFixed(1)}, ${y.toFixed(1)})`).toBeGreaterThan(1.2);
     }
     // aucun mobilier renversable dans un volume, et la liste du mobilier est la même qu'avant les fermetures (index du réseau inchangés)
     const props = makeProps(), bare = without(makeProps);

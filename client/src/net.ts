@@ -1,7 +1,7 @@
 // Réseau côté client : connexion, envoi de son propre état, tampons d'interpolation des autres joueurs.
 import { retard, RETARD_DESCEND, RETARD_MONTE } from '@shared/diffusion';
 import { lecteur, type Lu } from '@shared/instantane';
-import { CAR_SLOTS, hoteLocal, niveauZones, PAGE_HOTE, PROTO, SERVEUR_PUBLIC, serveurSaitZones } from '@shared/proto';
+import { CAR_SLOTS, hoteLocal, niveauZones, PAGE_HOTE, PROTO, VOIES, SERVEUR_PUBLIC, serveurSaitZones } from '@shared/proto';
 import { hypot } from '@shared/maths';
 
 // fy : hauteur au ballon cœur (T25), bh : 1 s'il tient le ballon
@@ -10,7 +10,7 @@ interface Snap { at: number; m: number; x: number; y: number; h: number; car: nu
 
 export const net = {
   online: false, id: -1,
-  zones: false, niveauZones: 0,   // T190 : le serveur joint connaît les zones (champ `z` de son `welcome`)
+  zones: false, niveauZones: 0, voiesNeuves: false,   // T190 : le serveur joint connaît les zones (champ `z` de son `welcome`)
   roster: new Map<number, { name: string; color: number; pf: number }>(),
   board: [] as [string, number][],
   carOwner: CAR_SLOTS.map(() => -1),
@@ -87,7 +87,7 @@ function open(): void {
   sock.binaryType = 'arraybuffer';
   const lit = lecteur();
   clearTimeout(essai); essai = window.setTimeout(() => couper(), DELAIS.essai);
-  sock.onopen = () => { clearTimeout(essai); recu = performance.now(); sock.send(JSON.stringify({ t: 'hello', ...hello!(), v: PROTO, ...(compacte && { c: 1, r: 1, g: 1 }), ...(jeton && { jeton }) })); };
+  sock.onopen = () => { clearTimeout(essai); recu = performance.now(); sock.send(JSON.stringify({ t: 'hello', ...hello!(), v: PROTO, vo: VOIES, ...(compacte && { c: 1, r: 1, g: 1 }), ...(jeton && { jeton }) })); };
   sock.onmessage = e => {
     if (sock !== ws) return;
     recu = performance.now();
@@ -107,7 +107,7 @@ function open(): void {
         if ((msg.v ?? 0) !== PROTO) { refuser((msg.v ?? 0) > PROTO ? 'recharge' : 'ancien'); break; }
         const revenu = everConnected;
         jeton = msg.jeton ?? '';
-        net.zones = serveurSaitZones(msg); net.niveauZones = niveauZones(msg);
+        net.zones = serveurSaitZones(msg); net.niveauZones = niveauZones(msg); net.voiesNeuves = msg.vo >= VOIES;
         net.id = msg.id; net.online = true; everConnected = true; attempts = 0; limite = 0; onFail = null; net.onChange();
         if (revenu) net.onAvis('retrouve');
         break;

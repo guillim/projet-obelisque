@@ -12,6 +12,8 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T160 (25 déc.) : caméra plus proche et plus basse, à pied (4,7 / 2,35 m) et en voiture (7,2 / 2,95 m), vue 2 choisie par le propriétaire ; dos à la scène du concert, la scène s'ouvre
+- T194 (25 déc.) : rue Royale, les voitures de la circulation tournent au carrefour Saint-Honoré au lieu de disparaître en pleine rue ; 12,6 % de passages en moins, accepté par le propriétaire
 - T394 (25 déc.) : East garden wall with worn stone, balustrade, urns and falling ivy (snow-laden at Christmas); far river bank with buildings of their own height, stone and roof, quay trees, and a bridge with a road and lamps lit at night. +948 triangles, no extra draw call by day; frame time and iPhone not verified
 - T393 (25 déc.) : People who belong in the night and in the snow: at night they are lit from the side by the moon, the lamps and the festival instead of glowing, mostly dark clothes, no sunglasses; in the Christmas world sleeves, tights, gloves, hats and scarves. Day identical to the pixel; frame time and iPhone not verified (B746, B747 left)
 - T389 (25 déc.) : boulevard Haussmann ouvert depuis la rue Tronchet, avec les grands magasins (T385, T386, T389)
@@ -406,6 +408,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 | T315 | **Same for the background crowd** (200 people, concert): chatting groups react together, nobody forgets back in the crowd | done | builder-gameplay | Done (25 Dec), merged with T316. Vitest on the real game loop, one page probe; not seen on an iPhone. Left: owner's trial. 6 reserve slots: a second group struck at once gets only its victim out (`comportements.md`) |
 | T316 | **Witnesses keep their distance**: whoever saw you strike someone stays away for a minute, and more victims open a wider space | done | builder-gameplay | 3 m, up to 6 m, 60 s; at the concert people hardly move (0.16 m). Zone passers-by and seated people do not step aside (B627). No rendering test, not on an iPhone |
 | T345 | **People's memory, review of T314–T316**: coward on the road, witness cost, rim and zone groups, reserve slots, cornered look, wiring tests, world change | done | builder; not seen in game; `PROGRESS.md` T345 |
+| T160 | **Closer, lower camera on foot and in the car** (third look, item 1; B135) | done | builder-visual | Owner, 25 Dec: « partons sur la numéro 2 ». On foot 4.7 / 2.35 m, in the car 7.2 / 2.95: hero 24 to 31 % of the height. Motorbike, snowmobile, held balloon, hold camera, loop unchanged. Back to the stage: the stage opens again (camera above the deck). Speed readout 6 px lower. Limits: people right behind him cover his legs (B774), concert audience over the triangle limit (B775). Not measured: frame time (`ab` advised), iPhone |
+| T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (B440) | done | builder-gameplay | Lanes turn at the Saint-Honoré corner; −12.6 % passes (owner's go, 25 Dec); old page/server pairs handled (`vo`). Online needs a server redeploy. Limit: the end still shows from the last 45 m before the crossing (B772). `moteur.md`, Limits |
 | T400 | **Fighter groups attack all together** (owner, 25 Dec) | done | builder | Up to five, two blows each, ring, respite, ends; not seen on an iPhone. `PROGRESS.md` T400. |
 | T284 | **Place de la Madeleine: real plane trees, no visible pop at the gate** (B602, B603) | done | builder | Pack v12: planes rebuilt (pack wood model, cut-out crowns, mottled bark); far street given tree bands, slate, dark ground floor, darker colonnade; backing wall behind shop fronts. Left: parked cars still pop (B607), motorbikes (B603). Frame time not measured, nothing on a phone. |
 | T286 | **Zones: parked cars fade in, square cars not drawn deep in the garden, overhead-only solids for kiosk parasols** (B604, B605, B607). Done: cars grow in over 2 s; square cars gone past x = 296 (122 → 113 calls at (330, 0)); parasols seen by the camera, no pack change. Left: not seen on a phone, no rendering suite, frame time not measured | done | builder-gameplay | |
@@ -719,6 +723,7 @@ Checked against the code and the domain files of 309f345; no rendering test was 
 | ID | Settled by | Original row |
 |---|---|---|
 | H1 | partly: walk, run and south road overtaken by T50, T73, T77 and later tests on his iPhone (short row kept) | Test the latest build on iPhone: fluidity with the real-size square; driving room on the narrower south road; how people now walk, run, stand and get up (T2), and a new percentage for characters versus the earlier 40 % / 16 Dec |
+| B440 | Bout de voie de la rue Royale en pleine rue : réglé par T194 le 25 déc. (reste vu des 45 derniers mètres avant le carrefour, B772) |
 | B628 | devenu T411 (propriétaire, 25 déc.) |
 | B633 | devenu T412 (propriétaire, 25 déc.) |
 | B639 | en partie devenu T410 (file des crêpes, propriétaire, 25 déc.) ; reste au backlog : le corps manquant |
