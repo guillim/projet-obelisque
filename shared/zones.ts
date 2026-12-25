@@ -23,6 +23,8 @@ export interface ZoneCat {
   x: number; y: number; nx: number; ny: number;
   /** Aire de jeu : boîtes [x, y, demi-largeur, demi-hauteur], les mêmes que celles du paquet (zones.test.ts). */
   aire: [number, number, number, number][];
+  /** T281 : murs de la page de base que l'aire dépasse (flancs des palais à la porte) : solides tant que la zone est ouverte. */
+  murs?: { x: number; y: number; hw: number; hh: number }[];
   /** Pièces du lointain de la place cachées tant que la zone est montrée (noms de maillages). */
   remplace: string[];
 }
@@ -32,6 +34,8 @@ export const ROYALE_MURS: [number, number, number, number][] = [[199.5, 347.5, 1
 export const ZONES: ZoneCat[] = [
   { nom: 'royale', version: 10, octetsMax: 2 * 1024 * 1024, fermeture: 'lisses', porte: 0, proto: 1, x: 0, y: 170.3, nx: 0, ny: 1,
     aire: [[0.2, 185.75, 11.4, 16.75], [0.25, 275, 14.15, 75.5], [0.25, 356.5, 26.15, 9], [0, 410.25, 21.4, 47.75], [-0.15, 558.5, 64.65, 103.5]],
+    // les flancs des palais sont à |x| = 10,69 jusqu'à y = 194,8, puis le mur à 11,4 : sans eux le corps entrait de 0,5 à 0,9 m
+    murs: [{ x: -11.6, y: 183.4, hw: 0.91, hh: 11.4 }, { x: 11.6, y: 183.4, hw: 0.91, hh: 11.4 }, { x: 11.95, y: 197.15, hw: 0.55, hh: 2.35 }],
     remplace: ['royale-chaussee', 'royale-murs', 'royale-murs-dos', 'royale-murs-ombre', 'lointain-royale'] },
   // T192 : l'aire est celle qu'affiche `python3 tools/map/zones.py tuileries` (gorge de la grille, couloir, fers à cheval et octogone, jardin jusqu'à x = 590)
   { nom: 'tuileries', version: 7, octetsMax: 2 * 1024 * 1024, fermeture: 'grille', porte: -1, proto: 2, pietons: true, x: 106.3, y: 0, nx: 1, ny: 0,
