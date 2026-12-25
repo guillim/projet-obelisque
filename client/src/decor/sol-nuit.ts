@@ -123,7 +123,7 @@ function faisceau(p: Eclair): void {
       const g = wy * ca - wx * sa, w = C.large + C.ouvre * d; if (g > 5 * w + 1 || g < -5 * w - 1) continue;
       // deux taches près du capot, une nappe plus loin : plateau, puis un bord franc (puissance quatre) ; le côté droit porte plus loin
       let a = (g - C.ecart) / w, b = (g + C.ecart) / w; a *= a; b *= b; const cote = -g / w, bout = C.coupe + C.droite * (cote <= 0 ? 0 : cote >= 1 ? 1 : cote);
-      let v = Math.min(1, (d - 0.2) / 2.4, (p.portee - p.nez - d + 1.5) / 4, Math.max(0.05, (bout - d) / C.fin + 1)); if (v <= 0) continue;
+      let v = Math.min(1, (d - 0.2 - 0.45 * Math.max(0, Math.abs(g) - C.ecart)) / 4, (p.portee - p.nez - d + 1.5) / 4, Math.max(0.05, (bout - d) / C.fin + 1)); if (v <= 0) continue;
       v *= force * (1 / (1 + a * a) + 1 / (1 + b * b)) / (1 + d * d / (C.mi * C.mi));
       // une voiture devant coupe la lumière : son ombre s'élargit derrière elle
       for (let k = 0; k < p.nc; k++) { const D = p.caches[k * 3], u = d / D; if (u <= 1) continue; const z = Math.abs(g - p.caches[k * 3 + 1] * u) / (p.caches[k * 3 + 2] * u); if (z < 1.25) v *= Math.min(1, Math.max(0.06, (z - 0.85) / 0.4, 1 - (d - D) * 0.8)); }

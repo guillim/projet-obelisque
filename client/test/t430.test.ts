@@ -84,7 +84,7 @@ describe('T430 : mes phares, vus de derrière la voiture', () => {
     let avant = -1, pire = 0; for (let k = 0; k < 40; k++) { const y = -50 + k * 0.1; rouler([[0, 0, y, N, DEUX]]); viser(0, y - 7.5); const v = lu(16, 0)[3]; if (avant >= 0) pire = Math.max(pire, Math.abs(v - avant)); avant = v; } expect(pire).toBeLessThan(0.01);
   });
   it('une voiture qui passe derrière l\'œil s\'atténue, sans saut', () => {
-    const v: number[] = []; for (let y = -54; y > -75; y -= 0.2) { rouler([[0, 4, y, N, DEUX]]); viser(0, -60); let s = 0; for (let f = 14; f < 22; f += 2) s += lu(f, 4)[3]; v.push(s / 4); }
+    const v: number[] = []; for (let y = -54; y > -75; y -= 0.2) { rouler([[0, -62, y, N, DEUX]]); viser(-66, -60); let s = 0; for (let f = 14; f < 22; f += 2) s += lu(f, 4)[3]; v.push(s / 4); }
     let pire = 0; for (let k = 1; k < v.length; k++) pire = Math.max(pire, Math.abs(v[k] - v[k - 1])); expect(pire).toBeLessThan(0.08); expect(v[v.length - 1]).toBeGreaterThan(0.02); expect(v[v.length - 1]).toBeLessThan(Math.max(...v) * 0.35);
   });
   it('une voiture devant coupe la lumière derrière elle ; sans elle, ou à côté, non', () => {
