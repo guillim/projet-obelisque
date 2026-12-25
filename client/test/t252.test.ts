@@ -113,7 +113,7 @@ describe('T252 : tour métallique du panorama', () => {
     expect(jumelle).toBe(true);
   });
   it('ses lumières : hors de la plage dessinée le jour, dessinées la nuit, de la teinte voulue quelle que soit celle du panorama', () => {
-    const total = g.index!.count, m = pano.material as THREE.MeshBasicMaterial, rendre = () => (pano.onBeforeRender as unknown as () => void)();
+    const total = g.index!.count, m = pano.material as THREE.MeshBasicMaterial, camera = new THREE.PerspectiveCamera(), rendre = () => (pano.onBeforeRender as unknown as (r: null, s: null, c: THREE.Camera) => void)(null, null, camera);
     expect(g.drawRange.count).toBe(total - 6); rendre();
     for (let i = n - 4; i < n; i++) expect(C.getX(i) + C.getY(i) + C.getZ(i)).toBe(0);
     for (const teinte of [0x120f1c, 0x39456f]) { m.color.setHex(teinte); lointainNuit(true); expect(g.drawRange.count).toBe(total); rendre();

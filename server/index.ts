@@ -48,7 +48,7 @@ const num = (v: unknown, lo: number, hi: number, d = 0) => (typeof v === 'number
 // T190 : une position est admise telle quelle sur la place ou dans l'aire d'une zone du catalogue (shared/zones.ts : le serveur ne
 // charge aucun paquet et ne sait pas quelles zones sont ouvertes chez qui), sinon ramenée sur la place comme avant.
 const LIEU = { x: 0, y: 0 }, LOIN = 1200;
-const lieu = (vx: unknown, vy: unknown, dx = 0, dy = 0) => { admettre(num(vx, -LOIN, LOIN, dx), num(vy, -LOIN, LOIN, dy), LIEU); return LIEU; };
+const lieu = (vx: unknown, vy: unknown, dx = 0, dy = 0, voiture = false) => { admettre(num(vx, -LOIN, LOIN, dx), num(vy, -LOIN, LOIN, dy), LIEU, voiture); return LIEU; };
 /** Une voiture libre laissée dans une zone revient à sa place au bout de ce délai, compté tant que personne n'est dans cette zone. */
 const RAPPEL_MS = Number(process.env.RAPPEL_MS) || 60000;
 
@@ -128,7 +128,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
     }
     case 'st': {
       if (!p.ready) return;
-      const now = Date.now(), x = lieu(msg.x, msg.y).x, y = LIEU.y;
+      const now = Date.now(), x = lieu(msg.x, msg.y, 0, 0, !!msg.m).x, y = LIEU.y;
       // Bon sens : pas de téléportation (80 m/s max, avec marge pour les à-coups réseau).
       const dt = Math.max(0.03, (now - p.lastMs) / 1000);
       // Un saut isolé est ignoré ; s'il persiste (reprise après une coupure, par exemple), la nouvelle position est acceptée.
@@ -185,7 +185,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
     case 'release': {
       if (p.car < 0) return;
       const c = room.cars[p.car];
-      c.owner = -1; c.x = lieu(msg.x, msg.y, c.x, c.y).x; c.y = LIEU.y; c.h = num(msg.h, -1e4, 1e4, c.h);
+      c.owner = -1; c.x = lieu(msg.x, msg.y, c.x, c.y, true).x; c.y = LIEU.y; c.h = num(msg.h, -1e4, 1e4, c.h);
       p.car = -1; p.m = 0;
       break;
     }

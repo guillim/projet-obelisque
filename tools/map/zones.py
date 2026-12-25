@@ -24,6 +24,7 @@ import extract as E  # noqa: E402  (chargement de l'extrait, anneaux)
 SORTIE = os.path.join(HERE, '..', '..', 'client', 'public', 'zones')
 ZONES = {
     'royale': {'version': 5, 'bbox': '2.3195,48.8668,2.3275,48.8716'},
+    'tuileries': {'version': 1},        # relevé : python3 tools/map/releves.py tuileries --dossier tools/map/data --fetch
 }
 # --- constantes de la place, lues dans shared/world.ts et client/src/lointain.ts (ne pas les changer ici seulement) ---
 BORD_PLACE = 172.0          # WORLD.halfH
@@ -118,16 +119,25 @@ def royale(src, P):
     boites = [[round((a + c) / 2, 2), round((b + d) / 2, 2), round((c - a) / 2, 2), round((d - b) / 2, 2)] for a, b, c, d in aire]
     y1 = coupes[1]
     S = dict(y1=y1, t0=t0, t1=t1, fin=fin, sw=-front(w, t0 - 2), se=front(e, t0 - 2), nw=-front(w, fin - 2), ne=front(e, fin - 2))
-    solides, trott, mailles, textures, mats, mobilier = R.construire(S)
+    solides, trott, mailles, textures, mats, mobilier, inst = R.construire(S)
     sim = {'aire': boites, 'solides': solides, 'trottoirs': trott}
     vie = {'gens': [], 'garees': [], 'mobilier': mobilier}
-    return sim, vie, mailles, textures, mats, {'ouest': w, 'est': e, 'carrefour': [t0, t1], 'fin': fin}
+    return sim, vie, mailles, textures, mats, {'ouest': w, 'est': e, 'carrefour': [t0, t1], 'fin': fin}, inst
 
 
-def paquet(nom, version, sim, vie, mailles, textures, mats):
+def tuileries(src, P):
+    """Jardin des Tuileries (T192) : tout vient du relevé de releves.py et de zones_tuileries.py."""
+    import zones_tuileries as J
+    sim, vie, mailles, textures, mats, inst, comptes = J.construire(J.charger())
+    return sim, vie, mailles, textures, mats, comptes, inst
+
+
+def paquet(nom, version, sim, vie, mailles, textures, mats, inst=()):
     """ZON1 : « ZON1 », longueur du JSON (u32), JSON UTF-8 bourré à 4 octets, tableaux binaires ; le tout en zlib, précédé de sa
     taille décodée (u32) ; base64 (l'hôte de l'artefact refuse les fichiers binaires, comme pour tex/). Version 2 du contenu
-    (T191) : attributs de sommet libres par maillage, textures (brutes ou images) et matériaux dérivés de ceux de la place."""
+    (T191) : attributs de sommet libres par maillage, textures (brutes ou images) et matériaux dérivés de ceux de la place.
+    T192 : `inst`, des copies instanciées (cinq flottants par pose : x, hauteur, -y, rotation, échelle) d'un modèle de la place ou
+    d'un maillage du paquet marqué `modele`, qui n'est alors jamais dessiné seul."""
     binaire, decr, dtex = b'', [], []
     def bloc(fmt, vals):
         nonlocal binaire
@@ -141,9 +151,17 @@ def paquet(nom, version, sim, vie, mailles, textures, mats):
         m = d['m']; nv = m.n()
         decr.append({'nom': d['nom'], 'mat': d['mat'], 'att': {n: bloc('f', m.a[n]) + [t] for n, t in m.attrs.items()},
                      'idx': bloc('H' if nv < 65536 else 'I', m.idx), 'u32': nv >= 65536, 'tri': m.tri(), 'ombre': d.get('ombre', 0), 'ordre': d.get('ordre', 0)})
+        if d.get('modele'): decr[-1]['modele'] = True
     for t in textures:
         dtex.append({'nom': t['nom'], 'l': t['l'], 'h': t['h'], 'c': t['c'], 'o': octets(t['data']), 'rep': t.get('rep', 0), 'aniso': t.get('aniso', 1), 'srgb': t.get('srgb', 0), 'type': t.get('type', '')})
     doc = {'v': 2, 'nom': nom, 'version': version, 'source': "© les contributeurs d'OpenStreetMap (ODbL)", 'sim': sim, 'vie': vie, 'tex': dtex, 'mats': mats, 'mailles': decr}
+    dinst = []
+    for i in inst:
+        e = {'nom': i['nom'], 'modele': i['modele'], 'poses': bloc('f', i['poses'])}
+        if i.get('mat'): e['mat'] = i['mat']
+        if i.get('ombre'): e['ombre'] = 1
+        dinst.append(e)
+    if dinst: doc['inst'] = dinst
     j = json.dumps(doc, separators=(',', ':'), ensure_ascii=False).encode('utf-8'); j += b' ' * (-len(j) % 4)
     brut = b'ZON1' + struct.pack('<I', len(j)) + j + binaire
     return base64.b64encode(struct.pack('<I', len(brut)) + zlib.compress(brut, 9)), len(brut)
@@ -153,17 +171,22 @@ def main():
     nom = next((a for a in sys.argv[1:] if not a.startswith('-')), None)
     if nom not in ZONES: sys.exit('usage : zones.py <%s> [--fetch]' % '|'.join(ZONES))
     z = ZONES[nom]; src = os.path.join(HERE, 'data', nom + '.osm')
+    if '--fetch' in sys.argv and 'bbox' not in z: sys.exit('relevé de cette zone : python3 tools/map/releves.py %s --dossier tools/map/data --fetch' % nom)
     if '--fetch' in sys.argv:
         os.makedirs(os.path.dirname(src), exist_ok=True)
         req = urllib.request.Request('https://www.openstreetmap.org/api/0.6/map?bbox=' + z['bbox'], headers={'User-Agent': 'map-extract/1.0'})
         open(src, 'wb').write(urllib.request.urlopen(req, timeout=120).read()); print('téléchargé :', src); return
-    sim, vie, mailles, textures, mats, releve = globals()[nom](src, projection())
-    b64, brut = paquet(nom, z['version'], sim, vie, mailles, textures, mats)
+    sim, vie, mailles, textures, mats, releve, *reste = globals()[nom](src, projection())
+    inst = reste[0] if reste else []
+    b64, brut = paquet(nom, z['version'], sim, vie, mailles, textures, mats, inst)
     os.makedirs(SORTIE, exist_ok=True); dest = os.path.join(SORTIE, '%s-v%d.txt' % (nom, z['version']))
     open(dest, 'wb').write(b64)
     gpu = sum(t['l'] * t['h'] * (t['c'] or 4) * 4 / 3 for t in textures)
     print('écrit : %s (%d octets, %d décodés, %d maillages, %d triangles, textures %.1f Mo en mémoire graphique)' % (os.path.normpath(dest), len(b64), brut, len(mailles), sum(d['m'].tri() for d in mailles), gpu / 1048576))
-    for d in mailles: print('  %-18s %-12s %6d triangles' % (d['nom'], d['mat'], d['m'].tri()))
+    for d in mailles: print('  %-18s %-12s %6d triangles%s' % (d['nom'], d['mat'], d['m'].tri(), ' (modèle)' if d.get('modele') else ''))
+    par = {d['nom']: d['m'].tri() for d in mailles}
+    for i in inst: print('  instances %-18s %-12s %5d × %d triangles' % (i['nom'], i['modele'], len(i['poses']) // 5, par.get(i['modele'], 0)))
+    if inst: print('  triangles du paquet, instances comprises : %d' % (sum(d['m'].tri() for d in mailles if not d.get('modele')) + sum(len(i['poses']) // 5 * par.get(i['modele'], 0) for i in inst)))
     for t in textures: print('  texture %-10s %4d × %4d, %d octets dans le paquet' % (t['nom'], t['l'], t['h'], len(t['data'])))
     print('relevé (à recopier dans shared/zones.ts si changé) :', json.dumps(releve))
     print('aire :', json.dumps(sim['aire']))

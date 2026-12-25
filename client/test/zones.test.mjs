@@ -215,7 +215,7 @@ describe('T195 : rien de mobile ne saute à la fermeture, ballon, grille des mar
     const dossier = path.resolve(import.meta.dirname, '../src/decor'), lire = f => fs.readFileSync(f, 'utf8');
     const source = [...fs.readdirSync(dossier).filter(f => f.endsWith('.ts')).map(f => lire(path.join(dossier, f))), lire(path.resolve(dossier, '../lointain.ts'))].join('\n');
     const nommes = new Set([...source.matchAll(/\.name = '([^']+)'/g)].map(m => m[1])), materiaux = new Set([...lire(path.join(dossier, 'outils.ts')).matchAll(/^(\w+)\.name = '([^']+)';/gm)].map(m => m[2]));
-    for (const z of ZONES) { expect(z.remplace.length).toBeGreaterThan(0); for (const n of z.remplace) expect([n, nommes.has(n)]).toEqual([n, true]); }
+    for (const z of ZONES) { expect(z.remplace.length).toBeGreaterThanOrEqual(z.porte < 0 ? 0 : 1); for (const n of z.remplace) expect([n, nommes.has(n)]).toEqual([n, true]); }
     // T191 : un matériau dérivé (`mats`) se ramène à sa base, nommée dans le code de la place (sol, bordures, peinture, façades vitrées)
     const bases = new Map(paquet.mats.map(d => [d.nom, d.base]));
     for (const m of paquet.mailles) { const b = bases.get(m.mat); expect([m.mat, b ? nommes.has(b) : materiaux.has(m.mat)]).toEqual([m.mat, true]); }

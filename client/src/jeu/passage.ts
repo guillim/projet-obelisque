@@ -16,6 +16,7 @@ import { lulled } from './calins';
 import { busy } from './plaquage';
 import { vuePassage } from '../decor/cabines';
 import { basculerNuit, expoBase, preparerNuit } from '../decor/nuit';
+import { lampesNuit } from '../personnages/lampes';
 import { basculerNoel, preparerNoel } from '../decor/noel';
 import { entrerNoel, sortirNoel } from './noel';
 import { grondement, thud } from '../audio';
@@ -118,9 +119,9 @@ export function stepPassage(): boolean {
 /** Change de monde : le quitté rend ses lumières et ses solides avant que l'autre ne pose les siens. */
 export function changerMonde(m: Monde): void {
   if (monde === 'noel' && m !== 'noel') { sortirNoel(); basculerNoel(scene, renderer, false); }
-  if (monde === 'nuit' && m !== 'nuit') { ecarterFoule(null); basculerNuit(scene, renderer, false); }
+  if (monde === 'nuit' && m !== 'nuit') { ecarterFoule(null); basculerNuit(scene, renderer, false); lampesNuit(false); }
   monde = m; fx.vider();   // la gomme et la fumée d'un monde ne passent pas dans l'autre (T244)
-  if (m === 'nuit') { basculerNuit(scene, renderer, true); ecarterFoule(surPiste); } else if (m === 'noel') { basculerNoel(scene, renderer, true); entrerNoel(); }
+  if (m === 'nuit') { basculerNuit(scene, renderer, true); lampesNuit(true); ecarterFoule(surPiste); } else if (m === 'noel') { basculerNoel(scene, renderer, true); entrerNoel(); }
 }
 function lerpCap(a: number, b: number, k: number): number { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; }
 

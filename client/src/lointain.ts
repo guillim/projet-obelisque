@@ -11,7 +11,7 @@
 // distances au-delà de 900 m sont ramenées à 900 m en gardant l'azimut et la taille apparente (plan lointain de la caméra :
 // 1200 m). Aucune enseigne, aucune marque. Tout est peint et construit par le code.
 import * as THREE from 'three';
-import { ROYALE_MURS } from '@shared/zones';
+import { PLACE, ROYALE_MURS } from '@shared/zones';
 import { JOUR, lineaire, OMBRE_JOUR, PIERRE_SOLEIL_JOUR, T36, tons } from './soleil';
 import { QUAI } from './pierre';
 import { sansFeuilles } from './decor/feuillage';
@@ -37,8 +37,12 @@ export const FEUILLAGE_LOIN = { value: new THREE.Vector3(1, 1, 1) }, FEUILLAGE_L
  *  et de vert, plus de bleu. Par sommet, comme les massifs : rien par pixel. */
 export const SOL_LOIN = { value: new THREE.Vector3(1, 1, 1) }, SOL_LOIN_NUIT = [0.4, 0.58, 1.25] as const;
 /** Teinte des massifs et des sols lointains dans un monde du soir. */
-export interface TeinteLoin { feuillage: readonly [number, number, number]; sol: readonly [number, number, number] }
-const LOIN_NUIT: TeinteLoin = { feuillage: FEUILLAGE_LOIN_NUIT, sol: SOL_LOIN_NUIT };
+export interface TeinteLoin { feuillage: readonly [number, number, number]; sol: readonly [number, number, number]; mur?: readonly [number, number, number] }
+/** (T257) Teinte de nuit de tout le reste de la ville lointaine (façades, pignons, toits) : son jour cuit, seulement divisé par
+ *  deux, restait kaki clair à côté des palais passés au bleu-violet, et ses fenêtres allumées ne s'y lisaient pas. Par sommet,
+ *  neutre de jour et à Noël (qui ne la donne pas). */
+export const MUR_LOIN = { value: new THREE.Vector3(1, 1, 1) }, MUR_LOIN_NUIT = [0.36, 0.4, 0.78] as const;
+const LOIN_NUIT: TeinteLoin = { feuillage: FEUILLAGE_LOIN_NUIT, sol: SOL_LOIN_NUIT, mur: MUR_LOIN_NUIT };
 /** Bascule jour / soir des teintes par sommet de la ville lointaine (massifs d'arbres et sols), appelée par `eclairer` : `t`, celles du monde (sans elles, la nuit du festival). */
 /** T252 — la tour métallique du panorama (2,1 km au sud-ouest, ramenée à 900 m : carte de 53 × 141 m). `profil` : [hauteur,
  *  demi-largeur] en mètres de la tour réelle ; `etages` : [hauteur, demi-largeur, épaisseur] des plates-formes ; `brun` voilé de
@@ -51,6 +55,7 @@ const FEUX_TOUR: { geo: THREE.BufferGeometry | null } = { geo: null };
 export function lointainNuit(n: boolean, t: TeinteLoin = LOIN_NUIT): void {
   { const g = FEUX_TOUR.geo; if (g) g.setDrawRange(0, g.index!.count - (n ? 0 : 6)); }
   if (n) { FEUILLAGE_LOIN.value.fromArray(t.feuillage); SOL_LOIN.value.fromArray(t.sol); } else { FEUILLAGE_LOIN.value.setScalar(1); SOL_LOIN.value.setScalar(1); }
+  if (n && t.mur) MUR_LOIN.value.fromArray(t.mur); else MUR_LOIN.value.setScalar(1);
 }
 /** Rue Royale : y du bout sud de ses combles, recul de leur croupe au faîte (T159). */
 export const ROYALE_Y0 = 195, ROYALE_CROUPE = 2.2;
@@ -292,6 +297,21 @@ function massifCartes(m: Maille, r: () => number, x0: number, y0: number, x1: nu
 /** Images d'arbres des massifs lointains, remplie par `buildLointain` (`CARTE_N` nombres par image, de la plus proche de la
  *  place à la plus lointaine) et lue par `cartesMassifs` (`decor/arbres-loin.ts`), la pièce suivante de `scene.ts` ; vide sous `?feuilles=0`, où les houppiers pleins restent. */
 export const CARTES_MASSIFS: number[] = [];
+/** T192 : hors de la place, l'horizon peint suit la caméra. Ses anneaux de toits sont à 640 et 860 m de l'obélisque : du bout du
+ *  jardin des Tuileries (x = 590) le premier se dressait à 50 m, en mur de façades. Le décalage est ce dont la caméra dépasse le
+ *  rectangle de la place : nul sur la place (rien n'y change), continu au bord, et l'horizon ne glisse plus quand on marche dans
+ *  une zone, comme un fond à l'infini. Le panorama n'écrit pas la profondeur : la ville en volumes reste dessinée devant. */
+export function decalagePanorama(x: number, z: number, demiL: number, demiH: number): [number, number] {
+  return [Math.sign(x) * Math.max(0, Math.abs(x) - demiL), Math.sign(z) * Math.max(0, Math.abs(z) - demiH)];
+}
+function suivrePanorama(o: THREE.Object3D, x: number, z: number): void {
+  const [dx, dz] = decalagePanorama(x, z, PLACE.halfW, PLACE.halfH);
+  if (dx === o.position.x && dz === o.position.z) return;
+  o.position.set(dx, 0, dz); o.updateMatrix(); o.matrixWorld.copy(o.matrix);
+}
+/** T192 : fin (x) de ce que la zone du jardin des Tuileries redessine ; les images de ses massifs, à part (`tuileries-massifs`). */
+export const JARDIN_ZONE = 600;
+export const MASSIFS_JARDIN: number[] = [];
 /** Massif d'arbres : un houppier par arbre (par bouquet d'arbres au loin : le pas croît avec la distance à la place), semés en
  *  quinconce irrégulière, silhouette festonnée et bouts arrondis ; dessous, un sous-bois sombre en retrait. */
 export function massif(m: Maille, r: () => number, x0: number, y0: number, x1: number, y1: number, h: number, cartes: number[] | null = null): void {
@@ -313,9 +333,9 @@ function sol(m: Maille, x0: number, y0: number, x1: number, y1: number, t: V3, h
     const xa = x0 + (x1 - x0) * i / nx, xb = x0 + (x1 - x0) * (i + 1) / nx, ya = y0 + (y1 - y0) * j / ny, yb = y0 + (y1 - y0) * (j + 1) / ny, ha = hx0 + (h - hx0) * i / nx, hb = hx0 + (h - hx0) * (i + 1) / nx;
     m.objet((xa + xb) / 2, (ya + yb) / 2, true); m.quad([xa, ha, -ya], [xb, hb, -ya], [xb, hb, -yb], [xa, ha, -yb], SOL_UV, t); }
 }
-function disque(m: Maille, x: number, y: number, rad: number, t: V3, h: number, n = 8): void {
+function disque(m: Maille, x: number, y: number, rad: number, t: V3, h: number, n = 8, rot = 0): void {
   m.objet(x, y, true);
-  for (let k = 0; k < n; k++) { const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2; m.tri([x, h, -y], [x + Math.cos(a0) * rad, h, -(y + Math.sin(a0) * rad)], [x + Math.cos(a1) * rad, h, -(y + Math.sin(a1) * rad)], t); }
+  for (let k = 0; k < n; k++) { const a0 = rot + k / n * Math.PI * 2, a1 = rot + (k + 1) / n * Math.PI * 2; m.tri([x, h, -y], [x + Math.cos(a0) * rad, h, -(y + Math.sin(a0) * rad)], [x + Math.cos(a1) * rad, h, -(y + Math.sin(a1) * rad)], t); }
 }
 /** Temple à colonnes : socle, cella dans l'ombre, colonnes de face (et de dos, et de côté), entablement, fronton, toit à deux pentes. */
 function temple(m: Maille, cx: number, cy: number, w: number, d: number, rot: number, o: { socle: number; col: number; nf: number; nc: number; dos: boolean; rayon: number; ent: number; fronton: number; debord: number; cella: [number, number, number] }): void {
@@ -580,8 +600,11 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // T210 : les massifs sont des images d'arbres (liste `CARTES_MASSIFS`), sauf sous `?feuilles=0`
   const cartes: number[] | null = sansFeuilles() ? null : [];
   // massifs d'au plus 90 m de côté : chacun a son pas (selon sa distance) et son secteur
-  const arbres = (x0: number, y0: number, x1: number, y1: number, h = 13) => { const nx = Math.ceil((x1 - x0) / 90), ny = Math.ceil((y1 - y0) / 90);
-    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) massif(V, r, x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny, x0 + (x1 - x0) * (i + 1) / nx, y0 + (y1 - y0) * (j + 1) / ny, h, cartes); };
+  const masse = (m: Maille, liste: number[] | null) => (x0: number, y0: number, x1: number, y1: number, h = 13) => { const nx = Math.ceil((x1 - x0) / 90), ny = Math.ceil((y1 - y0) / 90);
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) massif(m, r, x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny, x0 + (x1 - x0) * (i + 1) / nx, y0 + (y1 - y0) * (j + 1) / ny, h, liste); };
+  // T192 : la part du jardin des Tuileries que sa zone remplace (maillage `J`, images `cartesJ`)
+  const J = new Maille(lum), cartesJ: number[] | null = cartes ? [] : null;
+  const arbres = masse(V, cartes), arbresJ = masse(J, cartesJ);
   const ASPHALTE = lin(0x8d8882), TROTTOIR = lin(0xc6bda8), GRAVIER = lin(0xd3c8ac), PELOUSE: V3 = [0.16, 0.3, 0.07], EAU: V3 = [0.2, 0.33, 0.4];
 
   // --- Nord : toits de la rue Royale (ses façades existent), temple au bout, îlots derrière les palais, rue de Rivoli ---
@@ -604,14 +627,26 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   for (const [x0, x1] of [[-330, -134], [-530, -340], [-760, -545]]) for (const [y0, y1] of [[302, 345], [355, 440], [450, 540], [550, 640]]) if (Math.hypot(x0, y0) < 900) fond(x0, y0, x1, y1, 21);
   sol(V, 107, 152, 1000, 175, ASPHALTE); sol(V, 107, 175, 1000, 178, TROTTOIR, 0.09);
 
-  // --- Est : jardin (allée, bassins, bosquets en quinconce, terrasses plantées), palais à pavillons d'ardoise au fond ---
-  sol(V, 112, -150, 800, 150, GRAVIER);
-  disque(V, 186, 0, 30, EAU, 0.1); disque(V, 672, 0, 20, EAU, 0.1);
-  for (const s of [-1, 1]) { sol(V, 566, s > 0 ? 26 : -120, 780, s > 0 ? 120 : -26, PELOUSE, 0.09);
-    for (const [x0, x1] of [[232, 300], [312, 380], [392, 460], [472, 540]]) for (const [y0, y1] of [[20, 70], [80, 128]]) arbres(x0, s > 0 ? y0 : -y1, x1, s > 0 ? y1 : -y0, 14);
-    arbres(168, s > 0 ? 136 : -148, 780, s > 0 ? 148 : -136, 13);
-    fond(800, s > 0 ? 108 : -140, 968, s > 0 ? 140 : -108, 24, { toit: ARDOISE, comble: 7 }); fond(786, s > 0 ? 102 : -146, 812, s > 0 ? 146 : -102, 33, { toit: ARDOISE, comble: 10 }); }
-  fond(968, -140, 1000, 140, 26, { toit: ARDOISE, comble: 8 }); boite(V, 850, 0, 8, 22, 0, 0, 15, CLAIR);
+  // --- Est : jardin des Tuileries, d'après le relevé (docs/details-royale-tuileries.md, T259) : bassin octogonal à x = 245,
+  // bosquets de 268 à 585 coupés par leurs allées, bassin rond à 665,6, arc à 960, pavillons du palais au bout des ailes et
+  // rien qui ferme la vue. T192 : ce que la zone du jardin redessine de près (jusqu'à `JARDIN_ZONE`) est dans un maillage à
+  // part, `tuileries-loin`, et ses images d'arbres dans `tuileries-massifs` : la zone les remplace (`remplace`, shared/zones.ts),
+  // le reste du jardin (parterres, bassin rond, palais) reste le lointain de la place, zone ouverte ou non.
+  const cote = (s: number, y0: number, y1: number): [number, number] => s > 0 ? [y0, y1] : [-y1, -y0];
+  sol(J, 112, -150, JARDIN_ZONE, 160, GRAVIER); sol(V, JARDIN_ZONE, -150, 800, 160, GRAVIER);
+  disque(J, 245.2, 0, 34.1, EAU, 0.1, 8, Math.PI / 8); disque(V, 665.6, 0, 19.7, EAU, 0.1, 12);
+  for (const s of [-1, 1]) {
+    for (const [x0, x1] of [[JARDIN_ZONE, 656], [675, 786]]) for (const [y0, y1] of [[12, 61], [68, 115]]) { const [a, b] = cote(s, y0, y1); sol(V, x0, a, x1, b, PELOUSE, 0.09); }
+    for (const [x0, x1] of [[268, 357], [363, 397], [420, 493], [503, 575]]) for (const [y0, y1] of [[16, 60], [68, 112]]) { const [a, b] = cote(s, y0, y1); arbresJ(x0, a, x1, b, 13); }
+    { const [a, b] = cote(s, 139, 154); arbresJ(168, a, 262, b, 12); }                  // terrasses de l'ouest, plantées
+    { const [a, b] = cote(s, 20, 138); arbresJ(114, a, 133, b, 12); }                   // leurs trois rangs le long de la place : la ligne verte au-dessus du mur, que la zone montre aussi
+    { const [a, b] = cote(s, 15, 160); boite(J, 124, (a + b) / 2, 26, b - a, 0, 0, 4.3, CLAIR, GRAVIER); }   // terrasses : les murs du couloir d'entrée
+    { const [a, b] = cote(s, 72, 112); arbres(700, a, 780, b, 12); }                    // arbres libres des parterres
+    { const [a, b] = cote(s, 134, 165); fond(826, a, 850, b, 38, { toit: ARDOISE, comble: 10, souches: 4 }); fond(850, a, 1000, b, 26, { toit: ARDOISE, comble: 8 }); }
+  }
+  arbresJ(275, 115, JARDIN_ZONE, 129, 11); arbres(JARDIN_ZONE, 115, 779, 129, 11);          // esplanade des Feuillants
+  arbresJ(263, -154, JARDIN_ZONE, -136, 11); arbres(JARDIN_ZONE, -154, 787, -136, 11);    // terrasse du Bord de l'Eau
+  boite(V, 960, 0, 10, 18, 0, 0, 18, CLAIR);                                             // arc, au fond de l'axe
   sol(V, 107, -180, 1000, -160, ASPHALTE);
 
   // --- Sud : rive gauche. Palais à douze colonnes face au pont, quais, gare à verrière, esplanade, pont à pylônes dorés ---
@@ -650,9 +685,10 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   coupole(V, -621, -209, 19, 38, 11, VERRE);                                                                                           // grand palais : nef, transept, dôme
   arbres(-700, -166, -168, -152, 14); sol(V, -900, -180, -107, -168, ASPHALTE);
 
-  CARTES_MASSIFS.length = 0;
-  if (cartes) { const ordre = Array.from({ length: cartes.length / CARTE_N }, (_, k) => k).sort((a, b) => Math.hypot(cartes[a * CARTE_N], cartes[a * CARTE_N + 1]) - Math.hypot(cartes[b * CARTE_N], cartes[b * CARTE_N + 1]));
-    for (const k of ordre) for (let q = 0; q < CARTE_N; q++) CARTES_MASSIFS.push(cartes[k * CARTE_N + q]); }
+  CARTES_MASSIFS.length = 0; MASSIFS_JARDIN.length = 0;
+  for (const [liste, vers] of [[cartes, CARTES_MASSIFS], [cartesJ, MASSIFS_JARDIN]] as const) if (liste) {
+    const ordre = Array.from({ length: liste.length / CARTE_N }, (_, k) => k).sort((a, b) => Math.hypot(liste[a * CARTE_N], liste[a * CARTE_N + 1]) - Math.hypot(liste[b * CARTE_N], liste[b * CARTE_N + 1]));
+    for (const k of ordre) for (let q = 0; q < CARTE_N; q++) vers.push(liste[k * CARTE_N + q]); }
   const tex = villeTexture();
   const mat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true });
   // Perspective atmosphérique : au-delà de 110 m, la brume monte plus vite que le brouillard de la scène (19 % à 300 m, 34 % à 500 m)
@@ -661,10 +697,13 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // B216 (T118) : la nuit, les massifs d'arbres prennent le bleu sombre des couronnes de la place (ils restaient olive derrière
   // elles). Leur tuile de feuillage se reconnaît à sa coordonnée v (les sols des jardins, hors de cette bande, gardent leur teinte) : une
   // multiplication par sommet, rien par pixel.
-  { const brume = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { brume.call(mat, s, r); s.uniforms.uFeuNuit = FEUILLAGE_LOIN; s.uniforms.uSolNuit = SOL_LOIN;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uFeuNuit, uSolNuit;').replace('#include <color_vertex>', `#include <color_vertex>\n if ( uv.y > ${((V_ZINC[1] + V_FEU[0]) / 2).toFixed(3)} && uv.y < ${(V_FEU[1] + 0.005).toFixed(3)} ) vColor.rgb *= uFeuNuit; else if ( uv.y > ${V_SOL_SEUIL.toFixed(3)} ) vColor.rgb *= uSolNuit;`); }; }
+  { const brume = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { brume.call(mat, s, r); s.uniforms.uFeuNuit = FEUILLAGE_LOIN; s.uniforms.uSolNuit = SOL_LOIN; s.uniforms.uMurNuit = MUR_LOIN;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uFeuNuit, uSolNuit, uMurNuit;').replace('#include <color_vertex>', `#include <color_vertex>\n if ( uv.y > ${((V_ZINC[1] + V_FEU[0]) / 2).toFixed(3)} && uv.y < ${(V_FEU[1] + 0.005).toFixed(3)} ) vColor.rgb *= uFeuNuit; else if ( uv.y > ${V_SOL_SEUIL.toFixed(3)} ) vColor.rgb *= uSolNuit; else vColor.rgb *= uMurNuit;`); }; }
   const gv = V.geo(true), ville = new THREE.Mesh(gv.geo, mat);
   ville.name = 'lointain-ville'; ville.matrixAutoUpdate = false; ville.frustumCulled = false; scene.add(ville);
+  // T192 : le jardin que sa zone remplace, même matériau (aucun programme de plus) ; écarté par le champ comme tout maillage
+  const jardin = new THREE.Mesh(J.geo().geo, mat);
+  jardin.name = 'tuileries-loin'; jardin.matrixAutoUpdate = false; scene.add(jardin);
   const toits = new THREE.Mesh(royale.geo().geo, new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }));   // brouillard de la scène, comme les façades qu'il coiffe
   toits.name = 'lointain-royale'; toits.matrixAutoUpdate = false; scene.add(toits);
   const pano = new THREE.Mesh(panoramaGeo(L[0], L[2], haze, bank, far), new THREE.MeshBasicMaterial({ map: panoramaTexture(haze), vertexColors: true, transparent: true, alphaTest: 0.05, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false, toneMapped: false }));
@@ -674,7 +713,7 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // compense celle que le monde donne au matériau du panorama, relue seulement quand elle change
   { const g = pano.geometry, m = pano.material as THREE.MeshBasicMaterial, c = g.attributes.color as THREE.BufferAttribute, vu = new THREE.Color(-1, -1, -1);
     FEUX_TOUR.geo = g; g.setDrawRange(0, g.index!.count - 6);
-    pano.onBeforeRender = () => { if (g.drawRange.count < g.index!.count || vu.equals(m.color)) return;
+    pano.onBeforeRender = (_r, _s, cam) => { suivrePanorama(pano, cam.position.x, cam.position.z); if (g.drawRange.count < g.index!.count || vu.equals(m.color)) return;
       vu.copy(m.color); for (let k = c.count - 4; k < c.count; k++) c.setXYZ(k, TOUR.or[0] / Math.max(vu.r, 1e-3), TOUR.or[1] / Math.max(vu.g, 1e-3), TOUR.or[2] / Math.max(vu.b, 1e-3));
       c.needsUpdate = true; }; }
   pano.name = 'lointain-panorama'; pano.renderOrder = -2; pano.matrixAutoUpdate = false; pano.frustumCulled = false; scene.add(pano);

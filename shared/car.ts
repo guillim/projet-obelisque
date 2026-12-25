@@ -1,6 +1,6 @@
 // Modèle de voiture arcade 2D (type « bicyclette »), déterministe, sans dépendance.
 import * as det from './maths';
-import { AIRES, horsAire, versAire } from './zones';
+import { AIRES_V, horsAire, versAire } from './zones';
 const VERS = { x: 0, y: 0 };
 import { spareHidden } from './proto';
 import { boxU, boxV, KNOCK_SPEED, PROP_DRAG, propNearest, staticGap, STATICS, turnX, turnY, WORLD, type Prop, type StaticShape } from './world';
@@ -138,7 +138,8 @@ function avance(s: CarState, c: CarConfig, dt: number): void {
     const m = ecartV(s) + rayonV(s) + d + 0.5;
     proches.length = 0;
     for (let i = 0; i < STATICS.length; i++) {
-      const sh = STATICS[i], e = m + (sh.kind === 'circle' ? sh.r : Math.max(sh.hw, sh.hh) * 1.5);
+      const sh = STATICS[i]; if (sh.horsVoitures) continue;
+      const e = m + (sh.kind === 'circle' ? sh.r : Math.max(sh.hw, sh.hh) * 1.5);
       if (Math.abs(s.x - sh.x) <= e && Math.abs(s.y - sh.y) <= e) proches.push(i);
     }
     if (proches.length) n = Math.ceil(d / PAS_M);
@@ -166,9 +167,9 @@ function enfonce(s: CarState, x: number, y: number, h: number): number {
   let m = 0;
   for (let k = 0; k < 3; k++) {
     const off = k === 0 ? O : k === 1 ? -O : 0, px = x + cos * off, py = y + sin * off;
-    if (k < 2) m = Math.max(m, horsAire(px, py, R));
+    if (k < 2) m = Math.max(m, horsAire(px, py, R, AIRES_V));
     for (let i = 0; i < STATICS.length; i++) {
-      const sh = STATICS[i]; if (k === 2 && !fin(sh)) continue;
+      const sh = STATICS[i]; if (sh.horsVoitures || k === 2 && !fin(sh)) continue;
       const e = R + (sh.kind === 'circle' ? sh.r : Math.max(sh.hw, sh.hh) * 1.5);
       if (Math.abs(px - sh.x) > e || Math.abs(py - sh.y) > e) continue;
       m = Math.max(m, R - staticGap(sh, px, py));
@@ -232,19 +233,19 @@ function collide(s: CarState, c: CarConfig, liste: readonly number[] | null = nu
   for (let k = 0; k < 3; k++) {
     const off = k === 0 ? O : k === 1 ? -O : 0;
     for (let i = 0; i < n; i++) {
-      const sh = STATICS[liste ? liste[i] : i]; if (k === 2 && !fin(sh)) continue;
+      const sh = STATICS[liste ? liste[i] : i]; if (sh.horsVoitures || k === 2 && !fin(sh)) continue;
       collideCircleShape(s, c, s.x + cos * off, s.y + sin * off, sh);
     }
     if (k === 2) break;
     // Limites du monde
     const px = s.x + cos * off, py = s.y + sin * off;
-    if (AIRES.length === 0) {
+    if (AIRES_V.length === 0) {
       const mx = WORLD.halfW - R, my = WORLD.halfH - R;
       if (px > mx) pushOut(s, c, -1, 0, px - mx, px, py);
       if (px < -mx) pushOut(s, c, 1, 0, -mx - px, px, py);
       if (py > my) pushOut(s, c, 0, -1, py - my, px, py);
       if (py < -my) pushOut(s, c, 0, 1, -my - py, px, py);
-    } else if (versAire(px, py, R, VERS)) {
+    } else if (versAire(px, py, R, VERS, AIRES_V)) {
       // T190 : aire de jeu = place et zones ouvertes ; le rond est repoussé vers son point le plus proche
       const dx = VERS.x - px, dy = VERS.y - py, d = det.hypot(dx, dy);
       if (d > 1e-9) pushOut(s, c, dx / d, dy / d, d, px, py);

@@ -56,7 +56,7 @@ def maisons(y0, L, genre, graine):
 
 
 def construire(S):
-    """S : relevé { y1, t0, t1, fin, sw, se, nw, ne }. Rend (solides, trottoirs, mailles, textures, matériaux, mobilier)."""
+    """S : relevé { y1, t0, t1, fin, sw, se, nw, ne }. Rend (solides, trottoirs, mailles, textures, matériaux, mobilier, copies)."""
     Y1, T0, T1, FIN, SW, SE, NW, NE = S['y1'], S['t0'], S['t1'], S['fin'], S['sw'], S['se'], S['nw'], S['ne']
     COTES = {-1: dict(xs=SW, xn=NW, ks=BORD_S[0], kn=BORD_N[0], px=PLACE_X[0], rt=ROUTE_X[0]), 1: dict(xs=SE, xn=NE, ks=BORD_S[1], kn=BORD_N[1], px=PLACE_X[1], rt=ROUTE_X[1])}
     O = Ombres()
@@ -353,10 +353,22 @@ def construire(S):
         xs = c['xs']; xp = s * (xs + 11.6)
         for y in np.arange(T0 + 1.5, T1, 3.0): jardiniere(xp, float(y))
         reverbere(s * (xs + 32), T0 + 2.1, False); reverbere(s * (xs + 60), T1 - 2.1, False)
-        for y in (519.0, 535.0, 560.0, 585.0, 610.0): banc(s * 39.0, y, 10.0 if y < 540 else 6.0)
+    for y, lg in ((524.0, 10.0), (542.0, 10.0), (566.0, 6.0), (590.0, 6.0), (612.0, 6.0)): banc(-42.7, y, lg)
+    for y in (512.0, 526.0): banc(42.4, y, 6.0)
     for y0, y1 in ((540, 546), (557, 571), (574, 581), (584, 599), (601, 616)): hutte(40.2, y0, 44.5, y1)
     kiosque(-44.0, 512.0); kiosque(44.0, 630.0); colonne(-30.0, 460.0); colonne(36.0, 460.0); colonne(-44.0, 640.0)
     G.grille(F, solide)
+    # platanes du relevé (§ 2.5) : copies de l'arbre de la place (`arbre`, moteur de zone : niveaux de détail par la distance, aucun
+    # triangle dans le paquet). Deux rangs le long de la rue au nord du carrefour, doubles rangs de part et d'autre de l'église,
+    # un rang au sud de la place.
+    arbres = [(s * x, float(y)) for s, x in ((-1, 15.0), (1, 15.8)) for y in np.arange(370.0, FIN - 4, 6.5)]
+    arbres += [(x, float(y)) for x in (-47.5, -38.0) for y in np.arange(510.0, 631.0, 9.5)] + [(x, float(y)) for x in (37.8, 46.7) for y in np.arange(506.0, 631.0, 9.5)]
+    arbres += [(s * float(x), 461.0) for s in (-1, 1) for x in np.arange(27.0, 60.0, 8.5)]
+    poses = []
+    for x, y in arbres:
+        h = (int(x * 7.3) * 31 + int(y * 5.1) * 17) % 100 / 100
+        poses += [round(x, 2), 0.0, round(-y, 2), round(h * 6.283, 3), round(0.86 + 0.2 * h, 3)]; solide(x, y, 0.3, 0.3, 'zone-arbre', 3.0)
+    inst = [dict(nom='arbres-pres-royale', modele='arbre', poses=poses)]
 
     trottoirs = [[[round(x, 2), round(y, 2)] for x, y in poly] for poly, _ in DAL]
     mailles = [dict(nom='royale-sol', mat='z-sol', m=sol, ombre=1), dict(nom='royale-bordures', mat='z-bordure', m=bord, ombre=1),
@@ -373,4 +385,4 @@ def construire(S):
             dict(nom='z-bordure', base='bordure', tex={'solCarte': 'sol'}), dict(nom='z-peinture', base='peinture', tex={'solCarte': 'sol', 'matMask': 'sol-m'}),
             dict(nom='z-mur', base='t38-vitres', tex={'map': 'facade', 'roughnessMap': 'facade-m', 'metalnessMap': 'facade-m'}),
             dict(nom='z-mur-ombre', base='t38-vitres', tex={'map': 'facade', 'roughnessMap': 'facade-m', 'metalnessMap': 'facade-m'}, coul=[round(v, 4) for v in ombre_mur(nl_o, PIERRE_SOLEIL)])]
-    return solides, trottoirs, mailles, textures, mats, mobilier
+    return solides, trottoirs, mailles, textures, mats, mobilier, inst
