@@ -10,8 +10,7 @@ pour le soleil de la place : couverture dans la feuille de sol, ligne d'ombre ta
 """
 import math
 import numpy as np
-from PIL import Image
-from zones_outils import Bordures, Feuille, Maille, Ombres, Peinture, ReliefRenvoi, SLAB_H, lin, trancher, webp
+from zones_outils import Bordures, Feuille, Maille, Ombres, Peinture, ReliefRenvoi, SLAB_H, trancher, webp
 import zones_royale_facades as A
 import zones_royale_eglise as G
 import zones_royale_sculpture as U
@@ -19,7 +18,7 @@ import zones_royale_platanes as PL
 import sol_rue as SR  # noqa: E402  (tools/lieux/commun)
 import voirie as V  # noqa: E402  (tools/lieux/commun)
 from commerces import Commerces  # noqa: E402  (tools/lieux/commun)
-from facades import FER_N, PIERRE, PIERRE_C, PROF, RENVOI, Facades, haut_maison, maisons_tirees  # noqa: E402  (tools/lieux/commun)
+from facades import RENVOI, Facades, haut_maison, maisons_tirees  # noqa: E402  (tools/lieux/commun)
 from sol_rue import DALLE, ENROBE, ENROBE_Z, PARVIS, PAVE  # noqa: E402
 from mobilier_rue import deux_roues, poseur, rue  # noqa: E402  (tools/lieux/commun)
 

@@ -10,15 +10,15 @@ les dessine), tout le reste est dans le paquet. Aucune statue n'est copiée d'un
 import json, math, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-from zones_outils import Ombres, Maille, Relief, Feuille, SH, VERS_SOLEIL, lin
+from zones_outils import Ombres, Maille, SH, VERS_SOLEIL, lin
 from zones_tuileries_feuil import Feuillage, atlas, couper, uv, H_AT, PAV, PAV_H, PAV_L, PAV_LA, PAV_FOND, PAV_FOND_A
 import zones_tuileries_statues as ST
-from jardin import FONTE, H_PAR, HAIE, HERBE, MARBRE, PAVE, PIERRE, PIERRE_B, RENVOI_TOURNE, TERRE, GRAVIER, VERT, VERT_B, ZINC, Bassins, Volumes, arceaux, buis, buvette, haie_basse, massif_solide, mur_balustre  # noqa: E402  (tools/lieux/commun)
-from copies import Moules, chaise_loin, modele  # noqa: E402
+from jardin import FONTE, H_PAR, HERBE, PAVE, PIERRE, PIERRE_B, TERRE, GRAVIER, VERT_B, ZINC, Bassins, Volumes, arceaux, buis, buvette, haie_basse, massif_solide, mur_balustre  # noqa: E402  (tools/lieux/commun)
+from copies import Moules, chaise_loin, modele, socle_statue  # noqa: E402
 from troncs import tronc, tronc_loin, tronc_moyen  # noqa: E402
-from sol_jardin import GRAIN_SABLE, FeuilleJardin  # noqa: E402
+from sol_jardin import GRAIN_SABLE, FeuilleJardin, sol_perce  # noqa: E402
 from repere import aire_s, bandes, dedans, dist_seg, net, oreilles  # noqa: E402  (tools/lieux/commun)
-from mobilier_jardin import banc, banc_pierre, caisse, chaise, chaise_basse, corbeille, fig_couchee, garde_arbre, lampe, lampe_loin, socle, urne, vase  # noqa: E402  (tools/lieux/commun)
+from mobilier_jardin import banc, banc_pierre, caisse, chaise, chaise_basse, corbeille, fig_couchee, garde_arbre, lampe, lampe_loin, urne, vase  # noqa: E402  (tools/lieux/commun)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 X_PLACE = 106.5                      # WORLD.halfW : le sol de la place s'arrête là
@@ -265,12 +265,6 @@ def construire(d):
                 if math.dist(ra, rb) > 1.0: G.bande(ra, rb, 0, 1.05, 'fleurs', [1.16, 1.1, 1.0], u0=a[0] * 1.7 + a[1], dos=[0.9, 0.86, 0.8])
 
     # ------------------------------------------------------------------ modèles d'instances (repère local, tournés vers +x)
-    def socle_statue(k):
-        f = ST.FIGURES[k]; l, h = f['socle']; e = ST.ECHELLE; sy = -1 if f['miroir'] else 1
-        def fab(m):
-            socle(m, l, h)
-            for x, y, r0, r1, z0, z1, n in f['coeur']: m.prisme(x * e, sy * y * e, r0 * e, r1 * e, h + z0 * e, h + z1 * e, n, f['pierre'], True)
-        return fab
     modeles = [modele('tronc', BOIS_PLACE, tronc), modele('tronc-moyen', BOIS_PLACE, tronc_moyen), modele('tronc-loin', BOIS_PLACE, tronc_loin), modele('lampe', FONTE_EFFACEE, lampe), modele('chaise', 'vcFlat', chaise),
                modele('chaise-loin', 'vcFlat', chaise_loin), modele('lampe-loin', FONTE_EFFACEE, lampe_loin),
                *[modele('st-' + k, 'z-statue', lambda m, k=k: ST.verser(k, m)) for k in ST.FIGURES]]
@@ -558,20 +552,7 @@ def construire(d):
         print('octets compressés : sol %d (luminance seule %d, ombre seule %d), sol-c %d, sol-m %d' % tuple(len(zlib.compress(t.tobytes(), 9)) for t in (plein, plein[..., 0], plein[..., 1], demi, masq)))
     sol = Maille({'position': 3, 'normal': 3, 'uv': 2})
     xs = [X_PLACE] + [float(x) for x in np.arange(160.0, X_FIN, 55.0)] + [X_FIN]
-    pose = lambda q: sol.face([(x, y, 0) for x, y in q], (0, 0, 1), uv=[Fe.uv(x, y) for x, y in q])
-    def bords(p, x):
-        y_ = [a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) for a, b in zip(p, p[1:] + p[:1]) if abs(a[0] - b[0]) > 1e-3 and min(a[0], b[0]) - 1e-3 <= x <= max(a[0], b[0]) + 1e-3]
-        return min(y_), max(y_)
-    for ya, yb in ((-160.0, -55.0), (-55.0, 0.0), (0.0, 55.0), (55.0, 163.0)):
-        # percé sous chaque plan d'eau (son reflet est dessous) : des tranches en x, coupées aux sommets du bassin
-        perce = [p for p, _, _ in EA.plans if min(q[1] for q in p) < yb and max(q[1] for q in p) > ya]; xp = sorted(set(xs + [round(q[0], 4) for p in perce for q in p])); c = lambda v: min(yb, max(ya, v))
-        for xa, xb in zip(xp, xp[1:]):
-            if xb - xa < 1e-3: continue
-            p = next((p for p in perce if min(q[0] for q in p) - 1e-3 <= xa and xb <= max(q[0] for q in p) + 1e-3), None)
-            if p is None: pose([(xa, ya), (xb, ya), (xb, yb), (xa, yb)]); continue
-            e = (xb - xa) * 1e-3; A, B = bords(p, xa + e), bords(p, xb - e)
-            if c(A[0]) > ya or c(B[0]) > ya: pose([(xa, ya), (xb, ya), (xb, c(B[0])), (xa, c(A[0]))])
-            if c(A[1]) < yb or c(B[1]) < yb: pose([(xa, c(A[1])), (xb, c(B[1])), (xb, yb), (xa, yb)])
+    sol_perce(sol, Fe.uv, xs, ((-160.0, -55.0), (-55.0, 0.0), (0.0, 55.0), (55.0, 163.0)), [p for p, _, _ in EA.plans])
     for t in dessus_ter: sol.face(t, (0, 0, 1), uv=[Fe.uv(x, y) for x, y, _ in t])
     n0 = len(G.idx)
     for k, (p, c, zw) in enumerate(EA.plans): G.reflet(c, zw, 105.0 if k == 0 else 40.0, n0)

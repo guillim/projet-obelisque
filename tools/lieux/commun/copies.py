@@ -1,7 +1,9 @@
 """Copies d'un modèle (sorties des Tuileries en T363) : instances (`modele`) ou cuites dans un maillage (`Moules.cuire`)."""
 import math
 
+import zones_tuileries_statues as ST
 from jardin import RENVOI_TOURNE, VERT, Volumes
+from mobilier_jardin import socle
 from zones_outils import VERS_SOLEIL
 
 
@@ -18,6 +20,14 @@ def chaise_loin(m):
     for sg in (1, -1): m.plan([(-0.21, -0.2, 0.5), (-0.21, 0.2, 0.5), (-0.27, 0.2, 0.87), (-0.27, -0.2, 0.87)], VERT, (sg, 0, 0), 1.0 if sg > 0 else 0.8)
     for y in (-0.2, 0.2):
         for sg in (1, -1): m.plan([(-0.24, y, 0), (-0.2, y, 0), (0.2, y, 0.62), (0.16, y, 0.62)], VERT, (0, sg, 0), 0.8)
+
+
+def socle_statue(k):
+    f = ST.FIGURES[k]; l, h = f['socle']; e = ST.ECHELLE; sy = -1 if f['miroir'] else 1
+    def fab(m):
+        socle(m, l, h)
+        for x, y, r0, r1, z0, z1, n in f['coeur']: m.prisme(x * e, sy * y * e, r0 * e, r1 * e, h + z0 * e, h + z1 * e, n, f['pierre'], True)
+    return fab
 
 
 class Moules:

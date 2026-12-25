@@ -1,6 +1,6 @@
 """Sol d'un jardin de gravier (sorti des Tuileries en T363) : feuille de sol tournée, ombres des arbres et du mobilier."""
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 from zones_outils import Feuille, SH
 
@@ -61,3 +61,21 @@ class FeuilleJardin(Feuille):
         plein[..., 1] = np.minimum(255, (plein[..., 1].astype(int) + 5) // 10 * 10)
         demi[:] = np.clip((demi.astype(int) - 128 + PAS_TEINTE // 2) // PAS_TEINTE * PAS_TEINTE + 128, 0, 255)
         return plein, demi, masque
+
+
+def sol_perce(sol, uv, xs, rangs, plans):
+    """Sol en bandes `rangs` [(y0, y1)] coupées aux abscisses `xs`, percé sous chaque contour convexe de `plans` (le reflet de l'eau est dessous)."""
+    pose = lambda q: sol.face([(x, y, 0) for x, y in q], (0, 0, 1), uv=[uv(x, y) for x, y in q])
+    def bords(p, x):
+        y_ = [a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) for a, b in zip(p, p[1:] + p[:1]) if abs(a[0] - b[0]) > 1e-3 and min(a[0], b[0]) - 1e-3 <= x <= max(a[0], b[0]) + 1e-3]
+        return min(y_), max(y_)
+    for ya, yb in rangs:
+        # percé sous chaque plan d'eau (son reflet est dessous) : des tranches en x, coupées aux sommets du bassin
+        perce = [p for p in plans if min(q[1] for q in p) < yb and max(q[1] for q in p) > ya]; xp = sorted(set(xs + [round(q[0], 4) for p in perce for q in p])); c = lambda v: min(yb, max(ya, v))
+        for xa, xb in zip(xp, xp[1:]):
+            if xb - xa < 1e-3: continue
+            p = next((p for p in perce if min(q[0] for q in p) - 1e-3 <= xa and xb <= max(q[0] for q in p) + 1e-3), None)
+            if p is None: pose([(xa, ya), (xb, ya), (xb, yb), (xa, yb)]); continue
+            e = (xb - xa) * 1e-3; A, B = bords(p, xa + e), bords(p, xb - e)
+            if c(A[0]) > ya or c(B[0]) > ya: pose([(xa, ya), (xb, ya), (xb, c(B[0])), (xa, c(A[0]))])
+            if c(A[1]) < yb or c(B[1]) < yb: pose([(xa, c(A[1])), (xb, c(B[1])), (xb, yb), (xa, yb)])
