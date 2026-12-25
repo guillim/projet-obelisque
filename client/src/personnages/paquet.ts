@@ -20,7 +20,10 @@ import type { People } from './rendu';
 import { cacheProches, lireModele, type Lu } from './paquet-cache';
 import { EMPREINTES } from './paquet-empreintes';
 
-export const PROCHES_VERSION = 'p2';
+export const PROCHES_VERSION = 'p3';
+// T303 : un modèle inchangé depuis une version d'avant garde ses noms de fichier (`v` du manifeste), donc la copie qu'un téléphone
+// en a déjà ; la copie locale garde pour cela son nom de p2, et les fichiers de p3 s'y ajoutent
+export const COPIE_VERSION = 'p2';
 // un fichier qui n'arrive pas dans ce délai arrête le paquet (ce qui est déjà posé reste)
 const DELAI_MS = 15000;
 // le départ attend au plus ce temps, après la fin du calibrage, que le modèle du joueur soit posé ; passé ce délai (lien lent) le
@@ -29,7 +32,7 @@ const RETENUE_MS = 1200;
 const SUFFIXES = ['geo.txt', 'c.ktx2.txt', 'n.ktx2.txt', 'r.ktx2.txt'];
 
 interface Fichier { octets: number; taille?: number }
-interface Modele { nom: string; joueurs: number[]; cheveux: [string | null, number][]; fichiers: { geo: Fichier; c: Fichier; n: Fichier; r: Fichier } }
+interface Modele { nom: string; v?: string; joueurs: number[]; cheveux: [string | null, number][]; fichiers: { geo: Fichier; c: Fichier; n: Fichier; r: Fichier } }
 interface Manifeste { version: string; modeles: Modele[] }
 /** recus : octets venus du réseau ; cache : fichiers pris dans le Cache API (B157), qui ne comptent pas dans recus */
 export interface EtatProches { etat: 'repos' | 'attente' | 'charge' | 'actif' | 'ignore'; raison: string; modeles: string[]; recus: number; cache: number; octetsGpu: number; ms: number }
@@ -72,7 +75,7 @@ const armer = (): void => { arme = true; for (const a of differes) a(); differes
 // Copie locale (B157, paquet-cache.ts) : un fichier n'en est pris que si son contenu a l'empreinte de paquet-empreintes.ts (le
 // manifeste n'y est pas : toujours demandé au réseau) ; duCache : fichiers servis par la copie. Un fichier n'y est rangé qu'une
 // fois son modèle posé (donc décodé sans erreur). `sansCopie` : le réseau seul (la copie n'a pas pu être décodée).
-const copie = cacheProches(PROCHES_VERSION), duCache = new Set<string>();
+const copie = cacheProches(COPIE_VERSION), duCache = new Set<string>();
 // T298 : la copie locale d'un modèle demandé d'avance, que rien n'attend encore, a ce délai-là au lieu de ATTENTE_MS : pendant le
 // chargement le fil principal est pris, et une lecture qui demande cinq allers-retours avec le stockage dépassait 0,4 s (en
 // émulation les seize fichiers revenaient alors du réseau à la deuxième visite)
@@ -98,7 +101,8 @@ function demander(nom: string, basse: boolean, differe = false, sansCopie = fals
   if (!d) { d = telecharger(nom, basse, differe, sansCopie, patient); d.then(() => arrives.add(nom), () => demandes.delete(nom)); demandes.set(nom, d); }
   return d;
 }
-const fichiersDe = (m: Modele): string[] => SUFFIXES.map(s => `${PROCHES_VERSION}-${m.nom}-${s}`);
+const prefixe = (m: Modele): string => m.v ?? PROCHES_VERSION;
+const fichiersDe = (m: Modele): string[] => SUFFIXES.map(s => `${prefixe(m)}-${m.nom}-${s}`);
 const lireManifeste = (basse: boolean, differe = false): Promise<Manifeste> => manifeste ??= demander(`${PROCHES_VERSION}-manifeste.txt`, basse, differe).then(b => {
   const m = JSON.parse(new TextDecoder().decode(b)) as Manifeste; if (m.version !== PROCHES_VERSION) throw new Error('version');
   void copie.menage(); return m; });
