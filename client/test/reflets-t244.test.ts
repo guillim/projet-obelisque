@@ -9,7 +9,7 @@ const toile = (c: number[]) => { const data = new Uint8ClampedArray(W * H * 4); 
   return { width: W, height: H, data, getContext: () => ({ getImageData: () => ({ data }) }) } as unknown as HTMLCanvasElement & ImageData; };
 const PEINT = [120, 160, 220], PHOTO = [230, 232, 236];
 
-vi.mock('../src/decor/ciel', () => ({ HAZE: 0xd6dbdc, soleilSurToile() {}, toileEnv: function* () { yield; return toile(PHOTO); } }));
+vi.mock('../src/decor/ciel', () => ({ HAZE: 0xd6dbdc, soleilSurToile() {}, accorderCiel: function* () {}, toileEnv: function* () { yield; return toile(PHOTO); } }));
 vi.mock('../src/decor/sud', () => ({ refaireDomeJour: function* () { yield; } }));
 import { cielPhotoEtat, cielPhotoInit, cielPhotoTick, poserCielPhoto } from '../src/decor/ciel-photo';
 import { creerReflets, direction, FACE, lireCiel, melange, MORCEAUX, NIVEAUX, TEXELS, type Reflets } from '../src/decor/reflets-ciel';

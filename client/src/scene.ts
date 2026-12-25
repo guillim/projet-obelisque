@@ -17,6 +17,7 @@ import { sols } from './decor/sol';
 import { obelisque, fontaines, guerites, balustrades } from './decor/monuments';
 import { reverberes, halos } from './decor/reverberes';
 import { renversables, mobilierFixe } from './decor/mobilier';
+import { deuxRoues } from './decor/deux-roues';
 import { sud } from './decor/sud';
 import { bords } from './decor/bords';
 import { arbres, herbes } from './decor/arbres';
@@ -33,7 +34,7 @@ export { OMBRE_CENTRE, SH };   // définis dans soleil.ts
  *  dépendent le tri du rendu, le préchauffage T34 et les tâches différées). Un nouvel élément de décor : un fichier dans
  *  `decor/` et une ligne ici. */
 const PIECES: Piece[] = [
-  ciel, materiauxPalais, sols, obelisque, fontaines, guerites, balustrades, reverberes, renversables, halos, mobilierFixe,
+  ciel, materiauxPalais, sols, obelisque, fontaines, guerites, balustrades, reverberes, renversables, deuxRoues, halos, mobilierFixe,
   palais, sud, bords, arbres, herbes, tags, drapeaux,
   // Lointain (T40) : la ville au-delà de la place, en plans successifs voilés par la distance (voir lointain.ts)
   d => buildLointain(d.scene, SH, HAZE, OSM_REF.south.bankY, OSM_REF.south.farBankY),

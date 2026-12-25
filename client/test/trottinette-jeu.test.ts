@@ -1,0 +1,114 @@
+// T326 : la trottinette dans le jeu (jeu/trottinette.ts) : interrompue par un coup, quelqu'un de heurté, autre joueur, et la pose
+// debout (pieds sur le plateau, mains aux poignées, sans saut d'une image à l'autre).
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { banc, joueur, type Banc } from './banc-pose';
+import { makeBody } from '../../shared/peds';
+import { makeWalker } from '../../shared/walker';
+import { FY_TROTT, M_RIEN, M_ROULE, V_TROTT } from '../../shared/trottinette';
+import { B } from '../src/personnages/squelette';
+import { GUIDON, PLATEAU_Y } from '../src/personnages/trottinette';
+
+const M = vi.hoisted(() => ({ allCarStates: [], ai: [], crowd: {}, DT: 1 / 60, PED_N: 2, peds: [] as unknown[], shown: () => true, specPos: [], walker: null as unknown, meBody: null as unknown, world: { props: [] } }));
+const H = vi.hoisted(() => ({ remotes: [] as Record<string, number>[], renverses: [] as number[] }));
+const rien = vi.hoisted(() => () => {});
+vi.mock('../src/jeu/monde', () => M);
+vi.mock('../src/jeu/etat', () => ({ setShake: rien, shake: 0, nowMs: 0 }));
+vi.mock('../src/jeu/reseau', () => ({ get remotes() { return H.remotes; } }));
+vi.mock('../src/jeu/voiture', () => ({ mode: 'foot' }));
+vi.mock('../src/jeu/calins', () => ({ lulled: () => false }));
+vi.mock('../src/jeu/foule', () => ({ specSkip: () => true, gensAutour: () => 0 }));
+vi.mock('../src/jeu/plaquage', () => ({ knockKey: (i: number) => H.renverses.push(i) }));
+vi.mock('../src/jeu/siege', () => ({ jeSuisAssis: () => false }));
+vi.mock('../src/jeu/biathlon', () => ({ enTir: () => false }));
+vi.mock('../src/decor/noel', () => ({ enNoel: () => false }));
+vi.mock('../src/audio', () => ({ thud: rien }));
+vi.mock('../src/net', () => ({ net: { online: false } }));
+vi.mock('@shared/concert', async o => ({ ...await o<object>(), nearCrowd: () => false }));
+
+let T: typeof import('../src/jeu/trottinette');
+const corps = (x: number, y: number) => makeBody(makeWalker(x, y, 0));
+beforeAll(async () => { M.meBody = corps(0, 0); M.walker = (M.meBody as Corps).st; T = await import('../src/jeu/trottinette'); });
+
+type Corps = ReturnType<typeof makeBody>;
+let moi: Corps;
+const O = { x: 30, y: -30 };
+beforeEach(async () => {
+  const { chezElle, rendre } = await import('../../shared/trottinette');
+  if (T.maTrott.e) T.pasMaTrott(0, 0, true);
+  H.remotes = []; H.renverses.length = 0; T.distantes.clear();
+  for (const t of T.trotts) rendre(t, chezElle(t));
+  moi = corps(O.x, O.y); M.meBody = moi; M.walker = moi.st;
+  M.peds.length = 0; M.peds.push(corps(O.x + 30, O.y), corps(O.x + 30, O.y + 3));
+  rendre(T.trotts[0], { x: O.x + 1, y: O.y, h: 0 });
+});
+const pas = (sec: number, mx = 0, my = 0) => { for (let i = 0; i < sec * 60; i++) { if (moi.lock > 0) moi.lock = Math.max(0, moi.lock - 1 / 60); T.pasMaTrott(mx, my, false); } };
+const monte = () => { expect(T.boutonTrott()).toBe(true); pas(0.6); expect(T.maTrott.e).toBe(M_ROULE); };
+
+describe('en selle', () => {
+  it('aucun geste possible ; un coup reçu fait lâcher, la trottinette reste', () => {
+    monte(); expect(moi.lock).toBeGreaterThan(0);
+    moi.stag = 0.5; pas(0.02);
+    expect(T.maTrott.e).toBe(M_RIEN); expect(T.trotts[0].prise).toBe(false);
+  });
+  it('pas de trottinette pendant qu\'on titube', () => {
+    moi.stag = 0.5; expect(T.trottOfferte()).toBe(-1); moi.stag = 0; expect(T.trottOfferte()).toBe(0);
+  });
+  it('quelqu\'un à pleine vitesse : les deux tombent ; témoin à côté du passage', () => {
+    monte(); const p = M.peds[0] as Corps; p.st.x = moi.st.x + 9; p.st.y = moi.st.y + 2; pas(2, 1, 0);
+    expect(T.maTrott.e).toBe(M_ROULE); expect(H.renverses).toEqual([]);
+    p.st.x = moi.st.x + 2; p.st.y = moi.st.y; pas(0.5, 1, 0);
+    expect(H.renverses).toEqual([0]); expect(T.maTrott.e).toBe(M_RIEN); expect(moi.down).toBeGreaterThan(0);
+    expect(Math.hypot(p.st.x - moi.st.x, p.st.y - moi.st.y)).toBeGreaterThan(0.6);
+  });
+  it('quelqu\'un à vitesse moyenne : les deux titubent, personne au sol', () => {
+    monte(); pas(0.9, 1, 0); expect(T.maTrott.v).toBeGreaterThan(3); expect(T.maTrott.v).toBeLessThan(5);
+    const p = M.peds[1] as Corps; p.st.x = moi.st.x + 0.9; p.st.y = moi.st.y; pas(0.05, 1, 0);
+    expect(p.stag).toBeGreaterThan(0); expect(moi.stag).toBeGreaterThan(0); expect(moi.down).toBe(0); expect(H.renverses).toEqual([]);
+  });
+});
+
+describe('un autre joueur en trottinette', () => {
+  it('sa place se vide, puis la trottinette reste où il la laisse ; parti, elle rentre', () => {
+    const r = { id: 7, m: 0, x: O.x, y: O.y, h: 0, fy: FY_TROTT, tilt: 0 };
+    H.remotes = [r]; T.pasTrotts(); expect(T.trotts[0].prise).toBe(true);
+    for (let i = 0; i < 60; i++) { r.x += V_TROTT / 60; T.pasTrotts(); }
+    r.fy = 0; T.pasTrotts();
+    expect(T.trotts[0].prise).toBe(false); expect(Math.hypot(T.trotts[0].x - r.x, T.trotts[0].y - r.y)).toBeLessThan(1.3);
+    r.fy = FY_TROTT; T.pasTrotts(); expect(T.trotts[0].prise).toBe(true);
+    H.remotes = []; T.pasTrotts(); expect([T.trotts[0].x, T.trotts[0].prise]).toEqual([T.trotts[0].x0, false]);
+  });
+  it('à pied (vieux siège, saut) : aucune trottinette prise', () => {
+    H.remotes = [{ id: 7, m: 0, x: O.x, y: O.y, h: 0, fy: 0.01, tilt: 0 }]; T.pasTrotts();
+    expect(T.trotts.some(t => t.prise)).toBe(false);
+  });
+});
+
+describe('la pose debout sur la trottinette', () => {
+  let b: Banc;
+  beforeAll(async () => { b = await banc(2); }, 60_000);
+  const pose = (pf: number, w: number) => {
+    b.P.hide(0); b.P.look(0, pf, 0x808080); b.P.probe(0);
+    for (let i = 0; i < 90; i++) { b.P.probe(0); b.P.pose(0, { x: 0, y: 0, h: 0, phase: 0, speed: 0, sobre: true, trott: w }, 100 + i / 60); }
+    return (os: number) => [b.J[os * 3], b.J[os * 3 + 1], b.J[os * 3 + 2]];
+  };
+  it('mains aux poignées et pieds sur le plateau, sur les dix corps', () => {
+    let pire = { main: 0, pied: 0 };
+    for (let pf = 0; pf < 10; pf++) {
+      const J = pose(pf, 1);
+      for (const m of [B.hand_l, B.hand_r]) { const [x, y, z] = J(m); pire.main = Math.max(pire.main, Math.hypot(x - GUIDON.x, y - GUIDON.y, Math.abs(z) - GUIDON.z)); }
+      for (const f of [B.foot_l, B.foot_r]) { const [x, y, z] = J(f); expect(Math.abs(x)).toBeLessThan(0.3); expect(Math.abs(z)).toBeLessThan(0.09); pire.pied = Math.max(pire.pied, Math.abs(y - PLATEAU_Y - 0.085)); }
+      expect(J(B.foot_l)[0]).toBeGreaterThan(J(B.foot_r)[0] + 0.2);
+    }
+    expect(pire.main).toBeLessThan(0.11);
+    expect(pire.pied).toBeLessThan(0.05);
+    // témoin : debout sans trottinette, les mains pendent loin du guidon
+    expect(Math.abs(pose(0, 0)(B.hand_r)[1] - GUIDON.y)).toBeGreaterThan(0.2);
+  });
+  it('monte et descente à 120 images par seconde : aucun saut de main ni de pied', () => {
+    const poids = (t: number) => { const u = Math.max(0, Math.min(1, t < 1.5 ? (t - 0.5) / 0.4 : (1.9 - t) / 0.4)); return u * u * (3 - 2 * u); };
+    const im = joueur(b, 1, 0, 120, 2.5, () => ({ mx: 0, gel: true }), t => ({ trott: poids(t) })).slice(20);
+    expect(Math.max(...im.map(i => i.mains))).toBeLessThan(0.05);
+    expect(Math.max(...im.map(i => i.pieds))).toBeLessThan(0.05);
+    expect(Math.max(...im.map(i => i.mains))).toBeGreaterThan(0.005);
+  });
+});

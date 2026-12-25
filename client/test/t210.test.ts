@@ -58,7 +58,7 @@ describe('T210 : massifs lointains en images d\'arbres', () => {
     (w.material as THREE.Material).onBeforeCompile(sh as never, null as never);
     expect(sh.vertexShader).toContain('float hlo = instanceMatrix[0].w; hk = max( hk, hlo );');
     expect(sh.vertexShader).toContain(`vBrume = hlo * ( 1.0 - exp( - max( 0.0, - mvPosition.z - ${BRUME_LOIN.debut.toFixed(4)} ) / ${BRUME_LOIN.longueur.toFixed(4)} ) );`);
-    expect(sh.fragmentShader).toContain('max( smoothstep( fogNear, fogFar, vFogDepth ), vBrume )'); expect(sh.fragmentShader).not.toContain('#include <fog_fragment>');
+    expect(sh.fragmentShader).toContain('max( airVoile(), vBrume )'); expect(sh.fragmentShader).not.toContain('#include <fog_fragment>');
     // le même voile que la ville lointaine, lu dans sa source
     const src = readFileSync(new URL('../src/lointain.ts', import.meta.url), 'utf8'), v = /vFogDepth - ([\d.]+)\) \/ ([\d.]+)\)/.exec(src)!;
     expect([+v[1], +v[2]]).toEqual([BRUME_LOIN.debut, BRUME_LOIN.longueur]);

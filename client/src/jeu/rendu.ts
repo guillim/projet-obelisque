@@ -43,9 +43,13 @@ import { elanDe, grimpeDistante, grimpeurs, maGrimpe, maVue, penteDe, perche, vu
 import { telPed, tels } from './telephone';
 import { dedans, passageCam } from './passage';
 import { enNoel, majNoel } from '../decor/noel';
+import { horsDevant } from '../decor/devant';
 import { auPublic } from '@shared/but';
 import { BAR } from '@shared/concert';
 import { poseGlisse, poseScooter, renderNoel, vueS } from './noel';
+import { distantes, glisses, maTrott, poseMaTrott, poseTrottDe, trotts } from './trottinette';
+import { poidsTrott, V_TROTT } from '@shared/trottinette';
+import { BEQUILLE, buildTrottinettes } from './trottinettes';
 import { poseLever } from './vie-zones';
 import { poseSiegeDe } from './siege';
 import { vueTir } from './biathlon';
@@ -110,6 +114,31 @@ function renderBalloons(alpha: number): void {
   for (let k = 0; k < remotes.length; k++) { const r = remotes[k]; trackBalloon(r.id, r.m === 0 && r.bh === 1, r.x, r.y, r.fy); }
   balloonFx.end(nowMs);
 }
+// part de la caméra « en trottinette » (elle recule un peu), suivie sans à-coup
+let camTrott = 0;
+const trottVues = horsDevant(scene, s => buildTrottinettes(s));
+const rouleurs = new Set<number>();
+// Les trottinettes : posées sur leur béquille, puis celles qu'on roule, sous leur conducteur ((bx, by, bh) : moi, à cette image)
+function renderTrotts(bx: number, by: number, bh: number): void {
+  trottVues.debut(camera); rouleurs.clear();
+  for (const e of distantes.values()) if (e.roule && e.k >= 0) rouleurs.add(e.k);
+  for (let i = 0; i < trotts.length; i++) {
+    const t = trotts[i];
+    if (!t.prise) trottVues.poser(t.x + glisses[i].x, t.y + glisses[i].y, t.h, BEQUILLE);
+  }
+  const w = poidsTrott(maTrott);
+  if (maTrott.e) {
+    const d = Number.isNaN(maTrott.de.x) ? null : maTrott.de;
+    const x = d ? d.x + (bx - d.x) * w : bx, y = d ? d.y + (by - d.y) * w : by;
+    trottVues.poser(x, y, d ? lerpAngle(d.h, bh, w) : bh, BEQUILLE * (1 - w) - maTrott.roulis * w);
+  }
+  for (const e of distantes.values()) {
+    if (!e.roule) continue;
+    const u = e.u * e.u * (3 - 2 * e.u), d = e.de;
+    trottVues.poser(d ? d.x + (e.x - d.x) * u : e.x, d ? d.y + (e.y - d.y) * u : e.y, d ? lerpAngle(d.h, e.h, u) : e.h, BEQUILLE * (1 - u) - e.roulis * u);
+  }
+  trottVues.fin();
+}
 // les autres joueurs du plus proche au plus loin (rang-joueurs.ts), la même liste d'une image à l'autre
 const parDistance: RemoteVisual[] = [];
 // B421 : ni fermeture, ni itérateur, ni objet de pose par joueur et par image
@@ -145,7 +174,7 @@ function renderRemotes(dt: number): void {
       q.speed = r.tilt > 0 || (r.bh === 1 && r.fy > 0.05) ? 0 : reel ? Math.min(speed, 1.7) : speed; q.lift = r.z + r.fy; q.grimpe = vueDe(grimpeDistante(r.id));
       q.hang = r.bh; q.tilt = r.tilt; q.avant = coteVu(rv.chute, r.x, r.y, r.h, r.tilt, nowMs / 1000) === 1; q.hug = (posing.get(r.id) ?? 0) > nowMs; q.avec = hugSlot(r.id);
       q.lull = (hugged.get(r.id) ?? 0) > nowMs; q.act = an?.act; q.actT = an?.actT;
-      people.pose(rv.slot, poseEmote(r.id, rv.slot, poseBatte(r.id, duoPose(keyOfRemote(r.id), poseSiegeDe(r, q, dt)))), nowMs / 1000);
+      people.pose(rv.slot, poseEmote(r.id, rv.slot, poseBatte(r.id, duoPose(keyOfRemote(r.id), poseTrottDe(r.id, poseSiegeDe(r, q, dt))))), nowMs / 1000);
     } else people.hide(rv.slot);
     rv.x = r.x; rv.y = r.y;
     poserNom(rv, scene, buildLabel, r.x, onFoot ? 2.25 + r.fy : 2.1, -r.y);
@@ -290,7 +319,7 @@ export function render(alpha: number, dt: number): void {
     q.speed = meBody.down > 0 ? 0 : meBody.stag > 0 ? Math.min(speed, 1.7) : speed; q.lift = meBody.z + meBody.fly.alt - perche(maGrimpe, meBody.fly); q.floor = truckFloor(x, y) + perche(maGrimpe, meBody.fly);
     q.grimpe = maVue(alpha); q.pente = penteDe(maGrimpe, meBody.fly, x, y); q.elan = elanDe(maGrimpe); q.hang = holding(meBody.fly) ? 1 : 0; q.tilt = meBody.tilt; q.avant = meBody.av === 1;
     q.hug = (posing.get(net.id) ?? 0) > nowMs; q.avec = hugSlot(net.id); q.lull = lulled(); q.act = an?.act; q.actT = an?.actT; q.hold = crepes.hold[crepes.n] > 0; q.sert = pren === crepes.n;
-    people.pose(SLOT_ME, poseEmote(net.id, SLOT_ME, poseBatte(-1, poseGlisse(-1, poseActions(duoPose(K_ME, q))))), nowMs / 1000);
+    people.pose(SLOT_ME, poseMaTrott(poseEmote(net.id, SLOT_ME, poseBatte(-1, poseGlisse(-1, poseActions(duoPose(K_ME, q)))))), nowMs / 1000);
     // T64a : dans la cabine du passage, porte fermée, on ne me dessine pas
     if (dedans()) people.hide(SLOT_ME);
     // Caméra : le pouce droit la fait tourner ; sinon elle se replace doucement derrière la marche
@@ -300,13 +329,14 @@ export function render(alpha: number, dt: number): void {
     const drift = flying(meBody.fly) ? hypot(walker.vx, walker.vy) : 0;
     if (!look.active && (speed > 1.5 || drift > 0.6)) {
       let d = walker.h - footYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-      if (Math.abs(d) < 2.4) setFootYaw(footYaw + d * Math.min(1, dt * foot.autoTurn));
+      if (Math.abs(d) < 2.4) setFootYaw(footYaw + d * Math.min(1, dt * foot.autoTurn * (1 + 0.5 * camTrott)));
     }
     const cx = Math.cos(footYaw), cy = Math.sin(footYaw);
     const sk = secousse(dt, 0.07, 0.7);
     // Au ballon : la caméra monte avec moi (lissée), recule un peu et plonge vers le sol pour qu'on voie la place d'en haut (T25)
-    const back = foot.camDist + camLift * 0.5 + camBal * 1.2;
-    camera.position.set(x - cx * back + skX * sk * cy, foot.camHeight + camLift * 1.05 + camBal * 0.5 + skY * sk, -(y - cy * back) + skX * sk * cx);
+    camTrott += (poidsTrott(maTrott) * (0.5 + 0.5 * Math.min(1, maTrott.v / V_TROTT)) - camTrott) * Math.min(1, dt * 3);
+    const back = foot.camDist + camLift * 0.5 + camBal * 1.2 + camTrott * 1.3;
+    camera.position.set(x - cx * back + skX * sk * cy, foot.camHeight + camLift * 1.05 + camBal * 0.5 + camTrott * 0.3 + skY * sk, -(y - cy * back) + skX * sk * cx);
     // T64d : le cube ne cache pas le joueur (la caméra peut y entrer : on voit à travers de l'intérieur)
     cameraCube(camera.position, x, y, meBody.fly.alt + meBody.z, dt);
     tmp.set(x + cx * 2, 1.5 + camLift * 0.92 + camBal * 1.6, -(y + cy * 2));
@@ -324,6 +354,7 @@ export function render(alpha: number, dt: number): void {
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
   crepeView.update(nowMs / 1000, camera, crepes, people, pedVus, SLOT_PED, mode === 'foot' ? SLOT_ME : -1, tels, mainsSelfie);
   imageVieZone(camera, dt);
+  { const a = mode === 'foot' ? alpha : 1; renderTrotts(wPrev.x + (walker.x - wPrev.x) * a, wPrev.y + (walker.y - wPrev.y) * a, lerpAngle(wPrev.h, walker.h, a)); }
   concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');
   renderBattes(); renderNoel(mode === 'car'); mainsSelfie.length = 0; void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
   if (enNoel()) majNoel(nowMs / 1000, camera);

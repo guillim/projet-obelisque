@@ -75,7 +75,7 @@ describe('maillage et matériau de la peinture', () => {
   });
   it('le crochet du matériau trouve ses cinq points d\'ancrage dans le shader Lambert ; trois lectures de texture', () => {
     const t = new THREE.Texture(), m = peintureMaterial(t, t, t), sh = compiler(m);
-    expect(sh.vertexShader).toContain('vP = aP; vQ = aQ;'); expect(sh.vertexShader).toContain('attribute vec4 aQ;');
+    expect(sh.vertexShader).toContain('vP = vec4( aP.xyz, aP.w - 2.0 * pli ); vQ = aQ;'); expect(sh.vertexShader).toContain('attribute vec4 aQ;');
     expect(sh.fragmentShader).toContain('float peintS( float x )'); expect(sh.fragmentShader).toContain('#define RE_Direct RE_Direct_Sol');
     expect(sh.fragmentShader).toContain('diffuseColor.a *= cu * cv'); expect(sh.fragmentShader).toContain('* mix( solOmbre, solSoleil, solReste ) + totalEmissiveRadiance');
     expect(PEINTURE_GLSL.match(/texture2D\(/g)).toHaveLength(3);

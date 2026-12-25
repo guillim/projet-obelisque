@@ -71,7 +71,9 @@ export function renversables(d: Decor): void {
   // Une barrière (objet long) bascule par-dessus son pied, de travers au choc : direction ramenée sur sa normale.
   d.knockProp = (i, dx, dy, now) => { const q = props[i]; if (q.down) return;
     if (q.l > 0) { const nx = -Math.sin(q.h), ny = Math.cos(q.h), sd = dx * nx + dy * ny >= 0 ? 1 : -1; dx = nx * sd; dy = ny * sd; }
-    const n = Math.hypot(dx, dy) || 1; q.down = true; q.dx = dx / n; q.dy = dy / n; q.t0 = now; falling.push(i);
+    const n = Math.hypot(dx, dy) || 1; q.down = true; q.dx = dx / n; q.dy = dy / n; q.t0 = now;
+    // T325 : les deux-roues (famille sans maillage ici) sont couchés par `decor/deux-roues.ts`, qui lit `down`, `dx`, `dy` et `t0`
+    if (meshes[q.kind]) falling.push(i);
     if (propTache[i] >= 0) { ombres.im.setMatrixAt(propTache[i], SANS_TACHE); ombres.im.instanceMatrix.needsUpdate = true; } },
   d.maj.push(t => {
     for (let k = falling.length - 1; k >= 0; k--) {
