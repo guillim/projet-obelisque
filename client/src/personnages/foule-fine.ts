@@ -56,12 +56,14 @@ export function listeFine(mod: Proche, slot: number, coupe: boolean): Uint32Arra
   return new Uint32Array(0);
 }
 
+/** Un côté d'atlas compte pour UV_M mètres dans le voisinage d'un sommet : deux vêtements superposés, sur deux îlots, ne se confondent pas. */
+const UV_M = 1;
 /** Remplit la géométrie `g` du corps et `mec` des mèches découpées avec le niveau fin du modèle `slot` de la foule. `corps` : son corps de foule au
- *  niveau 0, dont chaque sommet prend l'ombre propre cuite (longueur de la normale, foule-ombre.ts) la plus proche : la clarté est la
+ *  niveau 0, dont chaque sommet prend l’ombre propre cuite (longueur de la normale, foule-ombre.ts) du même vêtement : la clarté est la
  *  même d'un niveau à l'autre. Les attributs d'instance ne sont pas touchés. Rend vrai si le modèle a des mèches. */
 export function poserFin(mod: Proche, slot: number, corps: THREE.BufferGeometry, g: THREE.BufferGeometry, mec: THREE.BufferGeometry): boolean {
   const pc = corps.getAttribute('position').array, nc = corps.getAttribute('normal').array, nv = pc.length / 3;
-  const clarte = Float32Array.from({ length: nv }, (_, i) => Math.hypot(nc[i * 3], nc[i * 3 + 1], nc[i * 3 + 2]));
+  const clarte = Float32Array.from({ length: nv }, (_, i) => Math.hypot(nc[i * 3], nc[i * 3 + 1], nc[i * 3 + 2])), uc = corps.getAttribute('aUv').array, kc = corps.getAttribute('aClasse').array, d2 = new Float32Array(nv);
   const remplir = (geo: THREE.BufferGeometry, coupe: boolean): boolean => {
     const idx = listeFine(mod, slot, coupe); if (!idx.length) return false;
     const rang = new Map<number, number>(), src: number[] = [], ix = new Uint16Array(idx.length);
@@ -69,7 +71,17 @@ export function poserFin(mod: Proche, slot: number, corps: THREE.BufferGeometry,
     const n = src.length, pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), uv = new Float32Array(n * 2), os = new Uint8Array(n * 2), poids = new Uint8Array(n);
     src.forEach((i, k) => {
       const x = mod.pos[i * 3], y = mod.pos[i * 3 + 1], z = mod.pos[i * 3 + 2];
-      let c = 1; if (!coupe) { let b = Infinity; for (let v = 0; v < nv; v++) { const dx = pc[v * 3] - x, dy = pc[v * 3 + 1] - y, dz = pc[v * 3 + 2] - z, q = dx * dx + dy * dy + dz * dz; if (q < b) { b = q; c = clarte[v]; } } }
+      let c = 1;
+      if (!coupe) {
+        // le sommet le plus proche, sur le corps et dans l'atlas, dit de quel vêtement il s'agit (sa classe) ; l'ombre est la moyenne des
+        // sommets de ce vêtement alentour. Par la seule position, l'ourlet d'un haut prenait l'ombre du pantalon qu'il couvre : un V sombre au bas du
+        // dos, qui se lisait comme des fesses nues
+        let b = Infinity, k = 0, sw = 0, sc = 0;
+        for (let v = 0; v < nv; v++) { const du = (uc[v * 2] - mod.uv[i * 2]) * UV_M, dv = (uc[v * 2 + 1] - mod.uv[i * 2 + 1]) * UV_M; d2[v] = (pc[v * 3] - x) ** 2 + (pc[v * 3 + 1] - y) ** 2 + (pc[v * 3 + 2] - z) ** 2; const q = d2[v] + du * du + dv * dv; if (q < b) { b = q; k = kc[v]; } }
+        let pres = Infinity; for (let v = 0; v < nv; v++) if (kc[v] === k && d2[v] < pres) pres = d2[v];
+        const r2 = (1.5 * Math.sqrt(pres) + 0.02) ** 2; for (let v = 0; v < nv; v++) if (kc[v] === k && d2[v] <= r2) { const w = 1 / (d2[v] + 1e-4); sw += w; sc += w * clarte[v]; }
+        c = sc / sw;
+      }
       const l = Math.hypot(mod.nrm[i * 3], mod.nrm[i * 3 + 1], mod.nrm[i * 3 + 2]) || 1;
       for (let q = 0; q < 3; q++) { pos[k * 3 + q] = mod.pos[i * 3 + q]; nrm[k * 3 + q] = mod.nrm[i * 3 + q] / l * c; }
       uv[k * 2] = mod.uv[i * 2]; uv[k * 2 + 1] = mod.uv[i * 2 + 1];

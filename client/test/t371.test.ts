@@ -13,7 +13,7 @@ import { FIN_LOD } from '../src/foule-fin-data';
 import { inflateRaw } from '../src/blob';
 import { FOULE, geometriesFoule } from '../src/personnages/foule';
 import { B } from '../src/personnages/squelette';
-import { FIN, PALIERS, GARDE_M, listeFine, niveauFoule } from '../src/personnages/foule-fine';
+import { FIN, PALIERS, GARDE_M, listeFine, niveauFoule, poserFin } from '../src/personnages/foule-fine';
 import { lireGeo, uneFois } from '../src/personnages/proches';
 
 declare const process: { env: Record<string, string | undefined>; stderr: { write(s: string): unknown } };
@@ -63,6 +63,25 @@ describe('niveau fin : ce que la page tire du paquet', () => {
       for (const k in fin) { const f = fin[k], a = avant[k], t = (q: typeof f) => `moy ${q.moy.toFixed(1)} p95 ${q.p95.toFixed(1)} max ${q.max.toFixed(1)}`; dire(mo.nom, k, f.n, '| fin', t(f), '| 750', t(a)); expect(f.n, `${mo.nom} ${k}`).toBeGreaterThan(20); expect(f.moy, `${mo.nom} ${k}, moyenne`).toBeLessThan(a.moy * (k === 'corps' ? 0.5 : 0.75)); }
       expect(fin.corps.p95, `${mo.nom}, 95 %`).toBeLessThan(avant.corps.p95 * 0.6);
     });
+  });
+});
+
+describe('ombre propre du niveau fin', () => {
+  it('un haut ne prend jamais l’ombre du pantalon qu’il couvre : nulle part plus sombre que le même haut du corps à 750 triangles alentour', () => {
+    const geos = geometriesFoule(); let vus = 0; const mauvais: string[] = [];
+    FOULE.forEach((mo, s) => {
+      const c = geos[s][0], g = new THREE.BufferGeometry(); poserFin(lireGeo(octets(mo.nom)), s, c, g, new THREE.BufferGeometry());
+      const K = c.getAttribute('aClasse').array, P = c.getAttribute('position').array, N = c.getAttribute('normal').array, U = c.getAttribute('aUv').array, p = g.getAttribute('position').array, n = g.getAttribute('normal').array, u = g.getAttribute('aUv').array;
+      const dist = (v: number, i: number) => Math.hypot(P[v * 3] - p[i * 3], P[v * 3 + 1] - p[i * 3 + 1], P[v * 3 + 2] - p[i * 3 + 2]), clair = (a: ArrayLike<number>, i: number) => Math.hypot(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]);
+      let sombres = 0;
+      for (let i = 0; i < p.length / 3; i++) {
+        let b = Infinity, w = 0; for (let v = 0; v < K.length; v++) { const e = Math.hypot(dist(v, i), U[v * 2] - u[i * 2], U[v * 2 + 1] - u[i * 2 + 1]); if (e < b) { b = e; w = v; } }
+        if (K[w] !== 1) continue; let min = Infinity; for (let v = 0; v < K.length; v++) if (K[v] === 1 && dist(v, i) < 0.3) min = Math.min(min, clair(N, v));
+        if (min < Infinity) { vus++; if (clair(n, i) < min - 0.02) sombres++; }
+      }
+      dire(mo.nom, 'sommets du haut trop sombres', sombres); if (sombres) mauvais.push(`${mo.nom} ${sombres}`);
+    });
+    expect(vus).toBeGreaterThan(1500); expect(mauvais).toEqual([]);
   });
 });
 

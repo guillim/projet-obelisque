@@ -8,7 +8,7 @@ import { CLIPS } from './squelette';
 import * as THREE from 'three';
 import { CROWD_LOD, CROWD_BIN } from '../crowd-data';
 import { unpackBlob } from '../blob';
-import { HAUTS, BAS, NB_HAUTS, VIF } from './tenues';
+import { HAUTS, BAS, NB_HAUTS, ORIGINE_BAS, ORIGINE_HAUT, VIF } from './tenues';
 
 export const FOULE = CROWD_LOD.modeles;
 /** Nombres par personne dans `Tenues.t` : haut (r, v, b ; −1 : d'origine), bas, cheveux, gain de la peau, taille, carrure, maintien
@@ -23,8 +23,6 @@ export interface Tenues { t: Float32Array; modele: Uint8Array; /** haut (0xrrggb
  *  la carrure reste de 0,96 à 1,04 : un pixel de large au plus à cette distance, et elle règle la foulée des marcheurs. */
 export const TAILLE = [0.925, 1.075], CARRURE = [0.96, 1.04];
 const MAINTIENS = [6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 8, 8, 9, 10, 10, 11, 3];
-// Sans le grain du tissu, un haut sable ou crème se lit comme un torse nu à distance : ces deux places de HAUTS deviennent lilas et gris anthracite
-const PAS_PEAU: Record<number, number> = { 4: 15, 10: 16 };
 const HALE = 0.9;
 const RANGS = [10, 10, 10, 10, 11, 10, 0, 1, 2, 5, 6, 7];
 /** Rang du maintien de maintiens.ts (`Pose.maintien`) qui joue le même clip que la boucle l de la foule d'ambiance (3 : attente, 4 : parle, 6 à 11). */
@@ -63,6 +61,7 @@ const HEX = new THREE.Color();
 function ecrire(t: Float32Array, o: number, s: number, v: number, haut: number, bas: number): void {
   const va = FOULE[s].variantes, [hex, gain] = va[v % va.length];
   t.set([HAUTS[haut * 3], HAUTS[haut * 3 + 1], HAUTS[haut * 3 + 2], BAS[bas * 3], BAS[bas * 3 + 1], BAS[bas * 3 + 2]], o);
+  const r = FOULE[s].rang * 3; if (t[o] < 0) t.set(ORIGINE_HAUT.subarray(r, r + 3), o); if (t[o + 3] < 0) t.set(ORIGINE_BAS.subarray(r, r + 3), o + 3);
   if (hex < 0) t.set([-1, 0, 0], o + 6); else { HEX.setHex(hex); t.set([HEX.r, HEX.g, HEX.b], o + 6); }
   t[o + 9] = gain * (v >= va.length ? HALE : 1);
 }
@@ -99,7 +98,7 @@ export function tenuesFoule(n: number, hx: ArrayLike<number>, hy: ArrayLike<numb
   const cheveux = new Int32Array(n), hauts = new Int16Array(n), teinte: [number, number, number][] = [], vifs = new Uint8Array(n);
   const HEXH = Array.from({ length: HAUTS.length / 3 }, (_, h) => HAUTS[h * 3] < 0 ? -1 : HEX.setRGB(HAUTS[h * 3], HAUTS[h * 3 + 1], HAUTS[h * 3 + 2]).getHex());
   const compte = new Uint16Array(FOULE.length);
-  const LAB_H = HEXH.map(h => h < 0 ? null : lab(h)), LAB_M = FOULE.map(m => lab(m.haut));
+  const LAB_H = HEXH.map(h => h < 0 ? null : lab(h)), HAUT_M = FOULE.map(m => { const r = m.rang * 3; return ORIGINE_HAUT[r] < 0 ? m.haut : HEX.setRGB(ORIGINE_HAUT[r], ORIGINE_HAUT[r + 1], ORIGINE_HAUT[r + 2]).getHex(); }), LAB_M = HAUT_M.map(lab);
   for (let i = 0; i < n; i++) {
     // voisins déjà habillés à moins de 3 m : place, poids
     const vois: [number, number][] = [];
@@ -115,7 +114,7 @@ export function tenuesFoule(n: number, hx: ArrayLike<number>, hy: ArrayLike<numb
         const c = va[v % va.length][0]; if (joueur && va.length > 1 && c < 0) continue;
         for (let h1 = 0; h1 < NB_HAUTS; h1++) {
           if (h1 === VIF && !vif) continue;
-          const h = h1 === VIF ? hVif : PAS_PEAU[h1] ?? h1, L = LAB_H[h] ?? LAB_M[s];
+          const h = h1 === VIF ? hVif : h1, L = LAB_H[h] ?? LAB_M[s];
           let memes = (s === pf ? 0 : 0.5) + quota[s] + hache(i, 200 + s * 256 + v * 16 + h1) / 2 ** 33 - (h1 === VIF ? 1 : 0);
           for (const [j, d] of vois) {
             const o = teinte[j], proche = Math.hypot(o[0] - L[0], o[1] - L[1], o[2] - L[2]) < ECART_HAUT || (!!vifs[j] && h1 === VIF);
@@ -131,7 +130,7 @@ export function tenuesFoule(n: number, hx: ArrayLike<number>, hy: ArrayLike<numb
     compte[ms]++; hauts[i] = mh; modele[i] = ms; cheveux[i] = FOULE[ms].variantes[mv % FOULE[ms].variantes.length][0]; teinte[i] = LAB_H[mh] ?? LAB_M[ms]; vifs[i] = mh >= NB_HAUTS && mh < NB_HAUTS + 3 ? 1 : 0;
     ecrire(t, i * TENUE, ms, mv, mh, mb);
     const o = i * TENUE; t[o + 10] = TAILLE[0] + (TAILLE[1] - TAILLE[0]) * (hache(i, 97) % 1000) / 999; t[o + 11] = CARRURE[0] + (CARRURE[1] - CARRURE[0]) * (hache(i, 98) % 1000) / 999; t[o + 12] = marcheur(i) ? 3 : MAINTIENS[hache(i, 99) % MAINTIENS.length];
-    haut[i] = t[o] < 0 ? FOULE[ms].haut : HEXH[mh];
+    haut[i] = HEXH[mh] < 0 ? HAUT_M[ms] : HEXH[mh];
   }
   return { t, haut, modele };
 }
