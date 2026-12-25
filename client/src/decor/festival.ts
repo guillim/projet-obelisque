@@ -5,6 +5,7 @@
 // additive de la lueur de la porte (decor/cabines.ts), avec une normale par sommet comme elle.
 // Appels de dessin, de nuit : 6 (corps fixes, lumières fixes, tentacules et danseurs, feu de la pieuvre avec les vélos, les faisceaux,
 // le plastron et les bâtons lumineux, manège : corps et lumières).
+import { fenetrer } from './fenetre';
 import * as THREE from 'three';
 import type { CubeNuit } from './cube';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -804,8 +805,8 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   }
   // T390 : le cube n'a pas d'appel de dessin à lui : son corps, immobile et de même matière, est avec les sculptures ; sa lumière avec les feux
   const [cubeCorps, cubeLum] = cube?.objets.map(o => (o as THREE.Mesh).geometry) ?? []; if (cube) corps.push(cubeCorps);
-  const fixes = seul(mergeGeometries(corps)!); fixes.name = 'festival-corps'; yield;
-  const lumMat = matLum(), lumieresFixes = new THREE.Mesh(mergeGeometries(lum)!, lumMat); lumieresFixes.name = 'festival-lumieres'; yield;
+  const fixes = seul(mergeGeometries(corps)!); fixes.name = 'festival-corps'; fenetrer(fixes); yield;
+  const lumMat = matLum(), lumieresFixes = new THREE.Mesh(mergeGeometries(lum)!, lumMat); lumieresFixes.name = 'festival-lumieres'; fenetrer(lumieresFixes); yield;
   // pieuvre : tentacules et flammes, dans le repère de la pieuvre
   const N_ELEPHANTS = elephantsN(); O_ARTIFICE = NF + N_ELEPHANTS.lum; O_SCENE = O_ARTIFICE + ARTIFICE_N; O_ALLUM = O_SCENE + NS; O_VELOS = O_ALLUM + NA; yield;
   const bi = elephantsIdx(); yield;

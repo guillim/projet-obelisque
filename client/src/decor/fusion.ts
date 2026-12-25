@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { colored } from './outils';
 import { suivreRenvois } from '../soleil';
+import { elargir, fenetrer } from './fenetre';
 import type { Decor } from './contexte';
 
 export interface AFondre { m: THREE.Mesh; garde: boolean; pose?: (hote: THREE.BufferGeometry, debut: number) => void }
@@ -23,6 +24,7 @@ export function ecrireBloc(hote: THREE.BufferGeometry, debut: number, src: THREE
     for (let i = 0; i < a.count; i++) { P.fromBufferAttribute(a, i); nom === 'position' ? P.applyMatrix4(m) : P.applyNormalMatrix(N3); b.setXYZ(debut + i, P.x, P.y, P.z); }
     b.addUpdateRange(debut * 3, a.count * 3); b.needsUpdate = true;
   }
+  elargir(hote, debut, src.attributes.position.count);
 }
 /** Pose qui réduit un bloc à un point : un niveau lointain que le proche remplace (`Decor.lodSet`). */
 export const VIDE = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -68,7 +70,7 @@ export function fusion(d: Decor): void {
   for (const [nom, pieces] of d.groupes) {
     const f = fondre(pieces, nom, nom === 'aplats' ? new THREE.MeshLambertMaterial({ vertexColors: true }) : undefined);
     for (const { m, garde } of pieces) if (garde) m.visible = false; else m.removeFromParent();
-    d.scene.add(f);
+    d.scene.add(f); if (f.geometry.attributes.position.count >= 4500 && !(f.material as THREE.Material).transparent) fenetrer(f);   // T391
     const vues = pieces.filter(p => !p.garde).map(p => p.m); d.lods.push(() => { f.visible = vues.some(m => m.visible); });
   }
   d.groupes.clear();
