@@ -143,9 +143,11 @@ describe('page et serveur d\'âges différents (T190)', () => {
     expect(REGLES.FERME_D).toBe(VUE_M); expect(REGLES.FERME_D - REGLES.PRES).toBeGreaterThanOrEqual(90);
     const DT = 1 / 60, base = { vx: 0, vy: 0, peutCharger: true, doitFermer: false, paquet: 'attente' as const, chantierFini: false, occupee: false, ceder: false };
     for (const z of ZONES) {
-      // immobile sur la place, côté place de la porte, à d mètres d'elle
+      // immobile du côté d'où l'on vient (la place, ou la zone parente), à d mètres de la porte. T383 : une zone en chaîne n'a pas sa porte
+      // au bord de la place ; c'est le moteur (`situer`, zones.ts) qui dit au cycle que mon joueur n'y est pas
+      const lien = z.parent ? { ici: false } : {};
       const a = (d: number) => ({ x: z.x - z.nx * d, y: z.y - z.ny * d });
-      const tenir = (c: ReturnType<typeof cycleNeuf>, d: number, s: number, t0: number) => { let o = 'rien'; for (let t = t0; t < t0 + s && o === 'rien'; t += DT) o = avancer(c, z, { ...base, ...a(d), t }); return o; };
+      const tenir = (c: ReturnType<typeof cycleNeuf>, d: number, s: number, t0: number) => { let o = 'rien'; for (let t = t0; t < t0 + s && o === 'rien'; t += DT) o = avancer(c, z, { ...base, ...lien, ...a(d), t }); return o; };
       const c = cycleNeuf(); c.etat = 'ouverte';
       // 0,2 m en deçà : jamais ; 0,2 m au-delà : pas avant FERME_S, puis libérée
       expect(tenir(c, REGLES.FERME_D - 0.2, 120, 0)).toBe('rien'); expect(c.etat).toBe('ouverte');
@@ -154,6 +156,8 @@ describe('page et serveur d\'âges différents (T190)', () => {
       // fermée : rien ne la rouvre entre 150 et 60 m (témoin : à 59,8 m elle charge)
       for (const d of [REGLES.FERME_D + 0.2, REGLES.FERME_D - 0.2, 100, REGLES.PRES + 0.2]) expect(tenir(c, d, 5, 300)).toBe('rien');
       expect(tenir(c, REGLES.PRES - 0.2, 1, 400)).toBe('charger');
+      // on ne tourne autour de la place que devant les portes de la place
+      if (z.parent) continue;
       // trois tours de place (rayon 75 m autour de l'obélisque, la zone rouvre dès qu'elle charge) : [fermetures, réouvertures].
       // Aucune boucle en voiture : le jardin (porte à 31 m du cercle) reste ouvert, la rue (à 95 m) ferme une fois et ne rouvre pas.
       // À pied le jardin ferme et rouvre une fois par tour de 314 s : voulu.

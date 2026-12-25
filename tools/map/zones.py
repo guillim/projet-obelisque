@@ -107,7 +107,7 @@ def royale(src, P):
         ym = (ya + yb) / 2
         if t0 - 0.1 <= ym <= t1 + 0.1: brut.append([front(w, t0 - 2) - FOND_RUE, ya, front(e, t0 - 2) + FOND_RUE, yb])   # carrefour
         else: brut.append([front(w, ym), ya, front(e, ym), yb])
-    brut.append([-R.PLACE_X[0], fin, R.PLACE_X[1], R.PY - 1.0])          # place de la Madeleine : d'un front bâti à l'autre (T260)
+    brut.append([-R.PLACE_X[0], fin, R.PLACE_X[1], R.PY])                # place de la Madeleine : d'un front bâti à l'autre (T260)
     # recouvrement : une boîte contenue en largeur dans sa voisine y avance de RECOUVRE (jamais l'inverse : elle entrerait dans le bâti)
     aire = [b[:] for b in brut]
     for i, b in enumerate(brut):

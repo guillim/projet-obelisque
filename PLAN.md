@@ -182,9 +182,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B673 | T326: selfie camera and emote gestures while riding (the camera can turn round a stopped rider with no phone); pedestrians do not ride | later |
 | B676 | T325: parked scooters and motorbikes in the rue Royale (placed by the zone's pack; `DEUX_ROUES` and `decor/deux-roues.ts` are square only) |
 | B712 | Caméra à pied sans collision (T361) | todo |
-| B713 | Fond de la rue Royale ; triangles des Tuileries (T361) | todo |
-| B730 | T380: rotated `aire` boxes in the catalogue (fifth number, angle): `boiteAire`, `zoneEn`, server, draft tool, control | todo |
-| B731 | T380: a zone behind a zone (rue Tronchet opens behind the rue Royale, not on the square): life cycle and gate to decide | todo |
+| B713 | Triangles des Tuileries presque au plafond (T361) | todo |
+| B737 | T382, étape c : sol à 46 cm par texel en travers (budget des textures), façades, église vue de la rue depuis le sud (raccord S1) | todo |
 | B714 | Église, terrasses à massifs et semis de statues encore hors de la bibliothèque des lieux (T363) | todo |
 | B716 | T363 : avant un lieu à l'ouest ou au sud, découper le lointain de la place (`lointain-ville`, `t210-massifs`, dalle de `decor/bords.ts`) en pièces remplaçables | todo |
 | B717 | T363 : brouillon `rue` autour d'une place à monument : façades et voitures manquent derrière | todo |
