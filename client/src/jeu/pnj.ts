@@ -3,7 +3,7 @@ import { hypot } from '@shared/maths';
 import { npcDuo } from './plaquage';
 import { type Ped, type PedGo } from '@shared/peds';
 import { beginKick, beginPunch, beginTake, canKick, canPunch, canTake, free } from '@shared/actor';
-import { A_KICK, A_PUNCH, A_TAKE, grimpant, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, spontaneous, stepMind, type Mind } from '@shared/npc';
+import { A_KICK, A_PUNCH, A_TAKE, grimpant, mindFired, spontanePublic, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, spontaneous, stepMind, type Mind } from '@shared/npc';
 import { F_GO, F_STAND, FOLLOW, ordreLaHaut, stepFriend } from '@shared/friend';
 import { flying } from '@shared/balloon';
 import { stepGoals } from '@shared/but';
@@ -16,12 +16,12 @@ import { memeNiveau } from '@shared/punch';
 import { niveauDistant } from './escalade';
 import { ding, whoosh } from '../audio';
 import { net, sendGuard, sendState } from '../net';
-import { ai, cands, cars, crepes, DT, goals, meBody, minds, movers, PED_AMB, PED_N, pedGo, peds, pedSt, people, shown, SLOT_ME, SLOT_PED, spontRng, walker, world, pedVus } from './monde';
+import { ai, cands, cars, crepes, crowd, crowdShown, DT, goals, meBody, minds, movers, PED_AMB, PED_N, pedGo, peds, pedSt, people, promo, shown, SLOT_ME, SLOT_PED, spontRng, walker, world, pedVus } from './monde';
 import { mode, myState } from './voiture';
 import { dropFriend, leadOf, onHug, ridOfKey } from './calins';
 import { bodyOf, bouscule, hitAct, hugLulled, hugOfKey, K_ME, kickBy, pickKick, pickPunch, remoteShielded, setAct, strike, enLAir, deLoin, sonDe } from './coups';
 import { remotes } from './reseau';
-import { promoGo } from './foule';
+import { promoGo, promote } from './foule';
 import { enNoel } from '../decor/noel';
 
 // --- Personnages non joueurs : mêmes gestes que le joueur, décidés dans shared/npc.ts, exécutés avec les mêmes fonctions ---
@@ -82,7 +82,8 @@ function guardRemote(k: number, to: number, act: number): void {
 
 // corps qui restent au camion : le vendeur, et le mien si je suis près (réutilisé à chaque pas) ; FILE_MOI : à cette distance du comptoir (m), je compte comme dans la file ;
 // plus loin, un promeneur qui a mon corps vient (ni ma coiffure, ni mon haut, ni mon bas : sosies.ts) : à 12 m, regarder le camion le vidait (T242)
-const corpsFile: number[] = [], FILE_MOI = 5, corpsDe = (k: number) => people.silhouette(k === PED_AMB ? SLOT_ME : SLOT_PED + k);
+const tiragePublic = { r: 5011 };
+const estMoi = (k: number) => k === K_ME, corpsFile: number[] = [], FILE_MOI = 5, corpsDe = (k: number) => people.silhouette(k === PED_AMB ? SLOT_ME : SLOT_PED + k);
 export function stepNpcs(): void {
   for (let i = 0; i < PED_N; i++) if (!shown(i) && minds[i].fr > 0) dropFriend(i);   // foule réduite (garde-fou de fluidité) : les amis cachés s'en vont
   for (let i = 0; i < PED_N; i++) pedGo[i] = shown(i) ? thinkNpc(i, minds[i]) : i >= PED_AMB ? NPC_STILL : null;
@@ -91,7 +92,13 @@ export function stepNpcs(): void {
   cands.length = 0;
   for (let i = 0; i < pedVus; i++) cands.push({ key: i, x: pedSt[i].x, y: pedSt[i].y, ok: npcReady(i) && peds[i].sur <= 0 });
   if (mode === 'foot') cands.push({ key: K_ME, x: walker.x, y: walker.y, ok: npcReady(K_ME) && meBody.sur <= 0 });
-  spontaneous(spontRng, minds, cands, pedVus, k => k === K_ME, DT);
+  spontaneous(spontRng, minds, cands, pedVus, estMoi, DT);
+  // T311 : les mêmes avec le public du concert (jamais à Noël ni quand la fluidité baisse ; en ligne, pas sur moi : les autres ne le verraient pas)
+  if (!enNoel() && crowdShown === PED_AMB) {
+    if (net.online && mode === 'foot') cands[cands.length - 1].ok = false;
+    let libres = 0; for (let k = 0; k < promo.length; k++) if (promo[k] < 0) libres++;
+    spontanePublic(tiragePublic, spontRng, minds, cands, crowd, estMoi, libres, promote, DT);
+  }
   // File du camion à crêpes : prend les promeneurs sans consigne ; moi aussi, à pied et debout
   // Pas de sosie dans la file (T171, B181) : n'est pas attiré celui dont le corps y est déjà (sauf s'il sera servi avant, sosieGroupe), ni celui qui
   // porte le mien quand j'y suis ou m'en approche à pied, ni celui qui a le corps du vendeur ; ceux qui y sont déjà restent. Un ami (T22) suit, il ne fait pas la queue.

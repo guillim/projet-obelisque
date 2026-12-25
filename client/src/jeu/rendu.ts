@@ -40,6 +40,8 @@ import { elanDe, grimpeDistante, grimpeurs, maGrimpe, maVue, penteDe, perche, vu
 import { telPed, tels } from './telephone';
 import { dedans, passageCam } from './passage';
 import { enNoel, majNoel } from '../decor/noel';
+import { auPublic } from '@shared/but';
+import { BAR } from '@shared/concert';
 import { poseGlisse, poseScooter, renderNoel, vueS } from './noel';
 import { poseLever } from './vie-zones';
 import { poseSiegeDe } from './siege';
@@ -234,13 +236,16 @@ export function render(alpha: number, dt: number): void {
     const sf = i < goals.n ? goals.sf[i] : 0, hd = i < goals.n ? goals.hd[i] : 0;   // selfie (T43) : les spectateurs promus (rangs ≥ PED_AMB) n'ont pas de but
     // T73 : petit groupe arrêté qui bavarde (comportements/groupe.ts) : chacun parle à son tour, mains qui bougent ; les autres écoutent dans leur maintien
     const L = p.grp >= 0 ? peds[p.grp] : null, parle = !!L && L.wait > 0 && L.amp < 0.05 && p.amp < 0.05 && Math.floor(nowMs / 4200 + p.grp) % gTaille[p.grp] === gRang[i];
-    const tel = enNoel() ? undefined : telPed(i, !!an || parle, nowMs);
+    // T311 : arrivé dans le public, il danse comme les autres (l'une des trois boucles, sur l'horloge de la musique)
+    const danse = !enNoel() && i < goals.n && auPublic(goals, i) && !an && p.amp < 0.05 && !((posing.get(PEDK(i)) ?? 0) > nowMs);
+    const tel = enNoel() ? undefined : telPed(i, !!an || parle || danse, nowMs);
     const q = posee(SLOT_PED + i), g = grimpeurs.g[i];
     q.tel = tel; q.x = p.st.x; q.y = p.st.y; q.h = p.st.h; q.phase = p.phase; q.speed = p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp; q.lift = p.z + p.fly.alt - perche(g, p.fly);
     q.floor = truckFloor(p.st.x, p.st.y) + perche(g, p.fly) - (1 - kl) * ENFOUI; q.grimpe = vueDe(g); q.pente = penteDe(g, p.fly, p.st.x, p.st.y); q.elan = elanDe(g);
     q.hang = holding(p.fly) ? 1 : 0; q.tilt = p.tilt; q.avant = p.av === 1; q.hug = (posing.get(PEDK(i)) ?? 0) > nowMs; q.avec = hugSlot(PEDK(i)); q.lull = p.lull > 0; q.act = an?.act; q.actT = an?.actT;
     q.angry = angry(minds[i]); q.smile = (minds[i].fr > 0 || sf === 2 || hd !== 0) && !angry(minds[i]); q.crowd = queued; q.hold = crepes.hold[i] > 0;
     q.sert = i === pren || (i === VENDOR && serviceTendu(crepes) > 0); q.selfie = sf; q.huddle = hd; q.parle = parle;
+    if (danse) { const t = concertClock() / BAR + (i % 3 === 0 ? i * 0.37 : i % 3 === 1 ? (i % 4) / 4 : (i % 2) / 2); q.loop = i % 3; q.loopT = t - Math.floor(t); }
     people.pose(SLOT_PED + i, poseLever(i, poseEmote(PEDK(i), SLOT_PED + i, poseGlisse(i, duoPose(i, q)))), nowMs / 1000);
   }
   if (mode === 'car') { if (enNoel()) poseScooter(vueS.x, vueS.y, vueS.h, cars[driving].roll); else people.hide(SLOT_ME); }
