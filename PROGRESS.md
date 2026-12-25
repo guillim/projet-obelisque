@@ -5162,3 +5162,9 @@ Planches (hors dépôt, dossier de la session) : `planches/T258/gens-jour.jpg` (
 - Coûts (une image par vue, rendu logiciel, 844 × 390) : paquet 990 188 → 1 072 964 octets, 29 060 → 23 420 triangles, 8 maillages, textures 20,3 Mo ; dans la rue 23 à 48 appels et 74 930 à 132 383 triangles (23 à 65 et 80 508 à 186 477 avant, mêmes vues) ; retour vers la place depuis y = 300 : 119 appels, 238 841 triangles (119 et 243 839) ; 97 programmes et 131 textures avant et après ; page 3 380 769 → 3 381 083 octets. Temps d'image : non mesuré (aucune suite de rendu lancée).
 - Essais : `t260.test.mjs` (4, échouent sur le paquet v3), `zones.test.mjs` (fond de la place tiré du catalogue, trottoir à x = 11), `t159.test.ts` et `t255.test.ts` (hauteurs lues dans `ROYALE_HAUT`, rangées de fenêtres décalées de `ROYALE_SAUT`).
 - Non vérifié : nuit (fenêtres lointaines sur les murs de 16 m : par essai seulement), relais vu en mouvement, téléphone. Le serveur en ligne garde l'ancienne aire jusqu'à son redéploiement.
+## T270 — Vie des zones (25 déc.)
+
+Branche `t262-vie-zones` (l'ID T262 était pris ; tâche renumérotée T270). Détail et décisions : `docs/domaines/zones.md`, « Life in the zones ».
+Vérifié : `vie-zones.test.ts` (solides et files évités, place inchangée bit à bit avec les réserves, haltes, poussée, retrait) ; un coup d'œil dans le jeu (rue Royale, cinq poses, un coup de poing sur un passant de la zone qui sort bien de la foule, aucune erreur de page, 97 programmes avant et après).
+Pièges trouvés : `cand()` (shared/concert.ts) ne rendait personne au-delà de la grille de la place (bornes non ramenées) ; le calcul des places coûtait 40 à 200 ms d'un coup, d'où le générateur déroulé par le chantier.
+Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `perf`).
