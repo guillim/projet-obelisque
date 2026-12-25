@@ -2,6 +2,7 @@
 import { brancherCorps, couperCorps } from './audio-corps';
 let ctx: AudioContext | null = null;
 let cityGain: GainNode, fountainGain: GainNode;
+let sifOsc: OscillatorNode, sifGain: GainNode, sifV = 0;
 let o1: OscillatorNode, o2: OscillatorNode, engGain: GainNode, lp: BiquadFilterNode, skidGain: GainNode, noiseBuf: AudioBuffer;
 
 export function unlockAudio(): void {
@@ -29,10 +30,20 @@ export function unlockAudio(): void {
     fountainGain = ctx.createGain(); fountainGain.gain.value = 0; noise.connect(fo).connect(fountainGain).connect(ctx.destination);
     // T116 : voix des pas, des chutes et de la rumeur, créées ici (dans le geste qui ouvre le son sur iOS)
     brancherCorps(ctx, noiseBuf);
+    // T326 : le sifflement discret d'une trottinette électrique, créé ici et muet tant qu'on ne roule pas
+    const so = ctx.createOscillator(); so.type = 'triangle'; so.frequency.value = 420; sifGain = ctx.createGain(); sifGain.gain.value = 0; so.connect(sifGain).connect(ctx.destination); so.start(); sifOsc = so;
   } catch { ctx = null; }
 }
 
 const GEARS = [0, 9, 17, 26, 40];
+
+/** Trottinette (T326), v : part de la vitesse maximale, 0 : silence. */
+export function sifflet(v: number): void {
+  if (!ctx || v === sifV) return;
+  sifV = v;
+  sifOsc.frequency.setTargetAtTime(420 + 560 * v, ctx.currentTime, 0.08);
+  sifGain.gain.setTargetAtTime(0.012 * Math.min(1, v * 2), ctx.currentTime, 0.08);
+}
 
 export function updateAudio(speed: number, throttle: number, slip: number, engineOn = true, course = 0): void {
   if (!ctx) return;
@@ -49,7 +60,7 @@ export function updateAudio(speed: number, throttle: number, slip: number, engin
   skidGain.gain.setTargetAtTime(s * 0.11, t, 0.05);
 }
 
-export function muteAudio(): void { if (ctx) { engGain.gain.value = 0; skidGain.gain.value = 0; fountainGain.gain.value = 0; if (musBus) musBus.gain.value = 0; couperCorps(); for (const f of coupures) f(); } }
+export function muteAudio(): void { if (ctx) { sifGain.gain.value = 0; sifV = 0; engGain.gain.value = 0; skidGain.gain.value = 0; fountainGain.gain.value = 0; if (musBus) musBus.gain.value = 0; couperCorps(); for (const f of coupures) f(); } }
 // T64d : ce que la techno de la nuit (techno.ts) partage avec le reste du son : le contexte et le bruit, la sourdine, et la part
 // du concert quand elle joue plus près que lui (1 : concert seul)
 export const sonCommun = () => (ctx ? { ctx: ctx as BaseAudioContext, bruit: noiseBuf } : null);
