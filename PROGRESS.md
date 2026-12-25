@@ -5845,7 +5845,7 @@ Retour sur la première passe (section T320 plus haut, dont les figures à pans 
 - **B646** (`descente`, `shared/siege.ts`) : droit devant une margelle, les mains poussent, les pieds arrivent au sol jambes pliées, puis l'on se redresse (0,7 s pour un passant, 0,6 s pour le joueur). De côté, ancienne descente. Planche regardée pour le joueur, six images.
 - **Public** : calmés, aucune initiative (la consigne tient quand un spectateur sort) ; entre voisins il faut cinq places libres ; une place du public n'est plus choisie là où se tient un joueur.
 - **Essais** : `t341.test.ts`, 20 ; sans la branche voiture 8 rouges, avec la seule place droit devant 16, sans les deux garde-fous du public 2.
-- **Non fait** : se rasseoir (B672). **Non vérifié** : iPhone, coût d'image, saut des mains image par image de la descente dessinée (seule la loi est bornée), deux téléphones, `concert.mjs`, `multi`, `regression`.
+- **Non fait** : se rasseoir (B680). **Non vérifié** : iPhone, coût d'image, saut des mains image par image de la descente dessinée (seule la loi est bornée), deux téléphones, `concert.mjs`, `multi`, `regression`.
 ## T302 (dernière partie) — place de la Madeleine : fleurs en cartes découpées, peinture au pli, piste cyclable, voie du parc souterrain (25 déc., builder-visual, branche locale `t302-fleurs`)
 
 - **Paquet 17**, deux commits (fleurs ; nord de l'église). Décisions et limites : `docs/domaines/zones.md`, section « Place de la Madeleine: flowers as cut-out cards, cycle track and service way north of the church ».

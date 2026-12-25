@@ -26,7 +26,6 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T341 | **Fixes after T311/T312 reviews** (car vs seated people, rise around the player, calm, reserve places, B646) | review | builder-gameplay | Done: PROGRESS. Not: sit again (B672); no rendering suite, never on an iPhone |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
 | T303 | **Three new bodies** (same review: five slim adults in trousers for everyone): from the same MIT library, a heavy older man, someone in shorts, a woman in a skirt or dress | todo | builder-visual | after T298 (same pack files); all packs together stay under 15 MB |
 | T304 | **Pairs no longer march in step** (same review): own pace, stride and start foot per walker, ambient speed no longer 1.15 m/s for all | todo | builder-gameplay | after T310/T311 of another session (`foule-marche.ts`, `shared/ambiance.ts`) |
@@ -163,9 +162,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B555 | T263: a parked car hides the player behind it (28 % at (−92.9, −49.1, π)); should parked cars follow `decor/devant.ts`? (dark stage and mosaic: done, T290) | later |
 | B600 | T281: AI lanes stop at y = 302. |
 | B642 | Owner to decide (T311): pedestrians never start a fight by themselves (17 Dec), so none involves spectators unprovoked; add rare spontaneous scuffles? |
-| B643 | Left of T311: walking groups, pedestrians farther than 70 m and the ambient crowd never join the concert audience; an interrupted joiner walks straight home through the edge of the audience |
-| B646 | Rim descent done by T341 (hands, feet, up; straight ahead only). Left: a rim pair that seemed to hug while seated (not T311's public hugs, which only take spectators; not reproduced) |
-| B672 | T341: rim sitters stay up once touched. Sitting again needs a calm delay, a walk back to a free seat and a sit-down on a full person (crowd bodies cannot animate it), as T301 does for the player |
+| B643 | T311: groups, pedestrians beyond 70 m and the ambient crowd never join the concert audience; an interrupted joiner walks home straight through its edge |
+| B646 | T341: a rim sitter who cannot get down straight ahead still drifts down; a rim pair seemed to hug while seated (seen once, not reproduced) |
+| B680 | T341: rim sitters stay up once touched; sitting again needs a calm delay, a walk back to a free seat and a sit-down on a full person, as T301 does for the player |
 | B630 | T300: the server should keep which parked place a spare slot holds (snapshot `src`, its own return rule), so late joiners never see a duplicate and abandoned square cars go home online; needs a republished server |
 | B631 | T300: only 4 spare slots for taken AI and parked cars; raising it changes `CAR_SLOTS`, so server and page together |
 | B633 | T301: pedestrians only sit at load (T280); let strollers walk to a free seat of `shared/siege.ts`, sit and get up (same rule as the player) |
