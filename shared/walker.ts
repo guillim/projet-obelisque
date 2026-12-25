@@ -2,7 +2,7 @@
 import * as det from './maths';
 import { AIRES, borner } from './zones';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, ecartV, enHauteur, rayonV, type CarState } from './car';
-import { boxU, boxV, halfX, halfY, STATICS, turnX, turnY, WORLD, type BoxShape, type StaticShape } from './world';
+import { boxU, boxV, halfX, halfY, revSolides, STATICS, turnX, turnY, WORLD, type BoxShape, type StaticShape } from './world';
 import { avancerGlisse, type Glisse } from './glisse';
 
 export interface WalkerConfig { speed: number; accel: number; glisse?: Glisse | null; freine?: number }   // glisse : patins ou skis aux pieds (glisse.ts) ; freine : force du freinage de ce pas (0 à 1)
@@ -99,7 +99,7 @@ function pushFromTurned(s: WalkerState, sh: BoxShape): void {
 }
 /** Rangs dans STATICS des objets à moins de GRID_M + WALKER_R (2,42 m) de (x, y), et d'autres un peu plus loin ; null hors de la grille : tous. */
 export function fixesPres(x: number, y: number): readonly number[] | null {
-  if (gridN !== STATICS.length || gridA !== AIRES.length) buildGrid();
+  if (gridN !== revSolides() || gridA !== AIRES.length) buildGrid();
   const gx = Math.floor((x + GRID_OX) / GRID_C), gy = Math.floor((y + GRID_OY) / GRID_C);
   return gx >= 0 && gy >= 0 && gx < GRID_W && gy < GRID_H ? grid[gy * GRID_W + gx] : null;
 }
@@ -116,7 +116,7 @@ function buildGrid(): void {
     const b = AIRES[i];
     GRID_W = Math.max(GRID_W, Math.ceil((b.x + halfX(b) + 40 + GRID_OX) / GRID_C)); GRID_H = Math.max(GRID_H, Math.ceil((b.y + halfY(b) + 40 + GRID_OY) / GRID_C));
   }
-  grid = Array.from({ length: GRID_W * GRID_H }, () => []); gridN = STATICS.length; gridA = AIRES.length;
+  grid = Array.from({ length: GRID_W * GRID_H }, () => []); gridN = revSolides(); gridA = AIRES.length;
   for (let i = 0; i < STATICS.length; i++) {
     const sh = STATICS[i], all = sh.tag === 'ouv-lisse', e = WALKER_R + GRID_M + 1e-3;
     const hw = sh.kind === 'circle' ? sh.r : halfX(sh), hh = sh.kind === 'circle' ? sh.r : halfY(sh);

@@ -10,8 +10,10 @@ import { TRAVERSER } from './traverser';
 import { REGARDER } from './regarder';
 import { SELFIE } from './selfie';
 import { drop, K_RETREAT, retreat, TROTTOIR } from './trottoir';
+import { CONCERT } from './concert-public';
 
 export const BUTS: readonly But[] = [
+  CONCERT,
   TRAVERSER,
   REGARDER,
   SELFIE,
@@ -55,8 +57,9 @@ export function stepGoals(g: Goals, peds: Ped[], shown: number, go: (PedGo | nul
     const tx = ph === P_GO ? g.ex[i] : g.x[i], ty = ph === P_GO ? g.ey[i] : g.y[i], dx = tx - s.x, dy = ty - s.y, d = det.hypot(dx, dy);
     let v = ph === P_GO ? V_HURRY : V_STROLL, hold = false;
     if (ph === P_WALK && d < MEET) { g.ph[i] = P_WAIT; g.stuck[i] = 0; b.arrive?.(g, i, s); }
-    C.g = g; C.peds = peds; C.i = i; C.p = p; C.shown = shown; C.go = go; C.movers = movers; C.dt = dt; C.busy = busy; C.dx = dx; C.dy = dy; C.d = d;
+    C.g = g; C.peds = peds; C.i = i; C.p = p; C.shown = shown; C.go = go; C.props = props; C.movers = movers; C.dt = dt; C.busy = busy; C.dx = dx; C.dy = dy; C.d = d;
     if (g.ph[i] === P_WAIT) { v = 0; if (!b.attente!(C)) continue; }
+    else if (ph === P_WALK && b.marche && !b.marche(C)) continue;
     else if (ph === P_GO) { const r = b.aller!(C); if (r < 0) continue; if (r) { hold = true; v = 0; } }
     if (v > 0) { if (det.hypot(s.vx, s.vy) < 0.25) g.stuck[i] += dt; else g.stuck[i] = Math.max(0, g.stuck[i] - dt); } else if (!hold) g.stuck[i] = 0;
     if (g.stuck[i] > STUCK_T) { drop(g, i, p, 12); continue; }
