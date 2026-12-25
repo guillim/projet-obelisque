@@ -5909,3 +5909,12 @@ Retour sur la première passe (section T320 plus haut, dont les figures à pans 
 - **Piège rencontré.** `sol-texture.ts` ne doit pas importer `decor/deux-roues.ts` : cela évaluerait `outils.ts` plus tôt et changerait le rang des matériaux communs (le tri du rendu suit `material.id`) ; les volumes d'ombre sont donc dans `shared/`.
 - **Traces de promeneurs refaites.** `grimpe.test.ts` (graines 1 et 2) et `comportements.test.ts` (trois derniers jalons de la graine 2) épinglent la simulation : elles ont changé, donc un promeneur à but contourne désormais un deux-roues ; lequel et où n'a pas été regardé. Les autres contrôles de ces essais (personne dans le décor, hors carte, enfermé) passent. `sim.test.ts` : les barrières Vauban ne sont plus les dernières de la liste, les deux-roues les suivent.
 - **Non vérifié.** Temps d'image ; bascule de niveau en mouvement ; chute vue par un autre téléphone ; tous les essais de rendu (`densite`, `contact`, `chaud`, `demarrage`, `regression`, `multi`) ; un iPhone.
+
+## T352 — fiches de lieux et bibliothèque commune (25 déc.)
+
+- **Identité.** Référence : les deux paquets reconstruits avec l'ancien code sur le relevé téléchargé ce jour étaient identiques octet pour octet aux paquets versionnés (`royale-v17`, `tuileries-v19`). Après chaque étape (fiches, mobilier sorti en bibliothèque) ils le sont restés (`git status` sans changement de paquet). Catalogue : `ZONES` et `ROYALE_MURS` sérialisés avant et après sont égaux.
+- **Fait.** `tools/lieux/<nom>/fiche.json` → `shared/lieux/<nom>.ts` (généré) ; `zones.py`, `releves.py` et `publication.mjs` lisent les fiches ; `index.ts` se fusionne par union ; `client/test/lieux.test.ts` compare catalogue, paquet et empreinte à la fiche.
+- **Bibliothèque.** `mobilier_rue.py`, `mobilier_jardin.py` (sortis tels quels), `pieces.py` (sol, rangées, platanes) pour le brouillon.
+- **Essais hors dépôt** (`LIEUX_RACINE`) : cadre rue (-100,100,200,450) 918 920 octets, 72 immeubles, 28 arbres, 0 mobilier relevé ; cadre jardin (150,360,-150,150) 1 030 616 octets, 4 immeubles, 150 arbres (plafond du style), 91 meubles. Les deux décodés par `lirePaquet`. Non vérifié : affichage en jeu, temps d'image.
+- **Non sorti.** Les deux `construire` restent d'un bloc (monuments) ; bassins, balustrades, buvettes, terrasses, étals. `docs/domaines/zones.md` décrit encore le catalogue écrit à la main (fichier réécrit en parallèle par T350).
+- **Lecture.** `zones.md` et `decor.md` (410 Ko) lus par extraits seulement.
