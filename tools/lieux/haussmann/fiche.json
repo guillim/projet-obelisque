@@ -2,7 +2,7 @@
   "//": "Boulevard Haussmann (T385, docs/details-haussmann.md). Dessiné dans son repère : y le long du boulevard vers l'est (cap 14,2°), x vers le sud ; toutes les cotes de `style` y sont, sauf `passerelles` et `silhouettes`, en mètres du jeu.",
   "rang": 4,
   "paquet": {
-    "version": 2,
+    "version": 3,
     "constructeur": "brouillon",
     "releve": {
       "bbox": [
@@ -408,50 +408,6 @@
           -22
         ]
       ],
-      "silhouettes": [
-        {
-          "nom": "loin-havre",
-          "genre": "rue_loin",
-          "murs": [
-            [
-              -59.8,
-              1068.4,
-              -136.3,
-              1179.3,
-              22.0
-            ],
-            [
-              -79,
-              1131.6,
-              -43.2,
-              1079.8,
-              17.4
-            ],
-            [
-              -119.7,
-              1190.7,
-              -79,
-              1131.6,
-              25.2
-            ]
-          ],
-          "sol": [
-            -50,
-            1072.4,
-            -158,
-            1229,
-            10.1,
-            6
-          ],
-          "horloge": [
-            -164,
-            1241,
-            -53.4,
-            60,
-            24.2
-          ]
-        }
-      ],
       "main": [
         "ecran",
         "voile"
@@ -479,6 +435,12 @@
           955,
           40,
           966
+        ],
+        [
+          -60,
+          1063,
+          -35,
+          1075
         ]
       ],
       "pans": [
@@ -499,12 +461,57 @@
           1073.6,
           264.4,
           1074.3
+        ],
+        [
+          453.5,
+          1114.2,
+          447.6,
+          1112.5
+        ],
+        [
+          447.6,
+          1112.5,
+          446.4,
+          1106.6
         ]
       ],
       "paves": [
         950,
         976
-      ]
+      ],
+      "voisin": {
+        "nom": "havre",
+        "zone": [
+          -80,
+          0,
+          80,
+          250
+        ],
+        "sol": [
+          -32,
+          0,
+          32,
+          216
+        ],
+        "pixels": 280,
+        "yeux": [
+          5,
+          150,
+          60
+        ],
+        "facades": true,
+        "barriere": [
+          -11.5,
+          10.9,
+          0.95
+        ],
+        "fin": [
+          0.5,
+          213,
+          28.5,
+          3.2
+        ]
+      }
     }
   },
   "catalogue": {

@@ -8,7 +8,7 @@ import { glisseMur, dansBoite } from '../../src/zones/camera-mur';
 import { niveauModele } from '../../src/zones/inst';
 import { MODELES_PLACE } from '../../src/zones/paquet';
 import { foot } from '../../src/tuning';
-import { BAS, baseDe, CORPS, dessiner, EAUX, GENOU, grille, marcher, monter, nomsPlace, OEIL, PAS, place, profondeur } from './monde.mjs';
+import { BAS, baseDe, CORPS, dessiner, EAUX, GENOU, grille, HORS_JEU, marcher, monter, nomsPlace, OEIL, PAS, place, profondeur } from './monde.mjs';
 
 // `coupe` et `masse` (pour mille des poses de caméra) : la caméra à pied n'a pas de collision (B712), aucun lieu avec un mur n'est à 0 ;
 // les plafonds sont ceux des deux zones acceptées (37 ; 19 et 11), arrondis au-dessus
@@ -251,7 +251,9 @@ function catalogue(k) {
   if (!paquet.source.includes('OpenStreetMap')) faux.push('crédit OpenStreetMap absent');
   const noms = nomsPlace();
   // T381 : une zone d'une chaîne (les pièces du paquet parent, `zone-<parent>-…`, se voient dans le jeu), ses maillages convenus
-  faux.push(...defautsChaine(ZONES.some(z => z.nom === cat.nom) ? ZONES : [...ZONES, cat]).filter(t => t.startsWith(`${cat.nom} :`)));
+  // T387 : un lieu hors du jeu se juge avec ceux de ses parents qui le sont aussi
+  const suite = [cat]; for (let p; (p = HORS_JEU.find(z => z.nom === suite[0].parent));) suite.unshift(p);
+  faux.push(...defautsChaine(ZONES.some(z => z.nom === cat.nom) ? ZONES : [...ZONES, ...suite]).filter(t => t.startsWith(`${cat.nom} :`)));
   if (cat.parent) for (const n of ['porte', ...cat.repli ?? []]) if (!paquet.mailles.some(m => m.nom === n)) faux.push(`maillage ${n} absent du paquet`);
   for (const e of ZONES) if (e.parent === cat.nom && !paquet.mailles.some(m => m.nom === `porte-${e.nom}`)) faux.push(`barrière porte-${e.nom} absente du paquet`);
   for (const n of cat.remplace) if (!n.startsWith('zone-') && !noms.has(n)) faux.push(`pièce remplacée ${n} introuvable sur la place`);
