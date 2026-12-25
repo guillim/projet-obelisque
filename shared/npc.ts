@@ -15,3 +15,4 @@ export * from './comportements/esprit';
 export * from './comportements/riposte';
 export * from './comportements/riposte-groupe';
 export * from './comportements/spontane';
+export * from './comportements/public-spontane';
