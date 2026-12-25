@@ -32,6 +32,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T303 | **Three new bodies** (same review: five slim adults in trousers for everyone): from the same MIT library, a heavy older man, someone in shorts, a woman in a skirt or dress | todo | builder-visual | after T298 (same pack files); all packs together stay under 15 MB |
 | T160 | **Closer, lower camera on foot and in the car** (third look, item 1; B135): hero from 23 % to about 40 % of the screen height | waiting on the owner | — | He turned down framing changes on 19 Dec. Before/after images shown on 23 Dec; private test page made on 24 Dec with a button for three views, on foot 6 m / 2.9 m up (today), 4.7 / 2.35, 3.7 / 2.0 with 0.35 m to the side; in the car 8.6 / 3.7, 7.2 / 2.95, 6.1 / 2.4. Throwaway, its code is not in the repo |
 | T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (takes over B440) | blocked | builder (t194) | Tried and reverted (24 Dec): end behind the Saint-Honoré corner costs 13 % of passes (outer lane −8 %, inner −18 %), over the 5 % agreed; speed × 1.2 does not make it up. Owner to choose: keep today (cars shrink out at y = 302), take the loss, or 16 cars (lane ranks and old page/server compatibility to build). `docs/domaines/zones.md`, Limits |
+| T350 | `zones.md` court, histoire dans `docs/lieux/` | review | builder | À la fusion : Files et Checks de T351/T352 ; chemins `zones*.py` si déplacés |
 
 ## Backlog (not ordered, not started)
 
