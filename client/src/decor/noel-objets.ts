@@ -43,15 +43,15 @@ function sapin(o: Objets): Sapin {
   const r = rng(24), H = SAPIN.z, x0 = SAPIN.x, z0 = -SAPIN.y, C = new THREE.Color(), G = new THREE.Color();
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), boules: Part[] = [], teintes = [ROUGE, OR, ROUGE, 0xc9d3e2, OR, 0x1f4fa0];
   // `g` : ce que la lampe de la branche ajoute à la couleur d'un sommet tout contre elle (l'opaque est éclairé en bleu par la scène : le rouge y pèse plus)
-  const A = { p: [] as number[], c: [] as number[], i: [] as number[], uv: [] as number[], g: [2.3, 0.95, 0.28] }, B = { p: [] as number[], c: [] as number[], i: [] as number[], uv: [] as number[], g: [1.9, 1.9, 1.9] };
+  const A = { p: [] as number[], c: [] as number[], i: [] as number[], uv: [] as number[], g: [1.15, 0.72, 0.2] }, B = { p: [] as number[], c: [] as number[], i: [] as number[], uv: [] as number[], g: [1.1, 1.1, 1.1] };
   let lampe = V(0, -99, 0);
   /** Sommet : couleur × k, réchauffée près de la lampe de la branche (`lu` : part de cette lueur). */
   const som = (m: typeof A, p: THREE.Vector3, hex: number, k: number, lu: number, u = 0, v = 0) => {
-    const g = lu * Math.exp(-p.distanceToSquared(lampe) / 0.75); C.setHex(hex).multiplyScalar(k);
+    const g = lu * Math.exp(-p.distanceToSquared(lampe) / 0.5); C.setHex(hex).multiplyScalar(k);
     m.p.push(x0 + p.x, p.y, z0 + p.z); m.c.push(C.r + g * G.r * m.g[0], C.g + g * G.g * m.g[1], C.b + g * G.b * m.g[2]); m.uv.push(u, 1 - v); return m.p.length / 3 - 1; };
   // demi-largeur d'une palme le long de sa nervure (1 : la plus large), et ombre vers le tronc
   const hw = (u: number) => 0.58 + 0.42 * Math.sin(Math.PI * Math.pow(Math.min(1, u * 0.95 + 0.05), 0.9)), prof = (u: number) => 0.3 + 0.7 * Math.min(1, u * 1.4);
-  const US = [0, 0.27, 0.54, 0.8, 1.06], VS = [0.02, 0.27, 0.52, 0.77, 1], UR = [0.26, 0.5, 0.75, 1], HR = [0.7, 1, 1, 0.7], NL = [0.45, 0.85, 0.95, 0.8, 0.4], NH = [0.45, 1, 1.1, 0.85, 0.35];
+  const US = [0, 0.27, 0.54, 0.8, 1.06], VS = [0.02, 0.27, 0.52, 0.77, 1], UR = [0.26, 0.5, 0.75, 1], HR = [0.7, 1, 1, 0.7], NL = [0.45, 0.85, 0.95, 0.8, 0.3], NH = [0.45, 1, 1.1, 0.85, 0.35];
   for (let e = 0; e < SAPIN_V.etages; e++) {
     const { t, y, L } = etage(e), n = Math.max(6, Math.round(20 - 13 * t)), ph = r() * 6.28;
     for (let b = 0; b < n; b++) {
@@ -72,15 +72,15 @@ function sapin(o: Objets): Sapin {
         const a0 = som(B, p, LUM, kk, 1, 0.5, v); som(B, V(p.x, p.y - h, p.z), LUM, kk * 0.85, 1, 0.5 + 0.5 * mir * Math.min(1, h / wc), v);
         if (j) B.i.push(pr, a0, pr + 1, a0, a0 + 1, pr + 1); pr = a0; }
       // pompon : un bout de palme pendu en travers, au bout de la branche (c'est lui qu'on voit quand la branche vient vers soi)
-      { const p = axe(0.96), f = wc * 0.62, h = wc * (0.55 + 0.3 * r()), q = (s: number, bas: number, u: number, v: number) => som(B, V(p.x - dz * s * f, p.y + 0.06 - bas, p.z + dx * s * f), LUM, k * 0.95, 1, u, v);
-        const t0 = q(-1, 0, 0, 0.3); q(1, 0, 1, 0.3); q(1, h, 1, 1); q(-1, h, 0, 1); B.i.push(t0, t0 + 1, t0 + 2, t0, t0 + 2, t0 + 3); }
+      { const p = axe(0.96), f = wc * 0.5, h = wc * (0.55 + 0.3 * r()), q = (s: number, bas: number, u: number, v: number) => som(B, V(p.x - dz * s * f, p.y + 0.06 - bas, p.z + dx * s * f), LUM, k * 0.95, 1, u, v);
+        const t0 = q(-1, 0, 0.08, 0.45); q(1, 0, 0.92, 0.45); q(1, h, 0.92, 1); q(-1, h, 0.08, 1); B.i.push(t0, t0 + 1, t0 + 2, t0, t0 + 2, t0 + 3); }
       // dessous : lame sombre tournée vers le sol, plus étroite que la palme (elle cache ce qui est derrière sans coûter de découpe)
       for (let j = 0, pb = 0; j < 3; j++) { const u = j * 0.5, p = axe(u), f = wc * hw(u) * 0.62, kk = k * (0.45 + 0.55 * u); p.y -= 0.05;
         const b0 = som(A, p, DESSOUS, kk, 0.12); som(A, cote(p, 1, f), DESSOUS, kk, 0.12); som(A, cote(p, -1, f), DESSOUS, kk, 0.12);
         if (j) A.i.push(pb, b0, pb + 1, b0, b0 + 1, pb + 1, pb, pb + 2, b0, b0, pb + 2, b0 + 2); pb = b0; }
       // coussin de neige : de la mi-branche au bout (plus près du tronc, l'étage du dessus abrite), épaisseur et largeur inégales
-      const s0 = 0.16 + 0.3 * r(), ep = (0.07 + 0.16 * w) * (0.6 + 0.7 * r()), lar = 0.6 + 0.35 * r();
-      for (let j = 0, pn = 0; j < 5; j++) { const u = s0 + (1.03 - s0) * j / 4, p = axe(u), f = wc * hw(u) * lar * NL[j] * (0.8 + 0.4 * r()), h = ep * NH[j] * (0.75 + 0.5 * r());
+      const s0 = 0.14 + 0.34 * r(), ep = (0.07 + 0.16 * w) * (0.6 + 0.7 * r()), lar = 0.45 + 0.4 * r();
+      for (let j = 0, pn = 0; j < 5; j++) { const u = s0 + (0.95 - s0) * j / 4, p = axe(u), f = wc * hw(u) * lar * NL[j] * (0.8 + 0.4 * r()), h = ep * NH[j] * (0.75 + 0.5 * r());
         const e1 = cote(p, 1, f), e2 = cote(p, -1, f); e1.y += 0.02; e2.y += 0.02; p.y += h + 0.03;
         const n0 = som(A, p, BLANC, 1, 1); som(A, e1, NEIGE_BORD, 0.92, 1); som(A, e2, NEIGE_BORD, 0.92, 1);
         if (j) A.i.push(pn, pn + 1, n0, n0, pn + 1, n0 + 1, pn, n0, pn + 2, n0, n0 + 2, pn + 2); pn = n0; }
@@ -118,7 +118,7 @@ export function texAiguilles(): THREE.DataTexture {
   c.lineCap = 'round';
   const trait = (x: number, y: number, a: number, L: number, w: number, col: string) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(a) * L, y - Math.cos(a) * L); c.stroke(); };
   const rameau = (x: number, y: number, a: number, L: number) => {
-    trait(x, y, a, L, 1.6, '#3b2c1c');
+    trait(x, y, a, L, 1.6, '#2f2a1c');
     for (let d = 2; d < L + 3; d += 2.6) for (const s of [-1, 1]) { const px = x + Math.sin(a) * d, py = y - Math.cos(a) * d, an = a + s * (0.75 + 0.35 * r()), ln = (7 + 6 * r()) * (1 - 0.35 * d / L);
       trait(px, py, an, ln, 2.1, VERTS[(r() * 5) | 0]); if (r() < 0.22) trait(px + Math.sin(an) * ln * 0.7, py - Math.cos(an) * ln * 0.7, an, ln * 0.3, 1.8, 'rgba(214,230,240,0.85)'); } };
   for (let y = S - 6; y > 24; y -= 13) { const v = 1 - y / S, al = 0.95 - 0.3 * v;

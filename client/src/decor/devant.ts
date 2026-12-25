@@ -143,9 +143,11 @@ const inscrits: Mat[] = [], connus = new Set<THREE.Material>();
 // `pose` : variante demandée ; `rang` : nombre de matériaux déjà passés à la variante tramée (ils basculent par lots)
 let pose = false, rang = 0, force = 0, bouche = false, envahi = false, large = 0, parti = false, dos = 0;
 const genre = (m: THREE.Material) => (m as THREE.MeshStandardMaterial).isMeshStandardMaterial || (m as THREE.MeshLambertMaterial).isMeshLambertMaterial || (m as THREE.MeshBasicMaterial).isMeshBasicMaterial;
-/** Le matériau peut-il suivre la règle ? Lambert, standard ou sans éclairage (camion, clôtures, autocar), opaque, écrit la profondeur, et pas déjà effacé par instance (T251, T256). */
+/** Le matériau peut-il suivre la règle ? Lambert, standard ou sans éclairage (camion, clôtures, autocar), opaque, écrit la profondeur, et pas déjà effacé par instance (T251, T256).
+ *  T296 : un matériau transparent qui le demande (`userData.devant === true` : ce qui est peint ou fixé sur un objet du décor, lettrage,
+ *  enseigne, ombre posée) la suit aussi, pour partir avec son support. */
 export function admis(m: THREE.Material): boolean {
-  if (!genre(m) || m.transparent || !m.depthWrite || m.userData.devant === false) return false;
+  if (!genre(m) || ((m.transparent || !m.depthWrite) && m.userData.devant !== true) || m.userData.devant === false) return false;
   const c = m.customProgramCacheKey(); return !c.includes('|efface') && !c.includes('aplati');
 }
 /** Le matériau porte-t-il la variante tramée à cet instant ? */

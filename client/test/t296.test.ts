@@ -2,7 +2,7 @@
 // le reste du décor, et la chanteuse part avec sa scène quand celle-ci s'ouvre.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { DEVANT, emporte, envahit, etatDevant, obstrue, regarderDevant, type Vue } from '../src/decor/devant';
+import { admis, DEVANT, emporte, envahit, etatDevant, obstrue, regarderDevant, type Vue } from '../src/decor/devant';
 import { viserSujet } from '../src/decor/efface';
 import { objetsNoel, SAPIN_V, SAPIN_VUE } from '../src/decor/noel-objets';
 import { SOLIDS, type SolidShape } from '@shared/world';
@@ -10,7 +10,7 @@ import { SAPIN } from '@shared/noel';
 import { SINGER, STAGE } from '@shared/concert';
 
 // textes des sources, pour le câblage
-const SRC = { noel: (await import('../src/decor/noel.ts?raw')).default as string, concert: (await import('../src/concert.ts?raw')).default as string, partage: (await import('../../shared/noel.ts?raw')).default as string };
+const SRC = { noel: (await import('../src/decor/noel.ts?raw')).default as string, concert: (await import('../src/concert.ts?raw')).default as string, crepes: (await import('../src/crepes.ts?raw')).default as string, partage: (await import('../../shared/noel.ts?raw')).default as string };
 const L = 1334, H = 594;
 const camera = new THREE.PerspectiveCamera(60, L / H, 0.5, 1600), p = new THREE.Vector3();
 /** La caméra du jeu à pied : 6 m derrière le joueur, à 2,9 m (comme t290.test.ts). */
@@ -148,5 +148,13 @@ describe('T296 — ce qui se tient sur un objet ouvert part avec lui', () => {
   it('le concert la cache alors au lieu de la poser', () => {
     const src = SRC.concert;
     expect(src).toMatch(/if \(emporte\(SINGER\.x, SINGER\.y, STAGE\.z\)\) people\.hide\(slotSinger\); else people\.pose\(slotSinger, poseChant, poseT\);/);
+  });
+  it('ce qui est peint ou fixé sur le camion à crêpes suit la règle : un matériau transparent qui le demande est admis, pas les autres', () => {
+    const peint = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), halo = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), refuse = new THREE.MeshBasicMaterial();
+    peint.userData.devant = true; refuse.userData.devant = false;
+    expect(admis(peint)).toBe(true); expect(admis(halo)).toBe(false); expect(admis(refuse)).toBe(false); expect(admis(new THREE.MeshBasicMaterial())).toBe(true);
+    // le maillage des décalques du camion le demande, avant d'être ajouté à la scène (l'inscription du chargement le trouve)
+    const src = SRC.crepes, k = src.indexOf('mat.userData.devant = true;');
+    expect(k).toBeGreaterThan(src.indexOf('new THREE.MeshBasicMaterial({ map: atlas(), vertexColors: true, transparent: true, depthWrite: false })')); expect(src.indexOf('scene.add(mesh)', k)).toBeGreaterThan(k);
   });
 });
