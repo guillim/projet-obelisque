@@ -28,7 +28,7 @@ for (let s = 0; s < 120 * 15 && me.served < 0; s++) {
   const r = await p.evaluate(([s]) => {
     const g = window.__game, q = g.crepes, w = g.walker, idx = q.line.indexOf(36);
     let a = idx; if (a < 0) { a = 0; while (a < q.line.length && q.arr[q.line[a]] >= 0) a++; }
-    const t = { x: 50.6 - a * 1.0, y: -39.3 - 0.06 * a * a }, d = Math.hypot(t.x - w.x, t.y - w.y);
+    const t = { x: 50.6 - a * 1.35, y: -39.3 - 0.03 * a * a }, d = Math.hypot(t.x - w.x, t.y - w.y);
     if (d > 0.35) g.setWalker({}, Math.atan2(t.y - w.y, t.x - w.x));
     let moved = 0, jump = 0;
     for (let k = 0; k < 4; k++) { const x0 = w.x, y0 = w.y; window.__t += 1000 / 60; g.clock(window.__t); g.step(1); const m = Math.hypot(w.x - x0, w.y - y0); moved += m; jump = Math.max(jump, m); }
