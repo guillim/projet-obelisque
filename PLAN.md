@@ -33,7 +33,6 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T321 | **Street furniture that holds up at 2 m** (look of 25 Dec): the advertising columns are plain colour strips under a faceted cap; same check for metro entrances, bins, bus posts, kerb posts, bike racks | doing | builder-visual | branch `t321-mobilier-pres` |
 | T160 | **Closer, lower camera on foot and in the car** (third look, item 1; B135): hero from 23 % to about 40 % of the screen height | waiting on the owner | — | He turned down framing changes on 19 Dec. Before/after images shown on 23 Dec; private test page made on 24 Dec with a button for three views, on foot 6 m / 2.9 m up (today), 4.7 / 2.35, 3.7 / 2.0 with 0.35 m to the side; in the car 8.6 / 3.7, 7.2 / 2.95, 6.1 / 2.4. Throwaway, its code is not in the repo |
 | T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (takes over B440) | blocked | builder (t194) | Tried and reverted (24 Dec): end behind the Saint-Honoré corner costs 13 % of passes (outer lane −8 %, inner −18 %), over the 5 % agreed; speed × 1.2 does not make it up. Owner to choose: keep today (cars shrink out at y = 302), take the loss, or 16 cars (lane ranks and old page/server compatibility to build). `docs/domaines/zones.md`, Limits |
-| T325 | **Parked scooters and motorbikes along the pavements** (owner, 25 Dec: "les scooters et les motos garés"; takes over B603) | review | builder-visual | 23 two-wheelers, 3 models, on the bridge-access pavements and two edges of the pedestrian half; knockable furniture (solid; a car above 5 m/s knocks them over); list `shared/deux-roues.ts`; 2 merged meshes, +1 to +2 draw calls, 2,580 to 4,960 triangles; page +6,740 bytes. Limits: matte, boxy close up (B671), none in rue Royale (B676). Not run: frame time, any rendering test. Local branch `t325-deux-roues` |
 
 ## Backlog (not ordered, not started)
 
@@ -163,13 +162,15 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B555 | T263: a parked car hides the player behind it (28 % at (−92.9, −49.1, π)); should parked cars follow `decor/devant.ts`? (dark stage and mosaic: done, T290) | later |
 | B600 | T281: AI lanes stop at y = 302. |
 | B642 | Owner to decide (T311): pedestrians never start a fight by themselves (17 Dec), so none involves spectators unprovoked; add rare spontaneous scuffles? |
-| B643 | Left of T311: walking groups, pedestrians farther than 70 m and the ambient crowd never join the concert audience; an interrupted joiner walks straight home through the edge of the audience |
-| B646 | T312: getting off a fountain rim, the person drifts down still half seated; wanted: a push of the hands, feet on the ground, then up (player too). See also a pair on the rim that hugs while seated (T311 spontaneous hug?) |
+| B643 | T311: groups, pedestrians beyond 70 m and the ambient crowd never join the concert audience; an interrupted joiner walks home straight through its edge |
+| B646 | T341: a rim sitter who cannot get down straight ahead still drifts down; a rim pair seemed to hug while seated (seen once, not reproduced) |
+| B680 | T341: rim sitters stay up once touched; sitting again needs a calm delay, a walk back to a free seat and a sit-down on a full person, as T301 does for the player |
 | B630 | T300: the server should keep which parked place a spare slot holds (snapshot `src`, its own return rule), so late joiners never see a duplicate and abandoned square cars go home online; needs a republished server |
 | B631 | T300: only 4 spare slots for taken AI and parked cars; raising it changes `CAR_SLOTS`, so server and page together |
 | B633 | T301: pedestrians only sit at load (T280); let strollers walk to a free seat of `shared/siege.ts`, sit and get up (same rule as the player) |
 | B634 | T301: no sitting on the square's bus shelter benches nor the garden's low armchairs (baked, no position in the pack): add rows to `SIEGES_PLACE`, pack positions for the armchairs |
 | B635 | T301: the pack does not say which garden bench is stone (no backrest): the rule treats all as backed (no climbing from behind); record it at the next pack rebuild |
+| B671 | T325, what remains close up after the second pass: spoked wheels and brake discs, cables and levers, a see-through screen (needs a transparent draw call), lamps lit at night, far boxes closer to the near outline; erase the baked shadow of a knocked-over one; a few more on the north and west pavements if the strolling zones leave room |
 | B653 | T320: the garden's low armchairs are in the pack (`fauteuil` rows) but not offered: the upright sitting pose hovers above their tilted seat; they need a reclined pose |
 | B654 | T320: the garden's sculpted figures have blank faces and mitten hands, a marble grain too faint to see; the switch at 34 m from baked core to figure was not sampled frame by frame |
 | B655 | T320: far lawn beds east of x = 600 are our own rectangles, not the surveyed outlines; the look changes at x = 612 where the pack's flowers stop |
@@ -179,7 +180,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B672 | T326: the relay should hold the scooters' places (late joiners, two phones disagreeing) and take a rider's hit on another player | later |
 | B673 | T326: selfie camera and emote gestures while riding (the camera can turn round a stopped rider with no phone); pedestrians do not ride | later |
 | B676 | T325: parked scooters and motorbikes in the rue Royale (placed by the zone's pack; `DEUX_ROUES` and `decor/deux-roues.ts` are square only) |
-| B671 | T325: two-wheelers close up: glossy paint (a material of their own or the cars' clear coat), rounder panels, spoked wheels; erase the baked shadow of a knocked-over one; a few more on the north and west pavements if the strolling zones leave room |
 
 ## For later: multiplayer and server deployment
 

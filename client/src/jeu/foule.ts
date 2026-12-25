@@ -9,7 +9,8 @@ import { AIRES, bornerCorps } from '@shared/zones';
 import { boxU, boxV, pushFromProps, STATICS, turnX, turnY } from '@shared/world';
 import { nearCrowd, rejoin, specX, specY, SPEC_N, SPEC_R, stepCrowd, type Pusher } from '@shared/concert';
 import { stepAmbient, surTrajet } from '@shared/ambiance';
-import { lever, touches } from '@shared/comportements/assis';
+import { lever, touches, type Assis } from '@shared/comportements/assis';
+import { assisHeurtes, coteHeurt, jetAssis, placeLevee, type Corps, type Sortie } from '@shared/comportements/lever';
 import { seLever } from './vie-zones';
 import { aCeder, habiller, menace, oublierPassants, quitter, rappeler } from './foule-memoire';
 import { stepHumeur, VU_BAGARRE } from '@shared/foule-humeur';
@@ -45,22 +46,39 @@ const assisTouches: number[] = [];
 // Même règle pour tous : une fois sorti, c'est un promeneur comme les autres (coups, plaquage, câlin, ami, riposte, voiture).
 export const specSkip = (i: number) => !concertView.montre(i) || crowd.out[i] === 1;
 // motif (T315) : 2 il reçoit un geste, 1 son groupe, 0 un souvenir ; toutes les places prises, le plus fort en libère une (foule-memoire.ts)
-export function promote(i: number, motif = 2): number {
+// T341 : qui est assis se lève là où il y a la place, devant son siège ou à côté, sans passer à travers personne ni rester sous une voiture
+const voisins: Corps[] = [], autos: (typeof cars)[number]['s'][] = [];
+function sortie(s: Assis, cote = 0): Sortie | null {
+  voisins.length = autos.length = 0;
+  if (mode === 'foot') voisins.push(walker);
+  for (let i = 0; i < PED_N; i++) if (shown(i)) voisins.push(pedSt[i]);
+  for (const r of remotes) if (r.m === 0) voisins.push(r);
+  for (const c of cars) if (!enHauteur(c.s)) autos.push(c.s);
+  for (const a of ai) autos.push(a.st);
+  return placeLevee(s, voisins, autos, carCfg, cote);
+}
+/** Où se tiendra la personne assise i une fois debout (sans place libre : droit devant). */
+export function deboutDe(i: number): Corps | null { const s = crowd.assis?.[i]; if (!s) return null; const q = sortie(s); return q ? { x: q.x, y: q.y } : { x: s.sx, y: s.sy }; }
+export function promote(i: number, motif = 2, cote = 0): number {
   if (i < 0 || i >= crowd.n) return -1;
   let k = promo.indexOf(i); if (k >= 0) { rappeler(k, motif); return PED_AMB + k; }
   k = promo.indexOf(-1);
   if (k < 0) { k = aCeder(motif, enGeste, ecartPlace, reculCamera); if (k < 0) return -1; release(k); }   // personne à déloger : il reste dans la foule
   const p = PED_AMB + k, q = peds[p], st = q.st;
   Object.assign(q, makeBody(st), { zone: 3, speed: 1.1 });
-  // T280 : assis, il est pris devant son siège
-  const siege = crowd.assis?.[i];
-  st.x = siege ? siege.sx : specX(crowd, i); st.y = siege ? siege.sy : specY(crowd, i); st.h = crowd.h[i]; st.vx = st.vy = 0;
-  Object.assign(minds[p], makeMind(9001 + i * 31)); pedAct[p] = -1; habiller(i, k, motif);
+  // T280 : assis, il est pris devant son siège (T341 : ou à côté, là où il y a la place)
+  const siege = crowd.assis?.[i], ou = siege ? sortie(siege, cote) ?? (cote ? sortie(siege, -cote) : null) ?? { x: siege.sx, y: siege.sy, t: 0 } : null;
+  st.x = ou ? ou.x : specX(crowd, i); st.y = ou ? ou.y : specY(crowd, i); st.h = crowd.h[i]; st.vx = st.vy = 0;
+  Object.assign(minds[p], makeMind(9001 + i * 31, minds[p].calm)); pedAct[p] = -1; habiller(i, k, motif);
   promo[k] = i; promoCalm[k] = 0; crowd.out[i] = 1;
   concertView.look(SLOT_PED + p, i);
   // B197 : il sort de la foule au même endroit de sa foulée que le corps qu'il quitte (place de détail ou corps de foule)
   people.entree(SLOT_PED + p, concertView.pas(i)); concertView.sortir(SLOT_PED + p, i);   // T241 : téléphone en main compris
-  if (siege) { lever(crowd, i); seLever(p, siege); }
+  if (siege && ou) {
+    lever(crowd, i); seLever(p, siege, ou);
+    // il va ensuite s'écarter droit devant l'endroit où il s'est levé
+    crowd.hx[i] += ou.x - siege.sx; crowd.hy[i] += ou.y - siege.sy;
+  }
   refreshPedOn(); return p;
 }
 // T345 : rendu à la foule loin de sa place, il y retourne sous les yeux (0,7 m/s) : tant qu'on le voit, il garde sa place de réserve,
@@ -169,15 +187,22 @@ export function stepConcert(place = true): void {
   // Ma voiture lancée renverse qui elle touche (comme un promeneur : il sort de la foule et tombe), au plus autant que de places de réserve ;
   // les autres sont écartés. Chaque choc la freine un peu.
   if (mode === 'car') {
-    const ps = cars[driving].s, sp = hypot(ps.vx, ps.vy);
+    // hit : la vitesse du choc contre le bassin ou le banc, quand stepCar vient de l'arrêter
+    const ps = cars[driving].s, sp = hypot(ps.vx, ps.vy), choc = Math.max(sp, ps.hit);
+    // T341 : assis, on est heurté aux jambes ; il tombe le long du siège, à côté de la voiture
+    if (choc > 1.6 && !enHauteur(ps)) for (const i of assisHeurtes(crowd, ps, carCfg)) {
+      const s = crowd.assis![i]!, cote = coteHeurt(ps, s), p = promote(i, 2, cote); if (p < 0) break;
+      const t = (peds[p].st.x - s.sx) * -Math.sin(s.h) + (peds[p].st.y - s.sy) * Math.cos(s.h), v = jetAssis(s, t < 0 ? -1 : t > 0 ? 1 : cote, choc);
+      knockPed(peds[p], v.vx, v.vy); ps.vx *= 0.95; ps.vy *= 0.95; thud(Math.min(1, choc / 14)); setShake(Math.max(shake, Math.min(0.7, choc / 25)));
+    }
     if (sp > 1.6 && !enHauteur(ps) && nearCrowd(crowd, ps.x, ps.y, CAR_OFF + CAR_R)) for (let i = 0; i < crowd.n; i++) {
-      if (specSkip(i) || Math.abs(specPos[i].x - ps.x) > 4 || Math.abs(specPos[i].y - ps.y) > 4 || carVsCircle(ps, carCfg, specPos[i].x, specPos[i].y, SPEC_R, false) < 0) continue;
+      if (specSkip(i) || crowd.assis?.[i] || Math.abs(specPos[i].x - ps.x) > 4 || Math.abs(specPos[i].y - ps.y) > 4 || carVsCircle(ps, carCfg, specPos[i].x, specPos[i].y, SPEC_R, false) < 0) continue;
       const p = promote(i); if (p < 0) break;
       knockPed(peds[p], ps.vx, ps.vy); ps.vx *= 0.95; ps.vy *= 0.95; thud(Math.min(1, sp / 14)); setShake(Math.max(shake, Math.min(0.7, sp / 25)));
     }
   }
   // T280 : toucher quelqu'un d'assis le fait se lever (sans place de réserve libre, il reste assis)
-  for (const i of touches(crowd, pushList, assisTouches)) promote(i);
+  for (const i of touches(crowd, pushList, assisTouches)) { const s = crowd.assis![i]!; if (sortie(s)) promote(i); }
   stepAmbient(crowd, DT, pushList, place);   // les marcheurs voient les mêmes corps que ceux qui les poussent
   stepCrowd(crowd, pushList, DT, specCollide);
   stepHumeur(crowd, pushList, bagarres(), DT);

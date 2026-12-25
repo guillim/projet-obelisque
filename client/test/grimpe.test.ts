@@ -307,7 +307,12 @@ function longue(graine: number, escalade: boolean) {
 // Seconde passe : la graine 0 seule, un franchissement large y dure plus que 0,55 s ; ce plafond remis, '47f47af9' revient (vérifié).
 // T280 : la graine 1 relevée exprès, deux lancers identiques : les quatre bornes en travers du portail des Tuileries ; retirées,
 // 'e3ded38c' revient (vérifié).
-// T325 : graines 1 et 2 refaites (des promeneurs contournent désormais un deux-roues garé)
+// T325 : graines 1 et 2 refaites pour les deux-roues garés. Seconde passe, sonde pas à pas : ce sont des frôlements pendant une course
+// imposée par cet essai (`cours`, 3,6 m/s dans une direction tirée au sort), jamais une promenade. Graine 1 : le promeneur 10 longe
+// le bout de la rangée du bord ouest (rangs 3 et 4, vers (-21,1, -61,9)) à 92,5 s, 48 et 32 pas au contact ; le promeneur 2 le rang 5
+// à 105,3 s, 84 pas. Graine 2 : le promeneur 2 frôle le rang 0 en (-23,9, 6,4) à 18,4 s, 19 pas. Personne n'entre dans un
+// deux-roues (au plus près 0,36 m du segment épaissi, leur rayon). Deux-roues couchés dès le départ, les traces d'avant
+// ('dcc20287', '3167dcc9') reviennent (vérifié).
 const TRACES = ['33322506', 'd7db5bc6', 'c6339a7d'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
