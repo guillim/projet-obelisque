@@ -132,7 +132,8 @@ export function mobilierFixe(d: Decor): void {
   if (fParts.length) add(mergeGeometries(fParts)!, vcFlat);
   for (const m of tempMeshes()) scene.add(m);   // couches temporaires (T16 D-6) : moitiés nord et sud, deux draw calls au plus
   const arms = gateArms(); scene.add(arms.mesh);   // lisses des barrières levantes de la rue Royale (T33a) : un draw call
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.PlaneGeometry(150, 170).rotateX(-Math.PI / 2), lam(0x6f7d52), sx * (WORLD.halfW + 84), -0.02, sz * 106);
+  // T271 : à l'est l'herbe s'arrête avant le grand bassin des Tuileries, dont le reflet est dessous
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const l = sx > 0 ? 90 : 150; add(new THREE.PlaneGeometry(l, 170).rotateX(-Math.PI / 2), lam(0x6f7d52), sx * (WORLD.halfW + 9 + l / 2), -0.02, sz * 106); }
   d.maj.push(() => arms.update());
 }
 

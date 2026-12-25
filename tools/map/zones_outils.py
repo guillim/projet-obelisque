@@ -77,6 +77,38 @@ class Maille:
     def tri(self): return len(self.idx) // 3
 
 
+def trancher(m, axe, v):
+    """T282 — le maillage coupé par le plan x = v ou y = v de la simulation : (dessous, dessus). Chaque triangle à cheval est taillé
+    le long du plan (attributs interpolés) : la boîte de chaque moitié s'arrête au plan, et celle qui est derrière la caméra n'est
+    plus dessinée (`derriere`, client/src/zones/inst.ts). Les sommets des triangles entiers restent partagés."""
+    k, sg = (0, 1.0) if axe == 'x' else (2, -1.0); P = m.a['position']
+    r = (Maille(m.attrs, m.fixes), Maille(m.attrs, m.fixes)); vu = ({}, {})
+    def garder(c, t):
+        q = r[c]
+        for j in t:
+            if j not in vu[c]:
+                vu[c][j] = q.n()
+                for n, w in m.attrs.items(): q.a[n] += m.a[n][j * w:j * w + w]
+            q.idx.append(vu[c][j])
+    def poser(q, poly):
+        b = q.n()
+        for s in poly:
+            for n, val in zip(m.attrs, s): q.a[n] += val
+        for i in range(1, len(poly) - 1): q.idx += [b, b + i, b + i + 1]
+    for i in range(0, len(m.idx), 3):
+        t = m.idx[i:i + 3]; d = [sg * P[j * 3 + k] - v for j in t]
+        if max(d) <= 1e-6: garder(0, t); continue
+        if min(d) >= -1e-6: garder(1, t); continue
+        S = [[m.a[n][j * w:j * w + w] for n, w in m.attrs.items()] for j in t]; bas, haut = [], []
+        for a in range(3):
+            b = (a + 1) % 3; (bas if d[a] < 0 else haut).append(S[a])
+            if (d[a] < 0) != (d[b] < 0):
+                f = d[a] / (d[a] - d[b]); w = [[x + (y - x) * f for x, y in zip(p, q)] for p, q in zip(S[a], S[b])]; bas.append(w); haut.append(w)
+        if len(bas) >= 3: poser(r[0], bas)
+        if len(haut) >= 3: poser(r[1], haut)
+    return r
+
+
 def _norm(v):
     m = math.sqrt(sum(c * c for c in v)) or 1.0
     return [c / m for c in v]

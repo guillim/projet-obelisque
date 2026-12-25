@@ -37,6 +37,9 @@ function variante(base: THREE.Material, d: MatZone, tex: Map<string, THREE.Textu
   c.onBeforeCompile = (sh, r) => { base.onBeforeCompile(sh, r); for (const [k, t] of unis) sh.uniforms[k] = { value: t }; };
   c.customProgramCacheKey = () => base.customProgramCacheKey();
   if (d.coul) (c as THREE.MeshLambertMaterial).color.setRGB(d.coul[0], d.coul[1], d.coul[2]);
+  // T271 : la feuille de sol monte sur les terrasses mais ne cache jamais le joueur : pas de jumeau tramé, donc aucun programme de plus
+  if (d.base === 'sol') c.userData.devant = false;
+  if (d.opac !== undefined && c.transparent) c.opacity = d.opac;
   return c;
 }
 const FORMATS: Record<number, THREE.PixelFormat> = { 1: THREE.RedFormat, 2: THREE.RGFormat, 4: THREE.RGBAFormat };

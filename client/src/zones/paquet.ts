@@ -13,7 +13,7 @@ export interface MailleZone { /** T192 : modèle d'instances, en coordonnées lo
 export interface TexZone { nom: string; l: number; h: number; c: number; data: Uint8Array; rep: boolean; aniso: number; srgb: boolean; type: string }
 /** Un matériau de la zone : celui de la place nommé `base`, avec d'autres textures (propriété du matériau ou uniforme posé par son
  *  crochet) et, au besoin, une autre couleur. Même programme que `base` : rien n'est lié. */
-export interface MatZone { nom: string; base: string; tex: Record<string, string>; coul?: [number, number, number] }
+export interface MatZone { nom: string; base: string; tex: Record<string, string>; coul?: [number, number, number]; /** T271 : opacité d'un matériau déjà transparent (l'eau, sous laquelle est son reflet). */ opac?: number }
 /** Emplacements de vie d'une zone (vides pour le pilote ; T191) : passants d'ambiance [x, y, cap], voitures garées
  *  [x, y, cap, modèle, couleur], mobilier fixe [genre, x, y, cap]. */
 export interface VieZone { gens: number[][]; garees: number[][]; mobilier: (string | number)[][]; /** T261 : pelouses et massifs, où les promeneurs ne marchent pas */ pelouses?: number[][][] }
@@ -37,7 +37,7 @@ interface Doc {
   sim: { aire: number[][]; solides: { x: number; y: number; hw: number; hh: number; tag: string; z: number; ca?: number; sa?: number }[]; trottoirs: [number, number][][] };
   tex: { nom: string; l: number; h: number; c: number; o: [number, number]; rep: number; plans?: number; aniso: number; srgb: number; type: string }[]; mats: MatZone[];
   inst?: { nom: string; modele: string; mat?: string; ombre?: number; large?: number; niveaux?: [string, number][]; poses: [number, number] }[];
-  mailles: { modele?: boolean; nom: string; mat: string; att: Record<string, [number, number, number]>; idx: [number, number]; u32: boolean; tri: number; ombre: number; ordre: number }[];
+  mailles: { modele?: boolean; plans?: number; nom: string; mat: string; att: Record<string, [number, number, number]>; idx: [number, number]; u32: boolean; tri: number; ombre: number; ordre: number }[];
 }
 
 export function deBase64(t: string): Uint8Array {
@@ -66,11 +66,14 @@ export function lirePaquet(brut: Uint8Array, cat: ZoneCat, octets = 0): PaquetZo
   const lj = vue.getUint32(4, true); if (8 + lj > brut.length) throw new Error('paquet de zone : JSON tronqué');
   const doc = JSON.parse(new TextDecoder().decode(brut.subarray(8, 8 + lj))) as Doc, base = brut.byteOffset + 8 + lj;
   if (doc.v !== 2 || doc.nom !== cat.nom || doc.version !== cat.version) throw new Error('paquet de zone : nom ou version');
+  // T271 : un tableau rangé octet de poids par octet de poids (exposants ensemble, zéros ensemble) se comprime bien mieux
+  const remettre = (t: ArrayBufferView, c: number) => entrelacer(new Uint8Array(t.buffer, t.byteOffset, t.byteLength), c).buffer as ArrayBuffer;
   const f32 = ([o, n]: [number, number]) => { if (base % 4 || o % 4 || 8 + lj + o + n * 4 > brut.length) throw new Error('paquet de zone : tableau'); return new Float32Array(brut.buffer, base + o, n); };
   const mailles = doc.mailles.map((m): MailleZone => {
     const [o, n] = m.idx, pas = m.u32 ? 4 : 2; if (8 + lj + o + n * pas > brut.length) throw new Error('paquet de zone : indices');
-    const idx = m.u32 ? new Uint32Array(brut.buffer, base + o, n) : new Uint16Array(brut.buffer, base + o, n);
-    const att: MailleZone['att'] = {}; for (const k in m.att) att[k] = { a: f32([m.att[k][0], m.att[k][1]]), t: m.att[k][2] };
+    const brutIdx = m.u32 ? new Uint32Array(brut.buffer, base + o, n) : new Uint16Array(brut.buffer, base + o, n);
+    const idx = !m.plans ? brutIdx : m.u32 ? new Uint32Array(remettre(brutIdx, 4)) : new Uint16Array(remettre(brutIdx, 2));
+    const att: MailleZone['att'] = {}; for (const k in m.att) { const a = f32([m.att[k][0], m.att[k][1]]); att[k] = { a: m.plans ? new Float32Array(remettre(a, 4 * m.att[k][2])) : a, t: m.att[k][2] }; }
     return { modele: !!m.modele, nom: m.nom, mat: m.mat, att, idx, tri: m.tri, ombre: !!m.ombre, ordre: m.ordre };
   });
   const inst = (doc.inst ?? []).map((d): InstZone => {
