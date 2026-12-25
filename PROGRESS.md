@@ -6339,3 +6339,10 @@ Description, mesures et limites : `docs/lieux/havre.md` (T402). Champs de fiche 
 - Essais `t420-coin.test.mjs` (arrivée tous les 0,2 m de −6 à +6 m du saut, quatre points) : les 5 nouveaux échouent sur le code d'avant.
 - Passages, 30 min simulées avec les promeneurs : 5,323 par minute avant et après (essai jetable, personne dans la sortie).
 - Regardé : `planches/T424/coin-arrete.jpg`. Non lancés : `regression`, `multi`, `ab`, `perf`.
+## T422 : suites de la relecture des bagarres
+
+- `disponible()` lisait `crepes.arr[i]` (37 cases) pour les places de réserve : bagarre annulée au pas suivant. La file, la crêpe en main et le meneur dans la file ne se lisent que pour les promeneurs.
+- Un corps entre les deux (`gene`, `corpsEntre`) : pas de départ, abandon sans colère ; 2,5 s de marche sans se rapprocher : abandon.
+- `net.onRixe` : mêmes conditions « inoccupé » que pour commencer.
+- Bulles : l'occupant est noté à l'attente et à l'affichage ; `bulleSurPlace`, `places`, `oublierPlaces` retirés.
+- Fréquence (8 graines de 30 min, `T401_MESURE=1`) : avec un tirage jusqu'à 190 s, une toutes les 8,0 min (4 graines, 15 bagarres) ; ramené à 100 s : 37 bagarres avec un coup et 2 sans en 240 min, une toutes les 6,5 min, première à 285 s, écart minimal 148 s, la plus longue 14,9 s.

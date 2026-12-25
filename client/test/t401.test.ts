@@ -8,7 +8,7 @@ import { makeCrepes } from '@shared/comportements/file-crepes';
 import { makeLap } from '@shared/lap';
 import { makeBalloons } from '@shared/balloon';
 import { A_HUG, A_PUNCH, chase, M_CHASE, M_FLEE, M_HOLD, M_IDLE, M_LATER, makeMinds, type Mind } from '@shared/npc';
-import { RIXE_MIN, RIXE_PUBLIC, RIXE_T, RIXE_VU_MAX, RIXE_VU_MIN, scenario } from '@shared/comportements/rixe';
+import { gene, lancer, makeRixe, FINI, pas as pasRixe, RIXE_FIGE, RIXE_MIN, RIXE_PUBLIC, RIXE_T, RIXE_VU_MAX, RIXE_VU_MIN, scenario } from '@shared/comportements/rixe';
 import { makeCrowd, specX, specY, STAGE, STAGE_FRONT } from '@shared/concert';
 import { addAmbient, type AmbCrowd } from '@shared/ambiance';
 import { makeGoals } from '@shared/but';
@@ -102,6 +102,29 @@ function scene(graine = 0, x = 0, y = 40): void {
 /** Jusqu'au départ de la bagarre ; -1 : elle n'a pas commencé. */
 const commence = (max = 3) => jusqua(enCours, max);
 
+// un passant debout qui discute en groupe, loin du public, hors chaussée ; un promeneur en groupe à 4 m de lui, moi à 15 m
+function monterPassant() {
+  partie();
+  const amb = crowd.amb, b = crowd.box;
+  let c = crowd.n0; while (c < amb.fin && !(amb.kind[c - crowd.n0] === 0 && amb.grp[c - crowd.n0] >= 0 && Math.hypot(crowd.hx[c] - (b[0] + b[1]) / 2, crowd.hy[c] - (b[2] + b[3]) / 2) > 60
+    && [-19, -12, -4, 0].every(d => surfaceAt(crowd.hx[c] + d, crowd.hy[c]) !== 'road'))) c++;
+  expect(c).toBeLessThan(amb.fin);
+  const x = crowd.hx[c], y = crowd.hy[c], g = amb.grp[c - crowd.n0];
+  peds.forEach((p, i) => { Object.assign(p.st, { x: -100 + 4 * i, y: -150, vx: 0, vy: 0 }); p.grp = p.lead = -1; minds[i].g = -1; p.wait = 1e6; });
+  // le promeneur marche avec un autre (groupe), à deux pas
+  for (const i of [A, B]) { peds[i].grp = minds[i].g = A; }
+  // l'autre mène : sans la consigne de la bagarre, il continuerait sa route et passerait entre les deux (vu en jeu)
+  peds[A].lead = B; Object.assign(peds[B], { wait: 0, tx: x + 25, ty: y - 0.9 });
+  Object.assign(peds[A].st, { x: x - 4, y }); Object.assign(peds[B].st, { x: x - 4, y: y - 0.9 });                        // il marche à son côté (suiveur)
+  Object.assign(me.st, { x: x - 19, y, h: 0 });
+  for (let k = crowd.n0; k < crowd.n; k++) if (amb.grp[k - crowd.n0] !== g) crowd.out[k] = 1;
+  for (let k = crowd.n0; k < crowd.n; k++) if (k !== c && amb.grp[k - crowd.n0] === g) amb.kind[k - crowd.n0] = 1;
+  // qui se tient sur le chemin (on ne passe pas à travers) est écarté du décor
+  for (let k = crowd.n0; k < crowd.n; k++) if (k !== c && gene(x - 4, y, x, y, specX(crowd, k), specY(crowd, k))) crowd.out[k] = 1;
+  rixe().attente = 0;
+  return { c, x, y };
+}
+
 describe('une bagarre spontanée (T401)', () => {
   beforeEach(() => { partie(); });
 
@@ -189,27 +212,7 @@ describe('une bagarre spontanée (T401)', () => {
   });
 
   it('avec un passant de la foule : il en sort seul, ses compagnons et le reste de la foule restent, puis il rentre ; la même chez un autre téléphone', () => {
-    // un passant debout qui discute en groupe, loin du public, hors chaussée ; un promeneur en groupe à 4 m de lui, moi à 15 m
-    const monter = () => {
-      partie();
-      const amb = crowd.amb, b = crowd.box;
-      let c = crowd.n0; while (c < amb.fin && !(amb.kind[c - crowd.n0] === 0 && amb.grp[c - crowd.n0] >= 0 && Math.hypot(crowd.hx[c] - (b[0] + b[1]) / 2, crowd.hy[c] - (b[2] + b[3]) / 2) > 60
-        && [-19, -12, -4, 0].every(d => surfaceAt(crowd.hx[c] + d, crowd.hy[c]) !== 'road'))) c++;
-      expect(c).toBeLessThan(amb.fin);
-      const x = crowd.hx[c], y = crowd.hy[c], g = amb.grp[c - crowd.n0];
-      peds.forEach((p, i) => { Object.assign(p.st, { x: -100 + 4 * i, y: -150, vx: 0, vy: 0 }); p.grp = p.lead = -1; minds[i].g = -1; p.wait = 1e6; });
-      // le promeneur marche avec un autre (groupe), à deux pas
-      for (const i of [A, B]) { peds[i].grp = minds[i].g = A; }
-      // l'autre mène : sans la consigne de la bagarre, il continuerait sa route et passerait entre les deux (vu en jeu)
-      peds[A].lead = B; Object.assign(peds[B], { wait: 0, tx: x + 25, ty: y - 0.9 });
-      Object.assign(peds[A].st, { x: x - 4, y }); Object.assign(peds[B].st, { x: x - 4, y: y - 0.9 });                        // il marche à son côté (suiveur)
-      Object.assign(me.st, { x: x - 19, y, h: 0 });
-      for (let k = crowd.n0; k < crowd.n; k++) if (amb.grp[k - crowd.n0] !== g) crowd.out[k] = 1;
-      for (let k = crowd.n0; k < crowd.n; k++) if (k !== c && amb.grp[k - crowd.n0] === g) amb.kind[k - crowd.n0] = 1;
-      rixe().attente = 0;
-      return { c, x, y };
-    };
-    const { c } = monter(); H.net.online = true;
+    const { c } = monterPassant(); H.net.online = true;
     expect(commence()).toBeGreaterThanOrEqual(0);
     const p = rixe().b; expect(p).toBeGreaterThanOrEqual(N); expect(rixe().a).toBe(A);
     const dAmbiance = () => [...M.promo as Int16Array].filter(i => i >= crowd.n0);       // un câlin spontané avec un spectateur peut en sortir d'autres
@@ -226,15 +229,63 @@ describe('une bagarre spontanée (T401)', () => {
     // il rentre dans la foule, à sa place
     expect(jusqua(() => (M.promo as Int16Array).indexOf(c) < 0, 40)).toBeGreaterThanOrEqual(0); expect(crowd.out[c]).toBe(0);
     // un passant qui vient de faire un câlin sorti de la foule, puis rentré : pas de bagarre pour lui pendant 20 s
-    const m = monter(), q = promote(m.c) as number; onHug(PEDK(q), PEDK(5)); rendre(q - N); crowd.out[m.c] = 0;
+    const m = monterPassant(), q = promote(m.c) as number; onHug(PEDK(q), PEDK(5)); rendre(q - N); crowd.out[m.c] = 0;
     minds[5].mode = M_IDLE; H.net.online = false; expect(commence()).toBe(-1);
     horloge += 21_000; setNowMs(horloge); rixe().attente = 0; expect(commence()).toBeGreaterThanOrEqual(0);
     H.net.online = true;
-    // la place de réserve qu'il prendrait porte encore la bulle de qui l'occupait
-    monter(); H.net.online = false; marquer(N); expect(commence()).toBe(-1); H.net.online = true;
     // l'autre téléphone
-    monter(); rixe().attente = 200; net.onRixe(7, ...(annonce as [number, number, number, number, number, number, number]));
+    monterPassant(); rixe().attente = 200; net.onRixe(7, ...(annonce as [number, number, number, number, number, number, number]));
     expect(rixe().a).toBe(A); expect((M.promo as Int16Array)[rixe().b - N]).toBe(c);
+  });
+
+  // T422 : une autre graine, les mêmes exclusions, et ce qui n'était pas vu
+  it('file du camion : la case de la file n\'existe que pour les promeneurs (la suivante est la mienne) ; une place de réserve se bagarre jusqu\'au bout', () => {
+    for (const deja of [0, 2]) {
+      const { c } = monterPassant(); const promo = M.promo as Int16Array;
+      for (let k = 0; k < deja; k++) { promo[k] = k; M.pedOn[N + k] = 1; }
+      // j'attends ma crêpe : ma case est la première après les promeneurs
+      M.crepes.arr[N] = M.crepes.clock;
+      expect(commence()).toBeGreaterThanOrEqual(0); const b = rixe().b; expect(b).toBe(N + deja); expect(promo[b - N]).toBe(c);
+      const prevus = rixe().coups.length; let coups = 0;
+      expect(jusqua(() => { coups = Math.max(coups, rixe().n); return !enCours(); }, RIXE_T + 2)).toBeGreaterThan(0);
+      expect(coups).toBe(prevus);
+    }
+  });
+
+  it('une crêpe en main, ou un meneur dans la file : pas eux', () => {
+    scene(); expect(commence()).toBeGreaterThanOrEqual(0);
+    scene(); M.crepes.hold[B] = 30; expect(commence()).toBe(-1);
+    scene(); peds[B].lead = 5; M.crepes.line.push(5); expect(commence()).toBe(-1);
+  });
+
+  it('quelqu\'un entre eux : ils ne commencent pas ; moi qui m\'interpose, à l\'approche ou face à face, je ne suis pas poussé et chacun repart sans colère', () => {
+    scene(); Object.assign(peds[5].st, { x: 0, y: 40 }); minds[5].cd = 99; expect(commence()).toBe(-1);
+    for (const phase of [0, 1]) {
+      scene(); expect(commence()).toBeGreaterThanOrEqual(0); expect(jusqua(() => rixe().ph === phase, 10)).toBeGreaterThanOrEqual(0);
+      const x = (peds[A].st.x + peds[B].st.x) / 2, y = (peds[A].st.y + peds[B].st.y) / 2; Object.assign(me.st, { x, y });
+      let pousse = 0, coups = rixe().n;
+      duree(0.1); expect(enCours()).toBe(false);
+      duree(6, () => { pousse = Math.max(pousse, Math.hypot(me.st.x - x, me.st.y - y)); });
+      expect(pousse).toBeLessThan(1); expect(coups).toBe(0); expect(intact()).toBe(true);
+      for (const i of [A, B]) { expect(minds[i].mode).toBe(M_IDLE); expect(minds[i].pers.souvenirs.length).toBe(0); }
+    }
+  });
+
+  it('retenus sans se rapprocher : abandon en 2 à 3 s, à l\'approche comme entre deux coups', () => {
+    for (const d of [5, 1.6]) {
+      const x = makeRixe(1); lancer(x, A, B, 3); const a = { x: 0, y: 0, libre: true }, b = { x: d, y: 0, libre: true };
+      if (d < 5) { x.ph = 2; x.t = 9; }
+      let t = 0; while (pasRixe(x, a, b, 1 / 60) !== FINI) t += 1 / 60;
+      expect(t).toBeGreaterThan(2); expect(t).toBeLessThan(3); expect(RIXE_FIGE).toBeLessThan(3);
+    }
+  });
+
+  it('en ligne : occupé chez moi (poursuite, attente, but, pris dans un groupe), il n\'est pas enrôlé', () => {
+    const annonce = () => { net.onRixe(7, A, B, 9, peds[A].st.x, peds[A].st.y, peds[B].st.x, peds[B].st.y); return enCours(); };
+    scene(); expect(annonce()).toBe(true);
+    for (const occuper of [() => { minds[B].mode = M_CHASE; }, () => { minds[B].pours = 5; }, () => { M.goals.kind[B] = 1; }, () => { peds[B].lead = 5; M.goals.kind[5] = 1; }, () => { minds[B].bg = 1 as never; }]) {
+      scene(); occuper(); expect(annonce()).toBe(false);
+    }
   });
 
   it('pas après un câlin ni une bulle : 20 s à attendre, pour les promeneurs, les passants de la foule et l\'annonce d\'un autre téléphone', () => {
@@ -252,15 +303,15 @@ describe('une bagarre spontanée (T401)', () => {
     expect(emoticones).toMatch(/npcEmo\.set\(key, nowMs\);[^\n]*marquer\(i\)/);
   });
 
-  it('rare : rien avant 2 minutes, jamais deux en 2 minutes, jamais sur moi (T401_MESURE=1 : 120 minutes et la fréquence, une toutes les 5 minutes environ)', () => {
+  it('rare : rien avant 2 minutes, jamais deux en 2 minutes, jamais sur moi (T401_MESURE=1 : 120 minutes et la fréquence, une toutes les 5 à 8 minutes)', () => {
     // je me promène (1,4 m/s, regard devant moi) par un tour de la place : milieu, fontaines, côté concert, sud ; je m'arrête 40 s à chaque étape
     const tour = [[0, 40], [-25, 75], [20, 85], [35, 30], [45, -40], [10, -80], [-30, -60], [-40, 5]];
-    let total = 0, minutes = 0, premier = 1e9, ecart = 1e9, long = 0; const parGraine: number[] = [];
+    let total = 0, vides = 0, minutes = 0, premier = 1e9, ecart = 1e9, long = 0; const parGraine: number[] = [];
     // dans la suite, deux parties de 12 minutes ; la mesure longue, quatre de 30
-    const graines = MESURE ? 4 : 2, duree = MESURE ? 30 : 12; let entre = 1e9;
+    const graines = MESURE ? 8 : 2, duree = MESURE ? 30 : 12; let entre = 1e9;
     for (let g = 0; g < graines; g++) {
       partie(g, 1 / 15);
-      const T = duree * 60; let n = 0, etape = 0, halte = 0, depuis = -1, fini = -1e9, engages: number[] = [];
+      const T = duree * 60; let n = 0, donnes = 0, etape = 0, halte = 0, depuis = -1, fini = -1e9, engages: number[] = [];
       for (let k = 0; k < T / dt; k++) {
         const t = k * dt, but_ = tour[(etape + g) % tour.length], ex = but_[0] - me.st.x, ey = but_[1] - me.st.y, d = Math.hypot(ex, ey);
         if (d > 0.5) { me.st.x += ex / d * 1.4 * dt; me.st.y += ey / d * 1.4 * dt; me.st.h = Math.atan2(ey, ex); }
@@ -268,18 +319,19 @@ describe('une bagarre spontanée (T401)', () => {
         me.st.vx = me.st.vy = 0;
         const avant = enCours(); un();
         if (!avant && enCours()) {
-          n++; depuis = t; engages = [rixe().a, rixe().b];
+          depuis = t; engages = [rixe().a, rixe().b];
           premier = Math.min(premier, t); ecart = Math.min(ecart, t - fini); if (fini > 0) entre = Math.min(entre, t - fini);
           for (const i of engages) expect(i).toBeGreaterThanOrEqual(0);
         }
-        if (avant && !enCours()) { long = Math.max(long, t - depuis); fini = t; }
+        if (avant && enCours()) donnes = rixe().n;
+        if (avant && !enCours()) { long = Math.max(long, t - depuis); fini = t; if (donnes > 0) n++; else vides++; donnes = 0; }
         for (const m of impacts) if (m.joue) { expect(m.from).not.toBe(K_ME); expect(m.to).not.toBe(K_ME); expect(enRixe(m.from) && enRixe(m.to)).toBe(true); }
         expect(minds.filter(m => m.mode === M_HOLD && m.act === A_PUNCH && m.t > 0.5).length).toBeLessThanOrEqual(2);
       }
       parGraine.push(n); total += n; minutes += T / 60;
     }
-    if (MESURE) console.log(`T401 : ${total} bagarres en ${minutes} min (${parGraine.join(', ')} par graine de ${duree} min), une toutes les ${(minutes / total).toFixed(1)} min ; première à ${premier.toFixed(0)} s, écart minimal ${entre.toFixed(0)} s, la plus longue ${long.toFixed(1)} s`);
-    if (MESURE) { expect(minutes).toBeGreaterThanOrEqual(60); expect(minutes / total).toBeGreaterThan(4); expect(minutes / total).toBeLessThan(7); }
+    if (MESURE) console.log(`T401 : ${total} bagarres avec au moins un coup (et ${vides} sans) en ${minutes} min (${parGraine.join(', ')} par graine de ${duree} min), une toutes les ${(minutes / total).toFixed(1)} min ; première à ${premier.toFixed(0)} s, écart minimal ${entre.toFixed(0)} s, la plus longue ${long.toFixed(1)} s`);
+    if (MESURE) { expect(minutes).toBeGreaterThanOrEqual(60); expect(minutes / total).toBeGreaterThan(5); expect(minutes / total).toBeLessThan(8); }
     // partie courte : assez pour en voir plusieurs, dont deux d'affilée, sans qu'elles se suivent de près
     expect(total).toBeGreaterThanOrEqual(3); expect(minutes / total).toBeGreaterThan(4); expect(entre).toBeLessThan(1e9); expect(entre).toBeGreaterThanOrEqual(RIXE_MIN);
     expect(premier).toBeGreaterThanOrEqual(RIXE_MIN); expect(ecart).toBeGreaterThanOrEqual(RIXE_MIN); expect(long).toBeLessThanOrEqual(RIXE_T + 0.1);

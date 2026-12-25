@@ -61,7 +61,8 @@ export function poseEmote<T extends Partial<Pose>>(key: number, slot: number, p:
   return p;
 }
 const emoRnd = () => { emoRng.r = (emoRng.r * 1664525 + 1013904223) >>> 0; return emoRng.r / 4294967296; };
-const emoLater: { at: number; key: number; e: number }[] = [];
+// qui : l'occupant de la place au moment où c'est dit
+const emoLater: { at: number; key: number; e: number; qui: number }[] = [];
 // Pointe de la bulle : posée sur le haut de la tête de son propriétaire (taille de son profil), plus bas quand la personne est au sol
 const headY = (slot: number, z: number, tilt: number) => { const H = people.height(slot); return H + z - Math.min(1, tilt / 1.5) * (H - 0.45); };
 function emotePosTete(k: number): [number, number, number] | null {
@@ -76,7 +77,7 @@ function emotePos(k: number): [number, number, number] | null { if (autreQue(k))
 function npcSay(key: number, e: number, delay: number, seen = false): void {
   if (e < 0 || (seen && nowMs - (npcEmo.get(key) ?? -1e9) < 4000)) return;
   npcEmo.set(key, nowMs); const i = pedOfHug(key); if (i >= 0) marquer(i);   // T401 : une bulle écarte d'une bagarre
-  emoLater.push({ at: nowMs + delay, key, e }); dela.set(key, occupant(key));
+  emoLater.push({ at: nowMs + delay, key, e, qui: occupant(key) });
 }
 export function npcDit(key: number, e: number): void { npcSay(key, e, 500); }   // T314 : reconnaissance, protestation
 export function npcReact(key: number, ev: number): void { npcSay(key, npcEmote(ev, emoRnd), ev === EV_HUGGED ? 700 : 450); }
@@ -99,7 +100,7 @@ net.onEmote = (from, e) => {
   const r = remotes.find(q => q.id === from); if (r) npcHear(r.x, r.y, e);
 };
 export function renderEmotes(): void {
-  for (let j = emoLater.length - 1; j >= 0; j--) if (nowMs >= emoLater[j].at) { if (!autreQue(emoLater[j].key)) montre(emoLater[j].key, emoLater[j].e); emoLater.splice(j, 1); }
+  for (let j = emoLater.length - 1; j >= 0; j--) if (nowMs >= emoLater[j].at) { const l = emoLater[j]; if (l.qui === occupant(l.key)) montre(l.key, l.e); emoLater.splice(j, 1); }
   emo.update(nowMs, emotePos, camera);
 }
 export const emoWheel = initEmoteWheel(emo.atlas, e => { emote(e); }, () => started);
