@@ -6141,3 +6141,10 @@ Décision, coût, limites : `docs/domaines/decor.md` (T392). Ici, ce qui a été
 ## T384 — Rue Tronchet : maisons, sol sous couvert, tour (25 Dec)
 
 Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
+
+## T194 — la voie tourne au carrefour Saint-Honoré (25 déc., branche `t194-bout-cache`)
+
+- Décision du propriétaire : perdre les 13 % de passages. `shared/world.ts` : `coin`, `LANES` (virage) et `LANES_AVANT`, `abscisseAvant` / `abscisseApres` (décalage constant sur la partie commune, écart < 0,3 m hors des sauts) ; `traffic.ts` `choisirVoies` ; `hello` / `welcome` `vo` ; le serveur convertit par page (trames entières, écarts, trame 2 et JSON). Détail et limites : `docs/lieux/moteur.md`, Limits.
+- Mesures : passages par minute 3,048 / 2,871 → 2,806 / 2,368 (−12,6 %). Vue du bout : 0 point de la place et de la rue jusqu'à y = 296 (1 275 et plus de 100 points, témoin : les anciennes voies se voient). Page 3 742 712 o au contrôle (avant la chaussée du carrefour).
+- Essais touchés parce qu'ils supposaient les anciennes voies : `trafic`, `sim`, `voitures`, `voitures-t177`, `ouvertures` (1,25 → 1,2 m, rééchantillonnage), `t293`, `vie-zones` (tranche 0 : 13 à 24 selon la graine, 13 avec la graine du jeu contre 22 avant ; seuil 15 → 10) et les empreintes de `comportements` (deux lancers identiques). Faux clients de `relais.test.mjs` : ils envoient `vo`.
+- Regardé dans le jeu (rendu logiciel, voitures posées à la main) : `planches/T194/coin-avant-apres.jpg`. Non lancés : `regression`, `multi`, `ab`, `perf`, suite complète. Serveur redéployé : non.
