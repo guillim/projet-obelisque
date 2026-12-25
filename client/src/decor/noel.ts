@@ -167,10 +167,13 @@ export function basculerNoel(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   if (n) for (const [r, z] of SAPIN_VUE) OCCULTE.push({ kind: 'circle', x: SAPIN.x, y: SAPIN.y, r, z, tag: 'noel' });
 }
 const mod = (a: number, n: number) => ((a % n) + n) % n;
+/** Le stade ne se dessine pas depuis la place, à hauteur d'homme : les murs du jardin le cachent, et il coûte 70 000 triangles. */
+const cacheStade = (c: THREE.Vector3): boolean => c.x < 78 && c.y < 9;
 /** À chaque image : neige autour de la caméra, guirlandes, traîneau et sa traînée. */
 const ICI = { x: 0, y: 0, z: 0, h: 0, pente: 0, roulis: 0 }, champ = new THREE.Frustum(), PV = new THREE.Matrix4(), boule = new THREE.Sphere(new THREE.Vector3(), 11);
 export function majNoel(t: number, camera: THREE.Camera): void {
   horloge = t; if (!actif || !vue) return; const cam = camera.position;
+  const loin = cacheStade(cam); for (const o of vue.objets) if (o.name.startsWith('noel-stade-')) o.visible = !loin;
   const { flocons, graine: g, lampes, teintes, liste, tr } = vue, p = flocons.geometry.attributes.position.array as Float32Array, L = 46, H = 17;
   for (let i = 0; i < NOEL.flocons; i++) { const a = g[i * 4], b = g[i * 4 + 1], c = g[i * 4 + 2], d = g[i * 4 + 3], v = 0.75 + 0.6 * d;
     p[i * 3] = cam.x - L / 2 + mod(a * L + t * 0.55 + 0.7 * Math.sin(t * 0.7 + d * 40) - cam.x, L); p[i * 3 + 1] = Math.max(0.1, cam.y - H * 0.55 + mod(b * H - t * v - cam.y, H)); p[i * 3 + 2] = cam.z - L / 2 + mod(c * L + 0.6 * Math.cos(t * 0.6 + a * 40) - cam.z, L); }
