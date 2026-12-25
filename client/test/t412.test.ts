@@ -138,18 +138,25 @@ describe('T412 : des promeneurs viennent s\'asseoir, des assis repartent', () =>
 
   it('qui se lève repart en promenade ; qui arrive marche jusqu\'au siège sans rien traverser, puis s\'assied', () => {
     moiA(oeil.x + 40, oeil.y + 40);
-    const { i, r, p } = venue(), s = r.siege, depart = { x: peds[p].st.x, y: peds[p].st.y };
-    let decor = 9, saut = 0, av: { x: number; y: number } | null = null, assise = 0, t = 0;
-    for (; t < 60 * 60 && !crowd.assis![i]; t++) {
-      un();
-      if (!sortis().includes(i)) continue;
-      const st = peds[p].st;
-      for (const o of STATICS) if (o.tag !== 'zone-assis') decor = Math.min(decor, staticGap(o, st.x, st.y));
-      if (retours(crowd).get(i)!.etat === 2) {
-        assise++;
-        const q = rasseoirJeu.poseRasseoir(p, { x: st.x, y: st.y, h: 0, phase: 0, speed: 0 }), u = { x: q.x, y: q.y };
-        if (av) saut = Math.max(saut, Math.hypot(u.x - av.x, u.y - av.y));
-        av = u;
+    // qui renonce (quelqu'un devant le siège) redevient un passant : on suit les venues jusqu'à la première qui s'assied
+    let i = -1, s = crowd.sieges![0], depart = { x: 0, y: 0 }, decor = 9, saut = 0, assise = 0, t = 0;
+    for (let essai = 0; essai < 8 && !(i >= 0 && crowd.assis![i]); essai++) {
+      const v = venue(), p = v.p;
+      let av: { x: number; y: number } | null = null;
+      i = v.i; s = v.r.siege; depart = { x: peds[p].st.x, y: peds[p].st.y }; assise = 0;
+      for (t = 0; t < 60 * 60 && !crowd.assis![i]; t++) {
+        un();
+        const r = retours(crowd).get(i);
+        if (!r || !sortis().includes(i)) { if (crowd.assis![i]) break; if (!r) break; continue; }
+        s = r.siege;
+        const st = peds[p].st;
+        for (const o of STATICS) if (o.tag !== 'zone-assis') decor = Math.min(decor, staticGap(o, st.x, st.y));
+        if (r.etat === 2) {
+          assise++;
+          const q = rasseoirJeu.poseRasseoir(p, { x: st.x, y: st.y, h: 0, phase: 0, speed: 0 }), u = { x: q.x, y: q.y };
+          if (av) saut = Math.max(saut, Math.hypot(u.x - av.x, u.y - av.y));
+          av = u;
+        }
       }
     }
     expect(crowd.assis![i], 'assis').toBe(s);
