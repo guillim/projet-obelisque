@@ -7,7 +7,7 @@ import { GROUND_GLSL, YCC_GLSL } from '../ycc';
 import { OSM_REF } from '@shared/map-data';
 import { WORLD } from '@shared/world';
 import { aoSol } from '../contact';
-import { OMBRE_CUITE, OMBRE_SOL, ombreUniquePars, SOL_FONCE, SOL_FONCE2, SOL_REFLET, SOL_SOLEIL, SOL_VECU } from '../soleil';
+import { OMBRE_CUITE, OMBRE_SOL, OUVERT, ombreUniquePars, SOL_FONCE, SOL_FONCE2, SOL_REFLET, SOL_SOLEIL, SOL_VECU } from '../soleil';
 import { kerbGeometry, kerbMaterial, raisedTops } from '../marks';
 import { lam } from './outils';
 import { poserPeinture } from './peinture';
@@ -153,7 +153,7 @@ export function sols(d: Decor): void {
   groundMat.userData.fonce = [SOL_FONCE, SOL_FONCE2];   // T295 : le relevé de l'ombre sur sol sombre, pour les contrôles
   groundMat.userData.ombre = OMBRE_SOL;   // l'uniforme partagé de l'ombre unique, pour les contrôles (test/t81.mjs)
   groundMat.onBeforeCompile = sh => {
-    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solFonce = SOL_FONCE; sh.uniforms.solFonce2 = SOL_FONCE2; sh.uniforms.solSoleil = SOL_SOLEIL; sh.uniforms.solReflet = SOL_REFLET; sh.uniforms.solVecu = SOL_VECU; Object.assign(sh.uniforms, SOL_NUIT_U); sansNeige(sh); sh.uniforms.solNeige = NEIGE;   // la neige du sol est la sienne : de la glace (neige.ts)
+    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.uDevantO = OUVERT.boite; sh.uniforms.uOuvert = OUVERT.ombre; sh.uniforms.solFonce = SOL_FONCE; sh.uniforms.solFonce2 = SOL_FONCE2; sh.uniforms.solSoleil = SOL_SOLEIL; sh.uniforms.solReflet = SOL_REFLET; sh.uniforms.solVecu = SOL_VECU; Object.assign(sh.uniforms, SOL_NUIT_U); sansNeige(sh); sh.uniforms.solNeige = NEIGE;   // la neige du sol est la sienne : de la glace (neige.ts)
     sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + SOL_PAVES_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;\nuniform vec2 solVecu;\nuniform vec4 solFonce;\nuniform vec3 solFonce2;' + SOL_NUIT_PARS)
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + GLACE_SOL_PARS)
       .replace('#include <map_fragment>', SOL_CARTE_GLSL)

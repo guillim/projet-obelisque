@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { boxU, boxV, SOLIDS, type SolidShape } from '../../../shared/world';
 import { dansAire, zonesOuvertes } from '../../../shared/zones';
 import { sujetVise } from './efface';
+import { OUVERT, SH } from '../soleil';
 
 /** Réglages (m, s). `entree`/`sortie` : marge autour du segment pour qu'un obstacle compte, plus large une fois la trame posée
  *  (hystérésis) ; `haut` : l'obstacle compte si son sommet dépasse la ligne caméra → taille du joueur (`taille`, `tailleAuto` en
@@ -124,6 +125,48 @@ export function fondre(force: number, bouche: boolean, dt: number): number {
   return Math.max(0, Math.min(1, force + (bouche ? dt / DEVANT.monte : -dt / DEVANT.descend)));
 }
 
+/** (T396, B623) Les objets qui s'ouvrent d'un bloc. L'ouverture entière rejetait ce qui est plus près que le dos du joueur : ce qui dépassait
+ *  derrière ce plan (rétroviseur, essuie-glaces, passage de roue, bord de l'auvent, ombre posée) restait en l'air. Quand l'un d'eux est devant
+ *  l'objectif, tout pixel du décor dans sa boîte part avec lui, à n'importe quelle profondeur. [étiquettes réunies, marges x−, x+, y−, y+, hauteur au-dessus
+ *  du plus haut solide] : la marge couvre ce qui est dessiné hors des obstacles (auvent côté ouest du camion, ombre posée côté est). */
+export const OBJETS: readonly (readonly [readonly string[], number, number, number, number, number])[] = [
+  [['truck'], 1.5, 1, 0.8, 0.8, 1.2], [['scene', 'enceinte'], 0.8, 0.8, 0.8, 0.8, 2], [['shelter'], 0.5, 0.5, 0.4, 0.4, 0.5],
+  [['ouv-autocar'], 0.5, 0.5, 0.5, 0.5, 0.5], [['ouv-camionnette'], 0.5, 0.5, 0.5, 0.5, 0.5],
+];
+export interface Objet { x: number; y: number; hw: number; hh: number; z: number; plein: readonly [number, number, number, number] }
+const objets: Objet[] = [];
+/** Boîtes des objets (repère de la simulation), relevées une fois sur les obstacles partagés. `plein` : emprise des seuls obstacles. */
+export function objetsOuvrants(): readonly Objet[] {
+  if (!objets.length) for (const [tags, ox0, ox1, oy0, oy1, oz] of OBJETS) {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z = 0;
+    for (const b of SOLIDS) { if (b.kind !== 'box' || !tags.includes(b.tag)) continue; x0 = Math.min(x0, b.x - b.hw); x1 = Math.max(x1, b.x + b.hw); y0 = Math.min(y0, b.y - b.hh); y1 = Math.max(y1, b.y + b.hh); z = Math.max(z, b.z); }
+    if (z) objets.push({ x: (x0 - ox0 + x1 + ox1) / 2, y: (y0 - oy0 + y1 + oy1) / 2, hw: (x1 + ox1 - x0 + ox0) / 2, hh: (y1 + oy1 - y0 + oy0) / 2, z: z + oz, plein: [x0, x1, y0, y1] });
+  }
+  return objets;
+}
+const dansPlein = (o: Objet, x: number, y: number) => x > o.plein[0] && x < o.plein[1] && y > o.plein[2] && y < o.plein[3];
+/** L'objet que la caméra a devant elle : le segment caméra → joueur le traverse, ou la caméra y est. Aucun si le joueur se tient dedans ou
+ *  dessus (la scène s'ouvrirait sous ses pieds) ; il garde alors la règle du dos. */
+export function objetDevant(cam: P3, sujet: P3): Objet | null {
+  for (const o of objetsOuvrants()) { if (dansPlein(o, sujet.x, sujet.y)) continue;
+    let t0 = 0, t1 = 1; const dx = sujet.x - cam.x, dy = sujet.y - cam.y, m = DEVANT.sortie;
+    for (const [c, d, a, b] of [[cam.x, dx, o.plein[0] - m, o.plein[1] + m], [cam.y, dy, o.plein[2] - m, o.plein[3] + m]]) {
+      if (Math.abs(d) < 1e-9) { if (c < a || c > b) t1 = -1; } else { t0 = Math.max(t0, Math.min((a - c) / d, (b - c) / d)); t1 = Math.min(t1, Math.max((a - c) / d, (b - c) / d)); } }
+    if (t0 <= t1) return o;
+  }
+  return null;
+}
+// Du pixel (x, y du tampon et profondeur de vue) à la boîte de l'objet ouvert, où elle va de −1 à 1 ; sans objet, tout tombe en 2, dehors.
+const BOITE = OUVERT.boite, K = new THREE.Matrix4(), VERS = new THREE.Matrix4();
+const viserBoite = (o: Objet | null, monde: THREE.Matrix4, tx: number, ty: number, largeur: number, hauteur: number): void => {
+  OUVERT.ombre.value.z = 0;
+  if (!o) { BOITE.value.set(0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1); return; }
+  K.set(2 * tx / largeur, 0, -tx, 0, 0, 2 * ty / hauteur, -ty, 0, 0, 0, -1, 0, 0, 0, 0, 1);
+  const h = (o.z + 0.3) / 2;   // du sol, ombre posée comprise, au sommet
+  VERS.set(1 / o.hw, 0, 0, -o.x / o.hw, 0, 1 / h, 0, 0.3 / h - 1, 0, 0, 1 / o.hh, o.y / o.hh, 0, 0, 0, 1);
+  BOITE.value.multiplyMatrices(VERS, monde).multiply(K);
+  OUVERT.ombre.value.set(SH.dx * SH.k * o.z / o.hw, -SH.dy * SH.k * o.z / o.hh, force * large, 0);
+};
 // Centre de l'ellipse (pixels du tampon), inverse de ses rayons ; profondeur du dos du joueur, inverse de la rampe, force,
 // part de l'ouverture entière (T290 : hors de l'ellipse aussi).
 const ELLIPSE = { value: new THREE.Vector4(0, 0, 1, 1) }, PROF = { value: new THREE.Vector4(0, 1, 0, 0) };
@@ -133,13 +176,16 @@ const f = (v: number) => v.toFixed(3);
 export const DEVANT_FRAG = `
 	{ vec2 dvE = ( gl_FragCoord.xy - uDevantE.xy ) * uDevantE.zw; float dvQ = dot( dvE, dvE );
 	if ( dvQ < 1.0 || uDevantP.w > 0.0 ) { float dvP = uDevantP.z * max( uDevantP.w, 1.0 - smoothstep( ${f(DEVANT.bord)}, 1.0, dvQ ) ) * clamp( ( uDevantP.x - 1.0 / gl_FragCoord.w ) * uDevantP.y, 0.0, 1.0 );
+		if ( uDevantP.w > 0.0 ) { vec3 dvL = abs( ( uDevantO * vec4( gl_FragCoord.xy / gl_FragCoord.w, 1.0 / gl_FragCoord.w, 1.0 ) ).xyz ); if ( max( dvL.x, max( dvL.y, dvL.z ) ) < 1.0 ) dvP = uDevantP.z * uDevantP.w; }
 		if ( dvP > 0.0 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < dvP ) discard; } }`;
 /** (T321) Un matériau peut garder pleins une partie de ses pixels : condition GLSL dans `userData.devantSauf` (le couvercle invisible
  *  des bouches de métro, qui tramé laissait passer les flaques de lumière). */
 const devantFrag = (m: THREE.Material) => m.userData.devantSauf ? DEVANT_FRAG.replace('dvP > 0.0', `dvP > 0.0 && !( ${m.userData.devantSauf} )`) : DEVANT_FRAG;
 /** Jumeau du calcul par pixel, pour les tests : part rejetée d'un pixel (x, y du tampon) à la profondeur de vue donnée. */
 export function partDevant(x: number, y: number, profondeur: number): number {
-  const e = ELLIPSE.value, p = PROF.value, ex = (x - e.x) * e.z, ey = (y - e.y) * e.w, q = ex * ex + ey * ey; if (q >= 1 && p.w <= 0) return 0;
+  const e = ELLIPSE.value, p = PROF.value, ex = (x - e.x) * e.z, ey = (y - e.y) * e.w, q = ex * ex + ey * ey;
+  if (p.w > 0) { const b = BOITE.value.elements, l = [0, 1, 2].map(i => Math.abs(b[i] * x * profondeur + b[4 + i] * y * profondeur + b[8 + i] * profondeur + b[12 + i])); if (Math.max(...l) < 1) return p.z * p.w; }
+  if (q >= 1 && p.w <= 0) return 0;
   const t = Math.max(0, Math.min(1, (q - DEVANT.bord) / (1 - DEVANT.bord)));
   return p.z * Math.max(p.w, 1 - t * t * (3 - 2 * t)) * Math.max(0, Math.min(1, (p.x - profondeur) * p.y));
 }
@@ -147,7 +193,7 @@ export function partDevant(x: number, y: number, profondeur: number): number {
 type Mat = THREE.Material & { defines?: Record<string, unknown> };
 const inscrits: Mat[] = [], connus = new Set<THREE.Material>();
 // `pose` : variante demandée ; `rang` : nombre de matériaux déjà passés à la variante tramée (ils basculent par lots)
-let pose = false, rang = 0, force = 0, bouche = false, envahi = false, large = 0, parti = false, dos = 0;
+let pose = false, rang = 0, force = 0, bouche = false, envahi = false, large = 0, parti = false, dos = 0, objet: Objet | null = null;
 const genre = (m: THREE.Material) => (m as THREE.MeshStandardMaterial).isMeshStandardMaterial || (m as THREE.MeshLambertMaterial).isMeshLambertMaterial || (m as THREE.MeshBasicMaterial).isMeshBasicMaterial;
 /** Le matériau peut-il suivre la règle ? Lambert, standard ou sans éclairage (camion, clôtures, autocar), opaque, écrit la profondeur, et pas déjà effacé par instance (T251, T256).
  *  T296 : un matériau transparent qui le demande (`userData.devant === true` : ce qui est peint ou fixé sur un objet du décor, lettrage,
@@ -176,8 +222,8 @@ function accrocher(m: Mat): void {
     const avant = m.onBeforeCompile, cle = m.customProgramCacheKey;
     m.onBeforeCompile = function (this: Mat, sh, r) {
       avant.call(this, sh, r);
-      sh.uniforms.uDevantE = ELLIPSE; sh.uniforms.uDevantP = PROF;
-      if (trame(this)) sh.fragmentShader = 'uniform vec4 uDevantE; uniform vec4 uDevantP;\n' + sh.fragmentShader.replace('void main() {', 'void main() {' + devantFrag(this));
+      sh.uniforms.uDevantE = ELLIPSE; sh.uniforms.uDevantP = PROF; sh.uniforms.uDevantO = BOITE;
+      if (trame(this)) sh.fragmentShader = 'uniform vec4 uDevantE; uniform vec4 uDevantP; uniform mat4 uDevantO;\n' + sh.fragmentShader.replace('void main() {', 'void main() {' + devantFrag(this));
       naissance(this);
     };
     m.customProgramCacheKey = function (this: Mat) { return cle.call(this) + suffixe(this); };
@@ -282,6 +328,9 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
   envahi = s.sujet.w > 0 && (envahit(CAM, VUE, loin, LISTES, envahi) || obstrue(CAM, SUJ, CORPS, LISTES, envahi, true));
   bouche = envahi || (s.sujet.w > 0 && (dehors(CAM, SUJ, bouche) || obstrue(CAM, SUJ, CORPS, LISTES, bouche)));
   force = fondre(force, bouche, dt); large = fondre(large, envahi, dt); pose = bouche || force > 0;
+  // l'objet ouvert est gardé jusqu'à la fin du fondu de retour, sauf si un autre prend sa place ; le joueur qui monte dessus le rend
+  if (!large || (objet && dansPlein(objet, SUJ.x, SUJ.y))) objet = null; else if (envahi) objet = objetDevant(CAM, SUJ) ?? objet;
+  viserBoite(objet, camera.matrixWorld, VUE.tx, VUE.ty, largeur, hauteur);
   parti = large > DEVANT.emporte[parti ? 1 : 0]; dos = loin;
   // bascule par lots : `rang` avance vers tous (tramés) ou recule vers zéro
   for (let k = 0; k < DEVANT.parImage && (pose ? rang < inscrits.length : rang > 0); k++) { if (pose) marquer(inscrits[rang++], true); else marquer(inscrits[--rang], false); }
@@ -294,11 +343,12 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
  *  chanteuse sur sa scène) est-il devant le dos du joueur alors que tout y est ouvert ? Qui le dessine le cache alors : personne ne
  *  reste debout en l'air. État de la dernière image regardée ; hystérésis sur la part de l'ouverture (`DEVANT.emporte`). */
 export function emporte(x: number, y: number, z: number): boolean {
+  if (parti && objet && dansPlein(objet, x, y)) return true;   // (T396) dans l'objet ouvert (le vendeur) : il part avec lui, où qu'il s'y tienne
   return parti && z > DEVANT.plat && (x - CAM.x) * VUE.f.x + (y - CAM.y) * VUE.f.y + (z + DEVANT.centre - CAM.z) * VUE.f.z < dos;
 }
 /** Le décor est-il en train de s'ouvrir devant le joueur (trame posée, même en fondu) ? T391 : ce qui se tenait derrière doit alors être dessiné. */
 export const ouvert = (): boolean => pose;
 /** Pour les tests et les sondes. */
-export function etatDevant(): { bouche: boolean; envahi: boolean; large: number; force: number; pose: boolean; trames: number; inscrits: number; file: number } {
-  return { bouche, envahi, large, force, pose, trames: rang, inscrits: inscrits.length, file: file.length };
+export function etatDevant(): { objet: Objet | null; bouche: boolean; envahi: boolean; large: number; force: number; pose: boolean; trames: number; inscrits: number; file: number } {
+  return { objet, bouche, envahi, large, force, pose, trames: rang, inscrits: inscrits.length, file: file.length };
 }

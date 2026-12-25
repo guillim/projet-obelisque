@@ -6,7 +6,7 @@
 // Les dallages (terre-plein, anciens fossés, refuges, trottoirs) sont surélevés : leur dessus est fusionné dans le
 // maillage du sol (même matériau, même texture), leur bordure de granit est un seul maillage à couleurs de sommets.
 import * as THREE from 'three';
-import { OMBRE_SOL, ombreUniquePars, PIERRE_NUIT, SOL_SOLEIL } from './soleil';
+import { OMBRE_SOL, OUVERT, ombreUniquePars, PIERRE_NUIT, SOL_SOLEIL } from './soleil';
 import { BLOCKS, DIR_ISLETS, EDGE, groundAt, ISLETS, KERB_H, lanePoint, laneS, LANES, SLAB_H, surfaceAt, WORLD } from '@shared/world';
 import { OSM_ISLAND } from '@shared/map-data';
 import { OSM_KERB_DROPS, PARIS_CROSSINGS } from '@shared/marks-data';
@@ -106,7 +106,7 @@ export function kerbGeometry(): THREE.BufferGeometry {
 export const FONTE_REFLET = 0.055;
 export function kerbMaterial(sol: THREE.Texture): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ color: 0xb9b7b0 });
-  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, SOL_NUIT_U); sh.uniforms.solCarte = { value: sol }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solSoleil = SOL_SOLEIL;
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, SOL_NUIT_U); sh.uniforms.solCarte = { value: sol }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.uDevantO = OUVERT.boite; sh.uniforms.uOuvert = OUVERT.ombre; sh.uniforms.solSoleil = SOL_SOLEIL;
     // T257 : classe de pierre de nuit des bordures (la ligne est posée par `aoSol`, qui garde ces uniformes)
     sh.uniforms.pierreNuitA = PIERRE_NUIT.bordure.a; sh.uniforms.pierreNuitB = PIERRE_NUIT.bordure.b;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aK;\nvarying vec4 vK;')

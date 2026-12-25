@@ -6296,3 +6296,12 @@ Description, mesures et limites : `docs/lieux/havre.md` (T402). Champs de fiche 
 - **`voisin.py`** : `Porte` (repère d'une porte, couper un maillage au plan), `raccorder` (vue du voisin à travers une porte, dans les deux sens), `_feuille` (son sol et un morceau de sa feuille) ; `_voir` regarde vers l'axe de la porte quand elle est en biais. `volumes.rue_loin` et `silhouettes` sont partis.
 - **Fausse piste** : un premier pan au bout est reliait les deux fronts par la corde ; l'angle du relevé est arrondi et l'immeuble passait devant. Il en faut deux.
 - **`royale` v20 inchangé** après le crochet des pignons (`Facades.pignon`), actif dans les seuls lieux en biais.
+
+## T396 — Ce qui touche le sol (25 déc., builder-visual, branche `t396-contact` depuis `origin/plan-t396`)
+
+- **Ombre.** `ecartOmbre()` : (|biais| × 159 m × sin 30° + normale) × cotangente. Avant 26 cm, après 6 cm. Captures à −0,0015, −0,0004, −0,0002 et 0 (deux vues de personnes, deux de barrières Vauban, une des boucles) : aucune moucheture. Le relevé de la scène dit pourquoi : sol, bordures et peinture ne sont pas dans la carte, les personnes et les voitures ne la reçoivent pas.
+- **Voitures.** `alphaCaisse` peint plancher et pneus dans la tuile existante ; `CAISSE_FORCE` 2,4 par sommet. Premier essai à demi-largeur de pneu 0,13 m : le flanc extérieur des pneus de la monoplace tombait hors de la tache (0,42), vu par le test, porté à 0,20. Moto : 2 taches de plus, + 4 triangles, mesurés (161 381 → 161 385), 92 appels de dessin avant et après. Voitures de Noël : prises dans la glace, leur gangue cache la tache.
+- **Poussière.** Premier réglage à 16 bouffées : surface × durée 94 m²·s contre 75 avant, refusé par le test ; 12 bouffées.
+- **Objets ouverts.** `OBJETS` : boîte relevée sur `SOLIDS` ; du pixel à la boîte par une matrice (`gl_FragCoord` × profondeur, linéaire). Défaut trouvé en captures : l'objet restait celui d'avant quand on passait de l'un à l'autre sans refermer ; corrigé et testé. La tache noire de B623 avait trois causes : quad d'ombre posé du camion, occlusion peinte dans la couleur du sol, ombre cuite.
+- **Regardé** (rendu logiciel, 667 × 297 ×2) : jour, nuit, Noël ; quatre modèles de voitures ; dix places dos à un objet, fondu image par image toutes les 4 images. Chaque effet retiré (6 essais) fait échouer `t396.test.ts`.
+- **Non vérifié** : temps d'image, iPhone, `regression`, choc entre joueurs ; zones de rue non regardées (même lumière, mêmes décalages).
