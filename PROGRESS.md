@@ -5909,3 +5909,15 @@ Retour sur la première passe (section T320 plus haut, dont les figures à pans 
 - **Piège rencontré.** `sol-texture.ts` ne doit pas importer `decor/deux-roues.ts` : cela évaluerait `outils.ts` plus tôt et changerait le rang des matériaux communs (le tri du rendu suit `material.id`) ; les volumes d'ombre sont donc dans `shared/`.
 - **Traces de promeneurs refaites.** `grimpe.test.ts` (graines 1 et 2) et `comportements.test.ts` (trois derniers jalons de la graine 2) épinglent la simulation : elles ont changé, donc un promeneur à but contourne désormais un deux-roues ; lequel et où n'a pas été regardé. Les autres contrôles de ces essais (personne dans le décor, hors carte, enfermé) passent. `sim.test.ts` : les barrières Vauban ne sont plus les dernières de la liste, les deux-roues les suivent.
 - **Non vérifié.** Temps d'image ; bascule de niveau en mouvement ; chute vue par un autre téléphone ; tous les essais de rendu (`densite`, `contact`, `chaud`, `demarrage`, `regression`, `multi`) ; un iPhone.
+
+## T351 — les groupes et les promeneurs de loin vont au concert (25 déc., builder-gameplay, branche locale `t351-concert`)
+
+Reste de T311 (B643). Règles, constantes et limites : `docs/domaines/comportements.md`. Ce qui a été trouvé en route :
+
+- La file du camion à crêpes, posée sur le chemin, prenait presque tous ceux qui venaient de loin (six départs observés, six pris par la file) : qui va au concert n'est plus appelé (`versLeConcert`).
+- Un suiveur arrêté par un corps à 0,2 m de sa place marchait sur place (48 s sur une graine) : arrêt après 3 s sans avancer à moins de 1,5 m.
+- Parti d'une place à 0,6 m d'un spectateur (poussé), aucun trajet n'était « libre » : le retour traversait la foule ; il suffit désormais de ne pas s'en rapprocher.
+- `noel-foule.test.ts` : bouchons complétés (`posing`, `PEDK`, `impacts`), que la règle des places de T345 atteint ici avec la nouvelle répartition des promeneurs ; le test passait sur `origin/main` sans ces bouchons.
+- La foule ambiante n'est pas faite (B692) : sa boucle est choisie par `client/src/concert.ts`, modifié en parallèle, et une danse y demande bien plus que quelques lignes.
+- Mesure (5 graines de 20 minutes, node) : par minute 2,9 à 3,8 départs, 2,55 à 3,05 arrivées, dont 0,25 à 0,45 groupe et 0,2 à 0,35 venu de loin ; au concert ou en route 4,0 à 4,7 personnes en moyenne, qui dansent 1,75 à 2,4, 6 au plus ; au plus 17 s sans avancer ; suiveur à 4,2 m au plus.
+- Aperçu dans le jeu (667 × 297, rendu logiciel, sans les paquets) : le trio arrive, se tient côte à côte au bord du public et repart ensemble ; aucune erreur de page. La danse se lit à la marque `au`, pas à l'image. Aucune suite de rendu, temps d'image non mesuré, rien sur iPhone.

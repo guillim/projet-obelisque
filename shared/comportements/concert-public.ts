@@ -15,8 +15,8 @@ import { marcheLibre } from './voie';
 
 export const K_CONCERT = 5;
 export const AU_CONCERT_MAX = 6;          // personnes en même temps, route comprise et suiveurs comptés : la place ne se vide pas
-export const CONCERT_PRES = 70;           // m de la scène : en deçà, ils y vont volontiers ; au-delà, c'est rare (LOIN_P) et peu à la fois
-export const LOIN_MAX = 3;                // dont venus de loin (un groupe de trois tient)
+const CONCERT_PRES = 70;                  // m de la scène : en deçà, ils y vont volontiers ; au-delà, c'est rare (LOIN_P) et peu à la fois
+const LOIN_MAX = 3;                       // dont venus de loin (un groupe de trois tient)
 const LOIN_P = 0.12, GROUPE_P = 0.35;     // chance par essai : venir de loin ; y emmener son groupe
 const RAYON = 8.75, ANGLE = 1.2;          // arc des places : juste derrière le dernier rang (8,1 m), et un peu sur les côtés
 const COTE = 0.85;                        // m entre deux membres d'un groupe, côte à côte sur l'arc
