@@ -5608,3 +5608,11 @@ Rendu logiciel seulement (844 × 390, une image par vue) ; aucune suite de rendu
 ## T317 — page restée en cache (25 déc.)
 
 Règles et limites : `docs/domaines/livraison.md`, « Page restée en cache ». Pas de `sessionStorage` : l'adresse porte la version essayée, ce qui suffit contre la boucle, navigation privée comprise. Mesuré : `--fast` vert (2177/2178 tests de vitest) ; page 3 514 090 octets, `client/index.html` +1 794 octets ; `maj.test.mjs` (10 essais) échoue quand on retire la garde de boucle, le contrôle de forme, ou l'une des trois gardes « en jeu ». Sonde Chrome (SwiftShader) sur la page construite, servie avec `max-age=600` : même version 1 navigation, fichier absent 1, nouvelle version avec page restée ancienne 2 (un rechargement puis plus rien), JOUER touché avant la réponse 1 ; aucune erreur de page. Aucun test de rendu lancé (rien de dessiné ne change). `tex/` et `zones/` : version dans le nom, confirmé dans `publication.mjs`.
+## T301 — s'asseoir sur les bancs et monter dessus (25 déc., builder-gameplay, branche locale `t301-bancs`)
+
+- **Règle** (`shared/siege.ts`) : table de sièges (`LigneSiege`) tirée du paquet sans le refaire (bancs de `vie.mobilier`, copies `chaise`), `SIEGES_PLACE` vide pour les sièges fixes de la place. La simulation tient la personne DEBOUT devant son siège (sol libre) ; seul le dessin recule et plie (`Pose.assise`, couche T280). Aucune exception de collision ; coups, plaquage, câlin, voiture la délogent en 0,2 s.
+- **Vu en jeu** : la première courbe reculait avant de plier et les tibias traversaient le banc de pierre (u = 0,45) ; le recul est maintenant borné par la flexion, test sur toute la course.
+- **Escalade** : `zone-banc` `dessus` à 0,46 m, devant le dossier (`Forme.dos`) ; ni montée ni descente par le dossier.
+- **Autres joueurs** : `fy` = 0,01 m devant un siège ; serveur et protocole inchangés ; une page d'avant le voit debout devant le banc.
+- **Mesuré** : `siege.test.ts` 15 tests ; 642 places aux Tuileries (dont 426 sur des bancs), 122 rue Royale ; aucun maillage ni programme ajouté. Planches : `planches/T301/` du brouillon de session.
+- **Non vérifié** : iPhone, deux téléphones, `regression`, `multi`, `zones.mjs`, coût d'image ; la recherche de place (tous les 3 rafraîchissements, près d'un siège) n'est pas chronométrée.
