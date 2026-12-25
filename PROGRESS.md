@@ -5463,3 +5463,38 @@ Coût : 0,04 ms par image pour les rayons (Node, cette machine) ; aucun programm
 - Non fait : motos et scooters garés (point 4, B603) ; voitures garées au relais (B607) ; `large` et `teinte` des lots d'arbres sans usage (B606).
 - Non vérifié : temps d'image, iPhone, suites de rendu, la bascule du bois à 32 m en suite d'images, le relais en marchant (deux images fixes, fermée et ouverte), le monde de Noël et la nuit avec les bandes de feuillage du lointain.
 
+## T285 — finitions du jardin des Tuileries (25 déc., builder-visual, branche locale `t285-jardin-finitions`)
+
+Base : `claude/bold-ride-ywdny2` (36a727de). Le constructeur redonne le paquet v9 à l'octet près avant tout changement (`cmp`). Décisions et limites : `docs/domaines/zones.md`, « finishing (T285) ». `decor.md`, `lumiere.md` et `performance.md` lus par recherche (bois des arbres, budgets), pas en entier.
+
+**Étape 1** (paquet v10), place dans le paquet.
+- La luminance du sol du jardin était déjà par pas de 3 (T261) : rien à reprendre du paquet royale. Poids de chaque partie de v9, comprimée seule (zlib) : luminance 430 385, ombre 297 829, teinte 176 832, atlas 182 041, feuillage 233 634, autres maillages 106 442, JSON 26 380.
+- Retenu : teinte du sol par pas de 3 (−121 712 octets seule), feuillage à 1/64 m, tons à 1/64, UV à 1/2048 (−77 520 seule). 1 983 844 → 1 785 460 octets.
+- Essais non retenus, chacun seul : feuillage à 1/128 (−47 336), teinte par pas de 2 (−81 668), ombre par pas de 16 (−60 424), luminance par pas de 4 (−71 196) ou 5 (−120 004).
+- Regardé dans le jeu avant et après, mêmes vues : (300, −129) cap 0, (480, 6) cap π/2, (410, 85) cap 0, (312, 0) cap 0 : aucune différence trouvée au sol ni sur les rideaux. Appels et triangles inchangés au trafic près.
+- Test : `t285.test.mjs` (échoue sur v9 : restes de la teinte 0, 1 et 2).
+
+**Étape 2** (paquet v11), creux du fer à cheval et Grande Allée.
+- Sièges par grappes de 2 à 4 (tirage `r5`, celui du reste remis en place) : 29 → 121 solides de siège dans l'allée (101 avant la reprise des places refusées), 0 → 17 dans le creux ; plus long tronçon sans siège par côté 59 m → 24 m (borne du test : 40 m). Orangers : 7 caisses de chaque côté de l'axe (y = ±11,5). Cadre de planches et solide à chacun des 92 jeunes arbres.
+- Sol : traînées le long de l'axe (écart moyen de luminance à 1,4 m : en travers / le long 1,31 → 2,11), passages tassés et traces de roues autour de l'octogone.
+- Écarté : lisse sur piquets (48 triangles par arbre : 60 094 au point le plus chargé, le test refuse) ; queue d'ombre des cimes (couverture moyenne par bande de 2 m inchangée au-delà de 5 m des troncs, + 10 Ko) ; trois sièges sur dix en fauteuil bas cuit (ramené à un sur cinq pour les triangles).
+- Paquet 1 852 816 octets, 43 466 triangles dans ses maillages, 3 197 solides. Appels / triangles (une image, rendu logiciel, v9 → v11) : chiffres par vue dans `zones.md`. Retours vers la place : au plus + 1 appel sur les six vues du brief (589, −1 : 115 → 116).
+- Non vérifié : temps d'image ; les sièges assis de T280 sur les nouvelles chaises, vus sur une capture seulement ; rien image par image.
+
+
+## T286 — voitures garées, voitures de la place, parasols (25 déc., branche locale `t286-voitures-parasols`)
+
+Décisions et limites : `docs/domaines/zones.md`. Rendu logiciel 844 × 390 seulement ; aucune suite de rendu, temps d'image non mesuré, rien sur un téléphone.
+
+- Point 1 (B607, voitures) : entrée de 2 s (0,8 s par voiture, 1,2 s d'étalement, lointaines d'abord), sortie inverse, `jeu/vie-zones.ts`. Vérifié par test à 60 Hz ; dans le jeu, captures à l'ouverture depuis (3 ; 111,5), une par image d'environ 1,2 s (rendu logiciel) : les files se remplissent ; pas un contrôle image par image à l'écran.
+- Point 2 (B604) : `partAuto` (`zones/recul.ts`). À (330, 0) cap ouest, médiane de 7 lectures, base puis branche : 122 → 113 appels, 239 433 → 217 573 triangles ; plus aucun maillage de voiture dessiné (sonde sur la scène ; la base en dessinait 30 instances, plus moto et F1). (200, 0) : 116 → 116 ; (228, 0) 128 → 127 ; (262, 0) 122 → 122.
+- Point 3 (B605) : `ZoneSim.dessus`, `ZoneCat.coiffes` ; paquets inchangés. À (352,9 ; 29,5) la règle de la caméra ne se déclenchait pas (parasol devant le joueur), elle se déclenche.
+- Planches (hors Git) : `planches/T286/` du dossier de session.
+**Étape 3** (paquet v12), écorce. Base refusionnée avec `claude/bold-ride-ywdny2` (a20961a4 : royale v12).
+- Tronc proche : 8 plaques et 8 fissures en faces séparées, 8 anneaux, 284 triangles (180) ; `ecorce` gris-brun (rouge / bleu 1,79 → 1,44) ; niveau moyen aux deux tons alternés (42 triangles, inchangé).
+- Essai écarté : 12 pans, 10 anneaux, ton et teinte tirés par sommet (276 triangles) : taches fondues vertes et violettes, irisées.
+- 57 946 triangles au point le plus chargé (test, borne 60 000) ; paquet 1 856 952 octets.
+- Retours, v12 (appels / triangles) : (345, 70) 118 / 242 681 ; (410, 85) 117 / 243 006 ; (330, 0) 119 / 244 629 ; (589, −1) 116 / 229 251 ; (312, 0) 118 / 230 622 ; (220, 0) 126 / 231 040. (410, 85) : 114, 116, 115, 117 sur quatre passes de cette tâche.
+- Marche de (396, 70) à (406, 70), une image tous les 2 m : pas de saut de clarté vu au changement de niveau ; pas un contrôle image par image.
+- Tests de `tuileries.test.mjs` mis à jour : triangles du tronc proche (284), anneaux à 3,2 et 3,8 m (au moins dix sommets).
+
