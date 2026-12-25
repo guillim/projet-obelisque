@@ -37,6 +37,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T312 | **People sitting on the fountain rims** (was B598; owner, 25 Dec), with the seated pose of T280 (`assis.ts`): same rules as everyone, a way out of the solid | todo | builder-gameplay | After T310: same crowd files |
 | T313 | **Closed fists** when punching, holding the bat, running (was B26; owner, 25 Dec): from T176's code on `origin/t176-poings` | doing | builder-visual | Pack bodies, near level only; a hand is 3 to 4 pixels at today's camera; shader cost never measured |
 | T317 | **Page restée en cache sur iPhone** (owner, 25 Dec) : la page demande `version.txt` sans cache et se recharge si elle est ancienne, avant de jouer seulement | review | builder-gameplay | Effet après un dernier chargement neuf ; blog : envoyer `version.txt` avec `index.html` ; pas essayé sur iPhone ; `livraison.md` |
+| T325 | **Parked scooters and motorbikes along the pavements** (owner, 25 Dec: "les scooters et les motos garés"; takes over B603) | review | builder-visual | 23 two-wheelers, 3 models, on the bridge-access pavements and two edges of the pedestrian half; knockable furniture (solid, a car above 5 m/s knocks them over); indexed list `shared/deux-roues.ts`; 2 merged meshes, +1 to +2 draw calls, 2,580 to 4,960 triangles; page +6,740 bytes. Limits: matte, boxy close up (B671), none in rue Royale (B670), shadow stays after a fall. Not run: frame time, any rendering test. Local branch `t325-deux-roues` |
 
 ## Backlog (not ordered, not started)
 
@@ -136,7 +137,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B615 | T288: square's south edge looking north, rue Royale still open: 147 to 154 calls, 370,915 triangles |
 | B616 | T288: nothing ties `ZoneCat.ecran` to the pack's real walls (pixel probe not in the suite) |
 | B610 | T286: the camera rule reads an overhead-only solid as a column from the ground (`decor/devant.ts`), so a sight line under a canopy also dithers |
-| B603 | T282: parked motorbikes and scooters along the pavements |
 | B617 | T294: `vcMetal` ties gloss to metalness: dark paint cannot shine; a glossy non-metal class |
 | B618 | T294: truck's baked ground shadow is its old box; awning and sign cast none |
 | B613 | T287: tan pack block floats on the south gate pier's back (108.3, -15.6) |
@@ -157,6 +157,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B633 | T301: pedestrians only sit at load (T280); let strollers walk to a free seat of `shared/siege.ts`, sit and get up (same rule as the player) |
 | B634 | T301: no sitting on the square's bus shelter benches nor the garden's low armchairs (baked, no position in the pack): add rows to `SIEGES_PLACE`, pack positions for the armchairs |
 | B635 | T301: the pack does not say which garden bench is stone (no backrest): the rule treats all as backed (no climbing from behind); record it at the next pack rebuild |
+| B670 | T325: parked scooters and motorbikes in the rue Royale (placed by the zone's pack; `DEUX_ROUES` and `decor/deux-roues.ts` are square only) |
+| B671 | T325: two-wheelers close up: glossy paint (a material of their own or the cars' clear coat), rounder panels, spoked wheels; erase the baked shadow of a knocked-over one; a few more on the north and west pavements if the strolling zones leave room |
 
 ## For later: multiplayer and server deployment
 
