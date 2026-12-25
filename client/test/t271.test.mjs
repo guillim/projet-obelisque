@@ -5,12 +5,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { nomPaquet, ZONES } from '@shared/zones';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
+import { reunir } from './blocs-zone.mjs';
 import { ROYALE_RENVOI } from '../src/lointain';
 import { basculerRenvois, renvoyer } from '../src/soleil';
 
 const CAT = ZONES.find(z => z.nom === 'royale'), texte = fs.readFileSync(path.resolve(import.meta.dirname, '../public/zones', nomPaquet(CAT)), 'utf8');
 const paquet = lirePaquet(await decompresser(deBase64(texte)), CAT, texte.length);
-const maille = nom => paquet.mailles.find(m => m.nom === nom);
+const maille = nom => reunir(paquet, nom);
 /** Triangles d'un maillage dans le repère de la simulation : { p: [[x, y, h] × 3], n: [nx, ny, nh] }. */
 const triangles = m => { const { position: { a: p }, normal: { a: n } } = m.att, r = [];
   for (let i = 0; i < m.idx.length; i += 3) r.push({ k: m.idx[i], v: [m.idx[i], m.idx[i + 1], m.idx[i + 2]], p: [0, 1, 2].map(j => { const v = m.idx[i + j] * 3; return [p[v], -p[v + 2], p[v + 1]]; }), n: [n[m.idx[i] * 3], -n[m.idx[i] * 3 + 2], n[m.idx[i] * 3 + 1]] });
