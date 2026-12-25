@@ -7,7 +7,10 @@ import { inWorld, KNOCK_SPEED, laneDist, LANES, makeProps, offRoad, PARKED, PED_
 import { CAR_SPAWNS, COINS, spawnPoint } from '@shared/proto';
 import { OSM_KERB_DROPS, PARIS_CROSSINGS } from '@shared/marks-data';
 import { carVsProps, DEFAULT_CAR, makeCar, stepCar } from '@shared/car';
-import { batirDeuxRoues, DR_CHUTE_MS, DR_PRES, DR_SORT, drProche, gabarits } from '../src/decor/deux-roues';
+import * as THREE from 'three';
+import { batirDeuxRoues, DR_CHUTE_MS, DR_PRES, DR_SORT, drProche, gabarits, peau } from '../src/decor/deux-roues';
+import { vcMetal } from '../src/ornements';
+import { PEINT } from '../src/decor/camion-caisse';
 
 const N = DEUX_ROUES.length, props0 = makeProps(), base = props0.length - N;
 const inPoly = (poly: readonly [number, number][], x: number, y: number) => { let c = false;
@@ -84,17 +87,53 @@ describe('T325 : solides, puis couchés par une voiture', () => {
   });
 });
 
+// [tous lointains, pire en entrant (triangles, proches), pire dans la marge (triangles, proches)], relevés sur la géométrie
+const PIRE = [2580, 8276, 6, 8276, 6];
 describe('T325 : rendu sans navigateur', () => {
   const tris = (m: { geometry: { drawRange: { count: number } } }) => m.geometry.drawRange.count / 3;
   it('triangles par modèle : le lointain coûte moins du tiers du proche', () => {
-    for (const [pres, loin] of gabarits()) { expect(pres.n / 3).toBeLessThanOrEqual(540); expect(loin.n).toBeLessThan(pres.n / 3); expect(loin.n / 3).toBeGreaterThan(80); }
+    const G = gabarits();
+    // seconde passe : triangles et sommets relevés (scooter, scooter à coffre, moto) ; le lointain n'a pas bougé
+    expect(G.map(([a, b]) => [a.t, a.n, b.t])).toEqual([[1032, 732, 108], [1100, 782, 132], [1086, 804, 108]]);
+    for (const [pres, loin] of G) { expect(pres.t).toBeLessThanOrEqual(1100); expect(pres.t).toBeGreaterThan(900); expect(loin.t).toBeLessThan(pres.t / 3); expect(loin.t).toBeGreaterThan(80); expect(loin.t).toBeLessThanOrEqual(132);
+      // sommets soudés : moins d'un sommet par triangle au niveau proche (trois sans soudure), et aucun triangle sans surface
+      expect(pres.n).toBeLessThan(pres.t);
+      for (const g of [pres, loin]) for (let k = 0; k < g.idx.length; k += 3) { const [a, b, c] = [0, 1, 2].map(q => [0, 1, 2].map(x => g.pos[g.idx[k + q] * 3 + x]));
+        const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        expect(Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])).toBeGreaterThan(1e-9); } }
+    // l'index des maillages est sur 16 bits : tous les sommets des 23 doivent y tenir
+    expect(DEUX_ROUES.reduce((n, d) => n + G[d.modele][0].n, 0)).toBeLessThan(65536);
+    // pire cas sur toute la carte (pas de 1 m) : les proches à moins de DR_PRES, puis ce que la marge peut garder proche (DR_SORT)
+    const pire = (seuil: number) => { let m = 0, ou = '', nb = 0; for (let x = -110; x <= 110; x++) for (let y = -180; y <= 180; y++) { let t = 0, k = 0;
+      for (const d of DEUX_ROUES) { const p = Math.hypot(d.x - x, d.y - y) < seuil; t += G[d.modele][p ? 0 : 1].t; if (p) k++; } if (t > m) { m = t; ou = `${x},${y}`; nb = k; } } return { m, ou, nb }; };
+    const loinTous = DEUX_ROUES.reduce((n, d) => n + G[d.modele][1].t, 0), a = pire(DR_PRES), b = pire(DR_SORT);
+    expect([loinTous, a.m, a.nb, b.m, b.nb]).toEqual(PIRE);
+  });
+  it('les deux niveaux sur le métal commun, la carrosserie à la même teinte brillante aux deux (pas de saut de couleur à la bascule)', () => {
+    const r = batirDeuxRoues(makeProps(), () => 0), g = gabarits(), c = new THREE.Color();
+    expect(r.pres.material).toBe(vcMetal); expect(r.loin.material).toBe(vcMetal);
+    for (const m of [r.pres, r.loin]) { const col = m.geometry.attributes.color, k = m === r.pres ? 0 : 1; expect(col.itemSize).toBe(4); let v = 0;
+      DEUX_ROUES.forEach(d => { c.setHex(d.teinte); let n = 0; const fin = v + g[d.modele][k].n;
+        for (; v < fin; v++) if (Math.abs(col.getX(v) - c.r) < 1e-6 && Math.abs(col.getY(v) - c.g) < 1e-6 && Math.abs(col.getZ(v) - c.b) < 1e-6) { expect(col.getW(v)).toBeCloseTo(PEINT, 6); n++; }
+        // la teinte couvre une part comparable des sommets aux deux niveaux : au moins un dixième (moto : réservoir, garde-boue et coque arrière, 13 % au niveau proche)
+        expect(n / g[d.modele][k].n, `modèle ${d.modele} niveau ${k}`).toBeGreaterThan(0.1); }); }
+  });
+  it('peau : faces vers l\'extérieur quel que soit l\'ordre des couples, arc ouvert compris', () => {
+    const dehors = (g: THREE.BufferGeometry, cx: number, cy: number) => { const p = g.attributes.position, n = g.attributes.normal; let m = 9;
+      for (let i = 0; i < p.count; i++) m = Math.min(m, (p.getX(i) - cx) * n.getX(i) + (p.getY(i) - cy) * n.getY(i) + p.getZ(i) * n.getZ(i)); return m; };
+    const c = [[0, 0.5, 0.2, 0.2], [0.5, 0.5, 0.2, 0.2], [1, 0.5, 0.2, 0.2]];
+    for (const g of [peau(c, 8), peau([...c].reverse(), 8), peau(c, 4, Math.PI / 2, 1, -1.2, 1.2), peau([...c].reverse(), 4, Math.PI / 2, 1, -1.2, 1.2)]) expect(dehors(g, 0.5, 0.5)).toBeGreaterThan(0);
+    // tour complet : fermé aux deux bouts (deux éventails), couture soudée
+    expect(peau(c, 8).index!.count / 3).toBe(2 * 8 * 2 + 2 * 8); expect(peau(c, 8).attributes.position.count).toBe(3 * 8 + 2);
   });
   it('au chargement tout est lointain, debout, posé au sol, à sa teinte', () => {
     const r = batirDeuxRoues(makeProps(), () => 0), g = gabarits();
     expect(r.pres.visible).toBe(false); expect(tris(r.pres)).toBe(0);
-    expect(tris(r.loin)).toBe(DEUX_ROUES.reduce((n, d) => n + g[d.modele][1].n / 3, 0));
+    expect(tris(r.loin)).toBe(DEUX_ROUES.reduce((n, d) => n + g[d.modele][1].t, 0));
     for (const m of [r.pres, r.loin]) { const p = m.geometry.attributes.position.array, c = m.geometry.attributes.color.array; let bas = 9, haut = 0, repere = 0;
-      for (let i = 0; i < p.length; i += 3) { bas = Math.min(bas, p[i + 1]); haut = Math.max(haut, p[i + 1]); if (c[i] === 1 && c[i + 1] === 0 && c[i + 2] === 1) repere++; }
+      expect(c.length / 4).toBe(p.length / 3);
+      for (let i = 0; i < p.length; i += 3) { bas = Math.min(bas, p[i + 1]); haut = Math.max(haut, p[i + 1]); }
+      for (let i = 0; i < c.length; i += 4) if (c[i] === 1 && c[i + 1] === 0 && c[i + 2] === 1) repere++;
       expect(bas).toBeGreaterThan(-0.03); expect(bas).toBeLessThan(0.01); expect(haut).toBeGreaterThan(1); expect(haut).toBeLessThan(1.5); expect(repere).toBe(0); }
     expect(r.maj(0, 500, 500)).toBe(false);
   });
@@ -103,7 +142,7 @@ describe('T325 : rendu sans navigateur', () => {
     for (const [deja, dist, attendu] of [[false, DR_PRES + 0.2, false], [false, DR_PRES - 0.2, true], [true, DR_PRES + 0.2, true], [true, DR_SORT - 0.2, true], [true, DR_SORT + 0.2, false], [false, DR_SORT - 0.2, false]] as const)
       expect(drProche(deja, dist), `${deja} ${dist}`).toBe(attendu);
     // un deux-roues isolé (le premier) : on s'approche puis on s'éloigne par pas de 0,2 m
-    const r = batirDeuxRoues(makeProps(), () => 0), g = gabarits(), d = DEUX_ROUES[0], n = [g[d.modele][0].n, g[d.modele][1].n], tout = r.loin.geometry.drawRange.count;
+    const r = batirDeuxRoues(makeProps(), () => 0), g = gabarits(), d = DEUX_ROUES[0], n = [g[d.modele][0].idx.length, g[d.modele][1].idx.length], tout = r.loin.geometry.drawRange.count;
     const bascules: number[] = []; let avant = false;
     const pas = (dist: number) => { r.maj(0, d.x + dist, d.y); const p = r.proches[0];
       // jamais les deux niveaux ni aucun : ses sommets sont dans un seul des deux index
@@ -116,7 +155,8 @@ describe('T325 : rendu sans navigateur', () => {
     expect(bascules[0]).toBeGreaterThan(DR_PRES - 0.21); expect(bascules[0]).toBeLessThan(DR_PRES);
     expect(bascules[1]).toBeGreaterThanOrEqual(DR_SORT - 1e-9); expect(bascules[1]).toBeLessThan(DR_SORT + 0.21);
     // l'index proche ne désigne que ses sommets
-    r.maj(0, d.x + 10, d.y); const idx = r.pres.geometry.index!.array; expect(Array.from(idx.slice(0, n[0]))).toEqual(Array.from({ length: n[0] }, (_, j) => j));
+    r.maj(0, d.x + 10, d.y); const idx = r.pres.geometry.index!.array; expect(Array.from(idx.slice(0, n[0]))).toEqual(Array.from(g[d.modele][0].idx));
+    expect(Math.max(...g[d.modele][0].idx)).toBeLessThan(g[d.modele][0].n);
   });
   it('chute : échantillonnée à 120 Hz, sans saut, couché sur le sol du bon côté, puis plus rien n\'est écrit', () => {
     for (const cote of [1, -1]) for (const rang of [0, 1]) {
