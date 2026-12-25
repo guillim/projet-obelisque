@@ -14,6 +14,7 @@ import { poserPeinture } from './peinture';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { trenchHole } from '../temporaire';
 import { ouverturesMetro } from './mobilier-pres';
+import { SOL_NUIT_GLSL, SOL_NUIT_PARS, SOL_NUIT_U } from './sol-nuit';
 import type { Decor } from './contexte';
 
 /** (T291) Grande dalle : creux de son joint, du plus comblé
@@ -168,8 +169,8 @@ export function sols(d: Decor): void {
   groundMat.userData.fonce = [SOL_FONCE, SOL_FONCE2];   // T295 : le relevé de l'ombre sur sol sombre, pour les contrôles
   groundMat.userData.ombre = OMBRE_SOL;   // l'uniforme partagé de l'ombre unique, pour les contrôles (test/t81.mjs)
   groundMat.onBeforeCompile = sh => {
-    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solFonce = SOL_FONCE; sh.uniforms.solFonce2 = SOL_FONCE2; sh.uniforms.solSoleil = SOL_SOLEIL; sh.uniforms.solReflet = SOL_REFLET; sh.uniforms.solVecu = SOL_VECU; sansNeige(sh); sh.uniforms.solNeige = NEIGE;   // la neige du sol est la sienne : de la glace (neige.ts)
-    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + SOL_PAVES_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;\nuniform vec2 solVecu;\nuniform vec4 solFonce;\nuniform vec3 solFonce2;')
+    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solFonce = SOL_FONCE; sh.uniforms.solFonce2 = SOL_FONCE2; sh.uniforms.solSoleil = SOL_SOLEIL; sh.uniforms.solReflet = SOL_REFLET; sh.uniforms.solVecu = SOL_VECU; Object.assign(sh.uniforms, SOL_NUIT_U); sansNeige(sh); sh.uniforms.solNeige = NEIGE;   // la neige du sol est la sienne : de la glace (neige.ts)
+    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + SOL_PAVES_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;\nuniform vec2 solVecu;\nuniform vec4 solFonce;\nuniform vec3 solFonce2;' + SOL_NUIT_PARS)
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + GLACE_SOL_PARS)
       .replace('#include <map_fragment>', SOL_CARTE_GLSL)
       // L'ombre unique (T81). L'ombre cuite (canal V de la carte) et l'ombre dynamique ne retirent plus chacune sa lumière :
@@ -183,6 +184,7 @@ export function sols(d: Decor): void {
 	{ float sr = clamp( 1.0 - dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * solFonce.a, 0.0, 1.0 );
 	  vec3 so = mix( solOmbre * ( 1.0 + sr * ( solFonce.rgb + solFonce2 * sr ) ), solSoleil, solReste );
 	  reflectedLight.directDiffuse *= so; reflectedLight.indirectDiffuse *= so; reflectedLight.directSpecular *= solReflet * ( solReste * SOL_ECLAT ); }`)
+      .replace('#include <opaque_fragment>', SOL_NUIT_GLSL + '\n#include <opaque_fragment>')
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 	${SOL_POLI_GLSL}${GLACE_SOL}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>

@@ -10,6 +10,7 @@ import { groundAt, LANES, lanePoint, surfaceAt, WORLD } from '@shared/world';
 import { centre, LOOP, voie } from '@shared/looping';
 import { CROSSINGS, frame, inPoly, surPassage } from '../marks';
 import { OMBRE_SOL, ombreUniquePars, SOL_SOLEIL } from '../soleil';
+import { poseNuit, SOL_NUIT_PARS, SOL_NUIT_U } from './sol-nuit';
 import { BIKE_LANES, DETAIL_TILE } from './sol-texture';
 
 type P2 = [number, number];
@@ -239,7 +240,7 @@ export function peintureMaterial(sol: THREE.Texture, masque: THREE.Texture, deta
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   // T302 : `aP.w` = rayé + 2 n ; la feuille de sol est alors lue n demi-mètres plus loin en x. La place n'en use pas (n = 0) ; une
   // zone dont la feuille est repliée (rue Royale, derrière l'église) lit ainsi l'ombre et le masque du sol qui porte le ruban.
-  m.onBeforeCompile = sh => { sh.uniforms.solCarte = { value: sol }; sh.uniforms.matMask = { value: masque }; sh.uniforms.detailMap = { value: detail }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solSoleil = SOL_SOLEIL;
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, SOL_NUIT_U); sh.uniforms.solCarte = { value: sol }; sh.uniforms.matMask = { value: masque }; sh.uniforms.detailMap = { value: detail }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solSoleil = SOL_SOLEIL;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aP;\nattribute vec4 aQ;\nvarying vec4 vP;\nvarying vec4 vQ;\nvarying vec4 vW;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n float pli = floor( aP.w * 0.5 ); vP = vec4( aP.xyz, aP.w - 2.0 * pli ); vQ = aQ; vW = vec4( ( position.x + 0.5 * pli + ${HW.toFixed(2)} ) / ${(2 * HW).toFixed(2)}, ( ${HH.toFixed(2)} - position.z ) / ${(2 * HH).toFixed(2)}, position.xz );`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -248,7 +249,7 @@ varying vec4 vQ;
 varying vec4 vW;
 uniform sampler2D solCarte;
 uniform sampler2D matMask;
-uniform sampler2D detailMap;
+uniform sampler2D detailMap;${SOL_NUIT_PARS}
 // tirage sans sinus, sur de petits nombres (nœuds de la grille des nappes) : le même sur toutes les puces graphiques
 float peintH( vec2 p ) { vec3 q = fract( p.xyx * vec3( 0.1031, 0.103, 0.0973 ) ); q += dot( q, q.yzx + 19.19 ); return fract( ( q.x + q.y ) * q.z ); }
 // primitive des rayures (0,5 m de peinture puis 0,5 m de vide) : leur moyenne exacte sur un pixel, quelle que soit sa taille
@@ -256,7 +257,7 @@ float peintS( float x ) { return floor( x ) * 0.5 + min( fract( x ), 0.5 ); }`)
       .replace('#include <lights_lambert_pars_fragment>', '#include <lights_lambert_pars_fragment>' + ombreUniquePars('Lambert'))
       .replace('#include <color_fragment>', PEINTURE_GLSL)
       .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',
-        'vec3 outgoingLight = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) * mix( solOmbre, solSoleil, solReste ) + totalEmissiveRadiance;'); };
+        'vec3 outgoingLight = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) * mix( solOmbre, solSoleil, solReste ) + totalEmissiveRadiance;' + poseNuit('vW.xy')); };
   m.customProgramCacheKey = () => 'peinture'; m.userData.nue = true;   // pas de variante enneigée : le monde de Noël la cache sous la glace (noel.ts)
   return m;
 }

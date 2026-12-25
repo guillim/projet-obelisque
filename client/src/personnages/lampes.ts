@@ -4,6 +4,7 @@
 // fois par sommet dans les nuanceurs des corps, à côté des feux d'épaves (feux.ts), et seulement la nuit (uniforme à zéro le jour).
 import * as THREE from 'three';
 import { FETE_GLSL } from './gens-nuit';
+import { ECLAIRS, ECLAIRS_GLSL, ECLAIRS_U, eclairTeinte } from '../decor/eclairs';
 import { EDGE_LAMPS, SCENERY_LAMPS, STATICS, WORLD } from '@shared/world';
 
 /** Carte (texels), portée (× le rayon de la flaque au sol), force (unités des lumières de la scène, sous la lampe, de face),
@@ -43,14 +44,15 @@ export function carteLampes(ls: readonly LampeSol[] = lampesSol()): THREE.DataTe
   const t = new THREE.DataTexture(d, l, h, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 // (1 / largeur, 1 / hauteur de la place, force) : force nulle hors de la nuit du passage, la lecture est alors sautée
-export const LAMPES_U = { uLampes: { value: carteLampes() as THREE.Texture }, uLampesK: { value: new THREE.Vector3(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, 0) } };
+export const LAMPES_U = { uLampes: { value: carteLampes() as THREE.Texture }, uLampesK: { value: new THREE.Vector3(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, 0) }, ...ECLAIRS_U };
 /** Allume (nuit du passage) ou éteint (jour, Noël) la lumière des lampes sur les personnes ; appelé au changement de monde, écran noir. */
 export function lampesNuit(on: boolean): void { LAMPES_U.uLampesK.value.z = on ? LAMPES.force : 0; }
 // p, n : point et normale du sommet dans le monde du rendu (x, hauteur, −y). La lumière vient d'en haut et du côté de la lampe.
+// T395 : les phares d'une voiture éclairent qui se tient devant (decor/eclairs.ts), sous la même condition.
 // T393 : le dos ne garde presque rien (un côté éclairé, l'autre dans la nuit) ; les sources du festival s'ajoutent sous la même condition.
-export const LAMPES_GLSL = `${FETE_GLSL}uniform sampler2D uLampes; uniform vec3 uLampesK;
+export const LAMPES_GLSL = `${FETE_GLSL}${ECLAIRS_GLSL}uniform sampler2D uLampes; uniform vec3 uLampesK;
 vec3 lampeRecue( vec3 p, vec3 n ) { if ( uLampesK.z <= 0.0 ) return vec3( 0.0 );
 	vec4 c = texture2D( uLampes, vec2( 0.5 + p.x * uLampesK.x, 0.5 - p.z * uLampesK.y ) ); vec2 d = c.gb * 2.0 - 1.0;
 	float face = ${LAMPES.dos.toFixed(2)} + ${(1 - LAMPES.dos).toFixed(2)} * max( dot( n, normalize( vec3( d.x, ${LAMPES.haut.toFixed(2)}, - d.y ) ) ), 0.0 );
-	return vec3( ${LAMPES.teinte.map(v => v.toFixed(2)).join(', ')} ) * ( c.r * uLampesK.z * face ) + feteRecue( p, n ); }
+	return vec3( ${LAMPES.teinte.map(v => v.toFixed(2)).join(', ')} ) * ( c.r * uLampesK.z * face ) + feteRecue( p, n ) + ${eclairTeinte(ECLAIRS.corps)} * phareRecu( p, n ); }
 `;
