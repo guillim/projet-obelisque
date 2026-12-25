@@ -40,7 +40,8 @@ beforeAll(async () => {
   b = await banc(1 + NEAR); await chargerPaquet(b); vue = buildConcertView(b.P, c, b.P.crowd(c.n), 0, 1, NEAR);
   foules = b.S.children.filter((o): o is THREE.InstancedMesh => /^foule-\d-\d$/.test(o.name));
   const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
-  (foules[0].material as THREE.Material).onBeforeCompile(sh as never, null as never); const im = sh.uniforms.uBones.value.image; os = im.data; L = os.length / im.height; lignes = im.height;
+  (foules[0].material as THREE.Material).onBeforeCompile(sh as never, null as never); const im = sh.uniforms.uBones.value.image; os = im.data; L = os.length / im.height; lignes = im.height - (1 + NEAR);   // T391 : une ligne de plus par personne, au bout, pour les promeneurs éloignés
+ 
   // comme concert.ts : appui, sacs, places ; sansRegle : le même horaire sans la règle des voisins (témoin)
   const appui = (i: number) => parleur(i) || debout(i) && (maintien(i) === 6 || maintien(i) === 7) ? maintien(i) - 6 : -1;
   atts = attitudesFoule(c.n, appui, sac, c.hx, c.hy, sansHanches(c.n, hancheFixe, c.hx, c.hy)); sansRegle = attitudesFoule(c.n, appui, sac);

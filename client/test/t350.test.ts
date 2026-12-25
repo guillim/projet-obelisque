@@ -1,6 +1,7 @@
 // T350 : tour de parole dans les groupes (B670) ; public au repos et marcheurs arrêtés (B641). La vue du concert est construite sans page,
 // avec le paquet, et les os sont lus dans ce qui est dessiné. Les gestes eux-mêmes, leur bascule de 14 m, l'interruption et la tête des
 // auditeurs sont dans t262.test.ts ; la surface des corps dans t340-surface.test.ts. T350_MESURE=1 affiche les chiffres.
+import { cachee } from '../src/personnages/caches';
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { makeCrowd, specX, specY, stepCrowd } from '@shared/concert';
@@ -34,7 +35,8 @@ function corps(i: number): Corps {
     return { complet: false, p: OS.map(o => { const q = r * L + o * 12, J = FOULE[s].joints[o]; M.set(os[q], os[q + 1], os[q + 2], os[q + 3], os[q + 4], os[q + 5], os[q + 6], os[q + 7], os[q + 8], os[q + 9], os[q + 10], os[q + 11], 0, 0, 0, 1); return new THREE.Vector3(J[0], J[1], J[2]).applyMatrix4(M).applyMatrix4(I); }) }; }
   throw new Error('personne ' + i + ' pas dessinée');
 }
-const cadrer = (i: number, d: number) => { const x = specX(c, i), y = specY(c, i), cap = c.h[i] + 0.5; cam.position.set(x + d * Math.cos(cap), 2.9, -(y + d * Math.sin(cap))); cam.lookAt(x, 1.2, -y); cam.updateMatrixWorld(); vue.update(t, cam, c.n0, t); };
+// T391 : la caméra passe de l'autre côté quand la toile de fond cacherait la personne (elle ne serait pas dessinée)
+const cadrer = (i: number, d: number) => { const x = specX(c, i), y = specY(c, i), c0 = c.h[i] + 0.5, cap = cachee(x + d * Math.cos(c0), y + d * Math.sin(c0), 2.9, x, y, 0) ? c0 + Math.PI : c0; cam.position.set(x + d * Math.cos(cap), 2.9, -(y + d * Math.sin(cap))); cam.lookAt(x, 1.2, -y); cam.updateMatrixWorld(); vue.update(t, cam, c.n0, t); };
 const image = (i: number, d: number, dt = 1 / 60) => { stepAmbient(c, dt, []); stepCrowd(c, [], dt); stepHumeur(c, [], [], dt); t += dt; cadrer(i, d); return corps(i); };
 /** Déplacement (m) d'une image à l'autre, relatif au bassin. */
 const pas = (a: Corps, z: Corps, l: number[]) => Math.max(...l.map(o => a.p[o].clone().sub(a.p[0]).distanceTo(z.p[o].clone().sub(z.p[0]))));

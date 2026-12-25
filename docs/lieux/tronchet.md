@@ -40,3 +40,7 @@ Paquet `tronchet` v3. Outils communs : `commun/maisons.py` (neuf), `brouillon.py
 ## T389, la porte du boulevard (25 déc.)
 
 Paquet v4. La rue s'arrête à y 960 ; au-delà, `loin-haussmann-*` et `porte-haussmann` (`haussmann.md`, T389). `fond_angle.py` est parti. Rue des Mathurins : l'angle de deux fronts se ferme jusqu'à 1 m d'écart et 60° d'ouverture, plus de ciel entre eux. Arbres triés par y : l'ordre de la réponse de la Ville changeait le paquet d'un jour à l'autre. 39 appels sur 40 : **plus de place pour un matériau de plus**.
+
+## T402 (25 déc.)
+
+Paquet v5 : la vue lointaine du boulevard suit ses pignons corrigés. Rien d'autre ne change.

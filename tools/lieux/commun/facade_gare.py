@@ -1,0 +1,234 @@
+"""Façades monumentales d'un lieu à gare (T388) : pierre appareillée de l'atlas, baies renfoncées à verrière, archivoltes, pilastres, corniches,
+balustrades, pavillons à comble d'ardoise et à horloge ; front néoclassique ; bouche d'un passage couvert. Les pièces peintes prennent la
+place des tons 3 et 4 de maisons.py (même mémoire) : les `fronts` d'un tel lieu n'emploient que les tons 0 à 2."""
+import math
+
+import numpy as np
+
+import facades as FC
+import gare as GA
+import maisons as MA
+import zones_royale_facades as A
+from repere import Repere
+from zones_outils import VERS_SOLEIL, lin
+
+CLAIR, PIERRE, OMBRE = (232, 224, 206), (221, 214, 199), (120, 112, 98)
+Z0, H = MA.Z_TON + 3 * MA.H_TON, 3.0
+PORTE, VERRIERE, BAIE, CANNELE, BALUSTRE, DENTS = (0, 3.0), (3.0, 6.0), (6.0, 7.8), (8.0, 8.8), (9.0, 15.0), (9.0, 15.0)   # u des pièces, de Z0 à Z0 + 3
+DORE = (232, 190, 120)
+FACE = (3.5, 2.9, 2.2)                          # le relief est à facettes : sa normale vraie tourne le dos au soleil, son gain rejoint la pierre du mur
+
+
+class Monuments(MA.Maisons):
+    def pieces(self, T):
+        """Verrières et portes en plein cintre, dessinées dans leur boîte : le haut de l'arc touche le haut de la pièce."""
+        for (a, b), genre in ((PORTE, 0), (VERRIERE, 1), (BAIE, 2)):
+            l = b - a; m = (a + b) / 2; T.R(a, Z0, b, Z0 + H, (58, 70, 66), T.MAT); n = 4 if genre < 2 else 2; zi = Z0 + (1.75 if genre == 0 else 1.62 if genre == 1 else 1.5)
+            for k in range(n):                                                    # vantaux, vitres claires d'une salle éclairée en bas
+                xa, xb = a + 0.09 + k * (l - 0.1) / n, a + (k + 1) * (l - 0.1) / n
+                if genre == 0:
+                    T.R(xa, Z0 + 0.3, xb, zi - 0.1, (74, 60, 44), A.VITRINE)
+                    for j, (c, e) in enumerate((((104, 84, 58), 0.4), ((150, 120, 78), 0.62), ((196, 160, 104), 0.84))): T.R(xa, Z0 + 0.3 + (zi - Z0 - 0.4) * e, xb, zi - 0.1, c, A.VITRINE)
+                    T.R(xa + 0.12, Z0 + 0.3, xa + 0.3, Z0 + 0.9, (48, 42, 38), A.VITRINE); T.R(xa + 0.34, zi - 0.32, xa + 0.5, zi - 0.22, (250, 232, 190), A.VITRINE); T.trait(xa, Z0 + 0.5, xb, zi - 0.2, (170, 168, 158), 1); T.R(xa, Z0 + 0.92, xb, Z0 + 0.96, (58, 70, 66), T.MAT)
+                    T.R(xb - 0.09, Z0 + 0.7, xb - 0.05, Z0 + 1.1, (206, 178, 116), T.MAT)
+                else:
+                    for j in range(3): z = Z0 + 0.08 + j * (zi - Z0 - 0.1) / 3; A._vitre(T, xa, z, xb, z + (zi - Z0 - 0.1) / 3 - 0.05, [(96, 112, 122), (120, 134, 140), (84, 98, 108)][(k + j) % 3])
+            for k in range(3 * n):                                                # l'imposte en éventail
+                f = lambda t, r: (m + r * l / 2 * math.cos(t), zi + r * (Z0 + H - zi) * math.sin(t)); t0, t1 = math.pi * (k + 0.1) / (3 * n), math.pi * (k + 0.9) / (3 * n)
+                for r0, r1 in ((0.1, 0.5), (0.55, 0.93)): T.poly([f(t0, r0), f(t1, r0), f(t1, r1), f(t0, r1)], [(150, 158, 156), (112, 126, 132), (176, 166, 140)][(k * 5 + genre) % 3] if genre else [(150, 128, 92), (176, 146, 98), (128, 122, 108)][(k * 5) % 3], A.VITRINE if genre == 0 else None)
+            T.ombre(a, Z0 + H - 0.45, b, Z0 + H, 0.75, 0.45); T.ombre(a, Z0, a + 0.22, Z0 + H, 0.62)
+        a, b = CANNELE; T.appareil(a, Z0, b, Z0 + H, CLAIR, 1.0, (2.0, 2.1), 0.01, 0.95)
+        for k in range(5): x = a + 0.09 + k * 0.14; T.ombre(x, Z0 + 0.2, x + 0.05, Z0 + 2.75, 0.68); T.R(x + 0.05, Z0 + 0.2, x + 0.07, Z0 + 2.75, (242, 236, 220), T.PIERRE)
+        a, b = BALUSTRE; T.R(a, Z0, b, Z0 + 1.0, (92, 90, 84), T.PIERRE); T.R(a, Z0, b, Z0 + 0.16, CLAIR, T.PIERRE); T.R(a, Z0 + 0.8, b, Z0 + 1.0, CLAIR, T.PIERRE); T.ombre(a, Z0 + 0.7, b, Z0 + 0.8, 0.7)
+        for k in range(20): x = a + 0.15 + k * 0.3; T.poly([(x - 0.05, Z0 + 0.16), (x - 0.1, Z0 + 0.36), (x - 0.035, Z0 + 0.66), (x - 0.08, Z0 + 0.8), (x + 0.08, Z0 + 0.8), (x + 0.035, Z0 + 0.66), (x + 0.1, Z0 + 0.36), (x + 0.05, Z0 + 0.16)], CLAIR, T.PIERRE)
+        T.R(a, Z0 + 1.2, b, Z0 + 2.0, PIERRE, T.PIERRE)
+        for k in range(20): x = a + k * 0.3; T.R(x, Z0 + 1.55, x + 0.17, Z0 + 1.85, CLAIR, T.PIERRE); T.ombre(x + 0.17, Z0 + 1.5, x + 0.3, Z0 + 1.85, 0.6)
+        T.ombre(a, Z0 + 1.2, b, Z0 + 1.45, 0.96, 0.8); T.ombre(a, Z0 + 1.85, b, Z0 + 2.0, 0.6)
+
+
+class Rasant(Repere):
+    """Repère dont les façades (vers -y) sont tournées de 40° vers le soleil : la gare regarde au sud-sud-est, le soleil du jeu la prend de
+    biais par derrière. Elle serait tout entière dans l'ombre ; il l'éclaire ici en rasant, les joues tournées au soleil plus que les faces."""
+    ANGLE = math.radians(-40)
+
+    def nor(self, x, y): c, s = math.cos(self.ANGLE), math.sin(self.ANGLE); return self.v(x * c - y * s, x * s + y * c)
+
+    def plan(self, pts, c, vers=None, k=1.0):
+        a, b, d = pts[:3]; u, v = [b[i] - a[i] for i in range(3)], [d[i] - a[i] for i in range(3)]; n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; l = math.sqrt(sum(q * q for q in n)) or 1.0; n = [q / l for q in n]
+        if vers is not None and sum(p * q for p, q in zip(n, vers)) < 0: n = [-q for q in n]
+        x, y = self.nor(n[0], n[1]) if n[1] < -0.3 else self.v(n[0], n[1]); e = [(*self.p(q[0], q[1]), q[2]) for q in pts]
+        g = FACE if n[1] < -0.3 else (1, 1, 1) if x * VERS_SOLEIL[0] + y * VERS_SOLEIL[1] + n[2] * VERS_SOLEIL[2] > 0.02 else FC.RENVOI
+        self.cible.face(e, (*self.v(n[0], n[1]), n[2]), color=[[q * k * w for q, w in zip(lin(c), g)]] * len(e))
+
+
+class Dessin:
+    """Une façade vers -y dans un repère `R` : pans de pierre, baies, ordres. `d` : profondeur, négative en avant."""
+    def __init__(self, FA, R, ton=1):
+        self.FA, self.R, self.rasant = FA, R, isinstance(R, Rasant); FA.fronts += 1; v = MA.Z_TON + ton * MA.H_TON; self.mur, self.sombre, self.refend = (v + 0.02, v + MA.H_CLAIR), (v + 1.27, v + 1.48), (MA.Z_REFEND, MA.Z_REFEND + MA.H_REFEND * 0.98)
+        self.n = (*(R.nor(0, -1) if self.rasant else R.v(0, -1)), 0); self.soleil = self.rasant or self.n[0] * VERS_SOLEIL[0] + self.n[1] * VERS_SOLEIL[1] > 0.02
+
+    def face(self, pts, uv, d=0.0, ombre=None):
+        FA, R = self.FA, self.R; w = [(*R.p(s, d), z) for s, z in pts]; m = FA.soleil if self.soleil else FA.dos
+        if self.soleil and not self.rasant:
+            c = [sum(q[i] for q in w) / len(w) + self.n[i] * (0.06 + max(d, 0)) for i in range(3)]; m = FA.ombre if (bool(FA.O.a_l_ombre(*c)) if ombre is None else ombre) else m
+        m.face(w, self.n, uv=[(u / MA.AL, v / MA.AH) for u, v in uv])
+
+    def piece(self, x0, x1, z0, z1, q, d=0.0, v=(0.0, 3.0), ombre=None): self.face([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], [(q[0] + 0.03, Z0 + v[0] + 0.03), (q[1] - 0.03, Z0 + v[0] + 0.03), (q[1] - 0.03, Z0 + v[1] - 0.03), (q[0] + 0.03, Z0 + v[1] - 0.03)], d, ombre)
+
+    def suite(self, x0, x1, z0, z1, q, d, v):
+        """Une pièce répétée le long du mur (balustres, denticules), à l'échelle."""
+        n = max(1, round((x1 - x0) / (q[1] - q[0]))); [self.piece(x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n, z0, z1, q, d, v) for i in range(n)]
+
+    def pan(self, x0, x1, z0, z1, v=None, d=0.0, rang=2.4):
+        if x1 - x0 < 0.02 or z1 - z0 < 0.02: return
+        v = v or self.mur; n = max(1, round((z1 - z0) / rang)); R, O = self.R, self.FA.O
+        for i in range(n):
+            a, b = z0 + (z1 - z0) * i / n, z0 + (z1 - z0) * (i + 1) / n; q = [(x0, v[0]), (x1, v[0]), (x1, v[1]), (x0, v[1])]; p = [(x0, a), (x1, a), (x1, b), (x0, b)]
+            if not self.soleil or self.rasant: self.face(p, q, d); continue
+            S, Z = np.meshgrid(np.linspace(x0 + 0.05, x1 - 0.05, 4), np.linspace(a + 0.05, b - 0.05, 4)); X, Y = R.p(S, d + 0.0 * S); o = O.a_l_ombre(X + self.n[0] * 0.06, Y + self.n[1] * 0.06, Z)
+            if o.all() or not o.any(): self.face(p, q, d, bool(o.all()))
+            else: self.FA.M.soleil, self.FA.M.ombre = self.FA.soleil, self.FA.ombre; self.FA.M.mur(*R.p(x0, d), *R.p(x1, d), self.n[0], self.n[1], b, u0=x0, z0=a, v0=v[0] / MA.AH, v1=v[1] / MA.AH)
+
+    def baie(self, m, l, seuil, haut, q, creux=0.45, rond=True, d=0.0, z0=0.0, z1=0.0, mur=None, cadre=0.24, n=6, v=(0.0, 3.0), cle=True):
+        """Baie de `l` m centrée en `m`, de `seuil` à `haut` ; le mur de `z0` à `z1` au-dessus et au-dessous sur sa largeur."""
+        R = self.R; r = l / 2; a, b = m - r, m + r; zs = haut - r if rond else haut; self.pan(a, b, z0, seuil, mur, d); C = [(m - r * math.cos(math.pi * k / n), zs + r * math.sin(math.pi * k / n)) for k in range(n + 1)] if rond else [(a, haut), (b, haut)]; w = mur or self.mur
+        if rond:
+            for (s, y), (t, z) in zip(C, C[1:]): V = lambda q_: w[0] + (w[1] - w[0]) * (q_ - zs) / (z1 - zs); self.face([(s, y), (t, z), (t, z1), (s, z1)], [(s, V(y)), (t, V(z)), (t, w[1]), (s, w[1])], d)
+        else: self.pan(a, b, haut, z1, mur, d)
+        Q = [(a, seuil)] + C + [(b, seuil)] if rond else [(a, seuil), (a, haut), (b, haut), (b, seuil)]
+        if q: self.face(Q, [(q[0] + 0.03 + (q[1] - q[0] - 0.06) * (s - a) / l, Z0 + v[0] + 0.03 + (v[1] - v[0] - 0.06) * (z - seuil) / (haut - seuil)) for s, z in Q], d + creux)
+        for (s, y), (t, z) in zip(Q, Q[1:]):
+            R.plan([(s, d, y), (t, d, z), (t, d + creux, z), (s, d + creux, y)], PIERRE, (m - (s + t) / 2, 0, (seuil + haut) / 2 - (y + z) / 2), 0.9)
+            if cadre: g = lambda x, h: (m + (x - m) * (1 + cadre / r), h if h <= zs + 1e-6 and rond else zs + (h - zs) * (1 + cadre / r) if rond else h + (cadre if h > seuil else 0)); (s2, y2), (t2, z2) = g(s, y), g(t, z); R.plan([(s, d - 0.08, y), (t, d - 0.08, z), (t2, d - 0.08, z2), (s2, d - 0.08, y2)], CLAIR, (0, -1, 0))
+        if seuil > z0 + 0.05: R.bloc(a - 0.2, d - 0.18, b + 0.2, d + creux, seuil - 0.16, seuil, CLAIR, 'hs')
+        if rond and cle: R.bloc(m - 0.2, d - 0.2, m + 0.2, d, haut - 0.05, haut + 0.55, CLAIR, 'soe')
+
+    def trame(self, x0, x1, nb, z0, z1, d=0.0, mur=None, **b):
+        """`nb` travées égales, une baie au milieu de chacune."""
+        p = (x1 - x0) / nb; x = x0
+        for i in range(nb): m = x0 + (i + 0.5) * p; self.pan(x, m - b['l'] / 2, z0, z1, mur, d); self.baie(m, d=d, z0=z0, z1=z1, mur=mur, **b); x = m + b['l'] / 2
+        self.pan(x, x1, z0, z1, mur, d)
+
+    def corniche(self, x0, x1, z, h, e, d=0.0, dents=False):
+        """Bandeau saillant, son ombre peinte dessous, ses denticules."""
+        self.R.bloc(x0 - e * 0.5, d - e, x1 + e * 0.5, d + 0.05, z, z + h, CLAIR, 'hbsoe'); self.pan(x0, x1, z - 0.35, z, self.sombre, d - 0.03)
+        if dents: self.suite(x0, x1, z - 0.8, z, DENTS, d - 0.12, (1.2, 2.0))
+
+    def pilastre(self, x, l, z0, z1, d=0.0, e=0.24):
+        self.piece(x - l / 2, x + l / 2, z0 + 0.35, z1 - 0.5, CANNELE, d - e); [self.R.plan([(s, d - e, z0), (s, d, z0), (s, d, z1), (s, d - e, z1)], PIERRE, (sg, 0, 0)) for s, sg in ((x - l / 2, -1), (x + l / 2, 1))]
+        for a, b in ((z0, z0 + 0.35), (z1 - 0.5, z1)): self.R.bloc(x - l / 2 - 0.09, d - e - 0.09, x + l / 2 + 0.09, d, a, b, CLAIR, 'hbsoe')
+
+    def balustrade(self, x0, x1, z, nb, d):
+        self.suite(x0, x1, z, z + 1.0, BALUSTRE, d, (0.0, 1.0)); self.R.plan([(x0, d, z + 1.0), (x1, d, z + 1.0), (x1, d + 0.35, z + 1.0), (x0, d + 0.35, z + 1.0)], CLAIR, (0, 0, 1))
+        for i in range(nb + 1): x = x0 + (x1 - x0) * i / nb; self.R.bloc(x - 0.32, d - 0.08, x + 0.32, d + 0.4, z, z + 1.12, CLAIR, 'hsoe')
+
+    def medaillon(self, x, z, r, d):
+        """Médaillon rond : anneau saillant, fond creusé, un bouton de pierre ; aucune figure."""
+        for q, e, c in ((r, 0.1, CLAIR), (r * 0.76, 0.12, OMBRE), (r * 0.68, 0.14, PIERRE), (r * 0.3, 0.2, CLAIR)): self.R.plan([(x + q * math.cos(math.pi * k / 6), d - e, z + q * math.sin(math.pi * k / 6)) for k in range(12)], c, (0, -1, 0))
+
+    def ardoise(self, a, b, z, a2, b2, d2, h, d=0.0):
+        """Pan de comble de (a, b) à (a2, b2), reculé de `d2`, haut de `h`."""
+        zu, l = A.Z_ZINC, b - a; self.FA.soleil.face([(*self.R.p(a, d), z), (*self.R.p(b, d), z), (*self.R.p(b2, d2), z + h), (*self.R.p(a2, d2), z + h)], (self.n[0] * 0.8, self.n[1] * 0.8, 0.6), uv=[(0, zu / MA.AH), (l / MA.AL, zu / MA.AH), ((l - 2) / MA.AL, (zu + A.H_ZINC) / MA.AH), (2 / MA.AL, (zu + A.H_ZINC) / MA.AH)])
+
+
+def croisee(k, garde=False): return (k * MA.L_CROISEE, (k + 1) * MA.L_CROISEE), ((MA.Z_GARDE if garde else MA.Z_CROISEE) - Z0, (MA.Z_GARDE if garde else MA.Z_CROISEE) + 2.0 - Z0)
+
+
+def pavillon(D, x0, x1, H_, nb=9, prof=16.0):
+    """Pavillon : arcades à refends, étage noble à frontons, attique, comble brisé à lucarnes, corps de l'horloge."""
+    R = D.R; p, m = (x1 - x0) / nb, (x0 + x1) / 2; X = [x0 + i * p for i in range(nb + 1)]
+    D.trame(x0, x1, nb, 0, 6.5, mur=D.refend, l=3.1, seuil=0.0, haut=5.5, q=PORTE, creux=0.5); D.corniche(x0, x1, 6.5, 0.5, 0.4)
+    for (za, zb, s, h, l, front) in ((7.0, 13.2, 8.1, 12.0, 1.9, True), (13.2, 18.4, 14.2, 17.4, 1.7, False), (18.4, H_ - 1.0, 19.3, 21.8, 1.6, False)):
+        for i in range(nb):
+            c = X[i] + p / 2; q, v = croisee((i * 5 + int(za)) % 16, za > 13); D.pan(X[i], c - l / 2, za, zb); D.pan(c + l / 2, X[i + 1], za, zb); D.baie(c, l, s, h, q, 0.42, False, z0=za, z1=zb, v=v, cadre=0.22 if za < 18 else 0)
+            if front:
+                R.bloc(c - l / 2 - 0.45, -0.32, c + l / 2 + 0.45, 0, h + 0.3, h + 0.5, CLAIR, 'hbsoe'); D.piece(c - l / 2 - 0.3, c + l / 2 + 0.3, za + 0.05, za + 1.05, (BALUSTRE[0], BALUSTRE[0] + 2.4), -0.3, (0.0, 1.0)); R.plan([(c - l / 2 - 0.3, -0.3, za + 1.05), (c + l / 2 + 0.3, -0.3, za + 1.05), (c + l / 2 + 0.3, 0, za + 1.05), (c - l / 2 - 0.3, 0, za + 1.05)], CLAIR, (0, 0, 1))
+                if i % 2 == 0: R.plan([(c - l / 2 - 0.45, -0.3, h + 0.5), (c + l / 2 + 0.45, -0.3, h + 0.5), (c, -0.3, h + 1.05)], CLAIR, (0, -1, 0))
+    for i in range(nb + 1): D.pilastre(min(max(X[i], x0 + 0.5), x1 - 0.5), 0.9, 7.0, H_ - 1.0)
+    R.bloc(x0, -0.3, x1, 0, 13.05, 13.3, CLAIR, 'hbs'); D.corniche(x0, x1, H_ - 0.8, 0.8, 0.95, dents=True); D.balustrade(x0, m - 5.0, H_, nb // 2, -0.5); D.balustrade(m + 5.0, x1, H_, nb // 2, -0.5)
+    h = 6.6; D.ardoise(x0, x1, H_, x0 + 2.6, x1 - 2.6, 2.6, h, 0.2)
+    for x, x2, sg in ((x0, x0 + 2.6, -1), (x1, x1 - 2.6, 1)): R.plan([(x, 0.2, H_), (x, prof, H_), (x2, prof - 2.6, H_ + h), (x2, 2.6, H_ + h)], GA.ARDOISE, (sg, 0, 0.4))
+    R.plan([(x0 + 2.6, 2.6, H_ + h), (x1 - 2.6, 2.6, H_ + h), (x1 - 2.6, prof - 2.6, H_ + h), (x0 + 2.6, prof - 2.6, H_ + h)], GA.ZINC, (0, 0, 1)); R.bloc(x0 + 2.4, 2.3, x1 - 2.4, 2.7, H_ + h, H_ + h + 0.4, GA.ZINC, 'hsoe')
+    for i in range(nb):
+        if i == nb // 2: continue
+        x = X[i] + p / 2; q, v = croisee(i * 3 % 16); R.bloc(x - 1.0, 0.35, x + 1.0, 2.4, H_, H_ + 3.4, CLAIR, 'soe'); D.piece(x - 0.6, x + 0.6, H_ + 0.9, H_ + 2.9, q, 0.3, v); R.bloc(x - 1.2, 0.15, x + 1.2, 1.9, H_ + 3.4, H_ + 3.6, CLAIR, 'hbsoe')
+        R.plan([(x - 1.2, 0.2, H_ + 3.6), (x + 1.2, 0.2, H_ + 3.6), (x, 0.2, H_ + 4.3)], CLAIR, (0, -1, 0)); [R.plan([(x + s * 1.2, 0.2, H_ + 3.6), (x, 0.2, H_ + 4.3), (x, 2.0, H_ + 4.3), (x + s * 1.2, 1.9, H_ + 3.6)], GA.ZINC, (s * 0.6, 0, 1)) for s in (-1, 1)]
+    R.bloc(m - 4.6, -0.7, m + 4.6, 3.4, H_, H_ + 5.8, PIERRE, 'oe'); D.pan(m - 4.6, m + 4.6, H_, H_ + 5.8, None, -0.7); D.corniche(m - 4.6, m + 4.6, H_ + 5.8, 0.45, 0.45, -0.7)
+    for s in (-1, 1): D.pilastre(m + s * 3.9, 0.9, H_, H_ + 5.8, -0.7, 0.3)
+    R.plan([(m - 5.0, -1.0, H_ + 6.25), (m + 5.0, -1.0, H_ + 6.25), (m, -1.0, H_ + 8.8)], PIERRE, (0, -1, 0))
+    for s in (-1, 1): R.plan([(m + s * 5.2, -1.3, H_ + 6.25), (m, -1.3, H_ + 9.0), (m, 3.4, H_ + 9.0), (m + s * 5.2, 3.4, H_ + 6.25)], GA.ZINC, (s * 0.55, 0, 1)); R.plan([(m + s * 5.3, -1.3, H_ + 6.2), (m, -1.3, H_ + 8.95), (m, -1.3, H_ + 8.6), (m + s * 4.6, -1.3, H_ + 6.2)], CLAIR, (0, -1, 0))
+    D.medaillon(m, H_ + 7.2, 0.6, -1.0); GA.cadran(R, m, H_ + 2.9, 2.1, -0.75)
+
+
+def gare(FA, R, v):
+    """La façade : `pavillons` [[x0, x1], [x0, x1]] d'est en ouest, `centre` [x0, x1, avancée], hauteurs `haut` et `haut_centre`, `baies` du
+    centre ; entre eux un corps de liaison en retrait. Rend les pieds de murs, dans ce repère."""
+    D = Dessin(FA, R); H_, h = v['haut'], v['haut_centre']; c0, c1, av = v['centre']; est, ouest = v['pavillons']; nb = v['baies']; p = (c1 - c0) / nb; pieds = [(c0, -av, c1, -av)]
+    for a, b in (est, ouest): pavillon(D, a, b, H_); pieds.append((a, 0, b, 0))
+    d = -av; D.trame(c0, c1, nb, 0, 6.3, d, D.refend, l=3.5, seuil=0.0, haut=5.55, q=PORTE, creux=0.5); D.corniche(c0, c1, 6.3, 0.6, 0.5, d)
+    D.trame(c0, c1, nb, 6.9, 12.4, d, l=3.0, seuil=7.9, haut=11.5, q=VERRIERE, creux=0.5); D.corniche(c0, c1, 12.4, 0.4, 0.35, d); D.trame(c0, c1, nb, 12.8, h - 0.7, d, l=1.9, seuil=13.15, haut=14.95, q=BAIE, creux=0.45, n=4, cle=False, cadre=0)
+    for i in range(nb + 1):
+        x = min(max(c0 + i * p, c0 + 0.45), c1 - 0.45); D.pilastre(x, 0.85, 6.9, 12.4, d)
+        if i % 2 == 0: D.medaillon(x, 14.0, 0.62, d)
+    for i in range(nb): D.piece(c0 + i * p + 0.85, c0 + (i + 1) * p - 0.85, 6.9, 7.85, (BALUSTRE[0], BALUSTRE[0] + 3.3), d - 0.12, (0.0, 1.0))
+    D.corniche(c0, c1, h - 0.7, 0.7, 0.8, d, True); D.balustrade(c0, c1, h, nb, d - 0.4)
+    R.plan([(c0, -av, h), (c1, -av, h), (c1, 7, h), (c0, 7, h)], GA.ZINC, (0, 0, 1)); R.plan([(c0, 7, h), (c1, 7, h), (c1, 24, h + 6.5), (c0, 24, h + 6.5)], GA.VERRE_CLAIR, (0, -0.4, 1))
+    for i in range(nb + 1): x = c0 + i * p; R.plan([(x - 0.12, 7, h + 0.1), (x + 0.12, 7, h + 0.1), (x + 0.12, 24, h + 6.6), (x - 0.12, 24, h + 6.6)], GA.METAL, (0, -0.4, 1))
+    for a, b in ((c1, est[0]), (ouest[1], c0)):
+        e = v['retrait']; D.trame(a, b, 3, 0, 6.5, e, D.refend, l=3.5, seuil=0.0, haut=5.5, q=PORTE, creux=0.5); D.corniche(a, b, 6.5, 0.5, 0.35, e); D.trame(a, b, 3, 7.0, 13.0, e, l=2.2, seuil=8.1, haut=12.0, q=VERRIERE); D.trame(a, b, 3, 13.0, h + 1.2, e, l=1.8, seuil=13.6, haut=h, q=BAIE, cle=False, cadre=0.16)
+        D.corniche(a, b, h + 1.2, 0.7, 0.7, e, True); D.balustrade(a, b, h + 1.9, 3, e - 0.3); pieds.append((a, e, b, e)); R.plan([(a, e, h + 2), (b, e, h + 2), (b, 20, h + 4), (a, 20, h + 4)], GA.ZINC, (0, -0.1, 1))
+    for x, y0, y1, k, sg in ((c0, -av, 7, h, -1), (c1, -av, 7, h, 1), (est[0], 0, 16, H_, -1), (ouest[1], 0, 16, H_, 1)): R.plan([(x, y0, 0), (x, y1, 0), (x, y1, k), (x, y0, k)], PIERRE, (sg, 0, 0))
+    for a, b in (((est[1], 0), v['flancs'][0]), (v['flancs'][1], (ouest[0], 0))):          # les longs côtés, sur les rues qui montent
+        S = Repere(FA.P, *R.p(*a), R.rot + math.atan2(b[1] - a[1], b[0] - a[0])); F = Dessin(FA, S); L = math.dist(a, b); k = max(1, round(L / 6.0)); q, w = croisee(4)
+        F.trame(0, L, k, 0, 6.5, mur=F.refend, l=2.6, seuil=0.9, haut=5.2, q=VERRIERE); F.corniche(0, L, 6.5, 0.5, 0.3)
+        for za, zb, s, t in ((7.0, 13.2, 8.1, 12.0), (13.2, H_ - 0.8, 14.2, 17.4)): F.trame(0, L, k, za, zb, l=1.8, seuil=s, haut=t, q=q, v=w, rond=False, cadre=0)
+        F.corniche(0, L, H_ - 0.8, 0.8, 0.8); pieds.append((*a, *b))
+    return pieds
+
+
+def hotel(FA, R, L, H_, k0, prof):
+    """Un côté de l'hôtel en îlot : arcades vitrées, entresol, étages à croisées, deux balcons filants, comble d'ardoise à lucarnes."""
+    D = Dessin(FA, R, 0); nb = max(3, round(L / 4.6)); p = L / nb; r = 6.0; e = (H_ - 0.8 - r) / 4
+    D.trame(0, L, nb, 0, 5.5, l=3.0, seuil=0.0, haut=4.9, q=PORTE, creux=0.45, cadre=0.2, n=5); D.corniche(0, L, 5.5, 0.5, 0.35)
+    for k in range(4):
+        z = r + k * e; q, v = croisee((k * 7 + k0) % 16, k == 1)
+        D.trame(0, L, nb, z, z + e, l=1.7 - 0.1 * k, seuil=z + (0.15 if k in (0, 3) else 0.55), haut=z + e - 0.75, q=q, creux=0.38, rond=False, v=v, cadre=0.18 if k < 1 else 0)
+        if k in (0, 3):                                                          # balcon filant : dalle, consoles, garde-corps de fonte
+            R.bloc(0.1, -0.75, L - 0.1, 0, z - 0.14, z + 0.04, CLAIR, 'hbsoe'); D.face([(0.1, z), (L - 0.1, z), (L - 0.1, z + 1.0), (0.1, z + 1.0)], [(0, A.Z_FER + 0.02), (L, A.Z_FER + 0.02), (L, A.Z_FER + 0.97), (0, A.Z_FER + 0.97)], -0.7)
+    for x in (0.45, L - 0.45): D.pilastre(x, 0.9, r, H_ - 0.8)
+    D.corniche(0, L, H_ - 0.8, 0.8, 0.8, dents=True); D.ardoise(0, L, H_, 2.2, L - 2.2, 2.2, 4.0, 0.1); R.plan([(2.2, 2.2, H_ + 4), (L - 2.2, 2.2, H_ + 4), (L / 2, prof, H_ + 4.6)], GA.ZINC, (0, 0, 1))
+    for i in range(1, nb - 1):
+        x = (i + 0.5) * p; q, v = croisee((i * 3 + k0) % 16); R.bloc(x - 0.85, 0.3, x + 0.85, 1.9, H_, H_ + 2.7, CLAIR, 'soe'); D.piece(x - 0.55, x + 0.55, H_ + 0.5, H_ + 2.4, q, 0.25, v); R.plan([(x - 1.0, 0.15, H_ + 2.7), (x + 1.0, 0.15, H_ + 2.7), (x + 1.0, 1.8, H_ + 2.9), (x - 1.0, 1.8, H_ + 2.9)], GA.ZINC, (0, 0, 1))
+
+
+def front_bas(FA, R, L, H_, prof=12.0):
+    """Front néoclassique bas : rez-de-chaussée à refends et baies cintrées, étage noble à entablements, attique ; au milieu, une porte
+    entre deux paires de colonnes, sous un fronton."""
+    D = Dessin(FA, R); nb = max(3, round(L / 4.6)) | 1; p = L / nb; c = nb // 2; q, v = croisee(3)
+    for i in range(nb):
+        a, b = i * p, (i + 1) * p; m = (a + b) / 2; pr = i == c
+        for za, zb, s, t, l, rond, w, mur in ((0, 5.4, 0.0 if pr else 1.3, 4.7 if pr else 4.3, 2.7 if pr else 1.7, True, PORTE if pr else BAIE, D.refend), (5.9, 11.6, 6.9, 10.4, 1.6, False, None, None), (11.6, H_ - 0.7, 12.7, 14.9, 1.4, False, None, None)):
+            u = croisee((i * 7 + int(za)) % 16); D.pan(a, m - l / 2, za, zb, mur); D.pan(m + l / 2, b, za, zb, mur); D.baie(m, l, s, t, w or u[0], 0.4, rond, z0=za, z1=zb, mur=mur, v=(0.0, 3.0) if w else u[1], cadre=0.2, n=6)
+        R.bloc(m - 1.2, -0.28, m + 1.2, 0, 10.75, 10.95, CLAIR, 'hbsoe')
+    D.corniche(0, L, 5.4, 0.5, 0.3); R.bloc(0, -0.15, L, 0, 11.6, 11.85, CLAIR, 'hbs'); D.corniche(0, L, H_ - 0.7, 0.7, 0.75, dents=True); m = (c + 0.5) * p
+    for s in (-2.15, 2.15): R.prisme(m + s, -0.45, 0.36, 0.31, 0.5, 5.0, 9, CLAIR); R.bloc(m + s - 0.5, -0.9, m + s + 0.5, 0, 0, 0.5, PIERRE, 'hsoe'); R.bloc(m + s - 0.45, -0.85, m + s + 0.45, 0, 5.0, 5.4, CLAIR, 'bsoe')
+    [R.solide(m + s, -0.45, 0.5, 0.45, 'zone-pavillon', 5.4) for s in (-2.15, 2.15)]
+    R.bloc(m - 2.9, -1.0, m + 2.9, 0, 5.4, 5.95, CLAIR, 'hbsoe'); R.plan([(m - 2.9, -1.0, 5.95), (m + 2.9, -1.0, 5.95), (m, -1.0, 7.0)], CLAIR, (0, -1, 0)); [R.plan([(m + s * 2.9, -1.0, 5.95), (m, -1.0, 7.0), (m, 0, 7.0), (m + s * 2.9, 0, 5.95)], GA.ZINC, (s * 0.4, 0, 1)) for s in (-1, 1)]
+    D.ardoise(0, L, H_, 0, L, prof / 2, 3.0); [R.plan([(x, 0, 0), (x, prof, 0), (x, prof, H_), (x, prof / 2, H_ + 3.0), (x, 0, H_)], PIERRE, (s, 0, 0)) for x, s in ((0, -1), (L, 1))]
+
+
+def bouche_passage(FA, R, L, H_, prof=7.0):
+    """Entrée d'un passage couvert : une haute arche, la galerie derrière sous un berceau de verre à arcs de fer, ses boutiques éclairées."""
+    r, zn = 2.7, 4.6; m = L / 2; D = Dessin(FA, R); D.pan(0, m - r, 0, 8.4, D.refend); D.pan(m + r, L, 0, 8.4, D.refend); D.baie(m, 2 * r, 0.0, zn + r, None, 0.5, z1=8.4, mur=D.refend, cadre=0.4, n=12); D.corniche(0, L, 8.4, 0.5, 0.45)
+    for s in (-1, 1): D.pilastre(m + s * (r + 0.95), 0.8, 0.0, 8.0)
+    for za, s, t in ((8.9, 9.8, 12.4), (12.9, 13.6, 16.1), (16.6, 17.3, 19.7), (20.2, 20.9, H_ - 1.3)):
+        for i in range(3): c = (i + 0.5) * L / 3; q, v = croisee(i * 4 + 1, True); D.pan(i * L / 3, c - 0.65, za, min(za + 4.0, H_ - 0.7)); D.pan(c + 0.65, (i + 1) * L / 3, za, min(za + 4.0, H_ - 0.7)); D.baie(c, 1.3, s, t, q, 0.35, False, z0=za, z1=min(za + 4.0, H_ - 0.7), v=v, cadre=0.15)
+    D.corniche(0, L, H_ - 0.7, 0.7, 0.7); D.ardoise(0, L, H_, 0, L, 2.2, 3.2)
+    arc = lambda k, q=r - 0.1: (m - q * math.cos(math.pi * k / 8), zn + q * math.sin(math.pi * k / 8))
+    for k in range(8):                                                             # le berceau : verre clair, sept arcs de fer
+        (a, y), (b, z) = arc(k), arc(k + 1); R.plan([(a, 0.5, y), (b, 0.5, z), (b, prof, z), (a, prof, y)], (206, 214, 210) if 1 < k < 6 else (176, 166, 146), (m - (a + b) / 2, 0, -1), 1.3)
+        for i in range(5): (a2, y2), (b2, z2) = arc(k, r - 0.3), arc(k + 1, r - 0.3); q = 0.7 + i * 1.5; R.plan([(a, q, y), (b, q, z), (b2, q, z2), (a2, q, y2)], GA.FER, (0, -1, 0))
+    for s, x in ((1, m - r + 0.1), (-1, m + r - 0.1)):
+        for i in range(2): y = 0.8 + i * 3.1; R.plan([(x, y, 0.5), (x, y + 2.7, 0.5), (x, y + 2.7, 3.4), (x, y, 3.4)], DORE, (s, 0, 0), 0.8)
+        R.plan([(x - s * 0.02, 0.5, 0), (x - s * 0.02, prof, 0), (x - s * 0.02, prof, zn), (x - s * 0.02, 0.5, zn)], (92, 62, 44), (s, 0, 0))
+    D.piece(m - r, m + r, 0, zn + r, PORTE, prof - 0.1)

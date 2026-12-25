@@ -6163,10 +6163,31 @@ Détail, mesures et limites : `docs/lieux/haussmann.md` (T386). Champs de fiche 
 - `grand_magasin.py` (`Etal`, `Front`, `tour`, `passerelle`), `atlas_magasins.py`, `fermetures.py` ; `volumes.py` ne garde que l'emprise, le noyau, le monument nu et la rue au loin.
 - Relief des magasins et mobilier dans les mêmes trois blocs `vcFlat` : 28 appels au lieu de 31 ; le mobilier de ce lieu n'a plus de `portee`.
 - Un quadrilatère se teste à l'ombre à 1,6 m devant lui : les occulteurs, en bandes de 4 m, débordent du mur et l'ombraient lui-même.
+## T387 — Rue du Havre et gare Saint-Lazare, brouillon du lieu (25 Dec)
+
+- `croisee.py` : sous-classe de `Brouillon` choisie par `paquet.constructeur` (`zones.py`) ; seul autre changement partagé, la classe de feuille de sol (`FEUILLE`). `haussmann` rebâti sur le même relevé : identique à l'octet ; `tronchet` non rebâti (relevé absent, déjà non reproductible, T385).
+- `rangee` (`facades.py`, non touché) dresse un pignon de 12 m à chaque bout au-dessus de 12 m : autour d'un îlot, il passait devant le front voisin (grand pan nu). Façades raccourcies de 35 cm et chaîne d'angle.
+- `regles.mjs`, `catalogue` : un lieu hors du jeu se juge avec ses parents hors du jeu (sinon « parent absent »).
+- `havre.test.mjs`, 3 essais : horloge dans l'axe, tour de l'hôtel, aucun arbre.
 ## T384 — Rue Tronchet : maisons, sol sous couvert, tour (25 Dec)
 
 Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
 
+## T391 — Vues de foule sous 350 000 triangles (25 déc., builder-visual, branche `t391-foule-legere` depuis `origin/plan-t391` b8c34f0d, `origin/main` e8902863 fusionné)
+
+**Où passaient les triangles** (page de comptage de T390 refaite, places de détail remplies, nuit, (78, −64) cap 135°, 160 appels / 507 521) : décor 296 469 en 87 appels, dont 95 267 hors de l'image ; troisième niveau du paquet 63 562 et ses mèches 13 366 (14 appels) ; deuxième niveau 33 736 + 3 906 ; détaillés 14 704, et encore 14 704 dans la carte d'ombre ; niveau fin 13 779 + 2 082 ; ≈ 750 : 14 288 ; ≈ 300 : 13 005 ; ≈ 110 : 5 140 ; silhouettes 8 250 ; sacs et lunettes 4 052 ; taches 800. Sur les dix vues les plus lourdes de chaque monde, 60 000 à 146 000 triangles de décor étaient hors de l'image : c'était le premier poste, avant les gens.
+
+**Ce qui a changé** (règles dans `decor.md`, `personnages.md`, `lumiere.md` ; tableau dans `performance.md`) : `decor/fenetre.ts` (plage en vue des grands maillages, exemplaires en vue des maillages instanciés), `pieton-loin.ts` (promeneurs dans les corps de la foule de 28 à 32 m et au-delà, dans leur pose), troisième niveau du paquet = liste du niveau fin, dès 13,5 m, ombre portée avec la liste allégée, `caches.ts` (derrière la toile du concert).
+
+**Essayé et écarté.** Promeneurs en corps de foule dès 18,5 m : sur la bande de rapprochement un pantalon olive virait au bleu marine (matière de la foule au loin) ; à 28–32 m le compte de la grille est le même et l'écart se lit beaucoup moins, sans disparaître : de jour et à l'ombre, un haut sombre reste environ deux fois trop clair en linéaire (B744). Corps plus grossier pour les rangs couverts : à la caméra du jeu, plus haute que les têtes, ce sont justement les têtes et les cheveux qui restent visibles, donc ce que le niveau change ; non fait. Mèches dans l'appel du corps : il faudrait un rejet de pixels sur tout le corps (B745). Camion : on voit dessous ; mur du jardin et palais : personne derrière.
+
+**Preuves.** Marche autour de la scène, 91 images, même page avec et sans `caches.ts` : images identiques (un pixel, 4 niveaux sur 255), jusqu'à 36 827 triangles de moins. Vues avant / après, même graine, même instant (six de nuit, trois de jour, trois de Noël) : 396 à 9 304 pixels sur 792 396 diffèrent de plus de 2 niveaux, sur les contours de gens de 13,5 m et plus, les promeneurs au-delà de 28 m et le bord des ombres portées. Temps processeur du fil principal (`schedstat`, dessins vides, nuit) : une première mesure donnait 5 à 8 % de plus ; la cause principale était `elargir`, qui relisait toute la liste d'indices à chaque image pour un bloc réécrit ; elle saute maintenant les paquets étrangers au bloc. Après, sur la version fusionnée avec T392 et T393 (moyenne de quatre passages alternés contre `origin/main`) : 9,13 → 9,51, 8,64 → 8,41, 8,59 → 8,24 ms, soit 8,79 → 8,72 en moyenne. Page 3 752 154 (`origin/main`) → 3 760 474 octets.
+
+**Teinte des promeneurs lointains** (T393 fusionné ; mêmes personnes dans leurs deux corps à 34 m, rapport linéaire médian rouge / vert / bleu, 1 = pareil) : jour tête 1,24 / 1,35 / 1,62, haut 1,80 / 2,25 / 1,54, bas 0,76 / 1,02 / 1,32 ; nuit tête 1,25 / 1,22 / 1,08, haut 1,69 / 1,33 / 1,06, bas 0,99 / 0,78 / 0,94 ; Noël tête 1,14 / 1,10 / 1,05, haut 1,16 / 1,15 / 1,09, bas 0,85 / 0,87 / 0,87. Le contraste lointain du public (T262) rendait brun un visage clair à l'ombre à Noël ; il ne s'applique plus à eux la nuit ni à Noël (`uVifs`, quatre endroits de `materiaux.ts`).
+
+**Après la fusion de T160 (caméra plus proche et plus basse)**, la grille a été repassée sur les deux versions : ce sont ces chiffres qui sont dans `performance.md`. La répartition des dix pires vues, les images, la marche autour de la scène et le temps processeur datent d'avant T160.
+
+**Non lancé** : `ab`, `regression`, tout test de rendu ; iPhone.
 ## T160 — Caméra plus proche et plus basse, à pied et en voiture (25 déc., builder-visual, branche locale `t160-vue-2`)
 
 - **Valeurs** (`client/src/tuning.ts`) : à pied 4,7 / 2,35 m (6 / 2,9), voiture 7,2 / 2,95 m (8,6 / 3,7). `cadrePied` et `cadreAuto` sont la seule place où ces distances sont lues ; `rendu.ts` n'en a plus aucune. Gardés à l'identique : moto et scooter des neiges (`CAM_MOTO`), ballon tenu (`CAM_BALLON`), prise au sol, looping, arrivée du selfie.
@@ -6243,3 +6264,17 @@ Description, façon d'ouvrir la suite et limites : `docs/lieux/haussmann.md` (T3
 - Passages sur 30 min simulées avec les promeneurs (harnais de `comportements.test.ts`, graines 0 à 2, 600 s chacune, essai jetable) : avant T194 6,107 par minute ; T194 5,324 (−12,8 %) ; T420 5,323 (−12,8 %).
 - `test/t420-coin.test.mjs` : 9 de ses 10 cas échouent avec `traffic.ts` d'avant (le dixième tient les règles d'un serveur d'avant). `relais.test.mjs` couvre l'ancienne page en binaire et trame 2 (vu rouge sans `vieux`). Empreintes de `comportements` : graine 2 relevée, deux lancers identiques.
 - Regardé (rendu logiciel) : `planches/T420/coin-debout.jpg`. Non lancés : `regression`, `multi`, `ab`, `perf`.
+## T388 — Rue du Havre et gare Saint-Lazare : façades, sol, vie (25 Dec)
+
+Décisions, cotes et limites : `docs/lieux/havre.md` (T388). Mesuré sur les paquets, v1 puis v2 (`lieu.mjs havre --neuf`, `lieu.py`) :
+- 1 040 292 puis 1 240 328 octets ; 28,8 k puis 53,8 k triangles au pire (90 % du plafond) ; 20 puis 21 appels ; textures 16,6 Mio inchangées ; aucun programme nouveau (13 matériaux dérivés, 0 écart).
+- `facade_gare.py` remplace `pavillon`, `gare`, `front_bas`, `bouche_passage` de gare.py ; `maisons.py` gagne le crochet `pieces`, sans effet ailleurs.
+- `havre.test.mjs` : 4 essais ; le nouveau exige les portes du centre à 0,5 m derrière un mur texturé.
+
+## T402 — Rue du Havre et gare Saint-Lazare ouvertes depuis le boulevard (25 Dec)
+
+Description, mesures et limites : `docs/lieux/havre.md` (T402). Champs de fiche : `docs/lieux/fiche.md`, « Raccord à une porte en biais ».
+- **Fusion de `lieu-havre`** : sur un relevé du jour, `haussmann` v2, `tronchet` v4, `royale` v20 et `tuileries` v19 ressortent identiques à l'octet ; `gare.py` lisait des couleurs que T386 avait retirées de `volumes.py`.
+- **`voisin.py`** : `Porte` (repère d'une porte, couper un maillage au plan), `raccorder` (vue du voisin à travers une porte, dans les deux sens), `_feuille` (son sol et un morceau de sa feuille) ; `_voir` regarde vers l'axe de la porte quand elle est en biais. `volumes.rue_loin` et `silhouettes` sont partis.
+- **Fausse piste** : un premier pan au bout est reliait les deux fronts par la corde ; l'angle du relevé est arrondi et l'immeuble passait devant. Il en faut deux.
+- **`royale` v20 inchangé** après le crochet des pignons (`Facades.pignon`), actif dans les seuls lieux en biais.
