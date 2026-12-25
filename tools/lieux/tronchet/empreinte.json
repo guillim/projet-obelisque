@@ -26,7 +26,7 @@
    "sans_bout": "n",
    "rangees_jusqu": 1025,
    "sol": [
-    512,
+    640,
     1280
    ],
    "aire": [
@@ -557,8 +557,9 @@
      "l",
      1
     ]
-   ]
+   ],
+   "couvert": true
   }
  },
- "sha256": "d1fbc182c5d6f0f85fba98ae51dbcd0c8cd04816781cc29139f0cf1534405286"
+ "sha256": "e44dc50123440ca450027091f8f0d9cc42394bc166d90bfde87590cee81856c6"
 }

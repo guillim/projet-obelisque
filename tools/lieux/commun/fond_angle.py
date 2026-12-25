@@ -4,12 +4,12 @@ longueur ouest]], haut (pointe) }."""
 import math
 
 PIERRE, CLAIR, OMBRE = (206, 197, 178), (222, 214, 196), (158, 150, 134)
-VITRE, AUVENT, METAL, TOIT = (52, 62, 74), (42, 52, 72), (126, 146, 160), (100, 112, 126)
+VITRE, AUVENT, METAL, TOIT = (66, 70, 74), (52, 58, 68), (112, 132, 148), (100, 112, 126)
 
 
 def tour(F, x, y, haut):
     """Fût à deux rangs de baies, tambour à arcades, dôme, lanterne et flèche : `haut` à la pointe."""
-    k = haut / 45.0; n, r = 16, 4.6
+    k = haut / 45.0; n, r = 16, 4.7
     F.prisme(x, y, r + 0.2, r + 0.2, 0, 5.2 * k, n, OMBRE)
     F.prisme(x, y, r, r, 5.2 * k, 27 * k, n, PIERRE)
     for z, d in ((5.2, 0.55), (14.0, 0.25), (26.4, 0.8), (32.6, 0.7)):
@@ -17,17 +17,17 @@ def tour(F, x, y, haut):
     F.prisme(x, y, r - 0.3, r - 0.3, 27 * k, 33 * k, n, PIERRE)
     for i in range(n):
         a = 2 * math.pi * (i + 0.5) / n; t = (-math.sin(a), math.cos(a))
-        for z0, z1, w, rr in ((1.0, 4.4, 0.6, r + 0.22), (7.0, 12.6, 0.45, r), (16.0, 24.6, 0.45, r), (27.9, 31.4, 0.5, r - 0.3)):
+        for z0, z1, w, rr in ((1.0, 4.4, 0.6, r + 0.22), (7.0, 12.6, 0.45, r), (16.0, 24.6, 0.45, r), (27.6, 31.0, 0.66, r - 0.3)):
             d = rr * math.cos(math.pi / n) + 0.04; cx, cy = x + d * math.cos(a), y + d * math.sin(a)
             p = lambda s, z: (cx + t[0] * s, cy + t[1] * s, z * k)
             F.plan([p(-w, z0), p(w, z0), p(w, z1), p(-w, z1)], VITRE, (math.cos(a), math.sin(a), 0))
             F.plan([p(-w, z1), p(w, z1), p(0, z1 + w)], VITRE, (math.cos(a), math.sin(a), 0))
-    rayons = [(33.2, r - 0.1), (35.0, r - 0.35), (36.8, r - 1.1), (38.4, r - 2.2), (39.6, r - 3.3), (40.2, 1.0)]
+    rayons = [(33.2, r + 0.1), (34.8, r + 0.35), (36.6, r + 0.1), (38.2, r - 0.8), (39.5, r - 2.1), (40.3, 1.3)]    # T384 : dôme plein, un peu renflé
     for (za, ra), (zb, rb) in zip(rayons, rayons[1:]):
         F.prisme(x, y, ra, rb, za * k, zb * k, n, METAL)
-    F.prisme(x, y, 1.0, 1.0, 40.2 * k, 42.0 * k, 8, CLAIR, True)
-    F.prisme(x, y, 1.15, 0.0, 42.0 * k, 43.4 * k, 8, METAL)
-    F.prisme(x, y, 0.12, 0.0, 43.4 * k, haut, 4, TOIT)
+    F.prisme(x, y, 1.25, 1.25, 40.3 * k, 42.3 * k, 8, CLAIR, True)
+    F.prisme(x, y, 1.5, 0.0, 42.3 * k, 43.7 * k, 8, METAL)
+    F.prisme(x, y, 0.12, 0.0, 43.7 * k, haut, 4, TOIT)
 
 
 def aile(F, x, y, cap, longueur, sens):

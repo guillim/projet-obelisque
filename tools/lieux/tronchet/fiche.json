@@ -28,7 +28,7 @@
       "sans_bout": "n",
       "rangees_jusqu": 1025,
       "sol": [
-        512,
+        640,
         1280
       ],
       "aire": [
@@ -559,7 +559,8 @@
           "l",
           1
         ]
-      ]
+      ],
+      "couvert": true
     }
   },
   "catalogue": {

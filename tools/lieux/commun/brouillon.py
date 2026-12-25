@@ -319,6 +319,7 @@ class Brouillon:
                 tx, ty = (b[0] - a[0]) / l, (b[1] - a[1]) / l; s = (Fe.x - a[0]) * tx + (Fe.y - a[1]) * ty; t = -(Fe.x - a[0]) * ty + (Fe.y - a[1]) * tx
                 SR.roues(Fe, ch & (s >= 0) & (s < l) & (np.abs(t) < p.largeur(r) / 2), t, [(i - (n - 1) / 2) * p.largeur(r) / n for i in range(n)])
         SR.caniveaux(Fe, self.aretes)
+        if self.st.get('couvert'): self.user_sol(Fe, ch)
         for m in self.murs_sol: SR.pied(Fe, *m)
         herbe = L(p.herbe); raies = 1 + 0.05 * np.sign(np.sin((Fe.x * self.s['ny'] + Fe.y * self.s['nx']) * math.pi / 1.6)); q = gris(herbe, 1.0)
         Fe.rgb += (np.asarray(HERBE, float)[None, None, :] * raies[..., None] - Fe.rgb) * q[..., None]; Fe.masque[herbe] = (0, 0, 255, 0)
@@ -336,15 +337,36 @@ class Brouillon:
             for poly in [c, bout] + [[c[i - 1], c[i], bout[i], bout[i - 1]] for i in range(len(c))]: dr.polygon([Fe.px(x, y, 2) for x, y in poly], fill=255)
         plein = 0.6 if rue_ else 0.84; Fe.ombre = np.asarray(im.resize((Fe.W, Fe.H), Image.BOX), float) / 255 * plein
         if not rue_: Fe.ombre = gris(Fe.ombre, 1.6)
-        im = Image.new('L', (Fe.W, Fe.H), 0); dr = ImageDraw.Draw(im); k = {'platane': (5.5, 12.0, 3.4), 'masse': (4.5, 8.5, 3.1), 'seul': (3.5, 7.0, 2.6)}
+        im = Image.new('L', (Fe.W, Fe.H), 0); dr = ImageDraw.Draw(im); k = {'platane': (5.0, 13.0, 4.4) if self.st.get('couvert') else (5.5, 12.0, 3.4), 'masse': (4.5, 8.5, 3.1), 'seul': (3.5, 7.0, 2.6)}
         for x, y, g in self.troncs:
             za, zb, ray = k[g]; Fe.trainee(dr, Fe.px(x + OMBRE_X * za, y + OMBRE_Y * za), Fe.px(x + OMBRE_X * zb, y + OMBRE_Y * zb), ray)
         r3 = np.random.RandomState(31); nap = lambda m: np.asarray(Image.fromarray((r3.rand(max(2, int(Fe.LY / m)), max(2, int(Fe.LX / m))) * 255).astype(np.uint8)).resize((Fe.W, Fe.H), Image.BICUBIC), float) / 255
         taches = (0.86 if not rue_ else 0.62) - 0.6 * np.clip((0.62 * nap(1.5) + 0.38 * nap(5.0) - 0.53) * 8, 0, 1)
+        if self.st.get('couvert'):
+            # T384 : couvert presque continu : ombre dense et chaude, percée de taches de soleil de 0,6 à 2 m (un cinquième du sol)
+            t = 0.55 * nap(1.1) + 0.45 * nap(2.7); taches = 0.74 - 0.66 * np.clip((t - np.quantile(t, 0.77)) * 9, 0, 1)
         Fe.ombre = np.maximum(Fe.ombre, np.asarray(im.filter(ImageFilter.GaussianBlur(1.6)), float) / 255 * np.clip(taches, 0, 1)); Fe.ombres_mobilier(self.ombres)
+        if self.st.get('couvert'): Fe.rgb *= 1 + (gris(np.clip(Fe.ombre, 0, 1), 5) * np.where(ch, 0.6, 1.0))[..., None] * np.array([0.13, 0.03, -0.12])
         if not rue_: Fe.rgb *= 1 + (gris(np.clip(Fe.ombre, 0, 1), 7) * ~ch)[..., None] * np.array([0.09, 0.02, -0.12])
         Fe.ombre = np.round(np.clip(Fe.ombre, 0, 1) * 24) / 24; Fe.ombre[~util] = 0; Fe.rgb[~util] = 128
         SR.enrobe_grenu_ici(Fe, ch & ~pave)
+
+    def user_sol(self, Fe, ch):
+        """T384 : filet d'eau sombre et rive claire au pied des bordures, terre et feuilles autour des troncs, plaques d'usure."""
+        for x0, y0, x1, y1, nx, ny in self.aretes:
+            d = (Fe.x - x0) * nx + (Fe.y - y0) * ny; b = (Fe.x >= min(x0, x1) - 0.1) & (Fe.x <= max(x0, x1) + 0.1) & (Fe.y >= min(y0, y1) - 0.1) & (Fe.y <= max(y0, y1) + 0.1)
+            Fe.rgb[b & ch & (d > 0) & (d < 0.45)] *= 0.72; Fe.rgb[b & ~ch & (d <= 0) & (d > -0.5)] *= 1.1
+        r = np.random.RandomState(384); nap = lambda m: np.asarray(Image.fromarray((r.rand(max(2, int(Fe.LY / m)), max(2, int(Fe.LX / m))) * 255).astype(np.uint8)).resize((Fe.W, Fe.H), Image.BICUBIC), float) / 255
+        Fe.rgb *= 1 + ((np.clip(nap(3.2), 0, 1) - 0.5) * 0.2 + (nap(0.9) - 0.5) * 0.12)[..., None] * np.array([1.0, 0.95, 0.85])
+        for x, y, _ in self.troncs: Fe.rgb *= 1 - 0.3 * np.clip(1.7 - np.hypot(Fe.x - x, Fe.y - y), 0, 1)[..., None] * np.array([0.7, 0.9, 1.1])
+
+    def grilles(self):
+        """T384 : au pied de chaque arbre, un cadre de granit et une grille de fonte à fentes, posés sur le trottoir."""
+        F = self.F; z = SL.SLAB_H
+        for x, y, _ in self.troncs:
+            if self.p.lire(self.p.chaussee, x, y): continue
+            for d, h, c in ((0.88, 0.015, (176, 170, 158)), (0.76, 0.03, (44, 44, 46))): F.plan([(x - d, y - d, z + h), (x + d, y - d, z + h), (x + d, y + d, z + h), (x - d, y + d, z + h)], c, (0, 0, 1))
+            for k in (-0.5, 0.5): F.plan([(x + k - 0.06, y - 0.66, z + 0.045), (x + k + 0.06, y - 0.66, z + 0.045), (x + k + 0.06, y + 0.66, z + 0.045), (x + k - 0.06, y + 0.66, z + 0.045)], (104, 98, 88), (0, 0, 1))
 
     def mailler_sol(self):
         """Sol à plat, dalles surélevées de part et d'autre des chaussées, fonds des façades."""
@@ -652,6 +674,7 @@ class Brouillon:
         if self.jeu == 'pierre': self.immeubles_pierre()
         else: self.immeubles_parc()
         self.arbres(); self.clore()
+        if self.st.get('couvert'): self.grilles()
         if self.aretes: self.meubler_rue()
         if self.jeu == 'parc': self.meubler_parc()
         self.traits += [((x, y0), (x, y1), 2.0, True) for x, y0, y1 in self.st.get('passages_axe', [])]   # T383 : le long de la rue, vers un refuge
@@ -729,7 +752,10 @@ class Brouillon:
             mailles.append(dict(nom=nom + '-platanes', mat='z-feuilles', m=self.H)); textures += [dict(nom='feuilles', l=PL.L_AT, h=PL.H_AT, c=0, data=PL.atlas()[0], rep=0, aniso=4, srgb=1, type='image/webp')]
             mats.append(dict(nom='z-feuilles', base='ajoure', tex={'map': 'feuilles'}))
         if 'platane' in P:
-            mailles += [dict(nom=n, mat='z-platane', m=m, modele=True) for n, m in PL.bois()]; textures.append(dict(nom='ecorce-platane', l=PL.COTE_EC, h=PL.COTE_EC, c=1, data=PL.ecorce(), rep=1, aniso=4))
+            bois = PL.bois()
+            for _, m in bois if self.st.get('couvert') else []:                   # T384 : sous le couvert, les branches hautes sont à l'ombre des feuilles
+                h = np.asarray(m.a['position'], float).reshape(-1, 3)[:, 1]; q = np.clip((h / h.max() - 0.42) / 0.3, 0, 1)[:, None]; c = np.asarray(m.a['color'], float).reshape(len(h), -1); c[:, :3] *= 1 - q * np.array([0.52, 0.48, 0.58]); m.a['color'] = c.ravel().tolist()
+            mailles += [dict(nom=n, mat='z-platane', m=m, modele=True) for n, m in bois]; textures.append(dict(nom='ecorce-platane', l=PL.COTE_EC, h=PL.COTE_EC, c=1, data=PL.ecorce(), rep=1, aniso=4))
             mats.append(dict(nom='z-platane', base='bois-arbre', tex={'uEcorce': 'ecorce-platane'}, uni={'uEcHaut': PL.HAUT_EC})); copies.append(dict(nom='platanes', modele='platane', mat='z-platane', niveaux=PL.NIVEAUX, poses=P['platane']))
         if 'arbre' in P: copies.append(dict(nom='arbres-pres', modele='arbre', poses=pose('arbre')))
         MOD = {'tronc': ('bois-arbre', [('tronc', tronc), ('tronc-moyen', tronc_moyen), ('tronc-loin', tronc_loin)], [['tronc-moyen', 14], ['tronc-loin', 32], ['', 130]]),

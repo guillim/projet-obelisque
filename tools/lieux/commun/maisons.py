@@ -69,6 +69,10 @@ def bande_maisons(T):
 class Maisons(FC.Facades):
     def __init__(self, *a, **k): super().__init__(*a, **k); self.fronts = 0; self.second_ton = False
 
+    def mats(self):
+        # le second ton reste au catalogue des matières : le repli d'un lieu voisin (raccord.py) le lit
+        self.soleil_b, q = (self.soleil, self.soleil_b); r = super().mats(); self.soleil_b = q; return r
+
     def atlas(self):
         if not self.fronts: return super().atlas()
         T = A.ToileOmbre(AL, AH, 1024, 2048, A.PIERRE_S, graine=11); A.rangee_nord(T); bande_maisons(T); A.bande_ardoise(T, A.Z_ARDOISE); A.bande_zinc(T, A.Z_ZINC)
@@ -132,7 +136,7 @@ class Maisons(FC.Facades):
             rdc = {'t': 5.0, 'r': 4.4, 'h': 4.2, 'l': 3.9, 'a': 5.0}[genre] + 0.3 * r.rand(); poids = [{'t': 1.25, 'a': 1.15, 'r': 1.1}.get(genre, 0.82), 1.2, 1.06, 0.98, 0.92, 0.86, 0.82][:ne]
             Z = [rdc]; [Z.append(Z[-1] + (h - 0.55 - rdc) * q / sum(poids)) for q in poids]
             balcons = {'h': ((1, 4), (2, 4), (1, ne - 1))[r.randint(3)], 'r': (1, ne - 1), 'l': (1,), 'a': (0, ne - 1), 't': ()}[genre]; volets = genre == 'l' and w > 2.6; porte = r.randint(n) if genre != 't' else n // 2
-            cadre = CADRES[r.randint(len(CADRES))]; toile = FC.TOILES[r.randint(len(FC.TOILES))] if r.rand() < 0.6 else None
+            cadre = CADRES[r.randint(len(CADRES))]; toile = FC.TOILES[r.randint(len(FC.TOILES))] if r.rand() < 0.5 else None
             # --- rez-de-chaussée
             bas = refend if genre in 'rt' else mur; haut = rdc - 0.5
             pan(sa, sb, haut, rdc, *sombre, ombre=0 in balcons) if 0 in balcons else pan(sa, sb, haut, rdc, *mur)
@@ -144,9 +148,10 @@ class Maisons(FC.Facades):
                 u = tuile * L_VITRINE + 0.02
                 if genre in 'at':
                     ray = min(1.22, w / 2 - 0.36); pan(deb, sc - ray, 0, haut, *bas)
+                    if b != porte: F.plan([p(sc - ray, -0.05, 0), p(sc + ray, -0.05, 0), p(sc + ray, -0.05, 0.4), p(sc - ray, -0.05, 0.4)], cadre, N, 0.8)
                     cintre(sc, ray, haut - ray - 0.25, 0.0, haut, bas, (u, u + L_VITRINE - 0.04, Z_VITRINE, Z_VITRINE + H_VITRINE), 0.42, pc); deb = sc + ray
                 else:
-                    pan(deb, sc - demi, 0, haut, *bas); pan(sc - demi, sc + demi, z1, haut, *bas); nb = max(1, round(2 * demi / 3.0)) if b != porte else 1; rec = 0.38
+                    pan(deb, sc - demi, 0, haut, *bas); pan(sc - demi, sc + demi, z1, haut, *bas); nb = max(1, round(2 * demi / 3.0)) if b != porte else 1; rec = 0.38 if b != porte else 0.3
                     for j in range(nb):
                         q0, q1 = sc - demi + 2 * demi * j / nb, sc - demi + 2 * demi * (j + 1) / nb; uj = ((tuile + j) % 5 if tuile < 5 else tuile) * L_VITRINE + 0.02
                         face([(q0, 0), (q1, 0), (q1, z1), (q0, z1)], [(uj, Z_VITRINE), (uj + L_VITRINE - 0.04, Z_VITRINE), (uj + L_VITRINE - 0.04, Z_VITRINE + H_VITRINE), (uj, Z_VITRINE + H_VITRINE)], -rec)
@@ -156,7 +161,7 @@ class Maisons(FC.Facades):
                         for s in (sc - demi, sc + demi): F.plan([p(s - 0.16, 0.03, 0), p(s + 0.02, 0.03, 0), p(s + 0.02, 0.03, z1 - 0.62), p(s - 0.16, 0.03, z1 - 0.62)] if s < sc else [p(s - 0.02, 0.03, 0), p(s + 0.16, 0.03, 0), p(s + 0.16, 0.03, z1 - 0.62), p(s - 0.02, 0.03, z1 - 0.62)], cadre, N, 0.9)
                         F.plan([p(sc - demi, -0.05, 0), p(sc + demi, -0.05, 0), p(sc + demi, -0.05, 0.4), p(sc - demi, -0.05, 0.4)], cadre, N, 0.8)
                         F.plan([p(sc - demi, -0.05, 0.4), p(sc + demi, -0.05, 0.4), p(sc + demi, -rec, 0.4), p(sc - demi, -rec, 0.4)], cadre, (0, 0, 1))
-                        if toile and r.rand() < 0.75: banne(sc - demi - 0.1, sc + demi + 0.1, z1 - 0.05, toile, 0.9 + 0.3 * r.rand())
+                        if toile and r.rand() < 0.75: banne(sc - demi - 0.1, sc + demi + 0.1, z1 - 0.05, toile, 0.75)
                     else: boite(P, sc - demi - 0.3, sc + demi + 0.3, z1 + 0.05, z1 + 0.3, 0.22, pc)
                     deb = sc + demi
                 b += k
@@ -180,7 +185,7 @@ class Maisons(FC.Facades):
                         g, q = (0.16, 0.05) if k < 3 else (0.12, 0.04)
                         if volets and k:
                             for s in (a - 0.56, c + 0.04): face([(s, zb), (s + 0.52, zb), (s + 0.52, zt), (s, zt)], [(PERSIENNE * L_CROISEE + 0.02, zr + 0.02), (PERSIENNE * L_CROISEE + 0.66, zr + 0.02), (PERSIENNE * L_CROISEE + 0.66, zr + 1.98), (PERSIENNE * L_CROISEE + 0.02, zr + 1.98)], 0.05)
-                        else:
+                        elif k < 4:
                             for s in (a - g, c): P.plan([p(s, q, zb), p(s + g, q, zb), p(s + g, q, zt), p(s, q, zt)], pc, N)
                             P.plan([p(a - g, q, zt), p(c + g, q, zt), p(c + g, q, zt + g), p(a - g, q, zt + g)], pc, N)
                     if not filant and k < 3: boite(P, a - 0.22, c + 0.22, zb - 0.14, zb, 0.16, pc)
