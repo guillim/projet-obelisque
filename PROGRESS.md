@@ -6141,3 +6141,11 @@ Décision, coût, limites : `docs/domaines/decor.md` (T392). Ici, ce qui a été
 ## T384 — Rue Tronchet : maisons, sol sous couvert, tour (25 Dec)
 
 Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
+
+## T412 — Des promeneurs viennent s'asseoir, des assis repartent (B633, 25 déc.)
+
+Base `0a1dd960`. Règle : `shared/comportements/flaner.ts` ; côté jeu : `client/src/jeu/flaner.ts` (une ligne dans `promoGo`). Rien de neuf pour le mouvement : qui part est tiré de la foule et se lève par `promote` (T341), puis reprend un segment libre de la grille des marcheurs ; qui arrive est tiré de la foule et marche, s'assied et rend sa place par `rasseoir.ts` (T352). `reasseoir` met `kind` à 0 et `jeu/rasseoir.ts` rappelle `noterRepos` (sinon un ancien marcheur relevé marchait sur place). Aucun solide, maillage, message réseau ni appel de dessin en plus ; un seul trajet vérifié par seconde (`voieLibre` lit tout le décor).
+
+Choix : les places sont celles des gens assis au chargement (leurs ronds de jambes existent déjà) ; les autres chaises du paquet restent libres. Décisions et chiffres : `comportements.md`.
+
+Mesuré (vitest, jardin, spectateur fixe au plus dense, 30 min) : 2,0 arrivées et 2,1 départs par minute, 5 arrivées au plus en une minute, 22 à 28 assis, 24,0 en moyenne. Vu en jeu (rendu logiciel, `#boucle`) : un promeneur arrive à pied entre les chaises et s'assied. Non vérifié : le lever à l'image, la rue Royale, deux téléphones, iPhone, temps d'image (non mesuré). Limites : qui ne trouve aucun segment de 3 m reste debout et réessaie ; chaque téléphone décide seul.
