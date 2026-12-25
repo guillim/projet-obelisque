@@ -15,6 +15,7 @@ import { TRUCK_BOXES, VENDOR_AREA } from './camion';
 import { STAGE, STAGE_BOXES } from './concert';
 import { CABINE_R, CABINES } from './passage';
 import { HAUTEUR as MOSAIQUE_H, MUR_CERCLES, MUR_R } from './mosaique';
+import { DEUX_ROUES, DR_FREIN, DR_LONG, DR_R } from './deux-roues';
 
 // Limites jouables : pied des terrasses des Tuileries à l'est, bord des jardins à l'ouest, façades au nord, quai au sud.
 export const WORLD = PLACE;
@@ -694,11 +695,12 @@ export const PED_ZONES: [number, number, number, number][] = [
 //  (plan de voirie, bande blanche réfléchissante), 3 borne haute blanche à réflecteur en nez d'îlot (signalisation de Paris),
 //  4 barrière Vauban (T16 D-6) : un segment de demi-longueur l le long du cap h, épaissi de r (les autres : l = 0, un disque).
 // Solide à faible vitesse ; au-delà de KNOCK_SPEED, il se couche et ne gêne plus.
-export type PropKind = 0 | 1 | 2 | 3 | 4;
-export const PK = { POST: 0, SIGNAL: 1, BORNE: 2, MUSOIR: 3, VAUBAN: 4 } as const;
+//  5 deux-roues garé (T325, `shared/deux-roues.ts`) : un segment comme la barrière, couché de travers par une voiture.
+export type PropKind = 0 | 1 | 2 | 3 | 4 | 5;
+export const PK = { POST: 0, SIGNAL: 1, BORNE: 2, MUSOIR: 3, VAUBAN: 4, DEUX_ROUES: 5 } as const;
 export interface Prop { kind: PropKind; x: number; y: number; r: number; l: number; h: number; down: boolean; dx: number; dy: number; t0: number }
 // Ralentissement d'une voiture qui couche un objet (fonte lourde, béton, feu sur son fût, barrière légère).
-export const PROP_DRAG: Record<PropKind, number> = { 0: 0.92, 1: 0.86, 2: 0.88, 3: 0.9, 4: 0.95 };
+export const PROP_DRAG: Record<PropKind, number> = { 0: 0.92, 1: 0.86, 2: 0.88, 3: 0.9, 4: 0.95, 5: DR_FREIN };
 // Point de l'objet le plus proche de (x, y) : son centre, ou le point le plus proche de son segment (barrière).
 export function propNearest(q: Prop, x: number, y: number, out: { x: number; y: number }): void {
   if (q.l <= 0) { out.x = q.x; out.y = q.y; return; }
@@ -807,6 +809,9 @@ export function makeProps(): Prop[] {
       && STATICS.every(s => s.kind === 'circle' ? det.hypot(px - s.x, py - s.y) > s.r + 0.5 : Math.abs(px - s.x) > s.hw + 0.5 || Math.abs(py - s.y) > s.hh + 0.5))) continue;
     out.push({ kind: 4, x, y, r: VAUBAN_R, l: VAUBAN_HALF, h, down: false, dx: 0, dy: 0, t0: 0 });
   }
+  // Deux-roues garés (T325), après tout le reste : leur rang dans DEUX_ROUES est leur index moins `out.length` d'ici. Liste figée,
+  // sans filtre : deux-roues.test.ts vérifie chaque place.
+  for (const d of DEUX_ROUES) out.push({ kind: 5, x: d.x, y: d.y, r: DR_R, l: DR_LONG, h: d.h, down: false, dx: 0, dy: 0, t0: 0 });
   return out;
 }
 

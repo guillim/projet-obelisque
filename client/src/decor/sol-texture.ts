@@ -1,6 +1,7 @@
 // Grande texture du sol (T16 D-1, T11) : couleurs, marquages, usure, ombres et occlusion cuites ; texture de détail répétée.
 import { agrandir, cadre, type Morceau, type Releve } from './sol-garees';
 import * as THREE from 'three';
+import { DEUX_ROUES, DR_OMBRE } from '@shared/deux-roues';
 import { BALUSTRADES, BLOCKS, CHANTIERS, EDGE, EDGE_LAMPS, HERAS_LINES, ISLETS, LANES, makeProps, PARKED, PK, PLAZA, SCENERY_LAMPS, START_LINE, STATICS, STONE_BLOCKS, surfaceAt, TRENCH, turnX, turnY, type BoxShape, WORLD } from '@shared/world';
 import { G, inPolyXY, rng } from './outils';
 import { SH } from '../soleil';
@@ -364,6 +365,8 @@ export function groundTextures(maxSize: number): Groundmaps {
     c.globalAlpha = PILE_COUV;
     for (const sh of STATICS) if (sh.kind === 'box' && sh.tag === 'pile') pg(ombreVolume(emprise(sh.x, sh.y, 0, -sh.hw, sh.hw, sh.hh), PILE_H));
     c.globalAlpha = 1;
+    // Deux-roues garés (T325) : avant le relevé de T300, donc dans le calque « sans les voitures »
+    for (const b of DEUX_ROUES) for (const [x0, x1, hw, h] of DR_OMBRE) pg(ombreVolume(emprise(b.x, b.y, b.h, x0, x1, hw), h));
     // Voitures garées (B363) ; T300 : le calque est relevé autour de chaque place avant et après, pour pouvoir effacer son ombre
     const polys = ombresGarees().map(o => o.map(([x, y]): [number, number] => [X(x) / q, Y(y) / q]));
     const paires = PARKED.map((_, i) => polys.slice(2 * i, 2 * i + 2));
@@ -419,7 +422,8 @@ export function groundTextures(maxSize: number): Groundmaps {
       for (const [x, y] of [...EDGE_LAMPS, ...SCENERY_LAMPS]) pied(x, y, 0.2, 0.75, 0.62);
       for (const t of TREES) pied(t.x, t.y, 0.28 * t.sc, 1.1, 0.55);
       // (T81 : 0,40 m et 0,78 au lieu de 0,36 et 0,58 : la tache portée, qui multiplie désormais le sol, fonce moins le pied qu'avant)
-      for (const p of makeProps()) if (p.kind !== PK.VAUBAN) pied(p.x, p.y, p.r, 0.4, 0.78);
+      for (const p of makeProps()) if (p.kind !== PK.VAUBAN && p.kind !== PK.DEUX_ROUES) pied(p.x, p.y, p.r, 0.4, 0.78);
+      // (T326 : pas de tache de pied gravée pour les trottinettes : une trottinette se déplace quand on la prend ; sa tache de contact est posée à chaque image par jeu/trottinettes.ts)
       for (const sh of STATICS) if (sh.kind === 'circle' && sh.tag === 'balpost') pied(sh.x, sh.y, sh.r * 0.6, 0.5, 0.5);
     }
     // --- Couches temporaires (T16 D-6) : dans les emprises, pavés déposés en rectangle, sable et terre à nu, ornières ;

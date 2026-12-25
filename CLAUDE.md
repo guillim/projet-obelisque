@@ -11,7 +11,7 @@ Read this first. With `docs/domaines/`, it records what we are building, why eac
 
 | If you touch these paths | Read this file first, in full |
 |---|---|
-| `client/src/neige.ts`, `client/src/equipement.ts`, `client/src/scene.ts`, `client/src/decor/`, `client/src/facades.ts`, `client/src/lointain.ts`, `client/src/ornements.ts`, `client/src/sculpture.ts`, `client/src/pierre.ts`, `client/src/marks.ts`, `client/src/saison.ts`, `client/src/temporaire.ts`, `client/src/sol-vie.ts`, `client/src/densite.ts`, `shared/world.ts`, `shared/map-data.ts`, `shared/marks-data.ts`, `shared/furniture-data.ts`, `tools/map/`, `tools/arbres/` | `docs/domaines/decor.md` |
+| `client/src/neige.ts`, `client/src/equipement.ts`, `client/src/scene.ts`, `client/src/decor/`, `client/src/facades.ts`, `client/src/lointain.ts`, `client/src/ornements.ts`, `client/src/sculpture.ts`, `client/src/pierre.ts`, `client/src/marks.ts`, `client/src/saison.ts`, `client/src/temporaire.ts`, `client/src/sol-vie.ts`, `client/src/densite.ts`, `shared/world.ts`, `shared/map-data.ts`, `shared/marks-data.ts`, `shared/furniture-data.ts`, `shared/deux-roues.ts`, `tools/map/`, `tools/arbres/` | `docs/domaines/decor.md` |
 | `client/src/soleil.ts`, `client/src/contact.ts`, `client/src/decor/ciel.ts`, `client/src/decor/sol.ts`, `client/src/decor/sol-texture.ts`, `client/src/sol-vie.ts`, `client/src/decor/sud.ts`, `client/src/decor/nuit.ts`, `shared/nuit.ts`, `client/src/ornements.ts`, and any light, shadow, reflection, material or colour, wherever it is | `docs/domaines/lumiere.md` |
 | `client/src/people.ts`, `client/src/personnages/`, `client/src/humans-data.ts`, `client/src/far-data.ts`, `client/src/anim-data.ts`, `tools/humans/`, `tools/anim/` | `docs/domaines/personnages.md` |
 | `shared/maths.ts`, `shared/comportements/`, `shared/peds.ts`, `shared/but.ts`, `shared/npc.ts`, `shared/friend.ts`, `shared/crepes.ts`, `shared/camion.ts`, `shared/concert.ts`, `shared/foule-humeur.ts`, `shared/ambiance.ts`, `shared/pigeons.ts`, `client/src/concert.ts`, `client/src/concert-fond.ts`, `client/src/crepes.ts`, `client/src/crowd-data.ts`, `client/src/densite.ts`, `client/src/jeu/foule.ts`, `client/src/jeu/pnj.ts`, `client/src/personnages/` (it also draws the concert and ambient crowds), `tools/humans/foule.mjs` | `docs/domaines/comportements.md` |
@@ -112,14 +112,14 @@ The detailed map is the "Files" section of each domain file.
 
 ```
 # client
-cd client && npx tsc --noEmit && npx vitest run && npx vite build     # → client/dist/index.html
+cd client && npx tsc --noEmit && npx vitest run && npx vite build # → client/dist/index.html
 
 # server
-cd server && npm run build                                            # → dist/server.mjs
+cd server && npm run build # → dist/server.mjs
 
 # characters (needs a clone of makehumancommunity/mpfb2; path set in tools/humans/mh.py)
-cd tools/humans && python3 bake.py && python3 pack.py                 # → client/src/humans-data.ts
-cd tools/humans && node loin.mjs                                       # → client/src/far-data.ts (always after pack.py)
+cd tools/humans && python3 bake.py && python3 pack.py # → client/src/humans-data.ts
+cd tools/humans && node loin.mjs # → client/src/far-data.ts (always after pack.py)
 ```
 
 ## 7. Checks before reporting
