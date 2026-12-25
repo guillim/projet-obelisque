@@ -5357,3 +5357,12 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 - Retour vers la place, v7 puis v10 : (12,2 ; 299) 132 → 124 appels, 292 601 → 262 815 triangles ; (0 ; 492) 124 → 124, 277 053 → 251 743 ; (−43,7 ; 525) 127 → 125, 277 837 → 255 581. Programmes : 132 avant et après l'ouverture.
 - Non fait : point 6 (grille et réverbère devant le héros, règle dans `decor/devant.ts`, en cours de modification par T290) ; écorce marbrée ; flanc du palais non reproduit (mesures dans `docs/domaines/zones.md`).
 - Non mesuré : temps d'image. Aucune suite de rendu lancée. Rien vu sur un téléphone.
+## T283 — Tuileries après la revue 3 (25 déc., builder-visual, branche locale `t283-jardin-revue3`)
+
+Étape 1 (paquet v7), collisions seulement. Le constructeur redonne le paquet v6 à l'octet près avant tout changement (vérifié par `cmp`).
+
+- Eau de l'octogone : 4 076 cases de 0,25 m atteintes à pied sur le paquet v6 (255 m², le test de remplissage échoue dessus), 0 ensuite. `clore` : une boîte tournée par pan du pied de la margelle, 1,6 m vers le dedans, et des bandes droites pour le cœur ; les deux bassins des exèdres aussi.
+- Parterre nord : deux causes. Les segments de haie de 1,5 m ou moins n'avaient pas de solide (38 segments, 31 m) ; et le relevé laisse le côté sud-est du massif (8,8 m) sans haie, celle du nord étant une bande terminée en volute. Solide par segment, et haie basse ajoutée sur tout côté d'un parterre sans haie à moins de 1 m.
+- Test : remplissage de proche en proche depuis le portail, témoins sans les solides des bassins et sans ceux des haies ; margelle de l'octogone à ± 0,3 m sur 192 points ; les deux marches de la revue. Seuils des niveaux lus dans le paquet (14 et 32 m ; le test écrivait 18 et 42).
+- Solides 2 765 → 2 974 ; paquet 1 877 348 → 1 879 884 octets.
+- Non vérifié : rien de l'étape 1 n'a été regardé dans le jeu (la haie ajoutée au parterre nord est vue à l'étape 2) ; les promeneurs n'ont pas été relancés à part (ils s'écartent de 0,4 m des solides, `vie-zones.test.ts` passe).
