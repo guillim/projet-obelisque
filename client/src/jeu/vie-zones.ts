@@ -6,6 +6,7 @@ import { haltes, installer, retirer, ZGAREES_PAR, ZGENS_N, type Garee, type Peup
 import { gareesOuvertes, vieOuverte } from '../zones/zones';
 import { AI_N, cars, concertView, crowd, DT, fleet, fleetColors, parked } from './monde';
 import { rendrePassants } from './foule';
+import { partAuto } from '../zones/recul';
 import type { Assis } from '@shared/comportements/assis';
 import type { Pose } from '../personnages/couche';
 
@@ -97,7 +98,7 @@ function dessinerGarees(cx: number, cy: number, dt: number): void {
       const g = places[q], k = n0 + q;
       if (!g) { fleet.set(k, 4000, 4000, 0, 0); fleet.fond(k, 0); continue; }   // vide : hors du monde, jamais dessinée
       const x = d.get(g)!;
-      fleetColors[k] = g.color; fleet.set(k, g.x, g.y, g.h, 0); fleet.fond(k, Math.min(1, (portee - x) / FONDU_M) * partEntree(x, entree, ouverte !== undefined));
+      fleetColors[k] = g.color; fleet.set(k, g.x, g.y, g.h, 0); fleet.fond(k, Math.min(1, (portee - x) / FONDU_M) * partEntree(x, entree, ouverte !== undefined) * partAuto(g.x, g.y));
     }
   }
 }
