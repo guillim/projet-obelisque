@@ -131,10 +131,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B577 | T270: nobody sits in a zone (no seated pose in the crowd); a seated clip and the packs' benches would give gardens their chairs |
 | B584 | (T271) Tuileries basins: people, chairs and the jet are not reflected in the water; the arch stays pale beyond 400 m (fog of the square) |
 | B606 | T284: `inst[].large` and `teinte` of tree lots are used by no pack: remove them or use them |
-| B607 | T284: at the gate swap parked cars still pop (`jeu/vie-zones.ts`), far walls show no windows, zone roof line fuller |
+| B607 | T284: at the gate swap far walls show no windows, zone roof line fuller |
+| B610 | T286: the camera rule reads an overhead-only solid as a column from the ground (`decor/devant.ts`), so a sight line under a canopy also dithers |
 | B603 | T282: parked motorbikes and scooters along the pavements |
-| B604 | T283: the cars of the square are drawn from anywhere in the garden (12 calls, 62,000 triangles at (330, 0)) |
-| B605 | T283: a zone solid cannot be "overhead only", so no camera rule for kiosk parasols (`ouvrirZone`) |
 | B500 | T231, seen in the Christmas world before and after it: the greenery drapes over the Tuileries wall (`verdureMur`, `lointain.ts`) read as teal faceted crystals beside the white trees (east side at the game camera); give them the frost tone of the far masses |
 | B504 | After T233, T250: the tree atlas holds 3.9 cm per texel and the pictures stay whole at any distance from the ground (T250's bowl only covers their foot, with the leaf tile at 2.7 cm), so the enlarged soft leaves remain within about 11 m; a 1024 px atlas (about +200 KB in the page, or in the optional pack, B352) or a fine leaf grain multiplied near the camera (one more texture read on crown pixels: measure it) |
 | B537 | Found in T253: Christmas world, game camera at (36, 14) facing north: a flat dark green triangle fills mid-frame, before and after T253 (`planches/T253/4-nuit-noel-avant-apres.jpg`, last row). | todo | builder-visual | |
