@@ -1,4 +1,4 @@
-// Dessin des trottinettes (T326) : un maillage instancié (un appel de dessin, seules les trottinettes proches et dans le champ) et une
+// Dessin des trottinettes (T326) : un maillage instancié (un appel de dessin, seules les trottinettes dans le champ) et une
 // tache de contact sous chacune. Posée, elle penche sur sa béquille ; roulée, elle se couche avec son conducteur dans les virages.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -49,12 +49,12 @@ export function buildTrottinettes(scene: THREE.Scene): Trottinettes {
   scene.add(im, t.im);
   const M = new THREE.Matrix4(), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3();
   const frustum = new THREE.Frustum(), PV = new THREE.Matrix4(), boule = new THREE.Sphere(new THREE.Vector3(), 1.2);
-  let n = 0, cx = 0, cy = 0;
+  let n = 0;
   return {
-    debut(cam) { n = 0; cx = cam.position.x; cy = -cam.position.z; frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); },
+    debut(cam) { n = 0; frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); },
     poser(x, y, h, roulis, sol = groundAt(x, y)) {
       boule.center.set(x, sol + 0.6, -y);
-      if (n >= PLACES_DESSIN || Math.abs(x - cx) > 90 || Math.abs(y - cy) > 90 || !frustum.intersectsSphere(boule)) return;
+      if (n >= PLACES_DESSIN || !frustum.intersectsSphere(boule)) return;
       E.set(roulis, h, 0); im.setMatrixAt(n, M.compose(P.set(x, sol, -y), Q.setFromEuler(E), S.set(1, 1, 1)));
       E.set(0, h, 0); t.im.setMatrixAt(n, M.compose(P, Q.setFromEuler(E), S.set(1.15, 1, 0.5)));
       n++;
