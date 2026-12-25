@@ -200,8 +200,9 @@ describe('une bagarre spontanée (T401)', () => {
       peds.forEach((p, i) => { Object.assign(p.st, { x: -100 + 4 * i, y: -150, vx: 0, vy: 0 }); p.grp = p.lead = -1; minds[i].g = -1; p.wait = 1e6; });
       // le promeneur marche avec un autre (groupe), à deux pas
       for (const i of [A, B]) { peds[i].grp = minds[i].g = A; }
-      peds[B].lead = A;
-      Object.assign(peds[A].st, { x: x - 4, y }); Object.assign(peds[B].st, { x: x - 4, y: y - 30 });
+      // l'autre mène : sans la consigne de la bagarre, il continuerait sa route et passerait entre les deux (vu en jeu)
+      peds[A].lead = B; Object.assign(peds[B], { wait: 0, tx: x + 25, ty: y - 0.9 });
+      Object.assign(peds[A].st, { x: x - 4, y }); Object.assign(peds[B].st, { x: x - 4, y: y - 0.9 });                        // il marche à son côté (suiveur)
       Object.assign(me.st, { x: x - 19, y, h: 0 });
       for (let k = crowd.n0; k < crowd.n; k++) if (amb.grp[k - crowd.n0] !== g) crowd.out[k] = 1;
       for (let k = crowd.n0; k < crowd.n; k++) if (k !== c && amb.grp[k - crowd.n0] === g) amb.kind[k - crowd.n0] = 1;
@@ -214,8 +215,12 @@ describe('une bagarre spontanée (T401)', () => {
     const dAmbiance = () => [...M.promo as Int16Array].filter(i => i >= crowd.n0);       // un câlin spontané avec un spectateur peut en sortir d'autres
     expect(dAmbiance()).toEqual([c]);
     const annonce = H.annonces[0]; expect(annonce[1]).toBe(1000 + c);
-    let autres = 0, sortisMax = 0;
-    expect(jusqua(() => { for (let i = 0; i < TOUT; i++) if (i !== A && i !== p && minds[i].mode !== M_IDLE && (minds[i].to === A || minds[i].to === p)) autres++; sortisMax = Math.max(sortisMax, dAmbiance().length); return !enCours(); }, RIXE_T + 2)).toBeGreaterThan(0);
+    let autres = 0, sortisMax = 0, coups = 0;
+    const prevus = rixe().coups.length, depart = { x: peds[B].st.x, y: peds[B].st.y }; let suite = 0;
+    expect(jusqua(() => { for (let i = 0; i < TOUT; i++) if (i !== A && i !== p && minds[i].mode !== M_IDLE && (minds[i].to === A || minds[i].to === p)) autres++; sortisMax = Math.max(sortisMax, dAmbiance().length); coups = Math.max(coups, rixe().n);
+      if (enCours()) suite = Math.max(suite, Math.hypot(peds[B].st.x - depart.x, peds[B].st.y - depart.y)); return !enCours(); }, RIXE_T + 2)).toBeGreaterThan(0);
+    // tous les coups partent, et le compagnon s'arrête le temps de la bagarre
+    expect(coups).toBe(prevus); expect(suite).toBeLessThan(0.6);
     expect(autres).toBe(0); expect(sortisMax).toBe(1); expect(minds[B].mode).toBe(M_IDLE);
     expect(minds[p].pers.souvenirs.length).toBe(0); expect(minds[A].pers.souvenirs.length).toBe(0);
     // il rentre dans la foule, à sa place
@@ -225,6 +230,8 @@ describe('une bagarre spontanée (T401)', () => {
     minds[5].mode = M_IDLE; H.net.online = false; expect(commence()).toBe(-1);
     horloge += 21_000; setNowMs(horloge); rixe().attente = 0; expect(commence()).toBeGreaterThanOrEqual(0);
     H.net.online = true;
+    // la place de réserve qu'il prendrait porte encore la bulle de qui l'occupait
+    monter(); H.net.online = false; marquer(N); expect(commence()).toBe(-1); H.net.online = true;
     // l'autre téléphone
     monter(); rixe().attente = 200; net.onRixe(7, ...(annonce as [number, number, number, number, number, number, number]));
     expect(rixe().a).toBe(A); expect((M.promo as Int16Array)[rixe().b - N]).toBe(c);
