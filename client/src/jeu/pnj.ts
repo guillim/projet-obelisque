@@ -26,6 +26,7 @@ import { INVITE, veutBien, vivreFoule } from './foule-memoire';
 import { degage, marcheLibre } from '@shared/comportements/voie';
 import { npcDit } from './emoticones';
 import { temoinsPas } from './temoins';
+import { enRixe, stepBagarre } from './rixe';
 import { enNoel } from '../decor/noel';
 
 // --- Personnages non joueurs : mêmes gestes que le joueur, décidés dans shared/npc.ts, exécutés avec les mêmes fonctions ---
@@ -134,7 +135,7 @@ export function stepNpcs(): void {
   vivreFoule(ouEst);                                                              // T315 : qui se souvient sort de la foule
   // Rares initiatives spontanées, toujours amicales : un promeneur câline un voisin, ou moi (au plus une fois toutes les 3 min environ)
   cands.length = 0;
-  for (let i = 0; i < pedVus; i++) cands.push({ key: i, x: pedSt[i].x, y: pedSt[i].y, ok: npcReady(i) && peds[i].sur <= 0 && !minds[i].bg });
+  for (let i = 0; i < pedVus; i++) cands.push({ key: i, x: pedSt[i].x, y: pedSt[i].y, ok: npcReady(i) && peds[i].sur <= 0 && !enRixe(i) && !minds[i].bg });
   if (mode === 'foot') cands.push({ key: K_ME, x: walker.x, y: walker.y, ok: npcReady(K_ME) && meBody.sur <= 0 });
   spontaneous(spontRng, minds, cands, pedVus, estMoi, DT);
   // T311 : les mêmes avec le public du concert (jamais à Noël ni quand la fluidité baisse ; en ligne, pas sur moi : les autres ne le verraient pas)
@@ -160,4 +161,5 @@ export function stepNpcs(): void {
   joueurs.length = 0; if (mode === 'foot') joueurs.push(walker); for (const r of remotes) if (r.m === 0) joueurs.push(r);
   goals.autres = joueurs; goals.calme = minds[minds.length - 1]?.calm;
   if (!enNoel()) stepGoals(goals, peds, pedVus, pedGo, movers, DT, i => minds[i].fr > 0 || crepes.arr[i] >= 0, world.props);
+  stepBagarre();                                                                  // T401 : rares bagarres entre passants (jeu/rixe.ts)
 }

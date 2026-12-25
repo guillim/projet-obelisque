@@ -62,6 +62,8 @@ export function aCeder(motif: number, enGeste: (p: number) => boolean, ecart: (p
   }
   return best;
 }
+/** La fiche de la personne de la foule s (la même, dans la foule ou sortie). */
+export const ficheDe = (s: number) => etat().fiches[s];
 /** Un câlin spontané avec le spectateur s et la clé k (null : un autre spectateur) ? Pas avec qui garde rancune ni avec qui fuit ou
  *  poursuit. */
 export function veutBien(s: number, k: number | null): boolean {

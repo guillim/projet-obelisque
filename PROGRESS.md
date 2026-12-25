@@ -6267,6 +6267,42 @@ Description, façon d'ouvrir la suite et limites : `docs/lieux/haussmann.md` (T3
 - **Parcouru au clavier** : à pied de la Madeleine au bout est, à la barrière du Havre et retour. À la moto, de la Madeleine au bout est ; au retour, du boulevard à y 701 par la porte, puis à pied.
 - **Pilote à pied** (vu en T383 à (6,5 ; 670,5)) : ce n'est pas un défaut du lieu. Trois chocs (barrière encore fermée, voiture garée, borne, arbre) font une épave, qui jette le pilote (`explosion.ts`, `IMPACTS_HS`) ; mon pilote automatique en prend plus qu'un joueur. Chaque choc relevé a un obstacle visible à sa place.
 
+## T420 — suites de T194 : coin Saint-Honoré et freinage (25 déc., branche `t420-suites-royale`)
+
+- Relecture de T194 : voiture naine arrêtée dans la rampe du coin, voiture qui apparaît sur quelqu'un ou sur ma voiture, personne à 1,6 m de la voie renversée sans freinage (déjà vrai avant T194 : le renversement porte à 1,79 m, le freinage à 1,4 m).
+- `shared/traffic.ts` : saut du coin gardé (sortie libre), renoncement après 15 s, retour par un autre morceau ; `PERSON_CLEAR` 1,4 → 1,8 ; `vo` 3, les pages gardent les règles du serveur joint.
+- Passages sur 30 min simulées avec les promeneurs (harnais de `comportements.test.ts`, graines 0 à 2, 600 s chacune, essai jetable) : avant T194 6,107 par minute ; T194 5,324 (−12,8 %) ; T420 5,323 (−12,8 %).
+- `test/t420-coin.test.mjs` : 9 de ses 10 cas échouent avec `traffic.ts` d'avant (le dixième tient les règles d'un serveur d'avant). `relais.test.mjs` couvre l'ancienne page en binaire et trame 2 (vu rouge sans `vieux`). Empreintes de `comportements` : graine 2 relevée, deux lancers identiques.
+- Regardé (rendu logiciel) : `planches/T420/coin-debout.jpg`. Non lancés : `regression`, `multi`, `ab`, `perf`.
+## T401 — rares bagarres spontanées entre passants (25 déc.)
+
+Règle et limites : `docs/domaines/comportements.md`. Fichiers : `shared/comportements/rixe.ts` (quand, qui, déroulé tiré d'une graine), `client/src/jeu/rixe.ts` (qui peut en être, coups communs, interruption, annonce), message `rixe` (serveur : simple relais, cadence une par minute). `receivePunch` ne déclenche ni riposte ni groupe ni souvenir pour un coup écrit d'avance. `riposte-groupe.ts`, `assis.ts`, `rasseoir.ts`, `lever.ts` non touchés ; `temoins.ts` : `hauts` exportée. Empreintes dorées inchangées.
+
+Écarts avec le brief : un des deux peut être un passant d'ambiance et non le public du concert (les promeneurs seuls sont 15, chacun dans sa zone, aucune paire à moins de 7 m au chargement) ; des membres de groupes différents en sont.
+
+Mesures (vitest, vraie boucle de jeu à 1/15 s, joueur qui fait le tour de la place) : 4 graines de 30 min, 20 bagarres (5, 6, 4, 5), une toutes les 6,0 min, première à 184 s, écart minimal 210 s, la plus longue 14,3 s. `npm run check -- --fast` : 2629 tests sur 2630 (1 sauté), OK. Porte `!rixe` retirée : deux tests rouges. Regardé dans la page (SwiftShader, 667 × 297 à x2, une bagarre forcée, une image toutes les 0,4 s) : approche, face à face, recul au coup, retour, pieds au sol ; aucun coup saisi à l'instant du contact ; 0 erreur de page.
+
+Non vérifié : suites de rendu (`regression`, `multi`, `perf`, `ab`, `npc`, `ami`, `concert`), coût par image, deux téléphones, iPhone.
+
+## T401, suite — câlin avant bagarre (25 déc.)
+
+Qui a donné ou reçu un câlin, ou eu une bulle, depuis moins de 20 s ne commence pas de bagarre (noté par fiche de personne : `marquer`, appelé par `calins.ts` et `emoticones.ts`). Test rouge avec `CALME_MS` à 0 (essayé). Après fusion d'origin/main : 19 bagarres en 120 min (5, 6, 3, 5), une toutes les 6,3 min. Des passants traversent encore entre les deux (B771) : aucun contournement de groupe n'existe.
+
+Ensuite (vu en jeu) : qui marchait avec l'un des deux continuait de suivre et poussait l'autre devant lui, aucun coup ne partait ; les compagnons s'arrêtent désormais (test rouge sans : 2,8 m parcourus). La place de réserve ne retient une bulle que 3,7 s (20 s bloquaient les passants après chaque câlin). Le cœur de la première planche venait de la sonde : avancée par `step` seul, l'horloge des bulles ne bouge pas, et une bulle ancienne ressort à la première image. Après la dernière fusion : 21 bagarres en 120 min (6, 6, 4, 5), une toutes les 5,7 min.
+
+## T401 : CI de la PR #204
+
+`emoticones.ts` importait `marquer` de `rixe.ts`, donc `coups.ts`, donc de nouveau `emoticones.ts`, et `rixe.ts` lit `PED_AMB` au chargement : `selfie-jeu.test.ts` ne se chargeait plus. `marquer` et ses lectures sont dans `client/src/jeu/emus.ts`, qui ne lit rien au chargement. `t401.test.ts` : la suite joue deux parties de 12 minutes (au lieu de quatre de 30) ; la mesure des 120 minutes et la fourchette de 4 à 7 min restent avec `T401_MESURE=1`.
+## T421 — Suites de la caméra de T160 (25 déc., builder-visual, branche locale `t421-suites-camera`)
+
+- **Dos à une façade** : `glisseMur` avançait de 3 m au plus, réglé pour 6 m de recul. L'avance s'arrête maintenant à `PRES_MIN` (3 m) du joueur : `foot.camDist` − 3. Poses où la caméra est à moins de 3 m, avant → après : royale 319 → 0, tuileries 525 → 0, tronchet 284 → 0, haussmann 308 → 0 (à moins de 2,4 m : 203, 55, 5, 128 → 0 ; la relecture en comptait 630 sur les quatre avec sa propre grille). En échange la caméra reste plus souvent dans l'immeuble (royale 210 → 637 poses, tuileries 172 → 697, tronchet 105 → 389, haussmann 267 → 612), autant qu'avec l'ancienne caméra (636, 692, 389, 582). Nouvelle règle `camera-pres` du contrôle de lieu, sur les quatre lieux.
+- **Immeubles ouverts en entier** (`dansFacade`, `decor/devant.ts`) : dans une zone, la caméra sortie de l'aire ouvre toute l'image au lieu de l'ellipse ; sinon jambages, stores et arcades flottaient autour du joueur (vu à (−11,4 ; 325,6) et (12,6 ; 760,6)). Pas sur la place.
+- **Scène du concert** : ouverte tant que la caméra est au-dessus du plateau et le joueur plus bas, du contact (y −73,08) à −68,8, refermée 0,25 m plus loin. Dans le jeu : ouverte à −73,06, −72,4, −71,5, −70,5, −69,6, −68,9 et −68,6, fermée à −68 ; avant, seulement à −73,06 et −72,4. La chanteuse part avec. À partir de 3 m de la scène environ, le public cache encore le joueur (B774).
+- **Exceptions de la rue Royale** : `camera-coupe` repasse sous le plafond (39,2 pour mille, 932 poses, dont 749 contre l'église) : ligne retirée. `camera-masse` : 576 poses, toutes contre l'église ; 458 avec l'ancienne caméra, toutes contre l'église aussi. Les morceaux qui flottent étaient déjà là avec l'ancienne caméra (regardé aux quatre poses de la relecture, 6 / 2,9 m et 4,7 / 2,35 m). Cause lue dans le code et sur les images : l'ouverture s'arrête au plan du joueur, et au-delà les murs de l'église, vus de dos, ne se dessinent pas. Limite : B778.
+- **Compteur** : sous 350 px de haut, 28 px de haut au lieu de 38 (mesuré sur la page à 667 × 297 ; 38 inchangé à 844 × 390). L'essai exige maintenant pneus et pare-chocs, avec la barre d'accueil, à plus de 5 et 8 px au-dessus, roues droites ; son titre le dit. En tournant sur place : non mesuré (−4,8 px à la relecture, 10 px gagnés depuis).
+- **Témoins** : avance de 3 m, scène et immeubles remis comme avant : 6 essais échouent (`camera-mur`, `t290`, `lieu` sur les quatre lieux).
+- **Page** : 3 769 982 → 3 770 357 octets, dont l'arrivée de `main` entre les deux.
+- **Non vérifié** : temps d'image, iPhone, `regression`, `ab`, `perf`, `multi`.
 ### Suite de T412 (revue, 25 déc.)
 
 Base `4eccb7dc`, branche `t412-suite`. Trouvé par la revue : à la Madeleine personne ne venait (le marcheur le plus proche à plus de 22 m, aucun marcheur ne naît dans la partie nord de la zone) ; au jardin les mêmes changeaient de chaise ; un assis coincé arrêtait tous les départs. Corrigé : on vient à pied par une allée sur la grille des marcheurs (`shared/comportements/allee.ts`, ni solide ni voiture garée ni file), jusqu'à 100 m, debout compris ; qui s'est levé attend 1 200 s ; petite zone au ralenti (un départ par 90 s, une arrivée par 60 s, deux places vides au plus) ; `choisirDepart` passe au suivant ; qui renonce en route a sa place là où il est (plus de retour en ligne droite) ; la bulle et le geste d'une place de réserve ne passent plus à l'occupant suivant (confirmé dans le code : les bulles sont rangées par place, rien ne les retirait ; que la bulle vue par la revue venait de là n'est pas établi).

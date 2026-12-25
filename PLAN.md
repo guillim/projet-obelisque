@@ -29,7 +29,6 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T440 | **Fresh-eyes review of the whole route** Madeleine → rue Tronchet → boulevard Haussmann → gare Saint-Lazare, then one correction round (owner, 25 Dec) | doing | goldfish-reviewer | After the merge of T402. Then: correct the skill `ajouter-un-lieu` with what misled us and the measured cost |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
 | T411 | **The hero brakes instead of freezing upright** (B628) | review | builder-visual | Pose layer `freinage.ts`, controls unchanged: hips back, knees bent, arms out, by speed lost; everyone. Merge after PR #192. Left: his iPhone; run stop is subtle at the game camera |
-| T401 | **Rare spontaneous scuffles between passers-by** (B642; owner, 25 Dec: « c'est une bonne idée, mais assez rare dans le jeu ») | doing | builder-gameplay | Never on the player unprovoked. `comportements.md` |
 | T395 | **A night ground that takes the light, and headlamps that light what is ahead** (B612, B550, B702) | doing | builder-visual | The night paving is one even blue sheet: no warm sheen or relief near the lamps, headlamps light the road only and flatten its joints. Festival glows, moon and lamps already have positions in the shaders. No real light, no extra pass. Backlog B750, B751 |
 
 ## Backlog (not ordered, not started)
@@ -80,6 +79,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B645 | T313: fist close up is lumpy, half-closed hand makes a ring in a run, held things not gripped, shadow keeps the open hand; worth it only with a closer camera (T160) |
 | B774 | T160: someone standing 1 to 3 m behind the player covers his legs or his whole body (people never dissolve, T263 leaves them out); same before, larger on screen since the camera is closer |
 | B775 | T160: from the stage's edge facing the concert audience, the test page draws up to 460,000 triangles (448,000 before T160), over the 350,000 limit |
+| B778 | T421: back to the church, cornice undersides beyond the player's plane float at the top left (its walls seen from behind are not drawn); same before T160 |
 | B237 | Crowd hair is still a helmet beside a full person (PROGRESS T96). T97 dropped by the owner (23 Dec); code kept on `origin/t97-cheveux-foule` (562efb25), not merged. |
 | B341 | T64d: since the second pass the cube's whole south face is a stair and a light runs up its steps on the beat, so it reads as a stair from about 30 m; from the cabins' door (62.5 m) the cube is still small, between a lamp and the concert banner. If the owner does not find it: a path of light on the ground from the cabins, or a festival-goer climbing it. | later |
 | B343 | T64d: judge on the iPhone the camera that enters the cube (with the back to a face the faces vanish and one sees through it, between the beams of light), and the 0.18 s during which the top hides the player at the start of the jump from the top. The rule (`vueCube`) is tested in vitest; `cameraCube` itself only by its source lines and by per-step measures in a page. | later |
@@ -234,6 +234,8 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B690 | T350: zone passers-by given loop 4 (`vie-zones.ts`) keep one frozen image beyond 14 m: give them a turn of talk |
 | B691 | T350: listeners turn only the head, never step or turn the body to the new speaker |
 | B697 | T353 : suiveur collé à son meneur (< 0,3 m) jusqu'à 20 s ; empreintes à refaire |
+| B776 | Scuffles differ between phones if started at once | later |
+| B771 | Walkers cross a scuffling pair | later |
 | B770 | No strike or hug on a kick scooter rider (`meBody.lock`, T413) | later |
 | B772 | T194: hide the rue Royale lane end from the crossing and the last 45 m of the street too (deeper cross street: move the separators, extend the area) | todo |
 | B780 | T410: passers-by walk through the crêpe queue | later |

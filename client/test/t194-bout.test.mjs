@@ -12,14 +12,14 @@ import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 
 const Z = ZONES.find(z => z.nom === 'royale');
 const paquet = lirePaquet(await decompresser(deBase64(readFileSync(path.resolve(import.meta.dirname, '../public/zones', nomPaquet(Z)), 'utf8'))), Z);
-afterAll(() => choisirVoies([], true));
+afterAll(() => choisirVoies([], 3));
 
 // On voit d'un point à un autre si le segment ne quitte jamais l'aire où l'on marche (place et rue Royale) : au-delà, ce sont les murs.
 const dedans = (x, y) => (Math.abs(x) <= WORLD.halfW && Math.abs(y) <= WORLD.halfH) || Z.aire.some(([bx, by, hw, hh]) => Math.abs(x - bx) <= hw && Math.abs(y - by) <= hh);
 const voit = (ax, ay, bx, by) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 0.5); for (let i = 1; i < n; i++) if (!dedans(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)) return false; return true; };
 /** Points de la voie, au nord de la place, où la voiture disparaît ou reste effacée à plus de la moitié. */
 function effacements(v) {
-  choisirVoies([], v === LANES);
+  choisirVoies([], v === LANES ? 3 : 0);
   const out = [], p = { x: 0, y: 0, h: 0 };
   v.forEach((l, lane) => { for (let s = 0; s < l.L; s += 0.25) { lanePoint(l, s, p); if (p.y > 250 && fonduBout(lane, s) < 0.5) out.push([p.x, p.y]); } });
   return out;
@@ -48,7 +48,7 @@ describe('T194 : le bout de la voie rue Royale est derrière le coin', () => {
 
   test('passages en 30 min : environ 13 % de moins qu’avant, jamais plus de 15 %', () => {
     const passages = v => {
-      choisirVoies([], v === LANES);
+      choisirVoies([], v === LANES ? 3 : 0);
       const t = makeTraffic(14); if (v !== LANES) t.forEach(c => { c.s = Math.max(0, abscisseAvant(c.lane, c.s)); });
       const fait = [0, 0];
       for (let k = 0; k < 30 * 60 * 60; k++) { const av = t.map(c => c.s); stepTraffic(t, [], 1 / 60); t.forEach((c, i) => { fait[c.lane] += ((c.s - av[i]) % v[c.lane].L + v[c.lane].L) % v[c.lane].L; }); }
@@ -60,7 +60,7 @@ describe('T194 : le bout de la voie rue Royale est derrière le coin', () => {
   }, 60_000);
 
   test('mêmes voitures par file sur les deux jeux de voies (rangs de boom, batte et coup)', () => {
-    const par = v => { choisirVoies([], v === LANES); return v.map((_, i) => makeTraffic(14).filter(c => c.lane === i).length); };
+    const par = v => { choisirVoies([], v === LANES ? 3 : 0); return v.map((_, i) => makeTraffic(14).filter(c => c.lane === i).length); };
     expect(par(LANES)).toEqual([10, 4]);
     // le serveur d'avant répartit sur ses longueurs
     const L = LANES_AVANT.map(l => l.L), per = L.map(l => Math.floor(14 * l / (L[0] + L[1]))); per[0] += 14 - per[0] - per[1];
@@ -81,11 +81,11 @@ describe('T194 : le bout de la voie rue Royale est derrière le coin', () => {
       for (let s = 0; s < l.L; s += 0.5) { lanePoint(l, s, q); if (q.y > 303) expect(abscisseAvant(lane, s)).toBe(-1); }
     }
     // une page passée aux voies d'avant garde ses voitures à leur place
-    choisirVoies([], true);
+    choisirVoies([], 3);
     const t = makeTraffic(14), ou = () => t.map(c => { lanePoint(voies[c.lane], c.s, p); return [p.x, p.y]; }), places = ou();
-    choisirVoies(t, false); expect(voies).toBe(LANES_AVANT);
+    choisirVoies(t, 0); expect(voies).toBe(LANES_AVANT);
     ou().forEach(([x, y], i) => { if (places[i][1] < 301) expect(Math.hypot(x - places[i][0], y - places[i][1])).toBeLessThan(0.3); });
-    choisirVoies(t, true);
+    choisirVoies(t, 3);
     ou().forEach(([x, y], i) => { if (places[i][1] < 301) expect(Math.hypot(x - places[i][0], y - places[i][1])).toBeLessThan(0.3); });
   });
 });
@@ -112,7 +112,7 @@ describe('T194 : le virage tient dans la rue', () => {
   });
 
   test('aucune caisse ne se chevauche, ni au virage ni au retour, même derrière une personne debout au coin', () => {
-    choisirVoies([], true);
+    choisirVoies([], 3);
     const t = makeTraffic(14); let pire = Infinity, dansVirage = 0, arrets = 0;
     const personne = { x: -10.5, y: 351.5 };
     for (let k = 0; k < 20 * 60 * 60; k++) {

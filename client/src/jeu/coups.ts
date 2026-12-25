@@ -28,6 +28,7 @@ import { reagirFoule } from './foule-memoire';
 import { remotes } from './reseau';
 import { niveauDistant } from './escalade';
 import { coupVu } from './temoins';
+import { abandonner, coupDeRixe, enRixe } from './rixe';
 
 // --- Gestes entre personnes : coup de poing, coup de pied et plaquage ---
 // Règle : tout le monde frappe et reçoit de la même façon (moi, les autres joueurs, les promeneurs). Les règles et les effets
@@ -65,6 +66,8 @@ export function receivePunch(from: number, to: number, k: 1 | 2, dx: number, dy:
   if (to === K_ME && abri) return;
   const byMe = from === K_ME;
   if (byMe) myHits.set(to, nowMs / 1000);
+  // T401 : un coup d'une bagarre spontanée n'appelle ni riposte, ni groupe, ni souvenir ; tout autre coup y met fin
+  const rixe = coupDeRixe(from, to); if (!rixe && (enRixe(from) || enRixe(to))) abandonner();
   if (to >= 0 && from !== NOBODY && friendOf(minds[to], from)) dropFriend(to);               // frappé par celui qu'il suit : il le quitte
   if (from >= 0 && friendOf(minds[from], to)) dropFriend(from);                                                // il frappe celui qu'il suivait : plus ami
   if (to === K_ME) rescueMe(from);                                                                             // mes amis me défendent (T22)
@@ -73,8 +76,8 @@ export function receivePunch(from: number, to: number, k: 1 | 2, dx: number, dy:
   setAct(to, reactAct(kick, c, k));
   coupVu(from, to);   // T316 : qui voit le coup garde ses distances
   // il réagit (rend le coup, fuit…, émoji), son groupe aussi ; pas pour un attaquant sans corps ici (NOBODY : c'est le téléphone de l'attaquant qui décide)
-  if (to >= 0 && from !== NOBODY) { onPunched(minds[to], minds, from, dx, dy, k === 2); provoked(to, from); npcReact(hugOfKey(to), EV_PUNCHED); }
-  if (from >= 0) coupPorte(minds, minds[from], to);                                  // T314 : le bagarreur a rendu le coup
+  if (to >= 0 && from !== NOBODY) { if (!rixe) { onPunched(minds[to], minds, from, dx, dy, k === 2); provoked(to, from); } npcReact(hugOfKey(to), EV_PUNCHED); }
+  if (from >= 0 && !rixe) coupPorte(minds, minds[from], to);                                  // T314 : le bagarreur a rendu le coup
   if (to === K_ME && from >= 0 && from < PED_AMB && net.online) { const q = peds[from].st; sendNpc(from, kick ? A_KICK : A_PUNCH, c, k, q.x, q.y, q.h); npcTrace.out = { i: from, x: q.x, y: q.y, t: nowMs }; }
   if (to === K_ME) { releaseAll(); smack(1); if (kick) thud(0.5); setShake(Math.max(shake, k === 2 || kick ? 1 : 0.6)); flashHit(); }
   else { smack(byMe ? (k === 2 || kick ? 1 : 0.8) : 0.5 * deLoin(to)); if (byMe) setShake(Math.max(shake, k === 2 || kick ? 0.5 : 0.3)); }
@@ -82,7 +85,7 @@ export function receivePunch(from: number, to: number, k: 1 | 2, dx: number, dy:
 /** Poussé de l'épaule par quelqu'un que je gêne (B493) : je titube ; ce n'est pas un coup, il n'entre dans aucune série. */
 export function bouscule(dx: number, dy: number): void { staggerPed(meBody, dx, dy, 0.9); releaseAll(); setAct(K_ME, ACT_HIT_CHEST); thud(0.35); setShake(Math.max(shake, 0.25)); }
 // Coups lancés par un corps local sur un corps local : appliqués quand le poing (ou le pied) arrive, PUNCH_IMPACT (KICK_IMPACT) s après le geste
-export const impacts: { at: number; from: number; to: number; c: number; kick: boolean }[] = [];
+export const impacts: { at: number; from: number; to: number; c: number; kick: boolean; joue?: 1 | 2 }[] = [];   // joue : coup d'une bagarre (T401), effet écrit d'avance
 // Coups variés (T44, shared/coups.ts) : chaque corps local (clé) garde la mémoire de ses derniers coups ; c = variante (0 direct, 1 bras arrière,
 // 2 crochet, 3 uppercut, 4 au corps ; pied : 0 de face, 1 circulaire, 2 bas). Le geste et la réaction de la cible en découlent, rien d'autre.
 const PUNCH_ACTS = [ACT_JAB, ACT_CROSS, ACT_HOOK, ACT_UPPER, ACT_BODY, ACT_PUNCH_SOL], KICK_ACTS = [ACT_KICK, ACT_KICK_ROUND, ACT_KICK_LOW, ACT_KICK_SOL];
@@ -98,14 +101,14 @@ const enVol = new Map<number, number>();
 export const enLAir = (id: number): void => { enVol.set(RK(id), nowMs + KICK_IMPACT * 1000); };
 export const vise = (k: number): boolean => impacts.some(m => m.to === k) || (enVol.get(k) ?? 0) > nowMs;
 // Un corps local frappe un autre corps local : délai, il se tourne vers lui et s'avance si besoin (shared/actor.ts), puis lance le geste (c < 0 : variante tirée)
-export function strike(from: number, to: number, c = -1): void {
+export function strike(from: number, to: number, c = -1, joue?: 1 | 2): void {
   const a = bodyOf(from), b = bodyOf(to); if (auSol(b)) { frappeAuSol(from, to, false); return; } beginPunch(a, b.st.x, b.st.y); if (c < 0) c = pickPunch(from);
-  setAct(from, hitAct(false, c)); impacts.push({ at: nowMs + PUNCH_IMPACT * 1000, from, to, c, kick: false });
+  setAct(from, hitAct(false, c)); impacts.push({ at: nowMs + PUNCH_IMPACT * 1000, from, to, c, kick: false, joue });
 }
 // Même chose avec un coup de pied : appui sur une jambe, pas vers la cible si elle est un peu loin (shared/actor.ts)
-export function kickBy(from: number, to: number, c = -1): void {
+export function kickBy(from: number, to: number, c = -1, joue?: 1 | 2): void {
   const a = bodyOf(from), b = bodyOf(to); if (auSol(b)) { frappeAuSol(from, to, true); return; } beginKick(a, b.st.x, b.st.y); if (c < 0) c = pickKick(from);
-  setAct(from, hitAct(true, c)); impacts.push({ at: nowMs + KICK_IMPACT * 1000, from, to, c, kick: true });
+  setAct(from, hitAct(true, c)); impacts.push({ at: nowMs + KICK_IMPACT * 1000, from, to, c, kick: true, joue });
 }
 // Sur une personne au sol, le coup part vers le bas (pied, ou poing un genou à terre) ; elle glisse un peu et se relève à son heure
 function frappeAuSol(from: number, to: number, kick: boolean): void {
@@ -128,6 +131,7 @@ export const sonDe = (from: number, to: number): number => from === K_ME || to =
 export function stepImpacts(): void {
   for (let j = impacts.length - 1; j >= 0; j--) {
     const m = impacts[j]; if (nowMs < m.at) continue; impacts.splice(j, 1);
+    if (m.joue && !coupDeRixe(m.from, m.to)) continue;                       // bagarre interrompue : le geste en l'air ne porte plus
     const a = bodyOf(m.from), b = bodyOf(m.to), d = hypot(b.st.x - a.st.x, b.st.y - a.st.y) || 1;
     if (versSol(m.kick, m.c)) {
       if (solLands(a, b) && !(m.to === K_ME && mode !== 'foot')) { recoitAuSol(m.to, (b.st.x - a.st.x) / d, (b.st.y - a.st.y) / d, m.from === K_ME); coupVu(m.from, m.to); } else whoosh(0.8 * sonDe(m.from, m.to));
@@ -135,7 +139,7 @@ export function stepImpacts(): void {
     }
     if (!impactLands(a, b, m.kick) || hugLulled(m.to) || (m.to === K_ME && mode !== 'foot')) { whoosh(0.8 * sonDe(m.from, m.to)); continue; }
     const dx = (b.st.x - a.st.x) / d, dy = (b.st.y - a.st.y) / d;
-    receivePunch(m.from, m.to, m.kick ? countKick(b.pc, b.stag > 0, nowMs / 1000) : countPunch(b.pc, nowMs / 1000), dx, dy, m.c, m.kick);
+    receivePunch(m.from, m.to, m.joue ?? (m.kick ? countKick(b.pc, b.stag > 0, nowMs / 1000) : countPunch(b.pc, nowMs / 1000)), dx, dy, m.c, m.kick);
   }
 }
 function solDistant(ri: number, kick: boolean): void {
