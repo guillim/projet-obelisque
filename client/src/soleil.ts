@@ -130,7 +130,7 @@ export const SOL_VECU_NUIT = { pivot: 0.64, pente: 0.8 };
 /** (T295, B622) Gain du sol de jour : le sol clair, 60 % de l'image, tenait la médiane de l'image à 154–167 sur 255 quand les
  *  références du propriétaire sont à 80–126. Par le facteur de T291, donc sans opération de plus ; la nuit et Noël gardent 1. */
 export const SOL_JOUR = 0.75;
-export const solVecu = (monde: 'jour' | 'nuit' | 'noel'): [number, number] => monde === 'nuit' ? [1 - SOL_VECU_NUIT.pente * SOL_VECU_NUIT.pivot, SOL_VECU_NUIT.pente] : [monde === 'jour' ? SOL_JOUR : 1, 0];
+export const solVecu = (monde: Monde): [number, number] => monde === 'nuit' ? [1 - SOL_VECU_NUIT.pente * SOL_VECU_NUIT.pivot, SOL_VECU_NUIT.pente] : [monde === 'jour' ? SOL_JOUR : 1, 0];
 export const SOL_VECU: { value: [number, number] } = { value: solVecu('jour') };
 /** Ombres cuites sur les façades (T84). Un mur qui regarde le sud (palais nord) reçoit l'ombre de ce qui le précède de `d` m
  *  décalée de `est` × d vers l'est et de `bas` × d vers le bas : même soleil que `SH`. */
@@ -147,7 +147,14 @@ export function ombreMur(nl: number, gain: readonly number[] = [1, 1, 1]): [numb
  *  `basculerRenvois` (appelé par `basculerNuit`) l'ôte et la remet. */
 const RENVOIS: { m: { color: { setRGB(r: number, g: number, b: number): unknown } }; pierre: readonly number[]; gain: readonly number[] }[] = [];
 export function renvoyer<M extends { color: { setRGB(r: number, g: number, b: number): unknown } }>(m: M, pierre: readonly number[], gain: readonly number[]): M { RENVOIS.push({ m, pierre, gain }); m.color.setRGB(pierre[0] * gain[0], pierre[1] * gain[1], pierre[2] * gain[2]); return m; }
-export function basculerRenvois(jour: boolean): void { for (const { m, pierre: p, gain: g } of RENVOIS) m.color.setRGB(p[0] * (jour ? g[0] : 1), p[1] * (jour ? g[1] : 1), p[2] * (jour ? g[2] : 1)); }
+/** T322 : ce qui est cuit (textures, couleurs de sommets) avec la lumière renvoyée du jour s'abonne ici : appelé à chaque changement,
+ *  dans le noir du passage, pour reposer la cuisson du monde où l'on entre (la nuit : celle d'avant T322). */
+export type Monde = 'jour' | 'nuit' | 'noel';
+const ABONNES: ((monde: Monde) => void)[] = [];
+let renvoiDe: Monde = 'jour';
+export function suivreRenvois(f: (monde: Monde) => void): void { ABONNES.push(f); }
+export function basculerRenvois(monde: Monde): void { const jour = monde === 'jour'; if (monde !== renvoiDe) { renvoiDe = monde; for (const f of ABONNES) f(monde); }
+  for (const { m, pierre: p, gain: g } of RENVOIS) m.color.setRGB(p[0] * (jour ? g[0] : 1), p[1] * (jour ? g[1] : 1), p[2] * (jour ? g[2] : 1)); }
 /** Pierre claire au soleil (T95). Les palais regardent le sud et le soleil de `SH` les rase (cosinus 0,336, le sol reçoit 0,5) :
  *  même blanche, leur pierre restait sous le sol au soleil, et le soleil chaud la tirait vers l'orange. Les matériaux de pierre
  *  claire (palais, guérites, balustrades, mur des Tuileries) multiplient donc leur part de soleil direct par cette teinte :
