@@ -347,7 +347,9 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
         while (c > 0 && rg[cand[c - 1]] > r) { cand[c] = cand[c - 1]; c--; } cand[c] = i;
       }
       // au-dessus du quota aucune place libre n'est prise, mais les échanges continuent : le plus proche garde un corps complet
-      for (let c = 0, prises = 0; c < nc && prises < PRISES_MAX; c++) {
+      // T298 : un modèle du paquet vient d'être posé sans que personne regarde (avant le départ : people.aveugle) : toutes les places
+      // libres d'un coup, sinon à la première image de jeu les gens à quelques mètres restaient en corps de foule une à douze images
+      for (let c = 0, prises = 0, maxi = people.aveugle() ? nNear : PRISES_MAX; c < nc && prises < maxi; c++) {
         const i = cand[c]; if (!pret(i) && sans >= NEAR_CONCERT) continue;
         const tot = !revient[i] && img - depuis[i] < TENUE_MIN;
         // qui vient de céder sa place ne reprend pas une place libre avant TENUE_MIN images, sauf à moins de ECHANGE_TOT m de la caméra

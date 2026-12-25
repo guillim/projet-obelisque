@@ -28,8 +28,8 @@ export async function empreinte(buf: ArrayBuffer, h: Hache): Promise<string> {
 export function cacheProches(version: string, d: () => Depot | null = depot, attente = ATTENTE_MS, h: () => Hache | null = hache) {
   const nom = CACHE_PROCHES + version;
   // au plus `attente` ms pour une lecture ; null à la moindre erreur
-  const borne = <T>(f: () => Promise<T | null>): Promise<T | null> => new Promise(ok => {
-    const g = setTimeout(() => ok(null), attente);
+  const borne = <T>(f: () => Promise<T | null>, ms: number): Promise<T | null> => new Promise(ok => {
+    const g = setTimeout(() => ok(null), ms);
     let p: Promise<T | null>; try { p = f(); } catch { p = Promise.resolve(null); }
     p.then(v => { clearTimeout(g); ok(v); }, () => { clearTimeout(g); ok(null); });
   });
@@ -39,14 +39,15 @@ export function cacheProches(version: string, d: () => Depot | null = depot, att
     async menage(): Promise<void> {
       try { const c = d(); if (c) for (const k of await c.keys()) if (k.startsWith(CACHE_PROCHES) && k !== nom) await c.delete(k); } catch { /* pas de stockage ici */ }
     },
-    /** La copie de `url` si son contenu a l'empreinte `attendue` ; sinon null (une copie qui ne correspond pas est effacée). */
-    lire(url: string, attendue: string | undefined): Promise<ArrayBuffer | null> {
+    /** La copie de `url` si son contenu a l'empreinte `attendue` ; sinon null (une copie qui ne correspond pas est effacée).
+     *  `patience` (T298) : délai de cette lecture, pour un fichier demandé d'avance que rien n'attend encore. */
+    lire(url: string, attendue: string | undefined, patience = attente): Promise<ArrayBuffer | null> {
       return borne(async () => {
         const c = d(), s = h(); if (!c || !s || !attendue || !(await c.has(nom))) return null;
         const r = await (await c.open(nom)).match(url); if (!r) return null;
         const buf = await r.arrayBuffer(); if (await empreinte(buf, s) === attendue) return buf;
         void oublier(url); return null;
-      });
+      }, patience);
     },
     /** Range une copie si son contenu a l'empreinte `attendue` ; stockage plein ou refusé : rien. */
     async ranger(url: string, buf: ArrayBuffer, attendue: string | undefined): Promise<void> {
