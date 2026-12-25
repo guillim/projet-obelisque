@@ -134,6 +134,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B607 | (T293) No warm ground sheen near lamps at night (no lamp term in the ground shader). |
 | B606 | T284: `inst[].large` and `teinte` of tree lots are used by no pack: remove them or use them |
 | B607 | T284: at the gate swap parked cars still pop (`jeu/vie-zones.ts`), far walls show no windows, zone roof line fuller |
+| B603 | T282: parked motorbikes and scooters along the pavements |
 | B604 | T283: the cars of the square are drawn from anywhere in the garden (12 calls, 62,000 triangles at (330, 0)) |
 | B605 | T283: a zone solid cannot be "overhead only", so no camera rule for kiosk parasols (`ouvrirZone`) |
 | B500 | T231, seen in the Christmas world before and after it: the greenery drapes over the Tuileries wall (`verdureMur`, `lointain.ts`) read as teal faceted crystals beside the white trees (east side at the game camera); give them the frost tone of the far masses |
