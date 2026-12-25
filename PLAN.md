@@ -32,6 +32,8 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T399 | **A ground that is lived in beyond 8 m** (look of 25 Dec with the closer camera; B117) | review | builder-visual | Leaf drifts, papers, cups, grates, wet gutters and puddles reflecting sky, palaces and obelisk; clearer bays on all raised areas; snow drifts and footprints at Christmas. + 1 draw call, at most 9,726 triangles, + 23 KB. Remains: frame time (`ab`) and iPhone not verified; no tyre arcs nor replaced slabs; Christmas side faint |
 | T430 | **Night sky and lights that look real** (same look; B666, B750, B751) | doing | builder-visual | Stars like snow, my own headlamps invisible from the seat, black banner back, dark trees in the beam, ice without lamp reflection. Backlog B760, B761 |
 | T431 | **People in fewer draw calls, same picture** (B745) | doing | builder-visual | Some 70 of the calls at (78, −64) facing 135° are people: hair, bags, near layers. Backlog B762, B763 |
+| T397 | **West gardens and white statues that hold at the closer camera** | doing | builder-visual | Sawn-off far trunks, flat plates in the near crowns (B530), blank white horses and pedestals (B547, B68). Backlog B754, B755 |
+| T398 | **People close to the lens** (B163, B237, B774) | doing | builder-visual | Helmet hair, cap shells, white burns on the grey-haired man, twins side by side, faces without the light of the place at Christmas. Backlog B756, B757 |
 
 ## Backlog (not ordered, not started)
 
@@ -239,6 +241,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B771 | Walkers cross a scuffling pair | later |
 | B770 | No strike or hug on a kick scooter rider (`meBody.lock`, T413) | later |
 | B772 | T194: hide the rue Royale lane end from the crossing and the last 45 m of the street too (deeper cross street: move the separators, extend the area) | todo |
+| B773 | File 1 stays away while a car is left in the corner exit: another way back | todo |
 | B780 | T410: passers-by walk through the crêpe queue | later |
 | B702 | Scenery look of 25 Dec, the rest: blind gables; leaf bits in the sky, rue Royale planes | later |
 | B750 | (T395) Christmas: the ice takes no lamp reflection (the strip of `sol-nuit.ts` is painted at the festival night only) | later |

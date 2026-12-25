@@ -34,7 +34,7 @@ function materiau(scene: THREE.Scene, nom: string): THREE.Material | null {
 /** Le matériau `base` de la place avec les textures du paquet. Une texture remplace soit une propriété du matériau (`map`), soit
  *  l'uniforme du même nom que pose son crochet. Le crochet et la clé de programme restent ceux de `base` : three.js retrouve le
  *  programme déjà lié et ne garde de ce matériau que ses uniformes. */
-function variante(base: THREE.Material, d: MatZone, tex: Map<string, THREE.Texture>): THREE.Material {
+function variante(base: THREE.Material, d: MatZone, tex: Map<string, THREE.Texture>, jardin: boolean): THREE.Material {
   const ud = base.userData; base.userData = {}; const c = base.clone(); base.userData = ud; c.userData = { ...ud }; c.name = d.nom;
   const props = c as unknown as Record<string, unknown>, unis: [string, THREE.Texture][] = [];
   for (const k in d.tex) { const t = tex.get(d.tex[k]); if (!t) throw new Error(`texture inconnue : ${d.tex[k]}`); if (k in c) props[k] = t; else unis.push([k, t]); }
@@ -43,7 +43,8 @@ function variante(base: THREE.Material, d: MatZone, tex: Map<string, THREE.Textu
   if (ud.seuilZone) c.alphaTest = ud.seuilZone as number;   // T323 : les feuillages gardent une découpe nette (uniforme, même programme)
   if (d.coul) (c as THREE.MeshLambertMaterial).color.setRGB(d.coul[0], d.coul[1], d.coul[2]);
   // T271 : la feuille de sol monte sur les terrasses mais ne cache jamais le joueur : pas de jumeau tramé, donc aucun programme de plus
-  if (d.base === 'sol') c.userData.devant = false;
+  // T423 : dans une rue, la même feuille monte en écran de 6,5 m derrière les façades : une façade ouverte l'emporte, jamais le sol lui-même
+  if (d.base === 'sol') { if (jardin) c.userData.devant = false; else c.userData.devantSauf = 'dvH < 0.3'; }
   if (d.opac !== undefined && c.transparent) c.opacity = d.opac;
   return c;
 }
@@ -125,7 +126,7 @@ function* chantier(a: Active): Generator<void, void, void> {
   }
   for (const d of p.mats) {
     const base = materiau(h.scene, d.base); if (!base) throw new Error(`matériau inconnu : ${d.base}`);
-    const c = variante(base, d, tex); a.materiaux.push(c); mats.set(d.nom, c);
+    const c = variante(base, d, tex, !!a.cat.pietons); a.materiaux.push(c); mats.set(d.nom, c);
   }
   const parNom = (nom: string) => { if (!mats.has(nom)) mats.set(nom, materiau(h.scene, nom)); return mats.get(nom) ?? null; };
   const modeles = new Map<string, { geo: THREE.BufferGeometry; mat: string; ordre: number; ombre: boolean }>();
