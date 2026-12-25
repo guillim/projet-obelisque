@@ -54,6 +54,8 @@ TOILES = [(30, 30, 34), (96, 26, 32), (26, 58, 46), (222, 214, 192), (32, 46, 86
 # plus grise et plus chaude (non ravalée) : ses murs vont dans trois maillages aux mêmes matériaux, d'une autre couleur (même
 # programme, trois appels de dessin au plus) ; son relief de pierre prend le même ton par ses couleurs de sommet.
 TON_B = (0.8, 0.75, 0.68)
+# T302 : gain des pans de toit et de banne des baraques tournés vers la chaussée, à l'ombre portée puis au soleil rasant
+DOS = ((2.3, 2.0, 1.6), (1.7, 1.6, 1.4))
 PIERRE_B, PIERRE_CB = (tuple(int(v * t ** (1 / 2.2)) for v, t in zip(c, TON_B)) for c in (PIERRE, PIERRE_C))
 DEVANTURES = [(28, 54, 44), (24, 30, 52), (64, 24, 28), (30, 30, 34), (70, 52, 32), (16, 40, 50)]
 BALCONS = ((1, 4), (2, 4), (1,), (2, 5))            # étages des balcons filants, par immeuble
@@ -264,9 +266,9 @@ def construire(S):
 
     for q in FACADES: facade(*q)
     M.ombre = OMBRE_A
-    solides, mobilier = [], []
+    solides, mobilier, PARTERRES = [], [], []
     def solide(x, y, hw, hh, tag, z): solides.append({'x': round(x, 2), 'y': round(y, 2), 'hw': round(hw, 2), 'hh': round(hh, 2), 'tag': tag, 'z': z})
-    G.eglise(E, F, solide)
+    G.eglise(E, F, solide, lambda *a: PARTERRES.append(a))
 
     # ------------------------------------------------------------------ sol : dallages surélevés, chaussée pavée, feuille peinte
     rect = lambda x0, y0, x1, y1: [(min(x0, x1), min(y0, y1)), (max(x0, x1), min(y0, y1)), (max(x0, x1), max(y0, y1)), (min(x0, x1), max(y0, y1))]
@@ -424,20 +426,40 @@ def construire(S):
         solide(x, y, 0.45, 1.5, 'zone-jardiniere', 1.5); mobilier.append(['jardiniere', round(x, 2), round(y, 2), 0])
     VERT, VERT_C, BLANC_F = (40, 84, 66), (62, 112, 88), (226, 222, 210)
     FLEURS = [(222, 92, 134), (240, 200, 70), (204, 50, 46), (244, 240, 232), (150, 100, 190), (240, 142, 58), (232, 150, 176), (250, 226, 120)]
-    def seau(x, y, z, k, g, h=0.3, rr=0.17):
-        """Botte de fleurs coupées dans son seau (T302) : gerbe de tiges à trois pans qui s'évase, tête de couleur en dôme bas ;
-        taille, hauteur et place tirées de `k` (plus de grille régulière), couleur de la variété `g` (les seaux voisins la partagent)."""
-        a, b = (k * 37 % 11) / 10.0, (k * 53 % 7) / 6.0
-        x += 0.1 * (a - 0.5); y += 0.14 * (b - 0.5); rr *= 0.8 + 0.5 * a; zt = z + h + 0.1 + 0.32 * b
-        F.prisme(x, y, rr * 0.7, rr * 1.2, z, zt, 3, [(46, 72, 44), (60, 90, 52), (40, 62, 48)][k % 3], rot=k * 0.9)
-        F.prisme(x, y, rr * 1.55, 0.0, zt - 0.03, zt + 0.12 + 0.1 * a, 5, FLEURS[g % len(FLEURS)], rot=k * 1.3)
+    # T302 (B652) : les fleurs sont des cartes découpées sur la feuille des platanes (`z-feuilles`, zones_royale_platanes.py) : une
+    # gerbe par variété (`TUILES` : têtes rondes, épis, petites fleurs, tulipes), que la couleur du sommet teinte, devant une touffe de
+    # feuilles. Les cartes rejoignent les houppiers de la place une fois ceux-ci créés (`BOUQ`) : ni maillage ni appel de plus.
+    BOUQ, TUILES, SEAUX = [], (0, 3, 0, 2, 1, 3, 2, 1), ((36, 58, 42), (26, 26, 28), (112, 116, 118))
+    VERTS = ((0.95, 1.05, 0.8), (1.15, 1.2, 0.85), (0.8, 1.0, 0.85))
+    def touffe(x, y, z, l, h, k, vers, n=2, deux=False):
+        """Feuillage d'une potée ou d'un bouquet : `n` cartes de touffe, croisées ou une seule de face."""
+        a0 = math.atan2(vers[0], -vers[1])
+        for s in range(n): BOUQ.append((x, y, z, l, h, a0 + (0.0 if n == 1 else 0.75 if s else -0.75) + 0.3 * ((k * 29 % 7) / 6 - 0.5), (k + s) % 2, VERTS[k % 3], vers, (k + s) % 2 == 0, deux))
+    def gerbe(x, y, z, l, h, k, g, vers, deux=False):
+        """Deux cartes de fleurs croisées de la variété `g`, tournées vers le chaland."""
+        c = [v * 1.12 for v in lin(FLEURS[g % len(FLEURS)])]; a0 = math.atan2(vers[0], -vers[1])
+        for s in (-1, 1): BOUQ.append((x, y, z, l, h, a0 + s * 0.7 + 0.3 * ((k * 29 % 7) / 6 - 0.5), 2 + TUILES[g % len(TUILES)], c, vers, s > 0, deux))
+    def seau(x, y, z, k, g, rr=0.15, vers=(-1, 0)):
+        """Botte de fleurs coupées dans son seau (T302) : seau court à quatre pans, feuillage derrière, gerbe plus large que le seau
+        (les voisines se recouvrent) ; taille, hauteur et place tirées de `k`, variété `g` partagée par les seaux voisins."""
+        a, b = (k * 37 % 11) / 10.0, (k * 53 % 7) / 6.0; t = TUILES[g % len(TUILES)]
+        x += 0.1 * (a - 0.5); y += 0.14 * (b - 0.5); rr *= 0.85 + 0.4 * a; zs = z + 0.2 + 0.08 * b
+        F.prisme(x, y, rr * 0.8, rr, z, zs, 4, SEAUX[(k // 3) % 3], rot=k * 0.9)
+        hh = (0.46 + 0.26 * b) * (1.35 if t == 1 else 1.15 if t == 3 else 1.0)
+        touffe(x - 0.04 * vers[0], y - 0.04 * vers[1], zs - 0.1, 0.5 + 0.14 * a, hh * 0.72, k, vers, 1)
+        gerbe(x, y, zs - 0.06, 0.52 + 0.2 * a, hh, k, g, vers)
     def hutte(x0, y0, x1, y1, teinte):
         """Baraque du marché aux fleurs, ouverte vers l'église : poteaux et soubassement de bois vert, fond clair garni de plantes, toit à
         deux pans, auvent rayé, seaux de fleurs en trois gradins. Aucune enseigne."""
         n = max(2, int(round((y1 - y0) / 2.9))); pas = (y1 - y0) / n; xf, xm = x0 - 1.5, (x0 + x1) / 2
+        def dos(pts, c, vers):
+            """Pan de toit ou de banne tourné vers la chaussée (T302) : le soleil de l'après-midi le rase ou la baraque le lui cache, et
+            il sortait bleu marine ; il reçoit le ciel et le renvoi des façades de l'est, en plein soleil (`DOS`, gain par canal)."""
+            k = F.n(); F.plan(pts, c, vers); col = F.a['color']; g = DOS[0] if any(abs(v - p) > 1e-9 for v, p in zip(col[k * 3:k * 3 + 3], lin(c))) else DOS[1]
+            for j in range(k * 3, len(col)): col[j] *= g[j % 3]
         F.bloc(x0 + 1.1, y0, x1, y1, 0, 2.5, VERT, 'noes'); F.plan([(x0 + 1.09, y0 + 0.1, 0.9), (x0 + 1.09, y1 - 0.1, 0.9), (x0 + 1.09, y1 - 0.1, 2.4), (x0 + 1.09, y0 + 0.1, 2.4)], (206, 196, 168), (-1, 0, 0), 1.25)
         for yy, v in ((y0, -1), (y1, 1)): F.plan([(x0, yy, 0), (x0 + 1.1, yy, 0), (x0 + 1.1, yy, 2.5), (x0, yy, 2.5)], VERT, (0, v, 0)); F.plan([(x0, yy, 0), (x0 + 1.1, yy, 0), (x0 + 1.1, yy, 2.5), (x0, yy, 2.5)], VERT_C, (0, -v, 0)); F.plan([(x0 - 0.2, yy, 2.5), (x1 + 0.2, yy, 2.5), (xm, yy, 3.35)], VERT_C, (0, v, 0))
-        F.plan([(x0 - 0.3, y0 - 0.25, 2.45), (x0 - 0.3, y1 + 0.25, 2.45), (xm, y1 + 0.25, 3.4), (xm, y0 - 0.25, 3.4)], (92, 104, 104), (-1, 0, 2)); F.plan([(x1 + 0.3, y0 - 0.25, 2.45), (x1 + 0.3, y1 + 0.25, 2.45), (xm, y1 + 0.25, 3.4), (xm, y0 - 0.25, 3.4)], (92, 104, 104), (1, 0, 2))
+        F.plan([(x0 - 0.3, y0 - 0.25, 2.45), (x0 - 0.3, y1 + 0.25, 2.45), (xm, y1 + 0.25, 3.4), (xm, y0 - 0.25, 3.4)], (92, 104, 104), (-1, 0, 2)); dos([(x1 + 0.3, y0 - 0.25, 2.45), (x1 + 0.3, y1 + 0.25, 2.45), (xm, y1 + 0.25, 3.4), (xm, y0 - 0.25, 3.4)], (92, 104, 104), (1, 0, 2))
         for i in range(n + 1): F.bloc(x0 - 0.05, y0 + i * pas - 0.06, x0 + 0.07, y0 + i * pas + 0.06, 0, 2.5, VERT_C, 'snoe')
         nr = int((y1 - y0) / 0.6)
         for i in range(nr):                                                      # auvent rayé, deux faces, et son lambrequin
@@ -449,8 +471,8 @@ def construire(S):
             if (k * 7) % 11: seau(x0 - 1.0, yy, 0.22, k, g)
             if (k * 5 + 3) % 9: seau(x0 - 0.4, yy + 0.2, 0.55, k + 3, g * 3 + 2)
             hp = 0.22 + 0.13 * ((k * 7) % 5) / 4                                 # étagère du fond : potées de hauteurs inégales
-            F.prisme(x0 + 0.85, yy, 0.1, 0.13, 0.95, 1.12, 4, (170, 96, 66)); F.prisme(x0 + 0.85, yy, 0.15, 0.24, 1.12, 1.12 + hp, 5, (74, 116, 58) if i % 2 else (96, 138, 72), i % 3 != 0, rot=i)
-            if i % 3 == 0: F.prisme(x0 + 0.85, yy, 0.25, 0.1, 1.12 + hp, 1.24 + hp, 5, FLEURS[k % 8], True, rot=i)
+            F.prisme(x0 + 0.85, yy, 0.1, 0.13, 0.95, 1.12, 4, (170, 96, 66)); touffe(x0 + 0.85, yy, 1.04, 0.5, 0.34 + 1.6 * hp, k, (-1, 0))
+            if i % 3 != 1: gerbe(x0 + 0.83, yy, 1.1, 0.44, 0.3 + 1.6 * hp, k + 1, k + i // 2, (-1, 0))
         F.bloc(x0 + 0.5, y0 + 0.1, x0 + 1.09, y1 - 0.1, 0.0, 0.95, (150, 120, 84), 'ho')
         # T302 : le dos, vu du trottoir et de la chaussée, n'est plus une caisse verte : poteaux, soubassement à panneaux, baies
         # ouvertes sur l'intérieur sombre (tablette garnie de potées, volets rabattus à l'équerre), baies closes à deux panneaux,
@@ -459,7 +481,7 @@ def construire(S):
         for i in range(n + 1): F.bloc(xe, y0 + i * pas - 0.06, xe + 0.07, y0 + i * pas + 0.06, 0, 2.5, VERT_C, 'sne')
         for i in range(2 * n):
             ya, yb = y0 + pas * i / 2, y0 + pas * (i + 1) / 2; t = teinte if i % 2 == 0 else (240, 234, 216)
-            F.plan([(xe, ya, 2.5), (xe, yb, 2.5), (xe + 0.95, yb, 2.2), (xe + 0.95, ya, 2.2)], t, (1, 0, 3)); F.plan([(xe, ya, 2.48), (xe, yb, 2.48), (xe + 0.95, yb, 2.18), (xe + 0.95, ya, 2.18)], t, (-1, 0, -3), 1.15)
+            dos([(xe, ya, 2.5), (xe, yb, 2.5), (xe + 0.95, yb, 2.2), (xe + 0.95, ya, 2.2)], t, (1, 0, 3)); F.plan([(xe, ya, 2.48), (xe, yb, 2.48), (xe + 0.95, yb, 2.18), (xe + 0.95, ya, 2.18)], t, (-1, 0, -3), 1.15)
             F.plan([(xe + 0.95, ya, 2.2), (xe + 0.95, yb, 2.2), (xe + 0.95, yb, 2.04), (xe + 0.95, ya, 2.04)], t, (1, 0, 0))
         for i in range(n):
             ya, yb = y0 + i * pas + 0.06, y0 + (i + 1) * pas - 0.06; k = i * 3 + int(y0); q = xe + 0.012
@@ -475,11 +497,11 @@ def construire(S):
                 F.plan(vol, VERT_C, (0.3, -v, 0)); F.plan([(a, b + v * 0.02, c) for a, b, c in vol], VERT, (-0.3, v, 0))
             for j in range(3):                                                   # potées de la tablette, de hauteurs inégales
                 yy = ya + 0.55 + (yb - ya - 1.1) * j / 2; hp = 0.3 + 0.2 * ((k + j * 3) % 4) / 3
-                F.prisme(xe + 0.15, yy, 0.1, 0.2, 0.95, 0.95 + hp, 4, (70, 112, 56) if (j + k) % 2 else (92, 134, 70), True, rot=j + k)
-                if (j + k) % 3: F.prisme(xe + 0.15, yy, 0.2, 0.0, 0.93 + hp, 1.08 + hp, 4, FLEURS[(k + j * 5) % 8], rot=j)
+                F.prisme(xe + 0.15, yy, 0.09, 0.12, 0.95, 1.09, 4, (170, 96, 66)); touffe(xe + 0.15, yy, 1.02, 0.46, hp + 0.2, k + j, (1, 0))
+                if (j + k) % 3: gerbe(xe + 0.17, yy, 1.06, 0.42, hp + 0.3, k + j, k + j * 5, (1, 0))
             yc = ya + 0.5 + 0.6 * ((k * 3) % 4) / 3                              # cagettes au pied, l'une garnie
             F.bloc(xe + 0.1, yc, xe + 0.5, yc + 0.6, 0, 0.32, CAG, 'hsnoe'); F.bloc(xe + 0.12, yc + 0.72, xe + 0.52, yc + 1.3, 0, 0.3, (126, 98, 66), 'hsnoe')
-            F.prisme(xe + 0.3, yc + 0.3, 0.2, 0.0, 0.32, 0.62, 5, (84, 126, 62), rot=k)
+            touffe(xe + 0.3, yc + 0.3, 0.26, 0.6, 0.5, k, (1, 0)); gerbe(xe + 0.32, yc + 0.3, 0.3, 0.5, 0.52, k, k * 3 + 1, (1, 0))
         solide((x0 - 1.35 + x1 + 0.6) / 2, (y0 + y1) / 2, (x1 + 0.6 - x0 + 1.35) / 2, (y1 - y0) / 2, 'zone-kiosque', 2.8); mobilier.append(['kiosque', round((x0 - 1.35 + x1 + 0.6) / 2, 2), round((y0 + y1) / 2, 2), 0])
     def terrasse(s, y0, y1, toile):
         """Terrasse de café le long d'un front de la place : grand store, tables rondes, chaises cannées, jardinières aux deux bouts."""
@@ -632,6 +654,9 @@ def construire(S):
         h = (int(x * 7.3) * 31 + int(y * 5.1) * 17) % 100 / 100; rot, ech = round(h * 6.283, 3), round(0.92 + 0.34 * ((h * 7.3) % 1), 3)
         poses += [round(x, 2), 0.0, round(-y, 2), rot, ech]; solide(x, y, 0.3, 0.3, 'zone-arbre', 3.0)
         HOUP['' if y < PLATANES_Y else '-no' if x < 0 else '-ne'].arbre(round(x, 2), round(y, 2), rot, ech)
+    for x, y, z, k, g in PARTERRES:                                              # parterres du palier de l'église : vus des deux côtés
+        touffe(x, y, z, 0.7, 0.36, k, (0, -1), 1, True); gerbe(x, y, z + 0.02, 0.66, 0.44 + 0.1 * (k % 3), k, g, (0, -1), True)
+    for q in BOUQ: HOUP['-no' if q[0] < 0 else '-ne'].fleur(*q)
     BOIS = PL.bois()
     inst = [dict(nom='platanes', modele='platane', mat='z-platane', niveaux=PL.NIVEAUX, poses=poses)]
 
