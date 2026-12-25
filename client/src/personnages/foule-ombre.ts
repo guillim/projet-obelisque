@@ -4,8 +4,8 @@
 // assombrissement sous l'ourlet du haut et vers les semelles. Elle voyage dans la LONGUEUR de la normale (le programme de la foule
 // n'a plus d'attribut libre, motifs.ts) : rien de plus par pixel, une longueur par sommet. Les parties dégagées gagnent 7,5 % au plus
 // (`regain`), le reste de l'ombre assombrit le corps : sa clarté moyenne baisse (chiffres dans comportements.md), surtout sur les jambes.
-/** force de l'occlusion ; plancher ; ourlet : bande (m) sous le bas du haut et clarté à son bord ; sol : hauteur (m) et clarté aux semelles ; regain : plancher du diviseur commun. */
-export const OMBRE_FOULE = { force: 2.6, mini: 0.3, ourlet: 0.12, ourletK: 0.7, sol: 0.3, solK: 0.62, regain: 0.93 } as const;
+/** force de l'occlusion ; plancher ; ourlet : bande (m) sous le bas du haut et clarté à son bord ; sol : hauteur (m) et clarté aux semelles ; regain : plancher du diviseur commun ; moyenne : plancher de la clarté moyenne d'un maillage (T303). */
+export const OMBRE_FOULE = { force: 2.6, mini: 0.3, ourlet: 0.12, ourletK: 0.7, sol: 0.3, solK: 0.62, regain: 0.93, moyenne: 0.8 } as const;
 const HAUT = 1, BAS = 2;
 /** Clarté par sommet (1 / regain au plus). pos : repos (x devant, y haut, z côtés, m) ; nrm : normales unitaires ; ix : triangles ;
  *  classe : 1 haut, 2 bas (crowd-data.ts). */
@@ -35,5 +35,10 @@ export function ombreCuite(pos: ArrayLike<number>, nrm: ArrayLike<number>, ix: A
   // personnage complet à 14 m, T120) ; le reste de l'ombre assombrit la moyenne du corps
   const m = Math.max(OMBRE_FOULE.regain, so / Math.max(sa, 1e-9) || 1);
   for (let i = 0; i < nv; i++) o[i] /= m;
+  // T303 : plancher de la clarté moyenne. Sur un maillage très simplifié aux grands creux (le niveau lointain de h4 : gilet ouvert sur des
+  // manches) les disques, larges, s'ombrent trop : moyenne 0,74 pour 0,82 au niveau d'avant, un saut de clarté à la bascule de 16 m.
+  // L'ombre y est ramenée vers 1 jusqu'à ce plancher ; les autres maillages (0,82 à 0,93) ne changent pas.
+  const moy = so / Math.max(sa, 1e-9) / m;
+  if (moy < OMBRE_FOULE.moyenne) { const f = (1 - OMBRE_FOULE.moyenne) / (1 - moy); for (let i = 0; i < nv; i++) o[i] = 1 + (o[i] - 1) * f; }
   return o;
 }

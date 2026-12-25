@@ -36,7 +36,7 @@ const TEINTES = [0x1c2b4a, 0xb3362b, 0x2f2f33, 0xd8a23a, 0x3f5f4a, 0xe9e2d0, 0x8
 export const TOILES = [0x1f2d4d, 0x303036, 0x4a5232, 0x6b2231, 0x9a7446, 0x2f4a3a, 0xa8322a, 0x1f6f78, 0xc48f2e, 0x5b6b7c].map(h => new THREE.Color(h));
 const MONTURES = [0x0d0d0f, 0x3a2414, 0x8a6a2c, 0x5c1f1f, 0x1d2a44, 0xa9a9ae].map(h => new THREE.Color(h));
 // profondeur du buste (dos → poitrine) et demi-largeur d'épaules du gabarit sur lequel sacs et bretelles sont dessinés
-const BUSTE = 0.26, EPAULE = 0.21;
+const BUSTE = 0.26, EPAULE = 0.21, SANGLE_Z = -0.1;
 
 /** Ce que porte une personne, d'après sa graine : rien pour quatre sur dix, un objet pour la plupart des autres, deux pour 8 %. */
 export function porte(g: number, chapeau: boolean): number {
@@ -198,9 +198,13 @@ export function ajuster(m: Proche): Ajustement {
     if (Math.abs(z - 0.105 * ez) < 0.015) dessusSac = Math.max(dessusSac, y); }
   // bandoulière : le dos et la poitrine là où elle passe, dans la tranche inclinée de l'épaule gauche à la hanche droite (la
   // poitrine la plus avancée est ailleurs : posée sur elle, la sangle flottait devant le sternum)
+  // T303 : sur des épaules plus étroites que le gabarit (les trois femmes du paquet) les côtés se resserrent autour du passage de la
+  // sangle sur l'épaule gauche (SANGLE_Z), qui ne bouge donc pas : en mètres, la sacoche restait sous le bras droit, dont les os
+  // passaient à 0,5 à 1,3 cm de sa boîte à chaque foulée (5,6 à 6,5 cm ainsi ; les hommes, plus larges que le gabarit, ne changent pas)
+  const cz = Math.min(1, ez);
   let dosB = 9, poitB = -9;
   for (let i = 0; i < n; i++) { const y = P[i * 3 + 1] - dessus + 0.248, z = P[i * 3 + 2] - 0.03; if (tronc.has(os[i]) && Math.abs(y * 0.447 + z * 0.894) < 0.03 && Math.abs(y * 0.894 - z * 0.447) < 0.07) { dosB = Math.min(dosB, P[i * 3]); poitB = Math.max(poitB, P[i * 3]); } }
-  return { sac: new THREE.Matrix4().makeTranslation(dos, dessusSac, 0).scale(V((poitrine - dos) / BUSTE, 1, ez)), sacoche: new THREE.Matrix4().makeTranslation(dosB, dessus, 0).scale(V((poitB - dosB) / BUSTE, 1, 1)), chapeau, lunettes };
+  return { sac: new THREE.Matrix4().makeTranslation(dos, dessusSac, 0).scale(V((poitrine - dos) / BUSTE, 1, ez)), sacoche: new THREE.Matrix4().makeTranslation(dosB, dessus, SANGLE_Z * (1 - cz)).scale(V((poitB - dosB) / BUSTE, 1, cz)), chapeau, lunettes };
 }
 
 export interface Accessoires {

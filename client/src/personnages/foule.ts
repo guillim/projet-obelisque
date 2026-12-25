@@ -1,5 +1,5 @@
 // Corps des foules (T78) : les 200 personnes d'ambiance et les 150 spectateurs prennent la silhouette, la peau, les cheveux et les
-// vêtements des modèles du paquet des personnes proches (tools/humans/foule.py : quatre modèles, trois niveaux, aucune texture :
+// vêtements des modèles du paquet des personnes proches (tools/humans/foule.py : sept modèles depuis T303, trois niveaux, aucune texture :
 // couleur et classe par sommet). Ici : lecture des données, et la tenue de chacun (haut, bas, cheveux, hâle, taille, maintien),
 // tirée des mêmes listes que les promeneurs, pour qu'une personne tirée de la foule garde la sienne en devenant un personnage complet.
 import type { Pose } from './couche';
@@ -76,16 +76,29 @@ export const lab = (hex: number): [number, number, number] => {
   const f = (t: number) => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116, y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
   return [116 * y - 16, 500 * (f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505) - y), 200 * (y - f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089))];
 };
-/** Modèle et tenue de chacun (pf : modèle de la foule tiré par la simulation, 0..3 ; (hx, hy) : sa place ; marcheur : il garde
- *  l'attente simple). Tirage stable par rang ; parmi soixante-quatre tirages (le premier garde le modèle de la simulation) on
- *  garde le moins ressemblant aux voisins à moins de 3 m : d'abord un modèle que personne n'y porte, à défaut ni les mêmes
+/** Parts des corps dans les foules (T303), sur leur somme (56) : l'homme fort h4 un sur huit, la jupe f3 un sur sept, les autres
+ *  se partagent le reste. Un modèle absent de la table (ajouté à foule.py sans passer ici) prend la part moyenne. */
+export const PARTS: Record<string, number> = { h1: 8, f1: 9, h3: 8, f2: 8, h4: 7, h5: 8, f3: 8 };
+/** Poids du quota : chaque personne de trop d'un corps, sur sa part des gens déjà habillés, coûte QUOTA à ce corps (une de moins
+ *  le favorise d'autant). Sans lui la règle des voisins décidait seule des parts dans une foule serrée : au concert 7,3 % de h3
+ *  (une seule coiffure, donc écarté plus souvent) et 16,7 % de h4. 25 : un voisin du même corps coûte 130 à 1,4 m, 29 à 1,5 m, 5 à 2,5 m (les
+ *  voisins proches l'emportent donc toujours) ; mesuré sur les 350 personnes : h4 12,6 %, f3 14,3 %. */
+export const QUOTA = 25;
+const part = (s: number) => PARTS[FOULE[s].nom] ?? 8, SOMME = FOULE.reduce((a, _, s) => a + part(s), 0);
+/** Corps que la personne i prend quand aucun voisin ne l'en empêche : tirage stable par rang, selon PARTS. Le modèle 0 à 3 que
+ *  tire la simulation (shared/concert.ts, shared/ambiance.ts) n'est plus lu : il ne connaît que quatre corps. */
+export const prefere = (i: number): number => { let r = hache(i, 5) % SOMME; for (let s = 0; s < FOULE.length; s++) { r -= part(s); if (r < 0) return s; } return 0; };
+/** Modèle et tenue de chacun ((hx, hy) : sa place ; marcheur : il garde l'attente simple). Tirage stable par rang ; de tous les
+ *  modèles, cheveux et hauts on garde le moins ressemblant aux voisins à moins de 3 m : d'abord un modèle que personne n'y
+ *  porte (le plus en retard sur sa part, QUOTA, puis celui de `prefere`), à défaut ni les mêmes
  *  cheveux ni un haut proche, un voisin proche comptant plus qu'un lointain ; un haut proche chez un voisin d'un autre modèle à
  *  moins de 1,8 m compte aussi. Un haut vif n'est proposé qu'au premier tirage (sinon la règle, qui cherche les hauts rares, en
  *  mettrait partout) et les trois hauts vifs comptent pour le même. */
-export function tenuesFoule(n: number, pf: ArrayLike<number>, hx: ArrayLike<number>, hy: ArrayLike<number>, marcheur: (i: number) => boolean): Tenues {
+export function tenuesFoule(n: number, hx: ArrayLike<number>, hy: ArrayLike<number>, marcheur: (i: number) => boolean): Tenues {
   const t = new Float32Array(n * TENUE), haut = new Uint32Array(n), modele = new Uint8Array(n), NB = BAS.length / 3;
   const cheveux = new Int32Array(n), hauts = new Int16Array(n), teinte: [number, number, number][] = [], vifs = new Uint8Array(n);
   const HEXH = Array.from({ length: HAUTS.length / 3 }, (_, h) => HAUTS[h * 3] < 0 ? -1 : HEX.setRGB(HAUTS[h * 3], HAUTS[h * 3 + 1], HAUTS[h * 3 + 2]).getHex());
+  const compte = new Uint16Array(FOULE.length);
   const LAB_H = HEXH.map(h => h < 0 ? null : lab(h)), LAB_M = FOULE.map(m => lab(m.haut));
   for (let i = 0; i < n; i++) {
     // voisins déjà habillés à moins de 3 m : place, poids
@@ -93,8 +106,9 @@ export function tenuesFoule(n: number, pf: ArrayLike<number>, hx: ArrayLike<numb
     for (let j = 0; j < i; j++) { const d = Math.hypot(hx[j] - hx[i], hy[j] - hy[i]); if (d < 3) vois.push([j, d]); }
     // un haut vif à une personne sur dix au premier rang venu (sinon la règle, qui cherche les hauts rares, en mettrait partout)
     const vif = hache(i, 3) % (5 * NB_HAUTS) < 2, hVif = NB_HAUTS + Math.floor(hache(i, 3) / 5) % 3;
-    let ms = 0, mh = 0, mv = 0, pire = Infinity;
-    // tous les modèles, cheveux et hauts : le moins ressemblant aux voisins ; à égalité, le modèle de la simulation puis le hasard
+    let ms = 0, mh = 0, mv = 0, pire = Infinity; const pf = prefere(i);
+    const quota = FOULE.map((_, q) => QUOTA * (compte[q] + 1 - (i + 1) * part(q) / SOMME));
+    // tous les modèles, cheveux et hauts : le moins ressemblant aux voisins ; à égalité, le corps préféré (PARTS) puis le hasard
     for (let s = 0; s < FOULE.length; s++) {
       const va = FOULE[s].variantes, joueur = DES_JOUEURS.includes(FOULE[s].nom);
       for (let v = 0; v < va.length * 2; v++) {
@@ -102,7 +116,7 @@ export function tenuesFoule(n: number, pf: ArrayLike<number>, hx: ArrayLike<numb
         for (let h1 = 0; h1 < NB_HAUTS; h1++) {
           if (h1 === VIF && !vif) continue;
           const h = h1 === VIF ? hVif : PAS_PEAU[h1] ?? h1, L = LAB_H[h] ?? LAB_M[s];
-          let memes = (s === pf[i] ? 0 : 0.5) + hache(i, 200 + s * 256 + v * 16 + h1) / 2 ** 33 - (h1 === VIF ? 1 : 0);
+          let memes = (s === pf ? 0 : 0.5) + quota[s] + hache(i, 200 + s * 256 + v * 16 + h1) / 2 ** 33 - (h1 === VIF ? 1 : 0);
           for (const [j, d] of vois) {
             const o = teinte[j], proche = Math.hypot(o[0] - L[0], o[1] - L[1], o[2] - L[2]) < ECART_HAUT || (!!vifs[j] && h1 === VIF);
             const p = (3.2 - d) * (3.2 - d) * (d < 1.5 ? 4 : 1);
@@ -114,7 +128,7 @@ export function tenuesFoule(n: number, pf: ArrayLike<number>, hx: ArrayLike<numb
       }
     }
     const mb = hache(i, 2) % NB;
-    hauts[i] = mh; modele[i] = ms; cheveux[i] = FOULE[ms].variantes[mv % FOULE[ms].variantes.length][0]; teinte[i] = LAB_H[mh] ?? LAB_M[ms]; vifs[i] = mh >= NB_HAUTS && mh < NB_HAUTS + 3 ? 1 : 0;
+    compte[ms]++; hauts[i] = mh; modele[i] = ms; cheveux[i] = FOULE[ms].variantes[mv % FOULE[ms].variantes.length][0]; teinte[i] = LAB_H[mh] ?? LAB_M[ms]; vifs[i] = mh >= NB_HAUTS && mh < NB_HAUTS + 3 ? 1 : 0;
     ecrire(t, i * TENUE, ms, mv, mh, mb);
     const o = i * TENUE; t[o + 10] = TAILLE[0] + (TAILLE[1] - TAILLE[0]) * (hache(i, 97) % 1000) / 999; t[o + 11] = CARRURE[0] + (CARRURE[1] - CARRURE[0]) * (hache(i, 98) % 1000) / 999; t[o + 12] = marcheur(i) ? 3 : MAINTIENS[hache(i, 99) % MAINTIENS.length];
     haut[i] = t[o] < 0 ? FOULE[ms].haut : HEXH[mh];

@@ -96,7 +96,9 @@ describe('forme des silhouettes lointaines (T155, deuxième passe)', () => {
       if (MESURE) console.log(`T155 modèle ${s} : ${r.face.length} personnes, ${r.maintiens.size} maintiens ; surface silhouette / corps : quatre directions ${f(r.tous)}, face ${f(r.face)}, profil ${f(r.profil)}, trois quarts ${f(r.biais)}, jambes ${f(r.jambes)}, tronc ${f(r.tronc)}, tête ${f(r.tete)}, largeur hors tout du tronc ${f(r.largeur)} ; première forme, quatre directions ${f(r.avant)}`);
       juger(() => {
       // assez de gens et de maintiens pour juger
-      expect(r.face.length, `modèle ${s}`).toBeGreaterThan(15); expect(r.maintiens.size).toBeGreaterThanOrEqual(5);
+      // (T303 : sept corps se partagent les mêmes personnes ; la borne suit la part égale, elle valait 15 pour quatre corps, et
+      // cinq maintiens : mesuré 13 à 28 personnes et 3 à 8 maintiens par corps, le moins servi étant h3)
+      expect(r.face.length, `modèle ${s}`).toBeGreaterThan(0.6 * R.reduce((a, q) => a + q.face.length, 0) / R.length); expect(r.face.length, `modèle ${s}`).toBeGreaterThan(8); expect(r.maintiens.size).toBeGreaterThanOrEqual(3);
       // médiane du modèle : la surface moyenne sur quatre directions à 8 % près (mesuré : 1,01 à 1,06) ; chaque personne, quel que soit son maintien, à 15 % près
       expect(Math.abs(med(r.tous) - 1), `quatre directions, modèle ${s}`).toBeLessThan(0.08);
       expect(Math.min(...r.tous), `modèle ${s}`).toBeGreaterThan(0.85); expect(Math.max(...r.tous), `modèle ${s}`).toBeLessThan(1.15);
@@ -118,9 +120,10 @@ describe('forme des silhouettes lointaines (T155, deuxième passe)', () => {
   it('une forme de personne : jambes séparées, tronc plus large que le cou, tête plus étroite que les épaules', () => {
     const pr = foules.find(q => q.name === SIL)!.userData.profil as Float32Array;
     expect(pr.length).toBe(FOULE.length * ANNEAUX * 4);
+    // (T303 : à la cheville, anneau 0, la jambe nue de h5 fait 1,85 cm de demi-largeur ; 2 cm et plus en pantalon)
     FOULE.forEach((_, s) => {
       const a = (r: number, q: number) => pr[(s * ANNEAUX + r) * 4 + q];
-      for (let r = 0; r < ANNEAUX; r++) { expect(a(r, 1), `profondeur ${s}/${r}`).toBeGreaterThan(0.02); expect(a(r, 2), `largeur ${s}/${r}`).toBeGreaterThan(0.02); expect(a(r, 1)).toBeLessThan(0.25); expect(a(r, 2)).toBeLessThan(0.3); }
+      for (let r = 0; r < ANNEAUX; r++) { expect(a(r, 1), `profondeur ${s}/${r}`).toBeGreaterThan(0.02); expect(a(r, 2), `largeur ${s}/${r}`).toBeGreaterThan(r ? 0.02 : 0.015); expect(a(r, 1)).toBeLessThan(0.25); expect(a(r, 2)).toBeLessThan(0.3); }
       // hauteurs dans l'ordre : sol, entrejambe (42 à 52 % de la taille), poitrine, cou (plus de 80 %), sommet
       const H = a(6, 0);
       expect(a(0, 0)).toBe(0); expect(a(1, 0) / H).toBeGreaterThan(0.42); expect(a(1, 0) / H).toBeLessThan(0.52); expect(a(2, 0)).toBe(a(1, 0));
