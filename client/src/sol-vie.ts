@@ -150,6 +150,9 @@ export function peindreSolVie(T: Toile): void {
 // vient de la texture de détail du sol déjà en mémoire (canal du gravier), lue en coordonnées du monde : les fleurs sont les grains
 // clairs de ce bruit sur un fond de feuillage (alpha du sommet à 0), l'herbe et le gravier y prennent leur rugosité.
 export type Arbre = { x: number; y: number; sc: number };
+/** (T257) Jardins ouest la nuit du festival : leur jour cuit, divisé par deux, restait vert olive et ocre sous des arbres bleus ;
+ *  teinte multipliée en plus de la part des matières sans éclairage (`NUIT.plat`), vers le bleu-vert sombre des couronnes. */
+export const JARDIN_NUIT = [0.3, 0.5, 1.2] as const;
 /** (T254) Jardins ouest sous la neige, monde de Noël : albédo de la neige et des allées foulées, avant la lumière cuite du jour. */
 export const JARDIN_NEIGE = { neige: ['1.6', '2.6', '5.6'], allee: ['1.15', '1.75', '3.7'] };
 /** Ombre des arbres sur les jardins : x de −200 à −107 m, y de −168 à 168 m (R : 255 au soleil, 0 à l'ombre). */
@@ -228,6 +231,7 @@ export function buildJardins(detail: THREE.Texture, arbres: readonly Arbre[], sc
 	diffuseColor.rgb *= jc * mix( 0.45, 1.0, jo ) * jLum;`);
   };
   m.customProgramCacheKey = () => 't46-jardins';
+  m.userData.teinteNuit = JARDIN_NUIT;   // T257 : lue par `eclairer` (decor/nuit.ts), la nuit du festival seulement
   m.userData.givre = true;   // T254 : variante `NEIGE` dans le monde de Noël seulement (`neige.ts`) ; le programme du jour n'en contient rien
   return geos.map((g, i) => { const mesh = new THREE.Mesh(g, m); mesh.name = i ? 't46-jardins-nord' : 't46-jardins-sud'; mesh.matrixAutoUpdate = false;
     mesh.renderOrder = -1;   // dessiné avant le sol lointain qu'il recouvre : celui-ci échoue alors au test de profondeur (pas de double remplissage)
