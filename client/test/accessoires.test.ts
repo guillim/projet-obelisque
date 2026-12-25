@@ -9,11 +9,12 @@ import { inflateRaw } from '../src/blob';
 import { fichierPaquet } from './paquet-commite';
 import { banc, type Banc } from './banc-pose';
 import { chargerPaquet } from './main-tenue.test';
-import { GENRE_FOULE, GENRE_JOUEUR } from '../src/people';
+import { GENRE_FOULE, GENRE_JOUEUR, PROFILE_COUNT } from '../src/people';
 import { B, NB } from '../src/personnages/squelette';
 import { grainePromeneur, graineTenue } from '../src/personnages/motifs';
 import { CASQUETTE, DEGAGE_S, LUNETTES, PAILLE, PORTEE, PORTEE_FOULE, PORTEE_LUNETTES, PRISE_S, SAC, SACOCHE, TOILES, ajuster, formeChapeau, formeLunettes, formeSac, formeSacoche, porte } from '../src/personnages/accessoires';
 import type { Proche } from '../src/personnages/proches';
+import { modelePlace, TOUR } from '../src/personnages/sosies';
 
 const NOTE: Record<string, unknown> = {}, FICHIER = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.T299_MESURE;
 const mesure = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.T158_MESURE, N = 40;
@@ -22,6 +23,10 @@ const tris = (g: THREE.BufferGeometry) => g.index!.count / 3;
 const presence = (j: number, k = 0) => (mailles[j].geometry.attributes.aAcc.array[k * 4 + 3] as number) % 2;
 const debout = (i: number, t: number, o: object = {}) => b.P.pose(i, { x: 0, y: 0, h: 0, phase: 0, speed: 0, ...o }, t);
 const chapeauOK = () => mods.map(m => !!ajuster(m.g).chapeau);
+/** Modèle du paquet que porte la personne i du banc (sa place de garde-robe est son rang : sosies.ts, un tour de onze places depuis T303). */
+const modeleDe = (i: number) => modelePlace(i, mods.length);
+/** Couvre-chef permis, dans l'ordre du manifeste. */
+const CHAPEAUX = [true, false, true, false, true, false, true, false];
 
 beforeAll(async () => {
   const { lireGeo } = await import('../src/personnages/proches');
@@ -46,8 +51,9 @@ describe('T158 : objets portés', () => {
     expect(mailles.every(m => m.count === 0)).toBe(true);
   });
   it('un couvre-chef seulement là où il recouvre la tête : ni le chignon de f1 ni la coiffure de h3', () => {
-    expect(mods.map(m => m.nom)).toEqual(['h1', 'f1', 'h2', 'h3', 'f2']);
-    expect(chapeauOK()).toEqual([true, false, true, false, true]);
+    expect(mods.map(m => m.nom)).toEqual(['h1', 'f1', 'h2', 'h3', 'f2', 'h4', 'h5', 'f3']);
+    // T303 : h5 (cheveux courts) en porte ; ni h4, dont la tête dépasse la calotte, ni f3 et sa masse de cheveux frisés
+    expect(chapeauOK()).toEqual(CHAPEAUX);
     for (const m of mods) {
       const a = ajuster(m.g); if (!a.chapeau) continue;
       const inv = a.chapeau.clone().invert(), v = new THREE.Vector3(), P = m.g.pos; let pire = 0, n = 0;
@@ -88,7 +94,7 @@ describe('T158 : objets portés', () => {
   });
   it('avec le paquet : chacun ses objets, à portée ; présence sans saut autour des seuils ; joueur et corps de foule', async () => {
     await chargerPaquet(b);
-    const ok = chapeauOK(), q = Array.from({ length: N }, (_, i) => porte(grainePromeneur(i), ok[i % 5]));
+    const ok = chapeauOK(), q = Array.from({ length: N }, (_, i) => porte(grainePromeneur(i), ok[modeleDe(i)]));
     const attendu = (bit: number) => q.filter(x => x & bit).length;
     let t = 200; const image = (d: number) => { t += 1 / 60; for (let i = 0; i < N; i++) debout(i, t); b.P.commit(d, 0); };
     image(5); image(5);
@@ -123,8 +129,8 @@ describe('T158 : objets portés', () => {
     for (let i = 0; i < N; i++) { b.P.hide(i); b.P.look(i, i % 10, 0x808080); }
   });
   it('câlin : les objets s’effacent à vitesse bornée et reviennent ; chute : ils suivent la tête et le dos', () => {
-    const ok = chapeauOK(), sac = Array.from({ length: N }, (_, i) => i).find(i => porte(grainePromeneur(i), ok[i % 5]) & SAC)!;
-    const chap = Array.from({ length: N }, (_, i) => i).find(i => porte(grainePromeneur(i), ok[i % 5]) & (CASQUETTE | PAILLE))!;
+    const ok = chapeauOK(), sac = Array.from({ length: N }, (_, i) => i).find(i => porte(grainePromeneur(i), ok[modeleDe(i)]) & SAC)!;
+    const chap = Array.from({ length: N }, (_, i) => i).find(i => porte(grainePromeneur(i), ok[modeleDe(i)]) & (CASQUETTE | PAILLE))!;
     for (let i = 0; i < N; i++) b.P.hide(i);
     let t = 400; const image = (i: number, o: object) => { t += 1 / 120; debout(i, t, o); b.P.commit(4, 0); };
     for (let k = 0; k < 30; k++) image(sac, {});
@@ -140,7 +146,7 @@ describe('T158 : objets portés', () => {
     expect(avant).toBeCloseTo(1, 5); expect(retour).toBeGreaterThan(DEGAGE_S + 1 / PRISE_S - 0.02); expect(retour).toBeLessThan(DEGAGE_S + 1 / PRISE_S + 0.03);
     b.P.hide(sac);
     // T164 : les lunettes s'effacent aussi (elles restaient pendant tout le câlin : leur présence ne lisait que la distance)
-    const lun = Array.from({ length: N }, (_, i) => i).find(i => porte(grainePromeneur(i), ok[i % 5]) === LUNETTES)!;
+    const lun = Array.from({ length: N }, (_, i) => i).find(i => porte(grainePromeneur(i), ok[modeleDe(i)]) === LUNETTES)!;
     for (let k = 0; k < 30; k++) image(lun, {});
     expect(mailles[3].count).toBe(1); expect(presence(3)).toBeCloseTo(1, 5);
     for (let k = 0; k < 36; k++) image(lun, { hug: true });
@@ -161,8 +167,8 @@ describe('T158 : objets portés', () => {
     // Deux corps du paquet à la place de l'étreinte, qui ne s'écartent pas ensuite (le pire cas : dans le jeu ils se séparent).
     // Distance du poignet le plus proche de l'autre au sac : au repos avant le câlin, pendant l'étreinte, puis image par image
     // après la fin. Tant que le sac est dessiné, ce poignet a refait plus de la moitié du chemin vers le repos.
-    const ok = chapeauOK(), ids = Array.from({ length: N }, (_, i) => i), sac = ids.find(i => porte(grainePromeneur(i), ok[i % 5]) === SAC)!;
-    const autre = ids.find(i => i % 5 !== sac % 5 && !porte(grainePromeneur(i), ok[i % 5]))!;
+    const ok = chapeauOK(), ids = Array.from({ length: N }, (_, i) => i), sac = ids.find(i => porte(grainePromeneur(i), ok[modeleDe(i)]) === SAC)!;
+    const autre = ids.find(i => modeleDe(i) !== modeleDe(sac) && !porte(grainePromeneur(i), ok[modeleDe(i)]))!;
     for (let i = 0; i < N; i++) b.P.hide(i);
     const M = new THREE.Matrix4(), centre = new THREE.Vector3(), { P, J } = b; let t = 700;
     // centre du sac : le pavé principal de formeSac est centré en (−0,078 ; −0,3 ; 0) du repère de pose
@@ -232,7 +238,7 @@ describe('T299 : des sacs et des lunettes qui se lisent comme des objets', () =>
       expect(ext[0]).toBeLessThan(int[0] - 0.003); expect(hautV[3]).toBeLessThan(basV[3] * 0.5);
     }
   });
-  it('sur les cinq corps : bretelles et bandoulière posées sur le corps, sans flotter ni couper le cou', () => {
+  it('sur les huit corps : bretelles et bandoulière posées sur le corps, sans flotter ni couper le cou', () => {
     const tri = new THREE.Triangle(), v = new THREE.Vector3(), w = new THREE.Vector3(), sac = formeSac(), sacoche = formeSacoche(), res: Record<string, number[]> = {};
     for (const m of mods) {
       const a = ajuster(m.g), P = m.g.pos, hors = new Set([B.upperarm_l, B.upperarm_r, B.lowerarm_l, B.lowerarm_r, B.hand_l, B.hand_r, B.head]), T: number[] = [];
@@ -249,6 +255,8 @@ describe('T299 : des sacs et des lunettes qui se lisent comme des objets', () =>
       // bandoulière : au-dessus du creux des reins, qu'elle enjambe tendue ; témoin : la même sur la profondeur du buste d'avant T299
       const garde = (x: number, y: number, fixe: boolean) => !fixe && (y > -0.18 || (x > 0.2 && y > -0.36));
       const bd = ecart(sacoche, a.sacoche, garde), avant = a.sacoche.clone(); avant.elements[0] = a.sac.elements[0]; avant.elements[12] = a.sac.elements[12];
+      // le témoin garde aussi les côtés d'avant T303 (en mètres, sans resserrement sur des épaules étroites)
+      avant.elements[10] = 1; avant.elements[14] = 0;
       const tm = ecart(sacoche, avant, garde);
       res[m.nom] = [...br, ...bd, tm[0]];
       expect(br[2]).toBeGreaterThan(40); expect(bd[2]).toBeGreaterThan(25);
@@ -261,12 +269,15 @@ describe('T299 : des sacs et des lunettes qui se lisent comme des objets', () =>
     const pire = (k: number) => Math.max(...Object.values(res).map(r => r[k])); expect(pire(6)).toBeLessThan(pire(12) * 0.9);
   });
   it('en marchant, ni coude ni poignet dans le sac ou la sacoche', async () => {
-    const ok = chapeauOK(), q = Array.from({ length: N }, (_, i) => porte(grainePromeneur(i), ok[i % 5])), res: Record<string, number[]> = {}, M = new THREE.Matrix4(), v = new THREE.Vector3();
+    // T303 : chaque porteur du banc essaie chacun des huit corps (l'objet vient du rang de la personne, le corps de sa place de
+    // garde-robe) : avec le seul corps de son rang, aucune femme ne portait la sacoche et l'homme fort n'avait ni sac ni sacoche
+    const ok = chapeauOK(), res: Record<string, number[]> = {}, M = new THREE.Matrix4(), v = new THREE.Vector3();
     const boite = (g: THREE.BufferGeometry, garde: (x: number, y: number) => boolean) => { const bx = new THREE.Box3(), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (garde(p.getX(i), p.getY(i))) bx.expandByPoint(v.fromBufferAttribute(p, i)); return bx; };
-    const boites = [boite(formeSac(), x => x < 0), boite(formeSacoche(), (_, y) => y < -0.365)], vus = new Set<number>();
+    const boites = [boite(formeSac(), x => x < 0), boite(formeSacoche(), (_, y) => y < -0.365)], vus = new Set<string>(), rangs = Array.from({ length: N }, (_, k) => k);
     for (let i = 0; i < N; i++) b.P.hide(i);
-    for (const [j, bit] of [[0, SAC], [1, SACOCHE]] as const) for (let i = 0; i < N; i++) {
-      if (!(q[i] & bit)) continue; let t = 400 + i, x = 0, pres = 9; b.P.look(i, i % 10, 0x808080);
+    for (const [j, bit] of [[0, SAC], [1, SACOCHE]] as const) for (let mo = 0; mo < mods.length; mo++) for (let i = 0; i < N; i++) {
+      if (!(porte(grainePromeneur(i), ok[mo]) & bit)) continue; const pl = rangs.slice(); pl[i] = TOUR.indexOf(mo); b.P.places(pl);
+      let t = 400 + i, x = 0, pres = 9; b.P.look(i, i % 10, 0x808080); expect(b.P.gabarit(i)!.pf).toBe(PROFILE_COUNT + mo);
       for (let k = 0; k < 200; k++) { const J = b.P.probe(i); t += 1 / 60; x += 1.4 / 60; b.P.pose(i, { x, y: 0, h: 0, phase: 0, speed: 1.4 }, t); b.P.commit(x + 3, 0); if (k < 60) continue;
         expect(mailles[j].count).toBe(1); mailles[j].getMatrixAt(0, M); const e = M.elements, ech = [Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])]; M.invert();
         // coude, poignet, milieu du bras et de l'avant-bras, dans le repère du sac ; écart à sa boîte, en mètres
@@ -274,10 +285,12 @@ describe('T299 : des sacs et des lunettes qui se lisent comme des objets', () =>
           v.set((J[o1 * 3] + J[o2 * 3]) / 2 + x, (J[o1 * 3 + 1] + J[o2 * 3 + 1]) / 2, (J[o1 * 3 + 2] + J[o2 * 3 + 2]) / 2).applyMatrix4(M); const bx = boites[j];
           pres = Math.min(pres, Math.hypot(Math.max(bx.min.x - v.x, v.x - bx.max.x, 0) * ech[0], Math.max(bx.min.y - v.y, v.y - bx.max.y, 0) * ech[1], Math.max(bx.min.z - v.z, v.z - bx.max.z, 0) * ech[2])); } }
       // un avant-bras fait 3,5 cm de rayon : ses os restent à plus de cela de la boîte de la sacoche, à plus du double de celle du sac
-      expect(pres).toBeGreaterThan(j ? 0.035 : 0.07);
-      res[`${j ? 'sacoche' : 'sac'} ${i} ${mods[i % 5].nom}`] = [pres]; vus.add(i % 5); b.P.hide(i);
+      expect(pres, `${j ? 'sacoche' : 'sac'}, personne ${i}, ${mods[mo].nom}`).toBeGreaterThan(j ? 0.035 : 0.07);
+      const cle = `${j ? 'sacoche' : 'sac'} ${mods[mo].nom}`; (res[cle] ??= [9])[0] = Math.min(res[cle][0], pres); vus.add(cle); b.P.hide(i);
     }
-    NOTE.bras = res; expect(vus.size).toBeGreaterThanOrEqual(4);
+    b.P.places(rangs);
+    // les huit corps avec le sac et avec la sacoche (celle des trois femmes est resserrée par ajuster : sans cela 0,5 à 1,3 cm)
+    NOTE.bras = res; expect(vus.size).toBe(2 * mods.length);
     if (FICHIER) writeFileSync(FICHIER, JSON.stringify(NOTE, (_, x) => typeof x === 'number' ? Math.round(x * 1e4) / 1e4 : x, 1));
   });
 });

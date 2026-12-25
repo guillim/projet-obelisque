@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.join(RACINE, 'tools', 'tex'))
 import pack as texpack   # écriture KTX2 (tools/tex/pack.py)
 import astc_encoder as astc
 
-VERSION = 'p2'
+VERSION = 'p3'
 # Mèches de cheveux (T100) : part de la normale « boule » (0 : celle de la carte), hauteur du centre de la tête au-dessus de l'os
 # de la tête (m), rugosité (0,5 avant : un reflet par carte)
 BOULE, CENTRE_TETE, RUG_MECHES = 0.8, 0.11, 0.72
@@ -163,7 +163,12 @@ def cartes(dossier, pre, retouches, D, n):
             # (un collier coupait la plage au cou : le décolleté n'était plus de la peau ; on referme d'abord les traits fins)
             m = Image.fromarray(((peau > 0.5) * 255).astype(np.uint8))
             for f in [ImageFilter.MaxFilter(e)] * 3 + [ImageFilter.MinFilter(e)] * 5: m = m.filter(f)
-            ImageDraw.floodfill(m, (n // 2, int(0.3 * n)), 128, thresh=0)
+            # départ du remplissage : le milieu du visage, ou la peau la plus proche quand il tombe sur un pli (T303, h4 : front ridé,
+            # donc pas « lisse » ; le remplissage partait des cheveux et tout le partage s'inversait)
+            gy, gx = int(0.3 * n), n // 2
+            if np.asarray(m)[gy, gx] != 255:
+                py, px = np.nonzero(np.asarray(m) == 255); q = int(np.argmin((py - gy) ** 2 + (px - gx) ** 2)); gy, gx = int(py[q]), int(px[q])
+            ImageDraw.floodfill(m, (gx, gy), 128, thresh=0)
             m = Image.fromarray(((np.asarray(m) == 128) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(e)).filter(ImageFilter.MaxFilter(e)).filter(ImageFilter.MaxFilter(e))
             visage = flou(np.asarray(m, dtype=np.float32) / 255, 2 * k); peau = peau * visage
             # cheveux peints sur le crâne (teintés par personne) : ce qui n'est ni la plage de peau du visage et du cou, ni l'œil, ni
@@ -315,7 +320,7 @@ def main():
         jambe = np.array([1 if x in ('thigh_l', 'calf_l') else 2 if x in ('thigh_r', 'calf_r') else 0 for x in OS])[D['corps_bi']]
         hy, ky = D['joints'][OS.index('thigh_l')][1], D['joints'][OS.index('calf_l')][1]
         pont = int((((D['corps_bw'] * (jambe == 1)).sum(1) > 0.15) & ((D['corps_bw'] * (jambe == 2)).sum(1) > 0.15) & (D['corps_pos'][:, 1] < hy - 0.35 * (hy - ky))).sum())
-        if pont > 20: raise SystemExit(f'{m["nom"]} ({m["source"]}) : jupe ou robe ({pont} sommets relient les deux jambes), modèle refusé')
+        if pont > 20 and not m.get('jupe'): raise SystemExit(f'{m["nom"]} ({m["source"]}) : jupe ou robe ({pont} sommets relient les deux jambes), modèle refusé')
         C, (masque, masque_bas), (lum, lum_bas), ref = cartes(d, pre, ret, D, N)
         a_chev = 'cheveux_pos' in D and os.path.exists(os.path.join(d, f'{pre}_opacity_color.tga'))
         ch = cheveux(d, pre, N) if a_chev else None
@@ -327,7 +332,7 @@ def main():
         lum_chev = lum_cheveux(C['head'][0], C['chev'], ch)
         # une seule variante, celle d'origine : pas de masque de cheveux (h3 : la règle de peau manque son visage, le masque serait faux)
         if all(v[0] is None for v in m['cheveux']): orm[N:, :, 0] = 0
-        base = os.path.join(o.sortie, f'{VERSION}-{m["nom"]}')
+        ver = m.get('version', VERSION); base = os.path.join(o.sortie, f'{ver}-{m["nom"]}')
         fichiers = {'c': ktx(base + '-c.ktx2', reduit(coul, o.couleur), True), 'n': ktx(base + '-n.ktx2', reduit(norm, o.normales), False), 'r': ktx(base + '-r.ktx2', reduit(orm, o.normales), False)}
         if o.controle:
             os.makedirs(o.controle, exist_ok=True)
@@ -367,10 +372,19 @@ def main():
         r = subprocess.run(['node', os.path.join(ICI, 'geo.mjs'), je, base + '-geo.txt'], cwd=os.path.join(RACINE, 'client'), check=True, capture_output=True, text=True)
         geo = json.loads(r.stdout.strip().splitlines()[-1]); txt = open(base + '-geo.txt', 'rb').read()
         fichiers['geo'] = {'octets': len(txt), 'gzip': len(gzip.compress(txt, 6)), 'taille': geo['taille']}
-        manifeste['modeles'].append({'nom': m['nom'], 'joueurs': m['joueurs'], 'cheveux': m['cheveux'], 'triangles': geo['triangles'], 'sommets': geo['sommets'], 'fichiers': fichiers})
+        manifeste['modeles'].append({'nom': m['nom'], 'v': ver, 'joueurs': m['joueurs'], 'cheveux': m['cheveux'], 'triangles': geo['triangles'], 'sommets': geo['sommets'], 'fichiers': fichiers})
         tot = sum(f['octets'] for f in fichiers.values()); totz = sum(f['gzip'] for f in fichiers.values())
         print(f'{m["nom"]} ({m["source"]}) : {geo["sommets"]} sommets, triangles {geo["triangles"]}, {tot} octets ({totz} compressés en transit), GPU {sum(f.get("gpu", 0) for f in fichiers.values())}, luminance du haut {lum:.3f}, du bas {lum_bas:.3f}, des cheveux {lum_chev:.3f}')
-    if not o.seuls:
+    if o.seuls:
+        # T303 : quelques modèles refaits ou ajoutés ; les autres gardent leurs fichiers et leur entrée du manifeste déjà livré
+        anciens = [f for f in os.listdir(o.sortie) if f.endswith('-manifeste.txt') and f[0] == 'p']
+        if len(anciens) != 1: raise SystemExit(f'--seuls : un manifeste attendu dans {o.sortie}, trouvé {anciens}')
+        vieux = json.load(open(os.path.join(o.sortie, anciens[0]))); faits = {x['nom']: x for x in manifeste['modeles']}
+        garde = {x['nom']: {'v': vieux['version'], **x} for x in vieux['modeles']}
+        manifeste['modeles'] = [faits.get(m['nom']) or garde[m['nom']] for m in modeles if m['nom'] in faits or m['nom'] in garde]
+        if anciens[0] != f'{VERSION}-manifeste.txt': os.remove(os.path.join(o.sortie, anciens[0]))
+    if True:
+        # 'v' : préfixe des fichiers du modèle (un modèle inchangé garde ses noms, donc la copie qu'un téléphone en a déjà)
         open(os.path.join(o.sortie, f'{VERSION}-manifeste.txt'), 'w').write(json.dumps(manifeste, separators=(',', ':')))
         F = [f for m in manifeste['modeles'] for f in m['fichiers'].values()]
         print(f'paquet {VERSION} : {len(F) + 1} fichiers, {sum(f["octets"] for f in F)} octets, {sum(f["gzip"] for f in F)} compressés en transit, {sum(f.get("gpu", 0) for f in F)} octets de textures sur le GPU')
