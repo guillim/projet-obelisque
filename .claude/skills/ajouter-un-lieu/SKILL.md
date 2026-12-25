@@ -10,7 +10,7 @@ Qualité visée : celle de la rue Royale et des Tuileries. L'orchestrateur ne co
 - Une branche `lieu-<nom>`, une seule PR à la fin, `origin/main` fusionné juste avant (`PLAN*.md` et `PROGRESS.md` en union). Les agents se suivent, jamais deux à la fois sur ce lieu.
 - Numéros : une tâche par étape, deux numéros de backlog par brief (CLAUDE.md §9).
 - Budgets donnés au départ : premier paquet à 75 % au plus des octets, triangles et textures (`lieu.mjs --neuf`). Du reste : moitié aux choses reconnaissables, un tiers au sol et aux façades, un sixième aux arbres et à la vie ; jamais plus de 95 %.
-- Au plafond, l'agent pousse et rend ce qui reste ; en lancer un neuf.
+- Au plafond, l'agent pousse et rend la suite à un neuf.
 - Modèles : `sonnet` pour le relevé ; `builder-visual` pour le reste, avec `model: opus` si son modèle manque ou est à sa limite.
 
 ## a. Faisabilité (l'orchestrateur, 2 min, 10 k jetons)
@@ -20,13 +20,14 @@ Entrée : le nom. Sortie : porte, cadre, à pied ou voitures, style, choses reco
 3. **Cadre** du brouillon : 213 m en x, 344 m en y au plus ; plus long en x, raccourcir ou découper d'abord.
 4. **Moteur.** Au sud ou à l'ouest : la grille des marcheurs ne grandit que vers le nord et l'est, hors d'elle chaque pas teste tous les objets : une tâche moteur (`shared/walker.ts`) d'abord. Les voies des voitures IA passent déjà par le pont et les Champs : la zone les suit ou les borne, et changer `LANES` ou `AI_CARS` casse les paires page/serveur (`moteur.md`, « Limits »).
 5. **À pied** (`pietons: true`, les voitures s'arrêtent au bord de la place) ou avec voitures. Porte du nord, sud ou ouest : `fermeture: 'lisses'` et `porte` = son rang (le brouillon écrit `grille`, -1, qui est celle des Tuileries).
-6. **Style** : ceux de `docs/lieux/fiche.md`. **3 ou 4 choses reconnaissables** (ce qu'on nommerait sur une photo), jamais d'enseigne ni de marque.
+6. **Style** : `lieu.py --help` (`--style rue|boulevard|jardin` depuis T363 ; sinon le seul brouillon de pierre). Un pont ou un quai n'en a pas : parapets et eau à la main. La place dessine déjà le lointain de ce côté : la zone le remplace (`remplace`) par les mêmes silhouettes.
+7. **3 ou 4 choses reconnaissables** (ce qu'on nommerait sur une photo), jamais d'enseigne ni de marque.
 
 Une seule question au propriétaire, A/B, et seulement si la réponse change le résultat.
 
 ## b. Relevé et brouillon (`builder`, `model: sonnet` ; 35 appels, contexte 120 k)
 Entrée : a. Sortie : `docs/details-<nom>.md` (6 Ko au plus), fiche, paquet. Arrêt : `npm run check -- --lieu <nom>` vert.
-> Tâche <T>, backlog <B>, <B>. Branche `lieu-<nom>`, pousse-la. Lis en entier `zones.md`, `docs/lieux/fiche.md` et `controle.md` ; les autres domaines par section seulement. 1) `docs/details-<nom>.md`, 6 Ko au plus : dimensions mesurées (position, longueur, largeur, hauteur de chaque chose : <liste>), teintes, sources ; rien à l'estime sans le dire. 2) `python3 tools/lieux/lieu.py <nom> --nouveau --cadre <x0,x1,y0,y1> --porte <x,y,nx,ny> --releve`, puis porte, aire, fermeture, pelouses, puis `python3 tools/lieux/lieu.py <nom>`. 3) `npm run check -- --lieu <nom>` vert, aucun `ATTENTION`. Aucun détail de façade ni de monument.
+> Tâche <T>, backlog <B>, <B>. Branche `lieu-<nom>`, pousse-la. Lis en entier `zones.md`, `docs/lieux/fiche.md` et `controle.md` ; les autres domaines par section seulement. 1) `docs/details-<nom>.md`, 6 Ko au plus : dimensions mesurées (position, longueur, largeur, hauteur de chaque chose : <liste>), teintes, sources ; rien à l'estime sans le dire. 2) `python3 tools/lieux/lieu.py <nom> --nouveau [--style <style>] --cadre <x0,x1,y0,y1> --porte <x,y,nx,ny> --releve`, puis porte, aire, fermeture, pelouses, puis `python3 tools/lieux/lieu.py <nom>`. 3) `npm run check -- --lieu <nom>` vert, aucun `ATTENTION`. Aucun détail de façade ni de monument.
 
 ## c. Fabrication (un sujet par agent `builder-visual` ; 45 appels, contexte 150 k chacun)
 Dans l'ordre : **1. volumes, lumière, sol ; 2. façades ; 3. choses reconnaissables (un agent, deux s'il y en a plus de deux) ; 4. arbres et vie.**  Sortie : paquet (version montée) et planche avant/après. Arrêt : la chose est reconnue à la caméra de jeu et `check --lieu` vert.
