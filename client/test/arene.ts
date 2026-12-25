@@ -10,7 +10,7 @@ import { applyPunch, countPunch, pickPunchTarget, punchable, PUNCH_IMPACT, PUNCH
 import { applyKick, countKick, KICK_IMPACT, pickKickTarget } from '@shared/kick';
 import { endTake, pickTakeTarget, TAKE_CD, takeable } from '@shared/takedown';
 import { makeMoves, nextKick, nextPunch, reactOf, type Moves } from '@shared/coups';
-import { A_KICK, A_PUNCH, A_TAKE, coupPorte, C_GARDE, M_FLEE, rally, RALLY_RANGE, stepCaractere, type Vu, makeMind, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, stepMind, type Mind } from '@shared/npc';
+import { A_KICK, A_PUNCH, A_TAKE, coupPorte, C_GARDE, M_FLEE, rally, RALLY_RANGE, stepCaractere, type Vu, makeMind, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, stepEsprit, pasBagarres, membreFrappe, type Mind } from '@shared/npc';
 import { befriend, F_GO, F_STAND, FOLLOW, friendOf, provokedBy, rescue, stepFriend, unfriend, type Lead } from '@shared/friend';
 import { chokeOpen, DUO_MAX_MS, DUO_SEQ, duoAtkPos, duoEndAt, duoFreeAt, duoTgtPos, duoTime, npcChoke, PK, propDiscs, takeAnchor, type Disc, type DuoAnchor } from '@shared/duo';
 import { HUG_GESTURE_S, hugTurn, lullBody } from '@shared/hug';
@@ -111,6 +111,7 @@ export class Arene {
   // --- un pas de simulation ---
   step(): void {
     this.t += DT;
+    pasBagarres(this.minds, k => { const p = this.peds[k], q = this.ou(k); return p && q ? { x: q.x, y: q.y, v: q.v, parti: q.parti, bas: p.down > 0 || p.tilt > 0.3, sonne: p.stag > 0, serie: p.pc.n } : null; }, DT);
     for (let k = 0; k < this.peds.length; k++) this.go[k] = this.ai[k] ? this.think(k) ?? STILL : this.drive[k] ?? STILL;
     for (const h of this.hugs) if (this.t - h.t < HUG_GESTURE_S) { const a = this.st(h.from), b = this.st(h.to); hugTurn(a, b.x, b.y, DT); hugTurn(b, a.x, a.y, DT); }
     const avoid = this.peds.filter((_, k) => !this.ai[k]).map(p => ({ x: p.st.x, y: p.st.y, fast: false }));
@@ -129,7 +130,7 @@ export class Arene {
   private think(k: number): PedGo | null {
     const m = this.minds[k], self = this.peds[k], ready = free(self) && self.lull <= 0;
     stepCaractere(m, this.minds, self.st.x, self.st.y, this.ou, this.libre, ready, DT);
-    const r = stepMind(m, this.minds, self, ready, this.target(m), DT);
+    const r = stepEsprit(m, this.minds, self, ready, this.target(m), this.libre, DT);
     if (r === NPC_NOTHING && m.regard > 0 && m.fr <= 0 && ready) { const v = this.ou(m.vers); if (v) return { dx: 0, dy: 0, speed: 0, fh: Math.atan2(v.y - self.st.y, v.x - self.st.x) }; }
     const f = m.fr > 0 ? stepFriend(m, self.st, this.lead(m.fl), r === NPC_NOTHING && m.mode === 0 && ready, DT) : 0;
     if (r === NPC_NOTHING) {
@@ -141,7 +142,7 @@ export class Arene {
     if (r !== NPC_FIRE) return null;
     const to = m.to, act = m.act;
     if ((act === A_PUNCH && !canPunch(self)) || (act === A_KICK && !canKick(self)) || (act === A_TAKE && !canTake(self))) return STILL;
-    mindFired(m); this.fired.push({ t: this.t, k, act, to });
+    if (m.bg) membreFrappe(m); else mindFired(m); this.fired.push({ t: this.t, k, act, to });
     if (act === A_PUNCH) this.strike(k, to);
     else if (act === A_KICK) this.kickBy(k, to);
     else if (act === A_TAKE) { const b = this.peds[to]; if (npcCanTake(self, b, b.lull > 0)) this.takeOn(k, to, -2, 1); }   // jeu/plaquage.ts npcDuo

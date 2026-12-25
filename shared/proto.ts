@@ -51,7 +51,7 @@ export const PROTO = 1;
 // T190 : un serveur qui admet les positions dans les zones du catalogue (shared/zones.ts) le dit dans `welcome` (champ `z`). PROTO
 // ne bouge pas : le serveur en ligne n'est redéployé qu'à la main, une page plus récente que lui doit toujours pouvoir se connecter.
 // Sans ce champ (serveur d'avant T190), la page en ligne garde toutes les sorties fermées et ne charge aucune zone.
-export const ZONES_PROTO = 3;
+export const ZONES_PROTO = 4;
 // T194 : les voies de la circulation que page et serveur connaissent (champ `vo` de `hello` et de `welcome`). 2 : la rue Royale tourne
 // au carrefour Saint-Honoré. PROTO ne bouge pas : un serveur sans ce champ fait rouler la page sur les voies d'avant, et le serveur
 // convertit les abscisses pour une page qui ne l'envoie pas.

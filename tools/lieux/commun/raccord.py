@@ -43,15 +43,17 @@ def barriere(F, x0, x1, y):
 
 
 def tour_loin(F, f):
-    """La tour d'angle de `fond_angle.py` en silhouette : mêmes cotes, sans ses baies."""
-    x, y, k = f['x'], f['y'], f.get('haut', 45.0) / 45.0; n = 10
-    F.prisme(x, y, 4.7, 4.7, 0, 27 * k, n, PIERRE); F.prisme(x, y, 5.3, 5.3, 26.4 * k, 27 * k, n, PIERRE, True); F.prisme(x, y, 4.3, 4.3, 27 * k, 33.2 * k, n, OMBRE)
-    for (za, ra), (zb, rb) in zip([(33.2, 4.6), (36.8, 3.5), (39.6, 1.3), (43.4, 0.0)], [(36.8, 3.5), (39.6, 1.3), (43.4, 0.0)]): F.prisme(x, y, ra, rb, za * k, zb * k, n, TOIT)
-    a = math.radians(f['cap']); t, nor = (math.cos(a), math.sin(a)), (math.sin(a), -math.cos(a), 0); est, ouest = f.get('ailes', (60.0, 18.0))
-    p = lambda s, d, z: (x + t[0] * s + nor[0] * d, y + t[1] * s + nor[1] * d, z)
-    for s0, s1 in ((3.0, est), (-ouest, -3.0)):
-        F.plan([p(s0, 0, 0), p(s1, 0, 0), p(s1, 0, 25.6), p(s0, 0, 25.6)], PIERRE, nor); F.plan([p(s0, 0, 25.6), p(s1, 0, 25.6), p(s1, -4, 30), p(s0, -4, 30)], TOIT, (nor[0], nor[1], 1))
-        for z0, z1 in ((0.4, 4.2), (6.2, 9.8), (10.6, 14.2), (15.0, 18.6), (20.4, 23.8)): F.plan([p(s0, 0.06, z0), p(s1, 0.06, z0), p(s1, 0.06, z1), p(s0, 0.06, z1)], tuple((3 * v + 2 * w) // 5 for v, w in zip(VITRE, PIERRE)), nor)
+    """La tour d'angle du grand magasin qui ferme la rue, en silhouette, aux cotes de `grand_magasin.tour` (T389), et ses deux corps
+    [longueur, cap en degrés]. `f` : { x, y, corps : corniche du magasin, haut : pointe, ailes }."""
+    x, y, H, h = f['x'], f['y'], f['corps'], f['haut']; k = (h - H) / 20.0; n = 10; zd = H + 0.35 + 6.0 * k; D = [(zd + 0.5 + z * k, r) for z, r in ((0, 4.25), (1.3, 4.2), (2.9, 3.85), (4.4, 3.05), (6.2, 1.15))]
+    F.prisme(x, y, 4.9, 4.9, 0, H - 0.4, n, PIERRE); F.prisme(x, y, 5.8, 5.8, H - 0.4, H + 1.2, n, PIERRE, True); F.prisme(x, y, 3.8, 3.8, H + 0.3, zd, n, OMBRE); F.prisme(x, y, 4.7, 4.7, zd, zd + 0.5, n, PIERRE, True)
+    for (za, ra), (zb, rb) in zip(D, D[1:]): F.prisme(x, y, ra, rb, za, zb, n, TOIT)
+    F.prisme(x, y, 1.15, 0.9, D[-1][0], D[-1][0] + 2.6 * k, 6, TOIT); F.prisme(x, y, 0.5, 0.0, D[-1][0] + 2.6 * k, h, 4, TOIT)
+    for long, cap in f['ailes']:
+        a = math.radians(cap); t = (math.cos(a), math.sin(a)); s = 1 if t[0] > 0 else -1; nor = (s * t[1], -s * t[0], 0)
+        p = lambda s, d, z: (x + t[0] * s + nor[0] * d, y + t[1] * s + nor[1] * d, z)
+        F.plan([p(3.0, 0, 0), p(long, 0, 0), p(long, 0, H), p(3.0, 0, H)], PIERRE, nor); F.plan([p(3.0, 0, H), p(long, 0, H), p(long, -5, H + 6.4), p(3.0, -5, H + 6.4)], TOIT, (nor[0], nor[1], 1))
+        for z0, z1 in ((0.4, 4.4), (6.0, 17.6), (19.6, 24.0)): F.plan([p(5.4, 0.06, z0), p(long, 0.06, z0), p(long, 0.06, z1), p(5.4, 0.06, z1)], tuple((2 * v + w) // 3 for v, w in zip(VITRE, PIERRE)), nor)
 
 
 def rue_loin(nom, O, sol_lu, rebond, arbres_jusqu, vues):
@@ -79,7 +81,7 @@ def rue_loin(nom, O, sol_lu, rebond, arbres_jusqu, vues):
         if y > arbres_jusqu: continue
         for i in range(n0, len(H.idx)): garde.idx.append(garde.n()); [garde.a[k].extend(H.a[k][H.idx[i] * t:(H.idx[i] + 1) * t]) for k, t in H.attrs.items()]
         V.prisme(x, y, 0.24 * ech, 0.16 * ech, 0, 5.6 * ech, 4, (158, 150, 130))
-    if 'fond' in st: tour_loin(V, st['fond'])
+    if 'fond_loin' in st: tour_loin(V, st['fond_loin'])
     P = ReliefRenvoi(O, (1, 1, 1), RENVOI, rebond); barriere(P, -14.2, 14.1, c['y'] + 0.45)
     return tri(*[(n, mat, getattr(FA, k), {}) for n, mat, k in VOLETS], ('sol', 'z-sol', sol, dict(ombre=1)), ('arbres', 'z-feuilles', garde, dict(plans=1)), ('fond', 'vcFlat', V, {})) + [dict(nom='porte-' + nom, mat='vcFlat', m=P)]
 
