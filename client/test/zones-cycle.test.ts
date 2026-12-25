@@ -1,6 +1,6 @@
 // T190 : cycle de vie d'une zone (client/src/zones/cycle.ts), sans rendu ni réseau. Chaque seuil est franchi par pas de 0,2 m.
 import { describe, expect, it } from 'vitest';
-import { ZONES } from '@shared/zones';
+import { VUE_M, ZONES } from '@shared/zones';
 import { PROTO, serveurSaitZones, ZONES_PROTO } from '@shared/proto';
 import { approche, avancer, bordPlace, cycleNeuf, droits, REGLES, retenue, type Entree, type Ordre } from '../src/zones/cycle';
 
@@ -137,5 +137,31 @@ describe('page et serveur d\'âges différents (T190)', () => {
   });
   it('le bord de la place derrière la porte vient du catalogue (1,7 m rue Royale ; une sortie à l\'est ou à l\'ouest se mesure en x)', () => {
     expect(bordPlace(Z)).toBeCloseTo(1.7, 6); expect(bordPlace({ ...Z, x: 106.1, y: 3, nx: 1, ny: 0 })).toBeCloseTo(0.4, 6); expect(bordPlace({ ...Z, x: -105, y: 0, nx: -1, ny: 0 })).toBeCloseTo(1.5, 6);
+  });
+
+  it('T288 : une zone vide se ferme à 150 m pour les deux zones, sans battre : rouverte à 60 m seulement, et un tour de place en voiture la garde', () => {
+    expect(REGLES.FERME_D).toBe(VUE_M); expect(REGLES.FERME_D - REGLES.PRES).toBeGreaterThanOrEqual(90);
+    const DT = 1 / 60, base = { vx: 0, vy: 0, peutCharger: true, doitFermer: false, paquet: 'attente' as const, chantierFini: false, occupee: false, ceder: false };
+    for (const z of ZONES) {
+      // immobile sur la place, côté place de la porte, à d mètres d'elle
+      const a = (d: number) => ({ x: z.x - z.nx * d, y: z.y - z.ny * d });
+      const tenir = (c: ReturnType<typeof cycleNeuf>, d: number, s: number, t0: number) => { let o = 'rien'; for (let t = t0; t < t0 + s && o === 'rien'; t += DT) o = avancer(c, z, { ...base, ...a(d), t }); return o; };
+      const c = cycleNeuf(); c.etat = 'ouverte';
+      // 0,2 m en deçà : jamais ; 0,2 m au-delà : pas avant FERME_S, puis libérée
+      expect(tenir(c, REGLES.FERME_D - 0.2, 120, 0)).toBe('rien'); expect(c.etat).toBe('ouverte');
+      expect(tenir(c, REGLES.FERME_D + 0.2, REGLES.FERME_S - 0.5, 200)).toBe('rien');
+      expect(tenir(c, REGLES.FERME_D + 0.2, 1, 200 + REGLES.FERME_S - 0.5)).toBe('liberer'); expect(c.etat).toBe('repos');
+      // fermée : rien ne la rouvre entre 150 et 60 m (témoin : à 59,8 m elle charge)
+      for (const d of [REGLES.FERME_D + 0.2, REGLES.FERME_D - 0.2, 100, REGLES.PRES + 0.2]) expect(tenir(c, d, 5, 300)).toBe('rien');
+      expect(tenir(c, REGLES.PRES - 0.2, 1, 400)).toBe('charger');
+      // trois tours de place (rayon 75 m autour de l'obélisque, la zone rouvre dès qu'elle charge) : [fermetures, réouvertures].
+      // Aucune boucle en voiture : le jardin (porte à 31 m du cercle) reste ouvert, la rue (à 95 m) ferme une fois et ne rouvre pas.
+      // À pied le jardin ferme et rouvre une fois par tour de 314 s : voulu.
+      const tours = (v: number) => { const k = cycleNeuf(); k.etat = 'ouverte'; let f = 0, r = 0; for (let t = 0; t < 3 * 2 * Math.PI * 75 / v; t += DT) { const w = v * t / 75, o = avancer(k, z, { ...base, x: 75 * Math.cos(w), y: 75 * Math.sin(w), vx: -v * Math.sin(w), vy: v * Math.cos(w), t }); if (o === 'liberer') f++; if (o === 'charger') { r++; k.etat = 'ouverte'; } } return [f, r]; };
+      // en voiture : jamais rouverte après une fermeture, une fermeture au plus ; le jardin, lui, n'est pas fermé du tout
+      for (const v of [12, 30]) { const [fe, ro] = tours(v); expect(ro, `${z.nom} à ${v} m/s`).toBe(0); expect(fe).toBeLessThanOrEqual(1); if (z.nom === 'tuileries') expect(fe).toBe(0); }
+      // témoin, à pied : le jardin ferme et rouvre à chaque tour, la rue ferme une fois
+      expect(tours(1.5)).toEqual(z.nom === 'tuileries' ? [3, 3] : [1, 0]);
+    }
   });
 });

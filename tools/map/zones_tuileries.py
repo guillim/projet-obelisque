@@ -33,6 +33,7 @@ P_TRONC, P_MOBILIER = 130, 200       # portées (m) : troncs des bosquets ; mobi
 AIRE = [(X_PLACE - 3.2, -2.9, 110.0, 2.9), (108.2, -14.5, 140.0, 14.5), (137.0, -90.6, 260.0, 90.6),
         (257.0, Y_SUD, X_JEU, 113.0), (257.0, 110.0, X_JEU, 137.5), (271.0, 134.5, X_JEU, Y_NORD)]
 
+GRAIN_SABLE = 176
 # T287 : plates-bandes de buis au pied des murs (a, b, demi-épaisseur, hauteur, bouts fermés) : recoins nord et sud derrière les piles
 # de la grille, pieds des deux murs du couloir, retour du mur sud à l'entrée du fer à cheval, pied est, retour et flanc de la terrasse
 # du Jeu de Paume. `client/test/t287.test.mjs` fait le tour de l'aire et échoue si un marcheur bute à plus de 1,2 m de tout dessin.
@@ -848,7 +849,11 @@ def construire(d):
             if l: inst.append(dict(nom='i-' + m['nom'] + c, modele=m['nom'], mat=m['mat'], poses=[q for p in l for q in p], niveaux=NIVEAUX.get(m['nom']), tons=[0.85, 1.6] if m['nom'] == 'tronc' else None))
 
     # ------------------------------------------------------------------ feuille de sol : gravier clair, pelouses, massifs, ombres cuites
-    Fe = FeuilleJardin(GRAVIER); Fe.masque[:] = (0, 0, 128, 0)                   # grain du shader : gravier (le reste du masque) adouci par moitié du grain fin de l'enrobé (un stabilisé, pas des galets)
+    # grain du shader. Le masque pèse quatre grains de la place (pavés, dalles, grain fin de l'enrobé en B, gravier pour le reste), et
+    # le shader élève les poids au cube. T261 mettait B = 128 : moitié gravier, moitié grain fin, deux grains sans rapport dont la moyenne
+    # donnait des galets mous de 10 à 15 cm, flous près de la caméra (revue 4). T287 : B = `GRAIN_SABLE`, 92 % de grain fin et 8 % de
+    # gravier : un stabilisé au grain net et serré, sans galets
+    Fe = FeuilleJardin(GRAVIER); Fe.masque[:] = (0, 0, GRAIN_SABLE, 0)
     dans_zone = lambda e: all(X_PLACE - 6 < p[0] < Fe.X1 + 30 and Fe.Y0 - 20 < p[1] < Fe.Y1 + 20 for p in geo(e))
     flou = lambda a, ray: np.asarray(Image.fromarray(np.clip(a * 255, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(ray)), float) / 255
     def nappe(pas, graine):

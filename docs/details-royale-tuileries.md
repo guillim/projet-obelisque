@@ -95,7 +95,7 @@ The clipped shape is the signature: flat undersides at 2.5–3 m and flat sides 
 
 ### 1.9 Buildings around
 
-- **Jeu de Paume** x 137–220, y 120.5–135; **Orangerie** x 132.5–236, y -130.6 to -115 `[O]`. Twins: one tall storey, cream stone, a line of tall narrow round-arched bays, low hipped grey roof with skylights; short ends with a carved pediment over a great arch between two pairs of fluted Ionic columns `[P]`; about 8 m to the cornice, 11 m to the ridge `[A]`. The Orangerie's garden side is glazed.
+- **Jeu de Paume** x 137–220, y 120.5–135; **Orangerie** x 132.5–236, y -130.6 to -115 `[O]`. Twins: one tall storey, cream stone, a line of tall narrow round-arched bays, low hipped grey roof with skylights; short ends with a carved pediment over a great arch between two pairs of fluted Ionic columns `[P]`; about 8 m to the cornice, 11 m to the ridge `[A]`. The Orangerie's Seine side (south) is glazed, its garden side (north) is almost windowless, against the cold winds (Wikipedia, checked 25 Dec).
 - **Rue de Rivoli front** y 188, x 115–1010 `[O]`: one uninterrupted façade: arcade with one lamp per bay, every 3.6 m `[O]`, three stone floors with a long balcony, then a **tall curved zinc roof with two rows of dormers**; about 22 m in all `[A]`. Stone `#d8cdb8`, roof `#7d8a94`. Seen above the trees all along: one repeated strip.
 - **Louvre pavilions** x 826–850 at both ends: three stone storeys (`#dccba4` in sun), carved gable, steep slate roof between four tall chimneys, 38–40 m `[A]`; long wings behind. The north one closes the Feuillants esplanade, the south one the riverside terrace.
 - South, over the trees: old station, two clocks, glass vault, x 529–717, y -423 to -342, 35 m `[O]`.

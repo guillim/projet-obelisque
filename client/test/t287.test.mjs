@@ -188,3 +188,15 @@ describe('pavillons des terrasses (T287)', () => {
     const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; expect(Math.min(...Pi.filter(f => Math.abs(f.n[2]) < 0.2).flatMap(f => f.c.map(lum)))).toBeGreaterThan(SEUIL_SOMBRE);
   });
 });
+
+describe('sable des allées (T287, point 3)', () => {
+  it('le grain fin domine sur les allées et sous les bosquets : plus la moyenne de deux grains, floue de près', () => {
+    // le shader du sol (decor/sol.ts) pèse les quatre grains par le masque, poids au cube puis ramenés à une somme de 1 : R pavés, V dalles,
+    // B grain fin, le reste gravier. À B = 128 (avant) grain fin et gravier pesaient 0,5 chacun ; il faut ici au moins 0,9 de grain fin
+    const t = paquet.tex.find(q => q.nom === 'sol-m'), lire = (x, y) => { const u = Math.floor((y + 165) / 330 * t.l), v = Math.floor((x - 100) / 533 * t.h), k = (v * t.l + u) * 4; return [...t.data.slice(k, k + 4)].map(q => q / 255); };
+    for (const [x, y] of [[160, 3], [200, 0], [400, 0], [330, 70], [280, 100], [300, -122]]) {
+      const [r, g, b] = lire(x, y), w = [r, g, b, Math.max(0, 1 - r - g - b)].map(q => q ** 3), fin = w[2] / (w[0] + w[1] + w[2] + w[3]);
+      expect(fin, `${x} ${y}`).toBeGreaterThan(0.9); expect(fin, `${x} ${y} : un peu de gravier reste`).toBeLessThan(0.97);
+    }
+  });
+});
