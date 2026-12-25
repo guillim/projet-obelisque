@@ -31,9 +31,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T304 | **Pairs no longer march in step**: each walking team 0.9–1.5 m/s, own step length (walker builds 0.93–1.065) and starting foot; planted-foot drift unchanged | review | builder-gameplay | Left: no breathing lead/lag; pedestrians only get spread step lengths; the crowd body's 72-image jitter shows more off 1.15 m/s; not seen on an iPhone, no rendering test run |
 | T321 | **Street furniture that holds up at 2 m** (look of 25 Dec): the advertising columns are plain colour strips under a faceted cap; same check for metro entrances, bins, bus posts, kerb posts, bike racks | doing | builder-visual | branch `t321-mobilier-pres` |
 | T160 | **Closer, lower camera on foot and in the car** (third look, item 1; B135): hero from 23 % to about 40 % of the screen height | waiting on the owner | — | He turned down framing changes on 19 Dec. Before/after images shown on 23 Dec; private test page made on 24 Dec with a button for three views, on foot 6 m / 2.9 m up (today), 4.7 / 2.35, 3.7 / 2.0 with 0.35 m to the side; in the car 8.6 / 3.7, 7.2 / 2.95, 6.1 / 2.4. Throwaway, its code is not in the repo |
-| T302 | **Credited sources: rue Royale and Madeleine** (owner, 25 Dec: "tout ce qui demande juste une citation, alors faut le faire") | doing | builder-visual | Merged: packs 13 to 16 (PROGRESS.md). Left: B652, B651. Branch `t302-fleurs` |
 | T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (takes over B440) | blocked | builder (t194) | Tried and reverted (24 Dec): end behind the Saint-Honoré corner costs 13 % of passes (outer lane −8 %, inner −18 %), over the 5 % agreed; speed × 1.2 does not make it up. Owner to choose: keep today (cars shrink out at y = 302), take the loss, or 16 cars (lane ranks and old page/server compatibility to build). `docs/domaines/zones.md`, Limits |
-| T325 | **Parked scooters and motorbikes along the pavements** (owner, 25 Dec: "les scooters et les motos garés"; takes over B603) | review | builder-visual | 23 two-wheelers, 3 models, on the bridge-access pavements and two edges of the pedestrian half; knockable furniture (solid; a car above 5 m/s knocks them over); list `shared/deux-roues.ts`; 2 merged meshes, +1 to +2 draw calls, 2,580 to 4,960 triangles; page +6,740 bytes. Limits: matte, boxy close up (B671), none in rue Royale (B676). Not run: frame time, any rendering test. Local branch `t325-deux-roues` |
 
 ## Backlog (not ordered, not started)
 
@@ -125,8 +123,10 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B576 | T270, narrowed by T300: a zone parked car still in its place cannot be dented or climbed (once taken it can); needs the server to know their ranks |
 | B577 | T270: nobody sits in a zone (no seated pose in the crowd); a seated clip and the packs' benches would give gardens their chairs |
 | B584 | (T271) Tuileries basins: people, chairs and the jet are not reflected in the water; the arch stays pale beyond 400 m (fog of the square) |
-| B651 | (T302) Place de la Madeleine, north of the church: the survey has a car-park service way (x = -43, y 614 to 658), a cycle track across the slab ((4.1, 631.9) to (31.8, 652.6)) and a skewed north kerb (y 642 west to 652 east) that the pack does not draw, so the middle of the slab stays bare; check first how road paint reads the folded ground sheet within 15.5 m of the axis north of y = 516 (the axis crossing reads faint) |
-| B652 | (T302) Flower stalls: buckets and potted plants are faceted solids from 3 m (cut-out bouquet cards on `z-feuilles`, same program, would read as flowers); the road-side awning and roof come out navy in their own cast shade; the City kiosk set is not parsed into real stall and kiosk footprints |
+| B651 | (T302) Done in pack 17 but for the kerb (B656): paint behind the church reads the folded ground sheet like its ground, cycle track and car-park service way drawn. Left here: the lane crosses the slab's kerb without a dropped kerb; the service way's boom is at its mouth, not at the surveyed lift gate (-31.6, 630.0) |
+| B652 | (T302) Flowers and road-side roofs done in pack 17. Left: the City kiosk set is not parsed into real stall and kiosk footprints |
+| B656 | (T302) Place de la Madeleine: the slab's north kerb is straight at y = 648 where the survey has it askew (y 642 in the west to 652 in the east); moving it moves the north road, its two crossings, lamps and the cycle track's end |
+| B657 | (T302) Flower cards: a bunch is 64 texels of the leaf sheet (soft under 2 m), one-sided (nothing from behind), no row of buckets on the ground before the stalls (the stall's solid would grow 0.3 m); the parapets of the car-park trough are plain boxes |
 | B638 | T302: garden statues from scans: threedscans.com has them but shows no licence text; Sketchfab CC BY needs an account |
 | B609 | T285: hub lawns beyond x = 600 are flat green planes seen from the garden's east end (`lointain.ts`) |
 | B611 | (T293) Former lanes on the palace setts read as pale parallel bands; north raised area (58, 128) plain, 11 levels lighter. |
@@ -168,6 +168,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B633 | T301: pedestrians only sit at load (T280); let strollers walk to a free seat of `shared/siege.ts`, sit and get up (same rule as the player) |
 | B634 | T301: no sitting on the square's bus shelter benches nor the garden's low armchairs (baked, no position in the pack): add rows to `SIEGES_PLACE`, pack positions for the armchairs |
 | B635 | T301: the pack does not say which garden bench is stone (no backrest): the rule treats all as backed (no climbing from behind); record it at the next pack rebuild |
+| B671 | T325, what remains close up after the second pass: spoked wheels and brake discs, cables and levers, a see-through screen (needs a transparent draw call), lamps lit at night, far boxes closer to the near outline; erase the baked shadow of a knocked-over one; a few more on the north and west pavements if the strolling zones leave room |
 | B653 | T320: the garden's low armchairs are in the pack (`fauteuil` rows) but not offered: the upright sitting pose hovers above their tilted seat; they need a reclined pose |
 | B654 | T320: the garden's sculpted figures have blank faces and mitten hands, a marble grain too faint to see; the switch at 34 m from baked core to figure was not sampled frame by frame |
 | B655 | T320: far lawn beds east of x = 600 are our own rectangles, not the surveyed outlines; the look changes at x = 612 where the pack's flowers stop |
@@ -177,7 +178,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B672 | T326: the relay should hold the scooters' places (late joiners, two phones disagreeing) and take a rider's hit on another player | later |
 | B673 | T326: selfie camera and emote gestures while riding (the camera can turn round a stopped rider with no phone); pedestrians do not ride | later |
 | B676 | T325: parked scooters and motorbikes in the rue Royale (placed by the zone's pack; `DEUX_ROUES` and `decor/deux-roues.ts` are square only) |
-| B671 | T325: two-wheelers close up: glossy paint (a material of their own or the cars' clear coat), rounder panels, spoked wheels; erase the baked shadow of a knocked-over one; a few more on the north and west pavements if the strolling zones leave room |
 
 ## For later: multiplayer and server deployment
 
