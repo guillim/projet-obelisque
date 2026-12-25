@@ -44,8 +44,8 @@ describe('T158 : objets portés', () => {
     expect(mailles.every(m => !m.castShadow)).toBe(true);
     const t = [formeSac(), formeSacoche(), formeChapeau(), formeLunettes()].map(tris);
     if (mesure) console.log('triangles sac, sacoche, couvre-chef, lunettes', t);
-    // T299 : plafonds du brief pour des objets lisibles à 2 m (sac 450, sacoche 250, lunettes 90) ; couvre-chefs inchangés
-    expect(t[0]).toBeLessThanOrEqual(450); expect(t[1]).toBeLessThanOrEqual(250); expect(t[2]).toBeLessThanOrEqual(145); expect(t[3]).toBeLessThanOrEqual(90);
+    // T299 : plafonds du brief pour des objets lisibles à 2 m (sac 450, sacoche 250, lunettes 90) ; couvre-chefs : 267 depuis T398 (calotte à bandeau, coutures, visière), pour moins d'une personne sur dix
+    expect(t[0]).toBeLessThanOrEqual(450); expect(t[1]).toBeLessThanOrEqual(250); expect(t[2]).toBeLessThanOrEqual(270); expect(t[3]).toBeLessThanOrEqual(90);
     for (let i = 0; i < N; i++) { b.P.look(i, i % 10, 0x808080); debout(i, 100); }
     b.P.commit(3, 0);
     // sans le paquet (corps d'aujourd'hui) : rien

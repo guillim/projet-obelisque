@@ -3,8 +3,9 @@ import { fenetrer } from './fenetre';
 import * as THREE from 'three';
 import { EDGE, WORLD } from '@shared/world';
 import { OSM_HORSES } from '@shared/map-data';
-import { canvasTex, lam, T, vcSmoothP } from './outils';
+import { canvasTex, lam, T } from './outils';
 import { aile, groupe, marly, morceau, paire, proche } from './chevaux';
+import { cuireMarbre, marbre, texturesMarbre } from './marbre';
 import { grimeMaterial } from '../saison';
 import { geometrieMur, GLSL_MUR, HEURE_MUR, MUR_FACE, MUR_TUILERIES, textureMur } from './mur';
 import type { Decor } from './contexte';
@@ -25,14 +26,15 @@ export function bords(d: Decor): void {
   // pendants (l'un est le miroir de l'autre, l'avant du cheval vers l'extérieur de la paire), et un second pour le niveau
   // lointain : un seul des deux est dessiné, selon la distance du joueur au milieu de la paire. Le piédestal seul d'abord ;
   // les figures sont maillées dans les travaux différés, avant le préchauffage, un morceau par tâche.
-  const un = [new THREE.Matrix4()];
+  const un = [new THREE.Matrix4()]; texturesMarbre();
   for (const [nom, fig, ms, pendant] of [['marly', marly, OSM_HORSES.map(([x, y]) => T(x - 1.2, 0, -y, Math.PI / 2)), [false, true]], ['ailes', aile, OSM_HORSES.map(([x, y]) => T(-x + 1.2, 0, -y, -Math.PI / 2)), [true, false]]] as const) {
-    const nu = paire(groupe(), [...ms], [...pendant]), pres = inst(nu, vcSmoothP, un), loin = inst(nu, vcSmoothP, un), p = new THREE.Vector3(), c = new THREE.Vector3();
+    const nu = paire(groupe(), [...ms], [...pendant]), pres = inst(nu, marbre, un), loin = inst(nu, marbre, un), p = new THREE.Vector3(), c = new THREE.Vector3();
     for (const m of ms) c.add(p.setFromMatrixPosition(m).multiplyScalar(1 / ms.length));
     pres.name = 't230-' + nom; loin.name = 't230-' + nom + '-loin'; loin.visible = false;
     const poser = (im: THREE.InstancedMesh, morceaux: THREE.BufferGeometry[]) => { im.geometry = paire(groupe(morceaux), [...ms], [...pendant]); im.computeBoundingSphere(); if (im === pres) fenetrer(im); };   // T391
     let gros: THREE.BufferGeometry;
-    d.differe.push(() => { gros = morceau(fig(), 'gros'); }, () => { poser(pres, [gros, morceau(fig(), 'fin')]); }, () => { poser(loin, [morceau(fig(), 'loin')]); nu.dispose(); });
+    const cuit = (quoi: 'gros' | 'fin' | 'loin') => { const s = fig(); return cuireMarbre(s, morceau(s, quoi), nom === 'marly' ? Math.PI / 2 : -Math.PI / 2); };   // T397
+    d.differe.push(() => { gros = cuit('gros'); }, () => { poser(pres, [gros, cuit('fin')]); }, () => { poser(loin, [cuit('loin')]); nu.dispose(); });
     d.lods.push((px, py) => { const dx = px - c.x, dy = py + c.z; pres.visible = proche(pres.visible, Math.sqrt(dx * dx + dy * dy)); loin.visible = !pres.visible; });
   }
   // T146 : dans le plan du sol (0), comme la chaussée de la place qu'elle prolonge (2 cm plus haut, les roues du trafic y entraient)

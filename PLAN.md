@@ -28,8 +28,6 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 |---|---|---|---|---|
 | T440 | **Fresh-eyes review of the whole route** Madeleine → rue Tronchet → boulevard Haussmann → gare Saint-Lazare, then one correction round (owner, 25 Dec) | doing | goldfish-reviewer | After the merge of T402. Then: correct the skill `ajouter-un-lieu` with what misled us and the measured cost |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
-| T397 | **West gardens and white statues that hold at the closer camera** | doing | builder-visual | Sawn-off far trunks, flat plates in the near crowns (B530), blank white horses and pedestals (B547, B68). Backlog B754, B755 |
-| T398 | **People close to the lens** (B163, B237, B774) | doing | builder-visual | Helmet hair, cap shells, white burns on the grey-haired man, twins side by side, faces without the light of the place at Christmas. Backlog B756, B757 |
 
 ## Backlog (not ordered, not started)
 
@@ -39,7 +37,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 |---|---|
 | B544 | Left of B365/B364 (T246): a relayed player's climb gets no kept speed, no hands along an oblique edge, no reach, no sloped top; needs the message and the server (see B248) |
 | B545 | Left of B406 (T246): on pack bodies the bite and the bat in hand are measured on the bench, not looked at; phone chest margin measured against the trunk template, not the mesh; punch with the phone 0.9 cm off; vendor's arm against the hatch |
-| B530 | Found in T250: 3 m from the west first row, looking 43° into the garden, alpha-tested layers reach 0.44 (T233 said 0.30); between 3.3 and 5 m of a trunk the crown is still a picture turning with the camera (only if tilted up); the bowl's underside is plain and dark. Detail: `PLAN-archive.md` |
+| B530 | Found in T250: 3 m from the west first row, looking 43° into the garden, alpha-tested layers reach 0.44 (T233 said 0.30); between 3.3 and 5 m of a trunk the crown is still a picture turning with the camera (only if tilted up); the bowl's underside is plain and dark (settled by T397). Detail: `PLAN-archive.md` |
 | B741 | After T392: give the zones' trees a chosen look (`poserAllure`) and redraw the baked tree shadows on the new outlines |
 | B531 | Found in T250: the railing of the east garden gate (by the Tuileries terrace wall, another mesh than the west fence of `bords.ts`) still has fat matte-yellow pyramid tips; give it the slender gilded spearheads of T250 (`GRILLE`) |
 | B283 | After T111: the loggia glass mask (1024 × 512) could be stored at half width (about −1.4 MB of GPU memory) if soft glass edges on the pavilions hold up close; each pavilion flank repeats one bay variant three times. |
@@ -77,7 +75,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B402 | (found in T171) Lying face down, the legs are the clip's and the same for everyone (mirror apart): one knee drawn up for some; the hand beside the head rests on its half-open fingers (needs T313) |
 | B644 | T313: no closed fist on the ten fallback profiles (their simplified fingers turn inside out); needs a hand with more rings baked in `tools/humans/` |
 | B645 | T313: fist close up is lumpy, half-closed hand makes a ring in a run, held things not gripped, shadow keeps the open hand; worth it only with a closer camera (T160) |
-| B774 | T160: someone standing 1 to 3 m behind the player covers his legs or his whole body (people never dissolve, T263 leaves them out); same before, larger on screen since the camera is closer |
+| B756 | T398: the 36 pedestrians (`PLACES`) and the crowd dress without looking at each other, and `PLACES` still counts dark hair colours as different; to redo together (`SOSIES=1`) |
 | B775 | T160: from the stage's edge facing the concert audience, the test page draws up to 460,000 triangles (448,000 before T160), over the 350,000 limit |
 | B778 | T421: back to the church, cornice undersides beyond the player's plane float at the top left (its walls seen from behind are not drawn); same before T160 |
 | B237 | Crowd hair is still a helmet beside a full person (PROGRESS T96). T97 dropped by the owner (23 Dec); code kept on `origin/t97-cheveux-foule` (562efb25), not merged. |
@@ -115,7 +113,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B542 | Night left-overs of T255: lamps do not light `t48-relief` nor the kerbs and shine through columns; lit windows pale from 30 to 60 m; far blocks and west gardens too light; no lit window at Christmas. Whole text in `PLAN-archive.md` |
 | B543 | Found in T255: the night view of the obelisk at 30 m draws 371,821 triangles (364,372 on main before T255; watch level 350,000): find what to drop at night (festival objects, crowd detail) or lower `LAMPE_PIERRE.triangles` and `LOIN.max` |
 | B561 | Left of PR #95 (T64c): no test that a lamp the lamplighters keep dark lights no wall pool nor stone; the lamplighters and their lamps not looked at after the merge; the booth reads as a black block from behind |
-| B547 | Review of 24 Dec: the coach at the avenue closure is a box with painted windows, the Marly pedestals one-colour blocks (with B535). | todo | builder-visual | |
+| B547 | Review of 24 Dec: the coach at the avenue closure is a box with painted windows, the Marly pedestals one-colour blocks (pedestals settled by T397; with B535). | todo | builder-visual | |
+| B754 | Found in T397: the horses' far level (`LOIN`) loses the hind legs and floats; T397 only pushed it from 120 to 200 m. Decimate the near mesh instead | todo | builder-visual | |
+| B755 | Seen while merging T397: at Christmas a plain tan panel without snow shows through the garden gate, from (88, -14) looking east; there before T397 | later | | |
 | B551 | Left from T257 (review of 24 Dec, rank 10): the south bank seen from (0, −120, −N) is a dark band: a scatter of lit windows (`fenetresLoin` only takes façades facing the obelisk within 460 m) and a few quay lamps with their streak in the Seine, as quads in `nuit-flaques`. | todo | builder-visual | |
 | B553 | After T258: the baked self-shade exists on crowd bodies only; pack bodies at their 2nd and 3rd level (pedestrians from 13 m, crowd people in a place from 5.5 m) have none, and the near material has no attribute left (16 of 16): the normal's length could carry it too, with one varying. Also fit T120's colour bands again at the 14 m swap, and give the far silhouettes the same mean |
 | B557 | After T262: at the 14 m swap a plain top becomes checked in one image (older); the far contrast is 32 % in at the 16 m give-back, not measured (`t83`) |

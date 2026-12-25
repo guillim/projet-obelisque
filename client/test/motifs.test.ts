@@ -64,7 +64,7 @@ describe('T158 : un motif garde la teinte moyenne du haut', () => {
     // fondu vers la part moyenne : entier quand un pixel couvre 0,8 pas, donc bien avant la fréquence de repliement (un pas pour deux pixels)
     expect(FONDU_RAIES[1]).toBeLessThan(1); expect(FONDU_RAIES[0]).toBeGreaterThan(0.2);
     expect(MOTIF_GLSL).toContain(`smoothstep( ${FONDU_RAIES[0].toFixed(3)}, ${FONDU_RAIES[1].toFixed(3)}, px / pas )`);
-    expect(MOTIF_GLSL).toContain(`motifRaies( u, ${RAIES.fines[0].toFixed(3)}, ${RAIES.fines[1].toFixed(3)}, pr )`);
+    expect(MOTIF_GLSL).toContain(`code < 2.0 ? vec2( ${RAIES.fines[0].toFixed(3)}, ${RAIES.fines[1].toFixed(3)} )`);
     expect(MOTIF_GLSL).toContain('deux = M + kap * d; return M - kap * g;');
   });
 });
