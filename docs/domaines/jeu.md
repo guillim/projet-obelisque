@@ -103,6 +103,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 - `jeu/voiture.ts` (foot/car modes, entering and leaving cars, other uses of the MONTER button)
 - `jeu/zones.ts` (T190: the game side of the zones beyond the square: what forbids loading and what forces closing, the report line; rules in `zones.md`)
 - `jeu/zones-mobiles.ts` (T195: what is movable in an open zone besides my player, so that a zone never closes under a car, a pedestrian or another player; solo recall of a free car left there; rules in `zones.md`)
+- `jeu/vie-zones.ts` (T270: passers-by of the open zone on the ambient crowd's reserve places, their appearance out of view, its parked cars on the fleet's reserve places; rules in `zones.md`)
 - `jeu/place-loin.ts` (T193: seen from a zone, the square's small furniture in instances and the coins go by distance; rule and figures in `zones.md`)
 - `jeu/passage.ts` (T64a: the secret passage's state machine, door sequence, switch to the night world and back)
 - `jeu/elephants.ts` (night elephants and fireworks on the game side: people make room, contacts with me and the cars, sounds)

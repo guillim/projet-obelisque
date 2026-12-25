@@ -57,13 +57,13 @@ describe('paquet du jardin des Tuileries', () => {
     for (const i of paquet.inst) { expect(MODELES_PLACE.includes(i.modele) || modeles.has(i.modele), i.nom).toBe(true); expect(i.poses.length % 5).toBe(0); expect(i.poses.length).toBeGreaterThan(0); expect(i.poses.every(Number.isFinite)).toBe(true); }
   });
   it('matériaux : ceux de la place ou dérivés d\'eux, avec exactement les attributs de la géométrie de la place (sinon un programme de plus)', () => {
-    const ATT = { sol: 'normal:3 position:3 uv:2', 'eau-bassin': 'normal:3 position:3 uv:2', vcFlat: 'color:3 normal:3 position:3', vcFlatP: 'color:3 normal:3 position:3' };
+    const ATT = { sol: 'normal:3 position:3 uv:2', 'eau-bassin': 'normal:3 position:3 uv:2', vcFlat: 'color:3 normal:3 position:3', vcFlatP: 'color:3 normal:3 position:3', 'bois-arbre': 'color:3 normal:3 position:3' };
     const base = new Map(Object.keys(ATT).map(k => [k, k])), tex = new Set(paquet.tex.map(t => t.nom));
     for (const d of paquet.mats) { expect(ATT[d.base], d.base).toBeDefined(); base.set(d.nom, d.base); for (const k in d.tex) expect(tex.has(d.tex[k]), d.tex[k]).toBe(true); }
     for (const m of paquet.mailles) { expect(base.has(m.mat), m.mat).toBe(true); expect(Object.keys(m.att).sort().map(k => `${k}:${m.att[k].t}`).join(' '), m.nom).toBe(ATT[base.get(m.mat)]); }
     // seul le sol reçoit l'ombre dynamique ; l'eau est celle des bassins de la place
     for (const m of paquet.mailles) expect(m.ombre, m.nom).toBe(base.get(m.mat) === 'sol');
-    expect(paquet.mailles.filter(m => m.mat === 'eau-bassin' && !m.modele).length).toBe(1);
+    expect(paquet.mailles.filter(m => base.get(m.mat) === 'eau-bassin' && !m.modele).length).toBe(1);
     expect(fs.readFileSync(path.resolve(import.meta.dirname, '../src/decor/monuments.ts'), 'utf8')).toContain('\'eau-bassin\'');
   });
   it('textures : multiples de 256, au plus 24 Mo en mémoire graphique', () => {
@@ -142,5 +142,46 @@ describe('jardin vu de la place : ce que la zone remplace, et l\'horizon', () =>
     const cam = new THREE.PerspectiveCamera(); cam.position.set(590, 7, 0); pano.onBeforeRender(null, null, cam);
     expect(pano.matrixWorld.elements[12]).toBeCloseTo(590 - PLACE.halfW, 5); expect(pano.matrixWorld.elements[14]).toBe(0);
     cam.position.set(20, 7, 30); pano.onBeforeRender(null, null, cam); expect(pano.matrixWorld.elements[12]).toBe(0);
+  });
+});
+
+// T261 : passe de détail. Chaque essai tombe sur le paquet de T192 (prisme à facettes sur `vcFlat`, masque d'enrobé partout, eau à
+// fleur de margelle sur le matériau de la place).
+describe('jardin des Tuileries, détail (T261)', () => {
+  const maille = nom => paquet.mailles.find(m => m.nom === nom), tex = nom => paquet.tex.find(t => t.nom === nom);
+  /** Masque du sol (demi-résolution, feuille tournée d'un quart : u le long de y, v le long de x) au point (x, y) du jeu. */
+  const masque = (x, y) => { const t = tex('sol-m'), u = Math.floor((y + 165) / 330 * t.l), v = Math.floor((x - 100) / 533 * t.h), k = (v * t.l + u) * 4; return [...t.data.slice(k, k + 4)]; };
+  it('troncs du cœur des bosquets : sur le bois de la place (effacé devant la caméra, T256), ronds, fourchus, pas plus chers qu\'avant', () => {
+    const t = modeles.get('tronc'), P = t.att.position.a, N = t.att.normal.a;
+    expect(t.mat).toBe('bois-arbre'); expect(paquet.mailles.filter(m => m.mat === 'bois-arbre' && !m.modele)).toEqual([]);
+    expect(fs.readFileSync(path.resolve(import.meta.dirname, '../src/decor/arbres.ts'), 'utf8')).toContain("boisMat.name = 'bois-arbre'");
+    expect(t.tri).toBeLessThanOrEqual(24); expect(poses('tronc').length).toBeGreaterThan(800);
+    // normales lisses : aucun triangle n'a ses trois normales égales (le prisme de T192 les avait toutes égales)
+    let plats = 0;
+    for (let k = 0; k < t.idx.length; k += 3) { const [a, b, c] = [t.idx[k], t.idx[k + 1], t.idx[k + 2]].map(i => [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]); if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-4 && Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) < 1e-4) plats++; }
+    expect(plats).toBe(0);
+    // cotes du bois de la place : pied plus large que la fourche, fût dans son solide jusqu'à 1,8 m, charpentières jusqu'à 5,9 m et écartées
+    const pts = []; for (let k = 0; k < P.length; k += 3) pts.push([P[k], P[k + 1], P[k + 2]]);
+    const ray = (y0, y1) => Math.max(...pts.filter(p => p[1] >= y0 && p[1] <= y1).map(p => Math.hypot(p[0], p[2])));
+    expect(ray(0, 0.01)).toBeGreaterThan(0.3); expect(ray(0, 0.01)).toBeLessThan(0.4); const cime = Math.max(...pts.map(p => p[1])); expect(cime).toBeGreaterThan(5.85); expect(cime).toBeLessThan(5.95);
+    const hauts = pts.filter(p => p[1] > 5.8); expect(Math.max(...hauts.map(p => p[0])) - Math.min(...hauts.map(p => p[0]))).toBeGreaterThan(1);
+  });
+  it('sol : pavés au seuil, gravier adouci dans les allées et sous les bosquets, grain fin sur les pelouses', () => {
+    expect(masque(112, 5)).toEqual([255, 0, 0, 0]); expect(masque(115, 5)).toEqual([0, 255, 0, 0]);
+    for (const [x, y] of [[200, 0], [400, 0], [330, 70], [280, 100]]) expect(masque(x, y), `${x},${y}`).toEqual([0, 0, 128, 0]);
+    expect(masque(320, 37)).toEqual([0, 0, 255, 0]);
+    // la luminance vit : sur 40 m de Grande Allée elle prend au moins 6 valeurs (elle était presque unie), par paliers de 3
+    const t = tex('sol'), Y = (x, y) => t.data[(Math.floor((x - 100) / 533 * t.h) * t.l + Math.floor((y + 165) / 330 * t.l)) * 2];
+    const vals = new Set(); for (let x = 420; x < 460; x += 0.35) for (let y = -6; y < 6; y += 0.33) vals.add(Y(x, y));
+    expect(vals.size).toBeGreaterThanOrEqual(6); for (const v of vals) expect(v % 3).toBe(1);
+  });
+  it('bassins : eau dérivée de celle de la place, plus pâle, sous une margelle qui la domine de 15 à 25 cm', () => {
+    const d = paquet.mats.find(m => m.nom === 'z-eau'), eau = maille('tuileries-eau'), pierre = maille('tuileries-pierre');
+    expect(d.base).toBe('eau-bassin'); expect(eau.mat).toBe('z-eau'); expect(d.coul[1]).toBeGreaterThan(0.2);
+    // autour du grand bassin (centre 245, 0) : niveau de l'eau, dessus de la margelle
+    const E = eau.att.position.a, S = pierre.att.position.a; let niveau = 0, dessus = 0;
+    for (let k = 0; k < E.length; k += 3) if (Math.hypot(E[k] - 245, E[k + 2]) < 40) niveau = Math.max(niveau, E[k + 1]);
+    for (let k = 0; k < S.length; k += 3) if (Math.hypot(S[k] - 245, S[k + 2]) < 36 && S[k + 1] < 1) dessus = Math.max(dessus, S[k + 1]);
+    expect(niveau).toBeGreaterThan(0.1); expect(dessus - niveau).toBeGreaterThan(0.15); expect(dessus - niveau).toBeLessThan(0.25);
   });
 });

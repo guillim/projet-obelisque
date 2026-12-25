@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { inscrire } from '../decor/devant';
 import { fermerZone, GRILLE, ouvrirZone, PORTE_MIN } from '@shared/world';
 import { nomPaquet, ZONES, type ZoneCat } from '@shared/zones';
+import { garer, peuplerPas, type Garee, type Peuple } from '@shared/comportements/vie-zones';
 import { cacherArbres } from './masque';
 import { monterCopies, type Copies } from './inst';
 import { approche, avancer, cycleNeuf, REGLES, retenue, type Cycle, type Entree } from './cycle';
@@ -18,9 +19,11 @@ import { hdBase } from '../hd';
  *  (donc déjà compilés pour cette forme : aucun programme de plus). Toujours le matériau d'origine, jamais sa variante du paquet
  *  photo : celle-ci lit des textures que la garde peut retirer en cours de partie. */
 function materiau(scene: THREE.Scene, nom: string): THREE.Material | null {
-  let m: THREE.Material | null = null;
-  scene.traverse(o => { const x = o as THREE.Mesh; if (!m && x.isMesh && !(x as unknown as THREE.InstancedMesh).isInstancedMesh && !(x as unknown as THREE.SkinnedMesh).isSkinnedMesh && !Array.isArray(x.material) && x.material.name === nom) m = hdBase(x.material); });
-  return m;
+  let m: THREE.Material | null = null, copies: THREE.Material | null = null;
+  scene.traverse(o => { const x = o as THREE.Mesh; if (m || !x.isMesh || (x as unknown as THREE.SkinnedMesh).isSkinnedMesh || Array.isArray(x.material) || x.material.name !== nom) return;
+    // T261 : un matériau que la place ne dessine qu'en instances (le bois des arbres) ne sert qu'aux modèles d'un paquet, dessinés de même
+    if ((x as unknown as THREE.InstancedMesh).isInstancedMesh) { if (!o.name.startsWith('zone-')) copies ??= hdBase(x.material); } else m = hdBase(x.material); });
+  return m ?? copies;
 }
 /** Le matériau `base` de la place avec les textures du paquet. Une texture remplace soit une propriété du matériau (`map`), soit
  *  l'uniforme du même nom que pose son crochet. Le crochet et la clé de programme restent ceux de `base` : three.js retrouve le
@@ -43,14 +46,14 @@ export interface Hote { scene: THREE.Scene; renderer: THREE.WebGLRenderer; camer
 export interface MesuresZone { octets: number; cache: boolean; reseau: number; decodage: number; chantier: number; total: number; tranche: number; triangles: number; /** Mémoire graphique des textures (octets). */ textures: number }
 interface Active {
   cat: ZoneCat; cycle: Cycle; essai: number; coupe: AbortController | null; paquet: PaquetZone | null; etatPaquet: Entree['paquet']; raison: string;
-  retenue: number; mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[]; bitmaps: Map<string, ImageBitmap>; geometries: THREE.BufferGeometry[]; copies: Copies | null; chantier: Generator<void, void, void> | null; fini: boolean; images: number; t0: number; tRecu: number; mes: MesuresZone | null;
+  retenue: number; mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[]; bitmaps: Map<string, ImageBitmap>; geometries: THREE.BufferGeometry[]; copies: Copies | null; garees: Garee[]; peuple: Peuple | null; chantier: Generator<void, void, void> | null; fini: boolean; images: number; t0: number; tRecu: number; mes: MesuresZone | null;
 }
 let hote: Hote | null = null, images = 0, envoiEnCours = false, joueurX = 0, joueurY = 0;
 /** B549 : images au plus qu'un chantier attend, en tout, qu'un paquet photo ou personnes ait fini d'envoyer (≈ 2 s à 60 images par seconde). */
 export const ATTENTE_MAX = 120;
 /** Signe de la sortie pendant le chargement : les lisses ou les vantaux bougent un peu. */
 const signe = (cat: ZoneCat, v: number) => { if (cat.porte < 0) GRILLE.min = v; else PORTE_MIN[cat.porte] = v; };
-const zones: Active[] = ZONES.map(cat => ({ cat, cycle: cycleNeuf(), essai: 0, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], geometries: [], copies: null, textures: [], materiaux: [], bitmaps: new Map(), chantier: null, fini: false, images: 0, t0: 0, tRecu: 0, mes: null }));
+const zones: Active[] = ZONES.map(cat => ({ cat, cycle: cycleNeuf(), essai: 0, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], geometries: [], copies: null, garees: [], peuple: null, textures: [], materiaux: [], bitmaps: new Map(), chantier: null, fini: false, images: 0, t0: 0, tRecu: 0, mes: null }));
 export function brancherZones(h: Hote): void { hote = h; }
 
 /** Adresse du paquet : `?zonebase=` (tests), sinon le dossier zones/ à côté de la page ; null pour une page ouverte en fichier. */
@@ -126,6 +129,9 @@ function* chantier(a: Active): Generator<void, void, void> {
     a.copies.maj(joueurX, joueurY); a.mailles.push(...a.copies.mailles); a.geometries.push(...a.copies.geometries);
     yield;
   }
+  // T270 : voitures garées (leurs solides rejoignent ceux du paquet avant l'ouverture) puis passants, par tranches
+  a.garees = garer(p.sim, p.vie, a.cat); yield;
+  a.peuple = yield* peuplerPas(p.sim, p.vie, a.cat);
   let lies = false; const groupe = new THREE.Group(); for (const o of a.mailles) groupe.add(o);
   // les programmes sont demandés sans rien dessiner (ceux de la place servent déjà : rien à lier pour le pilote) ; borne de 3 s
   // T263 : le décor de la zone suit la règle du décor tramé ; ses jumeaux sont demandés image après image (decor/devant.ts)
@@ -203,6 +209,17 @@ export function imageZones(envoi = false): void {
     catch (err) { a.etatPaquet = 'echec'; a.raison = String((err as Error)?.message ?? err); a.cycle.etat = 'charge'; }
     if (a.mes) a.mes.tranche = Math.max(a.mes.tranche, performance.now() - t0);
   }
+}
+/** T270 : ce que la zone montrée (au plus une) donne à sa vie (jeu/vie-zones.ts). */
+export interface VieOuverte { peuple: Peuple; garees: Garee[] }
+const VIES = new WeakMap<PaquetZone, VieOuverte>();
+export function vieOuverte(): VieOuverte | null {
+  for (let k = 0; k < zones.length; k++) {
+    const a = zones[k], p = a.paquet; if (!p || (a.cycle.etat !== 'ouverte' && a.cycle.etat !== 'dedans')) continue;
+    let v = VIES.get(p); if (!v) VIES.set(p, v = { peuple: a.peuple!, garees: a.garees });
+    return v;
+  }
+  return null;
 }
 /** État lisible de chaque zone (rapport iPhone, crochets de test). */
 export const etatZones = () => zones.map(a => ({ nom: a.cat.nom, etat: a.cycle.etat, echecs: a.cycle.echecs, raison: a.raison, mesures: a.mes, mailles: a.mailles.length }));
