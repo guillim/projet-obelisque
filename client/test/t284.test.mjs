@@ -28,12 +28,15 @@ const autour = (x, y, r) => FEUILLES.filter(f => Math.hypot(f[0] - x, f[1] - y) 
 describe('T284 : platanes de la rue Royale', () => {
   it('plus aucune copie de l\u2019arbre de la place : un bois du paquet sur le bois de la place, en trois niveaux nommés par le lot', () => {
     expect(paquet.inst.some(i => i.modele === 'arbre' || i.modele === 'arbre-loin')).toBe(false);
-    expect(lot.modele).toBe('platane'); expect(lot.mat).toBe('bois-arbre'); expect(lot.poses.length / 5).toBe(86);
+    expect(lot.modele).toBe('platane'); expect(lot.mat).toBe('z-platane'); expect(lot.poses.length / 5).toBe(86);
+    // T302 (B636) : le bois des platanes dérive du bois de la place et n'y change que la tuile d'écorce, apportée par le paquet
+    const bois = paquet.mats.find(d => d.nom === 'z-platane'), tuile = paquet.tex.find(t => t.nom === bois.tex.uEcorce);
+    expect(bois.base).toBe('bois-arbre'); expect(Object.keys(bois.tex)).toEqual(['uEcorce']); expect([tuile.c, tuile.rep, tuile.l, tuile.h]).toEqual([1, true, 256, 256]);
     const noms = [lot.modele, ...lot.niveaux.map(v => v[0])], tri = noms.map(n => maille(n).tri);
     expect(noms.length).toBe(3); expect(tri[0]).toBeGreaterThan(tri[1] * 2); expect(tri[1]).toBeGreaterThan(tri[2] * 2); expect(tri[0]).toBeLessThanOrEqual(170);
-    for (const n of noms) { const m = maille(n); expect(m.modele).toBe(true); expect(m.mat).toBe('bois-arbre'); expect(Object.keys(m.att).sort().map(k => `${k}:${m.att[k].t}`).join(' ')).toBe('color:3 normal:3 position:3'); }
+    for (const n of noms) { const m = maille(n); expect(m.modele).toBe(true); expect(m.mat).toBe('z-platane'); expect(Object.keys(m.att).sort().map(k => `${k}:${m.att[k].t}`).join(' ')).toBe('color:3 normal:3 position:3'); }
     // le bois de la place n'est dessiné qu'en instances : un maillage ordinaire sur lui lierait un programme
-    for (const m of paquet.mailles) if (!m.modele) expect(m.mat).not.toBe('bois-arbre');
+    for (const m of paquet.mailles) if (!m.modele) { expect(m.mat).not.toBe('bois-arbre'); expect(m.mat).not.toBe('z-platane'); }
   });
   it('niveaux du bois : rien ne change à ± 0,2 m d\u2019un seuil, la marge fait basculer', () => {
     const S = lot.niveaux.map(v => v[1]); expect(S.length).toBe(2); expect(S[1]).toBeGreaterThan(S[0] + 2 * MARGE_MODELE);
