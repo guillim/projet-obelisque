@@ -117,9 +117,9 @@ export const GRANIT_MESURE = { nu: 6.8, par01: 14.9 };
 export const teinteGranit = (cible: number): [number, number, number] => { const t = Math.max(-0.15, Math.min(0.15, (GRANIT_MESURE.nu - cible) / GRANIT_MESURE.par01 * 0.1));
   return [1 - t, 1, 1 + t]; };
 export const SOL_SOLEIL_JOUR = teinteGranit(GRANIT_ROUGE_MOINS_BLEU), SOL_SOLEIL = { value: [...SOL_SOLEIL_JOUR] };
-/** Part gardée du reflet du soleil sur le sol, de jour (T91 : entier, avec le soleil et l'exposition de T91, il devenait une nappe
- *  beige de 30 m vers le soleil) ; 1 la nuit, où la lune garde son reflet d'avant. Uniforme partagé, posé par `basculerNuit`. */
-export const REFLET_SOL_JOUR = 0.6, SOL_REFLET = { value: REFLET_SOL_JOUR };
+/** Part gardée du reflet du soleil sur le sol, de jour (T91 : 0,6, car entier, avec le soleil et l'exposition de T91, il devenait une nappe
+ *  beige de 30 m vers le soleil ; T370 : 0,9, car la rugosité change de pierre en pierre et la nappe est rompue) ; 1 la nuit, où la lune garde son reflet d'avant. Uniforme partagé, posé par `basculerNuit`. */
+export const REFLET_SOL_JOUR = 0.9, SOL_REFLET = { value: REFLET_SOL_JOUR };
 /** (T291) Écart de ton du sol creusé la nuit du festival : le shader multiplie la couleur cuite par `x + y × luminance cuite`.
  *  De jour et à Noël (1, 0) : × 1 exactement. La nuit, `pente` autour du `pivot` (une luminance cuite entre pavés et dallages) :
  *  les dallages un peu plus clairs (× 1,11 mesuré sur leur luminance cuite de 0,78), les pavés un peu plus sombres (× 0,89 à 0,5),
