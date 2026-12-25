@@ -22,7 +22,7 @@ Read this first. With `docs/domaines/`, it records what we are building, why eac
 | `client/src/hd.ts`, `client/public/tex/`, `tools/tex/` | `docs/domaines/textures-hd.md` |
 | `client/test/`, `client/package.json`, `client/package-lock.json`, `client/tsconfig.json`, `client/vitest.config.ts`, `qa/`, `docs/`, `.claude/`, and any document at the root (what `docs.mjs` enforces) | `docs/domaines/tests.md` |
 | `.github/`, `.githooks/`, `deploy/`, `render.yaml`, `client/vite.config.ts`, `client/build-cdn.mjs`, `client/dist-cdn/`, publishing | `docs/domaines/livraison.md` |
-| `client/src/zones/`, `client/public/zones/`, `shared/zones.ts` | `docs/domaines/zones.md` |
+| `client/src/zones/`, `client/public/zones/`, `shared/zones.ts`, `shared/vie-zones.ts`, `client/src/jeu/vie-zones.ts` | `docs/domaines/zones.md` |
 
 Owner: Guillim (GitHub `guillim`). He tests on his own iPhone and gives feedback in short messages, in French or English. Code comments, UI text, commit messages and docs are in French; keep that.
 
