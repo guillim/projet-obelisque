@@ -16,22 +16,43 @@ import zones_royale_eglise as G
 
 RUE, Y_BORD, Y_BLOC = 11.4, 172.0, 194.84        # demi-largeur entre les palais, bord de la place, fin des palais (palais.ts)
 H_PAL, PROF = 24.0, 30.0                          # hauteur des palais ; profondeur des immeubles pour les ombres
-# corniche, faîte du brisis, recul du faîte : rue au sud du carrefour (relevé : 16 m) ; immeubles du nord et de la place.
-# Le lointain de la place porte les mêmes hauteurs (`ROYALE_HAUT`, client/src/lointain.ts) : rien ne saute au relais.
+# corniche, faîte du brisis, recul du faîte de la rue au sud du carrefour (relevé : 16 m). Le lointain de la place porte les mêmes
+# hauteurs (`ROYALE_HAUT`, client/src/lointain.ts), et pour le nord la moyenne des immeubles d'ici : rien ne saute au relais.
 H_S, F_S, REC_S = 16.0, 19.5, 2.3
-H_N, F_N, REC_N = 20.72, 24.2, 2.0
+REC_N, COMBLE_N = 2.0, 3.3                        # immeubles du nord et de la place : recul et hauteur du comble
+# Immeubles du pâté nord de la rue, du relevé (§ 2.3) : (y de, y à, étages), côté ouest puis est ; ailleurs ils sont tirés au sort
+ETAGES_NORD = {2: [(365, 397, 6), (397, 415, 7), (415, 427, 6), (427, 433, 6), (433, 443, 6), (443, 457, 4)],
+               3: [(365, 384, 5), (384, 398, 6), (398, 411, 7), (411, 425, 6), (425, 439, 5), (439, 457, 7)]}
 TOIT = 12.0                                       # profondeur du terrasson dessiné derrière le brisis
 BORD_S, BORD_N = (8.7, 9.3), (13.4, 14.4)         # bordures de la chaussée (|x| ouest, x est) avant et après la rue Saint-Honoré
 PLACE_X, PY = (64.8, 64.5), 663.0                 # fronts bâtis de la place de la Madeleine, façade qui la ferme au nord
 ROUTE_X, SUD_Y, NORD_Y = (59.3, 59.0), 465.0, 658.0   # bordure des trottoirs des fronts, du sud et du nord de la place
 ESP_X, ESP_Y0, ESP_Y1, PARVIS_X, PARVIS_Y = 50.0, 506.0, 648.0, 27.5, 490.0   # esplanade piétonne autour de l'église, son avancée
 REBOND = 0.22                                     # part de soleil renvoyée au sol à l'ombre (`ROYALE_REBOND`, client/src/lointain.ts)
-FOND = 60.0                                       # profondeur des rues transversales jusqu'à la façade qui les ferme
+FOND = 85.0                                       # profondeur des rues transversales jusqu'à la façade qui les ferme
 PLI_X, PLI_Y = 15.5, 516.0                        # au-delà de PLI_Y la feuille de sol repliée n'a que |x| > PLI_X (zones_outils.Feuille)
 PIERRE, PIERRE_C = (225, 216, 198), (240, 235, 224)
 PAVE, ENROBE, DALLE, PARVIS = (152, 148, 126), (146, 142, 134), (197, 194, 170), (212, 200, 180)   # teintes de la place (sol-texture.ts)
+FER_N = (30, 31, 35)
 FONTE, ARDOISE, PLOMB, BRIQUE = (40, 46, 42), (92, 100, 114), (150, 156, 162), (164, 130, 110)
 TOILES = [(30, 30, 34), (96, 26, 32), (26, 58, 46), (222, 214, 192), (32, 46, 86), (120, 30, 36)]
+
+
+def haut_maison(etages): return A.RDC + A.ETAGE * (etages - 1) + 0.1
+
+
+def maisons(y0, L, genre, graine):
+    """Immeubles d'une façade du nord ou de la place : [(s0, s1, hauteur, dessin de l'atlas)] le long du mur."""
+    if genre == 'P': return [(0.0, L, H_PAL, 0)]
+    if graine in ETAGES_NORD:
+        r = [(max(0.0, ya - y0), min(L, yb - y0), e) for ya, yb, e in ETAGES_NORD[graine]]; r[-1] = (r[-1][0], L, r[-1][2])
+        return [(a, b, haut_maison(e), (i + graine) % 3) for i, (a, b, e) in enumerate(r)]
+    larg, et, r, sa, i = [18.4, 13.8, 20.7, 16.1, 23.0, 11.5], [6, 7, 6, 5, 7, 6, 5], [], 0.0, graine
+    while sa < L - 1e-6:
+        sb = sa + larg[i % len(larg)]
+        if L - sb < 9.0: sb = L
+        r.append((sa, sb, haut_maison(et[(i * 3 + graine) % len(et)]), i % 3)); sa = sb; i += 1
+    return r
 
 
 def construire(S):
@@ -53,9 +74,11 @@ def construire(S):
                     (s * xn, T1, s * xn, FIN, -s, 0, 'N', 2, 2 + g, (1, 1)), (s * xn, FIN, s * px, FIN, 0, 1, 'N', 1, 0, (1, 0)),
                     (s * px, FIN, s * px, PY, -s, 0, 'N', 2, 4 + g, (0, 0))]
     FACADES += [(-PLACE_X[0], PY, PLACE_X[1], PY, 0, -1, 'N', 2, 6, (0, 0))]
-    for x0, y0, x1, y1, nx, ny, genre, *_ in FACADES:
+    for x0, y0, x1, y1, nx, ny, genre, _, graine, _ in FACADES:
+        L = math.hypot(x1 - x0, y1 - y0); tx, ty = (x1 - x0) / L, (y1 - y0) / L
         if genre == 'S': immeuble(x0, y0, x1, y1, nx, ny, H_S, F_S, REC_S)
-        elif genre == 'N': immeuble(x0, y0, x1, y1, nx, ny, H_N, F_N, REC_N)
+        elif genre == 'N':
+            for sa, sb, h, _ in maisons(y0, L, genre, graine): immeuble(x0 + tx * sa, y0 + ty * sa, x0 + tx * sb, y0 + ty * sb, nx, ny, h, h + COMBLE_N, REC_N)
     G.occulteurs(O)
 
     # ------------------------------------------------------------------ atlas de façade, murs, relief de pierre
@@ -66,83 +89,106 @@ def construire(S):
     E = Relief(O, PIERRE_SOLEIL)
 
     def facade(x0, y0, x1, y1, nx, ny, genre, relief, graine, coupes):
-        """Mur texturé d'une rangée de l'atlas, son relief et son comble. Genres : 'S' la rue au sud (16 m, brisis d'ardoise à
-        lucarnes), 'N' immeubles du nord et de la place (rangée provisoire), 'P' flanc des palais (même rangée, 24 m, sans comble).
-        Relief : 2 = bandeaux, corniche, balcons, stores ; 1 = bandeaux et corniche ; 0 = mur nu."""
+        """Mur texturé d'une rangée de l'atlas, son relief et son comble. Genres : 'S' la rue au sud du carrefour (une ordonnance de
+        16 m, brisis d'ardoise à lucarnes), 'N' immeubles distincts du nord et de la place (`maisons`), 'P' flanc des palais (24 m,
+        sans comble). Relief : 2 = bandeaux, corniche, balcons, devantures en applique, stores ; 1 = bandeaux et corniche ; 0 = mur nu."""
         L = math.hypot(x1 - x0, y1 - y0); tx, ty = (x1 - x0) / L, (y1 - y0) / L
         p = lambda s, pr, z: (x0 + tx * s + nx * pr, y0 + ty * s + ny * pr, z)
-        face = 'o' if nx < 0 else 'e' if nx > 0 else 's' if ny < 0 else 'n'
-        sud = genre == 'S'; h, f, rec = (H_S, F_S, REC_S) if sud else (H_N, F_N, REC_N) if genre == 'N' else (H_PAL, 0, 0)
-        za = A.Z_SUD if sud else A.Z_NORD
-        # la porte cochère du module (travée 2) tombe à 30,9 m du début de la rue, comme celles du relevé à l'est
-        u0 = (2.5 * A.TRAVEE - 30.9) % AL if sud and relief == 2 else 0.0
+        face = 'o' if nx < 0 else 'e' if nx > 0 else 's' if ny < 0 else 'n'; bouts = 'sn' if ny == 0 else 'oe'
         soleil = nx * VERS_SOLEIL[0] + ny * VERS_SOLEIL[1] > 0.02
-        def quad(m, s0, s1, pa, za_, pb, zb_, va, vb, n=None):
-            m.face([p(s0, pa, za_), p(s1, pa, za_), p(s1, pb, zb_), p(s0, pb, zb_)], n or (nx, ny, 0), uv=[((u0 + s0) / AL, va), ((u0 + s1) / AL, va), ((u0 + s1) / AL, vb), ((u0 + s0) / AL, vb)])
-        # mur par tronçons d'un module : un seul quadrilatère s'il est tout au soleil ou dans son ombre propre, sinon taillé le long de l'ombre
-        sa = 0.0
-        while sa < L - 1e-6:
-            sb = min(L, sa + AL)
-            gs, gz = np.meshgrid(np.linspace(sa + 0.2, sb - 0.2, 14), np.linspace(0.3, h - 0.3, 9))
-            if soleil and O.a_l_ombre(x0 + tx * gs + nx * 0.06, y0 + ty * gs + ny * 0.06, gz).any():
-                xa, ya = x0 + tx * sa, y0 + ty * sa; xb, yb = x0 + tx * sb, y0 + ty * sb
-                M.mur(xa, ya, xb, yb, nx, ny, h, u0=u0 + sa, v0=za / AH, v1=(za + h) / AH)
-            else: quad(M.soleil, sa, sb, 0, 0, 0, h, za / AH, (za + h) / AH)
-            sa = sb
-        def saillie(m, s0, s1, z0, z1, pr, c, faces='hb', k=1.0, p0=0.0):
-            xa, ya = x0 + tx * s0 + nx * p0, y0 + ty * s0 + ny * p0; xb, yb = x0 + tx * s1 + nx * pr, y0 + ty * s1 + ny * pr
+        def quad(sa, sb, pa, za, pb, zb, ua, ub, va, vb, n=None):
+            M.soleil.face([p(sa, pa, za), p(sb, pa, za), p(sb, pb, zb), p(sa, pb, zb)], n or (nx, ny, 0), uv=[(ua / AL, va / AH), (ub / AL, va / AH), (ub / AL, vb / AH), (ua / AL, vb / AH)])
+        def saillie(m, sa, sb, z0, z1, pr, c, faces='hb', k=1.0):
+            xa, ya = x0 + tx * sa, y0 + ty * sa; xb, yb = x0 + tx * sb + nx * pr, y0 + ty * sb + ny * pr
             m.bloc(min(xa, xb), min(ya, yb), max(xa, xb), max(ya, yb), z0, z1, c, faces + face, k)
-        bouts = 'sn' if ny == 0 else 'oe'
-        if relief and genre != 'P':
+        def store(sc, zt, c, demi=1.25, av=1.25):
+            """Store de boutique : toile inclinée, sous-face, lambrequin et joues, sans inscription."""
+            a, b = sc - demi, sc + demi
+            F.plan([p(a, 0.02, zt), p(b, 0.02, zt), p(b, av, zt - 0.56), p(a, av, zt - 0.56)], c, (nx, ny, 2))
+            F.plan([p(a, 0.02, zt - 0.02), p(b, 0.02, zt - 0.02), p(b, av, zt - 0.58), p(a, av, zt - 0.58)], c, (-nx, -ny, -2), 0.6)
+            F.plan([p(a, av, zt - 0.56), p(b, av, zt - 0.56), p(b, av, zt - 0.8), p(a, av, zt - 0.8)], c, (nx, ny, 0), 0.9)
+            for s_, v in ((a, (-tx, -ty, 0)), (b, (tx, ty, 0))): F.plan([p(s_, 0.02, zt), p(s_, av, zt - 0.56), p(s_, av, zt - 0.8)], c, v, 0.8)
+        def applique(sa, sb, z1, ua, ub, zr, c, pr=0.17):
+            """Devanture de bois en applique : la boutique avance de `pr` devant le mur (sa face relit l'atlas), joues et dessus peints."""
+            quad(sa, sb, pr, 0.0, pr, z1, ua, ub, zr, zr + z1)
+            F.plan([p(sa, 0, z1), p(sb, 0, z1), p(sb, pr, z1), p(sa, pr, z1)], c, (0, 0, 1))
+            for s_, v in ((sa, (-tx, -ty, 0)), (sb, (tx, ty, 0))): F.plan([p(s_, 0, 0), p(s_, pr, 0), p(s_, pr, z1), p(s_, 0, z1)], c, v, 0.8)
+        def comble(sa, sb, h, f, rec, c0, c1, ardoise, ua, ub):
+            """Brisis (ardoise à lucarnes ou zinc), terrasson et pignons d'un immeuble."""
+            zb, hb = (A.Z_ARDOISE, A.H_ARDOISE) if ardoise else (A.Z_ZINC, A.H_ZINC)
+            M.soleil.face([p(sa, -0.3, h + 0.02), p(sb, -0.3, h + 0.02), p(sb - c1 * rec, -rec, f), p(sa + c0 * rec, -rec, f)], (nx * 0.87, ny * 0.87, 0.5),
+                          uv=[(ua / AL, zb / AH), (ub / AL, zb / AH), (ub / AL, (zb + hb) / AH), (ua / AL, (zb + hb) / AH)])
+            M.soleil.face([p(sa + c0 * rec, -rec, f), p(sb - c1 * rec, -rec, f), p(sb - c1 * rec, -TOIT, f), p(sa + c0 * rec, -TOIT, f)], (0, 0, 1),
+                          uv=[(0, A.Z_ZINC / AH), ((sb - sa) / AL, A.Z_ZINC / AH), ((sb - sa) / AL, (A.Z_ZINC + A.H_ZINC) / AH), (0, (A.Z_ZINC + A.H_ZINC) / AH)])
+            for bout, coupe, v in ((sa, c0, (-tx, -ty, 0)), (sb, c1, (tx, ty, 0))):   # pignon de pierre là où le comble ne tourne pas
+                if not coupe: P.plan([p(bout, -0.3, h), p(bout, -rec, f), p(bout, -TOIT, f), p(bout, -TOIT, h)], PIERRE, v, 0.92)
+        def souches(sa, sb, f, rec, pas, dec):
+            k = 0; sc = sa + dec
+            while sc < sb - 1.0:                                                 # souches de brique et de pierre en travers du toit, aux mitoyens
+                if sc > sa + 1.0:
+                    hs = f + 2.3 + 0.7 * ((k * 53 + graine * 17) % 7) / 7; q = [p(sc - 0.42, -rec - 0.2, 0), p(sc + 0.42, -rec - 2.9, 0)]
+                    xa, xb, ya, yb = min(q[0][0], q[1][0]), max(q[0][0], q[1][0]), min(q[0][1], q[1][1]), max(q[0][1], q[1][1])
+                    F.bloc(xa, ya, xb, yb, f - 0.6, hs, BRIQUE, 'snoe'); F.bloc(xa - 0.08, ya - 0.08, xb + 0.08, yb + 0.08, hs, hs + 0.22, (214, 206, 190), 'hbsnoe')
+                    for j in range(3):
+                        q = p(sc, -rec - 0.6 - j * 0.95, 0); F.prisme(q[0], q[1], 0.15, 0.12, hs + 0.22, hs + 0.75, 5, (172, 124, 100))
+                sc += pas; k += 1
+        if genre == 'S':
+            h, f, rec, za = H_S, F_S, REC_S, A.Z_SUD
+            # la porte cochère du module (travée 2) tombe à 30,9 m du début de la rue, comme celles du relevé à l'est
+            u0 = (2.5 * A.TRAVEE - 30.9) % AL if relief == 2 else 0.0
             sa = 0.0
-            while sa < L - 1e-6:                                                 # bandeaux et corniche par tronçons (l'ombre portée se cuit par face)
+            while sa < L - 1e-6:                                                 # mur, bandeau et corniche par tronçons d'un module
                 sb = min(L, sa + AL); fb = 'hb' + (bouts if sa == 0 or sb == L else '')
-                if sud:
+                gs, gz = np.meshgrid(np.linspace(sa + 0.2, sb - 0.2, 14), np.linspace(0.3, h - 0.3, 9))
+                # un seul quadrilatère s'il est tout au soleil ou dans son ombre propre, sinon taillé le long de l'ombre portée
+                if soleil and O.a_l_ombre(x0 + tx * gs + nx * 0.06, y0 + ty * gs + ny * 0.06, gz).any():
+                    M.mur(x0 + tx * sa, y0 + ty * sa, x0 + tx * sb, y0 + ty * sb, nx, ny, h, u0=u0 + sa, v0=za / AH, v1=(za + h) / AH)
+                else: quad(sa, sb, 0, 0, 0, h, u0 + sa, u0 + sb, za, za + h)
+                if relief:
                     saillie(P, sa, sb, 6.7, 6.95, 0.16, PIERRE_C, fb); saillie(P, sa, sb, 15.45, 15.62, 0.24, PIERRE, 'b' + fb[2:]); saillie(P, sa, sb, 15.62, 16.02, 0.6, PIERRE_C, fb)
-                else:
-                    saillie(P, sa, sb, 20.3, 20.44, 0.28, PIERRE, 'b' + fb[2:]); saillie(P, sa, sb, 20.44, 20.72, 0.55, PIERRE_C, fb)
-                    saillie(P, sa, sb, 4.04, 4.22, 0.55, PIERRE_C, fb); saillie(P, sa, sb, 15.57, 15.75, 0.48, PIERRE_C, fb)
                 sa = sb
-            if not sud:                                                          # garde-corps des deux balcons filants, à la rive de la dalle
-                for z, pr in ((4.22, 0.5), (15.75, 0.43)):
-                    M.mur(x0 + nx * pr, y0 + ny * pr, x1 + nx * pr, y1 + ny * pr, nx, ny, z + 0.95, z0=z, v0=(A.Z_FER + 0.02) / AH, v1=(A.Z_FER + 0.97) / AH)
-        if relief == 2:                                                          # stores de boutique : toile inclinée et lambrequin, sans inscription
-            pas = A.TRAVEE if sud else AL / 8
-            for i in range(int((L + u0) / pas) + 1):
-                sc = (i + 0.5) * pas - u0; hz = (i * 7919 + graine * 104729) % 97 / 97.0
-                if sc < 1.6 or sc > L - 1.6 or (sud and i % 2 == 0) or (not sud and i % 4 == 3) or hz > (0.6 if sud else 0.42): continue
-                c = TOILES[(i * 5 + graine) % len(TOILES)]; a, b = sc - 1.25, sc + 1.25; zt = 3.56 if sud else 3.42
-                F.plan([p(a, 0.02, zt), p(b, 0.02, zt), p(b, 1.25, zt - 0.56), p(a, 1.25, zt - 0.56)], c, (nx, ny, 2))
-                F.plan([p(a, 0.02, zt - 0.02), p(b, 0.02, zt - 0.02), p(b, 1.25, zt - 0.58), p(a, 1.25, zt - 0.58)], c, (-nx, -ny, -2), 0.6)
-                F.plan([p(a, 1.25, zt - 0.56), p(b, 1.25, zt - 0.56), p(b, 1.25, zt - 0.8), p(a, 1.25, zt - 0.8)], c, (nx, ny, 0), 0.9)
-                for s_, v in ((a, (-tx, -ty, 0)), (b, (tx, ty, 0))): F.plan([p(s_, 0.02, zt), p(s_, 1.25, zt - 0.56), p(s_, 1.25, zt - 0.8)], c, v, 0.8)
-        if genre == 'P': return
-        # --- comble : brisis (ardoise à lucarnes au sud, zinc ailleurs), terrasson, pignons, souches de cheminée
-        zb, hb = (A.Z_ARDOISE, A.H_ARDOISE) if sud else (A.Z_ZINC, A.H_ZINC)
-        c0, c1 = coupes; pente = (nx * 0.87, ny * 0.87, 0.5)
-        M.soleil.face([p(0, -0.3, h + 0.02), p(L, -0.3, h + 0.02), p(L - c1 * rec, -rec, f), p(c0 * rec, -rec, f)], pente,
-                      uv=[(u0 / AL, zb / AH), ((u0 + L) / AL, zb / AH), ((u0 + L - c1 * rec) / AL, (zb + hb) / AH), ((u0 + c0 * rec) / AL, (zb + hb) / AH)])
-        M.soleil.face([p(c0 * rec, -rec, f), p(L - c1 * rec, -rec, f), p(L - c1 * rec, -TOIT, f), p(c0 * rec, -TOIT, f)], (0, 0, 1),
-                      uv=[(0, A.Z_ZINC / AH), (L / AL, A.Z_ZINC / AH), (L / AL, (A.Z_ZINC + A.H_ZINC) / AH), (0, (A.Z_ZINC + A.H_ZINC) / AH)])
-        for bout, coupe, v in ((0.0, c0, (-tx, -ty, 0)), (L, c1, (tx, ty, 0))):   # pignon de pierre là où le comble ne tourne pas
-            if not coupe: P.plan([p(bout, -0.3, h), p(bout, -rec, f), p(bout, -TOIT, f), p(bout, -TOIT, h)], PIERRE, v, 0.92)
-        if sud:                                                                  # lucarnes en relief : face sur l'atlas, joues d'ardoise, dessus de plomb
             for i in range(int((L + u0) / A.TRAVEE) + 1):
-                sc = (i + 0.5) * A.TRAVEE - u0
-                if sc < 1.2 + c0 * rec or sc > L - 1.2 - c1 * rec: continue
-                a, b, z0, z1 = sc - 0.95, sc + 0.95, h + 0.12, h + 2.72; pr0 = -0.36; pr1 = -(0.3 + (z1 - h) * (rec - 0.3) / (f - h))
-                quad(M.soleil, a, b, pr0, z0, pr0, z1, (zb + 0.1) / AH, (zb + 2.84) / AH)
-                for s_, v in ((a, (-tx, -ty, 0)), (b, (tx, ty, 0))): F.plan([p(s_, pr0, z0), p(s_, pr0, z1 - 0.5), p(s_, pr1, z1 - 0.5)], ARDOISE, v, 0.9)
-                F.plan([p(a + 0.1, pr0, z1 - 0.55), p(b - 0.1, pr0, z1 - 0.55), p(b - 0.1, pr1, z1 - 0.5), p(a + 0.1, pr1, z1 - 0.5)], PLOMB, (0, 0, 1))
-        k = 0; sc = (AL / 2 - u0) % (AL / 2)
-        while sc < L - 1.0:                                                      # souches de brique et de pierre en travers du toit, aux mitoyens
-            if sc > 1.0 + c0 * rec:
-                hs = f + 2.3 + 0.7 * ((k * 53 + graine * 17) % 7) / 7; q = [p(sc - 0.42, -rec - 0.2, 0), p(sc + 0.42, -rec - 2.9, 0)]
-                xa, xb, ya, yb = min(q[0][0], q[1][0]), max(q[0][0], q[1][0]), min(q[0][1], q[1][1]), max(q[0][1], q[1][1])
-                F.bloc(xa, ya, xb, yb, f - 0.6, hs, BRIQUE, 'snoe'); F.bloc(xa - 0.08, ya - 0.08, xb + 0.08, yb + 0.08, hs, hs + 0.22, (214, 206, 190), 'hbsnoe')
-                for j in range(3):
-                    q = p(sc, -rec - 0.6 - j * 0.95, 0); F.prisme(q[0], q[1], 0.15, 0.12, hs + 0.22, hs + 0.75, 5, (172, 124, 100))
-            sc += AL / 2; k += 1
+                sc = (i + 0.5) * A.TRAVEE - u0; hz = (i * 7919 + graine * 104729) % 97 / 97.0; dedans = 1.6 < sc < L - 1.6
+                if relief == 2 and dedans and i % 2 == 1:                        # devanture droite : en applique, parfois sous un store
+                    applique(sc - 1.24, sc + 1.24, 3.69, u0 + sc - 1.24, u0 + sc + 1.24, za, [(28, 54, 44), (214, 206, 188), (26, 27, 31)][(i % 6) // 2])
+                    if hz < 0.6: store(sc, 3.9, TOILES[(i * 5 + graine) % len(TOILES)])
+                if relief == 2 and dedans:                                        # balconnet de l'étage noble : dalle, lisses et barreaux de fer
+                    saillie(P, sc - 0.95, sc + 0.95, 7.3, 7.42, 0.32, PIERRE_C, 'hb' + bouts)
+                    for z in (7.5, 8.34): F.plan([p(sc - 0.92, 0.29, z), p(sc + 0.92, 0.29, z), p(sc + 0.92, 0.29, z + 0.05), p(sc - 0.92, 0.29, z + 0.05)], FER_N, (nx, ny, 0))
+                    for j in range(7): F.plan([p(sc - 0.9 + j * 0.3 - 0.018, 0.29, 7.42), p(sc - 0.9 + j * 0.3 + 0.018, 0.29, 7.42), p(sc - 0.9 + j * 0.3 + 0.018, 0.29, 8.34), p(sc - 0.9 + j * 0.3 - 0.018, 0.29, 8.34)], FER_N, (nx, ny, 0))
+                if 1.2 + coupes[0] * rec < sc < L - 1.2 - coupes[1] * rec:        # lucarne en relief : face sur l'atlas, joues d'ardoise, dessus de plomb
+                    a, b, z0, z1 = sc - 0.95, sc + 0.95, h + 0.12, h + 2.72; pr0 = -0.36; pr1 = -(0.3 + (z1 - h) * (rec - 0.3) / (f - h))
+                    quad(a, b, pr0, z0, pr0, z1, u0 + a, u0 + b, A.Z_ARDOISE + 0.1, A.Z_ARDOISE + 2.84)
+                    for s_, v in ((a, (-tx, -ty, 0)), (b, (tx, ty, 0))): F.plan([p(s_, pr0, z0), p(s_, pr0, z1 - 0.5), p(s_, pr1, z1 - 0.5)], ARDOISE, v, 0.9)
+                    F.plan([p(a + 0.1, pr0, z1 - 0.55), p(b - 0.1, pr0, z1 - 0.55), p(b - 0.1, pr1, z1 - 0.5), p(a + 0.1, pr1, z1 - 0.5)], PLOMB, (0, 0, 1))
+            comble(0.0, L, h, f, rec, coupes[0], coupes[1], True, u0, u0 + L); souches(coupes[0] * rec, L, f, rec, AL / 2, (AL / 2 - u0) % (AL / 2))
+            return
+        for im, (sa, sb, h, d) in enumerate(maisons(y0, L, genre, graine)):
+            ux, nb, bay = A.DESSINS[d]; n = max(1, int(round((sb - sa) / bay))); wb = (sb - sa) / n
+            for c in range(0, n, nb):                                            # le dessin de l'immeuble, répété sur sa largeur
+                m = min(nb, n - c); quad(sa + c * wb, sa + (c + m) * wb, 0, 0, 0, h, ux, ux + m * bay, A.Z_NORD, A.Z_NORD + h)
+            if genre == 'P': continue
+            if relief:
+                fb = 'hb' + (bouts if sa == 0 or sb == L else '')
+                saillie(P, sa, sb, h - 0.42, h - 0.14, 0.28, PIERRE, 'b' + fb[2:]); saillie(P, sa, sb, h - 0.14, h + 0.04, 0.55, PIERRE_C, fb)
+                P.plan([p(sa, 0, 12.0), p(sa, -TOIT, 12.0), p(sa, -TOIT, h), p(sa, 0, h)], PIERRE, (-tx, -ty, 0), 0.94)      # pignons au-dessus des voisins
+                P.plan([p(sb, 0, 12.0), p(sb, -TOIT, 12.0), p(sb, -TOIT, h), p(sb, 0, h)], PIERRE, (tx, ty, 0), 0.94)
+            if relief == 2:
+                if d != 1:                                                       # balcons filants des 2e et 5e étages : dalle et garde-corps
+                    for k in (1, 4):
+                        z = A.RDC + k * A.ETAGE
+                        if z + 2.0 > h: continue
+                        saillie(P, sa + 0.15, sb - 0.15, z - 0.12, z + 0.08, 0.55, PIERRE_C, 'hb' + bouts)
+                        M.mur(x0 + tx * (sa + 0.2) + nx * 0.5, y0 + ty * (sa + 0.2) + ny * 0.5, x0 + tx * (sb - 0.2) + nx * 0.5, y0 + ty * (sb - 0.2) + ny * 0.5, nx, ny, z + 1.0, z0=z + 0.08,
+                              v0=(A.Z_FER + 0.02) / AH, v1=(A.Z_FER + 0.97) / AH)
+                for b in range(n):                                               # devantures en applique et stores des boutiques droites
+                    sc = sa + (b + 0.5) * wb; hz = (b * 7919 + (im + graine) * 104729) % 97 / 97.0; bd = b % nb
+                    if d == 1 and bd == 0: applique(sc - 1.45 * wb / bay, sc + 1.45 * wb / bay, 3.6, ux + 0.5 * bay - 1.45, ux + 0.5 * bay + 1.45, A.Z_NORD, (28, 54, 44))
+                    if (d == 2 or (d == 1 and bd == 0)) and hz < 0.55: store(sc, 3.95, TOILES[(b * 5 + im + graine) % len(TOILES)], 1.5)
+                    elif d == 0 and hz < 0.3: store(sc, 3.3, TOILES[(b * 5 + im + graine) % len(TOILES)], 1.2, 0.9)
+            nd = max(1, int(round((sb - sa) / 3.7)))
+            comble(sa, sb, h, h + COMBLE_N, REC_N, 0, 0, d != 1, 0.0, nd * A.TRAVEE if d != 1 else sb - sa)
+            if relief: souches(sa, sb, h + COMBLE_N, REC_N, max(6.0, (sb - sa) / 2), 0.6)
 
     for q in FACADES: facade(*q)
     solides, mobilier = [], []
@@ -229,19 +275,63 @@ def construire(S):
     for y, (ko, ke) in ((T0 - 2.6, BORD_S), (T1 + 9.0, BORD_N), (FIN - 2.0, BORD_N)): peint.ruban((-ko + 0.3, y), (ke - 0.3, y), 2.0, True)
     for x in (-16.0, 21.5): peint.ruban((x, T0 + 3.3), (x, T1 - 3.3), 2.0, True)
     peint.ruban((0.0, PARVIS_Y - 12.0), (0.0, PARVIS_Y - 0.3), 2.5, True)
+    for s in (-1, 1):                                                           # place de la Madeleine : vers les trottoirs des fronts et du sud
+        for y in (520.0, 580.0, 640.0): peint.ruban((s * (ESP_X + 0.3), y), (s * (COTES[s]['rt'] - 0.3), y), 2.0, True)
+        peint.ruban((s * 39.0, SUD_Y + 0.3), (s * 39.0, 471.2), 2.0, True)
     for (ko, ke), y0, y1 in ((BORD_S, Y_BORD + 6, T0 - 8), (BORD_N, T1 + 14, FIN - 6)):
         y = y0
         while y < y1:
             peint.ruban((0.3, y), (0.3, y + 3), 0.075)
             for x in (-ko + 3.0, ke - 3.0): peint.ruban((x, y), (x, y + 1.5), 0.06); peint.ruban((x, y + 5), (x, y + 6.5), 0.06)
             y += 10
+    for s in (-1, 1):                                                           # axe en tirets des deux branches de la rue Saint-Honoré
+        for x in np.arange(COTES[s]['xs'] + 14.0, COTES[s]['xs'] + FOND - 4, 10.0): peint.ruban((s * float(x), (T0 + T1) / 2), (s * (float(x) + 3), (T0 + T1) / 2), 0.075)
 
     # ------------------------------------------------------------------ mobilier (cuit dans un maillage, inscrit dans `vie.mobilier`)
-    def reverbere(x, y):
-        F.prisme(x, y, 0.2, 0.16, 0, 0.25, 8, FONTE); F.prisme(x, y, 0.13, 0.1, 0.25, 1.0, 8, FONTE); F.prisme(x, y, 0.075, 0.055, 1.0, 4.0, 6, FONTE)
-        F.prisme(x, y, 0.13, 0.13, 4.0, 4.1, 6, FONTE); F.prisme(x, y, 0.15, 0.27, 4.1, 4.62, 4, (236, 228, 200), rot=math.pi / 4)
-        F.prisme(x, y, 0.33, 0.0, 4.62, 4.9, 4, FONTE, rot=math.pi / 4); F.prisme(x, y, 0.035, 0.0, 4.9, 5.12, 4, FONTE)
-        solide(x, y, 0.16, 0.16, 'zone-reverbere', 5.0); mobilier.append(['reverbere', round(x, 2), round(y, 2), 0])
+    def reverbere(x, y, le_long_de_y=True):
+        """Candélabre de fonte à trois lanternes, 5,5 m : deux en console le long de la rue, une en tête."""
+        F.prisme(x, y, 0.22, 0.17, 0, 0.3, 8, FONTE); F.prisme(x, y, 0.14, 0.1, 0.3, 1.1, 8, FONTE); F.prisme(x, y, 0.08, 0.055, 1.1, 4.7, 6, FONTE)
+        ax, ay = (0.0, 0.62) if le_long_de_y else (0.62, 0.0)
+        F.bloc(x - ax - 0.03, y - ay - 0.03, x + ax + 0.03, y + ay + 0.03, 3.93, 4.01, FONTE, 'hbsnoe')
+        for lx, ly, z in ((x - ax, y - ay, 4.01), (x + ax, y + ay, 4.01), (x, y, 4.7)):
+            F.prisme(lx, ly, 0.12, 0.23, z, z + 0.5, 4, (236, 228, 200), rot=math.pi / 4); F.prisme(lx, ly, 0.28, 0.0, z + 0.5, z + 0.76, 4, FONTE, rot=math.pi / 4)
+        solide(x, y, 0.18, 0.18, 'zone-reverbere', 5.4); mobilier.append(['reverbere', round(x, 2), round(y, 2), 0])
+    def borne(x, y):
+        """Borne basse de pierre grise coiffée d'une boule noire, au bord des trottoirs."""
+        F.prisme(x, y, 0.2, 0.17, 0, 0.5, 8, (170, 166, 156)); F.prisme(x, y, 0.11, 0.11, 0.5, 0.58, 6, (40, 40, 44)); F.prisme(x, y, 0.11, 0.0, 0.58, 0.68, 6, (40, 40, 44))
+        solide(x, y, 0.2, 0.2, 'zone-borne', 0.6); mobilier.append(['borne', round(x, 2), round(y, 2), 0])
+    def jardiniere(x, y):
+        """Bac de pierre de 3 m planté d'arbustes : ceux qui ferment une rue aux voitures."""
+        F.bloc(x - 0.45, y - 1.5, x + 0.45, y + 1.5, 0, 0.72, (186, 180, 168), 'hsnoe'); F.bloc(x - 0.33, y - 1.38, x + 0.33, y + 1.38, 0.72, 0.76, (74, 60, 46), 'h')
+        for k, (dy, hz) in enumerate(((-0.95, 1.5), (-0.3, 1.25), (0.4, 1.6), (1.0, 1.3))):
+            F.prisme(x, y + dy, 0.36, 0.2, 0.74, hz, 6, (62, 92, 52) if k % 2 else (74, 104, 58), rot=k * 0.5)
+        solide(x, y, 0.45, 1.5, 'zone-jardiniere', 1.5); mobilier.append(['jardiniere', round(x, 2), round(y, 2), 0])
+    VERT, FLEURS = (31, 58, 48), [(214, 96, 132), (236, 196, 72), (196, 52, 48), (238, 234, 226), (140, 96, 176), (236, 140, 60)]
+    def hutte(x0, y0, x1, y1):
+        """Baraque verte du marché aux fleurs : auvent de toile vers l'église, caisses de fleurs devant."""
+        F.bloc(x0, y0, x1, y1, 0, 2.6, VERT, 'snoe'); F.bloc(x0 - 0.4, y0 - 0.3, x1 + 0.3, y1 + 0.3, 2.6, 2.8, (54, 64, 58), 'hbsnoe')
+        F.plan([(x0, y0, 2.55), (x0, y1, 2.55), (x0 - 1.7, y1, 2.05), (x0 - 1.7, y0, 2.05)], (222, 214, 192), (-1, 0, 2))
+        F.plan([(x0, y0, 2.53), (x0, y1, 2.53), (x0 - 1.7, y1, 2.03), (x0 - 1.7, y0, 2.03)], (222, 214, 192), (1, 0, -2), 0.62)
+        F.plan([(x0, y0 + 0.4, 0.9), (x0, y1 - 0.4, 0.9), (x0, y1 - 0.4, 2.3), (x0, y0 + 0.4, 2.3)], (24, 30, 28), (-1, 0, 0), 0.8)
+        for j, y in enumerate(np.arange(y0 + 0.2, y1 - 1.0, 1.15)):
+            z = 0.4 + 0.28 * (j % 2); F.bloc(x0 - 1.35, float(y), x0 - 0.12, float(y) + 0.95, 0, z, (88, 70, 50), 'snoe')
+            F.bloc(x0 - 1.35, float(y), x0 - 0.12, float(y) + 0.95, z, z + 0.14, (64, 98, 56), 'hsnoe'); F.bloc(x0 - 1.22, float(y) + 0.12, x0 - 0.25, float(y) + 0.83, z + 0.14, z + 0.34, FLEURS[(j * 2 + int(y0)) % len(FLEURS)], 'hsnoe')
+        solide((x0 - 1.35 + x1) / 2, (y0 + y1) / 2, (x1 - x0 + 1.35) / 2, (y1 - y0) / 2, 'zone-kiosque', 2.8); mobilier.append(['kiosque', round((x0 - 1.35 + x1) / 2, 2), round((y0 + y1) / 2, 2), 0])
+    def kiosque(x, y):
+        """Kiosque à journaux vert sombre, à huit pans, sous son dôme ; fermé, sans titre ni affiche."""
+        F.prisme(x, y, 1.45, 1.45, 0, 2.5, 8, VERT, rot=math.pi / 8); F.prisme(x, y, 1.8, 1.7, 2.5, 2.68, 8, (44, 70, 58), rot=math.pi / 8)
+        F.prisme(x, y, 1.5, 0.5, 2.68, 3.3, 8, (52, 80, 66), rot=math.pi / 8); F.prisme(x, y, 0.3, 0.0, 3.3, 3.85, 6, VERT)
+        solide(x, y, 1.4, 1.4, 'zone-kiosque', 3.3); mobilier.append(['kiosque', round(x, 2), round(y, 2), 0])
+    def colonne(x, y):
+        """Colonne d'affichage vert sombre, sans affiche lisible : fût, marquise, dôme."""
+        F.prisme(x, y, 0.7, 0.7, 0, 0.35, 10, VERT); F.prisme(x, y, 0.62, 0.62, 0.35, 2.7, 10, (196, 188, 170)); F.prisme(x, y, 0.95, 0.8, 2.7, 2.9, 10, VERT)
+        F.prisme(x, y, 0.72, 0.2, 2.9, 3.5, 10, (44, 70, 58)); F.prisme(x, y, 0.12, 0.0, 3.5, 3.9, 5, VERT)
+        solide(x, y, 0.7, 0.7, 'zone-kiosque', 3.5); mobilier.append(['kiosque', round(x, 2), round(y, 2), 0])
+    def banc(x, y, lg):
+        """Long banc vert bouteille le long de l'esplanade."""
+        F.bloc(x - 0.25, y - lg / 2, x + 0.25, y + lg / 2, 0.38, 0.46, VERT, 'hbsnoe'); F.bloc(x + 0.2, y - lg / 2, x + 0.27, y + lg / 2, 0.46, 0.9, VERT, 'hsnoe')
+        for yy in np.linspace(y - lg / 2 + 0.3, y + lg / 2 - 0.3, max(2, int(lg / 2.4))): F.bloc(x - 0.22, float(yy) - 0.04, x + 0.27, float(yy) + 0.04, 0, 0.38, (30, 32, 30), 'snoe')
+        solide(x, y, 0.27, lg / 2, 'zone-banc', 0.9); mobilier.append(['banc', round(x, 2), round(y, 2), 0])
     def feu(x, y, sy):
         F.prisme(x, y, 0.09, 0.06, 0, 3.4, 6, (52, 54, 52)); F.bloc(x - 0.16, y - 0.13, x + 0.16, y + 0.13, 2.45, 3.4, (30, 32, 30), 'hbsnoe')
         yf = y + sy * 0.135
@@ -258,13 +348,15 @@ def construire(S):
         for y in (ESP_Y0 + 2.0, 540.0, 580.0, 620.0): reverbere(s * (ESP_X - 0.9), y)
         feu(s * (ks + 0.7), T0 - 5.6, -1); feu(s * (kn + 0.7), T1 + 5.6, 1); feu(s * (kn + 0.7), FIN - 5.0, -1)
         for i in range(3): potelet(s * (ks + 0.45), T0 - 0.4 - 1.5 * i); potelet(s * (kn + 0.45), T1 + 0.4 + 1.5 * i)
-        # palissade de chantier au fond jouable de la rue transversale, séparateurs rouges et blancs devant
-        xp = (SE + 12.4) if s > 0 else -(SW + 12.4)
-        for i, y in enumerate(np.arange(T0 + 0.1, T1 - 0.1, 2.0)):
-            F.bloc(min(xp, xp + s * 0.08), float(y), max(xp, xp + s * 0.08), min(T1 - 0.1, float(y) + 2.0), 0.12, 2.3, (112, 124, 118) if i % 2 else (126, 136, 128), 'hoe')
-            F.bloc(min(xp - s * 0.1, xp), float(y) - 0.04, max(xp - s * 0.1, xp), float(y) + 0.04, 0, 2.42, (70, 76, 74), 'hsnoe')
-        for i, y in enumerate(np.arange(T0 + 4.0, T1 - 4.5, 1.6)):
-            F.bloc(min(xp - s * 1.4, xp - s * 0.9), float(y), max(xp - s * 1.4, xp - s * 0.9), float(y) + 1.5, 0, 0.9, (194, 58, 46) if i % 2 else (232, 230, 222), 'hsnoe')
+        for y in np.arange(208.0, T0 - 12, 2 * A.TRAVEE): borne(s * (ks + 0.45), float(y) + (1.9 if s > 0 else 0))
+        # la rue Saint-Honoré continue 85 m au-delà de l'aire de jeu : des jardinières de pierre la ferment là où l'on ne passe plus
+        xs = c['xs']; xp = s * (xs + 11.6)
+        for y in np.arange(T0 + 1.5, T1, 3.0): jardiniere(xp, float(y))
+        reverbere(s * (xs + 32), T0 + 2.1, False); reverbere(s * (xs + 60), T1 - 2.1, False)
+        for y in (519.0, 535.0, 560.0, 585.0, 610.0): banc(s * 39.0, y, 10.0 if y < 540 else 6.0)
+    for y0, y1 in ((540, 546), (557, 571), (574, 581), (584, 599), (601, 616)): hutte(40.2, y0, 44.5, y1)
+    kiosque(-44.0, 512.0); kiosque(44.0, 630.0); colonne(-30.0, 460.0); colonne(36.0, 460.0); colonne(-44.0, 640.0)
+    G.grille(F, solide)
 
     trottoirs = [[[round(x, 2), round(y, 2)] for x, y in poly] for poly, _ in DAL]
     mailles = [dict(nom='royale-sol', mat='z-sol', m=sol, ombre=1), dict(nom='royale-bordures', mat='z-bordure', m=bord, ombre=1),

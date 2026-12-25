@@ -37,7 +37,10 @@ describe('T260 : rue Royale et Madeleine aux cotes du relevé', () => {
     // (les massifs qui encadrent les marches ont une moulure de 0,1 m)
     expect(y0).toBeCloseTo(497.5 - 0.1, 1); expect(y1).toBeCloseTo(625.9 + 0.1, 1); expect(haut).toBeGreaterThan(36.15); expect(haut).toBeLessThan(36.3);
     expect((y0 + y1) / 2).toBeCloseTo(MADELEINE.y, 1); expect(-x0).toBeCloseTo(x1, 2);
-    expect(marches.length).toBe(2); expect(marches[0].y - marches[0].hh).toBeCloseTo(497.5, 2); expect(marches[1].y + marches[1].hh).toBeCloseTo(625.9, 2);
+    expect(marches.length).toBe(2);
+    // la grille de l'enclos laisse le portail de l'axe ouvert, devant et derrière
+    const grille = paquet.sim.solides.filter(s => s.tag === 'zone-grille'); expect(grille.length).toBe(6);
+    for (const g of grille) expect(Math.abs(g.x) - g.hw).toBeGreaterThan(4.5); expect(marches[0].y - marches[0].hh).toBeCloseTo(497.5, 2); expect(marches[1].y + marches[1].hh).toBeCloseTo(625.9, 2);
     // le temple lointain reste dessiné sous l'église : socle, faîte et fûts juste en dedans des siens (de 0,05 à 0,3 m)
     const loinX = (MADELEINE.w + MADELEINE.debord) / 2, loinY = (MADELEINE.d + MADELEINE.debord) / 2, faite = MADELEINE.socle + MADELEINE.col + MADELEINE.ent + MADELEINE.fronton;
     for (const [dedans, dehors] of [[loinX, corps.hw], [loinY, corps.hh], [faite, haut], [MADELEINE.socle, 4.43]]) { expect(dehors - dedans).toBeGreaterThan(0.02); expect(dehors - dedans).toBeLessThan(0.8); }
@@ -49,14 +52,21 @@ describe('T260 : rue Royale et Madeleine aux cotes du relevé', () => {
       const r = fut.map(p => Math.hypot(p[0] - cx, p[1] - ys)); expect(Math.min(...r)).toBeGreaterThan(MADELEINE.rayon + 0.05); expect(Math.max(...r)).toBeLessThan(0.96);
     }
   });
-  it('façades : 16 m sous la corniche au sud du carrefour, 20,72 m au nord, aux plans du relevé ; ce sont les hauteurs des murs et des combles lointains de la place', () => {
+  it('façades aux plans du relevé : 16 m sous la corniche au sud du carrefour, comme les murs et les combles lointains de la place ; au nord des immeubles distincts de 4 à 7 étages, dont le lointain porte la hauteur moyenne', () => {
     const Q = [...points(maille('royale-murs')), ...points(maille('royale-murs-ombre'))];
     for (const [k, [ya, yb, xo, xe]] of ROYALE_MURS.entries()) for (const x of [-xo, xe]) {
       const mur = Q.filter(p => Math.abs(p[0] - x) < 0.005 && p[1] > ya + 6 && p[1] < yb - 6);
-      expect(mur.length).toBeGreaterThan(8); expect(bornes(mur, 2)).toEqual([0, expect.closeTo(ROYALE_HAUT[k][0], 3)]);
-      // le comble : plus haut que la corniche, en retrait, jusqu'au faîte
-      const toit = Q.filter(p => Math.sign(p[0]) === Math.sign(x) && Math.abs(p[0]) > Math.abs(x) + 0.2 && Math.abs(p[0]) < Math.abs(x) + 13 && p[1] > ya + 6 && p[1] < yb - 6 && p[2] > ROYALE_HAUT[k][0]);
-      expect(Math.max(...toit.map(p => p[2]))).toBeCloseTo(ROYALE_HAUT[k][1], 3);
+      expect(mur.length).toBeGreaterThan(8);
+      const hauts = [...new Set(mur.filter(p => p[2] > 1).map(p => +p[2].toFixed(2)))].sort((a, b) => a - b), toit = Q.filter(p => Math.sign(p[0]) === Math.sign(x) && Math.abs(p[0]) > Math.abs(x) + 0.2 && Math.abs(p[0]) < Math.abs(x) + 13 && p[1] > ya + 6 && p[1] < yb - 6);
+      if (k === 0) {
+        // une seule ordonnance, et le comble en retrait jusqu'au faîte
+        expect(hauts).toEqual([expect.closeTo(ROYALE_HAUT[0][0], 3)]); expect(Math.max(...toit.map(p => p[2]))).toBeCloseTo(ROYALE_HAUT[0][1], 3);
+      } else {
+        // immeubles distincts : au moins trois hauteurs de corniche par côté, de 13,7 m (4 étages) à 23 m (7), autour de celle du lointain
+        expect(hauts.length).toBeGreaterThanOrEqual(3); expect(hauts[0]).toBeGreaterThan(13.5); expect(hauts.at(-1)).toBeLessThan(23.2);
+        expect(hauts[0]).toBeLessThan(ROYALE_HAUT[1][0]); expect(hauts.at(-1)).toBeGreaterThan(ROYALE_HAUT[1][0]);
+        expect(Math.max(...toit.map(p => p[2]))).toBeGreaterThan(ROYALE_HAUT[1][1]); expect(Math.max(...toit.map(p => p[2]))).toBeLessThan(ROYALE_HAUT[1][1] + 2.5);
+      }
     }
   });
   it('bordures : chaussée de −8,7 à 9,3 m au sud du carrefour, de −13,4 à 14,4 m au nord (±0,2 m de chaque ligne)', () => {

@@ -2,7 +2,7 @@
 aucune enseigne, aucun texte. Un atlas de 23 × 46 m (1024 × 2048, 2,25 cm par texel, celui des palais de la place) en
 rangées qui se répètent le long de la rue :
 
-  0 – 24 m     immeubles du nord de la rue et de la place de la Madeleine (rangée provisoire : l'atlas de T191 resserré)
+  0 – 24 m     immeubles du nord de la rue et de la place de la Madeleine : trois immeubles distincts côte à côte (`DESSINS`)
   24 – 40,2 m  rue au sud du carrefour : une seule ordonnance de 150 m, module de 23 m (six travées de 3,83 m : un arc une
                travée sur deux, une devanture droite sous une petite fenêtre d'entresol entre deux arcs, étage noble à
                hautes fenêtres à garde-corps de fer, second étage, corniche à denticules à 16 m)
@@ -11,7 +11,7 @@ rangées qui se répètent le long de la rue :
   45 – 46      garde-corps de fonte des balcons filants
 """
 import math
-from zones_outils import Toile, atlas_facade
+from zones_outils import Toile
 
 AL, AH = 23.0, 46.0
 Z_NORD, Z_SUD, Z_ARDOISE, Z_ZINC, Z_FER = 0.0, 24.0, 40.2, 43.9, 45.0
@@ -22,10 +22,11 @@ CLAIR, OMB, FER = (240, 235, 224), (134, 128, 120), (30, 31, 35)
 MENUISERIE, VOILAGE = (226, 222, 212), (188, 188, 186)
 VITRE = [(70, 68, 66), (84, 80, 76), (60, 58, 58)]
 VITRE_CIEL = (168, 166, 162)
-BOIS = [(26, 27, 31), (88, 26, 32), (28, 54, 44), (40, 64, 72), (214, 206, 188)]     # noir, bordeaux, vert bouteille, bleu-vert des portes, crème
+BOIS = [(28, 29, 32), (64, 30, 32), (30, 46, 40), (38, 54, 60), (206, 199, 184)]     # noir, bordeaux, vert bouteille, bleu-vert des portes, crème
 
 
 def _vitre(T, x0, z0, x1, z1, c):
+    """Verre neutre et sombre, un peu plus clair vers le haut (le ciel s'y reflète par le matériau des vitres)."""
     T.R(x0, z0, x1, z1, c, T.VERRE); h = z1 - z0
     T.R(x0, z1 - h * 0.3, x1, z1, tuple(min(255, v + 12) for v in c), T.VERRE)
 
@@ -72,6 +73,7 @@ def _fenetre(T, cx, z0, z1, w, lignes, garde=0.0, corniche=False):
         for k in range(1, lignes + 1):
             zb = z0 + 0.1 + (z1 - z0 - 0.26) * k / (lignes + 1); T.R(xa, zb - 0.014, xb, zb + 0.014, MENUISERIE, T.MAT)
         T.trait((xa + xb) / 2, z0 + 0.1, (xa + xb) / 2, z1 - 0.16, MENUISERIE, 1, T.MAT)
+    T.voile(cx - w + 0.035, z1 - 0.34, cx + w - 0.035, z1 - 0.08, 0.6, 0.5); T.voile(cx - w + 0.035, z0, cx - w + 0.13, z1 - 0.08, 0.7, 0.7)
     if garde: _fer(T, cx - w - 0.06, z0 - 0.02, cx + w + 0.06, z0 + garde)
 
 
@@ -98,6 +100,7 @@ def rangee_sud(T, Z0):
             T.demi(cx, Z0 + zs, ray, (58, 56, 56), T.PIERRE); R(cx - ray, 0, cx + ray, zs, (58, 56, 56), T.PIERRE)       # tableau à l'ombre
             e = 0.08; bois = BOIS[3] if b == 2 else BOIS[0] if b == 0 else BOIS[1]
             T.demi(cx, Z0 + zs, ray - e, bois, T.PEINT); R(cx - ray + e, 0, cx + ray - e, zs, bois, T.PEINT)
+            if b != 2: T.demi(cx, Z0 + zs, ray - e - 0.09, (34, 35, 38), T.VERRE); R(cx - ray + e + 0.09, 0.45, cx + ray - e - 0.09, zs, (34, 35, 38), T.VERRE)
             T.demi(cx, Z0 + zs + 0.06, ray - 0.2, (40, 42, 46), T.VERRE)                                            # imposte en demi-lune
             for k in range(1, 5):
                 an = math.pi * k / 5; T.trait(cx, Z0 + zs + 0.06, cx + math.cos(an) * (ray - 0.2), Z0 + zs + 0.06 + math.sin(an) * (ray - 0.2), bois if b != 2 else FER, 2, T.PEINT)
@@ -137,7 +140,7 @@ def rangee_sud(T, Z0):
                 else: E(cx - w + 0.16, 0.62, porte - 0.1, 2.88)
             _fenetre(T, cx, Z0 + 4.15, Z0 + 5.2, 0.5, 1)
         # --- étage noble, second étage
-        _fenetre(T, cx, Z0 + 7.5, Z0 + 10.6, 0.7, 4, garde=0.9, corniche=True)
+        _fenetre(T, cx, Z0 + 7.5, Z0 + 10.6, 0.7, 4, corniche=True)
         _fenetre(T, cx, Z0 + 12.15, Z0 + 14.15, 0.65, 2)
     # bandeau plat à 6,8 m, appui filant du second, frise, denticules, corniche
     R(0, 6.7, L, 6.95, (242, 238, 228), T.PIERRE); R(0, 6.66, L, 6.7, OMB, T.PIERRE); T.voile(0, Z0 + 5.9, L, Z0 + 6.66, 1.0, 0.86)
@@ -183,12 +186,87 @@ def bande_zinc(T, Z0):
         T.R(x, Z0, x + 0.035, Z0 + H_ZINC, (108, 114, 122), T.ZINC); T.R(x + 0.035, Z0, x + 0.07, Z0 + H_ZINC, (168, 173, 178), T.ZINC); x += AL / 46
 
 
+# Rangée du nord : trois immeubles dessinés côte à côte (abscisse, travées, largeur de travée). Un mur de la zone lit l'un d'eux,
+# répété sur sa largeur et coupé à sa hauteur entre deux étages : rez-de-chaussée de 4,3 m puis un étage tous les 3,1 m.
+DESSINS = [(0.0, 3, AL * 0.4 / 3), (AL * 0.4, 2, AL * 0.15), (AL * 0.7, 2, AL * 0.15)]
+RDC, ETAGE = 4.3, 3.1
+TONS = [(226, 217, 198), (232, 228, 218), (218, 205, 182)]
+
+
+def rangee_nord(T):
+    """Trois immeubles distincts : haussmannien à arcades et balcons filants, immeuble blanc à persiennes et devanture de bois,
+    immeuble 1900 à bossages, grandes baies et vitrine. Aucune enseigne."""
+    r = T.r
+    for d, (x0, nb, bay) in enumerate(DESSINS):
+        x1 = x0 + nb * bay; ton = TONS[d]; clair = tuple(min(255, v + 14) for v in ton); sombre = tuple(int(v * 0.72) for v in ton)
+        T.appareil(x0, Z_NORD, x1, Z_NORD + 24.0, ton, [0.42, 0.5, 0.38][d])
+        if d == 2:                                                        # bossages du rez-de-chaussée
+            z = 0.7
+            while z < RDC - 0.3: T.R(x0, z, x1, z + 0.05, sombre, T.PIERRE); T.R(x0, z - 0.03, x1, z, clair, T.PIERRE); z += 0.5
+        T.R(x0, 0, x1, 0.55, tuple(int(v * 0.84) for v in ton), T.PIERRE)
+        for b in range(nb):
+            cx = x0 + (b + 0.5) * bay
+            # --- rez-de-chaussée
+            if d == 0:                                                    # arcade en plein cintre, boutique sombre et imposte
+                ray, zs = 1.12, 2.75; bois = BOIS[(b * 2 + 1) % 4]
+                T.demi(cx, zs, ray + 0.2, clair, T.PIERRE); T.R(cx - ray - 0.2, 0.55, cx + ray + 0.2, zs, clair, T.PIERRE)
+                T.demi(cx, zs, ray, (56, 54, 54), T.PIERRE); T.R(cx - ray, 0, cx + ray, zs, (56, 54, 54), T.PIERRE)
+                T.demi(cx, zs, ray - 0.07, bois, T.PEINT); T.R(cx - ray + 0.07, 0, cx + ray - 0.07, zs, bois, T.PEINT)
+                T.demi(cx, zs, ray - 0.15, (34, 35, 38), T.VERRE); T.R(cx - ray + 0.15, 0.4, cx + ray - 0.15, zs, (34, 35, 38), T.VERRE)
+                T.demi(cx, zs + 0.05, ray - 0.2, (40, 42, 46), T.VERRE)
+                if b == 1: _vitre(T, cx - 0.5, 0.12, cx + 0.5, zs - 0.12, (30, 30, 34)); T.R(cx - 0.02, 0.12, cx + 0.02, zs - 0.12, bois, T.PEINT)
+                else: _etalage(T, cx - ray + 0.18, 0.6, cx + ray - 0.18, zs - 0.12)
+            elif d == 1:                                                  # devanture de bois en applique, ou porte d'immeuble
+                bois = BOIS[2] if b == 0 else BOIS[1]
+                if b == 0:
+                    T.R(cx - 1.45, 0, cx + 1.45, 3.5, bois, T.PEINT); T.R(cx - 1.45, 2.95, cx + 1.45, 3.5, tuple(int(v * 0.82) for v in bois), T.PEINT)
+                    T.R(cx - 1.45, 3.5, cx + 1.45, 3.6, tuple(min(255, int(v * 1.3) + 10) for v in bois), T.PEINT)
+                    _etalage(T, cx - 1.3, 0.6, cx - 0.1, 2.85); _vitre(T, cx + 0.05, 0.12, cx + 0.95, 2.85, (30, 30, 34))
+                else:
+                    T.R(cx - 0.95, 0.55, cx + 0.95, 3.5, clair, T.PIERRE); T.R(cx - 0.75, 0, cx + 0.75, 3.3, (56, 54, 54), T.PIERRE)
+                    T.R(cx - 0.69, 0, cx + 0.69, 3.24, bois, T.PEINT); _vitre(T, cx - 0.55, 2.5, cx + 0.55, 3.1, (40, 42, 46))
+                    for s in (-1, 1):
+                        xa, xb = (cx - 0.6, cx - 0.04) if s < 0 else (cx + 0.04, cx + 0.6)
+                        for za, zb in ((0.2, 1.05), (1.2, 2.35)): T.R(xa, za, xb, zb, tuple(int(v * 0.7) for v in bois), T.PEINT); T.R(xa + 0.08, za + 0.08, xb - 0.08, zb - 0.08, tuple(min(255, int(v * 1.2)) for v in bois), T.PEINT)
+                    T.R(cx + 0.12, 1.15, cx + 0.16, 1.32, (196, 164, 92), T.PEINT)
+            else:                                                         # grande vitrine sous linteau de fer
+                T.R(cx - 1.5, 0.3, cx + 1.5, 3.55, (40, 40, 44), T.PEINT); T.R(cx - 1.5, 3.55, cx + 1.5, 3.75, FER, T.PEINT)
+                if b == 0: _etalage(T, cx - 1.4, 0.55, cx + 0.3, 3.45); _vitre(T, cx + 0.4, 0.12, cx + 1.4, 3.45, (30, 30, 34))
+                else: _etalage(T, cx - 1.4, 0.55, cx - 0.05, 3.45); _etalage(T, cx + 0.05, 0.55, cx + 1.4, 3.45)
+            # --- étages : fenêtres selon l'immeuble
+            for k in range(6):
+                z0 = RDC + k * ETAGE
+                if d == 0:
+                    if k == 0: _fenetre(T, cx, z0 + 0.75, z0 + 2.35, 0.6, 1)
+                    else: _fenetre(T, cx, z0 + 0.3, z0 + 2.55, 0.62, 3, garde=0.0 if k in (1, 4) else 0.85, corniche=k in (1, 2))
+                elif d == 1:
+                    _fenetre(T, cx, z0 + 0.55, z0 + 2.5, 0.6, 2, garde=0.8)
+                    for s in (-1, 1):                                     # persiennes repliées
+                        xa = cx + s * 0.78 - (0.5 if s < 0 else 0.0); T.R(xa, z0 + 0.55, xa + 0.5, z0 + 2.5, (206, 208, 204), T.MAT)
+                        zz = z0 + 0.62
+                        while zz < z0 + 2.45: T.R(xa + 0.04, zz, xa + 0.46, zz + 0.022, (168, 170, 168), T.MAT); zz += 0.09
+                else:
+                    w = 0.86 if k < 4 else 0.62
+                    _fenetre(T, cx, z0 + 0.4, z0 + 2.5, w, 3, garde=0.0 if k in (1, 4) else 0.85, corniche=k == 3)
+                    if k in (1, 2):                                       # trumeaux à refends entre les grandes baies
+                        for zz in (z0 + 0.6, z0 + 1.2, z0 + 1.8, z0 + 2.4): T.R(cx + bay / 2 - 0.42, zz, cx + bay / 2 + 0.42, zz + 0.035, sombre, T.PIERRE)
+        # bandeaux d'étage, descente d'eau et joint au mitoyen, coulures, pied sali
+        for k in range(7):
+            z = RDC + k * ETAGE
+            if d == 1 and k not in (0, 6): continue
+            T.R(x0, z - 0.1, x1, z + 0.08, clair, T.PIERRE); T.R(x0, z - 0.13, x1, z - 0.1, sombre, T.PIERRE); T.voile(x0, z - 0.7, x1, z - 0.13, 1.0, 0.9)
+        T.R(x0, 0, x0 + 0.03, 24.0, sombre, T.PIERRE); T.R(x0 + 0.06, 0.3, x0 + 0.17, 24.0, (198, 200, 196), T.MAT)
+        for _ in range(26):
+            x = x0 + r.rand() * (x1 - x0 - 0.1); z1 = RDC + ETAGE * r.randint(1, 7) - 0.13; ln = 0.5 + 1.5 * r.rand()
+            T.voile(x, z1 - ln, x + 0.03 + 0.07 * r.rand(), z1, 1.0, 0.89 + 0.06 * r.rand())
+        T.voile(x0, 0, x1, 1.3, 0.85, 1.0)
+
+
 def atlas_rue():
     """Rend (image RVB, masque demi-résolution), ligne 0 = pied de l'atlas."""
     T = Toile(AL, AH, 1024, 2048, PIERRE_S, graine=11)
-    vieux, vm, val, vah = atlas_facade()                              # 12,72 × 25,6 m : quatre travées, 24 m de façade puis le garde-corps
-    h24 = int(round(24.0 / vah * vieux.shape[0])); hm = int(round(24.0 / vah * vm.shape[0]))
-    for k in (0, 1): T.coller(k * AL / 2, Z_NORD, (k + 1) * AL / 2, Z_NORD + 24.0, vieux[:h24], vm[:hm])
+    rangee_nord(T)
     rangee_sud(T, Z_SUD); bande_ardoise(T, Z_ARDOISE); bande_zinc(T, Z_ZINC)
-    T.R(0, Z_FER, AL, AH, (150, 146, 140), T.PEINT); _fer(T, 0, Z_FER + 0.02, AL, Z_FER + 0.97, 0.106)
+    # garde-corps des balcons filants, devant le mur à l'ombre de la dalle du dessus
+    T.R(0, Z_FER, AL, AH, (188, 180, 164), T.PEINT); _fer(T, 0, Z_FER + 0.02, AL, Z_FER + 0.97, 0.09)
     return T.rendre()
