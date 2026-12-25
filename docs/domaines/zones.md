@@ -41,7 +41,7 @@ Pack `ZON1`: base64 text (the artifact host refuses binaries) of `u32 decoded si
 - **Two zones in turn.** One at a time still; an open zone with nothing movable in it, whose approach rule does not play, is freed at once when another zone's does (`ceder`, `cycle.ts`): the two exits are 200 m apart, under `FERME_D`. Chaining a second half (`parent`) is not built.
 - **Sky.** Beyond 300 m from the obelisk on an axis, the sky vault follows the camera (`decalageCiel`).
 - **B548:** pack meshes are named `zone-<zone>-<name>`; `remplace` hides every hub object of a name. **B549:** a pack texture waits for a frame without a photo or people upload, 120 frames at most in all (`ATTENTE_MAX`); not timed.
-- **Not measured:** frame time, anything on a phone. Night: hub materials darken, a pack's own sheet does not (B550). Checks: `zones-moteur.test.mjs` (synthetic pack; portal, cars against walkers, tree levels, two zones, names and freeing).
+- **Not measured:** frame time, anything on a phone. Night: hub materials darken, a pack's own sheet does not (B570). Checks: `zones-moteur.test.mjs` (synthetic pack; portal, cars against walkers, tree levels, two zones, names and freeing).
 
 ## Life cycle (`client/src/zones/cycle.ts`, pure, tested)
 

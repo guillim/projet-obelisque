@@ -66,9 +66,12 @@ vec2 motifPart( vec3 p, float code, vec2 corps, float px, float pr ) {
 vec3 motifTeinte( vec3 base, vec3 deux, vec2 part ) { return mix( base, deux, part.x ); }
 `;
 
+// T258 : l'écusson du dos. Importé ici, près de son seul usage, et non en tête : la branche des tenues de festival (PR 95) ajoute
+// son import sous celui de three, deux lignes voisines se seraient heurtées à la fusion.
+import { EMBLEME, EMBLEME_GLSL } from './embleme';
 /** Tenue du joueur : couleurs fixes (lumière linéaire) et coupe (m), les mêmes nombres dans `TENUE_GLSL`. `ourlet` : bas du
  * haut sous l'épaule quand le modèle n'a pas de corps de foule où le mesurer ; `bras` : épaule → poignet, même cas. */
-export const TENUE = { nuit: [0.024, 0.026, 0.033], blanc: [0.80, 0.80, 0.78], ourlet: -0.44, bras: 0.52, maillot: 0.022, cote: 0.05, poignet: 0.07, disque: 0.095, dos: -0.165, ecusson: [-0.078, -0.1, 0.034], semelle: 0.028 } as const;
+export const TENUE = { nuit: [0.024, 0.026, 0.033], blanc: [0.80, 0.80, 0.78], ourlet: -0.44, bras: 0.52, maillot: 0.022, cote: 0.05, poignet: 0.07, dos: -0.165, ecusson: [-0.078, -0.1, 0.034], semelle: 0.028 } as const;
 // Tenue du joueur (code 7 du paquet, drapeau `vRepos.w` des profils de secours : `rendu.ts`, T224) ; un joueur n'a ni corps de foule
 // ni silhouette. Blouson sombre à manches
 // longues de la couleur du joueur, disque de cette couleur dans le dos, écusson rond sur la poitrine à gauche (le même disque,
@@ -80,7 +83,7 @@ export const TENUE = { nuit: [0.024, 0.026, 0.033], blanc: [0.80, 0.80, 0.78], o
 // p : repos ; C : couleur du joueur ; corps : (z de la couture, y de l'épaule) ; coupe : (épaule → poignet, ·, bas du haut sous
 // l'épaule) ; px : pixel (m). poids : masque du haut à l'entrée, étendu à la peau couverte ; pli : relief du tissu (celui de la
 // peau, pliPeau, sous la manche) ; peau : masque de peau, annulé sous la manche. Rend la teinte du tissu.
-export const TENUE_GLSL = `
+export const TENUE_GLSL = `${EMBLEME_GLSL}
 vec3 tenueJoueur( vec3 p, vec3 C, vec2 corps, vec3 coupe, float px, inout float poids, inout float pli, inout float peau, float pliPeau ) {
 	float az = abs( p.z ), dy = p.y - corps.y;
 	float manche = smoothstep( corps.x - px, corps.x + ${n(COUPE.couture)} + px, az ) * step( ${n(COUPE.bras)}, az - corps.x + dy ), buste = 1.0 - manche;
@@ -89,9 +92,10 @@ vec3 tenueJoueur( vec3 p, vec3 C, vec2 corps, vec3 coupe, float px, inout float 
 	if ( couvre > poids ) pli = pliPeau;
 	poids = max( poids, couvre ); peau *= 1.0 - couvre;
 	vec3 nuit = ${v3(TENUE.nuit)};
-	vec3 rond = p.x > 0.0 ? ${v3(TENUE.ecusson)} : ${v3([0, TENUE.dos, TENUE.disque])};
-	float disque = buste * ( 1.0 - smoothstep( rond.z - px, rond.z + px, length( vec2( p.z, dy ) - rond.xy ) ) );
+	vec3 rond = ${v3(TENUE.ecusson)};
+	float disque = buste * step( 0.0, p.x ) * ( 1.0 - smoothstep( rond.z - px, rond.z + px, length( vec2( p.z, dy ) - rond.xy ) ) );
 	vec3 col = mix( nuit, C, max( manche, disque ) );
+	if ( p.x < 0.0 && az < ${n(EMBLEME.large)} && dy > ${n(TENUE.dos + EMBLEME.bas)} && dy < ${n(TENUE.dos + EMBLEME.haut)} ) { vec3 em = emblemeDos( vec2( p.z, dy - ${n(TENUE.dos)} ), px ) * buste; col = mix( mix( mix( col, C, em.x ), ${v3(EMBLEME.ivoire)}, em.y ), ${v3(EMBLEME.or)}, em.z ); }
 	float ho = dy - coupe.z - ${n(TENUE.maillot)}, cote = buste * step( 0.0, ho ) * ( 1.0 - smoothstep( ${n(TENUE.cote)} - px, ${n(TENUE.cote)} + px, ho ) );
 	float tp = t - ( coupe.x - ${n(TENUE.poignet)} ), poignet = manche * smoothstep( -px, px, tp );
 	float bord = max( cote, poignet ), u = mix( ho, tp, poignet );

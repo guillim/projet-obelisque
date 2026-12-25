@@ -139,11 +139,14 @@ export const PIERRE_NUIT_REGLAGE = {
   relief: { haut: [0.3, 0.4, 1.0], pied: [1.16, 1.5, 0.62], h: 9 },
   mur: { haut: [0.16, 0.2, 0.6], pied: [1.0, 1.25, 0.5], h: 11 },
   aiguille: { haut: [0.09, 0.13, 0.4], pied: [1.9, 3.0, 2.4], h: 26 },
+  // T257 : bordures de trottoir. Leur face, verticale, prenait de plein fouet la lumière chaude du festival (× 5,2 par en
+  // dessous) : un trait orange-rouge saturé autour de chaque îlot. Même facteur à toute hauteur (12 cm) : moins de rouge.
+  bordure: { haut: [0.46, 0.8, 0.72], pied: [0.46, 0.8, 0.72], h: 1 },
 } as const;
 export type ClassePierre = keyof typeof PIERRE_NUIT_REGLAGE;
 const classeNuit = (h: number) => ({ a: { value: [1, 1, 1] }, b: { value: [0, 0, 0, 1 / h] } });
 export const PIERRE_NUIT: Record<ClassePierre, ReturnType<typeof classeNuit>> = {
-  relief: classeNuit(PIERRE_NUIT_REGLAGE.relief.h), mur: classeNuit(PIERRE_NUIT_REGLAGE.mur.h), aiguille: classeNuit(PIERRE_NUIT_REGLAGE.aiguille.h),
+  relief: classeNuit(PIERRE_NUIT_REGLAGE.relief.h), mur: classeNuit(PIERRE_NUIT_REGLAGE.mur.h), aiguille: classeNuit(PIERRE_NUIT_REGLAGE.aiguille.h), bordure: classeNuit(PIERRE_NUIT_REGLAGE.bordure.h),
 };
 const NUIT_NEUTRE = classeNuit(1);
 /** Pose (vrai) ou retire (faux) la pierre de nuit : seules des valeurs d'uniformes changent. */
