@@ -6167,7 +6167,7 @@ Détail, mesures et limites : `docs/lieux/haussmann.md` (T386). Champs de fiche 
 
 Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
 
-## T393 — Les personnes dans la nuit et dans la neige (25 déc., builder-visual, branche `t393-gens-nuit-noel` depuis `origin/plan-t391` b8c34f0d, `origin/main` 82bb43b1 fusionné)
+## T393 — Les personnes dans la nuit et dans la neige (25 déc., builder-visual, branche `t393-gens-nuit-noel` depuis `origin/plan-t391` b8c34f0d, `origin/main` 0672aee1 fusionné)
 
 - **Cause (nuit).** L'hémisphère de la nuit (`NUIT.hemi`) : ciel `0x2c3a70` et sol saumon `0xd88068`, × 5,2. Une face debout reçoit la moitié du sol de tous les côtés : 14 fois le rouge que le sol reçoit du ciel, sans côté sombre. Mêmes termes pour tous les corps (complets par Three.js, foule et silhouettes par `LUM`, objets portés) : tous faux de la même façon ; aucun écart entre niveaux. S'y ajoutaient une garde-robe surtout fluo et les lunettes, retirées seulement à Noël.
 - **Remède.** `gens-nuit.ts` : ambiance des personnes (copie exacte de l'hémisphère hors de la nuit), trois sources du festival par sommet avec liseré de contre-jour ; lampes plus fortes et plus de côté ; garde-robe de nuit sombre, trois hauts vifs sur dix-sept ; ni lunettes ni paille. `hiver.ts` : manches, collants, gants, bottines, col et bonnet peints par le nuanceur dans la pose de repos ; bonnet et écharpe en volume de l'équipement de Noël donnés aussi aux gens des foules proches.
