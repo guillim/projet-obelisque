@@ -73,7 +73,7 @@ class FeuilleLieu(FeuilleJardin):
         return [dict(nom='sol', l=W, h=H, c=2, data=plein.tobytes(), plans=1, rep=1, aniso=8), dict(nom='sol-c', l=W // 2, h=H // 2, c=2, data=demi.tobytes(), plans=1, rep=1, aniso=4),
                 dict(nom='sol-m', l=W // 2, h=H // 2, c=4, data=masque.tobytes(), plans=1, rep=1, aniso=1)]
 
-    def page(self, i, j, w=512, h=768):
+    def page(self, i, j, w=256, h=384):
         """Feuille d'une page (213 × 344 m) du repli, pour les bordures et la peinture d'un grand cadre : luminance et ombre, masque."""
         X = Feuille.X0 + (np.arange(w) + 0.5) / w * LX; Y = Feuille.Y0 + (np.arange(h) + 0.5) / h * LY
         x, y = np.meshgrid(self.X0 + i * LX + (X - self.X0) % LX, self.Y0 + j * LY + (Y - self.Y0) % LY); u, v = self.local(x, y)

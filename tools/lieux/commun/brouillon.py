@@ -27,6 +27,7 @@ from troncs import tronc, tronc_loin, tronc_moyen
 from zones_outils import SH, VERS_SOLEIL, Maille, ReliefRenvoi, lin
 
 DONNEES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'map', 'data')
+GARE = (0x1d2126, 0x8f959a, 0xd9dbda, 0x1f3350, 0x6b1f22, 0x4a4f54)                 # teintes des voitures garées
 STYLES = ('rue', 'boulevard', 'jardin')
 OMBRE_X, OMBRE_Y = SH[0] * SH[2], SH[1] * SH[2]                                  # ombre au sol d'un mètre de hauteur
 VOILE = [{'recul': 120, 'noms': ['t163-peinture', 't244-traces', 'ombres-mobilier', 'bordure', 'eau-bassin', 't111-quai', 't38-seine']},
@@ -49,9 +50,11 @@ class Brouillon:
         self.r = np.random.RandomState(363); self.solides, self.mobilier, self.pris, self.ombres = [], [], [], []
         self.O = SL.Occulteurs(); self.allege = 0.72 ** st.get('allege', 0)
         rebond = 0.4
-        self.rangs = p.rangees(); long = sum(math.dist(r[:2], r[2:4]) for r in self.rangs)
-        self.jeu = 'pierre' if self.genre == 'rue' or (self.genre == 'boulevard' and long > 300) else 'parc'
-        if self.jeu == 'pierre': self.F = ReliefRenvoi(self.O, (1, 1, 1), FC.RENVOI, rebond); self.FA = FC.Facades(self.O, self.F, rebond)
+        self.rangs = p.rangees(); route = p.elargir(p.chaussee, 22.0)     # une avenue est bâtie si des façades bordent sa chaussée sur un cinquième de ses deux rives
+        long = sum(math.dist(r[:2], r[2:4]) for r in self.rangs if p.lire(route, (r[0] + r[2]) / 2, (r[1] + r[3]) / 2)); x0, x1, y0, y1 = p.cadre; rives = 2 * ((x1 - x0) if c['nx'] else (y1 - y0))
+        self.jeu = 'pierre' if self.genre == 'rue' or (self.genre == 'boulevard' and long > 0.2 * rives) else 'parc'
+        if self.jeu == 'pierre' and self.genre != 'rue': self.p = p = PLN.Plan(d, p.cadre, self.s, 'rue'); self.rangs = p.rangees()   # bâti dense : l'aire d'une rue, pas une grande boîte
+        if self.jeu == 'pierre': self.F = ReliefRenvoi(self.O, (1, 1, 1), FC.RENVOI, rebond); self.F.rv = FC.RENVOI; self.FA = FC.Facades(self.O, self.F, rebond)
         else: self.T, self.F, self.G = Volumes(), Volumes(rv=(1.75, 1.6, 1.35)), FE.Feuillage()
         self.R = rue(self.F, self.solide, self.mobilier); self.CO = Commerces(self.F, self.solide, self.mobilier)
         self.H = PL.Houppiers(self.O); self.moules = Moules(); self.poses = {}
@@ -123,6 +126,10 @@ class Brouillon:
             L = math.dist(r[:2], r[2:4]); principal = rue_ and abs(r[4] * axe[0] + r[5] * axe[1]) < 0.12 and L > 11
             mx, my = (r[0] + r[2]) / 2, (r[1] + r[3]) / 2; pres = p.lire(p.elargir(p.jouable, 4.0), mx + r[4] * 1.5, my + r[5] * 1.5)
             G.append([*r[:6], 'S' if principal else 'N', 2 if (principal or (pres and L > 7)) else 1 if L > 4 else 0, r[6]])
+        if self.allege < 1:
+            fond = max(p.profondeur((g[0] + g[2]) / 2, (g[1] + g[3]) / 2) for g in G)
+            for g in G:
+                if p.profondeur((g[0] + g[2]) / 2, (g[1] + g[3]) / 2) > fond * self.allege or (g[6] == 'N' and self.allege < 0.6): g[7] = max(0, g[7] - (1 if self.allege > 0.45 else 2))
         bouts = [(g[:2], g[2:4]) for g in G]; touche = lambda i, j: min(math.dist(a, b) for a in bouts[i] for b in bouts[j]) < 1.2
         for i, g in enumerate(G):                                                  # le retour d'un immeuble de la rue garde son ordonnance
             if rue_ and g[6] == 'N' and any(h[6] == 'S' and touche(i, j) for j, h in enumerate(G) if j != i): g[6] = 'S*'; g[7] = min(g[7], 1)
@@ -133,15 +140,15 @@ class Brouillon:
             self.ombre_poly(c, h + 2.5)
         for x0, y0, x1, y1, nx, ny in self.bouts(): G.append([x0, y0, x1, y1, nx, ny, 'N', 0, []])
         for i, (x0, y0, x1, y1, nx, ny, genre, relief, M) in enumerate(G):
-            L = math.dist((x0, y0), (x1, y1)); coupe = lambda pt: int(any(j != i and k[6] != 'N' and genre != 'N' and k[4] * nx + k[5] * ny < 0.9 and min(math.dist(pt, k[:2]), math.dist(pt, k[2:4])) < 1.2 for j, k in enumerate(G)))
-            if genre != 'N': FA.rangee(x0, y0, x1, y1, nx, ny, 'S', relief, i, (coupe((x0, y0)), coupe((x1, y1))))
+            toit = max(3.4, self.p.epaisseur(x0, y0, x1, y1, nx, ny)) if M else 12.0; L = math.dist((x0, y0), (x1, y1)); coupe = lambda pt: int(any(j != i and k[6] != 'N' and genre != 'N' and k[4] * nx + k[5] * ny < 0.9 and min(math.dist(pt, k[:2]), math.dist(pt, k[2:4])) < 1.2 for j, k in enumerate(G)))
+            if genre != 'N': FA.rangee(x0, y0, x1, y1, nx, ny, 'S', relief, i, (coupe((x0, y0)), coupe((x1, y1))), toit=toit)
             else:
-                m = []; bas = 5 if any(k[6] != 'N' and min(math.dist(a, b) for a in ((x0, y0), (x1, y1)) for b in (k[:2], k[2:4], ((k[0] + k[2]) / 2, (k[1] + k[3]) / 2))) < 45 for k in G) else 7   # un pignon plus haut que l'ordonnance flotterait au-dessus d'elle
+                m = [] if M else [(0.0, L, FC.haut_maison(FC.etages_de(self.st.get('hauteur', 20.0))), i % 3)]; bas = 5 if any(k[6] != 'N' and min(math.dist(a, b) for a in ((x0, y0), (x1, y1)) for b in (k[:2], k[2:4], ((k[0] + k[2]) / 2, (k[1] + k[3]) / 2))) < 45 for k in G) else 7   # un pignon plus haut que l'ordonnance flotterait au-dessus d'elle
                 while bas < 7 and bas > 2 and FC.haut_maison(bas) > 16.0: bas -= 1
                 for sa, sb, q in M:
                     e = max(2, min(bas, self.etages(q))); n = max(1, round((sb - sa) / 24.0))
                     m += [(sa + (sb - sa) * k / n, sa + (sb - sa) * (k + 1) / n, FC.haut_maison(e), (q * 7 + k * 5 + i) % 3) for k in range(n)]
-                FA.rangee(x0, y0, x1, y1, nx, ny, 'N', relief, i, maisons=m or None)
+                FA.rangee(x0, y0, x1, y1, nx, ny, 'N', relief if toit > 7 else 0, i, maisons=m or None, toit=toit)
             self.murs_sol.append((x0, y0, x1, y1, nx, ny))
         self.G_ = G
 
@@ -166,7 +173,7 @@ class Brouillon:
                 o, t = buvette(self.F, self.solide, x0, y0, x1, y1, vers, libre=lambda x, y: self.ok(x, y, 1.4)); self.ombres += o; self.pris += t
             elif w >= 24 and 9 <= h <= 26: pavillon(self.T, self.G, x0, y0 + 0.4, x1, y1 - 0.4, 0.0); self.pavillon_solide(x0, y0, x1, y1)
             else: self.volume(c, min(9.0, FC.haut_maison(max(1, self.etages(q)))))
-            self.prendre((x0 + x1) / 2, (y0 + y1) / 2, 0.1)
+            self.dessines.append(c); self.prendre((x0 + x1) / 2, (y0 + y1) / 2, 0.1)
 
     def bloc_solide(self, x0, y0, x1, y1, h):
         self.solide((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, 'zone-pavillon', h); self.ombre((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, h, 0.85)
@@ -218,10 +225,11 @@ class Brouillon:
         jouable = p.elargir(p.jouable, 1.0)
         for x, y in plat:
             h = H(x, y); rot, ech = round(h * 6.283, 3), round(0.92 + 0.34 * ((h * 7.3) % 1), 3); self.poses.setdefault('platane', []).extend([round(x, 2), 0.0, round(-y, 2), rot, ech]); self.H.arbre(round(x, 2), round(y, 2), rot, ech)
-        for x, y in masse: h = H(x, y); self.poses.setdefault('tronc', []).extend([x, 0.0, -y, h * 6.283, 0.95 + 0.35 * h])
+        masse_ = masse if self.allege == 1 else [q for q in masse if H(q[1], q[0]) < self.allege + 0.15]      # troncs allégés sous la même masse de feuilles
+        for x, y in masse_: h = H(x, y); self.poses.setdefault('tronc', []).extend([x, 0.0, -y, h * 6.283, 0.95 + 0.35 * h])
         proches = seuls[:: max(1, math.ceil(len(seuls) / (120 * self.allege)))]
         for x, y in proches: h = H(x, y); self.poses.setdefault('arbre', []).extend([x, 0.0, -y, h * 6.283, 0.72 + 0.2 * h])
-        self.troncs = [(x, y, 'platane') for x, y in plat] + [(x, y, 'masse') for x, y in masse] + [(x, y, 'seul') for x, y in proches]
+        self.troncs = [(x, y, 'platane') for x, y in plat] + [(x, y, 'masse') for x, y in masse_] + [(x, y, 'seul') for x, y in proches]
         if masse: self.G.bosquet(masse, 3.7, 9.6, 0.0, 3.6)
         for x, y, k in self.troncs:
             if p.lire(jouable, x, y): self.solide(x, y, 0.3, 0.3, 'zone-arbre', 3.0)
@@ -262,7 +270,7 @@ class Brouillon:
         fl = Fe.part(p.fleurs)
         Fe.peindre(fl, (88, 112, 62)); Fe.masque[fl > 0.5] = (0, 0, 255, 0)
         Fe.rgb[L(p.eau)] = (40, 58, 50)
-        Fe.bruit(9.0, 0.04, 11); Fe.bruit(2.6, 0.022, 12)
+        Fe.bruit(9.0, 0.04 * self.allege, 11); Fe.bruit(2.6, 0.022 * self.allege, 12)
         if rue_: Fe.rgb *= 1.2
         # ombres : immeubles balayés vers le nord-est, couronnes, mobilier
         im = Image.new('L', (Fe.W * 2, Fe.H * 2), 0); dr = ImageDraw.Draw(im)
@@ -328,7 +336,7 @@ class Brouillon:
 
     def le_long(self, pas, retrait, dec=0.0, mini=14.0, principal=True):
         """Points et cap le long des bordures de la rue, `retrait` m en dedans du trottoir : [(x, y, angle de la rue)]."""
-        r = []
+        r = []; pas /= max(self.allege, 0.4)
         for x0, y0, x1, y1, nx, ny in self.aretes:
             L = math.dist((x0, y0), (x1, y1))
             if L < mini or (principal and abs(nx * self.s['nx'] + ny * self.s['ny']) > 0.35): continue
@@ -485,7 +493,7 @@ class Brouillon:
     def clore(self):
         """Ce qui arrête le joueur est dessiné : jardinières en travers des rues, haies et murs à balustres d'un parc, haies à l'entrée."""
         p, s = self.p, self.s
-        if self.jeu == 'pierre' and self.genre == 'rue':
+        if self.jeu == 'pierre':
             for x0, y0, x1, y1 in self.aire: self._barrer(x0, y0, x1, y1)
             return
         x0, y0, x1, y1 = self.aire[1]; g = s['gorge']; e = 0.7
@@ -498,13 +506,12 @@ class Brouillon:
                     self.haie(self.monde(0.8, sg * (g + 0.5)), self.monde(P0 + 0.6, sg * (g + 0.5)), 0.45, 1.1)
                 continue
             L = math.dist(a, b); m = int(L / 0.5); vu = [(a[0] + (b[0] - a[0]) * (i + 0.5) / m, a[1] + (b[1] - a[1]) * (i + 0.5) / m) for i in range(m)]; deb = 0
-            sorte = lambda q: 'route' if p.lire(p.chaussee, *q) else 'bati' if p.lire(p.bati, *q) else 'parc'
+            sorte = lambda q: 'route' if p.lire(p.chaussee, *q) else 'bati' if any(dedans(c, *q) for c in self.dessines) else 'parc'
             for i in range(1, m + 1):
                 if i < m and sorte(vu[i]) == sorte(vu[deb]): continue
                 u, v = vu[deb], vu[i - 1]; k = sorte(u); l = math.dist(u, v); deb = i
                 if l < 0.6 or k == 'bati': continue
                 if k == 'route': self._bacs(u, v, n)
-                elif self.jeu == 'pierre': self._bacs(u, v, n)
                 elif self.genre == 'jardin' and fond > -0.5: mur_balustre(self.T, self.G, *((u, v) if (v[0] - u[0]) * n[1] - (v[1] - u[1]) * n[0] < 0 else (v, u)), (*n, 0), 3.4, 3.4); self.ombres_poly.append(([u, v, (v[0] - n[0] * 0.5, v[1] - n[1] * 0.5), (u[0] - n[0] * 0.5, u[1] - n[1] * 0.5)], 4.3))
                 else: self.rideau(u, v, n, 3.4)
 
@@ -531,7 +538,7 @@ class Brouillon:
     def _barrer(self, x0, y0, x1, y1):
         """Bouts d'une boîte de rue qui ne sont ni un mur ni une autre boîte : une rangée de jardinières juste dehors."""
         p = self.p; dans = lambda x, y: any(a <= x <= c and b <= y <= e for a, b, c, e in self.aire)
-        mure = lambda x, y: any(dist((x, y), m[:2], m[2:4]) < 0.85 for m in self.murs_sol) or any(u - 0.85 <= x <= w + 0.85 and v - 0.85 <= y <= z + 0.85 for u, v, w, z in PLN.HUB)
+        mure = lambda x, y: any(dist((x, y), m[:2], m[2:4]) < 0.5 for m in self.murs_sol) or any(u - 0.85 <= x <= w + 0.85 and v - 0.85 <= y <= z + 0.85 for u, v, w, z in PLN.HUB)
         for a, b, n in (((x0, y0), (x1, y0), (0, -1)), ((x1, y0), (x1, y1), (1, 0)), ((x1, y1), (x0, y1), (0, 1)), ((x0, y1), (x0, y0), (-1, 0))):
             L = math.dist(a, b); m = max(1, int(L / 0.25)); deb = der = None
             for i in range(m + 1):
@@ -546,7 +553,7 @@ class Brouillon:
     # --------------------------------------------------------------- assemblage
     def faire_aire(self):
         p, s = self.p, self.s
-        if self.genre == 'rue':
+        if self.jeu == 'pierre':
             B = p.boites()
             for b in B:                                                            # chaque côté va jusqu'au mur dessiné devant lui
                 for k, n in ((0, (1, 0)), (1, (0, 1)), (2, (-1, 0)), (3, (0, -1))):
@@ -559,8 +566,8 @@ class Brouillon:
             elif s['ny'] > 0: y0 = q[0][1]
             else: y1 = q[0][1]
             B = [None, [x0, y0, x1, y1]]
-        g = s['gorge']; a, b = self.monde(-3.0, -g), self.monde(12.0 if self.genre != 'rue' else p.profondeur(*self.monde(12, 0)), g); gorge = [min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])]
-        if self.genre == 'rue':                                                   # la première boîte avance de 3 m sur la place
+        g = s['gorge']; a, b = self.monde(-3.0, -g), self.monde(12.0 if self.jeu != 'pierre' else p.profondeur(*self.monde(12, 0)), g); gorge = [min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])]
+        if self.jeu == 'pierre':                                                   # la première boîte avance de 3 m sur la place
             f = B[0]
             if s['ny'] > 0: f[1] = s['y'] - 3
             elif s['ny'] < 0: f[3] = s['y'] + 3
@@ -570,7 +577,7 @@ class Brouillon:
         self.aire = [[round(v, 2) for v in b] for b in B]
 
     def rendre(self):
-        p, nom = self.p, self.nom; self.murs_sol, self.ombres_poly, self.barres, self.vertes, self.G_, self.socles = [], [], [], [], [], {}
+        nom = self.nom; self.dessines = []; self.murs_sol, self.ombres_poly, self.barres, self.vertes, self.G_, self.socles = [], [], [], [], [], {}
         self.EA = Bassins(self.T if self.jeu == 'parc' else self.F, self.solide)
         self.faire_aire(); self.voirie()
         if self.jeu == 'pierre': self.immeubles_pierre()
@@ -578,11 +585,6 @@ class Brouillon:
         self.arbres(); self.clore()
         if self.aretes: self.meubler_rue()
         if self.jeu == 'parc': self.meubler_parc()
-        if self.jeu == 'pierre' and self.genre != 'rue':
-            for c, _ in p.immeubles:
-                for (ax, ay), (bx, by) in zip(c, c[1:] + c[:1]):
-                    L = math.dist((ax, ay), (bx, by))
-                    if L > 0.4: n = ((by - ay) / L, -(bx - ax) / L); self.solide((ax + bx) / 2 - n[0] * 0.6, (ay + by) / 2 - n[1] * 0.6, L / 2, 0.6, 'zone-mur', 12.0, (bx - ax) / L, (by - ay) / L)
         self.peindre_sol(); sol = self.mailler_sol()
         mailles, textures, mats = SL.rendre_sol(nom, self.Fe, sol, self.aretes, self.traits, [m for m in self.plaques()])
         if eaux := (self.EA.plans if self.genre == 'jardin' else []):
@@ -595,10 +597,28 @@ class Brouillon:
                 if k in pas: e['m'].a[k] = (np.round(np.asarray(v) * pas[k]) / pas[k]).tolist()
         aire = [[round((a + c) / 2, 3), round((b + e) / 2, 3), round((c - a) / 2, 3), round((e - b) / 2, 3)] for a, b, c, e in self.aire]
         trottoirs = [[[round(x, 2), round(y, 2)] for x, y in PLN.ponter(a, b)] for a, b in self.dalle]
-        vie = {'gens': [], 'garees': [], 'mobilier': self.mobilier, 'pelouses': [[[round(x, 1), round(y, 1)] for x, y in q] for q in self.vertes]}
+        vie = {'gens': [], 'garees': self.garees(), 'mobilier': self.mobilier, 'pelouses': [[[round(x, 1), round(y, 1)] for x, y in q] for q in self.vertes]}
         self.catalogue(aire)
         comptes = {'jeu': self.jeu, 'rangees': len(self.rangs), 'arbres': len(self.troncs), 'mobilier': len(self.mobilier), 'solides': len(self.solides), 'passages': len(self.passages)}
         return {'aire': aire, 'solides': self.solides, 'trottoirs': trottoirs}, vie, mailles, textures, mats, comptes, copies
+
+    def garees(self):
+        """Voitures garées d'un lieu profond, réparties jusqu'au fond (le jeu, lui, remplit d'abord les 270 premiers mètres) : le long des
+        bordures de l'axe, dans le sens de la marche, à 6 m des passages, chacune avec 5 m libres devant pour sortir (T300)."""
+        s, p = self.s, self.p
+        if self.fiche['catalogue'].get('pietons') or max(p.profondeur(b[k], b[k + 1]) for b in self.aire for k in (0, 2)) < 300: return []
+        dans = lambda x, y: any(a + 1 <= x <= c - 1 and b + 1 <= y <= e - 1 for a, b, c, e in self.aire); L = []
+        for x0, y0, x1, y1, nx, ny in self.aretes:
+            l = math.dist((x0, y0), (x1, y1)); u = ((x1 - x0) / l, (y1 - y0) / l)
+            if l < 12 or abs(u[0] * s['nx'] + u[1] * s['ny']) < 0.98: continue
+            m = ((x0 + x1) / 2, (y0 + y1) / 2); T = p.travers(*m)
+            if abs(p.travers(m[0] + nx, m[1] + ny)) >= abs(T): continue
+            k = 1 if (u[0] * s['nx'] + u[1] * s['ny']) * T > 0 else -1; h = math.atan2(u[1] * k, u[0] * k)
+            for q in np.arange(5.0, l - 5, 7.4):
+                x, y = x0 + u[0] * q + nx * 1.05, y0 + u[1] * q + ny * 1.05; P = p.profondeur(x, y)
+                if P > 30 and all(dans(x + u[0] * e, y + u[1] * e) and p.lire(p.chaussee, x + nx * 0.3 + u[0] * e, y + ny * 0.3 + u[1] * e) for e in (-2.2, 0, 2.2, 5.0 * k)) and all(math.dist((x, y), g) > 9 for g in self.passages): L.append((P, x, y, h))
+        L.sort(); n = min(44, len(L)); L = [L[int((i + 0.5) * len(L) / n)] for i in range(n)]
+        return [[round(x, 2), round(y, 2), round(h, 4), int(i * 7 % 2), GARE[(i * 5) % len(GARE)]] for i, (_, x, y, h) in enumerate(L)]
 
     def plaques(self):
         """Plaques de fonte sur la chaussée, une tous les 35 m environ."""
@@ -649,7 +669,7 @@ class Brouillon:
         import fiches
         f = os.path.join(fiches.LIEUX, self.nom, 'fiche.json'); d = json.load(open(f, encoding='utf-8')); c = d['catalogue']; main = self.st.get('main', []); v = {'aire': aire, 'voile': VOILE}
         if any(s['tag'] == 'zone-table' for s in self.solides): v['coiffes'] = [{'sur': 'zone-table', 'demi': 1.2, 'z': 2.55}]
-        if self.genre == 'rue' and self.p.cotes:
+        if self.jeu == 'pierre' and self.p.cotes:
             large = max(self.p.cotes); X = [b for b in self.aire if abs(b[2] - b[0] if self.s['ny'] else b[3] - b[1]) > 2 * large + 4]
             fin = min((min(self.p.profondeur(b[0], b[1]), self.p.profondeur(b[2], b[3])) for b in X), default=None); v['ecran'] = {'haut': 17, 'baies': [[2.2, self.s['gorge']]] + ([[24, self.s['gorge']]] if self.s['ny'] > 0 else []) + ([[round(fin, 1), round(large + 0.2, 1)]] if fin and fin > 30 else [])}
         c.update({k: q for k, q in v.items() if k not in main}); open(f, 'w', encoding='utf-8').write(json.dumps(d, ensure_ascii=False, indent=2) + '\n')

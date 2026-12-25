@@ -59,7 +59,7 @@ class Facades:
         """Volume d'un immeuble derrière sa façade (x0, y0)–(x1, y1) de normale (nx, ny) : corps jusqu'à la corniche, comble en retrait."""
         self.O.boite(x0, y0, x1 - nx * prof, y1 - ny * prof, 0, h); self.O.boite(x0 - nx * rec, y0 - ny * rec, x1 - nx * prof, y1 - ny * prof, 0, f)
 
-    def rangee(self, x0, y0, x1, y1, nx, ny, genre, relief, graine, coupes=(0, 0), maisons=None):
+    def rangee(self, x0, y0, x1, y1, nx, ny, genre, relief, graine, coupes=(0, 0), maisons=None, toit=TOIT):
         """Mur texturé d'une rangée de l'atlas, son relief et son comble. Genres : 'S' la rue au sud du carrefour (une ordonnance de
         16 m, brisis d'ardoise à lucarnes), 'N' immeubles distincts du nord et de la place (`maisons`), 'P' flanc des palais (24 m,
         sans comble). Relief : 2 = bandeaux, corniche, balcons, devantures en applique, stores ; 1 = bandeaux et corniche ; 0 = mur nu.
@@ -141,10 +141,10 @@ class Facades:
             zb, hb = (A.Z_ARDOISE, A.H_ARDOISE) if ardoise else (A.Z_ZINC, A.H_ZINC)
             M.soleil.face([p(sa, -0.3, h + 0.02), p(sb, -0.3, h + 0.02), p(sb - c1 * rec, -rec, f), p(sa + c0 * rec, -rec, f)], (nx * 0.87, ny * 0.87, 0.5),
                           uv=[(ua / AL, zb / AH), (ub / AL, zb / AH), (ub / AL, (zb + hb) / AH), (ua / AL, (zb + hb) / AH)])
-            MUR_SOLEIL.face([p(sa + c0 * rec, -rec, f), p(sb - c1 * rec, -rec, f), p(sb - c1 * rec, -TOIT, f), p(sa + c0 * rec, -TOIT, f)], (0, 0, 1),
+            MUR_SOLEIL.face([p(sa + c0 * rec, -rec, f), p(sb - c1 * rec, -rec, f), p(sb - c1 * rec, -toit, f), p(sa + c0 * rec, -toit, f)], (0, 0, 1),
                           uv=[(0, A.Z_ZINC / AH), ((sb - sa) / AL, A.Z_ZINC / AH), ((sb - sa) / AL, (A.Z_ZINC + A.H_ZINC) / AH), (0, (A.Z_ZINC + A.H_ZINC) / AH)])
             for bout, coupe, v in ((sa, c0, (-tx, -ty, 0)), (sb, c1, (tx, ty, 0))):   # pignon de pierre là où le comble ne tourne pas
-                if not coupe: P.plan([p(bout, -0.3, h), p(bout, -rec, f), p(bout, -TOIT, f), p(bout, -TOIT, h)], PIERRE, v, 0.92)
+                if not coupe: P.plan([p(bout, -0.3, h), p(bout, -rec, f), p(bout, -toit, f), p(bout, -toit, h)], PIERRE, v, 0.92)
         def souches(sa, sb, f, rec, pas, dec):
             k = 0; sc = sa + dec
             while sc < sb - 1.0:                                                 # souches de brique et de pierre en travers du toit, aux mitoyens
@@ -199,8 +199,8 @@ class Facades:
             if relief:
                 fb = 'hb' + (bouts if sa == 0 or sb == L else '')
                 saillie(P, sa, sb, h - 0.42, h - 0.14, 0.28, pi, 'b' + fb[2:]); saillie(P, sa, sb, h - 0.14, h + 0.04, 0.55, pc, fb)
-                P.plan([p(sa, 0, 12.0), p(sa, -TOIT, 12.0), p(sa, -TOIT, h), p(sa, 0, h)], pi, (-tx, -ty, 0), 0.94)      # pignons au-dessus des voisins
-                P.plan([p(sb, 0, 12.0), p(sb, -TOIT, 12.0), p(sb, -TOIT, h), p(sb, 0, h)], pi, (tx, ty, 0), 0.94)
+                P.plan([p(sa, 0, 12.0), p(sa, -toit, 12.0), p(sa, -toit, h), p(sa, 0, h)], pi, (-tx, -ty, 0), 0.94)      # pignons au-dessus des voisins
+                P.plan([p(sb, 0, 12.0), p(sb, -toit, 12.0), p(sb, -toit, h), p(sb, 0, h)], pi, (tx, ty, 0), 0.94)
             if relief == 2:
                 if d != 1:                                                       # balcons filants des 2e et 5e étages : dalle et garde-corps
                     for k in BALCONS[(im * 3 + graine) % len(BALCONS)]:

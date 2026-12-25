@@ -175,7 +175,20 @@ class Plan:
             gain = np.where(ok, gain, 0); m = int(np.argmax(gain))
             if gain[m] < (mini if len(r) < 9 else 2 * mini): break
             r.append(R[m].tolist()); a = r[-1]; reste[a[1]:a[3], a[0]:a[2]] = False
-        return [self._caler(a, k) for a in r]
+        r = [self._caler(a, k) for a in r]
+        # deux boîtes bout à bout laissent une encoche au joueur (son rayon) : l'une avance de 1 m dans l'autre, là où le sol est libre
+        liens = []
+        for i, a in enumerate(r):
+            for b in r[:i] + r[i + 1:]:
+                for q in (0, 1):
+                    o = 1 - q
+                    if abs(a[q] - b[q + 2]) > 0.3 or min(a[o + 2], b[o + 2]) - max(a[o], b[o]) < 1: continue
+                    for c, cote, v in ((a, q, a[q] - 1.0), (b, q + 2, b[q + 2] + 1.0)):
+                        s = list(c); s[(cote + 2) % 4] = c[cote]; s[cote] = v; i0, i1 = sorted((s[0], s[2])); j0, j1 = sorted((s[1], s[3])); m = self.jouable[int((j0 - self.y0) / PAS):int((j1 - self.y0) / PAS), int((i0 - self.x0) / PAS):int((i1 - self.x0) / PAS)]
+                        if m.size and m.mean() > 0.99: c[cote] = round(v, 2); break
+                    else:
+                        s = [0.0] * 4; s[o], s[o + 2], s[q], s[q + 2] = max(a[o], b[o]), min(a[o + 2], b[o + 2]), a[q] - 1.0, a[q] + 1.0; liens.append([round(v, 2) for v in s])
+        return r + [s for s in liens if not any(c[0] <= s[0] and c[1] <= s[1] and c[2] >= s[2] and c[3] >= s[3] for c in r)]
 
     def _caler(self, a, k):
         """Côtés poussés jusqu'au mur, au quart de mètre."""
@@ -213,9 +226,18 @@ class Plan:
         return [(c, [t for t in trous if dedans(c, *t[0])]) for c in out]
 
     # --------------------------------------------------------------- fronts bâtis
+    def epaisseur(self, x0, y0, x1, y1, nx, ny, maxi=12.0):
+        """Bâti derrière un mur (m), au plus mince : le toit d'une rangée ne doit pas déborder de l'autre côté."""
+        L = math.dist((x0, y0), (x1, y1)); r = maxi
+        for i in range(max(1, int(L / 2))):
+            t = (i + 0.5) / max(1, int(L / 2)); x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t; e = 1.0
+            while e < r and (self.lire(self.bati, x - nx * e, y - ny * e) or not self.ici(x - nx * e, y - ny * e)): e += 0.5
+            r = min(r, e)
+        return r
+
     def fronts(self, portee=30.0):
         """Murs qu'on voit du sol jouable : [(x0, y0, x1, y1, nx, ny, immeuble)], normale vers la rue, les voisins alignés à la suite."""
-        vue = self.libre & self.elargir(self.jouable, portee); r = []
+        vue = self._atteint(self.libre) & self.elargir(self.jouable, portee); r = []       # les cours fermées n'ont pas de façade
         for q, (p, _) in enumerate(self.immeubles):
             for (ax, ay), (bx, by) in zip(p, p[1:] + p[:1]):
                 L = math.dist((ax, ay), (bx, by))
