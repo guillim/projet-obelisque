@@ -5303,3 +5303,13 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 - **404** : `/favicon.ico`, seule demande absente (sonde locale, `?zones=1&proches=0&hd=0`). Ligne `<link rel="icon" href="data:,">`.
 - **Jardin** : `vie-zones.test.ts` (aire, solides, grille ; les pelouses sont dans `tuileries.test.mjs`).
 - Vu au rendu logiciel : le portail ouvert avec ses bornes. Deux zones ouvertes à la fois, pas vu dans le navigateur. Temps d'image non mesuré.
+
+## T271 — Tuileries, troisième passe d'après photos (25 déc., builder-visual, branche locale `t271-tuileries-photos`)
+
+Étape 1 (666d6174, paquet v4) : bosquets taillés, atlas découpé, niveaux des modèles de zone, maillages derrière la caméra écartés, bande sombre des Feuillants supprimée. Étape 2 (paquet v5) : eau avec son reflet, murs et balustres découpés, dessus des terrasses en gravier, pierre à l'ombre réchauffée, parterres et arceaux.
+
+- Photos : Wikimedia Commons et Openverse ont refusé (429) toute la séance ; aucune photo nouvelle, la comparaison est faite avec les 33 réunies pour T261. Aucune image CC0 employée.
+- Le reflet n'apparaissait pas d'abord : le sol lointain, puis l'herbe de l'est de la place passaient sous les bassins. Trouvés en lançant un rayon par pixel dans la page et en listant les maillages traversés.
+- Le trou du sol lointain, d'abord dessiné jusqu'à x = 594, sortait du dodécagone de 580 m : earcut l'ignorait sans rien dire.
+- Deux programmes de plus venaient de la feuille de sol, devenue « debout » depuis qu'elle couvre les terrasses (jumeau tramé de T263).
+- Non vérifié : temps d'image, iPhone, nuit et neige dans le jardin.
