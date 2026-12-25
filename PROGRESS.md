@@ -6027,3 +6027,12 @@ Décisions, coûts et limites : `docs/domaines/decor.md`. Ici, ce qui a été es
 ## T360 — Documentation des lieux découpée (25 Dec)
 
 `docs/domaines/zones.md` passe de 175 378 octets à environ 13 Ko : ce qu'est une zone, règles du moteur, tableau des budgets, pièges par catégorie (bilan de la session du 25 Dec), ajouter une zone, limites communes, fichiers, contrôles. Le reste de l'ancien fichier est recopié mot pour mot dans `docs/lieux/moteur.md`, `royale.md` et `tuileries.md` (index en tête, lus par `grep`). Vérifié par script : sur 452 lignes non vides de l'ancien fichier, une seule n'est dans aucun des quatre (la consigne « Read in full before editing… », réécrite). `docs.mjs` : plafond de 16 000 octets, et `*` admis dans les chemins du tableau de `CLAUDE.md`. `CLAUDE.md` : chemin `tools/map/zones*.py`, règle de lecture pour un lieu, deux phrases sans règle retirées (idée « Elephant-Goldfish », renvoi à `reports/`). Aucun essai de rendu. Les consignes des agents (`.claude/agents/`) disent encore de lire en entier les fichiers de domaine : non modifiées.
+
+## T370 — Le sol accroche la lumière (25 déc.)
+
+Décision, coût, mesures et limites : `docs/domaines/lumiere.md`, paragraphe T370. Ici, la méthode.
+
+- **Atelier.** Une seule page ouverte (`#test`, `?hd=1`, 667 × 297 au rapport 2, rendu logiciel), le matériau `sol` recompilé à la volée avec des remplacements de texte dans `onBeforeCompile` et une clé de programme par essai : une vue par seconde, quatre variantes sur six vues en une demi-minute, sans rebâtir la page. Douze réglages essayés ainsi avant d'écrire la source.
+- **Mouvement.** Huit images à 0,1 m d'écart, matrice de vue et projection gardée à chaque image ; l'image k + 1 est reposée sur l'image k par l'homographie du plan du sol, puis écart moyen, part des pixels à plus de 40 niveaux (pavés face au soleil : 0,7 % → 6,1 %) et rapport au contraste de la boîte. La pente par pixel de l'écran (avant T370) était la première cause de grésillement sur les joints : passée en mètres, l'écart sur les dalles baisse d'un quart.
+- **Réglages écartés.** Poli des pavés 0,75 (éclat 242 / 225 / 202, crème : 0,66 et un reflet moins rouge), pente des dalles 0,12 et 0,2 (damier, tuiles), contraste des pavés + 80 % (grésille de travers).
+- **Planches** (hors du dépôt) : `planches/T370/`, essais, jour, nuit, Noël, de près et de haut, marche face au soleil et de travers.

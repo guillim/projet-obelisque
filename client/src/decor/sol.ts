@@ -30,9 +30,9 @@ export const FISSURE = { part: 0.86, large: 0.003 };
 /** (T370) Le sol accroche la lumière. `paves` : contraste des pavés ajouté (dessus usés clairs, joints sombres) ; `rugosite` : pavés,
  *  dalles, enrobé, gravier, avant poli ; `poli` : part retirée à la rugosité par un dessus usé (pavés et enrobé, où le ton de la texture
  *  de détail dit la hauteur) et par la dalle la plus lisse (chacune son tirage) ; `pente` : chaque dalle posée un peu de travers
- *  (± la moitié), `bombe` : et un peu bombée, d'où un côté clair et un côté sombre au joint ; `relief` : mètres de creux par unité de
+ *  (± la moitié, à la place de la teinte par dalle), `bombe` : et un peu bombée, d'où un côté clair et un côté sombre au joint ; `relief` : mètres de creux par unité de
  *  ton de la texture de détail (une pente en mètres : elle s'efface seule au loin, quand le pixel grandit). */
-export const GRANIT = { paves: 0.45, rugosite: [0.92, 0.8, 1.0, 1.1], poli: [0.75, 0.95], pente: 0.1, bombe: 0.15, relief: 0.006 };
+export const GRANIT = { paves: 0.45, rugosite: [0.92, 0.8, 1.0, 1.1], poli: [0.66, 0.95], pente: 0.1, bombe: 0.15, relief: 0.006 };
 /** À Noël (variante NEIGE) les pavés gardent leur contraste d'avant T370 : la glace et la neige ne changent pas. */
 export const SOL_PAVES_GLSL = `
 #ifdef NEIGE
@@ -160,7 +160,7 @@ export function sols(d: Decor): void {
 	// Noël, par les uniformes solFonce et solFonce2 ; rien ne change au-dessus du seuil).
 	{ float sr = clamp( 1.0 - dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * solFonce.a, 0.0, 1.0 );
 	  vec3 so = mix( solOmbre * ( 1.0 + sr * ( solFonce.rgb + solFonce2 * sr ) ), solSoleil, solReste );
-	  reflectedLight.directDiffuse *= so; reflectedLight.indirectDiffuse *= so; reflectedLight.directSpecular *= solSoleil * ( solReste * solReflet ); }`)
+	  reflectedLight.directDiffuse *= so; reflectedLight.indirectDiffuse *= so; reflectedLight.directSpecular *= solReflet * solReste; }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 	${SOL_POLI_GLSL}${GLACE_SOL}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>

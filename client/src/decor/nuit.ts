@@ -356,7 +356,7 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   if (fog) { fog.color.set(L ? L.brume : jour.brume); fog.near = L ? L.pres : jour.pres; fog.far = L ? L.loin : jour.loin; }
   sun.color.set(L ? L.lune.c : jour.sunC); sun.intensity = L ? L.lune.i : jour.sunI;
   // T81 : l'ombre unique du sol suit la lumière (la lune pèse moins que le soleil devant la lumière du ciel)
-  OMBRE_SOL.value = L ? L.ombre ?? OMBRE_NUIT : OMBRE_JOUR; SOL_SOLEIL.value = L ? [1, 1, 1] : SOL_SOLEIL_JOUR; SOL_REFLET.value = L ? 1 : REFLET_SOL_JOUR; PIERRE_SOLEIL.value = L ? [1, 1, 1] : PIERRE_SOLEIL_JOUR; basculerRenvois(!L);
+  OMBRE_SOL.value = L ? L.ombre ?? OMBRE_NUIT : OMBRE_JOUR; SOL_SOLEIL.value = L ? [1, 1, 1] : SOL_SOLEIL_JOUR; SOL_REFLET.value = L ? [1, 1, 1] : REFLET_SOL_JOUR; PIERRE_SOLEIL.value = L ? [1, 1, 1] : PIERRE_SOLEIL_JOUR; basculerRenvois(!L);
   // T254 : la pierre de nuit (chaude au pied, bleu-violet en haut) ne vaut que pour la nuit du festival
   pierreDeNuit(L === NUIT);
   // T291 : l'écart de ton du sol est creusé la nuit du festival seulement (la glace et la neige de Noël gardent le leur)

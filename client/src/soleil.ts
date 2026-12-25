@@ -118,8 +118,9 @@ export const teinteGranit = (cible: number): [number, number, number] => { const
   return [1 - t, 1, 1 + t]; };
 export const SOL_SOLEIL_JOUR = teinteGranit(GRANIT_ROUGE_MOINS_BLEU), SOL_SOLEIL = { value: [...SOL_SOLEIL_JOUR] };
 /** Part gardée du reflet du soleil sur le sol, de jour (T91 : 0,6, car entier, avec le soleil et l'exposition de T91, il devenait une nappe
- *  beige de 30 m vers le soleil ; T370 : 0,9, car la rugosité change de pierre en pierre et la nappe est rompue) ; 1 la nuit, où la lune garde son reflet d'avant. Uniforme partagé, posé par `basculerNuit`. */
-export const REFLET_SOL_JOUR = 0.9, SOL_REFLET = { value: REFLET_SOL_JOUR };
+ *  beige de 30 m vers le soleil ; T370 : par canal, 0,87 en vert, car la rugosité change de pierre
+ *  en pierre et la nappe est rompue ; un peu moins de rouge, un peu plus de bleu : un éclat blanc chaud, pas crème) ; 1 la nuit, où la lune garde son reflet d'avant. Uniforme partagé, posé par `basculerNuit`. */
+export const REFLET_SOL_JOUR: readonly number[] = [0.85, 0.87, 0.94], SOL_REFLET: { value: readonly number[] } = { value: REFLET_SOL_JOUR };
 /** (T291) Écart de ton du sol creusé la nuit du festival : le shader multiplie la couleur cuite par `x + y × luminance cuite`.
  *  De jour et à Noël (1, 0) : × 1 exactement. La nuit, `pente` autour du `pivot` (une luminance cuite entre pavés et dallages) :
  *  les dallages un peu plus clairs (× 1,11 mesuré sur leur luminance cuite de 0,78), les pavés un peu plus sombres (× 0,89 à 0,5),
@@ -232,7 +233,7 @@ export const NL_SUD = Math.cos(Math.atan(1 / SH.k)) * SH.dy / Math.hypot(SH.dx, 
 export const ombreUniquePars = (modele: 'Lambert' | 'Physical'): string => `
 uniform vec3 solOmbre;
 uniform vec3 solSoleil;
-uniform float solReflet;
+uniform vec3 solReflet;
 float solCuit = 1.0, solReste = 1.0;
 #if NUM_DIR_LIGHTS > 0
 void RE_Direct_Sol( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in ${modele}Material material, inout ReflectedLight reflectedLight ) {

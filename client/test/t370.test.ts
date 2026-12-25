@@ -17,7 +17,7 @@ const avant = (dt: number) => Math.min(1, Math.max(0.18, 0.8 * (0.62 + dt * 0.76
 describe('T370 : poli du granit', () => {
   it('le dessus usé d\'un pavé luit, son joint reste mat (avant : l\'inverse)', () => {
     const joint = rugosite({ dt: 0.2, wm: PAVE }), dessus = rugosite({ dt: 0.62, wm: PAVE });
-    expect(joint - dessus).toBeGreaterThan(0.4); expect(dessus).toBeGreaterThan(0.25);
+    expect(joint - dessus).toBeGreaterThan(0.35); expect(dessus).toBeGreaterThan(0.25);
     expect(avant(0.2) - avant(0.62)).toBeLessThan(0);
   });
   it('de près une dalle est plus lisse que sa voisine ; petite à l\'écran, son tirage a disparu (pas de scintillement)', () => {
@@ -34,7 +34,7 @@ describe('T370 : poli du granit', () => {
   it('jamais un miroir : la nappe beige de T91 demande une rugosité basse partout', () => {
     for (let gu = 0; gu <= 1; gu += 0.1) for (let dt = 0; dt <= 0.6; dt += 0.05) expect(rugosite({ dt, gu })).toBeGreaterThan(0.25);
     expect(rugosite({ dt: 0.5, gw: 0.4 }), 'au loin, dalles').toBeGreaterThan(0.65);
-    expect(REFLET_SOL_JOUR).toBeLessThan(1);
+    expect(Math.max(...REFLET_SOL_JOUR)).toBeLessThan(1); expect(REFLET_SOL_JOUR[2] / REFLET_SOL_JOUR[0], 'éclat blanc, pas crème').toBeGreaterThan(1.05);
   });
 });
 
