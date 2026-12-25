@@ -164,10 +164,25 @@ for (const m of E) {
   const Y = y => { let s = 0; const n = 64; for (let q = 0; q < n; q++) s += gy(y * (q + 0.5) / n); return s * y / n; };
   const spos = Float32Array.from(wpos, (x, q) => q % 3 === 1 ? Y(x) : x * gy(wpos[q - q % 3 + 1]));
   const simple = (ix, n, verrou, err, drap) => MeshoptSimplifier.simplifyWithAttributes(ix, spos, 3, att, 5, AW, verrou, n * 3, err, drap)[0];
+  // T303, cou gardé : à 110 triangles le cou de f3 se refermait en un point (section de 2 × 1 cm contre 11 × 14 : une tête posée sur
+  // une pointe, et un anneau de cou de 1 cm dans la silhouette lointaine qui en est tirée). La section du cou (boîte de la coupe
+  // horizontale, à la hauteur où la peau est la plus étroite entre 0,80 et 0,90 de la taille) est mesurée après chaque
+  // simplification d'un seul bloc ; tombée sous COU_MIN de celle d'origine, le niveau est refait avec six sommets de peau du
+  // tour du cou verrouillés. Les niveaux dont le cou tient ne changent pas d'un octet.
+  const COU_MIN = env('COU_MIN', 0.35), PEAU_K = 4;
+  const coupe = (ix, y, peau) => { let x0 = 9, x1 = -9, z0 = 9, z1 = -9; for (let j = 0; j < ix.length; j += 3) { if (peau && !peau[j / 3]) continue; for (let e = 0; e < 3; e++) { const a = at(ix[j + e]), b = at(ix[j + (e + 1) % 3]), da = a[1] - y, db = b[1] - y; if (da * db >= 0) continue; const u = da / (da - db), x = a[0] + (b[0] - a[0]) * u, z = a[2] + (b[2] - a[2]) * u; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } }
+    return x1 < x0 ? null : { aire: (x1 - x0) * (z1 - z0), cx: (x0 + x1) / 2, cz: (z0 + z1) / 2 }; };
+  const estPeau = T.map(t => t.k === PEAU_K), haut = T.reduce((h, t) => Math.max(h, t.g[1]), 0);
+  let yCou = 0.85 * haut, etroit = 9; for (let y = 0.8 * haut; y <= 0.9 * haut; y += 0.01) { const c = coupe(corps, y, estPeau); if (c && c.aire < etroit) { etroit = c.aire; yCou = y; } }
+  const cou = ix => Math.min(...[-0.02, -0.01, 0, 0.01, 0.02].map(d => coupe(ix, yCou + d)?.aire ?? 0));
+  const tourDuCou = () => { const c = coupe(corps, yCou, estPeau), v = new Uint8Array(nW), autour = new Set(); T.forEach((t, j) => { if (estPeau[j]) for (const w of t.v) if (Math.abs(wpos[w * 3 + 1] - yCou) < 0.012) autour.add(w); });
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; let best = -1, bd = -9; for (const w of autour) { const d = (wpos[w * 3] - c.cx) * Math.cos(a) + (wpos[w * 3 + 2] - c.cz) * Math.sin(a); if (d > bd) { bd = d; best = w; } } if (best >= 0) v[best] = 1; }
+    return v; };
   const niveaux = [0, 1, 2].map(t => {
     const nm = cartes.length ? MECHES[t] : 0;
-    const body = t === 0 ? Uint32Array.from([0, 1, 2, 3].flatMap(r => Array.from(simple(Uint32Array.from(parReg[r]), BUDGET[r] - (r === 1 ? nm : 0), bloque, 0.2, r ? ['LockBorder'] : []))))
+    let body = t === 0 ? Uint32Array.from([0, 1, 2, 3].flatMap(r => Array.from(simple(Uint32Array.from(parReg[r]), BUDGET[r] - (r === 1 ? nm : 0), bloque, 0.2, r ? ['LockBorder'] : []))))
       : simple(corps, BLOC[t] - nm, null, 1, ['Prune']);
+    if (t && cou(body) < COU_MIN * cou(corps)) { const avant = cou(body); body = simple(corps, BLOC[t] - nm, tourDuCou(), 1, ['Prune']); console.log(`  niveau ${t} : cou gardé à ${yCou.toFixed(2)} m, section ${(1e4 * avant).toFixed(0)} → ${(1e4 * cou(body)).toFixed(0)} cm² (origine ${(1e4 * cou(corps)).toFixed(0)})`); }
     // mèches : simplification grossière, puis chaque triangle tourné vers l'extérieur de la tête (le matériau ne dessine qu'une face)
     const hair = nm ? Array.from(MeshoptSimplifier.simplifySloppy(mech, wpos, 3, null, nm * 3, 0.2)[0]) : [];
     for (let j = 0; j < hair.length; j += 3) { const a = at(hair[j]), b = at(hair[j + 1]), c = at(hair[j + 2]), n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];

@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { CROWD_LOD, CROWD_BIN } from '../src/crowd-data';
 import { unpackBlob, inflateRaw } from '../src/blob';
 import { crowdMat, texturerFoule } from '../src/personnages/materiaux';
-import { geometriesFoule } from '../src/personnages/foule';
+import { FOULE, geometriesFoule } from '../src/personnages/foule';
 import { nomPaquet } from './paquet-commite';
 
 const PAQUET = import.meta.glob('../public/tex/p*-*', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -63,7 +63,7 @@ describe('corps de foule texturés (T96)', () => {
         // densité de texture des triangles exacts (UV par mètre) : une arête d'un triangle ramené au bord d'une île n'en dépasse pas le triple
         dens.sort((x, y) => x - y); const haut = dens[Math.floor(dens.length * 0.95)];
         bilan.push({ nom: mo.nom, niveau, exacts: Math.round(100 * exacts / (n.ni / 3)), longues: autres.filter(e => e[0] > 3 * haut * e[1] + 0.01).length, trous }); }); }
-    expect(bilan.length).toBe(12);
+    expect(bilan.length).toBe(FOULE.length * 3);
     expect(bilan.filter(x => x.longues > 0 || x.trous > 0)).toEqual([]);
     // planchers 5 points sous la plus petite part de triangles exacts mesurée par niveau (69, 52 et 25 %)
     expect(bilan.filter(x => x.exacts < [64, 47, 20][x.niveau])).toEqual([]);
@@ -75,7 +75,7 @@ describe('corps de foule texturés (T96)', () => {
       // la classe d'un triangle est celle de son dernier sommet (variable plate du matériau) ; il lit l'atlas dès qu'un coin porte des UV
       for (let j = 0; j < n.ni; j += 3) { const tex = [ix[j], ix[j + 1], ix[j + 2]].some(i => uq[i * 2] !== 65535); if (kl[ix[j + 2]] !== 3) { if (tex) autres++; continue; } cheveux++; if (tex) textures++; }
       bilan.push({ nom: mo.nom, niveau, cheveux, textures, autres }); });
-    expect(bilan.length).toBe(12);
+    expect(bilan.length).toBe(FOULE.length * 3);
     expect(bilan.filter(x => x.textures > 0)).toEqual([]);
     // la classe et les UV sont bien lus : chaque maillage a des triangles de cheveux, et plus de la moitié de ses triangles lisent l'atlas
     expect(bilan.filter(x => x.cheveux < 4 || x.autres < 55)).toEqual([]);
@@ -101,8 +101,8 @@ describe('corps de foule texturés (T96)', () => {
     expect(sh.vertexShader).toContain('vUvF = aUv;');
   });
 
-  it('les douze maillages de foule portent les UV de l’atlas', () => {
-    const geos = geometriesFoule().flat(); expect(geos.length).toBe(12);
+  it('les maillages de foule (trois par modèle) portent les UV de l’atlas', () => {
+    const geos = geometriesFoule().flat(); expect(geos.length).toBe(FOULE.length * 3);
     for (const g of geos) { const uv = g.getAttribute('aUv'); expect(uv.count).toBe(g.getAttribute('position').count); let avec = 0;
       for (let i = 0; i < uv.count; i++) { const u = uv.getX(i), v = uv.getY(i); if (u >= 0) { avec++; expect(u <= 1 && v >= 0 && v <= 1).toBe(true); } }
       expect(avec / uv.count).toBeGreaterThan(0.25); }

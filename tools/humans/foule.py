@@ -16,7 +16,7 @@ from scipy.spatial import ConvexHull
 ICI = os.path.dirname(os.path.abspath(__file__)); RACINE = os.path.dirname(os.path.dirname(ICI))
 # Quatre silhouettes (autant de maillages instanciés par niveau qu'avant, donc autant d'appels de dessin) : deux hommes, deux femmes ;
 # repli : profil d'aujourd'hui que prend une personne tirée de la foule quand le paquet manque (même sexe, peau et cheveux proches)
-FOULE = [('h1', 0), ('f1', 6), ('h3', 5), ('f2', 9)]
+FOULE = [('h1', 0), ('f1', 6), ('h3', 5), ('f2', 9), ('h4', 4), ('h5', 8), ('f3', 3)]
 # Coiffure toute en mèches découpées (afro) : sans transparence dans la foule, les mèches simplifiées donnaient des éclats ; on les
 # remplace par l'enveloppe convexe de leurs sommets opaques du dessus et de l'arrière du crâne, un volume fermé simplifié avec la tête
 COQUE = ['h3']

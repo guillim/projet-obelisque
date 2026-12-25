@@ -22,7 +22,7 @@ const MAN = JSON.parse(lire('manifeste')) as { version: string; modeles: { nom: 
 const TETE = 5, CENTRE = 0.11;
 
 describe('T100 — cheveux et oreilles des personnes du paquet', () => {
-  it('les mèches découpées portent la normale d’une boule autour de la tête, sur les trois modèles qui en ont', () => {
+  it('les mèches découpées portent la normale d’une boule autour de la tête, sur les six modèles qui en ont', () => {
     const bilan: { nom: string; cos: number; pire: number }[] = [];
     for (const m of MAN.modeles) {
       const g = lireGeo(inflateRaw(Uint8Array.from(atob(lire(`${m.nom}-geo`).trim()), c => c.charCodeAt(0)), m.fichiers.geo.taille).buffer as ArrayBuffer);
@@ -31,7 +31,8 @@ describe('T100 — cheveux et oreilles des personnes du paquet', () => {
       for (const i of vus) { const r = new THREE.Vector3(g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2]).sub(c).normalize(), n = new THREE.Vector3(g.nrm[i * 3], g.nrm[i * 3 + 1], g.nrm[i * 3 + 2]).normalize(), k = r.dot(n); s += k; pire = Math.min(pire, k); }
       bilan.push({ nom: m.nom, cos: s / vus.size, pire });
     }
-    expect(bilan.map(b => b.nom).sort()).toEqual(['f1', 'f2', 'h3']);
+    // T303 : h4 (barbe et couronne), h5 et f3 (masse frisée) ont aussi des mèches
+    expect(bilan.map(b => b.nom).sort()).toEqual(['f1', 'f2', 'f3', 'h3', 'h4', 'h5']);
     // seuils entre la mesure du paquet p1 (h3 : 0,52 en moyenne, des cartes tournées vers la tête) et celle de p2 (0,987 à 0,989
     // en moyenne, 0,967 au pire sommet, le 23 déc.)
     for (const b of bilan) { expect(b.cos, b.nom).toBeGreaterThan(0.95); expect(b.pire, b.nom).toBeGreaterThan(0.9); }

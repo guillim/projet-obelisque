@@ -7,8 +7,8 @@ import { makeCrepes, seedCrepes, stepCrepes } from '@shared/crepes';
 import { VENDOR } from '@shared/camion';
 import { makeTraffic, stepTraffic } from '@shared/traffic';
 import { makeProps } from '@shared/world';
-import { BAS, HAUTS } from '../src/personnages/tenues';
-import { AMBIANCE, COIFFURES, distincts, ecartHaut, JOUEUR, MODELES, PLACES, basPlace, coiffurePlace, hautPlace, modelePlace, placeDe, rangPlace, sosieFile, sosieGroupe } from '../src/personnages/sosies';
+import { BAS, HAUTS, NB_HAUTS } from '../src/personnages/tenues';
+import { AMBIANCE, COIFFURES, distincts, ecartHaut, JOUEUR, MODELES, PLACES, TOUR, basPlace, coiffurePlace, hautPlace, modelePlace, placeDe, rangPlace, sosieFile, sosieGroupe } from '../src/personnages/sosies';
 import { banc } from './banc-pose';
 import { chargerPaquet } from './main-tenue.test';
 import { fichierPaquet } from './paquet-commite';
@@ -135,8 +135,11 @@ describe('T171 (B181) : la garde-robe des promeneurs', () => {
       expect(coiffurePlace(p, m.cheveux.length, true, m.cheveux[0][0] === null), `cheveux de la place ${p}`).toBeGreaterThan(0); }
     // T303 : le compte vient du tour des modèles (11 des 36 places d'ambiance sur h1 ou f1), plus un seuil fixé pour cinq modèles
     expect(vus).toBe([...Array(N).keys()].filter(p => JOUEUR[modelePlace(p)]).length); expect(vus).toBeGreaterThan(AMBIANCE / 4);
-    // témoin : sans la règle, une place d'ambiance porte le vêtement d'origine sur le modèle des joueurs
-    expect([...RANGS].filter(p => JOUEUR[modelePlace(p)] && HAUTS[hautPlace(p)] < 0).length).toBeGreaterThan(0);
+    // témoin : sans la règle, sur un tour complet des modèles et des hauts (onze places × douze hauts : chaque couple une fois),
+    // une place porte le vêtement d'origine sur un modèle des joueurs ; avec elle, aucune. T303 : parmi les 36 places d'ambiance le
+    // tour de onze n'en met plus aucune dans ce cas, le témoin ne lisait donc plus rien sur elles seules
+    const tour = [...Array(TOUR.length * NB_HAUTS).keys()].filter(p => JOUEUR[modelePlace(p)]);
+    expect(tour.filter(p => HAUTS[hautPlace(p)] < 0).length).toBeGreaterThan(0); expect(tour.filter(p => HAUTS[hautPlace(p, true)] < 0).length).toBe(0);
   });
   it('six fois 600 s des vrais promeneurs, graines hors de celles de la table : bien moins de voisins de même modèle qu\'avec la place = rang', () => {
     const T = [0, 0, 0, 0, 0, 0, 0, 0];
