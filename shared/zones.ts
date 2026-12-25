@@ -42,7 +42,7 @@ export interface ZoneCat {
  *  (decor/palais.ts, lointain.ts) et le paquet de la zone les lisent tous deux : même plan de façade des deux côtés du relais. */
 export const ROYALE_MURS: [number, number, number, number][] = [[199.5, 347.5, 13.9, 14.4], [365.5, 455.5, 21.4, 21.4]];
 export const ZONES: ZoneCat[] = [
-  { nom: 'royale', version: 13, octetsMax: 2 * 1024 * 1024, fermeture: 'lisses', porte: 0, proto: 1, x: 0, y: 170.3, nx: 0, ny: 1,
+  { nom: 'royale', version: 17, octetsMax: 2 * 1024 * 1024, fermeture: 'lisses', porte: 0, proto: 1, x: 0, y: 170.3, nx: 0, ny: 1,
     aire: [[0.2, 185.75, 11.4, 16.75], [0.25, 275, 14.15, 75.5], [0.25, 356.5, 26.15, 9], [0, 410.25, 21.4, 47.75], [-0.15, 558.5, 64.65, 103.5]],
     // les flancs des palais sont à |x| = 10,69 jusqu'à y = 194,8, puis le mur à 11,4 : sans eux le corps entrait de 0,5 à 0,9 m
     murs: [{ x: -11.6, y: 183.4, hw: 0.91, hh: 11.4 }, { x: 11.6, y: 183.4, hw: 0.91, hh: 11.4 }, { x: 11.95, y: 197.15, hw: 0.55, hh: 2.35 }],
@@ -52,7 +52,7 @@ export const ZONES: ZoneCat[] = [
     ecran: { haut: 17, baies: [[2.2, 11.4], [24, 11.4], [176.7, 14.4], [284.2, 21.4]] } },
   // T192 : l'aire est celle qu'affiche `python3 tools/map/zones.py tuileries` (gorge de la grille, couloir, fers à cheval et octogone, jardin jusqu'à x = 590)
   // coiffes : les parasols des buvettes, un par table (toile de 1,35 m de rayon, sommet à 2,55 m ; `zones_tuileries.py`, `kiosque`)
-  { nom: 'tuileries', version: 17, octetsMax: 2 * 1024 * 1024, coiffes: [{ sur: 'zone-table', demi: 1.2, z: 2.55 }], fermeture: 'grille', porte: -1, proto: 2, pietons: true, x: 106.3, y: 0, nx: 1, ny: 0,
+  { nom: 'tuileries', version: 19, octetsMax: 2 * 1024 * 1024, coiffes: [{ sur: 'zone-table', demi: 1.2, z: 2.55 }], fermeture: 'grille', porte: -1, proto: 2, pietons: true, x: 106.3, y: 0, nx: 1, ny: 0,
     aire: [[106.65, 0, 3.35, 2.9], [124.1, 0, 15.9, 14.5], [198.5, 0, 61.5, 90.6], [423.5, -8.5, 166.5, 121.5], [423.5, 123.75, 166.5, 13.75], [430.5, 146, 159.5, 11.5]],
     remplace: ['tuileries-loin', 'tuileries-massifs'],
     // à plat sur le sol de la place ou en contrebas (peinture, traces, taches d'ombre, bordures, eau des vasques, Seine et quai), puis ce

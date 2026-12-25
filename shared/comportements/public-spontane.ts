@@ -28,18 +28,21 @@ const pres: number[] = [];
 /** Au plus une initiative par appel. g : tirage à part (celui de spontaneous() ne bouge pas) ; attente.me : délai avant un câlin sur le joueur,
  *  le même que pour les promeneurs. cands : les mêmes que spontaneous() (rang dans minds pour les promeneurs) ; libres : places de
  *  réserve libres ; promote(s) sort le spectateur s et rend son rang de promeneur (-1 : impossible). Renvoie ce rang pour qui s'est lancé, sinon -1. */
-export function spontanePublic(g: { r: number }, attente: { me?: number }, minds: readonly Mind[], cands: readonly Cand[], c: Crowd, isMe: (k: number) => boolean, libres: number, promote: (s: number) => number, dt: number): number {
-  if (rand(g) >= PUBLIC_RATE * dt || libres <= PUBLIC_RESERVE) return -1;
+export function spontanePublic(g: { r: number }, attente: { me?: number }, minds: readonly Mind[], cands: readonly Cand[], c: Crowd, isMe: (k: number) => boolean, libres: number, promote: (s: number) => number, dt: number, veut: (s: number, k: number | null) => boolean = () => true): number {
+  // T341 : calmés (tests), ils ne lancent rien : la dernière place d'esprit est une place de réserve, que la consigne de calme atteint aussi
+  if (rand(g) >= PUBLIC_RATE * dt || libres <= PUBLIC_RESERVE || minds[minds.length - 1]?.calm) return -1;
   const n = Math.min(SPEC_N, c.n), [x0, x1, y0, y1] = c.box, R = SPONT_RANGE;
   pres.length = 0;
   for (let j = 0; j < cands.length; j++) { const a = cands[j]; if (a.ok && a.x > x0 - R && a.x < x1 + R && a.y > y0 - R && a.y < y1 + R) pres.push(j); }
   // avec quelqu'un d'à côté (promeneur, joueur) s'il y en a, une fois sur deux ; sinon entre deux voisins du public
   const j = pres.length && rand(g) < 0.5 ? pres[Math.floor(rand(g) * pres.length)] : -1;
   if (j < 0) {
+    // T341 : entre voisins, il en sort deux : les places laissées au joueur doivent le rester après
+    if (libres < PUBLIC_RESERVE + 2) return -1;
     for (let essai = 0; essai < 8; essai++) {
-      const s = Math.floor(rand(g) * n); if (!calme(c, s)) continue;
+      const s = Math.floor(rand(g) * n); if (!calme(c, s) || !veut(s, null)) continue;
       for (let t = 0; t < n; t++) {
-        if (t === s || !calme(c, t) || det.hypot(c.hx[t] - c.hx[s], c.hy[t] - c.hy[s]) > VOISIN || !voieNette(c, specX(c, s), specY(c, s), t, s)) continue;
+        if (t === s || !calme(c, t) || !veut(t, null) || det.hypot(c.hx[t] - c.hx[s], c.hy[t] - c.hy[s]) > VOISIN || !voieNette(c, specX(c, s), specY(c, s), t, s)) continue;
         const a = promote(s), b = a < 0 ? -1 : promote(t); if (b < 0) return -1;
         chase(minds[a], A_HUG, b); return a;
       }
@@ -47,7 +50,7 @@ export function spontanePublic(g: { r: number }, attente: { me?: number }, minds
     return -1;
   }
   const a = cands[j]; let s = -1, bd = R;
-  for (let t = 0; t < n; t++) { if (!calme(c, t)) continue; const d = det.hypot(specX(c, t) - a.x, specY(c, t) - a.y); if (d < bd && voieNette(c, a.x, a.y, t)) { bd = d; s = t; } }
+  for (let t = 0; t < n; t++) { if (!calme(c, t) || !veut(t, a.key)) continue; const d = det.hypot(specX(c, t) - a.x, specY(c, t) - a.y); if (d < bd && voieNette(c, a.x, a.y, t)) { bd = d; s = t; } }
   if (s < 0) return -1;
   const moi = isMe(a.key), m = moi ? null : minds[j];
   // le joueur ne fait rien de lui-même, et n'est choisi qu'aussi rarement que par un promeneur

@@ -16,11 +16,14 @@ Fichiers lus : bark_platanus_diff_1k.jpg et bark_platanus_disp_1k.jpg (1,5 m × 
 """
 import io, math, os, urllib.request
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from zones_outils import Maille, VERS_SOLEIL
 from zones_tuileries_feuil import _feuilles, bruit
 
-L_AT, H_AT, CASE = 512, 256, 256                 # feuille de deux touffes carrées côte à côte
+L_AT, H_AT, CASE = 512, 256, 256                 # feuille de deux touffes côte à côte, dessinées carrées
+# T302 : les deux touffes sont resserrées sur 224 texels de large chacune, et la colonne de 64 texels ainsi libérée porte quatre
+# gerbes de fleurs coupées (`_tetes`) : même image, même matériau, pas un octet de mémoire graphique de plus
+CASE_U, TETE, N_TETES = 224, 64, 4
 # ce que le shader du bois de la place fait d'un sommet (decor/feuillage.ts, `BOIS`, `BAS`) : entre la fourche et la cime du
 # modèle, la hauteur est ramenée vers le dessous de la couronne de la place ; au-dessus, décalée d'autant
 FOURCHE, CIME, ENTRE, BAS = 3.0, 5.9, 0.45, 4.5
@@ -32,6 +35,48 @@ FUT = ((0.0, 0.4, 0.0, 0.0), (0.22, 0.3, 0.0, 0.0), (0.9, 0.262, 0.03, 0.0), (1.
 _F = (0.12, 0.16, 3.9)
 CHARP = ((_F, (0.9, 0.5, 6.2), (1.3, 0.5, 8.8), (2.0, 0.8, 11.4), 0.15), (_F, (-0.6, 0.8, 6.5), (-1.2, 1.4, 9.2), (-1.3, 1.9, 12.3), 0.14),
          (_F, (-0.2, -0.7, 6.0), (-0.7, -1.6, 8.4), (-0.5, -2.2, 10.7), 0.13), (_F, (0.35, 0.1, 6.8), (0.1, -0.25, 10.5), (0.3, -0.2, 14.2), 0.14))
+
+
+def _tetes():
+    """Quatre gerbes de fleurs coupées (T302), 64 × 64 texels chacune, en gris clair : la couleur vient du sommet (une variété
+    par carte). Tiges et feuilles presque noires, que la teinte laisse sombres. 0 : têtes rondes en dôme ; 1 : épis ;
+    2 : petites fleurs à coeur ; 3 : tulipes. Dessinées quatre fois plus grand puis réduites (bords doux pour le seuil alpha)."""
+    S = 4; r = np.random.RandomState(302); c = TETE * S
+    lum = Image.new('L', (c, c * N_TETES), 205); alp = Image.new('L', (c, c * N_TETES), 0); dl, da = ImageDraw.Draw(lum), ImageDraw.Draw(alp)
+    def disque(k, x, y, rx, ry, l):
+        b = [(x - rx) * S, (k * TETE + y - ry) * S, (x + rx) * S, (k * TETE + y + ry) * S]; dl.ellipse(b, fill=int(l)); da.ellipse(b, fill=255)
+    def tige(k, x0, y0, x1, y1, w=1.2, l=34):
+        p = [x0 * S, (k * TETE + y0) * S, x1 * S, (k * TETE + y1) * S]; dl.line(p, fill=int(l), width=int(w * S)); da.line(p, fill=255, width=int(w * S))
+    # 0 : têtes rondes (roses, pivoines) : quatre rangs en dôme, pétales en couronnes
+    tetes = [(x + 2 * (r.rand() - 0.5), y + 2 * (r.rand() - 0.5)) for y, xs in ((12, (21, 32, 43)), (23, (13, 26, 38, 51)), (34, (9, 20, 32, 44, 55)), (45, (15, 27, 38, 50))) for x in xs]
+    for x, y in tetes: tige(0, x, y, 32 + (x - 32) * 0.15, 62)
+    for x, y in tetes:
+        q = 7.2 + r.rand(); disque(0, x, y, q, q, 222 + 30 * r.rand()); disque(0, x + 0.4, y + 0.5, q * 0.7, q * 0.7, 182); disque(0, x, y, q * 0.46, q * 0.46, 246); disque(0, x - 0.5, y + 0.3, q * 0.2, q * 0.2, 196)
+    # 1 : épis (delphiniums, glaïeuls, lavandes) : sept hampes en éventail, fleurons qui s'amenuisent vers la pointe
+    for a in np.linspace(-1.0, 1.0, 7):
+        bx, by, px, py = 32 + 3 * a, 62, 32 + 27 * math.sin(a) + 2 * (r.rand() - 0.5), 5 + 13 * a * a + 3 * r.rand()
+        tige(1, bx, by, px, py)
+        for i in range(16):
+            t = 0.36 + 0.64 * i / 15; x, y = bx + (px - bx) * t, by + (py - by) * t; q = 3.3 * (1.12 - t) + 1.0; d = 1.3 if i % 2 else -1.3
+            disque(1, x + d, y, q, q * 0.85, 196 + 58 * r.rand())
+    # 2 : petites fleurs à coeur sombre (marguerites, gerberas), semées dans un dôme, jamais l'une sur l'autre
+    semis = []
+    while len(semis) < 27:
+        x, y = 6 + 52 * r.rand(), 6 + 40 * r.rand()
+        if ((x - 32) / 27) ** 2 + ((y - 27) / 22) ** 2 < 1 and all(math.hypot(x - a, y - b) > 6.6 for a, b in semis): semis.append((x, y))
+    for x, y in semis: tige(2, x, y, 32 + (x - 32) * 0.12, 62, 1.0)
+    for x, y in semis: disque(2, x, y, 4.4, 4.4, 232 + 22 * r.rand()); disque(2, x, y, 1.6, 1.6, 104)
+    # 3 : tulipes : coupes ovales à hauteurs inégales sur de longues tiges, deux feuilles en lame
+    for a in (-0.5, 0.45): tige(3, 32 + 4 * a, 62, 32 + 34 * a, 30, 3.0, 52)
+    tul = [(8 + 5.3 * i + 2 * (r.rand() - 0.5), 9 + 22 * r.rand()) for i in range(10)]
+    for x, y in tul: tige(3, x, y, 32 + (x - 32) * 0.2, 62, 1.4)
+    for x, y in tul: disque(3, x, y, 4.3, 6.2, 226 + 28 * r.rand()); tige(3, x + 0.6, y - 4.5, x + 0.3, y + 5.5, 0.9, 172)
+    lum, alp = lum.resize((TETE, TETE * N_TETES), Image.LANCZOS), alp.resize((TETE, TETE * N_TETES), Image.LANCZOS)
+    a = np.zeros((TETE * N_TETES, TETE, 4), np.uint8); a[..., :3] = np.asarray(lum)[..., None]; a[..., 3] = np.asarray(alp)
+    for k in range(N_TETES + 1):                                              # trois texels vides entre deux gerbes et au bord
+        a[max(0, k * TETE - 2):k * TETE + 2, :, 3] = 0
+    a[:, :2, 3] = 0; a[:, -2:, 3] = 0; a[a[..., 3] < 8, :3] = 205
+    return Image.fromarray(a, 'RGBA')
 
 
 def atlas(qualite=60):
@@ -58,7 +103,8 @@ def atlas(qualite=60):
     a[plein, :3] = a[plein, :3] * (a[plein, 3:] / 255) + np.array([20, 31, 13]) * (1 - a[plein, 3:] / 255); a[plein, 3] = 255
     a[..., :3] *= (0.72 + 0.5 * bruit(L_AT, H_AT, 10, 5, 8))[..., None]
     vide = a[..., 3] < 8; a[vide, :3] = a[~vide][:, :3].mean(0)          # sous le vide, la couleur moyenne : pas de liseré sombre dans les mipmaps
-    im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA'); s = io.BytesIO(); im.save(s, 'WEBP', quality=qualite, alpha_quality=60, method=6, exact=True)
+    touffes = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA').resize((2 * CASE_U, H_AT), Image.LANCZOS)
+    im = Image.new('RGBA', (L_AT, H_AT)); im.paste(touffes, (0, 0)); im.paste(_tetes(), (2 * CASE_U, 0)); s = io.BytesIO(); im.save(s, 'WEBP', quality=qualite, alpha_quality=60, method=6, exact=True)
     return s.getvalue(), im
 
 
@@ -149,6 +195,12 @@ def _branche(m, pts, r0, n):
         av = k
 
 
+# B650 : la tuile d'écorce s'efface au-dessus de cette hauteur du modèle, sur `FONDU` m (client/src/decor/feuillage.ts `BOIS.fondu`) :
+# elle est projetée à plat et tassée par le shader entre la fourche et la cime du marronnier, et rayait en travers les charpentières
+FONDU = 0.7
+HAUT_EC = round(vers_modele(_F[2]) - FONDU / 2, 3)
+
+
 def bois():
     """Les trois niveaux du bois : (nom, maillage)."""
     A = {'position': 3, 'normal': 3, 'color': 3}; pres, moyen, loin = Maille(A), Maille(A), Maille(A)
@@ -170,7 +222,7 @@ class Houppiers(Maille):
         """Carte centrée en `c`, de demi-axes `u` (largeur `l`) et `v` (hauteur `h`), une touffe tirée au sort, retournée ou non."""
         r = self.r; n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
         P = [tuple(c[k] + su * u[k] * l / 2 + sv * v[k] * h / 2 for k in range(3)) for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-        case = int(r.rand() * 2); u0, u1 = (case * CASE + 1.5) / L_AT, ((case + 1) * CASE - 1.5) / L_AT
+        case = int(r.rand() * 2); u0, u1 = (case * CASE_U + 1.5) / L_AT, ((case + 1) * CASE_U - 1.5) / L_AT
         if r.rand() < 0.5: u0, u1 = u1, u0
         U = [(u0, 1 - 1.5 / H_AT), (u1, 1 - 1.5 / H_AT), (u1, 1.5 / H_AT), (u0, 1.5 / H_AT)]
         ombre = bool(self.o.a_l_ombre(c[0], c[1], c[2])); alea = k * (0.88 + 0.24 * r.rand())
@@ -180,6 +232,24 @@ class Houppiers(Maille):
             t = (0.46, 0.52, 0.5) if ombre else (0.88 + 0.24 * nl, 0.9 + 0.22 * nl, 0.8 + 0.2 * nl) if nl > 0 else (0.8 - 0.16 * nl, 0.9 - 0.16 * nl, 0.62 - 0.04 * nl)
             C = [[q * alea * (0.8 if k < 2 else 1.08) for q in t] for k in range(4)]
             self.face(P, nn, uv=U, color=C)
+
+    def fleur(self, x, y, z, l, h, a, case, teinte, vers, miroir=False, deux=False):
+        """Carte droite d'un bouquet ou d'une potée (T302) : pied en (x, y, z), largeur `l` le long de l'angle `a`, hauteur `h`,
+        une face tournée vers `vers` (dx, dy) ou les deux. `case` 0 et 1 : les touffes de feuilles ; 2 à 5 : les gerbes de
+        `_tetes`, que `teinte` (linéaire) colore. Lumière cuite comme celle des houppiers ; ne tire rien au sort."""
+        ux, uy = math.cos(a), math.sin(a)
+        if uy * vers[0] - ux * vers[1] < 0: ux, uy = -ux, -uy
+        n = (uy, -ux, 0.0); dx, dy = ux * l / 2, uy * l / 2
+        P = [(x - dx, y - dy, z), (x + dx, y + dy, z), (x + dx, y + dy, z + h), (x - dx, y - dy, z + h)]
+        if case < 2: u0, u1, vb, vh = (case * CASE_U + 1.5) / L_AT, ((case + 1) * CASE_U - 1.5) / L_AT, 1 - 1.5 / H_AT, 1.5 / H_AT
+        else: u0, u1, vb, vh = (2 * CASE_U + 2.5) / L_AT, (L_AT - 2.5) / L_AT, ((case - 1) * TETE - 2.5) / H_AT, ((case - 2) * TETE + 2.5) / H_AT
+        if miroir: u0, u1 = u1, u0
+        ombre = bool(self.o.a_l_ombre(x, y, z + h / 2))
+        for sens in ((1, -1) if deux else (1,)):
+            nn = tuple(sens * q for q in n); nl = max(0.0, sum(nn[k] * VERS_SOLEIL[k] for k in range(3)))
+            t = (0.5, 0.54, 0.57) if ombre else (0.84 + 0.3 * nl, 0.84 + 0.3 * nl, 0.8 + 0.26 * nl)
+            C = [[q * e * (0.7 if k < 2 else 1.06) for q, e in zip(teinte, t)] for k in range(4)]
+            self.face(P, nn, uv=[(u0, vb), (u1, vb), (u1, vh), (u0, vh)], color=C)
 
     def arbre(self, x, y, rot, ech):
         """Houppier d'un platane posé comme sa copie de bois : une touffe au bout de chaque charpentière, deux grandes cartes

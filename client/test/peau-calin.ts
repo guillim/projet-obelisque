@@ -15,7 +15,7 @@ export const pageDe = (b: Banc) => {
   return { evaluate: async (f: (a: unknown) => unknown, a?: unknown) => f(a) };
 };
 
-type Corps = { i: number; pos: ArrayLike<number>; bi: ArrayLike<number>; bw: ArrayLike<number>; dom: Uint8Array; R: number[]; tri: Uint32Array; av: number[][]; m: Float32Array };
+export type Corps = { i: number; pos: ArrayLike<number>; bi: ArrayLike<number>; bw: ArrayLike<number>; dom: Uint8Array; R: number[]; tri: Uint32Array; av: number[][]; m: Float32Array };
 const corps = new Map<unknown, Omit<Corps, 'i' | 'm'>>();
 /** Corps affiché pour la personne i : os dominant de chaque sommet, triangles du niveau proche sans avant-bras ni main, sommets des avant-bras. */
 function lire(b: Banc, i: number): Corps {
@@ -32,7 +32,7 @@ function lire(b: Banc, i: number): Corps {
   return { ...c, i, m: new Float32Array(pos.length) };
 }
 /** Maillage posé, dans le monde (la sonde vient d'être écrite par people.pose). */
-function peau(C: Corps, J: Float32Array, x: number, y: number, h: number): void {
+export function peau(C: Corps, J: Float32Array, x: number, y: number, h: number): void {
   const { pos, bi, bw, R, m } = C, q = Array.from({ length: NB }, (_, k) => new THREE.Quaternion().fromArray(J, NB * 3 + 1 + k * 4)), w = new THREE.Vector3(), c = Math.cos(h), s = Math.sin(h);
   for (let v = 0; v < m.length / 3; v++) {
     let X = 0, Y = 0, Z = 0, W = 0;
@@ -42,7 +42,7 @@ function peau(C: Corps, J: Float32Array, x: number, y: number, h: number): void 
 }
 /** Profondeur (m) du point p dans le corps D : 0 dehors (nombre d'enroulement sous un demi), sinon distance au triangle le plus proche. */
 const T = new THREE.Triangle(), PT = new THREE.Vector3(), PP = new THREE.Vector3();
-function profondeur(px: number, py: number, pz: number, D: Corps): [number, number] {
+export function profondeur(px: number, py: number, pz: number, D: Corps): [number, number] {
   const { m, tri } = D; let om = 0;
   for (let k = 0; k < tri.length; k += 3) {
     const a = tri[k] * 3, b = tri[k + 1] * 3, c = tri[k + 2] * 3;

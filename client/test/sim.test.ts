@@ -461,7 +461,8 @@ describe('couches temporaires (T16 D-6)', () => {
   it('barrières Vauban : toutes reprises, en fin de liste (index des autres objets inchangés), hors chaussée sur toute leur longueur', () => {
     const props = makeProps(), v = props.filter(p => p.kind === 4), first = props.findIndex(p => p.kind === 4);
     expect(v.length).toBe(VAUBAN_AT.length); expect(v.length).toBeGreaterThanOrEqual(10);
-    expect(props.slice(first).every(p => p.kind === 4)).toBe(true); expect(props.length).toBeLessThan(400);
+    // T325 : seuls les deux-roues garés (famille 5) viennent après elles
+    expect(props.slice(first, first + v.length).every(p => p.kind === 4)).toBe(true); expect(props.slice(first + v.length).every(p => p.kind === 5)).toBe(true); expect(props.length).toBeLessThan(400);
     for (const p of v) { expect(p.l).toBe(VAUBAN_HALF);
       for (const t of [-1, -0.5, 0, 0.5, 1]) { const x = p.x + Math.cos(p.h) * p.l * t, y = p.y + Math.sin(p.h) * p.l * t;
         expect(surfaceAt(x, y)).not.toBe('road'); for (const l of LANES) expect(laneDist(l, x, y)).toBeGreaterThan(2.6); } }

@@ -53,11 +53,11 @@ describe('sortir de la foule sans téléphone (B514)', () => {
     // un marcheur : 15 cm, la borne de T241 (son balancement propre repart du clip ; 45 à 68 avant)
     for (const [g, f] of Object.entries(GESTES)) {
       // la même main, partie du corps au repos : 4,5 à 24 cm par image selon le geste ; 17 cm, la borne de T241
-      const borne = Math.max(17, 1.4 * joue(qui[3][1], f, { repos: true }).max);
-      // T303 : un danseur (bras levés) qui reçoit un geste baisse les mains de 15 à 21 cm par image selon la personne et son corps,
-      // mesuré sur `main` avant T303 sur sept danseurs de la boucle 2 (coup de pied : 15,1 à 21,1) ; la borne de 17 ne tenait qu'au seul
-      // danseur de l'essai, qui a changé de corps (18,5 sur h3). 22 pour les danseurs, 17 pour les autres comme avant.
-      for (const [cle, i] of qui) { const z = joue(i, f); expect.soft(z.un, `${cle}, ${g}`).toBeLessThan(cle === 'marcheur' ? 15 : 6); expect.soft(z.max, `${cle}, ${g}`).toBeLessThan(cle.startsWith('danse') ? Math.max(22, borne) : borne); }
+      // (T304 : la référence est la personne jugée ; c'était la quatrième de la liste, un marcheur, dont le repos suit l'allure et la carrure)
+      // T303 : un danseur (bras levés) qui reçoit un geste baisse les mains de 15 à 21 cm par image selon la personne et son corps, mesuré
+      // sur `main` avant T303 sur sept danseurs de la boucle 2 (coup de pied : 15,1 à 21,1) ; 17 ne tenait qu'au seul danseur de l'essai,
+      // qui a changé de corps. 22 pour les danseurs, 17 pour les autres comme avant.
+      for (const [cle, i] of qui) { const borne = Math.max(cle.startsWith('danse') ? 22 : 17, 1.4 * joue(i, f, { repos: true }).max), z = joue(i, f); expect.soft(z.un, `${cle}, ${g}`).toBeLessThan(cle === 'marcheur' ? 15 : 6); expect.soft(z.max, `${cle}, ${g}`).toBeLessThan(borne); }
     }
   });
   it('témoin : sans reprendre la pose de la foule, une main saute de plus de 8 cm dans chaque maintien', () => {

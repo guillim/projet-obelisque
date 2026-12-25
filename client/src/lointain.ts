@@ -352,6 +352,28 @@ function sol(m: Maille, x0: number, y0: number, x1: number, y1: number, t: V3, h
     const xa = x0 + (x1 - x0) * i / nx, xb = x0 + (x1 - x0) * (i + 1) / nx, ya = y0 + (y1 - y0) * j / ny, yb = y0 + (y1 - y0) * (j + 1) / ny, ha = hx0 + (h - hx0) * i / nx, hb = hx0 + (h - hx0) * (i + 1) / nx;
     m.objet((xa + xb) / 2, (ya + yb) / 2, true); m.quad([xa, ha, -ya], [xb, hb, -ya], [xb, hb, -yb], [xa, ha, -yb], SOL_UV, t); }
 }
+/** T320 (B609) — pelouse lointaine du jardin, vue du bout est de la zone : c'était un rectangle vert uni. Bandes de tonte le long de
+ *  x (3,2 m : deux des bandes de 1,6 m de la feuille de sol du paquet, qu'elles prolongent), lisière à mi-teinte entre l'herbe et le
+ *  sable, et plate-bande étroite (0,9 m, 0,3 m de haut) à 1,3 m du bord : du feuillage sombre où percent, par tronçons de `pas` m, des
+ *  tons de fleurs éteints (un quart à deux cinquièmes de la teinte ; en aplats francs elle se lisait comme un damier) (à partir de `xf` sur les
+ *  grands côtés : avant, les fleurs sont celles du paquet). Sans texture ni tirage : rien d'autre ne bouge dans le lointain. */
+const FLEURS: V3[] = [[0.5, 0.2, 0.26], [0.62, 0.6, 0.5], [0.6, 0.46, 0.1], [0.36, 0.2, 0.42], [0.52, 0.13, 0.08]], VERT_MASSIF: V3 = [0.11, 0.2, 0.055];
+function pelouse(m: Maille, x0: number, y0: number, x1: number, y1: number, t: V3, sable: V3, pas: number, xf: number): void {
+  m.objet((x0 + x1) / 2, (y0 + y1) / 2, true);
+  const h = 0.09, n = Math.round((y1 - y0) / 3.2), mi: V3 = [(t[0] + sable[0]) / 2, (t[1] + sable[1]) / 2, (t[2] + sable[2]) / 2];
+  m.quad([x0 - 0.6, 0.075, -(y0 - 0.6)], [x1 + 0.6, 0.075, -(y0 - 0.6)], [x1 + 0.6, 0.075, -(y1 + 0.6)], [x0 - 0.6, 0.075, -(y1 + 0.6)], SOL_UV, mi);
+  for (let i = 0; i < n; i++) { const ya = y0 + (y1 - y0) * i / n, yb = y0 + (y1 - y0) * (i + 1) / n, f = i % 2 ? 1.14 : 0.9;
+    m.quad([x0, h, -ya], [x1, h, -ya], [x1, h, -yb], [x0, h, -yb], SOL_UV, [t[0] * f, t[1] * f, t[2] * f]); }
+  const teinte = (k: number): V3 => { if (k % 11 > 7) return VERT_MASSIF; const c = FLEURS[k % 5], a = 0.2 + 0.1 * (k % 3); return [VERT_MASSIF[0] + (c[0] - VERT_MASSIF[0]) * a, VERT_MASSIF[1] + (c[1] - VERT_MASSIF[1]) * a, VERT_MASSIF[2] + (c[2] - VERT_MASSIF[2]) * a]; };
+  const dos = (ax: number, ay: number, bx: number, by: number, graine: number): void => {
+    const L = Math.hypot(bx - ax, by - ay), nb = Math.max(1, Math.round(L / pas)), dx = (bx - ax) / L, dy = (by - ay) / L, w = 0.45, z = 0.3;
+    for (let i = 0; i < nb; i++) { const px = ax + dx * L * i / nb, py = ay + dy * L * i / nb, qx = ax + dx * L * (i + 1) / nb, qy = ay + dy * L * (i + 1) / nb;
+      m.quad([px + dy * w, h, -(py - dx * w)], [qx + dy * w, h, -(qy - dx * w)], [qx, z, -qy], [px, z, -py], SOL_UV, teinte(i * 7 + graine * 13));
+      m.quad([qx - dy * w, h, -(qy + dx * w)], [px - dy * w, h, -(py + dx * w)], [px, z, -py], [qx, z, -qy], SOL_UV, teinte(i * 5 + graine * 7 + 3)); } };
+  const e = 1.3;
+  dos(xf, y0 + e, x1 - e, y0 + e, 0); dos(xf, y1 - e, x1 - e, y1 - e, 1); dos(x1 - e, y0 + e, x1 - e, y1 - e, 3);
+  if (xf <= x0 + e) dos(x0 + e, y0 + e, x0 + e, y1 - e, 4);
+}
 function disque(m: Maille, x: number, y: number, rad: number, t: V3, h: number, n = 8, rot = 0): void {
   m.objet(x, y, true);
   for (let k = 0; k < n; k++) { const a0 = rot + k / n * Math.PI * 2, a1 = rot + (k + 1) / n * Math.PI * 2; m.tri([x, h, -y], [x + Math.cos(a0) * rad, h, -(y + Math.sin(a0) * rad)], [x + Math.cos(a1) * rad, h, -(y + Math.sin(a1) * rad)], t); }
@@ -678,7 +700,7 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   sol(J, 112, -150, JARDIN_ZONE, 160, GRAVIER); sol(V, JARDIN_ZONE, -150, 800, 160, lin(0xf2e4bc));   // T271 : au-delà de la zone, le sable du paquet
   disque(J, 245.2, 0, 34.1, EAU, 0.1, 8, Math.PI / 8); disque(V, 665.6, 0, 19.7, EAU, 0.1, 12);
   for (const s of [-1, 1]) {
-    for (const [x0, x1] of [[JARDIN_ZONE, 656], [675, 786]]) for (const [y0, y1] of [[12, 61], [68, 115]]) { const [a, b] = cote(s, y0, y1); sol(V, x0, a, x1, b, PELOUSE, 0.09); }
+    for (const [x0, x1] of [[JARDIN_ZONE, 656], [675, 786]]) for (const [y0, y1] of [[12, 61], [68, 115]]) { const [a, b] = cote(s, y0, y1); pelouse(V, x0, a, x1, b, PELOUSE, lin(0xf2e4bc), x0 > JARDIN_ZONE ? 5 : 2, x0 > JARDIN_ZONE ? x0 + 1.3 : x0 + 13); }
     for (const [x0, x1] of [[268, 357], [363, 397], [420, 493], [503, 575]]) for (const [y0, y1] of [[16, 60], [68, 112]]) { const [a, b] = cote(s, y0, y1); arbresJ(x0, a, x1, b, 13); }
     { const [a, b] = cote(s, 139, 154); arbresT(168, a, 262, b, 12); }                  // terrasses de l'ouest, plantées
     { const [a, b] = cote(s, 20, 138); arbresT(114, a, 133, b, 12); }                   // leurs trois rangs le long de la place : la ligne verte au-dessus du mur, que la zone montre aussi

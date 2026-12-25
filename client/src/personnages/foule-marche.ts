@@ -23,8 +23,9 @@ export interface MarcheFoule {
   /** Depuis combien de temps (s) il a commencé à marcher ou à s'arrêter. */
   depuis(i: number): number;
 }
-/** kf : par personne, longueur commune de la simulation sur celle de son corps (B196). */
-export function marcheFoule(n: number, kf: Float32Array): MarcheFoule {
+/** kf : par personne, longueur commune de la simulation sur celle de son corps (B196) ; dec : son décalage de foulée (T304), sans lui
+ *  une équipe repartait d'un demi-tour du même pied au même instant. */
+export function marcheFoule(n: number, kf: Float32Array, dec: Float32Array): MarcheFoule {
   const etat = new Uint8Array(n), cycle = new Float32Array(n), ph0 = new Float32Array(n), u = new Float32Array(n), att = new Float32Array(n), age = new Float32Array(n).fill(99), vu = new Uint8Array(n), vit = new Float32Array(n), recule = new Uint8Array(n), pied = new Uint8Array(n);
   return {
     etat, cycle,
@@ -33,14 +34,14 @@ export function marcheFoule(n: number, kf: Float32Array): MarcheFoule {
       // image refaite au même instant : rien n'avance
       if (vu[i] && dt === 0) return;
       // première image, ou saut de l'horloge : l'état de la simulation, sans passage
-      if (!vu[i] || !vif) { const but = marche ? MARCHE : DEBOUT; vu[i] = 1; if (e !== but) { etat[i] = but; age[i] = 99; if (marche) cycle[i] = ph; } ph0[i] = ph; return; }
+      if (!vu[i] || !vif) { const but = marche ? MARCHE : DEBOUT; vu[i] = 1; if (e !== but) { etat[i] = but; age[i] = 99; if (marche) cycle[i] = frac(ph + dec[i]); } ph0[i] = ph; return; }
       const d = ph - ph0[i]; ph0[i] = ph; age[i] += dt; att[i] = frac(att[i] + dt / T_ATTENTE);
       if (marche) {
         if (e === MARCHE) { const a = (d - Math.round(d)) * kf[i]; cycle[i] = frac(cycle[i] + a); vit[i] = a / dt; }
         else if (e === FINIT) { etat[i] = MARCHE; age[i] = 0; }
         else if (e === PART) { u[i] -= dt / T_PART; if (u[i] <= 0) etat[i] = MARCHE; }
         // de l'attente, ou à mi-pose : les pieds côte à côte puis le pas
-        else { if (e === DEBOUT) u[i] = 1; etat[i] = PART; age[i] = 0; cycle[i] = pied[i] ? 0.75 : 0.25; }
+        else { if (e === DEBOUT) { u[i] = 1; pied[i] = dec[i] < 0.5 ? 0 : 1; } etat[i] = PART; age[i] = 0; cycle[i] = pied[i] ? 0.75 : 0.25; }
         return;
       }
       if (e === MARCHE) { etat[i] = FINIT; age[i] = 0; recule[i] = frac(cycle[i] - 0.25) % 0.5 < RECUL ? 1 : 0; }

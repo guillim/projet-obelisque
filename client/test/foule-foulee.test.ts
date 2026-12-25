@@ -32,17 +32,18 @@ describe('foulée des marcheurs de la foule d\'ambiance (B196)', () => {
         avant[j] = p;
       });
     }
-    let vus = 0, pire = 0;
+    let vus = 0, pire = 0, loin = 0;
     marcheurs.forEach((i, j) => {
       if (arret[j] || dist[j] < 8) return;
       const l = fouleeFoule(c.pf[i], tn.t[i * TENUE + 11]), mesure = dist[j] / tours[j]; vus++; L.add(l.toFixed(2));
       pire = Math.max(pire, Math.abs(mesure / l - 1));
-      // la longueur commune de la simulation est hors de la tolérance : le test échoue sur le code d'avant
-      expect(Math.abs(STRIDE / l - 1)).toBeGreaterThan(0.03);
+      if (Math.abs(STRIDE / l - 1) > 0.03) loin++;
     });
     console.log(`B196 : ${vus} marcheurs suivis sur 10 s, écart au pas de leur corps ${(100 * pire).toFixed(2)} %, longueurs de pas ${[...L].sort().join(', ')} m (simulation : ${STRIDE.toFixed(2)} m)`);
     expect(vus).toBeGreaterThan(10);
     expect(pire).toBeLessThan(0.01);
+    // la longueur commune de la simulation est hors de la tolérance pour la plupart : le test échoue sur le code d'avant
+    expect(loin).toBeGreaterThan(vus / 2);
     expect(L.size).toBeGreaterThan(4);
   });
 

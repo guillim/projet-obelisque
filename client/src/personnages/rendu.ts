@@ -16,7 +16,7 @@ import { FOULE, geometriesFoule, type Tenue } from './foule';
 import { POSE_PAS } from './foule-marche';
 import { ASSIS_F, poserAssis } from './foule-assis';
 import { TEL_BOUCLES, TEL_F, TEL_SELFIE, TEL_LEVE, PASSAGE } from './foule-telephone';
-import { ATT_BOUCLES, ATT_F, gabaritAttitude, poserAttitude, ecarterJambes } from './attitudes';
+import { ATT_BOUCLES, ATT_F, gabaritAttitude, poserAttitude, poserParole, ecarterJambes } from './attitudes';
 import { brasTel, coupOeil, poserTel } from './telephone';
 import { brasSelfie, brasTenu, poserSelfie, poserTenu } from './selfie';
 import { silhouettes, type Silhouettes } from './silhouettes';
@@ -188,12 +188,13 @@ const FALL_LIFT = 0.4;
 const CROWD_LOOPS = [CLIPS.foule_balance, CLIPS.foule_tape, CLIPS.foule_bras, CLIPS.idle, CLIPS.idle_parle, CLIPS.marche,
   CLIPS.pose_appui, miroir(CLIPS.pose_appui), CLIPS.pose_hanche, miroir(CLIPS.pose_poche), CLIPS.pose_dos, CLIPS.pose_hanches];
 // images précalculées par boucle (une ligne de la texture des os chacune) : 24, et 12 pour un maintien, qui ne fait que respirer
+// T340 : une seule pour la discussion nue (boucle 4) : depuis T310 qui parle joue la ligne ATT_PARLE, qui reprend ses 23 lignes.
 // T220 : 72 pour la marche (à 24, une image de marche tenait deux à trois images d'écran, puis tout le corps sautait : ça se voyait
 // d'un coup quand un corps de foule remplaçait un personnage complet).
 // Rangs 12 et 13 (POSE_PAS, T220, B329) : un marcheur qui s'arrête pieds côte à côte (phases 0,25 et 0,75 de la marche) se pose
 // jusqu'à la première image de l'attente ; jouées à l'envers quand il part. foule-marche.ts choisit la boucle.
 const CROWD_POSE: [number, number][] = [[POSE_PAS, 0.25], [POSE_PAS + 1, 0.75]], N_POSE = 10;
-const CROWD_F = [...CROWD_LOOPS.map((_, l) => l === 5 ? 72 : l < 6 ? 24 : 12), N_POSE, N_POSE, ...TEL_F, ...ATT_F, ASSIS_F];   // puis les téléphones (T241, rangs TEL_BOUCLES et suivants), les attitudes et l'assise (T280)
+const CROWD_F = [...CROWD_LOOPS.map((_, l) => l === 5 ? 72 : l === 4 ? 1 : l < 6 ? 24 : 12), N_POSE, N_POSE, ...TEL_F, ...ATT_F, ASSIS_F];   // puis les téléphones (T241, rangs TEL_BOUCLES et suivants), les attitudes et l'assise (T280)
 const ASSIS = CROWD_F.length - 1;
 
 function bytes(): ArrayBuffer { return unpackBlob(BIN, META.blob.segs, META.blob.size); }
@@ -752,7 +753,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         // T310 : la dernière ligne est la discussion (boucle 4) pieds écartés, pour ceux qui parlent
         const zP = gabaritAttitude(R, Math.abs(zCh(B.foot_r, 4) - zCh(B.foot_l, 4)) / 2), parle = ATT_F.length - 1;
         ATT_F.forEach((F, l) => { const k = l - 2, a = k >> 2, c = l < 2 ? l : (k >> 1) & 1, monte = l >= 2 && l < parle && (k & 1) === 1, cl = CROWD_LOOPS[l === parle ? 4 : 6 + c]; for (let f = 0; f < F; f++)
-          bake(R, C, cl, monte ? 0 : f / F * cl.n, data, (s * par + base[ATT_BOUCLES + l] + f) * ROW, cl, 0, 0, () => { if (l === parle) { ecarterJambes(Q, zP); return; } if (l >= 2) poserAttitude(Q, zA, a, c, monte ? (f + 0.5) / F : 1); ecarterJambes(Q, zA); }); });
+          bake(R, C, cl, monte ? 0 : f / F * cl.n, data, (s * par + base[ATT_BOUCLES + l] + f) * ROW, cl, 0, 0, () => { if (l === parle) { ecarterJambes(Q, zP); poserParole(Q, zP, (f + 0.5) / F, 1); return; } if (l >= 2) poserAttitude(Q, zA, a, c, monte ? (f + 0.5) / F : 1); ecarterJambes(Q, zA); }); });
         for (let f = 0; f < ASSIS_F; f++) bake(R, C, CLIPS.idle, f / ASSIS_F * CLIPS.idle.n, data, (s * par + base[ASSIS] + f) * ROW, CLIPS.idle, 0, 0, () => poserAssis(Q, B));
       });
       const bones = new THREE.DataTexture(data, NB * 3 + 1, rows, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;

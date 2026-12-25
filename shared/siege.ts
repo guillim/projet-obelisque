@@ -57,6 +57,8 @@ export function lignesDe(sim: ZoneSim, vie: { mobilier: (string | number)[][] },
     out.push({ x: c.poses[i] - det.cos(h) * 0.05, y: -c.poses[i + 2] - det.sin(h) * 0.05, h, z: 0.44, dossier: true, places: 1, ecart: 0 });
   }
   for (const m of vie.mobilier) {
+    // T320 (B634) : les lignes « fauteuil » du paquet (fauteuils bas du jardin) ne donnent pas de place : la pose assise est droite,
+    // à hauteur de chaise, et flottait au-dessus de leur assise renversée (vu en jeu) ; il leur faut une pose à elles (B653)
     if (m[0] !== 'banc') continue;
     const x = +m[1], y = +m[2], h = +m[3];
     const b = sim.solides.find(o => o.tag === 'zone-banc' && o.x === x && o.y === y) as (SolidShape & { assise?: Assise }) | undefined;
@@ -69,7 +71,8 @@ export function lignesDe(sim: ZoneSim, vie: { mobilier: (string | number)[][] },
     } else {
       const c = det.cos(h), s = det.sin(h);
       b.assise = { double: false, avant: [c, s] };
-      out.push({ x: x - c * 0.05, y: y - s * 0.05, h, z: ASSISE_Z, dossier: true, places: 3, ecart: 0.55 });
+      // T320 (B635) : un banc de pierre est noté « pierre » par le paquet, il n'a pas de dossier
+      out.push({ x: x - c * 0.05, y: y - s * 0.05, h, z: ASSISE_Z, dossier: m[4] !== 'pierre', places: 3, ecart: 0.55 });
     }
   }
   return out;
@@ -84,6 +87,13 @@ export function siegePris(s: Siege, xy: ArrayLike<number>, n: number = xy.length
 /** De combien le dessin monte pour s'asseoir plus haut qu'une chaise (margelle), à la part de recul k : la hauteur vient d'abord,
  *  le recul ensuite, pour passer au-dessus du rebord. */
 export const leveeAssise = (z: number, k: number): number => Math.max(0, z - ASSISE_Z) * k * (2 - k);
+/** Quitter un siège haut (margelle), à la part u du lever (0 assis, 1 debout) : les mains poussent et le corps glisse jusqu'à ce que les
+ *  pieds soient au sol, jambes encore pliées ; puis il se redresse. haute false : un siège ordinaire, rien de particulier. */
+export function descente(z: number, u: number): { haute: boolean; recul: number; levee: number; assise: number; mains: number } {
+  const lisse = (a: number) => { const v = Math.max(0, Math.min(1, a)); return v * v * (3 - 2 * v); };
+  const e1 = lisse(u / 0.55), e2 = lisse((u - 0.55) / 0.45);
+  return { haute: z > ASSISE_Z + 0.1, recul: 1 - 0.5 * e1 - 0.5 * e2, levee: (z - ASSISE_Z) * (1 - e1), assise: 1 - e2, mains: det.sin(det.atan2(0, -1) * Math.max(0, Math.min(1, u / 0.55))) };
+}
 /** Hauteur de pieds relayée par un joueur assis (m) : le serveur la transmet telle quelle, une page d'avant le voit debout devant
  *  son siège (1 cm plus haut), une page à jour l'assoit sur le siège qui est là. */
 export const FY_ASSIS = 0.01;
