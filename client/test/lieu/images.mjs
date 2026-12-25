@@ -1,0 +1,89 @@
+// T351 : `node test/lieu.mjs <nom> --images`. Ouvre le jeu une fois (rendu logiciel, `dist/`), pose le joueur à une douzaine de vues
+// choisies d'après ce qu'on atteint dans le lieu, à la caméra de jeu, et en fait UNE planche (qa/lieu/<nom>.jpg). Une sonde : pas dans
+// `--fast` ni dans `npm run check`. La dernière vue est la sortie vue de la place dans la nuit de fête (aucune zone n'y ouvre).
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { lancer } from '../navigateur.mjs';
+
+/** Les vues : [nom, x, y, cap]. Chaque pose est la case atteinte la plus proche du point voulu (profondeur, travers). */
+function vues(k) {
+  const { G, g, cat, monde } = k, n = [cat.nx, cat.ny], cap = Math.atan2(n[1], n[0]), cases = [];
+  for (let c = 0; c < G.n; c += 2) if (g[c] === 2) { const x = G.x(c), y = G.y(c); cases.push({ x, y, p: (x - cat.x) * n[0] + (y - cat.y) * n[1], t: (x - cat.x) * n[1] - (y - cat.y) * n[0] }); }
+  const fond = cases.reduce((m, q) => Math.max(m, q.p), 0);
+  const pres = (p, t) => cases.reduce((m, q) => (Math.hypot(q.p - p, q.t - t) < Math.hypot(m.p - p, m.t - t) ? q : m), cases[0]);
+  const vue = (nom, q, h) => [nom, q.x, q.y, h];
+  // le bord : la case la plus écartée de l'axe au tiers du lieu
+  const tiers = cases.filter(q => Math.abs(q.p - fond / 3) < 2), bord = tiers.reduce((m, q) => (q.t > m.t ? q : m), tiers[0] ?? cases[0]);
+  const vers = cap - Math.PI / 2;
+  // sous les arbres : la case atteinte qui a le plus de troncs à 8 m
+  const troncs = monde.statics.filter(s => /arbre/.test(s.tag ?? ''));
+  let arbres = pres(fond / 2, 0), mieux = 0;
+  for (let i = 0; i < cases.length; i += 211) { const q = cases[i]; if (q.p < 5) continue; const nb = troncs.reduce((t, s) => t + (Math.abs(s.x - q.x) < 8 && Math.abs(s.y - q.y) < 8), 0); if (nb > mieux) { mieux = nb; arbres = q; } }
+  return [
+    ['porte, de la place', cat.x - n[0] * 9, cat.y - n[1] * 9, cap],
+    vue('porte, retour vers la place', pres(14, 0), cap + Math.PI),
+    vue('axe, 15 %', pres(fond * 0.15, 0), cap), vue('axe, 50 %', pres(fond * 0.5, 0), cap),
+    vue('fond', pres(fond * 0.92, 0), cap), vue('regard vers la place', pres(fond * 0.8, 0), cap + Math.PI),
+    vue('face au bord', bord, vers), vue('le long du bord', bord, cap),
+    vue('sous les arbres', arbres, cap), vue('travers, 65 %', pres(fond * 0.65, 0), cap + Math.PI / 2),
+    vue('au loin, biais', pres(fond * 0.35, 0), cap - Math.PI / 4),
+  ];
+}
+
+export async function planche(racine, k) {
+  const { cat } = k, dist = path.join(racine, 'dist'), qa = path.resolve(racine, '../qa/lieu'), t0 = Date.now();
+  // toujours reconstruit : une planche d'un `dist/` d'avant ferait juger un autre lieu
+  execFileSync('npx', ['vite', 'build'], { cwd: racine, stdio: 'ignore' });
+  fs.mkdirSync(qa, { recursive: true });
+  const srv = http.createServer((q, r) => {
+    const u = new URL(q.url, 'http://x').pathname, f = u === '/' ? path.join(dist, 'index.html') : /^\/(tex|zones)\/[\w.-]+$/.test(u) ? path.join(dist, u) : null;
+    if (!f || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; }
+    r.writeHead(200, { 'Content-Type': f.endsWith('.html') ? 'text/html' : 'text/plain; charset=utf-8' }); fs.createReadStream(f).pipe(r);
+  });
+  await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
+  const b = await lancer({ logiciel: true }), erreurs = [], faites = [], fichiers = [], delai = 180000;
+  try {
+    const contexte = () => b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+    let p = await (await contexte()).newPage();
+    p.on('pageerror', e => erreurs.push(e.message));
+    // la boucle du jeu tourne (comme `zones.mjs`) : le chantier d'une zone avance d'image en image
+    await p.goto(`http://127.0.0.1:${srv.address().port}/?zones=1&proches=0&hd=0#boucle`, { waitUntil: 'commit', timeout: delai });
+    await p.waitForFunction(() => window.__game, null, { timeout: delai, polling: 500 });
+    await p.evaluate(() => window.__game.garde(false));
+    await p.evaluate(() => document.getElementById('go').click());
+    await p.waitForFunction(() => window.__game.started(), null, { timeout: delai, polling: 200 });
+    await p.evaluate(() => window.__game.npcCalm(true));
+    const avancer = nb => p.evaluate(nb => new Promise(fin => { let i = 0; const tour = () => (++i < nb ? requestAnimationFrame(tour) : fin()); requestAnimationFrame(tour); }), nb);
+    const poser = async (x, y, h, nb = 6) => { await p.evaluate(([x, y, h]) => window.__game.setWalker({ x, y, h, vx: 0, vy: 0 }, h), [x, y, h]); await avancer(nb); };
+    const prendre = async nom => {
+      const i = await p.evaluate(() => { window.__game.render(); const r = window.__game.renderer.info.render; return { appels: r.calls, triangles: r.triangles }; });
+      const f = path.join(qa, `${cat.nom}-${String(faites.length + 1).padStart(2, '0')} ${nom.replace(/[^\p{L}\p{N}]+/gu, '-')} ${i.appels}dc ${Math.round(i.triangles / 1000)}k.jpg`);
+      await p.screenshot({ path: f, type: 'jpeg', quality: 80, timeout: delai }); fichiers.push(f); faites.push({ nom, ...i });
+    };
+    // approcher la porte, puis attendre que la zone soit ouverte
+    await poser(cat.x - cat.nx * 20, cat.y - cat.ny * 20, Math.atan2(cat.ny, cat.nx));
+    const ouverte = () => p.evaluate(nom => ['ouverte', 'dedans'].includes(window.__game.zones().zones.find(z => z.nom === nom).etat), cat.nom);
+    for (const fin = Date.now() + 90_000; Date.now() < fin && !await ouverte();) await avancer(4);
+    if (!await ouverte()) throw new Error(`la zone ${cat.nom} ne s'est pas ouverte : ${JSON.stringify(await p.evaluate(() => window.__game.zones()))}`);
+    await avancer(20);
+    const L = vues(k);
+    for (const [nom, x, y, h] of L) { await poser(x, y, h); await prendre(nom); }
+    // la nuit de fête, sur une page neuve au temps tenu à la main (comme `nuit.mjs`), devant la sortie
+    await p.close();
+    p = await (await contexte()).newPage(); p.on('pageerror', e => erreurs.push(e.message));
+    await p.goto(`http://127.0.0.1:${srv.address().port}/?proches=0&hd=0#test`, { waitUntil: 'commit', timeout: delai });
+    await p.waitForFunction(() => window.__game, null, { timeout: delai, polling: 500 });
+    const tenu = nb => p.evaluate(nb => { const g = window.__game; for (let i = 0; i < nb; i++) { g.clock(window.__t = (window.__t ?? 1e6) + 1000 / 60); g.step(1); } g.render(); }, nb);
+    await p.evaluate(() => { const g = window.__game; g.garde(false); g.npcCalm(true); g.prechauffer(); });
+    await p.waitForFunction(() => window.__game.preparerNuit(50), null, { timeout: delai, polling: 50 });
+    await p.evaluate(([x, y, h]) => { const g = window.__game; g.basculerNuit(true); g.setWalker({ x, y, h, vx: 0, vy: 0 }, h); }, [cat.x - cat.nx * 12, cat.y - cat.ny * 12, Math.atan2(cat.ny, cat.nx)]);
+    await tenu(30); await prendre('nuit de fête, la sortie');
+  } finally { await b.close(); srv.close(); }
+  execFileSync('node', ['test/sheet.mjs', ...fichiers.map(f => path.relative(racine, f)), '--cols', '3', '--width', '1800'], { cwd: racine, encoding: 'utf8' });
+  const feuilles = path.resolve(racine, '../qa/.sheets'), derniere = fs.readdirSync(feuilles).map(f => path.join(feuilles, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
+  const fichier = path.join(qa, `${cat.nom}.jpg`); fs.renameSync(derniere, fichier);
+  for (const f of fichiers) fs.rmSync(f);
+  return { fichier, vues: faites, erreurs, secondes: Math.round((Date.now() - t0) / 1000) };
+}
