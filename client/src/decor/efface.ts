@@ -25,8 +25,8 @@ export const EFFACE = { bord: 0.08, rampe: 0.2, rampeLoin: 0.25, pres: 0.05, fin
 const SUJET = { value: new THREE.Vector4(0, 0, 0, 0) }, CORPS = { value: new THREE.Vector2(0.3, 0.3) };
 
 /** À chaque image, après la pose de la caméra : où est le joueur (à pied ou sa voiture), dans le repère du rendu. */
-export function viserSujet(x: number, pieds: number, z: number, demiLargeur: number, demiLongueur: number): void {
-  SUJET.value.set(x, pieds, z, 1); CORPS.value.set(demiLargeur, demiLongueur);
+export function viserSujet(x: number, pieds: number, z: number, demiLargeur: number, demiLongueur: number, on = true): void {
+  SUJET.value.set(x, pieds, z, on ? 1 : 0); CORPS.value.set(demiLargeur, demiLongueur);
 }
 
 const VISE = { sujet: SUJET.value, corps: CORPS.value };

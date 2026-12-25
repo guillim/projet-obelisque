@@ -10,12 +10,12 @@ const ANCIENNE = 'aaaaaaa', NEUVE = 'bbbbbbb', ICI = 'https://exemple.test/jeu/?
 const texte = (t, ok = true) => () => Promise.resolve({ ok, text: () => Promise.resolve(t) });
 const attendre = () => new Promise(r => setTimeout(r, 0));
 
-async function ouvrir({ id = ANCIENNE, url = ICI, reponse = texte(NEUVE + '\n'), accueil = { style: { display: '' }, dataset: { step: 'accueil' } } } = {}) {
+async function ouvrir({ id = ANCIENNE, url = ICI, protocole = 'https:', reponse = texte(NEUVE + '\n'), accueil = { style: { display: '' }, dataset: { step: 'accueil' } } } = {}) {
   const e = { demandes: [], partis: [], accueil, reponse,
     ecoute: {}, document: { hidden: false, getElementById: n => n === 'start' ? e.accueil : null } };
   const fetch = (adresse, o) => { e.demandes.push({ adresse, cache: o.cache }); return e.reponse(); };
   new Function('document', 'location', 'fetch', 'addEventListener', source.replace("('__BUILD__')", `(${JSON.stringify(id)})`))(
-    e.document, { href: url, replace: u => e.partis.push(u) }, fetch, (n, f) => { e.ecoute[n] = f; });
+    e.document, { href: url, protocol: protocole, replace: u => e.partis.push(u) }, fetch, (n, f) => { e.ecoute[n] = f; });
   await attendre();
   return e;
 }
@@ -46,6 +46,9 @@ describe('T317 : page restée en cache', () => {
   });
   it('page sans version (git absent, serveur de développement) : aucune demande', async () => {
     for (const id of ['?', '__BUILD__']) expect((await ouvrir({ id })).demandes).toEqual([]);
+  });
+  it('page ouverte depuis un fichier : aucune demande', async () => {
+    expect((await ouvrir({ protocole: 'file:' })).demandes).toEqual([]);
   });
   it('avant que l\'accueil soit lu, la page se recharge', async () => {
     expect((await ouvrir({ accueil: null })).partis.length).toBe(1);
