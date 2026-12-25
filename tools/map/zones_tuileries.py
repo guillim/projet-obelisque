@@ -22,7 +22,7 @@ Y_SUD, Y_NORD = -130.0, 157.5        # pied du mur de la terrasse du Bord de l'E
 ARBRE, EAU, BOIS_PLACE, AJOURE = 'arbre', 'eau-bassin', 'bois-arbre', 'ajoure'      # modèles et matériaux de la place (client/src/zones/)
 # grain de sel : un champ que la page ne lit pas. Le texte en base64 d'un paquet peut contenir par hasard, entre deux « + » ou « / »,
 # un nom que docs.mjs interdit dans le dépôt (vu en T261) : changer ce nombre change tous les octets sans rien changer à l'image.
-SEL = 2
+SEL = 5
 NAPPE, FONTE_EFFACEE = 'nappe-eau', 'vcFlat-efface'                  # nappes des fontaines (texture qui défile), mobilier qui s'efface devant la caméra (T251)
 # aire de jeu : boîtes [x0, y0, x1, y1] ; une boîte étroite avance de 3 m dans sa voisine plus large
 # T283 : où le lointain de la place garde ses images d'arbres quand le jardin ouvre (`MASSIFS_TERRASSES`, client/src/lointain.ts) :
@@ -518,6 +518,11 @@ def construire(d):
         u = abs(math.sin(p[0] * 91.7 + p[2] * 37.3 - p[1] * 53.1) * 4375.85) % 1
         h = 0.62 + 0.38 * p[2] / 1.2 if p[2] < 1.2 else max(0.5, 1 - (p[2] - 1.2) * 0.085); c = h * (0.84 + 0.32 * u)
         return [0.2 * c, 0.158 * c * (1.1 if p[2] < 0.8 else 1.0), 0.112 * c]
+    def relever(x, y, z):
+        """T283 : normale penchée vers le sol (repère du rendu). Sous le plafond de feuilles un tronc reçoit peu de soleil et beaucoup du
+        sable clair : la lumière d'ambiance de la place lui donne alors sa teinte de sol, chaude, au lieu d'une face au soleil et d'une
+        silhouette noire à contre-jour. (Penchée vers le ciel, essayé : le bleu du ciel en faisait des troncs bleu marine.)"""
+        x, y, z = x * 0.87, y * 0.87 - 0.5, z * 0.87; n = math.sqrt(x * x + y * y + z * z); return [x / n, y / n, z / n]
     def tube(m, a, b, r0, r1, n, plat=False):
         """Membre à normales lisses de a à b (repère de la simulation) ; `plat` : anneaux horizontaux, qui se raccordent d'un tronçon à l'autre."""
         ax = [b[i] - a[i] for i in range(3)]; L = math.sqrt(sum(q * q for q in ax)); ax = [q / L for q in ax]
@@ -528,7 +533,7 @@ def construire(d):
         for c, r in ((a, r0), (b, r1)):
             for i in range(n):
                 t = 2 * math.pi * i / n; e = [math.cos(t) * u[q] + math.sin(t) * v[q] for q in range(3)]; p = [c[q] + r * e[q] for q in range(3)]
-                m.a['position'] += [p[0], p[2], -p[1]]; m.a['normal'] += [e[0], e[2], -e[1]]; m.a['color'] += ecorce(p)
+                m.a['position'] += [p[0], p[2], -p[1]]; m.a['normal'] += relever(e[0], e[2], -e[1]); m.a['color'] += ecorce(p)
         for i in range(n):
             j = (i + 1) % n; m.idx += [k + i, k + j, k + n + j, k + i, k + n + j, k + n + i]
     # T283 : fût penché et charpente dissymétrique (une maîtresse branche qui prolonge le fût, une seconde opposée, une basse qui part
@@ -546,7 +551,7 @@ def construire(d):
             for i in range(n):
                 t = 2 * math.pi * i / n; e = ray * (creux[i] + ev * math.sin(i * 2.4 + 1) * (i % 2)); p = (cx + e * math.cos(t), cy + e * math.sin(t), z)
                 c = [q * (1.32 if i % 2 else 0.6) * (0.85 + 0.3 * rr.rand()) for q in ecorce(p)]
-                m.a['position'] += [p[0], p[2], -p[1]]; m.a['normal'] += [math.cos(t), 0.0, -math.sin(t)]; m.a['color'] += c
+                m.a['position'] += [p[0], p[2], -p[1]]; m.a['normal'] += relever(math.cos(t), 0.0, -math.sin(t)); m.a['color'] += c
         for q in range(5):
             for i in range(n):
                 j = (i + 1) % n; a, b = k0 + q * n, k0 + (q + 1) * n; m.idx += [a + i, a + j, b + j, a + i, b + j, b + i]
@@ -693,13 +698,13 @@ def construire(d):
             fam = 'feuillants' if y > 113 else 'bosquet'
             masses[fam].append((x, y)); poses['tronc'] += [x, z, -y, h * 6.283, 0.76 if fam == 'feuillants' else 1.0]; n_arbres[1] += 1
     for fam, (bas, haut, z, demi) in FAMILLES.items(): G.bosquet(masses[fam], bas, haut, z, demi, plafond=fam != 'quai')
-    for est, v in sorted(groupes.items()): inst.append(dict(nom='arbres-pres' + ('-est' if est else ''), modele=ARBRE, poses=v))
+    inst.append(dict(nom='arbres-pres', modele=ARBRE, poses=[q for _, v in sorted(groupes.items()) for q in v]))     # T283 : un lot, un appel de moins
     if terrasses: inst.append(dict(nom='arbres-terrasses', modele='arbre-loin', poses=terrasses))
     for m in modeles:
         v = poses[m['nom']]; lots = [('', [v[i:i + 5] for i in range(0, len(v), 5)])]
-        if m['nom'] == 'tronc': lots = [('', [p for p in lots[0][1] if p[0] < X_COUPE]), ('-est', [p for p in lots[0][1] if p[0] >= X_COUPE])]
+        # T283 : un seul lot de troncs (deux moitiés avant : jusqu'à six appels). Leur portée ne laisse dessiner que ceux d'alentour.
         for c, l in lots:
-            if l: inst.append(dict(nom='i-' + m['nom'] + c, modele=m['nom'], mat=m['mat'], poses=[q for p in l for q in p], niveaux=NIVEAUX.get(m['nom']), tons=[0.8, 1.9] if m['nom'] == 'tronc' else None))
+            if l: inst.append(dict(nom='i-' + m['nom'] + c, modele=m['nom'], mat=m['mat'], poses=[q for p in l for q in p], niveaux=NIVEAUX.get(m['nom']), tons=[0.85, 1.6] if m['nom'] == 'tronc' else None))
 
     # ------------------------------------------------------------------ feuille de sol : gravier clair, pelouses, massifs, ombres cuites
     Fe = FeuilleJardin(GRAVIER); Fe.masque[:] = (0, 0, 128, 0)                   # grain du shader : gravier (le reste du masque) adouci par moitié du grain fin de l'enrobé (un stabilisé, pas des galets)
@@ -793,7 +798,7 @@ def construire(d):
     Fe.ombre = np.maximum(Fe.ombre, np.asarray(im.resize((Fe.W, Fe.H), Image.BOX), float) / 255)
     # T283 : ombre chaude. Le shader de la place assombrit le sol vers un gris bleuté ; sur le sable blond les photos montrent une ombre
     # ocre. La teinte du sol est réchauffée à proportion de l'ombre qui le couvre (rouge tenu, bleu retiré).
-    Fe.rgb *= 1 + flou(Fe.ombre, 7)[..., None] * np.array([0.16, 0.03, -0.2])      # étalée sur 2 m : tache par tache, elle pesait 200 Ko de plus
+    Fe.rgb *= 1 + flou(Fe.ombre, 7)[..., None] * np.array([0.09, 0.02, -0.12])      # étalée sur 2 m : tache par tache, elle pesait 200 Ko de plus
     Fe.ombre = np.round(Fe.ombre * 24) / 24                                      # paliers : le paquet se comprime mieux, l'œil n'y voit rien
     plein, demi, masq = Fe.plans()
     if os.environ.get('APERCU'):                                                 # plan vu de dessus, pour relire le relevé (jamais versionné)
