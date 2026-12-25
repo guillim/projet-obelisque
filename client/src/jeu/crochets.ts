@@ -22,6 +22,7 @@ import { PEDX } from '@shared/but';
 import { SPEC_N } from '@shared/concert';
 import { AMB_N } from '@shared/ambiance';
 import { PARKED, STATICS } from '@shared/world';
+import { garees } from './garees';
 import { heldKeys } from '../input';
 import { foot } from '../tuning';
 import { connect, net, sendRaw } from '../net';
@@ -141,7 +142,7 @@ if (TEST || BOUCLE) {
     ambShown: (n?: number) => { if (n !== undefined) setAmbShown(n); return ambShown; },
     AMB0: SPEC_N,
     AMB_N,
-    PARKED,
+    PARKED, garees,
     vie,
     specPos,
     PED_AMB,

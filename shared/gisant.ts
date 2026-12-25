@@ -3,7 +3,7 @@
 // traitées à part (contacts.ts), le joueur et le promeneur à pied restent des cercles (walker.ts, pushFromProps).
 import * as det from './maths';
 import { collideStatics, fixesPres, WALKER_R } from './walker';
-import { boxU, boxV, halfX, halfY, leveesLisses, mobilierPres, propNearest, pushFromProps, staticGap, STATICS, turnX, turnY, type Prop, type StaticShape } from './world';
+import { boxU, boxV, halfX, halfY, leveesLisses, mobilierPres, propNearest, pushFromProps, staticGap, revSolides, STATICS, turnX, turnY, type Prop, type StaticShape } from './world';
 import type { Ped } from './peds';
 import { bornerCorps, dansAire } from './zones';
 
@@ -122,10 +122,10 @@ export function auRepos(p: Ped): boolean {
   if (p.tilt !== Math.PI / 2 || p.z !== 0) return false;
   const r = poses.get(p), s = p.st;
   return r !== undefined && r.repos && s.vx === 0 && s.vy === 0 && p.vz === 0 && s.x === r.x && s.y === r.y && s.h === r.h && p.spin === r.h
-    && r.n === STATICS.length && (!r.lisse || r.levees === leveesLisses());
+    && r.n === revSolides() && (!r.lisse || r.levees === leveesLisses());
 }
 function pose(p: Ped, r: Pose): void {
-  const s = p.st; r.x = s.x; r.y = s.y; r.h = s.h; r.repos = true; r.n = STATICS.length; r.levees = leveesLisses(); r.lisse = false;
+  const s = p.st; r.x = s.x; r.y = s.y; r.h = s.h; r.repos = true; r.n = revSolides(); r.levees = leveesLisses(); r.lisse = false;
   for (let i = 0; i < fixes.length; i++) { const o = STATICS[fixes[i]]; if (o && o.tag === 'ouv-lisse' && staticGap(o, s.x, s.y) < 3) r.lisse = true; }
 }
 
