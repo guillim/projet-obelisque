@@ -22,6 +22,9 @@ export const assis: FabriqueCouche = k => {
         Q[J[s][2]].slerp(plat, w); Q[J[s][3]].slerp(plat, w);
         vers(A[s][0], R.a[s][0], 0.22, -0.97, 0.12 * sg, w); vers(A[s][1], R.a[s][1], 0.93, -0.36, -0.1 * sg, w);
         vers(A[s][2], R.a[s][1], 0.93, -0.36, -0.1 * sg, w);
+        // T341 : les bras descendent le long du corps et poussent sur l'assise qu'on quitte
+        const m = w * (c.q.appui ?? 0);
+        if (m > 0) { vers(A[s][0], R.a[s][0], -0.4, -0.9, 0.2 * sg, m); vers(A[s][1], R.a[s][1], 0.02, -1, 0, m); vers(A[s][2], R.a[s][1], 0.3, -0.95, 0, m); }
       }
     } },
   ] };

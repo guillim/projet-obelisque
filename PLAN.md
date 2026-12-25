@@ -161,8 +161,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B555 | T263: a parked car hides the player behind it (28 % at (−92.9, −49.1, π)); should parked cars follow `decor/devant.ts`? (dark stage and mosaic: done, T290) | later |
 | B600 | T281: AI lanes stop at y = 302. |
 | B642 | Owner to decide (T311): pedestrians never start a fight by themselves (17 Dec), so none involves spectators unprovoked; add rare spontaneous scuffles? |
-| B643 | Left of T311: walking groups, pedestrians farther than 70 m and the ambient crowd never join the concert audience; an interrupted joiner walks straight home through the edge of the audience |
-| B646 | T312: getting off a fountain rim, the person drifts down still half seated; wanted: a push of the hands, feet on the ground, then up (player too). See also a pair on the rim that hugs while seated (T311 spontaneous hug?) |
+| B643 | T311: groups, pedestrians beyond 70 m and the ambient crowd never join the concert audience; an interrupted joiner walks home straight through its edge |
+| B646 | T341: a rim sitter who cannot get down straight ahead still drifts down; a rim pair seemed to hug while seated (seen once, not reproduced) |
+| B680 | T341: rim sitters stay up once touched; sitting again needs a calm delay, a walk back to a free seat and a sit-down on a full person, as T301 does for the player |
 | B630 | T300: the server should keep which parked place a spare slot holds (snapshot `src`, its own return rule), so late joiners never see a duplicate and abandoned square cars go home online; needs a republished server |
 | B631 | T300: only 4 spare slots for taken AI and parked cars; raising it changes `CAR_SLOTS`, so server and page together |
 | B633 | T301: pedestrians only sit at load (T280); let strollers walk to a free seat of `shared/siege.ts`, sit and get up (same rule as the player) |

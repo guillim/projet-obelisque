@@ -33,6 +33,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   batte?: boolean; batteT?: number; batteV?: number;
   /** T280 (assis.ts) : part de la pose assise (1 assis, 0 debout). */
   assise?: number;
+  /** T341 (assis.ts) : les mains poussent sur le siège qu'on quitte (0 à 1). */
+  appui?: number;
   /** Monde de Noël (glisse.ts) : 1 patins, 2 skis de fond, 3 assis au guidon ; gPhase : avancement du cycle (0 à 1), gPousse : force de la poussée
    *  (0 : en élan), vrille : vitesse de pirouette (rad/s). */
   glisse?: number; gPhase?: number; gPousse?: number; vrille?: number; assisRoulis?: number;
