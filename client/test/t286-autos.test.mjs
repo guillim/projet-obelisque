@@ -24,7 +24,7 @@ describe('voitures de la place vues du jardin (B604)', () => {
     const rendu = readFileSync(new URL('../src/jeu/rendu.ts', import.meta.url), 'utf8');
     expect(rendu).toContain('fleet.fond(i, partAuto(x, y))');
     expect(rendu).toContain('fleet.fond(k, partAuto(parked[i].x, parked[i].y))');
-    expect(rendu).toContain('fonduBout(ai[i].lane, ai[i].s) * partAuto(ai[i].st.x, ai[i].st.y)');
+    expect(rendu).toContain('fonduBout(ai[i].lane, ai[i].s, ai[i].wait < COIN_MAX_S ? ai[i].v : Infinity) * partAuto(ai[i].st.x, ai[i].st.y)');
     expect(readFileSync(new URL('../src/jeu/zones.ts', import.meta.url), 'utf8')).toContain('VUE.autos = VUE.recul > 0 ? reculDe(s.x, 0) : 0');
   });
 });

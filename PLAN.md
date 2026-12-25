@@ -235,6 +235,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B771 | Walkers cross a scuffling pair | later |
 | B770 | No strike or hug on a kick scooter rider (`meBody.lock`, T413) | later |
 | B772 | T194: hide the rue Royale lane end from the crossing and the last 45 m of the street too (deeper cross street: move the separators, extend the area) | todo |
+| B773 | File 1 stays away while a car is left in the corner exit: another way back | todo |
 | B780 | T410: passers-by walk through the crêpe queue | later |
 | B702 | Scenery look of 25 Dec, the rest: blind gables; leaf bits in the sky, rue Royale planes | later |
 | B750 | (T395) Christmas: the ice takes no lamp reflection (the strip of `sol-nuit.ts` is painted at the festival night only) | later |

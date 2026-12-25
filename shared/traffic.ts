@@ -177,7 +177,7 @@ export function stepTraffic(cars: AiCar[], obstacles: readonly Obstacle[], dt: n
     }
     if (byPerson) c.hold = HOLD_S; else if (c.hold > 0) { c.hold -= dt; pgap = 0; }
     // … ou la sortie du coin prise (T420) : on attend entière, avant de rapetisser ; `reste` : chemin jusqu'à ce point
-    let reste = Infinity, pris = false;
+    let reste = Infinity, pris = false, sort = Infinity;
     const J = niveau >= 3 ? coin(lane) : [];
     for (let k = 0; k < J.length; k++) {
       // chemin jusqu'au saut ; négatif : sauté depuis peu
@@ -188,12 +188,17 @@ export function stepTraffic(cars: AiCar[], obstacles: readonly Obstacle[], dt: n
       for (let j = 0; j < cars.length && !auto1; j++) if (j !== i && cars[j].gone === 0 && cars[j].lane === c.lane && ((cars[j].s - J[k]) % L + L) % L < SORTIE_AUTO) auto1 = true;
       const gens = !sortieLibre(lane, J[k], obstacles, people);
       // trop longtemps : elle s'engage quand même, rapetisse, et quitte la circulation au lieu de sauter sur lui
-      if (gens && c.wait >= COIN_MAX_S) { if (q < 1.5 * L / lane.n && auto) pris = true; else if (q < 1.5 * L / lane.n) reste = 0; continue; }
+      // (T424) de même si elle était déjà dans la rampe quand la sortie s'est prise ; `sort` : chemin jusqu'au saut qu'elle ne fera pas
+      if (gens && arret <= -0.3) c.wait = COIN_MAX_S;
+      if (gens && c.wait >= COIN_MAX_S) { sort = q; if (q < 1.5 * L / lane.n && auto) pris = true; else if (q < 1.5 * L / lane.n) reste = 0; continue; }
       if ((gens || auto1) && arret > -0.3) { reste = Math.max(0, arret); if (gens && c.v < 0.5) c.wait += dt; }
       else if (!gens) c.wait = 0;
     }
     // `wait` gardé pendant son absence : elle seule peut revenir par un autre morceau
     if (pris) { retireAi(cars, i, replaceDelay(i, c.gen)); c.wait = COIN_MAX_S; continue; }
+    // qui est au-delà de ce saut ne la retient plus
+    if (pgap > sort) pgap = Infinity;
+    if (gap > sort) gap = 1e9;
     lanePoint(lane, c.s, tmp);
     let target = gap < 8 ? 0 : Math.min(c.cruise, tmp.v, (gap - 8) * 0.9);
     if (pgap < Infinity) target = Math.min(target, pgap <= PERSON_STOP ? 0 : Math.sqrt(2 * PERSON_DECEL * (pgap - PERSON_STOP)));
