@@ -10,7 +10,7 @@ import { SH } from '../soleil';
 import { colored, rng, vcFlat, vcSmooth } from './outils';
 import { eclairer, expoBase, normalesPlates, relever, type Lumieres } from './nuit';
 import { glowTex, lanternes } from './reverberes';
-import { objetsNoel, type Caches, type Lampe, type Lueur } from './noel-objets';
+import { objetsNoel, SAPIN_VUE, texAiguilles, type Caches, type Lampe, type Lueur } from './noel-objets';
 import { construireTraineau, type VueTraineau } from './traineau';
 import { NOM_PEINTURE } from './peinture';
 import { geler } from './monuments';
@@ -97,11 +97,17 @@ function* construction(scene: THREE.Scene, compiler: [THREE.WebGLRenderer, THREE
   yield* peindre(cv.getContext('2d', { willReadFrequently: true })!, 2); yield;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.repeat.set(1, 2); tex.offset.set(0, -1);
   const ciel = new THREE.Mesh(voute ? voute.geometry : new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })); ciel.name = 'noel-ciel'; yield;
-  const { o, caches } = yield* objetsNoel();
+  const { o, caches, arbre } = yield* objetsNoel();
   // marché d'un côté, piste et stand de l'autre : hors champ, chacun ne coûte rien
   const marche = (g: THREE.BufferGeometry) => { g.computeBoundingSphere(); const c = g.boundingSphere!.center; return Math.hypot(c.x - SAPIN.x, c.z + SAPIN.y) < 32 && g.boundingSphere!.radius < 30; };
   const fm = new THREE.Mesh(yield* fondre(o.facettes.filter(marche)), vcFlat), f = new THREE.Mesh(yield* fondre(o.facettes.filter(g => !marche(g))), vcFlat), lm = new THREE.Mesh(yield* fondre(o.lisses.filter(marche)), vcSmooth), l = new THREE.Mesh(yield* fondre([...o.lisses.filter(g => !marche(g)), caches.geo]), vcSmooth);
   fm.name = 'noel-marche'; f.name = 'noel-facettes'; lm.name = 'noel-marche-lisse'; l.name = 'noel-lisses'; f.castShadow = fm.castShadow = true;
+  // T296 : le grand sapin a ses deux maillages. L'opaque (neige, dessous des branches, cœur) garde le programme sans neige du
+  // matériau lisse, compilé dès le chargement (`amorcer`) : sa neige est une forme, pas la variante enneigée. Les cartes d'aiguilles,
+  // découpées, sont dessinées après tout l'opaque, qui leur épargne les pixels cachés ; leur couleur par sommet est la lumière.
+  yield; const aig = texAiguilles(); yield;
+  const sa = new THREE.Mesh(arbre.opaque, nu(vcSmooth)), sc = new THREE.Mesh(arbre.cartes, new THREE.MeshBasicMaterial({ map: aig, vertexColors: true, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }));
+  sa.name = 'noel-sapin'; sc.name = 'noel-sapin-aiguilles'; sc.material.name = 't296-aiguilles'; sc.renderOrder = 1; sa.castShadow = true;
   const nv = l.geometry.attributes.position.count - caches.n * 5 - caches.bagues, py = l.geometry.attributes.position.array as Float32Array, hauts = new Float32Array(caches.n * 5 + caches.bagues); for (let i = 0; i < hauts.length; i++) hauts[i] = py[(nv + i) * 3 + 1];
   yield;
   const rev = lanternes().filter(q => q.r > 0), lu = lueursMesh([...o.lueurs, ...rev.map((q): Lueur => ({ d: [q.x, -q.z, q.r * 0.8, 0xffb060, 0.42] }))]); lu.name = 'noel-lueurs'; yield;
@@ -110,10 +116,12 @@ function* construction(scene: THREE.Scene, compiler: [THREE.WebGLRenderer, THREE
   const flocons = nuage(NOEL.flocons, 0.085, 0.85); flocons.name = 'noel-flocons'; const r = rng(3), graine = new Float32Array(NOEL.flocons * 4); for (let i = 0; i < graine.length; i++) graine[i] = r(); yield;
   const tr = construireTraineau(); yield;
   const porte = arceau(); porte.name = 'noel-porte'; porte.scale.set(1, 1.15, 1.16); porte.visible = false;
-  const objets = [ciel, fm, f, lm, l, lu, lampes, flocons, ...tr.objets]; for (const q of objets) q.visible = false;
+  const objets = [ciel, fm, f, lm, l, sa, sc, lu, lampes, flocons, ...tr.objets]; for (const q of objets) q.visible = false;
   scene.add(...objets, porte); vue = { ciel, objets, lampes, teintes, liste, flocons, graine, tr, caches: { geo: l.geometry, n: nv, bagues: caches.bagues }, hauts, porte };
   for (let k = 0; k < 5; k++) cacher(k, false); petites(false);
-  if (compiler) { yield; yield* preparerNeige(scene, ...compiler); }
+  // les deux maillages du sapin ne sont pas de ceux que `preparerNeige` compile (ils n'ont pas de variante enneigée) : leurs
+  // programmes sont demandés ici, dans le noir, après leur inscription à la règle du décor tramé (qui change leur clé)
+  if (compiler) { yield; yield* preparerNeige(scene, ...compiler); for (const q of [sa, sc]) { compiler[0].compile(q, compiler[1], scene); yield; } }
 }
 /** Mes cibles au tir couché (true : un petit point noir dans une bague claire) ou debout (false : tout le disque noir). */
 export function petites(on: boolean): void {
@@ -143,6 +151,8 @@ export function basculerNoel(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   for (const c of SOLIDES) { const i = STATICS.indexOf(c); if (n && i < 0) STATICS.push(c); else if (!n && i >= 0) STATICS.splice(i, 1); }
   // T290 : pour la vue, les chalets (les cercles de leur rayon) ont une hauteur et comptent comme le reste du décor
   OCCULTE.length = 0; if (n) for (const c of SOLIDES) if (c.r === CHALET_R) OCCULTE.push({ ...c, z: CHALET_H });
+  // T296 : les branches du sapin aussi (seul son tronc est un obstacle) : des cylindres emboîtés, pour la vue seulement
+  if (n) for (const [r, z] of SAPIN_VUE) OCCULTE.push({ kind: 'circle', x: SAPIN.x, y: SAPIN.y, r, z, tag: 'noel' });
 }
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 /** À chaque image : neige autour de la caméra, guirlandes, traîneau et sa traînée. */

@@ -5,6 +5,7 @@ import { groundAt } from '@shared/world';
 import { BONSHOMMES, CHALETS, plaques, PORTES, poste, SAPIN, STAND, surTrace, TOUR_M } from '@shared/noel';
 import { PLAQUE_R } from '@shared/biathlon';
 import { box, colored, cyl, rng, type Part } from './outils';
+import { mipsDecoupe } from './feuillage';
 
 export interface Lampe { x: number; y: number; z: number; c: number; k: number }   // repère de la scène ; k : clignote (0) ou fixe
 /** Lueur additive : disque au sol [x, y, rayon, teinte, force], ou rectangle éclairé (quatre coins, scène). */
@@ -23,43 +24,82 @@ function guirlande(o: Objets, a: THREE.Vector3, b: THREE.Vector3, fleche: number
   o.lisses.push(colored([[cable(pts.filter((_, i) => i % 3 === 0 || i === n), 0.018), 0x1c2430]]));
 }
 
-// --- Grand sapin : étages de branches qui ploient, chacune une nervure à deux pans et ses rameaux ---
-/** (T254) Hauteur de la frange d'aiguilles sous le bord d'un rameau, en largeurs de rameau. */
-export const SAPIN_FRANGE = 0.95;
-function sapin(o: Objets): void {
-  const r = rng(24), H = SAPIN.z, pos: number[] = [], col: number[] = [], C = new THREE.Color(), x0 = SAPIN.x, z0 = -SAPIN.y;
-  const tri = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, h: number, k: number) => { C.setHex(h).multiplyScalar(k); for (const p of [a, b, c]) { pos.push(x0 + p.x, p.y, z0 + p.z); col.push(C.r, C.g, C.b); } };
+// --- Grand sapin (T296) : étages de branches qui ploient. Une branche, c'est une palme de rameaux découpée dans une image
+// d'aiguilles, un rideau de rameaux pendu sous sa nervure et un pompon en travers au bout (cartes), un dessous sombre et un
+// coussin de neige posé dessus (opaques). Rien ne lit la neige des matériaux : elle est ici une forme, en haut des branches seulement. ---
+/** Réglages du sapin (m). `pied` : hauteur du premier étage, le tronc se voit dessous ; `portee` : longueur des branches du bas ;
+ *  `ploie` : flèche d'une branche, en longueurs ; `coeur` : rayon du cœur sombre, en portées ; `vue` : sommets des cylindres posés
+ *  pour la règle de la caméra (decor/devant.ts) ; `marge` : ce que leur rayon ajoute à la portée de l'étage (en portées, puis en m). */
+export const SAPIN_V = { etages: 17, pied: 3.2, portee: 5.3, ploie: 0.36, coeur: 0.42, vue: [4.4, 7, 9.6, 12.2, 14.8, 17.6], marge: [1.16, 0.1] };
+const etage = (e: number) => { const t = e / (SAPIN_V.etages - 1); return { t, y: SAPIN_V.pied + (SAPIN.z - SAPIN_V.pied - 1) * Math.pow(t, 0.92), L: SAPIN_V.portee * Math.pow(1 - t, 0.82) + 0.35 }; };
+/** Cylindres (rayon, sommet) qui enveloppent les branches, du sol au sommet, du plus large au plus étroit : la règle de la caméra
+ *  ne voit sinon que le tronc. Chacun prend le rayon du plus bas étage qui dépasse le cylindre d'en dessous. */
+export const SAPIN_VUE: [number, number][] = SAPIN_V.vue.map((z, k) => { let e = 0; while (k && e < SAPIN_V.etages - 1 && etage(e).y + 0.4 < SAPIN_V.vue[k - 1]) e++; return [etage(e).L * SAPIN_V.marge[0] + SAPIN_V.marge[1], z]; });
+/** Les deux maillages du sapin : `opaque` (neige, dessous des branches, cœur ; couleurs par sommet, normales lissées) et `cartes`
+ *  (palmes, rideaux et pompons, avec leurs coordonnées dans l'image d'aiguilles ; la couleur par sommet y est la lumière). */
+export interface Sapin { opaque: THREE.BufferGeometry; cartes: THREE.BufferGeometry }
+const LUM = 0xc4cfed, DESSOUS = 0x0c3322, COEUR = 0x07160f, NEIGE_BORD = 0xbccbe6;
+function sapin(o: Objets): Sapin {
+  const r = rng(24), H = SAPIN.z, x0 = SAPIN.x, z0 = -SAPIN.y, C = new THREE.Color(), G = new THREE.Color();
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), boules: Part[] = [], teintes = [ROUGE, OR, ROUGE, 0xc9d3e2, OR, 0x1f4fa0];
-  const ETAGES = 17;
-  for (let e = 0; e < ETAGES; e++) {
-    const t = e / (ETAGES - 1), y = 1.7 + (H - 2.7) * Math.pow(t, 0.92), L = 5.3 * Math.pow(1 - t, 0.82) + 0.35, n = Math.max(6, Math.round(20 - 13 * t)), ph = r() * 6.28;
+  // `g` : ce que la lampe de la branche ajoute à la couleur d'un sommet tout contre elle (l'opaque est éclairé en bleu par la scène : le rouge y pèse plus)
+  const A = { p: [] as number[], c: [] as number[], i: [] as number[], uv: [] as number[], g: [1.15, 0.72, 0.2] }, B = { p: [] as number[], c: [] as number[], i: [] as number[], uv: [] as number[], g: [1.1, 1.1, 1.1] };
+  let lampe = V(0, -99, 0);
+  /** Sommet : couleur × k, réchauffée près de la lampe de la branche (`lu` : part de cette lueur). */
+  const som = (m: typeof A, p: THREE.Vector3, hex: number, k: number, lu: number, u = 0, v = 0) => {
+    const g = lu * Math.exp(-p.distanceToSquared(lampe) / 0.5); C.setHex(hex).multiplyScalar(k);
+    m.p.push(x0 + p.x, p.y, z0 + p.z); m.c.push(C.r + g * G.r * m.g[0], C.g + g * G.g * m.g[1], C.b + g * G.b * m.g[2]); m.uv.push(u, 1 - v); return m.p.length / 3 - 1; };
+  // demi-largeur d'une palme le long de sa nervure (1 : la plus large), et ombre vers le tronc
+  const hw = (u: number) => 0.58 + 0.42 * Math.sin(Math.PI * Math.pow(Math.min(1, u * 0.95 + 0.05), 0.9)), prof = (u: number) => 0.3 + 0.7 * Math.min(1, u * 1.4);
+  const US = [0, 0.27, 0.54, 0.8, 1.06], VS = [0.02, 0.27, 0.52, 0.77, 1], UR = [0.26, 0.5, 0.75, 1], HR = [0.7, 1, 1, 0.7], NL = [0.45, 0.85, 0.95, 0.8, 0.3], NH = [0.45, 1, 1.1, 0.85, 0.35];
+  for (let e = 0; e < SAPIN_V.etages; e++) {
+    const { t, y, L } = etage(e), n = Math.max(6, Math.round(20 - 13 * t)), ph = r() * 6.28;
     for (let b = 0; b < n; b++) {
-      const a = ph + (b + (r() - 0.5) * 0.35) / n * Math.PI * 2, l = L * (0.88 + r() * 0.2), dx = Math.cos(a), dz = Math.sin(a), k = 0.75 + r() * 0.45, w = (0.62 * (1 - t) + 0.2) * (l / L);
+      const a = ph + (b + (r() - 0.5) * 0.35) / n * Math.PI * 2, l = L * (0.88 + r() * 0.2), dx = Math.cos(a), dz = Math.sin(a), k = 0.8 + r() * 0.4, w = (0.62 * (1 - t) + 0.2) * (l / L), wc = 1.2 * w, mir = r() < 0.5 ? 1 : -1;
       // nervure : monte un peu, ploie sous la neige, relève le bout
-      const axe = (u: number) => V(dx * l * u, y + 0.25 * l * Math.sin(u * 2.4) * 0.35 - 0.36 * l * u * u + 0.06 * l * u ** 4, dz * l * u);
-      const bord = (u: number, s: number) => { const p = axe(u), f = w * Math.sin(Math.min(1, u * 1.35 + 0.12) * Math.PI * 0.82); return V(p.x - dz * s * f, p.y - 0.42 * f, p.z + dx * s * f); };
-      const N = 4;
-      for (let i = 0; i < N; i++) {
-        const u0 = i / N, u1 = (i + 1) / N, A = axe(u0), B = axe(u1), q = 0.55 + 0.6 * u1;
-        for (const s of [-1, 1]) {
-          const D = bord(u0 + 0.5 / N, s), E = axe(Math.min(1, u1 + 0.42 / N)).lerp(bord(Math.min(1, u1), s), 1.22), v = VERT;   // rameau : pointe en dents vers l'avant
-          if (s > 0) { tri(A, D, B, v, k * q); tri(B, D, E, v, k * q * 1.25); } else { tri(A, B, D, v, k * q); tri(B, E, D, v, k * q * 1.25); }
-          if (s > 0) tri(A, B, D, 0x0c3322, k * 0.7); else tri(A, D, B, 0x0c3322, k * 0.7);
-          // T254 : frange d'aiguilles pendue au bord du rameau, presque verticale : la neige (qui prend sur les faces tournées vers
-          // le ciel) n'y tient pas, le vert reste sous chaque étage blanc et donne sa profondeur à l'arbre
-          if (i > 0) { const F = D.clone().lerp(E, 0.5); F.y -= SAPIN_FRANGE * w * (0.7 + 0.6 * r()); F.x += dx * 0.05; F.z += dz * 0.05; if (s > 0) tri(D, F, E, VERT, k * 0.95); else tri(D, E, F, VERT, k * 0.95); }
-        }
-      }
-      if (e < ETAGES - 2 && b % 2 === e % 2) { const p = axe(0.86), R = 0.17 + 0.07 * (1 - t); boules.push([new THREE.SphereGeometry(R, 6, 3).translate(x0 + p.x, p.y - R - 0.12, z0 + p.z), teintes[(b + e) % teintes.length]]); }
+      const axe = (u: number) => V(dx * l * u, y + l * (0.0875 * Math.sin(u * 2.4) - SAPIN_V.ploie * u * u + 0.06 * u ** 4), dz * l * u);
+      const cote = (p: THREE.Vector3, s: number, f: number) => V(p.x - dz * s * f, p.y - 0.38 * f, p.z + dx * s * f);
+      // la lampe de la guirlande tient au bout de la branche ; une sur trois en porte une seconde à mi-longueur
+      const iL = o.lampes.length, cl = iL % 5 === 0 ? 0xff4a3c : iL % 5 === 2 ? 0x6ab8ff : 0xffcf7a; lampe = axe(0.99); lampe.y -= 0.08; G.setHex(cl);
+      o.lampes.push({ x: x0 + lampe.x, y: lampe.y, z: z0 + lampe.z, c: cl, k: iL });
+      if (b % 3 === 0) { const p = axe(0.56); o.lampes.push({ x: x0 + p.x, y: p.y + 0.16, z: z0 + p.z, c: 0xffcf7a, k: iL + 1 }); }
+      // palme : cinq stations, bords tombants (en V renversé) ; l'image donne le contour
+      for (let j = 0, pc = 0; j < 5; j++) { const u = US[j], p = axe(u), f = hw(u), kk = k * prof(u);
+        const c0 = som(B, p, LUM, kk, 1, 0.5, VS[j]); som(B, cote(p, 1, wc * f), LUM, kk * 1.1, 1, 0.5 + 0.5 * mir * f, VS[j]); som(B, cote(p, -1, wc * f), LUM, kk * 1.1, 1, 0.5 - 0.5 * mir * f, VS[j]);
+        if (j) B.i.push(pc, pc + 1, c0, c0, pc + 1, c0 + 1, pc, c0, pc + 2, c0, c0 + 2, pc + 2); pc = c0; }
+      // rideau : une demi-palme pendue sous la nervure, de hauteur inégale
+      for (let j = 0, pr = 0; j < 4; j++) { const u = UR[j], p = axe(u), h = wc * HR[j] * (0.4 + 0.4 * r()), kk = k * prof(u) * 0.8, v = 0.1 + 0.9 * j / 3;
+        const a0 = som(B, p, LUM, kk, 1, 0.5, v); som(B, V(p.x, p.y - h, p.z), LUM, kk * 0.85, 1, 0.5 + 0.5 * mir * Math.min(1, h / wc), v);
+        if (j) B.i.push(pr, a0, pr + 1, a0, a0 + 1, pr + 1); pr = a0; }
+      // pompon : un bout de palme pendu en travers, au bout de la branche (c'est lui qu'on voit quand la branche vient vers soi)
+      { const p = axe(0.96), f = wc * 0.5, h = wc * (0.55 + 0.3 * r()), q = (s: number, bas: number, u: number, v: number) => som(B, V(p.x - dz * s * f, p.y + 0.06 - bas, p.z + dx * s * f), LUM, k * 0.95, 1, u, v);
+        const t0 = q(-1, 0, 0.08, 0.45); q(1, 0, 0.92, 0.45); q(1, h, 0.92, 1); q(-1, h, 0.08, 1); B.i.push(t0, t0 + 1, t0 + 2, t0, t0 + 2, t0 + 3); }
+      // dessous : lame sombre tournée vers le sol, plus étroite que la palme (elle cache ce qui est derrière sans coûter de découpe)
+      for (let j = 0, pb = 0; j < 3; j++) { const u = j * 0.5, p = axe(u), f = wc * hw(u) * 0.62, kk = k * (0.45 + 0.55 * u); p.y -= 0.05;
+        const b0 = som(A, p, DESSOUS, kk, 0.12); som(A, cote(p, 1, f), DESSOUS, kk, 0.12); som(A, cote(p, -1, f), DESSOUS, kk, 0.12);
+        if (j) A.i.push(pb, b0, pb + 1, b0, b0 + 1, pb + 1, pb, pb + 2, b0, b0, pb + 2, b0 + 2); pb = b0; }
+      // coussin de neige : de la mi-branche au bout (plus près du tronc, l'étage du dessus abrite), épaisseur et largeur inégales
+      const s0 = 0.14 + 0.34 * r(), ep = (0.07 + 0.16 * w) * (0.6 + 0.7 * r()), lar = 0.45 + 0.4 * r();
+      for (let j = 0, pn = 0; j < 5; j++) { const u = s0 + (0.95 - s0) * j / 4, p = axe(u), f = wc * hw(u) * lar * NL[j] * (0.8 + 0.4 * r()), h = ep * NH[j] * (0.75 + 0.5 * r());
+        const e1 = cote(p, 1, f), e2 = cote(p, -1, f); e1.y += 0.02; e2.y += 0.02; p.y += h + 0.03;
+        const n0 = som(A, p, BLANC, 1, 1); som(A, e1, NEIGE_BORD, 0.92, 1); som(A, e2, NEIGE_BORD, 0.92, 1);
+        if (j) A.i.push(pn, pn + 1, n0, n0, pn + 1, n0 + 1, pn, n0, pn + 2, n0, n0 + 2, pn + 2); pn = n0; }
+      // boule pendue au bout d'une branche sur deux
+      if (e < SAPIN_V.etages - 2 && b % 2 === e % 2) { const p = axe(1), R = 0.17 + 0.07 * (1 - t); boules.push([new THREE.SphereGeometry(R, 6, 3).translate(x0 + p.x + dx * 0.06, p.y - R - 0.14, z0 + p.z + dz * 0.06), teintes[(b + e) % teintes.length]]); }
     }
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
-  o.facettes.push(g); o.lisses.push(colored(boules));
-  o.facettes.push(colored([[cyl(0.16, 0.42, H - 1.5, 8, x0, (H - 1.5) / 2, z0), 0x3d2817], [cyl(1.25, 1.05, 0.95, 16, x0, 0.47, z0), 0x7c1420], [cyl(1.32, 1.32, 0.14, 16, x0, 0.92, z0), OR]]));
-  // guirlande lumineuse en spirale, à la pointe des branches
-  for (let i = 0, N = 300; i < N; i++) { const t = Math.pow(i / N, 0.86), y = 1.75 + (H - 3) * t, R = (5.3 * Math.pow(1 - t, 0.82) + 0.35) * 0.93, a = t * 58; o.lampes.push({ x: x0 + Math.cos(a) * R, y: y - 0.12 * R, z: z0 + Math.sin(a) * R, c: i % 5 === 0 ? 0xff4a3c : i % 5 === 2 ? 0x6ab8ff : 0xffcf7a, k: i }); }
+  // cœur sombre et bosselé : on ne voit pas à travers l'arbre, et l'ombre se creuse entre les étages
+  { const R = 10, K = 9, base = A.p.length / 3, y0 = SAPIN_V.pied - 0.5; lampe = V(0, -99, 0);
+    for (let j = 0; j <= K; j++) { const q = j / K, rr = SAPIN_V.portee * SAPIN_V.coeur * Math.pow(1 - q, 0.9) + 0.12;
+      for (let i = 0; i < R; i++) { const a = i / R * 6.283 + j * 0.3, f = rr * (0.85 + 0.3 * r()); som(A, V(Math.cos(a) * f, y0 + (H - 1.4 - y0) * q, Math.sin(a) * f), COEUR, 0.7 + 0.6 * r(), 0); } }
+    for (let j = 0; j < K; j++) for (let i = 0; i < R; i++) { const p = base + j * R + i, q = base + j * R + (i + 1) % R; A.i.push(p, p + R, q, q, p + R, q + R); }
+    const c = som(A, V(0, y0, 0), COEUR, 0.6, 0); for (let i = 0; i < R; i++) A.i.push(c, base + i, base + (i + 1) % R); }
+  const geo = (m: typeof A, uv: boolean) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(m.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(m.c, 3));
+    if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(m.uv, 2)); g.setIndex(m.i); g.computeVertexNormals(); return g; };
+  o.lisses.push(colored(boules));
+  o.facettes.push(colored([[cyl(0.2, 0.5, H - 1.5, 8, x0, (H - 1.5) / 2, z0), 0x4a3220], [cyl(1.25, 1.05, 0.95, 16, x0, 0.47, z0), 0x7c1420], [cyl(1.32, 1.32, 0.14, 16, x0, 0.92, z0), OR]]));
   // étoile : dix pointes biseautées, tournée vers les deux côtés
-  const E: number[] = [], S = 0.85, cy = H - 0.05; for (let k = 0; k < 10; k++) { const P = (j: number) => { const a = j / 10 * Math.PI * 2 + Math.PI / 2, q = j % 2 ? S * 0.42 : S; return [x0 + Math.cos(a) * q, cy + Math.sin(a) * q, z0]; }, A = P(k), B = P((k + 1) % 10); E.push(...A, ...B, x0, cy, z0 + 0.2, ...B, ...A, x0, cy, z0 - 0.2); }
+  const E: number[] = [], S = 0.85, cy = H - 0.05; for (let k = 0; k < 10; k++) { const P = (j: number) => { const a = j / 10 * Math.PI * 2 + Math.PI / 2, q = j % 2 ? S * 0.42 : S; return [x0 + Math.cos(a) * q, cy + Math.sin(a) * q, z0]; }, A2 = P(k), B2 = P((k + 1) % 10); E.push(...A2, ...B2, x0, cy, z0 + 0.2, ...B2, ...A2, x0, cy, z0 - 0.2); }
   const et = new THREE.BufferGeometry(); et.setAttribute('position', new THREE.Float32BufferAttribute(E, 3)); et.computeVertexNormals(); o.facettes.push(colored([[et, 0xffd76a]]));
   for (let k = 0; k < 6; k++) o.lampes.push({ x: x0 + Math.cos(k) * 0.12, y: cy, z: z0 + (k % 2 ? 0.3 : -0.3), c: 0xffe9b0, k: -1 });
   o.lueurs.push({ d: [SAPIN.x, SAPIN.y, 11, 0xffb45a, 0.5] });
@@ -69,6 +109,26 @@ function sapin(o: Objets): void {
     const add = (g2: THREE.BufferGeometry, c2: number) => cad.push([pose(g2, X, 0, Z, ry), c2]);
     add(box(w, h, q, 0, h / 2), c); add(box(w * 1.02, h * 1.02, 0.06, 0, h * 0.51), d2); add(box(0.06, h * 1.02, q * 1.02, 0, h * 0.51), d2); for (const s of [-1, 1]) add(boulette(0.075, s * 0.07, h + 0.05, 0, 1, 0.6, 0.5), d2); }
   o.facettes.push(colored(cad));
+  return { opaque: geo(A, false), cartes: geo(B, true) };
+}
+/** L'image des cartes du sapin : une palme vue de dessus, pointe en haut, découpée. Nervure, rameaux en arête de poisson plus courts
+ *  vers la pointe, aiguilles des deux côtés de chaque rameau, un peu de givre au bout de certaines. 256 px, niveaux de `mipsDecoupe`. */
+export function texAiguilles(): THREE.DataTexture {
+  const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d', { willReadFrequently: true })!, r = rng(7), VERTS = ['#123d29', '#1c5236', '#2a6a47', '#245a50', '#17483a'];
+  c.lineCap = 'round';
+  const trait = (x: number, y: number, a: number, L: number, w: number, col: string) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(a) * L, y - Math.cos(a) * L); c.stroke(); };
+  const rameau = (x: number, y: number, a: number, L: number) => {
+    trait(x, y, a, L, 1.6, '#2f2a1c');
+    for (let d = 2; d < L + 3; d += 2.6) for (const s of [-1, 1]) { const px = x + Math.sin(a) * d, py = y - Math.cos(a) * d, an = a + s * (0.75 + 0.35 * r()), ln = (7 + 6 * r()) * (1 - 0.35 * d / L);
+      trait(px, py, an, ln, 2.1, VERTS[(r() * 5) | 0]); if (r() < 0.22) trait(px + Math.sin(an) * ln * 0.7, py - Math.cos(an) * ln * 0.7, an, ln * 0.3, 1.8, 'rgba(214,230,240,0.85)'); } };
+  for (let y = S - 6; y > 24; y -= 13) { const v = 1 - y / S, al = 0.95 - 0.3 * v;
+    for (const s of [-1, 1]) { const ang = al + 0.12 * (r() - 0.5), yy = y + 4 * r(); rameau(S / 2, yy, s * ang, Math.min((yy - 6) / Math.cos(ang), 112 * Math.pow(Math.sin(Math.PI * (0.1 + 0.82 * v)), 0.8) * (0.85 + 0.15 * r()) / Math.sin(ang))); } }
+  rameau(S / 2, S, 0, S - 8);
+  const px = new Uint8Array(c.getImageData(0, 0, S, S).data.buffer); cv.width = cv.height = 0;
+  // sous la découpe, le vert moyen : les niveaux réduits ne tirent pas vers le noir
+  for (let i = 0; i < px.length; i += 4) if (!px[i + 3]) { px[i] = 28; px[i + 1] = 82; px[i + 2] = 54; }
+  const t = new THREE.DataTexture(px, S, S, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.mipmaps = mipsDecoupe(px, S) as unknown as THREE.DataTexture['mipmaps']; t.generateMipmaps = false;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t;
 }
 
 // --- Chalets du marché : madriers, comptoir éclairé, toit débordant, stalactites, guirlande, marchandises ---
@@ -180,9 +240,9 @@ function stand(o: Objets): Caches {
 }
 
 /** Tous les objets, par morceaux. */
-export function* objetsNoel(): Generator<void, { o: Objets; caches: Caches }> {
+export function* objetsNoel(): Generator<void, { o: Objets; caches: Caches; arbre: Sapin }> {
   const o: Objets = { facettes: [], lisses: [], lampes: [], lueurs: [] };
-  sapin(o); yield; for (let i = 0; i < CHALETS.length; i++) { chalet(o, i); yield; }
+  const arbre = sapin(o); yield; for (let i = 0; i < CHALETS.length; i++) { chalet(o, i); yield; }
   BONSHOMMES.forEach((b, i) => bonhomme(o, b, i)); yield; piste(o); yield; const caches = stand(o); yield;
   // guirlandes du sommet du sapin vers les chalets, et de chalet en chalet
   const top = (i: number) => new THREE.Vector3(CHALETS[i].x, groundAt(CHALETS[i].x, CHALETS[i].y) + 3.35, -CHALETS[i].y), H = new THREE.Vector3(SAPIN.x, SAPIN.z - 2.2, -SAPIN.y);
@@ -190,5 +250,5 @@ export function* objetsNoel(): Generator<void, { o: Objets; caches: Caches }> {
   for (const [x, y, h] of [[27, 11, 0], [44.5, -2, 3], [42, 11, 2], [29, -1.5, 1]] as const) { o.lisses.push(canne(x, y, h)); }
   // congères et petites buttes de neige
   const r = rng(5), c: Part[] = []; for (const [x, y, n] of [[26, 20, 5], [47, 19, 5], [23, -14, 4], [49, -11, 4], [38, 26, 4], [80, -58, 4], [63, -52, 3], [72, -92, 4], [80, -92, 3]] as const) for (let k = 0; k < n; k++) { const X = x + (r() - 0.5) * 3, Y = y + (r() - 0.5) * 2, R = 0.5 + r() * 0.8; c.push([new THREE.SphereGeometry(R, 9, 5).scale(1.5, 0.42, 1.2).rotateY(r() * 3).translate(X, groundAt(X, Y) - 0.03, -Y), BLANC]); }
-  o.lisses.push(colored(c)); yield; return { o, caches };
+  o.lisses.push(colored(c)); yield; return { o, caches, arbre };
 }
