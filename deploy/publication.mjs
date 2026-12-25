@@ -37,9 +37,10 @@ const ciel = `tex/${vCiel}-ciel.jpg${ext.endsWith('.txt') ? '.txt' : ''}`;
 const manifeste = `tex/${v}-manifeste.txt`;
 const modeles = fs.existsSync(path.join(DIST, manifeste)) ? JSON.parse(fs.readFileSync(path.join(DIST, manifeste), 'utf8')).modeles.map(m => m.nom) : [];
 // la notice de licence accompagne les personnes, le code ne la demande pas
-// T190 : un paquet par zone du catalogue (shared/zones.ts), récupéré à l'approche ; sans lui la sortie reste fermée
-const zones = [...fs.readFileSync(path.join(CLIENT, '..', 'shared', 'zones.ts'), 'utf8').matchAll(/\{ nom: '(\w+)', version: (\d+),/g)].map(m => `zones/${m[1]}-v${m[2]}.txt`);
-if (!zones.length) { console.error('publication : aucune zone lue dans shared/zones.ts'); process.exit(1); }
+// T190 : un paquet par lieu (sa fiche, tools/lieux/<nom>/fiche.json), récupéré à l'approche ; sans lui la sortie reste fermée
+const LIEUX = path.join(CLIENT, '..', 'tools', 'lieux');
+const zones = fs.readdirSync(LIEUX).filter(n => fs.existsSync(path.join(LIEUX, n, 'fiche.json'))).map(n => `zones/${n}-v${JSON.parse(fs.readFileSync(path.join(LIEUX, n, 'fiche.json'), 'utf8')).paquet.version}.txt`);
+if (!zones.length) { console.error('publication : aucune fiche de lieu dans tools/lieux'); process.exit(1); }
 // T317 : version.txt accompagne toujours la page, avec la même version qu'elle
 const liste = ['index.html', 'version.txt', ...photos, ciel, manifeste, ...modeles.flatMap(m => suffixes.map(s => `tex/${v}-${m}-${s}`)), 'tex/LICENCE-Rocketbox-MIT.txt', ...zones];
 

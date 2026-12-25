@@ -289,7 +289,7 @@ export function groundTextures(maxSize: number): Groundmaps {
     // Pavés en rangs droits autour des fontaines : plus clairs, pierres de teintes variées (le dessin vient du détail)
     for (const [x, y, r] of FOUNTAIN_RINGS) { g.save(); g.beginPath(); g.arc(X(x), Y(y), (r + 4.8) * s, 0, 7); g.arc(X(x), Y(y), r * s, 0, 7, true); g.clip();
       g.fillStyle = '#d5d5c2'; g.fillRect(X(x - r - 5), Y(y + r + 5), (r + 5) * 2 * s, (r + 5) * 2 * s); const rr = rng(35 + Math.round(y));
-      for (let i = 0; i < 160; i++) { const an = rr() * 7, d = r + rr() * 4.8; g.fillStyle = `rgba(${rr() < 0.5 ? '90,84,76' : '245,240,228'},${0.08 + rr() * 0.14})`; C.blob(x + Math.cos(an) * d, y + Math.sin(an) * d, 0.3 + rr() * 0.9, 600 + i); g.fill(); }
+      for (let i = 0; i < 160; i++) { const an = rr() * 7, d = r + rr() * 4.8; const f = rr() < 0.5; g.fillStyle = `rgba(${f ? '90,84,76' : '245,240,228'},${(0.08 + rr() * 0.14) * (f ? 0.4 : 1)})`; C.blob(x + Math.cos(an) * d, y + Math.sin(an) * d, 0.3 + rr() * 0.9, 600 + i); g.fill(); }
       g.restore(); }
     peindreTabliers(C);   // T253 : cours de dalles claires autour de la couronne pavée des fontaines
     // Crasse : bord des dallages plus sombre (poussière poussée contre les bordures), auréoles humides, chewing-gums
