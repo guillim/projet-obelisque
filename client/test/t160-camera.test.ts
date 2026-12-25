@@ -26,7 +26,7 @@ describe('T160 : cadrage', () => {
     // à 1,4 m devant (la portée du poing), la ligne qui rase sa tête passe sous 1,6 m : la tête de l'autre dépasse
     expect(c.haut - (c.haut - 1.75) * (c.recul + 1.4) / c.recul).toBeLessThan(1.6);
   });
-  it('au volant, l\'arrière de la voiture (1,6 m de haut, 2,3 m derrière son centre) grandit d'au moins un cinquième à l\'écran ; témoin : les distances d\'avant', () => {
+  it('au volant, l\'arrière de la voiture (1,6 m de haut, 2,3 m derrière son centre) grandit d\'au moins un cinquième à l\'écran ; témoin : les distances d\'avant', () => {
     const dos = () => { const c = copie(cadreAuto(0, false)); return ecran(c, AUTO, -2.3, 1.6) - ecran(c, AUTO, -2.3, 0.2); };
     const n = dos(); Object.assign(cam, { dist: 8.6, height: 3.7 }); const v = dos();
     expect(n / v).toBeGreaterThan(1.2); expect(n).toBeGreaterThan(0.21); expect(n).toBeLessThan(0.3); expect(v).toBeLessThan(0.21);

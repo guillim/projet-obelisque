@@ -56,3 +56,14 @@ describe('murs, terrasses, étals et grilles sont solides', () => {
     finally { fermerZone(cat.nom, cat.porte); }
   });
 });
+
+// T160 : à l'encoche entre deux boîtes de l'aire, les deux côtés de la caméra peuvent être dans l'aire et pas elle
+describe('encoche entre deux boîtes', () => {
+  it('la caméra elle-même est dans l\'aire, pas seulement ses deux côtés', () => {
+    // couloir vers le nord fendu par un poteau mince ; la caméra juste dessus
+    const z = { aire: [{ x: 0, y: 0, hw: 3, hh: 10 }], cat: { x: 0, y: -50, nx: 0, ny: 1, murs: [{ x: 0, y: 0, hw: 0.1, hh: 0.3 }] } };
+    const g = glisseMur(z, 0, 0, 0, 1, [0, 0]);
+    expect(Math.abs(g[0])).toBeGreaterThan(0.1); expect(Math.abs(g[0])).toBeLessThan(0.3);
+    expect(glisseMur({ ...z, cat: { ...z.cat, murs: [] } }, 0, 0, 0, 1, [0, 0])).toEqual([0, 0]);
+  });
+});
