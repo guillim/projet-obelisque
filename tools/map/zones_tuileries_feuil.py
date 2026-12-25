@@ -11,9 +11,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from zones_outils import Maille, VERS_SOLEIL
 
-L_AT, H_AT = 1024, 1024
+L_AT, H_AT = 1024, 1536
 # bandes de l'atlas : (premier rang, hauteur en pixels, période en mètres le long de u)
-BANDES = {'lisiere': (0, 352, 20.0), 'plafond': (352, 256, 21.0), 'mur': (608, 256, 12.0), 'haie': (864, 64, 12.0), 'fleurs': (928, 64, 9.0), 'arceaux': (992, 32, 10.0)}
+BANDES = {'lisiere': (0, 352, 20.0), 'plafond': (352, 256, 21.0), 'mur': (608, 256, 12.0), 'haie': (864, 64, 12.0), 'fleurs': (928, 64, 9.0), 'arceaux': (992, 32, 10.0), 'pavillon': (1024, 384, 1024.0)}
 
 
 def bruit(l, h, nx, ny, graine):
@@ -131,9 +131,83 @@ def _mur(l, h):
     a += r.normal(0, 4.5, (h, l, 1)); return np.dstack([np.clip(a, 0, 255), alpha])
 
 
+# T287 : les façades des deux pavillons (Jeu de Paume, Orangerie), peintes d'après photos regardées, jamais copiées. Cinq tuiles côte à
+# côte dans la bande `pavillon` (colonnes de l'atlas ; la période de la bande vaut sa largeur, `uv('pavillon', colonne, t)`) : la travée
+# d'un long côté, baie en plein cintre découpée ; son fond vitré, posé 45 cm derrière ; la grande arcade d'un petit côté, découpée ; sa
+# verrière ; la pierre à refends seule (angles, flancs des petits côtés, fond des arcades aveugles).
+PAV = {'travee': (0, 256), 'vitre': (256, 512), 'arche': (512, 768), 'verriere': (768, 960), 'pierre': (960, 1024)}
+# hauteurs en mètres au-dessus de la terrasse. Mur de 6,9 m sous la corniche ; baie : axe, demi-largeur, appui, naissance du cintre
+PAV_H, PAV_L, PAV_LA = 6.9, 4.6, 7.0
+PAV_BAIE, PAV_ARCHE = (2.3, 1.15, 0.95, 4.35), (3.5, 1.9, 0.35, 3.95)
+PAV_FOND, PAV_FOND_A = (0.6, 5.8), (0.0, 6.2)
+
+
+def _pav_mur(w, h, larg, ouv=None, pil=False):
+    """Mur de pierre blonde à refends : soubassement, architrave et frise sous la corniche, pilastres aux bords de la travée (`pil`),
+    baie en plein cintre découpée (`ouv`) avec son archivolte, sa clef, son imposte et son appui."""
+    K = 3; im = Image.new('RGBA', (w * K, h * K), (206, 196, 174, 255)); d = ImageDraw.Draw(im); sx, sy = w * K / larg, h * K / PAV_H
+    T = lambda k, a=255: (min(255, int(206 * k)), min(255, int(196 * k)), min(255, int(174 * k)), a)
+    R = lambda x0, z0, x1, z1, k: d.rectangle([x0 * sx, (PAV_H - z1) * sy, x1 * sx - 1, (PAV_H - z0) * sy - 1], fill=T(k))
+    R(0, 0, larg, 0.72, 0.92); R(0, 0.72, larg, 0.8, 1.08); R(0, 0.68, larg, 0.72, 0.7)
+    z = 1.26
+    while z < 6.15: R(0, z - 0.03, larg, z, 0.7); R(0, z - 0.06, larg, z - 0.03, 1.07); z += 0.46
+    R(0, 6.2, larg, 6.5, 1.06); R(0, 6.2, larg, 6.24, 0.7); R(0, 6.34, larg, 6.36, 0.84); R(0, 6.5, larg, 6.55, 1.13); R(0, 6.55, larg, PAV_H, 0.98); R(0, 6.74, larg, PAV_H, 0.66)
+    if pil:
+        for xc in (0, larg):
+            R(xc - 0.27, 0.8, xc + 0.27, 6.2, 1.05); R(xc + 0.27, 0.8, xc + 0.31, 6.2, 0.7); R(xc - 0.33, 0.8, xc + 0.33, 1.0, 1.09)
+            R(xc - 0.33, 5.9, xc + 0.33, 6.2, 1.11); R(xc - 0.33, 5.86, xc + 0.33, 5.9, 0.68)
+    if ouv:
+        cx, hw, ap, na = ouv; m = 0.31 if pil else 0.0; zc = na + hw
+        E = lambda r: [(cx - r) * sx, (PAV_H - na - r) * sy, (cx + r) * sx, (PAV_H - na + r) * sy]
+        Q = lambda x, z: (x * sx, (PAV_H - z) * sy)
+        R(m, na - 0.14, larg - m, na + 0.08, 1.09); R(m, na - 0.18, larg - m, na - 0.14, 0.68)
+        for r, k in ((hw + 0.3, 0.68), (hw + 0.26, 1.1), (hw + 0.12, 0.86), (hw + 0.09, 1.06)): d.pieslice(E(r), 180, 360, fill=T(k))
+        d.polygon([Q(cx - 0.17, zc - 0.03), Q(cx + 0.17, zc - 0.03), Q(cx + 0.25, zc + 0.52), Q(cx - 0.25, zc + 0.52)], fill=T(1.13), outline=T(0.7))
+        R(cx - hw - 0.14, ap - 0.15, cx + hw + 0.14, ap, 1.1); R(cx - hw - 0.14, ap - 0.19, cx + hw + 0.14, ap - 0.15, 0.68); R(cx - hw - 0.04, ap, cx + hw + 0.04, na, 0.74)
+        vide = (150, 142, 124, 0); d.rectangle([(cx - hw) * sx, (PAV_H - na) * sy - 1, (cx + hw) * sx, (PAV_H - ap) * sy], fill=vide); d.pieslice(E(hw), 180, 360, fill=vide)
+    return np.asarray(im.resize((w, h), Image.BOX), float)
+
+
+def _pav_vitre(w, h, larg, z0, z1, ouv, nv, graine):
+    """Fond d'une baie, vu à travers elle : verre gris-bleu qui renvoie le ciel en haut et les arbres en bas, carreau par carreau,
+    petits-bois clairs et éventail dans le cintre, ombre de l'embrasure en haut et d'un côté ; autour, la pierre de l'embrasure à l'ombre."""
+    cx, hw, ap, na = ouv; r = np.random.RandomState(graine)
+    xx = (np.arange(w) + 0.5)[None] * larg / w + np.zeros((h, 1)); zz = z1 - (np.arange(h) + 0.5)[:, None] * (z1 - z0) / h + np.zeros((1, w))
+    dans = lambda x, z: ((np.abs(x - cx) < hw) & (z > ap) & (z <= na)) | ((z > na) & ((x - cx) ** 2 + (z - na) ** 2 < hw * hw))
+    t = np.clip((zz - ap) / (na + hw - ap), 0, 1)
+    a = np.array([70, 86, 98.0]) * (1 - t[..., None]) + np.array([168, 186, 200.0]) * t[..., None]
+    arbres = (bruit(w, h, 5, 4, graine) + (0.42 - t) * 1.5) > 0.62
+    a[arbres] = a[arbres] * 0.35 + np.array([42, 56, 46.0]) * 0.65
+    pw = 2 * hw / nv; ph = (na - ap) / max(1, round((na - ap) / (pw * 1.25)))
+    ix = np.floor((xx - cx + hw) / pw).astype(int); iz = np.floor((zz - ap) / ph).astype(int)
+    a *= (0.86 + 0.28 * r.rand(64, 64)[iz % 64, ix % 64])[..., None]
+    K = 3; im = Image.new('L', (w * K, h * K), 0); d = ImageDraw.Draw(im); sx, sy = w * K / larg, h * K / (z1 - z0)
+    Q = lambda x, z: (x * sx, (z1 - z) * sy); ep = lambda e, s: max(2, int(round(e * s)))
+    for i in range(nv + 1):
+        x = cx - hw + i * pw; d.line([Q(x, ap), Q(x, na + (hw if 2 * i == nv else 0))], fill=255, width=ep(0.1 if i in (0, nv) else 0.06, sx))
+    z = ap
+    while z < na - 0.2: d.line([Q(cx - hw, z), Q(cx + hw, z)], fill=255, width=ep(0.1 if z == ap else 0.06, sy)); z += ph
+    d.line([Q(cx - hw, na), Q(cx + hw, na)], fill=255, width=ep(0.11, sy))
+    for rr, e in ((hw - 0.03, 0.1), (hw * 0.45, 0.06)): d.arc([Q(cx - rr, na + rr), Q(cx + rr, na - rr)], 180, 360, fill=255, width=ep(e, (sx + sy) / 2))
+    for g in range(1, 6):
+        c, s_ = math.cos(g * math.pi / 6), math.sin(g * math.pi / 6); d.line([Q(cx + hw * 0.45 * c, na + hw * 0.45 * s_), Q(cx + hw * c, na + hw * s_)], fill=255, width=ep(0.06, (sx + sy) / 2))
+    bar = (np.asarray(im.resize((w, h), Image.BOX), float) / 255)[..., None]; a = a * (1 - bar) + np.array([198, 194, 182.0]) * bar
+    a[dans(xx, zz) & ~dans(xx - 0.22, zz + 0.3)] *= 0.55
+    fond = ~dans(xx, zz); a[fond] = np.array([122, 114, 98.0])
+    return np.dstack([a, np.full((h, w), 255.0)])
+
+
+def _pavillon(l, h):
+    a = np.zeros((h, l, 4)); p = lambda n: slice(*PAV[n])
+    a[:, p('travee')] = _pav_mur(256, h, PAV_L, PAV_BAIE, True); a[:, p('arche')] = _pav_mur(256, h, PAV_LA, PAV_ARCHE); a[:, p('pierre')] = _pav_mur(64, h, PAV_L)
+    a[:, p('vitre')] = _pav_vitre(256, h, PAV_L, *PAV_FOND, PAV_BAIE, 4, 61); a[:, p('verriere')] = _pav_vitre(192, h, PAV_LA, *PAV_FOND_A, PAV_ARCHE, 6, 62)
+    a[..., :3] *= (0.9 + 0.2 * bruit(l, h, 9, 3, 63))[..., None] * (0.96 + 0.08 * bruit(l, h, 90, 30, 64))[..., None]
+    a[..., :3] = np.clip(a[..., :3] + np.random.RandomState(65).normal(0, 3.5, (h, l, 1)), 0, 255); return a
+
+
 def atlas(qualite=62):
     """Atlas RVBA en WebP, première ligne en haut des bandes (v = 1 - rang / H une fois retourné, voir `uv`)."""
-    a = np.zeros((H_AT, L_AT, 4)); f = dict(lisiere=_lisiere, plafond=_plafond, mur=_mur, haie=_haie, fleurs=_fleurs, arceaux=_arceaux)
+    a = np.zeros((H_AT, L_AT, 4)); f = dict(lisiere=_lisiere, plafond=_plafond, mur=_mur, haie=_haie, fleurs=_fleurs, arceaux=_arceaux, pavillon=_pavillon)
     for n, (y0, h, _) in BANDES.items():
         b = np.array(f[n](L_AT, h)); vide = b[..., 3] < 8                    # sous le vide, la couleur moyenne : pas de liseré noir dans les mipmaps
         if vide.any(): b[vide, :3] = b[~vide][:, :3].mean(0)

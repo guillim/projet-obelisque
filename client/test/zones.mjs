@@ -180,7 +180,7 @@ if (PARTS.includes('vues')) {
   check('descente : recul nul sur la place (y = 171), positif dès la sortie ; descente finie (y = 198 et 204) : au plus 125 appels et 260 000 triangles', desc[0].recul === 0 && desc[1].recul > 0 && fin.length === 2 && fin.every(d => d.dc <= 125 && d.tri <= 260000), desc.map(d => `${d.dc}/${d.tri}`).join(' '));
   for (const [nom, x, y, s] of [['rue-sud', 3, 215, 1], ['rue-milieu', -4, 290, 1], ['carrefour', 2, 352, 1], ['rue-nord', 0, 415, 1], ['madeleine', 30, 470, 1], ['retour-vers-la-place', 2, 300, -1], ['retour-du-fond', 0, 440, -1]]) {
     const m = await vue(p1, nom, x, y, s, `zone-${nom}`);
-    check(`vue ${nom} : au plus 140 appels de dessin`, m.dc <= 140, String(m.dc));
+    check(`vue ${nom} : au plus 150 appels de dessin`, m.dc <= 150, String(m.dc));
     if (s < 0) check(`vue ${nom} : regard vers la place, au plus 125 appels et 260 000 triangles`, m.dc <= 125 && m.tri <= 260000, `${m.dc} appels, ${m.tri} triangles`);
   }
   await c1.close();

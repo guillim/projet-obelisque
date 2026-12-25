@@ -74,7 +74,7 @@ sheets.cible = await frames('cible', [0, 300, 600, 900, 1200, 1600, 2200]);
 await p.evaluate(() => { const g = window.__game; g.npcCalm(false); g.setWalker({ x: 0, y: 30, vx: 0, vy: 0, h: 0 }, 0); });
 let attacks = 0; for (let s = 0; s < 60; s++) { await sleep(1000); attacks += await p.evaluate(() => window.__game.minds.filter(m => m.to === -2 && (m.act === 1 || m.act === 2) && m.mode !== 0).length); }
 check('sans provocation, aucun promeneur ne m\'attaque (60 s)', attacks === 0, String(attacks));
-const dc = await p.evaluate(() => window.__game.render().calls); console.log('draw calls :', dc); check('draw calls ≤ 140', dc <= 140, String(dc));
+const dc = await p.evaluate(() => window.__game.render().calls); console.log('draw calls :', dc); check('draw calls ≤ 150', dc <= 150, String(dc));
 for (const [nm, fs_] of Object.entries(sheets)) {
   const imgs = fs_.map(([f]) => 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64'));
   const W = nm === 'calin-pnj' ? 560 : 340, q = await b.newPage({ viewport: { width: W * imgs.length, height: 420 } });
