@@ -5295,3 +5295,11 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 - Tests ajoutés (`tuileries.test.mjs`) : aucun marcheur sur l'herbe à plus de 0,75 m du bord, témoin sans les polygones dans le même test ; caisses au-delà de 596, part du joueur couverte par la bordure sous 0,15 m, haie plus haute que 3,2 m sans face vers le haut ni le nord, muret sous la ligne de la caméra. Le second n'a pas été rejoué sur le paquet de l'étape 2.
 - Mesuré : 1 679 524 octets, 59 302 triangles, 2 657 solides. Vu dans le jeu (rendu logiciel, une image par vue, 97 programmes avant et après) : joueur entier à (588,9 ; 0) cap π et à (400 ; 157) cap −π/2 ; aucun tronc devant lui à (341,6 ; 90,5) cap 3,53 ni à (284,8 ; 77,6) cap 0,39 (deux poses, pas les 902 copies) ; 138 appels de dessin à (588 ; 0) cap π et à (341,6 ; 90,5), non comparés au paquet d'avant.
 - Non fait, non compris : une bande de sol sombre de quelques mètres le long des Feuillants (vue de derrière à (400 ; 157)) ; `docs/domaines/comportements.md` ni lu ni mis à jour pour `vie.pelouses`.
+
+## T280 — Corrections après la relecture des zones (25 déc.)
+
+- **Voiture laissée dans la rue, grille fermée pour de bon.** Règle retenue : une zone occupée ne se ferme pas et n'empêche plus l'autre d'ouvrir (deux zones à la fois, cas rare). Même remède pour un promeneur ou un autre joueur ; rien n'est téléporté, le serveur ne change pas. Détail : `docs/domaines/zones.md`.
+- **Bornes au portail** (supposées : aucune sur les photos) : quatre, dans le maillage du mobilier fixe. Les véhicules leur voient un rayon de 0,55 m (avec 0,35 la moto passait). Trace de la graine 1 de `grimpe.test.ts` relevée (elles seules la déplacent, vérifié).
+- **404** : `/favicon.ico`, seule demande absente (sonde locale, `?zones=1&proches=0&hd=0`). Ligne `<link rel="icon" href="data:,">`.
+- **Jardin** : `vie-zones.test.ts` (aire, solides, grille ; les pelouses sont dans `tuileries.test.mjs`).
+- Vu au rendu logiciel : le portail ouvert avec ses bornes. Deux zones ouvertes à la fois, pas vu dans le navigateur. Temps d'image non mesuré.

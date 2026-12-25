@@ -5,7 +5,7 @@
 // départ de mon joueur de la zone, sa place libre, et seulement quand ni la voiture ni sa place ne sont en vue (`enVue`).
 // Fermeture forcée (passage, nuit, banc : le joueur ne regarde plus la place de jour) : les voitures libres rentrent dans le pas.
 import { CAR_SLOTS } from '@shared/proto';
-import { enVue, horsPlaceEnZone } from '@shared/zones';
+import { enVue, horsPlaceEnZone, zoneEn, ZONES } from '@shared/zones';
 import { net } from '../net';
 import { aSaPlace, placeLibre } from './explosions';
 import { cars, PED_N, pedSt } from './monde';
@@ -14,10 +14,13 @@ import { remotes } from './reseau';
 /** Délai du rappel hors ligne (s) : celui du serveur (RAPPEL_MS). */
 export const RAPPEL_S = 60;
 const depuis: number[] = CAR_SLOTS.map(() => -1);
+/** Bit de la zone du catalogue qui contient (x, y), au-delà de la place et ouverte ici ; 0 sinon. */
+const bit = (x: number, y: number): number => { if (!horsPlaceEnZone(x, y)) return 0; const z = zoneEn(x, y); return z ? 1 << ZONES.indexOf(z) : 0; };
 /** Un pas, avant le cycle des zones : `s` mon joueur (ou la voiture qu'il conduit), `t` l'horloge du jeu (s), `force` vrai si la
- *  zone doit fermer tout de suite. Renvoie vrai s'il reste quelque chose de mobile dans une zone ouverte, au-delà de la place. */
-export function zoneOccupee(s: { x: number; y: number }, t: number, force: boolean): boolean {
-  let occupee = false; const moi = horsPlaceEnZone(s.x, s.y);
+ *  zone doit fermer tout de suite. Renvoie les zones où il reste quelque chose de mobile au-delà de la place (un bit par rang dans
+ *  `ZONES` ; T280 : une zone occupée ne retient plus l'autre). */
+export function zoneOccupee(s: { x: number; y: number }, t: number, force: boolean): number {
+  let occupees = 0; const moi = horsPlaceEnZone(s.x, s.y);
   for (let i = 0; i < cars.length; i++) {
     const c = cars[i].s;
     if (c === s || !horsPlaceEnZone(c.x, c.y)) { depuis[i] = -1; continue; }
@@ -26,10 +29,9 @@ export function zoneOccupee(s: { x: number; y: number }, t: number, force: boole
       const [x, y] = CAR_SLOTS[i];
       if ((force || (t - depuis[i] >= RAPPEL_S && !enVue(s.x, s.y, c.x, c.y) && !enVue(s.x, s.y, x, y))) && placeLibre(i)) { aSaPlace(i); depuis[i] = -1; continue; }
     } else depuis[i] = -1;
-    occupee = true;
+    occupees |= bit(c.x, c.y);
   }
-  if (occupee) return true;
-  for (let i = 0; i < PED_N; i++) if (horsPlaceEnZone(pedSt[i].x, pedSt[i].y)) return true;
-  for (const r of remotes) if (horsPlaceEnZone(r.x, r.y)) return true;
-  return false;
+  for (let i = 0; i < PED_N; i++) occupees |= bit(pedSt[i].x, pedSt[i].y);
+  for (const r of remotes) occupees |= bit(r.x, r.y);
+  return occupees;
 }

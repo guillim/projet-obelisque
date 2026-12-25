@@ -1,6 +1,6 @@
 // Mobilier : objets renversables (potelets, feux, bornes, Vauban) et leurs taches d'ombre ; mobilier fixe, chantiers, lisses, pelouses.
 import * as THREE from 'three';
-import { BINS, BUS_POLE_LIST, CAMERAS, CAMERAS_DECOR, groundAt, makeProps, METRO, MORRIS_COLS, RACKS, SHELTERS, WORLD } from '@shared/world';
+import { BINS, BUS_POLE_LIST, CAMERAS, CAMERAS_DECOR, groundAt, makeProps, METRO, MORRIS_COLS, RACKS, SHELTERS, WORLD, BORNES_GRILLE } from '@shared/world';
 import { OSM_REF } from '@shared/map-data';
 import { PROP_H } from './sol-texture';
 import { ball, box, colored, cyl, lam, lathe, Part, T, vcFlat, vcSmooth } from './outils';
@@ -92,6 +92,9 @@ export function mobilierFixe(d: Decor): void {
   // vierges), corbeilles, arceaux vélos, caméras sur mât. Les pelouses suivent.
   const fParts: THREE.BufferGeometry[] = [];
   const place = (parts: Part[], x: number, y: number, h = 0) => { const g = colored(parts); g.applyMatrix4(T(x, groundAt(x, y), -y, h)); fParts.push(g); };
+  // T280 : bornes amovibles en travers du portail des Tuileries (fonte noire, platine et anneau clair), fondues dans le même maillage
+  for (const y of BORNES_GRILLE.y) place([[lathe([[0.15, 0], [0.15, 0.03], [0.09, 0.05]], 6), 0x2b2d2e], [lathe([[0.09, 0.05], [0.08, 0.72]], 6), 0x1b1c1c],
+    [lathe([[0.095, 0.72], [0.095, 0.8]], 6), 0xd9d7d0], [lathe([[0.095, 0.8], [0.085, 0.86], [0, 0.9]], 6), 0x222323]], BORNES_GRILLE.x, y);
   for (const f of METRO) {
     const L = Math.max(f.hw, f.hh), Wd = Math.min(f.hw, f.hh), parts: Part[] = [], N = 10;
     // marches : bandes de plus en plus sombres vers le bas (la trémie se lit comme un trou dans le dallage)

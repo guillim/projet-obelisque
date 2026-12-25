@@ -21,7 +21,7 @@ export const WORLD = PLACE;
 export const inWorld = (x: number, y: number, m = 0) => Math.abs(x) <= WORLD.halfW - m && Math.abs(y) <= WORLD.halfH - m;
 
 export type StaticShape =
-  | { kind: 'circle'; x: number; y: number; r: number; tag: string; horsVoitures?: boolean }
+  | { kind: 'circle'; x: number; y: number; r: number; tag: string; horsVoitures?: boolean; /** Rayon vu par les véhicules, s'il diffère (T280). */ rv?: number }
   | { kind: 'box'; x: number; y: number; hw: number; hh: number; tag: string; horsVoitures?: boolean;
       /** Boîte tournée : cosinus et sinus de l'angle de son côté « hw » avec l'axe x (absents : boîte droite). */
       ca?: number; sa?: number };
@@ -453,6 +453,11 @@ export const CLOSURE_BOXES: [number, number, number, number, string][] = [
   [(SEP_W - 0.35 - WORLD.halfW) / 2, -EDGE.avenueHalf - 0.25, (WORLD.halfW + SEP_W - 0.35) / 2, 0.25, 'ouv-separateur'],
 ];
 for (const [x, y, hw, hh, tag] of CLOSURE_BOXES) STATICS.push({ kind: 'box', x, y, hw, hh, tag });
+// T280 : bornes amovibles en travers du portail des Tuileries, côté place (supposées : aucune sur les photos de la vraie grille) :
+// elles donnent à voir pourquoi une voiture s'arrête au seuil du jardin, à pied seulement. Un marcheur passe entre elles (jeu de
+// 1,3 m) ; pour les véhicules chacune est plus large (`rv`), sans quoi la moto, aussi fine qu'un marcheur, passait.
+export const BORNES_GRILLE = { x: 105.45, y: [-2.2, -0.75, 0.75, 2.2], r: 0.1, rv: 0.55 };
+for (const y of BORNES_GRILLE.y) STATICS.push({ kind: 'circle', x: BORNES_GRILLE.x, y, r: BORNES_GRILLE.r, rv: BORNES_GRILLE.rv, tag: 'borne-grille' });
 // Barrières levantes : deux lisses par ouverture empruntée (rue Royale, pont, avenue), de l'îlot (à x0 de l'axe) au pied de
 // l'armoire (x1). n : direction de sortie ; la droite de n est le côté des files qui sortent (on roule à droite).
 // Lisse 2·porte + côté : côté 0 = files qui rentrent, côté 1 = files qui sortent. La levée ne dépend que de la position des
@@ -599,6 +604,7 @@ export const STATIC_Z: Record<string, number> = {
   looping: 3.2, bequille: 8, panneau: 2.9,
   garee: 1.5, scooter: 1.15,   // voitures garées, trottinettes (T39)
   mat: 8.2, pile: 1.15,   // mâts des projecteurs LED, barrières Vauban rangées (T123)
+  'borne-grille': 0.9,   // T280
   chantier: 2.0, heras: 2.0, tranchee: 0.85, bloc: 0.6,   // clôtures Heras, glissières de la tranchée, blocs de pierre (T16 D-6)
 };
 Object.assign(STATIC_Z, CLOSURE_Z);   // fermetures des ouvertures (T33a)
