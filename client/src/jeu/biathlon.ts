@@ -18,7 +18,7 @@ import { footYaw, nowMs, setFootYaw } from './etat';
 import { free } from '@shared/actor';
 
 export const T = tir(), C = course();
-let b = REPOS, coupure = 0, posture: Posture = 1, record: number | null = null, msg = '', sous = '', msgT = 0, battu = 0, tombe = -1, attente = false;
+let b = REPOS, coupure = 0, posture: Posture = 1, record: number | null = null, msg = '', sous = '', msgT = 0, battu = 0, tombe = -1, attente = false, cote: -1 | 1 = 1;   // cote : une série part de la gauche, la suivante de la droite
 try { const r = parseFloat(localStorage.getItem('obelisque.biathlon') ?? ''); if (r > 0) record = r; } catch { /* ignoré */ }
 export const enTir = () => T.on;
 export const pouls_ = () => b;
@@ -42,7 +42,7 @@ export function changerSouffle(): void { if (E.on) { E.souffle = !E.souffle; dir
 export function abandonner(): void { if (T.on) baisser(); E.on = false; C.ph = 'non'; msgT = 0; montrerPorte(null); bloquer(false); }
 export const enJoue = () => { if (peutTirer()) sEntrainer(); };
 function epauler(p: Posture): void {
-  epaule(T, p); impacts.length = 0; setEpaulee(true); coupure = 0; attente = false; petites(p === 1); look.dx = look.dy = 0; tombe = -1; for (let k = 0; k < 5; k++) cacher(k, false);
+  cote = cote < 0 ? 1 : -1; epaule(T, p, cote); impacts.length = 0; setEpaulee(true); coupure = 0; attente = false; petites(p === 1); look.dx = look.dy = 0; tombe = -1; for (let k = 0; k < 5; k++) cacher(k, false);
   placer(STAND.x, STAND.y0, Math.PI / 2); dire(p === 1 ? 'TIR COUCHÉ' : 'TIR DEBOUT', 2.2, p === 1 ? 'Petites cibles : le point noir au centre' : 'Grandes cibles : tout le disque noir');
 }
 function baisser(): void { T.on = false; attente = false; petites(false); setEpaulee(false); look.dx = look.dy = 0; }

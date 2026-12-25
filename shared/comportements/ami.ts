@@ -23,7 +23,8 @@ export const FRIEND_RUN = 4.6;           // m/s pour rejoindre l'agresseur (cour
 export const FRIEND_DIST = 1.7;          // m : place derrière la personne suivie (espacement naturel)
 export const FRIEND_NEAR = 1.15;         // m : plus près, il s'écarte (ne la pousse pas)
 export const FRIEND_IDLE = 2.8;          // m : la personne suivie est arrêtée et lui à moins de cette distance : il reste sur place, tourné vers elle
-export const FRIEND_TOP = 6.4;           // m/s au plus pour la rattraper (le joueur court à 6,2 m/s)
+export const FRIEND_COURSE = 6.4;        // m/s au plus tant que la personne suivie court (6,2 m/s) ou moins
+export const FRIEND_TOP = 10.6;          // m/s au plus pour la rattraper quand elle sprinte (10 m/s, shared/sprint.ts) : sans cela il était semé, et ne la défendait plus
 // Places autour de la personne suivie, par rapport à son cap : derrière à gauche, derrière à droite, derrière
 const SLOT_A = [Math.PI - 0.75, Math.PI + 0.75, Math.PI];
 const hostile = (a: number) => a === A_PUNCH || a === A_KICK || a === A_TAKE;
@@ -83,7 +84,7 @@ export const ATTENTE = 1.6;              // m
 export function ordreLaHaut(self: { x: number; y: number }, z: number, lead: Lead): { dx: number; dy: number; speed: number; fh: number; grimpe: boolean; attend: boolean } {
   const dx = lead.x - self.x, dy = lead.y - self.y, d = det.hypot(dx, dy) || 1;
   const attend = !lead.car && Math.abs((lead.z ?? 0) - z) < 0.4 && d < ATTENTE;
-  return { dx: attend ? 0 : dx / d, dy: attend ? 0 : dy / d, speed: attend ? 0 : Math.max(1.4, Math.min(FRIEND_TOP, lead.v + 0.5)), fh: det.atan2(dy, dx), grimpe: true, attend };
+  return { dx: attend ? 0 : dx / d, dy: attend ? 0 : dy / d, speed: attend ? 0 : Math.max(1.4, Math.min(FRIEND_COURSE, lead.v + 0.5)), fh: det.atan2(dy, dx), grimpe: true, attend };
 }
 // B340 : la personne suivie est sur le cube (huit mètres, gradins sur la seule face sud) : depuis le sol, il contourne le cube jusqu'au
 // pied de l'escalier, en face d'elle, puis monte vers elle avec les gestes de l'escalade ; là-haut, `ordreLaHaut` prend la suite
@@ -117,7 +118,7 @@ export function stepFriend(m: Mind, self: { x: number; y: number }, lead: Lead |
   let ex = px - self.x, ey = py - self.y; const e = det.hypot(ex, ey);
   if (lead.v < 0.3 && D < FRIEND_IDLE && D >= FRIEND_NEAR) return F_STAND;
   if (e < 0.35 && lead.v < 0.3) return F_STAND;
-  let speed = e > 6 ? FRIEND_TOP : e > 2.5 ? Math.max(3.2, lead.v + 1) : Math.max(1.1, lead.v + e * 0.9);
+  let speed = e > 6 ? Math.max(FRIEND_COURSE, lead.v + 1) : e > 2.5 ? Math.max(3.2, lead.v + 1) : Math.max(1.1, lead.v + e * 0.9);
   speed = Math.min(FRIEND_TOP, speed);
   if (e > 0.01) { ex /= e; ey /= e; }
   if (D < FRIEND_NEAR + 0.3 && D > 0.01) {                                       // trop près : il s'écarte d'elle (ne la bouscule pas)
