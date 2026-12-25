@@ -2,7 +2,7 @@
 """Place de la Concorde : mobilier urbain (T16 D-3), extraction hors ligne.
 
 Lit les positions dérivées de tools/map/data-details/ (déjà dans le repère du jeu) :
-  - bornes_in.csv        plan de voirie de la Ville de Paris, couche BORNE (Licence Ouverte v2) ;
+  - bornes_in.csv        plan de voirie de la Ville de Paris, couche BORNE (ODbL) ;
   - signals_paris_in.csv signalisation tricolore de la Ville de Paris (musoirs, bornes hautes) ;
   - osm_points_in.csv    OpenStreetMap (ODbL) : corbeilles, arceaux vélos, bouches de métro, caméras.
 Plus quelques positions relevées à la main dans docs/details-concorde.md §5 (colonnes Morris d'après la couche
@@ -57,7 +57,7 @@ def main():
     cams = [p for p in cat('manhole_etc', lambda r: 'man_made=surveillance' in r['tags'] and 'camera:mount=building' not in r['tags'])]
     J = lambda v: json.dumps([list(p) for p in v], separators=(',', ':'))
     L = ['// GÉNÉRÉ par tools/map/furniture.py — ne pas modifier à la main.',
-         '// Bornes, musoirs, bornes hautes : Ville de Paris, opendata.paris.fr, Licence Ouverte v2.',
+         '// Bornes, musoirs, bornes hautes : © Ville de Paris, opendata.paris.fr, licence ODbL.',
          '// Corbeilles, arceaux, bouches de métro, caméras : © les contributeurs d\'OpenStreetMap, licence ODbL.',
          '// Colonnes Morris, arrêts et abri de bus : relevés dans docs/details-concorde.md §5.',
          '// Repère du jeu (mètres, origine = obélisque, y vers la rue Royale), comme shared/map-data.ts.', '',

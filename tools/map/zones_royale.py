@@ -533,7 +533,7 @@ def construire(S):
         poses += [round(x, 2), 0.0, round(-y, 2), rot, ech]; solide(x, y, 0.3, 0.3, 'zone-arbre', 3.0)
         HOUP['' if y < PLATANES_Y else '-no' if x < 0 else '-ne'].arbre(round(x, 2), round(y, 2), rot, ech)
     BOIS = PL.bois()
-    inst = [dict(nom='platanes', modele='platane', mat='bois-arbre', niveaux=PL.NIVEAUX, poses=poses)]
+    inst = [dict(nom='platanes', modele='platane', mat='z-platane', niveaux=PL.NIVEAUX, poses=poses)]
 
     trottoirs = [[[round(x, 2), round(y, 2)] for x, y in poly] for poly, _ in DAL]
     # T282 (B580) : mobilier et église en blocs taillés au plan y = COUPE_Y (et x = 0 au nord) : dos à la place de la Madeleine, ce
@@ -548,14 +548,16 @@ def construire(S):
                dict(nom='royale-eglise', mat='z-eglise', m=ES), dict(nom='royale-eglise-dos', mat='z-eglise-dos', m=DS),
                dict(nom='royale-eglise-nord', mat='z-eglise', m=EN), dict(nom='royale-eglise-dos-nord', mat='z-eglise-dos', m=DN),
                dict(nom='royale-mobilier', mat='vcFlat', m=FS), dict(nom='royale-mobilier-no', mat='vcFlat', m=FNO), dict(nom='royale-mobilier-ne', mat='vcFlat', m=FNE),
-               *[dict(nom='royale-platanes' + k, mat='z-feuilles', m=m, plans=1) for k, m in HOUP.items()], *[dict(nom=n, mat='bois-arbre', m=m, modele=True) for n, m in BOIS]]
+               *[dict(nom='royale-platanes' + k, mat='z-feuilles', m=m, plans=1) for k, m in HOUP.items()], *[dict(nom=n, mat='z-platane', m=m, modele=True) for n, m in BOIS]]
     textures = [dict(nom='sol', l=Fe.W, h=Fe.H, c=2, data=plein.tobytes(), rep=1, aniso=8), dict(nom='sol-c', l=Fe.W // 2, h=Fe.H // 2, c=2, data=demi.tobytes(), rep=1, aniso=4),
                 dict(nom='sol-m', l=Fe.W // 2, h=Fe.H // 2, c=4, data=masq.tobytes(), rep=1, aniso=1),
                 dict(nom='facade', l=rgb.shape[1], h=rgb.shape[0], c=0, data=webp(rgb), rep=1, aniso=8, srgb=1, type='image/webp'),
                 dict(nom='facade-m', l=masque.shape[1], h=masque.shape[0], c=4, data=masque.tobytes(), rep=1, aniso=4),
                 dict(nom='eglise', l=U.L, h=U.H, c=0, data=webp(U.atlas_eglise(), 90), rep=0, aniso=8, srgb=1, type='image/webp'),
                 dict(nom='pierre-m', l=2, h=2, c=4, data=bytes((0, 235, 0, 255)) * 4, rep=1, aniso=1),
-                dict(nom='feuilles', l=PL.L_AT, h=PL.H_AT, c=0, data=PL.atlas()[0], rep=0, aniso=4, srgb=1, type='image/webp')]
+                dict(nom='feuilles', l=PL.L_AT, h=PL.H_AT, c=0, data=PL.atlas()[0], rep=0, aniso=4, srgb=1, type='image/webp'),
+                # T302 (B636) : écorce de platane tirée d'une photo CC0, lue par le bois de la place à la place de sa tuile de sillons
+                dict(nom='ecorce-platane', l=PL.COTE_EC, h=PL.COTE_EC, c=1, data=PL.ecorce(), rep=1, aniso=4)]
     # l'ombre portée sur un mur tourné vers l'ouest (soleil.ts `ombreMur`, avec le gain de la pierre au soleil)
     nl_o = 0.92 * math.cos(math.atan(1 / 1.7))
     mats = [dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=SEL),
@@ -565,5 +567,5 @@ def construire(S):
             dict(nom='z-mur-dos', base='t38-vitres', tex={'map': 'facade', 'roughnessMap': 'facade-m', 'metalnessMap': 'facade-m'}, coul=list(RENVOI)),
             dict(nom='z-eglise', base='t38-vitres', tex={'map': 'eglise', 'roughnessMap': 'pierre-m', 'metalnessMap': 'pierre-m'}, coul=[1.22, 1.19, 1.14]),
             dict(nom='z-eglise-dos', base='t38-vitres', tex={'map': 'eglise', 'roughnessMap': 'pierre-m', 'metalnessMap': 'pierre-m'}, coul=list(RENVOI)),
-            dict(nom='z-feuilles', base='ajoure', tex={'map': 'feuilles'})]
+            dict(nom='z-feuilles', base='ajoure', tex={'map': 'feuilles'}), dict(nom='z-platane', base='bois-arbre', tex={'uEcorce': 'ecorce-platane'})]
     return solides, trottoirs, mailles, textures, mats, mobilier, inst
