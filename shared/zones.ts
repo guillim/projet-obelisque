@@ -42,7 +42,7 @@ export const ZONES: ZoneCat[] = [
     murs: [{ x: -11.6, y: 183.4, hw: 0.91, hh: 11.4 }, { x: 11.6, y: 183.4, hw: 0.91, hh: 11.4 }, { x: 11.95, y: 197.15, hw: 0.55, hh: 2.35 }],
     remplace: ['royale-chaussee', 'royale-murs', 'royale-murs-dos', 'royale-murs-ombre', 'lointain-royale'] },
   // T192 : l'aire est celle qu'affiche `python3 tools/map/zones.py tuileries` (gorge de la grille, couloir, fers à cheval et octogone, jardin jusqu'à x = 590)
-  { nom: 'tuileries', version: 9, octetsMax: 2 * 1024 * 1024, fermeture: 'grille', porte: -1, proto: 2, pietons: true, x: 106.3, y: 0, nx: 1, ny: 0,
+  { nom: 'tuileries', version: 11, octetsMax: 2 * 1024 * 1024, fermeture: 'grille', porte: -1, proto: 2, pietons: true, x: 106.3, y: 0, nx: 1, ny: 0,
     aire: [[106.65, 0, 3.35, 2.9], [124.1, 0, 15.9, 14.5], [198.5, 0, 61.5, 90.6], [423.5, -8.5, 166.5, 121.5], [423.5, 123.75, 166.5, 13.75], [430.5, 146, 159.5, 11.5]],
     remplace: ['tuileries-loin', 'tuileries-massifs'],
     // à plat sur le sol de la place ou en contrebas (peinture, traces, taches d'ombre, bordures, eau des vasques, Seine et quai), puis ce
