@@ -89,7 +89,9 @@ export function fontaines(d: Decor): void {
   // figures sculptées de près (≤ 20 m du centre du bassin, ~10 m du bord), figures simples au-delà : toujours deux draw calls pour les deux fontaines (T7)
   lodSet(fMetal.near, fMetal.far, fountains.map(f => T(f.x, 0, -f.y, 0)), 20);
   const fall = curtainTexture(); fall.name = 'nappe-fontaine';
-  add(mergeGeometries(curtains)!, new THREE.MeshBasicMaterial({ map: fall, color: 0xe4f0f2, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  // T261 : nommé, le matériau des nappes sert au jet d'un bassin dans le paquet d'une zone (docs/domaines/zones.md)
+  const nappeMat = new THREE.MeshBasicMaterial({ map: fall, color: 0xe4f0f2, transparent: true, depthWrite: false, side: THREE.DoubleSide }); nappeMat.name = 'nappe-eau';
+  add(mergeGeometries(curtains)!, nappeMat);
   // Embruns : jet central, jets des poissons, brume au pied des nappes (un nuage de points, positions recalculées à chaque image)
   const PER = 12, MIST = 24, nSpray = fountains.length * (PER + MIST) + mouths.length * PER;
   const sprayPos = new Float32Array(nSpray * 3), sprayGeo = new THREE.BufferGeometry(); sprayGeo.setAttribute('position', new THREE.BufferAttribute(sprayPos, 3));

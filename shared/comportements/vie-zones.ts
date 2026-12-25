@@ -15,7 +15,8 @@ const MAILLE = 0.5;
 
 export interface Porte { x: number; y: number; nx: number; ny: number }
 export interface Garee { x: number; y: number; h: number; model: number; color: number }
-type Vie = { gens: number[][]; garees: number[][] };
+/** `pelouses` (T261) : polygones où les promeneurs ne marchent pas (pelouses et massifs d'un jardin) ; le joueur, lui, y passe. */
+type Vie = { gens: number[][]; garees: number[][]; pelouses?: number[][][] };
 
 function rnd(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 const COULEURS = [0x1c1e22, 0xb9bdc2, 0xe8e8e6, 0x23345c, 0x6d2226, 0x55595f, 0x2f4a3c];
@@ -121,6 +122,10 @@ export function* peuplerPas(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, s
   for (const s of sim.solides) {
     const e = (s.kind === 'circle' ? s.r : det.hypot(s.hw, s.hh)) + 0.45;
     yield* bandes(s.x - e, s.y - e, s.x + e, s.y + e, (k, x, y) => { if (jeu(s, x, y) < 0.4) ko[k] |= 2; });
+  }
+  for (const p of vie.pelouses ?? []) {
+    const xs = p.map(q => q[0]), ys = p.map(q => q[1]), poly = p as [number, number][];
+    yield* bandes(Math.min(...xs) - 0.4, Math.min(...ys) - 0.4, Math.max(...xs) + 0.4, Math.max(...ys) + 0.4, (k, x, y) => { if (dansPoly(poly, x, y)) ko[k] |= 2; });
   }
   for (const l of LANES) for (let i = 0; i < l.n; i++) {
     if (i % 200 === 199) yield;
