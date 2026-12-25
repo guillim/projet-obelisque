@@ -18,7 +18,7 @@ import { VENDOR } from '@shared/crepes';
 import { releaseAll } from '../input';
 import { thud, whoosh } from '../audio';
 import { net, sendBalloon, sendHug, sendNpc, sendState } from '../net';
-import { allCarStates, balloons, cars, crepes, DT, meBody, minds, PED_AMB, PED_N, pedFlyIn, peds, promo, shown, SLOT_MAX, SLOT_ME, SLOT_PED, SLOT_REMOTE, walker, world } from './monde';
+import { allCarStates, balloons, cars, crepes, DT, meBody, minds, PED_AMB, PED_N, pedFlyIn, peds, shown, SLOT_MAX, SLOT_ME, SLOT_PED, SLOT_REMOTE, walker, world } from './monde';
 import { bodyOf, K_ME, keyOfHug, NOBODY } from './coups';
 import { canAct, knockKey } from './plaquage';
 import { NPC_BLEND } from './pnj';
@@ -27,8 +27,7 @@ import { npcReact } from './emoticones';
 import { remotes } from './reseau';
 import { enChemin, garde, pasDe } from './escalade';
 import { MEME_H, memeNiveau } from '@shared/punch';
-import { enGeste, promote } from './foule';
-import { aCeder } from './foule-memoire';
+import { placePossible, promote } from './foule';
 
 // --- Autres joueurs ---
 export interface RemoteVisual extends Range { slot: number; label: THREE.Sprite | null; x: number; y: number; phase: number; name: string; color: number; chute: VueChute }
@@ -195,7 +194,7 @@ export function stepHugs(): void {
 }
 export function hug(): void {
   if (mode !== 'foot' || nearPlayer === -1 || lulled() || nowMs < hugCd || !free(meBody)) return;   // debout et libre, comme un promeneur (B220)
-  if (nearPlayer === SPEC_HUG && promo.indexOf(-1) < 0 && aCeder(2, enGeste) < 0) return;
+  if (nearPlayer === SPEC_HUG && !placePossible(2)) return;
   hugCd = nowMs + 8000;
   if (nearPlayer === SPEC_HUG) { const p = promote(nearSpec); if (p < 0) return; setNearPlayer(PEDK(p)); }   // spectateur du concert : il sort de la foule
   if (pedOfHug(nearPlayer) >= 0) onHug(net.id, nearPlayer); else { sendState(myState()); sendHug(nearPlayer); }   // les promeneurs le rendent eux-mêmes (npc.ts)
