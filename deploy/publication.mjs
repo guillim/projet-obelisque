@@ -12,7 +12,7 @@ const chaines = t => [...t.matchAll(/'([^']+)'/g)].map(m => m[1]);
 
 // Tous les noms de paquet que le code compose (`${X_VERSION}-…`) ou écrit en clair ('….txt', '….jpg', '….ktx2', '….webp') : une forme
 // nouvelle doit être ajoutée ici et à la liste plus bas, sinon rien n'est publié
-const FORMES = ['${HD_VERSION}-${mat}-${carte}${EXT}', '${CIEL_VERSION}-ciel.jpg', '${PROCHES_VERSION}-manifeste.txt', '${PROCHES_VERSION}-${m.nom}-${s}'];
+const FORMES = ['${HD_VERSION}-${mat}-${carte}${EXT}', '${CIEL_VERSION}-ciel.jpg', '${PROCHES_VERSION}-manifeste.txt', '${prefixe(m)}-${m.nom}-${s}'];
 // suffixes et extensions, pas des noms entiers
 const MORCEAUX = ['.txt', '.ktx2', '.ktx2.txt', 'geo.txt', 'c.ktx2.txt', 'n.ktx2.txt', 'r.ktx2.txt'];
 // la liste d'empreintes (T120) cite les fichiers des personnes sans les demander : contrôlée plus bas, elle doit dire exactement les mêmes
@@ -35,16 +35,16 @@ const v = trouve(paquet, /PROCHES_VERSION = '(\w+)'/, 'PROCHES_VERSION'), suffix
 // le ciel photo (T80) : `.txt` en plus quand le paquet est servi en base64 (hd.ts, B64)
 const ciel = `tex/${vCiel}-ciel.jpg${ext.endsWith('.txt') ? '.txt' : ''}`;
 const manifeste = `tex/${v}-manifeste.txt`;
-const modeles = fs.existsSync(path.join(DIST, manifeste)) ? JSON.parse(fs.readFileSync(path.join(DIST, manifeste), 'utf8')).modeles.map(m => m.nom) : [];
+const modeles = fs.existsSync(path.join(DIST, manifeste)) ? JSON.parse(fs.readFileSync(path.join(DIST, manifeste), 'utf8')).modeles.map(m => `${m.v ?? v}-${m.nom}`) : [];
 // la notice de licence accompagne les personnes, le code ne la demande pas
 // T190 : un paquet par lieu (sa fiche, tools/lieux/<nom>/fiche.json), récupéré à l'approche ; sans lui la sortie reste fermée
 const LIEUX = path.join(CLIENT, '..', 'tools', 'lieux');
 const zones = fs.readdirSync(LIEUX).filter(n => fs.existsSync(path.join(LIEUX, n, 'fiche.json'))).map(n => `zones/${n}-v${JSON.parse(fs.readFileSync(path.join(LIEUX, n, 'fiche.json'), 'utf8')).paquet.version}.txt`);
 if (!zones.length) { console.error('publication : aucune fiche de lieu dans tools/lieux'); process.exit(1); }
 // T317 : version.txt accompagne toujours la page, avec la même version qu'elle
-const liste = ['index.html', 'version.txt', ...photos, ciel, manifeste, ...modeles.flatMap(m => suffixes.map(s => `tex/${v}-${m}-${s}`)), 'tex/LICENCE-Rocketbox-MIT.txt', ...zones];
+const liste = ['index.html', 'version.txt', ...photos, ciel, manifeste, ...modeles.flatMap(m => suffixes.map(s => `tex/${m}-${s}`)), 'tex/LICENCE-Rocketbox-MIT.txt', ...zones];
 
-const cites = [...src(EMPREINTES).matchAll(/^\s*'([^']+)':/gm)].map(m => `tex/${m[1]}`), personnes = modeles.flatMap(m => suffixes.map(s => `tex/${v}-${m}-${s}`));
+const cites = [...src(EMPREINTES).matchAll(/^\s*'([^']+)':/gm)].map(m => `tex/${m[1]}`), personnes = modeles.flatMap(m => suffixes.map(s => `tex/${m}-${s}`));
 const ecart = [...cites.filter(f => !personnes.includes(f)), ...personnes.filter(f => !cites.includes(f))];
 if (modeles.length && ecart.length) { console.error(`publication : ${EMPREINTES} et les fichiers des personnes ne disent pas la même chose : ${ecart.join(' ')}`); process.exit(1); }
 

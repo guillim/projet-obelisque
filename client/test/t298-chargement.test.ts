@@ -2,7 +2,7 @@
 // remplacés : ce qui est demandé avant le toucher et dans quel ordre, ce qui est posé derrière l'écran d'accueil, ce que le
 // départ attend, et les cas où rien ne doit changer (finesse au minimum, économie de données, fichier manquant).
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fichierPaquet } from './paquet-commite';
+import { fichierPaquet, nomPaquet } from './paquet-commite';
 import MONDE from '../src/jeu/monde.ts?raw';
 import PAQUET from '../src/personnages/paquet.ts?raw';
 
@@ -69,7 +69,8 @@ describe('avant le toucher', () => {
     await vider();
     expect(rendu).toBe(true);
     expect(j.poses).toEqual([{ nom: MOI.nom, tout: true }]);
-    j.lacher(); await vider(); j.lacher(); await vider(); j.lacher(); await vider(); j.lacher(); await vider();
+    // un modèle retenu à la fois : autant de lâchers que de modèles après celui du joueur
+    for (let k = 1; k < NM; k++) { j.lacher(); await vider(); }
     await depart;
     expect(j.poses).toEqual(ORDRE.map(nom => ({ nom, tout: true })));
     expect(j.doublures()).toBe(NM);
@@ -151,14 +152,17 @@ describe('ce qui ne change pas', () => {
     expect(j.p.prochesEtat().etat).toBe('ignore');
   });
   it('un fichier manquant au troisième modèle : les deux premiers restent, le paquet s\'arrête sans boucle', async () => {
-    const j = await monter({ absents: n => n === `${V}-${ORDRE[2]}-geo.txt` });
+    // T303 : chaque modèle garde le préfixe de sa version (`v` du manifeste), lu par `nomPaquet`
+    const MANQUE = `${nomPaquet(`${ORDRE[2]}-geo`)}.txt`, j = await monter({ absents: n => n === MANQUE });
     j.inscrire(); await vider();
     await j.p.prochesAvance({} as never, () => false); await vider();
     expect(j.poses.map(x => x.nom)).toEqual(ORDRE.slice(0, 2));
     const n = j.noms().length;
     await j.toucher(); await vider();
     expect(j.poses.length).toBe(2);
-    expect(j.noms().filter(x => x === `${V}-${ORDRE[2]}-geo.txt`).length).toBeLessThanOrEqual(2);
+    expect(j.noms().filter(x => x === MANQUE).length).toBeLessThanOrEqual(2);
+    // le fichier a bien été demandé : sans cela « manquant » ne dirait rien (l'essai passait à côté avec un seul préfixe)
+    expect(j.noms()).toContain(MANQUE);
     expect(j.noms().length).toBe(n);
     expect(j.p.prochesEtat().raison).toMatch(/^incomplet : HTTP 404/);
   });

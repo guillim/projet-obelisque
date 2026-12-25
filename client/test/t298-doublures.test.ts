@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { inflateRaw } from '../src/blob';
 import { GENRE_FOULE, GENRE_JOUEUR, PROFILE_COUNT } from '../src/people';
 import { doubluresDe, ordreDe } from '../src/personnages/paquet';
+import { modelePlace } from '../src/personnages/sosies';
 import { banc, type Banc } from './banc-pose';
 import { fichierPaquet } from './paquet-commite';
 import CONCERT from '../src/concert.ts?raw';
@@ -21,7 +22,11 @@ async function poser(b: Banc, k: number, tout: boolean): Promise<void> {
 }
 /** Rang du modèle dessiné pour la personne i, −1 si c'est un profil de secours. */
 const corps = (b: Banc, i: number): number => { const t = b.P.proches(i).tenue; return t === '' ? -1 : +t.split('/')[0]; };
-// dix promeneurs aux places 0 à 9 (modèle : place mod 5), un joueur et une personne de la foule au modèle f2
+// dix promeneurs aux places 0 à 9 (modèle : `modelePlace` de sosies.ts, un tour de onze places sur huit modèles depuis T303), un
+// joueur et une personne de la foule au modèle f2
+/** Modèle du promeneur de la place i, et un promeneur (0 à 9) qui porte le modèle de ce nom. */
+const modeleDe = (i: number): number => modelePlace(i, NOMS.length);
+const pieton = (nom: string): number => { const i = Array.from({ length: 10 }, (_, k) => k).find(k => modeleDe(k) === rang(nom)); if (i === undefined) throw new Error('aucun promeneur sur ' + nom); return i; };
 const N = 12, JOUEUR = 10, FOULE = 11;
 async function scene(doublures: boolean): Promise<Banc> {
   const b = await banc(N);
@@ -65,7 +70,7 @@ describe('doublures dans le rendu', () => {
     await poser(b, h1, true); await poser(temoin, h1, true);
     for (let i = 0; i < 10; i++) {
       expect(corps(b, i), `promeneur ${i}`).toBe(h1);
-      expect(corps(temoin, i), `témoin ${i}`).toBe(i % NOMS.length === h1 ? h1 : -1);
+      expect(corps(temoin, i), `témoin ${i}`).toBe(modeleDe(i) === h1 ? h1 : -1);
       // ce à quoi la personne ressemblera (file des crêpes, sosies.ts) ne suit pas la doublure
       expect(b.P.silhouette(i)).toBe(temoin.P.silhouette(i));
     }
@@ -81,7 +86,7 @@ describe('doublures dans le rendu', () => {
     for (let r = 0; r < NOMS.length; r++) expect(b.P.modelePret(r)).toBe(false);
   });
   it('en jeu, hors champ : chacun prend la doublure de son sexe quand elle arrive, puis son propre corps', async () => {
-    const b = await scene(true), h1 = rang('h1'), f1 = rang('f1'), f2 = rang('f2'), h2 = rang('h2'), h3 = rang('h3');
+    const b = await scene(true), h1 = rang('h1'), f1 = rang('f1'), f2 = rang('f2');
     expect(b.P.aveugle()).toBe(false);
     await poser(b, h1, true);
     // posé sans que personne regarde : les places des foules se prennent toutes à l'image suivante (concert.ts), et à elle seule
@@ -89,14 +94,17 @@ describe('doublures dans le rendu', () => {
     // partie lancée : le modèle arrive sans `tout`, le changement se fait à l'image suivante pour qui n'est pas en vue
     await poser(b, f1, false);
     expect(b.P.aveugle()).toBe(false);
-    expect(corps(b, f2)).toBe(h1);
+    expect(corps(b, pieton('f2'))).toBe(h1);
     b.P.commit();
-    expect(corps(b, f1)).toBe(f1); expect(corps(b, f2)).toBe(f1); expect(corps(b, FOULE)).toBe(f1);
-    expect(corps(b, h2)).toBe(h1); expect(corps(b, h3)).toBe(h1);
+    expect(corps(b, pieton('f1'))).toBe(f1); expect(corps(b, FOULE)).toBe(f1);
+    // chaque modèle qui manque encore : la doublure de son sexe (T303 : les trois nouveaux corps compris)
+    for (const nom of NOMS) if (nom !== 'h1' && nom !== 'f1') expect(corps(b, pieton(nom)), nom).toBe(nom[0] === 'f' ? f1 : h1);
     expect(corps(b, JOUEUR)).toBe(f1);
-    for (const k of [h2, h3, f2]) await poser(b, k, false);
+    for (let k = 0; k < NOMS.length; k++) if (k !== h1 && k !== f1) await poser(b, k, false);
     b.P.commit();
-    for (let i = 0; i < 10; i++) expect(corps(b, i), `promeneur ${i}`).toBe(i % NOMS.length);
+    for (let i = 0; i < 10; i++) expect(corps(b, i), `promeneur ${i}`).toBe(modeleDe(i));
+    // les dix promeneurs de l'essai portent bien tous les modèles du paquet : sans cela la boucle ci-dessus en laisserait de côté
+    expect(new Set(Array.from({ length: 10 }, (_, i) => modeleDe(i))).size).toBe(NOMS.length);
     expect(corps(b, FOULE)).toBe(f2);
     expect(b.P.proches().attente).toBe(0);
   });

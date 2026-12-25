@@ -9,7 +9,16 @@ import type { Ped } from '@shared/peds';
 import { BAS, HAUTS, NB_HAUTS, VIF } from './tenues';
 
 /** Modèles du paquet des personnes proches, et promeneurs d'ambiance (les places au-delà sont celles des gens sortis d'une foule). */
-export const MODELES = 5, AMBIANCE = 36;
+export const MODELES = 8, AMBIANCE = 36;
+/** T303 : modèle (rang du manifeste) de la place p. Huit modèles : `p mod 8` rendrait le même modèle et le même haut toutes les 24
+ *  places, et donnerait à l'homme corpulent ou au vieil homme la même part qu'aux autres. Un tour de onze places (premier avec
+ *  les douze hauts) : f1, f3 (jupe) et h5 (short) y sont deux fois, à six places d'écart (12 et 24 ne valent pas 6 modulo 11 :
+ *  modèle et haut restent uniques sur les 36 places). Parts sur 36 : h1 4, f1 7, h2 4, f3 6, h5 6, f2 3, h3 3, h4 3. Avec un autre
+ *  nombre de modèles (paquet d'avant, essai) : p mod n. */
+export const TOUR = [0, 1, 2, 7, 6, 4, 3, 1, 5, 7, 6];
+export const modelePlace = (p: number, n = MODELES): number => n === MODELES ? TOUR[p % TOUR.length] : p % n;
+/** La k-ième personne d'un modèle : un tour vaut un rang, et la seconde place d'un modèle dans le tour décale de deux. */
+export const rangPlace = (p: number, n = MODELES): number => n === MODELES ? Math.floor(p / TOUR.length) + (TOUR.indexOf(TOUR[p % TOUR.length]) < p % TOUR.length ? 2 : 0) : Math.floor(p / n);
 // haut donné à la place d'un vêtement d'origine sur un modèle de joueur : aucune autre place de ces modèles ne le porte (45 mod 12)
 const SANS_ORIGINE = 9;
 
@@ -23,15 +32,15 @@ export const hautPlace = (p: number, joueur = false): number => {
 export const basPlace = (p: number): number => p % (BAS.length / 3) * 3;
 /** Coiffure de la place p parmi nv : la k-ième personne d'un modèle prend la k-ième ; origine : la première est celle du modèle,
  *  qu'un promeneur ne porte pas sur un modèle de joueur. */
-export const coiffurePlace = (p: number, nv: number, joueur: boolean, origine: boolean): number => {
-  const k = Math.floor(p / MODELES);
+export const coiffurePlace = (p: number, nv: number, joueur: boolean, origine: boolean, n = MODELES): number => {
+  const k = rangPlace(p, n);
   return joueur && nv > 1 && origine ? 1 + k % (nv - 1) : k % nv;
 };
 
 /** Place de chacun des 36 promeneurs d'ambiance (rang → place) : une permutation, écrite par `SOSIES=1 npx vitest run
  *  test/sosies.test.ts`, qui simule les vrais promeneurs, mesure qui se tient près de qui et cherche la répartition où ceux qui se
  *  côtoient se ressemblent le moins, sans modèle de joueur pour le vendeur ni la file du départ. À refaire quand makePeds, les zones ou les buts changent (le test échoue alors). */
-export const PLACES = Int16Array.of(10, 19, 11, 8, 4, 6, 29, 32, 27, 31, 34, 15, 12, 25, 7, 13, 2, 21, 23, 0, 17, 33, 16, 24, 28, 18, 22, 14, 30, 26, 5, 35, 1, 3, 20, 9);
+export const PLACES = Int16Array.of(12, 31, 26, 25, 9, 35, 24, 16, 28, 34, 17, 32, 22, 18, 6, 10, 5, 27, 13, 21, 7, 20, 33, 15, 0, 11, 19, 1, 4, 2, 8, 30, 3, 23, 14, 29);
 
 /** Place du promeneur de rang i ; au-delà de la table (réserves du concert, ou plus de promeneurs qu'elle n'en compte) : son rang. */
 export const placeDe = (i: number): number => i < PLACES.length ? PLACES[i] : i;
@@ -42,18 +51,18 @@ export function sosieFile(corps: number, pris: ArrayLike<number>): boolean {
   return false;
 }
 /** Coiffures distinctes par modèle du paquet chez un promeneur, et modèles que portent aussi les joueurs (sosies.test.ts les relit du manifeste). */
-export const COIFFURES = [3, 3, 3, 1, 4], JOUEUR = [true, true, false, false, false];
+export const COIFFURES = [3, 3, 3, 1, 4, 4, 4, 4], JOUEUR = [true, true, false, false, false, false, false, false];
 const aLEcran = (x: number): number => x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
 /** Écart de couleur, à l'écran, entre les hauts de deux places ; un vêtement d'origine n'est proche que d'un autre vêtement d'origine. */
 export function ecartHaut(a: number, b: number): number {
-  const x = hautPlace(a, JOUEUR[a % MODELES]), y = hautPlace(b, JOUEUR[b % MODELES]), ox = HAUTS[x] < 0, oy = HAUTS[y] < 0;
+  const x = hautPlace(a, JOUEUR[modelePlace(a)]), y = hautPlace(b, JOUEUR[modelePlace(b)]), ox = HAUTS[x] < 0, oy = HAUTS[y] < 0;
   if (ox || oy) return ox && oy ? 0 : 1;
   return Math.hypot(aLEcran(HAUTS[x]) - aLEcran(HAUTS[y]), aLEcran(HAUTS[x + 1]) - aLEcran(HAUTS[y + 1]), aLEcran(HAUTS[x + 2]) - aLEcran(HAUTS[y + 2]));
 }
 /** Deux promeneurs de même corps qu'on ne prend pas l'un pour l'autre : ni la même coiffure, ni un haut proche. */
 export function distincts(i: number, j: number): boolean {
-  const a = PLACES[i], b = PLACES[j], m = a % MODELES;
-  return m !== b % MODELES || (Math.floor(a / MODELES) % COIFFURES[m] !== Math.floor(b / MODELES) % COIFFURES[m] && ecartHaut(a, b) >= 0.3);
+  const a = PLACES[i], b = PLACES[j], m = modelePlace(a);
+  return m !== modelePlace(b) || (rangPlace(a) % COIFFURES[m] !== rangPlace(b) % COIFFURES[m] && ecartHaut(a, b) >= 0.3);
 }
 /** La même question pour i, appelé avec les siens (T242 : les suiveurs dont il est le meneur, les deux rangs suivants au plus), devant la file q et
  *  les suiveurs qui y accompagnent leur meneur. pris : les corps qui restent là (le vendeur ; le mien si je suis près). Un même corps qui

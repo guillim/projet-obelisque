@@ -14,11 +14,13 @@ let bad = 0, n = 0; const check = (name, ok, info = '') => { n++; if (!ok) bad++
 if (!await p.evaluate(() => !!window.__game.foule)) { console.log('ÉCHEC page sans les corps de foule de T78 (crochet foule absent)'); await b.close(); process.exit(1); }
 await p.evaluate(() => { const g = window.__game; window.__t = performance.now(); window.__tick = (n) => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.step(1); } return g.render(); }; });
 
-// 1. Maillages : 4 modèles × 3 niveaux, budgets de triangles, aucune texture sans le paquet (T96 : avec lui, l'atlas de leur modèle)
+// 1. Maillages : 7 modèles × 3 niveaux (4 avant T303), budgets de triangles, aucune texture sans le paquet (T96 : avec lui, l'atlas de leur modèle)
 await p.evaluate(() => { window.__game.setWalker({ x: 71, y: -55, h: -1.5708, vx: 0, vy: 0 }, -1.5708); window.__tick(30); });
 const e = await p.evaluate(() => window.__game.foule.etat());
-const BUDGET = [770, 300, 110], parNiveau = [0, 1, 2].map(t => e.tris.slice(t * 4, t * 4 + 4));
-check('douze maillages de foule, sans texture quand le paquet des personnes proches manque', e.tris.length === 12 && e.texture === false, JSON.stringify(e.tris));
+// T303 : sept modèles (g.foule.modeles), rangés niveau par niveau
+const NM = await p.evaluate(() => window.__game.foule.modeles.length);
+const BUDGET = [770, 300, 110], parNiveau = [0, 1, 2].map(t => e.tris.slice(t * NM, t * NM + NM));
+check('trois maillages de foule par modèle (sept modèles), sans texture quand le paquet des personnes proches manque', NM === 7 && e.tris.length === 3 * NM && e.texture === false, JSON.stringify(e.tris));
 check('triangles par niveau : au plus 770 / 300 / 110, au moins 90 % du budget', parNiveau.every((l, t) => l.every(x => x <= BUDGET[t] && x >= 0.9 * BUDGET[t])), JSON.stringify(parNiveau));
 
 // 2. Tenues : jumeaux voisins (même modèle à moins de 3 m, même haut ; marcheurs à part, leur place change), contre la règle d'avant (crowd.shirt) rejouée sur la même scène
@@ -70,7 +72,7 @@ check('sans le paquet : profil de repli du modèle', !!cible.vu && cible.vu.prof
 
 // 4. Seuils de niveau (ambiance : 9 et 16 m, hystérésis de 0,5 m de part et d'autre) : une seule personne montrée, caméra par pas de 0,2 m
 const S = await p.evaluate(() => { const g = window.__game, c = g.concertCrowd, i = g.AMB0, ns = g.specShown(), na = g.ambShown(); g.specShown(0); g.ambShown(1);
-  const x = c.hx[i], y = c.hy[i], niv = d => { g.shot(x - d, 1.6, -y, x, 1, -y, 55); const n = g.foule.etat().n; let t = -1, tot = 0; n.forEach((k, q) => { tot += k; if (k) t = Math.floor(q / 4); }); return tot === 1 ? t : -9; };
+  const x = c.hx[i], y = c.hy[i], niv = d => { g.shot(x - d, 1.6, -y, x, 1, -y, 55); const n = g.foule.etat().n; let t = -1, tot = 0; n.forEach((k, q) => { tot += k; if (k) t = Math.floor(q / g.foule.modeles.length); }); return tot === 1 ? t : -9; };
   const aller = [], retour = []; for (let d = 7.6; d < 17.61; d += 0.2) aller.push([+d.toFixed(1), niv(d)]); for (let d = 17.6; d > 7.59; d -= 0.2) retour.push([+d.toFixed(1), niv(d)]);
   g.specShown(ns); g.ambShown(na); return { aller, retour }; });
 const sauts = l => l.flatMap(([d, t], k) => k && t !== l[k - 1][1] ? [[d, l[k - 1][1], t]] : []);

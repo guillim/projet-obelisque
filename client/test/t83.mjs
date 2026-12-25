@@ -11,6 +11,8 @@ import path from 'node:path';
 
 const args = process.argv.slice(2), VUES = args.includes('--vues'), COURT = args.includes('--court'), autre = args.find(a => !a.startsWith('--'));
 const PORT = +(process.env.T83_PORT || 2683), ROOT = `http://127.0.0.1:${PORT}`, DIST = path.resolve(autre ?? 'dist'), QA = path.resolve('../qa/t83');
+// T303 : nombre de modèles du manifeste le plus récent du dossier servi (5 jusqu'au paquet p2, 8 avec p3)
+const NM_PAQUET = JSON.parse(fs.readFileSync(path.join(DIST, 'tex', fs.readdirSync(path.join(DIST, 'tex')).filter(f => /^p\d+-manifeste\.txt$/.test(f)).sort((x, y) => parseInt(x.slice(1), 10) - parseInt(y.slice(1), 10)).pop()), 'utf8')).modeles.length;
 // distance de la preuve (m, à la caméra) : sous elle, dans le champ, aucun corps de foule ; la règle du jeu prend à 10,5 m
 const D = 10, DC = 5.5;
 // DC : distance du contrôle G (bord du concert, caméra posée)
@@ -28,7 +30,7 @@ async function ouvrir(dsf = 1) {
   p.on('pageerror', e => errs.push(e.message));
   // 120 s : sur une machine occupée, la troisième page d'un essai met plus de 30 s à se charger
   await p.goto(`${ROOT}/?hd=1#test`, { timeout: 120000 }); await p.waitForFunction(() => window.__game, null, { timeout: 120000 });
-  await p.waitForFunction(() => { const e = window.__game.proches.etat(); return e.etat === 'ignore' || e.raison !== '' || e.modeles.length === 5; }, null, { timeout: 180000 });
+  await p.waitForFunction(n => { const e = window.__game.proches.etat(); return e.etat === 'ignore' || e.raison !== '' || e.modeles.length === n; }, NM_PAQUET, { timeout: 180000 });
   const e = await p.evaluate(() => window.__game.proches.etat()); if (e.modeles.length !== 5) { console.log(`ÉCHEC paquet des personnes absent (${e.etat} ${e.raison})`); process.exit(1); }
   // outils communs dans la page : horloge, vue par la caméra du moment, gens des foules en corps de foule sous d m dans le champ
   await p.evaluate(() => { const g = window.__game, c = g.concertCrowd, cam = g.camera; let t = 2e6; g.clock(t);
