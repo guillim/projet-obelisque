@@ -186,6 +186,24 @@ export function cartes(): THREE.BufferGeometry {
  *  (grain fin : une feuille ≈ 12 px ≈ 18 cm sur un halo), multipliée par la couleur du sommet ; les cœurs ne lisent qu'elle.
  *  Alpha : la découpe d'un halo, pleine au centre, bord bosselé fait de feuilles pointues, troué de ciel près du bord. Les deux
  *  sont peintes à part puis réunies, pour que la couleur existe aussi sous l'alpha nul (sinon liseré noir au filtrage). */
+/** Niveaux de détail d'une image carrée découpée (RGBA, sRGB), faits ici : couleur moyennée en linéaire ; alpha remis à l'échelle à
+ *  chaque niveau pour que la découpe à 0,5 garde la couverture du niveau 0 (moyenné tel quel, le bord recule et les rameaux fins
+ *  disparaissent d'un niveau au suivant : le contour des cartes sautait quand une carte changeait de niveau en bougeant au vent).
+ *  Sert aux cartes de feuilles (T80) et aux rameaux du sapin de Noël (T296). */
+export function mipsDecoupe(px: Uint8Array, S: number): { data: Uint8Array; width: number; height: number }[] {
+  const lin = Float32Array.from({ length: 256 }, (_, i) => Math.pow(i / 255, 2.2)), mips = [{ data: px, width: S, height: S }];
+  const plein = (d: Float32Array | Uint8Array, seuil: number) => { let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] >= seuil) n++; return n / (d.length / 4); }, couv = plein(px, 128);
+  let src = new Float32Array(S * S * 4); for (let i = 0; i < src.length; i += 4) { src[i] = lin[px[i]]; src[i + 1] = lin[px[i + 1]]; src[i + 2] = lin[px[i + 2]]; src[i + 3] = px[i + 3]; }
+  for (let w = S >> 1; w >= 1; w >>= 1) { const d = new Float32Array(w * w * 4), o = new Uint8Array(w * w * 4), W = w * 2;
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) for (let q = 0; q < 4; q++) { const i = (y * 2 * W + x * 2) * 4 + q;
+      d[(y * w + x) * 4 + q] = (src[i] + src[i + 4] + src[i + W * 4] + src[i + W * 4 + 4]) / 4; }
+    // seuil d'alpha qui redonne la couverture du niveau 0, par dichotomie
+    let lo = 1, hi = 255; for (let k = 0; k < 9; k++) { const m = (lo + hi) / 2; if (plein(d, m) > couv) lo = m; else hi = m; }
+    const ech = 127.5 / ((lo + hi) / 2);
+    for (let i = 0; i < d.length; i += 4) { for (let q = 0; q < 3; q++) o[i + q] = Math.round(255 * Math.pow(d[i + q], 1 / 2.2)); o[i + 3] = Math.min(255, Math.round(d[i + 3] * ech)); }
+    mips.push({ data: o, width: w, height: w }); src = d; }
+  return mips;
+}
 export function texFeuilles(): THREE.DataTexture {
   const S = 512, mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c.getContext('2d', { willReadFrequently: true })!; };
   const feuille = (g: CanvasRenderingContext2D, x: number, y: number, a: number, L: number) => {
@@ -220,20 +238,7 @@ export function texFeuilles(): THREE.DataTexture {
   const C = c.getImageData(0, 0, S, S).data, M = m.getImageData(0, 0, S, S).data, px = new Uint8Array(S * S * 4);
   for (let i = 0; i < S * S * 4; i += 4) { const k = masse((i >> 2) % S, (i >> 2) / S | 0); px[i] = Math.min(255, C[i] * k); px[i + 1] = Math.min(255, C[i + 1] * k); px[i + 2] = Math.min(255, C[i + 2] * k); px[i + 3] = M[i]; }
   c.canvas.width = c.canvas.height = m.canvas.width = m.canvas.height = 0;
-  // Mips faits ici : couleur moyennée en linéaire ; alpha remis à l'échelle à chaque niveau pour que la découpe à 0,5 garde la
-  // couverture du niveau 0 (moyenné tel quel, le bord recule et les rameaux fins disparaissent d'un niveau au suivant : le
-  // contour des cartes sautait quand une carte changeait de niveau en bougeant au vent).
-  const lin = Float32Array.from({ length: 256 }, (_, i) => Math.pow(i / 255, 2.2)), mips = [{ data: px, width: S, height: S }];
-  const plein = (d: Float32Array | Uint8Array, seuil: number) => { let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] >= seuil) n++; return n / (d.length / 4); }, couv = plein(px, 128);
-  let src = new Float32Array(S * S * 4); for (let i = 0; i < src.length; i += 4) { src[i] = lin[px[i]]; src[i + 1] = lin[px[i + 1]]; src[i + 2] = lin[px[i + 2]]; src[i + 3] = px[i + 3]; }
-  for (let w = S >> 1; w >= 1; w >>= 1) { const d = new Float32Array(w * w * 4), o = new Uint8Array(w * w * 4), W = w * 2;
-    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) for (let q = 0; q < 4; q++) { const i = (y * 2 * W + x * 2) * 4 + q;
-      d[(y * w + x) * 4 + q] = (src[i] + src[i + 4] + src[i + W * 4] + src[i + W * 4 + 4]) / 4; }
-    // seuil d'alpha qui redonne la couverture du niveau 0, par dichotomie
-    let lo = 1, hi = 255; for (let k = 0; k < 9; k++) { const m = (lo + hi) / 2; if (plein(d, m) > couv) lo = m; else hi = m; }
-    const ech = 127.5 / ((lo + hi) / 2);
-    for (let i = 0; i < d.length; i += 4) { for (let q = 0; q < 3; q++) o[i + q] = Math.round(255 * Math.pow(d[i + q], 1 / 2.2)); o[i + 3] = Math.min(255, Math.round(d[i + 3] * ech)); }
-    mips.push({ data: o, width: w, height: w }); src = d; }
+  const mips = mipsDecoupe(px, S);
   const t = new THREE.DataTexture(px, S, S, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.mipmaps = mips as unknown as THREE.DataTexture['mipmaps']; t.generateMipmaps = false;
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapNearestFilter; t.needsUpdate = true; return t;

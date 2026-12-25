@@ -25,8 +25,9 @@ import { sujetVise } from './efface';
  *  `rayons` : grille (colonnes, lignes) de rayons jetés de la caméra à travers l'image. Tout s'ouvre quand la part des rayons arrêtés
  *  par un obstacle avant le dos du joueur atteint `envahi[0]` et qu'une colonne du bord en arrête `bords[0]`, de bas en haut (l'obstacle sort du
  *  cadre : plus étroit que lui, il garde l'ellipse) ; on revient à l'ellipse sous `envahi[1]` ou `bords[1]` (hystérésis).
+ *  `emporte` : part de l'ouverture entière à partir de laquelle ce qui se tient sur l'objet ouvert part avec lui, et sous laquelle il revient (T296).
  *  `monte`/`descend` : durée du fondu. `plat` : hauteur sous laquelle un maillage est du sol. `parImage` : matériaux basculés par image. */
-export const DEVANT = { entree: 0.1, sortie: 0.25, haut: [0.1, -0.15], taille: 1, tailleAuto: 0.7, dos: 0.7, fin: 0.15, rx: 0.95, ry: 0.75, centre: 0.9, bord: 0.45, bordAire: [0.1, 0.35], ciel: 6, monte: 0.22, descend: 0.3, plat: 0.5, parImage: 24, rayons: [6, 4], envahi: [0.4, 0.28], bords: [4, 3] };
+export const DEVANT = { entree: 0.1, sortie: 0.25, haut: [0.1, -0.15], taille: 1, tailleAuto: 0.7, dos: 0.7, fin: 0.15, rx: 0.95, ry: 0.75, centre: 0.9, bord: 0.45, bordAire: [0.1, 0.35], ciel: 6, monte: 0.22, descend: 0.3, plat: 0.5, parImage: 24, rayons: [6, 4], envahi: [0.4, 0.28], bords: [4, 3], emporte: [0.6, 0.4] };
 
 /** Familles qui s'effacent déjà par instance (T251, T256) ou que la règle ne touche pas (voitures garées) : elles ne la déclenchent pas. */
 const SANS = new Set(['lamp', 'edgelamp', 'pavilion', 'garee']);
@@ -140,7 +141,7 @@ export function partDevant(x: number, y: number, profondeur: number): number {
 type Mat = THREE.Material & { defines?: Record<string, unknown> };
 const inscrits: Mat[] = [], connus = new Set<THREE.Material>();
 // `pose` : variante demandée ; `rang` : nombre de matériaux déjà passés à la variante tramée (ils basculent par lots)
-let pose = false, rang = 0, force = 0, bouche = false, envahi = false, large = 0;
+let pose = false, rang = 0, force = 0, bouche = false, envahi = false, large = 0, parti = false, dos = 0;
 const genre = (m: THREE.Material) => (m as THREE.MeshStandardMaterial).isMeshStandardMaterial || (m as THREE.MeshLambertMaterial).isMeshLambertMaterial || (m as THREE.MeshBasicMaterial).isMeshBasicMaterial;
 /** Le matériau peut-il suivre la règle ? Lambert, standard ou sans éclairage (camion, clôtures, autocar), opaque, écrit la profondeur, et pas déjà effacé par instance (T251, T256). */
 export function admis(m: THREE.Material): boolean {
@@ -273,12 +274,19 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
   envahi = s.sujet.w > 0 && envahit(CAM, VUE, loin, LISTES, envahi);
   bouche = envahi || (s.sujet.w > 0 && (dehors(CAM, SUJ, bouche) || obstrue(CAM, SUJ, CORPS, LISTES, bouche)));
   force = fondre(force, bouche, dt); large = fondre(large, envahi, dt); pose = bouche || force > 0;
+  parti = large > DEVANT.emporte[parti ? 1 : 0]; dos = loin;
   // bascule par lots : `rang` avance vers tous (tramés) ou recule vers zéro
   for (let k = 0; k < DEVANT.parImage && (pose ? rang < inscrits.length : rang > 0); k++) { if (pose) marquer(inscrits[rang++], true); else marquer(inscrits[--rang], false); }
   if (!pose || d < 0.3) { PROF.value.z = 0; return; }
   const ppm = e[5] * 0.5 * hauteur / d;
   ELLIPSE.value.set((e[0] * centre.x / d * 0.5 + 0.5) * largeur, (e[5] * centre.y / d * 0.5 + 0.5) * hauteur, 1 / ((DEVANT.rx + (auto ? Math.max(CORPS[0], CORPS[1] * 0.6) : CORPS[0])) * ppm), 1 / ((DEVANT.ry + hc) * ppm));
   PROF.value.set(loin, 1 / DEVANT.fin, force, large);
+}
+/** T296 : ce qui se tient sur un objet ouvert en entier part avec lui. Un point posé en hauteur (`z` m au-dessus du sol : une
+ *  chanteuse sur sa scène) est-il devant le dos du joueur alors que tout y est ouvert ? Qui le dessine le cache alors : personne ne
+ *  reste debout en l'air. État de la dernière image regardée ; hystérésis sur la part de l'ouverture (`DEVANT.emporte`). */
+export function emporte(x: number, y: number, z: number): boolean {
+  return parti && z > DEVANT.plat && (x - CAM.x) * VUE.f.x + (y - CAM.y) * VUE.f.y + (z + DEVANT.centre - CAM.z) * VUE.f.z < dos;
 }
 /** Pour les tests et les sondes. */
 export function etatDevant(): { bouche: boolean; envahi: boolean; large: number; force: number; pose: boolean; trames: number; inscrits: number; file: number } {
