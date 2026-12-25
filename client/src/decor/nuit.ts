@@ -18,14 +18,17 @@ import { rng } from './outils';
 import { glowTex, lanternes } from './reverberes';
 import { domeParLignes } from './sud';
 import { eclairerFeuillage } from './feuillage';
-import { construireFestival, type Festival } from './festival';
+import { construireFestival, departAllumeurs, tempsAllumeurs, type Festival } from './festival';
+import { eauNuit } from './monuments';
+import { habitsFestival } from '../personnages/tenues';
 import { DRONES, spectacle } from '@shared/drones';
-import { poserFestival } from '@shared/festival';
+import { abscisseAllumeur, ALLUMEURS, heureMeneur, poserFestival, procheRoute, surRoute } from '@shared/festival';
 import { construireCube, poserCubeNuit } from './cube';
 import type { Decor } from './contexte';
 import { MUR_TUILERIES } from './bords';
 import { fenetresDeNuit, fenetresLoin } from './fenetres-nuit';
 import { DECALQUES, decalquesLampes } from './lampes-pierre';
+import { pharesDeNuit } from './phares';
 
 /** Réglages de la nuit (couleurs en hexadécimal sRGB). */
 /** (T163) Lueur propre des pièces la nuit (`PIECE_LUEUR` le jour, `scene.ts`) : l'exposition de nuit est 0,29 fois celle du
@@ -79,7 +82,7 @@ export function nuit(d: Decor): void {
   etat = { scene: d.scene, renderer: d.renderer, sun: d.sun, hemi };
   d.maj.push(t => { horloge = t; });
   const prev = d.scene.onBeforeRender;
-  d.scene.onBeforeRender = (rd, sc, camera, a, b, c) => { prev.call(d.scene, rd, sc, camera, a, b, c); if (nuitActive && vue) { poserLasers(camera.position, horloge); vue.festival.maj(horloge, camera.position); } };
+  d.scene.onBeforeRender = (rd, sc, camera, a, b, c) => { prev.call(d.scene, rd, sc, camera, a, b, c); if (nuitActive && vue) { poserLasers(camera.position, horloge); vue.festival.maj(horloge, camera.position); allumerLampes(tempsAllumeurs(horloge)); } };
 }
 
 // --- Ciel de nuit : hémisphère du haut, 2048 × 512 comme celui du jour (ligne 0 au zénith, dernière ligne sur l'horizon) ---
@@ -188,13 +191,13 @@ function poserLasers(cam: THREE.Vector3, t: number): void {
 export const MUR_FLAQUE = { x: WORLD.halfW + 0.255, bas: MUR_TUILERIES.socle.h, haut: MUR_TUILERIES.haut - 0.3, r: 4.6, a: 0.42, pres: 3 };
 export const surMur = (x: number, y: number) => x > WORLD.halfW + 0.3 - MUR_FLAQUE.pres && x < WORLD.halfW + 0.3 && Math.abs(y) > EDGE.gateHalf + 2.6 && Math.abs(y) < WORLD.halfH;
 export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.flaque, scene: THREE.Scene | null = null): Generator<void, THREE.Mesh> {
-  const SEG = 16, pos: number[] = [], col: number[] = [], idx: number[] = [];
+  const SEG = 16, pos: number[] = [], col: number[] = [], idx: number[] = [], debuts = new Int32Array(ls.length).fill(-1);
   couleur.setHex(teinte.c);
   const sol = (px: number, py: number) => groundAt(px, py) + 0.05;
   for (const [n, l] of ls.entries()) {
     if (n % 30 === 29) yield;
     if (l.r <= 0) continue;
-    const x = l.x, y = -l.z, o = pos.length / 3;
+    const x = l.x, y = -l.z, o = pos.length / 3; debuts[n] = o;
     pos.push(x, sol(x, y), -y); col.push(couleur.r, couleur.g, couleur.b, teinte.a);
     for (const [kr, ka] of [[0.45, 0.42], [1, 0]]) for (let s = 0; s < SEG; s++) {
       const a = s / SEG * Math.PI * 2, px = x + Math.cos(a) * l.r * kr, py = y + Math.sin(a) * l.r * kr;
@@ -226,6 +229,7 @@ export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.fla
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const m = new THREE.Mesh(geo, mat); m.name = 'nuit-flaques'; m.visible = false; m.userData.t255 = { pierre, fenetres, parMaillage: { ...DECALQUES } };
+  m.userData.debuts = debuts;   // premier sommet de la flaque de chaque lampe (−1 : sans flaque), pour les allumeurs
   return m;
 }
 
@@ -302,6 +306,31 @@ function* construction(): Generator<void, void> {
     domeNuit = yield* domeParLignes(new THREE.CanvasTexture(petit), NUIT.seine.ville); }
   scene.add(ciel, flaques, lant, lasers, ...festival.objets);   // en dernier : rien de la nuit n'est dans la scène avant d'être complet
   vue = { ciel, lasers, flaques, lanternes: lant, domeNuit, festival };
+  preparerLampes(ls, flaques, lant);
+}
+
+// Allumeurs (T64c) : les lampes du chemin de la procession restent éteintes (lueur et flaque) jusqu'au passage du meneur, puis
+// restent allumées. Écrit seulement quand une lampe change d'état.
+let lampes: { i: number; t: number; f: number; on: boolean }[] = [], lampesCol: THREE.BufferAttribute | null = null, flaquesCol: THREE.BufferAttribute | null = null, flaquesA = new Float32Array(0);
+const SEG_FLAQUE = 16;
+function preparerLampes(ls: ReturnType<typeof lanternes>, flaques: THREE.Mesh, lant: THREE.Points): void {
+  const debuts = flaques.userData.debuts as Int32Array;
+  lampesCol = lant.geometry.attributes.color as THREE.BufferAttribute; flaquesCol = flaques.geometry.attributes.color as THREE.BufferAttribute;
+  flaquesA = Float32Array.from(flaquesCol.array as Float32Array);
+  lampes = [];
+  ls.forEach((l, i) => { const p = procheRoute(l.x, -l.z); if (p.d < ALLUMEURS.portee) lampes.push({ i, t: heureMeneur(p.s) + 0.6, f: debuts[i], on: true }); });
+  allumerLampes(0);
+}
+function allumerLampes(tr: number): void {
+  if (!lampesCol || !flaquesCol) return;
+  let change = false; const lc = lampesCol.array as Float32Array, fc = flaquesCol.array as Float32Array;
+  for (let k = 0; k < lampes.length; k++) {   // B234 : boucle simple, aucune allocation
+    const l = lampes[k], on = tr >= l.t; if (on === l.on) continue;
+    l.on = on; change = true; const v = on ? 1 : 0;
+    lc[l.i * 3] = v; lc[l.i * 3 + 1] = v; lc[l.i * 3 + 2] = v;
+    if (l.f >= 0) for (let k = 0; k < 1 + 2 * SEG_FLAQUE; k++) { const a = (l.f + k) * 4 + 3; fc[a] = flaquesA[a] * v; }
+  }
+  if (change) { lampesCol.needsUpdate = true; flaquesCol.needsUpdate = true; }
 }
 
 /** Avance la construction de la nuit pendant au plus `budget` ms (un morceau commencé est fini). Vrai quand elle est prête.
@@ -331,6 +360,8 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   pierreDeNuit(L === NUIT);
   // T255 : fenêtres allumées des palais, la nuit du festival seulement
   fenetresDeNuit(L === NUIT);
+  // T257 : phares et feux des voitures, leur lumière sur la chaussée (decor/phares.ts)
+  pharesDeNuit(L === NUIT, scene);
   // T92 : la toile de fond du concert s'éclaire elle-même davantage (sans cela, un trou noir derrière la chanteuse)
   ECRAN.value = L ? L.ecran ?? ECRAN_NUIT : ECRAN_JOUR;
   // T163 : les pièces, ternes la nuit depuis que leur lueur propre est faible (T159) ; hors du jour seulement, elle remonte
@@ -347,7 +378,9 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   if (v.voute) v.voute.visible = !L; if (v.halo) v.halo.visible = !L;
   for (const [m, i] of v.reflets) m.envMapIntensity = L ? i * L.env : i;
   // T254 : les volumes de chantier et de fermeture (car, camionnette, blocs), sans éclairage, prennent en plus la teinte du monde
-  for (const [m, c] of v.plats) { m.color.copy(c).multiplyScalar(L ? L.plat : 1); if (L?.chantier && m.userData.chantier) m.color.multiply(couleur.setRGB(L.chantier[0], L.chantier[1], L.chantier[2])); }
+  for (const [m, c] of v.plats) { m.color.copy(c).multiplyScalar(L ? L.plat : 1); if (L?.chantier && m.userData.chantier) m.color.multiply(couleur.setRGB(L.chantier[0], L.chantier[1], L.chantier[2]));
+    // T257 : teinte propre d'une matière sans éclairage, la nuit du festival seulement (pelouses des jardins ouest)
+    if (L === NUIT && m.userData.teinteNuit) m.color.multiply(couleur.fromArray(m.userData.teinteNuit as number[])); }
   if (v.pano) { if (L) v.pano.color.set(L.pano); else v.pano.color.copy(v.panoJour); }
   if (v.seine) { const u = v.seine.uniforms; u.tDome.value = L ? dome : v.domeJour;
     if (L) { u.uDeep.value.set(L.seine.profond); u.uShallow.value.set(L.seine.clair); u.uQuay.value.set(L.seine.quai); }
@@ -367,11 +400,14 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   // les pièces du festival sont solides de nuit seulement (joueur, promeneurs, voitures, ballon)
   poserFestival(n);
   poserCubeNuit(n);   // T64d : le cube arc-en-ciel, solide de nuit seulement
-  if (n) { v.festival.maj(horloge); poserLasers(origine, horloge); }   // une première pose ; ensuite avant chaque rendu
+  eauNuit(n);   // l'eau des fontaines aux couleurs de l'arc-en-ciel (decor/monuments.ts)
+  habitsFestival(n);   // tenues de festival pour les passants et les foules (personnages/tenues.ts)
+  if (n) { departAllumeurs(horloge); v.festival.maj(horloge); poserLasers(origine, horloge); allumerLampes(tempsAllumeurs(horloge)); }   // une première pose ; ensuite avant chaque rendu
 }
 
 /** Pour les tests : ce qui est construit et allumé. */
-export function etatNuit(): { construite: boolean; nuit: boolean; lasers: number; lanternes: number; flaques: number; expo: number; solides: number; horloge: number; dragon: boolean } {
-  return { construite: !!vue, nuit: nuitActive, horloge, solides: STATICS.filter(c => c.tag === 'festival').length, lasers: vue ? LASERS.length : 0, lanternes: vue ? vue.lanternes.geometry.attributes.position.count - DRONES : 0, dragon: !!vue && nuitActive && spectacle(horloge).actif,
+export function etatNuit(): { construite: boolean; nuit: boolean; lasers: number; lanternes: number; flaques: number; expo: number; solides: number; horloge: number; dragon: boolean; meneur: number[]; lampesEteintes: number; lampesRoute: number } {
+  const m = surRoute(abscisseAllumeur(0, tempsAllumeurs(horloge)));
+  return { construite: !!vue, nuit: nuitActive, horloge, meneur: [+m.x.toFixed(1), +m.y.toFixed(1)], lampesEteintes: lampes.filter(l => !l.on).length, lampesRoute: lampes.length, solides: STATICS.filter(c => c.tag === 'festival').length, lasers: vue ? LASERS.length : 0, lanternes: vue ? vue.lanternes.geometry.attributes.position.count - DRONES : 0, dragon: !!vue && nuitActive && spectacle(horloge).actif,
     flaques: vue ? vue.flaques.geometry.index!.count / 3 : 0, expo: +base.toFixed(3) };
 }

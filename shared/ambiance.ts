@@ -58,8 +58,9 @@ function keepOut(props: readonly { x: number; y: number; r: number; l?: number }
   for (const l of LANES) for (let i = 0; i < l.n; i++) disc(l.x[i], l.y[i], AMB_LANE + 0.6, 1);
   for (const s of STATICS) { if (s.kind === 'circle') disc(s.x, s.y, s.r + 0.75, 2); else if (s.ca !== undefined) turned(s); else rect(s.x - s.hw - 0.75, s.x + s.hw + 0.75, s.y - s.hh - 0.75, s.y + s.hh + 0.75, 2); }
   for (const q of props) disc(q.x, q.y, Math.max(q.r, q.l ?? 0) + 0.7, 2);
-  // pièces du festival (B232) : réservées de jour comme de nuit, les places ne changent pas à l'arrivée de la nuit
-  for (const q of cerclesFestival()) disc(q.x, q.y, q.r + 0.75, 2);
+  // pièces du festival (B232) : réservées de jour comme de nuit, les places ne changent pas à l'arrivée de la nuit. Celles posées
+  // après le tirage (`tard`, T64c) n'entrent pas dans la grille : la foule de jour reste la même, `horsPieces` écourte les trajets
+  for (const q of cerclesFestival()) if (!q.tard) disc(q.x, q.y, q.r + 0.75, 2);
   for (const c of [...CAR_SPAWNS, ...CAR_SLOTS]) disc(c[0], c[1], 4.5, 4);
   for (let id = 0; id < 18; id++) { const c = spawnPoint(id); disc(c[0], c[1], 2.5, 4); }
   for (const c of COINS) disc(c[0], c[1], 1.6, 4);
@@ -74,8 +75,20 @@ function keepOut(props: readonly { x: number; y: number; r: number; l?: number }
 }
 
 /** Ajoute la foule d'ambiance à la foule du concert c (les spectateurs gardent leurs indices). props : mobilier renversable (makeProps). */
+/** Plus long tronçon [a, b] (m, pas de 0,25) du segment d'un marcheur (départ x, y ; direction ux, uy ; longueur L ; écart latéral
+ *  e) qui reste à un corps (0,75 m) des cercles `tard`. Sans cercle sur le trajet : [0, L]. */
+export function horsPieces(tard: readonly { x: number; y: number; r: number }[], x: number, y: number, ux: number, uy: number, L: number, e: number): [number, number] {
+  let a = 0, b = 0, d = 0;
+  for (let s = 0; s <= L + 0.25; s += 0.25) {
+    if (s <= L && tard.every(q => (x + ux * s - q.x) ** 2 + (y + uy * s - q.y) ** 2 >= (q.r + 0.75 + e) ** 2)) continue;   // carrés : aucun appel de `det`
+    if (s - 0.25 - d > b - a) { a = d; b = s - 0.25; }
+    d = s + 0.25;
+  }
+  return [a, b];
+}
+
 export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: number; l?: number }[], count = AMB_N, seed = 3939): AmbCrowd {
-  const r = rnd(seed), K = keepOut(props, c), { g, W } = K;
+  const r = rnd(seed), K = keepOut(props, c), { g, W } = K, tard = cerclesFestival().filter(q => q.tard);
   // nature du sol retenue par maille de 0,5 m (1 hors chaussée, 2 chaussée) : les segments des marcheurs la relisent souvent
   const SW = Math.ceil(4 * WORLD.halfW) + 1, SH = Math.ceil(4 * WORLD.halfH) + 1, soil = new Uint8Array(SW * SH);
   const vert = (i: number, j: number) => { const k = j * SW + i; if (!soil[k]) soil[k] = surfaceAt(i / 2 - WORLD.halfW, j / 2 - WORLD.halfH) === 'road' ? 2 : 1; return soil[k] === 1; };
@@ -106,7 +119,9 @@ export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: 
       if (best < 12) continue;
       const ux = det.cos(ba), uy = det.sin(ba), pair = r() < 0.4, lats = pair ? [-0.33, 0.33] : [0];
       if (pair) { let free = true; for (let s = 0; s <= best && free; s += 0.5) for (const l of lats) if (!ok(x + ux * s - uy * l * 1.6, y + uy * s + ux * l * 1.6)) { free = false; break; } if (!free) continue; }
-      for (const l of lats) grp.push({ x: x - uy * l, y: y + ux * l, h: ba, loop: A_WALK, kind: 1, ax: x, ay: y, ux, uy, len: best, lat: l });
+      // (T64c) le trajet s'arrête avant une pièce du festival posée après le tirage ; sans elle, a = 0 et b = best au bit près
+      const [ta, tb] = horsPieces(tard, x, y, ux, uy, best, pair ? 0.33 : 0), ox = x + ux * ta, oy = y + uy * ta;
+      for (const l of lats) grp.push({ x: ox - uy * l, y: oy + ux * l, h: ba, loop: A_WALK, kind: 1, ax: ox, ay: oy, ux, uy, len: tb - ta, lat: l });
       for (let s = 0; s <= best; s += 0.5) K.disc(x + ux * s, y + uy * s, 1.15, 8);
     } else {
       const k = u < 0.5 ? 1 : u < 0.78 ? 2 : u < 0.93 ? 3 : 4;
