@@ -40,7 +40,9 @@ beforeAll(() => {
   scene.updateMatrixWorld(true);
   vi.stubGlobal('location', { search: '?zonebase=http://essai/', protocol: 'http:' }); vi.stubGlobal('document', { baseURI: 'http://essai/' });
   const packs = Object.fromEntries([[R, [ESSAI_A]], [T, []], [A, [ESSAI_B]], [B, [ESSAI_C]], [C, []]].map(([k, e]) => [nomPaquet(ZONES[k]), paquetEssai(ZONES[k], e)]));
-  vi.stubGlobal('fetch', async u => { const nom = u.split('/').pop(); demandes.push(nom); const pret = t + retard; while (t < pret) await new Promise(r => setTimeout(r, 0)); return new Response(casse && nom.startsWith(casse) ? 'abîmé' : packs[nom]); });
+  vi.stubGlobal('fetch', async u => { const nom = u.split('/').pop(); demandes.push(nom); const pret = t + retard; while (t < pret) await new Promise(r => setImmediate(r)); return new Response(casse && nom.startsWith(casse) ? 'abîmé' : packs[nom]); });
+  // décodeur de la page plutôt que celui du navigateur, qui répond quand il veut : l'horloge simulée n'attend pas la vraie
+  vi.stubGlobal('DecompressionStream', undefined);
   brancherZones({ scene, renderer: { initTexture() {}, compileAsync: async () => {} }, camera, veille: on => veilles.push(on) });
 });
 afterAll(() => vi.unstubAllGlobals());
@@ -57,7 +59,7 @@ function pas(s) {
     avant[k] = e[k].vue; }
   max.chargees = Math.max(max.chargees, c); max.vues = Math.max(max.vues, v);
 }
-const souffler = () => new Promise(r => setTimeout(r, 0));
+const souffler = async () => { for (let i = 0; i < 3; i++) await new Promise(r => setImmediate(r)); };
 /** Avance vers (x, y) ; renvoie le plus grand déplacement d'un pas et le nombre de pas où il a été retenu. */
 async function aller(s, x, y, v, avancer) {
   let saut = 0, retenu = 0;
