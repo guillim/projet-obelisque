@@ -288,14 +288,14 @@ def construire(S):
         for x in np.arange(COTES[s]['xs'] + 14.0, COTES[s]['xs'] + FOND - 4, 10.0): peint.ruban((s * float(x), (T0 + T1) / 2), (s * (float(x) + 3), (T0 + T1) / 2), 0.075)
 
     # ------------------------------------------------------------------ mobilier (cuit dans un maillage, inscrit dans `vie.mobilier`)
-    def reverbere(x, y, le_long_de_y=True):
+    def reverbere(x, y, le_long_de_y=True, jouable=True):
         """Candélabre de fonte à trois lanternes, 5,5 m : deux en console le long de la rue, une en tête."""
         F.prisme(x, y, 0.22, 0.17, 0, 0.3, 8, FONTE); F.prisme(x, y, 0.14, 0.1, 0.3, 1.1, 8, FONTE); F.prisme(x, y, 0.08, 0.055, 1.1, 4.7, 6, FONTE)
         ax, ay = (0.0, 0.62) if le_long_de_y else (0.62, 0.0)
         F.bloc(x - ax - 0.03, y - ay - 0.03, x + ax + 0.03, y + ay + 0.03, 3.93, 4.01, FONTE, 'hbsnoe')
         for lx, ly, z in ((x - ax, y - ay, 4.01), (x + ax, y + ay, 4.01), (x, y, 4.7)):
             F.prisme(lx, ly, 0.12, 0.23, z, z + 0.5, 4, (236, 228, 200), rot=math.pi / 4); F.prisme(lx, ly, 0.28, 0.0, z + 0.5, z + 0.76, 4, FONTE, rot=math.pi / 4)
-        solide(x, y, 0.18, 0.18, 'zone-reverbere', 5.4); mobilier.append(['reverbere', round(x, 2), round(y, 2), 0])
+        if jouable: solide(x, y, 0.18, 0.18, 'zone-reverbere', 5.4); mobilier.append(['reverbere', round(x, 2), round(y, 2), 0])
     def borne(x, y):
         """Borne basse de pierre grise coiffée d'une boule noire, au bord des trottoirs."""
         F.prisme(x, y, 0.2, 0.17, 0, 0.5, 8, (170, 166, 156)); F.prisme(x, y, 0.11, 0.11, 0.5, 0.58, 6, (40, 40, 44)); F.prisme(x, y, 0.11, 0.0, 0.58, 0.68, 6, (40, 40, 44))
@@ -352,22 +352,23 @@ def construire(S):
         # la rue Saint-Honoré continue 85 m au-delà de l'aire de jeu : des jardinières de pierre la ferment là où l'on ne passe plus
         xs = c['xs']; xp = s * (xs + 11.6)
         for y in np.arange(T0 + 1.5, T1, 3.0): jardiniere(xp, float(y))
-        reverbere(s * (xs + 32), T0 + 2.1, False); reverbere(s * (xs + 60), T1 - 2.1, False)
+        reverbere(s * (xs + 32), T0 + 2.1, False, False); reverbere(s * (xs + 60), T1 - 2.1, False, False)
     for y, lg in ((524.0, 10.0), (542.0, 10.0), (566.0, 6.0), (590.0, 6.0), (612.0, 6.0)): banc(-42.7, y, lg)
     for y in (512.0, 526.0): banc(42.4, y, 6.0)
     for y0, y1 in ((540, 546), (557, 571), (574, 581), (584, 599), (601, 616)): hutte(40.2, y0, 44.5, y1)
     kiosque(-44.0, 512.0); kiosque(44.0, 630.0); colonne(-30.0, 460.0); colonne(36.0, 460.0); colonne(-44.0, 640.0)
     G.grille(F, solide)
     # platanes du relevé (§ 2.5) : copies de l'arbre de la place (`arbre`, moteur de zone : niveaux de détail par la distance, aucun
-    # triangle dans le paquet). Deux rangs le long de la rue au nord du carrefour, doubles rangs de part et d'autre de l'église,
+    # triangle dans le paquet). Deux rangs le long de la rue au nord du carrefour (un arbre tous les 8,67 m, entre les candélabres :
+    # la couronne de l'arbre de la place est plus large que celle d'un platane d'alignement, à 5,7 m elle cachait les façades), doubles rangs de part et d'autre de l'église,
     # un rang au sud de la place.
-    arbres = [(s * x, float(y)) for s, x in ((-1, 15.0), (1, 15.8)) for y in np.arange(370.0, FIN - 4, 6.5)]
+    arbres = [(s * x, float(y)) for s, x in ((-1, 15.0), (1, 15.8)) for y in np.arange(375.17, FIN - 4, 26.0 / 3)]
     arbres += [(x, float(y)) for x in (-47.5, -38.0) for y in np.arange(510.0, 631.0, 9.5)] + [(x, float(y)) for x in (37.8, 46.7) for y in np.arange(506.0, 631.0, 9.5)]
     arbres += [(s * float(x), 461.0) for s in (-1, 1) for x in np.arange(27.0, 60.0, 8.5)]
     poses = []
     for x, y in arbres:
         h = (int(x * 7.3) * 31 + int(y * 5.1) * 17) % 100 / 100
-        poses += [round(x, 2), 0.0, round(-y, 2), round(h * 6.283, 3), round(0.86 + 0.2 * h, 3)]; solide(x, y, 0.3, 0.3, 'zone-arbre', 3.0)
+        poses += [round(x, 2), 0.0, round(-y, 2), round(h * 6.283, 3), round(0.78 + 0.14 * h, 3)]; solide(x, y, 0.3, 0.3, 'zone-arbre', 3.0)
     inst = [dict(nom='arbres-pres-royale', modele='arbre', poses=poses)]
 
     trottoirs = [[[round(x, 2), round(y, 2)] for x, y in poly] for poly, _ in DAL]

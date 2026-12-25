@@ -19,26 +19,29 @@ TRAVEE = AL / 6                      # 3,83 m
 H_SUD, H_ARDOISE, H_ZINC = 16.0, 3.7, 1.1
 PIERRE_S = (225, 216, 198)
 CLAIR, OMB, FER = (240, 235, 224), (134, 128, 120), (30, 31, 35)
+# Verre des boutiques : sombre et neutre, à peine brillant. Le verre miroir des fenêtres (`Toile.VERRE`) y renvoyait tout le ciel :
+# une vitrine à l'ombre se lisait comme un aplat bleu vif.
+VITRINE = (0, 50, 80)
 MENUISERIE, VOILAGE = (226, 222, 212), (188, 188, 186)
 VITRE = [(70, 68, 66), (84, 80, 76), (60, 58, 58)]
 VITRE_CIEL = (168, 166, 162)
 BOIS = [(28, 29, 32), (64, 30, 32), (30, 46, 40), (38, 54, 60), (206, 199, 184)]     # noir, bordeaux, vert bouteille, bleu-vert des portes, crème
 
 
-def _vitre(T, x0, z0, x1, z1, c):
+def _vitre(T, x0, z0, x1, z1, c, m=None):
     """Verre neutre et sombre, un peu plus clair vers le haut (le ciel s'y reflète par le matériau des vitres)."""
-    T.R(x0, z0, x1, z1, c, T.VERRE); h = z1 - z0
-    T.R(x0, z1 - h * 0.3, x1, z1, tuple(min(255, v + 12) for v in c), T.VERRE)
+    m = m or T.VERRE; T.R(x0, z0, x1, z1, c, m); h = z1 - z0
+    T.R(x0, z1 - h * 0.3, x1, z1, tuple(min(255, v + 12) for v in c), m)
 
 
 def _etalage(T, x0, z0, x1, z1):
     """Vitrine : verre sombre, étalage éclairé au pied, sans rien de lisible."""
-    r = T.r; _vitre(T, x0, z0, x1, z1, (32, 32, 36)); h = 0.5 + 0.35 * r.rand()
-    T.R(x0 + 0.05, z0 + 0.03, x1 - 0.05, z0 + h, (112, 96, 74), T.VERRE)
+    r = T.r; _vitre(T, x0, z0, x1, z1, (38, 37, 38), VITRINE); h = 0.5 + 0.35 * r.rand()
+    T.R(x0 + 0.05, z0 + 0.03, x1 - 0.05, z0 + h, (124, 106, 80), VITRINE)
     n = max(1, int((x1 - x0) / 0.45))
     for k in range(n):
         xa = x0 + 0.08 + (x1 - x0 - 0.16) * k / n; w = (x1 - x0 - 0.16) / n * (0.45 + 0.35 * r.rand())
-        T.R(xa, z0 + 0.08, xa + w, z0 + 0.12 + (h - 0.2) * (0.4 + 0.6 * r.rand()), [(178, 152, 110), (150, 118, 96), (196, 184, 160), (120, 132, 140)][r.randint(4)], T.VERRE)
+        T.R(xa, z0 + 0.08, xa + w, z0 + 0.12 + (h - 0.2) * (0.4 + 0.6 * r.rand()), [(178, 152, 110), (150, 118, 96), (196, 184, 160), (120, 132, 140)][r.randint(4)], VITRINE)
 
 
 def _fer(T, x0, z0, x1, z1, pas=0.11):
@@ -82,7 +85,7 @@ def rangee_sud(T, Z0):
     r = T.r; L = AL
     T.appareil(0, Z0, L, Z0 + H_SUD + 0.2, PIERRE_S, 0.44)
     R = lambda x0, z0, x1, z1, c, m=None: T.R(x0, Z0 + z0, x1, Z0 + z1, c, m)
-    V = lambda x0, z0, x1, z1, c: _vitre(T, x0, Z0 + z0, x1, Z0 + z1, c)
+    V = lambda x0, z0, x1, z1, c: _vitre(T, x0, Z0 + z0, x1, Z0 + z1, c, VITRINE)
     E = lambda x0, z0, x1, z1: _etalage(T, x0, Z0 + z0, x1, Z0 + z1)
     # soubassement, refends fins du rez-de-chaussée et de l'entresol
     R(0, 0, L, 0.6, (186, 181, 172), T.PIERRE); R(0, 0.6, L, 0.66, (240, 236, 226), T.PIERRE)
@@ -100,8 +103,8 @@ def rangee_sud(T, Z0):
             T.demi(cx, Z0 + zs, ray, (58, 56, 56), T.PIERRE); R(cx - ray, 0, cx + ray, zs, (58, 56, 56), T.PIERRE)       # tableau à l'ombre
             e = 0.08; bois = BOIS[3] if b == 2 else BOIS[0] if b == 0 else BOIS[1]
             T.demi(cx, Z0 + zs, ray - e, bois, T.PEINT); R(cx - ray + e, 0, cx + ray - e, zs, bois, T.PEINT)
-            if b != 2: T.demi(cx, Z0 + zs, ray - e - 0.09, (34, 35, 38), T.VERRE); R(cx - ray + e + 0.09, 0.45, cx + ray - e - 0.09, zs, (34, 35, 38), T.VERRE)
-            T.demi(cx, Z0 + zs + 0.06, ray - 0.2, (40, 42, 46), T.VERRE)                                            # imposte en demi-lune
+            if b != 2: T.demi(cx, Z0 + zs, ray - e - 0.09, (38, 37, 38), VITRINE); R(cx - ray + e + 0.09, 0.45, cx + ray - e - 0.09, zs, (38, 37, 38), VITRINE)
+            T.demi(cx, Z0 + zs + 0.06, ray - 0.2, (40, 41, 43), VITRINE)                                            # imposte en demi-lune
             for k in range(1, 5):
                 an = math.pi * k / 5; T.trait(cx, Z0 + zs + 0.06, cx + math.cos(an) * (ray - 0.2), Z0 + zs + 0.06 + math.sin(an) * (ray - 0.2), bois if b != 2 else FER, 2, T.PEINT)
             R(cx - ray + e, zs - 0.1, cx + ray - e, zs + 0.07, tuple(int(v * 0.8) for v in bois), T.PEINT)
@@ -212,16 +215,16 @@ def rangee_nord(T):
                 T.demi(cx, zs, ray + 0.2, clair, T.PIERRE); T.R(cx - ray - 0.2, 0.55, cx + ray + 0.2, zs, clair, T.PIERRE)
                 T.demi(cx, zs, ray, (56, 54, 54), T.PIERRE); T.R(cx - ray, 0, cx + ray, zs, (56, 54, 54), T.PIERRE)
                 T.demi(cx, zs, ray - 0.07, bois, T.PEINT); T.R(cx - ray + 0.07, 0, cx + ray - 0.07, zs, bois, T.PEINT)
-                T.demi(cx, zs, ray - 0.15, (34, 35, 38), T.VERRE); T.R(cx - ray + 0.15, 0.4, cx + ray - 0.15, zs, (34, 35, 38), T.VERRE)
-                T.demi(cx, zs + 0.05, ray - 0.2, (40, 42, 46), T.VERRE)
-                if b == 1: _vitre(T, cx - 0.5, 0.12, cx + 0.5, zs - 0.12, (30, 30, 34)); T.R(cx - 0.02, 0.12, cx + 0.02, zs - 0.12, bois, T.PEINT)
+                T.demi(cx, zs, ray - 0.15, (38, 37, 38), VITRINE); T.R(cx - ray + 0.15, 0.4, cx + ray - 0.15, zs, (38, 37, 38), VITRINE)
+                T.demi(cx, zs + 0.05, ray - 0.2, (40, 41, 43), VITRINE)
+                if b == 1: _vitre(T, cx - 0.5, 0.12, cx + 0.5, zs - 0.12, (30, 30, 34), VITRINE); T.R(cx - 0.02, 0.12, cx + 0.02, zs - 0.12, bois, T.PEINT)
                 else: _etalage(T, cx - ray + 0.18, 0.6, cx + ray - 0.18, zs - 0.12)
             elif d == 1:                                                  # devanture de bois en applique, ou porte d'immeuble
                 bois = BOIS[2] if b == 0 else BOIS[1]
                 if b == 0:
                     T.R(cx - 1.45, 0, cx + 1.45, 3.5, bois, T.PEINT); T.R(cx - 1.45, 2.95, cx + 1.45, 3.5, tuple(int(v * 0.82) for v in bois), T.PEINT)
                     T.R(cx - 1.45, 3.5, cx + 1.45, 3.6, tuple(min(255, int(v * 1.3) + 10) for v in bois), T.PEINT)
-                    _etalage(T, cx - 1.3, 0.6, cx - 0.1, 2.85); _vitre(T, cx + 0.05, 0.12, cx + 0.95, 2.85, (30, 30, 34))
+                    _etalage(T, cx - 1.3, 0.6, cx - 0.1, 2.85); _vitre(T, cx + 0.05, 0.12, cx + 0.95, 2.85, (30, 30, 34), VITRINE)
                 else:
                     T.R(cx - 0.95, 0.55, cx + 0.95, 3.5, clair, T.PIERRE); T.R(cx - 0.75, 0, cx + 0.75, 3.3, (56, 54, 54), T.PIERRE)
                     T.R(cx - 0.69, 0, cx + 0.69, 3.24, bois, T.PEINT); _vitre(T, cx - 0.55, 2.5, cx + 0.55, 3.1, (40, 42, 46))
@@ -231,7 +234,7 @@ def rangee_nord(T):
                     T.R(cx + 0.12, 1.15, cx + 0.16, 1.32, (196, 164, 92), T.PEINT)
             else:                                                         # grande vitrine sous linteau de fer
                 T.R(cx - 1.5, 0.3, cx + 1.5, 3.55, (40, 40, 44), T.PEINT); T.R(cx - 1.5, 3.55, cx + 1.5, 3.75, FER, T.PEINT)
-                if b == 0: _etalage(T, cx - 1.4, 0.55, cx + 0.3, 3.45); _vitre(T, cx + 0.4, 0.12, cx + 1.4, 3.45, (30, 30, 34))
+                if b == 0: _etalage(T, cx - 1.4, 0.55, cx + 0.3, 3.45); _vitre(T, cx + 0.4, 0.12, cx + 1.4, 3.45, (30, 30, 34), VITRINE)
                 else: _etalage(T, cx - 1.4, 0.55, cx - 0.05, 3.45); _etalage(T, cx + 0.05, 0.55, cx + 1.4, 3.45)
             # --- étages : fenêtres selon l'immeuble
             for k in range(6):

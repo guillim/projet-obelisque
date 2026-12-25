@@ -53,21 +53,25 @@ describe('T260 : rue Royale et Madeleine aux cotes du relevé', () => {
     }
   });
   it('façades aux plans du relevé : 16 m sous la corniche au sud du carrefour, comme les murs et les combles lointains de la place ; au nord des immeubles distincts de 4 à 7 étages, dont le lointain porte la hauteur moyenne', () => {
-    const Q = [...points(maille('royale-murs')), ...points(maille('royale-murs-ombre'))];
+    const Q = [...points(maille('royale-murs')), ...points(maille('royale-murs-ombre'))], distinctes = new Set();
     for (const [k, [ya, yb, xo, xe]] of ROYALE_MURS.entries()) for (const x of [-xo, xe]) {
-      const mur = Q.filter(p => Math.abs(p[0] - x) < 0.005 && p[1] > ya + 6 && p[1] < yb - 6);
+      // (à 14 m des bouts : les toits des immeubles en retour ont des sommets dans ce plan)
+      const mur = Q.filter(p => Math.abs(p[0] - x) < 0.005 && p[1] > ya + 14 && p[1] < yb - 14);
       expect(mur.length).toBeGreaterThan(8);
       const hauts = [...new Set(mur.filter(p => p[2] > 1).map(p => +p[2].toFixed(2)))].sort((a, b) => a - b), toit = Q.filter(p => Math.sign(p[0]) === Math.sign(x) && Math.abs(p[0]) > Math.abs(x) + 0.2 && Math.abs(p[0]) < Math.abs(x) + 13 && p[1] > ya + 6 && p[1] < yb - 6);
       if (k === 0) {
         // une seule ordonnance, et le comble en retrait jusqu'au faîte
-        expect(hauts).toEqual([expect.closeTo(ROYALE_HAUT[0][0], 3)]); expect(Math.max(...toit.map(p => p[2]))).toBeCloseTo(ROYALE_HAUT[0][1], 3);
+        // (les sommets plus bas sont ceux de la ligne d'ombre taillée dans le mur)
+        expect(hauts.at(-1)).toBeCloseTo(ROYALE_HAUT[0][0], 3); expect(Math.max(...toit.map(p => p[2]))).toBeCloseTo(ROYALE_HAUT[0][1], 3);
       } else {
-        // immeubles distincts : au moins trois hauteurs de corniche par côté, de 13,7 m (4 étages) à 23 m (7), autour de celle du lointain
-        expect(hauts.length).toBeGreaterThanOrEqual(3); expect(hauts[0]).toBeGreaterThan(13.5); expect(hauts.at(-1)).toBeLessThan(23.2);
+        // immeubles distincts : plusieurs hauteurs de corniche par côté, de 16,8 m (5 étages) à 23 m (7), autour de celle du lointain
+        for (const h of hauts) distinctes.add(h);
+        expect(hauts.length).toBeGreaterThanOrEqual(2); expect(hauts[0]).toBeGreaterThan(16.7); expect(hauts.at(-1)).toBeLessThan(23.05);
         expect(hauts[0]).toBeLessThan(ROYALE_HAUT[1][0]); expect(hauts.at(-1)).toBeGreaterThan(ROYALE_HAUT[1][0]);
         expect(Math.max(...toit.map(p => p[2]))).toBeGreaterThan(ROYALE_HAUT[1][1]); expect(Math.max(...toit.map(p => p[2]))).toBeLessThan(ROYALE_HAUT[1][1] + 2.5);
       }
     }
+    expect(distinctes.size).toBeGreaterThanOrEqual(3);
   });
   it('bordures : chaussée de −8,7 à 9,3 m au sud du carrefour, de −13,4 à 14,4 m au nord (±0,2 m de chaque ligne)', () => {
     ouvrirZone(paquet.sim, CAT.porte);
