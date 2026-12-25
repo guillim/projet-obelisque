@@ -11,7 +11,8 @@ import { DEFAULT_WALKER, makeWalker, stepWalker, WALKER_R } from '@shared/walker
 import { peupler } from '@shared/comportements/vie-zones';
 import { deBase64, decompresser, lirePaquet, MODELES_PLACE } from '../src/zones/paquet';
 import { derriere, MARGE_MODELE, monterCopies, niveauModele } from '../src/zones/inst';
-import { buildLointain, CARTES_MASSIFS, decalagePanorama, JARDIN_ZONE, MASSIFS_JARDIN } from '../src/lointain';
+import { MARGE_VOILE, partPortee, voilee } from '../src/zones/recul';
+import { buildLointain, CARTES_MASSIFS, decalagePanorama, JARDIN_ZONE, MASSIFS_JARDIN, MASSIFS_TERRASSES } from '../src/lointain';
 import { CARTE_N } from '../src/decor/arbres-loin';
 import { SH } from '../src/soleil';
 
@@ -38,8 +39,10 @@ const fondre = nom => { const l = paquet.mailles.filter(m => m.nom === nom || m.
   for (const n in l[0].att) att[n] = { t: l[0].att[n].t, a: l.flatMap(m => [...m.att[n].a]) };
   for (const m of l) { for (const i of m.idx) idx.push(i + k); k += m.att.position.a.length / 3; } return { ...l[0], att, idx, tri: idx.length / 3 }; };
 /** Triangles des copies d'un modèle à niveaux (T271), mon joueur en (x, y) arrivant de loin ; sans niveaux, toutes au même. */
-const trianglesInst = (i, x, y) => { if (!modeles.has(i.modele)) return 0; const T = [i.modele, ...i.niveaux.map(v => v[0])].map(n => modeles.get(n).tri), S = i.niveaux.map(v => v[1]); let t = 0;
-  for (let k = 0; k < i.poses.length; k += 5) t += T[niveauModele(Math.hypot(i.poses[k] - x, -i.poses[k + 2] - y), S.length, S)]; return t; };
+/** T283 : un dernier niveau sans modèle est la portée des copies ; `etages` : les niveaux qui ont un modèle. */
+const portee = i => { const d = i.niveaux[i.niveaux.length - 1]; return d && d[0] === '' ? d[1] : Infinity; }, etages = i => i.niveaux.filter(v => v[0] !== '');
+const trianglesInst = (i, x, y) => { if (!modeles.has(i.modele)) return 0; const T = [i.modele, ...etages(i).map(v => v[0])].map(n => modeles.get(n).tri), S = etages(i).map(v => v[1]), R = portee(i); let t = 0;
+  for (let k = 0; k < i.poses.length; k += 5) { const d = Math.hypot(i.poses[k] - x, -i.poses[k + 2] - y); if (d < R) t += T[niveauModele(d, S.length, S)]; } return t; };
 const DANS = [[205, 0], [325, 0], [350, 50], [455, -40], [515, 30], [300, 100], [560, 0]];
 
 describe('paquet du jardin des Tuileries', () => {
@@ -61,10 +64,10 @@ describe('paquet du jardin des Tuileries', () => {
     expect(tri).toBeGreaterThan(20000); expect(tri).toBeLessThanOrEqual(60000);
     // un appel par maillage simple et par lot d'instances ; les arbres de la place partagent cinq maillages (bois et houppiers
     // des deux niveaux proches, tronc léger), chaque lot ajoutant ses images lointaines
-    const appels = paquet.mailles.filter(m => !m.modele).length + paquet.inst.reduce((n, i) => n + 1 + i.niveaux.length, 0) + 5;
+    const appels = paquet.mailles.filter(m => !m.modele).length + paquet.inst.reduce((n, i) => n + 1 + etages(i).length, 0) + 5;
     expect(appels).toBeGreaterThan(20); expect(appels).toBeLessThanOrEqual(40);
     // un modèle n'est pas dessiné seul : chacun a ses copies, et chaque lot nomme un modèle connu
-    for (const nom of modeles.keys()) expect(paquet.inst.filter(i => i.modele === nom || i.niveaux.some(v => v[0] === nom)).length, nom).toBe(/^tronc/.test(nom) ? 2 : 1);
+    for (const nom of modeles.keys()) expect(paquet.inst.filter(i => i.modele === nom || i.niveaux.some(v => v[0] === nom)).length, nom).toBe(1);
     for (const i of paquet.inst) { expect(MODELES_PLACE.includes(i.modele) || modeles.has(i.modele), i.nom).toBe(true); expect(i.poses.length % 5).toBe(0); expect(i.poses.length).toBeGreaterThan(0); expect(i.poses.every(Number.isFinite)).toBe(true); }
   });
   it('matériaux : ceux de la place ou dérivés d\'eux, avec exactement les attributs de la géométrie de la place (sinon un programme de plus)', () => {
@@ -166,7 +169,7 @@ describe('jardin des Tuileries, détail (T261)', () => {
     const t = modeles.get('tronc'), P = t.att.position.a, N = t.att.normal.a;
     expect(t.mat).toBe('bois-arbre'); expect(paquet.mailles.filter(m => m.mat === 'bois-arbre' && !m.modele)).toEqual([]);
     expect(fs.readFileSync(path.resolve(import.meta.dirname, '../src/decor/arbres.ts'), 'utf8')).toContain("boisMat.name = 'bois-arbre'");
-    expect(t.tri).toBeLessThanOrEqual(160); expect(modeles.get('tronc-moyen').tri).toBeLessThanOrEqual(40); expect(modeles.get('tronc-loin').tri).toBe(6); expect(poses('tronc').length).toBeGreaterThan(1700);
+    expect(t.tri).toBeLessThanOrEqual(180); expect(modeles.get('tronc-moyen').tri).toBeLessThanOrEqual(42); expect(modeles.get('tronc-loin').tri).toBe(6); expect(poses('tronc').length).toBeGreaterThan(1700);
     // normales lisses : aucun triangle n'a ses trois normales égales (le prisme de T192 les avait toutes égales)
     let plats = 0;
     for (let k = 0; k < t.idx.length; k += 3) { const [a, b, c] = [t.idx[k], t.idx[k + 1], t.idx[k + 2]].map(i => [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]); if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-4 && Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) < 1e-4) plats++; }
@@ -304,16 +307,27 @@ describe('jardin des Tuileries, troisième passe (T271)', () => {
   });
   it('niveaux d\'un modèle : marge de part et d\'autre, aucun changement à ±0,2 m d\'un seuil ; chaque copie dessinée une fois', () => {
     // T283 : les seuils sont ceux du paquet (le test les écrivait en dur, 18 et 42 m, quand le paquet disait 14 et 32)
-    const S = paquet.inst.find(i => i.modele === 'tronc').niveaux.map(v => v[1]); expect(S.length).toBe(2); expect(S[1]).toBeGreaterThan(S[0] + 2 * MARGE_MODELE);
-    for (const i of paquet.inst) for (let k = 0; k < i.niveaux.length; k++) expect(i.niveaux[k][1], i.nom).toBeGreaterThan((k ? i.niveaux[k - 1][1] : 0) + 2 * MARGE_MODELE);
+    const S = etages(paquet.inst.find(i => i.modele === 'tronc')).map(v => v[1]); expect(S.length).toBe(2); expect(S[1]).toBeGreaterThan(S[0] + 2 * MARGE_MODELE);
+    for (const i of paquet.inst) for (let k = 0; k < i.niveaux.length; k++) { expect(i.niveaux[k][1], i.nom).toBeGreaterThan((k ? i.niveaux[k - 1][1] : 0) + 2 * MARGE_MODELE); expect(i.niveaux[k][0] !== '' || k === i.niveaux.length - 1, i.nom).toBe(true); }
     for (let k = 0; k < S.length; k++) for (const avant of [k, k + 1]) for (const e of [-0.2, 0, 0.2]) expect(niveauModele(S[k] + e, avant, S)).toBe(avant);
     expect(niveauModele(S[0] + MARGE_MODELE + 0.1, 0, S)).toBe(1); expect(niveauModele(S[0] - MARGE_MODELE - 0.1, 1, S)).toBe(0); expect(niveauModele(500, 0, S)).toBe(2); expect(niveauModele(0, 2, S)).toBe(0);
     const scene = new THREE.Scene(), mat = new THREE.MeshLambertMaterial(); mat.name = 'bois-arbre'; const g = new THREE.InstancedMesh(new THREE.BoxGeometry(), mat, 1); g.setColorAt(0, new THREE.Color()); scene.add(g);
     const inst = paquet.inst.filter(i => i.modele === 'tronc'), M = new Map(['tronc', 'tronc-moyen', 'tronc-loin'].map(n => [n, { geo: new THREE.BoxGeometry(), mat: 'bois-arbre', ordre: 0, ombre: false }]));
     for (const i of inst.slice(1)) inst[0] = { ...inst[0], poses: Float32Array.from([...inst[0].poses, ...i.poses]) }; inst.length = 1;
     const c = monterCopies(scene, 'tuileries', inst, M, () => mat, n => n), nb = () => c.mailles.map(w => w.count), total = inst[0].poses.length / 5;
-    expect(c.mailles.length).toBe(3); c.maj(350, 50); const a = nb(); expect(a.reduce((x, y) => x + y)).toBe(total); expect(a[0]).toBeGreaterThan(10); expect(a[0]).toBeLessThan(90); expect(a[2]).toBeGreaterThan(total * 0.7);
-    c.maj(352, 50); expect(nb()).toEqual(a); c.maj(205, 0); const b = nb(); expect(b[0]).toBe(0); expect(b.reduce((x, y) => x + y)).toBe(total);
+    // T283 : seules les copies à portée sont dessinées (un maillage par niveau qui a un modèle, aucun pour le niveau vide)
+    const R = portee(inst[0]), P = inst[0].poses, aPortee = (x, y) => { let n = 0; for (let k = 0; k < P.length; k += 5) if (Math.hypot(P[k] - x, -P[k + 2] - y) < R) n++; return n; };
+    expect(R).toBeGreaterThan(100); expect(R).toBeLessThan(200);
+    expect(c.mailles.length).toBe(3); c.maj(350, 50); const a = nb(); expect(a.reduce((x, y) => x + y)).toBe(aPortee(350, 50)); expect(aPortee(350, 50)).toBeLessThan(total * 0.6); expect(a[0]).toBeGreaterThan(3); expect(a[0]).toBeLessThan(90); expect(a[2]).toBeGreaterThan(a[1]);
+    c.maj(352, 50); expect(nb()).toEqual(a); c.maj(205, 0); const b = nb(); expect(b[0]).toBe(0); expect(b.reduce((x, y) => x + y)).toBe(aPortee(205, 0)); expect(aPortee(55, -40)).toBe(0);
+    // pas de bascule : la copie rétrécit sur le dernier cinquième de sa portée, de moins de 1 % de sa taille par pas de 0,2 m, et à
+    // ± 0,2 m de la portée elle fait moins de 1 % ; dessinée, sa matrice porte cette part
+    expect(partPortee(R * 0.8 - 0.2, R)).toBe(1); expect(partPortee(R, R)).toBe(0); expect(partPortee(R - 0.2, R)).toBeLessThan(0.01); expect(partPortee(R + 0.2, R)).toBe(0);
+    for (let d = R * 0.7; d < R + 2; d += 0.2) { const e = partPortee(d, R) - partPortee(d + 0.2, R); expect(e).toBeGreaterThanOrEqual(0); expect(e).toBeLessThan(0.01); }
+    c.maj(350, 50); const loin = c.mailles[2], m4 = new THREE.Matrix4(); let vus = 0;
+    for (let q = 0; q < loin.count; q++) { loin.getMatrixAt(q, m4); const e = m4.elements, d = Math.hypot(e[12] - 350, -e[14] - 50), k = [...Array(P.length / 5).keys()].find(j => P[j * 5] === e[12] && P[j * 5 + 2] === e[14]);
+      if (d > R * 0.82) { vus++; expect(Math.hypot(e[4], e[5], e[6]) / P[k * 5 + 4]).toBeCloseTo(partPortee(d, R), 4); } }
+    expect(vus).toBeGreaterThan(20);
   });
   it('ce qui est tout entier dans le dos de la caméra n\'est pas dessiné (B571) ; rien de ce qu\'elle voit, ni de ce qui la touche', () => {
     const cam = new THREE.PerspectiveCamera(60, 844 / 390, 0.1, 2000), voir = (x, y, cap) => { cam.position.set(x, 2.9, -y); cam.lookAt(x + Math.cos(cap), 2.7, -y - Math.sin(cap)); cam.updateMatrixWorld(); };
@@ -384,5 +398,71 @@ describe('jardin des Tuileries, revue 3 (T283)', () => {
     expect(a.pres).toBeGreaterThan(apo + WALKER_R - 0.05); expect(a.pres).toBeLessThan(apo + WALKER_R + 0.3); expect(a.saut).toBeLessThan(0.25); expect(h.w.y).toBeLessThan(49.6); expect(h.saut).toBeLessThan(0.25);
     ouvrir(sans(245, 0, 40)); const ta = marche(c[0] + 27, c[1] - 27, -Math.SQRT1_2, Math.SQRT1_2, 12, c); fermer(); expect(ta.pres).toBeLessThan(8);
     ouvrir({ ...paquet.sim, solides: paquet.sim.solides.filter(s => s.tag !== 'zone-haie') }); const th = marche(206, 40, 0, 1, 10); expect(th.w.y).toBeGreaterThan(52);
+  });
+  it('étape 2 : la ligne d\'arbres des terrasses ne change pas à l\'ouverture : la place garde ses images, le paquet n\'y met rien', () => {
+    buildLointain(new THREE.Scene(), SH, 0xc4d4e4, -260, -400);
+    const nT = MASSIFS_TERRASSES.n, nJ = MASSIFS_JARDIN.length / CARTE_N; expect(nT).toBeGreaterThan(60); expect(nT).toBeLessThan(nJ - 100);
+    // les gardées sont en tête de liste, sur les terrasses (rangs le long de la place, terrasses de l'ouest, Bord de l'Eau) ; les autres dans le jardin
+    const garde = (x, y) => (x >= 112 && x <= 135 && Math.abs(y) >= 18 && Math.abs(y) <= 140) || (x >= 166 && x <= 264 && Math.abs(y) >= 137 && Math.abs(y) <= 156) || (x >= 261 && y <= -134);
+    for (let k = 0; k < nJ; k++) expect([k, garde(MASSIFS_JARDIN[k * CARTE_N], MASSIFS_JARDIN[k * CARTE_N + 1])]).toEqual([k, k < nT]);
+    // le paquet : plus de feuillage taillé ni de tronc là où ces images restent, et ailleurs sur les terrasses la même image, arbre par arbre
+    const T = paquet.inst.find(i => i.nom === 'arbres-terrasses'); expect(T.modele).toBe('arbre-loin'); expect(T.poses.length / 5).toBeGreaterThan(150);
+    for (let k = 0; k < T.poses.length; k += 5) { expect(garde(T.poses[k], -T.poses[k + 2]), `${T.poses[k]} ${-T.poses[k + 2]}`).toBe(false); expect(dansAire(T.poses[k], -T.poses[k + 2]) && !dansSolide(T.poses[k], -T.poses[k + 2])).toBe(false); }
+    for (const [x, y] of poses('tronc')) expect(garde(x, -y) || y > 3, `tronc ${x} ${y}`).toBe(false);
+    const F = fondre('tuileries-feuillage').att.position.a; let haut = 0;
+    for (let k = 0; k < F.length; k += 3) if (garde(F[k], -F[k + 2]) && F[k + 1] > 6) haut++;
+    expect(haut).toBe(0);
+    // le moteur : `garde` du maillage, lu par montrer() ; la zone ne le cache pas, elle ramène son compte
+    const src = fs.readFileSync(path.resolve(import.meta.dirname, '../src/zones/zones.ts'), 'utf8'); expect(src).toContain('w.count = on ? garde : o.userData.plein as number');
+    expect(fs.readFileSync(path.resolve(import.meta.dirname, '../src/scene.ts'), 'utf8')).toContain('massifsJardin(d.scene, MASSIFS_JARDIN, MASSIFS_TERRASSES.n)');
+  });
+  it('étape 2 : portée du mobilier cuit ; voile de la place au fond du jardin, avec sa marge et des noms que la place porte', () => {
+    for (const nom of ['tuileries-mobilier', 'tuileries-mobilier-est']) { const m = paquet.mailles.find(q => q.nom === nom); expect(m.portee).toBeGreaterThan(150); expect(m.portee).toBeLessThanOrEqual(300); }
+    for (const m of paquet.mailles) if (!/mobilier/.test(m.nom)) expect(m.portee, m.nom).toBeUndefined();
+    // de la place (x ≤ 106,5) la moitié est (x ≥ 322) est hors de portée ; du grand bassin elle est entière
+    const R = paquet.mailles.find(q => q.nom === 'tuileries-mobilier-est').portee, X = Math.min(...paquet.mailles.find(q => q.nom === 'tuileries-mobilier-est').att.position.a.filter((_v, i) => i % 3 === 0));
+    expect(partPortee(X - PLACE.halfW, R)).toBe(0); expect(partPortee(X - 245, R)).toBe(1);
+    const dossier = path.resolve(import.meta.dirname, '../src'), lire = f => fs.readFileSync(path.join(dossier, f), 'utf8');
+    const source = [...fs.readdirSync(path.join(dossier, 'decor')).filter(f => f.endsWith('.ts')).map(f => lire('decor/' + f)), lire('temporaire.ts'), lire('effects.ts'), lire('cars.ts')].join('\n');
+    expect(CAT.voile.length).toBe(2); expect(CAT.voile[1].recul).toBeGreaterThan(CAT.voile[0].recul + 4 * MARGE_VOILE);
+    for (const v of CAT.voile) {
+      expect(v.recul).toBeGreaterThanOrEqual(120);
+      for (const n of v.noms) expect([n, source.includes(`'${n}'`)]).toEqual([n, true]);
+      for (const avant of [false, true]) for (const e of [-0.2, 0, 0.2]) expect(voilee(v.recul + e, avant, v.recul)).toBe(avant);
+      expect(voilee(v.recul + MARGE_VOILE + 0.1, false, v.recul)).toBe(true); expect(voilee(v.recul - MARGE_VOILE - 0.1, true, v.recul)).toBe(false);
+    }
+    // jamais ce qui suit mon joueur ou les gens de la zone (ombres des personnes et des voitures, foule), ni rien de haut
+    for (const n of ['ombres-personnes', 'ombres-voitures', 'sol', 'lointain-ville', 'd6-nord', 'd6-sud', 't141-cartes']) expect(CAT.voile.some(v => v.noms.includes(n)), n).toBe(false);
+    expect(source.includes("'t163-peinturee'")).toBe(false);
+  });
+  it('étape 2 : troncs de tailles et d\'écorces inégales, charpente dissymétrique, normales vers le sol ; haies jointes aux angles', () => {
+    const tr = paquet.inst.find(i => i.modele === 'tronc'), E = []; for (let k = 0; k < tr.poses.length; k += 5) if (-tr.poses[k + 2] < 113) E.push(tr.poses[k + 4]);
+    expect(Math.max(...E) - Math.min(...E)).toBeGreaterThan(0.4); expect(Math.min(...E)).toBeGreaterThanOrEqual(0.89); expect(tr.tons[1] - tr.tons[0]).toBeGreaterThan(0.4);
+    for (const nom of ['tronc', 'tronc-moyen']) { const m = modeles.get(nom), P = m.att.position.a, N = m.att.normal.a, bouts = [];
+      // trois charpentières : leurs bouts (au-dessus de 5,2 m) dans trois directions à plus de 80° l'une de l'autre, à des hauteurs inégales
+      for (let k = 0; k < P.length; k += 3) if (P[k + 1] > 5.2) bouts.push([Math.atan2(-P[k + 2], P[k]), P[k + 1]]);
+      const dirs = []; for (const [a, h] of bouts) if (!dirs.some(d => Math.abs(Math.atan2(Math.sin(a - d[0]), Math.cos(a - d[0]))) < 1.4)) dirs.push([a, h]);
+      expect(dirs.length, nom).toBe(3); expect(Math.max(...dirs.map(d => d[1])) - Math.min(...dirs.map(d => d[1]))).toBeGreaterThan(0.4);
+      // normales penchées vers le sol (la lumière renvoyée par le sable), jamais vers le ciel
+      let bas = 0; for (let k = 0; k < N.length; k += 3) { expect(N[k + 1]).toBeLessThan(0.75); if (N[k + 1] < -0.2) bas++; } expect(bas / (N.length / 3)).toBeGreaterThan(0.6); }
+    // haies : aux angles, les flancs de deux segments voisins se rejoignent (onglet) : plus de fente par où l'on voyait le gravier.
+    // Pied du flanc extérieur du parterre nord, autour de la volute : chaque sommet a un voisin d'un autre segment à moins de 6 cm
+    const f = fondre('tuileries-feuillage'), Q = f.att.position.a, pied = [];
+    for (let k = 0; k < Q.length; k += 3) if (Q[k + 1] === 0 && Q[k] > 199 && Q[k] < 207.5 && -Q[k + 2] > 46.5 && -Q[k + 2] < 57.5) pied.push([Q[k], -Q[k + 2], k / 3 >> 2]);
+    expect(pied.length).toBeGreaterThan(60); let seuls = 0;
+    for (const p of pied) if (!pied.some(q => q[2] !== p[2] && Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.06)) seuls++;
+    // mesuré : 0,324 avec les onglets (les bouts du côté intérieur se croisent sans se toucher), 0,572 sans eux
+    expect(seuls / pied.length).toBeLessThan(0.4);
+  });
+  it('étape 3 : rideau des bosquets à ventre (plus un mur droit), fût qui s\'amincit jusqu\'à sa maîtresse branche (plus de col)', () => {
+    // ventre : un rang de sommets entre 42 et 58 % de la hauteur du rideau des bosquets du cœur (3,7 à 10,6 m) ; avant, rien entre
+    // le plafond de feuilles (5,4 m au plus) et la tête
+    const P = fondre('tuileries-feuillage').att.position.a; let ventre = 0, entre = 0;
+    for (let k = 0; k < P.length; k += 3) if (-P[k + 2] < 110 && P[k + 1] > 5.6 && P[k + 1] < 9.9) { entre++; if (P[k + 1] > 6.55 && P[k + 1] < 7.75) ventre++; }
+    expect(ventre).toBeGreaterThan(300); expect(entre).toBe(ventre);
+    // fût : anneaux de dix sommets à 3,2 m puis 3,8 m, de plus en plus fins, le dernier à peine plus gros que la branche qui en sort
+    const t = modeles.get('tronc').att.position.a, anneau = z => { const l = []; for (let k = 0; k < t.length; k += 3) if (Math.abs(t[k + 1] - z) < 0.02) l.push([t[k], t[k + 2]]);
+      const c = [0, 1].map(q => l.reduce((a, p) => a + p[q], 0) / l.length); return [l.length, Math.max(...l.map(p => Math.hypot(p[0] - c[0], p[1] - c[1])))]; };
+    const [n2, r2] = anneau(3.2), [n3, r3] = anneau(3.8); expect([n2, n3]).toEqual([10, 10]); expect(r2).toBeLessThan(0.22); expect(r3).toBeLessThan(r2 - 0.03); expect(r3).toBeGreaterThan(0.13);
   });
 });

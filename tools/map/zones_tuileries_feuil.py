@@ -204,25 +204,36 @@ class Feuillage(Maille):
     """Maillage du matériau ajouré : position, normale, uv, couleur (linéaire, lumière cuite)."""
     def __init__(self): super().__init__({'position': 3, 'normal': 3, 'uv': 2, 'color': 3}); self.r = np.random.RandomState(271)
 
-    def bosquet(self, pts, bas, haut, z0=0.0, demi=4.2, plafond=True, pas=7.5):
+    def bosquet(self, pts, bas, haut, z0=0.0, demi=4.2, plafond=True, pas=7.5, relief=1.0):
         """Masse taillée au-dessus des troncs `pts` : rideau de `bas` à `haut` (m au-dessus de z0) et plafond percé."""
         m, x0, y0 = masse(pts, demi); r = self.r; S = VERS_SOLEIL; q = math.hypot(S[0], S[1])
         for c in contours(m, x0, y0):
             u = r.rand() * 20; n = len(c); s = []                                # sommets du rideau, avec un peu de jeu
             for a, b in zip(c, c[1:] + c[:1]):
                 L = math.dist(a, b); k = max(1, round(L / pas)); s += [(a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k, i == 0) for i in range(k)]
-            jeu = [(0.0 if coin else (r.rand() - 0.5) * 0.5, (r.rand() - 0.5) * 0.16, (r.rand() - 0.5) * 0.4, 0.86 + 0.28 * r.rand()) for _, _, coin in s]
+            # T283, étape 3 : le rideau n'est plus un mur droit. Chaque sommet a son profil : dessous rentré et de hauteur inégale (de
+            # 0,6 m sous `bas` à 1,5 m au-dessus), ventre poussé dehors à mi-hauteur (0,45 à 0,9 m : plus, les pans de 7,5 m font des pointes de cristal), tête rentrée de 0,5 m. Déplacé le long
+            # de la normale du sommet (la bissectrice aux coins) : les pans voisins restent joints.
+            ns = []
+            for i in range(len(s)):
+                a, b, c = s[i - 1], s[i], s[(i + 1) % len(s)]; l0, l1 = math.hypot(b[0] - a[0], b[1] - a[1]), math.hypot(c[0] - b[0], c[1] - b[1])
+                vx, vy = (b[1] - a[1]) / l0 + (c[1] - b[1]) / l1, -(b[0] - a[0]) / l0 - (c[0] - b[0]) / l1; k = math.hypot(vx, vy) or 1.0; ns.append((vx / k, vy / k))
+            # La tête reste coupée droit, à 10 cm près (T271, d'après les photos). `relief` 0 : rideau droit (haie du bord de carte).
+            jeu = [dict(bas=(relief * (-0.55 - 0.3 * r.rand()), bas + relief * (-0.4 + 1.7 * r.rand() ** 2) + (r.rand() - 0.5) * 0.4), ventre=(relief * (0.45 + 0.45 * r.rand()), bas + (haut - bas) * (0.42 + 0.16 * r.rand())),
+                        tete=(relief * -0.5, haut + (r.rand() - 0.5) * 0.16), ton=0.86 + 0.28 * r.rand()) for _ in s]
             for i in range(len(s)):
                 j = (i + 1) % len(s); a, b = s[i], s[j]; L = math.hypot(b[0] - a[0], b[1] - a[1])
                 nx, ny = (b[1] - a[1]) / L, -(b[0] - a[0]) / L; ens = max(0.0, (nx * S[0] + ny * S[1]) / q)
-                P = lambda e, g, z: (e[0] + nx * g[0], e[1] + ny * g[0], z0 + z)
-                A, B = [P(a, jeu[i], bas + jeu[i][2]), P(b, jeu[j], bas + jeu[j][2])], [P(b, jeu[j], haut + jeu[j][1]), P(a, jeu[i], haut + jeu[i][1])]
-                f = lambda g, z: [g[3] * ((0.36 + 0.86 * ens) * t) * (0.62 if z else 1.0) for t in ((1.0, 1.0, 0.8) if ens > 0.05 else (0.92, 1.0, 0.9))]
-                uvs = [uv('lisiere', u, 0), uv('lisiere', u + L, 0), uv('lisiere', u + L, 1), uv('lisiere', u, 1)]
-                self.face(A + B, (nx, ny, 0), uv=uvs, color=[f(jeu[i], 1), f(jeu[j], 1), f(jeu[j], 0), f(jeu[i], 0)])
-                # vu de dedans : à contre-jour, plus jaune quand le soleil est derrière
-                dos = lambda g: [g[3] * (0.34 + 0.62 * ens) * t for t in (1.0, 1.0, 0.6)]
-                self.face(A + B, (-nx, -ny, 0), uv=uvs, color=[dos(jeu[i]), dos(jeu[j]), dos(jeu[j]), dos(jeu[i])]); u += L
+                P = lambda e, n, g: (e[0] + n[0] * g[0], e[1] + n[1] * g[0], z0 + g[1])
+                f = lambda g, k: [g['ton'] * ((0.36 + 0.86 * ens) * t) * k for t in ((1.0, 1.0, 0.8) if ens > 0.05 else (0.92, 1.0, 0.9))]
+                dos = lambda g, k: [g['ton'] * (0.34 + 0.62 * ens) * t * k for t in (1.0, 1.0, 0.6)]
+                for (ca, va, ka), (cb, vb, kb) in ((('bas', 0.0, 0.58), ('ventre', 0.5, 1.0)), (('ventre', 0.5, 1.0), ('tete', 1.0, 0.9))):
+                    Q = [P(a, ns[i], jeu[i][ca]), P(b, ns[j], jeu[j][ca]), P(b, ns[j], jeu[j][cb]), P(a, ns[i], jeu[i][cb])]
+                    uvs = [uv('lisiere', u, va), uv('lisiere', u + L, va), uv('lisiere', u + L, vb), uv('lisiere', u, vb)]
+                    self.face(Q, (nx, ny, 0), uv=uvs, color=[f(jeu[i], ka), f(jeu[j], ka), f(jeu[j], kb), f(jeu[i], kb)])
+                    # vu de dedans : à contre-jour, plus jaune quand le soleil est derrière
+                    self.face(Q, (-nx, -ny, 0), uv=uvs, color=[dos(jeu[i], 1), dos(jeu[j], 1), dos(jeu[j], 1), dos(jeu[i], 1)])
+                u += L
         if not plafond: return
         # plafond : bandes de 6 m en y, coupées au contour, hauteurs et tons irréguliers aux sommets d'une trame commune
         H, l = m.shape; ry = lambda y: np.random.RandomState((int(y) * 7919 + 13) % 2**31)

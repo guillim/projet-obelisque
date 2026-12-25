@@ -20,7 +20,8 @@ function texel(nom, x, y, h) {
   const m = maille('royale-sol'), P = points(m), uv = m.att.uv.a, t = tex(nom);
   for (let i = 0; i < m.idx.length; i += 3) {
     const [a, b, c] = [m.idx[i], m.idx[i + 1], m.idx[i + 2]], [A, B, C] = [P[a], P[b], P[c]];
-    if (Math.abs(A[2] - h) > 1e-3) continue;
+    // T284 : le sol porte aussi des pans debout (murs de fond derrière les façades) ; seuls les triangles à plat à cette hauteur comptent
+    if (Math.abs(A[2] - h) > 1e-3 || Math.abs(B[2] - h) > 1e-3 || Math.abs(C[2] - h) > 1e-3) continue;
     const d = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]), wa = ((B[1] - C[1]) * (x - C[0]) + (C[0] - B[0]) * (y - C[1])) / d, wb = ((C[1] - A[1]) * (x - C[0]) + (A[0] - C[0]) * (y - C[1])) / d, wc = 1 - wa - wb;
     if (wa < 0 || wb < 0 || wc < 0) continue;
     const u = wa * uv[2 * a] + wb * uv[2 * b] + wc * uv[2 * c], v = wa * uv[2 * a + 1] + wb * uv[2 * b + 1] + wc * uv[2 * c + 1];
