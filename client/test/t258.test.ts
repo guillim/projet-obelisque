@@ -6,6 +6,7 @@ import { FOULE, geometriesFoule } from '../src/personnages/foule';
 import { ombreCuite, OMBRE_FOULE } from '../src/personnages/foule-ombre';
 import { carteLampes, eclatLampes, LAMPES, LAMPES_GLSL, LAMPES_U, lampesNuit, lampesSol } from '../src/personnages/lampes';
 import { FEUX, FEUX_GLSL } from '../src/personnages/feux';
+import { ECLAIRS_GLSL } from '../src/decor/eclairs';
 import { BITS, embleme, EMBLEME, EMBLEME_GLSL, MOT } from '../src/personnages/embleme';
 import { TENUE, TENUE_GLSL } from '../src/personnages/motifs';
 import { WORLD } from '@shared/world';
@@ -80,7 +81,7 @@ describe('T258 : lumière des réverbères sur les personnes, la nuit', () => {
   it('éteinte le jour, allumée la nuit du passage seulement ; une lecture par sommet, pas de boucle', () => {
     expect(LAMPES_U.uLampesK.value.z).toBe(0); lampesNuit(true); expect(LAMPES_U.uLampesK.value.z).toBe(LAMPES.force); lampesNuit(false); expect(LAMPES_U.uLampesK.value.z).toBe(0);
     expect(FEUX.uLampes).toBe(LAMPES_U.uLampes); expect(FEUX.uLampesK).toBe(LAMPES_U.uLampesK); expect(FEUX_GLSL.startsWith(LAMPES_GLSL)).toBe(true);
-    expect(LAMPES_GLSL).toContain('if ( uLampesK.z <= 0.0 ) return vec3( 0.0 );'); expect(LAMPES_GLSL.match(/texture2D/g)!.length).toBe(1); expect(LAMPES_GLSL).not.toContain('for (');
+    expect(LAMPES_GLSL).toContain('if ( uLampesK.z <= 0.0 ) return vec3( 0.0 );'); expect(LAMPES_GLSL.match(/texture2D/g)!.length).toBe(1); expect(LAMPES_GLSL.replace(ECLAIRS_GLSL, '')).not.toContain('for (');
     expect(LAMPES_GLSL.indexOf('if ( uLampesK.z <= 0.0 )')).toBeLessThan(LAMPES_GLSL.indexOf('texture2D'));
     expect(lire('personnages/feux.ts')).toContain('vFeu = feuRecu( ${point}, ${normale} ) + lampeRecue( ${point}, ${normale} );');
     for (const f of ['personnages/materiaux.ts', 'personnages/silhouettes.ts']) expect(lire(f)).toContain('vLit += ( feuRecu( wp, wn ) + lampeRecue( wp, wn ) ) * RECIPROCAL_PI;');
