@@ -6126,3 +6126,15 @@ Détail, mesures et limites : `docs/lieux/haussmann.md` (T386). Champs de fiche 
 ## T384 — Rue Tronchet : maisons, sol sous couvert, tour (25 Dec)
 
 Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
+
+## T389 — Raccord du boulevard Haussmann à la rue Tronchet (25 Dec)
+
+Description, façon d'ouvrir la suite et limites : `docs/lieux/haussmann.md` (T389), `tronchet.md` (T389), `fiche.md` (champs du raccord).
+
+- **Avant de toucher à quoi que ce soit** : outils fusionnés (T384 et T385/T386), `royale` v19, `tuileries` v19 et `tronchet` v3 rebâtis identiques à l'octet, à ordre des arbres du relevé égal. Cet ordre change d'une demande à l'autre chez la Ville : `brouillon.py` trie maintenant les arbres.
+- **`commun/voisin.py`** : lit le paquet de l'enfant, lance une image de visibilité depuis la rue du parent, garde les triangles vus. Avant la porte, les façades seules (un potelet y serait sans solide). `fond_angle.py` retiré.
+- **Taille** : page 3 724 305 → 3 725 293 octets (`claude/bold-ride-ywdny2` puis ici). Paquets : `tronchet` 1 398 812 → 1 453 824, `haussmann` 1 458 860 → 1 503 800, `royale` 1 918 152 → 1 919 012.
+- **Budgets** (`lieu.mjs`) : haussmann 55 286 triangles, 35 appels, 21,5 Mio ; tronchet 49 673, 39 appels, 21,7 Mio ; royale 58 932, 31 appels, 23,8 Mio.
+- **Images** (rendu logiciel, x 1) : 100 appels et 198 993 triangles au plus relevés sur les trajets et les vues au nord de y 662 ; vers l'ouest depuis (172, 1068), 68 appels et 137 000 triangles, 150 appels avant. À la porte de la Madeleine, église en face, boulevard dans le dos : 139 appels, 313 127 triangles à (-9 ; 658,7) ; 135 et 305 046 à (4,8 ; 657,3) en T384. Temps d'image non mesuré.
+- **Parcouru au clavier** : à pied de la Madeleine au bout est, à la barrière du Havre et retour. À la moto, de la Madeleine au bout est ; au retour, du boulevard à y 701 par la porte, puis à pied.
+- **Pilote à pied** (vu en T383 à (6,5 ; 670,5)) : ce n'est pas un défaut du lieu. Trois chocs (barrière encore fermée, voiture garée, borne, arbre) font une épave, qui jette le pilote (`explosion.ts`, `IMPACTS_HS`) ; mon pilote automatique en prend plus qu'un joueur. Chaque choc relevé a un obstacle visible à sa place.

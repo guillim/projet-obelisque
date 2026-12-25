@@ -50,16 +50,16 @@ def _voir(T, yeux, n0):
     return vus
 
 
-def au_loin(nom, zone, yeux, murs, pixels):
+def au_loin(nom, zone, yeux, murs, pixels, coupe):
     """[(nom de maillage de l'enfant, matériau, Maille)] : les triangles du paquet de l'enfant `nom`, dans `zone` (x0, y0, x1, y1), qu'on voit
-    d'au moins un des `yeux` (`pixels` au moins, tous yeux compris), `murs` [(x0, y0, x1, y1, haut)] du parent cachant le reste."""
+    d'au moins un des `yeux` (`pixels` au moins, tous yeux compris), `murs` [(x0, y0, x1, y1, haut)] du parent cachant le reste. Avant `coupe` (y), les façades seules : un objet y serait sans solide."""
     P = Paquet(nom); fiche = fiches.fiches()[nom]; repli = fiche['catalogue'].get('repli', []); L, T = [], []
     for x0, y0, x1, y1, h in murs: a, b, c, d = (x0, y0, 0), (x1, y1, 0), (x1, y1, h), (x0, y0, h); T += [(a, b, c), (a, c, d)]
     n0 = len(T); T = [np.array(T, float).reshape(-1, 3, 3)]
     for m in P.doc['mailles']:
         if m.get('modele') or m['nom'] in repli or m['nom'] == 'porte' or 'bordures' in m['nom'] or 'peinture' in m['nom'] or m['nom'].endswith('-sol'): continue
         A, idx = P.maille(m['nom']); p = A['position']; t = np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1)[idx].reshape(-1, 3, 3).astype(float); c = t.mean(1)
-        g = np.flatnonzero((c[:, 0] > zone[0]) & (c[:, 0] < zone[2]) & (c[:, 1] > zone[1]) & (c[:, 1] < zone[3]))
+        g = np.flatnonzero((c[:, 0] > zone[0]) & (c[:, 0] < zone[2]) & (c[:, 1] > zone[1]) & (c[:, 1] < zone[3]) & ((c[:, 1] > coupe) | (np.abs(c[:, 0]) > 14)))
         if len(g): L.append((m, A, idx.reshape(-1, 3)[g])); T.append(t[g])
     vus = _voir(np.concatenate(T), yeux, n0); r = []; o = n0
     for m, A, idx in L:
@@ -94,7 +94,7 @@ def rue_derriere(nom, O, Fe, rl, porte, rebond, arbres_depuis):
     """La rue du parent `nom` vue de l'enfant, dessinée dans le repère `rl` de celui-ci. `porte` : (x, y) du jeu ; la rue file vers le sud."""
     f = fiches.fiches()[nom]; st, R = f['paquet']['style'], RA.lire(nom); px, py = porte; sud = f['catalogue']['y']
     V = lambda nx, ny: (nx * rl.c + ny * rl.s, ny * rl.c - nx * rl.s)
-    M = [(*rl.lieu(*r[:2]), *rl.lieu(*r[2:4]), *V(*r[4:6]), *r[6:]) for r in R['rangees'] if abs(r[0] + r[2]) < 56 and max(r[1], r[3]) < py + 3 and (px - (r[0] + r[2]) / 2) * r[4] + (py + 40 - (r[1] + r[3]) / 2) * r[5] > 0]
+    M = [(*rl.lieu(*r[:2]), *rl.lieu(*r[2:4]), *V(*r[4:6]), *r[6:]) for r in R['rangees'] if abs(r[0] + r[2]) < 60 and max(r[1], r[3]) < py + 3 and (px - (r[0] + r[2]) / 2) * r[4] + (py + 40 - (r[1] + r[3]) / 2) * r[5] > 0]
     Q = ReliefRenvoi(O, (1, 1, 1), RENVOI, rebond); FA = Facades(O, Q, rebond)
     for x0, y0, x1, y1, nx, ny, g, m, toit in M:
         L = math.dist((x0, y0), (x1, y1)); at = lambda s: (x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L)
@@ -141,7 +141,7 @@ def poser_au_loin(B, mailles, v):
     murs = [(*r[:4], min(q[2] for q in r[7]) if r[7] else 20.0) for r in B.rangees]
     yeux = [(x, y - d, z) for d, z, X in ((5, 2.2, (-12, -6, 0, 6, 12)), (22, 2.6, (-12, -4, 4, 12)), (45, 2.6, (-11, 0, 11)), (90, 3.0, (-10, 0, 10)), (180, 3.0, (0,))) for x in X]
     F = ReliefRenvoi(B.O, (1, 1, 1), RENVOI, 0.4); lots = {}
-    for n, mat, m in au_loin(nom, v['zone'], yeux, murs, v.get('pixels', 20)):
+    for n, mat, m in au_loin(nom, v['zone'], yeux, murs, v.get('pixels', 20), v['coupe']):
         if mat in ('vcFlat', 'vcFlatP'): joindre(F, m)
         else: lots[mat] = m
     for a, b, _, ech in copies(nom, 'platanes'):
