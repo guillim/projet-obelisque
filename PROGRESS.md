@@ -5134,6 +5134,47 @@ Planches (hors dépôt, dossier de la session) : `planches/T258/gens-jour.jpg` (
 
 **Fusion de T257 et T258 dans `lot-lumiere` (24 déc., orchestrateur).** Un seul conflit, `performance.md`, les deux paragraphes gardés. Phares : réglage du builder gardé. Une nappe plus large et plus étalée, photographiée dans les mêmes conditions, se voyait moins devant la voiture ; une troisième, plus forte, n'a pas été comparée à attente égale (les feux montent en 0,35 s de temps de jeu : attendre une dizaine d'images avant de photographier). Vus de nuit après la fusion : moto (nappe et feu rouge sur la chaussée), monoplace (feu arrière seul, comme prévu). Gens : écusson et lumière des lampes gardés ; la foule de 14 à 30 m ne change pas à l'œil, suite en T262.
 
+## T263 — rien ne cache le joueur : le décor devant lui part en trame (25 déc., builder-visual, branche `t259-rien-devant` ; ouverte sous le numéro T259)
+
+Une règle pour tout le décor au lieu d'une par objet (`client/src/decor/devant.ts`). Cadrage inchangé.
+
+- **Décision par image, sur le processeur.** `obstrue` : un solide partagé (`SOLIDS`, solides des zones ouvertes) coupe-t-il le segment caméra → joueur, et dépasse-t-il la ligne caméra → taille du joueur ? `dehors` : la caméra est-elle sortie de l'aire de jeu (piles, façades, arcades ne sont pas dans les solides) ? Familles écartées : `lamp`, `edgelamp`, `pavilion` (T251, T256), `garee` (les voitures ne s'effacent pas). Hystérésis : 0,10 m pour entrer, 0,25 m pour sortir ; en hauteur +0,10 / −0,15 m ; au bord de l'aire 0,10 m dehors / 0,35 m dedans.
+- **Variante tramée.** Un `#define DEVANT` et `needsUpdate` sur les matériaux inscrits, 24 par image ; le rejet est écrit entre `#ifdef DEVANT` et `#endif`, donc le programme ordinaire n'a aucun `discard` de plus. Par pixel : ellipse à l'écran autour du joueur (marges 0,95 m et 0,75 m), profondeur de vue lue dans `gl_FragCoord.w`, rien plus loin que son dos (demi-longueur × 0,7), tout 0,15 m plus près. Premier essai avec la rampe de T251 (0,35 à 0,9 m devant lui) : le panneau auquel il s'adosse restait, camion 32 %, scène 33 % ; corrigé.
+- **Qui suit la règle.** Parcours de la scène (`inscrire`) : Lambert, standard ou sans éclairage, opaque, écrivant la profondeur, sur un maillage de plus de 0,5 m de haut (repère du monde ; géométrie pour un lot instancié). Hors règle : ce que `buildFleet`, `buildPeople` et `buildConcertView` ajoutent à la scène (`horsDevant`, `jeu/monde.ts`), les clés `|efface` et `aplati`. Premier essai limité aux matériaux éclairés : camion, clôtures, autocar et camionnette (sans éclairage) restaient ; ajoutés.
+- **Chargement.** `chauffer` : `inscrire`, `compileAsync` avec la variante tramée puis l'ordinaire ; image forcée du préchauffage tracée deux fois. Page de test : `inscrire` et `compile` avant la première image. Monde suivant : `inscrire(scene, compilateur)` dans `changerMonde` et en tête de `preparerNeige`, qui lie aussi la variante enneigée et tramée ; photos : `suivre` et une compilation de plus ; zones : `inscrire(groupe, …)`.
+
+Mesures (page construite sur 4c058d8, SwiftShader, 667 × 297 × 2, horloge figée, un passage ; part du joueur visible = pixels qui changent avec sa couleur, rapportés à la pleine place) :
+
+| Dos à | Avant | Après, jour | Nuit | Noël | Appels (avant = après) | Triangles (avant = après) |
+|---|---|---|---|---|---|---|
+| camion à crêpes (54,1, −42,1, 0) | 0 | 80 | 81 | 81 | 69 | 236 245 |
+| scène (71, −73, π/2) | 0 | 37 | 36 | 37 | 128 | 338 650 |
+| enceintes (66,3, −74, 0) | 0 | 80 | 78 | 83 | 70 | 301 255 |
+| cabine (81,9, −97,2, 0) | 0 | 100 | 100 | 102 | 45 | 132 693 |
+| mur de mosaïque (65,2, −89,5, 3,93) | 0 | 98 | 100 | 102 | 69 | 184 295 |
+| pied du looping (96,1, −68,1, 0) | 0 | 93 | 93 | 95 | 44 | 130 279 |
+| colonne Morris (−55, 21,4, 0) | 0 | 97 | 98 | 98 | 118 | 314 468 |
+| abribus (−26,5, 118,3, 0) | 0 | 92 | 90 | 93 | 103 | 231 921 |
+| clôture de chantier (104, 95, π) | 45 | 100 | 100 | 102 | 116 | 229 889 |
+| autocar (−103,3, 7,6, 0) | 0 | 103 | 103 | 105 | 121 | 292 787 |
+| camionnette (−105,2, −7,2, π/2) | 0 | 95 | 93 | 97 | 101 | 208 141 |
+| pile (103, 20, 2,6) | 95 | 95 | 93 | 100 | 116 | 243 378 |
+| pile (104, 17, π) | 55 | 93 | 93 | 95 | 116 | 273 616 |
+| mât LED (−103,4, −118,4, 5,5) | 65 | 97 | 98 | 98 | 63 | 153 911 |
+| fontaine (−7,9, 63,3, π) | 2 | 57 | 58 | 93 | 92 | 202 358 |
+| piédestal (5, 5, 0,79) | 0 | 90 | 90 | 92 | 107 | 211 258 |
+| palais nord (−16, 171,6, −π/2) | 0 | 100 | 100 | 102 | 120 | 303 818 |
+| chantier nord (−10,9, 171,6, 2,36) | 0 | 92 | 93 | 93 | 63 | 158 939 |
+| voiture garée (−92,9, −49,1, π) | 28 | 28 | 29 | 25 | 70 | 176 519 |
+| témoin, pleine place (20, −30, π/2) | 95 | 95 | 93 | 93 | 125 | 237 813 |
+
+Appels et triangles : ceux du jour, identiques avant et après sur les 20 vues. Programmes de la page de test : 70 → 120 à l'ouverture, 80–81 → 125 après les vues de jour (35 matériaux inscrits), 125 à chaque vue de nuit ; aucun de plus quand la trame se pose, de jour comme de nuit. Page : 3 378 365 → 3 385 321 octets (+6 956). Fondu relevé image par image (demi-tour dos à la colonne Morris) : part 0, 0,08, 0,15 … 1 en 14 images ; marche devant l'abribus à 4 m/s : montée et descente sans saut ; au volant : camion, abribus, cabine, autocar, palais, pile déclenchent, la voiture reste entière.
+
+**Monde de Noël, page de test : 28 programmes liés à la première vue bouchée** (172 → 200 ; base : 123 → 124). La page de test change de monde d'un bloc, sans `preparerNeige` : les variantes enneigées et tramées n'y sont pas liées d'avance. Dans le jeu, le passage appelle `preparerNeige`, où elles sont demandées (branchement testé dans le source) : non vérifié dans un navigateur.
+
+Tests : `t263.test.ts`, 30 tests ; neuf mutations d'une ligne vues rouges une fois chacune (appel dans le rendu, `horsDevant` des personnes, famille `garee`, marge de sortie, mise hors règle, variante enneigée, règle du plat, compilation au chargement, bascule des matériaux).
+
+Non fait : bande grise derrière le mur est et dessus du mur vu du ballon (B554) ; voitures garées (B555). Non vérifié : temps d'image avec et sans trame, temps de chargement (45 programmes de plus, image forcée tracée deux fois), image de bascule (24 matériaux par image), sous les arcades du palais, zone de la rue Royale (paquet changé sur `main` entre-temps), ballon, vue selfie, 120 Hz, `regression`, iPhone. Inventaire refait sur 20 poses (une par famille, la pire de l'inventaire de T256) et non sur les 614.
 ## T262 — gens de 14 à 30 m : pieds écartés, attitudes, contraste au loin (24 et 25 déc., builder-visual, branche `t262-gens-loin` depuis a9b0e03)
 
 Constat (caméra de jeu, 667 × 297 à 2, rendu logiciel, deux paquets) : à partir de 15 m, des piquets minces et droits, jambes jointes, bras collés, clairs sur un sol clair. Un premier essai (attitudes de bras seulement, contraste de 15 à 21 m) ne se voyait pas sur la planche : les bras croisés rendent la silhouette plus étroite encore, et à 17 m le contraste n'était qu'à 26 %. Gardé, par ordre de ce qui se voit sur les recadrages :
@@ -5157,6 +5198,33 @@ Pas fait : groupes tournés les uns vers les autres, gens qui parlent, marcheurs
 - **Vu dans le jeu** (rendu logiciel, une image par vue, 844 × 390) : 97 programmes avec et sans la zone ; de la place vers la grille 62 → 89 appels, 180 839 → 237 531 triangles ; dans le jardin 34 à 75 appels, 115 718 à 199 159 triangles ; retour vers la place depuis x = 200 et 300 : 130 et 131 appels, 252 413 et 254 383 triangles. Ouverture en 2,7 à 3,0 s sur cette machine. Trois réponses 404 dans la console de la sonde, non recherchées (aucune erreur de page).
 - **Non fait, non mesuré.** Durée d'image (aucun essai de rendu : pas d'accord du propriétaire), planche contre `origin/main`, bascules de niveau des arbres image par image, nuit, téléphone. Poids de la page : 3 417 ko après fusion de `main`, écart propre à T192 non mesuré.
 
+### T263, reprise : les variantes demandées dans le noir n'étaient pas celles tracées (25 déc.)
+
+Mesuré par l'orchestrateur par la vraie porte (page avec paquets, cabine givrée) : 21 programmes liés à la première vue bouchée de Noël, 8 à la suivante, image de 1 422 ms. Deux causes, trouvées en comparant champ à champ les clés des programmes nés à celles déjà connues :
+
+- **L'ordre des `defines` entre dans la clé du programme.** Dans le noir, le joueur est dans la cabine, la vue est bouchée : les matériaux portaient déjà `DEVANT`, puis recevaient `NEIGE` ; en jeu, `NEIGE` est posé d'abord. Mêmes définitions, deux clés. La variante n'est plus un `define` : un drapeau du matériau (`userData.trame`) lu par sa clé (`|devant` / `|devant1`) et par son crochet, qui n'ajoute le rejet au texte que pour la variante tramée (le texte ordinaire est celui de Three.js, vérifié).
+- **Le paquet des personnes arrive après le départ** : ses matériaux (`proche`) étaient inscrits au changement de monde (72 inscrits à Noël, des personnes tramées). `horsDevant` donne désormais au constructeur la scène à travers un relais (`Proxy`) qui marque tout ce qu'il y ajoute, au chargement ou plus tard ; 48 inscrits à Noël, aucune clé de personne ou de voiture ne porte `|devant`.
+
+Et une règle à la place des compilations posées à la main (neige, photos, zones, changement de monde) : **tout programme qui naît pour un matériau inscrit fait demander son jumeau** (`naissance` dans le crochet, `jumeler` à chaque image, 3 ms au plus, les deux variantes pour chaque sorte de maillage portant le matériau, avec les `defines` de la naissance). Un matériau qu'aucun maillage de la scène ne porte encore attend (un essai toutes les 15 images, 40 au plus).
+
+Vraie page (`#boucle`, paquets servis en local, SwiftShader, finesse 1, un passage chacun ; `main` eafbfbd + T192 → branche) :
+
+| | `main` | Branche |
+|---|---|---|
+| Programmes au départ | 97 | 132 |
+| Zone de la rue Royale ouverte : programmes liés, pire tranche du chantier | 9, 6,9 ms | 17, 9,9 ms |
+| Jardin ouvert : programmes liés, pire tranche | 0, 16,2 ms | 0, 9,1 ms |
+| Dos au camion, de jour : programmes liés | 0 | 0 |
+| Arrivée à Noël : programmes | 160 | 239 |
+| Vue libre à Noël | 0 | 1 (un jumeau) |
+| Dos au camion, puis à la colonne Morris, à Noël | 0, 0 | 0, 0 (21 et 8 avant la reprise) |
+| Passage : images, durée, pire image | 170, 112 s, 7,4 s | 166, 140 s, 11,2 s |
+
+Nuit, par la porte secrète (branche seule, second passage ; `main` non mesuré) : 132 programmes au départ, 149 à l'arrivée de nuit, puis 0 de plus en vue libre, dos au camion et dos à la colonne Morris ; retour de jour par la même porte : 0 à l'arrivée et aux trois mêmes vues. Aucune clé de personne ou de voiture ne porte `|devant` (relevé à chaque point des trois passages).
+
+Le noir dure le même nombre d'images ; la machine traçait environ une image par seconde, chargée par d'autres sessions : la durée et la pire image d'un seul passage ne départagent pas le bruit des 36 programmes de plus demandés dans le noir. Les pires images relevées pendant l'ouverture des zones (1,5 à 3 s) sont celles du tracé logiciel, pas du chantier : sa pire tranche est la mesure utile.
+
+Tests : `t263.test.ts`, 31 tests ; faux moteur dont la clé suit celle de Three.js (clé du matériau, `defines` dans leur ordre, sorte de maillage) : la variante enneigée demandée dans le noir, vue bouchée ou non, ne laisse rien à lier ensuite ; sans `jumeler`, le témoin lie. Quatre mutations de plus vues rouges (naissance, appel de `jumeler` dans le rendu, marquage du relais, `defines` de la naissance).
 **T260, étape 2 : immeubles distincts, vie de la place** (paquet `royale-v5.txt`, après fusion de `claude/bold-ride-ywdny2` : moteur de zone avec copies instanciées).
 - Atlas : la rangée du nord est trois immeubles dessinés côte à côte (`DESSINS` : 3 travées de 3,07 m, 2 de 3,45, 2 de 3,45), rez-de-chaussée de 4,3 m puis un étage tous les 3,1 m ; un mur lit un dessin, répété sur sa largeur (travées étirées de moins de 8 %) et coupé entre deux étages à sa hauteur (`haut_maison` : 13,7 / 16,8 / 19,9 / 23,0 m pour 4 à 7 étages). Pâté nord : limites et étages du relevé (`ETAGES_NORD`) ; ailleurs tirés d'une suite fixe.
 - Verre des boutiques : masque `VITRINE` (0, 50, 80) au lieu du verre miroir (0, 26, 235), qui renvoyait le ciel : aplats bleu vif à l'ombre (remarque de l'orchestrateur). Bois des devantures désaturés.

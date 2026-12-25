@@ -1,5 +1,6 @@
 // État du monde et des entités : rendu, caméra, voitures, personnes, promeneurs, foule, pièces, ballons, moi.
 import '../neige';
+import { horsDevant } from '../decor/devant';
 import * as THREE from 'three';
 import { cabre, type Cabre } from '@shared/cabre';
 import { derapage, patine, type Derapage, type Patine } from '@shared/drift';
@@ -106,7 +107,8 @@ export const aiModel = (k: number) => (k + 1) % 2, aiColor = (k: number, gen: nu
 export const fleetModels = [...cars.map((_, i) => (i === F1_SLOT ? 2 : i === MOTO_SLOT ? 3 : i % 2)), ...ai.map((_, i) => aiModel(i)), ...parked.map(c => c.model),
   // T270 : places de réserve des voitures garées d'une zone (jeu/vie-zones.ts), les dernières de la flotte
   ...Array.from({ length: 2 * ZGAREES_PAR }, (_, k) => (k < ZGAREES_PAR ? 0 : 1))], fleetColors = [...CAR_SLOTS.map(c => c[3]), ...ai.map((_, i) => aiColor(i, 0)), ...parked.map(c => TRAFFIC_COLORS[c.color % TRAFFIC_COLORS.length]), ...Array.from({ length: 2 * ZGAREES_PAR }, () => TRAFFIC_COLORS[0])];
-export const fleet = buildFleet(scene, fleetModels, fleetColors, cars.length + AI_N, cars.length);
+// T263 : on ne voit jamais à travers les voitures ni les personnes (decor/devant.ts)
+export const fleet = horsDevant(scene, s => buildFleet(s, fleetModels, fleetColors, cars.length + AI_N, cars.length));
 export const carSrc = cars.map(() => -1);   // places de réserve : voiture automatique d'origine (k * 1000 + teinte), -1 sinon (hors ligne ; en ligne, net.carSrc)
 export const allCarStates = [...carStates, ...ai.map(c => c.st)];
 export const obstacles: Obstacle[] = [], folk: Obstacle[] = [];
@@ -116,7 +118,7 @@ export const obstacles: Obstacle[] = [], folk: Obstacle[] = [];
 export const PED_AMB = 36, PROMO_N = 6, PED_N = PED_AMB + PROMO_N, SLOT_PED = 0, SLOT_ME = PED_N, SLOT_REMOTE = PED_N + 1, SLOT_MAX = PED_N + MAX_PLAYERS;
 // places de détail de la foule (T83) : NEAR_SPEC personnes des foules proches de la caméra en personnage complet, le plus proche d'abord (concert.ts)
 export const SLOT_SINGER = SLOT_MAX, NEAR_SPEC = 24, SLOT_SPEC = SLOT_MAX + 1;
-export const people = buildPeople(scene, SLOT_MAX + 1 + NEAR_SPEC, SPEC_N + AMB_N + ZGENS_N);
+export const people = horsDevant(scene, s => buildPeople(s, SLOT_MAX + 1 + NEAR_SPEC, SPEC_N + AMB_N + ZGENS_N));
 performance.mark('obelisque:personnes');
 // Trace pour les tests (multi.mjs) : pose du dernier promeneur annoncé (out : envoyé par moi au moment du coup, in : reçu)
 export const npcTrace: { out: { i: number; x: number; y: number; t: number } | null; in: { i: number; x: number; y: number; t: number } | null } = { out: null, in: null };
