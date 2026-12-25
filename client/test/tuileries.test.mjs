@@ -28,6 +28,9 @@ function marche(x, y, dx, dy, s, vers = [x, y]) {
   for (let i = 0; i < s * 60; i++) { const x0 = w.x, y0 = w.y; stepWalker(w, dx, dy, DEFAULT_WALKER, [], DT); saut = Math.max(saut, Math.hypot(w.x - x0, w.y - y0)); pres = Math.min(pres, Math.hypot(w.x - vers[0], w.y - vers[1])); }
   return { w, saut, pres };
 }
+/** T287 : les façades des deux pavillons sont dans le maillage du feuillage, sur la bande `pavillon` de l'atlas (v de 0,6676 à 0,917 ; les
+ *  feuilles s'arrêtent à 0,6663) : les tests qui mesurent des feuilles écartent ces sommets. */
+const pavillon = (m, i) => m.att.uv.a[i * 2 + 1] > 0.667;
 const dansAire = (x, y) => paquet.sim.aire.some(b => Math.abs(x - b.x) <= b.hw && Math.abs(y - b.y) <= b.hh);
 const dansSolide = (x, y) => paquet.sim.solides.some(s => staticGap(s, x, y) === 0);
 /** Le paquet sans les solides à moins de `r` m de (x, y) : le témoin d'un arrêt. */
@@ -274,7 +277,7 @@ describe('jardin des Tuileries, troisième passe (T271)', () => {
   });
   it('étape 3 : dessus des bosquets coupé droit, panorama ouvert dans l\'axe', () => {
     // sommets du haut des rideaux de bosquets (10,6 m au-dessus du sol) : tous à 10 cm près ; à l'étape 2 ils jouaient de 90 cm
-    let n = 0; for (const nom of ['tuileries-feuillage', 'tuileries-feuillage-est']) { const a = maille(nom).att.position.a; for (let k = 1; k < a.length; k += 3) if (a[k] > 9.9) { n++; expect(Math.abs(a[k] - 10.6)).toBeLessThan(0.1); } }
+    let n = 0; for (const nom of ['tuileries-feuillage', 'tuileries-feuillage-est']) { const m = maille(nom), a = m.att.position.a; for (let k = 1; k < a.length; k += 3) if (a[k] > 9.9 && !pavillon(m, (k - 1) / 3)) { n++; expect(Math.abs(a[k] - 10.6)).toBeLessThan(0.1); } }
     expect(n).toBeGreaterThan(500);
     // l'arc se détache sur le ciel : les anneaux du panorama sont ouverts dans l'axe
     const src = fs.readFileSync(path.resolve(import.meta.dirname, '../src/lointain.ts'), 'utf8'); expect(src).toMatch(/k === 18 \|\| k === 0/);
@@ -410,8 +413,8 @@ describe('jardin des Tuileries, revue 3 (T283)', () => {
     const T = paquet.inst.find(i => i.nom === 'arbres-terrasses'); expect(T.modele).toBe('arbre-loin'); expect(T.poses.length / 5).toBeGreaterThan(150);
     for (let k = 0; k < T.poses.length; k += 5) { expect(garde(T.poses[k], -T.poses[k + 2]), `${T.poses[k]} ${-T.poses[k + 2]}`).toBe(false); expect(dansAire(T.poses[k], -T.poses[k + 2]) && !dansSolide(T.poses[k], -T.poses[k + 2])).toBe(false); }
     for (const [x, y] of poses('tronc')) expect(garde(x, -y) || y > 3, `tronc ${x} ${y}`).toBe(false);
-    const F = fondre('tuileries-feuillage').att.position.a; let haut = 0;
-    for (let k = 0; k < F.length; k += 3) if (garde(F[k], -F[k + 2]) && F[k + 1] > 6) haut++;
+    const Fm = fondre('tuileries-feuillage'), F = Fm.att.position.a; let haut = 0;
+    for (let k = 0; k < F.length; k += 3) if (!pavillon(Fm, k / 3) && garde(F[k], -F[k + 2]) && F[k + 1] > 6) haut++;
     expect(haut).toBe(0);
     // le moteur : `garde` du maillage, lu par montrer() ; la zone ne le cache pas, elle ramène son compte
     const src = fs.readFileSync(path.resolve(import.meta.dirname, '../src/zones/zones.ts'), 'utf8'); expect(src).toContain('w.count = on ? garde : o.userData.plein as number');
@@ -458,8 +461,8 @@ describe('jardin des Tuileries, revue 3 (T283)', () => {
   it('étape 3 : rideau des bosquets à ventre (plus un mur droit), fût qui s\'amincit jusqu\'à sa maîtresse branche (plus de col)', () => {
     // ventre : un rang de sommets entre 42 et 58 % de la hauteur du rideau des bosquets du cœur (3,7 à 10,6 m) ; avant, rien entre
     // le plafond de feuilles (5,4 m au plus) et la tête
-    const P = fondre('tuileries-feuillage').att.position.a; let ventre = 0, entre = 0;
-    for (let k = 0; k < P.length; k += 3) if (-P[k + 2] < 110 && P[k + 1] > 5.6 && P[k + 1] < 9.9) { entre++; if (P[k + 1] > 6.55 && P[k + 1] < 7.75) ventre++; }
+    const Pm = fondre('tuileries-feuillage'), P = Pm.att.position.a; let ventre = 0, entre = 0;
+    for (let k = 0; k < P.length; k += 3) if (!pavillon(Pm, k / 3) && -P[k + 2] < 110 && P[k + 1] > 5.6 && P[k + 1] < 9.9) { entre++; if (P[k + 1] > 6.55 && P[k + 1] < 7.75) ventre++; }
     expect(ventre).toBeGreaterThan(300); expect(entre).toBe(ventre);
     // fût : anneaux à 3,2 m puis 3,8 m (dix sommets jusqu'à T285, puis les coins des plaques d'écorce), de plus en plus fins, le dernier à peine plus gros que la branche qui en sort
     const t = modeles.get('tronc').att.position.a, anneau = z => { const l = []; for (let k = 0; k < t.length; k += 3) if (Math.abs(t[k + 1] - z) < 0.02) l.push([t[k], t[k + 2]]);

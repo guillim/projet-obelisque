@@ -15,6 +15,7 @@ import { asseoir, type Assis } from '@shared/comportements/assis';
 import { cacherArbres } from './masque';
 import { derriere, monterCopies, type Copies } from './inst';
 import { partPortee, reculDe, voilee } from './recul';
+import { cachee, profondeurDe, traversDe, type Boite } from './ecran';
 import { approche, avancer, cycleNeuf, distancePorte, REGLES, retenue, type Cycle, type Entree } from './cycle';
 import { deBase64, decompresser, lirePaquet, type MatZone, type PaquetZone } from './paquet';
 import { hdBase } from '../hd';
@@ -170,7 +171,53 @@ function aPortee(o: THREE.Mesh, r: number): void {
 /** T283 : met les pièces voilées de la place hors de la couche que la caméra dessine (leur `visible` reste à leur domaine). */
 function voiler(a: Active, k: number, on: boolean): void {
   if (a.voile[k] === on) return; a.voile[k] = on;
-  for (const o of a.voiles[k]) o.layers.set(on ? 31 : 0);
+  for (const o of a.voiles[k]) couche(o, 1, on);
+}
+/** Une pièce de la place sort de la couche dessinée tant qu'une raison au moins le demande (1 : voile, 2 : murs de la zone). */
+function couche(o: THREE.Object3D, raison: number, on: boolean): void {
+  const m = on ? (o.userData.zc as number | 0) | raison : (o.userData.zc as number | 0) & ~raison;
+  o.userData.zc = m; o.layers.set(m ? 31 : 0);
+}
+// T288 : ce que les murs de la zone où est la caméra cachent de la place (zones/ecran.ts). Les pièces fixes de la place, relevées
+// quand une zone est montrée ; une pièce qui bouge ensuite sort de la liste pour de bon.
+interface Fixe { o: THREE.Object3D; x0: number; x1: number; y0: number; y1: number; top: number; mx: number; my: number; mz: number; b: Boite; hors: boolean }
+const fixes: Fixe[] = [], boite = new THREE.Box3();
+let ecranDe: Active | null = null, ecranOn = true, oeilX = NaN, oeilY = NaN, oeilH = NaN;
+/** Sonde et tests : coupe la règle des murs (tout est redessiné), et dit combien de pièces elle retire. */
+export function ecranZones(on?: boolean): { on: boolean; fixes: number; hors: number } { if (on !== undefined) ecranOn = on; return { on: ecranOn, fixes: fixes.length, hors: fixes.reduce((n, c) => n + +c.hors, 0) }; }
+function releverFixes(): void {
+  for (const c of fixes) if (c.hors) couche(c.o, 2, false);
+  fixes.length = 0; ecranDe = null; oeilX = NaN;
+  if (!zones.some(z => z.montree && z.cat.ecran)) return;
+  hote!.scene.traverse(o => {
+    const w = o as THREE.InstancedMesh;
+    if (!w.isMesh || !o.frustumCulled || (o as THREE.SkinnedMesh).isSkinnedMesh || o.name.startsWith('zone-') || ZONES.some(z => z.remplace.includes(o.name))) return;
+    if (w.isInstancedMesh) { if (w.count < 1 || w.instanceMatrix.usage !== THREE.StaticDrawUsage) return; if (!w.boundingBox) w.computeBoundingBox(); boite.copy(w.boundingBox!); }
+    else { if (!w.geometry.boundingBox) w.geometry.computeBoundingBox(); boite.copy(w.geometry.boundingBox!); }
+    if (boite.isEmpty()) return;
+    const e = o.matrixWorld.elements; boite.applyMatrix4(o.matrixWorld);
+    fixes.push({ o, x0: boite.min.x, x1: boite.max.x, y0: -boite.max.z, y1: -boite.min.z, top: boite.max.y, mx: e[12], my: e[13], mz: e[14], b: [0, 0, 0, 0], hors: false });
+  });
+}
+function ecran(): void {
+  const cam = hote!.camera.position, x = cam.x, y = -cam.z;
+  let a: Active | null = null;
+  if (ecranOn) for (const z of zones) if (z.montree && z.cat.ecran && z.paquet!.sim.aire.some(b => dansBoite(b, x, y)) && !z.cat.murs?.some(b => dansBoite(b, x, y))) { a = z; break; }
+  // rien à refaire tant que l'œil n'a pas bougé d'un quart de mètre (la marge de l'œil le couvre)
+  if (a === ecranDe && Math.abs(x - oeilX) < 0.25 && Math.abs(y - oeilY) < 0.25 && Math.abs(cam.y - oeilH) < 0.25) return;
+  if (a && a !== ecranDe) for (const c of fixes) {
+    let s0 = Infinity, s1 = -Infinity, t0 = Infinity, t1 = -Infinity;
+    for (let k = 0; k < 4; k++) { const px = k & 1 ? c.x1 : c.x0, py = k & 2 ? c.y1 : c.y0, s = profondeurDe(a.cat, px, py), t = traversDe(a.cat, px, py); s0 = Math.min(s0, s); s1 = Math.max(s1, s); t0 = Math.min(t0, t); t1 = Math.max(t1, t); }
+    c.b[0] = s0; c.b[1] = s1; c.b[2] = t0; c.b[3] = t1;
+  }
+  ecranDe = a; oeilX = x; oeilY = y; oeilH = cam.y;
+  const s = a ? profondeurDe(a.cat, x, y) : 0, t = a ? traversDe(a.cat, x, y) : 0;
+  for (let k = fixes.length - 1; k >= 0; k--) {
+    const c = fixes[k], e = c.o.matrixWorld.elements, fixe = e[12] === c.mx && e[13] === c.my && e[14] === c.mz;
+    const hors = fixe && a !== null && cachee(a.cat, s, t, cam.y, c.b, c.top);
+    if (hors !== c.hors) { c.hors = hors; couche(c.o, 2, hors); }
+    if (!fixe) { fixes[k] = fixes[fixes.length - 1]; fixes.pop(); }
+  }
 }
 function montrer(a: Active, on: boolean): void {
   for (const o of a.mailles) o.visible = on;
@@ -187,6 +234,7 @@ function montrer(a: Active, on: boolean): void {
   });
   // les arbres de la place restent cachés dans toutes les zones montrées (T280 : elles peuvent être deux)
   a.montree = on && a.paquet !== null;
+  releverFixes();
   const vues = zones.filter(z => z.montree);
   cacherArbres(!vues.length ? AUCUNE : vues.length === 1 ? vues[0].paquet!.sim.aire : vues.flatMap(z => z.paquet!.sim.aire));
 }
@@ -241,6 +289,7 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
  *  `envoi`, ce qui reste à mesurer puis à trancher (B549, docs/domaines/zones.md). */
 export function imageZones(envoi = false): void {
   images++; envoiEnCours = envoi;
+  if (hote && fixes.length) ecran();
   for (const a of zones) {
     if (a.copies && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) a.copies.maj(joueurX, joueurY);
     // T271 : ce que la caméra a tout entier dans son dos n'est pas dessiné

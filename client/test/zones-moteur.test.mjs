@@ -11,7 +11,7 @@ import { collideCars, DEFAULT_CAR, IDLE_INPUT, makeCar, stepCar } from '@shared/
 import { arbreCache, cacherArbres } from '../src/zones/masque';
 import { MARGES, NIVEAUX, niveauArbre } from '../src/zones/inst';
 import { avancer, cycleNeuf } from '../src/zones/cycle';
-import { brancherZones, etatZones, imageZones, pasZones, vieOuverte } from '../src/zones/zones';
+import { brancherZones, ecranZones, etatZones, imageZones, pasZones, vieOuverte } from '../src/zones/zones';
 
 const DT = 1 / 60, T = ZONES.find(z => z.nom === 'tuileries');
 const sim = pietons => ({ nom: T.nom, pietons, aire: [[116, 0, 14, 2.9]].map(boiteAire), solides: [], trottoirs: [] });
@@ -215,6 +215,38 @@ describe('moteur', () => {
     expect(scene.getObjectByName('royale-murs').visible).toBe(true);
     pasZones(t += DT, 0, 0, 0, 0, false, true, 0); expect(scene.children.length).toBe(avant);
     expect(scene.getObjectByName('royale-murs').visible).toBe(true);
+    vi.unstubAllGlobals();
+  }, 20000);
+  it('T288 : dans la rue, ce que ses murs cachent de la place sort de la couche dessinée, et y revient', async () => {
+    const R = ZONES[0], scene = place(), camera = new THREE.PerspectiveCamera();
+    const piece = (nom, x, y, h) => { const m = new THREE.Mesh(new THREE.BoxGeometry(4, h, 4).translate(0, h / 2, 0), new THREE.MeshBasicMaterial()); m.name = nom; m.position.set(x, 0, -y); scene.add(m); return m; };
+    // de (0, 300) la baie de la porte laisse voir ±40 m autour de l'axe à y = -100 : deux pièces hors du secteur, une dedans, une haute
+    const loin = piece('bas-loin', 80, -100, 3), mobile = piece('mobile', -80, -100, 3), axe = piece('bas-axe', 0, -100, 3), haute = piece('haute-loin', 80, -100, 20);
+    scene.updateMatrixWorld(true);
+    vi.stubGlobal('location', { search: '?zonebase=http://essai/', protocol: 'http:' }); vi.stubGlobal('document', { baseURI: 'http://essai/' });
+    vi.stubGlobal('fetch', async () => new Response(paquet(R, [])));
+    brancherZones({ scene, renderer: { initTexture() {}, compileAsync: async () => {} }, camera, veille() {} });
+    let t = 1000;
+    const jouer = async (x, y, n, ferme = false) => { for (let i = 0; i < n; i++) { t += DT; pasZones(t, x, y, 0, 0, !ferme, ferme, 0, Infinity); imageZones(false); await new Promise(r => setTimeout(r, 1)); } };
+    const vues = () => [loin, mobile, axe, haute].map(m => m.layers.test(camera.layers));
+    camera.position.set(0, 2.9, -100); await jouer(0, 140, 150);
+    expect(etatZones()[0].etat).toBe('ouverte'); expect(ecranZones().fixes).toBeGreaterThanOrEqual(4);
+    // caméra sur la place : rien n'est retiré
+    expect(vues()).toEqual([true, true, true, true]);
+    camera.position.set(0, 2.9, -300); await jouer(0, 300, 2);
+    expect(vues()).toEqual([false, false, true, true]); expect(ecranZones().hors).toBe(2);
+    // témoin : la règle coupée, tout revient ; remise, les deux mêmes repartent
+    ecranZones(false); await jouer(0, 300, 1); expect(vues()).toEqual([true, true, true, true]);
+    ecranZones(true); await jouer(0, 300, 1); expect(vues()).toEqual([false, false, true, true]);
+    // une pièce qui bouge n'est plus jamais retirée (sa boîte relevée ne vaut plus)
+    mobile.position.x += 0.5; scene.updateMatrixWorld(true); camera.position.x = 0.3; await jouer(0, 300, 1);
+    expect(vues()).toEqual([false, true, true, true]);
+    // caméra passée derrière une façade (hors de l'aire) : tout est redessiné
+    camera.position.set(30, 2.9, -300); await jouer(0, 300, 1); expect(vues()).toEqual([true, true, true, true]);
+    camera.position.set(0, 2.9, -300); await jouer(0, 300, 1); expect(vues()).toEqual([false, true, true, true]);
+    // la zone se ferme : la pièce revient, plus rien n'est suivi
+    await jouer(0, 0, 2, true);
+    expect(etatZones()[0].etat).toBe('repos'); expect(vues()).toEqual([true, true, true, true]); expect(ecranZones()).toEqual({ on: true, fixes: 0, hors: 0 });
     vi.unstubAllGlobals();
   }, 20000);
 });

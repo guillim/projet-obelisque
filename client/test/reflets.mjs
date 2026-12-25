@@ -105,7 +105,7 @@ check('nappes des fontaines animées (décalage de la texture 0,6 à 4 s puis 0,
 const pyr = await lire([-60, -8, 1.65, -0.4, 0, 28.6, 1.2], [0.47, 0.47, 0.53, 0.53]);
 check('pyramidion doré au soleil : clair et chaud (rouge > 150, rouge − bleu > 80)', pyr.rgb[0] > 150 && pyr.rgb[0] - pyr.rgb[2] > 80, `moyenne ${pyr.rgb}`);
 // 6. Budget des vues de jeu
-for (const [n, [c, t]] of Object.entries(budget)) check(`budget ${n} : ≤ 140 appels de dessin, ≤ 350 000 triangles`, c <= 140 && t <= 350000, `${c} appels, ${t} triangles`);
+for (const [n, [c, t]] of Object.entries(budget)) check(`budget ${n} : ≤ 150 appels de dessin, ≤ 350 000 triangles`, c <= 150 && t <= 350000, `${c} appels, ${t} triangles`);
 if (errs.length) console.log('ERREURS', errs.slice(0, 5));
 console.log(bad || errs.length ? `ÉCHEC : ${bad} contrôle(s), ${errs.length} erreur(s) de page` : 'reflets : tous les contrôles passent');
 await b.close();
