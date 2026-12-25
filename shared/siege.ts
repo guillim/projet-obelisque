@@ -20,8 +20,6 @@ export interface Assise { double: boolean; avant: [number, number] }
 
 /** Hauteur du dessus d'une assise (m), où l'on se tient debout après l'avoir escaladée. */
 export const ASSISE_Z = 0.46;
-/** Hauteur d'assise d'un fauteuil bas du jardin (m) : le milieu de son assise renversée (0,27 à 0,37 m). */
-export const FAUTEUIL_Z = 0.32;
 /** Devant du siège : à l'une de ces distances du bassin (la première libre). */
 const DEBOUT_D = [0.75, 0.85, 1.0];
 /** Écart (m) des places le long d'un long banc double. */
@@ -58,8 +56,8 @@ export function lignesDe(sim: ZoneSim, vie: { mobilier: (string | number)[][] },
     out.push({ x: c.poses[i] - det.cos(h) * 0.05, y: -c.poses[i + 2] - det.sin(h) * 0.05, h, z: 0.44, dossier: true, places: 1, ecart: 0 });
   }
   for (const m of vie.mobilier) {
-    // T320 (B634) : fauteuil bas du jardin, cuit dans le mobilier, que le paquet liste avec son cap ; une place, plus basse
-    if (m[0] === 'fauteuil') { const h = +m[3]; out.push({ x: +m[1] - det.cos(h) * 0.06, y: +m[2] - det.sin(h) * 0.06, h, z: FAUTEUIL_Z, dossier: true, places: 1, ecart: 0 }); continue; }
+    // T320 (B634) : les lignes « fauteuil » du paquet (fauteuils bas du jardin) ne donnent pas de place : la pose assise est droite,
+    // à hauteur de chaise, et flottait au-dessus de leur assise renversée (vu en jeu) ; il leur faut une pose à elles (B653)
     if (m[0] !== 'banc') continue;
     const x = +m[1], y = +m[2], h = +m[3];
     const b = sim.solides.find(o => o.tag === 'zone-banc' && o.x === x && o.y === y) as (SolidShape & { assise?: Assise }) | undefined;

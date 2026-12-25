@@ -1,7 +1,7 @@
 // S'asseoir et monter sur les bancs (T301, shared/siege.ts) : places tirées des paquets, approche, relever, dossier infranchissable.
 import { describe, expect, it } from 'vitest';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
-import { asseoirSur, ASSISE_Z, FY_ASSIS, makeSit, pasSit, FAUTEUIL_Z, lignesDe, placesDe, poidsAssis, reculAssis, S_ASSIS, S_RIEN, S_VERS, siegeDe, siegePris, siegesDe, voieLibre, type Assise, type Ordre, type Siege } from '@shared/siege';
+import { asseoirSur, ASSISE_Z, FY_ASSIS, makeSit, pasSit, lignesDe, placesDe, poidsAssis, reculAssis, S_ASSIS, S_RIEN, S_VERS, siegeDe, siegePris, siegesDe, voieLibre, type Assise, type Ordre, type Siege } from '@shared/siege';
 import { libreAuSol, makeGrimpe, stepEscalade, stepPied, type Entour, type Pied } from '@shared/escalade';
 import { makeBody, type Ped } from '@shared/peds';
 import { staggerPed } from '@shared/punch';
@@ -38,17 +38,14 @@ describe('places assises des paquets', () => {
       }
     });
   });
-  it('T320 : les fauteuils bas du jardin sont des places, plus basses que les chaises ; les bancs de pierre sont notés sans dossier', async () => {
+  it('T320 : les fauteuils bas du jardin sont listés par le paquet mais ne sont pas offerts (pose à faire) ; les bancs de pierre sont notés sans dossier', async () => {
     const { p } = await lire('tuileries'), l = lignesDe(p.sim, p.vie, p.inst), f = p.vie.mobilier.filter(m => m[0] === 'fauteuil');
     expect(f.length).toBeGreaterThan(50);
-    const basses = l.filter(q => q.z === FAUTEUIL_Z); expect(basses.length).toBe(f.length); expect(l.filter(q => q.z < 0.4).length).toBe(f.length);
-    for (const q of basses) expect(p.sim.solides.some(o => o.tag === 'zone-chaise' && det.hypot(o.x - q.x, o.y - q.y) < 0.1), `${q.x},${q.y}`).toBe(true);
-    // témoin : sans les lignes « fauteuil » du paquet, aucune place basse
-    expect(lignesDe(p.sim, { mobilier: p.vie.mobilier.filter(m => m[0] !== 'fauteuil') }, p.inst).filter(q => q.z < 0.4).length).toBe(0);
+    for (const m of f) { expect(p.sim.solides.some(o => o.tag === 'zone-chaise' && det.hypot(o.x - +m[1], o.y - +m[2]) < 0.02), `${m[1]},${m[2]}`).toBe(true); expect(l.some(q => det.hypot(q.x - +m[1], q.y - +m[2]) < 0.2), `${m[1]},${m[2]}`).toBe(false); }
+    // témoin : une chaise droite du même paquet donne bien une place à 5 cm de sa pose
+    const ch = p.inst.find(i => i.modele === 'chaise')!.poses; expect(l.some(q => det.hypot(q.x - ch[0], q.y + ch[2]) < 0.2)).toBe(true);
     const pierre = p.vie.mobilier.filter(m => m[0] === 'banc' && m[4] === 'pierre').length;
     expect(pierre).toBeGreaterThan(20); expect(l.filter(q => !q.dossier).length).toBe(pierre);
-    // en place : quatre fauteuils sur cinq au moins ont leur place debout libre devant
-    await dans('tuileries', s => expect(s.filter(q => q.z === FAUTEUIL_Z).length).toBeGreaterThan(f.length * 0.8));
   });
   it('un banc long a des places des deux côtés', async () => {
     await dans('royale', s => {
