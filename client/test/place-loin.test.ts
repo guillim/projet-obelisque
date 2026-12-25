@@ -1,4 +1,4 @@
-// T193 : la place vue d'une zone s'efface par la distance (docs/domaines/zones.md, « La place vue de loin »).
+// T193 : la place vue d'une zone s'efface par la distance (docs/lieux/moteur.md, « The square seen from a zone »).
 // Règle pure (zones/recul.ts), mobilier en instances et objets entiers (jeu/place-loin.ts), branchements lus dans le code.
 import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';

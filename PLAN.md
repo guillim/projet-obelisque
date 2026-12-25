@@ -27,7 +27,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
-| T303 | **Three new bodies**: heavy older man, shorts, skirt | review | builder-visual | 25 Dec, `t303-trois-corps`, in all three crowds. Page +56 KB, 9.7 MB downloaded after the start, 121 draw calls at most. No rendering test, frame time not measured |
+| T303 | **Three new bodies**: heavy older man, shorts, skirt | review | builder-visual | 25 Dec, `t303-trois-corps`, in all three crowds. Page +56 KB, 121 draw calls at most. No rendering test, frame time not measured |
 | T322 | **North palaces and the Madeleine from the square** (scenery look of 25 Dec) | doing | builder-visual | Loggia and gallery walls read as grey concrete: warm bounce in the baked colours, as `ROYALE_RENVOI`; the Madeleine from afar: sunlit front, no green boxes. Backlog B700 |
 | T323 | **Site fence that crackles, stains like stray shadows** (same look) | todo | builder-visual | `material()` of `temporaire.ts`: alpha to coverage; `tirerTaches` of `sol-vie.ts`: smaller, ragged, never stacked. Backlog B701 |
 | T160 | **Closer, lower camera on foot and in the car** (third look, item 1; B135): hero from 23 % to about 40 % of the screen height | waiting on the owner | — | He turned down framing changes on 19 Dec. Before/after images shown on 23 Dec; private test page made on 24 Dec with a button for three views, on foot 6 m / 2.9 m up (today), 4.7 / 2.35, 3.7 / 2.0 with 0.35 m to the side; in the car 8.6 / 3.7, 7.2 / 2.95, 6.1 / 2.4. Throwaway, its code is not in the repo |
@@ -160,16 +160,15 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B600 | T281: AI lanes stop at y = 302. |
 | B642 | Owner to decide (T311): pedestrians never start a fight by themselves (17 Dec), so none involves spectators unprovoked; add rare spontaneous scuffles? |
 | B646 | T341: a rim sitter who cannot get down straight ahead still drifts down; a rim pair seemed to hug while seated (seen once, not reproduced) |
-| B680 | T341: rim sitters stay up once touched; sitting again needs a calm delay, a walk back to a free seat and a sit-down on a full person, as T301 does for the player |
 | B692 | T351 : la foule ambiante ne danse pas au concert ; il faut une boucle de danse sur l'horloge musicale dans `concert.ts` (corps de foule et personnes entières, téléphones, attitudes, sortie de foule) |
+| B694 | T352: without the people pack, crowd and full bodies differ when getting up or sitting down |
 | B630 | T300: the server should keep which parked place a spare slot holds (snapshot `src`, its own return rule), so late joiners never see a duplicate and abandoned square cars go home online; needs a republished server |
 | B631 | T300: only 4 spare slots for taken AI and parked cars; raising it changes `CAR_SLOTS`, so server and page together |
 | B633 | T301: pedestrians only sit at load (T280); let strollers walk to a free seat of `shared/siege.ts`, sit and get up (same rule as the player) |
 | B634 | T301: no sitting on the square's bus shelter benches nor the garden's low armchairs (baked, no position in the pack): add rows to `SIEGES_PLACE`, pack positions for the armchairs |
 | B635 | T301: the pack does not say which garden bench is stone (no backrest): the rule treats all as backed (no climbing from behind); record it at the next pack rebuild |
-| B662 | T303: h4's vest and sleeves, f3's top hem: one tint too few (`pack.py`) |
-| B663 | T303: packs at 9.7 of 11 MB downloaded: find room before more models |
-| B669 | T303: shorts and sandals in the Christmas snow; no truly fat body (morph h4) |
+| B662 | T303: h4's sleeves, f3's top hem: one tint too few (`pack.py`) |
+| B669 | T303: shorts in the Christmas snow; no truly fat body |
 | B671 | T325, what remains close up after the second pass: spoked wheels and brake discs, cables and levers, a see-through screen (needs a transparent draw call), lamps lit at night, far boxes closer to the near outline; erase the baked shadow of a knocked-over one; a few more on the north and west pavements if the strolling zones leave room |
 | B653 | T320: the garden's low armchairs are in the pack (`fauteuil` rows) but not offered: the upright sitting pose hovers above their tilted seat; they need a reclined pose |
 | B654 | T320: the garden's sculpted figures have blank faces and mitten hands, a marble grain too faint to see; the switch at 34 m from baked core to figure was not sampled frame by frame |
@@ -182,6 +181,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B672 | T326: the relay should hold the scooters' places (late joiners, two phones disagreeing) and take a rider's hit on another player | later |
 | B673 | T326: selfie camera and emote gestures while riding (the camera can turn round a stopped rider with no phone); pedestrians do not ride | later |
 | B676 | T325: parked scooters and motorbikes in the rue Royale (placed by the zone's pack; `DEUX_ROUES` and `decor/deux-roues.ts` are square only) |
+| B712 | Caméra à pied sans collision (T361) | todo |
+| B713 | Fond de la rue Royale ; triangles des Tuileries (T361) | todo |
+| B714 | T362 : découper les deux `construire`, sortir bassins, balustrades, buvettes, étals  ; `zones.md`. |
 
 ## For later: multiplayer and server deployment
 
