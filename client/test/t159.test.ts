@@ -28,7 +28,9 @@ const { LOGGIA, OMBRE_PALAIS, ombreLoggia } = await import('../src/facades');
 const { Decor } = await import('../src/decor/contexte');
 const { materiauxPalais, palais } = await import('../src/decor/palais');
 const { bords, MUR_TUILERIES, NL_MUR, ombreChaperon } = await import('../src/decor/bords');
-const { comblesRoyale, Maille, ROYALE_CROUPE, ROYALE_Y0 } = await import('../src/lointain');
+const { comblesRoyale, Maille, ROYALE_CROUPE, ROYALE_HAUT, ROYALE_Y0 } = await import('../src/lointain');
+// T260 : corniche et faîte par tronçon (16 et 19,5 m avant le carrefour, 20,72 et 24,2 m après)
+const [[HC, HF], [HC1, HF1]] = ROYALE_HAUT;
 const { casesDepart, DAMIER, groundTextures } = await import('../src/decor/sol-texture');
 const { buildCoins, PIECE, PIECE_COTES, PIECE_LUEUR, pieceGeo } = await import('../src/scene');
 
@@ -112,20 +114,20 @@ describe('combles de la rue Royale (T159)', () => {
     for (const c of [-1, 1]) { const q = sud.filter(t => Math.sign(t[0][0]) === c && t.every(p => -p[2] < ROYALE_Y0 + 20)).flat(), ax = c * (ROYALE_MURS[0][c < 0 ? 2 : 3] + 15);
       expect(q.length).toBe(6);
       expect(Math.min(...q.map(p => p[0]))).toBeCloseTo(ax - 15, 4); expect(Math.max(...q.map(p => p[0]))).toBeCloseTo(ax + 15, 4);
-      expect(Math.min(...q.map(p => p[1]))).toBeCloseTo(24, 4); expect(Math.max(...q.map(p => p[1]))).toBeCloseTo(28.5, 4);
+      expect(Math.min(...q.map(p => p[1]))).toBeCloseTo(HC, 4); expect(Math.max(...q.map(p => p[1]))).toBeCloseTo(HF, 4);
       expect(Math.max(...q.map(p => p[2]))).toBeCloseTo(-ROYALE_Y0, 4); expect(Math.min(...q.map(p => p[2]))).toBeCloseTo(-ROYALE_Y0 - ROYALE_CROUPE, 4); }
   });
   it('le toit est fermé de ce côté : au-dessus de la façade, aucune arête libre dans les 20 premiers mètres', () => {
     // arêtes des pans du comble (souches à part : elles dépassent 28,5 m ou partent de 27,5 m) portées par un seul triangle
     const cle = (a: number[], b: number[]) => [a, b].map(p => p.slice(0, 3).map(v => v.toFixed(3)).join(',')).sort().join('|'), n = new Map<string, number>();
-    const pans = T.filter(t => t.every(p => p[1] > 23.99 && p[1] < 28.51) && t.some(p => p[1] < 24.01));
-    const tous = [...pans, ...T.filter(t => t.every(p => Math.abs(p[1] - 28.5) < 1e-6))];
+    const pan = (c: number, f: number) => T.filter(t => t.every(p => p[1] > c - 0.01 && p[1] < f + 0.01) && t.some(p => p[1] < c + 0.01)), plat = (f: number) => T.filter(t => t.every(p => Math.abs(p[1] - f) < 1e-6));
+    const tous = [...pan(HC, HF), ...plat(HF), ...pan(HC1, HF1), ...plat(HF1)];
     for (const t of tous) for (let k = 0; k < 3; k++) n.set(cle(t[k], t[(k + 1) % 3]), (n.get(cle(t[k], t[(k + 1) % 3])) ?? 0) + 1);
     const libres = [...n].filter(([, c]) => c === 1).map(([k]) => k.split('|').map(p => p.split(',').map(Number)));
-    const auBout = libres.filter(([a, b]) => Math.max(a[1], b[1]) > 24.01 && Math.min(-a[2], -b[2]) < ROYALE_Y0 + 20);
+    const auBout = libres.filter(([a, b]) => Math.max(a[1], b[1]) > HC + 0.01 && Math.min(-a[2], -b[2]) < ROYALE_Y0 + 20);
     expect(auBout).toEqual([]);
     // témoin : le bout nord du dernier immeuble, laissé ouvert (jamais vu de la place), a bien des arêtes libres
-    expect(libres.filter(([a, b]) => Math.max(a[1], b[1]) > 24.01 && Math.max(-a[2], -b[2]) > ROYALE_MURS[1][1] - 0.01).length).toBeGreaterThan(0);
+    expect(libres.filter(([a, b]) => Math.max(a[1], b[1]) > HC1 + 0.01 && Math.max(-a[2], -b[2]) > ROYALE_MURS[1][1] - 0.01).length).toBeGreaterThan(0);
   });
 });
 
