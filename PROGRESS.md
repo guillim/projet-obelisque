@@ -5379,6 +5379,15 @@ Ce qui reste : le sol vécu se lit peu à la caméra du jeu, et la demi-place ch
 - Paquet : baies du rez-de-chaussée renfoncées (arcs 0,42 m, devantures droites 0,30 m), vitrines et vantaux repeints dans l'atlas, bannes sobres. 52 390 → 53 482 triangles, 1 842 184 octets.
 - Reste visible au relais : combles et souches, platanes de la place, voitures garées.
 
+## T292 — la place habitée (25 déc., builder-visual, branche `t292-place-vivante` depuis 90f9faf puis 4749e83) — en cours
+
+- Fait : `shared/ambiance.ts` (`LIEUX`, `TRAJETS`, `TAILLES`, `MARCHEURS`, trois passes de `addAmbient` ; réserves : bande de 6 m de la ligne de départ, grilles des zones, cube de la nuit), `client/test/t292.test.ts` (7 tests verts), `docs/domaines/comportements.md`. Chiffres du tirage final dans le fichier de domaine.
+- **Tests rouges à reprendre (réglés sur l'ancienne foule ; relevés sur le premier tirage, avant la réserve du cube et le biais des trajets, à relancer) :** `densite-vie.test.ts` (pigeons : la volée choisie n'est plus près de quelqu'un), `densite.test.ts` (coût d'un pas : 273,85 pour une borne de 260, machine chargée, à remesurer), `noel-foule.test.ts` (5 absents sur la piste des éléphants pour une borne « plus de 5 », aucune chute sans écartement), `selfie-cout.test.ts` (nord-ouest, près de la fontaine nord : 29 569 distances pour 21 900), `t220-bascule.test.ts` (3 : personnes choisies par rang), `t241-alloc.test.ts` (1), `t241-foule.test.ts` (2 : il reste une dizaine de gens seuls, 3 et 1 au téléphone), `lien.test.mjs` (débit réseau : sans rapport probable, machine chargée). `cube.test.ts` est revenu au vert avec la réserve. Aucune borne n'a été touchée.
+- Non fait : téléphone ou geste dans un groupe, parleur qui change, gens assis (B598), bancs (la carte n'en a pas) ; vues de nuit et de Noël non regardées ; triangles et temps d'image non mesurés (machine à 14 de charge, paquet de gens chargé à un modèle sur cinq pendant les captures).
+- Pièges : le tirage est un rejet en chaîne, toute réserve ajoutée redistribue tout le monde ; le lien de 1,2 m du test suppose plus de 1,3 m entre deux groupes (`pose`).
+
+- **Regard (une seule planche, 667 × 297 au rapport 2, rendu logiciel, premier tirage : avant la réserve du cube et le biais des trajets ; pas de planche « avant » prise par le même script) :** à l'obélisque et à la fontaine nord les gens se lisent enfin comme des groupes au bord du bassin et de la grille ; **au départ (vers l'ouest) et sur la vue « place » l'image reste presque vide** (une paire de marcheurs à 25 m, des silhouettes au loin) : la part du départ (14 personnes sur un anneau de 9 à 24 m tout autour) n'en met que trois ou quatre dans le champ. À reprendre plus hardiment : prendre sur les candélabres, les bordures et le côté Seine pour peupler le champ de la première image et le sol ouvert entre le départ et l'obélisque. La vue « fontaine-sud » du script (14, −46) tombe dans l'enclos du chantier : à déplacer.
+- Appels de dessin / triangles de ce premier tirage, un modèle du paquet sur cinq chargé, sans mesure « avant » comparable : jour départ 112 / 237 708, obélisque 120 / 281 029, fontaine nord 105 / 213 585, camion 77 / 231 479, concert 83 / 205 319 ; nuit départ 122 / 324 979, obélisque 130 / 353 769, concert 91 / 289 624. La règle des +5 % n'est donc pas vérifiée.
 ## T290 — un objet qui tient la caméra ou déborde du cadre s'ouvre entièrement (25 déc., branche `t290-camera-dedans`)
 
 Règle dans `client/src/decor/devant.ts` (`envahit`), sans liste de lieux : 6 × 4 rayons de la caméra à travers l'image contre les solides partagés dressés à leur hauteur, jusqu'au dos du joueur. Tout s'ouvre quand 40 % des rayons sont arrêtés et qu'une colonne du bord l'est de bas en haut (4 sur 4) ; retour à l'ellipse sous 28 % ou 3 sur 4, solides grossis de 0,25 m. Même programme et même uniforme que T263 (`uDevantP` passe en `vec4`, `w` = part de l'ouverture, fondu 0,22 / 0,3 s). Caméra, personnes, voitures et sol inchangés. Chalets de Noël : absents de `SOLIDS`, ils cachaient tout le joueur ; `noel.ts` les pose dans `OCCULTE` (3,2 m), ils reçoivent l'ellipse.
@@ -5396,6 +5405,14 @@ Coût : 0,04 ms par image pour les rayons (Node, cette machine) ; aucun programm
 - Retour vers la place, v7 puis v10 : (12,2 ; 299) 132 → 124 appels, 292 601 → 262 815 triangles ; (0 ; 492) 124 → 124, 277 053 → 251 743 ; (−43,7 ; 525) 127 → 125, 277 837 → 255 581. Programmes : 132 avant et après l'ouverture.
 - Non fait : point 6 (grille et réverbère devant le héros, règle dans `decor/devant.ts`, en cours de modification par T290) ; écorce marbrée ; flanc du palais non reproduit (mesures dans `docs/domaines/zones.md`).
 - Non mesuré : temps d'image. Aucune suite de rendu lancée. Rien vu sur un téléphone.
+
+## T292 — seconde passe (25 déc., branche `t292-place-vivante`)
+
+- La première image était presque vide : depuis les places de départ 0 à 3, 0, 0, 8 et 1 personnes entre 6 et 20 m dans le champ (origin/main). Maintenant 13, 15, 16 et 13 : groupes, personnes seules et équipes placés en repère caméra (`VUE0`, `VUE`, `VUE3`), passage droit devant réservé ; détails et chiffres dans `docs/domaines/comportements.md`.
+- Tirage : graine 3939 → 4133, choisie par une recherche (piste de ski 22 à 44 absents, piste des éléphants, rôles de téléphone, pigeons, lectures voisines, marcheurs longs) puis vérifiée par les fichiers de test.
+- Tests voisins, ligne par ligne : `banc-pose.ts` prend la taille de la foule (le banc débordait de ses taches, les ombres de la foule se perdaient) ; `t220-bascule` banc à la taille de la foule et 24 places (comme le jeu) au lieu de 6 ; `t241-alloc` choisit un porteur de téléphone par son rôle au lieu du rang 289 ; `t241-foule` mesure le selfie sur une période (31 s) au lieu de 33 s ; `t262` éloigne la caméra (40 m) avant de l'approcher, sans quoi un voisin gardait sa place entière ; `t292` 80 % → 75 % de debout liés (il faut plus de gens seuls) et un test de première image ; `t245-reprise` 24 places au lieu de 6 ; `t242-sortie` le témoin se mesure à deux instants (0 puis 3 s), le maintien propre du promeneur pouvant ressembler à celui de la foule (même seuil de 8 cm). Aucune borne de comportement retirée.
+- Coût (rendu logiciel, 667 × 297 au rapport 2, cinq modèles) : vue de départ 110 → 111 appels, 241 715 → 250 977 triangles (+3,8 %) ; nuit +3,0 %, Noël +2,9 % ; près de la fontaine sud 88 → 100 appels, +12 % de triangles (gens entiers à moins de 14 m). Page +4 187 octets. Temps d'image non mesuré, aucun iPhone.
+- Planches : `<scratchpad>/planches/T292/passe2/` (jour, nuit, Noël, avant / après).
 ## T283 — Tuileries après la revue 3 (25 déc., builder-visual, branche locale `t283-jardin-revue3`)
 
 Étape 1 (paquet v7), collisions seulement. Le constructeur redonne le paquet v6 à l'octet près avant tout changement (vérifié par `cmp`).
@@ -5406,6 +5423,23 @@ Coût : 0,04 ms par image pour les rayons (Node, cette machine) ; aucun programm
 - Solides 2 765 → 2 974 ; paquet 1 877 348 → 1 879 884 octets.
 - Non vérifié : rien de l'étape 1 n'a été regardé dans le jeu (la haie ajoutée au parterre nord est vue à l'étape 2) ; les promeneurs n'ont pas été relancés à part (ils s'écartent de 0,4 m des solides, `vie-zones.test.ts` passe).
 
+## T293 — le sol vécu se lit à la caméra du jeu (25 déc., builder-visual, branche `t293-usure-visible` depuis 28c66da)
+
+Suite de T291 (B596) : le sol se lisait comme une feuille pâle et unie. Tout est dans la cuisson (`decor/sol-vecu.ts`, trois lignes de `decor/sol-texture.ts`) : ni texture, ni lecture, ni draw call, ni programme, ni ligne de shader.
+
+- **Trois passes regardées.** (1) Opacités de T291 montées de moitié, chemins foulés sombres, nappes en ellipses, coulures selon la pente, rongeur doux (maille 3,3 m) : le sol perd 5 à 7 niveaux partout et gagne peu de dessin (un voile). (2) Rongeur net (maille 2,4 m, un tiers de mailles pleines, un tiers vides, 92 %), opacités × 1,4 à 1,8, voile clair de 16 % glissé dessous : le dessin se lit, départ −3,3, mais l'aire nord face au palais monte de 9. (3) Retenue : crasse sur 4,6 m, chemins de 6 m, 220 nappes, 420 coulures, voile 12 %, anciennes files devant le palais est.
+- **Pourquoi des chemins sombres** : le granit du jeu est à 211–220 sur 255 dans la cuisson, un chemin « poli plus clair » n'y gagne que 2 niveaux ; sombre, il en prend 10 à 40.
+- **Bandes de roulement** : `LANES` ne compte que deux files, aucune à l'est de x = 5 au nord : d'où `FILES_PALAIS`. Bandes et film par tronçons de quatre niveaux (`tronconner`).
+
+Mesures (une capture par construction, 640 × 285, rendu logiciel, paquets chargés, 55 % du bas de l'image, rouge / vert / bleu, base 28c66da → branche) : départ 142,5 / 138,5 / 132,8 → 140,8 / 136,9 / 131,3 ; obélisque 177,8 / 170,2 / 162,1 → 174,7 / 167,2 / 159,5 ; demi-place vers le nord 165,5 / 159,9 / 151,6 → 165,9 / 160,0 / 152,9 ; aire est vers l'ouest 158,3 / 151,9 / 144,2 → 155,6 / 149,1 / 142,4 ; pavés 121,5 / 117,3 / 113,3 → 122,5 / 118,2 / 114,4 ; aire nord face au palais 130,8 / 127,0 / 123,5 → 142,3 / 138,2 / 134,6 (+ 11,5, cause non isolée). Page 3 466 754 → 3 469 324 octets (+ 2 570).
+
+Marche (trois images à 0,3 m d'écart, écart moyen du vert entre deux images sur le bas du cadre, passants compris, base → branche) : départ 21,45 et 22,67 → 22,57 et 23,59 (+ 5,2 et + 4,1 %) ; demi-place 9,06 et 10,27 → 9,36 et 10,71 (+ 3,3 et + 4,3 %). La mesure compte le contraste du sol comme du mouvement (T253) ; rien ne scintille sur les trois images regardées, les formes font plusieurs mètres.
+
+Nuit (mêmes vues, base → branche) : départ 71,9 / 70,6 / 85,9 → 72,3 / 70,8 / 85,5 ; obélisque 51,8 / 58,8 / 87,9 → 52,3 / 59,6 / 86,8 ; demi-place 45,3 / 56,6 / 84,1 → 45,0 / 56,6 / 84,9 : le niveau ne bouge pas, les plages se devinent à peine entre les flaques. Noël : départ 70,6 / 93,3 / 130,9 → 70,5 / 93,2 / 130,5 ; demi-place 64,0 / 99,0 / 153,0 → 64,2 / 99,1 / 153,0 ; pavés 91,8 / 119,8 / 174,7 → 91,8 / 119,9 / 174,6 : glace et neige couvrent le sol, rien ne change. Aucune erreur de page sur les quatre séries de captures.
+
+Tests : `t293.test.ts` (7), `t291.test.ts` mis à jour (constantes renommées, bornes de la crasse). Dix mutations d'une ligne vues rouges sur la version finale : rongeur sans gomme, nappes rondes, pente plate, chemins de la demi-place retirés, voile dessus, fil non encrassé, anciennes files non tracées, bandes continues, bandes à la valeur de T81, coulures sans tête. La septième est d'abord restée verte : le test repérait les anciennes files par leur position sur la toile et passait sans elles (cause non trouvée) ; remplacé par un rapport d'étendues (0,56 avec, 0,40 sans).
+
+Ce qui reste : face à l'obélisque le gain est modeste ; l'aire nord face au palais reste une feuille unie, plus claire qu'avant ; les anciennes files se lisent comme trois paires de bandes pâles trop régulières et le film gras ne se voit guère (B611) ; pas de reflet chaud vers les réverbères la nuit (B612) ; ni dalles remplacées, ni joints sombres au pied des murs, ni gommes. Temps de cuisson non mesuré. Non lancés : tout test de rendu (`sol`, `t81`, `ressemblance`, `regression`, `nuit`, `noel`, `contact`, `demarrage`, `charge`, `ab`). Rien vu sur iPhone.
 Étape 2 (paquet v8), base : `claude/bold-ride-ywdny2` avec T281 (53743dd6). Détail des règles dans `docs/domaines/zones.md`.
 
 - Ligne d'arbres des terrasses : les images de la place posées sur les terrasses restent dessinées à l'ouverture (`MASSIFS_TERRASSES`, `userData.garde`, `montrer` ramène le compte d'instances) ; le paquet n'y met plus ni bloc taillé ni tronc, et ailleurs sur les terrasses 215 copies de `arbre-loin` (lot `arbres-terrasses`).
@@ -5463,3 +5497,38 @@ Demande du propriétaire : un rendu « way closer » à la référence AAA ; le 
 - **Avis sur le test du propriétaire** (montré à 8 m sur un téléphone, sans rien dire) : oui pour « un vrai fourgon ancien », par la silhouette, les roues dans leurs passages, le nez et le comptoir éclairé ; non pour « photo » : vitrage en miroir sombre sans reflet lisible, peinture satinée sans vernis, pas d'habitacle, pneus lisses, coins de vitres carrés.
 - **Non vérifié** : draw calls et programmes dans un navigateur (inchangés par construction : mêmes deux maillages, mêmes matériaux), temps d'image, `demarrage`, `crepes.mjs`, `regression`, toute suite de rendu ; la bascule en suite d'images ; la règle « rien ne cache le joueur » derrière le nouveau camion (même matériau inscrit, non regardé) ; un joueur dans la caisse (caméra dedans) ; iPhone.
 - **Lu en entier** : `performance.md`, `lumiere.md` ; de `comportements.md` et `decor.md`, les paragraphes du camion, de la file, du vendeur et de `devant.ts` seulement (124 et 195 Ko).
+## T285 — finitions du jardin des Tuileries (25 déc., builder-visual, branche locale `t285-jardin-finitions`)
+
+Base : `claude/bold-ride-ywdny2` (36a727de). Le constructeur redonne le paquet v9 à l'octet près avant tout changement (`cmp`). Décisions et limites : `docs/domaines/zones.md`, « finishing (T285) ». `decor.md`, `lumiere.md` et `performance.md` lus par recherche (bois des arbres, budgets), pas en entier.
+
+**Étape 1** (paquet v10), place dans le paquet.
+- La luminance du sol du jardin était déjà par pas de 3 (T261) : rien à reprendre du paquet royale. Poids de chaque partie de v9, comprimée seule (zlib) : luminance 430 385, ombre 297 829, teinte 176 832, atlas 182 041, feuillage 233 634, autres maillages 106 442, JSON 26 380.
+- Retenu : teinte du sol par pas de 3 (−121 712 octets seule), feuillage à 1/64 m, tons à 1/64, UV à 1/2048 (−77 520 seule). 1 983 844 → 1 785 460 octets.
+- Essais non retenus, chacun seul : feuillage à 1/128 (−47 336), teinte par pas de 2 (−81 668), ombre par pas de 16 (−60 424), luminance par pas de 4 (−71 196) ou 5 (−120 004).
+- Regardé dans le jeu avant et après, mêmes vues : (300, −129) cap 0, (480, 6) cap π/2, (410, 85) cap 0, (312, 0) cap 0 : aucune différence trouvée au sol ni sur les rideaux. Appels et triangles inchangés au trafic près.
+- Test : `t285.test.mjs` (échoue sur v9 : restes de la teinte 0, 1 et 2).
+
+**Étape 2** (paquet v11), creux du fer à cheval et Grande Allée.
+- Sièges par grappes de 2 à 4 (tirage `r5`, celui du reste remis en place) : 29 → 121 solides de siège dans l'allée (101 avant la reprise des places refusées), 0 → 17 dans le creux ; plus long tronçon sans siège par côté 59 m → 24 m (borne du test : 40 m). Orangers : 7 caisses de chaque côté de l'axe (y = ±11,5). Cadre de planches et solide à chacun des 92 jeunes arbres.
+- Sol : traînées le long de l'axe (écart moyen de luminance à 1,4 m : en travers / le long 1,31 → 2,11), passages tassés et traces de roues autour de l'octogone.
+- Écarté : lisse sur piquets (48 triangles par arbre : 60 094 au point le plus chargé, le test refuse) ; queue d'ombre des cimes (couverture moyenne par bande de 2 m inchangée au-delà de 5 m des troncs, + 10 Ko) ; trois sièges sur dix en fauteuil bas cuit (ramené à un sur cinq pour les triangles).
+- Paquet 1 852 816 octets, 43 466 triangles dans ses maillages, 3 197 solides. Appels / triangles (une image, rendu logiciel, v9 → v11) : chiffres par vue dans `zones.md`. Retours vers la place : au plus + 1 appel sur les six vues du brief (589, −1 : 115 → 116).
+- Non vérifié : temps d'image ; les sièges assis de T280 sur les nouvelles chaises, vus sur une capture seulement ; rien image par image.
+
+
+## T286 — voitures garées, voitures de la place, parasols (25 déc., branche locale `t286-voitures-parasols`)
+
+Décisions et limites : `docs/domaines/zones.md`. Rendu logiciel 844 × 390 seulement ; aucune suite de rendu, temps d'image non mesuré, rien sur un téléphone.
+
+- Point 1 (B607, voitures) : entrée de 2 s (0,8 s par voiture, 1,2 s d'étalement, lointaines d'abord), sortie inverse, `jeu/vie-zones.ts`. Vérifié par test à 60 Hz ; dans le jeu, captures à l'ouverture depuis (3 ; 111,5), une par image d'environ 1,2 s (rendu logiciel) : les files se remplissent ; pas un contrôle image par image à l'écran.
+- Point 2 (B604) : `partAuto` (`zones/recul.ts`). À (330, 0) cap ouest, médiane de 7 lectures, base puis branche : 122 → 113 appels, 239 433 → 217 573 triangles ; plus aucun maillage de voiture dessiné (sonde sur la scène ; la base en dessinait 30 instances, plus moto et F1). (200, 0) : 116 → 116 ; (228, 0) 128 → 127 ; (262, 0) 122 → 122.
+- Point 3 (B605) : `ZoneSim.dessus`, `ZoneCat.coiffes` ; paquets inchangés. À (352,9 ; 29,5) la règle de la caméra ne se déclenchait pas (parasol devant le joueur), elle se déclenche.
+- Planches (hors Git) : `planches/T286/` du dossier de session.
+**Étape 3** (paquet v12), écorce. Base refusionnée avec `claude/bold-ride-ywdny2` (a20961a4 : royale v12).
+- Tronc proche : 8 plaques et 8 fissures en faces séparées, 8 anneaux, 284 triangles (180) ; `ecorce` gris-brun (rouge / bleu 1,79 → 1,44) ; niveau moyen aux deux tons alternés (42 triangles, inchangé).
+- Essai écarté : 12 pans, 10 anneaux, ton et teinte tirés par sommet (276 triangles) : taches fondues vertes et violettes, irisées.
+- 57 946 triangles au point le plus chargé (test, borne 60 000) ; paquet 1 856 952 octets.
+- Retours, v12 (appels / triangles) : (345, 70) 118 / 242 681 ; (410, 85) 117 / 243 006 ; (330, 0) 119 / 244 629 ; (589, −1) 116 / 229 251 ; (312, 0) 118 / 230 622 ; (220, 0) 126 / 231 040. (410, 85) : 114, 116, 115, 117 sur quatre passes de cette tâche.
+- Marche de (396, 70) à (406, 70), une image tous les 2 m : pas de saut de clarté vu au changement de niveau ; pas un contrôle image par image.
+- Tests de `tuileries.test.mjs` mis à jour : triangles du tronc proche (284), anneaux à 3,2 et 3,8 m (au moins dix sommets).
+

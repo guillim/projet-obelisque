@@ -24,7 +24,7 @@ import extract as E  # noqa: E402  (chargement de l'extrait, anneaux)
 SORTIE = os.path.join(HERE, '..', '..', 'client', 'public', 'zones')
 ZONES = {
     'royale': {'version': 12, 'bbox': '2.3195,48.8668,2.3275,48.8716'},
-    'tuileries': {'version': 9},        # relevé : python3 tools/map/releves.py tuileries --dossier tools/map/data --fetch
+    'tuileries': {'version': 12},        # relevé : python3 tools/map/releves.py tuileries --dossier tools/map/data --fetch
 }
 # --- constantes de la place, lues dans shared/world.ts et client/src/lointain.ts (ne pas les changer ici seulement) ---
 BORD_PLACE = 172.0          # WORLD.halfH

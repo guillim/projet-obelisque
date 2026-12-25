@@ -25,8 +25,9 @@ export const PORTEE_MIN = 80;
 /** Profondeur (m) dont un corps s'enfonce sous le sol en s'effaçant. */
 export const ENFOUI = 2.2;
 
-/** État de l'image : `recul` (m) de mon joueur hors de la place, écrit à chaque pas par `jeu/zones.ts` ; 0 sur la place. */
-export const VUE = { recul: 0 };
+/** État de l'image, écrit à chaque pas par `jeu/zones.ts`. `recul` (m) de mon joueur hors de la place, 0 sur la place. `autos` : la
+ *  même distance mais vers l'est ou l'ouest seulement (le jardin), 0 dans une rue du nord ; `x`, `y` : où est mon joueur. */
+export const VUE = { recul: 0, autos: 0, x: 0, y: 0 };
 
 /** Distance (m) d'un point au rectangle de la place, moins BORD ; 0 sur la place. */
 export function reculDe(x: number, y: number): number {
@@ -60,3 +61,14 @@ export const voilee = (recul: number, avant: boolean, seuil: number): boolean =>
 
 /** T192 : décalage de la voûte du ciel sur un axe pour une caméra en `c` : nul sur la place, puis elle suit à 300 m. */
 export const decalageCiel = (c: number): number => c - Math.max(-300, Math.min(300, c));
+
+// T286 (B604) — les voitures de la place vues du fond du jardin. Jusqu'à AUTOS_DE mètres à l'est de la place (x = 236, la place se
+// voit nettement jusque vers 228) rien ne change. Au-delà la portée descend sans palier de PORTEE_PLACE à AUTOS_PORTEE, atteinte à
+// AUTOS_A : une voiture plus loin que la portée n'est plus dessinée, et elle rétrécit avant (partPortee). Simulation inchangée.
+export const AUTOS_DE = 130, AUTOS_A = 190, AUTOS_PORTEE = 170;
+/** Part (0 à 1) d'une voiture posée en (x, y). */
+export function partAuto(x: number, y: number): number {
+  if (VUE.autos <= AUTOS_DE) return 1;
+  const t = Math.min(1, (VUE.autos - AUTOS_DE) / (AUTOS_A - AUTOS_DE));
+  return partPortee(Math.sqrt((x - VUE.x) ** 2 + (y - VUE.y) ** 2), PORTEE_PLACE + (AUTOS_PORTEE - PORTEE_PLACE) * t);
+}

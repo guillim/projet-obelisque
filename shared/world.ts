@@ -636,6 +636,8 @@ export function ouvrirZone(z: ZoneSim, porte: number): void {
     if (z.pietons) { const e = b.kind === 'circle' ? b.r : b.hw + b.hh; if (Math.abs(b.x) - e > WORLD.halfW || Math.abs(b.y) - e > WORLD.halfH) b.horsVoitures = true; }
     STATICS.push(b); SOLIDS.push(b);
   }
+  // T286 : en hauteur seulement, la caméra (et le vol) les voient, ni la marche ni les voitures
+  for (const b of z.dessus ?? []) SOLIDS.push(b);
   if (porte < 0) GRILLE.cible = 1; else PORTE_MIN[porte] = 1;
 }
 export function fermerZone(nom: string, porte: number): void {
@@ -644,6 +646,7 @@ export function fermerZone(nom: string, porte: number): void {
   if (porte < 0) { GRILLE.cible = 0; poserGrille(false); } else PORTE_MIN[porte] = 0;
   if (!z) return;
   for (const b of z.solides) { let i = STATICS.indexOf(b); if (i >= 0) STATICS.splice(i, 1); i = SOLIDS.indexOf(b); if (i >= 0) SOLIDS.splice(i, 1); }
+  for (const b of z.dessus ?? []) { const i = SOLIDS.indexOf(b); if (i >= 0) SOLIDS.splice(i, 1); }
 }
 
 // Zones de promenade des piétons d'ambiance [xmin, xmax, ymin, ymax] : terre-plein, intérieur des huit anciens fossés,

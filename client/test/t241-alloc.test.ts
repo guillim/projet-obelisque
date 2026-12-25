@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { makeCrowd } from '@shared/concert';
 import { addAmbient } from '@shared/ambiance';
+import { telephonesFoule } from '../src/personnages/foule-telephone';
 import { makeProps } from '@shared/world';
 import { banc, type Banc } from './banc-pose';
 import { chargerPaquet } from './main-tenue.test';
@@ -32,7 +33,8 @@ describe('allocations des poses (B452)', () => {
     // avant T241 : 550 ; mesuré : 144, dont 4 pour tout ce qui n'est ni le mélange des clips ni l'envoi : pas un objet par personne
     expect(v.near.filter(i => i >= 0).length).toBe(24); expect(n).toBeLessThan(200); expect(vue).toBeLessThan(12);
     // une personne au téléphone et ses voisins, boîtiers compris
-    cam.position.set(c.hx[289] + 8, 2.9, -c.hy[289]); cam.lookAt(c.hx[289], 1.2, -c.hy[289]); const z = foule(() => v.update(t, cam, 150, t)), pres = v.near.filter(i => i >= 0).length;
-    console.log('B452 au téléphone :', pres, 'personnes complètes, vue', z.vue.toFixed(1)); expect(v.near.indexOf(289)).toBeGreaterThanOrEqual(0); expect(boitiers.n).toBeGreaterThan(0); expect(z.vue).toBeLessThan(10);
+    const tel = telephonesFoule(c.n, c.hx, c.hy, i => i >= c.n0 && c.amb.kind[i] !== 1 && c.loop[i] === 3).role.findIndex(r => r > 0);
+    cam.position.set(c.hx[tel] + 8, 2.9, -c.hy[tel]); cam.lookAt(c.hx[tel], 1.2, -c.hy[tel]); const z = foule(() => v.update(t, cam, 150, t)), pres = v.near.filter(i => i >= 0).length;
+    console.log('B452 au téléphone :', pres, 'personnes complètes, vue', z.vue.toFixed(1)); expect(v.near.indexOf(tel)).toBeGreaterThanOrEqual(0); expect(boitiers.n).toBeGreaterThan(0); expect(z.vue).toBeLessThan(10);
   });
 });
