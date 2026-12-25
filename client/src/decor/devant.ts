@@ -30,7 +30,7 @@ import { sujetVise } from './efface';
 export const DEVANT = { entree: 0.1, sortie: 0.25, haut: [0.1, -0.15], taille: 1, tailleAuto: 0.7, dos: 0.7, fin: 0.15, rx: 0.95, ry: 0.75, centre: 0.9, bord: 0.45, bordAire: [0.1, 0.35], ciel: 6, monte: 0.22, descend: 0.3, plat: 0.5, parImage: 24, rayons: [6, 4], envahi: [0.4, 0.28], bords: [4, 3], emporte: [0.6, 0.4],
   // T423 : `ras` : rien n'est rejeté sous cette hauteur (m) ; `mur` : une façade ouverte part jusqu'à `mur[0]` m devant l'aire, et ses stores,
   // au-dessus de `mur[2]` m, jusqu'à `mur[1]` m
-  ras: 0.03, mur: [0.2, 1.9, 2.1] };
+  ras: 0.03, mur: [0.2, 2.75, 2.1] };
 
 /** Familles qui s'effacent déjà par instance (T251, T256) ou que la règle ne touche pas (voitures garées) : elles ne la déclenchent pas. */
 const SANS = new Set(['lamp', 'edgelamp', 'pavilion', 'garee']);
@@ -350,7 +350,8 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
   PROF.value.set(loin, 1 / DEVANT.fin, force, large);
   lineaire(HAUTEUR.value, 0, 0, 1, largeur, hauteur).w = CAM.z;
   lineaire(MUR.value, plan.nx, plan.ny, 0, largeur, hauteur).w = plan.nx * CAM.x + plan.ny * CAM.y - plan.d;
-  const q = 1 / (plan.l + 0.5);
+  // un peu en deçà des bouts : l'immeuble du coin d'après, face à la caméra, commence là et reste
+  const q = 1 / Math.max(0.1, plan.l - 0.3);
   lineaire(LONG.value, -plan.ny * q, plan.nx * q, 0, largeur, hauteur).w = (plan.nx * CAM.y - plan.ny * CAM.x - plan.m) * q;
 }
 /** La composante (x, y, z) d'un point de l'image, par mètre de profondeur : une fonction affine du pixel. */

@@ -80,6 +80,9 @@ describe('T423 : dos aux façades', () => {
       // au-delà du bout de la façade (y 350), l'immeuble d'en face du carrefour reste
       expect(part(-15, 353, 3)).toBe(0);
     }
+    // au carrefour, dos au bord ouest de la place de la Madeleine : la façade du coin (y 366), face à la caméra, reste entière
+    for (let k = 0; k < 3; k++) image(l, -24, 350, Math.PI / 4);
+    expect(etatDevant().facade).toBe(1); for (const x of [-27, -30, -33]) for (const z of [1, 3, 5]) expect(part(x, 365.4, z), `${x} ${z}`).toBe(0);
     // jardin des Tuileries : son bord n'est pas une façade
     const t = lieux.find(q => q.sim.pietons), q = image(t, 400, 157, -Math.PI / 2); expect(dehors(q.cam, q.suj, false)).toBe(true);
     expect(murFacade(q.cam, q.suj, { nx: 1, ny: 0, d: 0, m: 0, l: 0 })).toBe(false);
