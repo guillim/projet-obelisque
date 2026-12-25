@@ -19,7 +19,9 @@ export interface Tenue { rang: number; t: Float32Array; o: number }
 export interface Tenues { t: Float32Array; modele: Uint8Array; /** haut (0xrrggbb) du profil de repli, quand le paquet manque */ haut: Uint32Array }
 // Boucles de maintien de la foule d'ambiance (B161), rangs dans CROWD_LOOPS (rendu.ts) : attente simple (3), puis appui sur une
 // jambe et son miroir, main sur la hanche, main à la poche, mains dans le dos, mains sur les hanches ; parts sur vingt
-const MAINTIENS = [3, 3, 3, 3, 6, 6, 6, 6, 7, 7, 7, 7, 8, 8, 9, 9, 10, 10, 11, 3];
+/** T262 : taille et carrure tirées par personne (0,97 à 1,03 et 0,96 à 1,04 avant : à 25 px de haut tout le monde avait la même). */
+export const TAILLE = [0.925, 1.075], CARRURE = [0.93, 1.1];
+const MAINTIENS = [3, 3, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 8, 8, 9, 10, 10, 11, 11];
 // Sans le grain du tissu, un haut sable ou crème se lit comme un torse nu à distance : ces deux places de HAUTS deviennent lilas et gris anthracite
 const PAS_PEAU: Record<number, number> = { 4: 15, 10: 16 };
 const HALE = 0.9;
@@ -113,7 +115,7 @@ export function tenuesFoule(n: number, pf: ArrayLike<number>, hx: ArrayLike<numb
     const mb = hache(i, 2) % NB;
     hauts[i] = mh; modele[i] = ms; cheveux[i] = FOULE[ms].variantes[mv % FOULE[ms].variantes.length][0]; teinte[i] = LAB_H[mh] ?? LAB_M[ms]; vifs[i] = mh >= NB_HAUTS && mh < NB_HAUTS + 3 ? 1 : 0;
     ecrire(t, i * TENUE, ms, mv, mh, mb);
-    const o = i * TENUE; t[o + 10] = 0.97 + 0.06 * (hache(i, 97) % 1000) / 999; t[o + 11] = 0.96 + 0.08 * (hache(i, 98) % 1000) / 999; t[o + 12] = marcheur(i) ? 3 : MAINTIENS[hache(i, 99) % MAINTIENS.length];
+    const o = i * TENUE; t[o + 10] = TAILLE[0] + (TAILLE[1] - TAILLE[0]) * (hache(i, 97) % 1000) / 999; t[o + 11] = CARRURE[0] + (CARRURE[1] - CARRURE[0]) * (hache(i, 98) % 1000) / 999; t[o + 12] = marcheur(i) ? 3 : MAINTIENS[hache(i, 99) % MAINTIENS.length];
     haut[i] = t[o] < 0 ? FOULE[ms].haut : HEXH[mh];
   }
   return { t, haut, modele };

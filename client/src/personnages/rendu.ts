@@ -15,6 +15,7 @@ import { B, CLIPS, NB, FS, creerMelange, sstep, miroir, type Clip } from './sque
 import { FOULE, geometriesFoule, type Tenue } from './foule';
 import { POSE_PAS } from './foule-marche';
 import { TEL_BOUCLES, TEL_F, TEL_SELFIE, TEL_LEVE, PASSAGE } from './foule-telephone';
+import { ATT_BOUCLES, ATT_F, gabaritAttitude, poserAttitude } from './attitudes';
 import { brasTel, coupOeil, poserTel } from './telephone';
 import { brasSelfie, brasTenu, poserSelfie, poserTenu } from './selfie';
 import { silhouettes, type Silhouettes } from './silhouettes';
@@ -179,7 +180,7 @@ const CROWD_LOOPS = [CLIPS.foule_balance, CLIPS.foule_tape, CLIPS.foule_bras, CL
 // Rangs 12 et 13 (POSE_PAS, T220, B329) : un marcheur qui s'arrête pieds côte à côte (phases 0,25 et 0,75 de la marche) se pose
 // jusqu'à la première image de l'attente ; jouées à l'envers quand il part. foule-marche.ts choisit la boucle.
 const CROWD_POSE: [number, number][] = [[POSE_PAS, 0.25], [POSE_PAS + 1, 0.75]], N_POSE = 10;
-const CROWD_F = [...CROWD_LOOPS.map((_, l) => l === 5 ? 72 : l < 6 ? 24 : 12), N_POSE, N_POSE, ...TEL_F];   // puis les téléphones (T241, rangs TEL_BOUCLES et suivants)
+const CROWD_F = [...CROWD_LOOPS.map((_, l) => l === 5 ? 72 : l < 6 ? 24 : 12), N_POSE, N_POSE, ...TEL_F, ...ATT_F];   // puis les téléphones (T241, rangs TEL_BOUCLES et suivants)
 
 function bytes(): ArrayBuffer { return unpackBlob(BIN, META.blob.segs, META.blob.size); }
 const OMBRE_CAP = Math.atan2(SH.dy, SH.dx);   // rotation (autour de la verticale) qui couche une tache d'ombre dans l'axe du soleil
@@ -704,6 +705,10 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           bake(R, C, cl, l <= TEL_SELFIE ? u * cl.n : 0, data, (s * par + base[TEL_BOUCLES + l] + f) * ROW, cl, 0, 0, () => {
             if (tenu > 0) poserTenu(Q, z0, tenu); if (w > 0) poserSelfie(Q, zS, w); if (tel > 0) poserTel(Q, zT, sstep(0, 1, tel), l < TEL_SELFIE ? coupOeil(u) : 0); });
         } });
+        // T262 : attitudes (attitudes.ts), par attitude et par côté d'appui : tenue, puis sa montée image par image (poids croissant)
+        const zA = gabaritAttitude(R);
+        ATT_F.forEach((F, l) => { const a = l >> 2, c = (l >> 1) & 1, monte = (l & 1) === 1, cl = CROWD_LOOPS[6 + c]; for (let f = 0; f < F; f++)
+          bake(R, C, cl, monte ? 0 : f / F * cl.n, data, (s * par + base[ATT_BOUCLES + l] + f) * ROW, cl, 0, 0, () => poserAttitude(Q, zA, a, c, monte ? (f + 0.5) / F : 1, true)); });
       });
       const bones = new THREE.DataTexture(data, NB * 3 + 1, rows, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
       // Un maillage par niveau (premiers rangs, milieu, fond) et par modèle, chacun ses sommets (aucune texture).

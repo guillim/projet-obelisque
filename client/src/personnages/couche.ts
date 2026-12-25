@@ -23,6 +23,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   elan?: number;
   /** Téléphone en main, regardé à l'arrêt ou en marchant (T125, telephone.ts). */
   tel?: boolean;
+  /** T262 : attitude d'une personne de la foule d'ambiance (rang dans ATTITUDES × 2 + côté) et son poids voulu, 0 à 1 (attitudes.ts) */
+  attitude?: number; attitudeW?: number;
   /** Le vendeur tend une crêpe par-dessus le comptoir (T125, crepe.ts) ; la bouchée de qui tient une crêpe ne demande rien : `hold` suffit. */
   sert?: boolean;
   /** Batte de baseball en main ; batteT : secondes depuis le début du coup (absent : tenue sur l'épaule) ; batteV : 0 à plat, 1 de haut en bas. */

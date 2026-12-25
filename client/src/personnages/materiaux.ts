@@ -129,6 +129,9 @@ export function matFondu<T extends THREE.Material>(mat: T): T {
 // cheveux peints sont ceux du personnage complet. Même programme avant et après (uTex : part de la texture, de 0 à 1), deux lectures de texture par pixel après ;
 // sans le paquet, ou sur un triangle sans UV (mèches, coque de cheveux), la couleur par sommet d'avant.
 const VIDE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); VIDE.needsUpdate = true;
+/** T262 : contraste des corps de foule au loin. LOIN_FOULE : de zéro à plein entre ces distances à la caméra (m) ; LOIN_OMBRE : exposant
+ *  de l'ombre propre cuite ; LOIN_COTE : lumière du ciel gardée du côté opposé au soleil ; LOIN_CLASSE : cheveux, bas, chaussures et le reste. */
+export const CONTRASTE_LOIN = 'const vec2 LOIN_FOULE = vec2( 15.0, 21.0 ); const float LOIN_OMBRE = 2.4, LOIN_COTE = 0.55; const vec3 LOIN_CLASSE = vec3( 0.78, 0.82, 0.62 );';
 export const GAINS = 'const float GAIN_HAUT = 0.08, GAIN_PEAU = 0.08, GAIN_CHEV = 0.05;';
 // lumière d'ambiance et reflet constants du ciel (voir crowdMat) ; les silhouettes lointaines (silhouettes.ts, T155) les reprennent
 export const ENV_FOULE = 'const vec3 ENV_AMB = vec3( 0.12, 0.135, 0.165 );', REFLET_FOULE = 'const vec3 ENV_REFLET = vec3( 0.0017, 0.0033, 0.0055 );';
@@ -162,7 +165,7 @@ export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.S
     // complet (tête −3 / −7 / −11 niveaux sur 255, haut −5 / −9 / −9, bas −3 / −5 / −5 ; un pantalon noir virait au bleu canard).
     // Le reflet constant passe à 0,3 fois sa valeur et les gains à 0,36 fois la leur ; de nuit les deux corps s'accordaient déjà et
     // ces termes, comptés avec uEnv, n'y pèsent presque rien.
-    sh.vertexShader = sh.vertexShader.replace('void main() {', `${ENV_FOULE} ${GAINS} ${MOTIF_GLSL} ${FEUX_GLSL}
+    sh.vertexShader = sh.vertexShader.replace('void main() {', `${ENV_FOULE} ${GAINS} ${CONTRASTE_LOIN} ${MOTIF_GLSL} ${FEUX_GLSL}
 attribute vec2 aUv; varying vec2 vUvF; flat varying vec3 vShirtF; flat varying vec3 vBasF; flat varying vec4 vChevF;
 uniform vec2 uCorps; uniform vec3 uMoy; uniform float uTex; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;
 attribute vec2 aRow; attribute vec2 aOs; attribute float aPoids; attribute vec3 aCouleur; attribute float aClasse; attribute vec3 aShirt; attribute vec3 aBas; attribute vec4 aChev;
@@ -192,7 +195,12 @@ void main() {
 	vAlb = alb; vAlbF = alb; vK = aClasse; vKF = aClasse; vUvF = aUv; vShirtF = aShirt; vBasF = aBas; vChevF = aChev;
 	// T258 : ombre propre cuite (foule-ombre.ts), portée par la longueur de la normale ; le soleil n'en prend qu'une part
 	float occ = length( normal );
-	vLit = ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) * occ + uSun * max( dot( wn, uSunDir ), 0.0 ) * soleil * mix( 1.0, occ, 0.8 ) ) * RECIPROCAL_PI + ENV_AMB * uEnv * occ; vLit += ( feuRecu( wp, wn ) + lampeRecue( wp, wn ) ) * RECIPROCAL_PI;`);
+	// T262 : au loin (25 à 50 px de haut) c'est le contraste de valeur qui se lit : l'ombre propre creusée, le côté opposé au soleil
+	// assombri, cheveux, bas et chaussures plus foncés ; rien sous LOIN_FOULE.x m (accord des deux corps à la bascule de 14 à 16 m)
+	float loinF = smoothstep( LOIN_FOULE.x, LOIN_FOULE.y, distance( cameraPosition, instanceMatrix[ 3 ].xyz ) );
+	occ = mix( occ, pow( occ, LOIN_OMBRE ), loinF );
+	float cote = mix( 1.0, LOIN_COTE + ( 1.0 - LOIN_COTE ) * smoothstep( -0.6, 0.5, dot( wn, uSunDir ) ), loinF ) * mix( 1.0, aClasse > 3.5 ? 1.0 : aClasse > 2.5 ? LOIN_CLASSE.x : aClasse > 1.5 ? LOIN_CLASSE.y : aClasse > 0.5 ? 1.0 : LOIN_CLASSE.z, loinF );
+	vLit = ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) * occ * cote + uSun * max( dot( wn, uSunDir ), 0.0 ) * mix( 1.0, cote, 0.5 ) * soleil * mix( 1.0, occ, 0.8 ) ) * RECIPROCAL_PI + ENV_AMB * uEnv * occ * cote; vLit += ( feuRecu( wp, wn ) + lampeRecue( wp, wn ) ) * RECIPROCAL_PI;`);
     // triangle dont les trois sommets sont de la même classe : couleur lissée ; triangle à cheval sur deux classes : celle de son
     // dernier sommet, qui porte sa classe (foule.mjs), donc un bord net entre vêtements, peau et chaussures sans sommet en plus
     // T96 : les lectures de texture sont sous une condition uniforme (uTex), jamais sous une condition par pixel ; un triangle
