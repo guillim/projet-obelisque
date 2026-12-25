@@ -237,9 +237,11 @@ export const PEINTURE_GLSL = `#include <color_fragment>
 
 export function peintureMaterial(sol: THREE.Texture, masque: THREE.Texture, detail: THREE.Texture): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  // T302 : `aP.w` = rayé + 2 n ; la feuille de sol est alors lue n demi-mètres plus loin en x. La place n'en use pas (n = 0) ; une
+  // zone dont la feuille est repliée (rue Royale, derrière l'église) lit ainsi l'ombre et le masque du sol qui porte le ruban.
   m.onBeforeCompile = sh => { sh.uniforms.solCarte = { value: sol }; sh.uniforms.matMask = { value: masque }; sh.uniforms.detailMap = { value: detail }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solSoleil = SOL_SOLEIL;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aP;\nattribute vec4 aQ;\nvarying vec4 vP;\nvarying vec4 vQ;\nvarying vec4 vW;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n vP = aP; vQ = aQ; vW = vec4( ( position.x + ${HW.toFixed(2)} ) / ${(2 * HW).toFixed(2)}, ( ${HH.toFixed(2)} - position.z ) / ${(2 * HH).toFixed(2)}, position.xz );`);
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n float pli = floor( aP.w * 0.5 ); vP = vec4( aP.xyz, aP.w - 2.0 * pli ); vQ = aQ; vW = vec4( ( position.x + 0.5 * pli + ${HW.toFixed(2)} ) / ${(2 * HW).toFixed(2)}, ( ${HH.toFixed(2)} - position.z ) / ${(2 * HH).toFixed(2)}, position.xz );`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec4 vP;
 varying vec4 vQ;
