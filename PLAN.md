@@ -38,6 +38,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T311 | **Pedestrians and concert crowd mix** (was B43; owner, 25 Dec): pedestrians join the audience and leave it; spontaneous hugs and fights also involve spectators | doing | builder-gameplay | Solo first: relaying it is B41, later |
 | T312 | **People sitting on the fountain rims** (was B598; owner, 25 Dec), with the seated pose of T280 (`assis.ts`): same rules as everyone, a way out of the solid | todo | builder-gameplay | After T310: same crowd files |
 | T313 | **Closed fists** when punching, holding the bat, running (was B26; owner, 25 Dec): from T176's code on `origin/t176-poings` | doing | builder-visual | Pack bodies, near level only; a hand is 3 to 4 pixels at today's camera; shader cost never measured |
+| T317 | **Page restée en cache sur iPhone** (owner, 25 Dec) : la page demande `version.txt` sans cache et se recharge si elle est ancienne, avant de jouer seulement | review | builder-gameplay | Effet après un dernier chargement neuf ; blog : envoyer `version.txt` avec `index.html` ; pas essayé sur iPhone ; `livraison.md` |
 
 ## Backlog (not ordered, not started)
 
