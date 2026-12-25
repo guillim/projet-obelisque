@@ -11,7 +11,7 @@ import { MOTIF_GLSL } from './motifs';
 import { FEUX, FEUX_GLSL, feuSurCorps } from './feux';
 import { suivreGens } from './gens-nuit';
 import { HIVER_GLSL, HIVER_U } from './hiver';
-import { LAMPES_U } from './lampes';
+import { FETE_DES, LAMPES_U } from './lampes';
 
 // Textures des corps et des visages (T11) : une image en niveaux de gris par carte, plans Y (n × n) puis Cb | Cr (n/2 × n/2) dessous
 // (tools/humans/pack.py). Séparés ici en deux textures, luminance R8 et chrominance RG8 à demi-résolution (ycc.ts).
@@ -100,7 +100,7 @@ export function suivreLumiere(scene: THREE.Scene): void {
   if (!lampes?.h || !lampes.d) { lampes = { env: T36.env }; scene.traverse(o => { if (o instanceof THREE.HemisphereLight) lampes!.h = o; else if (o instanceof THREE.DirectionalLight) lampes!.d = o; }); }
   const { h, d, env } = lampes;
   if (h) { LUM.uSky.value.copy(h.color).multiplyScalar(h.intensity); LUM.uGround.value.copy(h.groundColor).multiplyScalar(h.intensity); const s = LUM.uSky.value; LUM.uCielBord.value.set(s.r, s.g, s.b, LUM.uCielBord.value.w);
-    suivreGens(s, LUM.uGround.value, LAMPES_U.uLampesK.value.z > 0); }
+    suivreGens(s, LUM.uGround.value, LAMPES_U.uLampesK.value.z > FETE_DES, HIVER_U.uHiver.value > 0.5); }
   if (d) { LUM.uSun.value.copy(d.color).multiplyScalar(d.intensity); LUM.uSunDir.value.subVectors(d.position, d.target.position).normalize(); }
   LUM.uEnv.value = scene.environmentIntensity / env;
 }

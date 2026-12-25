@@ -6386,3 +6386,33 @@ Décision, chiffres, limites, contrôles : `docs/domaines/personnages.md` (T411)
 - **Rues** : `viesOuvertes` rend les deux rues montrées d'une chaîne ; `installer`, `placer`, `fermer` (`shared/comportements/vie-zones.ts`) tiennent les 150 places par rang ; grille d'exclusion par rang. `t441-rues.test.mjs` marche de 60 m avant à 60 m après chacune des trois portes et retour, à 8 m/s, chaque image : aucun saut, aucune apparition ni disparition en vue.
 - **Sonde du jeu** (rendu logiciel, 422 × 195, sans personnes détaillées, avant → après, passants à moins de 80 m du joueur) : rue Tronchet (0, 740) 0 → 58 ; rue du Havre (-128, 1185) 0 → 30 ; boulevard (0, 960) 34 → 48 ; retour rue Royale (5, 613) 21 → 57. Une image de `royale` figée pour de bon au retour : ouverte au second essai, 52 s après la demande.
 - **Coût** : page 3 771,54 → 3 776,14 ko. Porte de la rue du Havre, 844 × 390, plus haut de 30 images : (-47, 1065, -48°) 78 → 83 appels, 178 989 → 179 099 triangles ; à 132° 50 → 64 appels, 138 425 → 142 729 triangles. Les personnes détaillées n'étaient pas chargées dans la sonde : le pire relevé avec elles (140 appels, 332 000 triangles) n'est pas refait ; leur nombre reste plafonné à 24 places (`NEAR_SPEC`). Temps d'image non mesuré, rien vu sur un iPhone.
+## T397 — Jardins de l'ouest et statues blanches à la caméra rapprochée (25 déc., builder-visual, branche `t397-jardins-statues` depuis `origin/plan-t396` 4ae48ada, `origin/main` c7ef9664 fusionné)
+
+Décisions, coût, limites : `decor.md`, `lumiere.md`, `performance.md` (T397).
+
+- **Cause des troncs sciés** : trouvée en cachant les maillages un à un. Le tronc lointain montait assez haut ; c'est l'écran opaque de T392, dont le bas descendait à 3,7 m sur la fourche peinte, qui passait devant lui. Mesuré par le calcul de `t397.test.ts` : avant, les 380 troncs disparaissaient en pleine lumière (0,73 à 0,86 de leur ton) ; maintenant à 0,51 au plus, 11 cm de rayon au plus, 35 cm avant leur bout au moins.
+- **Essais écartés** : libérer la fourche jusqu'à 5,2 m (8 m² d'écran en moins, le plafond de feuilles à alpha testé dépassé : 85,2 pour 78,7) ; `PIED_FEUILLES` à 4,9 m et une meilleure recherche du polygone rendent plus que la surface d'avant. Voûte givrée d'un blanc de cartes : plaques bleu-violet (la teinte des sommets est un ton d'image, pas une couleur) ; elle prend le givre des images.
+- **Marbre** : premier réglage trop sale, le piédestal à l'ombre lisait béton noirci ; clartés remontées, coulures divisées par une fois et demie.
+- **Marche image par image** (99 images, 8 cm par pas, le long de la grille ouest, écart de luminance moyen entre deux images, avant → après) : jour médiane 7,13 → 7,17, pire 7,34 → 7,37 ; Noël 14,01 → 14,21, pire 14,50 → 14,69. Aucune image ne sort du lot : pas de saut au changement de bois.
+- **Appels et triangles** (667 × 297, rendu logiciel, sans paquet de personnes) : face à la scène la nuit 225 322 triangles après ; grille ouest le jour 111 620 (110 888 avant) ; Noël 119 121 (118 389). L'écart de deux à quatre appels entre deux captures vient de la tête tirée au hasard du joueur, relevé maillage par maillage.
+- **Non fait** : temps par image, suites de rendu, zones avec leur paquet, iPhone.
+
+### Suite de T397 (retours de l'orchestrateur, 25 déc.)
+
+- **Inscriptions** : une œuvre par socle ailé, Renommée au sud et Mercure au nord (relevé `osm_points_in.csv`, essai qui le lit) ; « du Roi » retiré.
+- **Noël, plaques et traits noirs** : tout venait de la voûte (`t250-voute`), prouvé en la cachant : son fond vu par la tranche dans les fourches, ses dents devant la coque. Givrée seulement, elle laissait des aiguilles claires ; effacée selon la hauteur du regard seulement, des traits près de la grille. Gardé : givre, puis fondu en trame selon la hauteur et l'angle de chaque facette, sous `NEIGE`.
+- **Jour et nuit** : deux vues chacun contre la version d'avant, 0 pixel à plus de 3 %. Appels et triangles égaux dans ces quatre vues.
+- **Marche image par image à Noël** (99 images de 8 cm) : médiane 14,19, pire 14,66 (14,21 et 14,69 avant ces retouches) : pas de saut.
+- **Reste** : à moins de 9 m, en levant la caméra, un ou deux traits à peine visibles.
+## T398 — Les gens près de l'objectif (25 déc., builder-visual, branche `t398-gens-pres` depuis `origin/plan-t396`)
+
+Causes, vérifiées sur les atlas décodés et non sur les captures seules. Brûlures blanches de h4 : le cou, le tour de la barbe et les pattes étaient dans le masque des cheveux. Triangles beiges : deux trous du masque du haut au bas du gilet. Rectangles sombres dans les cheveux roux de f3 : un îlot de l'atlas hors du masque. Pointillés des épaules : la coordonnée des raies passait de la hauteur à la longueur de manche sur 12 mm. Casque : l'exposant de teinte (0,55 pour des cheveux sombres) écrase le contraste de l'atlas, et rien n'est plus fin que ses pixels.
+
+- Masques : `retouche.py` (h3 83 076 pixels sur 393 216 changés, h4 et f3 quelques milliers et moins). Paquet : même nombre de fichiers.
+- Cheveux : `meches.ts`. Essai écarté : relief par `dFdx` de la hauteur (pavés de 2 × 2 px) ; remplacé par la pente dans la carte.
+- Noël : gain modeste, les visages se lisent mieux mais restent sombres à contre-jour ; force des lampes 8 essayée, une personne sous une lampe virait au blanc jaune : 5.
+- Objectif : premier jet proportionnel à la place ; un passant arrêté au bord restait en pointillé. Tout ou rien avec 0,3 m de marge.
+- Sosies : un terme de plus de 3 à 9 m a été essayé (poids 6 à 24) ; il ne gagnait rien (492 à 500 paires contre 480 sans) et sortait des parts de T303 : retiré.
+- Contrôles vus échouer sans l'effet : vitesse bornée, corps gardé, trame, raies de l'épaule, cheveux sombres. Seuil de `foule-raccord` porté de 12 à 13 m/s (11,4 → 12,1 mesurés, d'autres corps pour les mêmes gestes ; un saut en faisait 25).
+- Vue (8, −30), quatre passants posés à 2 m : 131 → 133 appels, 251 372 → 257 944 triangles. Page : 3 794 340 → 3 806 103 octets avant la fusion de `origin/main` (2 016 247 → 2 020 460 compressés). Paquet : 5 731 056 → 5 715 556 octets compressés.
+- Non vérifié : temps d'image, vrai iPhone, rendu multijoueur.

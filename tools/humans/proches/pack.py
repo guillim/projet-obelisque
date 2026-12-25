@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.join(RACINE, 'tools', 'tex'))
 import pack as texpack   # écriture KTX2 (tools/tex/pack.py)
 import astc_encoder as astc
 
-VERSION = 'p3'
+VERSION = 'p4'
 # Mèches de cheveux (T100) : part de la normale « boule » (0 : celle de la carte), hauteur du centre de la tête au-dessus de l'os
 # de la tête (m), rugosité (0,5 avant : un reflet par carte)
 BOULE, CENTRE_TETE, RUG_MECHES = 0.8, 0.11, 0.72
