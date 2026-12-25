@@ -5481,3 +5481,12 @@ Décisions et limites : `docs/domaines/zones.md`. Rendu logiciel 844 × 390 seul
 - Marche de (396, 70) à (406, 70), une image tous les 2 m : pas de saut de clarté vu au changement de niveau ; pas un contrôle image par image.
 - Tests de `tuileries.test.mjs` mis à jour : triangles du tronc proche (284), anneaux à 3,2 et 3,8 m (au moins dix sommets).
 
+**Étape 4** (paquet v13), écorce reprise, bout est et massifs. Base refusionnée avec `claude/bold-ride-ywdny2` (94919fb9 : T286, `coiffes`, voitures de la place non dessinées du fond du jardin).
+- Écorce : chaque assise a ses fissures, décalées d'un demi-pas plus ou moins un quart tiré ; 10 anneaux, 348 triangles (284). Limite : les assises changent aux mêmes hauteurs sur tous les troncs.
+- Bout est : les 7 caisses en travers de l'axe retirées (leurs 14 tirages consommés pour ne rien déplacer), 6 ifs taillés à y = −6,3 et 7,3, x = 598,5, 606,5 et 614,5, sans solide (hors de l'aire). Massifs dont le centre est au-delà de x = 600 dessinés jusqu'à 612 ; second rang de 1,05 m.
+- Paquet 1 847 332 octets ; 43 054 triangles dans ses maillages, 58 262 au point le plus chargé ; 3 190 solides.
+- Retours, paquet final (appels / triangles) : (345, 70) 110 / 223 089 ; (410, 85) 108 / 222 200 ; (330, 0) 113 / 225 573 ; (589, −1) 109 / 209 353 ; (312, 0) 111 / 211 462 ; (220, 0) 126 / 232 676. Vers l'est : (140, 0) 65 / 167 934 ; (312, 0) 41 / 114 338 ; (589, −1) 30 / 86 682. 132 programmes, 131 textures, 0 erreur de page.
+- Tests : `t285.test.mjs` (6 tests ; ceux de l'étape 4 échouent sur v12 : 0 fleur au sud, 7 caisses) ; `tuileries.test.mjs` : bout de l'allée lu dans le feuillage, tronc proche à 348 triangles au plus.
+- Non fait : texture des murs de soutènement, parasols des kiosques, pelouses du lointain au-delà de x = 600.
+- Non vérifié sur toute la tâche : temps d'image, suites de rendu (régression, impact), iPhone ; seuils regardés sur des images fixes ; `decor.md`, `lumiere.md` et `performance.md` lus par recherche seulement.
+

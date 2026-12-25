@@ -169,7 +169,7 @@ describe('jardin des Tuileries, détail (T261)', () => {
     const t = modeles.get('tronc'), P = t.att.position.a, N = t.att.normal.a;
     expect(t.mat).toBe('bois-arbre'); expect(paquet.mailles.filter(m => m.mat === 'bois-arbre' && !m.modele)).toEqual([]);
     expect(fs.readFileSync(path.resolve(import.meta.dirname, '../src/decor/arbres.ts'), 'utf8')).toContain("boisMat.name = 'bois-arbre'");
-    expect(t.tri).toBeLessThanOrEqual(284); expect(modeles.get('tronc-moyen').tri).toBeLessThanOrEqual(42); expect(modeles.get('tronc-loin').tri).toBe(6); expect(poses('tronc').length).toBeGreaterThan(1700);
+    expect(t.tri).toBeLessThanOrEqual(348); expect(modeles.get('tronc-moyen').tri).toBeLessThanOrEqual(42); expect(modeles.get('tronc-loin').tri).toBe(6); expect(poses('tronc').length).toBeGreaterThan(1700);
     // normales lisses : aucun triangle n'a ses trois normales égales (le prisme de T192 les avait toutes égales)
     let plats = 0;
     for (let k = 0; k < t.idx.length; k += 3) { const [a, b, c] = [t.idx[k], t.idx[k + 1], t.idx[k + 2]].map(i => [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]); if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-4 && Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) < 1e-4) plats++; }
@@ -235,8 +235,9 @@ describe('jardin des Tuileries, détail (T261)', () => {
     expect(avec.liste.filter(q => q.len > 0).length).toBeGreaterThan(10); expect(fautifs(avec)).toBe(0); expect(fautifs(sans)).toBeGreaterThan(0);
   });
   it('revue de T192 : rien de haut entre la caméra et un joueur dos au bout de l\'allée ou à la haie des Feuillants', () => {
-    // caisses du bout de l'allée : au-delà de la caméra (6 m derrière le joueur, qui ne passe pas x = 590)
-    const bout = paquet.sim.solides.filter(q => q.tag === 'zone-caisse' && q.x > 560); expect(bout.length).toBe(7); for (const p of bout) expect(p.x).toBeGreaterThan(590 + 6);
+    // bout de l'allée (ifs taillés depuis T285, sept caisses en travers avant) : au-delà de la caméra (6 m derrière le joueur, qui ne passe pas x = 590)
+    const F = paquet.mailles.find(q => q.nom === 'tuileries-feuillage-est').att.position.a, bout = []; for (let k = 0; k < F.length; k += 3) if (F[k] > 590 && Math.abs(F[k + 2]) < 9 && F[k + 1] > 1.5) bout.push(F[k]);
+    expect(bout.length).toBeGreaterThan(0); expect(Math.min(...bout)).toBeGreaterThan(590 + 6); expect(paquet.sim.solides.filter(q => q.tag === 'zone-caisse' && q.x > 560)).toEqual([]);
     // bordure du bout de l'allée : la part du joueur qu'elle couvre, lui contre son solide et la caméra 6 m derrière à 2,9 m, reste sous 0,15 m
     const B = maille('tuileries-mobilier').att.position.a, cl = paquet.sim.solides.find(q => q.tag === 'zone-cloture'); let cime = 0;
     for (let k = 0; k < B.length; k += 3) if (Math.abs(B[k] - cl.x) < 0.1) cime = Math.max(cime, B[k + 1]);

@@ -61,11 +61,14 @@ describe('jardin des Tuileries, finitions (T285)', () => {
   });
   it('étape 3, écorce : plaques gris-brun entre des fissures sombres aux bords nets, même clarté au niveau moyen', () => {
     const m = paquet.mailles.find(q => q.nom === 'tronc'), P = m.att.position.a, C = m.att.color.a, lum = k => 0.2126 * C[k * 3] + 0.7152 * C[k * 3 + 1] + 0.0722 * C[k * 3 + 2];
-    // faces du fût (sous 3,8 m, quatre sommets à elles) : une fissure est une face étroite d'un seul ton, plus sombre que la plaque voisine
+    // faces du fût (sous 3,8 m, quatre sommets à elles), posées plaque puis fissure : une fissure est plus étroite et plus sombre que les plaques
     const faces = []; for (let i = 0; i + 5 < m.idx.length; i += 6) { const q = [m.idx[i], m.idx[i + 1], m.idx[i + 2], m.idx[i + 5]]; if (q.every(k => P[k * 3 + 1] <= 3.81) && q[3] === q[0] + 3 && q[1] === q[0] + 1) faces.push(q); }
     const large = q => Math.hypot(P[q[1] * 3] - P[q[0] * 3], P[q[1] * 3 + 2] - P[q[0] * 3 + 2]), ton = q => q.reduce((a, k) => a + lum(k), 0) / 4;
-    const mi = faces.filter(q => P[q[0] * 3 + 1] > 0.9 && P[q[0] * 3 + 1] < 2.4), fiss = mi.filter(q => large(q) < 0.085), plaq = mi.filter(q => large(q) >= 0.085);
-    expect(fiss.length).toBe(plaq.length); expect(fiss.length).toBeGreaterThanOrEqual(16);
+    const mi = faces.filter(q => P[q[0] * 3 + 1] > 0.9 && P[q[0] * 3 + 1] < 2.4), fiss = mi.filter(q => faces.indexOf(q) % 2 === 1), plaq = mi.filter(q => faces.indexOf(q) % 2 === 0), larg = l => l.reduce((a, q) => a + large(q), 0) / l.length;
+    expect(fiss.length).toBe(plaq.length); expect(fiss.length).toBeGreaterThanOrEqual(16); expect(larg(fiss)).toBeLessThan(0.5 * larg(plaq)); expect(larg(fiss)).toBeGreaterThan(0.03);
+    // plaques courtes et décalées : d'une assise à la suivante, les fissures ne se prolongent pas (écart d'angle moyen de plus de 0,15 rad)
+    const angle = q => Math.atan2(P[q[0] * 3 + 2], P[q[0] * 3]), assise = z => fiss.filter(q => Math.abs(P[q[0] * 3 + 1] - z) < 0.01).map(angle), ecart = (a, l) => Math.min(...l.map(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))));
+    const A = assise(1.4), B = assise(1.85); expect(A.length).toBe(8); expect(B.length).toBe(8); expect(A.reduce((s, a) => s + ecart(a, B), 0) / 8).toBeGreaterThan(0.15);
     const moy = l => l.reduce((a, q) => a + ton(q), 0) / l.length; expect(moy(fiss)).toBeLessThan(0.62 * moy(plaq));
     // bords nets : aucun sommet du fût n'est partagé entre deux faces (la couleur ne fond pas d'une plaque à sa fissure)
     const vus = new Set(); for (const q of faces) for (const k of q) { expect(vus.has(k)).toBe(false); vus.add(k); }
@@ -74,5 +77,15 @@ describe('jardin des Tuileries, finitions (T285)', () => {
     for (const n of ['tronc', 'tronc-moyen', 'tronc-loin']) { expect(teinte(n), n).toBeLessThan(1.55); expect(teinte(n), n).toBeGreaterThan(1.3); }
     const clarte = n => { const q = paquet.mailles.find(x => x.nom === n), p = q.att.position.a, c = q.att.color.a; let s = 0, k = 0; for (let i = 0; i < p.length; i += 3) if (p[i + 1] > 0.6 && p[i + 1] < 2.8) { s += 0.2126 * c[i] + 0.7152 * c[i + 1] + 0.0722 * c[i + 2]; k++; } return s / k; };
     expect(Math.abs(clarte('tronc-moyen') / clarte('tronc') - 1)).toBeLessThan(0.15);
+  });
+  it('étape 4, bout est : l\'axe ouvert entre deux lignes d\'ifs taillés, massifs fleuris des deux côtés sur deux rangs', () => {
+    const F = paquet.mailles.filter(m => m.mat === 'z-ajoure').flatMap(m => { const P = m.att.position.a, r = []; for (let i = 0; i < P.length; i += 3) if (P[i] > 588) r.push([P[i], -P[i + 2], P[i + 1]]); return r; });
+    // plus de caisse en travers de l'axe ; rien de plus haut qu'un genou entre les deux lignes d'ifs
+    expect(solides('zone-caisse').filter(c => c.x > 560)).toEqual([]); expect(F.filter(p => Math.abs(p[1]) < 4.5 && p[2] > 0.5)).toEqual([]);
+    // six ifs (leur cime à 2,5 m), hors de l'aire et au-delà de la caméra d'un joueur dos à la clôture, à plus de 6 m de l'axe
+    const cimes = F.filter(p => Math.abs(p[2] - 2.5) < 0.01), ifs = new Set(cimes.map(p => Math.round(p[0] / 2) + ':' + Math.sign(p[1]))); expect(ifs.size).toBe(6);
+    for (const p of cimes) { expect(Math.abs(p[1])).toBeGreaterThan(6); expect(p[0]).toBeGreaterThan(590 + 6); }
+    // massifs : un liseré (0,6 m) et un rang plus haut (1,05 m) au nord comme au sud ; sur le paquet v12 le sud n'avait rien
+    for (const sg of [-1, 1]) for (const h of [0.6, 1.05]) expect(F.filter(p => p[1] * sg > 11 && p[0] < 612.1 && Math.abs(p[2] - h) < 0.01).length, `côté ${sg}, ${h} m`).toBeGreaterThanOrEqual(8);
   });
 });
