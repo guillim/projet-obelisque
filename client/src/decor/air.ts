@@ -1,0 +1,87 @@
+// T295 — l'air de jour : un voile qui commence près, monte avec la distance et change de teinte avec la direction (chaud et
+// clair vers le soleil, bleu à l'opposé), pour que 60, 150 et 400 m soient trois plans distincts. Aucune passe, aucun appel de
+// dessin, aucune texture, aucun programme de plus : les quatre blocs de brouillard de Three.js sont remplacés avant la première
+// compilation (comme la fonction de tons de T91, `jeu/monde.ts`), donc chaque matériau à brouillard le reçoit.
+//
+// Le jour se reconnaît au signe de `fogNear` : `scene.fog.near` négatif = air de jour (−near est la distance où le voile commence,
+// `far` le carré de la distance où il atteint la moitié au-delà) ; positif = le brouillard linéaire d'avant, que la nuit et Noël gardent tel
+// quel (`decor/nuit.ts` pose leurs valeurs), au pixel près. La couleur du brouillard n'est pas passée par la fonction de tons :
+// `froid` et `chaud` sont des couleurs d'écran.
+//
+// Passe 2 (25 déc.) : le voile de la première passe (x / (x + 520) dès 25 m : 19 % à 150 m, 30 % à 250 m) lavait le relief des
+// palais. Il monte maintenant comme le carré de la distance, x² / (x² + moitie²) dès 40 m : rien dans les 60 premiers mètres
+// (0,13 % à 60 m : les noirs proches ne grisent pas), 3,7 % à 150 m, 7,5 % à 200 m, 12 % à 250 m, 29 % à 400 m, la moitié à
+// 600 m ; départ sans cassure (pente nulle). `scene.fog.far` porte moitie² de jour : une multiplication de plus par pixel.
+import * as THREE from 'three';
+import { SH, srgb, tons } from '../soleil';
+
+export const AIR = {
+  /** Distance (m) où le voile commence, et distance au-delà où il atteint la moitié : voile = x² / (x² + moitie²). */
+  debut: 40, moitie: 560,
+  /** Couleur d'écran du voile (et de la dernière ligne du ciel) dos au soleil, et dans l'azimut du soleil. */
+  froid: [182, 201, 227] as readonly number[], chaud: [240, 229, 204] as readonly number[],
+  /** Profondeur du bleu du ciel au-dessus de la bande d'horizon (1 = la table `CIEL`). */
+  ciel: 1.08,
+  /** Lumières de jour du feuillage, par canal, sur celles de T91 : soleil plus olive et chaud, ombre plus froide et sombre. */
+  feuillage: { soleil: [1.26, 1.06, 2.0], ciel: [0.6, 0.74, 1.2], sol: [0.75, 0.75, 1.15] },
+} as const;
+
+/** Azimut du soleil dans le plan du rendu (x, z), normé : là où le voile et la bande d'horizon sont chauds. */
+export const AIR_SOLEIL: readonly [number, number] = [-SH.dx / Math.hypot(SH.dx, SH.dy), SH.dy / Math.hypot(SH.dx, SH.dy)];
+
+/** Part de voile à la distance `d` (m), de jour. */
+export const voileAir = (d: number): number => { const x = Math.max(d - AIR.debut, 0); return x * x / (x * x + AIR.moitie * AIR.moitie); };
+/** Lobe chaud selon le cosinus de l'écart d'azimut avec le soleil : cos² devant, rien derrière. */
+export const lobeAir = (cos: number): number => { const a = Math.max(cos, 0); return a * a; };
+/** Couleur d'écran du voile (0–255) pour ce cosinus. */
+export const couleurAir = (cos: number): number[] => AIR.froid.map((v, i) => v + (AIR.chaud[i] - v) * lobeAir(cos));
+export const AIR_HEX = (AIR.froid[0] << 16) | (AIR.froid[1] << 8) | AIR.froid[2];
+
+const lin = (v: number): number => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+/** Couleur de toile (0–255) qui, passée par la fonction de tons du jour, donne la couleur d'écran `e` (0–255) : le ciel est un
+ *  matériau qui passe par la fonction de tons, sa bande d'horizon doit pourtant être exactement la couleur du voile. */
+export function versToile(e: readonly number[]): number[] {
+  const cible = e.map(lin); let x = [...cible];
+  for (let k = 0; k < 30; k++) { const t = tons(x); x = x.map((v, i) => Math.min(1, Math.max(1e-5, v * cible[i] / Math.max(t[i], 1e-6)))); }
+  return x.map(v => Math.round(srgb(v) * 255));
+}
+
+const f = (v: number): string => v.toFixed(4);
+const D = AIR.chaud.map((v, i) => v / AIR.froid[i] - 1);
+/** Fonctions GLSL du voile, déclarées avec les uniformes du brouillard : `airVoile()` et `airCouleur()`, que reprennent les
+ *  matériaux qui écrivent leur propre brouillard (`lointain.ts`, `decor/arbres-loin.ts`). De jour : une multiplication et une division pour le voile,
+ *  une pour le lobe, une multiplication-addition de trois composantes ; ni exponentielle, ni lecture de texture. */
+export const AIR_PARS = `
+	float airVoile() {
+		if ( fogNear < 0.0 ) { float x = max( vFogDepth + fogNear, 0.0 ); x *= x; return x / ( x + fogFar ); }
+		return smoothstep( fogNear, fogFar, vFogDepth );
+	}
+	vec3 airCouleur() {
+		if ( fogNear >= 0.0 ) return fogColor;
+		float a = max( vAir.x, 0.0 );
+		return fogColor * ( 1.0 + vec3( ${D.map(f).join(', ')} ) * ( a * a / ( dot( vAir, vAir ) + 1e-4 ) ) );
+	}`;
+
+const AVANT = {
+  fog_pars_vertex: 'varying float vFogDepth;',
+  fog_vertex: 'vFogDepth = - mvPosition.z;',
+  fog_pars_fragment: '\t\tuniform float fogFar;\n\t#endif',
+  fog_fragment: '\t#else\n\t\tfloat fogFactor = smoothstep( fogNear, fogFar, vFogDepth );\n\t#endif\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',
+} as const;
+/** Pose l'air dans les blocs de brouillard de Three.js ; à appeler une fois, avant la compilation du premier shader. Lève une
+ *  erreur si une montée de version de Three.js a changé ces blocs. `vAir` : la position vue projetée sur l'azimut du soleil et
+ *  sur sa perpendiculaire, linéaire en position, donc exacte sur les grands triangles du sol. */
+export function poserAir(blocs: Record<string, string> = THREE.ShaderChunk as unknown as Record<string, string>): void {
+  const [sx, sz] = AIR_SOLEIL;
+  const APRES = {
+    fog_pars_vertex: 'varying float vFogDepth;\n\tvarying vec2 vAir;',
+    fog_vertex: `vFogDepth = - mvPosition.z;\n\tvAir = vec2( dot( mvPosition.xyz, mat3( viewMatrix ) * vec3( ${f(sx)}, 0.0, ${f(sz)} ) ), dot( mvPosition.xyz, mat3( viewMatrix ) * vec3( ${f(-sz)}, 0.0, ${f(sx)} ) ) );`,
+    fog_pars_fragment: `\t\tuniform float fogFar;\n\t\tvarying vec2 vAir;${AIR_PARS}\n\t#endif`,
+    fog_fragment: '\t\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n\t#else\n\t\tgl_FragColor.rgb = mix( gl_FragColor.rgb, airCouleur(), airVoile() );\n\t#endif',
+  } as const;
+  for (const k of Object.keys(AVANT) as (keyof typeof AVANT)[]) {
+    if (blocs[k].includes(APRES[k])) continue;
+    if (!blocs[k].includes(AVANT[k])) throw new Error(`air : le bloc ${k} de Three.js a changé`);
+    blocs[k] = blocs[k].replace(AVANT[k], APRES[k]);
+  }
+}

@@ -8,7 +8,7 @@
 // Rien d'un bloc : décodage hors du fil principal, puis une bande de 16 lignes envoyée par image, puis le fondu sur une
 // seconde voûte transparente (créée au chargement, donc préchauffée), retirée à la fin : pas de draw call de plus ensuite.
 import * as THREE from 'three';
-import { HAZE, soleilSurToile, toileEnv } from './ciel';
+import { accorderCiel, soleilSurToile, toileEnv } from './ciel';
 import type { Reflets } from './reflets-ciel';
 import { refaireDomeJour } from './sud';
 import { hdBrancherCiel } from '../hd';
@@ -45,10 +45,8 @@ function* envoi(bmp: ImageBitmap): Generator<void, void> {
   // toile tenue côté processeur : les relectures par bandes ne coûtent qu'une copie
   const g = cv.getContext('2d', { willReadFrequently: true })!; g.drawImage(bmp, 0, 0); bmp.close();
   yield;
-  // voile d'horizon : les 5 derniers degrés rejoignent la brume (dernière ligne = HAZE, comme le ciel peint), puis notre soleil
-  const rvb = `${HAZE >> 16 & 255},${HAZE >> 8 & 255},${HAZE & 255}`, br = g.createLinearGradient(0, H * 0.94, 0, H);
-  br.addColorStop(0, `rgba(${rvb},0)`); br.addColorStop(0.72, `rgba(${rvb},0.8)`); br.addColorStop(1, `rgb(${rvb})`);
-  g.fillStyle = br; g.fillRect(0, H * 0.94, W, H * 0.06); g.fillStyle = `rgb(${rvb})`; g.fillRect(0, H - 1, W, 1);
+  // T295 : bleu approfondi et bande d'horizon du voile, comme le ciel peint (dernière ligne = la couleur du voile), puis notre soleil
+  yield* accorderCiel(g, W, H);
   soleilSurToile(g, W, H);
   yield;
   yield* refaireDomeJour(cv);
