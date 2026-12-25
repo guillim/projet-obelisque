@@ -33,7 +33,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T160 | **Closer, lower camera on foot and in the car** (third look, item 1; B135): hero from 23 % to about 40 % of the screen height | waiting on the owner | — | He turned down framing changes on 19 Dec. Before/after images shown on 23 Dec; private test page made on 24 Dec with a button for three views, on foot 6 m / 2.9 m up (today), 4.7 / 2.35, 3.7 / 2.0 with 0.35 m to the side; in the car 8.6 / 3.7, 7.2 / 2.95, 6.1 / 2.4. Throwaway, its code is not in the repo |
 | T302 | **Credited sources: rue Royale and Madeleine** (owner, 25 Dec: "tout ce qui demande juste une citation, alors faut le faire") | doing | builder-visual | Merged: packs 13 to 16 (PROGRESS.md). Left: B652, B651. Branch `t302-fleurs` |
 | T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (takes over B440) | blocked | builder (t194) | Tried and reverted (24 Dec): end behind the Saint-Honoré corner costs 13 % of passes (outer lane −8 %, inner −18 %), over the 5 % agreed; speed × 1.2 does not make it up. Owner to choose: keep today (cars shrink out at y = 302), take the loss, or 16 cars (lane ranks and old page/server compatibility to build). `docs/domaines/zones.md`, Limits |
-| T340 | **Stances, second pass** (owner, 25 Dec): whoever talks gestures widely | review | builder-visual | At the game camera a thin moving arm, the rest reads under 4 m. No rendering test. Left: B640, B641, B670. Detail: PROGRESS |
+| T340 | **Stances, second pass** (owner, 25 Dec): whoever talks gestures widely | review | builder-visual | Game camera: a thin moving arm. No rendering test. Detail: PROGRESS |
 | T317 | **Page restée en cache sur iPhone** (owner, 25 Dec) : la page demande `version.txt` sans cache et se recharge si elle est ancienne, avant de jouer seulement | review | builder-gameplay | Effet après un dernier chargement neuf ; blog : envoyer `version.txt` avec `index.html` ; pas essayé sur iPhone ; `livraison.md` |
 
 ## Backlog (not ordered, not started)
@@ -150,10 +150,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B661 | T299: a lighter bag shape beyond about 12 m (needs its own instanced mesh: one draw call per kind, to weigh against the triangles saved per bag); a tote or handbag as a third kind (needs an arm pose). |
 | B624 | T296: time the Christmas fir on a phone (alpha-tested palms fill the screen at 5 m); add the view to `test/ab.mjs`. |
 | B619 | T297: digger cab panes are dark mirrors (seat seen from the front only); coach and van glazing shows nothing inside |
-| B640 | T340: at the game camera (group 40 to 50 px tall) only the speaker's moving arm reads; lever left: the camera, closer or lower by a group |
-| B670 | T340: same speaker all session, one gesture loop for all: turn-taking (needs a rise row on the crowd body), laugh, step, mirrored loop (+48 rows per model) |
-| B671 | T311's capture, white shirt that seems to become a backpack: not reproduced; likely the bag fading in from 13.5 to 11 m on a crowd person drawn in full (`accessoires.ts`) |
-| B641 | T340: concert audience at rest and stopped walkers keep narrow feet; crossed forearms 5 cm inside h3's jacket, hips hands 6 to 9 cm in hip cloth (`personnages.md`) |
+| B640 | T340: at the game camera only the speaker's moving arm reads; lever left: a closer or lower camera by a group |
+| B670 | T340: same speaker all session: turn-taking, laugh, step, mirrored loop (+48 rows per model) |
+| B641 | T340: audience at rest and stopped walkers keep narrow feet; arms still in loose cloth on some bodies (`personnages.md`) |
 | B500 | T231, seen in the Christmas world before and after it: the greenery drapes over the Tuileries wall (`verdureMur`, `lointain.ts`) read as teal faceted crystals beside the white trees (east side at the game camera); give them the frost tone of the far masses |
 | B504 | After T233, T250: the tree atlas holds 3.9 cm per texel and the pictures stay whole at any distance from the ground (T250's bowl only covers their foot, with the leaf tile at 2.7 cm), so the enlarged soft leaves remain within about 11 m; a 1024 px atlas (about +200 KB in the page, or in the optional pack, B352) or a fine leaf grain multiplied near the camera (one more texture read on crown pixels: measure it) |
 | B537 | Found in T253: Christmas world, game camera at (36, 14) facing north: a flat dark green triangle fills mid-frame, before and after T253 (`planches/T253/4-nuit-noel-avant-apres.jpg`, last row). | todo | builder-visual | |
