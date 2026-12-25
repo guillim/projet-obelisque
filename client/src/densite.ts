@@ -26,9 +26,9 @@ export const MOUCHETIS = { epars: 1700, groupes: 4200, rayon: 2.2 };
 export function tirerMouchetis(): [number, number, boolean, number, number, number][] {
   const r = rng(3911), out: [number, number, boolean, number, number, number][] = [];
   for (let i = 0; i < MOUCHETIS.epars; i++) for (let k = 0; k < 40; k++) { const x = (r() * 2 - 1) * (WORLD.halfW - 2), y = (r() * 2 - 1) * (WORLD.halfH - 2);
-    if (surfaceAt(x, y) === 'road') continue; const sombre = r() < 0.6; out.push([x, y, sombre, sombre ? 0.25 + r() * 0.25 : 0.2 + r() * 0.2, 1 + r(), 1 + r()]); break; }
+    if (surfaceAt(x, y) === 'road') continue; const sombre = r() < 0.6; out.push([x, y, sombre, sombre ? 0.25 + r() * 0.25 : 0.2 + r() * 0.2, 0.6 + r() * 0.6, 0.6 + r() * 0.6]); break; }
   for (let i = 0; i < MOUCHETIS.groupes; i++) { const [ax, ay] = ARRETS[Math.floor(r() * ARRETS.length)], d = 0.3 + r() ** 2 * (MOUCHETIS.rayon - 0.3), an = r() * 2 * Math.PI;
-    const x = ax + Math.cos(an) * d, y = ay + Math.sin(an) * d, sombre = r() < 0.8, a = sombre ? 0.22 + r() * 0.3 : 0.18 + r() * 0.2, w = 1 + r() * 0.7, h = 1 + r() * 0.7;
+    const x = ax + Math.cos(an) * d, y = ay + Math.sin(an) * d, sombre = r() < 0.8, a = sombre ? 0.22 + r() * 0.3 : 0.18 + r() * 0.2, w = 0.6 + r() * 0.5, h = 0.6 + r() * 0.5;
     if (Math.abs(x) < WORLD.halfW - 0.5 && Math.abs(y) < WORLD.halfH - 0.5 && surfaceAt(x, y) !== 'road') out.push([x, y, sombre, a, w, h]); }
   return out;
 }
@@ -70,10 +70,11 @@ export function paintBreakup(g: G, W: number, H: number): void {
   // dalles remplacées : dans l'axe de la texture exactement (un bord à peine tourné fait un escalier), sans liseré
   for (let i = 0; i < 110; i++) if (anyAt(sf => sf === 'plaza' || sf === 'walk')) box(p.x, p.y, Math.round(p.h / (Math.PI / 2)) * Math.PI / 2, 1 + r() * 3.5, 0.8 + r() * 2, r() < 0.5 ? `rgba(214,206,190,${0.06 + r() * 0.06})` : `rgba(20,19,18,${0.06 + r() * 0.07})`);
   // 3. Fissures : lignes brisées fines, plus discrètes sur les dallages piétons que sur l'enrobé
+  // (T323 : sur les dallages, trois segments au plus et un trait de 7 cm : longues de 10 m et larges de 18 cm, elles serpentaient en ombres molles)
   g.lineCap = 'round'; g.lineJoin = 'round';
   for (let i = 0; i < 260; i++) { if (!anyAt(() => true) || surPassage(p.x, p.y, 2.5)) continue; const road = surfaceAt(p.x, p.y) === 'road'; let x = p.x, y = p.y, a = r() * 2 * Math.PI; g.beginPath(); g.moveTo(X(x), Y(y));
-    for (let k = 0, n = 4 + Math.floor(r() * 9); k < n; k++) { a += (r() - 0.5) * 1.1; x += Math.cos(a) * (0.4 + r() * 0.9); y += Math.sin(a) * (0.4 + r() * 0.9); g.lineTo(X(x), Y(y)); }
-    g.strokeStyle = road ? `rgba(40,40,44,${0.14 + r() * 0.1})` : `rgba(10,10,10,${0.1 + r() * 0.08})`; g.lineWidth = fin; g.stroke(); }
+    for (let k = 0, n = 4 + Math.floor(r() * 9); k < n; k++) { a += (r() - 0.5) * 1.1; x += Math.cos(a) * (0.4 + r() * 0.9); y += Math.sin(a) * (0.4 + r() * 0.9); if (road || k < 3) g.lineTo(X(x), Y(y)); }
+    g.strokeStyle = road ? `rgba(40,40,44,${0.14 + r() * 0.1})` : `rgba(10,10,10,${0.1 + r() * 0.08})`; g.lineWidth = road ? fin : px * 0.6; g.stroke(); }
   // 4. Traces de pneus : deux bandes parallèles le long d'une file (freinages), sur la chaussée seulement (un point hors chaussée
   //    coupe le trait). Plus d'arcs de dérapage : contrôlés en cinq points, ils débordaient sur les dallages piétons (revue du 20 déc.).
   // T81 : 26 au lieu de 90, deux fois plus pâles (des traînées noires partout)

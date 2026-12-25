@@ -43,6 +43,7 @@ function lots(T: Toile) {
     blob(st: string, x: number, y: number, r: number, seed: number) { const p = get(st), rr = rng(seed);
       for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, q = r * (0.65 + rr() * 0.5); k ? p.lineTo(X(x + Math.cos(a) * q), Y(y + Math.sin(a) * q)) : p.moveTo(X(x + Math.cos(a) * q), Y(y + Math.sin(a) * q)); }
       p.closePath(); },
+    forme(st: string, c: readonly [number, number][]) { const p = get(st); c.forEach(([x, y], k) => k ? p.lineTo(X(x), Y(y)) : p.moveTo(X(x), Y(y))); p.closePath(); },
     rect(st: string, x: number, y: number, w: number, h: number) { get(st).rect(X(x), Y(y + h), X(x + w) - X(x), Y(y) - Y(y + h)); },
     vider() { for (const [st, [p]] of m) { T.c.fillStyle = st; T.c.fill(p); } m.clear(); },
   };
@@ -94,22 +95,42 @@ export function tirerDalles(): [number, number, string, number][] {
   }
   return out;
 }
-/** Tirage des taches (coulures de deux à quatre gouttes) : [x, y, rayon, rvb, alpha, angle, gouttes, graine] ; jamais à moins de
- *  2 m d’une couronne de pavés (la plus longue coulure s’étend à 1,9 m de son départ). Pur, testé. */
 /** (T253) Taches de la demi-place : part du rayon et de l'opacité qu'elles gardent. */
 export const PLACE_TACHE = { rayon: 0.6, alpha: 0.7 };
-export type Tache = [number, number, number, string, number, number, number, number];
+/** (T323) Taches : rayon (m), opacité du fond et du cerne, part du fond qui reste dans une tache cernée (une flaque séchée : sombres, au-dessus de `rcerne`). Un texel du sol
+ *  fait 11 cm : c'est le contour lobé, le cerne et les éclaboussures détachées qui disent « tache » ; un rond plein, fondu par
+ *  le filtrage, se lisait comme une ombre sans objet. */
+export const TACHE = { rmin: 0.12, rmax: 0.52, fond: [0.08, 0.14], creux: 0.35, cerne: 0.3, rcerne: 0.26, ecart: 0.35 } as const;
+/** Demi-longueur d'une tache, éclaboussures comprises, en rayons. */
+export const PORTEE_TACHE = 2.6;
+export type Tache = [number, number, number, string, number, number, number, number, boolean];
+/** Tirage des taches : [x, y, rayon, rvb, alpha, angle, éclaboussures, graine, cernée]. Jamais à moins de 2 m d'une couronne de pavés ;
+ *  jamais deux l'une sur l'autre (T323 : trois ronds pleins réunis, 1,5 m sur 1, aux pieds du joueur en (0 ; 46)). Pur, testé. */
 export function tirerTaches(): Tache[] {
-  const r = rng(4604), out: Tache[] = [];
-  for (let i = 0; out.length < 2600 && i < 40000; i++) {
+  const r = rng(4604), out: Tache[] = [], cases = new Map<number, Tache[]>(), M = 2.5, cle = (i: number, j: number) => i * 1000 + j;
+  for (let i = 0; out.length < 2600 && i < 60000; i++) {
     const x = -WORLD.halfW + r() * WORLD.halfW * 2, y = -WORLD.halfH + r() * WORLD.halfH * 2, pl = r() < 0.4;
     if (!((dallage(x, y) || (pl && surfaceAt(x, y) === 'plaza')) && horsAnneaux(x, y, 2.0))) continue;
-    // T253 : sur la demi-place, des taches plus petites et plus légères (× 0,6 et × 0,7) : isolées sur les grandes dalles
-    // pâles, celles d'un mètre se lisaient comme des défauts de l'image
-    const k = dallage(x, y) ? 1 : PLACE_TACHE.rayon, rad = (0.12 + r() ** 2 * 0.45) * k, dark = r() < 0.8, ka = k < 1 ? PLACE_TACHE.alpha : 1;
-    out.push([x, y, rad, dark ? (r() < 0.5 ? '58,50,44' : '44,44,48') : '240,236,224', (dark ? 0.08 + r() * 0.14 : 0.1 + r() * 0.1) * ka, r() * 7, 1 + Math.floor(r() * 3), i]);
+    // T253 : sur la demi-place, des taches plus petites et plus légères (× 0,6 et × 0,7)
+    const k = dallage(x, y) ? 1 : PLACE_TACHE.rayon, rad = (TACHE.rmin + r() ** 2 * (TACHE.rmax - TACHE.rmin)) * k, dark = r() < 0.8, ka = k < 1 ? PLACE_TACHE.alpha : 1;
+    const t: Tache = [x, y, rad, dark ? (r() < 0.6 ? '104,76,44' : '70,66,60') : '240,236,224', (TACHE.fond[0] + r() * (TACHE.fond[1] - TACHE.fond[0])) * ka, r() * 7, 2 + Math.floor(r() * 4), i, dark && rad > TACHE.rcerne];
+    const ci = Math.floor((x + WORLD.halfW) / M), cj = Math.floor((y + WORLD.halfH) / M); let pris = false;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of cases.get(cle(ci + a, cj + b)) ?? []) pris ||= Math.hypot(o[0] - x, o[1] - y) < (o[2] + rad) * PORTEE_TACHE + TACHE.ecart * k;
+    if (pris) continue;
+    const c = cle(ci, cj); (cases.get(c) ?? cases.set(c, []).get(c)!).push(t); out.push(t);
   }
   return out;
+}
+/** Contour d'une tache : dix-huit points, des lobes et des creux inégaux, une fois et demie plus long que large. */
+export function contourTache([x, y, rad, , , an, , graine]: Tache): [number, number][] {
+  const r = rng(9000 + graine * 5), p1 = r() * 6.3, p2 = r() * 6.3, ca = Math.cos(an), sa = Math.sin(an);
+  return Array.from({ length: 18 }, (_, k) => { const a = k / 18 * Math.PI * 2, q = rad * (0.74 + 0.2 * Math.sin(a * 3 + p1) + 0.12 * Math.sin(a * 5 + p2) + (r() - 0.5) * 0.24), u = Math.cos(a) * q * 1.25, v = Math.sin(a) * q * 0.8;
+    return [x + ca * u - sa * v, y + sa * u + ca * v]; });
+}
+/** Éclaboussures d'une tache : [x, y, rayon], détachées du contour, plus petites en s'éloignant, d'un seul côté. */
+export function eclaboussures([x, y, rad, , , an, n, graine]: Tache): [number, number, number][] {
+  const r = rng(19000 + graine * 3);
+  return Array.from({ length: n }, (_, k) => { const d = rad * (1.65 + 0.8 * (k + r()) / n), a = an + (r() - 0.5) * 1.1; return [x + Math.cos(a) * d, y + Math.sin(a) * d, rad * (0.16 - 0.08 * k / n)]; });
 }
 
 /** Peint la vie du sol sur la toile, après les matériaux et les marquages, avant les ombres cuites et l'occlusion de contact. */
@@ -117,12 +138,14 @@ export function peindreSolVie(T: Toile): void {
   const { c: g, s, X, Y } = T, r = rng(4601), L = lots(T);
   for (const [x0, y0, rgb, a] of tirerDalles()) L.rect(teinte(rgb, a), x0, y0, 1.2, 0.6);
   L.vider();
-  // --- Taches sur les dallages et la demi-place : boissons, graisse, auréoles ; coulures, jamais un rond régulier
-  for (const [x, y, rad, rgb, a, an, m, i] of tirerTaches()) {
-    for (let q = 0; q <= m; q++) { const d = q * rad * 0.9; L.blob(teinte(rgb, a), x + Math.cos(an) * d, y + Math.sin(an) * d, rad * (1 - q * 0.18), 9000 + i * 5 + q); }
-    if (rgb !== '240,236,224' && i % 3 === 0) L.blob(teinte('40,36,34', 0.12), x, y, rad * 0.45, 19000 + i);   // cœur plus sombre
+  // --- Taches sur les dallages et la demi-place : boissons, graisse, auréoles séchées (T323 : un fond léger d'un seul tenant, un
+  // cerne interrompu, quelques éclaboussures ; rien ne se superpose)
+  for (const t of tirerTaches()) {
+    const [, , , rgb, a, , , graine, cernee] = t, c = contourTache(t); L.forme(teinte(rgb, cernee ? a * TACHE.creux : a), c);
+    for (const [x, y, q] of eclaboussures(t)) L.blob(teinte(rgb, a), x, y, Math.max(0.05, q), graine);
+    if (cernee) { g.strokeStyle = teinte(rgb, TACHE.cerne); g.lineWidth = Math.max(0.6, 0.07 * s); g.beginPath();
+      for (let k = 0; k <= 18; k++) { const [x, y] = c[k % 18]; if (k && (k + graine) % 7) g.lineTo(X(x), Y(y)); else g.moveTo(X(x), Y(y)); } g.stroke(); }
   }
-  L.vider();
   // --- Chaussées : gouttes d'huile au milieu des files, plus serrées là où l'on s'arrête (avant les passages, aux virages serrés)
   for (const l of LANES) for (let k = 0; k < l.n; k += 2) {
     const turn = Math.abs(Math.sin(l.h[(k + 3) % l.n] - l.h[k])) > 0.05, p = turn ? 0.5 : 0.18; if (r() > p) continue;
@@ -133,9 +156,10 @@ export function peindreSolVie(T: Toile): void {
   // --- Demi-place est (T81 : grandes dalles dessinées par le shader du sol, chacune sa teinte) : plus de panneaux de reprise ni
   // de fissures colmatées au bitume, qui étaient ceux d'un enrobé ; quelques fissures fines de dalles
   g.save(); T.poly(PLAZA); g.clip();
-  g.strokeStyle = 'rgba(34,32,34,0.26)'; g.lineWidth = Math.max(0.8, 0.06 * s); g.lineJoin = 'round';
+  // T323 : au plus trois segments (la largeur d'une ou deux dalles) ; en serpentin de 5 m, elles se lisaient comme une traînée d'ombre
+  g.strokeStyle = 'rgba(34,32,34,0.22)'; g.lineWidth = Math.max(0.5, 0.05 * s); g.lineJoin = 'round';
   for (let i = 0; i < 14; i++) { let x = -10 + r() * 110, y = -140 + r() * 280, a = r() * 7; g.beginPath(); g.moveTo(X(x), Y(y));
-    for (let k = 0, n = 3 + r() * 5; k < n; k++) { a += (r() - 0.5) * 0.9; const l = 0.4 + r() * 0.7; x += Math.cos(a) * l; y += Math.sin(a) * l; g.lineTo(X(x), Y(y)); } g.stroke(); }
+    for (let k = 0, n = 3 + r() * 5; k < n; k++) { a += (r() - 0.5) * 0.9; const l = 0.4 + r() * 0.7; x += Math.cos(a) * l; y += Math.sin(a) * l; if (k < 3) g.lineTo(X(x), Y(y)); } g.stroke(); }
   // zones d'encrassement et passages plus propres, 2 à 7 m, bord doux ; à peine visibles depuis T81 (taches de camouflage)
   for (let i = 0; i < 70; i++) { const x = X(-10 + r() * 110), y = Y(-140 + r() * 280), rad = (2 + r() * 5) * s, d = r() < 0.6, gr = g.createRadialGradient(x, y, 0, x, y, rad);
     const col = d ? '70,64,58' : '252,250,244', a = d ? 0.03 + r() * 0.03 : 0.03 + r() * 0.03;
