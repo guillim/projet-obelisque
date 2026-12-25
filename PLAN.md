@@ -147,6 +147,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B623 | T296: a dark ground patch stays where an opened stage or truck stood; lifting the ground's shadow term changed nothing. The truck's awning edge and the fir's lamp points stay too. |
 | B660 | T299: bag straps are one rigid shape for five bodies (worst vertex 3.7 cm off f2's chest, 4.0 cm off f1's back): a fit per body (shear, or strap points moved per model) or straps that follow the clavicles. Lenses are decagons at 1 m: a 12-sided fan without the degenerate centre triangles fits the 90 triangles. |
 | B661 | T299: a lighter bag shape beyond about 12 m (needs its own instanced mesh: one draw call per kind, to weigh against the triangles saved per bag); a tote or handbag as a third kind (needs an arm pose). |
+| B666 | Seen on 25 Dec from the start view at night: the back of a festival light banner hung on a lamp post (`panneau()`, `client/src/decor/festival.ts:639`) is a plain black rectangle against the sky; give it the front's lettering or a lit fabric back | later |
 | B624 | T296: time the Christmas fir on a phone (alpha-tested palms fill the screen at 5 m); add the view to `test/ab.mjs`. |
 | B619 | T297: digger cab panes are dark mirrors (seat seen from the front only); coach and van glazing shows nothing inside |
 | B640 | T310: at the game camera a group met at 4.5 m is 40 to 50 px tall, so stances do not read at first glance; lever is the camera (closer or lower when standing by a group) or larger talking gestures, not more poses |
