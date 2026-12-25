@@ -194,3 +194,20 @@ If the garden is cut in two (`docs/domaines/zones.md`), the natural cut is x ≈
 | 8 | Flower huts, long benches, café terraces, parked vans | eye height on the square | instanced, about 2,000 triangles |
 
 Not found: lamp positions, colours of single north-block houses, the bronze door's reliefs. Façade heights are read against bay widths and storey counts, not surveyed.
+
+## 3. Sources that only ask for a credit: survey (T302, 25 Dec 2026)
+
+Rule: `CLAUDE.md` § 3 (owner, 25 Dec). Each licence below was read at the source on 25 Dec 2026; "not verified" means the page or API did not answer. Raw downloads stay outside the repo.
+
+| Source | What | Licence read at the source | Weight in the game | Gain | Status |
+|---|---|---|---|---|---|
+| Poly Haven, "Bark Brown 02", Rob Tuytel, published 21 Dec 2018 (polyhaven.com/a/bark_brown_02; licence page: "Our assets are all licensed as CC0") | furrowed bark, 1 m × 1 m, colour and height | CC0 1.0 | 27.6 kB in the page | bark on every trunk of the square and both zones | **used** (`tools/arbres/ecorce.py`) |
+| Poly Haven, "Bark Platanus", Dimitrios Savva, published 5 Dec 2024 | plane bark in plates | CC0 1.0 (same page) | about 20 kB in the rue Royale pack | the 86 planes of the street | next (B636) |
+| City of Paris, opendata.paris.fr: `les-arbres` (220,281 trees: species, height, girth), `arbresremarquablesparis`, `plan-de-voirie-mobiliers-urbains-jardinieres-bancs-corbeilles-de-rue`, `plan-de-voirie-mobiliers-urbains-kiosques-toilettes-publiques-panneaux-publicita…`, `plan-de-voirie-trottoirs`, `eclairage-public`, `volumesbatisparis`, `espaces_verts`, `plan-de-voirie-paves-mosaiques-du-plan-de-voirie-de-paris` | positions and attributes | **ODbL** on all nine (field `license` of the catalogue API); ten other sets did not answer (rate limit): not verified; none read was under Licence Ouverte | a few kB of positions | real species and sizes of the Madeleine's trees, real bench and kiosk positions | **not used**: ODbL beyond OpenStreetMap needs the owner's word (B637). Whether the State-owned Tuileries are in `les-arbres`: not verified |
+| threedscans.com | scans of statues (Louvre, the City of Paris sculpture depot: lion, Neptune, Thetis, reclining Pan, sleeping Venus, nymph), STL | **none found** on the home, info or scan pages | 300 to 600 triangles a figure once decimated | garden statues that are no longer three home-made figures | not used until its terms are found in writing (B638) |
+| Smithsonian 3D (Open Access, CC0) | museum scans, Draco glb | CC0 by its programme; searched by 16 words: busts and portraits, no garden figure worth it | same | same | not used |
+| Sketchfab, CC BY scans | statues, bark, stone | per model | same | same | download needs an account token: blocked here |
+| Wikimedia Commons | façade photos | per file, mostly CC BY-SA (not allowed) | | façades less alike (B443) | API refused (429): not searched |
+| ambientCG (CC0), data.gouv.fr, collections.louvre.fr, Paris Musées API | | | | | hosts answer, not searched; api.smk.dk did not answer |
+
+Found on the way: `README.md` and the start screen credit the City of Paris data already in the game (lighting, signals, bollards, crossings) as "Licence Ouverte"; the catalogue gives ODbL for `eclairage-public` and the street-furniture sets read above (B637).
