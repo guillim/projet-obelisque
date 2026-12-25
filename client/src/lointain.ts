@@ -705,7 +705,9 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // colonne et il reste dessiné sous elle : fûts, cella, socle, entablement et toit se tiennent juste en dedans des siens.
   madeleine(V);
   // T191 : sous la chaussée de la zone (0), au-dessus du sol lointain (−0,06) : à + 0,06 elle recouvrait la chaussée de la place de la Madeleine
-  sol(V, -66, 474, 66, 664, ASPHALTE, -0.03); fond(-66, 664, 66, 700, 22);
+  sol(V, -66, 474, 66, 664, ASPHALTE, -0.03);
+  // T383 : l'îlot derrière la place de la Madeleine ferme la rue Tronchet : il part avec les toits que la zone de la rue Royale remplace
+  bloc(royale, r, 0, 682, 132, 36, 0, 22 + (r() - 0.5) * 4, { souches: 2 });
   for (const s of [-1, 1]) {
     fond(s > 0 ? 46 : -122, 204, s > 0 ? 122 : -46, 330, 21, { souches: 4 });           // derrière chaque palais
     fond(s > 0 ? 46 : -122, 340, s > 0 ? 122 : -46, 440, 22); fond(s > 0 ? 76 : -122, 450, s > 0 ? 122 : -76, 540, 22); fond(s > 0 ? 76 : -122, 550, s > 0 ? 122 : -76, 640, 22);

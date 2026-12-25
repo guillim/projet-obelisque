@@ -21,6 +21,7 @@ from commerces import Commerces  # noqa: E402  (tools/lieux/commun)
 from facades import RENVOI, Facades, haut_maison, maisons_tirees  # noqa: E402  (tools/lieux/commun)
 from sol_rue import DALLE, ENROBE, ENROBE_Z, PARVIS, PAVE  # noqa: E402
 from mobilier_rue import deux_roues, poseur, rue  # noqa: E402  (tools/lieux/commun)
+import raccord as RA  # noqa: E402  (tools/lieux/commun)
 
 RUE, Y_BORD, Y_BLOC = 11.4, 172.0, 194.84        # demi-largeur entre les palais, bord de la place, fin des palais (palais.ts)
 H_PAL = 24.0                                      # hauteur des palais
@@ -32,7 +33,11 @@ REC_N, COMBLE_N = 2.0, 3.3                        # immeubles du nord et de la p
 ETAGES_NORD = {2: [(365, 397, 6), (397, 415, 7), (415, 427, 6), (427, 433, 6), (433, 443, 6), (443, 457, 4)],
                3: [(365, 384, 5), (384, 398, 6), (398, 411, 7), (411, 425, 6), (425, 439, 5), (439, 457, 7)]}
 BORD_S, BORD_N = (8.7, 9.3), (13.4, 14.4)         # bordures de la chaussée (|x| ouest, x est) avant et après la rue Saint-Honoré
-PLACE_X, PY = (64.8, 64.5), 663.0                 # fronts bâtis de la place de la Madeleine, façade qui la ferme au nord
+PLACE_X, PY = (64.8, 64.5), 662.0                 # fronts bâtis de la place de la Madeleine, façade qui la ferme au nord (T383 : au bord même de l'aire)
+# T383 : la rue Tronchet s'ouvre dans cette façade, d'un front à l'autre (|x| ouest, est) ; demi-chaussée, pan coupé des trottoirs.
+# Les deux immeubles qui la bordent ont la hauteur de ceux de la rue : (début, fin, hauteur, dessin) le long de chaque morceau
+FRONT_N, BOUCHE, PAN = (14.3, 14.2), 7.0, 2.2
+MAISONS_NORD = {6: [(0.0, 18.4, 16.8, 0), (18.4, 32.2, 16.8, 1), (32.2, 50.5, 23.0, 2)], 7: [(0.0, 13.0, 23.0, 1), (13.0, 24.5, 23.0, 2), (24.5, 50.3, 19.9, 0)]}
 ROUTE_X, SUD_Y, NORD_Y = (59.3, 59.0), 465.0, 658.0   # bordure des trottoirs des fronts, du sud et du nord de la place
 ESP_X, ESP_Y0, ESP_Y1, PARVIS_X, PARVIS_Y = 50.0, 506.0, 648.0, 27.5, 490.0   # esplanade piétonne autour de l'église, son avancée
 REBOND = 0.4                                      # part de soleil renvoyée au sol à l'ombre (`ROYALE_REBOND`, client/src/lointain.ts)
@@ -58,10 +63,31 @@ RAMPE = (-45.4, -42.0, 617.0, 634.0, 624.0)
 def maisons(y0, L, genre, graine):
     """Immeubles d'une façade du nord ou de la place, du relevé où il les donne (`ETAGES_NORD`), sinon tirés (commun/facades.py)."""
     if genre == 'P': return [(0.0, L, H_PAL, 0)]
+    if graine in MAISONS_NORD: return MAISONS_NORD[graine]
     if graine in ETAGES_NORD:
         r = [(max(0.0, ya - y0), min(L, yb - y0), e) for ya, yb, e in ETAGES_NORD[graine]]; r[-1] = (r[-1][0], L, r[-1][2])
         return [(a, b, haut_maison(e), (i + graine) % 3) for i, (a, b, e) in enumerate(r)]
     return maisons_tirees(L, graine)
+
+
+def arbres_place():
+    """Platanes des doubles rangs de part et d'autre de l'église, dans l'ordre où leurs houppiers sont tirés (T383 : la rue Tronchet
+    les redessine de loin, `raccord.madeleine`)."""
+    return [(x, float(y)) for x in (-47.5, -38.0) for y in np.arange(510.0, 631.0, 9.5)] + [(x, float(y)) for x in (37.8, 46.7) for y in np.arange(506.0, 631.0, 9.5)]
+
+
+def port(x, y):
+    """Rotation et échelle d'un platane, d'après sa place."""
+    h = (int(x * 7.3) * 31 + int(y * 5.1) * 17) % 100 / 100; return round(h * 6.283, 3), round(0.92 + 0.34 * ((h * 7.3) % 1), 3)
+
+
+def mobilier_nord(MR):
+    """Candélabres, feux et potelets du nord de l'église, vus de la rue Tronchet (T302, T383)."""
+    MR.reverbere(-25.4, ESP_Y1 - 0.9, False); MR.reverbere(34.4, ESP_Y1 - 0.9, False)
+    for x in (-0.2, 48.7): MR.feu(x - 2.5, ESP_Y1 - 0.5, 1)
+    MR.feu(51.2, NORD_Y + 0.5, -1); MR.feu(BOUCHE + 1.0, NORD_Y + PAN + 0.6, -1)
+    for x in (-4.4, -3.4, 3.0, 6.0, 7.0, 44.9, 45.9, 51.5): MR.potelet(x, ESP_Y1 - 0.45)
+    for x in (44.9, 45.9, 51.5): MR.potelet(x, NORD_Y + 0.45)
 
 
 def construire(S):
@@ -80,7 +106,7 @@ def construire(S):
                     (s * xn, T1, s * (xs + FOND), T1, 0, -1, 'N', 1, 0, (1, 0)), (s * (xs + FOND), T0 - 5, s * (xs + FOND), T1 + 5, -s, 0, 'N', 0, 0, (0, 0)),
                     (s * xn, T1, s * xn, FIN, -s, 0, 'N', 2, 2 + g, (1, 1)), (s * xn, FIN, s * px, FIN, 0, 1, 'N', 1, 0, (1, 0)),
                     (s * px, FIN, s * px, PY, -s, 0, 'N', 2, 4 + g, (0, 0))]
-    FACADES += [(-PLACE_X[0], PY, PLACE_X[1], PY, 0, -1, 'N', 2, 6, (0, 0))]
+    FACADES += [(-PLACE_X[0], PY, -FRONT_N[0], PY, 0, -1, 'N', 2, 6, (0, 0)), (FRONT_N[1], PY, PLACE_X[1], PY, 0, -1, 'N', 2, 7, (0, 0))]
     for x0, y0, x1, y1, nx, ny, genre, _, graine, _ in FACADES:
         L = math.hypot(x1 - x0, y1 - y0); tx, ty = (x1 - x0) / L, (y1 - y0) / L
         if genre == 'S': FA.occulter(x0, y0, x1, y1, nx, ny, H_S, F_S, REC_S)
@@ -114,7 +140,9 @@ def construire(S):
                    (s * PLI_X, NORD_Y, s * rt, NORD_Y, 0, -1), (s * PARVIS_X, PARVIS_Y, s * PARVIS_X, ESP_Y0, s, 0), (s * PARVIS_X, ESP_Y0, s * ESP_X, ESP_Y0, 0, -1),
                    (s * ESP_X, ESP_Y0, s * ESP_X, ESP_Y1, s, 0), (s * PLI_X, ESP_Y1, s * ESP_X, ESP_Y1, 0, 1),
                    *SR.rives(refuge(s))]
-    DAL += [(rect(-PLACE_X[0], NORD_Y, PLACE_X[1], PY), 'g'), (rect(-PARVIS_X, PARVIS_Y, PARVIS_X, ESP_Y0), 'p'), (rect(-ESP_X, ESP_Y0, ESP_X, ESP_Y1), 'p')]
+    # T383 : trottoir du nord, coupé par la chaussée de la rue Tronchet ; ses deux coins sont posés à part (`bouche`)
+    for s in (-1, 1): DAL += [(rect(s * PLI_X, NORD_Y, s * COTES[s]['px'], PY), 'g'), ([(s * BOUCHE, PY), (s * BOUCHE, NORD_Y + PAN), (s * (BOUCHE + PAN), NORD_Y), (s * PLI_X, NORD_Y), (s * PLI_X, PY)][::s], 'c')]
+    DAL += [(rect(-PARVIS_X, PARVIS_Y, PARVIS_X, ESP_Y0), 'p'), (rect(-ESP_X, ESP_Y0, ESP_X, ESP_Y1), 'p')]
     ARETES += [(-PARVIS_X, PARVIS_Y, PARVIS_X, PARVIS_Y, 0, -1)]
     Fe = Feuille(lambda x, yb: (yb <= PY + 2) & (np.abs(x) > PLI_X - 0.5), PAVE)
     Fe.masque[:] = (255, 0, 0, 0)                                                # pavés en éventail de la place (canal rouge), sans poli
@@ -126,6 +154,7 @@ def construire(S):
     for y0, y1, voies in ((Y_BORD - 2, T0, (-6.4, -2.4, 3.0, 7.0)), (T1, SUD_Y + 6, (-10.6, -6.6, -2.6, 3.0, 7.0, 11.0))):
         SR.roues(Fe, (Fe.y >= y0) & (Fe.y < y1) & route, Fe.x, voies)
     for poly, g in DAL:
+        if g == 'c': continue
         m = dans(poly); Fe.rgb[m] = PARVIS if g == 'p' else DALLE; Fe.masque[m] = (0, 255, 0, 0)
     for s in (-1, 1):
         m = dans(rect(s * ALLEE_X[0], ESP_Y0 + 2, s * ALLEE_X[2], ESP_Y1 - 2)); Fe.rgb[m] = ENROBE; Fe.masque[m] = (0, 0, 255, 0)
@@ -159,13 +188,25 @@ def construire(S):
         if ya < y1:
             if x0 < 0: nappe(rect(max(x0, -PLI_X), ya, min(x1, 0.0), y1), z, -PLI_X)
             if x1 > 0: nappe(rect(max(x0, 0.0), ya, min(x1, PLI_X), y1), z, PLI_X)
+    def lue(m, poly, z, ou):
+        """Morceau de sol qui lit la feuille en `ou(x, y)` (T383)."""
+        m.face([(x, y, z) for x, y in poly], (0, 0, 1), uv=[Fe.uv(*ou(x, y)) for x, y in poly])
     for poly, g in DAL:                                                          # dessus d'abord (le plan caché derrière est rejeté par le test de profondeur)
-        if len(poly) == 4: dalle(poly[0][0], poly[0][1], poly[2][0], poly[2][1], SLAB_H)
+        if g == 'c': lue(sol, poly, SLAB_H, lambda x, y: (x + math.copysign(PLI_X, x), NORD_Y + 0.6 + (y - NORD_Y) * 0.35))
+        elif len(poly) == 4: dalle(poly[0][0], poly[0][1], poly[2][0], poly[2][1], SLAB_H)
         else: nappe(poly, SLAB_H)
     xsw, xse = SW + FOND, SE + FOND
-    dalle(-RUE, Y_BORD, RUE, Y1, 0); dalle(-SW, Y1, SE, T0, 0); dalle(-xsw, T0, xse, T1, 0); dalle(-NW, T1, NE, FIN, 0); dalle(-PLACE_X[0], FIN, PLACE_X[1], PY, 0)
+    dalle(-RUE, Y_BORD, RUE, Y1, 0); dalle(-SW, Y1, SE, T0, 0); dalle(-xsw, T0, xse, T1, 0); dalle(-NW, T1, NE, FIN, 0); dalle(-PLACE_X[0], FIN, PLACE_X[1], NORD_Y - 4.0, 0)
+    xb = BOUCHE + PAN
+    for s in (-1, 1):
+        dalle(*sorted((s * xb, s * COTES[s]['px']))[:1], NORD_Y - 4.0, max(s * xb, s * COTES[s]['px']), NORD_Y, 0)
+        # la feuille n'a ici ni la rue ni ses bords (caniveau, pied de façade) : la chaussée de la place, étirée, passe la porte d'un trait
+        lue(sol, rect(0.0, NORD_Y - 4.0, s * xb, PY), 0.0, lambda x, y, s=s: (x + s * PLI_X, NORD_Y - 7.0 + (y - NORD_Y + 4.0) * 0.4))
     bord = Bordures()
     for q in ARETES: bord.bord(*q)
+    for s in (-1, 1):                                                            # T383 : bordures du nord de la place, jusque dans la rue Tronchet
+        a, b, c, d = (s * PLI_X, NORD_Y), (s * (BOUCHE + PAN), NORD_Y), (s * BOUCHE, NORD_Y + PAN), (s * BOUCHE, PY); r2 = math.sqrt(0.5)
+        bord.bord(*a, *b, 0, -1); bord.bord(*b, *c, -s * r2, -r2); bord.bord(*c, *d, -s, 0)
     for x, y in ((-2.9, 232), (3.1, 262), (-5.2, 301), (2.2, 331), (0.5, 357), (-4, 392), (6, 428), (0, 469), (-54.5, 520), (54.5, 548)): bord.plaque(x, y, 0.4)
     # peinture : passages piétons du relevé (y 346, 374,5, 454 ; branches de la rue Saint-Honoré à x −16 et 21,5), axe en tirets,
     # tirets à 3 m des bordures
@@ -190,8 +231,8 @@ def construire(S):
         for t0, t1 in zip(ts, ts[1:]):
             p, q = [(a[0] + d * t, a[1] + (b[1] - a[1]) * t) for t in (t0, t1)]; xm = (p[0] + q[0]) / 2
             peint.ruban(p, q, demi, raye, pli=0.0 if abs(xm) >= PLI_X else PLI_X if xm > 0 else -PLI_X)
-    for x in (-0.2, 48.7): trait((x, ESP_Y1 + 0.3), (x, NORD_Y - 0.3), 2.0, True)
-    for x in (3.4, 4.9): trait((x, ESP_Y1 + 0.3), (x, NORD_Y - 0.3), 0.06)
+    for x, yn in ((-0.2, PY), (48.7, NORD_Y)): trait((x, ESP_Y1 + 1.0), (x, yn), 2.0, True)        # T383 : la première va jusqu'au refuge de la rue Tronchet
+    for x in (3.4, 4.9): trait((x, ESP_Y1 + 0.3), (x, PY), 0.06)
     # piste cyclable de la dalle : deux rives continues, axe en tirets ; voie de service : ses deux rives jusqu'à la bouche
     def piste(k0):
         (ax, ay), (bx, by) = PISTE; lg = math.hypot(bx - ax, by - ay); tx, ty = (bx - ax) / lg, (by - ay) / lg
@@ -235,17 +276,14 @@ def construire(S):
     kiosque(-44.0, 512.0); kiosque(44.0, 630.0); colonne(-30.0, 460.0); colonne(36.0, 460.0); colonne(-39.6, 641.5)
     # T302 : le nord de l'église, d'après OpenStreetMap (relevé du 25 déc., repère du jeu) : deux candélabres au bord de la dalle
     # (-25,4 et 34,4 ; 651,7), la traversée piétonne de l'axe (-0,2 ; 652,6 à 659,3) et celle du nord-est (48,7 ; 654,8) avec leurs
-    # feux, la traversée cyclable (4,1), deux groupes de six arceaux à vélos (-40,4 ; 629,3 et -2,9 ; 661,8), la bouche de métro
+    # feux, la traversée cyclable (4,1), six arceaux à vélos (-40,4 ; 629,3 ; T383 : l'autre groupe barrait la rue Tronchet), la bouche de métro
     # (60,8 ; 622,7) et son ascenseur (60,2 ; 630,4) sur le trottoir est. Le relevé n'y donne ni arbre, ni banc, ni kiosque.
-    reverbere(-25.4, ESP_Y1 - 0.9, False); reverbere(34.4, ESP_Y1 - 0.9, False)
-    for x in (-0.2, 48.7): feu(x - 2.5, ESP_Y1 - 0.5, 1); feu(x + 2.5, NORD_Y + 0.5, -1)
-    for x in (-4.4, -3.4, 3.0, 6.0, 7.0, 44.9, 45.9, 51.5): potelet(x, ESP_Y1 - 0.45); potelet(x, NORD_Y + 0.45)
+    mobilier_nord(MR)
     D2 = deux_roues(F); arceau, velo, scooter = D2.arceau, D2.velo, D2.scooter
-    for k in range(6): arceau(-40.4, 626.8 + k, False); arceau(-5.4 + k, 660.6, True)
+    for k in range(6): arceau(-40.4, 626.8 + k, False)
     velo(-40.3, 626.92, False, (176, 48, 44)); velo(-40.5, 628.7, False, (60, 84, 120)); velo(-40.35, 630.92, False, (206, 200, 188))
-    velo(-3.28, 660.5, True, (40, 96, 78)); velo(-1.52, 660.7, True, (190, 150, 60))
     for k, c in enumerate(((54, 58, 64), (150, 40, 40), (212, 208, 198))): scooter(-40.6, 633.4 + 0.85 * k, False, c)
-    solide(-40.4, 629.3, 1.0, 3.0, 'zone-borne', 1.0); solide(-40.6, 634.25, 0.9, 1.3, 'zone-borne', 1.0); solide(-2.9, 660.6, 3.0, 1.0, 'zone-borne', 1.0)
+    solide(-40.4, 629.3, 1.0, 3.0, 'zone-borne', 1.0); solide(-40.6, 634.25, 0.9, 1.3, 'zone-borne', 1.0)
     # bouche de métro et son ascenseur ; voie de service du parc souterrain (T302, B651)
     V.bouche_metro(F, solide, 61.3, 622.7); V.edicule(F, solide, 60.3, 630.4)
     V.rampe(F, solide, *RAMPE)
@@ -256,11 +294,11 @@ def construire(S):
     # cartes découpées cuits en trois blocs (rue, place côté ouest, côté est), voir zones_royale_platanes.py. Deux rangs le long de la
     # rue au nord du carrefour, doubles rangs de part et d'autre de l'église, un rang au sud de la place.
     arbres = [(s * x, float(y)) for s, x in ((-1, 15.0), (1, 15.8)) for y in np.arange(373.0, FIN - 4, 6.5)]
-    arbres += [(x, float(y)) for x in (-47.5, -38.0) for y in np.arange(510.0, 631.0, 9.5)] + [(x, float(y)) for x in (37.8, 46.7) for y in np.arange(506.0, 631.0, 9.5)]
+    arbres += arbres_place()
     arbres += [(s * float(x), 461.0) for s in (-1, 1) for x in np.arange(27.0, 60.0, 8.5)]
     poses, HOUP = [], {k: PL.Houppiers(O) for k in ('', '-no', '-ne')}
     for x, y in arbres:
-        h = (int(x * 7.3) * 31 + int(y * 5.1) * 17) % 100 / 100; rot, ech = round(h * 6.283, 3), round(0.92 + 0.34 * ((h * 7.3) % 1), 3)
+        rot, ech = port(x, y)
         poses += [round(x, 2), 0.0, round(-y, 2), rot, ech]; solide(x, y, 0.3, 0.3, 'zone-arbre', 3.0)
         HOUP['' if y < PLATANES_Y else '-no' if x < 0 else '-ne'].arbre(round(x, 2), round(y, 2), rot, ech)
     for x, y, z, k, g in PARTERRES:                                              # parterres du palier de l'église : vus des deux côtés
@@ -268,6 +306,13 @@ def construire(S):
     for q in BOUQ: HOUP['-no' if q[0] < 0 else '-ne'].fleur(*q)
     BOIS = PL.bois()
     inst = [dict(nom='platanes', modele='platane', mat='z-platane', niveaux=PL.NIVEAUX, poses=poses)]
+
+    # T383 : la rue Tronchet vue de loin, tant que son paquet n'est pas dessiné, et la barrière de sa porte. Son sol relit la rue Royale au
+    # nord du carrefour, où l'ombre des façades entre de même, en biais : chaussée sur chaussée, trottoir sur trottoir
+    def sol_tronchet(m, x0, y0, x1, y1, z):
+        u = {(-7, 7): (-7.0, 7.0), (-14, -7): (-20.9, -13.9), (7, 14): (14.9, 20.9)}[(int(x0), int(x1))]; v0 = T1 + 3.0
+        lue(m, rect(x0, y0, x1, y1), z, lambda x, y: (u[0] if x == x0 else u[1], v0 + (y - y0)))
+    LOIN = RA.rue_loin('tronchet', O, sol_tronchet, REBOND, 712.0, (-28.0, 28.0, 975.0))
 
     trottoirs = [[[round(x, 2), round(y, 2)] for x, y in poly] for poly, _ in DAL]
     # T282 (B580) : mobilier et église en blocs taillés au plan y = COUPE_Y (et x = 0 au nord) : dos à la place de la Madeleine, ce
@@ -277,7 +322,7 @@ def construire(S):
     ES, EN = trancher(E.soleil, 'y', COUPE_Y); DS, DN = trancher(E.dos, 'y', COUPE_Y)
     mailles = [dict(nom='royale-sol', mat='z-sol', m=sol, ombre=1), dict(nom='royale-bordures', mat='z-bordure', m=bord, ombre=1),
                dict(nom='royale-peinture', mat='z-peinture', m=peint, ombre=1, ordre=-5),
-               *FA.mailles('royale'),
+               *FA.mailles('royale'), *LOIN,
                dict(nom='royale-eglise', mat='z-eglise', m=ES), dict(nom='royale-eglise-dos', mat='z-eglise-dos', m=DS),
                dict(nom='royale-eglise-nord', mat='z-eglise', m=EN), dict(nom='royale-eglise-dos-nord', mat='z-eglise-dos', m=DN),
                dict(nom='royale-mobilier', mat='vcFlat', m=FS), dict(nom='royale-mobilier-no', mat='vcFlat', m=FNO), dict(nom='royale-mobilier-ne', mat='vcFlat', m=FNE),
