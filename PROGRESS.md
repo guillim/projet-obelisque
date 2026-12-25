@@ -6107,3 +6107,13 @@ Détail, mesures et limites : `docs/lieux/tronchet.md` (T383), `docs/lieux/royal
 - `t383-raccord.test.mjs`, 7 essais : joint du sol, traversée, mêmes faîtes, même église, angles bâtis, serveur d'avant, lignée. Celui des angles échouait sur les paquets d'avant la correction.
 - Sonde : hors `#test` (qui ne charge jamais les zones), `/?zones=1#boucle`.
 - Tronchet v1 ne se rebâtissait pas à l'octet près (786 356 → 820 048) : cause non cherchée.
+
+## T392 — Des arbres qui ne se ressemblent pas (25 Dec)
+
+Décision, coût, limites : `docs/domaines/decor.md` (T392). Ici, ce qui a été essayé.
+
+- Essais, même caméra : A, hauteurs et tons par arbre sur l'ancien atlas (gain faible : les quatre images avaient le même contour rond) ; B, quatre images neuves, tons forts (gain net, mais des arbres roux d'automne et des platanes citron) ; C, retenu : hauteurs par groupes de 19 m, tons calmés, roussis ramenés à 3,5 %.
+- Surface tramée : la première version des images coûtait plus sur les quatorze vues (0,094 → 0,116 à l'ouest, 0,170 → 0,225 sur la chaussée ouest). Ramenée par la coque à 16 sommets rognée de 0,12 m (bord 90 → 77 m² pour quatre arbres, 79 avant T392), des houppiers un peu plus bas en moyenne, le cadre des massifs pris sur la découpe (`CADRES`, 342 → 308 m²) et leur largeur × 0,82. Essayé sans effet : décaler les angles de l'enveloppe, seuil d'alpha plus haut.
+- Retouches vues dans le jeu : miettes de feuilles sur le ciel et trous clairs dans les couronnes proches supprimés dans `cartes.py` ; relief réduit à 40 % près du joueur (le jardin s'assombrissait) ; largeur bornée à 1,18 × la hauteur (feuilles étirées).
+- Essais modifiés : `arbres-loin.test.ts` (16 triangles par coque ; la borne de 58 m² par enveloppe, propre aux arbres ronds, remplacée par le bord payé par l'alpha, sous les 78,7 m² de T141) ; `t210.test.ts` (le carré d'un massif contient la coque et non plus l'éventail, puisqu'il est pris sur la découpe).
+- Mesures : rendu logiciel, 667 × 297, rapport 2, paquet photo, sans le paquet de personnages. Temps d'image, `regression`, `demarrage`, `multi` : non lancés.
