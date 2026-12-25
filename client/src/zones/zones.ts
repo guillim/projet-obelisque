@@ -135,6 +135,7 @@ function* chantier(a: Active): Generator<void, void, void> {
   a.assis = asseoir(p.sim, p.vie, p.inst);
   a.garees = garer(p.sim, p.vie, a.cat); yield;
   a.peuple = yield* peuplerPas(p.sim, p.vie, a.cat);
+  a.peuple.assis = a.assis;
   let lies = false; const groupe = new THREE.Group(); for (const o of a.mailles) groupe.add(o);
   // les programmes sont demandés sans rien dessiner (ceux de la place servent déjà : rien à lier pour le pilote) ; borne de 3 s
   // T263 : le décor de la zone suit la règle du décor tramé ; ses jumeaux sont demandés image après image (decor/devant.ts)
@@ -239,13 +240,6 @@ export function vieOuverte(): Peuple | null {
     if (!vivante || (loinDe(vivante) > VUE_M && loinDe(a) < loinDe(vivante) - 3)) vivante = a;
   }
   return vivante ? vivante.peuple : null;
-}
-/** T280 : les gens assis des zones montrées (ils paraissent avec leur siège, en même temps que la zone). */
-let tousAssis: Assis[] = [], cles = -1;
-export function assisOuverts(): readonly Assis[] {
-  let cle = 0; for (let k = 0; k < zones.length; k++) if (montree(zones[k])) cle = cle * 64 + 1 + k + 8 * (zones[k].essai % 7);
-  if (cle !== cles) { cles = cle; tousAssis = zones.filter(montree).flatMap(a => a.assis); }
-  return tousAssis;
 }
 /** Les voitures garées des zones montrées (seule une rue en porte) : elles restent dessinées tant que leurs solides sont là. */
 export function gareesOuvertes(): Garee[] | undefined {

@@ -5304,3 +5304,8 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 - **Jardin** : `vie-zones.test.ts` (aire, solides, grille ; les pelouses sont dans `tuileries.test.mjs`).
 - Vu au rendu logiciel : le portail ouvert avec ses bornes. Deux zones ouvertes à la fois, pas vu dans le navigateur. Temps d'image non mesuré.
 - **Gens assis (B577).** 28 au jardin, 8 sur les bancs de la Madeleine : pose cuite dans la texture des os de la foule (12 lignes par modèle), aucun programme ni maillage de plus. Vu au rendu logiciel sur une chaise (assise sur le siège, pieds au sol) ; les bancs de la Madeleine non regardés ; temps d'image non mesuré. Décor : ni visés ni poussés, écart à « mêmes règles pour tous » laissé au propriétaire.
+
+### T280 (suite, B577) : les gens assis suivent les règles de tout le monde
+- Ils sont des places de la foule, après les passants : visés par les quatre gestes, renversés par ma voiture ; pas poussés tant qu'assis ; un geste ou un contact les lève (`comportements/assis.ts`). Debout aussitôt dans la simulation, à l'image en 0,45 s, puis au pas jusqu'à 1,1 à 1,5 m du siège (à côté du siège, aucune prise au sol ne tient). De près, personnes détaillées (couche `personnages/assis.ts`).
+- Corrigé au passage : une place de réserve debout revenait au cap 0 et à la boucle de marche (`noterRepos`).
+- Vu au rendu logiciel, chaise du jardin et banc de la Madeleine : assis, lever, et en jeu coup de poing, coup de pied, câlin (chacun reçu) puis plaquage. Non vérifié : image par image à 120 Hz, temps d'image, iPhone.
