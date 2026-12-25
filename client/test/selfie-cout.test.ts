@@ -48,7 +48,7 @@ describe('T201 : ce que coûte le départ du selfie', () => {
   for (const [nom, x, y, q] of cas) it(`${nom} : même vue que la règle sans relevé, un seul parcours de tout ce qui est solide`, () => {
     const r = joue(x, y, q);
     expect(r.jeu).toEqual(r.attendu);
-    const tout = STATICS.length + M.world.props.length + 3 * M.allCarStates.length + M.crowd.n;
+    const tout = STATICS.length + M.world.props.length + 3 * M.allCarStates.length + M.crowd.amb.fin;
     if ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.T201_MESURE) console.log(nom, 'début', r.debut, 'sans relevé', r.debutSans, 'ensuite', r.tenue, 'tout', tout);
     // un parcours par image, plus les voisins (12 818 distances au pire le 24 déc.) ; sans relevé, de 87 000 à 3 750 000
     expect(r.tenue).toBeLessThan(2 * tout);

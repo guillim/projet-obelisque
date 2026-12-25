@@ -2,7 +2,7 @@
 // paraître sans apparition à la vue, et dessine les voitures garées sur les places de réserve de la flotte.
 import * as THREE from 'three';
 import * as det from '@shared/maths';
-import { haltes, installer, retirer, ZGAREES_PAR, ZGENS_N, type Peuple } from '@shared/comportements/vie-zones';
+import { haltes, installer, retirer, ZGAREES_PAR, ZGENS_N, type Garee, type Peuple } from '@shared/comportements/vie-zones';
 import { gareesOuvertes, vieOuverte } from '../zones/zones';
 import { AI_N, cars, concertView, crowd, DT, fleet, fleetColors, parked } from './monde';
 import { rendrePassants } from './foule';
@@ -30,24 +30,51 @@ export function pasVieZone(): void {
   if (peuple) haltes(crowd, DT);
 }
 const cadre = new THREE.Frustum(), PV = new THREE.Matrix4(), corps = new THREE.Sphere(new THREE.Vector3(), 1.2);
+/** T281 : une zone a plus de passants et de voitures garées qu'on n'en montre. Sont animés et dessinés les ACTIFS passants les plus
+ *  proches de la caméra, et jamais au-delà de DORT_M (la portée où une personne ne se lit plus, zones/recul.ts) ; les autres sont absents
+ *  (`out` : ni marche ni dessin). MARGE_M d'hystérésis, et ils s'enfoncent ou sortent du sol en MONTEE s. */
+export const ACTIFS = 75, DORT_M = 165, MARGE_M = 8;
+/** Une voiture garée se dissout sur les FONDU_M derniers mètres de la portée : AUTO_M, ou moins quand les places d'un modèle sont prises. */
+export const AUTO_M = 190, FONDU_M = 20;
+const loin = new Float64Array(ZGENS_N), tri = new Float64Array(ZGENS_N);
 /** Une image, avant la foule et la flotte : qui paraît, et les voitures garées. */
 export function imageVieZone(camera: THREE.Camera, dt: number): void {
-  const n0 = cars.length + AI_N + parked.length, l = gareesOuvertes();
-  // les places d'un modèle : les ZGAREES_PAR premières pour le SUV, les suivantes pour la citadine ; vides : hors du monde, jamais dessinées
-  let a = 0, b = ZGAREES_PAR;
-  if (l) for (let q = 0; q < l.length; q++) { const g = l[q], k = n0 + (g.model ? b++ : a++); fleetColors[k] = g.color; fleet.set(k, g.x, g.y, g.h, 0); }
-  for (; a < ZGAREES_PAR; a++) fleet.set(n0 + a, 4000, 4000, 0, 0);
-  for (; b < 2 * ZGAREES_PAR; b++) fleet.set(n0 + b, 4000, 4000, 0, 0);
+  dessinerGarees(camera.position.x, -camera.position.z);
   const m = crowd.monte; if (!peuple || !m) return;
   camera.updateMatrixWorld(); cadre.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-  const fin = crowd.amb.fin;
-  for (let k = 0; k < peuple.liste.length; k++) {
+  const fin = crowd.amb.fin, n = peuple.liste.length;
+  for (let k = 0; k < n; k++) loin[k] = det.hypot(crowd.hx[fin + k] - camera.position.x, crowd.hy[fin + k] + camera.position.z);
+  tri.set(loin); const t = tri.subarray(0, n).sort();
+  const portee = Math.min(DORT_M, n > ACTIFS ? t[ACTIFS] : DORT_M);
+  for (let k = 0; k < n; k++) {
     const i = fin + k;
     if (attente[k]) {
-      const x = crowd.hx[i], y = crowd.hy[i]; corps.center.set(x, 0.9, -y);
+      if (loin[k] >= portee) continue;
+      corps.center.set(crowd.hx[i], 0.9, -crowd.hy[i]);
       const vu = cadre.intersectsSphere(corps);
-      if (vu && det.hypot(x - camera.position.x, y + camera.position.z) < APPARAIT_D) continue;
+      if (vu && loin[k] < APPARAIT_D) continue;
       attente[k] = 0; crowd.out[i] = 0; m[i] = vu ? 0 : 1;
+    } else if (crowd.out[i]) continue;   // sorti de la foule le temps d'un geste
+    else if (loin[k] > portee + MARGE_M) {
+      m[i] = Math.max(0, m[i] - dt / MONTEE);
+      if (m[i] <= 0) { attente[k] = 1; crowd.out[i] = 1; }
     } else if (m[i] < 1) m[i] = Math.min(1, m[i] + dt / MONTEE);
+  }
+}
+/** Voiture dessinée par chaque place de réserve (les ZGAREES_PAR premières : SUV, les suivantes : citadine), ou rien. */
+const places: (Garee | null)[] = new Array(2 * ZGAREES_PAR).fill(null);
+function dessinerGarees(cx: number, cy: number): void {
+  const n0 = cars.length + AI_N + parked.length, l = gareesOuvertes();
+  for (let model = 0; model < 2; model++) {
+    const d = new Map<Garee, number>();
+    for (const g of l ?? []) if ((g.model ? 1 : 0) === model) d.set(g, det.hypot(g.x - cx, g.y - cy));
+    const t = [...d.values()].sort((a, b) => a - b), portee = Math.min(AUTO_M, t[ZGAREES_PAR] ?? AUTO_M), k0 = model * ZGAREES_PAR;
+    for (let q = k0; q < k0 + ZGAREES_PAR; q++) { const g = places[q]; if (g && !((d.get(g) ?? Infinity) < portee)) places[q] = null; }
+    for (const [g, x] of d) if (x < portee && !places.includes(g)) { const q = places.indexOf(null, k0); if (q >= 0 && q < k0 + ZGAREES_PAR) places[q] = g; }
+    for (let q = k0; q < k0 + ZGAREES_PAR; q++) {
+      const g = places[q], k = n0 + q;
+      if (!g) { fleet.set(k, 4000, 4000, 0, 0); fleet.fond(k, 0); continue; }   // vide : hors du monde, jamais dessinée
+      fleetColors[k] = g.color; fleet.set(k, g.x, g.y, g.h, 0); fleet.fond(k, Math.min(1, (portee - d.get(g)!) / FONDU_M));
+    }
   }
 }
