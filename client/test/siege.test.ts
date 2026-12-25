@@ -1,7 +1,7 @@
 // S'asseoir et monter sur les bancs (T301, shared/siege.ts) : places tirées des paquets, approche, relever, dossier infranchissable.
 import { describe, expect, it } from 'vitest';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
-import { asseoirSur, ASSISE_Z, FY_ASSIS, makeSit, pasSit, placesDe, reculAssis, S_ASSIS, S_RIEN, S_VERS, siegeDe, siegePris, siegesDe, voieLibre, type Assise, type Ordre, type Siege } from '@shared/siege';
+import { asseoirSur, ASSISE_Z, FY_ASSIS, makeSit, pasSit, placesDe, poidsAssis, reculAssis, S_ASSIS, S_RIEN, S_VERS, siegeDe, siegePris, siegesDe, voieLibre, type Assise, type Ordre, type Siege } from '@shared/siege';
 import { libreAuSol, makeGrimpe, stepEscalade, stepPied, type Entour, type Pied } from '@shared/escalade';
 import { makeBody, type Ped } from '@shared/peds';
 import { staggerPed } from '@shared/punch';
@@ -71,6 +71,11 @@ function jouer(p: Ped, a: ReturnType<typeof makeSit>, stick: () => [number, numb
 const libre = (s: Siege[]) => s.find(q => voieLibre(q, ...front(q, 2.5)) && libreAuSol(...front(q, 2.5), vide))!;
 
 describe('s’asseoir', () => {
+  it('les jambes ne passent jamais dans le siège : debout on reste devant, on recule en pliant', () => {
+    // bassin à 0,75 m devant le siège debout ; assis, les tibias 0,42 m devant le bassin ; bord du siège à 0,3 m au plus
+    for (let u = 0; u <= 1.0001; u += 0.01) expect(0.75 * (1 - reculAssis(u)) + 0.42 * poidsAssis(u), `u=${u}`).toBeGreaterThanOrEqual(0.4);
+    expect(reculAssis(1)).toBe(1); expect(poidsAssis(1)).toBe(1);
+  });
   it.each(['tuileries', 'royale'] as const)('%s : on marche devant le siège, on se tourne, on s’assoit ; le stick fait se lever', async nom => {
     await dans(nom, s => {
       const q = libre(s), [x, y] = front(q, 2.2), p = makeBody(makeWalker(x + 0.4, y + 0.3, q.h + Math.PI)), a = makeSit();

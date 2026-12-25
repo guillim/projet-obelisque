@@ -150,6 +150,7 @@ export function pasSit(a: Sit, w: WalkerState, stick: number, gene: boolean, dt:
 }
 
 const lisse = (u: number) => { const k = u < 0 ? 0 : u > 1 ? 1 : u; return k * k * (3 - 2 * k); };
-/** Part du recul vers le siège et poids de la pose assise pour une part assise u : on recule d'un pas, puis on plie. */
-export const reculAssis = (u: number) => lisse(u / 0.65);
-export const poidsAssis = (u: number) => lisse((u - 0.3) / 0.7);
+/** Poids de la pose assise, et part du recul vers le siège, pour une part assise u. Le recul n'avance jamais sur la flexion : debout,
+ *  on ne s'approche qu'à 0,42 m du bassin assis, pour que les jambes ne passent jamais dans le siège. */
+export const poidsAssis = (u: number) => lisse((u - 0.2) / 0.65);
+export const reculAssis = (u: number) => Math.min(lisse(u / 0.9), 0.45 + 0.55 * poidsAssis(u));
