@@ -1,7 +1,7 @@
 // T84 : des façades qui ont de la profondeur. Page ouverte en fichier (#test, sans paquet), 667 × 297 à dpr 2.
 // Contrôles (chacun échoue sur la page d'avant T84 : --page=<ancienne page>) :
 //  1. palais nord vu de face à hauteur de loggia : le haut des fûts est à l'ombre de l'entablement (il garde la part de lumière de
-//     l'ombre d'un mur, plus froide que le fût au soleil) ; le mur du fond est à l'ombre, gris froid et non brun ; ses vitres ne
+//     l'ombre d'un mur, relevée par la place au soleil, T322) ; le mur du fond est à l'ombre, calcaire chaud (T322) ; ses vitres ne
 //     sont pas un aplat bleu ciel mais restent plus bleues que leur mur ;
 //  2. galerie derrière les arcades : une porte sombre au fond, au niveau lointain (peinte) comme au niveau proche (en relief) ;
 //  3. bascule du relief à 45 m, pas de 20 cm, aller et retour : une bascule à l'aller (sous 45 m), une au retour (au-delà de
@@ -72,9 +72,10 @@ const A = await compter(P);
 { const [mi, haut, mur, vitre] = await P.evaluate(([cam, pts]) => { window.__fixe(cam); return window.__sondes(pts); },
     [[PAL, 120, 13, PAL, FY + 6, 13, 30], [[PAL + 2.75, FY + 0.31, 12], [PAL + 2.75, FY + 0.33, 18.5], [PAL + 1.6, FY + 6, 11], [PAL, FY + 6, 11]]]);
   const br = c => c[2] / c[0], kH = lum(haut) / lum(mi), kM = lum(mur) / lum(mi), s8 = c => Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055));
-  ok(kH > 0.18 && kH < 0.4, `haut des fûts à l'ombre de l'entablement : il garde 18 à 40 % de la lumière du fût au soleil — ${f(kH)}`);
-  ok(br(haut) / br(mi) > 1.08, `cette ombre est plus froide que le fût au soleil (bleu / rouge au moins 1,08 fois le sien) — ${f(br(haut) / br(mi))}`);
-  ok(kM > 0.25 && kM < 0.55 && br(mur) / br(mi) > 1.08, `mur de la loggia à l'ombre : 25 à 55 % de la lumière du fût au soleil, gris froid (bleu / rouge au moins 1,08 fois celui du fût) — ${f(kM)}, ${f(br(mur) / br(mi))}`);
+  // T322 : bornes calculées depuis `RELEVE.jour` (facades.ts), pas encore relues dans un navigateur
+  ok(kH > 0.4 && kH < 0.72, `haut des fûts à l'ombre de l'entablement : il garde 40 à 72 % de la lumière du fût au soleil — ${f(kH)}`);
+  ok(br(haut) / br(mi) < 0.95, `cette ombre est plus chaude que le fût au soleil (bleu / rouge au plus 0,95 fois le sien) — ${f(br(haut) / br(mi))}`);
+  ok(kM > 0.5 && kM < 0.85 && br(mur) / br(mi) < 0.95, `mur de la loggia à l'ombre : 50 à 85 % de la lumière du fût au soleil, calcaire chaud (bleu / rouge au plus 0,95 fois celui du fût) — ${f(kM)}, ${f(br(mur) / br(mi))}`);
   const v8 = vitre.map(s8), cielPur = v8[2] > 150 && v8[2] - v8[0] > 50;
   ok(!cielPur && br(vitre) > br(mur), `vitres de la loggia : pas un aplat bleu ciel (critère de reflets.mjs), mais plus bleues que leur mur — ${v8}, bleu / rouge ${f(br(vitre))} contre ${f(br(mur))}`);
   if (avecVues) await P.screenshot({ path: path.join(dir, 'loggia-face.png') }); }

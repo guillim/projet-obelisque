@@ -12,7 +12,7 @@
 import { poserFen, type Fen } from './decor/fenetres-nuit';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { NL_SUD, OMBRE_FACADE, ombreMur, PIERRE_SOLEIL_JOUR } from './soleil';
+import { NL_SUD, OMBRE_FACADE, ombreMur, PIERRE_SOLEIL_JOUR, type Monde } from './soleil';
 
 type V3 = [number, number, number];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -49,6 +49,16 @@ export const OMBRE_PALAIS: V3 = ombreMur(NL_SUD, PIERRE_SOLEIL_JOUR);
 const mul = (c: V3, k: V3): V3 => [c[0] * k[0], c[1] * k[1], c[2] * k[2]];
 /** Couleur `hex` (sRGB) multipliée en linéaire par `k`, rendue en sRGB (pour `colored` et les peintures sur canevas). */
 export function ombrer(hex: number, k: V3): number { const c = new THREE.Color(hex); return c.setRGB(c.r * k[0], c.g * k[1], c.b * k[2]).getHex(); }
+/** T322 : ce que les ombres des palais gardent de lumière, en parts de `OMBRE_PALAIS`. La place au soleil, devant une façade qui regarde
+ *  le sud, renvoie sur ses murs à l'ombre une lumière chaude ; avec la seule part froide du ciel, la loggia et la galerie se
+ *  lisaient comme du béton gris derrière des colonnes crème. `teinte` : cette lumière par canal ; `loggia` : au pied du mur, sous le plafond, et ce que
+ *  le dernier mètre et demi perd encore ; `galerie` : au sol, à la voûte ; `nu` : ombres portées sur le mur et les fûts. `fond` : ce que
+ *  l'embrasure des arcades garde au fond. La nuit, rien à renvoyer : les valeurs d'avant ; à Noël la neige renvoie plus, sans chaleur
+ *  (`suivreRenvois`, soleil.ts). */
+export const RELEVE: Record<Monde, { teinte: V3; loggia: V3; galerie: [number, number]; nu: number; fond: V3 }> = {
+  jour: { teinte: [1.5, 1.33, 1.04], loggia: [2.3, 1.85, 0.5], galerie: [2.25, 1], nu: 1.75, fond: [0.68, 0.62, 0.53] },
+  nuit: { teinte: [1, 1, 1], loggia: [1.65, 1.35, 0], galerie: [0.8, 0.3], nu: 1, fond: [0.42, 0.42, 0.42] },
+  noel: { teinte: [1.3, 1.25, 1.15], loggia: [2.3, 1.8, 0.5], galerie: [2.1, 1], nu: 1.6, fond: [0.62, 0.6, 0.57] } };
 /** Loggia : bas et haut du mur du fond, dessous de l'entablement. L'entablement avance de 6,8 m devant ce mur : le soleil ne
  *  l'atteindrait plus que sous 9,3 m, par une bande basse crénelée d'ombres de colonnes (essayée, retirée : à 30 m elle se lisait
  *  comme des créneaux, et la balustrade la cache de plus près) ; tout le mur est à l'ombre. */
@@ -56,9 +66,13 @@ export const LOGGIA = { bas: 7, haut: 19.6, plafond: 19.55 };
 /** Mur de la loggia à la hauteur y : la teinte de l'ombre unique, un peu relevée en bas par le rebond du sol de la loggia
  *  et de la place au soleil (× 1,3 en bas, × 1,05 sous le plafond) : le mur reste dans les tons du haut des fûts, à l'ombre comme lui
  *  (mesures à l'écran : PROGRESS T84). */
-export function ombreLoggia(y: number): V3 { const t = Math.min(1, Math.max(0, (y - LOGGIA.bas) / (LOGGIA.haut - LOGGIA.bas))); return fonce(OMBRE_PALAIS, 1.65 - 0.3 * t); }
+export function ombreLoggia(y: number, monde: Monde = 'jour'): V3 { const t = Math.min(1, Math.max(0, (y - LOGGIA.bas) / (LOGGIA.haut - LOGGIA.bas))), { teinte, loggia: [a, b, c] } = RELEVE[monde];
+  return fonce(mul(OMBRE_PALAIS, teinte), a + (b - a) * t - c * Math.max(0, t - 0.85) / 0.15); }
 /** Galerie derrière les arcades, à la hauteur y : aucun soleil n'atteint le fond, la lumière vient du sol de la place. */
-export function ombreGalerie(y: number): V3 { return fonce(OMBRE_PALAIS, 0.8 - 0.5 * Math.min(1, Math.max(0, y / (ARC.yc + ARC.r)))); }
+export function ombreGalerie(y: number, monde: Monde = 'jour'): V3 { const { teinte, galerie: [a, b] } = RELEVE[monde];
+  return fonce(mul(OMBRE_PALAIS, teinte), a + (b - a) * Math.min(1, Math.max(0, y / (ARC.yc + ARC.r)))); }
+/** Ombre portée sur le nu de la façade et le haut des fûts : pile, bandeau, portique, entablement. */
+export function ombreNue(monde: Monde = 'jour'): V3 { const { teinte, nu } = RELEVE[monde]; return fonce(mul(OMBRE_PALAIS, teinte), nu); }
 /** Porte au fond de chaque arcade (demi-largeur, hauteur des vantaux, largeur du chambranle ; imposte en demi-cercle au-dessus) et
  *  lanterne pendue à la clé, à mi-profondeur : mêmes cotes pour le fond peint (niveau lointain) et le fond en relief. */
 export const PORTE = { hw: 0.85, h: 3.3, cadre: 0.14, vantail: 0x232a26, imposte: 0x2b3440 };
@@ -67,8 +81,8 @@ export const LANTERNE = { bas: 4.75, haut: 5.25, hw: 0.16, corps: 0x2a2e28, verr
 /** Fût d'une colonne des palais (repère de la colonne : pied à y = 0, axe vertical, +z vers la place), 14 pans, sans disques.
  *  L'ombre de l'entablement y est cuite dans les couleurs de sommet : son bord inférieur, à `plafond` au-dessus du pied, avance
  *  de `saillie` devant l'axe ; la ligne d'ombre descend en tournant vers l'arrière du fût (deux anneaux à 6 cm l'un de l'autre). */
-export function futColonne(teinte: number, plafond: number, saillie: number): THREE.BufferGeometry {
-  const N = 14, y0 = 0.6, y1 = 11.8, r0 = 0.72, r1 = 0.62, C = rgb(teinte), O = mul(C, OMBRE_PALAIS), p: number[] = [], n: number[] = [], c: number[] = [];
+export function futColonne(teinte: number, plafond: number, saillie: number, monde: Monde = 'jour'): THREE.BufferGeometry {
+  const N = 14, y0 = 0.6, y1 = 11.8, r0 = 0.72, r1 = 0.62, C = rgb(teinte), O = mul(C, ombreNue(monde)), p: number[] = [], n: number[] = [], c: number[] = [];
   const pt = (k: number, niveau: number): [V3, V3, V3] => { const a = k / N * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
     const yl = plafond - OMBRE_FACADE.bas * (saillie - 0.67 * sa), y = [y0, yl - 0.03, yl + 0.03, y1][niveau], r = r0 + (r1 - r0) * (y - y0) / (y1 - y0);
     return [[r * ca, y, r * sa], [ca, 0, sa], niveau < 2 ? C : O]; };
@@ -167,9 +181,9 @@ function balustre(): THREE.BufferGeometry {
  *  fenêtres de la loggia, balustrade entre les colonnes, balcon des pavillons d'about sur consoles. `cols` : abscisses des
  *  colonnes de la loggia ; `bouts` : bords intérieurs des pavillons d'about ; `about` : axes des pavillons d'about (4 colonnes à 3,6 m).
  *  Trois morceaux : embrasures, fonds et balcons ; fenêtres de la loggia ; balustrades (paliers de bascule : `scene.ts`). */
-export function reliefPierre(cols: number[], bouts: number, about: number[]): { arcades: THREE.BufferGeometry; fenetres: THREE.BufferGeometry; balustres: THREE.BufferGeometry } {
+export function reliefPierre(cols: number[], bouts: number, about: number[], monde: Monde = 'jour'): { arcades: THREE.BufferGeometry; fenetres: THREE.BufferGeometry; balustres: THREE.BufferGeometry } {
   let m = new Maille();
-  const P = rgb(0xe3e0d8), PF = fonce(P, 0.42), CH = rgb(0xebe8e0), CHS = CH, TABS = fonce(P, 0.78);   // pierre crème (B113)
+  const P = rgb(0xe3e0d8), PF = mul(P, RELEVE[monde].fond), CH = rgb(0xebe8e0), CHS = CH, TABS = fonce(P, 0.78);   // pierre crème (B113)
   // embrasures des arcades : piédroits et intrados, du nu de la façade (couleur pierre) au fond (assombri : l'arcade est une galerie)
   for (let i = 0; i < ARC.n; i++) {
     const c = contourArc(arcX(i)), z0 = 0, z1 = -ARC.prof, x = arcX(i);
@@ -186,14 +200,14 @@ export function reliefPierre(cols: number[], bouts: number, about: number[]): { 
   // Ordre des triangles : lanterne, porte, puis fond, du plus proche au plus lointain (le test de profondeur épargne au fond les
   // pixels que la porte couvre).
   for (let i = 0; i < ARC.n; i++) {
-    const x = arcX(i), c = contourArc(x), z = -ARC.prof, col = (y: number): V3 => mul(P, ombreGalerie(y)), b0: V3 = [c[0][0], c[0][1], z], N: V3 = [0, 0, 1];
+    const x = arcX(i), c = contourArc(x), z = -ARC.prof, col = (y: number): V3 => mul(P, ombreGalerie(y, monde)), b0: V3 = [c[0][0], c[0][1], z], N: V3 = [0, 0, 1];
     const L = LANTERNE, zl = -ARC.prof / 2, CO = rgb(L.corps), VE = rgb(L.verre), a = L.hw;
     m.quad([x - a * 0.6, L.bas + 0.08, zl + a + 0.01], [x + a * 0.6, L.bas + 0.08, zl + a + 0.01], [x + a * 0.6, L.haut - 0.1, zl + a + 0.01], [x - a * 0.6, L.haut - 0.1, zl + a + 0.01], N, VE);
     m.quad([x - a, L.bas, zl + a], [x + a, L.bas, zl + a], [x + a, L.haut, zl + a], [x - a, L.haut, zl + a], N, CO);
     m.quad([x - a, L.bas, zl - a], [x - a, L.bas, zl + a], [x - a, L.haut, zl + a], [x - a, L.haut, zl - a], [-1, 0, 0], CO); m.quad([x + a, L.bas, zl - a], [x + a, L.bas, zl + a], [x + a, L.haut, zl + a], [x + a, L.haut, zl - a], [1, 0, 0], CO);
     m.quad([x - 0.02, L.haut, zl], [x + 0.02, L.haut, zl], [x + 0.02, ARC.yc + ARC.r, zl], [x - 0.02, ARC.yc + ARC.r, zl], N, CO);
     // porte : vantaux et imposte devant, chambranle d'un seul tenant derrière eux (un quad et un éventail)
-    const { hw, h, cadre } = PORTE, zp = z + 0.04, zc = z + 0.02, CA = mul(CH, ombreGalerie(1)), VA = rgb(PORTE.vantail), IM = rgb(PORTE.imposte), S = 6;
+    const { hw, h, cadre } = PORTE, zp = z + 0.04, zc = z + 0.02, CA = mul(CH, ombreGalerie(1, monde)), VA = rgb(PORTE.vantail), IM = rgb(PORTE.imposte), S = 6;
     const arc = (r: number, s: number, zz: number): V3 => [x - r * Math.cos(Math.PI * s / S), h + r * Math.sin(Math.PI * s / S), zz];
     m.quad([x - hw, -0.1, zp], [x - 0.02, -0.1, zp], [x - 0.02, h, zp], [x - hw, h, zp], N, VA); m.quad([x + 0.02, -0.1, zp], [x + hw, -0.1, zp], [x + hw, h, zp], [x + 0.02, h, zp], N, fonce(VA, 0.8));
     for (let s = 0; s < S; s++) m.tri([x, h, zp], arc(hw, s, zp), arc(hw, s + 1, zp), N, [IM, IM, IM]);
@@ -212,7 +226,7 @@ export function reliefPierre(cols: number[], bouts: number, about: number[]): { 
   };
   // T84 : ces fenêtres sont à l'ombre de l'entablement, comme le mur peint qui les porte
   for (let i = 0; i < LOG.n; i++) for (const [hw, y0, y1, r] of BAIES) {
-    const x = logX(i), z0 = LOG.z, z1 = LOG.z - r, o = ombreLoggia((y0 + y1) / 2), CH = mul(CHS, o), TAB = mul(TABS, o);
+    const x = logX(i), z0 = LOG.z, z1 = LOG.z - r, o = ombreLoggia((y0 + y1) / 2, monde), CH = mul(CHS, o), TAB = mul(TABS, o);
     m.quad([x - hw, y0, z0], [x - hw, y0, z1], [x - hw, y1, z1], [x - hw, y1, z0], [1, 0, 0], CH, TAB);
     m.quad([x + hw, y0, z0], [x + hw, y0, z1], [x + hw, y1, z1], [x + hw, y1, z0], [-1, 0, 0], CH, TAB);
     m.quad([x - hw, y1, z0], [x - hw, y1, z1], [x + hw, y1, z1], [x + hw, y1, z0], [0, -1, 0], CH, TAB);
