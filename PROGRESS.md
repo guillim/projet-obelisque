@@ -5925,6 +5925,8 @@ Retour sur la première passe (section T320 plus haut, dont les figures à pans 
 - **Trouvé (mesuré).** Royale : 481 cases d'arrêt sans dessin au bord nord ; raccord 32 % des tronçons hors tolérance (y 500 à 620, écart médian 0 m en plan, 2,7 m au faîte) ; 58 032 triangles sur 60 000 ; textures 23,8 Mio sur 24. Tuileries : 8 enclos inatteignables (1 167 m²) ; une pose de caméra hors de l'aire au portail ; 59 778 triangles en (293, 63) ; paquet à 93 % de son plafond. Caméra : voir B712. Sièges de la Royale tous au-delà de 60 % de la profondeur (ses terrasses), non jugé.
 - **Doublons retirés.** Poids, aire et 24 Mio de textures dans `zones.test.mjs` et `tuileries.test.mjs` ; les deux seuils de `t287.test.mjs` (ses témoins restent).
 - **Temps.** `lieu.test.mjs` seul : 10,7 et 11,3 s (4 cœurs, charge ≈ 6) ; commande : 1,5 s (Royale), 7,8 s (Tuileries) ; planches : 107 à 113 s.
+- **Backlog.** B712 : la caméra à pied n'a pas de collision (face à moins de 45 cm sur 37 ‰ des poses ; dans un bloc haut sur 19 ‰ Royale, 11 ‰ Tuileries ; au portail des Tuileries (107,6 ; 3,1) elle sort de l'aire). B713 : Royale, arrêt sans dessin au bord nord (y = 662, |x| ≈ 33) et lointain différent du paquet de y = 500 à 620 (31 tronçons sur 97) ; Tuileries, 59 778 triangles en (293, 63), au-dessus des 58 500 de `tuileries.test.mjs`, qui n'essaie pas ce point.
+- **Branche.** `t351-controle-lieu`, non poussée.
 - **Non vérifié.** Aucun essai de rendu de la suite (`regression`, `multi`, `perf`, `zones.mjs`) ; les enclos des Tuileries et les écarts du fond de la Royale n'ont pas été regardés un à un ; rien sur iPhone.
 ## T350 — tour de parole, public au repos, marcheurs arrêtés (25 déc., builder-visual, branche locale `t350-parole` depuis 3e1e77ef)
 
