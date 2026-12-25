@@ -84,6 +84,12 @@ def oreilles(p):
     return tris
 
 
+def dist_seg(p, a, b):
+    """Distance du point `p` au segment [a, b]."""
+    L2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2; t = 0.0 if L2 == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / L2))
+    return math.dist(p, (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])))
+
+
 def bandes(p, pas, x0, x1):
     """Le polygone en bandes [xm, ya, yb] de largeur `pas` (coupe au milieu de chaque bande)."""
     r = []
@@ -297,14 +303,20 @@ def construire(d):
     # trois tirages, ceux de la bande d'eau retirée : la suite (chaises, feuilles, traces) reste celle de l'étape 2, déjà relue
     r.rand(3)
     octo_ext, centre_octo = bassin(octo, 0.38, 0.85, 0.2); jet_eau(*centre_octo, 7.5)
-    xs, ys = [p[0] for p in octo_ext], [p[1] for p in octo_ext]; ocx, ocy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-    hx, hy = (max(xs) - min(xs)) / 2, (max(ys) - min(ys)) / 2; pan = min(abs(p[1]) for p in octo_ext)
-    for kx, ky in ((1.0, pan / hy), (pan / hx + (1 - pan / hx) * 0.5, pan / hy + (1 - pan / hy) * 0.5), (1 - (1 - pan / hx) * 1.0 if False else (hx - (hy - pan)) / hx, 1.0)):
-        solide(ocx, ocy, hx * kx, hy * ky, 'zone-bassin', 0.4)
+    def clore(ext, z, prof):
+        """Solides d'un bassin, au contour extérieur de sa margelle (T283) : une boîte tournée par pan, posée contre lui vers le dedans,
+        et des bandes droites pour le cœur. Trois boîtes droites laissaient 252 m² d'eau de l'octogone à portée de pied."""
+        s = 1 if aire_s(ext) > 0 else -1
+        for a, b in zip(ext, ext[1:] + ext[:1]):
+            L = math.dist(a, b)
+            if L < 0.05: continue
+            ux, uy = (b[0] - a[0]) / L, (b[1] - a[1]) / L; nx, ny = -uy * s, ux * s
+            solide((a[0] + b[0]) / 2 + nx * prof / 2, (a[1] + b[1]) / 2 + ny * prof / 2, L / 2, prof / 2, 'zone-bassin', z, ux, uy)
+        for xm, u, v in bandes(ext, 2.0, min(p[0] for p in ext) + prof - 0.2, max(p[0] for p in ext) - prof + 0.2):
+            if v - u > 2 * prof: solide(xm, (u + v) / 2, 1.0, (v - u) / 2 - prof + 0.2, 'zone-bassin', z)
+    clore(octo_ext, 0.4, 1.6)
     for b in d['bassins']:
-        if 'Exèdre' in b.get('name', ''):
-            e, _ = bassin(b['s'], 0.24, 0.45, 0.13); xs, ys = [p[0] for p in e], [p[1] for p in e]
-            solide((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, (max(xs) - min(xs)) / 2 - 1.5, (max(ys) - min(ys)) / 2 - 0.8, 'zone-bassin', 0.2)
+        if 'Exèdre' in b.get('name', ''): clore(bassin(b['s'], 0.24, 0.45, 0.13)[0], 0.2, 1.6)
     for m in d['murs']:                                                          # bancs de pierre courbes des exèdres
         g = net(geo(m))
         if all(505 < p[0] < 525 and 28 < abs(p[1]) < 48 for p in g):
@@ -376,19 +388,20 @@ def construire(d):
     for s in (-1, 1): kiosque(123.0, s * 13.3 - 0.9, 125.8, s * 13.3 + 0.9, -s, True)
 
     # ------------------------------------------------------------------ haies basses : contours des roseraies et des carrés
-    n_haies = 0; parterres = []
+    n_haies = 0; parterres = []; segs_haies = []
     for hz in d['haies']:
         g = net(geo(hz)); xs, ys = [p[0] for p in g], [p[1] for p in g]
         if not (len(g) >= 2 and all(en_zone(p) for p in g) and max(xs) < X_JEU and en_jeu(sum(xs) / len(g), sum(ys) / len(g))): continue
         ferme = 's' in hz; segs = list(zip(g, g[1:] + (g[:1] if ferme else [])))
         if sum(math.dist(a, b) for a, b in segs) < 12: continue
-        n_haies += 1
+        n_haies += 1; segs_haies += segs
         for a, b in segs:
             L = math.dist(a, b)
+            # T283 : un solide par segment, les courts compris et un peu allongés (les contours courbes du parterre nord, en segments
+            # de moins de 1,5 m, n'en avaient pas : on entrait dans le massif)
+            if L > 0.05: solide((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, L / 2 + (0.3 if L <= 1.5 else 0.0), 0.45, 'zone-haie', 0.8, (b[0] - a[0]) / L, (b[1] - a[1]) / L)
             if L < 0.6: continue
-            n = ((b[1] - a[1]) / L, -(b[0] - a[0]) / L); e = 0.45
-            G.haie(a, b, e, 0.8)
-            if L > 1.5: solide((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, L / 2, 0.45, 'zone-haie', 0.8, (b[0] - a[0]) / L, (b[1] - a[1]) / L)
+            G.haie(a, b, 0.45, 0.8)
 
     # parterres du fer à cheval (photos) : rangs de lavande et rosiers en bordure, derrière leur haie
     est_parterre = lambda e: len(geo(e)) > 5 and abs(aire_s(net(geo(e)))) > 600 and 150 < centre(e)[0] < 262 and abs(centre(e)[1]) < 90 and 's' in e
@@ -396,6 +409,12 @@ def construire(d):
     for e in d['haies'] + d['pelouses']:
         if not est_parterre(e): continue
         g = net(e['s']); G.bordure(g, 'fleurs', 0.85, 1.6, [0.95, 0.95, 0.85])
+        # T283 : le parterre nord est relevé avec une haie en bande qui s'ouvre au sud-est (8,8 m sans haie) : on y entrait. Tout côté
+        # du massif sans haie à moins de 1 m reçoit la même haie basse et son solide, comme au sud où le relevé la donne fermée.
+        for a, b in zip(g, g[1:] + g[:1]):
+            L = math.dist(a, b); m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+            if L > 1.0 and min(dist_seg(m, u, v) for u, v in segs_haies) > 1.0:
+                G.haie(a, b, 0.45, 0.8); solide(*m, L / 2 + 0.3, 0.45, 'zone-haie', 0.8, (b[0] - a[0]) / L, (b[1] - a[1]) / L)
         for xm, a, b in bandes(g, 1.7, min(p[0] for p in g) + 3.0, max(p[0] for p in g) - 3.0):
             bouts = [(a + 3.2, b - 3.2)]
             for x, y, ray in ronds:
