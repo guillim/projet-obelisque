@@ -298,6 +298,15 @@ class Feuillage(Maille):
                 p = [(x - c * d, y - s * d, cz + 0.25), (x + c * d, y + s * d, cz + 0.25), (x + c * d * 0.8, y + s * d * 0.8, cz + ray * 1.1), (x - c * d * 0.8, y - s * d * 0.8, cz + ray * 1.1)]
                 self.face(p, (-s * sg, c * sg, 0), uv=[uv('haie', i * 2.0, 0.3), uv('haie', i * 2.0 + 1.6, 0.3), uv('haie', i * 2.0 + 1.6, 1), uv('haie', i * 2.0, 1)], color=[ton(v) for v in p])
 
+    def if_taille(self, x, y, h, ray):
+        """T285 : if taillé en cône (bout est, de part et d'autre de l'axe) : sept pans de feuillage serré, sombre, éclairés un par un."""
+        S = VERS_SOLEIL; n = 7; rot = (x * 0.37 + y * 0.61) % 6.283
+        for i in range(n):
+            a, b = rot + 2 * math.pi * i / n, rot + 2 * math.pi * (i + 1) / n; am = (a + b) / 2; nr = (math.cos(am), math.sin(am), 0.4)
+            k = 0.4 + 0.62 * max(0.0, (nr[0] * S[0] + nr[1] * S[1] + nr[2] * S[2]) / 1.08); c = [0.62 * k, 0.8 * k, 0.6 * k]; u = i * 0.9
+            P = [(x + ray * math.cos(a), y + ray * math.sin(a), 0.12), (x + ray * math.cos(b), y + ray * math.sin(b), 0.12), (x + 0.1 * math.cos(b), y + 0.1 * math.sin(b), h), (x + 0.1 * math.cos(a), y + 0.1 * math.sin(a), h)]
+            self.face(P, nr, uv=[uv('haie', u, 0.1), uv('haie', u + 0.9, 0.1), uv('haie', u + 0.5, 0.8), uv('haie', u + 0.4, 0.8)], color=[c] * 4)
+
     def mur(self, a, b, n, za, zb, parapet=0.9, haut=4.3):
         """Mur de terrasse de a à b (normale n), de za en a à zb en b, balustrade comprise. La bande suit le dessus : sur une rampe, les
         assises penchent avec elle et c'est le pied qui se perd. Pierre à l'ombre réchauffée par le gravier clair."""

@@ -59,20 +59,40 @@ describe('jardin des Tuileries, finitions (T285)', () => {
     let le = 0, tr = 0; for (let x = 330; x < 560; x += 0.7) for (let y = -2.5; y < 2.5; y += 0.66) { le += Math.abs(sol(x + 1.4, y, 0) - sol(x, y, 0)); tr += Math.abs(sol(x, y + 1.4, 0) - sol(x, y, 0)); }
     expect(tr / le).toBeGreaterThan(1.7);
   });
-  it('étape 3, écorce : plaques gris-brun entre des fissures sombres aux bords nets, même clarté au niveau moyen', () => {
+  it('écorce (étapes 3 à 5) : plaques gris-brun entre de longues fissures d\'un seul tenant, ondulées et inégales, sans décrochement horizontal', () => {
     const m = paquet.mailles.find(q => q.nom === 'tronc'), P = m.att.position.a, C = m.att.color.a, lum = k => 0.2126 * C[k * 3] + 0.7152 * C[k * 3 + 1] + 0.0722 * C[k * 3 + 2];
-    // faces du fût (sous 3,8 m, quatre sommets à elles) : une fissure est une face étroite d'un seul ton, plus sombre que la plaque voisine
-    const faces = []; for (let i = 0; i + 5 < m.idx.length; i += 6) { const q = [m.idx[i], m.idx[i + 1], m.idx[i + 2], m.idx[i + 5]]; if (q.every(k => P[k * 3 + 1] <= 3.81) && q[3] === q[0] + 3 && q[1] === q[0] + 1) faces.push(q); }
-    const large = q => Math.hypot(P[q[1] * 3] - P[q[0] * 3], P[q[1] * 3 + 2] - P[q[0] * 3 + 2]), ton = q => q.reduce((a, k) => a + lum(k), 0) / 4;
-    const mi = faces.filter(q => P[q[0] * 3 + 1] > 0.9 && P[q[0] * 3 + 1] < 2.4), fiss = mi.filter(q => large(q) < 0.085), plaq = mi.filter(q => large(q) >= 0.085);
-    expect(fiss.length).toBe(plaq.length); expect(fiss.length).toBeGreaterThanOrEqual(16);
-    const moy = l => l.reduce((a, q) => a + ton(q), 0) / l.length; expect(moy(fiss)).toBeLessThan(0.62 * moy(plaq));
-    // bords nets : aucun sommet du fût n'est partagé entre deux faces (la couleur ne fond pas d'une plaque à sa fissure)
-    const vus = new Set(); for (const q of faces) for (const k of q) { expect(vus.has(k)).toBe(false); vus.add(k); }
+    // faces du fût (sous 3,8 m), posées plaque puis fissure : [bas gauche, bas droit, haut droit, haut gauche]
+    const faces = []; for (let i = 0; i + 5 < m.idx.length; i += 6) { const q = [m.idx[i], m.idx[i + 1], m.idx[i + 2], m.idx[i + 5]]; if (q.every(k => P[k * 3 + 1] <= 3.81) && q[1] === q[0] + 1) faces.push(q); }
+    const large = q => Math.hypot(P[q[1] * 3] - P[q[0] * 3], P[q[1] * 3 + 2] - P[q[0] * 3 + 2]), ton = q => q.reduce((a, k) => a + lum(k), 0) / 4, moy = l => l.reduce((a, v) => a + v, 0) / l.length;
+    const plaq = faces.filter((_q, i) => i % 2 === 0), fiss = faces.filter((_q, i) => i % 2 === 1), mi = l => l.filter(q => P[q[0] * 3 + 1] > 0.9 && P[q[0] * 3 + 1] < 2.4);
+    expect(fiss.length).toBe(plaq.length); expect(mi(fiss).length).toBeGreaterThanOrEqual(16); expect(moy(mi(fiss).map(large))).toBeLessThan(0.5 * moy(mi(plaq).map(large)));
+    // contraste adouci : la fissure entre 0,55 et 0,8 de la plaque (0,48 mesuré sur les paquets v12 et v13, où elle se lisait comme une fente)
+    const k = moy(mi(fiss).map(ton)) / moy(mi(plaq).map(ton)); expect(k).toBeGreaterThan(0.55); expect(k).toBeLessThan(0.8);
+    // bord net : aucun sommet commun à une plaque et à une fissure ; d'un seul tenant : chaque face repart des deux sommets du haut de celle
+    // du dessous (aucun décrochement d'un anneau à l'autre : sur le paquet v13, aucun sommet n'était partagé et les plaques étaient décalées)
+    const sp = new Set(plaq.flat()), sf = new Set(fiss.flat()); for (const v of sf) expect(sp.has(v)).toBe(false);
+    const hauts = new Set(faces.map(q => q[3] + ':' + q[2])); let suites = 0; for (const q of faces) if (P[q[0] * 3 + 1] > 0.01) { expect(hauts.has(q[0] + ':' + q[1])).toBe(true); suites++; }
+    expect(suites).toBeGreaterThan(faces.length / 2);
+    // ondulées et inégales : à 1,6 m, les plaques n'ont pas la même largeur (écart type de plus de 15 % de la moyenne) ; de 1 m à 2,3 m, les
+    // fissures ne tournent pas toutes du même angle (étendue de plus de 0,05 rad)
+    const a16 = plaq.filter(q => Math.abs(P[q[0] * 3 + 1] - 1.6) < 0.01).map(large), mo = moy(a16); expect(a16.length).toBeGreaterThanOrEqual(6); expect(Math.sqrt(moy(a16.map(v => (v - mo) ** 2))) / mo).toBeGreaterThan(0.15);
+    const centre = z => { const l = []; for (let i = 0; i < P.length; i += 3) if (Math.abs(P[i + 1] - z) < 0.01) l.push(i); return [moy(l.map(i => P[i])), moy(l.map(i => P[i + 2]))]; }, angle = (v, c) => Math.atan2(P[v * 3 + 2] - c[1], P[v * 3] - c[0]);
+    const c1 = centre(1.0), c2 = centre(2.3), bas = fiss.filter(q => Math.abs(P[q[0] * 3 + 1] - 1.0) < 0.01), tourne = bas.map(q => { let v = q; for (let n = 0; n < 2; n++) v = fiss.find(x => x[0] === v[3] && x[1] === v[2]); const d = angle(v[0], c2) - angle(q[0], c1); return Math.atan2(Math.sin(d), Math.cos(d)); });
+    expect(Math.max(...tourne) - Math.min(...tourne)).toBeGreaterThan(0.05);
     // gris-brun : rouge sur bleu de 1,44 (1,79 avant, la teinte d'argile de la revue) ; le niveau moyen a la clarté du proche à 15 % près
     const teinte = n => { const c = paquet.mailles.find(q => q.nom === n).att.color.a; let r = 0, b = 0; for (let k = 0; k < c.length; k += 3) { r += c[k]; b += c[k + 2]; } return r / b; };
     for (const n of ['tronc', 'tronc-moyen', 'tronc-loin']) { expect(teinte(n), n).toBeLessThan(1.55); expect(teinte(n), n).toBeGreaterThan(1.3); }
     const clarte = n => { const q = paquet.mailles.find(x => x.nom === n), p = q.att.position.a, c = q.att.color.a; let s = 0, k = 0; for (let i = 0; i < p.length; i += 3) if (p[i + 1] > 0.6 && p[i + 1] < 2.8) { s += 0.2126 * c[i] + 0.7152 * c[i + 1] + 0.0722 * c[i + 2]; k++; } return s / k; };
-    expect(Math.abs(clarte('tronc-moyen') / clarte('tronc') - 1)).toBeLessThan(0.15);
+    expect(Math.abs(clarte('tronc-moyen') / clarte('tronc') - 1)).toBeLessThan(0.15); expect(m.tri).toBeLessThanOrEqual(256);
+  });
+  it('étape 4, bout est : l\'axe ouvert entre deux lignes d\'ifs taillés, massifs fleuris des deux côtés sur deux rangs', () => {
+    const F = paquet.mailles.filter(m => m.mat === 'z-ajoure').flatMap(m => { const P = m.att.position.a, r = []; for (let i = 0; i < P.length; i += 3) if (P[i] > 588) r.push([P[i], -P[i + 2], P[i + 1]]); return r; });
+    // plus de caisse en travers de l'axe ; rien de plus haut qu'un genou entre les deux lignes d'ifs
+    expect(solides('zone-caisse').filter(c => c.x > 560)).toEqual([]); expect(F.filter(p => Math.abs(p[1]) < 4.5 && p[2] > 0.5)).toEqual([]);
+    // six ifs (leur cime à 2,5 m), hors de l'aire et au-delà de la caméra d'un joueur dos à la clôture, à plus de 6 m de l'axe
+    const cimes = F.filter(p => Math.abs(p[2] - 2.5) < 0.01), ifs = new Set(cimes.map(p => Math.round(p[0] / 2) + ':' + Math.sign(p[1]))); expect(ifs.size).toBe(6);
+    for (const p of cimes) { expect(Math.abs(p[1])).toBeGreaterThan(6); expect(p[0]).toBeGreaterThan(590 + 6); }
+    // massifs : un liseré (0,6 m) et un rang plus haut (1,05 m) au nord comme au sud ; sur le paquet v12 le sud n'avait rien
+    for (const sg of [-1, 1]) for (const h of [0.6, 1.05]) expect(F.filter(p => p[1] * sg > 11 && p[0] < 612.1 && Math.abs(p[2] - h) < 0.01).length, `côté ${sg}, ${h} m`).toBeGreaterThanOrEqual(8);
   });
 });
