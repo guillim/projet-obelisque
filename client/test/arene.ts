@@ -10,12 +10,13 @@ import { applyPunch, countPunch, pickPunchTarget, punchable, PUNCH_IMPACT, PUNCH
 import { applyKick, countKick, KICK_IMPACT, pickKickTarget } from '@shared/kick';
 import { endTake, pickTakeTarget, TAKE_CD, takeable } from '@shared/takedown';
 import { makeMoves, nextKick, nextPunch, reactOf, type Moves } from '@shared/coups';
-import { A_KICK, A_PUNCH, A_TAKE, makeMind, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, stepMind, type Mind } from '@shared/npc';
+import { A_KICK, A_PUNCH, A_TAKE, coupPorte, C_GARDE, M_FLEE, rally, RALLY_RANGE, stepCaractere, type Vu, makeMind, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, stepMind, type Mind } from '@shared/npc';
 import { befriend, F_GO, F_STAND, FOLLOW, friendOf, provokedBy, rescue, stepFriend, unfriend, type Lead } from '@shared/friend';
 import { chokeOpen, DUO_MAX_MS, DUO_SEQ, duoAtkPos, duoEndAt, duoFreeAt, duoTgtPos, duoTime, npcChoke, PK, propDiscs, takeAnchor, type Disc, type DuoAnchor } from '@shared/duo';
 import { HUG_GESTURE_S, hugTurn, lullBody } from '@shared/hug';
 import { npcAim, npcCanTake } from '@shared/cibles';
 import { makeProps, type Prop } from '@shared/world';
+import { marcheLibre } from '@shared/comportements/voie';
 
 export const DT = 1 / 60;
 const STILL: PedGo = { dx: 0, dy: 0, speed: 0 };
@@ -103,7 +104,7 @@ export class Arene {
   /** Câlin de `from` sur `to` (calins.ts onHug) : 5 s de léthargie, les deux se tournent l'un vers l'autre ; câliné par un corps sans esprit (le joueur) : il devient son ami. */
   hug(from: number, to: number): void {
     const b = this.peds[to]; lullBody(b); this.hugs.push({ from, to, t: this.t });
-    if (this.ai[to]) onHugged(this.minds[to], from);
+    if (this.ai[to]) onHugged(this.minds[to], from, this.minds);
     if (!this.ai[from] && this.ai[to]) befriend(this.minds[to], this.minds, from);
   }
 
@@ -119,17 +120,23 @@ export class Arene {
   private target(m: Mind): { x: number; y: number; ok: boolean } | null {
     const b = this.peds[m.to]; return b ? npcAim(b, m.act, b.lull > 0) : null;     // jeu/pnj.ts npcTarget
   }
+  /** Corps montés en voiture (le joueur). */
+  enVoiture = new Set<number>();
+  private ou = (k: number): Vu | null => { const p = this.peds[k]; return p ? { x: p.st.x, y: p.st.y, v: Math.hypot(p.st.vx, p.st.vy), parti: this.enVoiture.has(k) } : null; };
+  private libre = (x: number, y: number, tx: number, ty: number) => marcheLibre(x, y, tx, ty, this.props, null);
   private lead(k: number): Lead { const p = this.peds[k]; return { x: p.st.x, y: p.st.y, h: p.st.h, v: Math.hypot(p.st.vx, p.st.vy), car: false }; }
   /** pnj.ts thinkNpc : esprit, puis ami ; un geste décidé part avec les mêmes délais que le joueur. */
   private think(k: number): PedGo | null {
     const m = this.minds[k], self = this.peds[k], ready = free(self) && self.lull <= 0;
+    stepCaractere(m, this.minds, self.st.x, self.st.y, this.ou, this.libre, ready, DT);
     const r = stepMind(m, this.minds, self, ready, this.target(m), DT);
+    if (r === NPC_NOTHING && m.regard > 0 && m.fr <= 0 && ready) { const v = this.ou(m.vers); if (v) return { dx: 0, dy: 0, speed: 0, fh: Math.atan2(v.y - self.st.y, v.x - self.st.x) }; }
     const f = m.fr > 0 ? stepFriend(m, self.st, this.lead(m.fl), r === NPC_NOTHING && m.mode === 0 && ready, DT) : 0;
     if (r === NPC_NOTHING) {
       if (f === F_GO) return { dx: FOLLOW.dx, dy: FOLLOW.dy, speed: FOLLOW.speed, sep: true, keep: FOLLOW.keep };
       if (f === F_STAND) return { dx: 0, dy: 0, speed: 0, fh: FOLLOW.fh };
     }
-    if (r === NPC_STEER) return { dx: NPC_GO.dx, dy: NPC_GO.dy, speed: NPC_GO.speed, sep: m.fr > 0 };
+    if (r === NPC_STEER) return { dx: NPC_GO.dx, dy: NPC_GO.dy, speed: NPC_GO.speed, sep: m.fr > 0, keep: m.pers.caractere !== C_GARDE && m.mode === M_FLEE };
     if (r === NPC_STAND) return STILL;
     if (r !== NPC_FIRE) return null;
     const to = m.to, act = m.act;
@@ -162,6 +169,9 @@ export class Arene {
       if (m.kick) applyKick(b, k, dx, dy); else applyPunch(b, k, dx, dy);
       this.hits.push({ t: this.t, from: m.from, to: m.to, k, c: m.c, kick: m.kick, r: reactOf(m.kick, m.c) });
       if (this.ai[m.to]) onPunched(this.minds[m.to], this.minds, m.from, dx, dy, k === 2);
+      const g = this.minds[m.to].g;                                               // coups.ts provoked
+      if (this.ai[m.to] && g >= 0 && this.minds[m.from]?.g !== g) rally(this.minds, m.to, m.from, j => free(this.peds[j]) && this.dist(j, m.to) < RALLY_RANGE, dx, dy);
+      coupPorte(this.minds, this.minds[m.from], m.to);
     }
   }
   /** plaquage.ts stepDuos (sans voitures, sons ni caméra) : positions de la séquence, étranglement, tapes, lâcher, fin. */

@@ -5388,6 +5388,65 @@ Ce qui reste : le sol vécu se lit peu à la caméra du jeu, et la demi-place ch
 
 - **Regard (une seule planche, 667 × 297 au rapport 2, rendu logiciel, premier tirage : avant la réserve du cube et le biais des trajets ; pas de planche « avant » prise par le même script) :** à l'obélisque et à la fontaine nord les gens se lisent enfin comme des groupes au bord du bassin et de la grille ; **au départ (vers l'ouest) et sur la vue « place » l'image reste presque vide** (une paire de marcheurs à 25 m, des silhouettes au loin) : la part du départ (14 personnes sur un anneau de 9 à 24 m tout autour) n'en met que trois ou quatre dans le champ. À reprendre plus hardiment : prendre sur les candélabres, les bordures et le côté Seine pour peupler le champ de la première image et le sol ouvert entre le départ et l'obélisque. La vue « fontaine-sud » du script (14, −46) tombe dans l'enclos du chantier : à déplacer.
 - Appels de dessin / triangles de ce premier tirage, un modèle du paquet sur cinq chargé, sans mesure « avant » comparable : jour départ 112 / 237 708, obélisque 120 / 281 029, fontaine nord 105 / 213 585, camion 77 / 231 479, concert 83 / 205 319 ; nuit départ 122 / 324 979, obélisque 130 / 353 769, concert 91 / 289 624. La règle des +5 % n'est donc pas vérifiée.
+## T314, T315, T316 — les promeneurs se souviennent de toi : cahier des charges (25 déc., orchestrateur)
+
+Demande du propriétaire (25 déc.) : des peureux et des bagarreurs, un quart chacun ; le peureux fuit au premier coup, s'en souvient quelques minutes et s'écarte quand on approche en marchant, mais en courant on peut encore le frapper ; le bagarreur poursuit une trentaine de secondes jusqu'à rendre le coup ; un groupe qui discutait réagit ensemble, même si un seul est frappé. Il a accepté les quatre ajouts proposés (les autres 50 %, mémoire visible, bons souvenirs, témoins).
+
+Constat avant : chaque coup est un tirage (`P_HIT_BACK` 35 %, `P_FLEE` 40 %, rien 25 %), sans caractère ni souvenir de qui a frappé ; la poursuite dure 5 s à 2,6 m/s et s'arrête à 9 m, contre 6,2 m/s pour le joueur ; la fuite dure 2,6 s. Les 36 promeneurs ont un groupe (`grp`), la foule d'ambiance et le concert non : `promote` leur donne un esprit neuf (`makeMind`), que `release` oublie.
+
+**Règles communes.** Mêmes règles pour tous : l'auteur dont on se souvient est n'importe quel corps (joueur, autre joueur, promeneur). Personne n'attaque sans provocation. Rendre un coup n'est pas une agression : ni souvenir chez celui qui le reçoit de droit, ni témoin. Restent vrais : 10 s au moins entre deux actions d'un même promeneur, jamais deux inconnus sur la même cible, trois au plus d'un groupe. Aucun tirage nouveau tant que personne n'est frappé ni câliné : les empreintes de `comportements.test.ts` ne bougent pas. Local à chaque téléphone, rien de neuf dans le protocole. Aucun appel de dessin ni maillage nouveau ; coût nul pour qui n'a pas de souvenir.
+
+**T314, caractère et mémoire (`shared/comportements/`, un fichier par sujet).**
+1. Caractère fixe par personne : 25 % peureux, 25 % bagarreurs, 50 % ordinaires, compté en personnes ; un groupe n'en a qu'un. Le vendeur, les amis (T22) et qui est `calm` gardent leur conduite.
+2. Mémoire par personne : qui, combien de coups, bon ou mauvais souvenir, temps restant (mauvais 180 s, bon 300 s après la fin de l'amitié). Attachée à la personne et non à la place de rendu, pour que T315 s'en serve.
+3. Peureux : fuit en courant dès le premier coup, assez loin pour qu'on le voie partir (de l'ordre de 15 m). Ensuite, tant qu'il se souvient, il s'éloigne en marchant quand la personne vient à moins de 7 m environ (marge à la sortie). Il ne prend pas d'avance sur quelqu'un qui court : on le rattrape et on peut le frapper une fois, puis il fuit de nouveau. Il ne se coince pas contre un mur et ne se jette pas sous une voiture.
+4. Bagarreur : poursuit jusqu'à 30 s, vers 5 m/s (plus lent que la course du joueur, plus vite que sa marche), frappe une fois, et c'est réglé : le souvenir s'efface, il repart. Il abandonne si la personne est vraiment loin (35 m environ), monte en voiture, s'envole, ou s'il est bloqué. Mis au sol, il reprend une fois debout s'il lui reste du temps.
+5. Ordinaire : au premier coup, se tourne, proteste (émoji fâché) et recule d'un pas ; au deuxième, repousse (le geste de `bouscule`, B493, s'il convient, sinon un coup de poing) ou s'en va.
+6. Groupe : bagarreurs, les membres proches viennent ensemble, trois au plus agissent, coups espacés d'au moins 1,2 s sur la même cible, les autres suivent et regardent ; peureux, chacun fuit dans sa direction ; ordinaires, tous se tournent et protestent.
+7. Souvenir visible : quand il reconnaît quelqu'un (une fois par rencontre, avec un délai avant la suivante), regard vers lui et émoji fâché ou apeuré ; bon souvenir : bonjour ou cœur, avec le geste s'il existe.
+8. Câliner quelqu'un qu'on a frappé fait la paix : le mauvais souvenir devient bon, une poursuite s'arrête.
+
+**T316, témoins (un module à part, branché à l'endroit où un coup porte).** Qui voit une agression (à moins de 10 m environ, sans mur entre les deux) garde ses distances avec son auteur pendant 60 s : il fait un pas de côté quand l'auteur approche, à 3 m pour une victime, davantage pour plusieurs victimes différentes en deux minutes (6 m au plus). Promeneurs, foule d'ambiance et concert ; la foule recule par ses propres pas (`foule-humeur.ts`), sans place de réserve. Pas les amis de l'auteur ni les bagarreurs qui le poursuivent. Personne n'est poussé dans un obstacle, sur la chaussée ou à travers une barrière ; au concert l'écart reste petit, faute de place.
+
+**T315, la foule de fond.** Les groupes d'`addAmbient` gardent un numéro de groupe ; caractère et mémoire suivent la personne quand elle sort de la foule et quand elle y rentre ; frapper quelqu'un qui discute fait réagir son groupe. Un peureux de la foule qui se souvient sort de sa place pour s'éloigner. Places de réserve : 6, d'abord pour qui reçoit un geste, puis pour son groupe, puis pour les souvenirs. Une place de foule donnée à quelqu'un d'autre (zones) repart sans souvenir.
+
+## T314 — les promeneurs se souviennent de toi (25 déc., builder-gameplay, branche locale `t314-memoire`)
+
+Fait pour les 36 promeneurs. `shared/comportements/memoire.ts` (fiche d'une personne : caractère, souvenirs), `caractere.ts` (parts, réactions, cap de fuite, poursuite, reconnaissance) ; `esprit.ts` porte la fiche et les champs de poursuite ; une ligne dans `jeu/monde.ts`, `coups.ts` (coup rendu), `calins.ts`, `pnj.ts`, `emoticones.ts`. Règles, chiffres et API pour T315 : `docs/domaines/comportements.md`.
+
+Mesuré en vitest (`caractere.test.ts`, 23 cas, arène) : 9 peureux, 9 bagarreurs, 17 ordinaires et le vendeur ; poursuite de 4,8 à 5,0 m/s ; qui court à 6,2 m/s n'est pas rejoint ; tenu à distance, la poursuite dure entre 29 et 30 s. Les empreintes de `comportements.test.ts` n'ont pas bougé.
+
+Choix pris : un coup dans le vide est retenté après 1,5 s (sinon la règle des 10 s empêchait de « rendre le coup ») ; l'ordinaire rend un coup de poing et non la poussée (B493 n'a pas de geste de bras) ; le vendeur et les places de réserve gardent la conduite d'avant.
+
+Sonde dans la page (hors rendu, pas d’image regardée) : un peureux frappé part à 18,4 m et s’en souvient ; un bagarreur frappé rend un coup puis oublie ; aucune erreur de page. `npm run check -- --fast` : un seul échec, `lien.test.mjs` (débit, machine chargée), qui passe seul (19 sur 19).
+
+Non vérifié : rien regardé à l’image ni sur iPhone, temps d’image non mesuré, aucun test de rendu.
+
+## T315 — la foule de fond se souvient, les groupes réagissent ensemble (25 déc., builder-gameplay, branche locale `t315-foule`)
+
+`shared/comportements/foule-fiches.ts` (une fiche par place de foule) et `client/src/jeu/foule-memoire.ts` (habillage de la place de réserve, réaction du groupe, qui cède sa place, qui sort de la foule parce qu'il se souvient). `Ambient.grp` garde le groupe de chacun sans déplacer personne. `foule.ts` : quelques lignes (motif de `promote`, `release`, retour à sa place). Règles et limites : `docs/domaines/comportements.md`.
+
+Mesuré en vitest (`t315.test.ts`, 11 cas, vrai pas de jeu) : concert 38 / 38 / 74, ambiance 50 / 50 / 100, 58 groupes de 2 à 5 ; spectateur peureux au milieu du concert : parti à 17,3 m, jamais à moins de 0,60 m d'un autre, 0 m dans le décor ; second groupe de 5 frappé 0,5 s après un premier : seule sa victime sort. Retirer la réaction de groupe fait échouer 3 cas, retirer la fiche 7.
+
+Sonde dans la page (rendu logiciel, une planche : `planches/T315/groupe-bagarreurs.jpg` du brouillon de session) : un groupe de bagarreurs sort à trois, rend les coups puis rentre ; aucune erreur de page. Aucun maillage, matériau ni appel de dessin ajouté.
+
+Changé aussi pour les promeneurs : un peureux ne fuit plus du trottoir vers la chaussée ; un marcheur sorti de la foule revient à sa place avant d'y rentrer (au plus 8 s plus un par mètre restant, avant 8 s).
+
+Non vérifié : iPhone, temps d'image, `multi`, `regression`, aucun test de rendu.
+
+Fusion avec T316 (témoins) : `jeu/temoins.ts` connaît les groupes de la foule (`memeGroupe`, `tientTete`) : les bagarreurs d'un groupe frappé, dehors ou dans la foule, ne reculent pas devant l'auteur, et un coup rendu par l'un d'eux n'est pas une agression. Qui est sorti sur une place de réserve ne reçoit aucun ordre de recul (B627 reste) : seule sa mémoire le mène. Deux cas ajoutés à `t315.test.ts` ; chaque règle retirée fait échouer le premier.
+
+Fusion avec T311 (public du concert, câlins spontanés) : un invité spontané cède sa place à tous (`INVITE`), personne n'est invité avec une rancune ni vers un promeneur qui fuit ou poursuit (`veutBien`), un coup sur une personne déjà sortie rafraîchit sa place. Contrôle ajouté : en 40 s, aucun coup d'un bagarreur ne porte sur son groupe (il échoue si la cible des coups est changée pour un compagnon). La femme à terre à la 7e seconde de la planche est le héros (chute au troisième coup, `ACT_FALL` dans la sonde ; aucun membre du groupe n'a cet acte).
+
+## T316 — témoins d'un coup : ils gardent leurs distances (25 déc., builder, branche locale `t316-temoins`)
+
+- Module pur `shared/comportements/temoins.ts` ; colle `client/src/jeu/temoins.ts` (`coupVu` dans `receivePunch`, coup au sol, `duoBegin`, relais des autres joueurs ; `temoinsPas` dans `stepNpcs`). `jeu/foule.ts` non touché. Ajouts neutres sans témoin : `Crowd.ecart` (concert.ts) et `Ambient.large` (ambiance.ts).
+- Riposte : reconnue par le module (la victime ou un allié avait déjà reçu un coup de la victime du moment) ; rien à passer depuis T314. À brancher par l'orchestrateur : si T314 poursuit sans passer par `angry(m) && m.to === auteur`, ajouter son cas au prédicat `reste`.
+- Choix : la victime n'est pas déplacée (sa réaction est à T314) ; pas de test d'orientation du regard.
+- Piège trouvé : la clé de « moi » est négative (-2) ; un « -1 = personne » la confondait, plus aucun témoin ne bougeait pour mes coups.
+- Mesuré : `temoins.test.ts` 14 tests ; node, 350 personnes et un auteur, `pasFoule` 0,04 ms par pas (0,0001 sans coup). Foule d'ambiance : 5 personnes gagnent 2,3 m ; concert : 39 personnes, 0,16 m en moyenne ; marcheur : passe à 1,75 m au lieu de 1,01. En jeu (une sonde) : deux promeneurs de 1,7 et 1,9 m à 3,4 et 3,7 m après un coup de poing.
+- Non fait : tests de rendu, `multi`, image par image des pas, temps d'image, iPhone.
+
 ## T290 — un objet qui tient la caméra ou déborde du cadre s'ouvre entièrement (25 déc., branche `t290-camera-dedans`)
 
 Règle dans `client/src/decor/devant.ts` (`envahit`), sans liste de lieux : 6 × 4 rayons de la caméra à travers l'image contre les solides partagés dressés à leur hauteur, jusqu'au dos du joueur. Tout s'ouvre quand 40 % des rayons sont arrêtés et qu'une colonne du bord l'est de bas en haut (4 sur 4) ; retour à l'ellipse sous 28 % ou 3 sur 4, solides grossis de 0,25 m. Même programme et même uniforme que T263 (`uDevantP` passe en `vec4`, `w` = part de l'ouverture, fondu 0,22 / 0,3 s). Caméra, personnes, voitures et sol inchangés. Chalets de Noël : absents de `SOLIDS`, ils cachaient tout le joueur ; `noel.ts` les pose dans `OCCULTE` (3,2 m), ils reçoivent l'ellipse.
