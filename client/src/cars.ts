@@ -13,6 +13,8 @@
 import * as THREE from 'three';
 import { CAISSE_MARGE, ombrePortee, TACHE, taches } from './contact';
 import { OMBRE_CENTRE, OMBRE_DEMI, SH } from './soleil';
+import { porteur } from './porteurs';
+import { deuxFaces } from './decor/fusion';
 import { OMBRE_U } from './decor/sol-texture';
 import { buildF1 } from './cars-f1';
 import { buildBequille, buildMoto, buildPilote } from './cars-moto';
@@ -927,7 +929,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   paintMat.shadowSide = THREE.DoubleSide;
   // Vitres : miroir teinté. Métal plein, la couleur de sommet est la réflectance de face (≈ 0,15) et Fresnel monte à 1 en incidence
   // rasante : le ciel et les nuages se lisent sur le vitrage, l'habitacle reste visible à travers (transparence par sommet).
-  const glassMat = ombreCuite(cabosse(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, transparent: true, roughness: 0.04, metalness: 1, envMap: env, envMapIntensity: GLASS_ENV, depthWrite: false, side: THREE.DoubleSide }), 'vitre'));
+  const glassMat = ombreCuite(cabosse(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, transparent: true, roughness: 0.04, metalness: 1, envMap: env, envMapIntensity: GLASS_ENV, depthWrite: false, shadowSide: THREE.FrontSide }), 'vitre'));   // T390 : les deux faces sont dans la géométrie (`deuxFaces`), un seul passage
   glassMat.name = 't38-vitres-voiture';
   // garnitures sans matière par sommet : pilote de la moto, et point de départ de la monoplace et de la moto
   const trimMat = ombreCuite(cabosse(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.1 }), 'garniture')); trimMat.name = 'garnitures-simples';
@@ -943,7 +945,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   const tour = (g: THREE.BufferGeometry, c: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(c * 3), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aTour', a); return a; };
   const lampMat = cabosse(maskedTint(new THREE.MeshBasicMaterial({ vertexColors: true }), `step(color.g * ${STOP_RAPPORT.toFixed(1)} + 0.02, color.r)`), 'feu');
   const farMat = ombreCuite(cabosse(vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: PAINT_ROUGH, metalness: PAINT_METAL }), MASQUE_LOIN), MASQUE_LOIN, VITRE_LOIN), 'loin', LUEUR));
-  const mk = (g: THREE.BufferGeometry, m: THREE.Material, c: number, shadow = false) => { const im = new THREE.InstancedMesh(g, m, Math.max(1, c)); im.frustumCulled = false; im.castShadow = shadow; im.count = 0; scene.add(im);
+  const mk = (g: THREE.BufferGeometry, m: THREE.Material, c: number, shadow = false) => { const im = new THREE.InstancedMesh(g, m, Math.max(1, c)); im.frustumCulled = false; if (shadow) porteur(im, { h: 2.2, r: 3.5 }); im.count = 0; scene.add(im);   // T390 : porteurs.ts
     // dégâts par instance ; le tampon n'est renvoyé au processeur graphique que lorsqu'une valeur change
     if (g.attributes.aPiece && m !== wheelMat && m !== wheelHDMat) { const b = new THREE.InstancedInterleavedBuffer(new Float32Array(Math.max(1, c) * 12), 12).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedInterleavedBuffer;
       g.setAttribute('aBosse', new THREE.InterleavedBufferAttribute(b, 4, 0)); g.setAttribute('aBosse2', new THREE.InterleavedBufferAttribute(b, 4, 4)); g.setAttribute('aVitre', new THREE.InterleavedBufferAttribute(b, 4, 8)); im.userData.casse = b; }
@@ -951,7 +953,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   const marque = (im: THREE.InstancedMesh, k: number, v: Float32Array) => { const b = im.userData.casse as THREE.InstancedInterleavedBuffer, a = b.array; for (let q = 0, o = k * 12; q < 12; q++, o++) if (a[o] !== v[q]) { a[o] = v[q]; b.needsUpdate = true; } };
   const M = G.map((g, k) => ({
     // les vitres projettent aussi une ombre (pleine) : sans elles, le toit vitré laissait un trou dans l'ombre de la voiture
-    paint: mk(g.paint, paintMat, Math.min(cnt[k], NEAR_MAX), true), glass: mk(g.glass, glassMat, Math.min(cnt[k], NEAR_MAX), true), trim: mk(g.trim, g.trim.attributes.rm ? trimProcheMat : trimMat, Math.min(cnt[k], NEAR_MAX)),
+    paint: mk(g.paint, paintMat, Math.min(cnt[k], NEAR_MAX), true), glass: mk(deuxFaces(g.glass), glassMat, Math.min(cnt[k], NEAR_MAX), true), trim: mk(g.trim, g.trim.attributes.rm ? trimProcheMat : trimMat, Math.min(cnt[k], NEAR_MAX)),
     lamps: mk(g.lamps, lampMat, Math.min(cnt[k], NEAR_MAX)), wheel: mk(g.wheel, wheelMat, Math.min(cnt[k], NEAR_MAX) * 4), mid: mk(g.mid, farMat, cnt[k]), far: mk(g.far, farMat, cnt[k]), spec: g.spec, coque: g.coque ? mk(g.coque, farMat, n - stillFrom) : null,
     trimHD: mk(g.trimHD, trimHDMat, HD_MAX), wheelHD: mk(g.wheelHD, wheelHDMat, HD_MAX * 4), tour: tour(g.wheelHD, HD_MAX * 4), tourN: tour(g.wheel, Math.min(cnt[k], NEAR_MAX) * 4),
   }));

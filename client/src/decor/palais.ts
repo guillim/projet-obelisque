@@ -265,11 +265,11 @@ export function palais(d: Decor): void {
   const pavM = glazed(tex.wall, orm.loggia, 1);
   for (const sx of [-1, 1]) {
     const cx = sx * PAL;
-    arcLoin.push(add(texBox(96, 7, 20), arcM, cx, 3.5, zF - 10));
+    arcLoin.push(d.fondre('palais-arcades', add(texBox(96, 7, 20), arcM, cx, 3.5, zF - 10)));
     // étage noble en retrait : seule la face avant se voit (côtés dans les pavillons d'about, dessus sous le toit) ; un plan au lieu d'une
     // boîte évite de rastériser ses autres faces avec le matériau vitré, plus cher (T7, compense le relief des fenêtres)
     // T111 : un quad par travée, chacun sur sa variante de la texture ; le palais ouest lit la suite décalée de cinq travées
-    logLoin.push(add(loggiaPlan(sx < 0 ? DEC_OUEST : 0, FENETRES[sx < 0 ? 'ouest' : 'est'].loggia), vitM, cx, 0, zF));
+    logLoin.push(d.fondre('palais-loggias', add(loggiaPlan(sx < 0 ? DEC_OUEST : 0, FENETRES[sx < 0 ? 'ouest' : 'est'].loggia), vitM, cx, 0, zF)));
     // T84 : au-dessus des quatre colonnes de chaque pavillon d'about, l'entablement fait ressaut (2,1 m) et porte le fronton : un
     // portique, dont l'ombre tombe sur le mur du pavillon (`pavillonTexture`) ; les frontons sont dans ce maillage (4 draw calls de moins)
     // T159 : fronton debout (`fronton.ts`), posé sur la corniche du portique (21,85 m), tympan dans le plan de la frise (12,9), toit
@@ -279,10 +279,10 @@ export function palais(d: Decor): void {
       ...[-41, 41].flatMap((ex): Part[] => [[box(14.4, 1.9, 2.1, ex, 20.5, 11.85), 0xe7e4dc], [box(15, 0.5, 2.5, ex, 21.6, 12.35), 0xd9d5cd], ...frontonParts(ex, 21.85, 12.9, 6, monde)])]), entab = entablement('jour');
     // T123 : horloge du comble de la Marine (palais est), dans le même maillage
     const horloge = (e: THREE.BufferGeometry) => sx > 0 ? mergeGeometries([e, lanternonGeo().translate(LANTERNON.x - cx, LANTERNON.y, LANTERNON.z - zF + 10)])! : e;
-    add(suivreCouleurs(horloge(entab), m => horloge(entablement(m))), vcFlatP, cx, 0, zF - 10);   // T48 : corniche moulurée sur la frise
-    add(new THREE.BoxGeometry(90, 4, 14), slate, cx, 23.6, zF - 11);
+    d.fondre('palais-pierre', add(suivreCouleurs(horloge(entab), m => horloge(entablement(m))), vcFlatP, cx, 0, zF - 10));   // T48 : corniche moulurée sur la frise
+    d.fondre('aplats', add(new THREE.BoxGeometry(90, 4, 14), slate, cx, 23.6, zF - 11));
     for (const ex of [-41, 41]) {
-      add(poserFenPavillon(pavGeo.clone(), FENETRES[sx < 0 ? 'ouest' : 'est'].pavillons[ex < 0 ? 0 : 1]), pavM, cx + ex, 13.3, zF - 10);
+      d.fondre('palais-pavillons', add(poserFenPavillon(pavGeo.clone(), FENETRES[sx < 0 ? 'ouest' : 'est'].pavillons[ex < 0 ? 0 : 1]), pavM, cx + ex, 13.3, zF - 10));
       for (let k = -1.5; k <= 1.5; k++) cols.push(T(cx + ex + k * 3.6, 7.2, zF + 1.1));
     }
     for (let x = -30.25; x <= 30.25; x += 5.5) cols.push(T(cx + x, 7.2, zF - 1.0));
@@ -343,17 +343,18 @@ export function palais(d: Decor): void {
     for (let x = -36; x <= 36; x += 8) dorm.push(T(cx + x, 22.2, zF - 3.6));
     for (let x = -40; x <= 40; x += 16) chim.push(T(cx + x, 25.6, zF - 12));
   }
-  inst(colored([[box(0.9, 6.9, 0.5, 0, 3.45, 0), 0xdfdcd3], [box(1.15, 0.35, 0.62, 0, 5.2, 0), 0xe7e4dc], [box(1.1, 0.5, 0.6, 0, 0.25, 0), 0xcfcbc3]]), vcFlatP, piers).name = 't255-piles';
-  inst(colored([[box(0.42, 0.34, 0.6), 0xdfdcd3]]), vcFlatP, mods);
-  inst(colored([[box(1.9, 2.0, 1.6, 0, 1.0, 0), 0xe3e0d8], [box(1.1, 1.3, 0.1, 0, 1.0, 0.8), 0x2c3848], [box(2.2, 0.3, 1.9, 0, 2.1, 0), 0x596074]]), vcFlatP, dorm);
-  inst(colored([[box(2.6, 3.2, 1.2, 0, 1.6, 0), 0xd6d2cb], [box(2.8, 0.25, 1.4, 0, 3.3, 0), 0xaea798], [cyl(0.22, 0.25, 0.7, 6, -0.8, 3.75, 0), 0xa8563e], [cyl(0.22, 0.25, 0.7, 6, 0, 3.75, 0), 0xa8563e], [cyl(0.22, 0.25, 0.7, 6, 0.8, 3.75, 0), 0xa8563e]]), vcFlatP, chim);
+  // T390 : `t255-piles` reste dans la scène, invisible : les lampes de nuit lisent sa surface, et les modèles des zones sa matière instanciée
+  d.fondre('palais-pierre', inst(colored([[box(0.9, 6.9, 0.5, 0, 3.45, 0), 0xdfdcd3], [box(1.15, 0.35, 0.62, 0, 5.2, 0), 0xe7e4dc], [box(1.1, 0.5, 0.6, 0, 0.25, 0), 0xcfcbc3]]), vcFlatP, piers), { garde: true }).name = 't255-piles';
+  d.fondre('palais-pierre', inst(colored([[box(0.42, 0.34, 0.6), 0xdfdcd3]]), vcFlatP, mods));
+  d.fondre('palais-pierre', inst(colored([[box(1.9, 2.0, 1.6, 0, 1.0, 0), 0xe3e0d8], [box(1.1, 1.3, 0.1, 0, 1.0, 0.8), 0x2c3848], [box(2.2, 0.3, 1.9, 0, 2.1, 0), 0x596074]]), vcFlatP, dorm));
+  d.fondre('palais-pierre', inst(colored([[box(2.6, 3.2, 1.2, 0, 1.6, 0), 0xd6d2cb], [box(2.8, 0.25, 1.4, 0, 3.3, 0), 0xaea798], [cyl(0.22, 0.25, 0.7, 6, -0.8, 3.75, 0), 0xa8563e], [cyl(0.22, 0.25, 0.7, 6, 0, 3.75, 0), 0xa8563e], [cyl(0.22, 0.25, 0.7, 6, 0.8, 3.75, 0), 0xa8563e]]), vcFlatP, chim));
   const balTex = canvasTex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#e7e4dc'; g.fillRect(0, 0, w, 9); g.fillRect(0, h - 10, w, 10);
     for (let i = 0; i < 4; i++) { const x = i * 16 + 8; g.beginPath(); g.moveTo(x - 2.5, 9); g.quadraticCurveTo(x - 7, 30, x - 3, 44); g.lineTo(x - 2.5, 54); g.lineTo(x + 2.5, 54); g.lineTo(x + 3, 44); g.quadraticCurveTo(x + 7, 30, x + 2.5, 9); g.fill(); } });
   balTex.wrapS = THREE.RepeatWrapping; balTex.repeat.x = 60;
-  const balMat = new THREE.MeshLambertMaterial({ map: balTex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
+  const balMat = new THREE.MeshLambertMaterial({ map: balTex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, forceSinglePass: true });   // T390 : un plan n'a qu'une face à la fois, un seul passage donne la même image
   // même teinte de soleil que la pierre qu'elle couronne (sans elle : une bande pêche le long du toit)
   balMat.onBeforeCompile = sh => pierreAuSoleil(sh);
-  for (const sx of [-1, 1]) add(new THREE.PlaneGeometry(97, 1.25), balMat, sx * PAL, 22.45, zF + 1.05);
+  for (const sx of [-1, 1]) d.fondre('palais-faite', add(new THREE.PlaneGeometry(97, 1.25), balMat, sx * PAL, 22.45, zF + 1.05));
   // Rue au nord, bordée d'immeubles (toits, temple à colonnes au bout et rues voisines : lointain.ts)
   // T190 : les plans de façade sont ceux du relevé (`ROYALE_MURS`, shared/zones.ts : la rue s'élargit après les palais, s'ouvre au
   // carrefour Saint-Honoré, s'élargit encore jusqu'à la Madeleine), les mêmes que l'aire de jeu de la zone : ces volumes sont ses

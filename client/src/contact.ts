@@ -157,6 +157,25 @@ export function tachesMat(): THREE.MeshBasicMaterial {
 export function taches(n: number): { im: THREE.InstancedMesh; tuile: THREE.InstancedBufferAttribute } {
   const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0.03, 0), tuile = new THREE.InstancedBufferAttribute(new Float32Array(n), 1);
   geo.setAttribute('aTuile', tuile);
-  const im = new THREE.InstancedMesh(geo, tachesMat(), n); im.frustumCulled = false;
+  const im = new THREE.InstancedMesh(geo, tachesMat(), n); im.frustumCulled = false; im.userData.taches = tuile;
   return { im, tuile };
+}
+/** T390 : toutes les taches en un appel de dessin. Chaque famille (mobilier, voitures, personnes, trottinettes) garde son maillage, où elle écrit
+ *  comme avant, mais il n'est plus dessiné (`isMesh` faux : Three.js le parcourt sans le rendre) ; avant chaque rendu, les places
+ *  dessinées de chacun sont recopiées bout à bout dans une nappe commune. Une famille cachée (`visible`, ou hors de la couche dessinée :
+ *  voile des zones) n'y est pas. Les taches multiplient le sol : leur ordre entre elles ne change rien. À appeler une fois toutes les
+ *  familles dans la scène (`jeu/rendu.ts`), donc après la flotte, qui remplit la sienne dans ce même rappel. */
+export function reunirTaches(scene: THREE.Scene): THREE.InstancedMesh {
+  const familles = scene.children.filter(o => o.userData.taches) as THREE.InstancedMesh[], prev = scene.onBeforeRender;
+  const { im: nappe, tuile } = taches(familles.reduce((n, f) => n + f.instanceMatrix.count, 0)); nappe.name = 'ombres-toutes';
+  nappe.renderOrder = -0.5;   // avant les autres transparents du même rang, comme la première des familles
+  for (const f of familles) (f as { isMesh: boolean }).isMesh = false;
+  scene.add(nappe);
+  const M = nappe.instanceMatrix.array, A = tuile.array;
+  scene.onBeforeRender = (...a) => { prev.apply(scene, a);
+    let n = 0;
+    for (let f = 0; f < familles.length; f++) { const im = familles[f], m = im.instanceMatrix.array, t = im.userData.taches.array;
+      if (im.visible && im.layers.mask & 1) for (let i = 0; i < im.count; i++, n++) { A[n] = t[i]; for (let b = 0; b < 16; b++) M[n * 16 + b] = m[i * 16 + b]; } }
+    nappe.count = n; nappe.instanceMatrix.needsUpdate = tuile.needsUpdate = true; };
+  return nappe;
 }
