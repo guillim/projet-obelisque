@@ -71,7 +71,7 @@ vec3 motifTeinte( vec3 base, vec3 deux, vec2 part ) { return mix( base, deux, pa
 import { EMBLEME, EMBLEME_GLSL } from './embleme';
 /** Tenue du joueur : couleurs fixes (lumière linéaire) et coupe (m), les mêmes nombres dans `TENUE_GLSL`. `ourlet` : bas du
  * haut sous l'épaule quand le modèle n'a pas de corps de foule où le mesurer ; `bras` : épaule → poignet, même cas. */
-export const TENUE = { nuit: [0.024, 0.026, 0.033], blanc: [0.80, 0.80, 0.78], ourlet: -0.44, bras: 0.52, maillot: 0.022, cote: 0.05, poignet: 0.07, dos: -0.165, ecusson: [-0.078, -0.1, 0.034], semelle: 0.028 } as const;
+export const TENUE = { nuit: [0.024, 0.026, 0.033], blanc: [0.80, 0.80, 0.78], ourlet: -0.44, bras: 0.52, maillot: 0.022, cote: 0.05, poignet: 0.07, dos: -0.165, ecusson: [-0.078, -0.1, 0.034], semelle: 0.028, satin: 0.9 } as const;
 // Tenue du joueur (code 7 du paquet, drapeau `vRepos.w` des profils de secours : `rendu.ts`, T224) ; un joueur n'a ni corps de foule
 // ni silhouette. Blouson sombre à manches
 // longues de la couleur du joueur, disque de cette couleur dans le dos, écusson rond sur la poitrine à gauche (le même disque,
@@ -91,7 +91,8 @@ vec3 tenueJoueur( vec3 p, vec3 C, vec2 corps, vec3 coupe, float px, inout float 
 	float couvre = manche * ( 1.0 - smoothstep( coupe.x - 0.02 - px, coupe.x - 0.02 + px, t ) ) * peau;
 	if ( couvre > poids ) pli = pliPeau;
 	poids = max( poids, couvre ); peau *= 1.0 - couvre;
-	vec3 nuit = ${v3(TENUE.nuit)};
+	// T272 : satin, le haut du dos et les épaules prennent le ciel (un aplat presque noir sinon : aucun volume ne s'y lisait)
+	vec3 nuit = ${v3(TENUE.nuit)} * ( 1.0 + ${n(TENUE.satin)} * smoothstep( -0.34, 0.02, dy ) );
 	vec3 rond = ${v3(TENUE.ecusson)};
 	float disque = buste * step( 0.0, p.x ) * ( 1.0 - smoothstep( rond.z - px, rond.z + px, length( vec2( p.z, dy ) - rond.xy ) ) );
 	vec3 col = mix( nuit, C, max( manche, disque ) );
