@@ -195,16 +195,18 @@ describe('mêmes règles pour tous : le vendeur', () => {
 });
 
 describe('corps près du camion', () => {
-  it('dans la file et autour, deux personnes debout ne se chevauchent pas (centres à plus de 0,5 m : file espacée d’un pas, écart des corps de T22)', () => {
+  it('dans la file, deux personnes debout ne se chevauchent pas (centres à plus de 0,5 m, écart des corps de T22)', () => {
     let close = 0, samples = 0;
     sim(300, (q, peds, t) => {
       if (t < 20 || Math.round(t * 60) % 15) return;
+      // ceux de la file et de leur groupe : un passant la traverse comme partout sur la place (B780)
+      const file = (i: number) => q.line.includes(i) || q.line.includes(peds[i].lead);
       for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
-        const a = peds[i], b = peds[j]; if (i === VENDOR || j === VENDOR || a.down > 0 || b.down > 0) continue;
+        const a = peds[i], b = peds[j]; if (!file(i) || !file(j) || i === VENDOR || j === VENDOR || a.down > 0 || b.down > 0) continue;
         if (Math.hypot(a.st.x - 50, a.st.y + 40) > 8) continue;
         samples++; if (Math.hypot(a.st.x - b.st.x, a.st.y - b.st.y) < 0.49) close++;
       }
     });
-    expect(samples).toBeGreaterThan(100); expect(close).toBeLessThanOrEqual(3);   // un passant ordinaire (sans écart, comme partout sur la place) peut frôler la file un instant
+    expect(samples).toBeGreaterThan(100); expect(close).toBeLessThanOrEqual(3);
   });
 });

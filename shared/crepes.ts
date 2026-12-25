@@ -5,3 +5,4 @@
 // Point d'entrée : emprise du camion (camion.ts) et file d'attente (comportements/file-crepes.ts, T59c), sous les noms d'avant.
 export * from './camion';
 export * from './comportements/file-crepes';
+export * from './comportements/file-places';
