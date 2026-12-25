@@ -86,8 +86,7 @@ export function paintBreakup(g: G, W: number, H: number): void {
   }
   // 5. Taches d'huile : au milieu des files (entre les roues) et sous les voitures garées
   for (let i = 0; i < 140; i++) { onLane((r() - 0.5) * 0.5); if (surfaceAt(p.x, p.y) === 'road') blot(p.x, p.y, 0.1 + r() * 0.3, 0.16 + r() * 0.2, false, 1 + r() * 1.5, p.h); }
-  for (const c of PARKED) { for (let k = 0; k < 3; k++) blot(c.x + Math.cos(c.h) * (1.1 + (r() - 0.5) * 0.8) + (r() - 0.5) * 0.5, c.y + Math.sin(c.h) * (1.1 + (r() - 0.5) * 0.8) + (r() - 0.5) * 0.5, 0.2 + r() * 0.4, 0.3 + r() * 0.25);
-    blot(c.x, c.y, 1.5, 0.1, false, 1.7, c.h); }                                // assise sombre sous la caisse
+  for (const c of PARKED) for (let k = 0; k < 3; k++) blot(c.x + Math.cos(c.h) * (1.1 + (r() - 0.5) * 0.8) + (r() - 0.5) * 0.5, c.y + Math.sin(c.h) * (1.1 + (r() - 0.5) * 0.8) + (r() - 0.5) * 0.5, 0.2 + r() * 0.4, 0.3 + r() * 0.25);   // sans assise sombre : la voiture peut partir (T300)
   // 6. Avaloirs au pied des bordures (les plaques de fonte sont dessinées par le shader des bordures depuis T81 étape 2 : marks.ts)
   for (let i = 0, n = 0; i < 900 && n < 60; i++) { if (!anyAt(sf => sf === 'road')) continue;
     for (const [dx, dy] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) { const sf = surfaceAt(p.x + dx, p.y + dy); if (sf !== 'road' && sf !== 'plaza') { box(p.x, p.y, dx ? Math.PI / 2 : 0, 0.75, 0.45, 'rgba(30,28,27,0.88)', 'rgba(120,116,108,0.6)'); n++; break; } } }

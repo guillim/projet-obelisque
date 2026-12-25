@@ -15,6 +15,7 @@ import { net } from '../net';
 import { conducteurCirculation, conducteurPartagee } from '../cars-conducteur';
 import { fonduBout } from '../cars-bouts';
 import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, cars, carSrc, coins, concertView, crepes, crepeView, fleet, fleetColors, fleetModels, fx, goals, meBody, minds, parked, PED_N, peds, pedSt, people, renderer, scene, shown, SLOT_ME, SLOT_PED, tagMarker, vie, walker, world, wPrev, pedVus, specShown, ambShown, me, myProfile } from './monde';
+import { peindreGarees } from './garees';
 import { imageVieZone } from './vie-zones';
 import { ecarterDuMur } from './camera-mur';
 import { driving, mode } from './voiture';
@@ -214,10 +215,11 @@ export function render(alpha: number, dt: number): void {
     fleet.set(i, x, y, lerpAngle(c.ph, s.h, alpha), s.steer, c.roll, c.pitch); fleet.fond(i, partAuto(x, y)); fleet.patine(i, c.patine.k * 26);
     const o = c.pose, z0 = o.z0 ?? o.z, p0 = o.p0 ?? o.p; fleet.tour(i, z0 + (o.z - z0) * alpha, p0 + (o.p - p0) * alpha, o.l);
   });
-  for (let i = 0; i < parked.length; i++) { const k = cars.length + AI_N + i; fleet.set(k, parked[i].x, parked[i].y, parked[i].h, 0); fleet.fond(k, partAuto(parked[i].x, parked[i].y)); }
+  for (let i = 0; i < parked.length; i++) { const k = cars.length + AI_N + i; fleet.set(k, parked[i].x, parked[i].y, parked[i].h, 0); fleet.fond(k, partAuto(parked[i].x, parked[i].y)); if (parked[i].vide) fleet.fond(k, 0); }
   for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleet.fond(cars.length + i, fonduBout(ai[i].lane, ai[i].s) * partAuto(ai[i].st.x, ai[i].st.y)); fleetColors[cars.length + i] = aiColor(i, ai[i].gen);
     fleet.conduit(cars.length + i, conducteurCirculation(i, ai[i], chocsDe(cars.length + i), battue(cars.length + i))); }
   for (let j = CAR_SPAWNS.length; j < cars.length; j++) if (carSrc[j] >= 0) { const k = Math.floor(carSrc[j] / 1000); fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, carSrc[j] % 1000); }
+  peindreGarees();
   // T49 — fumée et poussière : mêmes règles pour toutes les voitures (la mienne, les libres, celles des autres, les automatiques)
   for (let i = 0; i < allCarStates.length; i++) if (!cars[i]?.pose.p) fx.car(i, allCarStates[i], dt, nowMs, cars[i]?.patine.k);
   renderExplosions();

@@ -6,6 +6,7 @@ import { haltes, installer, retirer, ZGAREES_PAR, ZGENS_N, type Garee, type Peup
 import { gareesOuvertes, vieOuverte } from '../zones/zones';
 import { AI_N, cars, concertView, crowd, DT, fleet, fleetColors, parked } from './monde';
 import { rendrePassants } from './foule';
+import { sortie } from './sorties';
 import { partAuto } from '../zones/recul';
 import type { Assis } from '@shared/comportements/assis';
 import { leveeAssise } from '@shared/siege';
@@ -91,7 +92,7 @@ function dessinerGarees(cx: number, cy: number, dt: number): void {
   const l = rang;
   for (let model = 0; model < 2; model++) {
     const d = new Map<Garee, number>();
-    for (const g of l ?? []) if ((g.model ? 1 : 0) === model) d.set(g, det.hypot(g.x - cx, g.y - cy));
+    for (const g of l ?? []) if (!sortie(g.cle) && (g.model ? 1 : 0) === model) d.set(g, det.hypot(g.x - cx, g.y - cy));
     const t = [...d.values()].sort((a, b) => a - b), portee = Math.min(AUTO_M, t[ZGAREES_PAR] ?? AUTO_M), k0 = model * ZGAREES_PAR;
     for (let q = k0; q < k0 + ZGAREES_PAR; q++) { const g = places[q]; if (g && !((d.get(g) ?? Infinity) < portee)) places[q] = null; }
     for (const [g, x] of d) if (x < portee && !places.includes(g)) { const q = places.indexOf(null, k0); if (q >= 0 && q < k0 + ZGAREES_PAR) places[q] = g; }
