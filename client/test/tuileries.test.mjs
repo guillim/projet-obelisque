@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { nomPaquet, PLACE, ZONES } from '@shared/zones';
 import { fermerZone, GRILLE, ouvrirZone, staticGap, stepClosures } from '@shared/world';
 import { DEFAULT_WALKER, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
+import { peupler } from '@shared/comportements/vie-zones';
 import { deBase64, decompresser, lirePaquet, MODELES_PLACE } from '../src/zones/paquet';
 import { buildLointain, CARTES_MASSIFS, decalagePanorama, JARDIN_ZONE, MASSIFS_JARDIN } from '../src/lointain';
 import { CARTE_N } from '../src/decor/arbres-loin';
@@ -57,7 +58,7 @@ describe('paquet du jardin des Tuileries', () => {
     for (const i of paquet.inst) { expect(MODELES_PLACE.includes(i.modele) || modeles.has(i.modele), i.nom).toBe(true); expect(i.poses.length % 5).toBe(0); expect(i.poses.length).toBeGreaterThan(0); expect(i.poses.every(Number.isFinite)).toBe(true); }
   });
   it('matériaux : ceux de la place ou dérivés d\'eux, avec exactement les attributs de la géométrie de la place (sinon un programme de plus)', () => {
-    const ATT = { sol: 'normal:3 position:3 uv:2', 'eau-bassin': 'normal:3 position:3 uv:2', vcFlat: 'color:3 normal:3 position:3', vcFlatP: 'color:3 normal:3 position:3', 'bois-arbre': 'color:3 normal:3 position:3' };
+    const ATT = { sol: 'normal:3 position:3 uv:2', 'eau-bassin': 'normal:3 position:3 uv:2', vcFlat: 'color:3 normal:3 position:3', vcFlatP: 'color:3 normal:3 position:3', 'bois-arbre': 'color:3 normal:3 position:3', 'vcFlat-efface': 'color:3 normal:3 position:3', 'nappe-eau': 'position:3 uv:2' };
     const base = new Map(Object.keys(ATT).map(k => [k, k])), tex = new Set(paquet.tex.map(t => t.nom));
     for (const d of paquet.mats) { expect(ATT[d.base], d.base).toBeDefined(); base.set(d.nom, d.base); for (const k in d.tex) expect(tex.has(d.tex[k]), d.tex[k]).toBe(true); }
     for (const m of paquet.mailles) { expect(base.has(m.mat), m.mat).toBe(true); expect(Object.keys(m.att).sort().map(k => `${k}:${m.att[k].t}`).join(' '), m.nom).toBe(ATT[base.get(m.mat)]); }
@@ -183,5 +184,58 @@ describe('jardin des Tuileries, détail (T261)', () => {
     for (let k = 0; k < E.length; k += 3) if (Math.hypot(E[k] - 245, E[k + 2]) < 40) niveau = Math.max(niveau, E[k + 1]);
     for (let k = 0; k < S.length; k += 3) if (Math.hypot(S[k] - 245, S[k + 2]) < 36 && S[k + 1] < 1) dessus = Math.max(dessus, S[k + 1]);
     expect(niveau).toBeGreaterThan(0.1); expect(dessus - niveau).toBeGreaterThan(0.15); expect(dessus - niveau).toBeLessThan(0.25);
+  });
+  it('étape 2 : jet du grand bassin sur les nappes de la place, lampes qui s\'effacent, appels de dessin en baisse, aucun arbre retiré', () => {
+    const jet = maille('tuileries-jet'), eau = maille('tuileries-eau'), J = jet.att.position.a;
+    expect(jet.mat).toBe('nappe-eau'); expect(fs.readFileSync(path.resolve(import.meta.dirname, '../src/decor/monuments.ts'), 'utf8')).toContain("nappeMat.name = 'nappe-eau'");
+    let haut = 0, loin = 0, niveau = 0; for (let k = 0; k < J.length; k += 3) { haut = Math.max(haut, J[k + 1]); loin = Math.max(loin, Math.hypot(J[k] - 245, J[k + 2])); }
+    for (let k = 1; k < eau.att.position.a.length; k += 3) niveau = Math.max(niveau, eau.att.position.a[k]);
+    expect(haut - niveau).toBeGreaterThan(6); expect(loin).toBeLessThan(4);
+    // le matériau des lampes est la variante de `vcFlat` qui s'efface entre la caméra et le joueur (T251), celle des feux de la place
+    expect(modeles.get('lampe').mat).toBe('vcFlat-efface'); expect(fs.readFileSync(path.resolve(import.meta.dirname, '../src/decor/mobilier.ts'), 'utf8')).toContain('effacable(vcFlat, EFFACE_FEU[0], EFFACE_FEU[1])');
+    // 34 appels comptés pour T192 ; statues couchées, vases, bancs de pierre et caisses sont cuits dans deux maillages
+    expect(paquet.mailles.filter(m => !m.modele).length + paquet.inst.length + 5).toBeLessThanOrEqual(34);
+    for (const n of ['fig-couchee', 'vase', 'banc-pierre', 'caisse']) expect(modeles.has(n), n).toBe(false);
+    // le relevé donne 902 arbres au cœur des bosquets : chaises, corbeilles et tables n'en retirent aucun
+    expect(poses('tronc').length).toBe(902);
+  });
+  it('étape 2 : chaises en désordre (écarts au bord et caps inégaux), chacune avec son solide et son ombre cuite', () => {
+    const ch = poses('chaise').filter(p => Math.hypot(p[0] - 245, p[2]) < 40); expect(ch.length).toBeGreaterThan(40);
+    const ecart = v => { const m = v.reduce((a, b) => a + b, 0) / v.length; return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length); };
+    // T192 et l'étape 1 : un rang à 3,0–3,5 m du bord, cap à ±0,25 rad de l'eau (écart mesuré sur ce paquet-là : 0,196)
+    const bord = ch.map(p => Math.max(Math.abs(p[0] - 245), Math.abs(p[2]), (Math.abs(p[0] - 245) + Math.abs(p[2])) / Math.SQRT2 * 1.0));
+    expect(ecart(bord)).toBeGreaterThan(0.4);
+    const versEau = ch.map(p => { const a = Math.atan2(p[2], 245 - p[0]) - p[3]; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); });
+    expect(ecart(versEau)).toBeGreaterThan(0.25);
+    const t = tex('sol'), ombre = (x, y) => t.data[(Math.floor((x - 100) / 533 * t.h) * t.l + Math.floor((y + 165) / 330 * t.l)) * 2 + 1] / 255;
+    for (const p of ch) { expect(dansSolide(p[0], -p[2]), `${p[0]} ${-p[2]}`).toBe(true); expect(ombre(p[0] + 0.2, -p[2] + 0.1), `${p[0]} ${-p[2]}`).toBeGreaterThan(0.2); }
+    // témoin : le gravier nu devant le bassin est au soleil
+    expect(ombre(205, 6)).toBeLessThan(0.05);
+  });
+  it('revue de T192 : les promeneurs restent hors des pelouses et des massifs (témoin sans leurs polygones : ils les traversent)', () => {
+    const dedans = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < p[i][0] + (y - p[i][1]) * (p[j][0] - p[i][0]) / (p[j][1] - p[i][1])) c = !c; return c; };
+    // un point compte s'il est sur l'herbe à plus de 0,75 m du bord (la grille des promeneurs a des cases)
+    const surHerbe = (x, y) => paquet.vie.pelouses.some(p => [[0, 0], [0.75, 0], [-0.75, 0], [0, 0.75], [0, -0.75]].every(([dx, dy]) => dedans(p, x + dx, y + dy)));
+    const fautifs = v => v.liste.filter(q => q.len > 0).filter(q => { for (let s = 0; s <= q.len; s += 0.25) if (surHerbe(q.x + q.ux * s, q.y + q.uy * s)) return true; return false; }).length;
+    const porte = { x: CAT.x, y: CAT.y, nx: CAT.nx, ny: CAT.ny };
+    expect(paquet.vie.pelouses.length).toBeGreaterThan(10);
+    const avec = peupler(paquet.sim, paquet.vie, porte), sans = peupler(paquet.sim, { ...paquet.vie, pelouses: [] }, porte);
+    expect(avec.liste.filter(q => q.len > 0).length).toBeGreaterThan(10); expect(fautifs(avec)).toBe(0); expect(fautifs(sans)).toBeGreaterThan(0);
+  });
+  it('revue de T192 : rien de haut entre la caméra et un joueur dos au bout de l\'allée ou à la haie des Feuillants', () => {
+    // caisses du bout de l'allée : au-delà de la caméra (6 m derrière le joueur, qui ne passe pas x = 590)
+    const bout = poses('oranger').filter(p => p[0] > 560); expect(bout.length).toBe(7); for (const p of bout) expect(p[0]).toBeGreaterThan(590 + 6);
+    // bordure du bout de l'allée : la part du joueur qu'elle couvre, lui contre son solide et la caméra 6 m derrière à 2,9 m, reste sous 0,15 m
+    const B = maille('tuileries-mobilier').att.position.a, cl = paquet.sim.solides.find(q => q.tag === 'zone-cloture'); let cime = 0;
+    for (let k = 0; k < B.length; k += 3) if (Math.abs(B[k] - cl.x) < 0.1) cime = Math.max(cime, B[k + 1]);
+    const joueur = cl.x - cl.hw - WALKER_R; expect(cime).toBeGreaterThan(0.2); expect(2.9 - 6 * (2.9 - cime) / (joueur + 6 - (cl.x - cl.hw))).toBeLessThan(0.15);
+    // haie des Feuillants (y > 158) : plus haute que la caméra (2,9 m), aucune face vers le haut ni vers le nord
+    const m = maille('tuileries-mobilier'), P = m.att.position.a, N = m.att.normal.a; let haut = 0, faces = 0;
+    for (let k = 0; k < P.length; k += 3) if (P[k] > 270 && -P[k + 2] > 158.3 && -P[k + 2] < 159.7) { haut = Math.max(haut, P[k + 1]); if (N[k + 1] > 0.5 || -N[k + 2] > 0.5) faces++; }
+    expect(haut).toBeGreaterThan(3.2); expect(faces).toBe(0);
+    // muret au pied : sous la ligne qui va de la caméra (2,9 m, 6 m derrière) aux pieds d'un joueur au bord de l'aire
+    const S = maille('tuileries-pierre').att.position.a; let muret = 0, bord = 0;
+    for (let k = 0; k < S.length; k += 3) if (S[k] > 270 && -S[k + 2] > 157.7 && -S[k + 2] < 158.3) { muret = Math.max(muret, S[k + 1]); bord = Math.max(bord, -S[k + 2]); }
+    const pieds = 157.5 - WALKER_R; expect(muret).toBeGreaterThan(0.3); expect(muret).toBeLessThan(2.9 * (bord - pieds) / 6);
   });
 });
