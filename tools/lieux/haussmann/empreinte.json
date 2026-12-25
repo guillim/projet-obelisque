@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 1,
+  "version": 2,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -449,8 +449,23 @@
     0.5,
     0.32,
     4
+   ],
+   "repli": "tronchet",
+   "fronts_au_voisin": [
+    [
+     -16,
+     945,
+     -13,
+     963
+    ],
+    [
+     15,
+     955,
+     40,
+     966
+    ]
    ]
   }
  },
- "sha256": "83f0c68a744f985019a1c983a14c2eb6aeaa19d74a0312a1ee393fa3068a6d68"
+ "sha256": "2b272ef0f3e19b813e593ca21be772677969705dea328fa59d96c8f8ce57466f"
 }

@@ -192,6 +192,8 @@ def atlas():
     return np.ascontiguousarray(a[::-1]), np.ascontiguousarray(m[::-1])
 
 
-def textures():
+def textures(part=1):
+    """`part` 2 : l'atlas à la moitié de sa taille, pour un lieu qui ne voit ces façades que de loin (T389)."""
     a, m = atlas(); c = dict(rep=0, aniso=8)
-    return [dict(nom='magasins', l=W, h=H, c=0, data=webp(a), srgb=1, type='image/webp', **c), dict(nom='magasins-m', l=W // 4, h=H // 4, c=4, data=m.tobytes(), plans=1, rep=0, aniso=2)]
+    if part > 1: a, m = (np.asarray(v, float).reshape(v.shape[0] // part, part, v.shape[1] // part, part, -1).mean((1, 3)).round().astype(np.uint8) for v in (a, m))
+    return [dict(nom='magasins', l=W // part, h=H // part, c=0, data=webp(a), srgb=1, type='image/webp', **c), dict(nom='magasins-m', l=W // 4 // part, h=H // 4 // part, c=4, data=m.tobytes(), plans=1, rep=0, aniso=2)]
