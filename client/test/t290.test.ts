@@ -47,6 +47,8 @@ describe('T290 — la caméra est-elle dans un objet, ou un objet la remplit-il 
   });
   it('les deux cas de la revue : devant la scène (dos à elle) et derrière le char son de nuit ; à côté, rien', () => {
     expect(vu(71, -73, Math.PI / 2)).toBe(true);
+    // le camion, coupé par le bord gauche mais moins haut que l'image : l'ellipse suffit ; le mur de mosaïque sort par le haut
+    expect(vu(54.1, -42.1, 0)).toBe(false); expect(vu(51, -40, Math.PI)).toBe(false); expect(vu(65.2, -89.5, 3.93)).toBe(true);
     expect(vu(66, -73.2, 1.2)).toBe(false); expect(vu(71, -70.5, Math.PI / 2)).toBe(false); expect(vu(20, -30, Math.PI / 2)).toBe(false);
     poserFestival(true);
     try { expect(vu(40, -36, -Math.PI / 2)).toBe(true); } finally { poserFestival(false); }

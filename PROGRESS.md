@@ -5350,3 +5350,16 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 - Place : `ROYALE_LOIN_EST`, `ROYALE_LOIN_DOS` (murs lointains), `MADELEINE.pierre` et `.fond` (temple), réglés sur la mesure à la porte (3 ; 108,5), zone fermée puis ouverte ; chiffres dans `docs/domaines/zones.md`. Le dernier réglage n'a pas été remesuré.
 - Paquet : baies du rez-de-chaussée renfoncées (arcs 0,42 m, devantures droites 0,30 m), vitrines et vantaux repeints dans l'atlas, bannes sobres. 52 390 → 53 482 triangles, 1 842 184 octets.
 - Reste visible au relais : combles et souches, platanes de la place, voitures garées.
+
+## T290 — un objet qui tient la caméra ou déborde du cadre s'ouvre entièrement (25 déc., branche `t290-camera-dedans`)
+
+Règle dans `client/src/decor/devant.ts` (`envahit`), sans liste de lieux : 6 × 4 rayons de la caméra à travers l'image contre les solides partagés dressés à leur hauteur, jusqu'au dos du joueur. Tout s'ouvre quand 40 % des rayons sont arrêtés et qu'une colonne du bord l'est de bas en haut (4 sur 4) ; retour à l'ellipse sous 28 % ou 3 sur 4, solides grossis de 0,25 m. Même programme et même uniforme que T263 (`uDevantP` passe en `vec4`, `w` = part de l'ouverture, fondu 0,22 / 0,3 s). Caméra, personnes, voitures et sol inchangés. Chalets de Noël : absents de `SOLIDS`, ils cachaient tout le joueur ; `noel.ts` les pose dans `OCCULTE` (3,2 m), ils reçoivent l'ellipse.
+
+Seuil du bord : avec 2 sur 4, le camion à crêpes vu de (54,1, −42,1, 0), coupé par le bord gauche, s'ouvrait en entier ; avec 4 sur 4 il garde l'ellipse (vérifié par vitest, pas recapturé), le mur de mosaïque et la scène s'ouvrent toujours.
+
+Vu dans la vraie page (SwiftShader, 667 × 297, un passage, `planches/T290/`) : devant la scène (71, −73, π/2) de jour, de nuit et à Noël, derrière le char son (40, −36, −π/2), mur de mosaïque, piédestal de l'obélisque : avant, écran sombre ou dalle ; après, la scène disparaît. Ellipse inchangée : loopings (pied, dessous, côté), camion sous l'auvent, cabines, piles, dos au palais nord (pas de solide partagé : règle de sortie d'aire). Marche devant la scène (instantanés, `marche-scene.jpg`) : ellipse à y −71,8, tout ouvert à −72,1 ; le clignotement est exclu par vitest (un seul passage dans chaque sens à x 68, 71, 75), pas par une suite d'images au fil du temps. Les captures prises trop tôt montraient un fondu à moitié (machine à 10–15 de charge) : 20 images forcées par vue.
+
+Signalement des zones (grille à x = 27,4, mât à (−60,2, 596)) : non reproduit aux poses données, zone montée (`royale-B595.jpg`) ; la grille passe à 0,6 m à côté du héros. Marge inchangée, B595.
+
+Coût : 0,04 ms par image pour les rayons (Node, cette machine) ; aucun programme, appel ni triangle de plus prévu (même texte au chargement ; non compté dans la page). Non mesuré : temps d'image, surtout avec l'ouverture entière (le test par pixel couvre alors tout l'écran). Non vérifié : transition image par image, au volant, ballon, iPhone. Essais de rendu non lancés.
+

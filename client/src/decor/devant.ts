@@ -23,10 +23,10 @@ import { sujetVise } from './efface';
  *  `bordAire` : la caméra sortie de l'aire de jeu de plus de `bordAire[0]` m (derrière une pile, dans une façade) vaut un obstacle,
  *  jusqu'à ce qu'elle y soit rentrée de `bordAire[1]` m ; pas à plus de `ciel` m au-dessus du joueur (ballon).
  *  `rayons` : grille (colonnes, lignes) de rayons jetés de la caméra à travers l'image. Tout s'ouvre quand la part des rayons arrêtés
- *  par un obstacle avant le dos du joueur atteint `envahi[0]` et qu'une colonne du bord en arrête `bords[0]` (l'obstacle sort du
+ *  par un obstacle avant le dos du joueur atteint `envahi[0]` et qu'une colonne du bord en arrête `bords[0]`, de bas en haut (l'obstacle sort du
  *  cadre : plus étroit que lui, il garde l'ellipse) ; on revient à l'ellipse sous `envahi[1]` ou `bords[1]` (hystérésis).
  *  `monte`/`descend` : durée du fondu. `plat` : hauteur sous laquelle un maillage est du sol. `parImage` : matériaux basculés par image. */
-export const DEVANT = { entree: 0.1, sortie: 0.25, haut: [0.1, -0.15], taille: 1, tailleAuto: 0.7, dos: 0.7, fin: 0.15, rx: 0.95, ry: 0.75, centre: 0.9, bord: 0.45, bordAire: [0.1, 0.35], ciel: 6, monte: 0.22, descend: 0.3, plat: 0.5, parImage: 24, rayons: [6, 4], envahi: [0.4, 0.28], bords: [2, 1] };
+export const DEVANT = { entree: 0.1, sortie: 0.25, haut: [0.1, -0.15], taille: 1, tailleAuto: 0.7, dos: 0.7, fin: 0.15, rx: 0.95, ry: 0.75, centre: 0.9, bord: 0.45, bordAire: [0.1, 0.35], ciel: 6, monte: 0.22, descend: 0.3, plat: 0.5, parImage: 24, rayons: [6, 4], envahi: [0.4, 0.28], bords: [4, 3] };
 
 /** Familles qui s'effacent déjà par instance (T251, T256) ou que la règle ne touche pas (voitures garées) : elles ne la déclenchent pas. */
 const SANS = new Set(['lamp', 'edgelamp', 'pavilion', 'garee']);
