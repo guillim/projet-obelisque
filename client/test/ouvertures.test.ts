@@ -15,6 +15,11 @@ const ENDS: [string, number, number, number, number, number, number][] = [
   ['grille des Tuileries', 1, 0, EDGE.gateHalf, 106.11, 106.11, WORLD.halfW], ['avenue', -1, 0, EDGE.avenueHalf, 103.8, 105.9, WORLD.halfW],
 ];
 const closures = () => STATICS.filter(s => isClosure(s.tag));
+// T280 : les bornes du portail des Tuileries, devant la grille, arrêtent les voitures avant elle (zones-moteur.test.mjs les vérifie)
+function sansBornes<T>(run: () => T): T {
+  const kept = STATICS.slice(), rest = STATICS.filter(s => s.tag !== 'borne-grille'); STATICS.length = 0; STATICS.push(...rest);
+  try { return run(); } finally { STATICS.length = 0; STATICS.push(...kept); }
+}
 function without<T>(run: () => T): T {
   const kept = STATICS.slice(), rest = STATICS.filter(s => !isClosure(s.tag)); STATICS.length = 0; STATICS.push(...rest);
   try { return run(); } finally { STATICS.length = 0; STATICS.push(...kept); }
@@ -78,12 +83,12 @@ describe('ouvertures fermées (T33a)', () => {
         for (let i = 0; i < 180; i++) { stepCar(s, { steer: 0, throttle: 1, brake: 0, handbrake: false }, DEFAULT_CAR, DT); hit = Math.max(hit, s.hit); } return hit; })();
       expect(ref).toBeGreaterThan(0);
       for (let t = -half + 1.2; t <= half - 1.2 + 1e-6; t += 0.5) {
-        const r = drive(dx, dy, face, t);
+        const r = sansBornes(() => drive(dx, dy, face, t));
         expect(r.nose, `en travers ${t.toFixed(1)}`).toBeLessThan(face + 0.05);
         expect(r.hit, `en travers ${t.toFixed(1)}`).toBeGreaterThan(ref * 0.5);
         expect(r.v).toBeLessThan(3);
       }
-      const free = without(() => drive(dx, dy, face, 0.7));
+      const free = sansBornes(() => without(() => drive(dx, dy, face, 0.7)));
       expect(free.nose).toBeGreaterThan(edge - 0.05);
     });
   }

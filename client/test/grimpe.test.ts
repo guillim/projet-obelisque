@@ -305,7 +305,9 @@ function longue(graine: number, escalade: boolean) {
 // ('eb072c48', '2fd0d98', '3c07d00a', vérifié). Puis qui court à 3,5 m/s ou plus (fuite, ami qui suit ; une poursuite va à 2,6) regarde devant lui tous les huit pas et prend
 // l'obstacle dans son élan au lieu de s'y arrêter ; sans ce coup d'œil : 'a97d2518', '2d51dcb2', 'c7ad6544' (vérifié).
 // Seconde passe : la graine 0 seule, un franchissement large y dure plus que 0,55 s ; ce plafond remis, '47f47af9' revient (vérifié).
-const TRACES = ['33322506', 'e3ded38c', '3167dcc9'];
+// T280 : la graine 1 relevée exprès, deux lancers identiques : les quatre bornes en travers du portail des Tuileries ; retirées,
+// 'e3ded38c' revient (vérifié).
+const TRACES = ['33322506', 'dcc20287', '3167dcc9'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
     const a = longue(graine, true);
