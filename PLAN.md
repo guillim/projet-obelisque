@@ -152,8 +152,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B624 | T296: time the Christmas fir on a phone (alpha-tested palms fill the screen at 5 m); add the view to `test/ab.mjs`. |
 | B619 | T297: digger cab panes are dark mirrors (seat seen from the front only); coach and van glazing shows nothing inside |
 | B640 | T340: at the game camera only the speaker's moving arm reads; lever left: a closer or lower camera by a group |
-| B670 | T340: same speaker all session: turn-taking, laugh, step, mirrored loop (+48 rows per model) |
-| B641 | T340: audience at rest and stopped walkers keep narrow feet; arms still in loose cloth on some bodies (`personnages.md`) |
 | B500 | T231, seen in the Christmas world before and after it: the greenery drapes over the Tuileries wall (`verdureMur`, `lointain.ts`) read as teal faceted crystals beside the white trees (east side at the game camera); give them the frost tone of the far masses |
 | B504 | After T233, T250: the tree atlas holds 3.9 cm per texel and the pictures stay whole at any distance from the ground (T250's bowl only covers their foot, with the leaf tile at 2.7 cm), so the enlarged soft leaves remain within about 11 m; a 1024 px atlas (about +200 KB in the page, or in the optional pack, B352) or a fine leaf grain multiplied near the camera (one more texture read on crown pixels: measure it) |
 | B537 | Found in T253: Christmas world, game camera at (36, 14) facing north: a flat dark green triangle fills mid-frame, before and after T253 (`planches/T253/4-nuit-noel-avant-apres.jpg`, last row). | todo | builder-visual | |
@@ -221,6 +219,8 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B383 | Multiplayer server: the 24 h traffic guard (`server/garde.ts`) also counts HTTP answers, so a loop of plain `GET /health` can lock players out for 24 h. Fix: count sockets only. The month (5 GB) is not held by it: 500 MB a day is 15 GB a month; `TRAFIC_PLEIN` can be lowered in Render without code | T156 review, 24 Dec |
 | B627 | T316: reserve passers-by of a zone and seated people who saw a blow do not step away | later |
 | B664 | A person who talks, at the 14/16 m body swap: a hand moves up to 11 cm in the swap frame at some instants of the talk loop (same on the base without T304; bench, two people) | later |
+| B690 | T350: zone passers-by given loop 4 (`vie-zones.ts`) keep one frozen image beyond 14 m: give them a turn of talk |
+| B691 | T350: listeners turn only the head, never step or turn the body to the new speaker |
 | B702 | Scenery look of 25 Dec, the rest, ranked: ground without glint (`sol.ts`); far trees too alike (B353, B504); blank east wall; blind gables, south bank, bridge deck (B102); leaf bits in the sky, rue Royale planes; night ground an even blue sheet (B612) | later |
 | B380 | After T159: the pediments' tympana are flat triangles with a baked shadow; the real ones carry sculpted groups. At the game camera a tympanum is about ten pixels high, so try a relief painted in a small texture or in vertex colours on a finer mesh, judged at 30 m and from the square; no new draw call. |
 | B381 | After T159: the greenery drapes on the Tuileries wall (`verdureMur`) and the garden masses right behind it keep polygonal outlines at 25 m. A leaf fringe on their outline as for the first tree rows (T88) would soften them; alpha-tested, so to be timed on the wall view (`t111-mur`) first. |
