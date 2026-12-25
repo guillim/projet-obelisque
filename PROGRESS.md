@@ -6034,3 +6034,6 @@ Décisions, coûts et limites : `docs/domaines/decor.md`. Ici, ce qui a été es
 - `check.mjs --lieu <nom>` : contrôle du lieu, essais des zones, tsc, docs : 14 s (rue Royale, 167 essais), 20 s (Tuileries, 183 essais), 4 cœurs.
 - `lieu.mjs` : `--court` 52 à 53 s, `--vue` (deux vues 47 s à 40 images par pose, avant le réglage à 20), `--images` 92 s (rue Royale) ; `--neuf` et `taux` des règles `budget-*`. À 6 images par pose le personnage était pris couché : 20 images.
 - `docs.mjs` 16 : corps d'une compétence ≤ 7 Ko. Corrections `zones.md`, `reseau.md`, `livraison.md` (redéploiement du serveur : affirmé par l'orchestrateur, pas vérifiable d'ici ; le 24 déc. il se faisait à la main), licences (CLAUDE.md §3).
+## T380 — Relevé de la rue Tronchet, du boulevard Haussmann et de la gare Saint-Lazare (25 Dec)
+
+`docs/details-haussmann.md` : cotes, repères, sources et découpe en trois zones (aucun code). Relevé par une copie de `tools/map/releves.py` hors du dépôt, plus les hauteurs de la BD TOPO de l'IGN (WFS) ; téléchargements jamais versionnés. À décider avant tout paquet : `aire` tournée (B730) et zones l'une derrière l'autre (B731). Wikimedia Commons a refusé les requêtes (429) : aucune photo libre, façades actuelles des deux grands magasins de l'est non vues.
