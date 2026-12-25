@@ -5197,6 +5197,14 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 - **Vu dans le jeu** (rendu logiciel, 844 × 390, une image par vue) : le tronc entre la caméra et le joueur s'efface, il reste au-dessus de sa tête le trait sombre du tronc peint dans l'image de l'arbre ; un réverbère devant la caméra près du kiosque (351, 37) ne s'efface pas (B548, B549). Appels et triangles par vue : couloir 75 et 204 967, octogone 60 et 140 589, bassin vers la place 103 et 235 227, bosquet 45 et 130 675, kiosque 53 et 144 015.
 - **Non fait, non mesuré** : durée d'image, planche contre `origin/main`, téléphone, nuit.
 
+## T271 — rue Royale et Madeleine, troisième passe d'après photos (25 déc., builder-visual, branche locale `t271-royale-photos`)
+
+**Étape 1** (d21038b4, paquet v6) : pierre à l'ombre éclairée par le renvoi, sol plus clair, atlas blond avec ombres peintes, chambranles et archivoltes. **Étape 2** (paquet v7) : flanc du palais ouest, église sculptée, marché, terrasses, platanes élancés, refuges arrondis, stores vus de dessous. Décisions : `docs/domaines/zones.md`.
+- Photos : 8 de plus sur Wikimedia Commons (3 vues de la rue, 2 depuis le parvis, 3 de l'église), regardées seulement. Openverse refusait les requêtes (429), abandonné ; rien de libre trouvé sur le marché aux fleurs de près.
+- Paquet 1 265 248 (v5) → 1 465 316 (v6) → 1 875 320 octets (v7) ; 36 309 → 42 085 → 59 260 triangles ; textures 20,3 → 20,3 → 23,0 Mo ; 97 programmes à chaque étape.
+- Piège : une colonne est une boîte dans les occulteurs ; un rayon parti de 5 cm devant son fût y était encore, toutes les colonnes passaient à l'ombre (`marge` 0,5 m).
+- Piège : le matériau photo (HD) est une copie du matériau de base ; sa couleur était figée à la copie, la nuit ne l'atteignait pas (couleur partagée maintenant).
+- Vu dans le jeu, rendu logiciel, 844 × 390, une image par vue. Non vérifié : nuit, mouvement, téléphone, durée d'image, variante photo du flanc. Aucune suite de rendu lancée.
 **Étape 2** (après fusion de `lot-suivant` f8ee0d08 et les remarques de l'orchestrateur sur l'étape 1 ; paquet 1 688 736 octets, 59 658 triangles copies comprises, 33 appels comptés par l'essai, 2 656 solides).
 - **Eau de l'octogone** : `z-eau` au milieu, `z-eau-reflet` (sRGB 62, 94, 74) sur une bande de 2 à 5 m le long du bord, dont la limite ondule (trois sinus) ; pavage exact des deux maillages, aucun recouvrement. Essayé et écarté : des dents inégales tous les 1,2 m (lues comme un motif en dents de scie), une teinte plus sombre (46, 72, 54). **Jet** de 7,5 m sur le matériau des nappes, nommé `nappe-eau` (`monuments.ts`) : colonne, cloche, couronne d'écume ; sens du défilement repris de la convention des nappes de la place, non regardé en mouvement.
 - **Orangers** : tête `oranger` sur `bois-arbre` (six icosaèdres bosselés à normales mêlées, cinq octaèdres orange), 160 triangles ; caisse et tronc cuits dans `tuileries-mobilier`.
