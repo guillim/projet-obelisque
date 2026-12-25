@@ -1,6 +1,6 @@
 # Domain: zones beyond the square
 
-Read in full before editing `client/src/zones/`, `client/public/zones/`, `shared/zones.ts` or `tools/map/zones*.py`. This file holds the rules in force, for someone building a NEW place. It stays under 16,000 bytes (`docs.mjs`): dated passes, measurements, tries and limits of one place go to `docs/lieux/`, searched with `grep`, never read in full: `moteur.md` (engine, life cycle, gate, far scenery, server), `royale.md`, `tuileries.md` (one file per new place). A new rule is one line here and its story there, in the same commit.
+To ADD a place: the orchestrator follows the skill `.claude/skills/ajouter-un-lieu/SKILL.md`. Read in full before editing `client/src/zones/`, `client/public/zones/`, `shared/zones.ts` or `tools/map/zones*.py`. This file holds the rules in force, for someone building a NEW place. It stays under 16,000 bytes (`docs.mjs`): dated passes, measurements, tries and limits of one place go to `docs/lieux/`, searched with `grep`, never read in full: `moteur.md` (engine, life cycle, gate, far scenery, server), `royale.md`, `tuileries.md` (one file per new place). A new rule is one line here and its story there, in the same commit.
 
 ## What a zone is
 
@@ -17,7 +17,7 @@ More ground in the square's own frame (origin = obelisk), behind one exit of the
 - Trees: the square's (`inst` with `arbre`, or `arbre-loin` for the picture only) or a pack model; trees have no solid of their own. Hub trees inside a shown area are left out. `inst` poses are x, y, z, turn, scale in the render frame; `niveaux` `[[model, metres], …]` switch with 2 m of margin, `['', m]` and a mesh's `portee` shrink to nothing over the last fifth.
 - **The square is the hub: one zone at a time,** a second only beside one that holds something movable (car, pedestrian, player); the player always gets in; **nothing teleports or vanishes in view** (`enVue`, `VUE_M` 150 m, a rule on the map, not on the camera's direction).
 - Life cycle (`cycle.ts`): loads within 60 m of the gate, or under 6 s away within 260 m; frees after 20 s beyond 150 m (`FERME_D`), never with the player beyond the square's edge nor with something movable inside; 3 failures stop retries. No zone loads at minimum sharpness, during a passage, at night festival, Christmas world or bench. A shared car left in a zone goes home after 60 s, out of view only.
-- **Server:** `PROTO` stays 1; `welcome.z` = `ZONES_PROTO`; a zone opens online only if the server's level reaches its `proto` (the server is redeployed by hand, so it may be older than the page). The relay keeps no zone state.
+- **Server:** `PROTO` stays 1; `welcome.z` = `ZONES_PROTO`; a zone opens online only if the server's level reaches its `proto` (it may be older than the page). `render.yaml` redeploys it on `server/**` or `shared/**` once checks pass: a new `shared/lieux/<nom>.ts` restarts it at the merge and **cuts games in progress** (say so; check the deploy in Render, `livraison.md`). The relay keeps no zone state.
 - **AI lanes are global** (rue Royale lanes end at y = 302 in page and server). Changing a lane length or `AI_CARS` breaks old page/server pairs and damage ranks: read `moteur.md`, "Limits", first. Square traffic and pedestrians are never paused; local crowds sleep more than 160 m out.
 - **Life is automatic:** passers-by and parked cars come from `aire`, `trottoirs`, `solides` (plus `vie.gens, garees, mobilier, pelouses`), as reserve places of the ambient crowd and fleet: no draw call for people, same actions on them as on anyone. Seats come from pack chairs and benches. Parked cars: streets only.
 - **The square seen from a zone** fades by distance on its own (people, small furniture, coins, `recul.ts`). A walled zone declares `ecran` (wall height, openings); nothing checks the pack's walls against it. `voile` lists low hub pieces dropped from deep in a zone.
@@ -75,6 +75,11 @@ More ground in the square's own frame (origin = obelisk), behind one exit of the
 - A hub road or grass showed over or under the zone: pierce or stop everything the hub lays there (a hole crossing the dodecagon's edge is silently lost).
 - Constants shared by a builder and `lointain.ts` (`ROYALE_REBOND`, `GARDE_PLACE`, `GARDE_QUAI`) change together.
 
+**Seats, parked cars, paint**
+- Pack chairs and benches are player seats (T301): keep their front clear (standing place, 0.44 m seat); the 0.32 m low chairs give none.
+- Parked cars can be taken (T300): leave each a way out, and the empty place clean.
+- Paint on a folded ground sheet read the wear at the wrong place: shift its reading with `aP.w` (T302).
+
 **Process**
 - A fresh worktree has no survey: `python3 tools/map/zones.py <nom> --fetch` first.
 - The pack's base64 can spell a forbidden name by chance (`docs.mjs` red): change the material's salt `SEL`.
@@ -83,13 +88,13 @@ More ground in the square's own frame (origin = obelisk), behind one exit of the
 
 The place is a file, not code (T362, `docs/lieux/fiche.md`; the control is `docs/lieux/controle.md`).
 
-0. Facts first: a details document like `docs/details-royale-tuileries.md`; raw downloads are never committed. Keep the OpenStreetMap credit. Photos are looked at, never copied; no name, sign or poster.
+0. Facts first: a details document like `docs/details-royale-tuileries.md`; raw downloads are never committed. Keep the OpenStreetMap credit. CC0 textures are fine; CC BY files and City of Paris data (ODbL) need no permission but a credit in `README.md` and on the start screen; other share-alike or non-commercial files: ask the owner first. No name, sign or poster.
 1. New place: `python3 tools/lieux/lieu.py <nom> --nouveau --cadre x0,x1,y0,y1 --porte x,y,nx,ny --releve` writes a draft `tools/lieux/<nom>/fiche.json` (survey, ground, buildings, street furniture). Then edit the fiche by hand (door, area, height, `vie.pelouses`).
 2. Build: `python3 tools/lieux/lieu.py <nom>` writes the pack `client/public/zones/<nom>-v<n>.txt`, the generated `shared/lieux/<nom>.ts` and the report. After a fiche change outside the pack: `python3 tools/lieux/lieu.py --catalogue` (no survey). Bump `paquet.version` at each pack change.
 3. Never edit `shared/zones.ts` or `shared/lieux/` by hand: `shared/zones.ts` only gathers the generated entries (`ZONES`, `ROYALE_MURS`).
 4. Control from the first pack, before any detail pass: `node test/lieu.mjs <nom>` (from `client/`; no name means every zone). Its failing rules name the fix; a true accepted defect goes in `client/test/lieu/exceptions.mjs`.
 5. `lieux.test.mjs` (in `--fast`) fails if the generated catalogue or a pack does not follow its fiche. `lieu.test.mjs` runs the same control in vitest.
-6. Look at the images only with the owner's yes: `node test/lieu.mjs <nom> --images` (browser, software renderer, about 2 min). `deploy/publication.mjs` lists the packs itself.
+6. Looking at your own work is free (`CLAUDE.md` §7), test suites are not: `node test/lieu.mjs <nom> --court` (5 views, under 1 min) or `--vue x,y,cap` (yours, repeatable); `--images` is all 12 (over 2 min). `npm run check -- --lieu <nom>` is the loop (under 1 min). `deploy/publication.mjs` lists the packs itself.
 7. Its history goes in `docs/lieux/<nom>.md`, not here.
 
 ## Limits true for any zone
@@ -112,7 +117,7 @@ The place is a file, not code (T362, `docs/lieux/fiche.md`; the control is `docs
 
 Most of it runs in `npm run check -- --fast` (vitest in `client/test/`); what each proves, and on which old pack it fails, is in `docs/lieux/` (grep the file name).
 
-- Places, all of them: `lieu.test.mjs` (the control of `docs/lieux/controle.md`: walk, camera, budgets, life, joins), `lieu/` (its rules and inputs), `lieux.test.mjs` (fiche, generated catalogue and packs agree), `lieu.mjs` (the same control from the command line, `--images` for the probe).
+- Places, all of them: `lieu.test.mjs` (the control of `docs/lieux/controle.md`: walk, camera, budgets, life, joins), `lieu/` (its rules and inputs), `lieux.test.mjs` (fiche, generated catalogue and packs agree), `lieu.mjs` (the same control from the command line; `--court`, `--vue`, `--images` for the probe; `--neuf` warns above 75 % of a budget, on by itself for a v1 pack).
 - Engine: `zones.test.mjs` (pack against catalogue and budgets, open and close with controls, hub names), `zones-moteur.test.mjs` (gate leaves, on foot, levels, two zones), `zones-cycle.test.ts`, `zones-mobiles.test.mjs`, `zones-ecran.test.ts`, `place-loin.test.ts`, `camera-mur.test.ts`, `vie-zones.test.ts`, `assis.test.ts`, `t286-parasols`, `t286-autos`, `t286-entree` (`.test.mjs`), `relais.test.mjs` (server).
 - Places, older checks: `tuileries.test.mjs`, `t285`, `t287` (garden); `t260`, `t271`, `t282`, `t284`, `t302` (rue Royale) (`.test.mjs`).
 - `client/test/zones.mjs` (browser probe, not in `npm run check`, owner's yes only).

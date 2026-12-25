@@ -5966,3 +5966,10 @@ Reprend B670 et B641. Règles, chiffres et limites : `docs/domaines/personnages.
 ## T360 — Documentation des lieux découpée (25 Dec)
 
 `docs/domaines/zones.md` passe de 175 378 octets à environ 13 Ko : ce qu'est une zone, règles du moteur, tableau des budgets, pièges par catégorie (bilan de la session du 25 Dec), ajouter une zone, limites communes, fichiers, contrôles. Le reste de l'ancien fichier est recopié mot pour mot dans `docs/lieux/moteur.md`, `royale.md` et `tuileries.md` (index en tête, lus par `grep`). Vérifié par script : sur 452 lignes non vides de l'ancien fichier, une seule n'est dans aucun des quatre (la consigne « Read in full before editing… », réécrite). `docs.mjs` : plafond de 16 000 octets, et `*` admis dans les chemins du tableau de `CLAUDE.md`. `CLAUDE.md` : chemin `tools/map/zones*.py`, règle de lecture pour un lieu, deux phrases sans règle retirées (idée « Elephant-Goldfish », renvoi à `reports/`). Aucun essai de rendu. Les consignes des agents (`.claude/agents/`) disent encore de lire en entier les fichiers de domaine : non modifiées.
+
+## T364 — Commande « ajoute-moi un lieu » (25 déc., builder, branche locale `t364-commande-lieu`)
+
+- `.claude/skills/ajouter-un-lieu/SKILL.md` : étapes a à d pour l'orchestrateur, briefs prêts, budgets (premier paquet à 75 %), plafonds. Coût par lieu **calculé** aux plafonds (appels × contexte moyen), jamais mesuré : environ 27 à 32 millions de jetons traités.
+- `check.mjs --lieu <nom>` : contrôle du lieu, essais des zones, tsc, docs : 14 s (rue Royale, 167 essais), 20 s (Tuileries, 183 essais), 4 cœurs.
+- `lieu.mjs` : `--court` 52 à 53 s, `--vue` (deux vues 47 s à 40 images par pose, avant le réglage à 20), `--images` 92 s (rue Royale) ; `--neuf` et `taux` des règles `budget-*`. À 6 images par pose le personnage était pris couché : 20 images.
+- `docs.mjs` 16 : corps d'une compétence ≤ 7 Ko. Corrections `zones.md`, `reseau.md`, `livraison.md` (redéploiement du serveur : affirmé par l'orchestrateur, pas vérifiable d'ici ; le 24 déc. il se faisait à la main), licences (CLAUDE.md §3).
