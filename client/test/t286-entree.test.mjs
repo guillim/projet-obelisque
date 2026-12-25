@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 const banc = vi.hoisted(() => ({ garees: undefined, fond: new Map() }));
-vi.mock('../src/zones/zones', () => ({ gareesOuvertes: () => banc.garees, vieOuverte: () => null }));
+vi.mock('../src/zones/zones', () => ({ rangsGarees: () => (banc.garees ? [banc.garees] : []), vieOuverte: () => null }));
 vi.mock('../src/jeu/foule', () => ({ rendrePassants: () => {} }));
 vi.mock('../src/jeu/monde', () => ({
   AI_N: 0, cars: [], parked: [], DT: 1 / 60, concertView: {}, crowd: {}, fleetColors: [],

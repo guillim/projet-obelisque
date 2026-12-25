@@ -5,28 +5,40 @@
 // Déterministe, sans rendu ; ouvrir et fermer sont des appels du client, la simulation ne télécharge rien.
 import type { BoxShape, SolidShape } from './world';
 import { LIEUX } from './lieux';
+import * as det from './maths';
 
 /** La place : limites jouables de toujours (world.ts : `WORLD` est ce même objet). */
 export const PLACE = { halfW: 106.5, halfH: 172 };
 
+export type BoiteCat = [number, number, number, number] | [number, number, number, number, number];
 /** Entrée de catalogue : ce que la page et le serveur savent d'une zone avant tout chargement. */
 export interface ZoneCat {
   nom: string; version: number;
   /** Octets au plus du paquet (base64) : au-delà il est refusé avant décodage. */
   octetsMax: number;
-  /** Fermeture de la sortie : lisses levantes (`porte` : rang dans `GATES`, world.ts), ou grille dont le portail s'ouvre (T192, `porte` = -1). */
-  fermeture: 'lisses' | 'grille'; porte: number;
+  /** T381 : zone derrière laquelle celle-ci s'ouvre (nom) ; absent : la place. Sa porte est sur le bord de l'aire de cette zone. */
+  parent?: string;
+  /** Fermeture de la sortie : lisses levantes (`porte` : rang dans `GATES`, world.ts), grille dont le portail s'ouvre (T192, `porte` = -1),
+   *  ou, entre deux zones (T381, `porte` = -2), une barrière dessinée par les deux paquets, qui s'enfonce dans le sol. */
+  fermeture: 'lisses' | 'grille' | 'barriere'; porte: number;
   /** À pied seulement (T192) : l'aire n'existe pas pour les voitures, arrêtées au bord de la place. */
   pietons?: boolean;
   /** `ZONES_PROTO` au moins qu'un serveur en ligne doit annoncer pour que cette zone ouvre. */
   proto: number;
   /** Point de la porte et direction de sortie. */
   x: number; y: number; nx: number; ny: number;
-  /** Aire de jeu : boîtes [x, y, demi-largeur, demi-hauteur], les mêmes que celles du paquet (zones.test.ts). */
-  aire: [number, number, number, number][];
+  /** Aire de jeu : boîtes [x, y, demi-largeur, demi-hauteur], les mêmes que celles du paquet (zones.test.ts). T381 : cinquième nombre
+   *  facultatif, l'angle (degrés, sens inverse des aiguilles d'une montre) dont la boîte tourne autour de son centre. */
+  aire: BoiteCat[];
   /** T281 : murs de la page de base que l'aire dépasse (flancs des palais à la porte) : solides tant que la zone est ouverte. */
   murs?: { x: number; y: number; hw: number; hh: number }[];
-  /** Pièces du lointain de la place cachées tant que la zone est montrée (noms de maillages). */
+  /** T381, zone d'une chaîne : profondeur (m) derrière la porte d'où les murs de la zone parente cachent toute la place : au-delà, rien
+   *  de fixe de la place n'est dessiné (restent le ciel, l'horizon peint, les gens et les voitures). Vaut aussi pour les zones suivantes. */
+  sansPlace?: number;
+  /** T381 : maillages de ce paquet montrés seulement quand la zone parente ne l'est pas (sa vue lointaine, qui ferme la rue). */
+  repli?: string[];
+  /** Pièces du lointain de la place cachées tant que la zone est montrée (noms de maillages). T381 : ou du paquet de la zone parente
+   *  (`zone-<parent>-<maille>`). */
   remplace: string[];
   /** T286 : au-dessus de chaque solide du paquet de marque `sur`, un solide en hauteur seulement (`ZoneSim.dessus`), carré de
    *  demi-côté `demi`, sommet à `z`. */
@@ -48,7 +60,8 @@ export const nomPaquet = (z: ZoneCat) => `${z.nom}-v${z.version}.txt`;
 /** `dessus` (T286) : solides « en hauteur seulement », que la règle de la caméra voit (SOLIDS) et sous lesquels on passe (absents
  *  de STATICS et de `solides`). */
 export interface ZoneSim { pietons?: boolean; nom: string; aire: BoxShape[]; solides: SolidShape[]; dessus?: SolidShape[]; trottoirs: [number, number][][] }
-export const boiteAire = ([x, y, hw, hh]: readonly number[]): BoxShape => ({ kind: 'box', x, y, hw, hh, tag: 'zone-aire' });
+export const boiteAire = ([x, y, hw, hh, a]: readonly number[]): BoxShape => (a ? { kind: 'box', x, y, hw, hh, tag: 'zone-aire', ca: det.cos(a * Math.PI / 180), sa: det.sin(a * Math.PI / 180) }
+  : { kind: 'box', x, y, hw, hh, tag: 'zone-aire' });
 
 const ouvertes: ZoneSim[] = [];
 /** Boîtes des zones ouvertes sur ce téléphone (vide au démarrage : la place seule, calculs d'avant T190). */
@@ -56,10 +69,13 @@ export const AIRES: BoxShape[] = [];
 /** T192 : les mêmes sans les zones à pied, seules que connaissent les voitures. */
 export const AIRES_V: BoxShape[] = [];
 const TROTTOIRS: [number, number][][] = [];
+let rev = 0;
+/** Change à chaque ouverture et fermeture (la grille des marcheurs s'y fie : deux zones d'une chaîne peuvent se relayer). */
+export const revAires = (): number => rev;
 export const zonesOuvertes = (): readonly ZoneSim[] => ouvertes;
 export const zoneOuverte = (nom: string): boolean => { for (let i = 0; i < ouvertes.length; i++) if (ouvertes[i].nom === nom) return true; return false; };
 function refaire(): void {
-  AIRES.length = 0; AIRES_V.length = 0; TROTTOIRS.length = 0;
+  rev++; AIRES.length = 0; AIRES_V.length = 0; TROTTOIRS.length = 0;
   for (const z of ouvertes) { AIRES.push(...z.aire); if (!z.pietons) AIRES_V.push(...z.aire); TROTTOIRS.push(...z.trottoirs); }
 }
 /** Inscrit l'aire et les trottoirs d'une zone (world.ts `ouvrirZone` pose aussi ses solides). Sans effet si déjà fait. */
@@ -149,10 +165,31 @@ export function margeAire(x: number, y: number): number {
 export const horsPlaceEnZone = (x: number, y: number): boolean => AIRES.length > 0 && !dansPlace(x, y, 0) && dansZone(x, y);
 
 // ---- catalogue : ce que lit le serveur (aucun paquet chez lui) ----
+/** Les boîtes de chaque zone du catalogue, tournées s'il le faut. */
+const BOITES: BoxShape[][] = ZONES.map(z => z.aire.map(boiteAire));
+/** T381, l'arbre des zones : rang dans `ZONES` de la zone parente (-1 : la place), et niveau (1 : derrière une sortie de la place). */
+export const PARENT: number[] = ZONES.map(z => (z.parent === undefined ? -1 : ZONES.findIndex(p => p.nom === z.parent)));
+export const NIVEAU: number[] = ZONES.map((_, k) => { let n = 1; for (let p = PARENT[k]; p >= 0 && n < ZONES.length; p = PARENT[p]) n++; return n; });
+/** Rang de la zone où est (x, y), -1 sur la place ; `avant` : la réponse précédente, gardée hors de toute aire et sur le dernier mètre
+ *  en deçà d'une porte (deux aires s'y recouvrent). */
+export function rangEn(x: number, y: number, avant: number): number {
+  if (dansPlace(x, y, 0)) return -1;
+  let r = -2;
+  for (let k = 0; k < ZONES.length; k++) {
+    if ((r >= 0 && NIVEAU[k] <= NIVEAU[r]) || !dansZone(x, y, 0, BOITES[k])) continue;
+    const z = ZONES[k], p = PARENT[k];
+    if (p >= 0 && (x - z.x) * z.nx + (y - z.y) * z.ny <= (avant === k ? -1 : 0) && dansZone(x, y, 0, BOITES[p])) continue;
+    r = k;
+  }
+  return r === -2 ? avant : r;
+}
+/** La porte (rang de sa zone) par où l'on entre dans la zone k depuis la zone `ici` : la sienne, ou, si `ici` est plus loin dans la
+ *  chaîne, celle de sa voisine sur le chemin. */
+export function porteVers(k: number, ici: number): number { for (let c = ici; c >= 0; c = PARENT[c]) if (PARENT[c] === k) return c; return k; }
 /** Zone du catalogue dont l'aire contient (x, y), ouverte ou non ; null sur la place ou nulle part. */
 export function zoneEn(x: number, y: number): ZoneCat | null {
   if (dansPlace(x, y, 0)) return null;
-  for (const z of ZONES) for (const [bx, by, hw, hh] of z.aire) if (Math.abs(x - bx) <= hw && Math.abs(y - by) <= hh) return z;
+  for (let k = 0; k < ZONES.length; k++) if (dansZone(x, y, 0, BOITES[k])) return ZONES[k];
   return null;
 }
 /** Portée de vue (m) retenue pour « personne ne le voit » (T195). À 150 m une voiture de 4,5 m tient dans 1,7° : c'est aussi la
@@ -167,6 +204,8 @@ export function enVue(px: number, py: number, x: number, y: number): boolean {
   for (let i = 1; i < n; i++) { const qx = px + dx * i / n, qy = py + dy * i / n; if (!dansPlace(qx, qy, 0) && !zoneEn(qx, qy)) return false; }
   return true;
 }
+/** Vrai si la porte de z, sur 8 m de part et d'autre de son milieu, peut être vue de (px, py). */
+export const porteEnVue = (px: number, py: number, z: ZoneCat): boolean => enVue(px, py, z.x, z.y) || enVue(px, py, z.x - z.ny * 8, z.y + z.nx * 8) || enVue(px, py, z.x + z.ny * 8, z.y - z.nx * 8);
 /** Position admise par le relais : telle quelle sur la place ou dans une zone du catalogue, sinon ramenée sur la place. */
 export function admettre(x: number, y: number, out: { x: number; y: number }, voiture = false): void {
   const z = zoneEn(x, y);
