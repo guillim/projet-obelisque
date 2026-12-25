@@ -5963,6 +5963,17 @@ Reprend B670 et B641. Règles, chiffres et limites : `docs/domaines/personnages.
 - **Tests changés.** `t262` (bloc de T340 réécrit sur les tours ; 24 → 12 images d'attente), `t340-surface` (bornes en centimètres : le témoin, les bras pendants, n'entre presque plus) ; nouveau `t350`.
 - **Pas fait.** Le petit pas d'un auditeur et son corps qui se tourne (B691) : `crowd.h` est lu à la sortie de la foule, un cap à part y ferait sauter les mains.
 - **Non vérifié.** Temps d'image, iPhone, nuit, Noël ; tous les essais de rendu.
+
+## T323 — grillage des chantiers et taches du sol (25 déc., builder-visual, branche `t323-grillage`)
+
+Décisions, coûts et limites : `docs/domaines/decor.md`. Ici, ce qui a été essayé.
+
+- **Voile.** Premier réglage à 0,16 avec un tramage de ± 0,09 : un pixel sur quatre couvert d'un échantillon en rendu logiciel, un pointillé et un voile trop léger. Puis 0,27 et ± 0,06 : un échantillon partout, avec les deux règles de couverture essayées dans le test (seuils 0,2 / 0,4 / 0,6 / 0,8 ; arrondi). Teinte des fils gardée pour le voile : invisible sur le dallage au soleil ; × 0,6 retenu.
+- **Fils.** 150 / 157 / 160 : trop sombres de près, 172 / 178 / 181 retenu. Un fil fait un texel (0,7 cm), plus épais que le vrai (4 mm), sinon il passe sous le pixel dès 3 m.
+- **Taches.** Fond de 5 à 10 % : le sol redevenait nu. Cerne sur les petites : il se referme en point sombre, d'où le seuil de 26 cm.
+- **Cause en (0 ; 46)** : une seule teinte réunie en un tracé (pas d'addition des trois ronds), mais un aplat de 1,5 m sur 1 à 22 %. En (22 ; −88), aucune tache à moins de 4,5 m : c'était une fissure.
+- **Mesures** : images 1334 × 594, rendu logiciel, `#test`, base ccb67b2 ; huit images à 0,1 m. Le total de triangles de la page change de près de 5 000 entre les deux constructions parce que le corps du joueur change (piège de T118) : compté dans vitest, + 416.
+- Non lancés : tout test de rendu. Rien vu sur un iPhone.
 ## T360 — Documentation des lieux découpée (25 Dec)
 
 `docs/domaines/zones.md` passe de 175 378 octets à environ 13 Ko : ce qu'est une zone, règles du moteur, tableau des budgets, pièges par catégorie (bilan de la session du 25 Dec), ajouter une zone, limites communes, fichiers, contrôles. Le reste de l'ancien fichier est recopié mot pour mot dans `docs/lieux/moteur.md`, `royale.md` et `tuileries.md` (index en tête, lus par `grep`). Vérifié par script : sur 452 lignes non vides de l'ancien fichier, une seule n'est dans aucun des quatre (la consigne « Read in full before editing… », réécrite). `docs.mjs` : plafond de 16 000 octets, et `*` admis dans les chemins du tableau de `CLAUDE.md`. `CLAUDE.md` : chemin `tools/map/zones*.py`, règle de lecture pour un lieu, deux phrases sans règle retirées (idée « Elephant-Goldfish », renvoi à `reports/`). Aucun essai de rendu. Les consignes des agents (`.claude/agents/`) disent encore de lire en entier les fichiers de domaine : non modifiées.
