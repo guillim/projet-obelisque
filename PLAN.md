@@ -145,6 +145,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B613 | T287: tan pack block floats on the south gate pier's back (108.3, -15.6) |
 | B614 | T287: hub's far pavilions (`tuileries-loin`) still the old boxes |
 | B621 | (T295) The painted skyline does not take the haze's warm bearing. |
+| B626 | (T295 look) After a parked car is taken (T300), two small dark blotches stay at the kerb where its nose stood, seen at (−91.5, −56.1) in tree shade; not compared with `main` without T295. |
 | B628 | Review of the people: the hero goes from 6.2 m/s to upright in one or two frames (`shared/walker.ts:9`, 0.18 s): a braking pose after the stop, without touching the controls the owner likes | later |
 | B629 | Review of the people: at night, people near the camera are day-bright and saturated on dark ground, sunglasses still on (cause not traced) | later |
 | B639 | Review of the people: bare arms in the Christmas world; the crêpe queue stands body to body | later |
