@@ -7,7 +7,8 @@
 //  - plaqué ou mis au sol : une fois relevé, se venge parfois (coup de poing, coup de pied ou plaquage), sinon s'éloigne en marchant ;
 //  - câliné : rend souvent le câlin quand sa léthargie se termine ;
 //  - en groupe (2 ou 3 qui marchent ensemble) : si l'un est frappé ou plaqué, les autres peuvent riposter avec lui (3 au plus) ;
-//  - rarement, de lui-même : câline un voisin (ou le joueur). Jamais d'attaque sans provocation (choix du propriétaire, 17 déc.).
+//  - rarement, de lui-même : câline un voisin (ou le joueur). Jamais d'attaque d'un joueur sans provocation (propriétaire, 17 déc.) ;
+//    entre deux passants, de rares bagarres sans provocation (propriétaire, 25 déc., rixe.ts).
 // Limites pour que le jeu reste agréable : au moins NPC_CD s entre deux initiatives d'un même personnage ; jamais deux inconnus à la fois
 // sur la même cible (un groupe provoqué : trois au plus) ; il s'approche à portée avant d'agir et abandonne si la cible s'éloigne ou tarde.
 // T59c : l'esprit (modes, poursuite, pas de décision) ; les réactions à un geste sont dans riposte.ts, la riposte du groupe

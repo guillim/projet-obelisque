@@ -491,5 +491,18 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         B.at(B.x, B.y, { vx: 7, vy: 0 }); r = await A.voit(B); expect(r.slice(11)).toEqual([7, 0]);
         B.send({ t: 'release', x: B.x, y: B.y, h: 0 }); B.m = 0; B.at(B.x, B.y, { vx: 9, vy: 9 }); r = await A.voit(B); expect(r.length).toBe(11);
     });
+    it('T401 : une bagarre entre passants est relayée aux autres seuls, bornée et au plus une par minute ; un arrivant n\'en reçoit pas d\'ancienne', async () => {
+        await jump(60_100); A.m = 0; A.at(-6, 20); await traites();
+        const rixe = (o = {}) => A.send({ t: 'rixe', i: 3, j: 7, s: 4000000001, x: 2, y: 30, u: 3, v: 30, ...o });
+        const recues = (p, depuis) => p.log.slice(depuis).filter(o => o.t === 'rixe');
+        let ma = A.mark(), mb = B.mark(), mc = C.mark();
+        rixe({ x: 200 }); rixe({ j: 3 }); rixe({ i: -1 }); rixe({ u: 40 }); await traites();
+        expect(recues(B, mb)).toEqual([]);
+        rixe(); rixe({ i: 4 }); await traites();
+        const attendu = { t: 'rixe', from: A.id, i: 3, j: 7, s: 4000000001, x: 2, y: 30, u: 3, v: 30 };
+        expect(recues(B, mb)).toEqual([attendu]); expect(recues(C, mc)).toEqual([attendu]); expect(recues(A, ma)).toEqual([]);
+        const D = await new Phone('D').open(); await traites(); expect(recues(D, 0)).toEqual([]); D.ws.close();
+        await jump(60_100); mb = B.mark(); rixe({ i: 4 }); await traites(); expect(recues(B, mb).map(o => o.i)).toEqual([4]);
+    });
 });
 const GUARD_LATE = 8500;

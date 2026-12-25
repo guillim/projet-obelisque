@@ -44,6 +44,7 @@ interface Room { histoire: Histoire; players: Map<number, Player>; cars: Car[]; 
 let nextId = 1;
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
+const RIXE_LOIN = 60;                  // m : du joueur à la bagarre qu'il annonce (le jeu la choisit à 45 m au plus)
 const num = (v: unknown, lo: number, hi: number, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
 // T190 : une position est admise telle quelle sur la place ou dans l'aire d'une zone du catalogue (shared/zones.ts : le serveur ne
 // charge aucun paquet et ne sait pas quelles zones sont ouvertes chez qui), sinon ramenée sur la place comme avant.
@@ -275,6 +276,15 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       if (ped < 0) p.balT = now;
       if (ped >= 0) room.pedBal = now + BAL_PED_CD * 1000;
       broadcast(room, { t: 'bal', i, w: room.balBy[i], x: r2(num(msg.x, bx - 3, bx + 3, bx)), y: r2(num(msg.y, by - 3, by + 3, by)) });
+      break;
+    }
+    case 'rixe': {
+      // T401 : une bagarre spontanée entre son promeneur i et j (promeneur, ou passant de sa foule à partir de 1000) : simple relais aux autres, qui la jouent avec les leurs. Aucun effet sur
+      // un joueur. Une au plus par minute (le jeu en lance bien moins), et près de lui.
+      const i = num(msg.i, 0, 63, -1) | 0, j = num(msg.j, 0, 4999, -1) | 0, s = num(msg.s, 0, 4294967295, 0) >>> 0;
+      const x = num(msg.x, -1e4, 1e4), y = num(msg.y, -1e4, 1e4), u = num(msg.u, -1e4, 1e4), v = num(msg.v, -1e4, 1e4);
+      if (!p.ready || i < 0 || j < 0 || i === j || Math.hypot(x - p.x, y - p.y) > RIXE_LOIN || Math.hypot(u - x, v - y) > 10 || !cadence(p.cd, 'rixe', Date.now(), 1, 60_000)) return;
+      for (const q of room.players.values()) if (q !== p) send(q, { t: 'rixe', from: p.id, i, j, s, x, y, u, v });
       break;
     }
     case 'npc': {
