@@ -1,6 +1,6 @@
 // Personnage à pied : cercle 2D, déplacement direct, collisions avec le décor et les voitures.
 import * as det from './maths';
-import { AIRES, borner } from './zones';
+import { AIRES, borner, revAires } from './zones';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, ecartV, enHauteur, rayonV, type CarState } from './car';
 import { boxU, boxV, halfX, halfY, revSolides, STATICS, turnX, turnY, WORLD, type BoxShape, type StaticShape } from './world';
 import { avancerGlisse, type Glisse } from './glisse';
@@ -99,30 +99,34 @@ function pushFromTurned(s: WalkerState, sh: BoxShape): void {
 }
 /** Rangs dans STATICS des objets à moins de GRID_M + WALKER_R (2,42 m) de (x, y), et d'autres un peu plus loin ; null hors de la grille : tous. */
 export function fixesPres(x: number, y: number): readonly number[] | null {
-  if (gridN !== revSolides() || gridA !== AIRES.length) buildGrid();
-  const gx = Math.floor((x + GRID_OX) / GRID_C), gy = Math.floor((y + GRID_OY) / GRID_C);
+  if (gridN !== revSolides() || gridA !== revAires()) buildGrid();
+  const gx = Math.floor((x + GRID_OX) / GRID_C) + gridI, gy = Math.floor((y + GRID_OY) / GRID_C) + gridJ;
   return gx >= 0 && gy >= 0 && gx < GRID_W && gy < GRID_H ? grid[gy * GRID_W + gx] : null;
 }
 // Grille des objets fixes : cases de GRID_C m ; un objet est dans chaque case que touche sa boîte élargie de WALKER_R + GRID_M.
 // Les lisses de la rue Royale (tag ouv-lisse) changent de taille en jeu : elles sont dans toutes les cases. Reconstruite si STATICS grandit.
-// T195 : la grille couvre aussi les zones ouvertes (shared/zones.ts `AIRES`), par rangées de cases ajoutées au nord et à l'est de
-// celle de la place, dont l'origine et les cases ne bougent pas ; refaite quand une zone s'ouvre ou se ferme (dans le pas de
+// T195, T381 : la grille couvre aussi les zones ouvertes (shared/zones.ts `AIRES`), par rangées de cases ajoutées de chaque côté de
+// celle de la place (`gridI`, `gridJ` : cases ajoutées à l'ouest et au sud), dont les cases ne bougent pas ; refaite quand une zone s'ouvre ou se ferme (dans le pas de
 // simulation qui suit, pas dans le chantier de la zone : durée dans docs/lieux/moteur.md).
 const GRID_C = 4, GRID_M = 2, GRID_OX = WORLD.halfW + 40, GRID_OY = WORLD.halfH + 40, GRID_W0 = Math.ceil(2 * GRID_OX / GRID_C), GRID_H0 = Math.ceil(2 * GRID_OY / GRID_C);
-let grid: number[][] = [], gridN = -1, gridA = -1, GRID_W = GRID_W0, GRID_H = GRID_H0;
+/** Case sans rien, la même partout : loin de la place la grille en a des dizaines de milliers. */
+const VIDE: number[] = [];
+let grid: number[][] = [], gridN = -1, gridA = -1, GRID_W = GRID_W0, GRID_H = GRID_H0, gridI = 0, gridJ = 0;
 function buildGrid(): void {
-  GRID_W = GRID_W0; GRID_H = GRID_H0;
+  GRID_W = GRID_W0; GRID_H = GRID_H0; gridI = gridJ = 0;
   for (let i = 0; i < AIRES.length; i++) {
     const b = AIRES[i];
     GRID_W = Math.max(GRID_W, Math.ceil((b.x + halfX(b) + 40 + GRID_OX) / GRID_C)); GRID_H = Math.max(GRID_H, Math.ceil((b.y + halfY(b) + 40 + GRID_OY) / GRID_C));
+    gridI = Math.max(gridI, Math.ceil((halfX(b) + 40 - b.x - GRID_OX) / GRID_C)); gridJ = Math.max(gridJ, Math.ceil((halfY(b) + 40 - b.y - GRID_OY) / GRID_C));
   }
-  grid = Array.from({ length: GRID_W * GRID_H }, () => []); gridN = revSolides(); gridA = AIRES.length;
+  GRID_W += gridI; GRID_H += gridJ; const ox = GRID_OX + gridI * GRID_C, oy = GRID_OY + gridJ * GRID_C;
+  grid = new Array<number[]>(GRID_W * GRID_H).fill(VIDE); gridN = revSolides(); gridA = revAires();
   for (let i = 0; i < STATICS.length; i++) {
     const sh = STATICS[i], all = sh.tag === 'ouv-lisse', e = WALKER_R + GRID_M + 1e-3;
     const hw = sh.kind === 'circle' ? sh.r : halfX(sh), hh = sh.kind === 'circle' ? sh.r : halfY(sh);
-    const ax = all ? 0 : Math.max(0, Math.floor((sh.x - hw - e + GRID_OX) / GRID_C)), bx = all ? GRID_W - 1 : Math.min(GRID_W - 1, Math.floor((sh.x + hw + e + GRID_OX) / GRID_C));
-    const ay = all ? 0 : Math.max(0, Math.floor((sh.y - hh - e + GRID_OY) / GRID_C)), by = all ? GRID_H - 1 : Math.min(GRID_H - 1, Math.floor((sh.y + hh + e + GRID_OY) / GRID_C));
-    for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) grid[y * GRID_W + x].push(i);
+    const ax = all ? 0 : Math.max(0, Math.floor((sh.x - hw - e + ox) / GRID_C)), bx = all ? GRID_W - 1 : Math.min(GRID_W - 1, Math.floor((sh.x + hw + e + ox) / GRID_C));
+    const ay = all ? 0 : Math.max(0, Math.floor((sh.y - hh - e + oy) / GRID_C)), by = all ? GRID_H - 1 : Math.min(GRID_H - 1, Math.floor((sh.y + hh + e + oy) / GRID_C));
+    for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) { const k = y * GRID_W + x; if (grid[k] === VIDE) grid[k] = [i]; else grid[k].push(i); }
   }
 }
 

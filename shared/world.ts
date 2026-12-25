@@ -639,12 +639,12 @@ export function ouvrirZone(z: ZoneSim, porte: number): void {
   }
   // T286 : en hauteur seulement, la caméra (et le vol) les voient, ni la marche ni les voitures
   for (const b of z.dessus ?? []) SOLIDS.push(b);
-  if (porte < 0) GRILLE.cible = 1; else PORTE_MIN[porte] = 1;
+  if (porte === -1) GRILLE.cible = 1; else if (porte >= 0) PORTE_MIN[porte] = 1;   // T381 : entre deux zones (-2), rien à lever ici
 }
 export function fermerZone(nom: string, porte: number): void {
   const z = desinscrire(nom);
   // la grille se referme pour la simulation dans le pas (son aire vient de partir) ; les vantaux reviennent en 1,2 s à l'image
-  if (porte < 0) { GRILLE.cible = 0; poserGrille(false); } else PORTE_MIN[porte] = 0;
+  if (porte === -1) { GRILLE.cible = 0; poserGrille(false); } else if (porte >= 0) PORTE_MIN[porte] = 0;
   if (!z) return;
   for (const b of z.solides) { let i = STATICS.indexOf(b); if (i >= 0) STATICS.splice(i, 1); i = SOLIDS.indexOf(b); if (i >= 0) SOLIDS.splice(i, 1); }
   for (const b of z.dessus ?? []) { const i = SOLIDS.indexOf(b); if (i >= 0) SOLIDS.splice(i, 1); }

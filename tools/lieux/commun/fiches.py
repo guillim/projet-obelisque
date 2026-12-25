@@ -25,10 +25,23 @@ def _js(v):
     return json.dumps(v, ensure_ascii=False, separators=(', ', ': '))
 
 
+def verifier_chaine(tous):
+    """T381 : une fiche dont `catalogue.parent` nomme un autre lieu s'ouvre derrière lui (docs/domaines/zones.md, « Chained zones »)."""
+    for nom, f in tous.items():
+        c = f['catalogue']; p = c.get('parent')
+        for b in c['aire']:
+            if len(b) not in (4, 5): raise SystemExit('%s : une boîte de `aire` a 4 nombres, ou 5 avec son angle en degrés : %s' % (nom, b))
+        if p is None: continue
+        if p not in tous: raise SystemExit('%s : parent inconnu : %s' % (nom, p))
+        if f['rang'] <= tous[p]['rang']: raise SystemExit('%s : `rang` doit suivre celui de son parent %s (%d)' % (nom, p, tous[p]['rang']))
+        if c.get('fermeture') != 'barriere' or c.get('porte') != -2: raise SystemExit('%s : derrière un parent, `fermeture` "barriere" et `porte` -2' % nom)
+
+
 def generer():
     """Écrit shared/lieux/<nom>.ts (un par fiche) et index.ts, et retire ceux qui n'ont plus de fiche."""
     os.makedirs(CATALOGUE, exist_ok=True)
     tous = fiches()
+    verifier_chaine(tous)
     for nom, f in tous.items():
         zone = {'nom': nom, 'version': f['paquet']['version'], **f['catalogue']}
         t = ENTETE % ('tools/lieux/%s/fiche.json' % nom) + "import type { ZoneCat } from '../zones';\n\n"
