@@ -5626,6 +5626,18 @@ Constat avant : chaque coup est un tirage (`P_HIT_BACK` 35 %, `P_FLEE` 40 %, rie
 **T316, témoins (un module à part, branché à l'endroit où un coup porte).** Qui voit une agression (à moins de 10 m environ, sans mur entre les deux) garde ses distances avec son auteur pendant 60 s : il fait un pas de côté quand l'auteur approche, à 3 m pour une victime, davantage pour plusieurs victimes différentes en deux minutes (6 m au plus). Promeneurs, foule d'ambiance et concert ; la foule recule par ses propres pas (`foule-humeur.ts`), sans place de réserve. Pas les amis de l'auteur ni les bagarreurs qui le poursuivent. Personne n'est poussé dans un obstacle, sur la chaussée ou à travers une barrière ; au concert l'écart reste petit, faute de place.
 
 **T315, la foule de fond.** Les groupes d'`addAmbient` gardent un numéro de groupe ; caractère et mémoire suivent la personne quand elle sort de la foule et quand elle y rentre ; frapper quelqu'un qui discute fait réagir son groupe. Un peureux de la foule qui se souvient sort de sa place pour s'éloigner. Places de réserve : 6, d'abord pour qui reçoit un geste, puis pour son groupe, puis pour les souvenirs. Une place de foule donnée à quelqu'un d'autre (zones) repart sans souvenir.
+
+## T314 — les promeneurs se souviennent de toi (25 déc., builder-gameplay, branche locale `t314-memoire`)
+
+Fait pour les 36 promeneurs. `shared/comportements/memoire.ts` (fiche d'une personne : caractère, souvenirs), `caractere.ts` (parts, réactions, cap de fuite, poursuite, reconnaissance) ; `esprit.ts` porte la fiche et les champs de poursuite ; une ligne dans `jeu/monde.ts`, `coups.ts` (coup rendu), `calins.ts`, `pnj.ts`, `emoticones.ts`. Règles, chiffres et API pour T315 : `docs/domaines/comportements.md`.
+
+Mesuré en vitest (`caractere.test.ts`, 23 cas, arène) : 9 peureux, 9 bagarreurs, 17 ordinaires et le vendeur ; poursuite de 4,8 à 5,0 m/s ; qui court à 6,2 m/s n'est pas rejoint ; tenu à distance, la poursuite dure entre 29 et 30 s. Les empreintes de `comportements.test.ts` n'ont pas bougé.
+
+Choix pris : un coup dans le vide est retenté après 1,5 s (sinon la règle des 10 s empêchait de « rendre le coup ») ; l'ordinaire rend un coup de poing et non la poussée (B493 n'a pas de geste de bras) ; le vendeur et les places de réserve gardent la conduite d'avant.
+
+Sonde dans la page (hors rendu, pas d’image regardée) : un peureux frappé part à 18,4 m et s’en souvient ; un bagarreur frappé rend un coup puis oublie ; aucune erreur de page. `npm run check -- --fast` : un seul échec, `lien.test.mjs` (débit, machine chargée), qui passe seul (19 sur 19).
+
+Non vérifié : rien regardé à l’image ni sur iPhone, temps d’image non mesuré, aucun test de rendu.
 ## T301 — s'asseoir sur les bancs et monter dessus (25 déc., builder-gameplay, branche locale `t301-bancs`)
 
 - **Règle** (`shared/siege.ts`) : table de sièges (`LigneSiege`) tirée du paquet sans le refaire (bancs de `vie.mobilier`, copies `chaise`), `SIEGES_PLACE` vide pour les sièges fixes de la place. La simulation tient la personne DEBOUT devant son siège (sol libre) ; seul le dessin recule et plie (`Pose.assise`, couche T280). Aucune exception de collision ; coups, plaquage, câlin, voiture la délogent en 0,2 s.
