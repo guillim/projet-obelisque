@@ -40,6 +40,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T314 | **Pedestrians remember you: cowards, fighters, the others, groups** (owner, 25 Dec: "coward NPC should run away after the first hit […] remember you", "fighters […] chase you for like 30 seconds", then "implement all the behavior […] and also the 4 additions"): fixed temperament, memory by person, visible recognition, good memories | review | builder-gameplay | Spec: `PROGRESS.md`, « T314, T315, T316 ». Done for the 36 walkers (25 Dec): `caractere.ts`, `memoire.ts`, 9/9/17 + vendor. Vitest and one page probe; nothing looked at on screen nor on an iPhone. Left: owner's trial; crowd = T315. Limits in `comportements.md` |
 | T315 | **The same for the background crowd** (200 people and the concert): chatting groups react together, and nobody forgets when back in the crowd | doing | builder-gameplay | Same spec; `jeu/foule.ts` is shared with T311 |
 | T316 | **Witnesses keep their distance**: whoever saw you strike someone stays away for a minute, and more victims open a wider space | doing | builder-gameplay | Same spec |
+| T317 | **Page restée en cache sur iPhone** (owner, 25 Dec) : la page demande `version.txt` sans cache et se recharge si elle est ancienne, avant de jouer seulement | review | builder-gameplay | Effet après un dernier chargement neuf ; blog : envoyer `version.txt` avec `index.html` ; pas essayé sur iPhone ; `livraison.md` |
 
 ## Backlog (not ordered, not started)
 

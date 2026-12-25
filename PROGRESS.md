@@ -5638,6 +5638,9 @@ Choix pris : un coup dans le vide est retenté après 1,5 s (sinon la règle des
 Sonde dans la page (hors rendu, pas d’image regardée) : un peureux frappé part à 18,4 m et s’en souvient ; un bagarreur frappé rend un coup puis oublie ; aucune erreur de page. `npm run check -- --fast` : un seul échec, `lien.test.mjs` (débit, machine chargée), qui passe seul (19 sur 19).
 
 Non vérifié : rien regardé à l’image ni sur iPhone, temps d’image non mesuré, aucun test de rendu.
+## T317 — page restée en cache (25 déc.)
+
+Règles et limites : `docs/domaines/livraison.md`, « Page restée en cache ». Pas de `sessionStorage` : l'adresse porte la version essayée, ce qui suffit contre la boucle, navigation privée comprise. Mesuré : `--fast` vert (2177/2178 tests de vitest) ; page 3 514 090 octets, `client/index.html` +1 794 octets ; `maj.test.mjs` (10 essais) échoue quand on retire la garde de boucle, le contrôle de forme, ou l'une des trois gardes « en jeu ». Sonde Chrome (SwiftShader) sur la page construite, servie avec `max-age=600` : même version 1 navigation, fichier absent 1, nouvelle version avec page restée ancienne 2 (un rechargement puis plus rien), JOUER touché avant la réponse 1 ; aucune erreur de page. Aucun test de rendu lancé (rien de dessiné ne change). `tex/` et `zones/` : version dans le nom, confirmé dans `publication.mjs`.
 ## T301 — s'asseoir sur les bancs et monter dessus (25 déc., builder-gameplay, branche locale `t301-bancs`)
 
 - **Règle** (`shared/siege.ts`) : table de sièges (`LigneSiege`) tirée du paquet sans le refaire (bancs de `vie.mobilier`, copies `chaise`), `SIEGES_PLACE` vide pour les sièges fixes de la place. La simulation tient la personne DEBOUT devant son siège (sol libre) ; seul le dessin recule et plie (`Pose.assise`, couche T280). Aucune exception de collision ; coups, plaquage, câlin, voiture la délogent en 0,2 s.
