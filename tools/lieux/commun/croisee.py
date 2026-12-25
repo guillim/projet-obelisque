@@ -74,13 +74,11 @@ class Croisee(B.Brouillon):
         """Îlot rectangulaire [x, y, demi-longueur, demi-profondeur, degrés], aux façades de l'atlas sur ses quatre côtés."""
         x, y, a, b, rot = v['ilot']; R = Repere(None, x, y, math.radians(rot)); c = [R.p(*q) for q in ((-a, -b), (a, -b), (a, b), (-a, b))]; h = FC.haut_maison(v['etages']); self.masse(c, h + 2)
         for i, (p, q) in enumerate(zip(c, c[1:] + c[:1])):
-            # 35 cm de moins à chaque bout, tenus par une chaîne d'angle : le pignon que `rangee` dresse à ses bouts passerait devant le front voisin
-            L = math.dist(p, q); t = ((q[0] - p[0]) / L, (q[1] - p[1]) / L); n = (t[1], -t[0]); self.murs_sol.append((*p, *q, *n)); Repere(self.V, *p, math.atan2(t[1], t[0])).bloc(-0.12, -0.12, 0.5, 0.5, 0, h + 0.3, FC.PIERRE_C, 'hsnoe')
-            p, q, L = (p[0] + t[0] * 0.35, p[1] + t[1] * 0.35), (q[0] - t[0] * 0.35, q[1] - t[1] * 0.35), L - 0.7; self.FA.front(*p, *q, *n, [(0.0, L, h, v['etages'] - 1, 'a', 0)], 8.0, 40 + i)
+            L = math.dist(p, q); t = ((q[0] - p[0]) / L, (q[1] - p[1]) / L); n = (t[1], -t[0]); self.murs_sol.append((*p, *q, *n)); r = math.atan2(t[1], t[0]); FG.hotel(self.FA, (FG.Rasant if i == 0 else Repere)(self.FA.P, *p, r), L, h, 40 + i, b)
 
     def v_bas(self, v):
         """Front bas le long de `front` [x0, y0, x1, y1], la rue à sa droite."""
-        a, b = v['front'][:2], v['front'][2:]; R = GA.front(self.FA.P, a, b); L = math.dist(a, b); self.masse([R.p(0, 0), R.p(L, 0), R.p(L, 12), R.p(0, 12)], v['haut']); FG.front_bas(self.FA, R, L, v['haut']); self.pieds(R, [(0, 0, L, 0)])
+        a, b = v['front'][:2], v['front'][2:]; R = GA.front(self.FA.P, a, b, self.solide); L = math.dist(a, b); self.masse([R.p(0, 0), R.p(L, 0), R.p(L, 12), R.p(0, 12)], v['haut']); FG.front_bas(self.FA, R, L, v['haut']); self.pieds(R, [(0, 0, L, 0)])
 
     def v_passage(self, v):
         """Immeuble ordinaire dont la travée `arche` [x0, y0, x1, y1] ouvre sur un passage couvert ; ses autres fronts dans `fronts`."""
@@ -101,7 +99,7 @@ class Croisee(B.Brouillon):
             L = math.dist((x0, y0), (x1, y1)); u = ((x1 - x0) / L, (y1 - y0) / L); s = 2.4
             while s < L - 2:
                 x, y = x0 + u[0] * s, y0 + u[1] * s; bon = lambda e: dans(x + u[0] * e, y + u[1] * e) and p.lire(p.chaussee, x + u[0] * e, y + u[1] * e)
-                if all(bon(e) for e in (-2.2, 0, 2.2, 5.0)) and all(math.dist((x, y), g) > 6 for g in self.passages): r.append([round(x, 2), round(y, 2), round(math.atan2(u[1], u[0]), 4), len(r) * 7 % 2, B.GARE[len(r) * 5 % len(B.GARE)]])
+                if all(bon(e) for e in (-2.2, 0, 2.2, 5.0)) and all(math.dist((x, y), g) > 6 for g in self.passages): r.append([round(x, 2), round(y, 2), round(math.atan2(u[1], u[0]), 4), len(r) * 7 % 2, B.GARE[len(r) * 5 % len(B.GARE)] if x0 not in self.st.get('taxis', []) else (0xe6e4dc, 0xd9dbda, 0xc9ccc9)[len(r) % 3]])
                 s += 7.6
         return r
 
@@ -112,6 +110,10 @@ class Croisee(B.Brouillon):
         for q in self.st.get('pieces', []): getattr(self, 'p_' + q['genre'])(q)
         for x, y, cap in self.st.get('mats_cap', []):                              # la tête du côté du cap donné
             if self.ok(x, y, 0.2): F, s, m = self.boite(math.radians(cap))(x, y); rue(F, s, m).mat(0.0, 0.0, 1.0); self.prendre(x, y, 0.3); self.ombre(x, y, 0.08, 0.08, 7.0, 0.6)
+        for q in self.st.get('bancs_cap', []):                                    # un siège se lit le long de y dans le jeu (assis.ts) : ces bancs y sont remis
+            if self.ok(q[0], q[1], 1.4): F, s, m = self.boite(-self.rl.a)(q[0], q[1]); rue(F, s, m).banc(0.0, 0.0, 3.6); self.prendre(q[0], q[1], 2.2); self.ombre(q[0], q[1], 0.5, 1.6, 0.8, 0.5)
+        for x, y in self.st.get('kiosques', []):
+            if self.ok(x, y, 1.6): self.R.kiosque(x, y); self.prendre(x, y, 3.0); self.ombre(x, y, 1.4, 1.4, 3.2, 0.7)
         super().meubler_rue()
 
     def _place(self, q, cible=None): return Repere(cible or self.F, q['x'], q['y'], math.radians(q.get('cap', 0.0)), self.solide)
@@ -146,7 +148,7 @@ class Croisee(B.Brouillon):
         rive = m & (lisse(ch * 1.0, 0.8) < 0.8); Fe.rgb[rive] *= 0.86
         for x, y, hw, hh, rot, pas in self.st.get('calepins', []):
             c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot)); u, v = (Fe.x - x) * c + (Fe.y - y) * s, (Fe.y - y) * c - (Fe.x - x) * s
-            b = (abs(u) < hw) & (abs(v) < hh) & ~ch & util; bande = ((u % pas) < 0.95) | ((v % pas) < 0.95); Fe.rgb[b & bande] *= np.array([0.80, 0.79, 0.80]); Fe.rgb[b & ~bande & ((np.floor(u / pas) + np.floor(v / pas)) % 2 == 0)] *= np.array([1.05, 1.03, 0.98])
+            b = (abs(u) < hw) & (abs(v) < hh) & ~ch & util; bande = ((u % pas) < 0.6) | ((v % pas) < 0.6); Fe.rgb[b & bande] *= np.array([0.89, 0.88, 0.89]); Fe.rgb[b & ~bande & ((np.floor(u / pas) + np.floor(v / pas)) % 2 == 0)] *= np.array([1.05, 1.03, 0.98])
 
     def mailler_sol(self):
         p, Fe = self.p, self.Fe; sol = Maille({'position': 3, 'normal': 3, 'uv': 2}); x0, x1, y0, y1 = p.cadre; sol_perce(sol, Fe.uv, [x0, x1], [(y0, y1)], [])
