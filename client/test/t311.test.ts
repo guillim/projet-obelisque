@@ -5,7 +5,9 @@ import { auPublic, K_CONCERT, makeGoals, stepGoals } from '@shared/but';
 import { A_HUG, chase, makeMind, voieNette } from '@shared/npc';
 import { SPEC_N, STAGE, STAGE_FRONT } from '@shared/concert';
 import { knockPed, stepPeds, zoneAt } from '@shared/peds';
-import { surfaceAt } from '@shared/world';
+import { staticGap, STATICS, surfaceAt } from '@shared/world';
+import { poserFestival } from '@shared/festival';
+import { poserCube } from '@shared/cube';
 import type { Factice } from './monde-factice';
 
 const rien = vi.hoisted(() => () => {});
@@ -78,6 +80,12 @@ describe('un promeneur rejoint le public, puis en repart (T311)', () => {
   }, 600_000);
 });
 
+const depart = M.pedSt.map(q => ({ x: q.x, y: q.y }));
+/** Tout le monde à sa place de départ, debout, sans but, la foule entière. */
+function raz(): void {
+  for (let i = 0; i < M.PED_AMB; i++) { const p = M.peds[i]; Object.assign(p.st, depart[i], { vx: 0, vy: 0 }); Object.assign(p, { down: 0, stag: 0, lull: 0, tk: 0, tilt: 0, z: 0 }); G.kind[i] = 0; }
+  for (let i = 0; i < c.n; i++) { c.ox[i] = c.oy[i] = 0; c.act[i] = c.out[i] = 0; } M.promo.fill(-1);
+}
 describe('les cas limites (T311)', () => {
   it('pas de place libre : personne n\'y va ; une place libérée, on y va', () => {
     // vingt-quatre spectateurs tenus sur l'arc des places : plus une seule à 0,75 m de libre
@@ -89,6 +97,19 @@ describe('les cas limites (T311)', () => {
     expect(essais()).toBe(0);
     c.ox.set(ox); c.oy.set(oy);
     expect(essais()).toBeGreaterThan(0);
+  });
+  it('venu d\'un côté du public, il ne prend aucune place qu\'on ne gagne qu\'en le traversant', () => {
+    const buts = makeGoals(M.PED_AMB), go = new Array(M.PED_N).fill(null), i = 6, p = M.peds[i];
+    raz(); buts.public = c; Object.assign(p.st, { x: 57, y: -68 });
+    let prises = 0, pire = 9;
+    for (let t = 0; t < 300; t++) {
+      buts.cd.fill(1e9); buts.cd[i] = 0; stepGoals(buts, M.peds, M.PED_AMB, go.fill(null), [], M.DT);
+      if (buts.kind[i] !== K_CONCERT) { buts.kind[i] = 0; continue; }
+      prises++; const x = buts.x[i], y = buts.y[i];
+      for (let u = 0; u <= 1; u += 0.01) for (let j = 0; j < SPEC_N; j++) pire = Math.min(pire, Math.hypot(57 + (x - 57) * u - c.hx[j], -68 + (y + 68) * u - c.hy[j]));
+      buts.kind[i] = 0;
+    }
+    expect(prises).toBeGreaterThan(20); expect(pire).toBeGreaterThan(0.59);
   });
   it('sa place prise en chemin : il en prend une autre, et arrive ailleurs', () => {
     graine(1); expect(jusqua(() => enRoute() >= 0, 300)).toBeGreaterThanOrEqual(0);
@@ -107,6 +128,19 @@ describe('les cas limites (T311)', () => {
         expect(G.kind[i]).not.toBe(K_CONCERT);
         expect(jusqua(() => p.down === 0 && p.tilt === 0 && (zoneAt(p.st.x, p.st.y) === p.zone || M.crepes.line.includes(i) || G.kind[i] !== 0), 90)).toBeGreaterThanOrEqual(0);
       });
+  it('la nuit (cube et pièces posés) : ils rejoignent encore le public, sans entrer dans un solide', () => {
+    raz(); graine(3); const n = STATICS.length; poserFestival(true); poserCube(true);
+    let arrives = 0, dedans = 0; const la = new Uint8Array(M.PED_AMB);
+    for (let k = 0; k < 240 * 60; k++) {
+      pas();
+      for (let i = 0; i < M.PED_AMB; i++) {
+        if (auPublic(G, i) && !la[i]) arrives++; la[i] = auPublic(G, i) ? 1 : 0;
+        if (G.kind[i] === K_CONCERT) for (let q = n; q < STATICS.length; q++) if (staticGap(STATICS[q], M.pedSt[i].x, M.pedSt[i].y) < 0) dedans++;
+      }
+    }
+    poserCube(false); poserFestival(false);
+    expect(STATICS.length).toBe(n); expect(arrives).toBeGreaterThan(1); expect(dedans).toBe(0);
+  }, 120_000);
   it('le spectateur qu\'on vient câliner attend à sa place, puis y revient', () => {
     dort(60);
     const s = 149, p = promote(s), j = 30, q = M.peds[j];
