@@ -5,7 +5,7 @@
   },
   "rang": 1,
   "paquet": {
-    "version": 17,
+    "version": 18,
     "constructeur": "zones_royale",
     "releve": {"bbox": [2.319, 48.8664, 2.328, 48.8722], "cadre": [-115, 115, 165, 640]},
     "osm_bbox": "2.3195,48.8668,2.3275,48.8716"

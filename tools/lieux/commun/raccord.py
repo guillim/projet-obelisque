@@ -1,0 +1,117 @@
+"""Raccord de deux lieux en chaîne (T383 ; contrat : docs/lieux/moteur.md, « Chained zones »). Un lieu dessine son voisin de loin quand
+le voisin n'est pas là : ces vues reprennent les vraies façades, la vraie église et les vrais houppiers de l'autre, sans leur relief,
+pour que rien ne change de forme ni de couleur au relais.
+
+`tools/lieux/<nom>/rangees.json` (écrit par la construction d'un lieu à `parent`) dit au parent quelles façades et quels arbres dessiner :
+construire l'enfant d'abord, le parent ensuite."""
+import json, math, os
+import numpy as np
+import fiches
+from zones_outils import Maille, Murs, ReliefRenvoi, SLAB_H, trancher
+from facades import RENVOI, Facades
+import zones_royale_platanes as PL
+
+METAL, PIED = (188, 192, 194), (120, 124, 128)
+PIERRE, TOIT, OMBRE, VITRE = (206, 197, 178), (126, 146, 160), (158, 150, 134), (52, 62, 74)
+VOLETS = (('murs', 'z-mur', 'soleil'), ('murs-dos', 'z-mur-dos', 'dos'), ('murs-b', 'z-mur-b', 'soleil_b'), ('murs-dos-b', 'z-mur-dos-b', 'dos_b'))
+
+
+def fichier(nom): return os.path.join(fiches.LIEUX, nom, 'rangees.json')
+
+
+def noter(nom, rangees, arbres):
+    n = lambda v: round(float(v), 3) if isinstance(v, (int, float, np.floating)) else v
+    d = {'//': 'Écrit par la construction du lieu : façades [x0, y0, x1, y1, nx, ny, graine, maisons, toit] et arbres [x, y, rotation, échelle], pour la vue lointaine que dessine son parent.',
+         'rangees': [[*map(n, r[:6]), r[6], [[n(v) for v in m] for m in r[7]] if r[7] else None, n(r[8])] for r in rangees], 'arbres': [[n(v) for v in a] for a in arbres]}
+    open(fichier(nom), 'w', encoding='utf-8').write(json.dumps(d, ensure_ascii=False, indent=None, separators=(',', ':')).replace('],[[', '],\n[[') + '\n')
+
+
+def lire(nom): return json.load(open(fichier(nom), encoding='utf-8'))
+
+
+def barriere(F, x0, x1, y):
+    """Barrières de ville grises, en travers de la rue, de x0 à x1 : pas de couleur ni d'inscription ; elles s'enfoncent à l'ouverture."""
+    n = max(1, round((x1 - x0) / 2.8)); l = (x1 - x0) / n
+    for i in range(n):
+        a, b = x0 + i * l + 0.06, x0 + (i + 1) * l - 0.06
+        for z0, z1 in ((0.22, 0.27), (1.0, 1.06)): F.bloc(a, y - 0.025, b, y + 0.025, z0, z1, METAL, 'hsn')
+        for x in (a, b): F.bloc(x - 0.025, y - 0.03, x + 0.025, y + 0.03, 0, 1.06, METAL, 'sn')
+        for k in range(1, 7):
+            x = a + (b - a) * k / 7
+            for s in (-1, 1): F.plan([(x - 0.012, y, 0.27), (x + 0.012, y, 0.27), (x + 0.012, y, 1.0), (x - 0.012, y, 1.0)], METAL, (0, s, 0))
+        for x in (a + 0.3, b - 0.3): F.bloc(x - 0.03, y - 0.3, x + 0.03, y + 0.3, 0, 0.05, PIED, 'h')
+
+
+def tour_loin(F, f):
+    """La tour d'angle de `fond_angle.py` en silhouette : mêmes cotes, sans ses baies."""
+    x, y, k = f['x'], f['y'], f.get('haut', 45.0) / 45.0; n = 10
+    F.prisme(x, y, 4.7, 4.7, 0, 27 * k, n, PIERRE); F.prisme(x, y, 5.3, 5.3, 26.4 * k, 27 * k, n, PIERRE, True); F.prisme(x, y, 4.3, 4.3, 27 * k, 33.2 * k, n, OMBRE)
+    for (za, ra), (zb, rb) in zip([(33.2, 4.6), (36.8, 3.5), (39.6, 1.3), (43.4, 0.0)], [(36.8, 3.5), (39.6, 1.3), (43.4, 0.0)]): F.prisme(x, y, ra, rb, za * k, zb * k, n, TOIT)
+    a = math.radians(f['cap']); t, nor = (math.cos(a), math.sin(a)), (math.sin(a), -math.cos(a), 0); est, ouest = f.get('ailes', (60.0, 18.0))
+    p = lambda s, d, z: (x + t[0] * s + nor[0] * d, y + t[1] * s + nor[1] * d, z)
+    for s0, s1 in ((3.0, est), (-ouest, -3.0)):
+        F.plan([p(s0, 0, 0), p(s1, 0, 0), p(s1, 0, 25.6), p(s0, 0, 25.6)], PIERRE, nor); F.plan([p(s0, 0, 25.6), p(s1, 0, 25.6), p(s1, -4, 30), p(s0, -4, 30)], TOIT, (nor[0], nor[1], 1))
+        for z0, z1 in ((0.4, 4.2), (6.2, 9.8), (10.6, 14.2), (15.0, 18.6), (20.4, 23.8)): F.plan([p(s0, 0.06, z0), p(s1, 0.06, z0), p(s1, 0.06, z1), p(s0, 0.06, z1)], tuple((3 * v + 2 * w) // 5 for v, w in zip(VITRE, PIERRE)), nor)
+
+
+def rue_loin(nom, O, sol_lu, rebond, arbres_jusqu, vues):
+    """Dans le paquet du parent : la rue de l'enfant `nom` vue de loin (façades sans relief, sol, premiers arbres, fond) et la barrière
+    de sa porte. `sol_lu(sol, x0, y0, x1, y1, z)` pose un morceau de sol sur la feuille du parent ; `vues` : une façade dont le milieu
+    n'est pas dans cette boîte (x0, x1, y1) ne se voit pas de la porte."""
+    f = fiches.fiches()[nom]; st, c, R = f['paquet']['style'], f['catalogue'], lire(nom); tri = lambda *l: [dict(nom='loin-%s-%s' % (nom, n), mat=mat, m=m, portee=230, **k) for n, mat, m, k in l if m.tri()]
+    G = [r for r in R['rangees'] if vues[0] < (r[0] + r[2]) / 2 < vues[1] and (r[1] + r[3]) / 2 < vues[2]]
+    Q = ReliefRenvoi(O, (1, 1, 1), RENVOI, rebond); FA = Facades(O, Q, rebond)
+    for x0, y0, x1, y1, nx, ny, g, m, toit in G:
+        L = math.dist((x0, y0), (x1, y1))
+        for sa, sb, h, _ in m or []:
+            a, b = ((x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L) for s in (sa, sb)); FA.occulter(*a, *b, nx, ny, h, h + 3.3, 2.0)
+    for x0, y0, x1, y1, nx, ny, g, m, toit in G: FA.rangee(x0, y0, x1, y1, nx, ny, 'N', 0, g, maisons=[(*q[:3], int(q[3])) for q in m] if m else None, toit=toit)
+    sol = Maille({'position': 3, 'normal': 3, 'uv': 2}); xk = st['chaussee']; y0, y1 = c['y'], max(r[3] for r in G)
+    for ya in np.arange(y0, y1, 80.0):
+        yb = min(y1, ya + 80.0); sol_lu(sol, -xk, ya, xk, yb, 0.0)
+        for s in (-1, 1): sol_lu(sol, *sorted((s * xk, s * 14.4))[:1], ya, max(s * xk, s * 14.4), yb, SLAB_H)
+    uv = [sol.a['uv'][-2], sol.a['uv'][-1]]
+    for s in (-1, 1): sol.face([(s * xk, y0, 0), (s * xk, y1, 0), (s * xk, y1, SLAB_H), (s * xk, y0, SLAB_H)], (-s, 0, 0), uv=[uv] * 4)   # la tranche du trottoir : sans elle, un trait de vide
+    # tous les houppiers sont tirés (même suite de tirages que l'enfant), seuls les premiers sont gardés
+    H, garde = PL.Houppiers(O), PL.Houppiers(O); V = ReliefRenvoi(O, (1, 1, 1), RENVOI, rebond)
+    for x, y, rot, ech in R['arbres']:
+        n0 = len(H.idx); H.arbre(x, y, rot, ech)
+        if y > arbres_jusqu: continue
+        for i in range(n0, len(H.idx)): garde.idx.append(garde.n()); [garde.a[k].extend(H.a[k][H.idx[i] * t:(H.idx[i] + 1) * t]) for k, t in H.attrs.items()]
+        V.prisme(x, y, 0.24 * ech, 0.16 * ech, 0, 5.6 * ech, 4, (158, 150, 130))
+    if 'fond' in st: tour_loin(V, st['fond'])
+    P = ReliefRenvoi(O, (1, 1, 1), RENVOI, rebond); barriere(P, -14.2, 14.1, c['y'] + 0.45)
+    return tri(*[(n, mat, getattr(FA, k), {}) for n, mat, k in VOLETS], ('sol', 'z-sol', sol, dict(ombre=1)), ('arbres', 'z-feuilles', garde, dict(plans=1)), ('fond', 'vcFlat', V, {})) + [dict(nom='porte-' + nom, mat='vcFlat', m=P)]
+
+
+def madeleine(O, Fe, porte_y, rebond, att):
+    """Dans le paquet de la rue Tronchet (`style.repli`) : la place de la Madeleine vue du nord, quand le paquet de la rue Royale n'est
+    pas là : le chevet de l'église (la vraie, de sa colonnade nord à sa première travée), les fronts de la place et son sol."""
+    import zones_royale as Z, zones_royale_eglise as G, zones_royale_sculpture as U
+    from zones_outils import webp
+    E = G.Sculpte(O, *att); rien = ReliefRenvoi(O, (1, 1, 1), RENVOI, rebond); G.eglise(E, rien, lambda *a, **k: None, lambda *a: None)
+    ES, ED = (trancher(m, 'y', 590.0)[1] for m in (E.soleil, E.dos))
+    FA = Facades(O, rien, rebond); xo, xe = Z.PLACE_X
+    for x, nx, g in ((-xo, 1, 4), (xe, -1, 5)):
+        L = Z.PY - 455.0; FA.rangee(x, 455.0, x, Z.PY, nx, 0, 'N', 0, g, maisons=Z.maisons(455.0, L, 'N', g))
+    sol = Maille({'position': 3, 'normal': 3, 'uv': 2}); xk = 5.0
+    def lu(x0, y0, x1, y1, z, u0, v0, u1, v1): sol.face([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], (0, 0, 1), uv=[Fe.uv(a, b) for a, b in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))])
+    # chaussée, trottoirs et esplanade lus dans la feuille de la rue, au soleil, loin des bordures
+    lu(-xo, 455.0, xe, porte_y, 0.0, -xk, porte_y + 30, xk, porte_y + 31); lu(-Z.ESP_X, 600.0, Z.ESP_X, Z.ESP_Y1, SLAB_H, 9.0, porte_y + 2, 13.0, porte_y + 4)
+    for s, x in ((-1, xo), (1, xe)): a, b = sorted((s * Z.BOUCHE, s * x)); lu(a, Z.NORD_Y, b, porte_y, SLAB_H, 9.0, porte_y + 2, 13.0, porte_y + 4)
+    # les platanes des deux côtés de l'église (mêmes tirages que dans l'autre paquet : mêmes houppiers), le nord de sa grille, le mobilier
+    V = ReliefRenvoi(O, (1, 1, 1), RENVOI, rebond); H = PL.Houppiers(O); G.grille(V, lambda *a, **k: None); V = trancher(V, 'y', G.GRILLE_Y1 - 1.0)[1]
+    for cote in (-1, 1):
+        T = PL.Houppiers(O)
+        for x, y in Z.arbres_place():
+            if x * cote > 0: rot, ech = Z.port(x, y); T.arbre(round(x, 2), round(y, 2), rot, ech)
+        n0 = H.n(); H.idx += [i + n0 for i in T.idx]; [H.a[k].extend(v) for k, v in T.a.items()]
+    W = ReliefRenvoi(O, (1, 1, 1), RENVOI, rebond); Z.mobilier_nord(Z.rue(W, lambda *a, **k: None, []))
+    for x, y in Z.arbres_place(): _, ech = Z.port(x, y); W.prisme(x, y, 0.24 * ech, 0.16 * ech, 0, 5.6 * ech, 4, (158, 150, 130))
+    n0 = W.n(); W.idx += [i + n0 for i in V.idx]; [W.a[k].extend(v) for k, v in V.a.items()]
+    M = [('repli-arbres', 'z-feuilles', H), ('repli-mobilier', 'vcFlat', W), ('repli-eglise', 'z-eglise', ES), ('repli-eglise-dos', 'z-eglise-dos', ED), ('repli-sol', 'z-sol', sol)] + [('repli-' + n, mat, getattr(FA, k)) for n, mat, k in VOLETS]
+    P = ReliefRenvoi(O, (1, 1, 1), RENVOI, rebond); barriere(P, -14.2, 14.1, porte_y - 3.45); M.append(('porte', 'vcFlat', P))
+    gris = dict(roughnessMap='pierre-m', metalnessMap='pierre-m')
+    return ([dict(nom=n, mat=mat, m=m, **({'ombre': 1} if n == 'repli-sol' else {})) for n, mat, m in M if m.tri()],
+            [dict(nom='eglise', l=U.L, h=U.H, c=0, data=webp(U.atlas_eglise(), 90), rep=0, aniso=8, srgb=1, type='image/webp'), dict(nom='pierre-m', l=2, h=2, c=4, data=bytes((0, 235, 0, 255)) * 4, rep=1, aniso=1)],
+            [dict(nom='z-eglise', base='t38-vitres', tex={'map': 'eglise', **gris}, coul=[1.22, 1.19, 1.14]), dict(nom='z-eglise-dos', base='t38-vitres', tex={'map': 'eglise', **gris}, coul=list(RENVOI))])

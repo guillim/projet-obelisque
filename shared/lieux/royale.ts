@@ -5,7 +5,7 @@ import type { ZoneCat } from '../zones';
 export const ROYALE_MURS: [number, number, number, number][] = [[199.5, 347.5, 13.9, 14.4], [365.5, 455.5, 21.4, 21.4]];
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 1, zone: {
   nom: "royale",
-  version: 17,
+  version: 18,
   octetsMax: 2097152,
   fermeture: "lisses",
   porte: 0,

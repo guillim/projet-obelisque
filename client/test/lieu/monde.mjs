@@ -97,6 +97,8 @@ export function grille(cat, sim) {
     autour: (x, y, r, f) => { for (let j = Math.max(0, G.j(y - r)); j <= Math.min(H - 1, G.j(y + r)); j++) for (let i = Math.max(0, G.i(x - r)); i <= Math.min(L - 1, G.i(x + r)); i++) f(j * L + i); } };
   return G;
 }
+/** La zone et celles qu'on traverse pour y venir, de la place vers elle (T381, T383). */
+export function lignee(cat) { const l = [cat]; while (l[0].parent) { const p = ZONES.find(z => z.nom === l[0].parent); if (!p || l.includes(p)) break; l.unshift(p); } return l; }
 /** Profondeur (m) d'un point au-delà de la porte. */
 export const profondeur = (cat, x, y) => (x - cat.x) * cat.nx + (y - cat.y) * cat.ny;
 
@@ -174,8 +176,9 @@ export function dessiner(G, cat, paquet, monde) {
       for (let k = 0; k < p.length; k += 3) poser(x + (p[k] * c - p[k + 1] * s) * e, y + (p[k] * s + p[k + 1] * c) * e, p[k + 2] * e);
     }
   }
-  // la place : ses pièces gardées, là où la grille passe
-  for (const { nom, geo } of place()) if (!cat.remplace.includes(nom)) echantillons(geo.attributes.position.array, geo.index?.array, poser, 0.2, rect);
+  // la place : ses pièces gardées, là où la grille passe (T383 : la zone d'où l'on vient cache aussi les siennes)
+  const cachees = lignee(cat).flatMap(z => z.remplace);
+  for (const { nom, geo } of place()) if (!cachees.includes(nom)) echantillons(geo.attributes.position.array, geo.index?.array, poser, 0.2, rect);
   const boite = (s, z) => G.autour(s.x, s.y, Math.hypot(s.hw, s.hh), c => { if (staticGap(s, G.x(c), G.y(c)) <= 0) for (const h of z) poser(G.x(c), G.y(c), h); });
   for (const m of cat.murs ?? []) boite({ kind: 'box', ...m }, [0.5, 1, 2.9]);
   for (const s of monde.sim.solides) if (s.tag === 'garee') G.autour(s.x, s.y, s.r ?? s.hw, c => { if (staticGap(s, G.x(c), G.y(c)) <= 0) for (const h of [0.5, 1]) poser(G.x(c), G.y(c), h); });

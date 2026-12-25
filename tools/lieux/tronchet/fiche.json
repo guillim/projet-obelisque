@@ -2,7 +2,7 @@
   "//": "Rue Tronchet (T382, docs/details-haussmann.md). Aire, mâts (Ville de Paris, éclairage public, ODbL), bancs, passages, pavés et fond tenus à la main ; arbres du relevé de la Ville.",
   "rang": 3,
   "paquet": {
-    "version": 1,
+    "version": 2,
     "constructeur": "brouillon",
     "releve": {
       "bbox": [
@@ -33,9 +33,15 @@
       ],
       "aire": [
         [
-          -11.4,
+          -13.6,
           659,
-          14.0,
+          13.7,
+          672
+        ],
+        [
+          -11.3,
+          669,
+          13.8,
           688.6
         ],
         [
@@ -53,7 +59,7 @@
       ],
       "chaussee": 7.0,
       "paves": [
-        682,
+        662,
         976
       ],
       "passages": [
@@ -164,24 +170,93 @@
           62.0,
           18.0
         ]
-      }
+      },
+      "clarte": 1.24,
+      "repli": "madeleine",
+      "main": [
+        "ecran",
+        "voile"
+      ],
+      "batis": [
+        [
+          -40,
+          662,
+          -14.3,
+          672.2,
+          7
+        ],
+        [
+          14.2,
+          662,
+          40,
+          672.4,
+          7
+        ]
+      ],
+      "chaussee_droite": {
+        "axe": [
+          -7,
+          662,
+          7,
+          960
+        ],
+        "net": [
+          -14.3,
+          662,
+          14.2,
+          800
+        ]
+      },
+      "ilots": [
+        [
+          [
+            -3.2,
+            664.6
+          ],
+          [
+            3.2,
+            664.6
+          ],
+          [
+            0.9,
+            675.5
+          ],
+          [
+            -0.9,
+            675.5
+          ]
+        ]
+      ],
+      "passages_axe": [
+        [
+          -0.2,
+          662,
+          664.5
+        ]
+      ]
     }
   },
   "catalogue": {
     "octetsMax": 2097152,
-    "fermeture": "grille",
-    "porte": -1,
-    "proto": 2,
+    "fermeture": "barriere",
+    "porte": -2,
+    "proto": 3,
     "x": 0.0,
     "y": 662.0,
     "nx": 0.0,
     "ny": 1.0,
     "aire": [
       [
-        1.3,
-        673.8,
-        12.7,
-        14.8
+        0.05,
+        665.5,
+        13.65,
+        6.5
+      ],
+      [
+        1.25,
+        678.8,
+        12.55,
+        9.8
       ],
       [
         0.0,
@@ -191,48 +266,26 @@
       ]
     ],
     "remplace": [
-      "lointain-ville"
+      "zone-royale-loin-tronchet-murs",
+      "zone-royale-loin-tronchet-murs-dos",
+      "zone-royale-loin-tronchet-murs-b",
+      "zone-royale-loin-tronchet-murs-dos-b",
+      "zone-royale-loin-tronchet-sol",
+      "zone-royale-loin-tronchet-arbres",
+      "zone-royale-loin-tronchet-fond"
     ],
-    "voile": [
-      {
-        "recul": 120,
-        "noms": [
-          "t163-peinture",
-          "t244-traces",
-          "ombres-mobilier",
-          "bordure",
-          "eau-bassin",
-          "t111-quai",
-          "t38-seine"
-        ]
-      },
-      {
-        "recul": 200,
-        "noms": [
-          "t64-mosaique",
-          "t64-cabines",
-          "t64-porte",
-          "noel-porte-cabine",
-          "d5-balpierre",
-          "d5-balustres",
-          "d5-drapeaux",
-          "ouv-lisses",
-          "moto-bequille"
-        ]
-      }
-    ],
-    "ecran": {
-      "haut": 17,
-      "baies": [
-        [
-          2.2,
-          14.0
-        ],
-        [
-          24,
-          14.0
-        ]
-      ]
-    }
+    "parent": "royale",
+    "sansPlace": 0,
+    "repli": [
+      "repli-eglise",
+      "repli-eglise-dos",
+      "repli-arbres",
+      "repli-mobilier",
+      "repli-sol",
+      "repli-murs",
+      "repli-murs-dos",
+      "repli-murs-b",
+      "repli-murs-dos-b"
+    ]
   }
 }

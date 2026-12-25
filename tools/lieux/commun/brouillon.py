@@ -10,6 +10,7 @@ from PIL import Image, ImageDraw, ImageFilter
 import facades as FC
 import fond_angle as FA_
 import plan_lieu as PLN
+import raccord as RA
 import sol_lieu as SL
 import sol_rue as SR
 import voirie as V
@@ -47,7 +48,10 @@ class Brouillon:
         self.st = st = fiche['paquet'].get('style', {}); self.genre = st.get('genre', 'rue'); c = fiche['catalogue']
         if self.genre not in STYLES: raise SystemExit('style inconnu : %s (%s)' % (self.genre, ', '.join(STYLES)))
         self.s = dict(x=c['x'], y=c['y'], nx=c['nx'], ny=c['ny'], gorge=st.get('gorge', 5.0)); self.cap = math.atan2(c['ny'], c['nx'])
+        # T383 : `batis` [x0, y0, x1, y1, étages], des immeubles que le relevé n'a pas (raccord à un lieu voisin dessiné autrement que lui)
+        d = {**d, 'batiments': d.get('batiments', []) + [{'s': [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], 'building:levels': n} for x0, y0, x1, y1, n in st.get('batis', [])]}
         self.p = p = PLN.Plan(d, fiche['paquet']['releve']['cadre'], self.s, self.genre)
+        self.tenir_chaussee()
         self.r = np.random.RandomState(363); self.solides, self.mobilier, self.pris, self.ombres = [], [], [], []
         self.O = SL.Occulteurs(); self.allege = 0.72 ** st.get('allege', 0)
         rebond = 0.4
@@ -111,6 +115,13 @@ class Brouillon:
         """Point à la profondeur P et au travers T de la porte."""
         s = self.s; return s['x'] + s['nx'] * P + s['ny'] * T, s['y'] + s['ny'] * P - s['nx'] * T
 
+    def tenir_chaussee(self):
+        """Chaussée tenue à la main (T383) : `chaussee_droite` { axe: [x0, y0, x1, y1] roulable, net: [x0, y0, x1, y1] où rien d'autre
+        ne l'est }, `ilots` : refuges, contours posés dans la chaussée."""
+        p, q = self.p, self.st.get('chaussee_droite'); cadre = lambda a, b, c, e: p.masque([[(a, b), (c, b), (c, e), (a, e)]])
+        if q: p.chaussee = (p.chaussee & ~cadre(*q['net'])) | (cadre(*q['axe']) & ~p.bati)
+        if 'ilots' in self.st: p.chaussee = p.chaussee & ~p.masque(self.st['ilots'])
+
     # --------------------------------------------------------------- immeubles
     def etages(self, q):
         """Étages d'un immeuble : l'étiquette du relevé, sinon le plus haut volume de la Ville posé dedans, sinon le style."""
@@ -150,6 +161,7 @@ class Brouillon:
                     e = max(2, min(bas, self.etages(q))); n = max(1, round((sb - sa) / 24.0))
                     m += [(sa + (sb - sa) * k / n, sa + (sb - sa) * (k + 1) / n, FC.haut_maison(e), (q * 7 + k * 5 + i) % 3) for k in range(n)]
                 FA.rangee(x0, y0, x1, y1, nx, ny, 'N', relief if toit > 7 else 0, i, maisons=m or None, toit=toit)
+                self.rangees.append((x0, y0, x1, y1, nx, ny, i, m, toit))
             self.murs_sol.append((x0, y0, x1, y1, nx, ny))
         self.G_ = G
 
@@ -255,7 +267,7 @@ class Brouillon:
     def peindre_sol(self):
         p, rue_ = self.p, self.jeu == 'pierre'; Fe = self.Fe = SL.FeuilleLieu(p.cadre, SR.DALLE, self.st.get('sol')); L = lambda m: Fe.lire(p, m)
         gris = lambda m, r: np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r)), float) / 255
-        util = (Fe.x > p.x0 - 1) & (Fe.x < p.x1 + 1) & (Fe.y > p.y0 - 1) & (Fe.y < p.y1 + 1)
+        util = (Fe.x > p.x0 - 3) & (Fe.x < p.x1 + 3) & (Fe.y > p.y0 - 3) & (Fe.y < p.y1 + 3)
         if not rue_:                                                              # parc : sable, sauf un trottoir de dalles le long des chaussées
             sable = ~L(p.elargir(p.chaussee, 5.0)) if p.chaussee.any() else np.ones(Fe.x.shape, bool)
             Fe.rgb[sable] = GRAVIER; Fe.masque[sable] = (0, 0, GRAIN_SABLE, 0)
@@ -286,7 +298,7 @@ class Brouillon:
         Fe.peindre(fl, (88, 112, 62)); Fe.masque[fl > 0.5] = (0, 0, 255, 0)
         Fe.rgb[L(p.eau)] = (40, 58, 50)
         Fe.bruit(9.0, 0.04 * self.allege, 11); Fe.bruit(2.6, 0.022 * self.allege, 12)
-        if rue_: Fe.rgb *= 1.2
+        if rue_: Fe.rgb *= self.st.get('clarte', 1.2)
         # ombres : immeubles balayés vers le nord-est, couronnes, mobilier
         im = Image.new('L', (Fe.W * 2, Fe.H * 2), 0); dr = ImageDraw.Draw(im)
         for c, h in self.ombres_poly:
@@ -601,14 +613,18 @@ class Brouillon:
         self.aire = [[round(v, 2) for v in b] for b in B]
 
     def rendre(self):
-        nom = self.nom; self.dessines = []; self.murs_sol, self.ombres_poly, self.barres, self.vertes, self.G_, self.socles = [], [], [], [], [], {}
+        nom = self.nom; self.dessines = []; self.rangees = []; self.murs_sol, self.ombres_poly, self.barres, self.vertes, self.G_, self.socles = [], [], [], [], [], {}
         self.EA = Bassins(self.T if self.jeu == 'parc' else self.F, self.solide)
         self.faire_aire(); self.voirie()
+        if self.st.get('repli') == 'madeleine':
+            import zones_royale_eglise as G                                        # T383 : l'église porte aussi son ombre sur le bout de la rue
+            G.occulteurs(self.O)
         if self.jeu == 'pierre': self.immeubles_pierre()
         else: self.immeubles_parc()
         self.arbres(); self.clore()
         if self.aretes: self.meubler_rue()
         if self.jeu == 'parc': self.meubler_parc()
+        self.traits += [((x, y0), (x, y1), 2.0, True) for x, y0, y1 in self.st.get('passages_axe', [])]   # T383 : le long de la rue, vers un refuge
         self.peindre_sol(); sol = self.mailler_sol()
         mailles, textures, mats = SL.rendre_sol(nom, self.Fe, sol, self.aretes, self.traits, [m for m in self.plaques()])
         if eaux := (self.EA.plans if self.genre == 'jardin' else []):
@@ -618,6 +634,10 @@ class Brouillon:
         if 'fond' in self.st:
             # sans `portee` : il se voit de l'autre bout de la rue
             F = ReliefRenvoi(self.O, (1, 1, 1), FC.RENVOI, 0.4); FA_.fond(F, self.st['fond']); mailles.append(dict(nom=nom + '-fond', mat='vcFlat', m=F))
+        if self.st.get('repli') == 'madeleine':
+            M, T, K = RA.madeleine(self.O, self.Fe, self.s['y'], 0.4, (self.FA.soleil.attrs, self.FA.soleil.fixes)); mailles += M; textures += T; mats += K
+        if 'parent' in self.fiche['catalogue']:
+            q = self.poses.get('platane', []); RA.noter(nom, self.rangees, [(q[k], -q[k + 2], q[k + 3], q[k + 4]) for k in range(0, len(q), 5)])
         for e in mailles:
             e['plans'] = 1; f = e['mat'] in ('z-ajoure', 'z-feuilles'); pas = {'position': 64 if f else 512, 'normal': 128, 'uv': 2048 if f else 8192, 'color': 64 if f else 256}
             for k, v in e['m'].a.items():

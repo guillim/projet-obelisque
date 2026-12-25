@@ -41,6 +41,8 @@ class FeuilleLieu(FeuilleJardin):
         x0, x1, y0, y1 = cadre; dx, dy = x1 - x0, y1 - y0
         self.pliee = dx <= LX - 0.5 and dy <= LY - 0.5; self.tourne = False; self.ech = 1.0
         if not self.pliee:
+            # T383 : 3 m de plus autour : au bord même, la feuille se répète et mêlait l'autre bout de la rue au raccord
+            x0, y0, dx, dy = x0 - 3.0, y0 - 3.0, dx + 6.0, dy + 6.0
             droit, couche = max(dx / LX, dy / LY), max(dx / LY, dy / LX); self.tourne = couche < droit; self.ech = max(0.6, min(droit, couche) * 1.004)
         self.LX, self.LY = LX * self.ech, LY * self.ech                          # étendues le long de W et de H
         self.X0, self.Y0 = x0, y0; self.dec = (0, 0)

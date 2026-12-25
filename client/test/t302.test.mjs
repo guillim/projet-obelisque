@@ -39,7 +39,7 @@ describe('T302 : place de la Madeleine, troisième partie', () => {
       l: Math.hypot(P[i * 3 + 3] - P[i * 3], P[i * 3 + 5] - P[i * 3 + 2]), tuile: Math.floor(U[i * 2 + 5] * 4), c: [C[i * 3 + 6], C[i * 3 + 7], C[i * 3 + 8]].map(v => Math.round(v * 20)).join() });
     return r; };
   it('B652 : les fleurs sont des cartes découpées sur la feuille des platanes, plus larges que l\u2019écart des seaux, de quatre variétés', () => {
-    const t = paquet.tex.find(q => q.nom === 'feuilles'); expect([t.l, t.h]).toEqual([512, 256]); expect(paquet.tex.length).toBe(9); expect(paquet.mailles.length).toBe(23);
+    const t = paquet.tex.find(q => q.nom === 'feuilles'); expect([t.l, t.h]).toEqual([512, 256]); expect(paquet.tex.length).toBe(9); expect(paquet.mailles.filter(m => !/^(loin|porte)-/.test(m.nom)).length).toBe(23);
     // aucune carte de fleurs dans la rue ni à l'ouest hors des parterres : les touffes des arbres ne débordent pas sur la colonne des gerbes
     expect(gerbes('royale-platanes').length).toBe(0); expect(gerbes('royale-platanes-no').every(g => g.y < 506 && g.x > -18)).toBe(true);
     const est = gerbes('royale-platanes-ne');
@@ -87,11 +87,13 @@ describe('T302 : place de la Madeleine, troisième partie', () => {
 
   it('au nord de l\u2019église, ce que le relevé donne : candélabres, feux et potelets des traversées, arceaux, bouche de métro', () => {
     expect(meuble('reverbere', -25.4, 647.1)).toBe(true); expect(meuble('reverbere', 34.4, 647.1)).toBe(true);
-    const nord = g => paquet.vie.mobilier.filter(m => m[0] === g && m[2] > 645 && m[2] < 660);
-    expect(nord('feu').length).toBe(4); expect(nord('potelet').length).toBe(16);
+    const nord = g => paquet.vie.mobilier.filter(m => m[0] === g && m[2] > 645 && m[2] < 662);
+    expect(nord('feu').length).toBe(4); expect(nord('potelet').length).toBe(11);
+    // T383 : rien en travers de la rue Tronchet, de l'esplanade à sa porte (les arceaux qui la barraient sont partis)
+    expect(dans(-6.9, 6.9, 648.6, 661.9, 0.3, 3).length).toBe(0); expect(paquet.sim.solides.some(s => Math.abs(s.x) < 6.9 + s.hw && s.y + s.hh > 648.6 && s.y - s.hh < 662)).toBe(false);
     for (const m of [...nord('feu'), ...nord('potelet')]) expect(paquet.sim.solides.some(s => Math.abs(s.x - m[1]) < 0.02 && Math.abs(s.y - m[2]) < 0.02)).toBe(true);
     // arceaux et deux-roues : sous 1,1 m, couverts par un solide ; la bouche de métro et son garde-corps
-    for (const [x0, x1, y0, y1, n] of [[-41.5, -39.3, 626.3, 635.9, 100], [-6.0, 0.2, 659.5, 661.7, 100], [60.1, 62.3, 620.6, 625.1, 100], [59.3, 61.3, 629.4, 631.4, 7]]) {
+    for (const [x0, x1, y0, y1, n] of [[-41.5, -39.3, 626.3, 635.9, 100], [60.1, 62.3, 620.6, 625.1, 100], [59.3, 61.3, 629.4, 631.4, 7]]) {
       const P = dans(x0, x1, y0, y1, -0.01, 1.12); expect(P.length).toBeGreaterThan(n);
       for (const p of P) expect(paquet.sim.solides.some(s => Math.abs(p[0] - s.x) <= s.hw + 0.02 && Math.abs(p[1] - s.y) <= s.hh + 0.02)).toBe(true);
     }
