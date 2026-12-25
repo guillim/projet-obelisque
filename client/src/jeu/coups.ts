@@ -3,7 +3,7 @@ import { hypot } from '@shared/maths';
 import { dropFriend, hugged, lulled, myHits, PEDK, remoteVisuals, rescueMe, RK } from './calins';
 import { type Ped } from '@shared/peds';
 import { beginKick, beginPunch, beginSol, canKick, canPunch, impactLands, solLands } from '@shared/actor';
-import { A_KICK, A_PUNCH, A_TAKE, M_CHASE, M_HOLD, M_LATER, onPunched, rally, RALLY_RANGE, type Mind } from '@shared/npc';
+import { A_KICK, A_PUNCH, A_TAKE, coupPorte, M_CHASE, M_HOLD, M_LATER, onPunched, rally, RALLY_RANGE, type Mind } from '@shared/npc';
 import { friendOf } from '@shared/friend';
 import { aloft, BAL_REACH_Z } from '@shared/balloon';
 import { dansLeDos } from '@shared/chute';
@@ -20,12 +20,14 @@ import { el2, meBody, minds, npcTrace, PED_AMB, PED_N, peds, pedSt, shown, specP
 import { driving, mode, myState } from './voiture';
 import { porteeCoup } from '../guet';
 import { canAct, duoOf } from './plaquage';
-import { npcReady } from './pnj';
+import { npcReady, ouEst } from './pnj';
 import { abri, nowMs, setShake, shake } from './etat';
 import { npcReact } from './emoticones';
 import { promoteFor, specSkip } from './foule';
+import { reagirFoule } from './foule-memoire';
 import { remotes } from './reseau';
 import { niveauDistant } from './escalade';
+import { coupVu } from './temoins';
 
 // --- Gestes entre personnes : coup de poing, coup de pied et plaquage ---
 // Règle : tout le monde frappe et reçoit de la même façon (moi, les autres joueurs, les promeneurs). Les règles et les effets
@@ -52,8 +54,10 @@ export function flashHit(): void { hitFx.classList.add('on'); requestAnimationFr
 
 // Un promeneur en groupe est frappé ou plaqué par quelqu'un d'extérieur au groupe : ses compagnons proches peuvent venir riposter (3 au plus)
 export function provoked(to: number, from: number): void {
+  if (to >= PED_AMB) { reagirFoule(to, from, ouEst, npcReady); return; }                             // T315 : le groupe de la foule
   if (to < 0 || peds[to].grp < 0 || (from >= 0 && peds[from].grp === peds[to].grp)) return;
-  const v = peds[to].st; rally(minds, to, from, j => shown(j) && npcReady(j) && hypot(pedSt[j].x - v.x, pedSt[j].y - v.y) < RALLY_RANGE);
+  const v = peds[to].st; const s = from === K_ME ? walker : from >= 0 ? peds[from].st : v;
+  rally(minds, to, from, j => shown(j) && npcReady(j) && hypot(pedSt[j].x - v.x, pedSt[j].y - v.y) < RALLY_RANGE, v.x - s.x, v.y - s.y);
 }
 // Coup (de poing, ou de pied si kick) qui porte sur un corps local (venu d'un attaquant local ou relayé par le serveur) : mêmes effets pour tous.
 // Le coup de pied pousse plus loin (shared/kick.ts) ; la cible réagit selon la variante du coup (shared/coups.ts), ou tombe.
@@ -67,8 +71,10 @@ export function receivePunch(from: number, to: number, k: 1 | 2, dx: number, dy:
   if (kick) applyKick(bodyOf(to), k, dx, dy); else applyPunch(bodyOf(to), k, dx, dy);
   if (to === K_ME && from >= 0) noteDos(from, -1, dx, dy);
   setAct(to, reactAct(kick, c, k));
+  coupVu(from, to);   // T316 : qui voit le coup garde ses distances
   // il réagit (rend le coup, fuit…, émoji), son groupe aussi ; pas pour un attaquant sans corps ici (NOBODY : c'est le téléphone de l'attaquant qui décide)
   if (to >= 0 && from !== NOBODY) { onPunched(minds[to], minds, from, dx, dy, k === 2); provoked(to, from); npcReact(hugOfKey(to), EV_PUNCHED); }
+  if (from >= 0) coupPorte(minds, minds[from], to);                                  // T314 : le bagarreur a rendu le coup
   if (to === K_ME && from >= 0 && from < PED_AMB && net.online) { const q = peds[from].st; sendNpc(from, kick ? A_KICK : A_PUNCH, c, k, q.x, q.y, q.h); npcTrace.out = { i: from, x: q.x, y: q.y, t: nowMs }; }
   if (to === K_ME) { releaseAll(); smack(1); if (kick) thud(0.5); setShake(Math.max(shake, k === 2 || kick ? 1 : 0.6)); flashHit(); }
   else { smack(byMe ? (k === 2 || kick ? 1 : 0.8) : 0.5 * deLoin(to)); if (byMe) setShake(Math.max(shake, k === 2 || kick ? 0.5 : 0.3)); }
@@ -124,7 +130,7 @@ export function stepImpacts(): void {
     const m = impacts[j]; if (nowMs < m.at) continue; impacts.splice(j, 1);
     const a = bodyOf(m.from), b = bodyOf(m.to), d = hypot(b.st.x - a.st.x, b.st.y - a.st.y) || 1;
     if (versSol(m.kick, m.c)) {
-      if (solLands(a, b) && !(m.to === K_ME && mode !== 'foot')) recoitAuSol(m.to, (b.st.x - a.st.x) / d, (b.st.y - a.st.y) / d, m.from === K_ME); else whoosh(0.8 * sonDe(m.from, m.to));
+      if (solLands(a, b) && !(m.to === K_ME && mode !== 'foot')) { recoitAuSol(m.to, (b.st.x - a.st.x) / d, (b.st.y - a.st.y) / d, m.from === K_ME); coupVu(m.from, m.to); } else whoosh(0.8 * sonDe(m.from, m.to));
       continue;
     }
     if (!impactLands(a, b, m.kick) || hugLulled(m.to) || (m.to === K_ME && mode !== 'foot')) { whoosh(0.8 * sonDe(m.from, m.to)); continue; }
@@ -177,6 +183,7 @@ export function punch(force = -1): void {   // force : variante imposée (tests,
 net.onPunch = (from, to, k, dx, dy, c) => {
   if (from !== net.id) acts.set(from, [hitAct(false, c), nowMs]);
   if (to < 0 || k === 0 || solRelaye(from, to, k, dx, dy)) return;
+  if (from !== net.id) coupVu(RK(from), to === net.id ? K_ME : RK(to)); else coupVu(K_ME, RK(to));
   if (from === net.id) myHits.set(RK(to), nowMs / 1000);
   if (to === net.id) { if (mode === 'foot' && meBody.down <= 0 && !aloft(meBody.fly)) { receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, c); noteDos(-1, from, dx, dy); rescueMe(RK(from)); } }
   else { acts.set(to, [reactAct(false, c, k), nowMs]); if (from === net.id) { smack(0.8); setShake(Math.max(shake, 0.3)); } }
@@ -200,6 +207,7 @@ export function kick(force = -1): void {
 net.onKick = (from, to, k, dx, dy, c) => {
   if (from !== net.id) acts.set(from, [hitAct(true, c), nowMs]);
   if (to < 0 || k === 0 || solRelaye(from, to, k, dx, dy)) return;
+  if (from !== net.id) coupVu(RK(from), to === net.id ? K_ME : RK(to)); else coupVu(K_ME, RK(to));
   if (from === net.id) myHits.set(RK(to), nowMs / 1000);
   if (to === net.id) { if (mode === 'foot' && meBody.down <= 0 && !aloft(meBody.fly)) { receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, c, true); noteDos(-1, from, dx, dy); rescueMe(RK(from)); } }
   else { acts.set(to, [reactAct(true, c, k), nowMs]); if (from === net.id) { smack(1); setShake(Math.max(shake, 0.5)); } }

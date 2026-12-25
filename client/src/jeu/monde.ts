@@ -13,7 +13,8 @@ import { glslTons, TONS } from '../soleil';
 import { poserAir } from '../decor/air';
 import { makeTraffic, type Obstacle } from '@shared/traffic';
 import { makeBody, makePeds, type Autre, type PedGo } from '@shared/peds';
-import { makeMinds, type Cand } from '@shared/npc';
+import { VENDOR } from '@shared/camion';
+import { donnerCaracteres, makeMinds, type Cand } from '@shared/npc';
 import { makeBalloons, BALLOON_SPOTS } from '@shared/balloon';
 import { buildBalloons } from '../balloons';
 import { buildEffects } from '../effects';
@@ -134,6 +135,7 @@ for (let i = PED_AMB; i < PED_N; i++) Object.assign(peds[i], { lead: -1, grp: -1
 // Leurs décisions (shared/npc.ts) : réagir aux gestes reçus, rarement en prendre l'initiative
 export const minds = makeMinds(PED_N);
 minds.forEach((m, i) => { m.g = peds[i].grp; });                                  // petits groupes (peds.ts) : ils ripostent ensemble
+donnerCaracteres(minds, PED_AMB, VENDOR);                                          // T314 : peureux, bagarreurs, ordinaires
 export const pedGo: (PedGo | null)[] = new Array(PED_N).fill(null), spontRng = { r: 977, me: 0 }, cands: Cand[] = [];
 export const avoid: Autre[] = [];
 // Camion à crêpes (T26) : file d'attente (shared/crepes.ts, locale comme les promeneurs) et son rendu

@@ -35,6 +35,7 @@ export function unfriend(m: Mind): void { m.fr = 0; m.fw = 0; m.dcd = 0; }
 // m vient d'être câliné par `lead` : il devient (ou reste) son ami pour FRIEND_T s. Renvoie l'esprit remplacé s'il y en avait déjà FRIEND_MAX, sinon null.
 export function befriend(m: Mind, minds: readonly Mind[], lead: number): Mind | null {
   if (m.calm) return null;
+  m.pours = 0;                                                                   // devenu ami, il ne poursuit plus personne (T314)
   if (friendOf(m, lead)) { m.fr = FRIEND_T; m.fw = 0; return null; }
   let old: Mind | null = null, n = 0, used = 0;
   for (const o of minds) if (o !== m && friendOf(o, lead)) { n++; used |= 1 << o.fs; if (!old || o.fr < old.fr) old = o; }
@@ -51,7 +52,7 @@ export function defend(m: Mind, minds: readonly Mind[], from: number): boolean {
   if ((m.mode === M_CHASE || m.mode === M_HOLD || m.mode === M_LATER) && hostile(m.act)) return false;   // déjà en train de se battre
   if (attacked(minds, from, m)) return false;
   const r = rand(m), act = r < 0.55 ? A_PUNCH : r < 0.8 ? A_KICK : A_TAKE, n = act === A_PUNCH && rand(m) < 0.4 ? 2 : 1;
-  chase(m, act, from, n); m.speed = FRIEND_RUN; m.mode = M_HOLD; m.t = FRIEND_REACT; m.n = -n; m.dcd = FRIEND_DCD;
+  chase(m, act, from, n); m.pours = 0; m.speed = FRIEND_RUN; m.mode = M_HOLD; m.t = FRIEND_REACT; m.n = -n; m.dcd = FRIEND_DCD;
   return true;
 }
 // Tous les amis de `lead` (près de lui : near(j)) réagissent à l'agression de `from` ; renvoie le nombre de défenseurs.

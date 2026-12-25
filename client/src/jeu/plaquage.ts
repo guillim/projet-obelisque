@@ -31,6 +31,7 @@ import { npcReact } from './emoticones';
 import { remotes } from './reseau';
 import { garde, placeHaut } from './escalade';
 import { specSkip, promote } from './foule';
+import { coupVu } from './temoins';
 
 export const duos: Duo[] = [];
 export const duoOf = (k: number): Duo | undefined => { for (const d of duos) if (d.from === k || d.to === k) return d; return undefined; };
@@ -58,6 +59,7 @@ function duoBegin(from: number, to: number, a: DuoAnchor, t0 = nowMs): Duo {
   if (isLocalKey(from)) bodyOf(from).tcd = TAKE_CD;
   if (from >= 0) d.npcPe = npcChoke(duoRng);   // un personnage étrangle une fois sur deux
   if (from === K_ME) myHits.set(to, nowMs / 1000);
+  coupVu(from, to);   // T316
   if (to >= 0 && isLocalKey(from) && friendOf(minds[to], from)) dropFriend(to);
   if (from >= 0 && friendOf(minds[from], to)) dropFriend(from);
   if (to === K_ME) { rescueMe(from); flashHit(); }
