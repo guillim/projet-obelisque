@@ -103,7 +103,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--corps', type=int, default=1120); ap.add_argument('--meches', type=float, default=0.5); o = ap.parse_args()
     tex = os.path.join(RACINE, 'client', 'public', 'tex'); modeles = json.load(open(os.path.join(ICI, 'proches', 'modeles.json'))); entrees, donnees = [], b''
     for nom, _ in FOULE:
-        m = next(x for x in modeles if x['nom'] == nom); base = os.path.join(tex, f"{m.get('version', 'p3')}-{nom}")
+        m = next(x for x in modeles if x['nom'] == nom); base = os.path.join(tex, f"{m.get('version', 'p4')}-{nom}")
         t, pos, uv, bi, bw, listes = geo(base + '-geo.txt', LISTE); R = atlas(base + '-r.ktx2.txt', False)
         W = np.zeros((len(pos), 22)); np.add.at(W, (np.arange(len(pos))[:, None], bi), bw); dom = W.argmax(axis=1); cout = np.array([POIDS.get(b, 1) for b in OS], float)[dom]
         tables = []; A = atlas(base + '-c.ktx2.txt', True)

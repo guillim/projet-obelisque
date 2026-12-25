@@ -33,7 +33,8 @@ export const PRISE_S = 5;
  *  ligne droite pendant ce temps (poids de l'étreinte de calin.ts : nul 0,33 s après la fin au plus tôt). Revenu tout de suite, le
  *  sac réapparaissait autour de l'avant-bras encore posé (T164). */
 export const DEGAGE_S = 0.4;
-const TEINTES = [0x1c2b4a, 0xb3362b, 0x2f2f33, 0xd8a23a, 0x3f5f4a, 0xe9e2d0, 0x8a4b2b].map(h => new THREE.Color(h));
+// T398 : pas de teinte claire pour les couvre-chefs (une casquette crème se lisait comme un crâne chauve)
+const TEINTES = [0x1c2b4a, 0xb3362b, 0x2f2f33, 0xd8a23a, 0x3f5f4a, 0x5b7d9c, 0x8a4b2b].map(h => new THREE.Color(h));
 // toiles des sacs : marine, anthracite, olive, bordeaux, havane, sapin, rouge, canard, moutarde, gris bleu (aucune claire : un sac
 // crème au soleil se lisait comme un bloc de mousse blanche) ; montures : noire, écaille, dorée, bordeaux, marine, acier
 export const TOILES = [0x1f2d4d, 0x303036, 0x4a5232, 0x6b2231, 0x9a7446, 0x2f4a3a, 0xa8322a, 0x1f6f78, 0xc48f2e, 0x5b6b7c].map(h => new THREE.Color(h));
@@ -141,9 +142,15 @@ export function formeSacoche(): THREE.BufferGeometry {
 /** Couvre-chefs dans le repère de la tête : y = 0 le ras du front, ellipse de la tête de demi-axes 1, hauteur de la calotte 1.
  *  Sorte 1 : casquette (calotte, visière vers +x) ; sorte 2 : chapeau de paille (calotte droite, ruban, bord large). */
 export function formeChapeau(): THREE.BufferGeometry {
-  const f = new Forme().plus(new THREE.SphereGeometry(1, 10, 3, 0, Math.PI * 2, 0, Math.PI / 2), 0xffffff, false, 1);
+  // T398, casquette : calotte aux côtés droits (elle descend de 3 cm derrière), bandeau, coutures des six panneaux, bouton, ouverture
+  // de réglage derrière. C'était une demi-sphère unie posée haut : de dos, un crâne chauve.
+  const bas1 = (a: number) => -0.1 - 0.36 * (0.5 - 0.5 * Math.cos(a)), dome = (a: number, t: number, o = 0) => { const y = Math.max(0, t), r = (1 - y ** 2.5) ** (1 / 2.5) + (t < 0 ? 0.035 : 0.02) + o; return V(r * Math.cos(a), t < 0 ? bas1(a) * -t : y * (1 + o) + 0.01, r * Math.sin(a)); };
+  const HAUTS = [-1, 0, 0.45, 0.8, 0.96, 1], f = new Forme().plus(nappe((s, t) => dome(-s * Math.PI * 2, HAUTS[Math.round(t * 5)]), 12, 5, (_, t) => t < 0.1 ? 0.62 : 0.86 + 0.14 * t), 0xffffff, false, 1);
+  for (let p = 0; p < 6; p++) f.plus(nappe((s, t) => dome((p + 0.5) * Math.PI / 3 + (s - 0.5) * 0.045 / Math.max(0.3, 1 - HAUTS[1 + Math.round(t * 3)] ** 3), HAUTS[1 + Math.round(t * 3)], 0.012), 1, 3), 0x6d6d6d, false, 1);
+  f.plus(new THREE.SphereGeometry(0.1, 5, 2, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.0, 0), 0x9a9a9a, false, 1);
+  f.plus(nappe((s, t) => { const a = Math.PI + (s - 0.5) * 0.95, h = 0.34 * Math.sin(Math.PI * s); return dome(a, 0, 0.022).setY(-0.2 + t * (h + 0.02)); }, 5, 1), 0x15110f, true, 1);
   const vis: THREE.Vector3[] = [], w: THREE.Vector3[] = [];
-  for (let i = 0; i <= 6; i++) { const a = (i / 6 - 0.5) * 2.1, r = 1.38 + 0.42 * Math.cos(a * 1.5); vis.push(V((1 + r) / 2 * Math.cos(a), 0.06 - 0.07 * (r - 1), (1 + r) / 2 * Math.sin(a))); w.push(V(Math.cos(a), -0.1, Math.sin(a)).multiplyScalar(r - 0.97)); }
+  for (let i = 0; i <= 6; i++) { const a = (i / 6 - 0.5) * 2.1, r = 1.36 + 0.36 * Math.cos(a * 1.5), y = -0.02 - 0.2 * (a / 1.05) ** 2; vis.push(V((1 + r) / 2 * Math.cos(a), y - 0.16 * (r - 1), (1 + r) / 2 * Math.sin(a))); w.push(V(Math.cos(a), -0.32, Math.sin(a)).multiplyScalar(r - 0.99)); }
   f.plus(ruban(vis, w, 1), 0xd4d4d4, false, 1);
   const tronc = new THREE.CylinderGeometry(0.88, 1, 1, 10, 2, true).translate(0, 0.5, 0), ty = tronc.attributes.position;
   // le ruban : l'anneau du milieu descendu au tiers de la calotte, la bande du bas en brun
@@ -183,7 +190,7 @@ export function ajuster(m: Proche): Ajustement {
   let chapeau: THREE.Matrix4 | null = null;
   if (haut.a <= 0.095 && haut.b <= 0.085) {
     let s = 1; for (let i = 0; i < n; i++) if (os[i] === B.head && P[i * 3 + 1] >= yB) s = Math.max(s, Math.hypot((P[i * 3] - ras.cx) / ras.a, P[i * 3 + 2] / ras.b, (P[i * 3 + 1] - yB) / H));
-    chapeau = new THREE.Matrix4().makeTranslation(ras.cx, yB, 0).scale(V(ras.a * s + 0.005, H * s + 0.006, ras.b * s + 0.005));
+    chapeau = new THREE.Matrix4().makeTranslation(ras.cx, yB, 0).scale(V(ras.a * s + 0.009, H * s + 0.009, ras.b * s + 0.009));
   }
   // yeux : les sommets du globe, au même endroit de l'atlas de tous les modèles (le clignement de proches.ts les y trouve)
   let ex = 0, ey = 0, ek = 0, tempe = 0;

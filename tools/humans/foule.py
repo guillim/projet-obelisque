@@ -52,7 +52,7 @@ def lire(im, uv):
     return im[np.clip((uv[:, 1] * h).astype(int), 0, h - 1), np.clip((uv[:, 0] * w).astype(int), 0, w - 1)]
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--version', default='p3'); o = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--version', default='p4'); o = ap.parse_args()
     tex = os.path.join(RACINE, 'client', 'public', 'tex'); modeles = json.load(open(os.path.join(ICI, 'proches', 'modeles.json')))
     sortie = []
     for nom, repli in FOULE:

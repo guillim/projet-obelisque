@@ -6360,3 +6360,15 @@ Décisions, coût, limites : `decor.md`, `lumiere.md`, `performance.md` (T397).
 - **Jour et nuit** : deux vues chacun contre la version d'avant, 0 pixel à plus de 3 %. Appels et triangles égaux dans ces quatre vues.
 - **Marche image par image à Noël** (99 images de 8 cm) : médiane 14,19, pire 14,66 (14,21 et 14,69 avant ces retouches) : pas de saut.
 - **Reste** : à moins de 9 m, en levant la caméra, un ou deux traits à peine visibles.
+## T398 — Les gens près de l'objectif (25 déc., builder-visual, branche `t398-gens-pres` depuis `origin/plan-t396`)
+
+Causes, vérifiées sur les atlas décodés et non sur les captures seules. Brûlures blanches de h4 : le cou, le tour de la barbe et les pattes étaient dans le masque des cheveux. Triangles beiges : deux trous du masque du haut au bas du gilet. Rectangles sombres dans les cheveux roux de f3 : un îlot de l'atlas hors du masque. Pointillés des épaules : la coordonnée des raies passait de la hauteur à la longueur de manche sur 12 mm. Casque : l'exposant de teinte (0,55 pour des cheveux sombres) écrase le contraste de l'atlas, et rien n'est plus fin que ses pixels.
+
+- Masques : `retouche.py` (h3 83 076 pixels sur 393 216 changés, h4 et f3 quelques milliers et moins). Paquet : même nombre de fichiers.
+- Cheveux : `meches.ts`. Essai écarté : relief par `dFdx` de la hauteur (pavés de 2 × 2 px) ; remplacé par la pente dans la carte.
+- Noël : gain modeste, les visages se lisent mieux mais restent sombres à contre-jour ; force des lampes 8 essayée, une personne sous une lampe virait au blanc jaune : 5.
+- Objectif : premier jet proportionnel à la place ; un passant arrêté au bord restait en pointillé. Tout ou rien avec 0,3 m de marge.
+- Sosies : un terme de plus de 3 à 9 m a été essayé (poids 6 à 24) ; il ne gagnait rien (492 à 500 paires contre 480 sans) et sortait des parts de T303 : retiré.
+- Contrôles vus échouer sans l'effet : vitesse bornée, corps gardé, trame, raies de l'épaule, cheveux sombres. Seuil de `foule-raccord` porté de 12 à 13 m/s (11,4 → 12,1 mesurés, d'autres corps pour les mêmes gestes ; un saut en faisait 25).
+- Vue (8, −30), quatre passants posés à 2 m : 131 → 133 appels, 251 372 → 257 944 triangles. Page : 3 794 340 → 3 806 103 octets avant la fusion de `origin/main` (2 016 247 → 2 020 460 compressés). Paquet : 5 731 056 → 5 715 556 octets compressés.
+- Non vérifié : temps d'image, vrai iPhone, rendu multijoueur.
