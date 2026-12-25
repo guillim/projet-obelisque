@@ -132,7 +132,7 @@ All from `client/`, with `MULTI_PORT=<free port>`; one command runs the checks a
 | Only after the owner's yes | rendering tests: any step that opens a browser (`npm run check` alone, `--impact`, `--profond`, `--only=<browser step>`, `regression`, `multi`, `ab`, `perf`) |
 | After a failure | `npm run check -- --resume` (same code only) |
 
-**Merges take minutes (owner, 23 Dec: PR #11 took over 6 hours, nearly all of it tests).**
+**Merges take minutes (owner, 23 Dec: PR #11 took over 6 hours, nearly all tests).**
 - **Merge first, fix after (owner, 23 Dec: "I prefer you bring fixes post merge"):** once the owner has agreed to a merge, the task goes to `main` as soon as `--fast` and CI are green and its builder has looked at it in the game. The review and any agreed rendering test then run on `main`; fixes go in a follow-up PR. Only a game that does not start, a page error or a broken basic action holds a merge.
 - **No rendering test by default,** at any stage, for any agent: not at a merge, not once a day, not for a contributor's PR. One runs only if the owner asks for it, or if an agent strongly recommends it and he agrees.
 - **Ask before launching:** an agent that thinks one is really needed does not start it. It reports which steps, why, and the expected time; the orchestrator asks the owner to confirm the wait (the full suite is about 2 hours with reruns). No answer means no run, and the merge does not wait for it.
