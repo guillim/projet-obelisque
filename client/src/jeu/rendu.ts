@@ -55,6 +55,8 @@ import { vueTir } from './biathlon';
 import { ENFOUI, fonduPersonne, partAuto } from '../zones/recul';
 import { viserSujet } from '../decor/efface';
 import { jumeler, regarderDevant } from '../decor/devant';
+import { reunirTaches } from '../contact';
+import { trierPorteurs } from '../porteurs';
 
 let walkPhase = 0;
 const tmp = new THREE.Vector3();
@@ -116,6 +118,7 @@ function renderBalloons(alpha: number): void {
 // part de la caméra « en trottinette » (elle recule un peu), suivie sans à-coup
 let camTrott = 0;
 const trottVues = horsDevant(scene, s => buildTrottinettes(s));
+if (scene.isScene) { reunirTaches(scene); trierPorteurs(scene); }   // T390 : tout est dans la scène ; après la flotte, qui se range dans le même rappel (un monde d'essai n'a pas de scène)
 const rouleurs = new Set<number>();
 // Les trottinettes : posées sur leur béquille, puis celles qu'on roule, sous leur conducteur ((bx, by, bh) : moi, à cette image)
 function renderTrotts(bx: number, by: number, bh: number): void {

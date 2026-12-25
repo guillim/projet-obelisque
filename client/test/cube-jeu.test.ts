@@ -29,7 +29,9 @@ describe('cube : branché dans le jeu', () => {
     quandLeCubeArrive(() => {});
     const nuit = lire('decor/nuit.ts');
     expect(nuit).toMatch(/export function basculerNuit[\s\S]*?\n  poserCubeNuit\(n\);/);
-    expect(nuit).toMatch(/yield\* construireCube\(\)[^\n]*festival\.objets\.push\(\.\.\.cube\.objets\)[^\n]*cube\.maj\(t\)/);
+    expect(nuit).toMatch(/const cube = yield\* construireCube\(\);[\s\S]{0,200}\n  const festival = yield\* construireFestival\([^\n]*, cube\);/);
+    // T390 : dessiné avec les sculptures et les feux du festival, animé avec lui (vérifié sur les maillages : t390.test.ts)
+    expect(lire('decor/festival.ts')).toMatch(/if \(cube\) \{ cube\.maj\(t\);/);
     // dans le jeu : promeneurs, voitures partagées et joueur sont écartés
     const jeu = lire('jeu/cube.ts');
     expect(jeu).toMatch(/quandLeCubeArrive\(\(\) => \{[\s\S]*?of peds\)[\s\S]*?of cars\)[\s\S]*?horsCube\(walker\.x, walker\.y/);

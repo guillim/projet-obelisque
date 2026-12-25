@@ -27,6 +27,7 @@ import { cabines } from './decor/cabines';
 import { looping } from './decor/looping';
 import { mosaique } from './decor/mosaique';
 import { nuit } from './decor/nuit';
+import { fusion } from './decor/fusion';
 import { canvasTex, roundRect } from './decor/outils';
 
 export { OMBRE_CENTRE, SH };   // définis dans soleil.ts
@@ -48,6 +49,7 @@ const PIECES: Piece[] = [
   mosaique,   // T64e : mosaïque de pixels, premier indice du passage
   // Nuit du passage (T64b) : ne construit rien au chargement ; retient les lumières et anime les lasers une fois de nuit
   nuit,
+  fusion,     // T390 : réunit les pièces immobiles de même matière ; toujours en dernier
 ];
 
 export interface World { scene: THREE.Scene; props: Prop[]; knockProp(i: number, dx: number, dy: number, now: number): void; update(t: number, px: number, py: number): void; setShadows(on: boolean): void;

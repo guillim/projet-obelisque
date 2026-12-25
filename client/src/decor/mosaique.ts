@@ -48,7 +48,7 @@ export function mosaique(d: Decor): void {
   const g = colored(p);
   g.applyMatrix4(new THREE.Matrix4().makeRotationY(MOSAIQUE.h)).translate(MOSAIQUE.x, groundAt(MOSAIQUE.x, MOSAIQUE.y), -MOSAIQUE.y);
   // vcFlat, comme les cabines : sa variante non instanciée existe déjà, aucun programme de plus (boîtes et carreaux plans)
-  d.add(g, vcFlat).name = 't64-mosaique';
+  d.fondre('mobilier-fixe', d.add(g, vcFlat)).name = 't64-mosaique';
 
   // Carreaux lumineux de la séquence : un chevron = un groupe de sommets dont l'alpha suit eclat()
   // (les normales restent : avec elles, la couche partage le programme de la lueur des cabines au lieu d'en lier un autre)

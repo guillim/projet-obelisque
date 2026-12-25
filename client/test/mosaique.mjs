@@ -27,10 +27,9 @@ await devant(8); await tick(20);
 let s = await etat(); check('à 8 m : pas d\'invite', s.bouton === '' && !s.pret, JSON.stringify(s));
 await snap('à 8 m');
 await devant(-1.6); await tick(4); s = await etat(); check('derrière la mosaïque : pas d\'invite', s.bouton === '' && !s.pret, JSON.stringify(s));
-// Coût : à la caméra du jeu, mosaïque montrée puis cachée
-await devant(5.5); const avec = await tick(6);
-const sans = await p.evaluate(() => { const g = window.__game, o = g.scene.getObjectByName('t64-mosaique'); o.visible = false; const r = g.render(); const v = { dc: r.calls, tri: r.triangles }; o.visible = true; g.render(); return v; });   // remontrée et redessinée avant la photo
-check('coût de la mosaïque : 1 appel de dessin, moins de 2 500 triangles', avec.dc - sans.dc === 1 && avec.tri - sans.tri > 500 && avec.tri - sans.tri < 2500, `avec ${JSON.stringify(avec)} sans ${JSON.stringify(sans)}`);
+// Coût : aucun appel de dessin à elle, elle est réunie au mobilier fixe (T390)
+await devant(5.5); await tick(6);
+check('la mosaïque est dans le mobilier fixe, sans maillage à elle', await p.evaluate(() => { const S = window.__game.scene; return !S.getObjectByName('t64-mosaique') && !!S.getObjectByName('mobilier-fixe'); }));
 await p.screenshot({ path: '../qa/t64e/mosaique.jpg', type: 'jpeg', quality: 85, timeout: 180000 }); await snap('à 5,5 m');
 // Devant : REGARDER, la phrase pas encore dans la page
 await devant(2.6); await tick(4); s = await etat();

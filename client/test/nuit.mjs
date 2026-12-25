@@ -78,7 +78,7 @@ s = await etat();
 check('arrivée de nuit', s.monde === 'nuit' && s.nuit && s.construite, JSON.stringify(court(s)));
 check('aucun programme nouveau au passage (mêmes réglages que des matières préchauffées)', s.programmes === prog0, `${prog0} → ${s.programmes} ${JSON.stringify(s.cles.filter(k => !avant.cles.includes(k)))}`);
 check('nouvelles textures : le ciel de nuit et son reflet dans la Seine, rien d\'autre', s.textures - avant.textures <= 2, `${avant.textures} → ${s.textures}`);
-check('ciel, lasers, flaques et lanternes allumés ; ciel du jour et halo du soleil cachés', ['nuit-ciel+', 'nuit-lasers+', 'nuit-flaques+', 'nuit-lanternes+'].every(n => s.objetsNuit.includes(n)) && !s.voute && !s.halo, s.objetsNuit);
+check('ciel, lasers, flaques et lanternes allumés ; ciel du jour et halo du soleil cachés', ['nuit-ciel+', 'festival-feux+', 'nuit-flaques+', 'nuit-lanternes+'].every(n => s.objetsNuit.includes(n)) && !s.voute && !s.halo, s.objetsNuit);
 check('festival (T64c) : voitures d\'art, lumières, bras, feu et vélos, manège', ['festival-corps+', 'festival-lumieres+', 'festival-tentacules+', 'festival-feux+', 'festival-manege+'].every(n => s.objetsNuit.includes(n)), s.objetsNuit);
 check('festival : pièces solides de nuit', s.solides === 29, String(s.solides));
 // Solide : posé dans la pieuvre, le joueur en est repoussé ; le manège tourne et les tentacules ondulent
@@ -140,7 +140,8 @@ check('ciel de nuit sombre et étoilé', ciel.lum < 35 && ciel.vives > 0.34 && c
 const laser = await p.evaluate(() => { const g = window.__game, l = g.lasers[0], cam = [0, 2, 0];
   g.shot(...cam, l.x * 0.6, 220, -l.y * 0.6, 70); const c = document.querySelector('canvas'), a = window.__lire(0, 0, c.width, c.height);
   let vifs = 0; for (let i = 0; i < a.length; i += 4) { const mx = Math.max(a[i], a[i + 1], a[i + 2]), mn = Math.min(a[i], a[i + 1], a[i + 2]); if (mx > 170 && mx - mn > 90) vifs++; }
-  const pos = () => Array.from(g.scene.getObjectByName('nuit-lasers').geometry.attributes.position.array.slice(6, 12));
+  // les lasers sont dans le maillage des feux (T390) : le premier ruban part du pied du premier laser
+  const pos = () => { const a = g.scene.getObjectByName('festival-feux').geometry.attributes.position.array; let i = 0; while (i < a.length && !(Math.hypot(a[i] - l.x, a[i + 2] + l.y) < 2 && a[i + 7] > 100)) i += 3; return Array.from(a.slice(i + 6, i + 12)); };
   const p0 = pos(); window.__tick(120); g.shot(...cam, l.x * 0.6, 220, -l.y * 0.6, 70); const p1 = pos();
   return { vifs, bouge: +Math.hypot(...p0.map((v, i) => v - p1[i])).toFixed(1) }; });
 check('lasers vifs et colorés dans le ciel', laser.vifs > 300, JSON.stringify(laser));

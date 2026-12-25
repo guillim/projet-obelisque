@@ -17,7 +17,7 @@ const { traits, contexte } = vi.hoisted(() => {
   vi.stubGlobal('Path2D', class { moveTo() {} lineTo() {} closePath() {} rect() {} });
   return { traits, contexte };
 });
-const { couvrirGrillage, GRILLAGE, niveauxCloture, SEUIL, SEUIL_ZONE, tempMeshes } = await import('../src/temporaire');
+const { couvrirGrillage, GRILLAGE, niveauxCloture, SEUIL, SEUIL_ZONE, chantiers } = await import('../src/temporaire');
 const { contourTache, eclaboussures, peindreSolVie, PORTEE_TACHE, TACHE, tirerTaches } = await import('../src/sol-vie');
 
 /** Échantillons couverts (sur 4) par une opacité, moyennés sur les quatre décalages du shader, pour deux façons connues d'en
@@ -45,8 +45,8 @@ describe('T323 grillage', () => {
     for (let n = 0; n < N.length - 1; n++) { const { data, width: w } = N[n]; for (let i = 0; i < w * (w >> 1); i++) expect(data[i * 4 + 3]).toBe(255); }
     for (const c of [GRILLAGE.vertical, GRILLAGE.horizontal]) { expect(Math.max(...c)).toBeLessThan(190); expect(Math.min(...c)).toBeGreaterThan(120); }
   });
-  it('matériau : couverture par échantillons sur le canevas à échantillons multiples ; deux maillages, au plus 8 triangles de grillage par panneau', () => {
-    const M = tempMeshes(), m = M[0].material as THREE.MeshBasicMaterial; expect(M.length).toBe(2);
+  it('matériau : couverture par échantillons sur le canevas à échantillons multiples ; un maillage (T390), au plus 8 triangles de grillage par panneau', () => {
+    const M = [chantiers().mesh], m = M[0].material as THREE.MeshBasicMaterial;
     expect(m.alphaToCoverage).toBe(true); expect(m.transparent).toBe(false); expect(m.alphaTest).toBe(SEUIL); expect(m.map!.mipmaps!.length).toBe(9); expect(m.map!.wrapS).toBe(THREE.RepeatWrapping);
     expect(monde).toMatch(/OPTIONS_GL = \{ antialias: true/);
     // aucun triangle du grillage ne lit les rangées voisines des cases opaques
@@ -57,7 +57,7 @@ describe('T323 grillage', () => {
     const sh = { fragmentShader: THREE.ShaderLib.basic.fragmentShader }; couvrirGrillage(sh);
     expect(sh.fragmentShader).not.toContain('#include <alphatest_fragment>'); expect(sh.fragmentShader).toContain('step(alphaTest, diffuseColor.a)'); expect(sh.fragmentShader).not.toMatch(/texture2D\([^)]*\)[^]*texture2D/);
     expect(() => couvrirGrillage({ fragmentShader: '' })).toThrow();
-    expect(SEUIL).toBeLessThan(0.25); expect(SEUIL_ZONE).toBe(0.5); expect((tempMeshes()[0].material as THREE.Material).userData.seuilZone).toBe(SEUIL_ZONE);
+    expect(SEUIL).toBeLessThan(0.25); expect(SEUIL_ZONE).toBe(0.5); expect((chantiers().mesh.material as THREE.Material).userData.seuilZone).toBe(SEUIL_ZONE);
     expect(zones).toContain('c.alphaTest = ud.seuilZone');
   });
 });
