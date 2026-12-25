@@ -37,10 +37,14 @@ export const GENS_MARGELLES: readonly (readonly [number, number, number])[] = [
 ];
 /** Devant la place : où l'on se tient une fois debout, puis où l'on s'écarte au pas (m). */
 const DEBOUT = 0.9, LARGE = 1.5;
-export const assisMargelles = (): Assis[] => GENS_MARGELLES.map(([f, j, k]) => {
+export function siegeMargelle(f: number, j: number, k: number): Assis {
   const p = placeMargelle(f, j, k), c = det.cos(p.h), s = det.sin(p.h);
   return { ...p, sx: p.x + c * DEBOUT, sy: p.y + s * DEBOUT, lx: p.x + c * LARGE, ly: p.y + s * LARGE, rond: { r: 0 }, levee: MARGELLE_Z };
-});
+}
+export const assisMargelles = (): Assis[] => GENS_MARGELLES.map(([f, j, k]) => siegeMargelle(f, j, k));
+/** La fontaine dont `s` est une place de la margelle. */
+export const fontaineDe = (s: { x: number; y: number }): number =>
+  OSM_FOUNTAINS.reduce((b, [x, y], f) => det.hypot(s.x - x, s.y - y) < det.hypot(s.x - OSM_FOUNTAINS[b][0], s.y - OSM_FOUNTAINS[b][1]) ? f : b, 0);
 
 /** La foule `c` agrandie des gens des margelles, à la suite de ceux d'ambiance, qu'elle ne change pas. Avant `reserver` des zones. */
 export function asseoirPlace(c: AmbCrowd): AmbCrowd {
