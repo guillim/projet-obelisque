@@ -2,7 +2,7 @@
 
 ## T387, le brouillon (25 déc.)
 
-Rue au cap 124,7° jusqu'au carrefour, rue Saint-Lazare, cour du Havre, cour de Rome, voie privée derrière l'hôtel : on fait le tour de l'îlot. **Pas encore dans le jeu** (`horsJeu`). Cotes : `docs/details-haussmann.md` §1, relues sur le relevé du jour ; champs de la fiche : `fiche.md`, « Croisée de rues ».
+Rue au cap 124,7° jusqu'au carrefour, rue Saint-Lazare, cour du Havre, cour de Rome, voie privée derrière l'hôtel : on fait le tour de l'îlot. Cotes : `docs/details-haussmann.md` §1, relues sur le relevé du jour ; champs de la fiche : `fiche.md`, « Croisée de rues ».
 
 - **Repère** : origine (-43, 1063), y le long de la rue vers la gare, x à droite. La gare est à 1,84° de l'axe des x, l'hôtel à 2,5°, la rue Saint-Lazare à 3° : un seul repère, une boîte d'aire à son angle par front.
 - **Relevé contre l'inventaire** : hôtel 92 × 34,6 m (et non 29,5) ; voie privée de 13 à 14 m entre murs (et non 18) ; l'hôtel n'a pas été rogné pour en faire 18.
@@ -11,10 +11,9 @@ Rue au cap 124,7° jusqu'au carrefour, rue Saint-Lazare, cour du Havre, cour de 
 - **Lycée** : front bas de 17,4 m, y 15 à 79. **Passage couvert** : arche de 5,4 m à (y 106), on entre de 7 m ; fermé au fond.
 - **Lentille** : calotte de 15,9 × 4 m à vingt méridiens, dessin original. **Sculptures protégées** : à leur place un fût à lanternes (6,7 ; 181) et une jardinière ronde (-164,5 ; 172).
 - **Bouts de vue** : barrières basses de ville (croisillons, 1 m), autocars arrêtés derrière (rue Saint-Lazare des deux côtés, rue d'Amsterdam) ; façades nues au bord du cadre. Aucun bac planté, aucun arbre.
-- **Vers le sud** : magasin d'angle et sa tour, à l'emprise du relevé ; maillage `loin-boulevard` (deux fronts et la chaussée).
+- **Vers le sud** : dessiné par le boulevard depuis T402.
 - **Mobilier** : bouches et passages du relevé, six abris, mâts des cours du relevé, ceux des rues à l'estime, 40 voitures garées, dont une file dans la voie privée (sans lumineux de taxi : la flotte n'en a pas).
-- `lieu.mjs havre --neuf` : 1 040 Ko (50 %), 28,8 k triangles au pire (48 %), 20 appels (50 %), 16,6 Mio de textures (69 %) ; aucun `ATTENTION`. Au plus 79 appels et 177 k triangles sur les cinq vues de la planche, le lieu seul, sans ses parents. Une exception : la porte est à 36 m de l'aire du boulevard.
-- **Au raccord** (B746) : prolonger l'aire de `haussmann` de son bout ouest jusqu'à (-43, 1063), y mettre `porte-havre` et le repli, retirer l'exception. Son `loin-havre` place l'horloge à (-164, 1241), ici à (-164,6 ; 1239,6).
+- `lieu.mjs havre --neuf` : 1 040 Ko (50 %), 28,8 k triangles au pire (48 %), 20 appels (50 %), 16,6 Mio de textures (69 %) ; aucun `ATTENTION`. Au plus 79 appels et 177 k triangles sur les cinq vues de la planche, le lieu seul, sans ses parents.
 - Temps d'image non mesuré ; rien sur iPhone ; jamais vu enchaîné ; jamais de nuit.
 
 ## T388, la gare et la rue (25 déc.)
@@ -26,3 +25,23 @@ Rue au cap 124,7° jusqu'au carrefour, rue Saint-Lazare, cour du Havre, cour de 
 - **Sol** : les taches étaient le grain de l'enrobé, peint texel par texel quand un texel fait 0,46 m ; `peindre_sol` de croisee.py n'en garde qu'un dixième et un tiers de l'usure lente. Caniveaux ; calepinage des cours (`calepins`).
 - **Vie** : quatre bancs dans l'axe y du jeu (`bancs_cap` : assis.ts ne lit pas l'angle d'un banc), deux kiosques nus, file de taxis clairs (`taxis`), sans lumineux.
 - **Pas refaits** : passerelle, dôme de verre et fût de T387. Lycée et passage sont à l'ombre l'après-midi, leur relief y ressort peu. Diagonales des barrières : une par travée. Frame non mesurée, rien sur iPhone, jamais de nuit.
+
+## T402, le raccord au boulevard (25 déc.)
+
+Paquets `havre` v3, `haussmann` v3, `tronchet` v5. `ZONES_PROTO` 5 : **un serveur pas redéployé laisse la rue fermée en ligne** ; hors ligne elle s'ouvre.
+
+- **Porte** à (-43, 1063), cap 124,7°, `sansPlace` 0. Fermée : une barrière basse qui descend en 1,2 s ; derrière, la rue et la gare tirées de ce paquet-ci, sommet pour sommet, sur le même sol. Voitures garées, passants et passages peints n'apparaissent qu'à l'ouverture (B747).
+- **Retour** (`repli-*`, 2 800 triangles) : tour, magasins, arbres et fronts du paquet du boulevard, et la rue Tronchet qu'il dessine derrière lui. Vu tant que le boulevard n'est pas repris (il se libère à plus de 150 m de la porte).
+- **Partage** : fronts, potelets, sol avant la porte sont au boulevard ; ici, le grand magasin d'angle ne porte plus que son ombre.
+- **Mesuré** (`lieu.mjs`) : 1 480 840 octets (71 %), 58 340 triangles au pire (97 %), 31 appels sur 40, textures 21,1 Mio (88 %).
+- **Images** (rendu logiciel, x 1, sans le paquet des personnes détaillées) : à la porte vers la gare 48 à 50 appels, 143 000 à 151 000 triangles ; vers le boulevard 71 à 86 appels, 182 000 à 219 000 ; à l'angle des grands magasins 55 à 57 appels, 142 000 à 147 000 ; au plus 240 330 triangles, rue du Havre à 95 m, regard vers le boulevard.
+- **Parcouru au clavier** : à pied de la place de la Madeleine au bout est du boulevard, à la gare, autour de l'hôtel, et retour à y 660, sans arrêt à une porte ; au plus 104 appels et 318 968 triangles, à (6 ; 660) face à l'église, comme avant. À la moto du boulevard à la rue Saint-Lazare ; à 50 km/h le virage du carrefour se manque.
+- Essais : `t402-raccord.test.mjs` (six cas, avec témoins).
+- Limites : temps d'image non mesuré, rien sur iPhone, jamais de nuit, jamais à plusieurs.
+
+**Où la compétence `ajouter-un-lieu` nous a trompés, points nouveaux**
+- « L'enfant, puis le parent » ne suffit pas quand chacun montre l'autre : il faut un premier paquet de chaque côté, puis deux tours (`fiche.md`, « Raccord à une porte en biais »).
+- Rien ne dit de garder de la place pour les vues du voisin : 4 300 triangles et 5 appels de ce côté, 2 800 et 11 de l'autre ; bâtir un lieu à 75 % au plus.
+- `lieu.mjs` passe avec des trous de ciel et des pans en l'air : il ne regarde pas les vues lointaines. Regarder chaque porte ouverte et fermée, de face, de biais et au retour, le voisin libéré.
+- Une fusion de deux branches de lieux peut laisser une pièce commune sans ses couleurs (`gare.py`) : rebâtir tous les lieux après la fusion et comparer les paquets.
+- Un lieu publié dont le parent change change aussi : monter sa version (`tronchet`).

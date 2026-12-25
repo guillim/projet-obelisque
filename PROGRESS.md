@@ -6190,3 +6190,11 @@ Décisions, cotes et limites : `docs/lieux/havre.md` (T388). Mesuré sur les paq
 - 1 040 292 puis 1 240 328 octets ; 28,8 k puis 53,8 k triangles au pire (90 % du plafond) ; 20 puis 21 appels ; textures 16,6 Mio inchangées ; aucun programme nouveau (13 matériaux dérivés, 0 écart).
 - `facade_gare.py` remplace `pavillon`, `gare`, `front_bas`, `bouche_passage` de gare.py ; `maisons.py` gagne le crochet `pieces`, sans effet ailleurs.
 - `havre.test.mjs` : 4 essais ; le nouveau exige les portes du centre à 0,5 m derrière un mur texturé.
+
+## T402 — Rue du Havre et gare Saint-Lazare ouvertes depuis le boulevard (25 Dec)
+
+Description, mesures et limites : `docs/lieux/havre.md` (T402). Champs de fiche : `docs/lieux/fiche.md`, « Raccord à une porte en biais ».
+- **Fusion de `lieu-havre`** : sur un relevé du jour, `haussmann` v2, `tronchet` v4, `royale` v20 et `tuileries` v19 ressortent identiques à l'octet ; `gare.py` lisait des couleurs que T386 avait retirées de `volumes.py`.
+- **`voisin.py`** : `Porte` (repère d'une porte, couper un maillage au plan), `raccorder` (vue du voisin à travers une porte, dans les deux sens), `_feuille` (son sol et un morceau de sa feuille) ; `_voir` regarde vers l'axe de la porte quand elle est en biais. `volumes.rue_loin` et `silhouettes` sont partis.
+- **Fausse piste** : un premier pan au bout est reliait les deux fronts par la corde ; l'angle du relevé est arrondi et l'immeuble passait devant. Il en faut deux.
+- **`royale` v20 inchangé** après le crochet des pignons (`Facades.pignon`), actif dans les seuls lieux en biais.
