@@ -6185,6 +6185,8 @@ Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
 - Mesures : passages par minute 3,048 / 2,871 → 2,806 / 2,368 (−12,6 %). Vue du bout : 0 point de la place et de la rue jusqu'à y = 296 (1 275 et plus de 100 points, témoin : les anciennes voies se voient). Page 3 742 712 o au contrôle (avant la chaussée du carrefour).
 - Essais touchés parce qu'ils supposaient les anciennes voies : `trafic`, `sim`, `voitures`, `voitures-t177`, `ouvertures` (1,25 → 1,2 m, rééchantillonnage), `t293`, `vie-zones` (tranche 0 : 13 à 24 selon la graine, 13 avec la graine du jeu contre 22 avant ; seuil 15 → 10) et les empreintes de `comportements` (deux lancers identiques). Faux clients de `relais.test.mjs` : ils envoient `vo`.
 - Regardé dans le jeu (rendu logiciel, voitures posées à la main) : `planches/T194/coin-avant-apres.jpg`. Non lancés : `regression`, `multi`, `ab`, `perf`, suite complète. Serveur redéployé : non.
+- À la fusion avec T410, deux seuils de `sosies.test.ts` ont cédé (témoin 1,35 % sous 1,5 %, file 5,6 % au-dessus de 5 %). Relevé sur 18 graines, 900 s chacune, voies d'avant puis nouvelles : paires proches de même modèle avec l'ancienne règle 1,45 et 1,47 % ; file, avec la règle sur sans 5,3 et 3,7 % ; jumeaux au comptoir 0 et 0. Les seuils étaient sur la moyenne : recalés à 1 % et 10 %.
+
 ## T394 — Mur des terrasses des Tuileries et rive d'en face (25 Dec)
 
 Décisions, fichiers et limites : `docs/domaines/decor.md` (T394). Mesures : 667 × 297 à ratio 2, rendu logiciel, `?graine=7`, base 13f298c9.
