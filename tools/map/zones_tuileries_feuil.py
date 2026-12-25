@@ -112,20 +112,23 @@ def _mur(l, h):
             for q in range(x, x + w): a[y0:y1, q % l] *= c
             a[y0:y1, x % l] *= 0.66; a[y0:y1, (x + 1) % l] *= 1.06; x += w
         a[y0] *= 0.68; a[min(h - 1, y0 + 1)] *= 1.07; z += e; k += 1
-    # cordon, parapet : bandeau, panneaux en creux de 2,6 m, couronnement
-    a[y(3.52):y(3.36)] = (222, 213, 192); a[y(3.36):y(3.36) + 9] *= np.linspace(0.45, 0.95, 9)[:, None, None]
-    a[y(4.3):y(3.52)] = (210, 201, 181); np4 = l // 4
+    # cordon, puis parapet : tablette, travées de balustres entre des dés pleins (3 m), couronnement ; le vide entre les balustres est découpé
+    alpha = np.full((h, l), 255.0); a[y(3.52):y(3.36)] = (222, 213, 192); a[y(3.36):y(3.36) + 9] *= np.linspace(0.45, 0.95, 9)[:, None, None]
+    a[y(4.3):y(3.52)] = (210, 201, 181); q4 = l // 4; ya, yb = y(4.12), y(3.6); zb = np.linspace(1, 0, yb - ya)
+    prof = np.interp(zb, [0, 0.07, 0.1, 0.16, 0.34, 0.5, 0.66, 0.8, 0.86, 0.9, 1.0], [0.92, 0.92, 0.55, 0.62, 0.95, 0.86, 0.52, 0.42, 0.55, 0.92, 0.92])
     for i in range(4):
-        x0, x1 = i * np4 + 14, (i + 1) * np4 - 14; ya, yb = y(4.08), y(3.62)
-        a[ya:yb, x0:x1] *= 0.86; a[ya:ya + 4, x0:x1] *= 0.55; a[ya:yb, x0:x0 + 4] *= 0.62; a[yb:yb + 2, x0:x1] *= 1.12
-        a[y(4.3):y(3.52), i * np4] *= 0.7
-    a[y(4.14):y(4.14) + 3] *= 0.72
+        x0, x1 = i * q4 + 30, (i + 1) * q4 - 30; pas = (x1 - x0) / 9
+        a[y(4.3):y(3.52), i * q4] *= 0.72; a[ya + 5:yb - 5, i * q4 + 8:i * q4 + 22] *= 0.86; a[ya + 5:yb - 5, (i + 1) * q4 - 22:(i + 1) * q4 - 8] *= 0.86
+        e = ((np.arange(x0, x1) - x0) / pas % 1 - 0.5) * 2                       # -1 à 1 à travers chaque balustre
+        plein = np.abs(e)[None] < prof[:, None]; rond = 0.62 + 0.46 * np.sqrt(np.clip(1 - (e[None] / prof[:, None]) ** 2, 0, 1)) - 0.16 * e[None]
+        a[ya:yb, x0:x1] *= rond[..., None]; alpha[ya:yb, x0:x1] = plein * 255.0
+    a[y(4.14):y(4.14) + 2] *= 0.72
     g1, g2 = bruit(l, h, 60, 1, 43)[0], bruit(l, h, 12, 1, 44)[0]; zz = (h - np.arange(h))[:, None] / m
     coul = np.clip(1 - (3.36 - zz) / (0.4 + 2.4 * g1[None] ** 2), 0, 1) * (zz < 3.36) * np.clip(g1 * 1.5 - 0.35, 0, 1)[None]
     a *= (1 - 0.42 * coul * (0.4 + g2[None]))[..., None]
     a *= (0.88 + 0.22 * bruit(l, h, 9, 3, 45))[..., None] * (0.95 + 0.1 * bruit(l, h, 90, 24, 46))[..., None]
     pied = np.clip(1 - zz / (0.35 + 0.9 * g2[None]), 0, 1); a = a * (1 - 0.45 * pied[..., None]) + np.array([86, 88, 60]) * 0.45 * pied[..., None]
-    a += r.normal(0, 4.5, (h, l, 1)); return np.dstack([np.clip(a, 0, 255), np.full((h, l), 255.0)])
+    a += r.normal(0, 4.5, (h, l, 1)); return np.dstack([np.clip(a, 0, 255), alpha])
 
 
 def atlas(qualite=62):
@@ -278,3 +281,57 @@ class Feuillage(Maille):
             for sg in (1, -1):
                 p = [(x - c * d, y - s * d, cz + 0.25), (x + c * d, y + s * d, cz + 0.25), (x + c * d * 0.8, y + s * d * 0.8, cz + ray * 1.1), (x - c * d * 0.8, y - s * d * 0.8, cz + ray * 1.1)]
                 self.face(p, (-s * sg, c * sg, 0), uv=[uv('haie', i * 2.0, 0.3), uv('haie', i * 2.0 + 1.6, 0.3), uv('haie', i * 2.0 + 1.6, 1), uv('haie', i * 2.0, 1)], color=[ton(v) for v in p])
+
+    def mur(self, a, b, n, za, zb, parapet=0.9, haut=4.3):
+        """Mur de terrasse de a à b (normale n), de za en a à zb en b, balustrade comprise. La bande suit le dessus : sur une rampe, les
+        assises penchent avec elle et c'est le pied qui se perd. Pierre à l'ombre réchauffée par le gravier clair."""
+        L = math.dist(a[:2], b[:2]); k = max(1, round(L / 9.0)); S = VERS_SOLEIL; nl = max(0.0, n[0] * S[0] + n[1] * S[1]); u0 = (a[0] + a[1]) % 12
+        P = lambda s, z: (a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, z); Z = lambda s: za + (zb - za) * s; T = lambda s: 1 - (Z(s) + parapet) / haut
+        ton = lambda g: [g * v for v in (0.5 + 0.62 * nl, 0.485 + 0.6 * nl, 0.45 + 0.55 * nl)]; g = [0.93 + 0.14 * self.r.rand() for _ in range(k + 1)]; t = 1 - parapet / haut
+        for i in range(k):
+            s0, s1 = i / k, (i + 1) / k; c = [ton(g[i]), ton(g[i + 1]), ton(g[i + 1]), ton(g[i])]; u = (u0 + L * s0, u0 + L * s1)
+            self.face([P(s0, 0), P(s1, 0), P(s1, Z(s1) + parapet), P(s0, Z(s0) + parapet)], n, uv=[uv('mur', u[0], T(s0)), uv('mur', u[1], T(s1)), uv('mur', u[1], 1), uv('mur', u[0], 1)], color=c)
+            # l'autre face du parapet, vue de la terrasse d'en face
+            self.face([P(s0, Z(s0)), P(s1, Z(s1)), P(s1, Z(s1) + parapet), P(s0, Z(s0) + parapet)], tuple(-v for v in n), uv=[uv('mur', u[0], t), uv('mur', u[1], t), uv('mur', u[1], 1), uv('mur', u[0], 1)], color=c)
+
+    def bordure(self, poly, bande, h, e, coul, porte=0.0):
+        """Bande découpée le long d'un polygone, rentrée de `e` m ; `porte` : ouverture au milieu des côtés de plus de 14 m. Rend les pans."""
+        r = []; sens = 1 if sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(poly, poly[1:] + poly[:1])) > 0 else -1
+        for a, b in zip(poly, poly[1:] + poly[:1]):
+            L = math.dist(a, b)
+            if L < 0.3: continue
+            n = (sens * (b[1] - a[1]) / L, -sens * (b[0] - a[0]) / L, 0); a, b = [(p[0] - n[0] * e, p[1] - n[1] * e) for p in (a, b)]
+            P = lambda s: (a[0] + (b[0] - a[0]) * s / L, a[1] + (b[1] - a[1]) * s / L)
+            for s0, s1 in (((0, L / 2 - porte / 2), (L / 2 + porte / 2, L)) if porte and L > 14 else ((0, L),)):
+                self.bande(P(s0), P(s1), 0, h, bande, coul, n, u0=a[0] + s0, dos=[v * 0.8 for v in coul]); r.append((P(s0), P(s1)))
+        return r
+
+    def rang(self, a, b, h, coul):
+        """Rang de plantes basses (lavande) : deux pans de feuillage fin en toit, frangés en haut."""
+        L = math.dist(a, b); n = ((b[1] - a[1]) / L, -(b[0] - a[0]) / L); u = a[0] * 1.7
+        for s in (1, -1):
+            k = 0.62 + 0.4 * max(0.0, s * (n[0] * VERS_SOLEIL[0] + n[1] * VERS_SOLEIL[1])); e = 0.42 * s
+            P = [(a[0] + n[0] * e, a[1] + n[1] * e, 0), (b[0] + n[0] * e, b[1] + n[1] * e, 0), (b[0], b[1], h), (a[0], a[1], h)]
+            self.face(P, (n[0] * s, n[1] * s, 0.8), uv=[uv('haie', u, 0), uv('haie', u + L, 0), uv('haie', u + L, 1), uv('haie', u, 1)], color=[[v * k for v in coul]] * 4)
+
+    def reflet(self, centre, zw, rayon, n0):
+        """Copie en miroir, sous le plan d'eau, des pans verticaux (parmi les `n0` premiers indices) tournés vers le bassin : vue par le
+        trou du sol à travers l'eau, c'est le reflet exact des bosquets et des murs. Derrière eux, un cylindre aux couleurs du ciel."""
+        P, U, C, N = (self.a[n] for n in ('position', 'uv', 'color', 'normal')); ajout = []
+        for i in range(0, n0, 6):                                                 # chaque pan : deux triangles, quatre sommets qui se suivent
+            v = sorted(set(self.idx[i:i + 6])); assert len(v) == 4 and v[3] - v[0] == 3
+            pts = [(P[j * 3], -P[j * 3 + 2], P[j * 3 + 1]) for j in v]; n = (N[v[0] * 3], -N[v[0] * 3 + 2], N[v[0] * 3 + 1])
+            m = [sum(p[k] for p in pts) / 4 for k in range(3)]; d = (centre[0] - m[0], centre[1] - m[1])
+            if abs(n[2]) > 0.5 or max(p[2] for p in pts) < 2.0 or math.hypot(*d) > rayon or n[0] * d[0] + n[1] * d[1] <= 0: continue
+            ajout.append(([(x, y, 2 * zw - z) for x, y, z in pts], n, [tuple(U[j * 2:j * 2 + 2]) for j in v], [[w * 0.6 for w in C[j * 3:j * 3 + 3]] for j in v]))
+        t = uv('mur', 0.9, 0.985)
+        for pts, n, u, c in ajout:
+            self.face(pts, n, uv=u, color=c); z = max(p[2] for p in pts)
+            if z < 2 * zw - 2.0:                                                  # sous les couronnes : les troncs et leur ombre, d'un ton
+                q = sorted(pts, key=lambda p: -p[2])[:2]; f = [[0.075, 0.075, 0.045]] * 2 + [[0.05, 0.055, 0.03]] * 2
+                self.face([(*q[0][:2], 0.1), (*q[1][:2], 0.1), (*q[1][:2], q[1][2] - 0.9), (*q[0][:2], q[0][2] - 0.9)], n, uv=[t] * 4, color=f)
+        k = 16; R = rayon + 12
+        for i in range(k):
+            p = [(centre[0] + R * math.cos(q * 2 * math.pi / k), centre[1] + R * math.sin(q * 2 * math.pi / k)) for q in (i, i + 1)]; m = (centre[0] - (p[0][0] + p[1][0]) / 2, centre[1] - (p[0][1] + p[1][1]) / 2, 0)
+            for z0, z1, c0, c1 in ((0.0, -14.0, [0.62, 0.78, 0.98], [0.36, 0.56, 0.9]), (-14.0, -90.0, [0.36, 0.56, 0.9], [0.12, 0.26, 0.6])):
+                self.face([(*p[0], z0), (*p[1], z0), (*p[1], z1), (*p[0], z1)], m, uv=[t] * 4, color=[c0, c0, c1, c1])
