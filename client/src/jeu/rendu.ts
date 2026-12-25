@@ -13,11 +13,14 @@ import { look } from '../input';
 import { cadreAuto, cadrePied, cam, car as carCfg, foot } from '../tuning';
 import { net } from '../net';
 import { conducteurCirculation, conducteurPartagee } from '../cars-conducteur';
+import { COIN_MAX_S } from '@shared/traffic';
 import { fonduBout } from '../cars-bouts';
 import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, cars, carSrc, coins, concertView, crepes, crepeView, fleet, fleetColors, fleetModels, fx, goals, meBody, minds, parked, PED_N, peds, pedSt, people, renderer, scene, shown, SLOT_ME, SLOT_PED, tagMarker, vie, walker, world, wPrev, pedVus, specShown, ambShown, me, myProfile } from './monde';
 import { peindreGarees } from './garees';
 import { imageVieZone } from './vie-zones';
 import { ecarterDuMur } from './camera-mur';
+import { imageFoire, vueFoire } from './foire';
+import { partSprint } from './sprint';
 import { driving, mode } from './voiture';
 import { coteVu, vueChute } from '@shared/chute';
 import { ranger } from './rang-joueurs';
@@ -27,7 +30,7 @@ import { actOf, acts, angry, K_ME, pedAct, pedActT } from './coups';
 import { duoCam, duoCamK, duoPose, keyOfRemote } from './plaquage';
 import { camBal, camLift } from './pas';
 import { cameraCube } from './cube';
-import { battue, chocsDe, renderExplosions } from './explosions';
+import { battue, chocsDe, horsService, renderExplosions } from './explosions';
 import { camLooping } from './looping';
 import { poseBatte, renderBattes } from './batte';
 import { setShake, shake, lerpAngle, setCamH, camH, setFootYaw, footYaw, nowMs } from './etat';
@@ -46,7 +49,8 @@ import { auPublic } from '@shared/but';
 import { BAR } from '@shared/concert';
 import { poseGlisse, poseScooter, renderNoel, vueS } from './noel';
 import { distantes, glisses, maTrott, poseMaTrott, poseTrottDe, trotts } from './trottinette';
-import { poidsTrott, V_TROTT } from '@shared/trottinette';
+import { GENRES } from '@shared/montures';
+import { M_ROULE, poidsTrott } from '@shared/trottinette';
 import { BEQUILLE, buildTrottinettes } from './trottinettes';
 import { poseLever } from './vie-zones';
 import { poseRasseoir } from './rasseoir';
@@ -54,9 +58,10 @@ import { poseSiegeDe } from './siege';
 import { vueTir } from './biathlon';
 import { ENFOUI, fonduPersonne, partAuto } from '../zones/recul';
 import { viserSujet } from '../decor/efface';
-import { jumeler, regarderDevant } from '../decor/devant';
+import { emporte, jumeler, regarderDevant } from '../decor/devant';
 import { reunirTaches } from '../contact';
 import { trierPorteurs } from '../porteurs';
+import { suivreInstances } from '../decor/fenetre';
 
 let walkPhase = 0;
 const tmp = new THREE.Vector3();
@@ -118,7 +123,9 @@ function renderBalloons(alpha: number): void {
 // part de la caméra « en trottinette » (elle recule un peu), suivie sans à-coup
 let camTrott = 0;
 const trottVues = horsDevant(scene, s => buildTrottinettes(s));
-if (scene.isScene) { reunirTaches(scene); trierPorteurs(scene); }   // T390 : tout est dans la scène ; après la flotte, qui se range dans le même rappel (un monde d'essai n'a pas de scène)
+if (scene.isScene) { reunirTaches(scene); trierPorteurs(scene); suivreInstances(scene); }   // T390 : tout est dans la scène ; après la flotte, qui se range dans le même rappel (un monde d'essai n'a pas de scène)
+/** Un deux-roues posé penche sur sa béquille ; une rosalie, un quad, non. */
+const bequille = (g: number) => (GENRES[g].penche > 0 ? BEQUILLE : 0);
 const rouleurs = new Set<number>();
 // Les trottinettes : posées sur leur béquille, puis celles qu'on roule, sous leur conducteur ((bx, by, bh) : moi, à cette image)
 function renderTrotts(bx: number, by: number, bh: number): void {
@@ -126,18 +133,19 @@ function renderTrotts(bx: number, by: number, bh: number): void {
   for (const e of distantes.values()) if (e.roule && e.k >= 0) rouleurs.add(e.k);
   for (let i = 0; i < trotts.length; i++) {
     const t = trotts[i];
-    if (!t.prise) trottVues.poser(t.x + glisses[i].x, t.y + glisses[i].y, t.h, BEQUILLE);
+    if (!t.prise && !t.absente) trottVues.poser(t.genre, i, t.x + glisses[i].x, t.y + glisses[i].y, t.h, bequille(t.genre));
   }
   const w = poidsTrott(maTrott);
   if (maTrott.e) {
-    const d = Number.isNaN(maTrott.de.x) ? null : maTrott.de;
-    const x = d ? d.x + (bx - d.x) * w : bx, y = d ? d.y + (by - d.y) * w : by;
-    trottVues.poser(x, y, d ? lerpAngle(d.h, bh, w) : bh, BEQUILLE * (1 - w) - maTrott.roulis * w);
+    const g = maTrott.genre, d = Number.isNaN(maTrott.de.x) || (g && maTrott.e === M_ROULE) ? null : maTrott.de;
+    // un engin du parc reste où il est pendant qu'on y monte et qu'on en descend
+    const k = g && d ? 0 : w, x = d ? d.x + (bx - d.x) * k : bx, y = d ? d.y + (by - d.y) * k : by;
+    trottVues.poser(g, maTrott.k, x, y, d ? lerpAngle(d.h, bh, k) : bh, bequille(g) * (1 - w) - maTrott.roulis * w);
   }
   for (const e of distantes.values()) {
     if (!e.roule) continue;
     const u = e.u * e.u * (3 - 2 * e.u), d = e.de;
-    trottVues.poser(d ? d.x + (e.x - d.x) * u : e.x, d ? d.y + (e.y - d.y) * u : e.y, d ? lerpAngle(d.h, e.h, u) : e.h, BEQUILLE * (1 - u) - e.roulis * u);
+    trottVues.poser(e.genre, Math.max(0, e.k), d ? d.x + (e.x - d.x) * u : e.x, d ? d.y + (e.y - d.y) * u : e.y, d ? lerpAngle(d.h, e.h, u) : e.h, bequille(e.genre) * (1 - u) - e.roulis * u);
   }
   trottVues.fin();
 }
@@ -227,7 +235,7 @@ export function render(alpha: number, dt: number): void {
   cars.forEach((c, i) => {
     const s = c.s, x = c.px + (s.x - c.px) * alpha, y = c.py + (s.y - c.py) * alpha;
     // T128 : qui se voit au volant (règle entière dans cars-conducteur.ts) : moi dans ma voiture, un autre joueur dans la sienne
-    volant.mode = mode; volant.driving = driving; volant.moi.couleur = me.color; volant.moi.pf = myProfile; volant.distant = c.remote; volant.autre = net.roster.get(net.carOwner[i]); volant.chocs = chocsDe(i);
+    volant.mode = mode; volant.driving = driving; volant.moi.couleur = me.color; volant.moi.pf = myProfile; volant.distant = c.remote; volant.autre = net.roster.get(net.carOwner[i]); volant.chocs = i === MOTO_SLOT && !horsService(i) ? 0 : chocsDe(i);   // sur une moto qui fume mais roule, le pilote reste en selle
     const qui = conducteurPartagee(i, volant);
     fleet.conduit(i, qui);
     // Effets cosmétiques : roulis en virage, tangage à l'accélération / au freinage
@@ -249,7 +257,7 @@ export function render(alpha: number, dt: number): void {
     const o = c.pose, z0 = o.z0 ?? o.z, p0 = o.p0 ?? o.p; fleet.tour(i, z0 + (o.z - z0) * alpha, p0 + (o.p - p0) * alpha, o.l);
   });
   for (let i = 0; i < parked.length; i++) { const k = cars.length + AI_N + i; fleet.set(k, parked[i].x, parked[i].y, parked[i].h, 0); fleet.fond(k, partAuto(parked[i].x, parked[i].y)); if (parked[i].vide) fleet.fond(k, 0); }
-  for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleet.fond(cars.length + i, fonduBout(ai[i].lane, ai[i].s) * partAuto(ai[i].st.x, ai[i].st.y)); fleetColors[cars.length + i] = aiColor(i, ai[i].gen);
+  for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleet.fond(cars.length + i, fonduBout(ai[i].lane, ai[i].s, ai[i].wait < COIN_MAX_S ? ai[i].v : Infinity) * partAuto(ai[i].st.x, ai[i].st.y)); fleetColors[cars.length + i] = aiColor(i, ai[i].gen);
     fleet.conduit(cars.length + i, conducteurCirculation(i, ai[i], chocsDe(cars.length + i), battue(cars.length + i))); }
   for (let j = CAR_SPAWNS.length; j < cars.length; j++) if (carSrc[j] >= 0) { const k = Math.floor(carSrc[j] / 1000); fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, carSrc[j] % 1000); }
   peindreGarees();
@@ -264,7 +272,7 @@ export function render(alpha: number, dt: number): void {
   eclaircirPromeneurs(dt);
   for (let i = 0; i < PED_N; i++) {
     // T193 : vu d'une zone, le promeneur trop loin pour être lu s'enfonce puis n'est plus dessiné (zones/recul.ts)
-    const p = peds[i], kl = shown(i) ? fonduPersonne(hypot(p.st.x - camera.position.x, p.st.y + camera.position.z)) : 0; if (kl <= 0) { people.hide(SLOT_PED + i); continue; }
+    const p = peds[i], kl = shown(i) ? fonduPersonne(hypot(p.st.x - camera.position.x, p.st.y + camera.position.z)) : 0; if (kl <= 0 || (truckFloor(p.st.x, p.st.y) > 0 && emporte(p.st.x, p.st.y, truckFloor(p.st.x, p.st.y)))) { people.hide(SLOT_PED + i); continue; }
     const an = pedAct[i] >= 0 ? actOf(pedAct[i], pedActT[i]) : null; if (!an) pedAct[i] = -1;
     // file du camion (T26) : ceux qui attendent et le vendeur forment un groupe dont seuls les plus proches sont détaillés (people.ts, CROWD_NEAR)
     const queued = i === VENDOR || (crepes.arr[i] >= 0 && crepes.line.includes(i));
@@ -336,8 +344,8 @@ export function render(alpha: number, dt: number): void {
     const cx = Math.cos(footYaw), cy = Math.sin(footYaw);
     const sk = secousse(dt, 0.07, 0.7);
     // Au ballon : la caméra monte avec moi (lissée), recule un peu et plonge vers le sol pour qu'on voie la place d'en haut (T25)
-    camTrott += (poidsTrott(maTrott) * (0.5 + 0.5 * Math.min(1, maTrott.v / V_TROTT)) - camTrott) * Math.min(1, dt * 3);
-    const { recul: back, haut } = cadrePied(camLift, camBal, camTrott);
+    camTrott += (poidsTrott(maTrott) * (0.5 + 0.5 * Math.min(1, maTrott.v / GENRES[maTrott.genre].v)) - camTrott) * Math.min(1, dt * 3);
+    const { recul: back, haut } = cadrePied(camLift, camBal, camTrott, GENRES[maTrott.genre].recul);
     camera.position.set(x - cx * back + skX * sk * cy, haut + skY * sk, -(y - cy * back) + skX * sk * cx);
     // T64d : le cube ne cache pas le joueur (la caméra peut y entrer : on voit à travers de l'intérieur)
     cameraCube(camera.position, x, y, meBody.fly.alt + meBody.z, dt);
@@ -349,9 +357,9 @@ export function render(alpha: number, dt: number): void {
     // B322 : pendant mon selfie, la caméra passe devant mon visage
     cameraSelfie(camera.position, tmp, x, y, lerpAngle(wPrev.h, walker.h, alpha), dt);
     camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16);
-    champ(cam.fov, dt);
+    champ(cam.fov + 7 * partSprint() + (GENRES[maTrott.genre].moteur && maTrott.e ? 9 * maTrott.v / 17 : 0), dt);
   }
-  vueTir();
+  vueTir(); imageFoire(nowMs / 1000); if (vueFoire(dt)) people.hide(SLOT_ME);
   vueImposee?.();
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
   crepeView.update(nowMs / 1000, camera, crepes, people, pedVus, SLOT_PED, mode === 'foot' ? SLOT_ME : -1, tels, mainsSelfie);

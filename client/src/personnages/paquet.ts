@@ -20,7 +20,7 @@ import type { People } from './rendu';
 import { cacheProches, lireModele, type Lu } from './paquet-cache';
 import { EMPREINTES } from './paquet-empreintes';
 
-export const PROCHES_VERSION = 'p3';
+export const PROCHES_VERSION = 'p4';
 // T303 : un modèle inchangé depuis une version d'avant garde ses noms de fichier (`v` du manifeste), donc la copie qu'un téléphone
 // en a déjà ; la copie locale garde pour cela son nom de p2, et les fichiers de p3 s'y ajoutent
 export const COPIE_VERSION = 'p2';

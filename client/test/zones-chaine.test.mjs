@@ -24,13 +24,14 @@ import { CAR_SLOTS } from '@shared/proto';
 import { DEFAULT_WALKER, fixesPres, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { fermerZone, ouvrirZone, staticGap, STATICS, stepClosures } from '@shared/world';
 import { admettre, AIRES_V, borner, dansAire, enVue, NIVEAU, nomPaquet, PARENT, porteVers, rangEn, versAire, VUE_M, zoneEn, ZONES } from '@shared/zones';
-import { brancherZones, etatZones, imageZones, pasZones } from '../src/zones/zones';
+import { brancherZones, etatZones, imageZones, pasZones, viesOuvertes } from '../src/zones/zones';
 import { zoneOccupee } from '../src/jeu/zones-mobiles';
 
 const DT = 1 / 60, NOMS = ['royale', 'tuileries', 'essai-a', 'essai-b', 'essai-c'], TOUTES = [0, 1, 2, 3, 4], [R, T, A, B, C] = TOUTES;
 const camera = new THREE.PerspectiveCamera(), veilles = [];
 let scene, t = 0, ici = -1, retard = 0, niveau = Infinity, permis = true, force = false, casse = '', max = { chargees: 0, vues: 0 }, retraits = [], avant = [];
 const demandes = [];
+const PAS_MS = 0.1; let heure = 0;
 beforeAll(() => {
   scene = new THREE.Scene();
   const mat = new THREE.MeshBasicMaterial(); mat.name = 'vcFlatP';
@@ -43,9 +44,12 @@ beforeAll(() => {
   vi.stubGlobal('fetch', async u => { const nom = u.split('/').pop(); demandes.push(nom); const pret = t + retard; while (t < pret) await new Promise(r => setImmediate(r)); return new Response(casse && nom.startsWith(casse) ? 'abîmé' : packs[nom]); });
   // décodeur de la page plutôt que celui du navigateur, qui répond quand il veut : l'horloge simulée n'attend pas la vraie
   vi.stubGlobal('DecompressionStream', undefined);
+  // le moteur monte une zone par tranches de 4 ms de vraie horloge : sur une machine lente, une tranche avance moins et la barrière retient
+  // la moto (PR #203). Ici l'heure suit l'horloge simulée, et chaque lecture coûte PAS_MS : le même travail par image partout.
+  vi.spyOn(performance, 'now').mockImplementation(() => (heure = Math.max(heure + PAS_MS, t * 1000)));
   brancherZones({ scene, renderer: { initTexture() {}, compileAsync: async () => {} }, camera, veille: on => veilles.push(on) });
 });
-afterAll(() => vi.unstubAllGlobals());
+afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const E = nom => etatZones().find(z => z.nom === nom), etat = k => E(NOMS[k]).etat, vue = k => E(NOMS[k]).vue, chargee = k => !['repos', 'echec'].includes(etat(k));
 const objet = nom => scene.getObjectByName(nom);
 /** Un pas du jeu pour mon joueur `s`, puis une image. Relève ce qui est retiré de l'image à moins de VUE_M et en vue. */
@@ -183,6 +187,8 @@ describe('à pied', () => {
     const s = makeWalker(5, 120, 0); await parcours(s, TRAJET.slice(0, 3), 12, marche); await aller(s, 0, 670, 12, marche); const n = demandes.length;
     for (let i = 0; i < 20; i++) { await aller(s, 0, 655, 12, marche); await aller(s, 0, 667, 12, marche); }
     expect(demandes.length).toBe(n); expect([vue(R), vue(A)]).toEqual([true, true]); expect(retraits).toEqual([]);
+    // T441 : les deux rues montrées sont peuplées, pas seulement celle d'où l'on vient
+    expect(viesOuvertes().length).toBe(2);
   }, 30000);
 });
 

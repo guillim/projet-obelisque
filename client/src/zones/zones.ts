@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { inscrire } from '../decor/devant';
 import { fermerZone, GRILLE, ouvrirZone, PORTE_MIN } from '@shared/world';
 import { nomPaquet, NIVEAU, PARENT, porteEnVue, porteVers, rangEn, VUE_M, ZONES, type ZoneCat, type ZoneSim } from '@shared/zones';
-import type { BoxShape } from '@shared/world';
+import type { BoxShape, SolidShape } from '@shared/world';
 import { garer, peuplerPas, type Garee, type Peuple } from '@shared/comportements/vie-zones';
 import { asseoir, type Assis } from '@shared/comportements/assis';
 import { siegesDe, type Siege } from '@shared/siege';
@@ -34,7 +34,7 @@ function materiau(scene: THREE.Scene, nom: string): THREE.Material | null {
 /** Le matériau `base` de la place avec les textures du paquet. Une texture remplace soit une propriété du matériau (`map`), soit
  *  l'uniforme du même nom que pose son crochet. Le crochet et la clé de programme restent ceux de `base` : three.js retrouve le
  *  programme déjà lié et ne garde de ce matériau que ses uniformes. */
-function variante(base: THREE.Material, d: MatZone, tex: Map<string, THREE.Texture>): THREE.Material {
+function variante(base: THREE.Material, d: MatZone, tex: Map<string, THREE.Texture>, jardin: boolean): THREE.Material {
   const ud = base.userData; base.userData = {}; const c = base.clone(); base.userData = ud; c.userData = { ...ud }; c.name = d.nom;
   const props = c as unknown as Record<string, unknown>, unis: [string, THREE.Texture][] = [];
   for (const k in d.tex) { const t = tex.get(d.tex[k]); if (!t) throw new Error(`texture inconnue : ${d.tex[k]}`); if (k in c) props[k] = t; else unis.push([k, t]); }
@@ -43,68 +43,99 @@ function variante(base: THREE.Material, d: MatZone, tex: Map<string, THREE.Textu
   if (ud.seuilZone) c.alphaTest = ud.seuilZone as number;   // T323 : les feuillages gardent une découpe nette (uniforme, même programme)
   if (d.coul) (c as THREE.MeshLambertMaterial).color.setRGB(d.coul[0], d.coul[1], d.coul[2]);
   // T271 : la feuille de sol monte sur les terrasses mais ne cache jamais le joueur : pas de jumeau tramé, donc aucun programme de plus
-  if (d.base === 'sol') c.userData.devant = false;
+  // T423 : dans une rue, la même feuille monte en écran de 6,5 m derrière les façades : une façade ouverte l'emporte, jamais le sol lui-même
+  if (d.base === 'sol') { if (jardin) c.userData.devant = false; else c.userData.devantSauf = 'dvH < 0.3'; }
   if (d.opac !== undefined && c.transparent) c.opacity = d.opac;
   return c;
 }
 const FORMATS: Record<number, THREE.PixelFormat> = { 1: THREE.RedFormat, 2: THREE.RGFormat, 4: THREE.RGBAFormat };
 const CACHE = 'obelisque-zones-';
-const TRANCHE_MS = 4, DELAI_MS = 20000;
+const TRANCHE_MS = 4;
 
 export interface Hote { scene: THREE.Scene; renderer: THREE.WebGLRenderer; camera: THREE.Camera; veille: (on: boolean) => void }
 /** Mesures du dernier chargement (ms), pour le rapport iPhone et la sonde. */
 export interface MesuresZone { octets: number; cache: boolean; reseau: number; decodage: number; chantier: number; total: number; tranche: number; triangles: number; /** Mémoire graphique des textures (octets). */ textures: number }
 interface Active {
-  cat: ZoneCat; cycle: Cycle; essai: number; coupe: AbortController | null; paquet: PaquetZone | null; etatPaquet: Entree['paquet']; raison: string;
+  cat: ZoneCat; cycle: Cycle; essai: number; /** T441 : temps de jeu (s) depuis le dernier progrès du chargement, et depuis son début ; la page est passée en arrière-plan pendant cet essai. */ arret: number; duree: number; absente: boolean; coupe: AbortController | null; paquet: PaquetZone | null; etatPaquet: Entree['paquet']; raison: string;
   retenue: number; mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[]; bitmaps: Map<string, ImageBitmap>; geometries: THREE.BufferGeometry[]; copies: Copies | null; /** T283 : pièces de la place voilées au fond de la zone, et si elles le sont. */ voiles: THREE.Object3D[][]; voile: boolean[]; garees: Garee[]; assis: Assis[]; sieges: Siege[]; peuple: Peuple | null; montree: boolean; /** T381, chaîne de zones : solides et aire inscrits ; barrière de sa porte, de 0 (dressée) à 1 (enfoncée), signe pendant le chargement ; ses deux dessins (paquet parent, le sien) et leur hauteur. */ inscrite: boolean; lien: number; signe: number; barrieres: [THREE.Mesh | null, THREE.Mesh | null]; chantier: Generator<void, void, void> | null; fini: boolean; images: number; t0: number; tRecu: number; mes: MesuresZone | null;
 }
+/** Ce que le jeu ajoute à une zone (la foire des Tuileries, jeu/foire.ts) : ses obstacles, inscrits avec ceux du paquet, ses maillages, montés
+ *  par le même chantier puis montrés avec les autres (un maillage de `mobiles` règle lui-même sa vue), et l'annonce de l'ouverture. */
+export interface Plus { solides: () => SolidShape[]; mailles: () => Generator<void, { mailles: THREE.Mesh[]; mobiles: THREE.Mesh[] }, void>; montrer: (on: boolean) => void }
+const PLUS = new Map<string, Plus>();
+export function completerZone(nom: string, p: Plus): void { PLUS.set(nom, p); }
 let hote: Hote | null = null, images = 0, envoiEnCours = false, joueurX = 0, joueurY = 0;
 /** B549 : images au plus qu'un chantier attend, en tout, qu'un paquet photo ou personnes ait fini d'envoyer (≈ 2 s à 60 images par seconde). */
 export const ATTENTE_MAX = 120;
 const signeDe = (t: number) => 0.14 + 0.08 * Math.sin(t * 5);
 /** Signe de la sortie pendant le chargement : les lisses ou les vantaux bougent un peu. */
 const signe = (a: Active, v: number) => { if (a.cat.porte === -1) GRILLE.min = v; else if (a.cat.porte >= 0) PORTE_MIN[a.cat.porte] = v; else a.signe = v; };
-const zones: Active[] = ZONES.map(cat => ({ cat, cycle: cycleNeuf(), essai: 0, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], geometries: [], copies: null, voiles: (cat.voile ?? []).map(() => []), voile: (cat.voile ?? []).map(() => false), garees: [], assis: [], sieges: [], peuple: null, montree: false, inscrite: false, lien: 0, signe: 0, barrieres: [null, null], textures: [], materiaux: [], bitmaps: new Map(), chantier: null, fini: false, images: 0, t0: 0, tRecu: 0, mes: null }));
-export function brancherZones(h: Hote): void { hote = h; }
+const zones: Active[] = ZONES.map(cat => ({ cat, cycle: cycleNeuf(), essai: 0, arret: 0, duree: 0, absente: false, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], geometries: [], copies: null, voiles: (cat.voile ?? []).map(() => []), voile: (cat.voile ?? []).map(() => false), garees: [], assis: [], sieges: [], peuple: null, montree: false, inscrite: false, lien: 0, signe: 0, barrieres: [null, null], textures: [], materiaux: [], bitmaps: new Map(), chantier: null, fini: false, images: 0, t0: 0, tRecu: 0, mes: null }));
+export function brancherZones(h: Hote): void {
+  hote = h;
+  document.addEventListener?.('visibilitychange', () => { if (document.hidden) for (const a of zones) a.absente = true; });
+}
 
 /** Adresse du paquet : `?zonebase=` (tests), sinon le dossier zones/ à côté de la page ; null pour une page ouverte en fichier. */
 function adresse(cat: ZoneCat): string | null {
   const q = new URLSearchParams(location.search).get('zonebase'), base = q ?? (location.protocol === 'file:' ? null : 'zones/');
   return base === null ? null : new URL(base + nomPaquet(cat), document.baseURI).href;
 }
+/** T441 : le corps d'une réponse, morceau par morceau : chacun dit que le transfert avance (`a.arret` repart de zéro). */
+async function lireCorps(a: Active, essai: number, r: Response, max: number): Promise<string> {
+  if (!r.body?.getReader) return r.text();
+  const flux = r.body.getReader(), texte = new TextDecoder(); let t = '';
+  for (;;) {
+    const { done, value } = await flux.read(); if (done) return t + texte.decode();
+    t += texte.decode(value, { stream: true }); if (a.essai === essai) a.arret = 0;
+    if (t.length > max) { void flux.cancel(); throw new Error('paquet au-dessus du budget'); }
+  }
+}
+/** T441 : aucune minuterie ici. `pasZones` compte le temps de jeu sans progrès et déclare l'échec ; un essai abandonné se reconnaît à
+ *  son numéro, s'arrête à l'étape suivante, rend ce qu'il a décodé et n'écrit plus rien dans la zone. */
 async function recuperer(a: Active, essai: number): Promise<void> {
   const { cat } = a, url = adresse(cat); a.t0 = performance.now();
   if (!url) throw new Error('pas de paquet ici');
-  const coupe = a.coupe = new AbortController(), delai = setTimeout(() => coupe.abort(), DELAI_MS), nom = CACHE + nomPaquet(cat);
+  const coupe = a.coupe = new AbortController(), nom = CACHE + nomPaquet(cat), perime = () => a.essai !== essai, avance = () => { if (!perime()) a.arret = 0; };
+  let texte: string | null = null, duCache = false;
   try {
-    let texte: string | null = null, duCache = false;
-    try {
-      for (const k of await caches.keys()) if (k.startsWith(CACHE + cat.nom + '-') && k !== nom) await caches.delete(k);
-      const r = await (await caches.open(nom)).match(url); if (r) { texte = await r.text(); duCache = true; }
-    } catch { /* pas de cache ici (cadre isolé) */ }
-    if (texte === null) {
-      // T196 : priorité basse (ignorée là où elle n'existe pas) : le paquet d'une zone ne passe pas devant les paquets photo et personnes
-      const r = await fetch(url, { signal: coupe.signal, credentials: 'same-origin', priority: 'low' } as RequestInit);
-      if (!r.ok) throw new Error(`paquet absent (${r.status})`);
-      if (Number(r.headers.get('content-length') ?? 0) > cat.octetsMax) throw new Error('paquet au-dessus du budget');
-      texte = await r.text();
-    }
+    for (const k of await caches.keys()) if (k.startsWith(CACHE + cat.nom + '-') && k !== nom) await caches.delete(k);
+    const r = await (await caches.open(nom)).match(url); if (r) { texte = await r.text(); duCache = true; }
+  } catch { /* pas de cache ici (cadre isolé) */ }
+  if (perime()) return;
+  if (texte === null) {
+    // T196 : priorité basse (ignorée là où elle n'existe pas) : le paquet d'une zone ne passe pas devant les paquets photo et personnes
+    const r = await fetch(url, { signal: coupe.signal, credentials: 'same-origin', priority: 'low' } as RequestInit);
+    if (!r.ok) throw new Error(`paquet absent (${r.status})`);
+    if (Number(r.headers.get('content-length') ?? 0) > cat.octetsMax) throw new Error('paquet au-dessus du budget');
+    avance(); texte = await lireCorps(a, essai, r, cat.octetsMax);
+  }
+  if (perime()) return;
+  const images = new Map<string, ImageBitmap>();
+  try {
     if (texte.length > cat.octetsMax) throw new Error('paquet au-dessus du budget');
-    const t1 = performance.now(), paquet = lirePaquet(await decompresser(deBase64(texte)), cat, texte.length);
+    avance(); const t1 = performance.now(), paquet = lirePaquet(await decompresser(deBase64(texte)), cat, texte.length);
     // les images du paquet sont décodées ici, hors du fil principal : le chantier n'a plus qu'à les envoyer
-    const images = new Map<string, ImageBitmap>();
-    for (const t of paquet.tex) if (!t.c) images.set(t.nom, await createImageBitmap(new Blob([t.data as BlobPart], { type: t.type }), { premultiplyAlpha: 'none' }));   // T271 : une découpe prémultipliée aurait un liseré noir
-    if (coupe.signal.aborted || a.essai !== essai) { for (const b of images.values()) b.close(); return; }
-    a.bitmaps = images;
-    if (!duCache) try { await (await caches.open(nom)).put(url, new Response(texte, { headers: { 'Content-Type': 'text/plain' } })); } catch { /* quota, cadre isolé */ }
-    a.paquet = paquet; a.tRecu = performance.now();
+    for (const t of paquet.tex) if (!t.c && !perime()) { avance(); images.set(t.nom, await createImageBitmap(new Blob([t.data as BlobPart], { type: t.type }), { premultiplyAlpha: 'none' })); }   // T271 : une découpe prémultipliée aurait un liseré noir
+    if (perime()) { for (const b of images.values()) b.close(); return; }
+    a.bitmaps = images; a.paquet = paquet; a.tRecu = performance.now();
     a.mes = { octets: texte.length, cache: duCache, reseau: t1 - a.t0, decodage: a.tRecu - t1, chantier: 0, total: 0, tranche: 0, triangles: paquet.mailles.reduce((n, m) => n + m.tri, 0), textures: paquet.gpu };
     a.etatPaquet = 'recu';
-  } finally { clearTimeout(delai); }
+  } catch (err) {
+    for (const b of images.values()) b.close();
+    if (duCache) try { await caches.delete(nom); } catch { /* cadre isolé */ }   // un paquet abîmé ne reste pas : le nouvel essai repart du réseau
+    throw err;
+  }
+  // rangé après coup : une écriture lente ne retient pas la zone
+  if (!duCache) try { await (await caches.open(nom)).put(url, new Response(texte, { headers: { 'Content-Type': 'text/plain' } })); } catch { /* quota, cadre isolé */ }
 }
+/** Un chargement qui ne finira pas : échec, ou simple reprise si la page est passée en arrière-plan pendant l'essai (le téléphone coupe
+ *  alors ses transferts). */
+function rater(a: Active, raison: string): void { a.etatPaquet = a.absente ? 'coupe' : 'echec'; a.raison = raison; }
 /** Le chantier : une étape par texture (envoyée à la carte graphique avec ses mipmaps), une par maillage, puis les programmes, puis une image où tout est dessiné à taille nulle. */
 function* chantier(a: Active): Generator<void, void, void> {
-  const h = hote!, p = a.paquet!;
+  const h = hote!, p = a.paquet!, plus = PLUS.get(a.cat.nom);
+  if (plus) p.sim.solides.push(...plus.solides());   // avant les gens : personne ne traverse un manège
   const mats = new Map<string, THREE.Material | null>(), tex = new Map<string, THREE.Texture>();
   let attendu = 0;
   for (const t of p.tex) {
@@ -114,12 +145,12 @@ function* chantier(a: Active): Generator<void, void, void> {
     x.flipY = false; x.unpackAlignment = 1; x.generateMipmaps = true; x.minFilter = THREE.LinearMipmapLinearFilter; x.magFilter = THREE.LinearFilter;
     if (t.rep) x.wrapS = x.wrapT = THREE.RepeatWrapping;
     x.anisotropy = t.aniso; if (t.srgb) x.colorSpace = THREE.SRGBColorSpace;
-    x.needsUpdate = true; h.renderer.initTexture(x); a.textures.push(x); tex.set(t.nom, x);
+    x.needsUpdate = true; a.textures.push(x); tex.set(t.nom, x); h.renderer.initTexture(x);
     yield;
   }
   for (const d of p.mats) {
     const base = materiau(h.scene, d.base); if (!base) throw new Error(`matériau inconnu : ${d.base}`);
-    const c = variante(base, d, tex); a.materiaux.push(c); mats.set(d.nom, c);
+    const c = variante(base, d, tex, !!a.cat.pietons); a.materiaux.push(c); mats.set(d.nom, c);
   }
   const parNom = (nom: string) => { if (!mats.has(nom)) mats.set(nom, materiau(h.scene, nom)); return mats.get(nom) ?? null; };
   const modeles = new Map<string, { geo: THREE.BufferGeometry; mat: string; ordre: number; ombre: boolean }>();
@@ -140,6 +171,7 @@ function* chantier(a: Active): Generator<void, void, void> {
     a.copies.maj(joueurX, joueurY); a.mailles.push(...a.copies.mailles); a.geometries.push(...a.copies.geometries);
     yield;
   }
+  if (plus) { const q = yield* plus.mailles(); for (const o of q.mailles) { o.userData.mobile = q.mobiles.includes(o); a.mailles.push(o); a.geometries.push(o.geometry); } yield; }
   // T280 puis T270 : gens assis et voitures garées (leurs solides rejoignent ceux du paquet avant l'ouverture) puis passants, par tranches
   a.sieges = siegesDe(p.sim, p.vie, p.inst);
   a.assis = asseoir(p.sim, p.vie, p.inst);
@@ -155,7 +187,7 @@ function* chantier(a: Active): Generator<void, void, void> {
   // une image à taille nulle : tampons envoyés, même programme, même cible et mêmes états que le vrai dessin
   for (const o of a.mailles) { o.matrix.makeScale(1e-5, 1e-5, 1e-5); o.matrixWorldNeedsUpdate = true; o.frustumCulled = false; o.visible = true; h.scene.add(o); }
   a.images = images; while (images < a.images + 2) yield;
-  for (const o of a.mailles) { o.visible = false; o.matrix.identity(); o.matrixWorldNeedsUpdate = true; o.frustumCulled = true; }
+  for (const o of a.mailles) { o.visible = false; o.matrix.identity(); o.matrixWorldNeedsUpdate = true; o.frustumCulled = !o.userData.mobile; }
 }
 function liberer(a: Active): void {
   fermerZone(a.cat.nom, a.cat.porte); a.inscrite = false; montrer(a, false);
@@ -332,7 +364,7 @@ function montrer(a: Active, on: boolean): void {
     if (w.isInstancedMesh && garde) { o.userData.plein ??= w.count; w.count = on ? garde : o.userData.plein as number; } else o.visible = !on;
   });
   // les arbres de la place restent cachés dans toutes les zones montrées (T280 : elles peuvent être deux)
-  a.montree = on && a.paquet !== null;
+  a.montree = on && a.paquet !== null; PLUS.get(a.cat.nom)?.montrer(a.montree);
   if (CHAINE) accorder();
   releverFixes();
   const vues = zones.filter(z => z.montree);
@@ -377,8 +409,14 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
       if (b.cycle.etat === 'repos') { if (b.cycle.echecs < REGLES.ECHECS && niveau >= b.cat.proto && approche(b.cat, E)) E.ceder = true; }
       else if (b.cycle.etat !== 'echec') { const d = distancePorte(cat, x, y); if (d > VUE_M && distancePorte(b.cat, x, y) < d - 3) E.ceder = true; }
     }
+    // T441 : un chargement en route s'arrête si une autre porte est voulue et plus proche
+    else if (cycle.etat === 'charge' || cycle.etat === 'chantier') { E.ceder = depassee(k, niveau, peutCharger); situer(k); }
+    if (cycle.etat === 'charge' && a.etatPaquet === 'attente') {
+      a.arret += dt; a.duree += dt;
+      if (a.arret > REGLES.ARRET || a.duree > REGLES.LONG) { rater(a, `rien reçu ni décodé depuis ${a.arret.toFixed(0)} s, essai de ${a.duree.toFixed(0)} s`); E.paquet = a.etatPaquet; }
+    }
     const o = avancer(cycle, cat, E);
-    if (o === 'charger') { a.etatPaquet = 'attente'; a.raison = ''; const essai = ++a.essai; recuperer(a, essai).catch(err => { if (a.essai === essai) { a.etatPaquet = 'echec'; a.raison = String((err as Error)?.message ?? err); } }); }
+    if (o === 'charger') { a.etatPaquet = 'attente'; a.raison = ''; a.arret = a.duree = 0; a.absente = false; const essai = ++a.essai; recuperer(a, essai).catch(err => { if (a.essai === essai) rater(a, String((err as Error)?.message ?? err)); }); }
     else if (o === 'abandonner') { if (cycle.etat !== 'echec') a.raison = 'abandonné'; liberer(a); }
     else if (o === 'ouvrir') { if (!enChaine(k)) { montrer(a, true); ouvrirZone(a.paquet!.sim, cat.porte); a.inscrite = true; } if (a.mes) a.mes.total = performance.now() - a.t0; }
     else if (o === 'liberer') liberer(a);
@@ -395,6 +433,19 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
 function libre(k: number, mobiles: number): boolean {
   for (let j = 0; j < zones.length; j++) if (j !== k && j !== ici && active(zones[j]) && !(zones[j].cycle.etat === 'ouverte' && (mobiles & (1 << j)))) return false;
   return true;
+}
+/** T441 : la zone k charge encore alors que mon joueur va vers une autre porte, fermée et plus proche (MARGE_CEDE m de marge : entre deux
+ *  portes, rien ne bat). Rien d'elle n'est dessiné : elle s'arrête sans que rien ne se voie. */
+const MARGE_CEDE = 10;
+function depassee(k: number, niveau: number, peutCharger: boolean): boolean {
+  if (k === ici) return false;
+  const chaine = enChaine(k), loin = chaine ? loinLien(k) : distancePorte(zones[k].cat, joueurX, joueurY);
+  for (let j = 0; j < zones.length; j++) {
+    const b = zones[j]; if (j === k || j === ici || b.cycle.etat !== 'repos' || (chaine ? !touche(j) : NIVEAU[j] > 1)) continue;
+    situer(j);
+    if ((E.retour || (peutCharger && b.cycle.echecs < REGLES.ECHECS && niveau >= b.cat.proto)) && approche(b.cat, E) && (chaine ? loinLien(j) : distancePorte(b.cat, joueurX, joueurY)) < loin - MARGE_CEDE) return true;
+  }
+  return false;
 }
 /** T381 : la zone k, hors de vue, laisse la place : elle ne touche plus celle de mon joueur, ou il va vers une autre voisine. */
 function relayee(k: number, niveau: number, peutCharger: boolean): boolean {
@@ -419,7 +470,7 @@ export function imageZones(envoi = false): void {
     if (vue && a.copies && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) a.copies.maj(joueurX, joueurY);
     // T271 : ce que la caméra a tout entier dans son dos n'est pas dessiné
     if (hote && vue && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) {
-      for (const o of a.mailles) { if (o.userData.tue) continue; o.visible = !derriere(hote.camera, o instanceof THREE.InstancedMesh ? o.boundingBox : o.geometry.boundingBox); if (o.visible && o.userData.portee) aPortee(o, o.userData.portee as number); }
+      for (const o of a.mailles) { if (o.userData.tue || o.userData.mobile) continue; o.visible = !derriere(hote.camera, o instanceof THREE.InstancedMesh ? o.boundingBox : o.geometry.boundingBox); if (o.visible && o.userData.portee) aPortee(o, o.userData.portee as number); }
       // T283 : au fond de la zone, les pièces basses ou plates de la place (`voile`) ne sont plus dessinées
       if (a.cat.voile) { const r = reculDe(joueurX, joueurY); for (let k = 0; k < a.cat.voile.length; k++) voiler(a, k, voilee(r, a.voile[k], a.cat.voile[k].recul)); }
     }
@@ -427,7 +478,7 @@ export function imageZones(envoi = false): void {
     a.chantier ??= chantier(a);
     const t0 = performance.now();
     try { do { if (a.chantier.next().done) { a.fini = true; if (a.mes) a.mes.chantier = performance.now() - a.tRecu; break; } } while (!envoi && performance.now() - t0 < TRANCHE_MS); }
-    catch (err) { a.etatPaquet = 'echec'; a.raison = String((err as Error)?.message ?? err); a.cycle.etat = 'charge'; }
+    catch (err) { rater(a, String((err as Error)?.message ?? err)); a.cycle.etat = 'charge'; }
     if (a.mes) a.mes.tranche = Math.max(a.mes.tranche, performance.now() - t0);
   }
   if (CHAINE) dresserBarrieres();
@@ -436,16 +487,26 @@ const montree = (a: Active) => a.paquet !== null && (a.cycle.etat === 'ouverte' 
 /** Distance à la porte d'une zone ; dans une chaîne, nulle dans la mienne, et celle de la porte qui m'en sépare pour les autres. */
 const loinDe = (a: Active) => (!CHAINE ? distancePorte(a.cat, joueurX, joueurY) : a === zones[ici] ? 0 : loinLien(zones.indexOf(a)));
 let vivante: Active | null = null;
-/** T270 : les passants à montrer (jeu/vie-zones.ts) : ceux de la zone montrée. T280 : à deux zones, les places de réserve vont à
+const VIES: Peuple[] = [];
+/** T270 : les passants à montrer (jeu/vie-zones.ts) : ceux de la zone montrée. T441 : dans une chaîne, ceux des deux rues montrées, pour
+ *  que celle où l'on entre soit peuplée dès sa porte. T280 : à deux zones qui ne tiennent qu'à la place, les places de réserve vont à
  *  celle dont la porte est la plus proche, et ne la quittent que quand l'ancienne porte est à plus de VUE_M (ses gens sont alors
- *  trop petits pour qu'on les voie partir), avec 3 m de marge : rien ne bascule d'un pas à l'autre sur la ligne médiane. */
-export function vieOuverte(): Peuple | null {
-  if (vivante && !montree(vivante)) vivante = null;
+ *  trop petits pour qu'on les voie partir), avec 3 m de marge : rien ne bascule d'un pas à l'autre sur la ligne médiane.
+ *  Même tableau à chaque appel. */
+export function viesOuvertes(): readonly Peuple[] {
+  VIES.length = 0;
   for (let k = 0; k < zones.length; k++) {
-    const a = zones[k]; if (a === vivante || !montree(a)) continue;
+    const a = zones[k], p = zones[PARENT[k]] as Active | undefined;
+    if (!p || !a.montree || !p.montree || !montree(a) || !montree(p) || !a.peuple || !p.peuple) continue;
+    vivante = ici === k ? a : p; VIES.push(p.peuple, a.peuple); return VIES;
+  }
+  if (vivante && !(montree(vivante) && vivante.montree)) vivante = null;
+  for (let k = 0; k < zones.length; k++) {
+    const a = zones[k]; if (a === vivante || !montree(a) || !a.montree) continue;
     if (!vivante || (loinDe(vivante) > VUE_M && loinDe(a) < loinDe(vivante) - 3)) vivante = a;
   }
-  return vivante ? vivante.peuple : null;
+  if (vivante?.peuple) VIES.push(vivante.peuple);
+  return VIES;
 }
 /** T301 : les places assises de la zone montrée qui contient ou approche (x, y) ; aucune sur la place. */
 export function siegesPres(x: number, y: number, r: number, out: Siege[]): Siege[] {

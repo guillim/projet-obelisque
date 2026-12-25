@@ -23,13 +23,13 @@ export const RAIES = { fines: [0.045, 0.22], larges: [0.105, 0.5], carreaux: [0.
 /** Le motif devient sa teinte moyenne entre ces deux rapports taille du pixel / pas. */
 export const FONDU_RAIES = [0.3, 0.8] as const;
 /** Géométrie des motifs de surface (m, par rapport à l'articulation de l'épaule) ; mêmes nombres dans le GLSL et dans `part`. */
-export const COUPE = { empiecement: -0.075, bande: -0.2, demi: 0.05, bras: -0.14, couture: 0.012 } as const;
+export const COUPE = { empiecement: -0.075, bande: -0.2, demi: 0.05, bras: -0.14, couture: 0.012, dessus: 0.075, tourne: -0.07 } as const;
 /** Part µ des motifs de surface (manches, empiècement, bande) quand le modèle n'a pas de corps de foule où la mesurer. */
 export const MOY_DEFAUT = [0.24, 0.42, 0.14] as const;
 /** Plafond d'une teinte de tissu dans les deux nuanceurs (min( …, 0.94 )). */
 const PLAFOND = 0.94, SEUIL_CLAIR = 0.28;
 const FONCES = [[0.022, 0.035, 0.1], [0.012, 0.11, 0.075], [0.028, 0.03, 0.034]];
-const v3 = (c: readonly number[]) => `vec3( ${c.map(x => x.toFixed(3)).join(', ')} )`, n = (x: number) => x.toFixed(3);
+const v3 = (c: readonly number[]) => `vec3( ${c.map(x => x.toFixed(3)).join(', ')} )`, n = (x: number) => x.toFixed(3), v2 = (c: readonly number[]) => `vec2( ${c.map(x => x.toFixed(3)).join(', ')} )`;
 
 /** Déclarations communes aux deux étages des deux nuanceurs. */
 export const MOTIF_GLSL = `
@@ -54,10 +54,16 @@ vec2 motifPart( vec3 p, float code, vec2 corps, float px, float pr ) {
 	if ( code < 1.0 || code >= 7.0 ) return vec2( 0.0 );
 	float az = abs( p.z ), dy = p.y - corps.y;
 	float manche = smoothstep( corps.x - px, corps.x + ${n(COUPE.couture)} + px, az ) * step( ${n(COUPE.bras)}, az - corps.x + dy );
-	float u = mix( p.y, az * 1.414, manche );
-	if ( code < 2.0 ) return vec2( motifRaies( u, ${n(RAIES.fines[0])}, ${n(RAIES.fines[1])}, pr ), 0.0 );
-	if ( code < 3.0 ) return vec2( motifRaies( u, ${n(RAIES.larges[0])}, ${n(RAIES.larges[1])}, pr ), 0.0 );
-	if ( code < 4.0 ) return vec2( 0.5 * ( motifRaies( u, ${n(RAIES.carreaux[0])}, 0.5, pr ) + motifRaies( mix( p.z, p.x * 1.3, manche ), ${n(RAIES.carreaux[0])}, 0.5, pr ) ), 0.0 );
+	if ( code < 4.0 ) {
+		// T398 : les raies du buste et celles de la manche sont calculées à part puis mêlées. Une seule coordonnée mêlée sur les 12 mm de la
+		// couture en traversait plusieurs dizaines de centimètres : une file de points sur l'épaule. Et le dessus de l'épaule est presque
+		// horizontal : une raie à hauteur constante y devenait un pâté ; le tissu y tourne, la raie suit donc l'avant et l'arrière.
+		float ub = p.y + smoothstep( ${n(COUPE.tourne)}, 0.0, dy ) * max( 0.0, ${n(COUPE.dessus)} - abs( p.x ) ), um = az * 1.414;
+		vec2 r = code < 2.0 ? ${v2(RAIES.fines)} : code < 3.0 ? ${v2(RAIES.larges)} : ${v2(RAIES.carreaux)};
+		float x = mix( motifRaies( ub, r.x, r.y, pr ), motifRaies( um, r.x, r.y, pr ), manche );
+		if ( code >= 3.0 ) x = 0.5 * ( x + mix( motifRaies( p.z, r.x, r.y, pr ), motifRaies( p.x * 1.3, r.x, r.y, pr ), manche ) );
+		return vec2( x, 0.0 );
+	}
 	if ( code < 5.0 ) return vec2( manche, 0.0 );
 	if ( code < 6.0 ) return vec2( max( manche, smoothstep( ${n(COUPE.empiecement)} - px, ${n(COUPE.empiecement)} + px, dy ) ), 0.0 );
 	float buste = 1.0 - manche;
@@ -121,7 +127,7 @@ export const partMoyenne = (code: number, moy: readonly number[] = MOY_DEFAUT): 
 /** Part de la seconde couleur au point p du repos, bords francs, comme `motifPart` (raies : selon leur phase). */
 export function part(p: readonly number[], code: number, corps: { x: number; y: number }): number {
   const az = Math.abs(p[2]), dy = p[1] - corps.y, manche = az > corps.x + COUPE.couture / 2 && az - corps.x + dy >= COUPE.bras;
-  const raie = (u: number, pas: number, pt: number) => Math.abs((((u / pas) % 1) + 1) % 1 - 0.5) * 2 < pt ? 1 : 0, u = manche ? az * 1.414 : p[1];
+  const raie = (u: number, pas: number, pt: number) => Math.abs((((u / pas) % 1) + 1) % 1 - 0.5) * 2 < pt ? 1 : 0, w = Math.min(1, Math.max(0, (dy - COUPE.tourne) / -COUPE.tourne)), u = manche ? az * 1.414 : p[1] + w * w * (3 - 2 * w) * Math.max(0, COUPE.dessus - Math.abs(p[0]));
   switch (Math.floor(code)) {
     case 1: return raie(u, RAIES.fines[0], RAIES.fines[1]);
     case 2: return raie(u, RAIES.larges[0], RAIES.larges[1]);

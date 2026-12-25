@@ -1,4 +1,4 @@
-// Initiatives spontanées, toujours amicales : rarement, un promeneur câline un voisin (ou le joueur). Jamais d'attaque sans provocation.
+// Initiatives spontanées, toujours amicales : rarement, un promeneur câline un voisin (ou le joueur). Aucune attaque ici (les bagarres entre passants : rixe.ts).
 import * as det from '../maths';
 import { A_HUG, chase, M_IDLE, type Mind, rand } from './esprit';
 

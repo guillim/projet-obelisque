@@ -114,12 +114,12 @@ export function siegeDe(sieges: readonly Siege[], x: number, y: number, fy: numb
   return best;
 }
 /** Peut-on aller tout droit de (x, y) jusque devant le siège ? (Ni son dossier ni un autre meuble en travers.) */
-export function voieLibre(s: Siege, x: number, y: number): boolean {
+export function voieLibre(s: Siege, x: number, y: number, solides: readonly (typeof STATICS)[number][] = STATICS): boolean {
   const d = det.hypot(s.dx - x, s.dy - y), n = Math.ceil(d / 0.1);
   for (let k = 1; k <= n; k++) {
     const px = x + (s.dx - x) * k / n, py = y + (s.dy - y) * k / n;
-    for (let i = 0; i < STATICS.length; i++) {
-      const o = STATICS[i];
+    for (let i = 0; i < solides.length; i++) {
+      const o = solides[i];
       if (o.tag === 'zone-assis' || Math.abs(o.x - px) > 8 || Math.abs(o.y - py) > 8) continue;
       if (jeu(o as SolidShape, px, py) < WALKER_R - 0.02) return false;
     }

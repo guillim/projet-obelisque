@@ -6,6 +6,7 @@ import { cap } from './cap';
 import { locomotion } from './locomotion';
 import { pieds } from './pieds';
 import { aplomb } from './aplomb';
+import { freinage } from './freinage';
 import { chute } from './chute';
 import { gestes } from './gestes';
 import { plaquage } from './plaquage';
@@ -25,13 +26,14 @@ import { telephone } from './telephone';
 import { attitude } from './attitudes';
 import { crepe } from './crepe';
 import { poing } from './poing';
+import { selle } from './selle';
 import { trottinette } from './trottinette';
 
 export const COUCHES: FabriqueCouche[] = [
   locomotion,
   cap,
   pieds,
-  aplomb,
+  aplomb, freinage,
   chute,
   gestes,
   plaquage,
@@ -51,5 +53,5 @@ export const COUCHES: FabriqueCouche[] = [
   raccord,
   escalade,
   poing,
-  trottinette,
+  trottinette, selle,
 ];

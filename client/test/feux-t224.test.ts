@@ -91,7 +91,7 @@ describe('lueur au sol (B315)', () => {
 describe('lumière sur les personnes (B315)', () => {
   /** Lumière reçue au point p, normale n, par le GLSL entier (boucle, portée, sortie), avec l'uniforme du moment. */
   const recu = (p: V, n: V, feux = FEUX.uFeux.value.map(v => [v.x, v.y, v.z, v.w]), nb = FEUX.uFeuxN.value): number => {
-    const js = FEUX_GLSL.slice(FEUX_GLSL.indexOf('float e = 0.0;'), FEUX_GLSL.lastIndexOf('}')).replace('float e', 'let e').replace('int i', 'let i').replace('vec3 d = uFeux[ i ].xyz - p;', 'const d = [0, 1, 2].map(q => uFeux[i][q] - p[q]);').replace('float r2', 'const r2').replace(/uFeux\[ i \]\.w/g, 'uFeux[i][3]').replace(/return vec3\([^)]*\) \* e;/, 'return e;');
+    const js = FEUX_GLSL.slice(FEUX_GLSL.indexOf('float e = 0.0;', FEUX_GLSL.indexOf('vec3 feuRecu(')), FEUX_GLSL.lastIndexOf('}')).replace('float e', 'let e').replace('int i', 'let i').replace('vec3 d = uFeux[ i ].xyz - p;', 'const d = [0, 1, 2].map(q => uFeux[i][q] - p[q]);').replace('float r2', 'const r2').replace(/uFeux\[ i \]\.w/g, 'uFeux[i][3]').replace(/return vec3\([^)]*\) \* e;/, 'return e;');
     return lance(js, { p, n, uFeux: feux, uFeuxN: nb }) as number; };
   it('les feux montent en une demi-seconde, s\'éteignent quand l\'épave part, quatre au plus, rien sans épave', () => {
     const fx = buildExplosions(new THREE.Scene()); fx.update(0); fx.update(50000); for (let k = 0; k < 9; k++) fx.update(60000 + k * 100); fx.update(60984); expect(FEUX.uFeuxN.value).toBe(0);

@@ -11,7 +11,7 @@ import { MOTIF_GLSL } from './motifs';
 import { FEUX, FEUX_GLSL, feuSurCorps } from './feux';
 import { suivreGens } from './gens-nuit';
 import { HIVER_GLSL, HIVER_U } from './hiver';
-import { LAMPES_U } from './lampes';
+import { FETE_DES, LAMPES_U } from './lampes';
 
 // Textures des corps et des visages (T11) : une image en niveaux de gris par carte, plans Y (n × n) puis Cb | Cr (n/2 × n/2) dessous
 // (tools/humans/pack.py). Séparés ici en deux textures, luminance R8 et chrominance RG8 à demi-résolution (ycc.ts).
@@ -100,7 +100,7 @@ export function suivreLumiere(scene: THREE.Scene): void {
   if (!lampes?.h || !lampes.d) { lampes = { env: T36.env }; scene.traverse(o => { if (o instanceof THREE.HemisphereLight) lampes!.h = o; else if (o instanceof THREE.DirectionalLight) lampes!.d = o; }); }
   const { h, d, env } = lampes;
   if (h) { LUM.uSky.value.copy(h.color).multiplyScalar(h.intensity); LUM.uGround.value.copy(h.groundColor).multiplyScalar(h.intensity); const s = LUM.uSky.value; LUM.uCielBord.value.set(s.r, s.g, s.b, LUM.uCielBord.value.w);
-    suivreGens(s, LUM.uGround.value, LAMPES_U.uLampesK.value.z > 0); }
+    suivreGens(s, LUM.uGround.value, LAMPES_U.uLampesK.value.z > FETE_DES, HIVER_U.uHiver.value > 0.5); }
   if (d) { LUM.uSun.value.copy(d.color).multiplyScalar(d.intensity); LUM.uSunDir.value.subVectors(d.position, d.target.position).normalize(); }
   LUM.uEnv.value = scene.environmentIntensity / env;
 }
@@ -154,7 +154,7 @@ export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.S
   const pli = (l: number) => 0.55 + 0.45 * THREE.MathUtils.smoothstep(l, 0.03, 0.2);
   m.onBeforeCompile = sh => {
     suivreLumiere(scene);
-    Object.assign(sh.uniforms, cartes, { uBones: { value: bones }, uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, ...FEUX, ...HIVER_U, uBord: bord, uCoupe: { value: bras },
+    Object.assign(sh.uniforms, cartes, { uBones: { value: bones }, uVifs: { value: bones.userData.vifs ?? new THREE.Vector2(1e9, 0) }, uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, ...FEUX, ...HIVER_U, uBord: bord, uCoupe: { value: bras },
       uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) },
       uTissu: { value: new THREE.Vector4(1 / Math.max(lum[0], 0.02), pli(lum[0]), 1 / Math.max(lum[1], 0.02), pli(lum[1])) }, uChev: { value: new THREE.Vector2(1 / Math.max(lum[2], 0.01), pli(lum[2])) }, uCorps: { value: corps }, uMoy: { value: moy } });
     // Les personnages complets reçoivent aussi le ciel de la scène (scene.environment : éclairage diffus et reflet), que ce matériau
@@ -174,7 +174,7 @@ export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.S
 attribute vec2 aUv; varying vec2 vUvF; flat varying vec3 vShirtF; flat varying vec3 vBasF; flat varying vec4 vChevF;
 uniform vec2 uCorps; uniform vec3 uMoy; uniform float uTex; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;
 attribute vec2 aRow; attribute vec2 aOs; attribute float aPoids; attribute vec3 aCouleur; attribute float aClasse; attribute vec3 aShirt; attribute vec3 aBas; attribute vec4 aChev;
-uniform highp sampler2D uBones; uniform sampler2D uOmbre; uniform vec4 uOmbreK; uniform vec3 uCoupe; uniform vec3 uSun; uniform vec3 uSunDir; uniform float uEnv; uniform vec4 uTissu; uniform vec2 uChev; varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF;
+uniform highp sampler2D uBones; uniform vec2 uVifs; uniform sampler2D uOmbre; uniform vec4 uOmbreK; uniform vec3 uCoupe; uniform vec3 uSun; uniform vec3 uSunDir; uniform float uEnv; uniform vec4 uTissu; uniform vec2 uChev; varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF;
 mat4 pBone( float i ) { int x = int( i + 0.5 ) * 3, r = int( aRow.x + 0.5 );
 	vec4 a = texelFetch( uBones, ivec2( x, r ), 0 ), b = texelFetch( uBones, ivec2( x + 1, r ), 0 ), c = texelFetch( uBones, ivec2( x + 2, r ), 0 );
 	return mat4( a.x, b.x, c.x, 0.0, a.y, b.y, c.y, 0.0, a.z, b.z, c.z, 0.0, a.w, b.w, c.w, 1.0 ); }
@@ -202,10 +202,11 @@ void main() {
 	// T258 : ombre propre cuite (foule-ombre.ts), portée par la longueur de la normale ; le soleil n'en prend qu'une part
 	float occ = length( normal );
 	// T262 : au loin (25 à 50 px de haut) c'est le contraste de valeur qui se lit : l'ombre propre creusée, le côté opposé au soleil
-	// assombri, cheveux, bas et chaussures plus foncés ; rien sous 14,5 m (accord des deux corps à la bascule de 14 à 16 m)
-	float loinF = smoothstep( LOIN_FOULE.x, LOIN_FOULE.y, distance( cameraPosition, instanceMatrix[ 3 ].xyz ) );
+	// assombri, cheveux, bas et chaussures plus foncés ; rien sous 14,5 m (accord des deux corps à la bascule de 14 à 16 m),
+	// et sur les promeneurs (T391, lignes d'os après uVifs.x), qui sortent à 30 m de leur corps du paquet : pas de bas foncés ; rien du tout la nuit et à Noël (uVifs.y)
+	float vif = step( uVifs.x, aRow.x ), loinF = smoothstep( LOIN_FOULE.x, LOIN_FOULE.y, distance( cameraPosition, instanceMatrix[ 3 ].xyz ) ) * ( 1.0 - vif * uVifs.y );
 	occ = mix( occ, pow( occ, LOIN_OMBRE ), loinF );
-	float cote = mix( 1.0, LOIN_COTE + ( 1.0 - LOIN_COTE ) * smoothstep( -0.6, 0.5, dot( wn, uSunDir ) ), loinF ) * mix( 1.0, aClasse > 3.5 ? 1.0 : aClasse > 2.5 ? LOIN_CLASSE.x : aClasse > 1.5 ? LOIN_CLASSE.y : aClasse > 0.5 ? 1.0 : LOIN_CLASSE.z, loinF );
+	float cote = mix( 1.0, LOIN_COTE + ( 1.0 - LOIN_COTE ) * smoothstep( -0.6, 0.5, dot( wn, uSunDir ) ), loinF ) * mix( 1.0, aClasse > 3.5 ? 1.0 : aClasse > 2.5 ? LOIN_CLASSE.x : aClasse > 1.5 ? LOIN_CLASSE.y : aClasse > 0.5 ? 1.0 : LOIN_CLASSE.z, loinF * ( aClasse > 2.5 ? 1.0 : 1.0 - vif ) );
 	vLit = ( mix( uGensSol, uGensCiel, 0.5 + 0.5 * wn.y ) * occ * cote + uSun * max( dot( wn, uSunDir ), 0.0 ) * mix( 1.0, cote, 0.5 ) * soleil * mix( 1.0, occ, 0.8 ) ) * RECIPROCAL_PI + ENV_AMB * uEnv * occ * cote; vLit += ( feuRecu( wp, wn ) + lampeRecue( wp, wn ) ) * RECIPROCAL_PI;`);
     // triangle dont les trois sommets sont de la même classe : couleur lissée ; triangle à cheval sur deux classes : celle de son
     // dernier sommet, qui porte sa classe (foule.mjs), donc un bord net entre vêtements, peau et chaussures sans sommet en plus

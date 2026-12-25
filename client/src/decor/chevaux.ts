@@ -29,8 +29,9 @@ export const SOCLE = 5.85, MAILLE = 0.22, FIN = 0.13, LOIN = 0.42, GONFLE = 0.05
 export const LACET = 35 * Math.PI / 180, PIVOT = -0.2, TETE = 20 * Math.PI / 180;
 /** Triangles d'un groupe de T210, piédestal compris (Marly, jardin) : la mesure du budget de T230. */
 export const T210_TRIANGLES = { marly: 2086, aile: 2352 } as const;
-/** Distance (m, du joueur au milieu de la paire) où le niveau lointain prend le relais, et marge de part et d'autre. */
-export const LOIN_D = 120, LOIN_MARGE = 3;
+/** Distance (m, du joueur au milieu de la paire) où le niveau lointain prend le relais, et marge de part et d'autre. T397 : 200 m au lieu
+ *  de 120 ; à cette maille les jambes se perdent et le cheval flotte au-dessus de son socle, ce qui se voyait depuis l'autre moitié de la place (B754). */
+export const LOIN_D = 200, LOIN_MARGE = 3;
 /** Pierre des groupes (marbre clair) et de leur rocher, piédestal et sa tablette (teintes de toujours). */
 export const TEINTES = { marbre: 0xe6e3da, roche: 0xd4d1c8, piedestal: 0xcccbc4, tablette: 0xc6c4ba } as const;
 
@@ -138,22 +139,29 @@ function piedestal(): THREE.BufferGeometry[] {
   const base = moulure(l, p, [[S, 0], [S, 0.42], [0.11, 0.5], [0.11, 0.66], [0.04, 0.78], [0, y0]], false);
   const corniche = moulure(l, p, [[0, y1], [0.05, y1 + 0.1], [0.05, y1 + 0.22], [S, y1 + 0.45], [S, SOCLE]]);
   const de = [0, 1, 2, 3].map(k => cadre(k % 2 ? p : l, h, marge, creux).translate(0, ym, (k % 2 ? l : p) / 2).rotateY(k * Math.PI / 2));
-  return ([[base, TEINTES.tablette], [corniche, TEINTES.tablette], ...de.map(g => [g, TEINTES.piedestal])] as [THREE.BufferGeometry, number][]).map(([g, c]) => {
+  return ([[base, TEINTES.tablette], [corniche, TEINTES.tablette], ...de.map(g => [g, TEINTES.piedestal])] as [THREE.BufferGeometry, number][]).map(([g, c], j) => {
     const col = new THREE.Color(c), P = g.attributes.position, N = g.attributes.normal, n = P.count, a = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { const y = P.getY(i), ny = N.getY(i), k = ny < -0.3 || (y > y1 - 0.01 && y < y1 + 0.01) ? ombre : ny > 0.3 && y < SOCLE - 0.01 ? 1.05 : 1;
       a[i * 3] = col.r * k; a[i * 3 + 1] = col.g * k; a[i * 3 + 2] = col.b * k; }
-    g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; });
+    // T397 : repère de la face pour le marbre (`marbre.ts`) : abscisse le long de la face, puis son genre (`FACE`)
+    const b = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) { const nx = N.getX(i), nz = N.getZ(i); b[i * 4] = Math.abs(nx) > Math.abs(nz) ? -Math.sign(nx) * P.getZ(i) : (Math.sign(nz) || 1) * P.getX(i);
+      b[i * 4 + 3] = j < 2 ? FACE.moulure : j % 2 ? FACE.long : j === 2 ? FACE.place : FACE.court; }
+    g.setAttribute('marbre', new THREE.BufferAttribute(b, 4)); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; });
 }
+/** T397 — genre d'une face du piédestal, lu par le marbre : base et corniche, grand côté du dé, petit côté, petit côté vers la place (inscription). */
+export const FACE = { moulure: 1, long: 2, court: 3, place: 4 } as const;
 /** Les morceaux d'une figure, tirés du même champ : `'gros'` (masses, à `MAILLE`), `'fin'` (pièces fines, à `FIN`) ou
  *  `'loin'` (toute la figure à `LOIN`, gonflée). Un morceau par tâche différée : aucun ne coûte plus que la figure de T210. */
 export function morceau(s: Sculpt, quoi: 'gros' | 'fin' | 'loin'): THREE.BufferGeometry {
   return quoi === 'loin' ? s.mesh(LOIN, 0.01, GONFLE) : s.mesh(quoi === 'fin' ? FIN : MAILLE, 0.01, 0.02, quoi);
 }
 /** Maillage d'un groupe sur son piédestal à partir de ses morceaux : position, normale lissée, couleur à trois composantes
- *  (celle du matériau de pierre `vcSmoothP`, dont le programme ne change pas), indexé ; sans morceau, le piédestal seul. */
+ *  (plus l'attribut `marbre`, T397), indexé ; sans morceau, le piédestal seul. */
 export function groupe(morceaux: THREE.BufferGeometry[] = []): THREE.BufferGeometry {
   return mergeGeometries([...morceaux.map(m => { const g = m.clone().scale(ECHELLE, ECHELLE, ECHELLE).translate(0, SOCLE, 0), c4 = g.attributes.color.array, n = g.attributes.position.count, c3 = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { c3[i * 3] = c4[i * 4]; c3[i * 3 + 1] = c4[i * 4 + 1]; c3[i * 3 + 2] = c4[i * 4 + 2]; }
+    if (!g.attributes.marbre) g.setAttribute('marbre', new THREE.BufferAttribute(new Float32Array(n * 4), 4));
     g.setAttribute('color', new THREE.BufferAttribute(c3, 3)); return g; }), ...piedestal()])!;
 }
 /** Le pendant d'un groupe : la même géométrie vue dans un miroir (x → −x), faces retournées pour rester tournées vers
@@ -166,7 +174,10 @@ export function miroir(g: THREE.BufferGeometry): THREE.BufferGeometry {
 }
 /** Les deux groupes d'une paire dans un seul maillage : le groupe `g` posé par chaque matrice, en miroir là où `pendant` le dit. */
 export function paire(g: THREE.BufferGeometry, ms: THREE.Matrix4[], pendant: boolean[]): THREE.BufferGeometry {
-  return mergeGeometries(ms.map((m, i) => (pendant[i] ? miroir(g) : g.clone()).applyMatrix4(m)))!;
+  return mergeGeometries(ms.map((m, i) => { const q = (pendant[i] ? miroir(g) : g.clone()).applyMatrix4(m), a = q.attributes.marbre, b = new Float32Array(a.count * 3);
+    // T397 : une figure garde son creux et l'ombre du soleil de sa pose ; un piédestal, l'abscisse de sa face, retournée avec le miroir
+    for (let v = 0; v < a.count; v++) { const face = a.getW(v); b[v * 3] = a.getX(v) * (face && pendant[i] ? -1 : 1); b[v * 3 + 1] = pendant[i] ? a.getZ(v) : a.getY(v); b[v * 3 + 2] = face; }
+    q.setAttribute('marbre', new THREE.BufferAttribute(b, 3)); return q; }))!;
 }
 /** Niveau d'une paire selon la distance du joueur : proche en deçà de `LOIN_D`, lointain au-delà, et dans la marge celui
  *  qu'elle avait (rien ne bascule pour un pas de côté autour du seuil). */

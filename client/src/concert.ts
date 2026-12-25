@@ -25,6 +25,7 @@ import { graineTenue } from './personnages/motifs';
 import { attitudesFoule, hanchesEnTrop, sansHanches } from './personnages/foule-attitudes';
 import { mparts, MAT, type MP } from './ornements';
 import { TOILE, toileDeFond } from './concert-fond';
+import { cachee } from './personnages/caches';
 import { GENRE_FOULE, LOOP_SING, type CrowdMesh, type People, type Pose } from './people';
 import { placeARendre } from './finesse';
 import { ENFOUI, fonduPersonne } from './zones/recul';
@@ -123,8 +124,8 @@ export interface ConcertView {
   /** t : horloge de la musique (s) ; cam : caméra de l'image ; shown : spectateurs affichés (garde-fou de fluidité) ; poseT : horloge des poses de people.ts. */
   /** La personne i est dans la foule dessinée : ce que lisent les gestes et les sons (T220, B376). */
   montre(i: number): boolean;
-  /** T270 : relit la hauteur du sol des passants qu'une zone vient de poser. */
-  sol(): void;
+  /** T270 : relit la hauteur du sol des passants qu'une zone vient de poser (`i` : un seul rang). */
+  sol(i?: number): void;
   update(t: number, cam: THREE.Camera, shown: number, poseT: number, ambShown?: number): void;
   /** Garde-fou de fluidité (T89) : nombre de places de détail utilisables (toutes au départ) ; les occupants de trop rendent la leur peu à peu. */
   quota(n: number): void;
@@ -323,7 +324,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   const lacher = (k: number) => { const i = near[k]; if (marcheur(i)) pasF.reprend(i, people.foulee(slotNear + k)); else if (marche(i)) dph[i] = people.foulee(slotNear + k) - crowd.ph[i]; isNear[i] = 0; near[k] = -1; plein[k] = 0; };
   return {
     near, look, tenues: tn, cercles: parlent, etat: () => mesh.etat(),
-    sol() { for (let i = fin; i < crowd.n; i++) gh[i] = groundAt(crowd.hx[i], crowd.hy[i]); },
+    sol(seul) { for (let i = seul ?? fin; i < (seul === undefined ? crowd.n : seul + 1); i++) gh[i] = groundAt(crowd.hx[i], crowd.hy[i]); },
     quota(n) { quota = Math.max(0, Math.min(nNear, n)); },
     pas: i => { const k = near.indexOf(i); return k >= 0 ? people.foulee(slotNear + k) : foulee(i); },
     montre: i => montre[i] === 1,
@@ -454,6 +455,8 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           // tri par personne (sphère de 1 m autour du buste) : ceux hors du champ ne coûtent aucun triangle
           const x = specX(crowd, i), y = specY(crowd, i); one.center.set(x, gh[i] + 0.9, -y);
           if (!frustum.intersectsSphere(one)) continue;
+          // T391 : derrière la toile de fond ; compté dans le rang pour que personne d'autre ne change de niveau, ombre au sol gardée
+          const dos = cachee(px, py, cam.position.y, x, y, gh[i]);
           // T193 : vue d'une zone, la personne trop loin pour être lue s'enfonce puis n'est plus dessinée (zones/recul.ts)
           const kl = fonduPersonne(dist[i]); if (kl <= 0) continue;
           // T270 : un passant de zone qui paraît en vue sort du sol ; absent (0), il n'est pas dessiné
@@ -461,8 +464,9 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           const bas = (1 - km) * ENFOUI;
           const assis = crowd.assis?.[i] !== undefined;
           if (amb && silhouette[i] && !assis) { const k = tacheA(dist[i]); if (k > 0) mesh.ombre(x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, k);
-            mesh.loin(crowd.pf[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], marcheur(i) ? (pasF.boucle(i) === 5 ? pasF.cycle[i] : -1) : crowd.loop[i] === 5 ? foulee(i) : -1, tn.t, i * TENUE); continue; }
+            if (!dos) mesh.loin(crowd.pf[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], marcheur(i) ? (pasF.boucle(i) === 5 ? pasF.cycle[i] : -1) : crowd.loop[i] === 5 ? foulee(i) : -1, tn.t, i * TENUE); continue; }
           const d = dist[i]; tier[i] = niveauFoule(d, tier[i], corps++, mesh.fin(crowd.pf[i]));
+          if (dos) { const k = assis ? 0 : (amb ? 1 : ombre[i]) * tacheA(d); if (k > 0) mesh.ombre(x, y, (amb && crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, k); continue; }
           if (assis) { mesh.assis(crowd.pf[i], tier[i], x, y, gh[i] - bas + leveeAssise(crowd.assis![i]!.levee ?? 0, 1), crowd.h[i], frac(t / 6.5 + i * 0.618), tn.t, i * TENUE); continue; }
           if (amb) mesh.add(crowd.pf[i], tier[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], boucleDe(i), endroitDe(i, t), tn.t, i * TENUE, tacheA(d));
           if (tels.role[i] && boitiers.n < BOITIERS_MAX && tailleBoitier(d) > 0) { mesh.main(crowd.pf[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], boucleDe(i), endroitDe(i, t), tn.t, i * TENUE, mainT, yeuxT); boitier(i); }

@@ -5465,6 +5465,16 @@ Mesuré (vitest, vrai pas de jeu) : groupe de 5, gestes à 0,38 / 1,08 / 1,97 pu
 
 `t315.test.ts` (trois au plus) et le trio de `caractere.test.ts` (un coup chacun) adaptés à la nouvelle règle. Un regard dans le jeu (groupe 9 ; groupes 9 et 85 toujours bagarreurs, 5 et 4). Non vérifié : iPhone, tests de rendu, multijoueur.
 
+## T413 — bagarre de groupe : corrections après la revue de T400 (25 déc., builder, branche locale `t413-bagarre`)
+
+Règles et limites : `docs/domaines/comportements.md`. `bagarre.ts` : places d'attente gardées (`m.sx`, `m.sy`), dégagées (`degage`, `voie.ts`, bord de carte compris), à 1 m les unes des autres, cercles plus larges faute de place ; désigné qui ne se rapproche plus depuis 1 s : il passe la main ; `quitter` (câlin ou amitié d'un tiers) ; `pnj.ts` : un membre n'est ni auteur ni cible d'une initiative ; `angry` vrai tant qu'il est en bagarre.
+
+Mesuré (vitest, vrai pas de jeu, cinq promeneurs, avant → après). 342 scènes au décor : 3 s et plus sans coup 20 → 9, moins de 5 coups 25 → 17, deux membres à moins de 0,8 m 3 s durant 34 → 29, sous 0,45 m plus d'une seconde 0 → 0. Groupe arrivé de 9 m à (17 ; 57,6) : sous 0,8 m 3 s durant 7/14 → 2/14. Sans coup : (68,7 ; −92,1) 28,9 → 2,6 s, (39,2 ; −93,6) 20,5 → 1,1 s, (80,7 ; −94,8) 27,4 → 1,8 s. En terrain libre rien ne change : groupe de 5, mêmes six coups par cinq personnes, chutes à 2,27 et 9,88 s, fin à la seconde. Empreintes inchangées. Coût d'un pas (node, bagarre de 5 au concert, sous le verrou, 3 passes alternées) : médiane avant 944 à 1 699 µs, après 936 à 1 028 µs ; au décor 806 à 1 375 / 664 à 1 438 µs : pas de hausse mesurable (machine bruyante). Aucun maillage ni matière.
+
+Essais : `t400.test.ts` passe de 70 s (10 cas) à 22 s plus 28 s pour `t400-course.test.ts` (chacun seul). Les fins (voiture, ballon, 35 m, 30 s, joueur distant, promeneur visé) marchaient déjà : elles ont désormais un test.
+
+Vu en jeu (rendu logiciel, 844 × 390, (17 ; 57,6), planche `planches/T413/decor-17-57.jpg`) : cinq en cercle contre la barrière, sans empilement, aucune erreur de page. Non vérifié : iPhone, tests de rendu, multijoueur, zone ouverte.
+
 ## T290 — un objet qui tient la caméra ou déborde du cadre s'ouvre entièrement (25 déc., branche `t290-camera-dedans`)
 
 Règle dans `client/src/decor/devant.ts` (`envahit`), sans liste de lieux : 6 × 4 rayons de la caméra à travers l'image contre les solides partagés dressés à leur hauteur, jusqu'au dos du joueur. Tout s'ouvre quand 40 % des rayons sont arrêtés et qu'une colonne du bord l'est de bas en haut (4 sur 4) ; retour à l'ellipse sous 28 % ou 3 sur 4, solides grossis de 0,25 m. Même programme et même uniforme que T263 (`uDevantP` passe en `vec4`, `w` = part de l'ouverture, fondu 0,22 / 0,3 s). Caméra, personnes, voitures et sol inchangés. Chalets de Noël : absents de `SOLIDS`, ils cachaient tout le joueur ; `noel.ts` les pose dans `OCCULTE` (3,2 m), ils reçoivent l'ellipse.
@@ -6173,6 +6183,21 @@ Détail, mesures et limites : `docs/lieux/haussmann.md` (T386). Champs de fiche 
 
 Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
 
+## T391 — Vues de foule sous 350 000 triangles (25 déc., builder-visual, branche `t391-foule-legere` depuis `origin/plan-t391` b8c34f0d, `origin/main` e8902863 fusionné)
+
+**Où passaient les triangles** (page de comptage de T390 refaite, places de détail remplies, nuit, (78, −64) cap 135°, 160 appels / 507 521) : décor 296 469 en 87 appels, dont 95 267 hors de l'image ; troisième niveau du paquet 63 562 et ses mèches 13 366 (14 appels) ; deuxième niveau 33 736 + 3 906 ; détaillés 14 704, et encore 14 704 dans la carte d'ombre ; niveau fin 13 779 + 2 082 ; ≈ 750 : 14 288 ; ≈ 300 : 13 005 ; ≈ 110 : 5 140 ; silhouettes 8 250 ; sacs et lunettes 4 052 ; taches 800. Sur les dix vues les plus lourdes de chaque monde, 60 000 à 146 000 triangles de décor étaient hors de l'image : c'était le premier poste, avant les gens.
+
+**Ce qui a changé** (règles dans `decor.md`, `personnages.md`, `lumiere.md` ; tableau dans `performance.md`) : `decor/fenetre.ts` (plage en vue des grands maillages, exemplaires en vue des maillages instanciés), `pieton-loin.ts` (promeneurs dans les corps de la foule de 28 à 32 m et au-delà, dans leur pose), troisième niveau du paquet = liste du niveau fin, dès 13,5 m, ombre portée avec la liste allégée, `caches.ts` (derrière la toile du concert).
+
+**Essayé et écarté.** Promeneurs en corps de foule dès 18,5 m : sur la bande de rapprochement un pantalon olive virait au bleu marine (matière de la foule au loin) ; à 28–32 m le compte de la grille est le même et l'écart se lit beaucoup moins, sans disparaître : de jour et à l'ombre, un haut sombre reste environ deux fois trop clair en linéaire (B744). Corps plus grossier pour les rangs couverts : à la caméra du jeu, plus haute que les têtes, ce sont justement les têtes et les cheveux qui restent visibles, donc ce que le niveau change ; non fait. Mèches dans l'appel du corps : il faudrait un rejet de pixels sur tout le corps (B745). Camion : on voit dessous ; mur du jardin et palais : personne derrière.
+
+**Preuves.** Marche autour de la scène, 91 images, même page avec et sans `caches.ts` : images identiques (un pixel, 4 niveaux sur 255), jusqu'à 36 827 triangles de moins. Vues avant / après, même graine, même instant (six de nuit, trois de jour, trois de Noël) : 396 à 9 304 pixels sur 792 396 diffèrent de plus de 2 niveaux, sur les contours de gens de 13,5 m et plus, les promeneurs au-delà de 28 m et le bord des ombres portées. Temps processeur du fil principal (`schedstat`, dessins vides, nuit) : une première mesure donnait 5 à 8 % de plus ; la cause principale était `elargir`, qui relisait toute la liste d'indices à chaque image pour un bloc réécrit ; elle saute maintenant les paquets étrangers au bloc. Après, sur la version fusionnée avec T392 et T393 (moyenne de quatre passages alternés contre `origin/main`) : 9,13 → 9,51, 8,64 → 8,41, 8,59 → 8,24 ms, soit 8,79 → 8,72 en moyenne. Page 3 752 154 (`origin/main`) → 3 760 474 octets.
+
+**Teinte des promeneurs lointains** (T393 fusionné ; mêmes personnes dans leurs deux corps à 34 m, rapport linéaire médian rouge / vert / bleu, 1 = pareil) : jour tête 1,24 / 1,35 / 1,62, haut 1,80 / 2,25 / 1,54, bas 0,76 / 1,02 / 1,32 ; nuit tête 1,25 / 1,22 / 1,08, haut 1,69 / 1,33 / 1,06, bas 0,99 / 0,78 / 0,94 ; Noël tête 1,14 / 1,10 / 1,05, haut 1,16 / 1,15 / 1,09, bas 0,85 / 0,87 / 0,87. Le contraste lointain du public (T262) rendait brun un visage clair à l'ombre à Noël ; il ne s'applique plus à eux la nuit ni à Noël (`uVifs`, quatre endroits de `materiaux.ts`).
+
+**Après la fusion de T160 (caméra plus proche et plus basse)**, la grille a été repassée sur les deux versions : ce sont ces chiffres qui sont dans `performance.md`. La répartition des dix pires vues, les images, la marche autour de la scène et le temps processeur datent d'avant T160.
+
+**Non lancé** : `ab`, `regression`, tout test de rendu ; iPhone.
 ## T160 — Caméra plus proche et plus basse, à pied et en voiture (25 déc., builder-visual, branche locale `t160-vue-2`)
 
 - **Valeurs** (`client/src/tuning.ts`) : à pied 4,7 / 2,35 m (6 / 2,9), voiture 7,2 / 2,95 m (8,6 / 3,7). `cadrePied` et `cadreAuto` sont la seule place où ces distances sont lues ; `rendu.ts` n'en a plus aucune. Gardés à l'identique : moto et scooter des neiges (`CAM_MOTO`), ballon tenu (`CAM_BALLON`), prise au sol, looping, arrivée du selfie.
@@ -6241,6 +6266,58 @@ Description, façon d'ouvrir la suite et limites : `docs/lieux/haussmann.md` (T3
 - **Images** (rendu logiciel, x 1) : 100 appels et 198 993 triangles au plus relevés sur les trajets et les vues au nord de y 662 ; vers l'ouest depuis (172, 1068), 68 appels et 137 000 triangles, 150 appels avant. À la porte de la Madeleine, église en face, boulevard dans le dos : 139 appels, 313 127 triangles à (-9 ; 658,7) ; 135 et 305 046 à (4,8 ; 657,3) en T384. Temps d'image non mesuré.
 - **Parcouru au clavier** : à pied de la Madeleine au bout est, à la barrière du Havre et retour. À la moto, de la Madeleine au bout est ; au retour, du boulevard à y 701 par la porte, puis à pied.
 - **Pilote à pied** (vu en T383 à (6,5 ; 670,5)) : ce n'est pas un défaut du lieu. Trois chocs (barrière encore fermée, voiture garée, borne, arbre) font une épave, qui jette le pilote (`explosion.ts`, `IMPACTS_HS`) ; mon pilote automatique en prend plus qu'un joueur. Chaque choc relevé a un obstacle visible à sa place.
+## T395 — Le sol de nuit prend la lumière, les phares éclairent ce qui est devant (25 déc., builder-visual, branche `t395-sol-nuit` depuis `origin/plan-t395`, `origin/main` d114f627 fusionné)
+
+Décision, coût, limites : `lumiere.md` (T395). Ferme B612 et B550, et la part de nuit de B702.
+
+- **Essais** (planches à la caméra du jeu, 16 vues). 1 : lumière du sol par-dessus les nappes additives gardées à 40 %, lampes fortes et larges : belle première impression, mais plus de noir entre deux lampes, peinture et bordures restées bleues. 2 : lampes resserrées, bordures et peinture éclairées, écran moins rose, phares moins blancs. 3 (gardé) : nappes retirées de la place, le sol compte tout.
+- **Jour et Noël** : quatre vues chacun (obélisque, lampe, pavés, rue Royale) contre la même base sans ce commit, 0 pixel différent. Le premier montage (dans `reflectedLight`) changeait 1 à 3 pixels d'un niveau de jour.
+- **Appels de dessin** égaux dans les 16 vues de nuit, 7 392 triangles de moins dans chacune, programmes égaux. Page 3 769 982 → 3 779 468 octets.
+- **Images qui se suivent** (seconde différence de luminance sur trois images, bas de l'écran, avant → après ; entre parenthèses, rapportée au contraste de l'image) : obélisque en marchant 2,60 (0,75) → 3,60 (0,71) ; conduite à 12 m/s sur la chaussée ouest 9,9 (1,55) → 29,2 (1,46). Rue Royale, la mesure a montré un vrai défaut, le faisceau d'une voiture rouvert de 9 m par image : corrigé (`PHARES.ouvre`), par bandes de 50 lignes le rapport au contraste est revenu à celui d'avant (0,20 à 1,57 contre 0,23 à 1,56).
+- **Processeur** : bande 0,37 ms par image (node, 6 voitures, 222 lampes, machine chargée) ; carte 29 ms une fois, en morceaux, pendant le fondu au noir.
+- **Non fait** : temps par image de la carte graphique, suites de rendu, iPhone, collision ou voiture détruite de nuit, autre joueur en ligne.
+
+## T420 — suites de T194 : coin Saint-Honoré et freinage (25 déc., branche `t420-suites-royale`)
+
+- Relecture de T194 : voiture naine arrêtée dans la rampe du coin, voiture qui apparaît sur quelqu'un ou sur ma voiture, personne à 1,6 m de la voie renversée sans freinage (déjà vrai avant T194 : le renversement porte à 1,79 m, le freinage à 1,4 m).
+- `shared/traffic.ts` : saut du coin gardé (sortie libre), renoncement après 15 s, retour par un autre morceau ; `PERSON_CLEAR` 1,4 → 1,8 ; `vo` 3, les pages gardent les règles du serveur joint.
+- Passages sur 30 min simulées avec les promeneurs (harnais de `comportements.test.ts`, graines 0 à 2, 600 s chacune, essai jetable) : avant T194 6,107 par minute ; T194 5,324 (−12,8 %) ; T420 5,323 (−12,8 %).
+- `test/t420-coin.test.mjs` : 9 de ses 10 cas échouent avec `traffic.ts` d'avant (le dixième tient les règles d'un serveur d'avant). `relais.test.mjs` couvre l'ancienne page en binaire et trame 2 (vu rouge sans `vieux`). Empreintes de `comportements` : graine 2 relevée, deux lancers identiques.
+- Regardé (rendu logiciel) : `planches/T420/coin-debout.jpg`. Non lancés : `regression`, `multi`, `ab`, `perf`.
+## T401 — rares bagarres spontanées entre passants (25 déc.)
+
+Règle et limites : `docs/domaines/comportements.md`. Fichiers : `shared/comportements/rixe.ts` (quand, qui, déroulé tiré d'une graine), `client/src/jeu/rixe.ts` (qui peut en être, coups communs, interruption, annonce), message `rixe` (serveur : simple relais, cadence une par minute). `receivePunch` ne déclenche ni riposte ni groupe ni souvenir pour un coup écrit d'avance. `riposte-groupe.ts`, `assis.ts`, `rasseoir.ts`, `lever.ts` non touchés ; `temoins.ts` : `hauts` exportée. Empreintes dorées inchangées.
+
+Écarts avec le brief : un des deux peut être un passant d'ambiance et non le public du concert (les promeneurs seuls sont 15, chacun dans sa zone, aucune paire à moins de 7 m au chargement) ; des membres de groupes différents en sont.
+
+Mesures (vitest, vraie boucle de jeu à 1/15 s, joueur qui fait le tour de la place) : 4 graines de 30 min, 20 bagarres (5, 6, 4, 5), une toutes les 6,0 min, première à 184 s, écart minimal 210 s, la plus longue 14,3 s. `npm run check -- --fast` : 2629 tests sur 2630 (1 sauté), OK. Porte `!rixe` retirée : deux tests rouges. Regardé dans la page (SwiftShader, 667 × 297 à x2, une bagarre forcée, une image toutes les 0,4 s) : approche, face à face, recul au coup, retour, pieds au sol ; aucun coup saisi à l'instant du contact ; 0 erreur de page.
+
+Non vérifié : suites de rendu (`regression`, `multi`, `perf`, `ab`, `npc`, `ami`, `concert`), coût par image, deux téléphones, iPhone.
+
+## T401, suite — câlin avant bagarre (25 déc.)
+
+Qui a donné ou reçu un câlin, ou eu une bulle, depuis moins de 20 s ne commence pas de bagarre (noté par fiche de personne : `marquer`, appelé par `calins.ts` et `emoticones.ts`). Test rouge avec `CALME_MS` à 0 (essayé). Après fusion d'origin/main : 19 bagarres en 120 min (5, 6, 3, 5), une toutes les 6,3 min. Des passants traversent encore entre les deux (B771) : aucun contournement de groupe n'existe.
+
+Ensuite (vu en jeu) : qui marchait avec l'un des deux continuait de suivre et poussait l'autre devant lui, aucun coup ne partait ; les compagnons s'arrêtent désormais (test rouge sans : 2,8 m parcourus). La place de réserve ne retient une bulle que 3,7 s (20 s bloquaient les passants après chaque câlin). Le cœur de la première planche venait de la sonde : avancée par `step` seul, l'horloge des bulles ne bouge pas, et une bulle ancienne ressort à la première image. Après la dernière fusion : 21 bagarres en 120 min (6, 6, 4, 5), une toutes les 5,7 min.
+
+## T401 : CI de la PR #204
+
+`emoticones.ts` importait `marquer` de `rixe.ts`, donc `coups.ts`, donc de nouveau `emoticones.ts`, et `rixe.ts` lit `PED_AMB` au chargement : `selfie-jeu.test.ts` ne se chargeait plus. `marquer` et ses lectures sont dans `client/src/jeu/emus.ts`, qui ne lit rien au chargement. `t401.test.ts` : la suite joue deux parties de 12 minutes (au lieu de quatre de 30) ; la mesure des 120 minutes et la fourchette de 4 à 7 min restent avec `T401_MESURE=1`.
+## T421 — Suites de la caméra de T160 (25 déc., builder-visual, branche locale `t421-suites-camera`)
+
+- **Dos à une façade** : `glisseMur` avançait de 3 m au plus, réglé pour 6 m de recul. L'avance s'arrête maintenant à `PRES_MIN` (3 m) du joueur : `foot.camDist` − 3. Poses où la caméra est à moins de 3 m, avant → après : royale 319 → 0, tuileries 525 → 0, tronchet 284 → 0, haussmann 308 → 0 (à moins de 2,4 m : 203, 55, 5, 128 → 0 ; la relecture en comptait 630 sur les quatre avec sa propre grille). En échange la caméra reste plus souvent dans l'immeuble (royale 210 → 637 poses, tuileries 172 → 697, tronchet 105 → 389, haussmann 267 → 612), autant qu'avec l'ancienne caméra (636, 692, 389, 582). Nouvelle règle `camera-pres` du contrôle de lieu, sur les quatre lieux.
+- **Immeubles ouverts en entier** (`dansFacade`, `decor/devant.ts`) : dans une zone, la caméra sortie de l'aire ouvre toute l'image au lieu de l'ellipse ; sinon jambages, stores et arcades flottaient autour du joueur (vu à (−11,4 ; 325,6) et (12,6 ; 760,6)). Pas sur la place.
+- **Scène du concert** : ouverte tant que la caméra est au-dessus du plateau et le joueur plus bas, du contact (y −73,08) à −68,8, refermée 0,25 m plus loin. Dans le jeu : ouverte à −73,06, −72,4, −71,5, −70,5, −69,6, −68,9 et −68,6, fermée à −68 ; avant, seulement à −73,06 et −72,4. La chanteuse part avec. À partir de 3 m de la scène environ, le public cache encore le joueur (B774).
+- **Exceptions de la rue Royale** : `camera-coupe` repasse sous le plafond (39,2 pour mille, 932 poses, dont 749 contre l'église) : ligne retirée. `camera-masse` : 576 poses, toutes contre l'église ; 458 avec l'ancienne caméra, toutes contre l'église aussi. Les morceaux qui flottent étaient déjà là avec l'ancienne caméra (regardé aux quatre poses de la relecture, 6 / 2,9 m et 4,7 / 2,35 m). Cause lue dans le code et sur les images : l'ouverture s'arrête au plan du joueur, et au-delà les murs de l'église, vus de dos, ne se dessinent pas. Limite : B778.
+- **Compteur** : sous 350 px de haut, 28 px de haut au lieu de 38 (mesuré sur la page à 667 × 297 ; 38 inchangé à 844 × 390). L'essai exige maintenant pneus et pare-chocs, avec la barre d'accueil, à plus de 5 et 8 px au-dessus, roues droites ; son titre le dit. En tournant sur place : non mesuré (−4,8 px à la relecture, 10 px gagnés depuis).
+- **Témoins** : avance de 3 m, scène et immeubles remis comme avant : 6 essais échouent (`camera-mur`, `t290`, `lieu` sur les quatre lieux).
+- **Page** : 3 769 982 → 3 770 357 octets, dont l'arrivée de `main` entre les deux.
+- **Non vérifié** : temps d'image, iPhone, `regression`, `ab`, `perf`, `multi`.
+### Suite de T412 (revue, 25 déc.)
+
+Base `4eccb7dc`, branche `t412-suite`. Trouvé par la revue : à la Madeleine personne ne venait (le marcheur le plus proche à plus de 22 m, aucun marcheur ne naît dans la partie nord de la zone) ; au jardin les mêmes changeaient de chaise ; un assis coincé arrêtait tous les départs. Corrigé : on vient à pied par une allée sur la grille des marcheurs (`shared/comportements/allee.ts`, ni solide ni voiture garée ni file), jusqu'à 100 m, debout compris ; qui s'est levé attend 1 200 s ; petite zone au ralenti (un départ par 90 s, une arrivée par 60 s, deux places vides au plus) ; `choisirDepart` passe au suivant ; qui renonce en route a sa place là où il est (plus de retour en ligne droite) ; la bulle et le geste d'une place de réserve ne passent plus à l'occupant suivant (confirmé dans le code : les bulles sont rangées par place, rien ne les retirait ; que la bulle vue par la revue venait de là n'est pas établi).
+
+Mesuré (vitest, pas du jeu à 1/8 s, spectateur fixe au plus dense, les 75 passants les plus proches), arrivées de gens jamais assis / déjà assis. Avant (mêmes mesures à 5 min) : jardin 2 / 4, Madeleine 0 / 1. Après : jardin 26 / 0 en 15 min, 42 / 6 en 30 min, 22 à 28 assis ; Madeleine 8 / 0 et 12 / 5, 5 à 8 assis. `t412.test.ts` : environ 21 s contre 83 à 90. Il échoue sur l'ancien code (rythme et départ coincé dans les deux zones, renversé en route). Second passage (le parcours ne doit pas coûter une image) : découpé en tranches de 1 000 cases par pas (`allee.ts`, un compte), chemin reconstruit de même (parcours exact de la grille) ; un essai vide met le siège de côté 60 s, 3 s entre deux essais. Par pas (node) : médiane 0,07 à 0,09 ms, 99e centile 0,3 à 0,5, maximum 1 ms ; avant, en une fois, 10 ms au plus au jardin, 1,5 rue Royale. Essais par minute : 2,3 au jardin, 0,6 à 1,0 à la Madeleine. Arrivées (jamais assis / déjà assis) : jardin 26 / 0 en 15 min, 43 / 2 en 30 ; Madeleine 8 / 0 et 11 / 5. Vu une fois à la Madeleine (rendu logiciel, caméra de jeu) : une passante arrive à pied et s'assied sur le banc double. Aucun test de rendu, pas d'iPhone.
 ## T388 — Rue du Havre et gare Saint-Lazare : façades, sol, vie (25 Dec)
 
 Décisions, cotes et limites : `docs/lieux/havre.md` (T388). Mesuré sur les paquets, v1 puis v2 (`lieu.mjs havre --neuf`, `lieu.py`) :
@@ -6268,3 +6345,87 @@ Branche `t442-decor` depuis f3f53e01. Avant toute modification, `havre`, `haussm
 - **Grue** : `plierGrue`, seuil 800 m et 3 m de marge ; `t252.test.ts`.
 - **Essais** : `t442.test.mjs` (cinq cas) échoue cinq fois sur cinq sur la base ; `t402-raccord` suit la nouvelle ligne et gagne un cas ; `t389-raccord` admet les façades de la rue du Havre dans la vue lointaine.
 - **Limites** : dessin de l'Opéra à l'estime ; rien sur iPhone, ni de nuit, ni temps d'image ; aucune suite de rendu lancée.
+## T411 — Le corps freine après une course (25 déc., builder-visual)
+
+Décision, chiffres, limites, contrôles : `docs/domaines/personnages.md` (T411). Ici, ce qui a été essayé.
+
+- **Avant** : en 0,43 s le corps était droit, bras le long du corps ; T99 posait les pieds, le buste ne disait rien de la vitesse perdue.
+- **Sauts trouvés et corrigés en route** : le choix du pied de devant changeait d'un coup l'écart des bras (7,3 cm de main par image à 120 Hz : l'écart et la levée ont chacun leur ressort) ; le bassin descendait de ce qui manquait à la jambe (3,7 cm par image : sixième voie bornée à 6 cm) ; choisi seulement par la position, le pied de devant pouvait être celui qui est tenu au sol, et le corps s'asseyait sur ses deux pieds joints.
+- **Pied qui reculait** : déjà là avant T411 mais talon levé, donc peu visible ; bassin plus bas, le pied restait au ras du sol et reculait de 10 cm. Cause dans `pieds.ts` (point tenu à l'avant du pied du clip, alors que le pied est dessiné à plat).
+- **Force baissée après la première planche** : à 0,52 rad de buste et 0,7 d'écart, les bras montaient à l'horizontale et l'arrêt du sprint lisait comme un surfeur.
+- **Repère du test** : la hauteur de repos d'un pied se prend au plus bas de l'arrêt du témoin, pas à sa dernière image (un pied y est encore en petit pas : 50 cm de faux glissement).
+- **Page** : 3 805 621 → 3 809 822 octets (+4 201, deux builds du même arbre, sans et avec la couche). Appels de dessin et triangles : aucun maillage touché, non mesurés. Temps d'image non mesuré.
+- **Non lancé** : tout essai de rendu (`anim`, `marche`, `postures`, `regression`, `multi`, `ab`, `perf`).
+
+## T424 — plus de voiture réduite à l'arrêt au coin (25 déc., branche `t424-rampe-coin`)
+
+- Reste de la relecture de T420 : quelqu'un entrant dans la sortie pendant qu'une voiture est dans la rampe la laissait réduite. `shared/traffic.ts` : engagée avant le saut, elle le finit et quitte la circulation ; `cars-bouts.ts` : sous 3 m/s dans une rampe la voiture regrandit (entière à l'arrêt, après le saut aussi). `vo` reste 3 (aucun serveur en ligne ne l'annonce encore).
+- Essais `t420-coin.test.mjs` (arrivée tous les 0,2 m de −6 à +6 m du saut, quatre points) : les 5 nouveaux échouent sur le code d'avant.
+- Passages, 30 min simulées avec les promeneurs : 5,323 par minute avant et après (essai jetable, personne dans la sortie).
+- Regardé : `planches/T424/coin-arrete.jpg`. Non lancés : `regression`, `multi`, `ab`, `perf`.
+## T422 : suites de la relecture des bagarres
+
+- `disponible()` lisait `crepes.arr[i]` (37 cases) pour les places de réserve : bagarre annulée au pas suivant. La file, la crêpe en main et le meneur dans la file ne se lisent que pour les promeneurs.
+- Un corps entre les deux (`gene`, `corpsEntre`) : pas de départ, abandon sans colère ; 2,5 s de marche sans se rapprocher : abandon.
+- `net.onRixe` : mêmes conditions « inoccupé » que pour commencer.
+- Bulles : l'occupant est noté à l'attente et à l'affichage ; `bulleSurPlace`, `places`, `oublierPlaces` retirés.
+- Fréquence (8 graines de 30 min, `T401_MESURE=1`) : avec un tirage jusqu'à 190 s, une toutes les 8,0 min (4 graines, 15 bagarres) ; ramené à 100 s : 37 bagarres avec un coup et 2 sans en 240 min, une toutes les 6,5 min, première à 285 s, écart minimal 148 s, la plus longue 14,9 s.
+## T423 — Dos à une façade : le sol reste, l'immeuble s'ouvre par son mur (25 déc., builder-visual, branche locale `t423-sol-facade`)
+
+- **Cause de la bande de ciel** : sous les immeubles de la rue Royale le seul sol est `t38-sol-lointain`, 6 cm sous la rue, et son matériau suit la règle du décor ouvert (un mur de quai de 3 m est dans le même maillage). L'ouverture entière de T421 l'effaçait, l'ellipse de T263 en effaçait un rond. Le code de T421 laisse le bas de l'image sur le vide dans 4 898 des 7 476 rayons (1 246 poses dos aux bords de la rue Royale, six points du bas de l'image), 0 maintenant, ainsi que rue Tronchet, boulevard Haussmann et rue du Havre.
+- **Sol absent** : de part et d'autre de la Madeleine (x ±36 à ±84, y 550 à 690), rien n'était dessiné sous les immeubles, au-delà du dodécagone de 560 m. Deux morceaux ajoutés au même maillage (`contoursLointains`, `decor/sol.ts`).
+- **Règle** (`decor/devant.ts`) : rien n'est rejeté sous 3 cm ; `murFacade` donne le plan du mur derrière lequel est la caméra, et ce qui est derrière lui part, stores compris (2,75 m devant, au-dessus de 2,1 m ; le plus profond en fait 2,7). Le reste de la rue n'est plus effacé. Pas aux Tuileries, dont les arbres du bord perdaient leur feuillage au premier essai.
+- **Vu en chemin et corrigé** : la feuille de sol des rues monte en écran de 6,5 m derrière les façades et restait seule debout (rue Tronchet, y 819) ; la façade du coin en face partait avec le mur (Madeleine, (−24 ; 350)) : le mur s'arrête 0,3 m avant ses bouts.
+- **Coût** : appels de dessin inchangés par la règle ; un programme de plus (variante tramée de la feuille de sol) ; dans la variante tramée seulement, une division déjà faite, trois produits scalaires et quatre comparaisons par pixel, et le décor que l'immeuble cachait se dessine derrière. Temps d'image non mesuré.
+- **Regardé dans le jeu** : rue Royale et Madeleine (18 poses, plus un tour complet du cap en 24 pas à (−13,5 ; 252) : ouvert de 285-300° à 60-75°, fermé ailleurs, une seule fois chacun), Tronchet (6), Haussmann (8), Havre (6), Tuileries (6), place (9 : pont, balustrade, palais, scène, camion, abri ; semblables à avant).
+- **Reste** : reliefs de l'immeuble suivant quand son mur est en retrait (du palais, vers le nord), traces de 3 cm au pied des piliers, église (B778), terrasses et jardinières devant le mur, qui sont dans la rue. Au bord nord des Tuileries, le sol hors du jardin est un aplat brun.
+- **Essais** : `t423.test.mjs` (4) ; les quatre échouent avec le `devant.ts` de T421, trois sans la garde au ras du sol.
+- **Non vérifié** : temps d'image, iPhone, nuit et neige, `regression`, `ab`, `perf`, `multi`.
+- **Réunion avec T396** : la boîte de l'objet ouvert et le plan de façade partagent le calcul de position du pixel ; la boîte prend l'ombre posée (jusqu'à −3 cm), pas le sol lointain. La feuille de sol des rues déclarait déjà `uDevantO` : la variante tramée ne la déclare plus deux fois (le programme n'aurait pas compilé).
+## T396 — Ce qui touche le sol (25 déc., builder-visual, branche `t396-contact` depuis `origin/plan-t396`)
+
+- **Ombre.** `ecartOmbre()` : (|biais| × 159 m × sin 30° + normale) × cotangente. Avant 26 cm, après 6 cm. Captures à −0,0015, −0,0004, −0,0002 et 0 (deux vues de personnes, deux de barrières Vauban, une des boucles) : aucune moucheture. Le relevé de la scène dit pourquoi : sol, bordures et peinture ne sont pas dans la carte, les personnes et les voitures ne la reçoivent pas.
+- **Voitures.** `alphaCaisse` peint plancher et pneus dans la tuile existante ; `CAISSE_FORCE` 2,4 par sommet. Premier essai à demi-largeur de pneu 0,13 m : le flanc extérieur des pneus de la monoplace tombait hors de la tache (0,42), vu par le test, porté à 0,20. Moto : 2 taches de plus, + 4 triangles, mesurés (161 381 → 161 385), 92 appels de dessin avant et après. Voitures de Noël : prises dans la glace, leur gangue cache la tache.
+- **Poussière.** Premier réglage à 16 bouffées : surface × durée 94 m²·s contre 75 avant, refusé par le test ; 12 bouffées.
+- **Objets ouverts.** `OBJETS` : boîte relevée sur `SOLIDS` ; du pixel à la boîte par une matrice (`gl_FragCoord` × profondeur, linéaire). Défaut trouvé en captures : l'objet restait celui d'avant quand on passait de l'un à l'autre sans refermer ; corrigé et testé. La tache noire de B623 avait trois causes : quad d'ombre posé du camion, occlusion peinte dans la couleur du sol, ombre cuite.
+- **Regardé** (rendu logiciel, 667 × 297 ×2) : jour, nuit, Noël ; quatre modèles de voitures ; dix places dos à un objet, fondu image par image toutes les 4 images. Chaque effet retiré (6 essais) fait échouer `t396.test.ts`.
+- **Contrôle** après fusion de `origin/main` : `npm run check -- --fast`, 2 749 essais sur 2 751 (1 sauté, 1 rouge) et `docs` rouge. Le rouge : `emporte` prenait aussi une personne posée au sol dans l'emprise de la scène (T296) ; corrigé (`z > 0`). `docs` : la ligne T401, finie, revenue par la fusion en union ; retirée. Relancés ensuite, verts : dix fichiers voisins (126 essais), tsc, build, docs ; pas la suite entière une seconde fois.
+- **Non vérifié** : temps d'image, iPhone, `regression`, choc entre joueurs ; zones de rue non regardées (même lumière, mêmes décalages).
+## T441 — Une porte ne reste plus fermée, la rue où l'on entre est peuplée (25 déc.)
+
+- **Cause du blocage** : `recuperer` armait une minuterie de 20 s ; si elle tombait pendant le décodage des images, la fonction sortait par le test `coupe.signal.aborted` sans échec ni paquet. Le cycle attendait en « charge », et `libre()` refusait toute autre zone. Seconde cause trouvée : `a.bitmaps` était posé, puis l'écriture au cache attendue, puis `a.paquet` posé sans revérifier l'essai ; un abandon entre les deux rendait un paquet aux images déjà fermées au chargement suivant. L'échec isolé du boulevard à (11, 902) n'a pas été reproduit ; la même minuterie en temps réel, sur une machine chargée, coupe le transfert et donne exactement cet effet (échec, puis ouverture 30 s après) : lien probable, non prouvé.
+- **Correction** : temps de jeu sans progrès compté par `pasZones` (`ARRET` 20 s, `LONG` 120 s), transfert lu par morceaux, images rendues sur toute sortie, cache écrit après la remise du paquet et jeté s'il est abîmé, texture inscrite avant son envoi (une exception de l'envoi la perdait), reprise immédiate sans échec compté si la page est passée en arrière-plan pendant l'essai, après trois échecs de suite un essai toutes les 150 s au lieu d'aucun, chargement cédé à une autre porte voulue et plus proche de 10 m.
+- **Preuve** : `t441-porte.test.mjs`, 13 cas ; lancés un par un contre l'ancien `client/src/zones/`, 13 rouges ; 13 verts ensuite.
+- **Rues** : `viesOuvertes` rend les deux rues montrées d'une chaîne ; `installer`, `placer`, `fermer` (`shared/comportements/vie-zones.ts`) tiennent les 150 places par rang ; grille d'exclusion par rang. `t441-rues.test.mjs` marche de 60 m avant à 60 m après chacune des trois portes et retour, à 8 m/s, chaque image : aucun saut, aucune apparition ni disparition en vue.
+- **Sonde du jeu** (rendu logiciel, 422 × 195, sans personnes détaillées, avant → après, passants à moins de 80 m du joueur) : rue Tronchet (0, 740) 0 → 58 ; rue du Havre (-128, 1185) 0 → 30 ; boulevard (0, 960) 34 → 48 ; retour rue Royale (5, 613) 21 → 57. Une image de `royale` figée pour de bon au retour : ouverte au second essai, 52 s après la demande.
+- **Coût** : page 3 771,54 → 3 776,14 ko. Porte de la rue du Havre, 844 × 390, plus haut de 30 images : (-47, 1065, -48°) 78 → 83 appels, 178 989 → 179 099 triangles ; à 132° 50 → 64 appels, 138 425 → 142 729 triangles. Les personnes détaillées n'étaient pas chargées dans la sonde : le pire relevé avec elles (140 appels, 332 000 triangles) n'est pas refait ; leur nombre reste plafonné à 24 places (`NEAR_SPEC`). Temps d'image non mesuré, rien vu sur un iPhone.
+## T397 — Jardins de l'ouest et statues blanches à la caméra rapprochée (25 déc., builder-visual, branche `t397-jardins-statues` depuis `origin/plan-t396` 4ae48ada, `origin/main` c7ef9664 fusionné)
+
+Décisions, coût, limites : `decor.md`, `lumiere.md`, `performance.md` (T397).
+
+- **Cause des troncs sciés** : trouvée en cachant les maillages un à un. Le tronc lointain montait assez haut ; c'est l'écran opaque de T392, dont le bas descendait à 3,7 m sur la fourche peinte, qui passait devant lui. Mesuré par le calcul de `t397.test.ts` : avant, les 380 troncs disparaissaient en pleine lumière (0,73 à 0,86 de leur ton) ; maintenant à 0,51 au plus, 11 cm de rayon au plus, 35 cm avant leur bout au moins.
+- **Essais écartés** : libérer la fourche jusqu'à 5,2 m (8 m² d'écran en moins, le plafond de feuilles à alpha testé dépassé : 85,2 pour 78,7) ; `PIED_FEUILLES` à 4,9 m et une meilleure recherche du polygone rendent plus que la surface d'avant. Voûte givrée d'un blanc de cartes : plaques bleu-violet (la teinte des sommets est un ton d'image, pas une couleur) ; elle prend le givre des images.
+- **Marbre** : premier réglage trop sale, le piédestal à l'ombre lisait béton noirci ; clartés remontées, coulures divisées par une fois et demie.
+- **Marche image par image** (99 images, 8 cm par pas, le long de la grille ouest, écart de luminance moyen entre deux images, avant → après) : jour médiane 7,13 → 7,17, pire 7,34 → 7,37 ; Noël 14,01 → 14,21, pire 14,50 → 14,69. Aucune image ne sort du lot : pas de saut au changement de bois.
+- **Appels et triangles** (667 × 297, rendu logiciel, sans paquet de personnes) : face à la scène la nuit 225 322 triangles après ; grille ouest le jour 111 620 (110 888 avant) ; Noël 119 121 (118 389). L'écart de deux à quatre appels entre deux captures vient de la tête tirée au hasard du joueur, relevé maillage par maillage.
+- **Non fait** : temps par image, suites de rendu, zones avec leur paquet, iPhone.
+
+### Suite de T397 (retours de l'orchestrateur, 25 déc.)
+
+- **Inscriptions** : une œuvre par socle ailé, Renommée au sud et Mercure au nord (relevé `osm_points_in.csv`, essai qui le lit) ; « du Roi » retiré.
+- **Noël, plaques et traits noirs** : tout venait de la voûte (`t250-voute`), prouvé en la cachant : son fond vu par la tranche dans les fourches, ses dents devant la coque. Givrée seulement, elle laissait des aiguilles claires ; effacée selon la hauteur du regard seulement, des traits près de la grille. Gardé : givre, puis fondu en trame selon la hauteur et l'angle de chaque facette, sous `NEIGE`.
+- **Jour et nuit** : deux vues chacun contre la version d'avant, 0 pixel à plus de 3 %. Appels et triangles égaux dans ces quatre vues.
+- **Marche image par image à Noël** (99 images de 8 cm) : médiane 14,19, pire 14,66 (14,21 et 14,69 avant ces retouches) : pas de saut.
+- **Reste** : à moins de 9 m, en levant la caméra, un ou deux traits à peine visibles.
+## T398 — Les gens près de l'objectif (25 déc., builder-visual, branche `t398-gens-pres` depuis `origin/plan-t396`)
+
+Causes, vérifiées sur les atlas décodés et non sur les captures seules. Brûlures blanches de h4 : le cou, le tour de la barbe et les pattes étaient dans le masque des cheveux. Triangles beiges : deux trous du masque du haut au bas du gilet. Rectangles sombres dans les cheveux roux de f3 : un îlot de l'atlas hors du masque. Pointillés des épaules : la coordonnée des raies passait de la hauteur à la longueur de manche sur 12 mm. Casque : l'exposant de teinte (0,55 pour des cheveux sombres) écrase le contraste de l'atlas, et rien n'est plus fin que ses pixels.
+
+- Masques : `retouche.py` (h3 83 076 pixels sur 393 216 changés, h4 et f3 quelques milliers et moins). Paquet : même nombre de fichiers.
+- Cheveux : `meches.ts`. Essai écarté : relief par `dFdx` de la hauteur (pavés de 2 × 2 px) ; remplacé par la pente dans la carte.
+- Noël : gain modeste, les visages se lisent mieux mais restent sombres à contre-jour ; force des lampes 8 essayée, une personne sous une lampe virait au blanc jaune : 5.
+- Objectif : premier jet proportionnel à la place ; un passant arrêté au bord restait en pointillé. Tout ou rien avec 0,3 m de marge.
+- Sosies : un terme de plus de 3 à 9 m a été essayé (poids 6 à 24) ; il ne gagnait rien (492 à 500 paires contre 480 sans) et sortait des parts de T303 : retiré.
+- Contrôles vus échouer sans l'effet : vitesse bornée, corps gardé, trame, raies de l'épaule, cheveux sombres. Seuil de `foule-raccord` porté de 12 à 13 m/s (11,4 → 12,1 mesurés, d'autres corps pour les mêmes gestes ; un saut en faisait 25).
+- Vue (8, −30), quatre passants posés à 2 m : 131 → 133 appels, 251 372 → 257 944 triangles. Page : 3 794 340 → 3 806 103 octets avant la fusion de `origin/main` (2 016 247 → 2 020 460 compressés). Paquet : 5 731 056 → 5 715 556 octets compressés.
+- Non vérifié : temps d'image, vrai iPhone, rendu multijoueur.

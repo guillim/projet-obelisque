@@ -1,5 +1,6 @@
 // T192 : portail de la grille des Tuileries (temporaire.ts le bâtit, jeu/zones.ts l'anime) : rien que des nombres sur des tampons
 // existants, pour que le pas de jeu ne tire pas le décor entier avec lui.
+import { elargir } from './fenetre';
 import type * as THREE from 'three';
 
 // T192 : les vantaux restent dans le maillage fusionné (aucun appel de dessin de plus) ; on en retient les sommets, tournés autour
@@ -21,6 +22,6 @@ export function animerGrille(levee: number): void {
       q.setXYZ(v.de + i, t ? nu * si + nw * c : v.nor[k], v.nor[k + 1], t ? s * (nu * c - nw * si) : v.nor[k + 2]);
     }
     // T390 : ce morceau seul (les lisses écrivent aussi le leur dans ce maillage)
-    p.addUpdateRange(v.de * 3, v.n * 3); q.addUpdateRange(v.de * 3, v.n * 3); p.needsUpdate = q.needsUpdate = true;
+    elargir(v.geo, v.de, v.n); p.addUpdateRange(v.de * 3, v.n * 3); q.addUpdateRange(v.de * 3, v.n * 3); p.needsUpdate = q.needsUpdate = true;
   }
 }
