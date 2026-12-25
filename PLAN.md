@@ -27,6 +27,9 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
+| T410 | **The crêpe queue stops standing body to body** (B639) | doing | builder-gameplay | Same on every phone. Backlog B780, B781 |
+| T411 | **The hero brakes instead of freezing upright** (B628) | doing | builder-visual | 6.2 m/s to upright in 1–2 frames. Pose only, controls unchanged. Built on PR #192 (sprint), merged after it. Backlog B782, B783 |
+| T412 | **Strollers walk to a free seat, sit, get up** (B633) | doing | builder-gameplay | Seats of `shared/siege.ts`. Backlog B784, B785 |
 | T391 | **Crowd views under 350,000 triangles** | doing | builder-visual | After T371, T390 and with B745. (78,−64) heading 135°: 529,024 at night, 442,015 by day; 1,192 of 3,528 night views over. Behind the stage the hidden audience is still drawn. Same look, fewer calls too. Backlog B743, B744 |
 | T393 | **People who belong in the night and in the snow** (B629, B639, B669) | doing | builder-visual | At night people near the camera are day-bright and saturated on dark ground, sunglasses on; in the Christmas world bare arms and shorts. Backlog B746, B747 |
 | T160 | **Closer, lower camera on foot and in the car** (third look, item 1; B135): hero from 23 % to about 40 % of the screen height | waiting on the owner | — | He turned down framing changes on 19 Dec. Before/after images shown on 23 Dec; private test page made on 24 Dec with a button for three views, on foot 6 m / 2.9 m up (today), 4.7 / 2.35, 3.7 / 2.0 with 0.35 m to the side; in the car 8.6 / 3.7, 7.2 / 2.95, 6.1 / 2.4. Throwaway, its code is not in the repo |
@@ -142,7 +145,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B614 | T287: hub's far pavilions (`tuileries-loin`) still the old boxes |
 | B621 | (T295) The painted skyline does not take the haze's warm bearing. |
 | B626 | (T295 look) After a parked car is taken (T300), two small dark blotches stay at the kerb where its nose stood, seen at (−91.5, −56.1) in tree shade; not compared with `main` without T295. |
-| B628 | Review of the people: the hero goes from 6.2 m/s to upright in one or two frames (`shared/walker.ts:9`, 0.18 s): a braking pose after the stop, without touching the controls the owner likes | later |
 | B623 | T296: a dark ground patch stays where an opened stage or truck stood; lifting the ground's shadow term changed nothing. The truck's awning edge and the fir's lamp points stay too. |
 | B660 | T299: bag straps are one rigid shape for five bodies (worst vertex 3.7 cm off f2's chest, 4.0 cm off f1's back): a fit per body (shear, or strap points moved per model) or straps that follow the clavicles. Lenses are decagons at 1 m: a 12-sided fan without the degenerate centre triangles fits the 90 triangles. |
 | B661 | T299: a lighter bag shape beyond about 12 m (needs its own instanced mesh: one draw call per kind, to weigh against the triangles saved per bag); a tote or handbag as a third kind (needs an arm pose). |
@@ -162,7 +164,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B694 | T352: without the people pack, crowd and full bodies differ when getting up or sitting down |
 | B630 | T300: the server should keep which parked place a spare slot holds (snapshot `src`, its own return rule), so late joiners never see a duplicate and abandoned square cars go home online; needs a republished server |
 | B631 | T300: only 4 spare slots for taken AI and parked cars; raising it changes `CAR_SLOTS`, so server and page together |
-| B633 | T301: pedestrians only sit at load (T280); let strollers walk to a free seat of `shared/siege.ts`, sit and get up (same rule as the player) |
 | B634 | T301: no sitting on the square's bus shelter benches nor the garden's low armchairs (baked, no position in the pack): add rows to `SIEGES_PLACE`, pack positions for the armchairs |
 | B635 | T301: the pack does not say which garden bench is stone (no backrest): the rule treats all as backed (no climbing from behind); record it at the next pack rebuild |
 | B662 | T303: h4's sleeves, f3's top hem: one tint too few (`pack.py`) |
@@ -181,7 +182,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B712 | Caméra à pied sans collision (T361) | todo |
 | B713 | Triangles des Tuileries presque au plafond (T361) | todo |
 | B745 | People's own draw calls: 60 of 159 in the worst view (78,−64). First the hair, a second call per body and level (17 there), then fewer levels per body | todo |
-| B639 | Review of the people: the crêpe queue stands body to body; T303: no truly fat body yet | later |
+| B639 | T303: no truly fat body yet | later |
 | B737 | T382 : sol de Tronchet à 37 cm par texel en travers (46 avant T384), budget des textures à 88 % | todo |
 | B740 | T384 : Tronchet, bossages du n° 7 peu lisibles à l'ombre, branches hautes encore claires, ciel visible au bout de la rue des Mathurins | todo |
 | B714 | Église, terrasses à massifs et semis de statues encore hors de la bibliothèque des lieux (T363) | todo |
