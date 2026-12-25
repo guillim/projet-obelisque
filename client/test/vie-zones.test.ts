@@ -43,14 +43,14 @@ describe('vie de la rue Royale', () => {
     expect(g.length).toBeGreaterThan(80); expect(g.length).toBeLessThan(140);
     // T281 : jusqu'au bout de la place, et le long de la grille de l'église des deux côtés
     expect(g.filter(v => v.y > 620).length).toBeGreaterThan(5);
-    for (const s of [-1, 1]) expect(g.filter(v => Math.abs(v.x - s * 29.6) < 0.1).length).toBeGreaterThan(5);
+    for (const s of [-1, 1]) expect(g.filter(v => Math.abs(v.x - s * 30.6) < 0.1).length).toBeGreaterThan(5);
     expect(sim.solides.filter(s => s.tag === 'garee').length).toBe(3 * g.length);
     // à 1,05 m de la bordure du trottoir d'en face, telle que le paquet la donne
     const auBord = (v: { x: number; y: number }) => Math.min(...sim.trottoirs.flatMap(p => p.map(([ax, ay], i) => {
       const [bx, by] = p[(i + 1) % p.length];
       return Math.abs(ax - bx) < 0.01 && v.y > Math.min(ay, by) && v.y < Math.max(ay, by) ? Math.abs(v.x - ax) : Infinity;
     })));
-    for (const v of g) { expect(fileA(v.x, v.y)).toBeGreaterThan(2); if (Math.abs(Math.abs(v.x) - 29.6) > 0.1) expect(auBord(v), `${v.x},${v.y}`).toBeCloseTo(1.05, 2); }
+    for (const v of g) { expect(fileA(v.x, v.y)).toBeGreaterThan(2); if (Math.abs(Math.abs(v.x) - 30.6) > 0.1) expect(auBord(v), `${v.x},${v.y}`).toBeCloseTo(1.05, 2); }
     // les deux côtés, chacun dans son sens
     expect(g.some(v => v.x > 0) && g.some(v => v.x < 0)).toBe(true);
     for (const v of g) expect(Math.sign(Math.sin(v.h))).toBe(Math.sign(v.x));

@@ -93,7 +93,7 @@ export function garer(sim: ZoneSim, vie: Vie, porte: Porte): Garee[] {
   // T281 : le long d'une grille (un solide long et fin parallèle à la rue), côté extérieur, comme sur les photos de la Madeleine
   for (const g of sim.solides) {
     if (g.kind !== 'box' || g.tag !== 'zone-grille' || g.hw > 0.5 || g.hh < 20 || Math.abs(porte.ny) < 0.98) continue;
-    const s = Math.sign(g.x - porte.x), h = det.atan2(s * porte.ny, 0), x = g.x + s * (g.hw + 2.6);
+    const s = Math.sign(g.x - porte.x), h = det.atan2(s * porte.ny, 0), x = g.x + s * (g.hw + 3.6);
     for (let y = g.y - g.hh + 4 + r() * 6; y < g.y + g.hh - 3; y += 6.2 + (r() < 0.35 ? 6 + r() * 12 : r())) {
       const model = r() < 0.5 ? 0 : 1, color = COULEURS[Math.floor(r() * COULEURS.length)];
       if (libre(x, y, h, true)) places.push({ loin: (y - porte.y) * porte.ny, x, y, h, model, color, dalle: true });
