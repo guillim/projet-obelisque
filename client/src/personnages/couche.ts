@@ -77,8 +77,11 @@ export interface Ctx {
   duo: boolean; dw: number; fall: number; legA: number;
   /** T76 : écart minimal (m) de chaque pied à la ligne médiane du corps, demandé par le câlin ; 0 : rien. */
   large: number;
-  /** T272 : écart (m) entre un pied tenu et sa place au-delà duquel, à l'arrêt, il va s'y poser par un petit pas (aplomb.ts) ; 0 : celui de pieds.ts. */
+  /** T272 : ce qui doit manquer (m) à un pied tenu pour être à sa place écartée avant qu'il y aille par un petit pas, une fois debout et installé (aplomb.ts) ; 0 : pas encore. */
   pas: number;
+  /** T272 : demi-écart voulu des chevilles (m du monde, 0 : rien) et ouverture voulue de chaque pied (rad, signée) ; pieds.ts ne les applique
+   *  que pied en l'air, au départ d'un petit pas ou sur une personne nouvelle : un pied posé ne glisse pas (aplomb.ts). */
+  ecart: number; ouvG: number; ouvD: number;
   /** virage (VIRAGE) : inclinaison latérale, tangage, part de course */
   lean: number; pitch: number; rk: number;
   /** appui (APPUI) : part « posé au sol » ; cap rendu de la racine (cap.ts dès LISSAGE, T99 ; chute.ts à CAP) */

@@ -389,7 +389,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   const PIEDS = [B.foot_l, B.ball_l, B.foot_r, B.ball_r];
   const ctx: Ctx = { i: 0, q: { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, t: 0, dt: 0, fresh: true, pf: 0, R: rest[0], C: corr[0], hipH: 0, tilt: 0, ex: 1, ey: 1,
     ease(k) { return this.fresh ? 1 : 1 - Math.exp(-this.dt * k); },
-    sp: 0, move: 0, calin: 0, berceA: 0, berce: 0, pendu: 0, tombe: 0, releve: 0, sol: 0, avant: 0, duo: false, dw: 0, fall: 0, legA: 0, large: 0, pas: 0, lean: 0, pitch: 0, rk: 0, gs: 0, rh: 0 };
+    sp: 0, move: 0, calin: 0, berceA: 0, berce: 0, pendu: 0, tombe: 0, releve: 0, sol: 0, avant: 0, duo: false, dw: 0, fall: 0, legA: 0, large: 0, pas: 0, ecart: 0, ouvG: 0, ouvD: 0, lean: 0, pitch: 0, rk: 0, gs: 0, rh: 0 };
   const coeur: Etape[] = [
     { ordre: ORDRE.REMISE, run() { acc.fill(0); mix.wsum = 0; } },
     { ordre: ORDRE.NORMALISE, run() {
@@ -550,7 +550,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const tenue = tenRang[i] >= 0 && pf >= PROFILE_COUNT; x.ex = tenue ? ten[i * 12 + 11] : 1; x.ey = tenue ? ten[i * 12 + 10] : 1;
       // Temps écoulé depuis la dernière image de cette personne
       let dt = t - lastT[i]; const fresh = !(dt >= 0 && dt < 0.5) || snap[i] === 1; lastT[i] = t; snap[i] = 0; dt = fresh ? 0 : Math.min(dt, 0.1);
-      x.dt = dt; x.fresh = fresh; x.dw = 0; x.fall = 0; x.legA = 0; x.large = 0; x.pas = 0;
+      x.dt = dt; x.fresh = fresh; x.dw = 0; x.fall = 0; x.legA = 0; x.large = 0; x.pas = 0; x.ecart = 0; x.ouvG = 0; x.ouvD = 0;
       { accFin[i] = q.hug || q.ax !== undefined ? 0 : fresh ? DEGAGE_S : Math.min(DEGAGE_S, accFin[i] + dt);
         const c = accFin[i] < DEGAGE_S ? 0 : 1; accK[i] = fresh ? c : accK[i] + Math.max(-PRISE_S * dt, Math.min(PRISE_S * dt, c - accK[i])); }
       for (let k = 0; k < nE; k++) etapes[k].run(x);

@@ -23,6 +23,8 @@ function debout(i: number, pf: number, o: Partial<Pose>, sec = 5) {
     main: (c: string) => Math.abs(os('hand_' + c)[2] - os('upperarm_' + c)[2]), mainLibre: Math.abs(os('hand_' + li)[2] - os('upperarm_' + li)[2]), mainAppui: Math.abs(os('hand_' + ap)[2] - os('upperarm_' + ap)[2]), tete: os('head')[2] - os('foot_' + ap)[2] };
 }
 const note = (s: string) => { dit.push(s); };
+/** Demi-écart voulu du corps affiché à la place i (la règle d'aplomb.ts sur son squelette de repos). */
+const demi = (i: number) => { const R = b.P.gabarit(i)!.R; return Math.min(APLOMB.ecart, APLOMB.epaules * Math.abs(R[B.upperarm_l * 3 + 2])); };
 
 beforeAll(async () => { b = await banc(12); });
 
@@ -33,7 +35,7 @@ describe('T272 : aplomb debout, même règle pour tous les corps', () => {
       note(`${nom} côté ${cote} : écart ${T.ecart.toFixed(3)} → ${A.ecart.toFixed(3)} m ; genou d'appui ${T.pliAppui.toFixed(1)} → ${A.pliAppui.toFixed(1)}°, libre ${T.pliLibre.toFixed(1)} → ${A.pliLibre.toFixed(1)}° ; hanche d'appui au-dessus de la libre ${(T.hanche * 100).toFixed(1)} → ${(A.hanche * 100).toFixed(1)} cm ; épaule libre au-dessus ${(T.epaule * 100).toFixed(1)} → ${(A.epaule * 100).toFixed(1)} cm ; hanche à ${(A.aplomb * 100).toFixed(1)} cm de l'aplomb de la cheville ; main ↔ épaule ${(T.mainLibre * 100).toFixed(1)}/${(T.mainAppui * 100).toFixed(1)} → ${(A.mainLibre * 100).toFixed(1)}/${(A.mainAppui * 100).toFixed(1)} cm`);
       if (MES) continue;
       expect(T.ecart, `${nom} : le témoin a les pieds serrés`).toBeLessThan(0.25);
-      expect(Math.abs(A.ecart - 2 * APLOMB.ecart), `${nom} : chevilles à 2 × ECART`).toBeLessThan(0.006);
+      expect(Math.abs(A.ecart - 2 * demi(i)), `${nom} : chevilles à leur écart`).toBeLessThan(0.006); expect(A.ecart, `${nom} : pas plus large que les épaules`).toBeLessThan(2 * Math.abs(b.P.gabarit(i)!.R[B.upperarm_l * 3 + 2]));
       expect(A.pliAppui, `${nom} : jambe d'appui tendue`).toBeLessThan(16);
       expect(A.pliLibre, `${nom} : genou libre plié`).toBeGreaterThan(A.pliAppui + 6);
       expect(A.aplomb, `${nom} : hanche d'appui au-dessus de sa cheville`).toBeLessThan(0.035);
@@ -70,7 +72,7 @@ describe('T272 : aplomb debout, même règle pour tous les corps', () => {
       for (const k of ['arret mains', 'arret pieds', 'depart mains', 'depart pieds']) expect(A.s[k], `${hz} Hz ${k}`).toBeLessThan(T.s[k] * 1.25);
       expect(A.s['debout pieds'], 'changement de jambe : aucun pied ne saute').toBeLessThan(T.s['arret pieds'] * 0.3);
       expect(A.s['debout mains']).toBeLessThan(T.s['arret mains'] * 0.6);
-      expect(Math.abs(A.ecart - 2 * APLOMB.ecart)).toBeLessThan(0.012);
+      expect(Math.abs(A.ecart - 2 * demi(i))).toBeLessThan(0.012);
       expect(A.glisse, 'chevilles en place 2,5 s après l’arrêt, changement de jambe compris').toBeLessThan(0.004);
       expect(A.vie, 'souffle').toBeGreaterThan(T.vie + 0.002);
       expect(Math.sign(A.cote), 'l’appui a changé de côté').toBe(Math.sign(T.cote)); expect(Math.abs(A.cote)).toBeGreaterThan(0.05);
