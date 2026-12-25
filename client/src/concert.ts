@@ -17,7 +17,8 @@ import { FOULE, TENUE, fouleeFoule, maintienDe, poseSpectateur, tenueFixe, tenue
 import { posentOmbre } from './personnages/ombre-public';
 import { DEBOUT, marcheFoule, rapportPas } from './personnages/foule-marche';
 import { boitiers, BOITIERS_MAX, RANGE, rangement, tailleBoitier, telephonesFoule } from './personnages/foule-telephone';
-import { ATT_PARLE, boucleAttitude, fonduAttitude, imageParole } from './personnages/attitudes';
+import { boucleAttitude, boucleParole, endroitParole, fonduAttitude, gesteVu, imageParole } from './personnages/attitudes';
+import { parolesFoule, type GroupeParole } from './personnages/foule-parole';
 import { SAC, SACOCHE, porte } from './personnages/accessoires';
 import { graineTenue } from './personnages/motifs';
 import { attitudesFoule, hanchesEnTrop, sansHanches } from './personnages/foule-attitudes';
@@ -136,7 +137,7 @@ export interface ConcertView {
   /** Tests : endroit de la foulée (0..1) montré pour la personne i, en corps de foule ou en personnage complet. */
   pas(i: number): number;
   /** Tests : les tenues de la foule (foule.ts) et l'état de ses maillages. */
-  tenues: Tenues; etat(): ReturnType<CrowdMesh['etat']>;
+  tenues: Tenues; /** Tests : les conversations (T350). */ cercles: readonly GroupeParole[]; etat(): ReturnType<CrowdMesh['etat']>;
 }
 // Les NEAR spectateurs les plus proches de la caméra, à moins de NEAR_D m, sont dessinés en personnages complets (proches ou lointains
 // selon le plafond de people.ts) ; hystérésis de 1 m pour ne pas échanger les places à chaque image.
@@ -169,10 +170,9 @@ const tacheA = (d: number) => Math.min(1, Math.max(0, (TACHE_D[1] - d) / (TACHE_
 // T220 (B390, B300) : la démarche propre d'un personnage complet (balancier, torsion, roulis, écart des bras) s'efface avec la distance :
 // nulle là où il change de corps (le corps de foule joue le clip commun), entière sous PROPRE_D[0] m
 const PROPRE_D = [8.5, 13];
-/** T340 : portée (m) d'un
- *  orateur sur la tête de ceux qui l'écoutent ; distances (m) à la caméra entre lesquelles le geste de parole du personnage complet
- *  passe du geste continu à l'image que joue le corps de foule. */
-const ECOUTE_D = 2.6, PAROLE_D = [12, 13.5];
+/** T340 : distances (m) à la caméra entre lesquelles le geste de parole du personnage complet passe du geste continu à l'image que joue le
+ *  corps de foule. T350 : part des spectateurs qui se balancent (boucle 0) qui se tiennent debout sans danser. */
+const PAROLE_D = [12, 13.5], CALME = 0.25;
 const propreA = (d: number) => { const k = Math.min(1, Math.max(0, (PROPRE_D[1] - d) / (PROPRE_D[1] - PROPRE_D[0]))); return k * k * (3 - 2 * k); };
 // ses pieds, eux, restent tenus au sol jusqu'à DELIE_D[0] m : un corps complet part toujours des pieds de son corps de foule, il n'y a que
 // pour le rendre (PRES_D + PRES_GARDE) qu'il doit les retrouver ; DELIE_V : vitesse (1/s) à laquelle un pied tenu rejoint alors le clip
@@ -195,7 +195,7 @@ const GARDE_MIN = 120, GARDE_PART = 2.5, GARDE_SAUT = 0.5, GARDE_VU = 1.5;
 export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, slotSinger: number, slotNear: number, nNear: number): ConcertView {
   // la chanteuse : avec le paquet, la jeune femme du modèle f1, cheveux roux, haut rouge sombre ; sans lui, le profil d'aujourd'hui
   people.look(slotSinger, SINGER_PF, SINGER_SHIRT, GENRE_FOULE, tenueFixe('f1', SINGER_SHIRT, 3, META.profiles[SINGER_PF].joints[META.bones.indexOf('head')][1] + TETE_MICRO).tenue);
-  const tn = tenuesFoule(crowd.n, crowd.pf, crowd.hx, crowd.hy, i => i >= (crowd.n0 ?? crowd.n) && crowd.loop[i] === 5);
+  const tn = tenuesFoule(crowd.n, crowd.hx, crowd.hy, i => i >= (crowd.n0 ?? crowd.n) && crowd.loop[i] === 5);
   // le modèle choisi pour ne pas ressembler aux voisins remplace celui tiré par la simulation, qui n'en fait rien
   crowd.pf.set(tn.modele);
   const look = (slot: number, i: number) => { const mo = FOULE[crowd.pf[i]]; people.look(slot, mo.repli, tn.haut[i], GENRE_FOULE, { rang: mo.rang, t: tn.t, o: i * TENUE }); };
@@ -204,7 +204,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   const sphere = new THREE.Sphere(new THREE.Vector3(cx, 1, -cy), Math.hypot(crowd.box[1] - crowd.box[0], crowd.box[3] - crowd.box[2]) / 2 + 1.5);
   const order = Uint16Array.from({ length: crowd.n }, (_, i) => i), dist = new Float32Array(crowd.n), tier = new Uint8Array(crowd.n);
   const one = new THREE.Sphere(new THREE.Vector3(), 1), frustum = new THREE.Frustum(), PV = new THREE.Matrix4(), V1 = new THREE.Vector3();
-  const amb0 = (crowd as { amb?: { kind: Uint8Array; ux: Float32Array; uy: Float32Array; fin?: number; v?: Float32Array } }).amb, kind = amb0?.kind, n0 = crowd.n0 ?? crowd.n;
+  const amb0 = (crowd as { amb?: { kind: Uint8Array; ux: Float32Array; uy: Float32Array; fin?: number; v?: Float32Array; grp?: ArrayLike<number> } }).amb, kind = amb0?.kind, n0 = crowd.n0 ?? crowd.n;
   // T270 : au-delà de fin, les places de réserve des passants d'une zone
   const fin = amb0?.fin ?? crowd.n;
   // vitesse d'un marcheur de la foule d'ambiance en marche (0 : arrêté, ou pas un marcheur)
@@ -213,7 +213,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   const pret = (i: number) => people.modelePret(FOULE[crowd.pf[i]].rang);
   // B197 : endroit de la boucle d'attente du corps de foule (celui que mesh.add reçoit plus bas), donné au personnage complet :
   // il reprend le maintien où le corps de foule le laisse, et le lui rend au même endroit ; en marche ou en danse, rien
-  const phArret = (i: number, t: number) => crowd.loop[i] === 5 || crowd.loop[i] < LOOPS ? undefined : marcheur(i) ? (pasF.etat[i] === DEBOUT ? pasF.phase(i) : 0) : i >= n0 ? crowd.ph[i] : frac(t / 6.5 + crowd.ph[i]);
+  const phArret = (i: number, t: number) => crowd.loop[i] === 5 || crowd.loop[i] < LOOPS && !calme[i] ? undefined : marcheur(i) ? (pasF.etat[i] === DEBOUT ? pasF.phase(i) : 0) : crowd.loop[i] === 4 ? frac(t / 6.5 + i * 0.618) : i >= n0 ? crowd.ph[i] : frac(t / 6.5 + crowd.ph[i]);
   // quota : places utilisables (garde-fou de fluidité) ; images : compteur pour rendre les places de trop une à une
   let quota = nNear, images = 0;
   // depuis[i] : image du dernier changement de corps de la personne i par un échange (place prise, ou cédée à un autre ou au quota) ;
@@ -251,17 +251,31 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   // qui tiennent un tel maintien, le second prend l'appui (et ses attitudes) ; et qui a un tel voisin ne tire jamais l'attitude « hanches ».
   const hanche = (i: number) => { const m = tn.t[i * TENUE + 12]; return i >= n0 && !marcheur(i) && !crowd.assis?.[i] && crowd.loop[i] === 3 && !tels.role[i] && (m === 8 || m === 11); };
   for (const i of hanchesEnTrop(crowd.n, hanche, hxT, crowd.hy)) tn.t[i * TENUE + 12] = 6 + (i & 1);
-  // T340 : qui écoute qui. Pour chaque personne debout, celui qui parle le plus près à moins de ECOUTE_D m (tirage de la création) :
-  // sa tête va vers lui tant qu'il parle (couche `attitude`, personnage complet seulement).
-  const orateur = new Int16Array(crowd.n).fill(-1);
-  for (let i = n0; i < crowd.n; i++) if (!marcheur(i) && crowd.loop[i] === 3) { let d = ECOUTE_D; for (let j = n0; j < crowd.n; j++) if (parleur(j)) { const e = Math.hypot(hxT[i] - hxT[j], crowd.hy[i] - crowd.hy[j]); if (e < d) { d = e; orateur[i] = j; } } }
-  const atts = attitudesFoule(crowd.n, i => { const m = tn.t[i * TENUE + 12]; return parleur(i) || i >= n0 && !marcheur(i) && !crowd.assis?.[i] && crowd.loop[i] === 3 && !tels.role[i] && (m === 6 || m === 7) ? m - 6 : -1; },
+  // T350 (B641) : un spectateur sur quatre de ceux qui se balancent (CALME) ne danse pas : il écoute, debout, pieds écartés, le poids sur une
+  // jambe, avec les attitudes et la tête des gens debout. Aucune ligne de plus : ce sont celles de la foule d'ambiance.
+  const calme = Uint8Array.from({ length: crowd.n }, (_, i) => i < n0 && crowd.loop[i] === 0 && frac(i * 0.61803 + 0.37) < CALME ? 1 : 0);
+  for (let i = 0; i < n0; i++) tn.t[i * TENUE + 12] = 6 + (i & 1);
+  // T350 (B670) : qui parle dans chaque groupe. Un groupe de la simulation dont quelqu'un discute (boucle 4) devient une conversation : ceux
+  // qui y prennent la parole à tour de rôle (deux, trois au plus) se tiennent en appui, d'où partent les gestes ; les autres écoutent.
+  const cercles = new Map<number, number[]>();
+  for (let i = n0; i < fin; i++) { const g = amb0?.grp?.[i] ?? -1; if (g >= 0 && !marcheur(i) && !crowd.assis?.[i] && crowd.loop[i] >= 3 && crowd.loop[i] <= 4) { const m = cercles.get(g); if (m) m.push(i); else cercles.set(g, [i]); } }
+  const appuye = (i: number) => (tn.t[i * TENUE + 12] === 6 || tn.t[i * TENUE + 12] === 7 ? 1 : 0) + (parleur(i) ? 2 : 0);
+  const parlent: GroupeParole[] = [...cercles.values()].filter(m => m.some(parleur)).map(gens => {
+    const orateurs = gens.filter(i => !tels.role[i]).sort((i, j) => appuye(j) - appuye(i) || i - j).slice(0, 3); for (const i of orateurs) if (!appuye(i)) tn.t[i * TENUE + 12] = 6 + (i & 1);
+    return { gens, orateurs }; }).filter(g => g.orateurs.length > 1), paroles = parolesFoule(crowd.n, parlent);
+  const atts = attitudesFoule(crowd.n, i => { const m = tn.t[i * TENUE + 12]; return parleur(i) || calme[i] || i >= n0 && !marcheur(i) && !crowd.assis?.[i] && crowd.loop[i] === 3 && !tels.role[i] && (m === 6 || m === 7) ? m - 6 : -1; },
     i => (porte(graineTenue(tn.t, i * TENUE), false) & (SAC | SACOCHE)) !== 0, hxT, crowd.hy, sansHanches(crowd.n, hanche, hxT, crowd.hy));
-  const attW = (i: number, t: number) => atts.qui[i] && crowd.loop[i] === 3 ? atts.poids(i, t) * fonduAttitude(dist[i], atts.att(i, t)) : 0;
-  const boucleAtt = (i: number) => { const w = attW(i, tGarde); return crowd.loop[i] === 4 ? ATT_PARLE : crowd.loop[i] !== 3 ? crowd.loop[i] : w <= 0.004 ? boucleAttitude(-1, atts.cote[i]) : boucleAttitude(atts.att(i, tGarde), atts.cote[i]) + (w >= 0.996 ? 0 : 1); };
-  const endroitAtt = (i: number) => { const w = attW(i, tGarde); return w <= 0.004 || w >= 0.996 ? crowd.ph[i] : w; };
-  const boucleDe = (i: number) => marcheur(i) ? pasF.boucle(i) : tels.role[i] && crowd.loop[i] === 3 ? tels.boucle(i, tGarde) : atts.qui[i] ? boucleAtt(i) : crowd.loop[i];
-  const endroitDe = (i: number) => marcheur(i) ? pasF.phase(i) : crowd.loop[i] === 5 ? foulee(i) : tels.role[i] ? tels.phase(i, tGarde, crowd.ph[i]) : atts.qui[i] ? endroitAtt(i) : crowd.ph[i];
+  /** Debout sans rien faire d'autre : à l'attente, dans une conversation, ou au concert sans danser. */
+  const pose3 = (i: number) => crowd.loop[i] === 3 || crowd.loop[i] === 4 || calme[i] === 1 && crowd.loop[i] === 0;
+  /** Elle peut parler et écouter : ni bousculée, ni sortie de la foule, ni tournée vers une bagarre. */
+  const dispo = (i: number) => { const u = humeur(crowd); return !crowd.out[i] && pose3(i) && u.vu[i] <= 0 && u.tp[i] <= 0; };
+  const attW = (i: number, t: number) => atts.qui[i] && pose3(i) ? atts.poids(i, t) * paroles.bras(i, t) * fonduAttitude(dist[i], atts.att(i, t)) : 0;
+  /** C'est son tour, et son corps de foule montre un geste (sinon : bras le long du corps). */
+  const enGeste = (i: number) => paroles.parle(i, tGarde) && dispo(i) && gesteVu(paroles.axe(i, tGarde), paroles.place(i, tGarde));
+  const boucleAtt = (i: number) => { const w = attW(i, tGarde); return !pose3(i) ? crowd.loop[i] : enGeste(i) ? boucleParole(paroles.axe(i, tGarde), paroles.place(i, tGarde), atts.cote[i]) : w <= 0.004 ? boucleAttitude(-1, atts.cote[i]) : boucleAttitude(atts.att(i, tGarde), atts.cote[i]) + (w >= 0.996 ? 0 : 1); };
+  const endroitAtt = (i: number, souffle: number) => { const w = attW(i, tGarde); return enGeste(i) ? endroitParole(paroles.place(i, tGarde)) : w <= 0.004 || w >= 0.996 ? souffle : w; };
+  const boucleDe = (i: number) => marcheur(i) ? pasF.boucle(i) : tels.role[i] && crowd.loop[i] === 3 ? tels.boucle(i, tGarde) : atts.qui[i] ? boucleAtt(i) : i < n0 && crowd.loop[i] === 3 ? boucleAttitude(-1, i & 1) : crowd.loop[i];
+  const endroitDe = (i: number, t: number) => marcheur(i) ? pasF.phase(i) : crowd.loop[i] === 5 ? foulee(i) : tels.role[i] ? tels.phase(i, tGarde, crowd.ph[i]) : atts.qui[i] ? endroitAtt(i, phArret(i, t) ?? 0) : crowd.ph[i];
   // T241 (B452) : poses et entrées réutilisées d'une image à l'autre, une par place et par foule (chacune écrit toujours tous ses champs)
   const poseAmb: Pose[] = Array.from({ length: nNear }, () => ({ x: 0, y: 0, h: 0, phase: 0, speed: 0, loin: true })), poseSpec: Pose[] = Array.from({ length: nNear }, () => ({ x: 0, y: 0, h: 0, phase: 0, speed: 0 }));
   const posteSpec: Parameters<typeof poseSpectateur>[0] = { x: 0, y: 0, h: 0, speed: 0, boucle: 0, danse: 0, loopT: 0, maintien: 0, maintienT: undefined, loin: true };
@@ -275,14 +289,17 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
     const leve = tels.leve(i, tp);
     q.x = specX(crowd, i); q.y = specY(crowd, i); q.h = crowd.h[i]; q.speed = marche(i); q.propre = propreA(dist[i]); q.delie = delieA(dist[i]);
     const assis = crowd.assis?.[i]; q.assise = assis ? 1 : 0; q.floor = leveeAssise(assis?.levee ?? 0, 1);
-    q.maintien = maintienDe(crowd.loop[i] === 3 ? tn.t[i * TENUE + 12] : crowd.loop[i]); q.maintienT = phArret(i, t); q.tel = tels.role[i] > 0 && !leve; q.selfie = leve ? 2 : undefined;
-    const at = atts.qui[i] && crowd.loop[i] === 3 ? atts.att(i, tp) : -1; q.attitude = at < 0 ? undefined : at * 2 + atts.cote[i]; q.attitudeW = at < 0 ? 0 : attW(i, tp); q.attitudeE = atts.qui[i] && (crowd.loop[i] === 3 || crowd.loop[i] === 4) ? 1 : 0;
-    // T340 : les gestes de qui parle, à l'endroit de sa boucle ; de PAROLE_D[0] à PAROLE_D[1] m l'endroit rejoint le milieu de l'image que
-    // joue le corps de foule, donc à la bascule de 14 m les deux corps montrent le même geste ; la tête de qui l'écoute va vers lui
-    const u = crowd.ph[i], kp = Math.min(1, Math.max(0, (dist[i] - PAROLE_D[0]) / (PAROLE_D[1] - PAROLE_D[0]))), o = orateur[i];
-    q.parole = crowd.loop[i] === 4 && atts.qui[i] ? u + kp * kp * (3 - 2 * kp) * (imageParole(u) - u) : undefined;
-    const cap = o >= 0 && crowd.loop[i] === 3 && crowd.loop[o] === 4 ? Math.atan2(specY(crowd, o) - q.y, specX(crowd, o) - q.x) - q.h : NaN;
-    q.attitudeVers = cap === cap ? Math.atan2(Math.sin(cap), Math.cos(cap)) : undefined;
+    const m = marcheur(i), calmement = atts.qui[i] === 1 && pose3(i);
+    q.maintien = maintienDe(m ? 6 + pasF.cote(i) : calmement || crowd.loop[i] === 3 ? tn.t[i * TENUE + 12] : crowd.loop[i]); q.maintienT = phArret(i, t); q.tel = tels.role[i] > 0 && !leve; q.selfie = leve ? 2 : undefined;
+    const at = calmement ? atts.att(i, tp) : -1; q.attitude = at < 0 ? undefined : at * 2 + atts.cote[i]; q.attitudeW = at < 0 ? 0 : attW(i, tp); q.attitudeE = calmement || m && crowd.loop[i] !== 5 ? 1 : 0; q.attitudePas = m;
+    // T340, T350 : le geste de qui parle ; de PAROLE_D[0] à PAROLE_D[1] m il rejoint le milieu de l'image que joue le corps de foule, donc à
+    // la bascule de 14 m les deux corps montrent le même ; la tête va vers celui qu'on écoute, ou d'un auditeur à l'autre
+    const la = paroles.groupe[i] >= 0 && dispo(i), parle = la && paroles.parle(i, tp), x = parle ? paroles.place(i, tp) : 0, a = parle ? paroles.axe(i, tp) : 0;
+    const kp = Math.min(1, Math.max(0, (dist[i] - PAROLE_D[0]) / (PAROLE_D[1] - PAROLE_D[0]))), o = la ? paroles.vers(i, tp) : -1;
+    q.parole = parle ? x + kp * kp * (3 - 2 * kp) * (imageParole(a, x) - x) : undefined; q.paroleAxe = a;
+    const cap = o >= 0 && dispo(o) ? Math.atan2(specY(crowd, o) - q.y, specX(crowd, o) - q.x) - q.h : NaN;
+    q.attitudeVers = cap === cap ? Math.atan2(Math.sin(cap), Math.cos(cap)) : crowd.loop[i] === 3 && !atts.qui[i] && !m && !assis ? 0 : undefined;
+    q.hoche = la ? paroles.hoche(i, tp) * q.propre : 0; q.rire = la ? paroles.rire(i, tp) * q.propre : 0;
     people.pose(slot, q, tp);
   };
   /** Pour sortir() : la pose d'un spectateur telle que la foule la montrait. La boucle d'image garde les mêmes lignes en place : partagées, elles y créaient 10 objets par image (t241-alloc). */
@@ -296,10 +313,10 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   const ombre = posentOmbre(crowd.hx, crowd.hy, n0);   // T245 : spectateurs qui posent leur ombre
   // T220 (B329) : un marcheur qui vient de s'arrêter ou de partir ne change pas de corps au milieu de ce passage (le personnage complet
   // fond ses jambes, le corps de foule lit des images) : au plus PASSAGE_ARRET s, et pas au-delà de PASSAGE_D m de plus
-  const enPassage = (i: number) => tels.passe(i, tGarde) || atts.passe(i, tGarde) || marcheur(i) && pasF.depuis(i) < (crowd.loop[i] === 5 ? PASSAGE_DEPART : PASSAGE_ARRET);
+  const enPassage = (i: number) => { const w = paroles.bras(i, tGarde); return tels.passe(i, tGarde) || atts.passe(i, tGarde) || w > 0 && w < 1 && atts.poids(i, tGarde) > 0 || marcheur(i) && pasF.depuis(i) < (crowd.loop[i] === 5 ? PASSAGE_DEPART : PASSAGE_ARRET); };
   const lacher = (k: number) => { const i = near[k]; if (marcheur(i)) pasF.reprend(i, people.foulee(slotNear + k)); else if (marche(i)) dph[i] = people.foulee(slotNear + k) - crowd.ph[i]; isNear[i] = 0; near[k] = -1; plein[k] = 0; };
   return {
-    near, look, tenues: tn, etat: () => mesh.etat(),
+    near, look, tenues: tn, cercles: parlent, etat: () => mesh.etat(),
     sol() { for (let i = fin; i < crowd.n; i++) gh[i] = groundAt(crowd.hx[i], crowd.hy[i]); },
     quota(n) { quota = Math.max(0, Math.min(nNear, n)); },
     pas: i => { const k = near.indexOf(i); return k >= 0 ? people.foulee(slotNear + k) : foulee(i); },
@@ -313,7 +330,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       // téléphone levé : à sa vitesse vraie la première pose était à moitié debout
       else if (crowd.loop[i] === 5 && !marcheur(i)) people.pose(slot, { x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], phase: 0, speed: AMB_V }, tGarde);
       // en corps de foule, arrêté (T242, B514) : la place est posée une fois comme la foule la montrait, maintien et foulée compris, et le geste part de là
-      else if (!p || !tels.role[i]) { if (i < n0) people.pose(slot, specPose(i, { ...poseSpec[0] }, tFoule), tGarde); else poser(slot, { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, i, tFoule, tGarde); }
+      else if (!p || !tels.role[i]) { if (i < n0 && !calme[i]) people.pose(slot, specPose(i, { ...poseSpec[0] }, tFoule), tGarde); else poser(slot, { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, i, tFoule, tGarde); }
       else {
         // le bras montait ou descendait : on rejoue le passage depuis son début (0,56 s au plus), sinon la première pose suffit
         const q: Pose = { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, a = tels.depuis(i, tGarde);
@@ -398,7 +415,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       }
       // concert : les NEAR_CONCERT occupants les plus proches sous NEAR_D m peuvent prendre le niveau proche, comme avant T83
       let np = 0; for (let k = 0; k < nNear; k++) if (plein[k]) { if (dist[near[k]] > NEAR_D + 1) plein[k] = 0; else np++; }
-      for (; np < NEAR_CONCERT; np++) { let kb = -1, db = NEAR_D; for (let k = 0; k < nNear; k++) { const i = near[k]; if (i >= 0 && i < n0 && !plein[k] && dist[i] < db) { db = dist[i]; kb = k; } } if (kb < 0) break; plein[kb] = 1; }
+      for (; np < NEAR_CONCERT; np++) { let kb = -1, db = NEAR_D; for (let k = 0; k < nNear; k++) { const i = near[k]; if (i >= 0 && i < n0 && !plein[k] && !calme[i] && dist[i] < db) { db = dist[i]; kb = k; } } if (kb < 0) break; plein[kb] = 1; }
       boitiers.n = 0; const hum = humeur(crowd);
       // téléphone rangé par qui vient de sortir de la foule ; il le reprend une fois revenu à sa place et hors de l'image
       for (let k = 0; k < porteurs.length; k++) { const p = porteurs[k], i = p.i; if (tels.role[i]) continue;
@@ -407,13 +424,13 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       for (let k = 0; k < nNear; k++) {
         const i = near[k];
         if (i < 0) { people.hide(slotNear + k); continue; }
-        if (i >= n0) {
+        if (i >= n0 || calme[i]) {
           poser(slotNear + k, poseAmb[k], i, t, poseT);
           if (tels.role[i] && boitiers.n < BOITIERS_MAX && people.hand(slotNear + k, mainT, yeuxT)) boitier(i);
         } else {
           const o = posteSpec; o.x = specX(crowd, i); o.y = specY(crowd, i); o.h = crowd.h[i]; o.speed = marche(i); o.boucle = crowd.loop[i]; o.danse = hum.l0[i]; o.loopT = loopPhase(crowd, i, t);
           o.maintien = tn.t[i * TENUE + 12]; o.maintienT = phArret(i, t); o.loin = pret(i) && !plein[k];
-          people.pose(slotNear + k, poseSpectateur(o, poseSpec[k]), poseT);
+          const q = poseSpectateur(o, poseSpec[k]); q.attitudeE = crowd.loop[i] === 3 ? 1 : 0; people.pose(slotNear + k, q, poseT);
         }
       }
       mesh.begin();
@@ -441,9 +458,9 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           const TD = amb ? AMB_TIER : TIER_D, d = dist[i], b0 = TD[0] + (tier[i] === 0 ? 0.5 : -0.5), b1 = TD[1] + (tier[i] <= 1 ? 0.5 : -0.5);
           tier[i] = d < b0 ? 0 : d < b1 ? 1 : 2;
           if (assis) { mesh.assis(crowd.pf[i], tier[i], x, y, gh[i] - bas + leveeAssise(crowd.assis![i]!.levee ?? 0, 1), crowd.h[i], frac(t / 6.5 + i * 0.618), tn.t, i * TENUE); continue; }
-          if (amb) mesh.add(crowd.pf[i], tier[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], boucleDe(i), endroitDe(i), tn.t, i * TENUE, tacheA(d));
-          if (tels.role[i] && boitiers.n < BOITIERS_MAX && tailleBoitier(d) > 0) { mesh.main(crowd.pf[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], boucleDe(i), endroitDe(i), tn.t, i * TENUE, mainT, yeuxT); boitier(i); }
-          if (!amb) mesh.add(crowd.pf[i], tier[i], x, y, gh[i] - bas, crowd.h[i], crowd.loop[i], crowd.loop[i] < LOOPS ? loopPhase(crowd, i, t) : crowd.loop[i] === 5 ? humeur(crowd).ph[i] : frac(t / 6.5 + crowd.ph[i]), tn.t, i * TENUE, ombre[i] * tacheA(d));
+          if (amb) mesh.add(crowd.pf[i], tier[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], boucleDe(i), endroitDe(i, t), tn.t, i * TENUE, tacheA(d));
+          if (tels.role[i] && boitiers.n < BOITIERS_MAX && tailleBoitier(d) > 0) { mesh.main(crowd.pf[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], boucleDe(i), endroitDe(i, t), tn.t, i * TENUE, mainT, yeuxT); boitier(i); }
+          if (!amb) mesh.add(crowd.pf[i], tier[i], x, y, gh[i] - bas, crowd.h[i], boucleDe(i), calme[i] && crowd.loop[i] !== 5 ? endroitDe(i, t) : crowd.loop[i] < LOOPS ? loopPhase(crowd, i, t) : crowd.loop[i] === 5 ? humeur(crowd).ph[i] : frac(t / 6.5 + crowd.ph[i]), tn.t, i * TENUE, ombre[i] * tacheA(d));
         }
       }
       mesh.end(visible || n0 < crowd.n);

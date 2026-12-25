@@ -41,18 +41,36 @@ function paint(g: THREE.BufferGeometry, c: number | ((y: number, x: number) => n
 const tone = (c: number, k: number) => col.setHex(c).multiplyScalar(k).getHex();
 
 // ---------- Atlas des clôtures (256 × 256) ----------
-// Moitié haute : grillage soudé galvanisé d'un panneau (fils verticaux tous les ~11 cm, horizontaux tous les ~25 cm), fond
-// transparent. Moitié basse : cases unies (tube galvanisé, plot béton) et deux panneaux à pictogrammes sans texte.
+// Moitié haute : grillage soudé galvanisé, 1,75 × 1 m (fils verticaux tous les ~11 cm, horizontaux tous les ~25 cm), répété deux
+// fois en largeur et en miroir en hauteur sur un panneau ; fond transparent. Moitié basse : cases unies (tube galvanisé, plot béton) et deux panneaux à pictogrammes sans texte.
 const ATLAS = 256;
 // cases [x0, y0, x1, y1] en pixels du canevas
 const CELL = { mesh: [0, 0, 256, 128], tube: [0, 128, 32, 256], foot: [32, 128, 96, 256], noWalk: [96, 128, 176, 208], works: [176, 128, 256, 208], tarp: [96, 208, 224, 256], white: [224, 208, 256, 256] } as const;
 type Cell = keyof typeof CELL;
-export function fenceTexture(): THREE.CanvasTexture {
-  const cv = document.createElement('canvas'); cv.width = cv.height = ATLAS; const g = cv.getContext('2d')!;
+/** (T323) Grillage : texels d'un pas vertical et horizontal, teintes des fils, et par niveau de détail (0,7 cm par texel au
+ *  niveau 0, le double à chaque niveau) la part du voile uni et l'opacité des fils qui restent. `voile` : opacité du voile (un échantillon
+ *  sur quatre) ; `ton` : le voile est plus sombre que les fils, sinon il disparaît sur le sol au soleil, de la même teinte. Un fil fait moins d'un pixel dès 5 m : moyenné par la carte graphique puis coupé à 0,5, il
+ *  apparaissait et disparaissait à chaque pas. */
+export const GRILLAGE = { pasX: 16, pasY: 32, vertical: [172, 178, 181], horizontal: [152, 158, 161], voile: 0.27, ton: 0.6, part: [0, 0.3, 1], fil: [1, 0.75, 0] } as const;
+/** Niveaux de détail de l'atlas (RGBA, première ligne en bas) : la moitié du grillage est calculée (fils, puis voile), le reste moyenné en lumière linéaire et opaque. */
+export function niveauxCloture(px: Uint8ClampedArray, S: number): { data: Uint8Array; width: number; height: number }[] {
+  const mips: { data: Uint8Array; width: number; height: number }[] = [], G = GRILLAGE;
+  let src = Float32Array.from(px, v => Math.pow(v / 255, 2.2));
+  for (let w = S, n = 0; w >= 1; w >>= 1, n++) {
+    if (n) { const d = new Float32Array(w * w * 4), W = w * 2; for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) for (let q = 0; q < 3; q++) { const i = (y * 2 * W + x * 2) * 4 + q; d[(y * w + x) * 4 + q] = (src[i] + src[i + 4] + src[i + W * 4] + src[i + W * 4 + 4]) / 4; } src = d; }
+    const o = new Uint8Array(w * w * 4), k = Math.min(n, G.part.length - 1), part = G.part[k], fil = G.fil[k], e = 1 << n, fx = Math.floor(G.pasX / 2 / e), fy = Math.floor(G.pasY / 2 / e), px1 = Math.max(1, G.pasX / e), py1 = Math.max(1, G.pasY / e);
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, j = ((w - 1 - y) * w + x) * 4;   // ligne du haut de la toile en dernier
+      if (y < w >> 1 || w === 1) { const v = x % px1 === fx, h = y % py1 === fy, c = h ? G.horizontal : G.vertical;
+        for (let q = 0; q < 3; q++) o[j + q] = Math.round(c[q] * (1 - part) + (G.vertical[q] * 2 + G.horizontal[q]) / 3 * G.ton * part);
+        o[j + 3] = Math.round(255 * (G.voile * part + (v || h ? fil : 0) * (1 - part))); }
+      else { for (let q = 0; q < 3; q++) o[j + q] = Math.round(255 * Math.pow(src[i + q], 1 / 2.2)); o[j + 3] = 255; } }
+    mips.push({ data: o, width: w, height: w });
+  }
+  return mips;
+}
+export function fenceTexture(): THREE.DataTexture {
+  const cv = document.createElement('canvas'); cv.width = cv.height = ATLAS; const g = cv.getContext('2d', { willReadFrequently: true })!;
   g.clearRect(0, 0, ATLAS, ATLAS);
-  // grillage : fil clair dessus, liseré sombre dessous (lisible sur fond clair comme sur fond sombre)
-  for (let x = 2; x < 256; x += 8) { g.fillStyle = '#5d6264'; g.fillRect(x + 1, 0, 1, 128); g.fillStyle = '#c4c9cb'; g.fillRect(x, 0, 1.6, 128); }
-  for (let y = 4; y < 128; y += 16) { g.fillStyle = '#5d6264'; g.fillRect(0, y + 1, 256, 1); g.fillStyle = '#d0d4d6'; g.fillRect(0, y, 256, 1.6); }
   // tube galvanisé, plot de béton taché
   g.fillStyle = '#a9aeb0'; g.fillRect(0, 128, 32, 128);
   g.fillStyle = '#8f8c86'; g.fillRect(32, 128, 64, 128);
@@ -78,7 +96,9 @@ export function fenceTexture(): THREE.CanvasTexture {
     for (let i = 0; i < 90; i++) { g.fillStyle = r() < 0.5 ? 'rgba(20,30,24,0.25)' : 'rgba(150,170,150,0.16)'; g.fillRect(x0 + r() * 160, y0 + r() * 48, 2 + r() * 14, 1 + r() * 2); }
     for (let x = x0 + 6; x < x1; x += 26) { g.fillStyle = '#c9ccc8'; g.beginPath(); g.arc(x, y0 + 5, 2, 0, 7); g.arc(x, y1 - 5, 2, 0, 7); g.fill(); } }
   { const [x0, y0, x1, y1] = CELL.white; g.fillStyle = '#ffffff'; g.fillRect(x0 + 2, y0 + 2, x1 - x0 - 4, y1 - y0 - 4); }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;   // sans filtrage anisotrope (coût par pixel du grillage)
+  const mips = niveauxCloture(g.getImageData(0, 0, ATLAS, ATLAS).data, ATLAS); cv.width = cv.height = 0;
+  const t = new THREE.DataTexture(mips[0].data, ATLAS, ATLAS, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.mipmaps = mips as unknown as THREE.DataTexture['mipmaps']; t.generateMipmaps = false;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; return t;   // sans filtrage anisotrope (coût par pixel du grillage)
 }
 const uvOf = (c: Cell, u: number, v: number): [number, number] => { const [x0, y0, x1, y1] = CELL[c]; return [(x0 + (x1 - x0) * u) / ATLAS, 1 - (y0 + (y1 - y0) * (1 - v)) / ATLAS]; };
 // Toutes les UV d'une géométrie dans une case : étirées (plan) ou ramenées au centre de la case (teinte unie).
@@ -99,9 +119,11 @@ function twoSided(g: THREE.BufferGeometry): THREE.BufferGeometry {
 // Un panneau de largeur w le long de x local, posé à z = 0 : grillage, cadre tubulaire ; plot de béton à l'extrémité -x.
 function herasPanel(w: number, r: () => number, sign: Cell | null, tarp: boolean, foot2: boolean): THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = [], H = 2.0, b = 0.14, wf = w - 0.1;
-  const mesh = new THREE.PlaneGeometry(wf - 0.04, H - 0.06); const uv = mesh.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * wf / HERAS_PANEL, uv.getY(i));   // même maille quelle que soit la largeur
-  out.push(twoSided(inCell(mesh.translate(0, b + H / 2, 0), 'mesh', true)));
+  // grillage en deux moitiés, haute et basse, en miroir (T323 : deux fois plus de texels par mètre) ; même maille quelle que soit la
+  // largeur ; les 4 derniers texels, voisins des cases opaques de l'atlas, restent hors du panneau
+  for (const c of [-1, 1]) { const mesh = new THREE.PlaneGeometry(wf - 0.04, (H - 0.06) / 2), uv = mesh.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2 * wf / HERAS_PANEL, 0.03 + 0.97 * (c < 0 ? uv.getY(i) : 1 - uv.getY(i)));
+    out.push(twoSided(inCell(mesh.translate(0, b + H / 2 + c * (H - 0.06) / 4, 0), 'mesh', true))); }
   for (const x of [-wf / 2, wf / 2]) out.push(inCell(tubeY(H + 0.12, 0.026, x, b + H / 2, 0), 'tube'));
   for (const y of [b, b + H]) out.push(inCell(tubeX(wf, 0.024, 0, y, 0), 'tube'));
   // plot béton (sous le joint, côté -x) et collier qui tient les deux panneaux
@@ -371,7 +393,21 @@ function closureWest(out: THREE.BufferGeometry[]): void {
   noEntry(SEP_W + 0.6, GATES[2].y, 0, out);
 }
 let tempMat: THREE.MeshBasicMaterial | null = null;
-const material = () => { if (!tempMat) { tempMat = new THREE.MeshBasicMaterial({ map: fenceTexture(), vertexColors: true, alphaTest: 0.5 }); tempMat.userData.chantier = true; tempMat.name = 'ajoure'; } return tempMat; };   // `chantier` : teinte du monde, la nuit et à Noël (T254, `decor/nuit.ts`) ; `ajoure` : nom qu'un paquet de zone reprend (T271)
+/** (T323) Le grillage n'est plus coupé à une opacité fixe : son opacité, celle des niveaux de `GRILLAGE`, choisit combien
+ *  d'échantillons du pixel il couvre (alpha to coverage, comme les feuilles des arbres), décalée d'un pixel à l'autre sur un carré
+ *  de deux pixels pour que quatre échantillons donnent seize paliers. Le seuil de découpe (uniforme) distingue le décor de la
+ *  place (0,02) des feuillages qu'un paquet de zone dérive de ce matériau (`SEUIL_ZONE` : découpe nette, inchangée), sans
+ *  programme de plus. */
+export const SEUIL = 0.02, SEUIL_ZONE = 0.5;
+export function couvrirGrillage(sh: { fragmentShader: string }): void {
+  const a = '#include <alphatest_fragment>'; if (!sh.fragmentShader.includes(a)) throw new Error('grillage : point d’accroche absent');
+  sh.fragmentShader = sh.fragmentShader.replace(a, `if (alphaTest > 0.25) diffuseColor.a = step(alphaTest, diffuseColor.a);
+  else diffuseColor.a += 0.16 * fract(dot(floor(gl_FragCoord.xy), vec2(0.5, 0.25))) - 0.06;
+  if (diffuseColor.a < 0.1) discard;`);
+}
+const material = () => { if (!tempMat) { tempMat = new THREE.MeshBasicMaterial({ map: fenceTexture(), vertexColors: true, alphaTest: SEUIL, alphaToCoverage: true });
+  tempMat.onBeforeCompile = couvrirGrillage; tempMat.customProgramCacheKey = () => 'grillage';
+  tempMat.userData.chantier = true; tempMat.userData.seuilZone = SEUIL_ZONE; tempMat.name = 'ajoure'; } return tempMat; };   // `chantier` : teinte du monde, la nuit et à Noël (T254, `decor/nuit.ts`) ; `ajoure` : nom qu'un paquet de zone reprend (T271)
 /** Lisses des barrières levantes (rue Royale, pont, avenue) : un maillage instancié (un draw call), même matériau que le décor
  *  temporaire. update() relit la levée courante (GATE_LIFT, shared/world.ts) et ne touche aux matrices que si elle a changé. */
 export function gateArms(): { mesh: THREE.InstancedMesh; update(): void } {

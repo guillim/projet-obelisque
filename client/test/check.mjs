@@ -10,6 +10,7 @@
 // origin/main ; carte dans test/impact.mjs ; le rendu ou un fichier sans règle demande toute la passe profonde).
 // --vues : captures du banc chaud (qa/chaud/).
 // Options : --fast (tsc, vitest, build) · --only=a,b (toutes passes) · --profond · --impact[=réf] · --vues · --skip=a,b · --seq=nom[,nom] (anim) · --jobs=N (1 = à la suite) · --paquet (étapes d'actions avec les personnes du paquet T74)
+//           --lieu <nom> (T364 : le temps de faire un lieu, sous la minute : son contrôle, les essais des zones, tsc, docs ; `--fast` en entier une fois à la fin)
 //           --resume (même code exigé : commit, diff et fichiers non suivis identiques) · --keepGoing · --lockWait=<min> (défaut 45)
 // Ports : MULTI_PORT (multi, défaut 2599) ; HD_PORT (hd) vaut MULTI_PORT + 100 si MULTI_PORT est donné et HD_PORT non ; de même
 // PROCHES_PORT (proches) vaut MULTI_PORT + 200, T83_PORT (t83) MULTI_PORT + 300.
@@ -28,6 +29,8 @@ const opt = Object.fromEntries(process.argv.slice(2).map(a => { const m = a.matc
 const list = v => (typeof v === 'string' ? v.split(',').filter(Boolean) : []);
 const logDir = path.join(root, '..', 'qa', '.logs'); fs.mkdirSync(logDir, { recursive: true }); fs.rmSync(path.join(logDir, 'vitest.json'), { force: true });
 
+const statePath = path.join(logDir, 'etat.json');
+function readState() { try { return JSON.parse(fs.readFileSync(statePath, 'utf8')); } catch { return null; } }
 const node = f => ['node', [`test/${f}.mjs`]];
 // deux fois : personnes de base, puis personnes du paquet (T74), dont le squelette est ajouté après la création des poses
 const deuxCorps = f => ['sh', ['-c', `node test/${f}.mjs && node --import ./test/avec-paquet.mjs test/${f}.mjs`]];
@@ -109,6 +112,16 @@ const STEPS = [
   { name: 'docs', cmd: node('docs'), fast: true, rapide: true },   // T58 : PLAN « Next », carte des domaines, commentaires avaleurs, noms interdits
 ];
 for (const s of STEPS) if (s.fast) s.rapide = true;
+// T364 : la passe d'un lieu (`--lieu <nom>`, `--lieu=<nom>`, gardé pour --resume)
+const argLieu = process.argv.indexOf('--lieu');
+const lieu = typeof opt.lieu === 'string' ? opt.lieu : argLieu > 0 ? process.argv[argLieu + 1] : opt.resume ? readState()?.lieu : undefined;
+if (argLieu > 0 && !lieu) { console.error('--lieu attend le nom d\'un lieu (tools/lieux/<nom>/)'); process.exit(2); }
+// les essais anciens propres aux deux premiers lieux ; un nouveau lieu nomme les siens `<nom>*.test.*`
+const ESSAIS_LIEU = { royale: ['t260', 't271', 't282', 't284', 't302'], tuileries: ['t285', 't287'] };
+if (lieu) STEPS.push(
+  { name: 'lieu', cmd: ['node', ['test/lieu.mjs', lieu]], lieu: true },
+  { name: 'zones', cmd: ['npx', ['vitest', 'run', 'zones', 'place-loin', 'camera-mur', 'vie-zones', 'assis', 'lieux', 't286', 'relais', `${lieu}.`, ...(ESSAIS_LIEU[lieu] ?? [])]], lieu: true },
+);
 let steps = STEPS.filter(s => s.rapide);   // défaut : passe rapide
 // T86 : `multi` n'est pas dans la passe profonde tant qu'aucun serveur n'est déployé (impact.mjs, MULTI)
 if (opt.profond) steps = STEPS.filter(s => s.name !== 'multi');
@@ -125,6 +138,7 @@ if (opt.impact && !opt.profond && !opt.only) {
   console.log(`impact (${ref}) : ${files.length} fichier(s) ; ${tout ? `passe profonde entière (rendu ou sans règle : ${parRendu.slice(0, 4).join(', ')}${parRendu.length > 4 ? '…' : ''})` : `étapes profondes : ${STEPS.filter(s => !s.rapide && etapes.has(s.name)).map(s => s.name).join(', ') || 'aucune'}`}`);
 }
 if (opt.fast) steps = STEPS.filter(s => s.fast);
+if (lieu) steps = STEPS.filter(s => s.lieu || s.name === 'tsc' || s.name === 'docs').map(s => ({ ...s, fast: false }));
 if (opt.only) steps = steps.filter(s => list(opt.only).includes(s.name));
 if (opt.skip) steps = steps.filter(s => !list(opt.skip).includes(s.name));
 // --paquet : les étapes d'actions jouent avec les personnes du paquet (T74, avec-paquet.mjs) ; --impact le prend de lui-même
@@ -136,8 +150,6 @@ const unknown = [...list(opt.only), ...list(opt.skip)].filter(n => !STEPS.some(s
 if (unknown.length) { console.error('étape inconnue :', unknown.join(', '), '— étapes :', STEPS.map(s => s.name).join(', ')); process.exit(2); }
 
 // État de la passe (--resume) : code vérifié (commit + empreinte du diff), étapes choisies, résultat et durée de chaque étape
-const statePath = path.join(logDir, 'etat.json');
-const readState = () => { try { return JSON.parse(fs.readFileSync(statePath, 'utf8')); } catch { return null; } };
 const git = a => { try { return execFileSync('git', a, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }); } catch { return ''; } };
 // empreinte : HEAD + diff des fichiers suivis + fichiers non suivis (non ignorés) et leur contenu (un fichier neuf change l'empreinte)
 const code = (() => { const h = crypto.createHash('sha1'), where = ['--', '.', '../shared', '../server'];
@@ -146,7 +158,7 @@ const code = (() => { const h = crypto.createHash('sha1'), where = ['--', '.', '
   return git(['rev-parse', 'HEAD']).trim() + ':' + h.digest('hex').slice(0, 12); })();
 const prev = readState();
 // avisMulti : la passe devait tout couvrir ; gardé dans l'état pour que --resume le dise aussi (T86)
-let state = { code, steps: steps.map(s => s.name), avisMulti: !!((opt.profond || opt.impact) && !opt.only), res: {}, ms: prev?.ms ?? {} };   // ms : dernière durée connue de chaque étape (ordre de départ)
+let state = { code, lieu, steps: steps.map(s => s.name), avisMulti: !!((opt.profond || opt.impact) && !opt.only), res: {}, ms: prev?.ms ?? {} };   // ms : dernière durée connue de chaque étape (ordre de départ)
 let reused = [];
 if (opt.resume) {
   if (!prev) { console.error('--resume : aucune passe précédente (qa/.logs/etat.json)'); process.exit(2); }
@@ -192,7 +204,9 @@ const range = a => a.length ? (Math.min(...a) === Math.max(...a) ? `${a[0]}` : `
 function analyse(r) {
   const text = fs.readFileSync(r.logPath, 'utf8'), lines = text.split('\n'), n = r.step.name;
   let ok = r.code === 0, info = [];
-  if (n === 'vitest') {
+  if (n === 'lieu') {
+    info.push(...lines.filter(l => / v\d+ : (OK|FAIL)/.test(l)), ...lines.filter(l => /^(ATTENTION|  FAIL)/.test(l)).map(l => l.trim().slice(0, 120)));
+  } else if (n === 'vitest' || n === 'zones') {
     const m = text.match(/Tests\s+(?:(\d+) failed \| )?(\d+) passed(?: \| \d+ \w+)? \((\d+)\)/);
     info.push(m ? `${m[2]}/${m[3]} tests` : 'tests ?'); if (m?.[1]) ok = false;
   } else if (n === 'build') {
@@ -205,7 +219,8 @@ function analyse(r) {
   }
   // vues mesurées (shots, cast, looks, env, multi) : appels de dessin et triangles
   const views = [];
-  for (const l of lines) {
+  // le contrôle d'un lieu écrit ses budgets, pas des vues
+  for (const l of n === 'lieu' ? [] : lines) {
     const c = l.match(/\b(?:calls|appels)"?\s*[:=]\s*(\d+)/i) || l.match(/draw calls[^:]*:\s*(\d+)/i), t = l.match(/\b(?:tris|triangles)"?\s*[:=]\s*(\d+)/i);
     if (c || t) views.push({ name: l.split(/[\s:]/)[0], calls: c ? +c[1] : null, tris: t ? +t[1] : null });
   }
@@ -236,7 +251,7 @@ if (broken) for (const s of rest.concat(first.filter(f => !results.some(r => r.s
 else {
   // 2) étapes sans chronomètre en parallèle, les plus longues d'abord (durées de la dernière passe réussie) ;
   //    réserve par défaut : un processus par 1,5 cœur et par 3 Go de mémoire, entre 1 et 4
-  const jobs = Math.max(1, +opt.jobs || Math.min(4, Math.floor(os.cpus().length / 1.5), Math.floor(os.totalmem() / 3e9)) || 1);
+  const jobs = Math.max(1, +opt.jobs || (lieu ? 4 : 0) || Math.min(4, Math.floor(os.cpus().length / 1.5), Math.floor(os.totalmem() / 3e9)) || 1);
   const pool = rest.filter(s => !s.timed).sort((a, b) => (state.ms[b.name] ?? 6e4) - (state.ms[a.name] ?? 6e4));
   let k = 0;
   await Promise.all(Array.from({ length: Math.min(jobs, pool.length) }, async () => { while (k < pool.length) record(await run(pool[k++])); }));

@@ -20,12 +20,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import extract as E  # noqa: E402  (chargement de l'extrait, anneaux, simplification)
 from zones import projection  # noqa: E402
+from fiches import fiches  # noqa: E402  (zones.py ajoute tools/lieux/commun au chemin)
 
-# bbox du téléchargement (degrés) et cadre gardé (mètres du jeu : x0, x1, y0, y1)
-LIEUX = {
-    'royale': {'bbox': (2.3190, 48.8664, 2.3280, 48.8722), 'cadre': (-115, 115, 165, 640)},
-    'tuileries': {'bbox': (2.3205, 48.8596, 2.3345, 48.8672), 'cadre': (100, 1040, -185, 195)},
-}
+# bbox du téléchargement (degrés) et cadre gardé (mètres du jeu : x0, x1, y0, y1) : dans la fiche de chaque lieu
+LIEUX = {n: f['paquet']['releve'] for n, f in fiches().items()}
 API = 'https://api.openstreetmap.org/api/0.6/map?bbox='
 VILLE = 'https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/%s/exports/json?where=%s'
 # jeu de la Ville : (identifiant, champ de position)

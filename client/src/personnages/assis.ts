@@ -1,11 +1,26 @@
 // Pose assise des personnages complets (T280, B577) : cuisses devant, tibias d'aplomb, mains sur les cuisses, comme le corps de foule
 // (foule-assis.ts). Poids donné à chaque image (Pose.assise), donc rien à garder ; l'appui (APPUI) pose les pieds et le bassin suit.
 import * as THREE from 'three';
+import { ASSISE_Z, hisse, poidsAssis, reculAssis } from '@shared/siege';
+import { deuxOs } from './deux-os';
+import type { Pose } from './couche';
 import { B } from './squelette';
 import { ORDRE, parProfil, type FabriqueCouche } from './couche';
 
+/** S'asseoir (T352), à la part u, depuis la place debout devant un siège : (dx, dy) mène de là à lui, z est la hauteur de l'assise. Un
+ *  siège haut (margelle) : on s'y hisse ; une chaise ou un banc : on plie et l'on recule (courbe du joueur, T301). */
+export function poseAsseoir(q: Pose, u: number, dx: number, dy: number, z: number): Pose {
+  const h = z > ASSISE_Z + 0.1 ? hisse(z, u) : null, recul = h ? h.recul : reculAssis(u);
+  q.x += dx * recul; q.y += dy * recul;
+  if (h) q.floor = (q.floor ?? 0) + h.levee;
+  q.assise = q.tilt ? 0 : h ? h.assise : poidsAssis(u); q.appui = 0;
+  q.pierre = q.tilt || !h ? undefined : { recul: Math.hypot(dx, dy) * (1 - recul), haut: z + 0.08 - h.levee, w: h.mains };
+  return q;
+}
+
 export const assis: FabriqueCouche = k => {
-  const { rest, Q } = k;
+  const { rest, Q, P } = k;
+  const cible = new THREE.Vector3(), coude = new THREE.Vector3();
   // cuisse, tibia, pied, bout ; bras, avant-bras, main (droite puis gauche)
   const J = [[B.thigh_r, B.calf_r, B.foot_r, B.ball_r], [B.thigh_l, B.calf_l, B.foot_l, B.ball_l]], A = [[B.upperarm_r, B.lowerarm_r, B.hand_r], [B.upperarm_l, B.lowerarm_l, B.hand_l]];
   const repos = parProfil(rest, R => ({ j: J.map(([a, b, c]) => [R[b].clone().sub(R[a]).normalize(), R[c].clone().sub(R[b]).normalize()]), a: A.map(([a, b, c]) => [R[b].clone().sub(R[a]).normalize(), R[c].clone().sub(R[b]).normalize()]) }));
@@ -28,6 +43,16 @@ export const assis: FabriqueCouche = k => {
         // T341 : les bras descendent le long du corps et poussent sur l'assise qu'on quitte
         const p = w * (c.q.appui ?? 0);
         if (p > 0) { vers(A[s][0], R.a[s][0], -0.4, -0.9, 0.2 * sg, p); vers(A[s][1], R.a[s][1], 0.02, -1, 0, p); vers(A[s][2], R.a[s][1], 0.3, -0.95, 0, p); }
+      }
+    } },
+    // T352 : les mains sur le dessus de la pierre, dans le monde : depuis les épaules telles qu'elles seront affichées
+    { ordre: ORDRE.ETREINTE, run(c) {
+      const m = c.q.pierre; if (!m || m.w <= 0) return;
+      const R = rest[c.pf];
+      for (let s = 0; s < 2; s++) {
+        const [a, b, e] = A[s], sg = s ? -1 : 1;
+        cible.set(-m.recul / c.ex, m.haut / c.ey, 0.23 * sg).sub(P[e]).multiplyScalar(m.w).add(P[e]);
+        deuxOs(P, Q, R, a, b, e, cible, coude.set(-1, 0, 0.5 * sg), true);
       }
     } },
   ] };

@@ -11,7 +11,7 @@ textures, matériaux dérivés de ceux de la place et maillages cuits (zones_out
 page ne fait que décoder (client/src/zones/). Format : docs/domaines/zones.md.
 
 Données : © les contributeurs d'OpenStreetMap, licence ODbL. Seuls des nombres et l'étiquette « building » sont lus.
-Les murs de la rue lus ici sont aussi ceux du lointain de la place (ROYALE_MURS, shared/zones.ts) : la commande
+Les murs de la rue lus ici sont aussi ceux du lointain de la place (ROYALE_MURS, fiche de la rue Royale) : la commande
 les affiche, à recopier si le relevé change. La place de la Madeleine et l'église suivent les volumes que le
 lointain dessine déjà (client/src/lointain.ts), pas le relevé.
 """
@@ -21,11 +21,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import extract as E  # noqa: E402  (chargement de l'extrait, anneaux)
 
-SORTIE = os.path.join(HERE, '..', '..', 'client', 'public', 'zones')
-ZONES = {
-    'royale': {'version': 17, 'bbox': '2.3195,48.8668,2.3275,48.8716'},
-    'tuileries': {'version': 19},        # relevé : python3 tools/map/releves.py tuileries --dossier tools/map/data --fetch
-}
+sys.path.insert(0, os.path.join(HERE, '..', 'lieux', 'commun'))
+import fiches as F  # noqa: E402  (les fiches des lieux : version, relevé, catalogue)
+
 # --- constantes de la place, lues dans shared/world.ts et client/src/lointain.ts (ne pas les changer ici seulement) ---
 BORD_PLACE = 172.0          # WORLD.halfH
 RECOUVRE = 3.0              # une boîte étroite avance d'autant dans sa voisine plus large (plus de deux rayons de voiture)
@@ -177,18 +175,23 @@ def paquet(nom, version, sim, vie, mailles, textures, mats, inst=()):
 
 def main():
     nom = next((a for a in sys.argv[1:] if not a.startswith('-')), None)
-    if nom not in ZONES: sys.exit('usage : zones.py <%s> [--fetch]' % '|'.join(ZONES))
-    z = ZONES[nom]; src = os.path.join(HERE, 'data', nom + '.osm')
-    if '--fetch' in sys.argv and 'bbox' not in z: sys.exit('relevé de cette zone : python3 tools/map/releves.py %s --dossier tools/map/data --fetch' % nom)
+    zones = F.fiches()
+    if nom not in zones: sys.exit('usage : zones.py <%s> [--fetch]' % '|'.join(zones))
+    z = zones[nom]['paquet']; src = os.path.join(HERE, 'data', nom + '.osm')
+    if '--fetch' in sys.argv and 'osm_bbox' not in z: sys.exit('relevé de cette zone : python3 tools/map/releves.py %s --dossier tools/map/data --fetch' % nom)
     if '--fetch' in sys.argv:
         os.makedirs(os.path.dirname(src), exist_ok=True)
-        req = urllib.request.Request('https://www.openstreetmap.org/api/0.6/map?bbox=' + z['bbox'], headers={'User-Agent': 'map-extract/1.0'})
+        req = urllib.request.Request('https://www.openstreetmap.org/api/0.6/map?bbox=' + z['osm_bbox'], headers={'User-Agent': 'map-extract/1.0'})
         open(src, 'wb').write(urllib.request.urlopen(req, timeout=120).read()); print('téléchargé :', src); return
+    # un lieu sans construction à lui (brouillon de `lieu.py --nouveau`) ne passe que par la bibliothèque commune
+    if nom not in globals():
+        import brouillon
+        globals()[nom] = lambda s, P: brouillon.construire(nom, zones[nom])
     sim, vie, mailles, textures, mats, releve, *reste = globals()[nom](src, projection())
     inst = reste[0] if reste else []
     b64, brut = paquet(nom, z['version'], sim, vie, mailles, textures, mats, inst)
-    os.makedirs(SORTIE, exist_ok=True); dest = os.path.join(SORTIE, '%s-v%d.txt' % (nom, z['version']))
-    open(dest, 'wb').write(b64)
+    os.makedirs(F.SORTIE, exist_ok=True); dest = os.path.join(F.SORTIE, F.nom_paquet(nom, zones[nom]))
+    open(dest, 'wb').write(b64); F.empreinte(nom, zones[nom])
     gpu = sum(t['l'] * t['h'] * (t['c'] or 4) * 4 / 3 for t in textures)
     print('écrit : %s (%d octets, %d décodés, %d maillages, %d triangles, textures %.1f Mo en mémoire graphique)' % (os.path.normpath(dest), len(b64), brut, len(mailles), sum(d['m'].tri() for d in mailles), gpu / 1048576))
     for d in mailles: print('  %-18s %-12s %6d triangles%s' % (d['nom'], d['mat'], d['m'].tri(), ' (modèle)' if d.get('modele') else ''))
@@ -196,7 +199,7 @@ def main():
     for i in inst: print('  instances %-18s %-12s %5d × %d triangles' % (i['nom'], i['modele'], len(i['poses']) // 5, par.get(i['modele'], 0)))
     if inst: print('  triangles du paquet, instances comprises : %d' % (sum(d['m'].tri() for d in mailles if not d.get('modele')) + sum(len(i['poses']) // 5 * par.get(i['modele'], 0) for i in inst)))
     for t in textures: print('  texture %-10s %4d × %4d, %d octets dans le paquet' % (t['nom'], t['l'], t['h'], len(t['data'])))
-    print('relevé (à recopier dans shared/zones.ts si changé) :', json.dumps(releve))
+    print('relevé (à recopier dans la fiche si changé) :', json.dumps(releve))
     print('aire :', json.dumps(sim['aire']))
     print('solides :', len(sim['solides']), '; trottoirs :', len(sim['trottoirs']))
 

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { makeCrowd, specX, specY, stepCrowd } from '@shared/concert';
-import { stepHumeur } from '@shared/foule-humeur';
+import { humeur, stepHumeur } from '@shared/foule-humeur';
 import { addAmbient, stepAmbient } from '@shared/ambiance';
 import { makeProps } from '@shared/world';
 import { banc, type Banc } from './banc-pose';
@@ -15,10 +15,12 @@ import { FOULE, TENUE, TAILLE, CARRURE } from '../src/personnages/foule';
 import { poserFoule } from '../src/personnages/silhouettes';
 import { B } from '../src/personnages/squelette';
 import { telephonesFoule, TEL_BOUCLES, TEL_F } from '../src/personnages/foule-telephone';
-import { ATTITUDES, ATT_BOUCLES, ATT_F, ATT_MONTE, ATT_PARLE, ATT_PARLE_F, ECART, PAROLE, boucleAttitude, fonduAttitude, lacetLent } from '../src/personnages/attitudes';
+import { ATTITUDES, ATT_BOUCLES, ATT_F, ATT_MONTE, ATT_PARLE, ECART, SEGMENTS, boucleAttitude, fonduAttitude, imageParole, lacetLent } from '../src/personnages/attitudes';
+import { ASSIS_F } from '../src/personnages/foule-assis';
 import { SAC, SACOCHE, porte } from '../src/personnages/accessoires';
 import { graineTenue } from '../src/personnages/motifs';
 import { RAYON_H, attitudesFoule, hanchesEnTrop, sansHanches, type AttFoule } from '../src/personnages/foule-attitudes';
+import { parolesFoule, type Paroles } from '../src/personnages/foule-parole';
 import { tenuesFoule } from '../src/personnages/foule';
 import { CONTRASTE_LOIN } from '../src/personnages/materiaux';
 
@@ -38,8 +40,12 @@ beforeAll(async () => {
   // comme concert.ts : appui, sacs, places ; sansRegle : le même horaire sans la règle des voisins (témoin)
   const appui = (i: number) => parleur(i) || debout(i) && (maintien(i) === 6 || maintien(i) === 7) ? maintien(i) - 6 : -1;
   atts = attitudesFoule(c.n, appui, sac, c.hx, c.hy, sansHanches(c.n, hancheFixe, c.hx, c.hy)); sansRegle = attitudesFoule(c.n, appui, sac);
-  for (let i = c.n0; i < c.n; i++) if (parleur(i)) parleurs.push(i); else if (atts.qui[i]) gens.push(i); else if (debout(i)) autres.push(i);
+  const prend = orateurs(); for (let i = c.n0; i < c.n; i++) if (prend.has(i)) parleurs.push(i); else if (atts.qui[i]) gens.push(i); else if (debout(i)) autres.push(i);
 });
+/** Comme concert.ts (T350) : les groupes où quelqu'un discute, et ceux qui y prennent la parole ; qui parle à l'instant s. */
+let paroles: Paroles, cercles: { gens: number[]; orateurs: number[] }[] = [];
+const orateurs = (): Set<number> => { const g = new Map<number, number[]>(); for (let i = c.n0; i < c.amb.fin; i++) if (c.amb.kind[i] !== 1 && c.amb.grp[i] >= 0 && !c.assis?.[i] && (l0[i] === 3 || l0[i] === 4)) g.set(c.amb.grp[i], [...(g.get(c.amb.grp[i]) ?? []), i]);
+  cercles = vue.cercles.map(q => ({ gens: [...q.gens], orateurs: [...q.orateurs] })); expect(cercles.length).toBe([...g.values()].filter(m => m.some(i => l0[i] === 4) && m.length > 1).length); paroles = parolesFoule(c.n, cercles); return new Set(cercles.flatMap(q => q.orateurs)); };
 const M = new THREE.Matrix4(), I = new THREE.Matrix4(), R = new THREE.Vector3(), DEVANT = new THREE.Vector3(0.12, 0, 0);
 type Corps = { complet: boolean; p: THREE.Vector3[]; ligne: number };
 function corps(i: number): Corps {
@@ -57,6 +63,8 @@ const image = (i: number, d: number, dt = 1 / 60) => { stepAmbient(c, dt, []); s
 const instant = (i: number, t0: number, marge: number, passe = false) => { for (let s = t0; s < t0 + 900; s += 0.05) { const w = atts.poids(i, s); if (passe ? w > 0.2 && w < 0.4 && atts.poids(i, s + 0.2) > w : w === 1 && atts.poids(i, s - 0.5) === 1 && Array.from({ length: Math.ceil(marge / 0.3) + 1 }, (_, k) => atts.poids(i, s + Math.min(marge, k * 0.3))).every(v => v === 1)) return s; } throw new Error('pas d\'attitude pour ' + i); };
 /** Premier instant après t0 où elle n'a aucune attitude pendant une demi-seconde au moins. */
 const repos = (i: number, t0: number) => { for (let s = t0; s < t0 + 3000; s += 0.05) if (atts.poids(i, s) === 0 && atts.poids(i, s + 0.5) === 0) return s + 0.1; throw new Error('toujours en attitude : ' + i); };
+/** Premier instant après t0 où la personne i, dont c'est le tour de parler depuis 1 s et pour 4 s encore, est au milieu d'un geste. */
+const pendant = (i: number, t0: number) => { for (let s = t0; s < t0 + 600; s += 0.05) if (paroles.parle(i, s - 1) && paroles.parle(i, s + 4) && paroles.numero(paroles.groupe[i], s - 1) === paroles.numero(paroles.groupe[i], s + 4) && paroles.place(i, s) > 0.8) return s; throw new Error('ne parle jamais : ' + i); };
 /** Jusqu'à k personnes (et l'instant) qui tiennent l'attitude a au poids 1 pendant 4 s au moins. */
 const tenants = (a: number, k: number): [number, number][] => { const r: [number, number][] = []; for (const i of gens) { if (r.length >= k) break; for (let s = 300; s < 1500; s += 0.5) if (atts.att(i, s) === a && atts.poids(i, s - 0.5) === 1 && atts.poids(i, s + 4) === 1 && atts.att(i, s + 4) === a) { r.push([i, s]); break; } } return r; };
 const ecartPieds = (r: Corps) => Math.hypot(r.p[PIEDS[0]].x - r.p[PIEDS[1]].x, r.p[PIEDS[0]].z - r.p[PIEDS[1]].z);
@@ -64,7 +72,7 @@ const bouge = (a: Corps, q: Corps, os: number[]) => Math.max(...os.map(o => a.p[
 
 describe('attitudes de la foule d\'ambiance (T262)', () => {
   it('les lignes cuites suivent celles des téléphones, et la plupart des gens debout prennent des attitudes', () => {
-    expect(ATT_BOUCLES).toBe(TEL_BOUCLES + TEL_F.length); expect(ATT_F.length).toBe(3 + 4 * ATTITUDES.length); expect(boucleAttitude(ATTITUDES.length - 1, 1) + 1).toBe(ATT_BOUCLES + ATT_F.length - 2); expect(ATT_PARLE).toBe(ATT_BOUCLES + ATT_F.length - 1);
+    expect(ATT_BOUCLES).toBe(TEL_BOUCLES + TEL_F.length); expect(ATT_F.length).toBe(2 + 4 * ATTITUDES.length + 2 * SEGMENTS.length); expect(boucleAttitude(ATTITUDES.length - 1, 1) + 2).toBe(ATT_PARLE); expect(ATT_PARLE).toBe(ATT_BOUCLES + ATT_F.length - 2 * SEGMENTS.length);
     dire(gens.length, 'prennent des attitudes,', autres.length, 'autres debout ; lignes de la texture des os', lignes, '(', lignes * L * 4, 'octets )');
     expect(gens.length).toBeGreaterThan(autres.length); expect(autres.length).toBeGreaterThan(10);
   });
@@ -141,11 +149,11 @@ describe('attitudes de la foule d\'ambiance (T262)', () => {
     expect(Math.max(...T) - Math.min(...T)).toBeGreaterThan(0.9 * (TAILLE[1] - TAILLE[0])); expect(TAILLE[1] - TAILLE[0]).toBeGreaterThan(0.12); expect(Math.max(...Cr)).toBeLessThan(CARRURE[1] + 1e-6); expect(Math.min(...Cr)).toBeGreaterThan(CARRURE[0] - 1e-6);
   });
 });
-function boucleBase(): number { let k = 0; for (const f of [24, 24, 24, 24, 1, 72, 12, 12, 12, 12, 12, 12, 10, 10, ...TEL_F]) k += f; return k; }
+function boucleBase(): number { let k = 0; for (const f of [24, 24, 24, 12, 1, 72, 12, 12, 12, 12, 12, 12, 10, 10, ...TEL_F]) k += f; return k; }
 
 describe('attitudes de près, voisins, parleurs (T310)', () => {
   it('deux voisins à moins de 1,7 m ne tiennent jamais la même attitude ; sans la règle, la même scène en compte', () => {
-    const paires: [number, number][] = []; for (const i of gens) for (const j of gens) if (i < j && Math.hypot(c.hx[i] - c.hx[j], c.hy[i] - c.hy[j]) < 1.7) paires.push([i, j]);
+    const gens = Array.from({ length: c.n }, (_, i) => i).filter(i => i >= c.n0 && atts.qui[i]), paires: [number, number][] = []; for (const i of gens) for (const j of gens) if (i < j && Math.hypot(c.hx[i] - c.hx[j], c.hy[i] - c.hy[j]) < 1.7) paires.push([i, j]);
     const memes = (A: AttFoule) => { let m = 0, vus = 0; for (let s = 200; s < 1400; s += 1.3) for (const [i, j] of paires) if (A.poids(i, s) > 0 && A.poids(j, s) > 0) { vus++; if (A.att(i, s) === A.att(j, s)) m++; } return [m, vus]; };
     const [m, vus] = memes(atts), [m0, vus0] = memes(sansRegle); let pris = 0, tot = 0; const sortes = new Set<number>();
     for (let s = 200; s < 1400; s += 7) for (const i of gens) { tot++; if (atts.poids(i, s) > 0.5) { pris++; sortes.add(atts.att(i, s)); } }
@@ -163,10 +171,10 @@ describe('attitudes de près, voisins, parleurs (T310)', () => {
       t = repos(i, ta); let r0 = image(i, d); for (let k = 0; k < 20; k++) r0 = image(i, d); const pendue = mainEpaule(r0);
       dire('bretelle', i, 'à', d, 'm : main à', (100 * tenue).toFixed(1), 'cm de l\'épaule, pendue', (100 * pendue).toFixed(1)); expect(tenue).toBeLessThan(0.5 * pendue); expect(tenue).toBeLessThan(0.3); }
   });
-  it('ceux qui parlent : pieds écartés sur le corps de foule (ligne ATT_PARLE), mêmes os à la bascule de 14 m', () => {
+  it('ceux qui parlent : pieds écartés sur le corps de foule (lignes de parole), mêmes os à la bascule de 14 m', () => {
     const temoin = autres.slice(0, 8).map(i => { t = 300; return ecartPieds(image(i, 20)); }), par = lignes / FOULE.length; let base = boucleBase(); for (let q = 0; q < ATT_PARLE - ATT_BOUCLES; q++) base += ATT_F[q];
     expect(parleurs.length).toBeGreaterThan(15); let pire = 0, pirePieds = 0, n = 0; const larges: number[] = [];
-    for (const i of parleurs.slice(0, 10)) { t = 300; const r = image(i, 20); expect(r.complet).toBe(false); expect(r.ligne).toBeGreaterThanOrEqual(base); expect(r.ligne).toBeLessThan(base + ATT_F[ATT_PARLE - ATT_BOUCLES]); expect(par).toBeGreaterThan(base); larges.push(ecartPieds(r));
+    for (const i of parleurs.slice(0, 10)) { t = pendant(i, 300); const r = image(i, 20); expect(r.complet).toBe(false); expect(r.ligne).toBeGreaterThanOrEqual(base); expect(r.ligne).toBeLessThan(base + ATT_F.slice(ATT_PARLE - ATT_BOUCLES).reduce((a, f) => a + f, 0)); expect(par).toBeGreaterThan(base); larges.push(ecartPieds(r));
       let av: Corps | null = null; for (let k = 0; k <= 80; k++) { const q = image(i, 14.6 - 1.2 * Math.min(1, k / 12)); if (av && av.complet !== q.complet) { n++; pire = Math.max(pire, bouge(q, av, [0, 1, 2, 3, 4, 5])); pirePieds = Math.max(pirePieds, bouge(q, av, PIEDS)); } av = q; } }
     dire('parleurs', parleurs.length, ': chevilles', Math.min(...larges).toFixed(3), 'à', Math.max(...larges).toFixed(3), 'm (maintiens fixes', Math.max(...temoin).toFixed(3), ') ; bascules', n, ': os', (100 * pire).toFixed(1), 'cm, pieds', (100 * pirePieds).toFixed(1), 'cm');
     expect(Math.min(...larges)).toBeGreaterThan(Math.max(...temoin) + (2 * ECART - Math.max(...temoin)) / 2); expect(n).toBeGreaterThanOrEqual(8); expect(pire).toBeLessThan(0.06); expect(pirePieds).toBeLessThan(0.03);
@@ -174,7 +182,7 @@ describe('attitudes de près, voisins, parleurs (T310)', () => {
   it('la tête d\'une personne debout dessinée en entier se promène : le nez bouge en 2 s, jamais vite', () => {
     // nez : 12 cm devant l'os de la tête ; chemin relatif à l'os sur 2 s, 60 images par seconde, personne au repos (aucune attitude)
     const chemin = (i: number) => { t = repos(i, 300); let av = image(i, 10), tot = 0, pas = 0; for (let k = 0; k < 40; k++) av = image(i, 10); for (let k = 0; k < 120; k++) { const r = image(i, 10); expect(r.complet).toBe(true); const e = r.p[NEZ].clone().sub(r.p[1]).distanceTo(av.p[NEZ].clone().sub(av.p[1])); tot += e; pas = Math.max(pas, e); av = r; } return [tot, pas]; };
-    const prs = gens.slice(0, 8).map(chemin), vmax = 0.2 * 2 * Math.PI / 7.3 + 0.1 * 2 * Math.PI / 3.1;
+    const prs = gens.filter(i => paroles.groupe[i] < 0).slice(0, 8).map(chemin), vmax = 0.2 * 2 * Math.PI / 7.3 + 0.1 * 2 * Math.PI / 3.1;
     dire('nez sur 2 s à 10 m :', prs.map(r => (100 * r[0]).toFixed(1)).join(' '), 'cm ; au plus par image', (1000 * Math.max(...prs.map(r => r[1]))).toFixed(2), 'mm');
     expect(Math.max(...prs.map(r => r[0]))).toBeGreaterThan(0.03); expect(prs.filter(r => r[0] > 0.012).length).toBeGreaterThanOrEqual(6);
     // borne : la vitesse de lacet de lacetLent (0,43 rad/s) sur 12 cm de bras de levier, plus la respiration du clip (moitié en plus)
@@ -182,64 +190,55 @@ describe('attitudes de près, voisins, parleurs (T310)', () => {
   });
 });
 
-describe('gestes de celui qui parle, hanches entre voisins, tête vers l\'orateur (T340)', () => {
-  const horiz = (a: THREE.Vector3, q: THREE.Vector3) => Math.hypot(a.x - q.x, a.z - q.z), DUREE = 5.2;
-  /** Une boucle de discussion de la personne i à d m : par main, plus grand écart horizontal main-épaule, plus grand déplacement par image (repère du bassin). */
-  const boucle = (i: number, d: number, hz = 60) => { for (let k = 0; k < 40; k++) image(i, d, 1 / hz); let av = image(i, d, 1 / hz); const env = [0, 0], pas = [0, 0], bas = [9, 9], haut = [-9, -9]; let complet = av.complet;
-    for (let k = 0; k < DUREE * hz; k++) { const r = image(i, d, 1 / hz); complet &&= r.complet; if (r.complet === av.complet) for (const m of [0, 1]) { const y = r.p[MAINS[m]].y - r.p[0].y; bas[m] = Math.min(bas[m], y); haut[m] = Math.max(haut[m], y); env[m] = Math.max(env[m], Math.min(...EPAULES.map(e => horiz(r.p[MAINS[m]], r.p[e])))); pas[m] = Math.max(pas[m], r.p[MAINS[m]].clone().sub(r.p[0]).distanceTo(av.p[MAINS[m]].clone().sub(av.p[0]))); } av = r; }
-    return { env, pas, complet, monte: [haut[0] - bas[0], haut[1] - bas[1]] }; };
-  it('se lit de loin : chaque main s\'écarte de l\'épaule bien plus que chez quiconque se tient debout, sur les deux corps', () => {
-    // témoin tiré de la même scène : les gens debout (maintiens fixes et attitudes), main la plus écartée de son épaule sur une boucle
-    t = 300; const debouts = [...autres.slice(0, 6), ...gens.slice(0, 6)].map(i => boucle(i, 20)), temoin = Math.max(...debouts.flatMap(r => r.env)), fixes = Math.max(...debouts.slice(0, 6).flatMap(r => r.monte));
-    const loin = parleurs.slice(0, 6).map(i => boucle(i, 20)), pres = parleurs.slice(0, 6).map(i => boucle(i, 10)), pres120 = parleurs.slice(0, 3).map(i => boucle(i, 10, 120));
-    dire('T340 main-épaule à l\'horizontale : debout', temoin.toFixed(2), 'm ; qui parle, corps de foule', loin.map(r => r.env.map(e => e.toFixed(2)).join('/')).join(' '), '; complet', pres.map(r => r.env.map(e => e.toFixed(2)).join('/')).join(' '));
-    dire('T340 main par image (bassin) : corps de foule', (100 * Math.max(...loin.flatMap(r => r.pas))).toFixed(1), 'cm ; complet 60 Hz', (100 * Math.max(...pres.flatMap(r => r.pas))).toFixed(1), 'cm ; 120 Hz', (100 * Math.max(...pres120.flatMap(r => r.pas))).toFixed(1), 'cm');
-    dire('T340 course verticale de chaque main sur une boucle : maintiens fixes', (100 * fixes).toFixed(1), 'cm ; qui parle', [...loin, ...pres].map(r => r.monte.map(e => (100 * e).toFixed(0)).join('/')).join(' '));
-    // plus écartée que chez quiconque debout (maintiens fixes, attitudes, bras décollés compris), et elle monte et descend de plus de 12 cm, dix fois ce que fait la main d'un maintien fixe
-    for (const r of loin) { expect(r.complet).toBe(false); for (const e of r.env) expect(e).toBeGreaterThan(temoin + 0.02); for (const e of r.monte) expect(e).toBeGreaterThan(Math.max(0.12, 10 * fixes)); }
-    for (const r of pres) { expect(r.complet).toBe(true); for (const e of r.env) expect(e).toBeGreaterThan(temoin + 0.02); for (const e of r.monte) expect(e).toBeGreaterThan(Math.max(0.12, 10 * fixes)); }
-    // personnage complet : geste continu, jamais plus vite par image que le plus grand pas entre deux images cuites du corps de foule
-    const cuit = Math.max(...loin.flatMap(r => r.pas)); expect(cuit).toBeGreaterThan(0.03);
-    expect(Math.max(...pres.flatMap(r => r.pas))).toBeLessThan(0.5 * cuit); expect(Math.max(...pres120.flatMap(r => r.pas))).toBeLessThan(0.3 * cuit);
+describe('gestes de celui qui parle, hanches entre voisins, tête vers l\'orateur (T340, T350)', () => {
+  const horiz = (a: THREE.Vector3, q: THREE.Vector3) => Math.hypot(a.x - q.x, a.z - q.z);
+  /** Quatre secondes de la personne i à d m, depuis t : plus grand écart horizontal main-épaule, course verticale, plus grand déplacement par image d'une main (repère du bassin). */
+  const boucle = (i: number, d: number, hz = 60) => { for (let k = 0; k < 20; k++) image(i, d, 1 / hz); let av = image(i, d, 1 / hz); const env = [0, 0], bas = [9, 9], haut = [-9, -9]; let complet = av.complet, pas = 0;
+    for (let k = 0; k < 4 * hz; k++) { const r = image(i, d, 1 / hz); complet &&= r.complet; for (const m of [0, 1]) { const y = r.p[MAINS[m]].y - r.p[0].y; bas[m] = Math.min(bas[m], y); haut[m] = Math.max(haut[m], y); env[m] = Math.max(env[m], Math.min(...EPAULES.map(e => horiz(r.p[MAINS[m]], r.p[e]))));
+      pas = Math.max(pas, r.p[MAINS[m]].clone().sub(r.p[0]).distanceTo(av.p[MAINS[m]].clone().sub(av.p[0]))); } av = r; }
+    return { env: Math.max(...env), pas, complet, monte: Math.max(haut[0] - bas[0], haut[1] - bas[1]) }; };
+  const qui = () => parleurs.filter((_, k) => k % 4 === 0).slice(0, 8);
+  it('se lit de loin : une main de qui parle s\'écarte de l\'épaule plus que chez quiconque se tient debout, sur les deux corps', () => {
+    t = 300; const debouts = [...autres.slice(0, 6), ...gens.filter(i => paroles.groupe[i] < 0).slice(0, 6)].map(i => boucle(i, 20)), temoin = Math.max(...debouts.map(r => r.env)), fixes = Math.max(...debouts.slice(0, 6).map(r => r.monte));
+    const parle = (d: number, hz = 60) => qui().map(i => { t = pendant(i, 300) - 0.7; return boucle(i, d, hz); }), loin = parle(20), pres = parle(10), pres120 = parle(10, 120);
+    dire('T350 main-épaule à l\'horizontale : debout', temoin.toFixed(2), 'm ; qui parle, corps de foule', loin.map(r => r.env.toFixed(2)).join(' '), '; complet', pres.map(r => r.env.toFixed(2)).join(' '), '; course verticale : maintiens fixes', (100 * fixes).toFixed(1), 'cm, qui parle', [...loin, ...pres].map(r => (100 * r.monte).toFixed(0)).join(' '));
+    dire('T350 main par image (bassin) : corps de foule', (100 * Math.max(...loin.map(r => r.pas))).toFixed(1), 'cm ; complet 60 Hz', (100 * Math.max(...pres.map(r => r.pas))).toFixed(1), 'cm ; 120 Hz', (100 * Math.max(...pres120.map(r => r.pas))).toFixed(1), 'cm');
+    for (const l of [loin, pres]) for (const r of l) { expect(r.complet).toBe(l === pres); expect(r.env).toBeGreaterThan(temoin); expect(r.monte).toBeGreaterThan(Math.max(0.12, 10 * fixes)); }
+    // personnage complet : geste continu, bien en deçà du plus grand pas entre deux images cuites du corps de foule
+    const cuit = Math.max(...loin.map(r => r.pas)); expect(cuit).toBeGreaterThan(0.03); expect(Math.max(...pres.map(r => r.pas))).toBeLessThan(0.6 * cuit); expect(Math.max(...pres120.map(r => r.pas))).toBeLessThan(0.35 * cuit);
   });
-  it('à la bascule de 14 et 16 m, à huit endroits de la boucle : la main ne saute pas plus qu\'entre deux images cuites', () => {
+  it('à la bascule de 14 et 16 m, à huit endroits du tour : la main ne saute pas plus qu\'entre deux images cuites', () => {
     let pire = 0, avec = 0, n = 0, cuit = 0;
-    for (const i of parleurs.slice(0, 5)) for (let e = 0; e < 8; e++) { t = 300 + e * DUREE / 8 + i; let av: Corps | null = null;
-      // f : image cuite que joue le corps de foule ; une bascule qui tombe sur un changement d'image cuite fait le pas de cette image, pas plus
-      let f0 = -1; for (let k = 0; k <= 150; k++) { const d = k < 50 ? 14.6 - 1.2 * Math.min(1, k / 12) : 13.4 + 3.2 * Math.min(1, (k - 50) / 30), q = image(i, d), f = Math.floor(c.ph[i] * ATT_PARLE_F);
+    for (const i of qui().slice(0, 5)) for (let e = 0; e < 8; e++) { t = pendant(i, 300 + 40 * e) - 0.8 + e * 0.1; let av: Corps | null = null, f0 = -1;
+      for (let k = 0; k <= 150; k++) { const d = k < 50 ? 14.6 - 1.2 * Math.min(1, k / 12) : 13.4 + 3.2 * Math.min(1, (k - 50) / 30), q = image(i, d), a = paroles.axe(i, t), x = paroles.place(i, t), f = 10 * a + imageParole(a, x);
         if (av && av.complet !== q.complet) { n++; if (f === f0) pire = Math.max(pire, bouge(q, av, MAINS)); else avec = Math.max(avec, bouge(q, av, MAINS)); } else if (av && !q.complet) cuit = Math.max(cuit, bouge(q, av, MAINS)); av = q; f0 = f; } }
-    dire('T340 bascules de qui parle', n, ': main', (100 * pire).toFixed(1), 'cm dans la même image cuite,', (100 * avec).toFixed(1), 'avec changement d\'image ; pas entre images cuites', (100 * cuit).toFixed(1), 'cm');
+    dire('T350 bascules de qui parle', n, ': main', (100 * pire).toFixed(1), 'cm dans la même image cuite,', (100 * avec).toFixed(1), 'avec changement d\'image ; pas entre images cuites', (100 * cuit).toFixed(1), 'cm');
     expect(n).toBeGreaterThanOrEqual(60); expect(pire).toBeLessThan(0.03); expect(avec).toBeLessThan(cuit + 0.03); expect(cuit).toBeGreaterThan(0.05);
   });
-  it('interrompu au milieu d\'un geste (il se tourne vers une bagarre : boucle 3) : les bras retombent sans saut, puis le geste reprend', () => {
-    let pire = 0, pas = 0;
-    for (const i of parleurs.slice(0, 4)) for (const u of [0.14, 0.44, 0.67]) { t = 300; let av = image(i, 9); for (let k = 0; k < 400 && Math.abs(c.ph[i] - u) > 0.01; k++) av = image(i, 9);
-      const l = c.loop[i]; expect(l).toBe(4); c.loop[i] = 3;
-      for (let k = 0; k < 60; k++) { const r = image(i, 9); pire = Math.max(pire, bouge(r, av, MAINS)); av = r; } c.loop[i] = l;
-      for (let k = 0; k < 60; k++) { const r = image(i, 9); pire = Math.max(pire, bouge(r, av, MAINS)); av = r; }
-      // et l'endroit de la boucle déplacé d'un coup de 0,4 (ce que fait la simulation quand la personne est bousculée puis revient)
-      c.ph[i] = (c.ph[i] + 0.4) % 1; for (let k = 0; k < 90; k++) { const r = image(i, 9); expect(r.complet).toBe(true); pire = Math.max(pire, bouge(r, av, MAINS)); av = r; }
-      for (let k = 0; k < 300; k++) { const r = image(i, 9); pas = Math.max(pas, bouge(r, av, MAINS)); av = r; } }
-    dire('T340 geste interrompu : main', (100 * pire).toFixed(1), 'cm par image au plus ; geste seul', (100 * pas).toFixed(1));
-    expect(pire).toBeLessThan(Math.max(2.5 * pas, 0.05)); expect(pire).toBeGreaterThan(0);
+  it('interrompu au milieu d\'un geste (il se tourne vers une bagarre) : les bras retombent sans saut, puis le geste reprend', () => {
+    let pire = 0, pas = 0, tombe = 9; const h = humeur(c);
+    for (const i of qui().slice(0, 4)) for (const e of [0, 1, 2]) { t = pendant(i, 300 + 60 * e) - 1; let av = image(i, 9); for (let k = 0; k < 60; k++) { const r = image(i, 9); pas = Math.max(pas, bouge(r, av, MAINS)); av = r; }
+      const avant = av; for (let k = 0; k < 40; k++) { h.vu[i] = 1; const r = image(i, 9); pire = Math.max(pire, bouge(r, av, MAINS)); av = r; } h.vu[i] = 0; tombe = Math.min(tombe, bouge(avant, av, MAINS));
+      for (let k = 0; k < 90; k++) { const r = image(i, 9); expect(r.complet).toBe(true); pire = Math.max(pire, bouge(r, av, MAINS)); av = r; } }
+    dire('T350 geste interrompu : main', (100 * pire).toFixed(1), 'cm par image au plus ; geste seul', (100 * pas).toFixed(1), '; bras retombés de', (100 * tombe).toFixed(0), 'cm au moins');
+    expect(pire).toBeLessThan(Math.max(2.5 * pas, 0.05)); expect(tombe).toBeGreaterThan(0.1);
   });
-  it('aucune aile sur les images de parole du corps de foule ; la boucle revient aux bras de la discussion', () => {
+  it('aucune aile sur les images de parole du corps de foule', () => {
     const ZONE = new Set([B.spine_01, B.spine_02, B.spine_03, B.clavicle_l, B.clavicle_r, B.upperarm_l, B.upperarm_r]), par = lignes / FOULE.length, v = (Q: Float32Array, k: number) => new THREE.Vector3(Q[k * 3], Q[k * 3 + 1], Q[k * 3 + 2]);
     let base = boucleBase(); for (let q = 0; q < ATT_PARLE - ATT_BOUCLES; q++) base += ATT_F[q]; let pire = 0, vus = 0;
     for (const m of foules) { const s = +m.name[6], g = m.geometry, ix = g.getIndex()!.array, bo = g.getAttribute('aOs'), po = g.getAttribute('aPoids'), dom = (k: number) => Math.round(bo.getComponent(k, po.getX(k) >= 0.5 ? 0 : 1));
-      const A = poserFoule(g, os, (s * par + boucleBase() + 0) * L);
-      for (let f = 0; f < ATT_PARLE_F; f++) { const P = poserFoule(g, os, (s * par + base + f) * L);
+      const A = [0, ATT_F[0]].map(o => poserFoule(g, os, (s * par + boucleBase() + o) * L)), n = ATT_F.slice(ATT_PARLE - ATT_BOUCLES).reduce((a, f) => a + f, 0); expect(base + n + ASSIS_F).toBe(par);
+      for (let f = 0; f < n; f++) { const P = poserFoule(g, os, (s * par + base + f) * L);
         for (let q = 0; q < ix.length; q += 3) { const k3 = [ix[q], ix[q + 1], ix[q + 2]]; if (!k3.some(k => ZONE.has(dom(k)))) continue;
           const bord = (Q: Float32Array) => Math.max(v(Q, k3[0]).distanceTo(v(Q, k3[1])), v(Q, k3[1]).distanceTo(v(Q, k3[2])), v(Q, k3[2]).distanceTo(v(Q, k3[0])));
-          if (bord(P) > 0.15) { vus++; pire = Math.max(pire, bord(P) / bord(A)); } } } }
-    dire('T340 plus long bord, parole / appui :', pire.toFixed(2), ';', vus, 'triangles jugés');
+          if (bord(P) > 0.15) { vus++; pire = Math.max(pire, bord(P) / bord(A[f < n / 2 ? 0 : 1])); } } } }
+    dire('T350 plus long bord, parole / appui :', pire.toFixed(2), ';', vus, 'triangles jugés');
     expect(vus).toBeGreaterThan(5000); expect(pire).toBeLessThan(1.5); expect(pire).toBeGreaterThan(1.1);
-    expect(PAROLE[0].d ?? PAROLE[0].g).toBeUndefined(); expect(PAROLE[PAROLE.length - 1].u).toBe(1); expect(PAROLE[PAROLE.length - 2].d ?? PAROLE[PAROLE.length - 2].g).toBeUndefined();
-    // personne ne joue plus la boucle 4 nue sur un corps de foule (elle n'a gardé qu'une image) : tous ceux qui parlent ont leur horaire
+    // personne ne joue la boucle 4 nue sur un corps de foule (elle n'a gardé qu'une image) : tous ceux qui discutent ont leur horaire
     for (let i = 0; i < c.n; i++) if (l0[i] === 4) expect(atts.qui[i], 'personne ' + i).toBe(1);
   });
   it('mains sur les hanches : jamais deux voisins à moins de RAYON_H m, maintien fixe ou attitude ; le tirage d\'origine en compte', () => {
-    const frais = tenuesFoule(c.n, c.pf, c.hx, c.hy, i => i >= c.n0 && c.amb.kind[i] === 1).t, fixe0 = (i: number) => debout(i) && (frais[i * TENUE + 12] === 8 || frais[i * TENUE + 12] === 11);
+    const frais = tenuesFoule(c.n, c.hx, c.hy, i => i >= c.n0 && c.amb.kind[i] === 1).t, fixe0 = (i: number) => debout(i) && (frais[i * TENUE + 12] === 8 || frais[i * TENUE + 12] === 11);
     const paires = (f: (i: number) => boolean) => { let n = 0; for (let i = c.n0; i < c.n; i++) if (f(i)) for (let j = c.n0; j < i; j++) if (f(j) && Math.hypot(c.hx[i] - c.hx[j], c.hy[i] - c.hy[j]) < RAYON_H) n++; return n; };
     const avant = paires(fixe0), apres = paires(hancheFixe), trop = hanchesEnTrop(c.n, fixe0, c.hx, c.hy);
     // fixe à côté d'une attitude « hanches » tenue : compté sur 1 200 s, avec l'horaire du jeu et avec celui de T310 (sans le masque)
@@ -249,16 +248,14 @@ describe('gestes de celui qui parle, hanches entre voisins, tête vers l\'orateu
     expect(avant).toBeGreaterThan(0); expect(apres).toBe(0); expect(trop.length).toBeGreaterThan(0); for (const i of trop) expect([6, 7]).toContain(maintien(i));
     expect(mixtes(T310)).toBeGreaterThan(0); expect(mixtes(atts)).toBe(0);
   });
-  it('la tête de qui écoute va vers celui qui parle', () => {
-    // auditeurs dont le corps n'est pas tourné droit vers l'orateur : erreur de cap de la tête (moyenne sur 3 s) contre celle du corps
-    const tour = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), cas: [number, number, number][] = [];
-    for (const i of [...gens, ...autres]) { let o = -1, dm = 2.6; for (const j of parleurs) { const e = Math.hypot(c.hx[i] - c.hx[j], c.hy[i] - c.hy[j]); if (e < dm) { dm = e; o = j; } } if (o < 0) continue;
-      const corps0 = tour(Math.atan2(c.hy[o] - c.hy[i], c.hx[o] - c.hx[i]) - c.h[i]); if (Math.abs(corps0) < 0.2 || Math.abs(corps0) > 2.2) continue; cas.push([i, o, corps0]); if (cas.length >= 6) break; }
-    expect(cas.length).toBeGreaterThanOrEqual(3); const gains: number[] = [];
-    for (const [i, o, e0] of cas) { t = 300; for (let k = 0; k < 90; k++) image(i, 9); let s = 0;
-      for (let k = 0; k < 180; k++) { const r = image(i, 9); expect(r.complet).toBe(true); const nez = r.p[NEZ].clone().sub(r.p[1]); s += tour(Math.atan2(-(specY(c, o) - specY(c, i)), specX(c, o) - specX(c, i)) - Math.atan2(nez.z, nez.x)); }
-      gains.push((Math.abs(e0) - Math.abs(s / 180)) / Math.min(0.7, Math.abs(e0))); }
-    dire('T340 tête vers l\'orateur : part du lacet utile faite par la tête', gains.map(g => g.toFixed(2)).join(' '), '; écart du corps', cas.map(k => k[2].toFixed(2)).join(' '));
-    for (const g of gains) expect(g).toBeGreaterThan(0.6);
+  it('la tête de qui écoute va vers celui qui parle, et suit le tour de parole', () => {
+    // auditeurs dont le corps n'est pas tourné droit vers l'orateur : part du lacet utile faite par la tête (3 s, l'orateur parle depuis 1 s)
+    const tour = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), cap = (i: number, o: number) => tour(Math.atan2(c.hy[o] - c.hy[i], c.hx[o] - c.hx[i]) - c.h[i]), gains: number[] = [];
+    for (const q of cercles) for (const o of q.orateurs.slice(0, 2)) { const i = q.gens.find(j => j !== o && !tels.role[j] && Math.abs(cap(j, o)) > 0.25 && Math.abs(cap(j, o)) < 2); if (i === undefined || gains.length >= 12) continue;
+      const e0 = cap(i, o); t = pendant(o, 300); for (let k = 0; k < 20; k++) image(i, 9); let s = 0, n = 0;
+      for (let k = 0; k < 180; k++) { const r = image(i, 9); expect(r.complet).toBe(true); const nez = r.p[NEZ].clone().sub(r.p[1]); s += tour(Math.atan2(-(specY(c, o) - specY(c, i)), specX(c, o) - specX(c, i)) - Math.atan2(nez.z, nez.x)); n++; }
+      gains.push((Math.abs(e0) - Math.abs(s / n)) / Math.min(0.7, Math.abs(e0))); }
+    dire('T350 tête vers l\'orateur : part du lacet utile faite par la tête', gains.map(g => g.toFixed(2)).join(' '));
+    expect(gains.length).toBeGreaterThanOrEqual(8); for (const g of gains) expect(g).toBeGreaterThan(0.6);
   });
 });

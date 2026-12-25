@@ -2,3 +2,4 @@ PLAN.md merge=union
 PROGRESS.md merge=union
 PLAN-archive.md merge=union
 client/public/tex/*.ktx2.txt binary
+shared/lieux/index.ts merge=union

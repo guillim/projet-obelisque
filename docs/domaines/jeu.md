@@ -143,7 +143,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 - `jeu/zones.ts` (T190: the game side of the zones beyond the square: what forbids loading and what forces closing, the report line; rules in `zones.md`)
 - `jeu/zones-mobiles.ts` (T195: what is movable in an open zone besides my player, so that a zone never closes under a car, a pedestrian or another player; solo recall of a free car left there; rules in `zones.md`)
 - `jeu/vie-zones.ts` (T270: passers-by of the open zone on the ambient crowd's reserve places, their appearance out of view, its parked cars on the fleet's reserve places; rules in `zones.md`)
-- `jeu/place-loin.ts` (T193: seen from a zone, the square's small furniture in instances and the coins go by distance; rule and figures in `zones.md`)
+- `jeu/place-loin.ts` (T193: seen from a zone, the square's small furniture in instances and the coins go by distance; rule in `zones.md`, figures in `docs/lieux/moteur.md`)
 - `jeu/passage.ts` (T64a: the secret passage's state machine, door sequence, switch to the night world and back)
 - `jeu/elephants.ts` (night elephants and fireworks on the game side: people make room, contacts with me and the cars, sounds)
 - `jeu/noel.ts` (Christmas world on the game side: skates and skis on, strollers' skating, traffic parked, cars held by the ice, snowmobile, equipment placed on the poses), `jeu/biathlon.ts` (race, aiming view, HUD, best time) and `jeu/actions/noel.ts` (their buttons and test hooks); in `shared/`: `glisse.ts`, `noel.ts`, `biathlon.ts`
@@ -167,6 +167,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 - `jeu/rang-joueurs.ts` (T180: with many players, detailed bodies and name labels go to the nearest) and `jeu/etiquette.ts` (T211: the name label, made when first shown, freed on leave)
 - `jeu/foule.ts` (concert and ambient crowd pushing, spectator promotion)
 - `jeu/foule-memoire.ts` (T315: temperament and memory of the crowd, group reaction, reserve slot priority; rules in `comportements.md`)
+- `jeu/rasseoir.ts` (T352: a person back in the crowd goes back to a seat; rules in `comportements.md`)
 - `jeu/explosions.ts` (car-to-car crashes, obstacles, bat hits, see `voitures.md`)
 - `jeu/looping.ts` (the loop, see `voitures.md`), `jeu/actions/frein.ts` (handbrake button, same)
 - `jeu/batte.ts` (baseball bat on cars, see `voitures.md`); its button takes the balloon button's place and hides when a balloon is within reach

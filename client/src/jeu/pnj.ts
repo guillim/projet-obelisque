@@ -6,7 +6,7 @@ import { beginKick, beginPunch, beginTake, canKick, canPunch, canTake, free } fr
 import { A_KICK, A_PUNCH, A_TAKE, grimpant, mindFired, spontanePublic, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, spontaneous, stepCaractere, stepMind, C_GARDE, M_FLEE, type Mind, type Vu } from '@shared/npc';
 import { F_GO, F_STAND, FOLLOW, ordreLaHaut, stepFriend } from '@shared/friend';
 import { BAL_REACH_Z, flying } from '@shared/balloon';
-import { stepGoals } from '@shared/but';
+import { stepGoals, versLeConcert } from '@shared/but';
 import { seFraie, stepCrepes } from '@shared/crepes';
 import { VENDOR, COUNTER } from '@shared/camion';
 import { sosieGroupe } from '../personnages/sosies';
@@ -137,7 +137,7 @@ export function stepNpcs(): void {
   // porte le mien quand j'y suis ou m'en approche à pied, ni celui qui a le corps du vendeur ; ceux qui y sont déjà restent. Un ami (T22) suit, il ne fait pas la queue.
   corpsFile.length = 0; corpsFile.push(people.silhouette(SLOT_PED + VENDOR));
   if (mode === 'foot' && crepes.line.indexOf(PED_AMB) < 0 && hypot(walker.x - COUNTER.x, walker.y - COUNTER.y) < FILE_MOI) corpsFile.push(people.silhouette(SLOT_ME));
-  if (stepCrepes(crepes, peds, pedVus, pedGo, mode === 'foot' && meBody.down <= 0 && !flying(meBody.fly) ? walker : null, DT, i => minds[i].fr > 0 || (crepes.line.indexOf(i) < 0 && sosieGroupe(peds, crepes, i, corpsDe, corpsFile)), world.props)) ding();
+  if (stepCrepes(crepes, peds, pedVus, pedGo, mode === 'foot' && meBody.down <= 0 && !flying(meBody.fly) ? walker : null, DT, i => minds[i].fr > 0 || (crepes.line.indexOf(i) < 0 && (sosieGroupe(peds, crepes, i, corpsDe, corpsFile) || versLeConcert(goals, peds, i))), world.props)) ding();
   if (crepes.pousse >= 0 && npcReady(K_ME)) { seFraie(crepes); bouscule(crepes.px, crepes.py); }   // dans le passage de qui sort du camion (B493)
   // Buts des promeneurs seuls (T51, après la file du camion : elle a la priorité et les prend avant) : traversée au passage quand aucune voiture n'approche, regard sur un monument ou le concert
   let nm = 0;
@@ -147,6 +147,6 @@ export function stepNpcs(): void {
   movers.length = nm;
   // T341 : qui rejoint le public ne prend pas la place où se tient un joueur
   joueurs.length = 0; if (mode === 'foot') joueurs.push(walker); for (const r of remotes) if (r.m === 0) joueurs.push(r);
-  goals.autres = joueurs;
+  goals.autres = joueurs; goals.calme = minds[minds.length - 1]?.calm;
   if (!enNoel()) stepGoals(goals, peds, pedVus, pedGo, movers, DT, i => minds[i].fr > 0 || crepes.arr[i] >= 0, world.props);
 }

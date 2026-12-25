@@ -25,8 +25,9 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   tel?: boolean;
   /** T262 : attitude d'une personne de la foule d'ambiance (rang dans ATTITUDES × 2 + côté), poids voulu de ses bras (0 à 1) et pieds écartés (0 ou 1) (attitudes.ts) */
   attitude?: number; attitudeW?: number; attitudeE?: number;
-  /** T340 (attitudes.ts) : endroit (0 à 1) de la boucle de gestes de qui parle ; lacet (rad, repère du corps, positif à gauche) vers celui qu'on écoute. */
-  parole?: number; attitudeVers?: number;
+  /** T340, T350 (attitudes.ts, foule-parole.ts) : qui parle, geste (axe) et avancement (0 à 2) ; lacet (rad, repère du corps, positif à gauche)
+   *  vers celui qu'on écoute, ou l'auditeur regardé ; hochement de tête (rad) ; part (0 à 1) d'un rire ; écart des pieds pris d'un pas (marcheur). */
+  parole?: number; paroleAxe?: number; attitudeVers?: number; hoche?: number; rire?: number; attitudePas?: boolean;
   /** Le vendeur tend une crêpe par-dessus le comptoir (T125, crepe.ts) ; la bouchée de qui tient une crêpe ne demande rien : `hold` suffit. */
   sert?: boolean;
   /** Batte de baseball en main ; batteT : secondes depuis le début du coup (absent : tenue sur l'épaule) ; batteV : 0 à plat, 1 de haut en bas. */
@@ -37,6 +38,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   wagon?: THREE.Matrix4; bras?: number; volant?: number;
   /** T341 (assis.ts) : les mains poussent sur le siège qu'on quitte (0 à 1). */
   appui?: number;
+  /** T352 (assis.ts) : mains sur le dessus d'une pierre derrière soi : à `recul` m derrière les pieds, à `haut` m au-dessus d'eux ; w : 0 à 1. */
+  pierre?: { recul: number; haut: number; w: number };
   /** Monde de Noël (glisse.ts) : 1 patins, 2 skis de fond, 3 assis au guidon ; gPhase : avancement du cycle (0 à 1), gPousse : force de la poussée
    *  (0 : en élan), vrille : vitesse de pirouette (rad/s). */
   glisse?: number; gPhase?: number; gPousse?: number; vrille?: number; assisRoulis?: number;

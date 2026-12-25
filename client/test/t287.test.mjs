@@ -122,9 +122,8 @@ describe('tour du jardin des Tuileries (T287)', () => {
         ouvrir(sansTer); expect(outre(marche(x, y, n[0], n[1], 8)), 'témoin').toBeGreaterThan(5); fermerZone(CAT.nom, -1); pas(2); } }
   });
 
-  it('(A) aucun arrêt à plus de 1,2 m de tout dessin ; témoin sans les haies basses : les marges se rouvrent', () => {
-    const nus = arretsNus(G, D.bas);
-    expect(nus.length, `arrêts sans dessin : ${nus.slice(0, 6).map(p => p.join(' ')).join(' ; ')}`).toBe(0);
+  it('(A) témoin : sans les haies basses, les marges du jardin se rouvrent', () => {
+    // la règle elle-même (aucun arrêt sans dessin) est celle de `lieu.test.mjs` (T361) ; reste son témoin propre au jardin
     // témoin : le même tour sans ce que le feuillage dessine sous 1,2 m (haies basses, buis au pied des murs, massifs) : 12 666 cases, dont
     // les marges que les buis remplissent. Sur le paquet d'avant, sans les buis, ce test en trouvait 340 : les deux recoins de la grille, le
     // pied et le retour de la terrasse du Jeu de Paume, le couloir
@@ -134,12 +133,9 @@ describe('tour du jardin des Tuileries (T287)', () => {
       expect(sansBas.some(([x, y]) => x > x0 && x < x1 && y > y0 && y < y1), `marge ${x0} ${y0}`).toBe(true);
   });
 
-  it('(B) aucune face dessinée à hauteur de corps là où un marcheur peut se tenir ; à hauteur de genou, rien de plus gros qu\'un angle de haie', () => {
-    const haut = amas(G, D.corps); expect(haut[0], `à hauteur de corps, amas en ${haut[1]} ${haut[2]}`).toBe(0);
-    // à hauteur de corps, sur le paquet d'avant : 36 cases (la tablette du comptoir d'un kiosque, les bouts des socles couchés du fer à cheval).
-    // À hauteur de genou, mesuré : 2 cases (un angle de massif) ; 80 sans le solide du massif posé sur l'allée au pied est de la terrasse du
-    // Jeu de Paume, qu'on traversait
-    const pire = amas(G, D.genou); expect(pire[0], `amas en ${pire[1]} ${pire[2]}`).toBeLessThanOrEqual(4);
+  it('(B) témoin : sans le solide du massif de l\'allée, on le traverse à hauteur de genou', () => {
+    // les seuils (rien à hauteur de corps, 4 cases au plus à hauteur de genou) sont tenus par `lieu.test.mjs` (T361) ; à hauteur de
+    // genou, 2 cases mesurées (un angle de massif), 80 sans le solide du massif posé sur l'allée au pied de la terrasse du Jeu de Paume
     // témoin : sans le solide de ce massif, le test le retrouve
     const massif = paquet.sim.solides.filter(s => s.tag === 'zone-massif'); expect(massif.length).toBeGreaterThan(3);
     const t = amas(atteint({ ...paquet.sim, solides: paquet.sim.solides.filter(s => s.tag !== 'zone-massif') }), D.genou);
