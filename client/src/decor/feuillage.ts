@@ -279,7 +279,7 @@ export function eclairerFeuillage(soleil: THREE.Color, ciel: THREE.Color, sol: T
  *  fois par pixel, sur les plans (x, y) et (z, y) du repère du tronc, pesés par sa normale : les sillons restent verticaux
  *  tout autour, sans coordonnées de texture. Ses réductions (mipmaps) tendent vers le neutre : loin, rien ne scintille et le
  *  tronc garde sa clarté. Avant T302 : deux sinus par pixel, des taches molles qui ne se lisaient que sous 9 cm par pixel. */
-export const BOIS = { fourche: 3.0, cime: 5.9, entre: 0.45, loin: 1.2, ecorce: 0.62 } as const;
+export const BOIS = { fourche: 3.0, cime: 5.9, entre: 0.45, loin: 1.2, ecorce: 0.62, /** B650 : hauteur sur laquelle la tuile d'écorce s'efface au-dessus de `uEcHaut` (m du modèle). */ fondu: 0.7 } as const;
 let ecorceTex: THREE.DataTexture | null = null;
 /** La tuile d'écorce, une seule pour la page : un canal, répétée, avec ses réductions. */
 export function textureEcorce(): THREE.DataTexture {
@@ -292,15 +292,17 @@ export function boisSousImage(bois: THREE.Material): void {
   const vent = bois.onBeforeCompile, f = (v: number) => v.toFixed(4), tex = textureEcorce();
   bois.onBeforeCompile = (sh, r) => { vent.call(bois, sh, r);
     sh.uniforms.uEcorce = { value: tex };
+    // B650 : hauteur du modèle où la tuile s'efface (les charpentières, trop fines pour elle, se rayaient en travers) ; un paquet la donne (`MatZone.uni`)
+    sh.uniforms.uEcHaut = { value: 1e3 };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vEc;').replace('#include <begin_vertex>', `#include <begin_vertex>
 	vEc = vec4( position, normal.x * normal.x / max( 1e-4, normal.x * normal.x + normal.z * normal.z ) );
 	#ifdef USE_INSTANCING
 	  float bs = length( instanceMatrix[1].xyz ), bu = bs < 0.8 ? ${f(BAS * 1.25)} * bs : ${f(BAS)};
 	  transformed.y += ( bu / bs + ${f(BOIS.entre - BOIS.cime)} ) * clamp( ( position.y - ${f(BOIS.fourche)} ) / ${f(BOIS.cime - BOIS.fourche)}, 0.0, 1.0 );
 	#endif`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vEc;\nuniform sampler2D uEcorce;').replace('#include <color_fragment>', `#include <color_fragment>
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vEc;\nuniform sampler2D uEcorce;\nuniform float uEcHaut;').replace('#include <color_fragment>', `#include <color_fragment>
 	{ float be = mix( texture2D( uEcorce, vEc.xy * ${f(1 / ECORCE.metres)} ).r, texture2D( uEcorce, vEc.zy * ${f(1 / ECORCE.metres)} ).r, smoothstep( 0.25, 0.75, vEc.w ) );
-	  diffuseColor.rgb *= 1.0 + ${f(BOIS.ecorce)} * ( 2.0 * be - ${f(2 * 128 / 255)} ); }`); };
+	  diffuseColor.rgb *= 1.0 + ${f(BOIS.ecorce)} * ( 2.0 * be - ${f(2 * 128 / 255)} ) * ( 1.0 - smoothstep( uEcHaut, uEcHaut + ${f(BOIS.fondu)}, vEc.y ) ); }`); };
 }
 
 /** B171 : « ?feuilles=0 » retire les feuilles à alpha testé (cartes proches, images d'arbres), pour chronométrer leur coût sur un iPhone. */

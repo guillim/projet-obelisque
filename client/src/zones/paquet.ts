@@ -13,7 +13,7 @@ export interface MailleZone { /** T192 : modèle d'instances, en coordonnées lo
 export interface TexZone { nom: string; l: number; h: number; c: number; data: Uint8Array; rep: boolean; aniso: number; srgb: boolean; type: string }
 /** Un matériau de la zone : celui de la place nommé `base`, avec d'autres textures (propriété du matériau ou uniforme posé par son
  *  crochet) et, au besoin, une autre couleur. Même programme que `base` : rien n'est lié. */
-export interface MatZone { nom: string; base: string; tex: Record<string, string>; coul?: [number, number, number]; /** T271 : opacité d'un matériau déjà transparent (l'eau, sous laquelle est son reflet). */ opac?: number }
+export interface MatZone { nom: string; base: string; tex: Record<string, string>; coul?: [number, number, number]; /** T302 (B650) : nombres donnés à des uniformes du crochet de la base (même programme). */ uni?: Record<string, number>; /** T271 : opacité d'un matériau déjà transparent (l'eau, sous laquelle est son reflet). */ opac?: number }
 /** Emplacements de vie d'une zone (vides pour le pilote ; T191) : passants d'ambiance [x, y, cap], voitures garées
  *  [x, y, cap, modèle, couleur], mobilier fixe [genre, x, y, cap]. */
 export interface VieZone { gens: number[][]; garees: number[][]; mobilier: (string | number)[][]; /** T261 : pelouses et massifs, où les promeneurs ne marchent pas */ pelouses?: number[][][] }

@@ -149,6 +149,12 @@ def _branche(m, pts, r0, n):
         av = k
 
 
+# B650 : la tuile d'écorce s'efface au-dessus de cette hauteur du modèle, sur `FONDU` m (client/src/decor/feuillage.ts `BOIS.fondu`) :
+# elle est projetée à plat et tassée par le shader entre la fourche et la cime du marronnier, et rayait en travers les charpentières
+FONDU = 0.7
+HAUT_EC = round(vers_modele(_F[2]) - FONDU / 2, 3)
+
+
 def bois():
     """Les trois niveaux du bois : (nom, maillage)."""
     A = {'position': 3, 'normal': 3, 'color': 3}; pres, moyen, loin = Maille(A), Maille(A), Maille(A)
