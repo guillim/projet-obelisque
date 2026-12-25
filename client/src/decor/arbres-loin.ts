@@ -72,8 +72,8 @@ export const COQUE = { bombe: 2.4, serre: { part: 0.06, de: 24, a: 50 } } as con
  *  scène au-delà de `debut` m. Calculé par sommet ; nul pour les arbres de la place, dont le brouillard ne change pas. */
 export const BRUME_LOIN = { debut: 110, longueur: 950 } as const;
 const BROUILLARD_CARTE = `#ifdef USE_FOG
-	float fogFactor = max( smoothstep( fogNear, fogFar, vFogDepth ), vBrume );
-	gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
+	float fogFactor = max( airVoile(), vBrume );
+	gl_FragColor.rgb = mix( gl_FragColor.rgb, airCouleur(), fogFactor );
 #endif`;
 /** T212 — écran opaque de chaque image (`ECRANS`, dans la découpe ; en coque depuis T233) : recul de son bord derrière
  *  l'axe de l'arbre (m ; l'image est à `RECUL_CARTE`, juste derrière lui), et ce qu'il garde de la lumière du ciel et du sol là où l'image est
