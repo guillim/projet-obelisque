@@ -16,7 +16,7 @@ import { FOULE, geometriesFoule, type Tenue } from './foule';
 import { FIN, listeFine, poserFin } from './foule-fine';
 import { ombrePossible } from '../porteurs';
 import { cachee } from './caches';
-import { BAS_LOIN, partFoule, palierPieton } from './pieton-loin';
+import { partFoule, palierPieton } from './pieton-loin';
 import { POSE_PAS } from './foule-marche';
 import { ASSIS_F, poserAssis } from './foule-assis';
 import { TEL_BOUCLES, TEL_F, TEL_SELFIE, TEL_LEVE, PASSAGE } from './foule-telephone';
@@ -807,7 +807,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           bake(R, C, cl, fixe ? 0 : f / F * cl.n, data, (s * par + base[ATT_BOUCLES + l] + f) * ROW, cl, 0, 0, () => { decollerBras(Q, zA, 1); const g = (l - parle) % nS; if (l >= parle) poserParole(Q, zA, g >> 1, (g & 1) + (f + 0.5) / F, c, 1); else if (l >= 2) poserAttitude(Q, zA, a, c, fixe ? (f + 0.5) / F : 1); ecarterJambes(Q, zA); }); });
         for (let f = 0; f < ASSIS_F; f++) bake(R, C, CLIPS.idle, f / ASSIS_F * CLIPS.idle.n, data, (s * par + base[ASSIS] + f) * ROW, CLIPS.idle, 0, 0, () => poserAssis(Q, B));
       });
-      const bones = new THREE.DataTexture(data, NB * 3 + 1, rows, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
+      const bones = new THREE.DataTexture(data, NB * 3 + 1, rows, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true; const uVifs = new THREE.Vector2(fixes - 0.5, 0); bones.userData = { vifs: uVifs };
       // T391 : au bout de la table, une ligne par promeneur dessiné ici, seule partie renvoyée au GPU ensuite (la table d'abord, en entier)
       let envoyee = false; bones.onUpdate = () => { envoyee = true; };
       // Un maillage par niveau (premiers rangs, milieu, fond) et par modèle, chacun ses sommets (aucune texture).
@@ -843,7 +843,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       let nv = 0;
       vifs = {
         pret: pretFin,
-        debut() { nv = 0; for (let j = 0; j < ms.length; j++) ms[j].k = ms[j].base; },
+        debut() { nv = 0; uVifs.y = MONDE.on ? 1 : 0; for (let j = 0; j < ms.length; j++) ms[j].k = ms[j].base; },
         ajouter(i, s, tier) {
           const m = ms[tier * FOULE.length + s], k = m.k++, l = fixes + nv++, o = l * ROW, i0 = i * NB * 12, x = px[i], y = gy[i], z = pz[i];
           // ses os sont dans le monde : la ligne les garde autour de ses pieds, la matrice de l'instance les y remet (le nuanceur de la foule lit la distance dans la matrice)
@@ -851,7 +851,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           m.im.setMatrixAt(k, M.makeTranslation(x, y, z)); m.row.setXY(k, l, motifDe(grainePromeneur(i)));
           const pf = eff[i], v = meshes[pf][0], h = hautPlace(pl[i], v.joueur), b = basPlace(pl[i]), g = variante(pl[i], v.vari!, v.joueur) * 4, r = (pf - PROFILE_COUNT) * 3;
           const H = HAUTS[h] < 0 ? ORIGINE_HAUT : HAUTS, hh = HAUTS[h] < 0 ? r : h, B2 = BAS[b] < 0 ? ORIGINE_BAS : BAS, bb = BAS[b] < 0 ? r : b;
-          m.shirt.setXYZ(k, H[hh], H[hh + 1], H[hh + 2]); if (B2[bb] < 0) m.bas.setXYZ(k, B2[bb], B2[bb + 1], B2[bb + 2]); else m.bas.setXYZ(k, Math.min(0.94, B2[bb] * BAS_LOIN[0]), Math.min(0.94, B2[bb + 1] * BAS_LOIN[1]), Math.min(0.94, B2[bb + 2] * BAS_LOIN[2]));
+          m.shirt.setXYZ(k, H[hh], H[hh + 1], H[hh + 2]); m.bas.setXYZ(k, B2[bb], B2[bb + 1], B2[bb + 2]);
           m.chev.setXYZW(k, v.vari![g], v.vari![g + 1], v.vari![g + 2], v.vari![g + 3]);
         },
         fin() {

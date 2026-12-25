@@ -98,6 +98,9 @@ describe('gens : promeneurs éloignés, ombre portée, toile de fond', () => {
   it('dans sa pose : chaque os du corps de foule est celui du corps complet, au même endroit', () => {
     image(20); image(33); const m = noms(/^foule-\d-\d$/).find(o => o.count)!, s = +m.name[6], sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
     (m.material as THREE.Material).onBeforeCompile(sh as never, null as never); const T = sh.uniforms.uBones.value.image as { data: Float32Array; width: number }, r = (m.geometry.getAttribute('aRow') as THREE.BufferAttribute).getX(0) * T.width * 4, I = new THREE.Matrix4(), A = new THREE.Matrix4(), R = new THREE.Vector3(), p = new THREE.Vector3(); m.getMatrixAt(0, I);
+    // sa ligne d'os est après uVifs, la dernière ligne des boucles de la foule avant : le contraste des corps lointains (T262), que son corps du paquet n'a pas, ne s'applique qu'au public
+    const ligne = (m.geometry.getAttribute('aRow') as THREE.BufferAttribute).getX(0), u = (sh.uniforms.uVifs.value as THREE.Vector2).x, h = (sh.uniforms.uBones.value.image as { height: number }).height;
+    expect(ligne).toBeGreaterThan(u); expect(ligne - u).toBeLessThan(1); expect(u).toBeGreaterThan(h * 0.5); expect((sh as unknown as { vertexShader: string }).vertexShader).toMatch(/vif = step\( uVifs\.x, aRow\.x \), loinF = .* \* \( 1\.0 - vif \* uVifs\.y \);/);
     for (const os of [0, 5, 9, 13, 16, 20]) { const q = r + os * 12, d = T.data, J = FOULE[s].joints[os]; A.set(d[q], d[q + 1], d[q + 2], d[q + 3], d[q + 4], d[q + 5], d[q + 6], d[q + 7], d[q + 8], d[q + 9], d[q + 10], d[q + 11], 0, 0, 0, 1); p.set(J[0], J[1], J[2]).applyMatrix4(A).applyMatrix4(I);
       b.P.os(0, os, A, R); expect(p.distanceTo(R.clone().applyMatrix4(A)), `os ${os}`).toBeLessThan(0.002); }
   });
