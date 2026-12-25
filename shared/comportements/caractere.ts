@@ -9,6 +9,7 @@ import * as det from '../maths';
 import { PED_ZONES, surfaceAt } from '../world';
 import { zoneAt } from '../peds';
 import { E_ANGRY, E_HEART, E_HELLO, E_SURPRISE } from '../emote';
+import { calmer, compter } from './bagarre';
 import { C_BAGARREUR, C_GARDE, C_ORDINAIRE, C_PEUREUX, type Auteur, oublier, retenirCoup, souvenirDe, vieillir } from './memoire';
 import { A_KICK, A_NONE, A_PUNCH, attacked, chase, flee, later, M_CHASE, M_FLEE, M_HOLD, M_IDLE, type Mind, NPC_CD, NPC_CD_RND, NPC_FLEE, NPC_WALK, PERSONNE_RIEN, rand, rest } from './esprit';
 
@@ -64,17 +65,19 @@ export function cleDe(minds: readonly Mind[], qui: Auteur): number {
 /** Le coup de `from` sur `to` est-il un coup rendu ? Alors `to` n'en garde rien. */
 export const coupRendu = (minds: readonly Mind[], from: number, to: number) => from >= 0 && minds[from]?.rend === to;
 
-function finPoursuite(m: Mind): void { m.pours = 0; if (m.mode === M_CHASE || m.mode === M_HOLD || m.mode === M_FLEE) rest(m); }
+function finPoursuite(m: Mind): void { m.bg = null; m.pours = 0; if (m.mode === M_CHASE || m.mode === M_HOLD || m.mode === M_FLEE) rest(m); }
 /** Changement de monde : les poursuites s'arrêtent (les souvenirs restent). */
 export function lacher(minds: readonly Mind[]): void { for (const m of minds) if (m.pours > 0) finPoursuite(m); }
 /** Le coup du bagarreur `m` sur `to` a porté : c'est réglé, le souvenir s'efface, il repart. */
 export function coupPorte(minds: readonly Mind[], m: Mind | undefined, to: number): void {
   if (!m || m.pours <= 0 || m.to !== to) return;
+  if (m.bg) { compter(m); return; }                                                 // T400 : la bagarre règle les comptes à sa fin
   oublier(m.pers, auteurDe(minds, to));
   m.pours = 0; m.n = 0; m.mode = M_HOLD; m.t = 0.6; m.cd = NPC_CD + rand(m) * NPC_CD_RND;
 }
 /** La paix : câliné par `qui`, plus de poursuite contre lui. */
 export function paix(minds: readonly Mind[], m: Mind, from: number): void {
+  calmer(minds, m, from);
   if (m.pours > 0 && m.to === from) finPoursuite(m);
 }
 
@@ -83,6 +86,8 @@ function fuir(m: Mind, ecart: number, dx: number, dy: number): void {
   flee(m, dx * c - dy * s, dx * s + dy * c, NPC_FLEE, FUITE_T); m.evite = 0;
 }
 function poursuivre(m: Mind, from: number, attente: number): void {
+  // T400 : en bagarre, un coup venu d'un autre ne le détourne pas
+  if (m.bg && m.to !== from) return;
   const deja = m.pours > 0 && m.to === from;
   m.pours = POURSUITE_T; m.bt = 0;
   if (deja) return;
@@ -199,7 +204,7 @@ function pasPoursuite(m: Mind, minds: readonly Mind[], x: number, y: number, ou:
   const v = ou(m.to);
   // le temps écoulé, la personne partie (voiture, ballon), trop loin, ou une autre à sa place (rang réemployé) : il abandonne
   if (m.pours <= 0 || !v || v.parti || det.hypot(v.x - x, v.y - y) > POURSUITE_LOIN || (m.to >= 0 && !souvenirDe(m.pers, auteurDe(minds, m.to)))) { finPoursuite(m); return; }
-  if (m.mode === M_IDLE && pret && !attacked(minds, m.to, m)) { chase(m, m.act === A_KICK ? A_KICK : A_PUNCH, m.to); m.speed = POURSUITE_RUN; m.bt = 0; }
+  if (!m.bg && m.mode === M_IDLE && pret && !attacked(minds, m.to, m)) { chase(m, m.act === A_KICK ? A_KICK : A_PUNCH, m.to); m.speed = POURSUITE_RUN; m.bt = 0; }
   if (m.mode !== M_CHASE || !pret || det.hypot(v.x - x, v.y - y) < 2.5) { m.bt = 0; return; }
   if (m.bt === 0) { m.bx = x; m.by = y; }
   if ((m.bt += dt) >= BLOQUE_T) { if (det.hypot(x - m.bx, y - m.by) < BLOQUE_D) finPoursuite(m); m.bt = 0; }
