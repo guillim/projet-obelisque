@@ -12,11 +12,11 @@ import { chargerPaquet } from './main-tenue.test';
 import { buildConcertView, type ConcertView } from '../src/concert';
 import { FOULE } from '../src/personnages/foule';
 import { B } from '../src/personnages/squelette';
-import { parolesFoule, type Paroles } from '../src/personnages/foule-parole';
+import { PASSE_EO, parolesFoule, type Paroles } from '../src/personnages/foule-parole';
 
 declare const process: { env: Record<string, string | undefined>; stderr: { write(s: string): unknown } };
 const dire = (...a: unknown[]) => { if (process.env.T350_MESURE) process.stderr.write('T350 ' + a.join(' ') + '\n'); };
-const NEAR = 24, OS = [B.pelvis, B.head, B.hand_l, B.hand_r, B.foot_l, B.foot_r], MAINS = [2, 3], PIEDS = [4, 5];
+const NEAR = 24, OS = [B.pelvis, B.head, B.hand_l, B.hand_r, B.foot_l, B.foot_r, B.neck_01, B.upperarm_l, B.lowerarm_l, B.upperarm_r, B.lowerarm_r], MAINS = [2, 3], PIEDS = [4, 5];
 let b: Banc, vue: ConcertView, foules: THREE.InstancedMesh[], os: Float32Array, L = 0, paroles: Paroles, t = 100;
 const c = addAmbient(makeCrowd(), makeProps()), cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500), l0 = c.loop.slice();
 beforeAll(async () => {
@@ -40,6 +40,9 @@ const image = (i: number, d: number, dt = 1 / 60) => { stepAmbient(c, dt, []); s
 const pas = (a: Corps, z: Corps, l: number[]) => Math.max(...l.map(o => a.p[o].clone().sub(a.p[0]).distanceTo(z.p[o].clone().sub(z.p[0]))));
 const chevilles = (r: Corps) => Math.hypot(r.p[4].x - r.p[5].x, r.p[4].z - r.p[5].z);
 const T0 = 200, T1 = 800;
+/** Plus courte distance (m) entre les segments ab et cd, au dixième de leur longueur près. */
+const P = new THREE.Vector3(), Q = new THREE.Vector3();
+const entreSegments = (a: THREE.Vector3, b2: THREE.Vector3, c2: THREE.Vector3, d: THREE.Vector3) => { let m = 9; for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) m = Math.min(m, P.lerpVectors(a, b2, i / 10).distanceTo(Q.lerpVectors(c2, d, j / 10))); return m; };
 
 describe('tour de parole (B670)', () => {
   it('l\'orateur change toutes les quelques secondes à une douzaine de secondes, à des instants propres à chaque groupe', () => {
@@ -77,6 +80,89 @@ describe('tour de parole (B670)', () => {
       t += 0.002; cadrer(a, 9); decale = Math.max(decale, pas(av[0], corps(a), MAINS), pas(av[1], corps(z), MAINS)); }
     dire('passages', n, ': main par image', mains.map(x => (100 * x).toFixed(1)).join(' / '), 'cm (60 / 120 Hz), pied', (100 * pieds).toFixed(2), 'cm ; 2 ms', (100 * decale).toFixed(2), 'cm ; course', (100 * bras).toFixed(0), 'cm');
     expect(n).toBe(10); expect(mains[0]).toBeLessThan(0.05); expect(mains[1]).toBeLessThan(0.028); expect(pieds).toBeLessThan(0.006); expect(decale).toBeLessThan(0.006); expect(bras).toBeGreaterThan(0.25);
+  });
+
+  it('la main de qui parle ne va pas dans le voisin : sur les 28 groupes, à plus de 0,17 m de l\'axe de son buste (T353)', () => {
+    let pire = 9, dans = 0, vus = 0;
+    vue.cercles.forEach((_, g) => {
+      let pres = 9;
+      for (let u = T0; u < T0 + 240; u += 0.25) {
+        const i = paroles.orateur(g, u); if (i < 0 || !paroles.parle(i, u) || paroles.place(i, u) < 0.3) continue;
+        // le corps de foule tel qu'il est dessiné à l'instant u
+        t = u; cadrer(i, 20); const r = corps(i); expect(r.complet).toBe(false); vus++;
+        for (let j = 0; j < c.n; j++) if (j !== i && Math.abs(specX(c, j) - specX(c, i)) < 1.2 && Math.abs(specY(c, j) - specY(c, i)) < 1.2)
+          for (const m of MAINS) { const h = r.p[m]; if (h.y > 0.85 && h.y < 1.6) pres = Math.min(pres, Math.hypot(h.x - specX(c, j), h.z + specY(c, j))); }
+      }
+      pire = Math.min(pire, pres); if (pres < 0.17) dans++;
+    });
+    t = 100;
+    dire('mains dans un voisin : groupes', dans, '; au plus près', pire.toFixed(3), 'm');
+    expect(vus).toBeGreaterThan(3000); expect(dans).toBe(0); expect(pire).toBeGreaterThan(0.17);
+  }, 120_000);
+  it('ni le bras entier : bras, avant-bras et main avec ses doigts à plus de 0,17 m du buste et de la tête des voisins (T353)', () => {
+    let pire = 9, vus = 0; const dans: string[] = [];
+    vue.cercles.forEach((_, g) => {
+      let pres = 9;
+      for (let u = T0; u < T0 + 240; u += 0.5) {
+        const i = paroles.orateur(g, u); if (i < 0 || !paroles.parle(i, u)) continue;
+        t = u; cadrer(i, 20); const r = corps(i); vus++;
+        for (let j = 0; j < c.n; j++) {
+          if (j === i || Math.abs(specX(c, j) - specX(c, i)) > 1.2 || Math.abs(specY(c, j) - specY(c, i)) > 1.2) continue;
+          const v = corps(j).p;
+          // épaule, coude, main (rangs dans OS), puis 15 cm de doigts dans le prolongement de l'avant-bras
+          for (const [ep, co, ma] of [[7, 8, 2], [9, 10, 3]]) {
+            const bout = r.p[ma].clone().add(r.p[ma].clone().sub(r.p[co]).setLength(0.15));
+            for (const [a, z] of [[r.p[ep], r.p[co]], [r.p[co], bout]]) pres = Math.min(pres, entreSegments(a, z, v[0], v[6]), entreSegments(a, z, v[1], v[1]));
+          }
+        }
+      }
+      pire = Math.min(pire, pres); if (pres < 0.17) dans.push(`g${g} ${pres.toFixed(3)}`);
+    });
+    t = 100;
+    dire('bras dans un voisin :', dans.length, dans.join(', '), '; au plus près', pire.toFixed(3), 'm');
+    expect(vus).toBeGreaterThan(2000); expect(dans).toEqual([]);
+  }, 300_000);
+  it('dans la vue : l\'autre d\'une paire sorti de la foule, le corps resté n\'a plus aucun geste (T353)', () => {
+    const q = vue.cercles.find(g => g.gens.length === 2)!, [a, b2] = q.gens;
+    const main = () => { let loin = 0; for (let u = T0; u < T0 + 60; u += 0.25) { t = u; cadrer(a, 20); const r = corps(a); loin = Math.max(loin, ...MAINS.map(m => r.p[m].clone().sub(r.p[0]).length())); } return loin; };
+    const a2 = main(); c.out[b2] = 1; const seul = main(); c.out[b2] = 0; t = 100;
+    dire('main au plus loin du bassin : à deux', a2.toFixed(2), 'm, seul', seul.toFixed(2), 'm');
+    expect(a2 - seul).toBeGreaterThan(0.1);
+  }, 120_000);
+  it('l\'un d\'une paire parti : personne ne parle à personne, bras rendus sans saut ; revenu, les tours reprennent au tour suivant (T353)', () => {
+    const paires = vue.cercles.filter(q => q.gens.length === 2), parti = new Uint8Array(c.n);
+    expect(paires.length).toBeGreaterThan(8);
+    const p = parolesFoule(c.n, vue.cercles, i => !parti[i]);
+    let apres = 0, total = 0, saut = 0, reprises = 0;
+    // saut : avancement du geste à l'image où la parole est prise ou rendue (0 : bras le long du corps, sauf au passage aux mains ouvertes)
+    const bouts = (i: number, de: number, a: number, voir: (u: number) => void) => {
+      let avant = p.parle(i, de), x = p.place(i, de), axe = p.axe(i, de);
+      for (let u = de; u < a; u += 1 / 60) {
+        const la = p.parle(i, u), y = p.place(i, u), z = p.axe(i, u);
+        if (la !== avant) saut = Math.max(saut, la ? (z === PASSE_EO ? 9 : y) : axe === PASSE_EO ? 9 : x);
+        avant = la; x = y; axe = z; voir(u);
+      }
+    };
+    for (const q of paires) {
+      const g = vue.cercles.indexOf(q), [a, b] = q.gens;
+      // parti au beau milieu d'un tour, à son geste le plus ample
+      let t = T0; while (!(p.parle(a, t) && p.place(a, t) > 1.2)) t += 0.05;
+      parti[b] = 1;
+      let muet = -1;
+      bouts(a, t, t + 60, u => {
+        if (muet < 0 && !p.parle(a, u)) muet = u - t;
+        if (muet >= 0) { total++; if (p.parle(a, u)) apres++; expect(p.hoche(a, u) + p.rire(a, u)).toBe(0); }
+      });
+      expect(muet).toBeGreaterThan(0); expect(muet).toBeLessThan(14);
+      expect(p.orateur(g, t + 30)).toBe(-1); expect(p.bras(a, t + 30)).toBe(1); expect(p.vers(a, t + 30)).toBe(-1);
+      // l'absent ne parle jamais
+      parti[b] = 0; parti[a] = 1;
+      for (let u = t + 100; u < t + 130; u += 0.1) expect(p.parle(a, u)).toBe(false);
+      parti[a] = 0;
+      for (const i of [a, b]) bouts(i, t + 200, t + 260, u => { if (p.parle(i, u)) reprises++; });
+    }
+    dire('paires', paires.length, 'saut de geste au plus', saut.toFixed(3), 'tours après le départ', apres, 'sur', total);
+    expect(apres).toBe(0); expect(saut).toBeLessThan(0.1); expect(reprises).toBeGreaterThan(paires.length * 2000);
   });
 });
 

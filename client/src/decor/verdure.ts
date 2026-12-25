@@ -57,12 +57,14 @@ export function imagesVerdure(): number[] {
 }
 
 /** Pose la verdure avec les massifs lointains : un seul maillage (`t210-massifs`), la verdure en tête (elle est la plus proche),
- *  chaque image levée pour que le bas de sa couronne soit à son `pied`. Rien sous `?feuilles=0`. */
-export function verdureEtMassifs(scene: THREE.Scene, massifs: readonly number[]): THREE.InstancedMesh | null {
+ *  chaque image levée pour que le bas de sa couronne soit à son `pied`. Rien sous `?feuilles=0`.
+ *  T322 : les `platanes` de la rue Royale en queue ; la zone de la rue, qui a les siens, ne garde que les autres (`garde`, zones/zones.ts). */
+export function verdureEtMassifs(scene: THREE.Scene, massifs: readonly number[], platanes: readonly number[] = []): THREE.InstancedMesh | null {
   const v = sansFeuilles() ? [] : imagesVerdure(), nv = v.length / VERDURE_N, liste: number[] = [];
   for (let k = 0; k < nv; k++) liste.push(...v.slice(k * VERDURE_N, k * VERDURE_N + CARTE_N));
-  const w = cartesMassifs(scene, liste.concat(massifs)), m = new THREE.Matrix4();
+  const w = cartesMassifs(scene, liste.concat(massifs, platanes)), m = new THREE.Matrix4();
   if (!w) return null;
+  if (platanes.length) w.userData.garde = w.count - platanes.length / CARTE_N;
   for (let k = 0; k < nv; k++) { w.getMatrixAt(k, m); m.elements[13] = v[k * VERDURE_N + 5] - BAS * v[k * VERDURE_N + 2]; w.setMatrixAt(k, m); }
   return w;
 }

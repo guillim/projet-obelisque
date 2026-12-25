@@ -8,14 +8,14 @@ import { dansBoite } from './camera-mur';
 import * as THREE from 'three';
 import { inscrire } from '../decor/devant';
 import { fermerZone, GRILLE, ouvrirZone, PORTE_MIN } from '@shared/world';
-import { nomPaquet, VUE_M, ZONES, type ZoneCat, type ZoneSim } from '@shared/zones';
+import { nomPaquet, NIVEAU, PARENT, porteEnVue, porteVers, rangEn, VUE_M, ZONES, type ZoneCat, type ZoneSim } from '@shared/zones';
 import type { BoxShape, SolidShape } from '@shared/world';
 import { garer, peuplerPas, type Garee, type Peuple } from '@shared/comportements/vie-zones';
 import { asseoir, type Assis } from '@shared/comportements/assis';
 import { siegesDe, type Siege } from '@shared/siege';
 import { cacherArbres } from './masque';
 import { derriere, monterCopies, type Copies } from './inst';
-import { partPortee, reculDe, voilee } from './recul';
+import { MARGE_VOILE, partPortee, reculDe, voilee } from './recul';
 import { cachee, profondeurDe, traversDe, type Boite } from './ecran';
 import { approche, avancer, cycleNeuf, distancePorte, REGLES, retenue, type Cycle, type Entree } from './cycle';
 import { deBase64, decompresser, lirePaquet, type MatZone, type PaquetZone } from './paquet';
@@ -56,7 +56,7 @@ export interface Hote { scene: THREE.Scene; renderer: THREE.WebGLRenderer; camer
 export interface MesuresZone { octets: number; cache: boolean; reseau: number; decodage: number; chantier: number; total: number; tranche: number; triangles: number; /** Mémoire graphique des textures (octets). */ textures: number }
 interface Active {
   cat: ZoneCat; cycle: Cycle; essai: number; coupe: AbortController | null; paquet: PaquetZone | null; etatPaquet: Entree['paquet']; raison: string;
-  retenue: number; mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[]; bitmaps: Map<string, ImageBitmap>; geometries: THREE.BufferGeometry[]; copies: Copies | null; /** T283 : pièces de la place voilées au fond de la zone, et si elles le sont. */ voiles: THREE.Object3D[][]; voile: boolean[]; garees: Garee[]; assis: Assis[]; sieges: Siege[]; peuple: Peuple | null; montree: boolean; chantier: Generator<void, void, void> | null; fini: boolean; images: number; t0: number; tRecu: number; mes: MesuresZone | null;
+  retenue: number; mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[]; bitmaps: Map<string, ImageBitmap>; geometries: THREE.BufferGeometry[]; copies: Copies | null; /** T283 : pièces de la place voilées au fond de la zone, et si elles le sont. */ voiles: THREE.Object3D[][]; voile: boolean[]; garees: Garee[]; assis: Assis[]; sieges: Siege[]; peuple: Peuple | null; montree: boolean; /** T381, chaîne de zones : solides et aire inscrits ; barrière de sa porte, de 0 (dressée) à 1 (enfoncée), signe pendant le chargement ; ses deux dessins (paquet parent, le sien) et leur hauteur. */ inscrite: boolean; lien: number; signe: number; barrieres: [THREE.Mesh | null, THREE.Mesh | null]; chantier: Generator<void, void, void> | null; fini: boolean; images: number; t0: number; tRecu: number; mes: MesuresZone | null;
 }
 /** Ce que le jeu ajoute à une zone (la foire des Tuileries, jeu/foire.ts) : ses obstacles, inscrits avec ceux du paquet, ses maillages, montés
  *  par le même chantier puis montrés avec les autres (un maillage de `mobiles` règle lui-même sa vue), et l'annonce de l'ouverture. */
@@ -66,9 +66,10 @@ export function completerZone(nom: string, p: Plus): void { PLUS.set(nom, p); }
 let hote: Hote | null = null, images = 0, envoiEnCours = false, joueurX = 0, joueurY = 0;
 /** B549 : images au plus qu'un chantier attend, en tout, qu'un paquet photo ou personnes ait fini d'envoyer (≈ 2 s à 60 images par seconde). */
 export const ATTENTE_MAX = 120;
+const signeDe = (t: number) => 0.14 + 0.08 * Math.sin(t * 5);
 /** Signe de la sortie pendant le chargement : les lisses ou les vantaux bougent un peu. */
-const signe = (cat: ZoneCat, v: number) => { if (cat.porte < 0) GRILLE.min = v; else PORTE_MIN[cat.porte] = v; };
-const zones: Active[] = ZONES.map(cat => ({ cat, cycle: cycleNeuf(), essai: 0, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], geometries: [], copies: null, voiles: (cat.voile ?? []).map(() => []), voile: (cat.voile ?? []).map(() => false), garees: [], assis: [], sieges: [], peuple: null, montree: false, textures: [], materiaux: [], bitmaps: new Map(), chantier: null, fini: false, images: 0, t0: 0, tRecu: 0, mes: null }));
+const signe = (a: Active, v: number) => { if (a.cat.porte === -1) GRILLE.min = v; else if (a.cat.porte >= 0) PORTE_MIN[a.cat.porte] = v; else a.signe = v; };
+const zones: Active[] = ZONES.map(cat => ({ cat, cycle: cycleNeuf(), essai: 0, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], geometries: [], copies: null, voiles: (cat.voile ?? []).map(() => []), voile: (cat.voile ?? []).map(() => false), garees: [], assis: [], sieges: [], peuple: null, montree: false, inscrite: false, lien: 0, signe: 0, barrieres: [null, null], textures: [], materiaux: [], bitmaps: new Map(), chantier: null, fini: false, images: 0, t0: 0, tRecu: 0, mes: null }));
 export function brancherZones(h: Hote): void { hote = h; }
 
 /** Adresse du paquet : `?zonebase=` (tests), sinon le dossier zones/ à côté de la page ; null pour une page ouverte en fichier. */
@@ -164,7 +165,7 @@ function* chantier(a: Active): Generator<void, void, void> {
   for (const o of a.mailles) { o.visible = false; o.matrix.identity(); o.matrixWorldNeedsUpdate = true; o.frustumCulled = !o.userData.mobile; }
 }
 function liberer(a: Active): void {
-  fermerZone(a.cat.nom, a.cat.porte); montrer(a, false);
+  fermerZone(a.cat.nom, a.cat.porte); a.inscrite = false; montrer(a, false);
   for (const o of a.mailles) { o.removeFromParent(); if (o instanceof THREE.InstancedMesh) o.dispose(); }
   for (const g of a.geometries) g.dispose();
   for (const m of a.materiaux) m.dispose();
@@ -192,15 +193,22 @@ function couche(o: THREE.Object3D, raison: number, on: boolean): void {
 // quand une zone est montrée ; une pièce qui bouge ensuite sort de la liste pour de bon.
 interface Fixe { o: THREE.Object3D; x0: number; x1: number; y0: number; y1: number; top: number; mx: number; my: number; mz: number; b: Boite; hors: boolean }
 const fixes: Fixe[] = [], boite = new THREE.Box3();
+// T381 : au fond d'une chaîne, rien de fixe de la place n'est dessiné (`sansPlace`) : tout ce que releverFixes suit, plus la ville
+// lointaine et les pièces que des zones remplacent, qui n'y sont pas.
+const autres: THREE.Object3D[] = [];
+let placeHors = false;
 let ecranDe: Active | null = null, ecranOn = true, oeilX = NaN, oeilY = NaN, oeilH = NaN;
 /** Sonde et tests : coupe la règle des murs (tout est redessiné), et dit combien de pièces elle retire. */
 export function ecranZones(on?: boolean): { on: boolean; fixes: number; hors: number } { if (on !== undefined) ecranOn = on; return { on: ecranOn, fixes: fixes.length, hors: fixes.reduce((n, c) => n + +c.hors, 0) }; }
 function releverFixes(): void {
   for (const c of fixes) if (c.hors) couche(c.o, 2, false);
-  fixes.length = 0; ecranDe = null; oeilX = NaN;
-  if (!zones.some(z => z.montree && z.cat.ecran)) return;
+  if (placeHors) retirerPlace(false);
+  fixes.length = autres.length = 0; ecranDe = null; oeilX = NaN;
+  if (!zones.some(z => z.montree && (z.cat.ecran || z.cat.parent))) return;
   hote!.scene.traverse(o => {
     const w = o as THREE.InstancedMesh;
+    if (CHAINE && w.isMesh && (o.name === 'lointain-ville' || ZONES.some(z => z.remplace.includes(o.name))) && !o.name.startsWith('zone-')) autres.push(o);
+    if (o.name === 'ciel') return;   // il suit la caméra : immobile avec elle, il passerait pour une pièce de la place
     if (!w.isMesh || !o.frustumCulled || (o as THREE.SkinnedMesh).isSkinnedMesh || o.name.startsWith('zone-') || ZONES.some(z => z.remplace.includes(o.name))) return;
     if (w.isInstancedMesh) { if (w.count < 1 || w.instanceMatrix.usage !== THREE.StaticDrawUsage) return; if (!w.boundingBox) w.computeBoundingBox(); boite.copy(w.boundingBox!); }
     else { if (!w.geometry.boundingBox) w.geometry.computeBoundingBox(); boite.copy(w.geometry.boundingBox!); }
@@ -208,6 +216,54 @@ function releverFixes(): void {
     const e = o.matrixWorld.elements; boite.applyMatrix4(o.matrixWorld);
     fixes.push({ o, x0: boite.min.x, x1: boite.max.x, y0: -boite.max.z, y1: -boite.min.z, top: boite.max.y, mx: e[12], my: e[13], mz: e[14], b: [0, 0, 0, 0], hors: false });
   });
+}
+function retirerPlace(on: boolean): void {
+  placeHors = on;
+  for (let k = 0; k < fixes.length; k++) couche(fixes[k].o, 4, on);
+  for (let k = 0; k < autres.length; k++) couche(autres[k], 4, on);
+}
+/** L'œil est-il assez loin derrière une porte de la chaîne pour que les murs lui cachent toute la place ? */
+function auFond(x: number, y: number): boolean {
+  for (let c = ici, k = ici; k >= 0 && NIVEAU[k] >= 2; k = PARENT[k]) {
+    const s = ZONES[k].sansPlace; if (s === undefined) continue;
+    if (k !== c || profondeurDe(ZONES[k], x, y) > s + (placeHors ? -MARGE_VOILE : MARGE_VOILE)) return true;
+  }
+  return false;
+}
+/** Une pièce de la place qui se met à bouger pendant ce temps est rendue, et n'est plus suivie. */
+function suivrePlace(): void {
+  const c = hote!.camera.position, on = auFond(c.x, -c.z); if (on !== placeHors) retirerPlace(on);
+  if (on) for (let k = fixes.length - 1; k >= 0; k--) {
+    const f = fixes[k], e = f.o.matrixWorld.elements; if (e[12] === f.mx && e[13] === f.my && e[14] === f.mz) continue;
+    couche(f.o, 6, false); fixes[k] = fixes[fixes.length - 1]; fixes.pop();
+  }
+}
+/** Après chaque zone montrée ou cachée : ce que chaque paquet ne doit pas dessiner (remplacé par la zone suivante, vue lointaine d'une
+ *  zone parente montrée), et les deux dessins de chaque barrière, dont `imageZones` décide. */
+function accorder(): void {
+  for (let k = 0; k < zones.length; k++) {
+    const a = zones[k], p = zones[PARENT[k]] as Active | undefined, soi = `zone-${a.cat.nom}-`;
+    if (p) { a.barrieres[0] = p.mailles.find(o => o.name === `zone-${p.cat.nom}-porte-${a.cat.nom}`) ?? null; a.barrieres[1] = a.mailles.find(o => o.name === soi + 'porte') ?? null; }
+    for (const o of a.mailles) {
+      const n = o.name.slice(soi.length);
+      o.userData.tue = zones.some(z => z.montree && z.cat.remplace.includes(o.name)) || (!!p?.montree && !!a.cat.repli?.includes(n)) || n === 'porte' || n.startsWith('porte-');
+      if (o.userData.tue) o.visible = false;
+    }
+  }
+}
+/** Les barrières entre deux zones : un seul dessin des deux, du côté où est mon joueur, enfoncé de la part `lien`. */
+function dresserBarrieres(): void {
+  for (let k = 0; k < zones.length; k++) {
+    if (PARENT[k] < 0) continue;
+    const a = zones[k], du = a.barrieres[0], soi = a.barrieres[1], p = zones[PARENT[k]], vuSoi = !!soi && a.montree && (ici === k || !p.montree || !du);
+    // le signe de chargement, dans un sens comme dans l'autre : elle s'enfonce un peu et tremble
+    const revient = ici === k && (p.cycle.etat === 'charge' || p.cycle.etat === 'chantier'), v = Math.max(a.lien, 0.5 * (revient ? signeDe(E.t) : a.signe));
+    if (du) enfoncer(du, v, p.montree && !vuSoi); if (soi) enfoncer(soi, v, vuSoi);
+  }
+}
+function enfoncer(o: THREE.Mesh, v: number, on: boolean): void {
+  o.visible = on && v < 1; const b = o.geometry.boundingBox; if (!o.visible || !b) return;
+  const y = -v * (b.max.y + 0.1); if (o.matrix.elements[13] !== y) { o.matrix.elements[13] = y; o.matrixWorldNeedsUpdate = true; }
 }
 function ecran(): void {
   const cam = hote!.camera.position, x = cam.x, y = -cam.z;
@@ -229,6 +285,46 @@ function ecran(): void {
     if (!fixe) { fixes[k] = fixes[fixes.length - 1]; fixes.pop(); }
   }
 }
+// T381 : l'arbre des zones. `ici` : rang de la zone où est mon joueur (-1 : la place). `voisine` : celle qui est dessinée avec elle.
+const CHAINE = NIVEAU.some(n => n > 1), LIEN_S = 1.2;
+let ici = -1, voisine = -1, enVeille = false;
+const active = (a: Active) => a.cycle.etat !== 'repos' && a.cycle.etat !== 'echec';
+/** Règles de la chaîne pour la zone k ? Entre la place et les zones qui n'en tiennent qu'à elle, tout reste comme avant. */
+const enChaine = (k: number) => CHAINE && (NIVEAU[k] > 1 || (ici >= 0 && NIVEAU[ici] > 1));
+const touche = (k: number) => PARENT[k] === ici || (ici >= 0 && PARENT[ici] === k);
+/** Remplit ce que l'entrée du cycle dit de la chaîne, pour la zone k. */
+function situer(k: number): void {
+  if (!enChaine(k)) { E.lien = E.ici = undefined; E.hors = E.retour = false; return; }
+  E.lien = ZONES[porteVers(k, ici)]; E.ici = k === ici; E.retour = ici >= 0 && PARENT[ici] === k; E.hors = !E.ici && !touche(k);
+}
+const loinLien = (k: number) => distancePorte(ZONES[porteVers(k, ici)], joueurX, joueurY);
+/** La zone k peut être retirée sans que mon joueur le voie. */
+const cacheeDici = (k: number) => loinLien(k) > VUE_M || !porteEnVue(joueurX, joueurY, ZONES[porteVers(k, ici)]);
+/** Deux zones dessinées au plus : la mienne et une voisine, qui ne change que hors de vue. Une troisième, tenue ouverte par quelque
+ *  chose de mobile, reste dans la simulation sans rien coûter à l'image ; une voisine à plus de LOIN_M aussi (elle revient à VUE_M). */
+const LOIN_M = VUE_M + 30;
+function dessiner(): void {
+  if (voisine >= 0 && (!montree(zones[voisine]) || !touche(voisine) || loinLien(voisine) > LOIN_M)) voisine = -1;
+  if (ici >= 0) for (let k = 0; k < zones.length; k++) if (k !== voisine && touche(k) && montree(zones[k]) && loinLien(k) < VUE_M && (voisine < 0 || (loinLien(k) < loinLien(voisine) - 3 && cacheeDici(voisine)))) voisine = k;
+  for (let k = 0; k < zones.length; k++) {
+    const a = zones[k], on = montree(a) && (k === ici || k === voisine || (NIVEAU[k] === 1 && voisine < 0 && (ici < 0 || NIVEAU[ici] === 1)));
+    if (on !== a.montree) montrer(a, on);
+  }
+}
+/** Les barrières s'enfoncent quand les deux zones sont prêtes ; celle qui vient de l'être n'entre dans la simulation qu'ensuite (son
+ *  aire toucherait déjà celle de mon joueur). Loin de lui, tout se fait dans le pas. */
+function joindre(dt: number): void {
+  for (let k = 0; k < zones.length; k++) {
+    const p = PARENT[k]; if (p < 0) continue;
+    const a = zones[k], cible = montree(a) && montree(zones[p]) ? 1 : 0;
+    a.lien = ici !== k && ici !== p ? cible : cible > a.lien ? Math.min(1, a.lien + dt / LIEN_S) : Math.max(cible, a.lien - dt / LIEN_S);
+  }
+  for (let k = 0; k < zones.length; k++) {
+    const a = zones[k]; if (a.inscrite || !montree(a)) continue;
+    if (k !== ici && enChaine(k) && touche(k) && zones[porteVers(k, ici)].lien < 1) continue;
+    ouvrirZone(a.paquet!.sim, a.cat.porte); a.inscrite = true;
+  }
+}
 function montrer(a: Active, on: boolean): void {
   for (const o of a.mailles) o.visible = on;
   // T283 : une pièce remplacée qui dit `garde` (maillage d'instances) n'est pas cachée : ses `garde` premières copies restent
@@ -238,12 +334,13 @@ function montrer(a: Active, on: boolean): void {
     // un maillage sans nom est reconnu au nom de son matériau ; jamais une pièce d'une zone
     const nom = o.name || ((o as THREE.Mesh).isMesh && !Array.isArray((o as THREE.Mesh).material) ? ((o as THREE.Mesh).material as THREE.Material).name : '');
     if (on && nom && !o.name.startsWith('zone-')) for (let k = 0; k < a.voiles.length; k++) if (a.cat.voile![k].noms.includes(nom)) a.voiles[k].push(o);
-    if (!a.cat.remplace.includes(o.name)) return;
+    if (!a.cat.remplace.includes(o.name) || o.name.startsWith('zone-')) return;
     const w = o as THREE.InstancedMesh, garde = o.userData.garde as number | undefined;
     if (w.isInstancedMesh && garde) { o.userData.plein ??= w.count; w.count = on ? garde : o.userData.plein as number; } else o.visible = !on;
   });
   // les arbres de la place restent cachés dans toutes les zones montrées (T280 : elles peuvent être deux)
   a.montree = on && a.paquet !== null; PLUS.get(a.cat.nom)?.montrer(a.montree);
+  if (CHAINE) accorder();
   releverFixes();
   const vues = zones.filter(z => z.montree);
   cacherArbres(!vues.length ? AUCUNE : vues.length === 1 ? vues[0].paquet!.sim.aire : vues.flatMap(z => z.paquet!.sim.aire));
@@ -257,7 +354,11 @@ const E: Entree = { ceder: false, t: 0, x: 0, y: 0, vx: 0, vy: 0, peutCharger: f
  *  dans `ZONES` (jeu/zones-mobiles.ts). */
 export function pasZones(t: number, x: number, y: number, vx: number, vy: number, peutCharger: boolean, doitFermer: boolean, mobiles: number, niveau = Infinity): void {
   if (!hote) return;
-  joueurX = x; joueurY = y;
+  const dt = Math.min(0.1, Math.max(0, t - E.t));
+  joueurX = x; joueurY = y; if (CHAINE) {
+    // une zone pas encore ouverte n'est pas « ici » : au bord de la mienne, on dépasse un peu la ligne de sa porte
+    const r = rangEn(x, y, ici); if (r < 0 || zones[r].inscrite) ici = r; else if (ici >= 0 && !zones[ici].inscrite) ici = -1;
+  }
   E.t = t; E.x = x; E.y = y; E.vx = vx; E.vy = vy; E.doitFermer = doitFermer;
   // la place et une zone à la fois : tant qu'une zone n'est pas au repos, les autres n'ont pas le droit de charger. T280 : sauf une zone
   // ouverte qui ne peut pas se fermer (quelque chose de mobile dedans : voiture laissée, promeneur, autre joueur) ; elle reste et
@@ -267,30 +368,50 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
   for (let k = 0; k < zones.length; k++) {
     const a = zones[k], cat = a.cat, cycle = a.cycle;
     // T192 : un serveur en ligne qui ne connaît pas cette zone la tient fermée, les autres ouvrent comme avant
-    const sourd = niveau < cat.proto;
-    E.doitFermer = doitFermer || sourd; E.peutCharger = peutCharger && !sourd;
+    // T381 : la zone parente de celle où est mon joueur est son chemin du retour : rien ne la lui refuse
+    situer(k);
+    const retour = E.retour === true, sourd = !retour && niveau < cat.proto, permis = retour || (peutCharger && !sourd);
+    E.doitFermer = !retour && (doitFermer || sourd); E.peutCharger = permis;
     // T196 : voulue mais retenue par une garde (jamais par une autre zone en cours) : signe à la porte, SIGNE_S s au plus
     if (retenue(cycle, cat, E)) { if (a.retenue < 0) a.retenue = t; } else a.retenue = -1;
-    E.peutCharger = peutCharger && !sourd && (!prise || prise === a); E.paquet = a.etatPaquet; E.chantierFini = a.fini; E.occupee = (mobiles & (1 << k)) !== 0;
+    E.peutCharger = permis && (enChaine(k) ? !E.hors && libre(k, mobiles) : !prise || prise === a); E.paquet = a.etatPaquet; E.chantierFini = a.fini; E.occupee = (mobiles & (1 << k)) !== 0;
     // T192 : la zone ouverte cède sa place à celle vers laquelle je me dirige (jamais avec quelque chose de mobile dedans). T280 : à
     // deux zones, celle qui s'est vidée se ferme dès que sa porte est la plus lointaine et à plus de VUE_M (rien ne part en vue).
     E.ceder = false;
-    if (cycle.etat === 'ouverte' && peutCharger) for (let j = 0; j < zones.length; j++) {
-      const b = zones[j]; if (j === k) continue;
+    if (cycle.etat === 'ouverte' && enChaine(k)) { E.ceder = k !== ici && cacheeDici(k) && relayee(k, niveau, peutCharger); situer(k); }
+    else if (cycle.etat === 'ouverte' && peutCharger) for (let j = 0; j < zones.length; j++) {
+      const b = zones[j]; if (j === k || NIVEAU[j] > 1) continue;
       if (b.cycle.etat === 'repos') { if (b.cycle.echecs < REGLES.ECHECS && niveau >= b.cat.proto && approche(b.cat, E)) E.ceder = true; }
       else if (b.cycle.etat !== 'echec') { const d = distancePorte(cat, x, y); if (d > VUE_M && distancePorte(b.cat, x, y) < d - 3) E.ceder = true; }
     }
     const o = avancer(cycle, cat, E);
     if (o === 'charger') { a.etatPaquet = 'attente'; a.raison = ''; const essai = ++a.essai; recuperer(a, essai).catch(err => { if (a.essai === essai) { a.etatPaquet = 'echec'; a.raison = String((err as Error)?.message ?? err); } }); }
     else if (o === 'abandonner') { if (cycle.etat !== 'echec') a.raison = 'abandonné'; liberer(a); }
-    else if (o === 'ouvrir') { montrer(a, true); ouvrirZone(a.paquet!.sim, cat.porte); if (a.mes) a.mes.total = performance.now() - a.t0; }
-    else if (o === 'veille') hote.veille(true);
-    else if (o === 'reveil') hote.veille(false);
+    else if (o === 'ouvrir') { if (!enChaine(k)) { montrer(a, true); ouvrirZone(a.paquet!.sim, cat.porte); a.inscrite = true; } if (a.mes) a.mes.total = performance.now() - a.t0; }
     else if (o === 'liberer') liberer(a);
     // signe à la porte pendant le chargement : les lisses battent un peu, sans rien de plus à dessiner
-    if (cycle.etat === 'charge' || cycle.etat === 'chantier' || (cycle.etat === 'repos' && a.retenue >= 0 && t - a.retenue < REGLES.SIGNE_S)) signe(cat, 0.14 + 0.08 * Math.sin(t * 5));
-    else if (cycle.etat === 'repos' || cycle.etat === 'echec') signe(cat, 0);
+    if (cycle.etat === 'charge' || cycle.etat === 'chantier' || (cycle.etat === 'repos' && a.retenue >= 0 && t - a.retenue < REGLES.SIGNE_S)) signe(a, signeDe(t));
+    else if (cycle.etat === 'repos' || cycle.etat === 'echec' || cat.parent) signe(a, 0);
   }
+  if (CHAINE) { dessiner(); joindre(dt); }
+  let v = CHAINE && ici >= 0 && NIVEAU[ici] > 1; for (let k = 0; k < zones.length; k++) v ||= zones[k].cycle.etat === 'dedans';
+  if (v !== enVeille) { enVeille = v; hote.veille(v); }
+}
+/** T381 : dans une chaîne, une zone charge à côté de celle de mon joueur seulement : toute autre doit être au repos, ou retenue par
+ *  quelque chose de mobile. */
+function libre(k: number, mobiles: number): boolean {
+  for (let j = 0; j < zones.length; j++) if (j !== k && j !== ici && active(zones[j]) && !(zones[j].cycle.etat === 'ouverte' && (mobiles & (1 << j)))) return false;
+  return true;
+}
+/** T381 : la zone k, hors de vue, laisse la place : elle ne touche plus celle de mon joueur, ou il va vers une autre voisine. */
+function relayee(k: number, niveau: number, peutCharger: boolean): boolean {
+  if (!touche(k)) return true;
+  for (let j = 0; j < zones.length; j++) {
+    if (j === k || j === ici || !touche(j)) continue;
+    const b = zones[j]; situer(j);
+    if (b.cycle.etat === 'repos' ? (E.retour || (peutCharger && b.cycle.echecs < REGLES.ECHECS && niveau >= b.cat.proto)) && approche(b.cat, E) : active(b) && loinLien(j) < loinLien(k) - 3) return true;
+  }
+  return false;
 }
 /** À chaque image, avant le rendu : une tranche de chantier. `envoi` (T196) : un paquet photo ou personnes vient d'envoyer des
  *  octets de texture dans cette image ; le chantier n'y fait alors qu'une étape (une texture ou un maillage) au lieu d'une
@@ -299,12 +420,13 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
  *  `envoi`, ce qui reste à mesurer puis à trancher (B549, docs/lieux/moteur.md). */
 export function imageZones(envoi = false): void {
   images++; envoiEnCours = envoi;
-  if (hote && fixes.length) ecran();
+  if (hote && fixes.length) { ecran(); if (CHAINE) suivrePlace(); }
   for (const a of zones) {
-    if (a.copies && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) a.copies.maj(joueurX, joueurY);
+    const vue = a.montree;
+    if (vue && a.copies && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) a.copies.maj(joueurX, joueurY);
     // T271 : ce que la caméra a tout entier dans son dos n'est pas dessiné
-    if (hote && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) {
-      for (const o of a.mailles) { if (o.userData.mobile) continue; o.visible = !derriere(hote.camera, o instanceof THREE.InstancedMesh ? o.boundingBox : o.geometry.boundingBox); if (o.visible && o.userData.portee) aPortee(o, o.userData.portee as number); }
+    if (hote && vue && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) {
+      for (const o of a.mailles) { if (o.userData.tue || o.userData.mobile) continue; o.visible = !derriere(hote.camera, o instanceof THREE.InstancedMesh ? o.boundingBox : o.geometry.boundingBox); if (o.visible && o.userData.portee) aPortee(o, o.userData.portee as number); }
       // T283 : au fond de la zone, les pièces basses ou plates de la place (`voile`) ne sont plus dessinées
       if (a.cat.voile) { const r = reculDe(joueurX, joueurY); for (let k = 0; k < a.cat.voile.length; k++) voiler(a, k, voilee(r, a.voile[k], a.cat.voile[k].recul)); }
     }
@@ -315,9 +437,11 @@ export function imageZones(envoi = false): void {
     catch (err) { a.etatPaquet = 'echec'; a.raison = String((err as Error)?.message ?? err); a.cycle.etat = 'charge'; }
     if (a.mes) a.mes.tranche = Math.max(a.mes.tranche, performance.now() - t0);
   }
+  if (CHAINE) dresserBarrieres();
 }
 const montree = (a: Active) => a.paquet !== null && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans');
-const loinDe = (a: Active) => distancePorte(a.cat, joueurX, joueurY);
+/** Distance à la porte d'une zone ; dans une chaîne, nulle dans la mienne, et celle de la porte qui m'en sépare pour les autres. */
+const loinDe = (a: Active) => (!CHAINE ? distancePorte(a.cat, joueurX, joueurY) : a === zones[ici] ? 0 : loinLien(zones.indexOf(a)));
 let vivante: Active | null = null;
 /** T270 : les passants à montrer (jeu/vie-zones.ts) : ceux de la zone montrée. T280 : à deux zones, les places de réserve vont à
  *  celle dont la porte est la plus proche, et ne la quittent que quand l'ancienne porte est à plus de VUE_M (ses gens sont alors
@@ -336,18 +460,34 @@ export function siegesPres(x: number, y: number, r: number, out: Siege[]): Siege
   for (let k = 0; k < zones.length; k++) if (montree(zones[k])) for (const s of zones[k].sieges) if (Math.abs(s.x - x) < r && Math.abs(s.y - y) < r) out.push(s);
   return out;
 }
-/** Les voitures garées des zones montrées (seule une rue en porte) : elles restent dessinées tant que leurs solides sont là. */
+/** Les voitures garées de chaque zone montrée : elles restent dessinées tant que leurs solides sont là. Même tableau à chaque appel. */
+const RANGS: Garee[][] = [];
+export function rangsGarees(): readonly Garee[][] {
+  RANGS.length = 0; for (let k = 0; k < zones.length; k++) if (zones[k].inscrite && montree(zones[k]) && zones[k].garees.length) RANGS.push(zones[k].garees);
+  return RANGS;
+}
+let deux: Garee[] = [], deuxDe: [Garee[], Garee[]] | null = null;
+/** Les mêmes en une liste (T381 : deux rues d'une chaîne à la fois, liste refaite quand l'une change). */
 export function gareesOuvertes(): Garee[] | undefined {
-  for (let k = 0; k < zones.length; k++) if (montree(zones[k]) && zones[k].garees.length) return zones[k].garees;
-  return undefined;
+  const r = rangsGarees(); if (r.length < 2) return r[0];
+  if (deuxDe?.[0] !== r[0] || deuxDe[1] !== r[1]) { deuxDe = [r[0], r[1]]; deux = r.flat(); }
+  return deux;
 }
 /** État lisible de chaque zone (rapport iPhone, crochets de test). */
-export const etatZones = () => zones.map(a => ({ nom: a.cat.nom, etat: a.cycle.etat, echecs: a.cycle.echecs, raison: a.raison, mesures: a.mes, mailles: a.mailles.length }));
+export const etatZones = () => zones.map(a => ({ nom: a.cat.nom, etat: a.cycle.etat, echecs: a.cycle.echecs, raison: a.raison, mesures: a.mes, mailles: a.mailles.length, vue: a.montree }));
+let jointes: ZoneSim['aire'] = [], jointesDe: ZoneSim['aire'] | null = null, jointesAvec: ZoneSim['aire'] | null = null;
+/** T381 : à une porte ouverte entre deux zones, l'aire de la voisine n'est pas un mur pour la caméra. */
+function airesJointes(a: ZoneSim['aire']): ZoneSim['aire'] {
+  const v = zones[voisine]; if (!v.inscrite) return a;
+  const b = v.paquet!.sim.aire; if (jointesDe !== a || jointesAvec !== b) { jointesDe = a; jointesAvec = b; jointes = [...a, ...b]; }
+  return jointes;
+}
 /** T281 : la zone montrée dont l'aire contient (x, y), au-delà de sa porte ; undefined sur la place. */
 export function zoneIci(x: number, y: number): { cat: ZoneCat; aire: ZoneSim['aire'] } | undefined {
   for (let k = 0; k < zones.length; k++) {
     const a = zones[k], c = a.cat;
-    if (montree(a) && (x - c.x) * c.nx + (y - c.y) * c.ny > 0 && a.paquet!.sim.aire.some(b => dansBoite(b, x, y))) return { cat: c, aire: a.paquet!.sim.aire };
+    if (CHAINE && ici >= 0 && k !== ici) continue;
+    if (montree(a) && (x - c.x) * c.nx + (y - c.y) * c.ny > 0 && a.paquet!.sim.aire.some(b => dansBoite(b, x, y))) return { cat: c, aire: voisine < 0 ? a.paquet!.sim.aire : airesJointes(a.paquet!.sim.aire) };
   }
   return undefined;
 }

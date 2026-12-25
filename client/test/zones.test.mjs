@@ -13,6 +13,9 @@ import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 
 const DT = 1 / 60, CAT = ZONES[0], FICHIER = path.resolve(import.meta.dirname, '../public/zones', nomPaquet(CAT));
 const texte = fs.readFileSync(FICHIER, 'utf8'), paquet = lirePaquet(await decompresser(deBase64(texte)), CAT, texte.length);
+const lus = new Map();
+for (const z of ZONES) lus.set(z.nom, lirePaquet(await decompresser(deBase64(fs.readFileSync(path.resolve(import.meta.dirname, '../public/zones', nomPaquet(z)), 'utf8'))), z));
+const paquetDe = nom => lus.get(nom);
 const porteBaissee = porte => GATE_LIFT[2 * porte] === 0 && GATE_LIFT[2 * porte + 1] === 0;
 const N0 = STATICS.length, S0 = SOLIDS.length, avant = STATICS.slice();
 function ouvrir() { ouvrirZone(paquet.sim, CAT.porte); for (let i = 0; i < 60; i++) stepClosures([], DT); }
@@ -214,7 +217,11 @@ describe('T195 : rien de mobile ne saute à la fermeture, ballon, grille des mar
     const dossier = path.resolve(import.meta.dirname, '../src/decor'), lire = f => fs.readFileSync(f, 'utf8');
     const source = [...fs.readdirSync(dossier).filter(f => f.endsWith('.ts')).map(f => lire(path.join(dossier, f))), lire(path.resolve(dossier, '../lointain.ts')), lire(path.resolve(dossier, '../temporaire.ts'))].join('\n');
     const nommes = new Set([...source.matchAll(/\.name = '([^']+)'/g)].map(m => m[1])), materiaux = new Set([...lire(path.join(dossier, 'outils.ts')).matchAll(/^(\w+)\.name = '([^']+)';/gm)].map(m => m[2]));
-    for (const z of ZONES) { expect(z.remplace.length).toBeGreaterThanOrEqual(z.porte < 0 ? 0 : 1); for (const n of z.remplace) expect([n, nommes.has(n)]).toEqual([n, true]); }
+    for (const z of ZONES) { expect(z.remplace.length).toBeGreaterThanOrEqual(z.porte < 0 ? 0 : 1); for (const n of z.remplace) if (!n.startsWith('zone-')) expect([n, nommes.has(n)]).toEqual([n, true]); }
+    // T383 : une zone en chaîne remplace la vue lointaine que le paquet de sa parente donne d'elle ; témoin : un maillage qui n'y est pas
+    const duPaquet = (p, n) => paquetDe(p).mailles.some(m => `zone-${p}-${m.nom}` === n);
+    for (const z of ZONES) for (const n of z.remplace) if (n.startsWith('zone-')) expect([n, duPaquet(z.parent, n)]).toEqual([n, true]);
+    expect(duPaquet('royale', 'zone-royale-loin-ailleurs')).toBe(false);
     // T191 : un matériau dérivé (`mats`) se ramène à sa base, nommée dans le code de la place (sol, bordures, peinture, façades vitrées)
     const bases = new Map(paquet.mats.map(d => [d.nom, d.base]));
     for (const m of paquet.mailles) { const b = bases.get(m.mat); expect([m.mat, b ? nommes.has(b) : materiaux.has(m.mat) || (m.modele && nommes.has(m.mat))]).toEqual([m.mat, true]); }
@@ -234,7 +241,7 @@ describe('catalogue lu par le serveur', () => {
     expect(zoneEn(0, 300)?.nom).toBe('royale'); expect(zoneEn(40, 300)).toBeNull(); expect(zoneEn(0, 100)).toBeNull();
     admettre(2, 300, o); expect(o).toEqual({ x: 2, y: 300 });
     admettre(40, 300, o); expect(o).toEqual({ x: 40, y: 172 });
-    admettre(0, 900, o); expect(o).toEqual({ x: 0, y: 172 });
+    admettre(0, 1500, o); expect(o).toEqual({ x: 0, y: 172 });
     admettre(-300, -20, o); expect(o).toEqual({ x: -106.5, y: -20 });
   });
 });

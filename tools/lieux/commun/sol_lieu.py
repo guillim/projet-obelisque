@@ -1,0 +1,127 @@
+"""Sol d'un lieu neuf (T363) : la feuille de sol d'un cadre jusqu'à 330 × 533 m, ce qu'on y peint d'après le plan, et son rendu (sol,
+dalles surélevées, bordures, peinture). Bordures et peinture lisent la feuille par la position dans le monde, repliée tous les 213 × 344 m
+(decor/marks.ts, decor/peinture.ts) : un cadre plus petit y range sa feuille ; un plus grand leur en donne une par page."""
+import math
+
+import numpy as np
+
+from sol_jardin import FeuilleJardin
+from zones_outils import SLAB_H, Bordures, Feuille, Ombres, Peinture
+
+LX, LY = Feuille.LX, Feuille.LY
+
+
+class Occulteurs(Ombres):
+    """Des centaines de boîtes : un seul calcul vectoriel par point, et les boîtes hors de portée écartées d'un tableau."""
+    def __init__(self): super().__init__(); self.t = None
+
+    def a_l_ombre(self, x, y, z):
+        if self.t is None or len(self.t) != len(self.b): self.t = np.array(self.b, float).reshape(-1, 6)
+        x, y, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float), np.asarray(z, float)); B = self.t
+        if not len(B): return np.zeros(x.shape, bool)
+        # le soleil est au sud-ouest (SH) : une boîte plus au nord ou à l'est que tous les points ne les ombre pas
+        B = B[(B[:, 0] < x.max()) & (B[:, 1] < y.max()) & (B[:, 5] > z.min()) & (B[:, 2] > x.min() - 1.7 * B[:, 5]) & (B[:, 3] > y.min() - 1.7 * B[:, 5])]
+        o = Ombres()
+        if x.size > 4: o.b = B.tolist(); return o.a_l_ombre(x, y, z)
+        r = np.zeros(x.shape, bool); f = r.reshape(-1)
+        for i, (px, py, pz) in enumerate(zip(x.reshape(-1), y.reshape(-1), z.reshape(-1))):
+            dx, dy, k = -0.92, -0.39, 1.7
+            ta, tb, ua, ub = (B[:, 0] - px) / dx, (B[:, 2] - px) / dx, (B[:, 1] - py) / dy, (B[:, 3] - py) / dy
+            t0 = np.maximum(np.maximum(np.minimum(ta, tb), np.minimum(ua, ub)), 1e-3); t1 = np.minimum(np.maximum(ta, tb), np.maximum(ua, ub))
+            f[i] = ((t0 < t1) & (pz + t0 / k < B[:, 5]) & (pz + t1 / k > B[:, 4])).any()
+        return r
+
+
+class FeuilleLieu(FeuilleJardin):
+    """Feuille de sol d'un cadre [x0, x1, y0, y1]. `ech` : 1 au format de la place, plus pour un grand cadre (le grain du shader grossit
+    d'autant) ; `tourne` : long côté en x ; `pliee` : à sa place dans le repli que lisent bordures et peinture."""
+    def __init__(self, cadre, fond, taille=None):
+        # taille [W, H] (T382) : moins de texels que la place, mêmes mètres, pour tenir le budget des textures
+        if taille: self.W, self.H = taille
+        x0, x1, y0, y1 = cadre; dx, dy = x1 - x0, y1 - y0
+        self.pliee = dx <= LX - 0.5 and dy <= LY - 0.5; self.tourne = False; self.ech = 1.0
+        if not self.pliee:
+            # T383 : 3 m de plus autour : au bord même, la feuille se répète et mêlait l'autre bout de la rue au raccord
+            x0, y0, dx, dy = x0 - 3.0, y0 - 3.0, dx + 6.0, dy + 6.0
+            droit, couche = max(dx / LX, dy / LY), max(dx / LY, dy / LX); self.tourne = couche < droit; self.ech = max(0.6, min(droit, couche) * 1.004)
+        self.LX, self.LY = LX * self.ech, LY * self.ech                          # étendues le long de W et de H
+        self.X0, self.Y0 = x0, y0; self.dec = (0, 0)
+        if self.pliee:                                                            # calée au texel sur le repli de la place, puis roulée à l'écriture
+            a, b = math.floor((x0 - Feuille.X0) / LX * self.W), math.floor((y0 - Feuille.Y0) / LY * self.H); self.dec = (a, b)
+            self.X0, self.Y0 = Feuille.X0 + a * LX / self.W, Feuille.Y0 + b * LY / self.H
+        u, v = (np.arange(self.W) + 0.5) / self.W * self.LX, (np.arange(self.H) + 0.5) / self.H * self.LY
+        if self.tourne: self.x = np.broadcast_to((self.X0 + v)[:, None], (self.H, self.W)).copy(); self.y = np.broadcast_to(self.Y0 + u, (self.H, self.W)).copy()
+        else: self.x = np.broadcast_to(self.X0 + u, (self.H, self.W)).copy(); self.y = np.broadcast_to((self.Y0 + v)[:, None], (self.H, self.W)).copy()
+        self.rgb = np.empty((self.H, self.W, 3)); self.rgb[:] = fond
+        self.masque = np.zeros((self.H, self.W, 4), np.uint8); self.masque[..., 1] = 255; self.ombre = np.zeros((self.H, self.W))
+
+    def uv(self, x, y):
+        if self.pliee: return Feuille.uv(PLACE, x, y)
+        return self.local(x, y)
+
+    def local(self, x, y): u, v = (y - self.Y0, x - self.X0) if self.tourne else (x - self.X0, y - self.Y0); return u / self.LX, v / self.LY
+
+    def px(self, x, y, k=1): u, v = self.local(x, y); return u * self.W * k, v * self.H * k
+
+    def lire(self, plan, m):
+        """Un masque du plan (plan_lieu.py) au pas de la feuille."""
+        i, j = ((self.x - plan.x0) / plan_pas(plan)).astype(int), ((self.y - plan.y0) / plan_pas(plan)).astype(int)
+        return m[np.clip(j, 0, plan.h - 1), np.clip(i, 0, plan.l - 1)]
+
+    def rouler(self, a): return np.roll(a, (self.dec[1], self.dec[0]), (0, 1)) if self.pliee else a
+
+    def rendre(self):
+        """Textures `sol`, `sol-c`, `sol-m`."""
+        if self.pliee: self.rgb, self.masque, self.ombre = self.rouler(self.rgb), self.rouler(self.masque), self.rouler(self.ombre)
+        plein, demi, masque = self.plans(); self.plein, self.masq = plein, masque; W, H = self.W, self.H
+        return [dict(nom='sol', l=W, h=H, c=2, data=plein.tobytes(), plans=1, rep=1, aniso=8), dict(nom='sol-c', l=W // 2, h=H // 2, c=2, data=demi.tobytes(), plans=1, rep=1, aniso=4),
+                dict(nom='sol-m', l=W // 2, h=H // 2, c=4, data=masque.tobytes(), plans=1, rep=1, aniso=1)]
+
+    def page(self, i, j, w=256, h=384):
+        """Feuille d'une page (213 × 344 m) du repli, pour les bordures et la peinture d'un grand cadre : luminance et ombre, masque."""
+        X = Feuille.X0 + (np.arange(w) + 0.5) / w * LX; Y = Feuille.Y0 + (np.arange(h) + 0.5) / h * LY
+        x, y = np.meshgrid(self.X0 + i * LX + (X - self.X0) % LX, self.Y0 + j * LY + (Y - self.Y0) % LY); u, v = self.local(x, y)
+        a, b = np.clip((u * self.W).astype(int), 0, self.W - 1), np.clip((v * self.H).astype(int), 0, self.H - 1); hors = (u >= 1) | (v >= 1)
+        s, m = self.plein[b, a].copy(), self.masq[b // 2, a // 2][::2, ::2].copy(); s[hors] = 0; return s, m
+
+
+PLACE = type('Place', (), dict(X0=Feuille.X0, Y0=Feuille.Y0, LX=LX, LY=LY))()
+
+
+def plan_pas(plan): return (plan.x1 - plan.x0) / plan.l
+
+
+def dalles(sol, Fe, polys, trianguler, z=SLAB_H):
+    for p in polys:
+        for t in trianguler(p): sol.face([(*p[i], z) for i in t], (0, 0, 1), uv=[Fe.uv(*p[i]) for i in t])
+
+
+def rendre_sol(nom, Fe, sol, aretes, traits, plaques=()):
+    """(mailles, textures, matériaux) du sol. `aretes` : bordures [x0, y0, x1, y1, nx, ny] ; `traits` : rubans peints (a, b, demi, rayé)."""
+    textures = Fe.rendre(); mailles = [dict(nom=nom + '-sol', mat='z-sol', m=sol, ombre=1)]
+    mats = [dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=1)]
+    page = lambda x, y: (0, 0) if Fe.pliee else (int((x - Fe.X0) // LX), int((y - Fe.Y0) // LY))
+    pages = {}
+    def couper(a, b):
+        """Le segment coupé aux bords de page : [(page, a, b)]."""
+        ts = {0.0, 1.0}
+        for k, o, l in ((0, Fe.X0, LX), (1, Fe.Y0, LY)):
+            for c in range(1, 4):
+                if not Fe.pliee and abs(b[k] - a[k]) > 1e-6 and 0 < (o + c * l - a[k]) / (b[k] - a[k]) < 1: ts.add((o + c * l - a[k]) / (b[k] - a[k]))
+        ts = sorted(ts); P = lambda t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+        return [(page(*P((s + t) / 2)), P(s), P(t)) for s, t in zip(ts, ts[1:])]
+    de = lambda q: pages.setdefault(q, (Bordures(), Peinture()))
+    for x0, y0, x1, y1, nx, ny in aretes:
+        for q, a, b in couper((x0, y0), (x1, y1)): de(q)[0].bord(*a, *b, nx, ny)
+    for x, y in plaques: de(page(x, y))[0].plaque(x, y, 0.4)
+    for a, b, demi, raye in traits:
+        # un ruban rayé reste d'un seul tenant : ses bandes repartiraient de zéro
+        for q, c, e in ([(page((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), a, b)] if raye else couper(a, b)): de(q)[1].ruban(c, e, demi, raye)
+    for q, (bord, peint) in sorted(pages.items()):
+        c = '' if Fe.pliee else '-%d%d' % q; carte, masque = ('sol', 'sol-m') if Fe.pliee else ('route' + c, 'route-m' + c)
+        if not (bord.tri() or peint.tri()): continue
+        if not Fe.pliee:
+            s, m = Fe.page(*q); textures += [dict(nom=carte, l=s.shape[1], h=s.shape[0], c=2, data=s.tobytes(), plans=1, rep=1, aniso=4), dict(nom=masque, l=m.shape[1], h=m.shape[0], c=4, data=m.tobytes(), plans=1, rep=1, aniso=1)]
+        if bord.tri(): mailles.append(dict(nom=nom + '-bordures' + c, mat='z-bordure' + c, m=bord, ombre=1)); mats.append(dict(nom='z-bordure' + c, base='bordure', tex={'solCarte': carte}))
+        if peint.tri(): mailles.append(dict(nom=nom + '-peinture' + c, mat='z-peinture' + c, m=peint, ombre=1, ordre=-5)); mats.append(dict(nom='z-peinture' + c, base='peinture', tex={'solCarte': carte, 'matMask': masque}))
+    return mailles, textures, mats

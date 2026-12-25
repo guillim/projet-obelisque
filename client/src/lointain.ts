@@ -42,6 +42,9 @@ export interface TeinteLoin { feuillage: readonly [number, number, number]; sol:
  *  deux, restait kaki clair à côté des palais passés au bleu-violet, et ses fenêtres allumées ne s'y lisaient pas. Par sommet,
  *  neutre de jour et à Noël (qui ne la donne pas). */
 export const MUR_LOIN = { value: new THREE.Vector3(1, 1, 1) }, MUR_LOIN_NUIT = [0.36, 0.4, 0.78] as const;
+/** T322 : la Madeleine est éclairée le soir, comme la vraie : sans quoi la brume de la nuit et de Noël, à 440 m, noyait ses fûts dans leur
+ *  fond (5 niveaux d'écart à l'écran). Teinte des seuls sommets du temple, au nord de `TEMPLE_Y` ; neutre de jour. */
+export const TEMPLE_LOIN = { value: new THREE.Vector3(1, 1, 1) }, TEMPLE_NUIT = [5, 3.2, 1.4] as const, TEMPLE_NOEL = [3.6, 2.9, 2.2] as const, TEMPLE_Y = 490;
 const LOIN_NUIT: TeinteLoin = { feuillage: FEUILLAGE_LOIN_NUIT, sol: SOL_LOIN_NUIT, mur: MUR_LOIN_NUIT };
 /** Bascule jour / soir des teintes par sommet de la ville lointaine (massifs d'arbres et sols), appelée par `eclairer` : `t`, celles du monde (sans elles, la nuit du festival). */
 /** T252 — la tour métallique du panorama (2,1 km au sud-ouest, ramenée à 900 m : carte de 53 × 141 m). `profil` : [hauteur,
@@ -56,6 +59,7 @@ export function lointainNuit(n: boolean, t: TeinteLoin = LOIN_NUIT): void {
   { const g = FEUX_TOUR.geo; if (g) g.setDrawRange(0, g.index!.count - (n ? 0 : 6)); }
   if (n) { FEUILLAGE_LOIN.value.fromArray(t.feuillage); SOL_LOIN.value.fromArray(t.sol); } else { FEUILLAGE_LOIN.value.setScalar(1); SOL_LOIN.value.setScalar(1); }
   if (n && t.mur) MUR_LOIN.value.fromArray(t.mur); else MUR_LOIN.value.setScalar(1);
+  if (n) TEMPLE_LOIN.value.fromArray(t.mur ? TEMPLE_NUIT : TEMPLE_NOEL); else TEMPLE_LOIN.value.setScalar(1);
 }
 /** Rue Royale : y du bout sud de ses combles, recul de leur croupe au faîte (T159). */
 export const ROYALE_Y0 = 195, ROYALE_CROUPE = 2.2;
@@ -63,9 +67,9 @@ export const ROYALE_Y0 = 195, ROYALE_CROUPE = 2.2;
  *  au nord, la moyenne d'immeubles de 18 à 24 m). `decor/palais.ts` et le paquet de la zone (tools/map/zones_royale.py) portent les mêmes. */
 export const ROYALE_HAUT: [number, number][] = [[16, 19.5], [20.72, 24.2]];
 /** T260 : le temple lointain de la Madeleine, aux cotes du relevé (centre, entablement de w × d, plancher `socle`, colonnes `col`,
- *  entablement `ent`, fronton). L'église de la zone a les mêmes axes et passe juste devant chacune de ses faces (`t260.test.mjs`). */
+ *  entablement `ent`, fronton ; T322 : volées et palier du perron `marches`, demi-largeurs du perron `mx` et de ses massifs `px`). L'église de la zone a les mêmes axes et passe juste devant chacune de ses faces (`t260.test.mjs`). */
 export const MADELEINE = { y: 561.7, w: 42.4, d: 100.6, socle: 4.4, col: 19.8, nf: 8, nc: 16, dos: false, rayon: 0.72, ent: 3.55, fronton: 8.35, debord: 1, cella: [2.8, 31.2, 82.6] as [number, number, number],
-  pierre: [0.43, 0.4, 0.34] as V3, fond: [0.09, 0.085, 0.08] as V3, futs: 0.4 };
+  marches: [497.5, 502.4, 505.6, 510.16], mx: 18.3, px: 21.84, pierre: [0.6, 0.556, 0.478] as V3, fond: [0.066, 0.07, 0.08] as V3 };
 /** T260 : part de soleil que le sol à l'ombre de la rue et de l'église reçoit des façades ensoleillées d'en face et du ciel ouvert
  *  (l'ombre cuite du paquet n'y couvre que 1 − cette part : `REBOND`, tools/map/zones_royale.py). Sans elle la rue entière, presque
  *  toute à l'ombre l'après-midi, était bien plus sombre et bleue que les ombres de la place. */
@@ -77,12 +81,13 @@ export const ROYALE_PIERRE = [0.94, 0.89, 0.8], ROYALE_RENVOI = [2.3, 1.95, 1.6]
  *  ouverte) : mur de l'est au soleil, mur de l'ouest dos au soleil, pierre et fond du porche du temple. Sans cela le relais se voyait. */
 export const ROYALE_LOIN_EST = [0.87, 0.845, 0.79], ROYALE_LOIN_DOS = [1.0, 0.93, 0.81];
 /** T284 : ce qui manquait encore au relais de la porte. Ardoise des mansardes lointaines (elles avaient le ton du mur, celles de la
- *  zone sont sombres) ; rangs de platanes de la rue et de la place de la Madeleine, en bandes de feuillage [x0, x1, y0, y1] de
- *  `PLATANES_Z` m de haut, dans le maillage des combles que la zone remplace : les vrais arbres prennent leur place à l'ouverture
- *  (`t284.test.mjs` : chaque platane du paquet est dans une bande). */
-export const ROYALE_ARDOISE: V3 = [0.62, 0.58, 0.6], PLATANES_TON: V3 = [0.76, 0.9, 0.56], PLATANES_Z = [6, 17.5];
+ *  zone sont sombres). */
+export const ROYALE_ARDOISE: V3 = [0.62, 0.58, 0.6];
 /** T284 : rez-de-chaussée des murs lointains de la rue, sombre comme les arcades et les devantures de la zone (ouest, est), haut de `RDC_LOIN` m. */
 export const RDC_TON: [V3, V3] = [[1.75, 1.6, 1.7], [0.54, 0.5, 0.51]], RDC_LOIN = 4.8;
+/** T284, T322 : rangs de platanes de la rue et de la place de la Madeleine [x0, x1, y0, y1] (`t284.test.mjs` : chaque platane du paquet est
+ *  dans une bande). C'étaient des boîtes de feuillage, deux dalles vertes de part et d'autre du temple ; ce sont des images d'arbres de
+ *  T141 (`platanesLoin`), en queue du maillage des massifs lointains (`verdureEtMassifs`), que la zone de la rue coupe en ouvrant. */
 export const PLATANES_LOIN: [number, number, number, number][] = [[-18.5, -11.5, 369, 455], [12.3, 19.3, 369, 455], [-63, -24, 457.5, 464.5], [24, 63, 457.5, 464.5], [-51, -34.5, 506, 634], [34.3, 50.2, 502, 634]];
 const V_FAC = [0.003, 0.51], V_MAN = [0.518, 0.656], V_ZINC = [0.668, 0.742], V_FEU = [0.754, 0.871];   // façade (21 m), mansarde (4,5 m), zinc à plat, feuillage
 /** Sols (B296) : un autre point de la même bande blanche, que le nuanceur de sommets reconnaît au-dessus de `V_SOL_SEUIL`. */
@@ -213,12 +218,6 @@ function souche(m: Maille, cx: number, cy: number, lg: number, ep: number, rot: 
   m.quad(P(-a, -e, h0), P(a, -e, h0), P(a, -e, h1), P(-a, -e, h1), BLANC, SOUCHE); m.quad(P(a, e, h0), P(-a, e, h0), P(-a, e, h1), P(a, e, h1), BLANC, SOUCHE);
   m.quad(P(-a, -e, h1), P(a, -e, h1), P(a, e, h1), P(-a, e, h1), BLANC, POT);
 }
-/** Fût de colonne à n pans, sans dessus ni dessous. */
-function fut(m: Maille, x: number, y: number, r: number, h0: number, h1: number, n: number, t: V3): void {
-  m.objet(x, y);
-  for (let k = 0; k < n; k++) { const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2, x0 = x + Math.cos(a0) * r, y0 = y + Math.sin(a0) * r, x1 = x + Math.cos(a1) * r, y1 = y + Math.sin(a1) * r;
-    m.quad([x0, h0, -y0], [x1, h0, -y1], [x1, h1, -y1], [x0, h1, -y0], BLANC, t, 0.9, 1); }
-}
 /** Coupole à n pans et `rg` rangs, de la hauteur h0 à h0 + hg. */
 function coupole(m: Maille, x: number, y: number, r: number, h0: number, hg: number, t: V3, n = 8, rg = 3): void {
   m.objet(x, y);
@@ -312,6 +311,18 @@ function massifCartes(m: Maille, r: () => number, x0: number, y0: number, x1: nu
 /** Images d'arbres des massifs lointains, remplie par `buildLointain` (`CARTE_N` nombres par image, de la plus proche de la
  *  place à la plus lointaine) et lue par `cartesMassifs` (`decor/arbres-loin.ts`), la pièce suivante de `scene.ts` ; vide sous `?feuilles=0`, où les houppiers pleins restent. */
 export const CARTES_MASSIFS: number[] = [];
+/** T322 : les platanes de la rue Royale vus de la place : un arbre tous les `pas` m environ dans chaque bande de `PLATANES_LOIN`,
+ *  hauts et étroits (`h` : cime en m, `l` : part de la largeur d'un marronnier de même hauteur). `CARTE_N` nombres par image. */
+export const PLATANES = { pas: 8.6, h: [15, 18.5], l: 1, ton: [0.72, 1] } as const;
+export function platanesLoin(): number[] {
+  const r = rng(322), out: number[] = [], e = (a: readonly number[]) => a[0] + (a[1] - a[0]) * r();
+  for (const [x0, x1, y0, y1] of PLATANES_LOIN) { const nx = Math.max(1, Math.round((x1 - x0) / PLATANES.pas)), ny = Math.max(1, Math.round((y1 - y0) / PLATANES.pas));
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      // des bosquets de la place, on ne voit que les rangs du dehors
+      if (nx > 1 && ny > 1 && j > 1 && i !== (x0 < 0 ? nx - 1 : 0)) continue;
+      const hs = e(PLATANES.h) / MASSIF.haut; out.push(x0 + (x1 - x0) * (i + 0.5 + (r() - 0.5) * 0.3) / nx, y0 + (y1 - y0) * (j + 0.5 + (r() - 0.5) * 0.4) / ny, hs, hs * PLATANES.l * (0.9 + 0.2 * r()), e(PLATANES.ton)); } }
+  return out;
+}
 /** T192 : hors de la place, l'horizon peint suit la caméra. Ses anneaux de toits sont à 640 et 860 m de l'obélisque : du bout du
  *  jardin des Tuileries (x = 590) le premier se dressait à 50 m, en mur de façades. Le décalage est ce dont la caméra dépasse le
  *  rectangle de la place : nul sur la place (rien n'y change), continu au bord, et l'horizon ne glisse plus quand on marche dans
@@ -378,19 +389,40 @@ function disque(m: Maille, x: number, y: number, rad: number, t: V3, h: number, 
   m.objet(x, y, true);
   for (let k = 0; k < n; k++) { const a0 = rot + k / n * Math.PI * 2, a1 = rot + (k + 1) / n * Math.PI * 2; m.tri([x, h, -y], [x + Math.cos(a0) * rad, h, -(y + Math.sin(a0) * rad)], [x + Math.cos(a1) * rad, h, -(y + Math.sin(a1) * rad)], t); }
 }
-/** Temple à colonnes : socle, cella dans l'ombre, colonnes de face (et de dos, et de côté), entablement, fronton, toit à deux pentes. */
-function temple(m: Maille, cx: number, cy: number, w: number, d: number, rot: number, o: { socle: number; col: number; nf: number; nc: number; dos: boolean; rayon: number; ent: number; fronton: number; debord: number; cella: [number, number, number]; pierre: V3; fond: V3; futs?: number }): void {
-  // T284 : `futs` assombrit les seuls fûts (la colonnade lointaine de la Madeleine était plus pâle que celle de sa zone, pas son fronton)
-  const CLAIR = o.pierre, MUR_OMBRE = o.fond, FUT: V3 = [CLAIR[0] * (o.futs ?? 1), CLAIR[1] * (o.futs ?? 1), CLAIR[2] * (o.futs ?? 1)];
-  const P = repere(cx, cy, rot), S = (lx: number, ly: number): [number, number] => { const q = P(lx, ly, 0); return [q[0], -q[2]]; };
-  boite(m, cx, cy, w + o.debord, d + o.debord, rot, 0, o.socle, CLAIR, CLAIR, 0.8);
-  boite(m, ...S(0, o.cella[0]), o.cella[1], o.cella[2], rot, o.socle, o.socle + o.col, MUR_OMBRE);
-  const rc = o.rayon, he = o.socle + o.col, ht = he + o.ent, hf = ht + o.fronton, e = 1.7;
-  for (let k = 0; k < o.nf; k++) for (const ly of o.dos ? [-d / 2 + e, d / 2 - e] : [-d / 2 + e]) fut(m, ...S(-w / 2 + e + k * (w - 2 * e) / (o.nf - 1), ly), rc, o.socle, he, 5, FUT);
-  for (let k = 1; k <= o.nc; k++) for (const lx of [-w / 2 + e, w / 2 - e]) fut(m, ...S(lx, -d / 2 + e + k * (d - 2 * e) / (o.nc + 1)), rc, o.socle, he, 4, FUT);
-  boite(m, cx, cy, w, d, rot, he, ht, CLAIR, TOIT_GRIS);
-  m.objet(cx, cy); m.tri(P(-w / 2, -d / 2, ht), P(w / 2, -d / 2, ht), P(0, -d / 2, hf), CLAIR); m.tri(P(w / 2, d / 2, ht), P(-w / 2, d / 2, ht), P(0, d / 2, hf), CLAIR);
-  m.quad(P(w / 2, -d / 2, ht), P(w / 2, d / 2, ht), P(0, d / 2, hf), P(0, -d / 2, hf), BLANC, TOIT_GRIS); m.quad(P(-w / 2, d / 2, ht), P(-w / 2, -d / 2, ht), P(0, -d / 2, hf), P(0, d / 2, hf), BLANC, TOIT_GRIS);
+/** Façade sud de la Madeleine, vue de la place entre les palais (T322 ; avant, une dalle grise : fûts presque aussi sombres que le
+ *  fond). À 400 m une colonne fait trois pixels : ce qui se lit est l'alternance des fûts clairs au soleil et des
+ *  entrecolonnements noirs, l'ombre sous la corniche, le tympan en retrait sous ses rampants et les bandes du perron. Deux
+ *  faces ne sont jamais à moins de 0,25 m l'une de l'autre (à cette distance, le tampon de profondeur ne sépare pas mieux). Tout se tient juste en dedans
+ *  de l'église de la zone, qui l'enveloppe quand la rue ouvre, aux mêmes tons vus de la porte ; ni dos ni colonnade de flanc au-delà de la troisième colonne : la place ne les voit jamais. */
+export function madeleine(m: Maille): void {
+  const { y: cy, w, d, socle: so, col, nf, nc, rayon, ent, fronton, debord, cella, marches: [m0, m1, m2, m3], mx, px, pierre, fond } = MADELEINE;
+  const hw = w / 2, ys = cy - d / 2, he = so + col, ht = he + ent, hf = ht + fronton, e = 1.7, k = (q: number, t: V3 = pierre): V3 => [t[0] * q, t[1] * q, t[2] * q];
+  // face tournée vers la place ; pan incliné ou plat de (y0, h0) à (y1, h1)
+  const face = (x0: number, x1: number, y: number, h0: number, h1: number, t: V3, kb = 1, kt = 1) => m.quad([x0, h0, -y], [x1, h0, -y], [x1, h1, -y], [x0, h1, -y], BLANC, t, kb, kt);
+  const pan = (x0: number, x1: number, y0: number, h0: number, y1: number, h1: number, t: V3) => m.quad([x0, h0, -y0], [x1, h0, -y0], [x1, h1, -y1], [x0, h1, -y1], BLANC, t);
+  boite(m, 0, cy, w + debord, d + debord, 0, 0, so, pierre, k(0.9), 0.8);
+  // perron : deux volées en bandes (contremarches à l'ombre, girons au soleil) sous le creux des marches de la zone, palier, deux massifs
+  m.objet(0, m0);
+  for (const [ya, yb, z] of [[m0, m1, 0], [m2, m3, so / 2]]) for (let i = 0; i < 6; i++) { const a = i / 6, b = (i + 1) / 6, c = so / 2;
+    pan(-mx, mx, ya + (yb - ya) * a, z + c * a - 0.2, ya + (yb - ya) * b, z + c * b - 0.2, k(i % 2 ? 0.86 : 0.5)); }
+  pan(-mx, mx, m1, so / 2 - 0.2, m2, so / 2 - 0.2, k(0.86));
+  for (const s of [-1, 1]) { const xa = s < 0 ? 0.06 - px : mx, xb = s < 0 ? -mx : px - 0.06; face(xa, xb, m0 + 0.06, 0, so - 0.05, pierre, 0.8, 1); pan(xa, xb, m0 + 0.06, so - 0.05, m3, so - 0.05, k(0.9)); }
+  // cella dans l'ombre du porche, sa porte de bronze et son linteau
+  boite(m, 0, cy + cella[0], cella[1], cella[2], 0, so, he, fond);
+  { const yc = cy + cella[0] - cella[2] / 2 - 0.4; m.objet(0, yc); face(-2.9, 2.9, yc, so, so + 11.8, [fond[0] * 1.15, fond[1] * 1.6, fond[2] * 1.35]); face(-3.6, 3.6, yc, so + 11.9, so + 12.5, k(0.4)); }
+  // colonnes : demi-fût de cinq pans vers la place (ni base ni chapiteau, qui dépasseraient de ceux de la zone) ; trois par flanc
+  const colonne = (x: number, y: number) => { m.objet(x, y);
+    for (let q = 0; q < 5; q++) { const a0 = Math.PI * (1 + q / 5), a1 = Math.PI * (1 + (q + 1) / 5); m.quad([x + Math.cos(a0) * rayon, so, -(y + Math.sin(a0) * rayon)], [x + Math.cos(a1) * rayon, so, -(y + Math.sin(a1) * rayon)], [x + Math.cos(a1) * rayon, he, -(y + Math.sin(a1) * rayon)], [x + Math.cos(a0) * rayon, he, -(y + Math.sin(a0) * rayon)], BLANC, pierre, 1.05, 0.9); } };
+  for (let q = 0; q < nf; q++) colonne(-hw + e + q * (w - 2 * e) / (nf - 1), ys + e);
+  for (let q = 1; q <= 3; q++) for (const s of [-1, 1]) colonne(s * (hw - e), ys + e + q * (d - 2 * e) / (nc + 1));
+  // entablement : architrave, frise sculptée plus sombre, larmier dans l'ombre (empilés dans un même plan), corniche claire
+  boite(m, 0, cy, w, d - 0.6, 0, he, ht, k(0.96), TOIT_GRIS); m.objet(0, ys);
+  face(-hw, hw, ys, he, he + 1.2, k(0.96)); face(-hw, hw, ys, he + 1.2, he + 2.1, k(0.8)); face(-hw, hw, ys, he + 2.1, he + 2.6, k(0.42)); boite(m, 0, cy, w + debord, d + debord, 0, he + 2.6, ht - 0.03, k(1.08), TOIT_GRIS);
+  // fronton : tympan en retrait, à l'ombre de ses rampants, un groupe de figures claires qui s'abaisse vers les angles, rampants
+  m.objet(0, ys); m.tri([-hw, ht, -(ys + 0.7)], [hw, ht, -(ys + 0.7)], [0, hf, -(ys + 0.7)], k(0.6));
+  for (let q = -6; q <= 6; q++) { const x = q * 2.6 + (q % 2) * 0.4, h = (1 - Math.abs(x) / hw) * fronton * (0.6 + 0.16 * Math.sin(q * 2.7)), l = 0.75 + 0.3 * Math.sin(q * 1.9); if (h > 0.5) face(x - l, x + l, ys + 0.35, ht, ht + h, k(0.9), 0.75, 1.05); }
+  for (const s of [-1, 1]) { const a: V3 = [s * hw, ht, -ys], b: V3 = [0, hf, -ys], c: V3 = [0, hf - 1.25, -ys], f: V3 = [s * (hw - 3.2), ht, -ys]; if (s < 0) m.quad(a, f, c, b, BLANC, k(1.08)); else m.quad(f, a, b, c, BLANC, k(1.08)); }
+  const yn = cy + d / 2; m.quad([hw, ht, -ys], [hw, ht, -yn], [0, hf, -yn], [0, hf, -ys], BLANC, TOIT_GRIS); m.quad([-hw, ht, -yn], [-hw, ht, -ys], [0, hf, -ys], [0, hf, -yn], BLANC, TOIT_GRIS);
 }
 
 /** Palais à colonnes de la rive gauche (T84), vu de 200 m et plus : ce qui compte est la silhouette et le clair-obscur. Sa façade
@@ -629,15 +661,12 @@ export function comblesRoyale(royale: Maille, r: () => number): void {
   }
 }
 /** T284 : ce que la zone de la rue Royale montre de la place et que le lointain n'avait pas, dans le maillage des combles qu'elle
- *  remplace : rangs de platanes en bandes de feuillage (`PLATANES_LOIN`), rez-de-chaussée sombre devant les murs, souches plus
+ *  remplace : rez-de-chaussée sombre devant les murs, souches plus
  *  serrées au faîte. Aucun tirage : la suite aléatoire du lointain ne bouge pas. */
 export function relaisRoyale(royale: Maille): void {
-  const [z0, z1] = PLATANES_Z, t = PLATANES_TON, q = (x: number, y: number, z: number): V3 => [x, z, -y];
-  for (const [x0, x1, y0, y1] of PLATANES_LOIN) {
-    const u = [0, V_FEU[0], (x1 - x0 + y1 - y0) / 14, V_FEU[1]]; royale.objet((x0 + x1) / 2, y0);
-    royale.quad(q(x0, y0, z0), q(x1, y0, z0), q(x1, y0, z1), q(x0, y0, z1), u, t, 0.7, 1); royale.quad(q(x1, y0, z0), q(x1, y1, z0), q(x1, y1, z1), q(x1, y0, z1), u, t, 0.7, 1);
-    royale.quad(q(x0, y1, z0), q(x0, y0, z0), q(x0, y0, z1), q(x0, y1, z1), u, t, 0.7, 1); royale.quad(q(x0, y0, z1), q(x1, y0, z1), q(x1, y1, z1), q(x0, y1, z1), u, t);
-  }
+  const q = (x: number, y: number, z: number): V3 => [x, z, -y];
+  // sous `?feuilles=0`, sans images d'arbres : des houppiers pleins, de leur propre tirage
+  if (sansFeuilles()) { const r = rng(322), P = platanesLoin(); for (let k = 0; k < P.length; k += CARTE_N) { royale.objet(P[k], P[k + 1]); houppier(royale, r, P[k], P[k + 1], 5, P[k + 2] * MASSIF.haut, 1); } }
   for (const sx of [-1, 1]) for (let k = 0; k < ROYALE_MURS.length; k++) {
     const [ya, yb] = ROYALE_MURS[k], x = sx * (ROYALE_MURS[k][sx < 0 ? 2 : 3] - 0.15), hf = ROYALE_HAUT[k][1], uv = [0, V_FAC[0], (yb - ya) / 21, V_FAC[0] + (V_FAC[1] - V_FAC[0]) * RDC_LOIN / 21];
     royale.objet(x, ya);
@@ -674,9 +703,11 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // T260 : le temple à sa place et à sa hauteur relevées (il était 16 m trop près et 4 m trop bas) : colonnes de y 513,1 à 610,3,
   // plancher à 4,4 m, corniche à 27,8, faîte à 36,2. L'église de la zone (tools/map/zones_royale_eglise.py) l'enveloppe colonne pour
   // colonne et il reste dessiné sous elle : fûts, cella, socle, entablement et toit se tiennent juste en dedans des siens.
-  temple(V, 0, MADELEINE.y, MADELEINE.w, MADELEINE.d, 0, MADELEINE);
+  madeleine(V);
   // T191 : sous la chaussée de la zone (0), au-dessus du sol lointain (−0,06) : à + 0,06 elle recouvrait la chaussée de la place de la Madeleine
-  sol(V, -66, 474, 66, 664, ASPHALTE, -0.03); fond(-66, 664, 66, 700, 22);
+  sol(V, -66, 474, 66, 664, ASPHALTE, -0.03);
+  // T383 : l'îlot derrière la place de la Madeleine ferme la rue Tronchet : il part avec les toits que la zone de la rue Royale remplace
+  bloc(royale, r, 0, 682, 132, 36, 0, 22 + (r() - 0.5) * 4, { souches: 2 });
   for (const s of [-1, 1]) {
     fond(s > 0 ? 46 : -122, 204, s > 0 ? 122 : -46, 330, 21, { souches: 4 });           // derrière chaque palais
     fond(s > 0 ? 46 : -122, 340, s > 0 ? 122 : -46, 440, 22); fond(s > 0 ? 76 : -122, 450, s > 0 ? 122 : -76, 540, 22); fond(s > 0 ? 76 : -122, 550, s > 0 ? 122 : -76, 640, 22);
@@ -767,8 +798,8 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // B216 (T118) : la nuit, les massifs d'arbres prennent le bleu sombre des couronnes de la place (ils restaient olive derrière
   // elles). Leur tuile de feuillage se reconnaît à sa coordonnée v (les sols des jardins, hors de cette bande, gardent leur teinte) : une
   // multiplication par sommet, rien par pixel.
-  { const brume = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { brume.call(mat, s, r); s.uniforms.uFeuNuit = FEUILLAGE_LOIN; s.uniforms.uSolNuit = SOL_LOIN; s.uniforms.uMurNuit = MUR_LOIN;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uFeuNuit, uSolNuit, uMurNuit;').replace('#include <color_vertex>', `#include <color_vertex>\n if ( uv.y > ${((V_ZINC[1] + V_FEU[0]) / 2).toFixed(3)} && uv.y < ${(V_FEU[1] + 0.005).toFixed(3)} ) vColor.rgb *= uFeuNuit; else if ( uv.y > ${V_SOL_SEUIL.toFixed(3)} ) vColor.rgb *= uSolNuit; else vColor.rgb *= uMurNuit;`); }; }
+  { const brume = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { brume.call(mat, s, r); s.uniforms.uFeuNuit = FEUILLAGE_LOIN; s.uniforms.uSolNuit = SOL_LOIN; s.uniforms.uMurNuit = MUR_LOIN; s.uniforms.uTemple = TEMPLE_LOIN;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uFeuNuit, uSolNuit, uMurNuit, uTemple;').replace('#include <color_vertex>', `#include <color_vertex>\n if ( uv.y > ${((V_ZINC[1] + V_FEU[0]) / 2).toFixed(3)} && uv.y < ${(V_FEU[1] + 0.005).toFixed(3)} ) vColor.rgb *= uFeuNuit; else if ( uv.y > ${V_SOL_SEUIL.toFixed(3)} ) vColor.rgb *= uSolNuit; else vColor.rgb *= -position.z > ${TEMPLE_Y.toFixed(1)} && -position.z < ${(2 * MADELEINE.y - TEMPLE_Y).toFixed(1)} && abs(position.x) < 23.0 ? uTemple : uMurNuit;`); }; }
   const gv = V.geo(true), ville = new THREE.Mesh(gv.geo, mat);
   ville.name = 'lointain-ville'; ville.matrixAutoUpdate = false; ville.frustumCulled = false; scene.add(ville);
   // T192 : le jardin que sa zone remplace, même matériau (aucun programme de plus) ; écarté par le champ comme tout maillage

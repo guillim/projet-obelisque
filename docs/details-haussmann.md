@@ -1,0 +1,141 @@
+# Inventory: rue Tronchet, boulevard Haussmann, rue du Havre, gare Saint-Lazare (T380, 25 Dec 2026)
+
+Input for the fiche of the next place. Game frame, metres (origin obelisk, y towards the Madeleine). Every figure is marked: **[S]** surveyed (OpenStreetMap or City of Paris, read 25 Dec 2026), **[I]** IGN BD TOPO height (±2.5 m), **[P]** published, **[M]** measured or read on a photo, **[E]** estimated. Names only locate buildings: **none may appear in the game**.
+
+## 1. Geometry
+
+The brief's points, corrected: Tronchet/Haussmann crossing **(-4, 1019)**, Haussmann/Chaussée d'Antin **(430, 1140)**, middle of the station front **(-230, 1190)**. Real ground falls about 3.5 m from the Madeleine to the rue du Havre [I]: flat in the game.
+
+| Section | Axis | Fronts | Kerbs, carriageway | Pavements |
+|---|---|---|---|---|
+| Rue Tronchet, y 668–1010 | x = 0, heading 90° | x -14.3 / 14.2 (28.5) | x ±7.0 (14.0) | 7.3 and 7.2 |
+| Boulevard Haussmann, x -15..425 | heading **14.2°**; middle of the fronts through (51, 1035) and (388, 1121) | north `y = 1038.1 + 0.2515 (x - 1.7)`, south `y = 1019.7 + 0.2564 (x - 50.9)`, 29 to 30 apart | about 14 | 7.8 north, 8.1 south; 6.9 south past x 340 |
+| Rue du Havre, (-39, 1056)–(-128, 1185) | heading **124.7°** | 20.2 apart | 11.9 | 4.2 west, 4.0 east |
+| Rue Saint-Lazare, (-128, 1185)–(-265, 1078) | heading 217.9° | about 30, ragged south front | 14.5 | 8 south, 7.6 along the hotel |
+
+All [S], cut every 18 to 24 m.
+
+**Rue Tronchet.** West side cut by rue de Castellane (y 806–820) and rue des Mathurins (y 940–952). East side: rue Vignon leaves askew from (-2, 904), its corner opening the front between y 865 and 910; rue des Mathurins at y 945–957. North of y 957 the west kerb curves away to (-30, 1005). Islands: (-7, 998) and the south mouth (0, 668) [S]. Setts from y 682 to 976, asphalt beyond [S].
+
+**Boulevard Haussmann.** One-way. A 0.8 m strip, 2.5 m north of the axis, runs in pieces from x 45 to 200 [S]. South side: rue Auber's mouth at x 0–50 with an island (17–32, 1015–1022); rue de Caumartin x 85–96; rue Scribe and the place in front of the opera's side x 283–340 (round island, 16 m, at (304, 1079)). North side: rue de Caumartin (pedestrian, 10.0 m between fronts) x 71–80, rue Charras x 166–180, rue de Mogador x 272–291 (17 m).
+
+**Rue du Havre.** Widens into a funnel south of (-39, 1056), where the rue de Provence crosses. The axis, extended, meets the station front at about **(-164, 1241), the middle of the east pavilion**: its clock closes the street.
+
+**Station and courts** [S]. Front from (-316, 1127) to (-145, 1254): 213 m, heading 36.6° (210 m [P]). East pavilion from (-145, 1254) to (-200, 1217), recessed centre from (-199, 1212.5) to (-260, 1167), west pavilion from (-267, 1163) to (-316, 1127). The former Terminus hotel stands in front of the centre: corners (-236, 1123), (-163, 1180), (-181, 1203), (-255, 1151), that is 93 × 29.5 m; between them a private street **18 m** wide. Cour du Havre: about 45 × 55 m around (-160, 1212). Cour de Rome: about 60 × 45 m around (-283, 1125).
+
+**Heights to the eaves** [I]
+
+| Buildings | Height (m), storeys |
+|---|---|
+| Tronchet west / east | 19.4 to 26.3 / 19.0 to 23.4; 6 to 8 |
+| West store (x -19..71) / east store (66..167) | 25.2 / 28.3; the domes rise above |
+| Stepped store (179..272) | 30.7; 11 levels [S] |
+| Domed store (262..415) | roof 67.9 above sea level on real ground near 33: **about 34**. The file's "28.1" counts from a wrong ground (39.8) |
+| South side of the boulevard | 21.4 to 23.6; bank block (342..431) 26.1 |
+| Rue du Havre: west / lycée, east / passage du Havre block | 22.0 / 17.4 / 25.2 |
+| Hotel / station pavilions / station centre | 23.7 / 24.2 / 16.1 |
+
+**Trees** [S], City set, planes (one maple on Tronchet):
+
+- Tronchet west 47: x -8.6 from y 675 to 964, 6.8 m apart, then the curve to (-30, 1005); 5 to 23 m high. East 32: x 8.4, y 674–864, then seven from 936 to 996; 5 to 25 m.
+- Boulevard north 26: 5.7 m apart from (8, 1033) to (38, 1041); (104, 1058) to (198, 1082), 12 m apart; (298, 1107) to (412, 1136), about 10 m apart. South: (61, 1029) and (75, 1033); eleven from (113, 1042) to (257, 1079); nine from (339, 1100) to (412, 1119). 5 to 25 m high.
+- Rue du Havre, courts, rue Saint-Lazare: **none**.
+
+**Lamps** [S]: steel octagonal posts, plain modern LED heads, 3000 K; period lanterns only in the rue de Caumartin (3.85 m). Tronchet: 19 posts at x ±8, 30 to 40 m apart, 7 m high. Boulevard: 33 posts, about 25 m apart on each side, 7 m. Rue du Havre: 5 posts and 3 wall brackets, 7.5 m. Rue Saint-Lazare: 9 m, 2700 K.
+
+**Metro mouths** [S]: Tronchet (-9.5, 696), (8.5, 686), (8.5, 695); boulevard north (47, 1043), (98, 1056), (150, 1070), (168, 1075), (214, 1092), (400, 1134), (419, 1150), south (56, 1027), (100, 1038), (199, 1063), (221, 1069), (404, 1116); station (-136, 1221), (-158, 1241), (-179, 1211), (-293, 1112) under the lens; passage du Havre (-103, 1181).
+
+**Bus shelters** [S]: (-13, 970), (2, 930), (52, 1045), (195, 1081), (-60, 1073), (-99, 1129), (-155, 1155), (-164, 1148), (-190, 1127), (-244, 1119), (-252, 1114).
+
+**Benches** [S]: four on Tronchet, (14.8, 874), (-9.4, 865), (7.2, 861), (7.4, 806); none mapped on the boulevard, the rue du Havre or in the courts. **Kiosks** (type not given): 5.0 × 4.6 m at (-268, 1094), 3.0 × 2.0 at (9, 988), 3.5 × 2.7 at (254, 1078); seven of 1.6 × 1.6, advertising columns [E].
+
+**Zebra crossings** [S], centres: Tronchet y 671, 821.6, 940, 956, 999; boulevard x 40, 90, 180, 268, 331, 416; rue du Havre (-43, 1064), (-88, 1112), (-110, 1158); station (-141, 1179), (-220, 1118), (-249, 1095), (-279, 1085). Many posts line the kerbs: draw a few.
+
+## 2. What makes each section recognisable
+
+**Rue Tronchet**
+1. A straight tunnel of planes between even stone fronts.
+2. Behind you, the Madeleine's north colonnade on the same axis (x 0, y 610).
+3. Ahead, the south-west corner of the west store, cut across the axis at (-1, 1039): its round corner tower ends the street.
+4. No. 7, west side, y 715–733: a house of 1839 like a Tuscan palace [P].
+
+**Boulevard, the two older stores** (x -19..71 and 66..167)
+1. Round stone towers at the corners, each with a ring of arched openings under a blue-grey dome, a small lantern and a spike [M]. Tower about 9 m across, tip about 45 m high [E]. West building of 1882, façades and roofs listed [P].
+2. Band of gold and blue-green **mosaic** below the domes [M][P]. It carries the shop's name: replace by plain ornament.
+3. Three-bay iron and glass fronts between stone pilasters, big dark panes, statues of women on the towers [M][P].
+4. Curved roof in ribbed grey metal [M].
+5. **Skybridge** between them, two levels of greenish glass [M]; over the rue de Caumartin by deduction, y about 1075, underside about 8 m up [E]; not in OpenStreetMap. Dark glass canopy at first floor along the boulevard [M].
+
+**Boulevard, the two larger stores** (x 179..272 and 262..415)
+1. A cliff: 30.7 and about 34 m, over 110 m long for the domed one.
+2. The **dome** is inside the block, centre (330, 1162), 31.5 m across [S], top 43 m [P], some 40 m behind the front: **barely visible from the pavement** [E].
+3. The 1932–34 scheme: white marble slabs on concrete, slightly darker stone base, blind upper walls, tall ribbed bow windows of moulded glass, upper floors stepped back with stone balustrades. By 1934 built **on the rue de la Chaussée d'Antin only** [P] (review of 1934, scan of the Cité de l'architecture).
+4. **Skybridge** over the rue de Mogador from (261, 1143) to (277, 1150), 17 m [S]: about 40 m back from the boulevard.
+
+**Rue du Havre**
+1. The clock pavilion at its end.
+2. Narrow (20 m), no tree.
+3. East side: low neoclassical lycée front (2 to 3 floors, 1780s [P]), then the arched mouth of the covered passage at (-100, 1160) [M]: no lettering.
+
+**Station**
+1. Three-part classical front: a lower centre of **15 round-arched bays** on three levels, two taller pavilions with mansard roofs [P].
+2. One clock per pavilion, white dial, in a pediment under the city arms [P][M]. Eight round medallions, no large statues [P].
+3. The hotel island in front, seven levels, mansard, arcaded ground floor [M].
+4. **Skybridge** hotel to station: (-219, 1180)–(-230, 1195), 18 × 5 m [S], riveted dark iron lattice with a glazed gallery and pitched metal roof [M].
+5. The **glass lens** over the metro in the cour de Rome, centre (-292, 1120): 15.9 m across [S], 15.5 × 4 m high [P]; curved panes on a fine white steel net [M]. Modern authored work: draw a plain low glass dome with another mesh.
+
+**Forecourt sculptures: leave out.** Two bronze stacks by Arman (died 2005, so protected in France until the end of 2075): clocks at (-140.5, 1215.5), suitcases at (-284, 1109) [S], each on a pale stone block about 1.2 m high [M]. Still there in 2018, later not confirmed. Replace with one original element, a plain stone drum with a lamp cluster or a large planter. Leave out the street-art mosaics at (39, 1172) and (-137, 1234).
+
+**Colours** (photo medians, tinted by their light: hints only)
+
+| Part | Colour | Light |
+|---|---|---|
+| Station stone | `#af9e85`, shade `#948991` | sun |
+| Store tower stone | `#a4a2b1`; by day `#cfc6b4` [E] | dusk |
+| Dome metal | `#6a95c1`; by day `#7f93a0` [E] | dusk |
+| Ribbed roof; canopy; skybridge glass | `#56708e`; `#324468`; `#7796a8` | dusk |
+
+**Photos looked at, none copied** (no free licence): visitparisregion.com (stores, dusk), travelgumbo.com (2018) and pariszigzag.fr (sculptures), arte-charpentier.com (lens), e-architect.com (old postcard). Texts: "Gare Saint-Lazare, les verrières de Paris à New York" (Région Île-de-France, PDF); 1934 review scan (citedelarchitecture.fr); Mérimée notices PA00088816 and PA00088988; French Wikipedia (CC BY-SA, facts only).
+
+## 3. Files that could serve (licence read on 25 Dec 2026)
+
+| Source | Use | Licence | Credit |
+|---|---|---|---|
+| OpenStreetMap | outlines, streets, mouths | ODbL (already in the game) | © OpenStreetMap contributors |
+| City of Paris: `les-arbres`, `plan-de-voirie-trottoirs`, `volumesbatisparis`, `eclairage-public`, kiosk set, `plan-de-voirie-passages-pietons`, `plan-de-voirie-ilots-directionnels` | trees, kerbs, storeys, lamps, crossings | ODbL, field `license` of each set | Ville de Paris, opendata.paris.fr (ODbL) |
+| IGN BD TOPO, WFS data.geopf.fr | heights | Licence Ouverte 2.0 (`lov2`, data.gouv.fr record; IGN's page did not answer) | IGN, BD TOPO, date read |
+| Poly Haven, for example `roof_slates_02`, `marble_tiles`, `granite_tile_02`, `cobblestone_floor_01`, `large_sandstone_blocks_01` | slate, marble slabs, paving, setts, stone (look not judged) | CC0 (ambientCG too: CC0 1.0) | none due |
+
+Not verified: licences of the post and bench sets. Wikimedia Commons and Openverse refused requests (429): no free photo found.
+
+## 4. Proposed cut: three zones
+
+**Can `aire` be rotated? Not today, but nearly.** In `shared/zones.ts` the box maths (`dansZone`, `versAire`, `horsAire`, `margeAire`) handle `ca`/`sa`. The catalogue does not: `aire` is four numbers, `boiteAire` builds an upright box, and `zoneEn` (used by `enVue`, `admettre` and the server) tests upright boxes. Without rotation, 1 m steps need about 110 boxes for the boulevard. Best: an optional fifth number, the angle, read there, in the draft tool and in the control (B730). Without engine work: one upright box and rotated solids for the buildings.
+
+**Zones behind zones.** The engine knows the square as hub and one zone at a time. These open behind the rue Royale zone (it ends at y 662), then behind each other: engine decision needed before any pack (B731).
+
+| Zone | Area | Walked | What eats the budget |
+|---|---|---|---|
+| 1 Tronchet | upright, x ±14.2, y 668–960 | 292 m | 64 trees, some 40 plain fronts; textures shared with the rue Royale. Fits today's engine but for the chain |
+| 2 Boulevard | upright x ±14, y 960–1012; box centre (205, 1075), half 227 × 14.7, 14.2° | 52 + 440 m, dead end at x 425 | four stores, two skybridges, 60 trees or so. Heaviest |
+| 3 Havre and station | box (-83, 1120), half 83 × 10, 124.7°; junction box; rue Saint-Lazare (-215, 1128), half 117 × 17, 37.9°; the two courts; the private street | 156 + 175 m | station front, hotel, lens. No tree [S] |
+
+Two zones would put stores and station in one pack of 60,000 triangles: too tight [E]. One way: about 1,115 m.
+
+**Seams**
+- **S1, y 668,** the mouth of the street, 28.5 m wide. The view is *not* closed: 370 m to the store's tower. The Madeleine zone needs a stand-in of the street and tower, zone 1 one of the church's north front.
+- **S2, y 960,** north of the rue des Mathurins. From inside Tronchet the opening shows only the corner tower and a strip of front: the best closed view. Zone 1 carries a stand-in of the tower.
+- **S3, the rue de Provence crossing** (-43, 1063), where the street narrows to 20 m. From the boulevard east of x 20 the west store hides it; from the junction it is open, so zone 2 carries a stand-in of the street and the clock pavilion.
+- Ends to close by scenery: the boulevard west of x -15 and east of x 425, rue Auber, rue Scribe (the opera, 58 m high [S], shows there), rue Saint-Lazare both ways, rue d'Amsterdam, rue de Rome.
+
+A later loop avoiding the walk back: the pedestrian rue de Caumartin, (82, 1048) to (-11, 1267), about 240 m.
+
+Build order: 1, 3, then 2.
+
+## 5. Not established
+
+- Today's boulevard fronts of the two larger stores (canopy, bays, colours, ground floor): the owner's photos are needed.
+- Heights of towers, domes and lanterns; exact position of the rue de Caumartin skybridge; any bridge over the rue de Provence.
+- Façade bays and balconies of rue Tronchet and rue du Havre.
+- Whether sculptures and shelters are still as mapped; court paving (pale slabs on one photo [M]).
+- Kiosk types, tree tubs in the courts (one on the 2018 photo), other road paint.

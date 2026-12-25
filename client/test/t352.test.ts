@@ -198,6 +198,23 @@ describe('T352 : se rasseoir', () => {
     expect(rentre(i)).toBe(true);
     expect(crowd.assis![i]).toBe(s);
   });
+
+  it('un promeneur arrêté sur son chemin autour du bassin : il le contourne sans lui passer au travers', () => {
+    const i = assis()[0], s = crowd.assis![i]!, [fx, fy] = OSM_FOUNTAINS[0], R = MARGELLE_R + 1.2;
+    lever1(i); tourne(3);
+    crowd.hx[i] = fx - Math.cos(s.h) * R; crowd.hy[i] = fy - Math.sin(s.h) * R; crowd.ox[i] = crowd.oy[i] = 0;
+    // où il passe, à une dizaine de secondes de marche : un promeneur planté là
+    let marche = 0;
+    for (let t = 0; t < 60 * 60 && marche < 60 * 6; t++) { un(); if (sortis().includes(i)) marche++; }
+    expect(marche).toBe(60 * 6);
+    const p = peds[placeDe(i)], o = peds[0].st;
+    Object.assign(o, { x: p.st.x + p.st.vx * 1.5, y: p.st.y + p.st.vy * 1.5, vx: 0, vy: 0 }); const bx = o.x, by = o.y;
+    // planté là : remis à sa place à chaque pas
+    let pres = 9;
+    tourne(60, () => { if (sortis().includes(i)) pres = Math.min(pres, Math.hypot(peds[placeDe(i)].st.x - bx, peds[placeDe(i)].st.y - by)); Object.assign(o, { x: bx, y: by, vx: 0, vy: 0 }); });
+    expect(pres).toBeGreaterThan(0.45);
+    expect(rentre(i)).toBe(true);
+  });
 });
 
 describe('T352 : ami, et sièges d\'une zone', () => {

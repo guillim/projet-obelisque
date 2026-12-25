@@ -85,10 +85,11 @@ describe('frontons des pavillons (T159)', () => {
     expect(aireCote(-1)).toBeGreaterThan(aireCote(1));
     const cl = new THREE.Color(parts[0][1]).toArray(), co = new THREE.Color(parts[1][1]).toArray();
     // T164 : la part de lumière du mur de la loggia, entre son pied et son plafond, et non l'ombre de mur nue (× 1 : un triangle
-    // anthracite, 68 / 67 / 71 à l'écran contre 85 à 97 pour le mur de la loggia) ; les couleurs de sommets sont à 1/255 près en sRGB
+    // anthracite, 68 / 67 / 71 à l'écran contre 85 à 97 pour le mur de la loggia) ; les couleurs de sommets sont à 1/255 près en sRGB.
+    // T322 : ce mur reçoit la lumière renvoyée par la place (0,45 de la pierre au soleil avant, 0,8 au plus)
     const pied = ombreLoggia(LOGGIA.bas), plafond = ombreLoggia(LOGGIA.haut);
     for (const k of [0, 1, 2]) { const r = co[k] / cl[k];
-      expect(r).toBeGreaterThan(plafond[k] - 0.01); expect(r).toBeLessThan(pied[k] + 0.01); expect(r / OMBRE_PALAIS[k]).toBeGreaterThan(1.3); expect(r).toBeLessThan(0.45); }
+      expect(r).toBeGreaterThan(plafond[k] - 0.01); expect(r).toBeLessThan(pied[k] + 0.01); expect(r / OMBRE_PALAIS[k]).toBeGreaterThan(1.3); expect(r).toBeLessThan(0.8); }
   });
   it('dans la scène : les quatre pavillons portent leur faîte sur leur axe, rien ne pointe plus à côté ; triangles ajoutés', () => {
     const d = new Decor(new THREE.Scene(), null as never); materiauxPalais(d); palais(d);

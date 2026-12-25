@@ -6014,6 +6014,16 @@ Reprend B670 et B641. Règles, chiffres et limites : `docs/domaines/personnages.
 - **Pas fait.** Le petit pas d'un auditeur et son corps qui se tourne (B691) : `crowd.h` est lu à la sortie de la foule, un cap à part y ferait sauter les mains.
 - **Non vérifié.** Temps d'image, iPhone, nuit, Noël ; tous les essais de rendu.
 
+## T322 — palais du nord à l'ombre chaude, Madeleine et platanes vus de la place (25 déc., builder-visual, branche `t322-palais`)
+
+- **Cause vérifiée** : tous les murs à l'ombre des palais (loggia, galerie, murs de pavillon, haut des fûts) étaient `OMBRE_PALAIS` × 0,3 à 1,65, l'ombre froide du ciel seul. `RELEVE` (`facades.ts`) leur donne la lumière renvoyée par la place, par monde ; la nuit garde les anciennes valeurs. `suivreRenvois`, `peinteParMonde`, `suivreCouleurs` : même canevas repeint, même géométrie, au changement de monde.
+- **À l'écran** (jour, 667 × 297 au rapport 2, rendu logiciel, paquets chargés), avant → après : mur de loggia vu de (62, 160) 100/99/104 → 168/156/141 ; pied de galerie 54/54/58 → 140/130/119 ; haut de galerie 33/32/36 → 103/96/88 ; ombre de pile 67/66/70 → 124/115/104 ; loggia vue de (14, 98) 91/91/96 → 143/133/123. Un premier réglage (× 1,6) donnait un brun terne (111/102/93) : la courbe des tons écrase le gain.
+- **Madeleine** (`madeleine`, 259 triangles) : fûts clairs, porche noir, larmier, tympan en retrait, perron en bandes ; éclairée le soir (`TEMPLE_LOIN`). Bases, chapiteaux et bandeaux en avant dépassaient de 7 à 30 cm de l'église de la zone : retirés, test par rayons. Platanes en images (`platanesLoin`), coupés à l'ouverture de la zone par `garde`.
+- **Relais, vu de (0, 105)**, zone fermée | ouverte (la zone d'avant T322) : architrave 134/131/128 | 123/121/123 ; colonnade 92/97/94 | 88/92/94 ; tympan 132/130/126 | 137/136/136 ; perron 145/140/135 | 135/131/130 ; arbres 92/103/83 et 120/128/107 | 80/91/65 et 81/96/48 (houppiers plus étroits à droite : le ciel entre dans la mesure).
+- **Coût** : page + 2 742 octets contre le commit parent. Appels de dessin / triangles, avant → après (l'après contient aussi `main` du 25 déc. : foule changée) : (22, −41) N jour 142 / 279 483 → 141 / 282 836, nuit 154 / 371 556 → 155 / 369 289 ; (0, 105) N jour 89 / 158 981 → 89 / 159 088, nuit 104 / 220 254 → 104 / 220 385. La vue (22, −41) de nuit dépassait déjà 150 appels.
+- **Tests** : `t322.test.ts` (7) ; avec les anciennes valeurs, l'essai des ombres et celui de la façade échouent. Adaptés : `t159` (part du tympan), `t284` (platanes en images), `t271` (signature).
+- **Contrôle des lieux (T361)** : la règle `raccord` de la rue Royale passe sans son exception, retirée ; ses « toits à 17,5 m » de y = 500 à 620 étaient les boîtes de feuillage. Reste de B713 : le bord nord de la place de la Madeleine.
+- **Non vérifié** : iPhone, temps d'image, durée du repeint au passage, scintillement image par image (trois poses à 25 cm regardées) ; `t84.mjs` (navigateur), dont les bornes sont recalculées mais pas relancées ; aucun essai de rendu.
 ## T323 — grillage des chantiers et taches du sol (25 déc., builder-visual, branche `t323-grillage`)
 
 Décisions, coûts et limites : `docs/domaines/decor.md`. Ici, ce qui a été essayé.
@@ -6028,9 +6038,63 @@ Décisions, coûts et limites : `docs/domaines/decor.md`. Ici, ce qui a été es
 
 `docs/domaines/zones.md` passe de 175 378 octets à environ 13 Ko : ce qu'est une zone, règles du moteur, tableau des budgets, pièges par catégorie (bilan de la session du 25 Dec), ajouter une zone, limites communes, fichiers, contrôles. Le reste de l'ancien fichier est recopié mot pour mot dans `docs/lieux/moteur.md`, `royale.md` et `tuileries.md` (index en tête, lus par `grep`). Vérifié par script : sur 452 lignes non vides de l'ancien fichier, une seule n'est dans aucun des quatre (la consigne « Read in full before editing… », réécrite). `docs.mjs` : plafond de 16 000 octets, et `*` admis dans les chemins du tableau de `CLAUDE.md`. `CLAUDE.md` : chemin `tools/map/zones*.py`, règle de lecture pour un lieu, deux phrases sans règle retirées (idée « Elephant-Goldfish », renvoi à `reports/`). Aucun essai de rendu. Les consignes des agents (`.claude/agents/`) disent encore de lire en entier les fichiers de domaine : non modifiées.
 
+## T353 : corrections de T350, T351 et T352 (25 déc., builder-gameplay, branche locale `t353-corrections`)
+
+Relecture à froid des trois tâches. Chaque point d'abord reproduit par un essai rouge. Règles : `docs/domaines/comportements.md` et `personnages.md`.
+
+- **Meneur figé** (`t311`) : 7 essais sur 12 avant, 0 après. `mates` rendait « 3 » même au retour, et `rentre` reprenait le but à chaque pas ; au retour, le suiveur pris ailleurs est laissé. `versLeConcert` couvre aussi le retour (3 essais sur 12 restaient faux à cause de la file des crêpes et d'un chez-soi mal posé dans l'essai).
+- **Bras dans le voisin** (`t350`, main seule et bras entier) : sous 0,17 m, 11 groupes sur 28 sur la base (au plus près 0,011 m), 3 après une première passe qui ne regardait que la main (g9 0,015 m, g19 0,113, g25 0,027), 0 maintenant (au plus près 0,318 m ; main seule 0,349 m). Règle : changer de jambe d'appui, ou ne pas donner la parole à qui a un voisin des deux côtés. `t262` : la tolérance de 2 % reste nécessaire (0,3507 m contre 0,3526 sans elle), mais ne vaut plus que pour qui a un voisin gêné ; sa copie des groupes garde les gestes gênés. Images à 4 m (groupes des personnes 219 et 206), même instant, avant et après : `planches/T353/` du brouillon de session. `dispo` (`concert.ts`) ne consulte l'humeur que s'il le faut : sous ce nom, `t241-alloc` comptait 15 objets au lieu de 7 sur machine chargée.
+- **Absent** (`t350`) : sur les 11 paires, plus aucun tour après le départ (38 544 instants), geste pris ou rendu à 0,030 au plus de l'axe ; rien à l'image en plus.
+- **Passants traversés** (`t352`, `t311`) : au plus près 0,105 m (retour à une margelle) et 0,100 m (spectateur) avant, 0,498 et 0,500 après.
+- **Suiveur collé à son meneur** (B697, non fait) : sur 5 graines de 20 min, moins de 0,3 m jusqu'à 19,5 s d'affilée avec le but concert (42 s au total, 4 épisodes de plus de 3 s), 19,6 s sans (71 s, 4). La place du suiveur tombe hors de la zone et le bord l'y ramène ; le corriger change les empreintes de `comportements.test.ts`.
+- **Non vérifié** : iPhone, temps d'image (rien de nouveau dessiné), deux téléphones, tout essai de rendu.
+## T363 — Bibliothèque des lieux et premier jet par style (25 déc.)
+
+- **Sorti en bibliothèque** (`tools/lieux/commun/`) : façades à relief et boutiques (`facades.py`), terrasses et étals (`commerces.py`), métro, édicule, rampe (`voirie.py`), sol de rue (`sol_rue.py`), murs à balustres, bassins et jet, buvettes, pavillons, haies, arceaux, massifs (`jardin.py`), feuille de sol et ombres du jardin (`sol_jardin.py`), troncs, copies et socles. Les deux constructions les appellent. Preuve : les deux paquets reconstruits après chaque déplacement, mêmes sha256 (royale-v17 `de5d781b71e9`, tuileries-v19 `9a85521805b6`).
+- **Neuf** : `plan_lieu.py` (masques à 25 cm, aire en boîtes calées sur les murs, fronts vus de la rue), `sol_lieu.py` (feuille d'un cadre plus grand que 213 × 344 m : une feuille à l'échelle pour le sol, une page de 256 × 384 par repli pour bordures et peinture, qui lisent la feuille par la position dans le monde), `repere.py` (pièce droite posée de biais), `brouillon.py` réécrit par style. `pieces.py` (T362) supprimé, plus rien ne l'appelait.
+- **Mesuré sur des brouillons jetés** (caméra du jeu, contrôle de `controle.md`) :
+
+| Brouillon | Cadre | Octets | Triangles au pire | Appels | Textures | Contrôle |
+|---|---|---|---|---|---|---|
+| `rue` | 210 × 228 m | 38 % | 44 % | 15 | 21,1 Mio | OK sans exception |
+| `boulevard` | 294 × 190 m | 65 % | 42 % | 28 | 16,6 Mio | OK, lointain de l'ouest retiré dans la copie d'essai |
+| `jardin` | 254 × 297 m | 49 % | 41 % | 25 | 15,1 Mio | OK sans exception |
+| `boulevard` long | 494 × 250 m | 74 % | non relevé | - | 17,0 Mo | 2 échecs (corps, genou) sur un reste du lointain de la place |
+| `rue` longue | 250 × 500 m, église comprise | 69 % (triangles) | - | - | 22,6 Mo | échoue : raccord, voitures du fond, reste du lointain |
+
+- **Vu et corrigé** : toits de cour qui flottaient au-dessus de la rue (profondeur du toit bornée au bâti, cours sans façade), eau sans reflet, haies en travers de l'avenue, immeuble creux, murs manquants derrière les pavillons.
+- **Demandé en cours de route** : bancs tournés vers la voie la plus proche et retournés si le devant est pris ; long banc double seulement le long de y (`siege.ts` ne le connaît que là) ; arceaux perpendiculaires à la voie ; au plus 75 % des octets et triangles, allègement automatique (`style.allege`). Compté : 261 places servies sur 261 (boulevard), 253 sur 257 (jardin) ; 0 voiture garée sans sortie sur 37 et 56 (calcul géométrique, pas une conduite dans le jeu).
+- **Temps** : 102 s de rien (relevé compris) à la planche pour `rue` ; un cadre long, allégé deux fois, en prend davantage.
+- **Limites** : l'ouest et le sud demandent de découper d'abord le lointain de la place. Non vérifié : temps d'image, iPhone, essais de rendu.
+## T381 — Zones en chaîne, moteur seul (25 déc., branche locale `t381-chaine`)
+
+Demande : la rue de la Madeleine aux grands magasins puis à Saint-Lazare, derrière la zone `royale`. Aucun lieu livré : le moteur, ses règles et un catalogue d'essai (`client/test/chaine-essai.mjs`, cotes du relevé T380). Règles : `docs/domaines/zones.md`, « Chained zones » ; histoire, limites cherchées et preuves : `docs/lieux/moteur.md`, même titre.
+
+- **Vérifié dans vitest** : `zones-chaine.test.mjs`, 20 essais. Témoins, moteur cassé exprès : aire ouverte avant la barrière 1 échec, chemin du retour refusé 8, zone retirée en vue 4.
+- **Vu dans le jeu** (page d'essai, rendu logiciel, 667 × 308, sans paquet photo) : aller et retour place, royale, a, b, c, portes franchies au clavier, sans erreur de page. Appels et triangles, avec des paquets d'essai presque vides : 18 à 21 et 52 000 à 56 000 au-delà de `sansPlace` ; 132 et 290 000 à (0, 690) en regardant la Madeleine, avant `sansPlace`. La première sonde a trouvé le ciel noir (la voûte, immobile avec la caméra, passait pour une pièce de la place) : corrigé, avec son essai.
+- **À savoir pour les lieux** : le paquet `royale` v17 ferme le nord de la place de la Madeleine par une façade, et un îlot solide (-2,9, 660,6), 6 × 2 m, est devant la porte ; il lui faut une version nouvelle (façade à part, à nommer dans `remplace`, et `porte-<enfant>`). `ZONES_PROTO` monte avec chaque lieu et le serveur est à redéployer.
+- **Limites** : entre deux portes à 112 m, la suivante n'est demandée qu'une fois la précédente hors de vue : on attend à la barrière. Une grue de la ville lointaine, qui tourne, reste dessinée au-delà de `sansPlace`. Rien sur téléphone, temps d'image non mesuré.
 ## T364 — Commande « ajoute-moi un lieu » (25 déc., builder, branche locale `t364-commande-lieu`)
 
 - `.claude/skills/ajouter-un-lieu/SKILL.md` : étapes a à d pour l'orchestrateur, briefs prêts, budgets (premier paquet à 75 %), plafonds. Coût par lieu **calculé** aux plafonds (appels × contexte moyen), jamais mesuré : environ 27 à 32 millions de jetons traités.
 - `check.mjs --lieu <nom>` : contrôle du lieu, essais des zones, tsc, docs : 14 s (rue Royale, 167 essais), 20 s (Tuileries, 183 essais), 4 cœurs.
 - `lieu.mjs` : `--court` 52 à 53 s, `--vue` (deux vues 47 s à 40 images par pose, avant le réglage à 20), `--images` 92 s (rue Royale) ; `--neuf` et `taux` des règles `budget-*`. À 6 images par pose le personnage était pris couché : 20 images.
 - `docs.mjs` 16 : corps d'une compétence ≤ 7 Ko. Corrections `zones.md`, `reseau.md`, `livraison.md` (redéploiement du serveur : affirmé par l'orchestrateur, pas vérifiable d'ici ; le 24 déc. il se faisait à la main), licences (CLAUDE.md §3).
+## T380 — Relevé de la rue Tronchet, du boulevard Haussmann et de la gare Saint-Lazare (25 Dec)
+
+`docs/details-haussmann.md` : cotes, repères, sources et découpe en trois zones (aucun code). Relevé par une copie de `tools/map/releves.py` hors du dépôt, plus les hauteurs de la BD TOPO de l'IGN (WFS) ; téléchargements jamais versionnés. À décider avant tout paquet : `aire` tournée (B730) et zones l'une derrière l'autre (B731). Wikimedia Commons a refusé les requêtes (429) : aucune photo libre, façades actuelles des deux grands magasins de l'est non vues.
+
+## T382 — Rue Tronchet, brouillon du lieu (25 Dec)
+
+Détail, mesures et limites : `docs/lieux/tronchet.md`. Bibliothèque : champs `style` à la main dans `brouillon.py`, `fond_angle.py`, mât moderne (`mobilier_rue.py` `mat`), taille de feuille de sol (`sol_lieu.py`). Paquets royale v17 et tuileries v19 reconstruits avec `--releve` : identiques à l'octet. `zones.test.mjs` : la position « nulle part » passe de y 900 à 1500. `--fast` : 2505 essais sur 2507, un rouge (T288, la porte), un sauté.
+
+## T383 — Raccord de la rue Tronchet à la place de la Madeleine (25 Dec)
+
+Détail, mesures et limites : `docs/lieux/tronchet.md` (T383), `docs/lieux/royale.md`. Contrat complété : `docs/lieux/moteur.md`.
+
+- `raccord.py` : vue lointaine de l'enfant dans le paquet du parent, église et bord de place dans celui de l'enfant, barrière.
+- Page 3 719 022 → 3 719 164 octets ; paquets : royale 1 892 400 → 1 917 148 octets, tronchet 786 356 → 994 688.
+- Contrôle : `lieu.mjs tronchet --vue` ouvre les zones de la chaîne une à une (`lignee`) ; une pièce remplacée par un ancêtre ne compte plus comme un mur de la place ; le `repli` ne compte pas dans `camera-coupe` (dessiné seulement de loin). T288 passe chaque zone à parent comme le moteur (`ici: false`).
+- `t383-raccord.test.mjs`, 7 essais : joint du sol, traversée, mêmes faîtes, même église, angles bâtis, serveur d'avant, lignée. Celui des angles échouait sur les paquets d'avant la correction.
+- Sonde : hors `#test` (qui ne charge jamais les zones), `/?zones=1#boucle`.
+- Tronchet v1 ne se rebâtissait pas à l'octet près (786 356 → 820 048) : cause non cherchée.
