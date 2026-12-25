@@ -1,7 +1,7 @@
 // T300 : côté jeu des voitures garées qu'on prend (règles : shared/garees.ts ; docs/domaines/voitures.md). La voiture prise devient la
 // voiture partagée d'une place de réserve ; sa place garée perd ses solides, son dessin et son ombre cuite jusqu'à son retour.
 import { choisirReserve, sortir, suivre, type Place, type Reserve } from '@shared/garees';
-import { sortie, sorties } from './sorties';
+import { sorties } from './sorties';
 import { makeCar } from '@shared/car';
 import { CAR_SLOTS, CAR_SPAWNS } from '@shared/proto';
 import { hypot } from '@shared/maths';
