@@ -82,6 +82,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B645 | T313: fist close up is lumpy, half-closed hand makes a ring in a run, held things not gripped, shadow keeps the open hand; worth it only with a closer camera (T160) |
 | B774 | T160: someone standing 1 to 3 m behind the player covers his legs or his whole body (people never dissolve, T263 leaves them out); same before, larger on screen since the camera is closer |
 | B775 | T160: from the stage's edge facing the concert audience, the test page draws up to 460,000 triangles (448,000 before T160), over the 350,000 limit |
+| B778 | T421: back to the church, cornice undersides beyond the player's plane float at the top left (its walls seen from behind are not drawn); same before T160 |
 | B237 | Crowd hair is still a helmet beside a full person (PROGRESS T96). T97 dropped by the owner (23 Dec); code kept on `origin/t97-cheveux-foule` (562efb25), not merged. |
 | B341 | T64d: since the second pass the cube's whole south face is a stair and a light runs up its steps on the beat, so it reads as a stair from about 30 m; from the cabins' door (62.5 m) the cube is still small, between a lamp and the concert banner. If the owner does not find it: a path of light on the ground from the cabins, or a festival-goer climbing it. | later |
 | B343 | T64d: judge on the iPhone the camera that enters the cube (with the back to a face the faces vanish and one sees through it, between the beams of light), and the 0.18 s during which the top hides the player at the start of the jump from the top. The rule (`vueCube`) is tested in vitest; `cameraCube` itself only by its source lines and by per-step measures in a page. | later |
@@ -234,6 +235,8 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B690 | T350: zone passers-by given loop 4 (`vie-zones.ts`) keep one frozen image beyond 14 m: give them a turn of talk |
 | B691 | T350: listeners turn only the head, never step or turn the body to the new speaker |
 | B697 | T353 : suiveur collé à son meneur (< 0,3 m) jusqu'à 20 s ; empreintes à refaire |
+| B776 | Scuffles differ between phones if started at once | later |
+| B771 | Walkers cross a scuffling pair | later |
 | B770 | No strike or hug on a kick scooter rider (`meBody.lock`, T413) | later |
 | B772 | T194: hide the rue Royale lane end from the crossing and the last 45 m of the street too (deeper cross street: move the separators, extend the area) | todo |
 | B780 | T410: passers-by walk through the crêpe queue | later |
