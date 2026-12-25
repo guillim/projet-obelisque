@@ -12,6 +12,7 @@
 //  9. (T78) le texte complet de la licence MIT des modèles Rocketbox (des formes en sont tirées dans la page) n'est plus dans
 //     client/index.html (crédits de l'écran d'accueil) ;
 //  15. (T360) docs/domaines/zones.md dépasse 16 000 octets (l'histoire va dans docs/lieux/) ;
+//  16. (T364) le corps d'une compétence (.claude/skills/*/SKILL.md) dépasse 7 Ko ;
 //  8. (T70) Git suit un fichier sous qa/ (sauf qa/regression/accepte.json), ou une image de plus de 200 Ko ailleurs, hors liste IMAGES ;
 //  7. (T68) un fichier de decor/, personnages/, jeu/ ou comportements/ manque à la section « Files » de son domaine.
 // Dépôt public (T157, CLAUDE.md §3 ; code et liste EXCEPTIONS dans garde-public.mjs ; le message dit fichier, ligne et sorte, jamais la valeur) :
@@ -94,6 +95,10 @@ for (const [dossier, dom] of [['client/src/decor', 'decor'], ['client/src/person
 
 // T360 : le fichier du domaine « zones » ne porte que les règles ; il est lu en entier par qui construit un lieu
 { const n = Buffer.byteLength(lire('docs/domaines/zones.md')); check('docs/domaines/zones.md fait au plus 16000 octets', n <= 16000, `${n} (l'histoire d'un lieu ou du moteur va dans docs/lieux/)`); }
+
+// T364 : une compétence est chargée en entier dans le contexte de qui l'appelle
+{ const d = path.join(TOP, '.claude/skills'), gros = (fs.existsSync(d) ? fs.readdirSync(d) : []).map(n => [n, Buffer.byteLength(lire(`.claude/skills/${n}/SKILL.md`).replace(/^---[\s\S]*?\n---\n/, ''))]).filter(([, n]) => n > 7168);
+  check('le corps de chaque compétence fait au plus 7 Ko', gros.length === 0, gros.map(([n, o]) => `${n} : ${o} octets`).join(', ')); }
 
 // ---- 8. captures et images : une image suivie reste pour toujours dans l'historique (T70 : qa/ y pesait 1,86 Go sur 1,95)
 // Une fusion ramène les captures d'une vieille branche malgré .gitignore : le message donne la commande qui les retire.

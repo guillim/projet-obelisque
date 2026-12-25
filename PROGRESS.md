@@ -6038,3 +6038,9 @@ Relecture à froid des trois tâches. Chaque point d'abord reproduit par un essa
 - **Passants traversés** (`t352`, `t311`) : au plus près 0,105 m (retour à une margelle) et 0,100 m (spectateur) avant, 0,498 et 0,500 après.
 - **Suiveur collé à son meneur** (B697, non fait) : sur 5 graines de 20 min, moins de 0,3 m jusqu'à 19,5 s d'affilée avec le but concert (42 s au total, 4 épisodes de plus de 3 s), 19,6 s sans (71 s, 4). La place du suiveur tombe hors de la zone et le bord l'y ramène ; le corriger change les empreintes de `comportements.test.ts`.
 - **Non vérifié** : iPhone, temps d'image (rien de nouveau dessiné), deux téléphones, tout essai de rendu.
+## T364 — Commande « ajoute-moi un lieu » (25 déc., builder, branche locale `t364-commande-lieu`)
+
+- `.claude/skills/ajouter-un-lieu/SKILL.md` : étapes a à d pour l'orchestrateur, briefs prêts, budgets (premier paquet à 75 %), plafonds. Coût par lieu **calculé** aux plafonds (appels × contexte moyen), jamais mesuré : environ 27 à 32 millions de jetons traités.
+- `check.mjs --lieu <nom>` : contrôle du lieu, essais des zones, tsc, docs : 14 s (rue Royale, 167 essais), 20 s (Tuileries, 183 essais), 4 cœurs.
+- `lieu.mjs` : `--court` 52 à 53 s, `--vue` (deux vues 47 s à 40 images par pose, avant le réglage à 20), `--images` 92 s (rue Royale) ; `--neuf` et `taux` des règles `budget-*`. À 6 images par pose le personnage était pris couché : 20 images.
+- `docs.mjs` 16 : corps d'une compétence ≤ 7 Ko. Corrections `zones.md`, `reseau.md`, `livraison.md` (redéploiement du serveur : affirmé par l'orchestrateur, pas vérifiable d'ici ; le 24 déc. il se faisait à la main), licences (CLAUDE.md §3).
