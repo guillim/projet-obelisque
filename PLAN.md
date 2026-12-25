@@ -34,6 +34,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T401 | **Rare spontaneous scuffles between passers-by** (B642; owner, 25 Dec: « c'est une bonne idée, mais assez rare dans le jeu ») | doing | builder-gameplay | Never on the player unprovoked. `comportements.md` |
 | T391 | **Crowd views under 350,000 triangles** | doing | builder-visual | After T371, T390 and with B745. (78,−64) heading 135°: 529,024 at night, 442,015 by day; 1,192 of 3,528 night views over. Behind the stage the hidden audience is still drawn. Same look, fewer calls too. Backlog B743, B744 |
 | T393 | **People who belong in the night and in the snow** (B629, B639, B669) | doing | builder-visual | At night people near the camera are day-bright and saturated on dark ground, sunglasses on; in the Christmas world bare arms and shorts. Backlog B746, B747 |
+| T394 | **East garden wall and far river bank with life in them** (scenery look of 25 Dec, B702) | doing | builder-visual | Seen from the start and the crossing: a long blank wall, a flat grey strip across the river, a bare bridge deck. Backlog B748, B749 |
 
 ## Backlog (not ordered, not started)
 
@@ -184,6 +185,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B745 | People's own draw calls: 60 of 159 in the worst view (78,−64). First the hair, a second call per body and level (17 there), then fewer levels per body | todo |
 | B639 | Review of the people: the crêpe queue stands body to body; T303: no truly fat body yet | later |
 | B737 | T382 : sol de Tronchet à 37 cm par texel en travers (46 avant T384), budget des textures à 88 % | todo |
+| B746 | Christmas without the people pack: the ten fallback bodies keep bare arms and legs (T393) | todo |
+| B747 | Christmas: h3's afro comes through the woolly hat; other players online wear neither hat nor scarf (T393) | todo |
 | B740 | T384 : Tronchet, bossages du n° 7 peu lisibles à l'ombre, branches hautes encore claires | todo |
 | B714 | Église, terrasses à massifs et semis de statues encore hors de la bibliothèque des lieux (T363) | todo |
 | B716 | T363 : avant un lieu à l'ouest ou au sud, découper le lointain de la place (`lointain-ville`, `t210-massifs`, dalle de `decor/bords.ts`) en pièces remplaçables | todo |

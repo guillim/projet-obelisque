@@ -4,7 +4,10 @@
 // PEAU_MESURE=1 affiche les chiffres.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FOULE, geometriesFoule, tenuesFoule, TENUE } from '../src/personnages/foule';
-import { BAS, BAS_FESTIVAL, HAUTS, HAUTS_FESTIVAL, HAUTS_REPLI, ORIGINE_BAS, ORIGINE_HAUT, teintes } from '../src/personnages/tenues';
+import { BAS, BAS_FESTIVAL, BAS_HIVER, HAUTS, HAUTS_FESTIVAL, HAUTS_HIVER, HAUTS_REPLI, ORIGINE_BAS, ORIGINE_HAUT, teintes } from '../src/personnages/tenues';
+import { FETE, GENS_NUIT } from '../src/personnages/gens-nuit';
+import { LAMPES } from '../src/personnages/lampes';
+import { HIVER, LAINES } from '../src/personnages/hiver';
 import { corpsMotif, couleurs, mesurerMotif } from '../src/personnages/motifs';
 import { inflateRaw } from '../src/blob';
 import { fichierPaquet } from './paquet-commite';
@@ -17,8 +20,14 @@ const SEUIL = 14, HALE = 0.9, CLARTES = [0.7, 0.85, 1, 1.15, 1.3];
 const SEUIL_NUIT = 18.5;
 // Lumières (rapports entre canaux) : plein soleil, ombre sous le ciel, réverbères, neige (approchées) ; puis quatre lumières de la nuit relevées
 // sur des vêtements blancs dans l'image du jeu (25 déc.), ramenées à une même force
-const LUMIERES = { soleil: [1, 0.96, 0.88], ombre: [0.5, 0.58, 0.72], reverberes: [0.5, 0.36, 0.22], neige: [0.55, 0.68, 0.95], nuitRouge: [0.6, 0.146, 0.216], nuitRose: [0.6, 0.27, 0.39], nuitLampe: [0.6, 0.26, 0.196], nuitPlace: [0.55, 0.3, 0.28] };
-const JOUR = [0, 1, 2, 3], NUIT = [4, 5, 6, 7];
+const LUMIERES = { soleil: [1, 0.96, 0.88], ombre: [0.5, 0.58, 0.72], reverberes: [0.5, 0.36, 0.22], neige: [0.55, 0.68, 0.95], nuitRouge: [0.6, 0.146, 0.216], nuitRose: [0.6, 0.27, 0.39], nuitLampe: [0.6, 0.26, 0.196], nuitPlace: [0.55, 0.3, 0.28], ...nuitT393() };
+/** T393 : les lumières de la nuit d'aujourd'hui, calculées sur les constantes du jeu : loin de tout, sous un réverbère, à 8 m de chaque source du festival. */
+function nuitT393(): Record<string, number[]> {
+  const amb = GENS_NUIT.ciel.map((c, q) => (c + GENS_NUIT.sol[q]) / 2), a = (s: readonly number[], k: number) => { const l = amb.map((v, q) => v + s[q] * k), m = Math.max(...l); return l.map(v => 0.6 * v / m); };
+  const o: Record<string, number[]> = { t393Place: a([0, 0, 0], 0), t393Lampe: a(LAMPES.teinte, LAMPES.force / 2) };
+  FETE.forEach((s, i) => { o[`t393Fete${i}`] = a(s.teinte, s.force / (1 + 64 / s.mi ** 2) / 2); }); return o;
+}
+const JOUR = [0, 1, 2, 3], NUIT = [4, 5, 6, 7, 8, 9, 10, 11, 12];
 const lin = (x: number) => x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
 const labLin = ([r, g, b]: number[]) => { const f = (t: number) => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116, y = f(0.2126 * r + 0.7152 * g + 0.0722 * b); return [116 * y - 16, 500 * (f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505) - y), 200 * (y - f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089))]; };
 const G = geometriesFoule(), L = Object.values(LUMIERES), peaux: number[][] = [], moys: number[][] = []; let labs: number[][][] = [];
@@ -53,14 +62,14 @@ describe('aucun vêtement couleur de peau', () => {
     expect(peaux.every(pale)).toBe(true);
   });
   it('hauts du jour et du festival, avec les deux couleurs de chaque motif', () => {
-    for (const [nom, t] of [['jour', HAUTS], ['festival', HAUTS_FESTIVAL], ['origine remplacée', ORIGINE_HAUT]] as const) for (const c of triplets(t)) { const nuit = nom === 'festival', r = haut(c, nuit ? NUIT : JOUR); dire(nom, hex(c), r.m.toFixed(1), r.qui); expect(r.m, `${nom} ${hex(c)} : ${r.qui}`).toBeGreaterThan(nuit ? SEUIL_NUIT : SEUIL); }
+    for (const [nom, t] of [['jour', HAUTS], ['festival', HAUTS_FESTIVAL], ['hiver', HAUTS_HIVER], ['origine remplacée', ORIGINE_HAUT]] as const) for (const c of triplets(t)) { const nuit = nom === 'festival', r = haut(c, nuit ? NUIT : JOUR); dire(nom, hex(c), r.m.toFixed(1), r.qui); expect(r.m, `${nom} ${hex(c)} : ${r.qui}`).toBeGreaterThan(nuit ? SEUIL_NUIT : SEUIL); }
   });
   it('la nuit, aucun vêtement n’a l’air d’une peau pâle', () => {
     for (const c of [...triplets(HAUTS_FESTIVAL), ...triplets(BAS_FESTIVAL)]) expect(pale(c), hex(c)).toBe(false);
     for (const c of triplets(HAUTS_FESTIVAL)) for (let m = 0; m < 7; m++) for (const f of [0.2, 0.6, 0.9]) for (const y of moys) for (const x of couleurs(c, m + f, y)) expect(pale(x), `${hex(c)} motif ${m}, ${hex(x)}`).toBe(false);
   });
   it('bas du jour et du festival, hauts de repli', () => {
-    for (const [nom, t] of [['jour', BAS], ['festival', BAS_FESTIVAL], ['origine remplacée', ORIGINE_BAS], ['repli', teintes(HAUTS_REPLI)]] as const) for (const c of triplets(t)) { const nuit = nom === 'festival', e = ecart(c, nuit ? NUIT : JOUR); dire('bas ou repli,', nom, hex(c), e.toFixed(1)); expect(e, `${nom} ${hex(c)}`).toBeGreaterThan(nuit ? SEUIL_NUIT : SEUIL); }
+    for (const [nom, t] of [['jour', BAS], ['festival', BAS_FESTIVAL], ['hiver', BAS_HIVER], ['collants', BAS_HIVER.map(x => x * HIVER.collant)], ['laines', teintes([...LAINES])], ['origine remplacée', ORIGINE_BAS], ['repli', teintes(HAUTS_REPLI)]] as const) for (const c of triplets(t)) { const nuit = nom === 'festival', e = ecart(c, nuit ? NUIT : JOUR); dire('bas ou repli,', nom, hex(c), e.toFixed(1)); expect(e, `${nom} ${hex(c)}`).toBeGreaterThan(nuit ? SEUIL_NUIT : SEUIL); }
   });
   it('vêtements d’origine des modèles : portés seulement loin d’une peau', () => {
     // le vieil homme h2 n'a pas de corps de foule : moyennes de ses vêtements lues dans son atlas (sRGB)

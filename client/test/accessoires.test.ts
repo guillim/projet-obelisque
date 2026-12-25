@@ -12,7 +12,8 @@ import { chargerPaquet } from './main-tenue.test';
 import { GENRE_FOULE, GENRE_JOUEUR, PROFILE_COUNT } from '../src/people';
 import { B, NB } from '../src/personnages/squelette';
 import { grainePromeneur, graineTenue } from '../src/personnages/motifs';
-import { CASQUETTE, DEGAGE_S, LUNETTES, PAILLE, PORTEE, PORTEE_FOULE, PORTEE_LUNETTES, PRISE_S, SAC, SACOCHE, TOILES, ajuster, formeChapeau, formeLunettes, formeSac, formeSacoche, porte } from '../src/personnages/accessoires';
+import { CASQUETTE, DEGAGE_S, LUNETTES, PAILLE, PORTEE, PORTEE_FOULE, PORTEE_LUNETTES, PRISE_S, SAC, SACOCHE, TOILES, accessoires, ajuster, formeChapeau, formeLunettes, formeSac, formeSacoche, porte } from '../src/personnages/accessoires';
+import { habitsFestival } from '../src/personnages/tenues';
 import type { Proche } from '../src/personnages/proches';
 import { modelePlace, TOUR } from '../src/personnages/sosies';
 
@@ -202,6 +203,13 @@ describe('T158 : objets portés', () => {
     expect(paris[2]).toBeGreaterThan(0); expect(paris[3]).toBeGreaterThan(0);
     expect(noel).toEqual([paris[0], paris[1], 0, 0]); expect(compte()).toEqual(paris);
     expect((mailles[0].material as THREE.Material).userData.nue).toBe(true);
+  });
+  it('nuit du festival : ni lunettes de soleil ni chapeau de paille, les casquettes et les sacs restent, et tout revient à Paris (T393)', () => {
+    const A = accessoires(600, new THREE.Scene()), os = new Float32Array(NB * 12), gr = Array.from({ length: 600 }, (_, k) => grainePromeneur(k)); A.modele(0, mods[0].g);
+    const compte = () => { A.debut(); for (const g of gr) A.poser(0, g, os, 0, 3, 1, false); A.fin(); return A.mailles.map(m => m.count); };
+    const nb = (o: number) => gr.filter(g => porte(g, true) & o).length, jour = [nb(SAC), nb(SACOCHE), nb(CASQUETTE | PAILLE), nb(LUNETTES)];
+    expect(nb(PAILLE)).toBeGreaterThan(20); expect(nb(LUNETTES)).toBeGreaterThan(20); expect(compte()).toEqual(jour);
+    habitsFestival(true); expect(compte()).toEqual([jour[0], jour[1], nb(CASQUETTE), 0]); habitsFestival(false); expect(compte()).toEqual(jour);
   });
 });
 
