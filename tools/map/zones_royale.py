@@ -42,6 +42,7 @@ PAVE, ENROBE, DALLE, PARVIS = (152, 148, 126), (146, 142, 134), (184, 179, 158),
 FER_N = (30, 31, 35)
 ALLEE_X = (28.6, 32.4, 34.6)                       # contre-allées de l'église : bord côté grille, rive du stationnement, bord extérieur
 ENROBE_Z, CONES_PAS = (150, 140, 122), 3.0             # enrobé de la zone : plus chaud que celui de la place, qui tirait au lilas sous le ciel
+FOND_MUR = (0.55, 6.5, (18.0, 405.0))             # T284 : mur de fond derrière les façades : recul (au-delà des baies renfoncées), hauteur, point du sol dont il prend le texel
 PLATANES_Y = 470.0                                 # T284 : au sud, les houppiers de la rue ; au nord, ceux de la place, par côté
 # grain de sel (comme zones_tuileries.py) : un champ que la page ne lit pas ; le changer quand le base64 du paquet contient par hasard un nom que docs.mjs interdit
 SEL = 1
@@ -333,6 +334,15 @@ def construire(S):
 
     sol = Maille({'position': 3, 'normal': 3, 'uv': 2})
     def nappe(poly, z, dx=0.0): sol.face([(x, y, z) for x, y in poly], (0, 0, 1), uv=[Fe.uv(x + dx, y) for x, y in poly])
+    # T284 : un mur de fond derrière chaque façade. Quand le décor se trame entre la caméra et le joueur adossé à une devanture
+    # (decor/devant.ts), on voyait par les trous le vide clair derrière le mur. Ce fond est dans le maillage du sol, dont le
+    # matériau ne se trame jamais (zones.ts) ; il lit un texel du sol, sort sombre dans le jeu (constaté sur capture, cause non cherchée) et ne se voit que de la rue (une seule face).
+    for x0, y0, x1, y1, nx, ny, genre, *_ in FACADES:
+        L = math.hypot(x1 - x0, y1 - y0)
+        if genre == 'P' or L < 3: continue
+        ux, uy = (x1 - x0) / L, (y1 - y0) / L; a = (x0 + ux * 0.6 - nx * FOND_MUR[0], y0 + uy * 0.6 - ny * FOND_MUR[0]); b = (x1 - ux * 0.6 - nx * FOND_MUR[0], y1 - uy * 0.6 - ny * FOND_MUR[0])
+        if uy * nx - ux * ny < 0: a, b = b, a
+        sol.face([(a[0], a[1], 0.0), (b[0], b[1], 0.0), (b[0], b[1], FOND_MUR[1]), (a[0], a[1], FOND_MUR[1])], (0, 0, 1), uv=[Fe.uv(*FOND_MUR[2])] * 4)
     def dalle(x0, y0, x1, y1, z):
         """Rectangle de sol. Au-delà de `PLI_Y` la feuille repliée n'a pas |x| < `PLI_X` (c'est la rue, 344 m plus au sud) : sous
         l'église rien n'est posé, et derrière elle le sol lit la feuille décalée d'une demi-largeur vers le dehors."""

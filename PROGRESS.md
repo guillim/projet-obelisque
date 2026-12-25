@@ -5379,6 +5379,17 @@ Ce qui reste : le sol vécu se lit peu à la caméra du jeu, et la demi-place ch
 - Paquet : baies du rez-de-chaussée renfoncées (arcs 0,42 m, devantures droites 0,30 m), vitrines et vantaux repeints dans l'atlas, bannes sobres. 52 390 → 53 482 triangles, 1 842 184 octets.
 - Reste visible au relais : combles et souches, platanes de la place, voitures garées.
 
+## T290 — un objet qui tient la caméra ou déborde du cadre s'ouvre entièrement (25 déc., branche `t290-camera-dedans`)
+
+Règle dans `client/src/decor/devant.ts` (`envahit`), sans liste de lieux : 6 × 4 rayons de la caméra à travers l'image contre les solides partagés dressés à leur hauteur, jusqu'au dos du joueur. Tout s'ouvre quand 40 % des rayons sont arrêtés et qu'une colonne du bord l'est de bas en haut (4 sur 4) ; retour à l'ellipse sous 28 % ou 3 sur 4, solides grossis de 0,25 m. Même programme et même uniforme que T263 (`uDevantP` passe en `vec4`, `w` = part de l'ouverture, fondu 0,22 / 0,3 s). Caméra, personnes, voitures et sol inchangés. Chalets de Noël : absents de `SOLIDS`, ils cachaient tout le joueur ; `noel.ts` les pose dans `OCCULTE` (3,2 m), ils reçoivent l'ellipse.
+
+Seuil du bord : avec 2 sur 4, le camion à crêpes vu de (54,1, −42,1, 0), coupé par le bord gauche, s'ouvrait en entier ; avec 4 sur 4 il garde l'ellipse (vérifié par vitest, pas recapturé), le mur de mosaïque et la scène s'ouvrent toujours.
+
+Vu dans la vraie page (SwiftShader, 667 × 297, un passage, `planches/T290/`) : devant la scène (71, −73, π/2) de jour, de nuit et à Noël, derrière le char son (40, −36, −π/2), mur de mosaïque, piédestal de l'obélisque : avant, écran sombre ou dalle ; après, la scène disparaît. Ellipse inchangée : loopings (pied, dessous, côté), camion sous l'auvent, cabines, piles, dos au palais nord (pas de solide partagé : règle de sortie d'aire). Marche devant la scène (instantanés, `marche-scene.jpg`) : ellipse à y −71,8, tout ouvert à −72,1 ; le clignotement est exclu par vitest (un seul passage dans chaque sens à x 68, 71, 75), pas par une suite d'images au fil du temps. Les captures prises trop tôt montraient un fondu à moitié (machine à 10–15 de charge) : 20 images forcées par vue.
+
+Signalement des zones (grille à x = 27,4, mât à (−60,2, 596)) : non reproduit aux poses données, zone montée (`royale-B595.jpg`) ; la grille passe à 0,6 m à côté du héros. Marge inchangée, B595.
+
+Coût : 0,04 ms par image pour les rayons (Node, cette machine) ; aucun programme, appel ni triangle de plus prévu (même texte au chargement ; non compté dans la page). Non mesuré : temps d'image, surtout avec l'ouverture entière (le test par pixel couvre alors tout l'écran). Non vérifié : transition image par image, au volant, ballon, iPhone. Essais de rendu non lancés.
 **Étape 3** (paquet v10) : vitrines, platanes, église, contre-allées, enrobé.
 - Vitrines tièdes avec reflet du ciel peint ; teinte par lot de copies d'arbres (`inst[].teinte`, moteur : `zones/paquet.ts`, `zones/inst.ts`) ; fond du porche presque noir (morceau d'atlas `porche`) ; cônes blancs et chaînes (16 groupes, 16 solides) ; peinture des contre-allées relevée sur la dalle ; enrobé grenu et plus chaud.
 - Paquet : 54 830 triangles, 2 008 316 octets (limite 2 097 152), 14 maillages, 23,0 Mo de textures.
@@ -5425,6 +5436,15 @@ Ce qui reste : le sol vécu se lit peu à la caméra du jeu, et la demi-place ch
 - Marche (touche tenue) à travers les seuils, une image toutes les 300 ms, 4,6 m entre deux images : voile à 120 m (x de 230,3 à 225,7 : 118 → 128 appels ; autre ligne 226,5 → 221,9 : 116 → 127), voile à 200 m (x de 307,8 à 303,2 : 119 → 129), portée des troncs depuis le portail (x de 119 à 189 : 65 → 57 appels). Rien vu apparaître ni disparaître sur les images de part et d'autre ; pas un contrôle image par image.
 - Mesures (appels / triangles) : (345, 70) 117 / 233 185 ; (410, 85) 114 / 232 192 ; (330, 0) 120 / 236 941 ; (589, −1) 114 / 222 435 ; (312, 0) 119 / 226 170 ; place, jardin ouvert, (55, −40) 98 / 266 957 et (60, 45) 79 / 236 684.
 - Non fait : relief d'écorce, sable vide de l'allée à (140, 0), parasols et caméra des kiosques (il faut un solide de zone « en hauteur seulement » dans `shared/world.ts`), bout est, parterres, texture des murs.
+**Étapes 2 et 3** (paquet v12), après le regard de l'orchestrateur sur l'étape 1 (houppiers trop citron, fûts en poteaux lisses) :
+- Platanes : vert olive moyen, cœur des lobes plein et sombre ; fourche à 4 m, fût coudé, charpentières coudées, plaques d'écorce plus contrastées. Bois 168 / 54 / 6 triangles.
+- Relais à la porte, côté place (`lointain.ts`, `relaisRoyale`) : rangs de platanes en bandes de feuillage, ardoise des mansardes, souches, rez-de-chaussée sombre devant les murs lointains, fûts du temple assombris (`MADELEINE.futs`). Tout dans `lointain-royale`, que la zone remplace : aucun appel de dessin. Mesures de teintes fermée / ouverte dans `docs/domaines/zones.md`.
+- Devantures : mur de fond à 0,55 m derrière chaque façade, dans `royale-sol` (matériau jamais tramé). Pixels clairs dans la trame à (13,98 ; 204) : 160 → 20 dans la même boîte.
+- Paquet : 1 854 624 octets, 57 668 triangles (59 312 à l'endroit le plus chargé, copies à leur niveau), 23,7 Mo de textures.
+- Appels de dessin dos à la Madeleine, médiane de 12 lectures, contenu v10 puis v12 sur la même page : 133 → 133, 122 → 120, 133 → 132.
+- `t260.test.mjs` : son lecteur de texel ne retient plus que les triangles à plat (le sol porte désormais des pans debout).
+- Non fait : motos et scooters garés (point 4, B603) ; voitures garées au relais (B607) ; `large` et `teinte` des lots d'arbres sans usage (B606).
+- Non vérifié : temps d'image, iPhone, suites de rendu, la bascule du bois à 32 m en suite d'images, le relais en marchant (deux images fixes, fermée et ouverte), le monde de Noël et la nuit avec les bandes de feuillage du lointain.
 
 ## T285 — finitions du jardin des Tuileries (25 déc., builder-visual, branche locale `t285-jardin-finitions`)
 

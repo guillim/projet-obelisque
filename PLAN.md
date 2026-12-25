@@ -28,12 +28,11 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262). Now: T263, T272 |
-| T290 | **Never a black screen behind the player** (review of 25 Dec, defect 1): at the stage front (71, −73, π/2) and behind a festival stand at night (40, −36, −π/2) the camera stands inside the object and only T263's small ellipse shows the hero. An object that holds the camera or fills the frame opens entirely | doing | builder-gameplay | branch `t290-camera-dedans`; IDs B594, B595; façades of rue Royale: T281 |
 | T292 | **The square feels lived in** (same review, rank 3): from 14 to 40 m, single thin figures scattered on a bare ground. Same people, gathered in groups of 2 to 4 facing each other where people stop (basins, obelisk, benches, truck) | todo | builder-visual | after T272; takes B556; IDs B598, B599 |
 | T160 | **Closer, lower camera on foot and in the car** (third look, item 1; B135): hero from 23 % to about 40 % of the screen height | waiting on the owner | — | He turned down framing changes on 19 Dec. Before/after images shown on 23 Dec; private test page made on 24 Dec with a button for three views, on foot 6 m / 2.9 m up (today), 4.7 / 2.35, 3.7 / 2.0 with 0.35 m to the side; in the car 8.6 / 3.7, 7.2 / 2.95, 6.1 / 2.4. Throwaway, its code is not in the repo |
 | T196 | **The exit no longer waits for the big packs** (was B448; orchestrator's decision, 24 Dec, to be reported to the owner: a rider heading straight for the gate found it shut 8.6 to 13.5 s with no cue) | review | builder | branch `t196-sortie-sans-attente`. Emulator, player at the gate from the start: open exit 8.7–18.5 s → 1.7–1.9 s unthrottled, 10.9–13.5 → 2.0–3.1 s at 10 Mbit/s; packs not delayed (nine alternated pairs at 10 Mbit/s: median 11.8 s with the zone, 13.4 s without; late runs happen without a zone too). Low fetch priority, one build step in a frame where a pack uploads, cue for a held-back zone (vitest only). Left for T191: texture step that takes turns. Not run: `regression`, `multi`, full suite; no iPhone |
-| T284 | **Place de la Madeleine: real plane trees, no visible pop at the gate** (B602, B603) | doing | builder | Stage 1 done (pack v11). Next: gate, shop fronts. |
 | T285 | **Tuileries: Allée, east end, beds, bark, kiosk parasols** (make room in the pack first) | doing | builder | |
+| T286 | **Zones: parked cars fade in, square cars not drawn deep in the garden, overhead-only solids for kiosk parasols** (B604, B605, B607) | doing | builder-gameplay | |
 | T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (takes over B440) | blocked | builder (t194) | Tried and reverted (24 Dec): end behind the Saint-Honoré corner costs 13 % of passes (outer lane −8 %, inner −18 %), over the 5 % agreed; speed × 1.2 does not make it up. Owner to choose: keep today (cars shrink out at y = 302), take the loss, or 16 cars (lane ranks and old page/server compatibility to build). `docs/domaines/zones.md`, Limits |
 
 ## Backlog (not ordered, not started)
@@ -132,7 +131,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B576 | T270: zone parked cars are decoration (no dent, explosion or climbing) and have no baked contact volume; making them real needs the server to know their ranks |
 | B577 | T270: nobody sits in a zone (no seated pose in the crowd); a seated clip and the packs' benches would give gardens their chairs |
 | B584 | (T271) Tuileries basins: people, chairs and the jet are not reflected in the water; the arch stays pale beyond 400 m (fog of the square) |
-| B602 | T282: at the gate swap the roofs, the planes of the place and parked cars still pop; far colonnade paler than the zone's |
+| B606 | T284: `inst[].large` and `teinte` of tree lots are used by no pack: remove them or use them |
+| B607 | T284: at the gate swap parked cars still pop (`jeu/vie-zones.ts`), far walls show no windows, zone roof line fuller |
 | B603 | T282: parked motorbikes and scooters along the pavements |
 | B604 | T283: the cars of the square are drawn from anywhere in the garden (12 calls, 62,000 triangles at (330, 0)) |
 | B605 | T283: a zone solid cannot be "overhead only", so no camera rule for kiosk parasols (`ouvrirZone`) |
@@ -140,7 +140,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B504 | After T233, T250: the tree atlas holds 3.9 cm per texel and the pictures stay whole at any distance from the ground (T250's bowl only covers their foot, with the leaf tile at 2.7 cm), so the enlarged soft leaves remain within about 11 m; a 1024 px atlas (about +200 KB in the page, or in the optional pack, B352) or a fine leaf grain multiplied near the camera (one more texture read on crown pixels: measure it) |
 | B537 | Found in T253: Christmas world, game camera at (36, 14) facing north: a flat dark green triangle fills mid-frame, before and after T253 (`planches/T253/4-nuit-noel-avant-apres.jpg`, last row). | todo | builder-visual | |
 | B554 | Left from T263 (was in T256): the plain grey strip behind the Tuileries wall when the camera is in the garden (gravel or planted border, nearly free), and the wall's top floating like a slab seen from a balloon at (118, 45), 12 m up | later |
-| B555 | Found in T263: a parked car still hides the player standing behind it (28 % visible at (−92.9, −49.1, π)); cars are outside the rule of `decor/devant.ts`. Decide whether parked cars (never the moving ones) follow it; also the dark inside of the stage and of the mosaic wall around the hole | later |
+| B555 | T263: a parked car hides the player behind it (28 % at (−92.9, −49.1, π)); should parked cars follow `decor/devant.ts`? (dark stage and mosaic: done, T290) | later |
 | B600 | T281: AI lanes stop at y = 302. |
 
 ## For later: multiplayer and server deployment
@@ -188,3 +188,5 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B522 | Found in T243: `test/lien.test.mjs` failed twice in three `--fast` runs on a loaded Mac, on two different tests (`/health` answered « not found », SIGTERM closed with 1006); 19 of 19 twice alone and green on the next run | later |
 | B574 | Found in T260: the rue Royale zone was judged on single software captures. Frame time on the views it fills most (street at y 230, flower market, back from mid-street; 80 tree copies, 206 solids) and a night look are not done: ask the owner |
 | B575 | Found in T260, tree part done by T271 (narrow copies): windows in relief north of the crossing (after B580) |
+| B594 | T290: when a stage or wall opens, its baked ground shadow stays and the singer (a person) stands in the air | later |
+| B595 | Zones: rue Royale railing at x 27.4 (y 560–600) and lamp at (−60.2, 596) said to cross the hero; not reproduced (T290, captures) | later |

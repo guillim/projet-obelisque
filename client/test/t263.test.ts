@@ -138,8 +138,8 @@ describe('T263 — qui suit la règle', () => {
       const sh = frag(m, lib);
       expect(sh.fragmentShader).toBe(lib.fragmentShader); expect(m.customProgramCacheKey().endsWith('|devant')).toBe(true); expect(trame(m)).toBe(false);
       const [t, cle] = avecTrame(true, () => [frag(m, lib), m.customProgramCacheKey()] as const);
-      expect(t.fragmentShader).toContain('void main() {' + DEVANT_FRAG); expect(t.fragmentShader.startsWith('uniform vec4 uDevantE; uniform vec3 uDevantP;')).toBe(true);
-      expect(t.uniforms.uDevantE.value).toBeInstanceOf(THREE.Vector4); expect(t.uniforms.uDevantP.value).toBeInstanceOf(THREE.Vector3); expect(cle.endsWith('|devant1')).toBe(true);
+      expect(t.fragmentShader).toContain('void main() {' + DEVANT_FRAG); expect(t.fragmentShader.startsWith('uniform vec4 uDevantE; uniform vec4 uDevantP;')).toBe(true);
+      expect(t.uniforms.uDevantE.value).toBeInstanceOf(THREE.Vector4); expect(t.uniforms.uDevantP.value).toBeInstanceOf(THREE.Vector4); expect(cle.endsWith('|devant1')).toBe(true);
       // la variante n'est jamais un `define` du matériau : l'ordre des `defines` entre dans la clé du programme
       expect((m as THREE.Material & { defines?: Record<string, unknown> }).defines?.DEVANT).toBeUndefined();
     }
@@ -186,17 +186,17 @@ describe('T263 — qui suit la règle', () => {
     expect(n).toBe(1); expect(images).toBeLessThanOrEqual(15); expect(dessiner(true)).toBe(0); scene.remove(hors); vider();
   });
 
-  const camera = new THREE.PerspectiveCamera(50, 667 / 297, 0.1, 1000), L = 1334, H = 594;
+  const camera = new THREE.PerspectiveCamera(60, 667 / 297, 0.1, 1000), L = 1334, H = 594;
   const image = (x: number, y: number, h: number, dt = 1 / 60) => { const c = cam(x, y, h); camera.position.set(c.x, c.z, -c.y); viserSujet(x, 0, -y, 0.3, 0.3); camera.lookAt(x + 2 * Math.cos(h), 1.5, -(y + 2 * Math.sin(h))); regarderDevant(camera, dt, L, H); return etatDevant(); };
   const tous: THREE.Material[] = [lambert, standard, nu, lot];
-  it('à chaque image : rien en pleine place ; dos au camion, les matériaux basculent et la trame monte, puis tout revient', () => {
+  it('à chaque image : rien en pleine place ; dos au camion à crêpes (il tient dans le cadre), les matériaux basculent et la trame monte, puis tout revient', () => {
     let e = image(20, -30, 1.57);
     expect(e).toMatchObject({ bouche: false, force: 0, pose: false, trames: 0 }); for (const m of tous) expect(trame(m)).toBe(false);
     expect(partDevant(L / 2, H / 2, 3)).toBe(0);
-    e = image(54.1, -42.1, 0);
+    e = image(51, -40, Math.PI);
     expect(e.bouche).toBe(true); expect(e.trames).toBe(e.inscrits); expect(e.inscrits).toBeGreaterThanOrEqual(tous.length); expect(e.force).toBeCloseTo(1 / 60 / DEVANT.monte, 5); for (const m of tous) expect(trame(m)).toBe(true);
     for (const m of [sol, peau, tole, verre, retard]) expect(trame(m)).toBe(false);
-    for (let k = 0; k < 20; k++) e = image(54.1, -42.1, 0);
+    for (let k = 0; k < 20; k++) e = image(51, -40, Math.PI);
     expect(e.force).toBe(1);
     // le pixel : le joueur est au milieu de l'écran en largeur ; devant lui tout part, à sa profondeur et derrière rien, hors de l'ellipse rien
     const d = Math.hypot(6, 2.9 - DEVANT.centre), ppm = camera.projectionMatrix.elements[5] * 0.5 * H / d;

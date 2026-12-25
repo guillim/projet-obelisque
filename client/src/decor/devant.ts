@@ -1,7 +1,8 @@
 // T263 : rien ne cache le joueur. Une règle pour tout le décor, sans liste d'objets : quand quelque chose de solide se dresse sur
 // le segment caméra → joueur (décidé une fois par image, ici, d'après les obstacles partagés), les matériaux éclairés du décor
 // passent à leur variante tramée, qui rejette les pixels situés devant le joueur dans une ellipse autour de lui à l'écran (un cône
-// dont la pointe est la caméra). Le reste du temps ils gardent leur programme ordinaire, sans `discard` (les puces d'iPhone
+// dont la pointe est la caméra). T290 : quand l'obstacle tient la caméra ou remplit le cadre (rayons jetés à travers l'image,
+// `occupe`), l'ellipse ne suffit plus : tout ce qui est devant le joueur s'ouvre, sur tout l'écran, en fondu. Le reste du temps ils gardent leur programme ordinaire, sans `discard` (les puces d'iPhone
 // perdent le rejet précoce en profondeur dès qu'un programme en contient un).
 // Les deux variantes sont compilées et dessinées une fois au chargement (jeu/boucle.ts). Ensuite, tout programme qui naît pour un
 // matériau inscrit (neige de Noël, photos, zone, ombre coupée) fait demander son jumeau de l'autre variante dans les images qui
@@ -21,8 +22,11 @@ import { sujetVise } from './efface';
  *  tout `fin` m plus près de la caméra : le panneau auquel il s'adosse part en entier. `rx`/`ry` : marge de l'ellipse autour du corps ; `bord` : part du rayon (au carré) où le fondu du bord commence.
  *  `bordAire` : la caméra sortie de l'aire de jeu de plus de `bordAire[0]` m (derrière une pile, dans une façade) vaut un obstacle,
  *  jusqu'à ce qu'elle y soit rentrée de `bordAire[1]` m ; pas à plus de `ciel` m au-dessus du joueur (ballon).
+ *  `rayons` : grille (colonnes, lignes) de rayons jetés de la caméra à travers l'image. Tout s'ouvre quand la part des rayons arrêtés
+ *  par un obstacle avant le dos du joueur atteint `envahi[0]` et qu'une colonne du bord en arrête `bords[0]`, de bas en haut (l'obstacle sort du
+ *  cadre : plus étroit que lui, il garde l'ellipse) ; on revient à l'ellipse sous `envahi[1]` ou `bords[1]` (hystérésis).
  *  `monte`/`descend` : durée du fondu. `plat` : hauteur sous laquelle un maillage est du sol. `parImage` : matériaux basculés par image. */
-export const DEVANT = { entree: 0.1, sortie: 0.25, haut: [0.1, -0.15], taille: 1, tailleAuto: 0.7, dos: 0.7, fin: 0.15, rx: 0.95, ry: 0.75, centre: 0.9, bord: 0.45, bordAire: [0.1, 0.35], ciel: 6, monte: 0.22, descend: 0.3, plat: 0.5, parImage: 24 };
+export const DEVANT = { entree: 0.1, sortie: 0.25, haut: [0.1, -0.15], taille: 1, tailleAuto: 0.7, dos: 0.7, fin: 0.15, rx: 0.95, ry: 0.75, centre: 0.9, bord: 0.45, bordAire: [0.1, 0.35], ciel: 6, monte: 0.22, descend: 0.3, plat: 0.5, parImage: 24, rayons: [6, 4], envahi: [0.4, 0.28], bords: [4, 3] };
 
 /** Familles qui s'effacent déjà par instance (T251, T256) ou que la règle ne touche pas (voitures garées) : elles ne la déclenchent pas. */
 const SANS = new Set(['lamp', 'edgelamp', 'pavilion', 'garee']);
@@ -59,6 +63,52 @@ export function obstrue(cam: P3, sujet: P3, corps: readonly [number, number], li
   return false;
 }
 
+/** Solides posés pour la vue seulement (chalets de Noël : on ne les heurte qu'à pied, ils ne sont pas dans `SOLIDS`). */
+export const OCCULTE: SolidShape[] = [];
+
+/** La vue : avant, droite et haut de la caméra (unitaires, repère de la simulation), demi-ouvertures (tangentes). */
+export interface Vue { f: P3; r: P3; u: P3; tx: number; ty: number }
+// obstacles à portée de la caméra, réutilisés d'une image à l'autre
+const PRES: SolidShape[] = [];
+/** Profondeur de vue à laquelle le rayon entre dans le solide dressé (0 si la caméra est dedans), ou Infinity. */
+function entreeRayon(s: SolidShape, c: P3, dx: number, dy: number, dz: number, m: number): number {
+  // tranche en hauteur : du sol au sommet
+  let t0 = 0, t1 = Infinity;
+  if (Math.abs(dz) < 1e-9) { if (c.z < 0 || c.z > s.z + m) return Infinity; } else { const a = -c.z / dz, b = (s.z + m - c.z) / dz; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); }
+  if (s.kind === 'circle') {
+    const px = c.x - s.x, py = c.y - s.y, A = dx * dx + dy * dy, B = px * dx + py * dy, C = px * px + py * py - (s.r + m) * (s.r + m);
+    if (A < 1e-12) { if (C > 0) return Infinity; } else { const D = B * B - A * C; if (D < 0) return Infinity; const q = Math.sqrt(D); t0 = Math.max(t0, (-B - q) / A); t1 = Math.min(t1, (-B + q) / A); }
+  } else {
+    const pu = boxU(s, c.x, c.y), pv = boxV(s, c.x, c.y), du = boxU(s, c.x + dx, c.y + dy) - pu, dv = boxV(s, c.x + dx, c.y + dy) - pv;
+    if (Math.abs(du) < 1e-9) { if (Math.abs(pu) > s.hw + m) return Infinity; } else { const a = (-s.hw - m - pu) / du, b = (s.hw + m - pu) / du; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); }
+    if (Math.abs(dv) < 1e-9) { if (Math.abs(pv) > s.hh + m) return Infinity; } else { const a = (-s.hh - m - pv) / dv, b = (s.hh + m - pv) / dv; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); }
+  }
+  return t0 <= t1 ? t0 : Infinity;
+}
+/** La caméra est-elle dans un objet, ou un objet plus large que le cadre en remplit-il une grande part, avant la profondeur de vue
+ *  `loin` (le dos du joueur) ? Un fût, un panneau, un camion entier dans l'image n'y suffisent pas. `tenu` : tout est déjà ouvert. */
+export function envahit(cam: P3, vue: Vue, loin: number, listes: readonly (readonly SolidShape[])[], tenu: boolean): boolean {
+  if (loin <= 0) return false;
+  // une fois ouvert, les solides sont grossis : marge en mètres en plus de la marge en rayons
+  const m = tenu ? DEVANT.sortie : 0;
+  // portée horizontale du plus long rayon
+  const portee = loin * Math.sqrt(1 + vue.tx * vue.tx + vue.ty * vue.ty);
+  let n = 0;
+  for (let k = 0; k < listes.length; k++) { const l = listes[k];
+    for (let i = 0; i < l.length; i++) { const s = l[i], r = portee + (s.kind === 'circle' ? s.r : s.hw + s.hh);
+      if (Math.abs(s.x - cam.x) <= r && Math.abs(s.y - cam.y) <= r && !SANS.has(s.tag)) PRES[n++] = s;
+    }
+  }
+  const nx = DEVANT.rayons[0], ny = DEVANT.rayons[1]; let pris = 0, gauche = 0, droite = 0;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const a = ((2 * i + 1) / nx - 1) * vue.tx, b = ((2 * j + 1) / ny - 1) * vue.ty;
+    const dx = vue.f.x + vue.r.x * a + vue.u.x * b, dy = vue.f.y + vue.r.y * a + vue.u.y * b, dz = vue.f.z + vue.r.z * a + vue.u.z * b;
+    for (let k = 0; k < n; k++) if (entreeRayon(PRES[k], cam, dx, dy, dz, m) < loin) { pris++; if (i === 0) gauche++; else if (i === nx - 1) droite++; break; }
+  }
+  const h = tenu ? 1 : 0;
+  return pris >= DEVANT.envahi[h] * nx * ny && Math.max(gauche, droite) >= DEVANT.bords[h];
+}
+
 /** La caméra est-elle sortie de l'aire de jeu (place et zones ouvertes) ? Ce qui borde l'aire (piles, façades, arcades) n'est pas
  *  dans les obstacles partagés : le joueur ne peut pas y aller, la caméra si. */
 export function dehors(cam: P3, sujet: P3, tenu: boolean): boolean {
@@ -70,25 +120,27 @@ export function fondre(force: number, bouche: boolean, dt: number): number {
   return Math.max(0, Math.min(1, force + (bouche ? dt / DEVANT.monte : -dt / DEVANT.descend)));
 }
 
-// Centre de l'ellipse (pixels du tampon), inverse de ses rayons ; profondeur du dos du joueur, inverse de la rampe, force.
-const ELLIPSE = { value: new THREE.Vector4(0, 0, 1, 1) }, PROF = { value: new THREE.Vector3(0, 1, 0) };
+// Centre de l'ellipse (pixels du tampon), inverse de ses rayons ; profondeur du dos du joueur, inverse de la rampe, force,
+// part de l'ouverture entière (T290 : hors de l'ellipse aussi).
+const ELLIPSE = { value: new THREE.Vector4(0, 0, 1, 1) }, PROF = { value: new THREE.Vector4(0, 1, 0, 0) };
 const f = (v: number) => v.toFixed(3);
-/** Rejet par pixel : devant le joueur (profondeur de vue : 1 / gl_FragCoord.w) et dans l'ellipse ; trame de `matFondu`. */
+/** Rejet par pixel : devant le joueur (profondeur de vue : 1 / gl_FragCoord.w) et dans l'ellipse, ou partout quand tout s'ouvre ;
+ *  trame de `matFondu`. */
 export const DEVANT_FRAG = `
 	{ vec2 dvE = ( gl_FragCoord.xy - uDevantE.xy ) * uDevantE.zw; float dvQ = dot( dvE, dvE );
-	if ( dvQ < 1.0 ) { float dvP = uDevantP.z * ( 1.0 - smoothstep( ${f(DEVANT.bord)}, 1.0, dvQ ) ) * clamp( ( uDevantP.x - 1.0 / gl_FragCoord.w ) * uDevantP.y, 0.0, 1.0 );
+	if ( dvQ < 1.0 || uDevantP.w > 0.0 ) { float dvP = uDevantP.z * max( uDevantP.w, 1.0 - smoothstep( ${f(DEVANT.bord)}, 1.0, dvQ ) ) * clamp( ( uDevantP.x - 1.0 / gl_FragCoord.w ) * uDevantP.y, 0.0, 1.0 );
 		if ( dvP > 0.0 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < dvP ) discard; } }`;
 /** Jumeau du calcul par pixel, pour les tests : part rejetée d'un pixel (x, y du tampon) à la profondeur de vue donnée. */
 export function partDevant(x: number, y: number, profondeur: number): number {
-  const e = ELLIPSE.value, p = PROF.value, ex = (x - e.x) * e.z, ey = (y - e.y) * e.w, q = ex * ex + ey * ey; if (q >= 1) return 0;
+  const e = ELLIPSE.value, p = PROF.value, ex = (x - e.x) * e.z, ey = (y - e.y) * e.w, q = ex * ex + ey * ey; if (q >= 1 && p.w <= 0) return 0;
   const t = Math.max(0, Math.min(1, (q - DEVANT.bord) / (1 - DEVANT.bord)));
-  return p.z * (1 - t * t * (3 - 2 * t)) * Math.max(0, Math.min(1, (p.x - profondeur) * p.y));
+  return p.z * Math.max(p.w, 1 - t * t * (3 - 2 * t)) * Math.max(0, Math.min(1, (p.x - profondeur) * p.y));
 }
 
 type Mat = THREE.Material & { defines?: Record<string, unknown> };
 const inscrits: Mat[] = [], connus = new Set<THREE.Material>();
 // `pose` : variante demandée ; `rang` : nombre de matériaux déjà passés à la variante tramée (ils basculent par lots)
-let pose = false, rang = 0, force = 0, bouche = false;
+let pose = false, rang = 0, force = 0, bouche = false, envahi = false, large = 0;
 const genre = (m: THREE.Material) => (m as THREE.MeshStandardMaterial).isMeshStandardMaterial || (m as THREE.MeshLambertMaterial).isMeshLambertMaterial || (m as THREE.MeshBasicMaterial).isMeshBasicMaterial;
 /** Le matériau peut-il suivre la règle ? Lambert, standard ou sans éclairage (camion, clôtures, autocar), opaque, écrit la profondeur, et pas déjà effacé par instance (T251, T256). */
 export function admis(m: THREE.Material): boolean {
@@ -116,7 +168,7 @@ function accrocher(m: Mat): void {
     m.onBeforeCompile = function (this: Mat, sh, r) {
       avant.call(this, sh, r);
       sh.uniforms.uDevantE = ELLIPSE; sh.uniforms.uDevantP = PROF;
-      if (trame(this)) sh.fragmentShader = 'uniform vec4 uDevantE; uniform vec3 uDevantP;\n' + sh.fragmentShader.replace('void main() {', 'void main() {' + DEVANT_FRAG);
+      if (trame(this)) sh.fragmentShader = 'uniform vec4 uDevantE; uniform vec4 uDevantP;\n' + sh.fragmentShader.replace('void main() {', 'void main() {' + DEVANT_FRAG);
       naissance(this);
     };
     m.customProgramCacheKey = function (this: Mat) { return cle.call(this) + suffixe(this); };
@@ -203,26 +255,32 @@ export function jumeler(renderer: THREE.WebGLRenderer, camera: THREE.Camera, sce
 }
 
 const LISTES: (readonly SolidShape[])[] = [];
+const VUE: Vue = { f: { x: 1, y: 0, z: 0 }, r: { x: 0, y: -1, z: 0 }, u: { x: 0, y: 0, z: 1 }, tx: 1, ty: 0.5 };
+// colonne `i` de la matrice de la caméra (repère du rendu) dans le repère de la simulation
+const axe = (a: P3, e: ArrayLike<number>, i: number, signe: number) => { a.x = signe * e[i]; a.y = -signe * e[i + 2]; a.z = signe * e[i + 1]; };
 const centre = new THREE.Vector3(), CAM: P3 = { x: 0, y: 0, z: 0 }, SUJ: P3 = { x: 0, y: 0, z: 0 }, CORPS: [number, number] = [0.3, 0.3];
 /** À chaque image, caméra posée et tournée : décide si la vue est bouchée, fait monter ou descendre la trame, bascule les
  *  matériaux (par lots de `parImage`) et vise l'ellipse. `largeur`, `hauteur` : le tampon de dessin, en pixels. */
 export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, largeur: number, hauteur: number): void {
   const s = sujetVise(), zones = zonesOuvertes();
-  LISTES.length = 0; LISTES.push(SOLIDS); for (let i = 0; i < zones.length; i++) LISTES.push(zones[i].solides);
+  LISTES.length = 0; LISTES.push(SOLIDS, OCCULTE); for (let i = 0; i < zones.length; i++) LISTES.push(zones[i].solides);
   CAM.x = camera.position.x; CAM.y = -camera.position.z; CAM.z = camera.position.y; SUJ.x = s.sujet.x; SUJ.y = -s.sujet.z; SUJ.z = s.sujet.y; CORPS[0] = s.corps.x; CORPS[1] = s.corps.y;
-  bouche = s.sujet.w > 0 && (dehors(CAM, SUJ, bouche) || obstrue(CAM, SUJ, CORPS, LISTES, bouche));
-  force = fondre(force, bouche, dt); pose = bouche || force > 0;
-  // bascule par lots : `rang` avance vers tous (tramés) ou recule vers zéro
-  for (let k = 0; k < DEVANT.parImage && (pose ? rang < inscrits.length : rang > 0); k++) { if (pose) marquer(inscrits[rang++], true); else marquer(inscrits[--rang], false); }
-  if (!pose) { PROF.value.z = 0; return; }
   const auto = CORPS[1] > 1, hc = auto ? DEVANT.tailleAuto : DEVANT.centre;
   camera.updateMatrixWorld(); centre.set(s.sujet.x, s.sujet.y + hc, s.sujet.z).applyMatrix4(camera.matrixWorldInverse);
-  const d = -centre.z; if (d < 0.3) { PROF.value.z = 0; return; }
-  const e = camera.projectionMatrix.elements, ppm = e[5] * 0.5 * hauteur / d;
+  // profondeur de vue du joueur ; rien n'est rejeté plus loin que son dos
+  const d = -centre.z, loin = d - CORPS[1] * DEVANT.dos, e = camera.projectionMatrix.elements, w = camera.matrixWorld.elements;
+  axe(VUE.f, w, 8, -1); axe(VUE.r, w, 0, 1); axe(VUE.u, w, 4, 1); VUE.tx = 1 / e[0]; VUE.ty = 1 / e[5];
+  envahi = s.sujet.w > 0 && envahit(CAM, VUE, loin, LISTES, envahi);
+  bouche = envahi || (s.sujet.w > 0 && (dehors(CAM, SUJ, bouche) || obstrue(CAM, SUJ, CORPS, LISTES, bouche)));
+  force = fondre(force, bouche, dt); large = fondre(large, envahi, dt); pose = bouche || force > 0;
+  // bascule par lots : `rang` avance vers tous (tramés) ou recule vers zéro
+  for (let k = 0; k < DEVANT.parImage && (pose ? rang < inscrits.length : rang > 0); k++) { if (pose) marquer(inscrits[rang++], true); else marquer(inscrits[--rang], false); }
+  if (!pose || d < 0.3) { PROF.value.z = 0; return; }
+  const ppm = e[5] * 0.5 * hauteur / d;
   ELLIPSE.value.set((e[0] * centre.x / d * 0.5 + 0.5) * largeur, (e[5] * centre.y / d * 0.5 + 0.5) * hauteur, 1 / ((DEVANT.rx + (auto ? Math.max(CORPS[0], CORPS[1] * 0.6) : CORPS[0])) * ppm), 1 / ((DEVANT.ry + hc) * ppm));
-  PROF.value.set(d - CORPS[1] * DEVANT.dos, 1 / DEVANT.fin, force);
+  PROF.value.set(loin, 1 / DEVANT.fin, force, large);
 }
 /** Pour les tests et les sondes. */
-export function etatDevant(): { bouche: boolean; force: number; pose: boolean; trames: number; inscrits: number; file: number } {
-  return { bouche, force, pose, trames: rang, inscrits: inscrits.length, file: file.length };
+export function etatDevant(): { bouche: boolean; envahi: boolean; large: number; force: number; pose: boolean; trames: number; inscrits: number; file: number } {
+  return { bouche, envahi, large, force, pose, trames: rang, inscrits: inscrits.length, file: file.length };
 }
