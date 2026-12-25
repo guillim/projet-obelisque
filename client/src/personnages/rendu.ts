@@ -478,6 +478,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       if (dw > 0) { rx += (q.ax! - rx) * dw; ry += (q.ay! - ry) * dw; rh += Math.atan2(Math.sin(q.ah! - rh), Math.cos(q.ah! - rh)) * dw; }
       Rm.makeRotationY(rh); if (lean !== 0 || pitch !== 0) Rm.multiply(T.makeRotationFromEuler(e.set(-lean * (1 - 0.5 * rk), 0, -pitch, 'YXZ'))); if (tenRang[i] >= 0 && eff[i] >= PROFILE_COUNT) Rm.scale(V3.set(ten[i * 12 + 11], ten[i * 12 + 10], ten[i * 12 + 11]));
       Rm.setPosition(rx, (q.lift ?? 0) * (cx.tombe === 1 ? FALL_LIFT : 1) + g0, -ry);
+      if (q.wagon) { Rm.copy(q.wagon); if (tenRang[i] >= 0 && eff[i] >= PROFILE_COUNT) Rm.scale(V3.set(ten[i * 12 + 11], ten[i * 12 + 10], ten[i * 12 + 11])); }   // assis dans un manège, tête en bas s'il le faut
       const o = i * NB * 12;
       for (let b = 0; b < NB; b++) {
         M.compose(P[b], Q[b], ONE); T.makeTranslation(-R[b].x, -R[b].y, -R[b].z); M.multiply(T).premultiply(Rm);

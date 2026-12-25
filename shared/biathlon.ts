@@ -12,14 +12,20 @@ export const AVANCE = 0.25;
 export type Posture = 1 | 2;
 export interface Tir { on: boolean; p: Posture; az: number; el: number; t: number; cd: number; balles: number; touche: boolean[]; recul: number; fin: number }
 export const tir = (): Tir => ({ on: false, p: 2, az: 0, el: 0, t: 0, cd: 0, balles: 0, touche: [false, false, false, false, false], recul: 0, fin: 0 });
-export function epaule(w: Tir, p: Posture): void { Object.assign(w, tir()); w.on = true; w.p = p; w.balles = BALLES; const [a, e] = versPlaque(2, p); const l = p === 1 ? 0.5 : 1; w.az = a + 0.011 * l; w.el = e - 0.013 * l; }
+/** Départ de la visée : en dehors des plaques, à tant de mètres de celle du bout (plus loin que la prise du tir couché). */
+export const DEPART = 0.3;
+/** Le point tenu est-il à côté des plaques ? De quel côté les chercher (−1 : à gauche, 1 : à droite), 0 s'il est devant : le tapis voisin a les siennes, toutes pareilles. */
+export function chercher(w: Tir): -1 | 0 | 1 { const d = STAND.y1 - STAND.y0, m = 0.24 / d; return w.az < AXES[w.p][0][0] - m ? 1 : w.az > AXES[w.p][4][0] + m ? -1 : 0; }
+/** Épaule la carabine d'un côté des plaques (−1 : à gauche, 1 : à droite) : on les prend dans l'ordre, sans partir du milieu. */
+export function epaule(w: Tir, p: Posture, cote: -1 | 1 = -1): void { Object.assign(w, tir()); w.on = true; w.p = p; w.balles = BALLES; const [a, e] = versPlaque(cote < 0 ? 0 : 4, p); w.az = a + cote * DEPART / (STAND.y1 - STAND.y0); w.el = e - (p === 1 ? 0.0035 : 0.009); }
 
 export const REPOS = 85, EFFORT = 178;
 /** Pouls (battements par minute) après dt secondes à l'effort e (0 à 1). */
 export function pouls(b: number, e: number, dt: number): number { const c = REPOS + (EFFORT - REPOS) * Math.max(0, Math.min(1, e)); return b + (c - b) * Math.min(1, dt / (c > b ? 7 : 9)); }
-/** Où la carabine s'écarte du point tenu (rad : à droite, en haut) : souffle lent, battement sec, tremblement. */
+/** Où la carabine s'écarte du point tenu (rad : à droite, en haut) : souffle lent, battement sec, tremblement. Couché et au calme, elle garde un
+ *  peu de vie (0.6), qui s'efface à l'effort : sans cela elle ne bougeait que d'un centimètre et demi à la cible. */
 export function flottement(t: number, b: number, p: Posture, dans: [number, number] = [0, 0]): [number, number] {
-  const k = (b - 60) / 118, a = (p === 1 ? 0.0011 : 0.0046) * (0.25 + 1.15 * k * k + 0.3 * k), s = 1.1 + 1.6 * k, ph = t * b / 60, c = ph - Math.floor(ph), choc = det.exp(-c * 9) * (p === 1 ? 0.6 : 1);
+  const k = (b - 60) / 118, a = (p === 1 ? 0.0011 : 0.0046) * (0.25 + 1.15 * k * k + 0.3 * k + (p === 1 ? 0.6 * (1 - k) * (1 - k) : 0)), s = 1.1 + 1.6 * k, ph = t * b / 60, c = ph - Math.floor(ph), choc = det.exp(-c * 9) * (p === 1 ? 0.6 : 1);
   dans[0] = a * (0.75 * det.sin(t * s) + 0.35 * det.sin(t * 2.7 * s + 1.3) + 0.25 * choc); dans[1] = a * (0.9 * det.sin(t * s * 1.37 + 0.6) + 0.25 * det.sin(t * 3.3 * s) + 0.8 * choc); return dans;
 }
 /** Direction de tir vers le centre de la plaque k, vue du poste du milieu (rad : à droite, en haut). */

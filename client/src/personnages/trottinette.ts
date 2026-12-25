@@ -23,7 +23,7 @@ export const trottinette: FabriqueCouche = k => {
   const pieds = [new THREE.Vector3(), new THREE.Vector3()];
   return { etat: [], etapes: [
     { ordre: ORDRE.ESCALADE + 0.5, run(c) {
-      const w = c.q.trott ?? 0; if (w <= 0) return;
+      const w = c.q.trott ?? 0; if (w <= 0 || c.q.trottGenre) return;   // assis sur un autre engin : selle.ts
       const R = c.R;
       for (let j = 0; j < 2; j++) pieds[j].copy(P[JAMBES[j][2]]);
       // buste penché vers le guidon, tête droite
