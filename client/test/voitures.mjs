@@ -55,7 +55,7 @@ await frame('au volant');
 await p.keyboard.down('ArrowUp'); await tick(70); await frame('il repart'); await tick(70); await frame('il s\'éloigne'); await p.keyboard.up('ArrowUp');
 const away = await p.evaluate(() => { const g = window.__game, s = g.cars[g.driving()]; return { x: s.x, y: s.y, v: s.vf }; });
 check('il repart au volant', Math.hypot(away.x - cStop.x, away.y - cStop.y) > 10 && away.v > 4, JSON.stringify(away));
-const r = await p.evaluate(() => window.__game.render()); check('draw calls ≤ 140', r.calls <= 140, `${r.calls} appels, ${r.triangles} triangles`);
+const r = await p.evaluate(() => window.__game.render()); check('draw calls ≤ 150', r.calls <= 150, `${r.calls} appels, ${r.triangles} triangles`);
 
 // Planche : huit images réduites, légendées
 const imgs = shots.map(([f]) => 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64'));

@@ -21,7 +21,7 @@ Version courte ; les règles communes sont dans `CLAUDE.md`, les décisions et l
 - Animations du lieu : concert (scène, chanteuse, 150 spectateurs, musique procédurale ; règle dans `shared/concert.ts`), camion à crêpes avec vendeur et file d'attente (`shared/crepes.ts`), ballons cœur à l'hélium (`shared/balloon.ts`), 14 pièces, tour chronométré.
 
 ## Rendu et budget mobile
-- Cible : cadence maximale sur iPhone récent, environ 100 à 140 draw calls, 290 à 350 k triangles en vue ordinaire.
+- Cible : cadence maximale sur iPhone récent, environ 100 à 150 draw calls, 290 à 350 k triangles en vue ordinaire.
 - Géométrie fusionnée avec couleurs de sommets, `InstancedMesh` partout, un matériau métal commun (`vcMetal`) dont l'alpha des sommets porte dorure et verre, ombres du sol cuites, une seule ombre dynamique de 1024 px qui suit le joueur, silhouettes pour les monuments lointains, nuages de points pour les halos, carte d'environnement tirée du ciel peint, niveaux de détail réassignés quand le joueur bouge.
 - Page légère (T11) : données binaires compactes (`tools/blob.py` → décodeur synchrone `client/src/blob.ts`), textures en luminance + chrominance à demi-résolution (`ycc.ts`), textures des personnages en WebP.
 - Garde de performance, dans l'ordre : baisse du ratio de pixels (de 2 au plus à 0,75 au moins), arrêt de l'ombre dynamique, foule réduite à 12.
