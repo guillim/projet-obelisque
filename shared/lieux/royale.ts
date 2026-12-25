@@ -1,0 +1,21 @@
+// Fichier généré par `python3 tools/lieux/lieu.py` depuis tools/lieux/royale/fiche.json : ne pas modifier à la main.
+import type { ZoneCat } from '../zones';
+
+/** Murs de la rue Royale relevés par la construction : [y0, y1, |x| ouest, x est]. Le lointain de la place (decor/palais.ts, lointain.ts) et le paquet les lisent tous deux. */
+export const ROYALE_MURS: [number, number, number, number][] = [[199.5, 347.5, 13.9, 14.4], [365.5, 455.5, 21.4, 21.4]];
+export const lieu: { rang: number; zone: ZoneCat } = { rang: 1, zone: {
+  nom: "royale",
+  version: 17,
+  octetsMax: 2097152,
+  fermeture: "lisses",
+  porte: 0,
+  proto: 1,
+  x: 0,
+  y: 170.3,
+  nx: 0,
+  ny: 1,
+  aire: [[0.2, 185.75, 11.4, 16.75], [0.25, 275, 14.15, 75.5], [0.25, 356.5, 26.15, 9], [0, 410.25, 21.4, 47.75], [-0.15, 558.5, 64.65, 103.5]],
+  murs: [{"x": -11.6, "y": 183.4, "hw": 0.91, "hh": 11.4}, {"x": 11.6, "y": 183.4, "hw": 0.91, "hh": 11.4}, {"x": 11.95, "y": 197.15, "hw": 0.55, "hh": 2.35}],
+  remplace: ["royale-chaussee", "royale-murs", "royale-murs-dos", "royale-murs-ombre", "lointain-royale", "t210-massifs"],
+  ecran: {"haut": 17, "baies": [[2.2, 11.4], [24, 11.4], [176.7, 14.4], [284.2, 21.4]]},
+} };

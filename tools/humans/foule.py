@@ -16,7 +16,7 @@ from scipy.spatial import ConvexHull
 ICI = os.path.dirname(os.path.abspath(__file__)); RACINE = os.path.dirname(os.path.dirname(ICI))
 # Quatre silhouettes (autant de maillages instanciés par niveau qu'avant, donc autant d'appels de dessin) : deux hommes, deux femmes ;
 # repli : profil d'aujourd'hui que prend une personne tirée de la foule quand le paquet manque (même sexe, peau et cheveux proches)
-FOULE = [('h1', 0), ('f1', 6), ('h3', 5), ('f2', 9)]
+FOULE = [('h1', 0), ('f1', 6), ('h3', 5), ('f2', 9), ('h4', 4), ('h5', 8), ('f3', 3)]
 # Coiffure toute en mèches découpées (afro) : sans transparence dans la foule, les mèches simplifiées donnaient des éclats ; on les
 # remplace par l'enveloppe convexe de leurs sommets opaques du dessus et de l'arrière du crâne, un volume fermé simplifié avec la tête
 COQUE = ['h3']
@@ -52,11 +52,11 @@ def lire(im, uv):
     return im[np.clip((uv[:, 1] * h).astype(int), 0, h - 1), np.clip((uv[:, 0] * w).astype(int), 0, w - 1)]
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--version', default='p2'); o = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--version', default='p3'); o = ap.parse_args()
     tex = os.path.join(RACINE, 'client', 'public', 'tex'); modeles = json.load(open(os.path.join(ICI, 'proches', 'modeles.json')))
     sortie = []
     for nom, repli in FOULE:
-        rang = [m['nom'] for m in modeles].index(nom); base = os.path.join(tex, f'{o.version}-{nom}')
+        rang = [m['nom'] for m in modeles].index(nom); base = os.path.join(tex, f'{modeles[rang].get("version", o.version)}-{nom}')
         t, pos, uv, bi, bw, listes = geo(base + '-geo.txt'); C = atlas(base + '-c.ktx2.txt', True); R = atlas(base + '-r.ktx2.txt', False)
         tri, cls, rgb, carte, atex = [], [], [], [], []
         for coupe, idx in listes:

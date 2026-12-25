@@ -8,7 +8,7 @@ import { FOULE, poseSpectateur, tenuesFoule, TENUE } from '../src/personnages/fo
 const HAND = [9, 13];
 let b: Banc;
 beforeAll(async () => { b = await banc(1); });
-const c = makeCrowd(), tn = tenuesFoule(c.n, c.pf, c.hx, c.hy, () => false);
+const c = makeCrowd(), tn = tenuesFoule(c.n, c.hx, c.hy, () => false);
 
 /** Plus grand déplacement d'une main par rapport au bassin en une image ; etats : [boucle jouée (null : la sienne), durée en s, vitesse]. */
 function saut(i: number, hz: number, t0: number, etats: [number | null, number, number][]): number {
