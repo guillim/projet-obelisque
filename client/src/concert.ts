@@ -271,7 +271,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   /** Debout sans rien faire d'autre : à l'attente, dans une conversation, ou au concert sans danser. */
   const pose3 = (i: number) => crowd.loop[i] === 3 || crowd.loop[i] === 4 || calme[i] === 1 && crowd.loop[i] === 0;
   /** Elle peut parler et écouter : ni bousculée, ni sortie de la foule, ni tournée vers une bagarre. */
-  const dispo = (i: number) => { const u = humeur(crowd); return !crowd.out[i] && pose3(i) && u.vu[i] <= 0 && u.tp[i] <= 0; };
+  const dispo = (i: number) => { if (crowd.out[i] || !pose3(i)) return false; const u = humeur(crowd); return u.vu[i] <= 0 && u.tp[i] <= 0; };
   const attW = (i: number, t: number) => atts.qui[i] && pose3(i) ? atts.poids(i, t) * paroles.bras(i, t) * fonduAttitude(dist[i], atts.att(i, t)) : 0;
   /** C'est son tour, et son corps de foule montre un geste (sinon : bras le long du corps). */
   const enGeste = (i: number) => paroles.parle(i, tGarde) && dispo(i) && gesteVu(paroles.axe(i, tGarde), paroles.place(i, tGarde));
