@@ -21,6 +21,8 @@ const ctx = () => new Proxy({ createLinearGradient: () => ({ addColorStop() {} }
   { get: (t, k) => (k in t ? t[k] : () => undefined), set: (t, k, v) => { t[k] = v; return true; } });
 (globalThis as unknown as Record<string, unknown>).document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: ctx, addEventListener() {} }) };
 
+// T395 : sur la place le sol prend lui-même les phares et les éventails de devant s'effacent ; ces tests jugent leur forme, celle qu'ils ont hors d'elle
+PHARES.seuil = 1e9;
 const DT = 1 / 60, N = Math.PI / 2;
 // modèles : 0 et 1 voitures, 2 monoplace, 3 moto ; la dernière voiture est garée
 const scene = new THREE.Scene(), flotte = buildFleet(scene, [0, 1, 2, 3, 0, 0], [0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff], 5, 5);
