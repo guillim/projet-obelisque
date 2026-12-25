@@ -9,6 +9,7 @@
 //   { t:'grimpe', mv, d, h, z, x, y, dx, dy }   mon geste d'escalade commence (shared/escalade.ts, `Grimpe`) ; mv 0 : il est fini ou interrompu ; relayé avec `from`
 //   { t:'bal', i }   je viens d'attraper le ballon cœur du poteau i (T25) ; dans 'st' : fy hauteur au ballon, bh 1 s'il le tient
 //   { t:'emote', e }   émoticône (T23) : e rang de l'émoji (shared/emote.ts), au plus un par seconde ; jamais de texte libre
+//   { t:'rixe', i, j, s, x, y, u, v }   mon promeneur i (en x, y) et j (en u, v ; promeneur, ou 1000 + rang d'un passant de la foule) commencent une bagarre de graine s (T401)
 //   { t:'npc', i, k, c, r, x, y, h }   le promeneur i vient d'agir sur moi (k 1 coup de poing, 2 plaquage, 3 câlin, 4 coup de pied ; r 1 titube, 2 tombe), depuis la pose (x, y, h)
 //                                      k 5 (T22) : le promeneur i devient mon ami (c 0), ou cesse de l'être (c 1) ; il me suit, des cœurs au-dessus de la tête
 //   { t:'guard', i, to, k, c, x, y, h }   T22 : mon ami (promeneur i) me défend contre le joueur `to` (k 1 coup de poing, 2 plaquage, 4 coup de pied), depuis la pose (x, y, h)
@@ -38,6 +39,7 @@
 //   { t:'boom', a, b, x, y, v, e }   relais aux autres joueurs : choc en (x, y) à la vitesse v, qui le dose ; e : voitures devenues des épaves (bit 0 : a, bit 1 : b), d'où l'explosion ; chacun s'applique le souffle s'il est à pied tout près
 //   { t:'deg', l:[[i,n,m]...], tout? }   dégâts des voitures, tenus par le serveur : n chocs encaissés par la voiture i (IMPACTS_HS : épave, conducteur éjecté ; 0 : neuve), m ce qui est cassé (shared/dommages.ts) ; tout : état complet, à l'arrivée
 //   { t:'emote', from, e }   émoticône d'un autre joueur, à afficher au-dessus de sa tête EMOTE_MS
+//   { t:'rixe', from, i, j, s, x, y, u, v }   relais : la même bagarre avec leurs promeneurs i et j
 //   { t:'npc', from, i, k, c, r, x, y, h }   relais aux autres joueurs : leur promeneur i rejoint la pose et joue le geste sur `from`
 //   { t:'guard', from, i, to, k, c, r, dx, dy, x, y, h }   T22, validé et envoyé à tous : le promeneur i (ami de `from`) frappe ou plaque `to` ;
 //                                           r 1 titube, 2 tombe ; (dx, dy) direction de la poussée ; `to` s'applique lui-même l'effet

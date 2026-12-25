@@ -9,6 +9,7 @@ import { camera, cars, meBody, PED_N, peds, pedSt, people, scene, shown, SLOT_ME
 import { driving, mode } from './voiture';
 import { PEDK, pedOfHug, remoteVisuals } from './calins';
 import { nowMs, started } from './etat';
+import { marquer } from './emus';
 import { remotes } from './reseau';
 
 // --- Émoticônes (T23) : un émoji au-dessus de la tête pendant 3 s, jamais de texte. Mêmes règles pour tous : joueurs et
@@ -70,7 +71,8 @@ function emotePos(k: number): [number, number, number] | null { const p = emoteP
 // Un personnage non joueur répond après un court délai : toujours à un geste reçu (câlin, coup, plaquage), au plus toutes les 4 s à un émoji vu de près
 function npcSay(key: number, e: number, delay: number, seen = false): void {
   if (e < 0 || (seen && nowMs - (npcEmo.get(key) ?? -1e9) < 4000)) return;
-  npcEmo.set(key, nowMs); emoLater.push({ at: nowMs + delay, key, e });
+  npcEmo.set(key, nowMs); const i = pedOfHug(key); if (i >= 0) marquer(i);   // T401 : une bulle écarte d'une bagarre
+  emoLater.push({ at: nowMs + delay, key, e });
 }
 export function npcDit(key: number, e: number): void { npcSay(key, e, 500); }   // T314 : reconnaissance, protestation
 export function npcReact(key: number, ev: number): void { npcSay(key, npcEmote(ev, emoRnd), ev === EV_HUGGED ? 700 : 450); }

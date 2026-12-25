@@ -6264,6 +6264,25 @@ Description, façon d'ouvrir la suite et limites : `docs/lieux/haussmann.md` (T3
 - Passages sur 30 min simulées avec les promeneurs (harnais de `comportements.test.ts`, graines 0 à 2, 600 s chacune, essai jetable) : avant T194 6,107 par minute ; T194 5,324 (−12,8 %) ; T420 5,323 (−12,8 %).
 - `test/t420-coin.test.mjs` : 9 de ses 10 cas échouent avec `traffic.ts` d'avant (le dixième tient les règles d'un serveur d'avant). `relais.test.mjs` couvre l'ancienne page en binaire et trame 2 (vu rouge sans `vieux`). Empreintes de `comportements` : graine 2 relevée, deux lancers identiques.
 - Regardé (rendu logiciel) : `planches/T420/coin-debout.jpg`. Non lancés : `regression`, `multi`, `ab`, `perf`.
+## T401 — rares bagarres spontanées entre passants (25 déc.)
+
+Règle et limites : `docs/domaines/comportements.md`. Fichiers : `shared/comportements/rixe.ts` (quand, qui, déroulé tiré d'une graine), `client/src/jeu/rixe.ts` (qui peut en être, coups communs, interruption, annonce), message `rixe` (serveur : simple relais, cadence une par minute). `receivePunch` ne déclenche ni riposte ni groupe ni souvenir pour un coup écrit d'avance. `riposte-groupe.ts`, `assis.ts`, `rasseoir.ts`, `lever.ts` non touchés ; `temoins.ts` : `hauts` exportée. Empreintes dorées inchangées.
+
+Écarts avec le brief : un des deux peut être un passant d'ambiance et non le public du concert (les promeneurs seuls sont 15, chacun dans sa zone, aucune paire à moins de 7 m au chargement) ; des membres de groupes différents en sont.
+
+Mesures (vitest, vraie boucle de jeu à 1/15 s, joueur qui fait le tour de la place) : 4 graines de 30 min, 20 bagarres (5, 6, 4, 5), une toutes les 6,0 min, première à 184 s, écart minimal 210 s, la plus longue 14,3 s. `npm run check -- --fast` : 2629 tests sur 2630 (1 sauté), OK. Porte `!rixe` retirée : deux tests rouges. Regardé dans la page (SwiftShader, 667 × 297 à x2, une bagarre forcée, une image toutes les 0,4 s) : approche, face à face, recul au coup, retour, pieds au sol ; aucun coup saisi à l'instant du contact ; 0 erreur de page.
+
+Non vérifié : suites de rendu (`regression`, `multi`, `perf`, `ab`, `npc`, `ami`, `concert`), coût par image, deux téléphones, iPhone.
+
+## T401, suite — câlin avant bagarre (25 déc.)
+
+Qui a donné ou reçu un câlin, ou eu une bulle, depuis moins de 20 s ne commence pas de bagarre (noté par fiche de personne : `marquer`, appelé par `calins.ts` et `emoticones.ts`). Test rouge avec `CALME_MS` à 0 (essayé). Après fusion d'origin/main : 19 bagarres en 120 min (5, 6, 3, 5), une toutes les 6,3 min. Des passants traversent encore entre les deux (B771) : aucun contournement de groupe n'existe.
+
+Ensuite (vu en jeu) : qui marchait avec l'un des deux continuait de suivre et poussait l'autre devant lui, aucun coup ne partait ; les compagnons s'arrêtent désormais (test rouge sans : 2,8 m parcourus). La place de réserve ne retient une bulle que 3,7 s (20 s bloquaient les passants après chaque câlin). Le cœur de la première planche venait de la sonde : avancée par `step` seul, l'horloge des bulles ne bouge pas, et une bulle ancienne ressort à la première image. Après la dernière fusion : 21 bagarres en 120 min (6, 6, 4, 5), une toutes les 5,7 min.
+
+## T401 : CI de la PR #204
+
+`emoticones.ts` importait `marquer` de `rixe.ts`, donc `coups.ts`, donc de nouveau `emoticones.ts`, et `rixe.ts` lit `PED_AMB` au chargement : `selfie-jeu.test.ts` ne se chargeait plus. `marquer` et ses lectures sont dans `client/src/jeu/emus.ts`, qui ne lit rien au chargement. `t401.test.ts` : la suite joue deux parties de 12 minutes (au lieu de quatre de 30) ; la mesure des 120 minutes et la fourchette de 4 à 7 min restent avec `T401_MESURE=1`.
 ## T388 — Rue du Havre et gare Saint-Lazare : façades, sol, vie (25 Dec)
 
 Décisions, cotes et limites : `docs/lieux/havre.md` (T388). Mesuré sur les paquets, v1 puis v2 (`lieu.mjs havre --neuf`, `lieu.py`) :
