@@ -26,15 +26,10 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T420 | **T194 follow-up**: no shrunk car stopped or popping at the corner; brake at 1.8 m | review | builder-gameplay | Needs server redeploy. `moteur.md`, Limits |
-| T402 | **Rue du Havre and gare Saint-Lazare joined to the boulevard** (T387, T388 on branch `lieu-havre`; owner, 25 Dec) | doing | builder-visual | Last link of the route Madeleine → Saint-Lazare; then one fresh-eyes review of the whole route |
 | T440 | **Fresh-eyes review of the whole route** Madeleine → rue Tronchet → boulevard Haussmann → gare Saint-Lazare, then one correction round (owner, 25 Dec) | doing | goldfish-reviewer | After the merge of T402. Then: correct the skill `ajouter-un-lieu` with what misled us and the measured cost |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
 | T411 | **The hero brakes instead of freezing upright** (B628) | review | builder-visual | Pose layer `freinage.ts`, controls unchanged: hips back, knees bent, arms out, by speed lost; everyone. Merge after PR #192. Left: his iPhone; run stop is subtle at the game camera |
-| T421 | **T160 follow-ups: camera** | review | builder-visual | Never under 3 m, buildings and stage open, smaller readout on low screens. PROGRESS. Frame time, iPhone not verified |
-| T401 | **Rare spontaneous scuffles between passers-by** (B642; owner, 25 Dec: « c'est une bonne idée, mais assez rare dans le jeu ») | doing | builder-gameplay | Never on the player unprovoked. `comportements.md` |
 | T395 | **A night ground that takes the light, and headlamps that light what is ahead** (B612, B550, B702) | doing | builder-visual | The night paving is one even blue sheet: no warm sheen or relief near the lamps, headlamps light the road only and flatten its joints. Festival glows, moon and lamps already have positions in the shaders. No real light, no extra pass. Backlog B750, B751 |
-| T391 | **Crowd views under 350,000 triangles** | doing | builder-visual | After T371, T390 and with B745. (78,−64) heading 135°: 529,024 at night, 442,015 by day; 1,192 of 3,528 night views over. Behind the stage the hidden audience is still drawn. Same look, fewer calls too. Backlog B743, B744 |
 
 ## Backlog (not ordered, not started)
 
