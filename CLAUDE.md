@@ -8,7 +8,7 @@ Read this first. With `docs/domaines/`, it records what we are building, why eac
 > 2. Touching several domains means reading each of their files.
 > 3. A rule you do not find here is in the domain file: look there (`grep -rn <word> docs/domaines/`) before assuming there is none.
 > 4. A new decision, limit, file or check is written in its domain file, in the same commit as the code. This file changes only for a rule that applies to everyone.
-5. Building a place: read `zones.md` in full, and only the sections you need (grep) of `decor.md`, `lumiere.md` and `performance.md`.
+5. Adding a place: skill `ajouter-un-lieu`. Building it: read `zones.md` in full, and only the sections you need (grep) of `decor.md`, `lumiere.md` and `performance.md`.
 
 | If you touch these paths | Read this file first, in full |
 |---|---|
