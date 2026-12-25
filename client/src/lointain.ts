@@ -12,7 +12,7 @@
 // 1200 m). Aucune enseigne, aucune marque. Tout est peint et construit par le code.
 import * as THREE from 'three';
 import { PLACE, ROYALE_MURS } from '@shared/zones';
-import { JOUR, lineaire, OMBRE_JOUR, PIERRE_SOLEIL_JOUR, T36, tons } from './soleil';
+import { JOUR, OMBRE_JOUR, PIERRE_SOLEIL_JOUR, T36 } from './soleil';
 import { QUAI } from './pierre';
 import { sansFeuilles } from './decor/feuillage';
 import { CARTE_N } from './decor/arbres-loin';
@@ -741,7 +741,7 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   const mat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true });
   // Perspective atmosphérique : au-delà de 110 m, la brume monte plus vite que le brouillard de la scène (19 % à 300 m, 34 % à 500 m)
   mat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>',
-    'float fogFactor = max(smoothstep(fogNear, fogFar, vFogDepth), 1.0 - exp(-max(0.0, vFogDepth - 110.0) / 950.0));\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);'); };
+    'float fogFactor = max(airVoile(), 1.0 - exp(-max(0.0, vFogDepth - 110.0) / 950.0));\n gl_FragColor.rgb = mix(gl_FragColor.rgb, airCouleur(), fogFactor);'); };
   // B216 (T118) : la nuit, les massifs d'arbres prennent le bleu sombre des couronnes de la place (ils restaient olive derrière
   // elles). Leur tuile de feuillage se reconnaît à sa coordonnée v (les sols des jardins, hors de cette bande, gardent leur teinte) : une
   // multiplication par sommet, rien par pixel.
@@ -755,8 +755,8 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   const toits = new THREE.Mesh(royale.geo().geo, new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }));   // brouillard de la scène, comme les façades qu'il coiffe
   toits.name = 'lointain-royale'; toits.matrixAutoUpdate = false; scene.add(toits);
   const pano = new THREE.Mesh(panoramaGeo(L[0], L[2], haze, bank, far), new THREE.MeshBasicMaterial({ map: panoramaTexture(haze), vertexColors: true, transparent: true, alphaTest: 0.05, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false, toneMapped: false }));
-  // T91 : l'horizon peint ne passe pas par la fonction de tons ; sa couleur suit ce qu'elle fait de la brume, dans laquelle il est fondu
-  { const b = lineaire(haze), e = tons(b); (pano.material as THREE.MeshBasicMaterial).color.setRGB(e[0] / b[0], e[1] / b[1], e[2] / b[2]); }
+  // T295 : l'horizon peint ne passe pas par la fonction de tons, et la dernière ligne du ciel est maintenant, à l'écran, la couleur
+  // même du voile (`versToile`, air.ts) : sa couleur de matériau reste neutre (T91 lui donnait ce que la fonction fait de la brume)
   // T252 : la dernière carte (lumières de la tour) n'est dessinée que la nuit et à Noël (`lointainNuit`) ; sa teinte de sommets
   // compense celle que le monde donne au matériau du panorama, relue seulement quand elle change
   { const g = pano.geometry, m = pano.material as THREE.MeshBasicMaterial, c = g.attributes.color as THREE.BufferAttribute, vu = new THREE.Color(-1, -1, -1);
