@@ -50,6 +50,8 @@ export function arbres(d: Decor): void {
     ventFeuillage(boisMat, 't49-bois', 4.6, 8, VENT_ARBRES.houle, 0, 0, VENT_ARBRES.vite);
     // T256 : un tronc entre la caméra et le joueur s'efface comme un fût (`efface.ts`), fourche comprise ; la voûte et l'image
     // de sa couronne restent au-dessus. Sur le matériau du bois lui-même, proche et lointain : aucun programme de plus.
+    // T261 : nommé, le bois sert aux troncs du paquet d'une zone (cœur des bosquets des Tuileries, docs/domaines/zones.md)
+    boisMat.name = 'bois-arbre';
     effacer(boisMat, EFFACE_TRONC[0], EFFACE_TRONC[1]);
     const mk = (g: THREE.BufferGeometry, m: THREE.Material, nom: string, ordre = 0) => { const w = new THREE.InstancedMesh(g, m, N);
       // T34 : couleur par instance créée d'emblée (sinon le premier arbre proche crée un tampon et change de programme en plein jeu)
