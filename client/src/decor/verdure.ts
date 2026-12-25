@@ -14,8 +14,8 @@ import { SH } from '../soleil';
  *  très inégaux (cinq par moitié à pas presque égal se lisaient comme des pompons) ; les grandes coiffent les nappes de lierre de `mur.ts`. Aucune
  *  derrière un réverbère : derrière un fût, une touffe se lit comme la couronne d'un petit arbre dont il serait le tronc. */
 export const TOUFFES: readonly { c: 1 | -1; s: number; L: number }[] = [
-  { c: 1, s: 8.2, L: 4.4 }, { c: 1, s: 27, L: 10.5 }, { c: 1, s: 63.4, L: 6.6 }, { c: 1, s: 97, L: 13 }, { c: 1, s: 134, L: 8.4 }, { c: 1, s: 149, L: 3.8 },
-  { c: -1, s: 6.6, L: 4.2 }, { c: -1, s: 44.8, L: 12 }, { c: -1, s: 63.4, L: 5.2 }, { c: -1, s: 81, L: 3.8 }, { c: -1, s: 96.6, L: 7.4 }, { c: -1, s: 117, L: 11.5 }, { c: -1, s: 142, L: 7.6 }];
+  { c: 1, s: 8.2, L: 4.4 }, { c: 1, s: 27, L: 8.6 }, { c: 1, s: 63.4, L: 6.6 }, { c: 1, s: 97, L: 11 }, { c: 1, s: 134, L: 6.4 }, { c: 1, s: 149, L: 3.8 },
+  { c: -1, s: 6.6, L: 4.2 }, { c: -1, s: 44.8, L: 10 }, { c: -1, s: 63.4, L: 5.2 }, { c: -1, s: 96.6, L: 5.6 }, { c: -1, s: 117, L: 9 }, { c: -1, s: 142, L: 5.6 }];
 /** Le mur vu d'ici (m) : arête du chaperon et face du mur devant et derrière le bord de la carte, dessus du chaperon et du parapet. */
 export const MUR = { chaperon: 0.08, face: 0.3, dessus: 4.775, parapet: 5.65 } as const;
 /** Image à l'échelle 1 (m) : le plus large des quatre cadres × `LARGEUR` du matériau de T141, la plus haute cime (dôme moyen) ;

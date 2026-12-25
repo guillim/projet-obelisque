@@ -15,7 +15,7 @@ const { aoSol } = await import('../src/contact');
 const { eclairer, flaquesMesh, MUR_FLAQUE, NUIT, relever, surMur } = await import('../src/decor/nuit');
 const { NOEL } = await import('../src/decor/noel');
 const { lanternes } = await import('../src/decor/reverberes');
-const { MUR_TUILERIES } = await import('../src/decor/bords');
+const { MUR_TUILERIES } = await import('../src/decor/mur');
 const { WORLD } = await import('@shared/world');
 
 type Sh = { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string };

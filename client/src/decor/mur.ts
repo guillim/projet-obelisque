@@ -55,10 +55,10 @@ function pilier(z: number, l: number, sa: number, y0: number, y1: number, fond =
   const flanc = (q: number) => { const g = new THREE.PlaneGeometry(sa + fond, y1 - y0).toNonIndexed(); if (q < 0) g.rotateY(Math.PI); g.deleteAttribute('uv'); return g.translate((fond - sa) / 2, (y0 + y1) / 2, z + q * l / 2); };
   return [bande(-sa, y0, -sa, y1, z - l / 2, z + l / 2), flanc(1), flanc(-1)];
 }
-/** Vase de pierre : tour à huit pans, sans les pans tournés vers le jardin (T256). */
-const PROFIL_VASE = [[0.24, 0], [0.24, 0.09], [0.1, 0.2], [0.12, 0.34], [0.34, 0.6], [0.38, 0.84], [0.27, 1.0], [0.43, 1.14], [0.36, 1.2]];
+/** Vase de pierre : tour à sept pans, sans les pans tournés vers le jardin (T256). */
+const PROFIL_VASE = [[0.25, 0], [0.1, 0.18], [0.12, 0.34], [0.35, 0.62], [0.37, 0.86], [0.27, 1.0], [0.43, 1.14], [0.34, 1.2]];
 function vase(x: number, y: number, z: number): THREE.BufferGeometry {
-  const p: number[] = [], n: number[] = [], N = 8;
+  const p: number[] = [], n: number[] = [], N = 7;
   for (let k = 0; k < N; k++) { const a0 = (k - 0.5) / N * Math.PI * 2, a1 = (k + 0.5) / N * Math.PI * 2, am = (a0 + a1) / 2; if (Math.cos(am) > 0.5) continue;
     for (let j = 0; j + 1 < PROFIL_VASE.length; j++) { const [r0, h0] = PROFIL_VASE[j], [r1, h1] = PROFIL_VASE[j + 1], q = Math.hypot(r1 - r0, h1 - h0), c = (h1 - h0) / q, ny = (r0 - r1) / q;
       const P = [[r0, h0, a0], [r1, h1, a0], [r1, h1, a1], [r0, h0, a1]].map(([r, h, a]) => [x + r * Math.cos(a), y + h, z - r * Math.sin(a)]);
@@ -77,8 +77,8 @@ export function geometrieMur(): THREE.BufferGeometry {
       if (!fort) continue;
       for (const g of pilier(z, 1.0, 0.14, D, b.dessus + 0.12, 0.2)) M.push({ g, c: 0xd0cfc8 });
       M.push({ g: bande(-0.14, b.dessus + 0.12, 0.66, b.dessus + 0.12, z - 0.5, z + 0.5), c: 0xd0cfc8 }, { g: vase(0.3, b.dessus + 0.12, z), c: VASE }); }
-    for (const g of pilier(sz * (EDGE.gateHalf + 1.2), 2.4, 0.3, 0, 5.8, 0.9)) M.push({ g, c: 0xc3c0b6 });
-    M.push({ g: bande(-0.3, 5.8, 1.5, 5.8, sz * (EDGE.gateHalf + 1.2) - 1.2, sz * (EDGE.gateHalf + 1.2) + 1.2), c: 0xc3c0b6 });
+    for (const g of pilier(sz * (EDGE.gateHalf + 1.2), 2.4, 0.3, 0, 5.8, 2.1)) M.push({ g, c: 0xc3c0b6 });
+    M.push({ g: bande(-0.3, 5.8, 2.1, 5.8, sz * (EDGE.gateHalf + 1.2) - 1.2, sz * (EDGE.gateHalf + 1.2) + 1.2), c: 0xc3c0b6 });
   }
   const col = new THREE.Color();
   return mergeGeometries(M.map(({ g, c: hex, sel = 2 }) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), so = new Float32Array(n * 2); col.setHex(hex);
@@ -149,6 +149,11 @@ export function textureMur(): THREE.DataTexture {
 }
 
 // ---------- Shader ----------
+/** Heure du mur : teinte du lierre (r, v, b) et part gardée des ombres que le soleil y a cuites (w). Le jour, 1 partout. */
+export const HEURE_MUR = { value: new THREE.Vector4(1, 1, 1, 1) };
+/** La nuit et à Noël, sous les réverbères et le ciel, il ne reste des ombres du soleil qu'un creux sous les feuillages ; la nuit, le
+ *  lierre prend le bleu sombre des couronnes de la place. */
+export function heureMur(h: 'jour' | 'nuit' | 'noel'): void { if (h === 'jour') HEURE_MUR.value.set(1, 1, 1, 1); else if (h === 'nuit') HEURE_MUR.value.set(0.35, 0.75, 2.6, 0.3); else HEURE_MUR.value.set(1, 1, 1, 0.4); }
 const f = (x: number) => x.toFixed(4), v3 = (c: readonly number[]) => `vec3( ${c.map(f).join(', ')} )`;
 /** Suite du bloc de salissure de `grimeMaterial` (qui a déjà lu `gm`) : une lecture de texture de plus, aucune boucle. */
 export const GLSL_MUR = (): string => { const b = MUR_TUILERIES.balustrade, H = MUR_TUILERIES.haut, D = H + MUR_TUILERIES.chaperon.ep, { lignes: R, garde: ga, haut: T } = CARTE; return `
@@ -166,7 +171,7 @@ export const GLSL_MUR = (): string => { const b = MUR_TUILERIES.balustrade, H = 
 	    float bc = bz < 1.6 ? 1.0 : mix( clamp( ( be - bp ) / max( bw, 0.02 ) + 0.5, 0.0, 1.0 ), 2.0 * be, smoothstep( 0.3, 0.7, bw ) );
 	    mc = mix( vec3( 0.022, 0.032, 0.016 ), mc * ( 1.0 - 0.9 * ( bz < 1.6 ? 0.0 : bp ) ) * ( 1.0 - 0.6 * smoothstep( 0.7, 0.8, bt ) ), bc );
 	  }
-	  mc *= mix( ${v3(ombreMur(NL_MUR, PIERRE_SOLEIL_JOUR))}, vec3( 1.0 ), mm.r );
+	  mc *= mix( ${v3(ombreMur(NL_MUR, PIERRE_SOLEIL_JOUR))}, vec3( 1.0 ), mix( 1.0, mm.r, uMur.w ) ) * ( 1.2 - 0.2 * uMur.w );
 	  if ( mm.g > 0.15 && y < ${f(b.dessus + 0.02)} ) {                                                           // lierre : deux rangs de feuilles tirées par case
 	    float lf = smoothstep( 0.3, 0.9, max( lw.x, lw.y ) );
 	    vec2 la = lq + vec2( 0.5 * mod( floor( lq.y ), 2.0 ), 0.0 ), lb = mat2( 0.62, 0.44, -0.44, 0.62 ) * lq, ia = floor( la ), ib = floor( lb );
@@ -176,7 +181,7 @@ export const GLSL_MUR = (): string => { const b = MUR_TUILERIES.balustrade, H = 
 	    float lt = mix( max( le.x * ( 0.12 + 0.55 * lh.x ), le.y * ( 0.3 + 0.7 * lh.y ) * step( 0.3, lh.y ) ), 0.27, lf );
 	    lt *= 0.55 + 0.9 * gm.r * ( 0.5 + mm.r );
 	    float lc = smoothstep( 0.46 - 0.12 * lf, 0.54 + 0.12 * lf, mm.g + ( max( le.x, le.y ) * 0.3 - 0.17 ) * ( 1.0 - lf ) );
-	    vec3 lv = mix( vec3( 0.010, 0.018, 0.006 ), vec3( 0.105, 0.150, 0.036 ), lt );
+	    vec3 lv = mix( vec3( 0.010, 0.018, 0.006 ), vec3( 0.105, 0.150, 0.036 ), lt ) * uMur.xyz;
 	    #ifdef NEIGE
 	    lv = mix( lv, vec3( 0.62, 0.70, 0.82 ), 0.25 + 0.6 * lt );
 	    #endif

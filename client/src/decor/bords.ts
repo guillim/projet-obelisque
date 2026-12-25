@@ -5,7 +5,7 @@ import { OSM_HORSES } from '@shared/map-data';
 import { canvasTex, lam, T, vcSmoothP } from './outils';
 import { aile, groupe, marly, morceau, paire, proche } from './chevaux';
 import { grimeMaterial } from '../saison';
-import { geometrieMur, GLSL_MUR, MUR_FACE, MUR_TUILERIES, textureMur } from './mur';
+import { geometrieMur, GLSL_MUR, HEURE_MUR, MUR_FACE, MUR_TUILERIES, textureMur } from './mur';
 import type { Decor } from './contexte';
 
 /** T250 — grille du jardin : hauteur, part du haut (fer de lance et bague) et lignes de la texture qui lui reviennent. */
@@ -65,7 +65,7 @@ export function bords(d: Decor): void {
   // ramené dans le plan de la face à mesure que la caméra s'enfonce dans le mur (`aplatiMur`), où tout lui tourne le dos. Dans
   // le vertex shader du mur seul : aucun pixel de plus, aucun rejet, aucun programme de plus.
   const murMat = grimeMaterial({ vertexColors: true, flatShading: true }, [MUR_TUILERIES.haut], 0.5, 'mur', 0.3, MUR_TUILERIES.joints, true, MUR_TUILERIES.echelle, GLSL_MUR()), avant = murMat.onBeforeCompile, cle = murMat.customProgramCacheKey, carte = { value: textureMur() };
-  murMat.onBeforeCompile = (sh, r) => { avant.call(murMat, sh, r); sh.uniforms.murMap = carte; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D murMap;'); sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + APLATI_VERT); };
+  murMat.onBeforeCompile = (sh, r) => { avant.call(murMat, sh, r); sh.uniforms.murMap = carte; sh.uniforms.uMur = HEURE_MUR; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D murMap; uniform vec4 uMur;'); sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + APLATI_VERT); };
   murMat.customProgramCacheKey = () => cle.call(murMat) + '|aplati';
   add(geometrieMur(), murMat, MUR_FACE, 0, 0).name = 'd5-mur';
 }
