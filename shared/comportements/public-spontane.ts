@@ -1,6 +1,6 @@
 // Initiatives spontanées avec le public du concert (T311) : un spectateur câline ou se fait câliner, par un voisin de la foule, un promeneur
 // ou le joueur. Mêmes gestes et mêmes effets qu'entre deux promeneurs : le spectateur sort de la foule par le chemin des gestes du joueur
-// (promote), devient un promeneur ordinaire le temps d'agir, puis reprend sa place. Jamais d'attaque sans provocation (comme spontane.ts).
+// (promote), devient un promeneur ordinaire le temps d'agir, puis reprend sa place. Jamais d'attaque d'ici (comme spontane.ts).
 import * as det from '../maths';
 import { type Crowd, SPEC_N, specX, specY } from '../concert';
 import { sightBlocked } from '../walker';

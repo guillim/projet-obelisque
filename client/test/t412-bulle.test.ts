@@ -9,7 +9,7 @@ vi.mock('../src/emotes', () => ({
   initEmoteWheel: () => ({ open() {}, close() {}, isOpen: () => false }),
 }));
 vi.mock('../src/net', () => ({ net: { online: false, id: 7, onEmote: null }, sendEmote: () => {} }));
-vi.mock('../src/jeu/monde', () => ({ camera: {}, cars: [], meBody: {}, PED_AMB: 36, PED_N: 42, peds: Array.from({ length: 42 }, () => ({ st: { x: 1, y: 2 }, z: 0, tilt: 0, fly: { alt: 0 } })), pedSt: [], people: { height: () => 1.7 }, promo: h.promo, scene: {}, shown: () => true, SLOT_ME: 0, SLOT_PED: 10, walker: { x: 0, y: 0 } }));
+vi.mock('../src/jeu/monde', () => ({ camera: {}, cars: [], meBody: {}, PED_AMB: 36, PED_N: 42, minds: [], peds: Array.from({ length: 42 }, () => ({ st: { x: 1, y: 2 }, z: 0, tilt: 0, fly: { alt: 0 } })), pedSt: [], people: { height: () => 1.7 }, promo: h.promo, scene: {}, shown: () => true, SLOT_ME: 0, SLOT_PED: 10, walker: { x: 0, y: 0 } }));
 vi.mock('../src/jeu/voiture', () => ({ driving: -1, mode: 'foot' }));
 vi.mock('../src/jeu/calins', () => ({ PEDK: K, pedOfHug: (id: number) => id <= -1000 ? -1000 - id : -1, remoteVisuals: new Map() }));
 vi.mock('../src/jeu/reseau', () => ({ remotes: [] }));
