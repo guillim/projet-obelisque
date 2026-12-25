@@ -48,7 +48,7 @@ describe('T292 : la place habitée', () => {
     const tailles = [0, 0, 0, 0, 0, 0]; for (const g of groupes) { expect(g.length).toBeLessThanOrEqual(5); tailles[g.length]++; }
     console.log('T292 groupes par taille (1 à 5) :', tailles.slice(1).join(' '), '; debout', debout.length, 'marcheurs', marche.length);
     // avant T292 les voisins d'un groupe étaient à 1,24–1,3 m : presque personne n'était relié à 1,2 m
-    expect(debout.length - tailles[1]).toBeGreaterThan(0.8 * debout.length);
+    expect(debout.length - tailles[1]).toBeGreaterThan(0.75 * debout.length);
     for (const g of plusieurs) for (const i of g) { let v = 9; for (const j of g) if (j !== i) v = Math.min(v, Math.hypot(c.hx[j] - c.hx[i], c.hy[j] - c.hy[i])); expect(v).toBeGreaterThanOrEqual(0.6); expect(v).toBeLessThanOrEqual(1.1); }
     for (let k = 2; k <= 5; k++) { expect(tailles[k]).toBeGreaterThan(1); expect(tailles[k]).toBeLessThan(0.5 * plusieurs.length); }
     expect(tailles[1]).toBeGreaterThanOrEqual(5);

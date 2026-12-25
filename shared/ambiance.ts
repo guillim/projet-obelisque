@@ -45,18 +45,20 @@ const LIEUX: readonly (readonly number[])[] = [
 const CAM = 6;
 // groupes [devant, à gauche, personnes] ; personnes seules [devant, à gauche] ; marcheurs [de (devant, gauche) à (devant, gauche), abscisse au départ, de front]
 const VUE0 = {
-  groupes: [[10.5, -8.5, 3], [13, -3, 2], [17, -9, 4], [13.5, 3, 3], [19, -3.5, 3], [19, 5, 2], [10, 6.5, 2]],
+  groupes: [[10.5, -8.5, 3], [13, -3, 2], [17, -9, 5], [13.5, 3, 3], [19, -3.5, 3], [19, 5, 2], [10, 6.5, 2]],
   seuls: [[9, -11.5], [19, -16], [9.5, 3.5]],
-  marcheurs: [[13, -6, 36, -6, 4, 2], [14, -12.5, 36, -12.5, 2, 2], [22, 2.5, 36, 9, 2, 2], [14, -17.5, 30, -19, 2, 2]],
+  marcheurs: [[13, -6, 36, -6, 4, 2], [14, -12.5, 36, -12.5, 2, 2], [18.5, 12, 18.5, -3, 4, 2], [14, -17.5, 30, -19, 2, 2]],
 };
 const VUE = {
-  groupes: [[11, -7, 3], [16, 6, 3], [18, -6, 2]],
+  groupes: [[11, -7, 3], [16, 6, 5], [18, -6, 2]],
   seuls: [[13, -15]],
-  marcheurs: [[14, -10.5, 34, -10, 1, 2], [17, 9.5, 34, 8, 1, 2]],
+  marcheurs: [[12, -12.5, 26.5, -12.5, 2, 2], [13, 10, 27.5, 10, 1, 2], [14, -3.4, 28, -3.4, 0, 2]],
 };
-const VUES = [VUE0, VUE, VUE, VUE];                   // places de départ 0 à 3
-const SEULS = 7;                                      // personnes de plus qui se tiennent seules (personne à moins de 2,5 m)
-const TAILLES = [2, 2, 2, 3, 3, 3, 4, 4, 5, 5];           // tailles tirées : inégales, les grands groupes plus rares
+// face à face avec la place 0, la fontaine sud à sa droite : ses équipes passent plus à gauche
+const VUE3 = { ...VUE, marcheurs: [[14, 12, 28, 12, 1, 2], [14, 3.5, 28, 3.5, 1, 2], [20, -3, 20, -16, 1, 2]] };
+const VUES = [VUE0, VUE, VUE, VUE3];                   // places de départ 0 à 3
+const SEULS = 11;                                     // personnes de plus qui se tiennent seules (personne à moins de 2,5 m)
+const TAILLES = [2, 2, 3, 3, 3, 3, 4, 4, 5, 5];           // tailles tirées : inégales, les grands groupes plus rares
 const MARCHEURS = 62;                                  // sur AMB_N personnes
 // lignes de marche (x0, y0, x1, y1, poids) : entre l'obélisque, les fontaines, le départ, le camion, le concert, les passages piétons et les
 // grilles ; chaque marcheur va et vient sur 12 à 45 m de l'une d'elles, à 3 m au plus de son axe
@@ -242,7 +244,7 @@ export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: 
     let q = r() * somme, t = 0; while (t < TRAJETS.length - 1 && q > longs[t]) q -= longs[t++];
     const [x0, y0, x1, y1] = TRAJETS[t], sens = r() < 0.5 ? 1 : -1, D = det.hypot(x1 - x0, y1 - y0), biais = det.atan2(y1 - y0, x1 - x0) + (r() - 0.5) * 0.3, ux = sens * det.cos(biais), uy = sens * det.sin(biais), s = r() * D, e = (r() * 2 - 1) * 3;   // ±0,15 rad : pas de lignes parallèles
     const x = (sens > 0 ? x0 : x1) + ux * s - uy * e, y = (sens > 0 ? y0 : y1) + uy * s + ux * e, u = r();
-    faits += equipe(x, y, ux, uy, Math.min(45, D - s + 4), FRONT[u < 0.2 || marcheurs - faits < 2 ? 0 : u < 0.62 || marcheurs - faits < 3 ? 1 : 2]);
+    faits += equipe(x, y, ux, uy, Math.min(45, D - s + 4), FRONT[u < 0.3 || marcheurs - faits < 2 ? 0 : u < 0.66 || marcheurs - faits < 3 ? 1 : 2]);
   }
   // 5. Le reste : des groupes et des gens seuls ailleurs, plus de la moitié au cœur de la place
   for (let tries = 0; tries < 20000 && total < count; tries++) {
