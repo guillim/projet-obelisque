@@ -48,7 +48,8 @@ import { auPublic } from '@shared/but';
 import { BAR } from '@shared/concert';
 import { poseGlisse, poseScooter, renderNoel, vueS } from './noel';
 import { distantes, glisses, maTrott, poseMaTrott, poseTrottDe, trotts } from './trottinette';
-import { poidsTrott, V_TROTT } from '@shared/trottinette';
+import { GENRES } from '@shared/montures';
+import { M_ROULE, poidsTrott } from '@shared/trottinette';
 import { BEQUILLE, buildTrottinettes } from './trottinettes';
 import { poseLever } from './vie-zones';
 import { poseSiegeDe } from './siege';
@@ -117,6 +118,8 @@ function renderBalloons(alpha: number): void {
 // part de la caméra « en trottinette » (elle recule un peu), suivie sans à-coup
 let camTrott = 0;
 const trottVues = horsDevant(scene, s => buildTrottinettes(s));
+/** Un deux-roues posé penche sur sa béquille ; une rosalie, un quad, non. */
+const bequille = (g: number) => (GENRES[g].penche > 0 ? BEQUILLE : 0);
 const rouleurs = new Set<number>();
 // Les trottinettes : posées sur leur béquille, puis celles qu'on roule, sous leur conducteur ((bx, by, bh) : moi, à cette image)
 function renderTrotts(bx: number, by: number, bh: number): void {
@@ -124,18 +127,19 @@ function renderTrotts(bx: number, by: number, bh: number): void {
   for (const e of distantes.values()) if (e.roule && e.k >= 0) rouleurs.add(e.k);
   for (let i = 0; i < trotts.length; i++) {
     const t = trotts[i];
-    if (!t.prise) trottVues.poser(t.x + glisses[i].x, t.y + glisses[i].y, t.h, BEQUILLE);
+    if (!t.prise && !t.absente) trottVues.poser(t.genre, i, t.x + glisses[i].x, t.y + glisses[i].y, t.h, bequille(t.genre));
   }
   const w = poidsTrott(maTrott);
   if (maTrott.e) {
-    const d = Number.isNaN(maTrott.de.x) ? null : maTrott.de;
-    const x = d ? d.x + (bx - d.x) * w : bx, y = d ? d.y + (by - d.y) * w : by;
-    trottVues.poser(x, y, d ? lerpAngle(d.h, bh, w) : bh, BEQUILLE * (1 - w) - maTrott.roulis * w);
+    const g = maTrott.genre, d = Number.isNaN(maTrott.de.x) || (g && maTrott.e === M_ROULE) ? null : maTrott.de;
+    // un engin du parc reste où il est pendant qu'on y monte et qu'on en descend
+    const k = g && d ? 0 : w, x = d ? d.x + (bx - d.x) * k : bx, y = d ? d.y + (by - d.y) * k : by;
+    trottVues.poser(g, maTrott.k, x, y, d ? lerpAngle(d.h, bh, k) : bh, bequille(g) * (1 - w) - maTrott.roulis * w);
   }
   for (const e of distantes.values()) {
     if (!e.roule) continue;
     const u = e.u * e.u * (3 - 2 * e.u), d = e.de;
-    trottVues.poser(d ? d.x + (e.x - d.x) * u : e.x, d ? d.y + (e.y - d.y) * u : e.y, d ? lerpAngle(d.h, e.h, u) : e.h, BEQUILLE * (1 - u) - e.roulis * u);
+    trottVues.poser(e.genre, Math.max(0, e.k), d ? d.x + (e.x - d.x) * u : e.x, d ? d.y + (e.y - d.y) * u : e.y, d ? lerpAngle(d.h, e.h, u) : e.h, bequille(e.genre) * (1 - u) - e.roulis * u);
   }
   trottVues.fin();
 }
@@ -334,8 +338,8 @@ export function render(alpha: number, dt: number): void {
     const cx = Math.cos(footYaw), cy = Math.sin(footYaw);
     const sk = secousse(dt, 0.07, 0.7);
     // Au ballon : la caméra monte avec moi (lissée), recule un peu et plonge vers le sol pour qu'on voie la place d'en haut (T25)
-    camTrott += (poidsTrott(maTrott) * (0.5 + 0.5 * Math.min(1, maTrott.v / V_TROTT)) - camTrott) * Math.min(1, dt * 3);
-    const back = foot.camDist + camLift * 0.5 + camBal * 1.2 + camTrott * 1.3;
+    camTrott += (poidsTrott(maTrott) * (0.5 + 0.5 * Math.min(1, maTrott.v / GENRES[maTrott.genre].v)) - camTrott) * Math.min(1, dt * 3);
+    const back = foot.camDist + camLift * 0.5 + camBal * 1.2 + camTrott * GENRES[maTrott.genre].recul;
     camera.position.set(x - cx * back + skX * sk * cy, foot.camHeight + camLift * 1.05 + camBal * 0.5 + camTrott * 0.3 + skY * sk, -(y - cy * back) + skX * sk * cx);
     // T64d : le cube ne cache pas le joueur (la caméra peut y entrer : on voit à travers de l'intérieur)
     cameraCube(camera.position, x, y, meBody.fly.alt + meBody.z, dt);
@@ -347,7 +351,7 @@ export function render(alpha: number, dt: number): void {
     // B322 : pendant mon selfie, la caméra passe devant mon visage
     cameraSelfie(camera.position, tmp, x, y, lerpAngle(wPrev.h, walker.h, alpha), dt);
     camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16);
-    champ(cam.fov + 7 * partSprint(), dt);
+    champ(cam.fov + 7 * partSprint() + (GENRES[maTrott.genre].moteur && maTrott.e ? 9 * maTrott.v / 17 : 0), dt);
   }
   vueTir(); imageFoire(nowMs / 1000); if (vueFoire(dt)) people.hide(SLOT_ME);
   vueImposee?.();

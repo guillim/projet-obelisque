@@ -20,7 +20,9 @@ import { stepPied, type Pied } from '@shared/escalade';
 import { FY_ASSIS } from '@shared/siege';
 import { jeSuisAssis, pasMonSiege } from './siege';
 import { enTrott, maTrott, pasMaTrott, pasTrotts } from './trottinette';
-import { FY_TROTT, M_MONTE, poidsTrott } from '@shared/trottinette';
+import { contourner } from '@shared/contourne';
+import { GENRES } from '@shared/montures';
+import { M_DESCEND, M_MONTE, poidsTrott } from '@shared/trottinette';
 import { free, lunging, tickActor } from '@shared/actor';
 import { aloft, BAL_REACH_Z, driftFlight, flying, holding, nearBalloon, pedWantsBalloon, startFlight, stepBalloons } from '@shared/balloon';
 import { stepClosures } from '@shared/world';
@@ -65,6 +67,7 @@ function eviter(x: number, y: number, fast: boolean, gisant: boolean, vx: number
   const a = aEviter[avoid.length] ??= { x: 0, y: 0, fast: false, gisant: false, vx: 0, vy: 0 };
   a.x = x; a.y = y; a.fast = fast; a.gisant = gisant; a.vx = vx; a.vy = vy; avoid.push(a);
 }
+const detour = { x: 0, y: 0 };
 export function step(): void {
   obstacles.length = 0; folk.length = 0;
   // c.s.z : la hauteur dans le looping, pour que personne au sol ne soit poussé d'en haut (B221)
@@ -197,11 +200,13 @@ export function step(): void {
     const mx = siege.actif ? siege.mx : (fx * st.y + fy * st.x) * slow, my = siege.actif ? siege.my : (fy * st.y - fx * st.x) * slow;
     // T326 : sur une trottinette, c'est elle qui conduit ; les gens et la circulation agissent comme à pied
     const roule = pasMaTrott(mx, my, !!conduit || etreint || siege.actif || enManege() >= 0);
+    const evite = !conduit && !siege.actif && !roule && !etreint && meBody.sur <= 0 && !flying(meBody.fly) && !enNoel() && contourner(walker.x, walker.y, mx, my, hypot(walker.vx, walker.vy), detour);
+    const dx = evite ? detour.x : mx, dy = evite ? detour.y : my;   // un réverbère, un tronc : on passe à côté
     const grimpe = escalader(mx, my, !!conduit || enTir() || enManege() >= 0 || siege.actif || roule, lulled() || etreint);
     pied.conduit = !!conduit || siege.tient || roule || enManege() >= 0; pied.gele = etreint;
-    stepPied(meBody, grimpe, mx, my, courir(marche(), mx, my, !conduit && !siege.actif && !roule && !grimpe && slow === 1 && !enNoel() && !flying(meBody.fly)), allCarStates, world.props, pied, DT);
+    stepPied(meBody, grimpe, dx, dy, courir(marche(), dx, dy, !conduit && !siege.actif && !roule && !grimpe && slow === 1 && !enNoel() && !flying(meBody.fly)), allCarStates, world.props, pied, DT);
     if (siege.tient || roule) pied.percute();
-    if (roule && maTrott.e !== M_MONTE) pied.repousse();
+    if (roule && maTrott.e !== M_MONTE && !(maTrott.genre && maTrott.e === M_DESCEND)) pied.repousse();
     setNearPlayer(-1); let bestP = HUG_RANGE;
     for (let k = 0; k < remotes.length; k++) { const r = remotes[k]; if (r.m !== 0 || r.fy > BAL_REACH_Z || !niveauDistant(meBody, r)) continue; const d = hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; setNearPlayer(r.id); } }   // en l'air au ballon : pas de câlin
     for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const q = pedSt[i], d = hypot(q.x - walker.x, q.y - walker.y); if (d < bestP && huggable(i) && memeNiveau(meBody, peds[i])) { bestP = d; setNearPlayer(PEDK(i)); } }   // les promeneurs aussi
@@ -284,6 +289,6 @@ export function netSend(): void {
   }
   if (cs.length) st.cs = cs;
   if (mode === 'foot' && jeSuisAssis()) st.fy = FY_ASSIS;
-  if (mode === 'foot' && enTrott() && poidsTrott(maTrott) > 0.3) st.fy = FY_TROTT;
+  if (mode === 'foot' && enTrott() && (maTrott.genre && maTrott.e === M_DESCEND ? Number.isNaN(maTrott.de.x) : poidsTrott(maTrott) > 0.3)) st.fy = GENRES[maTrott.genre].fy;
   sendState(st);
 }

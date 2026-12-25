@@ -1,13 +1,13 @@
 // T326 : côté jeu des trottinettes (règles : shared/trottinette.ts ; docs/domaines/jeu.md) : la mienne, celles que roulent les autres
-// joueurs (reconnus à leur hauteur FY_TROTT), les gens qu'on heurte, et ce que le dessin lit.
+// joueurs (reconnus à la hauteur de leur genre, shared/montures.ts), les gens qu'on heurte, et ce que le dessin lit.
 import { hypot } from '@shared/maths';
-import { chezElle, descendre, ecartee, FY_TROTT, lacher, M_MONTE, M_RIEN, makeMonture, makeTrotts, monter, pasTrott, placeLibre, poidsTrott, prendre, rendre, trottProche, type Autour, type Pose2 } from '@shared/trottinette';
+import { GENRES, genreDe } from '@shared/montures';
+import { chezElle, descendre, ecartee, lacher, M_MONTE, M_RIEN, makeMonture, makeParc, makeTrotts, monter, pasTrott, placeLibre, poidsTrott, prendre, rendre, trottProche, veillerZone, type Autour, type Pose2 } from '@shared/trottinette';
 import { floorPed, memeNiveau, staggerPed } from '@shared/punch';
 import { free } from '@shared/actor';
 import { knockPed } from '@shared/peds';
 import { aloft, flying, holding } from '@shared/balloon';
 import { nearCrowd, SPEC_N } from '@shared/concert';
-import { dansAire } from '@shared/zones';
 import type { Pose } from '../people';
 import { thud } from '../audio';
 import { enNoel } from '../decor/noel';
@@ -21,13 +21,22 @@ import { knockKey } from './plaquage';
 import { jeSuisAssis } from './siege';
 import { enTir } from './biathlon';
 
-export const trotts = makeTrotts(), maTrott = makeMonture();
+export const trotts = [...makeTrotts(), ...makeParc()], maTrott = makeMonture();
 /** Heurter quelqu'un : au-delà de V_HEURT on titube tous les deux, au-delà de V_TOMBE on tombe (m/s). */
 export const V_HEURT = 3, V_TOMBE = 5;
 const gens: number[] = [];
 let autour: Autour | null = null;
 function voisins(x: number, y: number): Autour { autour ??= { cars: allCarStates, props: world.props, gens, n: 0 }; autour.n = gensAutour(x, y, 8, gens); return autour; }
 
+/** Tour de mon pédalier (rad). */
+let phase = 0;
+/** Moteur de mon engin : [boîte de son (0 : aucun), vitesse, gaz]. */
+const regime = [0, 0, 0];
+export function regimeMonture(): readonly number[] {
+  const g = GENRES[maTrott.genre], w = maTrott.e === M_RIEN ? 0 : g.moteur, v0 = regime[1];
+  regime[0] = w; regime[1] = maTrott.v; regime[2] = w && maTrott.v > Math.max(1, v0 - 0.01) ? 0.4 + 0.6 * maTrott.v / g.v : 0;
+  return regime;
+}
 export const enTrott = (): boolean => maTrott.e !== M_RIEN;
 /** La trottinette que mon personnage peut prendre, -1 : aucune. */
 export function trottOfferte(): number {
@@ -38,14 +47,15 @@ export function trottOfferte(): number {
 export function boutonTrott(): boolean {
   if (maTrott.e !== M_RIEN) { descendre(maTrott); return true; }
   const k = trottOfferte(); if (k < 0) return false;
-  monter(maTrott, trotts, k); return true;
+  monter(maTrott, trotts, k, walker.x, walker.y); return true;
 }
 function descente(): void { lacher(maTrott, trotts, walker, voisins(walker.x, walker.y)); }
 
 // Quelqu'un droit devant, à moins d'un pas : on se heurte, et la trottinette reste là.
 const devant = (x: number, y: number) => {
   const dx = x - walker.x, dy = y - walker.y, c = Math.cos(walker.h), s = Math.sin(walker.h), av = dx * c + dy * s;
-  return av > 0 && av < 1.05 && Math.abs(dy * c - dx * s) < 0.6;
+  const g = GENRES[maTrott.genre], nez = g.caisse[0] ?? [0, 0];
+  return av > 0 && av < 1.05 + nez[0] && Math.abs(dy * c - dx * s) < 0.6 + Math.abs(nez[1]);
 };
 function heurter(): boolean {
   const v = maTrott.v; if (v <= V_HEURT) return false;
@@ -59,6 +69,8 @@ function heurter(): boolean {
   for (let k = 0; k < remotes.length && !touche; k++) { const r = remotes[k]; touche = r.m === 0 && r.tilt <= 0.3 && devant(r.x, r.y); }
   if (!touche && nearCrowd(crowd, walker.x, walker.y, 1.1)) for (let i = SPEC_N; i < crowd.n && !touche; i++) touche = !specSkip(i) && devant(specPos[i].x, specPos[i].y);
   if (!touche) return false;
+  // une rosalie, un quad : on ne tombe pas, on ralentit
+  if (GENRES[maTrott.genre].lourd) { maTrott.v *= 0.55; thud(Math.min(1, v / 9)); setShake(Math.max(shake, 0.4)); return false; }
   descente();
   if (tombe) floorPed(meBody, -c, -s); else staggerPed(meBody, -c, -s);
   thud(Math.min(1, v / 9)); setShake(Math.max(shake, 0.4));
@@ -78,37 +90,41 @@ export function pasMaTrott(mx: number, my: number, gene: boolean): boolean {
     descente(); knockPed(meBody, -c * v * 0.5, -s * v * 0.5); thud(1); setShake(Math.max(shake, 0.7));
     return false;
   }
+  { const g = GENRES[maTrott.genre]; if (g.tour) phase += maTrott.v * DT * 6.283 / g.tour; }
   // aucun geste de mes mains ou de mes jambes pendant ce temps (poing, plaquage, câlin, siège, escalade)
   if (maTrott.e !== M_RIEN) meBody.lock = Math.max(meBody.lock, 2 * DT);
   return true;
 }
 
 // --- Les autres joueurs : k leur trottinette (-1 : aucune d'ici), u monte 0..1, de sa place, puis celle où elle est reposée ---
-export interface Distante { k: number; u: number; de: Pose2 | null; x: number; y: number; h: number; roulis: number; roule: boolean; vu: boolean }
+export interface Distante { genre: number; phase: number; k: number; u: number; de: Pose2 | null; x: number; y: number; h: number; roulis: number; roule: boolean; vu: boolean }
 export const distantes = new Map<number, Distante>();
 /** La monture d'un autre joueur : le serveur ne sait rien des trottinettes, chaque téléphone déduit laquelle quitte sa place. */
 function suivreDistants(): void {
   for (const e of distantes.values()) e.vu = false;
   for (let k = 0; k < remotes.length; k++) {
-    const r = remotes[k], roule = r.m === 0 && Math.abs(r.fy - FY_TROTT) < 0.004;
+    const r = remotes[k], genre = r.m === 0 ? genreDe(r.fy) : -1, roule = genre >= 0;
     let e = distantes.get(r.id);
-    if (roule && (!e || !e.roule)) {
-      let t = -1, bd = 2.5;
-      for (let i = 0; i < trotts.length; i++) { const d = hypot(trotts[i].x - r.x, trotts[i].y - r.y); if (!trotts[i].prise && d < bd) { bd = d; t = i; } }
+    if (roule && (!e || !e.roule || e.genre !== genre)) {
+      if (e?.roule && e.k >= 0) rendre(trotts[e.k], chezElle(trotts[e.k]));
+      let t = -1, bd = 2.5 + GENRES[genre].r;
+      for (let i = 0; i < trotts.length; i++) { const d = hypot(trotts[i].x - r.x, trotts[i].y - r.y); if (!trotts[i].prise && !trotts[i].absente && trotts[i].genre === genre && d < bd) { bd = d; t = i; } }
       let de: Pose2 | null = null;
       if (t >= 0) { de = { x: trotts[t].x, y: trotts[t].y, h: trotts[t].h }; prendre(trotts[t]); }
-      distantes.set(r.id, e = { k: t, u: e ? e.u : 0, de, x: r.x, y: r.y, h: r.h, roulis: 0, roule: true, vu: true });
+      distantes.set(r.id, e = { genre, phase: 0, k: t, u: e ? e.u : 0, de, x: r.x, y: r.y, h: r.h, roulis: 0, roule: true, vu: true });
     }
     if (!e) continue;
     e.vu = true;
     if (roule) {
       const d = Math.atan2(Math.sin(r.h - e.h), Math.cos(r.h - e.h)), v = hypot(r.x - e.x, r.y - e.y) / DT;
-      e.roulis += (Math.max(-0.26, Math.min(0.26, Math.atan2(v * d / DT, 9.8) * 0.8)) - e.roulis) * 0.06;
+      const g = GENRES[e.genre], p = Math.abs(g.penche);
+      e.roulis += (Math.max(-p, Math.min(p, Math.atan2(v * d / DT, 9.8) * 0.8)) * Math.sign(g.penche) - e.roulis) * 0.06;
+      if (g.tour) e.phase += v * DT * 6.283 / g.tour;
       e.x = r.x; e.y = r.y; e.h = r.h; e.u = Math.min(1, e.u + DT / 0.4);
     } else {
       if (e.roule) {
         e.roule = false; e.de = null;
-        if (e.k >= 0) { const t = trotts[e.k]; e.de = placeLibre(r, t, voisins(r.x, r.y)); rendre(t, e.de); }
+        if (e.k >= 0) { const t = trotts[e.k]; e.de = e.genre ? { x: e.x, y: e.y, h: e.h } : placeLibre(r, t, voisins(r.x, r.y)); rendre(t, e.de); }
       }
       e.x = r.x; e.y = r.y; e.h = r.h; e.u -= DT / 0.4;
       if (e.u <= 0) distantes.delete(r.id);
@@ -126,8 +142,7 @@ export function pasTrotts(): void {
     const t = trotts[i], g = glisses[i];
     g.x *= 0.85; g.y *= 0.85;
     if (t.prise) continue;
-    // sa zone s'est refermée : elle rentre à sa place
-    if (!dansAire(t.x, t.y, 0)) { rendre(t, chezElle(t)); continue; }
+    veillerZone(t); if (t.absente) continue;
     for (let c = 0; c < allCarStates.length; c++) {
       const x = t.x, y = t.y;
       if (c >= allCarStates.length - ai.length && ai[c - (allCarStates.length - ai.length)].gone > 0) continue;
@@ -142,13 +157,13 @@ export function poseMaTrott(q: Pose): Pose {
   const w = poidsTrott(maTrott);
   if (w <= 0) return q;
   // ni geste d'émoticône ni objet en main : les deux sont au guidon
-  q.trott = w; q.trottRoulis = maTrott.roulis; q.speed = 0; q.emo = undefined; q.selfie = undefined; q.hold = false;
+  q.trott = w; q.trottRoulis = maTrott.roulis; q.trottGenre = maTrott.genre; q.trottPhase = phase; q.speed = 0; q.emo = undefined; q.selfie = undefined; q.hold = false;
   return q;
 }
 export function poseTrottDe(id: number, q: Pose): Pose {
   const e = distantes.get(id); if (!e || e.u <= 0) return q;
-  q.trott = e.u * e.u * (3 - 2 * e.u); q.trottRoulis = e.roulis; q.speed = 0; q.emo = undefined; q.selfie = undefined; q.hold = false;
+  q.trott = e.u * e.u * (3 - 2 * e.u); q.trottRoulis = e.roulis; q.trottGenre = e.genre; q.trottPhase = e.phase; q.speed = 0; q.emo = undefined; q.selfie = undefined; q.hold = false;
   return q;
 }
 /** Pour les tests. */
-export const etatTrott = () => ({ e: maTrott.e, k: maTrott.k, v: maTrott.v, trotts: trotts.map(t => ({ x: t.x, y: t.y, h: t.h, prise: t.prise })) });
+export const etatTrott = () => ({ e: maTrott.e, k: maTrott.k, v: maTrott.v, genre: maTrott.genre, trotts: trotts.map(t => ({ x: t.x, y: t.y, h: t.h, prise: t.prise, genre: t.genre, absente: t.absente })) });

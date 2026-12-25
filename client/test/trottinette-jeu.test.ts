@@ -5,6 +5,7 @@ import { banc, joueur, type Banc } from './banc-pose';
 import { makeBody } from '../../shared/peds';
 import { makeWalker } from '../../shared/walker';
 import { FY_TROTT, M_RIEN, M_ROULE, V_TROTT } from '../../shared/trottinette';
+import { GENRES } from '../../shared/montures';
 import { B } from '../src/personnages/squelette';
 import { GUIDON, PLATEAU_Y } from '../src/personnages/trottinette';
 
@@ -76,6 +77,13 @@ describe('un autre joueur en trottinette', () => {
     expect(T.trotts[0].prise).toBe(false); expect(Math.hypot(T.trotts[0].x - r.x, T.trotts[0].y - r.y)).toBeLessThan(1.3);
     r.fy = FY_TROTT; T.pasTrotts(); expect(T.trotts[0].prise).toBe(true);
     H.remotes = []; T.pasTrotts(); expect([T.trotts[0].x, T.trotts[0].prise]).toEqual([T.trotts[0].x0, false]);
+  });
+  it('un quad reste là où il en descend, et n’est pris que par qui roule en quad', () => {
+    const k = T.trotts.findIndex(t => t.genre === 4), q = T.trotts[k]; q.absente = false; q.prise = false; q.x = q.x0 = O.x; q.y = q.y0 = O.y + 1;
+    const r = { id: 7, m: 0, x: O.x, y: O.y, h: 0, fy: GENRES[1].fy, tilt: 0 };
+    H.remotes = [r]; T.pasTrotts(); expect(q.prise).toBe(false); expect(T.distantes.get(7)!.k).toBe(-1);
+    r.fy = GENRES[4].fy; T.pasTrotts(); expect(q.prise).toBe(true); for (let i = 0; i < 30; i++) { r.x += 0.1; T.pasTrotts(); }
+    const x = r.x; r.fy = 0; r.y += 0.2; T.pasTrotts(); expect([q.prise, q.x, q.y]).toEqual([false, x, O.y]);
   });
   it('à pied (vieux siège, saut) : aucune trottinette prise', () => {
     H.remotes = [{ id: 7, m: 0, x: O.x, y: O.y, h: 0, fy: 0.01, tilt: 0 }]; T.pasTrotts();

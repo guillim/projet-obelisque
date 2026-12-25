@@ -35,7 +35,8 @@ export const REGLES = [
   // actions de jeu (T59e : client/src/jeu/actions/) : tous les gestes et ce sur quoi ils agissent
   [/^shared\/(noel|glisse|biathlon)\.ts$|^client\/src\/(neige|equipement)\.ts$|^client\/src\/decor\/(noel|noel-objets|traineau)\.ts$|^client\/src\/jeu\/(actions\/)?(noel|biathlon)\.ts$|^client\/src\/personnages\/glisse\.ts$/, ['noel', 'passage', 'nuit']],
   [/^shared\/foire(-rail)?\.ts$|^client\/src\/audio-foire\.ts$|^client\/src\/decor\/foire(-geo)?\.ts$|^client\/src\/jeu\/(actions\/)?foire\.ts$/, ['foire']],
-  [/^shared\/sprint\.ts$|^client\/src\/jeu\/sprint\.ts$/, ['mouvement', 'demarrage']],
+  [/^shared\/(sprint|contourne)\.ts$|^client\/src\/jeu\/(actions\/)?sprint\.ts$/, ['parc', 'mouvement', 'demarrage']],
+  [/^shared\/(montures|trottinette)\.ts$|^client\/src\/jeu\/(montures-geo|trottinettes?|actions\/trottinette)\.ts$|^client\/src\/personnages\/(selle|trottinette)\.ts$/, ['parc', 'demarrage']],
   [/^shared\/(festival|playa)\.ts$|^client\/src\/decor\/(festival|elephants|artifice|feu)\.ts$/, ['passage', 'nuit', 'playa']],
   [/^client\/src\/jeu\/actions\//, JEU],
   // écran d'accueil et connexion (DOM seul) ; crochet de remise des tests

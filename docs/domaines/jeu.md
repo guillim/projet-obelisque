@@ -68,6 +68,18 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - **Cost:** one instanced mesh (152 triangles a scooter, 136 before) and one of contact spots, both only for the scooters in view (before: one mesh a row in view), so at most one draw call more; page +11.5 kB (3563.65 to 3575.16, against origin/main 4a741a3a). Draw calls and frame time not measured in a browser.
 - Checks: `trottinette.test.ts` (rules, walls with controls, edge of the map, no room, car), `trottinette-jeu.test.ts` (game side, other players, hands and feet on the scooter on the ten bodies, 120 Hz mount).
 
+## Park rides (Paul, 25 Dec; `shared/montures.ts`, `jeu/montures-geo.ts`, `personnages/selle.ts`)
+
+- **Asked:** "it's rubbish not to be able to drive in the park, add motocross bikes, rosalies, bicycles and a quad". Cars still stay out (`pietons`, `zones.md`). Fifteen rides in two rows, noses to the alley: past the gate (y -6.4, x 146 to 159) and in front of the funfair (y 123, x 316 to 327): 4 motocross, 2 quads, 3 rosalies, 6 bicycles. They can be ridden out through the gate onto the square.
+- **Same rules as the kick scooter** (`trottinette.ts`), one table `GENRES`: top speed 9.5 (bicycle), 6 (rosalie), 17 (motocross), 14 m/s (quad); acceleration, brake, turning, lean, body corners tested against the solids (`caisse`), camera distance, engine voice. Scooter figures are row 0, unchanged.
+- **What differs from the scooter:** the ride does not move when one gets on or off, the body walks to it and back (0.6 s, `Monture.a`); a quad or a rosalie knocks someone over without throwing its rider (speed × 0.55) and never throws him against a wall; the motocross throws him above 8 m/s lost at once, the bicycle above 5.5.
+- **The garden closed**, rides parked inside are gone (neither solid, drawn nor offered, `veillerZone`); one left on the square stays there.
+- **Pose** (`selle.ts`): hips on the saddle, hands on the bar or the wheel, feet by IK on turning pedals (`trottPhase`, from the distance ridden) or on the pegs; the rosalie is driven from its left seat, the right one stays empty (nobody rides along).
+- **Online, no server change:** `fy` = 0.03 to 0.06 m by kind (`genreDe`), same limits as the scooter's; an older page sees someone running a few centimetres high.
+- **Drawing:** original shapes, no brand; one instanced mesh a kind, drawn within 90 m and in view, tint on the pure white parts only: at most 4 more draw calls. Wheels, bars and pedals do not turn. Highest measured in the garden by `parc`: 88 calls, 235,000 triangles.
+- Sound: the car's engine voice at two other pitches (motocross, quad); nobody has listened to it. Never tried on an iPhone.
+- Checks: `montures.test.ts` (places against the real pack and the funfair, closed garden, ride, wall, getting off, pose on ten bodies), `trottinette-jeu.test.ts`, browser step `parc` (`test/parc.mjs`: real touches for sprint, MONTER, stick, DESCENDRE).
+
 ## Climbing (T56a)
 
 **Where a pose layer reads it (T56b, for T56c)**, the same `Grimpe` for every drawn person, all in `client/src/jeu/escalade.ts`: my character `maGrimpe`; pedestrian or friend `i` `grimpeurs.g[i]` (feet height `peds[i].fly.alt`); another player `grimpeDistante(id)` (feet height `r.fy`), `undefined` when not gesturing.
@@ -110,6 +122,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 ## Files
 
 - kick scooters (T326): `trottinette.ts` (in `shared/`: rules; in `jeu/`: the game side), `jeu/trottinettes.ts` (their mesh), `jeu/actions/trottinette.ts` (the MONTER use)
+- park rides: `montures.ts` in `shared/` (kinds and places), `jeu/montures-geo.ts` (their meshes), `personnages/selle.ts` (seated pose)
 - `client/src/jeu/temoins.ts` (T316: witnesses of a blow keep their distance; rules in `comportements.md`).
 - `jeu/garees.ts`, `jeu/sorties.ts` (T300: taking a parked car; rules in `voitures.md`)
 - actions, same rules for everyone: `hug.ts` (hug face to face: approach, close hold, facing, parting), `punch.ts`, `kick.ts`, `coups.ts` (T44 punch and kick variants and combos), `takedown.ts` (reach, cooldown, rise, immunity), `duo.ts` (ground takedown for two and hold: anchor, room check, timing; client and server), `actor.ts` (attacker side shared by every body), `cibles.ts` (T62a: who can receive a gesture, a pedestrian's aim and takedown check, shared by `jeu/` and the test arena), `npc.ts` and `friend.ts` (entry points of the pedestrian decisions and the friend, now in `comportements/`);
@@ -144,7 +157,8 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 - `jeu/selfie-vue.ts` (B322: the selfie camera's move, no rendering) and `jeu/selfie.ts` (what interrupts it, what is free around me)
 - `jeu/camera-mur.ts` (T281: on foot in a zone, the camera slides off façades; rules in `zones.md`)
 - `jeu/foire.ts`, `jeu/actions/foire.ts`, `audio-foire.ts` (funfair of the Tuileries: boarding by the MONTER button, ride camera, sounds; rules in `zones.md`)
-- `jeu/sprint.ts`, `sprint.ts` in `shared/` (25 Dec, asked by Paul, "we run like a 60-year-old's jog": the stick held past 0.92 for 0.25 s builds up in 0.9 s from the run's 6.2 m/s to 10 m/s; a softer stick, a sharp turn or a wall gives it back in 0.3 s; day world only, not in the air, climbing or seated; the field widens by up to 7° and the stride lengthens; `client/test/sprint.test.ts`)
+- `jeu/sprint.ts`, `jeu/actions/sprint.ts`, `sprint.ts` in `shared/` (25 Dec, asked by Paul, "we run like a 60-year-old's jog", then "we can't sprint" on the phone: the first threshold, 0.92 of the stick, was lost at every tremor of the thumb and nothing said it existed). The SPRINT button (above POING, Shift key) starts it at once from 0.35 of the stick and holds until the stick is let go for 1 s or a second press; without it, the stick past 0.85 for 0.25 s starts it and 0.6 holds it. It builds up in 0.9 s from the run's 6.2 m/s to 10 m/s, the same speed whatever the stick while it holds; letting go, a sharp turn or a wall gives it back in 0.3 s. Day world only, not in the air, climbing or seated; camera field +7°.
+- `contourne.ts` in `shared/` (25 Dec, Paul: "a bug with the lamp posts in the park"): on foot, running straight at a lamp post or a trunk pinned the body on it with the stick held. The wanted direction now passes beside anything narrow (half width up to 0.5 m) and tall (1.6 m or more, or one of the square's posts by tag), on the side where it sticks out least, from 0.9 m plus 0.22 s of speed away. Walls, benches and what is climbed: unchanged. Player only, not pedestrians. Tests `contourne.test.ts` (with the control that sticks), `sprint.test.ts`; browser step `parc`.
 - `jeu/voisinage.ts` (T201: solids and people around me, listed once a frame, for the selfie camera)
 - `jeu/telephone.ts` (T125: which pedestrians look at their phone this frame, and what `crepes.ts` draws in each hand; hook `__game.tels`) Checked by `telephone-jeu.test.ts` (`personnages.md`).
 - `jeu/reseau.ts` (remote players sampled, remote-held cars, `simulated`)

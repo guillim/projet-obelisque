@@ -39,7 +39,7 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
    *  (0 : en élan), vrille : vitesse de pirouette (rad/s). */
   glisse?: number; gPhase?: number; gPousse?: number; vrille?: number; assisRoulis?: number;
   /** T326 (trottinette.ts) : debout sur une trottinette, part de la pose (0 à 1) ; inclinaison en virage (rad, positive à gauche). */
-  trott?: number; trottRoulis?: number;
+  trott?: number; trottRoulis?: number; /** Rang dans GENRES (shared/montures.ts) et tour du pédalier (rad). */ trottGenre?: number; trottPhase?: number;
   /** Geste du corps avec une émoticône (T119, emote.ts) : emo, rang de l'émoticône montrée (shared/emote.ts) ; emoT, secondes depuis qu'elle l'est. */
   emo?: number; emoT?: number;
   /** Maintien à l'arrêt (T73, maintiens.ts) : parle, il parle à quelqu'un (gestes des mains) ; maintien : rang imposé, sinon tiré par personne ;

@@ -8,6 +8,7 @@ import './noel';
 import './poing';
 import './plaquage';
 import './pied';
+import './sprint';
 import './batte';
 import './ballon';
 import './calin';
