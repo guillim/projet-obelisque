@@ -5,7 +5,7 @@
 //    gestes et lieux de phasesJeu, ombre coupée par le garde-fou puis remise. Les mesures de temps d'image de demarrage.mjs (premières
 //    5 s, à-coups), le toucher avant la fin du préchauffage et le calibrage à horloge simulée restent dans la passe profonde.
 //  Page B (« #test ») : accueil 3–10 (pseudo, refus, clavier, serveur absent ou muet, solo, tailles d'écran), puis hud.mjs, puis les
-//    budgets de vues à la caméra du jeu (vues de densite.mjs et de t48.mjs : ≤ 140 appels, ≤ 350 000 triangles).
+//    budgets de vues à la caméra du jeu (vues de densite.mjs et de t48.mjs : ≤ 150 appels, ≤ 350 000 triangles).
 // Usage : node test/chaud.mjs [--vues] (captures dans qa/chaud/ et celles d'accueil et hud ; sans --vues, aucune capture)
 //         [--scenes=a,b] (sous-ensemble : accueil, demarrage, hud, budgets ; accueil est toujours chargé, il ouvre les deux pages)
 import { lancer } from './navigateur.mjs';
@@ -101,7 +101,7 @@ if (veut('budgets')) {
     // (foule, voitures, niveaux de détail qui suivent le joueur), puis 2 images : la seconde est mesurée
     stats[nom] = await Q.evaluate(([x, y, yaw]) => { const g = window.__game; g.setWalker({ x, y, h: yaw, vx: 0, vy: 0 }, yaw); g.step(88); g.render(); g.step(1); const r = g.render(); return { calls: r.calls, tris: r.triangles }; }, v);
     if (VUES) await Q.screenshot({ path: `${OUT}/vue-${nom}.jpg`, type: 'jpeg', quality: 80 });
-    check(`budget à la caméra du jeu, vue ${nom} : ≤ 140 appels, ≤ 350 000 triangles, scène dessinée`, stats[nom].calls <= 140 && stats[nom].tris <= 350000 && stats[nom].calls >= 30, JSON.stringify(stats[nom]));
+    check(`budget à la caméra du jeu, vue ${nom} : ≤ 150 appels, ≤ 350 000 triangles, scène dessinée`, stats[nom].calls <= 150 && stats[nom].tris <= 350000 && stats[nom].calls >= 30, JSON.stringify(stats[nom]));
   }
   console.log('vues ' + JSON.stringify(stats));
   fin();

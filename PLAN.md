@@ -32,7 +32,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T196 | **The exit no longer waits for the big packs** (was B448; orchestrator's decision, 24 Dec, to be reported to the owner: a rider heading straight for the gate found it shut 8.6 to 13.5 s with no cue) | review | builder | branch `t196-sortie-sans-attente`. Emulator, player at the gate from the start: open exit 8.7–18.5 s → 1.7–1.9 s unthrottled, 10.9–13.5 → 2.0–3.1 s at 10 Mbit/s; packs not delayed (nine alternated pairs at 10 Mbit/s: median 11.8 s with the zone, 13.4 s without; late runs happen without a zone too). Low fetch priority, one build step in a frame where a pack uploads, cue for a held-back zone (vitest only). Left for T191: texture step that takes turns. Not run: `regression`, `multi`, full suite; no iPhone |
 | T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (takes over B440) | blocked | builder (t194) | Tried and reverted (24 Dec): end behind the Saint-Honoré corner costs 13 % of passes (outer lane −8 %, inner −18 %), over the 5 % agreed; speed × 1.2 does not make it up. Owner to choose: keep today (cars shrink out at y = 302), take the loss, or 16 cars (lane ranks and old page/server compatibility to build). `docs/domaines/zones.md`, Limits |
 | T287 | **Tuileries horseshoe: invisible wall at y = ±90.2, floating flat pavilions** (review 4) | doing | builder-visual | |
-| T288 | **Zones under 140 draw calls everywhere: north of the church, octagon's west rim; garden closes from the square** (review 4) | doing | builder | |
+| T288 | **Zones lighter: walls hide the square: north of the church, octagon's west rim; garden closes from the square** (review 4) | doing | builder | |
 
 ## Backlog (not ordered, not started)
 

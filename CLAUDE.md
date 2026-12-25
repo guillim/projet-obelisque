@@ -94,7 +94,7 @@ Only the decisions every task needs. All the others, with their reasons and cost
 
 **Everything procedural.** Textures, geometry and baked shadows are made by code, except the optional photo pack.
 
-**Fluidity is paid for.** Around 100 to 140 draw calls, no full-screen pass, and rule 3b (§7) for any rendering change. New objects must be in the scene at load, not created at first use (`docs/domaines/performance.md`).
+**Fluidity is paid for.** Around 100 to 150 draw calls (owner, 25 Dec), no full-screen pass, and rule 3b (§7) for any rendering change. New objects must be in the scene at load, not created at first use (`docs/domaines/performance.md`).
 
 **Code by domains that evolve in parallel (owner, 21 Dec).** Many new behaviours and objects are coming (people above all), so the code is split into domains that separate agents can change at the same time without conflicts. Rules: one domain per folder (`client/src/jeu/` the game loop and modes, `client/src/personnages/` the character renderer and its pose layers, `client/src/decor/` the square's static scenery, `shared/comportements/` pedestrian goals and behaviours); a new behaviour, pose layer or scenery piece is a new file plus one registration line in its domain's registry, not an edit of a long shared file; the old entry files (`main.ts`, `people.ts`, `scene.ts`, `peds.ts`, `but.ts`) stay as thin entry points that keep their exported names, so other domains' imports do not move; a file over ~500 lines is split along its domain. How to add a pedestrian goal: `docs/domaines/comportements.md`; a player action: `docs/domaines/jeu.md`; a pose: `docs/domaines/personnages.md`.
 
@@ -140,7 +140,7 @@ All from `client/`, with `MULTI_PORT=<free port>`; one command runs the checks a
 - A builder may still open the game to look at its own change (one short probe or capture, about a minute): that is looking, not a test suite.
 
 1. `npx tsc --noEmit` clean and `npx vitest run` green.
-2. When rendering tests were agreed: no page errors, and look at the images they write in `qa/` (outside Git, absent from a fresh clone), do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 290–350k).
+2. When rendering tests were agreed: no page errors, and look at the images they write in `qa/` (outside Git, absent from a fresh clone), do not trust numbers alone. Watch draw calls (≤ ~150) and triangles (≈ 290–350k).
 3. Networking or actions between players: recommend `multi` to the owner (required before a deployment, T9): `MULTI_PORT=<free port> node test/multi.mjs` with a timeout. The test starts and stops its own server; never kill `server.mjs` processes globally (other worktrees run theirs), only one you started yourself, by its PID.
 3b. Any change to rendering (shaders, textures, geometry, characters): give the page size, and recommend the frame-time measurement when the change can cost frames. Once the owner agrees, measure whole-frame time before and after, same SwiftShader setup, at least two runs, on the eye-level, oblique and island views, and give the page-size delta from a build of the parent commit. Fluidity is goal 1: a frame-time rise above ~5 % needs a compensating saving or the orchestrator's agreement.
 4. Publish `client/dist/index.html` to the artifact, commit, push. A push to `main` also publishes by itself to GitHub Pages once the checks pass (T101).
