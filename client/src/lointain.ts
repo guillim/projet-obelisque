@@ -37,8 +37,12 @@ export const FEUILLAGE_LOIN = { value: new THREE.Vector3(1, 1, 1) }, FEUILLAGE_L
  *  et de vert, plus de bleu. Par sommet, comme les massifs : rien par pixel. */
 export const SOL_LOIN = { value: new THREE.Vector3(1, 1, 1) }, SOL_LOIN_NUIT = [0.4, 0.58, 1.25] as const;
 /** Teinte des massifs et des sols lointains dans un monde du soir. */
-export interface TeinteLoin { feuillage: readonly [number, number, number]; sol: readonly [number, number, number] }
-const LOIN_NUIT: TeinteLoin = { feuillage: FEUILLAGE_LOIN_NUIT, sol: SOL_LOIN_NUIT };
+export interface TeinteLoin { feuillage: readonly [number, number, number]; sol: readonly [number, number, number]; mur?: readonly [number, number, number] }
+/** (T257) Teinte de nuit de tout le reste de la ville lointaine (façades, pignons, toits) : son jour cuit, seulement divisé par
+ *  deux, restait kaki clair à côté des palais passés au bleu-violet, et ses fenêtres allumées ne s'y lisaient pas. Par sommet,
+ *  neutre de jour et à Noël (qui ne la donne pas). */
+export const MUR_LOIN = { value: new THREE.Vector3(1, 1, 1) }, MUR_LOIN_NUIT = [0.36, 0.4, 0.78] as const;
+const LOIN_NUIT: TeinteLoin = { feuillage: FEUILLAGE_LOIN_NUIT, sol: SOL_LOIN_NUIT, mur: MUR_LOIN_NUIT };
 /** Bascule jour / soir des teintes par sommet de la ville lointaine (massifs d'arbres et sols), appelée par `eclairer` : `t`, celles du monde (sans elles, la nuit du festival). */
 /** T252 — la tour métallique du panorama (2,1 km au sud-ouest, ramenée à 900 m : carte de 53 × 141 m). `profil` : [hauteur,
  *  demi-largeur] en mètres de la tour réelle ; `etages` : [hauteur, demi-largeur, épaisseur] des plates-formes ; `brun` voilé de
@@ -51,6 +55,7 @@ const FEUX_TOUR: { geo: THREE.BufferGeometry | null } = { geo: null };
 export function lointainNuit(n: boolean, t: TeinteLoin = LOIN_NUIT): void {
   { const g = FEUX_TOUR.geo; if (g) g.setDrawRange(0, g.index!.count - (n ? 0 : 6)); }
   if (n) { FEUILLAGE_LOIN.value.fromArray(t.feuillage); SOL_LOIN.value.fromArray(t.sol); } else { FEUILLAGE_LOIN.value.setScalar(1); SOL_LOIN.value.setScalar(1); }
+  if (n && t.mur) MUR_LOIN.value.fromArray(t.mur); else MUR_LOIN.value.setScalar(1);
 }
 /** Rue Royale : y du bout sud de ses combles, recul de leur croupe au faîte (T159). */
 export const ROYALE_Y0 = 195, ROYALE_CROUPE = 2.2;
@@ -677,8 +682,8 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // B216 (T118) : la nuit, les massifs d'arbres prennent le bleu sombre des couronnes de la place (ils restaient olive derrière
   // elles). Leur tuile de feuillage se reconnaît à sa coordonnée v (les sols des jardins, hors de cette bande, gardent leur teinte) : une
   // multiplication par sommet, rien par pixel.
-  { const brume = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { brume.call(mat, s, r); s.uniforms.uFeuNuit = FEUILLAGE_LOIN; s.uniforms.uSolNuit = SOL_LOIN;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uFeuNuit, uSolNuit;').replace('#include <color_vertex>', `#include <color_vertex>\n if ( uv.y > ${((V_ZINC[1] + V_FEU[0]) / 2).toFixed(3)} && uv.y < ${(V_FEU[1] + 0.005).toFixed(3)} ) vColor.rgb *= uFeuNuit; else if ( uv.y > ${V_SOL_SEUIL.toFixed(3)} ) vColor.rgb *= uSolNuit;`); }; }
+  { const brume = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { brume.call(mat, s, r); s.uniforms.uFeuNuit = FEUILLAGE_LOIN; s.uniforms.uSolNuit = SOL_LOIN; s.uniforms.uMurNuit = MUR_LOIN;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uFeuNuit, uSolNuit, uMurNuit;').replace('#include <color_vertex>', `#include <color_vertex>\n if ( uv.y > ${((V_ZINC[1] + V_FEU[0]) / 2).toFixed(3)} && uv.y < ${(V_FEU[1] + 0.005).toFixed(3)} ) vColor.rgb *= uFeuNuit; else if ( uv.y > ${V_SOL_SEUIL.toFixed(3)} ) vColor.rgb *= uSolNuit; else vColor.rgb *= uMurNuit;`); }; }
   const gv = V.geo(true), ville = new THREE.Mesh(gv.geo, mat);
   ville.name = 'lointain-ville'; ville.matrixAutoUpdate = false; ville.frustumCulled = false; scene.add(ville);
   // T192 : le jardin que sa zone remplace, même matériau (aucun programme de plus) ; écarté par le champ comme tout maillage

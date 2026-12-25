@@ -7,7 +7,7 @@ import { admettre, AIRES, AIRES_V, boiteAire, nomPaquet, PLACE, ZONES } from '@s
 import { fermerZone, GRILLE, ouvrirZone, SOLIDS, STATICS, stepClosures } from '@shared/world';
 import { DEFAULT_WALKER, makeWalker, stepWalker } from '@shared/walker';
 import { spawnPoint } from '@shared/proto';
-import { DEFAULT_CAR, IDLE_INPUT, makeCar, stepCar } from '@shared/car';
+import { collideCars, DEFAULT_CAR, IDLE_INPUT, makeCar, stepCar } from '@shared/car';
 import { arbreCache, cacherArbres } from '../src/zones/masque';
 import { MARGES, NIVEAUX, niveauArbre } from '../src/zones/inst';
 import { avancer, cycleNeuf } from '../src/zones/cycle';
@@ -64,6 +64,19 @@ describe('zone à pied', () => {
     expect(marcher()).toBeGreaterThan(125);
     ferme(); ouvrirZone(sim(false), -1); pas(1.5);
     expect(rouler()).toBeGreaterThan(115);
+  });
+  it('ni en dérapage ni poussée par une autre voiture', () => {
+    ouvrirZone(sim(true), -1); pas(1.5);
+    for (const h of [0.5, -0.8, 1.3]) {
+      const c = makeCar(92, 0, h); c.vx = 25;
+      for (let i = 0; i < 240; i++) { stepCar(c, { steer: 1, throttle: 1, brake: 0, handbrake: true }, DEFAULT_CAR, DT); expect(c.x).toBeLessThan(PLACE.halfW); }
+    }
+    const a = makeCar(104, 0, 0), b = makeCar(94, 0, 0); b.vx = 30; let choc = false;
+    for (let i = 0; i < 240; i++) {
+      stepCar(a, IDLE_INPUT, DEFAULT_CAR, DT); stepCar(b, IDLE_INPUT, DEFAULT_CAR, DT); expect(Math.max(a.x, b.x)).toBeLessThan(PLACE.halfW);
+      const x = a.x; collideCars(a, b, DEFAULT_CAR); choc ||= a.x !== x;
+    }
+    expect(choc).toBe(true);
   });
   it('ses solides hors d’atteinte des voitures leur sont épargnés, pas ceux de la porte ni aux marcheurs', () => {
     const z = sim(true), loin = { kind: 'box', x: 120, y: 0, hw: 0.3, hh: 2.9, tag: 'bloc', z: 2 }, pres = { ...loin, x: 106.6 };
