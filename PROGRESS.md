@@ -5455,6 +5455,16 @@ Vus à la relecture : changement de monde, poursuites et distances des témoins 
 
 Chaque correction ou branchement retiré un à un fait échouer son cas de `t345.test.ts` ou `t345-monde.test.ts`. Non vérifié : image, iPhone, temps d'image, tests de rendu ; l'appel d'`apaiser` par le passage n'a pas de test (la fonction, si).
 
+## T400 — un groupe de bagarreurs attaque au complet (25 déc., builder, branche locale `t400-bagarre`)
+
+Demande : dans un groupe de bagarreurs, tous viennent, et l'on prend plusieurs coups de plusieurs personnes. `shared/comportements/bagarre.ts` (règles dans `docs/domaines/comportements.md`) ; `MENEURS` supprimé ; `Mind` gagne `bg`, `coups`, `place`, `attend`, `pret`, `bx0`, `by0` ; empreintes de référence inchangées.
+
+Choix par rapport aux défauts demandés : cercle à 1,9 m (à 2 m le coup de pied, 2,05 m, ne partait pas) ; le désigné s'élance de 3,2 m au plus, 0,35 s avant son tour ; une cible qui titube est frappée, sinon les coups s'espaçaient de 1,1 à 1,5 s (l'esprit seul l'attend) ; aucun coup ne part sur qui va à 3,5 m/s ou plus, pour que la course sauve toujours ; la fin « 35 m » veut tous les membres au-delà.
+
+Mesuré (vitest, vrai pas de jeu) : groupe de 5, gestes à 0,38 / 1,08 / 1,97 puis 8,15 / 8,85 / 9,55 s, 5 personnes, chutes à 2,27 et 9,85 s, debout à 6,63 s ; écart sur le cercle 2,18 m (5) et 2,61 m (4) ; course : aucun coup sur 22 caps libres de 24, 3 coups sur chacun des 2 où le décor arrête le coureur. Coût d'un pas de node, bagarre de 5 au concert, même script sous le verrou : après 910 à 959 µs, avant 920 à 1 624 µs (machine bruyante : pas de hausse mesurable). Aucun maillage ni matière ajouté.
+
+`t315.test.ts` (trois au plus) et le trio de `caractere.test.ts` (un coup chacun) adaptés à la nouvelle règle. Un regard dans le jeu (groupe 9 ; groupes 9 et 85 toujours bagarreurs, 5 et 4). Non vérifié : iPhone, tests de rendu, multijoueur.
+
 ## T290 — un objet qui tient la caméra ou déborde du cadre s'ouvre entièrement (25 déc., branche `t290-camera-dedans`)
 
 Règle dans `client/src/decor/devant.ts` (`envahit`), sans liste de lieux : 6 × 4 rayons de la caméra à travers l'image contre les solides partagés dressés à leur hauteur, jusqu'au dos du joueur. Tout s'ouvre quand 40 % des rayons sont arrêtés et qu'une colonne du bord l'est de bas en haut (4 sur 4) ; retour à l'ellipse sous 28 % ou 3 sur 4, solides grossis de 0,25 m. Même programme et même uniforme que T263 (`uDevantP` passe en `vec4`, `w` = part de l'ouverture, fondu 0,22 / 0,3 s). Caméra, personnes, voitures et sol inchangés. Chalets de Noël : absents de `SOLIDS`, ils cachaient tout le joueur ; `noel.ts` les pose dans `OCCULTE` (3,2 m), ils reçoivent l'ellipse.
