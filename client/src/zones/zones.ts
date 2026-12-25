@@ -12,7 +12,7 @@ import type { BoxShape } from '@shared/world';
 import { garer, peuplerPas, type Garee, type Peuple } from '@shared/comportements/vie-zones';
 import { asseoir, type Assis } from '@shared/comportements/assis';
 import { cacherArbres } from './masque';
-import { monterCopies, type Copies } from './inst';
+import { derriere, monterCopies, type Copies } from './inst';
 import { approche, avancer, cycleNeuf, distancePorte, REGLES, retenue, type Cycle, type Entree } from './cycle';
 import { deBase64, decompresser, lirePaquet, type MatZone, type PaquetZone } from './paquet';
 import { hdBase } from '../hd';
@@ -84,7 +84,7 @@ async function recuperer(a: Active, essai: number): Promise<void> {
     const t1 = performance.now(), paquet = lirePaquet(await decompresser(deBase64(texte)), cat, texte.length);
     // les images du paquet sont décodées ici, hors du fil principal : le chantier n'a plus qu'à les envoyer
     const images = new Map<string, ImageBitmap>();
-    for (const t of paquet.tex) if (!t.c) images.set(t.nom, await createImageBitmap(new Blob([t.data as BlobPart], { type: t.type })));
+    for (const t of paquet.tex) if (!t.c) images.set(t.nom, await createImageBitmap(new Blob([t.data as BlobPart], { type: t.type }), { premultiplyAlpha: 'none' }));   // T271 : une découpe prémultipliée aurait un liseré noir
     if (coupe.signal.aborted || a.essai !== essai) { for (const b of images.values()) b.close(); return; }
     a.bitmaps = images;
     if (!duCache) try { await (await caches.open(nom)).put(url, new Response(texte, { headers: { 'Content-Type': 'text/plain' } })); } catch { /* quota, cadre isolé */ }
@@ -119,7 +119,7 @@ function* chantier(a: Active): Generator<void, void, void> {
     const mat = mats.get(m.mat); if (!mat && !m.modele) throw new Error(`matériau inconnu : ${m.mat}`);
     const g = new THREE.BufferGeometry();
     for (const k in m.att) g.setAttribute(k, new THREE.BufferAttribute(m.att[k].a, m.att[k].t));
-    g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere(); a.geometries.push(g);
+    g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); a.geometries.push(g);
     if (m.modele) { modeles.set(m.nom, { geo: g, mat: m.mat, ordre: m.ordre, ombre: m.ombre }); yield; continue; }
     // B548 : un nom propre à la zone, jamais celui d'une pièce de la place qu'elle remplace
     const o = new THREE.Mesh(g, mat!); o.name = `zone-${a.cat.nom}-${m.nom}`; o.matrixAutoUpdate = false; o.visible = false; o.receiveShadow = m.ombre; o.renderOrder = m.ordre; a.mailles.push(o);
@@ -216,6 +216,8 @@ export function imageZones(envoi = false): void {
   images++; envoiEnCours = envoi;
   for (const a of zones) {
     if (a.copies && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) a.copies.maj(joueurX, joueurY);
+    // T271 : ce que la caméra a tout entier dans son dos n'est pas dessiné
+    if (hote && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) for (const o of a.mailles) o.visible = !derriere(hote.camera, o instanceof THREE.InstancedMesh ? o.boundingBox : o.geometry.boundingBox);
     if (a.cycle.etat !== 'chantier' || a.fini || !a.paquet) continue;
     a.chantier ??= chantier(a);
     const t0 = performance.now();

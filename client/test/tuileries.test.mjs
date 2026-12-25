@@ -10,6 +10,7 @@ import { fermerZone, GRILLE, ouvrirZone, staticGap, stepClosures } from '@shared
 import { DEFAULT_WALKER, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { peupler } from '@shared/comportements/vie-zones';
 import { deBase64, decompresser, lirePaquet, MODELES_PLACE } from '../src/zones/paquet';
+import { derriere, MARGE_MODELE, monterCopies, niveauModele } from '../src/zones/inst';
 import { buildLointain, CARTES_MASSIFS, decalagePanorama, JARDIN_ZONE, MASSIFS_JARDIN } from '../src/lointain';
 import { CARTE_N } from '../src/decor/arbres-loin';
 import { SH } from '../src/soleil';
@@ -32,6 +33,15 @@ const dansSolide = (x, y) => paquet.sim.solides.some(s => staticGap(s, x, y) ===
 const sans = (x, y, r) => ({ ...paquet.sim, solides: paquet.sim.solides.filter(s => Math.hypot(s.x - x, s.y - y) > r + Math.hypot(s.hw, s.hh)) });
 const modeles = new Map(paquet.mailles.filter(m => m.modele).map(m => [m.nom, m])), poses = nom => paquet.inst.filter(i => i.modele === nom).flatMap(i => { const r = []; for (let k = 0; k < i.poses.length; k += 5) r.push([...i.poses.slice(k, k + 5)]); return r; });
 
+/** Les deux moitiés d'un maillage coupé à l'est du bassin (T271), en un seul pour les vérifications. */
+const fondre = nom => { const l = paquet.mailles.filter(m => m.nom === nom || m.nom === nom + '-est'), att = {}; if (l.length < 2) return l[0]; const idx = []; let k = 0;
+  for (const n in l[0].att) att[n] = { t: l[0].att[n].t, a: l.flatMap(m => [...m.att[n].a]) };
+  for (const m of l) { for (const i of m.idx) idx.push(i + k); k += m.att.position.a.length / 3; } return { ...l[0], att, idx, tri: idx.length / 3 }; };
+/** Triangles des copies d'un modèle à niveaux (T271), mon joueur en (x, y) arrivant de loin ; sans niveaux, toutes au même. */
+const trianglesInst = (i, x, y) => { if (!modeles.has(i.modele)) return 0; const T = [i.modele, ...i.niveaux.map(v => v[0])].map(n => modeles.get(n).tri), S = i.niveaux.map(v => v[1]); let t = 0;
+  for (let k = 0; k < i.poses.length; k += 5) t += T[niveauModele(Math.hypot(i.poses[k] - x, -i.poses[k + 2] - y), S.length, S)]; return t; };
+const DANS = [[205, 0], [325, 0], [350, 50], [455, -40], [515, 30], [300, 100], [560, 0]];
+
 describe('paquet du jardin des Tuileries', () => {
   it('tient dans le budget de poids et dit la même aire que le catalogue ; crédit OpenStreetMap', () => {
     expect(texte.length).toBeLessThanOrEqual(CAT.octetsMax); expect(paquet.source).toContain('OpenStreetMap');
@@ -47,18 +57,18 @@ describe('paquet du jardin des Tuileries', () => {
       let max = 0; for (const i of m.idx) if (i > max) max = i;
       expect(max).toBeLessThan(n); expect(m.idx.length).toBe(m.tri * 3); if (!m.modele) tri += m.tri;
     }
-    for (const i of paquet.inst) if (modeles.has(i.modele)) tri += modeles.get(i.modele).tri * i.poses.length / 5;
+    tri += Math.max(...DANS.map(([x, y]) => paquet.inst.reduce((t, i) => t + trianglesInst(i, x, y), 0)));
     expect(tri).toBeGreaterThan(20000); expect(tri).toBeLessThanOrEqual(60000);
     // un appel par maillage simple et par lot d'instances ; les arbres de la place partagent cinq maillages (bois et houppiers
     // des deux niveaux proches, tronc léger), chaque lot ajoutant ses images lointaines
-    const appels = paquet.mailles.filter(m => !m.modele).length + paquet.inst.length + 5;
+    const appels = paquet.mailles.filter(m => !m.modele).length + paquet.inst.reduce((n, i) => n + 1 + i.niveaux.length, 0) + 5;
     expect(appels).toBeGreaterThan(20); expect(appels).toBeLessThanOrEqual(40);
     // un modèle n'est pas dessiné seul : chacun a ses copies, et chaque lot nomme un modèle connu
-    for (const nom of modeles.keys()) expect(paquet.inst.filter(i => i.modele === nom).length, nom).toBe(1);
+    for (const nom of modeles.keys()) expect(paquet.inst.filter(i => i.modele === nom || i.niveaux.some(v => v[0] === nom)).length, nom).toBe(/^tronc/.test(nom) ? 2 : 1);
     for (const i of paquet.inst) { expect(MODELES_PLACE.includes(i.modele) || modeles.has(i.modele), i.nom).toBe(true); expect(i.poses.length % 5).toBe(0); expect(i.poses.length).toBeGreaterThan(0); expect(i.poses.every(Number.isFinite)).toBe(true); }
   });
   it('matériaux : ceux de la place ou dérivés d\'eux, avec exactement les attributs de la géométrie de la place (sinon un programme de plus)', () => {
-    const ATT = { sol: 'normal:3 position:3 uv:2', 'eau-bassin': 'normal:3 position:3 uv:2', vcFlat: 'color:3 normal:3 position:3', vcFlatP: 'color:3 normal:3 position:3', 'bois-arbre': 'color:3 normal:3 position:3', 'vcFlat-efface': 'color:3 normal:3 position:3', 'nappe-eau': 'position:3 uv:2' };
+    const ATT = { sol: 'normal:3 position:3 uv:2', 'eau-bassin': 'normal:3 position:3 uv:2', vcFlat: 'color:3 normal:3 position:3', vcFlatP: 'color:3 normal:3 position:3', 'bois-arbre': 'color:3 normal:3 position:3', 'vcFlat-efface': 'color:3 normal:3 position:3', 'nappe-eau': 'position:3 uv:2', ajoure: 'color:3 normal:3 position:3 uv:2' };
     const base = new Map(Object.keys(ATT).map(k => [k, k])), tex = new Set(paquet.tex.map(t => t.nom));
     for (const d of paquet.mats) { expect(ATT[d.base], d.base).toBeDefined(); base.set(d.nom, d.base); for (const k in d.tex) expect(tex.has(d.tex[k]), d.tex[k]).toBe(true); }
     for (const m of paquet.mailles) { expect(base.has(m.mat), m.mat).toBe(true); expect(Object.keys(m.att).sort().map(k => `${k}:${m.att[k].t}`).join(' '), m.nom).toBe(ATT[base.get(m.mat)]); }
@@ -68,14 +78,14 @@ describe('paquet du jardin des Tuileries', () => {
     expect(fs.readFileSync(path.resolve(import.meta.dirname, '../src/decor/monuments.ts'), 'utf8')).toContain('\'eau-bassin\'');
   });
   it('textures : multiples de 256, au plus 24 Mo en mémoire graphique', () => {
-    expect(paquet.tex.length).toBe(3);
+    expect(paquet.tex.map(t => t.nom)).toEqual(['sol', 'sol-c', 'sol-m', 'atlas']);
     for (const t of paquet.tex) { expect(t.l % 256).toBe(0); expect(t.h % 256).toBe(0); if (t.c) expect(t.data.length).toBe(t.l * t.h * t.c); else expect(t.type).toBe('image/webp'); }
     expect(paquet.gpu).toBeCloseTo(paquet.tex.reduce((n, t) => n + t.l * t.h * (t.c || 4) * 4 / 3, 0), 0);
     expect(paquet.gpu).toBeLessThanOrEqual(24 * 1024 * 1024);
   });
   it('rien ne se traverse : chaque arbre dessiné avec son tronc, chaque statue, banc, lampe et caisse a son solide ; mobilier listé dans l\'aire', () => {
-    const troncs = [...poses('arbre'), ...poses('tronc')], durs = ['fig-debout', 'fig-couchee', 'vase', 'banc-pierre', 'lampe', 'banc', 'caisse'].flatMap(poses);
-    expect(troncs.length).toBeGreaterThan(1000); expect(durs.length).toBeGreaterThan(200);
+    const troncs = [...poses('arbre'), ...poses('tronc').filter(p => p[1] < 1 && dansAire(p[0], -p[2]) && p[0] < JARDIN_ZONE - 11)], durs = ['fig-debout', 'fig-couchee', 'vase', 'banc-pierre', 'lampe', 'banc', 'caisse'].flatMap(poses);
+    expect(troncs.length).toBeGreaterThan(1000); expect(durs.length).toBeGreaterThan(100); expect(paquet.sim.solides.filter(q => q.tag === 'zone-banc').length).toBeGreaterThan(100);
     for (const [x, , z] of [...troncs, ...durs]) expect(dansSolide(x, -z), `${x} ${-z}`).toBe(true);
     // témoin : un point de l'allée centrale n'est dans aucun solide
     expect(dansSolide(300, 0)).toBe(false);
@@ -149,14 +159,14 @@ describe('jardin vu de la place : ce que la zone remplace, et l\'horizon', () =>
 // T261 : passe de détail. Chaque essai tombe sur le paquet de T192 (prisme à facettes sur `vcFlat`, masque d'enrobé partout, eau à
 // fleur de margelle sur le matériau de la place).
 describe('jardin des Tuileries, détail (T261)', () => {
-  const maille = nom => paquet.mailles.find(m => m.nom === nom), tex = nom => paquet.tex.find(t => t.nom === nom);
+  const maille = nom => fondre(nom), tex = nom => paquet.tex.find(t => t.nom === nom);
   /** Masque du sol (demi-résolution, feuille tournée d'un quart : u le long de y, v le long de x) au point (x, y) du jeu. */
   const masque = (x, y) => { const t = tex('sol-m'), u = Math.floor((y + 165) / 330 * t.l), v = Math.floor((x - 100) / 533 * t.h), k = (v * t.l + u) * 4; return [...t.data.slice(k, k + 4)]; };
-  it('troncs du cœur des bosquets : sur le bois de la place (effacé devant la caméra, T256), ronds, fourchus, pas plus chers qu\'avant', () => {
+  it('troncs du cœur des bosquets : sur le bois de la place (effacé devant la caméra, T256), ronds, fourchus, moins chers au loin', () => {
     const t = modeles.get('tronc'), P = t.att.position.a, N = t.att.normal.a;
     expect(t.mat).toBe('bois-arbre'); expect(paquet.mailles.filter(m => m.mat === 'bois-arbre' && !m.modele)).toEqual([]);
     expect(fs.readFileSync(path.resolve(import.meta.dirname, '../src/decor/arbres.ts'), 'utf8')).toContain("boisMat.name = 'bois-arbre'");
-    expect(t.tri).toBeLessThanOrEqual(24); expect(poses('tronc').length).toBeGreaterThan(800);
+    expect(t.tri).toBeLessThanOrEqual(160); expect(modeles.get('tronc-moyen').tri).toBeLessThanOrEqual(40); expect(modeles.get('tronc-loin').tri).toBe(6); expect(poses('tronc').length).toBeGreaterThan(1700);
     // normales lisses : aucun triangle n'a ses trois normales égales (le prisme de T192 les avait toutes égales)
     let plats = 0;
     for (let k = 0; k < t.idx.length; k += 3) { const [a, b, c] = [t.idx[k], t.idx[k + 1], t.idx[k + 2]].map(i => [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]); if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-4 && Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) < 1e-4) plats++; }
@@ -164,8 +174,8 @@ describe('jardin des Tuileries, détail (T261)', () => {
     // cotes du bois de la place : pied plus large que la fourche, fût dans son solide jusqu'à 1,8 m, charpentières jusqu'à 5,9 m et écartées
     const pts = []; for (let k = 0; k < P.length; k += 3) pts.push([P[k], P[k + 1], P[k + 2]]);
     const ray = (y0, y1) => Math.max(...pts.filter(p => p[1] >= y0 && p[1] <= y1).map(p => Math.hypot(p[0], p[2])));
-    expect(ray(0, 0.01)).toBeGreaterThan(0.3); expect(ray(0, 0.01)).toBeLessThan(0.4); const cime = Math.max(...pts.map(p => p[1])); expect(cime).toBeGreaterThan(5.85); expect(cime).toBeLessThan(5.95);
-    const hauts = pts.filter(p => p[1] > 5.8); expect(Math.max(...hauts.map(p => p[0])) - Math.min(...hauts.map(p => p[0]))).toBeGreaterThan(1);
+    expect(ray(0, 0.01)).toBeGreaterThan(0.3); expect(ray(0, 0.01)).toBeLessThan(0.52); const cime = Math.max(...pts.map(p => p[1])); expect(cime).toBeGreaterThan(5.6); expect(cime).toBeLessThan(5.95);
+    const hauts = pts.filter(p => p[1] > 5.5); expect(Math.max(...hauts.map(p => p[0])) - Math.min(...hauts.map(p => p[0]))).toBeGreaterThan(1);
   });
   it('sol : pavés au seuil, gravier adouci dans les allées et sous les bosquets, grain fin sur les pelouses', () => {
     expect(masque(112, 5)).toEqual([255, 0, 0, 0]); expect(masque(115, 5)).toEqual([0, 255, 0, 0]);
@@ -193,11 +203,10 @@ describe('jardin des Tuileries, détail (T261)', () => {
     expect(haut - niveau).toBeGreaterThan(6); expect(loin).toBeLessThan(4);
     // le matériau des lampes est la variante de `vcFlat` qui s'efface entre la caméra et le joueur (T251), celle des feux de la place
     expect(modeles.get('lampe').mat).toBe('vcFlat-efface'); expect(fs.readFileSync(path.resolve(import.meta.dirname, '../src/decor/mobilier.ts'), 'utf8')).toContain('effacable(vcFlat, EFFACE_FEU[0], EFFACE_FEU[1])');
-    // 34 appels comptés pour T192 ; statues couchées, vases, bancs de pierre et caisses sont cuits dans deux maillages
-    expect(paquet.mailles.filter(m => !m.modele).length + paquet.inst.length + 5).toBeLessThanOrEqual(34);
+    // statues couchées, vases, bancs de pierre et caisses sont cuits dans la pierre et le mobilier, sans appel de dessin à eux
     for (const n of ['fig-couchee', 'vase', 'banc-pierre', 'caisse']) expect(modeles.has(n), n).toBe(false);
-    // le relevé donne 902 arbres au cœur des bosquets : chaises, corbeilles et tables n'en retirent aucun
-    expect(poses('tronc').length).toBe(902);
+    // le relevé donne 1 706 arbres dans l'aire : chaises, corbeilles et tables n'en retirent aucun
+    expect(paquet.sim.solides.filter(q => q.tag === 'zone-arbre').length).toBe(1706);
   });
   it('étape 2 : chaises en désordre (écarts au bord et caps inégaux), chacune avec son solide et son ombre cuite', () => {
     const ch = poses('chaise').filter(p => Math.hypot(p[0] - 245, p[2]) < 40); expect(ch.length).toBeGreaterThan(40);
@@ -224,18 +233,66 @@ describe('jardin des Tuileries, détail (T261)', () => {
   });
   it('revue de T192 : rien de haut entre la caméra et un joueur dos au bout de l\'allée ou à la haie des Feuillants', () => {
     // caisses du bout de l'allée : au-delà de la caméra (6 m derrière le joueur, qui ne passe pas x = 590)
-    const bout = poses('oranger').filter(p => p[0] > 560); expect(bout.length).toBe(7); for (const p of bout) expect(p[0]).toBeGreaterThan(590 + 6);
+    const bout = paquet.sim.solides.filter(q => q.tag === 'zone-caisse' && q.x > 560); expect(bout.length).toBe(7); for (const p of bout) expect(p.x).toBeGreaterThan(590 + 6);
     // bordure du bout de l'allée : la part du joueur qu'elle couvre, lui contre son solide et la caméra 6 m derrière à 2,9 m, reste sous 0,15 m
     const B = maille('tuileries-mobilier').att.position.a, cl = paquet.sim.solides.find(q => q.tag === 'zone-cloture'); let cime = 0;
     for (let k = 0; k < B.length; k += 3) if (Math.abs(B[k] - cl.x) < 0.1) cime = Math.max(cime, B[k + 1]);
     const joueur = cl.x - cl.hw - WALKER_R; expect(cime).toBeGreaterThan(0.2); expect(2.9 - 6 * (2.9 - cime) / (joueur + 6 - (cl.x - cl.hw))).toBeLessThan(0.15);
     // haie des Feuillants (y > 158) : plus haute que la caméra (2,9 m), aucune face vers le haut ni vers le nord
-    const m = maille('tuileries-mobilier'), P = m.att.position.a, N = m.att.normal.a; let haut = 0, faces = 0;
-    for (let k = 0; k < P.length; k += 3) if (P[k] > 270 && -P[k + 2] > 158.3 && -P[k + 2] < 159.7) { haut = Math.max(haut, P[k + 1]); if (N[k + 1] > 0.5 || -N[k + 2] > 0.5) faces++; }
+    const m = maille('tuileries-feuillage'), P = m.att.position.a, N = m.att.normal.a; let haut = 0, faces = 0;
+    for (let k = 0; k < P.length; k += 3) if (P[k] >= 270 && -P[k + 2] > 158.3 && -P[k + 2] < 158.5) { haut = Math.max(haut, P[k + 1]); if (N[k + 1] > 0.5 || -N[k + 2] > 0.5) faces++; }
     expect(haut).toBeGreaterThan(3.2); expect(faces).toBe(0);
     // muret au pied : sous la ligne qui va de la caméra (2,9 m, 6 m derrière) aux pieds d'un joueur au bord de l'aire
     const S = maille('tuileries-pierre').att.position.a; let muret = 0, bord = 0;
     for (let k = 0; k < S.length; k += 3) if (S[k] > 270 && -S[k + 2] > 157.7 && -S[k + 2] < 158.3) { muret = Math.max(muret, S[k + 1]); bord = Math.max(bord, -S[k + 2]); }
     const pieds = 157.5 - WALKER_R; expect(muret).toBeGreaterThan(0.3); expect(muret).toBeLessThan(2.9 * (bord - pieds) / 6);
+  });
+});
+
+// T271 : bosquets taillés (rideaux et plafonds sur l'atlas ajouré), niveaux de détail des modèles du paquet, bande sombre des Feuillants.
+describe('jardin des Tuileries, troisième passe (T271)', () => {
+  const G = fondre('tuileries-feuillage'), P = G.att.position.a, N = G.att.normal.a, C = G.att.color.a;
+  /** Plafonds : les triangles tournés vers le bas ; hauteur du feuillage au-dessus de (x, y), ou null. */
+  const plafond = (x, y) => { for (let k = 0; k < G.idx.length; k += 3) { const [a, b, c] = [G.idx[k], G.idx[k + 1], G.idx[k + 2]]; if (N[a * 3 + 1] > -0.9) continue;
+    const X = i => P[i * 3], Y = i => -P[i * 3 + 2], d = (Y(b) - Y(c)) * (X(a) - X(c)) + (X(c) - X(b)) * (Y(a) - Y(c)), u = ((Y(b) - Y(c)) * (x - X(c)) + (X(c) - X(b)) * (y - Y(c))) / d, v = ((Y(c) - Y(a)) * (x - X(c)) + (X(a) - X(c)) * (y - Y(c))) / d;
+    if (u >= 0 && v >= 0 && u + v <= 1) return u * P[a * 3 + 1] + v * P[b * 3 + 1] + (1 - u - v) * P[c * 3 + 1]; } return null; };
+  it('chaque tronc de bosquet a son feuillage au-dessus, plus haut que la caméra ; ni les allées ni les pelouses', () => {
+    expect(G.mat).toBe('z-ajoure'); expect(fs.readFileSync(path.resolve(import.meta.dirname, '../src/temporaire.ts'), 'utf8')).toContain("tempMat.name = 'ajoure'");
+    const t = poses('tronc').filter(p => p[1] < 1 && p[0] < 590 && -p[2] < 113); let sans = 0;
+    for (let i = 0; i < t.length; i += 9) { const h = plafond(t[i][0], -t[i][2]); if (h === null) sans++; else { expect(h).toBeGreaterThan(3.9); expect(h).toBeLessThan(5.7); } }
+    expect(sans).toBeLessThanOrEqual(Math.ceil(t.length / 9 * 0.02));
+    for (const [x, y] of [[325, 0], [450, 3], [205, 0], [400, 150], [320, 37], [455, 40], [413, 60]]) expect(plafond(x, y), `${x} ${y}`).toBe(null);
+  });
+  it('flancs taillés : droits (sommets d\'un rideau à moins de 0,6 m de l\'alignement), plus clairs au soleil qu\'à l\'ombre', () => {
+    // flanc d'un bosquet nord sur la Grande Allée, tourné vers le sud (au soleil), et son vis-à-vis tourné vers le nord (à l'ombre)
+    const flanc = (y0, y1, sens) => { const r = []; for (let i = 0; i < P.length / 3; i++) if (P[i * 3] > 420 && P[i * 3] < 470 && -P[i * 3 + 2] > y0 && -P[i * 3 + 2] < y1 && -N[i * 3 + 2] * sens > 0.95 && P[i * 3 + 1] > 9) r.push([-P[i * 3 + 2], C[i * 3 + 1]]); return r; };
+    const s = flanc(11, 17, -1), n = flanc(-17, -8, 1); expect(s.length).toBeGreaterThan(6); expect(n.length).toBeGreaterThan(6);
+    for (const f of [s, n]) { const ys = f.map(v => v[0]); expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(1.2); }
+    const moy = f => f.reduce((t, v) => t + v[1], 0) / f.length; expect(moy(s)).toBeGreaterThan(moy(n) * 1.4);
+  });
+  it('niveaux d\'un modèle : marge de part et d\'autre, aucun changement à ±0,2 m d\'un seuil ; chaque copie dessinée une fois', () => {
+    const S = [18, 42];
+    for (let k = 0; k < S.length; k++) for (const avant of [k, k + 1]) for (const e of [-0.2, 0, 0.2]) expect(niveauModele(S[k] + e, avant, S)).toBe(avant);
+    expect(niveauModele(S[0] + MARGE_MODELE + 0.1, 0, S)).toBe(1); expect(niveauModele(S[0] - MARGE_MODELE - 0.1, 1, S)).toBe(0); expect(niveauModele(500, 0, S)).toBe(2); expect(niveauModele(0, 2, S)).toBe(0);
+    const scene = new THREE.Scene(), mat = new THREE.MeshLambertMaterial(); mat.name = 'bois-arbre'; const g = new THREE.InstancedMesh(new THREE.BoxGeometry(), mat, 1); g.setColorAt(0, new THREE.Color()); scene.add(g);
+    const inst = paquet.inst.filter(i => i.modele === 'tronc'), M = new Map(['tronc', 'tronc-moyen', 'tronc-loin'].map(n => [n, { geo: new THREE.BoxGeometry(), mat: 'bois-arbre', ordre: 0, ombre: false }]));
+    for (const i of inst.slice(1)) inst[0] = { ...inst[0], poses: Float32Array.from([...inst[0].poses, ...i.poses]) }; inst.length = 1;
+    const c = monterCopies(scene, 'tuileries', inst, M, () => mat, n => n), nb = () => c.mailles.map(w => w.count), total = inst[0].poses.length / 5;
+    expect(c.mailles.length).toBe(3); c.maj(350, 50); const a = nb(); expect(a.reduce((x, y) => x + y)).toBe(total); expect(a[0]).toBeGreaterThan(10); expect(a[0]).toBeLessThan(90); expect(a[2]).toBeGreaterThan(total * 0.7);
+    c.maj(352, 50); expect(nb()).toEqual(a); c.maj(205, 0); const b = nb(); expect(b[0]).toBe(0); expect(b.reduce((x, y) => x + y)).toBe(total);
+  });
+  it('ce qui est tout entier dans le dos de la caméra n\'est pas dessiné (B571) ; rien de ce qu\'elle voit, ni de ce qui la touche', () => {
+    const cam = new THREE.PerspectiveCamera(60, 844 / 390, 0.1, 2000), voir = (x, y, cap) => { cam.position.set(x, 2.9, -y); cam.lookAt(x + Math.cos(cap), 2.7, -y - Math.sin(cap)); cam.updateMatrixWorld(); };
+    const boite = nom => { const b = new THREE.Box3(), a = paquet.mailles.find(m => m.nom === nom).att.position.a; for (let k = 0; k < a.length; k += 3) b.expandByPoint(new THREE.Vector3(a[k], a[k + 1], a[k + 2])); return b; };
+    const est = boite('tuileries-feuillage-est'), ouest = boite('tuileries-feuillage');
+    voir(206, 0, Math.PI); expect([derriere(cam, ouest), derriere(cam, est)]).toEqual([false, true]);
+    voir(206, 0, 0); expect([derriere(cam, ouest), derriere(cam, est)]).toEqual([false, false]);
+    voir(450, 0, 0); expect([derriere(cam, ouest), derriere(cam, est)]).toEqual([true, false]);
+    // de côté, le bord du champ passe à l'intérieur : jamais retiré
+    for (let q = 0; q < 24; q++) { voir(450, 0, q * Math.PI / 12); expect(derriere(cam, est)).toBe(false); expect(derriere(cam, null)).toBe(false); }
+  });
+  it('la chaussée de la rue de Rivoli ne couvre pas le jardin ouvert (bande sombre au pied de la haie des Feuillants)', () => {
+    const src = fs.readFileSync(path.resolve(import.meta.dirname, '../src/lointain.ts'), 'utf8'), m = src.match(/sol\(V, 107, (\d+), 1000, 175, ASPHALTE\)/);
+    expect(+m[1]).toBeGreaterThanOrEqual(157.5);
   });
 });

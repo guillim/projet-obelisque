@@ -628,7 +628,8 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   fond(-232, 180, -134, 262, 18, { souches: 3 });                                      // avenue Gabriel
   arbres(-600, 186, -430, 292); arbres(-420, 186, -245, 292);                          // jardins au nord de l'avenue Gabriel
   for (const [x0, x1] of [[-330, -134], [-530, -340], [-760, -545]]) for (const [y0, y1] of [[302, 345], [355, 440], [450, 540], [550, 640]]) if (Math.hypot(x0, y0) < 900) fond(x0, y0, x1, y1, 21);
-  sol(V, 107, 152, 1000, 175, ASPHALTE); sol(V, 107, 175, 1000, 178, TROTTOIR, 0.09);
+  sol(V, 107, 158, 1000, 175, ASPHALTE);   // T271 : à 152, la chaussée couvrait 5,5 m du jardin ouvert, bande sombre au pied des Feuillants
+  sol(V, 107, 175, 1000, 178, TROTTOIR, 0.09);
 
   // --- Est : jardin des Tuileries, d'après le relevé (docs/details-royale-tuileries.md, T259) : bassin octogonal à x = 245,
   // bosquets de 268 à 585 coupés par leurs allées, bassin rond à 665,6, arc à 960, pavillons du palais au bout des ailes et
