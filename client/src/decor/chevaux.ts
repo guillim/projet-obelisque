@@ -29,8 +29,9 @@ export const SOCLE = 5.85, MAILLE = 0.22, FIN = 0.13, LOIN = 0.42, GONFLE = 0.05
 export const LACET = 35 * Math.PI / 180, PIVOT = -0.2, TETE = 20 * Math.PI / 180;
 /** Triangles d'un groupe de T210, piédestal compris (Marly, jardin) : la mesure du budget de T230. */
 export const T210_TRIANGLES = { marly: 2086, aile: 2352 } as const;
-/** Distance (m, du joueur au milieu de la paire) où le niveau lointain prend le relais, et marge de part et d'autre. */
-export const LOIN_D = 120, LOIN_MARGE = 3;
+/** Distance (m, du joueur au milieu de la paire) où le niveau lointain prend le relais, et marge de part et d'autre. T397 : 200 m au lieu
+ *  de 120 ; à cette maille les jambes se perdent et le cheval flotte au-dessus de son socle, ce qui se voyait depuis l'autre moitié de la place (B754). */
+export const LOIN_D = 200, LOIN_MARGE = 3;
 /** Pierre des groupes (marbre clair) et de leur rocher, piédestal et sa tablette (teintes de toujours). */
 export const TEINTES = { marbre: 0xe6e3da, roche: 0xd4d1c8, piedestal: 0xcccbc4, tablette: 0xc6c4ba } as const;
 

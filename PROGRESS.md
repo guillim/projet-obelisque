@@ -6332,3 +6332,14 @@ Description, mesures et limites : `docs/lieux/havre.md` (T402). Champs de fiche 
 - **`voisin.py`** : `Porte` (repère d'une porte, couper un maillage au plan), `raccorder` (vue du voisin à travers une porte, dans les deux sens), `_feuille` (son sol et un morceau de sa feuille) ; `_voir` regarde vers l'axe de la porte quand elle est en biais. `volumes.rue_loin` et `silhouettes` sont partis.
 - **Fausse piste** : un premier pan au bout est reliait les deux fronts par la corde ; l'angle du relevé est arrondi et l'immeuble passait devant. Il en faut deux.
 - **`royale` v20 inchangé** après le crochet des pignons (`Facades.pignon`), actif dans les seuls lieux en biais.
+
+## T397 — Jardins de l'ouest et statues blanches à la caméra rapprochée (25 déc., builder-visual, branche `t397-jardins-statues` depuis `origin/plan-t396` 4ae48ada, `origin/main` c7ef9664 fusionné)
+
+Décisions, coût, limites : `decor.md`, `lumiere.md`, `performance.md` (T397).
+
+- **Cause des troncs sciés** : trouvée en cachant les maillages un à un. Le tronc lointain montait assez haut ; c'est l'écran opaque de T392, dont le bas descendait à 3,7 m sur la fourche peinte, qui passait devant lui. Mesuré par le calcul de `t397.test.ts` : avant, les 380 troncs disparaissaient en pleine lumière (0,73 à 0,86 de leur ton) ; maintenant à 0,51 au plus, 11 cm de rayon au plus, 35 cm avant leur bout au moins.
+- **Essais écartés** : libérer la fourche jusqu'à 5,2 m (8 m² d'écran en moins, le plafond de feuilles à alpha testé dépassé : 85,2 pour 78,7) ; `PIED_FEUILLES` à 4,9 m et une meilleure recherche du polygone rendent plus que la surface d'avant. Voûte givrée d'un blanc de cartes : plaques bleu-violet (la teinte des sommets est un ton d'image, pas une couleur) ; elle prend le givre des images.
+- **Marbre** : premier réglage trop sale, le piédestal à l'ombre lisait béton noirci ; clartés remontées, coulures divisées par une fois et demie.
+- **Marche image par image** (99 images, 8 cm par pas, le long de la grille ouest, écart de luminance moyen entre deux images, avant → après) : jour médiane 7,13 → 7,17, pire 7,34 → 7,37 ; Noël 14,01 → 14,21, pire 14,50 → 14,69. Aucune image ne sort du lot : pas de saut au changement de bois.
+- **Appels et triangles** (667 × 297, rendu logiciel, sans paquet de personnes) : face à la scène la nuit 225 322 triangles après ; grille ouest le jour 111 620 (110 888 avant) ; Noël 119 121 (118 389). L'écart de deux à quatre appels entre deux captures vient de la tête tirée au hasard du joueur, relevé maillage par maillage.
+- **Non fait** : temps par image, suites de rendu, zones avec leur paquet, iPhone.
