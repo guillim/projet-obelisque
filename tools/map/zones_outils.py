@@ -391,3 +391,72 @@ def atlas_facade(graine=7, PW=1024, PH=2048):
 def webp(rgb, qualite=86):
     b = io.BytesIO(); Image.fromarray(rgb).save(b, 'WEBP', quality=qualite, method=6)
     return b.getvalue()
+
+
+# ------------------------------------------------------------------ toile en mètres (T260) : atlas à plusieurs rangées
+
+class Toile:
+    """Atlas peint en mètres (x le long de la façade, z vers le haut) : image, masque rugosité/métal du matériau des murs
+    vitrés, et salissures posées à la fin sur la pierre seule. Une zone y peint ses rangées (une façade par rangée, qui se
+    répète sur toute la largeur) ; `rendre` donne l'image et le masque demi-résolution, ligne 0 = pied."""
+    PIERRE, VERRE, MAT, PEINT, ZINC = (0, 235, 0), (0, 26, 235), (0, 200, 0), (0, 150, 0), (0, 120, 40)
+
+    def __init__(self, al, ah, pw, ph, fond=(222, 218, 210), graine=7):
+        self.AL, self.AH, self.PW, self.PH = al, ah, pw, ph; self.sx, self.sz = pw / al, ph / ah
+        self.r = np.random.RandomState(graine)
+        self.img = Image.new('RGB', (pw, ph), fond); self.msk = Image.new('RGB', (pw, ph), self.PIERRE)
+        self.d, self.dm = ImageDraw.Draw(self.img), ImageDraw.Draw(self.msk); self.sal = np.ones((ph, pw))
+
+    def X(self, x): return int(round(x * self.sx))
+
+    def Z(self, z): return int(round((self.AH - z) * self.sz))
+
+    def B(self, x0, z0, x1, z1): return [self.X(x0), self.Z(z1), max(self.X(x0), self.X(x1) - 1), max(self.Z(z1), self.Z(z0) - 1)]
+
+    def R(self, x0, z0, x1, z1, c, m=None):
+        self.d.rectangle(self.B(x0, z0, x1, z1), fill=c)
+        if m: self.dm.rectangle(self.B(x0, z0, x1, z1), fill=m)
+
+    def demi(self, cx, cz, r, c, m=None, a0=180, a1=360):
+        """Demi-disque (ou secteur) au-dessus de (cx, cz)."""
+        b = [self.X(cx - r), self.Z(cz + r), self.X(cx + r), self.Z(cz - r)]
+        self.d.pieslice(b, a0, a1, fill=c)
+        if m: self.dm.pieslice(b, a0, a1, fill=m)
+
+    def poly(self, pts, c, m=None):
+        q = [(self.X(x), self.Z(z)) for x, z in pts]; self.d.polygon(q, fill=c)
+        if m: self.dm.polygon(q, fill=m)
+
+    def trait(self, x0, z0, x1, z1, c, l=1, m=None):
+        q = [self.X(x0), self.Z(z0), self.X(x1), self.Z(z1)]; self.d.line(q, fill=c, width=l)
+        if m: self.dm.line(q, fill=m, width=l)
+
+    def voile(self, x0, z0, x1, z1, bas, haut):
+        """Assombrit la pierre de `bas` (à z0) à `haut` (à z1), linéairement."""
+        b = self.B(x0, z0, x1, z1); n = b[3] - b[1] + 1
+        if n > 0 and b[2] >= b[0]: self.sal[max(0, b[1]):b[3] + 1, max(0, b[0]):b[2] + 1] *= np.linspace(haut, bas, n)[max(0, -b[1]):, None]
+
+    def appareil(self, x0, z0, x1, z1, c, assise=0.42, bloc=(0.8, 1.3), ecart=0.022, joint=0.955):
+        """Pierre de taille : assises, blocs chacun son ton, joints fins (dans les salissures : la pierre seule les prend)."""
+        self.R(x0, z0, x1, z1, c, self.PIERRE); r = self.r; z = z0
+        while z < z1 - 1e-6:
+            b = self.B(x0, z, x1, min(z1, z + assise)); x = x0 - r.rand() * bloc[1]
+            while x < x1:
+                xb = x + bloc[0] + (bloc[1] - bloc[0]) * r.rand(); a, e = max(b[0], self.X(x)), min(b[2] + 1, self.X(xb))
+                if e > a: self.sal[b[1]:b[3] + 1, a:e] *= 1 + ecart * r.randn(); self.sal[b[1]:b[3] + 1, a] *= joint
+                x = xb
+            self.sal[b[3], b[0]:b[2] + 1] *= joint - 0.015; z += assise
+
+    def coller(self, x0, z0, x1, z1, rgb, masque):
+        """Colle une image et son masque (ligne 0 = pied, comme `atlas_facade` les rend) dans le cadre, remis à sa taille."""
+        b = [self.X(x0), self.Z(z1), self.X(x1), self.Z(z0)]; t = (b[2] - b[0], b[3] - b[1])
+        self.img.paste(Image.fromarray(np.ascontiguousarray(rgb[::-1])).resize(t, Image.LANCZOS), (b[0], b[1]))
+        self.msk.paste(Image.fromarray(np.ascontiguousarray(masque[::-1, :, :3])).resize(t, Image.NEAREST), (b[0], b[1]))
+
+    def rendre(self, grain=1.6):
+        a = np.asarray(self.img, float); m = np.asarray(self.msk)
+        a = np.where((m[..., 1] == 235)[..., None], a * self.sal[..., None], a)
+        a = np.clip(a + self.r.randn(self.PH, self.PW, 1) * grain, 0, 255).astype(np.uint8)
+        mm = np.asarray(Image.fromarray(m).resize((self.PW // 2, self.PH // 2), Image.BOX))
+        mm = np.dstack([mm, np.full(mm.shape[:2], 255, np.uint8)])
+        return np.ascontiguousarray(a[::-1]), np.ascontiguousarray(mm[::-1])

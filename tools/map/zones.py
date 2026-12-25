@@ -23,12 +23,11 @@ import extract as E  # noqa: E402  (chargement de l'extrait, anneaux)
 
 SORTIE = os.path.join(HERE, '..', '..', 'client', 'public', 'zones')
 ZONES = {
-    'royale': {'version': 3, 'bbox': '2.3195,48.8668,2.3275,48.8716'},
+    'royale': {'version': 4, 'bbox': '2.3195,48.8668,2.3275,48.8716'},
 }
 # --- constantes de la place, lues dans shared/world.ts et client/src/lointain.ts (ne pas les changer ici seulement) ---
 BORD_PLACE = 172.0          # WORLD.halfH
 RECOUVRE = 3.0              # une boîte étroite avance d'autant dans sa voisine plus large (plus de deux rayons de voiture)
-PLACE_X, PLACE_Y1 = 68.0, 606.0     # sol d'asphalte du lointain : ±70 de large, jusqu'à y = 610
 FOND_RUE = 12.0             # profondeur jouable dans les rues transversales, jusqu'à leur fermeture
 
 
@@ -109,7 +108,7 @@ def royale(src, P):
         ym = (ya + yb) / 2
         if t0 - 0.1 <= ym <= t1 + 0.1: brut.append([front(w, t0 - 2) - FOND_RUE, ya, front(e, t0 - 2) + FOND_RUE, yb])   # carrefour
         else: brut.append([front(w, ym), ya, front(e, ym), yb])
-    brut.append([-PLACE_X, fin, PLACE_X, PLACE_Y1])
+    brut.append([-R.PLACE_X[0], fin, R.PLACE_X[1], R.PY - 1.0])          # place de la Madeleine : d'un front bâti à l'autre (T260)
     # recouvrement : une boîte contenue en largeur dans sa voisine y avance de RECOUVRE (jamais l'inverse : elle entrerait dans le bâti)
     aire = [b[:] for b in brut]
     for i, b in enumerate(brut):

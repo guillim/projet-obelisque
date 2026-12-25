@@ -54,6 +54,16 @@ export function lointainNuit(n: boolean, t: TeinteLoin = LOIN_NUIT): void {
 }
 /** Rue Royale : y du bout sud de ses combles, recul de leur croupe au faîte (T159). */
 export const ROYALE_Y0 = 195, ROYALE_CROUPE = 2.2;
+/** T260 : corniche et faîte des immeubles de la rue Royale, par tronçon de `ROYALE_MURS` (relevé : 16 m au sud du carrefour ;
+ *  au nord, la moyenne d'immeubles de 18 à 24 m). `decor/palais.ts` et le paquet de la zone (tools/map/zones_royale.py) portent les mêmes. */
+export const ROYALE_HAUT: [number, number][] = [[16, 19.5], [20.72, 24.2]];
+/** T260 : le temple lointain de la Madeleine, aux cotes du relevé (centre, entablement de w × d, plancher `socle`, colonnes `col`,
+ *  entablement `ent`, fronton). L'église de la zone a les mêmes axes et passe juste devant chacune de ses faces (`t260.test.mjs`). */
+export const MADELEINE = { y: 561.7, w: 42.4, d: 100.6, socle: 4.4, col: 19.8, nf: 8, nc: 16, dos: false, rayon: 0.72, ent: 3.55, fronton: 8.35, debord: 1, cella: [2.8, 31.2, 82.6] as [number, number, number] };
+/** T260 : part de soleil que le sol à l'ombre de la rue et de l'église reçoit des façades ensoleillées d'en face et du ciel ouvert
+ *  (l'ombre cuite du paquet n'y couvre que 1 − cette part : `REBOND`, tools/map/zones_royale.py). Sans elle la rue entière, presque
+ *  toute à l'ombre l'après-midi, était bien plus sombre et bleue que les ombres de la place. */
+export const ROYALE_REBOND = 0.22;
 const V_FAC = [0.003, 0.51], V_MAN = [0.518, 0.656], V_ZINC = [0.668, 0.742], V_FEU = [0.754, 0.871];   // façade (21 m), mansarde (4,5 m), zinc à plat, feuillage
 /** Sols (B296) : un autre point de la même bande blanche, que le nuanceur de sommets reconnaît au-dessus de `V_SOL_SEUIL`. */
 export const SOL_UV = [0.5, 0.955, 0.5, 0.955], V_SOL_SEUIL = 0.948;
@@ -308,11 +318,11 @@ function disque(m: Maille, x: number, y: number, rad: number, t: V3, h: number, 
   for (let k = 0; k < n; k++) { const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2; m.tri([x, h, -y], [x + Math.cos(a0) * rad, h, -(y + Math.sin(a0) * rad)], [x + Math.cos(a1) * rad, h, -(y + Math.sin(a1) * rad)], t); }
 }
 /** Temple à colonnes : socle, cella dans l'ombre, colonnes de face (et de dos, et de côté), entablement, fronton, toit à deux pentes. */
-function temple(m: Maille, cx: number, cy: number, w: number, d: number, rot: number, o: { socle: number; col: number; nf: number; nc: number; dos: boolean }): void {
+function temple(m: Maille, cx: number, cy: number, w: number, d: number, rot: number, o: { socle: number; col: number; nf: number; nc: number; dos: boolean; rayon: number; ent: number; fronton: number; debord: number; cella: [number, number, number] }): void {
   const P = repere(cx, cy, rot), S = (lx: number, ly: number): [number, number] => { const q = P(lx, ly, 0); return [q[0], -q[2]]; };
-  boite(m, cx, cy, w + 4, d + 4, rot, 0, o.socle, CLAIR, CLAIR, 0.8);
-  boite(m, ...S(0, o.dos ? 0 : 2.5), w - 9, d - (o.dos ? 9 : 5), rot, o.socle, o.socle + o.col, MUR_OMBRE);
-  const rc = o.col / 19, he = o.socle + o.col, ht = he + 3.2, hf = ht + w * 0.14, e = 1.7;
+  boite(m, cx, cy, w + o.debord, d + o.debord, rot, 0, o.socle, CLAIR, CLAIR, 0.8);
+  boite(m, ...S(0, o.cella[0]), o.cella[1], o.cella[2], rot, o.socle, o.socle + o.col, MUR_OMBRE);
+  const rc = o.rayon, he = o.socle + o.col, ht = he + o.ent, hf = ht + o.fronton, e = 1.7;
   for (let k = 0; k < o.nf; k++) for (const ly of o.dos ? [-d / 2 + e, d / 2 - e] : [-d / 2 + e]) fut(m, ...S(-w / 2 + e + k * (w - 2 * e) / (o.nf - 1), ly), rc, o.socle, he, 5, CLAIR);
   for (let k = 1; k <= o.nc; k++) for (const lx of [-w / 2 + e, w / 2 - e]) fut(m, ...S(lx, -d / 2 + e + k * (d - 2 * e) / (o.nc + 1)), rc, o.socle, he, 4, CLAIR);
   boite(m, cx, cy, w, d, rot, he, ht, CLAIR, TOIT_GRIS);
@@ -509,6 +519,9 @@ function panoramaGeo(Lx: number, Lz: number, haze: number, bank: number, far: nu
   // anneaux : la bande de 1024 px couvre 3 pans (30°), une fois sur deux en miroir ; teinte selon l'orientation au soleil
   for (const [R, H, m, v0, ph] of [[860, 84, 110, 0.254, 1], [640, 46, 80, 0.004, 0]] as const) for (let k = 0; k < N; k++) {
     if (k === 18) continue;                                                                    // axe de l'avenue : l'arc s'y détache sur le ciel
+    // T260 : l'anneau proche traversait la place de la Madeleine (y ≈ 637) : ses trois pans du nord sont ôtés ; l'îlot qui ferme
+    // la place (y = 664, plus bas) et l'anneau lointain font le fond
+    if (R === 640 && Math.abs(k - 27) <= 1) continue;
     const a0 = (k - 0.5) / N * Math.PI * 2, a1 = (k + 0.5) / N * Math.PI * 2, q = k + ph, rep = Math.floor(q / 3), f = (x: number) => rep % 2 ? 1 - x : x, v1 = v0 + H / m * 0.25;
     const teinte = (a: number): V3 => { const t = Math.max(0, -(Math.cos(a) * Lx + Math.sin(a) * Lz)); return [0.84 + 0.22 * t, 0.89 + 0.12 * t, 1 - 0.08 * t]; };
     const k0 = p.length / 3; for (const [a, uu, y] of [[a0, f((q % 3) / 3), 0], [a1, f((q % 3 + 1) / 3), 0], [a1, f((q % 3 + 1) / 3), H], [a0, f((q % 3) / 3), H]] as const) { p.push(Math.cos(a) * R, y, Math.sin(a) * R); u.push(uu, y ? v1 : v0); c.push(...teinte(a)); }
@@ -541,15 +554,15 @@ export function comblesRoyale(royale: Maille, r: () => number): void {
   // Saint-Honoré, chacune fermée d'une croupe à son bout sud (le seul que la place voit) ; d : demi-longueur du tronçon.
   for (const sx of [-1, 1]) for (let k = 0; k < ROYALE_MURS.length; k++) for (let ya = k ? ROYALE_MURS[k][0] : ROYALE_Y0, y = ya; y < ROYALE_MURS[k][1] - 1; y += 40) {
     const d = Math.min(40, ROYALE_MURS[k][1] - y) / 2, x = sx * (ROYALE_MURS[k][sx < 0 ? 2 : 3] + 15), bout = y === ya;
-    const P = repere(x, y + d, 0), t: V3 = [1, 1, 1]; royale.objet(x, y + d);
+    const P = repere(x, y + d, 0), t: V3 = [1, 1, 1], [hc, hf] = ROYALE_HAUT[k]; royale.objet(x, y + d);
     // T159 : le comble du premier immeuble finit en croupe du côté de la place (`ROYALE_CROUPE` m de recul au faîte). Sans face au
     // bout, on voyait de la place à travers le toit : un pan seul, comme une lame posée sur la façade. Les autres bouts se touchent.
     const y0 = bout ? -d + ROYALE_CROUPE : -d;
-    if (bout) royale.quad(P(-15, -d, 24), P(15, -d, 24), P(12.8, y0, 28.5), P(-12.8, y0, 28.5), [0, V_MAN[0], 2.25, V_MAN[1]], t);
-    royale.quad(P(15, -d, 24), P(15, d, 24), P(12.8, d, 28.5), P(12.8, y0, 28.5), [0, V_MAN[0], 3 * d / 20, V_MAN[1]], t);
-    royale.quad(P(-15, d, 24), P(-15, -d, 24), P(-12.8, y0, 28.5), P(-12.8, d, 28.5), [0, V_MAN[0], 3 * d / 20, V_MAN[1]], t);
-    royale.quad(P(-12.8, y0, 28.5), P(12.8, y0, 28.5), P(12.8, d, 28.5), P(-12.8, d, 28.5), [0, V_ZINC[0], 2 * d / 20, V_ZINC[1]], t);
-    for (const ly of [-d + 0.6, 0.2]) { const q = P((r() - 0.5) * 14, ly + 0.6, 0); souche(royale, q[0], -q[2], 5 + r() * 4, 1.1, 0, 27.5, 30 + r()); }
+    if (bout) royale.quad(P(-15, -d, hc), P(15, -d, hc), P(12.8, y0, hf), P(-12.8, y0, hf), [0, V_MAN[0], 2.25, V_MAN[1]], t);
+    royale.quad(P(15, -d, hc), P(15, d, hc), P(12.8, d, hf), P(12.8, y0, hf), [0, V_MAN[0], 3 * d / 20, V_MAN[1]], t);
+    royale.quad(P(-15, d, hc), P(-15, -d, hc), P(-12.8, y0, hf), P(-12.8, d, hf), [0, V_MAN[0], 3 * d / 20, V_MAN[1]], t);
+    royale.quad(P(-12.8, y0, hf), P(12.8, y0, hf), P(12.8, d, hf), P(-12.8, d, hf), [0, V_ZINC[0], 2 * d / 20, V_ZINC[1]], t);
+    for (const ly of [-d + 0.6, 0.2]) { const q = P((r() - 0.5) * 14, ly + 0.6, 0); souche(royale, q[0], -q[2], 5 + r() * 4, 1.1, 0, hf - 1, hf + 1.5 + r()); }
   }
 }
 /** Construit le lointain et l'ajoute à la scène (maillages `lointain-ville`, `lointain-royale`, `lointain-panorama`).
@@ -573,10 +586,12 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
 
   // --- Nord : toits de la rue Royale (ses façades existent), temple au bout, îlots derrière les palais, rue de Rivoli ---
   comblesRoyale(royale, r);
-  // T191 : 17 colonnes de flanc, au pas de celles de la façade (12 avant) : l'église de la zone (tools/map/zones_royale.py) enveloppe ce temple colonne pour colonne
-  temple(V, 0, 546, 43, 104, 0, { socle: 4, col: 19, nf: 8, nc: 17, dos: false });
+  // T260 : le temple à sa place et à sa hauteur relevées (il était 16 m trop près et 4 m trop bas) : colonnes de y 513,1 à 610,3,
+  // plancher à 4,4 m, corniche à 27,8, faîte à 36,2. L'église de la zone (tools/map/zones_royale_eglise.py) l'enveloppe colonne pour
+  // colonne et il reste dessiné sous elle : fûts, cella, socle, entablement et toit se tiennent juste en dedans des siens.
+  temple(V, 0, MADELEINE.y, MADELEINE.w, MADELEINE.d, 0, MADELEINE);
   // T191 : sous la chaussée de la zone (0), au-dessus du sol lointain (−0,06) : à + 0,06 elle recouvrait la chaussée de la place de la Madeleine
-  sol(V, -70, 474, 70, 610, ASPHALTE, -0.03);
+  sol(V, -66, 474, 66, 664, ASPHALTE, -0.03); fond(-66, 664, 66, 700, 22);
   for (const s of [-1, 1]) {
     fond(s > 0 ? 46 : -122, 204, s > 0 ? 122 : -46, 330, 21, { souches: 4 });           // derrière chaque palais
     fond(s > 0 ? 46 : -122, 340, s > 0 ? 122 : -46, 440, 22); fond(s > 0 ? 76 : -122, 450, s > 0 ? 122 : -76, 540, 22); fond(s > 0 ? 76 : -122, 550, s > 0 ? 122 : -76, 640, 22);
