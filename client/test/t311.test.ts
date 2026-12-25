@@ -22,6 +22,7 @@ vi.mock('../src/jeu/coups', async () => {
 const M = await import('../src/jeu/monde'); return { K_ME: -2, pedAct: new Array(64).fill(-1), impacts: [], bodyOf: (k: number) => k < 0 ? M.meBody : M.peds[k], hugLulled: () => false, hugOfKey: (k: number) => k, remoteShielded: () => false, strike: rien, kickBy: rien, pickKick: () => 0, pickPunch: () => 0, setAct: rien, hitAct: () => 0, bouscule: rien, enLAir: () => false, deLoin: () => 1, sonDe: () => 1 }; });
 vi.mock('../src/jeu/plaquage', () => ({ npcDuo: () => false }));
 vi.mock('../src/jeu/reseau', () => ({ remotes: [] }));
+vi.mock('../src/jeu/emoticones', () => ({ npcDit: rien }));
 vi.mock('../src/jeu/explosions', () => ({ horsService: () => false, obstacle: rien }));
 vi.mock('../src/jeu/looping', () => ({ enLAir: () => false }));
 vi.mock('../src/decor/noel', () => ({ enNoel: () => H.noel }));
