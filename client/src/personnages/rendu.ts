@@ -21,7 +21,8 @@ import { ATT_BOUCLES, ATT_F, ATT_PARLE, SEGMENTS, decollerBras, ecarterJambes, g
 import { brasTel, coupOeil, poserTel } from './telephone';
 import { brasSelfie, brasTenu, poserSelfie, poserTenu } from './selfie';
 import { silhouettes, type Silhouettes } from './silhouettes';
-import { JEAN, HAUTS, BAS, ORIGINE_HAUT, ORIGINE_BAS, FESTIVAL, HAUTS_FESTIVAL, BAS_FESTIVAL, hautFestival, basFestival } from './tenues';
+import { JEAN, HAUTS, BAS, ORIGINE_HAUT, ORIGINE_BAS, MONDE, hautMonde, basMonde, habitsHiver } from './tenues';
+import { bordBonnet, HIVER_U } from './hiver';
 import { basPlace, coiffurePlace, hautPlace, modelePlace } from './sosies';
 import { splitPlanes, patch, crowdMat, texturerFoule, matFondu, suivreLumiere, ombreRecue, SKIN_LIGHT } from './materiaux';
 import { cartesAttente, matProche, profondeurProche, type CartesProche, type Proche } from './proches';
@@ -29,7 +30,7 @@ import { ORDRE, type Ctx, type Etape, type Etat, type Noyau, type Pose } from '.
 import { COUCHES } from './registre';
 import { YCC_GLSL } from '../ycc';
 import { envoyerLignes } from './envoi';
-import { MOTIF_JOUEUR, TENUE_GLSL, corpsMotif, coupeSecours, grainePromeneur, graineTenue, mesurerMotif, motifDe } from './motifs';
+import { MOTIF_JOUEUR, TENUE_GLSL, corpsMotif, coupeSecours, coupeTenue, grainePromeneur, graineTenue, mesurerMotif, motifDe } from './motifs';
 import { DEGAGE_S, PRISE_S, accessoires } from './accessoires';
 import { CHARGE_D, CRANS, cranDe, reglage, suivre, type Reglage } from './charge';
 import { hypot } from '@shared/maths';
@@ -380,9 +381,9 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   const graine = (i: number): number => genre[i] === GENRE_PROMENEUR ? grainePromeneur(i) : tenRang[i] >= 0 ? graineTenue(ten, i * 12) : -1;
   // Nuit du festival (T64c) : une personne des foules porte le haut et le bas de festival tirés de sa graine, dans ses deux corps
   // comme dans sa silhouette (tenues.ts) ; le jour, rien ne change.
-  const festivalFoule = (sh: THREE.BufferAttribute | THREE.InstancedBufferAttribute, ba: THREE.BufferAttribute | THREE.InstancedBufferAttribute, k: number, t: ArrayLike<number>, o: number): void => {
-    if (!FESTIVAL.on) return; const gt = graineTenue(t, o), h = hautFestival(gt), b = basFestival(gt);
-    sh.setXYZ(k, HAUTS_FESTIVAL[h], HAUTS_FESTIVAL[h + 1], HAUTS_FESTIVAL[h + 2]); ba.setXYZ(k, BAS_FESTIVAL[b], BAS_FESTIVAL[b + 1], BAS_FESTIVAL[b + 2]);
+  const tenueMonde = (sh: THREE.BufferAttribute | THREE.InstancedBufferAttribute, ba: THREE.BufferAttribute | THREE.InstancedBufferAttribute, k: number, t: ArrayLike<number>, o: number): void => {
+    if (!MONDE.on) return; const gt = graineTenue(t, o), h = hautMonde(gt), b = basMonde(gt), H = MONDE.hauts, B = MONDE.bas;
+    sh.setXYZ(k, H[h], H[h + 1], H[h + 2]); ba.setXYZ(k, B[b], B[b + 1], B[b + 2]);
   };
   // T298 : tant que le paquet arrive, qui attend un modèle pas encore posé prend le corps d'un modèle déjà là (sa doublure, dans
   // l'ordre de préférence donné par paquet.ts : même sexe d'abord), avec ses propres teintes, cheveux et carrure, plutôt que le
@@ -572,7 +573,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     detaillees(max = NEAR_MAX) { nearMax = max; },
     charge: () => charge,
     alleger(on = true) { charge.on = on; },
-    hiver(on) { objets.hiver(on); },
+    hiver(on) { objets.hiver(on); habitsHiver(on); HIVER_U.uHiver.value = on ? 1 : 0; },
     drawn() { let k = 0; for (const pm of meshes) for (const m of pm) k += m.im.count; return k; },
     debug(i, cycle, up) { snap[i] = 1; for (const k of couches) k.debug?.(i, cycle, up); },
     entree(i, cycle) { snap[i] = 1; if (cycle !== undefined) for (const k of couches) k.debug?.(i, cycle); },
@@ -658,7 +659,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         if (m.bas && genre[i] === GENRE_PROMENEUR) { const h = hautPlace(pl[i], m.joueur), b = basPlace(pl[i]), v = m.vari!, q = variante(pl[i], v, m.joueur) * 4;
           const r = (pf - PROFILE_COUNT) * 3, H = HAUTS[h] < 0 ? ORIGINE_HAUT : HAUTS, hh = HAUTS[h] < 0 ? r : h, B2 = BAS[b] < 0 ? ORIGINE_BAS : BAS, bb = BAS[b] < 0 ? r : b;
           m.shirt.setXYZ(k, H[hh], H[hh + 1], H[hh + 2]); m.bas.setXYZ(k, B2[bb], B2[bb + 1], B2[bb + 2]); m.chev!.setXYZW(k, v[q], v[q + 1], v[q + 2], v[q + 3]); m.motif!.setW(k, motifDe(grainePromeneur(i))); }
-        else if (m.bas && tenRang[i] >= 0) { const o = i * 12; m.motif!.setW(k, motifDe(graineTenue(ten, o))); m.shirt.setXYZ(k, ten[o], ten[o + 1], ten[o + 2]); m.bas.setXYZ(k, ten[o + 3], ten[o + 4], ten[o + 5]); festivalFoule(m.shirt, m.bas, k, ten, o); m.chev!.setXYZW(k, ten[o + 6], ten[o + 7], ten[o + 8], ten[o + 9]); }
+        else if (m.bas && tenRang[i] >= 0) { const o = i * 12; m.motif!.setW(k, motifDe(graineTenue(ten, o))); m.shirt.setXYZ(k, ten[o], ten[o + 1], ten[o + 2]); m.bas.setXYZ(k, ten[o + 3], ten[o + 4], ten[o + 5]); tenueMonde(m.shirt, m.bas, k, ten, o); m.chev!.setXYZW(k, ten[o + 6], ten[o + 7], ten[o + 8], ten[o + 9]); }
         else { m.shirt.setXYZ(k, !m.bas && genre[i] === GENRE_JOUEUR ? -1 - col[i * 3] : col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
           // un joueur garde la couleur de son pantalon d'aujourd'hui
           if (genre[i] === GENRE_JOUEUR) m.bas?.setXYZ(k, JEAN[0], JEAN[1], JEAN[2]); else m.bas?.setXYZ(k, -1, 0, 0);
@@ -772,7 +773,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const bones = new THREE.DataTexture(data, NB * 3 + 1, rows, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
       // Un maillage par niveau (premiers rangs, milieu, fond) et par modèle, chacun ses sommets (aucune texture).
       // Ordre de rendu : premiers rangs d'abord (les rangs cachés derrière sont écartés par le test de profondeur avant d'être peints).
-      const mats = FOULE.map((mo, s) => { const corps = corpsMotif(mo.joints[B.upperarm_l]); const moy = mesurerMotif(mo.rang, geos[s][0], corps); return [false, true].map(c => crowdMat(bones, mo.lum, scene, corps, moy, c)); });
+      const mats = FOULE.map((mo, s) => { const corps = corpsMotif(mo.joints[B.upperarm_l]); const moy = mesurerMotif(mo.rang, geos[s][0], corps); return [false, true].map(c => crowdMat(bones, mo.lum, scene, corps, moy, c, coupeTenue(mo.rang), bordBonnet(mo.rang))); });
       // profils des silhouettes : mesurés sur les corps posés dans chaque maintien à l'arrêt (l'attente, boucle 3, et les maintiens
       // de B161, boucles 6 et suivantes ; première image)
       const sil = silhouettes(cap, scene, geos, data, s => CROWD_F.flatMap((_, l) => l === 3 || l >= 6 && l < POSE_PAS ? [(s * par + base[l]) * ROW] : []), FOULE.map(mo => mo.joints[B.thigh_l][1]));
@@ -813,7 +814,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           // à l'arrêt (boucle 3), le maintien de la personne ; taille et carrure par personne
           const m = ms[tier * FOULE.length + slot], k = m.k++, l = loop === 3 ? ten[o + 12] : loop;
           M.makeRotationY(h).scale(V3.set(ten[o + 11], ten[o + 10], ten[o + 11])).setPosition(x, g, -y); m.im.setMatrixAt(k, M);
-          m.row.setXY(k, slot * par + image(l, phase), motifDe(graineTenue(ten, o))); m.shirt.setXYZ(k, ten[o], ten[o + 1], ten[o + 2]); m.bas.setXYZ(k, ten[o + 3], ten[o + 4], ten[o + 5]); festivalFoule(m.shirt, m.bas, k, ten, o); m.chev.setXYZW(k, ten[o + 6], ten[o + 7], ten[o + 8], ten[o + 9]);
+          m.row.setXY(k, slot * par + image(l, phase), motifDe(graineTenue(ten, o))); m.shirt.setXYZ(k, ten[o], ten[o + 1], ten[o + 2]); m.bas.setXYZ(k, ten[o + 3], ten[o + 4], ten[o + 5]); tenueMonde(m.shirt, m.bas, k, ten, o); m.chev.setXYZW(k, ten[o + 6], ten[o + 7], ten[o + 8], ten[o + 9]);
           // ombre au sol, allongée à l'opposé du soleil (T36) : premiers rangs du concert, deux premiers niveaux de la foule d'ambiance (T39) (plus loin, le sol entre des gens serrés ne se voit plus)
           if (tache > 0) this.ombre(x, y, g, tache);
         },

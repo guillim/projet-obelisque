@@ -10,8 +10,9 @@
 // jambes d'un marcheur battent au rythme de sa foulée (une rotation par sommet de jambe) ; très loin, la forme s'épaissit pour
 // ne pas scintiller sous le pixel.
 import * as THREE from 'three';
-import { FESTIVAL, HAUTS_FESTIVAL, BAS_FESTIVAL, hautFestival, basFestival } from './tenues';
-import { graineTenue } from './motifs';
+import { basMonde, hautMonde, MONDE } from './tenues';
+import { enBonnet, HIVER_U, laineDe } from './hiver';
+import { graineTenue, motifDe } from './motifs';
 import { WORLD } from '@shared/world';
 import { OMBRE_U } from '../decor/sol-texture';
 import { ombrePlateau, SH } from '../soleil';
@@ -154,6 +155,7 @@ export function formeSilhouette(pr: ArrayLike<number>): THREE.BufferGeometry {
   return g;
 }
 
+const LAINE = new THREE.Color();
 const lin = (c: number) => c * c * (c * 0.305306011 + 0.682171111) + c * 0.012522878;
 /** Par modèle de la foule : la couleur moyenne (linéaire, pondérée par l'aire) de son haut, de son bas, de ses cheveux et de sa
  *  peau (15 nombres, par classe), lues sur son corps de foule le plus simple : ce que la forme montre quand la personne porte le
@@ -185,12 +187,12 @@ function materiau(scene: THREE.Scene, profil: Float32Array): THREE.MeshBasicMate
   m.userData.eclaire = true;
   m.onBeforeCompile = sh => {
     suivreLumiere(scene);
-    Object.assign(sh.uniforms, { uSky: LUM.uSky, uGround: LUM.uGround, uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, ...FEUX, uProfil: { value: profil },
+    Object.assign(sh.uniforms, { uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, ...FEUX, uProfil: { value: profil },
       uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) } });
     // mêmes termes de lumière que crowdMat (materiaux.ts) : ENV_FOULE, GAINS et REFLET_FOULE sont ses constantes
     sh.vertexShader = sh.vertexShader.replace('void main() {', `${ENV_FOULE} ${GAINS} ${FEUX_GLSL}
 attribute float aClasse; attribute float aJambe; attribute float aAnneau; attribute vec2 aCoin; attribute vec3 aShirt; attribute vec3 aBas; attribute vec3 aChev; attribute vec3 aPeau; attribute vec3 aPas;
-uniform vec4 uProfil[ ${profil.length / 4} ]; uniform sampler2D uOmbre; uniform vec4 uOmbreK; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uSun; uniform vec3 uSunDir; uniform float uEnv; varying vec3 vLit; varying vec3 vAlb; varying float vH;
+uniform vec4 uProfil[ ${profil.length / 4} ]; uniform sampler2D uOmbre; uniform vec4 uOmbreK; uniform vec3 uSun; uniform vec3 uSunDir; uniform float uEnv; varying vec3 vLit; varying vec3 vAlb; varying float vH;
 void main() {`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 	int modele = int( aPas.z + 0.5 ) * ${ANNEAUX};
@@ -208,7 +210,7 @@ void main() {`)
 	vec3 alb = aClasse > 3.5 ? aPeau : aClasse > 2.5 ? aChev : aClasse > 1.5 ? aBas : aShirt;
 	alb *= 1.0 + ( aClasse > 3.5 ? GAIN_PEAU : aClasse > 2.5 ? GAIN_CHEV : aClasse < 1.5 ? GAIN_HAUT : 0.0 ) * min( uEnv, 1.0 );
 	vAlb = alb;
-	vLit = ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) * soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv; vLit += ( feuRecu( wp, wn ) + lampeRecue( wp, wn ) ) * RECIPROCAL_PI;`);
+	vLit = ( mix( uGensSol, uGensCiel, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) * soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv; vLit += ( feuRecu( wp, wn ) + lampeRecue( wp, wn ) ) * RECIPROCAL_PI;`);
     sh.fragmentShader = `uniform float uEnv; ${REFLET_FOULE}
 varying vec3 vLit; varying vec3 vAlb; varying float vH;
 ` + sh.fragmentShader.replace('#include <map_fragment>', `diffuseColor.rgb = diffuseColor.rgb * mix( vec3( 0.03 ), vAlb, step( ${CHAUSSURE.toFixed(2)}, vH ) ) * vLit + ENV_REFLET * uEnv;`);
@@ -244,12 +246,13 @@ export function silhouettes(cap: number, scene: THREE.Scene, geos: THREE.BufferG
       // même matrice que le corps de foule (taille et carrure de la personne) : le profil est en mètres du modèle
       M.makeRotationY(h).scale(V.set(ten[o + 11], ten[o + 10], ten[o + 11])).setPosition(x, sol, -y); im.setMatrixAt(k, M);
       // teinte de la personne, ou la couleur moyenne du vêtement ou des cheveux d'origine du modèle (teinte négative)
-      const gt = FESTIVAL.on ? graineTenue(ten, o) : 0, fh = hautFestival(gt), fb = basFestival(gt);   // nuit du festival : mêmes tenues que le corps de foule
+      const gt = MONDE.on ? graineTenue(ten, o) : 0, fh = hautMonde(gt), fb = basMonde(gt);   // nuit du festival, Noël : mêmes tenues que le corps de foule
       const q = k * 3, haut = att.aShirt.array, bas = att.aBas.array, chev = att.aChev.array, peau = att.aPeau.array, hale = ten[o + 9];
       for (let i = 0; i < 3; i++) {
-        haut[q + i] = FESTIVAL.on ? HAUTS_FESTIVAL[fh + i] : ten[o] < 0 ? c[K_HAUT * 3 + i] : ten[o + i]; bas[q + i] = FESTIVAL.on ? BAS_FESTIVAL[fb + i] : ten[o + 3] < 0 ? c[K_BAS * 3 + i] : ten[o + 3 + i];
+        haut[q + i] = MONDE.on ? MONDE.hauts[fh + i] : ten[o] < 0 ? c[K_HAUT * 3 + i] : ten[o + i]; bas[q + i] = MONDE.on ? MONDE.bas[fb + i] : ten[o + 3] < 0 ? c[K_BAS * 3 + i] : ten[o + 3 + i];
         chev[q + i] = ten[o + 6] < 0 ? c[K_CHEV * 3 + i] : ten[o + 6 + i]; peau[q + i] = c[K_PEAU * 3 + i] * hale;
       }
+      if (HIVER_U.uHiver.value) { const code = motifDe(gt); if (enBonnet(code)) { LAINE.setHex(laineDe(code)); chev[q] = LAINE.r; chev[q + 1] = LAINE.g; chev[q + 2] = LAINE.b; } }   // T393 : même bonnet que le corps de foule
       att.aPas.array[k * 3] = cycle < 0 ? 0 : cycle - PHASE_GAUCHE + 0.25; att.aPas.array[k * 3 + 1] = cycle < 0 ? 0 : BATTEMENT; att.aPas.array[k * 3 + 2] = s;
     },
     end(visible) {
