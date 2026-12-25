@@ -57,6 +57,17 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - **Limits:** pedestrians already sit at load in a zone (T280) but do not walk up to a free seat (B633); stone and wooden benches of the garden are not told apart by the pack, so a stone bench also refuses climbing from behind; never on an iPhone; an older page draws a player sitting on a rim as standing in front of the basin.
 - Check: `siege.test.ts`, `margelles.test.ts`.
 
+## Kick scooters (T326; `shared/trottinette.ts`, `jeu/trottinette.ts`, `jeu/actions/trottinette.ts`, `jeu/trottinettes.ts`)
+
+- **What one gets** (owner, 25 Dec: « pouvoir prendre une trottinette »): within 1.6 m of any of the parked scooters (7), with nothing fixed between, the MONTER button (key E) takes it: the body stays where it is and pulls the scooter under itself (0.4 s), rides standing, and DESCENDRE brakes and puts it down beside (0.4 s after the stop), solid and takeable again. Its place in the row stays empty. Not offered while staggering, held, up on something, under a balloon, seated, or in the Christmas world. While riding, POING, PIED, PLAQUER, CÂLIN, BALLON and BATTE are hidden and `meBody.lock` refuses every gesture and climbing.
+- **Feel:** 7.2 m/s (26 km/h, running is 6.2), 4.5 m/s² up, 9 m/s² with the stick pulled back, 2.6 m/s² released; the stick is read like on foot (direction on screen), turning 4.2 rad/s slow to 2 rad/s fast, lean up to 15°; the camera drops back 1.3 m at speed. A faint electric whine (one oscillator created at the audio unlock).
+- **Contacts:** same circle as a walker (statics, cars, standing furniture, map edge, zones). Losing more than 4.2 m/s at once against an obstacle throws the rider back (`knockPed`), who gets up. Someone straight ahead above 3 m/s: both stagger; above 5 m/s both fall. Any punch, kick, takedown, hug, lull, car hit, balloon or passage takes the rider off; the scooter stays. It is put down left, right, behind or in front, then farther, never through a wall nor in a solid, a car or a person; with no room at all it goes back to its row. A moving car shoves a parked scooter aside (AI cars run on rails and would cross it); a zone that closes sends its scooter home.
+- **Actor-agnostic:** `Monture` and `pasTrott` know nothing of who rides; only my player is plugged in (pedestrians do not ride).
+- **Online, no server change:** a rider sends `fy` = `FY_TROTT` (0.02 m), passed as is by the relay. An up-to-date phone draws them on a scooter and empties the nearest parked place (within 2.5 m) when they start; when they step off, it puts the scooter down with the same rule. An older page sees them run, 2 cm high. **Limits:** someone who joins later does not know where scooters were left, and a rider first seen far from a row leaves that row full; phones can disagree by a metre or two; a rider does not knock another player down (the relay only takes a hit from a driver): only the rider falls; a concert spectator is only pushed.
+- **Other limits:** emotes show their bubble but no gesture; the selfie camera can still move round a stopped rider, without a phone in hand (B673). Never on an iPhone; nobody has listened to the whine.
+- **Cost:** one instanced mesh (152 triangles a scooter, 136 before) and one of contact spots, both only for the scooters in view (before: one mesh a row in view), so at most one draw call more; page +11.5 kB (3563.65 to 3575.16, against origin/main 4a741a3a). Draw calls and frame time not measured in a browser.
+- Checks: `trottinette.test.ts` (rules, walls with controls, edge of the map, no room, car), `trottinette-jeu.test.ts` (game side, other players, hands and feet on the scooter on the ten bodies, 120 Hz mount).
+
 ## Climbing (T56a)
 
 **Where a pose layer reads it (T56b, for T56c)**, the same `Grimpe` for every drawn person, all in `client/src/jeu/escalade.ts`: my character `maGrimpe`; pedestrian or friend `i` `grimpeurs.g[i]` (feet height `peds[i].fly.alt`); another player `grimpeDistante(id)` (feet height `r.fy`), `undefined` when not gesturing.
@@ -98,6 +109,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 
 ## Files
 
+- kick scooters (T326): `trottinette.ts` (in `shared/`: rules; in `jeu/`: the game side), `jeu/trottinettes.ts` (their mesh), `jeu/actions/trottinette.ts` (the MONTER use)
 - `jeu/garees.ts`, `jeu/sorties.ts` (T300: taking a parked car; rules in `voitures.md`)
 - actions, same rules for everyone: `hug.ts` (hug face to face: approach, close hold, facing, parting), `punch.ts`, `kick.ts`, `coups.ts` (T44 punch and kick variants and combos), `takedown.ts` (reach, cooldown, rise, immunity), `duo.ts` (ground takedown for two and hold: anchor, room check, timing; client and server), `actor.ts` (attacker side shared by every body), `cibles.ts` (T62a: who can receive a gesture, a pedestrian's aim and takedown check, shared by `jeu/` and the test arena), `npc.ts` and `friend.ts` (entry points of the pedestrian decisions and the friend, now in `comportements/`);
 - lying bodies: `gisant.ts` (in `shared/`: a person on the ground has a length against scenery and furniture);

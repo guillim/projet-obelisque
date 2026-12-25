@@ -5,6 +5,7 @@
 // soit la courbe même de la simulation décalée dans le temps : ce que la règle fait passer au-dessus de l'obstacle, le pied le passe.
 // Calculé, sans clip : la hauteur, le bord et la distance changent à chaque obstacle.
 import * as THREE from 'three';
+import { deuxOs } from './deux-os';
 import { APPUI, AUCUN, coursGeste, DESCENDRE, ENJAMBER, hauteurGeste, type VueGrimpe } from '@shared/escalade';
 import { META } from '../humans-data';
 import { B, NB, eul, sstep, tourner } from './squelette';
@@ -69,18 +70,7 @@ export const escalade: FabriqueCouche = k => {
   // et des bras (T147 : cible de chaque main dans le repère du modèle, puis son poids), qui traînaient encore
   const prise = new Float32Array(3), ici = new Float32Array(6), reste = new Float32Array(n * 5), resteB = new Float32Array(n * 8);
   const fk = (R: THREE.Vector3[]) => { for (let b = 1; b < NB; b++) { const pa = META.parent[b]; P[b].copy(vT.copy(R[b]).sub(R[pa]).applyQuaternion(Q[pa])).add(P[pa]); } };
-  // Membre à deux os vers une cible : le milieu (genou, coude) du côté de `pole` ; la main suit l'avant-bras, le pied garde son assiette
-  const membre = (R: THREE.Vector3[], a: number, b: number, e: number, cible: THREE.Vector3, suit: boolean) => {
-    const A = P[a], la = R[b].distanceTo(R[a]), lb = R[e].distanceTo(R[b]);
-    vD.copy(cible).sub(A); const d0 = vD.length() || 1e-6, d = Math.max(Math.abs(la - lb) + 1e-3, Math.min((la + lb) * 0.999, d0)); vD.multiplyScalar(1 / d0);
-    const ca = (la * la + d * d - lb * lb) / (2 * la * d), sa = Math.sqrt(Math.max(0, 1 - ca * ca));
-    vN.copy(pole).addScaledVector(vD, -pole.dot(vD)); if (vN.lengthSq() < 1e-8) vN.set(0, 0, 1); vN.normalize();
-    vM.copy(A).addScaledVector(vD, la * ca).addScaledVector(vN, la * sa); vE.copy(A).addScaledVector(vD, d);
-    v1.copy(R[b]).sub(R[a]).applyQuaternion(Q[a]).normalize(); qa.setFromUnitVectors(v1, v2.copy(vM).sub(A).normalize()); Q[a].premultiply(qa); Q[b].premultiply(qa);
-    v1.copy(R[e]).sub(R[b]).applyQuaternion(Q[b]).normalize(); qb.setFromUnitVectors(v1, v2.copy(vE).sub(vM).normalize()); Q[b].premultiply(qb);
-    if (suit) Q[e].premultiply(qa).premultiply(qb);
-    P[b].copy(vM); P[e].copy(vE);
-  };
+  const membre = (R: THREE.Vector3[], a: number, b: number, e: number, cible: THREE.Vector3, suit: boolean) => deuxOs(P, Q, R, a, b, e, cible, pole, suit);
 
   // La pose voulue à l'avancement t, écrite dans S (poids des pieds à part)
   const voulue = (c: Ctx, g: VueGrimpe, o: number) => {

@@ -5742,3 +5742,9 @@ Retour sur la première passe (section T320 plus haut, dont les figures à pans 
 - **Fauteuils bas.** Regardés de côté en jeu, assis à 0,32 m : la pose assise est droite, à hauteur de chaise ; le héros flotte au-dessus de l'assise renversée, le dos décollé du dossier (planche `assis-fauteuil-bas-et-chaise.jpg`, à côté d'une chaise droite où la pose est juste). `lignesDe` ne lit donc plus les lignes `fauteuil` ; elles restent dans le paquet pour B653.
 - **Pelouses.** Plate-bande de 0,9 m à 1,3 m du bord, feuillage sombre et tons de fleurs éteints par tronçons de 2 m (5 m au loin).
 - **Limites.** Visages sans traits (un nez), mains en moufles ; grain du marbre invisible à la caméra du jeu ; l'apparition d'une figure à 34 m n'a pas été échantillonnée image par image ; rien vu sur téléphone, temps de trame non mesuré.
+## T326 : prendre une trottinette garée (25 déc. 2026)
+
+- Règles dans `shared/trottinette.ts` (état des 7 trottinettes, monte, conduite, descente, pose libre, voiture qui la pousse) ; côté jeu `jeu/trottinette.ts` (mon corps, gens heurtés, autres joueurs), bouton MONTER en usage prioritaire ; pose calculée `personnages/trottinette.ts` (deux os, repris de l'escalade dans `deux-os.ts`) ; maillage instancié `jeu/trottinettes.ts`, retiré de `densite.ts` avec ses ombres cuites (remplacées par une tache par trottinette, qui la suit).
+- Aucun changement de serveur : `fy` = 0,02 m signale un conducteur ; limites dans `docs/domaines/jeu.md`, B672 et B673.
+- Regardé une fois à 844 × 390 (SwiftShader) sur le build d'avant la fusion de `origin/main` : avant, monte, en selle, en ligne droite, virage, profil, descente, posée ; aucune erreur de page. Mains sur le guidon et pieds sur le plateau lisibles de profil. Chute, choc contre un mur et vue d'un autre joueur : vitest seulement.
+- Non lancés : tests de rendu (regression, multi, ab, perf, hud). Appels de dessin et temps d'image non mesurés. Jamais sur iPhone, son jamais écouté.

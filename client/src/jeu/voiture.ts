@@ -52,7 +52,7 @@ function friendPos(): { fp?: number[][] } {
 // « prend » répond vrai consomme l'appui, et le premier « pret » donne son libellé au bouton (actions/voiture.ts).
 export interface UsageMonter { pret: () => boolean; prend: () => boolean; libelle: () => string; aria: () => string; icone?: string }
 const usagesMonter: UsageMonter[] = [];
-export function ajouterUsageMonter(u: UsageMonter): void { usagesMonter.push(u); }
+export function ajouterUsageMonter(u: UsageMonter, devant = false): void { if (devant) usagesMonter.unshift(u); else usagesMonter.push(u); }
 export function usageMonter(): UsageMonter | null { for (const u of usagesMonter) if (u.pret()) return u; return null; }
 /** Au volant de la voiture i (après la demande et le fondu ; les tests s'en servent aussi pour forcer le mode voiture). */
 export function auVolant(i: number): void { entering = false; driving = i; setCamH(cars[i].s.h); cars[i].remote = false; setMode('car'); }

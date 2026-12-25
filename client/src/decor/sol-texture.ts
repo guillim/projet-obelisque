@@ -412,7 +412,7 @@ export function groundTextures(maxSize: number): Groundmaps {
       g.globalCompositeOperation = 'multiply';   // si le mode de fusion n'était pas pris en charge, rien n'est posé (sinon le calque blanc recouvrirait le sol)
       if (g.globalCompositeOperation === 'multiply') g.drawImage(ao, 0, 0, W, H);
       g.globalCompositeOperation = 'source-over'; ao.width = ao.height = 0;
-      // Pieds fins (fûts, troncs, bornes, potelets, feux, mâts des ballons, scooters) : un disque estompé en pleine résolution.
+      // Pieds fins (fûts, troncs, bornes, potelets, feux, mâts des ballons) : un disque estompé en pleine résolution.
       // Celui d'un objet renversable reste après sa chute : la trace de son scellement.
       const pied = (x: number, y: number, r0: number, r: number, k: number) => { const gr = g.createRadialGradient(X(x), Y(y), r0 * s, X(x), Y(y), (r0 + r) * s);
         gr.addColorStop(0, `rgba(16,14,18,${k})`); gr.addColorStop(1, 'rgba(16,14,18,0)'); g.fillStyle = gr; g.beginPath(); g.arc(X(x), Y(y), (r0 + r) * s, 0, 7); g.fill(); };
@@ -420,7 +420,7 @@ export function groundTextures(maxSize: number): Groundmaps {
       for (const t of TREES) pied(t.x, t.y, 0.28 * t.sc, 1.1, 0.55);
       // (T81 : 0,40 m et 0,78 au lieu de 0,36 et 0,58 : la tache portée, qui multiplie désormais le sol, fonce moins le pied qu'avant)
       for (const p of makeProps()) if (p.kind !== PK.VAUBAN) pied(p.x, p.y, p.r, 0.4, 0.78);
-      for (const sh of STATICS) if (sh.kind === 'circle' && (sh.tag === 'balpost' || sh.tag === 'scooter')) pied(sh.x, sh.y, sh.r * 0.6, 0.5, 0.5);
+      for (const sh of STATICS) if (sh.kind === 'circle' && sh.tag === 'balpost') pied(sh.x, sh.y, sh.r * 0.6, 0.5, 0.5);
     }
     // --- Couches temporaires (T16 D-6) : dans les emprises, pavés déposés en rectangle, sable et terre à nu, ornières ;
     // autour, boue traînée ; ombre légère des grillages (le fil laisse passer la lumière) et des glissières de la tranchée.
