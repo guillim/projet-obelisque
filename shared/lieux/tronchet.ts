@@ -3,7 +3,7 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 3, zone: {
   nom: "tronchet",
-  version: 2,
+  version: 3,
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
@@ -12,7 +12,7 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 3, zone: {
   y: 662.0,
   nx: 0.0,
   ny: 1.0,
-  aire: [[0.05, 665.5, 13.55, 6.5], [1.25, 678.8, 12.55, 9.8], [0.0, 822.8, 14.0, 137.2]],
+  aire: [[-0.025, 665.5, 13.475, 6.5], [1.25, 678.8, 12.55, 9.8], [0.0, 822.8, 14.0, 137.2], [7.05, 835.0, 7.05, 32.0]],
   remplace: ["zone-royale-loin-tronchet-murs", "zone-royale-loin-tronchet-murs-dos", "zone-royale-loin-tronchet-murs-b", "zone-royale-loin-tronchet-murs-dos-b", "zone-royale-loin-tronchet-sol", "zone-royale-loin-tronchet-arbres", "zone-royale-loin-tronchet-fond"],
   parent: "royale",
   sansPlace: 0,
