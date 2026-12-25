@@ -6,7 +6,7 @@ import math
 import numpy as np
 
 from sol_jardin import FeuilleJardin
-from zones_outils import SLAB_H, Bordures, Feuille, Ombres, Peinture
+from zones_outils import SH, SLAB_H, Bordures, Feuille, Ombres, Peinture
 
 LX, LY = Feuille.LX, Feuille.LY
 
@@ -20,12 +20,13 @@ class Occulteurs(Ombres):
         x, y, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float), np.asarray(z, float)); B = self.t
         if not len(B): return np.zeros(x.shape, bool)
         # le soleil est au sud-ouest (SH) : une boîte plus au nord ou à l'est que tous les points ne les ombre pas
-        B = B[(B[:, 0] < x.max()) & (B[:, 1] < y.max()) & (B[:, 5] > z.min()) & (B[:, 2] > x.min() - 1.7 * B[:, 5]) & (B[:, 3] > y.min() - 1.7 * B[:, 5])]
+        if SH[0] > 0 and SH[1] > 0: B = B[(B[:, 0] < x.max()) & (B[:, 1] < y.max()) & (B[:, 5] > z.min()) & (B[:, 2] > x.min() - 1.7 * B[:, 5]) & (B[:, 3] > y.min() - 1.7 * B[:, 5])]
+        else: L = 1.7 * B[:, 5]; B = B[(B[:, 0] < x.max() + L) & (B[:, 1] < y.max() + L) & (B[:, 5] > z.min()) & (B[:, 2] > x.min() - L) & (B[:, 3] > y.min() - L)]   # repère tourné (T385)
         o = Ombres()
         if x.size > 4: o.b = B.tolist(); return o.a_l_ombre(x, y, z)
         r = np.zeros(x.shape, bool); f = r.reshape(-1)
         for i, (px, py, pz) in enumerate(zip(x.reshape(-1), y.reshape(-1), z.reshape(-1))):
-            dx, dy, k = -0.92, -0.39, 1.7
+            dx, dy, k = -SH[0], -SH[1], SH[2]
             ta, tb, ua, ub = (B[:, 0] - px) / dx, (B[:, 2] - px) / dx, (B[:, 1] - py) / dy, (B[:, 3] - py) / dy
             t0 = np.maximum(np.maximum(np.minimum(ta, tb), np.minimum(ua, ub)), 1e-3); t1 = np.minimum(np.maximum(ta, tb), np.maximum(ua, ub))
             f[i] = ((t0 < t1) & (pz + t0 / k < B[:, 5]) & (pz + t1 / k > B[:, 4])).any()
@@ -35,7 +36,9 @@ class Occulteurs(Ombres):
 class FeuilleLieu(FeuilleJardin):
     """Feuille de sol d'un cadre [x0, x1, y0, y1]. `ech` : 1 au format de la place, plus pour un grand cadre (le grain du shader grossit
     d'autant) ; `tourne` : long côté en x ; `pliee` : à sa place dans le repli que lisent bordures et peinture."""
-    def __init__(self, cadre, fond, taille=None):
+    def __init__(self, cadre, fond, taille=None, repere=None):
+        self.repere, self.cote = repere, None
+        if repere: self._droite(cadre, fond, taille or (self.W, self.H)); return
         # taille [W, H] (T382) : moins de texels que la place, mêmes mètres, pour tenir le budget des textures
         if taille: self.W, self.H = taille
         x0, x1, y0, y1 = cadre; dx, dy = x1 - x0, y1 - y0
@@ -55,7 +58,24 @@ class FeuilleLieu(FeuilleJardin):
         self.rgb = np.empty((self.H, self.W, 3)); self.rgb[:] = fond
         self.masque = np.zeros((self.H, self.W, 4), np.uint8); self.masque[..., 1] = 255; self.ombre = np.zeros((self.H, self.W))
 
+    def _droite(self, cadre, fond, taille):
+        """T385 : cadre très long dans son repère tourné. On peint une feuille droite, étroite, de deux fois la hauteur ; `rendre` la replie en
+        deux colonnes (`BORD` rangs en commun). Bordures et peinture, lues par la position dans le monde, ont leurs pages dans le repère du jeu."""
+        x0, x1, y0, y1 = cadre; self.pliee = self.tourne = False; W, H = taille; self.plie = taille; k = (2 * H - self.BORD) / H
+        self.ech = max(2 * (x1 - x0 + 6) / LX, (y1 - y0 + 6) / (LY * k)); self.W, self.H = W // 2, 2 * H - self.BORD
+        self.LX, self.LY, self.X0, self.Y0 = LX * self.ech / 2, LY * self.ech * k, x0 - 3.0, y0 - 3.0; self.pli = self.Y0 + self.LY / 2
+        self.x = np.broadcast_to(self.X0 + (np.arange(self.W) + 0.5) / self.W * self.LX, (self.H, self.W)).copy()
+        self.y = np.broadcast_to((self.Y0 + (np.arange(self.H) + 0.5) / self.H * self.LY)[:, None], (self.H, self.W)).copy()
+        self.rgb = np.empty((self.H, self.W, 3)); self.rgb[:] = fond; self.masque = np.zeros((self.H, self.W, 4), np.uint8); self.masque[..., 1] = 255; self.ombre = np.zeros((self.H, self.W))
+        c = [self.monde(x, y) for x in (x0, x1) for y in (y0, y1)]; self.origine = (min(q[0] for q in c), min(q[1] for q in c))
+
+    BORD = 16
+
+    def monde(self, x, y): return self.repere.jeu(x, y) if self.repere else (x, y)
+
     def uv(self, x, y):
+        if self.repere:                                                           # `cote` force la colonne d'un sommet posé sur le pli
+            u, v = self.local(x, y); k = (y >= self.pli) if self.cote is None else self.cote; return (u + k) / 2, (v * self.H - k * (self.plie[1] - self.BORD)) / self.plie[1]
         if self.pliee: return Feuille.uv(PLACE, x, y)
         return self.local(x, y)
 
@@ -72,16 +92,23 @@ class FeuilleLieu(FeuilleJardin):
 
     def rendre(self):
         """Textures `sol`, `sol-c`, `sol-m`."""
+        if self.repere:
+            plein, _, masq = self.plans(); garde = self.rgb, self.masque, self.ombre, self.W, self.H; W, H = self.plie; f = lambda a: np.concatenate([a[:H], a[H - self.BORD:]], 1)
+            self.rgb, self.masque, self.ombre, self.W, self.H = f(self.rgb), f(self.masque), f(self.ombre), W, H; plein2, demi, masque = self.plans()
+            self.rgb, self.masque, self.ombre, self.W, self.H = garde; self.plein, self.masq = plein, masq; return self._cartes(plein2, demi, masque, W, H)
         if self.pliee: self.rgb, self.masque, self.ombre = self.rouler(self.rgb), self.rouler(self.masque), self.rouler(self.ombre)
-        plein, demi, masque = self.plans(); self.plein, self.masq = plein, masque; W, H = self.W, self.H
+        plein, demi, masque = self.plans(); self.plein, self.masq = plein, masque; return self._cartes(plein, demi, masque, self.W, self.H)
+
+    def _cartes(self, plein, demi, masque, W, H):
         return [dict(nom='sol', l=W, h=H, c=2, data=plein.tobytes(), plans=1, rep=1, aniso=8), dict(nom='sol-c', l=W // 2, h=H // 2, c=2, data=demi.tobytes(), plans=1, rep=1, aniso=4),
                 dict(nom='sol-m', l=W // 2, h=H // 2, c=4, data=masque.tobytes(), plans=1, rep=1, aniso=1)]
 
     def page(self, i, j, w=256, h=384):
         """Feuille d'une page (213 × 344 m) du repli, pour les bordures et la peinture d'un grand cadre : luminance et ombre, masque."""
         X = Feuille.X0 + (np.arange(w) + 0.5) / w * LX; Y = Feuille.Y0 + (np.arange(h) + 0.5) / h * LY
-        x, y = np.meshgrid(self.X0 + i * LX + (X - self.X0) % LX, self.Y0 + j * LY + (Y - self.Y0) % LY); u, v = self.local(x, y)
-        a, b = np.clip((u * self.W).astype(int), 0, self.W - 1), np.clip((v * self.H).astype(int), 0, self.H - 1); hors = (u >= 1) | (v >= 1)
+        ox, oy = self.origine if self.repere else (self.X0, self.Y0)
+        x, y = np.meshgrid(ox + i * LX + (X - ox) % LX, oy + j * LY + (Y - oy) % LY); u, v = self.local(*(self.repere.lieu(x, y) if self.repere else (x, y)))
+        a, b = np.clip((u * self.W).astype(int), 0, self.W - 1), np.clip((v * self.H).astype(int), 0, self.H - 1); hors = (u >= 1) | (v >= 1) | (u < 0) | (v < 0)
         s, m = self.plein[b, a].copy(), self.masq[b // 2, a // 2][::2, ::2].copy(); s[hors] = 0; return s, m
 
 
@@ -100,14 +127,15 @@ def rendre_sol(nom, Fe, sol, aretes, traits, plaques=()):
     """(mailles, textures, matériaux) du sol. `aretes` : bordures [x0, y0, x1, y1, nx, ny] ; `traits` : rubans peints (a, b, demi, rayé)."""
     textures = Fe.rendre(); mailles = [dict(nom=nom + '-sol', mat='z-sol', m=sol, ombre=1)]
     mats = [dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=1)]
-    page = lambda x, y: (0, 0) if Fe.pliee else (int((x - Fe.X0) // LX), int((y - Fe.Y0) // LY))
+    ox, oy = Fe.origine if Fe.repere else (Fe.X0, Fe.Y0)
+    def page(x, y): x, y = Fe.monde(x, y); return (0, 0) if Fe.pliee else (int((x - ox) // LX), int((y - oy) // LY))
     pages = {}
     def couper(a, b):
         """Le segment coupé aux bords de page : [(page, a, b)]."""
-        ts = {0.0, 1.0}
-        for k, o, l in ((0, Fe.X0, LX), (1, Fe.Y0, LY)):
+        ts = {0.0, 1.0}; A, B = Fe.monde(*a), Fe.monde(*b)
+        for k, o, l in ((0, ox, LX), (1, oy, LY)):
             for c in range(1, 4):
-                if not Fe.pliee and abs(b[k] - a[k]) > 1e-6 and 0 < (o + c * l - a[k]) / (b[k] - a[k]) < 1: ts.add((o + c * l - a[k]) / (b[k] - a[k]))
+                if not Fe.pliee and abs(B[k] - A[k]) > 1e-6 and 0 < (o + c * l - A[k]) / (B[k] - A[k]) < 1: ts.add((o + c * l - A[k]) / (B[k] - A[k]))
         ts = sorted(ts); P = lambda t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
         return [(page(*P((s + t) / 2)), P(s), P(t)) for s, t in zip(ts, ts[1:])]
     de = lambda q: pages.setdefault(q, (Bordures(), Peinture()))

@@ -1,7 +1,7 @@
 // T314 : peureux, bagarreurs, ordinaires ; mémoire des personnes (shared/comportements/caractere.ts, memoire.ts), dans l'arène.
 import { describe, expect, it } from 'vitest';
 import { makeMind, makeMinds, A_HUG, M_CHASE, M_FLEE, M_IDLE, C_BAGARREUR, C_GARDE, C_ORDINAIRE, C_PEUREUX, donnerCaracteres, tirerCaractere,
-  souvenirDe, cleDe, ECART_COUPS, MAUVAIS_T, BON_T, POURSUITE_T, PERSONNE_RIEN } from '@shared/npc';
+  souvenirDe, cleDe, BG_COUPS, BG_ECART, MAUVAIS_T, BON_T, POURSUITE_T, PERSONNE_RIEN } from '@shared/npc';
 import { makePeds } from '@shared/peds';
 import { VENDOR } from '@shared/camion';
 import { PED_ZONES } from '@shared/world';
@@ -141,12 +141,13 @@ describe('ordinaire et groupes', () => {
     }
     expect(rend).toBeGreaterThan(8); expect(part).toBeGreaterThan(5);
   });
-  it('un trio de bagarreurs vient ensemble : chacun frappe une fois, coups espacés d\'au moins 1,2 s', () => {
+  it('un trio de bagarreurs vient ensemble (T400) : chacun frappe deux fois au plus, coups espacés d\'au moins 0,7 s', () => {
     const { A, ils } = scene([C_BAGARREUR, C_BAGARREUR, C_BAGARREUR], { groupe: true }); frappe(A, ils[0]);
     for (const k of ils) expect(A.minds[k].pours).toBeGreaterThan(0);
     A.run(32);
-    for (const k of ils) expect(coupsDe(A, k)).toHaveLength(1);
-    const t = A.fired.map(f => f.t).sort((a, b) => a - b); for (let i = 1; i < t.length; i++) expect(t[i] - t[i - 1]).toBeGreaterThanOrEqual(ECART_COUPS - 0.02);
+    expect(A.hits.filter(h => h.to !== ils[0] && h.k > 0).length).toBeGreaterThanOrEqual(3);
+    for (const k of ils) { expect(coupsDe(A, k).length).toBeGreaterThanOrEqual(1); expect(A.hits.filter(h => h.from === k && h.k > 0).length).toBeLessThanOrEqual(BG_COUPS); }
+    const t = A.fired.map(f => f.t).sort((a, b) => a - b); for (let i = 1; i < t.length; i++) expect(t[i] - t[i - 1]).toBeGreaterThanOrEqual(BG_ECART - 0.02);
     for (const k of ils) normal(A, k);
   });
   it('un couple de peureux fuit, chacun de son côté, sans que le second ait été touché', () => {

@@ -36,3 +36,7 @@ Paquet `tronchet` v3. Outils communs : `commun/maisons.py` (neuf), `brouillon.py
 - **Aire** : première boîte à x 13,45, une quatrième à 14,1 (y 803 à 867, front de biais). Bannes rares : elles seules faisaient dépasser `camera-coupe`.
 - **Mesuré** (`lieu.mjs`) : 50 935 triangles (85 %), 31 appels, textures 21,1 Mio (88 %), 1 398 812 octets (67 %). Vers l'église depuis (4,8, 657,3) : 135 appels, 305 046 triangles (296 089 avant).
 - **Reste** : la rue vue de la place (`loin-tronchet-*`, paquet royale v18) garde les anciens faîtes, jusqu'à 1,4 m d'écart et plus : `t383-raccord` échoue tant que `royale` v19 n'est pas bâti. Essayé hors du dépôt : l'essai passe, royale à 91 % des octets et 98 % des triangles. Temps d'image non mesuré, rien sur iPhone.
+
+## T389, la porte du boulevard (25 déc.)
+
+Paquet v4. La rue s'arrête à y 960 ; au-delà, `loin-haussmann-*` et `porte-haussmann` (`haussmann.md`, T389). `fond_angle.py` est parti. Rue des Mathurins : l'angle de deux fronts se ferme jusqu'à 1 m d'écart et 60° d'ouverture, plus de ciel entre eux. Arbres triés par y : l'ordre de la réponse de la Ville changeait le paquet d'un jour à l'autre. 39 appels sur 40 : **plus de place pour un matériau de plus**.
