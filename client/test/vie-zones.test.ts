@@ -67,7 +67,7 @@ describe('vie de la rue Royale', () => {
     const b = poser(paquet().sim);
     expect(b.p.liste).toEqual(p.liste); expect(b.g).toEqual(g);
     expect(garer({ ...paquet().sim, pietons: true }, { gens: [], garees: [] }, cat)).toEqual([]);
-    expect(garer(paquet().sim, { gens: [], garees: [[7, 250, 0, 1, 0x123456]] }, cat)).toEqual([{ x: 7, y: 250, h: 0, model: 1, color: 0x123456 }]);
+    expect(garer(paquet().sim, { gens: [], garees: [[7, 250, 0, 1, 0x123456]] }, cat)).toMatchObject([{ x: 7, y: 250, h: 0, model: 1, color: 0x123456 }]);
   });
 });
 

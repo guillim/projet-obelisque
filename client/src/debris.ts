@@ -11,7 +11,7 @@
 // peut perdre sans que cela se voie sur elle.
 import * as THREE from 'three';
 import { dansAire } from '@shared/zones';
-import { groundSmooth, halfX, halfY, STATICS, type StaticShape } from '@shared/world';
+import { groundSmooth, halfX, halfY, revSolides, STATICS, type StaticShape } from '@shared/world';
 import { collideStatics, crosses, makeWalker } from '@shared/walker';
 import { OMBRE_JOUR, SH } from './soleil';
 import { OMBRE_U } from './decor/sol-texture';
@@ -75,8 +75,8 @@ const pres: StaticShape[] = [];
 let presX = 1e9, presY = 1e9, presN = -1;
 const demiX = (s: StaticShape) => (s.kind === 'circle' ? s.r : halfX(s)), demiY = (s: StaticShape) => (s.kind === 'circle' ? s.r : halfY(s));
 function releverDecor(x: number, y: number): void {
-  if (x === presX && y === presY && presN === STATICS.length) return;
-  presX = x; presY = y; presN = STATICS.length; pres.length = 0;
+  if (x === presX && y === presY && presN === revSolides()) return;
+  presX = x; presY = y; presN = revSolides(); pres.length = 0;
   for (let i = 0; i < STATICS.length; i++) { const s = STATICS[i]; if (Math.abs(s.x - x) < PORTEE + demiX(s) && Math.abs(s.y - y) < PORTEE + demiY(s)) pres.push(s); }
 }
 // un seul cercle, réécrit pour chaque corps éprouvé
