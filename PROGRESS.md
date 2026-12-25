@@ -5925,3 +5925,12 @@ Retour sur la première passe (section T320 plus haut, dont les figures à pans 
 - **Réseau** : rien de nouveau ; chaque téléphone rassoit sa propre foule.
 - **Check** : `check --fast` 2454/2455 (un sauté), 16 min sur machine chargée. Page : 3 643 040 octets, 3 221 de plus que `main` avant la dernière fusion (1dded165).
 - **Non fait** : B646. **Non vérifié** : iPhone, deux téléphones, images par seconde, sièges de zone en jeu (essayés sur une chaise inventée), image par image du geste à 120 Hz (la loi est bornée par pas de simulation), `regression`, `multi`, `concert.mjs`, `zones.mjs`.
+## T350 — tour de parole, public au repos, marcheurs arrêtés (25 déc., builder-visual, branche locale `t350-parole` depuis 3e1e77ef)
+
+Reprend B670 et B641. Règles, chiffres et limites : `docs/domaines/personnages.md` (« Turn-taking and people at rest »).
+
+- **Lignes d'os.** 32 images par côté (`SEGMENTS`) au lieu de 48 pour une seule boucle ; les deux côtés font 64, l'attente rend 12 : 2 276 → 2 292 lignes, +17 152 octets. Page 3 624 538 → 3 630 279 octets (compilations de 3e1e77ef et de la branche, avant la fusion finale).
+- **Essayé et corrigé.** Le passage de l'explication aux mains ouvertes commence à l'avancement 0, qui veut dire « bras le long du corps » pour les autres gestes : le corps de foule faisait un saut de 49 cm (`gesteVu`). Un tour qui finissait au milieu d'un geste (les morceaux dépassaient la durée). Marcheur arrêté : par `Ctx.large` ses pieds glissaient de 21 à 28 cm (`t220-bascule`), ils passent par un petit pas. Bras décollés rendus d'un coup à qui sort de la foule : 5 à 6,5 cm de main (`t245-reprise`), fondus depuis.
+- **Tests changés.** `t262` (bloc de T340 réécrit sur les tours ; 24 → 12 images d'attente), `t340-surface` (bornes en centimètres : le témoin, les bras pendants, n'entre presque plus) ; nouveau `t350`.
+- **Pas fait.** Le petit pas d'un auditeur et son corps qui se tourne (B691) : `crowd.h` est lu à la sortie de la foule, un cap à part y ferait sauter les mains.
+- **Non vérifié.** Temps d'image, iPhone, nuit, Noël ; tous les essais de rendu.
