@@ -5,6 +5,7 @@ import { makeWalker, WALKER_R } from '@shared/walker';
 import { BODY_R, knockPed, makeBody, type PedGo } from '@shared/peds';
 import { M_IDLE, makeMind } from '@shared/npc';
 import { flying } from '@shared/balloon';
+import { AIRES, bornerCorps } from '@shared/zones';
 import { boxU, boxV, pushFromProps, STATICS, turnX, turnY } from '@shared/world';
 import { nearCrowd, rejoin, specX, specY, SPEC_N, SPEC_R, stepCrowd, type Pusher } from '@shared/concert';
 import { stepAmbient, surTrajet } from '@shared/ambiance';
@@ -59,6 +60,8 @@ function release(k: number): void {
   const i = promo[k], p = PED_AMB + k, s = peds[p].st;
   rejoin(crowd, i, s.x, s.y); promo[k] = -1; s.x = PARK[0]; s.y = PARK[1]; s.vx = s.vy = 0; pedAct[p] = -1; refreshPedOn();
 }
+/** T270 : une zone se ferme, ses passants sortis de la foule y rentrent sur-le-champ. */
+export function rendrePassants(): void { for (let k = 0; k < PROMO_N; k++) if (promo[k] >= crowd.amb.fin) release(k); }
 // Mondes de nuit et de Noël : qui a sa place ou son trajet là où passent les éléphants ou les skieurs reste hors de la foule le temps du séjour
 let absents = new Set<number>();
 /** Au changement de monde, écran noir : fait sortir de la foule ceux que `gene` désigne, et rend les précédents (null : tout le monde revient). */
@@ -99,6 +102,7 @@ function specCollide(pt: { x: number; y: number }): void {
     const du = ex < ey ? Math.sign(u || 1) * ex : 0, dv = ex < ey ? 0 : Math.sign(w || 1) * ey;
     pt.x += turnX(q, du, dv); pt.y += turnY(q, du, dv);
   }
+  if (AIRES.length) bornerCorps(pt, SPEC_R);   // T270 : au-delà de la place, les façades d'une zone sont les bords de son aire
   specW.x = pt.x; specW.y = pt.y; pushFromProps(conc ? specProps : world.props, specW, SPEC_R); pt.x = specW.x; pt.y = specW.y;
 }
 // Pigeons (T39) : quelqu'un d'autre que moi se tient-il à moins de r m de (x, y) ? Promeneurs affichés, foule d'ambiance, autres joueurs
@@ -130,7 +134,7 @@ function bagarres(): { x: number; y: number }[] {
   for (const r of remotes) if (r.m !== 1 && r.tilt > 0.3) voit(r.x, r.y);
   return bag;
 }
-export function stepConcert(): void {
+export function stepConcert(place = true): void {
   pushList.length = 0;
   if (mode === 'foot' && meBody.z + meBody.fly.alt < 1) pushAt(walker.x, walker.y, WALKER_R);
   for (let i = 0; i < PED_N; i++) if (shown(i) && peds[i].z + peds[i].fly.alt < 1) pushAt(pedSt[i].x, pedSt[i].y, BODY_R);
@@ -148,7 +152,7 @@ export function stepConcert(): void {
       knockPed(peds[p], ps.vx, ps.vy); ps.vx *= 0.95; ps.vy *= 0.95; thud(Math.min(1, sp / 14)); setShake(Math.max(shake, Math.min(0.7, sp / 25)));
     }
   }
-  stepAmbient(crowd, DT, pushList);   // les marcheurs voient les mêmes corps que ceux qui les poussent
+  stepAmbient(crowd, DT, pushList, place);   // les marcheurs voient les mêmes corps que ceux qui les poussent
   stepCrowd(crowd, pushList, DT, specCollide);
   stepHumeur(crowd, pushList, bagarres(), DT);
   for (let i = 0; i < crowd.n; i++) { specPos[i].x = specX(crowd, i); specPos[i].y = specY(crowd, i); }

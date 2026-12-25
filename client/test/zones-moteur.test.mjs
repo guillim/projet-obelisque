@@ -126,7 +126,7 @@ function paquet(cat, extra) {
   const ajouter = a => { const o = taille; tableaux.push(Buffer.from(a.buffer)); taille += a.byteLength; return o; };
   const tri = () => ({ att: { position: [ajouter(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0])), 9, 3] }, idx: [ajouter(new Uint32Array([0, 1, 2])), 3], u32: true, tri: 1, ombre: 0, ordre: 0 });
   const doc = { v: 2, nom: cat.nom, version: cat.version, source: 'essai', vie: { gens: [], garees: [], mobilier: [] }, tex: [], mats: [],
-    sim: { aire: cat.aire, solides: [], trottoirs: [] }, mailles: [{ nom: 'royale-murs', mat: 'vcFlatP', ...tri() }, { nom: 'banc', mat: 'vcFlatP', modele: true, ...tri() }], inst: [] };
+    sim: { aire: cat.aire, solides: [], trottoirs: [] }, mailles: [{ nom: 'royale-murs', mat: 'vcFlatP', ...tri() }, { nom: 'banc', mat: 'vcFlatP', modele: true, ...tri() }, { nom: 'tronc', mat: 'bois-arbre', modele: true, ...tri() }], inst: [] };
   for (const [nom, modele, poses] of extra) doc.inst.push({ nom, modele, poses: [ajouter(new Float32Array(poses)), poses.length] });
   let j = Buffer.from(JSON.stringify(doc)); while (j.length % 4) j = Buffer.concat([j, Buffer.from(' ')]);
   const tete = Buffer.alloc(8); tete.write('ZON1'); tete.writeUInt32LE(j.length, 4);
@@ -136,7 +136,9 @@ function paquet(cat, extra) {
 function place() {
   const scene = new THREE.Scene();
   const inst = (nom, mat = new THREE.MeshBasicMaterial()) => { const w = new THREE.InstancedMesh(new THREE.BufferGeometry(), mat, 1); w.name = nom; scene.add(w); return w; };
-  for (const n of ['t36-bois', 't36-bois-loin', 't250-voute', 't141-cartes', 't212-ecrans']) inst(n);
+  // T261 : le bois des arbres est nommé et n'existe qu'en instances dans la place ; un modèle de paquet le prend quand même
+  const boisMat = new THREE.MeshBasicMaterial(); boisMat.name = 'bois-arbre';
+  for (const n of ['t36-bois', 't36-bois-loin', 't250-voute', 't141-cartes', 't212-ecrans']) inst(n, n === 't36-bois' ? boisMat : undefined);
   scene.getObjectByName('t36-bois').userData.arbre = { pied: () => 1, carreau: () => new THREE.BufferGeometry(), massif: (m, x, y, hs, hx) => m.makeScale(hx, hs, hx).setPosition(x, 0, -y) };
   const plat = new THREE.MeshBasicMaterial(); plat.name = 'vcFlatP';
   inst('mobilier', plat); scene.add(new THREE.Mesh(new THREE.BufferGeometry(), plat));
@@ -148,7 +150,7 @@ describe('moteur', () => {
   it('monte les copies, les nomme à part, les libère, puis ouvre l’autre zone', async () => {
     const R = ZONES[0], scene = place(), avant = scene.children.length;
     const poses = [110, 0, 0, 0, 1, 170, 0, 5, 0, 1, 230, 0, 0, 0, 1];
-    const packs = { [nomPaquet(T)]: paquet(T, [['bosquet', 'arbre', poses], ['fond', 'arbre-loin', [300, 0, 0, 0, 1]], ['bancs', 'banc', [115, 0, 1, 0, 1, 118, 0, 1, 0, 1]]]), [nomPaquet(R)]: paquet(R, []) };
+    const packs = { [nomPaquet(T)]: paquet(T, [['bosquet', 'arbre', poses], ['fond', 'arbre-loin', [300, 0, 0, 0, 1]], ['bancs', 'banc', [115, 0, 1, 0, 1, 118, 0, 1, 0, 1]], ['troncs', 'tronc', [120, 0, 2, 0, 1]]]), [nomPaquet(R)]: paquet(R, []) };
     vi.stubGlobal('location', { search: '?zonebase=http://essai/', protocol: 'http:' }); vi.stubGlobal('document', { baseURI: 'http://essai/' });
     vi.stubGlobal('fetch', async u => new Response(packs[u.split('/').pop()]));
     brancherZones({ scene, renderer: { initTexture() {}, compileAsync: async () => {} }, camera: new THREE.PerspectiveCamera(), veille() {} });
@@ -160,7 +162,7 @@ describe('moteur', () => {
     await jouer(60, 0, Infinity, 150); expect([etat('tuileries'), etatZones()[1].raison]).toEqual(['ouverte', '']);
     const z = n => scene.getObjectByName(`zone-tuileries-${n}`);
     expect([z('bois').count, z('bois-loin').count, z('images').count, z('bosquet').count, z('fond').count, z('bancs').count]).toEqual([0, 2, 1, 2, 1, 2]);
-    expect(z('bancs').material.name).toBe('vcFlatP'); expect(z('ecrans').instanceMatrix).toBe(z('images').instanceMatrix);
+    expect(z('bancs').material.name).toBe('vcFlatP'); expect(z('troncs').material).toBe(scene.getObjectByName('t36-bois').material); expect(z('troncs').count).toBe(1); expect(z('ecrans').instanceMatrix).toBe(z('images').instanceMatrix);
     expect(z('royale-murs').visible).toBe(true);
     // on s'approche : le premier arbre passe au détail
     await jouer(100, 0, Infinity, 5); expect([z('bois').count, z('voute').count, z('images').count]).toEqual([1, 1, 2]);

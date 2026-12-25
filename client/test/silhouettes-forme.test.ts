@@ -48,9 +48,10 @@ function mesure(G: Uint8Array, y0 = 0, y1 = 2.2): { aire: number; large: number 
 const instance = (m: THREE.InstancedMesh, i: number) => { const a = m.instanceMatrix.array, x = specX(c, i), z = -specY(c, i); for (let k = 0; k < m.count; k++) if (Math.abs(a[k * 16 + 12] - x) < 1e-3 && Math.abs(a[k * 16 + 14] - z) < 1e-3) return k; return -1; };
 function regarder(i: number, d: number): void { const x = specX(c, i), y = specY(c, i); cam.position.set(x + d, 2.9, -y); cam.lookAt(x, 0.9, -y); cam.updateMatrixWorld(); vue.update(0, cam, 150, 0); }
 const index = (g: THREE.BufferGeometry) => g.getIndex()!.array;
-/** Corps de foule de la personne i tel qu'il est dessiné à 30 m (son modèle, son maintien, sa taille), dans le repère du corps. */
+/** Corps de foule de la personne i tel qu'il est dessiné à 46 m, juste avant le relais (son modèle, son maintien, sa taille), dans le repère du
+ *  corps. T262 : 30 m avant ; à cette distance les gens debout prennent des attitudes (bras levé, main à la nuque), défaites au-delà de 44 m. */
 function corps(i: number): { P: Float32Array; ix: ArrayLike<number> } {
-  regarder(i, 30);
+  regarder(i, 46);
   const m = foules.find(q => q.name === `foule-${c.pf[i]}-2`)!, k = instance(m, i); expect(k, `corps de foule de ${i}`).toBeGreaterThanOrEqual(0);
   const P = poserFoule(m.geometry, os, Math.round(m.geometry.getAttribute('aRow').getX(k)) * large * 4), a = m.instanceMatrix.array, e = [Math.hypot(a[k * 16], a[k * 16 + 1], a[k * 16 + 2]), a[k * 16 + 5], Math.hypot(a[k * 16 + 8], a[k * 16 + 9], a[k * 16 + 10])];
   for (let v = 0; v < P.length; v++) P[v] *= e[v % 3];

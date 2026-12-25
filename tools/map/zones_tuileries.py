@@ -9,7 +9,7 @@ les dessine), tout le reste est dans le paquet. Aucune statue n'est copiée d'un
 """
 import json, math, os
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from zones_outils import Ombres, Maille, Relief, Feuille, SH, VERS_SOLEIL, lin
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -17,13 +17,13 @@ X_PLACE = 106.5                      # WORLD.halfW : le sol de la place s'arrêt
 X_FIN, X_JEU = 600.0, 590.0          # fin de ce que le paquet dessine (le lointain de la place reprend), fin de l'aire de jeu
 H_TER, H_PAR = 3.4, 0.9              # dessus des terrasses, parapet (4,3 m : le haut du mur de la place, `MUR_TUILERIES`)
 Y_SUD, Y_NORD = -130.0, 157.5        # pied du mur de la terrasse du Bord de l'Eau, muret des Feuillants
-ARBRE, ARBRE_LOIN, EAU = 'arbre', 'arbre-loin', 'eau-bassin'      # modèles et matériau de la place (client/src/zones/)
+ARBRE, ARBRE_LOIN, EAU, BOIS_PLACE = 'arbre', 'arbre-loin', 'eau-bassin', 'bois-arbre'      # modèles et matériaux de la place (client/src/zones/)
 # aire de jeu : boîtes [x0, y0, x1, y1] ; une boîte étroite avance de 3 m dans sa voisine plus large
 AIRE = [(X_PLACE - 3.2, -2.9, 110.0, 2.9), (108.2, -14.5, 140.0, 14.5), (137.0, -90.6, 260.0, 90.6),
         (257.0, Y_SUD, X_JEU, 113.0), (257.0, 110.0, X_JEU, 137.5), (271.0, 134.5, X_JEU, Y_NORD)]
 
 PIERRE, PIERRE_B, SOCLE, BALUSTRE = (200, 197, 186), (210, 207, 197), (180, 177, 166), (170, 166, 154)
-MARBRE, GRAVIER, TERRE, HERBE = (214, 208, 196), (218, 203, 174), (226, 198, 152), (122, 164, 78)
+MARBRE, GRAVIER, TERRE, HERBE = (214, 208, 196), (231, 221, 200), (226, 198, 152), (122, 164, 78)
 PAVE, FONTE, VERT, VERT_B = (176, 177, 174), (59, 74, 71), (84, 128, 64), (70, 100, 62)
 HAIE, ZINC, VITRE, BOIS, KIOSQUE = (72, 94, 46), (128, 140, 150), (44, 52, 58), (104, 90, 72), (66, 98, 78)
 
@@ -127,6 +127,13 @@ class FeuilleJardin(Feuille):
     def peindre(self, part, c, force=1.0):
         self.rgb += (np.asarray(c, float) - self.rgb) * (part * force)[..., None]
 
+    def plans(self):
+        """Luminance par paliers de 3 sur 255 : le semis du gravier (pas, feuilles, plages) pesait 0,9 Mo de plus dans le paquet, et
+        le grain du shader couvre un palier de 1,2 %. Couverture d'ombre par paliers de 10 sur 255 (le flou de `plans` défaisait ceux de la cuisson)."""
+        plein, demi, masque = super().plans(); plein[..., 0] = np.minimum(255, plein[..., 0] // 3 * 3 + 1)
+        plein[..., 1] = np.minimum(255, (plein[..., 1].astype(int) + 5) // 10 * 10)
+        return plein, demi, masque
+
 
 def construire(d):
     """`d` : le relevé (releves.py). Rend (sim, vie, mailles, textures, matériaux, instances, comptes)."""
@@ -229,24 +236,32 @@ def construire(d):
 
     # ------------------------------------------------------------------ bassins : margelle de pierre, eau, solides
     eau = Maille({'position': 3, 'normal': 3, 'uv': 2})
-    def bassin(poly, h, large):
+    bords_eau = []
+    def bassin(poly, h, large, creux):
+        """Margelle moulurée (socle, bandeau, dessus, nez, paroi mouillée) et plan d'eau à `creux` m sous le dessus."""
         poly = net(poly); cx, cy = sum(p[0] for p in poly) / len(poly), sum(p[1] for p in poly) / len(poly)
-        ext = [(cx + (x - cx) * (1 + large / math.dist((x, y), (cx, cy))), cy + (y - cy) * (1 + large / math.dist((x, y), (cx, cy)))) for x, y in poly]
+        dec = lambda e: [(cx + (x - cx) * (1 + e / math.dist((x, y), (cx, cy))), cy + (y - cy) * (1 + e / math.dist((x, y), (cx, cy)))) for x, y in poly]
+        # profil du dehors vers l'eau : (retrait, hauteur), puis par face (teinte, éclat, sens radial de la normale, part verticale)
+        prof = [(large + 0.07, 0.0), (large + 0.07, h * 0.4), (large, h * 0.48), (large, h - 0.035), (large - 0.05, h), (0.1, h), (0.0, h - 0.05), (0.0, h - creux)]
+        faces = [(SOCLE, 1.0, 1, 0), (PIERRE, 1.0, 1, 1), (PIERRE_B, 0.96, 1, 0), (PIERRE_B, 1.04, 1, 1), (PIERRE_B, 1.0, 0, 1), (PIERRE_B, 0.92, -1, 1), ((126, 124, 108), 1.0, -1, 0)]
+        ann = [dec(e) for e, _ in prof]; ext = ann[0]; zw = h - creux + 0.01
         for i in range(len(poly)):
-            j = (i + 1) % len(poly); a, b, A, B = poly[i], poly[j], ext[i], ext[j]
-            T.plan([(a[0], a[1], h), (b[0], b[1], h), (B[0], B[1], h), (A[0], A[1], h)], PIERRE_B, (0, 0, 1))
-            T.plan([(A[0], A[1], 0), (B[0], B[1], 0), (B[0], B[1], h), (A[0], A[1], h)], PIERRE, ((A[0] + B[0]) / 2 - cx, (A[1] + B[1]) / 2 - cy, 0))
-            eau.face([(cx, cy, h - 0.07), (a[0], a[1], h - 0.07), (b[0], b[1], h - 0.07)], (0, 0, 1), uv=[(cx / 9, cy / 9), (a[0] / 9, a[1] / 9), (b[0] / 9, b[1] / 9)])
+            j = (i + 1) % len(poly); a, b = poly[i], poly[j]; nx, ny = (ext[i][0] + ext[j][0]) / 2 - cx, (ext[i][1] + ext[j][1]) / 2 - cy
+            for k, (c, e, sr, sz) in enumerate(faces):
+                z0, z1 = prof[k][1], prof[k + 1][1]
+                T.plan([(*ann[k][i], z0), (*ann[k][j], z0), (*ann[k + 1][j], z1), (*ann[k + 1][i], z1)], c, (nx * sr, ny * sr, sz * math.hypot(nx, ny)), e)
+            eau.face([(cx, cy, zw), (a[0], a[1], zw), (b[0], b[1], zw)], (0, 0, 1), uv=[(cx / 6, cy / 6), (a[0] / 6, a[1] / 6), (b[0] / 6, b[1] / 6)])
+        bords_eau.append(ext)
         return ext
     octo = next(net(b['s']) for b in d['bassins'] if 'Octogonal' in b.get('name', ''))
-    octo_ext = bassin(octo, 0.16, 0.85)
+    octo_ext = bassin(octo, 0.38, 0.85, 0.2)
     xs, ys = [p[0] for p in octo_ext], [p[1] for p in octo_ext]; ocx, ocy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
     hx, hy = (max(xs) - min(xs)) / 2, (max(ys) - min(ys)) / 2; pan = min(abs(p[1]) for p in octo_ext)
     for kx, ky in ((1.0, pan / hy), (pan / hx + (1 - pan / hx) * 0.5, pan / hy + (1 - pan / hy) * 0.5), (1 - (1 - pan / hx) * 1.0 if False else (hx - (hy - pan)) / hx, 1.0)):
-        solide(ocx, ocy, hx * kx, hy * ky, 'zone-bassin', 0.2)
+        solide(ocx, ocy, hx * kx, hy * ky, 'zone-bassin', 0.4)
     for b in d['bassins']:
         if 'Exèdre' in b.get('name', ''):
-            e = bassin(b['s'], 0.12, 0.45); xs, ys = [p[0] for p in e], [p[1] for p in e]
+            e = bassin(b['s'], 0.24, 0.45, 0.13); xs, ys = [p[0] for p in e], [p[1] for p in e]
             solide((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, (max(xs) - min(xs)) / 2 - 1.5, (max(ys) - min(ys)) / 2 - 0.8, 'zone-bassin', 0.2)
     for m in d['murs']:                                                          # bancs de pierre courbes des exèdres
         g = net(geo(m))
@@ -259,16 +274,48 @@ def construire(d):
                 if L > 0.8: solide((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, L / 2 + 0.1, 0.3, 'zone-muret', 1.1, (b[0] - a[0]) / L, (b[1] - a[1]) / L)
 
     # ------------------------------------------------------------------ kiosques : buvettes des bosquets, deux échoppes à l'entrée
+    reserve = []                                                                  # tables des buvettes : places prises avant le mobilier
     def kiosque(x0, y0, x1, y1, vers, raye=False):
-        F.bloc(x0, y0, x1, y1, 0, 2.7, KIOSQUE, 'snoe'); F.bloc(x0 - 0.7, y0 - 0.7, x1 + 0.7, y1 + 0.7, 2.7, 2.85, ZINC, 'hbsnoe')
-        F.prisme((x0 + x1) / 2, (y0 + y1) / 2, min(x1 - x0, y1 - y0) * 0.55, 0.0, 2.85, 3.7, 4, ZINC, rot=math.pi / 4)
-        ya = y1 if vers > 0 else y0
-        F.plan([(x0 + 0.5, ya + vers * 0.02, 1.0), (x1 - 0.5, ya + vers * 0.02, 1.0), (x1 - 0.5, ya + vers * 0.02, 2.2), (x0 + 0.5, ya + vers * 0.02, 2.2)], (30, 36, 34), (0, vers, 0))
-        nb = 6 if raye else 1
-        for i in range(nb):                                                       # auvent, rayé gris et blanc à l'entrée
-            xa, xb = x0 + (x1 - x0) * i / nb, x0 + (x1 - x0) * (i + 1) / nb
-            F.plan([(xa, ya, 2.6), (xb, ya, 2.6), (xb, ya + vers * 1.1, 2.2), (xa, ya + vers * 1.1, 2.2)], ((226, 224, 216) if i % 2 else (150, 152, 150)) if raye else (168, 52, 44), (0, vers, 1))
-        solide((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, 'zone-kiosque', 3.0)
+        """Pavillon de bois vert : soubassement, poteaux d'angle, couvre-joints, corniche, toit de zinc débordant à lanterneau,
+        comptoir sous son auvent ; devant les buvettes des bosquets, trois parasols et leurs tables."""
+        xm, ym = (x0 + x1) / 2, (y0 + y1) / 2; clair, fonce = (92, 128, 102), (48, 74, 60)
+        F.bloc(x0 - 0.06, y0 - 0.06, x1 + 0.06, y1 + 0.06, 0, 0.35, fonce, 'hsnoe'); F.bloc(x0, y0, x1, y1, 0.35, 2.55, KIOSQUE, 'snoe')
+        F.bloc(x0 - 0.12, y0 - 0.12, x1 + 0.12, y1 + 0.12, 2.55, 2.8, clair, 'bsnoe')
+        for x, y in ((x0, y0), (x0, y1), (x1, y0), (x1, y1)): F.bloc(x - 0.1, y - 0.1, x + 0.1, y + 0.1, 0.35, 2.55, clair, 'snoe')
+        nx, ny = max(1, round((x1 - x0) / 1.25)), max(1, round((y1 - y0) / 1.25))
+        for i in range(1, nx):                                                    # couvre-joints verticaux sur les quatre faces
+            x = x0 + (x1 - x0) * i / nx
+            F.bloc(x - 0.04, y0 - 0.035, x + 0.04, y0, 0.35, 2.55, clair, 's'); F.bloc(x - 0.04, y1, x + 0.04, y1 + 0.035, 0.35, 2.55, clair, 'n')
+        for i in range(1, ny):
+            y = y0 + (y1 - y0) * i / ny
+            F.bloc(x0 - 0.035, y - 0.04, x0, y + 0.04, 0.35, 2.55, clair, 'o'); F.bloc(x1, y - 0.04, x1 + 0.035, y + 0.04, 0.35, 2.55, clair, 'e')
+        # toit : dalle débordante, quatre pans, lanterneau
+        d0, zt = 0.75, 2.8; e = min(x1 - x0, y1 - y0) / 2 + d0 - 0.35
+        F.bloc(x0 - d0, y0 - d0, x1 + d0, y1 + d0, zt, zt + 0.09, ZINC, 'bsnoe', 0.92)
+        A = [(x0 - d0, y0 - d0), (x1 + d0, y0 - d0), (x1 + d0, y1 + d0), (x0 - d0, y1 + d0)]; B = [(x0 - d0 + e, y0 - d0 + e), (x1 + d0 - e, y0 - d0 + e), (x1 + d0 - e, y1 + d0 - e), (x0 - d0 + e, y1 + d0 - e)]
+        hz = min(1.3, e * 0.55)
+        for i, n in enumerate(((0, -1, 1.2), (1, 0, 1.2), (0, 1, 1.2), (-1, 0, 1.2))):
+            j = (i + 1) % 4; F.plan([(*A[i], zt + 0.09), (*A[j], zt + 0.09), (*B[j], zt + 0.09 + hz), (*B[i], zt + 0.09 + hz)], ZINC, n, 1.0 + 0.05 * (i % 2))
+        F.bloc(B[0][0] - 0.02, B[0][1] - 0.02, B[2][0] + 0.02, B[2][1] + 0.02, zt + 0.09 + hz, zt + 0.3 + hz, fonce, 'snoe'); F.bloc(B[0][0] - 0.12, B[0][1] - 0.12, B[2][0] + 0.12, B[2][1] + 0.12, zt + 0.3 + hz, zt + 0.36 + hz, ZINC, 'hbsnoe')
+        # comptoir : ouverture sombre, tablette, auvent rayé (dessus et dessous) et son lambrequin
+        ya = y1 if vers > 0 else y0; xa, xb = x0 + 0.45, x1 - 0.45
+        F.plan([(xa, ya + vers * 0.02, 1.08), (xb, ya + vers * 0.02, 1.08), (xb, ya + vers * 0.02, 2.25), (xa, ya + vers * 0.02, 2.25)], (26, 30, 30), (0, vers, 0))
+        F.bloc(xa - 0.1, min(ya, ya + vers * 0.34), xb + 0.1, max(ya, ya + vers * 0.34), 1.0, 1.07, clair, 'hbsnoe')
+        nb = max(4, round((x1 - x0) / 0.55)); toiles = ((226, 222, 208), (74, 112, 86)) if raye else ((150, 46, 40), (168, 56, 46))
+        for i in range(nb):
+            ua, ub = x0 + (x1 - x0) * i / nb, x0 + (x1 - x0) * (i + 1) / nb; c = toiles[i % 2]; yb = ya + vers * 1.15
+            F.plan([(ua, ya, 2.62), (ub, ya, 2.62), (ub, yb, 2.2), (ua, yb, 2.2)], c, (0, vers, 2))
+            F.plan([(ua, ya, 2.6), (ub, ya, 2.6), (ub, yb, 2.18), (ua, yb, 2.18)], c, (0, -vers, -2), 0.6)
+            F.plan([(ua, yb, 2.2), (ub, yb, 2.2), (ub, yb, 2.03), (ua, yb, 2.03)], c, (0, vers, 0), 0.9)
+        solide(xm, ym, (x1 - x0) / 2, (y1 - y0) / 2, 'zone-kiosque', 3.0)
+        if raye: return
+        for k, dx in enumerate((-2.5, 0.0, 2.5)):
+            x, y = xm + dx, ya + vers * 3.0
+            if any(math.dist(centre(a), (x, y)) < 1.9 for a in d['arbres']): continue
+            c = ((176, 50, 44), (232, 226, 212))[k % 2]
+            F.prisme(x, y, 0.03, 0.03, 0, 2.5, 3, FONTE); F.prisme(x, y, 1.35, 0.0, 2.12, 2.55, 8, c, rot=0.39); F.prisme(x, y, 0.0, 1.35, 2.11, 2.12, 8, c)
+            F.prisme(x, y, 0.42, 0.42, 0.71, 0.74, 6, (72, 104, 82), True); F.prisme(x, y, 0.2, 0.03, 0, 0.71, 3, FONTE)
+            solide(x, y, 0.42, 0.42, 'zone-table', 0.75); reserve.append((x, y, 0.5))
     for b in d['batiments']:
         g = net(b['s']); xs, ys = [p[0] for p in g], [p[1] for p in g]
         if len(g) == 4 and 300 < min(xs) and max(xs) < X_JEU and max(xs) - min(xs) < 12 and en_jeu(sum(xs) / 4, sum(ys) / 4):
@@ -319,13 +366,52 @@ def construire(d):
         m.bloc(-0.21, -0.22, 0.21, 0.22, 0.4, 0.44, VERT, 'hbsnoe'); m.bloc(-0.25, -0.22, -0.21, 0.22, 0.44, 0.86, VERT, 'hsnoe')
         for x, y in ((-0.19, -0.2), (-0.19, 0.2), (0.19, -0.2), (0.19, 0.2)): m.prisme(x, y, 0.022, 0.022, 0, 0.4, 3, VERT)
     def caisse(m):
-        m.bloc(-0.55, -0.55, 0.55, 0.55, 0, 1.0, (90, 124, 85), 'hsnoe')
-        for x, y in ((-0.55, -0.55), (-0.55, 0.55), (0.55, -0.55), (0.55, 0.55)): m.prisme(x, y, 0.07, 0.07, 0, 1.18, 4, (70, 100, 68), True)
-        m.prisme(0, 0, 0.06, 0.05, 1.0, 1.75, 4, (96, 84, 68)); m.prisme(0, 0, 0.32, 0.8, 1.7, 2.4, 6, (79, 89, 57)); m.prisme(0, 0, 0.8, 0.28, 2.4, 3.2, 6, (92, 104, 64), True)
-    def tronc(m): m.prisme(0, 0, 0.42, 0.26, 0, 0.6, 6, BOIS); m.prisme(0, 0, 0.26, 0.2, 0.6, 5.2, 6, BOIS)
-    modeles = [modele('tronc', 'vcFlat', tronc), modele('fig-debout', 'vcFlatP', fig_debout), modele('fig-couchee', 'vcFlatP', fig_couchee), modele('vase', 'vcFlatP', vase), modele('banc-pierre', 'vcFlatP', banc_pierre),
+        """Caisse de Versailles (panneaux verts, montants à pomme) et son oranger taillé en boule."""
+        vert, mont, ferr = (86, 124, 84), (58, 92, 62), (40, 52, 46)
+        m.bloc(-0.52, -0.52, 0.52, 0.52, 0.08, 1.0, vert, 'snoe'); m.bloc(-0.5, -0.5, 0.5, 0.5, 0.9, 0.94, (74, 60, 46), 'h')
+        for z0, z1 in ((0.08, 0.2), (0.88, 1.0)): m.bloc(-0.545, -0.545, 0.545, 0.545, z0, z1, mont, 'snoe')
+        for x, y in ((-0.52, -0.52), (-0.52, 0.52), (0.52, -0.52), (0.52, 0.52)):
+            m.bloc(x - 0.07, y - 0.07, x + 0.07, y + 0.07, 0, 1.12, mont, 'snoe'); m.prisme(x, y, 0.1, 0.0, 1.12, 1.3, 4, ferr, rot=math.pi / 4)
+        m.prisme(0, 0, 0.055, 0.045, 0.94, 1.8, 5, (92, 78, 62))
+        # boule taillée : six parallèles de dix sommets, bosselés et décalés d'un rang à l'autre ; dessous sombre, dessus au soleil
+        rr = np.random.RandomState(7); lat = [(-1.0, 0.0), (-0.72, 0.66), (-0.25, 0.97), (0.3, 0.95), (0.74, 0.66), (1.0, 0.0)]; cz, R, n = 2.45, 0.82, 10
+        pts = [[(R * q * (0.92 + 0.16 * rr.rand()) * math.cos(2 * math.pi * (i + 0.5 * (k % 2)) / n), R * q * (0.92 + 0.16 * rr.rand()) * math.sin(2 * math.pi * (i + 0.5 * (k % 2)) / n), cz + R * s * (0.92 if s > 0 else 0.8)) for i in range(n)] for k, (s, q) in enumerate(lat)]
+        tons = [(56, 68, 40), (68, 84, 48), (84, 102, 58), (98, 116, 66), (108, 126, 72)]; der = len(lat) - 2
+        for k in range(der + 1):
+            for i in range(n):
+                j = (i + 1) % n; a, b, c2, d2 = pts[k][i], pts[k][j], pts[k + 1][j], pts[k + 1][i]; f = 0.92 + 0.16 * rr.rand()
+                vers = ((a[0] + b[0] + c2[0] + d2[0]) / 4, (a[1] + b[1] + c2[1] + d2[1]) / 4, (a[2] + b[2] + c2[2] + d2[2]) / 4 - cz)
+                if k == 0: m.plan([pts[0][0], c2, d2], tons[k], vers, f)
+                elif k == der: m.plan([a, b, pts[der + 1][0]], tons[k], vers, f)
+                else: m.plan([a, b, c2], tons[k], vers, f); m.plan([a, c2, d2], tons[k], vers, f * 0.97)
+    def ecorce(p):
+        """Couleur d'écorce des arbres de la place (`treeWood`, saison.ts) : pied sombre et verdi, brun-gris inégal, plus sombre en haut."""
+        u = abs(math.sin(p[0] * 91.7 + p[2] * 37.3 - p[1] * 53.1) * 4375.85) % 1
+        h = 0.62 + 0.38 * p[2] / 1.2 if p[2] < 1.2 else max(0.5, 1 - (p[2] - 1.2) * 0.085); c = h * (0.84 + 0.32 * u)
+        return [0.2 * c, 0.158 * c * (1.1 if p[2] < 0.8 else 1.0), 0.112 * c]
+    def tube(m, a, b, r0, r1, n, plat=False):
+        """Membre à normales lisses de a à b (repère de la simulation) ; `plat` : anneaux horizontaux, qui se raccordent d'un tronçon à l'autre."""
+        ax = [b[i] - a[i] for i in range(3)]; L = math.sqrt(sum(q * q for q in ax)); ax = [q / L for q in ax]
+        if plat or math.hypot(ax[0], ax[1]) < 1e-6: u, v = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)
+        else:
+            k = math.hypot(ax[0], ax[1]); u = (ax[1] / k, -ax[0] / k, 0.0); v = (ax[1] * u[2] - ax[2] * u[1], ax[2] * u[0] - ax[0] * u[2], ax[0] * u[1] - ax[1] * u[0])
+        k = m.n()
+        for c, r in ((a, r0), (b, r1)):
+            for i in range(n):
+                t = 2 * math.pi * i / n; e = [math.cos(t) * u[q] + math.sin(t) * v[q] for q in range(3)]; p = [c[q] + r * e[q] for q in range(3)]
+                m.a['position'] += [p[0], p[2], -p[1]]; m.a['normal'] += [e[0], e[2], -e[1]]; m.a['color'] += ecorce(p)
+        for i in range(n):
+            j = (i + 1) % n; m.idx += [k + i, k + j, k + n + j, k + i, k + n + j, k + n + i]
+    def tronc(m):
+        """Tronc d'un marronnier au cœur d'un bosquet, sur le matériau du bois de la place (écorce, effacement devant la caméra de
+        T256, vent, nuit) et à ses cotes : fût à six pans, plus large au pied, un peu penché jusqu'à la fourche (3 m), deux charpentières qui
+        montent dans l'image de la couronne (5,9 m, que le shader ramène sous l'image). 24 triangles, comme le prisme de T192."""
+        f = (0.1, 0.03, 3.0)
+        tube(m, (0, 0, 0), f, 0.35, 0.225, 6, True)
+        tube(m, (f[0], f[1], 2.8), (0.82, 0.3, 5.9), 0.17, 0.06, 3); tube(m, (f[0], f[1], 2.8), (-0.5, -0.52, 5.9), 0.15, 0.05, 3)
+    modeles = [modele('tronc', BOIS_PLACE, tronc), modele('fig-debout', 'vcFlatP', fig_debout), modele('fig-couchee', 'vcFlatP', fig_couchee), modele('vase', 'vcFlatP', vase), modele('banc-pierre', 'vcFlatP', banc_pierre),
                modele('lampe', 'vcFlat', lampe), modele('banc', 'vcFlat', banc), modele('chaise', 'vcFlat', chaise), modele('caisse', 'vcFlat', caisse)]
-    poses = {m['nom']: [] for m in modeles}; mobilier = []; pris = []
+    poses = {m['nom']: [] for m in modeles}; mobilier = []; pris = list(reserve)
     def libre(x, y, ray): return all((x - a) ** 2 + (y - b) ** 2 > (ray + c) ** 2 for a, b, c in pris)
     def poser(nom, x, y, rot, ray, z, tag, ech=1.0, z0=0.0, genre=None, boite=None):
         poses[nom] += [x, z0, -y, rot, ech]; pris.append((x, y, ray))
@@ -404,20 +490,58 @@ def construire(d):
         if poses[m['nom']]: inst.append(dict(nom='i-' + m['nom'], modele=m['nom'], mat=m['mat'], poses=poses[m['nom']]))
 
     # ------------------------------------------------------------------ feuille de sol : gravier clair, pelouses, massifs, ombres cuites
-    Fe = FeuilleJardin(GRAVIER)
+    Fe = FeuilleJardin(GRAVIER); Fe.masque[:] = (0, 0, 128, 0)                   # grain du shader : gravier (le reste du masque) adouci par moitié du grain fin de l'enrobé (un stabilisé, pas des galets)
     dans_zone = lambda e: all(X_PLACE - 6 < p[0] < Fe.X1 + 30 and Fe.Y0 - 20 < p[1] < Fe.Y1 + 20 for p in geo(e))
-    seuil = Fe.rect(X_PLACE - 1, -16.5, 121.0, 16.5)
-    Fe.rgb[seuil] = PAVE; Fe.masque[seuil] = (0, 255, 0, 0)                      # seuil de pavés de granit
+    flou = lambda a, ray: np.asarray(Image.fromarray(np.clip(a * 255, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(ray)), float) / 255
+    def nappe(pas, graine):
+        """Bruit doux de 0 à 1, tiré tous les `pas` m."""
+        q = np.random.RandomState(graine); w, h = max(2, int(Fe.LX / pas)), max(2, int(Fe.LY / pas))
+        return np.asarray(Image.fromarray((q.rand(h, w) * 255).astype(np.uint8)).resize((Fe.W, Fe.H), Image.BICUBIC), float) / 255
+    pel = Fe.part([net(e['s']) for e in d['pelouses'] if dans_zone(e)]); fl = Fe.part([net(e['s']) for e in d['fleurs'] if dans_zone(e)])
     # sol nu sous les bosquets : chaque arbre adulte de l'aire teinte la terre autour de lui
     im = Image.new('L', (Fe.W, Fe.H), 0); dr = ImageDraw.Draw(im)
     for x, y in arbres:
         if en_jeu(x, y) and not (abs(y) < 11.5 and x > 295): u, v = Fe.px(x, y); dr.ellipse([u - 13, v - 13, u + 13, v + 13], fill=255)
-    Fe.peindre(np.asarray(im.filter(__import__('PIL.ImageFilter', fromlist=['x']).GaussianBlur(5)), float) / 255, TERRE, 0.8)
-    pel = Fe.part([net(e['s']) for e in d['pelouses'] if dans_zone(e)])
+    sous = np.asarray(im.filter(ImageFilter.GaussianBlur(5)), float) / 255
+    Fe.peindre(sous, TERRE, 0.8)
+    # le gravier vit : plages plus humides, milieu des allées tassé et clair, traces de roues, pas, pied des murs et des bordures sali
+    gr = (1 - np.clip(pel + fl, 0, 1))
+    Fe.rgb *= (1 + (nappe(3.0, 5) - 0.5) * 0.06 * gr)[..., None]
+    hum = np.clip((nappe(9.0, 6) - 0.6) * 4, 0, 1) * gr
+    Fe.rgb *= (1 - 0.07 * hum)[..., None] * np.array([1.0, 0.985, 0.95])
+    Fe.rgb *= (1 + 0.04 * np.clip(1 - np.abs(Fe.y) / 9.5, 0, 1) * (Fe.x > 296) * gr)[..., None]
+    k = 3; im = Image.new('L', (Fe.W * k, Fe.H * k), 0); dr = ImageDraw.Draw(im)
+    for y0, xa, xb, ph in ((-4.3, 112, 596, 0.0), (3.7, 112, 596, 2.1), (-7.4, 300, 596, 4.0), (62.5, 262, 596, 1.0), (-61.5, 262, 596, 3.0), (102.5, 262, 596, 5.0), (-100.5, 262, 596, 0.5), (146.0, 275, 596, 2.6)):
+        for e in (-0.75, 0.75):
+            dr.line([Fe.px(x, y0 + e + 0.9 * math.sin(x / 37.0 + ph) + 0.3 * math.sin(x / 9.0 + ph * 3), k) for x in np.arange(xa, xb, 1.5)], fill=255, width=2)
+    for xc, ya, yb in ((360.0, -120, 150), (408.0, -120, 150), (498.0, -120, 150), (580.0, -125, 152), (266.0, -85, 85)):
+        for e in (-0.75, 0.75): dr.line([Fe.px(xc + e + 0.7 * math.sin(y / 23.0 + xc), y, k) for y in np.arange(ya, yb, 1.5)], fill=255, width=2)
+    roues = np.asarray(im.resize((Fe.W, Fe.H), Image.BOX), float) / 255
+    Fe.rgb *= (1 - 0.085 * roues * gr)[..., None]
+    pas_ = r.rand(Fe.H, Fe.W)
+    Fe.rgb *= (1 - 0.07 * (pas_ > 0.988) * gr + 0.05 * (pas_ < 0.01) * gr)[..., None]
+    # bords : au pied des terrasses, des margelles, des pelouses et des massifs le gravier est plus sombre et plus terreux
+    plein_ = Fe.part(P_ter + bords_eau, 1) + pel + fl + (Fe.y < Y_SUD - 0.3) + (Fe.y > Y_NORD)
+    plein_ = np.clip(plein_, 0, 1); bord = np.clip(flou(plein_, 2.2) * 2.4, 0, 1) * (1 - plein_)
+    Fe.peindre(bord, (158, 146, 120), 0.5)
+    for sy in (-13.6, 13.6):                                                      # fil d'eau le long de la Grande Allée
+        Fe.rgb[Fe.rect(300.0, sy - 0.17, X_FIN, sy + 0.17)] *= 0.9
+    # feuilles mortes sous les bosquets : semis ocre, plus serré au pied des arbres
+    semis = r.rand(Fe.H, Fe.W)
+    for seuil_, c, force in ((0.94, (170, 140, 92), 0.3), (0.975, (140, 112, 70), 0.45), (0.993, (112, 90, 58), 0.5)):
+        Fe.peindre((semis > seuil_) * np.clip(sous * 1.3, 0, 1), c, force)
+    # fosses des jeunes arbres de la Grande Allée : carré de terre de 2 m
+    for x, y in arbres:
+        if abs(y) < 11.5 and x > 295 and en_jeu(x, y): Fe.rgb[Fe.rect(x - 1.0, y - 1.0, x + 1.0, y + 1.0)] = (156, 132, 100)
+    # seuil : pavés de granit coupés de trois bandes de dalles
+    seuil = Fe.rect(X_PLACE - 1, -16.5, 121.0, 16.5)
+    Fe.rgb[seuil] = PAVE; Fe.masque[seuil] = (255, 0, 0, 0)
+    for xa in (109.4, 114.4, 119.4):
+        b = Fe.rect(xa, -16.5, xa + 1.4, 16.5); Fe.rgb[b] = (196, 195, 188); Fe.masque[b] = (0, 255, 0, 0)
     raies = 1 + 0.05 * np.sign(np.sin(Fe.y * math.pi / 1.6))                      # tonte en bandes
     Fe.rgb += (np.asarray(HERBE, float)[None, None, :] * raies[..., None] - Fe.rgb) * pel[..., None]
-    fl = Fe.part([net(e['s']) for e in d['fleurs'] if dans_zone(e)])
     Fe.peindre(fl, (88, 112, 62))
+    Fe.masque[(pel + fl) > 0.5] = (0, 0, 255, 0)                                 # herbe et massifs : le grain fin de l'enrobé
     semis = r.rand(Fe.H, Fe.W); teintes = np.array([(214, 120, 150), (232, 226, 214), (150, 110, 180), (226, 196, 80)], float)
     for i in range(4):
         m = (fl > 0.6) & (semis > 0.62 + 0.095 * i) & (semis <= 0.62 + 0.095 * (i + 1)); Fe.rgb[m] = teintes[i]
@@ -446,7 +570,7 @@ def construire(d):
         for a, b, c, e in AIRE: dr.rectangle([Fe.px(a, b), Fe.px(c, e)], outline=(40, 60, 220))
         im.transpose(Image.ROTATE_90).save(os.environ['APERCU'])
         import zlib
-        print('octets compressés : sol %d, sol-c %d, sol-m %d' % tuple(len(zlib.compress(t.tobytes(), 9)) for t in (plein, demi, masq)))
+        print('octets compressés : sol %d (luminance seule %d, ombre seule %d), sol-c %d, sol-m %d' % tuple(len(zlib.compress(t.tobytes(), 9)) for t in (plein, plein[..., 0], plein[..., 1], demi, masq)))
     sol = Maille({'position': 3, 'normal': 3, 'uv': 2})
     xs = [X_PLACE] + [float(x) for x in np.arange(160.0, X_FIN, 55.0)] + [X_FIN]
     for xa, xb in zip(xs, xs[1:]):
@@ -454,10 +578,11 @@ def construire(d):
             sol.face([(xa, ya, 0), (xb, ya, 0), (xb, yb, 0), (xa, yb, 0)], (0, 0, 1), uv=[Fe.uv(xa, ya), Fe.uv(xb, ya), Fe.uv(xb, yb), Fe.uv(xa, yb)])
 
     mailles = [dict(nom='tuileries-sol', mat='z-sol', m=sol, ombre=1), dict(nom='tuileries-pierre', mat='vcFlatP', m=T),
-               dict(nom='tuileries-mobilier', mat='vcFlat', m=F), dict(nom='tuileries-eau', mat=EAU, m=eau)] + modeles
+               dict(nom='tuileries-mobilier', mat='vcFlat', m=F), dict(nom='tuileries-eau', mat='z-eau', m=eau)] + modeles
     textures = [dict(nom='sol', l=Fe.W, h=Fe.H, c=2, data=plein.tobytes(), rep=1, aniso=8), dict(nom='sol-c', l=Fe.W // 2, h=Fe.H // 2, c=2, data=demi.tobytes(), rep=1, aniso=4),
                 dict(nom='sol-m', l=Fe.W // 2, h=Fe.H // 2, c=4, data=masq.tobytes(), rep=1, aniso=1)]
-    mats = [dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'})]
+    # l'eau des bassins de la place, plus pâle : un grand miroir calme sous le ciel (photos), pas le vert sombre d'une vasque
+    mats = [dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}), dict(nom='z-eau', base=EAU, tex={}, coul=[round(v, 4) for v in lin((112, 140, 130))])]
     boites = [[round((a + c) / 2, 2), round((b + e) / 2, 2), round((c - a) / 2, 2), round((e - b) / 2, 2)] for a, b, c, e in AIRE]
     sim = {'aire': boites, 'solides': solides, 'trottoirs': []}
     vie = {'gens': [], 'garees': [], 'mobilier': mobilier}
