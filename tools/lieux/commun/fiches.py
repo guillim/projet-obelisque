@@ -50,7 +50,7 @@ def generer():
 
 
 def empreinte(nom, fiche):
-    """Note, à côté de la fiche, de quoi le paquet a été construit : la vérification (client/test/lieux.test.ts) la compare."""
+    """Note, à côté de la fiche, de quoi le paquet a été construit : la vérification (client/test/lieux.test.mjs) la compare."""
     octets = open(os.path.join(SORTIE, nom_paquet(nom, fiche)), 'rb').read()
     open(os.path.join(LIEUX, nom, 'empreinte.json'), 'w', encoding='utf-8').write(
         json.dumps({'paquet': fiche['paquet'], 'sha256': hashlib.sha256(octets).hexdigest()}, ensure_ascii=False, indent=1) + '\n')

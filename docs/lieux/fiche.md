@@ -19,7 +19,7 @@ python3 tools/lieux/lieu.py <nom> --nouveau --cadre x0,x1,y0,y1 --porte x,y,nx,n
 python3 tools/lieux/lieu.py --catalogue          # fiche changée hors paquet : sans relevé
 ```
 
-`LIEUX_RACINE=<dossier>` : essai hors du jeu. `client/test/lieux.test.ts` échoue si le catalogue généré ou le paquet ne suivent pas la fiche (le code des constructions n'est pas suivi). Repère : origine = obélisque, y vers la Madeleine.
+`LIEUX_RACINE=<dossier>` : essai hors du jeu. `client/test/lieux.test.mjs` échoue si le catalogue généré ou le paquet ne suivent pas la fiche (le code des constructions n'est pas suivi). Repère : origine = obélisque, y vers la Madeleine.
 
 ## Brouillon (`--nouveau`)
 
