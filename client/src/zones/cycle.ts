@@ -38,7 +38,9 @@ export const bordPlace = (z: ZoneCat): number => (z.nx ? PLACE.halfW : PLACE.hal
 export const REGLES = {
   /** Charge à moins de PRES m de la porte… */ PRES: 60,
   /** …ou si le joueur l'atteindrait en moins de TEMPS s à la vitesse dont il s'en approche, à moins de PORTEE m. */ TEMPS: 6, PORTEE: 260,
-  /** Ferme après FERME_S s passées à plus de FERME_D m de la porte sans que la règle d'approche ne joue et sans rien de mobile dans la zone. */ FERME_D: 230, FERME_S: 20,
+  /** Ferme après FERME_S s passées à plus de FERME_D m de la porte sans que la règle d'approche ne joue et sans rien de mobile dans la zone.
+   *  T288 : 150 m (230 avant : le bord ouest de la place est à 211,8 m de la grille, le jardin ne fermait presque jamais et coûtait 4 à
+   *  19 appels et 28 000 à 54 000 triangles sur la place). C'est la distance de « en vue » (VUE_M) ; elle rouvre à PRES : 90 m d'écart. */ FERME_D: 150, FERME_S: 20,
   /** Ligne de veille : à VEILLE m au-delà de la porte on est « dedans » ; on en ressort à VEILLE - MARGE. */ VEILLE: 30, MARGE: 2.5,
   /** Signe à la porte d'une zone retenue : SIGNE_S s au plus, puis lisse immobile (un téléphone qui reste à la finesse minimale n'ouvrira pas). */ SIGNE_S: 20,
   /** Après un échec, nouvel essai au bout de REESSAI s ; ECHECS échecs : plus d'essai dans cette page. */ REESSAI: 30, ECHECS: 3,
