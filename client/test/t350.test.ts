@@ -16,7 +16,7 @@ import { PASSE_EO, parolesFoule, type Paroles } from '../src/personnages/foule-p
 
 declare const process: { env: Record<string, string | undefined>; stderr: { write(s: string): unknown } };
 const dire = (...a: unknown[]) => { if (process.env.T350_MESURE) process.stderr.write('T350 ' + a.join(' ') + '\n'); };
-const NEAR = 24, OS = [B.pelvis, B.head, B.hand_l, B.hand_r, B.foot_l, B.foot_r], MAINS = [2, 3], PIEDS = [4, 5];
+const NEAR = 24, OS = [B.pelvis, B.head, B.hand_l, B.hand_r, B.foot_l, B.foot_r, B.neck_01, B.upperarm_l, B.lowerarm_l, B.upperarm_r, B.lowerarm_r], MAINS = [2, 3], PIEDS = [4, 5];
 let b: Banc, vue: ConcertView, foules: THREE.InstancedMesh[], os: Float32Array, L = 0, paroles: Paroles, t = 100;
 const c = addAmbient(makeCrowd(), makeProps()), cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500), l0 = c.loop.slice();
 beforeAll(async () => {
@@ -40,6 +40,9 @@ const image = (i: number, d: number, dt = 1 / 60) => { stepAmbient(c, dt, []); s
 const pas = (a: Corps, z: Corps, l: number[]) => Math.max(...l.map(o => a.p[o].clone().sub(a.p[0]).distanceTo(z.p[o].clone().sub(z.p[0]))));
 const chevilles = (r: Corps) => Math.hypot(r.p[4].x - r.p[5].x, r.p[4].z - r.p[5].z);
 const T0 = 200, T1 = 800;
+/** Plus courte distance (m) entre les segments ab et cd, au dixième de leur longueur près. */
+const P = new THREE.Vector3(), Q = new THREE.Vector3();
+const entreSegments = (a: THREE.Vector3, b2: THREE.Vector3, c2: THREE.Vector3, d: THREE.Vector3) => { let m = 9; for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) m = Math.min(m, P.lerpVectors(a, b2, i / 10).distanceTo(Q.lerpVectors(c2, d, j / 10))); return m; };
 
 describe('tour de parole (B670)', () => {
   it('l\'orateur change toutes les quelques secondes à une douzaine de secondes, à des instants propres à chaque groupe', () => {
@@ -96,6 +99,29 @@ describe('tour de parole (B670)', () => {
     dire('mains dans un voisin : groupes', dans, '; au plus près', pire.toFixed(3), 'm');
     expect(vus).toBeGreaterThan(3000); expect(dans).toBe(0); expect(pire).toBeGreaterThan(0.17);
   }, 120_000);
+  it('ni le bras entier : bras, avant-bras et main avec ses doigts à plus de 0,17 m du buste et de la tête des voisins (T353)', () => {
+    let pire = 9, vus = 0; const dans: string[] = [];
+    vue.cercles.forEach((_, g) => {
+      let pres = 9;
+      for (let u = T0; u < T0 + 240; u += 0.5) {
+        const i = paroles.orateur(g, u); if (i < 0 || !paroles.parle(i, u)) continue;
+        t = u; cadrer(i, 20); const r = corps(i); vus++;
+        for (let j = 0; j < c.n; j++) {
+          if (j === i || Math.abs(specX(c, j) - specX(c, i)) > 1.2 || Math.abs(specY(c, j) - specY(c, i)) > 1.2) continue;
+          const v = corps(j).p;
+          // épaule, coude, main (rangs dans OS), puis 15 cm de doigts dans le prolongement de l'avant-bras
+          for (const [ep, co, ma] of [[7, 8, 2], [9, 10, 3]]) {
+            const bout = r.p[ma].clone().add(r.p[ma].clone().sub(r.p[co]).setLength(0.15));
+            for (const [a, z] of [[r.p[ep], r.p[co]], [r.p[co], bout]]) pres = Math.min(pres, entreSegments(a, z, v[0], v[6]), entreSegments(a, z, v[1], v[1]));
+          }
+        }
+      }
+      pire = Math.min(pire, pres); if (pres < 0.17) dans.push(`g${g} ${pres.toFixed(3)}`);
+    });
+    t = 100;
+    dire('bras dans un voisin :', dans.length, dans.join(', '), '; au plus près', pire.toFixed(3), 'm');
+    expect(vus).toBeGreaterThan(2000); expect(dans).toEqual([]);
+  }, 300_000);
   it('dans la vue : l\'autre d\'une paire sorti de la foule, le corps resté n\'a plus aucun geste (T353)', () => {
     const q = vue.cercles.find(g => g.gens.length === 2)!, [a, b2] = q.gens;
     const main = () => { let loin = 0; for (let u = T0; u < T0 + 60; u += 0.25) { t = u; cadrer(a, 20); const r = corps(a); loin = Math.max(loin, ...MAINS.map(m => r.p[m].clone().sub(r.p[0]).length())); } return loin; };

@@ -29,14 +29,15 @@ const entre = (r: readonly number[], u: number) => r[0] + (r[1] - r[0]) * u;
 /** Un voisin à moins de VOISIN m, sur le côté, de qui parle : la main tendue de ce côté entrait dans son buste (T353, t350.test.ts). */
 const VOISIN = 0.9, COTE_M = 0.35, DERRIERE = -0.3;
 /** Gestes gênés (bits par axe) de qui parle, tourné vers h, avec son appui du côté c : MONTRE part du bras « B », OUVRE des deux, et sont
- *  remplacés par EXPLIQUE, du bras « A », toujours permis. voisins : les autres gens debout. */
+ *  remplacés par EXPLIQUE, du bras « A » (côté de l'appui). Le bit EXPLIQUE dit que ce bras-là aussi a un voisin : le jeu change alors de
+ *  jambe d'appui, ou donne la parole à un autre (concert.ts). voisins : les autres gens debout. */
 export function gestesGenes(x: number, y: number, h: number, c: number, voisins: Iterable<readonly [number, number]>): number {
   let m = 0;
   for (const [vx, vy] of voisins) {
     const dx = vx - x, dy = vy - y; if (dx * dx + dy * dy > VOISIN * VOISIN || dx * Math.cos(h) + dy * Math.sin(h) < DERRIERE) continue;
     const gauche = dy * Math.cos(h) - dx * Math.sin(h); if (Math.abs(gauche) < COTE_M) continue;
     // appui à droite (c = 0) : « B » est le bras gauche
-    m |= 1 << OUVRE; if (gauche > 0 === (c === 0)) m |= 1 << MONTRE;
+    m |= 1 << OUVRE | 1 << (gauche > 0 === (c === 0) ? MONTRE : EXPLIQUE);
   }
   return m;
 }

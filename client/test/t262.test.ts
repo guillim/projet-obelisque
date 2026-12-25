@@ -203,8 +203,7 @@ describe('gestes de celui qui parle, hanches entre voisins, tête vers l\'orateu
     const parle = (d: number, hz = 60) => qui().map(i => { t = pendant(i, 300) - 0.7; return boucle(i, d, hz); }), loin = parle(20), pres = parle(10), pres120 = parle(10, 120);
     dire('T350 main-épaule à l\'horizontale : debout', temoin.toFixed(2), 'm ; qui parle, corps de foule', loin.map(r => r.env.toFixed(2)).join(' '), '; complet', pres.map(r => r.env.toFixed(2)).join(' '), '; course verticale : maintiens fixes', (100 * fixes).toFixed(1), 'cm, qui parle', [...loin, ...pres].map(r => (100 * r.monte).toFixed(0)).join(' '));
     dire('T350 main par image (bassin) : corps de foule', (100 * Math.max(...loin.map(r => r.pas))).toFixed(1), 'cm ; complet 60 Hz', (100 * Math.max(...pres.map(r => r.pas))).toFixed(1), 'cm ; 120 Hz', (100 * Math.max(...pres120.map(r => r.pas))).toFixed(1), 'cm');
-    for (const l of [loin, pres]) for (const r of l) { expect(r.complet).toBe(l === pres); // un geste remplacé à cause d'un voisin (T353) peut rester à quelques millimètres en deçà
-      expect(r.env).toBeGreaterThan(0.98 * temoin); expect(r.monte).toBeGreaterThan(Math.max(0.12, 10 * fixes)); }
+      expect(r.env).toBeGreaterThan(temoin); expect(r.monte).toBeGreaterThan(Math.max(0.12, 10 * fixes)); }
     // personnage complet : geste continu, bien en deçà du plus grand pas entre deux images cuites du corps de foule
     const cuit = Math.max(...loin.map(r => r.pas)); expect(cuit).toBeGreaterThan(0.03); expect(Math.max(...pres.map(r => r.pas))).toBeLessThan(0.6 * cuit); expect(Math.max(...pres120.map(r => r.pas))).toBeLessThan(0.35 * cuit);
   });
