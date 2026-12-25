@@ -3,7 +3,7 @@
 // règles qu'elle (poussés, visés, renversés, sortis le temps d'un geste), marche de shared/ambiance.ts. Déterministe, sans rendu.
 import * as det from '../maths';
 import { A_IDLE, A_TALK, A_WALK, stepAmbient, type AmbCrowd, type Grille } from '../ambiance';
-import { LANES, PARKED_OFF, PARKED_R, type SolidShape } from '../world';
+import { halfX, halfY, LANES, PARKED_OFF, PARKED_R, type SolidShape } from '../world';
 import type { ZoneSim } from '../zones';
 import { noterRepos } from '../foule-humeur';
 import { installerAssis, retirerAssis, ASSIS_JARDIN, type Assis } from './assis';
@@ -189,7 +189,7 @@ export function* peuplerPas(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, s
   }
   // le reste se partage les tranches de la zone
   const tranche = (x: number, y: number) => Math.max(0, Math.floor(((x - porte.x) * porte.nx + (y - porte.y) * porte.ny) / TRANCHE));
-  let nt = 1; for (const b of sim.aire) nt = Math.max(nt, 1 + tranche(b.x + b.hw * porte.nx, b.y + b.hh * porte.ny));
+  let nt = 1; for (const b of sim.aire) nt = Math.max(nt, 1 + (b.ca === undefined ? tranche(b.x + b.hw * porte.nx, b.y + b.hh * porte.ny) : tranche(b.x + halfX(b) * porte.nx, b.y + halfY(b) * porte.ny)));
   const part = Math.ceil(n / nt), mis = new Int32Array(nt + 1);
   for (const p of liste) mis[Math.min(nt, tranche(p.x, p.y))]++;
   // près de deux sur trois marchent, tant qu'il reste des segments à trouver

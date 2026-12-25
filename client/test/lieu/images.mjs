@@ -1,6 +1,7 @@
 // T361 : `node test/lieu.mjs <nom> --images`. Ouvre le jeu une fois (rendu logiciel, `dist/`), pose le joueur à une douzaine de vues
 // choisies d'après ce qu'on atteint dans le lieu, à la caméra de jeu, et en fait UNE planche (qa/lieu/<nom>.jpg). Une sonde : pas dans
 // `--fast` ni dans `npm run check`. La dernière vue est la sortie vue de la place dans la nuit de fête (aucune zone n'y ouvre).
+// T364 : `--court` ne garde que cinq vues, sans la nuit ; `--vue x,y,cap` remplace les vues par les siennes (planche <nom>-vues.jpg).
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -32,8 +33,11 @@ function vues(k) {
   ];
 }
 
-export async function planche(racine, k) {
-  const { cat } = k, dist = path.join(racine, 'dist'), qa = path.resolve(racine, '../qa/lieu'), t0 = Date.now();
+/** Vues de `--court`, prises dans celles de `vues`. */
+const COURT = ['porte, de la place', 'axe, 15 %', 'axe, 50 %', 'fond', 'regard vers la place'];
+
+export async function planche(racine, k, { court = false, libres = [] } = {}) {
+  const { cat, G, g } = k, nuit = !court && !libres.length, dist = path.join(racine, 'dist'), qa = path.resolve(racine, '../qa/lieu'), t0 = Date.now();
   // toujours reconstruit : une planche d'un `dist/` d'avant ferait juger un autre lieu
   execFileSync('npx', ['vite', 'build'], { cwd: racine, stdio: 'ignore' });
   fs.mkdirSync(qa, { recursive: true });
@@ -56,7 +60,7 @@ export async function planche(racine, k) {
     await p.waitForFunction(() => window.__game.started(), null, { timeout: delai, polling: 200 });
     await p.evaluate(() => window.__game.npcCalm(true));
     const avancer = nb => p.evaluate(nb => new Promise(fin => { let i = 0; const tour = () => (++i < nb ? requestAnimationFrame(tour) : fin()); requestAnimationFrame(tour); }), nb);
-    const poser = async (x, y, h, nb = 6) => { await p.evaluate(([x, y, h]) => window.__game.setWalker({ x, y, h, vx: 0, vy: 0 }, h), [x, y, h]); await avancer(nb); };
+    const poser = async (x, y, h, nb = 20) => { await p.evaluate(([x, y, h]) => window.__game.setWalker({ x, y, h, vx: 0, vy: 0 }, h), [x, y, h]); await avancer(nb); };
     const prendre = async nom => {
       const i = await p.evaluate(() => { window.__game.render(); const r = window.__game.renderer.info.render; return { appels: r.calls, triangles: r.triangles }; });
       const f = path.join(qa, `${cat.nom}-${String(faites.length + 1).padStart(2, '0')} ${nom.replace(/[^\p{L}\p{N}]+/gu, '-')} ${i.appels}dc ${Math.round(i.triangles / 1000)}k.jpg`);
@@ -68,22 +72,26 @@ export async function planche(racine, k) {
     for (const fin = Date.now() + 90_000; Date.now() < fin && !await ouverte();) await avancer(4);
     if (!await ouverte()) throw new Error(`la zone ${cat.nom} ne s'est pas ouverte : ${JSON.stringify(await p.evaluate(() => window.__game.zones()))}`);
     await avancer(20);
-    const L = vues(k);
+    const L = libres.length ? libres.map(([x, y, deg]) => [`vue ${x} ${y} ${deg}`, x, y, deg * Math.PI / 180]) : vues(k).filter(([nom]) => !court || COURT.includes(nom));
+    // une pose libre hors de ce qu'on atteint montre souvent l'intérieur d'un solide : le dire plutôt que de la faire juger
+    for (const [x, y] of libres) if (g[G.c(x, y)] !== 2) console.log(`  ATTENTION vue (${x}, ${y}) : hors de ce qu'on atteint en marchant`);
     for (const [nom, x, y, h] of L) { await poser(x, y, h); await prendre(nom); }
-    // la nuit de fête, sur une page neuve au temps tenu à la main (comme `nuit.mjs`), devant la sortie
-    await p.close();
-    p = await (await contexte()).newPage(); p.on('pageerror', e => erreurs.push(e.message));
-    await p.goto(`http://127.0.0.1:${srv.address().port}/?proches=0&hd=0#test`, { waitUntil: 'commit', timeout: delai });
-    await p.waitForFunction(() => window.__game, null, { timeout: delai, polling: 500 });
-    const tenu = nb => p.evaluate(nb => { const g = window.__game; for (let i = 0; i < nb; i++) { g.clock(window.__t = (window.__t ?? 1e6) + 1000 / 60); g.step(1); } g.render(); }, nb);
-    await p.evaluate(() => { const g = window.__game; g.garde(false); g.npcCalm(true); g.prechauffer(); });
-    await p.waitForFunction(() => window.__game.preparerNuit(50), null, { timeout: delai, polling: 50 });
-    await p.evaluate(([x, y, h]) => { const g = window.__game; g.basculerNuit(true); g.setWalker({ x, y, h, vx: 0, vy: 0 }, h); }, [cat.x - cat.nx * 12, cat.y - cat.ny * 12, Math.atan2(cat.ny, cat.nx)]);
-    await tenu(30); await prendre('nuit de fête, la sortie');
+    if (nuit) {
+      // la nuit de fête, sur une page neuve au temps tenu à la main (comme `nuit.mjs`), devant la sortie
+      await p.close();
+      p = await (await contexte()).newPage(); p.on('pageerror', e => erreurs.push(e.message));
+      await p.goto(`http://127.0.0.1:${srv.address().port}/?proches=0&hd=0#test`, { waitUntil: 'commit', timeout: delai });
+      await p.waitForFunction(() => window.__game, null, { timeout: delai, polling: 500 });
+      const tenu = nb => p.evaluate(nb => { const g = window.__game; for (let i = 0; i < nb; i++) { g.clock(window.__t = (window.__t ?? 1e6) + 1000 / 60); g.step(1); } g.render(); }, nb);
+      await p.evaluate(() => { const g = window.__game; g.garde(false); g.npcCalm(true); g.prechauffer(); });
+      await p.waitForFunction(() => window.__game.preparerNuit(50), null, { timeout: delai, polling: 50 });
+      await p.evaluate(([x, y, h]) => { const g = window.__game; g.basculerNuit(true); g.setWalker({ x, y, h, vx: 0, vy: 0 }, h); }, [cat.x - cat.nx * 12, cat.y - cat.ny * 12, Math.atan2(cat.ny, cat.nx)]);
+      await tenu(30); await prendre('nuit de fête, la sortie');
+    }
   } finally { await b.close(); srv.close(); }
   execFileSync('node', ['test/sheet.mjs', ...fichiers.map(f => path.relative(racine, f)), '--cols', '3', '--width', '1800'], { cwd: racine, encoding: 'utf8' });
   const feuilles = path.resolve(racine, '../qa/.sheets'), derniere = fs.readdirSync(feuilles).map(f => path.join(feuilles, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
-  const fichier = path.join(qa, `${cat.nom}.jpg`); fs.renameSync(derniere, fichier);
+  const fichier = path.join(qa, `${cat.nom}${libres.length ? '-vues' : court ? '-court' : ''}.jpg`); fs.renameSync(derniere, fichier);
   for (const f of fichiers) fs.rmSync(f);
   return { fichier, vues: faites, erreurs, secondes: Math.round((Date.now() - t0) / 1000) };
 }

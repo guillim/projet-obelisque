@@ -2,6 +2,8 @@
 // (dans `--fast`) et par `node test/lieu.mjs <nom>`. Chaque règle rend { ok, mesure, valeur, points, aide } ; `valeur` se compare aux
 // exceptions connues (`exceptions.mjs`), plus grand étant pire.
 import { staticGap } from '@shared/world';
+import { boiteAire, ZONES } from '@shared/zones';
+import { defautsChaine } from './chaine.mjs';
 import { glisseMur, dansBoite } from '../../src/zones/camera-mur';
 import { niveauModele } from '../../src/zones/inst';
 import { MODELES_PLACE } from '../../src/zones/paquet';
@@ -80,7 +82,7 @@ function eau(k) {
 const part = (v, max) => `${Math.round(100 * v / max)} %, reste ${Math.round(100 - 100 * v / max)} %`;
 function poids(k) {
   const { cat, paquet } = k;
-  return { valeur: paquet.octets, ok: paquet.octets <= cat.octetsMax, mesure: `${paquet.octets} octets sur ${cat.octetsMax} (${part(paquet.octets, cat.octetsMax)})`, points: [], aide: 'réduire les textures ou les maillages du paquet' };
+  return { valeur: paquet.octets, taux: paquet.octets / cat.octetsMax, ok: paquet.octets <= cat.octetsMax, mesure: `${paquet.octets} octets sur ${cat.octetsMax} (${part(paquet.octets, cat.octetsMax)})`, points: [], aide: 'réduire les textures ou les maillages du paquet' };
 }
 /** Triangles et appels dessinés au pire endroit : maillages simples, plus les copies à leur niveau de détail vues de là. Les arbres
  *  de la place (`arbre`) ne sont pas comptés dans les triangles ; ils le sont dans les appels (cinq maillages partagés). */
@@ -100,18 +102,18 @@ function triangles(k) {
   for (const m of paquet.mailles) if (!m.modele) parSorte[sorte(m.nom)] = (parSorte[sorte(m.nom)] ?? 0) + m.tri;
   for (const l of lots) parSorte[sorte(l.nom)] = (parSorte[sorte(l.nom)] ?? 0) + de(l, pire[1], pire[2]);
   const parts = Object.entries(parSorte).sort((a, b) => b[1] - a[1]).map(([s, t]) => `${s} ${Math.round(100 * t / pire[0])} %`).join(', ');
-  return { valeur: pire[0], ok: pire[0] <= PLAFONDS.triangles, mesure: `${pire[0]} triangles au pire sur ${PLAFONDS.triangles} (${part(pire[0], PLAFONDS.triangles)}) ; ${parts}`,
+  return { valeur: pire[0], taux: pire[0] / PLAFONDS.triangles, ok: pire[0] <= PLAFONDS.triangles, mesure: `${pire[0]} triangles au pire sur ${PLAFONDS.triangles} (${part(pire[0], PLAFONDS.triangles)}) ; ${parts}`,
     points: [pt(pire[1], pire[2], 'le plus chargé')], aide: 'baisser le niveau de détail de la sorte la plus lourde' };
 }
 function appels(k) {
   const { paquet } = k, etages = i => (i.niveaux.length && i.niveaux[i.niveaux.length - 1][0] === '' ? i.niveaux.length - 1 : i.niveaux.length);
   const arbres = paquet.inst.some(i => MODELES_PLACE.includes(i.modele));
   const n = paquet.mailles.filter(m => !m.modele).length + paquet.inst.reduce((t, i) => t + 1 + etages(i), 0) + (arbres ? 5 : 0);
-  return { valeur: n, ok: n <= PLAFONDS.appels, mesure: `${n} appels de dessin sur ${PLAFONDS.appels} (${part(n, PLAFONDS.appels)})`, points: [], aide: 'fusionner des maillages de même matériau, ou des lots d\'instances' };
+  return { valeur: n, taux: n / PLAFONDS.appels, ok: n <= PLAFONDS.appels, mesure: `${n} appels de dessin sur ${PLAFONDS.appels} (${part(n, PLAFONDS.appels)})`, points: [], aide: 'fusionner des maillages de même matériau, ou des lots d\'instances' };
 }
 function textures(k) {
   const { gpu } = k.paquet;
-  return { valeur: Math.round(gpu), ok: gpu <= PLAFONDS.textures, mesure: `textures ${(gpu / 1048576).toFixed(1)} Mio sur 24 (${part(gpu, PLAFONDS.textures)})`, points: [], aide: 'réduire une feuille (dimensions, canaux)' };
+  return { valeur: Math.round(gpu), taux: gpu / PLAFONDS.textures, ok: gpu <= PLAFONDS.textures, mesure: `textures ${(gpu / 1048576).toFixed(1)} Mio sur 24 (${part(gpu, PLAFONDS.textures)})`, points: [], aide: 'réduire une feuille (dimensions, canaux)' };
 }
 function materiaux(k) {
   const { paquet } = k, faux = [], tex = new Set(paquet.tex.map(t => t.nom));
@@ -195,7 +197,7 @@ function porte(k) {
   const { G, g, cat, monde } = k;
   let loin = 0, atteintes = 0, libres = 0;
   for (let c = 0; c < G.n; c++) { if (!g[c] || profondeur(cat, G.x(c), G.y(c)) <= 0) continue; libres++; if (g[c] === 2) { atteintes++; loin = Math.max(loin, profondeur(cat, G.x(c), G.y(c))); } }
-  const fond = Math.max(...monde.sim.aire.flatMap(b => [-1, 1].flatMap(sx => [-1, 1].map(sy => profondeur(cat, b.x + sx * b.hw, b.y + sy * b.hh)))));
+  const fond = Math.max(...monde.sim.aire.flatMap(b => [-1, 1].flatMap(sx => [-1, 1].map(sy => profondeur(cat, b.x + sx * b.hw * (b.ca ?? 1) - sy * b.hh * (b.sa ?? 0), b.y + sx * b.hw * (b.sa ?? 0) + sy * b.hh * (b.ca ?? 1))))));
   const v = loin < 5 || atteintes < libres / 2 ? 1 : 0;
   return { valeur: v, ok: !v, mesure: `depuis la place : ${Math.round(atteintes * PAS * PAS)} m² atteints, jusqu'à ${Math.round(loin)} m de la porte (aire : ${Math.round(fond)} m)`,
     points: v ? [pt(cat.x, cat.y, 'porte')] : [], aide: 'raccorder la première boîte de l\'aire au bord de la place, sans solide en travers' };
@@ -245,10 +247,14 @@ function raccord(k) {
 function catalogue(k) {
   const { cat, paquet } = k, faux = [];
   if (paquet.nom !== cat.nom || paquet.version !== cat.version) faux.push(`paquet ${paquet.nom} v${paquet.version}, catalogue ${cat.nom} v${cat.version}`);
-  if (JSON.stringify(paquet.sim.aire.map(b => [b.x, b.y, b.hw, b.hh])) !== JSON.stringify(cat.aire)) faux.push('aire différente');
+  if (JSON.stringify(paquet.sim.aire) !== JSON.stringify(cat.aire.map(boiteAire))) faux.push('aire différente');
   if (!paquet.source.includes('OpenStreetMap')) faux.push('crédit OpenStreetMap absent');
   const noms = nomsPlace();
-  for (const n of cat.remplace) if (!noms.has(n)) faux.push(`pièce remplacée ${n} introuvable sur la place`);
+  // T381 : une zone d'une chaîne (les pièces du paquet parent, `zone-<parent>-…`, se voient dans le jeu), ses maillages convenus
+  faux.push(...defautsChaine(ZONES.some(z => z.nom === cat.nom) ? ZONES : [...ZONES, cat]).filter(t => t.startsWith(`${cat.nom} :`)));
+  if (cat.parent) for (const n of ['porte', ...cat.repli ?? []]) if (!paquet.mailles.some(m => m.nom === n)) faux.push(`maillage ${n} absent du paquet`);
+  for (const e of ZONES) if (e.parent === cat.nom && !paquet.mailles.some(m => m.nom === `porte-${e.nom}`)) faux.push(`barrière porte-${e.nom} absente du paquet`);
+  for (const n of cat.remplace) if (!n.startsWith('zone-') && !noms.has(n)) faux.push(`pièce remplacée ${n} introuvable sur la place`);
   return { valeur: faux.length, ok: !faux.length, mesure: faux.join(' ; ') || `${cat.nom} v${cat.version}, aire identique (${cat.aire.length} boîtes), ${cat.remplace.length} pièces remplacées vues`, points: [], aide: 'recopier l\'aire et la version affichées par tools/map/zones.py dans ZONES' };
 }
 

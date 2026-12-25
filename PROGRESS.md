@@ -6027,3 +6027,39 @@ Décisions, coûts et limites : `docs/domaines/decor.md`. Ici, ce qui a été es
 ## T360 — Documentation des lieux découpée (25 Dec)
 
 `docs/domaines/zones.md` passe de 175 378 octets à environ 13 Ko : ce qu'est une zone, règles du moteur, tableau des budgets, pièges par catégorie (bilan de la session du 25 Dec), ajouter une zone, limites communes, fichiers, contrôles. Le reste de l'ancien fichier est recopié mot pour mot dans `docs/lieux/moteur.md`, `royale.md` et `tuileries.md` (index en tête, lus par `grep`). Vérifié par script : sur 452 lignes non vides de l'ancien fichier, une seule n'est dans aucun des quatre (la consigne « Read in full before editing… », réécrite). `docs.mjs` : plafond de 16 000 octets, et `*` admis dans les chemins du tableau de `CLAUDE.md`. `CLAUDE.md` : chemin `tools/map/zones*.py`, règle de lecture pour un lieu, deux phrases sans règle retirées (idée « Elephant-Goldfish », renvoi à `reports/`). Aucun essai de rendu. Les consignes des agents (`.claude/agents/`) disent encore de lire en entier les fichiers de domaine : non modifiées.
+
+## T363 — Bibliothèque des lieux et premier jet par style (25 déc.)
+
+- **Sorti en bibliothèque** (`tools/lieux/commun/`) : façades à relief et boutiques (`facades.py`), terrasses et étals (`commerces.py`), métro, édicule, rampe (`voirie.py`), sol de rue (`sol_rue.py`), murs à balustres, bassins et jet, buvettes, pavillons, haies, arceaux, massifs (`jardin.py`), feuille de sol et ombres du jardin (`sol_jardin.py`), troncs, copies et socles. Les deux constructions les appellent. Preuve : les deux paquets reconstruits après chaque déplacement, mêmes sha256 (royale-v17 `de5d781b71e9`, tuileries-v19 `9a85521805b6`).
+- **Neuf** : `plan_lieu.py` (masques à 25 cm, aire en boîtes calées sur les murs, fronts vus de la rue), `sol_lieu.py` (feuille d'un cadre plus grand que 213 × 344 m : une feuille à l'échelle pour le sol, une page de 256 × 384 par repli pour bordures et peinture, qui lisent la feuille par la position dans le monde), `repere.py` (pièce droite posée de biais), `brouillon.py` réécrit par style. `pieces.py` (T362) supprimé, plus rien ne l'appelait.
+- **Mesuré sur des brouillons jetés** (caméra du jeu, contrôle de `controle.md`) :
+
+| Brouillon | Cadre | Octets | Triangles au pire | Appels | Textures | Contrôle |
+|---|---|---|---|---|---|---|
+| `rue` | 210 × 228 m | 38 % | 44 % | 15 | 21,1 Mio | OK sans exception |
+| `boulevard` | 294 × 190 m | 65 % | 42 % | 28 | 16,6 Mio | OK, lointain de l'ouest retiré dans la copie d'essai |
+| `jardin` | 254 × 297 m | 49 % | 41 % | 25 | 15,1 Mio | OK sans exception |
+| `boulevard` long | 494 × 250 m | 74 % | non relevé | - | 17,0 Mo | 2 échecs (corps, genou) sur un reste du lointain de la place |
+| `rue` longue | 250 × 500 m, église comprise | 69 % (triangles) | - | - | 22,6 Mo | échoue : raccord, voitures du fond, reste du lointain |
+
+- **Vu et corrigé** : toits de cour qui flottaient au-dessus de la rue (profondeur du toit bornée au bâti, cours sans façade), eau sans reflet, haies en travers de l'avenue, immeuble creux, murs manquants derrière les pavillons.
+- **Demandé en cours de route** : bancs tournés vers la voie la plus proche et retournés si le devant est pris ; long banc double seulement le long de y (`siege.ts` ne le connaît que là) ; arceaux perpendiculaires à la voie ; au plus 75 % des octets et triangles, allègement automatique (`style.allege`). Compté : 261 places servies sur 261 (boulevard), 253 sur 257 (jardin) ; 0 voiture garée sans sortie sur 37 et 56 (calcul géométrique, pas une conduite dans le jeu).
+- **Temps** : 102 s de rien (relevé compris) à la planche pour `rue` ; un cadre long, allégé deux fois, en prend davantage.
+- **Limites** : l'ouest et le sud demandent de découper d'abord le lointain de la place. Non vérifié : temps d'image, iPhone, essais de rendu.
+## T381 — Zones en chaîne, moteur seul (25 déc., branche locale `t381-chaine`)
+
+Demande : la rue de la Madeleine aux grands magasins puis à Saint-Lazare, derrière la zone `royale`. Aucun lieu livré : le moteur, ses règles et un catalogue d'essai (`client/test/chaine-essai.mjs`, cotes du relevé T380). Règles : `docs/domaines/zones.md`, « Chained zones » ; histoire, limites cherchées et preuves : `docs/lieux/moteur.md`, même titre.
+
+- **Vérifié dans vitest** : `zones-chaine.test.mjs`, 20 essais. Témoins, moteur cassé exprès : aire ouverte avant la barrière 1 échec, chemin du retour refusé 8, zone retirée en vue 4.
+- **Vu dans le jeu** (page d'essai, rendu logiciel, 667 × 308, sans paquet photo) : aller et retour place, royale, a, b, c, portes franchies au clavier, sans erreur de page. Appels et triangles, avec des paquets d'essai presque vides : 18 à 21 et 52 000 à 56 000 au-delà de `sansPlace` ; 132 et 290 000 à (0, 690) en regardant la Madeleine, avant `sansPlace`. La première sonde a trouvé le ciel noir (la voûte, immobile avec la caméra, passait pour une pièce de la place) : corrigé, avec son essai.
+- **À savoir pour les lieux** : le paquet `royale` v17 ferme le nord de la place de la Madeleine par une façade, et un îlot solide (-2,9, 660,6), 6 × 2 m, est devant la porte ; il lui faut une version nouvelle (façade à part, à nommer dans `remplace`, et `porte-<enfant>`). `ZONES_PROTO` monte avec chaque lieu et le serveur est à redéployer.
+- **Limites** : entre deux portes à 112 m, la suivante n'est demandée qu'une fois la précédente hors de vue : on attend à la barrière. Une grue de la ville lointaine, qui tourne, reste dessinée au-delà de `sansPlace`. Rien sur téléphone, temps d'image non mesuré.
+## T364 — Commande « ajoute-moi un lieu » (25 déc., builder, branche locale `t364-commande-lieu`)
+
+- `.claude/skills/ajouter-un-lieu/SKILL.md` : étapes a à d pour l'orchestrateur, briefs prêts, budgets (premier paquet à 75 %), plafonds. Coût par lieu **calculé** aux plafonds (appels × contexte moyen), jamais mesuré : environ 27 à 32 millions de jetons traités.
+- `check.mjs --lieu <nom>` : contrôle du lieu, essais des zones, tsc, docs : 14 s (rue Royale, 167 essais), 20 s (Tuileries, 183 essais), 4 cœurs.
+- `lieu.mjs` : `--court` 52 à 53 s, `--vue` (deux vues 47 s à 40 images par pose, avant le réglage à 20), `--images` 92 s (rue Royale) ; `--neuf` et `taux` des règles `budget-*`. À 6 images par pose le personnage était pris couché : 20 images.
+- `docs.mjs` 16 : corps d'une compétence ≤ 7 Ko. Corrections `zones.md`, `reseau.md`, `livraison.md` (redéploiement du serveur : affirmé par l'orchestrateur, pas vérifiable d'ici ; le 24 déc. il se faisait à la main), licences (CLAUDE.md §3).
+## T380 — Relevé de la rue Tronchet, du boulevard Haussmann et de la gare Saint-Lazare (25 Dec)
+
+`docs/details-haussmann.md` : cotes, repères, sources et découpe en trois zones (aucun code). Relevé par une copie de `tools/map/releves.py` hors du dépôt, plus les hauteurs de la BD TOPO de l'IGN (WFS) ; téléchargements jamais versionnés. À décider avant tout paquet : `aire` tournée (B730) et zones l'une derrière l'autre (B731). Wikimedia Commons a refusé les requêtes (429) : aucune photo libre, façades actuelles des deux grands magasins de l'est non vues.
