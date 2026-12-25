@@ -6,6 +6,7 @@ import { haltes, installer, retirer, ZGAREES_PAR, ZGENS_N, type Garee, type Peup
 import { gareesOuvertes, vieOuverte } from '../zones/zones';
 import { AI_N, cars, concertView, crowd, DT, fleet, fleetColors, parked } from './monde';
 import { rendrePassants } from './foule';
+import { partAuto } from '../zones/recul';
 import type { Assis } from '@shared/comportements/assis';
 import type { Pose } from '../personnages/couche';
 
@@ -44,7 +45,7 @@ const loin = new Float64Array(ZGENS_N), tri = new Float64Array(ZGENS_N);
 /** Une image, avant la foule et la flotte : qui paraît, et les voitures garées. */
 export function imageVieZone(camera: THREE.Camera, dt: number): void {
   avancerLevers(dt);
-  dessinerGarees(camera.position.x, -camera.position.z);
+  dessinerGarees(camera.position.x, -camera.position.z, dt);
   const m = crowd.monte; if (!peuple || !m) return;
   camera.updateMatrixWorld(); cadre.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   const fin = crowd.amb.fin, n = peuple.liste.length;
@@ -68,8 +69,25 @@ export function imageVieZone(camera: THREE.Camera, dt: number): void {
 }
 /** Voiture dessinée par chaque place de réserve (les ZGAREES_PAR premières : SUV, les suivantes : citadine), ou rien. */
 const places: (Garee | null)[] = new Array(2 * ZGAREES_PAR).fill(null);
-function dessinerGarees(cx: number, cy: number): void {
-  const n0 = cars.length + AI_N + parked.length, l = gareesOuvertes();
+/** T286 : à l'ouverture de leur zone, les voitures garées ne paraissent pas d'un coup. Chacune grandit en ENTREE_S, les plus lointaines
+ *  d'abord, les plus proches ENTREE_ETALE plus tard ; à la fermeture elles repartent dans l'ordre inverse. Leurs solides sont là dès
+ *  l'ouverture : à moins de ENTREE_PRES m de la caméra une voiture est donc déjà entière à ENTREE_BANDE m près, sans attendre son tour. */
+export const ENTREE_ETALE = 1.2, ENTREE_S = 0.8, ENTREE_PRES = 30, ENTREE_BANDE = 10;
+/** Une longue image (le chantier de la zone) ne saute pas l'entrée. */
+const ENTREE_PAS = 0.05;
+let entree = 0, rang: Garee[] | undefined;
+const borne = (k: number): number => k <= 0 ? 0 : k >= 1 ? 1 : k;
+/** Part (0 à 1) d'une voiture garée vue à `d` mètres, l'entrée étant à `t` secondes. */
+export function partEntree(d: number, t: number, ouverte: boolean): number {
+  const k = borne((t - ENTREE_ETALE * borne(1 - d / AUTO_M)) / ENTREE_S), lisse = k * k * (3 - 2 * k);
+  return ouverte ? Math.max(lisse, borne((ENTREE_PRES - d) / ENTREE_BANDE)) : lisse;
+}
+function dessinerGarees(cx: number, cy: number, dt: number): void {
+  const n0 = cars.length + AI_N + parked.length, ouverte = gareesOuvertes();
+  if (ouverte) rang = ouverte;
+  entree = Math.max(0, Math.min(ENTREE_ETALE + ENTREE_S, entree + (ouverte ? 1 : -1) * Math.min(dt, ENTREE_PAS)));
+  if (!ouverte && entree <= 0) rang = undefined;
+  const l = rang;
   for (let model = 0; model < 2; model++) {
     const d = new Map<Garee, number>();
     for (const g of l ?? []) if ((g.model ? 1 : 0) === model) d.set(g, det.hypot(g.x - cx, g.y - cy));
@@ -79,7 +97,8 @@ function dessinerGarees(cx: number, cy: number): void {
     for (let q = k0; q < k0 + ZGAREES_PAR; q++) {
       const g = places[q], k = n0 + q;
       if (!g) { fleet.set(k, 4000, 4000, 0, 0); fleet.fond(k, 0); continue; }   // vide : hors du monde, jamais dessinée
-      fleetColors[k] = g.color; fleet.set(k, g.x, g.y, g.h, 0); fleet.fond(k, Math.min(1, (portee - d.get(g)!) / FONDU_M));
+      const x = d.get(g)!;
+      fleetColors[k] = g.color; fleet.set(k, g.x, g.y, g.h, 0); fleet.fond(k, Math.min(1, (portee - x) / FONDU_M) * partEntree(x, entree, ouverte !== undefined) * partAuto(g.x, g.y));
     }
   }
 }

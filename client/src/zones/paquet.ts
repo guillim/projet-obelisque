@@ -92,6 +92,7 @@ export function lirePaquet(brut: Uint8Array, cat: ZoneCat, octets = 0): PaquetZo
   const sim: ZoneSim = { nom: doc.nom, aire: doc.sim.aire.map(boiteAire), trottoirs: doc.sim.trottoirs,
     solides: doc.sim.solides.map((s): SolidShape => ({ kind: 'box', x: s.x, y: s.y, hw: s.hw, hh: s.hh, tag: s.tag, z: s.z, ...s.ca !== undefined && { ca: s.ca, sa: s.sa } })) };
   sim.pietons = cat.pietons;
+  sim.dessus = (cat.coiffes ?? []).flatMap(c => doc.sim.solides.filter(s => s.tag === c.sur).map((s): SolidShape => ({ kind: 'box', x: s.x, y: s.y, hw: c.demi, hh: c.demi, tag: 'zone-dessus', z: c.z })));
   for (const m of cat.murs ?? []) sim.solides.push({ kind: 'box', ...m, tag: 'zone-mur', z: 20 });
   return { inst, nom: doc.nom, version: doc.version, source: doc.source, sim, vie: doc.vie, tex, mats: doc.mats, mailles, octets, gpu };
 }

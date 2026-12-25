@@ -180,6 +180,6 @@ describe('B303 — la circulation s\'efface au bout de ses rues, le saut ne se v
     const src = (await import('../src/jeu/rendu.ts?raw')).default as string;
     const boucle = src.split('\n').filter(l => l.includes('for (let i = 0; i < AI_N; i++)') && l.includes('fleet.set(cars.length + i, ai[i].st.x'));
     expect(boucle).toHaveLength(1);
-    expect(boucle[0]).toContain('fleet.fond(cars.length + i, fonduBout(ai[i].lane, ai[i].s));');
+    expect(boucle[0]).toContain('fleet.fond(cars.length + i, fonduBout(ai[i].lane, ai[i].s) *');
   });
 });
