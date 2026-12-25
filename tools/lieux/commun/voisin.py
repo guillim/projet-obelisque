@@ -74,6 +74,9 @@ def copies(nom, lot):
     P = Paquet(nom); i = next(q for q in P.doc['inst'] if q['nom'] == lot); v = P.lire(*i['poses'], '<f4', 0).reshape(-1, 5); return [(float(a), -float(c), float(d), float(e)) for a, _, c, d, e in v]
 
 
+def trottoirs(nom): return Paquet(nom).doc['sim']['trottoirs']
+
+
 def joindre(q, m):
     n = q.n(); q.idx += [i + n for i in m.idx]; [q.a[k].extend(v) for k, v in m.a.items()]
 

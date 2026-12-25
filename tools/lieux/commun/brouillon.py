@@ -134,9 +134,11 @@ class Brouillon:
 
     def tenir_chaussee(self):
         """Chaussée tenue à la main (T383) : `chaussee_droite` { axe: [x0, y0, x1, y1] roulable, net: [x0, y0, x1, y1] où rien d'autre
-        ne l'est }, `ilots` : refuges, contours posés dans la chaussée."""
+        ne l'est } (ou une liste), `ilots` : refuges, contours posés dans la chaussée."""
         p, q = self.p, self.st.get('chaussee_droite'); cadre = lambda a, b, c, e: p.masque([[(a, b), (c, b), (c, e), (a, e)]])
-        if q: p.chaussee = (p.chaussee & ~cadre(*q['net'])) | (cadre(*q['axe']) & ~p.bati)
+        for q in q if isinstance(q, list) else [q] if q else []: p.chaussee = (p.chaussee & ~cadre(*q['net'])) | (cadre(*q['axe']) & ~p.bati)
+        if v := self.st.get('voisin'):                                             # T389 : passé la porte, la chaussée est celle de l'enfant
+            au_dela = np.broadcast_to(p.Y[:, None] > v['coupe'], p.chaussee.shape); p.chaussee = np.where(au_dela, ~p.masque(VS.trottoirs(v['nom'])) & ~p.bati, p.chaussee)
         if 'ilots' in self.st: p.chaussee = p.chaussee & ~p.masque(self.st['ilots'])
 
     # --------------------------------------------------------------- immeubles
@@ -182,7 +184,11 @@ class Brouillon:
             if abs(aire_s(c)) > 100: VO.noyau(self.V, c, FC.haut_maison(max(2, min(self.st['etages_max'], self.etages(q)))) - 0.3, lambda x, y: p.lire(vue, x, y))
         for v in self.st.get('volumes', []): self.volume_nu(v)
         for v in self.st.get('passerelles', []): GM.passerelle(self.EM, v, self.rl.lieu)
-        for x0, y0, x1, y1, nx, ny in self.bouts(): G.append([x0, y0, x1, y1, nx, ny, 'N', 0, []])
+        for x0, y0, x1, y1, nx, ny in self.bouts():
+            G.append([x0, y0, x1, y1, nx, ny, 'N', 0, []])
+            if self.rl: self.ombre_poly([(x0, y0), (x1, y1), (x1 - nx * 12, y1 - ny * 12), (x0 - nx * 12, y0 - ny * 12)], self.st.get('hauteur', 20.0))   # T389 : ce qui ferme une rue y porte son ombre (le bout ouest restait blanc de soleil)
+        for q in self.st.get('pans', []) if self.rl else []:                       # T389 : angle arrondi que le relevé laisse sans façade, [x0, y0, x1, y1] du jeu, la rue à droite
+            u, w = self.rl.lieu(*q[:2]), self.rl.lieu(*q[2:]); l = math.dist(u, w); G.append([*u, *w, (w[1] - u[1]) / l, (u[0] - w[0]) / l, 'N', 2, []])
         # T389 : fronts que le voisin dessine (milieu dans une boîte du jeu)
         j = self.rl.jeu if self.rl else lambda x, y: (x, y); laisse = {i for i, g in enumerate(G) for a, b, c, e in self.st.get('fronts_au_voisin', []) for x, y in [j((g[0] + g[2]) / 2, (g[1] + g[3]) / 2)] if a < x < c and b < y < e}
         for i, (x0, y0, x1, y1, nx, ny, genre, relief, M) in enumerate(G):
@@ -350,7 +356,8 @@ class Brouillon:
             r2 = np.random.RandomState(9); w = np.asarray(Image.fromarray((r2.rand(max(2, int(Fe.LY / 9)), max(2, int(Fe.LX / 9))) * 255).astype(np.uint8)).resize((Fe.W, Fe.H), Image.BICUBIC), float) / 255
             Fe.rgb *= 1 + ((w - 0.5) * sable)[..., None] * np.array([0.12, 0.15, 0.24])
         ch = L(p.chaussee); pave = L(p.ruban([(r['l'], p.largeur(r) + 3) for r in p.rues if r.get('surface') in ('sett', 'paving_stones', 'cobblestone')])) & ch
-        if 'paves' in self.st: pave = ch & (Fe.y >= self.st['paves'][0]) & (Fe.y <= self.st['paves'][1])
+        if 'paves' in self.st:
+            X, Y = self.rl.jeu(Fe.x, Fe.y) if self.rl else (Fe.x, Fe.y); pave = ch & (Y >= self.st['paves'][0]) & (Y <= self.st['paves'][1]) & (np.abs(X) < 15 if self.rl else True)   # T389 : en mètres du jeu, dans l'axe de la porte
         Fe.rgb[ch] = SR.ENROBE; Fe.masque[ch] = (0, 0, 255, 0); Fe.rgb[pave] = SR.PAVE; Fe.masque[pave] = (255, 0, 0, 0)
         for r in p.rues:
             n = max(2, min(8, round(p.largeur(r) / 3.4)))
