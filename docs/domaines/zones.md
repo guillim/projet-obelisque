@@ -103,7 +103,7 @@ The place is a file, not code (T362, `docs/lieux/fiche.md`; the control is `docs
 
 ## Limits true for any zone
 
-- Judged on software captures: no frame time, nothing checked on an iPhone.
+- Judged on software captures: no frame time, no iPhone.
 - At night the pack keeps its day textures (B570) and takes no photo pack. No reflection pass, no climbing onto terraces, nothing knocked over.
 - Each phone draws its own zones, crowd and fade: another player in an unloaded zone shows in the far scenery.
 - Never measured: opening at high speed; pack textures alternating with photo packs (B549).
