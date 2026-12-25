@@ -27,7 +27,7 @@ const ESSENCES: readonly Essence[] = [
   { images: [3, 1, 2, 0], dome: [0.82, 1.14], large: [0.84, 1.0], evase: [-0.24, 0.0], ton: [0.92, 1.05, 0.72] },
 ];
 /** Un arbre sur trente environ : marronnier roussi par l'été. */
-const ROUSSI = { part: 0.035, ton: [1.3, 0.96, 0.66] } as const;
+const ROUSSI = { part: 0.035, ton: [1.16, 1.0, 0.68] } as const;
 /** Groupes : longueur d'onde (m) et amplitude de la hauteur et de la clarté ; `propre` : ce qu'y ajoute chaque arbre. */
 export const GROUPE = { pas: 19, haut: 0.4, clair: 0.13, essence: 34, intrus: 0.26, propre: 0.3 } as const;
 /** Bornes de la hauteur du houppier (× l'échelle de l'arbre pour la seconde). */
