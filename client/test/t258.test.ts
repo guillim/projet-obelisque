@@ -29,12 +29,11 @@ describe('T258 : ombre propre cuite des corps de foule', () => {
     const moyennes: number[][] = [];
     for (const m of G) { moyennes.push(m.map(g => mesure(g).moy(() => true))); for (const g of m) { const { l, moy } = mesure(g), mi = Math.min(...l), ma = Math.max(...l);
       const mo = moy(() => true); expect(mo).toBeGreaterThan(OMBRE_FOULE.moyenne - 1e-3); expect(mo).toBeLessThan(0.97); expect(mi).toBeLessThan(0.6); expect(ma).toBeGreaterThan(1.04); expect(ma).toBeLessThan(1 / OMBRE_FOULE.regain + 1e-4); dit('ombre', g.attributes.position.count, mi.toFixed(2), ma.toFixed(2), 'moyenne', mo.toFixed(3)); } }
-    // T303 : d'un niveau au suivant d'un même corps (bascules de 9 et 16 m), la clarté moyenne ne saute pas de plus de 12 % : mesuré
-    // 8,7 % au plus sur les quatre corps d'avant (h3), 10,8 % sur f3 ; sans le plancher OMBRE_FOULE.moyenne, le niveau lointain de h4
-    // perdait 16,3 % sur son niveau moyen (0,683 contre 0,816) et l'essai échoue.
+    // T303 : d'un niveau au suivant d'un même corps (bascules de 9 et 16 m), la clarté moyenne ne saute pas de plus de 10 % : mesuré 8,7 %
+    // au plus sur les quatre corps d'avant (h3) ; sans le plancher OMBRE_FOULE.moyenne le niveau lointain de h4 perdait 9,6 % (0,738 contre 0,816)
     const sauts = moyennes.map(m => Math.max(Math.abs(m[1] / m[0] - 1), Math.abs(m[2] / m[1] - 1)));
     dit('saut de clarté entre niveaux', sauts.map((v, s) => `${FOULE[s].nom} ${(100 * v).toFixed(1)} %`).join(', '));
-    for (const [s, v] of sauts.entries()) expect(v, FOULE[s].nom).toBeLessThan(0.12);
+    for (const [s, v] of sauts.entries()) expect(v, FOULE[s].nom).toBeLessThan(0.1);
   });
   it('entre les jambes plus sombre que dehors, semelles plus sombres que le buste, au niveau le plus fin', () => {
     for (const m of G) { const { p, n, l, moy } = mesure(m[0]);

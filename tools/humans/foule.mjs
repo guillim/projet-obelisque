@@ -18,6 +18,9 @@ const src = fs.readFileSync(new URL('../../client/src/humans-data.ts', import.me
 if (META_BONES.join() !== BONES.join()) throw new Error('foule : os inattendus ' + META_BONES.join());
 const HEAD = BONES.indexOf('head'), FEET = ['foot_l', 'ball_l', 'foot_r', 'ball_r'].map(n => BONES.indexOf(n)), HANDS = ['hand_l', 'hand_r'].map(n => BONES.indexOf(n));
 const BUDGET = [env('RESTE', 300), env('TETE', 210), env('PIEDS', 150), env('MAINS', 96)], MECHES = (process.env.MECHES ?? '14,6,0').split(',').map(Number), BLOC = [0, env('MILIEU', 300), env('FOND', 110)];
+// T303 : niveau lointain des corps qui ne tiennent pas en 110 triangles : [triangles, dont mèches, triangles de plus aux deux autres niveaux]. h4 : un bras se fondait dans le buste, en
+// cape ; f3 : chevilles nues refermées en pointe (pieds détachés) et masse de cheveux perdue ; h5 : bras et mollets nus de même.
+const FONDS = JSON.parse(process.env.FONDS ?? '{"h4":[150,0],"h5":[140,0],"f3":[190,24,40]}');
 const de = (s, T) => { const b = Buffer.from(s, 'base64'); return new T(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 const srgb = x => Math.round(255 * Math.min(1, Math.max(0, x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055)));
 
@@ -148,14 +151,19 @@ for (const m of E) {
     for (const t of T) if (t.k === 1) { m[3] += t.aire; for (let q = 0; q < 3; q++) m[q] += t.aire * t.rgb[q]; }
     for (const t of T) if ((t.k === 0 || t.k === 4) && t.v.every(v => TRONC.includes(dom[v]))) { t.k = 1; t.rgb = [m[0] / m[3], m[1] / m[3], m[2] / m[3]]; nb++; }
     console.log('  haut du tronc :', nb, 'triangles reclassés'); }
+  const PEAU_K = 4;
+  const nues = T.reduce((s, t) => s + (t.k === PEAU_K && t.g[1] > 0.25 && t.g[1] < 0.35 ? t.aire : 0), 0) > 0.02, ourlet = T.reduce((y, t) => t.k === 2 ? Math.min(y, t.g[1]) : y, 9);
+  // la cuisse cachée sous le bas est retirée : simplifiée, elle perçait la jupe et lui donnait sa couleur de peau
+  const CUISSES = ['pelvis', 'thigh_l', 'thigh_r'].map(n => BONES.indexOf(n)), BRAS = ['lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r'].map(n => BONES.indexOf(n)), cachee = t => nues && t.k === PEAU_K && t.g[1] > ourlet + 0.045 && t.v.every(w => CUISSES.includes(dom[w])), Tvus = T.filter(t => !cachee(t));
+  const teinteBas = [0, 1, 2].map(q => T.reduce((s, t) => s + (t.k === 2 ? t.aire * t.rgb[q] : 0), 0) / T.reduce((s, t) => s + (t.k === 2 ? t.aire : 0), 0));
   // attributs de la simplification : part de chaque classe autour du sommet (les arêtes qui longent une frontière sont gardées)
   const att = new Float32Array(nW * 5);
   for (const t of T) for (const v of t.v) att[v * 5 + t.k] += t.aire;
   for (let w = 0; w < nW; w++) { let s = 0; for (let k = 0; k < 5; k++) s += att[w * 5 + k]; if (s > 0) for (let k = 0; k < 5; k++) att[w * 5 + k] /= s; }
-  const AW = Array(5).fill(env('CLASSE', 0.35)), corps = Uint32Array.from(T.flatMap(t => t.v)), mech = Uint32Array.from(cartes.flatMap(t => t.v));
+  const AW = Array(5).fill(env('CLASSE', 0.35)), corps = Uint32Array.from(Tvus.flatMap(t => t.v)), mech = Uint32Array.from(cartes.flatMap(t => t.v));
   const region = w => dom[w] === HEAD ? 1 : FEET.includes(dom[w]) ? 2 : HANDS.includes(dom[w]) ? 3 : 0;
   const parReg = [[], [], [], []], vus = new Uint8Array(nW);
-  for (const t of T) { const r = t.v.map(region), q = r[0] === r[1] || r[0] === r[2] ? r[0] : r[1] === r[2] ? r[1] : 0; parReg[q].push(...t.v); for (const v of t.v) vus[v] |= 1 << q; }
+  for (const t of Tvus) { const r = t.v.map(region), q = r[0] === r[1] || r[0] === r[2] ? r[0] : r[1] === r[2] ? r[1] : 0; parReg[q].push(...t.v); for (const v of t.v) vus[v] |= 1 << q; }
   const bloque = Uint8Array.from(vus, x => x & (x - 1) ? 1 : 0);
   // La simplification travaille dans un espace étiré sous le genou (× ETIRE au pied et à la cheville, retour à 1 au-dessus du genou) :
   // l'erreur y compte davantage, donc mollets, chevilles et chaussures gardent plus de triangles, pris au tronc (sans cela, au
@@ -169,33 +177,53 @@ for (const m of E) {
   // horizontale, à la hauteur où la peau est la plus étroite entre 0,80 et 0,90 de la taille) est mesurée après chaque
   // simplification d'un seul bloc ; tombée sous COU_MIN de celle d'origine, le niveau est refait avec six sommets de peau du
   // tour du cou verrouillés. Les niveaux dont le cou tient ne changent pas d'un octet.
-  const COU_MIN = env('COU_MIN', 0.35), PEAU_K = 4;
+  const COU_MIN = env('COU_MIN', 0.35);
   const coupe = (ix, y, peau) => { let x0 = 9, x1 = -9, z0 = 9, z1 = -9; for (let j = 0; j < ix.length; j += 3) { if (peau && !peau[j / 3]) continue; for (let e = 0; e < 3; e++) { const a = at(ix[j + e]), b = at(ix[j + (e + 1) % 3]), da = a[1] - y, db = b[1] - y; if (da * db >= 0) continue; const u = da / (da - db), x = a[0] + (b[0] - a[0]) * u, z = a[2] + (b[2] - a[2]) * u; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } }
     return x1 < x0 ? null : { aire: (x1 - x0) * (z1 - z0), cx: (x0 + x1) / 2, cz: (z0 + z1) / 2 }; };
-  const estPeau = T.map(t => t.k === PEAU_K), haut = T.reduce((h, t) => Math.max(h, t.g[1]), 0);
+  const estPeau = Tvus.map(t => t.k === PEAU_K), haut = T.reduce((h, t) => Math.max(h, t.g[1]), 0);
   let yCou = 0.85 * haut, etroit = 9; for (let y = 0.8 * haut; y <= 0.9 * haut; y += 0.01) { const c = coupe(corps, y, estPeau); if (c && c.aire < etroit) { etroit = c.aire; yCou = y; } }
   const cou = ix => Math.min(...[-0.02, -0.01, 0, 0.01, 0.02].map(d => coupe(ix, yCou + d)?.aire ?? 0));
-  const tourDuCou = () => { const c = coupe(corps, yCou, estPeau), v = new Uint8Array(nW), autour = new Set(); T.forEach((t, j) => { if (estPeau[j]) for (const w of t.v) if (Math.abs(wpos[w * 3 + 1] - yCou) < 0.012) autour.add(w); });
+  const tourDuCou = () => { const c = coupe(corps, yCou, estPeau), v = new Uint8Array(nW), autour = new Set(); Tvus.forEach((t, j) => { if (estPeau[j]) for (const w of t.v) if (Math.abs(wpos[w * 3 + 1] - yCou) < 0.012) autour.add(w); });
     for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; let best = -1, bd = -9; for (const w of autour) { const d = (wpos[w * 3] - c.cx) * Math.cos(a) + (wpos[w * 3 + 2] - c.cz) * Math.sin(a); if (d > bd) { bd = d; best = w; } } if (best >= 0) v[best] = 1; }
     return v; };
+  // T303, jambes nues (peau à mi-mollet) : sommets verrouillés à l'ourlet, de chaque côté du bas, et au niveau lointain trois à chaque cheville ; sans eux la cheville se refermait en pointe et la jupe de f3 en deux dents
+  const autourDe = (y, k, cote, n, v) => { const l = []; T.forEach(t => { if (t.k === k) for (const w of t.v) if (Math.abs(wpos[w * 3 + 1] - y) < 0.015 && Math.sign(wpos[w * 3 + 2]) === cote) l.push(w); }); if (!l.length) return;
+    const cx = l.reduce((s, w) => s + wpos[w * 3], 0) / l.length, cz = l.reduce((s, w) => s + wpos[w * 3 + 2], 0) / l.length;
+    for (let q = 0; q < n; q++) { const a = q * 2 * Math.PI / n + (n === 4 ? Math.PI / 4 : 0); let best = -1, bd = -9; for (const w of l) { const d = (wpos[w * 3] - cx) * Math.cos(a) + (wpos[w * 3 + 2] - cz) * Math.sin(a) * cote; if (d > bd) { bd = d; best = w; } } v[best] = 1; } };
+  // trois sommets verrouillés à chaque poignet : l'avant-bras de h4 finissait en fil d'un centimètre (pas sur un corps aux jambes nues :
+  // les triangles que cela demande étaient pris à une cheville)
+  const poignets = v => { for (const c of ['l', 'r']) { const o = m.joints[BONES.indexOf('hand_' + c)], e = m.joints[BONES.indexOf('lowerarm_' + c)], L = Math.hypot(o[0] - e[0], o[1] - e[1], o[2] - e[2]), ax = [0, 1, 2].map(q => (o[q] - e[q]) / L), l = [];
+      for (let w = 0; w < nW; w++) { const d = [0, 1, 2].map(q => wpos[w * 3 + q] - o[q]), h = d[0] * ax[0] + d[1] * ax[1] + d[2] * ax[2]; if (Math.abs(h + 0.02) < 0.02 && Math.hypot(...d) < 0.08) l.push([w, d[0], d[1] * ax[2] - d[2] * ax[1]]); }
+      for (let q = 0; q < 3; q++) { const a = q * 2 * Math.PI / 3; let best = -1, bd = -9; for (const [w, x, y] of l) { const d = x * Math.cos(a) + y * Math.sin(a); if (d > bd) { bd = d; best = w; } } if (best >= 0) v[best] = 1; } } };
+  const jambes = t => { const v = new Uint8Array(nW); if (t === 2 && FONDS[m.nom] && !nues) poignets(v); if (nues) for (const c of [-1, 1]) { if (t === 2) autourDe(0.12, PEAU_K, c, 3, v); autourDe(ourlet + 0.01, 2, c, t === 2 ? 4 : 8, v); } return v; };
+  // mèches de f3, la même à ses trois niveaux : l'enveloppe convexe de quelques points extrêmes des cartes (dessus et arrière de la tête, le visage reste
+  // libre, comme la coque de h3 dans foule.py) ; des cartes simplifiées si loin ne laissent que des éclats
+  const coque = n => { const l = [...new Set(mech)].filter(w => wpos[w * 3 + 1] > centreTete[1] + 0.045 || wpos[w * 3] < centreTete[0] - 0.02), pts = [];
+    const nd = n / 2 + 2; for (let q = 0; q < nd; q++) { const y = 1 - 2 * (q + 0.5) / nd, r = Math.sqrt(1 - y * y), a = q * 2.399963; let best = -1, bd = -9; for (const w of l) { const d = wpos[w * 3] * r * Math.cos(a) + wpos[w * 3 + 1] * y + wpos[w * 3 + 2] * r * Math.sin(a); if (d > bd) { bd = d; best = w; } } if (!pts.includes(best)) pts.push(best); }
+    const out = []; for (const a of pts) for (const b of pts) for (const c of pts) { if (a >= b || a >= c || b === c) continue; const A = at(a), B = at(b), C = at(c), N = [(B[1] - A[1]) * (C[2] - A[2]) - (B[2] - A[2]) * (C[1] - A[1]), (B[2] - A[2]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[2] - A[2]), (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0])];
+      if (pts.every(p => p === a || p === b || p === c || N[0] * (wpos[p * 3] - A[0]) + N[1] * (wpos[p * 3 + 1] - A[1]) + N[2] * (wpos[p * 3 + 2] - A[2]) < 0)) out.push(a, b, c); }
+    return out; };
   const niveaux = [0, 1, 2].map(t => {
-    const nm = cartes.length ? MECHES[t] : 0;
-    let body = t === 0 ? Uint32Array.from([0, 1, 2, 3].flatMap(r => Array.from(simple(Uint32Array.from(parReg[r]), BUDGET[r] - (r === 1 ? nm : 0), bloque, 0.2, r ? ['LockBorder'] : []))))
-      : simple(corps, BLOC[t] - nm, null, 1, ['Prune']);
-    if (t && cou(body) < COU_MIN * cou(corps)) { const avant = cou(body); body = simple(corps, BLOC[t] - nm, tourDuCou(), 1, ['Prune']); console.log(`  niveau ${t} : cou gardé à ${yCou.toFixed(2)} m, section ${(1e4 * avant).toFixed(0)} → ${(1e4 * cou(body)).toFixed(0)} cm² (origine ${(1e4 * cou(corps)).toFixed(0)})`); }
+    const F = FONDS[m.nom], bloc = t === 2 && F ? F[0] : BLOC[t] + (F?.[2] ?? 0), nm = !cartes.length ? 0 : F && (F[1] || t === 2) ? F[1] : MECHES[t];
+    const bord = jambes(t);
+    let body = t === 0 ? Uint32Array.from([0, 1, 2, 3].flatMap(r => Array.from(simple(Uint32Array.from(parReg[r]), BUDGET[r] + (r ? 0 : F?.[2] ?? 0) - (r === 1 ? nm : 0), bloque.map((x, w) => x | bord[w]), 0.2, r ? ['LockBorder'] : []))))
+      : simple(corps, bloc - nm, bord, 1, ['Prune']);
+    if (t && cou(body) < COU_MIN * cou(corps)) { const avant = cou(body); const v = tourDuCou(); bord.forEach((x, w) => { if (x) v[w] = 1; }); body = simple(corps, bloc - nm, v, 1, ['Prune']); console.log(`  niveau ${t} : cou gardé à ${yCou.toFixed(2)} m, section ${(1e4 * avant).toFixed(0)} → ${(1e4 * cou(body)).toFixed(0)} cm² (origine ${(1e4 * cou(corps)).toFixed(0)})`); }
     // mèches : simplification grossière, puis chaque triangle tourné vers l'extérieur de la tête (le matériau ne dessine qu'une face)
-    const hair = nm ? Array.from(MeshoptSimplifier.simplifySloppy(mech, wpos, 3, null, nm * 3, 0.2)[0]) : [];
+    const hair = nm && F?.[1] ? coque(nm) : nm ? Array.from(MeshoptSimplifier.simplifySloppy(mech, wpos, 3, null, nm * 3, 0.2)[0]) : [];
     for (let j = 0; j < hair.length; j += 3) { const a = at(hair[j]), b = at(hair[j + 1]), c = at(hair[j + 2]), n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];
       if (n[0] * (a[0] - centreTete[0]) + n[1] * (a[1] - centreTete[1]) + n[2] * (a[2] - centreTete[2]) < 0) { const x = hair[j + 1]; hair[j + 1] = hair[j + 2]; hair[j + 2] = x; } }
     // classe et couleur de chaque triangle simplifié : celles des triangles d'origine dont il est le plus proche
     const nb = body.length / 3, ile = Array.from({ length: nb }, () => new Map()), acc = Array.from({ length: nb }, () => new Float64Array(5 * 4)), tp = Array.from({ length: nb }, (_, j) => [at(body[j * 3]), at(body[j * 3 + 1]), at(body[j * 3 + 2])]);
     const tg = tp.map(q => [(q[0][0] + q[1][0] + q[2][0]) / 3, (q[0][1] + q[1][1] + q[2][1]) / 3, (q[0][2] + q[1][2] + q[2][2]) / 3]), tr = tp.map((q, j) => Math.max(...q.map(p => Math.hypot(p[0] - tg[j][0], p[1] - tg[j][1], p[2] - tg[j][2]))));
-    for (const o of T) { let best = -1, bd = 1e9;
+    for (const o of Tvus) { let best = -1, bd = 1e9;
       for (let j = 0; j < nb; j++) { const dg = Math.hypot(o.g[0] - tg[j][0], o.g[1] - tg[j][1], o.g[2] - tg[j][2]) - tr[j]; if (dg > 0 && dg * dg >= bd) continue; const d = d2tri(o.g, ...tp[j]); if (d < bd) { bd = d; best = j; } }
       { const q = ile[best], c = o.tex ? o.isl : -1; q.set(c, (q.get(c) ?? 0) + o.aire); } const a = acc[best], k = o.k * 4; a[k] += o.aire; a[k + 1] += o.aire * o.rgb[0]; a[k + 2] += o.aire * o.rgb[1]; a[k + 3] += o.aire * o.rgb[2]; }
     const tris = [];
     for (let j = 0; j < nb; j++) { const a = acc[j]; let k = 0; for (let q = 1; q < 5; q++) if (a[q * 4] > a[k * 4]) k = q;
       if (!(a[k * 4] > 0)) { let bd = 1e9; for (const o of T) { const d = Math.hypot(o.g[0] - tg[j][0], o.g[1] - tg[j][1], o.g[2] - tg[j][2]); if (d < bd) { bd = d; k = o.k; a[k * 4] = 1; a.set(o.rgb, k * 4 + 1); } } }
+      // le dessous de la jupe, relié au haut des cuisses, est du bas lui aussi
+      if (nues && (k === PEAU_K || k === 0) && [0, 1, 2].every(q => { const w = body[j * 3 + q], y = wpos[w * 3 + 1]; return y > ourlet - 0.02 && y < ourlet + 0.35 && !BRAS.includes(dom[w]); })) { k = 2; a[8] = 1; a.set(teinteBas, 9); }
       tris.push({ v: [body[j * 3], body[j * 3 + 1], body[j * 3 + 2]], k, uv: uvDe([body[j * 3], body[j * 3 + 1], body[j * 3 + 2]], ile[j], tg[j], k), rgb: [a[k * 4 + 1] / a[k * 4], a[k * 4 + 2] / a[k * 4], a[k * 4 + 3] / a[k * 4]], aire: 1 }); }
     if (hair.length) { let s = 0; const c = [0, 0, 0]; for (const o of cartes) { s += o.aire; for (let q = 0; q < 3; q++) c[q] += o.aire * o.rgb[q]; }
       for (let j = 0; j < hair.length; j += 3) tris.push({ v: [hair[j], hair[j + 1], hair[j + 2]], k: 3, rgb: c.map(x => x / s), aire: 1 }); }

@@ -35,10 +35,9 @@ export function ombreCuite(pos: ArrayLike<number>, nrm: ArrayLike<number>, ix: A
   // personnage complet à 14 m, T120) ; le reste de l'ombre assombrit la moyenne du corps
   const m = Math.max(OMBRE_FOULE.regain, so / Math.max(sa, 1e-9) || 1);
   for (let i = 0; i < nv; i++) o[i] /= m;
-  // T303 : plancher de la clarté moyenne. Sur un maillage très simplifié aux grands creux (le niveau lointain de f3 : masse de
-  // cheveux sur les épaules, jupe sur les cuisses) les disques, larges, s'ombrent trop : moyenne 0,68 pour 0,82 au niveau d'avant,
-  // un saut de clarté à la bascule de 16 m. L'ombre y est ramenée vers 1 jusqu'à ce plancher ; les douze maillages d'avant (0,84 à
-  // 0,93) ne changent pas.
+  // T303 : plancher de la clarté moyenne. Sur un maillage très simplifié aux grands creux (le niveau lointain de h4 : gilet ouvert sur des
+  // manches) les disques, larges, s'ombrent trop : moyenne 0,74 pour 0,82 au niveau d'avant, un saut de clarté à la bascule de 16 m.
+  // L'ombre y est ramenée vers 1 jusqu'à ce plancher ; les autres maillages (0,82 à 0,93) ne changent pas.
   const moy = so / Math.max(sa, 1e-9) / m;
   if (moy < OMBRE_FOULE.moyenne) { const f = (1 - OMBRE_FOULE.moyenne) / (1 - moy); for (let i = 0; i < nv; i++) o[i] = 1 + (o[i] - 1) * f; }
   return o;

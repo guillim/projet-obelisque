@@ -24,9 +24,6 @@ const RATT_ARRET = 1.7, MOVE_CALIN = 0.2;
 // Démarche propre à chacun (T77) : tirages stables par personne, pour qu'un groupe ne marche jamais au pas. Longueur du pas (± 5 %, donc la
 // cadence), ampleur du balancier des bras, torsion des épaules, roulis du buste, buste plus ou moins penché, bras plus ou moins écartés
 // (vers l'extérieur seulement : la main ne doit pas entrer dans la hanche).
-// T303 : le tirage du pas se compte depuis une hauteur de hanches commune (m) : les femmes du paquet ont les hanches 3 % plus hautes, ce qui
-// annulait parfois l'écart entre deux personnes d'un groupe (0,7 % pour un couple au lieu de 4 à 6)
-const JAMBES = 0.909, EGAL = 0.018;
 const PAS = 0.05, BALANCIER = 0.33, TORSION = 0.05, ROULIS = 0.03, PENCHE = 0.045, ECARTE = 0.045;
 const ARMS = [[B.upperarm_l, B.lowerarm_l, B.hand_l], [B.upperarm_r, B.lowerarm_r, B.hand_r]];
 // Virage en course : part de l'inclinaison prise par chaque vertèbre, bras intérieur rentré
@@ -37,8 +34,9 @@ export const locomotion: FabriqueCouche = k => {
   // dem : par personne, 6 tirages dans [−1, 1] (pas, balancier, torsion, roulis, penché, écart des bras) ; libre : la foulée part d'une phase tirée, sauf si un test l'a fixée
   const dem = Float32Array.from({ length: n * 6 }, (_, j) => alea(j / 6 | 0, 31 + j % 6) * 2 - 1), libre = new Uint8Array(n).fill(1);
   // T304 : deux places qui se suivent (les membres d'un groupe de promeneurs) n'ont pas la même longueur de pas (suite du nombre d'or,
-  // 4 à 6 % d'écart)
-  for (let i = 0; i < n; i++) dem[i * 6] = ((i * 0.618034 + 0.3) % 1) * 2 - 1;
+  // 4 à 6 % d'écart). T303 : décalée de 0,58 d'un bloc de neuf au suivant (les groupes de peds.ts s'y répètent), sans quoi les hanches plus
+  // hautes des femmes du paquet (3 %) annulaient l'écart d'un couple (0,8 %)
+  for (let i = 0; i < n; i++) dem[i * 6] = ((i * 0.618034 + 0.3 + Math.floor(i / 9) * 0.58) % 1) * 2 - 1;
   const a1 = new Float32Array(n), a2 = new Float32Array(n), mv = new Float32Array(n);
   // lx, ly en double précision (T124, B310) : en simple, la position arrondie différait de la vraie de quelques micromètres, une « distance »
   // qui, à l'arrêt, poussait la foulée juste au-delà des pieds côte à côte ; elle repartait alors vers le repos suivant, sans fin, et le
@@ -77,7 +75,7 @@ export const locomotion: FabriqueCouche = k => {
         const u1 = a1[i] = Math.max(a1[i] - bas, Math.min(sstep(1.55 * vW, 0.74 * vJ, sp), a1[i] + lim)), u2 = a2[i] = Math.max(a2[i] - bas, Math.min(sstep(1.3 * vJ, 0.86 * vR, sp), a2[i] + lim));
         wW = 1 - u1; wJ = u1 * (1 - u2); wR = u1 * u2; // T220 (B300) : à l'échelle du corps dessiné dans le sens de la marche (ex) ; sans tirage pour quelqu'un des foules (son corps de foule n'en a pas)
         const stride = (vW * WALK.dur * wW + vJ * JOG.dur * wJ + vR * RUN.dur * wR) * c.ex;
-        cyc[i] = ((cyc[i] + dist / (stride * (1 + (q.propre === undefined ? (PAS * dem[i * 6] + Math.max(-EGAL, Math.min(EGAL, JAMBES / hipH - 1))) * wW : 0)))) % 1 + 1) % 1;
+        cyc[i] = ((cyc[i] + dist / (stride * (1 + (q.propre === undefined ? PAS * dem[i * 6] * wW : 0)))) % 1 + 1) % 1;
         const k = q.hug ? sstep(0.85, 0.95, c.calin) : 0, move = c.move = mv[i] = Math.max(c.fresh ? 0 : mv[i] - dt / (MOVE_BAS + (MOVE_CALIN - MOVE_BAS) * k), sstep(0.08, 0.5 * vW, sp - Math.max(0, sp - q.speed) * k));
         // Arrêt : le pas en cours se termine jusqu'aux pieds côte à côte (phases STEP_REST du cycle) au lieu de glisser vers l'attente,
         // et le départ suivant part de là, d'un vrai premier pas. Seulement en ralentissant ou à l'arrêt, sous l'allure de marche.
