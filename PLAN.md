@@ -32,7 +32,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T196 | **The exit no longer waits for the big packs** (was B448; orchestrator's decision, 24 Dec, to be reported to the owner: a rider heading straight for the gate found it shut 8.6 to 13.5 s with no cue) | review | builder | branch `t196-sortie-sans-attente`. Emulator, player at the gate from the start: open exit 8.7–18.5 s → 1.7–1.9 s unthrottled, 10.9–13.5 → 2.0–3.1 s at 10 Mbit/s; packs not delayed (nine alternated pairs at 10 Mbit/s: median 11.8 s with the zone, 13.4 s without; late runs happen without a zone too). Low fetch priority, one build step in a frame where a pack uploads, cue for a held-back zone (vitest only). Left for T191: texture step that takes turns. Not run: `regression`, `multi`, full suite; no iPhone |
 | T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (takes over B440) | blocked | builder (t194) | Tried and reverted (24 Dec): end behind the Saint-Honoré corner costs 13 % of passes (outer lane −8 %, inner −18 %), over the 5 % agreed; speed × 1.2 does not make it up. Owner to choose: keep today (cars shrink out at y = 302), take the loss, or 16 cars (lane ranks and old page/server compatibility to build). `docs/domaines/zones.md`, Limits |
 | T287 | **Tuileries horseshoe: invisible wall at y = ±90.2, floating flat pavilions** (review 4) | doing | builder-visual | |
-| T288 | **Zones under 140 draw calls everywhere: north of the church, octagon's west rim; garden closes from the square** (review 4) | doing | builder | |
+| T288 | **Zones under the draw-call limit** (review 4) | review | builder | Rue Royale: wall-occlusion rule (`zones/ecran.ts`), north of the church 146 → 112 calls, 0 differing pixel on 274 poses; sweep of 464 views: over 140, 11 → 0. Garden rim: nearer tier tried, visible (up to 2,220 px), not shipped (limit now 150). `FERME_D` 230 → 150 m, re-opens at 60 m. Not verified: frame time, rendering suites, car camera, phone. Left: B615, B616. |
 
 ## Backlog (not ordered, not started)
 
@@ -136,6 +136,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B612 | (T293) No warm ground sheen near lamps at night (no lamp term in the ground shader). |
 | B606 | T284: `inst[].large` and `teinte` of tree lots are used by no pack: remove them or use them |
 | B607 | T284: at the gate swap far walls show no windows, zone roof line fuller |
+| B615 | T288: from the square's south edge looking north with the rue Royale still open (the 20 s before it closes), 147 to 154 calls and up to 370,915 triangles |
+| B616 | T288: no check ties `ZoneCat.ecran` to the pack's real walls (a lowered façade or a gap would hide things in view); the pixel comparison is a probe, not in the suite |
 | B610 | T286: the camera rule reads an overhead-only solid as a column from the ground (`decor/devant.ts`), so a sight line under a canopy also dithers |
 | B603 | T282: parked motorbikes and scooters along the pavements |
 | B500 | T231, seen in the Christmas world before and after it: the greenery drapes over the Tuileries wall (`verdureMur`, `lointain.ts`) read as teal faceted crystals beside the white trees (east side at the game camera); give them the frost tone of the far masses |

@@ -2,6 +2,8 @@
 // instanciées, deux zones à la suite, serveur d'avant.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deflateSync } from 'node:zlib';
+import { execFileSync } from 'node:child_process';
+import { MARGE_VOILE, reculDe, voilee } from '../src/zones/recul';
 import * as THREE from 'three';
 import { admettre, AIRES, AIRES_V, boiteAire, nomPaquet, PLACE, ZONES } from '@shared/zones';
 import { BORNES_GRILLE, fermerZone, GRILLE, ouvrirZone, SOLIDS, STATICS, stepClosures } from '@shared/world';
@@ -249,4 +251,28 @@ describe('moteur', () => {
     expect(etatZones()[0].etat).toBe('repos'); expect(vues()).toEqual([true, true, true, true]); expect(ecranZones()).toEqual({ on: true, fixes: 0, hors: 0 });
     vi.unstubAllGlobals();
   }, 20000);
+});
+
+describe('T288 : paliers du voile de la place vue du jardin (T283)', () => {
+  const V = T.voile;
+  it('paliers croissants, aucun nom en double, rien de voilé avant le fond de l’octogone', () => {
+    expect(V.map(p => p.recul)).toEqual([120, 200]);
+    const noms = V.flatMap(p => p.noms); expect(new Set(noms).size).toBe(noms.length);
+    // revue 4 : un palier plus proche se voit (jusqu'à 2 220 pixels à (160, -85)) : du portail au bord ouest de l'octogone rien n'est voilé
+    for (const x of [107, 150, 209.9]) expect(V.map(p => voilee(reculDe(x, 0), false, p.recul))).toEqual([false, false]);
+    expect(V.map(p => voilee(reculDe(330, 0), false, p.recul))).toEqual([true, true]);
+  });
+  it('chaque nom est celui d’une pièce de la place, lu dans la source (un renommage échoue ici)', () => {
+    const cherche = nom => execFileSync('grep', ['-rlE', `['\`]${nom}['\`]|['\`]${nom.replace(/-[^-]+$/, '')}-['\`$]`, 'src', '--include=*.ts'], { encoding: 'utf8' }).trim();
+    for (const nom of V.flatMap(p => p.noms)) expect(cherche(nom), nom).not.toBe('');
+    // témoin : un nom inventé n'est trouvé nulle part
+    expect(() => cherche('t288-absent')).toThrow();
+  });
+  it('aucun palier ne bat : stable à 0,2 m de part et d’autre du seuil, bascule seulement passé la marge', () => {
+    for (const { recul } of V) {
+      for (const d of [recul - 0.2, recul, recul + 0.2]) { expect(voilee(d, false, recul)).toBe(false); expect(voilee(d, true, recul)).toBe(true); }
+      expect(voilee(recul + MARGE_VOILE + 0.01, false, recul)).toBe(true); expect(voilee(recul - MARGE_VOILE - 0.01, true, recul)).toBe(false);
+    }
+    expect(MARGE_VOILE).toBeGreaterThanOrEqual(1.5);
+  });
 });
