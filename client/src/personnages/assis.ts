@@ -25,6 +25,9 @@ export const assis: FabriqueCouche = k => {
         const ax = m(0.22, 0.62, 0.12), ay = m(-0.97, -0.78, 0.95), az = m(0.12, 0.05, 0.3) * sg, bx = m(0.93, 0.98, 0.1), by = m(-0.36, 0.12, 0.99), bz = m(-0.1, -0.12, 0.08) * sg;
         vers(A[s][0], R.a[s][0], ax, ay, az, w); vers(A[s][1], R.a[s][1], bx, by, bz, w);
         vers(A[s][2], R.a[s][1], bx, by, bz, w);
+        // T341 : les bras descendent le long du corps et poussent sur l'assise qu'on quitte
+        const p = w * (c.q.appui ?? 0);
+        if (p > 0) { vers(A[s][0], R.a[s][0], -0.4, -0.9, 0.2 * sg, p); vers(A[s][1], R.a[s][1], 0.02, -1, 0, p); vers(A[s][2], R.a[s][1], 0.3, -0.95, 0, p); }
       }
     } },
   ] };

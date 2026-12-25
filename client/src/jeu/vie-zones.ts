@@ -9,7 +9,8 @@ import { rendrePassants } from './foule';
 import { sortie } from './sorties';
 import { partAuto } from '../zones/recul';
 import type { Assis } from '@shared/comportements/assis';
-import { leveeAssise } from '@shared/siege';
+import { descente, leveeAssise } from '@shared/siege';
+import { chemin } from '@shared/comportements/lever';
 import type { Pose } from '../personnages/couche';
 
 /** En vue, personne ne paraît à moins de APPARAIT_D m de la caméra ; au-delà il sort du sol en MONTEE s (le fondu de T193). */
@@ -106,21 +107,23 @@ function dessinerGarees(cx: number, cy: number, dt: number): void {
 }
 
 // --- Se lever (T280) : la simulation place aussitôt la personne devant son siège ; à l'image elle s'y lève en LEVER_S ---
-export const LEVER_S = 0.45;
-const lever: ({ dx: number; dy: number; z: number; t: number } | undefined)[] = [];
-/** Le promeneur p vient de quitter le siège s. */
-export function seLever(p: number, s: Assis): void { lever[p] = { dx: s.x - s.sx, dy: s.y - s.sy, z: s.levee ?? 0, t: 0 }; }
+export const LEVER_S = 0.45, LEVER_HAUT_S = 0.7;
+const lever: ({ dx: number; dy: number; h: number; z: number; t: number } | undefined)[] = [];
+/** Le promeneur p vient de quitter le siège s pour se tenir en `ou`. */
+export function seLever(p: number, s: Assis, ou: { x: number; y: number }): void { lever[p] = { dx: s.x - ou.x, dy: s.y - ou.y, h: s.h, z: s.levee ?? 0, t: 0 }; }
 function avancerLevers(dt: number): void {
-  for (let p = 0; p < lever.length; p++) { const l = lever[p]; if (l && (l.t += dt) >= LEVER_S) lever[p] = undefined; }
+  for (let p = 0; p < lever.length; p++) { const l = lever[p]; if (l && (l.t += dt) >= (l.z ? LEVER_HAUT_S : LEVER_S)) lever[p] = undefined; }
 }
 /** La pose du promeneur p, pendant qu'il se lève : du siège vers sa place debout. Un coup qui le couche l'emporte sur la pose assise. */
 export function poseLever(p: number, q: Pose): Pose {
   const l = lever[p];
-  q.assise = 0;
+  q.assise = q.appui = 0;
   if (!l) return q;
-  const u = l.t / LEVER_S, k = 1 - u * u * (3 - 2 * u);
-  if (l.z) q.floor = (q.floor ?? 0) + leveeAssise(l.z, k);
-  q.x += l.dx * k; q.y += l.dy * k; q.speed = Math.max(q.speed, det.hypot(l.dx, l.dy) * 6 * u * (1 - u) / LEVER_S);
-  q.assise = q.tilt ? 0 : k;
+  const dur = l.z ? LEVER_HAUT_S : LEVER_S, u = l.t / dur, c = Math.cos(l.h), n = Math.sin(l.h), av = l.dx * c + l.dy * n, tr = l.dy * c - l.dx * n;
+  // T341 : droit devant une margelle, les mains poussent, les pieds arrivent au sol, puis l'on se redresse
+  const travers = Math.abs(tr) > 0.05, k = chemin(u, travers), d = descente(travers ? 0 : l.z, u), kr = d.haute ? d.recul : k.kr, m = 1 - u * u * (3 - 2 * u);
+  if (l.z) q.floor = (q.floor ?? 0) + (d.haute ? d.levee : leveeAssise(l.z, k.kr));
+  q.x += av * kr * c - tr * k.kt * n; q.y += av * kr * n + tr * k.kt * c; q.speed = Math.max(q.speed, det.hypot(l.dx, l.dy) * 6 * u * (1 - u) / dur);
+  q.assise = q.tilt ? 0 : d.haute ? d.assise : m; q.appui = q.tilt || !d.haute ? 0 : d.mains;
   return q;
 }

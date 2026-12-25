@@ -9,7 +9,7 @@ const neuve = (): { [K in keyof Required<Pose>]: Pose[K] | undefined } => ({
   lift: undefined, tilt: undefined, avant: undefined, hug: undefined, avec: undefined, lull: undefined, act: undefined, actT: undefined,
   hang: undefined, floor: undefined, near: undefined, loin: undefined, propre: undefined, delie: undefined, crowd: undefined, angry: undefined, smile: undefined, hold: undefined,
   selfie: undefined, huddle: undefined, grimpe: undefined, pente: undefined, elan: undefined, tel: undefined, attitude: undefined, attitudeW: undefined, attitudeE: undefined, parole: undefined, attitudeVers: undefined, sert: undefined,
-  batte: undefined, batteT: undefined, batteV: undefined, assise: undefined, wagon: undefined, bras: undefined, volant: undefined, trott: undefined, trottRoulis: undefined, trottGenre: undefined, trottPhase: undefined, glisse: undefined, gPhase: undefined, gPousse: undefined, vrille: undefined,
+  batte: undefined, batteT: undefined, batteV: undefined, assise: undefined, appui: undefined, wagon: undefined, bras: undefined, volant: undefined, trott: undefined, trottRoulis: undefined, trottGenre: undefined, trottPhase: undefined, glisse: undefined, gPhase: undefined, gPousse: undefined, vrille: undefined,
   assisRoulis: undefined, loop: undefined, loopT: undefined, emo: undefined, emoT: undefined, parle: undefined, maintien: undefined, sobre: undefined, cle: undefined,
   heure: undefined, maintienT: undefined, ax: undefined, ay: undefined, ah: undefined, aw: undefined,
 });

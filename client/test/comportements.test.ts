@@ -138,6 +138,10 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // coup (`auBord`) ; sans elle, les empreintes d'avant reviennent toutes (vérifié).
 // T245 (B511) : graines 0 et 1 relevées exprès, deux lancers identiques : un ami ou quelqu'un de la file sort d'un passant au pas, sans être posé
 // à 0,5 m d'un coup ; sans cette règle (`ECART`, shared/peds.ts), les empreintes d'avant reviennent toutes (vérifié).
+// T325 : trois dernières empreintes de la graine 2 refaites pour les deux-roues garés. Seconde passe, sonde pas à pas : un seul contact
+// sur les trois graines, le promeneur 33 (zone 4, calme, but K_RETREAT : il regagne le terre-plein depuis la chaussée) frôle le flanc
+// du scooter de rang 0 en (-23,5, 6,4) pendant 17 pas (0,28 s) à 76,3 s. Ce n'est pas un trajet : aucun deux-roues n'est dans une zone
+// de promenade ni à moins de 2,5 m d'un passage piéton (deux-roues.test.ts).
 // T245, dernière passe : graine 0 relevée exprès de 70 à 100 s, deux lancers identiques : on cède aussi à l'allure de qui vient sur soi, sinon un
 // coureur traversait qui attend à la file ; sans ce terme (`va`), celles d'avant reviennent (vérifié).
 const S = 100, GOLD: Record<number, string[]> = {

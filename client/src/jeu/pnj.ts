@@ -103,7 +103,7 @@ function guardRemote(k: number, to: number, act: number): void {
 
 // corps qui restent au camion : le vendeur, et le mien si je suis près (réutilisé à chaque pas) ; FILE_MOI : à cette distance du comptoir (m), je compte comme dans la file ;
 // plus loin, un promeneur qui a mon corps vient (ni ma coiffure, ni mon haut, ni mon bas : sosies.ts) : à 12 m, regarder le camion le vidait (T242)
-const tiragePublic = { r: 5011 };
+const tiragePublic = { r: 5011 }, joueurs: { x: number; y: number }[] = [];
 const estMoi = (k: number) => k === K_ME, corpsFile: number[] = [], FILE_MOI = 5, corpsDe = (k: number) => people.silhouette(k === PED_AMB ? SLOT_ME : SLOT_PED + k);
 export function stepNpcs(): void {
   for (let i = 0; i < PED_N; i++) if (!shown(i) && minds[i].fr > 0) dropFriend(i);   // foule réduite (garde-fou de fluidité) : les amis cachés s'en vont
@@ -135,5 +135,8 @@ export function stepNpcs(): void {
   for (const c of cars) addMover(c.s.x, c.s.y, c.s.vx, c.s.vy);
   for (const a of ai) addMover(a.st.x, a.st.y, a.st.vx, a.st.vy);
   movers.length = nm;
+  // T341 : qui rejoint le public ne prend pas la place où se tient un joueur
+  joueurs.length = 0; if (mode === 'foot') joueurs.push(walker); for (const r of remotes) if (r.m === 0) joueurs.push(r);
+  goals.autres = joueurs;
   if (!enNoel()) stepGoals(goals, peds, pedVus, pedGo, movers, DT, i => minds[i].fr > 0 || crepes.arr[i] >= 0, world.props);
 }

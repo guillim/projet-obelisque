@@ -33,6 +33,9 @@ export const locomotion: FabriqueCouche = k => {
   const { n, Q, mix } = k;
   // dem : par personne, 6 tirages dans [−1, 1] (pas, balancier, torsion, roulis, penché, écart des bras) ; libre : la foulée part d'une phase tirée, sauf si un test l'a fixée
   const dem = Float32Array.from({ length: n * 6 }, (_, j) => alea(j / 6 | 0, 31 + j % 6) * 2 - 1), libre = new Uint8Array(n).fill(1);
+  // T304 : deux places qui se suivent (les membres d'un groupe de promeneurs) n'ont pas la même longueur de pas (suite du nombre d'or,
+  // 4 à 6 % d'écart)
+  for (let i = 0; i < n; i++) dem[i * 6] = ((i * 0.618034 + 0.3) % 1) * 2 - 1;
   const a1 = new Float32Array(n), a2 = new Float32Array(n), mv = new Float32Array(n);
   // lx, ly en double précision (T124, B310) : en simple, la position arrondie différait de la vraie de quelques micromètres, une « distance »
   // qui, à l'arrêt, poussait la foulée juste au-delà des pieds côte à côte ; elle repartait alors vers le repos suivant, sans fin, et le

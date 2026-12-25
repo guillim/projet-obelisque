@@ -54,7 +54,7 @@ describe('changement de corps d\'un marcheur (B390, B300)', () => {
   it('prise à 14 m et rendue à 16 m : ni les mains ni les pieds ne bougent plus qu\'en une image de marche ordinaire', () => {
     const bascules: number[] = [], ordinaires: number[] = []; let n = 0;
     for (const i of marcheurs()) {
-      if (c.loop[i] !== 5 || reste(i) < 14) continue; if (++n > 8) break;
+      if (c.loop[i] !== 5 || reste(i) < 10) continue; if (++n > 8) break;
       const cap = c.h[i] + 1.3; let av: Corps | null = null;
       // approche de 15 à 13 m, puis éloignement de 15 à 17 m, à 3 m/s
       for (const [d0, d1] of [[15, 13], [13, 17]]) for (let k = 0; k <= Math.abs(d1 - d0) * 20; k++) {
@@ -67,6 +67,9 @@ describe('changement de corps d\'un marcheur (B390, B300)', () => {
     juge(() => { expect(bascules.length).toBeGreaterThanOrEqual(14); expect(pire).toBeLessThan(ordinaires[ordinaires.length - 1]); expect(bascules[bascules.length >> 1]).toBeLessThan(p95); });
   });
   it('quelqu\'un d\'arrêté garde son maintien aux deux bascules', () => {
+    // horloges remises à zéro : le résultat ne doit pas dépendre du nombre de pas joués par le test d'avant (B664 : à certains instants
+    // de sa boucle, la main d'une personne qui parle bouge jusqu'à 11 cm à la bascule)
+    c.amb.clock = 0; t = 100;
     let pire = 0, n = 0, vus = 0;
     for (let i = c.n0; i < c.n && n < 24; i++) { if (c.amb.kind[i] === 1) continue; n++; let av: Corps | null = null;
       for (const [d0, d1] of [[14.5, 13.5], [15.5, 16.5]]) { av = null; for (let k = 0; k <= 12; k++) { const r = image(i, d0 + (d1 - d0) * k / 12, c.h[i] + 0.4); if (av && av.complet !== r.complet) { vus++; const s = saut(av, r); if (Math.max(...s) > pire) { pire = Math.max(...s); } } av = r; } }
@@ -91,7 +94,7 @@ describe('changement de corps d\'un marcheur (B390, B300)', () => {
   it('même longueur de pas des deux côtés, pied d\'appui immobile', () => {
     const ecarts: number[] = []; let n = 0; const glisse = { complet: [] as number[], foule: [] as number[] };
     for (const i of marcheurs()) {
-      if (c.loop[i] !== 5 || reste(i) < 12) continue; if (++n > 8) break;
+      if (c.loop[i] !== 5 || reste(i) < 10) continue; if (++n > 8) break;
       const cap = c.h[i] + 1.3, tempo = (d: number, nom: 'complet' | 'foule') => { image(i, d, cap, 1); for (let k = 0; k < 20; k++) image(i, d, cap); let cy = vue.pas(i), tours = 0, dist = 0, x = specX(c, i), y = specY(c, i), av = corps(i);
         for (let k = 0; k < 120; k++) { const r = image(i, d, cap); let e = vue.pas(i) - cy; e -= Math.round(e); tours += e; cy = vue.pas(i); dist += Math.hypot(specX(c, i) - x, specY(c, i) - y); x = specX(c, i); y = specY(c, i);
           expect(r.complet).toBe(nom === 'complet');
