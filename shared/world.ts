@@ -141,26 +141,37 @@ export const LANE_END = 130;
 type Leg = { id: string; rev?: boolean; off: number | number[] } | { pts: [number, number][]; off?: number };
 // Bouts des morceaux : rue Royale, pont, Champs-Élysées
 const N_END = WORLD.halfH + LANE_END, W_END = -WORLD.halfW - LANE_END;
-const royaleIn = (o: number): Leg => ({ pts: [[-o, N_END], [-o, 153]] }), royaleOut = (o: number): Leg => ({ pts: [[o, 153], [o, N_END]] });
+// T194 : au nord, la rue Royale tourne au carrefour Saint-Honoré et le bout du morceau (le saut d'une rue transversale à l'autre) est
+// derrière le coin, hors de vue de la place et de la rue. Virage de 7 m pour la file extérieure (rayon commun de centre : les deux
+// files restent concentriques, 3,2 m entre elles), départ à y = 345, bouts à |x| = 22,5 : la caisse s'arrête 1 m avant les séparateurs.
+const VIRAGE_Y = 345, VIRAGE_X = 11.8, BOUT_X = 22.5;
+/** Points de la branche nord, à `o` m de l'axe côté x > 0, de la transversale vers la place. */
+function coin(o: number): [number, number][] {
+  const r = VIRAGE_X - o, n = 8;
+  return [[BOUT_X, VIRAGE_Y + r], ...Array.from({ length: n + 1 }, (_, k): [number, number] => { const a = (90 + 90 * k / n) * Math.PI / 180; return [VIRAGE_X + r * det.cos(a), VIRAGE_Y + r * det.sin(a)]; })];
+}
+// `tourne` faux : les voies d'avant T194 (tout droit jusqu'à y = 302), pour parler à une page ou un serveur qui ne connaît qu'elles
+const royaleIn = (o: number, tourne: boolean): Leg => ({ pts: [...(tourne ? coin(o).map(([x, y]): [number, number] => [-x, y]) : [[-o, N_END] as [number, number]]), [-o, 153]] });
+const royaleOut = (o: number, tourne: boolean): Leg => ({ pts: [[o, 153], ...(tourne ? coin(o).reverse() : [[o, N_END] as [number, number]])] });
 const WEST: Leg[] = [
   { id: '69353877', off: 3 }, { id: '190626987', off: [3, -1.2, -1.2, 2] }, { id: '284633653', off: 2 }, { id: '1411802773', off: 2 }, { id: '1320414809', off: 2 },
   { id: '1413249769', off: 0 }, { id: '1320414807', off: 1 }, { id: '1582971203', off: 1 },
 ];
 const UP: Leg[] = [{ id: '14882355', off: 1.6 }, { id: '1207439703', off: 1.6 }, { id: '1411802774', off: 1.6 }, { id: '1207439706', off: [1.6, 5] }, { id: '18510399', rev: true, off: [5, 6] }];
-function routes(): [number, number][][][] {
-  const west = joinLegs([royaleIn(4.8), ...WEST]);
+function routes(tourne: boolean): [number, number][][][] {
+  const west = joinLegs([royaleIn(4.8, tourne), ...WEST]);
   // coupure de la chaussée ouest à la hauteur de l'avenue : au nord on la quitte vers l'ouest, au sud on la rejoint
   const turn = west.findIndex(([x, y]) => x < -95 && y < 13), join = west.findIndex(([x, y]) => x < -95 && y < -17);
   const south = west.slice(join), end = south.findIndex(([x, y]) => y < -120 && x > -22);
-  const up = joinLegs([...UP, royaleOut(4.8)]);
+  const up = joinLegs([...UP, royaleOut(4.8, tourne)]);
   return [
     [
       [...west.slice(0, turn), [-101.2, 7], [-101.8, 2.4], [-103.4, -0.6], [-105.4, -1.6], [-108, -1.6], [-116, -1.6], [-134, 3], [W_END, 3]],
       [[W_END, -5], [-114, -5], [-108, -5], [-105.4, -5], [-103.4, -6], [-101.8, -9], [-101.3, -13], ...south.slice(0, end), [-15, -136.2], [-8, -138.5], [-5.2, -145], [-5, -156], [-5, -N_END]],
       [[5, -N_END], [5, -150], [5.2, -134], [3, -123], ...up.slice(up.findIndex(([, y]) => y > -112))],
     ],
-    [joinLegs([royaleIn(1.6), { id: '18510399', off: 2 }, { id: '1320414808', off: [2, 1.5] }, { id: '1207439705', off: 0 },
-      { id: '1207439703', off: -1.6 }, { id: '1411802774', off: -1.6 }, { id: '1207439706', off: [-1.6, 1.8] }, { id: '18510399', rev: true, off: [1.8, 2] }, royaleOut(1.6)])],
+    [joinLegs([royaleIn(1.6, tourne), { id: '18510399', off: 2 }, { id: '1320414808', off: [2, 1.5] }, { id: '1207439705', off: 0 },
+      { id: '1207439703', off: -1.6 }, { id: '1411802774', off: -1.6 }, { id: '1207439706', off: [-1.6, 1.8] }, { id: '18510399', rev: true, off: [1.8, 2] }, royaleOut(1.6, tourne)])],
   ];
 }
 const A_LAT = 3.2, A_BRAKE = 2.4;   // accélération latérale tolérée en virage, freinage avant un virage (m/s²)
@@ -229,7 +240,21 @@ function makeLane(pieces: [number, number][][]): Lane {
   for (let r = 0; r < 2; r++) for (let i = n - 1; i >= 0; i--) vmax[i] = Math.min(vmax[i], Math.sqrt(vmax[(i + 1) % n] ** 2 + 2 * A_BRAKE * ds));
   return { x, y, h, vmax, saut, L, n };
 }
-export const LANES: Lane[] = routes().map(makeLane);
+export const LANES: Lane[] = routes(true).map(makeLane);
+/** Les voies d'avant T194 : un serveur ou une page de cet âge compte les abscisses le long d'elles. */
+export const LANES_AVANT: Lane[] = routes(false).map(makeLane);
+// Décalage d'abscisse de chaque file : ce qui est commun aux deux jeux de voies se suit, `VOIES_AVANT` en tête puis `LANES` à s + décalage.
+const DECALAGE = LANES.map((l, lane) => {
+  const a = LANES_AVANT[lane], s = 60, p = { x: 0, y: 0, h: 0 }; lanePoint(a, s, p);
+  let best = 0, d = Infinity;
+  for (let i = 0; i < l.n; i++) { const e = det.hypot(l.x[i] - p.x, l.y[i] - p.y), u = i * l.L / l.n - s; if (e < d && u >= 0 && u < l.L - a.L) { d = e; best = i; } }
+  const i = best, j = i + 1, ax = l.x[i], ay = l.y[i], bx = l.x[j] - ax, by = l.y[j] - ay;
+  return (i + ((p.x - ax) * bx + (p.y - ay) * by) / (bx * bx + by * by)) * l.L / l.n - s;
+});
+/** Abscisse sur les voies d'avant T194 du point d'abscisse s des voies d'aujourd'hui ; -1 s'il n'y est pas (au-delà de y = 302). */
+export function abscisseAvant(lane: number, s: number): number { const t = s - DECALAGE[lane]; return t >= 0 && t < LANES_AVANT[lane].L ? t : -1; }
+/** L'inverse : abscisse d'aujourd'hui du point d'abscisse s des voies d'avant. */
+export const abscisseApres = (lane: number, s: number): number => s + DECALAGE[lane];
 export function laneLength(l: Lane): number { return l.L; }
 // u dans [0, 1[ → abscisse d'un point de la file situé dans l'aire de jeu (décor semé au sol : rien au loin)
 const dedans = new Map<Lane, number[]>();

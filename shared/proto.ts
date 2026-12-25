@@ -52,6 +52,10 @@ export const PROTO = 1;
 // ne bouge pas : le serveur en ligne n'est redéployé qu'à la main, une page plus récente que lui doit toujours pouvoir se connecter.
 // Sans ce champ (serveur d'avant T190), la page en ligne garde toutes les sorties fermées et ne charge aucune zone.
 export const ZONES_PROTO = 3;
+// T194 : les voies de la circulation que page et serveur connaissent (champ `vo` de `hello` et de `welcome`). 2 : la rue Royale tourne
+// au carrefour Saint-Honoré. PROTO ne bouge pas : un serveur sans ce champ fait rouler la page sur les voies d'avant, et le serveur
+// convertit les abscisses pour une page qui ne l'envoie pas.
+export const VOIES = 2;
 /** Niveau des zones annoncé par le serveur joint (0 : aucune) ; chaque zone du catalogue dit le niveau qu'il lui faut. */
 export const niveauZones = (welcome: { z?: unknown }): number => typeof welcome.z === 'number' ? welcome.z : 0;
 /** Vrai si le `welcome` reçu vient d'un serveur qui connaît les zones. */
