@@ -1,7 +1,8 @@
 // Stade de biathlon des Tuileries enneigées (shared/stade.ts) : relief, tracés, épreuves, adversaires ; sans rendu.
 import { describe, expect, it } from 'vitest';
-import { ADVERSAIRES, AIRE_STADE, ANNEAU, aspiration, avancer, BUTTES, chemin, coureur, DEMI, ecart, EPREUVES, finirTir, frotte, grille, hauteur, mettreEnPiste, pente, poserRival, projeter, relief, rival, S_TIR, SOL, stepRival, sur, tapis, TIR, TRACES, voler, type Coureur, type Epreuve, type Rival, type Saut } from '@shared/stade';
+import { ADVERSAIRES, AIRE_STADE, ANNEAU, aspiration, avancer, BUTTES, chemin, coureur, DEMI, ecart, EPREUVES, finirTir, frotte, grille, hauteur, mettreEnPiste, pente, poserRival, pression, projeter, relief, rival, S_TIR, SOL, stepRival, sur, tapis, TIR, TRACES, voler, type Coureur, type Epreuve, type Rival, type Saut } from '@shared/stade';
 import { STAND } from '@shared/noel';
+import { flottement } from '@shared/biathlon';
 
 const DT = 1 / 60, hasard = (g: number) => () => { g = (g * 16807) % 2147483647; return g / 2147483647; };
 const dedans = (x: number, y: number, m = 0) => AIRE_STADE.some(([a, b, w, h]) => Math.abs(x - a) <= w - m && Math.abs(y - b) <= h - m);
@@ -71,6 +72,15 @@ describe('mass start', () => {
       expect(m.R.every(r => r.ph === 'fini')).toBe(true); expect(m.tirs).toBe(140); expect(m.dehors).toBe(0); expect(m.saut).toBeLessThan(0.6); expect(m.aspire).toBeGreaterThan(200); expect(m.meneurs).toBeGreaterThan(1); expect(m.vmax).toBeLessThan(17); expect(m.contact / m.n).toBeLessThan(0.35);
       expect(T[0]).toBeGreaterThan(170); expect(T[0]).toBeLessThan(330); expect(T[6] - T[0]).toBeLessThan(75); if (g === 7) console.log(m.R.map(r => `${r.p.nom} ${r.total.toFixed(1)} (${r.fautes})`).join(', '), 'vmax', m.vmax.toFixed(1), 'contact', m.contact, 'saut', m.saut.toFixed(2)); }
     expect(gagnants.size).toBeGreaterThan(1);
+  });
+  it('pression : au dernier tir seulement, si quelqu’un est là, et de balle en balle ; moitié moins juste avant', () => {
+    const e = EPREUVES[2], v = (m: number, ph = 'ski' as const) => ({ ph, m, d: 0, v: 0 }), duel = [v(1200), v(1210)], seul = [v(1200), v(1290)];
+    expect(pression(e, 3, 5, duel, 0)).toBeCloseTo(0.6, 5); expect(pression(e, 3, 1, duel, 0)).toBeCloseTo(1, 5); expect(pression(e, 2, 1, duel, 0)).toBeCloseTo(0.5, 5);
+    expect(pression(e, 1, 1, duel, 0)).toBe(0); expect(pression(e, 3, 1, seul, 0)).toBe(0); expect(pression(EPREUVES[0], 1, 1, duel, 0)).toBe(0);
+    expect(pression(e, 3, 1, [v(1200), { ...v(1205), ph: 'fini' as const }], 0)).toBe(0);
+  });
+  it('la pression élargit le flottement de la carabine, debout comme couché', () => {
+    for (const p of [1, 2] as const) { let calme = 0, duel = 0; for (let t = 0; t < 20; t += DT) { const a = flottement(t, 130, p), b = flottement(t, 130, p, [0, 0], 1); calme = Math.max(calme, Math.hypot(a[0], a[1])); duel = Math.max(duel, Math.hypot(b[0], b[1])); } expect(duel / calme).toBeGreaterThan(1.6); expect(duel / calme).toBeLessThan(2.5); }
   });
   it('même tirage, même course', () => { const a = massStart(5), b = massStart(5); expect(a.R.map(r => r.total)).toEqual(b.R.map(r => r.total)); });
   it('la grille : huit places distinctes derrière la ligne', () => { const s = new Set<string>(); for (let k = 0; k < 8; k++) { const q = grille(k); expect(q.recul).toBeGreaterThan(0); expect(Math.abs(q.d)).toBeLessThan(DEMI); s.add(q.recul + ',' + q.d); } expect(s.size).toBe(8); });

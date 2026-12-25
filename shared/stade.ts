@@ -135,10 +135,11 @@ export function voler(q: Saut, sol: number, dsol: number, dt: number): number {
 // --- Adversaires ---
 /** Force à skis (poussée moyenne, m/s²), adresse couché et debout (0 à 1), secondes par balle, côté préféré de la piste (m). */
 export interface Profil { nom: string; force: number; couche: number; debout: number; balle: number; cote: number }
+/** Solveig et Anouk sont les favorites : il faut bien skier et bien tirer pour les battre. */
 export const ADVERSAIRES: Profil[] = [
-  { nom: 'Solveig', force: 4.70, couche: 0.86, debout: 0.78, balle: 1.8, cote: -0.9 }, { nom: 'Matteo', force: 4.85, couche: 0.8, debout: 0.7, balle: 1.5, cote: 0.9 },
-  { nom: 'Anouk', force: 4.55, couche: 0.94, debout: 0.88, balle: 2.1, cote: -0.3 }, { nom: 'Jonas', force: 4.77, couche: 0.82, debout: 0.76, balle: 1.8, cote: 0.4 },
-  { nom: 'Mila', force: 4.50, couche: 0.9, debout: 0.84, balle: 1.7, cote: 1.2 }, { nom: 'Tarek', force: 4.63, couche: 0.85, debout: 0.8, balle: 1.9, cote: -1.3 }, { nom: 'Ilona', force: 4.40, couche: 0.92, debout: 0.86, balle: 2.2, cote: 0 }];
+  { nom: 'Solveig', force: 5.35, couche: 0.95, debout: 0.91, balle: 1.1, cote: -0.9 }, { nom: 'Matteo', force: 5.05, couche: 0.85, debout: 0.78, balle: 1.3, cote: 0.9 },
+  { nom: 'Anouk', force: 5.2, couche: 0.98, debout: 0.95, balle: 1.4, cote: -0.3 }, { nom: 'Jonas', force: 4.97, couche: 0.87, debout: 0.84, balle: 1.5, cote: 0.4 },
+  { nom: 'Mila', force: 4.70, couche: 0.95, debout: 0.92, balle: 1.4, cote: 1.2 }, { nom: 'Tarek', force: 4.83, couche: 0.90, debout: 0.88, balle: 1.6, cote: -1.3 }, { nom: 'Ilona', force: 4.60, couche: 0.97, debout: 0.94, balle: 1.9, cote: 0 }];
 export interface Rival extends Coureur { p: Profil; i: number; v: number; d: number; x: number; y: number; h: number; pose: 0 | Posture; attente: number; balles: number; manque: number; aspi: number; place: number }
 export const rival = (i: number): Rival => ({ ...coureur(), p: ADVERSAIRES[i], i, v: 0, d: 0, x: 0, y: 0, h: 0, pose: 0, attente: 0, balles: 0, manque: 0, aspi: 0, place: i < TIR.moi ? i : i + 1 });
 /** Quatre par rang sur la grille de départ, sur deux rangs ; moi (`k` = 1) au premier. */
@@ -149,6 +150,15 @@ export function poserRival(r: Rival, e: Epreuve): void {
   r.x = Q.x - det.sin(Q.h) * r.d; r.y = Q.y + det.cos(Q.h) * r.d; r.h = Q.h;
 }
 /** Quelqu'un sur la piste, pour l'aspiration et les dépassements. */
+/** Pression du tir (0 à 1), en course groupée seulement : au dernier tir, elle monte de balle en balle quand on se bat avec quelqu'un ; moitié moins à l'avant-dernier.
+ *  `balles` : celles qui restent. La même pour moi et pour les adversaires. */
+export function pression(e: Epreuve, tirs: number, balles: number, autres: readonly Voisin[], moi: number): number {
+  const reste = e.tirs.length - tirs; if (e.coureurs < 2 || reste < 1 || reste > 2) return 0;
+  let pres = 0; for (let k = 0; k < autres.length; k++) if (k !== moi && autres[k].ph !== 'fini') pres = Math.max(pres, Math.min(1, (70 - Math.abs(autres[k].m - autres[moi].m)) / 40));
+  return Math.max(0, pres) * (reste === 1 ? 1 : 0.5) * (0.6 + 0.1 * (5 - Math.max(1, balles)));
+}
+/** Ce que la pression ôte à l'adresse d'un adversaire (part). */
+export const TREMBLE = 0.16;
 export interface Voisin { ph: Phase; m: number; d: number; v: number }
 /** Un pas d'un adversaire. `autres` : tous les coureurs (lui compris, à `moi`) ; `tirage` : 0 à 1. Rend ce qui lui arrive ('balle' : il vient de tirer). */
 export function stepRival(r: Rival, e: Epreuve, autres: readonly Voisin[], moi: number, tirage: () => number, dt: number): Evt | 'touche' | 'loupe' {
@@ -157,16 +167,16 @@ export function stepRival(r: Rival, e: Epreuve, autres: readonly Voisin[], moi: 
   if (r.ph === 'tir') {
     const tx = tapis(r.place), dx = tx - r.x, dy = TIR.y0 - r.y, l = det.hypot(dx, dy);
     if (r.balles > 0 && !r.pose) {                                              // il rejoint son tapis
-      const v = Math.min(5, 1 + l * 1.6), k = Math.min(1, v * dt / (l || 1)); r.x += dx * k; r.y += dy * k; r.v = l > 0.15 ? v : 0; r.h += cap((l > 1.2 ? det.atan2(dy, dx) : Math.PI / 2) - r.h) * Math.min(1, 7 * dt);
-      if (l < 0.15) { r.pose = e.tirs[r.tirs]; r.attente = r.pose === 1 ? 2.6 : 2; r.h = Math.PI / 2; r.v = 0; } return '';
+      const v = Math.min(6.5, 1 + l * 1.8), k = Math.min(1, v * dt / (l || 1)); r.x += dx * k; r.y += dy * k; r.v = l > 0.15 ? v : 0; r.h += cap((l > 1.2 ? det.atan2(dy, dx) : Math.PI / 2) - r.h) * Math.min(1, 7 * dt);
+      if (l < 0.15) { r.pose = e.tirs[r.tirs]; r.attente = r.pose === 1 ? 2 : 1.5; r.h = Math.PI / 2; r.v = 0; } return '';
     }
     if (r.pose) {
       if ((r.attente -= dt) > 0) return '';
-      if (r.balles > 0) { const ok = tirage() < (r.pose === 1 ? r.p.couche : r.p.debout); if (!ok) r.manque++; r.balles--; r.attente = r.balles ? r.p.balle * (0.75 + 0.5 * tirage()) : 0.9; return ok ? 'touche' : 'loupe'; }
+      if (r.balles > 0) { const ok = tirage() < (r.pose === 1 ? r.p.couche : r.p.debout) * (1 - TREMBLE * pression(e, r.tirs, r.balles, autres, moi)); if (!ok) r.manque++; r.balles--; r.attente = r.balles ? r.p.balle * (0.75 + 0.5 * tirage()) : 0.9; return ok ? 'touche' : 'loupe'; }
       r.pose = 0; r.attente = 0; return '';
     }
     // il repart vers la piste ou l'anneau
-    const an = !e.faute && r.manque > 0, b = an ? sur(ANNEAU, 0, Q) : sur(TRACES[e.trace], Math.max(r.s, r.x - 160 + 5), Q), ex = b.x - r.x, ey = b.y - r.y, m = det.hypot(ex, ey), v = 4.5, k = Math.min(1, v * dt / (m || 1));
+    const an = !e.faute && r.manque > 0, b = an ? sur(ANNEAU, 0, Q) : sur(TRACES[e.trace], Math.max(r.s, r.x - 160 + 5), Q), ex = b.x - r.x, ey = b.y - r.y, m = det.hypot(ex, ey), v = 6, k = Math.min(1, v * dt / (m || 1));
     r.x += ex * k; r.y += ey * k; r.h += cap(det.atan2(ey, ex) - r.h) * Math.min(1, 7 * dt); r.v = v;
     if (m < 0.3) { const s = Math.max(r.s, r.x - 160 + 5); finirTir(r, e, r.manque); r.manque = 0; r.d = 0; const ph = r.ph as Phase; if (ph === 'ski') r.s = s; return ph === 'anneau' ? 'anneau' : ''; }
     return '';
@@ -181,7 +191,7 @@ export function stepRival(r: Rival, e: Epreuve, autres: readonly Voisin[], moi: 
   }
   r.aspi = aspi; const bas = p < SCHUSS.pente ? 1 : 0;
   const loin = Math.abs(r.d) > DEMI;   // il revient de l'anneau
-  let a = (bas ? 0.4 : r.p.force * (0.96 + 0.08 * det.sin(r.t * 0.21 + r.i * 2))) * Math.max(0, 1 - r.v / 15.5) - frotte(r.v) + relief(r.v, p, bas, aspi, 0); if (r.v > bloque) a = Math.min(a, -2); if (r.v > vmax) a = Math.min(a, -3.5);
+  let a = (bas ? 0.4 : r.p.force * (0.96 + 0.08 * det.sin(r.t * 0.21 + r.i * 2))) * Math.max(0, 1 - r.v / 16.5) - frotte(r.v) + relief(r.v, p, bas, aspi, 0); if (r.v > bloque) a = Math.min(a, -2); if (r.v > vmax) a = Math.min(a, -3.5);
   r.v = Math.max(1.5, r.v + a * dt); r.d += Math.max(-(loin ? 4 : 1.6) * dt, Math.min((loin ? 4 : 1.6) * dt, cible - r.d)); if (!loin) r.d = Math.max(-DEMI + 0.5, Math.min(DEMI - 0.5, r.d));
   const ev = avancer(r, e, s + r.v * dt); if (ev === 'tir') { r.balles = 5; r.manque = 0; r.pose = 0; } if (ev === 'sorti') r.d = -8.5;
   if ((r.ph as Phase) !== 'tir') poserRival(r, e); return ev;

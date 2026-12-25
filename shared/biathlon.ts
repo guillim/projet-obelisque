@@ -10,8 +10,8 @@ export const PLAQUE_R = { 1: 0.1, 2: 0.18 } as const, OEIL = { 1: 0.52, 2: 1.52 
 /** Un appui donné pendant ces dernières secondes de recharge part dès que la carabine est prête ; plus tôt, c'est un doigt qui rebondit. */
 export const AVANCE = 0.25;
 export type Posture = 1 | 2;
-export interface Tir { on: boolean; p: Posture; az: number; el: number; t: number; cd: number; balles: number; touche: boolean[]; recul: number; fin: number }
-export const tir = (): Tir => ({ on: false, p: 2, az: 0, el: 0, t: 0, cd: 0, balles: 0, touche: [false, false, false, false, false], recul: 0, fin: 0 });
+export interface Tir { on: boolean; p: Posture; az: number; el: number; t: number; cd: number; balles: number; touche: boolean[]; recul: number; fin: number; /** pression du moment, 0 à 1 (mass start du stade) */ presse: number }
+export const tir = (): Tir => ({ on: false, p: 2, az: 0, el: 0, t: 0, cd: 0, balles: 0, touche: [false, false, false, false, false], recul: 0, fin: 0, presse: 0 });
 /** Départ de la visée : en dehors des plaques, à tant de mètres de celle du bout (plus loin que la prise du tir couché). */
 export const DEPART = 0.3;
 /** Le point tenu est-il à côté des plaques ? De quel côté les chercher (−1 : à gauche, 1 : à droite), 0 s'il est devant : le tapis voisin a les siennes, toutes pareilles. */
@@ -24,9 +24,11 @@ export const REPOS = 85, EFFORT = 178;
 export function pouls(b: number, e: number, dt: number): number { const c = REPOS + (EFFORT - REPOS) * Math.max(0, Math.min(1, e)); return b + (c - b) * Math.min(1, dt / (c > b ? 7 : 9)); }
 /** Où la carabine s'écarte du point tenu (rad : à droite, en haut) : souffle lent, battement sec, tremblement. Couché et au calme, elle garde un
  *  peu de vie (0.6), qui s'efface à l'effort : sans cela elle ne bougeait que d'un centimètre et demi à la cible. */
-export function flottement(t: number, b: number, p: Posture, dans: [number, number] = [0, 0]): [number, number] {
-  const k = (b - 60) / 118, a = (p === 1 ? 0.0011 : 0.0046) * (0.25 + 1.15 * k * k + 0.3 * k + (p === 1 ? 0.6 * (1 - k) * (1 - k) : 0)), s = 1.1 + 1.6 * k, ph = t * b / 60, c = ph - Math.floor(ph), choc = det.exp(-c * 9) * (p === 1 ? 0.6 : 1);
-  dans[0] = a * (0.75 * det.sin(t * s) + 0.35 * det.sin(t * 2.7 * s + 1.3) + 0.25 * choc); dans[1] = a * (0.9 * det.sin(t * s * 1.37 + 0.6) + 0.25 * det.sin(t * 3.3 * s) + 0.8 * choc); return dans;
+export function flottement(t: number, b: number, p: Posture, dans: [number, number] = [0, 0], presse = 0): [number, number] {
+  const k = (b - 60) / 118, a = (1 + 0.8 * presse) * (p === 1 ? 0.0011 : 0.0046) * (0.25 + 1.15 * k * k + 0.3 * k + (p === 1 ? 0.6 * (1 - k) * (1 - k) : 0)), s = 1.1 + 1.6 * k, ph = t * b / 60, c = ph - Math.floor(ph), choc = det.exp(-c * 9) * (p === 1 ? 0.6 : 1);
+  dans[0] = a * (0.75 * det.sin(t * s) + 0.35 * det.sin(t * 2.7 * s + 1.3) + 0.25 * choc); dans[1] = a * (0.9 * det.sin(t * s * 1.37 + 0.6) + 0.25 * det.sin(t * 3.3 * s) + 0.8 * choc);
+  if (presse > 0) { const n = a * 0.3 * presse; dans[0] += n * det.sin(t * 13.1); dans[1] += n * det.sin(t * 11.3 + 0.8); }   // la main tremble
+  return dans;
 }
 /** Direction de tir vers le centre de la plaque k, vue du poste du milieu (rad : à droite, en haut). */
 export function versPlaque(k: number, p: Posture): [number, number] {
@@ -48,7 +50,7 @@ export function viser(w: Tir, dx: number, dy: number, dt: number): void {
   if (w.balles === 0) w.fin += dt;
 }
 /** Point visé en cet instant (rad), flottement et recul compris. */
-export function mire(w: Tir, b: number, dans: [number, number] = [0, 0]): [number, number] { flottement(w.t, b, w.p, dans); dans[0] += w.az; dans[1] += w.el + w.recul * w.recul * (w.p === 1 ? 0.005 : 0.009); return dans; }
+export function mire(w: Tir, b: number, dans: [number, number] = [0, 0]): [number, number] { flottement(w.t, b, w.p, dans, w.presse); dans[0] += w.az; dans[1] += w.el + w.recul * w.recul * (w.p === 1 ? 0.005 : 0.009); return dans; }
 /** Tire : rend la plaque touchée (0 à 4), −1 si aucune, −2 si la carabine n'est pas prête. */
 export function feu(w: Tir, b: number): number {
   if (!w.on || w.cd > 0 || w.balles <= 0) return -2;

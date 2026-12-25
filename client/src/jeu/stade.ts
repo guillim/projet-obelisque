@@ -1,7 +1,7 @@
 // Stade de biathlon des Tuileries, côté jeu (règles : shared/stade.ts ; décor : decor/stade.ts ; tir : biathlon.ts) : menu des épreuves, mes skis en
 // relief (pente, bosses, schuss, aspiration, poudreuse), adversaires et public pris parmi les patineurs, chrono, classement, records.
 import * as THREE from 'three';
-import { ANNEAU, aspiration, avancer, chemin, coureur, DEMI, ecart, EPREUVES, finirTir, grille, hauteur, mettreEnPiste, pente, poserRival, projeter, relief, rival, S_SORTIE, SCHUSS, stepRival, sur, tapis, TIR, TRACES, voler, type Epreuve, type Evt, type Pt, type Rival, type Saut, type Voisin } from '@shared/stade';
+import { ANNEAU, aspiration, avancer, chemin, coureur, DEMI, ecart, EPREUVES, finirTir, grille, hauteur, mettreEnPiste, pente, poserRival, pression, projeter, relief, rival, S_SORTIE, SCHUSS, stepRival, sur, tapis, TIR, TRACES, voler, type Epreuve, type Evt, type Pt, type Rival, type Saut, type Voisin } from '@shared/stade';
 import { cap, SKIS } from '@shared/glisse';
 import { groundAt } from '@shared/world';
 import { hypot } from '@shared/maths';
@@ -13,13 +13,13 @@ import { coupDeFeu, crisse, ding, grelots, plaque, thud } from '../audio';
 import { cris } from '../audio-foire';
 import { look, readStick, touchesTenues } from '../input';
 import { body, camera, crepes, DT, el, fx, meBody, PED_AMB, peds, shown, walker } from './monde';
-import { allerCourse, dire, duree, enTir, geler, placer, serie } from './biathlon';
+import { allerCourse, ballesRestantes, dire, duree, enTir, geler, placer, serie, setPression } from './biathlon';
 import { bloquer, chausser, equip, F, setBalises, setTenue } from './noel';
 import { footYaw, nowMs, setShake, shake } from './etat';
 import { mode } from './voiture';
 
 const moi = coureur(), rivaux: Rival[] = [], voisins: Voisin[] = [], PUBLIC = 14;
-let e: Epreuve | null = null, decompte = 0, fini = 0, aspi = 0, schuss = 0, poudre = 0, tenu = false, tenuT = 0, garde = 0, vise = 0, perdu = 0, classe = 1, delta = '', deltaT = 0, sifflet = 0;
+let e: Epreuve | null = null, decompte = 0, fini = 0, aspi = 0, schuss = 0, poudre = 0, tenu = false, tenuT = 0, garde = 0, vise = 0, perdu = 0, classe = 1, delta = '', deltaT = 0, sifflet = 0, presse = 0;
 /** Rang du promeneur qui prête son corps à l'adversaire k, puis aux spectateurs ; −1 : aucun. */
 const corps: number[] = [], role = new Int8Array(PED_AMB).fill(-1);
 interface Record_ { t: number; passages: number[]; place?: number }
@@ -94,6 +94,7 @@ export function pasStade(): void {
   // les autres
   const t = TRACES[e.trace], n = rivaux.length; if (voisins.length) { const v = voisins[n]; v.ph = moi.ph; v.m = chemin(moi, e); v.d = ecart.d; v.v = hypot(walker.vx, walker.vy); }
   for (let k = 0; k < n; k++) { const r = rivaux[k], v = voisins[k]; v.ph = r.ph; v.m = chemin(r, e); v.d = r.d; v.v = r.v; }
+  presse = n && moi.ph === 'tir' ? pression(e, moi.tirs, ballesRestantes(), voisins, n) : 0; if (enTir()) setPression(presse);
   if (moi.ph !== 'decompte') for (let k = 0; k < n; k++) { const r = rivaux[k], ev = stepRival(r, e, voisins, k, tirage, DT); if (ev === 'touche' || ev === 'loupe') { const l = 1 / (1 + (hypot(r.x - walker.x, r.y - walker.y) / 12) ** 2); if (l > 0.06) { coupDeFeu(0.3 * l); if (ev === 'touche') plaque(0.25 * l); } } }
   for (let k = 0; k < n; k++) { const r = rivaux[k]; tenir(k, r.x, r.y, r.h, r.ph === 'tir' && r.pose ? 0 : r.v); }
   for (let k = n; k < corps.length; k++) { const j = k - n; tenir(k, (j < 7 ? 147 : 171) + j * 2.6 + 0.6 * Math.sin(k * 7), -31 - 0.8 * (k % 2), Math.PI / 2 + 0.25 * Math.sin(k * 3), 0); }
@@ -108,7 +109,9 @@ export function pasStade(): void {
 }
 function arrive(ev: Evt, t: (typeof TRACES)[number]): void {
   if (!e || !ev) return; const rec = records[e.id];
-  if (ev === 'tir') { const p = e.tirs[moi.tirs]; schuss = 0; serie(p, tapis(TIR.moi), TIR.y0, m => { if (!e) return; finirTir(moi, e, m); saut.air = 0; const suite = moi.tour === e.tours - 1 ? 'Dernier tour !' : `Tour ${moi.tour + 1} sur ${e.tours}`; dire(m ? `${m} MANQUÉE${m > 1 ? 'S' : ''}${e.faute ? `  +${m * e.faute} s` : ''}` : 'SANS-FAUTE !', 2.6, moi.reste ? `${moi.reste} tour${moi.reste > 1 ? 's' : ''} d’anneau : suis les flèches` : suite); }); return; }
+  if (ev === 'tir') { const p = e.tirs[moi.tirs]; schuss = 0; serie(p, tapis(TIR.moi), TIR.y0, m => { if (!e) return; finirTir(moi, e, m); saut.air = 0; const suite = moi.tour === e.tours - 1 ? 'Dernier tour !' : `Tour ${moi.tour + 1} sur ${e.tours}`; dire(m ? `${m} MANQUÉE${m > 1 ? 'S' : ''}${e.faute ? `  +${m * e.faute} s` : ''}` : 'SANS-FAUTE !', 2.6, moi.reste ? `${moi.reste} tour${moi.reste > 1 ? 's' : ''} d’anneau : suis les flèches` : suite); });
+    if (rivaux.length && moi.tirs === e.tirs.length - 1) { const m = chemin(moi, e), pres = rivaux.filter(r => r.ph !== 'fini').sort((a, b) => Math.abs(chemin(a, e!) - m) - Math.abs(chemin(b, e!) - m))[0]; if (pres && Math.abs(chemin(pres, e) - m) < 60) dire('TIR DÉCISIF', 2.8, `${pres.p.nom} est avec toi : tout se joue là`); }
+    return; }
   if (ev === 'anneau') { ding(); dire(`ENCORE ${moi.reste}`, 1.2); return; }
   if (ev === 'sorti') { ding(true); dire('PÉNALITÉ FAITE', 1.4, 'Retour sur la piste'); return; }
   if (e.coureurs === 1 && rec?.passages[moi.tour - 1] !== undefined) { const d = moi.passages[moi.tour - 1] - rec.passages[moi.tour - 1]; delta = `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(1)} s`; deltaT = 5; }
@@ -169,7 +172,8 @@ export function hudStade(): void {
     const st = document.createElement('style'); st.textContent = `#stade{position:fixed;inset:0;pointer-events:none;z-index:2;display:none;color:#fff;font-weight:800;text-shadow:0 1px 5px rgba(6,16,44,.75)}#stade.on{display:block}
 #stade .tab{position:absolute;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(10,24,58,.66);padding:7px 15px;border-radius:15px;text-align:center;white-space:nowrap;font-size:14px}#stade .tab b{font-size:21px;font-variant-numeric:tabular-nums;margin-right:9px}#stade .tab i{font-style:normal;color:#ffd23a}#stade .tab .d{margin-left:9px}#stade .tab .d.moins{color:#6dffab}#stade .tab .d.plus{color:#ff9a8c}
 #stade ol{position:absolute;right:calc(12px + var(--sr));top:calc(12px + env(safe-area-inset-top));margin:0;padding:7px 12px;list-style:none;background:rgba(10,24,58,.6);border-radius:13px;font-size:12.5px;line-height:1.5;font-weight:700}#stade ol:empty{display:none}#stade li.moi{color:#ffd23a}#stade li u{text-decoration:none;opacity:.75;margin-left:7px;font-weight:600}
-#stade .bon{position:absolute;left:50%;bottom:calc(26px + var(--sb));transform:translateX(-50%);display:flex;gap:9px}#stade .bon span{padding:6px 13px;border-radius:99px;font-size:14px;background:rgba(26,142,92,.92);opacity:0;transition:opacity .18s}#stade .bon span.on{opacity:1}#stade .bon .a{background:rgba(40,110,220,.94)}
+#stade .bon{position:absolute;left:50%;bottom:calc(26px + var(--sb));transform:translateX(-50%);display:flex;gap:9px}#stade .bon span{padding:6px 13px;border-radius:99px;font-size:14px;background:rgba(26,142,92,.92);display:none}#stade .bon span.on{display:block}#stade .bon .a{background:rgba(40,110,220,.94)}
+#stade .bon .p{background:rgba(206,32,48,.95)}body.vise #stade .bon{bottom:calc(58px + var(--sb))}#stade .duel{position:absolute;inset:0;opacity:0;transition:opacity .3s;box-shadow:inset 0 0 22vmin rgba(214,20,40,.75)}
 #stade .vent{position:absolute;inset:0;opacity:0;transition:opacity .25s;background:repeating-conic-gradient(from 0deg at 50% 46%,rgba(255,255,255,0) 0 5deg,rgba(255,255,255,.2) 5.4deg 5.9deg,rgba(255,255,255,0) 6.4deg 13deg);-webkit-mask:radial-gradient(circle at 50% 46%,transparent 34%,#000 78%);mask:radial-gradient(circle at 50% 46%,transparent 34%,#000 78%)}
 body.stade #biathlon .msg{top:calc(84px + env(safe-area-inset-top));font-size:clamp(22px,7vmin,42px)}body.stade #tag,body.stade #coins{display:none}
 #epreuves,#resultat{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(6,14,36,.66);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px calc(10px + var(--sb));box-sizing:border-box}#epreuves.on,#resultat.on{display:flex}#epreuves h2,#resultat h2{margin:0;font-size:20px;letter-spacing:.04em}
@@ -177,13 +181,14 @@ body.stade #biathlon .msg{top:calc(84px + env(safe-area-inset-top));font-size:cl
 #epreuves footer,#resultat footer{display:flex;gap:10px}#epreuves footer button,#resultat footer button{border:0;border-radius:99px;padding:10px 18px;min-height:44px;background:rgba(255,255,255,.17);color:#fff;font:inherit;font-weight:700;font-size:14px}#resultat footer button:first-child{background:#1a8e5c}
 #resultat{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:18px;background:rgba(8,18,46,.88);padding:16px 22px;min-width:270px;max-height:94vh}#resultat table{font-size:14px;border-spacing:9px 1px}#resultat td:nth-child(3){font-variant-numeric:tabular-nums;text-align:right}#resultat tr.moi{color:#ffd23a;font-weight:800}
 @media (orientation:portrait){#epreuves div{flex-direction:column;max-width:360px}#stade ol{top:calc(74px + env(safe-area-inset-top))}}`;
-    document.head.append(st); hudE = document.createElement('div'); hudE.id = 'stade'; hudE.innerHTML = '<div class="vent"></div><div class="tab"><b></b><i></i><span class="d"></span></div><ol></ol><div class="bon"><span class="s">SCHUSS</span><span class="a">ASPIRATION</span></div>'; document.body.append(hudE);
+    document.head.append(st); hudE = document.createElement('div'); hudE.id = 'stade'; hudE.innerHTML = '<div class="vent"></div><div class="duel"></div><div class="tab"><b></b><i></i><span class="d"></span></div><ol></ol><div class="bon"><span class="s">SCHUSS</span><span class="a">ASPIRATION</span><span class="p">PRESSION</span></div>'; document.body.append(hudE);
     resultat = document.createElement('div'); resultat.id = 'resultat'; document.body.append(resultat); resultat.addEventListener('click', ev => { const b = (ev.target as HTMLElement).closest('button'); if (!b || !e) return; const k = EPREUVES.indexOf(e); abandonnerStade(); if (b.dataset.k === '0') lancer(k); else if (b.dataset.k === '1') ouvrirMenu(); });
     pousserB = el('pousser').querySelector('b');
   }
   const crs = enCourseStade(), tir = enTir(); hudE.classList.toggle('on', on); body.classList.toggle('stade', enStade()); if (!on) return;
   const v = hypot(walker.vx, walker.vy); (q('.vent')).style.opacity = tir || equip !== SKIS || mode !== 'foot' ? '0' : String(Math.max(0, Math.min(0.9, (v - 11) / 6 + aspi * 0.3)).toFixed(2));
   q('.bon .s').classList.toggle('on', schuss > 0.5 && !tir); q('.bon .a').classList.toggle('on', aspi > 0.25 && !tir);
+  q('.bon .p').classList.toggle('on', tir && presse > 0.25); q('.duel').style.opacity = tir ? (presse * (0.75 + 0.25 * Math.sin(nowMs / 130))).toFixed(2) : '0';
   const descend = surStade() && equip === SKIS && v > 4 && pente(walker.x, walker.y, walker.h) < -0.05, l = descend ? 'TIENS :\nSCHUSS' : 'POUSSER'; if (pousserB && l !== libelle) { libelle = l; pousserB.innerHTML = l.replace('\n', '<br>'); }
   q('.tab').style.display = crs && !tir ? '' : 'none'; const liste = q('ol');
   if (!e || !crs) { if (liste.childElementCount) liste.textContent = ''; }
@@ -198,4 +203,4 @@ body.stade #biathlon .msg{top:calc(84px + env(safe-area-inset-top));font-size:cl
     if (h !== resultat.dataset.h) { resultat.dataset.h = h; resultat.innerHTML = h; } resultat.classList.add('on');
   }
 }
-export const etatStade = () => ({ epreuve: e?.id ?? null, moi: { ...moi, passages: [...moi.passages] }, rivaux: rivaux.map(r => ({ nom: r.p.nom, ph: r.ph, x: r.x, y: r.y, v: r.v, tour: r.tour, s: r.s, pose: r.pose, total: r.total, fautes: r.fautes })), schuss, aspi, poudre, vise, v: hypot(walker.vx, walker.vy), pente: pente(walker.x, walker.y, walker.h), descend: pente(walker.x, walker.y, walker.h) < -0.05, air: enLairSkis(), classe, ecart: ecart.d, corps: corps.length, records, cap: footYaw, look: look.active, camera: camera.position.y });
+export const etatStade = () => ({ epreuve: e?.id ?? null, moi: { ...moi, passages: [...moi.passages] }, rivaux: rivaux.map(r => ({ nom: r.p.nom, ph: r.ph, x: r.x, y: r.y, v: r.v, tour: r.tour, s: r.s, pose: r.pose, total: r.total, fautes: r.fautes })), schuss, aspi, presse, poudre, vise, v: hypot(walker.vx, walker.vy), pente: pente(walker.x, walker.y, walker.h), descend: pente(walker.x, walker.y, walker.h) < -0.05, air: enLairSkis(), classe, ecart: ecart.d, corps: corps.length, records, cap: footYaw, look: look.active, camera: camera.position.y });

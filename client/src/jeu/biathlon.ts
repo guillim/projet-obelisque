@@ -45,6 +45,9 @@ export const enJoue = () => { if (peutTirer()) sEntrainer(); };
 const POSTE = { x: STAND.x, y: STAND.y0 }; let retour: ((manque: number) => void) | null = null;
 /** Une série au stand du stade. */
 export function serie(p: Posture, x: number, y: number, fin: (manque: number) => void): void { choisirStand(1); POSTE.x = x; POSTE.y = y; retour = fin; epauler(p); pouce = true; }
+/** La pression du duel (0 à 1) : le cœur reste haut et la carabine tremble. */
+export const setPression = (p: number) => { T.presse = p; };
+export const ballesRestantes = () => T.balles;
 let pouce = false; const REPOSE = { x: 0, y: 0 };
 /** Avant le départ d'une course du stade, les skis attendent. */
 let gele = false; export const geler = (on: boolean) => { gele = on; };
@@ -65,7 +68,7 @@ export function stepBiathlon(): void {
   if (!enNoel()) { if (T.on || C.ph !== 'non') { abandonner(); } return; }
   if (msgT > 0) msgT -= DT;
   const v = hypot(walker.vx, walker.vy); bloquer(C.ph === 'decompte' || gele);
-  if (E.on) b += ((E.souffle ? 165 : 92) - b) * Math.min(1, DT * 1.5); else b = pouls(b, mode !== 'foot' || T.on ? 0 : equip === SKIS ? Math.min(1, v * 0.03 + 0.95 * effortSkis()) : v / 10, DT);
+  if (E.on) b += ((E.souffle ? 165 : 92) - b) * Math.min(1, DT * 1.5); else b = pouls(b, mode !== 'foot' || T.on ? 0 : equip === SKIS ? Math.min(1, v * 0.03 + 0.95 * effortSkis()) : v / 10, DT); if (T.on && T.presse > 0) b = Math.max(b, 100 + 40 * T.presse);
   if (mode !== 'foot' || (C.ph !== 'non' && C.ph !== 'fini' && equip !== SKIS)) { if (C.ph !== 'non' || T.on) abandonner(); return; }
   if (T.on) {
     couperSelfie();
