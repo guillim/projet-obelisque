@@ -56,13 +56,6 @@ describe('T282 : rue Royale après la revue 2', () => {
     const ys = droites.map(t => (t[0][1] + t[1][1] + t[2][1]) / 3).sort((p, q) => p - q), trumeau = ys[0] + 3.8333 / 2;
     expect(mur.some(q => dedans(trumeau, 1.5, q))).toBe(true);
   });
-  it('platanes : le lot porte la teinte du dessous du houppier et du bois, et le lecteur la rend', () => {
-    const lot = paquet.inst.find(i => i.nom === 'arbres-pres-royale');
-    expect(lot.teinte.voute.length).toBe(3); expect(lot.teinte.bois.length).toBe(3);
-    for (const v of [...lot.teinte.voute, ...lot.teinte.bois]) { expect(v).toBeGreaterThan(1.1); expect(v).toBeLessThan(2); }
-    // jaune-vert : moins de bleu que de vert sous les feuilles
-    expect(lot.teinte.voute[2]).toBeLessThan(lot.teinte.voute[1] - 0.3);
-  });
   it('contre-allées de l\u2019église : cônes et chaînes dans le solide de leur groupe, peinture à la hauteur de la dalle', () => {
     const groupes = paquet.sim.solides.filter(s => s.tag === 'zone-borne' && s.hh > 4);
     expect(groupes.length).toBe(16); for (const s of groupes) { expect(Math.abs(s.x)).toBeGreaterThan(28.6); expect(Math.abs(s.x)).toBeLessThan(29.1); expect(s.z).toBeGreaterThan(0.7); }
