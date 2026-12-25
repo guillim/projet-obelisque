@@ -20,6 +20,8 @@ import { buildF1 } from './cars-f1';
 import { buildBequille, buildMoto, buildPilote } from './cars-moto';
 import { C_ALU, C_CHROME, detailsHD, feuxProches, barresLoin, garnituresCommunes, wheelHD } from './cars-hd';
 import { AUCUN, debutPhares, DEUX, niveauPhare, PHARES, phareVoiture, poserPhares, UN } from './decor/phares';
+import { ECLAIRS, ECLAIRS_GLSL, ECLAIRS_U, eclairTeinte } from './decor/eclairs';
+import { peindreSol } from './decor/sol-nuit';
 import { coque, enCoque, maillageLoin } from './cars-coque';
 import { conducteur, CONDUCTEUR_TABLES, conducteurGLSL, PIECE_CONDUCTEUR, type Poste } from './cars-conducteur';
 
@@ -672,8 +674,8 @@ export function ombreCuite<M extends THREE.MeshStandardMaterial>(m: M): M {
   const avant = m.onBeforeCompile, cle = m.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
     const verni = sh.vertexShader.includes('varying vec2 vVernis;');
-    sh.uniforms.uOmbre = OMBRE_U; sh.uniforms.uOmbreK = OMBRE_K;
-    sh.vertexShader = 'uniform sampler2D uOmbre; uniform vec4 uOmbreK; varying float vSoleil;\n' + sh.vertexShader.replace('#include <project_vertex>', `{ vec4 pO = vec4( transformed, 1.0 );
+    sh.uniforms.uOmbre = OMBRE_U; sh.uniforms.uOmbreK = OMBRE_K; Object.assign(sh.uniforms, ECLAIRS_U);
+    sh.vertexShader = 'uniform sampler2D uOmbre; uniform vec4 uOmbreK; varying float vSoleil; varying float vPhare;\n' + ECLAIRS_GLSL + sh.vertexShader.replace('#include <project_vertex>', `{ vec4 pO = vec4( transformed, 1.0 );
 #ifdef USE_INSTANCING
  pO = instanceMatrix * pO;
 #endif
@@ -691,12 +693,19 @@ export function ombreCuite<M extends THREE.MeshStandardMaterial>(m: M): M {
  float ou = 0.5 + gx * uOmbreK.x, ov = 0.5 + gz * uOmbreK.y;
  float dedans = clamp( ( 0.5 - abs( ou - 0.5 ) ) * ${(2 * WORLD.halfW / OMBRE_BORD).toFixed(2)}, 0.0, 1.0 ) * clamp( ( 0.5 - abs( ov - 0.5 ) ) * ${(2 * WORLD.halfH / OMBRE_BORD).toFixed(2)}, 0.0, 1.0 ) * clamp( ( ${OMBRE_AIR[1].toFixed(2)} - P.y ) * ${(1 / (OMBRE_AIR[1] - OMBRE_AIR[0])).toFixed(4)}, 0.0, 1.0 );
  float sol = 1.0 - texture2D( uOmbre, vec2( ou, ov ) ).r * dedans;
- vSoleil = sol${verni ? ' * ( 1.0 - vitre );\n vVernis.y *= sol' : ''}; }
+ vSoleil = sol${verni ? ' * ( 1.0 - vitre );\n vVernis.y *= sol' : ''};
+ // T395 : les phares de la voiture de derrière ou d'en face (decor/eclairs.ts)
+ vec3 nPh = objectNormal;
+#ifdef USE_INSTANCING
+ nPh = mat3( instanceMatrix ) * nPh;
+#endif
+ vPhare = uPharesN > 0 ? phareRecu( P, normalize( mat3( modelMatrix ) * nPh ) ) : 0.0; }
 #include <project_vertex>`);
     // l'éclat du vernis : par sommet là où ses gains le sont déjà (niveaux d'une pièce), sinon une multiplication par pixel
     const eclat = 'directionalLights[ 0 ].color * ( vs * ';
     if (!verni && sh.fragmentShader.includes(eclat)) sh.fragmentShader = sh.fragmentShader.replace(eclat, 'directionalLights[ 0 ].color * ( vSoleil * vs * ');
-    sh.fragmentShader = 'varying float vSoleil;\n' + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
+    sh.fragmentShader = 'varying float vSoleil; varying float vPhare;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+ reflectedLight.directDiffuse += ( abs( diffuseColor.rgb ) + 0.03 ) * ${eclairTeinte(ECLAIRS.tole)} * vPhare;`).replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
 void RE_Direct_Ombre( in IncidentLight lumiere, const in vec3 gP, const in vec3 gN, const in vec3 gV, const in vec3 gC, const in PhysicalMaterial matiere, inout ReflectedLight recue ) {
 	lumiere.color *= vSoleil; RE_Direct_Physical( lumiere, gP, gN, gV, gC, matiere, recue ); }
 #undef RE_Direct
@@ -1076,7 +1085,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
     shadow.instanceMatrix.needsUpdate = tuile.needsUpdate = true;
   }
   const prev = scene.onBeforeRender;
-  scene.onBeforeRender = (r, sc, camera, ...rest) => { prev.call(scene, r, sc, camera, ...rest); assign(camera); if (PHARES.nuit) poserPhares(camera.position); };
+  scene.onBeforeRender = (r, sc, camera, ...rest) => { prev.call(scene, r, sc, camera, ...rest); assign(camera); if (PHARES.nuit) { poserPhares(camera.position); peindreSol(camera as THREE.PerspectiveCamera); } };
 
   return {
     lod: i => st[i].hd ? 3 : st[i].hid ? -1 : st[i].lod, suivie(i) { suivie = i; }, figees(on) { figees = on; },

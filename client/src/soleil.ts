@@ -5,6 +5,7 @@
  *  dallage au soleil renvoie sa lumière sur les murs et le côté à l'ombre des gens). Un appoint plus faible (hémisphère 0,42,
  *  environnement 0,5) a été essayé : les visages à l'ombre et à contre-jour tombaient à 59–88 % de leur luminance d'avant.
  *  `T36` : les valeurs auxquelles le feuillage, la foule et la nuit avaient été réglés ; ils s'y rapportent encore. */
+import { ECLAIRS, ECLAIRS_GLSL, ECLAIRS_U, eclairTeinte } from './decor/eclairs';
 import { STAGE } from '@shared/concert';
 export const JOUR = { soleil: 0xffe9c8, soleilI: 3.1, ciel: 0xc2d4f6, sol: 0xd0c0a0, hemiI: 0.5, env: 0.6 };
 export const T36 = { soleil: 0xffe9c8, soleilI: 2.7, ciel: 0xd0dcf2, sol: 0xa8946e, hemiI: 0.5, env: 0.6 };
@@ -219,6 +220,7 @@ export function pierreAuSoleil(sh: { uniforms: Record<string, unknown>; vertexSh
   if (pierre || !sh.uniforms.pierreSoleil) sh.uniforms.pierreSoleil = pierre ? PIERRE_SOLEIL : PIERRE_NEUTRE;
   if (nuit || !sh.uniforms.pierreNuitA) { const u = nuit ? PIERRE_NUIT[nuit] : NUIT_NEUTRE; sh.uniforms.pierreNuitA = u.a; sh.uniforms.pierreNuitB = u.b; }
   if (sh.fragmentShader.includes('pierreSoleil')) return;
+  Object.assign(sh.uniforms, ECLAIRS_U);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vPnY;')
     .replace('#include <project_vertex>', `#include <project_vertex>
 	{ vec4 pnP = vec4( transformed, 1.0 );
@@ -226,10 +228,12 @@ export function pierreAuSoleil(sh: { uniforms: Record<string, unknown>; vertexSh
 	pnP = instanceMatrix * pnP;
 	#endif
 	vPnY = ( modelMatrix * pnP ).y; }`);
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 pierreSoleil;\nuniform vec3 pierreNuitA;\nuniform vec4 pierreNuitB;\nvarying float vPnY;')
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 pierreSoleil;\nuniform vec3 pierreNuitA;\nuniform vec4 pierreNuitB;\nvarying float vPnY;\n' + ECLAIRS_GLSL)
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 	reflectedLight.directDiffuse *= pierreSoleil;
-	{ float pnF = clamp( 1.0 - vPnY * pierreNuitB.a, 0.0, 1.0 ); reflectedLight.indirectDiffuse *= pierreNuitA + pierreNuitB.rgb * ( pnF * pnF ); }`);
+	{ float pnF = clamp( 1.0 - vPnY * pierreNuitB.a, 0.0, 1.0 ); reflectedLight.indirectDiffuse *= pierreNuitA + pierreNuitB.rgb * ( pnF * pnF ); }
+	// T395 : les phares d'une voiture sur la pierre, seulement quand il y en a d'allumés (decor/eclairs.ts)
+	if ( uPharesN > 0 && vPnY < 9.0 ) reflectedLight.directDiffuse += diffuseColor.rgb * ${eclairTeinte(ECLAIRS.pierre)} * phareRecu( cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz, ( vec4( normal, 0.0 ) * viewMatrix ).xyz );`);
 }
 /** Cosinus entre le soleil et la normale d'un mur qui regarde le sud. */
 export const NL_SUD = Math.cos(Math.atan(1 / SH.k)) * SH.dy / Math.hypot(SH.dx, SH.dy);
