@@ -226,7 +226,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   // le corps de foule lit l'attitude tenue, ou l'image de sa montée au poids du moment
   const atts = attitudesFoule(crowd.n, i => { const m = tn.t[i * TENUE + 12]; return i >= n0 && !marcheur(i) && crowd.loop[i] === 3 && !tels.role[i] && (m === 6 || m === 7) ? m - 6 : -1; });
   const attW = (i: number, t: number) => atts.qui[i] && crowd.loop[i] === 3 ? atts.poids(i, t) * fonduAttitude(dist[i]) : 0;
-  const boucleAtt = (i: number) => { const w = attW(i, tGarde); return w <= 0.004 ? crowd.loop[i] : boucleAttitude(atts.att(i, tGarde), atts.cote[i]) + (w >= 0.996 ? 0 : 1); };
+  const boucleAtt = (i: number) => { const w = attW(i, tGarde); return crowd.loop[i] !== 3 ? crowd.loop[i] : w <= 0.004 ? boucleAttitude(-1, atts.cote[i]) : boucleAttitude(atts.att(i, tGarde), atts.cote[i]) + (w >= 0.996 ? 0 : 1); };
   const endroitAtt = (i: number) => { const w = attW(i, tGarde); return w <= 0.004 || w >= 0.996 ? crowd.ph[i] : w; };
   const boucleDe = (i: number) => marcheur(i) ? pasF.boucle(i) : tels.role[i] && crowd.loop[i] === 3 ? tels.boucle(i, tGarde) : atts.qui[i] ? boucleAtt(i) : crowd.loop[i];
   const endroitDe = (i: number) => marcheur(i) ? pasF.phase(i) : crowd.loop[i] === 5 ? foulee(i) : tels.role[i] ? tels.phase(i, tGarde, crowd.ph[i]) : atts.qui[i] ? endroitAtt(i) : crowd.ph[i];
@@ -243,7 +243,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
     const leve = tels.leve(i, tp);
     q.x = specX(crowd, i); q.y = specY(crowd, i); q.h = crowd.h[i]; q.speed = marche(i); q.propre = propreA(dist[i]); q.delie = delieA(dist[i]);
     q.maintien = maintienDe(crowd.loop[i] === 3 ? tn.t[i * TENUE + 12] : crowd.loop[i]); q.maintienT = phArret(i, t); q.tel = tels.role[i] > 0 && !leve; q.selfie = leve ? 2 : undefined;
-    const at = atts.qui[i] && crowd.loop[i] === 3 ? atts.att(i, tp) : -1; q.attitude = at < 0 ? undefined : at * 2 + atts.cote[i]; q.attitudeW = at < 0 ? 0 : attW(i, tp);
+    const at = atts.qui[i] && crowd.loop[i] === 3 ? atts.att(i, tp) : -1; q.attitude = at < 0 ? undefined : at * 2 + atts.cote[i]; q.attitudeW = at < 0 ? 0 : attW(i, tp); q.attitudeE = atts.qui[i] && crowd.loop[i] === 3 ? 1 : 0;
     people.pose(slot, q, tp);
   };
   /** Pour sortir() : la pose d'un spectateur telle que la foule la montrait. La boucle d'image garde les mêmes lignes en place : partagées, elles y créaient 10 objets par image (t241-alloc). */

@@ -131,7 +131,7 @@ export function matFondu<T extends THREE.Material>(mat: T): T {
 const VIDE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); VIDE.needsUpdate = true;
 /** T262 : contraste des corps de foule au loin. LOIN_FOULE : de zéro à plein entre ces distances à la caméra (m) ; LOIN_OMBRE : exposant
  *  de l'ombre propre cuite ; LOIN_COTE : lumière du ciel gardée du côté opposé au soleil ; LOIN_CLASSE : cheveux, bas, chaussures et le reste. */
-export const CONTRASTE_LOIN = 'const vec2 LOIN_FOULE = vec2( 15.0, 21.0 ); const float LOIN_OMBRE = 2.4, LOIN_COTE = 0.55; const vec3 LOIN_CLASSE = vec3( 0.78, 0.82, 0.62 );';
+export const CONTRASTE_LOIN = 'const vec2 LOIN_FOULE = vec2( 14.5, 18.5 ); const float LOIN_OMBRE = 3.0, LOIN_COTE = 0.4; const vec3 LOIN_CLASSE = vec3( 0.72, 0.78, 0.55 );';
 export const GAINS = 'const float GAIN_HAUT = 0.08, GAIN_PEAU = 0.08, GAIN_CHEV = 0.05;';
 // lumière d'ambiance et reflet constants du ciel (voir crowdMat) ; les silhouettes lointaines (silhouettes.ts, T155) les reprennent
 export const ENV_FOULE = 'const vec3 ENV_AMB = vec3( 0.12, 0.135, 0.165 );', REFLET_FOULE = 'const vec3 ENV_REFLET = vec3( 0.0017, 0.0033, 0.0055 );';
@@ -196,7 +196,7 @@ void main() {
 	// T258 : ombre propre cuite (foule-ombre.ts), portée par la longueur de la normale ; le soleil n'en prend qu'une part
 	float occ = length( normal );
 	// T262 : au loin (25 à 50 px de haut) c'est le contraste de valeur qui se lit : l'ombre propre creusée, le côté opposé au soleil
-	// assombri, cheveux, bas et chaussures plus foncés ; rien sous LOIN_FOULE.x m (accord des deux corps à la bascule de 14 à 16 m)
+	// assombri, cheveux, bas et chaussures plus foncés ; rien sous 14,5 m (accord des deux corps à la bascule de 14 à 16 m)
 	float loinF = smoothstep( LOIN_FOULE.x, LOIN_FOULE.y, distance( cameraPosition, instanceMatrix[ 3 ].xyz ) );
 	occ = mix( occ, pow( occ, LOIN_OMBRE ), loinF );
 	float cote = mix( 1.0, LOIN_COTE + ( 1.0 - LOIN_COTE ) * smoothstep( -0.6, 0.5, dot( wn, uSunDir ) ), loinF ) * mix( 1.0, aClasse > 3.5 ? 1.0 : aClasse > 2.5 ? LOIN_CLASSE.x : aClasse > 1.5 ? LOIN_CLASSE.y : aClasse > 0.5 ? 1.0 : LOIN_CLASSE.z, loinF );

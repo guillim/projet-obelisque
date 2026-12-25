@@ -15,7 +15,7 @@ import { B, CLIPS, NB, FS, creerMelange, sstep, miroir, type Clip } from './sque
 import { FOULE, geometriesFoule, type Tenue } from './foule';
 import { POSE_PAS } from './foule-marche';
 import { TEL_BOUCLES, TEL_F, TEL_SELFIE, TEL_LEVE, PASSAGE } from './foule-telephone';
-import { ATT_BOUCLES, ATT_F, gabaritAttitude, poserAttitude } from './attitudes';
+import { ATT_BOUCLES, ATT_F, gabaritAttitude, poserAttitude, ecarterJambes } from './attitudes';
 import { brasTel, coupOeil, poserTel } from './telephone';
 import { brasSelfie, brasTenu, poserSelfie, poserTenu } from './selfie';
 import { silhouettes, type Silhouettes } from './silhouettes';
@@ -705,10 +705,11 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           bake(R, C, cl, l <= TEL_SELFIE ? u * cl.n : 0, data, (s * par + base[TEL_BOUCLES + l] + f) * ROW, cl, 0, 0, () => {
             if (tenu > 0) poserTenu(Q, z0, tenu); if (w > 0) poserSelfie(Q, zS, w); if (tel > 0) poserTel(Q, zT, sstep(0, 1, tel), l < TEL_SELFIE ? coupOeil(u) : 0); });
         } });
-        // T262 : attitudes (attitudes.ts), par attitude et par côté d'appui : tenue, puis sa montée image par image (poids croissant)
-        const zA = gabaritAttitude(R);
-        ATT_F.forEach((F, l) => { const a = l >> 2, c = (l >> 1) & 1, monte = (l & 1) === 1, cl = CROWD_LOOPS[6 + c]; for (let f = 0; f < F; f++)
-          bake(R, C, cl, monte ? 0 : f / F * cl.n, data, (s * par + base[ATT_BOUCLES + l] + f) * ROW, cl, 0, 0, () => poserAttitude(Q, zA, a, c, monte ? (f + 0.5) / F : 1, true)); });
+        // T262 (attitudes.ts) : l'appui pieds écartés de chaque côté, puis par attitude et par côté la tenue et sa montée image par image
+        const zCh = (b: number) => { const k = (s * par + base[6]) * ROW + b * 12, r = mo.joints[b]; return data[k + 8] * r[0] + data[k + 9] * r[1] + data[k + 10] * r[2] + data[k + 11]; };
+        const zA = gabaritAttitude(R, Math.abs(zCh(B.foot_r) - zCh(B.foot_l)) / 2);
+        ATT_F.forEach((F, l) => { const k = l - 2, a = k >> 2, c = l < 2 ? l : (k >> 1) & 1, monte = l >= 2 && (k & 1) === 1, cl = CROWD_LOOPS[6 + c]; for (let f = 0; f < F; f++)
+          bake(R, C, cl, monte ? 0 : f / F * cl.n, data, (s * par + base[ATT_BOUCLES + l] + f) * ROW, cl, 0, 0, () => { if (l >= 2) poserAttitude(Q, zA, a, c, monte ? (f + 0.5) / F : 1); ecarterJambes(Q, zA); }); });
       });
       const bones = new THREE.DataTexture(data, NB * 3 + 1, rows, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
       // Un maillage par niveau (premiers rangs, milieu, fond) et par modèle, chacun ses sommets (aucune texture).

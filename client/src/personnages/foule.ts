@@ -21,7 +21,7 @@ export interface Tenues { t: Float32Array; modele: Uint8Array; /** haut (0xrrggb
 // jambe et son miroir, main sur la hanche, main à la poche, mains dans le dos, mains sur les hanches ; parts sur vingt
 /** T262 : taille et carrure tirées par personne (0,97 à 1,03 et 0,96 à 1,04 avant : à 25 px de haut tout le monde avait la même). */
 export const TAILLE = [0.925, 1.075], CARRURE = [0.93, 1.1];
-const MAINTIENS = [3, 3, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 8, 8, 9, 10, 10, 11, 11];
+const MAINTIENS = [6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 8, 8, 9, 10, 10, 11, 3];
 // Sans le grain du tissu, un haut sable ou crème se lit comme un torse nu à distance : ces deux places de HAUTS deviennent lilas et gris anthracite
 const PAS_PEAU: Record<number, number> = { 4: 15, 10: 16 };
 const HALE = 0.9;
