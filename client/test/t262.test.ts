@@ -135,7 +135,7 @@ describe('attitudes de la foule d\'ambiance (T262)', () => {
     expect(f(14)).toBe(0); expect(f(16)).toBeLessThan(0.35); expect(f(17)).toBeGreaterThan(0.5); expect(f(20)).toBe(1);
     const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
     (foules[0].material as THREE.Material).onBeforeCompile(sh as never, null as never); expect(sh.vertexShader).toContain('occ = mix( occ, pow( occ, LOIN_OMBRE ), loinF )'); expect(sh.vertexShader.split('smoothstep( LOIN_FOULE.x').length).toBe(2);
-    const T = Array.from({ length: c.n - c.n0 }, (_, k) => vue.tenues.t[(c.n0 + k) * TENUE + 10]), Cr = Array.from({ length: c.n - c.n0 }, (_, k) => vue.tenues.t[(c.n0 + k) * TENUE + 11]);
+    const T = Array.from({ length: c.n - c.n0 }, (_, k) => vue.tenues.t[(c.n0 + k) * TENUE + 10]), Cr = Array.from({ length: c.n - c.n0 }, (_, k) => c.n0 + k).filter(i => c.amb.kind[i] !== 1).map(i => vue.tenues.t[i * TENUE + 11]);
     expect(Math.max(...T) - Math.min(...T)).toBeGreaterThan(0.9 * (TAILLE[1] - TAILLE[0])); expect(TAILLE[1] - TAILLE[0]).toBeGreaterThan(0.12); expect(Math.max(...Cr)).toBeLessThan(CARRURE[1] + 1e-6); expect(Math.min(...Cr)).toBeGreaterThan(CARRURE[0] - 1e-6);
   });
 });

@@ -11,6 +11,7 @@ import { humeur } from '@shared/foule-humeur';
 import { groundAt } from '@shared/world';
 import { AMB_V } from '@shared/ambiance';
 import { META } from './humans-data';
+import { pasDeChacun } from './personnages/pas-de-chacun';
 import { FOULE, TENUE, fouleeFoule, maintienDe, poseSpectateur, tenueFixe, tenuesFoule, type Tenues } from './personnages/foule';
 import { posentOmbre } from './personnages/ombre-public';
 import { DEBOUT, marcheFoule, rapportPas } from './personnages/foule-marche';
@@ -198,7 +199,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   const sphere = new THREE.Sphere(new THREE.Vector3(cx, 1, -cy), Math.hypot(crowd.box[1] - crowd.box[0], crowd.box[3] - crowd.box[2]) / 2 + 1.5);
   const order = Uint16Array.from({ length: crowd.n }, (_, i) => i), dist = new Float32Array(crowd.n), tier = new Uint8Array(crowd.n);
   const one = new THREE.Sphere(new THREE.Vector3(), 1), frustum = new THREE.Frustum(), PV = new THREE.Matrix4(), V1 = new THREE.Vector3();
-  const amb0 = (crowd as { amb?: { kind: Uint8Array; fin?: number; v?: Float32Array } }).amb, kind = amb0?.kind, n0 = crowd.n0 ?? crowd.n;
+  const amb0 = (crowd as { amb?: { kind: Uint8Array; ux: Float32Array; uy: Float32Array; fin?: number; v?: Float32Array } }).amb, kind = amb0?.kind, n0 = crowd.n0 ?? crowd.n;
   // T270 : au-delà de fin, les places de réserve des passants d'une zone
   const fin = amb0?.fin ?? crowd.n;
   // vitesse d'un marcheur de la foule d'ambiance en marche (0 : arrêté, ou pas un marcheur)
@@ -225,7 +226,9 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   // B196 : foulée dessinée des marcheurs de la foule d'ambiance. La simulation avance leur cycle d'une longueur commune (STRIDE) ;
   // le corps de foule avance le sien de la longueur de pas de son modèle à sa carrure, comme le personnage complet : son tempo suit
   // son corps et ne change plus à la bascule. T220 (B329) : il finit son pas et se pose avant l'attente (personnages/foule-marche.ts).
-  const pasF = marcheFoule(crowd.n, Float32Array.from({ length: crowd.n }, (_, i) => rapportPas(fouleeFoule(crowd.pf[i], tn.t[i * TENUE + 11]))));
+  // T304 : carrure (donc longueur de pas) et pied de départ propres à chaque marcheur, avant qu'on les lise
+  const decale = pasDeChacun(crowd.n, n0, fin, i => kind !== undefined && kind[i] === 1, amb0?.ux ?? new Float32Array(0), amb0?.uy ?? new Float32Array(0), tn.t, TENUE, 11);
+  const pasF = marcheFoule(crowd.n, Float32Array.from({ length: crowd.n }, (_, i) => rapportPas(fouleeFoule(crowd.pf[i], tn.t[i * TENUE + 11]))), decale);
   const marcheur = (i: number) => kind !== undefined && kind[i] === 1;
   // T241 (B312, B120) : qui regarde son téléphone ou fait un selfie ; son appui est celui des boucles cuites ; boucle et endroit que joue son corps de foule
   const tels = telephonesFoule(crowd.n, crowd.hx, crowd.hy, i => i >= n0 && !marcheur(i) && crowd.loop[i] === 3);

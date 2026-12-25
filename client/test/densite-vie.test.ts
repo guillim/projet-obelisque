@@ -85,7 +85,8 @@ describe('marcheurs d\'ambiance et voitures garées (T39), sans navigateur', () 
     const a = c.amb, w = Array.from({ length: c.n - c.n0 }, (_, k) => c.n0 + k).find(i => a.kind[i] && !a.st[i] && (a.dir[i] > 0 ? a.len[i] - a.s[i] : a.s[i]) > 3), d = Array.from({ length: c.n - c.n0 }, (_, k) => c.n0 + k).find(i => !c.amb.kind[i]);
     let x = specX(c, w!), y = specY(c, w!), path = 0; const dx0 = specX(c, d!), dy0 = specY(c, d!);
     for (let n = 0; n < 120; n++) { stepAmbient(c, DT); path += Math.hypot(specX(c, w!) - x, specY(c, w!) - y); x = specX(c, w!); y = specY(c, w!); }
-    expect(path).toBeGreaterThan(2.25); expect(path).toBeLessThan(2.35);
+    // T304 : chacun son allure
+    expect(path).toBeGreaterThan(2 * a.v[w!] - 0.05); expect(path).toBeLessThan(2 * a.v[w!] + 0.05);
     expect(Math.hypot(specX(c, d!) - dx0, specY(c, d!) - dy0)).toBeLessThan(1e-6);
   });
   it('à pied contre une voiture garée : arrêté au flanc, de son côté (axe à ≥ 0,95 m + rayon du joueur), après 2,5 m de marche au moins', () => {

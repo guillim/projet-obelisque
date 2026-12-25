@@ -53,8 +53,8 @@ describe('sortir de la foule sans téléphone (B514)', () => {
     // un marcheur : 15 cm, la borne de T241 (son balancement propre repart du clip ; 45 à 68 avant)
     for (const [g, f] of Object.entries(GESTES)) {
       // la même main, partie du corps au repos : 4,5 à 24 cm par image selon le geste ; 17 cm, la borne de T241
-      const borne = Math.max(17, 1.4 * joue(qui[3][1], f, { repos: true }).max);
-      for (const [cle, i] of qui) { const z = joue(i, f); expect.soft(z.un, `${cle}, ${g}`).toBeLessThan(cle === 'marcheur' ? 15 : 6); expect.soft(z.max, `${cle}, ${g}`).toBeLessThan(borne); }
+      // (T304 : la référence est la personne jugée ; c'était la quatrième de la liste, un marcheur, dont le repos suit l'allure et la carrure)
+      for (const [cle, i] of qui) { const borne = Math.max(17, 1.4 * joue(i, f, { repos: true }).max), z = joue(i, f); expect.soft(z.un, `${cle}, ${g}`).toBeLessThan(cle === 'marcheur' ? 15 : 6); expect.soft(z.max, `${cle}, ${g}`).toBeLessThan(borne); }
     }
   });
   it('témoin : sans reprendre la pose de la foule, une main saute de plus de 8 cm dans chaque maintien', () => {

@@ -164,7 +164,7 @@ describe('marcheur rattrapé par derrière (B109)', () => {
     expect(walkers.filter(place).length).toBeGreaterThanOrEqual(18);
     for (const i of walkers) {
       const r = run(i, true); expect(r.min, `n° ${i}`).toBeGreaterThan(0.36 + SPEC_R - 0.01);
-      if (place(i)) expect(r.vmax, `n° ${i}`).toBeLessThan(AMB_V * 1.05);
+      if (place(i)) expect(r.vmax, `n° ${i}`).toBeLessThan(a.v[i] * 1.05);
     }
   });
   it('témoin : sans le voir venir, il est poussé', () => {
