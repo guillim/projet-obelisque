@@ -85,6 +85,7 @@ describe('arbres lointains en images (T141)', () => {
 
   it('géométrie : 24 triangles par arbre, chaque enveloppe dans son image, en éventail autour du centre', () => {
     const g = eventail(ENVELOPPES); expect(g.index!.count / 3).toBe(24); expect(ENVELOPPES.length).toBe(4);
+    let bord = 0;
     ENVELOPPES.forEach((c, v) => {
       let avant = -Infinity, tour = 0, aire = 0;
       for (let k = 0; k < c.length; k += 2) {
@@ -96,13 +97,16 @@ describe('arbres lointains en images (T141)', () => {
         aire += (x * (y1 - CADRE.cy) - x1 * (y - CADRE.cy)) / 2;
       }
       expect(tour).toBeLessThan(2 * Math.PI);
-      // serrée sur la découpe : moins que le polygone convexe à 12 côtés qu'elle remplace (55,5 m² pour le plus petit arbre, 62,1 pour le plus grand)
-      expect(aire, `arbre ${v}`).toBeGreaterThan(40); expect(aire).toBeLessThan(58);
+      const e = ECRANS[v]; for (let k = 0; k < e.length; k += 2) bord -= (e[k] * e[(k + 3) % e.length] - e[(k + 2) % e.length] * e[k + 1]) / 2;
+      bord += aire; expect(aire, `arbre ${v}`).toBeGreaterThan(40);
     });
+    // ce que paie l'alpha : l'enveloppe moins sa coque opaque, sur les quatre arbres. 78,7 m² pour les images de T141 ; celles de
+    // T392, aux silhouettes plus découpées, ne doivent pas coûter plus (77 m² ; 90 avec la coque à douze sommets de T233)
+    expect(bord).toBeLessThan(78.7); expect(bord).toBeGreaterThan(50);
   });
 
   it('T233 : la coque opaque tient dans la découpe de son image, devant elle, pointe vers la caméra, et en couvre plus de la moitié', () => {
-    const g = eventail(ECRANS, 1), z = g.getAttribute('position'); expect(g.index!.count / 3).toBe(12); expect(ECRANS.length).toBe(4);
+    const g = eventail(ECRANS, 1), z = g.getAttribute('position'); expect(g.index!.count / 3).toBe(16); expect(ECRANS.length).toBe(4);
     // le bord devant l'image (elle est à 0,4 m derrière l'axe) : tout l'intérieur de l'image est rejeté par la profondeur ; seule la pointe avance
     expect(ECRAN.recul).toBeLessThan(0.4 - 0.05); expect(ECRAN.recul).toBeGreaterThan(0);
     expect(z.getZ(0)).toBe(1); for (let k = 1; k < z.count; k++) expect(z.getZ(k)).toBe(0);
