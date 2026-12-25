@@ -81,7 +81,7 @@ async function recuperer(a: Active, essai: number): Promise<void> {
     const t1 = performance.now(), paquet = lirePaquet(await decompresser(deBase64(texte)), cat, texte.length);
     // les images du paquet sont décodées ici, hors du fil principal : le chantier n'a plus qu'à les envoyer
     const images = new Map<string, ImageBitmap>();
-    for (const t of paquet.tex) if (!t.c) images.set(t.nom, await createImageBitmap(new Blob([t.data as BlobPart], { type: t.type })));
+    for (const t of paquet.tex) if (!t.c) images.set(t.nom, await createImageBitmap(new Blob([t.data as BlobPart], { type: t.type }), { premultiplyAlpha: 'none' }));   // T271 : une découpe prémultipliée aurait un liseré noir
     if (coupe.signal.aborted || a.essai !== essai) { for (const b of images.values()) b.close(); return; }
     a.bitmaps = images;
     if (!duCache) try { await (await caches.open(nom)).put(url, new Response(texte, { headers: { 'Content-Type': 'text/plain' } })); } catch { /* quota, cadre isolé */ }

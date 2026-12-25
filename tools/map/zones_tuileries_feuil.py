@@ -1,0 +1,263 @@
+"""Feuillage taillé et feuille d'atlas du jardin des Tuileries (T271, docs/domaines/zones.md).
+
+Les bosquets des Tuileries sont des masses taillées : un flanc droit de feuilles, un dessous continu percé de ciel, des rangs
+de troncs dessous. Ils sont dessinés ainsi : un rideau le long du contour de chaque bosquet et un plafond de feuilles à
+hauteur de la fourche, au lieu d'un arbre entier par tronc (dont l'image, vue de dessous, était presque noire). Tout ce qui
+est découpé ou texturé dans le jardin tient dans un atlas de bandes horizontales (u se répète) et un seul maillage, sur le
+matériau ajouré de la place (`ajoure`, temporaire.ts : non éclairé, alpha testé), donc la lumière est cuite dans les sommets.
+"""
+import io, math
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+from zones_outils import Maille, VERS_SOLEIL
+
+L_AT, H_AT = 1024, 1024
+# bandes de l'atlas : (premier rang, hauteur en pixels, période en mètres le long de u)
+BANDES = {'lisiere': (0, 352, 20.0), 'plafond': (352, 256, 24.0), 'mur': (608, 256, 12.0), 'haie': (864, 64, 12.0), 'fleurs': (928, 64, 9.0), 'arceaux': (992, 32, 10.0)}
+
+
+def bruit(l, h, nx, ny, graine):
+    """Bruit doux de 0 à 1 qui se raccorde de gauche à droite."""
+    q = np.random.RandomState(graine).rand(ny + 3, nx); q = np.concatenate([q[:, -2:], q, q[:, :3]], 1)
+    k = l / nx; im = Image.fromarray((q * 255).astype(np.uint8)).resize((int(round(q.shape[1] * k)), h + int(round(3 * h / ny))), Image.BICUBIC)
+    a = np.asarray(im, float) / 255; o = int(round(2 * k)); return a[:h, o:o + l]
+
+
+def _feuilles(l, h, n, taille, tons, graine, dens=None, alpha_fond=0, fond=(20, 28, 10)):
+    """Semis de feuilles peintes du fond (sombre) vers l'avant (clair), raccordé de gauche à droite. `dens(x, y)` : 0 à 1."""
+    r = np.random.RandomState(graine); K = 2
+    im = Image.new('RGBA', (l * K, h * K), (*fond, alpha_fond)); d = ImageDraw.Draw(im)
+    for i in range(n):
+        x, y = r.rand() * l, r.rand() * h; p = i / n
+        if dens is not None and r.rand() > dens(x, y, p): continue
+        a, s = r.rand() * math.pi, taille * (0.7 + 0.6 * r.rand()); e = 0.42 + 0.25 * r.rand()
+        c0, c1 = tons[0], tons[1]; q = min(1.0, max(0.0, p * 0.85 + (r.rand() - 0.5) * 0.55)); c = [c0[k] + (c1[k] - c0[k]) * q for k in range(3)]
+        if r.rand() < 0.07: c = [c[0] * 1.2 + 14, c[1] * 1.06, c[2] * 0.8]
+        ca, sa = math.cos(a), math.sin(a)
+        pts = [(s * u, s * e * v) for u, v in ((-1, 0), (-0.4, 0.8), (0.4, 0.75), (1, 0), (0.4, -0.75), (-0.4, -0.8))]
+        for ox in ((0, -l) if x > l / 2 else (0, l)):
+            P = [((x + ox + u * ca - v * sa) * K, (y + u * sa + v * ca) * K) for u, v in pts]
+            if max(p_[0] for p_ in P) < 0 or min(p_[0] for p_ in P) > l * K: continue
+            d.polygon(P, fill=(*[int(min(255, v)) for v in c], 255))
+            if s > 5: d.line([P[0], P[3]], fill=(*[int(min(255, v * 1.12)) for v in c], 255), width=1)
+    return im.resize((l, h), Image.BOX)
+
+
+def _lisiere(l, h):
+    b = bruit(l, h, 11, 6, 3); f = bruit(l, h, 60, 1, 4)[0]; g = bruit(l, h, 9, 1, 5)[0]
+    def dens(x, y, p):
+        xi = int(x) % l; haut = 10 + 26 * f[xi] + 12 * g[xi]; bas = h - 14 - 46 * f[(xi * 3 + 200) % l] - 26 * g[(xi + 400) % l]
+        if y < haut or y > bas: return 0.0
+        m = b[min(h - 1, int(y)), xi]                                       # paquets de feuilles : pleins au soleil, creux sombres
+        return 0.25 + 0.75 * m if p > 0.35 else 1.0
+    im = _feuilles(l, h, 34000, 6.0, ((22, 34, 10), (118, 146, 52)), 7, dens)
+    a = np.asarray(im, float).copy(); y = np.arange(h)[:, None]            # le cœur du rideau est plein : l'ombre du feuillage, pas le ciel
+    plein = (y > 52) & (y < h - 96) & (b > 0.24) & (a[..., 3] < 255); a[plein, :3] = a[plein, :3] * (a[plein, 3:] / 255) + np.array([24, 34, 12]) * (1 - a[plein, 3:] / 255); a[plein, 3] = 255; a[..., :3] *= (0.62 + 0.62 * bruit(l, h, 16, 7, 8))[..., None]
+    return np.clip(a, 0, 255)
+
+
+def _plafond(l, h):
+    """Dessous des couronnes : charpentières, masses sombres, feuilles traversées par le soleil, trous de ciel."""
+    # se raccorde aussi de haut en bas par retournement (les rangs voisins sont en miroir) : rien à faire ici
+    b = bruit(l, h, 14, 5, 13); c = bruit(l, h, 34, 10, 14)
+    dens = lambda x, y, p: 0.0 if c[int(y), int(x) % l] * 0.65 + b[int(y), int(x) % l] * 0.35 < 0.31 else 1.0
+    im = _feuilles(l, h, 21000, 5.6, ((34, 50, 14), (132, 158, 50)), 17, dens)
+    a = np.asarray(im, float).copy(); d = Image.new('L', (l * 2, h * 2), 0); t = ImageDraw.Draw(d); r = np.random.RandomState(5)
+    for i in range(16):
+        x, y, an = r.rand() * l, r.rand() * h, r.rand() * 6.28; w = 5.0
+        for k in range(26):
+            x2, y2 = x + 9 * math.cos(an), y + 6 * math.sin(an)
+            for ox in (-l, 0, l): t.line([((x + ox) * 2, y * 2), ((x2 + ox) * 2, y2 * 2)], fill=255, width=max(1, int(w)))
+            x, y, w = x2, y2, w * 0.93; an += (r.rand() - 0.5) * 0.6
+    br = np.asarray(d.resize((l, h), Image.BOX), float) / 255
+    a[..., :3] *= (0.5 + 0.9 * bruit(l, h, 12, 4, 19))[..., None]
+    a[..., :3] = a[..., :3] * (1 - br[..., None]) + np.array([46, 38, 26]) * br[..., None]; a[..., 3] = np.maximum(a[..., 3], br * 255)
+    return np.clip(a, 0, 255)
+
+
+def _haie(l, h):
+    f = bruit(l, h, 90, 1, 23)[0]
+    a = np.array(_feuilles(l, h, 9000, 3.6, ((20, 32, 12), (92, 122, 50)), 21, lambda x, y, p: 0.0 if y < 2 + 5 * f[int(x) % l] else 1.0), float)
+    k = a[9:, :, 3:] / 255; a[9:, :, :3] = a[9:, :, :3] * k + np.array([18, 26, 10]) * (1 - k); a[9:, :, 3] = 255; return a
+
+
+def _fleurs(l, h):
+    """Bord d'un massif : tiges et feuillage, têtes de fleurs vers le haut."""
+    im = _feuilles(l, h, 5200, 4.2, ((26, 42, 16), (104, 136, 58)), 31, lambda x, y, p: min(1.0, max(0.0, (y - 12 - 9 * math.sin(x * 0.11) - 5 * math.sin(x * 0.31)) / 22)))
+    d = ImageDraw.Draw(im); r = np.random.RandomState(33); teintes = [(222, 120, 150), (238, 232, 220), (168, 122, 190), (232, 196, 84), (204, 74, 70)]
+    for i in range(330):
+        x, y = r.rand() * l, 5 + r.rand() ** 1.5 * 34; c = teintes[(int(x / 60) + int(r.rand() * 2)) % 5]; s = 2.2 + 1.8 * r.rand()
+        for k in range(3): d.ellipse([x - s + k * 1.2, y - s * 0.8 + k * 0.6, x + s - k, y + s * 0.8 - k], fill=(*[int(v * (0.72 + 0.14 * k)) for v in c], 255))
+    return np.asarray(im, float)
+
+
+def _arceaux(l, h):
+    """Arceaux de fonte verte qui bordent les pelouses : demi-cercles qui se croisent, posés tous les 33 cm."""
+    K = 6; im = Image.new('RGBA', (l * K, h * K), (44, 62, 46, 0)); d = ImageDraw.Draw(im); pas = l / 32
+    for i in range(-2, 33):
+        x0 = i * pas; d.arc([x0 * K, 3 * K, (x0 + pas * 1.5) * K, h * 1.9 * K], 180, 360, fill=(58, 84, 60, 255), width=int(2.6 * K))
+    d.rectangle([0, (h - 9) * K, l * K, (h - 7) * K], fill=(58, 84, 60, 255))
+    return np.asarray(im.resize((l, h), Image.BOX), float)
+
+
+def _mur(l, h):
+    """Mur de terrasse de 4,3 m : assises de pierre calcaire, joints, coulures sous le cordon, parapet à panneaux, pied verdi."""
+    m = h / 4.3; r = np.random.RandomState(41); a = np.empty((h, l, 3)); a[:] = (206, 196, 174); y = lambda z: int(round(h - z * m))
+    z, k = 0.0, 0
+    while z < 3.36:
+        e = 0.42 if z > 0.1 else 0.62; y0, y1 = y(min(3.4, z + e)), y(z); x = int(r.rand() * 80)
+        deb = x
+        while x < deb + l:
+            w = int((0.8 + 0.5 * r.rand()) * l / 12); w = min(w, deb + l - x); t = 0.86 + 0.2 * r.rand(); c = np.array([1.0, 0.99 + 0.02 * r.rand(), 0.95 + 0.07 * r.rand()]) * t
+            for q in range(x, x + w): a[y0:y1, q % l] *= c
+            a[y0:y1, x % l] *= 0.66; a[y0:y1, (x + 1) % l] *= 1.06; x += w
+        a[y0] *= 0.68; a[min(h - 1, y0 + 1)] *= 1.07; z += e; k += 1
+    # cordon, parapet : bandeau, panneaux en creux de 2,6 m, couronnement
+    a[y(3.52):y(3.36)] = (222, 213, 192); a[y(3.36):y(3.36) + 9] *= np.linspace(0.45, 0.95, 9)[:, None, None]
+    a[y(4.3):y(3.52)] = (210, 201, 181); np4 = l // 4
+    for i in range(4):
+        x0, x1 = i * np4 + 14, (i + 1) * np4 - 14; ya, yb = y(4.08), y(3.62)
+        a[ya:yb, x0:x1] *= 0.86; a[ya:ya + 4, x0:x1] *= 0.55; a[ya:yb, x0:x0 + 4] *= 0.62; a[yb:yb + 2, x0:x1] *= 1.12
+        a[y(4.3):y(3.52), i * np4] *= 0.7
+    a[y(4.14):y(4.14) + 3] *= 0.72
+    g1, g2 = bruit(l, h, 60, 1, 43)[0], bruit(l, h, 12, 1, 44)[0]; zz = (h - np.arange(h))[:, None] / m
+    coul = np.clip(1 - (3.36 - zz) / (0.4 + 2.4 * g1[None] ** 2), 0, 1) * (zz < 3.36) * np.clip(g1 * 1.5 - 0.35, 0, 1)[None]
+    a *= (1 - 0.42 * coul * (0.4 + g2[None]))[..., None]
+    a *= (0.88 + 0.22 * bruit(l, h, 9, 3, 45))[..., None] * (0.95 + 0.1 * bruit(l, h, 90, 24, 46))[..., None]
+    pied = np.clip(1 - zz / (0.35 + 0.9 * g2[None]), 0, 1); a = a * (1 - 0.45 * pied[..., None]) + np.array([86, 88, 60]) * 0.45 * pied[..., None]
+    a += r.normal(0, 4.5, (h, l, 1)); return np.dstack([np.clip(a, 0, 255), np.full((h, l), 255.0)])
+
+
+def atlas(qualite=62):
+    """Atlas RVBA en WebP, première ligne en haut des bandes (v = 1 - rang / H une fois retourné, voir `uv`)."""
+    a = np.zeros((H_AT, L_AT, 4)); f = dict(lisiere=_lisiere, plafond=_plafond, mur=_mur, haie=_haie, fleurs=_fleurs, arceaux=_arceaux)
+    for n, (y0, h, _) in BANDES.items():
+        b = np.array(f[n](L_AT, h)); vide = b[..., 3] < 8                    # sous le vide, la couleur moyenne : pas de liseré noir dans les mipmaps
+        if vide.any(): b[vide, :3] = b[~vide][:, :3].mean(0)
+        a[y0:y0 + h] = b
+    im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA'); s = io.BytesIO(); im.save(s, 'WEBP', quality=qualite, alpha_quality=60, method=6, exact=True); return s.getvalue(), im
+
+
+def uv(bande, u_m, t):
+    """Coordonnées d'atlas : `u_m` mètres le long de la bande, `t` de 0 (bas) à 1 (haut). Le rang 0 de l'image est à v = 0."""
+    y0, h, p = BANDES[bande]; return (u_m / p, (y0 + h - 1.5 - t * (h - 3)) / H_AT)
+
+
+# ---------------------------------------------------------------- contours des bosquets
+def masse(pts, demi, ferme=5):
+    """Masque de 1 m : carrés de demi-côté `demi` autour des troncs, trous fermés. Rend (masque, x0, y0)."""
+    x0, y0 = math.floor(min(p[0] for p in pts)) - 12, math.floor(min(p[1] for p in pts)) - 12
+    l, h = math.ceil(max(p[0] for p in pts)) + 12 - x0, math.ceil(max(p[1] for p in pts)) + 12 - y0
+    im = Image.new('L', (l, h), 0); d = ImageDraw.Draw(im)
+    for x, y in pts: d.rectangle([round(x - demi - x0), round(y - demi - y0), round(x + demi - x0) - 1, round(y + demi - y0) - 1], fill=255)
+    im = im.filter(ImageFilter.MaxFilter(ferme)).filter(ImageFilter.MinFilter(ferme)); return np.asarray(im) > 0, x0, y0
+
+
+def _simplifier(p, tol):
+    if len(p) < 3: return p
+    a, b = p[0], p[-1]; L = math.dist(a, b) or 1e-9
+    e = [abs((b[0] - a[0]) * (a[1] - q[1]) - (a[0] - q[0]) * (b[1] - a[1])) / L if L > 1e-6 else math.dist(a, q) for q in p]; i = int(np.argmax(e))
+    return [a, b] if e[i] <= tol else _simplifier(p[:i + 1], tol)[:-1] + _simplifier(p[i:], tol)
+
+
+def contours(m, x0, y0, tol=2.3):
+    """Contours fermés du masque, intérieur à gauche, simplifiés."""
+    suiv = {}; h, l = m.shape; M = lambda x, y: 0 <= x < l and 0 <= y < h and m[y, x]
+    ys, xs = np.nonzero(m)
+    for x, y in zip(xs.tolist(), ys.tolist()):
+        for a, b, v in (((x, y), (x + 1, y), (x, y - 1)), ((x + 1, y), (x + 1, y + 1), (x + 1, y)), ((x + 1, y + 1), (x, y + 1), (x, y + 1)), ((x, y + 1), (x, y), (x - 1, y))):
+            if not M(*v): suiv.setdefault(a, []).append(b)
+    r = []
+    while suiv:
+        a = next(iter(suiv)); p = [a]
+        while True:
+            q = suiv[p[-1]]; b = q.pop()
+            if not q: del suiv[p[-1]]
+            if b == a: break
+            p.append(b)
+        k = max(range(len(p)), key=lambda i: math.dist(p[i], p[0])); s = _simplifier(p[:k + 1], tol)[:-1] + _simplifier(p[k:] + [p[0]], tol)[:-1]
+        if len(s) >= 3: r.append([(x + x0, y + y0) for x, y in s])
+    return r
+
+
+def couper(m, x):
+    """Le maillage en deux, ouest et est de `x` (centre de chaque triangle) : ce qui est derrière la caméra sort du champ d'un bloc."""
+    r = []
+    for est in (False, True):
+        k = Maille(m.attrs); vu = {}
+        for i in range(0, len(m.idx), 3):
+            t = m.idx[i:i + 3]
+            if (sum(m.a['position'][q * 3] for q in t) / 3 >= x) != est: continue
+            for q in t:
+                if q not in vu:
+                    vu[q] = k.n()
+                    for n, c in m.attrs.items(): k.a[n] += m.a[n][q * c:q * c + c]
+                k.idx.append(vu[q])
+        r.append(k)
+    return r
+
+
+class Feuillage(Maille):
+    """Maillage du matériau ajouré : position, normale, uv, couleur (linéaire, lumière cuite)."""
+    def __init__(self): super().__init__({'position': 3, 'normal': 3, 'uv': 2, 'color': 3}); self.r = np.random.RandomState(271)
+
+    def bosquet(self, pts, bas, haut, z0=0.0, demi=4.2, plafond=True, pas=6.0):
+        """Masse taillée au-dessus des troncs `pts` : rideau de `bas` à `haut` (m au-dessus de z0) et plafond percé."""
+        m, x0, y0 = masse(pts, demi); r = self.r; S = VERS_SOLEIL; q = math.hypot(S[0], S[1])
+        for c in contours(m, x0, y0):
+            u = r.rand() * 20; n = len(c); s = []                                # sommets du rideau, avec un peu de jeu
+            for a, b in zip(c, c[1:] + c[:1]):
+                L = math.dist(a, b); k = max(1, round(L / pas)); s += [(a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k, i == 0) for i in range(k)]
+            jeu = [(0.0 if coin else (r.rand() - 0.5) * 0.5, (r.rand() - 0.5) * 0.9, (r.rand() - 0.5) * 0.5, 0.86 + 0.28 * r.rand()) for _, _, coin in s]
+            for i in range(len(s)):
+                j = (i + 1) % len(s); a, b = s[i], s[j]; L = math.hypot(b[0] - a[0], b[1] - a[1])
+                nx, ny = (b[1] - a[1]) / L, -(b[0] - a[0]) / L; ens = max(0.0, (nx * S[0] + ny * S[1]) / q)
+                P = lambda e, g, z: (e[0] + nx * g[0], e[1] + ny * g[0], z0 + z)
+                A, B = [P(a, jeu[i], bas + jeu[i][2]), P(b, jeu[j], bas + jeu[j][2])], [P(b, jeu[j], haut + jeu[j][1]), P(a, jeu[i], haut + jeu[i][1])]
+                f = lambda g, z: [g[3] * ((0.36 + 0.86 * ens) * t) * (0.62 if z else 1.0) for t in ((1.0, 1.0, 0.8) if ens > 0.05 else (0.92, 1.0, 0.9))]
+                uvs = [uv('lisiere', u, 0), uv('lisiere', u + L, 0), uv('lisiere', u + L, 1), uv('lisiere', u, 1)]
+                self.face(A + B, (nx, ny, 0), uv=uvs, color=[f(jeu[i], 1), f(jeu[j], 1), f(jeu[j], 0), f(jeu[i], 0)])
+                # vu de dedans : à contre-jour, plus jaune quand le soleil est derrière
+                dos = lambda g: [g[3] * (0.34 + 0.62 * ens) * t for t in (1.0, 1.0, 0.6)]
+                self.face(A + B, (-nx, -ny, 0), uv=uvs, color=[dos(jeu[i]), dos(jeu[j]), dos(jeu[j]), dos(jeu[i])]); u += L
+        if not plafond: return
+        # plafond : bandes de 6 m en y, coupées au contour, hauteurs et tons irréguliers aux sommets d'une trame commune
+        H, l = m.shape; ry = lambda y: np.random.RandomState((int(y) * 7919 + 13) % 2**31)
+        def noeud(x, y):
+            h = abs(math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1; g = abs(math.sin(x * 39.3 + y * 11.13) * 24634.63) % 1; return bas + 0.55 + 1.1 * h, 0.55 + 0.75 * g
+        t = 3
+        for k, y in enumerate(range(0, H, 2 * t)):
+            rang = m[min(H - 1, y + t)]; x = 0
+            while x < l:
+                if not rang[x]: x += 1; continue
+                e = x
+                while e < l and rang[e]: e += 1
+                xs = [x] + [v for v in range((x // 6 + 1) * 6, e, 6) if v - x > 2 and e - v > 2] + [e]; x = e
+                for xa, xb in zip(xs, xs[1:]):
+                    c = [(xa, y), (xb, y), (xb, y + 2 * t), (xa, y + 2 * t)]; h = [noeud(p + x0, w + y0) for p, w in c]
+                    v = lambda w: 0.0 if ((w // (2 * t)) % 2) else 1.0
+                    self.face([(p + x0, w + y0, z0 + g[0]) for (p, w), g in zip(c, h)], (0, 0, -1), uv=[uv('plafond', p + x0, v(w)) for p, w in c],
+                              color=[[g[1] * 0.95, g[1], g[1] * 0.6] for g in h])
+
+    def bande(self, a, b, z0, z1, bande, coul, n=None, u0=0.0, t0=0.0, t1=1.0, dos=None):
+        """Pan vertical de a à b (normale à droite de a→b si `n` est absent) sur une bande de l'atlas ; `dos` : teinte de l'autre face."""
+        L = math.dist(a[:2], b[:2]); n = n or ((b[1] - a[1]) / L, -(b[0] - a[0]) / L, 0)
+        za, zb = z0 if isinstance(z0, tuple) else (z0, z0); zc, zd = z1 if isinstance(z1, tuple) else (z1, z1)
+        P = [(a[0], a[1], za), (b[0], b[1], zb), (b[0], b[1], zd), (a[0], a[1], zc)]; U = [uv(bande, u0, t0), uv(bande, u0 + L, t0), uv(bande, u0 + L, t1), uv(bande, u0, t1)]
+        self.face(P, n, uv=U, color=[coul] * 4)
+        if dos: self.face(P, tuple(-v for v in n), uv=U, color=[dos] * 4)
+
+    def haie(self, a, b, e, h):
+        """Haie taillée de demi-épaisseur `e` : deux flancs de feuilles et un dessus plus clair."""
+        L = math.dist(a, b); n = ((b[1] - a[1]) / L, -(b[0] - a[0]) / L); q = math.hypot(*VERS_SOLEIL[:2])
+        A = [(a[0] + n[0] * e * s, a[1] + n[1] * e * s) for s in (1, -1)]; B = [(b[0] + n[0] * e * s, b[1] + n[1] * e * s) for s in (1, -1)]
+        for i, s in ((0, 1), (1, -1)):
+            ens = max(0.0, s * (n[0] * VERS_SOLEIL[0] + n[1] * VERS_SOLEIL[1]) / q); k = 0.5 + 0.75 * ens
+            self.bande(A[i], B[i], 0, h, 'haie', [k, k, k * 0.86], (n[0] * s, n[1] * s, 0), u0=a[0] + a[1])
+        z = h - 0.05; self.face([(*A[0], z), (*B[0], z), (*B[1], z), (*A[1], z)], (0, 0, 1), color=[[1.35, 1.35, 1.0]] * 4,
+                                uv=[uv('haie', 0, 0.05), uv('haie', L, 0.05), uv('haie', L, 0.85), uv('haie', 0, 0.85)])
+
+    def haie_haute(self, a, b, h):
+        """Haie de bord de carte, vue d'un seul côté : trois rangs de feuilles, le dernier frangé, plus sombre au pied."""
+        for i in range(3):
+            k = (0.42, 0.55, 0.7)[i]; self.bande(a, b, h * i / 3 - (0.08 if i else 0), h * (i + 1) / 3, 'haie', [k, k, k * 0.88], (0, -1, 0), u0=i * 1.3, t1=1.0 if i == 2 else 0.84)

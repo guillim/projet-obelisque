@@ -16,6 +16,15 @@ export function niveauArbre(d: number, avant: number): number {
   return n;
 }
 
+/** T271 (B579) : niveau d'une copie d'un modèle du paquet, `seuils` croissants (m), 2 m de marge de part et d'autre. */
+export const MARGE_MODELE = 2;
+export function niveauModele(d: number, avant: number, seuils: readonly number[]): number {
+  let n = avant;
+  while (n < seuils.length && d > seuils[n] + MARGE_MODELE) n++;
+  while (n > 0 && d < seuils[n - 1] - MARGE_MODELE) n--;
+  return n;
+}
+
 /** Premier maillage instancié de la place dont le matériau porte ce nom : la forme de dessin qu'un modèle du paquet doit suivre. */
 export function gabaritInstance(scene: THREE.Scene, mat: string): THREE.InstancedMesh | null {
   let g: THREE.InstancedMesh | null = null;
@@ -58,19 +67,32 @@ function copie(g: THREE.InstancedMesh, n: number, nom: string, geo = g.geometry,
 export function monterCopies(scene: THREE.Scene, zone: string, inst: readonly InstZone[], modeles: Map<string, { geo: THREE.BufferGeometry; mat: string; ordre: number; ombre: boolean }>, materiau: (nom: string) => THREE.Material | null, base: (nom: string) => string): Copies {
   const mailles: THREE.InstancedMesh[] = [], geometries: THREE.BufferGeometry[] = [];
   const hub = (n: string) => (scene.getObjectByName(n) as THREE.InstancedMesh | undefined) ?? null;
-  const arbres: InstZone[] = [], loin: InstZone[] = [];
+  const arbres: InstZone[] = [], loin: InstZone[] = [], rangers: ((x: number, y: number) => void)[] = [];
+  let rx = 1e9, ry = 1e9;
+  const majModeles = (x: number, y: number) => { if (!rangers.length || Math.hypot(x - rx, y - ry) < 4) return; rx = x; ry = y; for (const f of rangers) f(x, y); };
   for (const d of inst) {
     if (d.modele === 'arbre') arbres.push(d); else if (d.modele === 'arbre-loin') loin.push(d);
     else {
-      const m = modeles.get(d.modele)!, nom = d.mat ?? m.mat, g = gabaritInstance(scene, base(nom)), mat = materiau(nom);
-      if (!g || !mat) throw new Error(`matériau sans forme instanciée dans la place : ${nom}`);
-      const n = d.poses.length / POSE, w = copie(g, n, `zone-${zone}-${d.nom}`, m.geo, mat, !!g.instanceColor), pts = new Float32Array(n * 3);
-      w.count = n; w.receiveShadow = d.ombre || m.ombre; w.renderOrder = m.ordre; w.castShadow = false;
-      for (let i = 0; i < n; i++) { w.setMatrixAt(i, matrice(d.poses, i, 0)); if (g.instanceColor) w.setColorAt(i, BLANC); pts.set(d.poses.subarray(i * POSE, i * POSE + 3), i * 3); }
-      englober(w, pts, n); mailles.push(w);
+      // un maillage par niveau ; sans niveaux, un seul, rangé une fois pour toutes
+      const n = d.poses.length / POSE, seuils = d.niveaux.map(v => v[1]), ws = [d.modele, ...d.niveaux.map(v => v[0])].map((nm, k) => {
+        const m = modeles.get(nm)!, nom = d.mat ?? m.mat, g = gabaritInstance(scene, base(nom)), mat = materiau(nom);
+        if (!g || !mat) throw new Error(`matériau sans forme instanciée dans la place : ${nom}`);
+        const w = copie(g, n, `zone-${zone}-${d.nom}${k ? '-' + k : ''}`, m.geo, mat, !!g.instanceColor);
+        w.receiveShadow = d.ombre || m.ombre; w.renderOrder = m.ordre; w.castShadow = false; mailles.push(w);
+        return { w, pts: new Float32Array(n * 3), n: 0 };
+      });
+      const niv = new Uint8Array(n).fill(seuils.length), ranger = (x: number, y: number) => {
+        for (const f of ws) f.n = 0;
+        for (let i = 0; i < n; i++) {
+          const k = i * POSE, f = ws[niv[i] = niveauModele(Math.hypot(d.poses[k] - x, -d.poses[k + 2] - y), niv[i], seuils)];
+          f.w.setMatrixAt(f.n, matrice(d.poses, i, 0)); if (f.w.instanceColor) f.w.setColorAt(f.n, BLANC); f.pts.set(d.poses.subarray(k, k + 3), f.n++ * 3);
+        }
+        for (const f of ws) { f.w.count = f.n; f.w.instanceMatrix.needsUpdate = true; if (f.w.instanceColor) f.w.instanceColor.needsUpdate = true; englober(f.w, f.pts, f.n); }
+      };
+      if (seuils.length) rangers.push(ranger); else ranger(0, 0);
     }
   }
-  if (!arbres.length && !loin.length) return { mailles, geometries, maj: () => {} };
+  if (!arbres.length && !loin.length) return { mailles, geometries, maj: majModeles };
 
   // --- arbres ---
   const image = hub('t141-cartes'), ecran = hub('t212-ecrans'), voute = hub('t250-voute');
@@ -104,6 +126,7 @@ export function monterCopies(scene: THREE.Scene, zone: string, inst: readonly In
   const regions = [...arbres, ...loin].map(d => ({ d, proche: d.modele === 'arbre', f: famille(lointains, d.poses.length / POSE, d.nom, carreau ?? undefined), niv: new Uint8Array(d.poses.length / POSE).fill(3) }));
   let ax = 1e9, ay = 1e9;
   const maj = (x: number, y: number) => {
+    majModeles(x, y);
     if (Math.hypot(x - ax, y - ay) < 4) return; ax = x; ay = y;
     for (const f of [...pres, legers]) if (f) f.n = 0;
     for (const r of regions) {
