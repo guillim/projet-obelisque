@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { groundAt } from '@shared/world';
-import { TACHE, taches, teinteTache } from './contact';
-import { GUIDON, PLATEAU_Y } from './personnages/trottinette';
+import { TACHE, taches, teinteTache } from '../contact';
+import { GUIDON, PLATEAU_Y } from '../personnages/trottinette';
 
 /** Penchée sur sa béquille (rad, roulis). */
 export const BEQUILLE = 0.13;
