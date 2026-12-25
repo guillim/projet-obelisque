@@ -67,6 +67,9 @@ describe('changement de corps d\'un marcheur (B390, B300)', () => {
     juge(() => { expect(bascules.length).toBeGreaterThanOrEqual(14); expect(pire).toBeLessThan(ordinaires[ordinaires.length - 1]); expect(bascules[bascules.length >> 1]).toBeLessThan(p95); });
   });
   it('quelqu\'un d\'arrêté garde son maintien aux deux bascules', () => {
+    // horloges remises à zéro : le résultat ne doit pas dépendre du nombre de pas joués par le test d'avant (B664 : à certains instants
+    // de sa boucle, la main d'une personne qui parle bouge jusqu'à 11 cm à la bascule)
+    c.amb.clock = 0; t = 100;
     let pire = 0, n = 0, vus = 0;
     for (let i = c.n0; i < c.n && n < 24; i++) { if (c.amb.kind[i] === 1) continue; n++; let av: Corps | null = null;
       for (const [d0, d1] of [[14.5, 13.5], [15.5, 16.5]]) { av = null; for (let k = 0; k <= 12; k++) { const r = image(i, d0 + (d1 - d0) * k / 12, c.h[i] + 0.4); if (av && av.complet !== r.complet) { vus++; const s = saut(av, r); if (Math.max(...s) > pire) { pire = Math.max(...s); } } av = r; } }
