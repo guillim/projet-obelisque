@@ -10,7 +10,7 @@ import { BOUCLES, cerclesFestival, longueurBoucle, surBoucle } from '../../share
 import { CABINES, devantPorte, SECRETE } from '../../shared/passage';
 import { makeCrowd, specX, specY, STAGE } from '../../shared/concert';
 import { addAmbient } from '../../shared/ambiance';
-import { slot } from '../../shared/comportements/file-crepes';
+import { slot } from '../../shared/comportements/file-places';
 import { flightFloor } from '../../shared/balloon';
 import { DEFAULT_CAR, makeCar, stepCar } from '../../shared/car';
 import { VUES } from '../src/jeu/banc-parcours';

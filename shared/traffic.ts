@@ -6,12 +6,23 @@
 // (retireAi) et une remplaçante revient plus tard par la rue Royale, hors de vue (respawn dans stepTraffic).
 import * as det from './maths';
 import { makeCar, type CarState } from './car';
-import { laneLength, lanePoint, LANES } from './world';
+import { abscisseApres, abscisseAvant, laneLength, lanePoint, LANES, LANES_AVANT, type Lane } from './world';
 
 // gone : secondes avant le retour d'une remplaçante (0 : en circulation ; Infinity : c'est le serveur qui décidera) ; gen : remplaçantes déjà venues (teinte)
 // hold : secondes d'attente restantes après une personne sur la trajectoire
 export interface AiCar { lane: number; s: number; v: number; cruise: number; st: CarState; blocked: number; gone: number; gen: number; hold: number }
 export interface Obstacle { x: number; y: number }
+
+// T194 : les voies sur lesquelles roule la circulation. Celles d'aujourd'hui, sauf sur un téléphone joint à un serveur d'avant, qui
+// compte les abscisses le long des voies d'avant (le serveur, lui, ne change jamais). Mêmes files, même nombre de voitures par file.
+export let voies: Lane[] = LANES;
+/** Change de voies : chaque voiture garde sa place sur la partie commune (au-delà, le début de la file ; le serveur la replace). */
+export function choisirVoies(cars: AiCar[], neuves: boolean): void {
+  const v = neuves ? LANES : LANES_AVANT;
+  if (v === voies) return;
+  voies = v;
+  for (const c of cars) c.s = neuves ? abscisseApres(c.lane, c.s) : Math.max(0, abscisseAvant(c.lane, c.s));
+}
 
 export function makeTraffic(n: number): AiCar[] {
   // Voitures réparties au prorata de la longueur des boucles, à intervalles réguliers sur chacune
@@ -34,14 +45,14 @@ export function makeTraffic(n: number): AiCar[] {
 export const wrapS = (s: number, L: number) => { const w = ((s % L) + L) % L; return w < L ? w : 0; };
 // En ligne : correction douce vers l'abscisse s du serveur, franche si l'écart est grand
 export function followAi(c: AiCar, s: number): void {
-  const L = laneLength(LANES[c.lane]); let d = (s - c.s) % L; if (d > L / 2) d -= L; if (d < -L / 2) d += L;
+  const L = laneLength(voies[c.lane]); let d = (s - c.s) % L; if (d > L / 2) d -= L; if (d < -L / 2) d += L;
   c.s = wrapS(c.s + (Math.abs(d) > 30 ? d : d * 0.06), L);
 }
 
 const tmp = { x: 0, y: 0, h: 0, v: 0 }, look = { x: 0, y: 0, h: 0, v: 0 };
 // Abscisse le long de la voie, devant la voiture (de c.s à c.s + LOOK), où la personne (x, y) est à moins de PERSON_CLEAR m
 // de l'axe ; Infinity si elle n'y est pas. Projection sur les segments déjà échantillonnés (un par mètre) : pas de lanePoint.
-function personAlong(lane: (typeof LANES)[number], s: number, x: number, y: number, max: number): number {
+function personAlong(lane: Lane, s: number, x: number, y: number, max: number): number {
   const ds = lane.L / lane.n, i0 = Math.floor(s / ds), m = Math.ceil(Math.min(max, LOOK) / ds) + 1, r2 = PERSON_CLEAR * PERSON_CLEAR;
   // premier passage à portée, puis on garde le pied de la perpendiculaire le plus proche tant qu'on y reste (sinon l'arrêt
   // se calerait sur le bord du disque, ~1 m trop tôt)
@@ -64,7 +75,8 @@ export const PERSON_CLEAR = 1.4, STAY_R = 3.4, AI_TAKE_R = 3.2, AI_TAKE_V = 0.4;
 export const PERSON_STOP = 4.8;
 const PERSON_DECEL = 4, LOOK = 26, HOLD_S = 1.2;
 // Point de retour des remplaçantes : l'abscisse la plus au nord de chaque boucle (fond de la rue Royale, hors de vue)
-const SPAWN_S = LANES.map(l => { let best = 0; for (let i = 0; i < l.n; i++) if (l.y[i] > l.y[best]) best = i; return best * l.L / l.n; });
+const fond = (l: Lane) => { let best = 0; for (let i = 0; i < l.n; i++) if (l.y[i] > l.y[best]) best = i; return best * l.L / l.n; };
+const SPAWN = new Map([LANES, LANES_AVANT].map(v => [v, v.map(fond)]));
 // Garée hors du monde (ni rendue, ni heurtée) tant qu'elle est partie
 const hide = (c: AiCar, i: number) => { c.st.x = 0; c.st.y = -9000 - i * 20; c.st.vx = c.st.vy = c.st.vf = 0; };
 
@@ -77,21 +89,21 @@ export function retireAi(cars: AiCar[], i: number, delay: number): void {
   const c = cars[i]; c.gone = delay; c.v = 0; c.blocked = 0; c.hold = 0; hide(c, i);
 }
 // Remet la voiture i en circulation à l'abscisse s (par défaut le fond de la rue Royale) ; gen : nouvelle teinte.
-export function restoreAi(cars: AiCar[], i: number, s = SPAWN_S[cars[i].lane], gen = cars[i].gen + 1): void {
-  const c = cars[i]; c.gone = 0; c.gen = gen; c.s = wrapS(s, LANES[c.lane].L); c.hold = 0; c.blocked = 0;
-  lanePoint(LANES[c.lane], s, tmp); c.v = Math.min(6, tmp.v); c.st.x = tmp.x; c.st.y = tmp.y; c.st.h = tmp.h;
+export function restoreAi(cars: AiCar[], i: number, s = SPAWN.get(voies)![cars[i].lane], gen = cars[i].gen + 1): void {
+  const c = cars[i]; c.gone = 0; c.gen = gen; c.s = wrapS(s, voies[c.lane].L); c.hold = 0; c.blocked = 0;
+  lanePoint(voies[c.lane], s, tmp); c.v = Math.min(6, tmp.v); c.st.x = tmp.x; c.st.y = tmp.y; c.st.h = tmp.h;
 }
 
 // obstacles : voitures (couloir droit devant le capot) ; people : personnes debout (couloir le long de la voie, voir PERSON_CLEAR).
 // auto : la voiture partie revient d'elle-même après son délai (hors ligne et sur le serveur ; en ligne, le téléphone suit le serveur).
 export function stepTraffic(cars: AiCar[], obstacles: readonly Obstacle[], dt: number, people: readonly Obstacle[] = [], auto = true): void {
   for (let i = 0; i < cars.length; i++) {
-    const c = cars[i], lane = LANES[c.lane], L = laneLength(lane);
+    const c = cars[i], lane = voies[c.lane], L = laneLength(lane);
     if (c.gone > 0) {
       c.gone -= dt;
       if (c.gone > 0) continue;
       // retour seulement si la place est libre et que personne n'est assez près pour la voir apparaître ; sinon nouvel essai plus tard
-      const s0 = SPAWN_S[c.lane]; lanePoint(lane, s0, look); let clear = auto;
+      const s0 = SPAWN.get(voies)![c.lane]; lanePoint(lane, s0, look); let clear = auto;
       for (let j = 0; j < cars.length && clear; j++) if (j !== i && cars[j].gone === 0 && cars[j].lane === c.lane) { const d = ((cars[j].s - s0) % L + L) % L; if (Math.min(d, L - d) < 25) clear = false; }
       for (const o of [...obstacles, ...people]) if (clear && det.hypot(o.x - look.x, o.y - look.y) < 45) clear = false;
       if (!clear) { c.gone = 0.5; continue; }
