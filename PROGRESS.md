@@ -5515,3 +5515,19 @@ Décisions et limites : `docs/domaines/zones.md`. Rendu logiciel 844 × 390 seul
 - Marche de (396, 70) à (406, 70), une image tous les 2 m : pas de saut de clarté vu au changement de niveau ; pas un contrôle image par image.
 - Tests de `tuileries.test.mjs` mis à jour : triangles du tronc proche (284), anneaux à 3,2 et 3,8 m (au moins dix sommets).
 
+**Étape 4** (paquet v13), écorce reprise, bout est et massifs. Base refusionnée avec `claude/bold-ride-ywdny2` (94919fb9 : T286, `coiffes`, voitures de la place non dessinées du fond du jardin).
+- Écorce : chaque assise a ses fissures, décalées d'un demi-pas plus ou moins un quart tiré ; 10 anneaux, 348 triangles (284). Limite : les assises changent aux mêmes hauteurs sur tous les troncs.
+- Bout est : les 7 caisses en travers de l'axe retirées (leurs 14 tirages consommés pour ne rien déplacer), 6 ifs taillés à y = −6,3 et 7,3, x = 598,5, 606,5 et 614,5, sans solide (hors de l'aire). Massifs dont le centre est au-delà de x = 600 dessinés jusqu'à 612 ; second rang de 1,05 m.
+- Paquet 1 847 332 octets ; 43 054 triangles dans ses maillages, 58 262 au point le plus chargé ; 3 190 solides.
+- Retours, paquet final (appels / triangles) : (345, 70) 110 / 223 089 ; (410, 85) 108 / 222 200 ; (330, 0) 113 / 225 573 ; (589, −1) 109 / 209 353 ; (312, 0) 111 / 211 462 ; (220, 0) 126 / 232 676. Vers l'est : (140, 0) 65 / 167 934 ; (312, 0) 41 / 114 338 ; (589, −1) 30 / 86 682. 132 programmes, 131 textures, 0 erreur de page.
+- Tests : `t285.test.mjs` (6 tests ; ceux de l'étape 4 échouent sur v12 : 0 fleur au sud, 7 caisses) ; `tuileries.test.mjs` : bout de l'allée lu dans le feuillage, tronc proche à 348 triangles au plus.
+- Non fait : texture des murs de soutènement, parasols des kiosques, pelouses du lointain au-delà de x = 600.
+- Non vérifié sur toute la tâche : temps d'image, suites de rendu (régression, impact), iPhone ; seuils regardés sur des images fixes ; `decor.md`, `lumiere.md` et `performance.md` lus par recherche seulement.
+
+**Étape 5** (paquet v14), écorce, troisième version, après le regard de l'orchestrateur sur v13 (écailles empilées, pire que v12).
+- Sept fissures d'un seul tenant du pied à la fourche, sommets partagés d'un anneau au suivant (aucun décrochement), ondulées (marche bornée à 0,2 rad), inégalement espacées et larges ; clarté de la fissure sur celle de la plaque : 0,48 mesuré sur v12 et sur v13, bornes du test sur v14 : 0,55 à 0,8. Niveau moyen : tons 0,78 et 1,26.
+- Tronc proche 256 triangles (348) ; paquet 1 843 072 octets ; 42 962 triangles dans ses maillages, 56 974 au point le plus chargé.
+- Retours : (345, 70) 110 appels / 216 985 triangles ; (410, 85) 110 / 217 628. Planche v9 / v12 / v14 aux deux vues et recadrage d'un tronc tout près.
+- Test d'écorce réécrit : échoue sur v13 et sur v12 (contraste 0,48). Texte de `zones.md` corrigé : le paquet étiquette déjà les douze tables des kiosques `zone-table`, les parasols sont faits par T286.
+- Non vérifié : changement de niveau à 14 m sur cette version ; temps d'image.
+
