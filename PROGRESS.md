@@ -6322,3 +6322,10 @@ Description, mesures et limites : `docs/lieux/havre.md` (T402). Champs de fiche 
 - **`voisin.py`** : `Porte` (repère d'une porte, couper un maillage au plan), `raccorder` (vue du voisin à travers une porte, dans les deux sens), `_feuille` (son sol et un morceau de sa feuille) ; `_voir` regarde vers l'axe de la porte quand elle est en biais. `volumes.rue_loin` et `silhouettes` sont partis.
 - **Fausse piste** : un premier pan au bout est reliait les deux fronts par la corde ; l'angle du relevé est arrondi et l'immeuble passait devant. Il en faut deux.
 - **`royale` v20 inchangé** après le crochet des pignons (`Facades.pignon`), actif dans les seuls lieux en biais.
+
+## T424 — plus de voiture réduite à l'arrêt au coin (25 déc., branche `t424-rampe-coin`)
+
+- Reste de la relecture de T420 : quelqu'un entrant dans la sortie pendant qu'une voiture est dans la rampe la laissait réduite. `shared/traffic.ts` : engagée avant le saut, elle le finit et quitte la circulation ; `cars-bouts.ts` : sous 3 m/s dans une rampe la voiture regrandit (entière à l'arrêt, après le saut aussi). `vo` reste 3 (aucun serveur en ligne ne l'annonce encore).
+- Essais `t420-coin.test.mjs` (arrivée tous les 0,2 m de −6 à +6 m du saut, quatre points) : les 5 nouveaux échouent sur le code d'avant.
+- Passages, 30 min simulées avec les promeneurs : 5,323 par minute avant et après (essai jetable, personne dans la sortie).
+- Regardé : `planches/T424/coin-arrete.jpg`. Non lancés : `regression`, `multi`, `ab`, `perf`.
