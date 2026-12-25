@@ -37,6 +37,7 @@ export const GENS_MARGELLES: readonly (readonly [number, number, number])[] = [
 ];
 /** Devant la place : où l'on se tient une fois debout, puis où l'on s'écarte au pas (m). */
 const DEBOUT = 0.9, LARGE = 1.5;
+const GRP_MARGELLE = 400;
 export function siegeMargelle(f: number, j: number, k: number): Assis {
   const p = placeMargelle(f, j, k), c = det.cos(p.h), s = det.sin(p.h);
   return { ...p, sx: p.x + c * DEBOUT, sy: p.y + s * DEBOUT, lx: p.x + c * LARGE, ly: p.y + s * LARGE, rond: { r: 0 }, levee: MARGELLE_Z };
@@ -55,6 +56,9 @@ export function asseoirPlace(c: AmbCrowd): AmbCrowd {
   out.sieges = undefined;
   for (let k = 0; k < l.length; k++) {
     const i = c.n + k; out.loop[i] = A_IDLE;
+    // deux voisins d'un même panneau forment une paire : un numéro de groupe commun (mémoire, T345)
+    const [bassin, panneau] = GENS_MARGELLES[k];
+    if (GENS_MARGELLES.filter(([f, j]) => f === bassin && j === panneau).length > 1) out.amb.grp[i] = GRP_MARGELLE + bassin * PANNEAUX + panneau;
     // leur maille de la grille de présence : sans elle aucun corps ne les trouverait
     if (g) g.d[Math.floor((l[k].y - g.y0) / g.cell) * g.w + Math.floor((l[k].x - g.x0) / g.cell)] = 1;
   }
