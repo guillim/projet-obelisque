@@ -1,6 +1,6 @@
 // Grande texture du sol (T16 D-1, T11) : couleurs, marquages, usure, ombres et occlusion cuites ; texture de détail répétée.
 import * as THREE from 'three';
-import { BALUSTRADES, BLOCKS, CHANTIERS, EDGE, EDGE_LAMPS, HERAS_LINES, ISLETS, LANES, makeProps, PARKED, PK, PLAZA, SCENERY_LAMPS, START_LINE, STATICS, STONE_BLOCKS, surfaceAt, TRENCH, turnX, turnY, type BoxShape, type Lane, WORLD } from '@shared/world';
+import { BALUSTRADES, BLOCKS, CHANTIERS, EDGE, EDGE_LAMPS, HERAS_LINES, ISLETS, LANES, makeProps, PARKED, PK, PLAZA, SCENERY_LAMPS, START_LINE, STATICS, STONE_BLOCKS, surfaceAt, TRENCH, turnX, turnY, type BoxShape, WORLD } from '@shared/world';
 import { G, inPolyXY, rng } from './outils';
 import { SH } from '../soleil';
 import * as MOS from '@shared/mosaique';
@@ -10,7 +10,7 @@ import { TREES } from './arbres';
 import { piedFeuillage } from './feuillage';
 import { peindreCaniveaux, peindreSolVie, TROTTOIRS } from '../sol-vie';
 import { masqueAires, masqueCalepin, peindreAires, masqueObelisque, peindreCalepin, peindreObelisque, peindreTabliers } from './calepinage';
-import { peindreVecu } from './sol-vecu';
+import { peindreVecu, tronconner } from './sol-vecu';
 import { groundPlanes, planeTexture } from '../ycc';
 import { paintBreakup } from '../densite';
 import { paintMarks } from '../marks';
@@ -71,6 +71,12 @@ const AO_SOL: Record<string, [number, number] | null> = { obelisk: [2.0, 0.62], 
 export const DALLE_TON = 0.035, DALLE_JOINT = [0.3, 1] as const;
 /** (T291) La toile du sol vécu est ce nombre de fois moins définie que la texture du sol. */
 export const VECU_DIV = 4;
+/** Usure des files de circulation (T81, montée par T293) : [largeur en m, opacité au plus fort] du film gras dans l'axe et des deux
+ *  bandes de roulement polies, plus pâles. À 0,07 et 0,10 d'un bout à l'autre, les pavés devant les palais se lisaient d'un seul gris. */
+export const ROULEMENT = { gras: [0.9, 0.24], poli: [0.7, 0.3] } as const;
+/** Anciennes files de la chaussée pavée devant le palais est (x, y de la simulation), d'est en ouest : deux tout droit, la
+ *  troisième tourne vers la rue Royale. Notre dessin : la demi-place est piétonne depuis 2024, les traces restent. */
+export const FILES_PALAIS: readonly (readonly [number, number][])[] = [[[100, 145.6], [60, 145.2], [22, 145.9], [-2, 145.4]], [[100, 151.4], [55, 151.8], [20, 151.2], [8, 153.5]], [[100, 158.2], [50, 157.8], [24, 158.4], [12, 160.5], [8.5, 163.5]]];
 export const DETAIL_TILE = 2.4;                       // m couverts par une répétition de la texture de détail
 /** Couverture de l'ombre cuite sous les arbres (T81 étape 2) : 1 = ombre pleine d'un mur. */
 const OMBRE_ARBRES = 0.89;
@@ -223,9 +229,13 @@ export function groundTextures(maxSize: number): Groundmaps {
     // Usure le long des trajets de la circulation (T81) : l'usure suit l'usage. Deux bandes de roulement plus pâles (la pierre
     // et l'enrobé polis par les pneus) et, entre elles, un film gras à peine plus sombre
     g.lineJoin = 'round';
-    const along = (l: Lane, side: number) => { g.beginPath(); for (let i = 0; i <= l.n; i++) { const k = i % l.n, x = l.x[k] - Math.sin(l.h[k]) * side, y = l.y[k] + Math.cos(l.h[k]) * side; if (i) g.lineTo(X(x), Y(y)); else g.moveTo(X(x), Y(y)); } g.stroke(); };
-    g.lineWidth = 0.7 * s; g.strokeStyle = 'rgba(32,26,20,0.07)'; for (const l of LANES) along(l, 0);
-    g.lineWidth = 0.55 * s; g.strokeStyle = 'rgba(240,236,226,0.10)'; for (const l of LANES) { along(l, -0.8); along(l, 0.8); }
+    // T293 : bandes et film vont et viennent le long d'une file (`tronconner`, niveaux 0 à 3) : continus, ils se lisaient comme des rails
+    const file = (side: number) => LANES.map(l => Array.from({ length: l.n }, (_, k): [number, number] => [l.x[k] - Math.sin(l.h[k]) * side, l.y[k] + Math.cos(l.h[k]) * side]));
+    // devant le palais est aucune file ne passe plus (demi-place piétonne) : les anciennes y ont laissé leurs traces (`FILES_PALAIS`)
+    const ancienne = (side: number) => FILES_PALAIS.map(p => p.map(([x, y], i): [number, number] => { const [ax, ay] = p[Math.max(0, i - 1)], [bx, by] = p[Math.min(p.length - 1, i + 1)], d = Math.hypot(bx - ax, by - ay); return [x - (by - ay) / d * side, y + (bx - ax) / d * side]; }));
+    const roulement = ([large, a]: readonly [number, number], rgb: string, side: number, graine: number) => { const tron = tronconner(file(side), true, graine), anc = tronconner(ancienne(side), false, graine + 1); g.lineWidth = large * s;
+      for (let q = 1; q < tron.length; q++) { g.strokeStyle = `rgba(${rgb},${(a * q / (tron.length - 1)).toFixed(3)})`; g.beginPath(); for (const m of [...tron[q], ...anc[q]]) m.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke(); } };
+    roulement(ROULEMENT.gras, '32,26,20', 0, 13); roulement(ROULEMENT.poli, '240,236,226', -0.8, 17); roulement(ROULEMENT.poli, '240,236,226', 0.8, 19);
     peindreCaniveaux(C);   // T46 : crasse et sable du fil d'eau, recouverts ensuite côté dallage
     // Trottoirs du pourtour, ouverts devant la rue Royale, le pont, la grille des Tuileries et l'avenue : dalles de granit
     g.fillStyle = '#cbcbb8'; for (const w of walks) { C.rect(...w); g.fill(); }
