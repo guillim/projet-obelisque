@@ -2,7 +2,7 @@
 // paraître sans apparition à la vue, et dessine les voitures garées sur les places de réserve de la flotte.
 import * as THREE from 'three';
 import * as det from '@shared/maths';
-import { haltes, installer, retirer, ZGAREES_PAR, ZGENS_N, type Peuple } from '@shared/vie-zones';
+import { haltes, installer, retirer, ZGAREES_PAR, ZGENS_N, type Peuple } from '@shared/comportements/vie-zones';
 import { vieOuverte, type VieOuverte } from '../zones/zones';
 import { AI_N, cars, concertView, crowd, DT, fleet, fleetColors, parked } from './monde';
 import { rendrePassants } from './foule';

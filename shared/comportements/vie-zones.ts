@@ -1,10 +1,10 @@
 // Vie des zones (T270, docs/domaines/zones.md) : passants d'une zone et voitures garées, tirés de ce que son paquet porte déjà
 // (aire, trottoirs ou allées, solides, lignes `vie`). Les passants sont des places de réserve à la fin de la foule d'ambiance : mêmes
 // règles qu'elle (poussés, visés, renversés, sortis le temps d'un geste), marche de shared/ambiance.ts. Déterministe, sans rendu.
-import * as det from './maths';
-import { A_IDLE, A_TALK, A_WALK, stepAmbient, type AmbCrowd, type Grille } from './ambiance';
-import { LANES, PARKED_OFF, PARKED_R, type SolidShape } from './world';
-import type { ZoneSim } from './zones';
+import * as det from '../maths';
+import { A_IDLE, A_TALK, A_WALK, stepAmbient, type AmbCrowd, type Grille } from '../ambiance';
+import { LANES, PARKED_OFF, PARKED_R, type SolidShape } from '../world';
+import type { ZoneSim } from '../zones';
 
 export const ZGENS_N = 60;
 /** Places de voitures garées réservées dans la flotte, par modèle (0 SUV, 1 citadine) : un modèle de place est fixé au chargement. */

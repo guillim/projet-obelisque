@@ -24,7 +24,7 @@ import { makeCrepes, seedCrepes } from '@shared/crepes';
 import { makeCrowd, SPEC_N } from '@shared/concert';
 import { buildConcertView } from '../concert';
 import { addAmbient, AMB_N } from '@shared/ambiance';
-import { reserver, ZGAREES_PAR, ZGENS_N } from '@shared/vie-zones';
+import { reserver, ZGAREES_PAR, ZGENS_N } from '@shared/comportements/vie-zones';
 import { PARKED } from '@shared/world';
 import { buildStreetLife } from '../densite';
 import { buildExplosions } from '../explosion';

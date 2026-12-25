@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { fermerZone, GRILLE, ouvrirZone, PORTE_MIN } from '@shared/world';
 import { nomPaquet, ZONES, type ZoneCat } from '@shared/zones';
-import { garer, peuplerPas, type Garee, type Peuple } from '@shared/vie-zones';
+import { garer, peuplerPas, type Garee, type Peuple } from '@shared/comportements/vie-zones';
 import { cacherArbres } from './masque';
 import { monterCopies, type Copies } from './inst';
 import { approche, avancer, cycleNeuf, REGLES, retenue, type Cycle, type Entree } from './cycle';

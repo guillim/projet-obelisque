@@ -5,7 +5,7 @@ import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 import texte from '../public/zones/royale-v3.txt?raw';
 import { addAmbient, stepAmbient, A_WALK, type AmbCrowd } from '@shared/ambiance';
 import { makeCrowd, nearCrowd, specX, specY, stepCrowd } from '@shared/concert';
-import { garer, haltes, installer, peupler, reserver, retirer, ZGENS_N, type Peuple } from '@shared/vie-zones';
+import { garer, haltes, installer, peupler, reserver, retirer, ZGENS_N, type Peuple } from '@shared/comportements/vie-zones';
 import { fermerZone, LANES, makeProps, ouvrirZone, STATICS, type SolidShape } from '@shared/world';
 import { ZONES, type ZoneSim } from '@shared/zones';
 
