@@ -5630,3 +5630,12 @@ Rendu logiciel seulement (844 × 390, une image par vue) ; aucune suite de rendu
 - Non vérifié : temps d'image, raccord avec les volumes lointains de la place (`tuileries-loin`, toujours les anciennes boîtes), tout téléphone.
 
 **Point 3, sable (paquet v17).** Le shader du sol pèse quatre grains par le masque, poids au cube : à B = 128 (T261) gravier et grain fin pesaient 0,5 chacun et leur moyenne dessinait des galets mous de 10 à 15 cm. Essayé B = 0, 80, 128, 176 sur deux vues (au ras du sol et à la caméra du jeu) : 0 et 80 font des galets, 176 un stabilisé au grain serré. `GRAIN_SABLE = 176` (92 % de grain fin) dans `tools/map/zones_tuileries.py` ; une valeur de masque, ni texture ni programme ; paquet 1 851 952 octets. Test dans `t287.test.mjs` (échoue à 128 : 0,506 au lieu de plus de 0,9) ; le test de T261 qui fixait 128 suit. Limite : la feuille du sol reste à 0,33 m par texel, le bord des ombres des houppiers reste doux.
+
+## T301 — s'asseoir sur les bancs et monter dessus (25 déc., builder-gameplay, branche locale `t301-bancs`)
+
+- **Règle** (`shared/siege.ts`) : table de sièges (`LigneSiege`) tirée du paquet sans le refaire (bancs de `vie.mobilier`, copies `chaise`), `SIEGES_PLACE` vide pour les sièges fixes de la place. La simulation tient la personne DEBOUT devant son siège (sol libre) ; seul le dessin recule et plie (`Pose.assise`, couche T280). Aucune exception de collision ; coups, plaquage, câlin, voiture la délogent en 0,2 s.
+- **Vu en jeu** : la première courbe reculait avant de plier et les tibias traversaient le banc de pierre (u = 0,45) ; le recul est maintenant borné par la flexion, test sur toute la course.
+- **Escalade** : `zone-banc` `dessus` à 0,46 m, devant le dossier (`Forme.dos`) ; ni montée ni descente par le dossier.
+- **Autres joueurs** : `fy` = 0,01 m devant un siège ; serveur et protocole inchangés ; une page d'avant le voit debout devant le banc.
+- **Mesuré** : `siege.test.ts` 15 tests ; 642 places aux Tuileries (dont 426 sur des bancs), 122 rue Royale ; aucun maillage ni programme ajouté. Planches : `planches/T301/` du brouillon de session.
+- **Non vérifié** : iPhone, deux téléphones, `regression`, `multi`, `zones.mjs`, coût d'image ; la recherche de place (tous les 3 rafraîchissements, près d'un siège) n'est pas chronométrée.
