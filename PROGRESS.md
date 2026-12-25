@@ -6046,3 +6046,9 @@ Décisions, coûts et limites : `docs/domaines/decor.md`. Ici, ce qui a été es
 - **Demandé en cours de route** : bancs tournés vers la voie la plus proche et retournés si le devant est pris ; long banc double seulement le long de y (`siege.ts` ne le connaît que là) ; arceaux perpendiculaires à la voie ; au plus 75 % des octets et triangles, allègement automatique (`style.allege`). Compté : 261 places servies sur 261 (boulevard), 253 sur 257 (jardin) ; 0 voiture garée sans sortie sur 37 et 56 (calcul géométrique, pas une conduite dans le jeu).
 - **Temps** : 102 s de rien (relevé compris) à la planche pour `rue` ; un cadre long, allégé deux fois, en prend davantage.
 - **Limites** : l'ouest et le sud demandent de découper d'abord le lointain de la place. Non vérifié : temps d'image, iPhone, essais de rendu.
+## T364 — Commande « ajoute-moi un lieu » (25 déc., builder, branche locale `t364-commande-lieu`)
+
+- `.claude/skills/ajouter-un-lieu/SKILL.md` : étapes a à d pour l'orchestrateur, briefs prêts, budgets (premier paquet à 75 %), plafonds. Coût par lieu **calculé** aux plafonds (appels × contexte moyen), jamais mesuré : environ 27 à 32 millions de jetons traités.
+- `check.mjs --lieu <nom>` : contrôle du lieu, essais des zones, tsc, docs : 14 s (rue Royale, 167 essais), 20 s (Tuileries, 183 essais), 4 cœurs.
+- `lieu.mjs` : `--court` 52 à 53 s, `--vue` (deux vues 47 s à 40 images par pose, avant le réglage à 20), `--images` 92 s (rue Royale) ; `--neuf` et `taux` des règles `budget-*`. À 6 images par pose le personnage était pris couché : 20 images.
+- `docs.mjs` 16 : corps d'une compétence ≤ 7 Ko. Corrections `zones.md`, `reseau.md`, `livraison.md` (redéploiement du serveur : affirmé par l'orchestrateur, pas vérifiable d'ici ; le 24 déc. il se faisait à la main), licences (CLAUDE.md §3).

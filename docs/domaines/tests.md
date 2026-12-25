@@ -37,6 +37,8 @@ One command runs the checks and prints a short summary with each step's time (lo
 
 ## Test notes
 
+**`--lieu <nom>` (T364):** the loop while building a place (its control, the zone tests, tsc, docs; under a minute, no browser); `--fast` once at the end.
+
 **Default since 23 Dec (owner): `--fast` only, merges included.** Everything below that opens a browser is a rendering test and runs only after the owner's yes (`CLAUDE.md` §7).
 
 T86 under this rule: `multi` is left out of `--impact` and `--profond` except for network code (`MULTI` in `client/test/impact.mjs`); it is required before a deployment (T9). `chaud`, `passage` and `nuit` use the Mac GPU; `nuit` keeps a second, software browser for what it times.
