@@ -171,3 +171,32 @@ def buvette(F, solide, x0, y0, x1, y1, vers, raye=False, libre=None):
         F.prisme(x, y, 0.42, 0.42, 0.71, 0.74, 6, (72, 104, 82), True); F.prisme(x, y, 0.2, 0.03, 0, 0.71, 3, FONTE)
         solide(x, y, 0.42, 0.42, 'zone-table', 0.75); places.append((x, y, 0.5)); ombres.append(('d', x + SH[0] * SH[2] * 2.2, y + SH[1] * SH[2] * 2.2, 1.3, 0.75))
     return ombres, places
+
+
+def haie_basse(G, solide, segs, ferme, e=0.45, h=0.8):
+    """Haie basse le long de segments jointifs (`ferme` : le dernier rejoint le premier), un solide tourné par segment."""
+    # T283 : un solide par segment, les courts compris et un peu allongés (les contours courbes du parterre nord, en segments
+    # de moins de 1,5 m, n'en avaient pas : on entrait dans le massif). Chaque flanc est prolongé jusqu'à l'onglet avec son voisin :
+    # coupés d'équerre, deux segments qui tournent laissaient voir le gravier par une fente claire du côté extérieur.
+    segs = [q for q in segs if math.dist(*q) > 0.05]; dirs = [((b[0] - a[0]) / math.dist(a, b), (b[1] - a[1]) / math.dist(a, b)) for a, b in segs]
+    def onglet(i, j):
+        if not (ferme or (0 <= i and j < len(segs))): return 0.0
+        u, v = dirs[i % len(segs)], dirs[j % len(segs)]; t = math.acos(max(-1.0, min(1.0, u[0] * v[0] + u[1] * v[1])))
+        return min(e, e * math.tan(t / 2))
+    for i, (a, b) in enumerate(segs):
+        L = math.dist(a, b); u = dirs[i]; ea, eb = onglet(i - 1, i), onglet(i, i + 1)
+        solide((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, L / 2 + (0.3 if L <= 1.5 else 0.0), e, 'zone-haie', h, u[0], u[1])
+        G.haie((a[0] - u[0] * ea, a[1] - u[1] * ea), (b[0] + u[0] * eb, b[1] + u[1] * eb), e, h)
+
+
+def arceaux(G, solide, g, porte=3.0):
+    """Pelouse bordée d'arceaux de fonte verte, ouverts sur `porte` m au milieu des grands côtés."""
+    for a, b in G.bordure(g, 'arceaux', 0.32, 0.05, [1.1, 1.15, 1.0], porte=porte):
+        L = math.dist(a, b)
+        if L > 0.8: solide((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, L / 2, 0.04, 'zone-arceaux', 0.32, (b[0] - a[0]) / L, (b[1] - a[1]) / L)
+
+
+def massif_solide(solide, g):
+    """Solide d'un massif de fleurs posé hors d'une pelouse close : son emprise, par bandes d'un mètre au plus."""
+    xa, xb = min(p[0] for p in g), max(p[0] for p in g); pas = (xb - xa) / math.ceil(xb - xa)
+    for xm, u, v in bandes(g, pas, xa, xb - 1e-6): solide(xm, (u + v) / 2, pas / 2, (v - u) / 2, 'zone-massif', 0.6)

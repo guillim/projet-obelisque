@@ -36,6 +36,23 @@ class FeuilleJardin(Feuille):
     def peindre(self, part, c, force=1.0):
         self.rgb += (np.asarray(c, float) - self.rgb) * (part * force)[..., None]
 
+    def trainee(self, dr, a, b, ray):
+        """Traînée d'ombre d'une couronne de rayon `ray` (m), de `a` à `b` (texels), sur le dessin `dr`."""
+        kx, ky = self.W / self.LX, self.H / self.LY
+        dr.line([a, b], fill=255, width=max(2, round(2 * ray * (kx + ky) / 2)))
+        for u, v in (a, b): dr.ellipse([u - ray * kx, v - ray * ky, u + ray * kx, v + ray * ky], fill=255)
+
+    def ombres_mobilier(self, ombres):
+        """Emprise et traînée de chaque objet : ('b', x, y, demi-largeur, demi-profondeur, hauteur, couverture) ou ('d', x, y, rayon, couverture)."""
+        Fe = self; kx, ky = Fe.W / Fe.LX, Fe.H / Fe.LY
+        k = 3; im = Image.new('L', (Fe.W * k, Fe.H * k), 0); dr = ImageDraw.Draw(im)
+        for o in ombres:
+            if o[0] == 'd': u, v = Fe.px(o[1], o[2], k); dr.ellipse([u - o[3] * kx * k, v - o[3] * ky * k, u + o[3] * kx * k, v + o[3] * ky * k], fill=round(o[4] * 255)); continue
+            _, x, y, hw, hh, h, cv = o; dx, dy = SH[0] * SH[2] * h, SH[1] * SH[2] * h
+            base = [(x - hw, y - hh), (x + hw, y - hh), (x + hw, y + hh), (x - hw, y + hh)]; bout = [(a + dx, b + dy) for a, b in base]
+            for quad in [base, bout] + [[base[i], base[(i + 1) % 4], bout[(i + 1) % 4], bout[i]] for i in range(4)]: dr.polygon([Fe.px(a, b, k) for a, b in quad], fill=round(cv * 255))
+        Fe.ombre = np.maximum(Fe.ombre, np.asarray(im.resize((Fe.W, Fe.H), Image.BOX), float) / 255)
+
     def plans(self):
         """Luminance par paliers de 3 sur 255 : le semis du gravier (pas, feuilles, plages) pesait 0,9 Mo de plus dans le paquet, et
         le grain du shader couvre un palier de 1,2 %. Couverture d'ombre par paliers de 10 sur 255 (le flou de `plans` défaisait ceux de la cuisson).
