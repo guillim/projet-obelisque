@@ -17,6 +17,8 @@ import { memeNiveau } from '@shared/punch';
 import { aiTakeable, restoreAi, retireAi, stepTraffic, followAi } from '@shared/traffic';
 import { knockPed, stepPeds, type Autre } from '@shared/peds';
 import { stepPied, type Pied } from '@shared/escalade';
+import { FY_ASSIS } from '@shared/siege';
+import { jeSuisAssis, pasMonSiege } from './siege';
 import { free, lunging, tickActor } from '@shared/actor';
 import { aloft, BAL_REACH_Z, driftFlight, flying, holding, nearBalloon, pedWantsBalloon, startFlight, stepBalloons } from '@shared/balloon';
 import { stepClosures } from '@shared/world';
@@ -182,9 +184,13 @@ export function step(): void {
     // T56a : passer un obstacle, marcher dessus ; le joystick poussé contre lui suffit
     // B247 : câliné ou engourdi là-haut, j'y reste (le stick freiné par slow ne fait ni grimper ni descendre)
     if (etreint) st.x = st.y = 0;
-    const grimpe = escalader((fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, !!conduit || enTir(), lulled() || etreint);
-    pied.conduit = !!conduit; pied.gele = etreint;
-    stepPied(meBody, grimpe, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, marche(), allCarStates, world.props, pied, DT);
+    // T301 : vers un siège ou assis, c'est la règle du siège qui conduit (le stick la fait seulement se lever)
+    const siege = pasMonSiege(hypot(st.x, st.y), !!conduit || etreint || enTir());
+    const mx = siege.actif ? siege.mx : (fx * st.y + fy * st.x) * slow, my = siege.actif ? siege.my : (fy * st.y - fx * st.x) * slow;
+    const grimpe = escalader(mx, my, !!conduit || enTir() || siege.actif, lulled() || etreint);
+    pied.conduit = !!conduit || siege.tient; pied.gele = etreint;
+    stepPied(meBody, grimpe, mx, my, marche(), allCarStates, world.props, pied, DT);
+    if (siege.tient) pied.percute();
     setNearPlayer(-1); let bestP = HUG_RANGE;
     for (let k = 0; k < remotes.length; k++) { const r = remotes[k]; if (r.m !== 0 || r.fy > BAL_REACH_Z || !niveauDistant(meBody, r)) continue; const d = hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; setNearPlayer(r.id); } }   // en l'air au ballon : pas de câlin
     for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const q = pedSt[i], d = hypot(q.x - walker.x, q.y - walker.y); if (d < bestP && huggable(i) && memeNiveau(meBody, peds[i])) { bestP = d; setNearPlayer(PEDK(i)); } }   // les promeneurs aussi
@@ -264,5 +270,6 @@ export function netSend(): void {
     if (i !== driving && c.touched > nowMs && net.carOwner[i] === -1) cs.push([i, +c.s.x.toFixed(2), +c.s.y.toFixed(2), +c.s.h.toFixed(2)]);
   }
   if (cs.length) st.cs = cs;
+  if (mode === 'foot' && jeSuisAssis()) st.fy = FY_ASSIS;
   sendState(st);
 }

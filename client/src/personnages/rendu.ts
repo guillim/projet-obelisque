@@ -734,10 +734,12 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
             if (tenu > 0) poserTenu(Q, z0, tenu); if (w > 0) poserSelfie(Q, zS, w); if (tel > 0) poserTel(Q, zT, sstep(0, 1, tel), l < TEL_SELFIE ? coupOeil(u) : 0); });
         } });
         // T262 (attitudes.ts) : l'appui pieds écartés de chaque côté, puis par attitude et par côté la tenue et sa montée image par image
-        const zCh = (b: number) => { const k = (s * par + base[6]) * ROW + b * 12, r = mo.joints[b]; return data[k + 8] * r[0] + data[k + 9] * r[1] + data[k + 10] * r[2] + data[k + 11]; };
+        const zCh = (b: number, l = 6) => { const k = (s * par + base[l]) * ROW + b * 12, r = mo.joints[b]; return data[k + 8] * r[0] + data[k + 9] * r[1] + data[k + 10] * r[2] + data[k + 11]; };
         const zA = gabaritAttitude(R, Math.abs(zCh(B.foot_r) - zCh(B.foot_l)) / 2);
-        ATT_F.forEach((F, l) => { const k = l - 2, a = k >> 2, c = l < 2 ? l : (k >> 1) & 1, monte = l >= 2 && (k & 1) === 1, cl = CROWD_LOOPS[6 + c]; for (let f = 0; f < F; f++)
-          bake(R, C, cl, monte ? 0 : f / F * cl.n, data, (s * par + base[ATT_BOUCLES + l] + f) * ROW, cl, 0, 0, () => { if (l >= 2) poserAttitude(Q, zA, a, c, monte ? (f + 0.5) / F : 1); ecarterJambes(Q, zA); }); });
+        // T310 : la dernière ligne est la discussion (boucle 4) pieds écartés, pour ceux qui parlent
+        const zP = gabaritAttitude(R, Math.abs(zCh(B.foot_r, 4) - zCh(B.foot_l, 4)) / 2), parle = ATT_F.length - 1;
+        ATT_F.forEach((F, l) => { const k = l - 2, a = k >> 2, c = l < 2 ? l : (k >> 1) & 1, monte = l >= 2 && l < parle && (k & 1) === 1, cl = CROWD_LOOPS[l === parle ? 4 : 6 + c]; for (let f = 0; f < F; f++)
+          bake(R, C, cl, monte ? 0 : f / F * cl.n, data, (s * par + base[ATT_BOUCLES + l] + f) * ROW, cl, 0, 0, () => { if (l === parle) { ecarterJambes(Q, zP); return; } if (l >= 2) poserAttitude(Q, zA, a, c, monte ? (f + 0.5) / F : 1); ecarterJambes(Q, zA); }); });
         for (let f = 0; f < ASSIS_F; f++) bake(R, C, CLIPS.idle, f / ASSIS_F * CLIPS.idle.n, data, (s * par + base[ASSIS] + f) * ROW, CLIPS.idle, 0, 0, () => poserAssis(Q, B));
       });
       const bones = new THREE.DataTexture(data, NB * 3 + 1, rows, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
