@@ -303,7 +303,9 @@ describe('jardin des Tuileries, troisième passe (T271)', () => {
     const moy = f => f.reduce((t, v) => t + v[1], 0) / f.length; expect(moy(s)).toBeGreaterThan(moy(n) * 1.4);
   });
   it('niveaux d\'un modèle : marge de part et d\'autre, aucun changement à ±0,2 m d\'un seuil ; chaque copie dessinée une fois', () => {
-    const S = [18, 42];
+    // T283 : les seuils sont ceux du paquet (le test les écrivait en dur, 18 et 42 m, quand le paquet disait 14 et 32)
+    const S = paquet.inst.find(i => i.modele === 'tronc').niveaux.map(v => v[1]); expect(S.length).toBe(2); expect(S[1]).toBeGreaterThan(S[0] + 2 * MARGE_MODELE);
+    for (const i of paquet.inst) for (let k = 0; k < i.niveaux.length; k++) expect(i.niveaux[k][1], i.nom).toBeGreaterThan((k ? i.niveaux[k - 1][1] : 0) + 2 * MARGE_MODELE);
     for (let k = 0; k < S.length; k++) for (const avant of [k, k + 1]) for (const e of [-0.2, 0, 0.2]) expect(niveauModele(S[k] + e, avant, S)).toBe(avant);
     expect(niveauModele(S[0] + MARGE_MODELE + 0.1, 0, S)).toBe(1); expect(niveauModele(S[0] - MARGE_MODELE - 0.1, 1, S)).toBe(0); expect(niveauModele(500, 0, S)).toBe(2); expect(niveauModele(0, 2, S)).toBe(0);
     const scene = new THREE.Scene(), mat = new THREE.MeshLambertMaterial(); mat.name = 'bois-arbre'; const g = new THREE.InstancedMesh(new THREE.BoxGeometry(), mat, 1); g.setColorAt(0, new THREE.Color()); scene.add(g);
@@ -326,5 +328,61 @@ describe('jardin des Tuileries, troisième passe (T271)', () => {
   it('la chaussée de la rue de Rivoli ne couvre pas le jardin ouvert (bande sombre au pied de la haie des Feuillants)', () => {
     const src = fs.readFileSync(path.resolve(import.meta.dirname, '../src/lointain.ts'), 'utf8'), m = src.match(/sol\(V, 107, (\d+), 1000, 175, ASPHALTE\)/);
     expect(+m[1]).toBeGreaterThanOrEqual(157.5);
+  });
+});
+
+describe('jardin des Tuileries, revue 3 (T283)', () => {
+  // Remplissage des cases de 0,25 m qu'un marcheur peut occuper, de proche en proche depuis le portail. Une case est libre dans l'aire et à plus
+  // d'un rayon de marcheur de tout solide (au cordeau près : 5 cm de mieux que la poussée du jeu, pour que le test soit le plus sévère des deux).
+  const PAS = 0.25, X0 = 103, Y0 = -131, L = Math.ceil((591 - X0) / PAS), H = Math.ceil((159 - Y0) / PAS), cx = i => X0 + (i + 0.5) * PAS, cy = j => Y0 + (j + 0.5) * PAS;
+  const iX = x => Math.max(0, Math.min(L - 1, Math.floor((x - X0) / PAS))), iY = y => Math.max(0, Math.min(H - 1, Math.floor((y - Y0) / PAS)));
+  function atteint(sim) {
+    const g = new Uint8Array(L * H);
+    for (const b of sim.aire) for (let j = iY(b.y - b.hh); j <= iY(b.y + b.hh); j++) for (let i = iX(b.x - b.hw); i <= iX(b.x + b.hw); i++) if (Math.abs(cx(i) - b.x) <= b.hw && Math.abs(cy(j) - b.y) <= b.hh) g[j * L + i] = 1;
+    for (const s of sim.solides) { const r = Math.hypot(s.hw, s.hh) + WALKER_R;
+      for (let j = iY(s.y - r); j <= iY(s.y + r); j++) for (let i = iX(s.x - r); i <= iX(s.x + r); i++) if (g[j * L + i] && staticGap(s, cx(i), cy(j)) < WALKER_R - 0.05) g[j * L + i] = 0; }
+    const file = [iY(0) * L + iX(108)]; expect(g[file[0]]).toBe(1); g[file[0]] = 2;
+    for (let k = 0; k < file.length; k++) { const c = file[k], i = c % L; for (const v of [i > 0 ? c - 1 : -1, i < L - 1 ? c + 1 : -1, c - L, c + L]) if (v >= 0 && v < g.length && g[v] === 1) { g[v] = 2; file.push(v); } }
+    return (x, y) => x > X0 && x < X0 + L * PAS && y > Y0 && y < Y0 + H * PAS && g[iY(y) * L + iX(x)] === 2;
+  }
+  /** Points de l'eau dessinée (triangles du plan d'eau, tous les 0,25 m) ; bouts des rangs de lavande des deux parterres du fer à cheval (x de 170 à 232, |y| > 36). */
+  const eau = (() => { const m = fondre('tuileries-eau'), P = m.att.position.a, r = [];
+    for (let k = 0; k < m.idx.length; k += 3) { const [a, b, c] = [0, 1, 2].map(q => [P[m.idx[k + q] * 3], -P[m.idx[k + q] * 3 + 2]]), d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+      for (let y = Math.min(a[1], b[1], c[1]); y <= Math.max(a[1], b[1], c[1]); y += PAS) for (let x = Math.min(a[0], b[0], c[0]); x <= Math.max(a[0], b[0], c[0]); x += PAS) {
+        const u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d, v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d; if (u >= 0 && v >= 0 && u + v <= 1) r.push([x, y]); } }
+    return r; })();
+  const lavande = (() => { const f = fondre('tuileries-feuillage').att, r = [];
+    for (let k = 0; k < f.position.a.length; k += 3) if (f.color.a[k + 2] > 1.5 * f.color.a[k] && f.position.a[k + 1] >= 0 && f.position.a[k + 1] < 0.6 && f.position.a[k] > 170 && f.position.a[k] < 232 && Math.abs(f.position.a[k + 2]) > 36) r.push([f.position.a[k], -f.position.a[k + 2]]);
+    return r; })();
+  const compte = (ok, pts) => pts.reduce((n, [x, y]) => n + (ok(x, y) ? 1 : 0), 0);
+  it('du portail, de proche en proche, on n\'atteint ni l\'eau d\'un bassin ni un parterre ; témoins sans les solides des bassins, sans ceux des haies', () => {
+    const ok = atteint(paquet.sim);
+    expect(eau.length).toBeGreaterThan(50000); expect(lavande.length).toBeGreaterThan(120);
+    // témoins du remplissage lui-même : la grande allée, le pied du grand bassin, le bout de l'est, un bosquet se rejoignent
+    for (const [x, y] of [[300, 0], [245, 36], [585, 0], [430, 60], [540, -24], [206, 38]]) expect(ok(x, y), `${x} ${y}`).toBe(true);
+    const dansEau = eau.filter(([x, y]) => ok(x, y)), dansLit = lavande.filter(([x, y]) => ok(x, y));
+    expect(dansEau.length, `eau atteinte, par exemple ${dansEau.slice(0, 3)}`).toBe(0);
+    expect(dansLit.length, `parterre atteint, par exemple ${dansLit.slice(0, 3)}`).toBe(0);
+    expect(compte(atteint({ ...paquet.sim, solides: paquet.sim.solides.filter(s => s.tag !== 'zone-bassin') }), eau)).toBeGreaterThan(50000);
+    expect(compte(atteint({ ...paquet.sim, solides: paquet.sim.solides.filter(s => s.tag !== 'zone-haie') }), lavande)).toBeGreaterThan(120);
+  });
+  it('les solides du grand bassin suivent sa margelle : on s\'y appuie tout autour, on ne mord nulle part de 0,3 m dessus ; les deux marches de la revue', () => {
+    // pied de la margelle : les sommets de la pierre posés au sol entre 30 et 36 m du centre de l'eau, rangés par angle (huit pans)
+    const O = eau.filter(p => p[0] < 300), c = [0, 1].map(k => O.reduce((t, p) => t + p[k], 0) / O.length), P = fondre('tuileries-pierre').att.position.a, vus = new Map();
+    for (let k = 0; k < P.length; k += 3) { const x = P[k], y = -P[k + 2], d = Math.hypot(x - c[0], y - c[1]); if (P[k + 1] < 0.01 && d > 30 && d < 36) vus.set(Math.round(x * 4) + ' ' + Math.round(y * 4), [x, y]); }
+    const pied = [...vus.values()].sort((a, b) => Math.atan2(a[1] - c[1], a[0] - c[0]) - Math.atan2(b[1] - c[1], b[0] - c[0])); expect(pied.length).toBe(8);
+    const ok = atteint(paquet.sim); let n = 0;
+    for (let k = 0; k < 8; k++) { const a = pied[k], b = pied[(k + 1) % 8], L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / L, ny = -(b[0] - a[0]) / L;
+      for (let t = 0.04; t < 1; t += 0.04) { const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; n++;
+        expect(ok(x + nx * (WALKER_R + 0.3), y + ny * (WALKER_R + 0.3)), `appui ${x.toFixed(1)} ${y.toFixed(1)}`).toBe(true);
+        expect(ok(x + nx * (WALKER_R - 0.3), y + ny * (WALKER_R - 0.3)), `margelle ${x.toFixed(1)} ${y.toFixed(1)}`).toBe(false); } }
+    expect(n).toBe(192);
+    // revue 3 : au cap 135° droit sur le pan sud-est, on marchait sur l'eau par (269,5 ; −15,5) ; de (206 ; 40) vers le nord, dans le parterre.
+    // Le marcheur reste à un rayon du pied de la margelle (apothème mesuré sur ses huit sommets), sans solides il passe près du centre.
+    const apo = Math.min(...pied.map((a, k) => { const b = pied[(k + 1) % 8]; return Math.hypot((a[0] + b[0]) / 2 - c[0], (a[1] + b[1]) / 2 - c[1]); }));
+    ouvrir(); const a = marche(c[0] + 27, c[1] - 27, -Math.SQRT1_2, Math.SQRT1_2, 12, c), h = marche(206, 40, 0, 1, 10); fermer();
+    expect(a.pres).toBeGreaterThan(apo + WALKER_R - 0.05); expect(a.pres).toBeLessThan(apo + WALKER_R + 0.3); expect(a.saut).toBeLessThan(0.25); expect(h.w.y).toBeLessThan(49.6); expect(h.saut).toBeLessThan(0.25);
+    ouvrir(sans(245, 0, 40)); const ta = marche(c[0] + 27, c[1] - 27, -Math.SQRT1_2, Math.SQRT1_2, 12, c); fermer(); expect(ta.pres).toBeLessThan(8);
+    ouvrir({ ...paquet.sim, solides: paquet.sim.solides.filter(s => s.tag !== 'zone-haie') }); const th = marche(206, 40, 0, 1, 10); expect(th.w.y).toBeGreaterThan(52);
   });
 });

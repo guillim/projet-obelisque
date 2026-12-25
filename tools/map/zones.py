@@ -23,8 +23,8 @@ import extract as E  # noqa: E402  (chargement de l'extrait, anneaux)
 
 SORTIE = os.path.join(HERE, '..', '..', 'client', 'public', 'zones')
 ZONES = {
-    'royale': {'version': 8, 'bbox': '2.3195,48.8668,2.3275,48.8716'},
-    'tuileries': {'version': 6},        # relevé : python3 tools/map/releves.py tuileries --dossier tools/map/data --fetch
+    'royale': {'version': 10, 'bbox': '2.3195,48.8668,2.3275,48.8716'},
+    'tuileries': {'version': 7},        # relevé : python3 tools/map/releves.py tuileries --dossier tools/map/data --fetch
 }
 # --- constantes de la place, lues dans shared/world.ts et client/src/lointain.ts (ne pas les changer ici seulement) ---
 BORD_PLACE = 172.0          # WORLD.halfH
@@ -164,6 +164,7 @@ def paquet(nom, version, sim, vie, mailles, textures, mats, inst=()):
         if i.get('mat'): e['mat'] = i['mat']
         if i.get('ombre'): e['ombre'] = 1
         if i.get('niveaux'): e['niveaux'] = i['niveaux']
+        if i.get('teinte'): e['teinte'] = i['teinte']                       # T282 : teinte du dessous du houppier et du bois
         if i.get('large'): e['large'] = i['large']                         # T271 : arbres élancés (largeur / échelle)
         dinst.append(e)
     if dinst: doc['inst'] = dinst
