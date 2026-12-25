@@ -30,7 +30,8 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T391 | **Crowd views under 350,000 triangles** | doing | builder-visual | After T371, T390 and with B745. (78,−64) heading 135°: 529,024 at night, 442,015 by day; 1,192 of 3,528 night views over. Behind the stage the hidden audience is still drawn. Same look, fewer calls too. Backlog B743, B744 |
 | T393 | **People who belong in the night and in the snow** (B629, B639, B669) | doing | builder-visual | At night people near the camera are day-bright and saturated on dark ground, sunglasses on; in the Christmas world bare arms and shorts. Backlog B746, B747 |
 | T160 | **Closer, lower camera on foot and in the car** (third look, item 1; B135): hero from 23 % to about 40 % of the screen height | waiting on the owner | — | He turned down framing changes on 19 Dec. Before/after images shown on 23 Dec; private test page made on 24 Dec with a button for three views, on foot 6 m / 2.9 m up (today), 4.7 / 2.35, 3.7 / 2.0 with 0.35 m to the side; in the car 8.6 / 3.7, 7.2 / 2.95, 6.1 / 2.4. Throwaway, its code is not in the repo |
-| T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (takes over B440) | blocked | builder (t194) | Tried and reverted (24 Dec): end behind the Saint-Honoré corner costs 13 % of passes (outer lane −8 %, inner −18 %), over the 5 % agreed; speed × 1.2 does not make it up. Owner to choose: keep today (cars shrink out at y = 302), take the loss, or 16 cars (lane ranks and old page/server compatibility to build). `docs/domaines/zones.md`, Limits |
+| T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (B440) | doing | builder-gameplay | Owner, 25 Dec: take the loss (« conservons les 13% de circulation en moins »). End behind the Saint-Honoré corner; trial on `t194-fin-de-voie`; old page/server pairs must keep working. `zones.md`, Limits |
+| T400 | **Rare spontaneous scuffles between passers-by** (B642; owner, 25 Dec: « c'est une bonne idée, mais assez rare dans le jeu ») | doing | builder-gameplay | Never on the player unprovoked. `comportements.md` |
 
 ## Backlog (not ordered, not started)
 
@@ -156,7 +157,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B554 | Left from T263 (was in T256): the plain grey strip behind the Tuileries wall when the camera is in the garden (gravel or planted border, nearly free), and the wall's top floating like a slab seen from a balloon at (118, 45), 12 m up | later |
 | B555 | T263: a parked car hides the player behind it (28 % at (−92.9, −49.1, π)); should parked cars follow `decor/devant.ts`? (dark stage and mosaic: done, T290) | later |
 | B600 | T281: AI lanes stop at y = 302. |
-| B642 | Owner to decide (T311): pedestrians never start a fight by themselves (17 Dec), so none involves spectators unprovoked; add rare spontaneous scuffles? |
 | B646 | T341: a rim sitter who cannot get down straight ahead still drifts down; a rim pair seemed to hug while seated (seen once, not reproduced) |
 | B692 | T351 : la foule ambiante ne danse pas au concert ; il faut une boucle de danse sur l'horloge musicale dans `concert.ts` (corps de foule et personnes entières, téléphones, attitudes, sortie de foule) |
 | B694 | T352: without the people pack, crowd and full bodies differ when getting up or sitting down |
