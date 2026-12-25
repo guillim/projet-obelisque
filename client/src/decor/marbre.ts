@@ -67,14 +67,23 @@ export function carteMarbre(): Uint8Array {
     d[k + 3] = o(pente(0.62, 0.95, m(x * 60, y * 60, 60, 60))); }
   return d;
 }
-/** Inscriptions (faces tournées vers la place) : les œuvres et leurs sculpteurs, XVIIIe siècle, domaine public. Marly à gauche de l'image, jardin à droite. */
-export const INSCRIPTIONS = [['CHEVAL', 'RETENU PAR UN', 'PALEFRENIER', 'G. COUSTOU', 'MDCCXLV'], ['LA RENOMMÉE', 'DU ROI', 'MONTÉE SUR PÉGASE', 'A. COYSEVOX', 'MDCCII']] as const;
+/** Inscriptions des faces tournées vers la place, de gauche à droite dans la texture, et le socle de chacune (sens de x et de y du jeu ;
+ *  y 0 : les deux). Titres et dates des œuvres, XVIIe et XVIIIe siècles, domaine public ; Renommée au sud et Mercure au nord de la grille du
+ *  jardin, d'après le relevé `tools/map/data-details/osm_points_in.csv`. */
+export const INSCRIPTIONS = [
+  { x: -1, y: 0, titre: ['CHEVAL', 'RETENU PAR UN', 'PALEFRENIER'], signe: ['G. COUSTOU', 'MDCCXLV'] },
+  { x: 1, y: -1, titre: ['LA RENOMMÉE', 'MONTÉE', 'SUR PÉGASE'], signe: ['A. COYSEVOX', 'MDCCII'] },
+  { x: 1, y: 1, titre: ['MERCURE', 'MONTÉ', 'SUR PÉGASE'], signe: ['A. COYSEVOX', 'MDCCII'] },
+] as const;
+/** Colonne de la texture lue par un socle : la même règle que le shader. */
+export const inscriptionDe = (x: number, y: number): number => x < 0 ? 0 : y < 0 ? 1 : 2;
 const U = { marbreMap: { value: null as THREE.Texture | null }, marbreTexte: { value: null as THREE.Texture | null }, marbreJour: { value: new THREE.Vector4(1, 1, 1, 1) } };
 export function texturesMarbre(): void {
   const t = new THREE.DataTexture(carteMarbre(), COTE_MARBRE, COTE_MARBRE, THREE.RGBAFormat); t.name = 't397-marbre'; t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; U.marbreMap.value = t;
-  U.marbreTexte.value = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    INSCRIPTIONS.forEach((lignes, k) => lignes.forEach((l, i) => { g.font = `${i > 2 ? 25 : 31}px Georgia, 'Times New Roman', serif`; g.fillText(l, w * (k + 0.5) / 2, 30 + i * 46 + (i > 2 ? 12 : 0), w / 2 - 44); })); }, false);
+  const n = INSCRIPTIONS.length;
+  U.marbreTexte.value = canvasTex(256 * n, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    INSCRIPTIONS.forEach((o, k) => [...o.titre, ...o.signe].forEach((l, i) => { g.font = `${i > 2 ? 25 : 31}px Georgia, 'Times New Roman', serif`; g.fillText(l, w * (k + 0.5) / n, 30 + i * 46 + (i > 2 ? 12 : 0), w / n - 44); })); }, false);
 }
 
 // ---------- Matériau ----------
@@ -120,7 +129,7 @@ export const GLSL_MARBRE = `
 	    mbO = 0.5 * smoothstep( 0.5, 0.0, ${f(Y1)} - mbY );
 	    mbS = clamp( ( mbY - ${f(Y1 - 0.24)} ) * 9.0, 0.0, 1.0 );
 	    if ( vMb.z > 3.5 && ma < ${f(TEXTE.l)} && abs( mbY - ${f(TEXTE.y)} ) < ${f(TEXTE.h)} ) {
-	      vec2 mg = vec2( ( mu / ${f(TEXTE.l)} * 0.5 + 0.5 ) * 0.5 + ( vMbP.x > 0.0 ? 0.5 : 0.0 ), ( mbY - ${f(TEXTE.y)} ) * ${f(0.5 / TEXTE.h)} + 0.5 );
+	      vec2 mg = vec2( ( mu / ${f(TEXTE.l)} * 0.5 + 0.5 + ( vMbP.x < 0.0 ? 0.0 : vMbP.z > 0.0 ? 1.0 : 2.0 ) ) * ${f(1 / INSCRIPTIONS.length)}, ( mbY - ${f(TEXTE.y)} ) * ${f(0.5 / TEXTE.h)} + 0.5 );
 	      float mx = texture2D( marbreTexte, mg ).r, my = texture2D( marbreTexte, mg + vec2( 0.0, 0.0065 ) ).r;
 	      mbT *= ( 1.0 - 0.72 * mx * ( 0.7 + 0.3 * mbB.g ) ) * ( 1.0 + 0.3 * max( my - mx, 0.0 ) );
 	    }

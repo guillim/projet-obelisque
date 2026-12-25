@@ -105,7 +105,7 @@ describe('T250 : la voûte fixe et le bois des arbres voisins', () => {
     const v = source('t250-voute').vertexShader;
     expect(ligne(v, `vColor.rgb *= ${f(VOUTE.ombre)} * hLum( hn, hy, hb, 0.0, hl ) + aB.w * hb * hb * uLS`)).toBe(true); expect(VOUTE.ombre).toBeLessThan(0.7);
     // T397 : à Noël, le givre des images (même teinte), à 10 % au fond et 20 % au bord
-    expect(v).toContain(`vColor.rgb = mix( vColor.rgb, vec3( ${givreImage().map(f).join(', ')} ) * mix( ${f(VOUTE.givre[0])}, ${f(VOUTE.givre[1])}, smoothstep( ${f(VOUTE.fond)}, ${f(VOUTE.bord[1])}, position.y ) ), uNeige.x );`);
+    expect(v).toContain(`vColor.rgb = mix( vColor.rgb, vec3( ${givreImage().map(f).join(', ')} ) * mix( mix( ${f(VOUTE.givre[0])}, ${f(VOUTE.givre[1])}, smoothstep( ${f(VOUTE.fond)}, ${f(VOUTE.bord[1])}, position.y ) ), ${f(VOUTE.givreRasant)}, vRas.w ), uNeige.x );`);
     expect(VOUTE.givre[1]).toBeLessThan(GIVRE.part[1] / 2);
   });
 });

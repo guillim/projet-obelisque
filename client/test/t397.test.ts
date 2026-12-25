@@ -1,13 +1,16 @@
 // T397 — des jardins et des statues qui tiennent à la caméra rapprochée : tout tronc entre dans sa couronne ; voûte à l'ombre ; marbre.
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
+// @ts-expect-error module Node, absent des types du client
+import { readFileSync } from 'node:fs';
+import { OSM_HORSES } from '../../shared/map-data';
 import { ALLURES, TREES } from '../src/decor/arbres';
 import { COQUE, ECRAN } from '../src/decor/arbres-loin';
 import { CADRE, ECRANS } from '../src/decor/arbres-loin-data';
 import { BAS, BOIS, VOUTE } from '../src/decor/feuillage';
 import { PIVOT } from '../src/decor/allure';
 import { aile, FACE, groupe, marly, miroir, morceau, paire, PIEDESTAL, SOCLE } from '../src/decor/chevaux';
-import { carteMarbre, COTE_MARBRE, cuireMarbre, GLSL_MARBRE, heureMarbre, marbre, SOLEIL_MARBRE, soleilFigure } from '../src/decor/marbre';
+import { carteMarbre, COTE_MARBRE, cuireMarbre, GLSL_MARBRE, heureMarbre, INSCRIPTIONS, inscriptionDe, marbre, SOLEIL_MARBRE, soleilFigure } from '../src/decor/marbre';
 import { treeWood } from '../src/saison';
 import { Sculpt } from '../src/sculpture';
 
@@ -69,6 +72,20 @@ describe('T397 : la voûte est du feuillage à l\'ombre', () => {
   });
 });
 
+describe('T397 : à Noël, la voûte vue par la tranche', () => {
+  // sinus de la hauteur du regard vers le bord de la voûte (le plus haut), caméra de jeu à 2,9 m, arbre à taille entière
+  const ras = (D: number, y: number, [a, b]: readonly [number, number]) => { const s = (y - 2.9) / Math.hypot(D, y - 2.9), t = Math.min(1, Math.max(0, (s - a) / (b - a))); return 1 - t * t * (3 - 2 * t); };
+  it('de la chaussée (12 m et plus) : effacée, ses dents dès 5 m ; sous l\'arbre : entière et à l\'ombre ; entre les deux, un fondu en trame, sans bascule', () => {
+    for (let D = 5; D <= VOUTE.liste[1]; D++) { if (D > 12) expect(ras(D, VOUTE.fond + 0.35, VOUTE.rasant), `${D} m`).toBeGreaterThan(0.95); expect(ras(D, VOUTE.bord[1], VOUTE.rasantBord), `dents, ${D} m`).toBeGreaterThan(0.95); }
+    for (const D of [0, 2]) expect(ras(D, VOUTE.fond, VOUTE.rasant), `${D} m`).toBeLessThan(0.2); expect(ras(1, VOUTE.bord[1], VOUTE.rasantBord)).toBeLessThan(0.2);
+    for (let D = 0; D < 25; D += 0.05) for (const [y, r] of [[VOUTE.fond, VOUTE.rasant], [VOUTE.bord[1], VOUTE.rasantBord]] as const) expect(Math.abs(ras(D + 0.05, y, r) - ras(D, y, r))).toBeLessThan(0.05);
+  });
+  it('sous `NEIGE` seulement : le jour et la nuit, rien ne s\'efface', () => {
+    const t = readFileSync(new URL('../src/decor/feuillage.ts', import.meta.url), 'utf8') as string, i = t.indexOf('if ( hEf >'), avant = t.slice(0, i); expect(i).toBeGreaterThan(0);
+    expect(avant.lastIndexOf('#ifdef NEIGE')).toBeGreaterThan(Math.max(avant.lastIndexOf('#endif'), avant.lastIndexOf('#else'))); expect(t.slice(i, t.indexOf('#else', i))).toContain('discard');
+  });
+});
+
 describe('T397 : le marbre des chevaux', () => {
   const s = marly(), g = cuireMarbre(s, morceau(s, 'gros'), Math.PI / 2), A = g.attributes.marbre, P = g.attributes.position, N = g.attributes.normal;
   const moy = (f: (i: number) => boolean, k: number) => { let n = 0, t = 0; for (let i = 0; i < A.count; i++) if (f(i)) { n++; t += A.array[i * 4 + k]; } return t / n; };
@@ -91,6 +108,15 @@ describe('T397 : le marbre des chevaux', () => {
     expect(a.itemSize).toBe(3); expect(miroir(groupe([g])).attributes.marbre.itemSize).toBe(4);
     for (let i = 0; i < a.count; i++) if (a.getZ(i) === FACE.place && n.getZ(i) > 0.99) { vus++; expect(a.getX(i)).toBeCloseTo(p.getX(i) - (p.getX(i) > 10 ? 20 : 0), 4); expect(p.getZ(i)).toBeGreaterThan(PIEDESTAL.p / 2 - 0.1); }
     expect(vus).toBeGreaterThan(8); for (let i = 0; i < a.count; i++) if (p.getY(i) > SOCLE + 0.6) expect(a.getZ(i)).toBe(0);
+  });
+  it('chaque socle porte son œuvre : Renommée et Mercure du côté du relevé, jamais le même texte sur les deux ailés', () => {
+    const [entete, ...lignes] = (readFileSync(new URL('../../tools/map/data-details/osm_points_in.csv', import.meta.url), 'utf8') as string).split('\n'), cx = entete.split(',').indexOf('x'), cy = entete.split(',').indexOf('y');
+    for (const [nom, genre] of [['La Renommée', 'LA RENOMMÉE'], ['Mercure', 'MERCURE']]) { const l = lignes.find(t => t.includes(`name=${nom} mont`))!.split(','), x = +l[cx], y = +l[cy], k = inscriptionDe(x, y), o = INSCRIPTIONS[k];
+      // le socle du jeu le plus proche du point relevé, et le signe que lit le shader (z = −y)
+      expect(Math.min(...OSM_HORSES.map(([hx, hy]) => Math.hypot(-hx + 1.2 - x, hy - y)))).toBeLessThan(1.5);
+      expect(o.titre[0]).toBe(genre); expect([o.x, o.y]).toEqual([Math.sign(x), Math.sign(y)]); expect(l.join(',')).toContain(`year=${1702}`); expect(o.signe).toEqual(['A. COYSEVOX', 'MDCCII']); }
+    expect(inscriptionDe(-109, 15)).toBe(0); expect(inscriptionDe(-109, -16)).toBe(0); expect(INSCRIPTIONS.flatMap(o => [...o.titre]).join(' ')).not.toContain('DU ROI');
+    expect(GLSL_MARBRE).toContain('vMbP.x < 0.0 ? 0.0 : vMbP.z > 0.0 ? 1.0 : 2.0');
   });
   it('la texture : du contraste dans les quatre canaux, sans couture', () => {
     const d = carteMarbre(), W = COTE_MARBRE; expect(d.length).toBe(W * W * 4);
