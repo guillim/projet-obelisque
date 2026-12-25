@@ -6372,3 +6372,13 @@ Causes, vérifiées sur les atlas décodés et non sur les captures seules. Brû
 - Contrôles vus échouer sans l'effet : vitesse bornée, corps gardé, trame, raies de l'épaule, cheveux sombres. Seuil de `foule-raccord` porté de 12 à 13 m/s (11,4 → 12,1 mesurés, d'autres corps pour les mêmes gestes ; un saut en faisait 25).
 - Vue (8, −30), quatre passants posés à 2 m : 131 → 133 appels, 251 372 → 257 944 triangles. Page : 3 794 340 → 3 806 103 octets avant la fusion de `origin/main` (2 016 247 → 2 020 460 compressés). Paquet : 5 731 056 → 5 715 556 octets compressés.
 - Non vérifié : temps d'image, vrai iPhone, rendu multijoueur.
+
+## T399 — Un sol habité au-delà de 8 m (25 déc., builder-visual, branche `t399-sol-vivant` depuis `origin/plan-t399`)
+
+- **Fait.** Un maillage (`t399-sol-vivant`, ordre −4, juste après la peinture) et un matériau Lambert à mélange prémultiplié ; placement pur dans `sol-depots.ts` (12 157 lots, 78 181 sommets). Détail des choix : `decor.md`, `lumiere.md`, `performance.md`.
+- **Page de test, rendu logiciel, 667 × 297 à 2, de jour, triangles avant → après :** sud 141 213 → 146 871 ; nord 187 419 → 193 177 ; île 264 723 → 269 204 ; est 217 176 → 223 890 ; un appel de plus (les passants font varier le reste). Le plus chargé vu : 329 305 triangles (nuit, île), 122 appels (nuit, bassin). 0 erreur de page.
+- **Couleur du bas de l'image (rouge − bleu, avant → après) :** sud 7,8 → 9,4 ; nord 5,0 → 5,0 ; est 6,5 → 5,6 ; île 9,5 → 14,6 (feuilles au premier plan) ; coin 8,8 → 7,4. Le sol s'assombrit de 0 à 7 % selon la vue.
+- **Mouvement, trois trajets (île, camion, chaussée), pas de 5 cm et de 20 cm, part des pixels qui font un aller-retour de plus de 16 niveaux :** camion 2,07 → 2,03 % et 7,46 → 7,49 % ; chaussée 24,01 → 23,60 % et 22,01 → 21,76 % ; île 2,22 → 5,82 % et 5,74 → 6,58 %. Sur l'île la hausse est au premier plan, où passent de grandes feuilles (3,52 → 10,58 %) ; au loin rien ne bouge de plus (0,73 → 0,74 %, 0,42 → 0,43 %). Images fixes avancées à la main, pas une vraie marche enregistrée.
+- **Fautes trouvées par les tests :** deux flaques à cheval sur une bordure ; 12 116 triangles dans la vue la plus chargée (jonchées gardées à 130 m) ; le terre-plein rempli après ses travées, qui ne se voyaient pas.
+- **Test ancien modifié :** `t291.test.ts` attendait quatre aires et ± 4,5 % ; il attend toutes les aires et le terre-plein, ± 7,5 %.
+- **Non vérifié :** temps d'image, iPhone, `regression`, `multi`, pack de photos chargé, vue du ballon, disparition des petits volumes image par image (seules les marges sont testées).

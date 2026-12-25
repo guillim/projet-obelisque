@@ -1,0 +1,53 @@
+// (T399) Le sol habité : où les choses sont posées, ce qu'une vue en dessine, le passage des petits volumes, les trois mondes, l'humide cuit.
+// @ts-expect-error : pas de types Node dans le client
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { afterEach, beforeAll, describe, expect, test } from 'vitest';
+import { groundAt, STATICS, staticGap, inWorld } from '@shared/world';
+import { deposer, ESPECE, type Depots } from '../src/decor/sol-depots';
+import { contourHumide, FLAQUES } from '../src/decor/sol-humide';
+import { materiauVivant, tuileFeuilles, vivantMesh, VIVANT } from '../src/decor/sol-vivant';
+import { NEIGE } from '../src/neige';
+
+let D: Depots; const AVANT = STATICS.length;
+beforeAll(() => { D = deposer(); });
+afterEach(() => { NEIGE.value[0] = 0; });
+const espece = (l: Depots['lots'][number]) => D.k[D.idx[l.de] * 4 + 3];
+/** Triangles que garde l'index pour un joueur en (px, py), la caméra derrière lui regardant au cap `h`. */
+function vue(m: ReturnType<typeof vivantMesh>, px: number, py: number, h: number): number {
+  const c = new THREE.PerspectiveCamera(); c.position.set(px - 4.7 * Math.cos(h), 2.35, -(py - 4.7 * Math.sin(h))); c.lookAt(px, 1.3, -py); c.updateMatrixWorld();
+  m.mesh.onBeforeRender(null as never, null as never, c, null as never, null as never, null as never); m.choisir(px + 50, py); m.choisir(px, py); return m.mesh.geometry.drawRange.count / 3;
+}
+
+describe('T399 : ce qui est posé', () => {
+  test('la pièce est inscrite, avant la fusion', () => { const t = readFileSync(new URL('../src/scene.ts', import.meta.url), 'utf8') as string, a = t.search(/^  solVivant,/m), b = t.search(/^  fusion,/m); expect(a).toBeGreaterThan(0); expect(a).toBeLessThan(b); });
+  test('le même sol à chaque chargement, et rien de solide en plus', () => { const E = deposer(); expect(E.pos).toEqual(D.pos); expect(E.idx).toEqual(D.idx); expect(STATICS.length).toBe(AVANT); });
+  test('toutes les espèces y sont, et tout est dans la carte', () => {
+    const vus = new Set(D.lots.map(l => espece(l) + (l.noel ? 10 : 0))); for (const e of [ESPECE.objet, ESPECE.jonchee, ESPECE.eau, ESPECE.grille, ESPECE.neige + 10]) expect(vus.has(e)).toBe(true);
+    for (const l of D.lots) expect(inWorld(l.x, l.y, 0)).toBe(true); });
+  test('jamais réparti également : la moitié des feuilles tient dans moins d un quart des cases', () => {
+    const k = new Map<string, number>(); let n = 0; for (const l of D.lots) if (espece(l) === ESPECE.objet && !l.noel) { const c = `${Math.floor(l.x / 10)},${Math.floor(l.y / 10)}`; k.set(c, (k.get(c) ?? 0) + l.n); n += l.n; }
+    let s = 0, i = 0; for (const v of [...k.values()].sort((a, b) => b - a)) { s += v; i++; if (s > n / 2) break; } expect(i / (21.3 * 34.4)).toBeLessThan(0.25); });
+  test('une flaque tient sur une seule hauteur de sol, hors des solides', () => {
+    const faux: string[] = []; for (const f of FLAQUES) { const h = groundAt(f[0], f[1]); if (contourHumide(f, 1).some(([x, y]) => groundAt(x, y) !== h) || STATICS.some(s => staticGap(s, f[0], f[1]) <= 0)) faux.push(f.join(',')); }
+    expect(faux).toEqual([]); });
+});
+
+describe('T399 : ce qu une vue dessine', () => {
+  test('au plus 10 000 triangles, un seul maillage, partout sur la place', () => { const m = vivantMesh(D, new THREE.MeshBasicMaterial()); let max = 0;
+    for (let x = -100; x <= 100; x += 20) for (let y = -160; y <= 160; y += 20) for (let h = 0; h < 8; h++) max = Math.max(max, vue(m, x, y, h * Math.PI / 4));
+    expect(max).toBeGreaterThan(2000); expect(max).toBeLessThanOrEqual(10000); });
+  test('un petit volume est rentré dans le sol avant de quitter l index, même après un pas sans relecture', () => {
+    // la caméra est au plus à 4,7 m du joueur, qui peut avancer de `pas` m avant la relecture
+    expect(VIVANT.rayon - VIVANT.pas).toBeGreaterThanOrEqual(VIVANT.fondu[1]); expect(VIVANT.fondu[1] - VIVANT.fondu[0]).toBeGreaterThanOrEqual(3);
+    expect(VIVANT.feuillage[2] - VIVANT.pas).toBeGreaterThanOrEqual(VIVANT.feuillage[1]); });
+  test('à Noël les congères et les pas, ailleurs les feuilles et l eau, sans autre appel que la neige', () => { const m = vivantMesh(D, new THREE.MeshBasicMaterial()), idx = () => { const a = m.mesh.geometry.index!.array, n = m.mesh.geometry.drawRange.count, s = new Set<number>(); for (let i = 0; i < n; i++) s.add(D.k[a[i] * 4 + 3]); return s; };
+    m.choisir(0, 0); expect(idx().has(ESPECE.neige)).toBe(false); expect(idx().has(ESPECE.eau)).toBe(true);
+    NEIGE.value[0] = 1; m.choisir(0, 0); expect([...idx()]).toEqual([ESPECE.neige]); NEIGE.value[0] = 0; m.choisir(0, 0); expect(idx().has(ESPECE.neige)).toBe(false); });
+  test('le nuanceur est éclairé comme le sol, de jour et sous les lampes, sans variante enneigée', () => {
+    const m = materiauVivant(new THREE.Texture()), l = THREE.ShaderLib.lambert, sh = { uniforms: {} as Record<string, unknown>, vertexShader: l.vertexShader, fragmentShader: l.fragmentShader }; m.onBeforeCompile(sh as never, null as never);
+    for (const u of ['solOmbre', 'solSoleil', 'uSolCarte', 'uSolBande', 'solCarte', 'vivFeuilles']) expect(sh.uniforms[u], u).toBeDefined();
+    for (const f of ['texture2D( uSolBande', 'solCuit = 1.0 - texture2D( solCarte, vS ).g', 'vivReflet( vM', 'mix( solOmbre, solSoleil, solReste )', 'gl_FragColor.rgb *= gl_FragColor.a']) expect(sh.fragmentShader, f).toContain(f);
+    expect(sh.vertexShader).toContain('smoothstep( 27.0, 19.0'); expect(m.userData.nue).toBe(true); expect(m.depthWrite).toBe(false); });
+  test('la tuile de feuilles laisse du sol nu et ses rangs s étalent', () => { const t = tuileFeuilles(); let nu = 0; const rangs = new Set<number>(); for (let i = 3; i < t.length; i += 4) { if (!t[i]) nu++; rangs.add(t[i]); } const p = nu / (t.length / 4); expect(p).toBeGreaterThan(0.05); expect(p).toBeLessThan(0.7); expect(rangs.size).toBeGreaterThan(100); });
+});

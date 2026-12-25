@@ -284,8 +284,8 @@ export function groundTextures(maxSize: number): Groundmaps {
     const slabs = (b: readonly [number, number][], col: string, _edge: string, _wEdge: number) => { g.fillStyle = col; poly(b); g.fill(); };   // le bord est la bordure de granit (D-2)
     for (const b of ISLETS) slabs(b, '#cdcdba', '#958d80', 0.5);
     for (const b of BLOCKS) slabs(b, '#d0d0bc', '#958b78', 0.7);
-    peindreAires(C);   // T291 (B536) : travées, rangs et cours de pavés des aires de la demi-place est
     slabs(OSM_ISLAND, '#dcdbca', '#968b77', 0.9);   // T91 : terre-plein plus clair que la demi-place (#d3d3bf : tout le sol piéton avait la même teinte)
+    peindreAires(C);   // T291 (B536), T399 : travées, rangs et cours de pavés de toutes les aires et du terre-plein, une fois remplis
     // Pavés en rangs droits autour des fontaines : plus clairs, pierres de teintes variées (le dessin vient du détail)
     for (const [x, y, r] of FOUNTAIN_RINGS) { g.save(); g.beginPath(); g.arc(X(x), Y(y), (r + 4.8) * s, 0, 7); g.arc(X(x), Y(y), r * s, 0, 7, true); g.clip();
       g.fillStyle = '#d5d5c2'; g.fillRect(X(x - r - 5), Y(y + r + 5), (r + 5) * 2 * s, (r + 5) * 2 * s); const rr = rng(35 + Math.round(y));
