@@ -281,7 +281,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
     case 'rixe': {
       // T401 : une bagarre spontanée entre son promeneur i et j (promeneur, ou passant de sa foule à partir de 1000) : simple relais aux autres, qui la jouent avec les leurs. Aucun effet sur
       // un joueur. Une au plus par minute (le jeu en lance bien moins), et près de lui.
-      const i = num(msg.i, 0, 63, -1) | 0, j = num(msg.j, 0, 4999, -1) | 0, s = num(msg.s, 0, 4294967295, 0) >>> 0;
+      const i = num(msg.i, -1, 63, -1) | 0, j = num(msg.j, -1, 4999, -1) | 0, s = num(msg.s, 0, 4294967295, 0) >>> 0;
       const x = num(msg.x, -1e4, 1e4), y = num(msg.y, -1e4, 1e4), u = num(msg.u, -1e4, 1e4), v = num(msg.v, -1e4, 1e4);
       if (!p.ready || i < 0 || j < 0 || i === j || Math.hypot(x - p.x, y - p.y) > RIXE_LOIN || Math.hypot(u - x, v - y) > 10 || !cadence(p.cd, 'rixe', Date.now(), 1, 60_000)) return;
       for (const q of room.players.values()) if (q !== p) send(q, { t: 'rixe', from: p.id, i, j, s, x, y, u, v });

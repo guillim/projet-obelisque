@@ -17,7 +17,7 @@ import { net, sendRixe } from '../net';
 import { enNoel } from '../decor/noel';
 import { cars, crepes, crowd, crowdShown, DT, goals, minds, PED_AMB, pedGo, peds, pedSt, pedVus, promo, shown, walker, world } from './monde';
 import { driving, mode } from './voiture';
-import { bodyOf, hugLulled, impacts, kickBy, strike } from './coups';
+import { bodyOf, hugLulled, kickBy, strike } from './coups';
 import { nowMs } from './etat';
 import { promote } from './foule';
 import { INVITE, veutBien } from './foule-memoire';
@@ -62,7 +62,7 @@ const pos: { x: number; y: number }[] = [], cles: number[] = [];
 function candidats(x: number, y: number): number {
   pos.length = cles.length = 0;
   for (let i = 0; i < pedVus; i++) { pos.push(pedSt[i]); cles.push(i); }
-  for (let c = crowd.n0; c < crowd.amb.fin; c++) if (Math.hypot(specX(crowd, c) - x, specY(crowd, c) - y) < RIXE_VU_MAX + RIXE_ENTRE && passant(c)) { pos.push({ x: specX(crowd, c), y: specY(crowd, c) }); cles.push(PASSANT + c); }
+  for (let c = crowd.n0; c < (crowd.amb?.fin ?? 0); c++) if (hypot(specX(crowd, c) - x, specY(crowd, c) - y) < RIXE_VU_MAX + RIXE_ENTRE && passant(c)) { pos.push({ x: specX(crowd, c), y: specY(crowd, c) }); cles.push(PASSANT + c); }
   return pos.length;
 }
 // jamais deux passants entre eux, ni deux qui marchent ensemble, ni de part et d'autre d'une chaussée
@@ -110,7 +110,7 @@ export function stepBagarre(): void {
   if (r < 0) return;
   const c = x.coups[r], de = c.par ? b : a, sur = c.par ? a : b;
   if (!(c.pied ? canKick : canPunch)(bodyOf(de))) return;
-  (c.pied ? kickBy : strike)(de, sur, c.c); impacts[impacts.length - 1].joue = c.k; porte(x);
+  (c.pied ? kickBy : strike)(de, sur, c.c, c.k); porte(x);
 }
 
 // Une bagarre lancée sur un autre téléphone, avec ses deux promeneurs : la même ici, s'ils sont libres de ce côté.

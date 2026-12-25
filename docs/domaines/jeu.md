@@ -111,6 +111,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 ## Files
 
 - kick scooters (T326): `trottinette.ts` (in `shared/`: rules; in `jeu/`: the game side), `jeu/trottinettes.ts` (their mesh), `jeu/actions/trottinette.ts` (the MONTER use)
+- `client/src/jeu/rixe.ts` (T401: rare scuffles between passers-by, never on a player; rules in `comportements.md`).
 - `client/src/jeu/temoins.ts` (T316: witnesses of a blow keep their distance; rules in `comportements.md`).
 - `jeu/garees.ts`, `jeu/sorties.ts` (T300: taking a parked car; rules in `voitures.md`)
 - actions, same rules for everyone: `hug.ts` (hug face to face: approach, close hold, facing, parting), `punch.ts`, `kick.ts`, `coups.ts` (T44 punch and kick variants and combos), `takedown.ts` (reach, cooldown, rise, immunity), `duo.ts` (ground takedown for two and hold: anchor, room check, timing; client and server), `actor.ts` (attacker side shared by every body), `cibles.ts` (T62a: who can receive a gesture, a pedestrian's aim and takedown check, shared by `jeu/` and the test arena), `npc.ts` and `friend.ts` (entry points of the pedestrian decisions and the friend, now in `comportements/`);

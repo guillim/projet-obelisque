@@ -6178,3 +6178,13 @@ Description, façon d'ouvrir la suite et limites : `docs/lieux/haussmann.md` (T3
 - **Images** (rendu logiciel, x 1) : 100 appels et 198 993 triangles au plus relevés sur les trajets et les vues au nord de y 662 ; vers l'ouest depuis (172, 1068), 68 appels et 137 000 triangles, 150 appels avant. À la porte de la Madeleine, église en face, boulevard dans le dos : 139 appels, 313 127 triangles à (-9 ; 658,7) ; 135 et 305 046 à (4,8 ; 657,3) en T384. Temps d'image non mesuré.
 - **Parcouru au clavier** : à pied de la Madeleine au bout est, à la barrière du Havre et retour. À la moto, de la Madeleine au bout est ; au retour, du boulevard à y 701 par la porte, puis à pied.
 - **Pilote à pied** (vu en T383 à (6,5 ; 670,5)) : ce n'est pas un défaut du lieu. Trois chocs (barrière encore fermée, voiture garée, borne, arbre) font une épave, qui jette le pilote (`explosion.ts`, `IMPACTS_HS`) ; mon pilote automatique en prend plus qu'un joueur. Chaque choc relevé a un obstacle visible à sa place.
+
+## T401 — rares bagarres spontanées entre passants (25 déc.)
+
+Règle et limites : `docs/domaines/comportements.md`. Fichiers : `shared/comportements/rixe.ts` (quand, qui, déroulé tiré d'une graine), `client/src/jeu/rixe.ts` (qui peut en être, coups communs, interruption, annonce), message `rixe` (serveur : simple relais, cadence une par minute). `receivePunch` ne déclenche ni riposte ni groupe ni souvenir pour un coup écrit d'avance. `riposte-groupe.ts`, `assis.ts`, `rasseoir.ts`, `lever.ts` non touchés ; `temoins.ts` : `hauts` exportée. Empreintes dorées inchangées.
+
+Écarts avec le brief : un des deux peut être un passant d'ambiance et non le public du concert (les promeneurs seuls sont 15, chacun dans sa zone, aucune paire à moins de 7 m au chargement) ; des membres de groupes différents en sont.
+
+Mesures (vitest, vraie boucle de jeu à 1/15 s, joueur qui fait le tour de la place) : 4 graines de 30 min, 20 bagarres (6, 6, 4, 4), une toutes les 6,0 min, première à 184 s, écart minimal 189 s, la plus longue 12,5 s. Porte `!rixe` retirée : deux tests rouges. Regardé dans la page (SwiftShader, 667 × 297 à x2, une bagarre forcée, une image toutes les 0,4 s) : approche, face à face, recul au coup, retour, pieds au sol ; aucun coup saisi à l'instant du contact ; 0 erreur de page.
+
+Non vérifié : suites de rendu (`regression`, `multi`, `perf`, `ab`, `npc`, `ami`, `concert`), coût par image, deux téléphones, iPhone.
