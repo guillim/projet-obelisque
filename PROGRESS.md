@@ -5407,3 +5407,11 @@ Ce qui reste : le sol vécu se lit peu à la caméra du jeu, et la demi-place ch
 - Paquet 1 879 884 → 1 908 788 octets, 33 574 triangles dans ses maillages.
 - Non vérifié : temps d'image ; aucun test de rendu (régression, impact) ; les seuils du voile et de la portée regardés sur des images fixes de part et d'autre, pas image par image ; rien sur un téléphone. `decor.md` et `lumiere.md` n'ont pas été lus en entier.
 - Reste : entre le portail et x ≈ 228 le retour vers la place n'est pas allégé (130 appels) ; voitures de la place dessinées depuis le fond du jardin (12 appels, 62 000 triangles) ; étape 3 du brief non commencée.
+
+Étape 3 (paquet v9), arrêtée quand le gain est devenu faible.
+
+- Rideau des bosquets du cœur : profil par sommet (dessous rentré et inégal, ventre de 0,45 à 0,9 m, tête rentrée de 0,5 m et toujours coupée droit à 10 cm près). Essai écarté : ventre jusqu'à 1,2 m et tête de hauteur inégale, pointes de cristal sur des pans de 7,5 m, et contraire à la tête droite de T271. + 3 760 triangles (37 334) ; paquet 1 983 844 octets.
+- Tronc proche : le fût suit l'axe de la maîtresse branche au-dessus de 2,75 m et s'amincit jusqu'à elle (anneaux à 3,2 et 3,8 m) ; 160 → 180 triangles.
+- Marche (touche tenue) à travers les seuils, une image toutes les 300 ms, 4,6 m entre deux images : voile à 120 m (x de 230,3 à 225,7 : 118 → 128 appels ; autre ligne 226,5 → 221,9 : 116 → 127), voile à 200 m (x de 307,8 à 303,2 : 119 → 129), portée des troncs depuis le portail (x de 119 à 189 : 65 → 57 appels). Rien vu apparaître ni disparaître sur les images de part et d'autre ; pas un contrôle image par image.
+- Mesures (appels / triangles) : (345, 70) 117 / 233 185 ; (410, 85) 114 / 232 192 ; (330, 0) 120 / 236 941 ; (589, −1) 114 / 222 435 ; (312, 0) 119 / 226 170 ; place, jardin ouvert, (55, −40) 98 / 266 957 et (60, 45) 79 / 236 684.
+- Non fait : relief d'écorce, sable vide de l'allée à (140, 0), parasols et caméra des kiosques (il faut un solide de zone « en hauteur seulement » dans `shared/world.ts`), bout est, parterres, texture des murs.
