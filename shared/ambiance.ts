@@ -41,8 +41,8 @@ const LIEUX: readonly (readonly number[])[] = [
   [20, 166, 80, 4, -1.5708, 0, 3, 2],                 // trottoir des palais, face à la place
   [20, -169.5, 80, 5.5, -1.5708, 0, 4, 2],            // côté Seine, face à la vue
 ];
-// T292 — le champ de la première image. La caméra du jeu est à CAM m derrière la place de départ (client/src/tuning.ts) ; tout est donné
-// en (devant, à gauche) depuis elle : ce qu'on voit entre 6 et 20 m avant d'avoir bougé. Le passage droit devant reste libre.
+// T292 — le champ de la première image. Tout part d'un point à CAM m derrière la place de départ (la caméra de T292 ; depuis T160 elle n'est plus qu'à 4,7 m, les gens n'ont pas bougé) et est donné
+// en (devant, à gauche) depuis lui : ce qu'on voit entre 6 et 20 m avant d'avoir bougé. Le passage droit devant reste libre.
 const CAM = 6;
 // groupes [devant, à gauche, personnes] ; personnes seules [devant, à gauche] ; marcheurs [de (devant, gauche) à (devant, gauche), abscisse au départ, de front]
 const VUE0 = {

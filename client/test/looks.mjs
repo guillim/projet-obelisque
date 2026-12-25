@@ -30,9 +30,9 @@ for (const pf of [0, 1, 3, 4, 6, 8]) for (const [nm, faces] of Object.entries(FA
   const cy = pf === 3 || pf === 6 ? 1.5 : 1.62; await shot(`p-visage-${nm}-${pf}`, { pfs: [pf, pf, pf], gap: 0.36, camY: cy, lookY: cy - 0.02, fov: 6.2, turn: 0.12, faces });
 }
 await shot('p-visage-profil', { pfs: [0, 6, 4], gap: 0.4, camY: 1.62, lookY: 1.6, fov: 7, turn: 1.25, faces: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] });
-await shot('p-visage-jeu-neutre', { pfs: [0, 6, 4], gap: 0.8, camY: 2.9, lookY: 1.2, fov: 60, dist: 6, turn: 0.2 });
-await shot('p-visage-jeu-sourire', { pfs: [0, 6, 4], gap: 0.8, camY: 2.9, lookY: 1.2, fov: 60, dist: 6, turn: 0.2, faces: [[0, 1, 0], [0, 1, 0], [0, 1, 0]] });
-await shot('p-visage-jeu-surprise', { pfs: [0, 6, 4], gap: 0.8, camY: 2.9, lookY: 1.2, fov: 60, dist: 6, turn: 0.2, faces: [[0, 0, 1], [0, 0, 1], [0, 0, 1]] });
+await shot('p-visage-jeu-neutre', { pfs: [0, 6, 4], gap: 0.8, camY: 2.35, lookY: 1.2, fov: 60, dist: 4.7, turn: 0.2 });
+await shot('p-visage-jeu-sourire', { pfs: [0, 6, 4], gap: 0.8, camY: 2.35, lookY: 1.2, fov: 60, dist: 4.7, turn: 0.2, faces: [[0, 1, 0], [0, 1, 0], [0, 1, 0]] });
+await shot('p-visage-jeu-surprise', { pfs: [0, 6, 4], gap: 0.8, camY: 2.35, lookY: 1.2, fov: 60, dist: 4.7, turn: 0.2, faces: [[0, 0, 1], [0, 0, 1], [0, 0, 1]] });
 if (only === 'visages') { console.log('errs', JSON.stringify(errs).slice(0, 600)); await b.close(); process.exit(0); }
 await shot('p-portraits-1', { pfs: A, camY: 1.62, fov: 13 });
 await shot('p-portraits-2', { pfs: B, camY: 1.62, fov: 13 });
@@ -47,9 +47,9 @@ await shot('p-corps-1', { pfs: A, gap: 0.85, camY: 0.95, fov: 34, dist: 3.4, tur
 await shot('p-corps-2', { pfs: B, gap: 0.85, camY: 0.95, fov: 34, dist: 3.4, turn: 0.45, alt: true });
 await shot('p-dos-1', { pfs: A, gap: 0.85, camY: 0.95, fov: 34, dist: 3.4, turn: Math.PI - 0.35, alt: true });
 await shot('p-dos-2', { pfs: B, gap: 0.85, camY: 0.95, fov: 34, dist: 3.4, turn: Math.PI - 0.35, alt: true });
-// à la distance de la caméra du jeu (à pied : 6 m derrière, 2,9 m de haut, champ 60°), de dos, en marche
-await shot('p-jeu-1', { pfs: A, gap: 0.9, camY: 2.9, lookY: 1.2, fov: 60, dist: 6, turn: Math.PI, speed: 1.4 });
-await shot('p-jeu-2', { pfs: B, gap: 0.9, camY: 2.9, lookY: 1.2, fov: 60, dist: 6, turn: Math.PI, speed: 1.4 });
+// à la distance de la caméra du jeu (à pied : 4,7 m derrière, 2,35 m de haut, champ 60°), de dos, en marche
+await shot('p-jeu-1', { pfs: A, gap: 0.9, camY: 2.35, lookY: 1.2, fov: 60, dist: 4.7, turn: Math.PI, speed: 1.4 });
+await shot('p-jeu-2', { pfs: B, gap: 0.9, camY: 2.35, lookY: 1.2, fov: 60, dist: 4.7, turn: Math.PI, speed: 1.4 });
 // bascule de niveau de détail à 13 m : la même rangée juste avant (maillage détaillé) et juste après (maillage lointain), de trois quarts dos
 for (const [k, pfs] of [[1, [0, 4, 5]], [2, [2, 7, 9]], [3, [3, 6, 8]]]) for (const [nm, d] of [['pres', 12.6], ['loin', 13.4]])
   await shot(`p-lod-${k}-${nm}`, { pfs, gap: 0.5, camY: 1.62, fov: 30 / d, dist: d, turn: Math.PI - 0.7 });

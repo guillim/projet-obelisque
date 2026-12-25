@@ -1,13 +1,14 @@
 // T21 : prendre n'importe quelle voiture, y compris de la circulation.
 import { describe, expect, it } from 'vitest';
-import { aiTakeable, makeTraffic, PERSON_CLEAR, PERSON_STOP, replaceDelay, retireAi, stepTraffic } from '@shared/traffic';
-import { laneLength, lanePoint, LANES , LANE_END, WORLD } from '@shared/world';
+import { aiTakeable, makeTraffic, PERSON_CLEAR, PERSON_STOP, replaceDelay, restoreAi, retireAi, stepTraffic } from '@shared/traffic';
+import { laneLength, lanePoint, LANES , LANE_END, WORLD, abscisseApres } from '@shared/world';
 import { CAR_SLOTS, CAR_SPAWNS, pickSpare, spareHidden } from '@shared/proto';
 
 const DT = 1 / 60;
 // Une voiture de la boucle 0, lancée à sa vitesse de croisière
 function oneCar() {
   const cars = makeTraffic(2).filter(c => c.lane === 0), c = cars[0];
+  restoreAi(cars, 0, abscisseApres(0, 50));   // en ligne droite, rue Royale
   for (let i = 0; i < 120; i++) stepTraffic(cars, [], DT);
   return { cars, c };
 }

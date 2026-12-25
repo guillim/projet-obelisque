@@ -7,14 +7,15 @@ import { ZONES, nomPaquet } from '../../shared/zones';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 import { derriere } from '../src/zones/inst';
 import { reunir } from './blocs-zone.mjs';
+import { foot } from '../src/tuning';
 
 const CAT = ZONES.find(z => z.nom === 'royale'), texte = fs.readFileSync(path.resolve(import.meta.dirname, '../public/zones', nomPaquet(CAT)), 'utf8');
 const paquet = lirePaquet(await decompresser(deBase64(texte)), CAT, texte.length);
 const maille = nom => paquet.mailles.find(m => m.nom === nom);
 /** Boîte d'un maillage, repère du rendu (x, hauteur, −y). */
 const boite = m => { const b = new THREE.Box3(), P = m.att.position.a, v = new THREE.Vector3(); for (let i = 0; i < P.length; i += 3) b.expandByPoint(v.set(P[i], P[i + 1], P[i + 2])); return b; };
-/** Caméra du jeu derrière un joueur en (x, y) qui regarde vers le sud : 6 m derrière lui, à 2,9 m, visant sa taille. */
-const cameraSud = (x, y) => { const c = new THREE.PerspectiveCamera(60, 844 / 390, 0.1, 1600); c.position.set(x, 2.9, -(y + 6)); c.lookAt(x, 1, -y); c.updateMatrixWorld(); return c; };
+/** Caméra du jeu derrière un joueur en (x, y) qui regarde vers le sud : distance et hauteur de src/tuning.ts, visant sa taille. */
+const cameraSud = (x, y) => { const c = new THREE.PerspectiveCamera(60, 844 / 390, 0.1, 1600); c.position.set(x, foot.camHeight, -(y + foot.camDist)); c.lookAt(x, 1, -y); c.updateMatrixWorld(); return c; };
 const COUPE = 536, NORD = ['royale-mobilier-no', 'royale-mobilier-ne', 'royale-eglise-nord', 'royale-eglise-dos-nord'], SUD = ['royale-mobilier', 'royale-eglise', 'royale-eglise-dos'];
 
 describe('T282 : rue Royale après la revue 2', () => {

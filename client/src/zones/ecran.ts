@@ -8,7 +8,7 @@ import type { ZoneCat } from '@shared/zones';
 
 /** Rayon (m) autour de la caméra où l'œil peut être : plan proche (0,5 m et son débord de 0,6 m), interpolation d'une image. */
 export const MARGE_OEIL = 1.5;
-/** La même marge en hauteur (m) : la caméra à pied est à 2,9 m, et ne bouge en hauteur que par son amorti. */
+/** La même marge en hauteur (m) : la caméra à pied est à 2,35 m (src/tuning.ts), et ne bouge en hauteur que par son amorti. */
 export const MARGE_HAUT = 0.3;
 /** Une baie ne compte que si l'œil est au moins à cette distance (m) derrière elle, marge comprise. */
 export const AVANT = 4;

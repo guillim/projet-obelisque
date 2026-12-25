@@ -32,7 +32,7 @@ export function imageCube(x: number, y: number): void {
 
 // --- Caméra : elle entre dans le cube sans rien changer (ses faces ne se dessinent que du dehors : de l'intérieur on voit le joueur
 // à travers) ; elle n'est rapprochée, en douceur dans les deux sens, que si un morceau du cube se tient entre elle et lui ---
-// PRES : sur le cube la caméra reste à 9,2 m du joueur au plus. La caméra à pied recule avec la hauteur (10,5 m au sommet) et son
+// PRES : sur le cube la caméra reste à 9,2 m du joueur au plus. La caméra à pied recule avec la hauteur (9,1 m au sommet depuis T160, 10,5 avant : la borne ne sert plus que dans les chutes) et son
 // suivi du cap, le même qu'au sol, y déplaçait l'image de 0,41 m par pas à chaque demi-tour.
 const VERS = 18, RETOUR = 8, PRES = 9.2;
 let recul = 1;
