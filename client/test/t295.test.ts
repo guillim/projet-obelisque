@@ -11,7 +11,8 @@ const contexte = (): unknown => { const e: Record<string, unknown> = {}, donnees
   return new Proxy(e, { get: (t, k: string) => k in t ? t[k] : m[k] ?? (() => undefined), set: (t, k: string, v) => { t[k] = v; return true; } }); };
 (globalThis as { document?: unknown }).document ??= { createElement: () => { let c: unknown; return { width: 0, height: 0, getContext: () => c ??= contexte() }; } };
 const { AIR, AIR_PARS, AIR_SOLEIL, couleurAir, lobeAir, poserAir, versToile, voileAir } = await import('../src/decor/air');
-const { SH, SOL_SOLEIL, SOL_SOLEIL_JOUR, srgb, tons } = await import('../src/soleil');
+const { OMBRE_FONCE_JOUR, SH, SOL_FONCE, SOL_FONCE2, SOL_JOUR, SOL_SOLEIL, SOL_SOLEIL_JOUR, SOL_VECU, srgb, tons } = await import('../src/soleil');
+const { TACHE_PAVE, TACHE_SOL } = await import('../src/contact');
 const { eclairer, NUIT } = await import('../src/decor/nuit');
 const { NOEL } = await import('../src/decor/noel');
 const { eclairerFeuillage, LUM } = await import('../src/decor/feuillage');
@@ -39,11 +40,15 @@ describe('T295 : le voile dans les blocs de Three.js', () => {
     expect(NUIT.pres).toBeGreaterThan(0); expect(NOEL.pres).toBeGreaterThan(0);
   });
   it('les vraies bascules : le jour a un début négatif, la nuit et Noël leurs valeurs positives, le jour revient', () => {
-    const scene = new THREE.Scene(), rendu = { toneMappingExposure: 1 } as THREE.WebGLRenderer, fog = scene.fog = new THREE.Fog(0xffffff, -AIR.debut, AIR.moitie);
+    const scene = new THREE.Scene(), rendu = { toneMappingExposure: 1 } as THREE.WebGLRenderer, fog = scene.fog = new THREE.Fog(0xffffff, -AIR.debut, AIR.moitie ** 2);
     scene.add(new THREE.DirectionalLight(), new THREE.HemisphereLight());
-    eclairer(scene, rendu, NUIT); expect(fog.near).toBe(NUIT.pres); expect(fog.far).toBe(NUIT.loin); expect(SOL_SOLEIL.value).toEqual([1, 1, 1]);
-    eclairer(scene, rendu, NOEL); expect(fog.near).toBe(NOEL.pres); expect(fog.far).toBe(NOEL.loin);
-    eclairer(scene, rendu, null); expect(fog.near).toBe(-AIR.debut); expect(fog.far).toBe(AIR.moitie); expect(SOL_SOLEIL.value).toEqual(SOL_SOLEIL_JOUR);
+    // passe 2 (B622) : hors du jour, le sol sans gain, le relevé de l'ombre et la teinte de tache d'avant, au flottant près
+    const avantSol = () => { expect(SOL_FONCE.value).toEqual([0.62, 0.52, 0.34, 2]); expect(SOL_FONCE2.value).toEqual([0, 0, 0]); expect(TACHE_PAVE.value).toEqual([1.127, 1.149, 1.226]); };
+    eclairer(scene, rendu, NUIT); expect(fog.near).toBe(NUIT.pres); expect(fog.far).toBe(NUIT.loin); expect(SOL_SOLEIL.value).toEqual([1, 1, 1]); avantSol(); expect(SOL_VECU.value[1]).toBeGreaterThan(0);
+    eclairer(scene, rendu, NOEL); expect(fog.near).toBe(NOEL.pres); expect(fog.far).toBe(NOEL.loin); avantSol(); expect(SOL_VECU.value).toEqual([1, 0]);
+    eclairer(scene, rendu, null); expect(fog.near).toBe(-AIR.debut); expect(fog.far).toBe(AIR.moitie ** 2); expect(SOL_SOLEIL.value).toEqual(SOL_SOLEIL_JOUR);
+    expect(SOL_VECU.value).toEqual([SOL_JOUR, 0]); expect(SOL_FONCE.value).toEqual([...OMBRE_FONCE_JOUR.gain, 1 / OMBRE_FONCE_JOUR.seuil]); expect(SOL_FONCE2.value).toEqual(OMBRE_FONCE_JOUR.carre);
+    expect(TACHE_PAVE.value).toEqual(TACHE_SOL.clair);
   });
   it('le feuillage : le facteur du jour n\'est ni dans les valeurs de Noël ni dans celles de la nuit', () => {
     const un = new THREE.Color(1, 1, 1), lu = () => (['soleil', 'ciel', 'sol'] as const).map(k => LUM[k].value.toArray());
@@ -64,14 +69,25 @@ describe('T295 : le voile dans les blocs de Three.js', () => {
 });
 
 describe('T295 : trois plans, deux teintes', () => {
-  it('60, 150 et 400 m sont trois plans : le brouillard d\'avant ne les séparait pas', () => {
-    const v = [60, 150, 400].map(voileAir), a = [60, 150, 400].map(avant);
-    expect(v[0]).toBeGreaterThan(0.05); expect(v[0]).toBeLessThan(0.14);
-    expect(v[1] - v[0]).toBeGreaterThan(0.1); expect(v[2] - v[1]).toBeGreaterThan(0.15);
+  it('passe 2 : rien dans les 60 premiers mètres, 3 à 13 % sur les palais (150 à 250 m), le lointain au-delà de 400 m', () => {
+    const a = [60, 150, 400].map(avant);
     expect(a[1] - a[0]).toBeLessThan(0.01);
-    // jamais plein : la ville lointaine garde du corps, son propre voile (`BRUME_LOIN`) fait le reste
-    expect(voileAir(1200)).toBeLessThan(0.8); expect(voileAir(AIR.debut)).toBe(0); expect(voileAir(3)).toBe(0);
-    for (let d = 0; d < 1200; d += 0.2) expect(voileAir(d + 0.2) - voileAir(d)).toBeLessThan(0.0006);
+    // les noirs proches ne grisent pas : nul jusqu'au début, moins d'un demi-niveau du voile à 60 m (0,13 % de 227)
+    expect(voileAir(3)).toBe(0); expect(voileAir(AIR.debut)).toBe(0); expect(voileAir(60)).toBeLessThan(0.0015);
+    // le relief des palais : la première passe posait 19 % à 150 m et 30 % à 250 m
+    expect(voileAir(150)).toBeGreaterThan(0.03); expect(voileAir(150)).toBeLessThan(0.05); expect(voileAir(200)).toBeGreaterThan(0.06); expect(voileAir(250)).toBeLessThan(0.13);
+    // les plans lointains restent séparés ; jamais plein : la ville lointaine garde du corps, son propre voile (`BRUME_LOIN`) fait le reste
+    expect(voileAir(400)).toBeGreaterThan(0.27); expect(voileAir(600)).toBeGreaterThan(0.45); expect(voileAir(1200)).toBeLessThan(0.85);
+    for (let d = 0; d < 1500; d += 0.2) { const p = voileAir(d + 0.2) - voileAir(d); expect(p).toBeGreaterThanOrEqual(0); expect(p).toBeLessThan(0.0003); }
+  });
+  it('le GLSL est la jumelle de `voileAir` : le carré de la distance sur ce carré plus `fogFar`, que la scène pose au carré de la demi-distance', () => {
+    expect(AIR_PARS).toContain('float x = max( vFogDepth + fogNear, 0.0 ); x *= x; return x / ( x + fogFar );');
+    expect(SOURCES['../src/decor/ciel.ts']).toContain('new THREE.Fog(HAZE, -AIR.debut, AIR.moitie * AIR.moitie)');
+    const glsl = (d: number) => { const f = Math.fround; let x = f(Math.max(f(d - AIR.debut), 0)); x = f(x * x); return f(x / f(x + f(AIR.moitie * AIR.moitie))); };
+    for (const d of [10, 60, 150, 250, 400, 900]) expect(Math.abs(glsl(d) - voileAir(d))).toBeLessThan(1e-6);
+  });
+  it('passe 2 : plus de cumulus peints, ni sur le ciel peint ni sur le ciel photo (lus comme des boudins ; la photo garde ses propres nuages)', () => {
+    expect(SOURCES['../src/decor/ciel.ts']).not.toMatch(/cumulusSurToile|CUMULUS/); expect(SOURCES['../src/decor/ciel-photo.ts']).not.toMatch(/cumulus/i);
   });
   it('chaud et clair vers le soleil, bleu à l\'opposé, rien derrière', () => {
     const clair = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];

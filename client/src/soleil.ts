@@ -85,10 +85,21 @@ export const OMBRE_SOL = { value: [...OMBRE_JOUR] };
  *  1,73 (1,26). L'ombre y garde donc plus de lumière, canal par canal (le rouge d'abord), en proportion de ce qui manque à la
  *  luminance linéaire du sol pour atteindre `seuil` ; rien ne change au-dessus (dalles, peinture des marquages). Calculé avec
  *  `tons` (`lumiere.test.ts`), pas mesuré à l'écran. Avant : 0,4 sur les trois canaux sous 0,30, sans effet sur les pavés. */
-export const OMBRE_FONCE = { seuil: 0.5, gain: [0.62, 0.52, 0.34] };
-/** Ce que l'ombre garde de la lumière sur un sol de luminance linéaire `lum` (jumelle du GLSL du sol, `decor/sol.ts`). */
-export const ombreSurSol = (lum: number, ombre: readonly number[] = OMBRE_JOUR): number[] => {
-  const r = Math.max(0, Math.min(1, 1 - lum / OMBRE_FONCE.seuil)); return ombre.map((v, i) => v * (1 + OMBRE_FONCE.gain[i] * r)); };
+export const OMBRE_FONCE = { seuil: 0.5, gain: [0.62, 0.52, 0.34], carre: [0, 0, 0] };
+/** (T295, B622) Le relevé du jour, depuis que le sol de jour est assombri (`SOL_JOUR`) : dalles à 0,47 de luminance, pavés à
+ *  0,24, enrobé à 0,14, où le pied de la courbe mord bien plus. Relevé = 1 + r × (gain + carre × r), r = ce qui manque à la
+ *  luminance pour atteindre `seuil` : ajusté (plus grand écart rendu minimal) sur le relevé qui garde à l'écran, canal par canal, le rapport
+ *  ombre / soleil des dalles d'avant (0,304 / 0,338 / 0,417), de 0,14 à 0,47 de luminance, à 2,7 % près. La même part partout :
+ *  la tache (`contact.ts`) n'a donc plus qu'une teinte de jour. La nuit et Noël gardent `OMBRE_FONCE`, par les mêmes uniformes
+ *  (`SOL_FONCE`, `SOL_FONCE2`, posés par `eclairer`) : trois multiplications-additions de plus par pixel du sol. */
+export const OMBRE_FONCE_JOUR = { seuil: 0.44, gain: [-0.03, -0.11, -0.31], carre: [1.31, 1.3, 1.24] };
+type Fonce = { readonly seuil: number, readonly gain: readonly number[], readonly carre: readonly number[] };
+export const solFonce = (jour: boolean): { a: number[], b: number[] } => { const f: Fonce = jour ? OMBRE_FONCE_JOUR : OMBRE_FONCE; return { a: [...f.gain, 1 / f.seuil], b: [...f.carre] }; };
+export const SOL_FONCE = { value: solFonce(true).a }, SOL_FONCE2 = { value: solFonce(true).b };
+/** Ce que l'ombre garde de la lumière sur un sol de luminance linéaire `lum`, gain du jour compris (jumelle du GLSL du sol,
+ *  `decor/sol.ts`) ; `f` : le relevé du jour, ou `OMBRE_FONCE` pour la nuit, Noël et un sol que le gain du jour n'assombrit pas. */
+export const ombreSurSol = (lum: number, ombre: readonly number[] = OMBRE_JOUR, f: Fonce = OMBRE_FONCE_JOUR): number[] => {
+  const r = Math.max(0, Math.min(1, 1 - lum / f.seuil)); return ombre.map((v, i) => v * (1 + r * (f.gain[i] + f.carre[i] * r))); };
 /** Granit gris au soleil (T91). Le soleil plus chaud et la teinte chaude des hautes lumières rosiraient les dalles ; les photos
  *  du propriétaire montrent un granit gris (`test/ressemblance.mjs` : rouge − bleu ≤ 12 à l'écran jusqu'au 23 déc. ; ce jour-là
  *  il a accepté 12 à 18, un sol un peu plus chaud que sur ses photos, encore gris, ni beige ni rose). Le sol et les bordures
@@ -96,9 +107,13 @@ export const ombreSurSol = (lum: number, ombre: readonly number[] = OMBRE_JOUR):
  *  dalles au soleil) : la seule constante à changer. `GRANIT_MESURE` : l'écart mesuré sans teinte (181 / 177 / 172) et ce
  *  qu'en retire une teinte de 0,1 (171 / 176 / 179), sur la vue des dalles de `ressemblance.mjs` ; les pavés de la chaussée,
  *  plus sombres, passent de 5 à −6 avec la même teinte. Depuis la revue (soleil à sa teinte de T36, contraste tiré de la
- *  luminance) le sol sans teinte n'est qu'à 9 : la teinte le réchauffe un peu, et peut réchauffer comme refroidir. */
-export const GRANIT_ROUGE_MOINS_BLEU = 15;
-export const GRANIT_MESURE = { nu: 9, par01: 17 };
+ *  luminance) le sol sans teinte n'est qu'à 9 : la teinte le réchauffe un peu, et peut réchauffer comme refroidir.
+ *  T295 (B622) : sol de jour assombri (`SOL_JOUR`), donc écarts plus petits à teinte égale. Recalé sur une vue de dessus des
+ *  dalles autour de l'obélisque (sans teinte 164 / 162 / 158, teinte 0,1 : 156 / 161 / 164, au gain 0,78), ramené à la caméra
+ *  du jeu (× 1,08 : 12,4 mesuré là où la vue de dessus donne 11,5) et au gain 0,75. Cible 13 : le même rapport rouge / bleu
+ *  qu'avant (185 / 170) sur des dalles plus sombres, dans les 12 à 18 du propriétaire. */
+export const GRANIT_ROUGE_MOINS_BLEU = 13;
+export const GRANIT_MESURE = { nu: 6.8, par01: 14.9 };
 export const teinteGranit = (cible: number): [number, number, number] => { const t = Math.max(-0.15, Math.min(0.15, (GRANIT_MESURE.nu - cible) / GRANIT_MESURE.par01 * 0.1));
   return [1 - t, 1, 1 + t]; };
 export const SOL_SOLEIL_JOUR = teinteGranit(GRANIT_ROUGE_MOINS_BLEU), SOL_SOLEIL = { value: [...SOL_SOLEIL_JOUR] };
@@ -111,8 +126,11 @@ export const REFLET_SOL_JOUR = 0.6, SOL_REFLET = { value: REFLET_SOL_JOUR };
  *  l'écart entre crasse et chemins usés creusé de moitié ; entre
  *  les flaques des réverbères le sol n'est plus une nappe unie. Uniforme partagé, posé par `eclairer`. */
 export const SOL_VECU_NUIT = { pivot: 0.64, pente: 0.8 };
-export const solVecu = (nuit: boolean): [number, number] => nuit ? [1 - SOL_VECU_NUIT.pente * SOL_VECU_NUIT.pivot, SOL_VECU_NUIT.pente] : [1, 0];
-export const SOL_VECU: { value: [number, number] } = { value: solVecu(false) };
+/** (T295, B622) Gain du sol de jour : le sol clair, 60 % de l'image, tenait la médiane de l'image à 154–167 sur 255 quand les
+ *  références du propriétaire sont à 80–126. Par le facteur de T291, donc sans opération de plus ; la nuit et Noël gardent 1. */
+export const SOL_JOUR = 0.75;
+export const solVecu = (monde: 'jour' | 'nuit' | 'noel'): [number, number] => monde === 'nuit' ? [1 - SOL_VECU_NUIT.pente * SOL_VECU_NUIT.pivot, SOL_VECU_NUIT.pente] : [monde === 'jour' ? SOL_JOUR : 1, 0];
+export const SOL_VECU: { value: [number, number] } = { value: solVecu('jour') };
 /** Ombres cuites sur les façades (T84). Un mur qui regarde le sud (palais nord) reçoit l'ombre de ce qui le précède de `d` m
  *  décalée de `est` × d vers l'est et de `bas` × d vers le bas : même soleil que `SH`. */
 export const OMBRE_FACADE = { est: SH.dx / SH.dy, bas: 1 / (SH.k * SH.dy) };

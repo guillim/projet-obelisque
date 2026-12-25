@@ -22,44 +22,13 @@ export const CIEL: readonly (readonly [number, readonly number[], readonly numbe
 const tableCiel = (): number[][] => CIEL.map(([h, fr, ch]) => [h, ...versToile(fr.map((v, i) => Math.max(0, AIR.froid[i] + (v - AIR.froid[i]) * AIR.ciel))), ...versToile(ch.map((v, i) => Math.max(0, AIR.chaud[i] + (v - AIR.chaud[i]) * AIR.ciel)))]);
 const rvb = (c: readonly number[], a = 1): string => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
-/** T295 — quelques grands cumulus bas et lointains, flous exprès (le premier essai, à bords nets, se lisait comme un dessin) : sommets clairs, bases plates et ombrées, bleu-gris. Peints sur la toile du ciel
- *  (hémisphère du haut ; `W` couvre 360°, `H` 90°), le ciel peint comme le ciel photo. [azimut de la toile, hauteur de la base,
- *  largeur, hauteur] en degrés ; aucun à moins de 40° du soleil. Chaque nuage : des bouffées en dégradés ronds sur une petite
- *  toile, puis l'ombre de la base et le flanc opposé au soleil posés sur ce qui est peint, la base coupée droite, en doux. */
-export const CUMULUS = { liste: [[258, 7.5, 34, 7], [304, 10.5, 22, 5], [218, 8.5, 24, 5.5], [172, 7, 30, 6.5], [128, 10, 20, 4.5], [342, 8, 24, 5.5], [84, 9, 22, 5]],
-  clair: [243, 241, 236], ombre: [158, 172, 200], graine: 295 } as const;
-export function cumulusSurToile(g: CanvasRenderingContext2D, W: number, H: number): void {
-  const r = rng(CUMULUS.graine), deg = W / 360, clair = versToile(CUMULUS.clair), ombre = versToile(CUMULUS.ombre), cv = document.createElement('canvas'), c = cv.getContext('2d')!;
-  for (const [az, el, larg, haut] of CUMULUS.liste) {
-    const cw = cv.width = Math.ceil(larg * deg), m = 8, ch = Math.ceil(haut * deg), n = Math.round(larg * 3.4); cv.height = ch + m;
-    for (let i = 0; i < n; i++) {
-      const u = 0.1 + 0.8 * ((i + r()) / n), dome = (0.45 + 0.55 * r()) * Math.sin(Math.PI * u) ** 0.8, rr = ch * (0.2 + 0.3 * r() * r()) * (0.55 + 0.45 * dome), y = ch - rr * 0.5 - r() * dome * (ch - rr * 1.6), x = u * cw;
-      const b = c.createRadialGradient(x, y, 0, x, y, rr); b.addColorStop(0, rvb(clair, 0.85)); b.addColorStop(0.3, rvb(clair, 0.7)); b.addColorStop(1, rvb(clair, 0));
-      c.fillStyle = b; c.fillRect(x - rr, y - rr, 2 * rr, 2 * rr);
-    }
-    c.globalCompositeOperation = 'source-atop';
-    const bas = c.createLinearGradient(0, 0, 0, ch); bas.addColorStop(0.2, rvb(ombre, 0)); bas.addColorStop(0.6, rvb(ombre, 0.3)); bas.addColorStop(1, rvb(ombre, 0.8));
-    c.fillStyle = bas; c.fillRect(0, 0, cw, ch + m);
-    const da = (az - 0.064 * 360 + 540) % 360 - 180, versSoleil = da > 0 ? 0 : cw, flanc = c.createLinearGradient(versSoleil, 0, cw - versSoleil, 0);
-    flanc.addColorStop(0.3, rvb(ombre, 0)); flanc.addColorStop(1, rvb(ombre, 0.3)); c.fillStyle = flanc; c.fillRect(0, 0, cw, ch + m);
-    c.globalCompositeOperation = 'destination-out';
-    const coupe = c.createLinearGradient(0, ch - 9, 0, ch + 2); coupe.addColorStop(0, 'rgba(0,0,0,0)'); coupe.addColorStop(1, '#000'); c.fillStyle = coupe; c.fillRect(0, ch - 9, cw, m + 9);
-    c.globalCompositeOperation = 'source-over';
-    const x0 = az * deg - cw / 2, y0 = H - (el + haut) * deg;
-    g.globalAlpha = 0.9; for (const dx of [-W, 0, W]) if (x0 + dx < W && x0 + dx + cw > 0) g.drawImage(cv, x0 + dx, y0); g.globalAlpha = 1;
-  }
-  cv.width = cv.height = 0;
-}
-
 /** T295 — met le ciel photo à l'accord du ciel peint, sans toucher à son fichier : bleu approfondi vers le zénith (un produit
- *  par un dégradé, en quatre bandes), les mêmes cumulus, puis la bande d'horizon du voile, chaude vers le soleil, sur les 9
+ *  par un dégradé, en quatre bandes), puis la bande d'horizon du voile, chaude vers le soleil, sur les 9
  *  derniers degrés (dernière ligne = la couleur du voile dans chaque direction). En morceaux : la photo arrive en jeu. */
 export function* accorderCiel(g: CanvasRenderingContext2D, W: number, H: number): Generator<void, void> {
   const z = g.createLinearGradient(0, 0, 0, H), q = (c: number[]) => rvb(c.map(v => Math.round(255 - (255 - v) * AIR.ciel)));
   z.addColorStop(0, q([140, 180, 236])); z.addColorStop(0.78, q([168, 202, 248])); z.addColorStop(0.87, q([184, 212, 250])); z.addColorStop(0.92, q([214, 230, 255])); z.addColorStop(0.955, '#fff');
   for (let k = 0; k < 4; k++) { g.globalCompositeOperation = 'multiply'; g.fillStyle = z; g.fillRect(0, Math.round(k * H * 0.96 / 4), W, Math.round((k + 1) * H * 0.96 / 4) - Math.round(k * H * 0.96 / 4)); g.globalCompositeOperation = 'source-over'; yield; }
-  cumulusSurToile(g, W, H);
-  yield;
   const B = Math.ceil(H * 0.1), bande = document.createElement('canvas'); bande.width = W; bande.height = B;
   const b = bande.getContext('2d')!, tour = (k: CanvasRenderingContext2D) => { const t = k.createLinearGradient(0, 0, W, 0);
     for (let i = 0; i <= 48; i++) t.addColorStop(i / 48, rvb(versToile(couleurAir(Math.cos((i / 48 - 0.064) * 2 * Math.PI))))); return t; };
@@ -123,7 +92,6 @@ function skyTexture(): THREE.CanvasTexture {
       }
     }
     gp.putImageData(img, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(pt, 0, 0, W, H); pt.width = pt.height = 0;
-    cumulusSurToile(g, W, H);
     soleilSurToile(g, W, H);
   });
 }
@@ -189,7 +157,7 @@ const fini = <T>(g: Generator<void, T>): T => { for (;;) { const r = g.next(); i
 /** Brume, ciel, carte d'environnement, lumières (T36) ; le soleil et son ombre suivent le joueur. */
 export function ciel(d: Decor): void {
   const { scene, renderer } = d;
-  scene.fog = new THREE.Fog(HAZE, -AIR.debut, AIR.moitie);
+  scene.fog = new THREE.Fog(HAZE, -AIR.debut, AIR.moitie * AIR.moitie);
   const skyTex = skyTexture(); skyTex.repeat.set(1, 2); skyTex.offset.set(0, -1);   // hémisphère du haut seulement ; dessous : dernière ligne (horizon) répétée
   const voute = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false }));
   voute.name = 'ciel'; scene.add(voute);   // nommé pour la nuit du passage secret (T64a, decor/nuit.ts)

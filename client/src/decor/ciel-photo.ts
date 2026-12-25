@@ -45,7 +45,7 @@ function* envoi(bmp: ImageBitmap): Generator<void, void> {
   // toile tenue côté processeur : les relectures par bandes ne coûtent qu'une copie
   const g = cv.getContext('2d', { willReadFrequently: true })!; g.drawImage(bmp, 0, 0); bmp.close();
   yield;
-  // T295 : bleu approfondi, cumulus et bande d'horizon du voile, comme le ciel peint (dernière ligne = la couleur du voile), puis notre soleil
+  // T295 : bleu approfondi et bande d'horizon du voile, comme le ciel peint (dernière ligne = la couleur du voile), puis notre soleil
   yield* accorderCiel(g, W, H);
   soleilSurToile(g, W, H);
   yield;

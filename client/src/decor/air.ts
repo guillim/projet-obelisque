@@ -4,20 +4,20 @@
 // compilation (comme la fonction de tons de T91, `jeu/monde.ts`), donc chaque matériau à brouillard le reçoit.
 //
 // Le jour se reconnaît au signe de `fogNear` : `scene.fog.near` négatif = air de jour (−near est la distance où le voile commence,
-// `far` la distance où il atteint la moitié au-delà) ; positif = le brouillard linéaire d'avant, que la nuit et Noël gardent tel
+// `far` le carré de la distance où il atteint la moitié au-delà) ; positif = le brouillard linéaire d'avant, que la nuit et Noël gardent tel
 // quel (`decor/nuit.ts` pose leurs valeurs), au pixel près. La couleur du brouillard n'est pas passée par la fonction de tons :
 // `froid` et `chaud` sont des couleurs d'écran.
 //
-// Réglage retenu sur trois essais (modeste 900 m, fort 560 m, plus fort 380 m ; planches de T295) : entre le fort et le plus fort.
-// Au plus fort, les palais à 250 m devenaient blancs-bleus et le sol terne ; au modeste, les plans ne se séparaient pas.
-// Retouche : le voile part de 25 m et sa couleur froide est plus sombre (182 / 201 / 227), parce qu'à 12 m et plus clair il
-// grisait les noirs proches (arcades du palais à 55 m : 1 % le plus sombre de l'image de 23 à 38 sur 255).
+// Passe 2 (25 déc.) : le voile de la première passe (x / (x + 520) dès 25 m : 19 % à 150 m, 30 % à 250 m) lavait le relief des
+// palais. Il monte maintenant comme le carré de la distance, x² / (x² + moitie²) dès 40 m : rien dans les 60 premiers mètres
+// (0,13 % à 60 m : les noirs proches ne grisent pas), 3,7 % à 150 m, 7,5 % à 200 m, 12 % à 250 m, 29 % à 400 m, la moitié à
+// 600 m ; départ sans cassure (pente nulle). `scene.fog.far` porte moitie² de jour : une multiplication de plus par pixel.
 import * as THREE from 'three';
 import { SH, srgb, tons } from '../soleil';
 
 export const AIR = {
-  /** Distance (m) où le voile commence, et distance au-delà où il atteint la moitié : voile = x / (x + moitie). */
-  debut: 25, moitie: 520,
+  /** Distance (m) où le voile commence, et distance au-delà où il atteint la moitié : voile = x² / (x² + moitie²). */
+  debut: 40, moitie: 560,
   /** Couleur d'écran du voile (et de la dernière ligne du ciel) dos au soleil, et dans l'azimut du soleil. */
   froid: [182, 201, 227] as readonly number[], chaud: [240, 229, 204] as readonly number[],
   /** Profondeur du bleu du ciel au-dessus de la bande d'horizon (1 = la table `CIEL`). */
@@ -30,7 +30,7 @@ export const AIR = {
 export const AIR_SOLEIL: readonly [number, number] = [-SH.dx / Math.hypot(SH.dx, SH.dy), SH.dy / Math.hypot(SH.dx, SH.dy)];
 
 /** Part de voile à la distance `d` (m), de jour. */
-export const voileAir = (d: number): number => { const x = Math.max(d - AIR.debut, 0); return x / (x + AIR.moitie); };
+export const voileAir = (d: number): number => { const x = Math.max(d - AIR.debut, 0); return x * x / (x * x + AIR.moitie * AIR.moitie); };
 /** Lobe chaud selon le cosinus de l'écart d'azimut avec le soleil : cos² devant, rien derrière. */
 export const lobeAir = (cos: number): number => { const a = Math.max(cos, 0); return a * a; };
 /** Couleur d'écran du voile (0–255) pour ce cosinus. */
@@ -49,11 +49,11 @@ export function versToile(e: readonly number[]): number[] {
 const f = (v: number): string => v.toFixed(4);
 const D = AIR.chaud.map((v, i) => v / AIR.froid[i] - 1);
 /** Fonctions GLSL du voile, déclarées avec les uniformes du brouillard : `airVoile()` et `airCouleur()`, que reprennent les
- *  matériaux qui écrivent leur propre brouillard (`lointain.ts`, `decor/arbres-loin.ts`). De jour : une division pour le voile,
+ *  matériaux qui écrivent leur propre brouillard (`lointain.ts`, `decor/arbres-loin.ts`). De jour : une multiplication et une division pour le voile,
  *  une pour le lobe, une multiplication-addition de trois composantes ; ni exponentielle, ni lecture de texture. */
 export const AIR_PARS = `
 	float airVoile() {
-		if ( fogNear < 0.0 ) { float x = max( vFogDepth + fogNear, 0.0 ); return x / ( x + fogFar ); }
+		if ( fogNear < 0.0 ) { float x = max( vFogDepth + fogNear, 0.0 ); x *= x; return x / ( x + fogFar ); }
 		return smoothstep( fogNear, fogFar, vFogDepth );
 	}
 	vec3 airCouleur() {
