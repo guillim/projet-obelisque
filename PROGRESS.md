@@ -6251,3 +6251,7 @@ Non vérifié : suites de rendu (`regression`, `multi`, `perf`, `ab`, `npc`, `am
 Qui a donné ou reçu un câlin, ou eu une bulle, depuis moins de 20 s ne commence pas de bagarre (noté par fiche de personne : `marquer`, appelé par `calins.ts` et `emoticones.ts`). Test rouge avec `CALME_MS` à 0 (essayé). Après fusion d'origin/main : 19 bagarres en 120 min (5, 6, 3, 5), une toutes les 6,3 min. Des passants traversent encore entre les deux (B771) : aucun contournement de groupe n'existe.
 
 Ensuite (vu en jeu) : qui marchait avec l'un des deux continuait de suivre et poussait l'autre devant lui, aucun coup ne partait ; les compagnons s'arrêtent désormais (test rouge sans : 2,8 m parcourus). La place de réserve ne retient une bulle que 3,7 s (20 s bloquaient les passants après chaque câlin). Le cœur de la première planche venait de la sonde : avancée par `step` seul, l'horloge des bulles ne bouge pas, et une bulle ancienne ressort à la première image. Après la dernière fusion : 21 bagarres en 120 min (6, 6, 4, 5), une toutes les 5,7 min.
+
+## T401 : CI de la PR #204
+
+`emoticones.ts` importait `marquer` de `rixe.ts`, donc `coups.ts`, donc de nouveau `emoticones.ts`, et `rixe.ts` lit `PED_AMB` au chargement : `selfie-jeu.test.ts` ne se chargeait plus. `marquer` et ses lectures sont dans `client/src/jeu/emus.ts`, qui ne lit rien au chargement. `t401.test.ts` : la suite joue deux parties de 12 minutes (au lieu de quatre de 30) ; la mesure des 120 minutes et la fourchette de 4 à 7 min restent avec `T401_MESURE=1`.

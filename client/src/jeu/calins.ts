@@ -24,7 +24,7 @@ import { canAct, knockKey } from './plaquage';
 import { NPC_BLEND } from './pnj';
 import { abri, setShake, nowMs, lerpAngle, nearPlayer, nearSpec, setNearPlayer, nearBal, setNearBal } from './etat';
 import { npcReact } from './emoticones';
-import { marquer } from './rixe';
+import { marquer } from './emus';
 import { remotes } from './reseau';
 import { enChemin, garde, pasDe } from './escalade';
 import { MEME_H, memeNiveau } from '@shared/punch';

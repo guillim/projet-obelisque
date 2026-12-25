@@ -112,6 +112,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 ## Files
 
 - kick scooters (T326): `trottinette.ts` (in `shared/`: rules; in `jeu/`: the game side), `jeu/trottinettes.ts` (their mesh), `jeu/actions/trottinette.ts` (the MONTER use)
+- `client/src/jeu/emus.ts` (T401: who was just hugged or had an emote bubble, so starts no scuffle).
 - `client/src/jeu/rixe.ts` (T401: rare scuffles between passers-by, never on a player; rules in `comportements.md`).
 - `client/src/jeu/temoins.ts` (T316: witnesses of a blow keep their distance; rules in `comportements.md`).
 - `jeu/garees.ts`, `jeu/sorties.ts` (T300: taking a parked car; rules in `voitures.md`)

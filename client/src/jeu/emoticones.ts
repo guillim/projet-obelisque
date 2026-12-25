@@ -9,7 +9,7 @@ import { camera, cars, meBody, PED_N, peds, pedSt, people, scene, shown, SLOT_ME
 import { driving, mode } from './voiture';
 import { PEDK, pedOfHug, remoteVisuals } from './calins';
 import { nowMs, started } from './etat';
-import { marquer } from './rixe';
+import { marquer } from './emus';
 import { remotes } from './reseau';
 
 // --- Émoticônes (T23) : un émoji au-dessus de la tête pendant 3 s, jamais de texte. Mêmes règles pour tous : joueurs et

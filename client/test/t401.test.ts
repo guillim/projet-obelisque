@@ -51,7 +51,7 @@ const { step } = await import('../src/jeu/pas');
 const { impacts, K_ME, punch, receivePunch } = await import('../src/jeu/coups');
 const { hugged, onHug, PEDK, posing } = await import('../src/jeu/calins');
 const { promote, rendre } = await import('../src/jeu/foule');
-const { marquer } = await import('../src/jeu/rixe');
+const { marquer } = await import('../src/jeu/emus');
 const emoticones = (await import('../src/jeu/emoticones.ts?raw')).default;
 const { duos } = await import('../src/jeu/plaquage');
 const { temoins } = await import('../src/jeu/temoins');
@@ -252,13 +252,15 @@ describe('une bagarre spontanée (T401)', () => {
     expect(emoticones).toMatch(/npcEmo\.set\(key, nowMs\);[^\n]*marquer\(i\)/);
   });
 
-  it('rare : une heure et plus de jeu, plusieurs graines ; une toutes les 5 minutes environ, rien avant 2 minutes, jamais deux en 2 minutes, jamais sur moi', () => {
+  it('rare : rien avant 2 minutes, jamais deux en 2 minutes, jamais sur moi (T401_MESURE=1 : 120 minutes et la fréquence, une toutes les 5 minutes environ)', () => {
     // je me promène (1,4 m/s, regard devant moi) par un tour de la place : milieu, fontaines, côté concert, sud ; je m'arrête 40 s à chaque étape
     const tour = [[0, 40], [-25, 75], [20, 85], [35, 30], [45, -40], [10, -80], [-30, -60], [-40, 5]];
     let total = 0, minutes = 0, premier = 1e9, ecart = 1e9, long = 0; const parGraine: number[] = [];
-    for (let g = 0; g < 4; g++) {
+    // dans la suite, deux parties de 12 minutes ; la mesure longue, quatre de 30
+    const graines = MESURE ? 4 : 2, duree = MESURE ? 30 : 12; let entre = 1e9;
+    for (let g = 0; g < graines; g++) {
       partie(g, 1 / 15);
-      const T = 30 * 60; let n = 0, etape = 0, halte = 0, depuis = -1, fini = -1e9, engages: number[] = [];
+      const T = duree * 60; let n = 0, etape = 0, halte = 0, depuis = -1, fini = -1e9, engages: number[] = [];
       for (let k = 0; k < T / dt; k++) {
         const t = k * dt, but_ = tour[(etape + g) % tour.length], ex = but_[0] - me.st.x, ey = but_[1] - me.st.y, d = Math.hypot(ex, ey);
         if (d > 0.5) { me.st.x += ex / d * 1.4 * dt; me.st.y += ey / d * 1.4 * dt; me.st.h = Math.atan2(ey, ex); }
@@ -267,7 +269,7 @@ describe('une bagarre spontanée (T401)', () => {
         const avant = enCours(); un();
         if (!avant && enCours()) {
           n++; depuis = t; engages = [rixe().a, rixe().b];
-          premier = Math.min(premier, t); ecart = Math.min(ecart, t - fini);
+          premier = Math.min(premier, t); ecart = Math.min(ecart, t - fini); if (fini > 0) entre = Math.min(entre, t - fini);
           for (const i of engages) expect(i).toBeGreaterThanOrEqual(0);
         }
         if (avant && !enCours()) { long = Math.max(long, t - depuis); fini = t; }
@@ -276,9 +278,10 @@ describe('une bagarre spontanée (T401)', () => {
       }
       parGraine.push(n); total += n; minutes += T / 60;
     }
-    if (MESURE) console.log(`T401 : ${total} bagarres en ${minutes} min (${parGraine.join(', ')} par graine de 30 min), une toutes les ${(minutes / total).toFixed(1)} min ; première à ${premier.toFixed(0)} s, écart minimal ${ecart.toFixed(0)} s, la plus longue ${long.toFixed(1)} s`);
-    expect(minutes).toBeGreaterThanOrEqual(60);
-    expect(minutes / total).toBeGreaterThan(4); expect(minutes / total).toBeLessThan(7);
+    if (MESURE) console.log(`T401 : ${total} bagarres en ${minutes} min (${parGraine.join(', ')} par graine de ${duree} min), une toutes les ${(minutes / total).toFixed(1)} min ; première à ${premier.toFixed(0)} s, écart minimal ${entre.toFixed(0)} s, la plus longue ${long.toFixed(1)} s`);
+    if (MESURE) { expect(minutes).toBeGreaterThanOrEqual(60); expect(minutes / total).toBeGreaterThan(4); expect(minutes / total).toBeLessThan(7); }
+    // partie courte : assez pour en voir plusieurs, dont deux d'affilée, sans qu'elles se suivent de près
+    expect(total).toBeGreaterThanOrEqual(3); expect(minutes / total).toBeGreaterThan(4); expect(entre).toBeLessThan(1e9); expect(entre).toBeGreaterThanOrEqual(RIXE_MIN);
     expect(premier).toBeGreaterThanOrEqual(RIXE_MIN); expect(ecart).toBeGreaterThanOrEqual(RIXE_MIN); expect(long).toBeLessThanOrEqual(RIXE_T + 0.1);
   }, 900_000);
 });

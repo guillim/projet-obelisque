@@ -12,7 +12,6 @@ import { shielded } from '@shared/punch';
 import { sightBlocked } from '@shared/walker';
 import { surfaceAt } from '@shared/world';
 import { VENDOR } from '@shared/camion';
-import { EMOTE_MS } from '@shared/emote';
 import type { PedGo } from '@shared/peds';
 import { K_NONE } from '@shared/comportements/etat';
 import { net, sendRixe } from '../net';
@@ -21,6 +20,7 @@ import { cars, crepes, crowd, crowdShown, DT, goals, minds, PED_AMB, pedGo, peds
 import { driving, mode } from './voiture';
 import { bodyOf, hugLulled, kickBy, strike } from './coups';
 import { nowMs } from './etat';
+import { bulleSurPlace, emu, oublierPlaces } from './emus';
 import { promote } from './foule';
 import { ficheDe, INVITE, veutBien } from './foule-memoire';
 import { PUBLIC_RESERVE } from '@shared/comportements/public-spontane';
@@ -31,19 +31,10 @@ import { NPC_BLEND } from './pnj';
 let etat: Rixe | null = null, essai = 0;
 export const rixe = (): Rixe => etat ?? (etat = makeRixe(Math.floor(nowMs * 1000)));
 /** Repart de zéro (tests). */
-export function oublierRixe(): void { etat = null; essai = 0; places.clear(); }
+export function oublierRixe(): void { etat = null; essai = 0; oublierPlaces(); }
 export const enRixe = (k: number): boolean => k >= 0 && !!etat && (etat.a === k || etat.b === k);
 export const coupDeRixe = (from: number, to: number): boolean => from !== to && enRixe(from) && enRixe(to);
 
-// On ne se bagarre pas un cœur au-dessus de la tête : qui a donné ou reçu un câlin, ou eu une bulle (affichée ou en attente), depuis
-// moins de CALME_MS n'en commence pas. Noté par personne (sa fiche, qui la suit hors de la foule), pas par place de réserve.
-export const CALME_MS = 20_000;
-const BULLE_MS = EMOTE_MS + 700;                  // la bulle la plus tardive (câlin reçu) a alors disparu
-const emus = new WeakMap<object, number>(), places = new Map<number, number>();   // places : réserve, où la bulle reste après son occupant
-/** Câlin (calins.ts) ou bulle (emoticones.ts) du promeneur ou de la place de réserve i, maintenant. */
-export function marquer(i: number): void { if (minds[i]) emus.set(minds[i].pers, nowMs); if (i >= PED_AMB) places.set(i, nowMs); }
-const recent = (t: number | undefined) => t !== undefined && nowMs - t < CALME_MS;
-const emu = (qui: object) => recent(emus.get(qui));
 /** Ce qui doit rester vrai du début à la fin : ni ami, ni calmé, ni le vendeur, ni à la file du camion, ni protégé, ni là-haut. */
 function disponible(i: number): boolean {
   const p = peds[i], m = minds[i];
@@ -59,7 +50,7 @@ function passant(c: number): boolean {
   if (enNoel() || crowdShown !== PED_AMB || a < 0 || c >= amb.fin || c >= crowd.n || amb.kind[a] !== 0 || crowd.out[c] || crowd.assis?.[c]) return false;
   let libres = 0; for (let k = 0; k < promo.length; k++) if (promo[k] < 0) libres++;
   // sa fiche, et la place de réserve qu'il prendrait : une bulle de qui l'occupait avant s'y voit encore
-  return libres > PUBLIC_RESERVE && !emu(ficheDe(c)) && !(nowMs - (places.get(PED_AMB + promo.indexOf(-1)) ?? -1e12) < BULLE_MS) && Math.abs(crowd.ox[c]) + Math.abs(crowd.oy[c]) < 0.1 && surfaceAt(specX(crowd, c), specY(crowd, c)) !== 'road' && loinDuPublic(specX(crowd, c), specY(crowd, c));
+  return libres > PUBLIC_RESERVE && !emu(ficheDe(c)) && !bulleSurPlace(PED_AMB + promo.indexOf(-1)) && Math.abs(crowd.ox[c]) + Math.abs(crowd.oy[c]) < 0.1 && surfaceAt(specX(crowd, c), specY(crowd, c)) !== 'road' && loinDuPublic(specX(crowd, c), specY(crowd, c));
 }
 /** Pour commencer, en plus : debout, sans rien d'autre à faire, hors de la chaussée et loin du public. */
 function seul(i: number): boolean {
