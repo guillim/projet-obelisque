@@ -29,9 +29,14 @@ AIRE = [(X_PLACE - 3.2, -2.9, 110.0, 2.9), (108.2, -14.5, 140.0, 14.5), (137.0, 
         (257.0, Y_SUD, X_JEU, 113.0), (257.0, 110.0, X_JEU, 137.5), (271.0, 134.5, X_JEU, Y_NORD)]
 
 PIERRE, PIERRE_B, SOCLE, BALUSTRE = (200, 197, 186), (210, 207, 197), (180, 177, 166), (170, 166, 154)
-MARBRE, GRAVIER, TERRE, HERBE = (214, 208, 196), (231, 221, 200), (226, 198, 152), (122, 164, 78)
-PAVE, FONTE, VERT, VERT_B = (176, 177, 174), (59, 74, 71), (98, 142, 70), (70, 100, 62)
+MARBRE, GRAVIER, TERRE, HERBE = (214, 208, 196), (240, 226, 184), (224, 198, 150), (172, 190, 98)
+PAVE, FONTE, VERT, VERT_B = (176, 177, 174), (59, 74, 71), (124, 172, 62), (70, 100, 62)
 HAIE, ZINC, VITRE, BOIS, KIOSQUE = (72, 94, 46), (150, 148, 142), (44, 52, 58), (104, 90, 72), (66, 98, 78)
+
+
+# gain d'une face verticale à l'ombre (T271) : le gravier clair lui renvoie une lumière chaude ; `RENVOI_TOURNE` : le même, modéré, pour
+# un modèle d'instances, dont chaque copie est tournée autrement et dont on ne sait donc pas quelle face est à l'ombre
+RENVOI, RENVOI_TOURNE = (2.35, 1.72, 0.95), (1.3, 1.1, 0.85)
 
 
 def geo(e): return e.get('s') or e.get('l') or [e['p']]
@@ -92,7 +97,7 @@ class Volumes(Relief):
     """Volumes du jardin : pas d'ombre portée cuite sur eux (leurs occulteurs en bandes les ombreraient eux-mêmes). Une face
     verticale qui tourne le dos au soleil est réchauffée et éclaircie : le gravier clair lui renvoie sa lumière, et sans cela
     la pierre à l'ombre tirait sur l'ardoise."""
-    def __init__(self): super().__init__(None)
+    def __init__(self, local=False, rv=RENVOI): super().__init__(None); self.local, self.rv = local, rv         # local : couleurs brutes, le renvoi est posé par `cuire` une fois la pose connue
 
     def plan(self, pts, c, vers=None, k=1.0):
         a, b, d = pts[0], pts[1], pts[2]
@@ -100,8 +105,8 @@ class Volumes(Relief):
         n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]); m = math.sqrt(sum(q * q for q in n)) or 1.0
         if vers is not None and sum(n[i] * vers[i] for i in range(3)) < 0: m = -m
         nl = sum(n[i] / m * VERS_SOLEIL[i] for i in range(3))
-        if nl < 0.05 and abs(n[2] / m) < 0.5:
-            c = [x * f * k for x, f in zip(lin(c) if not isinstance(c, list) else c, (1.5, 1.38, 1.18))]; k = 1.0
+        if not self.local and nl < 0.05 and abs(n[2] / m) < 0.5:
+            c = [x * f * k for x, f in zip(lin(c) if not isinstance(c, list) else c, self.rv)]; k = 1.0
         super().plan(pts, c, vers, k)
 
 
@@ -169,37 +174,30 @@ def construire(d):
     O.boite(257.0, Y_SUD - 26, X_FIN + 40, Y_SUD - 0.6, 0, H_TER + H_PAR)
 
     T = Volumes()                           # pierre : terrasses, murs, bassins, pavillons
-    F = Volumes()                           # bois, fonte, clôtures
+    F = Volumes(rv=(1.75, 1.6, 1.35))                           # bois, fonte, clôtures
     G = Feuillage()                         # atlas ajouré : bosquets taillés, haies, bordures
     # ------------------------------------------------------------------ terrasses : murs, parapets, dessus
+    dessus_ter = []                         # triangles des dessus, posés sur la feuille de sol
     def mur(a, b, n, za, zb, parapet=True):
         """Mur de a à b (normale n vers le jardin), haut de za en a et zb en b ; socle, corps, parapet à panneaux."""
         L = math.dist(a, b)
         if L < 0.05: return
         Pt = lambda s, z, dn=0.0: (a[0] + (b[0] - a[0]) * s / L + n[0] * dn, a[1] + (b[1] - a[1]) * s / L + n[1] * dn, z)
         Z = lambda s: za + (zb - za) * s / L
-        if max(za, zb) > 0.05:
-            k = min(0.7, za, zb) if min(za, zb) > 0.05 else 0.0
-            if k > 0: T.plan([Pt(0, 0, 0.06), Pt(L, 0, 0.06), Pt(L, k, 0.06), Pt(0, k, 0.06)], SOCLE, n)
-            if min(za, zb) > 1.5:                                                 # assises : cinq bandes de pierre de teintes voisines, un pilastre plat tous les 9 m
-                for i, e in enumerate((1.0, 0.95, 1.025, 0.96, 1.0)):
-                    T.plan([Pt(0, k + (za - k) * i / 5), Pt(L, k + (zb - k) * i / 5), Pt(L, k + (zb - k) * (i + 1) / 5), Pt(0, k + (za - k) * (i + 1) / 5)], PIERRE, n, e)
-                for i in range(1, int(L / 9.0) + 1 if L > 12 else 0):
-                    s0 = L * i / (int(L / 9.0) + 1)
-                    T.plan([Pt(s0 - 0.32, k, 0.07), Pt(s0 + 0.32, k, 0.07), Pt(s0 + 0.32, Z(s0), 0.07), Pt(s0 - 0.32, Z(s0), 0.07)], PIERRE_B, n, 0.97)
-            else: T.plan([Pt(0, k), Pt(L, k), Pt(L, zb), Pt(0, za)], PIERRE, n)
-            if min(za, zb) > 0.6:                                                 # cordon sous le parapet
-                T.plan([Pt(0, za - 0.2), Pt(L, zb - 0.2), Pt(L, zb - 0.05, 0.11), Pt(0, za - 0.05, 0.11)], PIERRE_B, (n[0], n[1], -1), 0.86)
-                T.plan([Pt(0, za - 0.05, 0.11), Pt(L, zb - 0.05, 0.11), Pt(L, zb + 0.03, 0.11), Pt(0, za + 0.03, 0.11)], PIERRE_B, n, 1.03)
+        G.mur(a, b, n, za, zb)
+        if min(za, zb) > 1.5:                                                     # pilastres plats tous les 9 m, en relief
+            t = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+            for i in range(1, int(L / 9.0) + 1 if L > 12 else 0):
+                s0 = L * i / (int(L / 9.0) + 1); h = Z(s0) - 0.06
+                T.plan([Pt(s0 - 0.32, 0, 0.09), Pt(s0 + 0.32, 0, 0.09), Pt(s0 + 0.32, h, 0.09), Pt(s0 - 0.32, h, 0.09)], PIERRE_B, n, 0.97)
+                for e in (-1, 1): T.plan([Pt(s0 + 0.32 * e, 0, 0), Pt(s0 + 0.32 * e, 0, 0.09), Pt(s0 + 0.32 * e, h, 0.09), Pt(s0 + 0.32 * e, h, 0)], PIERRE_B, (t[0] * e, t[1] * e, 0), 0.9)
+        if min(za, zb) > 0.6:                                                     # cordon sous la balustrade
+            T.plan([Pt(0, za - 0.16), Pt(L, zb - 0.16), Pt(L, zb - 0.04, 0.11), Pt(0, za - 0.04, 0.11)], PIERRE_B, (n[0], n[1], -1), 0.8)
+            T.plan([Pt(0, za - 0.04, 0.11), Pt(L, zb - 0.04, 0.11), Pt(L, zb + 0.05, 0.11), Pt(0, za + 0.05, 0.11)], PIERRE_B, n, 1.03)
+            T.plan([Pt(0, za + 0.05, 0.11), Pt(L, zb + 0.05, 0.11), Pt(L, zb + 0.05, 0), Pt(0, za + 0.05, 0)], PIERRE_B, (0, 0, 1))
         if not parapet: return
-        T.plan([Pt(0, za, 0.05), Pt(L, zb, 0.05), Pt(L, zb + 0.16, 0.05), Pt(0, za + 0.16, 0.05)], PIERRE_B, n)
         T.plan([Pt(0, za + H_PAR - 0.16, 0.08), Pt(L, zb + H_PAR - 0.16, 0.08), Pt(L, zb + H_PAR, 0.08), Pt(0, za + H_PAR, 0.08)], PIERRE_B, n)
         T.plan([Pt(0, za + H_PAR, 0.08), Pt(L, zb + H_PAR, 0.08), Pt(L, zb + H_PAR, -0.3), Pt(0, za + H_PAR, -0.3)], PIERRE_B, (0, 0, 1))
-        nb = max(1, round(L / 3.2)); pas = L / nb; pil = min(0.45, pas * 0.3)
-        for i in range(nb):
-            s0, s1, s2 = i * pas, i * pas + pil, (i + 1) * pas
-            T.plan([Pt(s0, Z(s0) + 0.16, 0.05), Pt(s1, Z(s1) + 0.16, 0.05), Pt(s1, Z(s1) + H_PAR - 0.16, 0.05), Pt(s0, Z(s0) + H_PAR - 0.16, 0.05)], PIERRE_B, n)
-            T.plan([Pt(s1, Z(s1) + 0.16, -0.06), Pt(s2, Z(s2) + 0.16, -0.06), Pt(s2, Z(s2) + H_PAR - 0.16, -0.06), Pt(s1, Z(s1) + H_PAR - 0.16, -0.06)], BALUSTRE, n)
     for p in P_ter:
         sens = 1 if aire_s(p) > 0 else -1
         for a, b in zip(p, p[1:] + p[:1]):
@@ -212,7 +210,7 @@ def construire(d):
             if L > 1.2 and Y_SUD - 2 < m[1] < Y_NORD + 2:                           # mur tourné, 0,5 m d'épaisseur, en dedans de la terrasse
                 solide(m[0] - n[0] * 0.25, m[1] - n[1] * 0.25, L / 2 + 0.1, 0.25, 'zone-terrasse', max(haut(*a), haut(*b)) + H_PAR, (b[0] - a[0]) / L, (b[1] - a[1]) / L)
         for i, j, k in oreilles(p):
-            T.plan([(p[q][0], p[q][1], haut(*p[q])) for q in (i, j, k)], GRAVIER, (0, 0, 1))
+            dessus_ter.append([(p[q][0], p[q][1], haut(*p[q])) for q in (i, j, k)])
         # escalier du jardin à la terrasse, dans son renfoncement (x 236–254) : sept marches, fermé par une lisse
         s = 1 if p[0][1] > 0 else -1
         for i in range(7):
@@ -225,8 +223,6 @@ def construire(d):
     # pas un joueur qui lui tourne le dos (à 2,3 m avec un dessus, elle lui coupait les jambes : revue de T192) ; le muret, à 0,5 m,
     # reste sous la ligne de la caméra à ses pieds (0,9 m les couvrait de 0,4 m quand il est au bord de l'aire)
     mur((257.0, Y_SUD - 0.6), (X_FIN, Y_SUD - 0.6), (0, 1, 0), H_TER, H_TER)
-    for x in np.arange(262.0, X_FIN - 2, 6.0):                                    # ses jours ronds sous le cordon (photos)
-        T.plan([(float(x) + 0.3 * math.cos(q * math.pi / 3), Y_SUD - 0.585, 2.72 + 0.3 * math.sin(q * math.pi / 3)) for q in range(6)], (52, 50, 46), (0, 1, 0))
     T.bloc(271.0, Y_NORD + 0.3, X_FIN, Y_NORD + 0.75, 0, 0.5, PIERRE, 'hs')
     G.haie_haute((271.0, Y_NORD + 0.9), (X_FIN, Y_NORD + 0.9), 3.4)
     # bordure basse verte d'un mur à l'autre, une lisse et des piquets tous les 3 m : à 0,32 m, elle ne couvre que les semelles d'un
@@ -264,7 +260,7 @@ def construire(d):
 
     # ------------------------------------------------------------------ bassins : margelle de pierre, eau, solides
     eau = Maille({'position': 3, 'normal': 3, 'uv': 2})
-    bords_eau = []; jet = Maille({'position': 3, 'uv': 2})
+    bords_eau = []; plans_eau = []; jet = Maille({'position': 3, 'uv': 2})
     def bassin(poly, h, large, creux):
         """Margelle moulurée (socle, bandeau, dessus, nez, paroi mouillée) et plan d'eau à `creux` m sous le dessus. Rend le contour
         extérieur et le niveau de l'eau. Une bande plus sombre le long du bord (le reflet des arbres), essayée en dents puis en ligne
@@ -274,14 +270,14 @@ def construire(d):
         # profil du dehors vers l'eau : (retrait, hauteur), puis par face (teinte, éclat, sens radial de la normale, part verticale)
         prof = [(large + 0.07, 0.0), (large + 0.07, h * 0.4), (large, h * 0.48), (large, h - 0.035), (large - 0.05, h), (0.1, h), (0.0, h - 0.05), (0.0, h - creux)]
         faces = [(SOCLE, 1.0, 1, 0), (PIERRE, 1.0, 1, 1), (PIERRE_B, 0.96, 1, 0), (PIERRE_B, 1.04, 1, 1), (PIERRE_B, 1.0, 0, 1), (PIERRE_B, 0.92, -1, 1), ((104, 104, 90), 1.0, -1, 0)]
-        ann = [dec(e) for e, _ in prof]; ext = ann[0]; zw = h - creux + 0.01; uv = lambda p: (p[0] / 6, p[1] / 6)
+        ann = [dec(e) for e, _ in prof]; ext = ann[0]; zw = h - creux + 0.01; uv = lambda p: (p[0] / 9.7, p[1] / 9.7)
         for i in range(len(poly)):
             j = (i + 1) % len(poly); nx, ny = (ext[i][0] + ext[j][0]) / 2 - cx, (ext[i][1] + ext[j][1]) / 2 - cy
             for k, (c, e, sr, sz) in enumerate(faces):
                 z0, z1 = prof[k][1], prof[k + 1][1]
                 T.plan([(*ann[k][i], z0), (*ann[k][j], z0), (*ann[k + 1][j], z1), (*ann[k + 1][i], z1)], c, (nx * sr, ny * sr, sz * math.hypot(nx, ny)), e)
         for a, b in zip(poly, poly[1:] + poly[:1]): eau.face([(cx, cy, zw), (*a, zw), (*b, zw)], (0, 0, 1), uv=[uv((cx, cy)), uv(a), uv(b)])
-        bords_eau.append(ext)
+        bords_eau.append(ext); plans_eau.append((poly, (cx, cy), zw))
         return ext, (cx, cy, zw)
     def jet_eau(cx, cy, zw, haut):
         """Jet du grand bassin, sur le matériau des nappes des fontaines (texture de filets qui défile) : colonne qui monte, gerbe
@@ -335,6 +331,17 @@ def construire(d):
         for i in range(1, ny):
             y = y0 + (y1 - y0) * i / ny
             F.bloc(x0 - 0.035, y - 0.04, x0, y + 0.04, 0.35, 2.55, clair, 'o'); F.bloc(x1, y - 0.04, x1 + 0.035, y + 0.04, 0.35, 2.55, clair, 'e')
+        rk = np.random.RandomState(round(x0 * 10))                                # un tirage à part : le semis des chaises ne dépend pas des volets
+        # entre les couvre-joints : panneau plein en bas, volet à lames ou vitre en haut, chacun avec l'ombre de son cadre
+        for (ax, ay), (bx, by), nb_, (n0_, n1_) in (((x0, y0), (x1, y0), nx, (0, -1)), ((x1, y0), (x1, y1), ny, (1, 0)), ((x1, y1), (x0, y1), nx, (0, 1)), ((x0, y1), (x0, y0), ny, (-1, 0))):
+            pt = lambda t, z: (ax + (bx - ax) * t + n0_ * 0.012, ay + (by - ay) * t + n1_ * 0.012, z); m_ = 0.13 / nb_
+            rect = lambda ta, tb, za, zb, c, k=1.0: F.plan([tuple(v + (0.01 * w if zb - za < 0.1 else 0) for v, w in zip(pt(t, z), (n0_, n1_, 0))) for t, z in ((ta, za), (tb, za), (tb, zb), (ta, zb))], c, (n0_, n1_, 0), k)
+            for i in range(nb_):
+                ta, tb = i / nb_ + m_, (i + 1) / nb_ - m_; rect(ta, tb, 0.5, 1.14, (80, 114, 90), 0.94 + 0.12 * rk.rand())
+                if i % 3 == 1: rect(ta, tb, 1.3, 2.4, (70, 84, 92), 0.9 + 0.3 * rk.rand()); rect(ta, tb, 1.84, 1.88, clair)
+                else:
+                    rect(ta, tb, 1.3, 2.4, (84, 120, 96), 0.94 + 0.12 * rk.rand())
+                    for q in range(3): rect(ta, tb, 1.52 + q * 0.29, 1.61 + q * 0.29, (40, 60, 48))
         # toit : dalle débordante, quatre pans, lanterneau
         d0, zt = 0.75, 2.8; e = min(x1 - x0, y1 - y0) / 2 + d0 - 0.35
         F.bloc(x0 - d0, y0 - d0, x1 + d0, y1 + d0, zt, zt + 0.09, ZINC, 'bsnoe', 0.92)
@@ -369,7 +376,7 @@ def construire(d):
     for s in (-1, 1): kiosque(123.0, s * 13.3 - 0.9, 125.8, s * 13.3 + 0.9, -s, True)
 
     # ------------------------------------------------------------------ haies basses : contours des roseraies et des carrés
-    n_haies = 0
+    n_haies = 0; parterres = []
     for hz in d['haies']:
         g = net(geo(hz)); xs, ys = [p[0] for p in g], [p[1] for p in g]
         if not (len(g) >= 2 and all(en_zone(p) for p in g) and max(xs) < X_JEU and en_jeu(sum(xs) / len(g), sum(ys) / len(g))): continue
@@ -383,9 +390,37 @@ def construire(d):
             G.haie(a, b, e, 0.8)
             if L > 1.5: solide((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, L / 2, 0.45, 'zone-haie', 0.8, (b[0] - a[0]) / L, (b[1] - a[1]) / L)
 
+    # parterres du fer à cheval (photos) : rangs de lavande et rosiers en bordure, derrière leur haie
+    est_parterre = lambda e: len(geo(e)) > 5 and abs(aire_s(net(geo(e)))) > 600 and 150 < centre(e)[0] < 262 and abs(centre(e)[1]) < 90 and 's' in e
+    ronds = [(*centre(e), 4.2) for e in d['haies'] if 's' in e and abs(aire_s(net(e['s']))) < 30]
+    for e in d['haies'] + d['pelouses']:
+        if not est_parterre(e): continue
+        g = net(e['s']); G.bordure(g, 'fleurs', 0.85, 1.6, [0.95, 0.95, 0.85])
+        for xm, a, b in bandes(g, 1.7, min(p[0] for p in g) + 3.0, max(p[0] for p in g) - 3.0):
+            bouts = [(a + 3.2, b - 3.2)]
+            for x, y, ray in ronds:
+                c = math.sqrt(max(0.0, ray * ray - (xm - x) ** 2))
+                if c: bouts = [q for u, v in bouts for q in ((u, min(v, y - c)), (max(u, y + c), v))]
+            for u, v in bouts:
+                if v - u > 1.5: G.rang((xm, u), (xm, v), 0.5, [1.9, 1.65, 3.4]); parterres.append((xm, u, v))
+    # pelouses : arceaux de fonte verte, ouverts au milieu des grands côtés ; massifs : fleurs sur le pourtour
+    for e in d['pelouses']:
+        g = net(e['s'])
+        if len(g) < 3 or not en_jeu(*centre(e)) or max(p[0] for p in g) > X_JEU or (abs(centre(e)[1]) < 90 and 190 < centre(e)[0] < 262): continue      # les parterres du fer à cheval ont leur haie
+        for a, b in G.bordure(g, 'arceaux', 0.32, 0.05, [1.1, 1.15, 1.0], porte=3.0):
+            L = math.dist(a, b)
+            if L > 0.8: solide((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, L / 2, 0.04, 'zone-arceaux', 0.32, (b[0] - a[0]) / L, (b[1] - a[1]) / L)
+    for e in d['fleurs']:
+        g = net(e['s'])
+        if len(g) >= 3 and X_PLACE < centre(e)[0] < X_FIN and abs(centre(e)[1]) < 140: G.bordure(g, 'fleurs', 0.6, 0.1, [1.05, 1.05, 0.95])
+
     # ------------------------------------------------------------------ modèles d'instances (repère local, tournés vers +x)
     def modele(nom, mat, fab):
-        m = Volumes(); fab(m); return dict(nom=nom, mat=mat, m=m, modele=True)
+        m = Volumes(local=True); fab(m); C, N = m.a['color'], m.a['normal']
+        if mat == 'vcFlatP':
+            for i in range(0, len(N), 3):
+                if abs(N[i + 1]) < 0.5: C[i:i + 3] = [v * f for v, f in zip(C[i:i + 3], RENVOI_TOURNE)]
+        return dict(nom=nom, mat=mat, m=m, modele=True)
     def socle(m, l, h, c=PIERRE_B):
         """Piédestal mouluré : base débordante, dé, corniche (demi-côté l, hauteur h)."""
         m.bloc(-l - 0.13, -l - 0.13, l + 0.13, l + 0.13, 0, 0.2, PIERRE, 'hsnoe'); m.bloc(-l, -l, l, l, 0.2, h - 0.16, c, 'snoe')
@@ -502,17 +537,19 @@ def construire(d):
     modeles = [modele('tronc', BOIS_PLACE, tronc), modele('tronc-moyen', BOIS_PLACE, tronc_moyen), modele('tronc-loin', BOIS_PLACE, tronc_loin), modele('fig-debout', 'vcFlatP', fig_debout), modele('lampe', FONTE_EFFACEE, lampe), modele('chaise', 'vcFlat', chaise),
                modele('fig-loin', 'vcFlatP', fig_loin), modele('chaise-loin', 'vcFlat', chaise_loin)]
     # ce qui a peu de copies ou ne gagne rien à être instancié est cuit dans la pierre ou le mobilier : un appel de dessin de moins par genre
-    NIVEAUX = {'tronc': [['tronc-moyen', 18], ['tronc-loin', 42]], 'fig-debout': [['fig-loin', 45]], 'chaise': [['chaise-loin', 24]]}                # modèle pris à partir de telle distance (m) du joueur (zones/inst.ts)
+    NIVEAUX = {'tronc': [['tronc-moyen', 14], ['tronc-loin', 32]], 'fig-debout': [['fig-loin', 36]], 'chaise': [['chaise-loin', 20]]}                # modèle pris à partir de telle distance (m) du joueur (zones/inst.ts)
     CUITS = {'fig-couchee': (T, fig_couchee), 'banc': (F, banc), 'vase': (T, vase), 'banc-pierre': (T, banc_pierre), 'caisse': (F, caisse), 'chaise-basse': (F, chaise_basse), 'corbeille': (F, corbeille)}
     moules = {}; ombres_obj = []
     def cuire(dst, fab, x, y, rot, ech=1.0):
         """Copie le modèle `fab` dans le maillage `dst`, tourné de `rot` et posé en (x, y) : la pose d'une instance, cuite."""
-        if fab not in moules: moules[fab] = Volumes(); fab(moules[fab])
+        if fab not in moules: moules[fab] = Volumes(local=True); fab(moules[fab])
         m = moules[fab]; k = dst.n(); c, sn = math.cos(rot), math.sin(rot); P, N = m.a['position'], m.a['normal']
         for i in range(0, len(P), 3):
             dst.a['position'] += [x + (P[i] * c + P[i + 2] * sn) * ech, P[i + 1] * ech, -y + (-P[i] * sn + P[i + 2] * c) * ech]
-            dst.a['normal'] += [N[i] * c + N[i + 2] * sn, N[i + 1], -N[i] * sn + N[i + 2] * c]
-        dst.a['color'] += m.a['color']; dst.idx += [k + q for q in m.idx]
+            nr = [N[i] * c + N[i + 2] * sn, N[i + 1], -N[i] * sn + N[i + 2] * c]; dst.a['normal'] += nr
+            ombre_ = nr[0] * VERS_SOLEIL[0] - nr[2] * VERS_SOLEIL[1] + nr[1] * VERS_SOLEIL[2] < 0.05 and abs(nr[1]) < 0.5
+            dst.a['color'] += [v * f for v, f in zip(m.a['color'][i:i + 3], dst.rv)] if ombre_ else m.a['color'][i:i + 3]
+        dst.idx += [k + q for q in m.idx]
     poses = {m['nom']: [] for m in modeles}; mobilier = []; pris = list(reserve)
     def libre(x, y, ray): return all((x - a) ** 2 + (y - b) ** 2 > (ray + c) ** 2 for a, b, c in pris)
     def poser(nom, x, y, rot, ray, z, tag, ech=1.0, z0=0.0, genre=None, boite=None, ombre=None):
@@ -585,7 +622,7 @@ def construire(d):
             chaise_ici(cx + e * math.cos(a), cy + e * math.sin(a), a + math.pi + (r.rand() - 0.5) * 0.9, r.rand() < 0.45)
     for q in range(14):
         a = 6.283 * (q + r.rand() * 0.6) / 14; e = 41 + 8 * r.rand(); cercle(centre_octo[0] + e * math.cos(a), centre_octo[1] + e * math.sin(a), 3 + int(r.rand() * 3))
-    for q, x in enumerate(np.arange(318.0, 575.0, 37.0)): cercle(float(x) + r.rand() * 8, (11.5 + r.rand() * 1.2) * (1 if q % 2 else -1), 2 + int(r.rand() * 3))
+    for q, x in enumerate(np.arange(312.0, 575.0, 29.0)): cercle(float(x) + r.rand() * 8, (11.5 + r.rand() * 1.2) * (1 if q % 2 else -1), 2 + int(r.rand() * 3))
     for x, y in ((322, 37), (322, -40), (386, 37), (386, -40), (455, 38), (455, -40)): cercle(x + r.rand() * 6, y + r.rand() * 6, 3 + int(r.rand() * 2))
     # caisses d'orangers : deux lignes après la grille, deux blocs entre l'octogone et les bosquets (hors relevé : placées d'après les photos)
     for s in (-1, 1):
@@ -653,6 +690,8 @@ def construire(d):
         for e in (-0.75, 0.75): dr.line([Fe.px(xc + e + 0.7 * math.sin(y / 23.0 + xc), y, k) for y in np.arange(ya, yb, 1.5)], fill=255, width=2)
     roues = np.asarray(im.resize((Fe.W, Fe.H), Image.BOX), float) / 255
     Fe.rgb *= (1 - 0.085 * roues * gr)[..., None]
+    # allées : bandes plus blondes là où le stabilisé est rechargé, plus grises là où il est usé (photos), par grandes plages
+    p2 = (nappe(16.0, 51) - 0.5) * gr; Fe.rgb *= 1 + p2[..., None] * np.array([0.10, 0.13, 0.24])
     pas_ = r.rand(Fe.H, Fe.W)
     Fe.rgb *= (1 - 0.07 * (pas_ > 0.988) * gr + 0.05 * (pas_ < 0.01) * gr)[..., None]
     # bords : au pied des terrasses, des margelles, des pelouses et des massifs le gravier est plus sombre et plus terreux
@@ -677,6 +716,7 @@ def construire(d):
     raies = 1 + 0.05 * np.sign(np.sin(Fe.y * math.pi / 1.6))                      # tonte en bandes
     Fe.rgb += (np.asarray(HERBE, float)[None, None, :] * raies[..., None] - Fe.rgb) * pel[..., None]
     Fe.peindre(fl, (88, 112, 62))
+    for xm, a, b in parterres: Fe.rgb[Fe.rect(xm - 0.55, a, xm + 0.75, b)] = (128, 124, 116)     # terre et lavande des rangs
     Fe.masque[(pel + fl) > 0.5] = (0, 0, 255, 0)                                 # herbe et massifs : le grain fin de l'enrobé
     semis = r.rand(Fe.H, Fe.W); teintes = np.array([(214, 120, 150), (232, 226, 214), (150, 110, 180), (226, 196, 80)], float)
     for i in range(4):
@@ -685,6 +725,7 @@ def construire(d):
     # ombres portées : volumes (rayon vers le soleil), puis couronnes des arbres (traînée de chaque couronne, trouée de soleil)
     util = Fe.x < X_FIN + 30
     Fe.ombre[util] = O.a_l_ombre(Fe.x[util], Fe.y[util], 0.0)
+    Fe.ombre *= 1 - (Fe.part(P_ter, 1) > 0.5)                                    # leur dessus est au soleil (les couronnes y sont ajoutées ensuite)
     im = Image.new('L', (Fe.W, Fe.H), 0); dr = ImageDraw.Draw(im); kx, ky = Fe.W / Fe.LX, Fe.H / Fe.LY
     for x, y in arbres:
         if not en_zone((x, y), 25): continue
@@ -718,9 +759,23 @@ def construire(d):
         print('octets compressés : sol %d (luminance seule %d, ombre seule %d), sol-c %d, sol-m %d' % tuple(len(zlib.compress(t.tobytes(), 9)) for t in (plein, plein[..., 0], plein[..., 1], demi, masq)))
     sol = Maille({'position': 3, 'normal': 3, 'uv': 2})
     xs = [X_PLACE] + [float(x) for x in np.arange(160.0, X_FIN, 55.0)] + [X_FIN]
-    for xa, xb in zip(xs, xs[1:]):
-        for ya, yb in ((-160.0, -55.0), (-55.0, 55.0), (55.0, 163.0)):
-            sol.face([(xa, ya, 0), (xb, ya, 0), (xb, yb, 0), (xa, yb, 0)], (0, 0, 1), uv=[Fe.uv(xa, ya), Fe.uv(xb, ya), Fe.uv(xb, yb), Fe.uv(xa, yb)])
+    pose = lambda q: sol.face([(x, y, 0) for x, y in q], (0, 0, 1), uv=[Fe.uv(x, y) for x, y in q])
+    def bords(p, x):
+        y_ = [a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) for a, b in zip(p, p[1:] + p[:1]) if abs(a[0] - b[0]) > 1e-3 and min(a[0], b[0]) - 1e-3 <= x <= max(a[0], b[0]) + 1e-3]
+        return min(y_), max(y_)
+    for ya, yb in ((-160.0, -55.0), (-55.0, 0.0), (0.0, 55.0), (55.0, 163.0)):
+        # percé sous chaque plan d'eau (son reflet est dessous) : des tranches en x, coupées aux sommets du bassin
+        perce = [p for p, _, _ in plans_eau if min(q[1] for q in p) < yb and max(q[1] for q in p) > ya]; xp = sorted(set(xs + [round(q[0], 4) for p in perce for q in p])); c = lambda v: min(yb, max(ya, v))
+        for xa, xb in zip(xp, xp[1:]):
+            if xb - xa < 1e-3: continue
+            p = next((p for p in perce if min(q[0] for q in p) - 1e-3 <= xa and xb <= max(q[0] for q in p) + 1e-3), None)
+            if p is None: pose([(xa, ya), (xb, ya), (xb, yb), (xa, yb)]); continue
+            e = (xb - xa) * 1e-3; A, B = bords(p, xa + e), bords(p, xb - e)
+            if c(A[0]) > ya or c(B[0]) > ya: pose([(xa, ya), (xb, ya), (xb, c(B[0])), (xa, c(A[0]))])
+            if c(A[1]) < yb or c(B[1]) < yb: pose([(xa, c(A[1])), (xb, c(B[1])), (xb, yb), (xa, yb)])
+    for t in dessus_ter: sol.face(t, (0, 0, 1), uv=[Fe.uv(x, y) for x, y, _ in t])
+    n0 = len(G.idx)
+    for k, (p, c, zw) in enumerate(plans_eau): G.reflet(c, zw, 105.0 if k == 0 else 40.0, n0)
 
     # deux moitiés, coupées à l'est du bassin : en regardant la place depuis le bassin, tout l'est du jardin sort du champ (B571)
     deux = lambda nom, mat, m: [dict(nom=nom + c, mat=mat, m=k) for c, k in zip(('', '-est'), couper(m, X_COUPE))]
@@ -730,10 +785,11 @@ def construire(d):
                 dict(nom='sol-m', l=Fe.W // 2, h=Fe.H // 2, c=4, data=masq.tobytes(), plans=1, rep=1, aniso=1),
                 dict(nom='atlas', l=1024, h=1024, c=0, data=atlas()[0], rep=1, aniso=4, srgb=1, type='image/webp')]
     # l'eau des bassins de la place, plus pâle : un grand miroir calme sous le ciel (photos), pas le vert sombre d'une vasque
-    mats = [dict(nom='z-ajoure', base=AJOURE, tex={'map': 'atlas'}), dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=SEL), dict(nom='z-eau', base=EAU, tex={}, coul=[round(v, 4) for v in lin((112, 140, 130))])]
+    mats = [dict(nom='z-ajoure', base=AJOURE, tex={'map': 'atlas'}), dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=SEL), dict(nom='z-eau', base=EAU, tex={}, coul=[round(v, 4) for v in lin((70, 92, 78))], opac=0.38)]
     # nombres ronds en binaire (2 mm pour une position) : les octets faibles des flottants sont nuls et le paquet se comprime bien mieux
     PAS = {'position': 512, 'normal': 128, 'uv': 8192, 'color': 256}
     for e in mailles:
+        e['plans'] = 1
         for n_, v in e['m'].a.items(): e['m'].a[n_] = (np.round(np.asarray(v) * PAS[n_]) / PAS[n_]).tolist()
     for i in inst: i['poses'] = (np.round(np.asarray(i['poses']) * 256) / 256).tolist()
     boites = [[round((a + c) / 2, 2), round((b + e) / 2, 2), round((c - a) / 2, 2), round((e - b) / 2, 2)] for a, b, c, e in AIRE]

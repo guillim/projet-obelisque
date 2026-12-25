@@ -14,6 +14,7 @@ import { CORPS_MARGE, TACHE, taches } from '../contact';
 import { B, CLIPS, NB, FS, creerMelange, sstep, miroir, type Clip } from './squelette';
 import { FOULE, geometriesFoule, type Tenue } from './foule';
 import { POSE_PAS } from './foule-marche';
+import { ASSIS_F, poserAssis } from './foule-assis';
 import { TEL_BOUCLES, TEL_F, TEL_SELFIE, TEL_LEVE, PASSAGE } from './foule-telephone';
 import { ATT_BOUCLES, ATT_F, gabaritAttitude, poserAttitude, ecarterJambes } from './attitudes';
 import { brasTel, coupOeil, poserTel } from './telephone';
@@ -46,6 +47,8 @@ export interface CrowdMesh {
   main(slot: number, x: number, y: number, g: number, h: number, loop: number, phase: number, ten: Float32Array, o: number, out: THREE.Vector3, yeux: THREE.Vector3): void;
   /** T155 : la même personne en silhouette lointaine (silhouettes.ts) ; cycle de marche de 0 à 1, négatif à l'arrêt. */
   loin: Silhouettes['add'];
+  /** T280 : une personne assise (mêmes arguments que `add`, sans ombre au sol : son siège a la sienne). */
+  assis(slot: number, tier: number, x: number, y: number, g: number, h: number, phase: number, ten: Float32Array, o: number): void;
   /** Fin de l'image : visible = la foule est dans le champ (sinon rien n'est dessiné). */
   end(visible: boolean): void;
   drawn(): number; tris(): number;
@@ -180,7 +183,8 @@ const CROWD_LOOPS = [CLIPS.foule_balance, CLIPS.foule_tape, CLIPS.foule_bras, CL
 // Rangs 12 et 13 (POSE_PAS, T220, B329) : un marcheur qui s'arrête pieds côte à côte (phases 0,25 et 0,75 de la marche) se pose
 // jusqu'à la première image de l'attente ; jouées à l'envers quand il part. foule-marche.ts choisit la boucle.
 const CROWD_POSE: [number, number][] = [[POSE_PAS, 0.25], [POSE_PAS + 1, 0.75]], N_POSE = 10;
-const CROWD_F = [...CROWD_LOOPS.map((_, l) => l === 5 ? 72 : l < 6 ? 24 : 12), N_POSE, N_POSE, ...TEL_F, ...ATT_F];   // puis les téléphones (T241, rangs TEL_BOUCLES et suivants)
+const CROWD_F = [...CROWD_LOOPS.map((_, l) => l === 5 ? 72 : l < 6 ? 24 : 12), N_POSE, N_POSE, ...TEL_F, ...ATT_F, ASSIS_F];   // puis les téléphones (T241, rangs TEL_BOUCLES et suivants), les attitudes et l'assise (T280)
+const ASSIS = CROWD_F.length - 1;
 
 function bytes(): ArrayBuffer { return unpackBlob(BIN, META.blob.segs, META.blob.size); }
 const OMBRE_CAP = Math.atan2(SH.dy, SH.dx);   // rotation (autour de la verticale) qui couche une tache d'ombre dans l'axe du soleil
@@ -716,6 +720,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         const zA = gabaritAttitude(R, Math.abs(zCh(B.foot_r) - zCh(B.foot_l)) / 2);
         ATT_F.forEach((F, l) => { const k = l - 2, a = k >> 2, c = l < 2 ? l : (k >> 1) & 1, monte = l >= 2 && (k & 1) === 1, cl = CROWD_LOOPS[6 + c]; for (let f = 0; f < F; f++)
           bake(R, C, cl, monte ? 0 : f / F * cl.n, data, (s * par + base[ATT_BOUCLES + l] + f) * ROW, cl, 0, 0, () => { if (l >= 2) poserAttitude(Q, zA, a, c, monte ? (f + 0.5) / F : 1); ecarterJambes(Q, zA); }); });
+        for (let f = 0; f < ASSIS_F; f++) bake(R, C, CLIPS.idle, f / ASSIS_F * CLIPS.idle.n, data, (s * par + base[ASSIS] + f) * ROW, CLIPS.idle, 0, 0, () => poserAssis(Q, B));
       });
       const bones = new THREE.DataTexture(data, NB * 3 + 1, rows, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
       // Un maillage par niveau (premiers rangs, milieu, fond) et par modèle, chacun ses sommets (aucune texture).
@@ -740,6 +745,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const envoi = (a: THREE.InstancedBufferAttribute, n: number) => { let r = plages.get(a); if (!r) plages.set(a, r = { start: 0, count: 0 }); r.count = n * a.itemSize; a.updateRanges.length = 0; a.updateRanges.push(r); a.needsUpdate = true; };
       const image = (loop: number, phase: number) => { const F = CROWD_F[loop]; return base[loop] + (loop >= POSE_PAS ? Math.min(F - 1, Math.floor(phase * F)) : Math.floor(phase * F) % F); };
       return {
+        assis(slot, tier, x, y, g, h, phase, ten, o) { this.add(slot, tier, x, y, g, h, ASSIS, phase, ten, o, 0); },
         main(slot, x, y, g, h, loop, phase, ten, o, out, yeux) {
           const J = FOULE[slot].joints, k0 = (slot * par + image(loop === 3 ? ten[o + 12] : loop, phase)) * ROW;
           M.makeRotationY(h).scale(V3.set(ten[o + 11], ten[o + 10], ten[o + 11])).setPosition(x, g, -y);

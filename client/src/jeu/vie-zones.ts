@@ -6,6 +6,8 @@ import { haltes, installer, retirer, ZGAREES_PAR, ZGENS_N, type Garee, type Peup
 import { gareesOuvertes, vieOuverte } from '../zones/zones';
 import { AI_N, cars, concertView, crowd, DT, fleet, fleetColors, parked } from './monde';
 import { rendrePassants } from './foule';
+import type { Assis } from '@shared/comportements/assis';
+import type { Pose } from '../personnages/couche';
 
 /** En vue, personne ne paraît à moins de APPARAIT_D m de la caméra ; au-delà il sort du sol en MONTEE s (le fondu de T193). */
 export const APPARAIT_D = 45, MONTEE = 1.2;
@@ -18,13 +20,15 @@ export function pasVieZone(): void {
   const v = vieOuverte();
   if (v !== peuple) {
     const fin = crowd.amb.fin;
+    lever.fill(undefined);
     if (peuple) { rendrePassants(); retirer(crowd); crowd.monte = undefined; }
     peuple = v; attente.fill(0);
     if (v) {
       installer(crowd, v); concertView.sol();
       crowd.monte = new Float32Array(crowd.n).fill(1);
       attente.fill(1, 0, v.liste.length);
-      for (let i = fin; i < crowd.n; i++) crowd.monte[i] = 0;
+      // les gens assis paraissent avec leur siège, sans sortir du sol
+      for (let i = fin; i < crowd.n; i++) crowd.monte[i] = crowd.assis?.[i] ? 1 : 0;
     }
   }
   if (peuple) haltes(crowd, DT);
@@ -39,6 +43,7 @@ export const AUTO_M = 190, FONDU_M = 20;
 const loin = new Float64Array(ZGENS_N), tri = new Float64Array(ZGENS_N);
 /** Une image, avant la foule et la flotte : qui paraît, et les voitures garées. */
 export function imageVieZone(camera: THREE.Camera, dt: number): void {
+  avancerLevers(dt);
   dessinerGarees(camera.position.x, -camera.position.z);
   const m = crowd.monte; if (!peuple || !m) return;
   camera.updateMatrixWorld(); cadre.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -77,4 +82,23 @@ function dessinerGarees(cx: number, cy: number): void {
       fleetColors[k] = g.color; fleet.set(k, g.x, g.y, g.h, 0); fleet.fond(k, Math.min(1, (portee - d.get(g)!) / FONDU_M));
     }
   }
+}
+
+// --- Se lever (T280) : la simulation place aussitôt la personne devant son siège ; à l'image elle s'y lève en LEVER_S ---
+export const LEVER_S = 0.45;
+const lever: ({ dx: number; dy: number; t: number } | undefined)[] = [];
+/** Le promeneur p vient de quitter le siège s. */
+export function seLever(p: number, s: Assis): void { lever[p] = { dx: s.x - s.sx, dy: s.y - s.sy, t: 0 }; }
+function avancerLevers(dt: number): void {
+  for (let p = 0; p < lever.length; p++) { const l = lever[p]; if (l && (l.t += dt) >= LEVER_S) lever[p] = undefined; }
+}
+/** La pose du promeneur p, pendant qu'il se lève : du siège vers sa place debout. Un coup qui le couche l'emporte sur la pose assise. */
+export function poseLever(p: number, q: Pose): Pose {
+  const l = lever[p];
+  q.assise = 0;
+  if (!l) return q;
+  const u = l.t / LEVER_S, k = 1 - u * u * (3 - 2 * u);
+  q.x += l.dx * k; q.y += l.dy * k; q.speed = Math.max(q.speed, det.hypot(l.dx, l.dy) * 6 * u * (1 - u) / LEVER_S);
+  q.assise = q.tilt ? 0 : k;
+  return q;
 }

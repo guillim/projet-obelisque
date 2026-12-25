@@ -11,6 +11,7 @@ import { fermerZone, GRILLE, ouvrirZone, PORTE_MIN } from '@shared/world';
 import { nomPaquet, VUE_M, ZONES, type ZoneCat, type ZoneSim } from '@shared/zones';
 import type { BoxShape } from '@shared/world';
 import { garer, peuplerPas, type Garee, type Peuple } from '@shared/comportements/vie-zones';
+import { asseoir, type Assis } from '@shared/comportements/assis';
 import { cacherArbres } from './masque';
 import { derriere, monterCopies, type Copies } from './inst';
 import { approche, avancer, cycleNeuf, distancePorte, REGLES, retenue, type Cycle, type Entree } from './cycle';
@@ -37,6 +38,9 @@ function variante(base: THREE.Material, d: MatZone, tex: Map<string, THREE.Textu
   c.onBeforeCompile = (sh, r) => { base.onBeforeCompile(sh, r); for (const [k, t] of unis) sh.uniforms[k] = { value: t }; };
   c.customProgramCacheKey = () => base.customProgramCacheKey();
   if (d.coul) (c as THREE.MeshLambertMaterial).color.setRGB(d.coul[0], d.coul[1], d.coul[2]);
+  // T271 : la feuille de sol monte sur les terrasses mais ne cache jamais le joueur : pas de jumeau tramé, donc aucun programme de plus
+  if (d.base === 'sol') c.userData.devant = false;
+  if (d.opac !== undefined && c.transparent) c.opacity = d.opac;
   return c;
 }
 const FORMATS: Record<number, THREE.PixelFormat> = { 1: THREE.RedFormat, 2: THREE.RGFormat, 4: THREE.RGBAFormat };
@@ -48,14 +52,14 @@ export interface Hote { scene: THREE.Scene; renderer: THREE.WebGLRenderer; camer
 export interface MesuresZone { octets: number; cache: boolean; reseau: number; decodage: number; chantier: number; total: number; tranche: number; triangles: number; /** Mémoire graphique des textures (octets). */ textures: number }
 interface Active {
   cat: ZoneCat; cycle: Cycle; essai: number; coupe: AbortController | null; paquet: PaquetZone | null; etatPaquet: Entree['paquet']; raison: string;
-  retenue: number; mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[]; bitmaps: Map<string, ImageBitmap>; geometries: THREE.BufferGeometry[]; copies: Copies | null; garees: Garee[]; peuple: Peuple | null; montree: boolean; chantier: Generator<void, void, void> | null; fini: boolean; images: number; t0: number; tRecu: number; mes: MesuresZone | null;
+  retenue: number; mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[]; bitmaps: Map<string, ImageBitmap>; geometries: THREE.BufferGeometry[]; copies: Copies | null; garees: Garee[]; assis: Assis[]; peuple: Peuple | null; montree: boolean; chantier: Generator<void, void, void> | null; fini: boolean; images: number; t0: number; tRecu: number; mes: MesuresZone | null;
 }
 let hote: Hote | null = null, images = 0, envoiEnCours = false, joueurX = 0, joueurY = 0;
 /** B549 : images au plus qu'un chantier attend, en tout, qu'un paquet photo ou personnes ait fini d'envoyer (≈ 2 s à 60 images par seconde). */
 export const ATTENTE_MAX = 120;
 /** Signe de la sortie pendant le chargement : les lisses ou les vantaux bougent un peu. */
 const signe = (cat: ZoneCat, v: number) => { if (cat.porte < 0) GRILLE.min = v; else PORTE_MIN[cat.porte] = v; };
-const zones: Active[] = ZONES.map(cat => ({ cat, cycle: cycleNeuf(), essai: 0, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], geometries: [], copies: null, garees: [], peuple: null, montree: false, textures: [], materiaux: [], bitmaps: new Map(), chantier: null, fini: false, images: 0, t0: 0, tRecu: 0, mes: null }));
+const zones: Active[] = ZONES.map(cat => ({ cat, cycle: cycleNeuf(), essai: 0, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], geometries: [], copies: null, garees: [], assis: [], peuple: null, montree: false, textures: [], materiaux: [], bitmaps: new Map(), chantier: null, fini: false, images: 0, t0: 0, tRecu: 0, mes: null }));
 export function brancherZones(h: Hote): void { hote = h; }
 
 /** Adresse du paquet : `?zonebase=` (tests), sinon le dossier zones/ à côté de la page ; null pour une page ouverte en fichier. */
@@ -131,9 +135,11 @@ function* chantier(a: Active): Generator<void, void, void> {
     a.copies.maj(joueurX, joueurY); a.mailles.push(...a.copies.mailles); a.geometries.push(...a.copies.geometries);
     yield;
   }
-  // T270 : voitures garées (leurs solides rejoignent ceux du paquet avant l'ouverture) puis passants, par tranches
+  // T280 puis T270 : gens assis et voitures garées (leurs solides rejoignent ceux du paquet avant l'ouverture) puis passants, par tranches
+  a.assis = asseoir(p.sim, p.vie, p.inst);
   a.garees = garer(p.sim, p.vie, a.cat); yield;
   a.peuple = yield* peuplerPas(p.sim, p.vie, a.cat);
+  a.peuple.assis = a.assis;
   let lies = false; const groupe = new THREE.Group(); for (const o of a.mailles) groupe.add(o);
   // les programmes sont demandés sans rien dessiner (ceux de la place servent déjà : rien à lier pour le pilote) ; borne de 3 s
   // T263 : le décor de la zone suit la règle du décor tramé ; ses jumeaux sont demandés image après image (decor/devant.ts)

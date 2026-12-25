@@ -5,6 +5,8 @@ import * as det from '../maths';
 import { A_IDLE, A_TALK, A_WALK, stepAmbient, type AmbCrowd, type Grille } from '../ambiance';
 import { LANES, PARKED_OFF, PARKED_R, type SolidShape } from '../world';
 import type { ZoneSim } from '../zones';
+import { noterRepos } from '../foule-humeur';
+import { installerAssis, retirerAssis, ASSIS_JARDIN, type Assis } from './assis';
 
 /** Passants d'une zone, sur toute son aire (T281) ; seuls les plus proches sont animés et dessinés (jeu/vie-zones.ts). */
 export const ZGENS_N = 150;
@@ -103,7 +105,7 @@ export function garer(sim: ZoneSim, vie: Vie, porte: Porte): Garee[] {
 }
 
 export interface Passant { x: number; y: number; /** marcheur : départ (x, y) du segment et abscisse de départ */ s: number; h: number; loop: number; kind: number; ux: number; uy: number; len: number; v: number; face: number }
-export interface Peuple { liste: Passant[]; grille: Grille; boite: [number, number, number, number] }
+export interface Peuple { liste: Passant[]; grille: Grille; boite: [number, number, number, number]; /** gens assis de la zone (assis.ts) */ assis?: readonly Assis[] }
 
 /** Passants d'une zone : marcheurs sur des segments libres des trottoirs (allées d'un jardin : toute l'aire s'il n'en porte pas),
  *  groupes qui discutent, gens devant une vitrine. `sim.solides` doit déjà porter les voitures garées. */
@@ -132,11 +134,12 @@ export function* peuplerPas(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, s
     else yield* bandes(b.x - ex, b.y - ey, b.x + ex, b.y + ey, (k, x, y) => { if (ko[k] && jeu(b as SolidShape, x, y) <= -0.4) ko[k] = 0; });
   }
   yield;
+  // (0,55 m des solides : un point est à 0,36 m au plus du centre de sa case)
   // T280 : les promeneurs d'un jardin restent en deçà de sa grille (un segment ne repart pas vers la place, à travers les bornes)
   if (sim.pietons) cases(x0, y0, x1, y1, (k, x, y) => { if ((x - porte.x) * porte.nx + (y - porte.y) * porte.ny < 1) ko[k] |= 1; });
   for (const s of sim.solides) {
-    const e = (s.kind === 'circle' ? s.r : det.hypot(s.hw, s.hh)) + 0.45;
-    yield* bandes(s.x - e, s.y - e, s.x + e, s.y + e, (k, x, y) => { if (jeu(s, x, y) < 0.4) ko[k] |= 2; });
+    const e = (s.kind === 'circle' ? s.r : det.hypot(s.hw, s.hh)) + 0.6;
+    yield* bandes(s.x - e, s.y - e, s.x + e, s.y + e, (k, x, y) => { if (jeu(s, x, y) < 0.55) ko[k] |= 2; });
   }
   for (const p of vie.pelouses ?? []) {
     const xs = p.map(q => q[0]), ys = p.map(q => q[1]), poly = p as [number, number][];
@@ -190,7 +193,7 @@ export function* peuplerPas(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, s
   for (let essai = 0; essai < 16000 && liste.length < n && np; essai++) {
     if (essai % 8 === 7) yield;
     const k = places[Math.floor(r() * np)], x = x0 + (k % kw + 0.5) * MAILLE, y = y0 + (Math.floor(k / kw) + 0.5) * MAILLE;
-    const d = det.hypot(x - porte.x, y - porte.y), u = essai < 11000 && marchent < quota ? 0 : 0.66 + 0.34 * r();
+    const d = det.hypot(x - porte.x, y - porte.y), u = essai < 11000 && marchent < quota && r() < 0.9 ? 0 : 0.66 + 0.34 * r();
     const t = Math.min(nt, tranche(x, y)), avant = liste.length;
     // passé 12 000 essais, les tranches étroites étant pleines, les autres prennent le reste
     if (d < 6 || (essai < 12000 && mis[t] >= part) || !seul(x, y, 1.6)) continue;
@@ -231,7 +234,7 @@ export function* peuplerPas(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, s
 const ecart = (k: number): [number, number] => [3000 + (k % 8) * 1.5, 3000 + Math.floor(k / 8) * 1.5];
 
 /** La foule `c` agrandie de n places de réserve après les personnes d'ambiance : absentes (`out`) tant qu'aucune zone ne les pose. */
-export function reserver(c: AmbCrowd, n = ZGENS_N): AmbCrowd {
+export function reserver(c: AmbCrowd, n = ZGENS_N + ASSIS_JARDIN): AmbCrowd {
   const m = c.n + n, f32 = (a: Float32Array) => { const o = new Float32Array(m); o.set(a); return o; }, u8 = (a: Uint8Array) => { const o = new Uint8Array(m); o.set(a); return o; };
   const a = c.amb, shirt = new Uint32Array(m); shirt.set(c.shirt);
   const dir = new Int8Array(m).fill(1); dir.set(a.dir);
@@ -245,18 +248,26 @@ export function reserver(c: AmbCrowd, n = ZGENS_N): AmbCrowd {
 
 /** Pose les passants d'une zone sur les places de réserve. Ils restent absents (`out`) : c'est l'appelant qui les fait paraître. */
 export function installer(c: AmbCrowd, p: Peuple): void {
-  const a = c.amb; a.zone = p.grille; c.loin = p.boite;
+  const a = c.amb; a.zone = p.grille;
+  // l'emprise couvre aussi les gens assis, sinon aucun corps ne les trouverait à l'écart des passants
+  const b = c.loin = [...p.boite] as [number, number, number, number];
+  for (const q of p.assis ?? []) { b[0] = Math.min(b[0], q.x - 3); b[1] = Math.max(b[1], q.x + 3); b[2] = Math.min(b[2], q.y - 3); b[3] = Math.max(b[3], q.y + 3); }
   p.liste.forEach((q, k) => {
     const i = a.fin + k; if (i >= c.n) return;
     a.kind[i] = q.kind; a.ax[i] = q.x; a.ay[i] = q.y; a.ux[i] = q.ux; a.uy[i] = q.uy; a.len[i] = q.len; a.lat[i] = 0;
     a.s[i] = q.s; a.dir[i] = k & 1 ? 1 : -1; a.dv[i] = 0; a.st[i] = 0; a.tm[i] = 0; a.stall[i] = 0; a.v[i] = q.v; a.face[i] = q.face; a.ct[i] = (k * 7.3) % 60;
     c.hx[i] = q.x + q.ux * q.s; c.hy[i] = q.y + q.uy * q.s; c.h[i] = q.h; c.loop[i] = q.loop; c.ox[i] = c.oy[i] = 0; c.act[i] = 0; c.out[i] = 1;
   });
+  // les gens assis prennent les places après celles des passants
+  installerAssis(c, a.fin + ZGENS_N, p.assis ?? []);
   stepAmbient(c, 0, [], false);
+  // sans cela l'humeur ramenait qui attend debout au cap et à la boucle de la place vide (tourné vers l'est, à marcher sur place)
+  for (let i = a.fin; i < c.n; i++) noterRepos(c, i);
 }
 /** Rend les places de réserve (zone fermée). */
 export function retirer(c: AmbCrowd): void {
   const a = c.amb; a.zone = undefined; c.loin = undefined;
+  retirerAssis(c);
   for (let i = a.fin; i < c.n; i++) { [c.hx[i], c.hy[i]] = ecart(i - a.fin); c.out[i] = 1; c.act[i] = 0; c.ox[i] = c.oy[i] = 0; a.kind[i] = 0; c.loop[i] = A_WALK; }
 }
 /** Haltes des promeneurs devant les vitrines (dans un jardin : un regard autour) : une toutes les 12 à 40 s de marche, 2 à 7 s.

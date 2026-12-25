@@ -5303,3 +5303,29 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 - **404** : `/favicon.ico`, seule demande absente (sonde locale, `?zones=1&proches=0&hd=0`). Ligne `<link rel="icon" href="data:,">`.
 - **Jardin** : `vie-zones.test.ts` (aire, solides, grille ; les pelouses sont dans `tuileries.test.mjs`).
 - Vu au rendu logiciel : le portail ouvert avec ses bornes. Deux zones ouvertes à la fois, pas vu dans le navigateur. Temps d'image non mesuré.
+- **Gens assis (B577).** 28 au jardin, 8 sur les bancs de la Madeleine : pose cuite dans la texture des os de la foule (12 lignes par modèle), aucun programme ni maillage de plus. Vu au rendu logiciel sur une chaise (assise sur le siège, pieds au sol) ; les bancs de la Madeleine non regardés ; temps d'image non mesuré. Décor : ni visés ni poussés, écart à « mêmes règles pour tous » laissé au propriétaire.
+
+### T280 (suite, B577) : les gens assis suivent les règles de tout le monde
+- Ils sont des places de la foule, après les passants : visés par les quatre gestes, renversés par ma voiture ; pas poussés tant qu'assis ; un geste ou un contact les lève (`comportements/assis.ts`). Debout aussitôt dans la simulation, à l'image en 0,45 s, puis au pas jusqu'à 1,1 à 1,5 m du siège (à côté du siège, aucune prise au sol ne tient). De près, personnes détaillées (couche `personnages/assis.ts`).
+- Corrigé au passage : une place de réserve debout revenait au cap 0 et à la boucle de marche (`noterRepos`).
+- Vu au rendu logiciel, chaise du jardin et banc de la Madeleine : assis, lever, et en jeu coup de poing, coup de pied, câlin (chacun reçu) puis plaquage. Non vérifié : image par image à 120 Hz, temps d'image, iPhone.
+
+## T271 — Tuileries, troisième passe d'après photos (25 déc., builder-visual, branche locale `t271-tuileries-photos`)
+
+Étape 1 (666d6174, paquet v4) : bosquets taillés, atlas découpé, niveaux des modèles de zone, maillages derrière la caméra écartés, bande sombre des Feuillants supprimée. Étape 2 (paquet v5) : eau avec son reflet, murs et balustres découpés, dessus des terrasses en gravier, pierre à l'ombre réchauffée, parterres et arceaux.
+
+- Photos : Wikimedia Commons et Openverse ont refusé (429) toute la séance ; aucune photo nouvelle, la comparaison est faite avec les 33 réunies pour T261. Aucune image CC0 employée.
+- Le reflet n'apparaissait pas d'abord : le sol lointain, puis l'herbe de l'est de la place passaient sous les bassins. Trouvés en lançant un rayon par pixel dans la page et en listant les maillages traversés.
+- Le trou du sol lointain, d'abord dessiné jusqu'à x = 594, sortait du dodécagone de 580 m : earcut l'ignorait sans rien dire.
+- Deux programmes de plus venaient de la feuille de sol, devenue « debout » depuis qu'elle couvre les terrasses (jumeau tramé de T263).
+Étape 3 (paquet v6) : sable blond, bosquets au cordeau, dessous à petites feuilles et retombées, volets des kiosques, arc et pavillons au bout de l'axe, chaises plus vives.
+
+- Non vérifié : temps d'image, iPhone.
+## T282 — rue Royale après la revue 2 (25 déc., builder-visual, branche locale `t282-royale-rendu`)
+
+**Étape 1** (paquet v8) : de la place pour la suite et un retour vers la place plus léger (B580). Décisions : `docs/domaines/zones.md`.
+- `trancher` (`zones_outils.py`) taille un maillage cuit le long d'un plan ; mobilier en trois blocs, église en quatre, plan y = 536.
+- Seaux de fleurs 38 → 21 triangles, mitres à trois pans, bannes de boutique 45 → 10 triangles.
+- Paquet 59 260 → 52 390 triangles, 1 875 320 → 1 829 504 octets, 10 → 14 maillages.
+- Mesuré dans le jeu (rendu logiciel, 844 × 390, une image par vue, v7 puis v8) : dos à la Madeleine depuis (12,2 ; 299) 132 → 131 appels et 292 601 → 272 743 triangles ; depuis (0 ; 492) 124 → 123 et 277 053 → 250 821 ; depuis (−43,7 ; 525) 127 → 121 et 277 837 → 251 537. Les appels bougent d'un ou deux avec la circulation.
+- Écarté : lampes et barreaux en copies instanciées à niveaux (deux à quatre appels de plus dans ces vues).

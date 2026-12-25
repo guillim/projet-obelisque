@@ -1,5 +1,6 @@
 // Vie des zones (T270, shared/vie-zones.ts) : passants et voitures garées tirés du paquet, hors des solides et des files ; la foule
 // agrandie ne change rien à la place ; un passant de la zone se pousse, marche à son allure, fait halte et reste hors des obstacles.
+import { ASSIS_JARDIN } from '@shared/comportements/assis';
 import { describe, expect, it } from 'vitest';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 import { addAmbient, stepAmbient, A_WALK, type AmbCrowd } from '@shared/ambiance';
@@ -56,7 +57,7 @@ describe('vie de la rue Royale', () => {
   });
   it('en met partout sur la zone, et du monde aux terrasses, aux étals et au pied des marches', () => {
     // par tranche de 100 m depuis la porte : personne ne s'arrêtait au-delà de 300 m
-    for (let t = 0; t < 5; t++) expect(p.liste.filter(q => q.y - cat.y >= t * 100 && q.y - cat.y < (t + 1) * 100).length, `tranche ${t}`).toBeGreaterThan(12);
+    for (let t = 0; t < 5; t++) expect(p.liste.filter(q => q.y - cat.y >= t * 100 && q.y - cat.y < (t + 1) * 100).length, `tranche ${t}`).toBeGreaterThan(15);
     const pres = (tag: string, d: number) => sim.solides.filter(o => o.tag === tag && o.kind === 'box').map(o => p.liste.filter(q => !q.kind && dedans(o, q.x, q.y, d)).length);
     for (const n of pres('zone-terrasse', 1.7)) expect(n).toBeGreaterThanOrEqual(2);
     for (const n of pres('zone-marches', 4)) expect(n).toBeGreaterThanOrEqual(5);
@@ -97,7 +98,8 @@ describe('les passants dans la foule', () => {
   it('la foule agrandie ne change rien à la place', () => {
     const a = foule(), b = reserver(foule()), body = [{ x: 10, y: 0, r: 0.4 }];
     for (let k = 0; k < 600; k++) { stepAmbient(a, 1 / 60, body); stepCrowd(a, body, 1 / 60); stepAmbient(b, 1 / 60, body); haltes(b, 1 / 60); stepCrowd(b, body, 1 / 60); }
-    expect(b.n).toBe(a.n + ZGENS_N);
+    // les passants puis les gens assis (T280)
+    expect(b.n).toBe(a.n + ZGENS_N + ASSIS_JARDIN);
     for (let i = 0; i < a.n; i++) expect([b.hx[i], b.hy[i], b.ox[i], b.h[i]]).toEqual([a.hx[i], a.hy[i], a.ox[i], a.h[i]]);
   });
   it('marchent à leur allure, font halte, restent hors des obstacles, se poussent et se retirent', () => {
