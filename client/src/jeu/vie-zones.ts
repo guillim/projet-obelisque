@@ -2,70 +2,98 @@
 // paraître sans apparition à la vue, et dessine les voitures garées sur les places de réserve de la flotte.
 import * as THREE from 'three';
 import * as det from '@shared/maths';
-import { haltes, installer, retirer, ZGAREES_PAR, ZGENS_N, type Garee, type Peuple } from '@shared/comportements/vie-zones';
-import { rangsGarees, vieOuverte } from '../zones/zones';
+import { fermer, haltes, installer, placer, rangsDe, tenue, ZGAREES_PAR, ZGENS_N, type Garee, type Peuple } from '@shared/comportements/vie-zones';
+import { rangsGarees, viesOuvertes } from '../zones/zones';
 import { AI_N, cars, concertView, crowd, DT, fleet, fleetColors, parked } from './monde';
 import { rendrePassants } from './foule';
-import { grouperPassants } from './foule-memoire';
+import { grouperPassants, oublierPassants } from './foule-memoire';
 import { sortie } from './sorties';
 import { partAuto } from '../zones/recul';
-import type { Assis } from '@shared/comportements/assis';
+import { retours, type Assis } from '@shared/comportements/assis';
 import { descente, leveeAssise } from '@shared/siege';
 import { chemin } from '@shared/comportements/lever';
 import type { Pose } from '../personnages/couche';
 
 /** En vue, personne ne paraît à moins de APPARAIT_D m de la caméra ; au-delà il sort du sol en MONTEE s (le fondu de T193). */
 export const APPARAIT_D = 45, MONTEE = 1.2;
-let peuple: Peuple | null = null;
+/** Les rues dont les passants sont posés (deux au plus, T441). */
+const la: Peuple[] = [];
 /** 1 : pas encore paru. */
 const attente = new Uint8Array(ZGENS_N);
-export const vieLa = (): boolean => peuple !== null;
+export const vieLa = (): boolean => la.length > 0;
 /** Un pas de simulation, avant celui de la foule. */
 export function pasVieZone(): void {
-  const v = vieOuverte();
-  if (v !== peuple) {
-    const fin = crowd.amb.fin;
-    lever.fill(undefined);
-    if (peuple) { rendrePassants(); retirer(crowd); crowd.monte = undefined; }
-    peuple = v; attente.fill(0);
-    if (v) {
-      installer(crowd, v); grouperPassants(); concertView.sol();
-      crowd.monte = new Float32Array(crowd.n).fill(1);
-      attente.fill(1, 0, v.liste.length);
-      // les gens assis paraissent avec leur siège, sans sortir du sol
-      for (let i = fin; i < crowd.n; i++) crowd.monte[i] = crowd.assis?.[i] ? 1 : 0;
-    }
+  const v = viesOuvertes();
+  for (let k = la.length - 1; k >= 0; k--) if (!v.includes(la[k])) {
+    rendrePassants(rangsDe(crowd, la[k])); lever.fill(undefined);
+    for (const i of fermer(crowd, la[k])) paraitre(i, 0);
+    la.splice(k, 1); if (!la.length) crowd.monte = undefined; else concertView.sol();
   }
-  if (peuple) haltes(crowd, DT);
+  for (let k = 0; k < v.length; k++) if (!la.includes(v[k])) {
+    crowd.monte ??= new Float32Array(crowd.n).fill(1);
+    // les gens assis paraissent avec leur siège, sans sortir du sol
+    for (const i of installer(crowd, v[k])) paraitre(i, crowd.assis?.[i] ? 1 : 0);
+    la.push(v[k]); grouperPassants(); concertView.sol();
+  }
+  if (la.length) haltes(crowd, DT);
 }
+function paraitre(i: number, m: number): void { crowd.monte![i] = m; const k = i - crowd.amb.fin; if (k < ZGENS_N) attente[k] = 1; }
 const cadre = new THREE.Frustum(), PV = new THREE.Matrix4(), corps = new THREE.Sphere(new THREE.Vector3(), 1.2);
 /** T281 : une zone a plus de passants et de voitures garées qu'on n'en montre. Sont animés et dessinés les ACTIFS passants les plus
  *  proches de la caméra, et jamais au-delà de DORT_M (la portée où une personne ne se lit plus, zones/recul.ts) ; les autres sont absents
  *  (`out` : ni marche ni dessin). MARGE_M d'hystérésis, et ils s'enfoncent ou sortent du sol en MONTEE s. */
 export const ACTIFS = 75, DORT_M = 165, MARGE_M = 8;
+/** T441 : jamais plus de MONTRES passants montrés à la fois, ceux que la marge retient et ceux qui s'enfoncent compris (98 au plus dans une rue
+ *  seule avant, et 8 assis ; à deux rues, 16 assis) : un nouveau attend que l'un d'eux soit parti. */
+export const MONTRES = 90;
 /** Une voiture garée se dissout sur les FONDU_M derniers mètres de la portée : AUTO_M, ou moins quand les places d'un modèle sont prises. */
 export const AUTO_M = 190, FONDU_M = 20;
-const loin = new Float64Array(ZGENS_N), tri = new Float64Array(ZGENS_N);
+const loin = new Float64Array(ZGENS_N), tri = new Float64Array(2 * ZGENS_N), pose = [new Uint8Array(ZGENS_N), new Uint8Array(ZGENS_N)], loinDe = [new Float64Array(ZGENS_N), new Float64Array(ZGENS_N)];
+/** T441 : la place de réserve à donner à un passant sans place : une vide, sinon celle du dormeur le plus loin au-delà de `lim` ; -1 : aucune.
+ *  Jamais celle de qui est assis ou a quitté un siège. */
+function placeLibre(lim: number): number {
+  const t = tenue(crowd), fin = crowd.amb.fin; let q = -1;
+  for (let k = 0; k < ZGENS_N; k++) {
+    if (!t.de[k]) return k;
+    if (attente[k] && loin[k] > lim && !crowd.assis?.[fin + k] && !retours(crowd).has(fin + k)) { lim = loin[k]; q = k; }
+  }
+  return q;
+}
 /** Une image, avant la foule et la flotte : qui paraît, et les voitures garées. */
 export function imageVieZone(camera: THREE.Camera, dt: number): void {
   avancerLevers(dt);
   dessinerGarees(camera.position.x, -camera.position.z, dt);
-  const m = crowd.monte; if (!peuple || !m) return;
+  const m = crowd.monte; if (!la.length || !m) return;
   camera.updateMatrixWorld(); cadre.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-  const fin = crowd.amb.fin, n = peuple.liste.length;
-  for (let k = 0; k < n; k++) loin[k] = det.hypot(crowd.hx[fin + k] - camera.position.x, crowd.hy[fin + k] + camera.position.z);
-  tri.set(loin); const t = tri.subarray(0, n).sort();
-  const portee = Math.min(DORT_M, n > ACTIFS ? t[ACTIFS] : DORT_M);
-  for (let k = 0; k < n; k++) {
-    const i = fin + k;
+  const fin = crowd.amb.fin, cx = camera.position.x, cy = -camera.position.z, t = tenue(crowd);
+  let n = 0;
+  for (let r = 0; r < la.length; r++) pose[r].fill(0);
+  for (let k = 0; k < ZGENS_N; k++) {
+    const p = t.de[k]; if (!p) { loin[k] = Infinity; continue; }
+    const r = la.indexOf(p); if (r >= 0) pose[r][t.qui[k]] = 1;
+    tri[n++] = loin[k] = det.hypot(crowd.hx[fin + k] - cx, crowd.hy[fin + k] - cy);
+  }
+  for (let r = 0; r < la.length; r++) for (let q = 0; q < la[r].liste.length; q++) if (!pose[r][q]) {
+    const p = la[r].liste[q]; tri[n++] = loinDe[r][q] = det.hypot(p.x + p.ux * p.s - cx, p.y + p.uy * p.s - cy);
+  }
+  tri.subarray(0, n).sort();
+  const portee = Math.min(DORT_M, n > ACTIFS ? tri[ACTIFS] : DORT_M), lache = Math.min(portee + MARGE_M, n > MONTRES ? tri[MONTRES] : Infinity);
+  let montres = 0; for (let k = 0; k < ZGENS_N; k++) if (t.de[k] && !attente[k]) montres++;
+  // T441 : à deux rues, un passant à portée mais sans place prend celle d'un autre, hors de portée donc déjà absent
+  for (let r = 0; r < la.length; r++) for (let q = 0; q < la[r].liste.length; q++) if (!pose[r][q] && loinDe[r][q] < portee) {
+    const k = placeLibre(portee + MARGE_M); if (k < 0) break;
+    placer(crowd, fin + k, la[r], q); oublierPassants([fin + k]); paraitre(fin + k, 0); concertView.sol(fin + k); loin[k] = loinDe[r][q];
+  }
+  for (let k = 0; k < ZGENS_N; k++) {
+    const i = fin + k; if (!t.de[k]) continue;
     if (attente[k]) {
-      if (loin[k] >= portee) continue;
+      if (loin[k] >= portee || montres >= MONTRES) continue;
       corps.center.set(crowd.hx[i], 0.9, -crowd.hy[i]);
       const vu = cadre.intersectsSphere(corps);
       if (vu && loin[k] < APPARAIT_D) continue;
-      attente[k] = 0; crowd.out[i] = 0; m[i] = vu ? 0 : 1;
+      montres++; attente[k] = 0; crowd.out[i] = 0; m[i] = vu ? 0 : 1;
     } else if (crowd.out[i]) continue;   // sorti de la foule le temps d'un geste
-    else if (loin[k] > portee + MARGE_M) {
+    else if (loin[k] > lache) {
       m[i] = Math.max(0, m[i] - dt / MONTEE);
       if (m[i] <= 0) { attente[k] = 1; crowd.out[i] = 1; }
     } else if (m[i] < 1) m[i] = Math.min(1, m[i] + dt / MONTEE);
