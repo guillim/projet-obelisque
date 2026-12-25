@@ -26,15 +26,13 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T394 | **East garden wall and far river bank with life in them** (B702) | review | builder-visual | Both done, + 948 triangles, no draw call. Left: frame time, iPhone |
 | T402 | **Rue du Havre and gare Saint-Lazare joined to the boulevard** (T387, T388 on branch `lieu-havre`; owner, 25 Dec) | doing | builder-visual | Last link of the route Madeleine → Saint-Lazare; then one fresh-eyes review of the whole route |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
 | T160 | **Closer, lower camera on foot and in the car** (third look, item 1; B135) | doing | builder-visual | Owner, 25 Dec, after seeing the three views: « partons sur la numéro 2 ». On foot 4.7 m / 2.35 m up (was 6 / 2.9), in the car 7.2 / 2.95 (was 8.6 / 3.7): hero from 24 % to about 31 % of the screen height |
 | T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (B440) | doing | builder-gameplay | Owner, 25 Dec: take the loss (« conservons les 13% de circulation en moins »). End behind the Saint-Honoré corner; trial on `t194-fin-de-voie`; old page/server pairs must keep working. `zones.md`, Limits |
 | T401 | **Rare spontaneous scuffles between passers-by** (B642; owner, 25 Dec: « c'est une bonne idée, mais assez rare dans le jeu ») | doing | builder-gameplay | Never on the player unprovoked. `comportements.md` |
 | T391 | **Crowd views under 350,000 triangles** | doing | builder-visual | After T371, T390 and with B745. (78,−64) heading 135°: 529,024 at night, 442,015 by day; 1,192 of 3,528 night views over. Behind the stage the hidden audience is still drawn. Same look, fewer calls too. Backlog B743, B744 |
-| T393 | **People who belong in the night and in the snow** (B629, B639, B669) | doing | builder-visual | At night people near the camera are day-bright and saturated on dark ground, sunglasses on; in the Christmas world bare arms and shorts. Backlog B746, B747 |
-| T394 | **East garden wall and far river bank with life in them** (scenery look of 25 Dec, B702) | doing | builder-visual | Seen from the start and the crossing: a long blank wall, a flat grey strip across the river, a bare bridge deck. Backlog B748, B749 |
+| T394 | **East garden wall and far river bank with life in them** (B702) | review | builder-visual | Both done, + 948 triangles, no draw call. Left: frame time, iPhone |
 
 ## Backlog (not ordered, not started)
 
