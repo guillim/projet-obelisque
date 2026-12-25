@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { B, NB } from './squelette';
 import { MOTIF_GLSL, TENUE, TENUE_GLSL, coupeTenue, corpsMotif, moyMotif } from './motifs';
+import { POING_NUL, poingNuanceur } from './poing';
 import { LUM, ombreRecue, patch, suivreLumiere } from './materiaux';
 
 /** Les trois cartes d'un modèle, en un seul atlas chacune : couleur (alpha : découpe des cheveux), normales, et R = haut du
@@ -18,6 +19,8 @@ export interface Proche {
   pos: Float32Array; nrm: Float32Array; uv: Float32Array; bi: Float32Array; bw: Float32Array;
   /** Par maillage (opaque : corps et tête ; découpé : cheveux), les listes de triangles des trois niveaux de détail. */
   listes: { coupe: boolean; idx: Uint16Array[] }[];
+  /** Charnières des doigts mesurées à l'arrivée du modèle (T313, poing.ts) ; absent : la main cuite reste telle quelle. */
+  poing?: Float32Array;
 }
 
 /** Lit la géométrie livrée, déjà décompressée : en-tête JSON, sommets quantifiés, listes d'indices (format dans geo.mjs). */
@@ -151,6 +154,8 @@ export function matProche(k: CartesProche, bones: THREE.DataTexture, pres: boole
 	#ifdef DOUBLE_SIDED
 		gFace = saturate( 1.0 + 4.0 * dot( normal, normalize( vViewPosition ) ) ); material.specularColor *= gFace; material.specularF90 *= gFace;
 	#endif`);
+    // T313 : la main se referme au niveau proche du corps seulement (les mèches n'ont pas de main)
+    if (pres && !coupe) poingNuanceur(sh, mod?.poing ?? POING_NUL);
     if (!sh.fragmentShader.includes('gPeau = texelRoughness.b') || !sh.fragmentShader.includes('uCielBord.rgb') || !sh.fragmentShader.includes('material.specularColor *= 1.0 - 0.55') || !sh.vertexShader.includes('vChev = aChev;') || !sh.fragmentShader.includes('uChev.x') || !sh.fragmentShader.includes('smoothstep( 8.5, 12.5') || !sh.vertexShader.includes('vRepos = position;') || !sh.fragmentShader.includes('* hautM,') || !sh.fragmentShader.includes('diffuseColor.rgb *= volume;')) throw new Error('proches : nuanceur');
   });
   mat.customProgramCacheKey = () => 'proche';
