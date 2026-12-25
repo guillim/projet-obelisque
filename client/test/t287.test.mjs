@@ -146,3 +146,45 @@ describe('tour du jardin des Tuileries (T287)', () => {
     expect(t[0]).toBeGreaterThan(60); expect(t[1]).toBeGreaterThan(256); expect(t[1]).toBeLessThan(264); expect(t[2]).toBeGreaterThan(117); expect(t[2]).toBeLessThan(127);
   });
 });
+
+// luminance de la face de pierre verticale la plus sombre des pavillons : 0,386 mesuré ; 0,033 avant (les vitres plates, presque noires)
+const SEUIL_SOMBRE = 0.2;
+// Point 2 : les deux pavillons des terrasses. Emprises du relevé (docs/details-royale-tuileries.md §1.9) ; le dessus des terrasses est à 3,4 m.
+const BAT = { jeu: [137.0, 120.5, 220.0, 135.0], orangerie: [132.5, -130.6, 236.0, -115.0] }, H_TER = 3.4, H_MUR = 6.9;
+/** Triangles d'un maillage dont le centre est dans l'emprise élargie de `marge` : sommets [x, y, hauteur], uv, couleurs, normale (repère de la simulation). */
+function faces(nom, [x0, y0, x1, y1], marge = 2) {
+  const m = paquet.mailles.find(q => q.nom === nom), P = m.att.position.a, U = m.att.uv?.a, C = m.att.color.a, N = m.att.normal.a, r = [];
+  for (let k = 0; k < m.idx.length; k += 3) {
+    const i = [m.idx[k], m.idx[k + 1], m.idx[k + 2]], p = i.map(q => [P[q * 3], -P[q * 3 + 2], P[q * 3 + 1]]), cx = (p[0][0] + p[1][0] + p[2][0]) / 3, cy = (p[0][1] + p[1][1] + p[2][1]) / 3;
+    if (cx > x0 - marge && cx < x1 + marge && cy > y0 - marge && cy < y1 + marge) r.push({ p, uv: U ? i.map(q => [U[q * 2], U[q * 2 + 1]]) : [], c: i.map(q => [C[q * 3], C[q * 3 + 1], C[q * 3 + 2]]), n: [N[i[0] * 3], -N[i[0] * 3 + 2], N[i[0] * 3 + 1]] });
+  }
+  return r;
+}
+// la bande `pavillon` de l'atlas : rangs 1024 à 1408 sur 1536 (v de 0,6676 à 0,917 ; les feuilles s'arrêtent à 0,6663), cinq tuiles en colonnes (zones_tuileries_feuil.py, `PAV`)
+const tuile = f => { const u = (f.uv[0][0] + f.uv[1][0] + f.uv[2][0]) / 3, v = (f.uv[0][1] + f.uv[1][1] + f.uv[2][1]) / 3;
+  return v < 0.667 || v > 0.92 ? '' : u < 0.25 ? 'travee' : u < 0.5 ? 'vitre' : u < 0.75 ? 'arche' : u < 0.9375 ? 'verriere' : 'pierre'; };
+
+describe('pavillons des terrasses (T287)', () => {
+  for (const [nom, e] of Object.entries(BAT)) it(`${nom} : baies découpées avec leur fond en retrait, assis sur la terrasse, corniche débordante, plus de vitre noire`, () => {
+    const F = faces('tuileries-feuillage', e).map(f => ({ ...f, t: tuile(f) })), de = t => F.filter(f => f.t === t), [x0, y0, x1, y1] = e;
+    // une travée tous les 4,6 m environ sur chaque long côté, deux triangles chacune, dans le plan du mur, du dessus de la terrasse à la corniche
+    const nb = Math.round((x1 - x0 - 1.2) / 4.6); expect(de('travee').length).toBe(nb * 2 * 2);
+    for (const f of de('travee')) for (const p of f.p) { expect(Math.min(Math.abs(p[1] - y0), Math.abs(p[1] - y1))).toBeLessThan(0.02); expect(Math.min(Math.abs(p[2] - H_TER), Math.abs(p[2] - H_TER - H_MUR))).toBeLessThan(0.02); }
+    // le fond de chaque baie est un autre pan, 45 cm derrière le mur, tourné comme lui : vitré, sauf le côté jardin de l'Orangerie (arcade aveugle)
+    const fonds = F.filter(f => (f.t === 'vitre' || f.t === 'pierre') && f.p.every(p => Math.abs(Math.min(Math.abs(p[1] - y0), Math.abs(p[1] - y1)) - 0.45) < 0.02));
+    expect(fonds.length).toBe(nb * 2 * 2); expect(de('vitre').length).toBe(nom === 'jeu' ? nb * 4 : nb * 2);
+    for (const f of fonds) { expect(Math.abs(f.n[1])).toBeGreaterThan(0.99); expect(f.n[1] > 0).toBe(f.p[0][1] > (y0 + y1) / 2); }
+    // petits côtés : une grande arcade découpée et sa verrière 55 cm derrière, à chaque bout
+    expect(de('arche').length).toBe(4); expect(de('verriere').length).toBe(4);
+    for (const f of de('verriere')) for (const p of f.p) expect(Math.abs(Math.min(Math.abs(p[0] - x0), Math.abs(p[0] - x1)) - 0.55)).toBeLessThan(0.02);
+    // le verre n'est pas noir : sa teinte de sommet reste claire (la tuile peinte, gris-bleu, n'est pas décodée ici : vue sur les captures)
+    for (const f of [...de('vitre'), ...de('verriere')]) for (const c of f.c) expect(Math.min(...c)).toBeGreaterThan(0.6);
+    // pierre : le dessous de la corniche, à 6,9 m, déborde le mur de 40 cm ; huit colonnes de portique ; aucune face sombre posée à plat
+    // sur le mur (les vitres d'avant : 0,2 de luminance ; mesuré ici, la plus sombre : `SEUIL_SOMBRE`)
+    const Pi = faces('tuileries-pierre', e, 3), dessous = Pi.filter(f => f.n[2] < -0.9 && f.p.every(p => Math.abs(p[2] - H_TER - H_MUR) < 0.02));
+    expect(Math.min(...dessous.flatMap(f => f.p.map(p => p[1])))).toBeCloseTo(y0 - 0.4, 1); expect(Math.max(...dessous.flatMap(f => f.p.map(p => p[1])))).toBeCloseTo(y1 + 0.4, 1);
+    const futs = Pi.filter(f => Math.abs(f.n[2]) < 0.2 && f.p.some(p => Math.abs(p[2] - H_TER - 1.2) < 0.02) && f.p.some(p => Math.abs(p[2] - H_TER - 5.9) < 0.02));
+    expect(futs.length).toBe(8 * 6 * 2);
+    const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; expect(Math.min(...Pi.filter(f => Math.abs(f.n[2]) < 0.2).flatMap(f => f.c.map(lum)))).toBeGreaterThan(SEUIL_SOMBRE);
+  });
+});
