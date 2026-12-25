@@ -21,6 +21,7 @@ vi.mock('../src/jeu/foule', () => ({ specSkip: () => true, gensAutour: () => 0, 
 vi.mock('../src/jeu/plaquage', () => ({ knockKey: (i: number, vx: number, vy: number) => { H.renverses.push(i); H.vols.push([vx, vy]); (M.peds[i] as { down: number }).down = 3; } }));
 vi.mock('../src/jeu/siege', () => ({ jeSuisAssis: () => false }));
 vi.mock('../src/jeu/biathlon', () => ({ enTir: () => false }));
+vi.mock('../src/jeu/stade', () => ({ guider: () => false, pasStade: rien }));
 vi.mock('../src/decor/noel', () => ({ enNoel: () => false }));
 vi.mock('../src/audio', () => ({ thud: rien }));
 vi.mock('../src/net', () => ({ net: { online: false } }));

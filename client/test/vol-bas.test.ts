@@ -17,6 +17,7 @@ vi.mock('../src/jeu/looping', () => ({ enLAir: () => false, entreLooping: rien, 
 vi.mock('../src/jeu/elephants', () => ({ placerElephants: rien, stepElephants: rien }));
 vi.mock('../src/jeu/noel', async () => { const { foot } = await import('../src/tuning'); return { garerCirculation: rien, gelee: () => false, marche: () => foot, pasGlisse: rien, patiner: rien, retenir: rien }; });
 vi.mock('../src/jeu/biathlon', () => ({ enTir: () => false, stepBiathlon: rien }));
+vi.mock('../src/jeu/stade', () => ({ guider: () => false, pasStade: rien }));
 // l'escalade (T56) coupée : seul le vol est en jeu
 vi.mock('../src/jeu/escalade', () => ({ annoncerGrimpe: rien, escalader: () => false, grimpeurs: undefined, enChemin: () => false, majEntour: rien, garde: rien, niveauDistant: () => true, pasDe: () => undefined }));
 vi.mock('../src/jeu/emoticones', () => ({ npcReact: rien }));
