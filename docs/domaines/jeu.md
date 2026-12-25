@@ -134,6 +134,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 - `jeu/reseau.ts` (remote players sampled, remote-held cars, `simulated`)
 - `jeu/rang-joueurs.ts` (T180: with many players, detailed bodies and name labels go to the nearest) and `jeu/etiquette.ts` (T211: the name label, made when first shown, freed on leave)
 - `jeu/foule.ts` (concert and ambient crowd pushing, spectator promotion)
+- `jeu/foule-memoire.ts` (T315: temperament and memory of the crowd, group reaction, reserve slot priority; rules in `comportements.md`)
 - `jeu/explosions.ts` (car-to-car crashes, obstacles, bat hits, see `voitures.md`)
 - `jeu/looping.ts` (the loop, see `voitures.md`), `jeu/actions/frein.ts` (handbrake button, same)
 - `jeu/batte.ts` (baseball bat on cars, see `voitures.md`); its button takes the balloon button's place and hides when a balloon is within reach
