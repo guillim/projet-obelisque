@@ -16,7 +16,7 @@ const ctx2d = () => new Proxy({} as Record<string | symbol, unknown>, { get: (_t
 (globalThis as unknown as Record<string, unknown>).document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: ctx2d, addEventListener() { /* rien */ } }) };
 
 type P3 = [number, number, number];
-const E = ECHELLE, tri = (g: THREE.BufferGeometry) => g.index!.count / 3;
+const E = ECHELLE, tri = (g: THREE.BufferGeometry) => Math.min(g.index!.count, g.drawRange.count) / 3;
 /** Sommets de la figure (au-dessus de la tablette), en mètres du modèle, dans le repère du cheval : x en travers, hauteur
  *  au-dessus du piédestal, z vers l'avant du cheval ; `m` : les mêmes dans le repère du groupe. */
 function figure(g: THREE.BufferGeometry): { c: P3[]; m: P3[] } {

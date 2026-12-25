@@ -6132,3 +6132,15 @@ Détail, mesures et limites : `docs/lieux/tronchet.md` (T383), `docs/lieux/royal
 ## T384 — Rue Tronchet : maisons, sol sous couvert, tour (25 Dec)
 
 Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
+
+## T391 — Vues de foule sous 350 000 triangles (25 déc., builder-visual, branche `t391-foule-legere` depuis `origin/plan-t391` b8c34f0d, `origin/main` e8902863 fusionné)
+
+**Où passaient les triangles** (page de comptage de T390 refaite, places de détail remplies, nuit, (78, −64) cap 135°, 160 appels / 507 521) : décor 296 469 en 87 appels, dont 95 267 hors de l'image ; troisième niveau du paquet 63 562 et ses mèches 13 366 (14 appels) ; deuxième niveau 33 736 + 3 906 ; détaillés 14 704, et encore 14 704 dans la carte d'ombre ; niveau fin 13 779 + 2 082 ; ≈ 750 : 14 288 ; ≈ 300 : 13 005 ; ≈ 110 : 5 140 ; silhouettes 8 250 ; sacs et lunettes 4 052 ; taches 800. Sur les dix vues les plus lourdes de chaque monde, 60 000 à 146 000 triangles de décor étaient hors de l'image : c'était le premier poste, avant les gens.
+
+**Ce qui a changé** (règles dans `decor.md`, `personnages.md`, `lumiere.md` ; tableau dans `performance.md`) : `decor/fenetre.ts` (plage en vue des grands maillages, exemplaires en vue des maillages instanciés), `pieton-loin.ts` (promeneurs dans les corps de la foule de 28 à 32 m et au-delà, dans leur pose), troisième niveau du paquet = liste du niveau fin, dès 13,5 m, ombre portée avec la liste allégée, `caches.ts` (derrière la toile du concert).
+
+**Essayé et écarté.** Promeneurs en corps de foule dès 18,5 m : sur la bande de rapprochement un pantalon olive virait au bleu marine (matière de la foule au loin) ; à 28–32 m le compte de la grille est le même et l'écart ne se lit plus. Corps plus grossier pour les rangs couverts : à la caméra du jeu, plus haute que les têtes, ce sont justement les têtes et les cheveux qui restent visibles, donc ce que le niveau change ; non fait. Mèches dans l'appel du corps : il faudrait un rejet de pixels sur tout le corps (B745). Camion : on voit dessous ; mur du jardin et palais : personne derrière.
+
+**Preuves.** Marche autour de la scène, 91 images, même page avec et sans `caches.ts` : images identiques (un pixel, 4 niveaux sur 255), jusqu'à 36 827 triangles de moins. Six vues de nuit avant / après : le décor est identique au pixel, seuls des contours de gens diffèrent. Préparation d'une image, dessins vides, quatre passages alternés : médianes de 7,0 à 9,0 ms avant, 7,1 à 10,0 après (moyennes 8,2 et 8,5), dans le bruit d'une machine partagée. Page 3 740 390 → 3 748 146 octets.
+
+**Non lancé** : `ab`, `regression`, tout test de rendu ; iPhone.
