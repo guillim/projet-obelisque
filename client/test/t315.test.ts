@@ -156,6 +156,7 @@ describe('un membre d\'un groupe qui discute est frappé', () => {
     const a = groupe(C_PEUREUX), b = groupe(C_BAGARREUR); expect(a.length + b.length).toBeGreaterThan(6);
     frapper(a[0]); duree(0.5); const p = frapper(b[0]);
     expect(minds[p].pours).toBeGreaterThan(0); expect(sortis()).toContain(a[0]); expect(sortis()).toContain(b[0]);
+    console.log('deux groupes', a.length, b.length, '; sortis du second', b.filter(i => sortis().includes(i)).length);
     expect(sortis().length).toBeLessThanOrEqual(6);
   });
 });

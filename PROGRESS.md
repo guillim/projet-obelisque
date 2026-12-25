@@ -5675,3 +5675,15 @@ Règles et limites : `docs/domaines/livraison.md`, « Page restée en cache ». 
 - **Mesuré** (rendu logiciel, 844 × 390 à x2, `?zones=1&proches=0&hd=0`, une image par vue, avant → après) : appels 52, 98, 61, 37, 42, 53, 62 → les mêmes ; programmes 133 → 133 ; textures 127 → 128 sur la place. Les triangles varient de 4 600 d'un lancement à l'autre du même build avec le profil tiré pour le joueur (144 185, 144 933, 148 729 sur la même vue) : la tuile n'en ajoute pas. Page 3 512 297 → 3 539 884 octets.
 - **Vu** : sous les bosquets des Tuileries, en (345, 68) et (300, -40), troncs proches et moyens ; place de la Madeleine de loin. **Non vu de près** : les arbres propres à la place (derrière la grille ouest) et les jeunes arbres de la Grande Allée ; les platanes à moins de 10 m. **Non mesuré** : temps d'image. Aucune suite de rendu lancée. Rien sur un téléphone.
 - **Reste** : écorce de platane (B636), statues (B638), pelouses (B609), étals et dalle nord de la Madeleine, fenêtres lointaines (B607).
+
+## T315 — la foule de fond se souvient, les groupes réagissent ensemble (25 déc., builder-gameplay, branche locale `t315-foule`)
+
+`shared/comportements/foule-fiches.ts` (une fiche par place de foule) et `client/src/jeu/foule-memoire.ts` (habillage de la place de réserve, réaction du groupe, qui cède sa place, qui sort de la foule parce qu'il se souvient). `Ambient.grp` garde le groupe de chacun sans déplacer personne. `foule.ts` : quelques lignes (motif de `promote`, `release`, retour à sa place). Règles et limites : `docs/domaines/comportements.md`.
+
+Mesuré en vitest (`t315.test.ts`, 11 cas, vrai pas de jeu) : concert 38 / 38 / 74, ambiance 50 / 50 / 100, 58 groupes de 2 à 5 ; spectateur peureux au milieu du concert : parti à 17,3 m, jamais à moins de 0,60 m d'un autre, 0 m dans le décor ; second groupe de 5 frappé 0,5 s après un premier : seule sa victime sort. Retirer la réaction de groupe fait échouer 3 cas, retirer la fiche 7.
+
+Sonde dans la page (rendu logiciel, une planche : `planches/T315/groupe-bagarreurs.jpg` du brouillon de session) : un groupe de bagarreurs sort à trois, rend les coups puis rentre ; aucune erreur de page. Aucun maillage, matériau ni appel de dessin ajouté.
+
+Changé aussi pour les promeneurs : un peureux ne fuit plus du trottoir vers la chaussée ; un marcheur sorti de la foule revient à sa place avant d'y rentrer (au plus 8 s plus un par mètre restant, avant 8 s).
+
+Non vérifié : iPhone, temps d'image, `multi`, `regression`, aucun test de rendu.
