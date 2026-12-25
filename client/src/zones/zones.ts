@@ -40,6 +40,7 @@ function variante(base: THREE.Material, d: MatZone, tex: Map<string, THREE.Textu
   for (const k in d.tex) { const t = tex.get(d.tex[k]); if (!t) throw new Error(`texture inconnue : ${d.tex[k]}`); if (k in c) props[k] = t; else unis.push([k, t]); }
   c.onBeforeCompile = (sh, r) => { base.onBeforeCompile(sh, r); for (const [k, t] of unis) sh.uniforms[k] = { value: t }; for (const k in d.uni) sh.uniforms[k] = { value: d.uni[k] }; };
   c.customProgramCacheKey = () => base.customProgramCacheKey();
+  if (ud.seuilZone) c.alphaTest = ud.seuilZone as number;   // T323 : les feuillages gardent une découpe nette (uniforme, même programme)
   if (d.coul) (c as THREE.MeshLambertMaterial).color.setRGB(d.coul[0], d.coul[1], d.coul[2]);
   // T271 : la feuille de sol monte sur les terrasses mais ne cache jamais le joueur : pas de jumeau tramé, donc aucun programme de plus
   if (d.base === 'sol') c.userData.devant = false;
