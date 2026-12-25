@@ -1,0 +1,291 @@
+{
+  "//": "Rue Tronchet (T382, docs/details-haussmann.md). Aire, mâts (Ville de Paris, éclairage public, ODbL), bancs, passages, pavés et fond tenus à la main ; arbres du relevé de la Ville.",
+  "rang": 3,
+  "paquet": {
+    "version": 2,
+    "constructeur": "brouillon",
+    "releve": {
+      "bbox": [
+        2.3244,
+        48.8706,
+        2.3278,
+        48.8739
+      ],
+      "cadre": [
+        -40,
+        40,
+        662,
+        1045
+      ]
+    },
+    "style": {
+      "genre": "rue",
+      "gorge": 14.0,
+      "hauteur": 22.0,
+      "maisons": true,
+      "etages_max": 8,
+      "garees": true,
+      "sans_bout": "n",
+      "rangees_jusqu": 1025,
+      "sol": [
+        512,
+        1280
+      ],
+      "aire": [
+        [
+          -13.5,
+          659,
+          13.6,
+          672
+        ],
+        [
+          -11.3,
+          669,
+          13.8,
+          688.6
+        ],
+        [
+          -14.0,
+          685.6,
+          14.0,
+          960
+        ]
+      ],
+      "arbres_releve": [
+        -14,
+        14,
+        662,
+        1005
+      ],
+      "chaussee": 7.0,
+      "paves": [
+        662,
+        976
+      ],
+      "passages": [
+        671,
+        821.6,
+        940,
+        956,
+        999
+      ],
+      "mats": [
+        [
+          7.9,
+          677.5
+        ],
+        [
+          -8.1,
+          689.5
+        ],
+        [
+          7.9,
+          705.9
+        ],
+        [
+          -8.1,
+          720.0
+        ],
+        [
+          8.0,
+          744.4
+        ],
+        [
+          -8.1,
+          759.8
+        ],
+        [
+          7.9,
+          779.2
+        ],
+        [
+          -8.1,
+          800.6
+        ],
+        [
+          7.9,
+          813.8
+        ],
+        [
+          -8.0,
+          827.2
+        ],
+        [
+          -7.8,
+          846.6
+        ],
+        [
+          7.8,
+          854.3
+        ],
+        [
+          -8.1,
+          881.0
+        ],
+        [
+          8.1,
+          889.0
+        ],
+        [
+          -8.1,
+          920.3
+        ],
+        [
+          8.0,
+          939.6
+        ],
+        [
+          -8.2,
+          961.6
+        ],
+        [
+          7.9,
+          981.1
+        ]
+      ],
+      "bancs": [
+        [
+          12.6,
+          874
+        ],
+        [
+          -9.4,
+          865
+        ],
+        [
+          7.9,
+          861
+        ],
+        [
+          7.9,
+          806
+        ]
+      ],
+      "fond": {
+        "x": -1.0,
+        "y": 1039.0,
+        "cap": 14.2,
+        "haut": 45.0,
+        "ailes": [
+          62.0,
+          18.0
+        ]
+      },
+      "clarte": 1.24,
+      "repli": "madeleine",
+      "main": [
+        "ecran",
+        "voile"
+      ],
+      "batis": [
+        [
+          -40,
+          662,
+          -14.3,
+          673.4,
+          7
+        ],
+        [
+          14.2,
+          662,
+          40,
+          673.4,
+          7
+        ]
+      ],
+      "chaussee_droite": {
+        "axe": [
+          -6.7,
+          662,
+          7,
+          960
+        ],
+        "net": [
+          -14.3,
+          662,
+          14.2,
+          800
+        ]
+      },
+      "ilots": [
+        [
+          [
+            -3.2,
+            664.6
+          ],
+          [
+            3.2,
+            664.6
+          ],
+          [
+            0.9,
+            675.5
+          ],
+          [
+            -0.9,
+            675.5
+          ]
+        ]
+      ],
+      "passages_axe": [
+        [
+          -0.2,
+          662,
+          664.5
+        ]
+      ]
+    }
+  },
+  "catalogue": {
+    "octetsMax": 2097152,
+    "fermeture": "barriere",
+    "porte": -2,
+    "proto": 3,
+    "x": 0.0,
+    "y": 662.0,
+    "nx": 0.0,
+    "ny": 1.0,
+    "aire": [
+      [
+        0.05,
+        665.5,
+        13.55,
+        6.5
+      ],
+      [
+        1.25,
+        678.8,
+        12.55,
+        9.8
+      ],
+      [
+        0.0,
+        822.8,
+        14.0,
+        137.2
+      ]
+    ],
+    "remplace": [
+      "zone-royale-loin-tronchet-murs",
+      "zone-royale-loin-tronchet-murs-dos",
+      "zone-royale-loin-tronchet-murs-b",
+      "zone-royale-loin-tronchet-murs-dos-b",
+      "zone-royale-loin-tronchet-sol",
+      "zone-royale-loin-tronchet-arbres",
+      "zone-royale-loin-tronchet-fond"
+    ],
+    "parent": "royale",
+    "sansPlace": 0,
+    "repli": [
+      "repli-eglise",
+      "repli-eglise-dos",
+      "repli-arbres",
+      "repli-mobilier",
+      "repli-sol",
+      "repli-murs",
+      "repli-murs-dos",
+      "repli-murs-b",
+      "repli-murs-dos-b"
+    ]
+  }
+}

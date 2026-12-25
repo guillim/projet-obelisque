@@ -4,6 +4,7 @@ Reference, not to be read in full: find the passage with `grep -n` and read that
 
 ## Index
 
+- North side of the place de la Madeleine opened on the rue Tronchet (T383, 25 Dec)
 - Plane bark from a photo, in the rue Royale pack (T302 second part, 25 Dec; closes B636)
 - Place de la Madeleine: stalls, north of the church, houses less alike (T302 third part, 25 Dec; closes B650)
 - Place de la Madeleine: flowers as cut-out cards, cycle track and service way north of the church (T302 last part, 25 Dec; closes B652, B651 but for the kerb)
@@ -13,6 +14,10 @@ Reference, not to be read in full: find the passage with `grep -n` and read that
 - Budgets per zone, and the rue Royale against them
 - Limits of the rue Royale
 - Checks of the rue Royale
+
+## North side of the place de la Madeleine opened on the rue Tronchet (T383, 25 Dec)
+
+Pack version 18. The closed front at y 663 is cut in two (x -14.3 and 14.2) and moved to y 662, the edge of the area: the invisible wall of B713 was that metre (481 blocked cells before, 0 now). Road and pavements run to y 662 with chamfered corners; the bike racks and the solid at (-2.9, 660.6) are gone, lights and bollards moved. Closed street and barrier: `tronchet.md`. 58,834 triangles at worst for 60,000: anything more must be paid for.
 
 ## Plane bark from a photo, in the rue Royale pack (T302 second part, 25 Dec; closes B636)
 
