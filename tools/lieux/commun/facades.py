@@ -51,6 +51,7 @@ class Facades:
         self.O, self.F, self.ordre, self.comble, self.porte = O, F, ordre, comble, porte
         self.P = ReliefRenvoi(O, PIERRE_SOLEIL, RENVOI, rebond)
         self.M = M = Murs(O, A.AL, A.AH)
+        self.second_ton = True                                                    # deux tons de pierre pour les genres 'N' (trois appels)
         neuf = lambda: Maille(M.soleil.attrs, M.soleil.fixes)
         self.soleil, self.dos, self.ombre = M.soleil, neuf(), M.ombre              # murs au soleil ; murs qui lui tournent le dos ; ombre portée
         self.soleil_b, self.dos_b, self.ombre_b = neuf(), neuf(), neuf()           # T302 : pierre du second ton
@@ -190,7 +191,7 @@ class Facades:
             return
         for im, (sa, sb, h, d) in enumerate(maisons or maisons_tirees(L, graine)):
             ux, nb, bay = A.DESSINS[d]; n = max(1, int(round((sb - sa) / bay))); wb = (sb - sa) / n
-            ton_b = genre == 'N' and (im * 5 + graine * 3) % 7 in (1, 4, 6)
+            ton_b = genre == 'N' and self.second_ton and (im * 5 + graine * 3) % 7 in (1, 4, 6)
             M.soleil = (MUR_SOLEIL_B if soleil else MUR_DOS_B) if ton_b else (MUR_SOLEIL if soleil else MUR_DOS); M.ombre = OMBRE_B if ton_b else OMBRE_A
             pi, pc = (PIERRE_B, PIERRE_CB) if ton_b else (PIERRE, PIERRE_C)
             for c in range(0, n, nb):                                            # le dessin de l'immeuble, répété sur sa largeur
@@ -232,8 +233,10 @@ class Facades:
         return [dict(nom=nom + k, mat=m, m=q) for k, m, q in (('-murs', 'z-mur', self.soleil), ('-murs-dos', 'z-mur-dos', self.dos), ('-murs-ombre', 'z-mur-ombre', self.ombre), ('-murs-b', 'z-mur-b', self.soleil_b),
                                                              ('-murs-dos-b', 'z-mur-dos-b', self.dos_b), ('-murs-ombre-b', 'z-mur-ombre-b', self.ombre_b), ('-pierre', 'vcFlatP', self.P)) if q.tri()]
 
+    def atlas(self): return A.atlas_rue()
+
     def textures(self):
-        rgb, masque = A.atlas_rue()
+        rgb, masque = self.atlas()
         return [dict(nom='facade', l=rgb.shape[1], h=rgb.shape[0], c=0, data=webp(rgb), rep=1, aniso=8, srgb=1, type='image/webp'),
                 dict(nom='facade-m', l=masque.shape[1], h=masque.shape[0], c=4, data=masque.tobytes(), rep=1, aniso=4)]
 

@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 import facades as FC
 import fond_angle as FA_
+import maisons as MA
 import plan_lieu as PLN
 import raccord as RA
 import sol_lieu as SL
@@ -59,7 +60,7 @@ class Brouillon:
         long = sum(math.dist(r[:2], r[2:4]) for r in self.rangs if p.lire(route, (r[0] + r[2]) / 2, (r[1] + r[3]) / 2)); x0, x1, y0, y1 = p.cadre; rives = 2 * ((x1 - x0) if c['nx'] else (y1 - y0))
         self.jeu = 'pierre' if self.genre == 'rue' or (self.genre == 'boulevard' and long > 0.2 * rives) else 'parc'
         if self.jeu == 'pierre' and self.genre != 'rue': self.p = p = PLN.Plan(d, p.cadre, self.s, 'rue'); self.rangs = p.rangees()   # bâti dense : l'aire d'une rue, pas une grande boîte
-        if self.jeu == 'pierre': self.F = ReliefRenvoi(self.O, (1, 1, 1), FC.RENVOI, rebond); self.F.rv = FC.RENVOI; self.FA = FC.Facades(self.O, self.F, rebond)
+        if self.jeu == 'pierre': self.F = ReliefRenvoi(self.O, (1, 1, 1), FC.RENVOI, rebond); self.F.rv = FC.RENVOI; self.FA = (MA.Maisons if 'fronts' in st else FC.Facades)(self.O, self.F, rebond)
         else: self.T, self.F, self.G = Volumes(), Volumes(rv=(1.75, 1.6, 1.35)), FE.Feuillage()
         self.R = rue(self.F, self.solide, self.mobilier); self.CO = Commerces(self.F, self.solide, self.mobilier)
         self.H = PL.Houppiers(self.O); self.moules = Moules(); self.poses = {}
@@ -153,15 +154,19 @@ class Brouillon:
         bouts = [(g[:2], g[2:4]) for g in G]; touche = lambda i, j: min(math.dist(a, b) for a in bouts[i] for b in bouts[j]) < 1.2
         for i, g in enumerate(G):                                                  # le retour d'un immeuble de la rue garde son ordonnance
             if rue_ and g[6] == 'N' and any(h[6] == 'S' and touche(i, j) for j, h in enumerate(G) if j != i): g[6] = 'S*'; g[7] = min(g[7], 1)
+        self.fronts_de(G)
         for q in {q for g in G for _, _, q in g[8]}:                              # ombre de chaque immeuble, par bandes de 4 m
             c = p.immeubles[q][0]; h = FC.haut_maison(max(2, min(7, self.etages(q)))) if not any(q in [m[2] for m in g[8]] and g[6] != 'N' for g in G) else 16.0
+            if q in self.tenus: h = 17.0                                       # T384 : ses maisons portent leur ombre, chacune à sa hauteur
             xs = [v[0] for v in c]
             for xm, a, b in bandes(c, 4.0, min(xs), max(xs)): self.O.boite(xm - 2, a, xm + 2, b, 0, h); self.O.boite(xm - 2, a + 2, xm + 2, max(a + 2, b - 2), 0, h + 3)
             self.ombre_poly(c, h + 2.5)
         for x0, y0, x1, y1, nx, ny in self.bouts(): G.append([x0, y0, x1, y1, nx, ny, 'N', 0, []])
         for i, (x0, y0, x1, y1, nx, ny, genre, relief, M) in enumerate(G):
             toit = max(3.4, self.p.epaisseur(x0, y0, x1, y1, nx, ny)) if M else 12.0; L = math.dist((x0, y0), (x1, y1)); coupe = lambda pt: int(any(j != i and k[6] != 'N' and genre != 'N' and k[4] * nx + k[5] * ny < 0.9 and min(math.dist(pt, k[:2]), math.dist(pt, k[2:4])) < 1.2 for j, k in enumerate(G)))
-            if genre != 'N': FA.rangee(x0, y0, x1, y1, nx, ny, 'S', relief, i, (coupe((x0, y0)), coupe((x1, y1))), toit=toit)
+            if i in self.fronts:
+                m = self.fronts[i]; FA.front(x0, y0, x1, y1, nx, ny, m, toit, i); self.rangees.append((x0, y0, x1, y1, nx, ny, i, [(a, b, q, im % 3) for im, (a, b, q, *_) in enumerate(m)], toit))
+            elif genre != 'N': FA.rangee(x0, y0, x1, y1, nx, ny, 'S', relief, i, (coupe((x0, y0)), coupe((x1, y1))), toit=toit)
             else:
                 m = [] if M else [(0.0, L, FC.haut_maison(FC.etages_de(self.st.get('hauteur', 20.0))), i % 3)]; bas = self.st.get('etages_max') or 5 if any(k[6] != 'N' and min(math.dist(a, b) for a in ((x0, y0), (x1, y1)) for b in (k[:2], k[2:4], ((k[0] + k[2]) / 2, (k[1] + k[3]) / 2))) < 45 for k in G) else 7   # un pignon plus haut que l'ordonnance flotterait au-dessus d'elle
                 while bas < 7 and bas > 2 and FC.haut_maison(bas) > 16.0: bas -= 1
@@ -172,6 +177,23 @@ class Brouillon:
                 self.rangees.append((x0, y0, x1, y1, nx, ny, i, m, toit))
             self.murs_sol.append((x0, y0, x1, y1, nx, ny))
         self.G_ = G
+
+    def fronts_de(self, G):
+        """T384 : `style.fronts` [[côté -1 ou 1, début, fin, corniche m, étages, genre, ton]] le long de l'axe de la porte : les maisons de
+        chaque mur de ce côté, coupées à ses bouts ({rang du mur: [(s0, s1, …)]}). Leurs ombres sont celles des volumes à leur hauteur."""
+        self.fronts = {}; k = 1 if self.s['ny'] else 0; o = 1 - k; self.tenus = set()
+        for i, g in enumerate(G):
+            if abs(g[4 + o]) < 0.99 or g[6] != 'N' or not any(q[0] * (g[o] - self.s['xy'[o]]) > 0 for q in self.st.get('fronts', [])) or abs(g[o] - self.s['xy'[o]]) > self.st.get('fronts_large', 16.0): continue
+            a0, a1 = g[k], g[2 + k]; L = abs(a1 - a0); m = []
+            for cote, u, v, *spec in self.st['fronts']:
+                if cote * (g[o] - self.s['xy'[o]]) <= 0: continue
+                u, v = sorted(((u - a0) * (1 if a1 > a0 else -1), (v - a0) * (1 if a1 > a0 else -1))); u, v = max(0.0, u), min(L, v)
+                if v - u > 1.5: m.append([u, v, *spec])
+            if not m: continue
+            m.sort(); m[0][0], m[-1][1] = 0.0, L
+            for a, b in zip(m, m[1:]): a[1] = b[0]
+            self.fronts[i] = [tuple(q) for q in m]; self.tenus |= {q for _, _, q in g[8]}; P0 = lambda s, d: (g[0] + (g[2] - g[0]) * s / L - g[4] * d, g[1] + (g[3] - g[1]) * s / L - g[5] * d)
+            for u, v, h, *_ in m: (xa, ya), (xb, yb) = P0(u, 0), P0(v, 13); self.O.boite(min(xa, xb), min(ya, yb), max(xa, xb), max(ya, yb), 0, h); self.ombre_poly([P0(u, 0), P0(v, 0), P0(v, 13), P0(u, 13)], h + 2.5)
 
     def bouts(self):
         """Façades nues qui ferment au bord du cadre les rues qu'on voit filer (celles de la rue Royale ferment à 85 m)."""
@@ -693,7 +715,7 @@ class Brouillon:
             axe, long = ('x', self.p.x1 - self.p.x0) if self.s['nx'] else ('y', self.p.y1 - self.p.y0); o = self.p.x0 if axe == 'x' else self.p.y0; reste = m; nb = 3 if long > 300 else 2
             for i in range(1, nb): a, reste = trancher(reste, axe, o + long * i / nb); mailles.append(dict(nom='%s-%s%d' % (nom, base, i), mat=mat, m=a, **k)) if a.tri() else None
             if reste.tri(): mailles.append(dict(nom='%s-%s%d' % (nom, base, nb), mat=mat, m=reste, **k))
-        if self.jeu == 'pierre': mailles += self.FA.mailles(nom); textures += self.FA.textures(); mats += self.FA.mats()
+        if self.jeu == 'pierre': mailles += self.FA.mailles(nom, (self.p.y0 + self.st.get('rangees_jusqu', self.p.y1)) / 2) if self.fronts else self.FA.mailles(nom); textures += self.FA.textures(); mats += self.FA.mats()
         else:
             couper(self.T, 'pierre', 'vcFlatP'); couper(self.G, 'feuillage', 'z-ajoure')
             textures.append(dict(nom='atlas', l=1024, h=FE.H_AT, c=0, data=FE.atlas()[0], rep=1, aniso=4, srgb=1, type='image/webp')); mats.append(dict(nom='z-ajoure', base='ajoure', tex={'map': 'atlas'}))
