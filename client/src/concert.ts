@@ -10,6 +10,7 @@ import { BAR, ENCEINTE, LOOPS, lyreX, MIC, PORTIQUE, SINGER, SPEAKERS, STAGE, lo
 import { humeur } from '@shared/foule-humeur';
 import { groundAt } from '@shared/world';
 import { AMB_V } from '@shared/ambiance';
+import { leveeAssise } from '@shared/siege';
 import { META } from './humans-data';
 import { FOULE, TENUE, fouleeFoule, maintienDe, poseSpectateur, tenueFixe, tenuesFoule, type Tenues } from './personnages/foule';
 import { posentOmbre } from './personnages/ombre-public';
@@ -228,15 +229,17 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   const pasF = marcheFoule(crowd.n, Float32Array.from({ length: crowd.n }, (_, i) => rapportPas(fouleeFoule(crowd.pf[i], tn.t[i * TENUE + 11]))));
   const marcheur = (i: number) => kind !== undefined && kind[i] === 1;
   // T241 (B312, B120) : qui regarde son téléphone ou fait un selfie ; son appui est celui des boucles cuites ; boucle et endroit que joue son corps de foule
-  const tels = telephonesFoule(crowd.n, crowd.hx, crowd.hy, i => i >= n0 && !marcheur(i) && crowd.loop[i] === 3);
+  // les gens déjà assis (margelles, T312) n'ont ni téléphone ni attitude, et ne comptent pas comme voisins : la foule debout ne change pas
+  const hxT = crowd.hx.slice(); crowd.assis?.forEach((s, i) => { if (s) hxT[i] = NaN; });
+  const tels = telephonesFoule(crowd.n, hxT, crowd.hy, i => i >= n0 && !marcheur(i) && crowd.loop[i] === 3 && !crowd.assis?.[i]);
   for (let i = n0; i < crowd.n; i++) if (tels.role[i]) tn.t[i * TENUE + 12] = tels.role[i] === 2 ? 7 : 6;
   // T262 : attitudes des gens debout en appui sur une jambe (attitudes.ts) : prises et quittées lentement, gardées jusqu'à la caméra (T310) ;
   // le corps de foule lit l'attitude tenue, ou l'image de sa montée au poids du moment. T310 : ceux qui parlent (boucle 4) se tiennent pieds
   // écartés eux aussi (ligne ATT_PARLE) ; ramenés à l'attente, ils prennent l'appui et les attitudes des autres, sans bouger un pied.
   const parleur = (i: number) => i >= n0 && !marcheur(i) && crowd.loop[i] === 4;
   for (let i = n0; i < crowd.n; i++) if (parleur(i)) tn.t[i * TENUE + 12] = 6 + (i & 1);
-  const atts = attitudesFoule(crowd.n, i => { const m = tn.t[i * TENUE + 12]; return parleur(i) || i >= n0 && !marcheur(i) && crowd.loop[i] === 3 && !tels.role[i] && (m === 6 || m === 7) ? m - 6 : -1; },
-    i => (porte(graineTenue(tn.t, i * TENUE), false) & (SAC | SACOCHE)) !== 0, crowd.hx, crowd.hy);
+  const atts = attitudesFoule(crowd.n, i => { const m = tn.t[i * TENUE + 12]; return parleur(i) || i >= n0 && !marcheur(i) && !crowd.assis?.[i] && crowd.loop[i] === 3 && !tels.role[i] && (m === 6 || m === 7) ? m - 6 : -1; },
+    i => (porte(graineTenue(tn.t, i * TENUE), false) & (SAC | SACOCHE)) !== 0, hxT, crowd.hy);
   const attW = (i: number, t: number) => atts.qui[i] && crowd.loop[i] === 3 ? atts.poids(i, t) * fonduAttitude(dist[i], atts.att(i, t)) : 0;
   const boucleAtt = (i: number) => { const w = attW(i, tGarde); return crowd.loop[i] === 4 ? ATT_PARLE : crowd.loop[i] !== 3 ? crowd.loop[i] : w <= 0.004 ? boucleAttitude(-1, atts.cote[i]) : boucleAttitude(atts.att(i, tGarde), atts.cote[i]) + (w >= 0.996 ? 0 : 1); };
   const endroitAtt = (i: number) => { const w = attW(i, tGarde); return w <= 0.004 || w >= 0.996 ? crowd.ph[i] : w; };
@@ -254,7 +257,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   const poser = (slot: number, q: Pose, i: number, t: number, tp: number) => {
     const leve = tels.leve(i, tp);
     q.x = specX(crowd, i); q.y = specY(crowd, i); q.h = crowd.h[i]; q.speed = marche(i); q.propre = propreA(dist[i]); q.delie = delieA(dist[i]);
-    q.assise = crowd.assis?.[i] ? 1 : 0;
+    const assis = crowd.assis?.[i]; q.assise = assis ? 1 : 0; q.floor = leveeAssise(assis?.levee ?? 0, 1);
     q.maintien = maintienDe(crowd.loop[i] === 3 ? tn.t[i * TENUE + 12] : crowd.loop[i]); q.maintienT = phArret(i, t); q.tel = tels.role[i] > 0 && !leve; q.selfie = leve ? 2 : undefined;
     const at = atts.qui[i] && crowd.loop[i] === 3 ? atts.att(i, tp) : -1; q.attitude = at < 0 ? undefined : at * 2 + atts.cote[i]; q.attitudeW = at < 0 ? 0 : attW(i, tp); q.attitudeE = atts.qui[i] && (crowd.loop[i] === 3 || crowd.loop[i] === 4) ? 1 : 0;
     people.pose(slot, q, tp);
@@ -297,7 +300,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       if (p && tels.role[i]) { p.t0 = tGarde; p.slot = slot; tels.role[i] = 0; }
     },
     update(t, cam, shown, poseT, ambShown = crowd.n) {
-      const on = (i: number) => montre[i] === 1, voulu = (i: number) => (i < n0 ? i < shown : i < fin ? i - n0 < ambShown : (i - fin) * (fin - n0) < ambShown * (crowd.n - fin) || !!crowd.assis?.[i]) ? 1 : 0;
+      const on = (i: number) => montre[i] === 1, voulu = (i: number) => (i < n0 ? i < shown : i < fin ? i - n0 < ambShown || !!crowd.assis?.[i] : (i - fin) * (fin - n0) < ambShown * (crowd.n - fin) || !!crowd.assis?.[i]) ? 1 : 0;
       // le temps écoulé depuis l'image d'avant ; suivi : l'horloge du rendu avance normalement (ni image refaite, ni saut)
       const dt = poseT - tGarde, suivi = dt > 0 && dt < GARDE_SAUT; tGarde = poseT; tFoule = t;
       foulees(dt, suivi);
@@ -347,7 +350,9 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
         while (c > 0 && rg[cand[c - 1]] > r) { cand[c] = cand[c - 1]; c--; } cand[c] = i;
       }
       // au-dessus du quota aucune place libre n'est prise, mais les échanges continuent : le plus proche garde un corps complet
-      for (let c = 0, prises = 0; c < nc && prises < PRISES_MAX; c++) {
+      // T298 : un modèle du paquet vient d'être posé sans que personne regarde (avant le départ : people.aveugle) : toutes les places
+      // libres d'un coup, sinon à la première image de jeu les gens à quelques mètres restaient en corps de foule une à douze images
+      for (let c = 0, prises = 0, maxi = people.aveugle() ? nNear : PRISES_MAX; c < nc && prises < maxi; c++) {
         const i = cand[c]; if (!pret(i) && sans >= NEAR_CONCERT) continue;
         const tot = !revient[i] && img - depuis[i] < TENUE_MIN;
         // qui vient de céder sa place ne reprend pas une place libre avant TENUE_MIN images, sauf à moins de ECHANGE_TOT m de la caméra
@@ -412,7 +417,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
             mesh.loin(crowd.pf[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], marcheur(i) ? (pasF.boucle(i) === 5 ? pasF.cycle[i] : -1) : crowd.loop[i] === 5 ? foulee(i) : -1, tn.t, i * TENUE); continue; }
           const TD = amb ? AMB_TIER : TIER_D, d = dist[i], b0 = TD[0] + (tier[i] === 0 ? 0.5 : -0.5), b1 = TD[1] + (tier[i] <= 1 ? 0.5 : -0.5);
           tier[i] = d < b0 ? 0 : d < b1 ? 1 : 2;
-          if (assis) { mesh.assis(crowd.pf[i], tier[i], x, y, gh[i] - bas, crowd.h[i], frac(t / 6.5 + i * 0.618), tn.t, i * TENUE); continue; }
+          if (assis) { mesh.assis(crowd.pf[i], tier[i], x, y, gh[i] - bas + leveeAssise(crowd.assis![i]!.levee ?? 0, 1), crowd.h[i], frac(t / 6.5 + i * 0.618), tn.t, i * TENUE); continue; }
           if (amb) mesh.add(crowd.pf[i], tier[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], boucleDe(i), endroitDe(i), tn.t, i * TENUE, tacheA(d));
           if (tels.role[i] && boitiers.n < BOITIERS_MAX && tailleBoitier(d) > 0) { mesh.main(crowd.pf[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], boucleDe(i), endroitDe(i), tn.t, i * TENUE, mainT, yeuxT); boitier(i); }
           if (!amb) mesh.add(crowd.pf[i], tier[i], x, y, gh[i] - bas, crowd.h[i], crowd.loop[i], crowd.loop[i] < LOOPS ? loopPhase(crowd, i, t) : crowd.loop[i] === 5 ? humeur(crowd).ph[i] : frac(t / 6.5 + crowd.ph[i]), tn.t, i * TENUE, ombre[i] * tacheA(d));

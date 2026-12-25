@@ -132,7 +132,7 @@ describe('T250 : le tronc entre dans sa couronne', () => {
       expect(haut - (dessous + sc * (VOUTE.fond + 0.14 - BAS) * 1.24)).toBeGreaterThan(0.05); expect(haut).toBeLessThan(dessous + sc * (VOUTE.bord[0] - 0.15 - BAS) * 0.84);
       expect(haut + BOIS.loin * sc).toBeLessThan(piedFeuillage(sc) + HAUT * sc * 0.84); }
     // T302 : l'écorce est une tuile de photo lue par pixel (essais dans `ecorce.test.ts`), plus deux sinus effacés par `fwidth`
-    expect(source('t36-bois').fragmentShader).toContain(`diffuseColor.rgb *= 1.0 + ${f(BOIS.ecorce)} * ( 2.0 * be - ${f(256 / 255)} );`);
+    expect(source('t36-bois').fragmentShader).toContain(`diffuseColor.rgb *= 1.0 + ${f(BOIS.ecorce)} * ( 2.0 * be - ${f(256 / 255)} ) * ( 1.0 - smoothstep( uEcHaut, uEcHaut + ${f(BOIS.fondu)}, vEc.y ) );`);
   });
 });
 

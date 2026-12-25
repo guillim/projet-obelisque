@@ -2,6 +2,7 @@
 // La simulation tient la personne assise à sa place DEBOUT, devant le siège (sol libre) : coups, plaquage, câlin et voiture
 // agissent sur elle comme sur quelqu'un de debout. Seul le dessin la recule sur le siège (`reculAssis`).
 import * as det from './maths';
+import { lignesMargelles } from './comportements/margelles';
 import { WALKER_R, type WalkerState } from './walker';
 import { STATICS, type SolidShape } from './world';
 import type { ZoneSim } from './zones';
@@ -11,8 +12,8 @@ export interface Siege { x: number; y: number; h: number; z: number; dx: number;
 /** Un siège décrit par une ligne : son milieu (x, y), où l'on y regarde (h), la hauteur de l'assise, s'il a un dossier, son nombre
  *  de places et leur écart (en travers du regard). Une margelle ou une chaise de plus : une ligne de plus. */
 export interface LigneSiege { x: number; y: number; h: number; z: number; dossier: boolean; places: number; ecart: number }
-/** Sièges fixes de la place (hors zones) : aucun aujourd'hui (T312 : les margelles des fontaines s'y ajouteront). */
-export const SIEGES_PLACE: LigneSiege[] = [];
+/** Sièges fixes de la place (hors zones) : les margelles des deux fontaines (T312). */
+export const SIEGES_PLACE: LigneSiege[] = lignesMargelles();
 /** Copies du paquet (zones/paquet.ts) : cinq nombres par copie (x, hauteur, z, rotation, échelle), repère du rendu. */
 export interface CopiesSiege { modele: string; poses: ArrayLike<number> }
 /** Ce qu'on ajoute au solide d'un banc pour l'escalade : où est son devant. `double` : deux assises dos à dos le long de y. */
@@ -56,6 +57,8 @@ export function lignesDe(sim: ZoneSim, vie: { mobilier: (string | number)[][] },
     out.push({ x: c.poses[i] - det.cos(h) * 0.05, y: -c.poses[i + 2] - det.sin(h) * 0.05, h, z: 0.44, dossier: true, places: 1, ecart: 0 });
   }
   for (const m of vie.mobilier) {
+    // T320 (B634) : les lignes « fauteuil » du paquet (fauteuils bas du jardin) ne donnent pas de place : la pose assise est droite,
+    // à hauteur de chaise, et flottait au-dessus de leur assise renversée (vu en jeu) ; il leur faut une pose à elles (B653)
     if (m[0] !== 'banc') continue;
     const x = +m[1], y = +m[2], h = +m[3];
     const b = sim.solides.find(o => o.tag === 'zone-banc' && o.x === x && o.y === y) as (SolidShape & { assise?: Assise }) | undefined;
@@ -68,7 +71,8 @@ export function lignesDe(sim: ZoneSim, vie: { mobilier: (string | number)[][] },
     } else {
       const c = det.cos(h), s = det.sin(h);
       b.assise = { double: false, avant: [c, s] };
-      out.push({ x: x - c * 0.05, y: y - s * 0.05, h, z: ASSISE_Z, dossier: true, places: 3, ecart: 0.55 });
+      // T320 (B635) : un banc de pierre est noté « pierre » par le paquet, il n'a pas de dossier
+      out.push({ x: x - c * 0.05, y: y - s * 0.05, h, z: ASSISE_Z, dossier: m[4] !== 'pierre', places: 3, ecart: 0.55 });
     }
   }
   return out;
@@ -80,6 +84,9 @@ export function siegePris(s: Siege, xy: ArrayLike<number>, n: number = xy.length
   for (let i = 0; i < n; i += 2) if (det.hypot(xy[i] - s.x, xy[i + 1] - s.y) < 0.5 || det.hypot(xy[i] - s.dx, xy[i + 1] - s.dy) < 0.5) return true;
   return false;
 }
+/** De combien le dessin monte pour s'asseoir plus haut qu'une chaise (margelle), à la part de recul k : la hauteur vient d'abord,
+ *  le recul ensuite, pour passer au-dessus du rebord. */
+export const leveeAssise = (z: number, k: number): number => Math.max(0, z - ASSISE_Z) * k * (2 - k);
 /** Hauteur de pieds relayée par un joueur assis (m) : le serveur la transmet telle quelle, une page d'avant le voit debout devant
  *  son siège (1 cm plus haut), une page à jour l'assoit sur le siège qui est là. */
 export const FY_ASSIS = 0.01;

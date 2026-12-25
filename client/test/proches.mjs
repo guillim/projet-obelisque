@@ -181,7 +181,7 @@ await T.p.close(); await N.p.close();
   await lancer(p, ligne, 1); const v = await p.evaluate(() => window.__game.proches.vus());
   check('B1 paquet absent (404) : ignoré, personnes d\'aujourd\'hui', e.etat === 'ignore' && /404/.test(e.raison) && v.poses === 0, `${e.etat} ${e.raison} ${JSON.stringify(v)}`); await p.close(); }
 // ---- C. Vraie boucle. Le modèle du joueur est demandé dès l'ouverture de la page, envoyé au GPU derrière l'écran d'accueil une fois
-// le calibrage fini, et le départ attend sa pose (borné) ; le reste au départ.
+// le calibrage fini, et le départ attend sa pose (borné) ; le reste suit sans retenir le départ (T298 ; essais du chargeur : t298-chargement.test.ts).
 const MOI = 42, progs = p => p.evaluate(() => window.__game.renderer.info.programs.length);
 const boucle = async (impatient = false) => { const o = await ouvrir('?hd=0', '#boucle', { width: 844, height: 390 }, 1);
   await o.p.evaluate(() => { window.__game.garde(false); window.__game.hd.sansGarde(true); });
@@ -192,7 +192,9 @@ const partir = async p => { await p.evaluate(() => document.getElementById('go')
 { const { p, reqs } = await boucle(), prog0 = await progs(p);
   await p.waitForFunction(i => window.__game.proches.vus(i).tenue !== '', MOI, { timeout: 60000 }); await p.waitForTimeout(300);
   const t = await p.evaluate(() => ({ pret: performance.getEntriesByName('obelisque:pret')[0].startTime, envoi: performance.getEntriesByName('obelisque:proches-envoi')[0]?.startTime ?? -1, demandes: performance.getEntriesByType('resource').filter(r => /\/p2-/.test(r.name)).map(r => r.startTime), parti: window.__game.started() }));
-  check('C1 avant le départ : le manifeste et les 4 fichiers du seul modèle du joueur, demandés dès l\'ouverture, envoyés au GPU après le calibrage, départ retenu moins de 1,2 s', !t.parti && reqs.length === 5 && new Set(reqs.map(n => n.split('-')[1])).size === 2 && Math.max(...t.demandes) < t.envoi && t.envoi <= t.pret && t.pret - t.envoi < 1200,
+  // T298 : les autres modèles suivent ceux du joueur dès l'ouverture, un à la fois ; seuls les cinq premiers fichiers sont jugés ici
+  const cinq = [...t.demandes].sort((x, y) => x - y).slice(0, 5);
+  check('C1 avant le départ : le manifeste puis les 4 fichiers du modèle du joueur en premier, demandés dès l\'ouverture, envoyés au GPU après le calibrage, départ retenu moins de 1,2 s', !t.parti && reqs.length >= 5 && new Set(reqs.slice(0, 5).map(n => n.split('-')[1])).size === 2 && Math.max(...cinq) < t.envoi && t.envoi <= t.pret && t.pret - t.envoi < 1200,
     `${reqs.join(' ')} ; demandes de ${Math.round(Math.min(...t.demandes))} à ${Math.round(Math.max(...t.demandes))} ms, envoi à ${Math.round(t.envoi)} ms, prêt à ${Math.round(t.pret)} ms (retenue ${Math.round(t.pret - t.envoi)} ms)`);
   const moi = await p.evaluate(i => window.__game.proches.vus(i), MOI);
   check('C2 le joueur a son nouveau corps avant le départ', /^\d\/j\/-1\/-1$/.test(moi.tenue), JSON.stringify(moi));

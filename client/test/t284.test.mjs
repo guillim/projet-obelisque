@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { ROYALE_MURS, ZONES, nomPaquet } from '../../shared/zones';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 import { derriere, MARGE_MODELE, niveauModele } from '../src/zones/inst';
-import { BAS, BOIS } from '../src/decor/feuillage';
+import { BAS, BOIS, boisSousImage } from '../src/decor/feuillage';
 import { Maille, PLATANES_LOIN, PLATANES_Z, relaisRoyale } from '../src/lointain';
 
 const CAT = ZONES.find(z => z.nom === 'royale'), texte = fs.readFileSync(path.resolve(import.meta.dirname, '../public/zones', nomPaquet(CAT)), 'utf8');
@@ -26,6 +26,19 @@ const FEUILLES = HOUPPIERS.flatMap(n => { const P = maille(n).att.position.a, r 
 const autour = (x, y, r) => FEUILLES.filter(f => Math.hypot(f[0] - x, f[1] - y) < r);
 
 describe('T284 : platanes de la rue Royale', () => {
+  it('B650 : la tuile d\u2019écorce s\u2019efface à la fourche des platanes (elle rayait les charpentières en travers), et jamais sur le bois de la place', () => {
+    const bois = paquet.mats.find(d => d.nom === 'z-platane'), h0 = bois.uni.uEcHaut, P = maille('platane').att.position.a, rangs = new Map();
+    expect(Object.keys(bois.uni)).toEqual(['uEcHaut']);
+    // la fourche du modèle : l'anneau le plus haut d'au moins huit sommets (fût à huit pans, départ commun des charpentières à trois pans)
+    for (let i = 1; i < P.length; i += 3) { const y = Math.round(P[i] * 1000) / 1000; rangs.set(y, (rangs.get(y) || 0) + 1); }
+    const fourche = Math.max(...[...rangs].filter(r => r[1] >= 8).map(r => r[0])), haut = [...rangs.keys()].filter(y => y > h0 + BOIS.fondu);
+    expect(h0).toBeLessThan(fourche); expect(h0 + BOIS.fondu).toBeGreaterThan(fourche);
+    expect(hauteur(h0, 1)).toBeGreaterThan(0.9 * hauteur(fourche, 1)); expect(haut.length).toBeGreaterThanOrEqual(8);
+    // le crochet du bois de la place : sans paquet, la hauteur est hors de tout arbre (rien ne change sur la place ni au jardin)
+    const m = new THREE.MeshLambertMaterial(), sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' };
+    boisSousImage(m); m.onBeforeCompile(sh, null);
+    expect(sh.uniforms.uEcHaut.value).toBeGreaterThan(100); expect(sh.fragmentShader).toContain('smoothstep( uEcHaut, uEcHaut + ' + BOIS.fondu.toFixed(4));
+  });
   it('plus aucune copie de l\u2019arbre de la place : un bois du paquet sur le bois de la place, en trois niveaux nommés par le lot', () => {
     expect(paquet.inst.some(i => i.modele === 'arbre' || i.modele === 'arbre-loin')).toBe(false);
     expect(lot.modele).toBe('platane'); expect(lot.mat).toBe('z-platane'); expect(lot.poses.length / 5).toBe(86);
