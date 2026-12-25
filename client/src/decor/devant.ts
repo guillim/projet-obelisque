@@ -27,7 +27,10 @@ import { sujetVise } from './efface';
  *  cadre : plus étroit que lui, il garde l'ellipse) ; on revient à l'ellipse sous `envahi[1]` ou `bords[1]` (hystérésis).
  *  `emporte` : part de l'ouverture entière à partir de laquelle ce qui se tient sur l'objet ouvert part avec lui, et sous laquelle il revient (T296).
  *  `monte`/`descend` : durée du fondu. `plat` : hauteur sous laquelle un maillage est du sol. `parImage` : matériaux basculés par image. */
-export const DEVANT = { entree: 0.1, sortie: 0.25, haut: [0.1, -0.15], taille: 1, tailleAuto: 0.7, dos: 0.7, fin: 0.15, rx: 0.95, ry: 0.75, centre: 0.9, bord: 0.45, bordAire: [0.1, 0.35], ciel: 6, monte: 0.22, descend: 0.3, plat: 0.5, parImage: 24, rayons: [6, 4], envahi: [0.4, 0.28], bords: [4, 3], emporte: [0.6, 0.4] };
+export const DEVANT = { entree: 0.1, sortie: 0.25, haut: [0.1, -0.15], taille: 1, tailleAuto: 0.7, dos: 0.7, fin: 0.15, rx: 0.95, ry: 0.75, centre: 0.9, bord: 0.45, bordAire: [0.1, 0.35], ciel: 6, monte: 0.22, descend: 0.3, plat: 0.5, parImage: 24, rayons: [6, 4], envahi: [0.4, 0.28], bords: [4, 3], emporte: [0.6, 0.4],
+  // T423 : `ras` : rien n'est rejeté sous cette hauteur (m) ; `mur` : une façade ouverte part jusqu'à `mur[0]` m devant l'aire, et ses stores,
+  // au-dessus de `mur[2]` m, jusqu'à `mur[1]` m
+  ras: 0.03, mur: [0.2, 1.9, 2.1] };
 
 /** Familles qui s'effacent déjà par instance (T251, T256) ou que la règle ne touche pas (voitures garées) : elles ne la déclenchent pas. */
 const SANS = new Set(['lamp', 'edgelamp', 'pavilion', 'garee']);
@@ -125,9 +128,41 @@ export function dehors(cam: P3, sujet: P3, tenu: boolean): boolean {
 }
 
 /** Dans une rue (une zone), la caméra sortie de l'aire est dans un immeuble (T421) : ses jambages, stores et bandeaux restaient
- *  autour de l'ellipse, flottants ; tout s'ouvre. Pas sur la place, où elle n'est que derrière une pile ou une balustrade. */
+ *  autour de l'ellipse, flottants. T423 : ce qui est derrière le plan de la façade part, avec ses stores, le sol jamais. Pas sur la place, où elle n'est que derrière une pile ou une balustrade. */
 export function dansFacade(cam: P3, sujet: P3, tenu: boolean): boolean {
   return dansZone(sujet.x, sujet.y, 0) && dehors(cam, sujet, tenu);
+}
+
+/** Plan d'une façade (T423) : normale (nx, ny) vers la rue, position `d` le long d'elle, milieu `m` et demi-longueur `l` du mur en travers. */
+export interface Plan { nx: number; ny: number; d: number; m: number; l: number }
+const cote: Plan = { nx: 1, ny: 0, d: 0, m: 0, l: 0 };
+/** Le côté `k` (0 à 3) d'une boîte de l'aire, vu de dehors. */
+function coteDe(b: { x: number; y: number; hw: number; hh: number; ca?: number; sa?: number }, k: number): Plan {
+  const s = k & 1 ? 1 : -1, ca = b.ca ?? 1, sa = b.sa ?? 0, v = k > 1;
+  cote.nx = v ? -sa * s : ca * s; cote.ny = v ? ca * s : sa * s; cote.d = cote.nx * b.x + cote.ny * b.y - (v ? b.hh : b.hw);
+  cote.m = cote.nx * b.y - cote.ny * b.x; cote.l = v ? b.hw : b.hh; return cote;
+}
+/** La façade derrière laquelle est la caméra (T423), dans `out` : le bord de l'aire le plus proche d'elle sur la ligne qui va au joueur,
+ *  prolongé par les boîtes voisines du même alignement (à 0,6 m près). Faux s'il n'y en a pas, ou dans un jardin : son bord n'est pas
+ *  un immeuble, et ses arbres y perdaient leur feuillage. */
+export function murFacade(cam: P3, sujet: P3, out: Plan): boolean {
+  const L = Math.hypot(sujet.x - cam.x, sujet.y - cam.y), n = Math.ceil(L / 0.05), zones = zonesOuvertes();
+  for (let k = 1; k <= n; k++) {
+    const x = cam.x + (sujet.x - cam.x) * k / n, y = cam.y + (sujet.y - cam.y) * k / n;
+    if (!dansZone(x, y, 0)) continue;
+    const qx = cam.x + (sujet.x - cam.x) * (k - 1) / n, qy = cam.y + (sujet.y - cam.y) * (k - 1) / n;
+    for (let i = 0; i < zones.length; i++) for (let j = 0; !zones[i].pietons && j < zones[i].aire.length; j++) {
+      const b = zones[i].aire[j]; if (Math.abs(boxU(b, x, y)) > b.hw || Math.abs(boxV(b, x, y)) > b.hh) continue;
+      const u = boxU(b, qx, qy), v = boxV(b, qx, qy);
+      Object.assign(out, coteDe(b, Math.abs(u) - b.hw > Math.abs(v) - b.hh ? (u < 0 ? 1 : 0) : v < 0 ? 3 : 2));
+      for (let essai = 0; essai < 2; essai++) for (let p = 0; p < zones.length; p++) for (let q = 0; !zones[p].pietons && q < zones[p].aire.length; q++) for (let c = 0; c < 4; c++) {
+        const e = coteDe(zones[p].aire[q], c); if (e.nx * out.nx + e.ny * out.ny < 0.999 || Math.abs(e.d - out.d) > 0.6 || Math.abs(e.m - out.m) > e.l + out.l + 1) continue;
+        const a = Math.min(e.m - e.l, out.m - out.l), z = Math.max(e.m + e.l, out.m + out.l); out.m = (a + z) / 2; out.l = (z - a) / 2;
+      }
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Fondu dans le temps : la part monte en `monte` s quand la vue est bouchée, redescend en `descend` s. */
@@ -138,27 +173,36 @@ export function fondre(force: number, bouche: boolean, dt: number): number {
 // Centre de l'ellipse (pixels du tampon), inverse de ses rayons ; profondeur du dos du joueur, inverse de la rampe, force,
 // part de l'ouverture entière (T290 : hors de l'ellipse aussi).
 const ELLIPSE = { value: new THREE.Vector4(0, 0, 1, 1) }, PROF = { value: new THREE.Vector4(0, 1, 0, 0) };
+// T423 : hauteur d'un pixel, et sa distance au plan de la façade ouverte, sa place le long d'elle (-1 à 1 d'un bout à l'autre) : (x, y, 1) · xyz × profondeur + w ; part ouverte de la façade
+const HAUTEUR = { value: new THREE.Vector4(0, 0, 0, 1) }, MUR = { value: new THREE.Vector4(0, 0, 0, 0) }, LONG = { value: new THREE.Vector4(0, 0, 0, 0) }, FACADE = { value: 0 };
 const f = (v: number) => v.toFixed(3);
 /** Rejet par pixel : devant le joueur (profondeur de vue : 1 / gl_FragCoord.w) et dans l'ellipse, ou partout quand tout s'ouvre ;
+ *  T423 : ou derrière le plan de la façade ouverte ; jamais au ras du sol ;
  *  trame de `matFondu`. */
 export const DEVANT_FRAG = `
 	{ vec2 dvE = ( gl_FragCoord.xy - uDevantE.xy ) * uDevantE.zw; float dvQ = dot( dvE, dvE );
-	if ( dvQ < 1.0 || uDevantP.w > 0.0 ) { float dvP = uDevantP.z * max( uDevantP.w, 1.0 - smoothstep( ${f(DEVANT.bord)}, 1.0, dvQ ) ) * clamp( ( uDevantP.x - 1.0 / gl_FragCoord.w ) * uDevantP.y, 0.0, 1.0 );
-		if ( dvP > 0.0 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < dvP ) discard; } }`;
+	if ( dvQ < 1.0 || uDevantP.w > 0.0 || uDevantF > 0.0 ) { float dvD = 1.0 / gl_FragCoord.w; vec3 dvR = vec3( gl_FragCoord.xy, 1.0 ) * dvD; float dvH = dot( uDevantH.xyz, dvR ) + uDevantH.w;
+		float dvP = uDevantP.z * max( uDevantP.w, 1.0 - smoothstep( ${f(DEVANT.bord)}, 1.0, dvQ ) ) * clamp( ( uDevantP.x - dvD ) * uDevantP.y, 0.0, 1.0 );
+		if ( abs( dot( uDevantL.xyz, dvR ) + uDevantL.w ) < 1.0 && dot( uDevantM.xyz, dvR ) + uDevantM.w < ( dvH > ${f(DEVANT.mur[2])} ? ${f(DEVANT.mur[1])} : ${f(DEVANT.mur[0])} ) ) dvP = max( dvP, uDevantF );
+		if ( dvP > 0.0 && dvH > ${f(DEVANT.ras)} && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < dvP ) discard; } }`;
 /** (T321) Un matériau peut garder pleins une partie de ses pixels : condition GLSL dans `userData.devantSauf` (le couvercle invisible
  *  des bouches de métro, qui tramé laissait passer les flaques de lumière). */
 const devantFrag = (m: THREE.Material) => m.userData.devantSauf ? DEVANT_FRAG.replace('dvP > 0.0', `dvP > 0.0 && !( ${m.userData.devantSauf} )`) : DEVANT_FRAG;
 /** Jumeau du calcul par pixel, pour les tests : part rejetée d'un pixel (x, y du tampon) à la profondeur de vue donnée. */
 export function partDevant(x: number, y: number, profondeur: number): number {
-  const e = ELLIPSE.value, p = PROF.value, ex = (x - e.x) * e.z, ey = (y - e.y) * e.w, q = ex * ex + ey * ey; if (q >= 1 && p.w <= 0) return 0;
+  const e = ELLIPSE.value, p = PROF.value, h = HAUTEUR.value, w = MUR.value, g = LONG.value, z = (h.x * x + h.y * y + h.z) * profondeur + h.w, ex = (x - e.x) * e.z, ey = (y - e.y) * e.w, q = ex * ex + ey * ey; if (z <= DEVANT.ras) return 0;
+  const derriere = Math.abs((g.x * x + g.y * y + g.z) * profondeur + g.w) < 1 && (w.x * x + w.y * y + w.z) * profondeur + w.w < (z > DEVANT.mur[2] ? DEVANT.mur[1] : DEVANT.mur[0]);
+  const facade = derriere ? FACADE.value : 0; if (q >= 1 && p.w <= 0) return facade;
   const t = Math.max(0, Math.min(1, (q - DEVANT.bord) / (1 - DEVANT.bord)));
-  return p.z * Math.max(p.w, 1 - t * t * (3 - 2 * t)) * Math.max(0, Math.min(1, (p.x - profondeur) * p.y));
+  return Math.max(facade, p.z * Math.max(p.w, 1 - t * t * (3 - 2 * t)) * Math.max(0, Math.min(1, (p.x - profondeur) * p.y)));
 }
 
 type Mat = THREE.Material & { defines?: Record<string, unknown> };
 const inscrits: Mat[] = [], connus = new Set<THREE.Material>();
 // `pose` : variante demandée ; `rang` : nombre de matériaux déjà passés à la variante tramée (ils basculent par lots)
-let pose = false, rang = 0, force = 0, bouche = false, envahi = false, large = 0, parti = false, dos = 0;
+let pose = false, rang = 0, force = 0, bouche = false, envahi = false, large = 0, parti = false, dos = 0, facade = false;
+// plan de la façade ouverte, et celui que la vue demande : un autre mur n'est pris qu'une fois le premier refermé
+const plan: Plan = { nx: 1, ny: 0, d: 0, m: 0, l: 1 }, vise: Plan = { ...plan };
 const genre = (m: THREE.Material) => (m as THREE.MeshStandardMaterial).isMeshStandardMaterial || (m as THREE.MeshLambertMaterial).isMeshLambertMaterial || (m as THREE.MeshBasicMaterial).isMeshBasicMaterial;
 /** Le matériau peut-il suivre la règle ? Lambert, standard ou sans éclairage (camion, clôtures, autocar), opaque, écrit la profondeur, et pas déjà effacé par instance (T251, T256).
  *  T296 : un matériau transparent qui le demande (`userData.devant === true` : ce qui est peint ou fixé sur un objet du décor, lettrage,
@@ -187,8 +231,8 @@ function accrocher(m: Mat): void {
     const avant = m.onBeforeCompile, cle = m.customProgramCacheKey;
     m.onBeforeCompile = function (this: Mat, sh, r) {
       avant.call(this, sh, r);
-      sh.uniforms.uDevantE = ELLIPSE; sh.uniforms.uDevantP = PROF;
-      if (trame(this)) sh.fragmentShader = 'uniform vec4 uDevantE; uniform vec4 uDevantP;\n' + sh.fragmentShader.replace('void main() {', 'void main() {' + devantFrag(this));
+      sh.uniforms.uDevantE = ELLIPSE; sh.uniforms.uDevantP = PROF; sh.uniforms.uDevantH = HAUTEUR; sh.uniforms.uDevantM = MUR; sh.uniforms.uDevantL = LONG; sh.uniforms.uDevantF = FACADE;
+      if (trame(this)) sh.fragmentShader = 'uniform vec4 uDevantE; uniform vec4 uDevantP; uniform vec4 uDevantH; uniform vec4 uDevantM; uniform vec4 uDevantL; uniform float uDevantF;\n' + sh.fragmentShader.replace('void main() {', 'void main() {' + devantFrag(this));
       naissance(this);
     };
     m.customProgramCacheKey = function (this: Mat) { return cle.call(this) + suffixe(this); };
@@ -290,9 +334,13 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
   // profondeur de vue du joueur ; rien n'est rejeté plus loin que son dos
   const d = -centre.z, loin = d - CORPS[1] * DEVANT.dos, e = camera.projectionMatrix.elements, w = camera.matrixWorld.elements;
   axe(VUE.f, w, 8, -1); axe(VUE.r, w, 0, 1); axe(VUE.u, w, 4, 1); VUE.tx = 1 / e[0]; VUE.ty = 1 / e[5];
-  envahi = s.sujet.w > 0 && (envahit(CAM, VUE, loin, LISTES, envahi) || obstrue(CAM, SUJ, CORPS, LISTES, envahi, true) || dansFacade(CAM, SUJ, envahi));
-  bouche = envahi || (s.sujet.w > 0 && (dehors(CAM, SUJ, bouche) || obstrue(CAM, SUJ, CORPS, LISTES, bouche)));
-  force = fondre(force, bouche, dt); large = fondre(large, envahi, dt); pose = bouche || force > 0;
+  envahi = s.sujet.w > 0 && (envahit(CAM, VUE, loin, LISTES, envahi) || obstrue(CAM, SUJ, CORPS, LISTES, envahi, true));
+  facade = s.sujet.w > 0 && dansFacade(CAM, SUJ, facade) && murFacade(CAM, SUJ, vise);
+  const meme = !facade || (vise.nx * plan.nx + vise.ny * plan.ny > 0.99 && Math.abs(vise.d - plan.d) < 0.5);
+  if (facade && (meme || FACADE.value <= 0)) Object.assign(plan, vise);
+  FACADE.value = fondre(FACADE.value, facade && meme, dt);
+  bouche = envahi || facade || (s.sujet.w > 0 && (dehors(CAM, SUJ, bouche) || obstrue(CAM, SUJ, CORPS, LISTES, bouche)));
+  force = fondre(force, bouche, dt); large = fondre(large, envahi, dt); pose = bouche || force > 0 || FACADE.value > 0;
   parti = large > DEVANT.emporte[parti ? 1 : 0]; dos = loin;
   // bascule par lots : `rang` avance vers tous (tramés) ou recule vers zéro
   for (let k = 0; k < DEVANT.parImage && (pose ? rang < inscrits.length : rang > 0); k++) { if (pose) marquer(inscrits[rang++], true); else marquer(inscrits[--rang], false); }
@@ -300,6 +348,15 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
   const ppm = e[5] * 0.5 * hauteur / d;
   ELLIPSE.value.set((e[0] * centre.x / d * 0.5 + 0.5) * largeur, (e[5] * centre.y / d * 0.5 + 0.5) * hauteur, 1 / ((DEVANT.rx + (auto ? Math.max(CORPS[0], CORPS[1] * 0.6) : CORPS[0])) * ppm), 1 / ((DEVANT.ry + hc) * ppm));
   PROF.value.set(loin, 1 / DEVANT.fin, force, large);
+  lineaire(HAUTEUR.value, 0, 0, 1, largeur, hauteur).w = CAM.z;
+  lineaire(MUR.value, plan.nx, plan.ny, 0, largeur, hauteur).w = plan.nx * CAM.x + plan.ny * CAM.y - plan.d;
+  const q = 1 / (plan.l + 0.5);
+  lineaire(LONG.value, -plan.ny * q, plan.nx * q, 0, largeur, hauteur).w = (plan.nx * CAM.y - plan.ny * CAM.x - plan.m) * q;
+}
+/** La composante (x, y, z) d'un point de l'image, par mètre de profondeur : une fonction affine du pixel. */
+function lineaire(v: THREE.Vector4, x: number, y: number, z: number, largeur: number, hauteur: number): THREE.Vector4 {
+  const r = (x * VUE.r.x + y * VUE.r.y + z * VUE.r.z) * VUE.tx, u = (x * VUE.u.x + y * VUE.u.y + z * VUE.u.z) * VUE.ty;
+  return v.set(2 * r / largeur, 2 * u / hauteur, x * VUE.f.x + y * VUE.f.y + z * VUE.f.z - r - u, 0);
 }
 /** T296 : ce qui se tient sur un objet ouvert en entier part avec lui. Un point posé en hauteur (`z` m au-dessus du sol : une
  *  chanteuse sur sa scène) est-il devant le dos du joueur alors que tout y est ouvert ? Qui le dessine le cache alors : personne ne
@@ -310,6 +367,6 @@ export function emporte(x: number, y: number, z: number): boolean {
 /** Le décor est-il en train de s'ouvrir devant le joueur (trame posée, même en fondu) ? T391 : ce qui se tenait derrière doit alors être dessiné. */
 export const ouvert = (): boolean => pose;
 /** Pour les tests et les sondes. */
-export function etatDevant(): { bouche: boolean; envahi: boolean; large: number; force: number; pose: boolean; trames: number; inscrits: number; file: number } {
-  return { bouche, envahi, large, force, pose, trames: rang, inscrits: inscrits.length, file: file.length };
+export function etatDevant(): { bouche: boolean; envahi: boolean; large: number; facade: number; force: number; pose: boolean; trames: number; inscrits: number; file: number } {
+  return { bouche, envahi, large, facade: FACADE.value, force, pose, trames: rang, inscrits: inscrits.length, file: file.length };
 }
