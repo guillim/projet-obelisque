@@ -48,6 +48,8 @@ def construire(nom, fiche):
 
 
 class Brouillon:
+    FEUILLE = SL.FeuilleLieu
+
     def __init__(self, nom, fiche, d):
         self.nom, self.fiche, self.d = nom, fiche, d
         self.st = st = fiche['paquet'].get('style', {}); self.genre = st.get('genre', 'rue'); c = fiche['catalogue']
@@ -342,7 +344,7 @@ class Brouillon:
     def ombre_poly(self, c, h): self.ombres_poly.append((c, h))
 
     def peindre_sol(self):
-        p, rue_ = self.p, self.jeu == 'pierre'; Fe = self.Fe = SL.FeuilleLieu(p.cadre, SR.DALLE, self.st.get('sol'), self.rl); L = lambda m: Fe.lire(p, m)
+        p, rue_ = self.p, self.jeu == 'pierre'; Fe = self.Fe = self.FEUILLE(p.cadre, SR.DALLE, self.st.get('sol'), self.rl); L = lambda m: Fe.lire(p, m)
         gris = lambda m, r: np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r)), float) / 255
         util = (Fe.x > p.x0 - 3) & (Fe.x < p.x1 + 3) & (Fe.y > p.y0 - 3) & (Fe.y < p.y1 + 3)
         if not rue_:                                                              # parc : sable, sauf un trottoir de dalles le long des chaussées
