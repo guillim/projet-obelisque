@@ -1,4 +1,5 @@
 // Mobilier : objets renversables (potelets, feux, bornes, Vauban) et leurs taches d'ombre ; mobilier fixe, chantiers, lisses, pelouses.
+import { trierInstances } from './fenetre';
 import * as THREE from 'three';
 import { BINS, BUS_POLE_LIST, CAMERAS, CAMERAS_DECOR, groundAt, makeProps, RACKS, SHELTERS, WORLD, BORNES_GRILLE } from '@shared/world';
 import { OSM_REF } from '@shared/map-data';
@@ -48,6 +49,7 @@ export function renversables(d: Decor): void {
       if (k === 2 && hash(i) < 0.1) { const a = hash(i + 7) * 6.28, t = 0.04 + hash(i + 3) * 0.06; return new THREE.Matrix4().compose(new THREE.Vector3(q.x, gy[i], -q.y), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), t), new THREE.Vector3(1, 1, 1)); }
       return T(q.x, gy[i], -q.y, q.h); }));
   }
+  for (const k of [0, 2, 3]) trierInstances(meshes[k]);   // T391
   // T45 : tache d'ombre portée des potelets et des bornes. Trop nombreux pour l'ombre dynamique (T36) et renversables, donc pas
   // cuits dans le sol : une tache par objet debout, dans un seul maillage instancié (un draw call), effacée quand il tombe.
   const nTaches = props.filter(p => PROP_H[p.kind]).length, propTache = props.map(() => -1), ombres = taches(nTaches + 2); ombres.im.name = 'ombres-mobilier'; scene.add(ombres.im);

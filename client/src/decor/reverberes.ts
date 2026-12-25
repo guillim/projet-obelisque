@@ -1,4 +1,5 @@
 // Éclairage public (éteint de jour) : colonnes rostrales, réverbères, candélabres, lanternes à console ; halo du soleil.
+import { fenetrer } from './fenetre';
 import * as THREE from 'three';
 import { EDGE_LAMPS, groundAt, SCENERY_LAMPS, STATICS } from '@shared/world';
 import { OSM_REF } from '@shared/map-data';
@@ -59,7 +60,8 @@ export function reverberes(d: Decor): void {
   // choisit le niveau de détail des engins (decor/engins.ts)
   // T390 : les niveaux lointains (statues des guérites, colonnes, réverbères, candélabres) aussi : quatre appels de moins
   const eng = engins(mergeGeometries([...ornGeo, ...d.metal, ...d.loins.map(l => l.geo)])!);
-  add(eng.geo, vcMetal).name = 'ornements'; eng.geo.computeBoundingSphere();
+  const orn = add(eng.geo, vcMetal), { pellesPres: a, avenueLoin: b, reste: c, pellesLoin: e } = eng.parts; orn.name = 'ornements'; eng.geo.computeBoundingSphere();
+  fenetrer(orn, [a, a + b, a + b + c, a + b + c + e]);   // T391 : avant que les niveaux lointains s'effacent
   let o = eng.parts.pellesPres + eng.parts.avenueLoin + eng.parts.reste; for (const l of d.loins.reverse()) l.rejoindre(eng.geo, o -= l.geo.attributes.position.count);
   d.lods.push(eng.suivre);
   d.stage = stage;

@@ -1,5 +1,6 @@
 // Looping (shared/looping.ts) : deux boucles d'acier à la suite, le plat qui les relie, leurs rails, leurs béquilles, les flèches peintes des deux approches et
 // les panneaux de vitesse minimale. Un seul maillage à couleurs de sommets, matériau commun du mobilier : un appel de dessin.
+import { fenetrer } from './fenetre';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { centre, LOOP, LOOP_PANNEAUX, LOOP_PIEDS, LOOP_V, piste, voie } from '@shared/looping';
@@ -79,7 +80,7 @@ export function looping(d: Decor): void {
     const m = new THREE.Matrix4().makeRotationY(s * Math.PI / 2).setPosition(x, 0, -y);
     for (const [g, c] of l) parts.push([g.applyMatrix4(m), c]);
   }
-  const g = mergeGeometries([colored(parts), q.geo()])!, m = d.add(g, vcFlat); m.name = 'looping'; m.receiveShadow = true;
+  const g = mergeGeometries([colored(parts), q.geo()])!, m = d.add(g, vcFlat); m.name = 'looping'; m.receiveShadow = true; fenetrer(m);
   // T390 : dans la carte d'ombre seulement quand une de ses parties peut y jeter quelque chose (sa sphère, de 40 m, y entrait presque
   // toujours) : un repère tous les 4 m de piste, haut comme les boucles ou comme les panneaux (`t390.test.ts` : tous ses sommets y sont)
   porteur(m, Array.from({ length: 23 }, (_, i) => { const y = i * 4 - 44; return [LOOP.x, LOOP.y + y, Math.abs(Math.abs(y) - LOOP.e / 2) < 12 ? 18 : 4]; }));

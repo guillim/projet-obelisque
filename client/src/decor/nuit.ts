@@ -8,6 +8,7 @@
 // sont préchauffés au chargement (T34). Le reste n'est que valeurs d'uniformes (lumières, brume, exposition, teintes).
 // De nuit : +3 appels de dessin mesurés (lasers, flaques, lanternes) et 6 pour le festival (T64c, decor/festival.ts) ;
 // aucune passe plein écran.
+import { fenetrer } from './fenetre';
 import * as THREE from 'three';
 import { EDGE, groundAt, STATICS, WORLD } from '@shared/world';
 import { eclat, LASER_L, LASERS, rayon } from '@shared/nuit';
@@ -229,6 +230,7 @@ export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.fla
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const m = new THREE.Mesh(geo, mat); m.name = 'nuit-flaques'; m.renderOrder = -0.6; m.visible = false; m.userData.t255 = { pierre, fenetres, parMaillage: { ...DECALQUES } };
+  fenetrer(m);   // T391
   m.userData.debuts = debuts;   // premier sommet de la flaque de chaque lampe (−1 : sans flaque), pour les allumeurs
   return m;
 }
@@ -411,5 +413,5 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
 export function etatNuit(): { construite: boolean; nuit: boolean; lasers: number; lanternes: number; flaques: number; expo: number; solides: number; horloge: number; dragon: boolean; meneur: number[]; lampesEteintes: number; lampesRoute: number } {
   const m = surRoute(abscisseAllumeur(0, tempsAllumeurs(horloge)));
   return { construite: !!vue, nuit: nuitActive, horloge, meneur: [+m.x.toFixed(1), +m.y.toFixed(1)], lampesEteintes: lampes.filter(l => !l.on).length, lampesRoute: lampes.length, solides: STATICS.filter(c => c.tag === 'festival').length, lasers: vue ? LASERS.length : 0, lanternes: vue ? vue.lanternes.geometry.attributes.position.count - DRONES : 0, dragon: !!vue && nuitActive && spectacle(horloge).actif,
-    flaques: vue ? vue.flaques.geometry.index!.count / 3 : 0, expo: +base.toFixed(3) };
+    flaques: vue ? vue.flaques.geometry.index!.count / 6 : 0, expo: +base.toFixed(3) };
 }
