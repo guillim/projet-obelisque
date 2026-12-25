@@ -1,4 +1,4 @@
-// T288 — ce que les murs d'une zone cachent de la place (docs/domaines/zones.md, « Les murs d'une zone cachent la place »).
+// T288 — ce que les murs d'une zone cachent de la place (docs/lieux/moteur.md, « What the walls of a zone hide of the square »).
 // Règle pure, sans rendu. Une zone est bordée de murs opaques d'au moins `haut` mètres, percés d'une suite de baies sur son axe
 // (la porte, puis chaque resserrement) ; l'œil est dans son aire. Un objet du côté de la place, plus bas que les murs, n'est vu qu'au
 // travers de chaque baie : s'il est tout entier hors du secteur qu'une baie laisse voir, aucune ligne de vue ne l'atteint et il n'est

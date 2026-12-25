@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Une seule entrée pour un lieu (T352, docs/lieux/fiche.md) : relevé, construction, catalogue, compte rendu.
+"""Une seule entrée pour un lieu (T362, docs/lieux/fiche.md) : relevé, construction, catalogue, compte rendu.
 
   python3 tools/lieux/lieu.py <nom> [--releve]          # reconstruit le paquet et shared/lieux/ (--releve : retélécharge d'abord)
   python3 tools/lieux/lieu.py <nom> --nouveau --style rue|boulevard|jardin --cadre x0,x1,y0,y1 [--porte x,y,nx,ny] [--releve]
@@ -51,8 +51,8 @@ def nouveau(nom, cadre, porte, style, hauteur):
 
 def part_prise(nom, fiche):
     """La plus grande part prise : octets, ou triangles au pire endroit (tout maillage fixe, et les copies à leur niveau de détail)."""
-    import base64, gzip, struct
-    brut = open(os.path.join(F.SORTIE, F.nom_paquet(nom, fiche)), 'rb').read(); d = gzip.decompress(base64.b64decode(brut)); n = struct.unpack('<I', d[4:8])[0]; doc = json.loads(d[8:8 + n]); base = 8 + n
+    import base64, struct, zlib
+    brut = open(os.path.join(F.SORTIE, F.nom_paquet(nom, fiche)), 'rb').read(); d = zlib.decompress(base64.b64decode(brut)[4:]); n = struct.unpack('<I', d[4:8])[0]; doc = json.loads(d[8:8 + n]); base = 8 + n
     tri = {m['nom']: m['tri'] for m in doc['mailles']}; fixe = sum(m['tri'] for m in doc['mailles'] if not m.get('modele')); C = []
     for i in doc.get('inst', []):
         o, k = i['poses']; v = struct.unpack('<%df' % k, d[base + o:base + o + 4 * k]); C.append(([(v[a], v[a + 2]) for a in range(0, k, 5)], [(0, tri.get(i['modele'], 0))] + [(m, tri.get(q, 0)) for q, m in i.get('niveaux') or []]))

@@ -1,4 +1,4 @@
-"""Mobilier de rue (bibliothèque des lieux, T352) : sorti tel quel de la construction de la rue Royale. Chaque pièce dessine dans
+"""Mobilier de rue (bibliothèque des lieux, T362) : sorti tel quel de la construction de la rue Royale. Chaque pièce dessine dans
 `F` (relief coloré), pose son solide et, quand la vie de la zone la lit, sa ligne de mobilier : le dessin et le solide ne
 peuvent pas se contredire."""
 import math

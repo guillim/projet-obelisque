@@ -1,4 +1,4 @@
-"""Fiches des lieux (T352, docs/lieux/fiche.md) : lecture, catalogue généré (shared/lieux/) et empreinte des paquets.
+"""Fiches des lieux (T362, docs/lieux/fiche.md) : lecture, catalogue généré (shared/lieux/) et empreinte des paquets.
 
 LIEUX_RACINE (variable d'environnement) : un autre arbre de travail que le dépôt, pour essayer un lieu sans le mettre dans le jeu."""
 import glob, hashlib, json, os

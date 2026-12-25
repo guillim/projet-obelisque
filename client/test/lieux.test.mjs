@@ -1,4 +1,4 @@
-// T352 (docs/lieux/fiche.md) : le catalogue et les paquets disent la même chose que les fiches des lieux. Une fiche changée sans
+// T362 (docs/lieux/fiche.md) : le catalogue et les paquets disent la même chose que les fiches des lieux. Une fiche changée sans
 // repasser par `python3 tools/lieux/lieu.py <nom>` échoue ici.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

@@ -416,18 +416,19 @@ class Brouillon:
 
     def meubler_parc(self):
         """Bassins, haies, pelouses à arceaux, massifs, statues, lampes, bancs, corbeilles du relevé, chaises en grappes, orangers en ligne."""
-        d, p, G, F, r = self.d, self.p, self.G, self.F, self.r; jouable = p.jouable; ici = lambda x, y, m=0.0: p.lire(jouable, x, y)
+        d, p, G, r = self.d, self.p, self.G, self.r; jouable = p.jouable; ici = lambda x, y, m=0.0: p.lire(jouable, x, y)
         for q in p.bassins:
             big = abs(aire_s(q)) > 300; ext, c = self.EA.bassin(q, 0.38 if big else 0.3, 0.85 if big else 0.45, 0.2 if big else 0.13); self.EA.clore(ext, 0.4, min(1.6, 0.35 * math.sqrt(abs(aire_s(q)))))
             if abs(aire_s(q)) > 60: self.EA.jet_eau(*c, 7.5 if big else 3.6)
         for h in d.get('haies', []):
-            g = net(PLN.points(h)); 
+            g = net(PLN.points(h)); h0 = h
             if len(g) < 2: continue
             segs = [q for q in zip(g, g[1:] + (g[:1] if 's' in h else [])) if math.dist(*q) > 0.05]
             if 's' in h and not any(p.lire(p.herbe | p.eau, sum(q[0] for q in g) / len(g) + a, sum(q[1] for q in g) / len(g) + b) for a in (-1, 0, 1) for b in (-1, 0, 1)):
                 # une haie fermée sur du sable garderait une poche : on lui ouvre une entrée, ou on l'omet si elle est petite
                 if abs(aire_s(g)) < 40: continue
-                k = max(range(len(segs)), key=lambda i: math.dist(*segs[i])); (a, b), l = segs[k], math.dist(*segs[k]); e = min(0.45, 1.6 / l); M = lambda u: (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)
+                autres = [s for o in d['haies'] if o is not h0 for v in [net(PLN.points(o))] for s in zip(v, v[1:])]; mil = lambda s: ((s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2)
+                k = max(range(len(segs)), key=lambda i: min(math.dist(*segs[i]) / 2, 3.0) + min([dist(mil(segs[i]), *s) for s in autres] + [4.0])); (a, b), l = segs[k], math.dist(*segs[k]); e = min(0.45, 1.6 / l); M = lambda u: (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)
                 segs = segs[k + 1:] + segs[:k]; segs = [(M(0.5 + e), b), *segs, (a, M(0.5 - e))]; h = {}
             if sum(math.dist(a, b) for a, b in segs) < 10 or not all(p.ici(*q, 2) and not p.lire(p.elargir(p.bati, 0.5) | p.chaussee | p.eau, *q) for q in g): continue
             haie_basse(G, self.solide, segs, 's' in h); self.haies = getattr(self, 'haies', []) + segs
@@ -535,10 +536,10 @@ class Brouillon:
             L = math.dist(a, b); m = max(1, int(L / 0.25)); deb = der = None
             for i in range(m + 1):
                 q = (a[0] + (b[0] - a[0]) * (i + 0.5) / m, a[1] + (b[1] - a[1]) * (i + 0.5) / m); o = (q[0] + n[0] * 0.5, q[1] + n[1] * 0.5)
-                v = i < m and not dans(*o) and not mure(*q) and p.profondeur(*o) > 6 and not any(math.dist(o, k) < 1.4 for k in self.barres)
+                v = i < m and not dans(*o) and not mure(*q) and p.profondeur(*o) > 6 and not any(math.dist(o, k) < 0.9 for k in self.barres)
                 if v and deb is None: deb = q
                 if not v and deb is not None:
-                    if math.dist(deb, der) > 1.2: self._bacs((deb[0] + n[0] * 0.55, deb[1] + n[1] * 0.55), (der[0] + n[0] * 0.55, der[1] + n[1] * 0.55), n); self.barres += [(deb[0] + (der[0] - deb[0]) * k / 40 + n[0] * 0.5, deb[1] + (der[1] - deb[1]) * k / 40 + n[1] * 0.5) for k in range(41)]
+                    if math.dist(deb, der) > 0.4: self._bacs((deb[0] + n[0] * 0.55, deb[1] + n[1] * 0.55), (der[0] + n[0] * 0.55, der[1] + n[1] * 0.55), n); self.barres += [(deb[0] + (der[0] - deb[0]) * k / 40 + n[0] * 0.5, deb[1] + (der[1] - deb[1]) * k / 40 + n[1] * 0.5) for k in range(41)]
                     deb = None
                 if v: der = q
 
@@ -550,7 +551,7 @@ class Brouillon:
             for b in B:                                                            # chaque côté va jusqu'au mur dessiné devant lui
                 for k, n in ((0, (1, 0)), (1, (0, 1)), (2, (-1, 0)), (3, (0, -1))):
                     a = k % 2; o = 1 - a; m = [r[a] for r in self.rangs if r[4] * n[0] + r[5] * n[1] > 0.999 and abs(r[a] - b[k]) < 0.9 and min(max(r[o], r[o + 2]), b[o + 2]) - max(min(r[o], r[o + 2]), b[o]) > 0.5]
-                    if m: b[k] = round(max(m) if k < 2 else min(m), 2)
+                    if m: b[k] = round(min(b[k], max(m) + 0.2) if k < 2 else max(b[k], min(m) - 0.2), 2)
         else:
             q = [self.monde(PLN.RETRAIT, 0), self.monde(1e4, 0)]; x0, x1, y0, y1 = p.x0 + 6, p.x1 - 6, p.y0 + 6, p.y1 - 6
             if s['nx'] > 0: x0 = q[0][0]

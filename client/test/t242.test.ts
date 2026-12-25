@@ -106,7 +106,7 @@ describe('un but n’est pris que si l’on y arrive (B433)', () => {
         // sorti de sa zone (la file, une poursuite), jusqu'à 25 m : une balustrade ou un socle peut l'en séparer
         const s = peds[i].st, z = PED_ZONES[peds[i].zone];
         s.x = z[0] - 25 + (g * 7919 + i * 104729) % 10007 / 10007 * (z[1] - z[0] + 50); s.y = z[2] - 25 + (g * 6151 + i * 3571) % 9973 / 9973 * (z[3] - z[2] + 50);
-        but.debut!({ g: goals, peds, i, u: 0.9, props, variante: () => false });
+        but.debut!({ g: goals, peds, i, u: 0.9, props, shown: peds.length, go: [], variante: () => false });
         if (goals.kind[i] !== kind) { refus++; continue; }
         pris++;
         expect(marcheLibre(s.x, s.y, goals.x[i], goals.y[i], props, z), `graine ${g}, promeneur ${i}`).toBe(true);

@@ -8,6 +8,7 @@ Read this first. With `docs/domaines/`, it records what we are building, why eac
 > 2. Touching several domains means reading each of their files.
 > 3. A rule you do not find here is in the domain file: look there (`grep -rn <word> docs/domaines/`) before assuming there is none.
 > 4. A new decision, limit, file or check is written in its domain file, in the same commit as the code. This file changes only for a rule that applies to everyone.
+5. Building a place: read `zones.md` in full, and only the sections you need (grep) of `decor.md`, `lumiere.md` and `performance.md`.
 
 | If you touch these paths | Read this file first, in full |
 |---|---|
@@ -22,7 +23,7 @@ Read this first. With `docs/domaines/`, it records what we are building, why eac
 | `client/src/hd.ts`, `client/public/tex/`, `tools/tex/` | `docs/domaines/textures-hd.md` |
 | `client/test/`, `client/package.json`, `client/package-lock.json`, `client/tsconfig.json`, `client/vitest.config.ts`, `qa/`, `docs/`, `.claude/`, and any document at the root (what `docs.mjs` enforces) | `docs/domaines/tests.md` |
 | `.github/`, `.githooks/`, `deploy/`, `render.yaml`, `client/vite.config.ts`, `client/build-cdn.mjs`, `client/dist-cdn/`, publishing | `docs/domaines/livraison.md` |
-| `client/src/zones/`, `client/public/zones/`, `shared/zones.ts`, `shared/lieux/`, `tools/lieux/` | `docs/domaines/zones.md` |
+| `client/src/zones/`, `client/public/zones/`, `shared/zones.ts`, `tools/map/zones*.py`, `shared/lieux/`, `tools/lieux/` | `docs/domaines/zones.md` |
 
 Owner: Guillim (GitHub `guillim`). He tests on his own iPhone and gives feedback in short messages, in French or English. Code comments, UI text, commit messages and docs are in French; keep that.
 
@@ -84,7 +85,7 @@ Only the decisions every task needs. All the others, with reasons and costs, are
 
 **Browser, not a native engine.** The owner wanted mobile-only with zero install. A URL is the simplest possible install on iPhone.
 
-**Three.js `WebGLRenderer`, Vite, TypeScript strict.** Chosen after two research passes (`reports/` in the first session). WebGL2 is the dependable path on iOS; WebGPU was kept out because support and performance on iPhone were not reliable enough to bet fluidity on. Three.js is also the library an AI writes most reliably, which matters because Claude writes all the code.
+**Three.js `WebGLRenderer`, Vite, TypeScript strict.** WebGL2 is the dependable path on iOS; WebGPU was kept out because support and performance on iPhone were not reliable enough to bet fluidity on. Three.js is also the library an AI writes most reliably, which matters because Claude writes all the code.
 
 **No Rust/WASM, no physics engine.** Considered and rejected. The cost is in the GPU, not in game logic, so Rust would add build complexity for no visible gain. The world is flat, so a hand-written 2D simulation is enough.
 
@@ -105,7 +106,7 @@ The detailed map is the "Files" section of each domain file.
 - `shared/`: deterministic simulation and protocol, no rendering imports (`shared/comportements/`: pedestrian behaviours).
 - `client/src/`: the game (`jeu/` loop, actions, interface; `personnages/`; `decor/`; one file per other subject). `client/test/`: tests.
 - `server/`: HTTP static, `ws` relay and checks. `tools/`: offline generators (`humans/`, `anim/`, `tex/`, `map/`, `blob.py`).
-- `docs/domaines/`: rules, map and checks by domain. `docs/design.md` (technical overview), `docs/details-concorde.md` (the square), `docs/details-royale-tuileries.md` (zones).
+- `docs/domaines/`: rules, map and checks by domain. `docs/design.md` (technical overview), `docs/details-concorde.md` (the square), `docs/details-royale-tuileries.md`, `docs/lieux/` (zones).
 - `PLAN.md` (open tasks, backlog), `PLAN-archive.md` (finished tasks, one-line Done list, log, closed backlog, ID map of the 18 Dec merge of `main`), `PROGRESS.md` (technical log), `.claude/agents/` (builder, builder-visual, builder-gameplay, checker-merger, fresh-context reviewer), `deploy/`, `README.md`, `CONTRIBUTING.md` (what a contributor or their agent runs before a PR).
 
 ## 6. Commands
@@ -157,7 +158,7 @@ Never wrap the whole check in `flock`: it takes the measurement lock itself, aro
 
 ## 9. Working mode: one orchestrator, many short-lived workers
 
-The main session is an **orchestrator**. It must keep its own context small, because a long session that reads code and build output fills up and then forgets the project's reasons. This follows the Elephant-Goldfish idea: one agent keeps the long memory, and fresh agents that see only the written documents do the work and the reviews.
+The main session is an **orchestrator**. It must keep its own context small, because a long session that reads code and build output fills up and then forgets the project's reasons.
 
 Rules for the orchestrator:
 

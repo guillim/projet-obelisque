@@ -1,4 +1,4 @@
-"""Modèles instanciés d'un jardin (bibliothèque des lieux, T352) : sortis tels quels de la construction des Tuileries. Chaque
+"""Modèles instanciés d'un jardin (bibliothèque des lieux, T362) : sortis tels quels de la construction des Tuileries. Chaque
 fonction dessine son modèle dans `m` (Volumes local), autour de l'origine ; le solide est posé avec la copie par l'appelant."""
 import math
 

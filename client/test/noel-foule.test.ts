@@ -15,14 +15,14 @@ const H = vi.hoisted(() => ({ noel: false, nuit: false, t: 0, chutes: [] as numb
 const rien = vi.hoisted(() => () => {});
 vi.mock('../src/jeu/monde', async () => (await import('./monde-factice')).mondeFactice());
 vi.mock('../src/jeu/voiture', () => ({ mode: 'foot', driving: 0, ajouterUsageMonter: rien, enEntree: () => false }));
-vi.mock('../src/jeu/coups', () => ({ pedAct: [], K_ME: -2 }));
+vi.mock('../src/jeu/coups', () => ({ impacts: [], pedAct: [], K_ME: -2 }));
 vi.mock('../src/jeu/emoticones', () => ({ mainsSelfie: [], couperSelfie: () => {} }));
 vi.mock('../src/jeu/reseau', () => ({ remotes: [] }));
 vi.mock('../src/jeu/explosions', () => ({ obstacle: rien }));
 vi.mock('../src/jeu/plaquage', async () => { const { knockPed } = await import('@shared/peds'), M = await import('../src/jeu/monde'); return { busy: () => false, knockKey: (k: number, vx: number, vy: number) => { H.chutes.push(k); knockPed(k < 0 ? M.meBody : M.peds[k], vx, vy); } }; });
 vi.mock('../src/decor/nuit', () => ({ heureNuit: () => H.nuit ? H.t : -1, basculerNuit: (_s: unknown, _r: unknown, n: boolean) => { H.nuit = n; }, expoBase: () => 1, preparerNuit: () => true }));
 vi.mock('../src/decor/cabines', () => ({ vuePassage: null }));
-vi.mock('../src/jeu/calins', () => ({ lulled: () => false }));
+vi.mock('../src/jeu/calins', () => ({ lulled: () => false, posing: new Map(), PEDK: (i: number) => i }));
 vi.mock('../src/decor/noel', () => ({ amorcer: rien, basculerNoel: (_s: unknown, _r: unknown, n: boolean) => { H.noel = n; }, preparerNoel: () => true, enNoel: () => H.noel, heureNoel: () => H.noel ? H.t : -1 }));
 vi.mock('../src/densite', () => ({ fleeBonus: () => 0 }));
 vi.mock('../src/equipement', () => ({ construireEquipement: function* () { return { objets: [], debut: rien, fin: rien, poser: rien }; } }));
