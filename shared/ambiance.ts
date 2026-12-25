@@ -13,6 +13,7 @@ import { CAR_SLOTS, CAR_SPAWNS, COINS, spawnPoint } from './proto';
 import { COUNTER, TRUCK } from './camion';
 import { SPEC_R, STAGE, type Crowd } from './concert';
 import { cerclesFestival } from './festival';
+import { CUBE } from './cube';
 import { ZONES } from './zones';
 import { BALLOON_SPOTS, CHANTIERS, inWorld, LANES, START_LINE, halfX, halfY, staticGap, STATICS, surfaceAt, TRENCH, WORLD, type BoxShape } from './world';
 
@@ -102,7 +103,8 @@ function keepOut(props: readonly { x: number; y: number; r: number; l?: number }
   if (TRENCH) rect(TRENCH.x0 - 1.5, TRENCH.x1 + 1.5, TRENCH.y0 - 1.5, TRENCH.y1 + 1.5, 4);
   rect(LOOP.x - 4.8, LOOP.x + 4.8, LOOP.y - LOOP_DEMI - 4, LOOP.y + LOOP_DEMI + 4, 4);   // looping et ses deux approches
   rect(START_LINE.x0 - 1, START_LINE.x1 + 1, START_LINE.y - 6, START_LINE.y + 6, 4);   // T292 : la ligne de départ et le passage des voitures de part et d'autre
-  for (const z of ZONES) disc(z.x, z.y, 6, 4);   // T292 : personne dans la grille d'une zone
+  for (const z of ZONES) disc(z.x, z.y, 6, 4);
+  rect(CUBE.x - CUBE.n * CUBE.c / 2 - 2, CUBE.x + CUBE.n * CUBE.c / 2 + 2, CUBE.y - CUBE.n * CUBE.c / 2 - 2, CUBE.y + CUBE.n * CUBE.c / 2 + 2, 4);   // T292 : le cube de la nuit, réservé de jour comme les pièces du festival   // T292 : personne dans la grille d'une zone
   return { g, W, H, disc };
 }
 
@@ -181,8 +183,8 @@ export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: 
   const longs = TRAJETS.map(t => det.hypot(t[2] - t[0], t[3] - t[1]) * t[4]), somme = longs.reduce((a, b) => a + b, 0), marcheurs = Math.min(count - total, Math.round(MARCHEURS * count / AMB_N));
   for (let tries = 0, faits = 0; tries < 6000 && faits < marcheurs; tries++) {
     let q = r() * somme, t = 0; while (t < TRAJETS.length - 1 && q > longs[t]) q -= longs[t++];
-    const [x0, y0, x1, y1] = TRAJETS[t], sens = r() < 0.5 ? 1 : -1, D = det.hypot(x1 - x0, y1 - y0), ux = sens * (x1 - x0) / D, uy = sens * (y1 - y0) / D, s = r() * D, e = (r() * 2 - 1) * 3;
-    const x = (sens > 0 ? x0 : x1) + ux * s - uy * e, y = (sens > 0 ? y0 : y1) + uy * s + ux * e, u = r(), lats = u < 0.3 || marcheurs - faits < 2 ? [0] : u < 0.68 || marcheurs - faits < 3 ? [-0.33, 0.33] : [-0.64, 0, 0.64], bord = lats[lats.length - 1];
+    const [x0, y0, x1, y1] = TRAJETS[t], sens = r() < 0.5 ? 1 : -1, D = det.hypot(x1 - x0, y1 - y0), biais = det.atan2(y1 - y0, x1 - x0) + (r() - 0.5) * 0.3, ux = sens * det.cos(biais), uy = sens * det.sin(biais), s = r() * D, e = (r() * 2 - 1) * 3;   // ±0,15 rad : pas de lignes parallèles
+    const x = (sens > 0 ? x0 : x1) + ux * s - uy * e, y = (sens > 0 ? y0 : y1) + uy * s + ux * e, u = r(), lats = u < 0.2 || marcheurs - faits < 2 ? [0] : u < 0.62 || marcheurs - faits < 3 ? [-0.33, 0.33] : [-0.64, 0, 0.64], bord = lats[lats.length - 1];
     if (!ok(x, y)) continue;
     let best = 0, free = true; while (best < 45 && best < D - s + 4 && ok(x + ux * (best + 1), y + uy * (best + 1)) && ok(x + ux * (best + 0.5), y + uy * (best + 0.5))) best++;
     if (best < 12) continue;
