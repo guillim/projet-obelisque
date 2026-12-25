@@ -49,7 +49,7 @@ describe('T383 : la place de la Madeleine et la rue Tronchet', () => {
   it('la rue vue de loin a les façades de la vraie : même front, même faîte par tranche de 8 m (témoin : décalée de 2 m, non)', () => {
     const profil = (p, noms, s, dx = 0) => { const f = new Map(); for (const n of noms) { const m = p.mailles.find(q => q.nom === n); if (!m) continue; const P = m.att.position.a, N = m.att.normal.a;
       for (let i = 0; i < P.length / 3; i++) { const x = P[i * 3] + dx, y = -P[i * 3 + 2]; if (y < 663 || y > 958 || Math.abs(x - s * 14.3) > 0.45 || Math.abs(N[i * 3]) < 0.9) continue; const k = Math.round(y / 8); f.set(k, Math.max(f.get(k) ?? 0, P[i * 3 + 1])); } } return f; };
-    const V = ['murs', 'murs-dos', 'murs-b', 'murs-dos-b'], loin = V.map(v => `loin-tronchet-${v}`), vrai = [...V, 'murs-ombre', 'murs-ombre-b'].map(v => `tronchet-${v}`);
+    const V = ['murs', 'murs-dos', 'murs-b', 'murs-dos-b'], loin = V.map(v => `loin-tronchet-${v}`), vrai = T.paquet.mailles.map(m => m.nom).filter(n => n.startsWith('tronchet-murs'));
     let communs = 0;
     for (const s of [-1, 1]) { const a = profil(R.paquet, loin, s), b = profil(T.paquet, vrai, s); expect(a.size).toBeGreaterThan(5); for (const [k, h] of a) if (b.has(k)) { communs++; expect(Math.abs(h - b.get(k)), `côté ${s}, y ${k * 8}`).toBeLessThan(0.6); } }
     expect(communs).toBeGreaterThan(12); expect(profil(R.paquet, loin, 1, 2).size).toBe(0);

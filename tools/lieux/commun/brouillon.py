@@ -352,18 +352,22 @@ class Brouillon:
             # le soleil perce aussi au pied des arbres que les immeubles ombrent, plus faible
             Fe.ombre *= 1 - 0.5 * np.asarray(sous.filter(ImageFilter.GaussianBlur(2)), float) / 255 * np.roll(trou, 37, 0)
         Fe.ombre = np.maximum(Fe.ombre, np.asarray(im.filter(ImageFilter.GaussianBlur(1.6)), float) / 255 * np.clip(taches, 0, 1)); Fe.ombres_mobilier(self.ombres)
-        if self.st.get('couvert'): Fe.rgb *= 1 + (gris(np.clip(Fe.ombre, 0, 1), 5) * np.where(ch, 0.6, 1.0))[..., None] * np.array([0.13, 0.03, -0.12])
+        if self.st.get('couvert'): Fe.rgb *= 1 + (gris(np.clip(Fe.ombre, 0, 1), 5) * np.where(ch, 0.6, 1.0) * self.seuil(Fe))[..., None] * np.array([0.13, 0.03, -0.12])
         if not rue_: Fe.rgb *= 1 + (gris(np.clip(Fe.ombre, 0, 1), 7) * ~ch)[..., None] * np.array([0.09, 0.02, -0.12])
         Fe.ombre = np.round(np.clip(Fe.ombre, 0, 1) * 24) / 24; Fe.ombre[~util] = 0; Fe.rgb[~util] = 128
         SR.enrobe_grenu_ici(Fe, ch & ~pave)
+
+    def seuil(self, Fe):
+        """0 à la porte, 1 à 12 m : l'usure et la chaleur propres au lieu n'y font pas de marche avec le sol du voisin."""
+        s = self.s; return np.clip(((Fe.x - s['x']) * s['nx'] + (Fe.y - s['y']) * s['ny'] - 2) / 10, 0, 1)
 
     def user_sol(self, Fe, ch):
         """T384 : filet d'eau sombre et rive claire au pied des bordures, terre et feuilles autour des troncs, plaques d'usure."""
         for x0, y0, x1, y1, nx, ny in self.aretes:
             d = (Fe.x - x0) * nx + (Fe.y - y0) * ny; b = (Fe.x >= min(x0, x1) - 0.1) & (Fe.x <= max(x0, x1) + 0.1) & (Fe.y >= min(y0, y1) - 0.1) & (Fe.y <= max(y0, y1) + 0.1)
             Fe.rgb[b & ch & (d > 0) & (d < 0.45)] *= 0.72; Fe.rgb[b & ~ch & (d <= 0) & (d > -0.5)] *= 1.1
-        r = np.random.RandomState(384); nap = lambda m: np.asarray(Image.fromarray((r.rand(max(2, int(Fe.LY / m)), max(2, int(Fe.LX / m))) * 255).astype(np.uint8)).resize((Fe.W, Fe.H), Image.BICUBIC), float) / 255
-        Fe.rgb *= 1 + ((np.clip(nap(3.2), 0, 1) - 0.5) * 0.2 + (nap(0.9) - 0.5) * 0.12)[..., None] * np.array([1.0, 0.95, 0.85])
+        q = self.seuil(Fe); r = np.random.RandomState(384); nap = lambda m: np.asarray(Image.fromarray((r.rand(max(2, int(Fe.LY / m)), max(2, int(Fe.LX / m))) * 255).astype(np.uint8)).resize((Fe.W, Fe.H), Image.BICUBIC), float) / 255
+        Fe.rgb *= 1 + ((np.clip(nap(3.2), 0, 1) - 0.5) * 0.2 + (nap(0.9) - 0.5) * 0.12)[..., None] * q[..., None] * np.array([1.0, 0.95, 0.85])
         for x, y, _ in self.troncs: Fe.rgb *= 1 - 0.3 * np.clip(1.7 - np.hypot(Fe.x - x, Fe.y - y), 0, 1)[..., None] * np.array([0.7, 0.9, 1.1])
 
     def grilles(self):

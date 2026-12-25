@@ -4,7 +4,7 @@ longueur ouest]], haut (pointe) }."""
 import math
 
 PIERRE, CLAIR, OMBRE = (206, 197, 178), (222, 214, 196), (158, 150, 134)
-VITRE, AUVENT, METAL, TOIT = (66, 70, 74), (52, 58, 68), (112, 132, 148), (100, 112, 126)
+VITRE, AUVENT, METAL, TOIT = (92, 98, 102), (52, 58, 68), (112, 132, 148), (100, 112, 126)
 
 
 def tour(F, x, y, haut):
@@ -45,7 +45,7 @@ def aile(F, x, y, cap, longueur, sens):
         s = 3 + i * pas
         q(s + 0.55, s + pas - 0.55, 0.05, 0.4, 4.2, VITRE)
         for z0, z1 in ((6.2, 9.8), (10.6, 14.2), (15.0, 18.6), (20.4, 23.8)):
-            q(s + 1.1, s + pas - 1.1, 0.05, z0, z1, VITRE)
+            q(s + 1.45, s + pas - 1.45, 0.05, z0, z1, VITRE)
         q(s - 0.35, s + 0.35, 0.3, 5.6, 19.4, CLAIR)
     dessus(0.0, -2.0, 25.6, 29.2, TOIT); dessus(-2.0, -6.0, 29.2, 31.0, TOIT)
     F.plan([p(longueur, 0, 0), p(longueur, -12, 0), p(longueur, -12, 25.2), p(longueur, 0, 25.2)], OMBRE, (t[0], t[1], 0))
