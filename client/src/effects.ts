@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 import { groundAt, surfaceAt } from '@shared/world';
 import { hypot } from '@shared/maths';
+import { LUM } from './personnages/materiaux';
+import { JOUR } from './soleil';
 
 export const PART_MAX = 144;
 /** Traces de gomme : segments en réserve, m entre deux points, demi-largeur (m), s de vie dont le fondu, places où la plus vieille
@@ -13,6 +15,10 @@ export const TRACE = { n: 320, pas: 0.55, demi: 0.11, vie: 28, fondu: 16, repris
 const PAS = 14;            // flottants par particule : départ (3), vitesse (3), naissance / durée / taille / graine (4), couleur et opacité (4)
 /** Vent de la place (m/s, repère du rendu) : vers l'est comme les drapeaux ; la fumée dérive avec lui (le feuillage : saison.ts). */
 export const VENT_XZ: [number, number] = [0.9, 0.25];
+/** (T396, B110) Les teintes sont celles du plein jour : la lumière de la scène (soleil et ciel, à demi désaturés) les multiplie par sommet, à
+ *  luminance 1 de jour. La nuit et à Noël la fumée des pneus n'est plus la seule chose claire de l'image. */
+const PART_SOLEIL = 0.3, PART_CIEL = 0.6, luminance = (c: THREE.Color) => 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;
+export const LUMIERE_JOUR = PART_SOLEIL * JOUR.soleilI * luminance(new THREE.Color(JOUR.soleil)) + PART_CIEL * JOUR.hemiI * luminance(new THREE.Color(JOUR.ciel));
 const FUMEE = [0.86, 0.86, 0.88], POUSSIERE = [0.82, 0.72, 0.56];   // linéaire : gomme brûlée blanche, poussière claire du dallage
 
 export interface CarKin { x: number; y: number; h: number; vx: number; vy: number; fin?: boolean }   // fin : moto, deux roues dans l'axe, donc une seule trace
@@ -56,26 +62,28 @@ export function buildEffects(scene: THREE.Scene): Effects {
   geo.instanceCount = PART_MAX;
   const uT = { value: 0 };
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uT, uVent: { value: new THREE.Vector2(VENT_XZ[0], VENT_XZ[1]) }, map: { value: tex } },
+    uniforms: { uT, uVent: { value: new THREE.Vector2(VENT_XZ[0], VENT_XZ[1]) }, map: { value: tex }, uSun: LUM.uSun, uSky: LUM.uSky },
     transparent: true, depthWrite: false,
-    vertexShader: `uniform float uT; uniform vec2 uVent;
+    vertexShader: `uniform float uT; uniform vec2 uVent; uniform vec3 uSun; uniform vec3 uSky;
 attribute vec3 aPos; attribute vec3 aVel; attribute vec4 aVie; attribute vec4 aCol;
-varying vec2 vUv; varying vec4 vCol;
+varying vec3 vUv; varying vec4 vCol;
 void main() {
 	float age = ( uT - aVie.x ) / aVie.y;
-	if ( age < 0.0 || age >= 1.0 ) { gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); vUv = vec2( 0.0 ); vCol = vec4( 0.0 ); return; }
+	if ( age < 0.0 || age >= 1.0 ) { gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); vUv = vec3( 0.0 ); vCol = vec4( 0.0 ); return; }
 	float t = age * aVie.y, k = ( 1.0 - exp( - t * 2.4 ) ) / 2.4;                 // l'élan de départ s'amortit, puis le vent emporte
 	vec3 c = aPos + vec3( aVel.x * k + uVent.x * ( t - k ), aVel.y * t, aVel.z * k + uVent.y * ( t - k ) );
 	float taille = aVie.z * ( 0.5 + 1.9 * sqrt( age ) ), an = aVie.w * 6.283 + ( aVie.w - 0.5 ) * 1.4 * t;
 	vec2 q = mat2( cos( an ), sin( an ), - sin( an ), cos( an ) ) * position.xy;
 	vec4 mv = viewMatrix * vec4( c, 1.0 ); mv.xy += q * taille;
 	gl_Position = projectionMatrix * mv;
-	vUv = position.xy + 0.5;
-	vCol = vec4( aCol.rgb * ( 0.84 + 0.36 * q.y ), aCol.a * smoothstep( 0.0, 0.12, age ) * pow( 1.0 - age, 1.3 ) );   // dessus éclairé
+	// hauteur au-dessus du sol de naissance, en parts de la hauteur où le bas de la bouffée fond : le sol ne la coupe plus d'un trait
+	vUv = vec3( position.xy + 0.5, ( c.y - aPos.y + 0.2 + viewMatrix[ 1 ][ 1 ] * q.y * taille ) / ( 0.3 * taille ) );
+	vec3 lum = ( uSun * ${PART_SOLEIL.toFixed(2)} + uSky * ${PART_CIEL.toFixed(2)} ) * ${(1 / LUMIERE_JOUR).toFixed(4)}; lum = mix( lum, vec3( dot( lum, vec3( 0.3, 0.59, 0.11 ) ) ), 0.5 );
+	vCol = vec4( aCol.rgb * lum * ( 0.84 + 0.36 * q.y ), aCol.a * smoothstep( 0.0, 0.12, age ) * pow( 1.0 - age, 1.3 ) );   // dessus éclairé
 }`,
-    fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying vec4 vCol;
+    fragmentShader: `uniform sampler2D map; varying vec3 vUv; varying vec4 vCol;
 void main() {
-	gl_FragColor = vec4( vCol.rgb, vCol.a * texture2D( map, vUv ).a );
+	gl_FragColor = vec4( vCol.rgb, vCol.a * texture2D( map, vUv.xy ).a * smoothstep( 0.0, 1.0, vUv.z ) );
 	#include <tonemapping_fragment>
 	#include <colorspace_fragment>
 }`,

@@ -1,6 +1,6 @@
 // Pièce « ciel » : brume, ciel peint, carte d'environnement, soleil d'été et son ombre dynamique qui suit le joueur.
 import * as THREE from 'three';
-import { JOUR, OMBRE_CENTRE, OMBRE_DEMI, SH } from '../soleil';
+import { BIAIS, JOUR, OMBRE_CENTRE, OMBRE_DEMI, OMBRE_FOND, SH } from '../soleil';
 import { AIR, AIR_HEX, couleurAir, lobeAir, versToile } from './air';
 import { canvasTex, rng } from './outils';
 import { vcMetal } from '../ornements';
@@ -175,8 +175,8 @@ export function ciel(d: Decor): void {
   const sun = new THREE.DirectionalLight(JOUR.soleil, JOUR.soleilI);
   const sunDir = new THREE.Vector3(-SH.dx * SH.k, 1, SH.dy * SH.k).normalize();
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
-  const sc = sun.shadow.camera; sc.left = sc.bottom = -OMBRE_DEMI; sc.right = sc.top = OMBRE_DEMI; sc.near = 1; sc.far = 160; sc.updateProjectionMatrix();
-  sun.shadow.bias = -0.0015; sun.shadow.normalBias = 0.03;
+  const sc = sun.shadow.camera; sc.left = sc.bottom = -OMBRE_DEMI; sc.right = sc.top = OMBRE_DEMI; sc.near = 1; sc.far = 1 + OMBRE_FOND; sc.updateProjectionMatrix();
+  sun.shadow.bias = BIAIS.fond; sun.shadow.normalBias = BIAIS.normale;
   scene.add(sun, sun.target);
   d.skyTex = skyTex; d.env = env; d.sun = sun; d.sunDir = sunDir;
   // la carte est tirée : la toile est relue maintenant, avant le jeu, puis rendue

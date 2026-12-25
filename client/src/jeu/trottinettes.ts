@@ -1,10 +1,11 @@
-// Dessin des trottinettes (T326) : un maillage instancié (un appel de dessin, seules les trottinettes dans le champ) et une
+// Dessin des trottinettes (T326) et des engins du parc (montures-geo.ts) : un maillage instancié par genre (un appel de dessin, seules les trottinettes dans le champ) et une
 // tache de contact sous chacune. Posée, elle penche sur sa béquille ; roulée, elle se couche avec son conducteur dans les virages.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { groundAt } from '@shared/world';
 import { TACHE, taches, teinteTache } from '../contact';
 import { GUIDON, PLATEAU_Y } from '../personnages/trottinette';
+import { DESSINS } from './montures-geo';
 
 /** Penchée sur sa béquille (rad, roulis). */
 export const BEQUILLE = 0.13;
@@ -32,36 +33,46 @@ export function trottGeo(): THREE.BufferGeometry {
   ])!;
 }
 
+/** Au-delà, un engin posé ne se dessine plus (m) : il est derrière les arbres. */
+const PORTEE = 90;
 export interface Trottinettes {
   debut(cam: THREE.Camera): void;
-  /** (x, y) sim, cap h, roulis (0 : droite), hauteur du sol sous elle (absente : celle du sol). */
-  poser(x: number, y: number, h: number, roulis: number, sol?: number): void;
+  /** Genre (rang de GENRES), numéro (sa teinte), (x, y) sim, cap h, roulis (0 : droite), hauteur du sol sous lui (absente : celle du sol). */
+  poser(genre: number, id: number, x: number, y: number, h: number, roulis: number, sol?: number): void;
   fin(): void;
 }
+/** Un maillage instancié par genre (un appel de dessin chacun, seulement s'il y en a un dans le champ) et une tache de contact sous chaque. */
 export function buildTrottinettes(scene: THREE.Scene): Trottinettes {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.08 });
-  const im = new THREE.InstancedMesh(trottGeo(), mat, PLACES_DESSIN), t = taches(PLACES_DESSIN);
-  im.frustumCulled = false; im.castShadow = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  const C = new THREE.Color();
-  const teinte = teinteTache(null);
-  for (let i = 0; i < PLACES_DESSIN; i++) { im.setColorAt(i, C.setHex(TEINTES[i % 3])); t.tuile.setX(i, TACHE.PIEDS); t.im.setColorAt(i, C.setRGB(teinte[0], teinte[1], teinte[2])); }
-  t.tuile.needsUpdate = true;
-  scene.add(im, t.im);
-  const M = new THREE.Matrix4(), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3();
+  // la teinte de l'instance ne va qu'au blanc pur : métal, cuir, rayures et pneus gardent leur couleur
+  mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n\tif ( min( color.r, min( color.g, color.b ) ) < 0.99 ) vColor.rgb = color.rgb;'); };
+  mat.customProgramCacheKey = () => 'monture';
+  const C = new THREE.Color(), total = PLACES_DESSIN * 3, t = taches(total), teinte = teinteTache(null);
+  const l = [{ geo: trottGeo, teintes: TEINTES, tache: [1.15, 0.5], boule: 1.2 }, ...DESSINS.slice(1).map(d => d!)].map((d, k) => {
+    const im = new THREE.InstancedMesh(d.geo(), mat, PLACES_DESSIN);
+    im.name = `monture-${k}`; im.frustumCulled = false; im.castShadow = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    for (let i = 0; i < PLACES_DESSIN; i++) im.setColorAt(i, C.setHex(d.teintes[0]));
+    scene.add(im);
+    return { d, im, n: 0, ids: new Int16Array(PLACES_DESSIN).fill(-1), couleur: false };
+  });
+  for (let i = 0; i < total; i++) { t.tuile.setX(i, TACHE.PIEDS); t.im.setColorAt(i, C.setRGB(teinte[0], teinte[1], teinte[2])); }
+  t.tuile.needsUpdate = true; scene.add(t.im);
+  const M = new THREE.Matrix4(), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), oeil = new THREE.Vector3();
   const frustum = new THREE.Frustum(), PV = new THREE.Matrix4(), boule = new THREE.Sphere(new THREE.Vector3(), 1.2);
   let n = 0;
   return {
-    debut(cam) { n = 0; frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); },
-    poser(x, y, h, roulis, sol = groundAt(x, y)) {
-      boule.center.set(x, sol + 0.6, -y);
-      if (n >= PLACES_DESSIN || !frustum.intersectsSphere(boule)) return;
-      E.set(roulis, h, 0); im.setMatrixAt(n, M.compose(P.set(x, sol, -y), Q.setFromEuler(E), S.set(1, 1, 1)));
-      E.set(0, h, 0); t.im.setMatrixAt(n, M.compose(P, Q.setFromEuler(E), S.set(1.15, 1, 0.5)));
-      n++;
+    debut(cam) { n = 0; for (const g of l) { g.n = 0; g.couleur = false; } oeil.setFromMatrixPosition(cam.matrixWorld); frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); },
+    poser(genre, id, x, y, h, roulis, sol = groundAt(x, y)) {
+      const g = l[genre]; boule.center.set(x, sol + 0.6, -y); boule.radius = g.d.boule;
+      if (g.n >= PLACES_DESSIN || n >= total || boule.center.distanceToSquared(oeil) > PORTEE * PORTEE || !frustum.intersectsSphere(boule)) return;
+      E.set(roulis, h, 0); g.im.setMatrixAt(g.n, M.compose(P.set(x, sol, -y), Q.setFromEuler(E), S.set(1, 1, 1)));
+      if (g.ids[g.n] !== id) { g.ids[g.n] = id; g.im.setColorAt(g.n, C.setHex(g.d.teintes[id % g.d.teintes.length])); g.couleur = true; }
+      E.set(0, h, 0); t.im.setMatrixAt(n, M.compose(P, Q.setFromEuler(E), S.set(g.d.tache[0], 1, g.d.tache[1])));
+      g.n++; n++;
     },
     fin() {
-      im.count = t.im.count = n; im.visible = t.im.visible = n > 0;
-      if (n) { im.instanceMatrix.needsUpdate = true; t.im.instanceMatrix.needsUpdate = true; }
+      for (const g of l) { g.im.count = g.n; g.im.visible = g.n > 0; if (g.n) g.im.instanceMatrix.needsUpdate = true; if (g.couleur) g.im.instanceColor!.needsUpdate = true; }
+      t.im.count = n; t.im.visible = n > 0; if (n) t.im.instanceMatrix.needsUpdate = true;
     },
   };
 }

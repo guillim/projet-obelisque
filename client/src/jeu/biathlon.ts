@@ -2,7 +2,7 @@
 // debout au stand. En joue, la vue passe dans l'œilleton ; joystick ou pouce droit déplacent la visée, le pouls la fait bouger. L'entraînement
 // au tir se fait sans courir : posture et souffle au choix, les plaques se relèvent toutes seules.
 import * as THREE from 'three';
-import { abscisse, arrivee, AVANCE, chemin, course, epaule, feu, finTir, flottement, manquees, mire, OEIL, partirCourse, PENALITE, PLAQUE_R, plaqueSous, penalites, pouls, presDuDepart, presDuPoste, prochain, RATEE, REPOS, stepCourse, tir, TOURS, viser, type Posture } from '@shared/biathlon';
+import { abscisse, arrivee, AVANCE, chemin, chercher, course, epaule, feu, finTir, flottement, manquees, mire, OEIL, partirCourse, PENALITE, PLAQUE_R, plaqueSous, penalites, pouls, presDuDepart, presDuPoste, prochain, RATEE, REPOS, stepCourse, tir, TOURS, viser, type Posture } from '@shared/biathlon';
 import { SKIS } from '@shared/glisse';
 import { N_PORTES, PORTE_DEMI, PORTES, STAND } from '@shared/noel';
 import { hypot } from '@shared/maths';   // et non Math.hypot, qui crée un tableau à chaque appel dans certains moteurs (Node 22)
@@ -18,7 +18,7 @@ import { footYaw, nowMs, setFootYaw } from './etat';
 import { free } from '@shared/actor';
 
 export const T = tir(), C = course();
-let b = REPOS, coupure = 0, posture: Posture = 1, record: number | null = null, msg = '', sous = '', msgT = 0, battu = 0, tombe = -1, attente = false;
+let b = REPOS, coupure = 0, posture: Posture = 1, record: number | null = null, msg = '', sous = '', msgT = 0, battu = 0, tombe = -1, attente = false, cote: -1 | 1 = 1;   // cote : une série part de la gauche, la suivante de la droite
 try { const r = parseFloat(localStorage.getItem('obelisque.biathlon') ?? ''); if (r > 0) record = r; } catch { /* ignoré */ }
 export const enTir = () => T.on;
 export const pouls_ = () => b;
@@ -42,7 +42,7 @@ export function changerSouffle(): void { if (E.on) { E.souffle = !E.souffle; dir
 export function abandonner(): void { if (T.on) baisser(); E.on = false; C.ph = 'non'; msgT = 0; montrerPorte(null); bloquer(false); }
 export const enJoue = () => { if (peutTirer()) sEntrainer(); };
 function epauler(p: Posture): void {
-  epaule(T, p); impacts.length = 0; setEpaulee(true); coupure = 0; attente = false; petites(p === 1); look.dx = look.dy = 0; tombe = -1; for (let k = 0; k < 5; k++) cacher(k, false);
+  cote = cote < 0 ? 1 : -1; epaule(T, p, cote); impacts.length = 0; setEpaulee(true); coupure = 0; attente = false; petites(p === 1); look.dx = look.dy = 0; tombe = -1; for (let k = 0; k < 5; k++) cacher(k, false);
   placer(STAND.x, STAND.y0, Math.PI / 2); dire(p === 1 ? 'TIR COUCHÉ' : 'TIR DEBOUT', 2.2, p === 1 ? 'Petites cibles : le point noir au centre' : 'Grandes cibles : tout le disque noir');
 }
 function baisser(): void { T.on = false; attente = false; petites(false); setEpaulee(false); look.dx = look.dy = 0; }
@@ -114,7 +114,7 @@ export function hudBiathlon(): void {
   const actif = enNoel(); if (!actif && !(hudE?.classList.contains('on') || body.classList.contains('vise'))) return;   // une fois sorti de Noël : un dernier passage, qui efface tout
   if (!hudE) {
     const st = document.createElement('style'); st.textContent = `#biathlon{position:fixed;inset:0;pointer-events:none;z-index:2;display:none;color:#fff;font-weight:800;text-align:center;text-shadow:0 1px 6px rgba(6,16,44,.75)}#biathlon.on{display:block}
-#biathlon .oeil{position:absolute;inset:0;display:none;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 0,rgba(0,0,0,0) 33vmin,rgba(4,8,18,.55) 36vmin,rgba(4,8,18,.94) 43vmin,#04080f 52vmin)}#biathlon.vise .oeil{display:block}
+#biathlon .oeil{position:absolute;inset:0;display:none;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 0,rgba(0,0,0,0) 33vmin,rgba(4,8,18,.55) 36vmin,rgba(4,8,18,.94) 43vmin,#04080f 52vmin)}#biathlon.vise .oeil{display:block}#biathlon .oeil::after{position:absolute;left:50%;top:50%;border:2.6vmin solid transparent}#biathlon.versd .oeil::after{content:'';border-left-color:#ffd23a;margin:-2.6vmin 0 0 11vmin}#biathlon.versg .oeil::after{content:'';border-right-color:#ffd23a;margin:-2.6vmin 0 0 -16.2vmin}
 #biathlon .oeil i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:1.1vmin solid rgba(8,11,18,.92);width:16vmin;height:16vmin;box-shadow:0 0 0 .25vmin rgba(255,255,255,.18),inset 0 0 0 .2vmin rgba(255,255,255,.2)}#biathlon .oeil i+i{width:66vmin;height:66vmin;border:1.6vmin solid #060a12;box-shadow:none}
 #biathlon.couche .oeil i:first-child{width:14vmin;height:14vmin}#biathlon.pret .oeil i:first-child{border-color:#1fae5c}
 #biathlon .oeil u{position:absolute;left:50%;top:58vmin;width:1.2vmin;height:40vmin;margin-left:-.6vmin;background:#060a12;top:calc(50% + 8.6vmin)}
@@ -133,6 +133,7 @@ body.vise #crosshair,body.vise #punch,body.vise #kick,body.vise #take,body.vise 
   }
   const crs = actif && C.ph !== 'non' && C.ph !== 'fini'; hudE.classList.toggle('on', actif); hudE.classList.toggle('vise', T.on); hudE.classList.toggle('couche', T.on && T.p === 1); hudE.classList.toggle('course', crs && !T.on); body.classList.toggle('vise', T.on); body.classList.toggle('ecole', E.on); hudE.classList.toggle('regle', C.ph === 'decompte');
   if (!actif) return;
+  const ou = T.on ? chercher(T) : 0; hudE.classList.toggle('versd', ou > 0); hudE.classList.toggle('versg', ou < 0);   // une flèche vers ses propres plaques
   if (T.on) { hudE.querySelectorAll('.plaques b').forEach((x, k) => x.classList.toggle('ok', T.touche[k])); el('.bas em').textContent = `♥ ${Math.round(b)}`; el('.bas s').textContent = '●'.repeat(T.balles) + '○'.repeat(5 - T.balles) + (E.on ? `  ${E.touches}/${E.tirs}` : ''); }
   if (crs) el('.chrono').textContent = `${duree(Math.max(0, C.t))}${penalites(C) ? ` +${penalites(C)} s` : ''} · ${C.tour >= TOURS ? 'ARRIVÉE' : `TOUR ${C.tour + 1}/${TOURS} · ${C.porte < N_PORTES ? `PORTE ${Math.max(1, C.porte)}/${N_PORTES - 1}` : 'AU TIR'}`} · ♥ ${Math.round(b)}`;
   const p = prochain(C); if (p) { (el('.fleche svg') as HTMLElement).style.transform = `rotate(${(footYaw - Math.atan2(p.y - walker.y, p.x - walker.x)).toFixed(3)}rad)`; el('.fleche span').textContent = Math.round(hypot(p.x - walker.x, p.y - walker.y)) + ' m'; }

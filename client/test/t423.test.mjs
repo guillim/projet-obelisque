@@ -6,7 +6,7 @@ import { desinscrire, inscrire, ZONES } from '@shared/zones';
 import { charger } from './lieu/index.mjs';
 import { baseDe } from './lieu/monde.mjs';
 import { contoursLointains } from '../src/decor/sol';
-import { DEVANT, DEVANT_FRAG, dansFacade, dehors, etatDevant, murFacade, partDevant, regarderDevant } from '../src/decor/devant';
+import { DEVANT, DEVANT_FRAG, dansFacade, dehors, etatDevant, inscrire as suivreRegle, murFacade, partDevant, regarderDevant } from '../src/decor/devant';
 import { viserSujet } from '../src/decor/efface';
 import { dansBoite, glisseMur } from '../src/zones/camera-mur';
 import { foot } from '../src/tuning';
@@ -98,7 +98,20 @@ describe('T423 : dos aux façades', () => {
     // monter, descendre (ou l'inverse) : un seul changement de sens par mur ; deux murs au plus autour de ces poses
     expect(bilan.filter(b => b[1] > 3)).toEqual([]);
   });
+  it('T396 : dos à la scène, l\'objet ouvert part avec son ombre posée, jamais le sol lointain dessous', () => {
+    const l = lieux[0]; for (let k = 0; k < 3; k++) image(l, 71, -73.06, Math.PI / 2);
+    expect(etatDevant()).toMatchObject({ envahi: true, large: 1 }); expect(etatDevant().objet).toBeTruthy();
+    expect(part(71, -76, 0.01)).toBe(1); expect(part(71, -76, 1)).toBe(1); expect(part(71, -76, -0.06)).toBe(0);
+  });
+  it('un matériau qui déclare déjà la boîte (le sol, T396) ne la déclare pas deux fois', () => {
+    for (const [nom, tete] of [['sol', 'uniform mat4 uDevantO;\n'], ['mur', '']]) {
+      const m = new THREE.MeshLambertMaterial({ name: `essai-${nom}` }), avant = `essai-${nom}`; m.onBeforeCompile = sh => { sh.fragmentShader = tete + sh.fragmentShader; }; m.customProgramCacheKey = () => avant;
+      const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), m)); suivreRegle(s); m.userData.trame = true;
+      const sh = { uniforms: {}, vertexShader: '', fragmentShader: 'void main() {\n}' }; m.onBeforeCompile(sh, null); m.userData.trame = false;
+      expect(sh.fragmentShader.match(/uniform mat4 uDevantO;/g)?.length, nom).toBe(1); expect(sh.fragmentShader).toContain('discard');
+    }
+  });
   it('le calcul par pixel : le sol n\'est jamais rejeté, un seul rejet', () => {
-    expect(DEVANT_FRAG).toContain(`dvP > 0.0 && dvH > ${DEVANT.ras.toFixed(3)}`); expect(DEVANT_FRAG.match(/discard/g).length).toBe(1);
+    expect(DEVANT_FRAG).toContain(`if ( dvH <= ${DEVANT.ras.toFixed(3)} ) dvP = 0.0;`); expect(DEVANT_FRAG).toContain(`uDevantP.w > 0.0 && dvH > ${DEVANT.dessous.toFixed(3)}`); expect(DEVANT_FRAG.match(/discard/g).length).toBe(1);
   });
 });
