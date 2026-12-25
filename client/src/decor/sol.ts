@@ -29,29 +29,34 @@ export const FISSURE = { part: 0.86, large: 0.003 };
 
 /** (T370) Le sol accroche la lumière. `paves` : contraste des pavés ajouté (dessus usés clairs, joints sombres) ; `rugosite` : pavés,
  *  dalles, enrobé, gravier, avant poli ; `poli` : part retirée à la rugosité par un dessus usé (pavés et enrobé, où le ton de la texture
- *  de détail dit la hauteur) et par la dalle la plus lisse (chacune son tirage) ; `pente` : chaque dalle posée un peu de travers
- *  (± la moitié, à la place de la teinte par dalle), `bombe` : et un peu bombée, d'où un côté clair et un côté sombre au joint ; `relief` : mètres de creux par unité de
- *  ton de la texture de détail (une pente en mètres : elle s'efface seule au loin, quand le pixel grandit). */
-export const GRANIT = { paves: 0.45, rugosite: [0.92, 0.8, 1.0, 1.1], poli: [0.66, 0.95], pente: 0.1, bombe: 0.15, relief: 0.006 };
-/** À Noël (variante NEIGE) les pavés gardent leur contraste d'avant T370 : la glace et la neige ne changent pas. */
+ *  de détail dit la hauteur) et par les dalles les plus lisses ; `suite` : dalles voisines qui partagent un tirage (en long, en rangs ; le
+ *  bord d'une suite est dentelé), sans quoi une dalle sur deux tranchait : un damier ; `pente` : une suite de dalles posée un peu de
+ *  travers dans le sens du soleil (± la moitié, à la place de la teinte par dalle) ; `bombe` : chaque dalle un peu bombée, d'où un côté
+ *  clair et un côté sombre au joint ; `relief` : mètres de creux par unité de ton (une pente en mètres s'efface seule au loin). */
+export const GRANIT = { paves: 0.45, rugosite: [0.92, 0.76, 1.0, 1.1], poli: [0.42, 1.0], suite: [3, 2], pente: 0.062, bombe: 0.15, relief: 0.006 };
+/** `SOL_ECLAT` : l'éclat du soleil suit le ton de la pierre, d'où des pavés plus clairs que d'autres et des joints éteints (`solReflet` est
+ *  donc compté double). À Noël (variante NEIGE) éclat et contraste des pavés d'avant T370 : la glace et la neige ne changent pas. */
 export const SOL_PAVES_GLSL = `
 #ifdef NEIGE
 #define SOL_PAVES 0.0
+#define SOL_ECLAT 0.5
 #else
 #define SOL_PAVES ${GRANIT.paves.toFixed(2)}
+#define SOL_ECLAT dt
 #endif`;
 /** (T370) Rugosité du sol. Avant, un ton clair rendait la pierre plus mate et le joint plus lisse que le pavé : à l'envers. `gd` : le
- *  tirage d'une dalle s'efface vers la moyenne quand elle devient petite à l'écran ; le ton, lui, est déjà fondu par `fd`. */
+ *  tirage des dalles s'efface quand elles deviennent petites à l'écran ; le ton, lui, est déjà fondu par `fd`. */
 export const SOL_POLI_GLSL = `
 	float gd = clamp( 1.4 - max( gw.x, gw.y ) * 4.0, 0.0, 1.0 ), gl2 = wm.g - ring + grand;
-	roughnessFactor = clamp( dot( wm, vec4( ${GRANIT.rugosite.map(v => v.toFixed(2)).join(', ')} ) ) * ( 1.0 - clamp( dt * 4.0 - 1.7, 0.0, 1.0 ) * mix( ${GRANIT.poli[0].toFixed(2)}, ${GRANIT.poli[1].toFixed(2)} * ( 0.4 + ( gu - 0.4 ) * gd ), gl2 ) ) * ( 1.0 - pol * 0.3 ), 0.18, 1.0 );`;
+	float gp = fract( dot( floor( gc * vec2( ${GRANIT.suite.map(v => (1 / v).toFixed(3)).join(', ')} ) + gt ), vec2( 0.7549, 0.5698 ) ) );
+	roughnessFactor = dot( wm, vec4( ${GRANIT.rugosite.map(v => v.toFixed(2)).join(', ')} ) ) * ( 1.0 - max( dt * 2.0 - 0.7, 0.0 ) * mix( ${GRANIT.poli[0].toFixed(2)}, ${GRANIT.poli[1].toFixed(2)} * gp * gp * gd, gl2 ) );`;
 /** (T370) Relief du sol, sans lecture de texture : la pente du détail par mètre, plus le plan propre à chaque dalle. Noël garde le calcul d'avant. */
 export const SOL_RELIEF_GLSL = `
 	{ vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition );
 #ifdef NEIGE
 	  sx = normalize( sx ); sy = normalize( sy ); vec2 dh = vec2( dFdx( dt ), dFdy( dt ) ) * 0.9;
 #else
-	  vec2 gi = ( vec2( gt, gh - 0.5 ) * ${(GRANIT.pente * DETAIL_TILE).toFixed(3)} - gf * ${(GRANIT.bombe * DETAIL_TILE).toFixed(3)} ) * ( gd * gl2 );
+	  vec2 gi = gf * ${(-GRANIT.bombe * DETAIL_TILE).toFixed(3)}; gi.x += gp * ${(GRANIT.pente * DETAIL_TILE).toFixed(3)} - ${(GRANIT.pente * DETAIL_TILE / 2).toFixed(3)}; gi *= gd * gl2;
 	  vec2 dh = vec2( dFdx( dt ), dFdy( dt ) ) * ${GRANIT.relief.toFixed(4)} + vec2( dot( gi, dUx ), dot( gi, dUy ) );
 #endif
 	  vec3 r1 = cross( sy, normal ), r2 = cross( normal, sx );
@@ -86,13 +91,14 @@ export const SOL_CARTE_GLSL = `
 	vec2 gs = vec2( 2.0, 4.0 ) - vec2( 0.5, 1.0 ) * step( 0.3, grand ), gq = dUv * gs; gq.x += 0.5 * mod( floor( gq.y ), 2.0 );
 	vec2 gw = max( fwD * gs, vec2( 1e-5 ) ), gf = fract( gq ) - 0.5, ge = 0.5 - abs( gf );
 	vec2 gj = clamp( ( vec2( 0.005, 0.01 ) - ge ) / gw + 0.5, 0.0, 1.0 ) * min( vec2( 1.0 ), vec2( 0.012, 0.024 ) / gw );
-	float gt = fract( sin( dot( floor( gq ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5;
+	vec2 gc = floor( gq );
+	float gt = fract( sin( dot( gc, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5;
 	// (T163) d'une dalle à l'autre le joint est plus ou moins creux (0,3 à 0,8 ; 0,5 partout avant), et une dalle sur sept porte
 	// une fissure fine en travers (3 mm, à peine sinueuse, filtrée à la taille du pixel comme le joint : elle pâlit au loin)
 	float gh = fract( gt * 91.7 + 0.5 ), gu = fract( gh * 3.3 ), gy = gf.y + 0.5;
 	float gx = 0.3 + 0.4 * fract( gh * 7.7 ) + ( gy - 0.5 ) * ( fract( gh * 13.3 ) - 0.5 ) * 0.5 + 0.012 * sin( gy * 31.0 + gh * 40.0 );
 	float gfi = step( ${FISSURE.part.toFixed(2)}, gh ) * clamp( 1.0 - abs( gf.x + 0.5 - gx ) / gw.x, 0.0, 1.0 ) * min( 1.0, ${(FISSURE.large / 1.6).toFixed(5)} / gw.x );
-	dd.b = mix( dd.b, ( 0.5 + ( dd.b - 0.5 ) * 0.85 ) * ( 1.0 - ( ${GRANDE_DALLE.joint[0].toFixed(2)} + ${(GRANDE_DALLE.joint[1] - GRANDE_DALLE.joint[0]).toFixed(2)} * gu ) * max( gj.x, gj.y ) - 0.5 * gfi ), grand );
+	dd.b = mix( dd.b, ( 0.075 + dd.b * 0.85 ) * ( 1.0 - ( ${GRANDE_DALLE.joint[0].toFixed(2)} + ${(GRANDE_DALLE.joint[1] - GRANDE_DALLE.joint[0]).toFixed(2)} * gu ) * max( gj.x, gj.y ) - 0.5 * gfi ), grand );
 	float dt = dot( dd, wm );
 	// (T291) plus de teinte tirée par petite dalle (± 4 %, un hachage à sinus par pixel : avec les ± 7 % de la texture de détail, un damier)
 	// Contre la répétition : le détail s'efface avec la distance (là où sa grille se lit en moiré) et une teinte
@@ -160,7 +166,7 @@ export function sols(d: Decor): void {
 	// Noël, par les uniformes solFonce et solFonce2 ; rien ne change au-dessus du seuil).
 	{ float sr = clamp( 1.0 - dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * solFonce.a, 0.0, 1.0 );
 	  vec3 so = mix( solOmbre * ( 1.0 + sr * ( solFonce.rgb + solFonce2 * sr ) ), solSoleil, solReste );
-	  reflectedLight.directDiffuse *= so; reflectedLight.indirectDiffuse *= so; reflectedLight.directSpecular *= solReflet * solReste; }`)
+	  reflectedLight.directDiffuse *= so; reflectedLight.indirectDiffuse *= so; reflectedLight.directSpecular *= solReflet * ( solReste * SOL_ECLAT ); }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 	${SOL_POLI_GLSL}${GLACE_SOL}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
