@@ -35,7 +35,6 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (B440) | doing | builder-gameplay | Owner, 25 Dec: take the loss (« conservons les 13% de circulation en moins »). End behind the Saint-Honoré corner; trial on `t194-fin-de-voie`; old page/server pairs must keep working. `zones.md`, Limits |
 | T401 | Scuffles between passers-by (B642) | review | builder-gameplay | `multi`, iPhone, redeploy |
 | T391 | **Crowd views under 350,000 triangles** | doing | builder-visual | After T371, T390 and with B745. (78,−64) heading 135°: 529,024 at night, 442,015 by day; 1,192 of 3,528 night views over. Behind the stage the hidden audience is still drawn. Same look, fewer calls too. Backlog B743, B744 |
-| T394 | **East garden wall and far river bank with life in them** (scenery look of 25 Dec, B702) | doing | builder-visual | Seen from the start and the crossing: a long blank wall, a flat grey strip across the river, a bare bridge deck. Backlog B748, B749 |
 
 ## Backlog (not ordered, not started)
 
@@ -234,7 +233,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B690 | T350: zone passers-by given loop 4 (`vie-zones.ts`) keep one frozen image beyond 14 m: give them a turn of talk |
 | B691 | T350: listeners turn only the head, never step or turn the body to the new speaker |
 | B697 | T353 : suiveur collé à son meneur (< 0,3 m) jusqu'à 20 s ; empreintes à refaire |
-| B702 | Scenery look of 25 Dec, the rest, ranked: far trees too alike (B353, B504); blank east wall; blind gables, south bank, bridge deck (B102); leaf bits in the sky, rue Royale planes; night ground an even blue sheet (B612) | later |
 | B770 | Scuffles differ between phones if started at once | later |
 | B771 | Walkers cross a scuffling pair | later |
 | B780 | T410: passers-by walk through the crêpe queue | later |
