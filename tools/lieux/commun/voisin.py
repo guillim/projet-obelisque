@@ -110,7 +110,7 @@ def rue_derriere(nom, O, Fe, rl, porte, rebond, arbres_depuis):
     """La rue du parent `nom` vue de l'enfant, dessinée dans le repère `rl` de celui-ci. `porte` : (x, y) du jeu ; la rue file vers le sud."""
     f = fiches.fiches()[nom]; st, R = f['paquet']['style'], RA.lire(nom); px, py = porte; sud = f['catalogue']['y']
     V = lambda nx, ny: (nx * rl.c + ny * rl.s, ny * rl.c - nx * rl.s)
-    M = [(*rl.lieu(*r[:2]), *rl.lieu(*r[2:4]), *V(*r[4:6]), *r[6:]) for r in R['rangees'] if abs(r[0] + r[2]) < 60 and max(r[1], r[3]) < py + 3 and (px - (r[0] + r[2]) / 2) * r[4] + (py + 40 - (r[1] + r[3]) / 2) * r[5] > 0]
+    M = [(*rl.lieu(*r[:2]), *rl.lieu(*r[2:4]), *V(*r[4:6]), *r[6:]) for r in R['rangees'] if abs(r[0] + r[2]) < 82 and max(r[1], r[3]) < py + 3 and any((px + a - (r[0] + r[2]) / 2) * r[4] + (py + b - (r[1] + r[3]) / 2) * r[5] > 0 for a, b in ((0, 40), (-30, 80), (30, 80)))]     # vue de face, ou de biais du carrefour (T402)
     Q = ReliefRenvoi(O, (1, 1, 1), RENVOI, rebond); FA = Facades(O, Q, rebond)
     for x0, y0, x1, y1, nx, ny, g, m, toit in M:
         L = math.dist((x0, y0), (x1, y1)); at = lambda s: (x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L)
@@ -123,6 +123,7 @@ def rue_derriere(nom, O, Fe, rl, porte, rebond, arbres_depuis):
         for x0, x1, z, u0, u1 in ((-xk, xk, 0.0, -5.0, 5.0), (-14.4, -xk, SLAB_H, -12.5, -9.5), (xk, 14.4, SLAB_H, 9.5, 12.5)):
             sol.face([(*rl.lieu(x, y), z) for x, y in ((x0, ya), (x1, ya), (x1, yb), (x0, yb))], (0, 0, 1), uv=[Fe.uv(*rl.lieu(x, py + y)) for x, y in ((u0, 3), (u1, 3), (u1, 9), (u0, 9))])
     uv = [Fe.uv(*rl.lieu(7.6, py + 4))] * 4
+    sol.face([(*rl.lieu(x, y), -0.15) for x, y in ((-42, sud), (42, sud), (42, py - 14), (-42, py - 14))], (0, 0, 1), uv=uv)        # T402 : les rues de côté
     for s in (-1, 1): sol.face([(*rl.lieu(s * xk, y), z) for y, z in ((sud, 0), (py, 0), (py, SLAB_H), (sud, SLAB_H))], (*V(-s, 0), 0), uv=uv)
     H, garde = PL.Houppiers(O), PL.Houppiers(O); W = ReliefRenvoi(O, (1, 1, 1), RENVOI, rebond)
     for x, y, rot, ech in R['arbres']:                                           # tous tirés, dans l'ordre du parent : les mêmes houppiers que les siens
@@ -147,7 +148,7 @@ class Porte(RepereLieu):
         self.maille(a); return a
 
 
-def _feuille(P, q, zone, pre):
+def _feuille(P, q, zone, fond, pre):
     """Le sol du voisin dans `zone` (x0, y0, x1, y1 du repère `q`), trottoirs et leur tranche, avec le morceau de sa feuille qu'il lit : maillage, textures, matériau."""
     nom = P.doc['nom']; sol = Maille({'position': 3, 'normal': 3, 'uv': 2})
     A, idx = P.maille(nom + '-sol'); sol.a = {k: v.reshape(-1).tolist() for k, v in A.items()}; sol.idx = idx.tolist(); q.retour.maille(sol)
@@ -158,6 +159,7 @@ def _feuille(P, q, zone, pre):
         B, k = P.maille(m['nom']); t = Maille({'position': 3, 'normal': 3}); t.a = {n: B[n].reshape(-1).tolist() for n in t.attrs}; t.idx = k.tolist(); q.retour.maille(t); b = np.array(t.a['position']).reshape(-1, 3); c = b[k.reshape(-1, 3)].mean(1)
         g = k.reshape(-1, 3)[(c[:, 0] > zone[0]) & (c[:, 0] < zone[2]) & (-c[:, 2] > zone[1]) & (-c[:, 2] < zone[3])]
         if len(g): s, inv = np.unique(g, return_inverse=True); n0 = sol.n(); sol.idx += [n0 + int(i) for i in inv.reshape(-1)]; sol.a['position'] += b[s].reshape(-1).tolist(); sol.a['normal'] += np.array(t.a['normal']).reshape(-1, 3)[s].reshape(-1).tolist(); sol.a['uv'] += (np.c_[b[s][:, [0, 2]], np.ones(len(s))] @ M).reshape(-1).tolist()
+    x0, y0, x1, y1 = fond; sol.face([(x0, y0, -0.15), (x1, y0, -0.15), (x1, y1, -0.15), (x0, y1, -0.15)], (0, 0, 1), uv=[tuple((np.array([0.0, -25.0, 1.0]) @ M).tolist())] * 4)     # dessous, la chaussée jusqu'au bout de la vue : pas de vide au pied des façades du fond
     T = {t['nom']: t for t in P.doc['tex']}; W, H = T['sol']['l'], T['sol']['h']; uv = np.array(sol.a['uv']).reshape(-1, 2); a = np.maximum(0, np.floor((uv.min(0) * (W, H) - 2) / 4) * 4).astype(int); z = np.minimum((W, H), np.ceil((uv.max(0) * (W, H) + 2) / 4) * 4).astype(int)
     sol.a['uv'] = ((uv * (W, H) - a) / (z - a)).reshape(-1).tolist(); tex = []
     for n in ('sol', 'sol-c', 'sol-m'):
@@ -181,7 +183,7 @@ def raccorder(B, mailles, textures, mats, nom, porte, pre, sens, r):
         for a, b, _, ech in copies(nom, i['nom']):
             x, y = q.lieu(a, b)
             if r['zone'][0] < x < r['zone'][2] and r['zone'][1] < y < r['zone'][3]: F.prisme(a, b, 0.24 * ech, 0.16 * ech, 0, 5.6 * ech, 4, (158, 150, 130))
-    sol, tex, mat = _feuille(P, q, r['sol'], pre + '-'); textures += tex; mats.append(mat); mailles += [dict(nom=pre + '-sol', mat=mat['nom'], m=sol, ombre=1), dict(nom=pre + '-volumes', mat='vcFlat', m=F)]
+    sol, tex, mat = _feuille(P, q, r['sol'], [r['zone'][0], 0.0, *r['zone'][2:]], pre + '-'); textures += tex; mats.append(mat); mailles += [dict(nom=pre + '-sol', mat=mat['nom'], m=sol, ombre=1), dict(nom=pre + '-volumes', mat='vcFlat', m=F)]
     if r.get('facades'):                                                          # l'atlas du voisin, quand il contient les pièces de celui d'ici
         for t in textures:
             if t['nom'] in ('facade', 'facade-m'): t.update({k: v for k, v in T[t['nom']].items() if k != 'o'}, data=P.octets(T[t['nom']]))
