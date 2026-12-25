@@ -35,7 +35,7 @@ describe('T292 : la place habitée', () => {
       const [px, py, cap] = spawnPoint(id), cx = Math.cos(cap), cy = Math.sin(cap), dx = x - px + cx * foot.camDist, dy = y - py + cy * foot.camDist, f = dx * cx + dy * cy, d = Math.hypot(dx, dy);
       return f > 0 && Math.abs(dy * cx - dx * cy) <= f * demi && d >= 6 && d <= 20;
     };
-    // mesuré sur la foule d'origin/main (81938e2) par la même règle : debout et marcheurs dans le champ, places 0 à 3 : 1, 0, 8, 1
+    // mesuré sur la foule d'origin/main (81938e2) par la même règle : debout et marcheurs dans le champ, places 0 à 3 : 0, 0, 8, 1
     const n = [0, 1, 2, 3].map(id => [...debout, ...marche].filter(i => voit(id, c.hx[i], c.hy[i])).length);
     const passent = [0, 1, 2, 3].map(id => [...equipes.values()].filter(e => e.length > 1 && Array.from({ length: Math.ceil(a.len[e[0]]) }, (_, m) => m).some(m => voit(id, a.ax[e[0]] + a.ux[e[0]] * m, a.ay[e[0]] + a.uy[e[0]] * m))).length);
     console.log('T292 première image, places 0 à 3 : personnes entre 6 et 20 m', n.join(' '), '; équipes dont le trajet y passe', passent.join(' '));

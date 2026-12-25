@@ -5366,3 +5366,11 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 - Retour vers la place, v7 puis v10 : (12,2 ; 299) 132 → 124 appels, 292 601 → 262 815 triangles ; (0 ; 492) 124 → 124, 277 053 → 251 743 ; (−43,7 ; 525) 127 → 125, 277 837 → 255 581. Programmes : 132 avant et après l'ouverture.
 - Non fait : point 6 (grille et réverbère devant le héros, règle dans `decor/devant.ts`, en cours de modification par T290) ; écorce marbrée ; flanc du palais non reproduit (mesures dans `docs/domaines/zones.md`).
 - Non mesuré : temps d'image. Aucune suite de rendu lancée. Rien vu sur un téléphone.
+
+## T292 — seconde passe (25 déc., branche `t292-place-vivante`)
+
+- La première image était presque vide : depuis les places de départ 0 à 3, 0, 0, 8 et 1 personnes entre 6 et 20 m dans le champ (origin/main). Maintenant 13, 15, 16 et 13 : groupes, personnes seules et équipes placés en repère caméra (`VUE0`, `VUE`, `VUE3`), passage droit devant réservé ; détails et chiffres dans `docs/domaines/comportements.md`.
+- Tirage : graine 3939 → 4133, choisie par une recherche (piste de ski 22 à 44 absents, piste des éléphants, rôles de téléphone, pigeons, lectures voisines, marcheurs longs) puis vérifiée par les fichiers de test.
+- Tests voisins, ligne par ligne : `banc-pose.ts` prend la taille de la foule (le banc débordait de ses taches, les ombres de la foule se perdaient) ; `t220-bascule` banc à la taille de la foule et 24 places (comme le jeu) au lieu de 6 ; `t241-alloc` choisit un porteur de téléphone par son rôle au lieu du rang 289 ; `t241-foule` mesure le selfie sur une période (31 s) au lieu de 33 s ; `t262` éloigne la caméra (40 m) avant de l'approcher, sans quoi un voisin gardait sa place entière ; `t292` 80 % → 75 % de debout liés (il faut plus de gens seuls) et un test de première image. Aucune borne de comportement retirée.
+- Coût (rendu logiciel, 667 × 297 au rapport 2, cinq modèles) : vue de départ 110 → 111 appels, 241 715 → 250 977 triangles (+3,8 %) ; nuit +3,0 %, Noël +2,9 % ; près de la fontaine sud 88 → 100 appels, +12 % de triangles (gens entiers à moins de 14 m). Page +4 187 octets. Temps d'image non mesuré, aucun iPhone.
+- Planches : `<scratchpad>/planches/T292/passe2/` (jour, nuit, Noël, avant / après).
