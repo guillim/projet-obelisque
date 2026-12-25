@@ -18,6 +18,7 @@ export interface Entree {
   /** Tous les maillages sont sur la carte graphique. */ chantierFini: boolean;
   /** Quelque chose de mobile, autre que mon joueur, est dans la zone au-delà du bord de la place (voiture partagée, promeneur,
    *  autre joueur) : la zone ne se ferme pas d'elle-même sous lui (T195 : rien ne saute au bord de la place). */ occupee: boolean;
+  /** T192 : une autre zone est voulue (sa règle d'approche joue) : celle-ci, vide et hors d'approche, se ferme sans attendre. */ ceder?: boolean;
 }
 /** Règles (m, s). Chaque seuil d'entrée a son seuil de sortie : rien ne clignote autour d'une distance. */
 /** Ce qui gèle les zones, écrit par le jeu sans que jeu/zones.ts ait à l'importer : le banc de mesure en cours (jeu/banc.ts),
@@ -78,6 +79,7 @@ export function avancer(c: Cycle, z: ZoneCat, e: Entree): Ordre {
       // T195 : fermeture immédiate, sans attendre les lisses (une voiture automatique les tient levées la moitié du temps) : l'aire,
       // les solides et les maillages partent dans le pas ; les lisses redescendent ensuite d'elles-mêmes, comme derrière une voiture.
       if (e.doitFermer) return va('repos', 'liberer');
+      if (e.ceder && !e.occupee && !approche(z, e)) return va('repos', 'liberer');
       if (e.occupee || distancePorte(z, e.x, e.y) <= REGLES.FERME_D || approche(z, e)) c.loin = -1;
       else { if (c.loin < 0) c.loin = e.t; if (e.t - c.loin >= REGLES.FERME_S) return va('repos', 'liberer'); }
       return 'rien';

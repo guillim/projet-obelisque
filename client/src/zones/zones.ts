@@ -6,9 +6,11 @@
 // d'autres textures, donc le même programme. Ce fichier ne connaît pas le jeu : jeu/zones.ts lui donne la scène et, à chaque pas, où est le joueur.
 import * as THREE from 'three';
 import { inscrire } from '../decor/devant';
-import { fermerZone, ouvrirZone, PORTE_MIN } from '@shared/world';
+import { fermerZone, GRILLE, ouvrirZone, PORTE_MIN } from '@shared/world';
 import { nomPaquet, ZONES, type ZoneCat } from '@shared/zones';
-import { avancer, cycleNeuf, REGLES, retenue, type Cycle, type Entree } from './cycle';
+import { cacherArbres } from './masque';
+import { monterCopies, type Copies } from './inst';
+import { approche, avancer, cycleNeuf, REGLES, retenue, type Cycle, type Entree } from './cycle';
 import { deBase64, decompresser, lirePaquet, type MatZone, type PaquetZone } from './paquet';
 import { hdBase } from '../hd';
 
@@ -41,10 +43,14 @@ export interface Hote { scene: THREE.Scene; renderer: THREE.WebGLRenderer; camer
 export interface MesuresZone { octets: number; cache: boolean; reseau: number; decodage: number; chantier: number; total: number; tranche: number; triangles: number; /** Mémoire graphique des textures (octets). */ textures: number }
 interface Active {
   cat: ZoneCat; cycle: Cycle; essai: number; coupe: AbortController | null; paquet: PaquetZone | null; etatPaquet: Entree['paquet']; raison: string;
-  retenue: number; mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[]; bitmaps: Map<string, ImageBitmap>; chantier: Generator<void, void, void> | null; fini: boolean; images: number; t0: number; tRecu: number; mes: MesuresZone | null;
+  retenue: number; mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[]; bitmaps: Map<string, ImageBitmap>; geometries: THREE.BufferGeometry[]; copies: Copies | null; chantier: Generator<void, void, void> | null; fini: boolean; images: number; t0: number; tRecu: number; mes: MesuresZone | null;
 }
-let hote: Hote | null = null, images = 0;
-const zones: Active[] = ZONES.map(cat => ({ cat, cycle: cycleNeuf(), essai: 0, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], textures: [], materiaux: [], bitmaps: new Map(), chantier: null, fini: false, images: 0, t0: 0, tRecu: 0, mes: null }));
+let hote: Hote | null = null, images = 0, envoiEnCours = false, joueurX = 0, joueurY = 0;
+/** B549 : images au plus qu'un chantier attend, en tout, qu'un paquet photo ou personnes ait fini d'envoyer (≈ 2 s à 60 images par seconde). */
+export const ATTENTE_MAX = 120;
+/** Signe de la sortie pendant le chargement : les lisses ou les vantaux bougent un peu. */
+const signe = (cat: ZoneCat, v: number) => { if (cat.porte < 0) GRILLE.min = v; else PORTE_MIN[cat.porte] = v; };
+const zones: Active[] = ZONES.map(cat => ({ cat, cycle: cycleNeuf(), essai: 0, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], geometries: [], copies: null, textures: [], materiaux: [], bitmaps: new Map(), chantier: null, fini: false, images: 0, t0: 0, tRecu: 0, mes: null }));
 export function brancherZones(h: Hote): void { hote = h; }
 
 /** Adresse du paquet : `?zonebase=` (tests), sinon le dossier zones/ à côté de la page ; null pour une page ouverte en fichier. */
@@ -86,7 +92,10 @@ async function recuperer(a: Active, essai: number): Promise<void> {
 function* chantier(a: Active): Generator<void, void, void> {
   const h = hote!, p = a.paquet!;
   const mats = new Map<string, THREE.Material | null>(), tex = new Map<string, THREE.Texture>();
+  let attendu = 0;
   for (const t of p.tex) {
+    // B549 : une texture ne s'envoie pas dans l'image où un autre paquet envoie les siennes, sauf à attendre trop longtemps
+    while (envoiEnCours && attendu < ATTENTE_MAX) { attendu++; yield; }
     const x = t.c ? new THREE.DataTexture(t.data, t.l, t.h, FORMATS[t.c]) : new THREE.Texture(a.bitmaps.get(t.nom));
     x.flipY = false; x.unpackAlignment = 1; x.generateMipmaps = true; x.minFilter = THREE.LinearMipmapLinearFilter; x.magFilter = THREE.LinearFilter;
     if (t.rep) x.wrapS = x.wrapT = THREE.RepeatWrapping;
@@ -98,13 +107,23 @@ function* chantier(a: Active): Generator<void, void, void> {
     const base = materiau(h.scene, d.base); if (!base) throw new Error(`matériau inconnu : ${d.base}`);
     const c = variante(base, d, tex); a.materiaux.push(c); mats.set(d.nom, c);
   }
+  const parNom = (nom: string) => { if (!mats.has(nom)) mats.set(nom, materiau(h.scene, nom)); return mats.get(nom) ?? null; };
+  const modeles = new Map<string, { geo: THREE.BufferGeometry; mat: string; ordre: number; ombre: boolean }>();
   for (const m of p.mailles) {
-    if (!mats.has(m.mat)) mats.set(m.mat, materiau(h.scene, m.mat));
-    const mat = mats.get(m.mat); if (!mat) throw new Error(`matériau inconnu : ${m.mat}`);
+    if (!m.modele && !mats.has(m.mat)) mats.set(m.mat, materiau(h.scene, m.mat));
+    const mat = mats.get(m.mat); if (!mat && !m.modele) throw new Error(`matériau inconnu : ${m.mat}`);
     const g = new THREE.BufferGeometry();
     for (const k in m.att) g.setAttribute(k, new THREE.BufferAttribute(m.att[k].a, m.att[k].t));
-    g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere();
-    const o = new THREE.Mesh(g, mat); o.name = m.nom; o.matrixAutoUpdate = false; o.visible = false; o.receiveShadow = m.ombre; o.renderOrder = m.ordre; a.mailles.push(o);
+    g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere(); a.geometries.push(g);
+    if (m.modele) { modeles.set(m.nom, { geo: g, mat: m.mat, ordre: m.ordre, ombre: m.ombre }); yield; continue; }
+    // B548 : un nom propre à la zone, jamais celui d'une pièce de la place qu'elle remplace
+    const o = new THREE.Mesh(g, mat!); o.name = `zone-${a.cat.nom}-${m.nom}`; o.matrixAutoUpdate = false; o.visible = false; o.receiveShadow = m.ombre; o.renderOrder = m.ordre; a.mailles.push(o);
+    yield;
+  }
+  if (p.inst.length) {
+    // le gabarit d'un matériau dérivé est celui de sa base
+    a.copies = monterCopies(h.scene, a.cat.nom, p.inst, modeles, parNom, n => p.mats.find(d => d.nom === n)?.base ?? n);
+    a.copies.maj(joueurX, joueurY); a.mailles.push(...a.copies.mailles); a.geometries.push(...a.copies.geometries);
     yield;
   }
   let lies = false; const groupe = new THREE.Group(); for (const o of a.mailles) groupe.add(o);
@@ -119,33 +138,42 @@ function* chantier(a: Active): Generator<void, void, void> {
 }
 function liberer(a: Active): void {
   fermerZone(a.cat.nom, a.cat.porte); montrer(a, false);
-  for (const o of a.mailles) { o.removeFromParent(); o.geometry.dispose(); }
+  for (const o of a.mailles) { o.removeFromParent(); if (o instanceof THREE.InstancedMesh) o.dispose(); }
+  for (const g of a.geometries) g.dispose();
   for (const m of a.materiaux) m.dispose();
   for (const t of a.textures) t.dispose();
   for (const b of a.bitmaps.values()) b.close();
-  a.mailles = []; a.materiaux = []; a.textures = []; a.bitmaps = new Map(); a.paquet = null; a.chantier = null; a.fini = false; a.etatPaquet = 'attente'; a.essai++; a.coupe?.abort(); a.coupe = null;
+  a.mailles = []; a.geometries = []; a.copies = null; a.materiaux = []; a.textures = []; a.bitmaps = new Map(); a.paquet = null; a.chantier = null; a.fini = false; a.etatPaquet = 'attente'; a.essai++; a.coupe?.abort(); a.coupe = null;
 }
 function montrer(a: Active, on: boolean): void {
   for (const o of a.mailles) o.visible = on;
-  for (const n of a.cat.remplace) { const o = hote!.scene.getObjectByName(n); if (o) o.visible = !on; }
+  hote!.scene.traverse(o => { if (a.cat.remplace.includes(o.name)) o.visible = !on; });
+  cacherArbres(on && a.paquet ? a.paquet.sim.aire : AUCUNE);
 }
 
 /** À chaque pas de simulation : fait avancer le cycle de chaque zone et exécute son ordre. */
 /** Entrée du cycle, remplie à chaque pas (aucune allocation par pas : règle de docs/domaines/performance.md). */
-const E: Entree = { t: 0, x: 0, y: 0, vx: 0, vy: 0, peutCharger: false, doitFermer: false, paquet: 'attente', chantierFini: false, occupee: false };
+const AUCUNE: never[] = [];
+const E: Entree = { ceder: false, t: 0, x: 0, y: 0, vx: 0, vy: 0, peutCharger: false, doitFermer: false, paquet: 'attente', chantierFini: false, occupee: false };
 /** `mobiles` : quelque chose de mobile (hors mon joueur) est dans une zone ouverte, au-delà du bord de la place (jeu/zones-mobiles.ts). */
-export function pasZones(t: number, x: number, y: number, vx: number, vy: number, peutCharger: boolean, doitFermer: boolean, mobiles: boolean): void {
+export function pasZones(t: number, x: number, y: number, vx: number, vy: number, peutCharger: boolean, doitFermer: boolean, mobiles: boolean, niveau = Infinity): void {
   if (!hote) return;
+  joueurX = x; joueurY = y;
   E.t = t; E.x = x; E.y = y; E.vx = vx; E.vy = vy; E.doitFermer = doitFermer;
   // la place et une zone à la fois : tant qu'une zone n'est pas au repos, les autres n'ont pas le droit de charger
   let occupee: Active | null = null;
   for (let k = 0; k < zones.length && !occupee; k++) if (zones[k].cycle.etat !== 'repos' && zones[k].cycle.etat !== 'echec') occupee = zones[k];
   for (let k = 0; k < zones.length; k++) {
     const a = zones[k], cat = a.cat, cycle = a.cycle;
-    E.peutCharger = peutCharger;
+    // T192 : un serveur en ligne qui ne connaît pas cette zone la tient fermée, les autres ouvrent comme avant
+    const sourd = niveau < cat.proto;
+    E.doitFermer = doitFermer || sourd; E.peutCharger = peutCharger && !sourd;
     // T196 : voulue mais retenue par une garde (jamais par une autre zone en cours) : signe à la porte, SIGNE_S s au plus
     if (retenue(cycle, cat, E)) { if (a.retenue < 0) a.retenue = t; } else a.retenue = -1;
-    E.peutCharger = peutCharger && (!occupee || occupee === a); E.paquet = a.etatPaquet; E.chantierFini = a.fini; E.occupee = mobiles;
+    E.peutCharger = peutCharger && !sourd && (!occupee || occupee === a); E.paquet = a.etatPaquet; E.chantierFini = a.fini; E.occupee = mobiles;
+    // T192 : la zone ouverte cède sa place à celle vers laquelle je me dirige (jamais avec quelque chose de mobile dedans)
+    E.ceder = false;
+    if (cycle.etat === 'ouverte' && peutCharger) for (let j = 0; j < zones.length; j++) { const b = zones[j]; if (j !== k && b.cycle.etat === 'repos' && b.cycle.echecs < REGLES.ECHECS && niveau >= b.cat.proto && approche(b.cat, E)) E.ceder = true; }
     const o = avancer(cycle, cat, E);
     if (o === 'charger') { a.etatPaquet = 'attente'; a.raison = ''; const essai = ++a.essai; recuperer(a, essai).catch(err => { if (a.essai === essai) { a.etatPaquet = 'echec'; a.raison = String((err as Error)?.message ?? err); } }); }
     else if (o === 'abandonner') { if (cycle.etat !== 'echec') a.raison = 'abandonné'; liberer(a); }
@@ -154,8 +182,8 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
     else if (o === 'reveil') hote.veille(false);
     else if (o === 'liberer') liberer(a);
     // signe à la porte pendant le chargement : les lisses battent un peu, sans rien de plus à dessiner
-    if (cycle.etat === 'charge' || cycle.etat === 'chantier' || (cycle.etat === 'repos' && a.retenue >= 0 && t - a.retenue < REGLES.SIGNE_S)) PORTE_MIN[cat.porte] = 0.14 + 0.08 * Math.sin(t * 5);
-    else if (cycle.etat === 'repos' || cycle.etat === 'echec') PORTE_MIN[cat.porte] = 0;
+    if (cycle.etat === 'charge' || cycle.etat === 'chantier' || (cycle.etat === 'repos' && a.retenue >= 0 && t - a.retenue < REGLES.SIGNE_S)) signe(cat, 0.14 + 0.08 * Math.sin(t * 5));
+    else if (cycle.etat === 'repos' || cycle.etat === 'echec') signe(cat, 0);
   }
 }
 /** À chaque image, avant le rendu : une tranche de chantier. `envoi` (T196) : un paquet photo ou personnes vient d'envoyer des
@@ -164,8 +192,9 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
  *  7 à 20 s.) Depuis T191 le paquet d'une zone porte des textures, une étape chacune : elles n'attendent pas une image sans
  *  `envoi`, ce qui reste à mesurer puis à trancher (B549, docs/domaines/zones.md). */
 export function imageZones(envoi = false): void {
-  images++;
+  images++; envoiEnCours = envoi;
   for (const a of zones) {
+    if (a.copies && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) a.copies.maj(joueurX, joueurY);
     if (a.cycle.etat !== 'chantier' || a.fini || !a.paquet) continue;
     a.chantier ??= chantier(a);
     const t0 = performance.now();
