@@ -5425,3 +5425,13 @@ Ce qui reste : le sol vécu se lit peu à la caméra du jeu, et la demi-place ch
 - Marche (touche tenue) à travers les seuils, une image toutes les 300 ms, 4,6 m entre deux images : voile à 120 m (x de 230,3 à 225,7 : 118 → 128 appels ; autre ligne 226,5 → 221,9 : 116 → 127), voile à 200 m (x de 307,8 à 303,2 : 119 → 129), portée des troncs depuis le portail (x de 119 à 189 : 65 → 57 appels). Rien vu apparaître ni disparaître sur les images de part et d'autre ; pas un contrôle image par image.
 - Mesures (appels / triangles) : (345, 70) 117 / 233 185 ; (410, 85) 114 / 232 192 ; (330, 0) 120 / 236 941 ; (589, −1) 114 / 222 435 ; (312, 0) 119 / 226 170 ; place, jardin ouvert, (55, −40) 98 / 266 957 et (60, 45) 79 / 236 684.
 - Non fait : relief d'écorce, sable vide de l'allée à (140, 0), parasols et caméra des kiosques (il faut un solide de zone « en hauteur seulement » dans `shared/world.ts`), bout est, parterres, texture des murs.
+**Étapes 2 et 3** (paquet v12), après le regard de l'orchestrateur sur l'étape 1 (houppiers trop citron, fûts en poteaux lisses) :
+- Platanes : vert olive moyen, cœur des lobes plein et sombre ; fourche à 4 m, fût coudé, charpentières coudées, plaques d'écorce plus contrastées. Bois 168 / 54 / 6 triangles.
+- Relais à la porte, côté place (`lointain.ts`, `relaisRoyale`) : rangs de platanes en bandes de feuillage, ardoise des mansardes, souches, rez-de-chaussée sombre devant les murs lointains, fûts du temple assombris (`MADELEINE.futs`). Tout dans `lointain-royale`, que la zone remplace : aucun appel de dessin. Mesures de teintes fermée / ouverte dans `docs/domaines/zones.md`.
+- Devantures : mur de fond à 0,55 m derrière chaque façade, dans `royale-sol` (matériau jamais tramé). Pixels clairs dans la trame à (13,98 ; 204) : 160 → 20 dans la même boîte.
+- Paquet : 1 854 624 octets, 57 668 triangles (59 312 à l'endroit le plus chargé, copies à leur niveau), 23,7 Mo de textures.
+- Appels de dessin dos à la Madeleine, médiane de 12 lectures, contenu v10 puis v12 sur la même page : 133 → 133, 122 → 120, 133 → 132.
+- `t260.test.mjs` : son lecteur de texel ne retient plus que les triangles à plat (le sol porte désormais des pans debout).
+- Non fait : motos et scooters garés (point 4, B603) ; voitures garées au relais (B607) ; `large` et `teinte` des lots d'arbres sans usage (B606).
+- Non vérifié : temps d'image, iPhone, suites de rendu, la bascule du bois à 32 m en suite d'images, le relais en marchant (deux images fixes, fermée et ouverte), le monde de Noël et la nuit avec les bandes de feuillage du lointain.
+
