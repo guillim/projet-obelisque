@@ -16,8 +16,12 @@ import zones_royale_facades as A
 import zones_royale_eglise as G
 import zones_royale_sculpture as U
 import zones_royale_platanes as PL
+import sol_rue as SR  # noqa: E402  (tools/lieux/commun)
+import voirie as V  # noqa: E402  (tools/lieux/commun)
+from commerces import Commerces  # noqa: E402  (tools/lieux/commun)
 from facades import FER_N, PIERRE, PIERRE_C, PROF, RENVOI, Facades, haut_maison, maisons_tirees  # noqa: E402  (tools/lieux/commun)
-from mobilier_rue import VERT, VERT_C, deux_roues, poseur, rue  # noqa: E402  (tools/lieux/commun)
+from sol_rue import DALLE, ENROBE, ENROBE_Z, PARVIS, PAVE  # noqa: E402
+from mobilier_rue import deux_roues, poseur, rue  # noqa: E402  (tools/lieux/commun)
 
 RUE, Y_BORD, Y_BLOC = 11.4, 172.0, 194.84        # demi-largeur entre les palais, bord de la place, fin des palais (palais.ts)
 H_PAL = 24.0                                      # hauteur des palais
@@ -36,16 +40,13 @@ REBOND = 0.4                                      # part de soleil renvoyée au 
 FOND = 85.0                                       # profondeur des rues transversales jusqu'à la façade qui les ferme
 PLI_X, PLI_Y = 15.5, 516.0                        # au-delà de PLI_Y la feuille de sol repliée n'a que |x| > PLI_X (zones_outils.Feuille)
 CLARTE, CLARTE_Y = 1.24, (176.0, 204.0)           # sol de la rue plus clair que l'enrobé de la place : rampe de y à y, pour ne rien montrer à la porte
-PAVE, ENROBE, DALLE, PARVIS = (152, 148, 126), (146, 142, 134), (184, 179, 158), (200, 187, 164)   # teintes de la place (sol-texture.ts)
 ALLEE_X = (28.6, 32.4, 34.6)                       # contre-allées de l'église : bord côté grille, rive du stationnement, bord extérieur
-ENROBE_Z, CONES_PAS = (150, 140, 122), 3.0             # enrobé de la zone : plus chaud que celui de la place, qui tirait au lilas sous le ciel
+CONES_PAS = 3.0
 FOND_MUR = (18.0, 405.0)                           # T284 : point du sol dont le mur de fond des façades prend le texel
 PLATANES_Y = 470.0                                 # T284 : au sud, les houppiers de la rue ; au nord, ceux de la place, par côté
 # grain de sel (comme zones_tuileries.py) : un champ que la page ne lit pas ; le changer quand le base64 du paquet contient par hasard un nom que docs.mjs interdit
 SEL = 1
 COUPE_Y = 536.0                                    # T282 : plan qui sépare les blocs de mobilier et d'église (au nord de la caméra des vues de retour)
-# T302 : gain des pans de toit et de banne des baraques tournés vers la chaussée, à l'ombre portée puis au soleil rasant
-DOS = ((2.7, 2.15, 1.5), (1.9, 1.7, 1.35))
 # T302 (B651), relevé d'OpenStreetMap au nord de l'église : piste cyclable en travers de la dalle (axe, demi-largeur), arrêtée au
 # bord droit de la dalle du paquet ; voie de service du parc souterrain (x ouest, x est, fond de la trémie, bouche, dalle de couverture) :
 # le relevé la mène à y = 614,5, où le paquet a un banc (-42,7 ; 612, long de 6 m) : la trémie s'arrête 2 m avant lui
@@ -102,22 +103,7 @@ def construire(S):
 
     # ------------------------------------------------------------------ sol : dallages surélevés, chaussée pavée, feuille peinte
     rect = lambda x0, y0, x1, y1: [(min(x0, x1), min(y0, y1)), (max(x0, x1), min(y0, y1)), (max(x0, x1), max(y0, y1)), (min(x0, x1), max(y0, y1))]
-    def refuge(s):
-        """Refuge triangulaire aux coins arrondis (rayon 1,6 m), comme se posent des bordures de granit : polygone convexe."""
-        som, ray, pts = [(s * 37.0, 471.5), (s * 51.0, 471.5), (s * 51.0, 484.5)], 1.6, []
-        for i, B in enumerate(som):
-            A_, C_ = som[i - 1], som[(i + 1) % 3]; u, v = ((q[0] - B[0], q[1] - B[1]) for q in (A_, C_)); lu, lv = math.hypot(*u), math.hypot(*v)
-            u, v = (u[0] / lu, u[1] / lu), (v[0] / lv, v[1] / lv); dm = math.acos(u[0] * v[0] + u[1] * v[1]) / 2; d = ray / math.tan(dm); b = (u[0] + v[0], u[1] + v[1]); lb = math.hypot(*b)
-            c = (B[0] + b[0] / lb * ray / math.sin(dm), B[1] + b[1] / lb * ray / math.sin(dm)); p0, p1 = (B[0] + u[0] * d, B[1] + u[1] * d), (B[0] + v[0] * d, B[1] + v[1] * d)
-            a0 = math.atan2(p0[1] - c[1], p0[0] - c[0]); da = (math.atan2(p1[1] - c[1], p1[0] - c[0]) - a0 + math.pi) % (2 * math.pi) - math.pi
-            pts += [(c[0] + ray * math.cos(a0 + da * k / 5), c[1] + ray * math.sin(a0 + da * k / 5)) for k in range(6)]
-        return pts
-    def rives(poly):
-        """Arêtes de bordure d'un polygone convexe, normales vers le dehors."""
-        gx, gy = sum(q[0] for q in poly) / len(poly), sum(q[1] for q in poly) / len(poly); r = []
-        for (xa, ya), (xb, yb) in zip(poly, poly[1:] + poly[:1]):
-            n = (yb - ya, xa - xb); q = math.hypot(*n); k = 1 if n[0] * ((xa + xb) / 2 - gx) + n[1] * ((ya + yb) / 2 - gy) > 0 else -1; r.append((xa, ya, xb, yb, k * n[0] / q, k * n[1] / q))
-        return r
+    refuge = lambda s: SR.coins_ronds([(s * 37.0, 471.5), (s * 51.0, 471.5), (s * 51.0, 484.5)], 1.6)      # refuge triangulaire du sud de la place
     DAL, ARETES = [], []                 # dallages (polygone convexe, genre) ; arêtes de bordure [x0, y0, x1, y1, nx, ny] (normale vers la chaussée)
     for s in (-1, 1):
         c = COTES[s]; xs, xn, ks, kn, px, rt = c['xs'], c['xn'], c['ks'], c['kn'], c['px'], c['rt']
@@ -128,40 +114,25 @@ def construire(S):
                    (s * (xs + FOND), T1 - 3, s * kn, T1 - 3, 0, -1), (s * kn, T1 - 3, s * kn, SUD_Y, -s, 0), (s * kn, SUD_Y, s * rt, SUD_Y, 0, 1), (s * rt, SUD_Y, s * rt, NORD_Y, -s, 0),
                    (s * PLI_X, NORD_Y, s * rt, NORD_Y, 0, -1), (s * PARVIS_X, PARVIS_Y, s * PARVIS_X, ESP_Y0, s, 0), (s * PARVIS_X, ESP_Y0, s * ESP_X, ESP_Y0, 0, -1),
                    (s * ESP_X, ESP_Y0, s * ESP_X, ESP_Y1, s, 0), (s * PLI_X, ESP_Y1, s * ESP_X, ESP_Y1, 0, 1),
-                   *rives(refuge(s))]
+                   *SR.rives(refuge(s))]
     DAL += [(rect(-PLACE_X[0], NORD_Y, PLACE_X[1], PY), 'g'), (rect(-PARVIS_X, PARVIS_Y, PARVIS_X, ESP_Y0), 'p'), (rect(-ESP_X, ESP_Y0, ESP_X, ESP_Y1), 'p')]
     ARETES += [(-PARVIS_X, PARVIS_Y, PARVIS_X, PARVIS_Y, 0, -1)]
     Fe = Feuille(lambda x, yb: (yb <= PY + 2) & (np.abs(x) > PLI_X - 0.5), PAVE)
     Fe.masque[:] = (255, 0, 0, 0)                                                # pavés en éventail de la place (canal rouge), sans poli
-    def dans(poly):
-        m = np.ones(Fe.x.shape, bool); n = len(poly)
-        sens = np.sign(sum(poly[i][0] * poly[(i + 1) % n][1] - poly[(i + 1) % n][0] * poly[i][1] for i in range(n)))
-        for i in range(n):
-            (xa, ya), (xb, yb) = poly[i], poly[(i + 1) % n]; m &= ((xb - xa) * (Fe.y - ya) - (yb - ya) * (Fe.x - xa)) * sens >= 0
-        return m
+    dans = lambda poly: SR.dans(Fe, poly)
     # enrobé : carrefour Saint-Honoré et ses branches, contre-allées de l'esplanade le long de l'église
     for q in (rect(-SW - FOND, T0, SE + FOND, T1),): m = dans(q); Fe.rgb[m] = ENROBE; Fe.masque[m] = (0, 0, 255, 0)
     route = Fe.masque[..., 0] == 255
     # traces de roues polies et plus claires, film gras entre elles (deux files par sens)
     for y0, y1, voies in ((Y_BORD - 2, T0, (-6.4, -2.4, 3.0, 7.0)), (T1, SUD_Y + 6, (-10.6, -6.6, -2.6, 3.0, 7.0, 11.0))):
-        b = (Fe.y >= y0) & (Fe.y < y1) & route
-        for v in voies:
-            dx = Fe.x - v; tr = np.exp(-((dx - 0.8) / 0.3) ** 2) + np.exp(-((dx + 0.8) / 0.3) ** 2)
-            Fe.rgb[b] *= (1 + 0.06 * tr - 0.04 * np.exp(-(dx / 0.4) ** 2))[b][:, None]
-            Fe.masque[..., 3] = np.where(b, np.maximum(Fe.masque[..., 3], np.clip(tr * 190, 0, 190).astype(np.uint8)), Fe.masque[..., 3])
+        SR.roues(Fe, (Fe.y >= y0) & (Fe.y < y1) & route, Fe.x, voies)
     for poly, g in DAL:
         m = dans(poly); Fe.rgb[m] = PARVIS if g == 'p' else DALLE; Fe.masque[m] = (0, 255, 0, 0)
     for s in (-1, 1):
         m = dans(rect(s * ALLEE_X[0], ESP_Y0 + 2, s * ALLEE_X[2], ESP_Y1 - 2)); Fe.rgb[m] = ENROBE; Fe.masque[m] = (0, 0, 255, 0)
     m = dans(rect(RAMPE[0], RAMPE[4], RAMPE[1], ESP_Y1)); Fe.rgb[m] = ENROBE; Fe.masque[m] = (0, 0, 255, 0)   # T302 : voie de service du parc souterrain
-    for x0, y0, x1, y1, nx, ny in ARETES:                                        # caniveau sali au pied des bordures
-        d = (Fe.x - x0) * nx + (Fe.y - y0) * ny
-        b = (d > 0) & (d < 0.7) & (Fe.x >= min(x0, x1) - 0.1) & (Fe.x <= max(x0, x1) + 0.1) & (Fe.y >= min(y0, y1) - 0.1) & (Fe.y <= max(y0, y1) + 0.1)
-        Fe.rgb[b] *= 0.88
-    def pied(x0, y0, x1, y1, nx, ny, portee=1.6, fond=0.74):                     # pied des façades et du podium assombri (contact)
-        d = (Fe.x - x0) * nx + (Fe.y - y0) * ny
-        b = (d > -0.3) & (d < portee) & (Fe.x >= min(x0, x1) - 0.3) & (Fe.x <= max(x0, x1) + 0.3) & (Fe.y >= min(y0, y1) - 0.3) & (Fe.y <= max(y0, y1) + 0.3)
-        Fe.rgb[b] *= (fond + (1 - fond) * np.clip(d / portee, 0, 1) ** 0.6)[b][:, None]
+    SR.caniveaux(Fe, ARETES)
+    pied = lambda *a: SR.pied(Fe, *a)                                            # pied des façades et du podium assombri (contact)
     for x0, y0, x1, y1, nx, ny, *_ in FACADES: pied(x0, y0, x1, y1, nx, ny)
     for s in (-1, 1): pied(s * G.PODIUM_X, G.MARCHES_Y0, s * G.PODIUM_X, 2 * G.CY - G.MARCHES_Y0, s, 0)
     pied(-G.PODIUM_X, G.MARCHES_Y0, G.PODIUM_X, G.MARCHES_Y0, 0, -1, 1.0, 0.82); pied(-G.PODIUM_X, 2 * G.CY - G.MARCHES_Y0, G.PODIUM_X, 2 * G.CY - G.MARCHES_Y0, 0, 1, 1.0, 0.82)
@@ -169,10 +140,7 @@ def construire(S):
     Fe.rgb *= (1 + (CLARTE - 1) * np.clip((Fe.y - CLARTE_Y[0]) / (CLARTE_Y[1] - CLARTE_Y[0]), 0, 1))[..., None]
     util = (Fe.y <= PY + 3) & (np.abs(Fe.x) < 82)
     Fe.ombre[util] = O.a_l_ombre(Fe.x[util], Fe.y[util], 0.0) * (1 - REBOND)
-    # T282 : enrobé grenu. Il était d'une teinte plate, lilas sous le ciel : gravillons au texel, plaques de quelques mètres
-    enr = (Fe.masque[..., 2] == 255) & (Fe.masque[..., 1] == 0); rs = np.random.RandomState(282); eh, ew = Fe.x.shape
-    plaques = np.asarray(Image.fromarray((rs.rand(eh // 20 + 2, ew // 20 + 2) * 255).astype(np.uint8)).resize((ew, eh), Image.BICUBIC), float) / 255 - 0.5
-    Fe.rgb[enr] = np.clip(Fe.rgb * (np.array(ENROBE_Z, float) / np.array(ENROBE, float)) * (1 + 0.32 * plaques + 0.09 * rs.normal(size=(eh, ew)))[..., None], 0, 255)[enr]
+    SR.enrobe_grenu(Fe, ENROBE, ENROBE_Z)
     plein, demi, masq = Fe.plans()
     # T284 : luminance par pas de 3, comme le jardin (le grain au texel de l'enrobé ne se comprime pas : 292 ko de moins)
     plein[..., 0] = np.minimum(255, plein[..., 0] // 3 * 3 + 1)
@@ -246,102 +214,7 @@ def construire(S):
         for x in np.arange(COTES[s]['xs'] + 14.0, COTES[s]['xs'] + FOND - 4, 10.0): peint.ruban((s * float(x), (T0 + T1) / 2), (s * (float(x) + 3), (T0 + T1) / 2), 0.075)
 
     # ------------------------------------------------------------------ mobilier (cuit dans un maillage, inscrit dans `vie.mobilier`)
-    FLEURS = [(222, 92, 134), (240, 200, 70), (204, 50, 46), (244, 240, 232), (150, 100, 190), (240, 142, 58), (232, 150, 176), (250, 226, 120)]
-    # T302 (B652) : les fleurs sont des cartes découpées sur la feuille des platanes (`z-feuilles`, zones_royale_platanes.py) : une
-    # gerbe par variété (`TUILES` : têtes rondes, épis, petites fleurs, tulipes), que la couleur du sommet teinte, devant une touffe de
-    # feuilles. Les cartes rejoignent les houppiers de la place une fois ceux-ci créés (`BOUQ`) : ni maillage ni appel de plus.
-    BOUQ, TUILES, SEAUX = [], (0, 3, 0, 2, 1, 3, 2, 1), ((36, 58, 42), (26, 26, 28), (112, 116, 118))
-    VERTS = ((0.95, 1.05, 0.8), (1.15, 1.2, 0.85), (0.8, 1.0, 0.85))
-    def touffe(x, y, z, l, h, k, vers, n=2, deux=False):
-        """Feuillage d'une potée ou d'un bouquet : `n` cartes de touffe, croisées ou une seule de face."""
-        a0 = math.atan2(vers[0], -vers[1])
-        for s in range(n): BOUQ.append((x, y, z, l, h, a0 + (0.0 if n == 1 else 0.75 if s else -0.75) + 0.3 * ((k * 29 % 7) / 6 - 0.5), (k + s) % 2, VERTS[k % 3], vers, (k + s) % 2 == 0, deux))
-    def gerbe(x, y, z, l, h, k, g, vers, deux=False):
-        """Deux cartes de fleurs croisées de la variété `g`, tournées vers le chaland."""
-        c = [v * 1.12 for v in lin(FLEURS[g % len(FLEURS)])]; a0 = math.atan2(vers[0], -vers[1])
-        for s in (-1, 1): BOUQ.append((x, y, z, l, h, a0 + s * 0.7 + 0.3 * ((k * 29 % 7) / 6 - 0.5), 2 + TUILES[g % len(TUILES)], c, vers, s > 0, deux))
-    def seau(x, y, z, k, g, rr=0.15, vers=(-1, 0)):
-        """Botte de fleurs coupées dans son seau (T302) : seau court à quatre pans, feuillage derrière, gerbe plus large que le seau
-        (les voisines se recouvrent) ; taille, hauteur et place tirées de `k`, variété `g` partagée par les seaux voisins."""
-        a, b = (k * 37 % 11) / 10.0, (k * 53 % 7) / 6.0; t = TUILES[g % len(TUILES)]
-        x += 0.1 * (a - 0.5); y += 0.14 * (b - 0.5); rr *= 0.85 + 0.4 * a; zs = z + 0.2 + 0.08 * b
-        F.prisme(x, y, rr * 0.8, rr, z, zs, 4, SEAUX[(k // 3) % 3], rot=k * 0.9)
-        hh = (0.46 + 0.26 * b) * (1.35 if t == 1 else 1.15 if t == 3 else 1.0)
-        touffe(x - 0.04 * vers[0], y - 0.04 * vers[1], zs - 0.1, 0.5 + 0.14 * a, hh * 0.72, k, vers, 1)
-        gerbe(x, y, zs - 0.06, 0.52 + 0.2 * a, hh, k, g, vers)
-    def hutte(x0, y0, x1, y1, teinte):
-        """Baraque du marché aux fleurs, ouverte vers l'église : poteaux et soubassement de bois vert, fond clair garni de plantes, toit à
-        deux pans, auvent rayé, seaux de fleurs en trois gradins. Aucune enseigne."""
-        n = max(2, int(round((y1 - y0) / 2.9))); pas = (y1 - y0) / n; xf, xm = x0 - 1.5, (x0 + x1) / 2
-        def dos(pts, c, vers):
-            """Pan de toit ou de banne tourné vers la chaussée (T302) : le soleil de l'après-midi le rase ou la baraque le lui cache, et
-            il sortait bleu marine ; il reçoit le ciel et le renvoi des façades de l'est, en plein soleil (`DOS`, gain par canal)."""
-            k = F.n(); F.plan(pts, c, vers); col = F.a['color']; g = DOS[0] if any(abs(v - p) > 1e-9 for v, p in zip(col[k * 3:k * 3 + 3], lin(c))) else DOS[1]
-            for j in range(k * 3, len(col)): col[j] *= g[j % 3]
-        F.bloc(x0 + 1.1, y0, x1, y1, 0, 2.5, VERT, 'noes'); F.plan([(x0 + 1.09, y0 + 0.1, 0.9), (x0 + 1.09, y1 - 0.1, 0.9), (x0 + 1.09, y1 - 0.1, 2.4), (x0 + 1.09, y0 + 0.1, 2.4)], (206, 196, 168), (-1, 0, 0), 1.25)
-        for yy, v in ((y0, -1), (y1, 1)): F.plan([(x0, yy, 0), (x0 + 1.1, yy, 0), (x0 + 1.1, yy, 2.5), (x0, yy, 2.5)], VERT, (0, v, 0)); F.plan([(x0, yy, 0), (x0 + 1.1, yy, 0), (x0 + 1.1, yy, 2.5), (x0, yy, 2.5)], VERT_C, (0, -v, 0)); F.plan([(x0 - 0.2, yy, 2.5), (x1 + 0.2, yy, 2.5), (xm, yy, 3.35)], VERT_C, (0, v, 0))
-        F.plan([(x0 - 0.3, y0 - 0.25, 2.45), (x0 - 0.3, y1 + 0.25, 2.45), (xm, y1 + 0.25, 3.4), (xm, y0 - 0.25, 3.4)], (92, 104, 104), (-1, 0, 2)); dos([(x1 + 0.3, y0 - 0.25, 2.45), (x1 + 0.3, y1 + 0.25, 2.45), (xm, y1 + 0.25, 3.4), (xm, y0 - 0.25, 3.4)], (92, 104, 104), (1, 0, 2))
-        for i in range(n + 1): F.bloc(x0 - 0.05, y0 + i * pas - 0.06, x0 + 0.07, y0 + i * pas + 0.06, 0, 2.5, VERT_C, 'snoe')
-        nr = int((y1 - y0) / 0.6)
-        for i in range(nr):                                                      # auvent rayé, deux faces, et son lambrequin
-            ya, yb = y0 + (y1 - y0) * i / nr, y0 + (y1 - y0) * (i + 1) / nr; t = teinte if i % 2 == 0 else (240, 234, 216)
-            F.plan([(x0, ya, 2.5), (x0, yb, 2.5), (xf, yb, 2.12), (xf, ya, 2.12)], t, (-1, 0, 2)); F.plan([(x0, ya, 2.48), (x0, yb, 2.48), (xf, yb, 2.1), (xf, ya, 2.1)], t, (1, 0, -2), 1.15); F.plan([(xf, ya, 2.12), (xf, yb, 2.12), (xf, yb, 1.94), (xf, ya, 1.94)], t, (-1, 0, 0))
-        F.bloc(x0 - 1.3, y0 + 0.15, x0 - 0.7, y1 - 0.15, 0, 0.22, (134, 104, 72), 'hsno'); F.bloc(x0 - 0.7, y0 + 0.15, x0 - 0.05, y1 - 0.15, 0, 0.55, (134, 104, 72), 'hsno')
-        for i in range(int((y1 - y0 - 0.5) / 0.5)):
-            yy = y0 + 0.45 + i * 0.5; k = i * 5 + int(y0); g = (i + int(y0)) // 3      # T302 : une variété pour trois seaux, des manques
-            if (k * 7) % 11: seau(x0 - 1.0, yy, 0.22, k, g)
-            if (k * 5 + 3) % 9: seau(x0 - 0.4, yy + 0.2, 0.55, k + 3, g * 3 + 2)
-            hp = 0.22 + 0.13 * ((k * 7) % 5) / 4                                 # étagère du fond : potées de hauteurs inégales
-            F.prisme(x0 + 0.85, yy, 0.1, 0.13, 0.95, 1.12, 4, (170, 96, 66)); touffe(x0 + 0.85, yy, 1.04, 0.5, 0.34 + 1.6 * hp, k, (-1, 0))
-            if i % 3 != 1: gerbe(x0 + 0.83, yy, 1.1, 0.44, 0.3 + 1.6 * hp, k + 1, k + i // 2, (-1, 0))
-        F.bloc(x0 + 0.5, y0 + 0.1, x0 + 1.09, y1 - 0.1, 0.0, 0.95, (150, 120, 84), 'ho')
-        # T302 : le dos, vu du trottoir et de la chaussée, n'est plus une caisse verte : poteaux, soubassement à panneaux, baies
-        # ouvertes sur l'intérieur sombre (tablette garnie de potées, volets rabattus à l'équerre), baies closes à deux panneaux,
-        # banne rayée comme devant, cagettes au pied
-        xe, CAG = x1, (150, 120, 84)
-        for i in range(n + 1): F.bloc(xe, y0 + i * pas - 0.06, xe + 0.07, y0 + i * pas + 0.06, 0, 2.5, VERT_C, 'sne')
-        for i in range(2 * n):
-            ya, yb = y0 + pas * i / 2, y0 + pas * (i + 1) / 2; t = teinte if i % 2 == 0 else (240, 234, 216)
-            dos([(xe, ya, 2.5), (xe, yb, 2.5), (xe + 0.95, yb, 2.2), (xe + 0.95, ya, 2.2)], t, (1, 0, 3)); F.plan([(xe, ya, 2.48), (xe, yb, 2.48), (xe + 0.95, yb, 2.18), (xe + 0.95, ya, 2.18)], t, (-1, 0, -3), 1.15)
-            F.plan([(xe + 0.95, ya, 2.2), (xe + 0.95, yb, 2.2), (xe + 0.95, yb, 2.04), (xe + 0.95, ya, 2.04)], t, (1, 0, 0))
-        for i in range(n):
-            ya, yb = y0 + i * pas + 0.06, y0 + (i + 1) * pas - 0.06; k = i * 3 + int(y0); q = xe + 0.012
-            F.plan([(q, ya + 0.12, 0.12), (q, yb - 0.12, 0.12), (q, yb - 0.12, 0.8), (q, ya + 0.12, 0.8)], VERT_C, (1, 0, 0), 0.9)
-            if (k * 7 + 3) % 5 < 2:                                              # baie close : deux panneaux
-                ym = (ya + yb) / 2
-                for a, b in ((ya + 0.12, ym - 0.05), (ym + 0.05, yb - 0.12)): F.plan([(q, a, 1.0), (q, b, 1.0), (q, b, 2.3), (q, a, 2.3)], VERT_C, (1, 0, 0), 0.9)
-                continue
-            F.plan([(q, ya + 0.3, 0.95), (q, yb - 0.3, 0.95), (q, yb - 0.3, 2.3), (q, ya + 0.3, 2.3)], (24, 32, 28), (1, 0, 0))
-            F.bloc(xe, ya + 0.25, xe + 0.3, yb - 0.25, 0.87, 0.95, CAG, 'hbsne')
-            for yy, v in ((ya + 0.3, 1), (yb - 0.3, -1)):                        # volets ouverts à l'équerre, deux faces
-                vol = [(xe, yy, 0.95), (xe + 0.5, yy - v * 0.14, 0.95), (xe + 0.5, yy - v * 0.14, 2.3), (xe, yy, 2.3)]
-                F.plan(vol, VERT_C, (0.3, -v, 0)); F.plan([(a, b + v * 0.02, c) for a, b, c in vol], VERT, (-0.3, v, 0))
-            for j in range(4):                                                   # potées de la tablette, de hauteurs inégales
-                yy = ya + 0.5 + (yb - ya - 1.0) * j / 3; hp = 0.3 + 0.2 * ((k + j * 3) % 4) / 3
-                F.prisme(xe + 0.15, yy, 0.09, 0.12, 0.95, 1.09, 4, (170, 96, 66)); touffe(xe + 0.15, yy, 1.02, 0.62, hp + 0.32, k + j, (1, 0))
-                if (j + k) % 3: gerbe(xe + 0.17, yy, 1.06, 0.58, hp + 0.46, k + j, k + j * 5, (1, 0))
-            yc = ya + 0.5 + 0.6 * ((k * 3) % 4) / 3                              # cagettes au pied, l'une garnie
-            F.bloc(xe + 0.1, yc, xe + 0.5, yc + 0.6, 0, 0.32, CAG, 'hsnoe'); F.bloc(xe + 0.12, yc + 0.72, xe + 0.52, yc + 1.3, 0, 0.3, (126, 98, 66), 'hsnoe')
-            touffe(xe + 0.3, yc + 0.3, 0.26, 0.76, 0.56, k, (1, 0)); gerbe(xe + 0.32, yc + 0.3, 0.3, 0.68, 0.62, k, k * 3 + 1, (1, 0))
-            gerbe(xe + 0.34, yc + 1.0, 0.26, 0.6, 0.5, k + 2, k * 5 + 2, (1, 0))
-        solide((x0 - 1.35 + x1 + 0.6) / 2, (y0 + y1) / 2, (x1 + 0.6 - x0 + 1.35) / 2, (y1 - y0) / 2, 'zone-kiosque', 2.8); mobilier.append(['kiosque', round((x0 - 1.35 + x1 + 0.6) / 2, 2), round((y0 + y1) / 2, 2), 0])
-    def terrasse(s, y0, y1, toile):
-        """Terrasse de café le long d'un front de la place : grand store, tables rondes, chaises cannées, jardinières aux deux bouts."""
-        px, x = COTES[s]['px'], lambda d: s * (COTES[s]['px'] - d)
-        n = max(2, int(round((y1 - y0) / 2.0)))
-        for i in range(n):
-            ya, yb = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n
-            F.plan([(x(0.05), ya, 3.35), (x(0.05), yb, 3.35), (x(2.7), yb, 2.7), (x(2.7), ya, 2.7)], toile, (-s, 0, 2)); F.plan([(x(0.05), ya, 3.33), (x(0.05), yb, 3.33), (x(2.7), yb, 2.68), (x(2.7), ya, 2.68)], tuple(min(255, int(v * 1.15 + 14)) for v in toile), (s, 0, -2), 1.1)
-            F.plan([(x(2.7), ya, 2.7), (x(2.7), yb, 2.7), (x(2.7), yb, 2.46), (x(2.7), (ya + yb) / 2, 2.38), (x(2.7), ya, 2.46)], toile, (-s, 0, 0), 0.92)
-            for d in (0.75, 2.05):
-                xt, yt = x(d), (ya + yb) / 2; F.prisme(xt, yt, 0.03, 0.03, 0.03, 0.72, 3, (40, 42, 44)); F.prisme(xt, yt, 0.32, 0.32, 0.72, 0.76, 7, (206, 200, 188), True)
-                for sy in (-1, 1):                                               # chaise : assise, dossier rayé, pieds
-                    yc = yt + sy * 0.62; a, b = xt - 0.2, xt + 0.2; c = [(188, 60, 50), (206, 176, 116)][(i + int(d)) % 2]
-                    F.bloc(a, yc - 0.2, b, yc + 0.2, 0.43, 0.47, c, 'hbsnoe'); q = yc + sy * 0.2; F.plan([(a, q, 0.47), (b, q, 0.47), (b, q + sy * 0.05, 0.88), (a, q + sy * 0.05, 0.88)], c, (0, 1, 0)); F.plan([(a, q, 0.47), (b, q, 0.47), (b, q + sy * 0.05, 0.88), (a, q + sy * 0.05, 0.88)], c, (0, -1, 0))
-                    for xx in (a, b - 0.03): F.plan([(xx, yc - 0.18, 0), (xx, yc + 0.18, 0), (xx, yc + 0.18, 0.43), (xx, yc - 0.18, 0.43)], (150, 116, 74), (-1, 0, 0), 0.8); F.plan([(xx + 0.03, yc - 0.18, 0), (xx + 0.03, yc + 0.18, 0), (xx + 0.03, yc + 0.18, 0.43), (xx + 0.03, yc - 0.18, 0.43)], (150, 116, 74), (1, 0, 0), 0.8)
-        for yy in (y0 - 0.35, y1 + 0.35):                                        # haies en bac
-            xa, xb = sorted((x(0.1), x(2.6))); F.bloc(xa, yy - 0.22, xb, yy + 0.22, 0, 0.5, VERT, 'hsnoe'); F.bloc(xa + 0.05, yy - 0.18, xb - 0.05, yy + 0.18, 0.5, 1.15, (70, 104, 54), 'hsnoe')
-        solide(s * (px - 1.4), (y0 + y1) / 2, 1.35, (y1 - y0) / 2 + 0.55, 'zone-terrasse', 1.1); mobilier.append(['terrasse', round(s * (px - 1.4), 2), round((y0 + y1) / 2, 2), 0])
+    CO = Commerces(F, solide, mobilier); BOUQ = CO.bouquets
     for s in (-1, 1):
         c = COTES[s]; ks, kn, rt = c['ks'], c['kn'], c['rt']
         for y in np.arange(212.0 + (6 if s > 0 else 0), T0 - 10, 26.0): reverbere(s * (ks + 0.9), float(y))
@@ -357,8 +230,8 @@ def construire(S):
         reverbere(s * (xs + 32), T0 + 2.1, False, False); reverbere(s * (xs + 60), T1 - 2.1, False, False)
     for y, lg in ((524.0, 10.0), (542.0, 10.0), (566.0, 6.0), (590.0, 6.0), (612.0, 6.0)): banc(-42.7, y, lg)
     for y in (512.0, 526.0): banc(42.4, y, 6.0)
-    for (y0, y1), t in zip(((540, 546), (557, 571), (574, 581), (584, 599), (601, 616)), ((46, 104, 78), (176, 44, 44), (46, 104, 78), (212, 160, 60), (46, 104, 78))): hutte(40.2, y0, 44.5, y1, t)
-    for s, y0, y1, t in ((1, 512.0, 528.0, (168, 36, 42)), (1, 584.0, 598.0, (30, 92, 72)), (-1, 526.0, 540.0, (30, 92, 72)), (-1, 590.0, 604.0, (168, 36, 42))): terrasse(s, y0, y1, t)
+    for (y0, y1), t in zip(((540, 546), (557, 571), (574, 581), (584, 599), (601, 616)), ((46, 104, 78), (176, 44, 44), (46, 104, 78), (212, 160, 60), (46, 104, 78))): CO.hutte(40.2, y0, 44.5, y1, t)
+    for s, y0, y1, t in ((1, 512.0, 528.0, (168, 36, 42)), (1, 584.0, 598.0, (30, 92, 72)), (-1, 526.0, 540.0, (30, 92, 72)), (-1, 590.0, 604.0, (168, 36, 42))): CO.terrasse(COTES[s]['px'], s, y0, y1, t)
     for x, y in ((-10.0, 226.0), (10.6, 281.0), (-10.0, 333.0), (-14.8, 386.0), (15.8, 430.0), (-49.1, 522.0), (49.1, 552.0), (49.1, 600.0), (-49.1, 604.0)): corbeille(x, y)
     kiosque(-44.0, 512.0); kiosque(44.0, 630.0); colonne(-30.0, 460.0); colonne(36.0, 460.0); colonne(-39.6, 641.5)
     # T302 : le nord de l'église, d'après OpenStreetMap (relevé du 25 déc., repère du jeu) : deux candélabres au bord de la dalle
@@ -374,46 +247,12 @@ def construire(S):
     velo(-3.28, 660.5, True, (40, 96, 78)); velo(-1.52, 660.7, True, (190, 150, 60))
     for k, c in enumerate(((54, 58, 64), (150, 40, 40), (212, 208, 198))): scooter(-40.6, 633.4 + 0.85 * k, False, c)
     solide(-40.4, 629.3, 1.0, 3.0, 'zone-borne', 1.0); solide(-40.6, 634.25, 0.9, 1.3, 'zone-borne', 1.0); solide(-2.9, 660.6, 3.0, 1.0, 'zone-borne', 1.0)
-    # bouche de métro : trémie sombre, marches qui descendent vers le sud, garde-corps de fonte sur trois côtés, mât à globe sans inscription
-    bx, by = 61.3, 622.7
-    F.plan([(bx - 0.8, by - 1.9, SLAB_H + 0.02), (bx + 0.8, by - 1.9, SLAB_H + 0.02), (bx + 0.8, by + 1.9, SLAB_H + 0.02), (bx - 0.8, by + 1.9, SLAB_H + 0.02)], (22, 22, 24), (0, 0, 1))
-    for j in range(4): ya = by + 1.9 - 0.42 * (j + 1); F.plan([(bx - 0.8, ya, SLAB_H + 0.03), (bx + 0.8, ya, SLAB_H + 0.03), (bx + 0.8, ya + 0.3, SLAB_H + 0.03), (bx - 0.8, ya + 0.3, SLAB_H + 0.03)], tuple(int(150 - 34 * j) for _ in range(3)), (0, 0, 1))
-    for xa, ya, xb, yb in ((bx - 0.9, by - 1.95, bx - 0.8, by + 1.95), (bx + 0.8, by - 1.95, bx + 0.9, by + 1.95), (bx - 0.9, by - 2.05, bx + 0.9, by - 1.95)):
-        F.bloc(xa, ya, xb, yb, 0, SLAB_H + 0.22, (176, 170, 158), 'hsnoe'); F.bloc(xa + 0.02, ya + 0.02, xb - 0.02, yb - 0.02, 1.0, 1.07, VERT, 'hbsnoe')
-    for xx in (bx - 0.85, bx + 0.85):
-        for yy in (by - 2.0, by - 0.7, by + 0.6, by + 1.9): F.prisme(xx, yy, 0.035, 0.035, SLAB_H + 0.2, 1.0, 3, VERT)
-    F.prisme(bx - 1.0, by + 2.2, 0.06, 0.05, 0, 3.0, 4, VERT); F.prisme(bx - 1.0, by + 2.2, 0.2, 0.2, 3.0, 3.34, 5, (236, 228, 200), True)
-    F.bloc(59.5, 629.6, 61.1, 631.2, 0, 2.5, (126, 146, 152), 'snoe'); F.bloc(59.4, 629.5, 61.2, 631.3, 2.5, 2.62, (58, 62, 64), 'hbsnoe')
-    solide(bx, by - 0.05, 0.9, 2.0, 'zone-borne', 1.1); solide(bx - 1.0, by + 2.2, 0.08, 0.08, 'zone-potelet', 3.0); solide(60.3, 630.4, 0.9, 0.9, 'zone-kiosque', 2.6)
-    # T302 (B651) : voie de service du parc souterrain (relevé : x = -43, y 614,5 à 658 ; `RAMPE`). Le monde est plat : la descente est une
-    # trémie entre trois parapets de pierre, son sol s'assombrit vers une dalle de couverture sous laquelle il disparaît (bouche
-    # noire), une lisse rayée la ferme. Un seul solide, haut : on n'y entre pas et on ne monte pas sur ce qui n'a pas de fond.
-    def rampe(rx0, rx1, ry0, ry1, ryc, pierre=(186, 180, 168)):
-        for xa, ya, xb, yb in ((rx0, ry0, rx0 + 0.25, ry1), (rx1 - 0.25, ry0, rx1, ry1), (rx0 + 0.25, ry0, rx1 - 0.25, ry0 + 0.25)):
-            F.bloc(xa, ya, xb, yb, 0, 1.0, pierre, 'hsnoe'); F.bloc(xa - 0.03, ya - 0.03, xb + 0.03, yb + 0.03, 1.0, 1.07, (206, 200, 188), 'hsnoe')
-        for j, gris in enumerate((58, 40, 26, 16)):
-            ya, yb = ry1 - (ry1 - ryc) * (j + 1) / 4, ry1 - (ry1 - ryc) * j / 4
-            F.plan([(rx0 + 0.25, ya, SLAB_H + 0.02), (rx1 - 0.25, ya, SLAB_H + 0.02), (rx1 - 0.25, yb, SLAB_H + 0.02), (rx0 + 0.25, yb, SLAB_H + 0.02)], (gris, gris, gris + 3), (0, 0, 1))
-        F.bloc(rx0 + 0.25, ry0 + 0.25, rx1 - 0.25, ryc, 0.8, 1.0, pierre, 'hn'); F.plan([(rx0 + 0.25, ryc - 0.02, SLAB_H), (rx1 - 0.25, ryc - 0.02, SLAB_H), (rx1 - 0.25, ryc - 0.02, 0.8), (rx0 + 0.25, ryc - 0.02, 0.8)], (9, 9, 11), (0, 1, 0))
-        F.prisme(rx1 - 0.5, ry1 - 0.4, 0.09, 0.09, 0, 1.1, 4, (60, 62, 66), True)
-        for j in range(4):
-            xa, xb = rx1 - 0.5 - 0.68 * (j + 1), rx1 - 0.5 - 0.68 * j
-            F.bloc(xa, ry1 - 0.45, xb, ry1 - 0.35, 0.92, 1.02, (196, 44, 40) if j % 2 == 0 else (236, 234, 226), 'hbsn')
-        solide((rx0 + rx1) / 2, (ry0 + ry1) / 2, (rx1 - rx0) / 2, (ry1 - ry0) / 2, 'zone-kiosque', 2.6)
-    rampe(*RAMPE)
+    # bouche de métro et son ascenseur ; voie de service du parc souterrain (T302, B651)
+    V.bouche_metro(F, solide, 61.3, 622.7); V.edicule(F, solide, 60.3, 630.4)
+    V.rampe(F, solide, *RAMPE)
     G.grille(F, solide)
-    # T282 : cônes de béton blanc reliés par des chaînes, au bord de la contre-allée le long de la grille (photos) : par groupes de
-    # quatre, un solide par groupe (la chaîne ne se traverse pas), des passages de 5 m entre les groupes
-    for s in (-1, 1):
-        x = s * (ALLEE_X[0] + 0.25); y = ESP_Y0 + 13.0
-        while y + 3 * CONES_PAS < ESP_Y1 - 13.0:
-            for k in range(4):
-                ya = y + k * CONES_PAS; cone(x, ya)
-                if k < 3:
-                    for (y0, z0), (y1, z1) in (((ya, 0.62), (ya + CONES_PAS / 2, 0.42)), ((ya + CONES_PAS / 2, 0.42), (ya + CONES_PAS, 0.62))):
-                        for v in (-1, 1): F.plan([(x, y0, z0), (x, y1, z1), (x, y1, z1 + 0.045), (x, y0, z0 + 0.045)], (38, 38, 42), (v, 0, 0))
-            solide(x, y + 1.5 * CONES_PAS, 0.2, 1.5 * CONES_PAS + 0.2, 'zone-borne', 0.74)
-            y += 3 * CONES_PAS + 5.0
+    # T282 : cônes à chaînes au bord de la contre-allée, le long de la grille (photos)
+    for s in (-1, 1): V.chaines(F, solide, cone, s * (ALLEE_X[0] + 0.25), ESP_Y0 + 13.0, ESP_Y1 - 13.0, CONES_PAS)
     # platanes du relevé (§ 2.5), T284 : un bois du paquet copié par instances (trois niveaux par la distance) et des houppiers de
     # cartes découpées cuits en trois blocs (rue, place côté ouest, côté est), voir zones_royale_platanes.py. Deux rangs le long de la
     # rue au nord du carrefour, doubles rangs de part et d'autre de l'église, un rang au sud de la place.
@@ -426,7 +265,7 @@ def construire(S):
         poses += [round(x, 2), 0.0, round(-y, 2), rot, ech]; solide(x, y, 0.3, 0.3, 'zone-arbre', 3.0)
         HOUP['' if y < PLATANES_Y else '-no' if x < 0 else '-ne'].arbre(round(x, 2), round(y, 2), rot, ech)
     for x, y, z, k, g in PARTERRES:                                              # parterres du palier de l'église : vus des deux côtés
-        touffe(x, y, z, 0.7, 0.36, k, (0, -1), 1, True); gerbe(x, y, z + 0.02, 0.66, 0.44 + 0.1 * (k % 3), k, g, (0, -1), True)
+        CO.touffe(x, y, z, 0.7, 0.36, k, (0, -1), 1, True); CO.gerbe(x, y, z + 0.02, 0.66, 0.44 + 0.1 * (k % 3), k, g, (0, -1), True)
     for q in BOUQ: HOUP['-no' if q[0] < 0 else '-ne'].fleur(*q)
     BOIS = PL.bois()
     inst = [dict(nom='platanes', modele='platane', mat='z-platane', niveaux=PL.NIVEAUX, poses=poses)]
