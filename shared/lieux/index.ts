@@ -1,10 +1,12 @@
 // Fichier généré par `python3 tools/lieux/lieu.py` depuis les fiches de tools/lieux/ : ne pas modifier à la main.
 import type { ZoneCat } from '../zones';
+import { lieu as haussmann } from './haussmann';
 import { lieu as royale } from './royale';
 import { lieu as tronchet } from './tronchet';
 import { lieu as tuileries } from './tuileries';
 
 export const LIEUX: ZoneCat[] = [
+  haussmann,
   royale,
   tronchet,
   tuileries,
