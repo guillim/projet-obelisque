@@ -3,6 +3,7 @@
 // matières : un cœur opaque bosselé (il masque ce qui est derrière lui sans rien coûter au remplissage), des touffes opaques en
 // bosses tournées vers la caméra, qui cassent le contour des arbres lointains sans alpha, et, de près seulement, des cartes de
 // feuilles à alpha testé posées sur la surface (contour troué de ciel, feuilles qui mordent sur le cœur).
+import { GLSL_DOME } from './allure';
 import { AIR } from './air';
 import { NEIGE } from '../neige';
 import * as THREE from 'three';
@@ -343,7 +344,7 @@ vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
 	#endif
 	float hdj = distance( hj, uJoueur ), hf = smoothstep( ${f(FONDU[0])}, ${f(FONDU[1])}, hdj ), hbd = max( abs( hj.x ) - ${f(WORLD.halfW)}, abs( hj.y ) - ${f(WORLD.halfH)} );
 	// propre à chaque arbre (tiré de sa place) : hauteur du dôme, de 0,84 à 1,24 fois le profil ; le dessous ne bouge pas
-	float ha = fract( sin( hj.x * 0.731 + hj.y * 1.137 ) * 437.585 ), hh = 0.84 + 0.4 * ha;
+	${GLSL_DOME}
 	// lampadaires de la place (la nuit) : direction de la place vue de l'arbre, et ce qu'il en reçoit selon sa distance au bord
 	vec3 hl = vec3( -normalize( hj + 1e-4 ), exp( -max( 0.0, hbd ) / 9.0 ) );
 	vec3 hn = normalize( mat3( hm ) * normal );
