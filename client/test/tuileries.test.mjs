@@ -169,7 +169,7 @@ describe('jardin des Tuileries, détail (T261)', () => {
     const t = modeles.get('tronc'), P = t.att.position.a, N = t.att.normal.a;
     expect(t.mat).toBe('bois-arbre'); expect(paquet.mailles.filter(m => m.mat === 'bois-arbre' && !m.modele)).toEqual([]);
     expect(fs.readFileSync(path.resolve(import.meta.dirname, '../src/decor/arbres.ts'), 'utf8')).toContain("boisMat.name = 'bois-arbre'");
-    expect(t.tri).toBeLessThanOrEqual(180); expect(modeles.get('tronc-moyen').tri).toBeLessThanOrEqual(42); expect(modeles.get('tronc-loin').tri).toBe(6); expect(poses('tronc').length).toBeGreaterThan(1700);
+    expect(t.tri).toBeLessThanOrEqual(256); expect(modeles.get('tronc-moyen').tri).toBeLessThanOrEqual(42); expect(modeles.get('tronc-loin').tri).toBe(6); expect(poses('tronc').length).toBeGreaterThan(1700);
     // normales lisses : aucun triangle n'a ses trois normales égales (le prisme de T192 les avait toutes égales)
     let plats = 0;
     for (let k = 0; k < t.idx.length; k += 3) { const [a, b, c] = [t.idx[k], t.idx[k + 1], t.idx[k + 2]].map(i => [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]); if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-4 && Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) < 1e-4) plats++; }
@@ -235,8 +235,9 @@ describe('jardin des Tuileries, détail (T261)', () => {
     expect(avec.liste.filter(q => q.len > 0).length).toBeGreaterThan(10); expect(fautifs(avec)).toBe(0); expect(fautifs(sans)).toBeGreaterThan(0);
   });
   it('revue de T192 : rien de haut entre la caméra et un joueur dos au bout de l\'allée ou à la haie des Feuillants', () => {
-    // caisses du bout de l'allée : au-delà de la caméra (6 m derrière le joueur, qui ne passe pas x = 590)
-    const bout = paquet.sim.solides.filter(q => q.tag === 'zone-caisse' && q.x > 560); expect(bout.length).toBe(7); for (const p of bout) expect(p.x).toBeGreaterThan(590 + 6);
+    // bout de l'allée (ifs taillés depuis T285, sept caisses en travers avant) : au-delà de la caméra (6 m derrière le joueur, qui ne passe pas x = 590)
+    const F = paquet.mailles.find(q => q.nom === 'tuileries-feuillage-est').att.position.a, bout = []; for (let k = 0; k < F.length; k += 3) if (F[k] > 590 && Math.abs(F[k + 2]) < 9 && F[k + 1] > 1.5) bout.push(F[k]);
+    expect(bout.length).toBeGreaterThan(0); expect(Math.min(...bout)).toBeGreaterThan(590 + 6); expect(paquet.sim.solides.filter(q => q.tag === 'zone-caisse' && q.x > 560)).toEqual([]);
     // bordure du bout de l'allée : la part du joueur qu'elle couvre, lui contre son solide et la caméra 6 m derrière à 2,9 m, reste sous 0,15 m
     const B = maille('tuileries-mobilier').att.position.a, cl = paquet.sim.solides.find(q => q.tag === 'zone-cloture'); let cime = 0;
     for (let k = 0; k < B.length; k += 3) if (Math.abs(B[k] - cl.x) < 0.1) cime = Math.max(cime, B[k + 1]);
@@ -460,9 +461,9 @@ describe('jardin des Tuileries, revue 3 (T283)', () => {
     const P = fondre('tuileries-feuillage').att.position.a; let ventre = 0, entre = 0;
     for (let k = 0; k < P.length; k += 3) if (-P[k + 2] < 110 && P[k + 1] > 5.6 && P[k + 1] < 9.9) { entre++; if (P[k + 1] > 6.55 && P[k + 1] < 7.75) ventre++; }
     expect(ventre).toBeGreaterThan(300); expect(entre).toBe(ventre);
-    // fût : anneaux de dix sommets à 3,2 m puis 3,8 m, de plus en plus fins, le dernier à peine plus gros que la branche qui en sort
+    // fût : anneaux à 3,2 m puis 3,8 m (dix sommets jusqu'à T285, puis les coins des plaques d'écorce), de plus en plus fins, le dernier à peine plus gros que la branche qui en sort
     const t = modeles.get('tronc').att.position.a, anneau = z => { const l = []; for (let k = 0; k < t.length; k += 3) if (Math.abs(t[k + 1] - z) < 0.02) l.push([t[k], t[k + 2]]);
       const c = [0, 1].map(q => l.reduce((a, p) => a + p[q], 0) / l.length); return [l.length, Math.max(...l.map(p => Math.hypot(p[0] - c[0], p[1] - c[1])))]; };
-    const [n2, r2] = anneau(3.2), [n3, r3] = anneau(3.8); expect([n2, n3]).toEqual([10, 10]); expect(r2).toBeLessThan(0.22); expect(r3).toBeLessThan(r2 - 0.03); expect(r3).toBeGreaterThan(0.13);
+    const [n2, r2] = anneau(3.2), [n3, r3] = anneau(3.8); expect(n2).toBeGreaterThanOrEqual(10); expect(n3).toBeGreaterThanOrEqual(10); expect(r2).toBeLessThan(0.22); expect(r3).toBeLessThan(r2 - 0.03); expect(r3).toBeGreaterThan(0.13);
   });
 });
