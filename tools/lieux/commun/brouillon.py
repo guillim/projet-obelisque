@@ -100,7 +100,8 @@ class Brouillon:
 
     def ok(self, x, y, ray, m=None, bord=0.4):
         """Place libre : dans le cadre, hors des immeubles, de la chaussée, de l'eau et de ce qui est déjà posé."""
-        p = self.p
+        p, q = self.p, self.porte
+        if isinstance(self.st.get('repli'), dict) and (x - q[0]) * q[2] + (y - q[1]) * q[3] < 0: return False     # T402 : avant la porte, le mobilier est celui du parent
         if not p.ici(x, y, bord) or any((x - a) ** 2 + (y - b) ** 2 < (ray + c) ** 2 for a, b, c in self.pris): return False
         for dx, dy in ((0, 0), (ray, 0), (-ray, 0), (0, ray), (0, -ray)):
             if p.lire(p.bati, x + dx, y + dy) or p.lire(p.chaussee if m is None else m, x + dx, y + dy) or p.lire(p.eau, x + dx, y + dy): return False

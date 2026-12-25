@@ -2,8 +2,8 @@
 import { expect } from 'vitest';
 
 export const maille = (p, n) => { const m = p.mailles.find(q => q.nom === n); expect(m, n).toBeTruthy(); return m; };
-/** Le sol dessiné en (x, y) : hauteur, clarté et ombre lues dans la feuille du paquet, matière dominante. `null` : du vide. */
-export function sol(paquet, noms, x, y) {
+/** Le sol dessiné en (x, y) : hauteur, clarté et ombre lues dans la feuille du paquet, matière dominante. `null` : du vide. `feuille` : la texture lue. */
+export function sol(paquet, noms, x, y, feuille = 'sol') {
   let r = null;
   for (const n of noms) { const m = maille(paquet, n), P = m.att.position.a, U = m.att.uv.a;
     for (let k = 0; k < m.idx.length; k += 3) {
@@ -13,7 +13,7 @@ export function sol(paquet, noms, x, y) {
       if (Math.min(u, v, w) < -1e-6) continue;
       const h = u * P[a * 3 + 1] + v * P[b * 3 + 1] + w * P[c * 3 + 1]; if (h > 1 || (r && h <= r.h)) continue;
       const lire = nom => { const t = paquet.tex.find(q => q.nom === nom), s = i => u * U[a * 2 + i] + v * U[b * 2 + i] + w * U[c * 2 + i], f = (q, l) => Math.floor((q - Math.floor(q)) * l) % l, o = (f(s(1), t.h) * t.l + f(s(0), t.l)) * t.c; return Array.from(t.data.subarray(o, o + t.c)); };
-      const [clarte, ombre] = lire('sol'), M = lire('sol-m'); r = { h, clarte, ombre, matiere: M.slice(0, 3).indexOf(Math.max(...M.slice(0, 3))) };
+      const [clarte, ombre] = lire(feuille), M = lire(`${feuille}-m`); r = { h, clarte, ombre, matiere: M.slice(0, 3).indexOf(Math.max(...M.slice(0, 3))) };
     } }
   return r;
 }
