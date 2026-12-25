@@ -26,7 +26,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T352 | Gens levés d'une margelle ou d'une chaise : se rasseoir (B680) | review | builder-gameplay | branche `t352-rasseoir` ; voir PROGRESS ; rien sur iPhone, zones non vues en jeu |
+| T352 | Se rasseoir sur margelle ou chaise (B680) | review | builder-gameplay | `t352-rasseoir`, voir PROGRESS |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
 | T322 | **North palaces and the Madeleine from the square** (scenery look of 25 Dec) | doing | builder-visual | Loggia and gallery walls read as grey concrete: warm bounce in the baked colours, as `ROYALE_RENVOI`; the Madeleine from afar: sunlit front, no green boxes. Backlog B700 |
 | T323 | **Site fence that crackles, stains like stray shadows** (same look) | todo | builder-visual | `material()` of `temporaire.ts`: alpha to coverage; `tirerTaches` of `sol-vie.ts`: smaller, ragged, never stacked. Backlog B701 |
@@ -164,8 +164,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B642 | Owner to decide (T311): pedestrians never start a fight by themselves (17 Dec), so none involves spectators unprovoked; add rare spontaneous scuffles? |
 | B643 | T311: groups, pedestrians beyond 70 m and the ambient crowd never join the concert audience; an interrupted joiner walks home straight through its edge |
 | B646 | T341: a rim sitter who cannot get down straight ahead still drifts down; a rim pair seemed to hug while seated (seen once, not reproduced) |
-| B680 | T341: rim sitters stay up once touched; sitting again needs a calm delay, a walk back to a free seat and a sit-down on a full person, as T301 does for the player |
-| B694 | T352: without the people pack the seated crowd body and the full body differ (hair, size, shoes), as when getting up since T312 |
+| B680 | T341: rim sitters stay up once touched; done in T352 |
+| B694 | T352: without the people pack, crowd and full bodies differ when getting up or sitting down |
 | B630 | T300: the server should keep which parked place a spare slot holds (snapshot `src`, its own return rule), so late joiners never see a duplicate and abandoned square cars go home online; needs a republished server |
 | B631 | T300: only 4 spare slots for taken AI and parked cars; raising it changes `CAR_SLOTS`, so server and page together |
 | B633 | T301: pedestrians only sit at load (T280); let strollers walk to a free seat of `shared/siege.ts`, sit and get up (same rule as the player) |

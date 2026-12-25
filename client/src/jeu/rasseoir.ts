@@ -5,7 +5,7 @@ import { specX, specY } from '@shared/concert';
 import { reasseoir, retours, type Retour } from '@shared/comportements/assis';
 import { CALME, choisirSiege, DUREE_ABANDON, ESSAI, GENS_PRES, pasRetour, RESERVE_GARDEE, RETOURS_MAX, VOITURE_PRES, viaBassin, type Allure } from '@shared/comportements/rasseoir';
 import type { Corps } from '@shared/comportements/lever';
-import { descente, poidsAssis, reculAssis, ASSISE_Z } from '@shared/siege';
+import { poseAsseoir } from '../personnages/assis';
 import { crowd, DT, PED_AMB, peds, PROMO_N, promo, specPos } from './monde';
 import { alentour, enGeste, promote, rendre } from './foule';
 import { INVITE } from './foule-memoire';
@@ -76,13 +76,9 @@ export function contourner(i: number, x: number, y: number, hx: number, hy: numb
   if (d > 0.01) { go.dx = (b.x - x) / d; go.dy = (b.y - y) / d; }
 }
 
-/** Le dessin du promeneur p qui s'assied (ou se ravise) : mains sur la pierre et l'on se hisse (margelle), ou l'on plie et recule. */
+/** Le dessin du promeneur p qui s'assied (ou se ravise) : personnages/assis.ts. */
 export function poseRasseoir(p: number, q: Pose): Pose {
   const g = gestes[p];
-  if (!g) return q;
-  const haut = g.z > ASSISE_Z + 0.1, d = haut ? descente(g.z, 1 - g.u) : null, recul = d ? d.recul : reculAssis(g.u);
-  q.x += g.dx * recul; q.y += g.dy * recul;
-  if (d) q.floor = (q.floor ?? 0) + d.levee;
-  q.assise = q.tilt ? 0 : d ? d.assise : poidsAssis(g.u); q.appui = q.tilt || !d ? 0 : d.mains;
-  return q;
+  q.pierre = undefined;
+  return g ? poseAsseoir(q, g.u, g.dx, g.dy, g.z) : q;
 }
