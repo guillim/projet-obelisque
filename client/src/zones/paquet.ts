@@ -21,13 +21,13 @@ export interface VieZone { gens: number[][]; garees: number[][]; mobilier: (stri
  *  `poses` : cinq nombres par copie (x, y, z dans le repère du rendu, rotation autour de la verticale en radians, échelle). */
 export interface InstZone { nom: string; modele: string; mat?: string; ombre: boolean; poses: Float32Array }
 export const POSE = 5;
-export const MODELES_PLACE = ['arbre'];
+export const MODELES_PLACE = ['arbre', 'arbre-loin'];
 export interface PaquetZone { inst: InstZone[]; nom: string; version: number; source: string; sim: ZoneSim; vie: VieZone; tex: TexZone[]; mats: MatZone[]; mailles: MailleZone[]; octets: number;
   /** Mémoire graphique des textures, mipmaps compris (octets, calculée). */ gpu: number }
 
 interface Doc {
   v: number; nom: string; version: number; source: string; vie: VieZone;
-  sim: { aire: number[][]; solides: { x: number; y: number; hw: number; hh: number; tag: string; z: number }[]; trottoirs: [number, number][][] };
+  sim: { aire: number[][]; solides: { x: number; y: number; hw: number; hh: number; tag: string; z: number; ca?: number; sa?: number }[]; trottoirs: [number, number][][] };
   tex: { nom: string; l: number; h: number; c: number; o: [number, number]; rep: number; aniso: number; srgb: number; type: string }[]; mats: MatZone[];
   inst?: { nom: string; modele: string; mat?: string; ombre?: number; poses: [number, number] }[];
   mailles: { modele?: boolean; nom: string; mat: string; att: Record<string, [number, number, number]>; idx: [number, number]; u32: boolean; tri: number; ombre: number; ordre: number }[];
@@ -77,7 +77,7 @@ export function lirePaquet(brut: Uint8Array, cat: ZoneCat, octets = 0): PaquetZo
     return { nom: t.nom, l: t.l, h: t.h, c: t.c, data: new Uint8Array(brut.buffer, base + o, n), rep: !!t.rep, aniso: t.aniso, srgb: !!t.srgb, type: t.type };
   });
   const sim: ZoneSim = { nom: doc.nom, aire: doc.sim.aire.map(boiteAire), trottoirs: doc.sim.trottoirs,
-    solides: doc.sim.solides.map((s): SolidShape => ({ kind: 'box', x: s.x, y: s.y, hw: s.hw, hh: s.hh, tag: s.tag, z: s.z })) };
+    solides: doc.sim.solides.map((s): SolidShape => ({ kind: 'box', x: s.x, y: s.y, hw: s.hw, hh: s.hh, tag: s.tag, z: s.z, ...s.ca !== undefined && { ca: s.ca, sa: s.sa } })) };
   sim.pietons = cat.pietons;
   return { inst, nom: doc.nom, version: doc.version, source: doc.source, sim, vie: doc.vie, tex, mats: doc.mats, mailles, octets, gpu };
 }
