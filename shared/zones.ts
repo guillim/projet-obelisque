@@ -27,13 +27,16 @@ export interface ZoneCat {
   murs?: { x: number; y: number; hw: number; hh: number }[];
   /** Pièces du lointain de la place cachées tant que la zone est montrée (noms de maillages). */
   remplace: string[];
-  /** T283 : pièces basses ou plates de la place qui ne sont plus dessinées quand mon joueur est à plus de `recul` mètres hors de la
-   *  place dans cette zone : cachées par ses murs, ou de moins de quelques pixels par sa seule ouverture. `noms` : le nom du maillage,
-   *  ou celui du matériau d'un maillage sans nom. Un palier par recul. */
   /** T286 : au-dessus de chaque solide du paquet de marque `sur`, un solide en hauteur seulement (`ZoneSim.dessus`), carré de
    *  demi-côté `demi`, sommet à `z`. */
   coiffes?: { sur: string; demi: number; z: number }[];
+  /** T283 : pièces basses ou plates de la place qui ne sont plus dessinées quand mon joueur est à plus de `recul` mètres hors de la
+   *  place dans cette zone : cachées par ses murs, ou de moins de quelques pixels par sa seule ouverture. `noms` : le nom du maillage,
+   *  ou celui du matériau d'un maillage sans nom. Un palier par recul. */
   voile?: { recul: number; noms: string[] }[];
+  /** T288 : les murs de la zone, opaques jusqu'à `haut` mètres, ne laissent voir la place qu'au travers de `baies` [profondeur
+   *  derrière la porte, demi-largeur] (m) : ce que la place a de plus bas et hors de leur secteur n'est pas dessiné (zones/ecran.ts). */
+  ecran?: { haut: number; baies: [number, number][] };
 }
 /** Murs de la rue Royale relevés par tools/map/zones.py : [y0, y1, |x| ouest, x est]. Le lointain de la place
  *  (decor/palais.ts, lointain.ts) et le paquet de la zone les lisent tous deux : même plan de façade des deux côtés du relais. */
@@ -43,7 +46,10 @@ export const ZONES: ZoneCat[] = [
     aire: [[0.2, 185.75, 11.4, 16.75], [0.25, 275, 14.15, 75.5], [0.25, 356.5, 26.15, 9], [0, 410.25, 21.4, 47.75], [-0.15, 558.5, 64.65, 103.5]],
     // les flancs des palais sont à |x| = 10,69 jusqu'à y = 194,8, puis le mur à 11,4 : sans eux le corps entrait de 0,5 à 0,9 m
     murs: [{ x: -11.6, y: 183.4, hw: 0.91, hh: 11.4 }, { x: 11.6, y: 183.4, hw: 0.91, hh: 11.4 }, { x: 11.95, y: 197.15, hw: 0.55, hh: 2.35 }],
-    remplace: ['royale-chaussee', 'royale-murs', 'royale-murs-dos', 'royale-murs-ombre', 'lointain-royale'] },
+    remplace: ['royale-chaussee', 'royale-murs', 'royale-murs-dos', 'royale-murs-ombre', 'lointain-royale'],
+    // baies, chacune juste avant que l'aire ne s'élargisse : le bord de la place et la fin des flancs des palais (y = 172,5 et 194,3), le
+    // carrefour Saint-Honoré (347), la place de la Madeleine (454,5). Les façades font 19 m et plus.
+    ecran: { haut: 17, baies: [[2.2, 11.4], [24, 11.4], [176.7, 14.4], [284.2, 21.4]] } },
   // T192 : l'aire est celle qu'affiche `python3 tools/map/zones.py tuileries` (gorge de la grille, couloir, fers à cheval et octogone, jardin jusqu'à x = 590)
   // coiffes : les parasols des buvettes, un par table (toile de 1,35 m de rayon, sommet à 2,55 m ; `zones_tuileries.py`, `kiosque`)
   { nom: 'tuileries', version: 14, octetsMax: 2 * 1024 * 1024, coiffes: [{ sur: 'zone-table', demi: 1.2, z: 2.55 }], fermeture: 'grille', porte: -1, proto: 2, pietons: true, x: 106.3, y: 0, nx: 1, ny: 0,
