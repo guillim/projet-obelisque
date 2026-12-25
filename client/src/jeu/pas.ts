@@ -53,6 +53,7 @@ import { enNoel } from '../decor/noel';
 import { placerElephants, stepElephants } from './elephants';
 import { garerCirculation, gelee, marche, pasGlisse, patiner, retenir } from './noel';
 import { enTir, stepBiathlon } from './biathlon';
+import { guider, pasStade } from './stade';
 
 export let coinCount = 0;
 export let coinT0 = 0;
@@ -201,7 +202,8 @@ export function step(): void {
     // T326 : sur une trottinette, c'est elle qui conduit ; les gens et la circulation agissent comme à pied
     const roule = pasMaTrott(mx, my, !!conduit || etreint || siege.actif || enManege() >= 0);
     const evite = !conduit && !siege.actif && !roule && !etreint && meBody.sur <= 0 && !flying(meBody.fly) && !enNoel() && contourner(walker.x, walker.y, mx, my, hypot(walker.vx, walker.vy), detour);
-    const dx = evite ? detour.x : mx, dy = evite ? detour.y : my;   // un réverbère, un tronc : on passe à côté
+    const guide = !conduit && !siege.actif && !roule && guider(detour);
+    const dx = evite || guide ? detour.x : mx, dy = evite || guide ? detour.y : my;   // un réverbère, un tronc : on passe à côté
     const grimpe = escalader(mx, my, !!conduit || enTir() || enManege() >= 0 || siege.actif || roule, lulled() || etreint);
     pied.conduit = !!conduit || siege.tient || roule || enManege() >= 0; pied.gele = etreint;
     stepPied(meBody, grimpe, dx, dy, courir(marche(), dx, dy, !conduit && !siege.actif && !roule && !grimpe && slow === 1 && !enNoel() && !flying(meBody.fly)), allCarStates, world.props, pied, DT);
@@ -226,7 +228,7 @@ export function step(): void {
     if (grimpe) { setNearCar(-1); if (meBody.sur <= 0) { setNearPlayer(-1); setNearSpec(-1); } }
   }
   annoncerGrimpe();
-  stepElephants(); retenir(); pasGlisse(); stepBiathlon();
+  stepElephants(); retenir(); pasGlisse(); stepBiathlon(); pasStade();
   stepContacts();
   stepHugs();                                                                     // câlin face à face de tout corps local (moi, promeneurs), T33b
   pasVieZone();

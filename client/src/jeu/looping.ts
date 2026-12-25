@@ -1,16 +1,20 @@
 // Looping (règles : shared/looping.ts) : la voiture que je conduis entre, tourne, ressort ou s'écrase ; caméra de côté le temps du tour.
 import { HAUT_AUTO } from '@shared/car';
 import { FIXE } from '@shared/dommages';
-import { centre, entre, LOOP, stepTour } from '@shared/looping';
+import { MOTO_SLOT } from '@shared/proto';
+import { approche, centre, entre, LOOP, LOOP_V, LOOP_V_SCOOTER, stepTour } from '@shared/looping';
 import { thud } from '../audio';
+import { enNoel } from '../decor/noel';
 import { setShake, shake } from './etat';
 import { obstacle } from './explosions';
 import { cars } from './monde';
 
 /** La voiture i est-elle dans la boucle, au-dessus de ce qui passe au sol ? (la mienne ou celle d'un autre joueur) */
 export const enLAir = (i: number) => cars[i].pose.z > HAUT_AUTO;
+/** Vitesse qu'il faut à la voiture i pour passer la boucle (m/s) : 50 km/h pour le scooter des neiges. */
+export const vitesseBoucle = (i: number) => i === MOTO_SLOT && enNoel() ? LOOP_V_SCOOTER : LOOP_V;
 /** Après stepCar : la voiture i vient-elle de passer la porte ? */
-export function entreLooping(i: number): void { const c = cars[i]; if (!c.tour) { c.tour = entre(c.s, c.py); if (c.tour) c.pose.z = c.pose.p = c.pose.l = c.pose.z0 = c.pose.p0 = 0; } }
+export function entreLooping(i: number): void { const c = cars[i]; if (!c.tour) { c.tour = entre(c.s, c.py, vitesseBoucle(i)); if (c.tour) c.pose.z = c.pose.p = c.pose.l = c.pose.z0 = c.pose.p0 = 0; } }
 /** Un pas dans la boucle ; faux si la voiture i n'y est pas. */
 export function looping(i: number, dt: number): boolean {
   const c = cars[i]; if (!c.tour) return false;
@@ -43,3 +47,16 @@ export function camLooping(i: number, dt: number, pos: { x: number; y: number; z
   return f;
 }
 export const razCamLooping = () => { k = 0; };
+
+// À l'approche : la vitesse à tenir, en vert dès qu'elle est atteinte. Pour tous les véhicules (Paul, 25 déc. : « l'interfacer »).
+let plaque: HTMLElement | null = null, texte = '';
+export function hudLooping(i: number): void {
+  const d = i >= 0 && !cars[i].tour ? approche(cars[i].s) : -1; if (d < 0 && !plaque) return;
+  if (!plaque) {
+    const st = document.createElement('style'); st.textContent = '#boucle{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);display:none;padding:7px 16px;border-radius:99px;background:rgba(196,40,32,.92);color:#fff;font-weight:800;font-size:15px;white-space:nowrap;pointer-events:none;z-index:3}#boucle.on{display:block}#boucle.ok{background:rgba(26,142,72,.94)}';
+    document.head.append(st); plaque = document.createElement('div'); plaque.id = 'boucle'; document.body.append(plaque);
+  }
+  plaque.classList.toggle('on', d >= 0); if (d < 0) return;
+  const but = Math.ceil(vitesseBoucle(i) * 3.6), ok = cars[i].s.vf >= vitesseBoucle(i), t = ok ? 'LOOPING : ÇA PASSE !' : `LOOPING : accélère, ${but} km/h`;
+  plaque.classList.toggle('ok', ok); if (t !== texte) plaque.textContent = texte = t;
+}
