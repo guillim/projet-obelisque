@@ -7,7 +7,7 @@ import numpy as np
 import zones_royale_facades as A
 import zones_royale_platanes as PL
 from zones_outils import Bordures, Feuille, Maille, Murs, Ombres, PIERRE_SOLEIL, ombre_mur, webp
-from zones_tuileries import aire_s, oreilles
+from repere import aire_s, oreilles
 
 DALLE, ENROBE = (206, 198, 182), (118, 116, 114)
 RENVOI, TON_B = (2.3, 1.95, 1.6), (0.8, 0.75, 0.68)

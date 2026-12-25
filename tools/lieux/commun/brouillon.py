@@ -6,7 +6,7 @@ import json, os
 import pieces as P
 from mobilier_rue import deux_roues, poseur, rue
 from zones_outils import Ombres, ReliefRenvoi
-from zones_tuileries import aire_s, dedans
+from repere import aire_s, dedans
 
 DONNEES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'map', 'data')
 

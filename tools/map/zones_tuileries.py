@@ -13,6 +13,7 @@ from PIL import Image, ImageDraw, ImageFilter
 from zones_outils import Ombres, Maille, Relief, Feuille, SH, VERS_SOLEIL, lin
 from zones_tuileries_feuil import Feuillage, atlas, couper, uv, H_AT, PAV, PAV_H, PAV_L, PAV_LA, PAV_FOND, PAV_FOND_A
 import zones_tuileries_statues as ST
+from repere import aire_s, bandes, dedans, dist_seg, net, oreilles  # noqa: E402  (tools/lieux/commun)
 from mobilier_jardin import banc, banc_pierre, caisse, chaise, chaise_basse, corbeille, fig_couchee, garde_arbre, lampe, lampe_loin, socle, urne, vase  # noqa: E402  (tools/lieux/commun)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -61,59 +62,6 @@ def geo(e): return e.get('s') or e.get('l') or [e['p']]
 
 def centre(e):
     g = geo(e); return (sum(p[0] for p in g) / len(g), sum(p[1] for p in g) / len(g))
-
-
-def net(pts):
-    """Sommets sans doublon consécutif ni fermeture répétée."""
-    r = []
-    for p in pts:
-        if not r or math.dist(p, r[-1]) > 0.05: r.append((float(p[0]), float(p[1])))
-    if len(r) > 1 and math.dist(r[0], r[-1]) < 0.05: r.pop()
-    return r
-
-
-def aire_s(p): return sum(p[i][0] * p[(i + 1) % len(p)][1] - p[(i + 1) % len(p)][0] * p[i][1] for i in range(len(p))) / 2
-
-
-def dedans(p, x, y):
-    r = False
-    for i in range(len(p)):
-        (xa, ya), (xb, yb) = p[i], p[(i + 1) % len(p)]
-        if (ya > y) != (yb > y) and x < xa + (y - ya) * (xb - xa) / (yb - ya): r = not r
-    return r
-
-
-def oreilles(p):
-    """Triangulation d'un polygone simple (indices), par oreilles."""
-    idx = list(range(len(p)))
-    if aire_s(p) < 0: idx.reverse()
-    cr = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-    tris, garde = [], 0
-    while len(idx) > 3 and garde < 4000:
-        garde += 1; fait = False
-        for i in range(len(idx)):
-            a, b, c = idx[i - 1], idx[i], idx[(i + 1) % len(idx)]; A, B, C = p[a], p[b], p[c]
-            if cr(A, B, C) <= 1e-9: continue
-            if any(cr(A, B, p[q]) > -1e-9 and cr(B, C, p[q]) > -1e-9 and cr(C, A, p[q]) > -1e-9 for q in idx if q not in (a, b, c)): continue
-            tris.append((a, b, c)); idx.pop(i); fait = True; break
-        if not fait: idx.pop(0)
-    if len(idx) == 3: tris.append(tuple(idx))
-    return tris
-
-
-def dist_seg(p, a, b):
-    """Distance du point `p` au segment [a, b]."""
-    L2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2; t = 0.0 if L2 == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / L2))
-    return math.dist(p, (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])))
-
-
-def bandes(p, pas, x0, x1):
-    """Le polygone en bandes [xm, ya, yb] de largeur `pas` (coupe au milieu de chaque bande)."""
-    r = []
-    for xm in np.arange(x0 + pas / 2, x1, pas):
-        ys = sorted(ya + (xm - xa) * (yb - ya) / (xb - xa) for (xa, ya), (xb, yb) in zip(p, p[1:] + p[:1]) if (xa > xm) != (xb > xm))
-        r += [(float(xm), a, b) for a, b in zip(ys[0::2], ys[1::2]) if b - a > 0.3]
-    return r
 
 
 class Volumes(Relief):
