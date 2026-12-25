@@ -73,7 +73,7 @@ describe('T250 : la voûte fixe et le bois des arbres voisins', () => {
     // la seule distance à la caméra du shader est la direction du regard, pour la lumière : ni `distance(`, ni `length(` sur la place
     expect(corps).not.toMatch(/distance\(|length\(|aB\.xyz/); expect(corps.match(/hp\.(xz|y|xyz) [*+-]?=/g)).toEqual(['hp.xz *=', 'hp.y =']);
     expect(corps).toContain('vec3 hw = ( hm * vec4( hp, 1.0 ) ).xyz');
-    const w = source('t36-bois').vertexShader, bloc = w.slice(w.indexOf('vEc = position;'), w.indexOf('#endif', w.indexOf('vEc = position;')));
+    const w = source('t36-bois').vertexShader, bloc = w.slice(w.indexOf('vEc = vec4( position,'), w.indexOf('#endif', w.indexOf('vEc = vec4( position,')));
     expect(bloc).toContain('transformed.y +='); expect(bloc).not.toContain('cameraPosition'); expect(treeWood(true).attributes.aPli).toBeUndefined();
   });
   it('l’image ne rentre que caméra sous la voûte, à l’échelle de l’arbre', () => {
@@ -131,7 +131,8 @@ describe('T250 : le tronc entre dans sa couronne', () => {
       expect(dessous).toBeCloseTo(sc < 0.8 ? BAS * 1.25 * sc : BAS, 6);
       expect(haut - (dessous + sc * (VOUTE.fond + 0.14 - BAS) * 1.24)).toBeGreaterThan(0.05); expect(haut).toBeLessThan(dessous + sc * (VOUTE.bord[0] - 0.15 - BAS) * 0.84);
       expect(haut + BOIS.loin * sc).toBeLessThan(piedFeuillage(sc) + HAUT * sc * 0.84); }
-    expect(source('t36-bois').fragmentShader).toContain(`diffuseColor.rgb *= 1.0 + ${f(BOIS.ecorce)} * be * ( 1.0 - smoothstep( 0.03, 0.09, fwidth( vEc.x ) + fwidth( vEc.z ) ) );`);
+    // T302 : l'écorce est une tuile de photo lue par pixel (essais dans `ecorce.test.ts`), plus deux sinus effacés par `fwidth`
+    expect(source('t36-bois').fragmentShader).toContain(`diffuseColor.rgb *= 1.0 + ${f(BOIS.ecorce)} * ( 2.0 * be - ${f(256 / 255)} );`);
   });
 });
 
