@@ -12,6 +12,7 @@ import { stepAmbient, surTrajet } from '@shared/ambiance';
 import { lever, touches, type Assis } from '@shared/comportements/assis';
 import { assisHeurtes, coteHeurt, jetAssis, placeLevee, type Corps, type Sortie } from '@shared/comportements/lever';
 import { seLever } from './vie-zones';
+import { pasFlaner } from './flaner';
 import { contourner, pasRasseoir, oublierGeste, retourGo, seRassied } from './rasseoir';
 import { aCeder, habiller, menace, oublierPassants, quitter, rappeler } from './foule-memoire';
 import { stepHumeur, VU_BAGARRE } from '@shared/foule-humeur';
@@ -123,6 +124,7 @@ export const nAbsents = () => absents.size;
 const promoGos: PedGo[] = Array.from({ length: PROMO_N }, () => ({ dx: 0, dy: 0, speed: 0 }));
 export function promoGo(ou: (k: number) => Vu | null): void {
   pasRasseoir();
+  pasFlaner();
   for (let k = 0; k < PROMO_N; k++) {
     const i = promo[k], p = PED_AMB + k; if (i < 0) continue;
     const q = peds[p], m = minds[p], s = q.st, hx = crowd.hx[i], hy = crowd.hy[i], d = hypot(hx - s.x, hy - s.y);
