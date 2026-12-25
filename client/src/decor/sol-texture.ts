@@ -1,4 +1,5 @@
 // Grande texture du sol (T16 D-1, T11) : couleurs, marquages, usure, ombres et occlusion cuites ; texture de détail répétée.
+import { agrandir, cadre, type Morceau, type Releve } from './sol-garees';
 import * as THREE from 'three';
 import { BALUSTRADES, BLOCKS, CHANTIERS, EDGE, EDGE_LAMPS, HERAS_LINES, ISLETS, LANES, makeProps, PARKED, PK, PLAZA, SCENERY_LAMPS, START_LINE, STATICS, STONE_BLOCKS, surfaceAt, TRENCH, turnX, turnY, type BoxShape, WORLD } from '@shared/world';
 import { G, inPolyXY, rng } from './outils';
@@ -108,7 +109,7 @@ export const PROP_H: Partial<Record<number, number>> = { [PK.POST]: 0.9, [PK.BOR
  *  qui tombe au soleil ; null : entièrement dans l'ombre cuite, pas de tache. */
 type Portee = readonly [number, number] | null;
 /** `map` : luminance (R) et couverture d'ombre cuite (V, T81) ; `chroma` : les deux chrominances à demi-résolution. */
-export type Groundmaps = { map: THREE.DataTexture; chroma: THREE.DataTexture; mask: THREE.DataTexture; tufts: [number, number][]; portees: Portee[] };   // touffes d'herbe ; index de makeProps()
+export type Groundmaps = { map: THREE.DataTexture; chroma: THREE.DataTexture; mask: THREE.DataTexture; tufts: [number, number][]; portees: Portee[]; releve: Releve };   // touffes d'herbe ; index de makeProps()
 /** Ombre cuite reçue par les personnes (T74) : la couche des ombres de la place gardée en petite texture d'un canal (255 = ombre,
  *  un quart de la résolution du sol), lue par sommet dans leurs matériaux (personnages/materiaux.ts). Noire avant la peinture du sol. */
 export const OMBRE_U: { value: THREE.DataTexture } = { value: new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat) };
@@ -198,6 +199,7 @@ export function groundTextures(maxSize: number): Groundmaps {
   // chrominance restante à demi-résolution ; 2,25 octets par texel au lieu de 4. La toile (23 Mo) est rendue aussitôt.
   const gcv = document.createElement('canvas'); gcv.width = W; gcv.height = H;
   const ombre = new Uint8Array(W * H);   // couverture d'ombre cuite (ligne 0 en haut, comme la toile)
+  const garees: (Omit<Morceau, 'fut' | 'lum'> & { fin: Uint8Array; polys: [number, number][][] })[] = [];
   const gctx = gcv.getContext('2d')!;
   (g => {
     const C = ctx(g, W, H), { s, X, Y } = C, poly = C.poly.bind(C);
@@ -362,8 +364,13 @@ export function groundTextures(maxSize: number): Groundmaps {
     c.globalAlpha = PILE_COUV;
     for (const sh of STATICS) if (sh.kind === 'box' && sh.tag === 'pile') pg(ombreVolume(emprise(sh.x, sh.y, 0, -sh.hw, sh.hw, sh.hh), PILE_H));
     c.globalAlpha = 1;
-    // Voitures garées (B363)
+    // Voitures garées (B363) ; T300 : le calque est relevé autour de chaque place avant et après, pour pouvoir effacer son ombre
+    const polys = ombresGarees().map(o => o.map(([x, y]): [number, number] => [X(x) / q, Y(y) / q]));
+    const paires = PARKED.map((_, i) => polys.slice(2 * i, 2 * i + 2));
+    const cadres = paires.map(p => cadre(p, sc.width, sc.height)), alpha = (k: { x0: number; y0: number; w: number; h: number }) => { const d = c.getImageData(k.x0, k.y0, k.w, k.h).data; return Uint8Array.from({ length: k.w * k.h }, (_, i) => d[i * 4 + 3]); };
+    const avant = cadres.map(alpha);
     for (const o of ombresGarees()) pg(o);
+    const avec = cadres.map(alpha);
     // Scène du concert (T118 : B98, B228) : toile de fond, tours, poutre et projecteurs, enceintes (shared/concert.ts)
     for (const o of ombresScene(SH.dx, SH.dy, SH.k)) { c.globalAlpha = o.couv; pg(o.pts); }
     c.globalAlpha = 1;
@@ -444,6 +451,8 @@ export function groundTextures(maxSize: number): Groundmaps {
     for (const [x, y] of STONE_BLOCKS) { const L = 0.6 * SH.k, px = -SH.dy * 0.3, py = SH.dx * 0.3;
       pg([[x - SH.dx * 0.3 + px, y - SH.dy * 0.3 + py], [x - SH.dx * 0.3 - px, y - SH.dy * 0.3 - py], [x + SH.dx * (0.3 + L) - px, y + SH.dy * (0.3 + L) - py], [x + SH.dx * (0.3 + L) + px, y + SH.dy * (0.3 + L) + py]]); }
     c.globalAlpha = 1;
+    // T300 : ce qui a été peint après les voitures (scène, grilles) reste dans la base
+    for (const [n, k] of cadres.entries()) { const fin = alpha(k); garees.push({ ...k, fin, base: fin.map((v, i) => (v > avec[n][i] + 1 ? v : avant[n][i])), polys: paires[n] }); }
     // --- Canal d'ombre (T81). Le calque à demi-résolution est adouci d'un pixel (les bords tracés par la toile se relisaient
     // en dents de scie), agrandi deux fois, puis les ombres fines des candélabres y sont calculées en pleine résolution
     // (le plus sombre l'emporte). Le shader du sol y lit ce qui reste de soleil : aucune teinte d'ombre n'est peinte.
@@ -505,7 +514,14 @@ export function groundTextures(maxSize: number): Groundmaps {
         for (let c = 0; c < 3; c++) px[o + c] = light ? px[o + c] + (255 - px[o + c]) * k : px[o + c] * (1 - k); } } }
   const pl = groundPlanes(px, ombre, W, H);
   const map = planeTexture(pl.full, W, H, THREE.RGFormat), chroma = planeTexture(pl.half, W / 2, H / 2, THREE.RGFormat, 1);   // basse fréquence : sans filtrage anisotrope
-  return { map, chroma, mask, tufts, portees };
+  // T300 : de quoi recomposer l'ombre autour de chaque voiture garée qu'on prend (sol-garees.ts)
+  const releve: Releve = { polys: garees.map(g => g.polys), morceaux: garees.map(({ fin, polys: _, ...k }) => {
+    const L = 2 * k.w, plein = agrandir(fin, k.w, k.h), fut = new Uint8Array(L * 2 * k.h), lum = new Uint8Array(L * 2 * k.h);
+    for (let j = 0; j < 2 * k.h; j++) for (let i = 0; i < L; i++) { const x = 2 * k.x0 + i, y = 2 * k.y0 + j, o = j * L + i;
+      lum[o] = pl.full[((H - 1 - y) * W + x) * 2]; if (ombre[y * W + x] > plein[o] + 1) fut[o] = ombre[y * W + x]; }
+    return { ...k, fut, lum };
+  }) };
+  return { map, chroma, mask, tufts, portees, releve };
 }
 
 // Texture de détail du sol, 512 px pour DETAIL_TILE mètres, un matériau par canal (niveaux de gris, moyenne ramenée

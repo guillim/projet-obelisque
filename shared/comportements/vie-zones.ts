@@ -17,7 +17,7 @@ const TRANCHE = 100;
 const MAILLE = 0.5;
 
 export interface Porte { x: number; y: number; nx: number; ny: number }
-export interface Garee { x: number; y: number; h: number; model: number; color: number }
+export interface Garee { x: number; y: number; h: number; model: number; color: number; /** T300 : de quoi la retrouver d'un chargement à l'autre, et ses ronds */ cle: string; ronds: SolidShape[] }
 /** `pelouses` (T261) : polygones où les promeneurs ne marchent pas (pelouses et massifs d'un jardin) ; le joueur, lui, y passe. */
 type Vie = { gens: number[][]; garees: number[][]; pelouses?: number[][][] };
 
@@ -62,8 +62,9 @@ export function garer(sim: ZoneSim, vie: Vie, porte: Porte): Garee[] {
   const r = rnd(4242), out: Garee[] = [], files = filesPres(sim);
   const ronds = (g: { x: number; y: number; h: number }) => [-PARKED_OFF, 0, PARKED_OFF].map(o => ({ x: g.x + det.cos(g.h) * o, y: g.y + det.sin(g.h) * o }));
   const poser = (x: number, y: number, h: number, model: number, color: number): void => {
-    out.push({ x, y, h, model, color });
-    for (const c of ronds({ x, y, h })) sim.solides.push({ kind: 'circle', x: c.x, y: c.y, r: PARKED_R, tag: 'garee', z: 1.5 });
+    const r2 = ronds({ x, y, h }).map((c): SolidShape => ({ kind: 'circle', x: c.x, y: c.y, r: PARKED_R, tag: 'garee', z: 1.5 }));
+    out.push({ x, y, h, model, color, cle: `${sim.nom}:${out.length}`, ronds: r2 });
+    sim.solides.push(...r2);
   };
   // `dalle` : le long d'une grille, on se gare sur le dallage
   const libre = (x: number, y: number, h: number, dalle = false) => ronds({ x, y, h }).every(c => dansAires(sim, c.x, c.y, PARKED_R) && !voie(files, c.x, c.y, 2.1)

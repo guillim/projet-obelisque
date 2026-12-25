@@ -1,7 +1,8 @@
 // Pièce « sols » : sol de la place (grande texture × détail dans le shader), bordures de granit, sol lointain coupé le long des berges.
 import { GLACE_SOL, GLACE_SOL_PARS, NEIGE, sansNeige } from '../neige';
 import * as THREE from 'three';
-import { DETAIL_TILE, detailTexture, groundTextures } from './sol-texture';
+import { brancher } from './sol-garees';
+import { DETAIL_TILE, detailTexture, groundTextures, OMBRE_U } from './sol-texture';
 import { GROUND_GLSL, YCC_GLSL } from '../ycc';
 import { OSM_REF } from '@shared/map-data';
 import { WORLD } from '@shared/world';
@@ -103,6 +104,7 @@ export function sols(d: Decor): void {
   const { scene, renderer, add } = d;
   // --- Sol : grande texture (couleurs, marquages, ombres peintes) × pavés répétés pour la netteté de près ---
   const gt = groundTextures(renderer.capabilities.maxTextureSize), detail = detailTexture();
+  brancher(renderer, gt.map, OMBRE_U.value, (gt.map.image as { height: number }).height, gt.releve);
   const groundMat = new THREE.MeshStandardMaterial({ map: gt.map, roughness: 0.7, metalness: 0, envMapIntensity: 0.55 });
   // Détail : un seul échantillon de la texture à quatre matériaux, pondéré par le masque ; rugosité par matériau,
   // plus faible sur les traces de roues ; relief simulé par la pente du détail (dérivées écran, aucune texture de plus).
