@@ -140,12 +140,13 @@ export const SOL_NUIT_PARS = '\nuniform sampler2D uSolCarte;\nuniform sampler2D 
 export const poseNuit = (uv: string) => `
 	if ( uSolNuit.w > 0.0 ) { vec3 sc = texture2D( uSolCarte, ${uv} ).rgb; float av = max( - dot( vViewPosition.yz, uSolVue.xy ), 0.5 ), sb = texture2D( uSolBande, vec2( 0.5 - uSolVue.z * vViewPosition.x / av, uSolVue.w / ( av + uSolVue.w ) ) ).a;
 	  outgoingLight = outgoingLight * uSolNuit.w + diffuseColor.rgb * ( sc * sc * uSolNuit.x + vec3( 1.0, 0.84, 0.6 ) * ( sb * sb * uSolNuit.y ) ); }`;
-/** Après la somme des lumières du sol, dont le calcul du jour ne change donc pas d'une opération. Une dalle un peu de travers et le creux d'un joint déplacent le point lu : le reflet se casse. */
+/** Après la somme des lumières du sol, dont le calcul du jour ne change donc pas d'une opération. Une dalle un peu de travers et le creux d'un joint déplacent le point lu : le reflet se casse. `net` : cette
+ *  cassure s'efface quand un pixel couvre plus d'un demi-pavé (`lfD`, sol.ts), sinon le lointain scintillerait en marchant. */
 export const SOL_NUIT_GLSL = `
 	if ( uSolNuit.w > 0.0 ) {
 	  vec4 sc = texture2D( uSolCarte, vMapUv );
-	  float av = max( - dot( vViewPosition.yz, uSolVue.xy ), 0.5 ), penche = - dot( normal.yz, uSolVue.xy );
-	  vec4 sb = texture2D( uSolBande, vec2( 0.5 + uSolVue.z * ( normal.x * 0.5 - vViewPosition.x / av ), uSolVue.w / ( av + uSolVue.w ) - penche * 0.25 ) );
-	  float lisse = clamp( dt * 2.6 - 0.55, 0.0, 1.4 ) * ( 0.35 + 1.1 * sc.a );
+	  float av = max( - dot( vViewPosition.yz, uSolVue.xy ), 0.5 ), net = clamp( 1.3 - lfD * 14.0, 0.15, 1.0 ), penche = - dot( normal.yz, uSolVue.xy ) * net;
+	  vec4 sb = texture2D( uSolBande, vec2( 0.5 + uSolVue.z * ( normal.x * 0.5 * net - vViewPosition.x / av ), uSolVue.w / ( av + uSolVue.w ) - penche * 0.25 ) );
+	  float lisse = clamp( 0.75 + ( dt - 0.5 ) * ( 0.8 + 1.8 * net ), 0.0, 1.4 ) * ( 0.35 + 1.1 * sc.a );
 	  outgoingLight = outgoingLight * ( uSolNuit.w * ( 1.12 - 0.3 * sc.a ) ) + diffuseColor.rgb * ( sc.rgb * sc.rgb * uSolNuit.x + vec3( 1.0, 0.84, 0.6 ) * ( sb.a * sb.a * uSolNuit.y * clamp( 1.0 + penche * 1.6, 0.4, 1.8 ) ) ) + sb.rgb * sb.rgb * ( uSolNuit.z * lisse );
 	}`;

@@ -77,6 +77,11 @@ describe('T395 : les phares', () => {
     allumer(0, 0, 0); expect(a(0)).toBe(0); expect(a(WORLD.halfW + 5)).toBeCloseTo(PHARES.large.a, 4);
     for (let x = WORLD.halfW - PHARES.seuil - 1; x < WORLD.halfW + 1; x += 0.2) { const v = a(x); if (avant >= 0) expect(Math.abs(v - avant)).toBeLessThan(0.01); avant = v; }
   });
+  it('un mur qui sort du faisceau rouvre la lumière peu à peu, pas en une image', () => {
+    const pav = STATICS.find(s => s.tag === 'pavilion' && s.kind === 'box')!, x = pav.x - 22, image = (h: number) => { debutPhares(); allumer(x, pav.y, h, 0, 1); cam.position.set(x, 3, -pav.y); poserPhares(cam.position); return eclairsPhares().l[0].portee; };
+    allumer(x, pav.y, 0); const ferme = image(0); expect(ferme).toBeLessThan(23);
+    let avant = ferme; for (let k = 0; k < 120; k++) { const p = image(Math.PI); expect(p - avant).toBeLessThanOrEqual(PHARES.ouvre / 60 + 1e-6); expect(p).toBeGreaterThanOrEqual(avant); avant = p; } expect(avant).toBeCloseTo(PHARES.portee, 4);
+  });
   // le texte du nuanceur, exécuté
   const recu = (() => {
     const js = ECLAIRS_GLSL.slice(ECLAIRS_GLSL.indexOf('float e = 0.0;'), ECLAIRS_GLSL.lastIndexOf('}')).replace('float e', 'let e').replace('int i', 'let i').replace('vec3 d = p - uPhares[ i ].xyz; vec4 a = uPharesD[ i ]; float x = dot( d.xz, a.xy );', 'const P = L[i], a = D[i], d = { x: p[0] - P.x, y: p[1] - P.y, z: p[2] - P.z }, x = d.x * a.x + d.z * a.y;')

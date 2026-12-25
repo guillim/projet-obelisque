@@ -32,6 +32,8 @@ export const PHARES = {
   feuVeille: 2.2,
   /** portée (m, depuis le milieu de la voiture) quand rien ne l'arrête ; part gardée contre un mur */
   portee: 58, serre: 0.04,
+  /** T395 : vitesse (m/s) à laquelle la lumière du sol regagne sa portée quand le solide s'écarte */
+  ouvre: 25,
   /** T395 : le sol de la place prend lui-même la lumière des phares (decor/sol-nuit.ts) ; les éventails de devant ne servent plus que hors
    *  d'elle (rues, pont) et se fondent sur ces derniers mètres avant son bord (m) */
   seuil: 16,
@@ -104,10 +106,10 @@ export function portee(x: number, y: number, h: number, depuis = 2): number {
 }
 
 // --- État par voiture de la flotte ---
-interface Feu { x: number; y: number; h: number; genre: number; hx: number; hz: number; tx: number; tz: number; ech: number; nv: number; frein: number; q: number; veille: number; vu: boolean }
+interface Feu { x: number; y: number; h: number; genre: number; hx: number; hz: number; tx: number; tz: number; ech: number; nv: number; frein: number; q: number; r: number; veille: number; vu: boolean }
 const feux: Feu[] = [];
 let actifs: number[] = [];
-const feu = (i: number): Feu => feux[i] ??= { x: 0, y: 0, h: 0, genre: 0, hx: 0, hz: 0, tx: 0, tz: 0, ech: 1, nv: 0, frein: 0, q: 1, veille: 0, vu: false };
+const feu = (i: number): Feu => feux[i] ??= { x: 0, y: 0, h: 0, genre: 0, hx: 0, hz: 0, tx: 0, tz: 0, ech: 1, nv: 0, frein: 0, q: 1, r: 0, veille: 0, vu: false };
 
 /** Début d'une image de la flotte : aucune voiture suivie. */
 export function debutPhares(): void { actifs.length = 0; }
@@ -128,6 +130,8 @@ export function phareVoiture(i: number, x: number, y: number, h: number, genre: 
   if (allume || f.nv > 0) {
     const cible = Math.max(PHARES.serre, Math.min(1, (portee(x, y, h) - hx) / (PHARES.portee - hx)));
     f.q = f.vu && f.nv > 0 ? f.q + (cible - f.q) * Math.min(1, dt * 9) : cible;
+    // T395 : la lumière du sol s'arrête net à sa portée : dans un virage, le bord d'un mur la rouvrait de 9 m par image, un éclair
+    const bout = PHARES.portee * cible; f.r = f.vu && f.nv > 0 ? (bout < f.r ? f.r + (bout - f.r) * Math.min(1, dt * 9) : Math.min(bout, f.r + PHARES.ouvre * dt)) : bout;
   }
   f.nv = allume ? Math.min(1, f.nv + pas) : Math.max(0, f.nv - pas);
   f.frein += (frein - f.frein) * Math.min(1, dt * 14);
@@ -192,7 +196,7 @@ export function poserPhares(cam: THREE.Vector3): number {
     const k = f.nv * f.ech * Math.min(1, (PHARES.loin - d) / PHARES.fondu);
     if (k <= 0.004) continue;
     const ch = Math.cos(f.h), sh = Math.sin(f.h), kAv = f.genre === AUCUN ? 0 : k, kEv = kAv * hors(f.x, f.y), un = f.genre !== DEUX;
-    if (kAv > 0) { const e = eclairs.l[eclairs.n++]; e.x = f.x; e.y = f.y; e.h = f.h; e.nez = f.hx * f.ech; e.portee = PHARES.portee * f.q; e.nv = kAv; }
+    if (kAv > 0) { const e = eclairs.l[eclairs.n++]; e.x = f.x; e.y = f.y; e.h = f.h; e.nez = f.hx * f.ech; e.portee = f.r; e.nv = kAv; }
     // force des cinq éventails ; moto : un seul phare, dans l'axe
     force[0] = PHARES.large.a * kEv; force[1] = PHARES.phare.a * kEv * (un ? 1.5 : 1); force[2] = un ? 0 : force[1];
     force[3] = force[4] = (PHARES.rouge.a + (PHARES.rouge.frein - PHARES.rouge.a) * f.frein) * k;

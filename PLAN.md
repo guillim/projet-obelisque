@@ -33,7 +33,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T412 | **Strollers walk to a free seat, sit, get up** (B633) | review | builder-gameplay | Done: PROGRESS. Zone sitters turn over, seats of those seated at load only. Vitest, one look in the garden; rue Royale not looked at; no rendering suite, no iPhone |
 | T401 | **Rare spontaneous scuffles between passers-by** (B642; owner, 25 Dec: « c'est une bonne idée, mais assez rare dans le jeu ») | doing | builder-gameplay | Never on the player unprovoked. `comportements.md` |
 | T391 | **Crowd views under 350,000 triangles** | doing | builder-visual | After T371, T390 and with B745. (78,−64) heading 135°: 529,024 at night, 442,015 by day; 1,192 of 3,528 night views over. Behind the stage the hidden audience is still drawn. Same look, fewer calls too. Backlog B743, B744 |
-| T395 | **A night ground that takes the light, and headlamps that light what is ahead** (B612, B550, B702) | doing | builder-visual | The night paving is one even blue sheet: no warm sheen or relief near the lamps, headlamps light the road only and flatten its joints. Festival glows, moon and lamps already have positions in the shaders. No real light, no extra pass. Backlog B750, B751 |
+| T395 | **A night ground that takes the light, and headlamps that light what is ahead** (B612, B550, B702) | review | builder-visual | Slabs and setts lit by their lamps with long broken reflections, festival colours on the ground, dark between lamps; people, cars and walls ahead take the headlamps. Two reads per ground pixel at night, no draw call, 7,392 triangles fewer; day and Christmas identical on 8 views. Remains: frame time (`ab` recommended), iPhone, B750, B751. Details: `lumiere.md` |
 
 ## Backlog (not ordered, not started)
 
@@ -119,7 +119,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B543 | Found in T255: the night view of the obelisk at 30 m draws 371,821 triangles (364,372 on main before T255; watch level 350,000): find what to drop at night (festival objects, crowd detail) or lower `LAMPE_PIERRE.triangles` and `LOIN.max` |
 | B561 | Left of PR #95 (T64c): no test that a lamp the lamplighters keep dark lights no wall pool nor stone; the lamplighters and their lamps not looked at after the merge; the booth reads as a black block from behind |
 | B547 | Review of 24 Dec: the coach at the avenue closure is a box with painted windows, the Marly pedestals one-colour blocks (with B535). | todo | builder-visual | |
-| B550 | Found in T257: car headlamps light the road only; the car ahead, people and walls stay dark, and the additive core flattens the ground's joints. Upright fans on the nearest solid ahead (the reach grid of `decor/phares.ts` knows it), a `FEUX`-like uniform for people, or the pool merged into `nuit-flaques` to take the draw call back. | todo | builder-visual | |
 | B551 | Left from T257 (review of 24 Dec, rank 10): the south bank seen from (0, −120, −N) is a dark band: a scatter of lit windows (`fenetresLoin` only takes façades facing the obelisk within 460 m) and a few quay lamps with their streak in the Seine, as quads in `nuit-flaques`. | todo | builder-visual | |
 | B553 | After T258: the baked self-shade exists on crowd bodies only; pack bodies at their 2nd and 3rd level (pedestrians from 13 m, crowd people in a place from 5.5 m) have none, and the near material has no attribute left (16 of 16): the normal's length could carry it too, with one varying. Also fit T120's colour bands again at the 14 m swap, and give the far silhouettes the same mean |
 | B557 | After T262: at the 14 m swap a plain top becomes checked in one image (older); the far contrast is 32 % in at the 16 m give-back, not measured (`t83`) |
@@ -133,7 +132,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B638 | T302: garden statues from scans: threedscans.com has them but shows no licence text; Sketchfab CC BY needs an account |
 | B609 | T285: hub lawns beyond x = 600 are flat green planes seen from the garden's east end (`lointain.ts`) |
 | B611 | (T293) Former lanes on the palace setts read as pale parallel bands; north raised area (58, 128) plain, 11 levels lighter. |
-| B612 | (T293) No warm ground sheen near lamps at night (no lamp term in the ground shader). |
 | B606 | T284: `inst[].large` and `teinte` of tree lots are used by no pack: remove them or use them |
 | B607 | T284: at the gate swap far walls show no windows, zone roof line fuller |
 | B615 | T288: square's south edge looking north, rue Royale still open: 147 to 154 calls, 370,915 triangles |
@@ -235,8 +233,10 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B697 | T353 : suiveur collé à son meneur (< 0,3 m) jusqu'à 20 s ; empreintes à refaire |
 | B772 | T194: hide the rue Royale lane end from the crossing and the last 45 m of the street too (deeper cross street: move the separators, extend the area) | todo |
 | B780 | T410: passers-by walk through the crêpe queue | later |
-| B702 | Scenery look of 25 Dec, the rest: blind gables; leaf bits in the sky, rue Royale planes; night ground an even blue sheet (B612) | later |
+| B702 | Scenery look of 25 Dec, the rest: blind gables; leaf bits in the sky, rue Royale planes | later |
 | B784 | Zone strollers only use the seats of the people seated at load (28, 8): the pack's other chairs and benches stay empty (T412) | later |
+| B750 | (T395) Christmas: the ice takes no lamp reflection (the strip of `sol-nuit.ts` is painted at the festival night only) | later |
+| B751 | (T395) Headlamps: trees, hedges, thin fences and signs stay dark; people and cars do not stop the beam | later |
 | B380 | After T159: the pediments' tympana are flat triangles with a baked shadow; the real ones carry sculpted groups. At the game camera a tympanum is about ten pixels high, so try a relief painted in a small texture or in vertex colours on a finer mesh, judged at 30 m and from the square; no new draw call. |
 | B381 | After T159: the greenery drapes on the Tuileries wall (`verdureMur`) and the garden masses right behind it keep polygonal outlines at 25 m. A leaf fringe on their outline as for the first tree rows (T88) would soften them; alpha-tested, so to be timed on the wall view (`t111-mur`) first. |
 | B386 | `check --fast` under 1 min: still about 52 s on the Mac, 2m20 to 4m40 on GitHub. Left: computation (`alloc-nuit`, `noel-foule`, `sosies`, `chute-avant`, `alloc-noel`) and imports (8 %). `--isolate=false` on the whole suite hangs (T223); options: pure files only, fewer frames in `jauge-alloc` once the profiler's own objects are filtered out, shards in CI. | |
