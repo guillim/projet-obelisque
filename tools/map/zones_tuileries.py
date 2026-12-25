@@ -11,7 +11,7 @@ import json, math, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from zones_outils import Ombres, Maille, Relief, Feuille, SH, VERS_SOLEIL, lin
-from zones_tuileries_feuil import Feuillage, atlas, couper
+from zones_tuileries_feuil import Feuillage, atlas, couper, uv, H_AT, PAV, PAV_H, PAV_L, PAV_LA, PAV_FOND, PAV_FOND_A
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 X_PLACE = 106.5                      # WORLD.halfW : le sol de la place s'arrête là
@@ -267,26 +267,53 @@ def construire(d):
     for a, b, e, h, bouts in BUIS: buis(a, b, e, h, bouts)
 
     # ------------------------------------------------------------------ pavillons jumeaux sur les terrasses (Jeu de Paume, Orangerie)
+    # T287 : plus deux boîtes crème à baies noires. Les murs sont des pans de l'atlas découpé (bande `pavillon`, zones_tuileries_feuil.py) :
+    # chaque baie est un trou dans le pan de façade, et son vitrage un second pan 45 cm derrière, si bien que l'embrasure a une vraie
+    # profondeur quand on se déplace. En volumes : corniche débordante et son dessous, portiques des petits côtés (poutre, deux paires de
+    # colonnes sur leurs dés), frontons à rampants, toit de zinc à deux pans et sa verrière. Posés sur le dessus de la terrasse (H_TER).
+    # Le long côté de l'Orangerie tourné vers le jardin est une arcade aveugle (de mémoire du bâtiment : aucune photo du dossier ne le montre).
+    def pan(a, b, za, zb, tuile, t0, t1, n, g):
+        nl = max(0.0, n[0] * VERS_SOLEIL[0] + n[1] * VERS_SOLEIL[1]); p0, p1 = PAV[tuile]
+        c = [g * (0.74 + 0.3 * nl)] * 3 if tuile in ('vitre', 'verriere') else [g * v for v in (0.5 + 0.62 * nl, 0.485 + 0.6 * nl, 0.45 + 0.55 * nl)]
+        U = [uv('pavillon', p0 + 1.5, t0), uv('pavillon', p1 - 1.5, t0), uv('pavillon', p1 - 1.5, t1), uv('pavillon', p0 + 1.5, t1)]
+        G.face([(*a, za), (*b, za), (*b, zb), (*a, zb)], (*n, 0), uv=U, color=[c] * 4)
     for nom, (x0, y0, x1, y1) in BAT.items():
-        z0, z1 = H_TER, H_TER + 8.0
-        T.bloc(x0, y0, x1, y1, z0, z1, PIERRE_B, 'snoe'); T.bloc(x0 - 0.4, y0 - 0.4, x1 + 0.4, y1 + 0.4, z1, z1 + 0.6, PIERRE_B, 'bsnoe')
-        ym, c = (y0 + y1) / 2, 4.5                                                # toit à quatre pans, faîte à 3 m
-        T.plan([(x0 - 0.4, y0 - 0.4, z1 + 0.6), (x1 + 0.4, y0 - 0.4, z1 + 0.6), (x1 - c, ym, z1 + 3.2), (x0 + c, ym, z1 + 3.2)], ZINC, (0, -1, 1))
-        T.plan([(x0 - 0.4, y1 + 0.4, z1 + 0.6), (x1 + 0.4, y1 + 0.4, z1 + 0.6), (x1 - c, ym, z1 + 3.2), (x0 + c, ym, z1 + 3.2)], ZINC, (0, 1, 1))
-        for x, cx in ((x0 - 0.4, x0 + c), (x1 + 0.4, x1 - c)): T.plan([(x, y0 - 0.4, z1 + 0.6), (x, y1 + 0.4, z1 + 0.6), (cx, ym, z1 + 3.2)], ZINC, (x - cx, 0, 1))
-        nb = round((x1 - x0 - 8) / 4.6); pas = (x1 - x0 - 8) / nb
-        for i in range(nb + 1):                                                   # pilastres plats entre les baies
-            xp = x0 + 4 + i * pas
-            for y, sy in ((y0 - 0.09, -1), (y1 + 0.09, 1)): T.plan([(xp - 0.3, y, z0), (xp + 0.3, y, z0), (xp + 0.3, y, z1), (xp - 0.3, y, z1)], PIERRE_B, (0, sy, 0), 1.05)
-        for i in range(nb):                                                       # hautes baies en plein cintre, sur les deux longs côtés
-            xa = x0 + 4 + i * pas + (pas - 2.3) / 2; xb = xa + 2.3
-            for y, sy in ((y0 - 0.05, -1), (y1 + 0.05, 1)):
-                T.plan([(xa, y, z0 + 1.0), (xb, y, z0 + 1.0), (xb, y, z0 + 5.6), (xa, y, z0 + 5.6)], VITRE, (0, sy, 0))
-                T.plan([(xa, y, z0 + 5.6), (xb, y, z0 + 5.6), (xb - 0.5, y, z0 + 6.6), (xa + 0.5, y, z0 + 6.6)], VITRE, (0, sy, 0))
-        for x, sx in ((x0 - 0.05, -1), (x1 + 0.05, 1)):                           # petits côtés : grande arcade, fronton
-            T.plan([(x, ym - 2.4, z0 + 0.4), (x, ym + 2.4, z0 + 0.4), (x, ym + 2.4, z0 + 5.4), (x, ym - 2.4, z0 + 5.4)], VITRE, (sx, 0, 0))
-            T.plan([(x, ym - 2.4, z0 + 5.4), (x, ym + 2.4, z0 + 5.4), (x, ym + 1.0, z0 + 6.8), (x, ym - 1.0, z0 + 6.8)], VITRE, (sx, 0, 0))
-            T.plan([(x - sx * 0.3, y0 - 0.4, z1 + 0.6), (x - sx * 0.3, y1 + 0.4, z1 + 0.6), (x - sx * 0.3, ym, z1 + 2.6)], PIERRE_B, (sx, 0, 0))
+        z0, ym, av = H_TER, (y0 + y1) / 2, 1.25; rb = np.random.RandomState(round(x0)); zm = z0 + PAV_H
+        nb = round((x1 - x0 - 1.2) / PAV_L); pas = (x1 - x0 - 1.2) / nb
+        for y, sy in ((y0, -1), (y1, 1)):                                         # longs côtés : une travée par baie, pierre nue aux angles
+            n = (0, sy); aveugle = nom == 'orangerie' and sy > 0; yf = y - sy * 0.45
+            for xa, xb in ((x0, x0 + 0.6), (x1 - 0.6, x1)): pan((xa, y), (xb, y), z0, zm, 'pierre', 0, 1, n, 1.0)
+            for i in range(nb):
+                xa = x0 + 0.6 + i * pas; xb = xa + pas; g = 0.96 + 0.08 * rb.rand()
+                pan((xa, y), (xb, y), z0, zm, 'travee', 0, 1, n, g)
+                if aveugle: pan((xa, yf), (xb, yf), z0 + PAV_FOND[0], z0 + PAV_FOND[1], 'pierre', PAV_FOND[0] / PAV_H, PAV_FOND[1] / PAV_H, n, 0.7)
+                else: pan((xa, yf), (xb, yf), z0 + PAV_FOND[0], z0 + PAV_FOND[1], 'vitre', 0, 1, n, g)
+        for x, sx in ((x0, -1), (x1, 1)):                                         # petits côtés : grande arcade vitrée sous un portique
+            n = (sx, 0); xf, xe, cote = x - sx * 0.55, x + sx * av, 'o' if sx < 0 else 'e'; ya, yb = ym - PAV_LA / 2, ym + PAV_LA / 2
+            pan((x, y0), (x, ya), z0, zm, 'pierre', 0, 1, n, 0.86); pan((x, yb), (x, y1), z0, zm, 'pierre', 0, 1, n, 0.86); pan((x, ya), (x, yb), z0, zm, 'arche', 0, 1, n, 0.86)
+            pan((xf, ya), (xf, yb), z0 + PAV_FOND_A[0], z0 + PAV_FOND_A[1], 'verriere', 0, 1, n, 0.95)
+            T.bloc(min(x, xe), y0, max(x, xe), y1, z0 + 6.2, zm, PIERRE_B, 'bsn' + cote)
+            for s in (-1, 1):
+                yc = ym + s * 3.4; xp = sorted((x + sx * 0.3, xe)); T.bloc(xp[0], yc - 1.1, xp[1], yc + 1.1, z0, z0 + 1.2, PIERRE, 'hsn' + cote)
+                for dy in (-0.65, 0.65):
+                    T.prisme(x + sx * 0.78, yc + dy, 0.37, 0.31, z0 + 1.2, z0 + 5.9, 6, PIERRE_B); T.prisme(x + sx * 0.78, yc + dy, 0.31, 0.46, z0 + 5.9, z0 + 6.2, 4, PIERRE_B, rot=math.pi / 4)
+            # fronton : tympan, rampants (dessus, face, dessous)
+            zb, zh, xr = z0 + 7.35, z0 + 10.75, xe + sx * 0.4; k = (zh - zb) / (ym - y0 + 0.4)
+            T.plan([(xe, y0 - 0.4, zb), (xe, y1 + 0.4, zb), (xe, ym, zh)], PIERRE, (sx, 0, 0), 0.96)
+            T.plan([(xe + sx * 0.03, y0 + 1.6, zb + 0.32), (xe + sx * 0.03, y1 - 1.6, zb + 0.32), (xe + sx * 0.03, ym, zh - 0.75)], PIERRE, (sx, 0, 0), 0.84)   # creux du tympan
+            for s in (-1, 1):
+                yr = y0 - 0.4 if s < 0 else y1 + 0.4; yi = yr - s * 0.35 / k
+                T.plan([(xe, yr, zb), (xr, yr, zb), (xr, ym, zh), (xe, ym, zh)], PIERRE_B, (0, s, 2.2))
+                T.plan([(xr, yr, zb), (xr, ym, zh), (xr, ym, zh - 0.35), (xr, yi, zb)], PIERRE_B, (sx, 0, 0), 1.04)
+                T.plan([(xr, yi, zb), (xr, ym, zh - 0.35), (xe, ym, zh - 0.35), (xe, yi, zb)], PIERRE_B, (0, -s, -2.2), 0.8)
+        # corniche et son dessous, toit de zinc à deux pans juste sous la ligne des frontons, plat du faîte, verrière
+        T.bloc(x0 - av - 0.4, y0 - 0.4, x1 + av + 0.4, y1 + 0.4, zm, z0 + 7.35, PIERRE_B, 'hbsnoe')
+        k = 3.4 / (ym - y0 + 0.4); zf = z0 + 10.63 - 1.2 * k
+        for s in (-1, 1):
+            yr = y0 - 0.4 if s < 0 else y1 + 0.4
+            T.plan([(x0 - av, yr, z0 + 7.23), (x1 + av, yr, z0 + 7.23), (x1 + av, ym + s * 1.2, zf), (x0 - av, ym + s * 1.2, zf)], ZINC, (0, s, 2.2), 1.0 if s < 0 else 0.94)
+        T.plan([(x0 - av, ym - 1.2, zf), (x1 + av, ym - 1.2, zf), (x1 + av, ym + 1.2, zf), (x0 - av, ym + 1.2, zf)], ZINC, (0, 0, 1), 1.05)
+        T.bloc(x0 + 4, ym - 0.95, x1 - 4, ym + 0.95, zf, zf + 0.4, (150, 170, 182), 'hsnoe')
 
     # ------------------------------------------------------------------ bassins : margelle de pierre, eau, solides
     eau = Maille({'position': 3, 'normal': 3, 'uv': 2})
@@ -962,7 +989,7 @@ def construire(d):
                dict(nom='tuileries-jet', mat=NAPPE, m=jet, ordre=1)] + modeles
     textures = [dict(nom='sol', l=Fe.W, h=Fe.H, c=2, data=plein.tobytes(), plans=1, rep=1, aniso=8), dict(nom='sol-c', l=Fe.W // 2, h=Fe.H // 2, c=2, data=demi.tobytes(), plans=1, rep=1, aniso=4),
                 dict(nom='sol-m', l=Fe.W // 2, h=Fe.H // 2, c=4, data=masq.tobytes(), plans=1, rep=1, aniso=1),
-                dict(nom='atlas', l=1024, h=1024, c=0, data=atlas()[0], rep=1, aniso=4, srgb=1, type='image/webp')]
+                dict(nom='atlas', l=1024, h=H_AT, c=0, data=atlas()[0], rep=1, aniso=4, srgb=1, type='image/webp')]
     # l'eau des bassins de la place, plus pâle : un grand miroir calme sous le ciel (photos), pas le vert sombre d'une vasque
     mats = [dict(nom='z-ajoure', base=AJOURE, tex={'map': 'atlas'}), dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=SEL), dict(nom='z-eau', base=EAU, tex={}, coul=[round(v, 4) for v in lin((70, 92, 78))], opac=0.38)]
     # nombres ronds en binaire (2 mm pour une position) : les octets faibles des flottants sont nuls et le paquet se comprime bien mieux
