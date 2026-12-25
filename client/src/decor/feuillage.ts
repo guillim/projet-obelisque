@@ -9,6 +9,8 @@ import { rapportT36, SH } from '../soleil';
 import { VENT, ventBloc } from '../saison';
 import { rng } from './outils';
 import { WORLD } from '@shared/world';
+import { unpackBlob } from '../blob';
+import { ECORCE, ECORCE_BIN } from './ecorce-data';
 
 type V3 = [number, number, number];
 /** Position du joueur dans le monde (x, z), posée à chaque image : le fondu des cartes de feuilles se règle sur la distance
@@ -272,21 +274,33 @@ export function eclairerFeuillage(soleil: THREE.Color, ciel: THREE.Color, sol: T
  *  tronc finissait en aiguille et n'atteignait pas sa couronne. Maintenant rien ne se replie ni ne bouge avec la caméra : le
  *  haut du bois (`BOIS.cime`, dans son repère) est porté à `BOIS.entre` m (× l'échelle de l'arbre) au-dessus du dessous de la
  *  couronne. Près, c'est le bout des trois branches de la fourche, juste au-dessus du fond de la voûte de feuilles
- *  qui les cache ; loin, le tronc monte `BOIS.loin` m plus haut, sur l'axe, derrière la coque de l'image. Écorce : taches
- *  claires et sombres calculées par pixel, effacées quand elles passent sous le pixel. */
-export const BOIS = { fourche: 3.0, cime: 5.9, entre: 0.45, loin: 1.2, ecorce: 0.26 } as const;
+ *  qui les cache ; loin, le tronc monte `BOIS.loin` m plus haut, sur l'axe, derrière la coque de l'image. Écorce (T302, B608) :
+ *  le relief d'une photo d'écorce CC0 (`ecorce-data.ts`, 1 m × 1 m, 128 = neutre) multiplie la couleur par sommet, lu deux
+ *  fois par pixel, sur les plans (x, y) et (z, y) du repère du tronc, pesés par sa normale : les sillons restent verticaux
+ *  tout autour, sans coordonnées de texture. Ses réductions (mipmaps) tendent vers le neutre : loin, rien ne scintille et le
+ *  tronc garde sa clarté. Avant T302 : deux sinus par pixel, des taches molles qui ne se lisaient que sous 9 cm par pixel. */
+export const BOIS = { fourche: 3.0, cime: 5.9, entre: 0.45, loin: 1.2, ecorce: 0.62 } as const;
+let ecorceTex: THREE.DataTexture | null = null;
+/** La tuile d'écorce, une seule pour la page : un canal, répétée, avec ses réductions. */
+export function textureEcorce(): THREE.DataTexture {
+  if (ecorceTex) return ecorceTex;
+  const t = ecorceTex = new THREE.DataTexture(new Uint8Array(unpackBlob(ECORCE_BIN, ECORCE.segs, ECORCE.taille)), ECORCE.l, ECORCE.h, THREE.RedFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+  t.name = 'ecorce'; t.needsUpdate = true; return t;
+}
 export function boisSousImage(bois: THREE.Material): void {
-  const vent = bois.onBeforeCompile, f = (v: number) => v.toFixed(4);
+  const vent = bois.onBeforeCompile, f = (v: number) => v.toFixed(4), tex = textureEcorce();
   bois.onBeforeCompile = (sh, r) => { vent.call(bois, sh, r);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vEc;').replace('#include <begin_vertex>', `#include <begin_vertex>
-	vEc = position;
+    sh.uniforms.uEcorce = { value: tex };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vEc;').replace('#include <begin_vertex>', `#include <begin_vertex>
+	vEc = vec4( position, normal.x * normal.x / max( 1e-4, normal.x * normal.x + normal.z * normal.z ) );
 	#ifdef USE_INSTANCING
 	  float bs = length( instanceMatrix[1].xyz ), bu = bs < 0.8 ? ${f(BAS * 1.25)} * bs : ${f(BAS)};
 	  transformed.y += ( bu / bs + ${f(BOIS.entre - BOIS.cime)} ) * clamp( ( position.y - ${f(BOIS.fourche)} ) / ${f(BOIS.cime - BOIS.fourche)}, 0.0, 1.0 );
 	#endif`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEc;').replace('#include <color_fragment>', `#include <color_fragment>
-	{ float be = sin( vEc.x * 21.0 + 1.6 * sin( vEc.y * 2.3 ) ) * sin( vEc.z * 21.0 + 1.6 * sin( vEc.y * 1.7 + 2.0 ) );
-	  diffuseColor.rgb *= 1.0 + ${f(BOIS.ecorce)} * be * ( 1.0 - smoothstep( 0.03, 0.09, fwidth( vEc.x ) + fwidth( vEc.z ) ) ); }`); };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vEc;\nuniform sampler2D uEcorce;').replace('#include <color_fragment>', `#include <color_fragment>
+	{ float be = mix( texture2D( uEcorce, vEc.xy * ${f(1 / ECORCE.metres)} ).r, texture2D( uEcorce, vEc.zy * ${f(1 / ECORCE.metres)} ).r, smoothstep( 0.25, 0.75, vEc.w ) );
+	  diffuseColor.rgb *= 1.0 + ${f(BOIS.ecorce)} * ( 2.0 * be - ${f(2 * 128 / 255)} ); }`); };
 }
 
 /** B171 : « ?feuilles=0 » retire les feuilles à alpha testé (cartes proches, images d'arbres), pour chronométrer leur coût sur un iPhone. */
