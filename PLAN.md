@@ -180,6 +180,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B712 | Caméra à pied sans collision (T361) | todo |
 | B713 | Triangles des Tuileries presque au plafond (T361) | todo |
 | B745 | People's own draw calls: 60 of 159 in the worst view (78,−64). First the hair, a second call per body and level (17 there), then fewer levels per body | todo |
+| B639 | Review of the people: the crêpe queue stands body to body; T303: no truly fat body yet | later |
 | B737 | T382 : sol de Tronchet à 37 cm par texel en travers (46 avant T384), budget des textures à 88 % | todo |
 | B740 | T384 : Tronchet, bossages du n° 7 peu lisibles à l'ombre, branches hautes encore claires, ciel visible au bout de la rue des Mathurins | todo |
 | B714 | Église, terrasses à massifs et semis de statues encore hors de la bibliothèque des lieux (T363) | todo |
