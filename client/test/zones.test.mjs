@@ -234,7 +234,7 @@ describe('catalogue lu par le serveur', () => {
     expect(zoneEn(0, 300)?.nom).toBe('royale'); expect(zoneEn(40, 300)).toBeNull(); expect(zoneEn(0, 100)).toBeNull();
     admettre(2, 300, o); expect(o).toEqual({ x: 2, y: 300 });
     admettre(40, 300, o); expect(o).toEqual({ x: 40, y: 172 });
-    admettre(0, 900, o); expect(o).toEqual({ x: 0, y: 172 });
+    admettre(0, 1500, o); expect(o).toEqual({ x: 0, y: 172 });
     admettre(-300, -20, o); expect(o).toEqual({ x: -106.5, y: -20 });
   });
 });

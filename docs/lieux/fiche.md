@@ -11,6 +11,8 @@
 
 `//` notes ; `rang` ; `paquet` : `version` (à monter à chaque changement du paquet), `constructeur`, `releve` (`bbox`, `cadre`), `osm_bbox` (rue Royale), `style` ; `catalogue` : les champs de `ZoneCat` sauf nom et version ; `exports` : constantes publiées. `style` d'un brouillon : `genre`, `gorge` (demi-largeur de la porte), `hauteur` (corniche des immeubles sans étages au relevé), `allege` (crans d'allègement), `main` (champs du catalogue tenus à la main : `aire`, `voile`, `coiffes`, `ecran`, sinon réécrits à chaque construction).
 
+Champs de `style` propres à un brouillon tenu à la main (T382, `tronchet`) : `aire` (boîtes [x0, y0, x1, y1], à la place du plan), `maisons` (les fronts de l'axe à la hauteur de chaque immeuble), `etages_max`, `arbres_releve` [x0, x1, y0, y1] (tous les arbres de la Ville, à leur grandeur), `mats` et `bancs` [x, y], `passages` [y], `chaussee` (demi-largeur), `paves` [y0, y1], `sans_bout`, `rangees_jusqu`, `fond` (tour d'angle à dôme, `commun/fond_angle.py`), `garees`, `sol` [W, H] (feuille de sol plus petite).
+
 ## Commandes
 
 ```

@@ -6055,3 +6055,7 @@ Décisions, coûts et limites : `docs/domaines/decor.md`. Ici, ce qui a été es
 ## T380 — Relevé de la rue Tronchet, du boulevard Haussmann et de la gare Saint-Lazare (25 Dec)
 
 `docs/details-haussmann.md` : cotes, repères, sources et découpe en trois zones (aucun code). Relevé par une copie de `tools/map/releves.py` hors du dépôt, plus les hauteurs de la BD TOPO de l'IGN (WFS) ; téléchargements jamais versionnés. À décider avant tout paquet : `aire` tournée (B730) et zones l'une derrière l'autre (B731). Wikimedia Commons a refusé les requêtes (429) : aucune photo libre, façades actuelles des deux grands magasins de l'est non vues.
+
+## T382 — Rue Tronchet, brouillon du lieu (25 Dec)
+
+Détail, mesures et limites : `docs/lieux/tronchet.md`. Bibliothèque : champs `style` à la main dans `brouillon.py`, `fond_angle.py`, mât moderne (`mobilier_rue.py` `mat`), taille de feuille de sol (`sol_lieu.py`). Paquets royale v17 et tuileries v19 reconstruits avec `--releve` : identiques à l'octet. `zones.test.mjs` : la position « nulle part » passe de y 900 à 1500. `--fast` : 2505 essais sur 2507, un rouge (T288, la porte), un sauté.

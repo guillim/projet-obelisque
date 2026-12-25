@@ -35,7 +35,9 @@ class Occulteurs(Ombres):
 class FeuilleLieu(FeuilleJardin):
     """Feuille de sol d'un cadre [x0, x1, y0, y1]. `ech` : 1 au format de la place, plus pour un grand cadre (le grain du shader grossit
     d'autant) ; `tourne` : long côté en x ; `pliee` : à sa place dans le repli que lisent bordures et peinture."""
-    def __init__(self, cadre, fond):
+    def __init__(self, cadre, fond, taille=None):
+        # taille [W, H] (T382) : moins de texels que la place, mêmes mètres, pour tenir le budget des textures
+        if taille: self.W, self.H = taille
         x0, x1, y0, y1 = cadre; dx, dy = x1 - x0, y1 - y0
         self.pliee = dx <= LX - 0.5 and dy <= LY - 0.5; self.tourne = False; self.ech = 1.0
         if not self.pliee:
