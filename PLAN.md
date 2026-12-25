@@ -109,6 +109,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B573 | (T192) The garden has no people: `vie.gens` of both zones is empty; strollers on the Grande Allée and people on the chairs round the basin would do most for its life |
 | B590 | (T272) Fallback profiles: no painted volume, wash nor sneakers |
 | B591 | (T272) Stance: asymmetric feet, a step at each leg change; bake in `retarget.py` |
+| B592 | (T272) Women of the crowd stand at 33 cm between 14 and 30 m (`attitudes.ts`) and at 27 cm on the pack bodies inside 14 m: give the crowd the per-body spacing (`ecartDe`) and look at the swap |
+| B593 | (T272) After a hug both people take two small steps back to their spread: sample every frame in a browser, and look at standing pedestrians close under several profiles (one seen) |
 | B441 | (T190) Standby of the square by distance: from the street looking back, the whole square is drawn (up to 140 draw calls, 338,000 triangles in the emulator). Fade out by distance what cannot be read from 150 m (pedestrians, crowds, small furniture), never a switch at a line; needed before a zone that uses its 40 draw calls (T192) |
 | B449 | (T195) Forced closing (passage, bench) leaves a pedestrian in the street to the square's clamp (found at the gate, out of view); the walkers' grid does not cover a zone west or south of the square |
 | B496 | (T230) Winged groups of the garden gate: the rider is hidden between wing and neck and does not read as a person from the square, and the wing reads as a blade, not as feathers; remodel both (rider higher and clear of the wing, feathered edge), within the T230 triangle budget |
