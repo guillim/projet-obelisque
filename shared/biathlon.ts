@@ -13,7 +13,9 @@ export type Posture = 1 | 2;
 export interface Tir { on: boolean; p: Posture; az: number; el: number; t: number; cd: number; balles: number; touche: boolean[]; recul: number; fin: number }
 export const tir = (): Tir => ({ on: false, p: 2, az: 0, el: 0, t: 0, cd: 0, balles: 0, touche: [false, false, false, false, false], recul: 0, fin: 0 });
 /** Départ de la visée : en dehors des plaques, à tant de mètres de celle du bout (plus loin que la prise du tir couché). */
-export const DEPART = 0.42;
+export const DEPART = 0.3;
+/** Le point tenu est-il à côté des plaques ? De quel côté les chercher (−1 : à gauche, 1 : à droite), 0 s'il est devant : le tapis voisin a les siennes, toutes pareilles. */
+export function chercher(w: Tir): -1 | 0 | 1 { const d = STAND.y1 - STAND.y0, m = 0.24 / d; return w.az < AXES[w.p][0][0] - m ? 1 : w.az > AXES[w.p][4][0] + m ? -1 : 0; }
 /** Épaule la carabine d'un côté des plaques (−1 : à gauche, 1 : à droite) : on les prend dans l'ordre, sans partir du milieu. */
 export function epaule(w: Tir, p: Posture, cote: -1 | 1 = -1): void { Object.assign(w, tir()); w.on = true; w.p = p; w.balles = BALLES; const [a, e] = versPlaque(cote < 0 ? 0 : 4, p); w.az = a + cote * DEPART / (STAND.y1 - STAND.y0); w.el = e - (p === 1 ? 0.0035 : 0.009); }
 

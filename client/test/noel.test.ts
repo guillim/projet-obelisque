@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { avancerGlisse, cap, elan, foulee, GLISSES, PATINS, SKIS, stepFoulee, taper, type Equip } from '@shared/glisse';
 import { cerclesNoel, CHALETS, depart, patineur, PORTE_DEMI, PORTES, RENNES, ATTELAGE, SAPIN, STAND, surTrace, TOUR_M, TRACE, traineau, TRAINEAU_T } from '@shared/noel';
-import { arrivee, auStand, AVANCE, BALLES, chemin, course, DECOMPTE, epaule, feu, finTir, flottement, manquees, partirCourse, PENALITE, penalites, PLAQUE_R, plaqueSous, pouls, prochain, RATEE, RECHARGE, REPOS, stepCourse, tir, versPlaque, viser } from '@shared/biathlon';
+import { arrivee, auStand, AVANCE, BALLES, chemin, chercher, course, DECOMPTE, epaule, feu, finTir, flottement, manquees, partirCourse, PENALITE, penalites, PLAQUE_R, plaqueSous, pouls, prochain, RATEE, RECHARGE, REPOS, stepCourse, tir, versPlaque, viser } from '@shared/biathlon';
 import { makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { CABINES, devantPorte, GIVREE, presPorte, SECRETE } from '@shared/passage';
 import { STATICS } from '@shared/world';
@@ -54,9 +54,9 @@ describe('biathlon', () => {
     expect(part(1, 95)).toBe(1); expect(part(1, 150)).toBeGreaterThan(0.95); expect(part(1, 178)).toBeGreaterThan(0.8); expect(part(2, 150)).toBeLessThan(0.6); });
   it('la visée part en dehors des plaques, d\'un côté ou de l\'autre, et rien ne l\'y attire', () => {
     for (const p of [1, 2] as const) for (const c of [-1, 1] as const) {
-      const w = tir(); epaule(w, p, c); const bout = versPlaque(c < 0 ? 0 : 4, p)[0]; expect((w.az - bout) * c * 32).toBeGreaterThan(0.3);
+      const w = tir(); epaule(w, p, c); const bout = versPlaque(c < 0 ? 0 : 4, p)[0]; expect((w.az - bout) * c * 32).toBeGreaterThan(0.25); expect(chercher(w)).toBe(-c);
       const x = w.az; for (let i = 0; i < 120; i++) viser(w, 0, 0, DT); expect(w.az).toBe(x); expect(plaqueSous(w, w.az, w.el, PLAQUE_R[p])).toBe(-1);
-      w.el = versPlaque(2, p)[1]; let n = 0; while (plaqueSous(w, w.az, w.el, 0.225) !== (c < 0 ? 0 : 4) && n++ < 300) viser(w, -c * 0.02 * DT, 0, DT); expect(n).toBeLessThan(90);
+      w.el = versPlaque(2, p)[1]; let n = 0; while (plaqueSous(w, w.az, w.el, 0.225) !== (c < 0 ? 0 : 4) && n++ < 300) viser(w, -c * 0.02 * DT, 0, DT); expect(n).toBeLessThan(90); expect(chercher(w)).toBe(0);
     } });
   it('couché, le pouce emmène la carabine d\'une plaque à la suivante ; une plaque tombée ne la retient plus', () => {
     const w = tir(); epaule(w, 1); w.az = versPlaque(1, 1)[0]; w.el = versPlaque(1, 1)[1]; let n = 0; while (plaqueSous(w, w.az, w.el, 0.05) !== 2 && n++ < 300) viser(w, 0.02 * DT, 0, DT); expect(n).toBeLessThan(80);
