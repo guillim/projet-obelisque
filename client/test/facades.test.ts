@@ -8,8 +8,9 @@ import { LOG_COLS, LOG_SUITE, LOG_VARIANTES, loggiaMur, loggiaPlan, logX } from 
 import { QUAI, stoneShader } from '../src/pierre';
 import { Decor } from '../src/decor/contexte';
 import { materiauxPalais, palais } from '../src/decor/palais';
-import { sud } from '../src/decor/sud';
-import { bords, MUR_TUILERIES } from '../src/decor/bords';
+import { PONT, sud } from '../src/decor/sud';
+import { bords } from '../src/decor/bords';
+import { MUR_TUILERIES } from '../src/decor/mur';
 import { bloc, lumiereCuite, Maille } from '../src/lointain';
 import { PIERRE_SOLEIL, PIERRE_SOLEIL_JOUR, SH } from '../src/soleil';
 
@@ -169,7 +170,7 @@ describe('câblage dans la scène (T111)', () => {
   });
   it('B199 : le mur des Tuileries demande l\'appareil déréglé', () => {
     const b = decor(); bords(b);
-    expect(compiler((b.scene.getObjectByName('d5-mur') as Maillage).material).fragmentShader).toContain(`stoneSurf( stoneLibre( stoneBoxUv( vSP, vSN ) ), ${MUR_TUILERIES.joints} )`);
+    expect(compiler((b.scene.getObjectByName('d5-mur') as Maillage).material).fragmentShader).toContain(`stoneSurf( stoneLibre( stoneBoxUv( vSP, vSN ) * ${MUR_TUILERIES.echelle.toFixed(3)} ), ${MUR_TUILERIES.joints} )`);
   });
   it('B53, B235 : quai et pont sur le matériau à joints, teinté au soleil, aux teintes pâles, créé avant celui du fleuve', () => {
     const s = decor(), ciel = fauxCanevas(); ciel.width = 64; ciel.height = 16; s.skyTex = new THREE.CanvasTexture(ciel as never); s.sunDir = new THREE.Vector3(-0.6, 0.5, 0.6).normalize(); sud(s);
@@ -182,7 +183,10 @@ describe('câblage dans la scène (T111)', () => {
     expect(quai[0].material.id).toBeLessThan(fleuve.material.id);
     const teinte = (hex: number) => new Color(hex).toArray().map(v => v.toFixed(4)).join(), vues = new Set<string>();
     for (const m of quai) { const c = m.geometry.attributes.color.array; for (let k = 0; k < c.length; k += 3) vues.add([c[k], c[k + 1], c[k + 2]].map(v => v.toFixed(4)).join()); }
-    expect([...vues].sort()).toEqual(Object.values(QUAI).map(teinte).sort());
+    expect([...vues].sort()).toEqual([...Object.values(QUAI), PONT.chaussee, PONT.fonte, PONT.verre].map(teinte).sort());
+    // l'appareil de pierre épargne la chaussée et la fonte du pont (T394), plus sombres que toute pierre du quai
+    expect(sh.fragmentShader).toContain('if ( vColor.r > 0.3 )');
+    for (const h of Object.values(QUAI)) expect(new Color(h).r).toBeGreaterThan(0.3); for (const h of [PONT.chaussee, PONT.fonte]) expect(new Color(h).r).toBeLessThan(0.3);
   });
   it('B235 : la pierre de taille des îlots lointains prend la teinte de soleil de T95, elle seule', () => {
     const lum = lumiereCuite(SH), hl = Math.hypot(SH.dx, SH.dy), n = [-SH.dx / hl, 0, SH.dy / hl] as const;

@@ -6180,6 +6180,25 @@ Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
 **Teinte des promeneurs lointains** (T393 fusionné ; mêmes personnes dans leurs deux corps à 34 m, rapport linéaire médian rouge / vert / bleu, 1 = pareil) : jour tête 1,24 / 1,35 / 1,62, haut 1,80 / 2,25 / 1,54, bas 0,76 / 1,02 / 1,32 ; nuit tête 1,25 / 1,22 / 1,08, haut 1,69 / 1,33 / 1,06, bas 0,99 / 0,78 / 0,94 ; Noël tête 1,14 / 1,10 / 1,05, haut 1,16 / 1,15 / 1,09, bas 0,85 / 0,87 / 0,87. Le contraste lointain du public (T262) rendait brun un visage clair à l'ombre à Noël ; il ne s'applique plus à eux la nuit ni à Noël (`uVifs`, quatre endroits de `materiaux.ts`).
 
 **Non lancé** : `ab`, `regression`, tout test de rendu ; iPhone.
+## T394 — Mur des terrasses des Tuileries et rive d'en face (25 Dec)
+
+Décisions, fichiers et limites : `docs/domaines/decor.md` (T394). Mesures : 667 × 297 à ratio 2, rendu logiciel, `?graine=7`, base 13f298c9.
+- **Appels de dessin** (jour, 12 vues) : égaux partout, sauf un de moins à (0,−120). Nuit (5 vues) : égaux à (60,20), au quai et au pont, deux de moins et deux de plus aux deux vues du mur. Noël (5 vues) : égaux.
+- **Triangles** : + 948 dans chaque vue, compté maillage par maillage. Le compteur du rendu dit + 2 156 : le reste est le joueur, dont l'allure est tirée au hasard même avec une graine (+ 604, dessiné deux fois).
+- **Page** : 3 741 714 octets avant, 3 751,62 ko après. Textures : + 1. Images de verdure du mur : 72 avant.
+- **Pas de 25 cm** (écart médian entre deux images recalées, avant → après ; part des sauts de plus de 40 niveaux) : vers le mur 4,38 → 4,35 (1,71 → 1,28 %) ; le long 2,33 → 3,04 (1,07 → 1,13 %) ; de loin 3,06 → 3,06 (1,76 → 1,63 %). Le long du mur l'écart monte : il y a plus de détail ; les sauts, eux, ne montent presque pas.
+- **Essais** : A (refends, pierre propre, peu de verdure) écartée, B (pierre patinée, lierre) gardée.
+- **Contrôle** : `--fast` arrêté à 20 min 26 s par la charge de la machine (tsc, build, docs verts) ; les 95 fichiers de tests du décor et des zones relancés à part : 917 sur 918, le dernier (`zones-chaine`) vert seul deux fois ; `t400.test.ts` (délai de 60 s dépassé, comme dans la CI de `main`) vert seul.
+- **Non vérifié** : temps d'image, iPhone, `regression`, vue du ballon, zone des Tuileries ouverte.
+- **Second passage** (lierre de Noël, lampes du pont, feuilles du jour plus variées de taille, d'inclinaison et de ton) : appels de dessin égaux (nuit (0,−120) : 49 et 49), + 480 triangles la nuit ; page 3 757 817 octets avant fusion de `main` (+ 1 853). Pas de 25 cm à Noël, avant → après, sauts de plus de 40 niveaux : vers le mur 0,66 → 0,66 %, de loin 1,70 → 1,67 %, le long 0,80 → 1,75 % (médiane 2,92 → 3,59) : des feuilles sombres sur la pierre claire, là où il y avait un gris sans contraste. De jour, le long : 1,13 → 1,12 %.
+
+## T410 — La file des crêpes s'espace (B639), 25 déc.
+
+- `shared/comportements/file-places.ts` (nouveau) : écart 1,35 ± 0,15 m, déport ± 0,18 m, regard ± 0,3 rad, tirés de la graine et du rang (rien de `q.r`) ; `file-crepes.ts` : départ échelonné (`react`), arrêt à 8 cm et reprise à 20 cm, groupes de part et d'autre du meneur, `recul` derrière moi, `DROP` 5, `ME_LEAVE` 3,2 ; courbe 0,03 k² (la file restait à moins de 3,5 m du cube de nuit avec 0,06).
+- Mesuré (8 graines de 900 s, promeneurs du jeu, debout immobiles 1,5 s) : entre deux consécutifs, minimum 0,70 → 1,13 m, médiane 1,00 → 1,35 m ; avec les suiveurs, centile 1 : 0,72 → 0,85 m. Le minimum toutes paires reste 0,49 m (plancher de T22) quand quelqu'un traverse ou rattrape.
+- Vérifié rouge : `file-ecarts.test.ts`, 4 tests sur 4 échouent avec l'ancien espacement (pas de jeu, pas de délai, pas de recul).
+- Empreintes des trois graines de `comportements.test.ts` refaites (places et départs de la file changent) ; `crepes.test.ts` « ne se chevauchent pas » ne compte plus que ceux de la file (un duo de passage la traversait, B780) ; `crepes.mjs` vise les nouvelles places (non lancé).
+- Un regard à la caméra du jeu, avant et après. Non fait : suite de rendu, iPhone, temps par image (aucun maillage ni matériau touché).
 ## T393 — Les personnes dans la nuit et dans la neige (25 déc., builder-visual, branche `t393-gens-nuit-noel` depuis `origin/plan-t391` b8c34f0d, `origin/main` 0672aee1 fusionné)
 
 - **Cause (nuit).** L'hémisphère de la nuit (`NUIT.hemi`) : ciel `0x2c3a70` et sol saumon `0xd88068`, × 5,2. Une face debout reçoit la moitié du sol de tous les côtés : 14 fois le rouge que le sol reçoit du ciel, sans côté sombre. Mêmes termes pour tous les corps (complets par Three.js, foule et silhouettes par `LUM`, objets portés) : tous faux de la même façon ; aucun écart entre niveaux. S'y ajoutaient une garde-robe surtout fluo et les lunettes, retirées seulement à Noël.
@@ -6190,6 +6209,13 @@ Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
 - **Jour** : deux vues, au départ, au retour de la nuit et au retour de Noël : 0 pixel différent sur 792 396 dans les six comparaisons.
 - **Tests** : `t393-gens.test.ts`, `accessoires.test.ts` (nuit), `t371-peau.test.ts` (hiver, laines, collants, cinq lumières calculées de la nuit), `tenues-festival.test.ts`. Cinq mutations (ambiance ôtée de la foule, ancien renvoi saumon, lunettes la nuit, masque de peau oublié, hiver qui reste après Noël) : chacune fait échouer au moins un essai. Tests de rendu non lancés.
 - **Limites** : B746 (corps de secours sans paquet), B747 (coiffure de h3, autres joueurs en ligne). Rien vu image par image ni sur téléphone. L'approche (planche 4) est prise à la caméra d'essai, qui ne repose pas l'équipement de Noël à chaque distance : les bonnets en volume n'y sont pas à leur place de jeu, on les juge sur la planche 3. Leur croissance entre 7,5 et 6 m n'a pas été regardée image par image.
+## T412 — Des promeneurs viennent s'asseoir, des assis repartent (B633, 25 déc.)
+
+Base `0a1dd960`. Règle : `shared/comportements/flaner.ts` ; côté jeu : `client/src/jeu/flaner.ts` (une ligne dans `promoGo`). Rien de neuf pour le mouvement : qui part est tiré de la foule et se lève par `promote` (T341), puis reprend un segment libre de la grille des marcheurs ; qui arrive est tiré de la foule et marche, s'assied et rend sa place par `rasseoir.ts` (T352). `reasseoir` met `kind` à 0 et `jeu/rasseoir.ts` rappelle `noterRepos` (sinon un ancien marcheur relevé marchait sur place). Aucun solide, maillage, message réseau ni appel de dessin en plus ; un seul trajet vérifié par seconde (`voieLibre` lit tout le décor).
+
+Choix : les places sont celles des gens assis au chargement (leurs ronds de jambes existent déjà) ; les autres chaises du paquet restent libres. Décisions et chiffres : `comportements.md`.
+
+Mesuré (vitest, jardin, spectateur fixe au plus dense, 30 min) : 2,0 arrivées et 2,1 départs par minute, 5 arrivées au plus en une minute, 22 à 28 assis, 24,0 en moyenne. Vu en jeu (rendu logiciel, `#boucle`) : un promeneur arrive à pied entre les chaises et s'assied. Non vérifié : le lever à l'image, la rue Royale, deux téléphones, iPhone, temps d'image (non mesuré). Limites : qui ne trouve aucun segment de 3 m reste debout et réessaie ; chaque téléphone décide seul.
 ## T389 — Raccord du boulevard Haussmann à la rue Tronchet (25 Dec)
 
 Description, façon d'ouvrir la suite et limites : `docs/lieux/haussmann.md` (T389), `tronchet.md` (T389), `fiche.md` (champs du raccord).

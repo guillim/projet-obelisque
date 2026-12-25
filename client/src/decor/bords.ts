@@ -3,12 +3,10 @@ import { fenetrer } from './fenetre';
 import * as THREE from 'three';
 import { EDGE, WORLD } from '@shared/world';
 import { OSM_HORSES } from '@shared/map-data';
-import { box, canvasTex, colored, lam, T, vcSmoothP } from './outils';
+import { canvasTex, lam, T, vcSmoothP } from './outils';
 import { aile, groupe, marly, morceau, paire, proche } from './chevaux';
-import { ombreMur, PIERRE_SOLEIL_JOUR, SH } from '../soleil';
-import { ombrer } from '../facades';
-import { grimeMaterial, setSoot } from '../saison';
-import { ombrerPlaques, plaquesOmbre } from './verdure';
+import { grimeMaterial } from '../saison';
+import { geometrieMur, GLSL_MUR, HEURE_MUR, MUR_FACE, MUR_TUILERIES, textureMur } from './mur';
 import type { Decor } from './contexte';
 
 /** T250 — grille du jardin : hauteur, part du haut (fer de lance et bague) et lignes de la texture qui lui reviennent. */
@@ -18,15 +16,6 @@ export function grilleGeo(l: number): THREE.BufferGeometry {
   const g = new THREE.PlaneGeometry(l, GRILLE.haut, 1, 2), p = g.attributes.position, uv = g.attributes.uv;
   for (let i = 2; i < 4; i++) { p.setY(i, GRILLE.haut / 2 - GRILLE.tete); uv.setY(i, 1 - GRILLE.rangs / GRILLE.lignes); }
   return g;
-}
-/** T256 : la boîte sans sa face tournée vers l'est (le jardin des Tuileries, où le joueur ne va pas) ni son dessous, posé sur
- *  le sol ou sur une autre boîte ; `dessous` : le garder (la saillie du chaperon, qu'on voit d'en bas) ; `ouest` : ôter aussi
- *  la face ouest (noyée dans une boîte voisine). */
-export function sansDos(g: THREE.BufferGeometry, dessous = false, ouest = false): THREE.BufferGeometry {
-  const n = g.attributes.normal, ix = g.index!, garde: number[] = [];
-  for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), nx = n.getX(a), ny = n.getY(a);
-    if (nx < 0.5 && (dessous || ny > -0.5) && !(ouest && nx < -0.5)) garde.push(a, ix.getX(i + 1), ix.getX(i + 2)); }
-  g.setIndex(garde); return g;
 }
 /** Ouest et est : chevaux, avenue, grilles du jardin, mur des Tuileries. */
 export function bords(d: Decor): void {
@@ -71,39 +60,17 @@ export function bords(d: Decor): void {
   const sideL = WORLD.halfH - EDGE.gateHalf, sideZ = (WORLD.halfH + EDGE.gateHalf) / 2;
   fence.repeat.x = Math.round(sideL / 0.53);
   for (const sz of [-1, 1]) d.fondre('grille-ouest', add(grilleGeo(sideL), fenceMat, -WORLD.halfW - 0.5, 1.7, sz * sideZ, Math.PI / 2));
-  // mur de soutènement des Tuileries : coulures grises sous le chaperon, pied verdi (T16 D-5) ; T111 : appareil déréglé (B199)
-  // T159 : une boîte nue de 4,4 m à joints marqués se lisait comme un mur de parpaings. Socle, pilastres peu saillants tous les
-  // 12 m environ, chaperon plus épais et plus saillant avec la ligne d'ombre qu'il porte sur le mur (cuite pour le soleil de
-  // `soleil.ts`, comme les ombres des façades), joints adoucis. Tout reste dans ce maillage ; la verdure qui retombe du haut de la
-  // terrasse est faite d'images d'arbres (T232, `verdure.ts`).
-  const { chaperon: ch, pilastre: pi, socle: so, haut: H } = MUR_TUILERIES, hb = H - ombreChaperon(), pas = sideL / Math.round(sideL / pi.pas);
-  const pierre = 0xc4c3bc, sombre = ombrer(pierre, ombreMur(NL_MUR, PIERRE_SOLEIL_JOUR));
-  // T232 : l'ombre de chaque touffe de verdure, cuite dans les couleurs d'une plaque à 3 cm de la face (`verdure.ts`)
-  const plaques = plaquesOmbre(hb), nPlaques = plaques.reduce((q, g) => q + g.index!.count, 0);
-  // T256 : aucune face tournée vers le jardin, aucun dessous sauf celui de la saillie du chaperon (`sansDos`). Dos au mur, la
-  // caméra est derrière lui : sa face est emplissait l'écran, puis le dessous du chaperon le barrait. Les faces qui restent lui
-  // tournent alors le dos et ne sont pas tracées : le mur ne cache plus le joueur, et revient par la tranche quand la caméra
-  // repasse devant. Le joueur ne va pas derrière le mur. Le chaperon est en deux boîtes : sa saillie, et le reste sans dessous.
-  const mur = colored([...[-1, 1].flatMap((sz): [THREE.BufferGeometry, number][] => [[sansDos(box(1.6, hb, sideL, 0.8, hb / 2, sz * sideZ)), pierre], [sansDos(box(1.6, H - hb, sideL, 0.8, (H + hb) / 2, sz * sideZ)), sombre],
-    [sansDos(box(ch.saillie, ch.ep, sideL, -ch.saillie / 2, H + ch.ep / 2, sz * sideZ), true), 0xb8b7b0], [sansDos(box(1.75, ch.ep, sideL, 0.875, H + ch.ep / 2, sz * sideZ), false, true), 0xb8b7b0], [sansDos(box(0.5, 1.0, sideL, 0.6, 5.15, sz * sideZ)), 0xd0cfc8],
-    [sansDos(box(so.saillie + 0.1, so.h, sideL, (0.1 - so.saillie) / 2, so.h / 2, sz * sideZ)), 0xbcbbb4],
-    ...Array.from({ length: Math.round(sideL / pi.pas) - 1 }, (_, k): [THREE.BufferGeometry, number] => [sansDos(box(pi.saillie + 0.1, H, pi.l, (0.1 - pi.saillie) / 2, H / 2, sz * (EDGE.gateHalf + (k + 1) * pas))), 0xcdccc5]),
-    [sansDos(box(2.4, 5.8, 2.4, 0.9, 2.9, sz * (EDGE.gateHalf + 1.2))), 0xcccbc4]]), ...plaques.map((g): [THREE.BufferGeometry, number] => [g, pierre])]);
-  ombrerPlaques(mur, nPlaques, pierre, sombre);
+  // mur de soutènement des Tuileries (T394, `mur.ts`) : coulures grises sous la corniche, pied verdi (T16 D-5), appareil déréglé
+  // (T111, B199). T256 : aucune face tournée vers le jardin ; dos au mur, la caméra est derrière lui et ne voit rien de lui.
   // T256 : ce qui dépasse encore vu de derrière (flancs des pilastres et des piles de la grille, saillie du chaperon) est
   // ramené dans le plan de la face à mesure que la caméra s'enfonce dans le mur (`aplatiMur`), où tout lui tourne le dos. Dans
   // le vertex shader du mur seul : aucun pixel de plus, aucun rejet, aucun programme de plus.
-  const murMat = grimeMaterial({ vertexColors: true, flatShading: true }, [H], 0.5, 'mur', 0.3, MUR_TUILERIES.joints, true), avant = murMat.onBeforeCompile, cle = murMat.customProgramCacheKey;
-  murMat.onBeforeCompile = (sh, r) => { avant.call(murMat, sh, r); sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + APLATI_VERT); };
+  const murMat = grimeMaterial({ vertexColors: true, flatShading: true }, [MUR_TUILERIES.haut], 0.5, 'mur', 0.3, MUR_TUILERIES.joints, true, MUR_TUILERIES.echelle, GLSL_MUR()), avant = murMat.onBeforeCompile, cle = murMat.customProgramCacheKey, carte = { value: textureMur() };
+  murMat.onBeforeCompile = (sh, r) => { avant.call(murMat, sh, r); sh.uniforms.murMap = carte; sh.uniforms.uMur = HEURE_MUR; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D murMap; uniform vec4 uMur;'); sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + APLATI_VERT); };
   murMat.customProgramCacheKey = () => cle.call(murMat) + '|aplati';
-  add(setSoot(mur, 0.3, 2), murMat, MUR_FACE, 0, 0).name = 'd5-mur';
+  add(geometrieMur(), murMat, MUR_FACE, 0, 0).name = 'd5-mur';
 }
 
-/** Mur des Tuileries (T159) : hauteur du mur sous le chaperon ; chaperon (épaisseur, saillie devant le mur) ; pilastres (pas visé,
- *  largeur, saillie) ; socle ; force des joints de l'appareil (0,55 jusque-là : un quadrillage de parpaings). */
-export const MUR_TUILERIES = { haut: 4.325, chaperon: { ep: 0.45, saillie: 0.38 }, pilastre: { pas: 12, l: 1.4, saillie: 0.3 }, socle: { h: 0.7, saillie: 0.12 }, joints: '0.34', aplati: { prof: 1.2, haut: [1.5, 4] } };
-/** T256 — abscisse de la face du mur côté place (l'origine de son maillage). */
-export const MUR_FACE = WORLD.halfW + 0.3;
 /** T256 — part (0 à 1) dont le mur est ramené dans le plan de sa face : 0 tant que la caméra est devant la face, 1 quand elle
  *  est `aplati.prof` m derrière ; rien vu de haut (ballon), fondu entre `aplati.haut[0]` et `[1]` m au-dessus du mur. */
 export function aplatiMur(camX: number, camY: number): number {
@@ -113,7 +80,3 @@ export function aplatiMur(camX: number, camY: number): number {
 /** Le même calcul dans le vertex shader du mur (son maillage n'est ni tourné ni mis à l'échelle : x local 0 = la face). */
 export const APLATI_VERT = `
 	transformed.x *= 1.0 - smoothstep( 0.0, ${MUR_TUILERIES.aplati.prof.toFixed(3)}, cameraPosition.x - ${MUR_FACE.toFixed(3)} ) * ( 1.0 - smoothstep( ${(MUR_TUILERIES.haut + MUR_TUILERIES.aplati.haut[0]).toFixed(3)}, ${(MUR_TUILERIES.haut + MUR_TUILERIES.aplati.haut[1]).toFixed(3)}, cameraPosition.y ) );`;
-/** Cosinus entre la normale du mur (il regarde l'ouest) et le soleil. */
-export const NL_MUR = SH.dx / Math.hypot(SH.dx, SH.dy) * Math.cos(Math.atan(1 / SH.k));
-/** Hauteur de l'ombre que le chaperon porte sur le mur : sa saillie d devant un mur tourné vers l'ouest tombe de d / (k · dx). */
-export function ombreChaperon(): number { return MUR_TUILERIES.chaperon.saillie / (SH.k * SH.dx); }

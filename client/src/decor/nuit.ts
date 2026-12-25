@@ -27,7 +27,7 @@ import { DRONES, spectacle } from '@shared/drones';
 import { abscisseAllumeur, ALLUMEURS, heureMeneur, poserFestival, procheRoute, surRoute } from '@shared/festival';
 import { construireCube, poserCubeNuit } from './cube';
 import type { Decor } from './contexte';
-import { MUR_TUILERIES } from './bords';
+import { heureMur, MUR_TUILERIES } from './mur';
 import { fenetresDeNuit, fenetresLoin } from './fenetres-nuit';
 import { DECALQUES, decalquesLampes } from './lampes-pierre';
 import { pharesDeNuit } from './phares';
@@ -201,7 +201,7 @@ export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.fla
     const x = l.x, y = -l.z, o = pos.length / 3; debuts[n] = o;
     pos.push(x, sol(x, y), -y); col.push(couleur.r, couleur.g, couleur.b, teinte.a);
     for (const [kr, ka] of [[0.45, 0.42], [1, 0]]) for (let s = 0; s < SEG; s++) {
-      const a = s / SEG * Math.PI * 2, px = x + Math.cos(a) * l.r * kr, py = y + Math.sin(a) * l.r * kr;
+      const a = s / SEG * Math.PI * 2, b = l.bord ?? Infinity, px = Math.max(-b, Math.min(b, x + Math.cos(a) * l.r * kr)), py = y + Math.sin(a) * l.r * kr;
       pos.push(px, sol(px, py), -py); col.push(couleur.r, couleur.g, couleur.b, teinte.a * ka);
     }
     for (let s = 0; s < SEG; s++) { const s1 = (s + 1) % SEG, a = o + 1 + s, b = o + 1 + s1, c = o + 1 + SEG + s, d = o + 1 + SEG + s1;
@@ -370,7 +370,7 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   // T163 : les pièces, ternes la nuit depuis que leur lueur propre est faible (T159) ; hors du jour seulement, elle remonte
   { const pieces = scene.getObjectByName('pieces') as THREE.Mesh | undefined, mp = pieces?.material as THREE.MeshStandardMaterial | undefined;
     if (mp) { jour.piece ??= mp.emissiveIntensity; mp.emissiveIntensity = L ? L.piece ?? PIECE_LUEUR_NUIT : jour.piece; } }
-  lointainNuit(L !== null, L?.lointain);
+  lointainNuit(L !== null, L?.lointain); heureMur(L === NUIT ? 'nuit' : L ? 'noel' : 'jour');
   if (hemi) { hemi.color.set(L ? L.hemi.ciel : jour.hemiC); hemi.groundColor.set(L ? L.hemi.sol : jour.hemiS); hemi.intensity = L ? L.hemi.i : jour.hemiI; }
   scene.environmentIntensity = L ? T36.env * L.env : jour.envI;   // T91 : la nuit garde sa part de reflets, réglée sur le jour de T36
   // feuillage (T80) : éclairé par sommet hors des lumières de la scène, il reçoit le rapport de chacune à sa valeur du jour
