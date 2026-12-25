@@ -3,7 +3,8 @@
 // aucun programme nouveau (neige.ts pour la neige et la glace ; ciel, lueurs et points ont les réglages de ceux du jour et de la nuit).
 import * as THREE from 'three';
 import { groundAt, STATICS } from '@shared/world';
-import { cerclesNoel, SAPIN, traineau } from '@shared/noel';
+import { CHALET_R, cerclesNoel, SAPIN, traineau } from '@shared/noel';
+import { OCCULTE } from './devant';
 import { basculerNeige, NEIGE, nu, preparerNeige } from '../neige';
 import { SH } from '../soleil';
 import { colored, rng, vcFlat, vcSmooth } from './outils';
@@ -23,6 +24,8 @@ export const NOEL: Lumieres & { flocons: number; aurore: number } = {
   flocons: 1500, aurore: 1,
 };
 const SOLIDES = cerclesNoel().map(c => ({ kind: 'circle' as const, x: c.x, y: c.y, r: c.r, tag: 'noel' }));
+// faîte d'un chalet (noel-objets.ts)
+const CHALET_H = 3.2;
 const TRAINE = 90;   // étincelles derrière le traîneau, au bout du nuage de lampes
 let actif = false, chantier: Generator<void, void> | null = null, horloge = 0;
 let vue: { ciel: THREE.Mesh; objets: THREE.Object3D[]; lampes: THREE.Points; teintes: Float32Array; liste: Lampe[]; flocons: THREE.Points; graine: Float32Array; tr: VueTraineau; caches: Caches; hauts: Float32Array; porte: THREE.Mesh } | null = null;
@@ -138,6 +141,8 @@ export function basculerNoel(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   if (!vue) return;
   for (const o of vue.objets) o.visible = n; vue.porte.visible = false; (vue.ciel.material as THREE.MeshBasicMaterial).color.setScalar(1 / expoBase());
   for (const c of SOLIDES) { const i = STATICS.indexOf(c); if (n && i < 0) STATICS.push(c); else if (!n && i >= 0) STATICS.splice(i, 1); }
+  // T290 : pour la vue, les chalets (les cercles de leur rayon) ont une hauteur et comptent comme le reste du décor
+  OCCULTE.length = 0; if (n) for (const c of SOLIDES) if (c.r === CHALET_R) OCCULTE.push({ ...c, z: CHALET_H });
 }
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 /** À chaque image : neige autour de la caméra, guirlandes, traîneau et sa traînée. */
