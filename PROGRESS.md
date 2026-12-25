@@ -6106,3 +6106,10 @@ Détail, mesures et limites : `docs/lieux/tronchet.md` (T383), `docs/lieux/royal
 - `horsJeu` : `HORS_JEU` dans `shared/lieux/index.ts`, lu par le contrôle et ses essais seulement ; la sonde ouvre un tel lieu seul, par un catalogue écrit le temps de la construction.
 - Paquets livrés non touchés. Rebâtis sur un relevé du jour, `tronchet` et `royale` sortent identiques avec l'outil d'avant et celui-ci, mais aucun des deux ne redonne le fichier versionné (déjà noté en T383) ; `tuileries` le redonne.
 - Un `floodfill` de Pillow sur une image tirée d'un tableau numpy ne fait rien sans `.copy()`.
+
+## T387 — Rue du Havre et gare Saint-Lazare, brouillon du lieu (25 Dec)
+
+- `croisee.py` : sous-classe de `Brouillon` choisie par `paquet.constructeur` (`zones.py`) ; seul autre changement partagé, la classe de feuille de sol (`FEUILLE`). `haussmann` rebâti sur le même relevé : identique à l'octet ; `tronchet` non rebâti (relevé absent, déjà non reproductible, T385).
+- `rangee` (`facades.py`, non touché) dresse un pignon de 12 m à chaque bout au-dessus de 12 m : autour d'un îlot, il passait devant le front voisin (grand pan nu). Façades raccourcies de 35 cm et chaîne d'angle.
+- `regles.mjs`, `catalogue` : un lieu hors du jeu se juge avec ses parents hors du jeu (sinon « parent absent »).
+- `havre.test.mjs`, 3 essais : horloge dans l'axe, tour de l'hôtel, aucun arbre.
