@@ -5407,3 +5407,13 @@ Ce qui reste : le sol vécu se lit peu à la caméra du jeu, et la demi-place ch
 - Paquet 1 879 884 → 1 908 788 octets, 33 574 triangles dans ses maillages.
 - Non vérifié : temps d'image ; aucun test de rendu (régression, impact) ; les seuils du voile et de la portée regardés sur des images fixes de part et d'autre, pas image par image ; rien sur un téléphone. `decor.md` et `lumiere.md` n'ont pas été lus en entier.
 - Reste : entre le portail et x ≈ 228 le retour vers la place n'est pas allégé (130 appels) ; voitures de la place dessinées depuis le fond du jardin (12 appels, 62 000 triangles) ; étape 3 du brief non commencée.
+## T284 — platanes de la Madeleine et relais à la porte (25 déc., builder-visual, branche locale `t284-platanes-relais`)
+
+**Étape 1** (paquet v11) : platanes. Décisions, piège du shader du bois et limites : `docs/domaines/zones.md`.
+- Nouveau fichier `tools/map/zones_royale_platanes.py` : bois en modèle du paquet sur `bois-arbre` (160, 54 et 6 triangles ; seuils 11 et 32 m), houppiers en cartes découpées sur `z-feuilles` (dérivé d'`ajoure`), feuille de touffes 512 × 256 (24 ko), trois blocs. Le lot `arbre` (copies du marronnier de la place) est retiré du paquet.
+- Feuille de sol : luminance par pas de 3 (2 008 316 → 1 715 980 octets à contenu égal).
+- Paquet : 1 858 052 octets, 20 maillages, 57 630 triangles (modèles comptés une fois), textures 23,7 Mo ; 132 programmes avant et après.
+- Regardé dans le jeu (rendu logiciel, 844 × 390, une image par vue) ; chiffres par vue dans le fichier de domaine. Vues à 10 et 14 m d'un rang (de part et d'autre du seuil du bois) : aucune différence visible sur les fûts.
+- Tests : `t284.test.mjs` (7), `zones.test.mjs` (attributs d'`ajoure` et de `bois-arbre`, `temporaire.ts` lu pour les noms), `t271.test.mjs` (lot renommé), `t282.test.mjs` (le contrôle de la teinte du lot retiré avec le lot).
+- Non vérifié : temps d'image (couches à alpha testé en haut de l'écran), iPhone, suites de rendu.
+
