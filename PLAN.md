@@ -33,7 +33,6 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T412 | **Strollers walk to a free seat, sit, get up** (B633) | review | builder-gameplay | Done: PROGRESS. Zone sitters turn over, seats of those seated at load only. Vitest, one look in the garden; rue Royale not looked at; no rendering suite, no iPhone |
 | T401 | **Rare spontaneous scuffles between passers-by** (B642; owner, 25 Dec: « c'est une bonne idée, mais assez rare dans le jeu ») | doing | builder-gameplay | Never on the player unprovoked. `comportements.md` |
 | T391 | **Crowd views under 350,000 triangles** | doing | builder-visual | After T371, T390 and with B745. (78,−64) heading 135°: 529,024 at night, 442,015 by day; 1,192 of 3,528 night views over. Behind the stage the hidden audience is still drawn. Same look, fewer calls too. Backlog B743, B744 |
-| T394 | **East garden wall and far river bank with life in them** (scenery look of 25 Dec, B702) | doing | builder-visual | Seen from the start and the crossing: a long blank wall, a flat grey strip across the river, a bare bridge deck. Backlog B748, B749 |
 
 ## Backlog (not ordered, not started)
 

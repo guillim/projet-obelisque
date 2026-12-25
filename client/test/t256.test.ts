@@ -10,7 +10,8 @@ const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ wi
 (globalThis as unknown as Record<string, unknown>).document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: ctx2d, addEventListener() {} }), createElementNS: () => ({ style: {}, getContext: ctx2d, addEventListener() {}, removeEventListener() {} }) };
 const { EFFACE, EFFACE_VERT, effacer, partEffacee } = await import('../src/decor/efface');
 const { Decor } = await import('../src/decor/contexte');
-const { bords, sansDos, MUR_TUILERIES, MUR_FACE, aplatiMur, APLATI_VERT } = await import('../src/decor/bords');
+const { bords, aplatiMur, APLATI_VERT } = await import('../src/decor/bords');
+const { MUR_TUILERIES, MUR_FACE, piliers } = await import('../src/decor/mur');
 const { guerites, EFFACE_GUERITE } = await import('../src/decor/monuments');
 const { EFFACE_TRONC } = await import('../src/decor/arbres');
 const { EFFACE_FUT } = await import('../src/decor/reverberes');
@@ -32,13 +33,14 @@ function aires(g: THREE.BufferGeometry): [number, number, number] {
 describe('T256 — mur des Tuileries et grille : tracés du seul côté de la place', () => {
   const d = new Decor(new THREE.Scene(), null as never); bords(d);
   const mur = d.scene.getObjectByName('d5-mur') as THREE.Mesh;
-  it('le mur n\'a plus aucune face vers le jardin ; sa face côté place est entière ; seul dessous : la saillie du chaperon', () => {
+  it('le mur n\'a plus aucune face vers le jardin ; sa face côté place est entière ; seuls dessous : les saillies vues d\'en bas (chaperon, appui, vases)', () => {
     const [est, ouest, dessous] = aires(mur.geometry), sideL = WORLD.halfH - EDGE.gateHalf;
     expect(est).toBe(0);
     // face ouest : au moins le mur nu sur ses deux moitiés (socle, pilastres et plaques d'ombre s'y ajoutent)
     expect(ouest).toBeGreaterThan(2 * sideL * MUR_TUILERIES.haut);
-    // dessous : la saillie du chaperon seule, sur la longueur des deux moitiés
-    expect(dessous).toBeCloseTo(2 * sideL * MUR_TUILERIES.chaperon.saillie, 3);
+    // dessous : le cavet et l'arête du chaperon, le débord de l'appui de la balustrade (T394), sur les deux moitiés ; et moins de 0,5 m² par vase
+    const { chaperon: c, balustrade: b } = MUR_TUILERIES, saillies = 2 * sideL * (Math.hypot(c.saillie - 0.1, 0.17) + 0.1 + b.plan + 0.04), vases = 2 * piliers().filter(q => q.fort).length;
+    expect(dessous).toBeGreaterThan(saillies - 1e-3); expect(dessous).toBeLessThan(saillies + 0.5 * vases);
   });
   it('caméra derrière la face : le mur est ramené dans son plan, sans saut ; devant, et vu du ballon, il est intact', () => {
     for (const x of [0, 50, MUR_FACE - 0.01, MUR_FACE]) expect(aplatiMur(x, 2.9)).toBe(0);
@@ -52,11 +54,6 @@ describe('T256 — mur des Tuileries et grille : tracés du seul côté de la pl
     expect(mur.position.x).toBe(MUR_FACE); expect(mur.rotation.y).toBe(0);
     // la face côté place est dans le plan x = 0 du maillage : l'aplatir ne la déplace pas
     mur.geometry.computeBoundingBox(); expect(mur.geometry.boundingBox!.max.x).toBeGreaterThan(1.5);
-  });
-  it('`sansDos` ôte la face est et le dessous d\'une boîte, garde le reste ; le dessous et la face ouest à la demande', () => {
-    const b = () => new THREE.BoxGeometry(2, 3, 5);
-    expect(aires(b())).toEqual([15, 15, 10]); expect(sansDos(b()).index!.count).toBe(24); expect(aires(sansDos(b()))).toEqual([0, 15, 0]);
-    expect(aires(sansDos(b(), true))).toEqual([0, 15, 10]); expect(aires(sansDos(b(), false, true))).toEqual([0, 0, 0]); expect(sansDos(b(), false, true).index!.count).toBe(18);
   });
   it('la grille n\'a qu\'une face, et elle regarde la place : vue du jardin elle n\'est pas tracée', () => {
     const grilles = d.scene.children.filter(o => (o as THREE.Mesh).isMesh && ((o as THREE.Mesh).material as THREE.MeshBasicMaterial).alphaTest === 0.4 && o.position.x < -WORLD.halfW) as THREE.Mesh[];
