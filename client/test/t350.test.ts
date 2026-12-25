@@ -1,0 +1,102 @@
+// T350 : tour de parole dans les groupes (B670) ; public au repos et marcheurs arrêtés (B641). La vue du concert est construite sans page,
+// avec le paquet, et les os sont lus dans ce qui est dessiné. Les gestes eux-mêmes, leur bascule de 14 m, l'interruption et la tête des
+// auditeurs sont dans t262.test.ts ; la surface des corps dans t340-surface.test.ts. T350_MESURE=1 affiche les chiffres.
+import * as THREE from 'three';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { makeCrowd, specX, specY, stepCrowd } from '@shared/concert';
+import { stepHumeur } from '@shared/foule-humeur';
+import { addAmbient, stepAmbient } from '@shared/ambiance';
+import { makeProps } from '@shared/world';
+import { banc, type Banc } from './banc-pose';
+import { chargerPaquet } from './main-tenue.test';
+import { buildConcertView, type ConcertView } from '../src/concert';
+import { FOULE } from '../src/personnages/foule';
+import { B } from '../src/personnages/squelette';
+import { parolesFoule, type Paroles } from '../src/personnages/foule-parole';
+
+declare const process: { env: Record<string, string | undefined>; stderr: { write(s: string): unknown } };
+const dire = (...a: unknown[]) => { if (process.env.T350_MESURE) process.stderr.write('T350 ' + a.join(' ') + '\n'); };
+const NEAR = 24, OS = [B.pelvis, B.head, B.hand_l, B.hand_r, B.foot_l, B.foot_r], MAINS = [2, 3], PIEDS = [4, 5];
+let b: Banc, vue: ConcertView, foules: THREE.InstancedMesh[], os: Float32Array, L = 0, paroles: Paroles, t = 100;
+const c = addAmbient(makeCrowd(), makeProps()), cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500), l0 = c.loop.slice();
+beforeAll(async () => {
+  b = await banc(1 + NEAR); await chargerPaquet(b); vue = buildConcertView(b.P, c, b.P.crowd(c.n), 0, 1, NEAR); paroles = parolesFoule(c.n, vue.cercles);
+  foules = b.S.children.filter((o): o is THREE.InstancedMesh => /^foule-\d-\d$/.test(o.name));
+  const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
+  (foules[0].material as THREE.Material).onBeforeCompile(sh as never, null as never); const im = sh.uniforms.uBones.value.image; os = im.data; L = os.length / im.height;
+});
+const M = new THREE.Matrix4(), I = new THREE.Matrix4(), R = new THREE.Vector3();
+type Corps = { complet: boolean; p: THREE.Vector3[] };
+function corps(i: number): Corps {
+  const k = vue.near.indexOf(i); if (k >= 0) return { complet: true, p: OS.map(o => { b.P.os(1 + k, o, M, R); return R.clone().applyMatrix4(M); }) };
+  for (const m of foules) for (let j = 0; j < m.count; j++) { m.getMatrixAt(j, I); if (Math.abs(I.elements[12] - specX(c, i)) > 1e-3 || Math.abs(I.elements[14] + specY(c, i)) > 1e-3) continue;
+    const s = +m.name[6], r = Math.round((m.geometry.getAttribute('aRow') as THREE.BufferAttribute).getX(j));
+    return { complet: false, p: OS.map(o => { const q = r * L + o * 12, J = FOULE[s].joints[o]; M.set(os[q], os[q + 1], os[q + 2], os[q + 3], os[q + 4], os[q + 5], os[q + 6], os[q + 7], os[q + 8], os[q + 9], os[q + 10], os[q + 11], 0, 0, 0, 1); return new THREE.Vector3(J[0], J[1], J[2]).applyMatrix4(M).applyMatrix4(I); }) }; }
+  throw new Error('personne ' + i + ' pas dessinée');
+}
+const cadrer = (i: number, d: number) => { const x = specX(c, i), y = specY(c, i), cap = c.h[i] + 0.5; cam.position.set(x + d * Math.cos(cap), 2.9, -(y + d * Math.sin(cap))); cam.lookAt(x, 1.2, -y); cam.updateMatrixWorld(); vue.update(t, cam, c.n0, t); };
+const image = (i: number, d: number, dt = 1 / 60) => { stepAmbient(c, dt, []); stepCrowd(c, [], dt); stepHumeur(c, [], [], dt); t += dt; cadrer(i, d); return corps(i); };
+/** Déplacement (m) d'une image à l'autre, relatif au bassin. */
+const pas = (a: Corps, z: Corps, l: number[]) => Math.max(...l.map(o => a.p[o].clone().sub(a.p[0]).distanceTo(z.p[o].clone().sub(z.p[0]))));
+const chevilles = (r: Corps) => Math.hypot(r.p[4].x - r.p[5].x, r.p[4].z - r.p[5].z);
+const T0 = 200, T1 = 800;
+
+describe('tour de parole (B670)', () => {
+  it('l\'orateur change toutes les quelques secondes à une douzaine de secondes, à des instants propres à chaque groupe', () => {
+    const tous: number[] = [], fins: number[][] = [];
+    expect(vue.cercles.length).toBeGreaterThan(20);
+    vue.cercles.forEach((q, g) => {
+      const d: number[] = [], f: number[] = [], parts = new Map<number, number>(); let av = paroles.orateur(g, T0), k0 = -1;
+      for (let s = T0; s < T1; s += 0.02) { const o = paroles.orateur(g, s); expect(q.orateurs).toContain(o); for (const i of q.gens) expect(paroles.parle(i, s)).toBe(i === o); parts.set(o, (parts.get(o) ?? 0) + 0.02); if (o !== av) { if (k0 >= 0) d.push(s - k0); k0 = s; f.push(s); av = o; } }
+      // deux tours de suite ne sont jamais à la même personne : les changements de personne sont toutes les fins de tour
+      expect(paroles.numero(g, T1 - 0.02) - paroles.numero(g, T0), `groupe ${g}`).toBe(f.length);
+      expect(parts.size, `groupe ${g} : tous parlent`).toBe(q.orateurs.length); expect(Math.max(...parts.values()) / (T1 - T0)).toBeLessThan(0.7);
+      const m = d.reduce((a, x) => a + x, 0) / d.length; expect(Math.sqrt(d.reduce((a, x) => a + (x - m) ** 2, 0) / d.length), 'irrégulier').toBeGreaterThan(0.12 * m); tous.push(...d); fins.push(f); });
+    dire(vue.cercles.length, 'groupes,', tous.length, 'tours de', Math.min(...tous).toFixed(1), 'à', Math.max(...tous).toFixed(1), 's, en moyenne', (tous.reduce((a, x) => a + x, 0) / tous.length).toFixed(1));
+    expect(Math.min(...tous)).toBeGreaterThan(2.5); expect(Math.max(...tous)).toBeLessThan(14);
+    // les groupes ne changent pas ensemble : part des fins de tour d'un groupe à moins de 0,25 s d'une fin du groupe suivant (au hasard, 0,5 / 7,5 = 7 %)
+    let ens = 0, n = 0; for (let g = 1; g < fins.length; g++) for (const x of fins[g]) { n++; if (fins[g - 1].some(y => Math.abs(x - y) < 0.25)) ens++; } expect(ens / n).toBeLessThan(0.14);
+  });
+  it('gestes : deux tours ne se ressemblent pas, ni deux personnes ; chaque tour commence et finit bras le long du corps ; même horloge, même geste', () => {
+    const autre = parolesFoule(c.n, vue.cercles), traces: string[] = []; let gestes = 0, vus = 0; const axes = new Set<number>();
+    vue.cercles.forEach((_, g) => { for (let k = paroles.numero(g, T0) + 1, e = 0; e < 6; e++, k++) {
+      const D = paroles.debut(g, k), F = paroles.debut(g, k + 1), o = paroles.orateur(g, D + 0.01); let tr = '', av = 0, pasX = 0;
+      expect(paroles.place(o, D + 0.001)).toBe(0); expect(paroles.place(o, F - 0.001)).toBeLessThan(0.01);
+      for (let s = D + 0.001; s < F; s += 1 / 120) { const x = paroles.place(o, s), a = paroles.axe(o, s); expect(autre.place(o, s)).toBe(x); vus++; if (x > 0.5) { gestes++; axes.add(a); } if (a !== 3 && av < 3) pasX = Math.max(pasX, Math.abs(x - (tr ? av : x))); av = a === 3 ? 9 : x; }
+      for (let s = 0; s < 3; s += 0.1) tr += Math.round(paroles.place(o, D + s) * 4) + '' + paroles.axe(o, D + s); traces.push(tr); expect(paroles.bras(o, D + 0.31)).toBe(0); expect(paroles.bras(o, F - 0.01)).toBe(0);
+    } });
+    dire('gestes pris', (100 * gestes / vus).toFixed(0), '% du tour ; axes', [...axes].sort().join(' '), ';', new Set(traces).size, 'débuts différents sur', traces.length);
+    expect(new Set(traces).size).toBeGreaterThan(0.98 * traces.length); expect(axes.size).toBe(4); expect(gestes / vus).toBeGreaterThan(0.4); expect(gestes / vus).toBeLessThan(0.85);
+  });
+  it('quand la parole passe : mains et pieds sans saut chez celui qui finit et celui qui commence, à 60 et 120 images par seconde ; horloge décalée de 2 ms : rien ne bouge', () => {
+    let mains = [0, 0], pieds = 0, n = 0, decale = 0, bras = 0;
+    for (let g = 0; g < vue.cercles.length && n < 10; g += 2) for (const [q, hz] of [60, 120].entries()) { const k = paroles.numero(g, 300) + 2, D = paroles.debut(g, k), a = paroles.orateur(g, D - 0.01), z = paroles.orateur(g, D + 0.01); n++;
+      t = D - 2.2; for (let e = 0; e < 0.4 * hz; e++) image(a, 9, 1 / hz); let av = [corps(a), corps(z)]; const un = av;
+      while (t < D + 2.5) { image(a, 9, 1 / hz); const r = [corps(a), corps(z)]; for (const e of [0, 1]) { expect(r[e].complet).toBe(true); mains[q] = Math.max(mains[q], pas(av[e], r[e], MAINS)); pieds = Math.max(pieds, pas(av[e], r[e], PIEDS)); bras = Math.max(bras, pas(un[e], r[e], MAINS)); }
+        av = r; }
+      t += 0.002; cadrer(a, 9); decale = Math.max(decale, pas(av[0], corps(a), MAINS), pas(av[1], corps(z), MAINS)); }
+    dire('passages', n, ': main par image', mains.map(x => (100 * x).toFixed(1)).join(' / '), 'cm (60 / 120 Hz), pied', (100 * pieds).toFixed(2), 'cm ; 2 ms', (100 * decale).toFixed(2), 'cm ; course', (100 * bras).toFixed(0), 'cm');
+    expect(n).toBe(10); expect(mains[0]).toBeLessThan(0.05); expect(mains[1]).toBeLessThan(0.028); expect(pieds).toBeLessThan(0.006); expect(decale).toBeLessThan(0.006); expect(bras).toBeGreaterThan(0.25);
+  });
+});
+
+describe('public au repos, marcheurs arrêtés (B641)', () => {
+  it('un spectateur sur quatre de ceux qui se balancent écoute debout, pieds écartés ; aucune ligne propre, voisins différents', () => {
+    t = 300; for (let k = 0; k < 5; k++) image(75, 20); const danse = Array.from({ length: c.n0 }, (_, i) => i).filter(i => l0[i] === 0);
+    // qui danse bouge les mains ou le bassin sur une mesure ; qui écoute à peine : mesuré sur chacun, à la même distance, en deux secondes
+    const suivi = danse.map(i => { cadrer(i, 20); return corps(i); }), course = danse.map(() => 0); let large = 9;
+    for (let k = 0; k < 24; k++) danse.forEach((i, q) => { if (q === 0) t += 1 / 12; cadrer(i, 20); const r = corps(i); course[q] = Math.max(course[q], Math.hypot(r.p[0].x - suivi[q].p[0].x, r.p[0].z - suivi[q].p[0].z)); });
+    const calmes = danse.filter((_, q) => course[q] < 0.03); for (const i of calmes) { cadrer(i, 20); large = Math.min(large, chevilles(corps(i))); }
+    dire('spectateurs qui se balancent', danse.length - calmes.length, ', qui écoutent debout', calmes.length, ': bassin', (100 * Math.max(...danse.flatMap((_, q) => course[q] < 0.03 ? [course[q]] : []))).toFixed(1), 'cm contre', (100 * Math.min(...course.filter(x => x >= 0.03))).toFixed(1), '; chevilles', large.toFixed(2), 'm au moins');
+    expect(calmes.length).toBeGreaterThan(0.15 * danse.length); expect(calmes.length).toBeLessThan(0.35 * danse.length); expect(large).toBeGreaterThan(0.29);
+  });
+  it('un marcheur qui s\'arrête finit pieds écartés, le poids d\'un côté, sur les deux corps', () => {
+    for (const [d, complet] of [[20, false], [10, true]] as const) { const l: number[] = [], poids: number[] = []; let n = 0;
+      for (let i = c.n0; i < c.amb.fin && n < 8; i++) { if (c.amb.kind[i] !== 1) continue; let att = 0; while (c.loop[i] === 5 && att++ < 4000) stepAmbient(c, 1 / 60); if (c.loop[i] === 5) continue; while (c.loop[i] !== 5 && att++ < 8000) stepAmbient(c, 1 / 60);
+        let r = image(i, d); for (let k = 0; k < 60; k++) r = image(i, d); while (c.loop[i] === 5 && att++ < 14000) r = image(i, d); if (c.loop[i] === 5) continue;
+        // la simulation est arrêtée là : il reste debout deux secondes et demie
+        for (let k = 0; k < 150; k++) { t += 1 / 60; cadrer(i, d); r = corps(i); } n++; expect(r.complet).toBe(complet); l.push(chevilles(r)); const m = r.p[4].clone().add(r.p[5]).multiplyScalar(0.5), e = Math.hypot(r.p[0].x - m.x, r.p[0].z - m.z); poids.push(e); }
+      dire('marcheurs arrêtés à', d, 'm :', n, '; chevilles', l.map(x => x.toFixed(2)).join(' '), '; bassin hors du milieu', poids.map(x => (100 * x).toFixed(0)).join(' '), 'cm');
+      expect(n).toBeGreaterThanOrEqual(4); expect(Math.min(...l)).toBeGreaterThan(0.27); expect(Math.min(...poids)).toBeGreaterThan(0.02); }
+  });
+});
