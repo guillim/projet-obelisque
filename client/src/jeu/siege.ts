@@ -23,7 +23,6 @@ function autour(x: number, y: number, r: number): Siege[] {
   for (const s of fixes ??= placesDe(SIEGES_PLACE, STATICS as SolidShape[])) if (Math.abs(s.x - x) < r && Math.abs(s.y - y) < r) pres.push(s);
   return pres;
 }
-const dehors = { voitures: [], cars: allCarStates, props: world.props, gens: [] };
 
 /** La place libre la plus proche à portée de mon personnage, ou null. */
 export function siegeOffert(): Siege | null {
@@ -32,6 +31,7 @@ export function siegeOffert(): Siege | null {
   if (!pres.length) return null;
   let n = gensAutour(walker.x, walker.y, PORTEE_SIEGE + 1.5, gens);
   for (const s of crowd.assis ?? []) if (s && Math.abs(s.x - walker.x) < 4 && Math.abs(s.y - walker.y) < 4) { gens[n++] = s.x; gens[n++] = s.y; }
+  const dehors = { voitures: [], cars: allCarStates, props: world.props, gens: [] };
   let best: Siege | null = null, bd = PORTEE_SIEGE;
   for (const s of pres) {
     const d = det.hypot(s.dx - walker.x, s.dy - walker.y);

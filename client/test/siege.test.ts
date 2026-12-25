@@ -164,7 +164,7 @@ describe('monter sur un banc', () => {
     const b = p.sim.solides.find(o => banc(o) && sur(q, o))! as SolidShape & { assise?: Assise };
     b.assise = { double: false, avant: [-b.assise!.avant[0], -b.assise!.avant[1]] };
     // l'escalade garde ses formes tant que le nombre de solides ne change pas : un solide de plus, au loin, les refait
-    p.sim.solides.push({ kind: 'circle', x: 900, y: 900, r: 0.1, tag: 'zone-banc' });
+    p.sim.solides.push({ kind: 'circle', x: 900, y: 900, r: 0.1, tag: 'zone-banc', z: 1 });
     expect(essai()).toBeCloseTo(ASSISE_Z, 5);
   });
 });
