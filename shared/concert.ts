@@ -71,6 +71,8 @@ export interface Crowd {
   ox: Float32Array; oy: Float32Array;                              // écart à sa place (poussé)
   act: Uint8Array;                                                 // 1 : écarté de sa place (suivi par la simulation)
   out: Uint8Array;                                                 // 1 : sorti de la foule (devenu promeneur le temps d'une action)
+  /** T316 : écart à sa place que chacun cherche à tenir (témoins d'un coup) ; absent : tous reviennent à leur place. */
+  ecart?: { x: Float32Array; y: Float32Array };
   pf: Uint8Array; shirt: Uint32Array; loop: Uint8Array; ph: Float32Array;   // profil (0..3), haut, boucle, décalage de phase (mesures)
   box: [number, number, number, number];                           // emprise de la foule du concert [x0, x1, y0, y1]
   /** Foule d'ambiance (T39, shared/ambiance.ts) : premier indice d'ambiance, et grille de présence (mailles de cell m depuis (x0, y0)). */
@@ -171,7 +173,8 @@ export function stepCrowd(c: Crowd, pushers: readonly Pusher[], dt: number, coll
   const k = Math.min(1, RET * dt), vmax = RET_V * dt;
   for (let i = 0; i < c.n; i++) {
     if (!c.act[i] || c.out[i]) continue;
-    let dx = -c.ox[i] * k, dy = -c.oy[i] * k; const m = det.hypot(dx, dy);   // revient vers sa place
+    const e = c.ecart;
+    let dx = ((e ? e.x[i] : 0) - c.ox[i]) * k, dy = ((e ? e.y[i] : 0) - c.oy[i]) * k; const m = det.hypot(dx, dy);   // revient vers sa place (T316 : ou vers son écart)
     if (m > vmax) { dx *= vmax / m; dy *= vmax / m; }
     c.ox[i] += dx; c.oy[i] += dy;
   }

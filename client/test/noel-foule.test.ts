@@ -40,7 +40,7 @@ const SOLIDES = cerclesNoel().map(c => ({ kind: 'circle' as const, x: c.x, y: c.
 const vus = (f: (x: number, y: number) => boolean) => { const l: number[] = []; for (let i = 0; i < M.crowd.n; i++) if (!M.crowd.out[i] && f(specX(M.crowd, i), specY(M.crowd, i))) l.push(i); return l; };
 /** Un pas du jeu, dans l'ordre de jeu/pas.ts. */
 function pas(): void {
-  H.t += M.DT; M.avoid.length = 0; placerElephants(); for (let i = 0; i < M.PED_N; i++) M.pedGo[i] = H.ordre?.(i) ?? null; promoGo(); patiner();
+  H.t += M.DT; M.avoid.length = 0; placerElephants(); for (let i = 0; i < M.PED_N; i++) M.pedGo[i] = H.ordre?.(i) ?? null; promoGo(() => null); patiner();
   stepPeds(M.peds, M.avoid, M.DT, M.pedGo, M.world.props, M.PED_AMB, []); stepElephants(); stepConcert();
 }
 const noel = (on: boolean) => { if (on) { STATICS.push(...SOLIDES); H.noel = true; entrerNoel(); } else { sortirNoel(); H.noel = false; STATICS.splice(STATICS.length - SOLIDES.length, SOLIDES.length); } };

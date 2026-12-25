@@ -110,7 +110,8 @@ export function monterCopies(scene: THREE.Scene, zone: string, inst: readonly In
         }
         for (const f of ws) { f.w.count = f.n; f.w.instanceMatrix.needsUpdate = true; if (f.w.instanceColor) f.w.instanceColor.needsUpdate = true; englober(f.w, f.pts, f.n); }
       };
-      if (seuils.length) rangers.push(ranger); else ranger(0, 0);
+      // T320 : un lot qui n'a qu'une portée (les statues) se range aussi quand le joueur marche ; rangé une fois depuis (0, 0), il restait vide
+      if (seuils.length || portee) rangers.push(ranger); else ranger(0, 0);
     }
   }
   if (!arbres.length && !loin.length) return { mailles, geometries, maj: majModeles };

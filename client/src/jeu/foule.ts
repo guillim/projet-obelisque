@@ -3,7 +3,7 @@ import { hypot } from '@shared/maths';
 import { CAR_OFF, CAR_R, carVsCircle, ecartV, enHauteur, rayonV } from '@shared/car';
 import { makeWalker, WALKER_R } from '@shared/walker';
 import { BODY_R, knockPed, makeBody, type PedGo } from '@shared/peds';
-import { M_IDLE, makeMind, vise } from '@shared/npc';
+import { M_IDLE, makeMind, vise, type Vu } from '@shared/npc';
 import { flying } from '@shared/balloon';
 import { AIRES, bornerCorps } from '@shared/zones';
 import { boxU, boxV, pushFromProps, STATICS, turnX, turnY } from '@shared/world';
@@ -11,6 +11,7 @@ import { nearCrowd, rejoin, specX, specY, SPEC_N, SPEC_R, stepCrowd, type Pusher
 import { stepAmbient, surTrajet } from '@shared/ambiance';
 import { lever, touches } from '@shared/comportements/assis';
 import { seLever } from './vie-zones';
+import { aCeder, habiller, menace, oublierPassants, quitter, rappeler } from './foule-memoire';
 import { stepHumeur, VU_BAGARRE } from '@shared/foule-humeur';
 import { fleeBonus } from '../densite';
 import { car as carCfg } from '../tuning';
@@ -43,16 +44,18 @@ const assisTouches: number[] = [];
 // --- Concert (T24) : la foule est poussée par tous les corps ; un spectateur visé par un geste sort de la foule le temps d'agir ---
 // Même règle pour tous : une fois sorti, c'est un promeneur comme les autres (coups, plaquage, câlin, ami, riposte, voiture).
 export const specSkip = (i: number) => !concertView.montre(i) || crowd.out[i] === 1;
-export function promote(i: number): number {
+// motif (T315) : 2 il reçoit un geste, 1 son groupe, 0 un souvenir ; toutes les places prises, le plus fort en libère une (foule-memoire.ts)
+export function promote(i: number, motif = 2): number {
   if (i < 0 || i >= crowd.n) return -1;
-  let k = promo.indexOf(i); if (k >= 0) return PED_AMB + k;
-  k = promo.indexOf(-1); if (k < 0) return -1;                                   // toutes les places prises : il reste dans la foule
+  let k = promo.indexOf(i); if (k >= 0) { rappeler(k, motif); return PED_AMB + k; }
+  k = promo.indexOf(-1);
+  if (k < 0) { k = aCeder(motif, enGeste); if (k < 0) return -1; release(k); }   // personne à déloger : il reste dans la foule
   const p = PED_AMB + k, q = peds[p], st = q.st;
   Object.assign(q, makeBody(st), { zone: 3, speed: 1.1 });
   // T280 : assis, il est pris devant son siège
   const siege = crowd.assis?.[i];
   st.x = siege ? siege.sx : specX(crowd, i); st.y = siege ? siege.sy : specY(crowd, i); st.h = crowd.h[i]; st.vx = st.vy = 0;
-  Object.assign(minds[p], makeMind(9001 + i * 31)); pedAct[p] = -1;
+  Object.assign(minds[p], makeMind(9001 + i * 31)); pedAct[p] = -1; habiller(i, k, motif);
   promo[k] = i; promoCalm[k] = 0; crowd.out[i] = 1;
   concertView.look(SLOT_PED + p, i);
   // B197 : il sort de la foule au même endroit de sa foulée que le corps qu'il quitte (place de détail ou corps de foule)
@@ -64,10 +67,10 @@ export function promoteFor(si: number): void { if (si >= 0) promote(si); }
 // Rendu à la foule : à sa place, debout et calme depuis 1,5 s (ou bloqué en chemin depuis 8 s : il reprend sa place de là où il est)
 function release(k: number): void {
   const i = promo[k], p = PED_AMB + k, s = peds[p].st;
-  rejoin(crowd, i, s.x, s.y); promo[k] = -1; s.x = PARK[0]; s.y = PARK[1]; s.vx = s.vy = 0; pedAct[p] = -1; refreshPedOn();
+  rejoin(crowd, i, s.x, s.y); quitter(k); promo[k] = -1; s.x = PARK[0]; s.y = PARK[1]; s.vx = s.vy = 0; pedAct[p] = -1; refreshPedOn();
 }
 /** T270 : une zone se ferme, ses passants sortis de la foule y rentrent sur-le-champ. */
-export function rendrePassants(): void { for (let k = 0; k < PROMO_N; k++) if (promo[k] >= crowd.amb.fin) release(k); }
+export function rendrePassants(): void { for (let k = 0; k < PROMO_N; k++) if (promo[k] >= crowd.amb.fin) release(k); oublierPassants(); }
 // Mondes de nuit et de Noël : qui a sa place ou son trajet là où passent les éléphants ou les skieurs reste hors de la foule le temps du séjour
 let absents = new Set<number>();
 /** Au changement de monde, écran noir : fait sortir de la foule ceux que `gene` désigne, et rend les précédents (null : tout le monde revient). */
@@ -79,17 +82,19 @@ export function ecarterFoule(gene: ((x: number, y: number) => boolean) | null): 
 /** Pour les tests : combien sont écartés. */
 export const nAbsents = () => absents.size;
 const promoGos: PedGo[] = Array.from({ length: PROMO_N }, () => ({ dx: 0, dy: 0, speed: 0 }));
-export function promoGo(): void {
+export function promoGo(ou: (k: number) => Vu | null): void {
   for (let k = 0; k < PROMO_N; k++) {
     const i = promo[k], p = PED_AMB + k; if (i < 0) continue;
     const q = peds[p], m = minds[p], s = q.st, hx = crowd.hx[i], hy = crowd.hy[i], d = hypot(hx - s.x, hy - s.y);
-    const calm = pedGo[p] === null && q.down <= 0 && q.stag <= 0 && q.tk === 0 && q.lull <= 0 && q.tilt === 0 && q.lg.dur === 0 && q.lock <= 0 && m.fr <= 0 && m.mode === M_IDLE && !flying(q.fly) && !vise(minds, p);   // T311 : qui vient à lui, il l'attend
+    const calm = pedGo[p] === null && q.down <= 0 && q.stag <= 0 && q.tk === 0 && q.lull <= 0 && q.tilt === 0 && q.lg.dur === 0 && q.lock <= 0 && m.fr <= 0 && m.mode === M_IDLE && m.pours <= 0 && !flying(q.fly) && !vise(minds, p);   // T311 : qui vient à lui, il l'attend
     promoCalm[k] = calm ? promoCalm[k] + DT : 0;
     if (pedGo[p] || absents.has(i)) continue;   // sa place est prise par ce monde : il flâne comme un promeneur jusqu'au retour
     const g = promoGos[k];
-    if (d > 0.2) { g.dx = (hx - s.x) / d; g.dy = (hy - s.y) / d; g.speed = Math.min(1.1, 0.4 + d); g.fh = undefined; } else { g.dx = g.dy = g.speed = 0; g.fh = crowd.h[i]; }
+    // T315 : un peureux dont la personne est près de lui ou de sa place n'y retourne pas encore
+    if (menace(p, hx, hy, ou)) { promoCalm[k] = 0; g.dx = g.dy = g.speed = 0; g.fh = undefined; } else if (d > 0.2) { g.dx = (hx - s.x) / d; g.dy = (hy - s.y) / d; g.speed = Math.min(1.1, 0.4 + d); g.fh = undefined; } else { g.dx = g.dy = g.speed = 0; g.fh = crowd.h[i]; }
     pedGo[p] = g;
-    if ((promoCalm[k] > 1.5 && d < 0.3) || promoCalm[k] > 8) release(k);
+    // bloqué : le temps de rentrer au pas, plus 8 s
+    if ((promoCalm[k] > 1.5 && d < 0.3) || promoCalm[k] > 8 + d) release(k);
   }
 }
 /** Gros corps qui ne dévient pas (éléphants de la nuit, elephants.ts) : ils écartent la foule comme les voitures, et les marcheurs les voient venir. */

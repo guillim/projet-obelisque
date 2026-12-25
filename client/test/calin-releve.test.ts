@@ -24,7 +24,7 @@ import { hug, hugCd, hugPair } from '../src/jeu/calins';
 describe('B220 : pas de câlin pendant que je me relève', () => {
   it('refusé à tilt 1, accepté debout', () => {
     const me = makeBody(makeWalker(0, 0, 0)), p = makeBody(makeWalker(0.8, 0, Math.PI));
-    Object.assign(M, { meBody: me, walker: me.st, peds: [p], promo: [], PED_AMB: 1, PED_N: 1, minds: [{ fr: 0, mode: 0 }] });
+    Object.assign(M, { meBody: me, walker: me.st, peds: [p], promo: [], PED_AMB: 1, PED_N: 1, minds: [{ fr: 0, mode: 0, pers: { caractere: 0, souvenirs: [] } }] });
     setNearPlayer(-1000);
     me.tilt = 1; hug();
     expect(hugPair.size).toBe(0);
