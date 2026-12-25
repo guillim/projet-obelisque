@@ -28,6 +28,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 |---|---|---|---|---|
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
 | T370 | **Ground that catches the light** (scenery look of 25 Dec, item 3) | doing | builder-visual | Over half of most views, matte and dull: sun glint on worn setts and slab edges, tone from slab to slab; three trials on one sheet; grey granite stays (T91, T95). Backlog B720, B721 |
+| T371 | **People at 2 to 16 m beyond the 24 detailed ones** | review | builder-visual | Fourth crowd level (40 nearest under 10 m): better inside the audience, hardly seen from outside. Left: 300-triangle switch (B722); two day views over 350,000. Frame time, iPhone not verified |
 | T371 | **People at 2 to 16 m beyond the 24 detailed ones** (seen in the concert, 25 Dec) | doing | builder-visual | Angular hair, jagged hems, wedge shoulders: a finer near level for the seven crowd bodies, taken from the people pack once it is there; triangles under 350,000. Backlog B722 |
 | T390 | **Festival night under the draw-call limit** | todo | builder-visual | 155 calls at (22,−41) facing north at night, limit 150 (T322's count, 25 Dec; 154 before it): merge still pieces, same look. Backlog B740 |
 | T160 | **Closer, lower camera on foot and in the car** (third look, item 1; B135): hero from 23 % to about 40 % of the screen height | waiting on the owner | — | He turned down framing changes on 19 Dec. Before/after images shown on 23 Dec; private test page made on 24 Dec with a button for three views, on foot 6 m / 2.9 m up (today), 4.7 / 2.35, 3.7 / 2.0 with 0.35 m to the side; in the car 8.6 / 3.7, 7.2 / 2.95, 6.1 / 2.4. Throwaway, its code is not in the repo |
@@ -188,6 +189,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B714 | Église, terrasses à massifs et semis de statues encore hors de la bibliothèque des lieux (T363) | todo |
 | B716 | T363 : avant un lieu à l'ouest ou au sud, découper le lointain de la place (`lointain-ville`, `t210-massifs`, dalle de `decor/bords.ts`) en pièces remplaçables | todo |
 | B717 | T363 : brouillon `rue` autour d'une place à monument : façades et voitures manquent derrière | todo |
+| B722 | T371: re-bake the 300-triangle crowd bodies: their switch shows (h4) | todo |
 
 ## For later: multiplayer and server deployment
 

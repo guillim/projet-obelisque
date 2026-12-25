@@ -34,7 +34,7 @@ def atlas(chemin, srgb):
     ctx.decompress(k[debut:debut + taille], im, astc.ASTCSwizzle.from_str('RGBA'))
     return np.frombuffer(im.data, dtype=np.uint8).reshape(h, w, 4).astype(np.float32) / 255
 
-def geo(chemin):
+def geo(chemin, niveau=0):
     """Géométrie livrée (format de proches/geo.mjs, lu aussi par client/src/personnages/proches.ts)."""
     b = zlib.decompress(base64.b64decode(open(chemin, 'rb').read()), -15); nj = struct.unpack_from('<I', b, 0)[0]
     t = json.loads(b[4:4 + nj]); o = 4 + nj; nV = t['sommets']
@@ -44,7 +44,7 @@ def geo(chemin):
     qp = prendre('<u2', nV * 3).reshape(nV, 3); qu = prendre('<u2', nV * 2).reshape(nV, 2); prendre('i1', nV * 4)
     qb = prendre('u1', nV * 4).reshape(nV, 4); qw = prendre('u1', nV * 4).reshape(nV, 4)
     pos = np.array(t['p0']) + qp * np.array(t['ps']); uv = qu / 65535
-    listes = [(l['coupe'], [prendre('<u2', n).astype(np.uint32) for n in l['n']][0].reshape(-1, 3)) for l in t['listes']]
+    listes = [(l['coupe'], [prendre('<u2', n).astype(np.uint32) for n in l['n']][niveau].reshape(-1, 3)) for l in t['listes']]
     return t, pos.astype(np.float32), uv, qb, (qw / 255).astype(np.float32), listes
 
 def lire(im, uv):
