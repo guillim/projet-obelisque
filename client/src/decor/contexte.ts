@@ -20,6 +20,8 @@ export class Decor {
   readonly differe: (() => unknown)[] = [];
   /** Animations à chaque image (soleil, eau, embruns, objets qui tombent, lisses, vent, drapeaux). */
   readonly maj: ((t: number, px: number, py: number) => void)[] = [];
+  /** Métal fixe que `reverberes` fusionne avec les ornements de la place (T297) : une pièce bâtie avant elle y pousse sa géométrie `vcMetal`. */
+  readonly metal: THREE.BufferGeometry[] = [];
   // Laissés par une pièce aux suivantes
   skyTex!: THREE.CanvasTexture; env!: THREE.Texture; sun!: THREE.DirectionalLight; sunDir!: THREE.Vector3;   // ciel
   pal!: PalaisMat;                                       // materiauxPalais

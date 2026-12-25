@@ -250,15 +250,14 @@ const heap = (x: number, y: number, rad: number, ht: number, c: number, out: THR
 const cone = (x: number, y: number, out: THREE.BufferGeometry[]) => {
   const z = groundAt(x, y); out.push(paint(box(0.36, 0.03, 0.36, x, z + 0.015, -y), 0x2a2a2c), paint(cyl(0.035, 0.15, 0.5, 6, x, z + 0.28, -y), 0xe0662a), paint(cyl(0.077, 0.107, 0.12, 6, x, z + 0.3, -y), 0xeeeeea));
 };
-// Mini-pelle générique (sans marque) : chenilles, tourelle, cabine vitrée, flèche repliée et godet.
-function digger(x: number, y: number, h: number, out: THREE.BufferGeometry[]): void {
-  const m = T(x, groundAt(x, y), y, h), Y = 0xd7a62b, D = 0x262729;
-  const parts = [paint(box(2.0, 0.42, 0.34, 0, 0.21, 0.62), D), paint(box(2.0, 0.42, 0.34, 0, 0.21, -0.62), D), paint(box(1.6, 0.18, 1.0, 0, 0.42, 0), 0x3a3b3d),
-    paint(box(1.7, 0.6, 1.45, -0.15, 0.8, 0), Y), paint(box(0.85, 1.05, 0.95, 0.15, 1.62, 0.18), 0x30353a), paint(box(0.9, 0.06, 1.0, 0.15, 2.17, 0.18), Y),
-    paint(box(0.4, 0.4, 1.3, -0.95, 0.85, 0), 0x4a4b4d), paint(box(0.25, 0.22, 1.6, 1.2, 0.3, 0), 0x3a3b3d),
-    paint(box(1.5, 0.2, 0.22, 1.25, 1.3, -0.45).rotateZ(0), Y), paint(box(0.2, 1.1, 0.2, 1.95, 0.85, -0.45), Y), paint(box(0.5, 0.4, 0.55, 2.05, 0.25, -0.45), 0x46484a)];
-  for (const g of parts) out.push(g.applyMatrix4(m));
-}
+/** Mini-pelles (T297, dessinées par decor/pelle.ts dans le maillage des ornements) : place, cap des chenilles, angle de la tourelle,
+ *  portée et hauteur du godet. Celle d'une grande emprise pose son godet sur le tas de granulats, celle du pont au sol. */
+export const PELLES: { x: number; y: number; h: number; tourne: number; portee: number; zg: number }[] = [
+  ...CHANTIERS.filter(([x0, x1, y0, y1]) => (x1 - x0) * (y1 - y0) > 220).map(([x0, x1, y0, y1]) => {
+    const dx = 0.15 * (x1 - x0 - 1.8), dy = -0.15 * (y1 - y0 - 1.8);
+    return { x: x0 + 0.9 + 0.6 * (x1 - x0 - 1.8), y: y0 + 0.9 + 0.45 * (y1 - y0 - 1.8), h: 0.6, tourne: Math.atan2(dy, dx) - 0.6, portee: Math.hypot(dx, dy) - 0.55, zg: 0.6 };
+  }),
+  { x: 10.5, y: -170.65, h: 0.15, tourne: 0, portee: 2.15, zg: 0 }];
 function contents(out: THREE.BufferGeometry[]): void {
   const r = rng(23);
   trenchParts(out);
@@ -270,7 +269,6 @@ function contents(out: THREE.BufferGeometry[]): void {
     [px, py] = at(0.3, 0.2); pallet(px, py, r() * 3, 2, out, r);
     if (w * hgt > 120) { [px, py] = at(0.55, 0.8); pallet(px, py, r() * 3, 3, out, r); }
     for (let k = 0; k < 3; k++) { const [cx, cy] = at(0.1 + k * 0.08, 0.05); cone(cx, cy, out); }
-    if (w * hgt > 220) { const [dx, dy] = at(0.6, 0.45); digger(dx, dy, 0.6, out); }
   });
   for (const [x, y] of STONE_BLOCKS) { const z = groundAt(x, y), s = STONE_HALF * 2, k = 0.9 + r() * 0.1;   // T252 : arêtes abattues, pied sali
     out.push(paint(biseau(s, s, s, 0.07, x, z + s / 2, -y, 0.03), yy => mix(tone(0xd9d0bd, k * 0.74), tone(0xd9d0bd, k), (yy - z) / 0.4)), paint(box(s + 0.02, 0.03, s + 0.02, x, z + 0.02, -y), tone(0x6f6a60, k))); }
@@ -330,7 +328,7 @@ function closureNorth(out: THREE.BufferGeometry[]): void {
   }
   barriere(0, Y, 0, GATES[0].pivot, out);
 }
-// Pont : séparateurs et clôture de part et d'autre des deux barrières, deux sens interdits, chantier (tas, palettes, mini-pelle).
+// Pont : séparateurs et clôture de part et d'autre des deux barrières, deux sens interdits, chantier (tas, palettes ; mini-pelle : PELLES).
 function closureSouth(out: THREE.BufferGeometry[]): void {
   const B = EDGE.bridgeHalf, Y = -168.85, r = rng(83), lo = GATES[1].pivot + 0.3;
   sepLine(B - 0.1, Y, lo, Y, 9, out); sepLine(-lo, Y, -B + 0.1, Y, 10, out);
@@ -339,7 +337,6 @@ function closureSouth(out: THREE.BufferGeometry[]): void {
   for (const x of [-9.5, 9.5]) noEntry(x, Y - 0.4, Math.PI / 2, out);
   heap(-11, Y - 1.75, 1.1, 0.9, 0x8f8a80, out); heap(8, Y - 1.8, 0.9, 0.7, 0xb9a27a, out);
   pallet(-8.5, Y - 1.6, 0.2, 1, out, r); pallet(-15, Y - 1.7, 1.7, 3, out, r); pallet(14, Y - 1.6, 0.1, 2, out, r);
-  digger(10.5, Y - 1.8, 0.15, out);
   barriere(0, GATES[1].y, Math.PI, GATES[1].pivot, out);
 }
 // Grille des Tuileries, fermée : soubassement de pierre et barreaux à fers de lance dorés de part et d'autre, portail central
@@ -364,53 +361,8 @@ function closureEast(out: THREE.BufferGeometry[]): void {
     for (; vantail < out.length; vantail++) out[vantail].userData.vantail = s;
   }
 }
-// Autocar de tourisme générique (sans marque ni livrée), 12 m le long de x local, avant vers +x, portes du côté +z.
-function coach(x: number, y: number, h: number, out: THREE.BufferGeometry[]): void {
-  const m = T(x, groundAt(x, y), y, h), C = 0xe3e1d9, D = 0x2c2f33, parts: THREE.BufferGeometry[] = [];
-  const P = (g: THREE.BufferGeometry, c: number) => parts.push(paint(g, c));
-  P(box(11.9, 0.34, 2.46, 0, 0.5, 0), D);                                        // bas de caisse
-  parts.push(paint(box(11.96, 0.72, 2.5, 0, 1.03, 0), yy => mix(0xb9b7b0, C, (yy - 0.67) / 0.5)));   // flancs, salis vers le bas
-  P(box(11.97, 0.1, 2.52, 0, 1.31, 0), 0x6d8796);   // flancs, filet gris-bleu
-  const glass = (g: THREE.BufferGeometry) => parts.push(paint(g, yy => mix(0x1a2329, 0x5d7382, (yy - 1.4) / 1.1)));   // reflet du ciel vers le haut
-  glass(box(11.8, 1.02, 2.47, 0, 1.9, 0));                                       // bandeau vitré
-  for (let k = 0; k < 9; k++) P(box(k % 8 ? 0.07 : 0.24, 1.02, 2.5, -5.9 + k * 1.475 + (k ? k < 8 ? 0 : -0.07 : 0.07), 1.9, 0), k % 8 ? 0x14181b : C);   // T252 : montants fins et sombres, le vitrage se lit d'un seul bandeau   // montants
-  P(biseau(11.96, 0.5, 2.5, 0.16, 0, 2.66, 0, 0), C); P(biseau(2.6, 0.2, 1.7, 0.06, -3.2, 3.0, 0, 0), 0xc9c8c2);   // pavillon, climatisation
-  glass(box(0.06, 1.3, 2.3, 5.97, 1.8, 0)); P(box(0.07, 0.24, 1.5, 5.975, 2.6, 0), 0x0f1214); glass(box(0.06, 0.8, 2.0, -5.97, 2.0, 0));   // pare-brise, girouette éteinte, lunette
-  for (const s of [-1, 1]) { P(box(0.05, 0.14, 0.34, 5.985, 0.86, s * 0.9), 0xf2efe0); P(box(0.05, 0.1, 0.16, 5.985, 0.86, s * 1.14), 0xe8922c);
-    P(box(0.3, 0.26, 0.1, 6.08, 2.2, s * 1.33), D); P(box(0.05, 0.3, 0.2, -5.985, 1.1, s * 1.0), 0xb3261e); }
-  P(biseau(0.26, 0.34, 2.52, 0.07, 5.95, 0.52, 0), D); P(biseau(0.22, 0.3, 2.52, 0.06, -5.95, 0.5, 0), D);   // T252 : pare-chocs arrondis
-  P(box(0.04, 1.62, 2.44, 5.972, 1.86, 0), 0x14181b); P(box(0.05, 0.16, 2.46, 5.975, 1.0, 0), tone(C, 0.82));   // masque sombre autour du pare-brise, jonc de calandre
-  for (const dx of [4.9, -1.2]) { P(box(0.9, 1.9, 0.03, dx, 1.3, 1.265), tone(C, 0.88)); glass(box(0.74, 0.9, 0.03, dx, 1.85, 1.275)); P(box(0.03, 1.9, 0.03, dx, 1.3, 1.285), D); }   // portes
-  for (const dx of [1.0, 2.6]) P(box(1.4, 0.5, 0.03, dx, 0.98, 1.262), tone(C, 0.94));
-  for (const dx of [0.28, 1.8, 3.32, -2.4, -4.6]) P(new THREE.PlaneGeometry(0.025, 0.62).translate(dx, 1.0, 1.268), 0x7d7b75);   // T252 : joints de tôle du flanc   // trappes de soute (le flanc -z, hors du monde, ne se voit jamais : sans détails)
-  for (const ax of [3.95, -3.35]) for (const s of [-1, 1]) {
-    P(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 10).rotateX(Math.PI / 2).translate(ax, 0.5, s * 1.15), 0x16171a);
-    if (s > 0) { P(new THREE.CircleGeometry(0.58, 12, 0, Math.PI).translate(ax, 0.5, 1.268), 0x101113); P(new THREE.CircleGeometry(0.28, 10).translate(ax, 0.5, 1.305), 0x9a9da0); }   // passage de roue, jante
-  }
-  for (const g of parts) out.push(g.applyMatrix4(m));
-}
-// Camionnette de chantier générique (sans marque), 5,3 m le long de x local, avant vers +x : fourgon blanc, bande jaune, gyrophare.
-function van(x: number, y: number, h: number, out: THREE.BufferGeometry[]): void {
-  const m = T(x, groundAt(x, y), y, h), C = 0xe9e8e3, D = 0x2c2f33, parts: THREE.BufferGeometry[] = [];
-  const P = (g: THREE.BufferGeometry, c: number) => parts.push(paint(g, c));
-  P(box(5.3, 0.3, 1.94, 0, 0.45, 0), D);
-  parts.push(paint(biseau(3.5, 1.78, 1.98, 0.09, -0.9, 1.47, 0, 0.02), yy => mix(0xc3c1b8, C, (yy - 0.6) / 0.7)));   // T252 : caisse aux arêtes rondes, salie vers le bas
-  P(box(3.51, 0.16, 2.0, -0.9, 0.98, 0), 0xe0b020);   // fourgon, bande jaune
-  P(box(1.25, 1.0, 1.98, 1.45, 1.08, 0), C); P(biseau(0.95, 0.74, 1.9, 0.09, 1.3, 1.95, 0, 0), C); P(biseau(0.8, 0.5, 1.94, 0.11, 2.25, 0.84, 0, 0), C);   // cabine, capot
-  for (const g of [box(0.05, 0.86, 1.74).rotateZ(0.5).translate(1.97, 1.9, 0), box(0.66, 0.5, 1.94, 1.36, 1.9, 0)]) parts.push(paint(g, yy => mix(0x1a2329, 0x5d7382, (yy - 1.6) / 0.7)));   // pare-brise incliné, vitres de portière
-  for (const s of [-1, 1]) { P(box(0.05, 0.14, 0.3, 2.66, 0.86, s * 0.72), 0xf2efe0); P(box(0.05, 0.34, 0.14, -2.66, 1.2, s * 0.86), 0xb3261e);
-    for (const ax of [1.75, -1.7]) { P(new THREE.CircleGeometry(0.42, 10, 0, Math.PI).rotateY(s > 0 ? 0 : Math.PI).translate(ax, 0.38, s * 1.0), 0x101113);
-      P(new THREE.CylinderGeometry(0.36, 0.36, 0.26, 12).rotateX(Math.PI / 2).translate(ax, 0.36, s * 0.9), 0x16171a);
-      P(new THREE.CircleGeometry(0.2, 8).rotateY(s > 0 ? 0 : Math.PI).translate(ax, 0.36, s * 1.035), 0x9a9da0); } }
-  P(box(0.3, 0.1, 1.1, 0.9, 2.41, 0), 0xf0a020);
-  // T252 : pare-chocs, calandre, joints des portes arrière et latérale, rétroviseurs
-  P(biseau(0.2, 0.26, 1.98, 0.05, 2.62, 0.5, 0), D); P(box(0.12, 0.2, 1.98, -2.66, 0.5, 0), D); P(box(0.04, 0.2, 1.2, 2.655, 0.92, 0), 0x1b1d20);
-  P(new THREE.PlaneGeometry(0.03, 1.6).rotateY(-Math.PI / 2).translate(-2.656, 1.5, 0), 0x7d7b75); for (const s of [-1, 1]) { P(new THREE.PlaneGeometry(0.025, 1.5).rotateY(s > 0 ? 0 : Math.PI).translate(-0.25, 1.45, s * 0.996), 0x7d7b75); P(box(0.12, 0.22, 0.1, 1.78, 1.72, s * 1.04), D); }   // rampe de gyrophares
-  for (const g of parts) out.push(g.applyMatrix4(m));
-}
-// Avenue : autocar et camionnette en travers, séparateurs autour, sens interdit dans l'intervalle.
+// Avenue : autocar et camionnette en travers (T297 : decor/engins.ts), séparateurs autour, sens interdit dans l'intervalle.
 function closureWest(out: THREE.BufferGeometry[]): void {
-  coach(BUS.x, BUS.y, Math.PI / 2, out); van(VAN.x, VAN.y, -Math.PI / 2, out);
   barriere(GATES[2].x, GATES[2].y, Math.PI / 2, GATES[2].pivot, out);
   sepLine(SEP_W, BUS.y + BUS.hh + 0.05, SEP_W, SEP_END - 0.05, 32, out);
   sepLine(-WORLD.halfW + 0.05, SEP_END - 0.25, SEP_W - 0.3, SEP_END - 0.25, 34, out);   // bouchon, face à la place
