@@ -41,4 +41,19 @@ describe('T282 : rue Royale après la revue 2', () => {
     const nord = new THREE.PerspectiveCamera(60, 844 / 390, 0.1, 1600); nord.position.set(0, 2.9, -486); nord.lookAt(0, 1, -492); nord.updateMatrixWorld();
     for (const n of [...NORD, ...SUD]) expect(derriere(nord, boite(maille(n))), n).toBe(false);
   });
+  it('devantures du sud : baies renfoncées de 0,42 m (arcs) et 0,30 m (devantures droites), le mur ouvert devant chacune', () => {
+    // rangée de l'ouest entre les palais et le carrefour : mur droit, face à l'est (+x) ; l'archivolte avance de 0,12 m
+    const m = maille('royale-murs-dos'), P = m.att.position.a, N = m.att.normal.a, I = m.idx, r2 = v => Math.round(v * 100) / 100;
+    const T = []; for (let i = 0; i < I.length; i += 3) { const t = [I[i], I[i + 1], I[i + 2]].map(k => [P[k * 3], -P[k * 3 + 2], P[k * 3 + 1], N[k * 3]]); if (t.every(q => q[1] > 199.4 && q[1] < 347.6 && q[2] < 5.81 && q[3] > 0.9)) T.push(t); }
+    const xs = [...new Set(T.flatMap(t => t.map(q => r2(q[0]))))].sort((a, b) => a - b);
+    expect(xs.length).toBe(4); expect(xs[1] - xs[0]).toBeCloseTo(0.12, 2); expect(xs[2] - xs[1]).toBeCloseTo(0.3, 2); expect(xs[3] - xs[2]).toBeCloseTo(0.12, 2);
+    const a = x => T.filter(t => t.every(q => r2(q[0]) === x)), arcs = a(xs[0]), droites = a(xs[1]), mur = a(xs[2]);
+    // un fond d'arc : 10 triangles ; une devanture droite : 2. Autant de baies de chaque sorte, à une près (les bouts de rangée)
+    expect(droites.length / 2).toBeGreaterThanOrEqual(15); expect(arcs.length % 10).toBe(0); expect(Math.abs(arcs.length / 10 - droites.length / 2)).toBeLessThanOrEqual(1);
+    const dedans = (y, z, t) => { const s = (i, j) => (t[j][1] - t[i][1]) * (z - t[i][2]) - (t[j][2] - t[i][2]) * (y - t[i][1]), d = [s(0, 1), s(1, 2), s(2, 0)]; return d.every(v => v >= -1e-6) || d.every(v => v <= 1e-6); };
+    // témoin : le milieu d'un trumeau est bien couvert par le mur ; le milieu de chaque fond renfoncé ne l'est pas
+    for (const t of [...arcs, ...droites]) { const y = (t[0][1] + t[1][1] + t[2][1]) / 3, z = (t[0][2] + t[1][2] + t[2][2]) / 3; expect(mur.some(q => dedans(y, z, q)), `mur devant (${y.toFixed(1)} ; ${z.toFixed(1)})`).toBe(false); }
+    const ys = droites.map(t => (t[0][1] + t[1][1] + t[2][1]) / 3).sort((p, q) => p - q), trumeau = ys[0] + 3.8333 / 2;
+    expect(mur.some(q => dedans(trumeau, 1.5, q))).toBe(true);
+  });
 });
