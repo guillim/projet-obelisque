@@ -526,13 +526,14 @@ def construire(d):
         """Couleur d'écorce des arbres de la place (`treeWood`, saison.ts) : pied sombre et verdi, brun-gris inégal, plus sombre en haut."""
         u = abs(math.sin(p[0] * 91.7 + p[2] * 37.3 - p[1] * 53.1) * 4375.85) % 1
         h = 0.62 + 0.38 * p[2] / 1.2 if p[2] < 1.2 else max(0.5, 1 - (p[2] - 1.2) * 0.085); c = h * (0.84 + 0.32 * u)
-        return [0.2 * c, 0.158 * c * (1.1 if p[2] < 0.8 else 1.0), 0.112 * c]
+        # T285 : brun-gris plutôt que brun-rouge (photos : des fûts presque noirs, gris du côté éclairé) ; le sable clair les réchauffe déjà
+        return [0.178 * c, 0.156 * c * (1.1 if p[2] < 0.8 else 1.0), 0.124 * c]
     def relever(x, y, z):
         """T283 : normale penchée vers le sol (repère du rendu). Sous le plafond de feuilles un tronc reçoit peu de soleil et beaucoup du
         sable clair : la lumière d'ambiance de la place lui donne alors sa teinte de sol, chaude, au lieu d'une face au soleil et d'une
         silhouette noire à contre-jour. (Penchée vers le ciel, essayé : le bleu du ciel en faisait des troncs bleu marine.)"""
         x, y, z = x * 0.87, y * 0.87 - 0.5, z * 0.87; n = math.sqrt(x * x + y * y + z * z); return [x / n, y / n, z / n]
-    def tube(m, a, b, r0, r1, n, plat=False):
+    def tube(m, a, b, r0, r1, n, plat=False, alt=None):
         """Membre à normales lisses de a à b (repère de la simulation) ; `plat` : anneaux horizontaux, qui se raccordent d'un tronçon à l'autre."""
         ax = [b[i] - a[i] for i in range(3)]; L = math.sqrt(sum(q * q for q in ax)); ax = [q / L for q in ax]
         if plat or math.hypot(ax[0], ax[1]) < 1e-6: u, v = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)
@@ -542,19 +543,20 @@ def construire(d):
         for c, r in ((a, r0), (b, r1)):
             for i in range(n):
                 t = 2 * math.pi * i / n; e = [math.cos(t) * u[q] + math.sin(t) * v[q] for q in range(3)]; p = [c[q] + r * e[q] for q in range(3)]
-                m.a['position'] += [p[0], p[2], -p[1]]; m.a['normal'] += relever(e[0], e[2], -e[1]); m.a['color'] += ecorce(p)
+                m.a['position'] += [p[0], p[2], -p[1]]; m.a['normal'] += relever(e[0], e[2], -e[1]); m.a['color'] += [q * alt[i % 2] for q in ecorce(p)] if alt else ecorce(p)
         for i in range(n):
             j = (i + 1) % n; m.idx += [k + i, k + j, k + n + j, k + i, k + n + j, k + n + i]
     # T283 : fût penché et charpente dissymétrique (une maîtresse branche qui prolonge le fût, une seconde opposée, une basse qui part
     # à 2,2 m) : tourné et grandi autrement à chaque copie, le même modèle ne se lit plus comme le même Y répété
+    ECORCE_TONS = (0.52, 1.36)                                                    # T285 : sillon, plaque (les mêmes au niveau moyen : pas de saut de clarté au changement)
     F3 = (0.24, 0.07, 3.0)                                                        # fourche des troncs, la même aux trois niveaux
     CHARP = [((0.8, 0.28, 5.9), 0.17, 2.75), ((-0.95, 0.5, 5.6), 0.12, 2.9), ((0.05, -1.15, 5.3), 0.1, 2.2)]   # bout, rayon, départ sur le fût
     sur_fut = lambda z: (F3[0] * z / 3, F3[1] * z / 3, z)
     def tronc(m):
         """Tronc d'un marronnier de bosquet, sur le matériau du bois de la place (écorce, effacement devant la caméra de T256, vent,
-        nuit) : pied qui s'évase en contreforts inégaux, fût à dix pans sillonné (un pan sur deux plus sombre et rentré), un peu
+        nuit) : pied qui s'évase en contreforts inégaux, fût à douze pans sillonné (un pan sur deux plus sombre et rentré), un peu
         penché jusqu'à la fourche (3 m), trois charpentières qui entrent dans le plafond de feuilles. Niveau proche."""
-        n, rr = 10, np.random.RandomState(4); k0 = m.n(); creux = [1.0 if i % 2 else 0.86 for i in range(n)]
+        n, rr = 12, np.random.RandomState(4); k0 = m.n()
         # T283, étape 3 : le fût ne s'arrête plus en col droit sous la fourche : au-dessus de 2,75 m il suit l'axe de la maîtresse
         # branche en s'amincissant jusqu'à elle (3,8 m), et les deux autres sortent de son flanc
         m0, g0 = sur_fut(CHARP[0][2]), tuple((sur_fut(CHARP[0][2])[q] + CHARP[0][0][q]) / 2 + (0.12 if q == 2 else 0.0) for q in range(3))
@@ -562,13 +564,20 @@ def construire(d):
             if z <= m0[2]: return F3[0] * z / 3, F3[1] * z / 3
             t = (z - m0[2]) / (g0[2] - m0[2]); return m0[0] + (g0[0] - m0[0]) * t, m0[1] + (g0[1] - m0[1]) * t
         ZF = 3.8
-        for z, ray, ev in ((0.0, 0.37, 0.3), (0.16, 0.315, 0.16), (0.55, 0.27, 0.05), (1.5, 0.25, 0.0), (2.6, 0.235, 0.0), (3.2, 0.2, 0.0), (ZF, 0.15, 0.0)):
+        # T285 : l'écorce se lisait comme de la terre lisse (dix pans, sept anneaux, un ton par pan). Le shader du bois n'ajoute ses taches
+        # par pixel qu'à moins de 3 à 9 cm par pixel, plus près que la caméra du jeu : le relief est donc dans les sommets. Douze pans,
+        # dix anneaux ; plaques en relief et sillons rentrés, le motif tournant d'un pan tous les trois anneaux (écorce vrillée des vieux
+        # marronniers) ; un ton tiré par sommet, sillons sombres, plaques grises, quelques-unes verdies de lichen.
+        RANGS = ((0.0, 0.4, 0.34), (0.14, 0.33, 0.2), (0.45, 0.285, 0.07), (0.85, 0.262, 0.0), (1.25, 0.252, 0.0), (1.7, 0.245, 0.0), (2.15, 0.24, 0.0), (2.6, 0.235, 0.0), (3.2, 0.2, 0.0), (ZF, 0.15, 0.0))
+        for q, (z, ray, ev) in enumerate(RANGS):
             cx, cy = axe(z)[0] + 0.03 * math.sin(z * 2.1), axe(z)[1] + 0.03 * math.cos(z * 1.7)
             for i in range(n):
-                t = 2 * math.pi * i / n; e = ray * (creux[i] + ev * math.sin(i * 2.4 + 1) * (i % 2)); p = (cx + e * math.cos(t), cy + e * math.sin(t), z)
-                c = [q * (1.32 if i % 2 else 0.6) * (0.85 + 0.3 * rr.rand()) for q in ecorce(p)]
+                plaque = (i + q // 3) % 2; t = 2 * math.pi * i / n + 0.07 * q
+                e = ray * ((1.0 if plaque else 0.86) + ev * math.sin(i * 2.4 + 1) * plaque + (0.05 * (rr.rand() - 0.5) if 0 < z < 3.0 else 0.0)); p = (cx + e * math.cos(t), cy + e * math.sin(t), z)
+                c = [v * ECORCE_TONS[plaque] * (0.72 + 0.56 * rr.rand()) for v in ecorce(p)]
+                if plaque and rr.rand() < 0.2: c = [c[0] * 0.92, c[1] * 1.22, c[2] * 0.98]
                 m.a['position'] += [p[0], p[2], -p[1]]; m.a['normal'] += relever(math.cos(t), 0.0, -math.sin(t)); m.a['color'] += c
-        for q in range(6):
+        for q in range(len(RANGS) - 1):
             for i in range(n):
                 j = (i + 1) % n; a, b = k0 + q * n, k0 + (q + 1) * n; m.idx += [a + i, a + j, b + j, a + i, b + j, b + i]
         for k, (b, e, z0) in enumerate(CHARP):
@@ -576,7 +585,7 @@ def construire(d):
             if k == 0: o = (*axe(ZF - 0.3), ZF - 0.3); e = 0.14
             tube(m, o, g, e, e * 0.72, 5); tube(m, g, b, e * 0.72, 0.05, 5)
     def tronc_moyen(m):
-        tube(m, (0, 0, 0), (0.02, 0.01, 0.5), 0.36, 0.26, 6, True); tube(m, (0.02, 0.01, 0.5), F3, 0.26, 0.23, 6, True)
+        tube(m, (0, 0, 0), (0.02, 0.01, 0.5), 0.36, 0.26, 6, True, ECORCE_TONS); tube(m, (0.02, 0.01, 0.5), F3, 0.26, 0.23, 6, True, ECORCE_TONS)
         for b, e, z0 in CHARP: tube(m, sur_fut(z0), b, e, 0.06, 3)
     def tronc_loin(m):
         """Au-delà de 60 m : un fût à trois pans qui va jusqu'au feuillage."""
