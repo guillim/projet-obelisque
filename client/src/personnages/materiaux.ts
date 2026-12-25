@@ -209,7 +209,7 @@ void main() {
 varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM; varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF; varying vec2 vUvF; flat varying vec3 vShirtF; flat varying vec3 vBasF; flat varying vec4 vChevF;
 ` + sh.fragmentShader.replace('#include <map_fragment>', `vec3 albF = abs( vK - vKF ) < 0.01 ? vAlb : vAlbF;
 	if ( uTex > 0.0 ) {
-		vec4 tc = texture2D( uCarte, vUvF ); vec3 tx = tc.rgb;${coupe ? ' diffuseColor.a = tc.a;' : ''} vec4 mq = texture2D( uMasque, vUvF );
+		vec3 tx = texture2D( uCarte, vUvF ).rgb; vec4 mq = texture2D( uMasque, vUvF );
 		float lumT = dot( tx, vec3( 0.2126, 0.7152, 0.0722 ) ) + 1e-4, tete = step( 0.66668, vUvF.y ), mh = mq.r * ( 1.0 - tete ), mc = mq.r * tete;
 		float pxM = length( fwidth( vRepos ) ) * 0.6;
 		vec3 hautM = motifTeinte( vBaseM, vMotif.rgb, motifPart( vRepos, vMotif.a, uCorps, pxM, pxM ) );
@@ -220,7 +220,7 @@ varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM; varying
 		tx *= 1.0 + ( GAIN_HAUT * mh + GAIN_CHEV * mc + GAIN_PEAU * mq.b ) * min( uEnv, 1.0 );
 		albF = mix( albF, tx, step( 0.0, vUvF.x ) * uTex );
 	}
-	diffuseColor.rgb = diffuseColor.rgb * albF * vLit + ENV_REFLET * uEnv;`);
+	diffuseColor.rgb = diffuseColor.rgb * albF * vLit + ENV_REFLET * uEnv;${coupe ? ' diffuseColor.a = texture2D( uCarte, vUvF ).a;' : ''}`);
     if (!sh.vertexShader.includes('aPoids * pBone( aOs.x )') || !sh.vertexShader.includes('* soleil * mix( 1.0, occ, 0.8 ) ) * RECIPROCAL_PI + ENV_AMB * uEnv * occ') || !sh.vertexShader.includes('lampeRecue( wp, wn )') || !sh.fragmentShader.includes('albF = mix( albF, tx, step( 0.0, vUvF.x ) * uTex );') || !sh.vertexShader.includes('vUvF = aUv;') || !sh.fragmentShader.includes('* hautM,') || !sh.vertexShader.includes('motifPart( position, aMotif')) throw new Error('people : nuanceur de la foule');
   };
   m.customProgramCacheKey = () => coupe ? 'foule-meches' : 'foule';

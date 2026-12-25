@@ -40,7 +40,8 @@ const retiree = () => { for (let i = n0 + tiers; i < c.n; i++) if (c.amb.kind[i]
 
 describe('silhouettes lointaines de la foule d\'ambiance (T155)', () => {
   it('le maillage existe dès la création, vide, en un seul appel de dessin d\'au plus 52 triangles et 60 sommets par personne', () => {
-    expect(foules.length).toBe(FOULE.length * 3 + 1);
+    // trois niveaux et le niveau fin de T371 (corps, mèches) par modèle, plus les silhouettes
+    expect(foules.length).toBe(FOULE.length * 5 + 1);
     const sil = foules.filter(m => m.name === SIL);
     expect(sil.length).toBe(1);
     expect(sil[0].count).toBe(0);

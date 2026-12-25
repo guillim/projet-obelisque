@@ -23,6 +23,10 @@ import { RAYON_H, attitudesFoule, hanchesEnTrop, sansHanches, type AttFoule } fr
 import { parolesFoule, type Paroles } from '../src/personnages/foule-parole';
 import { tenuesFoule } from '../src/personnages/foule';
 import { CONTRASTE_LOIN } from '../src/personnages/materiaux';
+import { FIN } from '../src/personnages/foule-fine';
+import { lireGeo } from '../src/personnages/proches';
+import { inflateRaw } from '../src/blob';
+import { fichierPaquet } from './paquet-commite';
 
 declare const process: { env: Record<string, string | undefined>; stderr: { write(s: string): unknown } };
 const NEAR = 24, TOUS = [0, 5, 9, 13, 8, 12, 16, 20, B.upperarm_r, B.upperarm_l], EPAULES = [8, 9], NEZ = 10, MAINS = [2, 3], PIEDS = [6, 7], dire = (...a: unknown[]) => { if (process.env.T262_MESURE) process.stderr.write('T262 ' + a.join(' ') + '\n'); };
@@ -137,7 +141,7 @@ describe('attitudes de la foule d\'ambiance (T262)', () => {
             const bord = (Q: Float32Array) => Math.max(v(Q, k3[0]).distanceTo(v(Q, k3[1])), v(Q, k3[1]).distanceTo(v(Q, k3[2])), v(Q, k3[2]).distanceTo(v(Q, k3[0])));
             if (bord(P) > 0.15) { vus++; pires[a] = Math.max(pires[a], bord(P) / bord(A)); } } }); } }
     dire('plus long bord, attitude / appui :', ATTITUDES.map((at, a) => `${at.nom} ${pires[a].toFixed(2)}`).join(', '), ';', vus, 'triangles jugés sur', foules.length, 'maillages');
-    expect(foules.length).toBe(FOULE.length * 3); expect(vus).toBeGreaterThan(1000); for (const [a, at] of ATTITUDES.entries()) { expect(pires[a], at.nom).toBeLessThan(1.5); expect(pires[a], at.nom).toBeGreaterThan(1.02); }
+    expect(foules.length).toBe(FOULE.length * 4); expect(vus).toBeGreaterThan(1000); for (const [a, at] of ATTITUDES.entries()) { expect(pires[a], at.nom).toBeLessThan(1.5); expect(pires[a], at.nom).toBeGreaterThan(1.02); }
   });
   it('contraste au loin : rien à la prise de corps (14 m), plein à 18,5 m ; tailles étalées', () => {
     const m = /LOIN_FOULE = vec2\( ([\d.]+), ([\d.]+) \)/.exec(CONTRASTE_LOIN)!, d0 = +m[1], d1 = +m[2], f = (d: number) => THREE.MathUtils.smoothstep(d, d0, d1);
@@ -224,15 +228,23 @@ describe('gestes de celui qui parle, hanches entre voisins, tête vers l\'orateu
     expect(pire).toBeLessThan(Math.max(2.5 * pas, 0.05)); expect(tombe).toBeGreaterThan(0.1);
   });
   it('aucune aile sur les images de parole du corps de foule', () => {
+    // niveau fin (T371) : même seuil pour tout triangle né de l'allègement ; ceux du modèle du paquet repris tels quels (un au coude de h5, 1,54) sont
+    // déjà ceux du personnage complet et ne sont pas jugés ici
+    const man = JSON.parse(fichierPaquet('manifeste')) as { modeles: { nom: string; fichiers: { geo: { taille: number } } }[] }, cle = (p: ArrayLike<number>, k3: number[]) => k3.map(k => [p[k * 3], p[k * 3 + 1], p[k * 3 + 2]].map(x => Math.round(x * 1e4)).join()).sort().join(' ');
+    const paquet = FOULE.map(mo => { const mod = lireGeo(inflateRaw(Uint8Array.from(atob(fichierPaquet(`${mo.nom}-geo`)), x => x.charCodeAt(0)), man.modeles.find(q => q.nom === mo.nom)!.fichiers.geo.taille).buffer as ArrayBuffer), ix = mod.listes.find(l => !l.coupe)!.idx[2], e = new Set<string>();
+      for (let q = 0; q < ix.length; q += 3) e.add(cle(mod.pos, [ix[q], ix[q + 1], ix[q + 2]])); return e; });
+    let neufs = 0;
     const ZONE = new Set([B.spine_01, B.spine_02, B.spine_03, B.clavicle_l, B.clavicle_r, B.upperarm_l, B.upperarm_r]), par = lignes / FOULE.length, v = (Q: Float32Array, k: number) => new THREE.Vector3(Q[k * 3], Q[k * 3 + 1], Q[k * 3 + 2]);
     let base = boucleBase(); for (let q = 0; q < ATT_PARLE - ATT_BOUCLES; q++) base += ATT_F[q]; let pire = 0, vus = 0;
     for (const m of foules) { const s = +m.name[6], g = m.geometry, ix = g.getIndex()!.array, bo = g.getAttribute('aOs'), po = g.getAttribute('aPoids'), dom = (k: number) => Math.round(bo.getComponent(k, po.getX(k) >= 0.5 ? 0 : 1));
+      const fin = +m.name[8] === FIN, repris = Array.from({ length: ix.length / 3 }, (_, q) => fin && paquet[s].has(cle(g.getAttribute('position').array, [ix[q * 3], ix[q * 3 + 1], ix[q * 3 + 2]]))); if (fin) neufs += repris.filter(r => !r).length;
       const A = [0, ATT_F[0]].map(o => poserFoule(g, os, (s * par + boucleBase() + o) * L)), n = ATT_F.slice(ATT_PARLE - ATT_BOUCLES).reduce((a, f) => a + f, 0); expect(base + n + ASSIS_F).toBe(par);
       for (let f = 0; f < n; f++) { const P = poserFoule(g, os, (s * par + base + f) * L);
-        for (let q = 0; q < ix.length; q += 3) { const k3 = [ix[q], ix[q + 1], ix[q + 2]]; if (!k3.some(k => ZONE.has(dom(k)))) continue;
+        for (let q = 0; q < ix.length; q += 3) { if (repris[q / 3]) continue; const k3 = [ix[q], ix[q + 1], ix[q + 2]]; if (!k3.some(k => ZONE.has(dom(k)))) continue;
           const bord = (Q: Float32Array) => Math.max(v(Q, k3[0]).distanceTo(v(Q, k3[1])), v(Q, k3[1]).distanceTo(v(Q, k3[2])), v(Q, k3[2]).distanceTo(v(Q, k3[0])));
           if (bord(P) > 0.15) { vus++; pire = Math.max(pire, bord(P) / bord(A[f < n / 2 ? 0 : 1])); } } } }
-    dire('T350 plus long bord, parole / appui :', pire.toFixed(2), ';', vus, 'triangles jugés');
+    dire('T350 plus long bord, parole / appui :', pire.toFixed(2), ';', vus, 'triangles jugés ; niveau fin,', neufs, 'triangles neufs');
+    expect(neufs).toBeGreaterThan(1000);
     expect(vus).toBeGreaterThan(5000); expect(pire).toBeLessThan(1.5); expect(pire).toBeGreaterThan(1.1);
     // personne ne joue la boucle 4 nue sur un corps de foule (elle n'a gardé qu'une image) : tous ceux qui discutent ont leur horaire
     for (let i = 0; i < c.n; i++) if (l0[i] === 4) expect(atts.qui[i], 'personne ' + i).toBe(1);

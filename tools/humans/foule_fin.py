@@ -8,7 +8,7 @@ Ce qui fait qu'un corps se lit mal quand on le simplifie est gardé exprès : le
 le long de l'ourlet), les coutures de texture (jamais traversées), la tête et les cheveux, les mains, les plis des articulations (deux
 sommets aux os différents coûtent cher à réunir) et le bord des mèches découpées.
 
-Usage (depuis la racine ; mêmes dépendances que foule.py) : python3 tools/humans/foule_fin.py [--corps 1050] [--meches 0.5]
+Usage (depuis la racine ; mêmes dépendances que foule.py) : python3 tools/humans/foule_fin.py [--corps 1120] [--meches 0.5]
 À relancer quand un fichier de géométrie du paquet change (t371.test.ts le vérifie)."""
 import argparse, base64, heapq, json, os, zlib
 import numpy as np
@@ -16,7 +16,9 @@ from foule import AUTRE, BAS, CHEVEUX, FOULE, HAUT, ICI, PEAU, RACINE, atlas, ge
 
 LISTE = 2                                       # la troisième liste du paquet (20 %)
 OS = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r']
-POIDS = {'head': 5, 'neck_01': 2, 'hand_l': 5, 'hand_r': 5, 'clavicle_l': 2, 'clavicle_r': 2, 'upperarm_l': 2, 'upperarm_r': 2, 'foot_l': 2, 'foot_r': 2, 'ball_l': 2, 'ball_r': 2}
+POIDS = {'head': 6, 'neck_01': 2, 'hand_l': 5, 'hand_r': 5, 'clavicle_l': 2, 'clavicle_r': 2, 'upperarm_l': 2, 'upperarm_r': 2, 'foot_l': 2, 'foot_r': 2, 'ball_l': 2, 'ball_r': 2}
+
+AILE, TETE = 0.09, OS.index('head')             # m, rang de l'os
 
 def reduire(pos, nrmW, uv, tri, bord, cible, coupe):
     """Réduit les triangles `tri` (sommets du paquet) jusqu'à `cible`. nrmW : (poids par os, coût par sommet). bord(t) : classe de chaque
@@ -82,6 +84,8 @@ def reduire(pos, nrmW, uv, tri, bord, cible, coupe):
             g = max(np.linalg.norm(b - a), np.linalg.norm(d - a), np.linalg.norm(d - b))
             if l / (g * g) < 0.03: ok = False; break
         if not ok: continue
+        # pas d'aile : aucun long bord neuf entre deux sommets que des os différents emmènent (aisselle, bras croisés : t262.test.ts), tête à part
+        if not coupe and any(np.linalg.norm(P[q] - P[o]) > AILE and np.abs(W[rep[q]] - W[rep[o]]).sum() > 0.5 and max(W[rep[q], TETE], W[rep[o], TETE]) < 0.5 for o in vois(p) - vois(q) - {q}): continue
         for e in [e for e in dur if p in e]:
             dur.discard(e); (o,) = e - {p}
             if o != q: dur.add(frozenset((o, q)))
@@ -96,7 +100,7 @@ def reduire(pos, nrmW, uv, tri, bord, cible, coupe):
     return {v: fin(v) for v in vers}, n
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--corps', type=int, default=1050); ap.add_argument('--meches', type=float, default=0.5); o = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--corps', type=int, default=1120); ap.add_argument('--meches', type=float, default=0.5); o = ap.parse_args()
     tex = os.path.join(RACINE, 'client', 'public', 'tex'); modeles = json.load(open(os.path.join(ICI, 'proches', 'modeles.json'))); entrees, donnees = [], b''
     for nom, _ in FOULE:
         m = next(x for x in modeles if x['nom'] == nom); base = os.path.join(tex, f"{m.get('version', 'p3')}-{nom}")
@@ -114,7 +118,7 @@ def main():
                 garde = opaque >= 0.45; donnees += np.packbits(garde, bitorder='little').tobytes(); nt = len(tri); tri = tri[garde]
             r = lire(R, uv[tri].mean(axis=1)); tete = uv[tri].mean(axis=1)[:, 1] >= 2 / 3
             k = np.zeros(len(tri), int) if coupe else np.where(tete, np.where(r[:, 0] > 0.5, CHEVEUX, PEAU), np.where(r[:, 0] > 0.5, HAUT, np.where(r[:, 3] > 0.5, BAS, np.where(r[:, 2] > 0.5, PEAU, AUTRE))))
-            cible = int(len(tri) * o.meches) if coupe else o.corps
+            cible = int(len(tri) * o.meches) if coupe else max(o.corps, int(len(tri) * 0.6))      # f2, la plus fournie, perdait sa tête à 1 120
             table, n = reduire(pos, (W, cout), uv, tri, k, cible, coupe)
             # rang des sommets dans l'ordre où la liste les cite la première fois : c'est ainsi que la page les retrouve
             rang = {}; [rang.setdefault(int(v), len(rang)) for v in tri.ravel()]

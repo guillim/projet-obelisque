@@ -49,7 +49,7 @@ describe('niveau fin : ce que la page tire du paquet', () => {
     FOULE.forEach((mo, s) => {
       const mod = lireGeo(octets(mo.nom)), corps = listeFine(mod, s, false), mec = listeFine(mod, s, true), l2 = mod.listes.find(l => !l.coupe)!.idx[2];
       dire(mo.nom, 'corps', l2.length / 3, '→', corps.length / 3, 'mèches', mec.length / 3);
-      expect(corps.length / 3).toBeGreaterThan(1000); expect(corps.length / 3).toBeLessThan(1100); expect(mec.length / 3).toBeLessThan(400);
+      expect(corps.length / 3).toBeGreaterThan(1000); expect(corps.length / 3).toBeLessThan(1250); expect(mec.length / 3).toBeLessThan(400);
       // distance de chaque sommet du personnage complet à la surface allégée (mm) : tout le corps, tête, mains ; et la même mesure sur le
       // corps de foule à 750 triangles, d'où vient le seuil
       const P = mod.pos, A = new THREE.Vector3(), T = new THREE.Triangle(), Q = new THREE.Vector3(), G = geos[s][0];

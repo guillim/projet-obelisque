@@ -1,5 +1,5 @@
 // Niveau fin des corps de foule (T371) : quand un modèle du paquet des personnes proches est en place, ses gens de foule les plus
-// proches de la caméra sont dessinés avec les sommets mêmes de ce modèle, déjà en mémoire (1 050 triangles de corps, 95 à 380 de
+// proches de la caméra sont dessinés avec les sommets mêmes de ce modèle, déjà en mémoire (1 120 à 1 240 triangles de corps, 95 à 380 de
 // mèches) : même silhouette, mêmes cheveux, mêmes mains et mêmes textures que la personne dessinée en personnage complet, au lieu
 // d'un casque de cheveux à facettes, d'ourlets en dents et de mains en biseau. La page n'en porte qu'une table de quelques Ko
 // (foule-fin-data.ts, tools/humans/foule_fin.py : le sommet gardé pour chaque sommet du paquet). Deux os et lumière par sommet, comme
@@ -18,18 +18,19 @@ export const FIN = 3;
 /** Paliers avec le paquet, par niveau (fin, ≈ 750, ≈ 300 triangles) : [distance à la caméra (m), rang] où `rang` compte les corps de
  *  foule en vue plus proches ; on a le niveau si l'un des paliers est tenu. Le rang borne la dépense quand tout le public est en vue ;
  *  les paliers sans rang (9 et 16 m) sont ceux d'avant : personne n'est jamais plus grossier que sans le niveau fin. */
-export const PALIERS: readonly (readonly [number, number])[][] = [[[10, 40]], [[9, Infinity], [14, 48], [18, 16]], [[16, Infinity], [30, 40]]];
+export const PALIERS: readonly (readonly [number, number])[][] = [[[10, 40]], [[9, Infinity], [12, 36]], [[16, Infinity], [30, 40]]];
 /** Marges pour garder un niveau (m, rangs) : un pas en avant ou en arrière ne fait pas clignoter. */
 export const GARDE_M = 0.5, GARDE_R = 6;
 /** Sans le paquet : les deux seuils de T78. */
 const SANS = [9, 16] as const;
 
 /** Niveau d'une personne des foules à la distance d ; `avant` : son niveau à l'image d'avant ; `rang` : corps de foule en vue plus
- *  proches qu'elle ; `paquet` : le niveau fin de son modèle est prêt. */
+ *  proches qu'elle ; `paquet` : le niveau fin de son modèle est prêt. Appelée par personne et par image : boucles à indice, un
+ *  `for…of` y créait 600 objets par image (t241-alloc). */
 export function niveauFoule(d: number, avant: number, rang: number, paquet: boolean): number {
   const ordre = avant === FIN ? -1 : avant;   // du plus fin (−1) au plus grossier (2)
   if (!paquet) { for (let n = 0; n < 2; n++) if (d < SANS[n] + (ordre <= n ? GARDE_M : -GARDE_M)) return n; return 2; }
-  for (let n = 0; n < 3; n++) { const g = ordre < n; for (const [m, r] of PALIERS[n]) if (d < m + (g ? GARDE_M : -GARDE_M) && rang < r + (g ? GARDE_R : 0)) return n === 0 ? FIN : n - 1; }
+  for (let n = 0; n < 3; n++) { const g = ordre < n; const p = PALIERS[n]; for (let k = 0; k < p.length; k++) if (d < p[k][0] + (g ? GARDE_M : -GARDE_M) && rang < p[k][1] + (g ? GARDE_R : 0)) return n === 0 ? FIN : n - 1; }
   return 2;
 }
 
