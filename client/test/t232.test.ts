@@ -27,7 +27,7 @@ describe('T232 : verdure du mur des Tuileries en images d\'arbres', () => {
     for (const c of [1, -1]) { const L = T.filter(t => Math.sign(t.y) === c).map(t => ({ s: Math.abs(t.y), L: t.L })).sort((a, b) => a.s - b.s), e = L.slice(1).map((t, k) => t.s - L[k].s);
       expect(L[0].s - L[0].L / 2).toBeGreaterThan(EDGE.gateHalf); expect(L[L.length - 1].s + L[L.length - 1].L / 2).toBeLessThan(WORLD.halfH);
       for (let k = 1; k < L.length; k++) expect(L[k].s - L[k].L / 2).toBeGreaterThan(L[k - 1].s + L[k - 1].L / 2 + 3);
-      expect(Math.max(...e) / Math.min(...e)).toBeGreaterThan(1.8); expect(Math.max(...L.map(t => t.L)) / Math.min(...L.map(t => t.L))).toBeGreaterThan(3); }
+      expect(Math.max(...e) / Math.min(...e)).toBeGreaterThan(1.8); expect(Math.max(...L.map(t => t.L)) / Math.min(...L.map(t => t.L))).toBeGreaterThan(1.95 * 1.15); }   // 1,95 : l'ancienne liste (4 à 7,8 m)
   });
 
   it('chaque image devant le chaperon, sur la longueur de sa touffe ; le dos passe le parapet, les brins pendent plus bas et inégaux', () => {

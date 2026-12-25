@@ -6175,6 +6175,7 @@ Décisions, fichiers et limites : `docs/domaines/decor.md` (T394). Mesures : 667
 - **Page** : 3 741 714 octets avant, 3 751,62 ko après. Textures : + 1. Images de verdure du mur : 72 avant.
 - **Pas de 25 cm** (écart médian entre deux images recalées, avant → après ; part des sauts de plus de 40 niveaux) : vers le mur 4,38 → 4,35 (1,71 → 1,28 %) ; le long 2,33 → 3,04 (1,07 → 1,13 %) ; de loin 3,06 → 3,06 (1,76 → 1,63 %). Le long du mur l'écart monte : il y a plus de détail ; les sauts, eux, ne montent presque pas.
 - **Essais** : A (refends, pierre propre, peu de verdure) écartée, B (pierre patinée, lierre) gardée.
+- **Contrôle** : `--fast` arrêté à 20 min 26 s par la charge de la machine (tsc, build, docs verts) ; les 95 fichiers de tests du décor et des zones relancés à part : 917 sur 918, le dernier (`zones-chaine`) vert seul deux fois ; `t400.test.ts` (délai de 60 s dépassé, comme dans la CI de `main`) vert seul.
 - **Non vérifié** : temps d'image, iPhone, `regression`, vue du ballon, zone des Tuileries ouverte.
 ## T389 — Raccord du boulevard Haussmann à la rue Tronchet (25 Dec)
 
