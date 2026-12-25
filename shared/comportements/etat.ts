@@ -30,6 +30,8 @@ export interface Goals {
   selfie: boolean;
   /** Foule du concert (T311, concert-public.ts) : sans elle, personne ne va se joindre au public. */
   public?: Crowd;
+  /** T341 : le joueur à pied et les autres joueurs, dont personne ne prend la place dans le public. */
+  autres?: readonly { x: number; y: number }[];
 }
 export function makeGoals(n: number, seed = 5151): Goals {
   const f = () => new Float32Array(n);

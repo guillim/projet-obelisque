@@ -4,7 +4,7 @@ import * as det from '@shared/maths';
 import { free } from '@shared/actor';
 import { libreAuSol } from '@shared/escalade';
 import { STATICS, type SolidShape } from '@shared/world';
-import { asseoirSur, FY_ASSIS, leveeAssise, makeSit, pasSit, placesDe, SIEGES_PLACE, poidsAssis, PORTEE_SIEGE, reculAssis, S_ASSIS, S_POSE, S_RIEN, seLeverDe, siegeDe, siegePris, voieLibre, type Ordre, type Siege } from '@shared/siege';
+import { asseoirSur, FY_ASSIS, leveeAssise, makeSit, pasSit, placesDe, SIEGES_PLACE, poidsAssis, PORTEE_SIEGE, reculAssis, descente, S_ASSIS, S_POSE, S_RIEN, seLeverDe, siegeDe, siegePris, voieLibre, type Ordre, type Siege } from '@shared/siege';
 import { flying } from '@shared/balloon';
 import { siegesPres } from '../zones/zones';
 import { allCarStates, crowd, DT, meBody, walker, world } from './monde';
@@ -56,21 +56,29 @@ export function pasMonSiege(stick: number, autre: boolean): Ordre {
 export const jeSuisAssis = (): boolean => monSiege.etat === S_POSE || monSiege.etat === S_ASSIS;
 
 /** Recule la pose du siège et l'assoit. */
-function assise(q: Pose, s: Siege, u: number): Pose {
+function assise(q: Pose, s: Siege, u: number, quitte: boolean): Pose {
   if (u <= 0) return q;
-  const k = reculAssis(u);
-  q.x += (s.x - s.dx) * k; q.y += (s.y - s.dy) * k; q.floor = (q.floor ?? 0) + leveeAssise(s.z, k);
-  q.speed = 0; q.assise = q.tilt ? 0 : poidsAssis(u);
+  // T341 : on quitte une margelle en poussant sur les mains (seulement parti bien assis : à mi-chemin, on revient par le même trajet)
+  const d = quitte ? descente(s.z, 1 - u) : null, haut = d?.haute === true;
+  const k = haut ? d!.recul : reculAssis(u);
+  q.x += (s.x - s.dx) * k; q.y += (s.y - s.dy) * k; q.floor = (q.floor ?? 0) + (haut ? d!.levee : leveeAssise(s.z, k));
+  q.speed = 0; q.assise = q.tilt ? 0 : haut ? d!.assise : poidsAssis(u); q.appui = q.tilt || !haut ? 0 : d!.mains;
   return q;
 }
-export function poseMonSiege(q: Pose): void { if (monSiege.siege) assise(q, monSiege.siege, monSiege.u); }
+let bienAssis = false;
+export function poseMonSiege(q: Pose): void {
+  q.appui = 0;
+  if (monSiege.u >= 1) bienAssis = true; else if (monSiege.etat !== S_RIEN || monSiege.u <= 0) bienAssis = false;
+  if (monSiege.siege) assise(q, monSiege.siege, monSiege.u, bienAssis);
+}
 
-const autres = new Map<number, { s: Siege; u: number }>();
+const autres = new Map<number, { s: Siege; u: number; plein: boolean }>();
 /** La pose d'un autre joueur : assis s'il se tient devant un siège avec la hauteur convenue (`FY_ASSIS`). */
 export function poseSiegeDe(r: { id: number; x: number; y: number; fy: number }, q: Pose, dt: number): Pose {
   let a = autres.get(r.id);
+  q.appui = 0;
   const s = Math.abs(r.fy - FY_ASSIS) < 0.004 ? siegeDe(autour(r.x, r.y, 2), r.x, r.y, r.fy) : null;
-  if (s) { if (!a) autres.set(r.id, a = { s, u: 0 }); a.s = s; a.u = Math.min(1, a.u + dt / 0.8); }
+  if (s) { if (!a) autres.set(r.id, a = { s, u: 0, plein: false }); a.s = s; a.u = Math.min(1, a.u + dt / 0.8); if (a.u >= 1) a.plein = true; else a.plein = false; }
   else if (a) { a.u -= dt / 0.4; if (a.u <= 0) { autres.delete(r.id); return q; } }
-  return a ? assise(q, a.s, a.u) : q;
+  return a ? assise(q, a.s, a.u, !s && a.plein) : q;
 }
