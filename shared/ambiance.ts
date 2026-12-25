@@ -33,7 +33,12 @@ export interface Ambient {
   s: Float32Array; dir: Int8Array; dv: Float32Array; st: Uint8Array; tm: Float32Array; stall: Float32Array;
   ko: Uint8Array; kw: number; kh: number;             // grille d'exclusion de 1 m (bit 1 files, 2 décor fixe et mobilier)
   clock: number;
+  // T270 — zones (shared/vie-zones.ts) : fin des personnes d'ambiance de la place (au-delà : places de réserve d'une zone), allure
+  // propre (m/s ; 0 : AMB_V), cap tenu pendant une halte (état 3, `tm` = temps qui reste) et grille d'exclusion de la zone posée.
+  fin: number; v: Float32Array; face: Float32Array; zone?: Grille;
 }
+/** Grille d'exclusion d'une zone : case non nulle = on n'y marche pas. */
+export interface Grille { ko: Uint8Array; kw: number; kh: number; x0: number; y0: number; cell: number }
 export type AmbCrowd = Crowd & { amb: Ambient; n0: number };
 
 function rnd(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -143,7 +148,7 @@ export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: 
   const list = groups.flat().slice(0, count), n0 = c.n, n = n0 + list.length;
   const f32 = (a: Float32Array) => { const o = new Float32Array(n); o.set(a); return o; }, u8 = (a: Uint8Array) => { const o = new Uint8Array(n); o.set(a); return o; };
   const shirt = new Uint32Array(n); shirt.set(c.shirt);
-  const amb: Ambient = { n0, kind: new Uint8Array(n), ax: new Float32Array(n), ay: new Float32Array(n), ux: new Float32Array(n), uy: new Float32Array(n), len: new Float32Array(n), lat: new Float32Array(n), ct: new Float32Array(n), s: new Float32Array(n), dir: new Int8Array(n).fill(1), dv: new Float32Array(n), st: new Uint8Array(n), tm: new Float32Array(n), stall: new Float32Array(n), ko: g, kw: W, kh: K.H, clock: 0 };
+  const amb: Ambient = { n0, kind: new Uint8Array(n), ax: new Float32Array(n), ay: new Float32Array(n), ux: new Float32Array(n), uy: new Float32Array(n), len: new Float32Array(n), lat: new Float32Array(n), ct: new Float32Array(n), s: new Float32Array(n), dir: new Int8Array(n).fill(1), dv: new Float32Array(n), st: new Uint8Array(n), tm: new Float32Array(n), stall: new Float32Array(n), ko: g, kw: W, kh: K.H, clock: 0, fin: n, v: new Float32Array(n), face: new Float32Array(n) };
   const gw = Math.ceil(2 * WORLD.halfW / CELL), gh = Math.ceil(2 * WORLD.halfH / CELL), grid = new Uint8Array(gw * gh);
   const mark = (x: number, y: number) => { grid[Math.min(gh - 1, Math.max(0, Math.floor((y + WORLD.halfH) / CELL))) * gw + Math.min(gw - 1, Math.max(0, Math.floor((x + WORLD.halfW) / CELL)))] = 1; };
   const out: AmbCrowd = { ...c, n, hx: f32(c.hx), hy: f32(c.hy), h: f32(c.h), ox: f32(c.ox), oy: f32(c.oy), act: u8(c.act), out: u8(c.out), pf: u8(c.pf), shirt, loop: u8(c.loop), ph: f32(c.ph), amb, n0, grid: { d: grid, w: gw, h: gh, cell: CELL, x0: -WORLD.halfW, y0: -WORLD.halfH } };
@@ -169,10 +174,13 @@ const bA = new Float32Array(16), bL = new Float32Array(16), bR = new Float32Arra
 /** Un pas de la foule d'ambiance : les boucles avancent ; les marcheurs avancent sur leur segment (demi-tour aux deux bouts) en
  *  contournant les corps de bodies (cercles : joueurs, promeneurs, voitures) vus à moins de LOOK m devant eux. Un marcheur poussé
  *  repart d'où on l'a mis (son décalage passe dans son abscisse et son écart) ; sans passage libre, il s'arrête puis fait demi-tour. */
-export function stepAmbient(c: AmbCrowd, dt: number, bodies: readonly { x: number; y: number; r: number }[] = NONE): void {
-  const a = c.amb; a.clock += dt;
-  const libre = (x: number, y: number) => { const i = Math.floor(x + WORLD.halfW), j = Math.floor(y + WORLD.halfH); return i >= 0 && j >= 0 && i < a.kw && j < a.kh && !(a.ko[j * a.kw + i] & 3); };
-  for (let i = a.n0; i < c.n; i++) {
+/** `place` faux : la place n'est pas simulée (vue de nulle part), seuls les passants de la zone avancent. */
+export function stepAmbient(c: AmbCrowd, dt: number, bodies: readonly { x: number; y: number; r: number }[] = NONE, place = true): void {
+  const a = c.amb, z = a.zone; a.clock += dt;
+  const surPlace = (x: number, y: number) => { const i = Math.floor(x + WORLD.halfW), j = Math.floor(y + WORLD.halfH); return i >= 0 && j >= 0 && i < a.kw && j < a.kh && !(a.ko[j * a.kw + i] & 3); };
+  const enZone = (x: number, y: number) => { const i = Math.floor((x - z!.x0) / z!.cell), j = Math.floor((y - z!.y0) / z!.cell); return i >= 0 && j >= 0 && i < z!.kw && j < z!.kh && !z!.ko[j * z!.kw + i]; };
+  for (let i = place ? a.n0 : a.fin, n = z ? c.n : a.fin; i < n; i++) {
+    const libre = i < a.fin ? surPlace : enZone, V = a.v[i] || AMB_V;
     if (!a.kind[i]) { const T = IDLE_T[c.loop[i] === A_TALK ? 1 : 0], u = (a.clock + a.ct[i]) / T; c.ph[i] = u - Math.floor(u); continue; }
     const ux = a.ux[i], uy = a.uy[i], len = a.len[i], lat = a.lat[i];
     if (!c.out[i] && dt > 0) {
@@ -186,7 +194,11 @@ export function stepAmbient(c: AmbCrowd, dt: number, bodies: readonly { x: numbe
         if (a.st[i] === 0 && ds * d < -0.3 * AMB_V * dt) a.stall[i] += dt; else a.stall[i] = Math.max(0, a.stall[i] - dt);
       } else a.stall[i] = Math.max(0, a.stall[i] - dt);
       if (a.st[i] === 1) { a.tm[i] += dt; if (a.tm[i] >= AMB_TURN) { a.dir[i] = -d as 1 | -1; a.st[i] = 0; a.tm[i] = 0; } }
-      else {
+      else if (a.st[i] === 3) {   // halte : il se tourne vers ce qu'il regarde, puis repart
+        a.tm[i] -= dt;
+        let e = a.face[i] - c.h[i]; e -= 2 * Math.PI * Math.round(e / (2 * Math.PI)); c.h[i] += Math.max(-3 * dt, Math.min(3 * dt, e));
+        if (a.tm[i] <= 0) { a.st[i] = 0; a.tm[i] = 0; }
+      } else {
         // 2. Corps devant lui : abscisse devant (ah), écart latéral sur sa ligne (L), encombrement (R)
         const px = a.ax[i] + ux * a.s[i] - uy * (lat + a.dv[i]), py = a.ay[i] + uy * a.s[i] + ux * (lat + a.dv[i]), dv = a.dv[i];
         let m = 0, near = 1e9, gene = false;
@@ -223,7 +235,7 @@ export function stepAmbient(c: AmbCrowd, dt: number, bodies: readonly { x: numbe
           // 3. Il avance : l'écart latéral va vers sa cible, la vitesse totale reste celle du cycle de marche
           let vl = Math.sign(cible - dv) * V_LAT;
           if (V_LAT * dt > Math.abs(cible - dv)) vl = (cible - dv) / dt;
-          const vf = gene && near < 0 ? 0 : Math.sqrt(Math.max(0, AMB_V * AMB_V - vl * vl));   // contre l'obstacle : il finit son pas de côté d'abord
+          const vf = gene && near < 0 ? 0 : Math.sqrt(Math.max(0, V * V - vl * vl));   // contre l'obstacle : il finit son pas de côté d'abord
           let s1 = a.s[i] + d * vf * dt;
           if (s1 >= len || s1 <= 0) { s1 = Math.min(len, Math.max(0, s1)); a.st[i] = 1; a.tm[i] = 0; }
           const dist = det.hypot(s1 - a.s[i], vl * dt);
@@ -257,4 +269,4 @@ export function surTrajet(c: AmbCrowd, gene: (x: number, y: number) => boolean):
   return l;
 }
 /** Vitesse d'avance (m/s) de la personne d'ambiance i : celle des marcheurs en marche, 0 sinon. */
-export const ambSpeed = (c: AmbCrowd, i: number) => c.amb.kind[i] && c.loop[i] === A_WALK ? AMB_V : 0;
+export const ambSpeed = (c: AmbCrowd, i: number) => c.amb.kind[i] && c.loop[i] === A_WALK ? c.amb.v[i] || AMB_V : 0;
