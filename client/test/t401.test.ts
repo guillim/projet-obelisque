@@ -49,7 +49,10 @@ const world = { props: makeProps() }, BASE = addAmbient(makeCrowd(), world.props
 Object.assign(M, { crowd: BASE, world });
 const { step } = await import('../src/jeu/pas');
 const { impacts, K_ME, punch, receivePunch } = await import('../src/jeu/coups');
-const { hugged, posing } = await import('../src/jeu/calins');
+const { hugged, onHug, PEDK, posing } = await import('../src/jeu/calins');
+const { promote, rendre } = await import('../src/jeu/foule');
+const { marquer } = await import('../src/jeu/rixe');
+const emoticones = (await import('../src/jeu/emoticones.ts?raw')).default;
 const { duos } = await import('../src/jeu/plaquage');
 const { temoins } = await import('../src/jeu/temoins');
 const { grimpeurs, maGrimpe } = await import('../src/jeu/escalade');
@@ -216,9 +219,29 @@ describe('une bagarre spontanée (T401)', () => {
     expect(minds[p].pers.souvenirs.length).toBe(0); expect(minds[A].pers.souvenirs.length).toBe(0);
     // il rentre dans la foule, à sa place
     expect(jusqua(() => (M.promo as Int16Array).indexOf(c) < 0, 40)).toBeGreaterThanOrEqual(0); expect(crowd.out[c]).toBe(0);
+    // un passant qui vient de faire un câlin sorti de la foule, puis rentré : pas de bagarre pour lui pendant 20 s
+    const m = monter(), q = promote(m.c) as number; onHug(PEDK(q), PEDK(5)); rendre(q - N); crowd.out[m.c] = 0;
+    minds[5].mode = M_IDLE; H.net.online = false; expect(commence()).toBe(-1);
+    horloge += 21_000; setNowMs(horloge); rixe().attente = 0; expect(commence()).toBeGreaterThanOrEqual(0);
+    H.net.online = true;
     // l'autre téléphone
     monter(); rixe().attente = 200; net.onRixe(7, ...(annonce as [number, number, number, number, number, number, number]));
     expect(rixe().a).toBe(A); expect((M.promo as Int16Array)[rixe().b - N]).toBe(c);
+  });
+
+  it('pas après un câlin ni une bulle : 20 s à attendre, pour les promeneurs, les passants de la foule et l\'annonce d\'un autre téléphone', () => {
+    const attendre = (s: number) => { horloge += s * 1000; setNowMs(horloge); rixe().attente = 0; };
+    for (const qui of [A, B]) {
+      scene(); onHug(PEDK(qui), PEDK(5));
+      // le câlin passé (engourdissement, délai entre deux gestes), sans la règle elle commencerait
+      for (const i of [A, B, 5]) { peds[i].lull = 0; minds[i].mode = M_IDLE; minds[i].cd = 0; }
+      attendre(10); expect(commence()).toBe(-1);
+      net.onRixe(7, A, B, 9, peds[A].st.x, peds[A].st.y, peds[B].st.x, peds[B].st.y); expect(enCours()).toBe(false);
+      attendre(12); expect(commence()).toBeGreaterThanOrEqual(0);
+    }
+    scene(); marquer(B); attendre(10); expect(commence()).toBe(-1);
+    // la bulle est bien notée par celui qui les affiche (emoticones.ts, remplacé ici par un vide)
+    expect(emoticones).toMatch(/npcEmo\.set\(key, nowMs\);[^\n]*marquer\(i\)/);
   });
 
   it('rare : une heure et plus de jeu, plusieurs graines ; une toutes les 5 minutes environ, rien avant 2 minutes, jamais deux en 2 minutes, jamais sur moi', () => {

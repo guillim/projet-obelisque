@@ -20,7 +20,7 @@ import { driving, mode } from './voiture';
 import { bodyOf, hugLulled, kickBy, strike } from './coups';
 import { nowMs } from './etat';
 import { promote } from './foule';
-import { INVITE, veutBien } from './foule-memoire';
+import { ficheDe, INVITE, veutBien } from './foule-memoire';
 import { PUBLIC_RESERVE } from '@shared/comportements/public-spontane';
 import { specX, specY } from '@shared/concert';
 import { NPC_BLEND } from './pnj';
@@ -33,6 +33,13 @@ export function oublierRixe(): void { etat = null; essai = 0; }
 export const enRixe = (k: number): boolean => k >= 0 && !!etat && (etat.a === k || etat.b === k);
 export const coupDeRixe = (from: number, to: number): boolean => from !== to && enRixe(from) && enRixe(to);
 
+// On ne se bagarre pas un cœur au-dessus de la tête : qui a donné ou reçu un câlin, ou eu une bulle (affichée ou en attente), depuis
+// moins de CALME_MS n'en commence pas. Noté par personne (sa fiche, qui la suit hors de la foule), pas par place de réserve.
+export const CALME_MS = 20_000;
+const emus = new WeakMap<object, number>();
+/** Câlin (calins.ts) ou bulle (emoticones.ts) du promeneur ou de la place de réserve i, maintenant. */
+export function marquer(i: number): void { if (minds[i]) emus.set(minds[i].pers, nowMs); }
+const emu = (qui: object | undefined) => !!qui && nowMs - (emus.get(qui) ?? -1e12) < CALME_MS;
 /** Ce qui doit rester vrai du début à la fin : ni ami, ni calmé, ni le vendeur, ni à la file du camion, ni protégé, ni là-haut. */
 function disponible(i: number): boolean {
   const p = peds[i], m = minds[i];
@@ -47,12 +54,13 @@ function passant(c: number): boolean {
   const a = c - crowd.n0, amb = crowd.amb;
   if (enNoel() || crowdShown !== PED_AMB || a < 0 || c >= amb.fin || c >= crowd.n || amb.kind[a] !== 0 || crowd.out[c] || crowd.assis?.[c]) return false;
   let libres = 0; for (let k = 0; k < promo.length; k++) if (promo[k] < 0) libres++;
-  return libres > PUBLIC_RESERVE && Math.abs(crowd.ox[c]) + Math.abs(crowd.oy[c]) < 0.1 && surfaceAt(specX(crowd, c), specY(crowd, c)) !== 'road' && loinDuPublic(specX(crowd, c), specY(crowd, c));
+  // sa fiche, et la place de réserve qu'il prendrait : une bulle de qui l'occupait avant s'y voit encore
+  return libres > PUBLIC_RESERVE && !emu(ficheDe(c)) && !emu(minds[PED_AMB + promo.indexOf(-1)]?.pers) && Math.abs(crowd.ox[c]) + Math.abs(crowd.oy[c]) < 0.1 && surfaceAt(specX(crowd, c), specY(crowd, c)) !== 'road' && loinDuPublic(specX(crowd, c), specY(crowd, c));
 }
 /** Pour commencer, en plus : debout, sans rien d'autre à faire, hors de la chaussée et loin du public. */
 function seul(i: number): boolean {
   const m = minds[i], q = pedSt[i];
-  return disponible(i) && free(peds[i]) && m.mode === M_IDLE && m.cd <= 0 && m.pours <= 0 && !pedGo[i] && goals.kind[i] === K_NONE && !(peds[i].lead >= 0 && goals.kind[peds[i].lead] !== K_NONE) && surfaceAt(q.x, q.y) !== 'road' && loinDuPublic(q.x, q.y);
+  return disponible(i) && !emu(m.pers) && free(peds[i]) && m.mode === M_IDLE && m.cd <= 0 && m.pours <= 0 && !pedGo[i] && goals.kind[i] === K_NONE && !(peds[i].lead >= 0 && goals.kind[peds[i].lead] !== K_NONE) && surfaceAt(q.x, q.y) !== 'road' && loinDuPublic(q.x, q.y);
 }
 // ce que je vois : seul un objet à hauteur d'yeux cache (témoins, T316) ; la voie entre les deux, elle, doit être libre pour de bon
 const voit = (ax: number, ay: number, bx: number, by: number) => !hauts(ax, ay, bx, by);
@@ -116,7 +124,7 @@ export function stepBagarre(): void {
 // Une bagarre lancée sur un autre téléphone, avec ses deux promeneurs : la même ici, s'ils sont libres de ce côté.
 net.onRixe = (_from, i, j, graine, x, y, u, v) => {
   const e = rixe(); if (e.a >= 0) return;
-  const libre = (k: number) => disponible(k) && free(peds[k]);
+  const libre = (k: number) => disponible(k) && !emu(minds[k].pers) && free(peds[k]);
   if (i === j || i >= PED_AMB || !libre(i) || !(j >= PASSANT ? passant(j - PASSANT) : j < PED_AMB && libre(j)) || !commencer(i, j, graine)) { e.attente = Math.max(e.attente, RIXE_MIN); return; }
   // ils rejoignent la pose annoncée en glissant, comme pour un geste relayé (plaquage.ts onNpc)
   for (const [k, px, py] of [[e.a, x, y], [e.b, u, v]]) {

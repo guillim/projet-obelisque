@@ -24,6 +24,7 @@ import { canAct, knockKey } from './plaquage';
 import { NPC_BLEND } from './pnj';
 import { abri, setShake, nowMs, lerpAngle, nearPlayer, nearSpec, setNearPlayer, nearBal, setNearBal } from './etat';
 import { npcReact } from './emoticones';
+import { marquer } from './rixe';
 import { remotes } from './reseau';
 import { enChemin, garde, pasDe } from './escalade';
 import { MEME_H, memeNiveau } from '@shared/punch';
@@ -64,6 +65,7 @@ export function onHug(from: number, to: number, m?: { x: number; y: number; x2: 
     if (m && m.x2 !== undefined && (from === net.id || to === net.id)) hugGoals.set(net.id, hugGoalNet(m, from === net.id));
   }
   const fk = keyOfHug(from), tk = keyOfHug(to);
+  if (fk >= 0) marquer(fk); if (tk >= 0) marquer(tk);                           // T401 : pas de bagarre pour eux avant un moment
   if (to === net.id) {
     lullFrom = pedOfHug(from) >= 0 ? 'un passant' : net.roster.get(from)?.name ?? 'un joueur'; releaseAll();
     const pi = pedOfHug(from); if (pi >= 0 && pi < PED_AMB && net.online) { const q = peds[pi].st, g = hugPlace(hugGoal(q, walker.x, walker.y, true)); sendNpc(pi, A_HUG, 0, 0, g.x, g.y, Math.atan2(g.uy, g.ux)); }   // les autres voient le câlin du promeneur, là où il s'arrête (T33b)
