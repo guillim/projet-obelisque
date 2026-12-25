@@ -31,6 +31,11 @@ const REAGIT = 0.5, REAGIT_RANG = 0.55, REAGIT_JEU = 0.3;
 // patience (PAT_MIN à PAT_MAX s d'attente sans service) avant de renoncer. Sorti : il revient à pied par la porte arrière ;
 // téléporté à son poste seulement en dernier recours, après V_LOST s dehors.
 export const PAT_MIN = 12, PAT_MAX = 40, V_LOST = 40;
+// Au comptoir : moins de SERVI du passe-plat. Moi, ME_SERVI, qui couvre la deuxième place qu'on m'a donnée (1,5 m au plus) et un demi-mètre
+// à côté : je peux ne pas avancer. Plus loin, quand mon tour vient, on m'attend SERT_ATTENTE s (le temps que la crêpe reste tendue) puis
+// on me passe devant ; je peux refaire la queue ME_PASSE s après.
+export const SERVI = 1.3, ME_SERVI = 2.1, ME_PASSE = 8;
+const porteeDe = (q: Crepes, k: number) => (k === q.n ? ME_SERVI : SERVI);
 
 
 // clock part de 1000 s (arr ≥ 0 veut dire arrivé, même pour la file de départ).
@@ -49,13 +54,15 @@ export interface Crepes {
   serre: { i: number; x: number; y: number; t: number }; pousse: number; px: number; py: number;
   // passe : qui m'a poussé et se fraie un passage, jusqu'à ce qu'il soit dehors ou `passeT` s (sinon −1) : c'est moi qui m'écarte de lui (calins.ts)
   passe: number; passeT: number;
+  // loin : depuis quand c'est mon tour sans que je sois au comptoir (s de service ouvert)
+  loin: number;
 }
 export function makeCrepes(n: number, seed = 1337): Crepes {
   return { n, clock: 1000, line: [], arr: new Float64Array(n + 1).fill(-1), leave: new Float64Array(n + 1), stay: new Float64Array(n + 1).fill(-1), cd: new Float32Array(n + 1), hold: new Float32Array(n + 1),
     away: 0, lastLeave: -1e9, attract: 0, r: seed >>> 0 || 1, served: 0, vout: 0, gos: Array.from({ length: n }, () => ({ dx: 0, dy: 0, speed: 0, sep: true })),
     pat: new Float32Array(n + 1), idle: new Float32Array(n + 1), open: true, quit: 0, pres: new Float32Array(n + 1), bute: new Float32Array(n + 1),
     graine: seed >>> 0, react: new Float32Array(n + 1), recul: 0,
-    serre: { i: -1, x: 0, y: 0, t: 0 }, pousse: -1, px: 0, py: 0, passe: -1, passeT: 0 };
+    serre: { i: -1, x: 0, y: 0, t: 0 }, pousse: -1, px: 0, py: 0, passe: -1, passeT: 0, loin: 0 };
 }
 const rnd = (q: Crepes) => (q.r = (q.r * 1664525 + 1013904223) >>> 0) / 4294967296;
 const S = { x: 0, y: 0 };
@@ -69,7 +76,7 @@ function drop(q: Crepes, k: number, cd: number): void {
     // ceux de derrière n'avancent pas d'un bloc : chacun après celui qui le précède
     for (let i = j; i < q.line.length; i++) { const o = q.line[i]; if (q.arr[o] >= 0) q.react[o] = REAGIT + REAGIT_RANG * (i - j) + REAGIT_JEU * trait(q.graine, o, 5); }
   }
-  q.arr[k] = -1; q.cd[k] = cd; q.react[k] = 0; if (k === q.n) q.away = 0;
+  q.arr[k] = -1; q.cd[k] = cd; q.react[k] = 0; if (k === q.n) q.away = q.loin = 0;
 }
 // Arrivée dans la file : départ = max(arrivée + tirage, départ du précédent + SERVE_GAP). Au-delà de STAY_MAX, il renonce.
 function arrive(q: Crepes, k: number, idx: number): boolean {
@@ -204,7 +211,9 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
   // Servi : le premier, arrivé, à l'heure prévue et au comptoir, repart avec sa crêpe (si le vendeur est là).
   if (q.line.length && q.open) {
     const k = q.line[0], b = k === ME ? me : peds[k].st;
-    if (q.arr[k] >= 0 && q.clock >= q.leave[k] && b && det.hypot(b.x - COUNTER.x, b.y - COUNTER.y) < 1.3) {
+    const du = q.arr[k] >= 0 && q.clock >= q.leave[k], pres = !!b && det.hypot(b.x - COUNTER.x, b.y - COUNTER.y) < porteeDe(q, k);
+    if (k === ME && du && !pres && (q.loin += dt) >= SERT_ATTENTE) drop(q, ME, ME_PASSE);
+    else if (du && b && pres) {
       q.stay[k] = q.clock - q.arr[k]; q.lastLeave = q.clock; q.served++; drop(q, k, REJOIN_CD); q.hold[k] = HOLD_T;
       // un petit groupe fait la queue avec son meneur (peds.ts : ils se tiennent à côté de lui) et repart avec lui, chacun sa crêpe
       if (k !== ME) for (let j = 0; j < Math.min(shown, q.n); j++) if (peds[j].lead === k && peds[j].down <= 0 && det.hypot(peds[j].st.x - b.x, peds[j].st.y - b.y) < 3) q.hold[j] = HOLD_T;
@@ -387,5 +396,5 @@ export function serviceTendu(q: Crepes): 0 | 1 | 2 {
 export function preneur(q: Crepes, peds: readonly Ped[], me: { x: number; y: number } | null): number {
   if (serviceTendu(q) !== 1) return -1;
   const k = q.line[0], b = k === q.n ? me : peds[k].st;
-  return b && det.hypot(b.x - COUNTER.x, b.y - COUNTER.y) < 1.3 ? k : -1;
+  return b && det.hypot(b.x - COUNTER.x, b.y - COUNTER.y) < porteeDe(q, k) ? k : -1;
 }
