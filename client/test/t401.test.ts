@@ -211,10 +211,11 @@ describe('une bagarre spontanée (T401)', () => {
     const { c } = monter(); H.net.online = true;
     expect(commence()).toBeGreaterThanOrEqual(0);
     const p = rixe().b; expect(p).toBeGreaterThanOrEqual(N); expect(rixe().a).toBe(A);
-    expect([...M.promo as Int16Array].filter(i => i >= 0)).toEqual([c]);
+    const dAmbiance = () => [...M.promo as Int16Array].filter(i => i >= crowd.n0);       // un câlin spontané avec un spectateur peut en sortir d'autres
+    expect(dAmbiance()).toEqual([c]);
     const annonce = H.annonces[0]; expect(annonce[1]).toBe(1000 + c);
     let autres = 0, sortisMax = 0;
-    expect(jusqua(() => { for (let i = 0; i < TOUT; i++) if (i !== A && i !== p && minds[i].mode !== M_IDLE && (minds[i].to === A || minds[i].to === p)) autres++; sortisMax = Math.max(sortisMax, (M.promo as Int16Array).filter(i => i >= 0).length); return !enCours(); }, RIXE_T + 2)).toBeGreaterThan(0);
+    expect(jusqua(() => { for (let i = 0; i < TOUT; i++) if (i !== A && i !== p && minds[i].mode !== M_IDLE && (minds[i].to === A || minds[i].to === p)) autres++; sortisMax = Math.max(sortisMax, dAmbiance().length); return !enCours(); }, RIXE_T + 2)).toBeGreaterThan(0);
     expect(autres).toBe(0); expect(sortisMax).toBe(1); expect(minds[B].mode).toBe(M_IDLE);
     expect(minds[p].pers.souvenirs.length).toBe(0); expect(minds[A].pers.souvenirs.length).toBe(0);
     // il rentre dans la foule, à sa place

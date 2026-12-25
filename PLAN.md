@@ -28,9 +28,12 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 |---|---|---|---|---|
 | T402 | **Rue du Havre and gare Saint-Lazare joined to the boulevard** (T387, T388 on branch `lieu-havre`; owner, 25 Dec) | doing | builder-visual | Last link of the route Madeleine → Saint-Lazare; then one fresh-eyes review of the whole route |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
+| T410 | **The crêpe queue stops standing body to body** (B639) | review | builder-gameplay | 1.35 m ± 0.15, offset, heading, move up in turn; closest standing 0.70 → 1.13 m. Not seen on iPhone; no rendering suite. B780 |
+| T411 | **The hero brakes instead of freezing upright** (B628) | doing | builder-visual | 6.2 m/s to upright in 1–2 frames. Pose only, controls unchanged. Built on PR #192 (sprint), merged after it. Backlog B782, B783 |
+| T412 | **Strollers walk to a free seat, sit, get up** (B633) | review | builder-gameplay | Done: PROGRESS. Zone sitters turn over, seats of those seated at load only. Vitest, one look in the garden; rue Royale not looked at; no rendering suite, no iPhone |
 | T160 | **Closer, lower camera on foot and in the car** (third look, item 1; B135) | doing | builder-visual | Owner, 25 Dec, after seeing the three views: « partons sur la numéro 2 ». On foot 4.7 m / 2.35 m up (was 6 / 2.9), in the car 7.2 / 2.95 (was 8.6 / 3.7): hero from 24 % to about 31 % of the screen height |
 | T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (B440) | doing | builder-gameplay | Owner, 25 Dec: take the loss (« conservons les 13% de circulation en moins »). End behind the Saint-Honoré corner; trial on `t194-fin-de-voie`; old page/server pairs must keep working. `zones.md`, Limits |
-| T401 | **Rare spontaneous scuffles between passers-by** (B642; owner, 25 Dec: « c'est une bonne idée, mais assez rare dans le jeu ») | review | builder-gameplay | Done: a pedestrian and another (or a standing passer-by of the crowd), never a player, one every 6.0 min over 120 simulated minutes, relayed online (`rixe`). Remains: review, `multi`, frame time, two phones, iPhone; redeploy the server for the relay. `comportements.md` |
+| T401 | Scuffles between passers-by (B642) | review | builder-gameplay | `multi`, iPhone, redeploy |
 | T391 | **Crowd views under 350,000 triangles** | doing | builder-visual | After T371, T390 and with B745. (78,−64) heading 135°: 529,024 at night, 442,015 by day; 1,192 of 3,528 night views over. Behind the stage the hidden audience is still drawn. Same look, fewer calls too. Backlog B743, B744 |
 | T394 | **East garden wall and far river bank with life in them** (scenery look of 25 Dec, B702) | doing | builder-visual | Seen from the start and the crossing: a long blank wall, a flat grey strip across the river, a bare bridge deck. Backlog B748, B749 |
 
@@ -143,7 +146,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B614 | T287: hub's far pavilions (`tuileries-loin`) still the old boxes |
 | B621 | (T295) The painted skyline does not take the haze's warm bearing. |
 | B626 | (T295 look) After a parked car is taken (T300), two small dark blotches stay at the kerb where its nose stood, seen at (−91.5, −56.1) in tree shade; not compared with `main` without T295. |
-| B628 | Review of the people: the hero goes from 6.2 m/s to upright in one or two frames (`shared/walker.ts:9`, 0.18 s): a braking pose after the stop, without touching the controls the owner likes | later |
 | B623 | T296: a dark ground patch stays where an opened stage or truck stood; lifting the ground's shadow term changed nothing. The truck's awning edge and the fir's lamp points stay too. |
 | B660 | T299: bag straps are one rigid shape for five bodies (worst vertex 3.7 cm off f2's chest, 4.0 cm off f1's back): a fit per body (shear, or strap points moved per model) or straps that follow the clavicles. Lenses are decagons at 1 m: a 12-sided fan without the degenerate centre triangles fits the 90 triangles. |
 | B661 | T299: a lighter bag shape beyond about 12 m (needs its own instanced mesh: one draw call per kind, to weigh against the triangles saved per bag); a tote or handbag as a third kind (needs an arm pose). |
@@ -162,7 +164,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B694 | T352: without the people pack, crowd and full bodies differ when getting up or sitting down |
 | B630 | T300: the server should keep which parked place a spare slot holds (snapshot `src`, its own return rule), so late joiners never see a duplicate and abandoned square cars go home online; needs a republished server |
 | B631 | T300: only 4 spare slots for taken AI and parked cars; raising it changes `CAR_SLOTS`, so server and page together |
-| B633 | T301: pedestrians only sit at load (T280); let strollers walk to a free seat of `shared/siege.ts`, sit and get up (same rule as the player) |
 | B634 | T301: no sitting on the square's bus shelter benches nor the garden's low armchairs (baked, no position in the pack): add rows to `SIEGES_PLACE`, pack positions for the armchairs |
 | B635 | T301: the pack does not say which garden bench is stone (no backrest): the rule treats all as backed (no climbing from behind); record it at the next pack rebuild |
 | B662 | T303: h4's sleeves, f3's top hem: one tint too few (`pack.py`) |
@@ -181,7 +182,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B712 | Caméra à pied sans collision (T361) | todo |
 | B713 | Triangles des Tuileries presque au plafond (T361) | todo |
 | B745 | People's own draw calls: 60 of 159 in the worst view (78,−64). First the hair, a second call per body and level (17 there), then fewer levels per body | todo |
-| B639 | Review of the people: the crêpe queue stands body to body; T303: no truly fat body yet | later |
+| B639 | T303: no truly fat body yet | later |
 | B737 | T382 : sol de Tronchet à 37 cm par texel en travers (46 avant T384), budget des textures à 88 % | todo |
 | B746 | Christmas without the people pack: the ten fallback bodies keep bare arms and legs (T393) | todo |
 | B747 | Christmas: h3's afro comes through the woolly hat; other players online wear neither hat nor scarf (T393) | todo |
@@ -234,8 +235,11 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B691 | T350: listeners turn only the head, never step or turn the body to the new speaker |
 | B697 | T353 : suiveur collé à son meneur (< 0,3 m) jusqu'à 20 s ; empreintes à refaire |
 | B702 | Scenery look of 25 Dec, the rest, ranked: far trees too alike (B353, B504); blank east wall; blind gables, south bank, bridge deck (B102); leaf bits in the sky, rue Royale planes; night ground an even blue sheet (B612) | later |
-| B770 | Scuffles (T401) online: two started at the same instant differ between phones, and with N players they come more often (each phone runs its own clock) | later |
+| B770 | Scuffles differ between phones if started at once | later |
+| B771 | Walkers cross a scuffling pair | later |
+| B780 | T410: passers-by walk through the crêpe queue | later |
 | B702 | Scenery look of 25 Dec, the rest: blind gables; leaf bits in the sky, rue Royale planes; night ground an even blue sheet (B612) | later |
+| B784 | Zone strollers only use the seats of the people seated at load (28, 8): the pack's other chairs and benches stay empty (T412) | later |
 | B380 | After T159: the pediments' tympana are flat triangles with a baked shadow; the real ones carry sculpted groups. At the game camera a tympanum is about ten pixels high, so try a relief painted in a small texture or in vertex colours on a finer mesh, judged at 30 m and from the square; no new draw call. |
 | B381 | After T159: the greenery drapes on the Tuileries wall (`verdureMur`) and the garden masses right behind it keep polygonal outlines at 25 m. A leaf fringe on their outline as for the first tree rows (T88) would soften them; alpha-tested, so to be timed on the wall view (`t111-mur`) first. |
 | B386 | `check --fast` under 1 min: still about 52 s on the Mac, 2m20 to 4m40 on GitHub. Left: computation (`alloc-nuit`, `noel-foule`, `sosies`, `chute-avant`, `alloc-noel`) and imports (8 %). `--isolate=false` on the whole suite hangs (T223); options: pure files only, fewer frames in `jauge-alloc` once the profiler's own objects are filtered out, shards in CI. | |
