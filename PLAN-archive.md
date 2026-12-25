@@ -714,6 +714,8 @@ Checked against the code and the domain files of 309f345; no rendering test was 
 | ID | Settled by | Original row |
 |---|---|---|
 | H1 | partly: walk, run and south road overtaken by T50, T73, T77 and later tests on his iPhone (short row kept) | Test the latest build on iPhone: fluidity with the real-size square; driving room on the narrower south road; how people now walk, run, stand and get up (T2), and a new percentage for characters versus the earlier 40 % / 16 Dec |
+| B135 | repris par T160 (propriétaire, 25 déc. : vue 2, caméra plus proche à pied et en voiture) |
+| B642 | devenu T401 (propriétaire, 25 déc. : oui aux bagarres spontanées entre passants, mais rares) |
 | B579 | clos par T271 (25 déc.) : niveaux de détail des modèles de paquet |
 | B578 | clos par T271 (25 déc.) : feuillage et teinte par lot dans `zones/inst.ts` |
 | B580 | clos par T282 (25 déc.) : mobilier de la rue Royale en blocs, 59 260 → 54 830 triangles ; motos garées reportées à B603 |
