@@ -48,7 +48,7 @@ describe('T295 : le voile dans les blocs de Three.js', () => {
     eclairer(scene, rendu, NOEL); expect(fog.near).toBe(NOEL.pres); expect(fog.far).toBe(NOEL.loin); avantSol(); expect(SOL_VECU.value).toEqual([1, 0]);
     eclairer(scene, rendu, null); expect(fog.near).toBe(-AIR.debut); expect(fog.far).toBe(AIR.moitie ** 2); expect(SOL_SOLEIL.value).toEqual(SOL_SOLEIL_JOUR);
     expect(SOL_VECU.value).toEqual([SOL_JOUR, 0]); expect(SOL_FONCE.value).toEqual([...OMBRE_FONCE_JOUR.gain, 1 / OMBRE_FONCE_JOUR.seuil]); expect(SOL_FONCE2.value).toEqual(OMBRE_FONCE_JOUR.carre);
-    expect(TACHE_PAVE.value).toEqual(TACHE_SOL.clair);
+    expect(TACHE_PAVE.value).toEqual(TACHE_SOL.paveJour);
   });
   it('le feuillage : le facteur du jour n\'est ni dans les valeurs de Noël ni dans celles de la nuit', () => {
     const un = new THREE.Color(1, 1, 1), lu = () => (['soleil', 'ciel', 'sol'] as const).map(k => LUM[k].value.toArray());

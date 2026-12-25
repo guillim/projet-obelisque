@@ -79,11 +79,12 @@ const SOL_GRIS = 0.3, ECRAN_N = Math.log(srgb(tons(Array(3).fill(SOL_GRIS * OMBR
  *  luminance linéaire sur `OMBRE_FONCE.seuil` ; le relevé monte (`monte`) jusqu'aux pavés puis redescend (`descend` : zéro,
  *  pente) vers l'enrobé sombre, comme le fait à l'écran l'ombre du sol. Les deux teintes sont élevées à l'exposant de l'écran
  *  par sommet : le fragment perd son `pow` et gagne un mélange. */
-export const TACHE_SOL = { clair: [0.945, 0.997, 1.1], pave: [1.127, 1.149, 1.226], k: 1.76, monte: 3, descend: [0.64, 5] };
-/** (T295, B622) De jour le sol garde la même part de lumière dans l'ombre sur tous les sols (`OMBRE_FONCE_JOUR`, `soleil.ts`) :
- *  la tache n'a qu'une teinte, `clair`, et la teinte du relevé est un uniforme lu par sommet (`TACHE_PAVE`, posé par `eclairer`),
- *  qui vaut `clair` de jour et `pave` la nuit et à Noël, où rien ne change. */
-export const tachePave = (jour: boolean): number[] => [...(jour ? TACHE_SOL.clair : TACHE_SOL.pave)];
+export const TACHE_SOL = { clair: [0.945, 0.997, 1.1], pave: [1.127, 1.149, 1.226], paveJour: [0.987, 1.041, 1.148], k: 1.76, monte: 3, descend: [0.64, 5] };
+/** (T295, B622) De jour le sol assombri garde presque la même part de lumière dans l'ombre sur tous les sols
+ *  (`OMBRE_FONCE_JOUR`, `soleil.ts` : au plus 2,7 % d'écart, en plus sur les pavés) : la teinte du relevé de la tache n'est plus
+ *  que `clair` × 1,044 (3 % de plus à l'écran, `paveJour`). C'est un uniforme lu par sommet (`TACHE_PAVE`, posé par `eclairer`) :
+ *  `paveJour` de jour, `pave` la nuit et à Noël, où rien ne change. */
+export const tachePave = (jour: boolean): number[] => [...(jour ? TACHE_SOL.paveJour : TACHE_SOL.pave)];
 export const TACHE_PAVE = { value: tachePave(true) };
 /** Jumelle du GLSL : ce par quoi une tache pleine multiplie l'écran, par canal, sur un sol dont le texel de luminance vaut `r`
  *  (`null` : tache qui ne lit pas le sol, pieds, caisse, bande, ou hors de la place). */

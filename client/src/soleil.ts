@@ -108,10 +108,10 @@ export const ombreSurSol = (lum: number, ombre: readonly number[] = OMBRE_JOUR, 
  *  qu'en retire une teinte de 0,1 (171 / 176 / 179), sur la vue des dalles de `ressemblance.mjs` ; les pavés de la chaussée,
  *  plus sombres, passent de 5 à −6 avec la même teinte. Depuis la revue (soleil à sa teinte de T36, contraste tiré de la
  *  luminance) le sol sans teinte n'est qu'à 9 : la teinte le réchauffe un peu, et peut réchauffer comme refroidir.
- *  T295 (B622) : sol de jour assombri (`SOL_JOUR`), donc écarts plus petits à teinte égale. Recalé sur une vue de dessus des
- *  dalles autour de l'obélisque (sans teinte 164 / 162 / 158, teinte 0,1 : 156 / 161 / 164, au gain 0,78), ramené à la caméra
- *  du jeu (× 1,08 : 12,4 mesuré là où la vue de dessus donne 11,5) et au gain 0,75. Cible 13 : le même rapport rouge / bleu
- *  qu'avant (185 / 170) sur des dalles plus sombres, dans les 12 à 18 du propriétaire. */
+ *  T295 (B622) : sol de jour assombri (`SOL_JOUR`), donc écarts plus petits à teinte égale ; cible 13, proche du rapport
+ *  rouge / bleu d'avant (185 / 170) sur des dalles plus sombres, dans les 12 à 18 du propriétaire. Recalé sur une vue de jeu
+ *  (vers le soleil, dalles les plus claires). Mesuré ensuite avec ces valeurs, même vue : 6,2 sans teinte, −7,8 à 0,1, 12,1
+ *  livré ; sur trois boîtes de dalles à la caméra du jeu : 16, 12 et 10 (158 / 150 / 142, 154 / 148 / 142, 153 / 148 / 143). */
 export const GRANIT_ROUGE_MOINS_BLEU = 13;
 export const GRANIT_MESURE = { nu: 6.8, par01: 14.9 };
 export const teinteGranit = (cible: number): [number, number, number] => { const t = Math.max(-0.15, Math.min(0.15, (GRANIT_MESURE.nu - cible) / GRANIT_MESURE.par01 * 0.1));

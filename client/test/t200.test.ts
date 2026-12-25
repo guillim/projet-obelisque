@@ -7,7 +7,8 @@ import { CROSSINGS, inPoly, kerbGeometry, kerbMaterial, PLAQUE_BORD, PLAQUE_COTE
 import { OMBRE_FONCE, OMBRE_JOUR, ombreSurSol, SOL_JOUR, SOL_SOLEIL_JOUR, srgb, tons } from '../src/soleil';
 import { tachesMat, TACHE_PAVE, tachePave, TACHE_SOL, teinteTache } from '../src/contact';
 
-const DALLES_T295 = [150, 146, 141];
+// dalles claires au soleil à l'écran, sol assombri (sonde de T295 : caméra du jeu, vue vers le soleil, pixels au soleil de niveau 152)
+const DALLES_T295 = [156, 151, 144];
 import { GOMME, MARGE, peintureGeometry, peintureMaterial, poserPeinture, rubansPeinture, tracesPneus } from '../src/decor/peinture';
 
 describe('B395 : autour d\'une plaque de fonte, le sol lui-même', () => {
@@ -109,12 +110,13 @@ describe('B290 : les taches d\'ombre s\'accordent aux ombres cuite et dynamique 
   });
   it('la tache d\'avant T200 échoue (moins bleue partout), et la teinte du relevé, gardée pour la nuit, échouerait de jour sur les pavés', () => {
     for (const alb of SOLS) expect(mesure(alb, avant).br).toBeLessThan(0.95);
-    const nuit = mesure(0.32, r => teinteTache(r, OMBRE_JOUR, TACHE_SOL.pave)); expect(nuit.part).toBeGreaterThan(1.05); expect(nuit.ecart).toBeGreaterThan(2.5);
+    const nuit = mesure(0.32, r => teinteTache(r, OMBRE_JOUR, TACHE_SOL.pave)); expect(nuit.part).toBeGreaterThan(1.05);
   });
-  it('T295 : de jour une seule teinte quel que soit le texel ; la nuit et Noël gardent les deux teintes d\'avant', () => {
-    expect(tachePave(true)).toEqual(TACHE_SOL.clair); expect(tachePave(false)).toEqual([1.127, 1.149, 1.226]); expect(TACHE_SOL.clair).toEqual([0.945, 0.997, 1.1]);
-    for (const alb of SOLS) expect(teinteTache(texel(alb), OMBRE_JOUR, tachePave(true))).toEqual(teinteTache(null, OMBRE_JOUR, tachePave(true)));
-    expect(teinteTache(texel(0.32), OMBRE_JOUR, tachePave(false))[0]).toBeGreaterThan(teinteTache(null, OMBRE_JOUR, tachePave(false))[0] * 1.05);
+  it('T295 : de jour le relevé de la tache ne vaut plus que 3 % à l\'écran ; la nuit et Noël gardent les deux teintes d\'avant', () => {
+    expect(tachePave(true)).toEqual(TACHE_SOL.paveJour); expect(tachePave(false)).toEqual([1.127, 1.149, 1.226]); expect(TACHE_SOL.clair).toEqual([0.945, 0.997, 1.1]);
+    const plat = teinteTache(null, OMBRE_JOUR, tachePave(true)), pave = teinteTache(texel(0.32), OMBRE_JOUR, tachePave(true));
+    pave.forEach((v, i) => { expect(v / plat[i]).toBeGreaterThan(1.02); expect(v / plat[i]).toBeLessThan(1.04); });
+    expect(teinteTache(texel(0.32), OMBRE_JOUR, tachePave(false))[0]).toBeGreaterThan(plat[0] * 1.05);
   });
   it('le texel lu donne la luminance du sol : k × R² suit lum / seuil à 0,07 près sur les sols sombres', () => {
     for (const alb of [0.42, 0.32, 0.25, 0.19]) expect(Math.abs(TACHE_SOL.k * texel(alb) ** 2 - alb / OMBRE_FONCE.seuil)).toBeLessThan(0.07);

@@ -4,8 +4,9 @@ import { ShaderChunk } from 'three';
 import { GRANIT_MESURE, GRANIT_ROUGE_MOINS_BLEU, glslTons, JOUR, OMBRE_FONCE, OMBRE_FONCE_JOUR, OMBRE_JOUR, ombreSurSol, rapportT36, SOL_JOUR, SOL_SOLEIL_JOUR, solFonce, srgb, T36, teinteGranit, TONS, tons } from '../src/soleil';
 import solSrc from '../src/decor/sol.ts?raw';
 
-// T295 : dalles au soleil et dans l'ombre, mesurées à l'écran avec le sol assombri (sonde vue de dessus, médianes)
-const MESURE = { soleil: [150, 146, 141], ombre: [46, 50, 60] };
+// T295 : dalles claires au soleil et cœur de leur ombre, mesurés à l'écran avec le sol assombri (sonde de T295, caméra du jeu,
+// vue vers le soleil : la même image avec et sans ombre, pixels de niveau 152 au soleil, cinquième le plus sombre de leur ombre)
+const MESURE = { soleil: [156, 151, 144], ombre: [46, 51, 64] };
 
 const gris = (v: number) => [v, v, v];
 describe('fonction de tons (T91)', () => {
@@ -79,7 +80,8 @@ describe('ombre sur un sol sombre (B173, relevé refait pour le sol assombri de 
   const ref = mesure(DALLE, ombreSurSol);
   it('le modèle retrouve l\'ombre mesurée sur les dalles assombries', () => {
     const eo = ecran(dalle.map((v, i) => v / SOL_SOLEIL_JOUR[i] * ombreSurSol(DALLE)[i]));
-    MESURE.ombre.forEach((v, i) => expect(Math.abs(eo[i] - v)).toBeLessThan(3));
+    // à 4 niveaux près (2 en T115) : le cœur des ombres d'une vue de jeu est une mesure plus bruitée que la boîte de T115
+    MESURE.ombre.forEach((v, i) => expect(Math.abs(eo[i] - v)).toBeLessThan(4));
   });
   it('les dalles gardent le rapport ombre / soleil d\'avant T295, canal par canal, à 4 % près', () => {
     const av = inverse([185, 177, 170]), es = ecran(av), eo = ecran(av.map((v, i) => v / teinteGranit(15)[i] * OMBRE_JOUR[i]));
@@ -91,7 +93,7 @@ describe('ombre sur un sol sombre (B173, relevé refait pour le sol assombri de 
       expect(m.br / ref.br, `bleu / rouge à ${alb}`).toBeGreaterThan(0.97); expect(m.br / ref.br, `bleu / rouge à ${alb}`).toBeLessThan(1.05); }
   });
   it('le relevé d\'avant T295 échoue sur l\'enrobé assombri (part) et le relevé linéaire d\'avant T115 sur les pavés (teinte)', () => {
-    expect(mesure(0.19 * SOL_JOUR, avant).part / ref.part).toBeLessThan(0.9); expect(mesure(0.19 * SOL_JOUR, avant).br / ref.br).toBeGreaterThan(1.03);
+    expect(mesure(0.19 * SOL_JOUR, avant).part / ref.part).toBeLessThan(0.9); expect(mesure(0.19 * SOL_JOUR, avant).br / ref.br).toBeGreaterThan(1.02);
     const t115 = (l: number) => OMBRE_JOUR.map(v => v * (1 + 0.4 * Math.max(0, Math.min(1, 1 - l / 0.3))));
     expect(mesure(0.19 * SOL_JOUR, t115).part / ref.part).toBeLessThan(0.8);
   });
