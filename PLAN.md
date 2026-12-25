@@ -32,7 +32,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T401 | **Rare spontaneous scuffles between passers-by** (B642; owner, 25 Dec: « c'est une bonne idée, mais assez rare dans le jeu ») | doing | builder-gameplay | Never on the player unprovoked. `comportements.md` |
 | T396 | **Things that touch the ground** (look of 25 Dec with the closer camera) | doing | builder-visual | Shadow starts 20 cm from the shoes (`sun.shadow.bias`), cars hover from behind, crash dust like clay, crêpe truck fades leaving floating pieces and a black pool (B623). Backlog B752, B753 |
 | T397 | **West gardens and white statues that hold at the closer camera** | doing | builder-visual | Sawn-off far trunks, flat plates in the near crowns (B530), blank white horses and pedestals (B547, B68). Backlog B754, B755 |
-| T398 | **People close to the lens** (B163, B237, B774) | doing | builder-visual | Helmet hair, cap shells, white burns on the grey-haired man, twins side by side, faces without the light of the place at Christmas. Backlog B756, B757 |
+| T398 | **People close to the lens** (B163, B237, B774) | review | builder-visual | Branch `t398-gens-pres`. Hair with strands and curls, sheen, fuzzy outline; white burns, hem triangles, shoulder dots gone; real cap; who hides the player against the lens leaves whole; fewer dark-haired look-alikes; Christmas lamps on people. Pack `p4`, +2 draw calls. Left: frame time not measured, h3 one hair colour, pedestrians and crowd not compared (B756), never seen on a phone |
 
 ## Backlog (not ordered, not started)
 
@@ -80,7 +80,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B402 | (found in T171) Lying face down, the legs are the clip's and the same for everyone (mirror apart): one knee drawn up for some; the hand beside the head rests on its half-open fingers (needs T313) |
 | B644 | T313: no closed fist on the ten fallback profiles (their simplified fingers turn inside out); needs a hand with more rings baked in `tools/humans/` |
 | B645 | T313: fist close up is lumpy, half-closed hand makes a ring in a run, held things not gripped, shadow keeps the open hand; worth it only with a closer camera (T160) |
-| B774 | T160: someone standing 1 to 3 m behind the player covers his legs or his whole body (people never dissolve, T263 leaves them out); same before, larger on screen since the camera is closer |
+| B756 | T398: the 36 pedestrians (`PLACES`) and the crowd dress without looking at each other, and `PLACES` still counts dark hair colours as different; to redo together (`SOSIES=1`) |
 | B775 | T160: from the stage's edge facing the concert audience, the test page draws up to 460,000 triangles (448,000 before T160), over the 350,000 limit |
 | B237 | Crowd hair is still a helmet beside a full person (PROGRESS T96). T97 dropped by the owner (23 Dec); code kept on `origin/t97-cheveux-foule` (562efb25), not merged. |
 | B341 | T64d: since the second pass the cube's whole south face is a stair and a light runs up its steps on the beat, so it reads as a stair from about 30 m; from the cabins' door (62.5 m) the cube is still small, between a lamp and the concert banner. If the owner does not find it: a path of light on the ground from the cabins, or a festival-goer climbing it. | later |

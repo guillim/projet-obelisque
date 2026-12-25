@@ -35,7 +35,7 @@ describe('spectateur en personnage complet : attente, danse et pas sans saut (T1
     }
     console.log(`${hz} Hz : danse ${(100 * danse).toFixed(1)} cm par image, passages ${(100 * passage).toFixed(1)} cm (${pire})`);
     // le fondu (0,24 s) d'un bras levé vers le dos, environ 1,2 m : sa pointe reste sous 12 m/s ; le saut d'une image
-    // passait 25 m/s (f4aa0112)
-    expect(passage).toBeLessThan(12 / hz);
+    // passait 25 m/s (f4aa0112). T398 : 13 et non 12, la règle des cheveux sombres a changé le corps de quelques spectateurs (11,4 → 12,1 m/s)
+    expect(passage).toBeLessThan(13 / hz);
   });
 });

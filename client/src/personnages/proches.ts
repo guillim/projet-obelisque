@@ -2,6 +2,7 @@
 // ligne sur nos 22 os, pour que tous les clips et couches de pose les animent sans changement. Ici : lecture de la géométrie
 // livrée (tools/humans/proches/geo.mjs) et matériau : couleur photo, carte de normales au niveau proche, rugosité, peau moins
 // rouge et moins brillante, haut et bas du vêtement teintés par personne, clignement, liseré de ciel, ombre cuite de la place reçue.
+import { CENTRE_TETE, COIFFES, MECHES, MECHES_GLSL, carteMeches } from './meches';
 import * as THREE from 'three';
 import { B, NB } from './squelette';
 import { HIVER, HIVER_GLSL, HIVER_U, bordBonnet } from './hiver';
@@ -60,7 +61,8 @@ const LUMIERE = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 ir
   .replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );', `
 	float nlR = dot( geometryNormal, directLight.direction );
 	vec3 wr = mix( vec3( 0.1 ), vec3( 0.36, 0.27, 0.22 ), gPeau ), wNL = saturate( ( nlR + wr ) / ( 1.0 + wr ) );
-	reflectedLight.directDiffuse += wNL * directLight.color * vSoleil * diffuseBRDF * ( 1.0 - F );`);
+	reflectedLight.directDiffuse += wNL * directLight.color * vSoleil * diffuseBRDF * ( 1.0 - F );
+	if ( gChev > 0.0 ) reflectedLight.directDiffuse += refletMeche( directLight.direction, geometryNormal, geometryViewDir, nlR, material.diffuseColor ) * directLight.color * vSoleil * gChev;`);
 if (!LUMIERE.includes('* vSoleil;') || !LUMIERE.includes('wNL * directLight.color')) throw new Error('proches : morceau de nuanceur introuvable');
 // Liseré de ciel sur les bords tournés vers le haut : détache la silhouette du sol sans lumière supplémentaire
 const BORD = `{ float bord = 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ); bord *= bord; bord *= bord;
@@ -82,7 +84,6 @@ const CARTE = `float roughnessFactor = roughness;
 	float lumT = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) + 1e-4;
 	float tete = step( 0.66668, vMapUv.y );
 	// T158 : la teinte du haut porte le motif de la personne (motifs.ts), calculé dans la pose de repos
-	float pxM = length( fwidth( vRepos ) ) * 0.6;
 	vec3 hautM = motifTeinte( vBaseM, vMotif.rgb, motifPart( vRepos, vMotif.a, uCorps, pxM, pxM ) );
 	float hautW = texelRoughness.r * ( 1.0 - tete ) * step( 0.0, vShirt.r ), pliM = pow( lumT * uTissu.x, uTissu.y );
 	// tenue du joueur : blouson à manches longues (la manche couvre la peau du bras), semelles blanches
@@ -91,9 +92,18 @@ const CARTE = `float roughnessFactor = roughness;
 	// cheveux (tiers bas de l'atlas, même canal que le haut) : teinte de la variante de la personne, même règle que les vêtements,
 	// mais le plafond porte sur le gain et non sur chaque canal : un reflet garde la teinte (T100 : il virait au jaune-vert)
 	diffuseColor.rgb = mix( diffuseColor.rgb, vChev.rgb * min( pow( lumT * uChev.x, uChev.y ), 0.94 / max( max( vChev.r, vChev.g ), max( vChev.b, 0.05 ) ) ), texelRoughness.r * tete * step( 0.0, vChev.r ) );
+	// T398 : la matière des cheveux (meches.ts) ; les cartes découpées l'ont déjà lue pour leur contour
+	gChev = texelRoughness.r * tete;
+#ifndef DOUBLE_SIDED
+	if ( gChev > 0.02 ) lireMeche( vRepos, pxM );
+#endif
+	// une chevelure claire ne brûle pas : le gain de la teinte est borné, le contraste vient des mèches
+	diffuseColor.rgb *= mix( vec3( 1.0 ), tonMeche( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ) * mix( 1.0, min( 1.0, 1.15 / pow( lumT * uChev.x, uChev.y ) ), step( 0.0, vChev.r ) ), gChev );
+	if ( gChev > 0.02 ) diffuseColor.rgb = min( diffuseColor.rgb, vec3( 0.72 ) );
 	diffuseColor.rgb = mix( diffuseColor.rgb, min( pow( lumT * uTissu.z, uTissu.w ) * vBas.rgb, vec3( 0.94 ) ), texelRoughness.a * step( 0.0, vBas.r ) );
 	// T393 : tenue d'hiver du monde de Noël (hiver.ts) ; la peau couverte et les cheveux sous le bonnet sortent de leurs masques
-	if ( uHiver > 0.5 ) { diffuseColor.rgb = hiver( diffuseColor.rgb, vRepos, vMotif.a, uCorps, uCoupe.x, pxM, hautM, vBas.rgb, lumT * uCoupe.y, lumT * uChev.x, texelRoughness.r * tete, max( hautW, texelRoughness.a ), gPeau ); roughnessFactor = mix( 0.85, roughnessFactor, step( texelRoughness.b, gPeau ) ); }
+	if ( uHiver > 0.5 ) { diffuseColor.rgb = hiver( diffuseColor.rgb, vRepos, vMotif.a, uCorps, uCoupe.x, pxM, hautM, vBas.rgb, lumT * uCoupe.y, lumT * uChev.x, texelRoughness.r * tete, max( hautW, texelRoughness.a ), gPeau ); roughnessFactor = mix( 0.85, roughnessFactor, step( texelRoughness.b, gPeau ) );
+		gChev *= step( vRepos.y, uBord - 0.03 ); }
 	// T272 : volume peint dans la pose de repos, pour tout le monde (quelques opérations, ni carte ni passe) : l'intérieur des jambes
 	// est dans l'ombre de l'autre jambe, le bas sous l'ourlet du haut dans celle du haut, le flanc dans celle du bras qui pend.
 	// uJambes : |z| de la hanche, hauteur de l'entrejambe, hauteur et |z| de la cheville (articulations au repos).
@@ -130,6 +140,21 @@ const CARTE = `float roughnessFactor = roughness;
 const NORMALE = THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '');
 if (NORMALE.includes('normal *= faceDirection')) throw new Error('proches : morceau de nuanceur introuvable (envers)');
 const RELIEF = THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * ( 1.0 - smoothstep( 8.5, 12.5, length( vViewPosition ) ) );');
+/** T398, avant le rejet des pixels : taille d'un pixel dans la pose de repos (m) ; le contour des cartes de cheveux suit les mèches. */
+const CONTOUR = `float pxM = length( fwidth( vRepos ) ) * 0.6;
+#ifdef DOUBLE_SIDED
+	lireMeche( vRepos, pxM );
+	// le duvet (moitié gauche de l'atlas : le crâne) ne garde que le haut des mèches, dans le masque des cheveux
+	float duvetM = texture2D( roughnessMap, vRoughnessMapUv ).r;
+	if ( vMapUv.x < 0.5 ) diffuseColor.a = duvetM * smoothstep( 0.3, 0.75, gMeche.x );
+	else diffuseColor.a += ( gMeche.x - 0.5 ) * ${MECHES.contour.toFixed(2)} * ( 1.0 - abs( 2.0 * diffuseColor.a - 1.0 ) );
+#endif
+#include <alphatest_fragment>`;
+/** T398 : relief des mèches et des boucles (pente de leur hauteur, en mètres), après la carte de normales. */
+const RELIEF_MECHE = `
+	{ vec3 pxR = dFdx( vRepos ), pyR = dFdy( vRepos ), sx = - dFdx( vViewPosition ), sy = - dFdy( vViewPosition ), r1 = cross( sy, normal ), r2 = cross( normal, sx );
+	float dM = dot( sx, r1 );
+	if ( gChev > 0.02 ) normal = normalize( abs( dM ) * normal - sign( dM ) * gChev * ( dot( gPente, pxR ) * r1 + dot( gPente, pyR ) * r2 ) ); }`;
 if (!RELIEF.includes('smoothstep( 8.5, 12.5')) throw new Error('proches : morceau de nuanceur introuvable (normales)');
 
 /** Cartes d'attente de 1 px : les gabarits compilés avant le départ (rendu.ts) portent les mêmes variantes que les vrais matériaux. */
@@ -152,15 +177,18 @@ export function matProche(k: CartesProche, bones: THREE.DataTexture, pres: boole
   const bord = bordBonnet(rang); if (mod) { let haut = 0; for (let i = 1; i < mod.pos.length; i += 3) haut = Math.max(haut, mod.pos[i]); bord.value = haut - HIVER.bord; }
   // T272 : jambes au repos (|z| de la hanche, hauteur de l'entrejambe, hauteur et |z| de la cheville) pour le volume peint
   const jambes = mod ? new THREE.Vector4(Math.abs(mod.joints[B.thigh_l].z), mod.joints[B.thigh_l].y - 0.07, mod.joints[B.foot_l].y, Math.abs(mod.joints[B.foot_l].z)) : new THREE.Vector4(0.09, 0.82, 0.09, 0.09);
+  const co = COIFFES[rang] ?? COIFFES[0], nc = Math.hypot(co[0], co[1]), coiffe = new THREE.Vector4(co[0] / nc, co[1] / nc, co[2], 0);
+  const teteC = mod ? mod.joints[B.head].clone().add(new THREE.Vector3(0, CENTRE_TETE, 0)) : new THREE.Vector3(0, 1.7, 0);
   const mat = new THREE.MeshStandardMaterial({ map: k.c, normalMap: pres ? k.n : null, roughnessMap: k.r, roughness: 1, metalness: 0 });
   // convention glTF des cartes, tangentes calculées dans le nuanceur à partir d'UV dont v descend
   mat.normalScale.set(1, -1);
   if (coupe) { mat.alphaTest = 0.5; mat.alphaToCoverage = true; mat.side = THREE.DoubleSide; }
   patch(mat, bones, sh => {
-    suivreLumiere(scene); sh.uniforms.uCielBord = LUM.uCielBord; sh.uniforms.uTissu = { value: tissu }; sh.uniforms.uChev = { value: chev }; sh.uniforms.uPeau = { value: peau }; sh.uniforms.uCorps = { value: corps }; sh.uniforms.uCoupe = { value: taille }; sh.uniforms.uJambes = { value: jambes }; sh.uniforms.uMoy = { value: moyMotif(rang) }; sh.uniforms.uBord = bord; sh.uniforms.uHiver = HIVER_U.uHiver; ombreRecue(sh);
-    sh.vertexShader = 'attribute vec4 aBas; attribute vec4 aChev; varying vec4 vBas; varying vec4 vChev; uniform vec3 uMoy; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\n' + MOTIF_GLSL + sh.vertexShader.replace('attribute vec3 aShirt;', 'attribute vec4 aShirt;').replace('vShirt = aShirt;', 'float aMotif = aShirt.w; vShirt = aShirt.rgb; vBas = aBas; vChev = aChev; vRepos = position; { vec3 deuxM; vBaseM = motifCouleurs( aShirt.rgb, aMotif, uMoy, deuxM ); vMotif = vec4( deuxM, aMotif ); }');
-    sh.fragmentShader = 'uniform vec4 uCielBord; uniform vec4 uTissu; uniform vec2 uChev; uniform vec3 uPeau; uniform vec2 uCorps; uniform vec3 uCoupe; uniform vec4 uJambes; varying float vSoleil; varying vec3 vShirt; varying vec4 vBas; varying vec4 vChev; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\nfloat gPeau = 0.0; float gFace = 1.0;\n' + MOTIF_GLSL + TENUE_GLSL + HIVER_GLSL + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
-      .replace('#include <roughnessmap_fragment>', CARTE).replace('#include <normal_fragment_begin>', NORMALE).replace('#include <normal_fragment_maps>', RELIEF).replace('#include <opaque_fragment>', BORD).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+    suivreLumiere(scene); sh.uniforms.uCielBord = LUM.uCielBord; sh.uniforms.uTissu = { value: tissu }; sh.uniforms.uChev = { value: chev }; sh.uniforms.uPeau = { value: peau }; sh.uniforms.uCorps = { value: corps }; sh.uniforms.uCoupe = { value: taille }; sh.uniforms.uJambes = { value: jambes }; sh.uniforms.uMoy = { value: moyMotif(rang) }; sh.uniforms.uBord = bord; sh.uniforms.uHiver = HIVER_U.uHiver; sh.uniforms.uMeches = { value: carteMeches(co[2]) }; sh.uniforms.uCoiffe = { value: coiffe }; sh.uniforms.uTeteC = { value: teteC }; ombreRecue(sh);
+    // T398 : sur la tête, que les motifs ne touchent pas, vBaseM porte l'axe des mèches (celui de l'épi), dans le repère de la caméra
+    sh.vertexShader = 'uniform vec4 uCoiffe; attribute vec4 aBas; attribute vec4 aChev; varying vec4 vBas; varying vec4 vChev; uniform vec3 uMoy; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\n' + MOTIF_GLSL + sh.vertexShader.replace('attribute vec3 aShirt;', 'attribute vec4 aShirt;').replace('vShirt = aShirt;', 'float aMotif = aShirt.w; vShirt = aShirt.rgb; vBas = aBas; vChev = aChev; vRepos = position; { vec3 deuxM; vBaseM = motifCouleurs( aShirt.rgb, aMotif, uMoy, deuxM ); vMotif = vec4( deuxM, aMotif ); } if ( uv.y > 0.66668 ) vBaseM = normalize( normalMatrix * ( mat3( skM ) * vec3( uCoiffe.xy, 0.0 ) ) );');
+    sh.fragmentShader = 'uniform vec4 uCielBord; uniform vec4 uTissu; uniform vec2 uChev; uniform vec3 uPeau; uniform vec2 uCorps; uniform vec3 uCoupe; uniform vec4 uJambes; varying float vSoleil; varying vec3 vShirt; varying vec4 vBas; varying vec4 vChev; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\nfloat gPeau = 0.0; float gFace = 1.0;\n' + MECHES_GLSL + MOTIF_GLSL + TENUE_GLSL + HIVER_GLSL + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
+      .replace('#include <alphatest_fragment>', CONTOUR).replace('#include <roughnessmap_fragment>', CARTE).replace('#include <normal_fragment_begin>', NORMALE).replace('#include <normal_fragment_maps>', RELIEF + RELIEF_MECHE).replace('#include <opaque_fragment>', BORD).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 	// peau : reflet moins « plastique » (moitié moins fort, jamais plus lisse que 0,62 ; les yeux ne sont pas de la peau)
 	material.specularColor *= 1.0 - 0.55 * gPeau; material.roughness = mix( material.roughness, max( material.roughness, 0.62 ), gPeau );
 	// mèches (matériau à deux faces) : leur normale est celle d'une boule autour de la tête, pas celle de la carte, donc une carte
@@ -172,7 +200,7 @@ export function matProche(k: CartesProche, bones: THREE.DataTexture, pres: boole
 	#endif`);
     // T313 : la main se referme au niveau proche du corps seulement (les mèches n'ont pas de main)
     if (pres && !coupe) poingNuanceur(sh, mod?.poing ?? POING_NUL);
-    if (!sh.fragmentShader.includes('gPeau = texelRoughness.b') || !sh.fragmentShader.includes('uCielBord.rgb') || !sh.fragmentShader.includes('material.specularColor *= 1.0 - 0.55') || !sh.vertexShader.includes('vChev = aChev;') || !sh.fragmentShader.includes('uChev.x') || !sh.fragmentShader.includes('smoothstep( 8.5, 12.5') || !sh.vertexShader.includes('vRepos = position;') || !sh.fragmentShader.includes('* hautM,') || !sh.fragmentShader.includes('diffuseColor.rgb *= volume;')) throw new Error('proches : nuanceur');
+    if (!sh.fragmentShader.includes('gPeau = texelRoughness.b') || !sh.fragmentShader.includes('uCielBord.rgb') || !sh.fragmentShader.includes('material.specularColor *= 1.0 - 0.55') || !sh.vertexShader.includes('vChev = aChev;') || !sh.fragmentShader.includes('uChev.x') || !sh.fragmentShader.includes('smoothstep( 8.5, 12.5') || !sh.vertexShader.includes('vRepos = position;') || !sh.fragmentShader.includes('* hautM,') || !sh.fragmentShader.includes('diffuseColor.rgb *= volume;') || !sh.fragmentShader.includes('dot( gPente, pxR )') || !sh.fragmentShader.includes('( gMeche.x - 0.5 )') || !sh.fragmentShader.includes('refletMeche( directLight') || !sh.vertexShader.includes('uCoiffe.xy, 0.0')) throw new Error('proches : nuanceur');
   });
   mat.customProgramCacheKey = () => 'proche';
   return mat;

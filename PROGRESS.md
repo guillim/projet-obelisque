@@ -6296,3 +6296,15 @@ Description, mesures et limites : `docs/lieux/havre.md` (T402). Champs de fiche 
 - **`voisin.py`** : `Porte` (repère d'une porte, couper un maillage au plan), `raccorder` (vue du voisin à travers une porte, dans les deux sens), `_feuille` (son sol et un morceau de sa feuille) ; `_voir` regarde vers l'axe de la porte quand elle est en biais. `volumes.rue_loin` et `silhouettes` sont partis.
 - **Fausse piste** : un premier pan au bout est reliait les deux fronts par la corde ; l'angle du relevé est arrondi et l'immeuble passait devant. Il en faut deux.
 - **`royale` v20 inchangé** après le crochet des pignons (`Facades.pignon`), actif dans les seuls lieux en biais.
+
+## T398 — Les gens près de l'objectif (25 déc., builder-visual, branche `t398-gens-pres` depuis `origin/plan-t396`)
+
+Causes, vérifiées sur les atlas décodés et non sur les captures seules. Brûlures blanches de h4 : le cou, le tour de la barbe et les pattes étaient dans le masque des cheveux. Triangles beiges : deux trous du masque du haut au bas du gilet. Rectangles sombres dans les cheveux roux de f3 : un îlot de l'atlas hors du masque. Pointillés des épaules : la coordonnée des raies passait de la hauteur à la longueur de manche sur 12 mm. Casque : l'exposant de teinte (0,55 pour des cheveux sombres) écrase le contraste de l'atlas, et rien n'est plus fin que ses pixels.
+
+- Masques : `retouche.py` (h3 83 076 pixels sur 393 216 changés, h4 et f3 quelques milliers et moins). Paquet : même nombre de fichiers.
+- Cheveux : `meches.ts`. Essai écarté : relief par `dFdx` de la hauteur (pavés de 2 × 2 px) ; remplacé par la pente dans la carte.
+- Objectif : premier jet proportionnel à la place ; un passant arrêté au bord restait en pointillé. Tout ou rien avec 0,3 m de marge.
+- Sosies : un terme de plus de 3 à 9 m a été essayé (poids 6 à 24) ; il ne gagnait rien (492 à 500 paires contre 480 sans) et sortait des parts de T303 : retiré.
+- Contrôles vus échouer sans l'effet : vitesse bornée, corps gardé, trame, raies de l'épaule, cheveux sombres. Seuil de `foule-raccord` porté de 12 à 13 m/s (11,4 → 12,1 mesurés, d'autres corps pour les mêmes gestes ; un saut en faisait 25).
+- Vue (8, −30), quatre passants posés à 2 m : 131 → 133 appels, 251 372 → environ 258 000 triangles.
+- Non vérifié : temps d'image, vrai iPhone, rendu multijoueur.
