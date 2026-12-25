@@ -112,6 +112,8 @@ export function hdMonuShader(sh: { uniforms: Record<string, unknown>; vertexShad
 const inscrits: { base: THREE.Material; genre: Genre; hd: THREE.Material | null }[] = [];
 /** scene.ts inscrit les matériaux dont le shader porte les blocs #ifdef HD. */
 export function hdInscrire<T extends THREE.Material>(base: T, genre: Genre): T { inscrits.push({ base, genre, hd: null }); return base; }
+/** Le matériau d'origine d'une variante du paquet photo (ou le matériau lui-même). T191 : les zones dérivent les leurs de celui-là. */
+export const hdBase = (m: THREE.Material): THREE.Material => inscrits.find(e => e.hd === m)?.base ?? m;
 /** Ajoute le calcaire photo (inerte sans #define HD) au shader d'un matériau Lambert à couleurs de sommet, et l'inscrit. La clé de
  *  programme ne change pas : sans paquet, le programme est le même que celui du matériau d'origine. */
 export function hdMonu<T extends THREE.Material>(m: T): T {
