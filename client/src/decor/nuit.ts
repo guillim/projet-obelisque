@@ -11,7 +11,8 @@
 import * as THREE from 'three';
 import { EDGE, groundAt, STATICS, WORLD } from '@shared/world';
 import { eclat, LASER_L, LASERS, rayon } from '@shared/nuit';
-import { basculerRenvois, OMBRE_JOUR, OMBRE_NUIT, OMBRE_SOL, pierreDeNuit, PIERRE_SOLEIL, PIERRE_SOLEIL_JOUR, REFLET_SOL_JOUR, SH, SOL_REFLET, SOL_SOLEIL, SOL_SOLEIL_JOUR, SOL_VECU, solVecu, T36, TONS } from '../soleil';
+import { TACHE_PAVE, tachePave } from '../contact';
+import { basculerRenvois, OMBRE_JOUR, OMBRE_NUIT, OMBRE_SOL, pierreDeNuit, PIERRE_SOLEIL, PIERRE_SOLEIL_JOUR, REFLET_SOL_JOUR, SH, SOL_REFLET, SOL_SOLEIL, SOL_FONCE, SOL_FONCE2, SOL_SOLEIL_JOUR, SOL_VECU, solFonce, solVecu, T36, TONS } from '../soleil';
 import { ECRAN, ECRAN_JOUR, ECRAN_NUIT } from '../ornements';
 import { lointainNuit, type TeinteLoin } from '../lointain';
 import { rng } from './outils';
@@ -359,7 +360,8 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   // T254 : la pierre de nuit (chaude au pied, bleu-violet en haut) ne vaut que pour la nuit du festival
   pierreDeNuit(L === NUIT);
   // T291 : l'écart de ton du sol est creusé la nuit du festival seulement (la glace et la neige de Noël gardent le leur)
-  SOL_VECU.value = solVecu(L === NUIT);
+  // T295 : de jour le sol est assombri (`SOL_JOUR`) et son ombre relevée par `OMBRE_FONCE_JOUR` ; la tache n'a alors qu'une teinte
+  SOL_VECU.value = solVecu(L === NUIT ? 'nuit' : L ? 'noel' : 'jour'); { const f = solFonce(!L); SOL_FONCE.value = f.a; SOL_FONCE2.value = f.b; } TACHE_PAVE.value = tachePave(!L);
   // T255 : fenêtres allumées des palais, la nuit du festival seulement
   fenetresDeNuit(L === NUIT);
   // T257 : phares et feux des voitures, leur lumière sur la chaussée (decor/phares.ts)
@@ -374,7 +376,7 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   scene.environmentIntensity = L ? T36.env * L.env : jour.envI;   // T91 : la nuit garde sa part de reflets, réglée sur le jour de T36
   // feuillage (T80) : éclairé par sommet hors des lumières de la scène, il reçoit le rapport de chacune à sa valeur du jour
   const rap = (c: THREE.Color, i: number, c0: THREE.Color, i0: number) => new THREE.Color(c.r * i / (c0.r * i0), c.g * i / (c0.g * i0), c.b * i / (c0.b * i0));
-  if (hemi) eclairerFeuillage(rap(sun.color, sun.intensity, jour.sunC, jour.sunI), rap(hemi.color, hemi.intensity, jour.hemiC, jour.hemiI), rap(hemi.groundColor, hemi.intensity, jour.hemiS, jour.hemiI), L === NUIT);
+  if (hemi) eclairerFeuillage(rap(sun.color, sun.intensity, jour.sunC, jour.sunI), rap(hemi.color, hemi.intensity, jour.hemiC, jour.hemiI), rap(hemi.groundColor, hemi.intensity, jour.hemiS, jour.hemiI), L === NUIT, L === null);
   if (!commun) return;
   const v = commun;
   if (v.voute) v.voute.visible = !L; if (v.halo) v.halo.visible = !L;

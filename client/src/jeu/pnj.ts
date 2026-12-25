@@ -3,9 +3,9 @@ import { hypot } from '@shared/maths';
 import { npcDuo } from './plaquage';
 import { type Ped, type PedGo } from '@shared/peds';
 import { beginKick, beginPunch, beginTake, canKick, canPunch, canTake, free } from '@shared/actor';
-import { A_KICK, A_PUNCH, A_TAKE, grimpant, mindFired, spontanePublic, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, spontaneous, stepMind, type Mind } from '@shared/npc';
+import { A_KICK, A_PUNCH, A_TAKE, grimpant, mindFired, spontanePublic, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, spontaneous, stepCaractere, stepMind, C_GARDE, M_FLEE, type Mind, type Vu } from '@shared/npc';
 import { F_GO, F_STAND, FOLLOW, ordreLaHaut, stepFriend } from '@shared/friend';
-import { flying } from '@shared/balloon';
+import { BAL_REACH_Z, flying } from '@shared/balloon';
 import { stepGoals } from '@shared/but';
 import { seFraie, stepCrepes } from '@shared/crepes';
 import { VENDOR, COUNTER } from '@shared/camion';
@@ -22,6 +22,10 @@ import { dropFriend, leadOf, onHug, ridOfKey } from './calins';
 import { bodyOf, bouscule, hitAct, hugLulled, hugOfKey, K_ME, kickBy, pickKick, pickPunch, remoteShielded, setAct, strike, enLAir, deLoin, sonDe } from './coups';
 import { remotes } from './reseau';
 import { promoGo, promote } from './foule';
+import { INVITE, veutBien, vivreFoule } from './foule-memoire';
+import { marcheLibre } from '@shared/comportements/voie';
+import { npcDit } from './emoticones';
+import { temoinsPas } from './temoins';
 import { enNoel } from '../decor/noel';
 
 // --- Personnages non joueurs : mêmes gestes que le joueur, décidés dans shared/npc.ts, exécutés avec les mêmes fonctions ---
@@ -43,19 +47,36 @@ function npcTarget(m: Mind, self: Ped): { x: number; y: number; ok: boolean } | 
   // en ligne, un promeneur ne fait rien au joueur debout là-haut : les autres téléphones le montreraient au sol, dans l'obstacle (B492)
   const b = bodyOf(k), aim = npcAim(b, m.act, hugLulled(k)); aim.ok &&= memeNiveau(self, b) && !(k === K_ME && net.online && b.sur > 0); return aim;   // shared/cibles.ts
 }
+// T314 : où est une clé, pour la mémoire et la poursuite ; parti : en voiture ou au ballon
+const vuTmp: Vu = { x: 0, y: 0, v: 0, parti: false };
+export function ouEst(k: number): Vu | null {
+  if (k <= -100) {
+    const r = net.online ? remotes.find(q => q.id === ridOfKey(k)) : undefined; if (!r) return null;
+    vuTmp.x = r.x; vuTmp.y = r.y; vuTmp.v = hypot(r.vx ?? 0, r.vy ?? 0); vuTmp.parti = r.m !== 0 || r.fy > BAL_REACH_Z; return vuTmp;
+  }
+  if (k < K_ME || (k >= 0 && !shown(k))) return null;
+  const b = bodyOf(k); vuTmp.x = b.st.x; vuTmp.y = b.st.y; vuTmp.v = hypot(b.st.vx, b.st.vy);
+  vuTmp.parti = (k === K_ME && mode !== 'foot') || flying(b.fly); return vuTmp;
+}
+const libre = (x: number, y: number, tx: number, ty: number) => marcheLibre(x, y, tx, ty, world.props, null);
 // attend : debout sur un dessus, il y reste le temps de l'ordre au lieu de marcher vers le bord (grimpe.ts)
 export const NPC_STILL: PedGo = { dx: 0, dy: 0, speed: 0, attend: true }, NPC_BLEND = 0.3;   // s pour rejoindre la pose relayée d'un promeneur (multijoueur)
 function thinkNpc(k: number, m: Mind): PedGo | null {
-  const self = bodyOf(k), r = stepMind(m, minds, self, npcReady(k), npcTarget(m, self), DT);
+  const self = bodyOf(k);
+  stepCaractere(m, minds, self.st.x, self.st.y, ouEst, libre, npcReady(k), DT);
+  if (m.dit >= 0) { npcDit(hugOfKey(k), m.dit); m.dit = -1; }
+  const r = stepMind(m, minds, self, npcReady(k), npcTarget(m, self), DT);
   // Ami (T22) : il suit quand il n'a pas d'autre geste en cours (son amitié s'écoule dans tous les cas)
   const lead = m.fr > 0 ? leadOf(m.fl) : null, laHaut = self.fly.ph === 0 && self.fly.alt > 0;   // T56b : debout sur un obstacle
   const f = m.fr > 0 ? stepFriend(m, self.st, lead, r === NPC_NOTHING && m.mode === 0 && (npcReady(k) || laHaut), DT) : 0;
   if (r === NPC_NOTHING) {
+    const vu = m.regard > 0 && m.fr <= 0 && npcReady(k) ? ouEst(m.vers) : null;                    // T314 : il regarde qui il reconnaît
+    if (vu) return { dx: 0, dy: 0, speed: 0, fh: Math.atan2(vu.y - self.st.y, vu.x - self.st.x) };
     if (f && laHaut && lead) return ordreLaHaut(self.st, self.fly.alt, lead);
     if (f === F_GO) return { dx: FOLLOW.dx, dy: FOLLOW.dy, speed: FOLLOW.speed, sep: true, keep: FOLLOW.keep, grimpe: k < PED_AMB };
     if (f === F_STAND) return { dx: 0, dy: 0, speed: 0, fh: FOLLOW.fh };
   }
-  if (r === NPC_STEER) return { dx: NPC_GO.dx, dy: NPC_GO.dy, speed: NPC_GO.speed, sep: m.fr > 0, grimpe: k < PED_AMB && (laHaut || grimpant(m)) };   // un ami qui court défendre ne traverse personne
+  if (r === NPC_STEER) return { dx: NPC_GO.dx, dy: NPC_GO.dy, speed: NPC_GO.speed, sep: m.fr > 0, keep: m.pers.caractere !== C_GARDE && m.mode === M_FLEE, grimpe: k < PED_AMB && (laHaut || grimpant(m)) };   // un ami qui court défendre ne traverse personne
   if (r === NPC_STAND) return NPC_STILL;
   if (r !== NPC_FIRE) return null;
   const to = m.to, act = to <= -100 && m.act === A_TAKE ? A_KICK : m.act;        // T28 : un ami ne met pas un autre joueur au sol (prise non relayée), il donne un coup de pied
@@ -87,7 +108,9 @@ const estMoi = (k: number) => k === K_ME, corpsFile: number[] = [], FILE_MOI = 5
 export function stepNpcs(): void {
   for (let i = 0; i < PED_N; i++) if (!shown(i) && minds[i].fr > 0) dropFriend(i);   // foule réduite (garde-fou de fluidité) : les amis cachés s'en vont
   for (let i = 0; i < PED_N; i++) pedGo[i] = shown(i) ? thinkNpc(i, minds[i]) : i >= PED_AMB ? NPC_STILL : null;
-  promoGo();                                                                      // spectateurs sortis de la foule : sans autre consigne, ils rejoignent leur place
+  promoGo(ouEst);                                                                 // spectateurs sortis de la foule : sans autre consigne, ils rejoignent leur place
+  temoinsPas();                                                                   // T316 : les témoins d'un coup s'écartent de son auteur
+  vivreFoule(ouEst);                                                              // T315 : qui se souvient sort de la foule
   // Rares initiatives spontanées, toujours amicales : un promeneur câline un voisin, ou moi (au plus une fois toutes les 3 min environ)
   cands.length = 0;
   for (let i = 0; i < pedVus; i++) cands.push({ key: i, x: pedSt[i].x, y: pedSt[i].y, ok: npcReady(i) && peds[i].sur <= 0 });
@@ -97,7 +120,7 @@ export function stepNpcs(): void {
   if (!enNoel() && crowdShown === PED_AMB) {
     if (net.online && mode === 'foot') cands[cands.length - 1].ok = false;
     let libres = 0; for (let k = 0; k < promo.length; k++) if (promo[k] < 0) libres++;
-    spontanePublic(tiragePublic, spontRng, minds, cands, crowd, estMoi, libres, promote, DT);
+    spontanePublic(tiragePublic, spontRng, minds, cands, crowd, estMoi, libres, i => promote(i, INVITE), DT, veutBien);
   }
   // File du camion à crêpes : prend les promeneurs sans consigne ; moi aussi, à pied et debout
   // Pas de sosie dans la file (T171, B181) : n'est pas attiré celui dont le corps y est déjà (sauf s'il sera servi avant, sosieGroupe), ni celui qui

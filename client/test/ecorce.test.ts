@@ -39,7 +39,9 @@ describe('T302 : écorce des troncs', () => {
     expect(sh.uniforms.uEcorce.value).toBe(t);
     expect(sh.fragmentShader).toContain('texture2D( uEcorce, vEc.xy * 1.0000 ).r, texture2D( uEcorce, vEc.zy * 1.0000 ).r, smoothstep( 0.25, 0.75, vEc.w )');
     // au neutre (128 / 255) le facteur vaut exactement 1 : loin, où les réductions tendent vers la moyenne, le tronc garde sa couleur
-    expect(sh.fragmentShader).toContain(`diffuseColor.rgb *= 1.0 + ${BOIS.ecorce.toFixed(4)} * ( 2.0 * be - ${(256 / 255).toFixed(4)} );`);
+    expect(sh.fragmentShader).toContain(`diffuseColor.rgb *= 1.0 + ${BOIS.ecorce.toFixed(4)} * ( 2.0 * be - ${(256 / 255).toFixed(4)} ) * ( 1.0 - smoothstep( uEcHaut, uEcHaut + ${BOIS.fondu.toFixed(4)}, vEc.y ) );`);
+    // B650 : sans paquet, la hauteur où la tuile s'efface est hors de tout arbre
+    expect(sh.uniforms.uEcHaut.value).toBeGreaterThan(100);
     expect(sh.vertexShader).toContain('normal.x * normal.x / max( 1e-4, normal.x * normal.x + normal.z * normal.z )');
     expect(BOIS.ecorce).toBeGreaterThan(0.4); expect(BOIS.ecorce).toBeLessThan(0.9);
   });

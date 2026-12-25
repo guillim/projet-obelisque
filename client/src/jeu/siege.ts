@@ -4,7 +4,7 @@ import * as det from '@shared/maths';
 import { free } from '@shared/actor';
 import { libreAuSol } from '@shared/escalade';
 import { STATICS, type SolidShape } from '@shared/world';
-import { asseoirSur, FY_ASSIS, makeSit, pasSit, placesDe, SIEGES_PLACE, poidsAssis, PORTEE_SIEGE, reculAssis, S_ASSIS, S_POSE, S_RIEN, seLeverDe, siegeDe, siegePris, voieLibre, type Ordre, type Siege } from '@shared/siege';
+import { asseoirSur, FY_ASSIS, leveeAssise, makeSit, pasSit, placesDe, SIEGES_PLACE, poidsAssis, PORTEE_SIEGE, reculAssis, S_ASSIS, S_POSE, S_RIEN, seLeverDe, siegeDe, siegePris, voieLibre, type Ordre, type Siege } from '@shared/siege';
 import { flying } from '@shared/balloon';
 import { siegesPres } from '../zones/zones';
 import { allCarStates, crowd, DT, meBody, walker, world } from './monde';
@@ -30,7 +30,7 @@ export function siegeOffert(): Siege | null {
   autour(walker.x, walker.y, PORTEE_SIEGE + 1);
   if (!pres.length) return null;
   let n = gensAutour(walker.x, walker.y, PORTEE_SIEGE + 1.5, gens);
-  for (const s of crowd.assis ?? []) if (s && Math.abs(s.x - walker.x) < 4 && Math.abs(s.y - walker.y) < 4) { gens[n++] = s.x; gens[n++] = s.y; }
+  (crowd.assis ?? []).forEach((s, i) => { if (s && !crowd.out[i] && Math.abs(s.x - walker.x) < 4 && Math.abs(s.y - walker.y) < 4) { gens[n++] = s.x; gens[n++] = s.y; } });
   const dehors = { voitures: [], cars: allCarStates, props: world.props, gens: [] };
   let best: Siege | null = null, bd = PORTEE_SIEGE;
   for (const s of pres) {
@@ -59,7 +59,7 @@ export const jeSuisAssis = (): boolean => monSiege.etat === S_POSE || monSiege.e
 function assise(q: Pose, s: Siege, u: number): Pose {
   if (u <= 0) return q;
   const k = reculAssis(u);
-  q.x += (s.x - s.dx) * k; q.y += (s.y - s.dy) * k;
+  q.x += (s.x - s.dx) * k; q.y += (s.y - s.dy) * k; q.floor = (q.floor ?? 0) + leveeAssise(s.z, k);
   q.speed = 0; q.assise = q.tilt ? 0 : poidsAssis(u);
   return q;
 }

@@ -25,6 +25,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   tel?: boolean;
   /** T262 : attitude d'une personne de la foule d'ambiance (rang dans ATTITUDES × 2 + côté), poids voulu de ses bras (0 à 1) et pieds écartés (0 ou 1) (attitudes.ts) */
   attitude?: number; attitudeW?: number; attitudeE?: number;
+  /** T340 (attitudes.ts) : endroit (0 à 1) de la boucle de gestes de qui parle ; lacet (rad, repère du corps, positif à gauche) vers celui qu'on écoute. */
+  parole?: number; attitudeVers?: number;
   /** Le vendeur tend une crêpe par-dessus le comptoir (T125, crepe.ts) ; la bouchée de qui tient une crêpe ne demande rien : `hold` suffit. */
   sert?: boolean;
   /** Batte de baseball en main ; batteT : secondes depuis le début du coup (absent : tenue sur l'épaule) ; batteV : 0 à plat, 1 de haut en bas. */
@@ -56,6 +58,8 @@ export interface Noyau {
   vis: Uint8Array; px: Float32Array; pz: Float32Array; wasNear: Uint8Array;
   /** visage : poids d'expression (4 par personne), écart du regard (rad), prochain clignement (s) */
   exw: Float32Array; gaze: Float32Array; nextBlink: Float64Array;
+  /** fermeture des mains (T176, poing.ts) : 2 par personne, droite puis gauche, 0 ouverte à 1 poing */
+  poing: Float32Array;
 }
 
 /** Contexte d'une pose : entrées (personne, pose voulue, instant, pas de temps), puis valeurs publiées par les étapes pour les suivantes. */

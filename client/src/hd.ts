@@ -148,6 +148,9 @@ export function lireKtx2(buf: ArrayBuffer): Ktx2 {
 // l'envoi). Ici la texture est allouée (texStorage2D) puis remplie par bandes de blocs, OCTETS_IMAGE au plus par image, depuis
 // hdTick ; Three la lit comme une ExternalTexture (aucun envoi de sa part). Elle est libérée ici, jamais par Three.
 const OCTETS_IMAGE = 64 * 1024;
+// T298 : avant le départ (hdDemarrer pas encore appelé) seul le paquet des personnes envoie, derrière l'écran d'accueil, où
+// personne ne voit une image longue : bandes quatre fois plus larges, pour que ses modèles soient posés avant le toucher
+const OCTETS_ACCUEIL = 4 * OCTETS_IMAGE;
 interface Envoi { k: Ktx2; gl: WebGLTexture; niveau: number; ligne: number; fait: () => void; rate: (e: Error) => void }
 const envois: Envoi[] = [];
 const vivantes = new Set<WebGLTexture>();
@@ -418,7 +421,7 @@ export function hdTick(force?: number): void {
   const now = performance.now(), dt = force ?? (dernierTick ? (now - dernierTick) / 1000 : 0); dernierTick = now;
   veiller(now);
   if (etat.etat === 'charge' && force === undefined) etat.pireImageMs = Math.max(etat.pireImageMs, Math.round(dt * 1000));
-  pousser(force === undefined ? OCTETS_IMAGE : Infinity);
+  pousser(force !== undefined ? Infinity : ctx ? OCTETS_IMAGE : OCTETS_ACCUEIL);
   ciel?.tick(force);
   const k = dt / FONDU_S;
   if (hdU.hdMur.value < cible.pierre) hdU.hdMur.value = Math.min(cible.pierre, hdU.hdMur.value + k);
