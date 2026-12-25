@@ -5918,6 +5918,16 @@ Retour sur la première passe (section T320 plus haut, dont les figures à pans 
 - **Traces de promeneurs refaites.** `grimpe.test.ts` (graines 1 et 2) et `comportements.test.ts` (trois derniers jalons de la graine 2) épinglent la simulation : elles ont changé, donc un promeneur à but contourne désormais un deux-roues ; lequel et où n'a pas été regardé. Les autres contrôles de ces essais (personne dans le décor, hors carte, enfermé) passent. `sim.test.ts` : les barrières Vauban ne sont plus les dernières de la liste, les deux-roues les suivent.
 - **Non vérifié.** Temps d'image ; bascule de niveau en mouvement ; chute vue par un autre téléphone ; tous les essais de rendu (`densite`, `contact`, `chaud`, `demarrage`, `regression`, `multi`) ; un iPhone.
 
+## T351 : contrôle d'acceptation d'un lieu (25 déc. 2026)
+
+- **Pourquoi.** Sur les deux zones, les passes de détail, revues et corrections ont pris l'essentiel des jetons pour des défauts qu'un script montre au premier paquet (mesure de l'orchestrateur : 80 %).
+- **Ce qui est fait.** `test/lieu/` (`monde.mjs` monte la zone par les exports de `ZONES` et le monde du jeu, et met à plat paquet, copies et pièces gardées de la place ; `regles.mjs` ; `exceptions.mjs` ; `images.mjs`), `test/lieu.mjs` (commande, sources chargées par vite), `test/lieu.test.mjs` (chaque zone, puis chaque règle en échec sur une copie abîmée). Règles et seuils : `docs/lieux/controle.md`.
+- **Trouvé (mesuré).** Royale : 481 cases d'arrêt sans dessin au bord nord ; raccord 32 % des tronçons hors tolérance (y 500 à 620, écart médian 0 m en plan, 2,7 m au faîte) ; 58 032 triangles sur 60 000 ; textures 23,8 Mio sur 24. Tuileries : 8 enclos inatteignables (1 167 m²) ; une pose de caméra hors de l'aire au portail ; 59 778 triangles en (293, 63) ; paquet à 93 % de son plafond. Caméra : voir B712. Sièges de la Royale tous au-delà de 60 % de la profondeur (ses terrasses), non jugé.
+- **Doublons retirés.** Poids, aire et 24 Mio de textures dans `zones.test.mjs` et `tuileries.test.mjs` ; les deux seuils de `t287.test.mjs` (ses témoins restent).
+- **Temps.** `lieu.test.mjs` seul : 10,7 et 11,3 s (4 cœurs, charge ≈ 6) ; commande : 1,5 s (Royale), 7,8 s (Tuileries) ; planches : 107 à 113 s.
+- **Backlog.** B712 : la caméra à pied n'a pas de collision (face à moins de 45 cm sur 37 ‰ des poses ; dans un bloc haut sur 19 ‰ Royale, 11 ‰ Tuileries ; au portail des Tuileries (107,6 ; 3,1) elle sort de l'aire). B713 : Royale, arrêt sans dessin au bord nord (y = 662, |x| ≈ 33) et lointain différent du paquet de y = 500 à 620 (31 tronçons sur 97) ; Tuileries, 59 778 triangles en (293, 63), au-dessus des 58 500 de `tuileries.test.mjs`, qui n'essaie pas ce point.
+- **Branche.** `t351-controle-lieu`, non poussée.
+- **Non vérifié.** Aucun essai de rendu de la suite (`regression`, `multi`, `perf`, `zones.mjs`) ; les enclos des Tuileries et les écarts du fond de la Royale n'ont pas été regardés un à un ; rien sur iPhone.
 ## T350 — tour de parole, public au repos, marcheurs arrêtés (25 déc., builder-visual, branche locale `t350-parole` depuis 3e1e77ef)
 
 Reprend B670 et B641. Règles, chiffres et limites : `docs/domaines/personnages.md` (« Turn-taking and people at rest »).
