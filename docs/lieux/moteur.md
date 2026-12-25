@@ -118,7 +118,7 @@ Looking back from the street the whole square is in the picture: before T193 tha
 
 **The rule (`client/src/zones/recul.ts`, pure).**
 - A thing has a range R: `porteeDe(size)` = 85.7 m per metre of its largest dimension, never under 80 m. That is the screen height of a person at 150 m (1.75 m: 3.9 px of the 390 of an iPhone in landscape, field of view 60°), the range the plan row asked for people.
-- **No switch at a line.** At the square's edge the applied range is 520 m, whose fade band starts beyond the longest sight line of the square (405 m of diagonal plus the camera's 8.6 m), so crossing the edge removes nothing. It then comes down linearly to R over the first 25 m outside the square (the standby line is at 27 m): what goes is always the farthest thing, already beyond R, so smaller than 4 px.
+- **No switch at a line.** At the square's edge the applied range is 520 m, whose fade band starts beyond the longest sight line of the square (405 m of diagonal plus the camera's 7.2 m), so crossing the edge removes nothing. It then comes down linearly to R over the first 25 m outside the square (the standby line is at 27 m): what goes is always the farthest thing, already beyond R, so smaller than 4 px.
 - **A fade, not a pop.** Over the last 20 % of the applied range (120 to 150 m for a person) a person sinks into the ground by up to 2.2 m and a piece of furniture shrinks towards its foot; only then is it left out. One 0.2 m step of the player or of the thing changes its visible share by less than a quarter (tested against the same rule written as a threshold, which jumps by 1).
 
 **What goes, and where** (ranges once 25 m outside the square):

@@ -5,6 +5,7 @@ import { dansBoite, ECART_MUR, glisseMur } from '../src/zones/camera-mur';
 import { fermerZone, ouvrirZone } from '@shared/world';
 import { collideStatics } from '@shared/walker';
 import { nomPaquet, ZONES } from '@shared/zones';
+import { foot } from '../src/tuning';
 
 const cat = ZONES[0];
 const textes = import.meta.glob<string>('../public/zones/*.txt', { query: '?raw', import: 'default', eager: true });
@@ -17,14 +18,14 @@ const NORD = Math.PI / 2;
 
 describe('caméra contre une façade', () => {
   it('glisse de côté, dans les deux sens, jusqu\'à l\'écart voulu ; rien au large, rien sur la place, dos au mur', () => {
-    // le héros longe un mur vers le nord : la caméra est 6 m derrière lui, à 0,3 ou 0,5 m du bord de l'aire
+    // le héros longe un mur vers le nord : la caméra est foot.camDist derrière lui, à 0,3 ou 0,5 m du bord de l'aire
     for (const [x, y] of [[10.27, 184], [13.98, 250], [-13.5, 250]]) {
-      const g = glisse(x, y - 6, NORD), cote = Math.sign(x);
+      const g = glisse(x, y - foot.camDist, NORD), cote = Math.sign(x);
       expect(g[1]).toBeCloseTo(0, 9);
       expect(Math.sign(g[0]), `${x},${y}`).toBe(-cote);
       expect(Math.abs(g[0])).toBeGreaterThan(0.1); expect(Math.abs(g[0])).toBeLessThan(1.3);
       // les deux côtés de la caméra sont alors à ECART_MUR du mur
-      for (const s of [-1, 1]) expect(dedans(x + g[0] + s * ECART_MUR, y - 6)).toBe(true);
+      for (const s of [-1, 1]) expect(dedans(x + g[0] + s * ECART_MUR, y - foot.camDist)).toBe(true);
     }
     // juste après le décrochement du palais (le mur passe de 11,4 à 14,4 m) : glisser ne suffit pas, elle avance aussi
     const c = glisse(13.98, 198, NORD);
