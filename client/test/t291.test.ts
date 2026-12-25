@@ -108,17 +108,18 @@ describe('T291 : cuisson', () => {
       expect(tons.size).toBeGreaterThanOrEqual(2); for (const t of tons) expect(Math.abs(t)).toBeLessThanOrEqual(0.045);
     }
   });
-  it('sol vécu : crasse en plusieurs niveaux le long des bords, chemins clairs, dans des opacités bornées', () => {
+  it('sol vécu : crasse en plusieurs niveaux le long des bords, chemins foulés, dans des opacités bornées', () => {
     const toileVecu = traces.find(t => t.trait && t.w === WV && t.style.startsWith(`rgba(${VECU.rgb},`))!.toile, vecu = traces.filter(t => t.toile === toileVecu);
-    const crasse = vecu.filter(t => t.trait && t.style.startsWith(`rgba(${VECU.rgb},`) && t.pts.length > 50), clair = vecu.filter(t => t.trait && t.style.startsWith(`rgba(${VECU.clair},`) && t.pts.length > 20);
+    const crasse = vecu.filter(t => t.trait && t.style.startsWith(`rgba(${VECU.rgb},`) && t.pts.length > 50), foulee = vecu.filter(t => t.trait && t.style.startsWith(`rgba(${VECU.gris},`) && t.pts.length > 20);
     const alpha = (t: Trace) => +t.style.match(/,([\d.]+)\)$/)![1];
-    // dallages : (niveaux − 1) × piles ; demi-place : (niveaux − 1) × piles
+    // dallages : (niveaux − 1) × piles ; demi-place : (niveaux − 1) × piles (les traits du fil d'eau de T293, plus courts, sont relevés par t293.test.ts)
     expect(crasse).toHaveLength((VECU.niveaux - 1) * (VECU.crasse.length + VECU.crassePlace.length));
-    expect(clair).toHaveLength((VECU.niveaux - 1) * VECU.usure.length);
+    expect(foulee).toHaveLength((VECU.niveaux - 1) * VECU.foulee.length);
     expect(new Set(crasse.map(alpha)).size).toBeGreaterThanOrEqual(6);
-    // au plus fort (niveau 3, traits empilés) : la crasse reste sous 25 % (20 % sur la demi-place) ; l'usure pèse moins qu'elle, le ton moyen des dallages ne monte pas
+    // au plus fort (niveau 3, traits empilés, avant le rongeur qui en retire plus du tiers en moyenne) : la crasse reste sous 50 % (45 % sur
+    // la demi-place), au-dessus de ce que T291 posait (22 %) ; les chemins foulés pèsent moins qu'elle
     const fort = (p: readonly (readonly [number, number])[]) => p.reduce((a, [, x]) => a + x, 0) * (VECU.niveaux - 1);
-    expect(fort(VECU.crasse)).toBeLessThan(0.25); expect(fort(VECU.crasse)).toBeGreaterThan(0.1); expect(fort(VECU.crassePlace)).toBeLessThan(0.2); expect(fort(VECU.usure)).toBeLessThan(fort(VECU.crasse));
+    expect(fort(VECU.crasse)).toBeLessThan(0.5); expect(fort(VECU.crasse)).toBeGreaterThan(0.22); expect(fort(VECU.crassePlace)).toBeLessThan(0.45); expect(fort(VECU.foulee)).toBeLessThan(fort(VECU.crasse));
     // peint à part, sur une toile `VECU_DIV` fois moins définie, où rien d'autre n'est peint ; posée une fois sur la couleur, après la vie
     // du sol de T46 (ses dalles teintées) : rien de T46 ne la recouvre, et aucun trait large ne coûte en pleine définition
     expect(WV).toBeLessThan(MW); expect(couleur.filter(t => t.trait && t.style.startsWith(`rgba(${VECU.rgb},`) && t.pts.length > 50)).toHaveLength(0);
@@ -141,10 +142,10 @@ describe('T291 : sol vécu, fonctions pures', () => {
     expect(parNiveau[0] / total).toBeLessThan(0.4);
     expect(tronconner(polys, true, 3)).toEqual(tron);
   });
-  it('les chemins usés passent sur du dallage', () => {
+  it('les chemins foulés passent sur du dallage', () => {
     let n = 0, sur = 0;
     for (const ch of CHEMINS) for (let i = 0; i + 1 < ch.length; i++) for (let t = 0; t < 1; t += 0.05) { const x = ch[i][0] + (ch[i + 1][0] - ch[i][0]) * t, y = ch[i][1] + (ch[i + 1][1] - ch[i][1]) * t, k = surfaceAt(x, y);
-      n++; if (k === 'island' || k === 'block' || k === 'walk') sur++; }
+      n++; if (k === 'island' || k === 'block' || k === 'walk' || k === 'plaza') sur++; }
     expect(CHEMINS.length).toBeGreaterThanOrEqual(14); expect(sur / n).toBeGreaterThan(0.9);
   });
   it('cinq fois moins de dalles teintées une à une, et plus légères', () => {

@@ -119,7 +119,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B561 | Left by the merge of PR #95 (T64c second part): no test checks that a lamp the lamplighters keep dark lights no wall pool and no stone (true today, measured once in the page: `lumiere.md`); the lamps lighting one by one as the leader passes and the lamplighters themselves were not looked at after the merge (the probe's clock jumped past the first walk); the booth reads as a black block from behind (seen from the south at 10 m); the invented duo's name, a play on a real duo's name, stays (owner, 25 Dec: "Garde le nom, c'est ok") | later |
 | B546 | Review of 24 Dec: the Christmas fir at 5 m (36, −1.5, N) reads as flat white and green paper shards; B537's triangle at (36, 14, N) is the camera inside it. | todo | builder-visual | |
 | B547 | Review of 24 Dec: the coach at the avenue closure is a box with painted windows, the Marly pedestals one-colour blocks (with B535). | todo | builder-visual | |
-| B596 | From T291: the lived-in layer (`decor/sol-vecu.ts`, `VECU`) is faint at the game camera: raise it, look again; no night sheen towards the lamps. | todo | builder-visual | |
 | B550 | Found in T257: car headlamps light the road only; the car ahead, people and walls stay dark, and the additive core flattens the ground's joints. Upright fans on the nearest solid ahead (the reach grid of `decor/phares.ts` knows it), a `FEUX`-like uniform for people, or the pool merged into `nuit-flaques` to take the draw call back. | todo | builder-visual | |
 | B551 | Left from T257 (review of 24 Dec, rank 10): the south bank seen from (0, −120, −N) is a dark band: a scatter of lit windows (`fenetresLoin` only takes façades facing the obelisk within 460 m) and a few quay lamps with their streak in the Seine, as quads in `nuit-flaques`. | todo | builder-visual | |
 | B552 | After T258: from 14 to 30 m everyone stands bolt upright; the crowd's seven stances (T78) barely read at 25 to 50 px and never change. Wanted: crossed arms, a hand on a bag strap, pairs turned to each other, slow changes, neighbours different, the concert when it does not dance; costs rows in the crowd bone texture (300 KB for T241's four loops) |
@@ -131,6 +130,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B584 | (T271) Tuileries basins: people, chairs and the jet are not reflected in the water; the arch stays pale beyond 400 m (fog of the square) |
 | B608 | T285: bark of grove trunks is geometry (flat facets up close): a bark texture or finer per-pixel pattern needs the hub's wood shader |
 | B609 | T285: hub lawns beyond x = 600 are flat green planes seen from the garden's east end (`lointain.ts`) |
+| B611 | (T293) Former lanes on the palace setts read as pale parallel bands; north raised area (58, 128) plain, 11 levels lighter. |
+| B612 | (T293) No warm ground sheen near lamps at night (no lamp term in the ground shader). |
 | B606 | T284: `inst[].large` and `teinte` of tree lots are used by no pack: remove them or use them |
 | B607 | T284: at the gate swap far walls show no windows, zone roof line fuller |
 | B610 | T286: the camera rule reads an overhead-only solid as a column from the ground (`decor/devant.ts`), so a sight line under a canopy also dithers |
