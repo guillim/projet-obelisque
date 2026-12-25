@@ -1,10 +1,12 @@
 // Caméra contre une façade et terrasses, étals, grilles solides de la rue Royale (T281).
 import { describe, expect, it } from 'vitest';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
-import { BRAS, brasCamera, dansBoite, dansUnMur, ECART_MUR, glisseMur, type Mur } from '../src/zones/camera-mur';
+import { BRAS, brasCamera, dansBoite, dansUnMur, ECART_MUR, glisseMur, PRES_MIN, type Mur } from '../src/zones/camera-mur';
+import { dansFacade, dehors } from '../src/decor/devant';
 import { fermerZone, ouvrirZone } from '@shared/world';
 import { collideStatics } from '@shared/walker';
 import { nomPaquet, ZONES } from '@shared/zones';
+import { foot } from '../src/tuning';
 
 const cat = ZONES[0];
 const textes = import.meta.glob<string>('../public/zones/*.txt', { query: '?raw', import: 'default', eager: true });
@@ -17,18 +19,18 @@ const NORD = Math.PI / 2;
 
 describe('caméra contre une façade', () => {
   it('glisse de côté, dans les deux sens, jusqu\'à l\'écart voulu ; rien au large, rien sur la place, dos au mur', () => {
-    // le héros longe un mur vers le nord : la caméra est 6 m derrière lui, à 0,3 ou 0,5 m du bord de l'aire
+    // le héros longe un mur vers le nord : la caméra est foot.camDist derrière lui, à 0,3 ou 0,5 m du bord de l'aire
     for (const [x, y] of [[10.27, 184], [13.98, 250], [-13.5, 250]]) {
-      const g = glisse(x, y - 6, NORD), cote = Math.sign(x);
+      const g = glisse(x, y - foot.camDist, NORD), cote = Math.sign(x);
       expect(g[1]).toBeCloseTo(0, 9);
       expect(Math.sign(g[0]), `${x},${y}`).toBe(-cote);
       expect(Math.abs(g[0])).toBeGreaterThan(0.1); expect(Math.abs(g[0])).toBeLessThan(1.3);
       // les deux côtés de la caméra sont alors à ECART_MUR du mur
-      for (const s of [-1, 1]) expect(dedans(x + g[0] + s * ECART_MUR, y - 6)).toBe(true);
+      for (const s of [-1, 1]) expect(dedans(x + g[0] + s * ECART_MUR, y - foot.camDist)).toBe(true);
     }
     // juste après le décrochement du palais (le mur passe de 11,4 à 14,4 m) : glisser ne suffit pas, elle avance aussi
     const c = glisse(13.98, 198, NORD);
-    expect(c[0]).toBeLessThan(0); expect(c[1]).toBeGreaterThan(1); expect(c[1]).toBeLessThanOrEqual(3);
+    expect(c[0]).toBeLessThan(0); expect(c[1]).toBeGreaterThan(1); expect(c[1]).toBeLessThanOrEqual(foot.camDist - PRES_MIN);
     for (const s of [-1, 1]) expect(dedans(13.98 + c[0] + s * ECART_MUR, 198 + c[1])).toBe(true);
     // à la porte, la caméra en deçà reste en place
     expect(glisse(0, 168, NORD)).toEqual([0, 0]);
@@ -66,5 +68,35 @@ describe('terrasses du jardin : la caméra se rapproche au lieu d’y entrer', (
   it('le bras varie sans saut quand le joueur s’approche ; un muret ou un arbre ne compte pas', () => {
     let a = bras(0, 9, Math.PI / 2); for (let y = 9; y > 1.2; y -= 0.05) { const b = bras(0, y, Math.PI / 2); expect(Math.abs(b - a)).toBeLessThan(0.3); a = b; }
     expect(bras(0, 1, Math.PI / 2, [{ ...mur, z: 0.7 }])).toBe(6); expect(bras(0, 1, Math.PI / 2, [{ ...mur, tag: 'zone-arbre' }])).toBe(6);
+  });
+});
+
+// T421 : dos à une façade la caméra reste à sa distance, dans l'immeuble, et l'immeuble s'ouvre en entier
+describe('dos à une façade', () => {
+  const pose = (x: number, y: number) => { const g = glisse(x - foot.camDist, y, 0), c = { x: x - foot.camDist + g[0], y: y + g[1], z: foot.camHeight }, s = { x, y, z: 0 };
+    return { recul: Math.hypot(c.x - x, c.y - y), ouvert: dansFacade(c, s, false) }; };
+  it('la caméra ne s\'approche pas à moins de PRES_MIN, et tout s\'ouvre ; au milieu de la rue ou sur la place, non', () => {
+    ouvrirZone(sim, cat.porte);
+    try {
+      for (const [x, y] of [[-8.4, 175.6], [-11.4, 325.6]]) { const p = pose(x, y); expect(p.recul, `${x},${y}`).toBeGreaterThanOrEqual(PRES_MIN); expect(p.ouvert, `${x},${y}`).toBe(true); }
+      expect(pose(0, 250).ouvert).toBe(false);
+      // la caméra au bord de l'aire : ouvert dès 0,1 m dehors, refermé à 0,35 m dedans ; ±0,2 m autour du seuil ne bascule pas
+      const a = (x: number, tenu: boolean) => dansFacade({ x, y: 325.6, z: foot.camHeight }, { x: x + foot.camDist, y: 325.6, z: 0 }, tenu);
+      let bord = -10; while (!a(bord, false)) bord -= 0.01;
+      expect(bord).toBeLessThan(-10.5); expect(a(bord + 0.2, true)).toBe(true); expect(a(bord + 0.4, true)).toBe(true); expect(a(bord + 0.2, false)).toBe(false); expect(a(bord + 0.5, true)).toBe(false);
+      // sur la place, une caméra sortie de l'aire garde l'ellipse
+      expect(dehors({ x: 0, y: -180, z: 2.35 }, { x: 0, y: -168, z: 0 }, false)).toBe(true); expect(dansFacade({ x: 0, y: -180, z: 2.35 }, { x: 0, y: -168, z: 0 }, false)).toBe(false);
+    } finally { fermerZone(cat.nom, cat.porte); }
+  });
+});
+
+// T160 : à l'encoche entre deux boîtes de l'aire, les deux côtés de la caméra peuvent être dans l'aire et pas elle
+describe('encoche entre deux boîtes', () => {
+  it('la caméra elle-même est dans l\'aire, pas seulement ses deux côtés', () => {
+    // couloir vers le nord fendu par un poteau mince ; la caméra juste dessus
+    const z = { aire: [{ x: 0, y: 0, hw: 3, hh: 10 }], cat: { x: 0, y: -50, nx: 0, ny: 1, murs: [{ x: 0, y: 0, hw: 0.1, hh: 0.3 }] } };
+    const g = glisseMur(z, 0, 0, 0, 1, [0, 0]);
+    expect(Math.abs(g[0])).toBeGreaterThan(0.1); expect(Math.abs(g[0])).toBeLessThan(0.3);
+    expect(glisseMur({ ...z, cat: { ...z.cat, murs: [] } }, 0, 0, 0, 1, [0, 0])).toEqual([0, 0]);
   });
 });

@@ -117,7 +117,7 @@ body.foot #lap{display:none}
 #lap b{font-size:13px;font-weight:700;letter-spacing:0}
 #lap small{font-size:13px;opacity:.8;font-weight:500;margin-left:6px}
 #lap.flash{background:var(--gold);color:var(--ink);text-shadow:none}
-#speed{bottom:calc(10px + var(--sb));left:50%;transform:translateX(-50%);font-size:20px}
+#speed{bottom:calc(4px + var(--sb) * .6);left:50%;transform:translateX(-50%);font-size:20px}
 #speed small{font-size:12px;opacity:.75;margin-left:3px}
 #coins{left:calc(8px + var(--sl));top:calc(58px + var(--st));font-size:13px;padding:3px 9px}
 #coins.done{color:var(--gold)}
@@ -284,6 +284,7 @@ body.debug #stats{display:block}
 #start[data-step=pseudo] h1{display:none}
 #start[data-step=pseudo] .step{gap:6px}
 #start[data-step=pseudo] .tag{margin-top:auto}
+@media (max-height:350px){#speed{font-size:17px;padding:2px 11px}}
 @media (max-height:350px),(max-width:700px){
 #start{gap:6px;padding-top:calc(6px + var(--st));padding-bottom:calc(5px + var(--sb))}
 #start h1{font-size:20px}

@@ -12,7 +12,7 @@ vi.mock('../src/audio', () => ({ unlockAudio: () => { m.son++; } }));
 vi.mock('../src/hd', () => ({ HD_N: 2, hdEtat: () => m.hd, hdFini: () => m.fini, hdAttendFinesse: () => m.attend }));
 vi.mock('../src/net', () => ({ net: { online: false } }));
 vi.mock('../src/people', () => ({ prochesEtat: () => m.proches }));
-vi.mock('../src/tuning', () => ({ foot: { camDist: 6, camHeight: 2.9 } }));
+vi.mock('../src/tuning', () => ({ foot: { camDist: 4.7, camHeight: 2.35 } }));
 vi.mock('../src/jeu/monde', () => ({
   camera: { fov: 60, position: { set: () => {} }, lookAt: () => {}, updateProjectionMatrix: () => {} }, get crowdShown() { return m.foule; }, meBody: { down: 0, stag: 0, fly: {} },
   PR_MAX: 2, PR_MIN: 0.75, get pixelRatio() { return m.ratio; }, renderer: { info: { render: { calls: 100, triangles: 1000 } } }, scene: {}, walker: m.walker, wPrev: {},

@@ -6,14 +6,14 @@ const ENTIERE = typeof location !== 'undefined' && /[?&]lignes=0\b/.test(locatio
 // plages réutilisées d'une image à l'autre : three vide la liste après l'envoi, pas les objets
 const reserve = new WeakMap<THREE.DataTexture, { start: number; count: number }[]>();
 
-/** Marque les `n` premières lignes de `t` (de `pas` flottants chacune) pour le prochain envoi. Une plage par ligne : three 0.187
+/** Marque `n` lignes de `t` (de `pas` flottants chacune) à partir de la ligne `de` (toujours la même pour une texture ; T391 : le bout de la table de la foule) pour le prochain envoi. Une plage par ligne : three 0.187
  *  envoie chaque plage sur une hauteur d'un texel (WebGLTextures.updateTexture), une plage ne doit donc pas déborder de sa ligne.
  *  Les plages d'une image non envoyée (maillage pas dessiné) sont remplacées, elles ne s'accumulent pas. */
-export function envoyerLignes(t: THREE.DataTexture, n: number, pas: number): void {
+export function envoyerLignes(t: THREE.DataTexture, n: number, pas: number, de = 0): void {
   t.needsUpdate = true;
-  if (ENTIERE) return;
+  if (ENTIERE && !de) return;
   let plages = reserve.get(t);
   if (!plages) reserve.set(t, plages = []);
   t.clearUpdateRanges();
-  for (let r = 0; r < n; r++) t.updateRanges.push(plages[r] ??= { start: r * pas, count: pas });
+  for (let r = 0; r < n; r++) t.updateRanges.push(plages[r] ??= { start: (de + r) * pas, count: pas });
 }

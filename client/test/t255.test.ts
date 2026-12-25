@@ -256,7 +256,8 @@ describe('T255 : lumière des réverbères sur la pierre', () => {
     expect(construire(s2).n).toBe(0);
     const construireFlaques = (sc: THREE.Scene | null) => { const g = flaquesMesh([lampe], NUIT.flaque, sc); let q = g.next(); while (!q.done) q = g.next(); return q.value; };
     const sans = construireFlaques(null), avec = construireFlaques(scene);
-    expect(avec.geometry.index!.count / 3 - sans.geometry.index!.count / 3).toBe(r.n); expect(avec.userData.t255.pierre).toBe(r.n);
+    // T395 : avec la scène (la nuit du festival), la flaque au sol d'une lampe de la place n'est plus un éventail : le sol la compte
+    expect(sans.geometry.index!.count / 3).toBe(48); expect(avec.geometry.index!.count / 3).toBe(r.n); expect(avec.userData.t255.pierre).toBe(r.n);
     expect(LAMPE_PIERRE.triangles).toBeLessThanOrEqual(6000);
   });
   it('obélisque : le fût est sombre et bleuté en haut, clair et rosé au pied (plus de vert et de bleu que la lumière orange seule)', () => {

@@ -7,7 +7,8 @@
 //  - plaqué ou mis au sol : une fois relevé, se venge parfois (coup de poing, coup de pied ou plaquage), sinon s'éloigne en marchant ;
 //  - câliné : rend souvent le câlin quand sa léthargie se termine ;
 //  - en groupe (2 ou 3 qui marchent ensemble) : si l'un est frappé ou plaqué, les autres peuvent riposter avec lui (3 au plus) ;
-//  - rarement, de lui-même : câline un voisin (ou le joueur). Jamais d'attaque sans provocation (choix du propriétaire, 17 déc.).
+//  - rarement, de lui-même : câline un voisin (ou le joueur). Jamais d'attaque d'un joueur sans provocation (propriétaire, 17 déc.) ;
+//    entre deux passants, de rares bagarres sans provocation (propriétaire, 25 déc., rixe.ts).
 // Limites pour que le jeu reste agréable : au moins NPC_CD s entre deux initiatives d'un même personnage ; jamais deux inconnus à la fois
 // sur la même cible (un groupe provoqué : trois au plus) ; il s'approche à portée avant d'agir et abandonne si la cible s'éloigne ou tarde.
 // T59c : l'esprit (modes, poursuite, pas de décision) ; les réactions à un geste sont dans riposte.ts, la riposte du groupe
@@ -19,6 +20,7 @@ import { TAKE_REACH } from '../takedown';
 import { KICK_REACH, KICK_STEP } from '../kick';
 import type { Ped } from '../peds';
 import { makePersonne, oublier, type Personne } from './memoire';
+import type { Bagarre } from './bagarre';
 
 export const A_NONE = 0, A_PUNCH = 1, A_TAKE = 2, A_HUG = 3, A_KICK = 4;
 export const M_IDLE = 0, M_CHASE = 1, M_FLEE = 2, M_LATER = 3, M_HOLD = 4;
@@ -44,10 +46,12 @@ export const HUG_REACH = 1.2;            // m : distance du câlin (le joueur c�
 // T314 (caractere.ts) : pers la fiche de la personne (caractère, souvenirs) ; pours s de poursuite restantes d'un bagarreur ; rend clé de
 // celui à qui il rend un coup (ce n'est pas une agression) ; tir s depuis son geste pendant lesquelles ses alliés attendent ; dit émoji à
 // montrer (-1 aucun) ; regard s à regarder `vers` ; evite s avant de rechoisir son cap de fuite ; bx, by, bt : poursuite bloquée.
-export interface Mind { pers: Personne; pours: number; rend: number; tir: number; dit: number; regard: number; vers: number; evite: number; bx: number; by: number; bt: number; mode: number; act: number; to: number; t: number; n: number; cd: number; fx: number; fy: number; speed: number; r: number; calm: boolean; g: number; fr: number; fl: number; fw: number; fs: number; dcd: number }
+// Bagarre à plusieurs (T400, bagarre.ts) : bg celle où il est, coups qui lui restent, place son angle sur le cercle, attend s depuis son
+// dernier coup, pret en position de frapper ; bx0, by0 sa position au dernier pas.
+export interface Mind { bg: Bagarre | null; coups: number; place: number; sx: number; sy: number; cx: number; cy: number; coince: number; attend: number; pret: boolean; vu: boolean; bx0: number; by0: number; pers: Personne; pours: number; rend: number; tir: number; dit: number; regard: number; vers: number; evite: number; bx: number; by: number; bt: number; mode: number; act: number; to: number; t: number; n: number; cd: number; fx: number; fy: number; speed: number; r: number; calm: boolean; g: number; fr: number; fl: number; fw: number; fs: number; dcd: number }
 export const PERSONNE_RIEN = -9;         // aucune clé (celle d'un corps sans identité ici, jeu/coups.ts NOBODY)
 export const ECART_COUPS = 1.2;          // s : deux alliés ne frappent pas la même cible plus rapprochés que cela
-export function makeMind(seed: number, calm = false, g = -1): Mind { return { mode: M_IDLE, act: A_NONE, to: 0, t: 0, n: 0, cd: 0, fx: 0, fy: 0, speed: 0, r: (seed * 2654435761) >>> 0 || 1, calm, g, fr: 0, fl: 0, fw: 0, fs: 0, dcd: 0, pers: makePersonne(), pours: 0, rend: PERSONNE_RIEN, tir: 0, dit: -1, regard: 0, vers: PERSONNE_RIEN, evite: 0, bx: 0, by: 0, bt: 0 }; }
+export function makeMind(seed: number, calm = false, g = -1): Mind { return { bg: null, coups: 0, place: NaN, sx: NaN, sy: NaN, cx: NaN, cy: NaN, coince: 0, attend: 0, pret: false, vu: false, bx0: NaN, by0: NaN, mode: M_IDLE, act: A_NONE, to: 0, t: 0, n: 0, cd: 0, fx: 0, fy: 0, speed: 0, r: (seed * 2654435761) >>> 0 || 1, calm, g, fr: 0, fl: 0, fw: 0, fs: 0, dcd: 0, pers: makePersonne(), pours: 0, rend: PERSONNE_RIEN, tir: 0, dit: -1, regard: 0, vers: PERSONNE_RIEN, evite: 0, bx: 0, by: 0, bt: 0 }; }
 export function makeMinds(n: number, seed = 31): Mind[] { return Array.from({ length: n }, (_, i) => makeMind(seed * 977 + i * 7919 + 1)); }
 export function rand(m: { r: number }): number { m.r = (m.r * 1664525 + 1013904223) >>> 0; return m.r / 4294967296; }
 

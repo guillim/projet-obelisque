@@ -16,7 +16,6 @@ type Ou = (k: number) => Vu | null;
 const G0 = 1000;                         // groupes de la foule parmi les esprits : au-delà de ceux des promeneurs
 const FRAIS = 4;                         // s : qui vient de recevoir un geste (ou de sortir avec son groupe) garde sa place au moins ce temps
 export const INVITE = -1;                 // tiré de la foule pour un câlin spontané (T311) : il cède sa place à tous les autres motifs
-export const MENEURS = 2;                // bagarreurs d'un groupe qui viennent avec la victime : trois au plus agissent
 
 interface Etat { fiches: Personne[]; suivis: Set<number>; motif: Int8Array; quand: Float64Array; t: number }
 const etats = new WeakMap<object, Etat>();
@@ -36,7 +35,7 @@ export function rappeler(k: number, motif: number): void { const e = etat(); if 
 export function quitter(k: number): void {
   const e = etat(), i = promo[k], m = minds[PED_AMB + k];
   if (e.fiches[i].souvenirs.length) e.suivis.add(i);
-  m.pers = makePersonne(); m.g = -1; m.pours = 0;
+  m.pers = makePersonne(); m.g = -1; m.pours = 0; m.bg = null;
 }
 /** La place de réserve à libérer pour un motif plus fort, -1 sinon. Ni un ami, ni qui est dans un geste ; d'abord qui ne fait plus rien,
  *  puis qui est le plus près de sa place. `ecart` : sa distance à sa place, Infinity si on le verrait la rejoindre. Un geste reçu (motif 2)
@@ -63,6 +62,8 @@ export function aCeder(motif: number, enGeste: (p: number) => boolean, ecart: (p
   }
   return best;
 }
+/** La fiche de la personne de la foule s (la même, dans la foule ou sortie). */
+export const ficheDe = (s: number) => etat().fiches[s];
 /** Un câlin spontané avec le spectateur s et la clé k (null : un autre spectateur) ? Pas avec qui garde rancune ni avec qui fuit ou
  *  poursuit. */
 export function veutBien(s: number, k: number | null): boolean {
@@ -97,8 +98,8 @@ function regarder(i: number, x: number, y: number): void {
   if (a.kind[i]) { a.st[i] = 3; a.tm[i] = REGARD + 1; a.face[i] = cap; return; }
   const h = humeur(crowd); h.vu[i] = REGARD + 1; h.hb[i] = cap;
 }
-/** La personne sortie sur la place p vient d'être agressée par `from` : son groupe réagit (bagarreurs : deux viennent avec elle, les autres
- *  regardent ; peureux et ordinaires : tous sortent, s'il y a des places). */
+/** La personne sortie sur la place p vient d'être agressée par `from` : son groupe réagit (tous sortent, s'il y a des places ; bagarreurs : tous
+ *  viennent se battre, T400). */
 export function reagirFoule(p: number, from: number, ouEst: Ou, npcReady: (k: number) => boolean): void {
   const e = etat(), i = promo[p - PED_AMB]; if (i < 0) return;
   rappeler(p - PED_AMB, 2);                                                       // frappé sur sa place de réserve : il la garde
@@ -109,16 +110,13 @@ export function reagirFoule(p: number, from: number, ouEst: Ou, npcReady: (k: nu
   const membres: number[] = [];
   for (let j = crowd.n0; j < crowd.n; j++) if (j !== i && crowd.amb.grp[j] === g && (promo.includes(j) || la(j)) && d(j) < RALLY_RANGE) membres.push(j);
   membres.sort((a, b) => d(a) - d(b));
-  const bagarre = v.pers.caractere === C_BAGARREUR && aCaractere(v);
-  let libres = bagarre ? MENEURS - membres.filter(j => promo.includes(j)).length : membres.length;
   for (const j of membres) {
     if (promo.includes(j)) continue;
-    if (libres > 0 && promote(j, 1) >= 0) { libres--; continue; }
+    if (promote(j, 1) >= 0) continue;
     // sans place : il regarde, et s'en souviendra
     regarder(j, ax, ay); retenirCoup(e.fiches[j], auteurDe(minds, from)).vu = VOIT_CD; e.suivis.add(j);
   }
-  let viennent = 0;
-  rally(minds, p, from, q => shown(q) && npcReady(q) && d(promo[q - PED_AMB]) < RALLY_RANGE && (!bagarre || viennent++ < MENEURS), s.x - ax, s.y - ay);
+  rally(minds, p, from, q => shown(q) && npcReady(q) && d(promo[q - PED_AMB]) < RALLY_RANGE, s.x - ax, s.y - ay);
 }
 
 /** Le peureux de la place de réserve p a-t-il qui l'a frappé près de lui, ou près de sa place (hx, hy) ? */

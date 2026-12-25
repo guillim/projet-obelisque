@@ -10,13 +10,14 @@ import { BOUCLES, cerclesFestival, longueurBoucle, surBoucle } from '../../share
 import { CABINES, devantPorte, SECRETE } from '../../shared/passage';
 import { makeCrowd, specX, specY, STAGE } from '../../shared/concert';
 import { addAmbient } from '../../shared/ambiance';
-import { slot } from '../../shared/comportements/file-crepes';
+import { slot } from '../../shared/comportements/file-places';
 import { flightFloor } from '../../shared/balloon';
 import { DEFAULT_CAR, makeCar, stepCar } from '../../shared/car';
 import { VUES } from '../src/jeu/banc-parcours';
 import * as det from '../../shared/maths';
 import { boitesCube, cacheParCube, vueCube, ESC_FOND, ESCALIER, marcheAllumee, type Boite, CHUTE, coup, CUBE, CUBE_DEMI, CUBE_H, cubePose, CYCLE, eclat, energie, hauteurCube, horsCube, instant, lumiereCube, MONTEE, niveauTechno, onde, PAUSE, PORTEE_CUBE, poserCube, sectionDe, sousLAutre, teinte, type Instant, type Onde } from '../../shared/cube';
 import { BAR } from '../../shared/concert';
+import { foot } from '../src/tuning';
 
 const DT = 1 / 60, C = CUBE.c;
 const vide = (o: Partial<Entour> = {}): Entour => ({ voitures: [], cars: [], props: [], gens: [], ...o });
@@ -80,7 +81,7 @@ describe('cube : la place', () => {
   it('vu depuis la porte des cabines : à moins de 70 m, la scène du concert n\'est pas sur la ligne de vue', () => {
     const p = devantPorte(CABINES[SECRETE], 0.66), d = det.hypot(CUBE.x - p.x, CUBE.y - p.y);
     expect(d).toBeLessThan(70); expect(d).toBeGreaterThan(40);
-    // le milieu du cube, à 5 m de haut, vu d'une caméra à 2,9 m : la ligne passe à côté du plateau et de son portique
+    // le milieu du cube, à 5 m de haut, vu de la caméra à pied : la ligne passe à côté du plateau et de son portique
     for (let k = 0; k <= 1; k += 0.01) { const x = p.x + (CUBE.x - p.x) * k, y = p.y + (CUBE.y - p.y) * k; expect(Math.abs(x - STAGE.x) < STAGE.hw + 0.5 && Math.abs(y - STAGE.y) < STAGE.hh + 0.5).toBe(false); }
   });
   it('personne de la foule d\'ambiance n\'y est posté ni n\'y passe', () => {
@@ -286,11 +287,11 @@ describe('cube : la caméra', () => {
     }
   });
   it('un coin du cube entre elle et lui : elle vient se loger dedans, d\'où on le voit ; témoin : sans le cube, elle ne bouge pas', () => {
-    // le joueur contre la face est, près du coin nord-est ; la caméra voulue tourne autour de lui, à 6 m
+    // le joueur contre la face est, près du coin nord-est ; la caméra voulue tourne autour de lui
     const hx = CUBE.x + CUBE_DEMI + 0.5, hy = CUBE.y + CUBE_DEMI - 2;
     let vus = 0;
     for (let k = 0; k < 64; k++) {
-      const an = k * Math.PI / 32, x = hx - Math.cos(an) * 6, y = hy - Math.sin(an) * 6, z = 2.9;
+      const an = k * Math.PI / 32, x = hx - Math.cos(an) * foot.camDist, y = hy - Math.sin(an) * foot.camDist, z = foot.camHeight;
       const t = vueCube(hx, hy, T, x, y, z), px = hx + (x - hx) * t, py = hy + (y - hy) * t, pz = T + (z - T) * t;
       // posée là, plus rien ne le cache
       expect(cacheParCube(hx, hy, T, px, py, pz), `angle ${k}`).toBe(false);

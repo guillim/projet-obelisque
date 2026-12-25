@@ -1,6 +1,7 @@
 // Contexte partagé des pièces du décor (T59d) : la scène, les listes tenues à jour à chaque image, et ce qu'une pièce laisse
 // aux suivantes. Les pièces sont appelées dans l'ordre de la liste de `scene.ts` : cet ordre est celui de création des
 // maillages et des matériaux, dont dépendent le tri du rendu (`material.id`), le préchauffage (T34) et les tâches différées.
+import { trierInstances } from './fenetre';
 import * as THREE from 'three';
 import type { Prop } from '@shared/world';
 import { vcMetal } from '../ornements';
@@ -55,6 +56,7 @@ export class Decor {
     // T390 : une fois pris dans les ornements (`loins`), le niveau lointain n'est plus un maillage : chaque exemplaire y a son bloc de
     // sommets. `seul` : une famille lourde et groupée (figures des fontaines, 14 744 triangles) garde le sien, trié par le champ
     let hote: THREE.BufferGeometry | null = null, debut = 0; const loin = ms.map(() => true);
+    if (seul) trierInstances(b);   // T391
     if (!seul) this.loins.push({ geo: depliee(farG, ms, cols), rejoindre: (h, o) => { hote = h; debut = o; b.removeFromParent(); at.x = 1e9; f(0, 0); } });
     const xy = ms.map(m => { p.setFromMatrixPosition(m); return [p.x, -p.z]; });
     const f = (px: number, py: number) => { if (hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py;

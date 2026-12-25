@@ -11,6 +11,10 @@ import { fontaineDe, MARGELLE_R, MARGELLE_Z, PANNEAUX, siegeMargelle } from './m
 
 /** Calme demandé avant d'y retourner (s), nouvel essai après un échec (s), marche abandonnée au bout de (s). */
 export const CALME = 10, ESSAI = 3, MARCHE_MAX = 60;
+/** Qui vient de loin par une allée (T412) a plus de temps (s). */
+const MARCHE_ALLEE = 150;
+/** Lui, ne regarde qui gêne qu'à cette distance du siège (m), et attend ce temps (s) que la voie se dégage. */
+const VOIT_D = 2.5, PATIENCE = 8;
 /** S'asseoir (s), et revenir debout quand on est interrompu (s). */
 export const DUREE_ASSEOIR = 1.1, DUREE_ABANDON = 0.2;
 /** Vitesse de la marche (m/s). */
@@ -68,6 +72,7 @@ export function viaBassin(s: Assis, x: number, y: number, tx: number, ty: number
   return { x: fx + det.cos(v) * (MARGELLE_R + 1.6), y: fy + det.sin(v) * (MARGELLE_R + 1.6) };
 }
 
+const PERSONNE: readonly Corps[] = [];
 export interface Allure { dx: number; dy: number; speed: number; fh?: number }
 const ecart = (a: number, b: number) => det.atan2(det.sin(a - b), det.cos(a - b));
 /** Un pas de qui est sorti de la foule pour se rasseoir (r.etat 1 puis 2). `st` : son corps, qu'il déplace un peu à la fin ; écrit son
@@ -84,11 +89,23 @@ export function pasRetour(c: AmbCrowd, i: number, r: Retour, st: { x: number; y:
     r.u = Math.min(1, r.u + dt / DUREE_ASSEOIR);
     return r.u >= 1 ? 'assis' : 'route';
   }
-  if (r.t > MARCHE_MAX) return 'abandon';
-  if (!siegeLibre(c, i, s, gens)) {
+  if (r.t > (r.chemin ? MARCHE_ALLEE : MARCHE_MAX)) return 'abandon';
+  if (r.chemin) {
+    // venu par une allée : un passant devant le siège ne compte qu'en arrivant, et l'on patiente ; pas de ligne droite vers un autre
+    const pris = !siegeLibre(c, i, s, det.hypot(s.sx - st.x, s.sy - st.y) < VOIT_D ? gens : PERSONNE);
+    if (pris) return (r.attente = (r.attente ?? 0) + dt) > PATIENCE ? 'abandon' : 'route';
+  } else if (!siegeLibre(c, i, s, gens)) {
     const autre = choisirSiege(c, i, r, st.x, st.y, gens);
     if (!autre) return 'abandon';
     r.siege = s = autre;
+  }
+  const l = r.chemin, k = r.etape ?? 0;
+  if (l && k < l.length) {
+    const ux = l[k] - st.x, uy = l[k + 1] - st.y, u = det.hypot(ux, uy);
+    // le point est atteint : le suivant au pas d'après
+    if (u < 0.15) r.etape = k + 2;
+    go.dx = ux / (u || 1); go.dy = uy / (u || 1); go.speed = V_RETOUR;
+    return 'route';
   }
   const but = viaBassin(s, st.x, st.y, s.sx, s.sy), ex = but.x - st.x, ey = but.y - st.y, d = det.hypot(ex, ey), D = det.hypot(s.sx - st.x, s.sy - st.y);
   if (D < 0.12) go.fh = s.h;

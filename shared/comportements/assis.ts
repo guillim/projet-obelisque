@@ -86,7 +86,7 @@ export function installerAssis(c: AmbCrowd, base: number, l: readonly Assis[]): 
 }
 /** Qui a quitté son siège (T352, rasseoir.ts). `propre` : le sien ; `siege` : celui où il retourne ; etat : 0 il attend d'être au
  *  calme, 1 il y marche, 2 il s'assied (u, 0 debout à 1 assis) ; t : temps passé dans cet état (s). */
-export interface Retour { propre: Assis; siege: Assis; debout: boolean; etat: 0 | 1 | 2; t: number; u: number }
+export interface Retour { propre: Assis; siege: Assis; debout: boolean; etat: 0 | 1 | 2; t: number; u: number; /** T412 : un passant qui vient s'asseoir, à oublier s'il y renonce */ flaneur?: boolean; /** son allée (x, y à la suite), et le point visé */ chemin?: number[]; etape?: number; attente?: number }
 const partis = new WeakMap<AmbCrowd, Map<number, Retour>>();
 export function retours(c: AmbCrowd): Map<number, Retour> {
   let m = partis.get(c);
@@ -97,7 +97,9 @@ export function retours(c: AmbCrowd): Map<number, Retour> {
 export function reasseoir(c: AmbCrowd, i: number, s: Assis): void {
   (c.assis ??= [])[i] = s; c.hx[i] = s.x; c.hy[i] = s.y; c.h[i] = s.h; c.loop[i] = A_IDLE; c.ox[i] = c.oy[i] = 0; c.act[i] = 0; c.out[i] = 0; s.rond.r = JAMBE_R;
   const r = retours(c).get(i);
-  if (r) { r.debout = false; r.etat = 0; r.t = 0; r.u = 0; r.siege = s; }
+  if (r) { r.debout = false; r.etat = 0; r.t = 0; r.u = 0; r.siege = s; r.flaneur = false; r.chemin = undefined; }
+  // T412 : un promeneur assis ne marche plus sur son segment
+  c.amb.kind[i] = 0;
 }
 /** La personne i se lève : ses jambes ne sont plus devant le siège, et sa place est un peu plus loin, où elle va au pas. Sans effet sur qui est déjà debout. */
 export function lever(c: AmbCrowd, i: number): void {

@@ -4,6 +4,7 @@
 // variantes d'ombre) coûte un à-coup la première fois qu'on le regarde. Ici, une image est rendue avec chaque objet de la scène
 // forcé visible et sans tri hors champ (ombre dynamique comprise : les variantes de profondeur sont compilées aussi), puis l'état
 // est rendu tel quel. Les lumières ne sont pas touchées : en changer le nombre ferait compiler des programmes jamais utilisés.
+import { FENETRE } from './decor/fenetre';
 import * as THREE from 'three';
 
 export interface Chauffe { programmes: number; textures: number; geometries: number; ms: number }
@@ -33,8 +34,9 @@ export function prechauffer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, c
   const rappel = scene.onBeforeRender;
   scene.onBeforeRender = (...a) => { rappel.apply(scene, a); for (const im of lots) if (im.count === 0) im.count = 1; for (const m of porteurs) m.castShadow = true; };
   remettre.push(() => { scene.onBeforeRender = rappel; });
+  FENETRE.active = false;   // T391 : les grands maillages en entier, quelle que soit la caméra
   try { renderer.render(scene, camera); }
-  finally { for (const f of remettre) f(); }
+  finally { FENETRE.active = true; for (const f of remettre) f(); }
   const i = renderer.info;
   return { programmes: i.programs?.length ?? 0, textures: i.memory.textures, geometries: i.memory.geometries, ms: performance.now() - t0 };
 }

@@ -1,7 +1,7 @@
 // Réseau côté client : connexion, envoi de son propre état, tampons d'interpolation des autres joueurs.
 import { retard, RETARD_DESCEND, RETARD_MONTE } from '@shared/diffusion';
 import { lecteur, type Lu } from '@shared/instantane';
-import { CAR_SLOTS, hoteLocal, niveauZones, PAGE_HOTE, PROTO, SERVEUR_PUBLIC, serveurSaitZones } from '@shared/proto';
+import { CAR_SLOTS, hoteLocal, niveauZones, PAGE_HOTE, PROTO, VOIES, SERVEUR_PUBLIC, serveurSaitZones } from '@shared/proto';
 import { hypot } from '@shared/maths';
 
 // fy : hauteur au ballon cœur (T25), bh : 1 s'il tient le ballon
@@ -10,7 +10,7 @@ interface Snap { at: number; m: number; x: number; y: number; h: number; car: nu
 
 export const net = {
   online: false, id: -1,
-  zones: false, niveauZones: 0,   // T190 : le serveur joint connaît les zones (champ `z` de son `welcome`)
+  zones: false, niveauZones: 0, voies: 0,   // T190 : le serveur joint connaît les zones (champ `z` de son `welcome`)
   roster: new Map<number, { name: string; color: number; pf: number }>(),
   board: [] as [string, number][],
   carOwner: CAR_SLOTS.map(() => -1),
@@ -47,6 +47,7 @@ export const net = {
   onBatte: (_from: number, _i: number, _haut: boolean) => { /* remplacé par le jeu */ },
   onEmote: (_from: number, _e: number) => { /* remplacé par le jeu */ },
   onNpc: (_from: number, _i: number, _k: number, _c: number, _r: number, _x: number, _y: number, _h: number) => { /* remplacé par le jeu */ },
+  onRixe: (_from: number, _i: number, _j: number, _s: number, _x: number, _y: number, _u: number, _v: number) => { /* remplacé par le jeu */ },
   onGuard: (_from: number, _i: number, _to: number, _k: number, _c: number, _r: number, _dx: number, _dy: number, _x: number, _y: number, _h: number) => { /* remplacé par le jeu */ },
 };
 
@@ -87,7 +88,7 @@ function open(): void {
   sock.binaryType = 'arraybuffer';
   const lit = lecteur();
   clearTimeout(essai); essai = window.setTimeout(() => couper(), DELAIS.essai);
-  sock.onopen = () => { clearTimeout(essai); recu = performance.now(); sock.send(JSON.stringify({ t: 'hello', ...hello!(), v: PROTO, ...(compacte && { c: 1, r: 1, g: 1 }), ...(jeton && { jeton }) })); };
+  sock.onopen = () => { clearTimeout(essai); recu = performance.now(); sock.send(JSON.stringify({ t: 'hello', ...hello!(), v: PROTO, vo: VOIES, ...(compacte && { c: 1, r: 1, g: 1 }), ...(jeton && { jeton }) })); };
   sock.onmessage = e => {
     if (sock !== ws) return;
     recu = performance.now();
@@ -107,7 +108,7 @@ function open(): void {
         if ((msg.v ?? 0) !== PROTO) { refuser((msg.v ?? 0) > PROTO ? 'recharge' : 'ancien'); break; }
         const revenu = everConnected;
         jeton = msg.jeton ?? '';
-        net.zones = serveurSaitZones(msg); net.niveauZones = niveauZones(msg);
+        net.zones = serveurSaitZones(msg); net.niveauZones = niveauZones(msg); net.voies = Number(msg.vo) || 0;
         net.id = msg.id; net.online = true; everConnected = true; attempts = 0; limite = 0; onFail = null; net.onChange();
         if (revenu) net.onAvis('retrouve');
         break;
@@ -130,6 +131,7 @@ function open(): void {
       case 'deg': net.onDegats(msg.l, !!msg.tout); break;
       case 'emote': net.onEmote(msg.from, msg.e); break;
       case 'npc': net.onNpc(msg.from, msg.i, msg.k, msg.c ?? 0, msg.r ?? 0, msg.x, msg.y, msg.h); break;
+      case 'rixe': net.onRixe(msg.from, msg.i, msg.j, msg.s, msg.x, msg.y, msg.u, msg.v); break;
       case 'guard': net.onGuard(msg.from, msg.i, msg.to, msg.k, msg.c ?? 0, msg.r ?? 1, msg.dx, msg.dy, msg.x, msg.y, msg.h); break;
       case 'bal': net.onBalloon(msg.i, msg.w, msg.x, msg.y); break;
       case 'balno': net.onBalloonNo(msg.i, msg.pi ?? -1); break;
@@ -265,6 +267,7 @@ export const sendTake = (to: number, a: { ox: number; oy: number; h: number; sx:
 export const sendChoke = () => tx({ t: 'choke' });
 export const sendDuoEnd = () => tx({ t: 'duoend' });   // une voiture a cassé ma prise (B131 : le serveur recompte le délai depuis là)
 export const sendKick = (to: number, c: number) => tx({ t: 'kick', to, c });
+export const sendRixe = (i: number, j: number, s: number, x: number, y: number, u: number, v: number) => tx({ t: 'rixe', i, j, s, x: +x.toFixed(2), y: +y.toFixed(2), u: +u.toFixed(2), v: +v.toFixed(2) });
 export const sendNpc = (i: number, k: number, c: number, r: number, x: number, y: number, h: number) => tx({ t: 'npc', i, k, c, r, x: +x.toFixed(2), y: +y.toFixed(2), h: +h.toFixed(2) });
 // Un ami (promeneur i, T22) me défend contre le joueur `to` : geste k (1 poing, 2 plaquage, 4 pied) depuis la pose (x, y, h)
 export const sendGuard = (i: number, to: number, k: number, c: number, x: number, y: number, h: number) => tx({ t: 'guard', i, to, k, c, x: +x.toFixed(2), y: +y.toFixed(2), h: +h.toFixed(2) });

@@ -25,6 +25,7 @@ import { graineTenue } from './personnages/motifs';
 import { attitudesFoule, hanchesEnTrop, sansHanches } from './personnages/foule-attitudes';
 import { mparts, MAT, type MP } from './ornements';
 import { TOILE, toileDeFond } from './concert-fond';
+import { cachee } from './personnages/caches';
 import { GENRE_FOULE, LOOP_SING, type CrowdMesh, type People, type Pose } from './people';
 import { placeARendre } from './finesse';
 import { ENFOUI, fonduPersonne } from './zones/recul';
@@ -147,7 +148,7 @@ const NEAR_D = 6;
 // le micro est construit (sa bouche est plus bas sous cet os : sans cela la boule du micro lui arrive au nez).
 const TETE_MICRO = 0.05;
 // Gens des foules près de la caméra (T83, T89 ; T78 pour les gens arrêtés) : quiconque est dans le champ à moins de PRES_D m de la
-// caméra (elle est 6 m derrière le joueur), foule d'ambiance (arrêté ou marcheur) et spectateurs du concert ensemble, prend une des
+// caméra (elle est 4,7 m derrière le joueur, src/tuning.ts), foule d'ambiance (arrêté ou marcheur) et spectateurs du concert ensemble, prend une des
 // nNear places de détail, le plus proche d'abord, quand son modèle du paquet est en place (même modèle, même tenue, même taille,
 // même maintien, même endroit de la foulée ou de la boucle du concert : sans le paquet, le corps de repli serait une autre
 // personne). Il la garde PRES_GARDE m plus loin et tant qu'une sphère de VU_GARDE m autour de son buste touche le champ ; places
@@ -454,6 +455,8 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           // tri par personne (sphère de 1 m autour du buste) : ceux hors du champ ne coûtent aucun triangle
           const x = specX(crowd, i), y = specY(crowd, i); one.center.set(x, gh[i] + 0.9, -y);
           if (!frustum.intersectsSphere(one)) continue;
+          // T391 : derrière la toile de fond ; compté dans le rang pour que personne d'autre ne change de niveau, ombre au sol gardée
+          const dos = cachee(px, py, cam.position.y, x, y, gh[i]);
           // T193 : vue d'une zone, la personne trop loin pour être lue s'enfonce puis n'est plus dessinée (zones/recul.ts)
           const kl = fonduPersonne(dist[i]); if (kl <= 0) continue;
           // T270 : un passant de zone qui paraît en vue sort du sol ; absent (0), il n'est pas dessiné
@@ -461,8 +464,9 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           const bas = (1 - km) * ENFOUI;
           const assis = crowd.assis?.[i] !== undefined;
           if (amb && silhouette[i] && !assis) { const k = tacheA(dist[i]); if (k > 0) mesh.ombre(x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, k);
-            mesh.loin(crowd.pf[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], marcheur(i) ? (pasF.boucle(i) === 5 ? pasF.cycle[i] : -1) : crowd.loop[i] === 5 ? foulee(i) : -1, tn.t, i * TENUE); continue; }
+            if (!dos) mesh.loin(crowd.pf[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], marcheur(i) ? (pasF.boucle(i) === 5 ? pasF.cycle[i] : -1) : crowd.loop[i] === 5 ? foulee(i) : -1, tn.t, i * TENUE); continue; }
           const d = dist[i]; tier[i] = niveauFoule(d, tier[i], corps++, mesh.fin(crowd.pf[i]));
+          if (dos) { const k = assis ? 0 : (amb ? 1 : ombre[i]) * tacheA(d); if (k > 0) mesh.ombre(x, y, (amb && crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, k); continue; }
           if (assis) { mesh.assis(crowd.pf[i], tier[i], x, y, gh[i] - bas + leveeAssise(crowd.assis![i]!.levee ?? 0, 1), crowd.h[i], frac(t / 6.5 + i * 0.618), tn.t, i * TENUE); continue; }
           if (amb) mesh.add(crowd.pf[i], tier[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], boucleDe(i), endroitDe(i, t), tn.t, i * TENUE, tacheA(d));
           if (tels.role[i] && boitiers.n < BOITIERS_MAX && tailleBoitier(d) > 0) { mesh.main(crowd.pf[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], boucleDe(i), endroitDe(i, t), tn.t, i * TENUE, mainT, yeuxT); boitier(i); }

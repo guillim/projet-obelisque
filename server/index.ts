@@ -1,13 +1,13 @@
 // Serveur du Projet Obélisque : relaie les états entre joueurs (WebSocket sur /ws). En local il sert aussi la page ; sur Render (T156),
 // non : `/` renvoie à la page GitHub Pages. Les limites d'un serveur seul sur internet sont dans garde.ts.
 import type { WebSocket } from 'ws';
-import { PARKED } from '../shared/world';
+import { PARKED, abscisseAvant } from '../shared/world';
 import { admettre, enVue, zoneEn } from '../shared/zones';
 import { batte, BATTE_CD_NET, BATTE_R_NET, carrosserie, CAISSE_L, CAISSE_l, FIXE, ROULE, heurte, MOBILIER, OBST_CD, VOITURE } from '../shared/dommages';
 import { BOOM_CD, BOOM_CD_NET, BOOM_HOLD, BOOM_RAFALE, BOOM_VOLANT, boomDoublon, CHOC_FORT_V, CHOC_HOLD, estHS, gravite, suitDegats, type Degats } from '../shared/explosion';
 import { AUCUN, H_PIEDS_MAX, lireGrimpe, makeGrimpe, msgGrimpe } from '../shared/escalade';
 import { histoire, tourDiffusion, type Histoire, type Suivi } from './diffusion';
-import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, pickSpare, PROTO, SEND_HZ, ST_FRAIS_MS, ZONES_PROTO } from '../shared/proto';
+import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, pickSpare, PROTO, SEND_HZ, ST_FRAIS_MS, VOIES, ZONES_PROTO } from '../shared/proto';
 import { randomBytes } from 'node:crypto';
 import { ACTES, BOUGE_M, cadence, envoyer, LIMITES } from './garde';
 import { serveurHttp } from './page';
@@ -29,9 +29,9 @@ import { BAL_PED_CD, BAL_REACH_Z, BAL_RESPAWN, BALLOON_SPOTS } from '../shared/b
 const PORT = Number(process.env.PORT ?? 2567);
 
 // jeton : secret donné au premier `welcome`, qui rend sa place au téléphone revenu (jamais relayé ni écrit) ; cd : cadences des relais
-// compact : sa page lit les instantanés binaires (T162) ; rythme : et les trames sans les joueurs lointains (T180) ; entier : le prochain doit être une trame entière
+// avant : sa page ne connaît que les voies d'avant T194 ; compact : sa page lit les instantanés binaires (T162) ; rythme : et les trames sans les joueurs lointains (T180) ; entier : le prochain doit être une trame entière
 // gestes : et les gestes des autres au bout de la trame (T211) ; file : ceux qui attendent la prochaine
-interface Player { gestes: boolean; file: number[][]; compact: boolean; rythme: boolean; suivi: Map<number, Suivi>; entier: boolean; jeton: string; cd: Record<string, number>; room: Room; cz: number; cp: number; vu: number; actif: number; ax: number; ay: number; id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; fy: number; bh: number; balCd: number; balT: number; grCd: number; hitCd: number; boomCd: number; batCd: number; batG: number; vol: number; vx: number; vy: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; guardCd: number; kickCd: number; stagT: number; emo: { last: number }; duoTo: number; duoT0: number; duoPe: number; duoUntil: number; fr: Map<number, Friend>; hitBy: Map<number, HitMark>; hits: Map<number, number> }
+interface Player { avant: boolean; gestes: boolean; file: number[][]; compact: boolean; rythme: boolean; suivi: Map<number, Suivi>; entier: boolean; jeton: string; cd: Record<string, number>; room: Room; cz: number; cp: number; vu: number; actif: number; ax: number; ay: number; id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; fy: number; bh: number; balCd: number; balT: number; grCd: number; hitCd: number; boomCd: number; batCd: number; batG: number; vol: number; vx: number; vy: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; guardCd: number; kickCd: number; stagT: number; emo: { last: number }; duoTo: number; duoT0: number; duoPe: number; duoUntil: number; fr: Map<number, Friend>; hitBy: Map<number, HitMark>; hits: Map<number, number> }
 // T22 : un ami (promeneur i) de ce joueur, d'après le relais du câlin (npc k 5) : dernière position relayée (st.fp), ses délais à lui (s), comme tout attaquant
 interface Friend { x: number; y: number; ms: number; pcd: number; kcd: number; takeCd: number; safe: number; on: number; onT: number }
 // Qui a frappé ce joueur (id → instant en ms, et s'il l'avait provoqué : lui-même avait frappé l'agresseur dans les FRIEND_PROVOKED s)
@@ -44,6 +44,7 @@ interface Room { histoire: Histoire; players: Map<number, Player>; cars: Car[]; 
 let nextId = 1;
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
+const RIXE_LOIN = 60;                  // m : du joueur à la bagarre qu'il annonce (le jeu la choisit à 45 m au plus)
 const num = (v: unknown, lo: number, hi: number, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
 // T190 : une position est admise telle quelle sur la place ou dans l'aire d'une zone du catalogue (shared/zones.ts : le serveur ne
 // charge aucun paquet et ne sait pas quelles zones sont ouvertes chez qui), sinon ramenée sur la place comme avant.
@@ -110,8 +111,8 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       p.name = nameOr(msg.name, p.id);   // T35 : pseudo tapé, nettoyé par cleanName (shared/names.ts, même règle que le client) ; refusé → un nom du générateur tiré du numéro
       p.color = num(msg.color, 0, 0xffffff, 0xe9b548) | 0; p.pf = num(msg.pf, 0, 9, 0) | 0;
       p.ready = true;
-      p.compact = msg.c === 1; p.rythme = p.compact && msg.r === 1; p.gestes = p.rythme && msg.g === 1; p.file.length = 0; p.entier = true;
-      send(p, { t: 'welcome', v: PROTO, id: p.id, jeton: p.jeton, z: ZONES_PROTO });
+      p.compact = msg.c === 1; p.rythme = p.compact && msg.r === 1; p.gestes = p.rythme && msg.g === 1; p.file.length = 0; p.entier = true; p.avant = !(msg.vo >= 2);
+      send(p, { t: 'welcome', v: PROTO, id: p.id, jeton: p.jeton, z: ZONES_PROTO, vo: VOIES });
       broadcast(room, roster(room)); send(p, board(room)); send(p, { t: 'tag', it: room.it });
       for (const [i, [dx, dy]] of room.down) send(p, { t: 'prop', i, dx, dy });
       send(p, { t: 'deg', l: [...room.deg.keys()].map(i => etat(room, i)), tout: 1 });   // voitures abîmées et épaves
@@ -275,6 +276,15 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       if (ped < 0) p.balT = now;
       if (ped >= 0) room.pedBal = now + BAL_PED_CD * 1000;
       broadcast(room, { t: 'bal', i, w: room.balBy[i], x: r2(num(msg.x, bx - 3, bx + 3, bx)), y: r2(num(msg.y, by - 3, by + 3, by)) });
+      break;
+    }
+    case 'rixe': {
+      // T401 : une bagarre spontanée entre son promeneur i et j (promeneur, ou passant de sa foule à partir de 1000) : simple relais aux autres, qui la jouent avec les leurs. Aucun effet sur
+      // un joueur. Une au plus par minute (le jeu en lance bien moins), et près de lui.
+      const i = num(msg.i, -1, 63, -1) | 0, j = num(msg.j, -1, 4999, -1) | 0, s = num(msg.s, 0, 4294967295, 0) >>> 0;
+      const x = num(msg.x, -1e4, 1e4), y = num(msg.y, -1e4, 1e4), u = num(msg.u, -1e4, 1e4), v = num(msg.v, -1e4, 1e4);
+      if (!p.ready || i < 0 || j < 0 || i === j || Math.hypot(x - p.x, y - p.y) > RIXE_LOIN || Math.hypot(u - x, v - y) > 10 || !cadence(p.cd, 'rixe', Date.now(), 1, 60_000)) return;
+      for (const q of room.players.values()) if (q !== p) send(q, { t: 'rixe', from: p.id, i, j, s, x, y, u, v });
       break;
     }
     case 'npc': {
@@ -461,14 +471,20 @@ function tick(): void {
 // L'instantané, sous la forme que chaque page sait lire ; chaque forme n'est écrite qu'une fois par tour
 function instantane(room: Room, s: Instantane): void {
   const apres = entiers(s);
+  // T194 : à une page d'avant, les mêmes voitures comptées le long de ses voies ; -1 (parties) au-delà de y = 302
+  // (abscisses en dixièmes dans les trames binaires, en mètres dans le JSON)
+  const enAvant = (a: number[], un: number) => a.map((v, i) => { const t = v < 0 ? -1 : abscisseAvant(room.ai[i].lane, v / un); return t < 0 ? -1 : Math.round(t * 10) / (10 / un); });
+  const vieux = (e: Entiers): Entiers => ({ ...e, a: enAvant(e.a, 10).map(v => v < 0 ? -10 : v) });
   let texte: string | undefined, suite: Uint8Array | undefined, entiere: Uint8Array | undefined, choisie: ((p: Player) => Uint8Array) | undefined;
+  let texteVieux: string | undefined, suiteVieux: Uint8Array | undefined, entiereVieux: Uint8Array | undefined;
   for (const p of room.players.values()) {
-    if (!p.compact) { envoyer(p.ws, texte ??= JSON.stringify({ t: 's', ...s }), false); continue; }
+    if (!p.compact) { envoyer(p.ws, p.avant ? texteVieux ??= JSON.stringify({ t: 's', ...s, a: enAvant(s.a, 1) }) : texte ??= JSON.stringify({ t: 's', ...s }), false); continue; }
     if (p.rythme) {
-      const trame = (choisie ??= tourDiffusion(room.histoire, room.envoye, apres, room.it))(p);
+      const trame = (choisie ??= tourDiffusion(room.histoire, room.envoye, apres, room.it, vieux))(p);
       envoyer(p.ws, p.file.length ? avecGestes(trame, p.file) : trame, true); p.file.length = 0;
     }
-    else envoyer(p.ws, p.entier || !room.envoye ? entiere ??= ecrit(null, apres) : suite ??= ecrit(room.envoye, apres), true);
+    else if (p.entier || !room.envoye) envoyer(p.ws, p.avant ? entiereVieux ??= ecrit(null, vieux(apres)) : entiere ??= ecrit(null, apres), true);
+    else envoyer(p.ws, p.avant ? suiteVieux ??= ecrit(vieux(room.envoye), vieux(apres)) : suite ??= ecrit(room.envoye, apres), true);
     p.entier = false;
   }
   room.envoye = apres;
@@ -520,7 +536,7 @@ function entre(ws: WebSocket): Player | undefined {
   // reste donc un de libre, à moins de MAX_PLAYERS numéros d'ici
   for (let k = 0; k < MAX_PLAYERS && [...room.players.keys()].some(id => id % MAX_PLAYERS === nextId % MAX_PLAYERS); k++) nextId++;
   const now = Date.now();
-  const p: Player = { gestes: false, file: [], compact: false, rythme: false, suivi: new Map(), entier: true, jeton: randomBytes(16).toString('hex'), cd: {}, room, cz: 0, cp: 0, vu: now, actif: now, ax: 0, ay: 0, id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, fy: 0, bh: 0, balCd: 0, balT: -1e12, grCd: 0, hitCd: 0, boomCd: 0, batCd: 0, batG: 0, vol: -1e12, vx: 0, vy: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0, guardCd: 0, kickCd: 0, stagT: 0, emo: { last: -1e9 }, duoTo: -1, duoT0: 0, duoPe: -1, duoUntil: 0, fr: new Map(), hitBy: new Map(), hits: new Map() };
+  const p: Player = { avant: false, gestes: false, file: [], compact: false, rythme: false, suivi: new Map(), entier: true, jeton: randomBytes(16).toString('hex'), cd: {}, room, cz: 0, cp: 0, vu: now, actif: now, ax: 0, ay: 0, id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, fy: 0, bh: 0, balCd: 0, balT: -1e12, grCd: 0, hitCd: 0, boomCd: 0, batCd: 0, batG: 0, vol: -1e12, vx: 0, vy: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0, guardCd: 0, kickCd: 0, stagT: 0, emo: { last: -1e9 }, duoTo: -1, duoT0: 0, duoPe: -1, duoUntil: 0, fr: new Map(), hitBy: new Map(), hits: new Map() };
   room.players.set(p.id, p);
   jetons.set(p.jeton, p);
   return p;

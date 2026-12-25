@@ -14,7 +14,8 @@ import { enLAir, entreLooping, looping } from './looping';
 import { COINS, HUG_RANGE } from '@shared/proto';
 import { annoncerGrimpe, escalader, grimpeurs, majEntour, niveauDistant } from './escalade';
 import { memeNiveau } from '@shared/punch';
-import { aiTakeable, restoreAi, retireAi, stepTraffic, followAi } from '@shared/traffic';
+import { VOIES } from '@shared/proto';
+import { aiTakeable, choisirVoies, restoreAi, retireAi, stepTraffic, followAi } from '@shared/traffic';
 import { knockPed, stepPeds, type Autre } from '@shared/peds';
 import { stepPied, type Pied } from '@shared/escalade';
 import { FY_ASSIS } from '@shared/siege';
@@ -80,6 +81,7 @@ export function step(): void {
     for (let i = 0; i < PED_N; i++) if (shown(i) && !aloft(peds[i].fly)) folk.push(pedSt[i]);
     for (let i = 0; i < AI_N; i++) if (ai[i].gone === Infinity) ai[i].gone = 5;   // de nouveau hors ligne : la remplaçante revient d'elle-même
   }
+  choisirVoies(ai, net.online ? net.voies : VOIES);   // T194 : les voies et les règles que le serveur joint connaît
   stepTraffic(ai, obstacles, DT, folk, !net.online);
   if (net.online && net.aiS) for (let i = 0; i < AI_N && i < net.aiS.length; i++) {
     // Voiture prise (partie) ou remplaçante revenue, d'après le serveur

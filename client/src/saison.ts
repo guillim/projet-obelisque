@@ -63,7 +63,7 @@ function grimeMap(): THREE.DataTexture {
  * de force `abri` : T84 la renforce sur les guérites et le mur des Tuileries). `joints` : force des joints d'appareil ;
  * `libre` : appareil déréglé (T111, `stoneLibre` de `pierre.ts`), pour un long mur.
  */
-export function grimeMaterial(params: THREE.MeshLambertMaterialParameters, tops: number[], foot: number, key: string, abri = 0.22, joints = '1.0', libre = false): THREE.MeshLambertMaterial {
+export function grimeMaterial(params: THREE.MeshLambertMaterialParameters, tops: number[], foot: number, key: string, abri = 0.22, joints = '1.0', libre = false, echelle = 1, suite = ''): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial(params);
   const T = tops.map(t => t.toFixed(3));
   m.onBeforeCompile = sh => {
@@ -89,8 +89,8 @@ export function grimeMaterial(params: THREE.MeshLambertMaterialParameters, tops:
 	  vec3 c = mix( clean, sooty, s );
 	  c = mix( c, base * ( 1.0 - 0.3 * s ), painted * 0.85 );
 	  diffuseColor.rgb = mix( c, c * vec3( 0.55, 0.66, 0.42 ), feet * ( 0.25 + 0.55 * s ) * gm.r );
-	  diffuseColor.rgb *= ( 0.64 + 0.36 * smoothstep( 0.0, 0.8, y ) ) * ( 1.0 - ${abri.toFixed(2)} * smoothstep( ${T[0]} - 0.45, ${T[0]} - 0.02, y ) * step( y, ${T[0]} ) ); }`);
-    stoneShader(sh, joints, 'box', 0, 'vColor.r > 0.2 && min( vColor.r, min( vColor.g, vColor.b ) ) < 0.75', { libre });
+	  diffuseColor.rgb *= ( 0.64 + 0.36 * smoothstep( 0.0, 0.8, y ) ) * ( 1.0 - ${abri.toFixed(2)} * smoothstep( ${T[0]} - 0.45, ${T[0]} - 0.02, y ) * step( y, ${T[0]} ) );${suite} }`);
+    stoneShader(sh, joints, 'box', 0, 'vColor.r > 0.2 && min( vColor.r, min( vColor.g, vColor.b ) ) < 0.75', { libre, echelle });
   };
   m.customProgramCacheKey = () => 'grime-' + key;
   return m;

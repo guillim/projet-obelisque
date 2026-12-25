@@ -5,6 +5,7 @@ import { specX, specY } from '@shared/concert';
 import { reasseoir, retours, type Retour } from '@shared/comportements/assis';
 import { CALME, choisirSiege, DUREE_ABANDON, ESSAI, GENS_PRES, pasRetour, RESERVE_GARDEE, RETOURS_MAX, VOITURE_PRES, viaBassin, type Allure } from '@shared/comportements/rasseoir';
 import type { Corps } from '@shared/comportements/lever';
+import { noterRepos } from '@shared/foule-humeur';
 import { poseAsseoir } from '../personnages/assis';
 import { crowd, DT, PED_AMB, peds, PROMO_N, promo, specPos } from './monde';
 import { alentour, enGeste, promote, rendre } from './foule';
@@ -21,7 +22,7 @@ export const seRassied = (p: number): boolean => { const g = gestes[p]; return !
 
 /** Les corps près de (x, y), la personne i et son promeneur p exceptés ; `autos` : les voitures, sur place. */
 const pres: Corps[] = [];
-function corps(x: number, y: number, i: number, p: number): { gens: Corps[]; autos: readonly Corps[] } {
+export function corps(x: number, y: number, i: number, p: number): { gens: Corps[]; autos: readonly Corps[] } {
   const { voisins, autos } = alentour(p);
   pres.length = 0;
   for (const g of voisins) if (Math.abs(g.x - x) < 30 && Math.abs(g.y - y) < 30) pres.push(g);
@@ -65,7 +66,7 @@ export function retourGo(k: number, calme: boolean, go: Allure): boolean {
   const g = gestes[p];
   if (g && r.etat === 2) g.u = r.u;
   if (fin === 'abandon') { r.etat = 0; r.t = 0; return false; }
-  if (fin === 'assis') { gestes[p] = undefined; rendre(k); reasseoir(crowd, i, r.siege); }
+  if (fin === 'assis') { gestes[p] = undefined; rendre(k); reasseoir(crowd, i, r.siege); noterRepos(crowd, i); }
   return true;
 }
 /** Qui rentre à sa place à pied (ami quitté, coup reçu) contourne le bassin : corrige la direction écrite dans `go`. */
