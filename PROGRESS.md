@@ -5638,3 +5638,11 @@ Choix pris : un coup dans le vide est retenté après 1,5 s (sinon la règle des
 Sonde dans la page (hors rendu, pas d’image regardée) : un peureux frappé part à 18,4 m et s’en souvient ; un bagarreur frappé rend un coup puis oublie ; aucune erreur de page. `npm run check -- --fast` : un seul échec, `lien.test.mjs` (débit, machine chargée), qui passe seul (19 sur 19).
 
 Non vérifié : rien regardé à l’image ni sur iPhone, temps d’image non mesuré, aucun test de rendu.
+## T301 — s'asseoir sur les bancs et monter dessus (25 déc., builder-gameplay, branche locale `t301-bancs`)
+
+- **Règle** (`shared/siege.ts`) : table de sièges (`LigneSiege`) tirée du paquet sans le refaire (bancs de `vie.mobilier`, copies `chaise`), `SIEGES_PLACE` vide pour les sièges fixes de la place. La simulation tient la personne DEBOUT devant son siège (sol libre) ; seul le dessin recule et plie (`Pose.assise`, couche T280). Aucune exception de collision ; coups, plaquage, câlin, voiture la délogent en 0,2 s.
+- **Vu en jeu** : la première courbe reculait avant de plier et les tibias traversaient le banc de pierre (u = 0,45) ; le recul est maintenant borné par la flexion, test sur toute la course.
+- **Escalade** : `zone-banc` `dessus` à 0,46 m, devant le dossier (`Forme.dos`) ; ni montée ni descente par le dossier.
+- **Autres joueurs** : `fy` = 0,01 m devant un siège ; serveur et protocole inchangés ; une page d'avant le voit debout devant le banc.
+- **Mesuré** : `siege.test.ts` 15 tests ; 642 places aux Tuileries (dont 426 sur des bancs), 122 rue Royale ; aucun maillage ni programme ajouté. Planches : `planches/T301/` du brouillon de session.
+- **Non vérifié** : iPhone, deux téléphones, `regression`, `multi`, `zones.mjs`, coût d'image ; la recherche de place (tous les 3 rafraîchissements, près d'un siège) n'est pas chronométrée.
