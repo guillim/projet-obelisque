@@ -13,7 +13,7 @@ from zones_outils import Maille, VERS_SOLEIL
 
 L_AT, H_AT = 1024, 1024
 # bandes de l'atlas : (premier rang, hauteur en pixels, période en mètres le long de u)
-BANDES = {'lisiere': (0, 352, 20.0), 'plafond': (352, 256, 24.0), 'mur': (608, 256, 12.0), 'haie': (864, 64, 12.0), 'fleurs': (928, 64, 9.0), 'arceaux': (992, 32, 10.0)}
+BANDES = {'lisiere': (0, 352, 20.0), 'plafond': (352, 256, 21.0), 'mur': (608, 256, 12.0), 'haie': (864, 64, 12.0), 'fleurs': (928, 64, 9.0), 'arceaux': (992, 32, 10.0)}
 
 
 def bruit(l, h, nx, ny, graine):
@@ -46,22 +46,22 @@ def _feuilles(l, h, n, taille, tons, graine, dens=None, alpha_fond=0, fond=(20, 
 def _lisiere(l, h):
     b = bruit(l, h, 11, 6, 3); f = bruit(l, h, 60, 1, 4)[0]; g = bruit(l, h, 9, 1, 5)[0]
     def dens(x, y, p):
-        xi = int(x) % l; haut = 10 + 26 * f[xi] + 12 * g[xi]; bas = h - 14 - 46 * f[(xi * 3 + 200) % l] - 26 * g[(xi + 400) % l]
+        xi = int(x) % l; haut = 5 + 5 * f[xi] + 5 * g[xi]; bas = h - 10 - 22 * f[(xi * 3 + 200) % l] - 18 * g[(xi + 400) % l]     # dessus taillé au cordeau, dessous à peine plus libre
         if y < haut or y > bas: return 0.0
         m = b[min(h - 1, int(y)), xi]                                       # paquets de feuilles : pleins au soleil, creux sombres
         return 0.25 + 0.75 * m if p > 0.35 else 1.0
     im = _feuilles(l, h, 34000, 6.0, ((22, 34, 10), (118, 146, 52)), 7, dens)
     a = np.asarray(im, float).copy(); y = np.arange(h)[:, None]            # le cœur du rideau est plein : l'ombre du feuillage, pas le ciel
-    plein = (y > 52) & (y < h - 96) & (b > 0.24) & (a[..., 3] < 255); a[plein, :3] = a[plein, :3] * (a[plein, 3:] / 255) + np.array([24, 34, 12]) * (1 - a[plein, 3:] / 255); a[plein, 3] = 255; a[..., :3] *= (0.62 + 0.62 * bruit(l, h, 16, 7, 8))[..., None]
+    plein = (y > 14) & (y < h - 62) & (b > 0.24) & (a[..., 3] < 255); a[plein, :3] = a[plein, :3] * (a[plein, 3:] / 255) + np.array([24, 34, 12]) * (1 - a[plein, 3:] / 255); a[plein, 3] = 255; a[..., :3] *= (0.62 + 0.62 * bruit(l, h, 16, 7, 8))[..., None]
     return np.clip(a, 0, 255)
 
 
 def _plafond(l, h):
     """Dessous des couronnes : charpentières, masses sombres, feuilles traversées par le soleil, trous de ciel."""
     # se raccorde aussi de haut en bas par retournement (les rangs voisins sont en miroir) : rien à faire ici
-    b = bruit(l, h, 14, 5, 13); c = bruit(l, h, 34, 10, 14)
+    b = bruit(l, h, 22, 6, 13); c = bruit(l, h, 62, 16, 14)
     dens = lambda x, y, p: 0.0 if c[int(y), int(x) % l] * 0.65 + b[int(y), int(x) % l] * 0.35 < 0.31 else 1.0
-    im = _feuilles(l, h, 21000, 5.6, ((34, 50, 14), (132, 158, 50)), 17, dens)
+    im = _feuilles(l, h, 46000, 3.7, ((34, 50, 14), (132, 158, 50)), 17, dens)
     a = np.asarray(im, float).copy(); d = Image.new('L', (l * 2, h * 2), 0); t = ImageDraw.Draw(d); r = np.random.RandomState(5)
     for i in range(16):
         x, y, an = r.rand() * l, r.rand() * h, r.rand() * 6.28; w = 5.0
@@ -70,7 +70,7 @@ def _plafond(l, h):
             for ox in (-l, 0, l): t.line([((x + ox) * 2, y * 2), ((x2 + ox) * 2, y2 * 2)], fill=255, width=max(1, int(w)))
             x, y, w = x2, y2, w * 0.93; an += (r.rand() - 0.5) * 0.6
     br = np.asarray(d.resize((l, h), Image.BOX), float) / 255
-    a[..., :3] *= (0.5 + 0.9 * bruit(l, h, 12, 4, 19))[..., None]
+    a[..., :3] *= (0.32 + 0.62 * bruit(l, h, 15, 5, 19) + 0.62 * bruit(l, h, 70, 18, 20))[..., None]
     a[..., :3] = a[..., :3] * (1 - br[..., None]) + np.array([46, 38, 26]) * br[..., None]; a[..., 3] = np.maximum(a[..., 3], br * 255)
     return np.clip(a, 0, 255)
 
@@ -204,14 +204,14 @@ class Feuillage(Maille):
     """Maillage du matériau ajouré : position, normale, uv, couleur (linéaire, lumière cuite)."""
     def __init__(self): super().__init__({'position': 3, 'normal': 3, 'uv': 2, 'color': 3}); self.r = np.random.RandomState(271)
 
-    def bosquet(self, pts, bas, haut, z0=0.0, demi=4.2, plafond=True, pas=6.0):
+    def bosquet(self, pts, bas, haut, z0=0.0, demi=4.2, plafond=True, pas=7.5):
         """Masse taillée au-dessus des troncs `pts` : rideau de `bas` à `haut` (m au-dessus de z0) et plafond percé."""
         m, x0, y0 = masse(pts, demi); r = self.r; S = VERS_SOLEIL; q = math.hypot(S[0], S[1])
         for c in contours(m, x0, y0):
             u = r.rand() * 20; n = len(c); s = []                                # sommets du rideau, avec un peu de jeu
             for a, b in zip(c, c[1:] + c[:1]):
                 L = math.dist(a, b); k = max(1, round(L / pas)); s += [(a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k, i == 0) for i in range(k)]
-            jeu = [(0.0 if coin else (r.rand() - 0.5) * 0.5, (r.rand() - 0.5) * 0.9, (r.rand() - 0.5) * 0.5, 0.86 + 0.28 * r.rand()) for _, _, coin in s]
+            jeu = [(0.0 if coin else (r.rand() - 0.5) * 0.5, (r.rand() - 0.5) * 0.16, (r.rand() - 0.5) * 0.4, 0.86 + 0.28 * r.rand()) for _, _, coin in s]
             for i in range(len(s)):
                 j = (i + 1) % len(s); a, b = s[i], s[j]; L = math.hypot(b[0] - a[0], b[1] - a[1])
                 nx, ny = (b[1] - a[1]) / L, -(b[0] - a[0]) / L; ens = max(0.0, (nx * S[0] + ny * S[1]) / q)
@@ -241,6 +241,11 @@ class Feuillage(Maille):
                     v = lambda w: 0.0 if ((w // (2 * t)) % 2) else 1.0
                     self.face([(p + x0, w + y0, z0 + g[0]) for (p, w), g in zip(c, h)], (0, 0, -1), uv=[uv('plafond', p + x0, v(w)) for p, w in c],
                               color=[[g[1] * 0.95, g[1], g[1] * 0.6] for g in h])
+                    if k % 4 or xb - xa < 3: continue
+                    # retombées : un rang sur quatre, une frange de feuilles pend du plafond, qui n'est plus une nappe lisse
+                    A, B, ha, hb = (xa + x0, y + y0), (xb + x0, y + y0), h[0], h[1]; u = xa * 1.3 + y; d = 0.7 + 0.8 * r.rand()
+                    P = [(*A, z0 + ha[0] - d), (*B, z0 + hb[0] - d), (*B, z0 + hb[0]), (*A, z0 + ha[0])]; U = [uv('lisiere', u, 0), uv('lisiere', u + xb - xa, 0), uv('lisiere', u + xb - xa, 0.3), uv('lisiere', u, 0.3)]
+                    for sg in (1, -1): self.face(P, (0, sg, 0), uv=U, color=[[g * t for t in (1.0, 1.0, 0.62)] for g in (0.62, 0.62, 0.5, 0.5)])
 
     def bande(self, a, b, z0, z1, bande, coul, n=None, u0=0.0, t0=0.0, t1=1.0, dos=None):
         """Pan vertical de a à b (normale à droite de a→b si `n` est absent) sur une bande de l'atlas ; `dos` : teinte de l'autre face."""

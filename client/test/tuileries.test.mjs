@@ -268,6 +268,13 @@ describe('jardin des Tuileries, troisième passe (T271)', () => {
     let bas = 0; for (const nom of ['tuileries-feuillage', 'tuileries-feuillage-est']) { const a = maille(nom).att.position.a; for (let k = 1; k < a.length; k += 3) if (a[k] < -9.9 && a[k] > -10.6) bas++; }
     expect(bas).toBeGreaterThan(40);
   });
+  it('étape 3 : dessus des bosquets coupé droit, panorama ouvert dans l\'axe', () => {
+    // sommets du haut des rideaux de bosquets (10,6 m au-dessus du sol) : tous à 10 cm près ; à l'étape 2 ils jouaient de 90 cm
+    let n = 0; for (const nom of ['tuileries-feuillage', 'tuileries-feuillage-est']) { const a = maille(nom).att.position.a; for (let k = 1; k < a.length; k += 3) if (a[k] > 9.9) { n++; expect(Math.abs(a[k] - 10.6)).toBeLessThan(0.1); } }
+    expect(n).toBeGreaterThan(500);
+    // l'arc se détache sur le ciel : les anneaux du panorama sont ouverts dans l'axe
+    const src = fs.readFileSync(path.resolve(import.meta.dirname, '../src/lointain.ts'), 'utf8'); expect(src).toMatch(/k === 18 \|\| k === 0/);
+  });
   it('murs : balustres découpés, pierre à l\'ombre plus chaude qu\'au soleil ; lavande en rangs dans les deux parterres', () => {
     const b = maille('tuileries-pierre'), N = b.att.normal.a, C = b.att.color.a, chaud = [0, 0], n = [0, 0];
     for (let k = 0; k < N.length; k += 3) { if (Math.abs(N[k + 1]) > 0.3) continue; const nl = -N[k] * SH.dx + N[k + 2] * SH.dy, q = nl > 0.3 ? 0 : nl < -0.1 ? 1 : -1; if (q >= 0) { chaud[q] += C[k] / C[k + 2]; n[q]++; } }
