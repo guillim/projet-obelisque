@@ -16,3 +16,13 @@ Rue au cap 124,7° jusqu'au carrefour, rue Saint-Lazare, cour du Havre, cour de 
 - `lieu.mjs havre --neuf` : 1 040 Ko (50 %), 28,8 k triangles au pire (48 %), 20 appels (50 %), 16,6 Mio de textures (69 %) ; aucun `ATTENTION`. Au plus 79 appels et 177 k triangles sur les cinq vues de la planche, le lieu seul, sans ses parents. Une exception : la porte est à 36 m de l'aire du boulevard.
 - **Au raccord** (B746) : prolonger l'aire de `haussmann` de son bout ouest jusqu'à (-43, 1063), y mettre `porte-havre` et le repli, retirer l'exception. Son `loin-havre` place l'horloge à (-164, 1241), ici à (-164,6 ; 1239,6).
 - Temps d'image non mesuré ; rien sur iPhone ; jamais vu enchaîné ; jamais de nuit.
+
+## T388, la gare et la rue (25 déc.)
+
+- **Façades** (`facade_gare.py`) : murs et baies texturés de l'atlas des façades, relief en `vcFlatP`. Les verrières, portes, pilastres cannelés, balustres et denticules sont peints à la place des tons 3 et 4 de `maisons.py` : même mémoire de textures, mais les `fronts` d'ici n'emploient que les tons 0 à 2. Un renfoncement reste sous 0,55 m : au-delà, le mur de fond (`fonds`) passe devant et la baie grésille.
+- **Soleil rasant, décision** : la gare regarde au sud-sud-est, le soleil du jeu la prend par derrière (cosinus -0,17). Normales tournées de 40° vers lui (`Rasant`) pour le mur ; le relief est à facettes, sa normale ne compte pas : gain fixe `FACE`. Aucune ombre portée n'y est calculée. Même règle pour le côté sud de l'hôtel.
+- **Gare** : portes éclairées, renfoncées de 0,5 m, verrières à balustrade, attique, huit médaillons ronds, corniche à denticules ; pavillons à frontons, comble d'ardoise, lucarnes, corps d'horloge. **Hôtel** : arcades, deux balcons filants, comble à lucarnes. **Lycée** : refends, étage noble, porte à deux colonnes sous un fronton. **Passage** : arche de 5,4 m, berceau de verre à arcs de fer, deux boutiques.
+- **Rue** : huit maisons différentes à gauche, une à droite (`fronts`).
+- **Sol** : les taches étaient le grain de l'enrobé, peint texel par texel quand un texel fait 0,46 m ; `peindre_sol` de croisee.py n'en garde qu'un dixième et un tiers de l'usure lente. Caniveaux ; calepinage des cours (`calepins`).
+- **Vie** : quatre bancs dans l'axe y du jeu (`bancs_cap` : assis.ts ne lit pas l'angle d'un banc), deux kiosques nus, file de taxis clairs (`taxis`), sans lumineux.
+- **Pas refaits** : passerelle, dôme de verre et fût de T387. Lycée et passage sont à l'ombre l'après-midi, leur relief y ressort peu. Diagonales des barrières : une par travée. Frame non mesurée, rien sur iPhone, jamais de nuit.

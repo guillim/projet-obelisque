@@ -148,7 +148,7 @@ class Croisee(B.Brouillon):
         rive = m & (lisse(ch * 1.0, 0.8) < 0.8); Fe.rgb[rive] *= 0.86
         for x, y, hw, hh, rot, pas in self.st.get('calepins', []):
             c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot)); u, v = (Fe.x - x) * c + (Fe.y - y) * s, (Fe.y - y) * c - (Fe.x - x) * s
-            b = (abs(u) < hw) & (abs(v) < hh) & ~ch & util; bande = ((u % pas) < 0.6) | ((v % pas) < 0.6); Fe.rgb[b & bande] *= np.array([0.89, 0.88, 0.89]); Fe.rgb[b & ~bande & ((np.floor(u / pas) + np.floor(v / pas)) % 2 == 0)] *= np.array([1.05, 1.03, 0.98])
+            b = (abs(u) < hw) & (abs(v) < hh) & ~ch & util; bande = ((u % pas) < 0.6) | ((v % pas) < 0.6); Fe.rgb[b & bande] *= np.array([0.95, 0.945, 0.95]); Fe.rgb[b & ~bande & ((np.floor(u / pas) + np.floor(v / pas)) % 2 == 0)] *= np.array([1.05, 1.03, 0.98])
 
     def mailler_sol(self):
         p, Fe = self.p, self.Fe; sol = Maille({'position': 3, 'normal': 3, 'uv': 2}); x0, x1, y0, y1 = p.cadre; sol_perce(sol, Fe.uv, [x0, x1], [(y0, y1)], [])
