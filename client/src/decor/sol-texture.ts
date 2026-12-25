@@ -9,6 +9,7 @@ import { OSM_FOUNTAINS, OSM_ISLAND } from '@shared/map-data';
 import { TREES } from './arbres';
 import { piedFeuillage } from './feuillage';
 import { peindreCaniveaux, peindreSolVie, TROTTOIRS } from '../sol-vie';
+import { PELLES } from '../temporaire';
 import { masqueAires, masqueCalepin, peindreAires, masqueObelisque, peindreCalepin, peindreObelisque, peindreTabliers } from './calepinage';
 import { peindreVecu, tronconner } from './sol-vecu';
 import { groundPlanes, planeTexture } from '../ycc';
@@ -57,6 +58,8 @@ export function ombresGarees(): [number, number][][] {
 // Occlusion de contact cuite dans le sol (T45), par étiquette de `STATICS` : [portée du halo (m), part de lumière retirée au
 // contact] ; null : rien (grillages et lisses ajourés, trous, voitures garées qui ont leur contact dynamique, pieds fins traités à part).
 const AO_DEFAUT: [number, number] = [0.6, 0.55];
+/** Ombre portée cuite des véhicules de la fermeture de l'avenue (T297) : hauteur de leur arête de toit. */
+const OMBRE_ENGIN: Record<string, number> = { 'ouv-autocar': 3.05, 'ouv-camionnette': 2.4 };
 const AO_SOL: Record<string, [number, number] | null> = { obelisk: [2.0, 0.62], fountain: [1.7, 0.62], pavilion: [1.8, 0.62], lamp: [1.2, 0.6], balustrade: [0.8, 0.55], truck: [1.0, 0.66], scene: [1.2, 0.6],
   enceinte: [0.8, 0.55], 'ouv-autocar': [1.0, 0.66], 'ouv-camionnette': [1.0, 0.66], 'ouv-separateur': [0.5, 0.45], 'ouv-ilot': null, 'ouv-grille': null, 'ouv-lisse': null,
   heras: null, chantier: null, tranchee: null, garee: null, edgelamp: null, balpost: null, scooter: null };
@@ -347,9 +350,14 @@ export function groundTextures(maxSize: number): Groundmaps {
       else if (sh.tag === 'morris') { quad(sh.x, sh.y, 0.68, 3.5, 0.3); blob(sh.x, sh.y, 0.95); }
       else if (sh.kind === 'box' && sh.tag === 'shelter') boxSh(sh.x, sh.y, sh.hw, sh.hh, 2.5);
       else if (sh.kind === 'box' && sh.tag === 'truck') boxSh(sh.x, sh.y, sh.hw, sh.hh, 2.75);          // camion à crêpes (toit à 2,75 m)
+      else if (sh.kind === 'box' && sh.tag in OMBRE_ENGIN) boxSh(sh.x, sh.y, sh.hw - 0.05, sh.hh - 0.1, OMBRE_ENGIN[sh.tag]);
       else if (sh.tag === 'cabine') { quad(sh.x, sh.y, 0.62, 2.4, 0.6); blob(sh.x, sh.y, 1.0); }      // toilettes de chantier (T64a)
       else if (sh.tag === 'mat') futs.push([sh.x, sh.y, MAT_LED_H, FUT_MAT]);                           // mâts LED (B306)
     }
+    // Mini-pelles (T297) : train de chenilles, capot, cabine (à gauche de l'axe), flèche et godet
+    for (const p of PELLES) { const a = p.h + p.tourne, ca = Math.cos(a), sa = Math.sin(a);
+      pg(ombreVolume(emprise(p.x, p.y, p.h, -1, 1.25, 0.76), 0.45)); pg(ombreVolume(emprise(p.x, p.y, a, -0.98, 0.75, 0.7), 1.2));
+      pg(ombreVolume(emprise(p.x - 0.37 * sa, p.y + 0.37 * ca, a, -0.1, 0.78, 0.36), 2.35)); pg(ombreVolume(emprise(p.x + 0.3 * sa, p.y - 0.3 * ca, a, 0.6, p.portee + 0.25, 0.12), 1)); }
     // Paquets de barrières rangées (B306) : une seule pièce chacun, à demi-couverture
     c.globalAlpha = PILE_COUV;
     for (const sh of STATICS) if (sh.kind === 'box' && sh.tag === 'pile') pg(ombreVolume(emprise(sh.x, sh.y, 0, -sh.hw, sh.hw, sh.hh), PILE_H));

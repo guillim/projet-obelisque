@@ -6,6 +6,7 @@ import { canvasTex, T } from './outils';
 import { candelabra, candelabraFar, consoleLantern, lampA, lampAFar, rostralColumn, rostralFar, vcMetal } from '../ornements';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { stageGeo } from '../concert';
+import { engins } from './engins';
 import type { Decor } from './contexte';
 
 // Candélabres à trois lanternes (famille B) : aux angles de la grille des Tuileries et devant l'hôtel de la Marine ; les autres
@@ -54,7 +55,11 @@ export function reverberes(d: Decor): void {
       ornGeo.push(consoleLantern().translate(x, 0, fz)); } }
   // Scène du concert (T24, client/src/concert.ts) : fusionnée ici, aucun appel de dessin en plus ; ses projecteurs rejoignent les lueurs
   const stage = stageGeo(); ornGeo.push(stage.geo);
-  add(mergeGeometries(ornGeo)!, vcMetal);
+  // T297 : le métal de l'obélisque (un appel de dessin de moins) et les véhicules fixes rejoignent ce maillage ; la plage dessinée
+  // choisit le niveau de détail des engins (decor/engins.ts)
+  const eng = engins(mergeGeometries([...ornGeo, ...d.metal])!);
+  add(eng.geo, vcMetal).name = 'ornements';
+  d.lods.push(eng.suivre);
   d.stage = stage;
 }
 
