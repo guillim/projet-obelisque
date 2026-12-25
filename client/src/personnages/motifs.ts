@@ -28,7 +28,7 @@ export const COUPE = { empiecement: -0.075, bande: -0.2, demi: 0.05, bras: -0.14
 export const MOY_DEFAUT = [0.24, 0.42, 0.14] as const;
 /** Plafond d'une teinte de tissu dans les deux nuanceurs (min( …, 0.94 )). */
 const PLAFOND = 0.94, SEUIL_CLAIR = 0.28;
-const FONCES = [[0.022, 0.035, 0.1], [0.36, 0.03, 0.035], [0.028, 0.03, 0.034]];
+const FONCES = [[0.022, 0.035, 0.1], [0.012, 0.11, 0.075], [0.028, 0.03, 0.034]];
 const v3 = (c: readonly number[]) => `vec3( ${c.map(x => x.toFixed(3)).join(', ')} )`, n = (x: number) => x.toFixed(3);
 
 /** Déclarations communes aux deux étages des deux nuanceurs. */
