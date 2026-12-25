@@ -13,7 +13,7 @@ MARCHES_Y0, PALIER = 497.5, (502.4, 505.6)                      # deux volées d
 MARCHES_X = 18.3
 CELLA_X, CELLA_Y0, CELLA_Y1 = 15.8, 523.0, 606.0
 NF, NC = 8, 16                                                  # colonnes de face ; de flanc entre les colonnes d'angle
-PIERRE, CLAIRE, MUR, BRONZE, ZINC = (226, 221, 208), (236, 232, 221), (206, 200, 188), (44, 52, 46), (126, 132, 136)
+PIERRE, CLAIRE, MUR, BRONZE, ZINC = (226, 221, 208), (236, 232, 221), (168, 162, 152), (44, 52, 46), (126, 132, 136)
 
 
 def colonnes():
@@ -89,6 +89,8 @@ def eglise(P, solide):
             P.plan([Q(r0, i, z0), Q(r0, i + 1, z0), Q(r1, i + 1, z1), Q(r1, i, z1)], CLAIRE, (math.cos(am), math.sin(am), 0), 1.0 if i % 2 else 0.8)
         P.prisme(x, y, 0.86, 1.08, he - 2.2, he - 1.3, 8, PIERRE, rot=math.pi / 8); P.prisme(x, y, 0.94, 1.4, he - 1.3, he - 0.36, 8, CLAIRE)
         P.bloc(x - 1.18, y - 1.18, x + 1.18, y + 1.18, he - 0.36, he, CLAIRE, 'bsnoe')
+        for vx in (-1, 1):                                             # volutes d'angle sous le tailloir
+            for vy in (-1, 1): P.bloc(x + vx * 0.98 - 0.17, y + vy * 0.98 - 0.17, x + vx * 0.98 + 0.17, y + vy * 0.98 + 0.17, he - 0.86, he - 0.36, PIERRE, 'bsnoe')
     # --- entablement : architrave nue, frise, corniche profonde ; frontons à rampants saillants, tympan en retrait et sombre où se
     # détachent des figures claires (en blocs pour l'instant) ; toit de métal
     a, x0, x1, y0, y1 = 0.06, -W / 2, W / 2, CY - D / 2, CY + D / 2
@@ -106,9 +108,40 @@ def eglise(P, solide):
         if sy < 0:
             for k in range(-5, 6):                                     # figures du tympan : la plus haute au milieu
                 hx = (hf - ht - 1.0) * (1 - abs(k) * 3.3 / (xc - 1.2)) - 0.7
-                if hx > 0.6: P.bloc(k * 3.3 - 0.85, yf - 0.4, k * 3.3 + 0.85, yf, ht + 0.1, ht + 0.1 + hx * (0.74 + 0.2 * ((k * 37) % 5) / 5), CLAIRE, 'hsoe')
+                if hx > 0.6:                                       # corps, épaules et tête
+                    top = ht + 0.1 + hx * (0.74 + 0.2 * ((k * 37) % 5) / 5); lg = 0.55 if hx > 2.2 else 0.8
+                    P.bloc(k * 3.3 - lg, yf - 0.4, k * 3.3 + lg, yf, ht + 0.1, top - 0.5, CLAIRE, 'hsoe'); P.bloc(k * 3.3 - lg - 0.3, yf - 0.34, k * 3.3 + lg + 0.3, yf, top - 1.2, top - 0.75, CLAIRE, 'hbsoe')
+                    P.prisme(k * 3.3, yf - 0.2, 0.24, 0.2, top - 0.5, top, 6, CLAIRE)
     for s in (-1, 1): P.plan([(s * xc, y0 - 0.9, ht + 0.02), (0, y0 - 0.9, hf + 0.02), (0, y1 + 0.9, hf + 0.02), (s * xc, y1 + 0.9, ht + 0.02)], ZINC, (s * 0.3, 0, 1))
+    # --- candélabres de bronze sur les quatre massifs qui encadrent les marches
+    for sy in (-1, 1):
+        for s in (-1, 1):
+            x, y = s * (MARCHES_X + PODIUM_X) / 2, (MARCHES_Y0 + 1.3 if sy < 0 else 2 * CY - MARCHES_Y0 - 1.3)
+            P.prisme(x, y, 0.55, 0.32, so, so + 1.3, 6, BRONZE); P.prisme(x, y, 0.16, 0.1, so + 1.3, so + 4.4, 6, BRONZE); P.prisme(x, y, 0.5, 0.5, so + 4.4, so + 4.5, 6, BRONZE)
+            for dx, dy, z in ((-0.42, 0, 4.5), (0.42, 0, 4.5), (0, 0, 5.0)): P.prisme(x + dx, y + dy, 0.17, 0.2, so + z, so + z + 0.42, 6, (236, 230, 208))
     # --- solides : les marches de devant d'abord (les essais les cherchent par leur nom), le corps, les marches de derrière
     dm = (PODIUM_Y0 - MARCHES_Y0) / 2
     solide(0.0, MARCHES_Y0 + dm, PODIUM_X, dm, 'zone-marches', 4); solide(0.0, CY, PODIUM_X, (PODIUM_Y1 - PODIUM_Y0) / 2, 'zone-eglise', 30)
     solide(0.0, 2 * CY - MARCHES_Y0 - dm, PODIUM_X, dm, 'zone-marches', 4)
+
+
+GRILLE_X, GRILLE_Y0, GRILLE_Y1, PORTAIL = 26.8, 492.0, 631.0, 5.0
+FER, MURET = (30, 31, 35), (198, 192, 180)
+
+
+def grille(F, solide):
+    """Grille de l'enclos : muret de pierre, barreaux de fer entre deux lisses, piliers aux angles et aux deux portails (ouverts,
+    10 m dans l'axe, devant et derrière)."""
+    def pilier(x, y):
+        F.bloc(x - 0.4, y - 0.4, x + 0.4, y + 0.4, 0, 2.6, MURET, 'snoe'); F.bloc(x - 0.5, y - 0.5, x + 0.5, y + 0.5, 2.6, 2.8, MURET, 'hbsnoe'); F.prisme(x, y, 0.3, 0.0, 2.8, 3.2, 4, MURET, rot=math.pi / 4)
+    def travee(xa, ya, xb, yb):
+        lg = math.hypot(xb - xa, yb - ya); tx, ty = (xb - xa) / lg, (yb - ya) / lg; x0, x1, y0, y1 = min(xa, xb), max(xa, xb), min(ya, yb), max(ya, yb)
+        F.bloc(x0 - 0.2, y0 - 0.2, x1 + 0.2, y1 + 0.2, 0, 0.5, MURET, 'hsnoe')
+        for z in (0.62, 2.05): F.bloc(x0 - 0.025, y0 - 0.025, x1 + 0.025, y1 + 0.025, z, z + 0.05, FER, 'hbsnoe')
+        n = int(lg / 0.8)
+        for i in range(1, n):
+            x, y = xa + tx * lg * i / n, ya + ty * lg * i / n; F.prisme(x, y, 0.03, 0.03, 0.5, 2.2, 3, FER); F.prisme(x, y, 0.05, 0.0, 2.2, 2.38, 3, FER)
+        solide((xa + xb) / 2, (ya + yb) / 2, (x1 - x0) / 2 + 0.2, (y1 - y0) / 2 + 0.2, 'zone-grille', 2.2)
+    for s in (-1, 1):
+        travee(s * GRILLE_X, GRILLE_Y0, s * GRILLE_X, GRILLE_Y1)
+        for y in (GRILLE_Y0, GRILLE_Y1): travee(s * PORTAIL, y, s * GRILLE_X, y); pilier(s * PORTAIL, y); pilier(s * GRILLE_X, y)
