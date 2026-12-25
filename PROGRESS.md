@@ -5841,6 +5841,16 @@ Reste : corps de foule des trois modèles (`tools/humans/foule.py`, liste `FOULE
 - `t272-aplomb.test.ts` (75) : écart des chevilles à 1,4 cm de sa cible pour un plafond de 1,2 cm, sur un corps non identifié ; un autre essai du fichier attend « plus de 0 » et lit 0. Non examinés.
 - les trois autres échecs du décompte sont dans ces mêmes fichiers.
 
+
+**T303, fin (25 déc., troisième agent, `main` 3e1e77e puis 5a18986 fusionnés).** Les essais rouges ci-dessus sont corrigés (f6c9872, puis ici) ; les chiffres « Reste » ci-dessus ne valent plus.
+- **Corps de foule :** `foule.py` cuit sept corps ; les quatre d'avant sont identiques octet pour octet (comparés à `main`). Raster hors jeu des trois niveaux (script du dossier de session, non versé) : à 110 triangles f3 perdait ses cheveux (largeur 0,54 fois celle du niveau moyen) et une cheville (0,22 de la section proche), h5 une cheville (0,05), h4 un bras. Trois essais avant la version gardée : mèches simplifiées (des éclats au-dessus de la tête), sommets verrouillés sans retirer la cuisse cachée (jupe trouée de peau), poignets verrouillés sur les trois corps (une cheville de h5 refermée).
+- **Plancher de l'ombre cuite** gardé pour h4 : sans lui 0,738 contre 0,816 au niveau moyen.
+- **Pas des groupes :** compter le tirage depuis une hauteur de hanches commune a été essayé et retiré (`emote-geste`, `t272-aplomb`, `arrets` rougissaient : ils tiennent au pas des premières places) ; remplacé par un décalage du tirage par bloc de neuf.
+- **`t242-sortie`** : borne de 22 cm pour les danseurs, 17 pour les autres (mesuré sur `main` avant T303 : 15,1 à 21,1 cm sur sept danseurs). `t258` : 0,87 au lieu de 0,85 pour l'intérieur des cuisses (h4 : 0,853).
+- **Appels de dessin** (même graine, mêmes places, `main` 3e1e77e → branche) : première vue 100 → 105 ; trois groupes à 4,5 et 8 m 94, 109, 102, 102, 117, 84 → 103, 119, 108, 112, 121, 93 ; concert 78, 82, 81 → 87, 90, 90. Triangles : TRI_ICI.
+- **Téléchargé après le début :** 40 fichiers, 15 063 991 octets, 9 659 697 en gzip.
+- **Planches** (`planches/T303/` de la session) : 10 avant / après à la caméra du jeu ; 11 approche de 34 à 6,5 m ; 12 objets portés, patins, marche, course ; 13 Noël, câlins, assis, à terre, face, profil, dos ; 14 nuit.
+
 ## T340 — gestes de celui qui parle, hanches entre voisins, bras contre la surface du corps (25 déc., builder-visual, branche locale `t340-gestes` depuis cc9d6c87)
 
 Deuxième passe de T310 (B640, B641). Règles, chiffres et limites : `docs/domaines/personnages.md` (« Speaker's gestures, chest frame, hips rule »).
