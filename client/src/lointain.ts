@@ -578,8 +578,10 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
 
   // --- Nord : toits de la rue Royale (ses façades existent), temple au bout, îlots derrière les palais, rue de Rivoli ---
   comblesRoyale(royale, r);
-  temple(V, 0, 546, 43, 104, 0, { socle: 4, col: 19, nf: 8, nc: 12, dos: false });
-  sol(V, -70, 474, 70, 610, ASPHALTE);
+  // T191 : 17 colonnes de flanc, au pas de celles de la façade (12 avant) : l'église de la zone (tools/map/zones_royale.py) enveloppe ce temple colonne pour colonne
+  temple(V, 0, 546, 43, 104, 0, { socle: 4, col: 19, nf: 8, nc: 17, dos: false });
+  // T191 : sous la chaussée de la zone (0), au-dessus du sol lointain (−0,06) : à + 0,06 elle recouvrait la chaussée de la place de la Madeleine
+  sol(V, -70, 474, 70, 610, ASPHALTE, -0.03);
   for (const s of [-1, 1]) {
     fond(s > 0 ? 46 : -122, 204, s > 0 ? 122 : -46, 330, 21, { souches: 4 });           // derrière chaque palais
     fond(s > 0 ? 46 : -122, 340, s > 0 ? 122 : -46, 440, 22); fond(s > 0 ? 76 : -122, 450, s > 0 ? 122 : -76, 540, 22); fond(s > 0 ? 76 : -122, 550, s > 0 ? 122 : -76, 640, 22);
