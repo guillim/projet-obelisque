@@ -5346,7 +5346,31 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 - Mesuré dans le jeu (rendu logiciel, 844 × 390, une image par vue, v7 puis v8) : dos à la Madeleine depuis (12,2 ; 299) 132 → 131 appels et 292 601 → 272 743 triangles ; depuis (0 ; 492) 124 → 123 et 277 053 → 250 821 ; depuis (−43,7 ; 525) 127 → 121 et 277 837 → 251 537. Les appels bougent d'un ou deux avec la circulation.
 - Écarté : lampes et barreaux en copies instanciées à niveaux (deux à quatre appels de plus dans ces vues).
 
+## T281 : vie de la rue Royale et de la Madeleine, caméra contre les façades (25 déc.)
+
+- `PORTEE = 300` retirée : 150 passants répartis par tranches de 100 m (rue Royale : 22, 30, 30, 35, 33 avant le placement devant les étals), terrasses, étals, bancs et marches peuplés ; 115 voitures garées (29 le long de la grille). Jardin couvert jusqu'à x = 590 (90 passants à moins de 165 m de (380, 0)).
+- Montrés : les 75 passants les plus proches (165 m au plus), 22 voitures par modèle. Marge et fondu, aucun saut.
+- Caméra : `zones/camera-mur.ts`. Flancs des palais (|x| = 10,69) rendus solides (`ZoneCat.murs`) : on y entrait de 0,5 à 0,9 m.
+- Grille de marche à 0,55 m des solides (0,4 laissait un passant à moins de 0,2 m d'un muret du jardin).
+- Appels de dessin, rendu logiciel 844 × 390, vers le sud, 24 images : (12,2 ; 299) 124 à 132 avant, 131 après ; (0 ; 492) 123 → 121 ; (−43,7 ; 525) 125 → 132 (avant le dernier placement). Triangles, même série : 259–268k → 277–287k, 246–248k → 254k, 251k → 263k. Une lecture d'une seule image a donné 143 à (12,2 ; 299), non reproduite sur 24 images.
+- Non vérifié : temps d'image, iPhone, suites de rendu ; la transition de la caméra image par image (lissage sur un quart de seconde, non regardé).
 **Étape 2** (paquet v9) : relais à la porte et devantures.
 - Place : `ROYALE_LOIN_EST`, `ROYALE_LOIN_DOS` (murs lointains), `MADELEINE.pierre` et `.fond` (temple), réglés sur la mesure à la porte (3 ; 108,5), zone fermée puis ouverte ; chiffres dans `docs/domaines/zones.md`. Le dernier réglage n'a pas été remesuré.
 - Paquet : baies du rez-de-chaussée renfoncées (arcs 0,42 m, devantures droites 0,30 m), vitrines et vantaux repeints dans l'atlas, bannes sobres. 52 390 → 53 482 triangles, 1 842 184 octets.
 - Reste visible au relais : combles et souches, platanes de la place, voitures garées.
+
+**Étape 3** (paquet v10) : vitrines, platanes, église, contre-allées, enrobé.
+- Vitrines tièdes avec reflet du ciel peint ; teinte par lot de copies d'arbres (`inst[].teinte`, moteur : `zones/paquet.ts`, `zones/inst.ts`) ; fond du porche presque noir (morceau d'atlas `porche`) ; cônes blancs et chaînes (16 groupes, 16 solides) ; peinture des contre-allées relevée sur la dalle ; enrobé grenu et plus chaud.
+- Paquet : 54 830 triangles, 2 008 316 octets (limite 2 097 152), 14 maillages, 23,0 Mo de textures.
+- Retour vers la place, v7 puis v10 : (12,2 ; 299) 132 → 124 appels, 292 601 → 262 815 triangles ; (0 ; 492) 124 → 124, 277 053 → 251 743 ; (−43,7 ; 525) 127 → 125, 277 837 → 255 581. Programmes : 132 avant et après l'ouverture.
+- Non fait : point 6 (grille et réverbère devant le héros, règle dans `decor/devant.ts`, en cours de modification par T290) ; écorce marbrée ; flanc du palais non reproduit (mesures dans `docs/domaines/zones.md`).
+- Non mesuré : temps d'image. Aucune suite de rendu lancée. Rien vu sur un téléphone.
+## T283 — Tuileries après la revue 3 (25 déc., builder-visual, branche locale `t283-jardin-revue3`)
+
+Étape 1 (paquet v7), collisions seulement. Le constructeur redonne le paquet v6 à l'octet près avant tout changement (vérifié par `cmp`).
+
+- Eau de l'octogone : 4 076 cases de 0,25 m atteintes à pied sur le paquet v6 (255 m², le test de remplissage échoue dessus), 0 ensuite. `clore` : une boîte tournée par pan du pied de la margelle, 1,6 m vers le dedans, et des bandes droites pour le cœur ; les deux bassins des exèdres aussi.
+- Parterre nord : deux causes. Les segments de haie de 1,5 m ou moins n'avaient pas de solide (38 segments, 31 m) ; et le relevé laisse le côté sud-est du massif (8,8 m) sans haie, celle du nord étant une bande terminée en volute. Solide par segment, et haie basse ajoutée sur tout côté d'un parterre sans haie à moins de 1 m.
+- Test : remplissage de proche en proche depuis le portail, témoins sans les solides des bassins et sans ceux des haies ; margelle de l'octogone à ± 0,3 m sur 192 points ; les deux marches de la revue. Seuils des niveaux lus dans le paquet (14 et 32 m ; le test écrivait 18 et 42).
+- Solides 2 765 → 2 974 ; paquet 1 877 348 → 1 879 884 octets.
+- Non vérifié : rien de l'étape 1 n'a été regardé dans le jeu (la haie ajoutée au parterre nord est vue à l'étape 2) ; les promeneurs n'ont pas été relancés à part (ils s'écartent de 0,4 m des solides, `vie-zones.test.ts` passe).

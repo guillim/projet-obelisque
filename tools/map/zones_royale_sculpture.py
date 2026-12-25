@@ -10,7 +10,7 @@ from PIL import Image
 
 L, H, SUR = 1024, 512, 2                                 # taille et suréchantillonnage du dessin
 ZONES = {'fronton': (0, 0, 1024, 192), 'frise': (0, 192, 1024, 64), 'guirlande': (0, 256, 512, 44), 'fut': (0, 300, 200, 212), 'chapiteau': (200, 300, 312, 112),
-         'socle': (200, 412, 312, 100), 'niche': (512, 256, 128, 256), 'porte': (640, 256, 128, 256), 'mur': (768, 256, 128, 256), 'caisson': (896, 256, 128, 64),
+         'socle': (200, 412, 312, 100), 'niche': (512, 256, 128, 256), 'porte': (640, 256, 128, 256), 'mur': (768, 256, 64, 256), 'porche': (832, 256, 64, 256), 'caisson': (896, 256, 128, 64),
          'pierre': (896, 320, 128, 96), 'marche': (896, 416, 128, 96)}
 PALE, CREUX, FOND = np.array([222, 210, 188.0]), np.array([92, 82, 70.0]), np.array([150, 138, 120.0])
 
@@ -181,9 +181,9 @@ def socle():
     """13,7 × 4,4 m du podium : grands blocs, plinthe et cimaise moulurées, suie et coulures sous la cimaise."""
     c = Champ('socle', 10); m = c.h / 4.4; _appareil(c, 0.62 * m, 1.7 * m, 1.2, 3); c.bloc(0, 0, c.l, 0.55 * m, 9); c.bloc(0, 0.55 * m, c.l, 0.75 * m, 7); c.bloc(0, 3.95 * m, c.l, 4.4 * m, 12); c.bloc(0, 3.8 * m, c.l, 3.95 * m, 8)
     f = c.Y / c.h; t = PALE * (1 - 0.22 * np.clip((0.22 - f) / 0.22, 0, 1))[..., None]
-    for _ in range(60):
-        x, w, ln = c.r.rand() * c.l, 3 + 14 * c.r.rand(), 0.3 + 0.6 * c.r.rand(); b = (np.abs(c.X - x) < w) & (f < 0.86) & (f > 0.86 - ln)
-        t[b] *= (1 - 0.3 * np.clip((f[b] - 0.86 + ln) / ln, 0, 1))[..., None]
+    for _ in range(26):                                   # T282 : coulures larges et légères (étroites et fortes, elles bavaient de près)
+        x, w, ln = c.r.rand() * c.l, 8 + 22 * c.r.rand(), 0.3 + 0.6 * c.r.rand(); b = (np.abs(c.X - x) < w) & (f < 0.86) & (f > 0.86 - ln)
+        t[b] *= (1 - 0.14 * np.clip((f[b] - 0.86 + ln) / ln, 0, 1))[..., None]
     return c.rendre(teinte=t, suie=0.35, ao=(6, 14))
 
 
@@ -202,6 +202,13 @@ def mur():
     """Fond du porche : appareil au jour rare, de plus en plus noir vers le plafond."""
     c = Champ('mur', 13); mx, mz = c.l / 5.27, c.h / 19.8; _appareil(c, 0.9 * mz, 1.6 * mx, 1.0, 2); f = c.Y / c.h
     return c.rendre(teinte=PALE * (0.46 - 0.26 * f)[..., None], suie=0.3, ao=(6,))
+
+
+def porche():
+    """Fond du porche (T282) : presque noir derrière les colonnes claires. Les faces à l'ombre sont multipliées par le renvoi chaud du
+    matériau (2,3 ; 1,95 ; 1,6) : la teinte le compense, sinon ce fond sortait gris moyen et roux."""
+    c = Champ('porche', 13); mx, mz = c.l / 5.27, c.h / 19.8; _appareil(c, 0.9 * mz, 1.6 * mx, 1.0, 2); f = c.Y / c.h
+    return c.rendre(teinte=PALE * np.array([0.7, 0.82, 1.0]) * (0.17 - 0.1 * f)[..., None], suie=0.3, ao=(6,))
 
 
 def porte():
@@ -235,6 +242,6 @@ def marche():
 
 def atlas_eglise():
     im = Image.new('RGB', (L, H))
-    for n, f in (('fronton', fronton), ('frise', frise), ('guirlande', guirlande), ('fut', fut), ('chapiteau', chapiteau), ('socle', socle), ('niche', niche), ('porte', porte), ('mur', mur), ('caisson', caisson), ('pierre', pierre), ('marche', marche)):
+    for n, f in (('fronton', fronton), ('frise', frise), ('guirlande', guirlande), ('fut', fut), ('chapiteau', chapiteau), ('socle', socle), ('niche', niche), ('porte', porte), ('mur', mur), ('porche', porche), ('caisson', caisson), ('pierre', pierre), ('marche', marche)):
         im.paste(f(), ZONES[n][:2])
     return np.ascontiguousarray(np.asarray(im)[::-1])

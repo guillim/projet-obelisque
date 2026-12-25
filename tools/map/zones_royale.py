@@ -10,6 +10,7 @@ pour le soleil de la place : couverture dans la feuille de sol, ligne d'ombre ta
 """
 import math
 import numpy as np
+from PIL import Image
 from zones_outils import (Bordures, Feuille, Maille, Murs, Ombres, Peinture, Relief, ReliefRenvoi, SLAB_H, PIERRE_SOLEIL, VERS_SOLEIL, lin, ombre_mur, trancher, webp)
 import zones_royale_facades as A
 import zones_royale_eglise as G
@@ -38,6 +39,10 @@ RENVOI = (2.3, 1.95, 1.6)
 CLARTE, CLARTE_Y = 1.24, (176.0, 204.0)           # sol de la rue plus clair que l'enrobé de la place : rampe de y à y, pour ne rien montrer à la porte
 PAVE, ENROBE, DALLE, PARVIS = (152, 148, 126), (146, 142, 134), (184, 179, 158), (200, 187, 164)   # teintes de la place (sol-texture.ts)
 FER_N = (30, 31, 35)
+ALLEE_X = (28.6, 32.4, 34.6)                       # contre-allées de l'église : bord côté grille, rive du stationnement, bord extérieur
+ENROBE_Z, CONES_PAS = (150, 140, 122), 3.0             # enrobé de la zone : plus chaud que celui de la place, qui tirait au lilas sous le ciel
+# T282 : platanes. Dessous du houppier éclairé par les feuilles (jaune-vert), écorce pâle : teintes que le moteur applique aux copies de ce lot
+TEINTE_PLATANE = dict(voute=[1.7, 1.75, 1.15], bois=[1.5, 1.48, 1.3])
 # grain de sel (comme zones_tuileries.py) : un champ que la page ne lit pas ; le changer quand le base64 du paquet contient par hasard un nom que docs.mjs interdit
 SEL = 1
 Z_RDC, REC_ARC, REC_DROITE = 5.8, 0.42, 0.3         # T282 : sommet des arcs du rez-de-chaussée ; renfoncement des baies en plein cintre et des devantures droites
@@ -302,7 +307,7 @@ def construire(S):
     for poly, g in DAL:
         m = dans(poly); Fe.rgb[m] = PARVIS if g == 'p' else DALLE; Fe.masque[m] = (0, 255, 0, 0)
     for s in (-1, 1):
-        m = dans(rect(s * 28.6, ESP_Y0 + 2, s * 34.6, ESP_Y1 - 2)); Fe.rgb[m] = ENROBE; Fe.masque[m] = (0, 0, 255, 0)
+        m = dans(rect(s * ALLEE_X[0], ESP_Y0 + 2, s * ALLEE_X[2], ESP_Y1 - 2)); Fe.rgb[m] = ENROBE; Fe.masque[m] = (0, 0, 255, 0)
     for x0, y0, x1, y1, nx, ny in ARETES:                                        # caniveau sali au pied des bordures
         d = (Fe.x - x0) * nx + (Fe.y - y0) * ny
         b = (d > 0) & (d < 0.7) & (Fe.x >= min(x0, x1) - 0.1) & (Fe.x <= max(x0, x1) + 0.1) & (Fe.y >= min(y0, y1) - 0.1) & (Fe.y <= max(y0, y1) + 0.1)
@@ -318,6 +323,10 @@ def construire(S):
     Fe.rgb *= (1 + (CLARTE - 1) * np.clip((Fe.y - CLARTE_Y[0]) / (CLARTE_Y[1] - CLARTE_Y[0]), 0, 1))[..., None]
     util = (Fe.y <= PY + 3) & (np.abs(Fe.x) < 82)
     Fe.ombre[util] = O.a_l_ombre(Fe.x[util], Fe.y[util], 0.0) * (1 - REBOND)
+    # T282 : enrobé grenu. Il était d'une teinte plate, lilas sous le ciel : gravillons au texel, plaques de quelques mètres
+    enr = (Fe.masque[..., 2] == 255) & (Fe.masque[..., 1] == 0); rs = np.random.RandomState(282); eh, ew = Fe.x.shape
+    plaques = np.asarray(Image.fromarray((rs.rand(eh // 20 + 2, ew // 20 + 2) * 255).astype(np.uint8)).resize((ew, eh), Image.BICUBIC), float) / 255 - 0.5
+    Fe.rgb[enr] = np.clip(Fe.rgb * (np.array(ENROBE_Z, float) / np.array(ENROBE, float)) * (1 + 0.32 * plaques + 0.09 * rs.normal(size=(eh, ew)))[..., None], 0, 255)[enr]
     plein, demi, masq = Fe.plans()
 
     sol = Maille({'position': 3, 'normal': 3, 'uv': 2})
@@ -347,6 +356,14 @@ def construire(S):
     for y, (ko, ke) in ((T0 - 2.6, BORD_S), (T1 + 9.0, BORD_N), (FIN - 2.0, BORD_N)): peint.ruban((-ko + 0.3, y), (ke - 0.3, y), 2.0, True)
     for x in (-16.0, 21.5): peint.ruban((x, T0 + 3.3), (x, T1 - 3.3), 2.0, True)
     peint.ruban((0.0, PARVIS_Y - 12.0), (0.0, PARVIS_Y - 0.3), 2.5, True)
+    # T282 : contre-allées de l'église : rive du stationnement et ses traits, passage piéton à chaque bout. Elles sont peintes sur la
+    # dalle de l'esplanade : leur peinture monte à sa hauteur (au niveau de la chaussée, elle était dessous)
+    k0 = peint.n()
+    for s in (-1, 1):
+        peint.ruban((s * ALLEE_X[1], ESP_Y0 + 10.0), (s * ALLEE_X[1], ESP_Y1 - 10.0), 0.06)
+        for k in range(int((ESP_Y1 - ESP_Y0 - 20.0) / 5.2) + 1): peint.ruban((s * ALLEE_X[1], ESP_Y0 + 10.0 + k * 5.2), (s * (ALLEE_X[2] - 0.15), ESP_Y0 + 10.0 + k * 5.2), 0.06)
+        for y in (ESP_Y0 + 5.5, ESP_Y1 - 5.5): peint.ruban((s * (ALLEE_X[0] + 0.3), y), (s * (ALLEE_X[2] - 0.3), y), 1.5, True)
+    for i in range(k0, peint.n()): peint.a['position'][i * 3 + 1] += SLAB_H
     for s in (-1, 1):                                                           # place de la Madeleine : vers les trottoirs des fronts et du sud
         for y in (520.0, 580.0, 640.0): peint.ruban((s * (ESP_X + 0.3), y), (s * (COTES[s]['rt'] - 0.3), y), 2.0, True)
         peint.ruban((s * 39.0, SUD_Y + 0.3), (s * 39.0, 471.2), 2.0, True)
@@ -479,6 +496,19 @@ def construire(S):
     for x, y in ((-10.0, 226.0), (10.6, 281.0), (-10.0, 333.0), (-14.8, 386.0), (15.8, 430.0), (-49.1, 522.0), (49.1, 552.0), (49.1, 600.0), (-49.1, 604.0)): corbeille(x, y)
     kiosque(-44.0, 512.0); kiosque(44.0, 630.0); colonne(-30.0, 460.0); colonne(36.0, 460.0); colonne(-44.0, 640.0)
     G.grille(F, solide)
+    # T282 : cônes de béton blanc reliés par des chaînes, au bord de la contre-allée le long de la grille (photos) : par groupes de
+    # quatre, un solide par groupe (la chaîne ne se traverse pas), des passages de 5 m entre les groupes
+    def cone(x, y): F.prisme(x, y, 0.19, 0.06, 0, 0.74, 5, (232, 230, 222), True, rot=0.3)
+    for s in (-1, 1):
+        x = s * (ALLEE_X[0] + 0.25); y = ESP_Y0 + 13.0
+        while y + 3 * CONES_PAS < ESP_Y1 - 13.0:
+            for k in range(4):
+                ya = y + k * CONES_PAS; cone(x, ya)
+                if k < 3:
+                    for (y0, z0), (y1, z1) in (((ya, 0.62), (ya + CONES_PAS / 2, 0.42)), ((ya + CONES_PAS / 2, 0.42), (ya + CONES_PAS, 0.62))):
+                        for v in (-1, 1): F.plan([(x, y0, z0), (x, y1, z1), (x, y1, z1 + 0.045), (x, y0, z0 + 0.045)], (38, 38, 42), (v, 0, 0))
+            solide(x, y + 1.5 * CONES_PAS, 0.2, 1.5 * CONES_PAS + 0.2, 'zone-borne', 0.74)
+            y += 3 * CONES_PAS + 5.0
     # platanes du relevé (§ 2.5) : copies de l'arbre de la place (`arbre`, moteur de zone : niveaux de détail par la distance, aucun
     # triangle dans le paquet). Deux rangs le long de la rue au nord du carrefour (un arbre tous les 8,67 m, entre les candélabres :
     # la couronne de l'arbre de la place est plus large que celle d'un platane d'alignement, à 5,7 m elle cachait les façades), doubles rangs de part et d'autre de l'église,
@@ -490,7 +520,7 @@ def construire(S):
     for x, y in arbres:
         h = (int(x * 7.3) * 31 + int(y * 5.1) * 17) % 100 / 100
         poses += [round(x, 2), 0.0, round(-y, 2), round(h * 6.283, 3), round(1.12 + 0.3 * h, 3)]; solide(x, y, 0.3, 0.3, 'zone-arbre', 3.0)
-    inst = [dict(nom='arbres-pres-royale', modele='arbre', large=0.62, poses=poses)]
+    inst = [dict(nom='arbres-pres-royale', modele='arbre', large=0.62, teinte=TEINTE_PLATANE, poses=poses)]
 
     trottoirs = [[[round(x, 2), round(y, 2)] for x, y in poly] for poly, _ in DAL]
     # T282 (B580) : mobilier et église en blocs taillés au plan y = COUPE_Y (et x = 0 au nord) : dos à la place de la Madeleine, ce
