@@ -17,6 +17,7 @@ import { OMBRE_U } from '../decor/sol-texture';
 import { ombrePlateau, SH } from '../soleil';
 import { partSoleil } from './materiaux';
 import { feuSurCorps } from './feux';
+import { FESTIVAL } from './tenues';
 
 export const SAC = 1, SACOCHE = 2, CASQUETTE = 4, PAILLE = 8, LUNETTES = 16;
 /** Distances à la caméra (m) : entier en deçà de la première, effacé au-delà de la seconde. Promeneurs (toujours en corps
@@ -24,6 +25,8 @@ export const SAC = 1, SACOCHE = 2, CASQUETTE = 4, PAILLE = 8, LUNETTES = 16;
  *  reste sous la distance où ils prennent un corps complet (14 m, PRES_D de concert.ts) : ils arrivent sans rien et l'objet se
  *  dessine en approchant ; ils le perdent avant de reprendre leur corps de foule (16 m). */
 export const PORTEE = [19, 22] as const, PORTEE_FOULE = [11, 13.5] as const, PORTEE_LUNETTES = [6.5, 9] as const;
+/** T393 : la nuit du festival, ni lunettes de soleil ni chapeau de paille. */
+const NUIT = SAC | SACOCHE | CASQUETTE;
 /** Vitesse (par seconde) à laquelle les objets s'effacent quand un câlin ou une prise commence, et reviennent ensuite. */
 export const PRISE_S = 5;
 /** Délai (s) entre la fin d'un câlin ou d'une prise et le début du retour des objets : les bras de l'autre quittent le dos en
@@ -268,7 +271,7 @@ export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
     hiver(on) { garde = on ? SAC | SACOCHE : ~0; },
     poser(rang, g, mats, off, d, k, foule) {
       const a = aj[rang]; if (!a) return;
-      const q = porte(g, !!a.chapeau) & garde; if (!q) return;
+      const q = porte(g, !!a.chapeau) & (FESTIVAL.on ? garde & NUIT : garde); if (!q) return;
       const f = fondu(d, foule ? PORTEE_FOULE : PORTEE) * k, fl = fondu(d, PORTEE_LUNETTES) * k;
       if (f > 0) {
         if (q & SAC) un(0, mats, off + B.spine_03 * 12, a.sac, TOILES[(g >>> 8) % 10], (g >>> 16 & 1) * 2 + f);

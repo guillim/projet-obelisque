@@ -118,7 +118,7 @@ describe('lumière sur les personnes (B315)', () => {
     expect(recu(p, n, f, 0)).toBe(0); expect(un).toBeGreaterThan(0.5); for (const k of [2, 3, 4]) expect(recu(p, n, f, k)).toBeCloseTo(k * un, 6);
   });
   it('la formule du nuanceur, exécutée : forte à côté, éteinte à la portée, sans marche ; plus forte de face que de dos', () => {
-    const corps = /e \+= ([^;]+);/.exec(FEUX_GLSL)![1], att = /k = (max[^;]+);/.exec(FEUX_GLSL)![1];
+    const feu = FEUX_GLSL.slice(FEUX_GLSL.indexOf('vec3 feuRecu(')), corps = /e \+= ([^;]+);/.exec(feu)![1], att = /k = (max[^;]+);/.exec(feu)![1];
     const f = new Function('r2', 'cosinus', `const max = Math.max, k = ${att}; return ${corps.replace('uFeux[ i ].w', String(FEUX_FORCE)).replace('dot( n, d ) * inversesqrt( r2 + 1e-4 )', 'cosinus')};`) as (r2: number, c: number) => number;
     expect(f(4, 1)).toBeGreaterThan(1); expect(f(4, 1)).toBeGreaterThan(2 * f(4, -1)); expect(f(FEUX_PORTEE ** 2, 1)).toBeLessThan(1e-3); expect(f(400, 1)).toBe(0);
     for (let r = 1; r < 12; r += 0.05) expect(f(r * r, 1)).toBeGreaterThanOrEqual(f((r + 0.05) ** 2, 1));
