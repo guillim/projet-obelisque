@@ -546,17 +546,26 @@ def construire(d):
         nuit) : pied qui s'évase en contreforts inégaux, fût à dix pans sillonné (un pan sur deux plus sombre et rentré), un peu
         penché jusqu'à la fourche (3 m), trois charpentières qui entrent dans le plafond de feuilles. Niveau proche."""
         n, rr = 10, np.random.RandomState(4); k0 = m.n(); creux = [1.0 if i % 2 else 0.86 for i in range(n)]
-        for z, ray, ev in ((0.0, 0.37, 0.3), (0.16, 0.315, 0.16), (0.55, 0.27, 0.05), (1.5, 0.25, 0.0), (2.3, 0.235, 0.0), (3.1, 0.24, 0.0)):
-            cx, cy = F3[0] * z / 3 + 0.03 * math.sin(z * 2.1), F3[1] * z / 3 + 0.03 * math.cos(z * 1.7)
+        # T283, étape 3 : le fût ne s'arrête plus en col droit sous la fourche : au-dessus de 2,75 m il suit l'axe de la maîtresse
+        # branche en s'amincissant jusqu'à elle (3,8 m), et les deux autres sortent de son flanc
+        m0, g0 = sur_fut(CHARP[0][2]), tuple((sur_fut(CHARP[0][2])[q] + CHARP[0][0][q]) / 2 + (0.12 if q == 2 else 0.0) for q in range(3))
+        def axe(z):
+            if z <= m0[2]: return F3[0] * z / 3, F3[1] * z / 3
+            t = (z - m0[2]) / (g0[2] - m0[2]); return m0[0] + (g0[0] - m0[0]) * t, m0[1] + (g0[1] - m0[1]) * t
+        ZF = 3.8
+        for z, ray, ev in ((0.0, 0.37, 0.3), (0.16, 0.315, 0.16), (0.55, 0.27, 0.05), (1.5, 0.25, 0.0), (2.6, 0.235, 0.0), (3.2, 0.2, 0.0), (ZF, 0.15, 0.0)):
+            cx, cy = axe(z)[0] + 0.03 * math.sin(z * 2.1), axe(z)[1] + 0.03 * math.cos(z * 1.7)
             for i in range(n):
                 t = 2 * math.pi * i / n; e = ray * (creux[i] + ev * math.sin(i * 2.4 + 1) * (i % 2)); p = (cx + e * math.cos(t), cy + e * math.sin(t), z)
                 c = [q * (1.32 if i % 2 else 0.6) * (0.85 + 0.3 * rr.rand()) for q in ecorce(p)]
                 m.a['position'] += [p[0], p[2], -p[1]]; m.a['normal'] += relever(math.cos(t), 0.0, -math.sin(t)); m.a['color'] += c
-        for q in range(5):
+        for q in range(6):
             for i in range(n):
                 j = (i + 1) % n; a, b = k0 + q * n, k0 + (q + 1) * n; m.idx += [a + i, a + j, b + j, a + i, b + j, b + i]
-        for b, e, z0 in CHARP:
-            o = sur_fut(z0); g = tuple((o[q] + b[q]) / 2 + (0.12 if q == 2 else 0.0) for q in range(3)); tube(m, o, g, e, e * 0.72, 5); tube(m, g, b, e * 0.72, 0.05, 5)
+        for k, (b, e, z0) in enumerate(CHARP):
+            o = sur_fut(z0); g = tuple((o[q] + b[q]) / 2 + (0.12 if q == 2 else 0.0) for q in range(3))
+            if k == 0: o = (*axe(ZF - 0.3), ZF - 0.3); e = 0.14
+            tube(m, o, g, e, e * 0.72, 5); tube(m, g, b, e * 0.72, 0.05, 5)
     def tronc_moyen(m):
         tube(m, (0, 0, 0), (0.02, 0.01, 0.5), 0.36, 0.26, 6, True); tube(m, (0.02, 0.01, 0.5), F3, 0.26, 0.23, 6, True)
         for b, e, z0 in CHARP: tube(m, sur_fut(z0), b, e, 0.06, 3)
@@ -697,7 +706,7 @@ def construire(d):
                 continue
             fam = 'feuillants' if y > 113 else 'bosquet'
             masses[fam].append((x, y)); poses['tronc'] += [x, z, -y, h * 6.283, 0.76 if fam == 'feuillants' else 1.0]; n_arbres[1] += 1
-    for fam, (bas, haut, z, demi) in FAMILLES.items(): G.bosquet(masses[fam], bas, haut, z, demi, plafond=fam != 'quai')
+    for fam, (bas, haut, z, demi) in FAMILLES.items(): G.bosquet(masses[fam], bas, haut, z, demi, plafond=fam != 'quai', relief=1.0 if fam == 'bosquet' else 0.0)
     inst.append(dict(nom='arbres-pres', modele=ARBRE, poses=[q for _, v in sorted(groupes.items()) for q in v]))     # T283 : un lot, un appel de moins
     if terrasses: inst.append(dict(nom='arbres-terrasses', modele='arbre-loin', poses=terrasses))
     for m in modeles:
