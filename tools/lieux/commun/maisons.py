@@ -63,7 +63,7 @@ def bande_maisons(T):
             T.R(m + 0.08, z + 1.2, m + 0.13, z + 1.45, (196, 164, 92), T.PEINT)
         T.ombre(a, z1 - 0.45, b, z1, 0.75, 0.4); T.ombre(a, z, a + 0.2, z1 - 0.45, 0.6)
     T.appareil(0, Z_REFEND, AL, Z_REFEND + H_REFEND, TONS[2], 0.325, (0.8, 1.3), 0.04, 0.9)
-    for j in range(4): T.R(0, Z_REFEND + j * 0.325, AL, Z_REFEND + j * 0.325 + 0.05, (122, 112, 96), T.PIERRE); T.R(0, Z_REFEND + j * 0.325 + 0.05, AL, Z_REFEND + j * 0.325 + 0.075, (226, 217, 198), T.PIERRE)
+    for j in range(4): T.R(0, Z_REFEND + j * 0.325, AL, Z_REFEND + j * 0.325 + 0.06, (92, 84, 70), T.PIERRE); T.R(0, Z_REFEND + j * 0.325 + 0.06, AL, Z_REFEND + j * 0.325 + 0.075, (226, 217, 198), T.PIERRE)
 
 
 class Maisons(FC.Facades):
@@ -116,7 +116,7 @@ class Maisons(FC.Facades):
         def tableaux(m, a, b, z0, z1, rec, c):
             for s, v in ((a, G), (b, D)): m.plan([p(s, -rec, z0), p(s, 0, z0), p(s, 0, z1), p(s, -rec, z1)], c, v, 0.86)
             m.plan([p(a, -rec, z1), p(b, -rec, z1), p(b, 0, z1), p(a, 0, z1)], c, (0, 0, -1), 0.8)
-        def cintre(sc, ray, zs, z0, z1, mur, fond, rec, c, n=6):
+        def cintre(sc, ray, zs, z0, z1, mur, fond, rec, c, n=8):
             """Baie en plein cintre : le mur au-dessus de l'arc jusqu'à z1, le fond renfoncé, l'intrados, l'archivolte."""
             C = [(sc - math.cos(math.pi * k / n) * ray, zs + math.sin(math.pi * k / n) * ray) for k in range(n + 1)]; (va, vb), (ua, ub, wa, wb_) = mur, fond
             V = lambda z: va + (vb - va) * (z - z0) / (z1 - z0); U = lambda s, z: (ua + (ub - ua) * (s - sc + ray) / (2 * ray), wa + (wb_ - wa) * (z - z0) / (zs + ray - z0)); Q = [(C[0][0], z0)] + C + [(C[-1][0], z0)]
@@ -149,9 +149,9 @@ class Maisons(FC.Facades):
                 if genre in 'at':
                     ray = min(1.22, w / 2 - 0.36); pan(deb, sc - ray, 0, haut, *bas)
                     if b != porte: F.plan([p(sc - ray, -0.05, 0), p(sc + ray, -0.05, 0), p(sc + ray, -0.05, 0.4), p(sc - ray, -0.05, 0.4)], cadre, N, 0.8)
-                    cintre(sc, ray, haut - ray - 0.25, 0.0, haut, bas, (u, u + L_VITRINE - 0.04, Z_VITRINE, Z_VITRINE + H_VITRINE), 0.42, pc); deb = sc + ray
+                    cintre(sc, ray, haut - ray - 0.25, 0.0, haut, bas, (u, u + L_VITRINE - 0.04, Z_VITRINE, Z_VITRINE + H_VITRINE), 0.36, pc); deb = sc + ray
                 else:
-                    pan(deb, sc - demi, 0, haut, *bas); pan(sc - demi, sc + demi, z1, haut, *bas); nb = max(1, round(2 * demi / 3.0)) if b != porte else 1; rec = 0.38 if b != porte else 0.3
+                    pan(deb, sc - demi, 0, haut, *bas); pan(sc - demi, sc + demi, z1, haut, *bas); nb = max(1, round(2 * demi / 3.0)) if b != porte else 1; rec = 0.35 if b != porte else 0.26
                     for j in range(nb):
                         q0, q1 = sc - demi + 2 * demi * j / nb, sc - demi + 2 * demi * (j + 1) / nb; uj = ((tuile + j) % 5 if tuile < 5 else tuile) * L_VITRINE + 0.02
                         face([(q0, 0), (q1, 0), (q1, z1), (q0, z1)], [(uj, Z_VITRINE), (uj + L_VITRINE - 0.04, Z_VITRINE), (uj + L_VITRINE - 0.04, Z_VITRINE + H_VITRINE), (uj, Z_VITRINE + H_VITRINE)], -rec)
@@ -161,8 +161,8 @@ class Maisons(FC.Facades):
                         for s in (sc - demi, sc + demi): F.plan([p(s - 0.16, 0.03, 0), p(s + 0.02, 0.03, 0), p(s + 0.02, 0.03, z1 - 0.62), p(s - 0.16, 0.03, z1 - 0.62)] if s < sc else [p(s - 0.02, 0.03, 0), p(s + 0.16, 0.03, 0), p(s + 0.16, 0.03, z1 - 0.62), p(s - 0.02, 0.03, z1 - 0.62)], cadre, N, 0.9)
                         F.plan([p(sc - demi, -0.05, 0), p(sc + demi, -0.05, 0), p(sc + demi, -0.05, 0.4), p(sc - demi, -0.05, 0.4)], cadre, N, 0.8)
                         F.plan([p(sc - demi, -0.05, 0.4), p(sc + demi, -0.05, 0.4), p(sc + demi, -rec, 0.4), p(sc - demi, -rec, 0.4)], cadre, (0, 0, 1))
-                        if toile and r.rand() < 0.75: banne(sc - demi - 0.1, sc + demi + 0.1, z1 - 0.05, toile, 0.75)
-                    else: boite(P, sc - demi - 0.3, sc + demi + 0.3, z1 + 0.05, z1 + 0.3, 0.22, pc)
+                        if toile and r.rand() < 0.22: banne(sc - demi - 0.1, sc + demi + 0.1, z1 - 0.05, toile, 0.75)
+                    else: boite(P, sc - demi - 0.3, sc + demi + 0.3, z1 + 0.05, z1 + 0.3, 0.12, pc)
                     deb = sc + demi
                 b += k
             pan(deb, sb, 0, haut, *bas)
