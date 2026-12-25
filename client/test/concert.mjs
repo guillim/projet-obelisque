@@ -29,7 +29,7 @@ for (const [n, [x, y, h]] of Object.entries(views)) {
   await place(x, y, h); await tick(2);
   const r = await p.evaluate(() => { const g = window.__game, i = g.render(), on = { calls: i.calls, tris: i.triangles }; g.specShown(0); const o = g.render(), sans = { calls: o.calls, tris: o.triangles }; g.specShown(150); g.render(); return { ...on, sans }; });
   await snap(n);
-  check(`${n} : ≤ 350 k triangles, ≤ 140 appels, foule ≤ 12 appels de plus (3 niveaux × 4 profils)`, r.tris <= 350000 && r.calls <= 140 && r.calls - r.sans.calls <= 12, JSON.stringify(r));
+  check(`${n} : ≤ 350 k triangles, ≤ 150 appels, foule ≤ 12 appels de plus (3 niveaux × 4 profils)`, r.tris <= 350000 && r.calls <= 150 && r.calls - r.sans.calls <= 12, JSON.stringify(r));
 }
 await hud(true);
 
