@@ -36,7 +36,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T313 | **Closed fists** when punching, holding the bat, running (was B26; owner, 25 Dec): from T176's code on `origin/t176-poings` | doing | builder-visual | Pack bodies, near level only; a hand is 3 to 4 pixels at today's camera; shader cost never measured |
 | T314 | **Pedestrians remember you: cowards, fighters, the others, groups** (owner, 25 Dec: "coward NPC should run away after the first hit […] remember you", "fighters […] chase you for like 30 seconds", then "implement all the behavior […] and also the 4 additions"): fixed temperament, memory by person, visible recognition, good memories | doing | builder-gameplay | Spec: `PROGRESS.md`, section « T314, T315, T316 ». The 36 walkers first |
 | T315 | **The same for the background crowd** (200 people and the concert): chatting groups react together, and nobody forgets when back in the crowd | todo | builder-gameplay | After T314 and T316; `jeu/foule.ts` is shared with T311 |
-| T316 | **Witnesses keep their distance**: whoever saw you strike someone stays away for a minute, and more victims open a wider space | doing | builder-gameplay | Same spec |
+| T316 | **Witnesses keep their distance**: whoever saw you strike someone stays away for a minute, and more victims open a wider space | review | builder-gameplay | Done, vitest and one look in game: 3 m, up to 6 m, 60 s. Left: T314 may extend `reste` (client/src/jeu/temoins.ts). Limits: zone passers-by, seated and promoted people do not move (B627); concert hardly moves (0.16 m on average); rendering tests and iPhone not done |
 
 ## Backlog (not ordered, not started)
 
@@ -196,3 +196,4 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B574 | Found in T260: the rue Royale zone was judged on single software captures. Frame time on the views it fills most (street at y 230, flower market, back from mid-street; 80 tree copies, 206 solids) and a night look are not done: ask the owner |
 | B575 | Found in T260, tree part done by T271 (narrow copies): windows in relief north of the crossing (after B580) |
 | B595 | Zones: rue Royale railing at x 27.4 (y 560–600) and lamp at (−60.2, 596) said to cross the hero; not reproduced (T290, captures) | later |
+| B627 | Found in T316: reserve passers-by of a zone, seated people and a spectator out of the crowd for a gesture are witnesses that do not step away (with T315, which gives each crowd person a memory) | todo | builder-gameplay | |

@@ -22,6 +22,7 @@ import { dropFriend, leadOf, onHug, ridOfKey } from './calins';
 import { bodyOf, bouscule, hitAct, hugLulled, hugOfKey, K_ME, kickBy, pickKick, pickPunch, remoteShielded, setAct, strike, enLAir, deLoin, sonDe } from './coups';
 import { remotes } from './reseau';
 import { promoGo } from './foule';
+import { temoinsPas } from './temoins';
 import { enNoel } from '../decor/noel';
 
 // --- Personnages non joueurs : mêmes gestes que le joueur, décidés dans shared/npc.ts, exécutés avec les mêmes fonctions ---
@@ -87,6 +88,7 @@ export function stepNpcs(): void {
   for (let i = 0; i < PED_N; i++) if (!shown(i) && minds[i].fr > 0) dropFriend(i);   // foule réduite (garde-fou de fluidité) : les amis cachés s'en vont
   for (let i = 0; i < PED_N; i++) pedGo[i] = shown(i) ? thinkNpc(i, minds[i]) : i >= PED_AMB ? NPC_STILL : null;
   promoGo();                                                                      // spectateurs sortis de la foule : sans autre consigne, ils rejoignent leur place
+  temoinsPas();                                                                   // T316 : les témoins d'un coup s'écartent de son auteur
   // Rares initiatives spontanées, toujours amicales : un promeneur câline un voisin, ou moi (au plus une fois toutes les 3 min environ)
   cands.length = 0;
   for (let i = 0; i < pedVus; i++) cands.push({ key: i, x: pedSt[i].x, y: pedSt[i].y, ok: npcReady(i) && peds[i].sur <= 0 });
