@@ -36,7 +36,7 @@ await pousse(0, -26); r = await pas(60); const trot = r.v; await doigts('touchSt
 ok('à demi-stick, le bouton lance le sprint', trot < 5 && r.v > 9.3, [trot, r.v]); await leve(); r = await pas(70); ok('il s’éteint avec le stick', !r.sprint.voulu && r.v < 0.3, r);
 for (const [nom, x, y, h, loin] of [['réverbère', 398, 129.62, 0, 412], ['arbre', 397, 109.72, 0, 410]]) { await poser(x, y, h); await pas(4); await pousse(0, -52); bas = 99; for (let i = 0; i < 12; i++) { r = await pas(12); if (i > 2) bas = Math.min(bas, r.v); } await leve(); ok(`droit sur un ${nom} : je le contourne sans m’arrêter`, r.x > loin && bas > 4, [r.x, r.y, bas]); }
 
-const prog = () => p.evaluate(() => window.__game.renderer.info.programs.length); await poser(150, 0, -1.57); voir(await pas(6, 1)); const n0 = await prog(); await photo('rangee');
+const prog = () => p.evaluate(() => { const l = window.__game.renderer.info.programs, a = window.progs; window.progs = l.map(q => q.cacheKey); if (a) console.log('nouveaux programmes', JSON.stringify(l.filter(q => !a.includes(q.cacheKey)).map(q => [q.name, q.cacheKey.slice(-160)]))); return l.length; }); await poser(150, 0, -1.57); voir(await pas(6, 1)); const n0 = await prog(); await photo('rangee');
 const V = { 1: 9.5, 2: 6, 3: 17, 4: 14 }, NOM = { 1: 'velo', 2: 'rosalie', 3: 'cross', 4: 'quad' };
 for (const [genre, rang] of [[3, 0], [4, 0], [2, 0], [1, 0]]) {
   const t = await p.evaluate(([g, r]) => { const l = window.__game.trott().trotts, k = l.findIndex((t, i) => t.genre === g && r-- === 0); return { ...l[k], k }; }, [genre, rang]);
@@ -47,6 +47,13 @@ for (const [genre, rang] of [[3, 0], [4, 0], [2, 0], [1, 0]]) {
   await p.evaluate(() => window.__game.enter()); r = await pas(190); const q = await p.evaluate(k => window.__game.trott().trotts[k], t.k), d = Math.hypot(q.x - r.x, q.y - r.y);
   ok(`${NOM[genre]} : DESCENDRE, l’engin reste à côté`, r.e === 0 && !q.prise && d > 0.6 && d < 2.6, [r.x, r.y, q.x, q.y, d]);
 }
+// Quad (Paul, 25 déc.) : un passant devant vole et le quad continue ; un arbre l'arrête net
+{ const t = await p.evaluate(() => window.__game.trott().trotts.find(t => t.genre === 4 && t.x > 300));
+  await poser(t.x, t.y - 1.35, 0); await pas(6); await p.evaluate(() => window.__game.enter()); r = await pas(40); ok('quad de la foire : en selle', r.e === 2 && r.genre === 4, r);
+  await poser(340, 109.72, 0); await pas(2); await pousse(0, -52); await pas(150); await poser(200, 0, 0); r = await pas(2);
+  const avant = r.v; await p.evaluate(() => { const g = window.__game, w = g.walker, q = g.peds.find(q => q.down <= 0); window.vise = q; q.st.x = w.x + 3.5; q.st.y = w.y + 0.2; }); r = await pas(24);
+  let q = await p.evaluate(() => ({ down: window.vise.down, z: window.vise.z, v: Math.hypot(window.vise.st.vx, window.vise.st.vy) })); ok('quad : le passant vole, le quad continue', q.down > 0 && q.z > 0.3 && q.v > avant && r.v > 0.85 * avant && r.e === 2, [avant, r.v, q]); voir(await pas(1, 1)); await photo('quad-passant'); await poser(390, 109.72, 0);
+  let coup = 0, v = r.v; for (let i = 0; i < 120 && !coup; i++) { r = await pas(1); if (r.v < v - 4) coup = v - r.v; v = r.v; } ok('quad : un arbre l’arrête net', coup > 8 && r.v < 0.2 && r.e === 2, [coup, r]); await pas(3); voir(await pas(1, 1)); await photo('quad-arbre'); await leve(); }
 const n1 = await prog(); ok('aucun programme lié en roulant', n1 <= n0, [n0, n1]);
 ok('budgets : 140 appels de dessin et 350 000 triangles au plus', max.dc <= 140 && max.tri <= 350000, max);
 ok('aucune erreur de page', errs.length === 0, errs); await b.close(); srv.close(); process.exit(bad ? 1 : 0);

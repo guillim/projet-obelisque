@@ -6,7 +6,7 @@ import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 import { nomPaquet, ZONES, type ZoneSim } from '@shared/zones';
 import { fermerZone, ouvrirZone, STATICS, type StaticShape } from '@shared/world';
 import { solidesFoire } from '@shared/foire';
-import { GENRES, genreDe, G_CROSS, PARC } from '@shared/montures';
+import { GENRES, genreDe, G_CROSS, G_QUAD, G_ROSALIE, PARC } from '@shared/montures';
 import { chezElle, descendre, lacher, M_RIEN, M_ROULE, makeMonture, makeParc, monter, pasTrott, prendre, rendre, trottProche, veillerZone, type Autour } from '@shared/trottinette';
 import { makeWalker, WALKER_R } from '@shared/walker';
 import { B } from '../src/personnages/squelette';
@@ -71,6 +71,21 @@ describe.each([1, 2, 3, 4])('genre %i', genre => {
   it('lâché d’un coup, il reste là, hors du corps', () => {
     const k = selle(genre); roule(k, 0.5, 1, 0); lacher(k.m, parc, k.s, seul); expect(k.m.e).toBe(M_RIEN); expect(Math.hypot(k.s.x - k.t.x, k.s.y - k.t.y)).toBeGreaterThan(g.r + WALKER_R);
   });
+});
+it.each([G_QUAD, G_ROSALIE])('genre %i lancé dans un arbre, même mal centré : arrêté net, et l’on en repart', genre => {
+  for (const cote of [0, 0.2, -0.35]) {
+    const arbre: StaticShape = { kind: 'circle', x: O.x + 14, y: O.y + cote, r: 0.25, tag: 'essai' }; STATICS.push(arbre); murs.push(arbre);
+    const k = selle(genre); let v = 0, coup = 0;
+    for (let i = 0; i < 240 && !coup; i++) { v = k.m.v; expect(pasTrott(k.m, parc, k.s, 1, 0, seul, DT)).toBe(0); coup = k.m.coup; }
+    expect(coup).toBeGreaterThan(0.8 * GENRES[genre].v); expect(coup).toBeCloseTo(v, 0); expect(k.m.v).toBe(0);
+    const x = k.s.x; roule(k, 0.6, 1, 0); expect(k.s.x - x).toBeLessThan(0.05); expect(k.m.e).toBe(M_ROULE);   // le manche tenu : il reste devant
+    roule(k, 2.5, -0.7, 0.7); expect(k.s.x).toBeLessThan(x - 2); lacher(k.m, parc, k.s, seul);
+    STATICS.splice(STATICS.indexOf(arbre), 1); murs.length = 0;
+  }
+});
+it('le quad qui frôle un mur de biais glisse le long, sans s’arrêter', () => {
+  const mur: StaticShape = { kind: 'box', x: O.x + 20, y: O.y + 4, hw: 30, hh: 0.5, tag: 'essai' }; STATICS.push(mur); murs.push(mur);
+  const k = selle(G_QUAD); let bas = 99; for (let i = 0; i < 120; i++) { roule(k, DT, 0.94, 0.34); if (i > 60) bas = Math.min(bas, k.m.v); if (k.s.x > O.x + 8) k.s.x -= 5; } expect(bas).toBeGreaterThan(5); expect(k.s.y).toBeLessThan(O.y + 3.5);
 });
 it('la moto-cross jette à terre contre un mur pris vite, pas au pas', () => {
   const mur: StaticShape = { kind: 'box', x: O.x + 12, y: O.y, hw: 0.5, hh: 8, tag: 'essai' }; STATICS.push(mur); murs.push(mur);

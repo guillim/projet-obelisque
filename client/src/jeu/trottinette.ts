@@ -5,9 +5,10 @@ import { GENRES, genreDe } from '@shared/montures';
 import { chezElle, descendre, ecartee, lacher, M_MONTE, M_RIEN, makeMonture, makeParc, makeTrotts, monter, pasTrott, placeLibre, poidsTrott, prendre, rendre, trottProche, veillerZone, type Autour, type Pose2 } from '@shared/trottinette';
 import { floorPed, memeNiveau, staggerPed } from '@shared/punch';
 import { free } from '@shared/actor';
-import { knockPed } from '@shared/peds';
+import { BODY_R, knockPed } from '@shared/peds';
+import { FAUCHE_V } from '@shared/contacts';
 import { aloft, flying, holding } from '@shared/balloon';
-import { nearCrowd, SPEC_N } from '@shared/concert';
+import { nearCrowd, SPEC_N, SPEC_R } from '@shared/concert';
 import type { Pose } from '../people';
 import { thud } from '../audio';
 import { enNoel } from '../decor/noel';
@@ -16,7 +17,7 @@ import { setShake, shake } from './etat';
 import { remotes } from './reseau';
 import { mode } from './voiture';
 import { lulled } from './calins';
-import { gensAutour, specSkip } from './foule';
+import { gensAutour, promote, specSkip } from './foule';
 import { knockKey } from './plaquage';
 import { jeSuisAssis } from './siege';
 import { enTir } from './biathlon';
@@ -57,7 +58,32 @@ const devant = (x: number, y: number) => {
   const g = GENRES[maTrott.genre], nez = g.caisse[0] ?? [0, 0];
   return av > 0 && av < 1.05 + nez[0] && Math.abs(dy * c - dx * s) < 0.6 + Math.abs(nez[1]);
 };
+// Un quad, une rosalie (Paul, 25 déc. : « ça doit pouvoir dégommer un passant ») : tous ceux que l'avant touche volent, et l'engin
+// ralentit à peine, comme une voiture (pas.ts). Rend vrai si quelqu'un a été fauché.
+function faucher(): boolean {
+  const g = GENRES[maTrott.genre], v0 = maTrott.v; if (v0 <= FAUCHE_V) return false;
+  const c = Math.cos(walker.h), s = Math.sin(walker.h), nez = g.caisse[0][0] + 0.35;
+  const touche = (x: number, y: number, r: number) => { const dx = x - walker.x, dy = y - walker.y, av = dx * c + dy * s; return av > -0.3 && av < nez + r + v0 * DT && Math.abs(dy * c - dx * s) < g.r + r - 0.1; };
+  // un peu vers le côté où il se trouve : il ne retombe pas sous les roues
+  const jette = (x: number, y: number, vole: (vx: number, vy: number) => void) => {
+    const cote = ((y - walker.y) * c - (x - walker.x) * s) >= 0 ? 1 : -1, f = v0 * 1.05 + 1, l = v0 * 0.25 * cote;
+    vole(c * f - s * l, s * f + c * l); maTrott.v *= 0.95;
+  };
+  for (let i = 0; i < PED_N; i++) {
+    const p = peds[i]; if (!shown(i) || p.down > 0 || aloft(p.fly) || !memeNiveau(meBody, p) || !touche(p.st.x, p.st.y, BODY_R)) continue;
+    jette(p.st.x, p.st.y, (vx, vy) => knockKey(i, vx, vy));
+  }
+  if (nearCrowd(crowd, walker.x, walker.y, nez + 1)) for (let i = 0; i < crowd.n; i++) {
+    if (specSkip(i) || crowd.assis?.[i] || !touche(specPos[i].x, specPos[i].y, SPEC_R)) continue;
+    const p = promote(i); if (p < 0) break;
+    jette(specPos[i].x, specPos[i].y, (vx, vy) => knockPed(peds[p], vx, vy));
+  }
+  if (maTrott.v === v0) return false;
+  thud(Math.min(1, v0 / 9)); setShake(Math.max(shake, Math.min(0.7, v0 / 16)));
+  return true;
+}
 function heurter(): boolean {
+  if (GENRES[maTrott.genre].lourd) { faucher(); return false; }
   const v = maTrott.v; if (v <= V_HEURT) return false;
   const c = Math.cos(walker.h), s = Math.sin(walker.h), tombe = v > V_TOMBE;
   let touche = false;
@@ -69,8 +95,6 @@ function heurter(): boolean {
   for (let k = 0; k < remotes.length && !touche; k++) { const r = remotes[k]; touche = r.m === 0 && r.tilt <= 0.3 && devant(r.x, r.y); }
   if (!touche && nearCrowd(crowd, walker.x, walker.y, 1.1)) for (let i = SPEC_N; i < crowd.n && !touche; i++) touche = !specSkip(i) && devant(specPos[i].x, specPos[i].y);
   if (!touche) return false;
-  // une rosalie, un quad : on ne tombe pas, on ralentit
-  if (GENRES[maTrott.genre].lourd) { maTrott.v *= 0.55; thud(Math.min(1, v / 9)); setShake(Math.max(shake, 0.4)); return false; }
   descente();
   if (tombe) floorPed(meBody, -c, -s); else staggerPed(meBody, -c, -s);
   thud(Math.min(1, v / 9)); setShake(Math.max(shake, 0.4));
@@ -90,6 +114,7 @@ export function pasMaTrott(mx: number, my: number, gene: boolean): boolean {
     descente(); knockPed(meBody, -c * v * 0.5, -s * v * 0.5); thud(1); setShake(Math.max(shake, 0.7));
     return false;
   }
+  if (maTrott.coup > 2) { thud(Math.min(1, maTrott.coup / 9)); setShake(Math.max(shake, Math.min(1, maTrott.coup / 12))); }   // arrêté net
   { const g = GENRES[maTrott.genre]; if (g.tour) phase += maTrott.v * DT * 6.283 / g.tour; }
   // aucun geste de mes mains ou de mes jambes pendant ce temps (poing, plaquage, câlin, siège, escalade)
   if (maTrott.e !== M_RIEN) meBody.lock = Math.max(meBody.lock, 2 * DT);

@@ -17,6 +17,10 @@ export const T_PARC = 0.6;
 /** Au-delà de cette vitesse perdue d'un coup contre un obstacle (m/s), le conducteur est jeté à terre. */
 export const CHOC_TROTT = GENRES[0].choc;
 const FROTTE = 12;
+/** Un choc est de face au-delà de ce cosinus entre le cap et la perpendiculaire à l'obstacle. */
+const FACE = 0.7;
+/** Plus lentement, on longe l'obstacle comme avant : on sort d'une rangée, on contourne l'arbre. Arrêté net, on repart après T_CALE (s). */
+const V_NET = 4.5, T_CALE = 0.7;
 /** Distance entre le conducteur et la trottinette qu'il pose : leurs deux ronds ne se touchent pas. */
 const ecart = (t: Trott) => WALKER_R + GENRES[t.genre].r + 0.06;
 
@@ -27,8 +31,9 @@ export const M_RIEN = 0, M_MONTE = 1, M_ROULE = 2, M_DESCEND = 3;
 /** Ce que fait un corps : k, sa trottinette ; u, avancement de la monte ou de la descente ; de, la pose d'où la trottinette part
  *  (monte) ou va (descente) ; v vitesse, roulis (positif à gauche). Un engin du parc ne bouge pas, c'est le corps qui y va et en
  *  revient : `de`, où est l'engin ; `a`, d'où le corps vient (monte) ou va (descente). */
-export interface Monture { e: number; k: number; u: number; v: number; roulis: number; de: Pose2; a: { x: number; y: number }; genre: number }
-export const makeMonture = (): Monture => ({ e: M_RIEN, k: -1, u: 0, v: 0, roulis: 0, de: { x: 0, y: 0, h: 0 }, a: { x: 0, y: 0 }, genre: 0 });
+/** `coup` : vitesse perdue d'un coup à ce pas, de face contre un obstacle (m/s) ; `cale` : temps avant de repartir (s). */
+export interface Monture { coup: number; cale: number; e: number; k: number; u: number; v: number; roulis: number; de: Pose2; a: { x: number; y: number }; genre: number }
+export const makeMonture = (): Monture => ({ coup: 0, cale: 0, e: M_RIEN, k: -1, u: 0, v: 0, roulis: 0, de: { x: 0, y: 0, h: 0 }, a: { x: 0, y: 0 }, genre: 0 });
 export function makeTrotts(): Trott[] {
   return STATICS.filter(s => s.tag === 'scooter').map((rond, i) => {
     const h = TOURS[i] ?? Math.PI / 2;
@@ -75,7 +80,7 @@ export function rendre(t: Trott, p: Pose2): void { t.prise = false; t.x = p.x; t
 export const chezElle = (t: Trott): Pose2 => ({ x: t.x0, y: t.y0, h: t.h0 });
 export function monter(m: Monture, l: readonly Trott[], k: number, x = l[k].x, y = l[k].y): void {
   const t = l[k]; prendre(t);
-  m.e = M_MONTE; m.k = k; m.u = 0; m.v = 0; m.roulis = 0; m.de.x = t.x; m.de.y = t.y; m.de.h = t.h; m.genre = t.genre; m.a.x = x; m.a.y = y;
+  m.e = M_MONTE; m.k = k; m.u = 0; m.v = 0; m.cale = 0; m.roulis = 0; m.de.x = t.x; m.de.y = t.y; m.de.h = t.h; m.genre = t.genre; m.a.x = x; m.a.y = y;
 }
 export function descendre(m: Monture): void { if (m.e === M_MONTE || m.e === M_ROULE) { m.e = M_DESCEND; m.u = 0; m.de.x = NaN; } }
 
@@ -147,6 +152,9 @@ function avance(m: Monture, s: WalkerState, a: Autour, dt: number): number {
   caisse(m, s); collideStatics(s); horsVoitures(s, a.cars); borner(s, WALKER_R); venu.x0 = x0; venu.y0 = y0; pushFromProps(a.props, s, WALKER_R, venu);
   const perdu = det.hypot(s.x - ix, s.y - iy) / dt;
   if (perdu <= 1e-6) return 0;
+  // un engin du parc de face dans un arbre, un mur, un banc (à moins de 45° de la perpendiculaire) : arrêté net, il ne glisse pas autour
+  const face = ((ix - s.x) * det.cos(s.h) + (iy - s.y) * det.sin(s.h)) / (perdu * dt);
+  if (m.genre && v0 > V_NET && face > FACE) { m.v = 0; s.vx = s.vy = 0; m.coup = v0; m.cale = T_CALE; return Math.min(perdu, v0); }
   // contre un obstacle : il reste ce qui le longe, et la trottinette s'aligne dessus
   const rx = (s.x - x0) / dt, ry = (s.y - y0) / dt, r = det.hypot(rx, ry), av = rx * det.cos(s.h) + ry * det.sin(s.h);
   // la vitesse perdue s'en va vite, pas d'un coup : sinon on ne glisse plus le long d'un mur
@@ -159,6 +167,7 @@ function avance(m: Monture, s: WalkerState, a: Autour, dt: number): number {
  *  (la trottinette est alors à lâcher par l'appelant), 0 sinon. */
 export function pasTrott(m: Monture, l: readonly Trott[], s: WalkerState, mx: number, my: number, a: Autour, dt: number): number {
   if (m.e === M_RIEN) return 0;
+  m.coup = 0;
   const g = GENRES[m.genre];
   if (m.e === M_MONTE) {
     // le corps reste où il est : il tire la trottinette à lui et se tourne comme elle
@@ -181,7 +190,8 @@ export function pasTrott(m: Monture, l: readonly Trott[], s: WalkerState, mx: nu
   }
   const force = Math.min(1, det.hypot(mx, my));
   let vire = 0;
-  if (force > 0.15) {
+  if (m.cale > 0) { m.cale -= dt; m.v = 0; }
+  else if (force > 0.15) {
     const d = tour(det.atan2(my, mx) - s.h);
     // manche tiré en arrière : on freine ; arrêté, on tourne sur place
     if (Math.abs(d) > 2.1 && m.v > 0.6) m.v = Math.max(0, m.v - g.frein * force * dt);
