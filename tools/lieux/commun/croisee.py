@@ -8,6 +8,7 @@ import numpy as np
 
 import brouillon as B
 import facades as FC
+import facade_gare as FG
 import gare as GA
 import plan_lieu as PLN
 import sol_lieu as SL
@@ -47,7 +48,7 @@ class Croisee(B.Brouillon):
         # vérandas, kiosques et édicules du relevé ne sont pas des immeubles ; `bordures` ferme celles que la Ville laisse ouvertes
         d = {**d, 'batiments': [b for b in d['batiments'] if len(b.get('s', ())) > 2 and abs(aire_s(b['s'])) > 60 and not any(dedans([tuple(p) for p in b['s']], *j(*q)) for q in st.get('retirer', []))]}
         d['ville'] = {**d['ville'], 'bordures': d['ville']['bordures'] + [{'l': [list(j(*l[k:k + 2])) for k in range(0, len(l), 2)]} for l in st.get('bordures', [])]}
-        super().__init__(nom, fiche, d)
+        super().__init__(nom, fiche, d); self.FA = FG.Monuments(self.O, self.F, 0.4)
         for q in st.get('bordures_aussi', []): self.p.chaussee |= self.p.chaussee_aux_bordures(*q)     # une voie que ses bordures séparent des autres
         self.p.chaussee &= ~self.p.masque(st.get('trottoirs_aussi', []))                                     # un parvis que la Ville ne borde pas de tous côtés
 
@@ -65,9 +66,9 @@ class Croisee(B.Brouillon):
         self.ombre_poly(c, h)
 
     def v_gare(self, v):
-        x, y, rot = v['axe']; R = Repere(self.V, x, y, math.radians(rot)); (a, b), (c, d) = v['pavillons']; e, f, av = v['centre']; r = v['retrait']; P = lambda *q: [R.p(*k) for k in q]
+        x, y, rot = v['axe']; R = FG.Rasant(self.FA.P, x, y, math.radians(rot)); (a, b), (c, d) = v['pavillons']; e, f, av = v['centre']; r = v['retrait']; P = lambda *q: [R.p(*k) for k in q]
         for m, h in ((P((a, 0.6), (b, 0.6), (b, 16), (a, 16)), v['haut'] + 4), (P((c, 0.6), (d, 0.6), (d, 16), (c, 16)), v['haut'] + 4), (P((d, r + 0.6), (a, r + 0.6), (a, 16), (d, 16)), v['haut_centre'])): self.masse(m, h)
-        self.pieds(R, GA.gare(R, v))
+        self.pieds(R, FG.gare(self.FA, R, v))
 
     def v_hotel(self, v):
         """Îlot rectangulaire [x, y, demi-longueur, demi-profondeur, degrés], aux façades de l'atlas sur ses quatre côtés."""
@@ -75,18 +76,18 @@ class Croisee(B.Brouillon):
         for i, (p, q) in enumerate(zip(c, c[1:] + c[:1])):
             # 35 cm de moins à chaque bout, tenus par une chaîne d'angle : le pignon que `rangee` dresse à ses bouts passerait devant le front voisin
             L = math.dist(p, q); t = ((q[0] - p[0]) / L, (q[1] - p[1]) / L); n = (t[1], -t[0]); self.murs_sol.append((*p, *q, *n)); Repere(self.V, *p, math.atan2(t[1], t[0])).bloc(-0.12, -0.12, 0.5, 0.5, 0, h + 0.3, FC.PIERRE_C, 'hsnoe')
-            p, q, L = (p[0] + t[0] * 0.35, p[1] + t[1] * 0.35), (q[0] - t[0] * 0.35, q[1] - t[1] * 0.35), L - 0.7; self.FA.rangee(*p, *q, *n, 'N', 2 if i != 2 else 1, 40 + i, (1, 1), maisons=[(0.0, L, h, 1)], toit=12.0)
+            p, q, L = (p[0] + t[0] * 0.35, p[1] + t[1] * 0.35), (q[0] - t[0] * 0.35, q[1] - t[1] * 0.35), L - 0.7; self.FA.front(*p, *q, *n, [(0.0, L, h, v['etages'] - 1, 'a', 0)], 8.0, 40 + i)
 
     def v_bas(self, v):
         """Front bas le long de `front` [x0, y0, x1, y1], la rue à sa droite."""
-        a, b = v['front'][:2], v['front'][2:]; R = GA.front(self.V, a, b); L = math.dist(a, b); self.masse([R.p(0, 0), R.p(L, 0), R.p(L, 12), R.p(0, 12)], v['haut']); GA.front_bas(R, L, v['haut']); self.pieds(R, [(0, 0, L, 0)])
+        a, b = v['front'][:2], v['front'][2:]; R = GA.front(self.FA.P, a, b); L = math.dist(a, b); self.masse([R.p(0, 0), R.p(L, 0), R.p(L, 12), R.p(0, 12)], v['haut']); FG.front_bas(self.FA, R, L, v['haut']); self.pieds(R, [(0, 0, L, 0)])
 
     def v_passage(self, v):
         """Immeuble ordinaire dont la travée `arche` [x0, y0, x1, y1] ouvre sur un passage couvert ; ses autres fronts dans `fronts`."""
-        a, b = v['arche'][:2], v['arche'][2:]; h = FC.haut_maison(v['etages']); R = GA.front(self.V, a, b); L = math.dist(a, b); GA.bouche_passage(R, L, h); self.pieds(R, [(0, 0, L / 2 - 2.7, 0), (L / 2 + 2.7, 0, L, 0)])   # on entre sous l'arche : pas de fond derrière elle
+        a, b = v['arche'][:2], v['arche'][2:]; h = FC.haut_maison(v['etages']); R = GA.front(self.FA.P, a, b); L = math.dist(a, b); FG.bouche_passage(self.FA, R, L, h); self.pieds(R, [(0, 0, L / 2 - 2.7, 0), (L / 2 + 2.7, 0, L, 0)])   # on entre sous l'arche : pas de fond derrière elle
         self.masse(v['masse'], h)
         for i, (x0, y0, x1, y1) in enumerate(v['fronts']):
-            l = math.dist((x0, y0), (x1, y1)); n = ((y1 - y0) / l, -(x1 - x0) / l); m = [(0.0, l, h, i % 3)]; self.FA.rangee(x0, y0, x1, y1, *n, 'N', 2, 50 + i, maisons=m, toit=8.0); self.murs_sol.append((x0, y0, x1, y1, *n)); self.rangees.append((x0, y0, x1, y1, *n, 50 + i, m, 8.0))
+            l = math.dist((x0, y0), (x1, y1)); n = ((y1 - y0) / l, -(x1 - x0) / l); m = [(0.0, l, h, i % 3)]; self.FA.front(x0, y0, x1, y1, *n, [(0.0, l, h, v['etages'] - 1, 'hrl'[i % 3], i % 3)], 8.0, 50 + i); self.murs_sol.append((x0, y0, x1, y1, *n)); self.rangees.append((x0, y0, x1, y1, *n, 50 + i, m, 8.0))
 
     # --------------------------------------------------------------- ce qui ferme, ce qui est garé
     def _bacs(self, a, b, n):
@@ -130,6 +131,23 @@ class Croisee(B.Brouillon):
     def p_autocar(self, q): GA.autocar(self._place(q)); self.ombre(q['x'], q['y'], 3.0, 1.5, 2.8, 0.7)
 
     # --------------------------------------------------------------- sol d'un seul tenant
+    def peindre_sol(self):
+        """T388 : au pas de 0,46 m, le grain de l'enrobé peint texel par texel devenait de grandes taches sombres : il ne reste ici que son usure
+        lente, le grain fin vient du shader. Puis caniveaux, et calepinage des cours (`calepins` [[x, y, demi-largeur, demi-profondeur, degrés, pas]])."""
+        super().peindre_sol(); p, Fe = self.p, self.Fe; ch, util = Fe.lire(p, p.chaussee), Fe.rgb[..., 0] != 128
+        def lisse(a, k):
+            g = np.exp(-0.5 * (np.arange(-int(3 * k + 1), int(3 * k + 2)) / k) ** 2); g /= g.sum()
+            for axe in (0, 1): a = np.apply_along_axis(np.convolve, axe, np.asarray(a, float), g, 'same')
+            return a
+        w = lisse(ch * 1.0, 2.5) + 1e-3; m = ch & util
+        if m.any():
+            moy = np.median(Fe.rgb[m], 0)
+            for k in range(3): v = lisse(np.where(ch, Fe.rgb[..., k], 0), 2.5) / w; Fe.rgb[..., k] = np.where(m, moy[k] + (v - moy[k]) * 0.35 + (Fe.rgb[..., k] - v) * 0.1, Fe.rgb[..., k])
+        rive = m & (lisse(ch * 1.0, 0.8) < 0.8); Fe.rgb[rive] *= 0.86
+        for x, y, hw, hh, rot, pas in self.st.get('calepins', []):
+            c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot)); u, v = (Fe.x - x) * c + (Fe.y - y) * s, (Fe.y - y) * c - (Fe.x - x) * s
+            b = (abs(u) < hw) & (abs(v) < hh) & ~ch & util; bande = ((u % pas) < 0.95) | ((v % pas) < 0.95); Fe.rgb[b & bande] *= np.array([0.80, 0.79, 0.80]); Fe.rgb[b & ~bande & ((np.floor(u / pas) + np.floor(v / pas)) % 2 == 0)] *= np.array([1.05, 1.03, 0.98])
+
     def mailler_sol(self):
         p, Fe = self.p, self.Fe; sol = Maille({'position': 3, 'normal': 3, 'uv': 2}); x0, x1, y0, y1 = p.cadre; sol_perce(sol, Fe.uv, [x0, x1], [(y0, y1)], [])
         for ext, trous in p.contours(~p.chaussee, 0.4, 6.0): SL.dalles(sol, Fe, [PLN.ponter(ext, trous)], oreilles)

@@ -1,11 +1,10 @@
-"""Volumes d'une gare et de ses abords (T387) : corps bas à baies cintrées entre deux pavillons à comble brisé et à horloge, front bas,
-bouche d'un passage couvert, passerelle de fer, dôme de verre bas, fût à lanternes, grande jardinière ronde, édicule, abri, autocar arrêté,
+"""Abords d'une gare (T387 ; ses façades sont dans facade_gare.py) : cadran, passerelle de fer, dôme de verre bas, fût à lanternes, grande jardinière ronde, édicule, abri, autocar arrêté,
 barrière basse de ville. Volumes seulement ; ni nom, ni enseigne, ni publicité. Chaque pièce se dessine dans un `Repere` : x le long de la
 façade, qui regarde vers -y. Champs : docs/lieux/fiche.md, « Croisée de rues »."""
 import math
 
 from repere import Repere
-from volumes import ARDOISE, CLAIR, FER, METAL, OMBRE, PIERRE, VERRE_CLAIR, VITRE, _mur
+from volumes import ARDOISE, CLAIR, FER, METAL, OMBRE, PIERRE, VERRE_CLAIR
 
 BLANC, ZINC, VERT = (236, 236, 230), (138, 144, 150), (70, 98, 52)
 
@@ -15,26 +14,6 @@ def front(F, a, b, poser=None):
     return Repere(F, *a, math.atan2(b[1] - a[1], b[0] - a[0]), poser)
 
 
-def pan(R, x0, x1, z0, z1, c, d=0.0): R.plan([(x0, d, z0), (x1, d, z0), (x1, d, z1), (x0, d, z1)], c, (0, -1, 0))
-
-
-def arcade(R, x0, x1, z0, z1, nb, larg, seuil, naiss, creux, c=PIERRE, cv=VITRE, d=0.0, n=6):
-    """Mur percé de `nb` baies en plein cintre, renfoncées de `creux` : appui à `seuil`, naissance de l'arc à `naiss`."""
-    p = (x1 - x0) / nb; r = larg / 2; x = x0
-    for i in range(nb):
-        m = x0 + (i + 0.5) * p; A = [(m - r * math.cos(math.pi * k / n), naiss + r * math.sin(math.pi * k / n)) for k in range(n + 1)]
-        pan(R, x, m - r, z0, z1, c, d); x = m + r
-        if seuil > z0: pan(R, m - r, m + r, z0, seuil, c, d); R.plan([(m - r, d, seuil), (m + r, d, seuil), (m + r, d + creux, seuil), (m - r, d + creux, seuil)], c, (0, 0, 1))
-        for (u, w), (v, t) in zip(A, A[1:]):
-            R.plan([(u, d, w), (v, d, t), (v, d, z1), (u, d, z1)], c, (0, -1, 0)); R.plan([(u, d, w), (v, d, t), (v, d + creux, t), (u, d + creux, w)], c, (m - (u + v) / 2, 0, naiss - (w + t) / 2 - 0.01))
-        for s, sg in ((m - r, 1), (m + r, -1)): R.plan([(s, d, seuil), (s, d + creux, seuil), (s, d + creux, naiss), (s, d, naiss)], c, (sg, 0, 0))
-        if cv: R.plan([(m - r, d + creux, seuil), (m + r, d + creux, seuil)] + [(u, d + creux, w) for u, w in A[::-1]], cv, (0, -1, 0))
-    pan(R, x, x1, z0, z1, c, d)
-
-
-def bandeau(R, x0, x1, z, h, e, c=CLAIR, d=0.0): R.bloc(x0 - e * 0.5, d - e, x1 + e * 0.5, d + 0.05, z, z + h, c, 'hbsoe')
-
-
 def cadran(R, x, z, ray, d):
     """Cadran blanc sans marque : cercle de fer, douze repères, deux aiguilles."""
     rond = lambda r, e, c: R.plan([(x + r * math.cos(2 * math.pi * k / 24), d - e, z + r * math.sin(2 * math.pi * k / 24)) for k in range(24)], c, (0, -1, 0))
@@ -42,81 +21,6 @@ def cadran(R, x, z, ray, d):
     def trait(a, r0, r1, g, e): u, w = math.cos(a), math.sin(a); R.plan([(x + u * r - w * s, d - e, z + w * r + u * s) for r, s in ((r0, -g), (r1, -g), (r1, g), (r0, g))], FER, (0, -1, 0))
     for k in range(12): trait(math.pi * k / 6, ray * 0.78, ray * 0.94, 0.06 if k % 3 else 0.1, 0.17)
     trait(math.radians(62), -0.2, ray * 0.74, 0.07, 0.2); trait(math.radians(150), -0.2, ray * 0.5, 0.11, 0.2)
-
-
-def pavillon(R, x0, x1, H, prof=16.0, nb=9):
-    """Pavillon à arcades, trois rangs de fenêtres, pilastres, comble brisé à lucarnes ; au milieu, le fronton de l'horloge."""
-    p, m = (x1 - x0) / nb, (x0 + x1) / 2
-    arcade(R, x0, x1, 0, 6.6, nb, 3.1, 0.25, 4.0, 0.45); bandeau(R, x0, x1, 6.6, 0.6, 0.35)
-    arcades_droites(R, x0, x1, nb, 7.2, H - 1.0, 2.0, [(8.3, 12.2), (14.0, 17.4), (19.0, H - 2.4)])
-    for i in range(nb + 1): x = min(max(x0 + i * p, x0 + 0.45), x1 - 0.45); R.bloc(x - 0.45, -0.25, x + 0.45, 0, 7.2, H - 1.0, CLAIR, 'soe')
-    bandeau(R, x0, x1, H - 1.0, 1.0, 0.85)
-    A, B, h = [(x0, 0), (x1, 0), (x1, prof), (x0, prof)], [(x0 + 2.6, 2.6), (x1 - 2.6, 2.6), (x1 - 2.6, prof - 2.6), (x0 + 2.6, prof - 2.6)], 6.6
-    for i, n in enumerate(((0, -1), (1, 0), (0, 1), (-1, 0))): j = (i + 1) % 4; R.plan([(*A[i], H), (*A[j], H), (*B[j], H + h), (*B[i], H + h)], ARDOISE, (*n, 0.4))
-    R.plan([(*q, H + h) for q in B], ZINC, (0, 0, 1))
-    R.bloc(x0 + 2.4, 2.4, x1 - 2.4, prof - 2.4, H + h, H + h + 0.35, ZINC, 'hsoe')
-    for i in range(nb):
-        if i == nb // 2: continue
-        x = x0 + (i + 0.5) * p; R.bloc(x - 0.95, 0.35, x + 0.95, 2.4, H, H + 3.1, CLAIR, 'soe'); pan(R, x - 0.55, x + 0.55, H + 0.7, H + 2.5, VITRE, 0.32)
-        R.plan([(x - 1.15, 0.25, H + 3.1), (x + 1.15, 0.25, H + 3.1), (x, 0.25, H + 3.9)], CLAIR, (0, -1, 0))
-        for sg in (-1, 1): R.plan([(x + sg * 1.15, 0.25, H + 3.1), (x, 0.25, H + 3.9), (x, 2.0, H + 3.9), (x + sg * 1.15, 1.6, H + 3.1)], ZINC, (sg * 0.6, 0, 1))
-    # le corps de l'horloge et son fronton
-    R.bloc(m - 4.6, -0.7, m + 4.6, 3.4, H, H + 5.6, PIERRE, 'soe'); bandeau(R, m - 4.6, m + 4.6, H + 5.6, 0.45, 0.4, CLAIR, -0.7)
-    for sg in (-1, 1): R.bloc(m + sg * 3.9 - 0.5, -1.0, m + sg * 3.9 + 0.5, -0.7, H, H + 5.6, CLAIR, 'soe')
-    R.plan([(m - 5.0, -1.0, H + 6.05), (m + 5.0, -1.0, H + 6.05), (m, -1.0, H + 8.6)], CLAIR, (0, -1, 0))
-    for sg in (-1, 1): R.plan([(m + sg * 5.2, -1.2, H + 6.05), (m, -1.2, H + 8.8), (m, 3.4, H + 8.8), (m + sg * 5.2, 3.4, H + 6.05)], ARDOISE, (sg * 0.55, 0, 1))
-    cadran(R, m, H + 2.8, 2.1, -0.7)
-
-
-def arcades_droites(R, x0, x1, nb, z0, z1, larg, rangs, d=0.0, c=PIERRE, creux=0.35):
-    """`nb` travées de fenêtres droites, calées sur celles de l'arcade du dessous."""
-    p = (x1 - x0) / nb
-    for i in range(nb):
-        m = x0 + (i + 0.5) * p; a, b = m - larg / 2, m + larg / 2; pan(R, m - p / 2, a, z0, z1, c, d); pan(R, b, m + p / 2, z0, z1, c, d); z = z0
-        for u, v in rangs:
-            pan(R, a, b, z, u, c, d); pan(R, a, b, u, v, VITRE, d + creux); z = v
-            for x, sg in ((a, 1), (b, -1)): R.plan([(x, d, u), (x, d + creux, u), (x, d + creux, v), (x, d, v)], c, (sg, 0, 0))
-            for h, k in ((u, 1), (v, -1)): R.plan([(a, d, h), (b, d, h), (b, d + creux, h), (a, d + creux, h)], c, (0, 0, k))
-        pan(R, a, b, z, z1, c, d)
-
-
-def gare(R, v):
-    """La façade : `pavillons` [[x0, x1], [x0, x1]] d'est en ouest, `centre` [x0, x1, avancée], hauteurs `haut` et `haut_centre`, `baies` du
-    centre ; entre centre et pavillons, un corps de liaison en retrait. Rend les pieds de murs, dans ce repère."""
-    H, h = v['haut'], v['haut_centre']; c0, c1, av = v['centre']; est, ouest = v['pavillons']; pieds = []; nb = v['baies']
-    for a, b in (est, ouest): pavillon(R, a, b, H); pieds.append((a, 0, b, 0))
-    arcade(R, c0, c1, 0, 6.3, nb, 3.5, 0.2, 3.7, 0.5, d=-av); bandeau(R, c0, c1, 6.3, 0.5, 0.35, d=-av)
-    arcade(R, c0, c1, 6.8, 12.2, nb, 3.0, 7.7, 9.9, 0.4, d=-av); bandeau(R, c0, c1, 12.2, 0.4, 0.3, d=-av)
-    arcade(R, c0, c1, 12.6, h - 0.7, nb, 1.7, 13.0, 14.0, 0.3, d=-av, n=4); bandeau(R, c0, c1, h - 0.7, 0.7, 0.7, d=-av)
-    R.plan([(c0, -av, h), (c1, -av, h), (c1, 7, h), (c0, 7, h)], ZINC, (0, 0, 1)); pieds.append((c0, -av, c1, -av))
-    # la verrière des voies, en retrait
-    R.plan([(c0, 7, h), (c1, 7, h), (c1, 24, h + 6.5), (c0, 24, h + 6.5)], VERRE_CLAIR, (0, -0.4, 1))
-    for i in range(nb + 1): x = c0 + (c1 - c0) * i / nb; R.plan([(x - 0.12, 7, h + 0.1), (x + 0.12, 7, h + 0.1), (x + 0.12, 24, h + 6.6), (x - 0.12, 24, h + 6.6)], METAL, (0, -0.4, 1))
-    for a, b in ((c1, est[0]), (ouest[1], c0)):
-        e = v['retrait']; arcade(R, a, b, 0, 6.6, 3, 3.6, 0.2, 3.8, 0.5, d=e); bandeau(R, a, b, 6.6, 0.6, 0.3, d=e); arcades_droites(R, a, b, 3, 7.2, h + 1.2, 2.0, [(8.3, 12.2), (13.6, h - 0.2)], e); bandeau(R, a, b, h + 1.2, 0.8, 0.6, d=e); pieds.append((a, e, b, e))
-        R.plan([(a, e, h + 2), (b, e, h + 2), (b, 20, h + 4), (a, 20, h + 4)], ZINC, (0, -0.1, 1))
-    for x, sg, d in ((c0, -1, -av), (c1, 1, -av)): R.plan([(x, d, 0), (x, 7, 0), (x, 7, h), (x, d, h)], PIERRE, (sg, 0, 0))
-    for x, sg in ((est[0], -1), (ouest[1], 1)): R.plan([(x, 0, 0), (x, 16, 0), (x, 16, H), (x, 0, H)], PIERRE, (sg, 0, 0))
-    # les longs côtés, sur les rues qui montent
-    bas = dict(pas=6.0, larg=2.2, rangs=[(1.2, 5.0), (8.3, 12.2), (14.0, 17.4)], creux=0.35, c=VITRE)
-    for a, b in (((est[1], 0), v['flancs'][0]), (v['flancs'][1], (ouest[0], 0))): _mur(R, a, b, 0, H - 0.6, PIERRE, bas); pieds.append((*a, *b))
-    return pieds
-
-
-def front_bas(R, L, H, prof=12.0):
-    """Front néoclassique bas et long : soubassement, deux rangs de fenêtres hautes, corniche, toit d'ardoise bas."""
-    nb = max(1, round(L / 5.0)); arcades_droites(R, 0, L, nb, 0, H - 0.8, 1.7, [(1.6, 4.6), (7.4, 11.0), (12.6, 14.6)]); bandeau(R, 0, L, 5.6, 0.45, 0.25); bandeau(R, 0, L, H - 0.8, 0.8, 0.6)
-    R.plan([(0, 0, H), (L, 0, H), (L, prof / 2, H + 3.0), (0, prof / 2, H + 3.0)], ARDOISE, (0, -0.5, 1))
-    for x, sg in ((0, -1), (L, 1)): R.plan([(x, 0, 0), (x, prof, 0), (x, prof, H), (x, prof / 2, H + 3.0), (x, 0, H)], PIERRE, (sg, 0, 0))
-
-
-def bouche_passage(R, L, H, prof=7.0):
-    """Entrée d'un passage couvert : une haute arche sur toute la travée, la galerie en profondeur sous un berceau de verre."""
-    r, zn = 2.7, 4.6; m = L / 2; arcade(R, 0, L, 0, 8.4, 1, 2 * r, 0.0, zn, prof, cv=(74, 72, 66), n=8); bandeau(R, 0, L, 8.4, 0.5, 0.4)
-    arcades_droites(R, 0, L, 2, 8.9, H - 0.8, 1.7, [(9.8, 12.6), (14.0, 16.6), (18.0, 20.4)]); bandeau(R, 0, L, H - 0.8, 0.8, 0.6); R.plan([(0, 0, H), (L, 0, H), (L, 5, H + 3), (0, 5, H + 3)], ARDOISE, (0, -0.5, 1))
-    for y in (2.2, 4.4, prof - 0.05):                                              # arcs de fer de la galerie, et la clarté du fond
-        for sg in (-1, 1): R.bloc(m + sg * (r - 0.12) - 0.12, y - 0.1, m + sg * (r - 0.12) + 0.12, y + 0.1, 0, zn, FER, 'soe')
-    pan(R, m - 1.7, m + 1.7, 0.2, 4.4, (176, 178, 164), prof - 0.12)
 
 
 def passerelle_fer(F, f):
