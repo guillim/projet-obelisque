@@ -6163,6 +6163,12 @@ Détail, mesures et limites : `docs/lieux/haussmann.md` (T386). Champs de fiche 
 - `grand_magasin.py` (`Etal`, `Front`, `tour`, `passerelle`), `atlas_magasins.py`, `fermetures.py` ; `volumes.py` ne garde que l'emprise, le noyau, le monument nu et la rue au loin.
 - Relief des magasins et mobilier dans les mêmes trois blocs `vcFlat` : 28 appels au lieu de 31 ; le mobilier de ce lieu n'a plus de `portee`.
 - Un quadrilatère se teste à l'ombre à 1,6 m devant lui : les occulteurs, en bandes de 4 m, débordent du mur et l'ombraient lui-même.
+## T387 — Rue du Havre et gare Saint-Lazare, brouillon du lieu (25 Dec)
+
+- `croisee.py` : sous-classe de `Brouillon` choisie par `paquet.constructeur` (`zones.py`) ; seul autre changement partagé, la classe de feuille de sol (`FEUILLE`). `haussmann` rebâti sur le même relevé : identique à l'octet ; `tronchet` non rebâti (relevé absent, déjà non reproductible, T385).
+- `rangee` (`facades.py`, non touché) dresse un pignon de 12 m à chaque bout au-dessus de 12 m : autour d'un îlot, il passait devant le front voisin (grand pan nu). Façades raccourcies de 35 cm et chaîne d'angle.
+- `regles.mjs`, `catalogue` : un lieu hors du jeu se juge avec ses parents hors du jeu (sinon « parent absent »).
+- `havre.test.mjs`, 3 essais : horloge dans l'axe, tour de l'hôtel, aucun arbre.
 ## T384 — Rue Tronchet : maisons, sol sous couvert, tour (25 Dec)
 
 Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
@@ -6250,3 +6256,17 @@ Description, façon d'ouvrir la suite et limites : `docs/lieux/haussmann.md` (T3
 - **Images** (rendu logiciel, x 1) : 100 appels et 198 993 triangles au plus relevés sur les trajets et les vues au nord de y 662 ; vers l'ouest depuis (172, 1068), 68 appels et 137 000 triangles, 150 appels avant. À la porte de la Madeleine, église en face, boulevard dans le dos : 139 appels, 313 127 triangles à (-9 ; 658,7) ; 135 et 305 046 à (4,8 ; 657,3) en T384. Temps d'image non mesuré.
 - **Parcouru au clavier** : à pied de la Madeleine au bout est, à la barrière du Havre et retour. À la moto, de la Madeleine au bout est ; au retour, du boulevard à y 701 par la porte, puis à pied.
 - **Pilote à pied** (vu en T383 à (6,5 ; 670,5)) : ce n'est pas un défaut du lieu. Trois chocs (barrière encore fermée, voiture garée, borne, arbre) font une épave, qui jette le pilote (`explosion.ts`, `IMPACTS_HS`) ; mon pilote automatique en prend plus qu'un joueur. Chaque choc relevé a un obstacle visible à sa place.
+## T388 — Rue du Havre et gare Saint-Lazare : façades, sol, vie (25 Dec)
+
+Décisions, cotes et limites : `docs/lieux/havre.md` (T388). Mesuré sur les paquets, v1 puis v2 (`lieu.mjs havre --neuf`, `lieu.py`) :
+- 1 040 292 puis 1 240 328 octets ; 28,8 k puis 53,8 k triangles au pire (90 % du plafond) ; 20 puis 21 appels ; textures 16,6 Mio inchangées ; aucun programme nouveau (13 matériaux dérivés, 0 écart).
+- `facade_gare.py` remplace `pavillon`, `gare`, `front_bas`, `bouche_passage` de gare.py ; `maisons.py` gagne le crochet `pieces`, sans effet ailleurs.
+- `havre.test.mjs` : 4 essais ; le nouveau exige les portes du centre à 0,5 m derrière un mur texturé.
+
+## T402 — Rue du Havre et gare Saint-Lazare ouvertes depuis le boulevard (25 Dec)
+
+Description, mesures et limites : `docs/lieux/havre.md` (T402). Champs de fiche : `docs/lieux/fiche.md`, « Raccord à une porte en biais ».
+- **Fusion de `lieu-havre`** : sur un relevé du jour, `haussmann` v2, `tronchet` v4, `royale` v20 et `tuileries` v19 ressortent identiques à l'octet ; `gare.py` lisait des couleurs que T386 avait retirées de `volumes.py`.
+- **`voisin.py`** : `Porte` (repère d'une porte, couper un maillage au plan), `raccorder` (vue du voisin à travers une porte, dans les deux sens), `_feuille` (son sol et un morceau de sa feuille) ; `_voir` regarde vers l'axe de la porte quand elle est en biais. `volumes.rue_loin` et `silhouettes` sont partis.
+- **Fausse piste** : un premier pan au bout est reliait les deux fronts par la corde ; l'angle du relevé est arrondi et l'immeuble passait devant. Il en faut deux.
+- **`royale` v20 inchangé** après le crochet des pignons (`Facades.pignon`), actif dans les seuls lieux en biais.
