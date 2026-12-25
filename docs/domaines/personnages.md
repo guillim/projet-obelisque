@@ -116,6 +116,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 ## Files
 
+- `client/src/personnages/foule-assis.ts` (T280: seated pose of crowd bodies, baked as one more loop; used by the zones' seated people).
 - `people.ts` (entry point of the characters, re-exports `personnages/`)
 - `personnages/` (T59b: `rendu.ts` renderer core: instanced skinning, levels of detail, bone texture, concert crowd, the core pose steps; `materiaux.ts` skinning and crowd materials; `squelette.ts` bones, clips, clip mixing; `couche.ts` `Pose`, layer contract and step order `ORDRE`; `registre.ts` the list of pose layers; one pose layer per file: `locomotion.ts` idle, walk, run, per-person gait, turn lean; `maintiens.ts` its helper, not a layer (T73: standing stances, who takes which, the passage from one to another); `pieds.ts` foot planting; `chute.ts` fall and get-up; `gestes.ts` strikes and hit reactions (`ACT_*`); `raccord.ts` blend-out when a gesture is cut or replaced (T77); `plaquage.ts` ground takedown for two; `calin.ts` hug for two (T76: reads the partner's body and pose) and lull; `selfie.ts` held crêpe or phone, selfie arm, huddle; `ballon.ts` hanging from a balloon; `visage.ts` blinks, expressions, gaze)
 - `personnages/sol.ts` (stamp and kneeling punch on someone on the ground, start of that person; like the bat layer, its per-body tables go through `parProfil`: a table built once at creation misses the bodies of the pack and stops the drawing; the `ausol` and `casse` steps therefore run twice, with and without the pack)

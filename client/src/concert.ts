@@ -18,6 +18,7 @@ import { boucleAttitude, fonduAttitude } from './personnages/attitudes';
 import { attitudesFoule } from './personnages/foule-attitudes';
 import { mparts, MAT, type MP } from './ornements';
 import { TOILE, toileDeFond } from './concert-fond';
+import type { Assis } from '@shared/comportements/assis';
 import { GENRE_FOULE, LOOP_SING, type CrowdMesh, type People, type Pose } from './people';
 import { placeARendre } from './finesse';
 import { ENFOUI, fonduPersonne } from './zones/recul';
@@ -118,6 +119,8 @@ export interface ConcertView {
   montre(i: number): boolean;
   /** T270 : relit la hauteur du sol des passants qu'une zone vient de poser. */
   sol(): void;
+  /** T280 : les gens assis des zones montrées, dessinés hors de la foule simulée. */
+  assis(l: readonly Assis[]): void;
   update(t: number, cam: THREE.Camera, shown: number, poseT: number, ambShown?: number): void;
   /** Garde-fou de fluidité (T89) : nombre de places de détail utilisables (toutes au départ) ; les occupants de trop rendent la leur peu à peu. */
   quota(n: number): void;
@@ -264,8 +267,21 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   // fond ses jambes, le corps de foule lit des images) : au plus PASSAGE_ARRET s, et pas au-delà de PASSAGE_D m de plus
   const enPassage = (i: number) => tels.passe(i, tGarde) || atts.passe(i, tGarde) || marcheur(i) && pasF.depuis(i) < (crowd.loop[i] === 5 ? PASSAGE_DEPART : PASSAGE_ARRET);
   const lacher = (k: number) => { const i = near[k]; if (marcheur(i)) pasF.reprend(i, people.foulee(slotNear + k)); else if (marche(i)) dph[i] = people.foulee(slotNear + k) - crowd.ph[i]; isNear[i] = 0; near[k] = -1; plein[k] = 0; };
+  // T280 : gens assis d'une zone : corps de foule seulement (jamais promus ni en silhouette), tenue prise à quelqu'un de l'ambiance
+  let assis: readonly Assis[] = [];
+  const assisTier: number[] = [];
+  const dessinerAssis = (px: number, py: number, t: number) => {
+    for (let k = 0; k < assis.length; k++) {
+      const a = assis[k], g = groundAt(a.x, a.y), d = Math.hypot(a.x - px, a.y - py); one.center.set(a.x, g + 0.7, -a.y);
+      const kl = fonduPersonne(d); if (kl <= 0 || !frustum.intersectsSphere(one)) continue;
+      const i = n0 + (k * 37 + 11) % (fin - n0), avant = assisTier[k] ?? 2;
+      const niveau = assisTier[k] = d < AMB_TIER[0] + (avant === 0 ? 0.5 : -0.5) ? 0 : d < AMB_TIER[1] + (avant <= 1 ? 0.5 : -0.5) ? 1 : 2;
+      mesh.assis(crowd.pf[i], niveau, a.x, a.y, g - (1 - kl) * ENFOUI, a.h, frac(t / 6.5 + k * 0.618), tn.t, i * TENUE);
+    }
+  };
   return {
     near, look, tenues: tn, etat: () => mesh.etat(),
+    assis(l) { assis = l; },
     sol() { for (let i = fin; i < crowd.n; i++) gh[i] = groundAt(crowd.hx[i], crowd.hy[i]); },
     quota(n) { quota = Math.max(0, Math.min(nNear, n)); },
     pas: i => { const k = near.indexOf(i); return k >= 0 ? people.foulee(slotNear + k) : foulee(i); },
@@ -407,6 +423,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           if (!amb) mesh.add(crowd.pf[i], tier[i], x, y, gh[i] - bas, crowd.h[i], crowd.loop[i], crowd.loop[i] < LOOPS ? loopPhase(crowd, i, t) : crowd.loop[i] === 5 ? humeur(crowd).ph[i] : frac(t / 6.5 + crowd.ph[i]), tn.t, i * TENUE, ombre[i] * tacheA(d));
         }
       }
+      dessinerAssis(px, py, poseT);
       mesh.end(visible || n0 < crowd.n);
     },
   };

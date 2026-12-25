@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as det from '@shared/maths';
 import { haltes, installer, retirer, ZGAREES_PAR, ZGENS_N, type Peuple } from '@shared/comportements/vie-zones';
-import { gareesOuvertes, vieOuverte } from '../zones/zones';
+import { assisOuverts, gareesOuvertes, vieOuverte } from '../zones/zones';
 import { AI_N, cars, concertView, crowd, DT, fleet, fleetColors, parked } from './monde';
 import { rendrePassants } from './foule';
 
@@ -32,6 +32,7 @@ export function pasVieZone(): void {
 const cadre = new THREE.Frustum(), PV = new THREE.Matrix4(), corps = new THREE.Sphere(new THREE.Vector3(), 1.2);
 /** Une image, avant la foule et la flotte : qui paraît, et les voitures garées. */
 export function imageVieZone(camera: THREE.Camera, dt: number): void {
+  concertView.assis(assisOuverts());
   const n0 = cars.length + AI_N + parked.length, l = gareesOuvertes();
   // les places d'un modèle : les ZGAREES_PAR premières pour le SUV, les suivantes pour la citadine ; vides : hors du monde, jamais dessinées
   let a = 0, b = ZGAREES_PAR;

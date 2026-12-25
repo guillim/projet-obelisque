@@ -5303,3 +5303,4 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 - **404** : `/favicon.ico`, seule demande absente (sonde locale, `?zones=1&proches=0&hd=0`). Ligne `<link rel="icon" href="data:,">`.
 - **Jardin** : `vie-zones.test.ts` (aire, solides, grille ; les pelouses sont dans `tuileries.test.mjs`).
 - Vu au rendu logiciel : le portail ouvert avec ses bornes. Deux zones ouvertes à la fois, pas vu dans le navigateur. Temps d'image non mesuré.
+- **Gens assis (B577).** 28 au jardin, 8 sur les bancs de la Madeleine : pose cuite dans la texture des os de la foule (12 lignes par modèle), aucun programme ni maillage de plus. Vu au rendu logiciel sur une chaise (assise sur le siège, pieds au sol) ; les bancs de la Madeleine non regardés ; temps d'image non mesuré. Décor : ni visés ni poussés, écart à « mêmes règles pour tous » laissé au propriétaire.
