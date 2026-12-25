@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T352 (25 déc.) : qui s'est levé d'une margelle ou d'une chaise retourne s'asseoir après 10 s de calme, à sa place ou à une autre libre, en se hissant sur les mains ; un coup, une voiture ou un siège pris l'interrompt. Suite : B694
 - T351 (25 déc.) : des groupes entiers et des promeneurs de plus de 70 m vont danser au bord du concert et repartent ensemble (4 à 5 personnes en moyenne, 6 au plus) ; qui est interrompu fait le tour du public. La foule ambiante n'y va pas. Suite : B692
 - T350 (25 déc.) : dans les groupes arrêtés, deux ou trois personnes parlent à tour de rôle (3 à 13 s) avec leurs gestes, les têtes suivent ; une partie du public écoute debout, les marcheurs arrêtés ont les pieds écartés. Net à 3–4 m, discret à la caméra du jeu. +17 Ko de texture d'os. Suite : B690, B691
 - T321 (25 déc.) : colonnes Morris rondes avec six affiches inventées, bouches de métro en vraie trémie (seize marches, garde-corps, enseigne, plan), plaque aux poteaux de bus. Poubelles, arceaux et mâts laissés. Suite : B667, B668
@@ -388,6 +389,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 | T285 | **Tuileries: Allée, east end, beds, bark, kiosk parasols** (make room in the pack first) | done | builder | Pack v14, 1,843,072 bytes; 56,974 triangles at the heaviest place (3,026 left). Done: room (tint steps, foliage rounding), chairs, tubs and tree frames in the Allée and the hollow, bark in plates between long wavy fissures (256 triangles), open east axis with yews, beds both sides. Left: wall texture. Software renderer stills only; no frame time, no rendering suite, no phone. Detail: `zones.md` "finishing (T285)". |
 | T287 | **Tuileries horseshoe: invisible wall at y = ±90.2, floating flat pavilions** (review 4) | done | builder-visual | Pack v17. The review stood inside the terrace solid; scripted perimeter: 340 bare stops, 4 walk-throughs fixed. Pavilions on the atlas, bays 0.45 m deep. Sand: fine grain. 57,404 tri, 15.0 MB. Left: Orangerie blind side to confirm; no rendering suite. |
 | T288 | **Zones lighter: walls hide the square; garden closes from the square** (review 4) | done | builder | Rue Royale: wall rule (`zones/ecran.ts`), north of the church 146 → 112 calls, 0 differing pixel on 274 poses. Garden rim: tier tried, visible, not shipped. `FERME_D` 230 → 150 m. Not verified: frame time, phone. Left: B615, B616. |
+| T352 | Se rasseoir sur margelle ou chaise (B680) : après 10 s de calme, retour à un siège libre, mains sur la pierre, place de réserve rendue | done | builder-gameplay | Suite : B694. Sièges des zones essayés en vitest seulement ; aucun test de rendu, ni iPhone. Détail : PROGRESS |
 | T351 | Concert (B643) : groupes entiers, promeneurs de loin, retour autour du public ; pas l'ambiance (B692), ni iPhone | done | builder-gameplay | Détail : PROGRESS, `comportements.md`. Aucun test de rendu |
 | T350 | Conversations and people at rest (B670, B641): the speaker changes in a group, own gestures; calm spectators, stopped walkers feet apart | builder-visual | done | Left: B690, B691. Frame time not measured, no rendering suite, never on an iPhone. Detail: PROGRESS |
 | T341 | **Fixes after T311/T312 reviews** (car vs seated people, rise around the player, calm, reserve places, B646) | done | builder-gameplay | Done: PROGRESS. Not: sit again (B680); no rendering suite, never on an iPhone |
@@ -515,6 +517,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B641, B670 (25 déc.) : devenues T350. B643 : devenue T351. B680 : devenue T352 (demande du propriétaire : « implémente-les tous »).
 - B552, B556 (25 déc.) : devenues T310, attitudes de la foule (demande du propriétaire).
 - B43 (25 déc.) : devenue T311, passants et public du concert mêlés.
 - B598 (25 déc.) : devenue T312, gens assis au bord des fontaines.
