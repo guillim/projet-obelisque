@@ -1,0 +1,108 @@
+// Gens assis d'une zone (T280, B577) : quelques sièges du paquet (chaises et bancs des copies d'un jardin, bancs d'une rue) reçoivent
+// quelqu'un. Ce sont des places de réserve de la foule, à l'état « assis » : visés comme les autres, et dès qu'un geste les vise ou
+// qu'on les touche ils se lèvent (`lever`) et sont des passants ordinaires. Déterministe, sans rendu : mêmes places sur tous les téléphones.
+import * as det from '../maths';
+import { A_IDLE, type AmbCrowd } from '../ambiance';
+import type { Pusher } from '../concert';
+import type { SolidShape } from '../world';
+import type { ZoneSim } from '../zones';
+
+/** Personnes assises au plus : au jardin, et sur les bancs d'une rue. */
+export const ASSIS_JARDIN = 28, ASSIS_RUE = 8;
+/** (x, y) : sous le bassin ; h : où la personne regarde ; (sx, sy) : où elle se tient une fois debout ; rond : le solide de ses jambes. */
+export interface Assis { x: number; y: number; h: number; sx: number; sy: number; /** où elle s'écarte ensuite, au pas */ lx: number; ly: number; rond: { r: number } }
+/** Copies du paquet (zones/paquet.ts) : cinq nombres par copie (x, hauteur, z, rotation, échelle), repère du rendu. */
+export interface Copies { modele: string; poses: ArrayLike<number> }
+
+const SIEGES = new Set(['chaise', 'banc', 'banc-pierre']);
+/** Jambes d'une personne assise : rond solide de rayon JAMBE_R à JAMBE_D m devant son bassin. */
+const JAMBE_D = 0.3, JAMBE_R = 0.2;
+/** Levé : on se tient à l'une de ces distances devant le bassin (la première libre). */
+const DEBOUT_D = [0.75, 0.9, 1.05];
+/** Jeu (m) autour de cette place : de quoi y être mis au sol (un corps couché est plus large que debout). */
+const DEBOUT_J = 0.52;
+/** Debout, on s'écarte ensuite au pas jusque-là (la première distance libre) : à la place de qui se lève, personne ne pourrait le plaquer. */
+const LARGE_D = [1.5, 1.3, 1.1];
+/** On lève quelqu'un en touchant ses jambes (à TOUCHE_J m près) ou son bassin (à TOUCHE_B m près). */
+const TOUCHE_J = 0.08, TOUCHE_B = 0.3;
+
+/** Jeu (m) entre un point et un solide (négatif : dedans). */
+function jeu(s: SolidShape, x: number, y: number): number {
+  if (s.kind === 'circle') return det.hypot(x - s.x, y - s.y) - s.r;
+  const dx = x - s.x, dy = y - s.y, du = Math.abs(dx * (s.ca ?? 1) + dy * (s.sa ?? 0)) - s.hw, dv = Math.abs(dy * (s.ca ?? 1) - dx * (s.sa ?? 0)) - s.hh;
+  return du > 0 && dv > 0 ? det.hypot(du, dv) : Math.max(du, dv);
+}
+function dedans(s: SolidShape, x: number, y: number): boolean {
+  if (s.kind === 'circle') return det.hypot(x - s.x, y - s.y) < s.r;
+  const dx = x - s.x, dy = y - s.y;
+  return Math.abs(dx * (s.ca ?? 1) + dy * (s.sa ?? 0)) < s.hw && Math.abs(dy * (s.ca ?? 1) - dx * (s.sa ?? 0)) < s.hh;
+}
+
+/** Choisit les places et AJOUTE leurs ronds de jambes à `sim.solides`, avant `garer`, `peupler` et `ouvrirZone`. Au jardin, les
+ *  sièges à moins de 45 m de l'axe (grand bassin, Grande Allée) d'abord. */
+export function asseoir(sim: ZoneSim, vie: { mobilier: (string | number)[][] }, copies: readonly Copies[], seed = 577): Assis[] {
+  let s = seed >>> 0;
+  const r = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const sieges: { x: number; y: number; h: number; rang: number }[] = [];
+  const siege = (x: number, y: number, h: number, pref: number) => sieges.push({ x, y, h, rang: r() + pref });
+  for (const c of copies) if (SIEGES.has(c.modele)) for (let i = 0; i < c.poses.length; i += 5) {
+    const x = c.poses[i], y = -c.poses[i + 2], h = c.poses[i + 3], cos = det.cos(h), sin = det.sin(h);
+    // sur un banc (1,8 m), d'un côté ou de l'autre ; le bassin un peu en arrière du milieu de l'assise
+    const cote = c.modele === 'chaise' ? 0 : r() < 0.5 ? -0.45 : 0.45;
+    siege(x - cos * 0.05 - sin * cote, y - sin * 0.05 + cos * cote, h, Math.abs(y) < 45 ? 0 : 1);
+  }
+  const jardin = sieges.length > 0;
+  // rue : longs bancs doubles, dos à dos, le long de y (leur boîte solide donne la longueur)
+  if (!jardin) for (const m of vie.mobilier) {
+    if (m[0] !== 'banc') continue;
+    const x = +m[1], y = +m[2], b = sim.solides.find(o => o.tag === 'zone-banc' && o.x === x && o.y === y);
+    if (!b || b.kind !== 'box') continue;
+    for (let d = -b.hh + 0.8; d <= b.hh - 0.8; d += 1.6) for (const cote of [-1, 1]) siege(x + cote * 0.36, y + d, cote > 0 ? 0 : det.atan2(0, -1), 0);
+  }
+  const max = jardin ? ASSIS_JARDIN : ASSIS_RUE, out: Assis[] = [], fixes = sim.solides.slice();
+  for (const v of sieges.sort((a, b) => a.rang - b.rang)) {
+    if (out.length >= max) break;
+    const cos = det.cos(v.h), sin = det.sin(v.h), px = v.x + cos * 0.45, py = v.y + sin * 0.45;
+    // personne à moins de 1,2 m, et rien là où vont les pieds (son propre banc excepté : il s'arrête au bord de l'assise)
+    if (out.some(o => det.hypot(o.x - v.x, o.y - v.y) < 1.2) || fixes.some(o => !dedans(o, v.x, v.y) && dedans(o, px, py))) continue;
+    // debout devant son siège, à DEBOUT_J de tout le reste : sans place pour se lever, personne ne s'assied là
+    const D = DEBOUT_D.find(d => fixes.every(o => jeu(o, v.x + cos * d, v.y + sin * d) >= DEBOUT_J));
+    if (D === undefined) continue;
+    const libre = (d: number) => fixes.every(o => jeu(o, v.x + cos * d, v.y + sin * d) >= DEBOUT_J), L = LARGE_D.find(d => libre(d) && libre((d + D) / 2)) ?? D;
+    const rond = { kind: 'circle' as const, x: v.x + cos * JAMBE_D, y: v.y + sin * JAMBE_D, r: JAMBE_R, tag: 'zone-assis', z: 1.2 };
+    out.push({ x: v.x, y: v.y, h: v.h, sx: v.x + cos * D, sy: v.y + sin * D, lx: v.x + cos * L, ly: v.y + sin * L, rond });
+    sim.solides.push(rond);
+  }
+  return out;
+}
+
+/** Assied les gens sur les places de la foule à partir du rang `base`. */
+export function installerAssis(c: AmbCrowd, base: number, l: readonly Assis[]): void {
+  c.sieges = l; c.assis = [];
+  l.forEach((s, k) => {
+    const i = base + k; if (i >= c.n) return;
+    c.assis![i] = s; c.amb.kind[i] = 0; c.hx[i] = s.x; c.hy[i] = s.y; c.h[i] = s.h; c.loop[i] = A_IDLE; c.ox[i] = c.oy[i] = 0; c.act[i] = 0; c.out[i] = 0; s.rond.r = JAMBE_R;
+  });
+}
+/** La personne i se lève : ses jambes ne sont plus devant le siège, et sa place est un peu plus loin, où elle va au pas. Sans effet sur qui est déjà debout. */
+export function lever(c: AmbCrowd, i: number): void {
+  const s = c.assis?.[i]; if (!s) return;
+  c.assis![i] = undefined; c.hx[i] = s.lx; c.hy[i] = s.ly; c.ox[i] = c.oy[i] = 0;
+  // rayon négatif : plus aucun contact ; le rond reste dans les listes et les grilles, à sa place
+  s.rond.r = -1;
+}
+/** Zone fermée : les ronds de jambes reprennent leur taille, plus personne n'est assis. */
+export function retirerAssis(c: AmbCrowd): void {
+  for (const s of c.sieges ?? []) s.rond.r = JAMBE_R;
+  c.sieges = c.assis = undefined;
+}
+/** Rangs des gens assis qu'un corps de `corps` (joueur, promeneur, voiture) touche. */
+export function touches(c: AmbCrowd, corps: readonly Pusher[], out: number[] = []): number[] {
+  out.length = 0;
+  c.assis?.forEach((s, i) => {
+    if (!s) return;
+    const jx = s.x + det.cos(s.h) * JAMBE_D, jy = s.y + det.sin(s.h) * JAMBE_D;
+    for (const p of corps) if (det.hypot(p.x - jx, p.y - jy) < p.r + JAMBE_R + TOUCHE_J || det.hypot(p.x - s.x, p.y - s.y) < p.r + TOUCHE_B) { out.push(i); return; }
+  });
+  return out;
+}

@@ -34,6 +34,8 @@ export function humeur(c: Crowd): Humeur {
   return e;
 }
 const frac = (u: number) => u - Math.floor(u);
+/** T280 : la personne i vient d'être posée (place de réserve d'une zone) : son cap et sa boucle du moment sont ceux de son repos. */
+export function noterRepos(c: Crowd, i: number): void { const e = humeur(c); e.h0[i] = c.h[i]; e.l0[i] = c.loop[i]; e.x[i] = specX(c, i); e.y[i] = specY(c, i); }
 
 // Bagarres voisines réunies en une (les deux corps d'un plaquage, par exemple) ; pour chacune, les VU_MAX personnes debout les plus
 // proches à moins de VU_BAGARRE m regardent. Qui regarde déjà garde un demi-mètre d'avance : on ne se relaie pas d'un pas à l'autre.
@@ -60,7 +62,8 @@ export function stepHumeur(c: Crowd, pushers: readonly Pusher[], bagarres: reado
   const e = humeur(c), kind = (c as AmbCrowd).amb?.kind;
   choisir(c, e, bagarres, kind);
   for (let i = 0; i < c.n; i++) {
-    if (kind && kind[i]) continue;
+    // T280 : qui est assis garde son cap et sa boucle
+    if (kind && kind[i] || c.assis?.[i]) continue;
     const x = specX(c, i), y = specY(c, i);
     // sorti de la foule : il reprendra son cap et sa boucle de repos en y revenant
     if (c.out[i]) { c.h[i] = e.h0[i]; c.loop[i] = e.l0[i]; e.x[i] = x; e.y[i] = y; e.v[i] = e.pas[i] = e.tp[i] = e.vu[i] = e.att[i] = 0; continue; }
