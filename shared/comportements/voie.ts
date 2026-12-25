@@ -4,13 +4,22 @@
 // Les voitures qui roulent et les autres corps n'y comptent pas. Déterministe. Mémoire : environ 4 Ko de petits
 // objets par marche, 6 avec le détour du camion (mesuré sous node), rendus au ramasse-miettes.
 import * as det from '../maths';
-import { collideStatics, makeWalker } from '../walker';
+import { collideStatics, makeWalker, WALKER_R } from '../walker';
+import { borner } from '../zones';
 import { pushFromProps, type Prop } from '../world';
 
 const PAS = 0.35, FIN = 0.1;            // m entre deux points de la marche ; contre un objet, où un grand pas sauterait un creux
 const PRISE = 3, AVANCE = 0.5;          // m de marche d'affilée sans quitter un rond de AVANCE m : il resterait là
 const RAYON = 0.36;                     // m : un promeneur contre le mobilier (BODY_R de peds.ts, qui importe ce fichier)
 const S = makeWalker(0, 0, 0), V = { x: 0, y: 0 };
+
+/** Un promeneur tient-il debout en (x, y), sans que le décor, le mobilier ni le bord de la carte le repoussent ? */
+export function degage(x: number, y: number, props: Prop[] | undefined): boolean {
+  S.x = x; S.y = y; collideStatics(S);
+  if (props) pushFromProps(props, S, RAYON);
+  borner(S, WALKER_R);
+  return det.hypot(S.x - x, S.y - y) < 0.02;
+}
 
 /** Détour en chemin (celui du camion) : range dans `out` le point à viser depuis (x, y), false s'il n'y en a pas. */
 export type Detour = (x: number, y: number, tx: number, ty: number, out: { x: number; y: number }) => boolean;
