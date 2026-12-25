@@ -76,7 +76,7 @@ class Sculpte:
             self.face([P(r0, t0, z0), P(r0, t1, z0), P(r1, t1, z1), P(r1, t0, z1)], N((t0 + t1) / 2), nom, [(u0, b0), (u1, b0), (u1, b1), (u0, b1)], lisse=[N(t0), N(t1), N(t1), N(t0)], marge=0.5)
 
 
-def eglise(T, F, solide):
+def eglise(T, F, solide, parterre):
     """Pose l'église dans `T` (Sculpte), ses candélabres et ses jardinières dans `F` (vcFlat), et ses solides."""
     so, he = SOCLE + 0.03, SOCLE + COL
     # --- podium de grands blocs mouluré, massifs et emmarchements des deux bouts
@@ -151,12 +151,11 @@ def eglise(T, F, solide):
             F.prisme(x, y, 0.55, 0.32, so, so + 1.3, 6, BRONZE); F.prisme(x, y, 0.16, 0.1, so + 1.3, so + 4.4, 6, BRONZE); F.prisme(x, y, 0.5, 0.5, so + 4.4, so + 4.5, 6, BRONZE)
             for dx, dy, z in ((-0.42, 0, 4.5), (0.42, 0, 4.5), (0, 0, 5.0)): F.prisme(x + dx, y + dy, 0.17, 0.2, so + z, so + z + 0.42, 6, (236, 230, 208))
     # --- parterres fleuris du palier, de part et d'autre de l'axe (l'été, sur les photos)
-    fleurs = [(236, 196, 72), (240, 236, 226), (214, 96, 132), (236, 196, 72), (196, 52, 48)]
     for s in (-1, 1):
         for i in range(8):
             xa, xb = sorted((s * (3.2 + i * 1.75), s * (4.85 + i * 1.75))); ya, z = PALIER[0] + 1.7, SOCLE / 2
             F.bloc(xa, ya, xb, ya + 1.1, z, z + 0.42, (206, 200, 186), 'soe'); F.bloc(xa + 0.05, ya + 0.05, xb - 0.05, ya + 1.05, z + 0.4, z + 0.56, (70, 104, 52), 'hsoe')
-            for j in range(3): F.prisme(xa + 0.3 + j * 0.52, ya + 0.5, 0.27, 0.12, z + 0.5, z + 0.82, 5, fleurs[(i + j) % 5], True, rot=j * 0.7)
+            for j in range(3): parterre(xa + 0.3 + j * 0.52, ya + 0.55, z + 0.5, i * 3 + j, (1, 3, 0, 1, 2)[(i + j) % 5])
     # --- solides : les marches de devant d'abord (les essais les cherchent par leur nom), le corps, les marches de derrière
     dm = (PODIUM_Y0 - MARCHES_Y0) / 2
     solide(0.0, MARCHES_Y0 + dm, PODIUM_X, dm, 'zone-marches', 4); solide(0.0, CY, PODIUM_X, (PODIUM_Y1 - PODIUM_Y0) / 2, 'zone-eglise', 30)
