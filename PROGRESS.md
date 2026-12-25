@@ -6179,6 +6179,8 @@ Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
 
 **Teinte des promeneurs lointains** (T393 fusionné ; mêmes personnes dans leurs deux corps à 34 m, rapport linéaire médian rouge / vert / bleu, 1 = pareil) : jour tête 1,24 / 1,35 / 1,62, haut 1,80 / 2,25 / 1,54, bas 0,76 / 1,02 / 1,32 ; nuit tête 1,25 / 1,22 / 1,08, haut 1,69 / 1,33 / 1,06, bas 0,99 / 0,78 / 0,94 ; Noël tête 1,14 / 1,10 / 1,05, haut 1,16 / 1,15 / 1,09, bas 0,85 / 0,87 / 0,87. Le contraste lointain du public (T262) rendait brun un visage clair à l'ombre à Noël ; il ne s'applique plus à eux la nuit ni à Noël (`uVifs`, quatre endroits de `materiaux.ts`).
 
+**Après la fusion de T160 (caméra plus proche et plus basse)**, la grille a été repassée sur les deux versions : ce sont ces chiffres qui sont dans `performance.md`. La répartition des dix pires vues, les images, la marche autour de la scène et le temps processeur datent d'avant T160.
+
 **Non lancé** : `ab`, `regression`, tout test de rendu ; iPhone.
 ## T160 — Caméra plus proche et plus basse, à pied et en voiture (25 déc., builder-visual, branche locale `t160-vue-2`)
 

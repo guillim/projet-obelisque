@@ -32,7 +32,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T411 | **The hero brakes instead of freezing upright** (B628) | doing | builder-visual | 6.2 m/s to upright in 1–2 frames. Pose only, controls unchanged. Built on PR #192 (sprint), merged after it. Backlog B782, B783 |
 | T412 | **Strollers walk to a free seat, sit, get up** (B633) | review | builder-gameplay | Done: PROGRESS. Zone sitters turn over, seats of those seated at load only. Vitest, one look in the garden; rue Royale not looked at; no rendering suite, no iPhone |
 | T401 | **Rare spontaneous scuffles between passers-by** (B642; owner, 25 Dec: « c'est une bonne idée, mais assez rare dans le jeu ») | doing | builder-gameplay | Never on the player unprovoked. `comportements.md` |
-| T391 | **Crowd views under 350,000 triangles** | review | builder-visual | Off-screen scenery, people behind the concert screen, far pedestrians (crowd bodies from 28 m, own pose), light shadow bodies. Over 350,000: night 1,192 → 22 of 3,528, day 22 → 0, Christmas 780 → 1; worst 531,379 → 397,499. Calls barely move: two places stay over 150. `ab`, `regression`, iPhone: not run. Branch `t391-foule-legere` |
+| T391 | **Crowd views under 350,000 triangles** | review | builder-visual | Off-screen scenery, people behind the concert screen, far pedestrians (crowd bodies from 28 m, own pose), light shadow bodies. Over 350,000: night 1,224 → 24 of 3,528, day 21 → 0, Christmas 824 → 1; worst 503,165 → 381,043. Calls barely move: one Christmas view stays over 150 (152). `ab`, `regression`, iPhone: not run. Branch `t391-foule-legere` |
 
 ## Backlog (not ordered, not started)
 
@@ -179,7 +179,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B676 | T325: parked scooters and motorbikes in the rue Royale (placed by the zone's pack; `DEUX_ROUES` and `decor/deux-roues.ts` are square only) |
 | B712 | Caméra à pied sans collision (T361) | todo |
 | B713 | Triangles des Tuileries presque au plafond (T361) | todo |
-| B745 | People's own draw calls: after T391 still some 70 of 159 at (78,−64) facing 135°. Hair is a second call per body and level: one call needs an alpha test on the whole body | todo |
+| B745 | People's own draw calls: after T391 still some 70 at (78,−64) facing 135°. Hair is a second call per body and level: one call needs an alpha test on the whole body | todo |
 | B743 | `festival-tentacules` and `festival-feux` (35,858 triangles, rewritten each frame) are sent whole: sort their parts by view | todo |
 | B744 | Crowd bodies in the shade by day: dark tops about twice too light (linear) against the full person (T391) | todo |
 | B639 | T303: no truly fat body yet | later |
