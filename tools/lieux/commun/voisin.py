@@ -62,21 +62,24 @@ def _voir(T, yeux, n0, vise=False):
     return vus
 
 
-def au_loin(nom, zone, yeux, murs, pixels, coupe, q=None):
+def au_loin(nom, zone, yeux, murs, pixels, coupe, q=None, fin=None, avec_repli=False):
     """[(nom de maillage de l'enfant, matériau, Maille)] : les triangles du paquet de l'enfant `nom`, dans `zone` (x0, y0, x1, y1), qu'on voit
     d'au moins un des `yeux` (`pixels` au moins, tous yeux compris), `murs` [(x0, y0, x1, y1, haut)] du parent cachant le reste. Avant `coupe` (y), les façades seules : un objet y serait sans solide.
-    `q` : tout cela dans le repère de cette porte (T402)."""
+    `q` : tout cela dans le repère de cette porte ; `fin` (x, y, hauteur, rayon) : là, tout ce qui se voit est gardé (un cadran) ; `avec_repli` : ce que l'autre
+    dessine de son propre parent en est (T402)."""
     P = Paquet(nom); fiche = fiches.fiches()[nom]; repli = fiche['catalogue'].get('repli', []); L, T = [], []
     for x0, y0, x1, y1, h in murs: a, b, c, d = (x0, y0, 0), (x1, y1, 0), (x1, y1, h), (x0, y0, h); T += [(a, b, c), (a, c, d)]
     n0 = len(T); T = [np.array(T, float).reshape(-1, 3, 3)]
     for m in P.doc['mailles']:
-        if m.get('modele') or m['nom'] in repli or m['nom'].startswith(('porte', 'loin-')) or 'bordures' in m['nom'] or 'peinture' in m['nom'] or m['nom'].endswith('-sol'): continue
+        if m.get('modele') or avec_repli < (m['nom'] in repli) or m['nom'].startswith(('porte', 'loin-')) or 'bordures' in m['nom'] or 'peinture' in m['nom'] or m['nom'].endswith('-sol'): continue
         A, idx = P.maille(m['nom']); p = A['position']; X, Y = q.lieu(p[:, 0].astype(float), -p[:, 2].astype(float)) if q else (p[:, 0], -p[:, 2]); t = np.stack([X, Y, p[:, 1]], 1)[idx].reshape(-1, 3, 3).astype(float); c = t.mean(1)
         g = np.flatnonzero((c[:, 0] > zone[0]) & (c[:, 0] < zone[2]) & (c[:, 1] > zone[1]) & (c[:, 1] < zone[3]) & ((c[:, 1] > coupe) | (np.abs(c[:, 0]) > 14)))
         if len(g): L.append((m, A, idx.reshape(-1, 3)[g])); T.append(t[g])
-    vus = _voir(np.concatenate(T), yeux, n0, bool(q)); r = []; o = n0
+    T = np.concatenate(T); vus = _voir(T, yeux, n0, bool(q)); r = []; o = n0
     for m, A, idx in L:
-        g = idx[vus[o:o + len(idx)] >= pixels]; o += len(idx)
+        seuil = np.full(len(idx), pixels)
+        if fin: seuil[np.linalg.norm(T[o:o + len(idx)].mean(1) - fin[:3], axis=1) < fin[3]] = 1
+        g = idx[vus[o:o + len(idx)] >= seuil]; o += len(idx)
         if not len(g): continue
         s, inv = np.unique(g.reshape(-1), return_inverse=True); q = Maille({k: v.shape[1] for k, v in A.items()}); q.idx = [int(v) for v in inv.reshape(-1)]; q.a = {k: v[s].reshape(-1).tolist() for k, v in A.items()}; r.append((m['nom'], m['mat'], q))
     return r
@@ -165,13 +168,13 @@ def _feuille(P, q, zone, pre):
 def raccorder(B, mailles, textures, mats, nom, porte, pre, sens, r):
     """Dans le lieu `B` (déjà dans le repère du jeu), son voisin `nom` vu à travers la porte de `porte`, tiré du paquet du voisin. `sens` 1 : l'enfant
     vu du parent. `r` : { zone, sol [x0, y0, x1, y1] dans le repère de la porte, y vers le voisin ; `pixels` ; `yeux` [près, loin, écart] : le
-    joueur est partout dans l'aire, à cette distance de la porte et à moins de `écart` m de l'axe ; `facades` : prendre son atlas }."""
+    joueur est partout dans l'aire, à cette distance de la porte et à moins de `écart` m de l'axe ; `fin` (`au_loin`) ; `facades` : prendre son atlas }."""
     q, P = Porte(porte, sens), Paquet(nom); j = B.rl.jeu; V = lambda x, y: q.lieu(*j(x, y)); N = {n['nom']: n for n in P.doc['mats']}; T = {t['nom']: t for t in P.doc['tex']}
     murs = [(*V(*m[:2]), *V(*m[2:4]), 22.0) for m in B.murs_sol]; murs = [m for m in murs if (m[1] + m[3]) / 2 < 0.5]
     pres, loin, ecart = r['yeux']; X = [b[k] for b in B.aire for k in (0, 2)]; Y = [b[k] for b in B.aire for k in (1, 3)]; pts = [(x, y) for x in np.arange(min(X) - 9, max(X) + 9, 6.0) for y in np.arange(min(Y) - 9, max(Y) + 9, 6.0) if any(dans_boite(b, x, y) for b in B.aire)]
     yeux = [(x, y, z) for x, y in (V(*p) for p in pts) for z in (2.2, 3.4) if -loin < y < -pres and abs(x) < ecart]
     F = ReliefRenvoi(B.O, (1, 1, 1), RENVOI, 0.4); lots = {}
-    for n, mat, m in au_loin(nom, r['zone'], yeux, murs, r['pixels'], r['zone'][1], q):
+    for n, mat, m in au_loin(nom, r['zone'], yeux, murs, r['pixels'], r['zone'][1], q, r.get('fin'), sens < 0):
         if mat in ('vcFlat', 'vcFlatP'): joindre(F, m)
         else: joindre(lots.setdefault(mat, Maille(m.attrs)), m)
     for i in P.doc.get('inst', []):                                               # troncs des arbres du voisin, sans leur modèle

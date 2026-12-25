@@ -49,6 +49,7 @@ class Facades:
     du comble de l'ordonnance 'S' ; `comble` : recul et hauteur du comble des immeubles 'N' ; `porte` : place de la première porte cochère."""
     def __init__(self, O, F, rebond=0.4, ordre=(16.0, 19.5, 2.3), comble=(2.0, 3.3), porte=30.9):
         self.O, self.F, self.ordre, self.comble, self.porte = O, F, ordre, comble, porte
+        self.pignon = lambda a, b: True                                           # T402 : ce pignon, de `a` à `b`, est-il à dessiner ?
         self.P = ReliefRenvoi(O, PIERRE_SOLEIL, RENVOI, rebond)
         self.M = M = Murs(O, A.AL, A.AH)
         self.second_ton = True                                                    # deux tons de pierre pour les genres 'N' (trois appels)
@@ -200,8 +201,8 @@ class Facades:
             if relief:
                 fb = 'hb' + (bouts if sa == 0 or sb == L else '')
                 saillie(P, sa, sb, h - 0.42, h - 0.14, 0.28, pi, 'b' + fb[2:]); saillie(P, sa, sb, h - 0.14, h + 0.04, 0.55, pc, fb)
-                P.plan([p(sa, 0, 12.0), p(sa, -toit, 12.0), p(sa, -toit, h), p(sa, 0, h)], pi, (-tx, -ty, 0), 0.94)      # pignons au-dessus des voisins
-                P.plan([p(sb, 0, 12.0), p(sb, -toit, 12.0), p(sb, -toit, h), p(sb, 0, h)], pi, (tx, ty, 0), 0.94)
+                for bo, sg in ((sa, -1), (sb, 1)):                                 # pignons au-dessus des voisins
+                    if self.pignon(p(bo, 0, 0), p(bo, -toit, 0)): P.plan([p(bo, 0, 12.0), p(bo, -toit, 12.0), p(bo, -toit, h), p(bo, 0, h)], pi, (tx * sg, ty * sg, 0), 0.94)
             if relief == 2:
                 if d != 1:                                                       # balcons filants des 2e et 5e étages : dalle et garde-corps
                     for k in BALCONS[(im * 3 + graine) % len(BALCONS)]:

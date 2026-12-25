@@ -180,7 +180,10 @@ class Brouillon:
         bouts = [(g[:2], g[2:4]) for g in G]; touche = lambda i, j: min(math.dist(a, b) for a in bouts[i] for b in bouts[j]) < 1.2
         for i, g in enumerate(G):                                                  # le retour d'un immeuble de la rue garde son ordonnance
             if rue_ and g[6] == 'N' and any(h[6] == 'S' and touche(i, j) for j, h in enumerate(G) if j != i): g[6] = 'S*'; g[7] = min(g[7], 1)
+        if self.rl: FA.pignon = lambda a, b: all(p.lire(p.bati, a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k) for k in (0.25, 0.5, 0.75, 0.98))   # T402 : à un angle aigu, un pignon sortait par le front d'en face
         self.fronts_de(G)
+        # T389 : fronts que le voisin dessine (milieu dans une boîte du jeu)
+        j = self.rl.jeu if self.rl else lambda x, y: (x, y); au_voisin = lambda g: any(a < x < c and b < y < e for a, b, c, e in self.st.get('fronts_au_voisin', []) for x, y in [j((g[0] + g[2]) / 2, (g[1] + g[3]) / 2)])
         for q in {q for g in G for _, _, q in g[8]}:                              # ombre de chaque immeuble, par bandes de 4 m
             c = p.immeubles[q][0]; h = FC.haut_maison(max(2, min(7, self.etages(q)))) if not any(q in [m[2] for m in g[8]] and g[6] != 'N' for g in G) else 16.0
             if q in self.tenus: h = 8.0                                       # T384 : ses maisons portent leur ombre, chacune à sa hauteur
@@ -189,6 +192,7 @@ class Brouillon:
             self.ombre_poly(c, h + 2.5)
         for q in sorted({q for g in G for _, _, q in g[8]}) if self.rl else []:    # T385 : le noyau plein de chaque immeuble, 70 cm derrière ses façades : les angles arrondis du relevé n'en ont pas, et on voyait au travers
             c = p.immeubles[q][0]; vue = p.elargir(p.jouable, p.portee)
+            if isinstance(self.st.get('repli'), dict) and all(au_voisin(g) for g in G if any(m[2] == q for m in g[8])): continue   # T402 : derrière la porte en biais, le parent dessine tout l'immeuble
             if abs(aire_s(c)) > 100: VO.noyau(self.V, c, FC.haut_maison(max(2, min(self.st['etages_max'], self.etages(q)))) - 0.3, lambda x, y: p.lire(vue, x, y))
         for v in self.st.get('volumes', []): self.volume_nu(v)
         for v in self.st.get('passerelles', []): GM.passerelle(self.EM, v, self.rl.lieu)
@@ -197,10 +201,8 @@ class Brouillon:
             if self.rl: self.ombre_poly([(x0, y0), (x1, y1), (x1 - nx * 12, y1 - ny * 12), (x0 - nx * 12, y0 - ny * 12)], self.st.get('hauteur', 20.0))   # T389 : ce qui ferme une rue y porte son ombre (le bout ouest restait blanc de soleil)
         for q in self.st.get('pans', []) if self.rl else []:                       # T389 : angle arrondi que le relevé laisse sans façade, [x0, y0, x1, y1] du jeu, la rue à droite
             u, w = self.rl.lieu(*q[:2]), self.rl.lieu(*q[2:]); l = math.dist(u, w); G.append([*u, *w, (w[1] - u[1]) / l, (u[0] - w[0]) / l, 'N', 2, []])
-        # T389 : fronts que le voisin dessine (milieu dans une boîte du jeu)
-        j = self.rl.jeu if self.rl else lambda x, y: (x, y); laisse = {i for i, g in enumerate(G) for a, b, c, e in self.st.get('fronts_au_voisin', []) for x, y in [j((g[0] + g[2]) / 2, (g[1] + g[3]) / 2)] if a < x < c and b < y < e}
         for i, (x0, y0, x1, y1, nx, ny, genre, relief, M) in enumerate(G):
-            if i in laisse: continue
+            if au_voisin(G[i]): continue
             toit = max(3.4, self.p.epaisseur(x0, y0, x1, y1, nx, ny)) if M else 12.0; L = math.dist((x0, y0), (x1, y1)); coupe = lambda pt: int(any(j != i and k[6] != 'N' and genre != 'N' and k[4] * nx + k[5] * ny < 0.9 and min(math.dist(pt, k[:2]), math.dist(pt, k[2:4])) < 1.2 for j, k in enumerate(G)))
             if i in self.fronts:
                 m = self.fronts[i]; FA.front(x0, y0, x1, y1, nx, ny, m, toit, i); self.rangees.append((x0, y0, x1, y1, nx, ny, i, [(a, b, q, im % 3) for im, (a, b, q, *_) in enumerate(m)], toit))
