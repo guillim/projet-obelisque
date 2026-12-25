@@ -154,6 +154,9 @@ export function sols(d: Decor): void {
     return new THREE.Shape(out); };
   const farNorth = cap(OSM_REF.south.bankY, true), farSouth = cap(OSM_REF.south.farBankY, false);
   for (const h of holes) farNorth.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
+  // T271 : percé aussi sous le jardin des Tuileries, que couvre toujours une autre feuille (`tuileries-loin` ou le sol de la zone) :
+  // par les trous que celle-ci a sous ses bassins, on voit alors le reflet, dessiné plus bas
+  farNorth.holes.push(new THREE.Path([[118, -144], [535, -144], [560, -60], [560, 60], [535, 152], [118, 152]].map(([x, y]) => new THREE.Vector2(x, y))));
   // mur de quai de la rive opposée (face tournée vers la place), dans le même maillage : posé dans celui du pont, il en élargissait
   // la sphère englobante à 580 m et le pont n'était plus jamais écarté par le frustum (+1 draw call dans toutes les vues)
   const farWall = new THREE.PlaneGeometry(1120, 3).rotateX(-Math.PI / 2).translate(0, OSM_REF.south.farBankY, -1.5);

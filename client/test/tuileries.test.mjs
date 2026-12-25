@@ -186,9 +186,9 @@ describe('jardin des Tuileries, détail (T261)', () => {
     const vals = new Set(); for (let x = 420; x < 460; x += 0.35) for (let y = -6; y < 6; y += 0.33) vals.add(Y(x, y));
     expect(vals.size).toBeGreaterThanOrEqual(6); for (const v of vals) expect(v % 3).toBe(1);
   });
-  it('bassins : eau dérivée de celle de la place, plus pâle, sous une margelle qui la domine de 15 à 25 cm', () => {
+  it('bassins : eau dérivée de celle de la place, plus transparente (son reflet est dessous), sous une margelle qui la domine de 15 à 25 cm', () => {
     const d = paquet.mats.find(m => m.nom === 'z-eau'), eau = maille('tuileries-eau'), pierre = maille('tuileries-pierre');
-    expect(d.base).toBe('eau-bassin'); expect(eau.mat).toBe('z-eau'); expect(d.coul[1]).toBeGreaterThan(0.2);
+    expect(d.base).toBe('eau-bassin'); expect(eau.mat).toBe('z-eau'); expect(d.coul[1]).toBeGreaterThan(d.coul[0]); expect(d.opac).toBeLessThan(0.5);
     // autour du grand bassin (centre 245, 0) : niveau de l'eau, dessus de la margelle
     const E = eau.att.position.a, S = pierre.att.position.a; let niveau = 0, dessus = 0;
     for (let k = 0; k < E.length; k += 3) if (Math.hypot(E[k] - 245, E[k + 2]) < 40) niveau = Math.max(niveau, E[k + 1]);
@@ -251,6 +251,31 @@ describe('jardin des Tuileries, détail (T261)', () => {
 
 // T271 : bosquets taillés (rideaux et plafonds sur l'atlas ajouré), niveaux de détail des modèles du paquet, bande sombre des Feuillants.
 describe('jardin des Tuileries, troisième passe (T271)', () => {
+  const maille = nom => paquet.mailles.find(m => m.nom === nom);
+  it('eau : sous chaque bassin, ni sol de zone ni sol lointain, mais le miroir des couronnes et un ciel', () => {
+    const E = maille('tuileries-eau').att.position.a, S = maille('tuileries-sol'), P = S.att.position.a; let n = 0;
+    // le trou du sol lointain, lu dans sa source : il contient toute l'eau
+    const src = fs.readFileSync(path.resolve(import.meta.dirname, '../src/decor/sol.ts'), 'utf8'), trou = JSON.parse(src.match(/new THREE\.Path\((\[\[118.*?\]\])\.map/)[1]);
+    const dans = (x, y, q) => q.reduce((c, a, i) => { const b = q[(i + 1) % q.length]; return (a[1] > y) !== (b[1] > y) && x < a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) ? !c : c; }, false);
+    // milieu de chaque triangle d'eau (le bassin est convexe) : aucun triangle de sol au-dessus ou au-dessous
+    for (let k = 0; k < E.length; k += 9) {
+      const x = (E[k] + E[k + 3] + E[k + 6]) / 3, z = (E[k + 2] + E[k + 5] + E[k + 8]) / 3; if (x > JARDIN_ZONE) continue; n++;
+      expect(dans(x, -z, trou), `sol lointain sous (${x.toFixed(0)}, ${(-z).toFixed(0)})`).toBe(true);
+      for (let i = 0; i < S.idx.length; i += 3) { const t = [0, 1, 2].map(q => [P[S.idx[i + q] * 3], P[S.idx[i + q] * 3 + 2]]); expect(dans(x, z, t), `sol sous (${x.toFixed(0)}, ${(-z).toFixed(0)})`).toBe(false); }
+    }
+    expect(n).toBeGreaterThan(20);
+    // le miroir : des couronnes de 3,7 à 10,6 m se retrouvent autant sous l'eau (0,2 m environ)
+    let bas = 0; for (const nom of ['tuileries-feuillage', 'tuileries-feuillage-est']) { const a = maille(nom).att.position.a; for (let k = 1; k < a.length; k += 3) if (a[k] < -9.9 && a[k] > -10.6) bas++; }
+    expect(bas).toBeGreaterThan(40);
+  });
+  it('murs : balustres découpés, pierre à l\'ombre plus chaude qu\'au soleil ; lavande en rangs dans les deux parterres', () => {
+    const b = maille('tuileries-pierre'), N = b.att.normal.a, C = b.att.color.a, chaud = [0, 0], n = [0, 0];
+    for (let k = 0; k < N.length; k += 3) { if (Math.abs(N[k + 1]) > 0.3) continue; const nl = -N[k] * SH.dx + N[k + 2] * SH.dy, q = nl > 0.3 ? 0 : nl < -0.1 ? 1 : -1; if (q >= 0) { chaud[q] += C[k] / C[k + 2]; n[q]++; } }
+    expect(chaud[1] / n[1]).toBeGreaterThan(1.8 * chaud[0] / n[0]);
+    const f = maille('tuileries-feuillage').att, rang = [0, 0];
+    for (let k = 0; k < f.position.a.length; k += 3) if (f.color.a[k + 2] > 1.5 * f.color.a[k] && f.position.a[k + 1] >= 0 && f.position.a[k + 1] < 0.6) rang[f.position.a[k + 2] < 0 ? 0 : 1]++;
+    expect(Math.min(...rang)).toBeGreaterThan(60);
+  });
   const G = fondre('tuileries-feuillage'), P = G.att.position.a, N = G.att.normal.a, C = G.att.color.a;
   /** Plafonds : les triangles tournés vers le bas ; hauteur du feuillage au-dessus de (x, y), ou null. */
   const plafond = (x, y) => { for (let k = 0; k < G.idx.length; k += 3) { const [a, b, c] = [G.idx[k], G.idx[k + 1], G.idx[k + 2]]; if (N[a * 3 + 1] > -0.9) continue;
