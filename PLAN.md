@@ -19,7 +19,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | ID | What | Since |
 |---|---|---|
 | H7 | The game publishes itself at https://guillim.github.io/projet-obelisque/ (live since 23 Dec): try it on his iPhone. The card on his blog's `/about` opens that address; the old copy at `/products/obelisque/` stays online, unlinked | 23 Dec |
-| H8 | GitHub setting that agents cannot change (T182, `livraison.md`; Dependabot is on since 24 Dec): Settings → Rules → « main protection », require the two status checks of `publication.yml` (his bypass is already there); checked on 24 Dec at 12:01 UTC: still not set | 24 Dec |
 
 ## Next (ordered)
 
@@ -35,6 +34,9 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T311 | **Pedestrians and concert crowd mix** (was B43; owner, 25 Dec): pedestrians join the audience and leave it; spontaneous hugs and fights also involve spectators | doing | builder-gameplay | Solo first: relaying it is B41, later |
 | T312 | **People sitting on the fountain rims** (was B598; owner, 25 Dec), with the seated pose of T280 (`assis.ts`): same rules as everyone, a way out of the solid | todo | builder-gameplay | After T310: same crowd files |
 | T313 | **Closed fists** when punching, holding the bat, running (was B26; owner, 25 Dec): from T176's code on `origin/t176-poings` | doing | builder-visual | Pack bodies, near level only; a hand is 3 to 4 pixels at today's camera; shader cost never measured |
+| T314 | **Pedestrians remember you: cowards, fighters, the others, groups** (owner, 25 Dec: "coward NPC should run away after the first hit […] remember you", "fighters […] chase you for like 30 seconds", then "implement all the behavior […] and also the 4 additions"): fixed temperament, memory by person, visible recognition, good memories | doing | builder-gameplay | Spec: `PROGRESS.md`, section « T314, T315, T316 ». The 36 walkers first |
+| T315 | **The same for the background crowd** (200 people and the concert): chatting groups react together, and nobody forgets when back in the crowd | todo | builder-gameplay | After T314 and T316; `jeu/foule.ts` is shared with T311 |
+| T316 | **Witnesses keep their distance**: whoever saw you strike someone stays away for a minute, and more victims open a wider space | doing | builder-gameplay | Same spec |
 
 ## Backlog (not ordered, not started)
 

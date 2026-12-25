@@ -475,6 +475,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- H8 (24 déc., T182) : réglé par le propriétaire. Les deux contrôles de `publication.yml` sont exigés par la règle « main protection » (lu le 24 déc. à 14 h 24 UTC et le 25 déc.) ; il garde son exception.
 - B552, B556 (25 déc.) : devenues T310, attitudes de la foule (demande du propriétaire).
 - B43 (25 déc.) : devenue T311, passants et public du concert mêlés.
 - B598 (25 déc.) : devenue T312, gens assis au bord des fontaines.
