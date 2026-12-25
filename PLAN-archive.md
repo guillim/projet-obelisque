@@ -12,6 +12,8 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T410 (25 déc., PR #198) : la file du camion à crêpes garde des écarts inégaux d'environ 1,35 m et avance à son tour. Suite : B780
+- T412 (25 déc., PR #198) : aux Tuileries et à la Madeleine, des gens assis repartent et des promeneurs viennent s'asseoir. Suite : B784
 - T393 (25 déc.) : People who belong in the night and in the snow: at night they are lit from the side by the moon, the lamps and the festival instead of glowing, mostly dark clothes, no sunglasses; in the Christmas world sleeves, tights, gloves, hats and scarves. Day identical to the pixel; frame time and iPhone not verified (B746, B747 left)
 - T389 (25 déc.) : boulevard Haussmann ouvert depuis la rue Tronchet, avec les grands magasins (T385, T386, T389)
 - T392 (25 déc.) : arbres lointains tous différents : quatre nouvelles images, hauteur par groupes, forme et vert par essence
@@ -451,6 +453,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
+| T410 | **The crêpe queue stops standing body to body** (B639) | done | builder-gameplay | 1.35 m ± 0.15, offset, heading, move up in turn; closest standing 0.70 → 1.13 m. Not seen on iPhone; no rendering suite. B780 |
+| T412 | **Strollers walk to a free seat, sit, get up** (B633) | done | builder-gameplay | Done: PROGRESS. Zone sitters turn over, seats of those seated at load only. Vitest, one look in the garden; rue Royale not looked at; no rendering suite, no iPhone |
 | T131 | **SE CONNECTER greyed out, "bientôt disponible"** (owner, 23 Dec: "do not hide but disable it with a mention 'coming soon'"): on public pages, where no multiplayer server answers; active on a local server. Rule: `serveurPossible` and `HOTES_JEU` in `client/src/net.ts` | done | builder-gameplay | PR 35, reviewed once (ship) |
 | T101 | **Publish by itself** (owner, 23 Dec: this repository as a GitHub page, deployed after each commit, quick tests in CI, `main` unprotected, blog untouched). `.github/workflows/publication.yml`: tsc, vitest, build on PRs and `main`; `main` publishes to `guillim.github.io/projet-obelisque/`; docs check apart, never holds it. File list checked on PRs too. PR 16, first run on GitHub green. `actionlint` clean. Merged (PR 16), first publication from e82966f green: checks 58 s, publication 11 s, 27 files live, game started once in emulation. Not verified: iPhone. No browser test: a visual defect can go live | done | builder-gameplay | branch `claude/trusting-albattani-2kqu7b` |
 | T73 | **People stand and move like people** (T72, first gap to the reference): everyone holds the same stiff pose, arms away from the body, palms forward. Several natural stances with weight shift, arms and hands at rest, different per person and out of phase; walk, starts and stops checked at the game camera. No new body, almost no page weight | merged | builder-visual | branch `t73-postures`: standing done (weight on one leg, arms close, 11 stances); walking and running moved to T77 |
