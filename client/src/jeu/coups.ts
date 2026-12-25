@@ -20,10 +20,11 @@ import { el2, meBody, minds, npcTrace, PED_AMB, PED_N, peds, pedSt, shown, specP
 import { driving, mode, myState } from './voiture';
 import { porteeCoup } from '../guet';
 import { canAct, duoOf } from './plaquage';
-import { npcReady } from './pnj';
+import { npcReady, ouEst } from './pnj';
 import { abri, nowMs, setShake, shake } from './etat';
 import { npcReact } from './emoticones';
 import { promoteFor, specSkip } from './foule';
+import { reagirFoule } from './foule-memoire';
 import { remotes } from './reseau';
 import { niveauDistant } from './escalade';
 
@@ -52,6 +53,7 @@ export function flashHit(): void { hitFx.classList.add('on'); requestAnimationFr
 
 // Un promeneur en groupe est frappé ou plaqué par quelqu'un d'extérieur au groupe : ses compagnons proches peuvent venir riposter (3 au plus)
 export function provoked(to: number, from: number): void {
+  if (to >= PED_AMB) { reagirFoule(to, from, ouEst, npcReady); return; }                             // T315 : le groupe de la foule
   if (to < 0 || peds[to].grp < 0 || (from >= 0 && peds[from].grp === peds[to].grp)) return;
   const v = peds[to].st; const s = from === K_ME ? walker : from >= 0 ? peds[from].st : v;
   rally(minds, to, from, j => shown(j) && npcReady(j) && hypot(pedSt[j].x - v.x, pedSt[j].y - v.y) < RALLY_RANGE, v.x - s.x, v.y - s.y);

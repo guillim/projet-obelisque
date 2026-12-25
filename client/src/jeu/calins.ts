@@ -27,7 +27,8 @@ import { npcReact } from './emoticones';
 import { remotes } from './reseau';
 import { enChemin, garde, pasDe } from './escalade';
 import { MEME_H, memeNiveau } from '@shared/punch';
-import { promote } from './foule';
+import { enGeste, promote } from './foule';
+import { aCeder } from './foule-memoire';
 
 // --- Autres joueurs ---
 export interface RemoteVisual extends Range { slot: number; label: THREE.Sprite | null; x: number; y: number; phase: number; name: string; color: number; chute: VueChute }
@@ -194,7 +195,7 @@ export function stepHugs(): void {
 }
 export function hug(): void {
   if (mode !== 'foot' || nearPlayer === -1 || lulled() || nowMs < hugCd || !free(meBody)) return;   // debout et libre, comme un promeneur (B220)
-  if (nearPlayer === SPEC_HUG && promo.indexOf(-1) < 0) return;
+  if (nearPlayer === SPEC_HUG && promo.indexOf(-1) < 0 && aCeder(2, enGeste) < 0) return;
   hugCd = nowMs + 8000;
   if (nearPlayer === SPEC_HUG) { const p = promote(nearSpec); if (p < 0) return; setNearPlayer(PEDK(p)); }   // spectateur du concert : il sort de la foule
   if (pedOfHug(nearPlayer) >= 0) onHug(net.id, nearPlayer); else { sendState(myState()); sendHug(nearPlayer); }   // les promeneurs le rendent eux-mêmes (npc.ts)

@@ -70,6 +70,7 @@ const TRAJETS: readonly (readonly number[])[] = [
 
 export interface Ambient {
   n0: number;                                         // premier indice d'ambiance dans la foule (les précédents : concert)
+  grp: Int16Array;                                    // T315 : groupe qui discute ou équipe qui marche (-1 : seul)
   kind: Uint8Array;                                   // 0 debout, 1 marcheur
   ax: Float32Array; ay: Float32Array; ux: Float32Array; uy: Float32Array; len: Float32Array; lat: Float32Array;   // segment du marcheur, écart latéral
   ct: Float32Array;                                   // personnes debout : décalage de leur boucle (s)
@@ -257,10 +258,14 @@ export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: 
   const list = groups.flat().slice(0, count), n0 = c.n, n = n0 + list.length;
   const f32 = (a: Float32Array) => { const o = new Float32Array(n); o.set(a); return o; }, u8 = (a: Uint8Array) => { const o = new Uint8Array(n); o.set(a); return o; };
   const shirt = new Uint32Array(n); shirt.set(c.shirt);
-  const amb: Ambient = { n0, kind: new Uint8Array(n), ax: new Float32Array(n), ay: new Float32Array(n), ux: new Float32Array(n), uy: new Float32Array(n), len: new Float32Array(n), lat: new Float32Array(n), ct: new Float32Array(n), s: new Float32Array(n), dir: new Int8Array(n).fill(1), dv: new Float32Array(n), st: new Uint8Array(n), tm: new Float32Array(n), stall: new Float32Array(n), ko: g, kw: W, kh: K.H, clock: 0, fin: n, v: new Float32Array(n), face: new Float32Array(n) };
+  const amb: Ambient = { n0, grp: new Int16Array(n).fill(-1), kind: new Uint8Array(n), ax: new Float32Array(n), ay: new Float32Array(n), ux: new Float32Array(n), uy: new Float32Array(n), len: new Float32Array(n), lat: new Float32Array(n), ct: new Float32Array(n), s: new Float32Array(n), dir: new Int8Array(n).fill(1), dv: new Float32Array(n), st: new Uint8Array(n), tm: new Float32Array(n), stall: new Float32Array(n), ko: g, kw: W, kh: K.H, clock: 0, fin: n, v: new Float32Array(n), face: new Float32Array(n) };
   const gw = Math.ceil(2 * WORLD.halfW / CELL), gh = Math.ceil(2 * WORLD.halfH / CELL), grid = new Uint8Array(gw * gh);
   const mark = (x: number, y: number) => { grid[Math.min(gh - 1, Math.max(0, Math.floor((y + WORLD.halfH) / CELL))) * gw + Math.min(gw - 1, Math.max(0, Math.floor((x + WORLD.halfW) / CELL)))] = 1; };
   const out: AmbCrowd = { ...c, n, hx: f32(c.hx), hy: f32(c.hy), h: f32(c.h), ox: f32(c.ox), oy: f32(c.oy), act: u8(c.act), out: u8(c.out), pf: u8(c.pf), shirt, loop: u8(c.loop), ph: f32(c.ph), amb, n0, grid: { d: grid, w: gw, h: gh, cell: CELL, x0: -WORLD.halfW, y0: -WORLD.halfH } };
+  const num = groups.flatMap((g, k) => g.map(() => g.length > 1 ? k : -1)).slice(0, count);
+  // un groupe coupé à son premier membre : il est seul
+  if (num[num.length - 1] !== num[num.length - 2]) num[num.length - 1] = -1;
+  num.forEach((g, k) => { amb.grp[n0 + k] = g; });
   list.forEach((q, k) => {
     const i = n0 + k; out.hx[i] = q.x; out.hy[i] = q.y; out.h[i] = q.h; out.loop[i] = q.loop; out.ph[i] = r();
     out.pf[i] = Math.floor(r() * 4); out.shirt[i] = SHIRTS[Math.floor(r() * SHIRTS.length)];

@@ -6,7 +6,7 @@
 // Rendre un coup n'est pas une agression (`rend`, esprit.ts) : qui l'a mérité n'en garde rien. Les amis (T22), le vendeur et qui est `calm`
 // gardent leur conduite. Déterministe, sans rendu ; rien n'est tiré tant que personne n'est frappé ni câliné.
 import * as det from '../maths';
-import { PED_ZONES } from '../world';
+import { PED_ZONES, surfaceAt } from '../world';
 import { zoneAt } from '../peds';
 import { E_ANGRY, E_HEART, E_HELLO, E_SURPRISE } from '../emote';
 import { C_BAGARREUR, C_GARDE, C_ORDINAIRE, C_PEUREUX, type Auteur, oublier, retenirCoup, souvenirDe, vieillir } from './memoire';
@@ -35,7 +35,7 @@ export function tirerCaractere(graine: number): number {
 const melange = (g: number) => { let h = Math.imul(g ^ 0x5bd1e995, 0x2c1b3c6d); h ^= h >>> 15; h = Math.imul(h, 0x297a2d39); return (h ^ (h >>> 16)) >>> 0; };
 /** Les caractères des `n` premiers promeneurs : les parts exactes en personnes, un seul par groupe (`minds[i].g`) ; `sauf` (le vendeur)
  *  garde sa conduite et compte parmi les « autres ». Les grands groupes d'abord, chacun dans l'ordre peureux, bagarreur, ordinaire, ordinaire. */
-export function donnerCaracteres(minds: readonly Mind[], n: number, sauf = -1, graine = 314): void {
+export function donnerCaracteres(minds: readonly Pick<Mind, 'g' | 'pers'>[], n: number, sauf = -1, graine = 314): void {
   const unites = new Map<number, number[]>();
   for (let i = 0; i < n; i++) { if (i === sauf) continue; const k = minds[i].g >= 0 ? minds[i].g : i; const u = unites.get(k); if (u) u.push(i); else unites.set(k, [i]); }
   const ordre = [...unites.entries()].sort((a, b) => b[1].length - a[1].length || melange(graine + a[0]) - melange(graine + b[0]));
@@ -106,7 +106,7 @@ export function agresse(m: Mind, minds: readonly Mind[], from: number, dx: numbe
 export function solidaire(m: Mind, minds: readonly Mind[], from: number, dx: number, dy: number, rang: number): number {
   const s = retenirCoup(m.pers, auteurDe(minds, from)); s.vu = VOIT_CD;
   const c = m.pers.caractere;
-  if (c === C_PEUREUX) { fuir(m, rang % 2 ? 0.9 : -0.9, dx, dy); return 0; }
+  if (c === C_PEUREUX) { fuir(m, (rang % 2 ? 1 : -1) * (rang > 2 ? 0.4 : 0.9), dx, dy); return 0; }
   if (c === C_BAGARREUR) { poursuivre(m, from, 0.3 + 0.4 * rand(m)); return 1; }
   if (m.mode === M_IDLE) { m.regard = REGARD_T + 0.5; m.vers = from; m.dit = E_ANGRY; }
   return 0;
@@ -129,6 +129,7 @@ export function echappe(m: Mind, x: number, y: number, ax: number, ay: number, l
     const c = det.cos(a), s = det.sin(a), tx = x + c * PAS, ty = y + s * PAS;
     if (z && (tx < z[0] || tx > z[1] || ty < z[2] || ty > z[3])) continue;
     if (!libre(x, y, tx, ty)) continue;
+    if (surfaceAt(tx, ty) === 'road' && surfaceAt(x, y) !== 'road') continue;
     m.fx = c; m.fy = s; return true;
   }
   return false;

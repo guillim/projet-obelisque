@@ -22,6 +22,7 @@ import { dropFriend, leadOf, onHug, ridOfKey } from './calins';
 import { bodyOf, bouscule, hitAct, hugLulled, hugOfKey, K_ME, kickBy, pickKick, pickPunch, remoteShielded, setAct, strike, enLAir, deLoin, sonDe } from './coups';
 import { remotes } from './reseau';
 import { promoGo } from './foule';
+import { vivreFoule } from './foule-memoire';
 import { marcheLibre } from '@shared/comportements/voie';
 import { npcDit } from './emoticones';
 import { enNoel } from '../decor/noel';
@@ -47,7 +48,7 @@ function npcTarget(m: Mind, self: Ped): { x: number; y: number; ok: boolean } | 
 }
 // T314 : où est une clé, pour la mémoire et la poursuite ; parti : en voiture ou au ballon
 const vuTmp: Vu = { x: 0, y: 0, v: 0, parti: false };
-function ouEst(k: number): Vu | null {
+export function ouEst(k: number): Vu | null {
   if (k <= -100) {
     const r = net.online ? remotes.find(q => q.id === ridOfKey(k)) : undefined; if (!r) return null;
     vuTmp.x = r.x; vuTmp.y = r.y; vuTmp.v = hypot(r.vx ?? 0, r.vy ?? 0); vuTmp.parti = r.m !== 0 || r.fy > BAL_REACH_Z; return vuTmp;
@@ -105,7 +106,7 @@ const corpsFile: number[] = [], FILE_MOI = 5, corpsDe = (k: number) => people.si
 export function stepNpcs(): void {
   for (let i = 0; i < PED_N; i++) if (!shown(i) && minds[i].fr > 0) dropFriend(i);   // foule réduite (garde-fou de fluidité) : les amis cachés s'en vont
   for (let i = 0; i < PED_N; i++) pedGo[i] = shown(i) ? thinkNpc(i, minds[i]) : i >= PED_AMB ? NPC_STILL : null;
-  promoGo();                                                                      // spectateurs sortis de la foule : sans autre consigne, ils rejoignent leur place
+  promoGo(ouEst); vivreFoule(ouEst);                                                                      // spectateurs sortis de la foule : sans autre consigne, ils rejoignent leur place
   // Rares initiatives spontanées, toujours amicales : un promeneur câline un voisin, ou moi (au plus une fois toutes les 3 min environ)
   cands.length = 0;
   for (let i = 0; i < pedVus; i++) cands.push({ key: i, x: pedSt[i].x, y: pedSt[i].y, ok: npcReady(i) && peds[i].sur <= 0 });
