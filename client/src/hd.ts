@@ -289,6 +289,8 @@ async function poser(genre: Genre): Promise<void> {
   if (!aFaire.length) return;
   for (const e of aFaire) {
     const v = e.base.clone(); v.onBeforeCompile = e.base.onBeforeCompile; const cle = e.base.customProgramCacheKey();
+    // T271 : la couleur est partagée, pas copiée : la nuit change celle des murs éclairés par renvoi (`basculerRenvois`, soleil.ts)
+    if ('color' in e.base) (v as unknown as { color: unknown }).color = e.base.color;
     v.customProgramCacheKey = () => cle; v.defines = { ...(v.defines ?? {}), HD: 1 }; accorder(v); suivre(v); e.hd = v;
   }
   // mêmes maillages, mêmes réglages d'ombre : le programme compilé ici est celui que le rendu demandera

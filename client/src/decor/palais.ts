@@ -7,7 +7,7 @@ import { box, canvasTex, colored, cyl, G, lam, Part, speckle, T, texBox, vcFlatP
 import { OSM_REF } from '@shared/map-data';
 import { aoSol } from '../contact';
 import { arcadesMur, corniche, futColonne, LANTERNE, LOG_COLS, LOGGIA, loggiaMur, loggiaPlan, logX, OMBRE_PALAIS, ombreGalerie, ombreLoggia, ombrer, PORTE, reliefPierre } from '../facades';
-import { OMBRE_FACADE, ombreMur, ombreSurSol, PIERRE_SOLEIL_JOUR, pierreAuSoleil, SH, SOL_SOLEIL_JOUR } from '../soleil';
+import { OMBRE_FACADE, ombreMur, ombreSurSol, PIERRE_SOLEIL_JOUR, pierreAuSoleil, renvoyer, SH, SOL_SOLEIL_JOUR } from '../soleil';
 import { flags } from '../saison';
 import { FENETRES, fenetreShader, lueurMasque, poserFen, poserFenPavillon } from './fenetres-nuit';
 import { CLE_ARCADES, hdInscrire, hdMurShader } from '../hd';
@@ -273,6 +273,17 @@ export function palais(d: Decor): void {
     for (let x = -30.25; x <= 30.25; x += 5.5) cols.push(T(cx + x, 7.2, zF - 1.0));
   }
   inst(colGeo, vcSmoothP, cols);
+  // T271 : flanc du palais ouest sur la rue Royale, dos au soleil : la rue ensoleillée d'en face l'éclaire comme les murs qui le
+  // prolongent (`ROYALE_RENVOI`). Mêmes faces que l'arcade et le pavillon, reposées 2 cm devant, sur les mêmes programmes. L'entablement
+  // et les corniches gardent leur ombre froide : ils sont vus sur le ciel.
+  const versRue = (g: THREE.BufferGeometry, x: number, y: number, z: number) => { const s = g.index ? g.toNonIndexed() : g.clone(), n = s.attributes.normal, garde: number[] = [];
+    for (let i = 0; i < n.count; i += 3) if (n.getX(i) > 0.9) garde.push(i, i + 1, i + 2);
+    s.setIndex(garde); const r = s.toNonIndexed(); r.clearGroups(); return r.translate(x + 0.02, y, z); };
+  const flancBas = renvoyer(hdInscrire(lam(0xffffff, { map: rep(tex.arcade, 17) }), 'mur'), [1.12, 1.05, 0.94], ROYALE_RENVOI), flancHaut = renvoyer(glazed(tex.wall, orm.loggia, 1), [1.12, 1.05, 0.94], ROYALE_RENVOI);
+  flancHaut.name = 't38-vitres-flanc';
+  flancBas.onBeforeCompile = arcM.onBeforeCompile; flancBas.customProgramCacheKey = arcM.customProgramCacheKey;
+  add(versRue(texBox(96, 7, 20), -PAL, 3.5, zF - 10), flancBas).name = 'royale-flanc-bas';
+  add(versRue(poserFenPavillon(pavGeo.clone(), FENETRES.ouest.pavillons[1]), 0, 0, 0), flancHaut, -PAL + 41, 13.3, zF - 10).name = 'royale-flanc-haut';
   // Encadrements de fenêtres, frontons et archivoltes (T7) : un maillage pour les deux palais, montré seulement quand le joueur est à
   // moins de 45 m du plan de façade ; au-delà, la façade plate d'avant (le relief ne s'y lit plus). 1 draw call de près, 0 de loin.
   // T48 : de près, la boîte des arcades sans sa face avant (ni dessous), remplacée par la face percée et les fonds des arcades ;
@@ -357,7 +368,7 @@ export function palais(d: Decor): void {
   // T271 : les murs de l'ouest, dos au soleil, ont leur maillage (même programme) : la lumière renvoyée par ceux d'en face y est chaude
   const mursEst = aoSol(glazed(tex.street, orm.street, 44)), mursDos = aoSol(glazed(tex.street, orm.street, 44));
   mursEst.color.setRGB(ROYALE_PIERRE[0], ROYALE_PIERRE[1], ROYALE_PIERRE[2]);
-  mursDos.color.setRGB(ROYALE_PIERRE[0] * ROYALE_RENVOI[0], ROYALE_PIERRE[1] * ROYALE_RENVOI[1], ROYALE_PIERRE[2] * ROYALE_RENVOI[2]);
+  renvoyer(mursDos, ROYALE_PIERRE, ROYALE_RENVOI);
   mursDos.name = 't38-vitres-dos';
   add(poserFen(mergeGeometries(pile(1))), mursEst).name = 'royale-murs';
   add(poserFen(mergeGeometries(pile(-1))), mursDos).name = 'royale-murs-dos';
