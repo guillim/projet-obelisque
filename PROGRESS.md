@@ -5926,3 +5926,12 @@ Retour sur la première passe (section T320 plus haut, dont les figures à pans 
 - **Doublons retirés.** Poids, aire et 24 Mio de textures dans `zones.test.mjs` et `tuileries.test.mjs` ; les deux seuils de `t287.test.mjs` (ses témoins restent).
 - **Temps.** `lieu.test.mjs` seul : 10,7 et 11,3 s (4 cœurs, charge ≈ 6) ; commande : 1,5 s (Royale), 7,8 s (Tuileries) ; planches : 107 à 113 s.
 - **Non vérifié.** Aucun essai de rendu de la suite (`regression`, `multi`, `perf`, `zones.mjs`) ; les enclos des Tuileries et les écarts du fond de la Royale n'ont pas été regardés un à un ; rien sur iPhone.
+## T350 — tour de parole, public au repos, marcheurs arrêtés (25 déc., builder-visual, branche locale `t350-parole` depuis 3e1e77ef)
+
+Reprend B670 et B641. Règles, chiffres et limites : `docs/domaines/personnages.md` (« Turn-taking and people at rest »).
+
+- **Lignes d'os.** 32 images par côté (`SEGMENTS`) au lieu de 48 pour une seule boucle ; les deux côtés font 64, l'attente rend 12 : 2 276 → 2 292 lignes, +17 152 octets. Page 3 624 538 → 3 630 279 octets (compilations de 3e1e77ef et de la branche, avant la fusion finale).
+- **Essayé et corrigé.** Le passage de l'explication aux mains ouvertes commence à l'avancement 0, qui veut dire « bras le long du corps » pour les autres gestes : le corps de foule faisait un saut de 49 cm (`gesteVu`). Un tour qui finissait au milieu d'un geste (les morceaux dépassaient la durée). Marcheur arrêté : par `Ctx.large` ses pieds glissaient de 21 à 28 cm (`t220-bascule`), ils passent par un petit pas. Bras décollés rendus d'un coup à qui sort de la foule : 5 à 6,5 cm de main (`t245-reprise`), fondus depuis.
+- **Tests changés.** `t262` (bloc de T340 réécrit sur les tours ; 24 → 12 images d'attente), `t340-surface` (bornes en centimètres : le témoin, les bras pendants, n'entre presque plus) ; nouveau `t350`.
+- **Pas fait.** Le petit pas d'un auditeur et son corps qui se tourne (B691) : `crowd.h` est lu à la sortie de la foule, un cap à part y ferait sauter les mains.
+- **Non vérifié.** Temps d'image, iPhone, nuit, Noël ; tous les essais de rendu.
