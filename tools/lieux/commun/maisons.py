@@ -76,8 +76,11 @@ class Maisons(FC.Facades):
     def atlas(self):
         if not self.fronts: return super().atlas()
         T = A.ToileOmbre(AL, AH, 1024, 2048, A.PIERRE_S, graine=11); A.rangee_nord(T); bande_maisons(T); A.bande_ardoise(T, A.Z_ARDOISE); A.bande_zinc(T, A.Z_ZINC)
-        T.R(0, A.Z_FER, AL, AH, (188, 180, 164), T.PEINT); A._fer(T, 0, A.Z_FER + 0.02, AL, A.Z_FER + 0.97, 0.09)
+        T.R(0, A.Z_FER, AL, AH, (188, 180, 164), T.PEINT); A._fer(T, 0, A.Z_FER + 0.02, AL, A.Z_FER + 0.97, 0.09); self.pieces(T)
         return T.rendre()
+
+    def pieces(self, T):
+        """Pièces de plus d'un lieu, peintes sur les tons qu'il n'emploie pas (facade_gare.py) ; aucune ici."""
 
     def mailles(self, nom, coupe=None):
         """Les maillages, taillés en deux au plan y = `coupe` : la moitié derrière la caméra n'est pas dessinée."""
