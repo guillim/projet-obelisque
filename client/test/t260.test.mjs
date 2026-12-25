@@ -53,7 +53,7 @@ describe('T260 : rue Royale et Madeleine aux cotes du relevé', () => {
     }
   });
   it('façades aux plans du relevé : 16 m sous la corniche au sud du carrefour, comme les murs et les combles lointains de la place ; au nord des immeubles distincts de 4 à 7 étages, dont le lointain porte la hauteur moyenne', () => {
-    const Q = [...points(maille('royale-murs')), ...points(maille('royale-murs-ombre'))], distinctes = new Set();
+    const Q = [...points(maille('royale-murs')), ...points(maille('royale-murs-dos')), ...points(maille('royale-murs-ombre'))], distinctes = new Set();
     for (const [k, [ya, yb, xo, xe]] of ROYALE_MURS.entries()) for (const x of [-xo, xe]) {
       // (à 14 m des bouts : les toits des immeubles en retour ont des sommets dans ce plan)
       const mur = Q.filter(p => Math.abs(p[0] - x) < 0.005 && p[1] > ya + 14 && p[1] < yb - 14);
