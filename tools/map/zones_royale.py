@@ -50,6 +50,13 @@ Z_RDC, REC_ARC, REC_DROITE = 5.8, 0.42, 0.3         # T282 : sommet des arcs du 
 COUPE_Y = 536.0                                    # T282 : plan qui sépare les blocs de mobilier et d'église (au nord de la caméra des vues de retour)
 FONTE, ARDOISE, PLOMB, BRIQUE = (40, 46, 42), (92, 100, 114), (150, 156, 162), (164, 130, 110)
 TOILES = [(30, 30, 34), (96, 26, 32), (26, 58, 46), (222, 214, 192), (32, 46, 86), (120, 30, 36)]
+# T302 (B443) : des immeubles moins pareils sans autre atlas. Une maison du nord ou de la place sur trois environ a une pierre
+# plus grise et plus chaude (non ravalée) : ses murs vont dans trois maillages aux mêmes matériaux, d'une autre couleur (même
+# programme, trois appels de dessin au plus) ; son relief de pierre prend le même ton par ses couleurs de sommet.
+TON_B = (0.8, 0.75, 0.68)
+PIERRE_B, PIERRE_CB = (tuple(int(v * t ** (1 / 2.2)) for v, t in zip(c, TON_B)) for c in (PIERRE, PIERRE_C))
+DEVANTURES = [(28, 54, 44), (24, 30, 52), (64, 24, 28), (30, 30, 34), (70, 52, 32), (16, 40, 50)]
+BALCONS = ((1, 4), (2, 4), (1,), (2, 5))            # étages des balcons filants, par immeuble
 
 
 def haut_maison(etages): return A.RDC + A.ETAGE * (etages - 1) + 0.1
@@ -100,6 +107,7 @@ def construire(S):
     AL, AH = A.AL, A.AH
     M = Murs(O, AL, AH); P = ReliefRenvoi(O, PIERRE_SOLEIL, RENVOI, REBOND); F = ReliefRenvoi(O, (1, 1, 1), RENVOI, REBOND)
     MUR_SOLEIL, MUR_DOS = M.soleil, Maille(M.soleil.attrs, M.soleil.fixes)       # murs au soleil ; murs qui lui tournent le dos
+    OMBRE_A, (MUR_SOLEIL_B, MUR_DOS_B, OMBRE_B) = M.ombre, (Maille(M.soleil.attrs, M.soleil.fixes) for _ in range(3))   # T302 : pierre du second ton
     # l'église a son maillage : dos à elle (regard vers la place, où chaque triangle compte), elle sort du champ et n'est pas dessinée
     E = G.Sculpte(O, MUR_SOLEIL.attrs, MUR_SOLEIL.fixes)
 
@@ -111,7 +119,7 @@ def construire(S):
         p = lambda s, pr, z: (x0 + tx * s + nx * pr, y0 + ty * s + ny * pr, z)
         face = 'o' if nx < 0 else 'e' if nx > 0 else 's' if ny < 0 else 'n'; bouts = 'sn' if ny == 0 else 'oe'
         soleil = nx * VERS_SOLEIL[0] + ny * VERS_SOLEIL[1] > 0.02
-        M.soleil = MUR_SOLEIL if soleil else MUR_DOS
+        M.soleil = MUR_SOLEIL if soleil else MUR_DOS; M.ombre = OMBRE_A
         def quad(sa, sb, pa, za, pb, zb, ua, ub, va, vb, n=None):
             M.soleil.face([p(sa, pa, za), p(sb, pa, za), p(sb, pb, zb), p(sa, pb, zb)], n or (nx, ny, 0), uv=[(ua / AL, va / AH), (ub / AL, va / AH), (ub / AL, vb / AH), (ua / AL, vb / AH)])
         def decoupe(pts, pr, u0, z0):
@@ -226,25 +234,28 @@ def construire(S):
             return
         for im, (sa, sb, h, d) in enumerate(maisons(y0, L, genre, graine)):
             ux, nb, bay = A.DESSINS[d]; n = max(1, int(round((sb - sa) / bay))); wb = (sb - sa) / n
+            ton_b = genre == 'N' and (im * 5 + graine * 3) % 7 in (1, 4, 6)
+            M.soleil = (MUR_SOLEIL_B if soleil else MUR_DOS_B) if ton_b else (MUR_SOLEIL if soleil else MUR_DOS); M.ombre = OMBRE_B if ton_b else OMBRE_A
+            pi, pc = (PIERRE_B, PIERRE_CB) if ton_b else (PIERRE, PIERRE_C)
             for c in range(0, n, nb):                                            # le dessin de l'immeuble, répété sur sa largeur
                 m = min(nb, n - c); quad(sa + c * wb, sa + (c + m) * wb, 0, 0, 0, h, ux, ux + m * bay, A.Z_NORD, A.Z_NORD + h)
             if genre == 'P': continue
             if relief:
                 fb = 'hb' + (bouts if sa == 0 or sb == L else '')
-                saillie(P, sa, sb, h - 0.42, h - 0.14, 0.28, PIERRE, 'b' + fb[2:]); saillie(P, sa, sb, h - 0.14, h + 0.04, 0.55, PIERRE_C, fb)
-                P.plan([p(sa, 0, 12.0), p(sa, -TOIT, 12.0), p(sa, -TOIT, h), p(sa, 0, h)], PIERRE, (-tx, -ty, 0), 0.94)      # pignons au-dessus des voisins
-                P.plan([p(sb, 0, 12.0), p(sb, -TOIT, 12.0), p(sb, -TOIT, h), p(sb, 0, h)], PIERRE, (tx, ty, 0), 0.94)
+                saillie(P, sa, sb, h - 0.42, h - 0.14, 0.28, pi, 'b' + fb[2:]); saillie(P, sa, sb, h - 0.14, h + 0.04, 0.55, pc, fb)
+                P.plan([p(sa, 0, 12.0), p(sa, -TOIT, 12.0), p(sa, -TOIT, h), p(sa, 0, h)], pi, (-tx, -ty, 0), 0.94)      # pignons au-dessus des voisins
+                P.plan([p(sb, 0, 12.0), p(sb, -TOIT, 12.0), p(sb, -TOIT, h), p(sb, 0, h)], pi, (tx, ty, 0), 0.94)
             if relief == 2:
                 if d != 1:                                                       # balcons filants des 2e et 5e étages : dalle et garde-corps
-                    for k in (1, 4):
+                    for k in BALCONS[(im * 3 + graine) % len(BALCONS)]:
                         z = A.RDC + k * A.ETAGE
                         if z + 2.0 > h: continue
-                        saillie(P, sa + 0.15, sb - 0.15, z - 0.12, z + 0.08, 0.55, PIERRE_C, 'hb' + bouts)
+                        saillie(P, sa + 0.15, sb - 0.15, z - 0.12, z + 0.08, 0.55, pc, 'hb' + bouts)
                         M.mur(x0 + tx * (sa + 0.2) + nx * 0.5, y0 + ty * (sa + 0.2) + ny * 0.5, x0 + tx * (sb - 0.2) + nx * 0.5, y0 + ty * (sb - 0.2) + ny * 0.5, nx, ny, z + 1.0, z0=z + 0.08,
                               v0=(A.Z_FER + 0.02) / AH, v1=(A.Z_FER + 0.97) / AH)
                 for b in range(n):                                               # devantures en applique et stores des boutiques droites
                     sc = sa + (b + 0.5) * wb; hz = (b * 7919 + (im + graine) * 104729) % 97 / 97.0; bd = b % nb
-                    if d == 1 and bd == 0: applique(sc - 1.45 * wb / bay, sc + 1.45 * wb / bay, 3.6, ux + 0.5 * bay - 1.45, ux + 0.5 * bay + 1.45, A.Z_NORD, (28, 54, 44))
+                    if d == 1 and bd == 0: applique(sc - 1.45 * wb / bay, sc + 1.45 * wb / bay, 3.6, ux + 0.5 * bay - 1.45, ux + 0.5 * bay + 1.45, A.Z_NORD, DEVANTURES[(b * 3 + im * 5 + graine) % len(DEVANTURES)])
                     if (d == 2 or (d == 1 and bd == 0)) and hz < 0.55: store(sc, 3.95, TOILES[(b * 5 + im + graine) % len(TOILES)], 1.5)
                     elif d == 0 and hz < 0.3: store(sc, 3.3, TOILES[(b * 5 + im + graine) % len(TOILES)], 1.2, 0.9)
             nd = max(1, int(round((sb - sa) / 3.7)))
@@ -252,6 +263,7 @@ def construire(S):
             if relief: souches(sa, sb, h + COMBLE_N, REC_N, max(6.0, (sb - sa) / 2), 0.6)
 
     for q in FACADES: facade(*q)
+    M.ombre = OMBRE_A
     solides, mobilier = [], []
     def solide(x, y, hw, hh, tag, z): solides.append({'x': round(x, 2), 'y': round(y, 2), 'hw': round(hw, 2), 'hh': round(hh, 2), 'tag': tag, 'z': z})
     G.eglise(E, F, solide)
@@ -583,7 +595,7 @@ def construire(S):
     velo(-40.3, 626.92, False, (176, 48, 44)); velo(-40.5, 628.7, False, (60, 84, 120)); velo(-40.35, 630.92, False, (206, 200, 188))
     velo(-3.28, 660.5, True, (40, 96, 78)); velo(-1.52, 660.7, True, (190, 150, 60))
     for k, c in enumerate(((54, 58, 64), (150, 40, 40), (212, 208, 198))): scooter(-40.6, 633.4 + 0.85 * k, False, c)
-    solide(-40.4, 629.3, 0.75, 3.0, 'zone-borne', 1.0); solide(-40.6, 634.25, 0.9, 1.3, 'zone-borne', 1.0); solide(-2.9, 660.6, 3.0, 0.75, 'zone-borne', 1.0)
+    solide(-40.4, 629.3, 1.0, 3.0, 'zone-borne', 1.0); solide(-40.6, 634.25, 0.9, 1.3, 'zone-borne', 1.0); solide(-2.9, 660.6, 3.0, 1.0, 'zone-borne', 1.0)
     # bouche de métro : trémie sombre, marches qui descendent vers le sud, garde-corps de fonte sur trois côtés, mât à globe sans inscription
     bx, by = 61.3, 622.7
     F.plan([(bx - 0.8, by - 1.9, SLAB_H + 0.02), (bx + 0.8, by - 1.9, SLAB_H + 0.02), (bx + 0.8, by + 1.9, SLAB_H + 0.02), (bx - 0.8, by + 1.9, SLAB_H + 0.02)], (22, 22, 24), (0, 0, 1))
@@ -594,7 +606,7 @@ def construire(S):
         for yy in (by - 2.0, by - 0.7, by + 0.6, by + 1.9): F.prisme(xx, yy, 0.035, 0.035, SLAB_H + 0.2, 1.0, 3, VERT)
     F.prisme(bx - 1.0, by + 2.2, 0.06, 0.05, 0, 3.0, 4, VERT); F.prisme(bx - 1.0, by + 2.2, 0.2, 0.2, 3.0, 3.34, 5, (236, 228, 200), True)
     F.bloc(59.5, 629.6, 61.1, 631.2, 0, 2.5, (126, 146, 152), 'snoe'); F.bloc(59.4, 629.5, 61.2, 631.3, 2.5, 2.62, (58, 62, 64), 'hbsnoe')
-    solide(bx, by - 0.05, 0.9, 2.0, 'zone-borne', 1.1); solide(60.3, 630.4, 0.85, 0.85, 'zone-kiosque', 2.6)
+    solide(bx, by - 0.05, 0.9, 2.0, 'zone-borne', 1.1); solide(bx - 1.0, by + 2.2, 0.08, 0.08, 'zone-potelet', 3.0); solide(60.3, 630.4, 0.9, 0.9, 'zone-kiosque', 2.6)
     G.grille(F, solide)
     # T282 : cônes de béton blanc reliés par des chaînes, au bord de la contre-allée le long de la grille (photos) : par groupes de
     # quatre, un solide par groupe (la chaîne ne se traverse pas), des passages de 5 m entre les groupes
@@ -632,6 +644,7 @@ def construire(S):
     mailles = [dict(nom='royale-sol', mat='z-sol', m=sol, ombre=1), dict(nom='royale-bordures', mat='z-bordure', m=bord, ombre=1),
                dict(nom='royale-peinture', mat='z-peinture', m=peint, ombre=1, ordre=-5),
                dict(nom='royale-murs', mat='z-mur', m=MUR_SOLEIL), dict(nom='royale-murs-dos', mat='z-mur-dos', m=MUR_DOS), dict(nom='royale-murs-ombre', mat='z-mur-ombre', m=M.ombre),
+               *[dict(nom='royale-murs' + k, mat='z-mur' + k, m=m) for k, m in (('-b', MUR_SOLEIL_B), ('-dos-b', MUR_DOS_B), ('-ombre-b', OMBRE_B)) if m.tri()],
                dict(nom='royale-pierre', mat='vcFlatP', m=P),
                dict(nom='royale-eglise', mat='z-eglise', m=ES), dict(nom='royale-eglise-dos', mat='z-eglise-dos', m=DS),
                dict(nom='royale-eglise-nord', mat='z-eglise', m=EN), dict(nom='royale-eglise-dos-nord', mat='z-eglise-dos', m=DN),
@@ -653,6 +666,8 @@ def construire(S):
             dict(nom='z-mur', base='t38-vitres', tex={'map': 'facade', 'roughnessMap': 'facade-m', 'metalnessMap': 'facade-m'}, coul=[1, 1, 1]),
             dict(nom='z-mur-ombre', base='t38-vitres', tex={'map': 'facade', 'roughnessMap': 'facade-m', 'metalnessMap': 'facade-m'}, coul=[round(v * r, 4) for v, r in zip(ombre_mur(nl_o, PIERRE_SOLEIL), RENVOI)]),
             dict(nom='z-mur-dos', base='t38-vitres', tex={'map': 'facade', 'roughnessMap': 'facade-m', 'metalnessMap': 'facade-m'}, coul=list(RENVOI)),
+            *[dict(nom=n + '-b', base='t38-vitres', tex={'map': 'facade', 'roughnessMap': 'facade-m', 'metalnessMap': 'facade-m'}, coul=[round(v * t, 4) for v, t in zip(c, TON_B)])
+              for n, c in (('z-mur', (1, 1, 1)), ('z-mur-ombre', [v * r for v, r in zip(ombre_mur(nl_o, PIERRE_SOLEIL), RENVOI)]), ('z-mur-dos', RENVOI))],
             dict(nom='z-eglise', base='t38-vitres', tex={'map': 'eglise', 'roughnessMap': 'pierre-m', 'metalnessMap': 'pierre-m'}, coul=[1.22, 1.19, 1.14]),
             dict(nom='z-eglise-dos', base='t38-vitres', tex={'map': 'eglise', 'roughnessMap': 'pierre-m', 'metalnessMap': 'pierre-m'}, coul=list(RENVOI)),
             dict(nom='z-feuilles', base='ajoure', tex={'map': 'feuilles'}), dict(nom='z-platane', base='bois-arbre', tex={'uEcorce': 'ecorce-platane'}, uni={'uEcHaut': PL.HAUT_EC})]
