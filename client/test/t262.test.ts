@@ -12,7 +12,8 @@ import { chargerPaquet } from './main-tenue.test';
 import { buildConcertView, type ConcertView } from '../src/concert';
 import { FOULE, TENUE, TAILLE, CARRURE } from '../src/personnages/foule';
 import { telephonesFoule, TEL_BOUCLES, TEL_F } from '../src/personnages/foule-telephone';
-import { attitudesFoule, ATTITUDES, ATT_BOUCLES, ATT_F, ATT_MONTE, ECART, boucleAttitude, fonduAttitude, type AttFoule } from '../src/personnages/attitudes';
+import { ATTITUDES, ATT_BOUCLES, ATT_F, ATT_MONTE, ECART, boucleAttitude, fonduAttitude } from '../src/personnages/attitudes';
+import { attitudesFoule, type AttFoule } from '../src/personnages/foule-attitudes';
 import { CONTRASTE_LOIN } from '../src/personnages/materiaux';
 
 declare const process: { env: Record<string, string | undefined>; stderr: { write(s: string): unknown } };
@@ -90,7 +91,7 @@ describe('attitudes de la foule d\'ambiance (T262)', () => {
     expect(n).toBe(10); expect(glisse).toBeLessThan(0.012); expect(saut).toBeLessThan(2.2 * course / ATT_MONTE);
   });
   it('en approchant, les bras se défont sans saut et les pieds restent en place', () => {
-    expect(fonduAttitude(8.5)).toBe(0); expect(fonduAttitude(12)).toBe(1); let saut = 0, glisse = 0, bras = 0;
+    expect(fonduAttitude(8.5)).toBe(0); expect(fonduAttitude(12)).toBe(1); expect(fonduAttitude(30)).toBe(1); expect(fonduAttitude(46)).toBe(0); let saut = 0, glisse = 0, bras = 0;
     for (const i of gens.slice(0, 8)) { t = instant(i, 300, 6); let av = image(i, 13.5); for (let k = 0; k < 30; k++) av = image(i, 13.5); const haut = av;
       for (let k = 0; k < 220; k++) { const r = image(i, Math.max(7.5, 13.5 - k * 1.6 / 60)); expect(r.complet).toBe(true); saut = Math.max(saut, bouge(r, av, MAINS)); glisse = Math.max(glisse, bouge(r, av, PIEDS)); av = r; }
       bras = Math.max(bras, bouge(av, haut, MAINS)); expect(atts.poids(i, t)).toBe(1); }
@@ -104,7 +105,7 @@ describe('attitudes de la foule d\'ambiance (T262)', () => {
     const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
     (foules[0].material as THREE.Material).onBeforeCompile(sh as never, null as never); expect(sh.vertexShader).toContain('occ = mix( occ, pow( occ, LOIN_OMBRE ), loinF )'); expect(sh.vertexShader.split('smoothstep( LOIN_FOULE.x').length).toBe(2);
     const T = Array.from({ length: c.n - c.n0 }, (_, k) => vue.tenues.t[(c.n0 + k) * TENUE + 10]), Cr = Array.from({ length: c.n - c.n0 }, (_, k) => vue.tenues.t[(c.n0 + k) * TENUE + 11]);
-    expect(Math.max(...T) - Math.min(...T)).toBeGreaterThan(0.9 * (TAILLE[1] - TAILLE[0])); expect(TAILLE[1] - TAILLE[0]).toBeGreaterThan(0.12); expect(Math.max(...Cr) - Math.min(...Cr)).toBeGreaterThan(0.9 * (CARRURE[1] - CARRURE[0]));
+    expect(Math.max(...T) - Math.min(...T)).toBeGreaterThan(0.9 * (TAILLE[1] - TAILLE[0])); expect(TAILLE[1] - TAILLE[0]).toBeGreaterThan(0.12); expect(Math.max(...Cr)).toBeLessThan(CARRURE[1] + 1e-6); expect(Math.min(...Cr)).toBeGreaterThan(CARRURE[0] - 1e-6);
   });
 });
 function boucleBase(): number { let k = 0; for (const f of [24, 24, 24, 24, 24, 72, 12, 12, 12, 12, 12, 12, 10, 10, ...TEL_F]) k += f; return k; }

@@ -14,7 +14,8 @@ import { FOULE, TENUE, fouleeFoule, maintienDe, poseSpectateur, tenueFixe, tenue
 import { posentOmbre } from './personnages/ombre-public';
 import { DEBOUT, marcheFoule, rapportPas } from './personnages/foule-marche';
 import { boitiers, BOITIERS_MAX, RANGE, rangement, tailleBoitier, telephonesFoule } from './personnages/foule-telephone';
-import { attitudesFoule, boucleAttitude, fonduAttitude } from './personnages/attitudes';
+import { boucleAttitude, fonduAttitude } from './personnages/attitudes';
+import { attitudesFoule } from './personnages/foule-attitudes';
 import { mparts, MAT, type MP } from './ornements';
 import { TOILE, toileDeFond } from './concert-fond';
 import { GENRE_FOULE, LOOP_SING, type CrowdMesh, type People, type Pose } from './people';

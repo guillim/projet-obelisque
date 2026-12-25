@@ -35,14 +35,14 @@ export const ATT_BOUCLES = 18, ATT_APPUI = 12, ATT_TENUE = 2, ATT_MONTE = 9;
 export const ATT_F: number[] = [ATT_APPUI, ATT_APPUI, ...ATTITUDES.flatMap(() => [ATT_TENUE, ATT_MONTE, ATT_TENUE, ATT_MONTE])];
 /** Rang de la boucle tenue de l'attitude a du côté c (0 ou 1) ; la montée est la suivante ; a = −1 : l'appui pieds écartés. */
 export const boucleAttitude = (a: number, c: number): number => a < 0 ? ATT_BOUCLES + c : ATT_BOUCLES + 2 + (a * 2 + c) * 2;
-/** Durée (s) pour prendre ou quitter une attitude ; créneaux de CRENEAU[0] à CRENEAU[1] s ; part des créneaux sans attitude. */
+/** Durée (s) pour prendre ou quitter une attitude. */
 export const PASSAGE_ATT = 0.9;
-const CRENEAU = [16, 30], SANS = 0.12;
-/** L'attitude se défait de FONDU[1] à FONDU[0] m de la caméra. */
-const FONDU = [8.5, 12];
+/** L'attitude se défait de FONDU[1] à FONDU[0] m de la caméra ; au loin aussi, de LOIN[0] à LOIN[1] m (moins de 18 px de haut : un bras n'y
+ *  fait plus un pixel, et la silhouette lointaine qui prend le relais vers 50 m n'a pas d'attitude). */
+const FONDU = [8.5, 12], LOIN = [36, 44];
 const sstep = (a: number, b: number, x: number) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
 /** Part de l'attitude montrée à d m de la caméra. */
-export const fonduAttitude = (d: number): number => sstep(FONDU[0], FONDU[1], d);
+export const fonduAttitude = (d: number): number => sstep(FONDU[0], FONDU[1], d) * (1 - sstep(LOIN[0], LOIN[1], d));
 
 export interface Gabarit { sr: number; ouvre: number; q: THREE.Quaternion[][][][] }
 const arc = (R: THREE.Vector3[], a: number, b: number, d: V3, s: number) => new THREE.Quaternion().setFromUnitVectors(R[b].clone().sub(R[a]).normalize(), new THREE.Vector3(d[0], d[1], s * d[2]).normalize());
@@ -68,28 +68,6 @@ export function poserAttitude(Q: THREE.Quaternion[], z: Gabarit, a: number, c: n
 /** Écarte les jambes d'un bloc jusqu'à ECART (corps de foule seulement : le personnage complet écarte ses pieds par pieds.ts, Ctx.large). */
 export function ecarterJambes(Q: THREE.Quaternion[], z: Gabarit): void {
   for (let m = 0; m < 2; m++) { qy.setFromAxisAngle(AXE, (m === 0 ? -z.sr : z.sr) * z.ouvre); for (const b of JAMBES[m]) Q[b].premultiply(qy); }
-}
-
-const tirage = (i: number, k: number) => { let h = Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(k + 1, 0x85ebca6b); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; h = Math.imul(h, 0x297a2d39); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
-export interface AttFoule {
-  /** cette personne prend des attitudes ; son côté (0 : appui de la boucle 6, 1 : boucle 7) */
-  qui: Uint8Array; cote: Uint8Array;
-  /** attitude du créneau en cours à l'instant t (−1 : aucune) et son poids (0 à 1) */
-  att(i: number, t: number): number; poids(i: number, t: number): number;
-  /** elle la prend ou la quitte à l'instant t : on ne change pas de corps au milieu */
-  passe(i: number, t: number): boolean;
-}
-/** n personnes ; appui(i) : 0 ou 1 pour quelqu'un debout en appui sur une jambe qui peut prendre des attitudes, −1 sinon. Pur : la même
- *  personne fait la même chose au même instant sur ses deux corps. */
-export function attitudesFoule(n: number, appui: (i: number) => number): AttFoule {
-  const qui = new Uint8Array(n), cote = new Uint8Array(n), LOT = ATTITUDES.flatMap((at, a) => Array<number>(at.part).fill(a));
-  for (let i = 0; i < n; i++) { const c = appui(i); if (c >= 0) { qui[i] = 1; cote[i] = c; } }
-  const duree = (i: number) => CRENEAU[0] + (CRENEAU[1] - CRENEAU[0]) * tirage(i, 21);
-  const creneau = (i: number, t: number) => t / duree(i) + tirage(i, 22) + 8;
-  const att = (i: number, t: number) => { if (!qui[i]) return -1; const s = Math.floor(creneau(i, t)); return tirage(i, 100 + s) < SANS ? -1 : LOT[Math.min(LOT.length - 1, Math.floor(tirage(i, 300 + s) * LOT.length))]; };
-  const poids = (i: number, t: number) => { const a = att(i, t); if (a < 0) return 0; const u = creneau(i, t), L = duree(i), age = (u - Math.floor(u)) * L, fin = ATTITUDES[a].tenue || L;
-    return sstep(0, PASSAGE_ATT, age) * (1 - sstep(fin - PASSAGE_ATT, fin, age)); };
-  return { qui, cote, att, poids, passe: (i, t) => { const w = poids(i, t); return w > 0 && w < 1; } };
 }
 
 /** Vitesse du poids sur le personnage complet (1/s) : il suit l'horaire, plus lent que SUIT ; un geste, une prise, une chute le
