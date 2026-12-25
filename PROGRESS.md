@@ -5329,3 +5329,12 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 - Paquet 59 260 → 52 390 triangles, 1 875 320 → 1 829 504 octets, 10 → 14 maillages.
 - Mesuré dans le jeu (rendu logiciel, 844 × 390, une image par vue, v7 puis v8) : dos à la Madeleine depuis (12,2 ; 299) 132 → 131 appels et 292 601 → 272 743 triangles ; depuis (0 ; 492) 124 → 123 et 277 053 → 250 821 ; depuis (−43,7 ; 525) 127 → 121 et 277 837 → 251 537. Les appels bougent d'un ou deux avec la circulation.
 - Écarté : lampes et barreaux en copies instanciées à niveaux (deux à quatre appels de plus dans ces vues).
+
+## T281 : vie de la rue Royale et de la Madeleine, caméra contre les façades (25 déc.)
+
+- `PORTEE = 300` retirée : 150 passants répartis par tranches de 100 m (rue Royale : 22, 30, 30, 35, 33 avant le placement devant les étals), terrasses, étals, bancs et marches peuplés ; 115 voitures garées (29 le long de la grille). Jardin couvert jusqu'à x = 590 (90 passants à moins de 165 m de (380, 0)).
+- Montrés : les 75 passants les plus proches (165 m au plus), 22 voitures par modèle. Marge et fondu, aucun saut.
+- Caméra : `zones/camera-mur.ts`. Flancs des palais (|x| = 10,69) rendus solides (`ZoneCat.murs`) : on y entrait de 0,5 à 0,9 m.
+- Grille de marche à 0,55 m des solides (0,4 laissait un passant à moins de 0,2 m d'un muret du jardin).
+- Appels de dessin, rendu logiciel 844 × 390, vers le sud, 24 images : (12,2 ; 299) 124 à 132 avant, 131 après ; (0 ; 492) 123 → 121 ; (−43,7 ; 525) 125 → 132 (avant le dernier placement). Triangles, même série : 259–268k → 277–287k, 246–248k → 254k, 251k → 263k. Une lecture d'une seule image a donné 143 à (12,2 ; 299), non reproduite sur 24 images.
+- Non vérifié : temps d'image, iPhone, suites de rendu ; la transition de la caméra image par image (lissage sur un quart de seconde, non regardé).

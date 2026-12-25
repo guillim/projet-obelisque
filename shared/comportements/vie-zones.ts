@@ -175,9 +175,10 @@ export function* peuplerPas(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, s
   const q = rnd(seed + 1);
   for (const o of sim.pietons ? [] : sim.solides) {
     if (o.kind !== 'box') continue;
-    const veut = o.tag === 'zone-marches' ? 9 : o.tag === 'zone-terrasse' ? 4 : o.tag === 'zone-kiosque' ? 2 : o.tag === 'zone-banc' ? 1 : 0;
+    const veut = o.tag === 'zone-marches' ? 9 : o.tag === 'zone-terrasse' ? 4 : o.tag === 'zone-kiosque' ? 3 : o.tag === 'zone-banc' ? 1 : 0;
     for (let essai = 0, mis = 0; essai < veut * 8 && mis < veut && liste.length < n; essai++) {
-      const face = Math.floor(q() * 4), t = q() * 2 - 1, d = 0.6 + q() * (o.tag === 'zone-marches' ? 3 : 0.9);
+      // à une terrasse ou un étal : devant, du côté de la rue (là où on les voit et où ils servent)
+      const devant = o.tag === 'zone-terrasse' || o.tag === 'zone-kiosque', face = devant ? ((o.x - porte.x) * porte.ny - (o.y - porte.y) * porte.nx > 0 ? 0 : 1) : Math.floor(q() * 4), t = q() * 2 - 1, d = 0.6 + q() * (o.tag === 'zone-marches' ? 3 : 0.9);
       const x = o.x + (face < 2 ? (face ? 1 : -1) * (o.hw + d) : t * o.hw), y = o.y + (face < 2 ? t * o.hh : (face === 3 ? 1 : -1) * (o.hh + d));
       if (!libre(x, y) || !seul(x, y, 0.9)) continue;
       debout(x, y, det.atan2(face < 2 ? 0 : o.y - y, face < 2 ? o.x - x : 0) + (q() - 0.5) * 0.5, q() < 0.5 ? A_TALK : A_IDLE); mis++;
