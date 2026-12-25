@@ -1,3 +1,5 @@
+Modèles Microsoft Rocketbox utilisés (https://github.com/microsoft/Microsoft-Rocketbox, Assets/Avatars/Adults) : Male_Adult_11, Female_Adult_17, Male_Adult_14, Male_Adult_04, Female_Adult_14, Male_Adult_05, Male_Adult_01, Female_Party_02.
+
 MIT License
 
 Copyright (c) 2020 Microsoft

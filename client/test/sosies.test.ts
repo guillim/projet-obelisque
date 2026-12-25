@@ -7,8 +7,8 @@ import { makeCrepes, seedCrepes, stepCrepes } from '@shared/crepes';
 import { VENDOR } from '@shared/camion';
 import { makeTraffic, stepTraffic } from '@shared/traffic';
 import { makeProps } from '@shared/world';
-import { BAS, HAUTS } from '../src/personnages/tenues';
-import { AMBIANCE, COIFFURES, distincts, ecartHaut, JOUEUR, MODELES, PLACES, basPlace, coiffurePlace, hautPlace, placeDe, sosieFile, sosieGroupe } from '../src/personnages/sosies';
+import { BAS, HAUTS, NB_HAUTS } from '../src/personnages/tenues';
+import { AMBIANCE, COIFFURES, distincts, ecartHaut, JOUEUR, MODELES, PLACES, TOUR, basPlace, coiffurePlace, hautPlace, modelePlace, placeDe, rangPlace, sosieFile, sosieGroupe } from '../src/personnages/sosies';
 import { banc } from './banc-pose';
 import { chargerPaquet } from './main-tenue.test';
 import { fichierPaquet } from './paquet-commite';
@@ -16,7 +16,7 @@ import { fichierPaquet } from './paquet-commite';
 const ENV = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 const MESURE = !!ENV.T171_MESURE, N = 42, DT = 1 / 60, A = AMBIANCE;
 const MAN = JSON.parse(fichierPaquet('manifeste')) as { modeles: { nom: string; joueurs: number[]; cheveux: [string | null, number][] }[] };
-const coiffure = (p: number) => Math.floor(p / MODELES) % COIFFURES[p % MODELES];
+const coiffure = (p: number) => rangPlace(p) % COIFFURES[modelePlace(p)];
 const monde = (graine: number) => { const peds = makePeds(N), crepes = makeCrepes(A, 1337 + graine); seedCrepes(crepes, peds, A); return { peds, crepes, goals: makeGoals(A, 5151 + graine) }; };
 const RANGS = Int16Array.from({ length: A }, (_, i) => i);
 
@@ -32,18 +32,18 @@ function jouer(graine: number, sec: number, veto: boolean, comptees: Int16Array[
     // le bilan à mi-course est celui d'une simulation arrêtée là
     if (mi && n === Math.round(mi.sec / DT)) mi.bilan = B.map(b => ({ ...b }));
     stepTraffic(ai, [], DT, peds.slice(0, A).map(p => p.st), true);
-    go.fill(null); pris.length = 0; pris.push(PLACES[VENDOR] % MODELES);
-    stepCrepes(crepes, peds, A, go, null, DT, i => veto && crepes.line.indexOf(i) < 0 && sosieGroupe(peds, crepes, i, j => PLACES[j] % MODELES, pris), props);
+    go.fill(null); pris.length = 0; pris.push(modelePlace(PLACES[VENDOR]));
+    stepCrepes(crepes, peds, A, go, null, DT, i => veto && crepes.line.indexOf(i) < 0 && sosieGroupe(peds, crepes, i, j => modelePlace(PLACES[j]), pris), props);
     stepGoals(goals, peds, A, go, ai.map(c => ({ x: c.st.x, y: c.st.y, v: Math.hypot(c.st.vx, c.st.vy) })), DT, i => crepes.arr[i] >= 0, props);
     stepPeds(peds, [], DT, go, props, A, ai.map(c => c.st));
     const la = crepes.line.filter(k => crepes.arr[k] >= 0 && crepes.arr[k] <= crepes.clock);
-    comptees.forEach((pl, c) => { let f = 0, s = 0; for (let a = 0; a < la.length; a++) for (let b = a + 1; b < la.length; b++) if (pl[la[a]] % MODELES === pl[la[b]] % MODELES) { f++; if (!distincts(la[a], la[b])) s++; }
+    comptees.forEach((pl, c) => { let f = 0, s = 0; for (let a = 0; a < la.length; a++) for (let b = a + 1; b < la.length; b++) if (modelePlace(pl[la[a]]) === modelePlace(pl[la[b]])) { f++; if (!distincts(la[a], la[b])) s++; }
       B[c].file += f > 0 ? 1 : 0; B[c].jumeaux += s > 0 ? 1 : 0; B[c].fileMax = Math.max(B[c].fileMax, la.length); B[c].vide += la.length ? 0 : DT / sec; });
     if (n % 30) continue;
     for (let i = 0; i < A; i++) for (let j = i + 1; j < A; j++) {
       const d = Math.hypot(peds[i].st.x - peds[j].st.x, peds[i].st.y - peds[j].st.y), g = peds[i].grp >= 0 && peds[i].grp === peds[j].grp;
       if (C && d < 2.5) { C[i * A + j] += 0.5; C[j * A + i] += 0.5; }
-      comptees.forEach((pl, c) => { const a = pl[i], b = pl[j], meme = a % MODELES === b % MODELES, D = duree[c];
+      comptees.forEach((pl, c) => { const a = pl[i], b = pl[j], meme = modelePlace(a) === modelePlace(b), D = duree[c];
         if (g && meme) B[c].groupe++;
         if (d >= 2 || !meme) { D[i * A + j] = 0; if (d < 2) B[c].pres++; return; }
         B[c].pres++; B[c].modele++; D[i * A + j] += 0.5; B[c].longue = Math.max(B[c].longue, D[i * A + j]);
@@ -65,7 +65,7 @@ function partagee(g: number): { a600: Bilan[]; a900: Bilan[] } {
 /** À quel point deux places se ressemblent : 0 pour deux modèles différents ; sinon 4, plus la même coiffure (3), le même profil de
  *  secours (sans le paquet : (7 p + 3) mod 10), un haut proche (écart sous 0,3), le même bas. */
 function ressemblance(a: number, b: number): number {
-  if (a % MODELES !== b % MODELES) return 0;
+  if (modelePlace(a) !== modelePlace(b)) return 0;
   return 4 + (coiffure(a) === coiffure(b) ? 3 : 0) + (a % 10 === b % 10 ? 1 : 0) + Math.max(0, 1 - ecartHaut(a, b) / 0.3) + (basPlace(a) === basPlace(b) ? 0.5 : 0);
 }
 /** Le vendeur et la file du départ : jamais un modèle que porte un joueur (il se verrait en face de lui au comptoir). */
@@ -73,7 +73,7 @@ const reserves = (): number[] => [VENDOR, ...monde(0).crepes.line];
 /** Recherche locale par échanges, depuis l'ordre des rangs puis depuis 40 mélanges tirés d'une suite fixe : la moins coûteuse. */
 function repartir(W: Float32Array): Int16Array {
   const S = new Float32Array(A * A); for (let i = 0; i < A; i++) for (let j = 0; j < A; j++) S[i * A + j] = i === j ? 0 : ressemblance(i, j);
-  const U = new Float32Array(A * A); for (const i of reserves()) for (let p = 0; p < A; p++) if (JOUEUR[p % MODELES]) U[i * A + p] = 1e9;
+  const U = new Float32Array(A * A); for (const i of reserves()) for (let p = 0; p < A; p++) if (JOUEUR[modelePlace(p)]) U[i * A + p] = 1e9;
   const cout = (pl: Int16Array) => { let c = 0; for (let i = 0; i < A; i++) c += U[i * A + pl[i]]; for (let i = 0; i < A; i++) for (let j = i + 1; j < A; j++) c += W[i * A + j] * S[pl[i] * A + pl[j]]; return c; };
   let r = 12345, meilleur = RANGS, cm = Infinity; const tire = () => (r = (r * 1664525 + 1013904223) >>> 0) / 4294967296;
   for (let essai = 0; essai <= 40; essai++) {
@@ -98,7 +98,7 @@ describe.skipIf(!ENV.SOSIES)('écriture de PLACES', () => { it('huit fois 900 s,
 describe('T171 (B181) : la garde-robe des promeneurs', () => {
   it('une permutation des 36 places ; unicité modèle + haut et parts par modèle comme avant', () => {
     expect(PLACES.length).toBe(A); expect([...PLACES].sort((a, b) => a - b)).toEqual([...RANGS]);
-    expect(new Set([...PLACES].map(p => `${p % MODELES}/${hautPlace(p, JOUEUR[p % MODELES])}`)).size).toBe(A);
+    expect(new Set([...PLACES].map(p => `${modelePlace(p)}/${hautPlace(p, JOUEUR[modelePlace(p)])}`)).size).toBe(A);
     expect(MAN.modeles.length).toBe(MODELES);
     // ce que `distincts` sait du paquet : h1 et f1, que portent les joueurs, perdent la coiffure d'origine
     expect(JOUEUR).toEqual(MAN.modeles.map(m => m.joueurs.length > 0));
@@ -107,20 +107,20 @@ describe('T171 (B181) : la garde-robe des promeneurs', () => {
   it('petits groupes, file du départ et voisins de zone : jamais deux fois le même modèle', () => {
     const { peds, crepes } = monde(0); let groupes = 0, zones = 0, zonesAvant = 0;
     for (let i = 0; i < A; i++) for (let j = i + 1; j < A; j++) {
-      const meme = PLACES[i] % MODELES === PLACES[j] % MODELES;
+      const meme = modelePlace(PLACES[i]) === modelePlace(PLACES[j]);
       if (peds[i].grp >= 0 && peds[i].grp === peds[j].grp) { groupes++; expect(meme, `groupe ${i}, ${j}`).toBe(false); }
-      if (peds[i].zone === peds[j].zone) { if (meme) zones++; if (i % MODELES === j % MODELES) zonesAvant++; }
+      if (peds[i].zone === peds[j].zone) { if (meme) zones++; if (modelePlace(i) === modelePlace(j)) zonesAvant++; }
     }
     expect(groupes).toBeGreaterThan(8); expect(crepes.line.length).toBe(3);
-    expect(new Set(crepes.line.map(k => PLACES[k] % MODELES)).size).toBe(3);
+    expect(new Set(crepes.line.map(k => modelePlace(PLACES[k]))).size).toBe(3);
     if (MESURE) console.log(`paires de même zone et de même modèle : ${zonesAvant} avant, ${zones} après`);
     expect(zonesAvant).toBeGreaterThan(0); expect(zones).toBeLessThan(zonesAvant);
   });
   it('au départ, ni le vendeur ni la file ne portent le modèle d\'un joueur, et le vendeur diffère de la tête de file', () => {
     const { crepes } = monde(0);
     expect(JOUEUR.filter(j => j).length).toBe(2);
-    for (const i of reserves()) expect(JOUEUR[PLACES[i] % MODELES], `promeneur ${i}`).toBe(false);
-    expect(PLACES[VENDOR] % MODELES).not.toBe(PLACES[crepes.line[0]] % MODELES);
+    for (const i of reserves()) expect(JOUEUR[modelePlace(PLACES[i])], `promeneur ${i}`).toBe(false);
+    expect(modelePlace(PLACES[VENDOR])).not.toBe(modelePlace(PLACES[crepes.line[0]]));
   });
   it('autant de places que de promeneurs d\'ambiance dans le jeu ; au-delà de la table, la place est le rang', () => {
     const src: string = readFileSync(new URL('../src/jeu/monde.ts', import.meta.url), 'utf8'), n = Number(src.match(/PED_AMB = (\d+)/)?.[1]);
@@ -130,12 +130,16 @@ describe('T171 (B181) : la garde-robe des promeneurs', () => {
   });
   it('sur un modèle de joueur : ni les cheveux ni le haut d\'origine, quel que soit le promeneur', () => {
     let vus = 0;
-    for (let p = 0; p < N; p++) { const m = MAN.modeles[p % MODELES]; if (!m.joueurs.length) continue; vus++;
+    for (let p = 0; p < N; p++) { const m = MAN.modeles[modelePlace(p)]; if (!m.joueurs.length) continue; vus++;
       expect(HAUTS[hautPlace(p, true)], `haut de la place ${p}`).toBeGreaterThanOrEqual(0);
       expect(coiffurePlace(p, m.cheveux.length, true, m.cheveux[0][0] === null), `cheveux de la place ${p}`).toBeGreaterThan(0); }
-    expect(vus).toBeGreaterThan(12);
-    // témoin : sans la règle, une place d'ambiance porte le vêtement d'origine sur le modèle des joueurs
-    expect([...RANGS].filter(p => JOUEUR[p % MODELES] && HAUTS[hautPlace(p)] < 0).length).toBeGreaterThan(0);
+    // T303 : le compte vient du tour des modèles (11 des 36 places d'ambiance sur h1 ou f1), plus un seuil fixé pour cinq modèles
+    expect(vus).toBe([...Array(N).keys()].filter(p => JOUEUR[modelePlace(p)]).length); expect(vus).toBeGreaterThan(AMBIANCE / 4);
+    // témoin : sans la règle, sur un tour complet des modèles et des hauts (onze places × douze hauts : chaque couple une fois),
+    // une place porte le vêtement d'origine sur un modèle des joueurs ; avec elle, aucune. T303 : parmi les 36 places d'ambiance le
+    // tour de onze n'en met plus aucune dans ce cas, le témoin ne lisait donc plus rien sur elles seules
+    const tour = [...Array(TOUR.length * NB_HAUTS).keys()].filter(p => JOUEUR[modelePlace(p)]);
+    expect(tour.filter(p => HAUTS[hautPlace(p)] < 0).length).toBeGreaterThan(0); expect(tour.filter(p => HAUTS[hautPlace(p, true)] < 0).length).toBe(0);
   });
   it('six fois 600 s des vrais promeneurs, graines hors de celles de la table : bien moins de voisins de même modèle qu\'avec la place = rang', () => {
     const T = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -151,7 +155,7 @@ describe('T171 (B181) : la garde-robe des promeneurs', () => {
     let avec = 0, sans = 0, jumeaux = 0, vide = 0, max = 0, maxSans = 0;
     for (const g of [0, 1, 2]) { const a = partagee(g).a900[0], s = jouer(g, 900, false, [PLACES])[0]; avec += a.file; sans += s.file; jumeaux += a.jumeaux; vide += a.vide / 3; max = Math.max(max, a.fileMax); maxSans = Math.max(maxSans, s.fileMax); }
     if (MESURE) console.log(`pas avec deux mêmes modèles au comptoir : ${sans} sans la règle, ${avec} avec, dont ${jumeaux} qui se ressemblent ; file vide ${(100 * vide).toFixed(1)} % ; file la plus longue ${maxSans} et ${max}`);
-    expect(max).toBeGreaterThanOrEqual(3); expect(sans).toBeGreaterThan(600); expect(jumeaux).toBe(0); expect(avec).toBeLessThan(sans * 0.03);
+    expect(max).toBeGreaterThanOrEqual(3); expect(sans).toBeGreaterThan(600); expect(jumeaux).toBe(0); expect(avec).toBeLessThan(sans * 0.05);   // T303, huit modèles, mesuré : 858 pas avec la règle, 20 799 sans (4,1 % ; cinq modèles : sous 3 % de 25 881)
     expect(vide).toBeLessThan(0.12);
     expect(sosieFile(2, [0, 2, 3])).toBe(true); expect(sosieFile(1, [0, 2, 3])).toBe(false); expect(sosieFile(2, [])).toBe(false);
   });
@@ -159,12 +163,12 @@ describe('T171 (B181) : la garde-robe des promeneurs', () => {
     const b = await banc(N + 1); for (let i = 0; i < N; i++) b.P.look(i, (i * 7 + 3) % 10, 0xffffff);
     await chargerPaquet(b); b.P.places(PLACES);
     for (let i = 0; i < A; i++) { const p = PLACES[i], nul = (t: Float32Array, k: number) => t[k] < 0 ? -1 : k / 3;
-      expect(b.P.proches(i).tenue, `promeneur ${i}`).toBe(`${p % MODELES}/${nul(HAUTS, hautPlace(p, JOUEUR[p % MODELES]))}/${nul(BAS, basPlace(p))}/0`);
-      for (let k = 0; k < i; k++) expect(b.P.silhouette(i) === b.P.silhouette(k)).toBe(p % MODELES === PLACES[k] % MODELES); }
+      expect(b.P.proches(i).tenue, `promeneur ${i}`).toBe(`${modelePlace(p)}/${nul(HAUTS, hautPlace(p, JOUEUR[modelePlace(p)]))}/${nul(BAS, basPlace(p))}/0`);
+      for (let k = 0; k < i; k++) expect(b.P.silhouette(i) === b.P.silhouette(k)).toBe(modelePlace(p) === modelePlace(PLACES[k])); }
     const lire = (f: string): string => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), src = lire('personnages/rendu.ts'), jeu = lire('jeu/pnj.ts') + lire('jeu/monde.ts');
     // une seule ligne habille un promeneur, pour les trois niveaux (ajouter), et elle lit pl[i] ; cible aussi
     expect(src.match(/hautPlace\(pl\[i\], m\.joueur\), b = basPlace\(pl\[i\]\), v = m\.vari!, q = variante\(pl\[i\]/g)?.length).toBe(1);
-    expect(src).toMatch(/parRang\[pl\[i\] % nbModeles\]/); expect(src).not.toMatch(/parRang\[i % nbModeles\]/);
+    expect(src).toMatch(/parRang\[modelePlace\(pl\[i\], nbModeles\)\]/); expect(src).not.toMatch(/parRang\[i % nbModeles\]/);
     expect(jeu).toMatch(/people\.places\(PLACES\)/); expect(jeu).toMatch(/sosieGroupe\(peds, crepes, i, corpsDe, corpsFile\)/);
   });
 });
