@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { boxU, boxV, SOLIDS, type SolidShape } from '../../../shared/world';
 import { dansAire, dansZone, zonesOuvertes } from '../../../shared/zones';
+import { dansUnMur, TAGS_MUR, type Mur } from '../zones/camera-mur';
 import { sujetVise } from './efface';
 
 /** Réglages (m, s). `entree`/`sortie` : marge autour du segment pour qu'un obstacle compte, plus large une fois la trame posée
@@ -102,10 +103,12 @@ export function envahit(cam: P3, vue: Vue, loin: number, listes: readonly (reado
   const m = tenu ? DEVANT.sortie : 0;
   // portée horizontale du plus long rayon
   const portee = loin * Math.sqrt(1 + vue.tx * vue.tx + vue.ty * vue.ty);
+  // un mur du jardin que je longe remplit la moitié de l'image sans rien cacher : il ne compte que si la caméra est dedans
+  const mure = listes.some(l => dansUnMur(l as unknown as Mur[], cam.x, cam.y));
   let n = 0;
   for (let k = 0; k < listes.length; k++) { const l = listes[k];
     for (let i = 0; i < l.length; i++) { const s = l[i], r = portee + (s.kind === 'circle' ? s.r : s.hw + s.hh);
-      if (Math.abs(s.x - cam.x) <= r && Math.abs(s.y - cam.y) <= r && !SANS.has(s.tag)) PRES[n++] = s;
+      if (Math.abs(s.x - cam.x) <= r && Math.abs(s.y - cam.y) <= r && !SANS.has(s.tag) && (mure || !TAGS_MUR.has(s.tag))) PRES[n++] = s;
     }
   }
   const nx = DEVANT.rayons[0], ny = DEVANT.rayons[1]; let pris = 0, gauche = 0, droite = 0;
