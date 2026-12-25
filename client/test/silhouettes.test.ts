@@ -1,6 +1,7 @@
 // T155 : une personne de la foule d'ambiance dans le champ de la caméra est dessinée à toute distance, une seule fois : corps de
 // foule jusqu'à la distance de relais, silhouette lointaine au-delà (avant : rien au-delà de 46 m). La vue du concert est
 // construite sans page (banc-pose.ts) ; ce qui est dessiné est lu dans les matrices d'instance des maillages de la scène.
+import { cachee } from '../src/personnages/caches';
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { makeCrowd, specX, specY } from '@shared/concert';
@@ -69,6 +70,8 @@ describe('silhouettes lointaines de la foule d\'ambiance (T155)', () => {
         expect(d.length, `personne ${i}`).toBeLessThanOrEqual(1);
         P.set(specX(c, i), 0.9, -specY(c, i)).applyMatrix4(cam.matrixWorldInverse); const devant = P.z < 0; P.applyMatrix4(cam.projectionMatrix);
         if (!devant || Math.abs(P.x) > 1 || Math.abs(P.y) > 1) continue;
+        // T391 : sauf qui est entièrement derrière la toile de fond du concert
+        if (cachee(px, py, 2.9, specX(c, i), specY(c, i), 0)) { expect(d.length, `personne ${i}, cachée`).toBe(0); continue; }
         dans++; max = Math.max(max, dist);
         expect(d.length, `personne ${i} à ${dist.toFixed(0)} m`).toBe(1);
         if (dist > AMB_LOIN + AMB_ETALE + AMB_MARGE) { loin++; expect(d[0]).toBe(SIL); }

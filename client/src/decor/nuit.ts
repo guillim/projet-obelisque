@@ -230,7 +230,6 @@ export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.fla
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const m = new THREE.Mesh(geo, mat); m.name = 'nuit-flaques'; m.renderOrder = -0.6; m.visible = false; m.userData.t255 = { pierre, fenetres, parMaillage: { ...DECALQUES } };
-  fenetrer(m);   // T391
   m.userData.debuts = debuts;   // premier sommet de la flaque de chaque lampe (−1 : sans flaque), pour les allumeurs
   return m;
 }
@@ -307,7 +306,7 @@ function* construction(): Generator<void, void> {
     domeNuit = yield* domeParLignes(new THREE.CanvasTexture(petit), NUIT.seine.ville); }
   scene.add(ciel, flaques, lant, ...festival.objets);   // en dernier : rien de la nuit n'est dans la scène avant d'être complet
   vue = { ciel, flaques, lanternes: lant, domeNuit, festival };
-  preparerLampes(ls, flaques, lant);
+  preparerLampes(ls, flaques, lant); fenetrer(flaques);   // T391
 }
 
 // Allumeurs (T64c) : les lampes du chemin de la procession restent éteintes (lueur et flaque) jusqu'au passage du meneur, puis

@@ -9,7 +9,6 @@
 // Aucune marque, aucun texte : panneaux à pictogrammes génériques seulement.
 import { VANTAUX } from './decor/portail';
 import { ecrireBloc } from './decor/fusion';
-import { fenetrer } from './decor/fenetre';
 import * as THREE from 'three';
 import { SH } from './soleil';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -453,7 +452,7 @@ export function chantiers(): { mesh: THREE.Mesh; gabarit: THREE.InstancedMesh; u
   closureNorth(parts); closureSouth(parts); closureEast(parts); closureWest(parts);   // ouvertures fermées (T33a)
   parts.forEach(bakeLight);
   const lisse = lisseGeo(), fixes = parts.length; for (const _ of GATE_LIFT) parts.push(lisse);
-  const mesh = new THREE.Mesh(mergeGeometries(parts)!, material()), geo = mesh.geometry; mesh.name = 'chantiers'; mesh.matrixAutoUpdate = false; fenetrer(mesh);
+  const mesh = new THREE.Mesh(mergeGeometries(parts)!, material()), geo = mesh.geometry; mesh.name = 'chantiers'; mesh.matrixAutoUpdate = false;
   let de = 0;
   for (const g of parts.slice(0, fixes)) {
     const n = g.attributes.position.count, s = g.userData.vantail as number | undefined;

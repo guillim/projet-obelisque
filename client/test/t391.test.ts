@@ -87,16 +87,16 @@ describe('gens : promeneurs éloignés, ombre portée, toile de fond', () => {
   beforeAll(async () => { b = await banc(N); const v = b.P.crowd(makeCrowd().n); await chargerPaquet(b); v.begin(); v.end(true); for (let i = 1; i < N; i++) b.P.hide(i); OMBRE_CENTRE.x = OMBRE_CENTRE.y = 0; });
   it('fondu continu et paliers à marge : un pas de ±20 cm autour d’un seuil ne change rien', () => {
     let k0 = partFoule(10); for (let d = 10; d < 60; d += 0.1) { const k = partFoule(d); expect(k - k0).toBeLessThan(0.05); expect(k).toBeGreaterThanOrEqual(k0); k0 = k; }
-    expect([partFoule(18.4), partFoule(21)]).toEqual([0, 1]);
+    expect([partFoule(PIETON_LOIN.de - 0.1), partFoule(PIETON_LOIN.a)]).toEqual([0, 1]);
     for (const s of PIETON_LOIN.paliers) for (const s1 of [s - PIETON_LOIN.garde, s + PIETON_LOIN.garde]) { let p = palierPieton(s1 - 5, 0), n = 0; for (let k = 0; k < 20; k++) { const q = palierPieton(s1 + (k % 2 ? 0.2 : -0.2), p); if (q !== p) n++; p = q; } expect(n, `${s1} m`).toBeLessThanOrEqual(1); }
   });
   it('toujours dessiné, du pas de la porte au bout de la place, et quatre fois moins de triangles au loin', () => {
     const plein = () => noms(/^proche-/).reduce((n, m) => n + (/-coupe/.test(m.name) ? 0 : m.count), 0), foule = () => noms(/^foule-\d-\d$/).reduce((n, m) => n + m.count, 0);
     const vu: string[] = []; for (let d = 5; d < 70; d += 0.25) { image(d); const a = plein(), f = foule(); expect(a + f, `${d} m`).toBeGreaterThanOrEqual(1); if (partFoule(d) === 0) expect([a, f], `${d} m`).toEqual([1, 0]); else if (partFoule(d) < 1) expect([a, f], `${d} m`).toEqual([1, 1]); else expect([a, f], `${d} m`).toEqual([0, 1]); if (d % 5 === 0) vu.push(`${d} m ${tri()}`); }
-    dire('un promeneur :', vu.join(', ')); image(25); expect(tri()).toBeLessThan(800);
+    dire('un promeneur :', vu.join(', ')); image(33); expect(tri()).toBeLessThan(800);
   });
   it('dans sa pose : chaque os du corps de foule est celui du corps complet, au même endroit', () => {
-    image(17); image(25); const m = noms(/^foule-\d-\d$/).find(o => o.count)!, s = +m.name[6], sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
+    image(20); image(33); const m = noms(/^foule-\d-\d$/).find(o => o.count)!, s = +m.name[6], sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
     (m.material as THREE.Material).onBeforeCompile(sh as never, null as never); const T = sh.uniforms.uBones.value.image as { data: Float32Array; width: number }, r = (m.geometry.getAttribute('aRow') as THREE.BufferAttribute).getX(0) * T.width * 4, I = new THREE.Matrix4(), A = new THREE.Matrix4(), R = new THREE.Vector3(), p = new THREE.Vector3(); m.getMatrixAt(0, I);
     for (const os of [0, 5, 9, 13, 16, 20]) { const q = r + os * 12, d = T.data, J = FOULE[s].joints[os]; A.set(d[q], d[q + 1], d[q + 2], d[q + 3], d[q + 4], d[q + 5], d[q + 6], d[q + 7], d[q + 8], d[q + 9], d[q + 10], d[q + 11], 0, 0, 0, 1); p.set(J[0], J[1], J[2]).applyMatrix4(A).applyMatrix4(I);
       b.P.os(0, os, A, R); expect(p.distanceTo(R.clone().applyMatrix4(A)), `os ${os}`).toBeLessThan(0.002); }

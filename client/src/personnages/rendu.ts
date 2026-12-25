@@ -16,7 +16,7 @@ import { FOULE, geometriesFoule, type Tenue } from './foule';
 import { FIN, listeFine, poserFin } from './foule-fine';
 import { ombrePossible } from '../porteurs';
 import { cachee } from './caches';
-import { partFoule, palierPieton } from './pieton-loin';
+import { BAS_LOIN, partFoule, palierPieton } from './pieton-loin';
 import { POSE_PAS } from './foule-marche';
 import { ASSIS_F, poserAssis } from './foule-assis';
 import { TEL_BOUCLES, TEL_F, TEL_SELFIE, TEL_LEVE, PASSAGE } from './foule-telephone';
@@ -583,7 +583,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     places(t) { for (let i = 0; i < t.length && i < n; i++) { pl[i] = t[i]; eff[i] = cible(i); } },
     silhouette: i => propre(i),
     modelesJoueurs: () => rangJ,
-    maillage(i) { return { ...geo(eff[i]), idx: meshes[eff[i]][0].im.geometry.index!.array, poing: poingsU[eff[i]] }; },
+    maillage(i) { const g = meshes[eff[i]][0].im.geometry, n = Math.min(g.drawRange.count, g.index!.count); return { ...geo(eff[i]), idx: g.index!.array.slice(0, n), poing: poingsU[eff[i]] }; },
     poing(i) { return [poings[i * 2], poings[i * 2 + 1]]; },
     gabarit(i) { const pf = eff[i], tenue = tenRang[i] >= 0 && pf >= PROFILE_COUNT; for (const k of couches) { const g = k.gabarit?.(pf); if (g) return { g, R: rest[pf].flatMap(v => [v.x, v.y, v.z]), ech: [tenue ? ten[i * 12 + 11] : 1, tenue ? ten[i * 12 + 10] : 1], pf }; } return null; },
     blinkAt(i, t) { nextBlink[i] = t; },
@@ -838,7 +838,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const envoi = (a: THREE.InstancedBufferAttribute, n: number) => { let r = plages.get(a); if (!r) plages.set(a, r = { start: 0, count: 0 }); r.count = n * a.itemSize; a.updateRanges.length = 0; a.updateRanges.push(r); a.needsUpdate = true; };
       const image = (loop: number, phase: number) => { const F = CROWD_F[loop]; return base[loop] + (loop >= POSE_PAS ? Math.min(F - 1, Math.floor(phase * F)) : Math.floor(phase * F) % F); };
       const pretFin = (s: number) => ms[FIN * FOULE.length + s].pret && (mats[s][0].userData.cartes as { uTex: THREE.IUniform<number> }).uTex.value === 1;
-      const envoyer = (m: typeof ms[number]) => { const k = m.im.count; envoi(m.im.instanceMatrix, k); envoi(m.row, k); envoi(m.shirt, k); envoi(m.bas, k); envoi(m.chev, k); };
+      const envoyer = (m: typeof ms[number]) => { const n = m.im.count; envoi(m.im.instanceMatrix, n); envoi(m.row, n); envoi(m.shirt, n); envoi(m.bas, n); envoi(m.chev, n); };
       let nv = 0;
       vifs = {
         pret: pretFin,
@@ -850,7 +850,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           m.im.setMatrixAt(k, M.makeTranslation(x, y, z)); m.row.setXY(k, l, motifDe(grainePromeneur(i)));
           const pf = eff[i], v = meshes[pf][0], h = hautPlace(pl[i], v.joueur), b = basPlace(pl[i]), g = variante(pl[i], v.vari!, v.joueur) * 4, r = (pf - PROFILE_COUNT) * 3;
           const H = HAUTS[h] < 0 ? ORIGINE_HAUT : HAUTS, hh = HAUTS[h] < 0 ? r : h, B2 = BAS[b] < 0 ? ORIGINE_BAS : BAS, bb = BAS[b] < 0 ? r : b;
-          m.shirt.setXYZ(k, H[hh], H[hh + 1], H[hh + 2]); m.bas.setXYZ(k, B2[bb], B2[bb + 1], B2[bb + 2]); m.chev.setXYZW(k, v.vari![g], v.vari![g + 1], v.vari![g + 2], v.vari![g + 3]);
+          m.shirt.setXYZ(k, H[hh], H[hh + 1], H[hh + 2]); if (B2[bb] < 0) m.bas.setXYZ(k, B2[bb], B2[bb + 1], B2[bb + 2]); else m.bas.setXYZ(k, Math.min(0.94, B2[bb] * BAS_LOIN[0]), Math.min(0.94, B2[bb + 1] * BAS_LOIN[1]), Math.min(0.94, B2[bb + 2] * BAS_LOIN[2]));
+          m.chev.setXYZW(k, v.vari![g], v.vari![g + 1], v.vari![g + 2], v.vari![g + 3]);
         },
         fin() {
           for (let j = 0; j < ms.length; j++) { const m = ms[j]; if (m.im.count === m.k && m.k === m.base) continue; m.im.count = m.k; if (m.mec) m.mec.count = m.meches ? m.k : 0; if (m.k > m.base) envoyer(m); }
