@@ -27,7 +27,6 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
-| T370 | **Ground that catches the light** (scenery look of 25 Dec, item 3) | doing | builder-visual | Over half of most views, matte and dull: sun glint on worn setts and slab edges, tone from slab to slab; three trials on one sheet; grey granite stays (T91, T95). Backlog B720, B721 |
 | T371 | **People at 2 to 16 m beyond the 24 detailed ones** (seen in the concert, 25 Dec) | doing | builder-visual | Angular hair, jagged hems, wedge shoulders: a finer near level for the seven crowd bodies, taken from the people pack once it is there; triangles under 350,000. Backlog B722 |
 | T390 | **Festival night under the draw-call limit** | todo | builder-visual | 155 calls at (22,−41) facing north at night, limit 150 (T322's count, 25 Dec; 154 before it): merge still pieces, same look. Backlog B740 |
 | T385 | **Boulevard Haussmann, draft** (`haussmann`, child of `tronchet`) | review | builder | Local branch `lieu-haussmann`; `horsJeu`. Left: join with Tronchet |
@@ -185,7 +184,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B676 | T325: parked scooters and motorbikes in the rue Royale (placed by the zone's pack; `DEUX_ROUES` and `decor/deux-roues.ts` are square only) |
 | B712 | Caméra à pied sans collision (T361) | todo |
 | B713 | Triangles des Tuileries presque au plafond (T361) | todo |
-| B737 | T382, étape c : sol à 46 cm par texel en travers (budget des textures), façades, église vue de la rue depuis le sud (raccord S1) | todo |
+| B737 | T382 : sol de Tronchet à 37 cm par texel en travers (46 avant T384), budget des textures à 88 % | todo |
+| B740 | T384 : Tronchet, bossages du n° 7 peu lisibles à l'ombre, branches hautes encore claires, ciel visible au bout de la rue des Mathurins | todo |
 | B714 | Église, terrasses à massifs et semis de statues encore hors de la bibliothèque des lieux (T363) | todo |
 | B716 | T363 : avant un lieu à l'ouest ou au sud, découper le lointain de la place (`lointain-ville`, `t210-massifs`, dalle de `decor/bords.ts`) en pièces remplaçables | todo |
 | B717 | T363 : brouillon `rue` autour d'une place à monument : façades et voitures manquent derrière | todo |

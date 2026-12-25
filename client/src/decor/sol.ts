@@ -16,16 +16,52 @@ import { trenchHole } from '../temporaire';
 import { ouverturesMetro } from './mobilier-pres';
 import type { Decor } from './contexte';
 
-/** (T291) Teinte par grande dalle, part du ton (± la moitié ; 0,08 avant : un damier), et creux de son joint, du plus comblé
+/** (T291) Grande dalle : creux de son joint, du plus comblé
  *  au plus creux (0,3 à 0,8 avant : des joints nets partout). La teinte par petite dalle (B190, T115 : un hachage à sinus par pixel)
  *  est retirée : elle paie l'écart de ton de la nuit (`solVecu`). */
-export const GRANDE_DALLE = { teinte: 0.03, joint: [0.06, 0.72] };
+export const GRANDE_DALLE = { joint: [0.06, 0.72] };
 
 /** (T163, B117) Menus débris calculés par le shader du sol : une case de `case` m sur 1 / `part` en porte un, et rien n'est
  *  calculé quand un pixel couvre plus de `loin` m de sol. */
 export const DEBRIS = { case: 0.6, part: 0.25, loin: 0.085 };
 /** (T163) Fissure fine des grandes dalles : part des dalles qui en portent une (au-dessus de `part`), largeur en mètres. */
 export const FISSURE = { part: 0.86, large: 0.003 };
+
+/** (T370) Le sol accroche la lumière. `paves` : contraste des pavés ajouté (dessus usés clairs, joints sombres) ; `rugosite` : pavés,
+ *  dalles, enrobé, gravier, avant poli ; `poli` : part retirée à la rugosité par un dessus usé (pavés et enrobé, où le ton de la texture
+ *  de détail dit la hauteur) et par les dalles les plus lisses ; `suite` : dalles voisines qui partagent un tirage (en long, en rangs ; le
+ *  bord d'une suite est dentelé), sans quoi une dalle sur deux tranchait : un damier ; `pente` : une suite de dalles posée un peu de
+ *  travers dans le sens du soleil (± la moitié, à la place de la teinte par dalle) ; `bombe` : chaque dalle un peu bombée, d'où un côté
+ *  clair et un côté sombre au joint ; `relief` : mètres de creux par unité de ton (une pente en mètres s'efface seule au loin). */
+export const GRANIT = { paves: 0.45, rugosite: [0.92, 0.76, 1.0, 1.1], poli: [0.42, 1.0], suite: [3, 2], pente: 0.062, bombe: 0.15, relief: 0.006 };
+/** `SOL_ECLAT` : l'éclat du soleil suit le ton de la pierre, d'où des pavés plus clairs que d'autres et des joints éteints (`solReflet` est
+ *  donc compté double). À Noël (variante NEIGE) éclat et contraste des pavés d'avant T370 : la glace et la neige ne changent pas. */
+export const SOL_PAVES_GLSL = `
+#ifdef NEIGE
+#define SOL_PAVES 0.0
+#define SOL_ECLAT 0.5
+#else
+#define SOL_PAVES ${GRANIT.paves.toFixed(2)}
+#define SOL_ECLAT dt
+#endif`;
+/** (T370) Rugosité du sol. Avant, un ton clair rendait la pierre plus mate et le joint plus lisse que le pavé : à l'envers. `gd` : le
+ *  tirage des dalles s'efface quand elles deviennent petites à l'écran ; le ton, lui, est déjà fondu par `fd`. */
+export const SOL_POLI_GLSL = `
+	float gd = clamp( 1.4 - max( gw.x, gw.y ) * 4.0, 0.0, 1.0 ), gl2 = wm.g - ring + grand;
+	float gp = fract( dot( floor( gc * vec2( ${GRANIT.suite.map(v => (1 / v).toFixed(3)).join(', ')} ) + gt ), vec2( 0.7549, 0.5698 ) ) );
+	roughnessFactor = dot( wm, vec4( ${GRANIT.rugosite.map(v => v.toFixed(2)).join(', ')} ) ) * ( 1.0 - max( dt * 2.0 - 0.7, 0.0 ) * mix( ${GRANIT.poli[0].toFixed(2)}, ${GRANIT.poli[1].toFixed(2)} * gp * gp * gd, gl2 ) );`;
+/** (T370) Relief du sol, sans lecture de texture : la pente du détail par mètre, plus le plan propre à chaque dalle. Noël garde le calcul d'avant. */
+export const SOL_RELIEF_GLSL = `
+	{ vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition );
+#ifdef NEIGE
+	  sx = normalize( sx ); sy = normalize( sy ); vec2 dh = vec2( dFdx( dt ), dFdy( dt ) ) * 0.9;
+#else
+	  vec2 gi = gf * ${(-GRANIT.bombe * DETAIL_TILE).toFixed(3)}; gi.x += gp * ${(GRANIT.pente * DETAIL_TILE).toFixed(3)} - ${(GRANIT.pente * DETAIL_TILE / 2).toFixed(3)}; gi *= gd * gl2;
+	  vec2 dh = vec2( dFdx( dt ), dFdy( dt ) ) * ${GRANIT.relief.toFixed(4)} + vec2( dot( gi, dUx ), dot( gi, dUy ) );
+#endif
+	  vec3 r1 = cross( sy, normal ), r2 = cross( normal, sx );
+	  float fd = dot( sx, r1 ) * faceDirection;
+	  normal = normalize( abs( fd ) * normal - sign( fd ) * ( dh.x * r1 + dh.y * r2 ) ); }`;
 
 /** Le bloc du shader du sol qui remplace `map_fragment` : couleur, ombre cuite, détail, dalles calculées, peinture raidie.
  *  Rien n'y dépend du temps : une ombre cuite ne bouge pas (B112 est restée ouverte, voir PLAN). Testé (`sol.test.ts`). */
@@ -38,7 +74,7 @@ export const SOL_CARTE_GLSL = `
 	vec2 dUv = vMapUv * vec2( ${(WORLD.halfW * 2 / DETAIL_TILE).toFixed(3)}, ${(WORLD.halfH * 2 / DETAIL_TILE).toFixed(3)} );
 	// (T115) une seule mesure de la taille du pixel au sol pour les quatre fondus (rangs de pavés, grandes et petites dalles, détail) :
 	// deux fwidth de moins, pris jusque-là sur des grilles décalées d'un rang sur deux (le saut du décalage y pâlissait à tort le joint)
-	vec2 fwD = fwidth( dUv ); float lfD = length( fwD );
+	vec2 dUx = dFdx( dUv ), dUy = dFdy( dUv ), fwD = abs( dUx ) + abs( dUy ); float lfD = length( fwD );
 	vec4 mk = texture2D( matMask, vMapUv );
 	vec4 wm = vec4( mk.rgb, max( 0.0, 1.0 - mk.r - mk.g - mk.b ) );
 	wm = wm * wm * wm; wm /= max( dot( wm, vec4( 1.0 ) ), 1e-3 );          // transitions nettes malgré le masque à 0,33 m
@@ -51,23 +87,25 @@ export const SOL_CARTE_GLSL = `
 	dd.g = mix( dd.g, 0.5 + rfd * ( 0.12 - 0.32 * smoothstep( 0.36, 0.48, max( rf.x, rf.y ) ) ), ring );
 	// Grandes dalles de la demi-place est (T81 ; A sur asphalte) : grille de 1,6 × 0,8 m à joints décalés, calculée ; chaque
 	// dalle sa teinte, joint de 1,6 cm filtré à la taille du pixel (il pâlit au loin au lieu de scintiller), grain de l'asphalte adouci
-	vec2 gq = dUv * vec2( 1.5, 3.0 ); gq.x += 0.5 * mod( floor( gq.y ), 2.0 );
-	vec2 gw = max( fwD * vec2( 1.5, 3.0 ), vec2( 1e-5 ) ), ge = 0.5 - abs( fract( gq ) - 0.5 );
+	// (T370) la même grille, au pas de 1,2 × 0,6 m, suit les petites dalles peintes dans la texture de détail : un tirage par dalle partout
+	vec2 gs = vec2( 2.0, 4.0 ) - vec2( 0.5, 1.0 ) * step( 0.3, grand ), gq = dUv * gs; gq.x += 0.5 * mod( floor( gq.y ), 2.0 );
+	vec2 gw = max( fwD * gs, vec2( 1e-5 ) ), gf = fract( gq ) - 0.5, ge = 0.5 - abs( gf );
 	vec2 gj = clamp( ( vec2( 0.005, 0.01 ) - ge ) / gw + 0.5, 0.0, 1.0 ) * min( vec2( 1.0 ), vec2( 0.012, 0.024 ) / gw );
-	float gt = fract( sin( dot( floor( gq ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5;
+	vec2 gc = floor( gq );
+	float gt = fract( sin( dot( gc, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5;
 	// (T163) d'une dalle à l'autre le joint est plus ou moins creux (0,3 à 0,8 ; 0,5 partout avant), et une dalle sur sept porte
 	// une fissure fine en travers (3 mm, à peine sinueuse, filtrée à la taille du pixel comme le joint : elle pâlit au loin)
-	float gh = fract( gt * 91.7 + 0.5 ), gy = fract( gq.y );
+	float gh = fract( gt * 91.7 + 0.5 ), gu = fract( gh * 3.3 ), gy = gf.y + 0.5;
 	float gx = 0.3 + 0.4 * fract( gh * 7.7 ) + ( gy - 0.5 ) * ( fract( gh * 13.3 ) - 0.5 ) * 0.5 + 0.012 * sin( gy * 31.0 + gh * 40.0 );
-	float gfi = step( ${FISSURE.part.toFixed(2)}, gh ) * clamp( 1.0 - abs( fract( gq.x ) - gx ) / gw.x, 0.0, 1.0 ) * min( 1.0, ${(FISSURE.large / 1.6).toFixed(5)} / gw.x );
-	dd.b = mix( dd.b, ( 0.5 + ( dd.b - 0.5 ) * 0.85 ) * ( 1.0 + gt * ${GRANDE_DALLE.teinte.toFixed(2)} * clamp( 1.4 - max( gw.x, gw.y ) * 4.0, 0.0, 1.0 ) ) * ( 1.0 - ( ${GRANDE_DALLE.joint[0].toFixed(2)} + ${(GRANDE_DALLE.joint[1] - GRANDE_DALLE.joint[0]).toFixed(2)} * fract( gh * 3.3 ) ) * max( gj.x, gj.y ) - 0.5 * gfi ), grand );
+	float gfi = step( ${FISSURE.part.toFixed(2)}, gh ) * clamp( 1.0 - abs( gf.x + 0.5 - gx ) / gw.x, 0.0, 1.0 ) * min( 1.0, ${(FISSURE.large / 1.6).toFixed(5)} / gw.x );
+	dd.b = mix( dd.b, ( 0.075 + dd.b * 0.85 ) * ( 1.0 - ( ${GRANDE_DALLE.joint[0].toFixed(2)} + ${(GRANDE_DALLE.joint[1] - GRANDE_DALLE.joint[0]).toFixed(2)} * gu ) * max( gj.x, gj.y ) - 0.5 * gfi ), grand );
 	float dt = dot( dd, wm );
 	// (T291) plus de teinte tirée par petite dalle (± 4 %, un hachage à sinus par pixel : avec les ± 7 % de la texture de détail, un damier)
 	// Contre la répétition : le détail s'efface avec la distance (là où sa grille se lit en moiré) et une teinte
 	// basse fréquence, cuite dans la texture de sol, casse la répétition de 2,4 m. Une seule lecture du détail par pixel (revue de D-2).
 	float fd = clamp( 1.45 - lfD * 4.5, 0.3, 1.0 );
 	// (T163) de près le grain de l'enrobé est plus marqué (× 1,6 sous 1,5 cm par pixel, rien au-delà de 5 cm) : il se lisait lisse
-	dt = 0.5 + ( dt - 0.5 ) * fd * ( 1.0 + 0.6 * wm.b * ( 1.0 - grand ) * clamp( 1.4 - lfD * 50.0, 0.0, 1.0 ) );
+	dt = 0.5 + ( dt - 0.5 ) * fd * ( 1.0 + SOL_PAVES * wm.r + 0.6 * wm.b * ( 1.0 - grand ) * clamp( 1.4 - lfD * 50.0, 0.0, 1.0 ) );
 	// (la teinte basse fréquence qui casse la répétition est cuite dans la texture de sol : plus de lecture floue ici)
 	// (T163) La peinture routière n'est plus dans la texture (peinture.ts) : son raidissement d'ici (un fwidth, un smoothstep,
 	// une vingtaine d'opérations par pixel de sol) est retiré, et paie ce qui suit.
@@ -115,7 +153,7 @@ export function sols(d: Decor): void {
   groundMat.userData.ombre = OMBRE_SOL;   // l'uniforme partagé de l'ombre unique, pour les contrôles (test/t81.mjs)
   groundMat.onBeforeCompile = sh => {
     sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solFonce = SOL_FONCE; sh.uniforms.solFonce2 = SOL_FONCE2; sh.uniforms.solSoleil = SOL_SOLEIL; sh.uniforms.solReflet = SOL_REFLET; sh.uniforms.solVecu = SOL_VECU; sansNeige(sh); sh.uniforms.solNeige = NEIGE;   // la neige du sol est la sienne : de la glace (neige.ts)
-    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;\nuniform vec2 solVecu;\nuniform vec4 solFonce;\nuniform vec3 solFonce2;')
+    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + SOL_PAVES_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;\nuniform vec2 solVecu;\nuniform vec4 solFonce;\nuniform vec3 solFonce2;')
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + GLACE_SOL_PARS)
       .replace('#include <map_fragment>', SOL_CARTE_GLSL)
       // L'ombre unique (T81). L'ombre cuite (canal V de la carte) et l'ombre dynamique ne retirent plus chacune sa lumière :
@@ -128,14 +166,11 @@ export function sols(d: Decor): void {
 	// Noël, par les uniformes solFonce et solFonce2 ; rien ne change au-dessus du seuil).
 	{ float sr = clamp( 1.0 - dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * solFonce.a, 0.0, 1.0 );
 	  vec3 so = mix( solOmbre * ( 1.0 + sr * ( solFonce.rgb + solFonce2 * sr ) ), solSoleil, solReste );
-	  reflectedLight.directDiffuse *= so; reflectedLight.indirectDiffuse *= so; reflectedLight.directSpecular *= solSoleil * ( solReste * solReflet ); }`)
+	  reflectedLight.directDiffuse *= so; reflectedLight.indirectDiffuse *= so; reflectedLight.directSpecular *= solReflet * ( solReste * SOL_ECLAT ); }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 - grand * 0.22 ), 0.18, 1.0 );${GLACE_SOL}`)
+	${SOL_POLI_GLSL}${GLACE_SOL}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-	{ vec2 dh = vec2( dFdx( dt ), dFdy( dt ) ) * 0.9;
-	  vec3 sx = normalize( dFdx( - vViewPosition ) ), sy = normalize( dFdy( - vViewPosition ) ), r1 = cross( sy, normal ), r2 = cross( normal, sx );
-	  float fd = dot( sx, r1 ) * faceDirection;
-	  normal = normalize( abs( fd ) * normal - sign( fd ) * ( dh.x * r1 + dh.y * r2 ) ); }`);
+${SOL_RELIEF_GLSL}`);
   };
   // Dessus des dallages surélevés (T16 D-2) fusionnés dans le maillage du sol : même matériau, aucun draw call de plus
   // Tranchée du tunnel sud (T16 D-6) : le sol et le disque lointain sont percés au-dessus, la tranchée est dessinée dessous.
