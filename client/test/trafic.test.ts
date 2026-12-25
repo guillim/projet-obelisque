@@ -26,7 +26,9 @@ describe('trafic de passage (T121)', () => {
     for (const l of LANES) for (let i = 0; i < l.n; i++) if (l.saut[i]) {
       const j = (i + 1) % l.n; n++;
       for (const k of [i, j]) { expect(out(l.x[k], l.y[k])).toBeGreaterThan(LANE_END - 10); ends.add(l.y[k] > WORLD.halfH ? 'royale' : l.y[k] < -WORLD.halfH ? 'pont' : 'avenue'); }
-      expect(Math.hypot(l.x[j] - l.x[i], l.y[j] - l.y[i])).toBeLessThan(11);
+      // rue Royale (T194) : d'une rue transversale à l'autre, derrière le coin ; ailleurs d'un sens de la rue à l'autre
+      if (l.y[i] > WORLD.halfH) for (const k of [i, j]) { expect(Math.abs(l.x[k])).toBeGreaterThan(20); expect(l.y[k]).toBeGreaterThan(345); }
+      else expect(Math.hypot(l.x[j] - l.x[i], l.y[j] - l.y[i])).toBeLessThan(11);
     }
     expect(n).toBe(4); expect([...ends].sort()).toEqual(['avenue', 'pont', 'royale']);
     // ailleurs, la file est continue : jamais plus de 1,5 m entre deux points voisins
@@ -34,7 +36,7 @@ describe('trafic de passage (T121)', () => {
   });
 
   it('pas de demi-tour : au nord, au sud et à l\'ouest la voiture roule tout droit jusqu\'au bout', () => {
-    for (const l of LANES) for (let i = 0; i < l.n; i++) if (out(l.x[i], l.y[i]) > 35) {
+    for (const l of LANES) for (let i = 0; i < l.n; i++) if (out(l.x[i], l.y[i]) > 35 && l.y[i] < 344) {
       const d = l.y[i] > WORLD.halfH || l.y[i] < -WORLD.halfH ? Math.abs(Math.cos(l.h[i])) : Math.abs(Math.sin(l.h[i]));
       expect(d, `(${l.x[i].toFixed(0)}, ${l.y[i].toFixed(0)})`).toBeLessThan(0.1);
     }
@@ -91,8 +93,8 @@ describe('trafic de passage (T121)', () => {
     expect(r.hits).toBe(0); expect(r.inGate).toBe(0);
     expect(r.worst).toBeLessThan(10);
     expect(Math.min(...r.dist)).toBeGreaterThan(30 * 60 * 5);
-    // 8,7 mesurées (10,6 avant T121)
-    expect(r.inside).toBeGreaterThan(8.4);
+    // 7,7 mesurées (8,7 avant T194, perte acceptée par le propriétaire le 25 déc. ; 10,6 avant T121)
+    expect(r.inside).toBeGreaterThan(7.4);
   });
 
   // En ligne (client/src/jeu/pas.ts) : le téléphone avance seul à 60 Hz et se rapproche de l'abscisse du serveur, arrondie à

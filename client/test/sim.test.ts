@@ -92,7 +92,8 @@ describe('chocs entre voitures', () => {
   });
 });
 
-import { makeTraffic, stepTraffic } from '@shared/traffic';
+import { makeTraffic, restoreAi, stepTraffic } from '@shared/traffic';
+import { abscisseApres } from '@shared/world';
 import { laneLength, LANES, surfaceAt, PED_ZONES, laneDist, ISLAND, BLOCKS, START_LINE } from '@shared/world';
 import { OSM_FOUNTAINS, OSM_PAVILIONS } from '@shared/map-data';
 import { CAR_SPAWNS, COINS, spawnPoint } from '@shared/proto';
@@ -119,6 +120,7 @@ describe('circulation', () => {
   });
   it('s\'arrête devant un obstacle puis repart', () => {
     const cars = makeTraffic(2).filter(c => c.lane === 0), c = cars[0];
+    restoreAi(cars, 0, abscisseApres(0, 50));   // en ligne droite, rue Royale
     for (let i = 0; i < 120; i++) stepTraffic(cars, [], DT);
     const ob = { x: c.st.x + Math.cos(c.st.h) * 18, y: c.st.y + Math.sin(c.st.h) * 18 };
     for (let i = 0; i < 300; i++) stepTraffic(cars, [ob], DT);
@@ -146,7 +148,8 @@ describe('plan de circulation réel (T15)', () => {
     expect(bad).toEqual([]);
     // La demi-place est bien piétonne et couvre la moitié est, du sud au nord
     for (const [x, y] of [[40, 0], [30, -110], [95, 120], [60, -136], [25, 90]]) expect(surfaceAt(x, y)).toBe('plaza');
-    for (const l of LANES) for (let i = 0; i < l.n; i++) expect(l.x[i]).toBeLessThan(15);
+    // (au nord du carrefour Saint-Honoré, les voies tournent dans la rue transversale, T194)
+    for (const l of LANES) for (let i = 0; i < l.n; i++) if (l.y[i] < 340) expect(l.x[i]).toBeLessThan(15);
   });
   it('les voitures automatiques ralentissent dans les virages serrés', () => {
     const l = LANES[0]; let slow = 0, fast = 0;

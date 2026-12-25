@@ -11,13 +11,13 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { cleanName, nameOr } from '@shared/names';
-import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, PROTO, ST_FRAIS_MS, ZONES_PROTO } from '@shared/proto';
+import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, PROTO, ST_FRAIS_MS, VOIES, ZONES_PROTO } from '@shared/proto';
 import { BOOM_CD_NET, BOOM_DOUBLON, BOOM_RAFALE, BOOM_VOLANT } from '@shared/explosion';
 import { BALLOON_SPOTS } from '@shared/balloon';
 import { duoFreeAt } from '@shared/duo';
 import { TAKE_IMMUNE, TAKE_RISE } from '@shared/takedown';
 import { AI_TAKE_R, makeTraffic } from '@shared/traffic';
-import { lanePoint, LANES } from '@shared/world';
+import { abscisseAvant, lanePoint, LANES } from '@shared/world';
 import { utiliser } from './verrou-dist.mjs';
 const SERVER = path.resolve(import.meta.dirname, '../../server'), sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const WebSocket = createRequire(path.join(SERVER, 'package.json'))('ws');   // celui du serveur : il sait envoyer un ping
@@ -54,13 +54,13 @@ class Phone {
     constructor(typed) {
         this.typed = typed;
     }
-    async open() {
+    async open(plus = {}) {
         this.log = [];
         this.ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
         this.ws.onmessage = e => { const o = JSON.parse(String(e.data)); this.log.push(o); if (o.t === 'welcome')
             this.id = o.id; };
         await new Promise((res, rej) => { this.ws.onopen = res; this.ws.onerror = rej; });
-        this.send({ t: 'hello', v: PROTO, name: this.typed, color: 0x3f78c9, pf: 1 });
+        this.send({ t: 'hello', v: PROTO, name: this.typed, color: 0x3f78c9, pf: 1, vo: VOIES, ...plus });   // `vo: undefined` : une page d'avant T194
         await this.wait(o => o.t === 'welcome');
         return this;
     }
@@ -432,7 +432,7 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         for (const t0 = Date.now(); Date.now() - t0 < 12000 && !got; await sleep(120)) {
             const s = C.log.filter(o => o.t === 's').at(-1);
             if (k < 0)
-                k = s.a.findIndex((v) => v >= 0);
+                k = s.a.findIndex((v, i) => v >= 0 && (lanePoint(LANES[ai[i].lane], v, pt), Math.abs(pt.y) < 100 && Math.abs(pt.x) < 80));
             lanePoint(LANES[ai[k].lane], s.a[k] + 4, pt);
             C.at(pt.x, pt.y);
             lanePoint(LANES[ai[k].lane], s.a[k], pt);
@@ -491,5 +491,25 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         B.at(B.x, B.y, { vx: 7, vy: 0 }); r = await A.voit(B); expect(r.slice(11)).toEqual([7, 0]);
         B.send({ t: 'release', x: B.x, y: B.y, h: 0 }); B.m = 0; B.at(B.x, B.y, { vx: 9, vy: 9 }); r = await A.voit(B); expect(r.length).toBe(11);
     });
+    it('T194 : une page qui connaît les voies et une page d\u2019avant reçoivent les mêmes voitures, chacune sur ses voies', async () => {
+        const neuve = await new Phone('neuve').open({ vo: VOIES }), vieille = await new Phone('vieille').open({ vo: undefined });
+        expect(neuve.log.find(o => o.t === 'welcome').vo).toBe(VOIES);
+        let parties = 0;
+        // 60 s d'horloge du serveur : plusieurs voitures passent le carrefour
+        for (let k = 0; k < 40; k++) {
+            await jump(1500);
+            const m = neuve.mark(), n = vieille.mark();
+            const a = (await neuve.wait(o => o.t === 's', 1500, m)).a, b = (await vieille.wait(o => o.t === 's', 1500, n)).a;
+            const lanes = makeTraffic(AI_CARS).map(c => c.lane);
+            a.forEach((s, i) => {
+                if (s < 0) return;
+                const t = abscisseAvant(lanes[i], s);
+                if (t < 0) { parties++; expect(b[i]).toBe(-1); }
+                else expect(Math.abs(b[i] - t)).toBeLessThan(1.5);
+            });
+        }
+        expect(parties).toBeGreaterThan(0);
+        neuve.ws.close(); vieille.ws.close();
+    }, 60_000);
 });
 const GUARD_LATE = 8500;

@@ -62,11 +62,9 @@ describe('chaque règle échoue sur une copie abîmée', () => {
     echoue({ ...K, d: K.d, cat: { ...K.cat, version: K.cat.version + 1 } }, 'catalogue');
     echoue({ ...K, d: K.d, cat: { ...K.cat, remplace: ['royale-absent'] } }, 'catalogue');
   });
-  it('caméra : poteau où elle glisse, pans à sa hauteur, blocs hauts', () => {
-    // un joueur cap au nord : à sa droite un mur, à sa gauche un poteau mince là où le glissement de la caméra la pose
-    const { G } = K, x = G.x(6 + 12 * Math.round((G.i(0) - 6) / 12)), y = G.y((6 + 12 * Math.round((G.j(300) - 6) / 12)) * G.L), cy = y - 6;
-    const piege = { ...K, d: K.d, cat: { ...K.cat, murs: [...K.cat.murs, { x: x + 2, y: cy, hw: 1.5, hh: 0.3 }, { x: x - 0.35, y: cy, hw: 0.06, hh: 0.3 }] } };
-    echoue(piege, 'camera-derriere');
+  it('caméra : glissement aveugle, pans à sa hauteur, blocs hauts', () => {
+    // un glissement qui ne regarde pas où il pose la caméra (depuis T160 le vrai vérifie sa place, pas seulement ses deux côtés)
+    echoue({ ...K, d: K.d, glisse: (_z, _x, _y, cx, cy, out) => { out[0] = -cy * 1.3; out[1] = cx * 1.3; return out; } }, 'camera-derriere');
     echoue(dessine(K, (_x, py) => (py > 200 && py < 450 && py % 3 < PAS ? OEIL | BAS : 0)), 'camera-coupe');
     const blocs = []; for (let by = 210; by < 450; by += 8) for (let bx = -6; bx <= 6; bx += 6) blocs.push(boite(bx, by, 1.5, 1.5));
     echoue({ ...K, d: K.d, monde: { ...K.monde, statics: [...K.monde.statics, ...blocs] } }, 'camera-masse');

@@ -10,7 +10,7 @@ import { buildHeart, buildLabel } from '../scene';
 import { preneur, serviceTendu, truckFloor, VENDOR } from '@shared/crepes';
 import { GENRE_JOUEUR, reeling } from '../people';
 import { look } from '../input';
-import { cam, car as carCfg, foot } from '../tuning';
+import { cadreAuto, cadrePied, cam, car as carCfg, foot } from '../tuning';
 import { net } from '../net';
 import { conducteurCirculation, conducteurPartagee } from '../cars-conducteur';
 import { fonduBout } from '../cars-bouts';
@@ -301,9 +301,9 @@ export function render(alpha: number, dt: number): void {
     setCamH(lerpAngle(camH, h - s.slip * 0.012 * (1 - g) + biais, Math.min(1, dt * cam.stiffness * (1 - 0.88 * c.patine.k))));   // drift sur place : la caméra tourne à peine, on voit la voiture tourner
     const sp = Math.min(1, Math.abs(s.vf) / carCfg.maxSpeed);
     // la moto est petite : caméra plus près et plus basse, qui penche un peu avec elle
-    const moto = driving === MOTO_SLOT, dist = (cam.dist + sp * 1.6) * (moto ? 0.6 : 1), cx = Math.cos(camH), cy = Math.sin(camH);
+    const moto = driving === MOTO_SLOT, { recul: dist, haut } = cadreAuto(sp, moto), cx = Math.cos(camH), cy = Math.sin(camH);
     const sk = secousse(dt, 0.11, 0.5);
-    camera.position.set(x - cx * dist + skX * sk * cy, cam.height * (moto ? 0.66 : 1) + skY * sk, -(y - cy * dist) + skX * sk * cx);
+    camera.position.set(x - cx * dist + skX * sk * cy, haut + skY * sk, -(y - cy * dist) + skX * sk * cx);
     const dev = cam.lookAhead * c.patine.k; tmp.set(x + Math.cos(h) * (cam.lookAhead - dev) + cx * dev, 1.1, -(y + Math.sin(h) * (cam.lookAhead - dev) + cy * dev));
     camLooping(driving, dt, camera.position, tmp, x, y, c.pose.z);
     // T251 : ce qui se dresse entre la caméra et la voiture s'efface (decor/efface.ts)
@@ -338,8 +338,8 @@ export function render(alpha: number, dt: number): void {
     const sk = secousse(dt, 0.07, 0.7);
     // Au ballon : la caméra monte avec moi (lissée), recule un peu et plonge vers le sol pour qu'on voie la place d'en haut (T25)
     camTrott += (poidsTrott(maTrott) * (0.5 + 0.5 * Math.min(1, maTrott.v / V_TROTT)) - camTrott) * Math.min(1, dt * 3);
-    const back = foot.camDist + camLift * 0.5 + camBal * 1.2 + camTrott * 1.3;
-    camera.position.set(x - cx * back + skX * sk * cy, foot.camHeight + camLift * 1.05 + camBal * 0.5 + camTrott * 0.3 + skY * sk, -(y - cy * back) + skX * sk * cx);
+    const { recul: back, haut } = cadrePied(camLift, camBal, camTrott);
+    camera.position.set(x - cx * back + skX * sk * cy, haut + skY * sk, -(y - cy * back) + skX * sk * cx);
     // T64d : le cube ne cache pas le joueur (la caméra peut y entrer : on voit à travers de l'intérieur)
     cameraCube(camera.position, x, y, meBody.fly.alt + meBody.z, dt);
     tmp.set(x + cx * 2, 1.5 + camLift * 0.92 + camBal * 1.6, -(y + cy * 2));

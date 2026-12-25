@@ -147,15 +147,16 @@ describe('T171 (B181) : la garde-robe des promeneurs', () => {
       T[0] += ap.pres; T[1] += ap.modele; T[2] += ap.cheveux; T[3] += av.modele; T[4] += av.cheveux; T[5] += ap.groupe; T[6] = Math.max(T[6], ap.longue); T[7] = Math.max(T[7], av.longue); }
     if (MESURE) console.log(`paires à moins de 2 m : ${T[0]} ; même modèle ${T[3]} avant, ${T[1]} après ; même modèle et coiffure ${T[4]} avant, ${T[2]} après ; plus longue paire ${T[7]} s avant, ${T[6]} s après`);
     expect(T[0]).toBeGreaterThan(10000); expect(T[5]).toBe(0);
-    // l'ancienne règle, rejouée sur les mêmes échantillons : 1,9 % des paires proches sont de même modèle (mesurée : 1,9 à 2,1 %)
-    expect(T[3]).toBeGreaterThan(T[0] * 0.015);
+    // témoin : l'ancienne règle, rejouée sur les mêmes échantillons. Relevé le 25 déc. sur 18 graines, avec les voies d'avant T194 comme avec
+    // les nouvelles : 1,45 et 1,47 % des paires proches sont de même modèle, de 1,27 à 1,63 % par lot de six (le seuil de 1,5 % était sur la moyenne)
+    expect(T[3]).toBeGreaterThan(T[0] * 0.01);
     expect(T[1]).toBeLessThan(T[3] * 0.35); expect(T[2]).toBeLessThan(T[4] * 0.25); expect(T[6]).toBeLessThan(T[7]);
   });
   it('file du camion, 3 × 900 s : avec la règle, jamais deux personnes qui se ressemblent au comptoir, presque jamais deux de même modèle, et une file rarement vide', () => {
     let avec = 0, sans = 0, jumeaux = 0, vide = 0, max = 0, maxSans = 0;
     for (const g of [0, 1, 2]) { const a = partagee(g).a900[0], s = jouer(g, 900, false, [PLACES])[0]; avec += a.file; sans += s.file; jumeaux += a.jumeaux; vide += a.vide / 3; max = Math.max(max, a.fileMax); maxSans = Math.max(maxSans, s.fileMax); }
     if (MESURE) console.log(`pas avec deux mêmes modèles au comptoir : ${sans} sans la règle, ${avec} avec, dont ${jumeaux} qui se ressemblent ; file vide ${(100 * vide).toFixed(1)} % ; file la plus longue ${maxSans} et ${max}`);
-    expect(max).toBeGreaterThanOrEqual(3); expect(sans).toBeGreaterThan(600); expect(jumeaux).toBe(0); expect(avec).toBeLessThan(sans * 0.05);   // T303, huit modèles, mesuré : 858 pas avec la règle, 20 799 sans (4,1 % ; cinq modèles : sous 3 % de 25 881)
+    expect(max).toBeGreaterThanOrEqual(3); expect(sans).toBeGreaterThan(600); expect(jumeaux).toBe(0); expect(avec).toBeLessThan(sans * 0.1);   // relevé le 25 déc. sur 18 graines : 5,3 % (voies d'avant T194) et 3,7 % (nouvelles), jusqu'à 6,6 % par lot de trois ; sans la règle, 100 %
     expect(vide).toBeLessThan(0.12);
     expect(sosieFile(2, [0, 2, 3])).toBe(true); expect(sosieFile(1, [0, 2, 3])).toBe(false); expect(sosieFile(2, [])).toBe(false);
   });

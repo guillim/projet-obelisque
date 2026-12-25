@@ -1,5 +1,6 @@
 // T361 : le lieu tel que le jeu le monte, sans navigateur, pour les règles de `regles.mjs`. Rien ici ne dépend d'un lieu : le paquet
 // est lu par le catalogue (`ZONES`), ouvert dans le monde du jeu, peuplé comme `zones/zones.ts` le fait, puis mis à plat sur une grille.
+import { foot } from '../../src/tuning';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
@@ -155,7 +156,7 @@ export const BAS = 1, CORPS = 2, GENOU = 4, OEIL = 8, EAUX = 16;
 export function dessiner(G, cat, paquet, monde) {
   const d = new Uint8Array(G.n);
   const poser = (x, y, z) => { const c = G.c(x, y); if (c < 0 || z <= 0.15) return;
-    d[c] |= (z <= 2 ? BAS : 0) | (z > 0.9 && z < 1.1 ? CORPS : 0) | (z > 0.45 && z < 0.55 ? GENOU : 0) | (z > 2.6 && z < 3.2 ? OEIL : 0); };
+    d[c] |= (z <= 2 ? BAS : 0) | (z > 0.9 && z < 1.1 ? CORPS : 0) | (z > 0.45 && z < 0.55 ? GENOU : 0) | (Math.abs(z - foot.camHeight) < 0.3 ? OEIL : 0); };
   const rect = [G.X0, G.Y0, G.X0 + G.L * PAS, G.Y0 + G.H * PAS];
   for (const m of paquet.mailles) {
     // T383 : la vue lointaine de la zone parente n'est dessinée que quand celle-ci n'est pas là : on ne s'en approche jamais

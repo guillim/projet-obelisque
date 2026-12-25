@@ -148,7 +148,7 @@ const NEAR_D = 6;
 // le micro est construit (sa bouche est plus bas sous cet os : sans cela la boule du micro lui arrive au nez).
 const TETE_MICRO = 0.05;
 // Gens des foules près de la caméra (T83, T89 ; T78 pour les gens arrêtés) : quiconque est dans le champ à moins de PRES_D m de la
-// caméra (elle est 6 m derrière le joueur), foule d'ambiance (arrêté ou marcheur) et spectateurs du concert ensemble, prend une des
+// caméra (elle est 4,7 m derrière le joueur, src/tuning.ts), foule d'ambiance (arrêté ou marcheur) et spectateurs du concert ensemble, prend une des
 // nNear places de détail, le plus proche d'abord, quand son modèle du paquet est en place (même modèle, même tenue, même taille,
 // même maintien, même endroit de la foulée ou de la boucle du concert : sans le paquet, le corps de repli serait une autre
 // personne). Il la garde PRES_GARDE m plus loin et tant qu'une sphère de VU_GARDE m autour de son buste touche le champ ; places
