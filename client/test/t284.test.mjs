@@ -7,7 +7,8 @@ import { ROYALE_MURS, ZONES, nomPaquet } from '../../shared/zones';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 import { derriere, MARGE_MODELE, niveauModele } from '../src/zones/inst';
 import { BAS, BOIS, boisSousImage } from '../src/decor/feuillage';
-import { Maille, PLATANES_LOIN, PLATANES_Z, relaisRoyale } from '../src/lointain';
+import { Maille, MASSIF, PLATANES_LOIN, platanesLoin, relaisRoyale } from '../src/lointain';
+import { CARTE_N } from '../src/decor/arbres-loin';
 
 const CAT = ZONES.find(z => z.nom === 'royale'), texte = fs.readFileSync(path.resolve(import.meta.dirname, '../public/zones', nomPaquet(CAT)), 'utf8');
 const paquet = lirePaquet(await decompresser(deBase64(texte)), CAT, texte.length);
@@ -128,13 +129,13 @@ describe('T284 : platanes de la rue Royale', () => {
     const dans = PLATANES_LOIN.map(() => 0);
     for (let k = 0; k < lot.poses.length; k += 5) { const x = lot.poses[k], y = -lot.poses[k + 2], b = PLATANES_LOIN.findIndex(q => x > q[0] && x < q[1] && y > q[2] && y < q[3]); expect(b, `arbre en (${x} ; ${y})`).toBeGreaterThanOrEqual(0); dans[b]++; }
     for (const n of dans) expect(n).toBeGreaterThanOrEqual(4);
-    // la bande monte jusque dans les houppiers, pas au-dessus du plus haut, et commence au-dessus des têtes
-    const hauts = FEUILLES.map(f => f[2]); expect(PLATANES_Z[1]).toBeGreaterThan(13); expect(PLATANES_Z[1]).toBeLessThan(Math.max(...hauts)); expect(PLATANES_Z[0]).toBeGreaterThan(4.2);
-    // quatre faces par bande, un rez-de-chaussée par mur du relevé, des souches ; aucun tirage : deux constructions identiques
+    // T322 : des images d'arbres, chacune dans sa bande (à 1 m près), aussi hautes que les platanes du paquet
+    const hauts = FEUILLES.map(f => f[2]), P = platanesLoin(), cimes = []; expect(platanesLoin()).toEqual(P);
+    for (let k = 0; k < P.length; k += CARTE_N) { expect(PLATANES_LOIN.some(q => P[k] > q[0] - 1 && P[k] < q[1] + 1 && P[k + 1] > q[2] - 1 && P[k + 1] < q[3] + 1)).toBe(true); cimes.push(P[k + 2] * MASSIF.haut); }
+    expect(Math.max(...cimes)).toBeLessThan(Math.max(...hauts) + 1.5); expect(Math.min(...cimes)).toBeGreaterThan(13);
+    // un rez-de-chaussée par mur du relevé, des souches ; aucun tirage : deux constructions identiques
     const faire = () => { const m = new Maille(() => [1, 1, 1]); relaisRoyale(m); return m; }, m = faire();
-    expect(m.i.length / 3).toBeGreaterThanOrEqual(PLATANES_LOIN.length * 8 + ROYALE_MURS.length * 2 * 2); expect(faire().p).toEqual(m.p);
-    let haut = 0; for (let k = 1; k < m.p.length; k += 3) haut = Math.max(haut, m.p[k]);
-    expect(haut).toBeGreaterThan(PLATANES_Z[1]);
+    expect(m.i.length / 3).toBeGreaterThanOrEqual(ROYALE_MURS.length * 2 * 2); expect(faire().p).toEqual(m.p);
   });
   it('mur de fond derrière les façades : dans le maillage du sol (jamais tramé), tourné vers la rue, derrière les baies renfoncées', () => {
     const m = maille('royale-sol'), P = m.att.position.a, U = m.att.uv.a, I = m.idx, fonds = [];
