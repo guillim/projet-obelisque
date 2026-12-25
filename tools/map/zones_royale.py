@@ -50,6 +50,13 @@ Z_RDC, REC_ARC, REC_DROITE = 5.8, 0.42, 0.3         # T282 : sommet des arcs du 
 COUPE_Y = 536.0                                    # T282 : plan qui sépare les blocs de mobilier et d'église (au nord de la caméra des vues de retour)
 FONTE, ARDOISE, PLOMB, BRIQUE = (40, 46, 42), (92, 100, 114), (150, 156, 162), (164, 130, 110)
 TOILES = [(30, 30, 34), (96, 26, 32), (26, 58, 46), (222, 214, 192), (32, 46, 86), (120, 30, 36)]
+# T302 (B443) : des immeubles moins pareils sans autre atlas. Une maison du nord ou de la place sur trois environ a une pierre
+# plus grise et plus chaude (non ravalée) : ses murs vont dans trois maillages aux mêmes matériaux, d'une autre couleur (même
+# programme, trois appels de dessin au plus) ; son relief de pierre prend le même ton par ses couleurs de sommet.
+TON_B = (0.8, 0.75, 0.68)
+PIERRE_B, PIERRE_CB = (tuple(int(v * t ** (1 / 2.2)) for v, t in zip(c, TON_B)) for c in (PIERRE, PIERRE_C))
+DEVANTURES = [(28, 54, 44), (24, 30, 52), (64, 24, 28), (30, 30, 34), (70, 52, 32), (16, 40, 50)]
+BALCONS = ((1, 4), (2, 4), (1,), (2, 5))            # étages des balcons filants, par immeuble
 
 
 def haut_maison(etages): return A.RDC + A.ETAGE * (etages - 1) + 0.1
@@ -100,6 +107,7 @@ def construire(S):
     AL, AH = A.AL, A.AH
     M = Murs(O, AL, AH); P = ReliefRenvoi(O, PIERRE_SOLEIL, RENVOI, REBOND); F = ReliefRenvoi(O, (1, 1, 1), RENVOI, REBOND)
     MUR_SOLEIL, MUR_DOS = M.soleil, Maille(M.soleil.attrs, M.soleil.fixes)       # murs au soleil ; murs qui lui tournent le dos
+    OMBRE_A, (MUR_SOLEIL_B, MUR_DOS_B, OMBRE_B) = M.ombre, (Maille(M.soleil.attrs, M.soleil.fixes) for _ in range(3))   # T302 : pierre du second ton
     # l'église a son maillage : dos à elle (regard vers la place, où chaque triangle compte), elle sort du champ et n'est pas dessinée
     E = G.Sculpte(O, MUR_SOLEIL.attrs, MUR_SOLEIL.fixes)
 
@@ -111,7 +119,7 @@ def construire(S):
         p = lambda s, pr, z: (x0 + tx * s + nx * pr, y0 + ty * s + ny * pr, z)
         face = 'o' if nx < 0 else 'e' if nx > 0 else 's' if ny < 0 else 'n'; bouts = 'sn' if ny == 0 else 'oe'
         soleil = nx * VERS_SOLEIL[0] + ny * VERS_SOLEIL[1] > 0.02
-        M.soleil = MUR_SOLEIL if soleil else MUR_DOS
+        M.soleil = MUR_SOLEIL if soleil else MUR_DOS; M.ombre = OMBRE_A
         def quad(sa, sb, pa, za, pb, zb, ua, ub, va, vb, n=None):
             M.soleil.face([p(sa, pa, za), p(sb, pa, za), p(sb, pb, zb), p(sa, pb, zb)], n or (nx, ny, 0), uv=[(ua / AL, va / AH), (ub / AL, va / AH), (ub / AL, vb / AH), (ua / AL, vb / AH)])
         def decoupe(pts, pr, u0, z0):
@@ -188,8 +196,8 @@ def construire(S):
                     hs = f + 2.3 + 0.7 * ((k * 53 + graine * 17) % 7) / 7; q = [p(sc - 0.42, -rec - 0.2, 0), p(sc + 0.42, -rec - 2.9, 0)]
                     xa, xb, ya, yb = min(q[0][0], q[1][0]), max(q[0][0], q[1][0]), min(q[0][1], q[1][1]), max(q[0][1], q[1][1])
                     F.bloc(xa, ya, xb, yb, f - 0.6, hs, BRIQUE, 'snoe'); F.bloc(xa - 0.08, ya - 0.08, xb + 0.08, yb + 0.08, hs, hs + 0.22, (214, 206, 190), 'hsnoe')
-                    for j in range(3):
-                        q = p(sc, -rec - 0.6 - j * 0.95, 0); F.prisme(q[0], q[1], 0.17, 0.13, hs + 0.22, hs + 0.75, 3, (172, 124, 100), rot=math.atan2(ny, nx) + math.pi / 3)
+                    for j in (1,):                                              # T302 : un mitron par souche (trois avant), plus gros
+                        q = p(sc, -rec - 0.6 - j * 0.95, 0); F.prisme(q[0], q[1], 0.21, 0.15, hs + 0.22, hs + 0.8, 3, (172, 124, 100), rot=math.atan2(ny, nx) + math.pi / 3)
                 sc += pas; k += 1
         if genre == 'S':
             h, f, rec, za = H_S, F_S, REC_S, A.Z_SUD
@@ -226,25 +234,28 @@ def construire(S):
             return
         for im, (sa, sb, h, d) in enumerate(maisons(y0, L, genre, graine)):
             ux, nb, bay = A.DESSINS[d]; n = max(1, int(round((sb - sa) / bay))); wb = (sb - sa) / n
+            ton_b = genre == 'N' and (im * 5 + graine * 3) % 7 in (1, 4, 6)
+            M.soleil = (MUR_SOLEIL_B if soleil else MUR_DOS_B) if ton_b else (MUR_SOLEIL if soleil else MUR_DOS); M.ombre = OMBRE_B if ton_b else OMBRE_A
+            pi, pc = (PIERRE_B, PIERRE_CB) if ton_b else (PIERRE, PIERRE_C)
             for c in range(0, n, nb):                                            # le dessin de l'immeuble, répété sur sa largeur
                 m = min(nb, n - c); quad(sa + c * wb, sa + (c + m) * wb, 0, 0, 0, h, ux, ux + m * bay, A.Z_NORD, A.Z_NORD + h)
             if genre == 'P': continue
             if relief:
                 fb = 'hb' + (bouts if sa == 0 or sb == L else '')
-                saillie(P, sa, sb, h - 0.42, h - 0.14, 0.28, PIERRE, 'b' + fb[2:]); saillie(P, sa, sb, h - 0.14, h + 0.04, 0.55, PIERRE_C, fb)
-                P.plan([p(sa, 0, 12.0), p(sa, -TOIT, 12.0), p(sa, -TOIT, h), p(sa, 0, h)], PIERRE, (-tx, -ty, 0), 0.94)      # pignons au-dessus des voisins
-                P.plan([p(sb, 0, 12.0), p(sb, -TOIT, 12.0), p(sb, -TOIT, h), p(sb, 0, h)], PIERRE, (tx, ty, 0), 0.94)
+                saillie(P, sa, sb, h - 0.42, h - 0.14, 0.28, pi, 'b' + fb[2:]); saillie(P, sa, sb, h - 0.14, h + 0.04, 0.55, pc, fb)
+                P.plan([p(sa, 0, 12.0), p(sa, -TOIT, 12.0), p(sa, -TOIT, h), p(sa, 0, h)], pi, (-tx, -ty, 0), 0.94)      # pignons au-dessus des voisins
+                P.plan([p(sb, 0, 12.0), p(sb, -TOIT, 12.0), p(sb, -TOIT, h), p(sb, 0, h)], pi, (tx, ty, 0), 0.94)
             if relief == 2:
                 if d != 1:                                                       # balcons filants des 2e et 5e étages : dalle et garde-corps
-                    for k in (1, 4):
+                    for k in BALCONS[(im * 3 + graine) % len(BALCONS)]:
                         z = A.RDC + k * A.ETAGE
                         if z + 2.0 > h: continue
-                        saillie(P, sa + 0.15, sb - 0.15, z - 0.12, z + 0.08, 0.55, PIERRE_C, 'hb' + bouts)
+                        saillie(P, sa + 0.15, sb - 0.15, z - 0.12, z + 0.08, 0.55, pc, 'hb' + bouts)
                         M.mur(x0 + tx * (sa + 0.2) + nx * 0.5, y0 + ty * (sa + 0.2) + ny * 0.5, x0 + tx * (sb - 0.2) + nx * 0.5, y0 + ty * (sb - 0.2) + ny * 0.5, nx, ny, z + 1.0, z0=z + 0.08,
                               v0=(A.Z_FER + 0.02) / AH, v1=(A.Z_FER + 0.97) / AH)
                 for b in range(n):                                               # devantures en applique et stores des boutiques droites
                     sc = sa + (b + 0.5) * wb; hz = (b * 7919 + (im + graine) * 104729) % 97 / 97.0; bd = b % nb
-                    if d == 1 and bd == 0: applique(sc - 1.45 * wb / bay, sc + 1.45 * wb / bay, 3.6, ux + 0.5 * bay - 1.45, ux + 0.5 * bay + 1.45, A.Z_NORD, (28, 54, 44))
+                    if d == 1 and bd == 0: applique(sc - 1.45 * wb / bay, sc + 1.45 * wb / bay, 3.6, ux + 0.5 * bay - 1.45, ux + 0.5 * bay + 1.45, A.Z_NORD, DEVANTURES[(b * 3 + im * 5 + graine) % len(DEVANTURES)])
                     if (d == 2 or (d == 1 and bd == 0)) and hz < 0.55: store(sc, 3.95, TOILES[(b * 5 + im + graine) % len(TOILES)], 1.5)
                     elif d == 0 and hz < 0.3: store(sc, 3.3, TOILES[(b * 5 + im + graine) % len(TOILES)], 1.2, 0.9)
             nd = max(1, int(round((sb - sa) / 3.7)))
@@ -252,6 +263,7 @@ def construire(S):
             if relief: souches(sa, sb, h + COMBLE_N, REC_N, max(6.0, (sb - sa) / 2), 0.6)
 
     for q in FACADES: facade(*q)
+    M.ombre = OMBRE_A
     solides, mobilier = [], []
     def solide(x, y, hw, hh, tag, z): solides.append({'x': round(x, 2), 'y': round(y, 2), 'hw': round(hw, 2), 'hh': round(hh, 2), 'tag': tag, 'z': z})
     G.eglise(E, F, solide)
@@ -376,6 +388,9 @@ def construire(S):
         for k in range(int((ESP_Y1 - ESP_Y0 - 20.0) / 5.2) + 1): peint.ruban((s * ALLEE_X[1], ESP_Y0 + 10.0 + k * 5.2), (s * (ALLEE_X[2] - 0.15), ESP_Y0 + 10.0 + k * 5.2), 0.06)
         for y in (ESP_Y0 + 5.5, ESP_Y1 - 5.5): peint.ruban((s * (ALLEE_X[0] + 0.3), y), (s * (ALLEE_X[2] - 0.3), y), 1.5, True)
     for i in range(k0, peint.n()): peint.a['position'][i * 3 + 1] += SLAB_H
+    # T302 : traversées du nord de la place (OpenStreetMap) : piétons sur l'axe et au nord-est, bande cyclable à côté de la première
+    for x in (-0.2, 48.7): peint.ruban((x, ESP_Y1 + 0.3), (x, NORD_Y - 0.3), 2.0, True)
+    for x in (3.4, 4.9): peint.ruban((x, ESP_Y1 + 0.3), (x, NORD_Y - 0.3), 0.06)
     for s in (-1, 1):                                                           # place de la Madeleine : vers les trottoirs des fronts et du sud
         for y in (520.0, 580.0, 640.0): peint.ruban((s * (ESP_X + 0.3), y), (s * (COTES[s]['rt'] - 0.3), y), 2.0, True)
         peint.ruban((s * 39.0, SUD_Y + 0.3), (s * 39.0, 471.2), 2.0, True)
@@ -409,10 +424,13 @@ def construire(S):
         solide(x, y, 0.45, 1.5, 'zone-jardiniere', 1.5); mobilier.append(['jardiniere', round(x, 2), round(y, 2), 0])
     VERT, VERT_C, BLANC_F = (40, 84, 66), (62, 112, 88), (226, 222, 210)
     FLEURS = [(222, 92, 134), (240, 200, 70), (204, 50, 46), (244, 240, 232), (150, 100, 190), (240, 142, 58), (232, 150, 176), (250, 226, 120)]
-    def seau(x, y, z, k, h=0.3, rr=0.17):
-        """Seau de fleurs coupées : zinc ou plastique sombre, feuillage, tête ronde de couleur."""
-        F.prisme(x, y, rr * 0.75, rr, z, z + h, 4, [(150, 158, 160), (58, 66, 62), (188, 180, 160)][k % 3], rot=0.785)
-        F.prisme(x, y, rr * 1.55, rr * 0.75, z + h, z + h + 0.38, 5, FLEURS[k % len(FLEURS)], True, rot=k * 1.3)
+    def seau(x, y, z, k, g, h=0.3, rr=0.17):
+        """Botte de fleurs coupées dans son seau (T302) : gerbe de tiges à trois pans qui s'évase, tête de couleur en dôme bas ;
+        taille, hauteur et place tirées de `k` (plus de grille régulière), couleur de la variété `g` (les seaux voisins la partagent)."""
+        a, b = (k * 37 % 11) / 10.0, (k * 53 % 7) / 6.0
+        x += 0.1 * (a - 0.5); y += 0.14 * (b - 0.5); rr *= 0.8 + 0.5 * a; zt = z + h + 0.1 + 0.32 * b
+        F.prisme(x, y, rr * 0.7, rr * 1.2, z, zt, 3, [(46, 72, 44), (60, 90, 52), (40, 62, 48)][k % 3], rot=k * 0.9)
+        F.prisme(x, y, rr * 1.55, 0.0, zt - 0.03, zt + 0.12 + 0.1 * a, 5, FLEURS[g % len(FLEURS)], rot=k * 1.3)
     def hutte(x0, y0, x1, y1, teinte):
         """Baraque du marché aux fleurs, ouverte vers l'église : poteaux et soubassement de bois vert, fond clair garni de plantes, toit à
         deux pans, auvent rayé, seaux de fleurs en trois gradins. Aucune enseigne."""
@@ -427,12 +445,42 @@ def construire(S):
             F.plan([(x0, ya, 2.5), (x0, yb, 2.5), (xf, yb, 2.12), (xf, ya, 2.12)], t, (-1, 0, 2)); F.plan([(x0, ya, 2.48), (x0, yb, 2.48), (xf, yb, 2.1), (xf, ya, 2.1)], t, (1, 0, -2), 1.15); F.plan([(xf, ya, 2.12), (xf, yb, 2.12), (xf, yb, 1.94), (xf, ya, 1.94)], t, (-1, 0, 0))
         F.bloc(x0 - 1.3, y0 + 0.15, x0 - 0.7, y1 - 0.15, 0, 0.22, (134, 104, 72), 'hsno'); F.bloc(x0 - 0.7, y0 + 0.15, x0 - 0.05, y1 - 0.15, 0, 0.55, (134, 104, 72), 'hsno')
         for i in range(int((y1 - y0 - 0.5) / 0.5)):
-            yy = y0 + 0.45 + i * 0.5; k = i * 5 + int(y0); seau(x0 - 1.0, yy, 0.22, k); seau(x0 - 0.4, yy + 0.2, 0.55, k + 3)
+            yy = y0 + 0.45 + i * 0.5; k = i * 5 + int(y0); g = (i + int(y0)) // 3      # T302 : une variété pour trois seaux, des manques
+            if (k * 7) % 11: seau(x0 - 1.0, yy, 0.22, k, g)
+            if (k * 5 + 3) % 9: seau(x0 - 0.4, yy + 0.2, 0.55, k + 3, g * 3 + 2)
             hp = 0.22 + 0.13 * ((k * 7) % 5) / 4                                 # étagère du fond : potées de hauteurs inégales
             F.prisme(x0 + 0.85, yy, 0.1, 0.13, 0.95, 1.12, 4, (170, 96, 66)); F.prisme(x0 + 0.85, yy, 0.15, 0.24, 1.12, 1.12 + hp, 5, (74, 116, 58) if i % 2 else (96, 138, 72), i % 3 != 0, rot=i)
             if i % 3 == 0: F.prisme(x0 + 0.85, yy, 0.25, 0.1, 1.12 + hp, 1.24 + hp, 5, FLEURS[k % 8], True, rot=i)
         F.bloc(x0 + 0.5, y0 + 0.1, x0 + 1.09, y1 - 0.1, 0.0, 0.95, (150, 120, 84), 'ho')
-        solide((x0 - 1.35 + x1) / 2, (y0 + y1) / 2, (x1 - x0 + 1.35) / 2, (y1 - y0) / 2, 'zone-kiosque', 2.8); mobilier.append(['kiosque', round((x0 - 1.35 + x1) / 2, 2), round((y0 + y1) / 2, 2), 0])
+        # T302 : le dos, vu du trottoir et de la chaussée, n'est plus une caisse verte : poteaux, soubassement à panneaux, baies
+        # ouvertes sur l'intérieur sombre (tablette garnie de potées, volets rabattus à l'équerre), baies closes à deux panneaux,
+        # banne rayée comme devant, cagettes au pied
+        xe, CAG = x1, (150, 120, 84)
+        for i in range(n + 1): F.bloc(xe, y0 + i * pas - 0.06, xe + 0.07, y0 + i * pas + 0.06, 0, 2.5, VERT_C, 'sne')
+        for i in range(2 * n):
+            ya, yb = y0 + pas * i / 2, y0 + pas * (i + 1) / 2; t = teinte if i % 2 == 0 else (240, 234, 216)
+            F.plan([(xe, ya, 2.5), (xe, yb, 2.5), (xe + 0.95, yb, 2.2), (xe + 0.95, ya, 2.2)], t, (1, 0, 3)); F.plan([(xe, ya, 2.48), (xe, yb, 2.48), (xe + 0.95, yb, 2.18), (xe + 0.95, ya, 2.18)], t, (-1, 0, -3), 1.15)
+            F.plan([(xe + 0.95, ya, 2.2), (xe + 0.95, yb, 2.2), (xe + 0.95, yb, 2.04), (xe + 0.95, ya, 2.04)], t, (1, 0, 0))
+        for i in range(n):
+            ya, yb = y0 + i * pas + 0.06, y0 + (i + 1) * pas - 0.06; k = i * 3 + int(y0); q = xe + 0.012
+            F.plan([(q, ya + 0.12, 0.12), (q, yb - 0.12, 0.12), (q, yb - 0.12, 0.8), (q, ya + 0.12, 0.8)], VERT_C, (1, 0, 0), 0.9)
+            if (k * 7 + 3) % 5 < 2:                                              # baie close : deux panneaux
+                ym = (ya + yb) / 2
+                for a, b in ((ya + 0.12, ym - 0.05), (ym + 0.05, yb - 0.12)): F.plan([(q, a, 1.0), (q, b, 1.0), (q, b, 2.3), (q, a, 2.3)], VERT_C, (1, 0, 0), 0.9)
+                continue
+            F.plan([(q, ya + 0.3, 0.95), (q, yb - 0.3, 0.95), (q, yb - 0.3, 2.3), (q, ya + 0.3, 2.3)], (24, 32, 28), (1, 0, 0))
+            F.bloc(xe, ya + 0.25, xe + 0.3, yb - 0.25, 0.87, 0.95, CAG, 'hbsne')
+            for yy, v in ((ya + 0.3, 1), (yb - 0.3, -1)):                        # volets ouverts à l'équerre, deux faces
+                vol = [(xe, yy, 0.95), (xe + 0.5, yy - v * 0.14, 0.95), (xe + 0.5, yy - v * 0.14, 2.3), (xe, yy, 2.3)]
+                F.plan(vol, VERT_C, (0.3, -v, 0)); F.plan([(a, b + v * 0.02, c) for a, b, c in vol], VERT, (-0.3, v, 0))
+            for j in range(3):                                                   # potées de la tablette, de hauteurs inégales
+                yy = ya + 0.55 + (yb - ya - 1.1) * j / 2; hp = 0.3 + 0.2 * ((k + j * 3) % 4) / 3
+                F.prisme(xe + 0.15, yy, 0.1, 0.2, 0.95, 0.95 + hp, 4, (70, 112, 56) if (j + k) % 2 else (92, 134, 70), True, rot=j + k)
+                if (j + k) % 3: F.prisme(xe + 0.15, yy, 0.2, 0.0, 0.93 + hp, 1.08 + hp, 4, FLEURS[(k + j * 5) % 8], rot=j)
+            yc = ya + 0.5 + 0.6 * ((k * 3) % 4) / 3                              # cagettes au pied, l'une garnie
+            F.bloc(xe + 0.1, yc, xe + 0.5, yc + 0.6, 0, 0.32, CAG, 'hsnoe'); F.bloc(xe + 0.12, yc + 0.72, xe + 0.52, yc + 1.3, 0, 0.3, (126, 98, 66), 'hsnoe')
+            F.prisme(xe + 0.3, yc + 0.3, 0.2, 0.0, 0.32, 0.62, 5, (84, 126, 62), rot=k)
+        solide((x0 - 1.35 + x1 + 0.6) / 2, (y0 + y1) / 2, (x1 + 0.6 - x0 + 1.35) / 2, (y1 - y0) / 2, 'zone-kiosque', 2.8); mobilier.append(['kiosque', round((x0 - 1.35 + x1 + 0.6) / 2, 2), round((y0 + y1) / 2, 2), 0])
     def terrasse(s, y0, y1, toile):
         """Terrasse de café le long d'un front de la place : grand store, tables rondes, chaises cannées, jardinières aux deux bouts."""
         px, x = COTES[s]['px'], lambda d: s * (COTES[s]['px'] - d)
@@ -507,6 +555,58 @@ def construire(S):
     for s, y0, y1, t in ((1, 512.0, 528.0, (168, 36, 42)), (1, 584.0, 598.0, (30, 92, 72)), (-1, 526.0, 540.0, (30, 92, 72)), (-1, 590.0, 604.0, (168, 36, 42))): terrasse(s, y0, y1, t)
     for x, y in ((-10.0, 226.0), (10.6, 281.0), (-10.0, 333.0), (-14.8, 386.0), (15.8, 430.0), (-49.1, 522.0), (49.1, 552.0), (49.1, 600.0), (-49.1, 604.0)): corbeille(x, y)
     kiosque(-44.0, 512.0); kiosque(44.0, 630.0); colonne(-30.0, 460.0); colonne(36.0, 460.0); colonne(-44.0, 640.0)
+    # T302 : le nord de l'église, d'après OpenStreetMap (relevé du 25 déc., repère du jeu) : deux candélabres au bord de la dalle
+    # (-25,4 et 34,4 ; 651,7), la traversée piétonne de l'axe (-0,2 ; 652,6 à 659,3) et celle du nord-est (48,7 ; 654,8) avec leurs
+    # feux, la traversée cyclable (4,1), deux groupes de six arceaux à vélos (-40,4 ; 629,3 et -2,9 ; 661,8), la bouche de métro
+    # (60,8 ; 622,7) et son ascenseur (60,2 ; 630,4) sur le trottoir est. Le relevé n'y donne ni arbre, ni banc, ni kiosque.
+    GRIS, NOIR = (120, 124, 126), (34, 34, 38)
+    reverbere(-25.4, ESP_Y1 - 0.9, False); reverbere(34.4, ESP_Y1 - 0.9, False)
+    for x in (-0.2, 48.7): feu(x - 2.5, ESP_Y1 - 0.5, 1); feu(x + 2.5, NORD_Y + 0.5, -1)
+    for x in (-4.4, -3.4, 3.0, 6.0, 7.0, 44.9, 45.9, 51.5): potelet(x, ESP_Y1 - 0.45); potelet(x, NORD_Y + 0.45)
+    def repere(x, y, en_y): return (lambda u, v: (x + v, y + u)) if en_y else (lambda u, v: (x + u, y + v))
+    def boite(T, u0, v0, u1, v1, z0, z1, c, faces='hsnoe'):
+        (xa, ya), (xb, yb) = T(u0, v0), T(u1, v1); F.bloc(min(xa, xb), min(ya, yb), max(xa, xb), max(ya, yb), z0, z1, c, faces)
+    def lame(T, pts, c, ep=0.02):
+        """Plaque mince debout dans le plan de l'axe (points (u, z)), deux faces."""
+        nv = tuple(b - a for a, b in zip(T(0, 0), T(0, 1))) + (0,)
+        F.plan([T(u, 0) + (z,) for u, z in pts], c, nv); F.plan([T(u, -ep) + (z,) for u, z in pts], c, tuple(-v for v in nv))
+    def tube(T, a, b, w, c):
+        d = math.hypot(b[0] - a[0], b[1] - a[1]); nu, nz = -(b[1] - a[1]) / d * w, (b[0] - a[0]) / d * w
+        lame(T, [(a[0] - nu, a[1] - nz), (b[0] - nu, b[1] - nz), (b[0] + nu, b[1] + nz), (a[0] + nu, a[1] + nz)], c)
+    def roue(T, u, ray):
+        P = [(u + ray * math.cos(a * math.pi / 3), ray + ray * math.sin(a * math.pi / 3)) for a in range(6)]
+        lame(T, P[:4], NOIR); lame(T, [P[0], P[3], P[4], P[5]], NOIR)
+    def arceau(x, y, en_y):
+        """Arceau à vélos : deux montants et une barre, 0,8 m."""
+        T = repere(x, y, en_y)
+        for u in (-0.35, 0.35): q = T(u, 0); F.prisme(q[0], q[1], 0.03, 0.03, 0, 0.8, 3, GRIS)
+        boite(T, -0.38, -0.03, 0.38, 0.03, 0.78, 0.84, GRIS, 'hbsnoe')
+    def velo(x, y, en_y, c):
+        """Vélo attaché à un arceau : roues sombres, cadre en tubes, selle, guidon."""
+        T = repere(x, y, en_y); roue(T, -0.52, 0.33); roue(T, 0.52, 0.33)
+        for a, b in (((-0.18, 0.84), (0.38, 0.86)), ((0.38, 0.86), (0.0, 0.3)), ((-0.18, 0.84), (0.0, 0.3)), ((-0.52, 0.33), (-0.18, 0.84)), ((0.52, 0.33), (0.36, 1.0))): tube(T, a, b, 0.022, c)
+        boite(T, -0.3, -0.07, -0.06, 0.07, 0.86, 0.92, NOIR); boite(T, 0.33, -0.25, 0.39, 0.25, 0.98, 1.03, NOIR)
+    def scooter(x, y, en_y, c):
+        """Scooter garé : petites roues, caisse, selle, tablier, guidon. Ni marque ni plaque lisible."""
+        T = repere(x, y, en_y); roue(T, -0.6, 0.22); roue(T, 0.62, 0.22)
+        boite(T, -0.78, -0.16, 0.08, 0.16, 0.26, 0.6, c); boite(T, -0.7, -0.14, 0.0, 0.14, 0.6, 0.76, NOIR); boite(T, 0.08, -0.15, 0.5, 0.15, 0.2, 0.3, NOIR, 'hsn' if not en_y else 'hoe')
+        boite(T, 0.46, -0.17, 0.56, 0.17, 0.25, 1.0, c); boite(T, 0.5, -0.3, 0.58, 0.3, 1.0, 1.06, NOIR, 'hbsnoe')
+    for k in range(6): arceau(-40.4, 626.8 + k, False); arceau(-5.4 + k, 660.6, True)
+    velo(-40.3, 626.92, False, (176, 48, 44)); velo(-40.5, 628.7, False, (60, 84, 120)); velo(-40.35, 630.92, False, (206, 200, 188))
+    velo(-3.28, 660.5, True, (40, 96, 78)); velo(-1.52, 660.7, True, (190, 150, 60))
+    for k, c in enumerate(((54, 58, 64), (150, 40, 40), (212, 208, 198))): scooter(-40.6, 633.4 + 0.85 * k, False, c)
+    solide(-40.4, 629.3, 1.0, 3.0, 'zone-borne', 1.0); solide(-40.6, 634.25, 0.9, 1.3, 'zone-borne', 1.0); solide(-2.9, 660.6, 3.0, 1.0, 'zone-borne', 1.0)
+    # bouche de métro : trémie sombre, marches qui descendent vers le sud, garde-corps de fonte sur trois côtés, mât à globe sans inscription
+    bx, by = 61.3, 622.7
+    F.plan([(bx - 0.8, by - 1.9, SLAB_H + 0.02), (bx + 0.8, by - 1.9, SLAB_H + 0.02), (bx + 0.8, by + 1.9, SLAB_H + 0.02), (bx - 0.8, by + 1.9, SLAB_H + 0.02)], (22, 22, 24), (0, 0, 1))
+    for j in range(4): ya = by + 1.9 - 0.42 * (j + 1); F.plan([(bx - 0.8, ya, SLAB_H + 0.03), (bx + 0.8, ya, SLAB_H + 0.03), (bx + 0.8, ya + 0.3, SLAB_H + 0.03), (bx - 0.8, ya + 0.3, SLAB_H + 0.03)], tuple(int(150 - 34 * j) for _ in range(3)), (0, 0, 1))
+    for xa, ya, xb, yb in ((bx - 0.9, by - 1.95, bx - 0.8, by + 1.95), (bx + 0.8, by - 1.95, bx + 0.9, by + 1.95), (bx - 0.9, by - 2.05, bx + 0.9, by - 1.95)):
+        F.bloc(xa, ya, xb, yb, 0, SLAB_H + 0.22, (176, 170, 158), 'hsnoe'); F.bloc(xa + 0.02, ya + 0.02, xb - 0.02, yb - 0.02, 1.0, 1.07, VERT, 'hbsnoe')
+    for xx in (bx - 0.85, bx + 0.85):
+        for yy in (by - 2.0, by - 0.7, by + 0.6, by + 1.9): F.prisme(xx, yy, 0.035, 0.035, SLAB_H + 0.2, 1.0, 3, VERT)
+    F.prisme(bx - 1.0, by + 2.2, 0.06, 0.05, 0, 3.0, 4, VERT); F.prisme(bx - 1.0, by + 2.2, 0.2, 0.2, 3.0, 3.34, 5, (236, 228, 200), True)
+    F.bloc(59.5, 629.6, 61.1, 631.2, 0, 2.5, (126, 146, 152), 'snoe'); F.bloc(59.4, 629.5, 61.2, 631.3, 2.5, 2.62, (58, 62, 64), 'hbsnoe')
+    solide(bx, by - 0.05, 0.9, 2.0, 'zone-borne', 1.1); solide(bx - 1.0, by + 2.2, 0.08, 0.08, 'zone-potelet', 3.0); solide(60.3, 630.4, 0.9, 0.9, 'zone-kiosque', 2.6)
     G.grille(F, solide)
     # T282 : cônes de béton blanc reliés par des chaînes, au bord de la contre-allée le long de la grille (photos) : par groupes de
     # quatre, un solide par groupe (la chaîne ne se traverse pas), des passages de 5 m entre les groupes
@@ -544,6 +644,7 @@ def construire(S):
     mailles = [dict(nom='royale-sol', mat='z-sol', m=sol, ombre=1), dict(nom='royale-bordures', mat='z-bordure', m=bord, ombre=1),
                dict(nom='royale-peinture', mat='z-peinture', m=peint, ombre=1, ordre=-5),
                dict(nom='royale-murs', mat='z-mur', m=MUR_SOLEIL), dict(nom='royale-murs-dos', mat='z-mur-dos', m=MUR_DOS), dict(nom='royale-murs-ombre', mat='z-mur-ombre', m=M.ombre),
+               *[dict(nom='royale-murs' + k, mat='z-mur' + k, m=m) for k, m in (('-b', MUR_SOLEIL_B), ('-dos-b', MUR_DOS_B), ('-ombre-b', OMBRE_B)) if m.tri()],
                dict(nom='royale-pierre', mat='vcFlatP', m=P),
                dict(nom='royale-eglise', mat='z-eglise', m=ES), dict(nom='royale-eglise-dos', mat='z-eglise-dos', m=DS),
                dict(nom='royale-eglise-nord', mat='z-eglise', m=EN), dict(nom='royale-eglise-dos-nord', mat='z-eglise-dos', m=DN),
@@ -565,7 +666,9 @@ def construire(S):
             dict(nom='z-mur', base='t38-vitres', tex={'map': 'facade', 'roughnessMap': 'facade-m', 'metalnessMap': 'facade-m'}, coul=[1, 1, 1]),
             dict(nom='z-mur-ombre', base='t38-vitres', tex={'map': 'facade', 'roughnessMap': 'facade-m', 'metalnessMap': 'facade-m'}, coul=[round(v * r, 4) for v, r in zip(ombre_mur(nl_o, PIERRE_SOLEIL), RENVOI)]),
             dict(nom='z-mur-dos', base='t38-vitres', tex={'map': 'facade', 'roughnessMap': 'facade-m', 'metalnessMap': 'facade-m'}, coul=list(RENVOI)),
+            *[dict(nom=n + '-b', base='t38-vitres', tex={'map': 'facade', 'roughnessMap': 'facade-m', 'metalnessMap': 'facade-m'}, coul=[round(v * t, 4) for v, t in zip(c, TON_B)])
+              for n, c in (('z-mur', (1, 1, 1)), ('z-mur-ombre', [v * r for v, r in zip(ombre_mur(nl_o, PIERRE_SOLEIL), RENVOI)]), ('z-mur-dos', RENVOI))],
             dict(nom='z-eglise', base='t38-vitres', tex={'map': 'eglise', 'roughnessMap': 'pierre-m', 'metalnessMap': 'pierre-m'}, coul=[1.22, 1.19, 1.14]),
             dict(nom='z-eglise-dos', base='t38-vitres', tex={'map': 'eglise', 'roughnessMap': 'pierre-m', 'metalnessMap': 'pierre-m'}, coul=list(RENVOI)),
-            dict(nom='z-feuilles', base='ajoure', tex={'map': 'feuilles'}), dict(nom='z-platane', base='bois-arbre', tex={'uEcorce': 'ecorce-platane'})]
+            dict(nom='z-feuilles', base='ajoure', tex={'map': 'feuilles'}), dict(nom='z-platane', base='bois-arbre', tex={'uEcorce': 'ecorce-platane'}, uni={'uEcHaut': PL.HAUT_EC})]
     return solides, trottoirs, mailles, textures, mats, mobilier, inst
