@@ -202,6 +202,9 @@ export function boucheMetro(L: number, Wd: number): { pierre: THREE.BufferGeomet
   creux.push(teinter(quad([x1, -P, -w], [x1, -P, w], [x1, 0, w], [x1, 0, -w]), fond(B.carreau)), teinter(quad([x1 - 0.01, -P, -0.8], [x1 - 0.01, -P, 0.8], [x1 - 0.01, -P + 2.05, 0.8], [x1 - 0.01, -P + 2.05, -0.8]), 0x050505));
   // mains courantes le long des murs, parallèles au nez des marches, à partir de la troisième (plus haut elles dépasseraient du sol)
   for (const s of [-1, 1]) creux.push(teinter(box(Math.hypot(gi, C) * (n - 2), 0.035, 0.035).rotateZ(-Math.atan2(C, gi)).translate(x0 + (n + 2) * gi / 2, -(n + 2) * C / 2 + 0.5, s * (w - 0.07)), fond(0x3a3f3c)));
+  // au fond d'un trou, la lumière ne vient que du ciel : normales relevées, sinon la lumière chaude qui monte du sol la nuit
+  // (`nuit.ts`, hémisphère) rougit les murs
+  for (const g of creux) { const q = g.attributes.normal, v = new THREE.Vector3(); for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i); v.y += 1.2; v.normalize(); q.setXYZ(i, v.x, v.y, v.z); } }
   const pierre = mergeGeometries([colored(parts), ...creux])!;
   // garde-corps de fonte : dix poteaux à pointe, lisse haute, deux lisses fines, barreaux
   const fer = B.fer, m = MAT.paint, fonte: MP[] = [], axe = t / 2, za = Wd - axe, xa = -L + 0.06, xb = L - axe, bas = B.haut + 0.15, hautBar = 1.0, lisse = 1.12;
