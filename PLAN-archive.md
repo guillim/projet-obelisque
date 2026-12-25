@@ -475,6 +475,10 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B552, B556 (25 déc.) : devenues T310, attitudes de la foule (demande du propriétaire).
+- B43 (25 déc.) : devenue T311, passants et public du concert mêlés.
+- B598 (25 déc.) : devenue T312, gens assis au bord des fontaines.
+- B26 (25 déc.) : devenue T313, poings fermés, à partir du code de T176.
 - B433 (24 déc., T242) : réglé. Marche à blanc avant chaque destination et pas de côté vers la file ; plus de 5 s contre quelque chose sous consigne : 24 → 1 le jour, 27 → 3 la nuit (22 graines de 420 s) ; `t242.test.ts`.
 - B434 (24 déc., T242) : réglé par T202 (arrêt au bord, tourné vers le meneur, `t202.test.ts`) ; depuis T242 le groupe suit son meneur à la file.
 - B457 (24 déc., T242) : réglé. Attente 59 → 0 % du temps le jour, 54 → 0,1 % la nuit ; mouvements de moins de 0,75 s : 1 594 → 290 et 2 345 → 284.
