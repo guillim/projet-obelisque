@@ -132,9 +132,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B576 | T270: zone parked cars are decoration (no dent, explosion or climbing) and have no baked contact volume; making them real needs the server to know their ranks |
 | B577 | T270: nobody sits in a zone (no seated pose in the crowd); a seated clip and the packs' benches would give gardens their chairs |
 | B584 | (T271) Tuileries basins: people, chairs and the jet are not reflected in the water; the arch stays pale beyond 400 m (fog of the square) |
-| B580 | T271: rue Royale pack full (59,260 triangles of 60,000, 41,188 furniture): instances or far level, then parked motorbikes |
 | B602 | T282: at the gate swap the roofs, the planes of the place and parked cars still pop; far colonnade paler than the zone's |
-| B603 | T282: mottled plane bark (trunk model or texture); rue Royale pack at 96 % of 2 MB (ground noise) |
+| B603 | T282: mottled plane bark (trunk model or texture); rue Royale pack at 96 % of 2 MB (ground noise); then parked motorbikes |
 | B500 | T231, seen in the Christmas world before and after it: the greenery drapes over the Tuileries wall (`verdureMur`, `lointain.ts`) read as teal faceted crystals beside the white trees (east side at the game camera); give them the frost tone of the far masses |
 | B504 | After T233, T250: the tree atlas holds 3.9 cm per texel and the pictures stay whole at any distance from the ground (T250's bowl only covers their foot, with the leaf tile at 2.7 cm), so the enlarged soft leaves remain within about 11 m; a 1024 px atlas (about +200 KB in the page, or in the optional pack, B352) or a fine leaf grain multiplied near the camera (one more texture read on crown pixels: measure it) |
 | B536 | Found in T253: the raised areas of the east half (concert side, two of 35 × 64 m) keep an even grid of small slabs with a tint per slab; extend T253's courses or panels to them. | todo | builder-visual | |

@@ -628,6 +628,7 @@ Checked against the code and the domain files of 309f345; no rendering test was 
 | H1 | partly: walk, run and south road overtaken by T50, T73, T77 and later tests on his iPhone (short row kept) | Test the latest build on iPhone: fluidity with the real-size square; driving room on the narrower south road; how people now walk, run, stand and get up (T2), and a new percentage for characters versus the earlier 40 % / 16 Dec |
 | B579 | clos par T271 (25 déc.) : niveaux de détail des modèles de paquet |
 | B578 | clos par T271 (25 déc.) : feuillage et teinte par lot dans `zones/inst.ts` |
+| B580 | clos par T282 (25 déc.) : mobilier de la rue Royale en blocs, 59 260 → 54 830 triangles ; motos garées reportées à B603 |
 | B571 | clos par T271 (25 déc.) : vue arrière du jardin : 270 295 → 236 636 triangles, mais 130 → 132 appels de dessin |
 | B548 | (done in T192) (T191, merge) A zone's meshes carry the names of the hub meshes they replace (`royale-murs`, `royale-murs-ombre`): `montrer` (`zones/zones.ts`) hides the first object of that name in the scene, the hub's only because it was added first, and `fenetresLoin` tells them apart by `aFen`. Give pack meshes their own names (a prefix) before the Tuileries zone copies the pattern (clos le 25 déc. : fait en T192) |
 | B573 | (T192) The garden has no people: `vie.gens` of both zones is empty; strollers on the Grande Allée and people on the chairs round the basin would do most for its life (clos le 25 déc. : passants de T270 ; gens assis : B577) |
