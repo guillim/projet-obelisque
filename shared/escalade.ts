@@ -30,7 +30,7 @@ import { dansAire } from './zones';
 // T190 : un geste relayé peut venir d'une zone ; le serveur vérifie qu'il est à 5 m du joueur
 const PORTEE_XY = 1200;
 import { avancer, stepWalker, WALKER_R, type WalkerConfig, type WalkerState } from './walker';
-import { PARKED, PARKED_R, PK, halfX, halfY, propNearest, pushFromProps, staticGap, staticZ, STATICS, STATICS_UP, type Prop, type SolidShape, type StaticShape } from './world';
+import { PARKED, PARKED_R, PK, halfX, halfY, propNearest, pushFromProps, staticGap, staticZ, revSolides, STATICS, STATICS_UP, type Prop, type SolidShape, type StaticShape } from './world';
 import { MIC, SINGER, STAGE } from './concert';
 import { auRepos, CORPS_R, degage, depart, LONG } from './gisant';
 import { knockPed, stepFlightBody, stepKnocked, type Ped } from './peds';
@@ -161,8 +161,8 @@ export interface Entour {
 
 let fixes: Forme[] = [], fixesN = -1;
 function formesFixes(): Forme[] {
-  if (fixesN === STATICS.length) return fixes;
-  fixesN = STATICS.length; fixes = [];
+  if (fixesN === revSolides()) return fixes;
+  fixesN = revSolides(); fixes = [];
   for (const o of STATICS) {
     if (o.tag === 'garee') continue;
     const f = deStatic(o, HAUT[o.tag] ?? (o as Partial<SolidShape>).z ?? staticZ(o), CLASSES[o.tag] ?? 'non');
@@ -180,7 +180,7 @@ const q = { x: 0, y: 0 };
 const cases = new Map<number, Forme[]>(); let casesN = -1;
 const demi = (f: Forme, a: number, b: number) => f.r || Math.abs(f.c) * a + Math.abs(f.s) * b;
 function voisines(cx: number, cy: number): Forme[] {
-  if (casesN !== STATICS.length) { cases.clear(); casesN = STATICS.length; }
+  if (casesN !== revSolides()) { cases.clear(); casesN = revSolides(); }
   const k = cx * 4096 + cy;
   let l = cases.get(k);
   if (!l) {
@@ -214,7 +214,7 @@ export function formesPres(x: number, y: number, e: Entour): Forme[] {
   const l = voisines(Math.floor(x / CASE), Math.floor(y / CASE));
   for (let i = 0; i < l.length; i++) { const f = l[i]; if (Math.abs(x - f.x) < demi(f, f.hw, f.hh) + PRES && Math.abs(y - f.y) < demi(f, f.hh, f.hw) + PRES) proches.push(f); }
   for (let i = 0; i < e.voitures.length; i++) { const v = e.voitures[i]; if (v && det.hypot(v.st.vx, v.st.vy) <= ARRET) auto(x, y, v.st, v.model, i); }
-  for (let i = 0; i < PARKED.length; i++) auto(x, y, PARKED[i], PARKED[i].model & 1, e.voitures.length + i);
+  for (let i = 0; i < PARKED.length; i++) if (!PARKED[i].vide) auto(x, y, PARKED[i], PARKED[i].model & 1, e.voitures.length + i);
   for (let i = 0; i < e.props.length; i++) {
     const p = e.props[i];
     if (p.down || Math.abs(x - p.x) > PRES || Math.abs(y - p.y) > PRES) continue;
