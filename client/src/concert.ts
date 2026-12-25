@@ -18,7 +18,7 @@ import { posentOmbre } from './personnages/ombre-public';
 import { DEBOUT, marcheFoule, rapportPas } from './personnages/foule-marche';
 import { boitiers, BOITIERS_MAX, RANGE, rangement, tailleBoitier, telephonesFoule } from './personnages/foule-telephone';
 import { boucleAttitude, boucleParole, endroitParole, fonduAttitude, gesteVu, imageParole } from './personnages/attitudes';
-import { parolesFoule, type GroupeParole } from './personnages/foule-parole';
+import { gestesGenes, parolesFoule, type GroupeParole } from './personnages/foule-parole';
 import { SAC, SACOCHE, porte } from './personnages/accessoires';
 import { graineTenue } from './personnages/motifs';
 import { attitudesFoule, hanchesEnTrop, sansHanches } from './personnages/foule-attitudes';
@@ -259,10 +259,13 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   // qui y prennent la parole à tour de rôle (deux, trois au plus) se tiennent en appui, d'où partent les gestes ; les autres écoutent.
   const cercles = new Map<number, number[]>();
   for (let i = n0; i < fin; i++) { const g = amb0?.grp?.[i] ?? -1; if (g >= 0 && !marcheur(i) && !crowd.assis?.[i] && crowd.loop[i] >= 3 && crowd.loop[i] <= 4) { const m = cercles.get(g); if (m) m.push(i); else cercles.set(g, [i]); } }
+  const voisinsDebout = (i: number) => { const v: [number, number][] = []; for (let j = 0; j < crowd.n; j++) if (j !== i && !marcheur(j) && !crowd.assis?.[j]) v.push([crowd.hx[j], crowd.hy[j]]); return v; };
   const appuye = (i: number) => (tn.t[i * TENUE + 12] === 6 || tn.t[i * TENUE + 12] === 7 ? 1 : 0) + (parleur(i) ? 2 : 0);
   const parlent: GroupeParole[] = [...cercles.values()].filter(m => m.some(parleur)).map(gens => {
     const orateurs = gens.filter(i => !tels.role[i]).sort((i, j) => appuye(j) - appuye(i) || i - j).slice(0, 3); for (const i of orateurs) if (!appuye(i)) tn.t[i * TENUE + 12] = 6 + (i & 1);
-    return { gens, orateurs }; }).filter(g => g.orateurs.length > 1), paroles = parolesFoule(crowd.n, parlent, i => !crowd.out[i]);
+    // T353 : pas de geste de la main dans un voisin proche, de quelque groupe qu'il soit
+    const genes = orateurs.map(i => gestesGenes(crowd.hx[i], crowd.hy[i], crowd.h[i], tn.t[i * TENUE + 12] - 6, voisinsDebout(i)));
+    return { gens, orateurs, genes }; }).filter(g => g.orateurs.length > 1), paroles = parolesFoule(crowd.n, parlent, i => !crowd.out[i]);
   const atts = attitudesFoule(crowd.n, i => { const m = tn.t[i * TENUE + 12]; return parleur(i) || calme[i] || i >= n0 && !marcheur(i) && !crowd.assis?.[i] && crowd.loop[i] === 3 && !tels.role[i] && (m === 6 || m === 7) ? m - 6 : -1; },
     i => (porte(graineTenue(tn.t, i * TENUE), false) & (SAC | SACOCHE)) !== 0, hxT, crowd.hy, sansHanches(crowd.n, hanche, hxT, crowd.hy));
   /** Debout sans rien faire d'autre : à l'attente, dans une conversation, ou au concert sans danser. */

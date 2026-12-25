@@ -79,6 +79,30 @@ describe('tour de parole (B670)', () => {
     expect(n).toBe(10); expect(mains[0]).toBeLessThan(0.05); expect(mains[1]).toBeLessThan(0.028); expect(pieds).toBeLessThan(0.006); expect(decale).toBeLessThan(0.006); expect(bras).toBeGreaterThan(0.25);
   });
 
+  it('la main de qui parle ne va pas dans le voisin : sur les 28 groupes, à plus de 0,17 m de l\'axe de son buste (T353)', () => {
+    let pire = 9, dans = 0, vus = 0;
+    vue.cercles.forEach((_, g) => {
+      let pres = 9;
+      for (let u = T0; u < T0 + 240; u += 0.25) {
+        const i = paroles.orateur(g, u); if (i < 0 || !paroles.parle(i, u) || paroles.place(i, u) < 0.3) continue;
+        // le corps de foule tel qu'il est dessiné à l'instant u
+        t = u; cadrer(i, 20); const r = corps(i); expect(r.complet).toBe(false); vus++;
+        for (let j = 0; j < c.n; j++) if (j !== i && Math.abs(specX(c, j) - specX(c, i)) < 1.2 && Math.abs(specY(c, j) - specY(c, i)) < 1.2)
+          for (const m of MAINS) { const h = r.p[m]; if (h.y > 0.85 && h.y < 1.6) pres = Math.min(pres, Math.hypot(h.x - specX(c, j), h.z + specY(c, j))); }
+      }
+      pire = Math.min(pire, pres); if (pres < 0.17) dans++;
+    });
+    t = 100;
+    dire('mains dans un voisin : groupes', dans, '; au plus près', pire.toFixed(3), 'm');
+    expect(vus).toBeGreaterThan(3000); expect(dans).toBe(0); expect(pire).toBeGreaterThan(0.17);
+  }, 120_000);
+  it('dans la vue : l\'autre d\'une paire sorti de la foule, le corps resté n\'a plus aucun geste (T353)', () => {
+    const q = vue.cercles.find(g => g.gens.length === 2)!, [a, b2] = q.gens;
+    const main = () => { let loin = 0; for (let u = T0; u < T0 + 60; u += 0.25) { t = u; cadrer(a, 20); const r = corps(a); loin = Math.max(loin, ...MAINS.map(m => r.p[m].clone().sub(r.p[0]).length())); } return loin; };
+    const a2 = main(); c.out[b2] = 1; const seul = main(); c.out[b2] = 0; t = 100;
+    dire('main au plus loin du bassin : à deux', a2.toFixed(2), 'm, seul', seul.toFixed(2), 'm');
+    expect(a2 - seul).toBeGreaterThan(0.1);
+  }, 120_000);
   it('l\'un d\'une paire parti : personne ne parle à personne, bras rendus sans saut ; revenu, les tours reprennent au tour suivant (T353)', () => {
     const paires = vue.cercles.filter(q => q.gens.length === 2), parti = new Uint8Array(c.n);
     expect(paires.length).toBeGreaterThan(8);

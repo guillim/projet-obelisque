@@ -45,7 +45,7 @@ beforeAll(async () => {
 /** Comme concert.ts (T350) : les groupes où quelqu'un discute, et ceux qui y prennent la parole ; qui parle à l'instant s. */
 let paroles: Paroles, cercles: { gens: number[]; orateurs: number[] }[] = [];
 const orateurs = (): Set<number> => { const g = new Map<number, number[]>(); for (let i = c.n0; i < c.amb.fin; i++) if (c.amb.kind[i] !== 1 && c.amb.grp[i] >= 0 && !c.assis?.[i] && (l0[i] === 3 || l0[i] === 4)) g.set(c.amb.grp[i], [...(g.get(c.amb.grp[i]) ?? []), i]);
-  cercles = vue.cercles.map(q => ({ gens: [...q.gens], orateurs: [...q.orateurs] })); expect(cercles.length).toBe([...g.values()].filter(m => m.some(i => l0[i] === 4) && m.length > 1).length); paroles = parolesFoule(c.n, cercles); return new Set(cercles.flatMap(q => q.orateurs)); };
+  cercles = vue.cercles.map(q => ({ gens: [...q.gens], orateurs: [...q.orateurs], genes: q.genes })); expect(cercles.length).toBe([...g.values()].filter(m => m.some(i => l0[i] === 4) && m.length > 1).length); paroles = parolesFoule(c.n, cercles); return new Set(cercles.flatMap(q => q.orateurs)); };
 const M = new THREE.Matrix4(), I = new THREE.Matrix4(), R = new THREE.Vector3(), DEVANT = new THREE.Vector3(0.12, 0, 0);
 type Corps = { complet: boolean; p: THREE.Vector3[]; ligne: number };
 function corps(i: number): Corps {
@@ -203,7 +203,8 @@ describe('gestes de celui qui parle, hanches entre voisins, tête vers l\'orateu
     const parle = (d: number, hz = 60) => qui().map(i => { t = pendant(i, 300) - 0.7; return boucle(i, d, hz); }), loin = parle(20), pres = parle(10), pres120 = parle(10, 120);
     dire('T350 main-épaule à l\'horizontale : debout', temoin.toFixed(2), 'm ; qui parle, corps de foule', loin.map(r => r.env.toFixed(2)).join(' '), '; complet', pres.map(r => r.env.toFixed(2)).join(' '), '; course verticale : maintiens fixes', (100 * fixes).toFixed(1), 'cm, qui parle', [...loin, ...pres].map(r => (100 * r.monte).toFixed(0)).join(' '));
     dire('T350 main par image (bassin) : corps de foule', (100 * Math.max(...loin.map(r => r.pas))).toFixed(1), 'cm ; complet 60 Hz', (100 * Math.max(...pres.map(r => r.pas))).toFixed(1), 'cm ; 120 Hz', (100 * Math.max(...pres120.map(r => r.pas))).toFixed(1), 'cm');
-    for (const l of [loin, pres]) for (const r of l) { expect(r.complet).toBe(l === pres); expect(r.env).toBeGreaterThan(temoin); expect(r.monte).toBeGreaterThan(Math.max(0.12, 10 * fixes)); }
+    for (const l of [loin, pres]) for (const r of l) { expect(r.complet).toBe(l === pres); // un geste remplacé à cause d'un voisin (T353) peut rester à quelques millimètres en deçà
+      expect(r.env).toBeGreaterThan(0.98 * temoin); expect(r.monte).toBeGreaterThan(Math.max(0.12, 10 * fixes)); }
     // personnage complet : geste continu, bien en deçà du plus grand pas entre deux images cuites du corps de foule
     const cuit = Math.max(...loin.map(r => r.pas)); expect(cuit).toBeGreaterThan(0.03); expect(Math.max(...pres.map(r => r.pas))).toBeLessThan(0.6 * cuit); expect(Math.max(...pres120.map(r => r.pas))).toBeLessThan(0.35 * cuit);
   });
