@@ -1,5 +1,6 @@
-// Riposte du groupe : quand l'un des membres d'un petit groupe est frappé ou plaqué, les autres peuvent riposter avec lui (3 au plus).
+// Riposte du groupe : quand l'un des membres d'un petit groupe est frappé ou plaqué, les autres peuvent riposter avec lui (3 au plus ; les bagarreurs viennent tous, bagarre.ts).
 import { aCaractere, coupRendu, solidaire } from './caractere';
+import { ouvrirBagarre } from './bagarre';
 import { A_PUNCH, attacked, chase, M_FLEE, M_HOLD, M_IDLE, type Mind, rand } from './esprit';
 
 export const P_RALLY = 0.6;              // chance qu'un membre du groupe se joigne à la riposte
@@ -18,5 +19,6 @@ export function rally(minds: readonly Mind[], i: number, from: number, near: (j:
     if (rand(m) >= P_RALLY || attacked(minds, from, m)) continue;
     chase(m, A_PUNCH, from); m.mode = M_HOLD; m.t = 0.3 + 0.4 * rand(m); m.n = -1; k++;   // un temps de réaction, puis il y va
   }
+  if (aCaractere(minds[i])) ouvrirBagarre(minds, i, from);                        // T400 : à plusieurs, ils frappent à tour de rôle
   return k;
 }

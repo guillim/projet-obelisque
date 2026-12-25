@@ -19,3 +19,4 @@ export * from './comportements/public-spontane';
 // T314 : caractères et mémoire des personnes (shared/comportements/caractere.ts, memoire.ts).
 export * from './comportements/caractere';
 export * from './comportements/memoire';
+export * from './comportements/bagarre';
