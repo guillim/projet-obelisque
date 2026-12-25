@@ -18,7 +18,7 @@ import { posentOmbre } from './personnages/ombre-public';
 import { DEBOUT, marcheFoule, rapportPas } from './personnages/foule-marche';
 import { boitiers, BOITIERS_MAX, RANGE, rangement, tailleBoitier, telephonesFoule } from './personnages/foule-telephone';
 import { boucleAttitude, boucleParole, endroitParole, fonduAttitude, gesteVu, imageParole } from './personnages/attitudes';
-import { parolesFoule, type GroupeParole } from './personnages/foule-parole';
+import { EXPLIQUE, gestesGenes, parolesFoule, type GroupeParole } from './personnages/foule-parole';
 import { SAC, SACOCHE, porte } from './personnages/accessoires';
 import { graineTenue } from './personnages/motifs';
 import { attitudesFoule, hanchesEnTrop, sansHanches } from './personnages/foule-attitudes';
@@ -259,16 +259,25 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   // qui y prennent la parole à tour de rôle (deux, trois au plus) se tiennent en appui, d'où partent les gestes ; les autres écoutent.
   const cercles = new Map<number, number[]>();
   for (let i = n0; i < fin; i++) { const g = amb0?.grp?.[i] ?? -1; if (g >= 0 && !marcheur(i) && !crowd.assis?.[i] && crowd.loop[i] >= 3 && crowd.loop[i] <= 4) { const m = cercles.get(g); if (m) m.push(i); else cercles.set(g, [i]); } }
+  const voisinsDebout = (i: number) => { const v: [number, number][] = []; for (let j = 0; j < crowd.n; j++) if (j !== i && !marcheur(j) && !crowd.assis?.[j]) v.push([crowd.hx[j], crowd.hy[j]]); return v; };
+  const genesDe = (i: number, c: number) => gestesGenes(crowd.hx[i], crowd.hy[i], crowd.h[i], c, voisinsDebout(i));
+  /** Appuyée du côté c, son bras de ce côté (celui qui explique) est-il libre ? */
+  const bras = (i: number, c: number) => !(genesDe(i, c) >> EXPLIQUE & 1);
   const appuye = (i: number) => (tn.t[i * TENUE + 12] === 6 || tn.t[i * TENUE + 12] === 7 ? 1 : 0) + (parleur(i) ? 2 : 0);
   const parlent: GroupeParole[] = [...cercles.values()].filter(m => m.some(parleur)).map(gens => {
-    const orateurs = gens.filter(i => !tels.role[i]).sort((i, j) => appuye(j) - appuye(i) || i - j).slice(0, 3); for (const i of orateurs) if (!appuye(i)) tn.t[i * TENUE + 12] = 6 + (i & 1);
-    return { gens, orateurs }; }).filter(g => g.orateurs.length > 1), paroles = parolesFoule(crowd.n, parlent);
+    // T353 : pas de bras dans un voisin proche, de quelque groupe qu'il soit. Qui en a un du côté de son appui s'appuie sur l'autre jambe ;
+    // qui en a des deux côtés laisse la parole à d'autres, s'il en reste deux
+    const rang = gens.filter(i => !tels.role[i]).sort((i, j) => appuye(j) - appuye(i) || i - j), libres = rang.filter(i => bras(i, 0) || bras(i, 1));
+    const orateurs = (libres.length > 1 ? libres : rang).slice(0, 3);
+    for (const i of orateurs) { if (!appuye(i)) tn.t[i * TENUE + 12] = 6 + (i & 1); const c = tn.t[i * TENUE + 12] - 6; if (!bras(i, c) && bras(i, 1 - c)) tn.t[i * TENUE + 12] = 7 - c; }
+    const genes = orateurs.map(i => genesDe(i, tn.t[i * TENUE + 12] - 6));
+    return { gens, orateurs, genes }; }).filter(g => g.orateurs.length > 1), paroles = parolesFoule(crowd.n, parlent, i => !crowd.out[i]);
   const atts = attitudesFoule(crowd.n, i => { const m = tn.t[i * TENUE + 12]; return parleur(i) || calme[i] || i >= n0 && !marcheur(i) && !crowd.assis?.[i] && crowd.loop[i] === 3 && !tels.role[i] && (m === 6 || m === 7) ? m - 6 : -1; },
     i => (porte(graineTenue(tn.t, i * TENUE), false) & (SAC | SACOCHE)) !== 0, hxT, crowd.hy, sansHanches(crowd.n, hanche, hxT, crowd.hy));
   /** Debout sans rien faire d'autre : à l'attente, dans une conversation, ou au concert sans danser. */
   const pose3 = (i: number) => crowd.loop[i] === 3 || crowd.loop[i] === 4 || calme[i] === 1 && crowd.loop[i] === 0;
   /** Elle peut parler et écouter : ni bousculée, ni sortie de la foule, ni tournée vers une bagarre. */
-  const dispo = (i: number) => { const u = humeur(crowd); return !crowd.out[i] && pose3(i) && u.vu[i] <= 0 && u.tp[i] <= 0; };
+  const dispo = (i: number) => { if (crowd.out[i] || !pose3(i)) return false; const u = humeur(crowd); return u.vu[i] <= 0 && u.tp[i] <= 0; };
   const attW = (i: number, t: number) => atts.qui[i] && pose3(i) ? atts.poids(i, t) * paroles.bras(i, t) * fonduAttitude(dist[i], atts.att(i, t)) : 0;
   /** C'est son tour, et son corps de foule montre un geste (sinon : bras le long du corps). */
   const enGeste = (i: number) => paroles.parle(i, tGarde) && dispo(i) && gesteVu(paroles.axe(i, tGarde), paroles.place(i, tGarde));
