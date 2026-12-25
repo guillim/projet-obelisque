@@ -210,6 +210,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 ## Files
 
+- `client/src/decor/sol-garees.ts` (T300: the baked shadow of a taken parked car, erased and restored; `voitures.md`)
 - `client/src/decor/fenetres-nuit.ts` (T255: lit windows at night: palace bays `FENETRES` and attribute `aFen`, hook `fenetreShader`, mask `lueurMasque`, far windows `fenetresLoin`), `client/src/decor/lampes-pierre.ts` (T255: lamp light on the stone near a lamp, `decalquesLampes`, list of lit meshes `LAMPE_PIERRE.noms`).
 - `client/src/decor/phares.ts` (T257: car lights at the festival night, the pools of light on the road: `PHARES`, `EVENTAILS`, `portee`, `phareVoiture`, `poserPhares`, `pharesDeNuit`; rules in `lumiere.md`, wiring in `voitures.md`).
 - world and movement: `world.ts` (map, statics, lanes, props, work sites, balloon posts), `map-data.ts`, `marks-data.ts`, `furniture-data.ts` (generated, do not edit), `walker.ts`, `car.ts`, `traffic.ts`, `peds.ts`, `but.ts` (T51 goals),  `lap.ts`, `proto.ts` (constants, spawns, coins);
