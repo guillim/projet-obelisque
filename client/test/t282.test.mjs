@@ -56,4 +56,27 @@ describe('T282 : rue Royale après la revue 2', () => {
     const ys = droites.map(t => (t[0][1] + t[1][1] + t[2][1]) / 3).sort((p, q) => p - q), trumeau = ys[0] + 3.8333 / 2;
     expect(mur.some(q => dedans(trumeau, 1.5, q))).toBe(true);
   });
+  it('platanes : le lot porte la teinte du dessous du houppier et du bois, et le lecteur la rend', () => {
+    const lot = paquet.inst.find(i => i.nom === 'arbres-pres-royale');
+    expect(lot.teinte.voute.length).toBe(3); expect(lot.teinte.bois.length).toBe(3);
+    for (const v of [...lot.teinte.voute, ...lot.teinte.bois]) { expect(v).toBeGreaterThan(1.1); expect(v).toBeLessThan(2); }
+    // jaune-vert : moins de bleu que de vert sous les feuilles
+    expect(lot.teinte.voute[2]).toBeLessThan(lot.teinte.voute[1] - 0.3);
+  });
+  it('contre-allées de l\u2019église : cônes et chaînes dans le solide de leur groupe, peinture à la hauteur de la dalle', () => {
+    const groupes = paquet.sim.solides.filter(s => s.tag === 'zone-borne' && s.hh > 4);
+    expect(groupes.length).toBe(16); for (const s of groupes) { expect(Math.abs(s.x)).toBeGreaterThan(28.6); expect(Math.abs(s.x)).toBeLessThan(29.1); expect(s.z).toBeGreaterThan(0.7); }
+    // tout sommet du mobilier bas au bord de la contre-allée (cônes, chaînes) est dans un de ces solides : rien ne se traverse
+    const P = reunir(paquet, 'royale-mobilier').att.position.a; let n = 0;
+    for (let i = 0; i < P.length; i += 3) {
+      const x = P[i], y = -P[i + 2], z = P[i + 1]; if (Math.abs(x) < 28.6 || Math.abs(x) > 29.1 || y < 512 || y > 642 || z > 0.8) continue;
+      n++; expect(groupes.some(s => Math.abs(x - s.x) <= s.hw + 0.02 && Math.abs(y - s.y) <= s.hh + 0.02), `sommet (${x.toFixed(2)} ; ${y.toFixed(2)})`).toBe(true);
+    }
+    // 16 groupes de 4 cônes à 5 pans (au moins 20 sommets par cône) et 3 chaînes
+    expect(n).toBeGreaterThan(16 * 4 * 20);
+    const Q = maille('royale-peinture').att.position.a; let chaussee = Infinity, allee = Infinity, m = 0;
+    for (let i = 0; i < Q.length; i += 3) { const x = Math.abs(Q[i]), y = -Q[i + 2]; if (x > 28.4 && x < 35 && y > 506 && y < 648) { m++; allee = Math.min(allee, Q[i + 1]); } else chaussee = Math.min(chaussee, Q[i + 1]); }
+    // 2 côtés × (1 rive + 24 traits + 2 passages) rubans de 4 sommets ; sur la dalle, donc plus haut que la peinture de la chaussée
+    expect(m).toBe(2 * 27 * 4); expect(allee).toBeGreaterThan(chaussee + 0.05);
+  });
 });
