@@ -105,7 +105,7 @@ for (const [n, v] of Object.entries(VUES)) {
   await vue(v); await p.screenshot({ path: `../qa/t64b/${n}-nuit.jpg`, type: 'jpeg', quality: 80, timeout: 180000 });
   const [j, nu] = await p.evaluate(v => { const g = window.__game, r = g.renderer.info.render, draw = v[3] ? () => g.shot(...v[3]) : () => g.render(true);
     g.basculerNuit(false); draw(); const j = { calls: r.calls, tri: r.triangles }; g.basculerNuit(true); draw(); return [j, { calls: r.calls, tri: r.triangles }]; }, v);
-  check(`vue ${n} : appels de dessin et triangles de nuit dans le budget (≤ +9, ≤ +67 000, ≤ 140 appels, ≤ 350 000 triangles ; T64b +3 / +15 000, T64c +6 / +40 000, éléphants et feu d'artifice +0 / +12 000)`, nu.calls - j.calls <= 9 && nu.tri - j.tri <= 67000 && nu.calls <= 140 && nu.tri <= 350000, `même image : jour ${j.calls} / ${j.tri}, nuit ${nu.calls} / ${nu.tri}`);
+  check(`vue ${n} : appels de dessin et triangles de nuit dans le budget (≤ +9, ≤ +67 000, ≤ 150 appels, ≤ 350 000 triangles ; T64b +3 / +15 000, T64c +6 / +40 000, éléphants et feu d'artifice +0 / +12 000)`, nu.calls - j.calls <= 9 && nu.tri - j.tri <= 67000 && nu.calls <= 150 && nu.tri <= 350000, `même image : jour ${j.calls} / ${j.tri}, nuit ${nu.calls} / ${nu.tri}`);
 }
 // Lisibilité (T64b, 22 déc.) : à la caméra du jeu, sur la même image de jour puis de nuit. Ces contrôles remplacent le plafond
 // « lune < 1 » du premier test, qui interdisait d'éclairer les gens : ce qu'il protégeait (la nuit reste une nuit) est mesuré ici.

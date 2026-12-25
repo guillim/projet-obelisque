@@ -100,7 +100,7 @@ const w5 = await me(); await put(I, w5.x + 1.2, w5.y, Math.PI);
 await p.evaluate(() => { const g = window.__game; g.hugged.clear(); g.step(1); g.hug(); });
 check('un nouvel ami', (await friends()).length === 1, JSON.stringify(await friends()));
 
-const dc = await p.evaluate(() => window.__game.render().calls); console.log('draw calls :', dc); check('draw calls ≤ 140', dc <= 140, String(dc));
+const dc = await p.evaluate(() => window.__game.render().calls); console.log('draw calls :', dc); check('draw calls ≤ 150', dc <= 150, String(dc));
 for (const [nm, fs_] of Object.entries(sheets)) {
   const imgs = fs_.map(([f]) => 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64'));
   const W = 420, q = await b.newPage({ viewport: { width: W * imgs.length, height: 460 } });

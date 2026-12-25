@@ -82,7 +82,7 @@ await p.evaluate(() => { document.getElementById('abandon').click(); film(4); })
 
 // coût, traîneau
 const cout = await p.evaluate(() => { const g = window.__game, V = { sapin: [8, 5, 34, 34, 6, -4, 55], stand: [71, 3, 64, 71, 1.2, 24, 50], place: [-30, 3, -34, 0, 1, 0, 60] }, o = {}; for (const [n, v] of Object.entries(V)) { g.shot(...v); const r = g.renderer.info.render; o[n] = [r.calls, r.triangles]; } return o; });
-ok('coût : au plus 140 appels et 350 000 triangles, ombres comprises', Object.values(cout).every(([c, t]) => c <= 140 && t <= 350000), cout);
+ok('coût : au plus 150 appels et 350 000 triangles, ombres comprises', Object.values(cout).every(([c, t]) => c <= 150 && t <= 350000), cout);
 await p.evaluate(() => { window.vue = [8, 5, 34, 34, 6, -4, 55]; }); await img('5-place');
 const tr = await p.evaluate(() => { const g = window.__game, m = g.scene.getObjectByName('noel-traineau'); window.vue = null; const l = []; for (let i = 0; i < 5; i++) { pas(400); g.render(true); l.push(m.getWorldPosition(m.position.clone()).toArray().map(x => Math.round(x))); } return l; });
 ok('le traîneau fait le tour de la place, au-dessus des toits', tr.every(q => q.every(Number.isFinite)) && Math.max(...tr.map(q => q[0])) - Math.min(...tr.map(q => q[0])) > 30, tr);

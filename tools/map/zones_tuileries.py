@@ -33,6 +33,13 @@ P_TRONC, P_MOBILIER = 130, 200       # portées (m) : troncs des bosquets ; mobi
 AIRE = [(X_PLACE - 3.2, -2.9, 110.0, 2.9), (108.2, -14.5, 140.0, 14.5), (137.0, -90.6, 260.0, 90.6),
         (257.0, Y_SUD, X_JEU, 113.0), (257.0, 110.0, X_JEU, 137.5), (271.0, 134.5, X_JEU, Y_NORD)]
 
+# T287 : plates-bandes de buis au pied des murs (a, b, demi-épaisseur, hauteur, bouts fermés) : recoins nord et sud derrière les piles
+# de la grille, pieds des deux murs du couloir, retour du mur sud à l'entrée du fer à cheval, pied est, retour et flanc de la terrasse
+# du Jeu de Paume. `client/test/t287.test.mjs` fait le tour de l'aire et échoue si un marcheur bute à plus de 1,2 m de tout dessin.
+BUIS = [((110.7, 16.15), (116.6, 16.15), 1.45, 1.1, ''), ((109.9, -15.95), (115.75, -15.95), 1.2, 1.1, ''),
+        ((116.8, 15.0), (136.7, 14.9), 0.32, 0.7, 'b'), ((116.0, -14.8), (135.9, -14.8), 0.2, 0.7, 'b'), ((136.55, -23.0), (136.55, -15.1), 0.42, 0.7, 'a'),
+        ((256.42, 91.0), (256.42, 138.0), 0.55, 0.7, ''), ((256.9, 138.0), (271.04, 137.95), 0.4, 0.7, ''), ((270.68, 138.4), (270.68, 157.4), 0.36, 0.7, '')]
+
 PIERRE, PIERRE_B, SOCLE, BALUSTRE = (200, 197, 186), (210, 207, 197), (180, 177, 166), (170, 166, 154)
 MARBRE, GRAVIER, TERRE, HERBE = (214, 208, 196), (240, 226, 184), (224, 198, 150), (172, 190, 98)
 PAVE, FONTE, VERT, VERT_B = (176, 177, 174), (59, 74, 71), (124, 172, 62), (70, 100, 62)
@@ -249,6 +256,16 @@ def construire(d):
         T.bloc(cx - 1.3, cy - 1.3, cx + 1.3, cy + 1.3, 0, 4.1, PIERRE_B, 'sne'); T.bloc(cx - 1.5, cy - 1.5, cx + 1.5, cy + 1.5, 4.1, 4.4, PIERRE_B, 'hbsne')
         solide(cx, cy, 1.3, 1.3, 'zone-pile', 4.4)
 
+    # T287 : buis au pied des murs. L'aire de jeu est faite de boîtes droites : par endroits elle s'arrête 1,1 à 3,3 m avant le mur
+    # dessiné (les deux recoins derrière les piles de la grille, le pied est et le retour de la terrasse du Jeu de Paume, le couloir),
+    # et le marcheur butait là sur rien. Une plate-bande de buis taillé remplit chaque marge : il bute sur elle. Pas de solide : c'est
+    # le bord de l'aire qui arrête, et le catalogue (`aire`, shared/zones.ts, que le serveur lit aussi) ne bouge pas.
+    def buis(a, b, e, h, bouts=''):
+        G.haie(a, b, e, h); L = math.dist(a, b); u = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); n = (u[1], -u[0])
+        for p, sg, c in ((a, -1, 'a'), (b, 1, 'b')):
+            if c in bouts: G.bande((p[0] + n[0] * e, p[1] + n[1] * e), (p[0] - n[0] * e, p[1] - n[1] * e), 0, h, 'haie', [0.8, 0.8, 0.7], (u[0] * sg, u[1] * sg, 0))
+    for a, b, e, h, bouts in BUIS: buis(a, b, e, h, bouts)
+
     # ------------------------------------------------------------------ pavillons jumeaux sur les terrasses (Jeu de Paume, Orangerie)
     for nom, (x0, y0, x1, y1) in BAT.items():
         z0, z1 = H_TER, H_TER + 8.0
@@ -379,7 +396,8 @@ def construire(d):
             F.plan([(ua, ya, 2.62), (ub, ya, 2.62), (ub, yb, 2.2), (ua, yb, 2.2)], c, (0, vers, 2))
             F.plan([(ua, ya, 2.6), (ub, ya, 2.6), (ub, yb, 2.18), (ua, yb, 2.18)], c, (0, -vers, -2), 0.6)
             F.plan([(ua, yb, 2.2), (ub, yb, 2.2), (ub, yb, 2.03), (ua, yb, 2.03)], c, (0, vers, 0), 0.9)
-        solide(xm, ym, (x1 - x0) / 2, (y1 - y0) / 2, 'zone-kiosque', 3.0); ombres_kiosques.append(('b', xm, ym, (x1 - x0) / 2 + 0.7, (y1 - y0) / 2 + 0.7, 2.9, 0.88))
+        # T287 : le solide prend la tablette du comptoir (34 cm à 1 m du sol : un marcheur appuyé au kiosque l'avait dans le ventre)
+        solide(xm, ym + vers * 0.17, (x1 - x0) / 2, (y1 - y0) / 2 + 0.17, 'zone-kiosque', 3.0); ombres_kiosques.append(('b', xm, ym, (x1 - x0) / 2 + 0.7, (y1 - y0) / 2 + 0.7, 2.9, 0.88))
         if raye: return
         for k, dx in enumerate((-2.5, 0.0, 2.5)):
             x, y = xm + dx, ya + vers * 3.0
@@ -444,6 +462,11 @@ def construire(d):
     for e in d['fleurs']:
         g = net(e['s'])
         if len(g) >= 3 and X_PLACE < centre(e)[0] < X_FIN and abs(centre(e)[1]) < 140: G.bordure(g, 'fleurs', 0.6, 0.1, [1.05, 1.05, 0.95])
+        # T287 : un massif posé sur l'allée, hors de toute pelouse à arceaux (un seul au relevé, au pied est de la terrasse du Jeu de
+        # Paume), se traversait : son emprise est un solide, par bandes d'un mètre au plus
+        if len(g) >= 3 and en_jeu(*centre(e)) and not any(dedans(net(q['s']), *centre(e)) for q in d['pelouses'] if len(q.get('s', ())) >= 3):
+            xa, xb = min(p[0] for p in g), max(p[0] for p in g); pas = (xb - xa) / math.ceil(xb - xa)
+            for xm, u, v in bandes(g, pas, xa, xb - 1e-6): solide(xm, (u + v) / 2, pas / 2, (v - u) / 2, 'zone-massif', 0.6)
         # T285 : au bout est, les massifs du sud ont leur centre au-delà de la fin du paquet et n'étaient pas dessinés (le nord fleuri,
         # le sud nu) : leurs côtés à moins de 12 m de la fin le sont ; et tout massif du bout a un second rang plus haut en retrait
         # (plantation d'été de 0,6 à 1,2 m sur les photos, pas un liseré)
@@ -657,7 +680,10 @@ def construire(d):
     for x, y in sorted(centre(o) for o in d['oeuvres']):
         if not en_jeu(x, y, 0.8) or not libre(x, y, 0.8): continue
         vers = math.atan2(-y, 245.0 - x) if x < 300 else (math.pi / 2 if y < 0 else -math.pi / 2)   # tournée vers le bassin, puis vers l'allée
-        if x < 210 and abs(y) < 40: poser('fig-couchee', x, y, vers + math.pi / 2, 0.9, 2.5, 'zone-statue', boite=(1.1, 1.1), ombre=(1.0, 1.0, 1.9, 0.85))
+        if x < 210 and abs(y) < 40:
+            # T287 : le solide est le socle (3,24 × 1,64 m), tourné comme lui ; un carré droit de 2,2 m laissait ses bouts se traverser
+            poser('fig-couchee', x, y, vers + math.pi / 2, 0.9, 2.5, 'zone-statue', boite=(1.62, 0.82), ombre=(1.0, 1.0, 1.9, 0.85))
+            solides[-1]['ca'], solides[-1]['sa'] = round(math.cos(vers + math.pi / 2), 4), round(math.sin(vers + math.pi / 2), 4)
         elif n_fig % 5 == 4: poser('vase', x, y, 0.0, 0.55, 2.4, 'zone-statue', ombre=(0.45, 0.45, 2.3, 0.85))
         else: poser('fig-debout', x, y, vers, 0.6, 3.6, 'zone-statue', ombre=(0.4, 0.4, 3.3, 0.85))
         n_fig += 1
