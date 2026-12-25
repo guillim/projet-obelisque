@@ -23,6 +23,7 @@ const M = await import('../src/jeu/monde'); return { K_ME: -2, pedAct: new Array
 vi.mock('../src/jeu/plaquage', () => ({ npcDuo: () => false }));
 vi.mock('../src/jeu/emoticones', () => ({ npcReact: rien, npcDit: rien }));
 vi.mock('../src/jeu/reseau', () => ({ remotes: [] }));
+vi.mock('../src/jeu/emoticones', () => ({ npcDit: rien }));
 vi.mock('../src/jeu/explosions', () => ({ horsService: () => false, obstacle: rien }));
 vi.mock('../src/jeu/looping', () => ({ enLAir: () => false }));
 vi.mock('../src/decor/noel', () => ({ enNoel: () => H.noel }));
