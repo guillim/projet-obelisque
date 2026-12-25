@@ -1,6 +1,6 @@
 // T141 (propriétaire, 23 déc. : « i love version A. please implement it ») — les arbres lointains en images.
 // Au-delà d'une cinquantaine de mètres, la couronne pleine (28 triangles et neuf bosses : des « rochers verts » aux arêtes
-// droites) laisse la place à une image d'arbre tournée vers la caméra, tirée d'un atlas de quatre marronniers cuits hors ligne
+// droites) laisse la place à une image d'arbre tournée vers la caméra, tirée d'un atlas de quatre arbres cuits hors ligne
 // (`tools/arbres/cartes.py`, notre code seul). La découpe est dans l'alpha de l'image (alpha testé, « alpha to coverage »), sur
 // un polygone de 24 triangles serré autour d'elle, dessiné après tout l'opaque : du ciel entre les feuilles, au prix de
 // fragments tramés que le GPU d'un téléphone ne sait pas éliminer (chiffres dans `docs/domaines/decor.md`).
@@ -13,8 +13,9 @@
 // les pondère selon le côté d'où vient le soleil pour cette carte et les multiplie par les lumières du feuillage (`LUM`,
 // `feuillage.ts`), que la nuit du passage règle déjà. Fragment : une lecture de texture et quatre multiplications.
 import * as THREE from 'three';
-import { ATLAS, CADRE, ECRANS, ENVELOPPES } from './arbres-loin-data';
+import { ATLAS, CADRE, CADRES, ECRANS, ENVELOPPES } from './arbres-loin-data';
 import { BAS, CARTE_LOIN, GAIN_LOIN, GIVRE, givreImage, glslClair, HAUT, JOUEUR, LUM, sansFeuilles, VENT_ARBRES, VOUTE } from './feuillage';
+import { allure, GLSL_DOME, GLSL_EVASE, GLSL_PORT, poserAllure } from './allure';
 import { VENT, ventBloc } from '../saison';
 import { SH } from '../soleil';
 import { WORLD } from '@shared/world';
@@ -80,16 +81,17 @@ const BROUILLARD_CARTE = `#ifdef USE_FOG
  *  trouée (du feuillage à l'ombre, vu entre les feuilles). */
 export const ECRAN = { recul: 0.3, ombre: 0.42 } as const;
 const RECUL_CARTE = 0.4;
+/** T392 — dessous sombre et cime claire de chaque couronne, le jour (m) : la cime d'un arbre se détache sur le bas de celui de derrière. */
+export const RELIEF = { bas: 0.62, haut: 1.18, de: 5, a: 11, /** part gardée près du joueur, qui n'en voit que le dessous */ pres: 0.4 } as const;
 /** T233 — part de la lumière des lampadaires (`LUM.lampes`, la nuit) que prend une image : les arbres proches, qui la recevaient
  *  sur leur couronne pleine (T88), sont des images. Réglée à l'œil sur une vue de nuit, pas mesurée. */
 const LAMPES_IMAGE = 0.5;
 /** Largeur d'une image, au moins cette part de sa hauteur : une couronne taillée autour d'un lampadaire (jusqu'à 45 % de sa
  *  largeur, `arbres.ts`) donnait une image écrasée, aux feuilles étirées en hauteur ; à plat derrière l'axe, l'image n'avale pas la lanterne. */
 export const ETROIT = 0.8;
-/** Cadre de chaque image de l'atlas, serré sur son enveloppe : le carré des images des massifs lointains. */
-export const CADRES_MASSIF: number[][] = ENVELOPPES.map(p => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  for (let k = 0; k < p.length; k += 2) { x0 = Math.min(x0, p[k]); x1 = Math.max(x1, p[k]); y0 = Math.min(y0, p[k + 1]); y1 = Math.max(y1, p[k + 1]); }
-  return [x0, y0, x1, y0, x1, y1, x0, y1]; });
+/** Cadre de chaque image de l'atlas, serré sur sa découpe (T392 ; sur son enveloppe avant, un huitième de surface tramée en plus) :
+ *  le carré des images des massifs lointains. */
+export const CADRES_MASSIF: number[][] = CADRES.map(([x0, y0, x1, y1]) => [x0, y0, x1, y0, x1, y1, x0, y1]);
 /** Matrice d'une image de massif : place, échelles, et le drapeau « lointain » dans un élément de la dernière ligne que
  *  rien d'autre ne lit (la matrice du maillage est l'identité ; le shader ne prend que les colonnes de place et d'échelle). */
 export const MASSIF_DRAPEAU = 3;
@@ -99,6 +101,8 @@ export function matriceMassif(m: THREE.Matrix4, x: number, y: number, hs: number
 
 /** Nombres par image dans la liste des massifs (`lointain.ts`) : x, y (simulation), échelle verticale, échelle horizontale, ton. */
 export const CARTE_N = 5;
+/** T392 : part de la largeur donnée par la liste (les images neuves emplissent mieux leur cadre ; moins de surface tramée). */
+const ETROIT_MASSIF = 0.82;
 let materiau: THREE.Material | null = null;
 /** T210 : les images des massifs lointains (`liste`, `CARTE_N` nombres par arbre), fixes, dans un second maillage du matériau
  *  des images de T141 (même programme) : un carré de quatre triangles par arbre au lieu de l'éventail de 24 (à plus de 60 m, la
@@ -107,7 +111,10 @@ let materiau: THREE.Material | null = null;
 export function cartesMassifs(scene: THREE.Scene, liste: readonly number[]): THREE.InstancedMesh | null {
   if (!materiau || !liste.length) return null;
   const nm = liste.length / CARTE_N, wm = new THREE.InstancedMesh(eventail(CADRES_MASSIF), materiau, nm), mm = new THREE.Matrix4(), c = new THREE.Color();
-  for (let k = 0; k < nm; k++) { matriceMassif(mm, liste[k * CARTE_N], liste[k * CARTE_N + 1], liste[k * CARTE_N + 2], liste[k * CARTE_N + 3]); wm.setMatrixAt(k, mm); wm.setColorAt(k, c.setScalar(liste[k * CARTE_N + 4])); }
+  for (let k = 0; k < nm; k++) { const [x, y, hs, hx, t] = liste.slice(k * CARTE_N, (k + 1) * CARTE_N); matriceMassif(mm, x, y, hs, hx); c.setScalar(t);
+    // T392 : son allure, comme les arbres de la place (pas la verdure du mur, des images d'arbres au tiers de leur taille)
+    if (hs > 0.5) { const a = allure(x, y); poserAllure(matriceMassif(mm, x, y, hs, hx * a.large * ETROIT_MASSIF), a); c.setRGB(a.ton[0] * t, a.ton[1] * t, a.ton[2] * t); }
+    wm.setMatrixAt(k, mm); wm.setColorAt(k, c); }
   wm.frustumCulled = false; wm.name = 't210-massifs'; wm.renderOrder = 1; scene.add(wm); return wm;
 }
 
@@ -154,8 +161,8 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying 
 	mat4 hm = modelMatrix * instanceMatrix; vec2 hj = instanceMatrix[3].xz;
 	float hs = length( instanceMatrix[1].xyz ), hx = 0.5 * ( length( instanceMatrix[0].xyz ) + length( instanceMatrix[2].xyz ) ), hdj = distance( hj, uJoueur );
 	// propres à chaque arbre, tirés de sa place : hauteur du dôme (la même que celle de sa couronne pleine), image, sens
-	float ha = fract( sin( hj.x * 0.731 + hj.y * 1.137 ) * 437.585 ), hh = 0.84 + 0.4 * ha;
-	float hq = floor( fract( ha * 7.31 + 0.13 ) * 4.0 ), hmi = fract( ha * 23.7 ) < 0.5 ? -1.0 : 1.0;
+	${GLSL_DOME}
+	${GLSL_PORT}
 	vec4 hsel = vec4( equal( vec4( hq ), vec4( 0.0, 1.0, 2.0, 3.0 ) ) );
 	vec2 hp = vec2( dot( aX, hsel ), dot( aY, hsel ) );
 	#ifdef OMBRE
@@ -164,6 +171,7 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying 
 	#ifdef USE_MAP
 	  vMapUv = ( vec2( mod( hq, 2.0 ), floor( hq * 0.5 ) ) + ( hp - vec2( ${f(CADRE.x0)}, ${f(CADRE.y0)} ) ) / ${f(CADRE.cote)} ) * 0.5;
 	#endif
+	${GLSL_EVASE}
 	// la carte : dans le plan vertical qui passe par l'axe de l'arbre, face à la caméra, reculée de 40 cm (un lampadaire planté
 	// au ras de la couronne reste devant) ; son écran opaque, 50 cm derrière elle
 	vec3 hc = ( hm * vec4( 0.0, ${f(CARTE_LOIN.centre)}, 0.0, 1.0 ) ).xyz, hv = cameraPosition - hc;
@@ -175,7 +183,7 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying 
 	// T210 : image d'un massif lointain (drapeau dans la matrice) : toujours entière, et voilée comme la ville lointaine
 	hk *= mix( 1.0, smoothstep( ${f(VOUTE.image[0])}, ${f(VOUTE.image[1])}, hd / hx ), 1.0 - smoothstep( ${f(VOUTE.hauteur[0])}, ${f(VOUTE.hauteur[1])}, cameraPosition.y ) );
 	float hlo = instanceMatrix[0].w; hk = max( hk, hlo );
-	vec3 hw = hm[3].xyz + vec3( 0.0, ( ${f(BAS)} + ( hp.y - ${f(BAS)} ) * hh ) * hs, 0.0 ) + hR * ( hp.x * hmi * mix( max( hx, ETROIT * hs ), hx, hlo ) * LARGEUR );
+	vec3 hw = hm[3].xyz + vec3( 0.0, ( ${f(BAS)} + ( hp.y - ${f(BAS)} ) * hh ) * hs, 0.0 ) + hR * ( hp.x * hmi * mix( max( hx, ETROIT * hs * min( hh, 1.0 ) ), hx, hlo ) * LARGEUR );
 	hw = mix( hc, hw, hk ) + hF * ( position.z * ${f(COQUE.bombe)} * min( hx, hs ) * hk - RECUL );
 	vec4 mvPosition = viewMatrix * vec4( hw, 1.0 ); gl_Position = projectionMatrix * mvPosition;
 	vBrume = hlo * ( 1.0 - exp( - max( 0.0, - mvPosition.z - ${f(BRUME_LOIN.debut)} ) / ${f(BRUME_LOIN.longueur)} ) );
@@ -190,6 +198,9 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying 
 	vColor.rgb = mix( vColor.rgb, vec3( 1.0 ), ${f(GIVRE.image.ton)} );
 	#endif
 	hal *= hcl;
+	#ifndef NEIGE
+	hal *= mix( 1.0, mix( ${f(RELIEF.bas)}, ${f(RELIEF.haut)}, smoothstep( ${f(RELIEF.de)}, ${f(RELIEF.a)}, hp.y ) ), uGainLoin * ${f(1 / GAIN_LOIN.value)} * mix( ${f(RELIEF.pres)}, 1.0, max( hlo, ${glslClair('hdj')} ) ) );
+	#endif
 	vCG = uLS * hal * ( 0.85 * max( -hsr, 0.0 ) + 0.07 * hwf ); vCD = uLS * hal * ( 0.85 * max( hsr, 0.0 ) + 0.07 * hwf );
 	// T233 : la lumière chaude des lampadaires de la place (la nuit ; nulle le jour), comme sur les couronnes pleines de T88 : le
 	// bas des premiers rangs, quand l'image regarde vers la place (pas les images lointaines ni la verdure du mur : hlo)
