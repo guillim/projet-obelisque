@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const PORT = +(process.env.PROCHES_PORT || 2675), ROOT = `http://127.0.0.1:${PORT}`, DIST = path.resolve('dist'), QA = path.resolve('../qa/t74');
-const VUES = process.argv.includes('--vues'), V = 'p2';
+const VUES = process.argv.includes('--vues'), V = 'p3';
 const PAQUET = process.env.PROCHES_PAQUET ? path.resolve(process.env.PROCHES_PAQUET) : path.join(DIST, 'tex');
 if (!fs.existsSync(path.join(PAQUET, `${V}-manifeste.txt`))) { console.log(`ÉCHEC paquet ${V} absent de ${PAQUET} : le faire avec tools/humans/proches/pack.py`); process.exit(1); }
 const MAN = JSON.parse(fs.readFileSync(path.join(PAQUET, `${V}-manifeste.txt`), 'utf8')), NM = MAN.modeles.length;

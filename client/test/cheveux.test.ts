@@ -12,10 +12,11 @@ import { inflateRaw } from '../src/blob';
 import { lireGeo, matProche, cartesAttente } from '../src/personnages/proches';
 import { crowdMat } from '../src/personnages/materiaux';
 import { PROCHES_VERSION } from '../src/personnages/paquet';
+import { nomPaquet } from './paquet-commite';
 
 const PAQUET = import.meta.glob('../public/tex/p*-*', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const PACK_PY = import.meta.glob('../../tools/humans/proches/pack.py', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-const lire = (nom: string) => PAQUET[`../public/tex/${PROCHES_VERSION}-${nom}.txt`];
+const lire = (nom: string) => PAQUET[`../public/tex/${nomPaquet(nom)}.txt`];
 const MAN = JSON.parse(lire('manifeste')) as { version: string; modeles: { nom: string; fichiers: { geo: { taille: number } } }[] };
 // os de la tête dans l'ordre des 22 os (pack.py, OS) et hauteur du centre de la tête au-dessus de lui (pack.py, CENTRE_TETE)
 const TETE = 5, CENTRE = 0.11;
@@ -66,7 +67,7 @@ describe('T100 — cheveux et oreilles des personnes du paquet', () => {
     expect(/^VERSION = '(\w+)'/m.exec(py)?.[1]).toBe(PROCHES_VERSION);
     expect(MAN.version).toBe(PROCHES_VERSION);
     const noms = Object.keys(PAQUET).map(n => n.split('/').pop()!);
-    expect(noms.filter(n => !n.startsWith(`${PROCHES_VERSION}-`))).toEqual([]);
+    expect(noms.filter(n => n !== `${PROCHES_VERSION}-manifeste.txt` && !MAN.modeles.some(m => n.startsWith(nomPaquet(m.nom + '-geo').slice(0, -3))))).toEqual([]);
     expect(noms.length).toBe(1 + 4 * MAN.modeles.length);
   });
 });
