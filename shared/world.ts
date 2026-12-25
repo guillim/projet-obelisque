@@ -666,6 +666,13 @@ export function poserRonds(ronds: readonly StaticShape[], present: boolean): voi
   }
 }
 
+/** T326 : un rond mobile (trottinette laissée ailleurs) change de place ; le même dans STATICS et SOLIDS, grille refaite. */
+export function deplacerRond(b: StaticShape, x: number, y: number): void {
+  poserRonds([b], false);
+  const s = retires.get(b); b.x = x; b.y = y; if (s) { s.x = x; s.y = y; }
+  poserRonds([b], true);
+}
+
 // Zones de promenade des piétons d'ambiance [xmin, xmax, ymin, ymax] : terre-plein, intérieur des huit anciens fossés,
 // trottoirs nord et sud, et (zones 13 à 18) la demi-place est piétonne : le long du terre-plein, sur l'axe vers la grille
 // des Tuileries, le long du trottoir est, et au nord et au sud entre les anciens fossés et la chaussée.

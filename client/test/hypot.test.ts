@@ -22,7 +22,7 @@ describe('Math.hypot (B411)', () => {
       effects: 0, net: 0, guet: 0, 'zones/cycle': 0, 'decor/contexte': 0, 'personnages/calin': 0, 'personnages/escalade': 0, 'personnages/pieds': 0,
       'personnages/cap': 0, 'personnages/locomotion': 0,
       // textures, géométries et placement : une fois
-      explosion: 2, balloons: 1, densite: 1, 'decor/arbres': 1, 'personnages/rendu': 2,
+      explosion: 2, balloons: 1, 'decor/arbres': 1, 'personnages/rendu': 2,
       // débris : couleurs au chargement, puis à l'émission (chute, roue arrachée)
       debris: 4,
     };

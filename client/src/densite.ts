@@ -6,7 +6,7 @@
 // Tout est généré ici : aucune marque.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BALLOON_SPOTS, BINS, BUS_POLE_LIST, EDGE_LAMPS, groundAt, lanePoint, laneS, LANES, MORRIS_COLS, PARKED, SCOOTERS, SHELTERS, surfaceAt, WORLD } from '@shared/world';
+import { BALLOON_SPOTS, BINS, BUS_POLE_LIST, EDGE_LAMPS, lanePoint, laneS, LANES, MORRIS_COLS, PARKED, SHELTERS, surfaceAt, WORLD } from '@shared/world';
 import { FLIGHT, type Flock, makeFlocks, type Mover, stepFlocks } from '@shared/pigeons';
 export { fleeBonus } from '@shared/pigeons';
 import { CROSSINGS, surPassage } from './marks';
@@ -90,10 +90,9 @@ export function paintBreakup(g: G, W: number, H: number): void {
   // 6. Avaloirs au pied des bordures (les plaques de fonte sont dessinées par le shader des bordures depuis T81 étape 2 : marks.ts)
   for (let i = 0, n = 0; i < 900 && n < 60; i++) { if (!anyAt(sf => sf === 'road')) continue;
     for (const [dx, dy] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) { const sf = surfaceAt(p.x + dx, p.y + dy); if (sf !== 'road' && sf !== 'plaza') { box(p.x, p.y, dx ? Math.PI / 2 : 0, 0.75, 0.45, 'rgba(30,28,27,0.88)', 'rgba(120,116,108,0.6)'); n++; break; } } }
-  // 7. Mouchetis clair et sombre des dallages (chewing-gums, éclats) et ombre de contact du mobilier ajouté
+  // 7. Mouchetis clair et sombre des dallages (chewing-gums, éclats)
   // (B191 : la moitié rassemblée là où l'on s'arrête, `tirerMouchetis`)
   for (const [x, y, sombre, a, w, h] of tirerMouchetis()) { g.fillStyle = sombre ? `rgba(18,17,16,${a})` : `rgba(228,222,210,${a})`; g.fillRect(X(x), Y(y), px * w, px * h); }
-  for (const [x, y] of SCOOTERS) blot(x, y, 0.7, 0.35);
 }
 
 // ---------- Trottinettes, pigeons ----------
@@ -103,19 +102,6 @@ const paint = (geo: THREE.BufferGeometry, hex: number): THREE.BufferGeometry => 
   for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
   g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g;
 };
-/** Trottinette en libre-service, sur sa béquille : plateau, colonne, guidon, deux roues. Avant vers +x, origine au sol. */
-function scooterGeo(tint: number): THREE.BufferGeometry {
-  const parts = [
-    paint(new THREE.BoxGeometry(0.62, 0.045, 0.15).translate(-0.02, 0.13, 0), 0x2a2c30),
-    paint(new THREE.CylinderGeometry(0.022, 0.026, 0.98, 6).rotateZ(-0.2).translate(0.38, 0.6, 0), tint),
-    paint(new THREE.BoxGeometry(0.12, 0.3, 0.07).rotateZ(-0.2).translate(0.345, 0.42, 0), tint),
-    paint(new THREE.CylinderGeometry(0.016, 0.016, 0.44, 5).rotateX(Math.PI / 2).translate(0.475, 1.08, 0), 0x1b1c1e),
-    paint(new THREE.CylinderGeometry(0.105, 0.105, 0.045, 7).rotateX(Math.PI / 2).translate(0.33, 0.105, 0), 0x121314),
-    paint(new THREE.CylinderGeometry(0.105, 0.105, 0.045, 7).rotateX(Math.PI / 2).translate(-0.33, 0.105, 0), 0x121314),
-    paint(new THREE.BoxGeometry(0.2, 0.05, 0.13).translate(-0.3, 0.2, 0), tint),
-  ];
-  return mergeGeometries(parts)!.applyMatrix4(new THREE.Matrix4().makeRotationX(0.13));   // penchée sur sa béquille
-}
 /** Pigeon posé, ailes repliées (24 triangles) ; en vol, l'instance est élargie : les ailes s'ouvrent. Avant vers +x. */
 function pigeonGeo(): THREE.BufferGeometry {
   const tri = (pts: number[], hex: number) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([...pts, ...pts.slice(6, 9), ...pts.slice(3, 6), ...pts.slice(0, 3)]), 3)); g.computeVertexNormals(); return paint(g, hex); };
@@ -140,16 +126,6 @@ export interface StreetLife {
   flocks(): { x: number; y: number; flying: boolean; ox: number; oy: number }[]; birds: number;
 }
 export function buildStreetLife(scene: THREE.Scene): StreetLife {
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.08 });
-  const T = new THREE.Matrix4();
-  const TINTS = [0x35b89a, 0xe8732c, 0x9fce3a];
-  // un maillage par rangée (trottinettes à moins de 6 m les unes des autres) : fusionnées en un seul, les deux rangées, aux deux bouts
-  // de la place, étaient dessinées dans presque toutes les vues (sphère englobante immense)
-  const rows: { x: number; y: number; parts: THREE.BufferGeometry[] }[] = [];
-  SCOOTERS.forEach(([x, y, h], i) => { let row = rows.find(q => Math.hypot(q.x - x, q.y - y) < 6); if (!row) rows.push(row = { x, y, parts: [] });
-    row.parts.push(scooterGeo(TINTS[Math.floor(i / 4) % 3]).applyMatrix4(T.makeRotationY(h).setPosition(x, groundAt(x, y), -y))); });
-  for (const row of rows) { const m = new THREE.Mesh(mergeGeometries(row.parts)!, mat); m.castShadow = false;   /* ombre de contact peinte au sol : pas de passe d'ombre de plus */ m.matrixAutoUpdate = false; scene.add(m); }
-
   // Volées de pigeons (simulation dans shared/pigeons.ts) : un seul maillage instancié
   const { flocks, off } = makeFlocks();
   const N = off.length / 4, im = new THREE.InstancedMesh(pigeonGeo(), new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, N));

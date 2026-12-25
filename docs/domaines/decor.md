@@ -230,7 +230,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - `saison.ts` (wear, summer trees, flags, horizon)
 - `lointain.ts` (the city beyond the square: blocks, gardens, far bank, far landmarks, painted skyline)
 - `temporaire.ts` (work sites, Heras, trench, Vauban)
-- `densite.ts` (T39: ground wear painting, scooters, pigeons)
+- `densite.ts` (T39: ground wear painting, pigeons; the scooters moved to `trottinettes.ts` with T326, `jeu.md`)
 - `sol-vie.ts` (T46: slab tints, gutters, stains and cracks painted into the ground bake; west gardens and their tree shadows)
 - `facades.ts` (T48: pierced arcades and loggia windows, reveals, balustrades, balconies, mouldings of the north palaces and guérites; T84: baked façade shadows, column shaft with its shadow line, gallery door and lantern; T111: loggia wall bay by bay, window axes, bay variants)
 - `tools/arbres/` — `cartes.py` (T141: the atlas of four chestnuts and their fans → `client/src/decor/arbres-loin-data.ts`), `ecrans.py` (T212: reads that atlas and writes the shield polygons `ECRANS` into the same file; run it after `cartes.py`; T233: 12 vertices and a 0.15 m margin by default, `python3 tools/arbres/ecrans.py [vertices] [margin]`)
