@@ -155,7 +155,8 @@ export function dessiner(G, cat, paquet, monde) {
     d[c] |= (z <= 2 ? BAS : 0) | (z > 0.9 && z < 1.1 ? CORPS : 0) | (z > 0.45 && z < 0.55 ? GENOU : 0) | (z > 2.6 && z < 3.2 ? OEIL : 0); };
   const rect = [G.X0, G.Y0, G.X0 + G.L * PAS, G.Y0 + G.H * PAS];
   for (const m of paquet.mailles) {
-    if (m.modele) continue;
+    // T383 : la vue lointaine de la zone parente n'est dessinée que quand celle-ci n'est pas là : on ne s'en approche jamais
+    if (m.modele || cat.repli?.includes(m.nom)) continue;
     const base = baseDe(paquet, m.mat);
     if (EAU.includes(base)) { const p = m.att.position.a; for (let k = 0; k < m.idx.length; k += 3) {
       const [ax, ay, bx, by, cx, cy] = [0, 1, 2].flatMap(q => [p[m.idx[k + q] * 3], -p[m.idx[k + q] * 3 + 2]]), s = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);

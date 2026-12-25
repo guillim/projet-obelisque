@@ -57,9 +57,9 @@ def tour_loin(F, f):
 def rue_loin(nom, O, sol_lu, rebond, arbres_jusqu, vues):
     """Dans le paquet du parent : la rue de l'enfant `nom` vue de loin (façades sans relief, sol, premiers arbres, fond) et la barrière
     de sa porte. `sol_lu(sol, x0, y0, x1, y1, z)` pose un morceau de sol sur la feuille du parent ; `vues` : une façade dont le milieu
-    n'est pas dans cette boîte (x0, x1, y1) ne se voit pas de la porte."""
+    n'est pas dans cette boîte (x0, x1, y1), ou qui tourne le dos à la porte, ne se voit pas d'elle."""
     f = fiches.fiches()[nom]; st, c, R = f['paquet']['style'], f['catalogue'], lire(nom); tri = lambda *l: [dict(nom='loin-%s-%s' % (nom, n), mat=mat, m=m, portee=230, **k) for n, mat, m, k in l if m.tri()]
-    G = [r for r in R['rangees'] if vues[0] < (r[0] + r[2]) / 2 < vues[1] and (r[1] + r[3]) / 2 < vues[2]]
+    G = [r for r in R['rangees'] if vues[0] < (r[0] + r[2]) / 2 < vues[1] and (r[1] + r[3]) / 2 < vues[2] and ((c['x'] - (r[0] + r[2]) / 2) * r[4] + (c['y'] - (r[1] + r[3]) / 2) * r[5]) > 0]
     Q = ReliefRenvoi(O, (1, 1, 1), RENVOI, rebond); FA = Facades(O, Q, rebond)
     for x0, y0, x1, y1, nx, ny, g, m, toit in G:
         L = math.dist((x0, y0), (x1, y1))

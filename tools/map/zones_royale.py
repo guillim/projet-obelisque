@@ -312,7 +312,7 @@ def construire(S):
     def sol_tronchet(m, x0, y0, x1, y1, z):
         u = {(-7, 7): (-7.0, 7.0), (-14, -7): (-20.9, -13.9), (7, 14): (14.9, 20.9)}[(int(x0), int(x1))]; v0 = T1 + 3.0
         lue(m, rect(x0, y0, x1, y1), z, lambda x, y: (u[0] if x == x0 else u[1], v0 + (y - y0)))
-    LOIN = RA.rue_loin('tronchet', O, sol_tronchet, REBOND, 712.0, (-17.0, 17.0, 975.0))
+    LOIN = RA.rue_loin('tronchet', O, sol_tronchet, REBOND, 712.0, (-28.0, 28.0, 975.0))
 
     trottoirs = [[[round(x, 2), round(y, 2)] for x, y in poly] for poly, _ in DAL]
     # T282 (B580) : mobilier et église en blocs taillés au plan y = COUPE_Y (et x = 0 au nord) : dos à la place de la Madeleine, ce

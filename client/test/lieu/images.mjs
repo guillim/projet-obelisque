@@ -7,7 +7,6 @@ import http from 'node:http';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { lancer } from '../navigateur.mjs';
-import { lignee } from './monde.mjs';
 
 /** Les vues : [nom, x, y, cap]. Chaque pose est la case atteinte la plus proche du point voulu (profondeur, travers). */
 function vues(k) {
@@ -37,7 +36,7 @@ function vues(k) {
 /** Vues de `--court`, prises dans celles de `vues`. */
 const COURT = ['porte, de la place', 'axe, 15 %', 'axe, 50 %', 'fond', 'regard vers la place'];
 
-export async function planche(racine, k, { court = false, libres = [] } = {}) {
+export async function planche(racine, k, { court = false, libres = [], chemin = [k.cat] } = {}) {
   const { cat, G, g } = k, nuit = !court && !libres.length, dist = path.join(racine, 'dist'), qa = path.resolve(racine, '../qa/lieu'), t0 = Date.now();
   // toujours reconstruit : une planche d'un `dist/` d'avant ferait juger un autre lieu
   execFileSync('npx', ['vite', 'build'], { cwd: racine, stdio: 'ignore' });
@@ -69,7 +68,7 @@ export async function planche(racine, k, { court = false, libres = [] } = {}) {
     };
     // approcher chaque porte, de la place jusqu'au lieu (T383 : les zones qu'on traverse s'ouvrent d'abord), et l'attendre ouverte
     const etats = () => p.evaluate(() => window.__game.zones());
-    for (const z of lignee(cat)) {
+    for (const z of chemin) {
       await poser(z.x - z.nx * 20, z.y - z.ny * 20, Math.atan2(z.ny, z.nx));
       const prete = async () => (await etats()).zones.some(q => q.nom === z.nom && ['ouverte', 'dedans'].includes(q.etat));
       for (const fin = Date.now() + 90_000; Date.now() < fin && !await prete();) await avancer(4);

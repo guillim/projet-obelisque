@@ -138,6 +138,14 @@ class Brouillon:
             L = math.dist(r[:2], r[2:4]); principal = rue_ and abs(r[4] * axe[0] + r[5] * axe[1]) < 0.12 and L > 11
             mx, my = (r[0] + r[2]) / 2, (r[1] + r[3]) / 2; pres = p.lire(p.elargir(p.jouable, 4.0), mx + r[4] * 1.5, my + r[5] * 1.5)
             G.append([*r[:6], 'S' if principal and not self.st.get('maisons') else 'N', 2 if (principal or (pres and L > 7)) else 1 if L > 4 else 0, r[6]])
+        for g in G if 'batis' in self.st else []:                                  # T383 : le balayage du relevé laisse 0,3 m de vide à l'angle de deux fronts
+            for h in G:
+                if abs(g[4] * h[4] + g[5] * h[5]) > 0.1 or min(math.dist(a, b) for a in (g[:2], g[2:4]) for b in (h[:2], h[2:4])) > 0.6: continue
+                k = min((0, 2), key=lambda k: min(math.dist(g[k:k + 2], h[:2]), math.dist(g[k:k + 2], h[2:4]))); t = ((h[0] - g[k]) * h[4] + (h[1] - g[k + 1]) * h[5]) / (-g[5] * h[4] + g[4] * h[5] or 1.0)
+                if abs(t) >= 0.6: continue
+                L0 = math.dist(g[:2], g[2:4]); g[k], g[k + 1] = g[k] - g[5] * t, g[k + 1] + g[4] * t; d = math.dist(g[:2], g[2:4]) - L0; n = len(g[8]) - 1
+                # l'immeuble du bout suit son angle (il s'arrêtait à l'ancienne longueur : 27 cm de ciel sur toute la hauteur)
+                g[8] = [(a + d * (k == 0 and i > 0), b + d * (k == 0 or i == n), q) for i, (a, b, q) in enumerate(g[8])]
         if self.allege < 1:
             fond = max(p.profondeur((g[0] + g[2]) / 2, (g[1] + g[3]) / 2) for g in G)
             for g in G:
