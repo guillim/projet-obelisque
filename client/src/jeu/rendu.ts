@@ -40,6 +40,7 @@ import { telPed, tels } from './telephone';
 import { dedans, passageCam } from './passage';
 import { enNoel, majNoel } from '../decor/noel';
 import { poseGlisse, poseScooter, renderNoel, vueS } from './noel';
+import { poseLever } from './vie-zones';
 import { vueTir } from './biathlon';
 import { ENFOUI, fonduPersonne } from '../zones/recul';
 import { viserSujet } from '../decor/efface';
@@ -238,7 +239,7 @@ export function render(alpha: number, dt: number): void {
     q.hang = holding(p.fly) ? 1 : 0; q.tilt = p.tilt; q.avant = p.av === 1; q.hug = (posing.get(PEDK(i)) ?? 0) > nowMs; q.avec = hugSlot(PEDK(i)); q.lull = p.lull > 0; q.act = an?.act; q.actT = an?.actT;
     q.angry = angry(minds[i]); q.smile = (minds[i].fr > 0 || sf === 2 || hd !== 0) && !angry(minds[i]); q.crowd = queued; q.hold = crepes.hold[i] > 0;
     q.sert = i === pren || (i === VENDOR && serviceTendu(crepes) > 0); q.selfie = sf; q.huddle = hd; q.parle = parle;
-    people.pose(SLOT_PED + i, poseEmote(PEDK(i), SLOT_PED + i, poseGlisse(i, duoPose(i, q))), nowMs / 1000);
+    people.pose(SLOT_PED + i, poseLever(i, poseEmote(PEDK(i), SLOT_PED + i, poseGlisse(i, duoPose(i, q)))), nowMs / 1000);
   }
   if (mode === 'car') { if (enNoel()) poseScooter(vueS.x, vueS.y, vueS.h, cars[driving].roll); else people.hide(SLOT_ME); }
   renderRemotes(dt); renderHearts(); renderBalloons(alpha); coins.update(nowMs / 1000);

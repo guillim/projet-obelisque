@@ -29,6 +29,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   sert?: boolean;
   /** Batte de baseball en main ; batteT : secondes depuis le début du coup (absent : tenue sur l'épaule) ; batteV : 0 à plat, 1 de haut en bas. */
   batte?: boolean; batteT?: number; batteV?: number;
+  /** T280 (assis.ts) : part de la pose assise (1 assis, 0 debout). */
+  assise?: number;
   /** Monde de Noël (glisse.ts) : 1 patins, 2 skis de fond, 3 assis au guidon ; gPhase : avancement du cycle (0 à 1), gPousse : force de la poussée
    *  (0 : en élan), vrille : vitesse de pirouette (rad/s). */
   glisse?: number; gPhase?: number; gPousse?: number; vrille?: number; assisRoulis?: number;
@@ -77,6 +79,11 @@ export interface Ctx {
   duo: boolean; dw: number; fall: number; legA: number;
   /** T76 : écart minimal (m) de chaque pied à la ligne médiane du corps, demandé par le câlin ; 0 : rien. */
   large: number;
+  /** T272 : ce qui doit manquer (m) à un pied tenu pour être à sa place écartée avant qu'il y aille par un petit pas, une fois debout et installé (aplomb.ts) ; 0 : pas encore. */
+  pas: number;
+  /** T272 : demi-écart voulu des chevilles (m du monde, 0 : rien) et ouverture voulue de chaque pied (rad, signée) ; pieds.ts ne les applique
+   *  que pied en l'air, au départ d'un petit pas ou sur une personne nouvelle : un pied posé ne glisse pas (aplomb.ts). */
+  ecart: number; ouvG: number; ouvD: number;
   /** virage (VIRAGE) : inclinaison latérale, tangage, part de course */
   lean: number; pitch: number; rk: number;
   /** appui (APPUI) : part « posé au sol » ; cap rendu de la racine (cap.ts dès LISSAGE, T99 ; chute.ts à CAP) */
@@ -102,7 +109,7 @@ export const ORDRE = {
   REMISE: 49, BASE: 50, BASE_BERCE: 52, BASE_CHUTE: 54, NORMALISE: 59, BRAS: 65, DEMARCHE: 67,
   PRISE: 70, GESTE: 72, REPOS: 80,
   CALIN: 90, TENUE: 92, BALLON: 96, VIRAGE: 100, RACCORD: 105,
-  APPUI: 110, PIEDS: 112, CAP: 116, ETREINTE: 117, ESCALADE: 118, SONDE: 119, RACINE: 120,
+  APPUI: 110, APLOMB: 111, PIEDS: 112, CAP: 116, ETREINTE: 117, ESCALADE: 118, SONDE: 119, RACINE: 120,
 } as const;
 
 /** Table par profil remplie à la première lecture : un profil ajouté après la création des couches (modèle du paquet des
