@@ -6096,3 +6096,17 @@ Demande : la rue de la Madeleine aux grands magasins puis à Saint-Lazare, derri
 - **Non vérifié** : temps d'image, iPhone, essais de rendu (`foules`, `concert`, `t83`, `proches`, `regression`, `ab`).
 - **Suite, « fesses nues » dans le public (h4 vu de dos)** : deux causes. Ombre : `poserFin` prenait l'ombre cuite du sommet le plus proche, donc du pantalon sous l'ourlet (4, 1, 4, 34, 1, 44 et 0 sommets selon le modèle ; 0 après). Couleur : le motif « bande » décalait un saumon vers la peau (écart 0,3 à 6 pour les pires, 14 au moins maintenant).
 - Nuit : lumière relevée dans l'image (rouge 2 à 4 fois plus fort que le vert et le bleu) ; blanc et argent y prenaient la teinte de la peau (f1 semblait torse nu à 6 m), remplacés par du bleu glacé, du menthe et du bleu jean. `t371-peau.test.ts` échoue avec l'ancien rouge des contrastes (6,3) et sur les anciennes teintes ; les lumières du jour et de la neige y sont approchées. Non filmé : le modèle h2 dans la neige.
+## T382 — Rue Tronchet, brouillon du lieu (25 Dec)
+
+Détail, mesures et limites : `docs/lieux/tronchet.md`. Bibliothèque : champs `style` à la main dans `brouillon.py`, `fond_angle.py`, mât moderne (`mobilier_rue.py` `mat`), taille de feuille de sol (`sol_lieu.py`). Paquets royale v17 et tuileries v19 reconstruits avec `--releve` : identiques à l'octet. `zones.test.mjs` : la position « nulle part » passe de y 900 à 1500. `--fast` : 2505 essais sur 2507, un rouge (T288, la porte), un sauté.
+
+## T383 — Raccord de la rue Tronchet à la place de la Madeleine (25 Dec)
+
+Détail, mesures et limites : `docs/lieux/tronchet.md` (T383), `docs/lieux/royale.md`. Contrat complété : `docs/lieux/moteur.md`.
+
+- `raccord.py` : vue lointaine de l'enfant dans le paquet du parent, église et bord de place dans celui de l'enfant, barrière.
+- Page 3 719 022 → 3 719 164 octets ; paquets : royale 1 892 400 → 1 917 148 octets, tronchet 786 356 → 994 688.
+- Contrôle : `lieu.mjs tronchet --vue` ouvre les zones de la chaîne une à une (`lignee`) ; une pièce remplacée par un ancêtre ne compte plus comme un mur de la place ; le `repli` ne compte pas dans `camera-coupe` (dessiné seulement de loin). T288 passe chaque zone à parent comme le moteur (`ici: false`).
+- `t383-raccord.test.mjs`, 7 essais : joint du sol, traversée, mêmes faîtes, même église, angles bâtis, serveur d'avant, lignée. Celui des angles échouait sur les paquets d'avant la correction.
+- Sonde : hors `#test` (qui ne charge jamais les zones), `/?zones=1#boucle`.
+- Tronchet v1 ne se rebâtissait pas à l'octet près (786 356 → 820 048) : cause non cherchée.
