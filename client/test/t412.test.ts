@@ -11,6 +11,7 @@ import { addAmbient, type AmbCrowd, type Grille } from '@shared/ambiance';
 import { makeGoals } from '@shared/but';
 import { garer, installer, peupler, reserver, retirer } from '@shared/comportements/vie-zones';
 import { flane } from '@shared/comportements/flaner';
+import { ABORD_U, BUDGET } from '@shared/comportements/allee';
 import { makeProps } from '@shared/world';
 import { makeGrimpe } from '@shared/escalade';
 import * as THREE from 'three';
@@ -221,6 +222,41 @@ describe('T412 : des passants viennent s\'asseoir, des assis repartent', () => {
     for (let t = 0; t < 15 * 8; t++) { un(); const nx = specX(crowd, i), ny = specY(crowd, i); chemin += Math.hypot(nx - x, ny - y); x = nx; y = ny; }
     expect(chemin, 'il marche').toBeGreaterThan(2);
     expect(retours(crowd).has(i), 'il ne reviendra pas à son siège').toBe(false);
+  }, 600_000);
+
+  /** Avance jusqu'à ce qu'une recherche soit à la phase demandée. */
+  function recherche(phase: 'champ' | 'chemin') {
+    M.DT = 1 / 8;
+    for (let t = 0; t < 8 * 120; t++) { un(); const f = flane(crowd)!; if (f.rech?.phase === phase) return { f, r: f.rech }; }
+    throw new Error(`aucune recherche en phase ${phase}`);
+  }
+  it.each(['tuileries', 'royale'] as const)('%s : une recherche se fait en tranches, jamais plus de BUDGET cases par pas', nom => {
+    installerZone(nom);
+    const { f, r } = recherche('champ');
+    let pas = 1, plus = f.lu, total = f.lu;
+    while (f.rech === r) { un(); pas++; plus = Math.max(plus, f.lu); total += f.lu; }
+    expect(plus).toBeLessThanOrEqual(BUDGET + ABORD_U);
+    expect(total, 'un vrai parcours').toBeGreaterThan(5 * BUDGET);
+    expect(pas).toBeGreaterThan(5);
+  }, 600_000);
+
+  it('interrompue en cours de recherche : siège pris, passant emmené, zone fermée ; rien ne reste tenu', () => {
+    installerZone('tuileries');
+    let { f, r } = recherche('champ');
+    crowd.assis![crowd.amb.fin] = r.siege;
+    un();
+    expect(f.rech?.siege, 'siège pris').not.toBe(r.siege);
+    crowd.assis![crowd.amb.fin] = undefined;
+    ({ f, r } = recherche('chemin'));
+    crowd.out[r.i] = 1;
+    un();
+    expect(f.rech, 'passant emmené').not.toBe(r);
+    expect(retours(crowd).has(r.i)).toBe(false);
+    ({ f, r } = recherche('champ'));
+    retirer(crowd);
+    for (let t = 0; t < 8 * 5; t++) un();
+    expect(flane(crowd)).toBeNull();
+    expect(retours(crowd).size).toBe(0);
   }, 600_000);
 
   it('siège pris en route par le joueur : un autre, ou il renonce ; jamais sur le joueur', () => {

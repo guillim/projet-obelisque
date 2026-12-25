@@ -6,7 +6,7 @@ import { A_WALK, type AmbCrowd, type Grille } from '../ambiance';
 import { specX, specY } from '../concert';
 import { noterRepos } from '../foule-humeur';
 import { staticGap, STATICS } from '../world';
-import { ALLEE_MAX, allee, lireAllees, longueur } from './allee';
+import { ALLEE_MAX, BUDGET, lireAllees, longueur, ouvrirAllees, ouvrirChemin, tracerChemin } from './allee';
 import { retours, type Assis } from './assis';
 import type { Corps } from './lever';
 import { siegeLibre } from './rasseoir';
@@ -21,21 +21,25 @@ const videsMax = (n: number) => n >= 16 ? 4 : 2;
 const PORTEE_VIE = 80;
 /** Qui s'est levé flâne au moins tant (s) avant de pouvoir se rasseoir ; renoncé en route, on réessaie après ESSAI_APRES. */
 const REPOS = 1200, ESSAI_APRES = 90;
+/** Entre deux recherches, au moins tant (s) ; un siège où personne ne peut venir attend SIEGE_VIDE avant d'être relu. */
+const ESSAI_ECART = 3, SIEGE_VIDE = 60;
 /** En mètres d'allée : on préfère un marcheur à qui est debout, et qui n'a jamais été assis. */
 const MALUS_DEBOUT = 30, MALUS_ASSIS = 100;
 /** Le segment repris en partant (m) : jusqu'à LONG, au moins COURT ; les premiers PRES m frôlent encore le siège. */
 const LONG = 18, COURT = 3, PRES = 1.5;
 
+/** Une venue en préparation, sur plusieurs pas : le champ des distances depuis le siège, le choix du passant (i), son chemin. */
+interface Recherche { g: Grille; siege: Assis; phase: 'champ' | 'choix' | 'chemin'; i: number; /** quand elle a commencé : le rythme ne dépend pas de sa durée */ t: number }
 interface Flane {
   sieges: readonly Assis[]; t: number; scan: number; depart: number; arrivee: number; graine: number;
-  /** fin du séjour de qui est assis */ fin: Map<Assis, number>; /** pas encore repartis à pied */ partants: Set<number>; /** pas avant : qui s'est levé ou a renoncé */ repos: Map<number, number>; /** ont déjà été assis */ anciens: Set<number>;
+  /** fin du séjour de qui est assis */ fin: Map<Assis, number>; /** pas encore repartis à pied */ partants: Set<number>; /** pas avant : qui s'est levé ou a renoncé */ repos: Map<number, number>; /** ont déjà été assis */ anciens: Set<number>; rech: Recherche | null; /** travail de la recherche au dernier pas (allee.ts) */ lu: number; /** sièges sans personne à portée : pas avant */ vides: Map<Assis, number>;
 }
 const etats = new WeakMap<AmbCrowd, Flane>();
 /** L'état de la zone posée sur la foule `c`, neuf à chaque installation ; null : aucune zone. */
 export function flane(c: AmbCrowd): Flane | null {
   if (!c.sieges?.length) { etats.delete(c); return null; }
   let f = etats.get(c);
-  if (f?.sieges !== c.sieges) etats.set(c, f = { sieges: c.sieges, t: 0, scan: 0, depart: 5, arrivee: 8, graine: 412, fin: new Map(), partants: new Set(), repos: new Map(), anciens: new Set() });
+  if (f?.sieges !== c.sieges) etats.set(c, f = { sieges: c.sieges, t: 0, scan: 0, depart: 5, arrivee: 8, graine: 412, fin: new Map(), partants: new Set(), repos: new Map(), anciens: new Set(), rech: null, lu: 0, vides: new Map() });
   return f;
 }
 const hasard = (f: Flane): number => (f.graine = (f.graine * 1664525 + 1013904223) >>> 0) / 4294967296;
@@ -81,29 +85,56 @@ function tenues(c: AmbCrowd, f: Flane): number {
   for (const r of retours(c).values()) if (r.debout && f.sieges.includes(r.propre)) n++;
   return n;
 }
-interface Venue { i: number; siege: Assis; chemin: number[] }
-/** Une place libre près de (ox, oy) et le passant de la zone qui en est le moins loin à pied (allee.ts). Un seul siège est essayé
- *  par appel : sinon, un autre un peu plus tard. */
-export function choisirArrivee(c: AmbCrowd, f: Flane, ox: number, oy: number, gens: (s: Assis) => readonly Corps[], enRoute: (i: number) => boolean): Venue | null {
+export interface Venue { i: number; siege: Assis; chemin: number[] }
+/** Cherche qui viendrait à une place libre près de (ox, oy) : un seul siège par recherche, menée par `pasRecherche`. */
+export function choisirArrivee(c: AmbCrowd, f: Flane, ox: number, oy: number, gens: (s: Assis) => readonly Corps[]): void {
   const g = c.amb.zone;
-  if (!g || f.t < f.arrivee || tenues(c, f) >= f.sieges.length) return null;
+  if (!g || f.rech || f.t < f.arrivee || tenues(c, f) >= f.sieges.length) return;
   const n = f.sieges.length, k0 = Math.floor(hasard(f) * n);
   for (let k = 0; k < n; k++) {
     const s = f.sieges[(k0 + k) % n];
-    if (!pres(s, ox, oy) || c.assis?.includes(s) || !siegeLibre(c, -1, s, gens(s))) continue;
-    f.arrivee = f.t + 2;
-    if (!lireAllees(g, s.sx, s.sy)) return null;
-    let best = -1, bd = Infinity;
-    for (let i = c.amb.fin; i < c.n; i++) {
-      // ni les absents, ni les gens déjà assis
-      if (c.out[i] || c.assis?.[i]) continue;
-      const d = longueur(specX(c, i), specY(c, i)), cout = d + (c.amb.kind[i] ? 0 : MALUS_DEBOUT) + (f.anciens.has(i) ? MALUS_ASSIS : 0);
-      if (d <= ALLEE_MAX && cout < bd && !f.partants.has(i) && !(f.t < (f.repos.get(i) ?? 0)) && !retours(c).has(i) && !enRoute(i)) { best = i; bd = cout; }
-    }
-    if (best < 0) return null;
-    f.arrivee = f.t + arriveEcart(n);
-    f.anciens.add(best); f.repos.set(best, f.t + ESSAI_APRES);
-    return { i: best, siege: s, chemin: allee(specX(c, best), specY(c, best)) };
+    if (!pres(s, ox, oy) || f.t < (f.vides.get(s) ?? 0) || c.assis?.includes(s) || !siegeLibre(c, -1, s, gens(s))) continue;
+    f.arrivee = f.t + ESSAI_ECART;
+    f.rech = { g, siege: s, phase: 'champ', i: -1, t: f.t };
+    ouvrirAllees(g, s.sx, s.sy);
+    return;
+  }
+}
+/** Qui peut être appelé : ni absent, ni assis, ni parti, ni au repos, ni en route, ni déjà sorti de la foule. */
+const appelable = (c: AmbCrowd, f: Flane, i: number, enRoute: (i: number) => boolean): boolean =>
+  !c.out[i] && !c.assis?.[i] && !f.partants.has(i) && !(f.t < (f.repos.get(i) ?? 0)) && !retours(c).has(i) && !enRoute(i);
+/** Le passant qui est le moins loin à pied du siège lu (on préfère un marcheur, et qui n'a jamais été assis) ; -1 : personne. */
+function choisirPassant(c: AmbCrowd, f: Flane, enRoute: (i: number) => boolean): number {
+  let best = -1, bd = Infinity;
+  for (let i = c.amb.fin; i < c.n; i++) {
+    if (!appelable(c, f, i, enRoute)) continue;
+    const d = longueur(specX(c, i), specY(c, i)), cout = d + (c.amb.kind[i] ? 0 : MALUS_DEBOUT) + (f.anciens.has(i) ? MALUS_ASSIS : 0);
+    if (d <= ALLEE_MAX && cout < bd) { best = i; bd = cout; }
+  }
+  return best;
+}
+/** Un pas de la recherche en cours, BUDGET au plus : la venue quand elle est prête. Abandonnée si la zone change, si le siège est
+ *  pris, ou si le passant choisi est frappé ou emmené. */
+export function pasRecherche(c: AmbCrowd, f: Flane, enRoute: (i: number) => boolean): Venue | null {
+  const r = f.rech; f.lu = 0;
+  if (!r) return null;
+  if (r.g !== c.amb.zone || c.assis?.includes(r.siege) || (r.i >= 0 && !appelable(c, f, r.i, enRoute))) { f.rech = null; return null; }
+  if (r.phase === 'champ') {
+    f.lu = lireAllees(BUDGET);
+    if (f.lu < BUDGET) r.phase = 'choix';
+  } else if (r.phase === 'choix') {
+    r.i = choisirPassant(c, f, enRoute);
+    if (r.i < 0) { f.vides.set(r.siege, f.t + SIEGE_VIDE); f.rech = null; }
+    else { ouvrirChemin(specX(c, r.i), specY(c, r.i)); r.phase = 'chemin'; }
+  } else {
+    const t = tracerChemin(BUDGET); f.lu = t.fait;
+    if (!t.points) return null;
+    f.rech = null;
+    // quelqu'un devant le siège en ce moment ne compte pas : on verra en arrivant
+    if (!siegeLibre(c, -1, r.siege, [])) return null;
+    f.arrivee = r.t + arriveEcart(f.sieges.length);
+    f.anciens.add(r.i); f.repos.set(r.i, f.t + ESSAI_APRES);
+    return { i: r.i, siege: r.siege, chemin: t.points };
   }
   return null;
 }
