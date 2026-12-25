@@ -15,7 +15,9 @@ import { FOULE, TENUE, fouleeFoule, maintienDe, poseSpectateur, tenueFixe, tenue
 import { posentOmbre } from './personnages/ombre-public';
 import { DEBOUT, marcheFoule, rapportPas } from './personnages/foule-marche';
 import { boitiers, BOITIERS_MAX, RANGE, rangement, tailleBoitier, telephonesFoule } from './personnages/foule-telephone';
-import { boucleAttitude, fonduAttitude } from './personnages/attitudes';
+import { ATT_PARLE, boucleAttitude, fonduAttitude } from './personnages/attitudes';
+import { SAC, SACOCHE, porte } from './personnages/accessoires';
+import { graineTenue } from './personnages/motifs';
 import { attitudesFoule } from './personnages/foule-attitudes';
 import { mparts, MAT, type MP } from './ornements';
 import { TOILE, toileDeFond } from './concert-fond';
@@ -228,11 +230,15 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   // T241 (B312, B120) : qui regarde son téléphone ou fait un selfie ; son appui est celui des boucles cuites ; boucle et endroit que joue son corps de foule
   const tels = telephonesFoule(crowd.n, crowd.hx, crowd.hy, i => i >= n0 && !marcheur(i) && crowd.loop[i] === 3);
   for (let i = n0; i < crowd.n; i++) if (tels.role[i]) tn.t[i * TENUE + 12] = tels.role[i] === 2 ? 7 : 6;
-  // T262 : attitudes des gens debout en appui sur une jambe (attitudes.ts) : prises et quittées lentement, défaites près de la caméra ;
-  // le corps de foule lit l'attitude tenue, ou l'image de sa montée au poids du moment
-  const atts = attitudesFoule(crowd.n, i => { const m = tn.t[i * TENUE + 12]; return i >= n0 && !marcheur(i) && crowd.loop[i] === 3 && !tels.role[i] && (m === 6 || m === 7) ? m - 6 : -1; });
-  const attW = (i: number, t: number) => atts.qui[i] && crowd.loop[i] === 3 ? atts.poids(i, t) * fonduAttitude(dist[i]) : 0;
-  const boucleAtt = (i: number) => { const w = attW(i, tGarde); return crowd.loop[i] !== 3 ? crowd.loop[i] : w <= 0.004 ? boucleAttitude(-1, atts.cote[i]) : boucleAttitude(atts.att(i, tGarde), atts.cote[i]) + (w >= 0.996 ? 0 : 1); };
+  // T262 : attitudes des gens debout en appui sur une jambe (attitudes.ts) : prises et quittées lentement, gardées jusqu'à la caméra (T310) ;
+  // le corps de foule lit l'attitude tenue, ou l'image de sa montée au poids du moment. T310 : ceux qui parlent (boucle 4) se tiennent pieds
+  // écartés eux aussi (ligne ATT_PARLE) ; ramenés à l'attente, ils prennent l'appui et les attitudes des autres, sans bouger un pied.
+  const parleur = (i: number) => i >= n0 && !marcheur(i) && crowd.loop[i] === 4;
+  for (let i = n0; i < crowd.n; i++) if (parleur(i)) tn.t[i * TENUE + 12] = 6 + (i & 1);
+  const atts = attitudesFoule(crowd.n, i => { const m = tn.t[i * TENUE + 12]; return parleur(i) || i >= n0 && !marcheur(i) && crowd.loop[i] === 3 && !tels.role[i] && (m === 6 || m === 7) ? m - 6 : -1; },
+    i => (porte(graineTenue(tn.t, i * TENUE), false) & (SAC | SACOCHE)) !== 0, crowd.hx, crowd.hy);
+  const attW = (i: number, t: number) => atts.qui[i] && crowd.loop[i] === 3 ? atts.poids(i, t) * fonduAttitude(dist[i], atts.att(i, t)) : 0;
+  const boucleAtt = (i: number) => { const w = attW(i, tGarde); return crowd.loop[i] === 4 ? ATT_PARLE : crowd.loop[i] !== 3 ? crowd.loop[i] : w <= 0.004 ? boucleAttitude(-1, atts.cote[i]) : boucleAttitude(atts.att(i, tGarde), atts.cote[i]) + (w >= 0.996 ? 0 : 1); };
   const endroitAtt = (i: number) => { const w = attW(i, tGarde); return w <= 0.004 || w >= 0.996 ? crowd.ph[i] : w; };
   const boucleDe = (i: number) => marcheur(i) ? pasF.boucle(i) : tels.role[i] && crowd.loop[i] === 3 ? tels.boucle(i, tGarde) : atts.qui[i] ? boucleAtt(i) : crowd.loop[i];
   const endroitDe = (i: number) => marcheur(i) ? pasF.phase(i) : crowd.loop[i] === 5 ? foulee(i) : tels.role[i] ? tels.phase(i, tGarde, crowd.ph[i]) : atts.qui[i] ? endroitAtt(i) : crowd.ph[i];
@@ -250,7 +256,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
     q.x = specX(crowd, i); q.y = specY(crowd, i); q.h = crowd.h[i]; q.speed = marche(i); q.propre = propreA(dist[i]); q.delie = delieA(dist[i]);
     q.assise = crowd.assis?.[i] ? 1 : 0;
     q.maintien = maintienDe(crowd.loop[i] === 3 ? tn.t[i * TENUE + 12] : crowd.loop[i]); q.maintienT = phArret(i, t); q.tel = tels.role[i] > 0 && !leve; q.selfie = leve ? 2 : undefined;
-    const at = atts.qui[i] && crowd.loop[i] === 3 ? atts.att(i, tp) : -1; q.attitude = at < 0 ? undefined : at * 2 + atts.cote[i]; q.attitudeW = at < 0 ? 0 : attW(i, tp); q.attitudeE = atts.qui[i] && crowd.loop[i] === 3 ? 1 : 0;
+    const at = atts.qui[i] && crowd.loop[i] === 3 ? atts.att(i, tp) : -1; q.attitude = at < 0 ? undefined : at * 2 + atts.cote[i]; q.attitudeW = at < 0 ? 0 : attW(i, tp); q.attitudeE = atts.qui[i] && (crowd.loop[i] === 3 || crowd.loop[i] === 4) ? 1 : 0;
     people.pose(slot, q, tp);
   };
   /** Pour sortir() : la pose d'un spectateur telle que la foule la montrait. La boucle d'image garde les mêmes lignes en place : partagées, elles y créaient 10 objets par image (t241-alloc). */
