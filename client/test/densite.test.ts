@@ -124,7 +124,7 @@ describe('foule d\'ambiance (T39)', () => {
   });
   it('un marcheur sorti de la foule arrête son horloge ; la grille de présence couvre chacun et pas le milieu d\'une chaussée vide', () => {
     const w = Array.from({ length: c.n - c.n0 }, (_, k) => c.n0 + k).find(i => c.amb.kind[i] && c.amb.st[i] === 0 && c.amb.s[i] > 2 && c.amb.s[i] < c.amb.len[i] - 2)!, t = c.amb.s[w];
-    c.out[w] = 1; stepAmbient(c, 1); expect(c.amb.s[w]).toBe(t); c.out[w] = 0; stepAmbient(c, 1); expect(Math.abs(c.amb.s[w] - t)).toBeCloseTo(AMB_V, 3);
+    c.out[w] = 1; stepAmbient(c, 1); expect(c.amb.s[w]).toBe(t); c.out[w] = 0; stepAmbient(c, 1); expect(Math.abs(c.amb.s[w] - t)).toBeCloseTo(c.amb.v[w], 3);
     for (let i = c.n0; i < c.n; i++) expect(nearCrowd(c, specX(c, i), specY(c, i), 0.3)).toBe(true);
     let empty = 0; for (const l of LANES) for (let i = 0; i < l.n; i += 5) if (!nearCrowd(c, l.x[i], l.y[i], 0.3)) empty++;
     expect(empty).toBeGreaterThan(10);
@@ -159,7 +159,7 @@ describe('marcheurs d\'ambiance : contourner tôt, vitesse du cycle, jamais sur 
       const b = bodies(t); stepAmbient(c, DT, look ? b : []); stepCrowd(c, b, DT);
       const x = specX(c, w), y = specY(c, w), v = Math.hypot(x - px, y - py) / DT; px = x; py = y; vmax = Math.max(vmax, v);
       const dp = c.ph[w] - ph; ph = c.ph[w];
-      if (c.loop[w] === A_WALK) { if (v < 0.5 * AMB_V) surPlace += DT; cyc += dp < -0.5 ? dp + 1 : dp > 0.5 ? 0 : dp; path += v * DT; } else { arret += DT; if (v > 0.3) glisse += DT; }
+      if (c.loop[w] === A_WALK) { if (v < 0.5 * Math.min(AMB_V, a.v[w])) surPlace += DT; cyc += dp < -0.5 ? dp + 1 : dp > 0.5 ? 0 : dp; path += v * DT; } else { arret += DT; if (v > 0.3) glisse += DT; }
       for (const q of b) minD = Math.min(minD, Math.hypot(q.x - x, q.y - y) - q.r - SPEC_R);
     }
     return { surPlace, glisse, minD, vmax, arret, cyc, path, dv: a.dv[w], s: a.s[w], dir: a.dir[w], st: a.st[w] };
@@ -170,10 +170,10 @@ describe('marcheurs d\'ambiance : contourner tôt, vitesse du cycle, jamais sur 
   it('un corps arrêté sur la ligne, à 5 m : contourné sans contact ou arrêt net, jamais de marche sur place ni de rattrapage', () => {
     let passe = 0;
     for (const w of walkers) {
-      const b = [at(w, 6)], r = run(c, w, 1, () => b, 9);
+      const b = [at(w, 6)], r = run(c, w, 1, () => b, 9 * Math.max(1, AMB_V / c.amb.v[w]));
       expect(r.surPlace, `n° ${w} marche sur place`).toBeLessThan(0.25);
       expect(r.glisse, `n° ${w} glisse à l'arrêt`).toBeLessThan(0.1);
-      expect(r.vmax, `n° ${w} rattrape`).toBeLessThan(AMB_V * 1.02);
+      expect(r.vmax, `n° ${w} rattrape`).toBeLessThan(c.amb.v[w] * 1.02);
       expect(r.minD, `n° ${w} touche`).toBeGreaterThan(0.05);
       expect(Math.abs(r.cyc * 2 * Math.PI / 4.4 - r.path), `n° ${w} cycle et distance`).toBeLessThan(0.05);
       if (r.dir === 1 && r.s > 7.5 && r.arret < 0.1) { passe++; expect(Math.abs(r.dv), `n° ${w} revenu sur sa ligne`).toBeLessThan(0.05); }
@@ -188,9 +188,9 @@ describe('marcheurs d\'ambiance : contourner tôt, vitesse du cycle, jamais sur 
     for (const w of walkers) {
       const len = c.amb.len[w];
       const pres = [at(w, 2.7)], r1 = run(c, w, 2, () => pres, 8);
-      expect(r1.surPlace, `n° ${w} tout près`).toBeLessThan(0.45); expect(r1.vmax).toBeLessThan(AMB_V * 1.02);
+      expect(r1.surPlace, `n° ${w} tout près`).toBeLessThan(0.45); expect(r1.vmax).toBeLessThan(c.amb.v[w] * 1.02);
       const bout = [at(w, len - 0.3)], r2 = run(c, w, len - 5, () => bout, 10);
-      expect(r2.surPlace, `n° ${w} au bout`).toBeLessThan(0.45); expect(r2.vmax).toBeLessThan(AMB_V * 1.02);
+      expect(r2.surPlace, `n° ${w} au bout`).toBeLessThan(0.45); expect(r2.vmax).toBeLessThan(c.amb.v[w] * 1.02);
       const mur = Array.from({ length: 13 }, (_, k) => at(w, 6, (k - 6) * 0.45)), r3 = run(c, w, 1, () => mur, 11);
       expect(r3.surPlace, `n° ${w} devant un mur`).toBeLessThan(0.45); expect(r3.minD, `n° ${w} dans le mur`).toBeGreaterThan(-0.02);
       expect(r3.dir, `n° ${w} n'a pas fait demi-tour`).toBe(-1); expect(r3.s).toBeLessThan(4.5);
