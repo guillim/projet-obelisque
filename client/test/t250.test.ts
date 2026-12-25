@@ -7,7 +7,7 @@ import { ECRAN, LISTES } from '../src/decor/arbres-loin';
 import { ENVELOPPES } from '../src/decor/arbres-loin-data';
 import { GRILLE, grilleGeo } from '../src/decor/bords';
 import type { Decor } from '../src/decor/contexte';
-import { BAS, BOIS, GIVRE, HAUT, piedFeuillage, VOUTE, voute } from '../src/decor/feuillage';
+import { BAS, BOIS, GIVRE, givreImage, HAUT, piedFeuillage, VOUTE, voute } from '../src/decor/feuillage';
 import { treeWood } from '../src/saison';
 
 const image = (w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) });
@@ -104,8 +104,9 @@ describe('T250 : la voûte fixe et le bois des arbres voisins', () => {
     expect(VOUTE.tuile / 512).toBeGreaterThan(0.023); expect(VOUTE.tuile / 512).toBeLessThan(10 / 256);
     const v = source('t250-voute').vertexShader;
     expect(ligne(v, `vColor.rgb *= ${f(VOUTE.ombre)} * hLum( hn, hy, hb, 0.0, hl ) + aB.w * hb * hb * uLS`)).toBe(true); expect(VOUTE.ombre).toBeLessThan(0.7);
-    expect(v).toContain(`uNeige.x * mix( ${f(VOUTE.givre[0])}, ${f(VOUTE.givre[1])}, smoothstep( ${f(VOUTE.fond)}, ${f(VOUTE.bord[1])}, position.y ) ) ) * ( 1.0 - ${f(VOUTE.givre[2])} * uNeige.x );`);
-    expect(VOUTE.givre[1]).toBeLessThan(GIVRE.part[1] / 2); expect(VOUTE.givre[2]).toBeGreaterThanOrEqual(0.4);
+    // T397 : à Noël, le givre des images (même teinte), à 10 % au fond et 20 % au bord
+    expect(v).toContain(`vColor.rgb = mix( vColor.rgb, vec3( ${givreImage().map(f).join(', ')} ) * mix( mix( ${f(VOUTE.givre[0])}, ${f(VOUTE.givre[1])}, smoothstep( ${f(VOUTE.fond)}, ${f(VOUTE.bord[1])}, position.y ) ), ${f(VOUTE.givreRasant)}, vRas.w ), uNeige.x );`);
+    expect(VOUTE.givre[1]).toBeLessThan(GIVRE.part[1] / 2);
   });
 });
 

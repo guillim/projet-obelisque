@@ -132,9 +132,11 @@ def arbre(graine, forme):
         for t in np.linspace(0, 1, 5)[:-1]:
             p0, p1 = a + (b - a) * t, a + (b - a) * (t + 0.25); wd = max(1, round((ra + (rb - ra) * t) * 2 / COTE * W))
             dz.line([((p0[0] - X0) / COTE * W, (Y0 + COTE - p0[1]) / COTE * W), ((p1[0] - X0) / COTE * W, (Y0 + COTE - p1[1]) / COTE * W)], fill=float((p0[2] + p1[2]) / 2), width=wd)
-    bz = np.asarray(bz); bois = bz > zf
     yy = Y0 + COTE - (np.arange(W)[:, None] + 0.5) / W * COTE + np.zeros((1, W))
-    img[bois] = np.stack([0.02 + 0 * yy, 0.02 + 0 * yy, 0.025 + 0.02 * np.clip((BAS - yy) / 1.5, 0, 1)], 2)[bois]
+    # T397 : plus de rameaux peints au-dessus de 6 m, des traits noirs isolés entre deux masses
+    bz = np.asarray(bz); bois = (bz > zf) & (yy < 6.0)
+    # T397 : presque noir (0,02 à 0,045 avant) : l'image n'a que l'albédo des feuilles, la fourche en sortait verte le jour et gris pâle sous le givre
+    img[bois] = np.stack([0.005 + 0 * yy, 0.005 + 0 * yy, 0.006 + 0.003 * np.clip((BAS - yy) / 1.5, 0, 1)], 2)[bois]
     # T392 : les feuilles isolées, hors de la silhouette, se lisaient comme des miettes dans le ciel : seuls les grands morceaux restent
     morceaux, nm = ndimage.label(feu | bois); aires = np.bincount(morceaux.ravel()); garde = aires > 60 * S * SS; garde[0] = False
     masque = garde[morceaux]
