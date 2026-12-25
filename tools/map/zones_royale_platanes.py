@@ -7,8 +7,14 @@ qui montent, un houppier haut, irrégulier, que le ciel et le soleil traversent.
 - le houppier, des cartes de feuilles découpées cuites dans des maillages ordinaires du matériau ajouré de la place (`ajoure`,
   non éclairé, alpha testé : la lumière est dans les sommets), qui lisent une petite feuille de deux touffes peinte ici.
 Le semis de feuilles est celui du jardin (`zones_tuileries_feuil.py`), importé tel quel.
+
+Écorce (T302, B636) : le bois de la place lit une tuile de sillons (`uEcorce`), qui n'est pas l'écorce d'un platane. Le paquet
+en apporte une autre, tirée d'une photo : Poly Haven, « Bark Platanus » (https://polyhaven.com/a/bark_platanus), auteur
+Dimitrios Savva, licence CC0 1.0 (https://polyhaven.com/license), publiée le 5 décembre 2024, relevée le 25 décembre 2026.
+Fichiers lus : bark_platanus_diff_1k.jpg et bark_platanus_disp_1k.jpg (1,5 m × 1,5 m), téléchargés dans tools/map/data/
+(jamais versé au dépôt, CLAUDE.md § 3). Ni couleur ni lumière de la photo : l'écart de clarté des plaques, 128 = neutre.
 """
-import io, math
+import io, math, os, urllib.request
 import numpy as np
 from PIL import Image
 from zones_outils import Maille, VERS_SOLEIL
@@ -54,6 +60,43 @@ def atlas(qualite=60):
     vide = a[..., 3] < 8; a[vide, :3] = a[~vide][:, :3].mean(0)          # sous le vide, la couleur moyenne : pas de liseré sombre dans les mipmaps
     im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA'); s = io.BytesIO(); im.save(s, 'WEBP', quality=qualite, alpha_quality=60, method=6, exact=True)
     return s.getvalue(), im
+
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+PHOTO = 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_platanus/'
+PHOTOS = ('bark_platanus_diff_1k.jpg', 'bark_platanus_disp_1k.jpg')
+PHOTO_M = 1.5              # côté de la photo
+COTE_EC = 256              # texels de la tuile, que le shader du bois répète tous les mètres du modèle
+PART_EC = 0.5              # part du côté de la photo que la tuile montre : 0,75 m lus comme 1 m, plaques 1,33 fois plus grandes
+FLOU_EC = 0.2              # au-delà de 20 cm, la clarté appartient aux plaques par sommet (`_ton`)
+ECART_EC, PAS_EC = 0.19, 8
+
+
+def ecorce(dossier=None):
+    """Tuile d'écorce de platane, un canal, COTE_EC × COTE_EC, raccordable : octets, rangée 0 en haut de la photo."""
+    dossier = dossier or os.path.join(ICI, 'data')
+    os.makedirs(dossier, exist_ok=True)
+    for f in PHOTOS:
+        if not os.path.exists(os.path.join(dossier, f)):
+            req = urllib.request.Request(PHOTO + f, headers={'User-Agent': 'Mozilla/5.0 (compatible; generic-client)'})
+            open(os.path.join(dossier, f), 'wb').write(urllib.request.urlopen(req, timeout=60).read()); print('téléchargé :', f)
+    diff, disp = (np.asarray(Image.open(os.path.join(dossier, f)).convert('L'), np.float64) / 255 for f in PHOTOS)
+    def passe(a):
+        # passe-haut torique (la photo se raccorde) : produit dans le domaine de Fourier
+        sg = FLOU_EC / PHOTO_M * a.shape[1]; fy = np.fft.fftfreq(a.shape[0])[:, None]; fx = np.fft.fftfreq(a.shape[1])[None, :]
+        d = a - np.real(np.fft.ifft2(np.fft.fft2(a) * np.exp(-2 * (np.pi * sg) ** 2 * (fx * fx + fy * fy)))); return d / d.std()
+    # les plaques d'un platane sont des taches de couleur plus que du relief : la clarté pèse plus que la hauteur
+    d = 0.75 * passe(diff) + 0.25 * passe(disp)
+    n = int(d.shape[0] * PART_EC); m = n // 8
+    # découpe de n + m pixels ; la marge se fond dans le bord opposé, dans les deux sens : la tuile se raccorde
+    c = d[:n + m, :n + m].copy(); w = np.linspace(0, 1, m)
+    c[:, :m] = c[:, :m] * w[None, :] + c[:, n:n + m] * (1 - w[None, :]); c = c[:, :n]
+    c[:m, :] = c[:m, :] * w[:, None] + c[n:n + m, :] * (1 - w[:, None]); c = c[:n, :]
+    k = n // COTE_EC; c = c[:COTE_EC * k, :COTE_EC * k].reshape(COTE_EC, k, COTE_EC, k).mean(axis=(1, 3))
+    c = (c - c.mean()) / c.std() * ECART_EC
+    v = np.clip(np.round((0.5 + c) * 255 / PAS_EC) * PAS_EC, 0, 255)
+    v = np.clip(v + PAS_EC * np.round((128 - v.mean()) / PAS_EC), 0, 255)
+    return v.astype(np.uint8).tobytes()
 
 
 def vers_modele(z):
