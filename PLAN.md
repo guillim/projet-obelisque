@@ -32,7 +32,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T321 | **Street furniture that holds up at 2 m** (look of 25 Dec): the advertising columns are plain colour strips under a faceted cap; same check for metro entrances, bins, bus posts, kerb posts, bike racks | doing | builder-visual | branch `t321-mobilier-pres` |
 | T160 | **Closer, lower camera on foot and in the car** (third look, item 1; B135): hero from 23 % to about 40 % of the screen height | waiting on the owner | — | He turned down framing changes on 19 Dec. Before/after images shown on 23 Dec; private test page made on 24 Dec with a button for three views, on foot 6 m / 2.9 m up (today), 4.7 / 2.35, 3.7 / 2.0 with 0.35 m to the side; in the car 8.6 / 3.7, 7.2 / 2.95, 6.1 / 2.4. Throwaway, its code is not in the repo |
 | T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (takes over B440) | blocked | builder (t194) | Tried and reverted (24 Dec): end behind the Saint-Honoré corner costs 13 % of passes (outer lane −8 %, inner −18 %), over the 5 % agreed; speed × 1.2 does not make it up. Owner to choose: keep today (cars shrink out at y = 302), take the loss, or 16 cars (lane ranks and old page/server compatibility to build). `docs/domaines/zones.md`, Limits |
-| T317 | **Page restée en cache sur iPhone** (owner, 25 Dec) : la page demande `version.txt` sans cache et se recharge si elle est ancienne, avant de jouer seulement | review | builder-gameplay | Effet après un dernier chargement neuf ; blog : envoyer `version.txt` avec `index.html` ; pas essayé sur iPhone ; `livraison.md` |
+| T325 | **Parked scooters and motorbikes along the pavements** (owner, 25 Dec: "les scooters et les motos garés"; takes over B603) | review | builder-visual | 23 two-wheelers, 3 models, on the bridge-access pavements and two edges of the pedestrian half; knockable furniture (solid; a car above 5 m/s knocks them over); list `shared/deux-roues.ts`; 2 merged meshes, +1 to +2 draw calls, 2,580 to 4,960 triangles; page +6,740 bytes. Limits: matte, boxy close up (B671), none in rue Royale (B676). Not run: frame time, any rendering test. Local branch `t325-deux-roues` |
 
 ## Backlog (not ordered, not started)
 
@@ -137,7 +137,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B615 | T288: square's south edge looking north, rue Royale still open: 147 to 154 calls, 370,915 triangles |
 | B616 | T288: nothing ties `ZoneCat.ecran` to the pack's real walls (pixel probe not in the suite) |
 | B610 | T286: the camera rule reads an overhead-only solid as a column from the ground (`decor/devant.ts`), so a sight line under a canopy also dithers |
-| B603 | T282: parked motorbikes and scooters along the pavements |
 | B617 | T294: `vcMetal` ties gloss to metalness: dark paint cannot shine; a glossy non-metal class |
 | B618 | T294: truck's baked ground shadow is its old box; awning and sign cast none |
 | B613 | T287: tan pack block floats on the south gate pier's back (108.3, -15.6) |
@@ -176,6 +175,10 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 
 - B648 (T298) Second visit: the player's own model files are read from the Cache API copy within 0.4 s (`ATTENTE_MS`) and fell back to the network in a loaded emulated run (1.2 MB again); give them the patient read or start that read earlier, without ever holding the start.
 - B649 (T298) A tap before the game is ready starts with two people models; posing all five before the start would add about 0.3 s (computed from 95 ms measured per model): left as is (orchestrator, 25 Dec), the start must not get longer. Also not looked at: the first seconds at night, at Christmas and on return from another world.
+| B672 | T326: the relay should hold the scooters' places (late joiners, two phones disagreeing) and take a rider's hit on another player | later |
+| B673 | T326: selfie camera and emote gestures while riding (the camera can turn round a stopped rider with no phone); pedestrians do not ride | later |
+| B676 | T325: parked scooters and motorbikes in the rue Royale (placed by the zone's pack; `DEUX_ROUES` and `decor/deux-roues.ts` are square only) |
+| B671 | T325: two-wheelers close up: glossy paint (a material of their own or the cars' clear coat), rounder panels, spoked wheels; erase the baked shadow of a knocked-over one; a few more on the north and west pavements if the strolling zones leave room |
 
 ## For later: multiplayer and server deployment
 
