@@ -3,6 +3,38 @@
 <head>
 <meta charset="utf-8">
 <title>Projet Obélisque</title>
+<script id="maj">
+// T317 : Safari garde la page en cache et GitHub Pages ne laisse pas régler ce cache. Ce script, lu avant les mégaoctets du jeu,
+// demande sans cache la version publiée (version.txt, écrit par la construction) ; si elle diffère de celle de la page, il recharge
+// avec « v=<version> ». Sans boucle : une adresse qui porte déjà la version publiée n'est pas rechargée, même si la page est restée
+// ancienne. Jamais après JOUER ou SE CONNECTER. Pas de fichier, pas de réseau, réponse illisible : rien ne change.
+(function (id) {
+  var forme = /^[0-9a-f]{7,40}$/, fait = false, parti = false;
+  if (!forme.test(id)) return;
+  function occupe() {
+    var s = document.getElementById('start');
+    return parti || !!s && (s.style.display === 'none' || s.dataset.step !== 'accueil');
+  }
+  function verifier() {
+    if (fait || occupe()) return;
+    fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (texte) {
+        var publiee = texte.trim(), u = new URL(location.href);
+        if (fait || occupe() || !forme.test(publiee) || publiee === id || u.searchParams.get('v') === publiee) return;
+        fait = true;
+        u.searchParams.set('v', publiee);
+        location.replace(u.href);
+      })
+      .catch(function () {});
+  }
+  // JOUER touché pendant la préparation : l'accueil reste affiché un moment, la partie est pourtant demandée
+  addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#go')) parti = true; }, true);
+  addEventListener('pageshow', function (e) { if (e.persisted) verifier(); });
+  addEventListener('visibilitychange', function () { if (!document.hidden) verifier(); });
+  verifier();
+})('__BUILD__');
+</script>
 <meta name="claude:search" content="Jeu en 3D pour téléphone sur une grande place parisienne stylisée, avec un obélisque, des fontaines et des façades à colonnades. On se promène à pied, on monte en voiture pour chronométrer ses tours de l'obélisque, et on peut faire un câlin à un passant, ce qui fait apparaître des cœurs. Jeu de conduite arcade, monde ouvert, démo mobile.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -306,7 +338,7 @@ body.debug #stats{display:block}
       <button class="big alt" id="annuler">RETOUR</button>
     </div>
   </div>
-  <div class="tag">Remerciements : Guillaume Lancrenon · plan de la place : © les contributeurs d'OpenStreetMap ; passages piétons et mobilier : Ville de Paris (Licence Ouverte) ; personnages proches et foules : Microsoft Rocketbox, © 2020 Microsoft (licence MIT, texte dans tex/LICENCE-Rocketbox-MIT.txt)</div>
+  <div class="tag">Remerciements : Guillaume Lancrenon · plan de la place : © les contributeurs d'OpenStreetMap ; passages piétons et mobilier : Ville de Paris, opendata.paris.fr (licence ODbL) ; personnages proches et foules : Microsoft Rocketbox, © 2020 Microsoft (licence MIT, texte dans tex/LICENCE-Rocketbox-MIT.txt)</div>
 </div>
 <div id="rotate" class="overlay"><span>⟳</span>Tourne ton téléphone en paysage</div>
 

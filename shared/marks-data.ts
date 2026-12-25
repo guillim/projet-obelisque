@@ -1,5 +1,5 @@
 // GÉNÉRÉ par tools/map/marks.py — ne pas modifier à la main.
-// Passages piétons et îlots directionnels : plan de voirie de la Ville de Paris, opendata.paris.fr, Licence Ouverte v2.
+// Passages piétons et îlots directionnels : plan de voirie © Ville de Paris, opendata.paris.fr, licence ODbL.
 // Bordures abaissées : © les contributeurs d'OpenStreetMap, licence ODbL (https://www.openstreetmap.org/copyright).
 // Repère du jeu (mètres, origine = obélisque, y vers la rue Royale), comme shared/map-data.ts.
 
