@@ -13,11 +13,11 @@ import { FOULE } from '../src/personnages/foule';
 
 // @ts-expect-error process : module Node, absent des types du client
 const MESURE = !!process.env.T220_MESURE, juge = (f: () => void) => { if (!MESURE) f(); };
-const NEAR = 6, OS = { tete: 5, mains: [9, 13], pieds: [16, 20], avant: [17, 21] }, TOUS = [0, OS.tete, ...OS.mains, ...OS.pieds, ...OS.avant];
+const NEAR = 24, OS = { tete: 5, mains: [9, 13], pieds: [16, 20], avant: [17, 21] }, TOUS = [0, OS.tete, ...OS.mains, ...OS.pieds, ...OS.avant];
 let b: Banc, vue: ConcertView, foules: THREE.InstancedMesh[], os: Float32Array;
 const c = addAmbient(makeCrowd(), makeProps()), cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500);
 beforeAll(async () => {
-  b = await banc(1 + NEAR); await chargerPaquet(b); vue = buildConcertView(b.P, c, b.P.crowd(c.n), 0, 1, NEAR);
+  b = await banc(1 + NEAR, c.n); await chargerPaquet(b); vue = buildConcertView(b.P, c, b.P.crowd(c.n), 0, 1, NEAR);
   foules = b.S.children.filter((o): o is THREE.InstancedMesh => /^foule-\d-\d$/.test(o.name));
   const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
   (foules[0].material as THREE.Material).onBeforeCompile(sh as never, null as never); os = sh.uniforms.uBones.value.image.data;
