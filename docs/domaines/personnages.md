@@ -161,7 +161,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - `personnages/envoi.ts` (T122: only the drawn rows of the bone textures are sent to the GPU, `performance.md`)
 - `personnages/cap.ts` (T99: rendered heading, turns at a bounded speed; publishes `Ctx.rh` for `pieds.ts` and `chute.ts`)
 - `personnages/batte.ts` (baseball bat: held on the shoulder, flat or overhead swing, computed keys; `axeBatte` gives the bat's direction to `jeu/batte.ts`)
-- Generated, do not edit: `humans-data.ts`, `anim-data.ts`, `far-data.ts` (and `crowd-data.ts`, see `comportements.md`).
+- Generated, do not edit: `humans-data.ts`, `anim-data.ts`, `far-data.ts` (and `crowd-data.ts`, `foule-fin-data.ts`, see `comportements.md`).
 - `tools/humans/` — `mh.py`, `bake.py`, `decim.mjs`, `pack.py`, `profiles.json`, `foule.py` and `foule.mjs` (T78: crowd bodies from the committed near-people pack → `client/src/crowd-data.ts`), `foule_fin.py` (T371: fine crowd level, a table on the pack's vertices → `client/src/foule-fin-data.ts`), `loin.mjs` (third detail level → `client/src/far-data.ts`, carries the CRC of the `humans-data.ts` block it comes from; `blob.test.ts` fails if they differ).
 - `personnages/pas-de-chacun.ts` (T304: build, hence step length, and stride offset of the ambient walkers; decision and figures in `comportements.md`)
 - `personnages/sosies.ts` (T171: the pedestrians' wardrobe places `PLACES`, top, bottom and hair of a place, the queue's look-alike rule, followers included)
