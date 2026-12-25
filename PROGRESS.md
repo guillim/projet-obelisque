@@ -5638,6 +5638,14 @@ Choix pris : un coup dans le vide est retenté après 1,5 s (sinon la règle des
 Sonde dans la page (hors rendu, pas d’image regardée) : un peureux frappé part à 18,4 m et s’en souvient ; un bagarreur frappé rend un coup puis oublie ; aucune erreur de page. `npm run check -- --fast` : un seul échec, `lien.test.mjs` (débit, machine chargée), qui passe seul (19 sur 19).
 
 Non vérifié : rien regardé à l’image ni sur iPhone, temps d’image non mesuré, aucun test de rendu.
+## T316 — témoins d'un coup : ils gardent leurs distances (25 déc., builder, branche locale `t316-temoins`)
+
+- Module pur `shared/comportements/temoins.ts` ; colle `client/src/jeu/temoins.ts` (`coupVu` dans `receivePunch`, coup au sol, `duoBegin`, relais des autres joueurs ; `temoinsPas` dans `stepNpcs`). `jeu/foule.ts` non touché. Ajouts neutres sans témoin : `Crowd.ecart` (concert.ts) et `Ambient.large` (ambiance.ts).
+- Riposte : reconnue par le module (la victime ou un allié avait déjà reçu un coup de la victime du moment) ; rien à passer depuis T314. À brancher par l'orchestrateur : si T314 poursuit sans passer par `angry(m) && m.to === auteur`, ajouter son cas au prédicat `reste`.
+- Choix : la victime n'est pas déplacée (sa réaction est à T314) ; pas de test d'orientation du regard.
+- Piège trouvé : la clé de « moi » est négative (-2) ; un « -1 = personne » la confondait, plus aucun témoin ne bougeait pour mes coups.
+- Mesuré : `temoins.test.ts` 14 tests ; node, 350 personnes et un auteur, `pasFoule` 0,04 ms par pas (0,0001 sans coup). Foule d'ambiance : 5 personnes gagnent 2,3 m ; concert : 39 personnes, 0,16 m en moyenne ; marcheur : passe à 1,75 m au lieu de 1,01. En jeu (une sonde) : deux promeneurs de 1,7 et 1,9 m à 3,4 et 3,7 m après un coup de poing.
+- Non fait : tests de rendu, `multi`, image par image des pas, temps d'image, iPhone.
 ## T310 — attitudes de près, voisins différents, parleurs, tête (25 déc., builder-visual, branche locale `t310-attitudes` depuis 22aa8e42)
 
 Constat avant d'écrire : T292 a déjà fait les groupes (cercles tournés vers celui qui parle, rangs, photos) ; restait que l'attitude de T262 se défaisait sous 12 m, là où le joueur aborde son premier groupe, et que rien ne distinguait deux voisins. Revue du 25 déc. relayée en cours de tâche : mains sur les hanches sur 7 personnes debout sur 20, dont trois côte à côte ; rien ne bouge en 2 s.
