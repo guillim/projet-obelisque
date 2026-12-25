@@ -6,7 +6,7 @@ import { A_IDLE, A_TALK, A_WALK, stepAmbient, type AmbCrowd, type Grille } from 
 import { halfX, halfY, LANES, PARKED_OFF, PARKED_R, type SolidShape } from '../world';
 import type { ZoneSim } from '../zones';
 import { noterRepos } from '../foule-humeur';
-import { installerAssis, retirerAssis, ASSIS_JARDIN, type Assis } from './assis';
+import { installerAssis, oublierFlane, retirerAssis, retours, ASSIS_JARDIN, type Assis } from './assis';
 
 /** Passants d'une zone, sur toute son aire (T281) ; seuls les plus proches sont animés et dessinés (jeu/vie-zones.ts). */
 export const ZGENS_N = 150;
@@ -251,30 +251,71 @@ export function reserver(c: AmbCrowd, n = ZGENS_N + ASSIS_JARDIN): AmbCrowd {
   return out;
 }
 
-/** Pose les passants d'une zone sur les places de réserve. Ils restent absents (`out`) : c'est l'appelant qui les fait paraître. */
-export function installer(c: AmbCrowd, p: Peuple): void {
-  const a = c.amb; a.zone = p.grille;
+/** T441 : qui tient chaque place de réserve. Deux rues d'une chaîne sont ouvertes à la fois : leurs passants se partagent les ZGENS_N
+ *  places (jeu/vie-zones.ts les donne aux plus proches), leurs gens assis les ASSIS_JARDIN places. `de` et `qui` : par rang au-delà de
+ *  `fin`, la rue et le numéro du passant dans sa liste. */
+export interface Tenue { rues: [Peuple | undefined, Peuple | undefined]; de: (Peuple | undefined)[]; qui: Int16Array }
+const tenues = new WeakMap<AmbCrowd, Tenue>();
+export function tenue(c: AmbCrowd): Tenue {
+  let t = tenues.get(c);
+  if (!t) tenues.set(c, t = { rues: [undefined, undefined], de: new Array(c.n - c.amb.fin).fill(undefined), qui: new Int16Array(c.n - c.amb.fin) });
+  return t;
+}
+/** Écart entre les numéros de groupe de deux rues ouvertes à la fois. */
+const GRP_RUE = 200;
+function accorder(c: AmbCrowd, t: Tenue): void {
+  const [u, v] = t.rues, a = c.amb; a.zone = (u ?? v)?.grille; a.zone2 = u && v ? v.grille : undefined;
   // l'emprise couvre aussi les gens assis, sinon aucun corps ne les trouverait à l'écart des passants
-  const b = c.loin = [...p.boite] as [number, number, number, number];
-  for (const q of p.assis ?? []) { b[0] = Math.min(b[0], q.x - 3); b[1] = Math.max(b[1], q.x + 3); b[2] = Math.min(b[2], q.y - 3); b[3] = Math.max(b[3], q.y + 3); }
-  p.liste.forEach((q, k) => {
-    const i = a.fin + k; if (i >= c.n) return;
-    a.kind[i] = q.kind; a.ax[i] = q.x; a.ay[i] = q.y; a.ux[i] = q.ux; a.uy[i] = q.uy; a.len[i] = q.len; a.lat[i] = 0;
-    a.s[i] = q.s; a.dir[i] = k & 1 ? 1 : -1; a.dv[i] = 0; a.st[i] = 0; a.tm[i] = 0; a.stall[i] = 0; a.v[i] = q.v; a.face[i] = q.face; a.grp[i] = q.grp ?? -1; a.ct[i] = (k * 7.3) % 60;
-    c.hx[i] = q.x + q.ux * q.s; c.hy[i] = q.y + q.uy * q.s; c.h[i] = q.h; c.loop[i] = q.loop; c.ox[i] = c.oy[i] = 0; c.act[i] = 0; c.out[i] = 1;
-  });
-  // les gens assis prennent les places après celles des passants
-  installerAssis(c, a.fin + ZGENS_N, p.assis ?? []);
-  stepAmbient(c, 0, [], false);
+  let b: [number, number, number, number] | undefined;
+  for (const p of t.rues) if (p) {
+    b = b ? [Math.min(b[0], p.boite[0]), Math.max(b[1], p.boite[1]), Math.min(b[2], p.boite[2]), Math.max(b[3], p.boite[3])] : [...p.boite];
+    for (const q of p.assis ?? []) { b[0] = Math.min(b[0], q.x - 3); b[1] = Math.max(b[1], q.x + 3); b[2] = Math.min(b[2], q.y - 3); b[3] = Math.max(b[3], q.y + 3); }
+  }
+  c.loin = b;
+}
+/** Donne le rang `i` au passant `k` de la rue `p`, à son départ. Il reste absent (`out`) : c'est l'appelant qui le fait paraître. */
+export function placer(c: AmbCrowd, i: number, p: Peuple, k: number): void {
+  const a = c.amb, t = tenue(c), q = p.liste[k];
+  oublierFlane(c, i); t.de[i - a.fin] = p; t.qui[i - a.fin] = k; (a.grilles ??= [])[i] = p.grille;
+  a.kind[i] = q.kind; a.ax[i] = q.x; a.ay[i] = q.y; a.ux[i] = q.ux; a.uy[i] = q.uy; a.len[i] = q.len; a.lat[i] = 0;
+  a.s[i] = q.s; a.dir[i] = k & 1 ? 1 : -1; a.dv[i] = 0; a.st[i] = 0; a.tm[i] = 0; a.stall[i] = 0; a.v[i] = q.v; a.face[i] = q.face; a.grp[i] = q.grp === undefined ? -1 : q.grp + (t.rues[1] === p ? GRP_RUE : 0); a.ct[i] = (k * 7.3) % 60;
+  c.hx[i] = q.x + q.ux * q.s; c.hy[i] = q.y + q.uy * q.s; c.h[i] = q.h; c.loop[i] = q.loop; c.ox[i] = c.oy[i] = 0; c.act[i] = 0; c.out[i] = 1;
+  stepAmbient(c, 0, [], false, i);
   // sans cela l'humeur ramenait qui attend debout au cap et à la boucle de la place vide (tourné vers l'est, à marcher sur place)
-  for (let i = a.fin; i < c.n; i++) noterRepos(c, i);
+  noterRepos(c, i);
 }
-/** Rend les places de réserve (zone fermée). */
-export function retirer(c: AmbCrowd): void {
-  const a = c.amb; a.zone = undefined; c.loin = undefined;
-  retirerAssis(c);
-  for (let i = a.fin; i < c.n; i++) { [c.hx[i], c.hy[i]] = ecart(i - a.fin); c.out[i] = 1; c.act[i] = 0; c.ox[i] = c.oy[i] = 0; a.kind[i] = 0; a.grp[i] = -1; c.loop[i] = A_WALK; }
+/** Pose les passants d'une rue sur les places de réserve libres (les autres attendent qu'il s'en libère), et ses gens assis. Rend les rangs pris. */
+export function installer(c: AmbCrowd, p: Peuple): number[] {
+  const a = c.amb, t = tenue(c), rangs: number[] = [];
+  if (t.rues.includes(p)) return rangs;
+  t.rues[t.rues[0] ? 1 : 0] = p; accorder(c, t);
+  let i = a.fin; const assis = Math.min(c.n, a.fin + ZGENS_N);
+  for (let k = 0; k < p.liste.length; k++) { while (i < assis && t.de[i - a.fin]) i++; if (i >= assis) break; placer(c, i, p, k); rangs.push(i); }
+  i = a.fin + ZGENS_N;
+  for (const s of p.assis ?? []) { while (i < c.n && t.de[i - a.fin]) i++; if (i >= c.n) break; oublierFlane(c, i); t.de[i - a.fin] = p; (a.grilles ??= [])[i] = p.grille; installerAssis(c, i, [s]); stepAmbient(c, 0, [], false, i); noterRepos(c, i); rangs.push(i); }
+  return rangs;
 }
+/** Les rangs que la rue `p` rend en se fermant : les siens, et qui s'est assis ou va s'asseoir sur un de ses sièges. */
+export function rangsDe(c: AmbCrowd, p: Peuple): number[] {
+  const t = tenue(c), l: number[] = [], sien = (s: Assis | undefined) => !!s && !!p.assis?.includes(s);
+  for (let i = c.amb.fin; i < c.n; i++) { const r = retours(c).get(i); if (t.de[i - c.amb.fin] === p || sien(c.assis?.[i]) || sien(r?.propre) || sien(r?.siege)) l.push(i); }
+  return l;
+}
+/** Une rue se ferme : ses places sont rendues, celles de l'autre rue ne bougent pas. */
+export function fermer(c: AmbCrowd, p: Peuple): number[] {
+  const a = c.amb, t = tenue(c), rangs = rangsDe(c, p);
+  retirerAssis(c, p.assis ?? []);
+  for (const i of rangs) {
+    retours(c).delete(i); oublierFlane(c, i); if (c.assis) c.assis[i] = undefined;
+    t.de[i - a.fin] = undefined; if (a.grilles) a.grilles[i] = undefined;
+    [c.hx[i], c.hy[i]] = ecart(i - a.fin); c.out[i] = 1; c.act[i] = 0; c.ox[i] = c.oy[i] = 0; a.kind[i] = 0; a.grp[i] = -1; c.loop[i] = A_WALK;
+  }
+  if (t.rues[0] === p) t.rues[0] = undefined; if (t.rues[1] === p) t.rues[1] = undefined;
+  accorder(c, t);
+  return rangs;
+}
+/** Rend toutes les places de réserve. */
+export function retirer(c: AmbCrowd): void { for (const p of [...tenue(c).rues]) if (p) fermer(c, p); }
 /** Haltes des promeneurs devant les vitrines (dans un jardin : un regard autour) : une toutes les 12 à 40 s de marche, 2 à 7 s.
  *  Lit et écrit seulement l'état de la foule : même suite pour les mêmes pas. */
 export function haltes(c: AmbCrowd, dt: number): void {
