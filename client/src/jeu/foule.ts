@@ -49,7 +49,7 @@ export function promote(i: number, motif = 2): number {
   if (i < 0 || i >= crowd.n) return -1;
   let k = promo.indexOf(i); if (k >= 0) { rappeler(k, motif); return PED_AMB + k; }
   k = promo.indexOf(-1);
-  if (k < 0) { k = aCeder(motif, enGeste, ecartPlace); if (k < 0) return -1; release(k); }   // personne à déloger : il reste dans la foule
+  if (k < 0) { k = aCeder(motif, enGeste, ecartPlace, reculCamera); if (k < 0) return -1; release(k); }   // personne à déloger : il reste dans la foule
   const p = PED_AMB + k, q = peds[p], st = q.st;
   Object.assign(q, makeBody(st), { zone: 3, speed: 1.1 });
   // T280 : assis, il est pris devant son siège
@@ -63,8 +63,10 @@ export function promote(i: number, motif = 2): number {
   if (siege) { lever(crowd, i); seLever(p, siege); }
   refreshPedOn(); return p;
 }
-// T345 : rendu à la foule loin de sa place, il y glisserait sous les yeux : tant qu'on le voit, il garde sa place de réserve
+// T345 : rendu à la foule loin de sa place, il y retourne sous les yeux (0,7 m/s) : tant qu'on le voit, il garde sa place de réserve,
+// sauf pour un geste reçu (aCeder)
 const DE_PLACE = 1.5, VU_GLISSE = 80;   // m : en deçà du premier le retour ne se remarque pas, au-delà du second non plus
+const reculCamera = (p: number) => hypot(peds[p].st.x - camera.position.x, peds[p].st.y + camera.position.z);
 function ecartPlace(p: number): number {
   const i = promo[p - PED_AMB], s = peds[p].st, d = hypot(crowd.hx[i] - s.x, crowd.hy[i] - s.y);
   if (d <= DE_PLACE) return d;
@@ -73,7 +75,7 @@ function ecartPlace(p: number): number {
   return vu >= 0 && vu < VU_GLISSE ? Infinity : d;
 }
 /** Un spectateur pourrait-il sortir de la foule pour ce motif ? */
-export const placePossible = (motif: number) => promo.indexOf(-1) >= 0 || aCeder(motif, enGeste, ecartPlace) >= 0;
+export const placePossible = (motif: number) => promo.indexOf(-1) >= 0 || aCeder(motif, enGeste, ecartPlace, reculCamera) >= 0;
 export function promoteFor(si: number): void { if (si >= 0) promote(si); }
 // Rendu à la foule : à sa place, debout et calme depuis 1,5 s (ou bloqué en chemin depuis 8 s : il reprend sa place de là où il est)
 function release(k: number): void {

@@ -9,7 +9,7 @@ import { makeLap } from '@shared/lap';
 import { makeBalloons } from '@shared/balloon';
 import { C_BAGARREUR, C_ORDINAIRE, C_PEUREUX, makeMinds, type Mind } from '@shared/npc';
 import { makeCrowd, SPEC_N, specX, specY } from '@shared/concert';
-import { addAmbient, type AmbCrowd } from '@shared/ambiance';
+import { addAmbient, A_WALK, type AmbCrowd } from '@shared/ambiance';
 import { asseoirPlace } from '@shared/comportements/margelles';
 import { installer } from '@shared/comportements/vie-zones';
 import { makeTemoins, agression, oublier as oublierT, pasFoule, FOULE } from '@shared/comportements/temoins';
@@ -61,7 +61,7 @@ const { promote, rendrePassants } = await import('../src/jeu/foule');
 const { setNearPlayer } = await import('../src/jeu/etat');
 const { grimpeurs, maGrimpe } = await import('../src/jeu/escalade');
 const { temoins, apaiser } = await import('../src/jeu/temoins');
-const { grouperPassants, memeGroupe } = await import('../src/jeu/foule-memoire');
+const { grouperPassants, memeGroupe, INVITE } = await import('../src/jeu/foule-memoire');
 const { stepNpcs } = await import('../src/jeu/pnj');
 beforeEach(() => {
   peds = makePeds(TOUT); me = makeBody(makeWalker(-60, -100, 0)); minds = makeMinds(TOUT);
@@ -193,12 +193,30 @@ describe('4. la place de réserve d\'un peureux parti loin', () => {
     const q = six(); loin(q[0], 16); regarde(q[0]);
     expect(promote(crowd.n0, 2)).toBeGreaterThanOrEqual(N); expect(sortis()).toContain(q[0]); expect(sortis()).toHaveLength(6);
   });
-  it('tous loin et sous les yeux : le nouveau venu reste dans la foule ; hors de vue, une place se libère', () => {
-    const q = six(); for (const i of q) loin(i, 0); for (const i of q) loin(i, 3); regarde(q[0]);
+  /** Six peureux épars : à 3 m de chez eux, tous sous les yeux ; rend leurs rangs. */
+  function epars(): number[] {
+    const q = six(); for (const i of q) loin(i, 3);
     camera.position.set(specX(crowd, q[2]), 60, -specY(crowd, q[2]) + 60); camera.lookAt(specX(crowd, q[2]), 0, -specY(crowd, q[2]));
-    expect(promote(crowd.n0, 2)).toBe(-1); expect(sortis()).not.toContain(crowd.n0);
+    for (const i of q) { const m = minds[placeDe(i)]; m.pers.caractere = C_PEUREUX; }
+    return q;
+  }
+  it('tous loin et sous les yeux : un coup sur un septième le fait sortir et tituber, le plus loin de la caméra cède sa place', () => {
+    const q = epars(), recul = (i: number) => { const s = peds[placeDe(i)].st; return Math.hypot(s.x - camera.position.x, s.y + camera.position.z); };
+    const dernier = [...q].sort((a, b) => recul(b) - recul(a))[0];
+    const p = frapper(crowd.n0);
+    expect(peds[p].stag + peds[p].down).toBeGreaterThan(0); expect(sortis()).toContain(crowd.n0); expect(sortis()).not.toContain(dernier);
+    // le délogé rentre en marchant, pas en glissant
+    duree(1); expect(crowd.loop[dernier]).toBe(A_WALK); expect(Math.hypot(crowd.ox[dernier], crowd.oy[dernier])).toBeLessThan(2.8);
+  });
+  it('tous loin et sous les yeux : un compagnon de groupe, un souvenir ou un câlin spontané restent dans la foule ; hors de vue, une place se libère', () => {
+    epars();
+    for (const motif of [1, 0, INVITE]) expect(promote(crowd.n0, motif)).toBe(-1);
     camera.position.set(0, 20, 300); camera.lookAt(0, 0, 400);
-    expect(promote(crowd.n0, 2)).toBeGreaterThanOrEqual(N);
+    expect(promote(crowd.n0, 1)).toBeGreaterThanOrEqual(N);
+  });
+  it('un geste tout juste reçu (moins de 4 s) garde la place, même contre un autre geste', () => {
+    const q = epars(); for (const i of q) promote(i, 2);
+    expect(promote(crowd.n0, 2)).toBe(-1);
   });
 });
 

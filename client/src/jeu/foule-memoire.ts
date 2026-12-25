@@ -39,15 +39,27 @@ export function quitter(k: number): void {
   m.pers = makePersonne(); m.g = -1; m.pours = 0;
 }
 /** La place de réserve à libérer pour un motif plus fort, -1 sinon. Ni un ami, ni qui est dans un geste ; d'abord qui ne fait plus rien,
- *  puis qui est le plus près de sa place. `ecart` : sa distance à sa place, Infinity s'il ne peut pas la quitter (on le verrait glisser). */
-export function aCeder(motif: number, enGeste: (p: number) => boolean, ecart: (p: number) => number): number {
-  const e = etat(); let best = -1, rang = motif, age = -1, pres = Infinity;
+ *  puis qui est le plus près de sa place. `ecart` : sa distance à sa place, Infinity si on le verrait la rejoindre. Un geste reçu (motif 2)
+ *  ne reste jamais sans effet pour autant : faute d'un autre, il prend parmi ceux-là le plus loin de la caméra (`recul`). */
+export function aCeder(motif: number, enGeste: (p: number) => boolean, ecart: (p: number) => number, recul: (p: number) => number): number {
+  const e = etat();
+  // rang de la place k ; `motif` ou plus : elle ne se cède pas
+  const rangDe = (k: number) => {
+    const p = PED_AMB + k, m = minds[p]; if (promo[k] < 0 || m.fr > 0 || enGeste(p)) return motif;
+    return nowMs - e.quand[k] < FRAIS * 1000 ? e.motif[k] : e.motif[k] === INVITE ? INVITE : m.mode !== M_IDLE || m.pours > 0 ? 1 : 0;
+  };
+  let best = -1, rang = motif, age = -1, pres = Infinity;
   for (let k = 0; k < PROMO_N; k++) {
-    const p = PED_AMB + k, m = minds[p]; if (promo[k] < 0 || m.fr > 0 || enGeste(p)) continue;
-    const a = nowMs - e.quand[k], r = a < FRAIS * 1000 ? e.motif[k] : e.motif[k] === INVITE ? INVITE : m.mode !== M_IDLE || m.pours > 0 ? 1 : 0;
-    if (r > rang || (r === rang && best < 0)) continue;
-    const d = Math.round(ecart(p)); if (d === Infinity) continue;
+    const r = rangDe(k); if (r >= motif || r > rang) continue;
+    const a = nowMs - e.quand[k], d = Math.round(ecart(PED_AMB + k)); if (d === Infinity) continue;
     if (r < rang || d < pres || (d === pres && a > age)) { best = k; rang = r; age = a; pres = d; }
+  }
+  if (best >= 0 || motif < 2) return best;
+  let loin = -1;
+  for (let k = 0; k < PROMO_N; k++) {
+    const r = rangDe(k); if (r >= motif || r > rang) continue;
+    const d = recul(PED_AMB + k);
+    if (r < rang || d > loin) { best = k; rang = r; loin = d; }
   }
   return best;
 }
