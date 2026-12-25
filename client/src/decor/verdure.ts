@@ -3,18 +3,19 @@
 // massifs lointains). Chaque touffe est maintenant faite d'images d'arbres de T141 (`arbres-loin.ts`), petites et posées sur le
 // haut du mur : mêmes feuilles, même lumière, même nuit et même givre que les arbres qu'on voit derrière, sans rien régler ici.
 // Elles sont des instances de plus du maillage des massifs lointains (`t210-massifs`) : ni draw call, ni texture, ni programme.
-// L'ombre que la touffe porte sur la pierre est cuite dans les couleurs de sommet du mur (`bords.ts`), sur une plaque à 3 cm.
+// L'ombre que la touffe porte sur la pierre est écrite dans la carte du mur (`mur.ts`, T394).
 import * as THREE from 'three';
 import { EDGE, WORLD } from '@shared/world';
 import { CADRES_MASSIF, CARTE_N, cartesMassifs } from './arbres-loin';
 import { BAS, sansFeuilles } from './feuillage';
 import { SH } from '../soleil';
 
-/** Touffes, sur chaque moitié du mur : [travée entre deux pilastres, comptée du portail ; décalage dans la travée (m) ; longueur (m)].
- *  Des travées sans lampadaire devant leur milieu : derrière un fût, une touffe se lisait comme la couronne d'un petit arbre dont il serait le tronc. */
-export const VERDURE: readonly [number, number, number][] = [[2, -0.4, 6.5], [3, 1.0, 4], [5, 0, 7.8], [8, -0.9, 5], [11, 0.4, 6.5]];
-/** Pas visé des pilastres : celui de `MUR_TUILERIES.pilastre.pas` (`bords.ts`, qui importe ce fichier ; `t232.test.ts` les compare). */
-export const PAS_PILASTRES = 12;
+/** Touffes [côté (`c`, 1 nord, −1 sud), distance au portail (`s`, m), longueur (`L`, m)]. T394 : placées à la main, de longueurs et d'écarts
+ *  très inégaux (cinq par moitié à pas presque égal se lisaient comme des pompons) ; les grandes coiffent les nappes de lierre de `mur.ts`. Aucune
+ *  derrière un réverbère : derrière un fût, une touffe se lit comme la couronne d'un petit arbre dont il serait le tronc. */
+export const TOUFFES: readonly { c: 1 | -1; s: number; L: number }[] = [
+  { c: 1, s: 8.2, L: 4.4 }, { c: 1, s: 27, L: 8.6 }, { c: 1, s: 63.4, L: 6.6 }, { c: 1, s: 97, L: 11 }, { c: 1, s: 134, L: 6.4 }, { c: 1, s: 149, L: 3.8 },
+  { c: -1, s: 6.6, L: 4.2 }, { c: -1, s: 44.8, L: 10 }, { c: -1, s: 63.4, L: 5.2 }, { c: -1, s: 96.6, L: 5.6 }, { c: -1, s: 117, L: 9 }, { c: -1, s: 142, L: 5.6 }];
 /** Le mur vu d'ici (m) : arête du chaperon et face du mur devant et derrière le bord de la carte, dessus du chaperon et du parapet. */
 export const MUR = { chaperon: 0.08, face: 0.3, dessus: 4.775, parapet: 5.65 } as const;
 /** Image à l'échelle 1 (m) : le plus large des quatre cadres × `LARGEUR` du matériau de T141, la plus haute cime (dôme moyen) ;
@@ -35,11 +36,8 @@ export const ETALE = 0.8;
 export const VERDURE_N = 6;
 
 export interface Touffe { y: number; L: number }
-/** Les touffes : centre le long du mur (y de simulation) et longueur ; chacune tient entre deux pilastres. */
-export function touffes(): Touffe[] {
-  const cote = WORLD.halfH - EDGE.gateHalf, pas = cote / Math.round(cote / PAS_PILASTRES);
-  return [-1, 1].flatMap(c => VERDURE.map(([k, d, L]) => ({ y: c * (EDGE.gateHalf + (k + 0.5) * pas + d), L })));
-}
+/** Les touffes : centre le long du mur (y de simulation) et longueur. */
+export function touffes(): Touffe[] { return TOUFFES.map(t => ({ y: t.c * (EDGE.gateHalf + t.s), L: t.L })); }
 
 function rng(seed: number) { return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296); }
 /** Les images de toutes les touffes (`VERDURE_N` nombres chacune), rang par rang, du plus avancé au plus reculé. */
@@ -69,10 +67,10 @@ export function verdureEtMassifs(scene: THREE.Scene, massifs: readonly number[],
   return w;
 }
 
-/** Ombre portée sur le mur. `devant` : avancée moyenne du feuillage devant la face (m) ; le soleil de `SH` la décale de `nord`
- *  le long du mur et la fait tomber de `chute` ; `bas` : hauteur où elle s'éteint, `fondu` au-dessus ; `bout` : fondu des bouts ;
- *  `part` : ce qu'elle retire du soleil sous la touffe ; `marge`, `pied` : débord et bas de la plaque qui la porte, `pas` de ses sommets. */
-export const OMBRE = { devant: 0.5, bas: 2.6, fondu: 1.0, bout: 1.0, part: 0.85, marge: 1.2, pied: 2.3, pas: 1.1, ecart: 0.03 } as const;
+/** Ombre portée sur le mur, écrite dans sa carte (`carteMur`, `mur.ts`). `devant` : avancée moyenne du feuillage devant la face (m) ;
+ *  le soleil de `SH` la décale de `nord` le long du mur et la fait tomber de `chute` ; `bas` : hauteur où elle s'éteint, `fondu`
+ *  au-dessus ; `bout` : fondu des bouts ; `part` : ce qu'elle retire du soleil sous la touffe. */
+export const OMBRE = { devant: 0.5, bas: 2.6, fondu: 1.0, bout: 1.0, part: 0.85 } as const;
 export const ombreDecalage = () => ({ nord: OMBRE.devant * SH.dy / SH.dx, chute: OMBRE.devant / (SH.k * SH.dx) });
 const lisse = (t: number) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); };
 /** Part du soleil que la verdure retire à la face du mur au point (`y` le long du mur, `h` de haut) : 0 hors des touffes, lisse. */
@@ -82,15 +80,4 @@ export function ombreVerdure(y: number, h: number, T: readonly Touffe[] = touffe
   for (const t of T) { const s = y - nord - t.y, bas = OMBRE.bas + 0.25 * Math.sin(s * 1.9 + t.y);
     a = Math.max(a, lisse((t.L / 2 + 0.25 - Math.abs(s)) / OMBRE.bout) * lisse((h - bas) / OMBRE.fondu)); }
   return a * OMBRE.part;
-}
-/** Plaques d'ombre, une par touffe, dans le repère du mur (x = 0 : sa face ; z = −y) : à joindre au maillage du mur, puis `ombrerPlaques`. */
-export function plaquesOmbre(haut: number): THREE.BufferGeometry[] {
-  if (sansFeuilles()) return [];
-  return touffes().map(t => { const l = t.L + 2 * OMBRE.marge, nord = ombreDecalage().nord;
-    return new THREE.PlaneGeometry(l, haut - OMBRE.pied, Math.ceil(l / OMBRE.pas), 3).rotateY(-Math.PI / 2).translate(-OMBRE.ecart, (haut + OMBRE.pied) / 2, -(t.y + nord)); });
-}
-/** Couleurs des `n` derniers sommets de `g` (les plaques) : de la pierre au soleil à la pierre à l'ombre, selon `ombreVerdure`. */
-export function ombrerPlaques(g: THREE.BufferGeometry, n: number, pierre: number, sombre: number): void {
-  const p = g.attributes.position, c = g.attributes.color, a = new THREE.Color(pierre), b = new THREE.Color(sombre), T = touffes();
-  for (let i = p.count - n; i < p.count; i++) { const k = ombreVerdure(-p.getZ(i), p.getY(i), T); c.setXYZ(i, a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k); }
 }

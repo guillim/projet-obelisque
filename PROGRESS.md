@@ -6167,6 +6167,18 @@ Détail, mesures et limites : `docs/lieux/haussmann.md` (T386). Champs de fiche 
 
 Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
 
+## T394 — Mur des terrasses des Tuileries et rive d'en face (25 Dec)
+
+Décisions, fichiers et limites : `docs/domaines/decor.md` (T394). Mesures : 667 × 297 à ratio 2, rendu logiciel, `?graine=7`, base 13f298c9.
+- **Appels de dessin** (jour, 12 vues) : égaux partout, sauf un de moins à (0,−120). Nuit (5 vues) : égaux à (60,20), au quai et au pont, deux de moins et deux de plus aux deux vues du mur. Noël (5 vues) : égaux.
+- **Triangles** : + 948 dans chaque vue, compté maillage par maillage. Le compteur du rendu dit + 2 156 : le reste est le joueur, dont l'allure est tirée au hasard même avec une graine (+ 604, dessiné deux fois).
+- **Page** : 3 741 714 octets avant, 3 751,62 ko après. Textures : + 1. Images de verdure du mur : 72 avant.
+- **Pas de 25 cm** (écart médian entre deux images recalées, avant → après ; part des sauts de plus de 40 niveaux) : vers le mur 4,38 → 4,35 (1,71 → 1,28 %) ; le long 2,33 → 3,04 (1,07 → 1,13 %) ; de loin 3,06 → 3,06 (1,76 → 1,63 %). Le long du mur l'écart monte : il y a plus de détail ; les sauts, eux, ne montent presque pas.
+- **Essais** : A (refends, pierre propre, peu de verdure) écartée, B (pierre patinée, lierre) gardée.
+- **Contrôle** : `--fast` arrêté à 20 min 26 s par la charge de la machine (tsc, build, docs verts) ; les 95 fichiers de tests du décor et des zones relancés à part : 917 sur 918, le dernier (`zones-chaine`) vert seul deux fois ; `t400.test.ts` (délai de 60 s dépassé, comme dans la CI de `main`) vert seul.
+- **Non vérifié** : temps d'image, iPhone, `regression`, vue du ballon, zone des Tuileries ouverte.
+- **Second passage** (lierre de Noël, lampes du pont, feuilles du jour plus variées de taille, d'inclinaison et de ton) : appels de dessin égaux (nuit (0,−120) : 49 et 49), + 480 triangles la nuit ; page 3 757 817 octets avant fusion de `main` (+ 1 853). Pas de 25 cm à Noël, avant → après, sauts de plus de 40 niveaux : vers le mur 0,66 → 0,66 %, de loin 1,70 → 1,67 %, le long 0,80 → 1,75 % (médiane 2,92 → 3,59) : des feuilles sombres sur la pierre claire, là où il y avait un gris sans contraste. De jour, le long : 1,13 → 1,12 %.
+
 ## T410 — La file des crêpes s'espace (B639), 25 déc.
 
 - `shared/comportements/file-places.ts` (nouveau) : écart 1,35 ± 0,15 m, déport ± 0,18 m, regard ± 0,3 rad, tirés de la graine et du rang (rien de `q.r`) ; `file-crepes.ts` : départ échelonné (`react`), arrêt à 8 cm et reprise à 20 cm, groupes de part et d'autre du meneur, `recul` derrière moi, `DROP` 5, `ME_LEAVE` 3,2 ; courbe 0,03 k² (la file restait à moins de 3,5 m du cube de nuit avec 0,06).
