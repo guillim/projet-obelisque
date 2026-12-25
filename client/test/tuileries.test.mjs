@@ -185,7 +185,7 @@ describe('jardin des Tuileries, détail (T261)', () => {
   });
   it('sol : pavés au seuil, gravier adouci dans les allées et sous les bosquets, grain fin sur les pelouses', () => {
     expect(masque(112, 5)).toEqual([255, 0, 0, 0]); expect(masque(115, 5)).toEqual([0, 255, 0, 0]);
-    for (const [x, y] of [[200, 0], [400, 0], [330, 70], [280, 100]]) expect(masque(x, y), `${x},${y}`).toEqual([0, 0, 128, 0]);
+    for (const [x, y] of [[200, 0], [400, 0], [330, 70], [280, 100]]) expect(masque(x, y), `${x},${y}`).toEqual([0, 0, 176, 0]);
     expect(masque(320, 37)).toEqual([0, 0, 255, 0]);
     // la luminance vit : sur 40 m de Grande Allée elle prend au moins 6 valeurs (elle était presque unie), par paliers de 3
     const t = tex('sol'), Y = (x, y) => t.data[(Math.floor((x - 100) / 533 * t.h) * t.l + Math.floor((y + 165) / 330 * t.l)) * 2];
