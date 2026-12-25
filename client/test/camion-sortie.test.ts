@@ -19,7 +19,7 @@ vi.mock('../src/jeu/plaquage', () => ({ npcDuo: () => false }));
 vi.mock('../src/jeu/explosions', () => ({ horsService: () => false }));
 vi.mock('../src/jeu/looping', () => ({ enLAir: () => false }));
 vi.mock('../src/jeu/reseau', () => ({ remotes: [] }));
-vi.mock('../src/jeu/foule', () => ({ promoGo: rien }));
+vi.mock('../src/jeu/foule', () => ({ promoGo: rien, promote: () => -1 }));
 vi.mock('../src/jeu/emoticones', () => ({ npcDit: rien }));
 vi.mock('../src/decor/noel', () => ({ enNoel: () => false }));
 vi.mock('../src/people', () => ({ ACT_TAKE: 1 }));

@@ -7,7 +7,7 @@ import { makeWalker } from '@shared/walker';
 import { makeCrepes } from '@shared/comportements/file-crepes';
 import { makeLap } from '@shared/lap';
 import { makeBalloons } from '@shared/balloon';
-import { aCaractere, C_BAGARREUR, C_ORDINAIRE, C_PEUREUX, M_IDLE, makeMinds, onHugged, BON_T, type Mind } from '@shared/npc';
+import { aCaractere, C_BAGARREUR, C_ORDINAIRE, C_PEUREUX, M_CHASE, M_FLEE, M_IDLE, makeMinds, onHugged, BON_T, type Mind } from '@shared/npc';
 import { makeCrowd, SPEC_N, specX, specY } from '@shared/concert';
 import { addAmbient, type AmbCrowd } from '@shared/ambiance';
 import { fichesFoule } from '@shared/comportements/foule-fiches';
@@ -57,6 +57,7 @@ const { promote, rendrePassants } = await import('../src/jeu/foule');
 const { setNearPlayer } = await import('../src/jeu/etat');
 const { grimpeurs, maGrimpe } = await import('../src/jeu/escalade');
 const { temoins } = await import('../src/jeu/temoins');
+const { INVITE, veutBien } = await import('../src/jeu/foule-memoire');
 beforeEach(() => {
   peds = makePeds(TOUT); me = makeBody(makeWalker(-60, -100, 0)); minds = makeMinds(TOUT);
   peds.forEach((p, i) => { Object.assign(p.st, { x: -100 + 4 * i, y: -150, vx: 0, vy: 0 }); p.grp = p.lead = -1; p.wait = 1e6; });
@@ -84,6 +85,8 @@ const duree = (s: number, chaque: () => void = rien) => { for (let k = 0; k < s 
 /** Le temps passe d'un coup (personne ne bouge) puis le jeu reprend un instant. */
 const plusTard = (s: number) => { horloge += s * 1000; un(); };
 const sortis = () => [...M.promo as Int16Array].filter(i => i >= 0);
+/** Les gens d'ambiance encore dehors (des spectateurs sortent d'eux-mêmes pour un câlin, T311). */
+const dehors = () => sortis().filter(i => i >= SPEC_N);
 const placeDe = (i: number) => N + (M.promo as Int16Array).indexOf(i);
 const moiA = (x: number, y: number) => { Object.assign(me.st, { x, y, vx: 0, vy: 0 }); me.sur = me.fly.alt = 0; };
 const groupes = () => { const g = new Map<number, number[]>(); for (let i = crowd.n0; i < crowd.amb.fin; i++) if (crowd.amb.grp[i] >= 0) (g.get(crowd.amb.grp[i]) ?? g.set(crowd.amb.grp[i], []).get(crowd.amb.grp[i])!).push(i); return [...g.values()]; };
@@ -121,18 +124,21 @@ describe('un membre d\'un groupe qui discute est frappé', () => {
     const poursuivants = () => minds.filter(m => m.pours > 0).length;
     expect(poursuivants()).toBe(3);
     const restes = g.filter(i => !sortis().includes(i)); expect(restes.length).toBe(g.length - 3);
-    const t0: number[] = []; let max = 3, avant = 0, regard = 0;
+    const t0: number[] = []; let max = 3, avant = 0, regard = 0, amis = 0;
+    const victime = placeDe(g[0]), debut = horloge;
     duree(40, () => {
       max = Math.max(max, poursuivants());
+      // aucun coup d'un compagnon ne porte sur l'un d'eux : personne du groupe à terre, et la victime seulement de mon coup
+      for (const i of g) { const k = (M.promo as Int16Array).indexOf(i); if (k >= 0 && (peds[N + k].down > 0 || (N + k !== victime || horloge > debut + 1500) && peds[N + k].stag > 0)) amis++; }
       const sonne = me.stag > 0 || me.down > 0 ? 1 : 0; if (sonne && !avant) t0.push(horloge); avant = sonne;
       if (!regard && horloge - (t0[0] ?? horloge) >= 0 && restes.every(i => Math.abs(Math.atan2(Math.sin(crowd.h[i] - Math.atan2(me.st.y - specY(crowd, i), me.st.x - specX(crowd, i))), Math.cos(crowd.h[i] - Math.atan2(me.st.y - specY(crowd, i), me.st.x - specX(crowd, i))))) < 0.4)) regard = 1;
     });
-    expect(max).toBe(3); expect(regard).toBe(1);
+    expect(amis).toBe(0); expect(max).toBe(3); expect(regard).toBe(1);
     expect(t0.length).toBeGreaterThanOrEqual(2);
     for (let k = 1; k < t0.length; k++) expect(t0[k] - t0[k - 1]).toBeGreaterThan(1100);
     expect(poursuivants()).toBe(0);
     moiA(-60, -100); duree(30);
-    expect(sortis()).toEqual([]);
+    expect(dehors()).toEqual([]);
   });
   it('témoins (T316) : les bagarreurs qui regardent ne reculent pas, et leurs coups rendus ne sont pas des agressions', () => {
     const g = groupe(C_BAGARREUR);
@@ -170,6 +176,17 @@ describe('un membre d\'un groupe qui discute est frappé', () => {
     expect(dits.size).toBeGreaterThanOrEqual(g.length - 1);
     expect(minds.filter(m => m.pours > 0)).toEqual([]);
   });
+  it('des câlins spontanés (T311) tiennent des places : un groupe frappé les reprend, et personne n\'invite qui lui en veut', () => {
+    const g = groupe(C_PEUREUX), qui: number[] = [];
+    for (let i = 0; i < SPEC_N && qui.length < 3; i++) { if (promote(i, INVITE) >= 0) { qui.push(i); minds[placeDe(i)].mode = M_CHASE; } }
+    for (let i = SPEC_N - 1; i >= 0 && sortis().length < 6; i--) if (!qui.includes(i)) promote(i, INVITE);
+    frapper(g[0]);
+    expect(g.every(i => sortis().includes(i))).toBe(true);
+    expect(veutBien(g[1], null)).toBe(false);
+    const autre = [...Array(SPEC_N).keys()].find(i => !sortis().includes(i))!;
+    expect(veutBien(autre, 0)).toBe(true);
+    minds[0].mode = M_FLEE; expect(veutBien(autre, 0)).toBe(false);
+  });
   it('deux groupes frappés coup sur coup : le second coup passe, et son groupe réagit avec les places qui restent', () => {
     const a = groupe(C_PEUREUX), b = groupe(C_BAGARREUR); expect(a.length + b.length).toBeGreaterThan(6);
     frapper(a[0]); duree(0.5); const p = frapper(b[0]);
@@ -181,7 +198,7 @@ describe('un membre d\'un groupe qui discute est frappé', () => {
 
 describe('les souvenirs dans la foule', () => {
   const seul = (c: number) => { const f = fichesFoule(crowd); for (let i = crowd.n0; i < crowd.amb.fin; i++) if (crowd.amb.grp[i] < 0 && !crowd.amb.kind[i] && f[i].caractere === c) return i; throw new Error('personne'); };
-  const rentre = () => { moiA(-60, -100); duree(45); expect(sortis()).toEqual([]); };
+  const rentre = () => { moiA(-60, -100); duree(45); expect(dehors()).toEqual([]); };
   it('peureux : rendu à la foule, il s\'écarte à mon approche 60 s après, et revient ; 200 s après, il m\'a oublié', () => {
     const i = seul(C_PEUREUX), x = crowd.hx[i], y = crowd.hy[i];
     frapper(i); rentre();
@@ -193,7 +210,7 @@ describe('les souvenirs dans la foule', () => {
     rentre(); duree(5); expect(Math.hypot(specX(crowd, i) - x, specY(crowd, i) - y)).toBeLessThan(0.6);
     plusTard(200);
     moiA(x + 5, y); duree(3);
-    expect(sortis()).toEqual([]);
+    expect(dehors()).toEqual([]);
   });
   it('bagarreur et câlin : reconnu et montré d\'un émoji ; un câlin fait la paix', () => {
     const i = seul(C_BAGARREUR), x = crowd.hx[i], y = crowd.hy[i];
@@ -204,7 +221,7 @@ describe('les souvenirs dans la foule', () => {
     expect(sortis()).toContain(i);
     expect(H.dits.some(d => d[0] === PEDK(placeDe(i)) && d[1] !== E_ANGRY)).toBe(true);
     rentre(); plusTard(BON_T); H.dits.length = 0; moiA(x + 6, y); duree(1);
-    expect(sortis()).toEqual([]);
+    expect(dehors()).toEqual([]);
   });
   it('six places prises par des souvenirs : un geste direct passe quand même, un souvenir n\'en déloge aucun', () => {
     const f = fichesFoule(crowd), qui: number[] = [];

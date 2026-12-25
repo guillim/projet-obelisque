@@ -2,7 +2,8 @@
 // au retour. Les vrais modules jeu/noel.ts, jeu/elephants.ts et jeu/foule.ts, avec la vraie foule et les vrais pas ; page et rendu remplacés.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRENDRE } from '@shared/crepes';
-import { knockPed, stepPeds } from '@shared/peds';
+import { knockPed, stepPeds, zoneAt } from '@shared/peds';
+import { K_CONCERT, stepGoals } from '@shared/but';
 import { DV_MAX, surTrajet } from '@shared/ambiance';
 import { specX, specY, SPEC_R } from '@shared/concert';
 import { cerclesNoel, dansCouloir, horsCouloir, STAND, surParcours } from '@shared/noel';
@@ -60,6 +61,19 @@ describe('changement de monde : la gomme et la fumée restent dans le leur (T244
     const v = vi.spyOn(M.fx, 'vider');
     for (const m of ['noel', 'jour', 'nuit', 'jour'] as const) { v.mockClear(); changerMonde(m); expect(v, m).toHaveBeenCalledTimes(1); }
     v.mockRestore();
+  });
+});
+
+describe('au public du concert pendant un changement de monde (T311)', () => {
+  for (const autre of ['noel', 'nuit'] as const) it(`jour, ${autre}, jour : son but tombe ou continue sans le bloquer, puis il regagne sa zone`, () => {
+    const i = 30, p = M.peds[i], G = M.goals, go = new Array(M.PED_N).fill(null);
+    Object.assign(p.st, { x: 71, y: -64.6, vx: 0, vy: 0 }); G.public = M.crowd;
+    G.kind[i] = K_CONCERT; G.ph[i] = 1; G.t[i] = 20; G.x[i] = 71; G.y[i] = -64.6; G.ex[i] = 68; G.ey[i] = -55; G.fx[i] = 71; G.fy[i] = -74.8;
+    changerMonde(autre);
+    if (autre === 'noel') expect(G.kind[i]).toBe(0);
+    changerMonde('jour');
+    for (let k = 0; k < 90 * 60; k++) { go.fill(null); stepGoals(G, M.peds, M.PED_AMB, go, [], M.DT); stepPeds(M.peds, [], M.DT, go, M.world.props, M.PED_AMB, []); stepConcert(); if (G.kind[i] !== K_CONCERT && zoneAt(p.st.x, p.st.y) === p.zone) break; }
+    expect(G.kind[i]).not.toBe(K_CONCERT); expect(zoneAt(p.st.x, p.st.y)).toBe(p.zone);
   });
 });
 

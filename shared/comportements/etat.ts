@@ -3,6 +3,7 @@
 // Les décisions sont peu coûteuses et déterministes (graine, horloge de la simulation) ; elles passent par les consignes PedGo des
 // promeneurs, comme la file du camion à crêpes : qui agit, tombe, titube, est câliné ou masqué abandonne son but sur-le-champ.
 import { VENDOR } from '../camion';
+import type { Crowd } from '../concert';
 import { type Prop, surfaceAt } from '../world';
 import { FLY_NONE } from '../balloon';
 import { type Ped, type PedGo, zoneAt } from '../peds';
@@ -27,6 +28,8 @@ export interface Goals {
   sf: Uint8Array; hd: Int8Array; hs: Int8Array; sn: Uint8Array; sa: Float32Array; selfies: number;
   /** false : pas de selfie (tests qui isolent les autres buts). */
   selfie: boolean;
+  /** Foule du concert (T311, concert-public.ts) : sans elle, personne ne va se joindre au public. */
+  public?: Crowd;
 }
 export function makeGoals(n: number, seed = 5151): Goals {
   const f = () => new Float32Array(n);
@@ -49,7 +52,7 @@ export const onRoad = (x: number, y: number) => zoneAt(x, y) < 0 && surfaceAt(x,
  *  registre, aux buts déclarés « à la place de » kind ; true si l'un a commencé. */
 export interface Debut { g: Goals; peds: Ped[]; i: number; u: number; props?: Prop[]; variante: (kind: number) => boolean }
 /** Contexte d'un pas d'attente ou de trajet (phases P_WAIT et P_GO). dx, dy, d : vers le point visé (calculés avant l'arrivée). */
-export interface Pas { g: Goals; peds: Ped[]; i: number; p: Ped; shown: number; go: (PedGo | null)[]; movers: Mover[]; dt: number; busy?: (i: number) => boolean; dx: number; dy: number; d: number }
+export interface Pas { props?: Prop[]; g: Goals; peds: Ped[]; i: number; p: Ped; shown: number; go: (PedGo | null)[]; movers: Mover[]; dt: number; busy?: (i: number) => boolean; dx: number; dy: number; d: number }
 
 /** Un but. Les champs absents prennent le comportement par défaut indiqué. */
 export interface But {
@@ -68,6 +71,8 @@ export interface But {
   pas?: (g: Goals, i: number, p: Ped, go: (PedGo | null)[], movers: Mover[], dt: number) => void;
   /** Arrivé au point (x, y) : la phase P_WAIT commence. */
   arrive?: (g: Goals, i: number, s: { x: number; y: number }) => void;
+  /** Un pas du premier trajet (P_WALK) ; false : but lâché (déjà fait). */
+  marche?: (c: Pas) => boolean;
   /** Un pas d'attente (P_WAIT) ; false : but fini ou lâché (déjà fait). */
   attente?: (c: Pas) => boolean;
   /** Un pas du second trajet (P_GO) : -1 fini ou lâché (déjà fait), 0 il avance, 1 il s'arrête (une voiture devant). */

@@ -3,7 +3,7 @@ import { hypot } from '@shared/maths';
 import { CAR_OFF, CAR_R, carVsCircle, ecartV, enHauteur, rayonV } from '@shared/car';
 import { makeWalker, WALKER_R } from '@shared/walker';
 import { BODY_R, knockPed, makeBody, type PedGo } from '@shared/peds';
-import { M_IDLE, makeMind, type Vu } from '@shared/npc';
+import { M_IDLE, makeMind, vise, type Vu } from '@shared/npc';
 import { flying } from '@shared/balloon';
 import { AIRES, bornerCorps } from '@shared/zones';
 import { boxU, boxV, pushFromProps, STATICS, turnX, turnY } from '@shared/world';
@@ -86,7 +86,7 @@ export function promoGo(ou: (k: number) => Vu | null): void {
   for (let k = 0; k < PROMO_N; k++) {
     const i = promo[k], p = PED_AMB + k; if (i < 0) continue;
     const q = peds[p], m = minds[p], s = q.st, hx = crowd.hx[i], hy = crowd.hy[i], d = hypot(hx - s.x, hy - s.y);
-    const calm = pedGo[p] === null && q.down <= 0 && q.stag <= 0 && q.tk === 0 && q.lull <= 0 && q.tilt === 0 && q.lg.dur === 0 && q.lock <= 0 && m.fr <= 0 && m.mode === M_IDLE && m.pours <= 0 && !flying(q.fly);
+    const calm = pedGo[p] === null && q.down <= 0 && q.stag <= 0 && q.tk === 0 && q.lull <= 0 && q.tilt === 0 && q.lg.dur === 0 && q.lock <= 0 && m.fr <= 0 && m.mode === M_IDLE && m.pours <= 0 && !flying(q.fly) && !vise(minds, p);   // T311 : qui vient à lui, il l'attend
     promoCalm[k] = calm ? promoCalm[k] + DT : 0;
     if (pedGo[p] || absents.has(i)) continue;   // sa place est prise par ce monde : il flâne comme un promeneur jusqu'au retour
     const g = promoGos[k];

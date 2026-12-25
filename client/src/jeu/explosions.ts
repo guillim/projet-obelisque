@@ -63,7 +63,9 @@ const touchees = new Map<number, Touchee>();                  // voitures heurt�
 const vrilles = new Map<number, { w: number }>();             // lacet en cours des voitures que ce téléphone simule (rad/s)
 const eclatees = new Map<number, number>();                   // épaves dont l'explosion a été montrée : instant (ms)
 let nBoum = 0;                                                // explosions montrées (tests)
-const pos = (i: number): { x: number; y: number; h: number } | undefined => i < cars.length ? cars[i]?.s : i < cars.length + AI_N ? ai[i - cars.length]?.st : parked[i - cars.length - AI_N];
+const pos = (i: number): { x: number; y: number; h: number } | undefined => i < cars.length ? cars[i]?.s : i < cars.length + AI_N ? ai[i - cars.length]?.st : garee(i - cars.length - AI_N);
+// T300 : une voiture garée sortie n'est plus à sa place
+const garee = (k: number) => parked[k]?.vide ? undefined : parked[k];
 const OFF_CAR = [CAR_OFF, -CAR_OFF], OFF_MOTO = [ecartV({ fin: true }), -ecartV({ fin: true })], OFF_GAREE = [PARKED_OFF, 0, -PARKED_OFF];
 const offs = (i: number) => (i === MOTO_SLOT ? OFF_MOTO : i < cars.length + AI_N ? OFF_CAR : OFF_GAREE);
 const vit = (i: number) => (i < cars.length ? cars[i].s : i < cars.length + AI_N ? ai[i - cars.length].st : null);
@@ -224,7 +226,7 @@ export const derive = (i: number, vf: number) => (degats.get(i) && brideDe === i
 // B140 : la roue que chaque épave a perdue (ordre de APLAT_XY ; −1 : aucune, la réserve de débris était pleine), choisie quand elle
 // devient une épave et gardée tant qu'elle le reste
 const parties = new Map<number, number>();
-function neuve(i: number): void {
+export function neuve(i: number): void {
   if (estHS(degats, i)) { const p = pos(i); if (p) for (let n = 0; n < 6; n++) boomFx.smoke(p.x, p.y, nowMs); }
   degats.delete(i); boomFx.oublie(i); touchees.delete(i); vrilles.delete(i); eclatees.delete(i); montre.delete(i); obstFin.delete(i); parties.delete(i); battues.delete(i); fleet.boum(i, null, 0); fleet.degats(i, 0);
   if (brideDe === i) brideDe = -1;
@@ -310,7 +312,7 @@ function explosion(x: number, y: number): void {
 export function parkedHit(s: CarState): number {
   const r = rayonV(s) + PARKED_R + 0.1, O = ecartV(s);
   for (let i = 0; i < parked.length; i++) {
-    const p = parked[i]; if (Math.abs(p.x - s.x) > 6 || Math.abs(p.y - s.y) > 6) continue;
+    const p = parked[i]; if (p.vide || Math.abs(p.x - s.x) > 6 || Math.abs(p.y - s.y) > 6) continue;
     for (const o of [O, -O]) for (const q of [PARKED_OFF, 0, -PARKED_OFF])
       if (hypot(s.x + Math.cos(s.h) * o - p.x - Math.cos(p.h) * q, s.y + Math.sin(s.h) * o - p.y - Math.sin(p.h) * q) < r) return cars.length + AI_N + i;
   }

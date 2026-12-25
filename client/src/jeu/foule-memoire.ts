@@ -3,7 +3,7 @@
 // la sortie et le retour y font, la réaction d'un groupe, qui cède sa place de réserve, et qui sort de la foule parce qu'il se souvient.
 // Coût nul par pas tant que personne n'a de souvenir.
 import { hypot } from '@shared/maths';
-import { aCaractere, auteurDe, cleDe, type Vu, C_BAGARREUR, C_PEUREUX, M_IDLE, makePersonne, PERSONNE_RIEN, rally, RALLY_RANGE, REPLI_IN, REPLI_OUT, retenirCoup, tirerCaractere, vieillir, VOIT_CD, VOIT_IN, VOIT_OUT, type Personne } from '@shared/npc';
+import { aCaractere, auteurDe, cleDe, type Vu, C_BAGARREUR, C_PEUREUX, M_FLEE, M_IDLE, makePersonne, PERSONNE_RIEN, rally, RALLY_RANGE, REPLI_IN, REPLI_OUT, retenirCoup, tirerCaractere, vieillir, VOIT_CD, VOIT_IN, VOIT_OUT, type Personne } from '@shared/npc';
 import { fichesFoule } from '@shared/comportements/foule-fiches';
 import { humeur, REGARD } from '@shared/foule-humeur';
 import { specX, specY } from '@shared/concert';
@@ -15,6 +15,7 @@ import { nowMs } from './etat';
 type Ou = (k: number) => Vu | null;
 const G0 = 1000;                         // groupes de la foule parmi les esprits : au-delà de ceux des promeneurs
 const FRAIS = 4;                         // s : qui vient de recevoir un geste (ou de sortir avec son groupe) garde sa place au moins ce temps
+export const INVITE = -1;                 // tiré de la foule pour un câlin spontané (T311) : il cède sa place à tous les autres motifs
 export const MENEURS = 2;                // bagarreurs d'un groupe qui viennent avec la victime : trois au plus agissent
 
 interface Etat { fiches: Personne[]; suivis: Set<number>; motif: Int8Array; quand: Float64Array; t: number }
@@ -42,10 +43,17 @@ export function aCeder(motif: number, enGeste: (p: number) => boolean): number {
   const e = etat(); let best = -1, rang = motif, age = -1;
   for (let k = 0; k < PROMO_N; k++) {
     const p = PED_AMB + k, m = minds[p]; if (promo[k] < 0 || m.fr > 0 || enGeste(p)) continue;
-    const a = nowMs - e.quand[k], r = a < FRAIS * 1000 ? e.motif[k] : m.mode !== M_IDLE || m.pours > 0 ? 1 : 0;
+    const a = nowMs - e.quand[k], r = a < FRAIS * 1000 ? e.motif[k] : e.motif[k] === INVITE ? INVITE : m.mode !== M_IDLE || m.pours > 0 ? 1 : 0;
     if (r < rang || (r === rang && best >= 0 && a > age)) { best = k; rang = r; age = a; }
   }
   return best;
+}
+/** Un câlin spontané avec le spectateur s et la clé k (null : un autre spectateur) ? Pas avec qui garde rancune ni avec qui fuit ou
+ *  poursuit. */
+export function veutBien(s: number, k: number | null): boolean {
+  if (etat().fiches[s].souvenirs.some(q => !q.bon)) return false;
+  if (k === null || k < 0 || k >= PED_AMB) return true;
+  const m = minds[k]; return m.mode !== M_FLEE && m.pours <= 0 && !m.pers.souvenirs.some(q => !q.bon && q.qui === etat().fiches[s]);
 }
 /** Zone fermée : ses places iront à d'autres gens, qui ne savent rien. */
 export function oublierPassants(): void {
@@ -73,6 +81,7 @@ function regarder(i: number, x: number, y: number): void {
  *  regardent ; peureux et ordinaires : tous sortent, s'il y a des places). */
 export function reagirFoule(p: number, from: number, ouEst: Ou, npcReady: (k: number) => boolean): void {
   const e = etat(), i = promo[p - PED_AMB]; if (i < 0) return;
+  rappeler(p - PED_AMB, 2);                                                       // frappé sur sa place de réserve : il la garde
   const g = crowd.amb.grp[i], v = minds[p]; if (g < 0 || (from >= 0 && minds[from].g === v.g)) return;
   const s = { x: specPos[i].x, y: specPos[i].y }, o = ouEst(from), ax = o ? o.x : s.x, ay = o ? o.y : s.y;
   if (crowd.out[i]) { const q = ouEst(p); if (q) { s.x = q.x; s.y = q.y; } }
