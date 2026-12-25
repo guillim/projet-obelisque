@@ -12,7 +12,7 @@ import { detailsFixes } from './details';
 import { abriBus } from './abri';
 import type { Decor } from './contexte';
 import { effacable } from './efface';
-import { BUS_PLAQUE, imagesMobilier, materiauImages, pierreMobilier } from './mobilier-pres';
+import { BUS_PLAQUE, imagesMobilier, materiauImages } from './mobilier-pres';
 
 /** T251 : [rayon, hauteur] (m) du feu tricolore, qui s'efface entre la caméra et le joueur (efface.ts). */
 export const EFFACE_FEU: [number, number] = [0.13, 3.8];
@@ -98,8 +98,6 @@ export function mobilierFixe(d: Decor): void {
   // T280 : bornes amovibles en travers du portail des Tuileries (fonte noire, platine et anneau clair), fondues dans le même maillage
   for (const y of BORNES_GRILLE.y) place([[lathe([[0.15, 0], [0.15, 0.03], [0.09, 0.05]], 6), 0x2b2d2e], [lathe([[0.09, 0.05], [0.08, 0.72]], 6), 0x1b1c1c],
     [lathe([[0.095, 0.72], [0.095, 0.8]], 6), 0xd9d7d0], [lathe([[0.095, 0.8], [0.085, 0.86], [0, 0.9]], 6), 0x222323]], BORNES_GRILLE.x, y);
-  // T321 : bouches de métro (margelle, trémie et marches) ; leur fonte et celle des colonnes d'affichage sont dans les ornements
-  fParts.push(...pierreMobilier());
   for (const f of SHELTERS) fParts.push(abriBus().applyMatrix4(T(f.x, groundAt(f.x, f.y), -f.y, f.h)));   // T252 : decor/abri.ts
   for (const f of BUS_POLE_LIST) place([[cyl(0.04, 0.045, 2.7, 7, 0, 1.35, 0), 0x6b6f71], [cyl(0.28, 0.28, 0.03, 14).rotateX(Math.PI / 2).translate(0, 2.45, 0), 0xdadcd7], [cyl(0.2, 0.2, 0.034, 14).rotateX(Math.PI / 2).translate(0, 2.45, 0), 0x41627a],
     [box(0.3, 0.45, BUS_PLAQUE.ep, 0, BUS_PLAQUE.y, BUS_PLAQUE.z), 0x3a4a56]], f.x, f.y, BUS_PLAQUE.cap);
@@ -112,7 +110,7 @@ export function mobilierFixe(d: Decor): void {
     [ball(0.11, 0.48, 4.05, 0, 1, 0.8, 1), 0xe6e6e2], [cyl(0.08, 0.08, 0.06, 8, 0.48, 4.16, 0), 0xdadad5]], x, y, 0.8);
   detailsFixes(place);   // T123 : armoire de l'obélisque, mâts des projecteurs, barrières rangées (decor/details.ts)
   if (fParts.length) add(mergeGeometries(fParts)!, vcFlat);
-  // T321 : tambours d'affiches, enseignes et plans du métro, plaques de bus : un maillage, une texture (decor/mobilier-pres.ts)
+  // T321 : tambours d'affiches, bouches de métro (pierre, enseigne, plan ; leur fonte est dans les ornements), plaques de bus : un maillage, une texture (decor/mobilier-pres.ts)
   // dessiné en tête des transparents : le couvercle invisible des trémies doit précéder les flaques de la nuit et les taches d'ombre
   { const images = add(imagesMobilier(), materiauImages()); images.name = 't321-affiches'; images.renderOrder = -1; }
   for (const m of tempMeshes()) scene.add(m);   // couches temporaires (T16 D-6) : moitiés nord et sud, deux draw calls au plus

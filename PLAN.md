@@ -174,7 +174,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B654 | T320: the garden's sculpted figures have blank faces and mitten hands, a marble grain too faint to see; the switch at 34 m from baked core to figure was not sampled frame by frame |
 | B655 | T320: far lawn beds east of x = 600 are our own rectangles, not the surveyed outlines; the look changes at x = 612 where the pack's flowers stop |
 | B667 | T321: bins, racks, camera masts, gate posts untouched |
-| B668 | T321: stairwell: nobody walks down; snow to the bottom |
+| B668 | T321: stairwell: nobody walks down; snow to the bottom. Red night walls and dotted lid fixed 25 Dec, not reviewed |
 
 - B648 (T298) Second visit: the player's own model files are read from the Cache API copy within 0.4 s (`ATTENTE_MS`) and fell back to the network in a loaded emulated run (1.2 MB again); give them the patient read or start that read earlier, without ever holding the start.
 - B649 (T298) A tap before the game is ready starts with two people models; posing all five before the start would add about 0.3 s (computed from 95 ms measured per model): left as is (orchestrator, 25 Dec), the start must not get longer. Also not looked at: the first seconds at night, at Christmas and on return from another world.

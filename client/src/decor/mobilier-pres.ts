@@ -2,9 +2,10 @@
 // Trois destinations, un seul appel de dessin de plus :
 //  - la fonte (socle, marquise, dôme et épi de la colonne ; garde-corps, mât et globe du métro) rejoint le maillage des ornements
 //    (`d.metal`, matériau partagé `vcMetal` : normales lisses, reflet doux du ciel), sans appel de dessin ;
-//  - la pierre (margelle moulurée, trémie, marches) rejoint le maillage fusionné du mobilier fixe (`vcFlat`), sans appel de dessin ;
 //  - ce qui porte une image (tambour d'affiches, enseigne et plan du métro, plaque de bus) forme UN maillage, `t321-affiches`,
-//    sur une texture de 512 × 512 peinte ici au chargement.
+//    sur une texture de 512 × 512 peinte ici au chargement ;
+//  - la pierre des bouches (margelle moulurée, trémie, marches) est dans ce même maillage, sur un coin blanc de la texture : elle y
+//    a sa propre lumière de nuit (classe `bouche` de `PIERRE_NUIT`), que le matériau commun du mobilier ne pouvait pas lui donner.
 // La trémie est une vraie géométrie sous le sol : `ouverturesMetro` donne à `decor/sol.ts` les rectangles à percer (dalle
 // surélevée, plan du sol et sol lointain), comme la tranchée du tunnel sud. Les solides de `shared/world.ts` ne bougent pas.
 // Affiches inventées (aucun lieu, marque, œuvre ni personne réels) ; l'enseigne est le mot commun, sans logo.
@@ -14,22 +15,29 @@ import { BUS_POLE_LIST, groundAt, METRO, MORRIS_COLS } from '@shared/world';
 import { aoSol } from '../contact';
 import { ECRAN, ECRAN_JOUR, MAT, mparts, type MP } from '../ornements';
 import type { Decor } from './contexte';
+import { pierreAuSoleil } from '../soleil';
 import { box, canvasTex, colored, lathe, roundRect, speckle, T, type G, type Part } from './outils';
 import { fondu, teinter } from './volumes';
 
 type P3 = [number, number, number];
 type Zone = readonly [number, number, number, number];
 const ATLAS = 512;
-/** Zones de la texture, en pixels [x, y, largeur, hauteur] : bande d'affiches (le tour de la colonne), enseigne, plan, plaque de bus. */
-export const ZONES = { bande: [0, 0, 512, 288], metro: [6, 298, 300, 100], plan: [318, 298, 120, 168], bus: [448, 298, 56, 84] } as const;
+/** Zones de la texture, en pixels [x, y, largeur, hauteur] : bande d'affiches (le tour de la colonne), enseigne, plan, plaque de bus, blanc uni (pierre). */
+export const ZONES = { bande: [0, 0, 512, 288], metro: [6, 298, 300, 100], plan: [318, 298, 120, 168], bus: [448, 298, 56, 84], blanc: [460, 420, 24, 24] } as const;
 /** Colonne d'affichage (m) : tambour de rayon `r` entre `y0` et `y1`, `seg` côtés (flèche de 4 mm : aucune facette à 2 m),
  *  rayon du socle `pied` (celui d'avant T321 : le solide de `MORRIS_COLS` n'a pas bougé), ombre de la marquise cuite sur le haut du tambour, fonte verte et sa classe de matière dans `vcMetal`, cap de chaque colonne. */
 export const COLONNE = { r: 0.64, pied: 0.72, y0: 0.43, y1: 2.58, seg: 28, ombre: { h: 0.16, k: 0.5 }, fonte: 0x21402f, dome: 0x2a4c39, classe: 0.3, caps: [2.2, 5.1] } as const;
 /** Bouche de métro (m) : épaisseur et hauteur de la margelle, giron, hauteur et nombre des marches, retrait de la première ;
  *  couvercle invisible : hauteur à l'entrée, hauteur au-delà de la rampe, longueur de la rampe. */
 export const BOUCHE = { t: 0.2, haut: 0.31, giron: 0.3, contre: 0.165, n: 16, entree: 0.02, pierre: 0xbdb7aa, carreau: 0xb0ada2, marche: 0x9a968c, nez: 0xcdc9bc, fer: 0x1d2b25, barreau: 0.16, couvercle: 0.07, plafond: 0.26, rampe: 1.2 } as const;
-/** Part de leur propre couleur qu'émettent les images la nuit (colonne éclairée, enseigne) ; rien de jour. */
-const LUEUR = 0.3;
+/** Part de leur propre couleur qu'émettent les images la nuit, rangée dans l'alpha des sommets (1 + part ; rien de jour). Affiches et
+ *  plaques de bus, enseigne et plan du métro (l'entrée se repère de loin), margelle. La trémie a un alpha de 1 et le couvercle de 0 :
+ *  à 1 ou moins, un pixel ne se trame jamais (`DEVANT_SAUF`). La margelle émet donc à peine, pour continuer à se tramer. */
+export const LUEUR = { image: 0.3, enseigne: 1.1, margelle: 0.02 } as const;
+/** Condition que lit la règle du décor tramé (`decor/devant.ts`, `userData.devantSauf`) : ces pixels-là restent pleins. */
+export const DEVANT_SAUF = 'vColor.a < 1.01';
+/** Lumière des plafonniers de la bouche, la nuit du festival : × (1 − facteur d'ambiance de la classe `bouche`). */
+export const PLAFONNIER = 0.8;
 
 // ---------- Texture ----------
 
@@ -115,6 +123,7 @@ function peindre(g: G): void {
     disque(g, x + w * 0.44, y + h * 0.5, 4, '#b5412f');
     g.fillStyle = '#1b4640'; g.fillRect(x - 2, y - 2, w + 4, 22); txt(g, 'PLAN DU QUARTIER', x + w / 2, y + 10, 9, `bold ${SANS}`, '#efe8cf', w - 12);
     txt(g, 'vous êtes ici', x + w * 0.44, y + h * 0.5 + 12, 7, `bold ${SANS}`, '#7a2c20', 60); g.restore(); }
+  { const [x, y, w, h] = ZONES.blanc; g.fillStyle = '#fff'; g.fillRect(x, y, w, h); }
   // plaque du poteau de bus : lignes inventées
   { const [x, y, w, h] = ZONES.bus; g.fillStyle = '#e6e4da'; g.fillRect(x - 2, y - 2, w + 4, h + 4); g.fillStyle = '#34424e'; g.fillRect(x - 2, y - 2, w + 4, 23); txt(g, 'BUS', x + w / 2, y + 10, 14, `bold ${SANS}`, '#f2f0e6', w - 10);
     for (const [k, c, s] of [[0, '#b0602f', 'A'], [1, '#3d7868', 'C']] as const) { g.fillStyle = c; roundRect(g, x + 6 + k * 24, y + 27, 20, 15, 3); g.fill(); txt(g, s, x + 16 + k * 24, y + 35, 11, `bold ${SANS}`, '#fff', 16); }
@@ -127,22 +136,32 @@ export function affichesTex(): THREE.CanvasTexture { return tex ??= canvasTex(AT
 
 // ---------- Maillage des images ----------
 
-/** Couleur de sommet RGBA : blanc opaque (l'alpha ne sert qu'au couvercle des trémies). */
-const blanc = (g: THREE.BufferGeometry) => g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 4).fill(1), 4));
+/** Couleur de sommet RGBA (celle de la géométrie, sinon blanc) ; alpha : 1 + `lueur`. */
+function rvba(g: THREE.BufferGeometry, lueur: number): THREE.BufferGeometry {
+  const n = g.attributes.position.count, c = g.attributes.color, a = new Float32Array(n * 4).fill(1);
+  for (let i = 0; i < n; i++) { if (c) a.set([c.getX(i), c.getY(i), c.getZ(i)], i * 4); a[i * 4 + 3] = 1 + lueur; }
+  return g.setAttribute('color', new THREE.BufferAttribute(a, 4));
+}
+/** Pierre à couleurs de sommets, prête pour le maillage des images : `uv` au milieu du blanc de la texture, index d'un sommet par coin. */
+function pierreImage(g: THREE.BufferGeometry, lueur: number): THREE.BufferGeometry {
+  const n = g.attributes.position.count, [x, y, w, h] = ZONES.blanc, uv = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) uv.set([(x + w / 2) / ATLAS, 1 - (y + h / 2) / ATLAS], i * 2);
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(Array.from({ length: n }, (_, i) => i)); return rvba(g, lueur);
+}
 /** Rectangle w × h tourné vers +z, qui montre la zone `z` de la texture (1,5 px de marge contre les mipmaps voisins). */
-function image(w: number, h: number, z: Zone, pans = 1): THREE.BufferGeometry {
+function image(w: number, h: number, z: Zone, pans = 1, lueur: number = LUEUR.image): THREE.BufferGeometry {
   const g = new THREE.PlaneGeometry(w, h, pans), uv = g.attributes.uv, m = 1.5, u0 = (z[0] + m) / ATLAS, u1 = (z[0] + z[2] - m) / ATLAS, v0 = 1 - (z[1] + z[3] - m) / ATLAS, v1 = 1 - (z[1] + m) / ATLAS;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
-  return blanc(g);
+  return rvba(g, lueur);
 }
 /** Les deux faces d'un panneau mince perpendiculaire à x (lu en arrivant le long de l'axe), écartées de `ep`. */
 const recto = (w: number, h: number, z: Zone, x: number, y: number, pz: number, ep: number) =>
-  [-1, 1].map(s => image(w, h, z).translate(0, 0, ep / 2).rotateY(s * Math.PI / 2).translate(x, y, pz));
+  [-1, 1].map(s => image(w, h, z, 1, LUEUR.enseigne).translate(0, 0, ep / 2).rotateY(s * Math.PI / 2).translate(x, y, pz));
 /** Tambour d'affiches : la bande fait le tour ; trois rangs de sommets, le haut assombri sous la marquise (ombre cuite). */
 export function tambour(cap: number): THREE.BufferGeometry {
   const { r, y0, y1, seg, ombre } = COLONNE, h = y1 - y0, g = new THREE.CylinderGeometry(r, r, h, seg, 2, true), p = g.attributes.position, uv = g.attributes.uv;
   const vb = 1 - ZONES.bande[3] / ATLAS, col = new Float32Array(p.count * 4).fill(1);
-  for (let i = 0; i < p.count; i++) { const y = p.getY(i), rang = y > h / 4 ? 2 : y < -h / 4 ? 0 : 1, yy = [0, h - ombre.h, h][rang];
+  for (let i = 0; i < p.count; i++) { col[i * 4 + 3] = 1 + LUEUR.image; const y = p.getY(i), rang = y > h / 4 ? 2 : y < -h / 4 ? 0 : 1, yy = [0, h - ombre.h, h][rang];
     p.setY(i, y0 + yy); uv.setY(i, vb + (1 - vb) * yy / h); if (rang === 2) col.fill(ombre.k, i * 4, i * 4 + 3); }
   g.setAttribute('color', new THREE.BufferAttribute(col, 4)); return g.rotateY(cap);
 }
@@ -183,7 +202,7 @@ export function ouverturesMetro(): [number, number][][] {
   return METRO.map(f => { const [x0, x1, w] = ouvertureBouche(Math.max(f.hw, f.hh), Math.min(f.hw, f.hh)), c = Math.cos(f.h), s = Math.sin(f.h);
     return ([[x0, -w], [x1, -w], [x1, w], [x0, w]] as const).map(([a, b]): [number, number] => [f.x + a * c - b * s, f.y + a * s + b * c]); });
 }
-/** Une bouche dans son repère (pied à y = 0, descente vers +x) : pierre pour `vcFlat`, fonte pour `vcMetal`, images. */
+/** Une bouche dans son repère (pied à y = 0, descente vers +x) : fonte pour `vcMetal`, pierre et images pour `t321-affiches`. */
 export function boucheMetro(L: number, Wd: number): { pierre: THREE.BufferGeometry; fonte: MP[]; images: THREE.BufferGeometry[] } {
   const B = BOUCHE, { t, giron: gi, contre: C, n } = B, [x0, x1, w] = ouvertureBouche(L, Wd), P = profondeurBouche(), xp = x0 + n * gi;
   // margelle : un profil mouluré (bandeau, quart-de-rond, dessus adouci) tiré le long des trois côtés
@@ -194,7 +213,8 @@ export function boucheMetro(L: number, Wd: number): { pierre: THREE.BufferGeomet
   const fond = (c: number) => (_x: number, y: number) => fondu(c, 0x090909, Math.min(0.92, 0.2 + 0.72 * Math.pow(Math.max(0, -y) / P, 0.8)));
   const creux: THREE.BufferGeometry[] = [];
   for (let k = 0; k < n; k++) { const xa = x0 + k * gi, yt = -k * C, yb = yt - C;
-    creux.push(teinter(quad([xa, yb, -w], [xa, yb, w], [xa, yt, w], [xa, yt, -w]), fond(0x7b7870)));
+    // contremarche tournée vers le bas de l'escalier (+x), seul côté d'où on la voit : à l'envers, le ciel passait entre les marches
+    creux.push(teinter(quad([xa, yb, w], [xa, yb, -w], [xa, yt, -w], [xa, yt, w]), fond(0x7b7870)));
     creux.push(teinter(quad([xa, yb, -w], [xa, yb, w], [xa + 0.05, yb, w], [xa + 0.05, yb, -w]), fond(B.nez)));
     creux.push(teinter(quad([xa + 0.05, yb, -w], [xa + 0.05, yb, w], [xa + gi, yb, w], [xa + gi, yb, -w]), fond(B.marche))); }
   creux.push(teinter(quad([xp, -P, -w], [xp, -P, w], [x1, -P, w], [x1, -P, -w]), fond(0xb8b4a8)));
@@ -202,7 +222,7 @@ export function boucheMetro(L: number, Wd: number): { pierre: THREE.BufferGeomet
   creux.push(teinter(quad([x1, -P, -w], [x1, -P, w], [x1, 0, w], [x1, 0, -w]), fond(B.carreau)), teinter(quad([x1 - 0.01, -P, -0.8], [x1 - 0.01, -P, 0.8], [x1 - 0.01, -P + 2.05, 0.8], [x1 - 0.01, -P + 2.05, -0.8]), 0x050505));
   // mains courantes le long des murs, parallèles au nez des marches, à partir de la troisième (plus haut elles dépasseraient du sol)
   for (const s of [-1, 1]) creux.push(teinter(box(Math.hypot(gi, C) * (n - 2), 0.035, 0.035).rotateZ(-Math.atan2(C, gi)).translate(x0 + (n + 2) * gi / 2, -(n + 2) * C / 2 + 0.5, s * (w - 0.07)), fond(0x3a3f3c)));
-  const pierre = mergeGeometries([colored(parts), ...creux])!;
+  const pierre = mergeGeometries([pierreImage(colored(parts), LUEUR.margelle), pierreImage(mergeGeometries(creux)!, 0)])!;
   // garde-corps de fonte : dix poteaux à pointe, lisse haute, deux lisses fines, barreaux
   const fer = B.fer, m = MAT.paint, fonte: MP[] = [], axe = t / 2, za = Wd - axe, xa = -L + 0.06, xb = L - axe, bas = B.haut + 0.15, hautBar = 1.0, lisse = 1.12;
   const rang = (long: number, pose: (g: THREE.BufferGeometry) => THREE.BufferGeometry, poteaux: number[]) => {
@@ -217,7 +237,7 @@ export function boucheMetro(L: number, Wd: number): { pierre: THREE.BufferGeomet
   const mx = -L + 0.2, mz = Wd + 0.15, vert = COLONNE.fonte, cl = COLONNE.classe;
   fonte.push([lathe([[0.095, 0], [0.09, 0.12], [0.055, 0.21], [0.05, 2.36], [0.066, 2.4], [0.05, 2.44], [0.045, 3.0], [0.07, 3.04]], 6).translate(mx, 0, mz), vert, cl],
     [box(0.12, 0.37, 0.97, mx, 2.7, mz), vert, cl], [box(0.12, 0.76, 0.56, mx, 1.5, mz), vert, cl],
-    [new THREE.SphereGeometry(0.13, 8, 5).translate(mx, 3.15, mz), 0xf1e8c8, MAT.glow]);
+    [new THREE.SphereGeometry(0.13, 8, 5).translate(mx, 3.15, mz), 0xe2dabc, MAT.ecran]);   // T321 : classe de l'écran, sur l'uniforme de nuit partagé : opalin de jour, allumé la nuit
   // couvercle invisible (alpha 0) : dessiné avant les calques posés au sol (flaques de lumière de la nuit, taches d'ombre des
   // passants), il écrit la profondeur et ces calques ne flottent plus au-dessus du trou. Les flaques sont tirées vers la caméra
   // (`polygonOffset` −2) : à d mètres elles passent devant ce qui est à moins de 2 d × (angle d'un pixel) au-dessus d'elles, soit
@@ -252,28 +272,33 @@ export function fonteMobilier(): THREE.BufferGeometry {
 /** Pièce du décor, à placer avant `reverberes`, qui fusionne `d.metal` avec les ornements. */
 export function mobilierMetal(d: Decor): void { d.metal.push(fonteMobilier()); }
 
-/** Pierre des bouches, posée sur la place, pour le maillage du mobilier fixe (`vcFlat`). */
-export function pierreMobilier(): THREE.BufferGeometry[] { return METRO.map(f => modele().pierre.clone().applyMatrix4(poseMetro(f))); }
-
-/** Géométrie du maillage des images : tambours, enseignes et plans, plaques de bus (deux faces). */
+/** Géométrie du maillage des images : tambours, pierre, enseignes et plans des bouches, plaques de bus (deux faces).
+ *  Dans chaque bouche la pierre précède le couvercle : dessinée après lui, sa profondeur l'effacerait. */
 export function imagesMobilier(): THREE.BufferGeometry {
   const g: THREE.BufferGeometry[] = [];
   MORRIS_COLS.forEach((f, i) => g.push(tambour(COLONNE.caps[i % 2]).applyMatrix4(T(f.x, groundAt(f.x, f.y), -f.y))));
-  for (const f of METRO) for (const q of modele().images) g.push(q.clone().applyMatrix4(poseMetro(f)));
+  for (const f of METRO) for (const q of [modele().pierre, ...modele().images]) g.push(q.clone().applyMatrix4(poseMetro(f)));
   const P = BUS_PLAQUE;
   for (const f of BUS_POLE_LIST) for (const s of [0, Math.PI]) g.push(image(P.l, P.h, ZONES.bus).translate(0, 0, P.ep / 2 + 0.003).rotateY(s).translate(0, P.y, P.z).applyMatrix4(T(f.x, groundAt(f.x, f.y), -f.y, P.cap)));
   return mergeGeometries(g)!;
 }
 /** Matériau des images : Lambert à texture et couleurs de sommets, pied assombri comme le reste du mobilier ; la nuit il émet un peu
- *  de sa couleur (uniforme partagé `ECRAN`, que `basculerNuit` monte déjà : rien à brancher). Déclaré transparent pour le seul
+ *  de sa couleur (uniforme partagé `ECRAN`, que `basculerNuit` monte déjà : rien à brancher ; part par sommet, `LUEUR`). La nuit du
+ *  festival, la lumière chaude d'en bas rougissait les murs de la trémie : la classe `bouche` y retire l'ambiance et la même paire
+ *  d'uniformes (nulle le jour et à Noël) met à la place la lueur pâle des plafonniers, que la teinte cuite éteint vers le bas. Cette
+ *  classe se choisit par sommet et non par hauteur (les dalles des trois places n'ont pas la même) : pierre au pied de la classe,
+ *  images au-dessus, où elle vaut exactement 1. Déclaré transparent pour le seul
  *  couvercle des trémies (tout le reste a un alpha de 1 et écrit la profondeur) : son maillage passe en tête des transparents
  *  (`renderOrder` −1, `mobilierFixe`) et demande à suivre la règle du décor tramé (`userData.devant`, T296). */
 export function materiauImages(): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ map: affichesTex(), vertexColors: true, transparent: true });
-  m.userData.devant = true;
-  m.onBeforeCompile = s => { s.uniforms.uEcran = ECRAN;
+  m.userData.devant = true; m.userData.devantSauf = DEVANT_SAUF;
+  m.onBeforeCompile = s => { s.uniforms.uEcran = ECRAN; pierreAuSoleil(s, false, 'bouche');
+    s.vertexShader = s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n\tvPnY = vColor.a < 1.05 ? 0.0 : 9.0;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uEcran;')
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * max( uEcran - ${ECRAN_JOUR.toFixed(2)}, 0.0 ) * ${LUEUR.toFixed(2)};`); };
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * max( uEcran - ${ECRAN_JOUR.toFixed(2)}, 0.0 ) * max( vColor.a - 1.0, 0.0 );
+	{ float boF = clamp( 1.0 - vPnY * pierreNuitB.a, 0.0, 1.0 ); totalEmissiveRadiance -= diffuseColor.rgb * pierreNuitB.rgb * ( boF * boF * ${PLAFONNIER.toFixed(2)} ); }
+	diffuseColor.a = min( diffuseColor.a, 1.0 );`); };
   m.customProgramCacheKey = () => 't321-images';
   return aoSol(m);
 }
