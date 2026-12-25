@@ -3,11 +3,13 @@
 // passent à leur variante tramée, qui rejette les pixels situés devant le joueur dans une ellipse autour de lui à l'écran (un cône
 // dont la pointe est la caméra). Le reste du temps ils gardent leur programme ordinaire, sans `discard` (les puces d'iPhone
 // perdent le rejet précoce en profondeur dès qu'un programme en contient un).
-// Les deux variantes sont compilées et dessinées une fois au chargement (jeu/boucle.ts) : passer de l'une à l'autre ne lie rien,
-// Three.js retrouve le programme dans la réserve du matériau (même mécanique que la neige, neige.ts).
+// Les deux variantes sont compilées et dessinées une fois au chargement (jeu/boucle.ts). Ensuite, tout programme qui naît pour un
+// matériau inscrit (neige de Noël, photos, zone, ombre coupée) fait demander son jumeau de l'autre variante dans les images qui
+// suivent (`jumeler`) : le premier obstacle ne lie rien. La variante n'est pas un `#define` du matériau (l'ordre des `defines`
+// entre dans la clé du programme : NEIGE puis DEVANT n'est pas DEVANT puis NEIGE) mais un drapeau lu par la clé et par le texte.
 // Qui suit la règle : tout matériau Lambert, standard ou sans éclairage, opaque, de la scène qui habille au moins un maillage dressé (plus haut
 // que `plat`). Le sol, les marquages et les ombres cuites sont plats ou transparents : ils restent. Les personnes et les voitures
-// sont posées hors de la règle par `horsDevant` (jeu/monde.ts). Ce qui s'efface déjà par instance (T251, T256) garde sa règle.
+// sont posées hors de la règle par `horsDevant` (jeu/monde.ts), au chargement comme plus tard (paquet des personnes). Ce qui s'efface déjà par instance (T251, T256) garde sa règle.
 import * as THREE from 'three';
 import { boxU, boxV, SOLIDS, type SolidShape } from '../../../shared/world';
 import { dansAire, zonesOuvertes } from '../../../shared/zones';
@@ -73,11 +75,9 @@ const ELLIPSE = { value: new THREE.Vector4(0, 0, 1, 1) }, PROF = { value: new TH
 const f = (v: number) => v.toFixed(3);
 /** Rejet par pixel : devant le joueur (profondeur de vue : 1 / gl_FragCoord.w) et dans l'ellipse ; trame de `matFondu`. */
 export const DEVANT_FRAG = `
-#ifdef DEVANT
 	{ vec2 dvE = ( gl_FragCoord.xy - uDevantE.xy ) * uDevantE.zw; float dvQ = dot( dvE, dvE );
 	if ( dvQ < 1.0 ) { float dvP = uDevantP.z * ( 1.0 - smoothstep( ${f(DEVANT.bord)}, 1.0, dvQ ) ) * clamp( ( uDevantP.x - 1.0 / gl_FragCoord.w ) * uDevantP.y, 0.0, 1.0 );
-		if ( dvP > 0.0 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < dvP ) discard; } }
-#endif`;
+		if ( dvP > 0.0 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < dvP ) discard; } }`;
 /** Jumeau du calcul par pixel, pour les tests : part rejetée d'un pixel (x, y du tampon) à la profondeur de vue donnée. */
 export function partDevant(x: number, y: number, profondeur: number): number {
   const e = ELLIPSE.value, p = PROF.value, ex = (x - e.x) * e.z, ey = (y - e.y) * e.w, q = ex * ex + ey * ey; if (q >= 1) return 0;
@@ -95,19 +95,37 @@ export function admis(m: THREE.Material): boolean {
   if (!genre(m) || m.transparent || !m.depthWrite || m.userData.devant === false) return false;
   const c = m.customProgramCacheKey(); return !c.includes('|efface') && !c.includes('aplati');
 }
-function marquer(m: Mat, on: boolean): void { if (on) (m.defines ??= {}).DEVANT = 1; else if (m.defines) delete m.defines.DEVANT; m.needsUpdate = true; }
+/** Le matériau porte-t-il la variante tramée à cet instant ? */
+export const trame = (m: THREE.Material): boolean => m.userData.trame === true;
+function marquer(m: THREE.Material, on: boolean): void { if (trame(m) !== on) { m.userData.trame = on; m.needsUpdate = true; } }
+const SUFFIXE = /\|devant1?/g, suffixe = (m: THREE.Material) => (trame(m) ? '|devant1' : '|devant');
+
+// Programmes nés pour un matériau inscrit, dont le jumeau reste à demander : matériau, ses `defines` et sa variante à la naissance
+const file: { m: Mat; defines: Record<string, unknown> | undefined; trame: boolean; essais: number }[] = [];
+let jumelage = false, neuf = false, attente = 0;
+const memes = (a: Record<string, unknown> | undefined, b: Record<string, unknown> | undefined) => JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
+function naissance(m: Mat): void {
+  if (jumelage || !connus.has(m)) return;
+  for (let i = 0; i < file.length; i++) if (file[i].m === m && file[i].trame === trame(m) && memes(file[i].defines, m.defines)) return;
+  file.push({ m, defines: m.defines ? { ...m.defines } : undefined, trame: trame(m), essais: 0 }); neuf = true;
+}
 function accrocher(m: Mat): void {
-  // une copie qui relit le matériau d'origine (photos HD) porte déjà le rejet : seule sa variante reste à suivre
   if (!m.customProgramCacheKey().includes('|devant')) {
+    // `this` : le matériau compilé, qui peut être une copie reprenant ce crochet (photos HD, hd.ts)
     const avant = m.onBeforeCompile, cle = m.customProgramCacheKey;
-    m.onBeforeCompile = (sh, r) => {
-      avant.call(m, sh, r);
+    m.onBeforeCompile = function (this: Mat, sh, r) {
+      avant.call(this, sh, r);
       sh.uniforms.uDevantE = ELLIPSE; sh.uniforms.uDevantP = PROF;
-      sh.fragmentShader = 'uniform vec4 uDevantE; uniform vec3 uDevantP;\n' + sh.fragmentShader.replace('void main() {', 'void main() {' + DEVANT_FRAG);
+      if (trame(this)) sh.fragmentShader = 'uniform vec4 uDevantE; uniform vec3 uDevantP;\n' + sh.fragmentShader.replace('void main() {', 'void main() {' + DEVANT_FRAG);
+      naissance(this);
     };
-    m.customProgramCacheKey = () => cle.call(m) + '|devant';
+    m.customProgramCacheKey = function (this: Mat) { return cle.call(this) + suffixe(this); };
+  } else {
+    // copie dont la clé a été figée avec celle de son modèle (hd.ts) : la variante y est relue à chaque demande
+    const fixe = m.customProgramCacheKey;
+    m.customProgramCacheKey = function (this: Mat) { return fixe.call(this).replace(SUFFIXE, '') + suffixe(this); };
   }
-  connus.add(m); inscrits.push(m);
+  connus.add(m); inscrits.push(m); m.needsUpdate = true;
   // le nouveau venu prend la variante en cours : les `rang` premiers inscrits sont tramés
   if (pose) { const k = inscrits.length - 1; inscrits[k] = inscrits[rang]; inscrits[rang++] = m; marquer(m, true); } else marquer(m, false);
 }
@@ -117,44 +135,71 @@ function dresse(o: THREE.Mesh): number {
   if ((o as THREE.InstancedMesh).isInstancedMesh) return b.max.y - b.min.y;
   o.updateWorldMatrix(true, false); boite.copy(b).applyMatrix4(o.matrixWorld); return boite.max.y - boite.min.y;
 }
-/** Met hors de la règle ce que `f` ajoute à la scène (personnes, voitures) : on ne voit jamais à travers eux. */
-export function horsDevant<T>(scene: THREE.Object3D, f: () => T): T {
-  const n = scene.children.length, r = f(); for (let i = n; i < scene.children.length; i++) scene.children[i].userData.devant = false; return r;
+/** Met hors de la règle tout ce que le constructeur `f` ajoute à la scène, pendant sa construction et plus tard (le paquet des
+ *  personnes arrive après le départ) : `f` reçoit la scène, vue à travers un relais qui marque ce qu'on lui ajoute. On ne voit
+ *  jamais à travers les personnes ni les voitures. */
+export function horsDevant<T>(scene: THREE.Scene, f: (scene: THREE.Scene) => T): T {
+  const ajouter = (...o: THREE.Object3D[]) => { for (const x of o) x.userData.devant = false; scene.add(...o); return relais; };
+  const relais: THREE.Scene = new Proxy(scene, {
+    get: (t, k) => { if (k === 'add') return ajouter; const v = Reflect.get(t, k) as unknown; return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(t) : v; },
+    set: (t, k, v) => Reflect.set(t, k, v),
+  });
+  return f(relais);
 }
-/** Inscrit les matériaux du décor sous `racine` (sans effet sur ceux qui le sont déjà). Après le chargement, `compiler` lie tout
- *  de suite les deux variantes des nouveaux venus (écran noir d'un changement de monde) : jamais au premier obstacle. */
-export function inscrire(racine: THREE.Object3D, compiler: [THREE.WebGLRenderer, THREE.Camera, THREE.Scene] | null = null): number {
-  const neufs: THREE.Mesh[] = [];
+/** Inscrit les matériaux du décor sous `racine` (sans effet sur ceux qui le sont déjà) ; rend le nombre de nouveaux venus. */
+export function inscrire(racine: THREE.Object3D): number {
+  let n = 0;
   const voir = (o: THREE.Object3D) => {
     if (o.userData.devant === false) return;
     const me = o as THREE.Mesh;
     if (me.isMesh && me.geometry) for (const m of Array.isArray(me.material) ? me.material : [me.material]) {
       if (!m || connus.has(m) || !admis(m) || !(dresse(me) > DEVANT.plat)) continue;
-      accrocher(m); neufs.push(me);
+      accrocher(m); n++;
     }
     for (let i = 0; i < o.children.length; i++) voir(o.children[i]);
   };
   voir(racine);
-  if (compiler) for (const o of neufs) for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-    if (!connus.has(m)) continue;
-    const on = !!(m as Mat).defines?.DEVANT; marquer(m, !on); compiler[0].compile(o, compiler[1], compiler[2]); marquer(m, on); compiler[0].compile(o, compiler[1], compiler[2]);
-  }
-  return neufs.length;
+  return n;
 }
 /** Une copie d'un matériau inscrit, posée en cours de route (photos HD), suit la même règle. */
 export function suivre(m: THREE.Material): void { if (!connus.has(m) && admis(m) && m.customProgramCacheKey().includes('|devant')) accrocher(m); }
-/** Le matériau suit-il la règle ? (neige.ts compile aussi sa variante enneigée et tramée) */
+/** Le matériau suit-il la règle ? */
 export const tramable = (m: THREE.Material): boolean => connus.has(m);
 /** Le temps de `f`, tous les inscrits portent la variante tramée (ou l'ordinaire) : compilation et image forcée du chargement. */
 export function avecTrame<T>(on: boolean, f: () => T): T {
-  const avant = inscrits.map(m => !!m.defines?.DEVANT);
-  inscrits.forEach((m, i) => { if (avant[i] !== on) marquer(m, on); });
-  try { return f(); } finally { inscrits.forEach((m, i) => { if (avant[i] !== on) marquer(m, avant[i]); }); }
+  const avant = inscrits.map(trame);
+  inscrits.forEach(m => marquer(m, on));
+  try { return f(); } finally { inscrits.forEach((m, i) => marquer(m, avant[i])); }
 }
-/** Variante tramée d'un seul matériau, le temps de `f` (neige.ts). */
-export function avecTrameSur<T>(m: THREE.Material, f: () => T): T {
-  const on = !!(m as Mat).defines?.DEVANT; if (!on) marquer(m, true);
-  try { return f(); } finally { if (!on) marquer(m, false); }
+
+const ESSAIS = 40, PATIENCE = 15, parMat = new Map<THREE.Material, THREE.Mesh[]>(), sorte = (o: THREE.Mesh) => { const im = o as THREE.InstancedMesh, g = o.geometry;
+  return [!!im.isInstancedMesh, !!im.instanceColor, g.attributes.color?.itemSize, !!g.attributes.tangent, Object.keys(g.morphAttributes).length, o.receiveShadow].join(); };
+/** À chaque image : demande le jumeau (l'autre variante, mêmes `defines`) des programmes nés depuis la dernière fois, et les deux
+ *  variantes pour chaque sorte de maillage qui porte le matériau, pendant `budget` ms au plus (un au moins). Un matériau qu'aucun maillage de la scène
+ *  ne porte encore (photos en cours de pose, zone en chantier) attend : un essai toutes les `PATIENCE` images, `ESSAIS` au plus.
+ *  Rien quand la file est vide. */
+export function jumeler(renderer: THREE.WebGLRenderer, camera: THREE.Camera, scene: THREE.Scene, budget = 3): number {
+  if (!file.length || (!neuf && ++attente % PATIENCE !== 0)) return 0;
+  const t0 = performance.now(); let faits = 0; neuf = false;
+  parMat.clear(); for (let i = 0; i < file.length; i++) parMat.set(file[i].m, []);
+  scene.traverse(o => { const me = o as THREE.Mesh, l = me.isMesh && !Array.isArray(me.material) ? parMat.get(me.material) : undefined; if (!l) return;
+    const s = sorte(me); for (let i = 0; i < l.length; i++) if (sorte(l[i]) === s) return; l.push(me); });
+  jumelage = true;
+  try {
+    for (let i = 0; i < file.length && (faits === 0 || performance.now() - t0 < budget);) {
+      const e = file[i], l = parMat.get(e.m)!;
+      if (!l.length) { if (++e.essais > ESSAIS) file.splice(i, 1); else i++; continue; }
+      const m = e.m, d = m.defines, t = trame(m);
+      // les deux variantes, pour chaque sorte de maillage : le programme né ne l'a été que pour l'une d'elles
+      m.defines = e.defines;
+      try { for (let v = 0; v < 2; v++) { m.userData.trame = v === 0 ? !e.trame : e.trame; for (let k = 0; k < l.length; k++) renderer.compile(l[k], camera, scene); } }
+      finally { m.defines = d; m.userData.trame = t; m.needsUpdate = true; }
+      file.splice(i, 1); faits++;
+    }
+    // ce qui reste faute de temps repasse à l'image suivante ; ce qui attend un maillage, plus tard
+    for (let i = 0; i < file.length; i++) if (file[i].essais === 0) neuf = true;
+  } finally { jumelage = false; parMat.clear(); }
+  return faits;
 }
 
 const LISTES: (readonly SolidShape[])[] = [];
@@ -178,6 +223,6 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
   PROF.value.set(d - CORPS[1] * DEVANT.dos, 1 / DEVANT.fin, force);
 }
 /** Pour les tests et les sondes. */
-export function etatDevant(): { bouche: boolean; force: number; pose: boolean; trames: number; inscrits: number } {
-  return { bouche, force, pose, trames: rang, inscrits: inscrits.length };
+export function etatDevant(): { bouche: boolean; force: number; pose: boolean; trames: number; inscrits: number; file: number } {
+  return { bouche, force, pose, trames: rang, inscrits: inscrits.length, file: file.length };
 }

@@ -3,7 +3,7 @@
 // dans le rendu, le chargement, les mondes, la neige, les photos et les zones.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { DEVANT, DEVANT_FRAG, admis, avecTrame, dehors, etatDevant, fondre, horsDevant, inscrire, obstrue, partDevant, regarderDevant, suivre, tramable } from '../src/decor/devant';
+import { DEVANT, DEVANT_FRAG, admis, avecTrame, dehors, etatDevant, fondre, horsDevant, inscrire, jumeler, obstrue, partDevant, regarderDevant, suivre, tramable, trame } from '../src/decor/devant';
 import { effacer, viserSujet } from '../src/decor/efface';
 import { SOLIDS, WORLD, type SolidShape } from '@shared/world';
 
@@ -108,7 +108,10 @@ describe('T263 — qui suit la règle', () => {
   const fut251 = pose(effacer(new THREE.MeshLambertMaterial(), 0.2, 6)), refus = pose(Object.assign(new THREE.MeshLambertMaterial(), { userData: { devant: false } }));
   // personnes et voitures : ce que leur constructeur ajoute à la scène, à n'importe quelle profondeur
   const peau = new THREE.MeshStandardMaterial(), tole = new THREE.MeshStandardMaterial();
-  horsDevant(scene, () => { const g = new THREE.Group(); scene.add(g); pose(peau, boite(), g); scene.add(new THREE.InstancedMesh(boite(), tole, 2)); });
+  // … pendant leur construction et plus tard (paquet des personnes) : `tard` est la scène que le constructeur a gardée
+  const retard = new THREE.MeshStandardMaterial(); let tard!: THREE.Scene;
+  horsDevant(scene, s => { tard = s; const g = new THREE.Group(); s.add(g); pose(peau, boite(), g); s.add(new THREE.InstancedMesh(boite(), tole, 2)); });
+  tard.add(new THREE.Mesh(boite(), retard));
   // lots instanciés du décor : la hauteur est celle de la géométrie
   const lot = new THREE.MeshLambertMaterial(); scene.add(new THREE.InstancedMesh(boite(), lot, 3));
   const n = inscrire(scene);
@@ -123,39 +126,76 @@ describe('T263 — qui suit la règle', () => {
     expect(inscrire(scene)).toBe(0); expect(etatDevant().inscrits).toBe(4);
   });
   it('jamais les personnes ni les voitures', () => {
-    expect(tramable(peau)).toBe(false); expect(tramable(tole)).toBe(false);
+    expect(tramable(peau)).toBe(false); expect(tramable(tole)).toBe(false); expect(tramable(retard)).toBe(false); expect(inscrire(scene)).toBe(0);
+    // le relais est la scène : ce qu'on lui ajoute y est, ce qu'on y lit et y écrit est le sien
+    expect(scene.children.some(o => (o as THREE.Mesh).material === retard)).toBe(true); expect(tard.children).toBe(scene.children);
+    tard.name = 'essai'; expect(scene.name).toBe('essai'); scene.name = '';
     // témoin : le même matériau posé hors de `horsDevant` serait inscrit
     expect(admis(peau)).toBe(true);
   });
-  it('le rejet est dans le programme tramé seulement : même texte, gardé par `DEVANT`, clé de programme à part', () => {
+  it('le rejet est dans le programme tramé seulement : le texte ordinaire est celui de Three.js, la clé de programme diffère', () => {
     for (const [m, lib] of [[lambert, THREE.ShaderLib.lambert], [standard, THREE.ShaderLib.standard], [nu, THREE.ShaderLib.basic]] as const) {
       const sh = frag(m, lib);
-      expect(sh.fragmentShader).toContain('void main() {' + DEVANT_FRAG); expect(sh.fragmentShader.startsWith('uniform vec4 uDevantE; uniform vec3 uDevantP;')).toBe(true);
-      expect(sh.uniforms.uDevantE.value).toBeInstanceOf(THREE.Vector4); expect(sh.uniforms.uDevantP.value).toBeInstanceOf(THREE.Vector3);
-      expect(m.customProgramCacheKey().endsWith('|devant')).toBe(true); expect((m as THREE.Material & { defines?: Record<string, unknown> }).defines?.DEVANT).toBeUndefined();
+      expect(sh.fragmentShader).toBe(lib.fragmentShader); expect(m.customProgramCacheKey().endsWith('|devant')).toBe(true); expect(trame(m)).toBe(false);
+      const [t, cle] = avecTrame(true, () => [frag(m, lib), m.customProgramCacheKey()] as const);
+      expect(t.fragmentShader).toContain('void main() {' + DEVANT_FRAG); expect(t.fragmentShader.startsWith('uniform vec4 uDevantE; uniform vec3 uDevantP;')).toBe(true);
+      expect(t.uniforms.uDevantE.value).toBeInstanceOf(THREE.Vector4); expect(t.uniforms.uDevantP.value).toBeInstanceOf(THREE.Vector3); expect(cle.endsWith('|devant1')).toBe(true);
+      // la variante n'est jamais un `define` du matériau : l'ordre des `defines` entre dans la clé du programme
+      expect((m as THREE.Material & { defines?: Record<string, unknown> }).defines?.DEVANT).toBeUndefined();
     }
-    // tout le rejet tient entre #ifdef DEVANT et #endif : le programme ordinaire n'a aucun `discard` de plus
-    expect(DEVANT_FRAG.trim().startsWith('#ifdef DEVANT')).toBe(true); expect(DEVANT_FRAG.trim().endsWith('#endif')).toBe(true);
     expect(DEVANT_FRAG.match(/discard/g)!.length).toBe(1);
-    expect(frag(sol, THREE.ShaderLib.standard).fragmentShader).not.toContain('DEVANT');
+    expect(frag(sol, THREE.ShaderLib.standard).fragmentShader).toBe(THREE.ShaderLib.standard.fragmentShader);
   });
-  it('une copie posée en cours de route (photos) suit la règle de son modèle', () => {
+  it('une copie posée en cours de route (photos) suit la règle de son modèle, avec sa propre variante', () => {
     const v = lambert.clone(); v.onBeforeCompile = lambert.onBeforeCompile; const cle = lambert.customProgramCacheKey(); v.customProgramCacheKey = () => cle;
-    expect(tramable(v)).toBe(false); suivre(v); expect(tramable(v)).toBe(true);
-    expect(frag(v, THREE.ShaderLib.lambert).fragmentShader.match(/#ifdef DEVANT/g)!.length).toBe(1);
+    expect(tramable(v)).toBe(false); suivre(v); expect(tramable(v)).toBe(true); expect(v.customProgramCacheKey()).toBe(cle);
+    expect(frag(v, THREE.ShaderLib.lambert).fragmentShader).toBe(THREE.ShaderLib.lambert.fragmentShader);
+    const [t, k] = avecTrame(true, () => [frag(v, THREE.ShaderLib.lambert), v.customProgramCacheKey()] as const);
+    expect(t.fragmentShader.split(DEVANT_FRAG).length).toBe(2); expect(k).toBe(cle + '1');
     const autre = sol.clone(); suivre(autre); expect(tramable(autre)).toBe(false);
+  });
+  it('tout programme né pour un matériau inscrit reçoit son jumeau : le premier obstacle ne lie rien (neige, photos, ombre coupée)', () => {
+    // faux moteur, à la manière de Three.js : la clé d'un programme tient à la clé du matériau, à ses `defines` dans leur ordre
+    // d'écriture et à la sorte de maillage ; `onBeforeCompile` n'est appelé qu'à la naissance d'un programme
+    const lies = new Set<string>(), cam = new THREE.PerspectiveCamera();
+    const cle = (o: THREE.Mesh) => { const m = o.material as THREE.Material & { defines?: Record<string, unknown> }; return [m.uuid, m.customProgramCacheKey(), Object.entries(m.defines ?? {}).flat().join(), !!(o as THREE.InstancedMesh).isInstancedMesh].join('#'); };
+    const moteur = { compile(o: THREE.Object3D) { o.traverse(x => { const me = x as THREE.Mesh; if (!me.isMesh) return; const k = cle(me); if (!lies.has(k)) { lies.add(k); frag(me.material as THREE.Material, THREE.ShaderLib.lambert); } }); } } as unknown as THREE.WebGLRenderer;
+    const vider = () => { let n = 0; for (let k = 0; k < 2000 && etatDevant().file > 0; k++) n += jumeler(moteur, cam, scene, Infinity); return n; };
+    const m = new THREE.MeshLambertMaterial() as THREE.MeshLambertMaterial & { defines?: Record<string, unknown> }, seul = new THREE.Mesh(boite(), m), lot2 = new THREE.InstancedMesh(boite(), m, 2); scene.add(seul, lot2);
+    expect(inscrire(scene)).toBe(1); vider(); lies.clear();
+    // chargement : les deux sortes de maillage, variante ordinaire ; leurs jumeaux tramés suivent
+    moteur.compile(scene, cam); const avant = lies.size; expect(etatDevant().file).toBeGreaterThan(0); expect(vider()).toBeGreaterThan(0); expect(etatDevant().file).toBe(0);
+    const dessiner = (on: boolean) => { const n = lies.size; avecTrame(on, () => moteur.compile(scene, cam)); return lies.size - n; };
+    expect(lies.size).toBeGreaterThan(avant); expect(dessiner(true)).toBe(0); vider();
+    // noir de Noël : la variante enneigée est demandée pour un seul maillage, pendant que la vue est bouchée ou non
+    for (const bouchee of [false, true]) {
+      const n = new THREE.MeshLambertMaterial() as THREE.MeshLambertMaterial & { defines?: Record<string, unknown> }, o = new THREE.Mesh(boite(), n), i = new THREE.InstancedMesh(boite(), n, 2); scene.add(o, i);
+      inscrire(scene); moteur.compile(scene, cam); vider();
+      avecTrame(bouchee, () => { n.defines = { NEIGE: 1 }; moteur.compile(o, cam); n.defines = undefined; });
+      vider();
+      // dans le monde de Noël : `NEIGE` est posé, la vue se bouche puis se libère ; rien ne naît, pour aucune sorte de maillage
+      n.defines = { NEIGE: 1 }; expect(dessiner(true)).toBe(0); expect(dessiner(false)).toBe(0);
+      expect(n.defines).toEqual({ NEIGE: 1 }); expect(trame(n)).toBe(false);
+    }
+    // témoin : sans `jumeler`, la première vue bouchée lie des programmes
+    const t = new THREE.MeshLambertMaterial(); scene.add(new THREE.Mesh(boite(), t)); inscrire(scene); moteur.compile(scene, cam); expect(dessiner(true)).toBeGreaterThan(0); vider();
+    // un matériau qu'aucun maillage de la scène ne porte encore attend (photos en cours de pose), puis reçoit son jumeau
+    const h = lambert.clone(); h.onBeforeCompile = lambert.onBeforeCompile; const c0 = lambert.customProgramCacheKey(); h.customProgramCacheKey = () => c0; suivre(h);
+    const hors = new THREE.Mesh(boite(), h); moteur.compile(hors, cam); expect(jumeler(moteur, cam, scene, Infinity)).toBe(0); expect(etatDevant().file).toBe(1);
+    scene.add(hors); let n = 0, images = 0; while (n === 0 && images < 40) { n = jumeler(moteur, cam, scene, Infinity); images++; }
+    expect(n).toBe(1); expect(images).toBeLessThanOrEqual(15); expect(dessiner(true)).toBe(0); scene.remove(hors); vider();
   });
 
   const camera = new THREE.PerspectiveCamera(50, 667 / 297, 0.1, 1000), L = 1334, H = 594;
   const image = (x: number, y: number, h: number, dt = 1 / 60) => { const c = cam(x, y, h); camera.position.set(c.x, c.z, -c.y); viserSujet(x, 0, -y, 0.3, 0.3); camera.lookAt(x + 2 * Math.cos(h), 1.5, -(y + 2 * Math.sin(h))); regarderDevant(camera, dt, L, H); return etatDevant(); };
-  const tous = [lambert, standard, nu, lot] as (THREE.Material & { defines?: Record<string, unknown> })[];
+  const tous: THREE.Material[] = [lambert, standard, nu, lot];
   it('à chaque image : rien en pleine place ; dos au camion, les matériaux basculent et la trame monte, puis tout revient', () => {
     let e = image(20, -30, 1.57);
-    expect(e).toMatchObject({ bouche: false, force: 0, pose: false, trames: 0 }); for (const m of tous) expect(m.defines?.DEVANT).toBeUndefined();
+    expect(e).toMatchObject({ bouche: false, force: 0, pose: false, trames: 0 }); for (const m of tous) expect(trame(m)).toBe(false);
     expect(partDevant(L / 2, H / 2, 3)).toBe(0);
     e = image(54.1, -42.1, 0);
-    expect(e.bouche).toBe(true); expect(e.trames).toBe(e.inscrits); expect(e.inscrits).toBeGreaterThanOrEqual(tous.length); expect(e.force).toBeCloseTo(1 / 60 / DEVANT.monte, 5); for (const m of tous) expect(m.defines?.DEVANT).toBe(1);
-    for (const m of [sol, peau, tole, verre]) expect((m as THREE.Material & { defines?: Record<string, unknown> }).defines?.DEVANT).toBeUndefined();
+    expect(e.bouche).toBe(true); expect(e.trames).toBe(e.inscrits); expect(e.inscrits).toBeGreaterThanOrEqual(tous.length); expect(e.force).toBeCloseTo(1 / 60 / DEVANT.monte, 5); for (const m of tous) expect(trame(m)).toBe(true);
+    for (const m of [sol, peau, tole, verre, retard]) expect(trame(m)).toBe(false);
     for (let k = 0; k < 20; k++) e = image(54.1, -42.1, 0);
     expect(e.force).toBe(1);
     // le pixel : le joueur est au milieu de l'écran en largeur ; devant lui tout part, à sa profondeur et derrière rien, hors de l'ellipse rien
@@ -171,27 +211,26 @@ describe('T263 — qui suit la règle', () => {
     let pire = 0; for (let x = L / 2; x < L / 2 + 2 * ppm; x++) pire = Math.max(pire, Math.abs(partDevant(x + 1, cy + 60, 3) - partDevant(x, cy + 60, 3)));
     expect(pire).toBeLessThan(0.05);
     // retour en pleine place : la trame redescend, les matériaux ne reprennent leur programme qu'une fois la part à zéro
-    e = image(20, -30, 1.57); expect(e.bouche).toBe(false); expect(e.pose).toBe(true); expect(e.force).toBeCloseTo(1 - 1 / 60 / DEVANT.descend, 5); expect(lambert.defines?.DEVANT).toBe(1);
+    e = image(20, -30, 1.57); expect(e.bouche).toBe(false); expect(e.pose).toBe(true); expect(e.force).toBeCloseTo(1 - 1 / 60 / DEVANT.descend, 5); expect(trame(lambert)).toBe(true);
     for (let k = 0; k < 30; k++) e = image(20, -30, 1.57);
-    expect(e).toMatchObject({ force: 0, pose: false, trames: 0 }); for (const m of tous) expect(m.defines?.DEVANT).toBeUndefined();
+    expect(e).toMatchObject({ force: 0, pose: false, trames: 0 }); for (const m of tous) expect(trame(m)).toBe(false);
     expect(partDevant(L / 2, cy + 20, 3)).toBe(0);
   });
   it('`avecTrame` : la variante tramée le temps d\'une compilation, puis l\'état d\'avant', () => {
-    const vus = avecTrame(true, () => tous.map(m => m.defines?.DEVANT)); expect(vus).toEqual([1, 1, 1, 1]); for (const m of tous) expect(m.defines?.DEVANT).toBeUndefined();
+    const vus = avecTrame(true, () => tous.map(trame)); expect(vus).toEqual([true, true, true, true]); for (const m of tous) expect(trame(m)).toBe(false);
   });
 });
 
 describe('T263 — branchement (lu dans le source : le rendu ne se charge pas sans navigateur)', () => {
   it('rendu : la règle est décidée à chaque image, caméra posée, juste avant le tracé', () => {
     const l = lire('../src/jeu/rendu.ts').split('\n'), i = l.findIndex(x => /^\s*regarderDevant\(/.test(x));
-    expect(l[i].trim()).toBe('regarderDevant(camera, dt, renderer.domElement.width, renderer.domElement.height);');
+    expect(l[i].trim()).toBe('regarderDevant(camera, dt, renderer.domElement.width, renderer.domElement.height); jumeler(renderer, camera, scene);');
     expect(l[i + 1].trim()).toBe('renderer.render(scene, camera);');
     expect(l.filter(x => /^\s*regarderDevant\(/.test(x)).length).toBe(1);
   });
-  it('monde : voitures, personnes et foules sont posées hors de la règle', () => {
+  it('monde : voitures et personnes (foules comprises, posées par `people`) reçoivent la scène par le relais', () => {
     const s = lire('../src/jeu/monde.ts');
-    expect(s).toContain('export const fleet = horsDevant(scene, () => buildFleet(scene,'); expect(s).toContain('export const people = horsDevant(scene, () => buildPeople(scene,');
-    expect(s).toContain('concertView = horsDevant(scene, () => buildConcertView(people, crowd, people.crowd(crowd.n),');
+    expect(s).toContain('export const fleet = horsDevant(scene, s => buildFleet(s,'); expect(s).toContain('export const people = horsDevant(scene, s => buildPeople(s,');
   });
   it('chargement : les deux variantes sont liées puis dessinées avant le jeu', () => {
     const s = lire('../src/jeu/boucle.ts');
@@ -200,12 +239,10 @@ describe('T263 — branchement (lu dans le source : le rendu ne se charge pas sa
     expect(s).toContain('const trame = avecTrame(true, () => prechauffer(renderer, scene, camera));');
     expect(lire('../src/jeu/crochets.ts')).toContain('inscrire(scene); avecTrame(true, () => renderer.compile(scene, camera));');
   });
-  it('mondes, neige, photos, zones : les nouveaux venus sont inscrits et leurs variantes liées dans le noir', () => {
-    expect(lire('../src/jeu/passage.ts')).toContain('  inscrire(scene, [renderer, camera, scene]);\n}');
-    const n = lire('../src/neige.ts');
-    expect(n).toContain('if (tramable(m)) avecTrameSur(m, () => renderer.compile(o, camera, scene));'); expect(n).toContain('  inscrire(scene, [renderer, camera, scene]);\n  const vus');
-    const h = lire('../src/hd.ts');
-    expect(h).toContain('accorder(v); suivre(v); e.hd = v;'); expect(h).toContain('avecTrame(!etatDevant().pose, () => c.renderer.compile(tmp, c.camera, c.scene));');
-    expect(lire('../src/zones/zones.ts')).toContain('inscrire(groupe, [h.renderer, h.camera, h.scene]);');
+  it('mondes, neige, photos, zones : les nouveaux venus sont inscrits avant leur première compilation', () => {
+    expect(lire('../src/jeu/passage.ts')).toContain('  inscrire(scene);\n}');
+    expect(lire('../src/neige.ts')).toContain('  inscrire(scene);\n  const vus');
+    expect(lire('../src/hd.ts')).toContain('accorder(v); suivre(v); e.hd = v;');
+    expect(lire('../src/zones/zones.ts')).toContain('  inscrire(groupe);\n  h.renderer.compileAsync(groupe,');
   });
 });

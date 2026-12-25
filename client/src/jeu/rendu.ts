@@ -42,7 +42,7 @@ import { poseGlisse, poseScooter, renderNoel, vueS } from './noel';
 import { vueTir } from './biathlon';
 import { ENFOUI, fonduPersonne } from '../zones/recul';
 import { viserSujet } from '../decor/efface';
-import { regarderDevant } from '../decor/devant';
+import { jumeler, regarderDevant } from '../decor/devant';
 
 let walkPhase = 0;
 const tmp = new THREE.Vector3();
@@ -313,6 +313,6 @@ export function render(alpha: number, dt: number): void {
   renderBattes(); renderNoel(mode === 'car'); mainsSelfie.length = 0; void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
   if (enNoel()) majNoel(nowMs / 1000, camera);
   // T263 : rien ne cache le joueur (decor/devant.ts) ; caméra posée et tournée, juste avant le tracé
-  regarderDevant(camera, dt, renderer.domElement.width, renderer.domElement.height);
+  regarderDevant(camera, dt, renderer.domElement.width, renderer.domElement.height); jumeler(renderer, camera, scene);
   renderer.render(scene, camera);
 }

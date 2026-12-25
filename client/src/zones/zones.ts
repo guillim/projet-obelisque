@@ -128,7 +128,8 @@ function* chantier(a: Active): Generator<void, void, void> {
   }
   let lies = false; const groupe = new THREE.Group(); for (const o of a.mailles) groupe.add(o);
   // les programmes sont demandés sans rien dessiner (ceux de la place servent déjà : rien à lier pour le pilote) ; borne de 3 s
-  inscrire(groupe, [h.renderer, h.camera, h.scene]);   // T263 : le décor de la zone suit la règle du décor tramé
+  // T263 : le décor de la zone suit la règle du décor tramé ; ses jumeaux sont demandés image après image (decor/devant.ts)
+  inscrire(groupe);
   h.renderer.compileAsync(groupe, h.camera, h.scene).then(() => { lies = true; }, () => { lies = true; });
   const t = performance.now(); while (!lies && performance.now() - t < 3000) yield;
   // une image à taille nulle : tampons envoyés, même programme, même cible et mêmes états que le vrai dessin

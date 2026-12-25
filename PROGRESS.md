@@ -5182,3 +5182,31 @@ Non fait : bande grise derrière le mur est et dessus du mur vu du ballon (B554)
 - **Place.** `lointain.ts` : jardin lointain refait sur le relevé et coupé à x = 600 (`tuileries-loin`, `tuileries-massifs`, dans `remplace`) ; horizon peint décalé hors de la place (`decalagePanorama`). Essais touchés : `t252.test.ts` passe une caméra au rendu du panorama ; rangées des Feuillants et du bord de l'eau à 11 m (9 et 10 m donnaient des images de 8,8 m, sous le plancher de `t210.test.ts`).
 - **Vu dans le jeu** (rendu logiciel, une image par vue, 844 × 390) : 97 programmes avec et sans la zone ; de la place vers la grille 62 → 89 appels, 180 839 → 237 531 triangles ; dans le jardin 34 à 75 appels, 115 718 à 199 159 triangles ; retour vers la place depuis x = 200 et 300 : 130 et 131 appels, 252 413 et 254 383 triangles. Ouverture en 2,7 à 3,0 s sur cette machine. Trois réponses 404 dans la console de la sonde, non recherchées (aucune erreur de page).
 - **Non fait, non mesuré.** Durée d'image (aucun essai de rendu : pas d'accord du propriétaire), planche contre `origin/main`, bascules de niveau des arbres image par image, nuit, téléphone. Poids de la page : 3 417 ko après fusion de `main`, écart propre à T192 non mesuré.
+
+### T263, reprise : les variantes demandées dans le noir n'étaient pas celles tracées (25 déc.)
+
+Mesuré par l'orchestrateur par la vraie porte (page avec paquets, cabine givrée) : 21 programmes liés à la première vue bouchée de Noël, 8 à la suivante, image de 1 422 ms. Deux causes, trouvées en comparant champ à champ les clés des programmes nés à celles déjà connues :
+
+- **L'ordre des `defines` entre dans la clé du programme.** Dans le noir, le joueur est dans la cabine, la vue est bouchée : les matériaux portaient déjà `DEVANT`, puis recevaient `NEIGE` ; en jeu, `NEIGE` est posé d'abord. Mêmes définitions, deux clés. La variante n'est plus un `define` : un drapeau du matériau (`userData.trame`) lu par sa clé (`|devant` / `|devant1`) et par son crochet, qui n'ajoute le rejet au texte que pour la variante tramée (le texte ordinaire est celui de Three.js, vérifié).
+- **Le paquet des personnes arrive après le départ** : ses matériaux (`proche`) étaient inscrits au changement de monde (72 inscrits à Noël, des personnes tramées). `horsDevant` donne désormais au constructeur la scène à travers un relais (`Proxy`) qui marque tout ce qu'il y ajoute, au chargement ou plus tard ; 48 inscrits à Noël, aucune clé de personne ou de voiture ne porte `|devant`.
+
+Et une règle à la place des compilations posées à la main (neige, photos, zones, changement de monde) : **tout programme qui naît pour un matériau inscrit fait demander son jumeau** (`naissance` dans le crochet, `jumeler` à chaque image, 3 ms au plus, les deux variantes pour chaque sorte de maillage portant le matériau, avec les `defines` de la naissance). Un matériau qu'aucun maillage de la scène ne porte encore attend (un essai toutes les 15 images, 40 au plus).
+
+Vraie page (`#boucle`, paquets servis en local, SwiftShader, finesse 1, un passage chacun ; `main` eafbfbd + T192 → branche) :
+
+| | `main` | Branche |
+|---|---|---|
+| Programmes au départ | 97 | 132 |
+| Zone de la rue Royale ouverte : programmes liés, pire tranche du chantier | 9, 6,9 ms | 17, 9,9 ms |
+| Jardin ouvert : programmes liés, pire tranche | 0, 16,2 ms | 0, 9,1 ms |
+| Dos au camion, de jour : programmes liés | 0 | 0 |
+| Arrivée à Noël : programmes | 160 | 239 |
+| Vue libre à Noël | 0 | 1 (un jumeau) |
+| Dos au camion, puis à la colonne Morris, à Noël | 0, 0 | 0, 0 (21 et 8 avant la reprise) |
+| Passage : images, durée, pire image | 170, 112 s, 7,4 s | 166, 140 s, 11,2 s |
+
+Nuit, par la porte secrète (branche seule, second passage ; `main` non mesuré) : 132 programmes au départ, 149 à l'arrivée de nuit, puis 0 de plus en vue libre, dos au camion et dos à la colonne Morris ; retour de jour par la même porte : 0 à l'arrivée et aux trois mêmes vues. Aucune clé de personne ou de voiture ne porte `|devant` (relevé à chaque point des trois passages).
+
+Le noir dure le même nombre d'images ; la machine traçait environ une image par seconde, chargée par d'autres sessions : la durée et la pire image d'un seul passage ne départagent pas le bruit des 36 programmes de plus demandés dans le noir. Les pires images relevées pendant l'ouverture des zones (1,5 à 3 s) sont celles du tracé logiciel, pas du chantier : sa pire tranche est la mesure utile.
+
+Tests : `t263.test.ts`, 31 tests ; faux moteur dont la clé suit celle de Three.js (clé du matériau, `defines` dans leur ordre, sorte de maillage) : la variante enneigée demandée dans le noir, vue bouchée ou non, ne laisse rien à lier ensuite ; sans `jumeler`, le témoin lie. Quatre mutations de plus vues rouges (naissance, appel de `jumeler` dans le rendu, marquage du relais, `defines` de la naissance).
