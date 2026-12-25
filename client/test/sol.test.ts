@@ -11,17 +11,18 @@ describe('teinte des dalles (B190, T291)', () => {
     expect(SOL_CARTE_GLSL.match(/sin\( /g)).toHaveLength(4);
     expect(SOL_CARTE_GLSL.match(/43758\.5453/g)).toHaveLength(2);
   });
-  it('la teinte par grande dalle tient dans ± 1,5 % et s\'efface au loin ; son joint va de presque comblé à creux', () => {
-    expect(GRANDE_DALLE.teinte).toBeLessThanOrEqual(0.03);
+  it('plus de teinte tirée par grande dalle (T370 : la pente propre à chaque dalle la remplace) ; son joint va de presque comblé à creux', () => {
     const ligne = SOL_CARTE_GLSL.split('\n').find(l => l.includes('dd.b = mix( dd.b') && l.includes('grand )'));
     expect(ligne, 'la ligne des grandes dalles').toBeDefined();
-    expect(ligne).toContain(`( 1.0 + gt * ${GRANDE_DALLE.teinte.toFixed(2)} * clamp( 1.4 - max( gw.x, gw.y ) * 4.0, 0.0, 1.0 ) )`);
-    expect(ligne).toContain(`( ${GRANDE_DALLE.joint[0].toFixed(2)} + ${(GRANDE_DALLE.joint[1] - GRANDE_DALLE.joint[0]).toFixed(2)} * fract( gh * 3.3 ) )`);
+    expect(ligne).not.toMatch(/\bgt\b/);
+    expect(ligne).toContain(`( ${GRANDE_DALLE.joint[0].toFixed(2)} + ${(GRANDE_DALLE.joint[1] - GRANDE_DALLE.joint[0]).toFixed(2)} * gu )`);
+    expect(SOL_CARTE_GLSL).toContain('gu = fract( gh * 3.3 )');
     expect(GRANDE_DALLE.joint[0]).toBeLessThan(0.1); expect(GRANDE_DALLE.joint[1]).toBeGreaterThan(0.6); expect(GRANDE_DALLE.joint[1]).toBeLessThanOrEqual(0.8);
   });
   it('une seule mesure de la taille du pixel au sol pour tous les fondus', () => {
-    expect(SOL_CARTE_GLSL.match(/fwidth\( dUv \)/g)).toHaveLength(1);
-    expect(SOL_CARTE_GLSL).not.toMatch(/fwidth\( (rq|gq) \)/);
+    // T370 : les deux dérivées servent aussi au relief des dalles, `fwidth` est écrit avec elles
+    expect(SOL_CARTE_GLSL.match(/dFd[xy]\( dUv \)/g)).toEqual(['dFdx( dUv )', 'dFdy( dUv )']);
+    expect(SOL_CARTE_GLSL).not.toMatch(/fwidth\(/);
   });
 });
 
