@@ -289,7 +289,7 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
  *  octets de texture dans cette image ; le chantier n'y fait alors qu'une étape (une texture ou un maillage) au lieu d'une
  *  tranche de 4 ms. (Passer son tour tant qu'un paquet envoie a été essayé : la zone n'ouvrait qu'une fois les paquets finis,
  *  7 à 20 s.) Depuis T191 le paquet d'une zone porte des textures, une étape chacune : elles n'attendent pas une image sans
- *  `envoi`, ce qui reste à mesurer puis à trancher (B549, docs/domaines/zones.md). */
+ *  `envoi`, ce qui reste à mesurer puis à trancher (B549, docs/lieux/moteur.md). */
 export function imageZones(envoi = false): void {
   images++; envoiEnCours = envoi;
   if (hote && fixes.length) ecran();

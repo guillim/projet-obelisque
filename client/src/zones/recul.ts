@@ -1,4 +1,4 @@
-// T193 — la place vue d'une zone s'efface par la distance (docs/domaines/zones.md, « La place vue de loin »).
+// T193 — la place vue d'une zone s'efface par la distance (docs/lieux/moteur.md, « The square seen from a zone »).
 // Règle pure, sans rendu. Tant que mon joueur est sur la place (`recul` = 0), rien n'est retiré : la place est dessinée
 // exactement comme avant. Dès qu'il la quitte, chaque sorte d'objet a une portée R (m) au-delà de laquelle elle n'est plus
 // lisible à la caméra de jeu ; la portée appliquée descend en continu de PORTEE_PLACE (plus que la plus longue ligne de vue

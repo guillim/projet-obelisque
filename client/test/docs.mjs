@@ -11,6 +11,7 @@
 //     ou une ligne de journal datée (« - 20 Dec — … ») ;
 //  9. (T78) le texte complet de la licence MIT des modèles Rocketbox (des formes en sont tirées dans la page) n'est plus dans
 //     client/index.html (crédits de l'écran d'accueil) ;
+//  15. (T360) docs/domaines/zones.md dépasse 16 000 octets (l'histoire va dans docs/lieux/) ;
 //  8. (T70) Git suit un fichier sous qa/ (sauf qa/regression/accepte.json), ou une image de plus de 200 Ko ailleurs, hors liste IMAGES ;
 //  7. (T68) un fichier de decor/, personnages/, jeu/ ou comportements/ manque à la section « Files » de son domaine.
 // Dépôt public (T157, CLAUDE.md §3 ; code et liste EXCEPTIONS dans garde-public.mjs ; le message dit fichier, ligne et sorte, jamais la valeur) :
@@ -75,7 +76,8 @@ for (const [dossier, dom] of [['client/src/decor', 'decor'], ['client/src/person
   const cibles = new Set(table.map(c => c[1].trim().replace(/`/g, ''))), chemins = table.flatMap(c => [...c[0].matchAll(/`([^`]+)`/g)].map(m => m[1])).filter(p => p.includes('/'));
   const suivis = git('ls-files').split('\n').filter(f => fs.existsSync(path.join(TOP, f)));
   const sans = DOMAINES.filter(f => !cibles.has(f)), absents = [...cibles].filter(f => !DOMAINES.includes(f));
-  const couvre = (p, f) => p.endsWith('/') ? f.startsWith(p) : f === p;
+  // `*` vaut pour une suite de caractères sans `/`
+  const couvre = (p, f) => p.includes('*') ? new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')}$`).test(f) : p.endsWith('/') ? f.startsWith(p) : f === p;
   // qa/ est hors de Git (T70) : absent d'un dépôt neuf
   const morts = chemins.filter(p => p !== 'qa/' && !suivis.some(f => couvre(p, f)));
   // les fichiers à la racine sont des documents et des réglages communs
@@ -89,6 +91,9 @@ for (const [dossier, dom] of [['client/src/decor', 'decor'], ['client/src/person
 { for (const [f, max, ou] of [['CLAUDE.md', 30000, 'docs/domaines/'], ['PLAN.md', 50000, 'PLAN-archive.md']]) { const n = Buffer.byteLength(lire(f)); check(`${f} fait au plus ${max} octets`, n <= max, `${n} (le surplus va dans ${ou})`); }
   const revenues = lire('PLAN.md').split('\n').filter(l => /^\s*#{1,6}\s+(Done|Log|Journal)\b/i.test(l) || /^\s*[-*]\s+\**\d{1,2}(er)?\s+[a-zéû]{3,9}\.?\**\s+[—–-]\s/i.test(l)).map(l => l.slice(0, 60));
   check('PLAN.md sans « Done », « Log », « Journal » ni ligne de journal (PLAN-archive.md)', revenues.length === 0, revenues.join(', ')); }
+
+// T360 : le fichier du domaine « zones » ne porte que les règles ; il est lu en entier par qui construit un lieu
+{ const n = Buffer.byteLength(lire('docs/domaines/zones.md')); check('docs/domaines/zones.md fait au plus 16000 octets', n <= 16000, `${n} (l'histoire d'un lieu ou du moteur va dans docs/lieux/)`); }
 
 // ---- 8. captures et images : une image suivie reste pour toujours dans l'historique (T70 : qa/ y pesait 1,86 Go sur 1,95)
 // Une fusion ramène les captures d'une vieille branche malgré .gitignore : le message donne la commande qui les retire.

@@ -84,16 +84,35 @@ export function installerAssis(c: AmbCrowd, base: number, l: readonly Assis[]): 
     c.assis![i] = s; c.amb.kind[i] = 0; c.hx[i] = s.x; c.hy[i] = s.y; c.h[i] = s.h; c.loop[i] = A_IDLE; c.ox[i] = c.oy[i] = 0; c.act[i] = 0; c.out[i] = 0; s.rond.r = JAMBE_R;
   });
 }
+/** Qui a quitté son siège (T352, rasseoir.ts). `propre` : le sien ; `siege` : celui où il retourne ; etat : 0 il attend d'être au
+ *  calme, 1 il y marche, 2 il s'assied (u, 0 debout à 1 assis) ; t : temps passé dans cet état (s). */
+export interface Retour { propre: Assis; siege: Assis; debout: boolean; etat: 0 | 1 | 2; t: number; u: number }
+const partis = new WeakMap<AmbCrowd, Map<number, Retour>>();
+export function retours(c: AmbCrowd): Map<number, Retour> {
+  let m = partis.get(c);
+  if (!m) partis.set(c, m = new Map());
+  return m;
+}
+/** La personne i est de nouveau assise, en s : un corps de foule ordinaire, qu'on lève en le touchant. */
+export function reasseoir(c: AmbCrowd, i: number, s: Assis): void {
+  (c.assis ??= [])[i] = s; c.hx[i] = s.x; c.hy[i] = s.y; c.h[i] = s.h; c.loop[i] = A_IDLE; c.ox[i] = c.oy[i] = 0; c.act[i] = 0; c.out[i] = 0; s.rond.r = JAMBE_R;
+  const r = retours(c).get(i);
+  if (r) { r.debout = false; r.etat = 0; r.t = 0; r.u = 0; r.siege = s; }
+}
 /** La personne i se lève : ses jambes ne sont plus devant le siège, et sa place est un peu plus loin, où elle va au pas. Sans effet sur qui est déjà debout. */
 export function lever(c: AmbCrowd, i: number): void {
   const s = c.assis?.[i]; if (!s) return;
   c.assis![i] = undefined; c.hx[i] = s.lx; c.hy[i] = s.ly; c.ox[i] = c.oy[i] = 0;
+  const m = retours(c), r = m.get(i);
+  m.set(i, { propre: r?.propre ?? s, siege: s, debout: true, etat: 0, t: 0, u: 0 });
   // rayon négatif : plus aucun contact ; le rond reste dans les listes et les grilles, à sa place
   s.rond.r = -1;
 }
 /** Zone fermée : les ronds de jambes reprennent leur taille, plus personne n'est assis. */
 export function retirerAssis(c: AmbCrowd): void {
   for (const s of c.sieges ?? []) s.rond.r = JAMBE_R;
+  // T352 : leurs places iront à d'autres gens, personne ne revient s'asseoir
+  for (const [i, r] of retours(c)) if (c.sieges?.includes(r.propre)) retours(c).delete(i);
   // les gens assis hors de la zone (margelles des fontaines, T312) le restent
   c.assis?.forEach((s, i) => { if (s && c.sieges?.includes(s)) c.assis![i] = undefined; });
   if (!c.assis?.some(Boolean)) c.assis = undefined;

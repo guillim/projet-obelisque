@@ -12,6 +12,11 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T360 (25 déc.) : `zones.md` ramené à 14 600 octets (règles, budgets, pièges) ; l'histoire des lieux va dans `docs/lieux/` (moteur, royale, tuileries).
+- T361 (25 déc.) : contrôle d'acceptation d'un lieu, le même pour toute zone : `node test/lieu.mjs <nom>` (règles de `docs/lieux/controle.md`, `lieu.test.mjs` dans `--fast`).
+- T362 (25 déc.) : lieux en fiches (`tools/lieux/<nom>/fiche.json`, `lieu.py`, `shared/lieux/` généré), bibliothèque commune `tools/lieux/commun/`, paquets identiques à main.
+- T352 (25 déc.) : qui s'est levé d'une margelle ou d'une chaise retourne s'asseoir après 10 s de calme, à sa place ou à une autre libre, en se hissant sur les mains ; un coup, une voiture ou un siège pris l'interrompt. Suite : B694
+- T351 (25 déc.) : des groupes entiers et des promeneurs de plus de 70 m vont danser au bord du concert et repartent ensemble (4 à 5 personnes en moyenne, 6 au plus) ; qui est interrompu fait le tour du public. La foule ambiante n'y va pas. Suite : B692
 - T350 (25 déc.) : dans les groupes arrêtés, deux ou trois personnes parlent à tour de rôle (3 à 13 s) avec leurs gestes, les têtes suivent ; une partie du public écoute debout, les marcheurs arrêtés ont les pieds écartés. Net à 3–4 m, discret à la caméra du jeu. +17 Ko de texture d'os. Suite : B690, B691
 - T321 (25 déc.) : colonnes Morris rondes avec six affiches inventées, bouches de métro en vraie trémie (seize marches, garde-corps, enseigne, plan), plaque aux poteaux de bus. Poubelles, arceaux et mâts laissés. Suite : B667, B668
 - T304 (25 déc.) : dans un couple ou un groupe qui marche, chacun a son pas et chaque groupe son allure (0,90 à 1,45 m/s), toujours de front. Net à 3–5 m, discret à la caméra du jeu. Suite : B664
@@ -368,6 +373,9 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T360 | `zones.md` court, histoire dans `docs/lieux/` | done | builder | À la fusion : Files et Checks de T361/T362 ; chemins `zones*.py` si déplacés |
+| T361 | Contrôle d'un lieu | done | t351 | `node test/lieu.mjs <nom>` (PROGRESS) |
+| T362 | Lieux : fiches, bibliothèque, `lieu.py` | done | builder | Paquets identiques, catalogue égal ; `--nouveau` jamais vu en jeu (B714). `docs/lieux/fiche.md`. |
 | T191 | **Rue Royale up to the Madeleine: finished look** (façades, church, ground, furniture, life of the street), on the zones of T190 | done | builder-visual | Brought onto `main` 5a54b088 (branch `lot-t191`): pack v3, 0.99 MB, 8 draw calls, 29,060 triangles, 20.3 MB of textures, no program (97 before and after opening, seen once); page +2,410 bytes (against 794d9de5). Night windows of the far walls kept (T255). Remains: no people or parked cars; one façade atlas, bare place (B443); atlas upload step (B442, B549); no rendering test on the merged code. Never seen on an iPhone. `zones.md`, `PROGRESS.md` |
 | T192 | **Tuileries garden as the second zone** (owner, 24 Dec: "quand tu auras fini la rue royale, je pense que tu pourras faire le parc des Tuileries"), after T191 | done | — | Engine and garden built (`zones.md`: "What T192 added", "The Tuileries garden"): one zone on foot from the gate to x = 590, pack 1.29 MB, 34 draw calls, 48,426 triangles, 7 MB of textures, terraces solid, far garden of the hub re-drawn and handed over. Seen in the software renderer only. Remains: frame time never measured (groves, look-back at the square: B571), no people, detail pass T261; not seen on a phone |
 | T270 | **Life in the zones** (passers-by in the rue Royale and the Tuileries, parked cars in the street; owner, 24 Dec: the level of the square) | done | builder | 60 people per zone as ambient-crowd places (same actions), 20 solid decorative parked cars; no draw call or program. Remains: frame time, the garden in the game, a phone; look-back view 277k triangles (T193 target 260k). No seated people. `zones.md` |
@@ -387,6 +395,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 | T285 | **Tuileries: Allée, east end, beds, bark, kiosk parasols** (make room in the pack first) | done | builder | Pack v14, 1,843,072 bytes; 56,974 triangles at the heaviest place (3,026 left). Done: room (tint steps, foliage rounding), chairs, tubs and tree frames in the Allée and the hollow, bark in plates between long wavy fissures (256 triangles), open east axis with yews, beds both sides. Left: wall texture. Software renderer stills only; no frame time, no rendering suite, no phone. Detail: `zones.md` "finishing (T285)". |
 | T287 | **Tuileries horseshoe: invisible wall at y = ±90.2, floating flat pavilions** (review 4) | done | builder-visual | Pack v17. The review stood inside the terrace solid; scripted perimeter: 340 bare stops, 4 walk-throughs fixed. Pavilions on the atlas, bays 0.45 m deep. Sand: fine grain. 57,404 tri, 15.0 MB. Left: Orangerie blind side to confirm; no rendering suite. |
 | T288 | **Zones lighter: walls hide the square; garden closes from the square** (review 4) | done | builder | Rue Royale: wall rule (`zones/ecran.ts`), north of the church 146 → 112 calls, 0 differing pixel on 274 poses. Garden rim: tier tried, visible, not shipped. `FERME_D` 230 → 150 m. Not verified: frame time, phone. Left: B615, B616. |
+| T352 | Se rasseoir sur margelle ou chaise (B680) : après 10 s de calme, retour à un siège libre, mains sur la pierre, place de réserve rendue | done | builder-gameplay | Suite : B694. Sièges des zones essayés en vitest seulement ; aucun test de rendu, ni iPhone. Détail : PROGRESS |
+| T351 | Concert (B643) : groupes entiers, promeneurs de loin, retour autour du public ; pas l'ambiance (B692), ni iPhone | done | builder-gameplay | Détail : PROGRESS, `comportements.md`. Aucun test de rendu |
 | T350 | Conversations and people at rest (B670, B641): the speaker changes in a group, own gestures; calm spectators, stopped walkers feet apart | builder-visual | done | Left: B690, B691. Frame time not measured, no rendering suite, never on an iPhone. Detail: PROGRESS |
 | T341 | **Fixes after T311/T312 reviews** (car vs seated people, rise around the player, calm, reserve places, B646) | done | builder-gameplay | Done: PROGRESS. Not: sit again (B680); no rendering suite, never on an iPhone |
 | T340 | **Stances, second pass** (owner, 25 Dec): whoever talks gestures widely | done | builder-visual | Game camera: a thin moving arm. No rendering test. Detail: PROGRESS |
@@ -513,6 +523,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B641, B670 (25 déc.) : devenues T350. B643 : devenue T351. B680 : devenue T352 (demande du propriétaire : « implémente-les tous »).
 - B552, B556 (25 déc.) : devenues T310, attitudes de la foule (demande du propriétaire).
 - B43 (25 déc.) : devenue T311, passants et public du concert mêlés.
 - B598 (25 déc.) : devenue T312, gens assis au bord des fontaines.

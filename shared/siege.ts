@@ -94,6 +94,15 @@ export function descente(z: number, u: number): { haute: boolean; recul: number;
   const e1 = lisse(u / 0.55), e2 = lisse((u - 0.55) / 0.45);
   return { haute: z > ASSISE_Z + 0.1, recul: 1 - 0.5 * e1 - 0.5 * e2, levee: (z - ASSISE_Z) * (1 - e1), assise: 1 - e2, mains: det.sin(det.atan2(0, -1) * Math.max(0, Math.min(1, u / 0.55))) };
 }
+const lisse = (u: number) => { const k = u < 0 ? 0 : u > 1 ? 1 : u; return k * k * (3 - 2 * k); };
+/** Se hisser sur un siège haut (margelle, T352), à la part u du mouvement (0 debout contre la pierre, 1 assis) : dos à elle, les mains
+ *  se posent derrière sur le dessus, les genoux fléchissent à peine, puis les bras poussent, les hanches montent et reculent sur la
+ *  pierre, les jambes suivent et pendent. recul : part du chemin vers le siège ; levee : montée des pieds (m) ; assise : poids de la pose
+ *  assise ; mains : part des mains posées sur la pierre. */
+export function hisse(z: number, u: number): { recul: number; levee: number; assise: number; mains: number } {
+  return { recul: 0.6 * lisse(u / 0.35) + 0.4 * lisse((u - 0.55) / 0.35), levee: Math.max(0, z - ASSISE_Z) * lisse((u - 0.35) / 0.45),
+    assise: 0.45 * lisse(u / 0.35) + 0.55 * lisse((u - 0.45) / 0.45), mains: lisse((u - 0.1) / 0.22) * (1 - lisse((u - 0.88) / 0.12)) };
+}
 /** Hauteur de pieds relayée par un joueur assis (m) : le serveur la transmet telle quelle, une page d'avant le voit debout devant
  *  son siège (1 cm plus haut), une page à jour l'assoit sur le siège qui est là. */
 export const FY_ASSIS = 0.01;
@@ -163,7 +172,6 @@ export function pasSit(a: Sit, w: WalkerState, stick: number, gene: boolean, dt:
   return o;
 }
 
-const lisse = (u: number) => { const k = u < 0 ? 0 : u > 1 ? 1 : u; return k * k * (3 - 2 * k); };
 /** Poids de la pose assise, et part du recul vers le siège, pour une part assise u. Le recul n'avance jamais sur la flexion : debout,
  *  on ne s'approche qu'à 0,42 m du bassin assis, pour que les jambes ne passent jamais dans le siège. */
 export const poidsAssis = (u: number) => lisse((u - 0.2) / 0.65);
