@@ -5977,3 +5977,14 @@ Décisions, coûts et limites : `docs/domaines/decor.md`. Ici, ce qui a été es
 ## T360 — Documentation des lieux découpée (25 Dec)
 
 `docs/domaines/zones.md` passe de 175 378 octets à environ 13 Ko : ce qu'est une zone, règles du moteur, tableau des budgets, pièges par catégorie (bilan de la session du 25 Dec), ajouter une zone, limites communes, fichiers, contrôles. Le reste de l'ancien fichier est recopié mot pour mot dans `docs/lieux/moteur.md`, `royale.md` et `tuileries.md` (index en tête, lus par `grep`). Vérifié par script : sur 452 lignes non vides de l'ancien fichier, une seule n'est dans aucun des quatre (la consigne « Read in full before editing… », réécrite). `docs.mjs` : plafond de 16 000 octets, et `*` admis dans les chemins du tableau de `CLAUDE.md`. `CLAUDE.md` : chemin `tools/map/zones*.py`, règle de lecture pour un lieu, deux phrases sans règle retirées (idée « Elephant-Goldfish », renvoi à `reports/`). Aucun essai de rendu. Les consignes des agents (`.claude/agents/`) disent encore de lire en entier les fichiers de domaine : non modifiées.
+
+## T353 : corrections de T350, T351 et T352 (25 déc., builder-gameplay, branche locale `t353-corrections`)
+
+Relecture à froid des trois tâches. Chaque point d'abord reproduit par un essai rouge. Règles : `docs/domaines/comportements.md` et `personnages.md`.
+
+- **Meneur figé** (`t311`) : 7 essais sur 12 avant, 0 après. `mates` rendait « 3 » même au retour, et `rentre` reprenait le but à chaque pas ; au retour, le suiveur pris ailleurs est laissé. `versLeConcert` couvre aussi le retour (3 essais sur 12 restaient faux à cause de la file des crêpes et d'un chez-soi mal posé dans l'essai).
+- **Main dans le voisin** (`t350`) : 6 groupes sur 28 avant (au plus près 0,026 m, 9 % des instants du pire), 0 après (0,176 m). `t262` : la comparaison « plus loin que quiconque debout » tolère 2 % pour un geste remplacé (0,3507 m contre 0,3526), et sa copie des groupes garde les gestes gênés. Essayé puis retiré : raccourcir aussi « explique » (la lisibilité de T340 tombait). Capture à 4 m, groupe de la personne 219, même instant, avant et après : `planches/T353/` du brouillon de session.
+- **Absent** (`t350`) : sur les 11 paires, plus aucun tour après le départ (38 544 instants), geste pris ou rendu à 0,030 au plus de l'axe ; rien à l'image en plus.
+- **Passants traversés** (`t352`, `t311`) : au plus près 0,105 m (retour à une margelle) et 0,100 m (spectateur) avant, 0,498 et 0,500 après.
+- **Suiveur collé à son meneur** (B697, non fait) : sur 5 graines de 20 min, moins de 0,3 m jusqu'à 19,5 s d'affilée avec le but concert (42 s au total, 4 épisodes de plus de 3 s), 19,6 s sans (71 s, 4). La place du suiveur tombe hors de la zone et le bord l'y ramène ; le corriger change les empreintes de `comportements.test.ts`.
+- **Non vérifié** : iPhone, temps d'image (rien de nouveau dessiné), deux téléphones, tout essai de rendu.
