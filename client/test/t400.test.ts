@@ -197,7 +197,7 @@ describe('un groupe de bagarreurs', () => {
     }
     console.log('course', quand, bilan);
     expect(libres).toBeGreaterThanOrEqual(6);
-  }, 60000);
+  });
   it('frapper l\'un d\'eux pendant la bagarre ne la relance pas : ni coups rendus en plus, ni durée, ni chutes', () => {
     const l = frapperBande(bande(5)); suivre(l, 2.2);
     const b = minds[l[0]].bg!; expect(b).toBeTruthy();

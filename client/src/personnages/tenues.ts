@@ -18,20 +18,29 @@ export const HAUTS_REPLI = [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xf2dc3c, 0x
 /** Jean des joueurs dans les corps du paquet (T158) : le bas de la tenue du joueur, le même pour tous. */
 export const JEAN = teintes([0x2e4268]);
 
-// Nuit du festival (T64c) : tenues de festival du désert, sans nom ni costume d'un groupe réel — noir, néons (rose, bleu électrique,
-// turquoise, citron), émeraude, menthe, bleu glacé, fourrures (lavande, rose), velours prune et bouteille, cuir pétrole. Ni blanc, ni argent,
-// ni rouge : les lumières rouges de la nuit les ramènent à la couleur de la peau (T371, t371-peau.test.ts). Les mêmes places que
-// HAUTS et BAS : la nuit, `habitsFestival` les recopie dans HAUTS et BAS (promeneurs : leur haut et leur bas se lisent là à chaque
-// image) ; les foules, dont la tenue est retenue telle quelle, tirent la leur de leur graine (`hautFestival`, `basFestival`).
-// Aucun nuanceur ni texture : des couleurs par instance, déjà écrites à chaque image. Les joueurs gardent la leur.
-export const HAUTS_FESTIVAL = teintes([0xb8d8ff, 0x16161a, 0xff3fb4, 0x2f6bff, 0xd0ff70, 0xa0f0d0, 0xff7a1a, 0x8a3fd0, 0x22d0c0, 0x1a4a3a, 0x12a36a, 0x9be33a,
-  0xa8b4ff, 0x5a2a6a, 0x1c3a52, 0xf890e8, 0x30c0ff]);
-export const BAS_FESTIVAL = teintes([0x16161a, 0xb8d8ff, 0x5a78b8, 0xf0d418, 0x4a2a6a, 0xff3fb4, 0x2a2a3a, 0x1f6a5a, 0x1e2a50]);
+// Nuit du festival (T64c) : tenues de festival du désert, sans nom ni costume d'un groupe réel. T393 : une foule de nuit est d'abord
+// sombre et froide (noir, marine, cuir pétrole, velours prune et bouteille, jean) ; quatre hauts sur dix-sept et un bas sur neuf sont vifs,
+// et les motifs (motifs.ts) tirent des hauts sombres des raies et des manches claires : la couleur est un accent, sur une part du corps
+// et une part des gens, et non plus un aplat de la tête aux pieds sur chacun. Ni blanc, ni argent, ni rouge : les lumières de la nuit les
+// ramènent à la couleur de la peau (T371, t371-peau.test.ts). Les mêmes places que HAUTS et BAS : la nuit, `habitsFestival` les recopie
+// dans HAUTS et BAS (promeneurs : leur haut et leur bas se lisent là à chaque image) ; les foules, dont la tenue est retenue telle
+// quelle, tirent la leur de leur graine (`hautMonde`, `basMonde`). Aucun nuanceur ni texture : des couleurs par instance, déjà
+// écrites à chaque image. Les joueurs gardent la leur.
+export const HAUTS_FESTIVAL = teintes([0x3a55a0, 0x12161f, 0xa02c9c, 0x2a5a7e, 0x5a44a0, 0x2a7a78, 0x4a5a8a, 0x7a3a90, 0x2a6a54, 0x22d0c0, 0x3a4258, 0x3c3c8c,
+  0x2f6bff, 0x1a2236, 0x30709a, 0x484a78, 0x9be33a]);
+export const BAS_FESTIVAL = teintes([0x12161f, 0x34497c, 0x56719e, 0x26366a, 0x4a3070, 0x8e2a8e, 0x30344a, 0x24605a, 0x2a3040]);
+/** T393 : l'hiver du monde de Noël, mêmes places : manteaux et gros pulls en couleurs pleines, bas sombres. */
+export const HAUTS_HIVER = teintes([0x2c3b68, 0x8a3148, 0x2f6b52, 0xe9e6de, 0x23262e, 0x5b7fa8, 0x5a2a5c, 0x1f5a66, 0x5f6368, 0xb01e2a, 0xc4d2e2, 0x4d7a66,
+  0xcf2030, 0x38a0a8, 0x7a5a9a, 0x1b3a5a, 0x9fb4cc]);
+export const BAS_HIVER = teintes([0x2f3b5c, 0x23262e, 0x3f4c66, 0x2a2f3a, 0x3a2a48, 0x1f3a3e, 0x4a5364, 0x1e2536, 0x6b7a94]);
 const HAUTS_JOUR = HAUTS.slice(), BAS_JOUR = BAS.slice();
 /** Vrai la nuit du festival (decor/nuit.ts, basculerNuit). */
 export const FESTIVAL = { on: false };
-export function habitsFestival(on: boolean): void { FESTIVAL.on = on; HAUTS.set(on ? HAUTS_FESTIVAL.subarray(0, HAUTS.length) : HAUTS_JOUR); BAS.set(on ? BAS_FESTIVAL : BAS_JOUR); }
-/** Place (×3) du haut et du bas de festival d'une personne des foules, tirés de sa graine (motifs.ts, graineTenue). */
-export const hautFestival = (g: number): number => (g % (HAUTS_FESTIVAL.length / 3)) * 3;
-export const basFestival = (g: number): number => ((g >>> 7) % (BAS_FESTIVAL.length / 3)) * 3;
-
+/** Garde-robe du monde du moment, hors du jour : la nuit du festival, ou l'hiver du monde de Noël (T393). */
+export const MONDE = { on: false, hauts: HAUTS_FESTIVAL, bas: BAS_FESTIVAL };
+function habits(on: boolean, h: Float32Array, b: Float32Array): void { MONDE.on = on; MONDE.hauts = h; MONDE.bas = b; HAUTS.set(on ? h.subarray(0, HAUTS.length) : HAUTS_JOUR); BAS.set(on ? b : BAS_JOUR); }
+export function habitsFestival(on: boolean): void { FESTIVAL.on = on; habits(on, HAUTS_FESTIVAL, BAS_FESTIVAL); }
+export const habitsHiver = (on: boolean): void => habits(on, HAUTS_HIVER, BAS_HIVER);
+/** Place (×3) du haut et du bas d'une personne des foules dans la garde-robe du monde, tirés de sa graine (motifs.ts, graineTenue). */
+export const hautMonde = (g: number): number => (g % (MONDE.hauts.length / 3)) * 3;
+export const basMonde = (g: number): number => ((g >>> 7) % (MONDE.bas.length / 3)) * 3;
