@@ -73,11 +73,18 @@ export interface People {
   /** Nombre de personnes visibles dessinées avec un modèle du paquet, et de celles qui attendent d'être hors champ pour en changer ;
    *  `tenue` de la personne i : modèle/haut/bas/variante (rangs, -1 : vêtement d'origine). */
   proches(i?: number): { poses: number; attente: number; profil: number; foule: number[] | null; tenue: string };
-  /** Le modèle de ce rang du paquet des personnes proches est en place (une personne de la foule peut en prendre le corps). */
+  /** T298 : par rang de modèle, les rangs des modèles dont le corps peut le remplacer tant qu'il n'est pas posé, par ordre de
+   *  préférence (paquet.ts, à la lecture du manifeste) ; null : aucune doublure. */
+  doublures(pref: number[][] | null): void;
+  /** T298 : un modèle vient d'être posé sur tous d'un coup (personne ne regarde) et aucune image n'a été préparée depuis : les
+   *  places de personnage complet des foules se prennent toutes à cette image (concert.ts). */
+  aveugle(): boolean;
   /** Tests : changement de corps en fondu en cours (personne, avancement de 0 à 1). */
   enFondu(): { i: number; k: number } | null;
   /** Tests : corps dessinés à la place de la personne i (deux le temps d'un fondu). */
   corps(i: number): number;
+  /** Un corps du paquet est en place pour ce rang de modèle : le sien, ou sa doublure (T298) ; une personne de la foule peut alors
+   *  être dessinée en personnage complet. Ne redevient jamais faux. */
   modelePret(rang: number): boolean;
   /** Tests : fixe le cycle de pas (0..1) et, si donné, l'avancement du relevé (0..1) ; la vitesse suivante est prise sans lissage. */
   debug(i: number, cycle: number, up?: number): void;
@@ -369,7 +376,16 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     if (!FESTIVAL.on) return; const gt = graineTenue(t, o), h = hautFestival(gt), b = basFestival(gt);
     sh.setXYZ(k, HAUTS_FESTIVAL[h], HAUTS_FESTIVAL[h + 1], HAUTS_FESTIVAL[h + 2]); ba.setXYZ(k, BAS_FESTIVAL[b], BAS_FESTIVAL[b + 1], BAS_FESTIVAL[b + 2]);
   };
-  const cible = (i: number): number => { const r = genre[i] === GENRE_FOULE ? (tenRang[i] >= 0 ? parRang[tenRang[i]] ?? -1 : -1) : genre[i] === GENRE_JOUEUR ? remplJ[prof[i]] : nbModeles ? parRang[pl[i] % nbModeles] ?? -1 : -1; return r < 0 ? prof[i] : r; };
+  // T298 : tant que le paquet arrive, qui attend un modèle pas encore posé prend le corps d'un modèle déjà là (sa doublure, dans
+  // l'ordre de préférence donné par paquet.ts : même sexe d'abord), avec ses propres teintes, cheveux et carrure, plutôt que le
+  // profil de secours ou le corps de foule ; il prend le sien ensuite par le même passage que tout changement de corps. Jamais un
+  // joueur (son modèle est demandé le premier). Sans préférences données (bancs d'essai), rien ne change.
+  let doubl: number[][] | null = null;
+  const doublure = (rang: number): number => { const d = doubl?.[rang]; if (d) for (let j = 0; j < d.length; j++) { const pf = parRang[d[j]]; if (pf !== undefined) return pf; } return -1; };
+  const corpsDe = (rang: number): number => parRang[rang] ?? doublure(rang);
+  // propre : le corps de la personne elle-même (ce à quoi elle ressemblera, sosies.ts) ; cible : celui qu'elle doit montrer maintenant
+  const propre = (i: number): number => { const r = genre[i] === GENRE_FOULE ? (tenRang[i] >= 0 ? parRang[tenRang[i]] ?? -1 : -1) : genre[i] === GENRE_JOUEUR ? remplJ[prof[i]] : nbModeles ? parRang[pl[i] % nbModeles] ?? -1 : -1; return r < 0 ? prof[i] : r; };
+  const cible = (i: number): number => { const r = genre[i] === GENRE_FOULE ? (tenRang[i] >= 0 ? corpsDe(tenRang[i]) : -1) : genre[i] === GENRE_JOUEUR ? remplJ[prof[i]] : nbModeles ? corpsDe(pl[i] % nbModeles) : -1; return r < 0 ? prof[i] : r; };
   const prof = new Int8Array(n), vis = new Uint8Array(n), px = new Float32Array(n), pz = new Float32Array(n), ph_ = new Float32Array(n), col = new Float32Array(n * 3), mats = new Float32Array(n * NB * 12);
   const prio = new Uint8Array(n), gy = new Float32Array(n), couche = new Float32Array(n), wasNear = new Uint8Array(n), wasFar = new Uint8Array(n), nearD = new Float32Array(n), cand = new Float32Array(n);
   const frustum = new THREE.Frustum(), PV = new THREE.Matrix4(), sphere = new THREE.Sphere(), V3 = new THREE.Vector3();
@@ -535,7 +551,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     },
     probe(i) { probed = i; return probeOut; },
     places(t) { for (let i = 0; i < t.length && i < n; i++) { pl[i] = t[i]; eff[i] = cible(i); } },
-    silhouette: i => cible(i),
+    silhouette: i => propre(i),
     modelesJoueurs: () => rangJ,
     maillage(i) { return { ...geo(eff[i]), idx: meshes[eff[i]][0].im.geometry.index!.array, poing: poingsU[eff[i]] }; },
     poing(i) { return [poings[i * 2], poings[i * 2 + 1]]; },
@@ -673,7 +689,9 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       { const m = shadow.instanceMatrix.array, n0 = ns * 16; for (let k = crowdBlobs * 16 - 1; k >= 0; k--) m[n0 + k] = crowdBlob[k]; for (let k = 0; k < crowdBlobs; k++) tuile.array[ns++] = TACHE.CORPS; }
       shadow.count = ns; shadow.instanceMatrix.needsUpdate = tuile.needsUpdate = true;
     },
-    modelePret(rang) { return parRang[rang] !== undefined; },
+    modelePret(rang) { return corpsDe(rang) >= 0; },
+    doublures(pref) { doubl = pref; attente = true; },
+    aveugle: () => toutEchanger,
     corps: i => corpsN[i],
     enFondu() { return fondu && fondu.pret ? { i: fondu.i, k: Math.max(0, (lastT[fondu.i] - fondu.t0) / FONDU_S) } : null; },
     proches(i = -1) { let poses = 0, att = 0; for (let j = 0; j < n; j++) if (vis[j]) { if (eff[j] >= PROFILE_COUNT) poses++; if (eff[j] !== cible(j)) att++; }
