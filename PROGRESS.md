@@ -5435,3 +5435,12 @@ Ce qui reste : le sol vécu se lit peu à la caméra du jeu, et la demi-place ch
 - Non fait : motos et scooters garés (point 4, B603) ; voitures garées au relais (B607) ; `large` et `teinte` des lots d'arbres sans usage (B606).
 - Non vérifié : temps d'image, iPhone, suites de rendu, la bascule du bois à 32 m en suite d'images, le relais en marchant (deux images fixes, fermée et ouverte), le monde de Noël et la nuit avec les bandes de feuillage du lointain.
 
+
+## T286 — voitures garées, voitures de la place, parasols (25 déc., branche locale `t286-voitures-parasols`)
+
+Décisions et limites : `docs/domaines/zones.md`. Rendu logiciel 844 × 390 seulement ; aucune suite de rendu, temps d'image non mesuré, rien sur un téléphone.
+
+- Point 1 (B607, voitures) : entrée de 2 s (0,8 s par voiture, 1,2 s d'étalement, lointaines d'abord), sortie inverse, `jeu/vie-zones.ts`. Vérifié par test à 60 Hz ; dans le jeu, captures à l'ouverture depuis (3 ; 111,5), une par image d'environ 1,2 s (rendu logiciel) : les files se remplissent ; pas un contrôle image par image à l'écran.
+- Point 2 (B604) : `partAuto` (`zones/recul.ts`). À (330, 0) cap ouest, médiane de 7 lectures, base puis branche : 122 → 113 appels, 239 433 → 217 573 triangles ; plus aucun maillage de voiture dessiné (sonde sur la scène ; la base en dessinait 30 instances, plus moto et F1). (200, 0) : 116 → 116 ; (228, 0) 128 → 127 ; (262, 0) 122 → 122.
+- Point 3 (B605) : `ZoneSim.dessus`, `ZoneCat.coiffes` ; paquets inchangés. À (352,9 ; 29,5) la règle de la caméra ne se déclenchait pas (parasol devant le joueur), elle se déclenche.
+- Planches (hors Git) : `planches/T286/` du dossier de session.
