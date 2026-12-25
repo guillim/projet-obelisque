@@ -27,6 +27,13 @@ def rue(F, solide, mobilier):
         for lx, ly, z in ((x - ax, y - ay, 4.01), (x + ax, y + ay, 4.01), (x, y, 4.7)):
             F.prisme(lx, ly, 0.12, 0.23, z, z + 0.5, 4, (236, 228, 200), rot=math.pi / 4); F.prisme(lx, ly, 0.28, 0.0, z + 0.5, z + 0.76, 4, FONTE, rot=math.pi / 4)
         if jouable: solide(x, y, 0.18, 0.18, 'zone-reverbere', 5.4); mobilier.append(['reverbere', round(x, 2), round(y, 2), 0])
+    def mat(x, y, vers=1.0):
+        """Mât moderne d'acier à huit pans, 7 m, tête plate à diodes tournée vers la chaussée (`vers` : signe en x)."""
+        k = 1 if vers > 0 else -1
+        F.prisme(x, y, 0.16, 0.12, 0, 0.5, 8, (96, 102, 106)); F.prisme(x, y, 0.1, 0.06, 0.5, 6.9, 8, (112, 118, 122))
+        F.bloc(min(x, x + k * 0.75), y - 0.14, max(x, x + k * 0.75), y + 0.14, 6.88, 7.0, (84, 88, 92), 'hbsnoe')
+        F.bloc(min(x + k * 0.35, x + k * 0.72), y - 0.1, max(x + k * 0.35, x + k * 0.72), y + 0.1, 6.85, 6.88, (236, 228, 204), 'b')
+        solide(x, y, 0.16, 0.16, 'zone-reverbere', 7.0); mobilier.append(['reverbere', round(x, 2), round(y, 2), 0])
     def borne(x, y):
         """Borne basse de pierre grise coiffée d'une boule noire, au bord des trottoirs."""
         F.prisme(x, y, 0.2, 0.17, 0, 0.5, 8, (170, 166, 156)); F.prisme(x, y, 0.11, 0.11, 0.5, 0.58, 6, (40, 40, 44)); F.prisme(x, y, 0.11, 0.0, 0.58, 0.68, 6, (40, 40, 44))
@@ -76,7 +83,7 @@ def rue(F, solide, mobilier):
         F.prisme(x, y, 0.06, 0.06, 0, 0.95, 6, (58, 44, 34)); F.prisme(x, y, 0.075, 0.0, 0.95, 1.06, 6, (58, 44, 34))
         solide(x, y, 0.07, 0.07, 'zone-potelet', 1.0); mobilier.append(['potelet', round(x, 2), round(y, 2), 0])
     def cone(x, y): F.prisme(x, y, 0.19, 0.06, 0, 0.74, 5, (232, 230, 222), True, rot=0.3)
-    return SimpleNamespace(reverbere=reverbere, borne=borne, jardiniere=jardiniere, corbeille=corbeille, kiosque=kiosque, colonne=colonne, banc=banc, feu=feu, potelet=potelet, cone=cone)
+    return SimpleNamespace(reverbere=reverbere, mat=mat, borne=borne, jardiniere=jardiniere, corbeille=corbeille, kiosque=kiosque, colonne=colonne, banc=banc, feu=feu, potelet=potelet, cone=cone)
 
 
 def deux_roues(F):

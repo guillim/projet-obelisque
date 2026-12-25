@@ -36,7 +36,7 @@ function vues(k) {
 /** Vues de `--court`, prises dans celles de `vues`. */
 const COURT = ['porte, de la place', 'axe, 15 %', 'axe, 50 %', 'fond', 'regard vers la place'];
 
-export async function planche(racine, k, { court = false, libres = [] } = {}) {
+export async function planche(racine, k, { court = false, libres = [], chemin = [k.cat] } = {}) {
   const { cat, G, g } = k, nuit = !court && !libres.length, dist = path.join(racine, 'dist'), qa = path.resolve(racine, '../qa/lieu'), t0 = Date.now();
   // toujours reconstruit : une planche d'un `dist/` d'avant ferait juger un autre lieu
   execFileSync('npx', ['vite', 'build'], { cwd: racine, stdio: 'ignore' });
@@ -66,11 +66,16 @@ export async function planche(racine, k, { court = false, libres = [] } = {}) {
       const f = path.join(qa, `${cat.nom}-${String(faites.length + 1).padStart(2, '0')} ${nom.replace(/[^\p{L}\p{N}]+/gu, '-')} ${i.appels}dc ${Math.round(i.triangles / 1000)}k.jpg`);
       await p.screenshot({ path: f, type: 'jpeg', quality: 80, timeout: delai }); fichiers.push(f); faites.push({ nom, ...i });
     };
-    // approcher la porte, puis attendre que la zone soit ouverte
-    await poser(cat.x - cat.nx * 20, cat.y - cat.ny * 20, Math.atan2(cat.ny, cat.nx));
-    const ouverte = () => p.evaluate(nom => ['ouverte', 'dedans'].includes(window.__game.zones().zones.find(z => z.nom === nom).etat), cat.nom);
-    for (const fin = Date.now() + 90_000; Date.now() < fin && !await ouverte();) await avancer(4);
-    if (!await ouverte()) throw new Error(`la zone ${cat.nom} ne s'est pas ouverte : ${JSON.stringify(await p.evaluate(() => window.__game.zones()))}`);
+    // approcher chaque porte, de la place jusqu'au lieu (T383 : les zones qu'on traverse s'ouvrent d'abord), et l'attendre ouverte
+    const etats = () => p.evaluate(() => window.__game.zones());
+    for (const z of chemin) {
+      await poser(z.x - z.nx * 20, z.y - z.ny * 20, Math.atan2(z.ny, z.nx));
+      const prete = async () => (await etats()).zones.some(q => q.nom === z.nom && ['ouverte', 'dedans'].includes(q.etat));
+      for (const fin = Date.now() + 90_000; Date.now() < fin && !await prete();) await avancer(4);
+      if (!await prete()) throw new Error(`la zone ${z.nom} ne s'est pas ouverte : ${JSON.stringify(await etats())}`);
+      // la barrière d'une zone en chaîne finit de s'enfoncer
+      if (z.parent) await avancer(90);
+    }
     await avancer(20);
     const L = libres.length ? libres.map(([x, y, deg]) => [`vue ${x} ${y} ${deg}`, x, y, deg * Math.PI / 180]) : vues(k).filter(([nom]) => !court || COURT.includes(nom));
     // une pose libre hors de ce qu'on atteint montre souvent l'intérieur d'un solide : le dire plutôt que de la faire juger

@@ -1,9 +1,9 @@
 // T381 : des zones en chaîne (docs/domaines/zones.md), jouées avec le vrai moteur, le vrai cycle, le vrai bornage et le vrai
-// recensement de ce qui bouge, sur un catalogue d'essai : place → royale → essai-a → essai-b → essai-c.
+// recensement de ce qui bouge, sur un catalogue d'essai (sans les vrais lieux en chaîne) : place → royale → essai-a → essai-b → essai-c.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
-vi.mock('../../shared/lieux', async original => { const { ESSAIS } = await import('./chaine-essai.mjs'); return { LIEUX: [...(await original()).LIEUX, ...ESSAIS] }; });
+vi.mock('../../shared/lieux', async original => { const { ESSAIS } = await import('./chaine-essai.mjs'); return { LIEUX: [...(await original()).LIEUX.filter(z => !z.parent), ...ESSAIS] }; });
 const M = vi.hoisted(() => ({ cars: [], pedSt: [{ x: 0, y: 0 }], remotes: [], net: { online: false }, rentrees: [] }));
 vi.mock('../src/jeu/monde', () => ({ cars: M.cars, pedSt: M.pedSt, PED_N: 1 }));
 vi.mock('../src/jeu/reseau', () => ({ remotes: M.remotes }));

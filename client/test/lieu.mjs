@@ -41,7 +41,7 @@ try {
     if (!json) for (const [id, r] of pleins) console.log(`ATTENTION ${id} : ${Math.round(100 * r.taux)} % du budget (au plus 75 % pour un premier paquet) ; alléger maintenant`);
     if (images) {
       const { planche } = await import('./lieu/images.mjs');
-      const p = await planche(racine, L.preparer(cat, (await L.charger(nom)).paquet), { court, libres });
+      const p = await planche(racine, L.preparer(cat, (await L.charger(nom)).paquet), { court, libres, chemin: L.lignee(cat) });
       sortie[sortie.length - 1].images = p;
       if (!json) console.log(`  planche : ${p.fichier} (${p.secondes} s)\n${p.vues.map(v => `    ${v.nom} : ${v.appels} appels, ${v.triangles} triangles`).join('\n')}`);
       if (p.erreurs.length) { code = 1; console.log(`  FAIL erreurs de page : ${p.erreurs.slice(0, 3).join(' | ')}`); }
