@@ -159,6 +159,15 @@ describe('jardin vu de la place : ce que la zone remplace, et l\'horizon', () =>
   const avant = globalThis.location; globalThis.location = { search: '' };
   const scene = new THREE.Scene(); buildLointain(scene, SH, 0xc4d4e4, -260, -400); globalThis.location = avant;
   const boite = nom => { const g = scene.getObjectByName(nom).geometry; g.computeBoundingBox(); return g.boundingBox; };
+  it('T320 : les pelouses lointaines du bout est ont des bandes de tonte, une lisière et des plates-bandes ; rien de cela à l\'ouest de la limite', () => {
+    // mesuré sur le maillage de la ville lointaine : sommets dans le rectangle d'une pelouse (x de 600 à 656, y de 12 à 61), par hauteur
+    const g = scene.getObjectByName('lointain-ville').geometry, P = g.attributes.position.array, C = g.attributes.color.array, herbe = new Set(), fleurs = new Set(), ys = new Set(); let ouest = 0;
+    for (let i = 0; i < P.length; i += 3) { const x = P[i], h = P[i + 1], y = -P[i + 2], c = [C[i], C[i + 1], C[i + 2]].map(v => v.toFixed(3)).join();
+      if (x >= JARDIN_ZONE && x <= 656 && y >= 12 && y <= 61) { if (Math.abs(h - 0.09) < 1e-3 && Math.abs(x - JARDIN_ZONE) < 1e-3) { herbe.add(c); ys.add(y.toFixed(2)); } if (Math.abs(h - 0.55) < 1e-3) fleurs.add(c); }
+      if (x < JARDIN_ZONE - 1 && Math.abs(h - 0.55) < 1e-3 && Math.abs(y) < 120) ouest++; }
+    // deux tons d'herbe qui alternent sur plus de dix bandes (un seul ton et deux bords avant T320), cinq teintes de fleurs au moins (l'éclairage cuit par pan en fait vingt)
+    expect(herbe.size).toBe(2); expect(ys.size).toBeGreaterThan(10); expect(fleurs.size).toBeGreaterThanOrEqual(5); expect(ouest).toBe(0);
+  });
   it('le lointain du jardin est partagé à x = 600 : ce que la zone redessine est dans son maillage, le reste dans la ville', () => {
     const j = boite('tuileries-loin');
     expect(j.min.x).toBeGreaterThan(PLACE.halfW); expect(j.max.x).toBeLessThanOrEqual(JARDIN_ZONE); expect(j.max.x).toBeGreaterThan(JARDIN_ZONE - 30);
