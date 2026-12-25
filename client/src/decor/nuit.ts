@@ -69,7 +69,7 @@ let commun: {
   reflets: [THREE.MeshStandardMaterial, number][]; plats: [THREE.MeshBasicMaterial, THREE.Color][]; seineJour: THREE.Color[];
 } | null = null;
 // La nuit, construite au premier passage
-let vue: { ciel: THREE.Mesh; lasers: THREE.Mesh; flaques: THREE.Mesh; lanternes: THREE.Points; domeNuit: THREE.Texture | null; festival: Festival } | null = null;
+let vue: { ciel: THREE.Mesh; flaques: THREE.Mesh; lanternes: THREE.Points; domeNuit: THREE.Texture | null; festival: Festival } | null = null;
 
 /** Horloge de la nuit (s) ; −1 de jour. */
 export const heureNuit = () => nuitActive ? horloge : -1;
@@ -152,27 +152,26 @@ export function normalesPlates(geo: THREE.BufferGeometry): void {
 const RUBANS: [number, number, number][] = [[0.45, 3.2, 1], [2.6, 20, 0.16]];   // [largeur au pied, largeur en haut (m), intensité]
 const SOMMETS = 4 * RUBANS.length;
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), tmpD = new THREE.Vector3(), tmpS = new THREE.Vector3();
-function lasersMesh(): THREE.Mesh {
+/** T390 : dessinés au bout du maillage des feux du festival (même matière additive, réécrit à chaque image) : pas d'appel de dessin à eux. */
+function lasersGeo(): THREE.BufferGeometry {
   const n = LASERS.length, pos = new Float32Array(n * SOMMETS * 3), col = new Float32Array(n * SOMMETS * 4), idx: number[] = [];
   for (let i = 0; i < n; i++) for (let q = 0; q < RUBANS.length; q++) { const o = (i * RUBANS.length + q) * 4; idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
   geo.setIndex(idx); normalesPlates(geo);
-  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });   // face avant : les rubans sont tournés vers la caméra
-  const m = new THREE.Mesh(geo, mat); m.name = 'nuit-lasers'; m.frustumCulled = false; m.renderOrder = 1; m.visible = false;
-  return m;
+  return geo;
 }
 // B234 : rien n'est créé à chaque image (ni objet rendu par `rayon`, ni fermeture, ni petit tableau)
 const couleur = new THREE.Color(), RAYON = { dx: 0, dy: 0, dz: 0 };
 function poserLasers(cam: THREE.Vector3, t: number): void {
-  const geo = vue!.lasers.geometry, pos = geo.attributes.position.array as Float32Array, col = geo.attributes.color.array as Float32Array;
+  const { geo, debut } = vue!.festival.lasers, pos = geo.attributes.position.array as Float32Array, col = geo.attributes.color.array as Float32Array;
   for (let i = 0; i < LASERS.length; i++) {
     const l = LASERS[i], r = rayon(l, t, RAYON), k = eclat(i, t);
     tmpD.set(r.dx, r.dz, -r.dy); tmpA.set(l.x, 0, -l.y); tmpB.copy(tmpD).multiplyScalar(LASER_L).add(tmpA);
     couleur.setHex(l.c);
     for (let q = 0; q < RUBANS.length; q++) {
-      const R = RUBANS[q], w0 = R[0], w1 = R[1], a = R[2], o = (i * RUBANS.length + q) * 4;
+      const R = RUBANS[q], w0 = R[0], w1 = R[1], a = R[2], o = debut + (i * RUBANS.length + q) * 4;
       for (let s = 0; s < 4; s++) {
         const bout = s >= 2, P = bout ? tmpB : tmpA, w = (bout ? w1 : w0) / 2 * (s % 2 ? 1 : -1);
         tmpS.subVectors(P, cam).cross(tmpD).normalize().multiplyScalar(w).add(P);
@@ -229,7 +228,7 @@ export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.fla
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx); normalesPlates(geo);
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-  const m = new THREE.Mesh(geo, mat); m.name = 'nuit-flaques'; m.visible = false; m.userData.t255 = { pierre, fenetres, parMaillage: { ...DECALQUES } };
+  const m = new THREE.Mesh(geo, mat); m.name = 'nuit-flaques'; m.renderOrder = -0.6; m.visible = false; m.userData.t255 = { pierre, fenetres, parMaillage: { ...DECALQUES } };
   m.userData.debuts = debuts;   // premier sommet de la flaque de chaque lampe (−1 : sans flaque), pour les allumeurs
   return m;
 }
@@ -289,11 +288,10 @@ function* construction(): Generator<void, void> {
   ciel.name = 'nuit-ciel'; ciel.visible = false;
   yield;
   const ls = lanternes();
-  const lasers = lasersMesh(); yield;
   const flaques = yield* flaquesMesh(ls, NUIT.flaque, scene); yield;
   const lant = lanternesPoints(ls); yield;
-  const festival = yield* construireFestival(lant.geometry, ls.length, (lant.material as THREE.PointsMaterial).color);   // T64c : voitures d'art, sculptures, manège de l'obélisque, drones
-  { const cube = yield* construireCube(), m = festival.maj; festival.objets.push(...cube.objets); festival.maj = (t, cam) => { m(t, cam); cube.maj(t); }; }   // T64d : le cube suit le festival (montré, caché, animé avec lui)
+  const cube = yield* construireCube(); yield;   // T64d : le cube suit le festival (montré, caché, animé avec lui), qui le dessine avec ses sculptures et ses feux (T390)
+  const festival = yield* construireFestival(lant.geometry, ls.length, (lant.material as THREE.PointsMaterial).color, lasersGeo(), cube);   // T64c : voitures d'art, sculptures, manège de l'obélisque, drones
   for (const o of festival.objets) o.visible = false;
   yield;
   yield* relever();
@@ -305,8 +303,8 @@ function* construction(): Generator<void, void> {
     // le même ciel redessiné en petit (même tirage) : relire la grande toile pour la réduire coûtait 14 à 16 ms d'un bloc
     yield* dessinerCiel(petit.getContext('2d', { willReadFrequently: true })!, 0.5);
     domeNuit = yield* domeParLignes(new THREE.CanvasTexture(petit), NUIT.seine.ville); }
-  scene.add(ciel, flaques, lant, lasers, ...festival.objets);   // en dernier : rien de la nuit n'est dans la scène avant d'être complet
-  vue = { ciel, lasers, flaques, lanternes: lant, domeNuit, festival };
+  scene.add(ciel, flaques, lant, ...festival.objets);   // en dernier : rien de la nuit n'est dans la scène avant d'être complet
+  vue = { ciel, flaques, lanternes: lant, domeNuit, festival };
   preparerLampes(ls, flaques, lant);
 }
 
@@ -399,7 +397,7 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   if (!vue) return;
   const v = vue;
   v.ciel.visible = n; (v.ciel.material as THREE.MeshBasicMaterial).color.setScalar(1 / base);   // la voûte de nuit compense l'exposition : étoiles nettes
-  v.lasers.visible = v.flaques.visible = v.lanternes.visible = n;
+  v.flaques.visible = v.lanternes.visible = n;
   for (const o of v.festival.objets) o.visible = n;
   // les pièces du festival sont solides de nuit seulement (joueur, promeneurs, voitures, ballon)
   poserFestival(n);
