@@ -5379,6 +5379,17 @@ Ce qui reste : le sol vécu se lit peu à la caméra du jeu, et la demi-place ch
 - Paquet : baies du rez-de-chaussée renfoncées (arcs 0,42 m, devantures droites 0,30 m), vitrines et vantaux repeints dans l'atlas, bannes sobres. 52 390 → 53 482 triangles, 1 842 184 octets.
 - Reste visible au relais : combles et souches, platanes de la place, voitures garées.
 
+## T290 — un objet qui tient la caméra ou déborde du cadre s'ouvre entièrement (25 déc., branche `t290-camera-dedans`)
+
+Règle dans `client/src/decor/devant.ts` (`envahit`), sans liste de lieux : 6 × 4 rayons de la caméra à travers l'image contre les solides partagés dressés à leur hauteur, jusqu'au dos du joueur. Tout s'ouvre quand 40 % des rayons sont arrêtés et qu'une colonne du bord l'est de bas en haut (4 sur 4) ; retour à l'ellipse sous 28 % ou 3 sur 4, solides grossis de 0,25 m. Même programme et même uniforme que T263 (`uDevantP` passe en `vec4`, `w` = part de l'ouverture, fondu 0,22 / 0,3 s). Caméra, personnes, voitures et sol inchangés. Chalets de Noël : absents de `SOLIDS`, ils cachaient tout le joueur ; `noel.ts` les pose dans `OCCULTE` (3,2 m), ils reçoivent l'ellipse.
+
+Seuil du bord : avec 2 sur 4, le camion à crêpes vu de (54,1, −42,1, 0), coupé par le bord gauche, s'ouvrait en entier ; avec 4 sur 4 il garde l'ellipse (vérifié par vitest, pas recapturé), le mur de mosaïque et la scène s'ouvrent toujours.
+
+Vu dans la vraie page (SwiftShader, 667 × 297, un passage, `planches/T290/`) : devant la scène (71, −73, π/2) de jour, de nuit et à Noël, derrière le char son (40, −36, −π/2), mur de mosaïque, piédestal de l'obélisque : avant, écran sombre ou dalle ; après, la scène disparaît. Ellipse inchangée : loopings (pied, dessous, côté), camion sous l'auvent, cabines, piles, dos au palais nord (pas de solide partagé : règle de sortie d'aire). Marche devant la scène (instantanés, `marche-scene.jpg`) : ellipse à y −71,8, tout ouvert à −72,1 ; le clignotement est exclu par vitest (un seul passage dans chaque sens à x 68, 71, 75), pas par une suite d'images au fil du temps. Les captures prises trop tôt montraient un fondu à moitié (machine à 10–15 de charge) : 20 images forcées par vue.
+
+Signalement des zones (grille à x = 27,4, mât à (−60,2, 596)) : non reproduit aux poses données, zone montée (`royale-B595.jpg`) ; la grille passe à 0,6 m à côté du héros. Marge inchangée, B595.
+
+Coût : 0,04 ms par image pour les rayons (Node, cette machine) ; aucun programme, appel ni triangle de plus prévu (même texte au chargement ; non compté dans la page). Non mesuré : temps d'image, surtout avec l'ouverture entière (le test par pixel couvre alors tout l'écran). Non vérifié : transition image par image, au volant, ballon, iPhone. Essais de rendu non lancés.
 **Étape 3** (paquet v10) : vitrines, platanes, église, contre-allées, enrobé.
 - Vitrines tièdes avec reflet du ciel peint ; teinte par lot de copies d'arbres (`inst[].teinte`, moteur : `zones/paquet.ts`, `zones/inst.ts`) ; fond du porche presque noir (morceau d'atlas `porche`) ; cônes blancs et chaînes (16 groupes, 16 solides) ; peinture des contre-allées relevée sur la dalle ; enrobé grenu et plus chaud.
 - Paquet : 54 830 triangles, 2 008 316 octets (limite 2 097 152), 14 maillages, 23,0 Mo de textures.
@@ -5394,3 +5405,26 @@ Ce qui reste : le sol vécu se lit peu à la caméra du jeu, et la demi-place ch
 - Test : remplissage de proche en proche depuis le portail, témoins sans les solides des bassins et sans ceux des haies ; margelle de l'octogone à ± 0,3 m sur 192 points ; les deux marches de la revue. Seuils des niveaux lus dans le paquet (14 et 32 m ; le test écrivait 18 et 42).
 - Solides 2 765 → 2 974 ; paquet 1 877 348 → 1 879 884 octets.
 - Non vérifié : rien de l'étape 1 n'a été regardé dans le jeu (la haie ajoutée au parterre nord est vue à l'étape 2) ; les promeneurs n'ont pas été relancés à part (ils s'écartent de 0,4 m des solides, `vie-zones.test.ts` passe).
+
+Étape 2 (paquet v8), base : `claude/bold-ride-ywdny2` avec T281 (53743dd6). Détail des règles dans `docs/domaines/zones.md`.
+
+- Ligne d'arbres des terrasses : les images de la place posées sur les terrasses restent dessinées à l'ouverture (`MASSIFS_TERRASSES`, `userData.garde`, `montrer` ramène le compte d'instances) ; le paquet n'y met plus ni bloc taillé ni tronc, et ailleurs sur les terrasses 215 copies de `arbre-loin` (lot `arbres-terrasses`).
+- Portée : `portee` sur un maillage, dernier niveau `['', m]` sur un lot ; `partPortee` rétrécit sur le dernier cinquième. Troncs 130 m (2 211 → 1 701 copies), figurants 220 m, chaises 80 m, mobilier cuit 200 m.
+- Voile de la place : deux paliers (120 m : à plat ; 200 m : bas ou menu), par nom de maillage ou de matériau, calque 31, marge 1,5 m.
+- Ombre : flou 2,4 m, × 0,84, houppiers des terrasses, teinte chaude (rouge + 9 %, bleu − 12 %). Essai écarté : un bruit par texel sur l'ombre portait le paquet à 2 104 404 octets (au-dessus de 2 Mo).
+- Troncs : trois charpentières inégales, grosseur 0,9 à 1,4, `tons` [0,85 ; 1,6] par copie, normales penchées vers le sol. Essai écarté : normales relevées vers le ciel, troncs bleu marine.
+- Haies : onglets aux angles ; part des sommets du pied sans voisin d'un autre segment à moins de 6 cm sur la courbe du parterre nord : 0,572 sans onglet, 0,324 avec.
+- Mesures (une image, rendu logiciel 844 × 390, appels / triangles, avant → après), retours cap π : (345, 70) 137 / 253 795 → 117 / 228 399 ; (410, 85) 133 / 252 682 → 114 / 227 496 ; (330, 0) 139 / 257 305 → 120 / 232 465 ; (589, −1) 134 / 250 977 → 114 / 217 959 ; (312, 0) 142 / 246 630 → 120 / 221 326 ; (220, 0) 129 / 238 033 → 130 / 228 125 ; (236, 0) 128 → 119 ; (300, 0) 136 → 129 ; (316, 0) 138 → 119. Place, jardin ouvert : (55, −40) cap 0,5 : 102 / 307 499 → 99 / 281 077 ; (60, 45) cap −0,45 : 84 / 259 806 → 81 / 233 396. Bassin (277, −24) cap 2,356 : 131 → 123. Programmes 132, textures 131, 0 erreur de page, avant comme après.
+- Paquet 1 879 884 → 1 908 788 octets, 33 574 triangles dans ses maillages.
+- Non vérifié : temps d'image ; aucun test de rendu (régression, impact) ; les seuils du voile et de la portée regardés sur des images fixes de part et d'autre, pas image par image ; rien sur un téléphone. `decor.md` et `lumiere.md` n'ont pas été lus en entier.
+- Reste : entre le portail et x ≈ 228 le retour vers la place n'est pas allégé (130 appels) ; voitures de la place dessinées depuis le fond du jardin (12 appels, 62 000 triangles) ; étape 3 du brief non commencée.
+## T284 — platanes de la Madeleine et relais à la porte (25 déc., builder-visual, branche locale `t284-platanes-relais`)
+
+**Étape 1** (paquet v11) : platanes. Décisions, piège du shader du bois et limites : `docs/domaines/zones.md`.
+- Nouveau fichier `tools/map/zones_royale_platanes.py` : bois en modèle du paquet sur `bois-arbre` (160, 54 et 6 triangles ; seuils 11 et 32 m), houppiers en cartes découpées sur `z-feuilles` (dérivé d'`ajoure`), feuille de touffes 512 × 256 (24 ko), trois blocs. Le lot `arbre` (copies du marronnier de la place) est retiré du paquet.
+- Feuille de sol : luminance par pas de 3 (2 008 316 → 1 715 980 octets à contenu égal).
+- Paquet : 1 858 052 octets, 20 maillages, 57 630 triangles (modèles comptés une fois), textures 23,7 Mo ; 132 programmes avant et après.
+- Regardé dans le jeu (rendu logiciel, 844 × 390, une image par vue) ; chiffres par vue dans le fichier de domaine. Vues à 10 et 14 m d'un rang (de part et d'autre du seuil du bois) : aucune différence visible sur les fûts.
+- Tests : `t284.test.mjs` (7), `zones.test.mjs` (attributs d'`ajoure` et de `bois-arbre`, `temporaire.ts` lu pour les noms), `t271.test.mjs` (lot renommé), `t282.test.mjs` (le contrôle de la teinte du lot retiré avec le lot).
+- Non vérifié : temps d'image (couches à alpha testé en haut de l'écran), iPhone, suites de rendu.
+

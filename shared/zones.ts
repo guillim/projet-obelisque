@@ -27,20 +27,28 @@ export interface ZoneCat {
   murs?: { x: number; y: number; hw: number; hh: number }[];
   /** Pièces du lointain de la place cachées tant que la zone est montrée (noms de maillages). */
   remplace: string[];
+  /** T283 : pièces basses ou plates de la place qui ne sont plus dessinées quand mon joueur est à plus de `recul` mètres hors de la
+   *  place dans cette zone : cachées par ses murs, ou de moins de quelques pixels par sa seule ouverture. `noms` : le nom du maillage,
+   *  ou celui du matériau d'un maillage sans nom. Un palier par recul. */
+  voile?: { recul: number; noms: string[] }[];
 }
 /** Murs de la rue Royale relevés par tools/map/zones.py : [y0, y1, |x| ouest, x est]. Le lointain de la place
  *  (decor/palais.ts, lointain.ts) et le paquet de la zone les lisent tous deux : même plan de façade des deux côtés du relais. */
 export const ROYALE_MURS: [number, number, number, number][] = [[199.5, 347.5, 13.9, 14.4], [365.5, 455.5, 21.4, 21.4]];
 export const ZONES: ZoneCat[] = [
-  { nom: 'royale', version: 10, octetsMax: 2 * 1024 * 1024, fermeture: 'lisses', porte: 0, proto: 1, x: 0, y: 170.3, nx: 0, ny: 1,
+  { nom: 'royale', version: 11, octetsMax: 2 * 1024 * 1024, fermeture: 'lisses', porte: 0, proto: 1, x: 0, y: 170.3, nx: 0, ny: 1,
     aire: [[0.2, 185.75, 11.4, 16.75], [0.25, 275, 14.15, 75.5], [0.25, 356.5, 26.15, 9], [0, 410.25, 21.4, 47.75], [-0.15, 558.5, 64.65, 103.5]],
     // les flancs des palais sont à |x| = 10,69 jusqu'à y = 194,8, puis le mur à 11,4 : sans eux le corps entrait de 0,5 à 0,9 m
     murs: [{ x: -11.6, y: 183.4, hw: 0.91, hh: 11.4 }, { x: 11.6, y: 183.4, hw: 0.91, hh: 11.4 }, { x: 11.95, y: 197.15, hw: 0.55, hh: 2.35 }],
     remplace: ['royale-chaussee', 'royale-murs', 'royale-murs-dos', 'royale-murs-ombre', 'lointain-royale'] },
   // T192 : l'aire est celle qu'affiche `python3 tools/map/zones.py tuileries` (gorge de la grille, couloir, fers à cheval et octogone, jardin jusqu'à x = 590)
-  { nom: 'tuileries', version: 7, octetsMax: 2 * 1024 * 1024, fermeture: 'grille', porte: -1, proto: 2, pietons: true, x: 106.3, y: 0, nx: 1, ny: 0,
+  { nom: 'tuileries', version: 8, octetsMax: 2 * 1024 * 1024, fermeture: 'grille', porte: -1, proto: 2, pietons: true, x: 106.3, y: 0, nx: 1, ny: 0,
     aire: [[106.65, 0, 3.35, 2.9], [124.1, 0, 15.9, 14.5], [198.5, 0, 61.5, 90.6], [423.5, -8.5, 166.5, 121.5], [423.5, 123.75, 166.5, 13.75], [430.5, 146, 159.5, 11.5]],
-    remplace: ['tuileries-loin', 'tuileries-massifs'] },
+    remplace: ['tuileries-loin', 'tuileries-massifs'],
+    // à plat sur le sol de la place ou en contrebas (peinture, traces, taches d'ombre, bordures, eau des vasques, Seine et quai), puis ce
+    // qui est bas ou menu (balustrades, cabines, lisses, drapeaux)
+    voile: [{ recul: 120, noms: ['t163-peinture', 't244-traces', 'ombres-mobilier', 'bordure', 'eau-bassin', 't111-quai', 'royale-chaussee', 't38-seine'] },
+      { recul: 200, noms: ['t64-mosaique', 't64-cabines', 't64-porte', 'noel-porte-cabine', 'd5-balpierre', 'd5-balustres', 'd5-drapeaux', 'ouv-lisses', 'moto-bequille'] }] },
 ];
 export const nomPaquet = (z: ZoneCat) => `${z.nom}-v${z.version}.txt`;
 
