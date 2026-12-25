@@ -99,6 +99,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 ## Files
 
 - `client/src/jeu/temoins.ts` (T316: witnesses of a blow keep their distance; rules in `comportements.md`).
+- `jeu/garees.ts`, `jeu/sorties.ts` (T300: taking a parked car; rules in `voitures.md`)
 - actions, same rules for everyone: `hug.ts` (hug face to face: approach, close hold, facing, parting), `punch.ts`, `kick.ts`, `coups.ts` (T44 punch and kick variants and combos), `takedown.ts` (reach, cooldown, rise, immunity), `duo.ts` (ground takedown for two and hold: anchor, room check, timing; client and server), `actor.ts` (attacker side shared by every body), `cibles.ts` (T62a: who can receive a gesture, a pedestrian's aim and takedown check, shared by `jeu/` and the test arena), `npc.ts` and `friend.ts` (entry points of the pedestrian decisions and the friend, now in `comportements/`);
 - lying bodies: `gisant.ts` (in `shared/`: a person on the ground has a length against scenery and furniture);
 - sitting: `siege.ts` (in `shared/`: seat table, approach and sit machine; in `jeu/`: my character, the offered seat, the seated drawing of the others), `jeu/actions/siege.ts` (the button);

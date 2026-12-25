@@ -535,7 +535,7 @@ GATE_LIFT.forEach((_, arm) => setGate(arm, 0)); STATICS.push(...GATE_BOX);
 // Voitures garées le long des bordures : sur la chaussée, contre un trottoir, un refuge, un ancien fossé ou le terre-plein, hors de
 // portée des files (aucune voiture automatique ne les frôle), loin des points d'apparition, des pièces et du mobilier. Fixes et
 // solides (trois cercles le long de la caisse) : on ne peut pas les prendre (seules les voitures de la circulation le peuvent, T21).
-export interface Parked { x: number; y: number; h: number; model: number; color: number }
+export interface Parked { x: number; y: number; h: number; model: number; color: number; /** T300 : sa voiture est sortie, la place est libre */ vide?: boolean }
 export const PARKED_R = 0.95, PARKED_OFF = 1.35;
 const SPAWN_PTS = Array.from({ length: 18 }, (_, id) => spawnPoint(id));
 const awayFrom = (x: number, y: number, d: number) => !CAR_SPAWNS.some(c => det.hypot(c[0] - x, c[1] - y) < d + 4)
@@ -647,6 +647,23 @@ export function fermerZone(nom: string, porte: number): void {
   if (!z) return;
   for (const b of z.solides) { let i = STATICS.indexOf(b); if (i >= 0) STATICS.splice(i, 1); i = SOLIDS.indexOf(b); if (i >= 0) SOLIDS.splice(i, 1); }
   for (const b of z.dessus ?? []) { const i = SOLIDS.indexOf(b); if (i >= 0) SOLIDS.splice(i, 1); }
+}
+
+// T300 : retirer ou reposer les ronds d'une voiture garée qu'on prend. Les caches bâtis sur STATICS lisent `revSolides` (la longueur
+// seule ne suffit pas : un retrait puis une pose la laissent identique).
+let mouvements = 0;
+export const revSolides = (): number => STATICS.length + 65536 * mouvements;
+const retires = new WeakMap<StaticShape, SolidShape | null>();
+/** Sans effet si c'est déjà fait. Le même rond est dans SOLIDS (vol, caméra), en copie pour la place de la Concorde. */
+export function poserRonds(ronds: readonly StaticShape[], present: boolean): void {
+  for (const b of ronds) {
+    if (present === !retires.has(b)) continue;
+    mouvements++;
+    if (present) { const s = retires.get(b); retires.delete(b); STATICS.push(b); if (s) SOLIDS.push(s); continue; }
+    const i = STATICS.indexOf(b), k = SOLIDS.findIndex(s => s === b || (s.tag === b.tag && s.x === b.x && s.y === b.y));
+    if (i >= 0) STATICS.splice(i, 1);
+    retires.set(b, k >= 0 ? SOLIDS.splice(k, 1)[0] : null);
+  }
 }
 
 // Zones de promenade des piétons d'ambiance [xmin, xmax, ymin, ymax] : terre-plein, intérieur des huit anciens fossés,
