@@ -231,7 +231,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B690 | T350: zone passers-by given loop 4 (`vie-zones.ts`) keep one frozen image beyond 14 m: give them a turn of talk |
 | B691 | T350: listeners turn only the head, never step or turn the body to the new speaker |
 | B697 | T353 : suiveur collé à son meneur (< 0,3 m) jusqu'à 20 s ; empreintes à refaire |
-| B702 | Scenery look of 25 Dec, the rest, ranked: far trees too alike (B353, B504); blank east wall; blind gables, south bank, bridge deck (B102); leaf bits in the sky, rue Royale planes; night ground an even blue sheet (B612) | later |
 | B772 | T194: hide the rue Royale lane end from the crossing and the last 45 m of the street too (deeper cross street: move the separators, extend the area) | todo |
 | B702 | Scenery look of 25 Dec, the rest: blind gables; leaf bits in the sky, rue Royale planes; night ground an even blue sheet (B612) | later |
 | B380 | After T159: the pediments' tympana are flat triangles with a baked shadow; the real ones carry sculpted groups. At the game camera a tympanum is about ten pixels high, so try a relief painted in a small texture or in vertex colours on a finer mesh, judged at 30 m and from the square; no new draw call. |
