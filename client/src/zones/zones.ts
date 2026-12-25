@@ -4,10 +4,11 @@
 // puis, en une image, la zone est montrée, les pièces du lointain qu'elle remplace cachées, ses solides inscrits et sa
 // porte levée. Depuis T191 un paquet porte aussi ses textures et ses matériaux : chacun est celui d'un matériau de la place, avec
 // d'autres textures, donc le même programme. Ce fichier ne connaît pas le jeu : jeu/zones.ts lui donne la scène et, à chaque pas, où est le joueur.
+import { dansBoite } from './camera-mur';
 import * as THREE from 'three';
 import { inscrire } from '../decor/devant';
 import { fermerZone, GRILLE, ouvrirZone, PORTE_MIN } from '@shared/world';
-import { nomPaquet, VUE_M, ZONES, type ZoneCat } from '@shared/zones';
+import { nomPaquet, VUE_M, ZONES, type ZoneCat, type ZoneSim } from '@shared/zones';
 import type { BoxShape } from '@shared/world';
 import { garer, peuplerPas, type Garee, type Peuple } from '@shared/comportements/vie-zones';
 import { asseoir, type Assis } from '@shared/comportements/assis';
@@ -275,3 +276,11 @@ export function gareesOuvertes(): Garee[] | undefined {
 }
 /** État lisible de chaque zone (rapport iPhone, crochets de test). */
 export const etatZones = () => zones.map(a => ({ nom: a.cat.nom, etat: a.cycle.etat, echecs: a.cycle.echecs, raison: a.raison, mesures: a.mes, mailles: a.mailles.length }));
+/** T281 : la zone montrée dont l'aire contient (x, y), au-delà de sa porte ; undefined sur la place. */
+export function zoneIci(x: number, y: number): { cat: ZoneCat; aire: ZoneSim['aire'] } | undefined {
+  for (let k = 0; k < zones.length; k++) {
+    const a = zones[k], c = a.cat;
+    if (montree(a) && (x - c.x) * c.nx + (y - c.y) * c.ny > 0 && a.paquet!.sim.aire.some(b => dansBoite(b, x, y))) return { cat: c, aire: a.paquet!.sim.aire };
+  }
+  return undefined;
+}

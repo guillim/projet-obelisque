@@ -16,6 +16,7 @@ import { conducteurCirculation, conducteurPartagee } from '../cars-conducteur';
 import { fonduBout } from '../cars-bouts';
 import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, cars, carSrc, coins, concertView, crepes, crepeView, fleet, fleetColors, fleetModels, fx, goals, meBody, minds, parked, PED_N, peds, pedSt, people, renderer, scene, shown, SLOT_ME, SLOT_PED, tagMarker, vie, walker, world, wPrev, pedVus, specShown, ambShown, me, myProfile } from './monde';
 import { imageVieZone } from './vie-zones';
+import { ecarterDuMur } from './camera-mur';
 import { driving, mode } from './voiture';
 import { coteVu, vueChute } from '@shared/chute';
 import { ranger } from './rang-joueurs';
@@ -301,6 +302,7 @@ export function render(alpha: number, dt: number): void {
     tmp.set(x + cx * 2, 1.5 + camLift * 0.92 + camBal * 1.6, -(y + cy * 2));
     // T251 : ce qui se dresse entre la caméra et moi s'efface (decor/efface.ts)
     viserSujet(x, meBody.fly.alt + meBody.z, -y, 0.3, 0.3);
+    ecarterDuMur(camera.position, tmp, x, y, cx, cy, dt);
     const dk = duoCamK(); if (dk > 0.001) { camera.position.lerp(duoCam.p, dk); tmp.lerp(duoCam.look, dk); }   // prise au sol (T28) : vue rapprochée, en fondu
     // B322 : pendant mon selfie, la caméra passe devant mon visage
     cameraSelfie(camera.position, tmp, x, y, lerpAngle(wPrev.h, walker.h, alpha), dt);
