@@ -147,10 +147,11 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // T410 : les trois graines refaites exprès, la file du camion à crêpes s'espace (file-places.ts) : places, départs et groupes en attente changent.
 // T194 : les trois graines relevées exprès, après T410, deux lancers identiques : la circulation tourne au carrefour Saint-Honoré, ses voitures
 // n'arrivent plus aux mêmes instants sur la place.
+// T420 : relevées de nouveau (deux lancers identiques) : les voitures freinent pour une personne jusqu'à 1,8 m de leur voie.
 const S = 100, GOLD: Record<number, string[]> = {
   0: ['1548e3af', '7ad85c06', 'c7b1a1dc', '00d94bd3', '7f175644', 'eb0defa6', 'cfd5e56c', 'c778d167', '9008e70d', '15224ebf'],
   1: ['f143b57d', '23221155', 'cce64fb1', '1b00ee64', '08fdc15a', '22bbc1ea', '16440344', '7db49e9d', 'f8bd9b00', '4f1a8fa3'],
-  2: ['4a0a401f', '6f19af38', 'f6fb43a1', '01666137', '0276df28', '5f2d03dc', 'e05e9a94', '9d5a921f', '20211b51', '35a6fda5'],
+  2: ['4a0a401f', '6f19af38', 'f6fb43a1', '01666137', '0276df28', '5f2d03dc', 'e05e9a94', '07a4cda7', '595dd3bf', '715399fb'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

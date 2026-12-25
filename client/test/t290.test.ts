@@ -45,6 +45,17 @@ describe('T290 — la caméra est-elle dans un objet, ou un objet la remplit-il 
     expect(seul(mur(C + 1.5, 0, 0.2, 8, 0.3))).toBe(false);
     expect(vu(0, 0, 0, [[]])).toBe(false);
   });
+  it('T421 — tant que la caméra surplombe la scène, elle est ouverte (chanteuse comprise) ; à côté, sur la scène ou du ballon : non', () => {
+    const bord = STAGE.y + STAGE.hh, vers = (y: number, tenu = false) => vu(71, y, Math.PI / 2, [SOLIDS], tenu);
+    // ouverte du contact jusqu'à ce que la caméra ait passé le bord avant ; une fois ouverte, `sortie` m de plus
+    for (let y = BORD; y < bord + foot.camDist - 0.02; y += 0.05) expect(vers(y), `y ${y.toFixed(2)}`).toBe(true);
+    expect(vers(bord + foot.camDist + 0.02)).toBe(false); expect(vers(bord + foot.camDist + DEVANT.sortie - 0.02, true)).toBe(true); expect(vers(bord + foot.camDist + DEVANT.sortie + 0.02, true)).toBe(false);
+    // debout sur la scène, ou au ballon au-dessus d'elle : elle reste
+    const c = { x: 71, y: STAGE.y, z: foot.camHeight };
+    expect(obstrue(c, { x: 71, y: STAGE.y + foot.camDist, z: 0 }, [0.3, 0.3], [SOLIDS], false, true)).toBe(true);
+    expect(obstrue({ ...c, z: foot.camHeight + STAGE.z }, { x: 71, y: STAGE.y + 2.3, z: STAGE.z }, [0.3, 0.3], [SOLIDS], false, true)).toBe(false);
+    expect(obstrue({ ...c, z: 13.9 }, { x: 71, y: STAGE.y + foot.camDist, z: 5 }, [0.3, 0.3], [SOLIDS], false, true)).toBe(false);
+  });
   it('T160 — caméra au-dessus d\'un plateau qui cache le joueur : tout s\'ouvre ; plateau bas, ou caméra à côté : rien', () => {
     // plateau de 3 m de profondeur dans le dos du joueur, sous l'objectif ; sans la règle (envahit seul) il reste devant
     const plateau = (z: number) => mur(-WALKER_R - 3, 0, 3, 5, z), v = poser(0, 0, 0);
@@ -62,7 +73,7 @@ describe('T290 — la caméra est-elle dans un objet, ou un objet la remplit-il 
     for (let x = 66.5; x <= 75.5; x += 0.5) expect(vu(x, BORD, Math.PI / 2), `scène, x ${x}`).toBe(true);
     // T160 : la caméra plus proche est dans le camion, qui sort du cadre ; une colonne Morris y tient, l'ellipse suffit
     expect(vu(54.1, -42.1, 0)).toBe(true); expect(vu(51, -40, Math.PI)).toBe(true); expect(vu(65.2, -89.5, 3.93)).toBe(true);
-    expect(vu(MORRIS.x + 1.4, MORRIS.y, 0)).toBe(false); expect(vu(71, -70.5, Math.PI / 2)).toBe(false); expect(vu(20, -30, Math.PI / 2)).toBe(false);
+    expect(vu(MORRIS.x + 1.4, MORRIS.y, 0)).toBe(false); expect(vu(20, -30, Math.PI / 2)).toBe(false);
     poserFestival(true);
     try { expect(vu(40, -36, -Math.PI / 2)).toBe(true); } finally { poserFestival(false); }
     expect(vu(40, -36, -Math.PI / 2)).toBe(false);
