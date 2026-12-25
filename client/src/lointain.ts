@@ -68,7 +68,10 @@ export const MADELEINE = { y: 561.7, w: 42.4, d: 100.6, socle: 4.4, col: 19.8, n
 /** T260 : part de soleil que le sol à l'ombre de la rue et de l'église reçoit des façades ensoleillées d'en face et du ciel ouvert
  *  (l'ombre cuite du paquet n'y couvre que 1 − cette part : `REBOND`, tools/map/zones_royale.py). Sans elle la rue entière, presque
  *  toute à l'ombre l'après-midi, était bien plus sombre et bleue que les ombres de la place. */
-export const ROYALE_REBOND = 0.22;
+export const ROYALE_REBOND = 0.4;
+/** T271 : teinte des murs lointains de la rue (pierre blonde des photos) et, pour ceux de l'ouest qui tournent le dos au soleil, lumière
+ *  chaude renvoyée par les façades d'en face : les mêmes que dans le paquet (`PIERRE_S`, `RENVOI`, tools/map/zones_royale*.py). */
+export const ROYALE_PIERRE = [0.94, 0.89, 0.8], ROYALE_RENVOI = [2.3, 1.95, 1.6];
 const V_FAC = [0.003, 0.51], V_MAN = [0.518, 0.656], V_ZINC = [0.668, 0.742], V_FEU = [0.754, 0.871];   // façade (21 m), mansarde (4,5 m), zinc à plat, feuillage
 /** Sols (B296) : un autre point de la même bande blanche, que le nuanceur de sommets reconnaît au-dessus de `V_SOL_SEUIL`. */
 export const SOL_UV = [0.5, 0.955, 0.5, 0.955], V_SOL_SEUIL = 0.948;
