@@ -231,6 +231,8 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B664 | A person who talks, at the 14/16 m body swap: a hand moves up to 11 cm in the swap frame at some instants of the talk loop (same on the base without T304; bench, two people) | later |
 | B690 | T350: zone passers-by given loop 4 (`vie-zones.ts`) keep one frozen image beyond 14 m: give them a turn of talk |
 | B691 | T350: listeners turn only the head, never step or turn the body to the new speaker |
+| B697 | T353 : suiveur collé à son meneur (< 0,3 m) jusqu'à 20 s ; empreintes à refaire |
+| B702 | Scenery look of 25 Dec, the rest, ranked: ground without glint (`sol.ts`); far trees too alike (B353, B504); blank east wall; blind gables, south bank, bridge deck (B102); leaf bits in the sky, rue Royale planes; night ground an even blue sheet (B612) | later |
 | B702 | Scenery look of 25 Dec, the rest, ranked: far trees too alike (B353, B504); blank east wall; blind gables, south bank, bridge deck (B102); leaf bits in the sky, rue Royale planes; night ground an even blue sheet (B612) | later |
 | B380 | After T159: the pediments' tympana are flat triangles with a baked shadow; the real ones carry sculpted groups. At the game camera a tympanum is about ten pixels high, so try a relief painted in a small texture or in vertex colours on a finer mesh, judged at 30 m and from the square; no new draw call. |
 | B381 | After T159: the greenery drapes on the Tuileries wall (`verdureMur`) and the garden masses right behind it keep polygonal outlines at 25 m. A leaf fringe on their outline as for the first tree rows (T88) would soften them; alpha-tested, so to be timed on the wall view (`t111-mur`) first. |

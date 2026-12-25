@@ -131,10 +131,11 @@ export function promoGo(ou: (k: number) => Vu | null): void {
     if (pedGo[p] || absents.has(i)) continue;   // sa place est prise par ce monde : il flâne comme un promeneur jusqu'au retour
     const g = promoGos[k];
     // T352 : il retourne s'asseoir
-    if (retourGo(k, calm, g)) { promoCalm[k] = 0; pedGo[p] = g; continue; }
+    // T353 : qui marche (vers un siège ou sa place) s'écarte des promeneurs et ne les traverse pas
+    if (retourGo(k, calm, g)) { g.sep = g.speed > 0; promoCalm[k] = 0; pedGo[p] = g; continue; }
     // T315 : un peureux dont la personne est près de lui ou de sa place n'y retourne pas encore
     if (menace(p, hx, hy, ou)) { promoCalm[k] = 0; g.dx = g.dy = g.speed = 0; g.fh = undefined; } else if (d > 0.2) { g.dx = (hx - s.x) / d; g.dy = (hy - s.y) / d; g.speed = Math.min(1.1, 0.4 + d); g.fh = undefined; contourner(i, s.x, s.y, hx, hy, g); } else { g.dx = g.dy = g.speed = 0; g.fh = crowd.h[i]; }
-    pedGo[p] = g;
+    g.sep = g.speed > 0; pedGo[p] = g;
     // bloqué : le temps de rentrer au pas, plus 8 s
     if ((promoCalm[k] > 1.5 && d < 0.3) || promoCalm[k] > 8 + d) rendre(k);
   }
