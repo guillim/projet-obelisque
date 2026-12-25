@@ -19,11 +19,13 @@ L_AT, H_AT, CASE = 512, 256, 256                 # feuille de deux touffes carr�
 # modèle, la hauteur est ramenée vers le dessous de la couronne de la place ; au-dessus, décalée d'autant
 FOURCHE, CIME, ENTRE, BAS = 3.0, 5.9, 0.45, 4.5
 NIVEAUX = [['platane-moyen', 11], ['platane-loin', 32]]   # modèle pris à partir de telle distance (m) du joueur (zones/inst.ts)
-ECORCE = ((0.7, 0.63, 0.44), (0.19, 0.2, 0.11), (0.47, 0.37, 0.21))   # crème, olive, fauve (linéaire)
+ECORCE = ((0.74, 0.68, 0.5), (0.12, 0.13, 0.075), (0.42, 0.3, 0.15))   # crème, olive, fauve (linéaire)
 # le fût et ses charpentières, à l'échelle 1 dans le repère de la simulation (x, y, hauteur réelle une fois le shader passé)
-FUT = ((0.0, 0.4, 0.0, 0.0), (0.22, 0.3, 0.0, 0.0), (0.9, 0.262, 0.02, 0.0), (1.6, 0.25, 0.04, 0.01), (2.4, 0.235, 0.06, 0.02), (3.3, 0.222, 0.09, 0.04), (4.4, 0.212, 0.11, 0.07), (5.7, 0.21, 0.13, 0.1))
-CHARP = (((0.13, 0.1, 5.5), (1.0, 0.45, 8.0), (1.9, 0.6, 11.4), 0.15), ((0.13, 0.1, 5.5), (-0.7, 0.8, 8.4), (-1.3, 1.6, 12.3), 0.14),
-         ((0.13, 0.1, 5.5), (-0.3, -1.0, 7.8), (-0.6, -2.0, 10.7), 0.13), ((0.13, 0.1, 5.6), (0.3, -0.05, 9.5), (0.25, -0.3, 14.2), 0.13))
+FUT = ((0.0, 0.4, 0.0, 0.0), (0.22, 0.3, 0.0, 0.0), (0.9, 0.262, 0.03, 0.0), (1.6, 0.25, 0.1, 0.02), (2.4, 0.238, 0.17, 0.07), (3.2, 0.23, 0.17, 0.13), (4.0, 0.236, 0.12, 0.16))
+# quatre charpentières coudées depuis la fourche (4 m, comme sur les photos de la place) : points de passage, rayon au départ
+_F = (0.12, 0.16, 3.9)
+CHARP = ((_F, (0.9, 0.5, 6.2), (1.3, 0.5, 8.8), (2.0, 0.8, 11.4), 0.15), (_F, (-0.6, 0.8, 6.5), (-1.2, 1.4, 9.2), (-1.3, 1.9, 12.3), 0.14),
+         (_F, (-0.2, -0.7, 6.0), (-0.7, -1.6, 8.4), (-0.5, -2.2, 10.7), 0.13), (_F, (0.35, 0.1, 6.8), (0.1, -0.25, 10.5), (0.3, -0.2, 14.2), 0.14))
 
 
 def atlas(qualite=60):
@@ -42,9 +44,13 @@ def atlas(qualite=60):
         m = masse(x, y); xi, yi = min(L_AT - 1, int(x)), min(H_AT - 1, int(y))
         if m + 0.4 * (b[yi, xi] - 0.5) < 0.08: return 0.0
         if b2[yi, xi] < 0.24 and m < 0.62: return 0.0                      # trous de ciel
-        return (0.7 if m > 0.25 else 0.3) if p < 0.3 else 0.4 + 0.6 * b[yi, xi]   # fond sombre au cœur, paquets clairs devant
-    im = _feuilles(L_AT, H_AT, 17000, 5.2, ((30, 48, 14), (150, 172, 66)), 9, dens)
-    a = np.asarray(im, float).copy(); a[..., :3] *= (0.8 + 0.4 * bruit(L_AT, H_AT, 10, 5, 8))[..., None]
+        return (0.7 if m > 0.25 else 0.3) if p < 0.3 else 0.4 + 0.6 * b[yi, xi]   # fond sombre au coeur, paquets clairs devant
+    im = _feuilles(L_AT, H_AT, 17000, 5.2, ((22, 36, 13), (108, 130, 54)), 9, dens)
+    a = np.asarray(im, float).copy(); 
+    # le coeur des lobes est plein et sombre (l'intérieur du houppier, pas le ciel) ; les bords et les trous restent ajourés
+    coeur = np.array([[masse(x + 0.5, y + 0.5) for x in range(L_AT)] for y in range(H_AT)]); plein = (coeur > 0.42) & (b > 0.3) & (a[..., 3] < 255)
+    a[plein, :3] = a[plein, :3] * (a[plein, 3:] / 255) + np.array([20, 31, 13]) * (1 - a[plein, 3:] / 255); a[plein, 3] = 255
+    a[..., :3] *= (0.72 + 0.5 * bruit(L_AT, H_AT, 10, 5, 8))[..., None]
     vide = a[..., 3] < 8; a[vide, :3] = a[~vide][:, :3].mean(0)          # sous le vide, la couleur moyenne : pas de liseré sombre dans les mipmaps
     im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA'); s = io.BytesIO(); im.save(s, 'WEBP', quality=qualite, alpha_quality=60, method=6, exact=True)
     return s.getvalue(), im
@@ -65,8 +71,8 @@ def monde(p, x, y, rot, ech):
 def _ton(t, z, pale=1.0):
     """Écorce de platane à l'angle `t` et à la hauteur `z` : grandes plaques crème, olive et fauve en écharpe, les mêmes aux trois
     niveaux du modèle (le shader du bois ajoute de près ses taches par pixel) ; le pied plus sombre."""
-    f = math.sin(2 * t + 1.9 * z + 0.5) + math.sin(3 * t - 2.6 * z + 2.0) + 0.5 * math.sin(t + 5.1 * z)
-    c = ECORCE[0 if f > -0.1 else 1 if f < -0.95 else 2]; k = pale * (0.6 + 0.4 * min(1.0, z / 0.9))
+    f = math.sin(2 * t + 2.9 * z + 0.5) + math.sin(3 * t - 4.3 * z + 2.0) + 0.5 * math.sin(t + 7.1 * z)
+    c = ECORCE[0 if f > 0.1 else 1 if f < -0.7 else 2]; k = pale * (0.6 + 0.4 * min(1.0, z / 0.9))
     return [v * k for v in c]
 
 
@@ -95,7 +101,7 @@ def _branche(m, pts, r0, n):
     """Charpentière en tronçons, anneaux horizontaux, qui s'affine jusqu'à sa pointe ; plus grise et plus sombre dans le houppier."""
     av = None
     for q, p in enumerate(pts):
-        k = _anneau(m, p, r0 * (1.0, 0.62, 0.12)[q * 2 // max(1, len(pts) - 1)], n, 0.86 - 0.22 * q / max(1, len(pts) - 1), 0.5)
+        e = q / max(1, len(pts) - 1); k = _anneau(m, p, r0 * (1.0 - 0.88 * e ** 0.8), n, 0.86 - 0.22 * e, 0.5)
         if av is not None: _manchon(m, av, k, n)
         av = k
 
@@ -104,9 +110,9 @@ def bois():
     """Les trois niveaux du bois : (nom, maillage)."""
     A = {'position': 3, 'normal': 3, 'color': 3}; pres, moyen, loin = Maille(A), Maille(A), Maille(A)
     _fut(pres, 8, FUT)
-    for a, g, b, e in CHARP: _branche(pres, (a, g, b), e, 3)
-    _fut(moyen, 5, (FUT[0], FUT[3], FUT[5], FUT[7]))
-    for a, g, b, e in CHARP: _branche(moyen, (a, b), e, 3)
+    for *pts, e in CHARP: _branche(pres, pts, e, 3)
+    _fut(moyen, 5, (FUT[0], FUT[3], FUT[5], FUT[6]))
+    for *pts, e in CHARP: _branche(moyen, (pts[0], pts[-1]), e, 3)
     # de loin, un fût à trois pans de la teinte moyenne des plaques : le changement de niveau ne change pas sa clarté
     c = np.array(pres.a['color'][:8 * len(FUT) * 3]).reshape(-1, 3)[16:].mean(0); _fut(loin, 3, (FUT[0], (10.5, 0.1, 0.2, 0.0)), [float(v) for v in c])
     return [('platane', pres), ('platane-moyen', moyen), ('platane-loin', loin)]
@@ -128,24 +134,24 @@ class Houppiers(Maille):
         for sens in ((1, -1) if deux else (-1,)):
             nn = tuple(sens * q for q in n); nl = sum(nn[k] * VERS_SOLEIL[k] for k in range(3))
             # face au soleil : feuilles éclairées, un peu blanchies ; à contre-jour : le soleil traverse, jaune-vert ; à l'ombre des immeubles : froid
-            t = (0.5, 0.58, 0.56) if ombre else (0.9 + 0.32 * nl, 0.94 + 0.3 * nl, 0.8 + 0.25 * nl) if nl > 0 else (0.8 - 0.26 * nl, 0.94 - 0.28 * nl, 0.56 - 0.08 * nl)
+            t = (0.46, 0.52, 0.5) if ombre else (0.84 + 0.24 * nl, 0.86 + 0.22 * nl, 0.78 + 0.2 * nl) if nl > 0 else (0.76 - 0.16 * nl, 0.86 - 0.16 * nl, 0.6 - 0.04 * nl)
             C = [[q * alea * (0.8 if k < 2 else 1.08) for q in t] for k in range(4)]
             self.face(P, nn, uv=U, color=C)
 
     def arbre(self, x, y, rot, ech):
         """Houppier d'un platane posé comme sa copie de bois : une touffe au bout de chaque charpentière, deux grandes cartes
-        croisées en tête, une au cœur, deux nappes inclinées qu'on voit d'en dessous."""
+        croisées en tête, une au coeur, deux nappes inclinées qu'on voit d'en dessous."""
         r = self.r; Z = (0.0, 0.0, 1.0)
-        for q, (_, _, b, _) in enumerate(CHARP[:3]):
+        for q, (*_, b, _) in enumerate(CHARP[:3]):
             p = monde(b, x, y, rot, ech); a = r.rand() * math.pi; d = math.hypot(p[0] - x, p[1] - y) or 1.0; e = 0.5 + 0.7 * r.rand()
             c = (p[0] + (p[0] - x) / d * e, p[1] + (p[1] - y) / d * e, p[2] - 0.4 + 0.8 * r.rand())
             self.carte(c, (math.cos(a), math.sin(a), 0.0), Z, ech * (5.2 + 1.6 * r.rand()), ech * (4.6 + 1.2 * r.rand()))
-        t = monde(CHARP[3][2], x, y, rot, ech); a = r.rand() * math.pi
+        t = monde(CHARP[3][3], x, y, rot, ech); a = r.rand() * math.pi
         for q in range(2):
             b = a + q * (1.25 + 0.6 * r.rand()); c = (t[0] + 0.8 * (r.rand() - 0.5), t[1] + 0.8 * (r.rand() - 0.5), t[2] - 0.6 - 1.6 * q + 0.8 * r.rand())
             self.carte(c, (math.cos(b), math.sin(b), 0.0), Z, ech * (5.6 + 1.4 * r.rand()), ech * (5.6 + 1.2 * r.rand()))
-        a = r.rand() * math.pi; self.carte((x + 0.5 * (r.rand() - 0.5), y + 0.5 * (r.rand() - 0.5), ech * (9.3 + 0.9 * r.rand())), (math.cos(a), math.sin(a), 0.0), Z, ech * (6.2 + 1.0 * r.rand()), ech * (5.0 + 0.8 * r.rand()), k=0.7)
+        a = r.rand() * math.pi; self.carte((x + 0.5 * (r.rand() - 0.5), y + 0.5 * (r.rand() - 0.5), ech * (9.3 + 0.9 * r.rand())), (math.cos(a), math.sin(a), 0.0), Z, ech * (6.2 + 1.0 * r.rand()), ech * (5.0 + 0.8 * r.rand()), k=0.6)
         for q in range(2):
             a = r.rand() * 2 * math.pi; i = 0.5 + 0.25 * r.rand(); u = (math.cos(a), math.sin(a), 0.0); v = (-math.sin(a) * math.cos(i), math.cos(a) * math.cos(i), math.sin(i))
             c = (x + ech * 1.3 * math.cos(a + 1.57 + 3.14 * q), y + ech * 1.3 * math.sin(a + 1.57 + 3.14 * q), ech * (8.6 + 2.6 * q + 0.8 * r.rand()))
-            self.carte(c, u, v, ech * (6.0 + 1.2 * r.rand()), ech * (5.0 + 1.0 * r.rand()), deux=q == 0)
+            self.carte(c, u, v, ech * (6.0 + 1.2 * r.rand()), ech * (5.0 + 1.0 * r.rand()), deux=q == 0, k=0.85)
