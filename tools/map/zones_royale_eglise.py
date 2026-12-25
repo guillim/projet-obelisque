@@ -107,7 +107,7 @@ def eglise(T, F, solide):
     # entrecolonnement, celui de l'ouest rayé par l'ombre des colonnes
     cols = colonnes(); ys = sorted({y for x, y in cols if x < -W / 2 + EC + 0.1}); hc = he - so
     for za, zc in ((so, so + 6.5), (so + 6.5, so + 13.0), (so + 13.0, he - 3.4), (he - 3.4, he)):
-        for k in range(6): T.mur(-CELLA_X + k * CELLA_X / 3, CELLA_Y0, -CELLA_X + (k + 1) * CELLA_X / 3, CELLA_Y0, za, zc, (0, -1, 0), 'mur', 0, 1, (za - so) / hc, (zc - so) / hc)
+        for k in range(6): T.mur(-CELLA_X + k * CELLA_X / 3, CELLA_Y0, -CELLA_X + (k + 1) * CELLA_X / 3, CELLA_Y0, za, zc, (0, -1, 0), 'porche', 0, 1, (za - so) / hc, (zc - so) / hc)
     pas = ys[1] - ys[0]
     for s in (-1, 1):
         for y0 in ys[1:-1]:                                        # travée de l'axe d'une colonne à l'autre, bornée au mur

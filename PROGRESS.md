@@ -5350,3 +5350,10 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 - Place : `ROYALE_LOIN_EST`, `ROYALE_LOIN_DOS` (murs lointains), `MADELEINE.pierre` et `.fond` (temple), réglés sur la mesure à la porte (3 ; 108,5), zone fermée puis ouverte ; chiffres dans `docs/domaines/zones.md`. Le dernier réglage n'a pas été remesuré.
 - Paquet : baies du rez-de-chaussée renfoncées (arcs 0,42 m, devantures droites 0,30 m), vitrines et vantaux repeints dans l'atlas, bannes sobres. 52 390 → 53 482 triangles, 1 842 184 octets.
 - Reste visible au relais : combles et souches, platanes de la place, voitures garées.
+
+**Étape 3** (paquet v10) : vitrines, platanes, église, contre-allées, enrobé.
+- Vitrines tièdes avec reflet du ciel peint ; teinte par lot de copies d'arbres (`inst[].teinte`, moteur : `zones/paquet.ts`, `zones/inst.ts`) ; fond du porche presque noir (morceau d'atlas `porche`) ; cônes blancs et chaînes (16 groupes, 16 solides) ; peinture des contre-allées relevée sur la dalle ; enrobé grenu et plus chaud.
+- Paquet : 54 830 triangles, 2 008 316 octets (limite 2 097 152), 14 maillages, 23,0 Mo de textures.
+- Retour vers la place, v7 puis v10 : (12,2 ; 299) 132 → 124 appels, 292 601 → 262 815 triangles ; (0 ; 492) 124 → 124, 277 053 → 251 743 ; (−43,7 ; 525) 127 → 125, 277 837 → 255 581. Programmes : 132 avant et après l'ouverture.
+- Non fait : point 6 (grille et réverbère devant le héros, règle dans `decor/devant.ts`, en cours de modification par T290) ; écorce marbrée ; flanc du palais non reproduit (mesures dans `docs/domaines/zones.md`).
+- Non mesuré : temps d'image. Aucune suite de rendu lancée. Rien vu sur un téléphone.

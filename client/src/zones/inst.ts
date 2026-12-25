@@ -35,7 +35,7 @@ export function gabaritInstance(scene: THREE.Scene, mat: string): THREE.Instance
 /** Ce que la place dit de ses arbres (posé par decor/arbres.ts sur `t36-bois`) : ce fichier n'importe pas le décor. */
 export interface ModeleArbre { pied: (sc: number) => number; carreau: () => THREE.BufferGeometry; massif: (m: THREE.Matrix4, x: number, y: number, hs: number, hx: number) => THREE.Matrix4 }
 
-const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), C = new THREE.Color(), BLANC = new THREE.Color(1, 1, 1);
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), C = new THREE.Color(), C2 = new THREE.Color(), BLANC = new THREE.Color(1, 1, 1);
 function matrice(p: Float32Array, i: number, bas: number, large = 1): THREE.Matrix4 {
   const k = i * POSE, s = p[k + 4];
   return M.compose(P.set(p[k], p[k + 1] + bas, p[k + 2]), Q.setFromAxisAngle(Y, p[k + 3]), S.set(s * large, s, s * large));
@@ -140,18 +140,19 @@ export function monterCopies(scene: THREE.Scene, zone: string, inst: readonly In
     if (Math.hypot(x - ax, y - ay) < 4) return; ax = x; ay = y;
     for (const f of [...pres, legers]) if (f) f.n = 0;
     for (const r of regions) {
-      const p = r.d.poses, large = r.d.large ?? 1; if (r.f) r.f.n = 0;
+      const p = r.d.poses, large = r.d.large ?? 1, tv = r.d.teinte?.voute, tb = r.d.teinte?.bois; if (r.f) r.f.n = 0;
       for (let i = 0; i < r.niv.length; i++) {
         const k = i * POSE, px = p[k], pz = p[k + 2], n = r.niv[i] = r.proche ? niveauArbre(Math.hypot(px - x, -pz - y), r.niv[i]) : 3;
         const { u, cl } = tirer(px, pz);
         C.setRGB((0.84 + 0.3 * u) * cl, (0.9 + 0.18 * u) * cl, (0.7 + 0.5 * u) * cl);
         const feuil = matrice(p, i, modele.pied(p[k + 4]), large);
-        if (n === 0) for (let j = 1; j < pres.length; j++) { if (j !== 2 || !images) ajouter(pres[j], feuil, C); }
+        // T282 : le dessous du houppier (famille 1) prend la teinte du lot
+        if (n === 0) for (let j = 1; j < pres.length; j++) { if (j !== 2 || !images) ajouter(pres[j], feuil, j === 1 && tv ? C2.setRGB(C.r * tv[0], C.g * tv[1], C.b * tv[2]) : C); }
         if (n <= 1 && images) ajouter(images, feuil, C);
         // sans les images (?feuilles=0), les couronnes pleines restent jusqu'au niveau lointain
         if (n === 1 && !images) ajouter(pres[2] ?? null, feuil, C);
         if (n >= 2) ajouter(r.f, image ? modele.massif(M, px, -pz, p[k + 4], p[k + 4] * large).setPosition(px, p[k + 1] + modele.pied(p[k + 4]), pz) : feuil, C);
-        if (n <= 2 && r.proche) { C.setScalar(0.82 + 0.3 * u); ajouter(n === 0 ? pres[0] : legers, matrice(p, i, 0, large), C); }
+        if (n <= 2 && r.proche) { C.setScalar(0.82 + 0.3 * u); if (tb) C.setRGB(C.r * tb[0], C.g * tb[1], C.b * tb[2]); ajouter(n === 0 ? pres[0] : legers, matrice(p, i, 0, large), C); }
       }
       clore(r.f);
     }
