@@ -6138,6 +6138,33 @@ Décision, coût, limites : `docs/domaines/decor.md` (T392). Ici, ce qui a été
 - **Essayé ou écarté** : cubes et lasers à part (trois appels) ; nappes des fontaines en un passage (l'ordre des rayures arc-en-ciel changerait) ; deux bassins réunis (leur ordre avec les nappes change) ; béquille de la moto cachée de loin (aucun gain sur les pires vues).
 - **Programmes** : comptés avant la séparation des toits (aucune matière changée depuis), en mode d'essai, où le préchauffage du jeu ne tourne pas ; qu'aucun ne naisse après le toucher de départ n'est donc pas prouvé (`demarrage.mjs` le ferait).
 - **Non vérifié** : temps d'image, iPhone, scripts navigateur adaptés mais pas lancés (`nuit.mjs`, `passage.mjs`, `ouvertures.mjs`, `mosaique.mjs`), zones ouvertes, portes et lisses vues bouger à l'écran (contrôlées en vitest).
+## T385 — Boulevard Haussmann, brouillon du lieu (25 Dec)
+
+- L'outil de brouillon travaille dans un repère tourné (`RepereLieu`, `style.repere`) : relevé et soleil tournés à l'entrée, tout le reste ramené au jeu à la sortie. Pages de bordures et de peinture cuites dans le repère du jeu (le shader les lit par la position dans le monde), feuille de sol repliée en deux colonnes. `havre` s'en servira avec cap 124,7.
+- `volumes.py` : magasins à tours ou à gradins, monument nu, passerelles, rue au loin avec pavillon à horloge.
+- `horsJeu` : `HORS_JEU` dans `shared/lieux/index.ts`, lu par le contrôle et ses essais seulement ; la sonde ouvre un tel lieu seul, par un catalogue écrit le temps de la construction.
+- Paquets livrés non touchés. Rebâtis sur un relevé du jour, `tronchet` et `royale` sortent identiques avec l'outil d'avant et celui-ci, mais aucun des deux ne redonne le fichier versionné (déjà noté en T383) ; `tuileries` le redonne.
+- Un `floodfill` de Pillow sur une image tirée d'un tableau numpy ne fait rien sans `.copy()`.
+
+## T386 — Boulevard Haussmann, grands magasins, sol et fermetures (25 Dec)
+
+Détail, mesures et limites : `docs/lieux/haussmann.md` (T386). Champs de fiche : `docs/lieux/fiche.md`.
+
+- `grand_magasin.py` (`Etal`, `Front`, `tour`, `passerelle`), `atlas_magasins.py`, `fermetures.py` ; `volumes.py` ne garde que l'emprise, le noyau, le monument nu et la rue au loin.
+- Relief des magasins et mobilier dans les mêmes trois blocs `vcFlat` : 28 appels au lieu de 31 ; le mobilier de ce lieu n'a plus de `portee`.
+- Un quadrilatère se teste à l'ombre à 1,6 m devant lui : les occulteurs, en bandes de 4 m, débordent du mur et l'ombraient lui-même.
 ## T384 — Rue Tronchet : maisons, sol sous couvert, tour (25 Dec)
 
 Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
+
+## T389 — Raccord du boulevard Haussmann à la rue Tronchet (25 Dec)
+
+Description, façon d'ouvrir la suite et limites : `docs/lieux/haussmann.md` (T389), `tronchet.md` (T389), `fiche.md` (champs du raccord).
+
+- **Avant de toucher à quoi que ce soit** : outils fusionnés (T384 et T385/T386), `royale` v19, `tuileries` v19 et `tronchet` v3 rebâtis identiques à l'octet, à ordre des arbres du relevé égal. Cet ordre change d'une demande à l'autre chez la Ville : `brouillon.py` trie maintenant les arbres.
+- **`commun/voisin.py`** : lit le paquet de l'enfant, lance une image de visibilité depuis la rue du parent, garde les triangles vus. Avant la porte, les façades seules (un potelet y serait sans solide). `fond_angle.py` retiré.
+- **Taille** : page 3 724 305 → 3 725 293 octets (`claude/bold-ride-ywdny2` puis ici). Paquets : `tronchet` 1 398 812 → 1 453 824, `haussmann` 1 458 860 → 1 503 800, `royale` 1 918 152 → 1 919 012.
+- **Budgets** (`lieu.mjs`) : haussmann 55 286 triangles, 35 appels, 21,5 Mio ; tronchet 49 673, 39 appels, 21,7 Mio ; royale 58 932, 31 appels, 23,8 Mio.
+- **Images** (rendu logiciel, x 1) : 100 appels et 198 993 triangles au plus relevés sur les trajets et les vues au nord de y 662 ; vers l'ouest depuis (172, 1068), 68 appels et 137 000 triangles, 150 appels avant. À la porte de la Madeleine, église en face, boulevard dans le dos : 139 appels, 313 127 triangles à (-9 ; 658,7) ; 135 et 305 046 à (4,8 ; 657,3) en T384. Temps d'image non mesuré.
+- **Parcouru au clavier** : à pied de la Madeleine au bout est, à la barrière du Havre et retour. À la moto, de la Madeleine au bout est ; au retour, du boulevard à y 701 par la porte, puis à pied.
+- **Pilote à pied** (vu en T383 à (6,5 ; 670,5)) : ce n'est pas un défaut du lieu. Trois chocs (barrière encore fermée, voiture garée, borne, arbre) font une épave, qui jette le pilote (`explosion.ts`, `IMPACTS_HS`) ; mon pilote automatique en prend plus qu'un joueur. Chaque choc relevé a un obstacle visible à sa place.

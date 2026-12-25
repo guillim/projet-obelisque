@@ -19,6 +19,14 @@ _E = math.atan(1 / SH[2])
 VERS_SOLEIL = (-SH[0] * math.cos(_E), -SH[1] * math.cos(_E), math.sin(_E))
 
 
+def tourner_soleil(a):
+    """T385 : le soleil vu d'un repère de lieu tourné de `a` radians (`repere.RepereLieu`). À appeler avant d'importer les pièces : elles
+    prennent `SH` et `VERS_SOLEIL` à leur chargement."""
+    global SH, VERS_SOLEIL
+    c, s = math.cos(a), math.sin(a); SH = (SH[0] * c + SH[1] * s, SH[1] * c - SH[0] * s, SH[2])
+    VERS_SOLEIL = (-SH[0] * math.cos(_E), -SH[1] * math.cos(_E), VERS_SOLEIL[2])
+
+
 def lin1(c):
     c /= 255.0
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4

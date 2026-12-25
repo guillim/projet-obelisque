@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
 import { nomPaquet, ZONES } from '@shared/zones';
+import * as Lieux from '@shared/lieux';
 import { boxU, boxV, fermerZone, GRILLE, halfX, halfY, ouvrirZone, PORTE_MIN, staticGap, STATICS, stepClosures } from '@shared/world';
 import { WALKER_R } from '@shared/walker';
 import { asseoir } from '@shared/comportements/assis';
@@ -17,12 +18,14 @@ import { materiauxPalais, palais } from '../../src/decor/palais';
 import { SH } from '../../src/soleil';
 
 export const PAS = 0.25, DT = 1 / 60;
+/** T385 : lieux construits que le jeu n'ouvre pas encore (`horsJeu` de la fiche) : contrôlés comme les autres, absents de `ZONES`. */
+export const HORS_JEU = 'HORS_JEU' in Lieux ? Lieux.HORS_JEU : [];
 const DOSSIER = path.resolve(import.meta.dirname, '../../public/zones');
 
 /** Catalogue et paquet d'un lieu, lus comme la page les lit. */
 export async function charger(nom) {
-  const cat = ZONES.find(z => z.nom === nom);
-  if (!cat) throw new Error(`lieu inconnu : ${nom} (catalogue : ${ZONES.map(z => z.nom).join(', ')})`);
+  const cat = [...ZONES, ...HORS_JEU].find(z => z.nom === nom);
+  if (!cat) throw new Error(`lieu inconnu : ${nom} (catalogue : ${[...ZONES, ...HORS_JEU].map(z => z.nom).join(', ')})`);
   const fichier = path.join(DOSSIER, nomPaquet(cat));
   const texte = fs.readFileSync(fichier, 'utf8');
   const brut = await decompresser(deBase64(texte));

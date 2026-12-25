@@ -32,6 +32,11 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T401 | **Rare spontaneous scuffles between passers-by** (B642; owner, 25 Dec: « c'est une bonne idée, mais assez rare dans le jeu ») | doing | builder-gameplay | Never on the player unprovoked. `comportements.md` |
 | T391 | **Crowd views under 350,000 triangles** | doing | builder-visual | After T371, T390 and with B745. (78,−64) heading 135°: 529,024 at night, 442,015 by day; 1,192 of 3,528 night views over. Behind the stage the hidden audience is still drawn. Same look, fewer calls too. Backlog B743, B744 |
 | T393 | **People who belong in the night and in the snow** (B629, B639, B669) | doing | builder-visual | At night people near the camera are day-bright and saturated on dark ground, sunglasses on; in the Christmas world bare arms and shorts. Backlog B746, B747 |
+| T371 | **People at 2 to 16 m beyond the 24 detailed ones** (seen in the concert, 25 Dec) | doing | builder-visual | Angular hair, jagged hems, wedge shoulders: a finer near level for the seven crowd bodies, taken from the people pack once it is there; triangles under 350,000. Backlog B722 |
+| T390 | **Festival night under the draw-call limit** | todo | builder-visual | 155 calls at (22,−41) facing north at night, limit 150 (T322's count, 25 Dec; 154 before it): merge still pieces, same look. Backlog B740 |
+| T389 | **Boulevard Haussmann joined to the rue Tronchet** (draft T385, stores T386) | review | builder-visual | In the game: walk and ride from the Madeleine to the east end and back, `tronchet` v4, `haussmann` v2, `royale` v20. `ZONES_PROTO` 4: online it stays closed until the server is redeployed by hand. Left: gate of `havre` (area already prolonged, low barriers); frame time and iPhone not verified. `docs/lieux/haussmann.md` |
+| T160 | **Closer, lower camera on foot and in the car** (third look, item 1; B135): hero from 23 % to about 40 % of the screen height | waiting on the owner | — | He turned down framing changes on 19 Dec. Before/after images shown on 23 Dec; private test page made on 24 Dec with a button for three views, on foot 6 m / 2.9 m up (today), 4.7 / 2.35, 3.7 / 2.0 with 0.35 m to the side; in the car 8.6 / 3.7, 7.2 / 2.95, 6.1 / 2.4. Throwaway, its code is not in the repo |
+| T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (takes over B440) | blocked | builder (t194) | Tried and reverted (24 Dec): end behind the Saint-Honoré corner costs 13 % of passes (outer lane −8 %, inner −18 %), over the 5 % agreed; speed × 1.2 does not make it up. Owner to choose: keep today (cars shrink out at y = 302), take the loss, or 16 cars (lane ranks and old page/server compatibility to build). `docs/domaines/zones.md`, Limits |
 
 ## Backlog (not ordered, not started)
 
@@ -182,7 +187,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B745 | People's own draw calls: 60 of 159 in the worst view (78,−64). First the hair, a second call per body and level (17 there), then fewer levels per body | todo |
 | B639 | Review of the people: the crêpe queue stands body to body; T303: no truly fat body yet | later |
 | B737 | T382 : sol de Tronchet à 37 cm par texel en travers (46 avant T384), budget des textures à 88 % | todo |
-| B740 | T384 : Tronchet, bossages du n° 7 peu lisibles à l'ombre, branches hautes encore claires, ciel visible au bout de la rue des Mathurins | todo |
+| B740 | T384 : Tronchet, bossages du n° 7 peu lisibles à l'ombre, branches hautes encore claires | todo |
 | B714 | Église, terrasses à massifs et semis de statues encore hors de la bibliothèque des lieux (T363) | todo |
 | B716 | T363 : avant un lieu à l'ouest ou au sud, découper le lointain de la place (`lointain-ville`, `t210-massifs`, dalle de `decor/bords.ts`) en pièces remplaçables | todo |
 | B717 | T363 : brouillon `rue` autour d'une place à monument : façades et voitures manquent derrière | todo |
