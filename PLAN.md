@@ -36,6 +36,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T394 | **East garden wall and far river bank with life in them** (scenery look of 25 Dec, B702) | doing | builder-visual | Seen from the start and the crossing: a long blank wall, a flat grey strip across the river, a bare bridge deck. Backlog B748, B749 |
 | T160 | **Closer, lower camera on foot and in the car** (third look, item 1; B135): hero from 23 % to about 40 % of the screen height | waiting on the owner | — | He turned down framing changes on 19 Dec. Before/after images shown on 23 Dec; private test page made on 24 Dec with a button for three views, on foot 6 m / 2.9 m up (today), 4.7 / 2.35, 3.7 / 2.0 with 0.35 m to the side; in the car 8.6 / 3.7, 7.2 / 2.95, 6.1 / 2.4. Throwaway, its code is not in the repo |
 | T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (takes over B440) | blocked | builder (t194) | Tried and reverted (24 Dec): end behind the Saint-Honoré corner costs 13 % of passes (outer lane −8 %, inner −18 %), over the 5 % agreed; speed × 1.2 does not make it up. Owner to choose: keep today (cars shrink out at y = 302), take the loss, or 16 cars (lane ranks and old page/server compatibility to build). `docs/domaines/zones.md`, Limits |
+| T393 | **People who belong in the night and in the snow** (B629, B639, B669) | review | builder-visual | Night: people had 14 times the ground's red from the hemisphere light, all round; now their own cool ambient, lit from the side by moon, lamps and three festival sources, mostly dark clothes, no sunglasses. Christmas: sleeves, tights, gloves, collars and woolly hats painted by the shader, hats and scarves near. Day identical to the pixel, page +6 KB. Left: frame time and iPhone not verified; B746, B747. Branch `t393-gens-nuit-noel` |
 
 ## Backlog (not ordered, not started)
 
@@ -186,6 +187,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B745 | People's own draw calls: 60 of 159 in the worst view (78,−64). First the hair, a second call per body and level (17 there), then fewer levels per body | todo |
 | B639 | Review of the people: the crêpe queue stands body to body; T303: no truly fat body yet | later |
 | B737 | T382 : sol de Tronchet à 37 cm par texel en travers (46 avant T384), budget des textures à 88 % | todo |
+| B746 | Christmas without the people pack: the ten fallback bodies keep bare arms and legs (T393) | todo |
+| B747 | Christmas: h3's afro comes through the woolly hat; other players online wear neither hat nor scarf (T393) | todo |
 | B740 | T384 : Tronchet, bossages du n° 7 peu lisibles à l'ombre, branches hautes encore claires | todo |
 | B714 | Église, terrasses à massifs et semis de statues encore hors de la bibliothèque des lieux (T363) | todo |
 | B716 | T363 : avant un lieu à l'ouest ou au sud, découper le lointain de la place (`lointain-ville`, `t210-massifs`, dalle de `decor/bords.ts`) en pièces remplaçables | todo |
