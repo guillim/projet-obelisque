@@ -354,7 +354,7 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
  *  chanteuse sur sa scène) est-il devant le dos du joueur alors que tout y est ouvert ? Qui le dessine le cache alors : personne ne
  *  reste debout en l'air. État de la dernière image regardée ; hystérésis sur la part de l'ouverture (`DEVANT.emporte`). */
 export function emporte(x: number, y: number, z: number): boolean {
-  if (parti && objet && dansPlein(objet, x, y)) return true;   // (T396) dans l'objet ouvert (le vendeur) : il part avec lui, où qu'il s'y tienne
+  if (parti && objet && z > 0 && dansPlein(objet, x, y)) return true;   // (T396) sur le plancher de l'objet ouvert (le vendeur) : il part avec lui, où qu'il s'y tienne
   return parti && z > DEVANT.plat && (x - CAM.x) * VUE.f.x + (y - CAM.y) * VUE.f.y + (z + DEVANT.centre - CAM.z) * VUE.f.z < dos;
 }
 /** Le décor est-il en train de s'ouvrir devant le joueur (trame posée, même en fondu) ? T391 : ce qui se tenait derrière doit alors être dessiné. */
