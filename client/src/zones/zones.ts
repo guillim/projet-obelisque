@@ -18,9 +18,11 @@ import { hdBase } from '../hd';
  *  (donc déjà compilés pour cette forme : aucun programme de plus). Toujours le matériau d'origine, jamais sa variante du paquet
  *  photo : celle-ci lit des textures que la garde peut retirer en cours de partie. */
 function materiau(scene: THREE.Scene, nom: string): THREE.Material | null {
-  let m: THREE.Material | null = null;
-  scene.traverse(o => { const x = o as THREE.Mesh; if (!m && x.isMesh && !(x as unknown as THREE.InstancedMesh).isInstancedMesh && !(x as unknown as THREE.SkinnedMesh).isSkinnedMesh && !Array.isArray(x.material) && x.material.name === nom) m = hdBase(x.material); });
-  return m;
+  let m: THREE.Material | null = null, copies: THREE.Material | null = null;
+  scene.traverse(o => { const x = o as THREE.Mesh; if (m || !x.isMesh || (x as unknown as THREE.SkinnedMesh).isSkinnedMesh || Array.isArray(x.material) || x.material.name !== nom) return;
+    // T261 : un matériau que la place ne dessine qu'en instances (le bois des arbres) ne sert qu'aux modèles d'un paquet, dessinés de même
+    if ((x as unknown as THREE.InstancedMesh).isInstancedMesh) { if (!o.name.startsWith('zone-')) copies ??= hdBase(x.material); } else m = hdBase(x.material); });
+  return m ?? copies;
 }
 /** Le matériau `base` de la place avec les textures du paquet. Une texture remplace soit une propriété du matériau (`map`), soit
  *  l'uniforme du même nom que pose son crochet. Le crochet et la clé de programme restent ceux de `base` : three.js retrouve le
