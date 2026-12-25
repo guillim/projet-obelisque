@@ -10,6 +10,7 @@ import { AI_CARS, CAR_SLOTS, COINS, F1_SLOT, MAX_PLAYERS, MOTO_SLOT, PLAYER_COLO
 import type { PoseTour, Tour } from '@shared/looping';
 import { makeWalker } from '@shared/walker';
 import { glslTons, TONS } from '../soleil';
+import { poserAir } from '../decor/air';
 import { makeTraffic, type Obstacle } from '@shared/traffic';
 import { makeBody, makePeds, type Autre, type PedGo } from '@shared/peds';
 import { VENDOR } from '@shared/camion';
@@ -61,6 +62,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 const TONS_VIDE = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
 if (!THREE.ShaderChunk.tonemapping_pars_fragment.includes(TONS_VIDE)) throw new Error('fonction de tons : le bloc de Three.js a changé');
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(TONS_VIDE, glslTons());
+poserAir();
 renderer.toneMapping = THREE.CustomToneMapping;
 renderer.toneMappingExposure = TONS.expo;
 export const PR_MAX = Math.min(window.devicePixelRatio || 1, 2), PR_MIN = 0.75;

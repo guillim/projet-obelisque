@@ -4,8 +4,11 @@ import * as THREE from 'three';
 import { groundAt, surfaceAt } from '@shared/world';
 import { surAcces } from '@shared/looping';
 import { CROSSINGS, inPoly, kerbGeometry, kerbMaterial, PLAQUE_BORD, PLAQUE_COTES, PLAQUE_JOINT, plaquesFonte, surPassage } from '../src/marks';
-import { OMBRE_FONCE, OMBRE_JOUR, ombreSurSol, SOL_SOLEIL_JOUR, srgb, tons } from '../src/soleil';
-import { tachesMat, TACHE_SOL, teinteTache } from '../src/contact';
+import { OMBRE_FONCE, OMBRE_JOUR, ombreSurSol, SOL_JOUR, SOL_SOLEIL_JOUR, srgb, tons } from '../src/soleil';
+import { tachesMat, TACHE_PAVE, tachePave, TACHE_SOL, teinteTache } from '../src/contact';
+
+// dalles claires au soleil à l'écran, sol assombri (sonde de T295 : caméra du jeu, vue vers le soleil, pixels au soleil de niveau 152)
+const DALLES_T295 = [156, 151, 144];
 import { GOMME, MARGE, peintureGeometry, peintureMaterial, poserPeinture, rubansPeinture, tracesPneus } from '../src/decor/peinture';
 
 describe('B395 : autour d\'une plaque de fonte, le sol lui-même', () => {
@@ -92,10 +95,11 @@ describe('B290 : les taches d\'ombre s\'accordent aux ombres cuite et dynamique 
   const inverse = (cible: number[]) => { let L = [0.3, 0.3, 0.3];
     for (let i = 0; i < 400; i++) { const e = ecran(L); L = L.map((v, k) => Math.max(1e-5, v * (1 + 0.5 * (cible[k] - e[k]) / 255 / Math.max(e[k] / 255, 0.05)))); }
     return L; };
-  const DALLE = 0.62, dalle = inverse([185, 177, 170]);
+  // T295 (B622) : le sol de jour est assombri (`SOL_JOUR`) ; dalles au soleil mesurées à l'écran (les mêmes que `lumiere.test.ts`)
+  const DALLE = 0.62, dalle = inverse(DALLES_T295).map(v => v / SOL_JOUR);
   // texel de luminance d'un sol gris de luminance linéaire `alb` (canal R de la carte du sol, codé sRGB)
   const texel = (alb: number) => srgb(alb);
-  const mesure = (alb: number, tache: (r: number) => number[]) => { const soleil = dalle.map(v => v * alb / DALLE), es = ecran(soleil), o = ombreSurSol(alb), sol = ecran(soleil.map((v, i) => v / SOL_SOLEIL_JOUR[i] * o[i])), t = tache(texel(alb)), ta = es.map((v, i) => v * t[i]);
+  const mesure = (alb: number, tache: (r: number) => number[]) => { const soleil = dalle.map(v => v * SOL_JOUR * alb / DALLE), es = ecran(soleil), o = ombreSurSol(alb * SOL_JOUR), sol = ecran(soleil.map((v, i) => v / SOL_SOLEIL_JOUR[i] * o[i])), t = tache(texel(alb)), ta = es.map((v, i) => v * t[i]);
     return { part: lum(ta) / lum(es) / (lum(sol) / lum(es)), br: ta[2] / ta[0] / (sol[2] / sol[0]), ecart: Math.max(...ta.map((v, i) => Math.abs(v - sol[i]))) }; };
   const avant = () => teinteTache(null).map((_, i) => Math.pow(OMBRE_JOUR[i], Math.log(srgb(tons(Array(3).fill(0.3 * OMBRE_JOUR[1]))[1]) / srgb(tons(Array(3).fill(0.3))[1])) / Math.log(OMBRE_JOUR[1])));
   const SOLS = [0.62, 0.5, 0.42, 0.32, 0.25, 0.19];
@@ -104,9 +108,15 @@ describe('B290 : les taches d\'ombre s\'accordent aux ombres cuite et dynamique 
     for (const alb of SOLS) { const m = mesure(alb, r => teinteTache(r));
       expect(m.part).toBeGreaterThan(0.95); expect(m.part).toBeLessThan(1.05); expect(m.br).toBeGreaterThan(0.95); expect(m.br).toBeLessThan(1.05); expect(m.ecart).toBeLessThan(3); }
   });
-  it('la tache d\'avant échoue : plus sombre sur les pavés, moins bleue partout', () => {
-    expect(mesure(0.32, avant).part).toBeLessThan(0.92); expect(mesure(0.32, avant).ecart).toBeGreaterThan(5);
+  it('la tache d\'avant T200 échoue (moins bleue partout), et la teinte du relevé, gardée pour la nuit, échouerait de jour sur les pavés', () => {
     for (const alb of SOLS) expect(mesure(alb, avant).br).toBeLessThan(0.95);
+    const nuit = mesure(0.32, r => teinteTache(r, OMBRE_JOUR, TACHE_SOL.pave)); expect(nuit.part).toBeGreaterThan(1.05);
+  });
+  it('T295 : de jour le relevé de la tache ne vaut plus que 3 % à l\'écran ; la nuit et Noël gardent les deux teintes d\'avant', () => {
+    expect(tachePave(true)).toEqual(TACHE_SOL.paveJour); expect(tachePave(false)).toEqual([1.127, 1.149, 1.226]); expect(TACHE_SOL.clair).toEqual([0.945, 0.997, 1.1]);
+    const plat = teinteTache(null, OMBRE_JOUR, tachePave(true)), pave = teinteTache(texel(0.32), OMBRE_JOUR, tachePave(true));
+    pave.forEach((v, i) => { expect(v / plat[i]).toBeGreaterThan(1.02); expect(v / plat[i]).toBeLessThan(1.04); });
+    expect(teinteTache(texel(0.32), OMBRE_JOUR, tachePave(false))[0]).toBeGreaterThan(plat[0] * 1.05);
   });
   it('le texel lu donne la luminance du sol : k × R² suit lum / seuil à 0,07 près sur les sols sombres', () => {
     for (const alb of [0.42, 0.32, 0.25, 0.19]) expect(Math.abs(TACHE_SOL.k * texel(alb) ** 2 - alb / OMBRE_FONCE.seuil)).toBeLessThan(0.07);
@@ -120,7 +130,8 @@ describe('B290 : les taches d\'ombre s\'accordent aux ombres cuite et dynamique 
     const bloc = sh.fragmentShader.slice(sh.fragmentShader.indexOf('#include <dithering_fragment>'));
     expect(bloc).not.toContain('pow('); expect(bloc.match(/texture2D/g)!.length).toBe(1); expect(bloc).toContain('vec2 sk = vSol.z < 0.5 || vSol.z > 3.5 ? texture2D( solCuit, vSol.xy ).rg : vec2( 0.0 );');
     expect(sh.fragmentShader).not.toContain('uniform vec3 solOmbre');
-    expect(sh.vertexShader.match(/pow\( solOmbre \* vec3/g)!.length).toBe(2);
+    expect(sh.vertexShader.match(/pow\( solOmbre \* vec3/g)!.length).toBe(1); expect(sh.vertexShader).toContain('vOmB = pow( solOmbre * tachePave, vec3(');
+    expect(sh.vertexShader).toContain('uniform vec3 tachePave;'); expect(sh.uniforms.tachePave).toBe(TACHE_PAVE);
     // hors de la place, la tache ne lit toujours rien (T185)
     expect(sh.vertexShader).toContain('? 2.0 : aTuile');
   });
