@@ -6332,3 +6332,14 @@ Description, mesures et limites : `docs/lieux/havre.md` (T402). Champs de fiche 
 - **`voisin.py`** : `Porte` (repère d'une porte, couper un maillage au plan), `raccorder` (vue du voisin à travers une porte, dans les deux sens), `_feuille` (son sol et un morceau de sa feuille) ; `_voir` regarde vers l'axe de la porte quand elle est en biais. `volumes.rue_loin` et `silhouettes` sont partis.
 - **Fausse piste** : un premier pan au bout est reliait les deux fronts par la corde ; l'angle du relevé est arrondi et l'immeuble passait devant. Il en faut deux.
 - **`royale` v20 inchangé** après le crochet des pignons (`Facades.pignon`), actif dans les seuls lieux en biais.
+## T411 — Le corps freine après une course (25 déc., builder-visual)
+
+Décision, chiffres, limites, contrôles : `docs/domaines/personnages.md` (T411). Ici, ce qui a été essayé.
+
+- **Avant** : en 0,43 s le corps était droit, bras le long du corps ; T99 posait les pieds, le buste ne disait rien de la vitesse perdue.
+- **Sauts trouvés et corrigés en route** : le choix du pied de devant changeait d'un coup l'écart des bras (7,3 cm de main par image à 120 Hz : l'écart et la levée ont chacun leur ressort) ; le bassin descendait de ce qui manquait à la jambe (3,7 cm par image : sixième voie bornée à 6 cm) ; choisi seulement par la position, le pied de devant pouvait être celui qui est tenu au sol, et le corps s'asseyait sur ses deux pieds joints.
+- **Pied qui reculait** : déjà là avant T411 mais talon levé, donc peu visible ; bassin plus bas, le pied restait au ras du sol et reculait de 10 cm. Cause dans `pieds.ts` (point tenu à l'avant du pied du clip, alors que le pied est dessiné à plat).
+- **Force baissée après la première planche** : à 0,52 rad de buste et 0,7 d'écart, les bras montaient à l'horizontale et l'arrêt du sprint lisait comme un surfeur.
+- **Repère du test** : la hauteur de repos d'un pied se prend au plus bas de l'arrêt du témoin, pas à sa dernière image (un pied y est encore en petit pas : 50 cm de faux glissement).
+- **Page** : 3 805 621 → 3 809 822 octets (+4 201, deux builds du même arbre, sans et avec la couche). Appels de dessin et triangles : aucun maillage touché, non mesurés. Temps d'image non mesuré.
+- **Non lancé** : tout essai de rendu (`anim`, `marche`, `postures`, `regression`, `multi`, `ab`, `perf`).
