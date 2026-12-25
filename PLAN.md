@@ -26,8 +26,6 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T440 | **Fresh-eyes review of the whole route** Madeleine → rue Tronchet → boulevard Haussmann → gare Saint-Lazare, then one correction round (owner, 25 Dec) | doing | goldfish-reviewer | After the merge of T402. Then: correct the skill `ajouter-un-lieu` with what misled us and the measured cost |
-| T442 | **Scenery fixes on the route to Saint-Lazare** (T440, points 3 to 11) | review | builder-visual | Points 1 to 10 fixed, seen before/after at the game camera (4 packs). Two worst views no heavier. Remains: B785; rendering tests, night and iPhone not verified. |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
 
 ## Backlog (not ordered, not started)
