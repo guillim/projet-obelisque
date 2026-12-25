@@ -28,8 +28,8 @@ export interface Point { x: number; y: number }
 interface Auteur { victimes: Map<number, number>; temoins: Map<number, number> }   // personne -> heure de fin
 /** mode : 0 temps de réaction, 1 il s'écarte, 2 il regarde. a : auteur dont il s'écarte ; ang : biais de la direction tenue. */
 interface Etat { mode: number; a: number; t: number; ang: number; deja: boolean; go: PedGo }
-export interface Temoins { h: number; auteurs: Map<number, Auteur>; peds: Map<number, Etat>; foule: Map<number, Etat> }
-export const makeTemoins = (): Temoins => ({ h: 0, auteurs: new Map(), peds: new Map(), foule: new Map() });
+export interface Temoins { h: number; /** pas de foule comptés (tranches) */ pas: number; auteurs: Map<number, Auteur>; peds: Map<number, Etat>; foule: Map<number, Etat> }
+export const makeTemoins = (): Temoins => ({ h: 0, pas: 0, auteurs: new Map(), peds: new Map(), foule: new Map() });
 
 const hauts = (x0: number, y0: number, x1: number, y1: number): boolean => {
   for (let i = 0; i < STATICS.length; i++) if (staticZ(STATICS[i]) >= YEUX && crosses(STATICS[i], x0, y0, x1, y1)) return true;
@@ -74,25 +74,42 @@ export interface Contexte {
 // a : clé de l'auteur, négative pour moi et les autres joueurs
 const vu = { a: 0, x: 0, y: 0, r: 0, d: 0 };
 /** L'auteur le plus proche dont `id` a vu un coup (dans `vu`) ; false s'il n'y en a pas. La victime, elle, a sa propre réaction. */
-function craint(T: Temoins, C: Contexte, id: number, x: number, y: number): boolean {
+function craint(C: Contexte, id: number, x: number, y: number): boolean {
   let oui = false;
-  for (const [k, a] of T.auteurs) {
-    if (!a.temoins.has(id) || a.victimes.has(id) || C.reste?.(id, k)) continue;
-    const p = C.ou(k); if (!p) continue;
-    const d = det.hypot(x - p.x, y - p.y), r = rayon(T, k);
-    if (r && (!oui || d - r < vu.d - vu.r)) { oui = true; vu.a = k; vu.x = p.x; vu.y = p.y; vu.r = r; vu.d = d; }
+  for (let n = 0; n < nActifs; n++) {
+    const q = actifs[n];
+    if (!q.a.temoins.has(id) || q.a.victimes.has(id)) continue;
+    const d = det.hypot(x - q.x, y - q.y);
+    // `reste` est le plus cher : seulement pour un auteur qui compterait
+    if ((oui && d - q.r >= vu.d - vu.r) || C.reste?.(id, q.k)) continue;
+    oui = true; vu.a = q.k; vu.x = q.x; vu.y = q.y; vu.r = q.r; vu.d = d;
   }
   return oui;
 }
+// La part de chaque auteur (position, rayon), calculée une fois par pas et non une fois par témoin
+const actifs: { k: number; a: Auteur; x: number; y: number; r: number }[] = [];
+let nActifs = 0;
+function relever(T: Temoins, C: Contexte): void {
+  nActifs = 0;
+  for (const [k, a] of T.auteurs) {
+    const r = rayon(T, k), p = r ? C.ou(k) : null; if (!p) continue;
+    const q = actifs[nActifs] ??= { k, a, x: 0, y: 0, r };
+    q.k = k; q.a = a; q.x = p.x; q.y = p.y; q.r = r; nActifs++;
+  }
+}
 
-const pres: Prop[] = [], q = { x: 0, y: 0 };
+const pres: Prop[] = [], q = { x: 0, y: 0 }, fixes: typeof STATICS = [];
 /** Peut-on aller tout droit de (x0, y0) à (x1, y1) ? Ni décor, ni mobilier ou barrière, ni camion, ni chaussée, ni hors de l'aire. */
 export function libre(x0: number, y0: number, x1: number, y1: number, r: number, props: Prop[]): boolean {
   const L = det.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(L / 0.2));
+  // le décor fixe autour du trajet, trié une fois et non à chaque point
+  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, large = 60 + L / 2;
+  fixes.length = 0;
+  for (let i = 0; i < STATICS.length; i++) { const s = STATICS[i]; if (Math.abs(s.x - mx) < large && Math.abs(s.y - my) < large) fixes.push(s); }
   for (let k = 1; k <= n; k++) {
     const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n;
     if (margeAire(x, y) < r || inTruck(x, y) || surfaceAt(x, y) === 'road') return false;
-    for (let i = 0; i < STATICS.length; i++) { const s = STATICS[i]; if (Math.abs(s.x - x) < 60 && Math.abs(s.y - y) < 60 && staticGap(s, x, y) < r) return false; }
+    for (let i = 0; i < fixes.length; i++) { const s = fixes[i]; if (Math.abs(s.x - x) < 60 && Math.abs(s.y - y) < 60 && staticGap(s, x, y) < r) return false; }
     for (let i = 0, m = mobilierPres(props, x, y, 2.5, pres); i < m; i++) { propNearest(pres[i], x, y, q); if (det.hypot(q.x - x, q.y - y) < pres[i].r + r) return false; }
   }
   return true;
@@ -105,10 +122,11 @@ const debout = (p: Ped) => p.down <= 0 && p.stag <= 0 && p.tk === 0 && p.lull <=
 /** Les n premiers promeneurs : une consigne pour qui s'écarte ou regarde, là où go est libre. Un sorti de la foule garde la sienne. */
 export function pasPromeneurs(T: Temoins, C: Contexte, peds: readonly Ped[], n: number, go: (PedGo | null)[], dt: number): void {
   if (!T.auteurs.size && !T.peds.size) return;
+  relever(T, C);
   for (let i = 0; i < n; i++) {
     const p = peds[i], s = p.st;
     const z = PED_ZONES[zoneAt(s.x, s.y)];
-    if (go[i] || !debout(p) || !z || !craint(T, C, i, s.x, s.y)) { T.peds.delete(i); continue; }
+    if (go[i] || !debout(p) || !z || !craint(C, i, s.x, s.y)) { T.peds.delete(i); continue; }
     let e = T.peds.get(i);
     if (!e) { if (vu.d >= vu.r) continue; T.peds.set(i, e = etat(vu.a, i)); }
     const g = e.go;
@@ -162,6 +180,9 @@ function choisir(c: Crowd, i: number, ax: number, ay: number, r: number, cap: nu
   return false;
 }
 
+const TRANCHES = 4;                      // la foule est revue par quarts : une décision tous les 4 pas, le déplacement à chaque pas
+const CHOIX_PAS = 3;                     // places cherchées par pas au plus (la recherche est le plus cher) ; les autres au tour suivant
+
 /** La foule : qui est debout s'écarte par ses pas (stepCrowd l'y mène, puis le ramène) ; les marcheurs passent plus au large. */
 export function pasFoule(T: Temoins, C: Contexte, c: AmbCrowd | Crowd, dt: number): void {
   const amb = (c as AmbCrowd).amb;
@@ -174,28 +195,33 @@ export function pasFoule(T: Temoins, C: Contexte, c: AmbCrowd | Crowd, dt: numbe
     }
     return 0;
   };
+  relever(T, C);
+  const tour = T.pas++ % TRANCHES; let choix = CHOIX_PAS;
   // les témoins debout qui n'ont pas encore réagi, puis ceux qui sont en train
   for (const a of T.auteurs.values()) for (const id of a.temoins.keys()) {
     const i = id - FOULE;
     // les places de réserve d'une zone changent de personne : elles n'ont pas de souvenir ici (T315)
-    if (i < 0 || i >= (amb?.fin ?? c.n) || T.foule.has(i) || amb?.kind[i] || c.assis?.[i] || c.out[i]) continue;
-    if (craint(T, C, id, specX(c, i), specY(c, i)) && vu.d < (i < (c.n0 ?? SPEC_N) ? Math.min(vu.r, CONCERT_R) : vu.r)) T.foule.set(i, etat(vu.a, id));
+    if (i < 0 || (i + tour) % TRANCHES || i >= (amb?.fin ?? c.n) || T.foule.has(i) || amb?.kind[i] || c.assis?.[i] || c.out[i]) continue;
+    if (craint(C, id, specX(c, i), specY(c, i)) && vu.d < (i < (c.n0 ?? SPEC_N) ? Math.min(vu.r, CONCERT_R) : vu.r)) T.foule.set(i, etat(vu.a, id));
   }
   for (const [i, e] of T.foule) {
     const concert = i < (c.n0 ?? SPEC_N);
     const fin = () => { e0.x[i] = e0.y[i] = 0; c.act[i] = 1; T.foule.delete(i); };
-    if (c.out[i] || !craint(T, C, FOULE + i, specX(c, i), specY(c, i))) { fin(); continue; }
+    if (c.out[i] || !nActifs) { fin(); continue; }
+    if ((i + tour) % TRANCHES) continue;
+    if (!craint(C, FOULE + i, specX(c, i), specY(c, i))) { fin(); continue; }
     const r = concert ? Math.min(vu.r, CONCERT_R) : vu.r;
     if (e.mode === 0) {
       // l'auteur est passé avant la fin du temps de réaction : personne ne bouge
       if (vu.d >= r && !e.deja) { fin(); continue; }
-      e.t -= dt; if (e.t > 0) continue;
+      e.t -= dt * TRANCHES; if (e.t > 0 || !choix) continue;
+      choix--;
       if (choisir(c, i, vu.x, vu.y, r, concert ? CONCERT_ECART : r + 0.5, C.props)) { e.mode = 1; e.deja = true; e.t = 1; } else if (e.deja) { e.mode = 1; e.t = 1; } else fin();
       continue;
     }
     if (det.hypot(c.hx[i] - vu.x, c.hy[i] - vu.y) > r + MARGE) { fin(); continue; }
     // l'auteur est revenu sur lui : il se déplace encore, après un nouveau temps de réaction
-    e.t = Math.max(0, e.t - dt);
+    e.t = Math.max(0, e.t - dt * TRANCHES);
     if (e.t === 0 && vu.d < r - 1) { e.mode = 0; e.t = retard(FOULE + i); }
   }
 }

@@ -3,8 +3,8 @@
 // la sortie et le retour y font, la réaction d'un groupe, qui cède sa place de réserve, et qui sort de la foule parce qu'il se souvient.
 // Coût nul par pas tant que personne n'a de souvenir.
 import { hypot } from '@shared/maths';
-import { aCaractere, auteurDe, cleDe, type Vu, C_BAGARREUR, C_PEUREUX, M_FLEE, M_IDLE, makePersonne, PERSONNE_RIEN, rally, RALLY_RANGE, REPLI_IN, REPLI_OUT, retenirCoup, tirerCaractere, vieillir, VOIT_CD, VOIT_IN, VOIT_OUT, type Personne } from '@shared/npc';
-import { fichesFoule } from '@shared/comportements/foule-fiches';
+import { aCaractere, auteurDe, cleDe, type Vu, C_BAGARREUR, C_PEUREUX, M_FLEE, M_IDLE, makePersonne, PERSONNE_RIEN, rally, RALLY_RANGE, REPLI_IN, REPLI_OUT, retenirCoup, vieillir, VOIT_CD, VOIT_IN, VOIT_OUT, type Personne } from '@shared/npc';
+import { caractereZone, fichesFoule } from '@shared/comportements/foule-fiches';
 import { humeur, REGARD } from '@shared/foule-humeur';
 import { specX, specY } from '@shared/concert';
 import { concertView, crowd, minds, PED_AMB, PROMO_N, promo, shown, specPos } from './monde';
@@ -38,13 +38,28 @@ export function quitter(k: number): void {
   if (e.fiches[i].souvenirs.length) e.suivis.add(i);
   m.pers = makePersonne(); m.g = -1; m.pours = 0;
 }
-/** La place de réserve à libérer pour un motif plus fort, -1 sinon. Ni un ami, ni qui est dans un geste ; d'abord qui ne fait plus rien. */
-export function aCeder(motif: number, enGeste: (p: number) => boolean): number {
-  const e = etat(); let best = -1, rang = motif, age = -1;
+/** La place de réserve à libérer pour un motif plus fort, -1 sinon. Ni un ami, ni qui est dans un geste ; d'abord qui ne fait plus rien,
+ *  puis qui est le plus près de sa place. `ecart` : sa distance à sa place, Infinity si on le verrait la rejoindre. Un geste reçu (motif 2)
+ *  ne reste jamais sans effet pour autant : faute d'un autre, il prend parmi ceux-là le plus loin de la caméra (`recul`). */
+export function aCeder(motif: number, enGeste: (p: number) => boolean, ecart: (p: number) => number, recul: (p: number) => number): number {
+  const e = etat();
+  // rang de la place k ; `motif` ou plus : elle ne se cède pas
+  const rangDe = (k: number) => {
+    const p = PED_AMB + k, m = minds[p]; if (promo[k] < 0 || m.fr > 0 || enGeste(p)) return motif;
+    return nowMs - e.quand[k] < FRAIS * 1000 ? e.motif[k] : e.motif[k] === INVITE ? INVITE : m.mode !== M_IDLE || m.pours > 0 ? 1 : 0;
+  };
+  let best = -1, rang = motif, age = -1, pres = Infinity;
   for (let k = 0; k < PROMO_N; k++) {
-    const p = PED_AMB + k, m = minds[p]; if (promo[k] < 0 || m.fr > 0 || enGeste(p)) continue;
-    const a = nowMs - e.quand[k], r = a < FRAIS * 1000 ? e.motif[k] : e.motif[k] === INVITE ? INVITE : m.mode !== M_IDLE || m.pours > 0 ? 1 : 0;
-    if (r < rang || (r === rang && best >= 0 && a > age)) { best = k; rang = r; age = a; }
+    const r = rangDe(k); if (r >= motif || r > rang) continue;
+    const a = nowMs - e.quand[k], d = Math.round(ecart(PED_AMB + k)); if (d === Infinity) continue;
+    if (r < rang || d < pres || (d === pres && a > age)) { best = k; rang = r; age = a; pres = d; }
+  }
+  if (best >= 0 || motif < 2) return best;
+  let loin = -1;
+  for (let k = 0; k < PROMO_N; k++) {
+    const r = rangDe(k); if (r >= motif || r > rang) continue;
+    const d = recul(PED_AMB + k);
+    if (r < rang || d > loin) { best = k; rang = r; loin = d; }
   }
   return best;
 }
@@ -58,7 +73,12 @@ export function veutBien(s: number, k: number | null): boolean {
 /** Zone fermée : ses places iront à d'autres gens, qui ne savent rien. */
 export function oublierPassants(): void {
   const e = etat();
-  for (let i = crowd.amb.fin; i < crowd.n; i++) { e.fiches[i] = makePersonne(tirerCaractere(i)); e.suivis.delete(i); }
+  for (let i = crowd.amb.fin; i < crowd.n; i++) { e.fiches[i] = makePersonne(caractereZone(crowd, i)); e.suivis.delete(i); }
+}
+/** Une zone vient de poser ses passants : qui discute ensemble a le même caractère. */
+export function grouperPassants(): void {
+  const e = etats.get(crowd); if (!e) return;                                     // fiches pas encore faites : elles liront les groupes
+  for (let i = crowd.amb.fin; i < crowd.n; i++) e.fiches[i].caractere = caractereZone(crowd, i);
 }
 
 /** Les rangs i et j de la foule discutent ou marchent-ils ensemble ? */
@@ -87,7 +107,7 @@ export function reagirFoule(p: number, from: number, ouEst: Ou, npcReady: (k: nu
   if (crowd.out[i]) { const q = ouEst(p); if (q) { s.x = q.x; s.y = q.y; } }
   const d = (j: number) => { const k = promo.indexOf(j), q = k >= 0 ? ouEst(PED_AMB + k) : null; return q ? hypot(q.x - s.x, q.y - s.y) : hypot(specPos[j].x - s.x, specPos[j].y - s.y); };
   const membres: number[] = [];
-  for (let j = crowd.n0; j < crowd.amb.fin; j++) if (j !== i && crowd.amb.grp[j] === g && (promo.includes(j) || la(j)) && d(j) < RALLY_RANGE) membres.push(j);
+  for (let j = crowd.n0; j < crowd.n; j++) if (j !== i && crowd.amb.grp[j] === g && (promo.includes(j) || la(j)) && d(j) < RALLY_RANGE) membres.push(j);
   membres.sort((a, b) => d(a) - d(b));
   const bagarre = v.pers.caractere === C_BAGARREUR && aCaractere(v);
   let libres = bagarre ? MENEURS - membres.filter(j => promo.includes(j)).length : membres.length;

@@ -58,7 +58,17 @@ export function ouEst(k: number): Vu | null {
   const b = bodyOf(k); vuTmp.x = b.st.x; vuTmp.y = b.st.y; vuTmp.v = hypot(b.st.vx, b.st.vy);
   vuTmp.parti = (k === K_ME && mode !== 'foot') || flying(b.fly); return vuTmp;
 }
-const libre = (x: number, y: number, tx: number, ty: number) => marcheLibre(x, y, tx, ty, world.props, null);
+// T345 : dans une zone ouverte, sa grille d'exclusion compte aussi (bassins, pelouses, bâtiments) ; qui part d'une case exclue (la
+// chaussée, le pied d'un mur) n'y est pas tenu, il n'en sortirait plus
+function grilleLibre(x: number, y: number, tx: number, ty: number): boolean {
+  const z = crowd.amb.zone; if (!z) return true;
+  const exclu = (px: number, py: number) => { const i = Math.floor((px - z.x0) / z.cell), j = Math.floor((py - z.y0) / z.cell); return i >= 0 && j >= 0 && i < z.kw && j < z.kh && z.ko[j * z.kw + i] !== 0; };
+  if (exclu(x, y)) return true;
+  const n = Math.ceil(hypot(tx - x, ty - y) / (z.cell / 2));
+  for (let k = 1; k <= n; k++) if (exclu(x + (tx - x) * k / n, y + (ty - y) * k / n)) return false;
+  return true;
+}
+const libre = (x: number, y: number, tx: number, ty: number) => grilleLibre(x, y, tx, ty) && marcheLibre(x, y, tx, ty, world.props, null);
 // attend : debout sur un dessus, il y reste le temps de l'ordre au lieu de marcher vers le bord (grimpe.ts)
 export const NPC_STILL: PedGo = { dx: 0, dy: 0, speed: 0, attend: true }, NPC_BLEND = 0.3;   // s pour rejoindre la pose relayée d'un promeneur (multijoueur)
 function thinkNpc(k: number, m: Mind): PedGo | null {
@@ -70,7 +80,7 @@ function thinkNpc(k: number, m: Mind): PedGo | null {
   const lead = m.fr > 0 ? leadOf(m.fl) : null, laHaut = self.fly.ph === 0 && self.fly.alt > 0;   // T56b : debout sur un obstacle
   const f = m.fr > 0 ? stepFriend(m, self.st, lead, r === NPC_NOTHING && m.mode === 0 && (npcReady(k) || laHaut), DT) : 0;
   if (r === NPC_NOTHING) {
-    const vu = m.regard > 0 && m.fr <= 0 && npcReady(k) ? ouEst(m.vers) : null;                    // T314 : il regarde qui il reconnaît
+    const vu = m.regard > 0 && m.fr <= 0 && npcReady(k) && crepes.line.indexOf(k) < 0 ? ouEst(m.vers) : null;                    // T314 : il regarde qui il reconnaît
     if (vu) return { dx: 0, dy: 0, speed: 0, fh: Math.atan2(vu.y - self.st.y, vu.x - self.st.x) };
     if (f && laHaut && lead) return ordreLaHaut(self.st, self.fly.alt, lead);
     if (f === F_GO) return { dx: FOLLOW.dx, dy: FOLLOW.dy, speed: FOLLOW.speed, sep: true, keep: FOLLOW.keep, grimpe: k < PED_AMB };
