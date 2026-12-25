@@ -2,14 +2,16 @@
 // agrandie ne change rien à la place ; un passant de la zone se pousse, marche à son allure, fait halte et reste hors des obstacles.
 import { describe, expect, it } from 'vitest';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
-import texte from '../public/zones/royale-v3.txt?raw';
 import { addAmbient, stepAmbient, A_WALK, type AmbCrowd } from '@shared/ambiance';
 import { makeCrowd, nearCrowd, specX, specY, stepCrowd } from '@shared/concert';
 import { garer, haltes, installer, peupler, reserver, retirer, ZGENS_N, type Peuple } from '@shared/comportements/vie-zones';
 import { fermerZone, LANES, makeProps, ouvrirZone, STATICS, type SolidShape } from '@shared/world';
-import { ZONES, type ZoneSim } from '@shared/zones';
+import { nomPaquet, ZONES, type ZoneSim } from '@shared/zones';
 
 const cat = ZONES[0];
+// le paquet de la version du catalogue, pour ne pas suivre ses numéros à la main
+const textes = import.meta.glob<string>('../public/zones/*.txt', { query: '?raw', import: 'default', eager: true });
+const texte = textes[`../public/zones/${nomPaquet(cat)}`];
 const brut = await decompresser(deBase64(texte));
 const paquet = () => lirePaquet(brut.slice(), cat);
 const props = makeProps();
@@ -39,7 +41,12 @@ describe('vie de la rue Royale', () => {
   it('gare des voitures le long des trottoirs, hors des files, avec leurs ronds solides', () => {
     expect(g.length).toBeGreaterThan(8); expect(g.length).toBeLessThanOrEqual(20);
     expect(sim.solides.filter(s => s.tag === 'garee').length).toBe(3 * g.length);
-    for (const v of g) { expect(fileA(v.x, v.y)).toBeGreaterThan(2); expect(Math.abs(Math.abs(v.x - 0.25) - 7)).toBeLessThan(0.4); }
+    // à 1,05 m de la bordure du trottoir d'en face, telle que le paquet la donne
+    const auBord = (v: { x: number; y: number }) => Math.min(...sim.trottoirs.flatMap(p => p.map(([ax, ay], i) => {
+      const [bx, by] = p[(i + 1) % p.length];
+      return Math.abs(ax - bx) < 0.01 && v.y > Math.min(ay, by) && v.y < Math.max(ay, by) ? Math.abs(v.x - ax) : Infinity;
+    })));
+    for (const v of g) { expect(fileA(v.x, v.y)).toBeGreaterThan(2); expect(auBord(v)).toBeCloseTo(1.05, 2); }
     // les deux côtés, chacun dans son sens
     expect(g.some(v => v.x > 0) && g.some(v => v.x < 0)).toBe(true);
     for (const v of g) expect(Math.sign(Math.sin(v.h))).toBe(Math.sign(v.x));
