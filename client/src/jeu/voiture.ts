@@ -1,6 +1,6 @@
 // Modes à pied / en voiture : entrer, sortir, prendre une voiture de la circulation.
 import { hypot } from '@shared/maths';
-import { ai, aiColor, aiModel, body, cars, carSrc, fade, fleetColors, fleetModels, meBody, minds, PED_N, pedSt, TEST, TOUCH_MS, walker, world, wPrev } from './monde';
+import { ai, aiColor, aiModel, AI_N, body, cars, carSrc, fade, fleetColors, fleetModels, meBody, minds, PED_N, pedSt, TEST, TOUCH_MS, walker, world, wPrev } from './monde';
 import { dansAire } from '@shared/zones';
 import { makeCar, type CarState } from '@shared/car';
 import { pickSpare } from '@shared/proto';
@@ -16,6 +16,8 @@ import { busy } from './plaquage';
 import { horsService, prendDegats } from './explosions';
 import { nearCar, setCamH, nowMs, setFootYaw } from './etat';
 import { remotes } from './reseau';
+import { adopter, placeDe, reservePour } from './garees';
+import { sortie } from './sorties';
 
 export let mode: 'foot' | 'car' = 'foot';
 export let driving = -1;
@@ -58,12 +60,28 @@ export function enterCar(): void {
   if (usagesMonter.some(u => u.prend())) return;
   if (mode !== 'foot' || nearCar < 0 || entering || lulled() || meBody.down > 0 || meBody.stag > 0 || busy() || flying(meBody.fly)) return;   // pas de voiture en vol (T25)
   if (horsService(nearCar)) return;
+  if (nearCar >= cars.length + AI_N) { prendreGaree(nearCar - cars.length - AI_N); return; }
   if (nearCar >= cars.length) { takeAi(nearCar - cars.length); return; }
   const i = nearCar; entering = true;
   sendState(myState());
   void claim(i).then(ok => {
     if (!ok || mode !== 'foot') { entering = false; return; }
     withFade(() => auVolant(i));
+  });
+}
+// T300 : prendre une voiture garée. En ligne, je réclame une réserve libre comme pour reprendre la mienne après une coupure (`re` : le
+// serveur la pose là où je suis, puis suit mon volant) : le serveur de `main` suffit, il ne sait rien des voitures garées.
+function prendreGaree(k: number): void {
+  const p = placeDe(k); if (!p || sortie(p.cle)) return;
+  const j = reservePour(driving); if (j < 0) return;
+  const prise = () => { adopter(p, k, j); withFade(() => auVolant(j)); };
+  entering = true;
+  if (!net.online) { prise(); return; }
+  sendState(myState());
+  void claim(j, true).then(ok => {
+    if (!ok || mode !== 'foot') { entering = false; return; }
+    if (sortie(p.cle)) { entering = false; sendRelease(j, cars[j].s.x, cars[j].s.y, cars[j].s.h); return; }   // un autre l'a prise entre-temps
+    prise();
   });
 }
 // T21 : prendre une voiture de la circulation arrêtée. Pas de scène de « vol » : le conducteur s'efface, la voiture devient une
