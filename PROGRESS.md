@@ -5465,6 +5465,16 @@ Mesuré (vitest, vrai pas de jeu) : groupe de 5, gestes à 0,38 / 1,08 / 1,97 pu
 
 `t315.test.ts` (trois au plus) et le trio de `caractere.test.ts` (un coup chacun) adaptés à la nouvelle règle. Un regard dans le jeu (groupe 9 ; groupes 9 et 85 toujours bagarreurs, 5 et 4). Non vérifié : iPhone, tests de rendu, multijoueur.
 
+## T413 — bagarre de groupe : corrections après la revue de T400 (25 déc., builder, branche locale `t413-bagarre`)
+
+Règles et limites : `docs/domaines/comportements.md`. `bagarre.ts` : places d'attente gardées (`m.sx`, `m.sy`), dégagées (`degage`, `voie.ts`, bord de carte compris), à 1 m les unes des autres, cercles plus larges faute de place ; désigné qui ne se rapproche plus depuis 1 s : il passe la main ; `quitter` (câlin ou amitié d'un tiers) ; `pnj.ts` : un membre n'est ni auteur ni cible d'une initiative ; `angry` vrai tant qu'il est en bagarre.
+
+Mesuré (vitest, vrai pas de jeu, cinq promeneurs, avant → après). 342 scènes au décor : 3 s et plus sans coup 20 → 9, moins de 5 coups 25 → 17, deux membres à moins de 0,8 m 3 s durant 34 → 29, sous 0,45 m plus d'une seconde 0 → 0. Groupe arrivé de 9 m à (17 ; 57,6) : sous 0,8 m 3 s durant 7/14 → 2/14. Sans coup : (68,7 ; −92,1) 28,9 → 2,6 s, (39,2 ; −93,6) 20,5 → 1,1 s, (80,7 ; −94,8) 27,4 → 1,8 s. En terrain libre rien ne change : groupe de 5, mêmes six coups par cinq personnes, chutes à 2,27 et 9,88 s, fin à la seconde. Empreintes inchangées. Coût d'un pas (node, bagarre de 5 au concert, sous le verrou, 3 passes alternées) : médiane avant 944 à 1 699 µs, après 936 à 1 028 µs ; au décor 806 à 1 375 / 664 à 1 438 µs : pas de hausse mesurable (machine bruyante). Aucun maillage ni matière.
+
+Essais : `t400.test.ts` passe de 70 s (10 cas) à 22 s plus 28 s pour `t400-course.test.ts` (chacun seul). Les fins (voiture, ballon, 35 m, 30 s, joueur distant, promeneur visé) marchaient déjà : elles ont désormais un test.
+
+Vu en jeu (rendu logiciel, 844 × 390, (17 ; 57,6), planche `planches/T413/decor-17-57.jpg`) : cinq en cercle contre la barrière, sans empilement, aucune erreur de page. Non vérifié : iPhone, tests de rendu, multijoueur, zone ouverte.
+
 ## T290 — un objet qui tient la caméra ou déborde du cadre s'ouvre entièrement (25 déc., branche `t290-camera-dedans`)
 
 Règle dans `client/src/decor/devant.ts` (`envahit`), sans liste de lieux : 6 × 4 rayons de la caméra à travers l'image contre les solides partagés dressés à leur hauteur, jusqu'au dos du joueur. Tout s'ouvre quand 40 % des rayons sont arrêtés et qu'une colonne du bord l'est de bas en haut (4 sur 4) ; retour à l'ellipse sous 28 % ou 3 sur 4, solides grossis de 0,25 m. Même programme et même uniforme que T263 (`uDevantP` passe en `vec4`, `w` = part de l'ouverture, fondu 0,22 / 0,3 s). Caméra, personnes, voitures et sol inchangés. Chalets de Noël : absents de `SOLIDS`, ils cachaient tout le joueur ; `noel.ts` les pose dans `OCCULTE` (3,2 m), ils reçoivent l'ellipse.
