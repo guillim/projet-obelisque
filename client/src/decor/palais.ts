@@ -1,4 +1,5 @@
 // Palais nord (T7, T38, T48) : textures des façades, arcades et loggia, relief proche par paliers avec hystérésis, rue Royale, drapeaux.
+import { trierInstances } from './fenetre';
 import * as THREE from 'three';
 import { ROYALE_MURS } from '@shared/zones';
 import { ROYALE_HAUT, ROYALE_LOIN_DOS, ROYALE_LOIN_EST, ROYALE_PIERRE, ROYALE_REBOND, ROYALE_RENVOI } from '../lointain';
@@ -287,7 +288,7 @@ export function palais(d: Decor): void {
     }
     for (let x = -30.25; x <= 30.25; x += 5.5) cols.push(T(cx + x, 7.2, zF - 1.0));
   }
-  inst(colGeo, vcSmoothP, cols);
+  trierInstances(inst(colGeo, vcSmoothP, cols));   // T391
   // T271 : flanc du palais ouest sur la rue Royale, dos au soleil : la rue ensoleillée d'en face l'éclaire comme les murs qui le
   // prolongent (`ROYALE_RENVOI`). Mêmes faces que l'arcade et le pavillon, reposées 2 cm devant, sur les mêmes programmes. L'entablement
   // et les corniches gardent leur ombre froide : ils sont vus sur le ciel.

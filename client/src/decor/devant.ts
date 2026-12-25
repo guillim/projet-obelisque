@@ -296,6 +296,8 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
 export function emporte(x: number, y: number, z: number): boolean {
   return parti && z > DEVANT.plat && (x - CAM.x) * VUE.f.x + (y - CAM.y) * VUE.f.y + (z + DEVANT.centre - CAM.z) * VUE.f.z < dos;
 }
+/** Le décor est-il en train de s'ouvrir devant le joueur (trame posée, même en fondu) ? T391 : ce qui se tenait derrière doit alors être dessiné. */
+export const ouvert = (): boolean => pose;
 /** Pour les tests et les sondes. */
 export function etatDevant(): { bouche: boolean; envahi: boolean; large: number; force: number; pose: boolean; trames: number; inscrits: number; file: number } {
   return { bouche, envahi, large, force, pose, trames: rang, inscrits: inscrits.length, file: file.length };
