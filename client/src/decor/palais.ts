@@ -280,7 +280,7 @@ export function palais(d: Decor): void {
     // T123 : horloge du comble de la Marine (palais est), dans le même maillage
     const horloge = (e: THREE.BufferGeometry) => sx > 0 ? mergeGeometries([e, lanternonGeo().translate(LANTERNON.x - cx, LANTERNON.y, LANTERNON.z - zF + 10)])! : e;
     d.fondre('palais-pierre', add(suivreCouleurs(horloge(entab), m => horloge(entablement(m))), vcFlatP, cx, 0, zF - 10));   // T48 : corniche moulurée sur la frise
-    d.fondre('aplats', add(new THREE.BoxGeometry(90, 4, 14), slate, cx, 23.6, zF - 11));
+    d.fondre('palais-toits', add(new THREE.BoxGeometry(90, 4, 14), slate, cx, 23.6, zF - 11));
     for (const ex of [-41, 41]) {
       d.fondre('palais-pavillons', add(poserFenPavillon(pavGeo.clone(), FENETRES[sx < 0 ? 'ouest' : 'est'].pavillons[ex < 0 ? 0 : 1]), pavM, cx + ex, 13.3, zF - 10));
       for (let k = -1.5; k <= 1.5; k++) cols.push(T(cx + ex + k * 3.6, 7.2, zF + 1.1));

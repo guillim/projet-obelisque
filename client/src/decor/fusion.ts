@@ -24,13 +24,12 @@ export function ecrireBloc(hote: THREE.BufferGeometry, debut: number, src: THREE
     b.addUpdateRange(debut * 3, a.count * 3); b.needsUpdate = true;
   }
 }
-const VIDE = new THREE.Matrix4().makeScale(0, 0, 0);
+/** Pose qui réduit un bloc à un point : un niveau lointain que le proche remplace (`Decor.lodSet`). */
+export const VIDE = new THREE.Matrix4().makeScale(0, 0, 0);
 /** Les exemplaires d'une forme, dépliés dans une seule géométrie (`cols` : leurs teintes, passées dans les sommets). */
 export function depliee(g: THREE.BufferGeometry, ms: readonly THREE.Matrix4[], cols?: readonly THREE.Color[]): THREE.BufferGeometry {
   return mergeGeometries(ms.map((m, i) => { const k = g.clone().applyMatrix4(m), c = k.attributes.color; if (cols) for (let j = 0; j < c.count; j++) c.setXYZ(j, c.getX(j) * cols[i].r, c.getY(j) * cols[i].g, c.getZ(j) * cols[i].b); return k; }))!;
 }
-/** L'exemplaire de `g` écrit à `debut` : posé par `m`, ou réduit à un point (niveau lointain que le proche remplace, `Decor.lodSet`). */
-export const montrerBloc = (hote: THREE.BufferGeometry, debut: number, g: THREE.BufferGeometry, m: THREE.Matrix4, on: boolean): void => ecrireBloc(hote, debut, g, on ? m : VIDE);
 
 /** Les sommets d'une pièce, posés dans le monde (instances dépliées). Pierre à appareil (`userData.local`) : `aLocal` garde leur position d'origine. */
 function posee(m: THREE.Mesh, teinte: boolean): THREE.BufferGeometry {
@@ -63,7 +62,8 @@ export function deuxFaces(g: THREE.BufferGeometry): THREE.BufferGeometry {
   for (let i = 0; i < ix.length; i += 3) dos.push(ix[i] + n, ix[i + 2] + n, ix[i + 1] + n);
   r.setIndex(dos.concat(ix)); return r;
 }
-/** Dernière pièce du décor : chaque groupe confié devient un maillage. */
+/** Dernière pièce du décor : chaque groupe confié devient un maillage. `aplats` : des sols seulement ; une pièce dressée y ferait suivre à toute
+ *  la feuille la règle de ce qui cache le joueur (`devant.ts`), qui la trouerait devant lui. */
 export function fusion(d: Decor): void {
   for (const [nom, pieces] of d.groupes) {
     const f = fondre(pieces, nom, nom === 'aplats' ? new THREE.MeshLambertMaterial({ vertexColors: true }) : undefined);

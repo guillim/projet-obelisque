@@ -9,7 +9,7 @@ import type { Groundmaps } from './sol-texture';
 import type { PalaisMat } from './palais';
 import { hypot } from '@shared/maths';
 import { effacable } from './efface';
-import { depliee, montrerBloc, type AFondre } from './fusion';
+import { depliee, ecrireBloc, VIDE, type AFondre } from './fusion';
 
 /** Une pièce du décor : construit sa part de la place dans `d.scene`. */
 export type Piece = (d: Decor) => void;
@@ -59,7 +59,7 @@ export class Decor {
     const xy = ms.map(m => { p.setFromMatrixPosition(m); return [p.x, -p.z]; });
     const f = (px: number, py: number) => { if (hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py;
       let n = 0, k = 0; ms.forEach((m, i) => { const pres = hypot(xy[i][0] - px, xy[i][1] - py) < R;
-        if (hote && loin[i] === pres) montrerBloc(hote, debut + i * farG.attributes.position.count, farG, m, loin[i] = !pres);
+        if (hote && loin[i] === pres) ecrireBloc(hote, debut + i * farG.attributes.position.count, farG, (loin[i] = !pres) ? m : VIDE);
         const [o, j] = pres ? [a, n++] : [b, k++]; o.setMatrixAt(j, m); if (cols) o.setColorAt(j, cols[i]); });
       a.count = n; b.count = k; a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true;
       if (cols) a.instanceColor!.needsUpdate = b.instanceColor!.needsUpdate = true;

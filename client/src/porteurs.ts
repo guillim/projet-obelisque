@@ -6,10 +6,10 @@ import { OMBRE_CENTRE, OMBRE_DEMI, SH } from './soleil';
 
 const LONG = OMBRE_DEMI * Math.sqrt(1 + SH.k * SH.k);
 /** Vrai si un objet haut de `h` et large de `r` (rayon), au pied en (x, y), peut jeter son ombre dans la carte : ±OMBRE_DEMI en travers du
- *  soleil, ±OMBRE_DEMI / sin(hauteur) le long de son azimut, un mètre de marge. */
+ *  soleil, ±LONG le long de son azimut, un mètre de marge. */
 export function ombrePossible(x: number, y: number, h: number, r: number): boolean {
-  const dx = x - OMBRE_CENTRE.x, dy = y - OMBRE_CENTRE.y;
-  return Math.abs(dx * SH.dy - dy * SH.dx) < OMBRE_DEMI + r + 1 && Math.abs(dx * SH.dx + dy * SH.dy) < LONG + h * SH.k + r + 1;
+  const dx = x - OMBRE_CENTRE.x, dy = y - OMBRE_CENTRE.y, long = dx * SH.dx + dy * SH.dy; r++;
+  return Math.abs(dx * SH.dy - dy * SH.dx) < OMBRE_DEMI + r && long < LONG + r && long + h * SH.k > -LONG - r;   // l'ombre s'en va du pied vers (dx, dy)
 }
 /** Hauteur et rayon (m) d'un exemplaire, ou les repères [x, y, hauteur] d'un maillage unique (tout à moins de 6 m de l'un d'eux). */
 export type Portee = { h: number; r: number } | number[][];

@@ -165,10 +165,10 @@ export function taches(n: number): { im: THREE.InstancedMesh; tuile: THREE.Insta
  *  dessinées de chacun sont recopiées bout à bout dans une nappe commune. Une famille cachée (`visible`, ou hors de la couche dessinée :
  *  voile des zones) n'y est pas. Les taches multiplient le sol : leur ordre entre elles ne change rien. À appeler une fois toutes les
  *  familles dans la scène (`jeu/rendu.ts`), donc après la flotte, qui remplit la sienne dans ce même rappel. */
-export function reunirTaches(scene: THREE.Scene): THREE.InstancedMesh {
+export function reunirTaches(scene: THREE.Scene): void {
   const familles = scene.children.filter(o => o.userData.taches) as THREE.InstancedMesh[], prev = scene.onBeforeRender;
   const { im: nappe, tuile } = taches(familles.reduce((n, f) => n + f.instanceMatrix.count, 0)); nappe.name = 'ombres-toutes';
-  nappe.renderOrder = -0.5;   // avant les autres transparents du même rang, comme la première des familles
+  nappe.renderOrder = -0.5;   // juste après les flaques de lumière de la nuit (-0,6), qu'elles assombrissent comme le sol, et avant tout le reste
   for (const f of familles) (f as { isMesh: boolean }).isMesh = false;
   scene.add(nappe);
   const M = nappe.instanceMatrix.array, A = tuile.array;
@@ -177,5 +177,4 @@ export function reunirTaches(scene: THREE.Scene): THREE.InstancedMesh {
     for (let f = 0; f < familles.length; f++) { const im = familles[f], m = im.instanceMatrix.array, t = im.userData.taches.array;
       if (im.visible && im.layers.mask & 1) for (let i = 0; i < im.count; i++, n++) { A[n] = t[i]; for (let b = 0; b < 16; b++) M[n * 16 + b] = m[i * 16 + b]; } }
     nappe.count = n; nappe.instanceMatrix.needsUpdate = tuile.needsUpdate = true; };
-  return nappe;
 }

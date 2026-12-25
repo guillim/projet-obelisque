@@ -929,7 +929,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   paintMat.shadowSide = THREE.DoubleSide;
   // Vitres : miroir teinté. Métal plein, la couleur de sommet est la réflectance de face (≈ 0,15) et Fresnel monte à 1 en incidence
   // rasante : le ciel et les nuages se lisent sur le vitrage, l'habitacle reste visible à travers (transparence par sommet).
-  const glassMat = ombreCuite(cabosse(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, transparent: true, roughness: 0.04, metalness: 1, envMap: env, envMapIntensity: GLASS_ENV, depthWrite: false, shadowSide: THREE.FrontSide }), 'vitre'));   // T390 : les deux faces sont dans la géométrie (`deuxFaces`), un seul passage
+  const glassMat = ombreCuite(cabosse(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, transparent: true, roughness: 0.04, metalness: 1, envMap: env, envMapIntensity: GLASS_ENV, depthWrite: false }), 'vitre'));   // T390 : les deux faces sont dans la géométrie (`deuxFaces`), un seul passage
   glassMat.name = 't38-vitres-voiture';
   // garnitures sans matière par sommet : pilote de la moto, et point de départ de la monoplace et de la moto
   const trimMat = ombreCuite(cabosse(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.1 }), 'garniture')); trimMat.name = 'garnitures-simples';

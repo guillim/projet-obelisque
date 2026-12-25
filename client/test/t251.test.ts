@@ -64,10 +64,10 @@ describe('T251 — un fût entre la caméra et le joueur', () => {
   it('posée sur le niveau proche des réverbères, candélabres et colonnes rostrales, pas sur le lointain ; et sur les feux tricolores', async () => {
     const d = new Decor(new THREE.Scene(), null as never); reverberes(d);
     const im = d.scene.children.filter(o => (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[];
-    expect(im.length).toBe(6);
-    for (let k = 0; k < 6; k += 2) {
-      const proche = im[k].material as THREE.Material, loin = im[k + 1].material;
-      expect(loin).toBe(vcMetal); expect(proche).not.toBe(vcMetal); expect(proche.customProgramCacheKey()).toContain('|efface');
+    // T390 : le niveau lointain est dans le maillage des ornements, de matière ordinaire
+    expect(im.length).toBe(3); expect((d.scene.getObjectByName('ornements') as THREE.Mesh).material).toBe(vcMetal);
+    for (const m of im) {
+      const proche = m.material as THREE.Material; expect(proche).not.toBe(vcMetal); expect(proche.customProgramCacheKey()).toContain('|efface');
     }
     expect((await import('../src/decor/mobilier.ts?raw')).default).toContain('propMat = [vcSmooth, effacable(vcFlat, EFFACE_FEU[0], EFFACE_FEU[1]), vcSmooth, vcSmooth, vcFlat]');
   });

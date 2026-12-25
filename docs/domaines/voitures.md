@@ -88,6 +88,8 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 - **A car against a body held by scenery (T178, `shared/gisant.ts`, `glisse` in `shared/contacts.ts`).** The lying body is a length against scenery and furniture (rule in `jeu.md`). `glisse`, which every car and elephant uses to move a body, refuses a move that would push the head, chest or legs deeper into a solid, and not only the root as before: the car then stops against the body as against a wall, in one step, even at speed (7.3 m/s in the one case of the 32 pushes of `contacts.test.ts`). Since T186 (B415) cars and elephants use the same circles along the body as scenery does (`LONG`, head circle at 0.72 m instead of 0.55), so the drawn head stays out of a stopped car. While someone gets up, the car that was pushing them still counts as pushing as long as it stays within 15 cm, so it does not knock them down again after a second.
 
+- **Near glass in one pass (T390, 25 Dec; `deuxFaces` in `decor/fusion.ts`).** Three.js draws a transparent two-sided material twice and looks its program up again both times. The geometry now holds back faces (normals turned over) then front faces, the material is one-sided: same image for a car, one draw call fewer per near model. A new glass part goes through `deuxFaces` too. Cars out of reach of the shadow map are not drawn in it (`porteurs.ts`, `lumiere.md`).
+
 ## Files
 
 - `shared/`: `garees.ts` (T300: empty places and their rules), `jeu/garees.ts`, `jeu/sorties.ts`, `decor/sol-garees.ts` (the baked shadow erased and restored)
