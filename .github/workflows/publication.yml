@@ -22,7 +22,8 @@ jobs:
   tests:
     name: Vérifications (tsc, vitest, build)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # garde-fou contre un blocage : 7 à 15 min le 25 déc. pour les mêmes essais, selon la machine prêtée
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v7
