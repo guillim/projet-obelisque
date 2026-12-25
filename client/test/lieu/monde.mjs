@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
 import { nomPaquet, ZONES } from '@shared/zones';
-import { fermerZone, GRILLE, ouvrirZone, PORTE_MIN, staticGap, STATICS, stepClosures } from '@shared/world';
+import { boxU, boxV, fermerZone, GRILLE, halfX, halfY, ouvrirZone, PORTE_MIN, staticGap, STATICS, stepClosures } from '@shared/world';
 import { WALKER_R } from '@shared/walker';
 import { asseoir } from '@shared/comportements/assis';
 import { garer, peupler } from '@shared/comportements/vie-zones';
@@ -85,7 +85,8 @@ export function monter(cat, paquet) {
 /** Grille d'un quart de mètre sur la boîte de l'aire, élargie vers la place de quoi partir de chez elle. */
 export function grille(cat, sim) {
   const dedans = [cat.x - cat.nx * 3, cat.y - cat.ny * 3];
-  const xs = sim.aire.flatMap(b => [b.x - b.hw, b.x + b.hw]).concat(dedans[0] - 3, dedans[0] + 3), ys = sim.aire.flatMap(b => [b.y - b.hh, b.y + b.hh]).concat(dedans[1] - 3, dedans[1] + 3);
+  const ex = b => (b.ca === undefined ? b.hw : halfX(b)), ey = b => (b.ca === undefined ? b.hh : halfY(b));
+  const xs = sim.aire.flatMap(b => [b.x - ex(b), b.x + ex(b)]).concat(dedans[0] - 3, dedans[0] + 3), ys = sim.aire.flatMap(b => [b.y - ey(b), b.y + ey(b)]).concat(dedans[1] - 3, dedans[1] + 3);
   const X0 = Math.floor(Math.min(...xs)) - 2, Y0 = Math.floor(Math.min(...ys)) - 2;
   const L = Math.ceil((Math.max(...xs) + 2 - X0) / PAS), H = Math.ceil((Math.max(...ys) + 2 - Y0) / PAS);
   const G = { L, H, n: L * H, X0, Y0, depart: dedans,
@@ -103,7 +104,7 @@ export const profondeur = (cat, x, y) => (x - cat.x) * cat.nx + (y - cat.y) * ca
  *  rétrécie d'un rayon) ou du côté de la place à la porte, et à un rayon moins 5 cm de tout ce qui arrête. */
 export function marcher(G, cat, sim, statics) {
   const g = new Uint8Array(G.n), R = WALKER_R;
-  for (const b of sim.aire) G.autour(b.x, b.y, Math.max(b.hw, b.hh), c => { if (Math.abs(G.x(c) - b.x) <= b.hw - R && Math.abs(G.y(c) - b.y) <= b.hh - R) g[c] = 1; });
+  for (const b of sim.aire) G.autour(b.x, b.y, Math.hypot(b.hw, b.hh), c => { if (Math.abs(boxU(b, G.x(c), G.y(c))) <= b.hw - R && Math.abs(boxV(b, G.x(c), G.y(c))) <= b.hh - R) g[c] = 1; });
   // le seuil, côté place : 6 m devant la porte, sur 3 m de part et d'autre de son axe
   G.autour(G.depart[0], G.depart[1], 8, c => { const p = profondeur(cat, G.x(c), G.y(c)), t = Math.abs((G.x(c) - cat.x) * cat.ny - (G.y(c) - cat.y) * cat.nx); if (p > -6 && p <= 0.5 && t < 3) g[c] = 1; });
   for (const s of statics) {
