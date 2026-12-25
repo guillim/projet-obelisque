@@ -114,12 +114,25 @@ void main() {
 /** T394 — le pont était une dalle blanche nue. Tablier : chaussée d'asphalte entre deux trottoirs clairs (même dessus, à la hauteur 0 : les
  *  voitures y roulent), axe en tirets ; dés de parapet et candélabres, en quinconce d'une rive à l'autre. Tout est dans le maillage du quai. */
 export const PONT = { trottoir: 3.6, des: 16.5, lampes: 33, tiret: [3, 9], chaussee: 0x5b554f, fonte: 0x1c2a26, verre: 0xf4ead0 } as const;
+/** Longueur du tablier, du bord de l'aire de jeu à la rive opposée. */
+const PONT_L = -OSM_REF.south.farBankY - WORLD.halfH + 4;
+/** La lueur est posée devant la face de la lanterne tournée vers la place : au milieu de cette boîte opaque, elle était cachée. */
+const AVANT = 0.42;
+/** Lanternes du pont (repère du rendu, milieu de la lanterne) ; la nuit et à Noël `lanternes()` leur donne le halo et la flaque de celles de
+ *  la place. `bord` : la flaque s'arrête au parapet (|x|), sinon elle flotterait au-dessus de l'eau. Trois lueurs
+ *  par lanterne (`r` 0 : sans flaque) : vues de 40 à 200 m, une seule se perdait. */
+export function lampesPont(): { x: number; y: number; z: number; r: number; bord: number }[] {
+  const bw = EDGE.bridgeHalf, out: { x: number; y: number; z: number; r: number; bord: number }[] = [];
+  for (const s of [-1, 1]) for (let z = 17 + (s > 0 ? PONT.lampes / 2 : 0); z < PONT_L - 4; z += PONT.lampes) for (const h of [0, -0.22, 0.22]) out.push({ x: s * (bw - PONT.trottoir + 0.7), y: 6.5 + h, z: WORLD.halfH + z - AVANT, r: h ? 0 : 13, bord: bw - 0.8 });
+  return out;
+}
 function pont(bw: number, l: number): [THREE.BufferGeometry, number][] {
   const M: [THREE.BufferGeometry, number][] = [], c = bw - PONT.trottoir;
   for (const s of [-1, 1]) { M.push([box(PONT.trottoir, 4, l, s * (c + PONT.trottoir / 2), -2, 0), QUAI.pont]);
     for (let z = -l / 2 + 6; z < l / 2 - 2; z += PONT.des) M.push([box(1.1, 1.35, 1.5, s * (bw - 0.4), 0.675, z), QUAI.parapet]);
-    for (let z = -l / 2 + 17 + (s > 0 ? PONT.lampes / 2 : 0); z < l / 2 - 4; z += PONT.lampes) { const x = s * (c + 0.7);
-      M.push([new THREE.CylinderGeometry(0.08, 0.24, 6.1, 4, 1, true).translate(x, 3.05, z), PONT.fonte], [box(0.62, 0.8, 0.62, x, 6.5, z), PONT.verre], [new THREE.CylinderGeometry(0.1, 0.62, 0.35, 4, 1, true).rotateY(Math.PI / 4).translate(x, 7.05, z), PONT.fonte]); } }
+  }
+  for (const q of lampesPont()) if (q.r) { const x = q.x, z = q.z + AVANT - WORLD.halfH - l / 2;
+    M.push([new THREE.CylinderGeometry(0.08, 0.24, 6.1, 4, 1, true).translate(x, 3.05, z), PONT.fonte], [box(0.62, 0.8, 0.62, x, 6.5, z), PONT.verre], [new THREE.CylinderGeometry(0.1, 0.62, 0.35, 4, 1, true).rotateY(Math.PI / 4).translate(x, 7.05, z), PONT.fonte]); }
   // la chaussée, dessus seul, en trois bandes autour des tirets : aucun plan posé sur un autre, rien ne scintille au loin
   const dessus = (w: number, x: number, z0: number, z1: number, hex: number) => M.push([new THREE.PlaneGeometry(w, z1 - z0).rotateX(-Math.PI / 2).translate(x, 0, (z0 + z1) / 2), hex]);
   for (const s of [-1, 1]) dessus(c - 0.1, s * (c + 0.1) / 2, -l / 2, l / 2, PONT.chaussee);
@@ -141,7 +154,7 @@ export function sud(d: Decor): void {
   hdMonu(aoSol(quaiM));
   const river = riverMaterial(skyTex, sunDir, BANK, FAR);
   const riverMesh = add(new THREE.PlaneGeometry(1400, FAR - BANK + 14).rotateX(-Math.PI / 2), river, 0, SEINE_Y, (BANK + FAR) / 2); riverMesh.name = 't38-seine';
-  const BL = FAR - WORLD.halfH + 4;
+  const BL = PONT_L;
   // T146 (B302) : le dessus du tablier est à la hauteur de la chaussée (0), dans le plan du sol de la place qu'il prolonge et du dessus
   // des quais. Il était 10 cm plus haut : depuis T121 les voitures du trafic y roulaient les roues enfoncées de 10 cm, leur ombre
   // dessous, et une contremarche barrait la chaussée au bord de l'aire de jeu (`hauteur-sol.test.ts`).

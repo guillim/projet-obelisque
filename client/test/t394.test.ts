@@ -8,7 +8,9 @@ const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ wi
 (globalThis as unknown as Record<string, unknown>).document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: ctx2d, addEventListener() {} }), createElementNS: () => ({ style: {}, getContext: ctx2d, addEventListener() {}, removeEventListener() {} }) };
 const { carteMur, CARTE, geometrieMur, GLSL_MUR, HEURE_MUR, heureMur, LIERRE, MUR_FACE, MUR_L, MUR_TUILERIES, piliers } = await import('../src/decor/mur');
 const { buildLointain, CARTES_MASSIFS, FACADES_LOIN } = await import('../src/lointain');
-const { MUR_FLAQUE, surMur } = await import('../src/decor/nuit');
+const { flaquesMesh, MUR_FLAQUE, surMur } = await import('../src/decor/nuit');
+const { lampesPont } = await import('../src/decor/sud');
+const { lanternes } = await import('../src/decor/reverberes');
 const { SH } = await import('../src/soleil');
 
 const { OSM_REF } = await import('@shared/map-data');
@@ -42,6 +44,8 @@ describe('T394 — mur des terrasses des Tuileries', () => {
   });
   it('par pixel : une lecture de texture de plus, balustres et feuilles ramenés à leur moyenne sous le pixel ; ombres de soleil réduites la nuit', () => {
     const s = GLSL_MUR(); expect(s.match(/texture2D/g)!.length).toBe(1); expect(s.match(/fwidth/g)!.length).toBe(2); expect(s).toContain('uMur.w');
+    // Noël : la neige du lierre est une variante, sans lecture de texture ; de jour rien n'en est compilé
+    const neige = s.split('#ifdef NEIGE').slice(1).map(q => q.split('#endif')[0]).join(); expect(neige).toContain('na'); expect(neige).not.toContain('texture2D'); expect(s.replace(/#ifdef NEIGE[\s\S]*?#endif/g, '')).not.toContain('float na');
     heureMur('nuit'); expect(HEURE_MUR.value.w).toBeLessThan(0.5); heureMur('jour'); expect(HEURE_MUR.value.toArray()).toEqual([1, 1, 1, 1]);
   });
 });
@@ -57,5 +61,16 @@ describe('T394 — rive d\'en face', () => {
   it('des arbres devant eux, aucun devant le palais ni au débouché du pont', () => {
     let n = 0; for (let k = 0; k < CARTES_MASSIFS.length; k += CARTE_N) { const x = CARTES_MASSIFS[k], y = CARTES_MASSIFS[k + 1]; if (y > Q0 && y < Q0 + 13 && Math.abs(x) < 430) { n++; expect(Math.abs(x)).toBeGreaterThan(70); } }
     expect(n).toBeGreaterThan(20);
+  });
+  it('le pont est éclairé la nuit comme la place : ses lanternes sont dans la liste commune, leurs flaques sur le tablier, jamais au-dessus de l\'eau', () => {
+    const pont = lampesPont(), ls = lanternes(); expect(pont.filter(l => l.r > 0).length).toBeGreaterThan(6);
+    // en dernier : les rangs des autres lampes, que lisent les allumeurs, ne bougent pas
+    expect(ls.slice(-pont.length)).toEqual(pont);
+    for (const l of pont) { expect(l.z).toBeGreaterThan(WORLD.halfH); expect(Math.abs(l.x)).toBeLessThan(EDGE.bridgeHalf); }
+    const g = flaquesMesh(ls); let r = g.next(); while (!r.done) r = g.next();
+    const m = r.value as THREE.Mesh, p = m.geometry.attributes.position, debuts = m.userData.debuts as Int32Array; let n = 0, loin = 0;
+    pont.forEach((l, k) => { const o = debuts[ls.length - pont.length + k]; expect(o >= 0).toBe(l.r > 0); if (o < 0) return; n++;
+      for (let i = o; i < o + 33; i++) { expect(Math.abs(p.getX(i))).toBeLessThanOrEqual(EDGE.bridgeHalf - 0.8 + 1e-4); loin = Math.max(loin, Math.abs(p.getX(i) - l.x)); } });
+    expect(n).toBeGreaterThan(6); expect(loin).toBeGreaterThan(8);
   });
 });

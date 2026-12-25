@@ -6177,6 +6177,8 @@ Décisions, fichiers et limites : `docs/domaines/decor.md` (T394). Mesures : 667
 - **Essais** : A (refends, pierre propre, peu de verdure) écartée, B (pierre patinée, lierre) gardée.
 - **Contrôle** : `--fast` arrêté à 20 min 26 s par la charge de la machine (tsc, build, docs verts) ; les 95 fichiers de tests du décor et des zones relancés à part : 917 sur 918, le dernier (`zones-chaine`) vert seul deux fois ; `t400.test.ts` (délai de 60 s dépassé, comme dans la CI de `main`) vert seul.
 - **Non vérifié** : temps d'image, iPhone, `regression`, vue du ballon, zone des Tuileries ouverte.
+- **Second passage** (lierre de Noël, lampes du pont, feuilles du jour plus variées de taille, d'inclinaison et de ton) : appels de dessin égaux (nuit (0,−120) : 49 et 49), + 480 triangles la nuit ; page 3 757 817 octets avant fusion de `main` (+ 1 853). Pas de 25 cm à Noël, avant → après, sauts de plus de 40 niveaux : vers le mur 0,66 → 0,66 %, de loin 1,70 → 1,67 %, le long 0,80 → 1,75 % (médiane 2,92 → 3,59) : des feuilles sombres sur la pierre claire, là où il y avait un gris sans contraste. De jour, le long : 1,13 → 1,12 %.
+
 ## T389 — Raccord du boulevard Haussmann à la rue Tronchet (25 Dec)
 
 Description, façon d'ouvrir la suite et limites : `docs/lieux/haussmann.md` (T389), `tronchet.md` (T389), `fiche.md` (champs du raccord).

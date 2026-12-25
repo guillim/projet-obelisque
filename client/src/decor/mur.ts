@@ -174,16 +174,24 @@ export const GLSL_MUR = (): string => { const b = MUR_TUILERIES.balustrade, H = 
 	  mc *= mix( ${v3(ombreMur(NL_MUR, PIERRE_SOLEIL_JOUR))}, vec3( 1.0 ), mix( 1.0, mm.r, uMur.w ) ) * ( 1.2 - 0.2 * uMur.w );
 	  if ( mm.g > 0.15 && y < ${f(b.dessus + 0.02)} ) {                                                           // lierre : deux rangs de feuilles tirées par case
 	    float lf = smoothstep( 0.3, 0.9, max( lw.x, lw.y ) );
+	    lq += 0.42 * sin( lq.yx * vec2( 0.9, 1.15 ) + 1.3 * sin( lq * 0.37 ) );   // rangs de feuilles brisés
 	    vec2 la = lq + vec2( 0.5 * mod( floor( lq.y ), 2.0 ), 0.0 ), lb = mat2( 0.62, 0.44, -0.44, 0.62 ) * lq, ia = floor( la ), ib = floor( lb );
 	    vec2 lh = fract( vec2( ia.x * 0.6180 + ia.y * 0.7549, ib.x * 0.5698 + ib.y * 0.8191 ) ); lh = fract( lh * ( lh + 7.31 ) * 5.7 ); vec2 lg = fract( lh * 17.3 ) - 0.5;
-	    vec2 pa = abs( fract( la ) - 0.5 + vec2( lh.x - 0.5, lg.x ) * 0.45 ), pb = abs( fract( lb ) - 0.5 + vec2( lg.y, lh.y - 0.5 ) * 0.45 );
+	    vec2 qa = fract( la ) - 0.5 + vec2( lh.x - 0.5, lg.x ) * 0.45, qb = fract( lb ) - 0.5 + vec2( lg.y, lh.y - 0.5 ) * 0.45;
+	    vec2 pa = abs( qa + qa.yx * vec2( -1.1, 1.1 ) * lg.y ) * ( 0.88 + 0.6 * lh.y ), pb = abs( qb + qb.yx * vec2( -1.1, 1.1 ) * lg.x ) * ( 0.88 + 0.6 * lh.x );
 	    vec2 le = 1.0 - smoothstep( vec2( 0.26 ), vec2( 0.4 ), vec2( pa.x * 1.15 + pa.y * 0.8, pb.x * 0.8 + pb.y * 1.05 ) );
 	    float lt = mix( max( le.x * ( 0.12 + 0.55 * lh.x ), le.y * ( 0.3 + 0.7 * lh.y ) * step( 0.3, lh.y ) ), 0.27, lf );
 	    lt *= 0.55 + 0.9 * gm.r * ( 0.5 + mm.r );
 	    float lc = smoothstep( 0.46 - 0.12 * lf, 0.54 + 0.12 * lf, mm.g + ( max( le.x, le.y ) * 0.3 - 0.17 ) * ( 1.0 - lf ) );
 	    vec3 lv = mix( vec3( 0.010, 0.018, 0.006 ), vec3( 0.105, 0.150, 0.036 ), lt ) * uMur.xyz;
-	    #ifdef NEIGE
-	    lv = mix( lv, vec3( 0.62, 0.70, 0.82 ), 0.25 + 0.6 * lt );
+	    lv *= mix( vec3( 1.0 ), mix( vec3( 0.78, 0.94, 1.15 ), vec3( 1.28, 1.04, 0.7 ), lh.x ), 1.0 - lf );
+	    #ifdef NEIGE                                                                 // feuilles ternes, quelques-unes brunies ; neige sur leur bord haut, en paquets, plus mince vers les pointes
+	    lv = mix( vec3( 0.022, 0.030, 0.014 ), mix( vec3( 0.110, 0.125, 0.045 ), vec3( 0.140, 0.080, 0.035 ), step( 0.72, lh.y ) * ( 1.0 - lf ) ), mix( lt, 0.27, smoothstep( 0.24, 0.65, max( lw.x, lw.y ) ) ) );
+	    float na = sin( hz * 2.9 + 1.6 * sin( y * 2.1 ) ) * sin( y * 4.1 + 1.7 * sin( hz * 2.3 ) + 0.9 * hz );
+	    na = clamp( smoothstep( 0.5, 1.0, mm.g ) * ( 0.12 + 0.34 * smoothstep( 2.6, ${f(D)}, y ) ) + 0.05 + ( 0.32 * na + 0.16 * sin( hz * 7.7 + 2.0 * sin( y * 3.7 ) ) * sin( y * 9.1 + 1.9 * sin( hz * 5.3 ) ) ) * smoothstep( 0.5, 0.85, mm.g ), 0.0, 0.8 );
+	    // la neige passe à sa moyenne, par paquets, plus tôt que les feuilles : blanc sur sombre, son grain scintillerait en marchant
+	    float nw = max( lw.x, lw.y ), nd = step( le.x, le.y * step( 0.3, lh.y ) ), nb = mix( qa.y, qb.y * 0.8 + qb.x * 0.45, nd ), nh = mix( lh.x, lh.y, nd );
+	    lv = mix( lv, vec3( 0.74, 0.80, 0.90 ), mix( smoothstep( -nw, 0.1 + nw, nb * 0.8 + 0.26 * nh - 0.62 + 1.35 * na ) * smoothstep( 0.0, 0.4, max( le.x, le.y ) + 1.4 * na - 0.5 ), na * 0.8, smoothstep( 0.24, 0.65, nw ) ) );
 	    #endif
 	    mc = mix( mc, lv, lc );
 	  }

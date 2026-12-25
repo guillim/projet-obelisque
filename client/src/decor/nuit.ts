@@ -200,7 +200,7 @@ export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.fla
     const x = l.x, y = -l.z, o = pos.length / 3; debuts[n] = o;
     pos.push(x, sol(x, y), -y); col.push(couleur.r, couleur.g, couleur.b, teinte.a);
     for (const [kr, ka] of [[0.45, 0.42], [1, 0]]) for (let s = 0; s < SEG; s++) {
-      const a = s / SEG * Math.PI * 2, px = x + Math.cos(a) * l.r * kr, py = y + Math.sin(a) * l.r * kr;
+      const a = s / SEG * Math.PI * 2, b = l.bord ?? Infinity, px = Math.max(-b, Math.min(b, x + Math.cos(a) * l.r * kr)), py = y + Math.sin(a) * l.r * kr;
       pos.push(px, sol(px, py), -py); col.push(couleur.r, couleur.g, couleur.b, teinte.a * ka);
     }
     for (let s = 0; s < SEG; s++) { const s1 = (s + 1) % SEG, a = o + 1 + s, b = o + 1 + s1, c = o + 1 + SEG + s, d = o + 1 + SEG + s1;
