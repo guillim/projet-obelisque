@@ -82,6 +82,7 @@ function guardRemote(k: number, to: number, act: number): void {
 
 // corps qui restent au camion : le vendeur, et le mien si je suis près (réutilisé à chaque pas) ; FILE_MOI : à cette distance du comptoir (m), je compte comme dans la file ;
 // plus loin, un promeneur qui a mon corps vient (ni ma coiffure, ni mon haut, ni mon bas : sosies.ts) : à 12 m, regarder le camion le vidait (T242)
+const tiragePublic = { r: 5011 };
 const estMoi = (k: number) => k === K_ME, corpsFile: number[] = [], FILE_MOI = 5, corpsDe = (k: number) => people.silhouette(k === PED_AMB ? SLOT_ME : SLOT_PED + k);
 export function stepNpcs(): void {
   for (let i = 0; i < PED_N; i++) if (!shown(i) && minds[i].fr > 0) dropFriend(i);   // foule réduite (garde-fou de fluidité) : les amis cachés s'en vont
@@ -96,7 +97,7 @@ export function stepNpcs(): void {
   if (!enNoel() && crowdShown === PED_AMB) {
     if (net.online && mode === 'foot') cands[cands.length - 1].ok = false;
     let libres = 0; for (let k = 0; k < promo.length; k++) if (promo[k] < 0) libres++;
-    spontanePublic(spontRng, minds, cands, crowd, estMoi, libres, promote, DT);
+    spontanePublic(tiragePublic, spontRng, minds, cands, crowd, estMoi, libres, promote, DT);
   }
   // File du camion à crêpes : prend les promeneurs sans consigne ; moi aussi, à pied et debout
   // Pas de sosie dans la file (T171, B181) : n'est pas attiré celui dont le corps y est déjà (sauf s'il sera servi avant, sosieGroupe), ni celui qui

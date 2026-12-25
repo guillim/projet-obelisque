@@ -25,9 +25,10 @@ export function voieNette(c: Crowd, x: number, y: number, s: number, autre = -1)
   return !sightBlocked(x, y, x1, y1);
 }
 const pres: number[] = [];
-/** Au plus une initiative par appel. cands : les mêmes que spontaneous() (rang dans minds pour les promeneurs) ; libres : places de
+/** Au plus une initiative par appel. g : tirage à part (celui de spontaneous() ne bouge pas) ; attente.me : délai avant un câlin sur le joueur,
+ *  le même que pour les promeneurs. cands : les mêmes que spontaneous() (rang dans minds pour les promeneurs) ; libres : places de
  *  réserve libres ; promote(s) sort le spectateur s et rend son rang de promeneur (-1 : impossible). Renvoie ce rang pour qui s'est lancé, sinon -1. */
-export function spontanePublic(g: { r: number; me?: number }, minds: readonly Mind[], cands: readonly Cand[], c: Crowd, isMe: (k: number) => boolean, libres: number, promote: (s: number) => number, dt: number): number {
+export function spontanePublic(g: { r: number }, attente: { me?: number }, minds: readonly Mind[], cands: readonly Cand[], c: Crowd, isMe: (k: number) => boolean, libres: number, promote: (s: number) => number, dt: number): number {
   if (rand(g) >= PUBLIC_RATE * dt || libres <= PUBLIC_RESERVE) return -1;
   const n = Math.min(SPEC_N, c.n), [x0, x1, y0, y1] = c.box, R = SPONT_RANGE;
   pres.length = 0;
@@ -51,9 +52,9 @@ export function spontanePublic(g: { r: number; me?: number }, minds: readonly Mi
   const moi = isMe(a.key), m = moi ? null : minds[j];
   // le joueur ne fait rien de lui-même, et n'est choisi qu'aussi rarement que par un promeneur
   const lui = !moi && !m!.calm && m!.mode === M_IDLE && m!.cd <= 0 && rand(g) < 0.5;
-  if (moi && (rand(g) >= SPONT_ME || (g.me ?? 0) > 0)) return -1;
+  if (moi && (rand(g) >= SPONT_ME || (attente.me ?? 0) > 0)) return -1;
   const p = promote(s); if (p < 0) return -1;
-  if (moi) g.me = SPONT_ME_CD;
+  if (moi) attente.me = SPONT_ME_CD;
   if (lui) { chase(m!, A_HUG, p); return j; }
   chase(minds[p], A_HUG, a.key); return p;
 }

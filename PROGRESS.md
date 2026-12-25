@@ -5604,3 +5604,10 @@ Rendu logiciel seulement (844 × 390, une image par vue) ; aucune suite de rendu
 - Non vérifié : temps d'image, raccord avec les volumes lointains de la place (`tuileries-loin`, toujours les anciennes boîtes), tout téléphone.
 
 **Point 3, sable (paquet v17).** Le shader du sol pèse quatre grains par le masque, poids au cube : à B = 128 (T261) gravier et grain fin pesaient 0,5 chacun et leur moyenne dessinait des galets mous de 10 à 15 cm. Essayé B = 0, 80, 128, 176 sur deux vues (au ras du sol et à la caméra du jeu) : 0 et 80 font des galets, 176 un stabilisé au grain serré. `GRAIN_SABLE = 176` (92 % de grain fin) dans `tools/map/zones_tuileries.py` ; une valeur de masque, ni texture ni programme ; paquet 1 851 952 octets. Test dans `t287.test.mjs` (échoue à 128 : 0,506 au lieu de plus de 0,9) ; le test de T261 qui fixait 128 suit. Limite : la feuille du sol reste à 0,33 m par texel, le bord des ombres des houppiers reste doux.
+
+## T311 — les promeneurs et le public du concert se mêlent (25 déc.)
+
+- Nouveau but `comportements/concert-public.ts` (une ligne dans `registre.ts`, un crochet `marche` dans `But`) et `comportements/public-spontane.ts` (câlins spontanés avec des spectateurs, par `promote()`). `jeu/foule.ts` : un spectateur sorti qu'on vient trouver attend (`vise`). `jeu/rendu.ts` : le promeneur arrivé danse (boucles du concert).
+- Empreintes enregistrées inchangées : sans `goals.public`, le but n'est jamais tenté et ne tire rien.
+- Mesure (node, cinq graines de 20 min, sans joueur), par minute : départs 1,85 à 2,5, arrivées 1,05 à 1,6, câlins avec un spectateur 1,5 à 2,2 ; 3 au plus ; 0,67 m au plus près d'une place de spectateur ; spectateur hors de la foule 12 s au plus.
+- Non fait : aucune bagarre spontanée (règle du 17 déc.) ; groupes et foule d'ambiance ne rejoignent pas ; rien de relayé (B41). Essais de rendu non lancés ; temps d'image non mesuré ; rien sur iPhone.
