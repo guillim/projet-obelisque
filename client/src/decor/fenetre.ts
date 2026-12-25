@@ -12,10 +12,12 @@ import * as THREE from 'three';
 
 /** Triangles par bloc ; largeur d'une bande de tri (m) : dans une bande, les triangles se suivent le long de l'autre axe. */
 export const BLOC = 96, BANDE = 8;
+/** Coins de la liste d'indices par paquet, dont `elargir` garde le plus petit et le plus grand sommet : il saute les paquets étrangers au bloc réécrit. */
+const PAQUET = 1023;
 /** Coupé le temps du préchauffage (prechauffe.ts) : chaque maillage y est dessiné en entier, quelle que soit la caméra. */
 export const FENETRE = { active: true };
 
-interface Fenetre { src: ArrayLike<number> | null; n: number; nb: number; boites: Float32Array; debuts: Uint32Array; blocDe: Uint16Array }
+interface Fenetre { src: ArrayLike<number> | null; n: number; nb: number; boites: Float32Array; debuts: Uint32Array; blocDe: Uint16Array; bas: Uint32Array; haut: Uint32Array }
 const fenetres = new WeakMap<THREE.BufferGeometry, Fenetre>(), M = new THREE.Matrix4(), P = new Float64Array(24);
 
 const plans = () => { const e = M.elements; for (let k = 0; k < 3; k++) for (let s = 0; s < 2; s++) for (let q = 0; q < 4; q++) P[(k * 2 + s) * 4 + q] = e[q * 4 + 3] + (s ? -1 : 1) * e[q * 4 + k]; };
@@ -43,7 +45,8 @@ export function fenetrer(m: THREE.Mesh, coupes: readonly number[] = []): void {
     for (let k = 0; k < nt; k++) { const t = ordre[k]; if (pris === BLOC || part[t] !== avant) { debuts.push((o * nt + k) * 3); pris = 0; avant = part[t]; } pris++;
       blocDe[o * nt + t] = debuts.length - 1; for (let q = 0; q < 3; q++) idx[(o * nt + k) * 3 + q] = ix ? ix[t * 3 + q] : t * 3 + q; }
   }
-  const nb = debuts.length, f: Fenetre = { src: ix ?? null, n: N, nb, boites: new Float32Array(nb * 6), debuts: Uint32Array.from([...debuts, N * 2]), blocDe };
+  const nb = debuts.length, f: Fenetre = { src: ix ?? null, n: N, nb, boites: new Float32Array(nb * 6), debuts: Uint32Array.from([...debuts, N * 2]), blocDe, bas: new Uint32Array(Math.ceil(N / PAQUET)).fill(0xffffffff), haut: new Uint32Array(Math.ceil(N / PAQUET)) };
+  if (ix) for (let k = 0; k < N; k++) { const q = Math.floor(k / PAQUET); if (ix[k] < f.bas[q]) f.bas[q] = ix[k]; if (ix[k] > f.haut[q]) f.haut[q] = ix[k]; }
   for (let b = 0; b < nb; b++) f.boites.fill(1e9, b * 6, b * 6 + 3).fill(-1e9, b * 6 + 3, b * 6 + 6);
   for (let t = 0; t < nt; t++) for (let q = 0; q < 3; q++) grandir(f, t, p, ix ? ix[t * 3 + q] : t * 3 + q);
   g.setIndex(new THREE.BufferAttribute(idx, 1)); if (g.drawRange.count === Infinity) g.setDrawRange(0, N);
@@ -81,7 +84,7 @@ function grandir(f: Fenetre, t: number, p: ArrayLike<number>, v: number): void {
 /** `n` sommets de `g` réécrits à partir de `de` : leurs blocs les couvrent encore. */
 export function elargir(g: THREE.BufferGeometry, de: number, n: number): void {
   const f = fenetres.get(g); if (!f) return; const p = g.attributes.position.array;
-  const S = f.src; if (S) { for (let k = 0; k < S.length; k++) if (S[k] >= de && S[k] < de + n) grandir(f, Math.floor(k / 3), p, S[k]); }
+  const S = f.src; if (S) { for (let q = 0; q < f.bas.length; q++) if (f.haut[q] >= de && f.bas[q] < de + n) for (let k = q * PAQUET, z = Math.min(k + PAQUET, S.length); k < z; k++) if (S[k] >= de && S[k] < de + n) grandir(f, Math.floor(k / 3), p, S[k]); }
   else for (let v = de; v < de + n; v++) grandir(f, Math.floor(v / 3), p, v);
 }
 
