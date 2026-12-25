@@ -1,9 +1,8 @@
 {
   "//": "Rue du Havre et gare Saint-Lazare (T387, docs/details-haussmann.md). Dessiné dans son repère : y le long de la rue vers la gare (cap 124,7°), x vers la rue d'Amsterdam ; toutes les cotes de `style` y sont.",
-  "horsJeu": "brouillon : ouvrira derrière le boulevard Haussmann une fois raccordé",
   "rang": 5,
   "paquet": {
-    "version": 2,
+    "version": 3,
     "constructeur": "croisee",
     "releve": {
       "bbox": [
@@ -619,15 +618,8 @@
               -40
             ]
           ],
-          "genre": "coupoles",
-          "haut": 25.2,
-          "tours": [
-            [
-              23.8,
-              -41.2,
-              45
-            ]
-          ]
+          "genre": "voisin",
+          "haut": 25.2
         }
       ],
       "ouverts": [
@@ -639,36 +631,6 @@
           -60,
           -45
         ]
-      ],
-      "silhouettes": [
-        {
-          "nom": "loin-boulevard",
-          "genre": "rue_loin",
-          "murs": [
-            [
-              14.2,
-              1010,
-              14.2,
-              950,
-              22
-            ],
-            [
-              75,
-              1025.4,
-              14.2,
-              1010,
-              22
-            ]
-          ],
-          "sol": [
-            -90,
-            995,
-            60,
-            1033,
-            14,
-            7
-          ]
-        }
       ],
       "pieces": [
         {
@@ -960,6 +922,45 @@
           -152,
           167
         ]
+      ],
+      "repli": {
+        "nom": "haussmann",
+        "zone": [
+          -50,
+          -4,
+          50,
+          110
+        ],
+        "sol": [
+          -40,
+          0,
+          40,
+          90
+        ],
+        "pixels": 60,
+        "yeux": [
+          45,
+          215,
+          34
+        ]
+      },
+      "barriere": [
+        -12.5,
+        14
+      ],
+      "fronts_au_voisin": [
+        [
+          -100,
+          1000,
+          -35,
+          1058.5
+        ],
+        [
+          -34,
+          1067,
+          10,
+          1090
+        ]
       ]
     }
   },
@@ -1156,49 +1157,27 @@
         34.7
       ]
     ],
-    "remplace": [],
+    "remplace": [
+      "zone-haussmann-loin-havre-sol",
+      "zone-haussmann-loin-havre-volumes",
+      "zone-haussmann-loin-havre-mur",
+      "zone-haussmann-loin-havre-mur-dos",
+      "zone-haussmann-loin-havre-mur-ombre"
+    ],
     "parent": "haussmann",
     "sansPlace": 0,
-    "voile": [
-      {
-        "recul": 120,
-        "noms": [
-          "t163-peinture",
-          "t244-traces",
-          "ombres-mobilier",
-          "bordure",
-          "eau-bassin",
-          "t111-quai",
-          "t38-seine"
-        ]
-      },
-      {
-        "recul": 200,
-        "noms": [
-          "t64-mosaique",
-          "t64-cabines",
-          "t64-porte",
-          "noel-porte-cabine",
-          "d5-balpierre",
-          "d5-balustres",
-          "d5-drapeaux",
-          "ouv-lisses",
-          "moto-bequille"
-        ]
-      }
-    ],
-    "ecran": {
-      "haut": 17,
-      "baies": [
-        [
-          2.2,
-          5.0
-        ],
-        [
-          24,
-          5.0
-        ]
-      ]
-    }
+    "repli": [
+      "repli-sol",
+      "repli-volumes",
+      "repli-mur",
+      "repli-mur-dos",
+      "repli-mur-b",
+      "repli-mur-dos-b",
+      "repli-mur-ombre-b",
+      "repli-magasin",
+      "repli-magasin-soleil",
+      "repli-magasin-ombre",
+      "repli-feuilles"
+    ]
   }
 }

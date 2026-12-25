@@ -12,6 +12,7 @@ import facade_gare as FG
 import gare as GA
 import plan_lieu as PLN
 import sol_lieu as SL
+import volumes as VO
 from mobilier_rue import rue
 from repere import Repere, RepereLieu, aire_s, bandes, dedans, oreilles
 from sol_jardin import sol_perce
@@ -64,6 +65,10 @@ class Croisee(B.Brouillon):
         """Le volume qui fait de l'ombre : des bandes droites pour les murs, son contour pour le sol."""
         for xm, a, b in bandes(c, 4.0, min(q[0] for q in c), max(q[0] for q in c)): self.O.boite(xm - 2, a + 0.4, xm + 2, b, 0, h)
         self.ombre_poly(c, h)
+
+    def v_voisin(self, v):
+        """Grand volume que dessine le lieu voisin : ici, son ombre seule (T402)."""
+        p = self.p; self.masse(VO.emprise([q for i in p.exclus for q in p.immeubles[i][0] if any(dedans(p.immeubles[i][0], *d) for d in v['dans'])]), v['haut'])
 
     def v_gare(self, v):
         x, y, rot = v['axe']; R = FG.Rasant(self.FA.P, x, y, math.radians(rot)); (a, b), (c, d) = v['pavillons']; e, f, av = v['centre']; r = v['retrait']; P = lambda *q: [R.p(*k) for k in q]

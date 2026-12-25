@@ -4,7 +4,9 @@ façade, qui regarde vers -y. Champs : docs/lieux/fiche.md, « Croisée de rues 
 import math
 
 from repere import Repere
-from volumes import ARDOISE, CLAIR, FER, METAL, OMBRE, PIERRE, VERRE_CLAIR
+from volumes import ARDOISE, CLAIR, OMBRE, PIERRE
+
+FER, METAL, VERRE_CLAIR = (46, 52, 60), (118, 134, 146), (104, 132, 136)
 
 BLANC, ZINC, VERT = (236, 236, 230), (138, 144, 150), (70, 98, 52)
 

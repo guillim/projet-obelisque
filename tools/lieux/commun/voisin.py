@@ -2,6 +2,8 @@
 
 - `au_loin` : dans le paquet du parent, ce qu'on voit de l'enfant depuis la rue, tiré du paquet même de l'enfant (façades, tour d'angle,
   arbres) : à l'ouverture de la porte rien ne change de forme ni de couleur. Construire l'enfant d'abord.
+- `raccorder` (T402) : la même chose à une porte en biais, dans les deux sens (le parent vu de l'enfant sort lui aussi du paquet du parent),
+  sol compris : un morceau de la feuille du voisin.
 - `rue_derriere` : dans le paquet de l'enfant, la rue du parent (façades de son `rangees.json`, sans relief) et le chevet de l'église au fond."""
 import base64, json, math, os, struct, zlib
 
@@ -12,8 +14,9 @@ import raccord as RA
 import zones_royale_eglise as G
 import zones_royale_platanes as PL
 from facades import RENVOI, Facades
-from repere import Repere
-from zones_outils import SLAB_H, Maille, ReliefRenvoi
+from plan_lieu import dans_boite
+from repere import Repere, RepereLieu
+from zones_outils import SLAB_H, Maille, ReliefRenvoi, trancher
 
 ECRAN = (1100, 520, 700.0)                                                       # image d'essai : largeur, hauteur, focale en pixels
 
@@ -27,16 +30,25 @@ class Paquet:
     def lire(self, o, n, fmt, plans):
         v = np.frombuffer(self.bin, np.uint8, n * np.dtype(fmt).itemsize, o); return (v.reshape(plans, -1).T.reshape(-1) if plans else v).copy().view(fmt)
 
+    def octets(self, t):
+        """Les octets d'une texture, canaux remis côte à côte (`paquet` les range à nouveau)."""
+        o, n = t['o']; v = np.frombuffer(self.bin, np.uint8, n, o); return (v.reshape(t['c'], -1).T if t.get('plans') else v).tobytes()
+
+    def image(self, t): return np.frombuffer(self.octets(t), np.uint8).reshape(t['h'], t['l'], t['c'])
+
     def maille(self, nom):
         m = next(q for q in self.doc['mailles'] if q['nom'] == nom); pl = m.get('plans'); t = 4 if m['u32'] else 2
         return {k: self.lire(o, n, '<f4', 4 * c if pl else 0).reshape(-1, c) for k, (o, n, c) in m['att'].items()}, self.lire(*m['idx'], '<u%d' % t, t if pl else 0).astype(int)
 
 
-def _voir(T, yeux, n0):
-    """Pixels de chaque triangle (T : [n, 3, 3], repère du jeu) vus des `yeux`, qui regardent vers +y ; les `n0` premiers ne font que cacher."""
+def _voir(T, yeux, n0, vise=False):
+    """Pixels de chaque triangle (T : [n, 3, 3], repère du jeu) vus des `yeux`, qui regardent vers +y, ou vers le point
+    de l'axe à 40 m derrière la porte (`vise`) ; les `n0` premiers ne font que cacher."""
     L, H, f = ECRAN; vus = np.zeros(len(T), int); N = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
     for o in yeux:
-        V = T - np.array(o); face = (N * V[:, 0]).sum(1) < 0; face[:n0] = True; d = V[:, :, 1]; ok = face & (d.min(1) > 0.8)
+        V = T - np.array(o); face = (N * V[:, 0]).sum(1) < 0; face[:n0] = True
+        if vise: a = math.atan2(-o[0], 40 - o[1]); V = np.stack([V[:, :, 0] * math.cos(a) - V[:, :, 1] * math.sin(a), V[:, :, 0] * math.sin(a) + V[:, :, 1] * math.cos(a), V[:, :, 2]], 2)
+        d = V[:, :, 1]; ok = face & (d.min(1) > 0.8)
         X = L / 2 + f * V[:, :, 0] / np.maximum(d, 0.8); Y = H * 0.72 - f * V[:, :, 2] / np.maximum(d, 0.8); Z = np.full((H, L), 0.0); qui = np.full((H, L), -1)
         ok &= (X.max(1) > 0) & (X.min(1) < L) & (Y.max(1) > 0) & (Y.min(1) < H)
         for i in np.flatnonzero(ok):
@@ -50,18 +62,19 @@ def _voir(T, yeux, n0):
     return vus
 
 
-def au_loin(nom, zone, yeux, murs, pixels, coupe):
+def au_loin(nom, zone, yeux, murs, pixels, coupe, q=None):
     """[(nom de maillage de l'enfant, matériau, Maille)] : les triangles du paquet de l'enfant `nom`, dans `zone` (x0, y0, x1, y1), qu'on voit
-    d'au moins un des `yeux` (`pixels` au moins, tous yeux compris), `murs` [(x0, y0, x1, y1, haut)] du parent cachant le reste. Avant `coupe` (y), les façades seules : un objet y serait sans solide."""
+    d'au moins un des `yeux` (`pixels` au moins, tous yeux compris), `murs` [(x0, y0, x1, y1, haut)] du parent cachant le reste. Avant `coupe` (y), les façades seules : un objet y serait sans solide.
+    `q` : tout cela dans le repère de cette porte (T402)."""
     P = Paquet(nom); fiche = fiches.fiches()[nom]; repli = fiche['catalogue'].get('repli', []); L, T = [], []
     for x0, y0, x1, y1, h in murs: a, b, c, d = (x0, y0, 0), (x1, y1, 0), (x1, y1, h), (x0, y0, h); T += [(a, b, c), (a, c, d)]
     n0 = len(T); T = [np.array(T, float).reshape(-1, 3, 3)]
     for m in P.doc['mailles']:
-        if m.get('modele') or m['nom'] in repli or m['nom'] == 'porte' or 'bordures' in m['nom'] or 'peinture' in m['nom'] or m['nom'].endswith('-sol'): continue
-        A, idx = P.maille(m['nom']); p = A['position']; t = np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1)[idx].reshape(-1, 3, 3).astype(float); c = t.mean(1)
+        if m.get('modele') or m['nom'] in repli or m['nom'].startswith(('porte', 'loin-')) or 'bordures' in m['nom'] or 'peinture' in m['nom'] or m['nom'].endswith('-sol'): continue
+        A, idx = P.maille(m['nom']); p = A['position']; X, Y = q.lieu(p[:, 0].astype(float), -p[:, 2].astype(float)) if q else (p[:, 0], -p[:, 2]); t = np.stack([X, Y, p[:, 1]], 1)[idx].reshape(-1, 3, 3).astype(float); c = t.mean(1)
         g = np.flatnonzero((c[:, 0] > zone[0]) & (c[:, 0] < zone[2]) & (c[:, 1] > zone[1]) & (c[:, 1] < zone[3]) & ((c[:, 1] > coupe) | (np.abs(c[:, 0]) > 14)))
         if len(g): L.append((m, A, idx.reshape(-1, 3)[g])); T.append(t[g])
-    vus = _voir(np.concatenate(T), yeux, n0); r = []; o = n0
+    vus = _voir(np.concatenate(T), yeux, n0, bool(q)); r = []; o = n0
     for m, A, idx in L:
         g = idx[vus[o:o + len(idx)] >= pixels]; o += len(idx)
         if not len(g): continue
@@ -118,9 +131,67 @@ def rue_derriere(nom, O, Fe, rl, porte, rebond, arbres_depuis):
     return [dict(nom='repli-' + n, mat=mat, m=m, **k) for n, mat, m, k in [(n, mat, getattr(FA, k), {}) for n, mat, k in RA.VOLETS] + [('arbres', 'z-feuilles', garde, {}), ('eglise', 'vcFlat', W, {}), ('sol', 'z-sol', sol, dict(ombre=1))] if m.tri()]
 
 
+class Porte(RepereLieu):
+    """Repère de la porte du lieu `nom` : origine à la porte, y vers le dedans, x à sa droite ; `sens` -1 : vue du dedans, y vers le dehors."""
+    def __init__(self, nom, sens=1):
+        c = fiches.fiches()[nom]['catalogue']; super().__init__(c['x'], c['y'], math.degrees(math.atan2(c['ny'] * sens, c['nx'] * sens))); self.retour = RepereLieu(*self.lieu(0, 0), 90.0 - math.degrees(self.a))
+
+    def percer(self, m, large=None):
+        """Le maillage (repère du jeu) sans ce qui passe la porte, ou seulement ce qui la passe à moins de `large` m de l'axe."""
+        self.retour.maille(m); a, b = trancher(m, 'y', 0.0)
+        if large:
+            for x, k in ((-large, 0), (large, 1)): c = trancher(b, 'x', x); joindre(a, c[k]); b = c[1 - k]
+        self.maille(a); return a
+
+
+def _feuille(P, q, zone, pre):
+    """Le sol du voisin dans `zone` (x0, y0, x1, y1 du repère `q`), trottoirs et leur tranche, avec le morceau de sa feuille qu'il lit : maillage, textures, matériau."""
+    nom = P.doc['nom']; sol = Maille({'position': 3, 'normal': 3, 'uv': 2})
+    A, idx = P.maille(nom + '-sol'); sol.a = {k: v.reshape(-1).tolist() for k, v in A.items()}; sol.idx = idx.tolist(); q.retour.maille(sol)
+    for axe, v, k in (('x', zone[0], 1), ('x', zone[2], 0), ('y', zone[1], 1), ('y', zone[3], 0)): sol = trancher(sol, axe, v)[k]
+    p = np.array(sol.a['position']).reshape(-1, 3); uv = np.array(sol.a['uv']).reshape(-1, 2); bas = p[:, 1] < 1; M, *_ = np.linalg.lstsq(np.c_[p[bas][:, [0, 2]], np.ones(bas.sum())], uv[bas], rcond=None)
+    for m in P.doc['mailles']:                                                   # la tranche des trottoirs, à la couleur du sol qu'elle borde
+        if 'bordures' not in m['nom']: continue
+        B, k = P.maille(m['nom']); t = Maille({'position': 3, 'normal': 3}); t.a = {n: B[n].reshape(-1).tolist() for n in t.attrs}; t.idx = k.tolist(); q.retour.maille(t); b = np.array(t.a['position']).reshape(-1, 3); c = b[k.reshape(-1, 3)].mean(1)
+        g = k.reshape(-1, 3)[(c[:, 0] > zone[0]) & (c[:, 0] < zone[2]) & (-c[:, 2] > zone[1]) & (-c[:, 2] < zone[3])]
+        if len(g): s, inv = np.unique(g, return_inverse=True); n0 = sol.n(); sol.idx += [n0 + int(i) for i in inv.reshape(-1)]; sol.a['position'] += b[s].reshape(-1).tolist(); sol.a['normal'] += np.array(t.a['normal']).reshape(-1, 3)[s].reshape(-1).tolist(); sol.a['uv'] += (np.c_[b[s][:, [0, 2]], np.ones(len(s))] @ M).reshape(-1).tolist()
+    T = {t['nom']: t for t in P.doc['tex']}; W, H = T['sol']['l'], T['sol']['h']; uv = np.array(sol.a['uv']).reshape(-1, 2); a = np.maximum(0, np.floor((uv.min(0) * (W, H) - 2) / 4) * 4).astype(int); z = np.minimum((W, H), np.ceil((uv.max(0) * (W, H) + 2) / 4) * 4).astype(int)
+    sol.a['uv'] = ((uv * (W, H) - a) / (z - a)).reshape(-1).tolist(); tex = []
+    for n in ('sol', 'sol-c', 'sol-m'):
+        t = T[n]; r = W // t['l']; v = P.image(t)[a[1] // r:z[1] // r, a[0] // r:z[0] // r]; tex.append({**{k: w for k, w in t.items() if k != 'o'}, 'nom': pre + n, 'l': v.shape[1], 'h': v.shape[0], 'data': v.tobytes()})
+    m = next(m for m in P.doc['mats'] if m['nom'] == 'z-sol'); q.maille(sol); return sol, tex, {**m, 'nom': 'z-' + pre + 'sol', 'tex': {k: pre + v for k, v in m['tex'].items()}}
+
+
+def raccorder(B, mailles, textures, mats, nom, porte, pre, sens, r):
+    """Dans le lieu `B` (déjà dans le repère du jeu), son voisin `nom` vu à travers la porte de `porte`, tiré du paquet du voisin. `sens` 1 : l'enfant
+    vu du parent. `r` : { zone, sol [x0, y0, x1, y1] dans le repère de la porte, y vers le voisin ; `pixels` ; `yeux` [près, loin, écart] : le
+    joueur est partout dans l'aire, à cette distance de la porte et à moins de `écart` m de l'axe ; `facades` : prendre son atlas }."""
+    q, P = Porte(porte, sens), Paquet(nom); j = B.rl.jeu; V = lambda x, y: q.lieu(*j(x, y)); N = {n['nom']: n for n in P.doc['mats']}; T = {t['nom']: t for t in P.doc['tex']}
+    murs = [(*V(*m[:2]), *V(*m[2:4]), 22.0) for m in B.murs_sol]; murs = [m for m in murs if (m[1] + m[3]) / 2 < 0.5]
+    pres, loin, ecart = r['yeux']; X = [b[k] for b in B.aire for k in (0, 2)]; Y = [b[k] for b in B.aire for k in (1, 3)]; pts = [(x, y) for x in np.arange(min(X) - 9, max(X) + 9, 6.0) for y in np.arange(min(Y) - 9, max(Y) + 9, 6.0) if any(dans_boite(b, x, y) for b in B.aire)]
+    yeux = [(x, y, z) for x, y in (V(*p) for p in pts) for z in (2.2, 3.4) if -loin < y < -pres and abs(x) < ecart]
+    F = ReliefRenvoi(B.O, (1, 1, 1), RENVOI, 0.4); lots = {}
+    for n, mat, m in au_loin(nom, r['zone'], yeux, murs, r['pixels'], r['zone'][1], q):
+        if mat in ('vcFlat', 'vcFlatP'): joindre(F, m)
+        else: joindre(lots.setdefault(mat, Maille(m.attrs)), m)
+    for i in P.doc.get('inst', []):                                               # troncs des arbres du voisin, sans leur modèle
+        for a, b, _, ech in copies(nom, i['nom']):
+            x, y = q.lieu(a, b)
+            if r['zone'][0] < x < r['zone'][2] and r['zone'][1] < y < r['zone'][3]: F.prisme(a, b, 0.24 * ech, 0.16 * ech, 0, 5.6 * ech, 4, (158, 150, 130))
+    sol, tex, mat = _feuille(P, q, r['sol'], pre + '-'); textures += tex; mats.append(mat); mailles += [dict(nom=pre + '-sol', mat=mat['nom'], m=sol, ombre=1), dict(nom=pre + '-volumes', mat='vcFlat', m=F)]
+    if r.get('facades'):                                                          # l'atlas du voisin, quand il contient les pièces de celui d'ici
+        for t in textures:
+            if t['nom'] in ('facade', 'facade-m'): t.update({k: v for k, v in T[t['nom']].items() if k != 'o'}, data=P.octets(T[t['nom']]))
+    la = {t['nom'] for t in textures}
+    for n, m in lots.items():
+        mailles.append(dict(nom='%s-%s' % (pre, n[2:]), mat=n, m=m))
+        if all(k['nom'] != n for k in mats): mats.append(N[n])
+        for t in N[n]['tex'].values():
+            if t not in la: la.add(t); textures.append({**{k: v for k, v in T[t].items() if k != 'o'}, 'data': P.octets(T[t])})
+
+
 def couper(mailles, y, garder, noms):
     """Taille au plan y du jeu les maillages dont le nom contient un des `noms`, et ne garde que leur côté `garder` (0 : sud, 1 : nord)."""
-    from zones_outils import trancher
     r = []
     for e in mailles:
         if any(n in e['nom'] for n in noms): e = dict(e, m=trancher(e['m'], 'y', y)[garder])
@@ -130,7 +201,6 @@ def couper(mailles, y, garder, noms):
 
 def poser_au_loin(B, mailles, v):
     """Coupe le lieu `B` à la porte de son enfant (`style.voisin` = { nom, zone, pixels }) et ajoute ce qu'on voit de lui derrière."""
-    from zones_outils import trancher
     nom = v['nom']; c = fiches.fiches()[nom]['catalogue']; y = c['y']; loin = 'loin-%s-' % nom
     sol = trancher(next(e['m'] for e in mailles if e['nom'] == B.nom + '-sol'), 'y', y)[1]
     mailles = couper(couper(mailles, y, 0, [B.nom + '-' + k for k in ('sol', 'bordures', 'peinture')]), y + 1.2, 0, [B.nom + '-mobilier'])   # une pièce à cheval sur la porte reste entière
