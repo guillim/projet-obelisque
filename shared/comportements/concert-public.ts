@@ -24,6 +24,7 @@ export const auPublic = (g: Goals, i: number) => g.kind[i] === K_CONCERT && g.ph
 /** Personne à la place (x, y) ni en route vers elle ? (i : qui demande) */
 function libre(g: Goals, peds: Ped[], i: number, x: number, y: number): boolean {
   const c = g.public!;
+  for (const a of g.autres ?? []) if (det.hypot(a.x - x, a.y - y) < LIBRE) return false;
   for (let j = 0; j < c.n; j++) if (!c.out[j] && Math.abs(specX(c, j) - x) < LIBRE && Math.abs(specY(c, j) - y) < LIBRE && det.hypot(specX(c, j) - x, specY(c, j) - y) < LIBRE) return false;
   for (let j = 0; j < peds.length; j++) if (j !== i && det.hypot(peds[j].st.x - x, peds[j].st.y - y) < LIBRE) return false;
   for (let j = 0; j < g.n; j++) if (j !== i && g.kind[j] === K_CONCERT && g.t[j] > 0 && det.hypot(g.x[j] - x, g.y[j] - y) < LIBRE) return false;
