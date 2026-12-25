@@ -6127,3 +6127,6 @@ Détail, mesures et limites : `docs/lieux/tronchet.md` (T383), `docs/lieux/royal
 - **Essayé ou écarté** : cubes et lasers à part (trois appels) ; nappes des fontaines en un passage (l'ordre des rayures arc-en-ciel changerait) ; deux bassins réunis (leur ordre avec les nappes change) ; béquille de la moto cachée de loin (aucun gain sur les pires vues).
 - **Programmes** : comptés avant la séparation des toits (aucune matière changée depuis), en mode d'essai, où le préchauffage du jeu ne tourne pas ; qu'aucun ne naisse après le toucher de départ n'est donc pas prouvé (`demarrage.mjs` le ferait).
 - **Non vérifié** : temps d'image, iPhone, scripts navigateur adaptés mais pas lancés (`nuit.mjs`, `passage.mjs`, `ouvertures.mjs`, `mosaique.mjs`), zones ouvertes, portes et lisses vues bouger à l'écran (contrôlées en vitest).
+## T384 — Rue Tronchet : maisons, sol sous couvert, tour (25 Dec)
+
+Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
