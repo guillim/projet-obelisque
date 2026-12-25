@@ -35,7 +35,7 @@ describe('file des crêpes : moi immobile', () => {
       entres++; if (r.servi) servis++;
       expect(r.sorti, `${seed} ${dx} ${dy}`).toBe(true); expect(r.t).toBeLessThan(STAY_MAX + 10);
     }
-    process.stdout.write(`décalé de 0,5 m : ${servis} / ${entres}\n`);
+    console.log('décalé de 0,5 m', servis, '/', entres);
     expect(entres).toBeGreaterThan(40); expect(servis / entres).toBeGreaterThan(0.9);
   });
 
