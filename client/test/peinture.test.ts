@@ -156,7 +156,8 @@ describe('(T183) usure qui suit les pavés', () => {
 
 describe('shader du sol : ce que la peinture rend et ce que les débris coûtent', () => {
   it('le raidissement de la peinture est parti : une seule dérivée d\'écran, quatre lectures de texture comme avant', () => {
-    expect(SOL_CARTE_GLSL.match(/fwidth\(/g)).toHaveLength(1); expect(SOL_CARTE_GLSL).not.toContain('smoothstep( 0.3, 0.62');
+    // T370 : l'unique dérivée est écrite dFdx et dFdy, le relief des dalles s'en sert aussi
+    expect(SOL_CARTE_GLSL.match(/fwidth\(|dFdx\(/g)).toEqual(['dFdx(']); expect(SOL_CARTE_GLSL).not.toContain('smoothstep( 0.3, 0.62');
     expect(SOL_CARTE_GLSL.match(/texture2D\(/g)).toHaveLength(4);
   });
   it('débris : derrière une branche par la taille du pixel, sans lecture de texture ni horloge, rares', () => {
