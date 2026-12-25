@@ -12,6 +12,8 @@ import { makeWalker } from '@shared/walker';
 import { floorPed } from '@shared/punch';
 import { RISE_RATE } from '@shared/takedown';
 import { etaleVentre, miroirVentre } from '../src/personnages/ventre';
+import { MODELES, TOUR } from '../src/personnages/sosies';
+import { PROFILE_COUNT } from '../src/people';
 
 const MESURE = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.T171_MESURE;
 const NB = 22, HAND = [9, 13], COUDE = [8, 12], EPAULE = [7, 11], HEAD = 5, CHEST = [2, 3], DT = 1 / 60;
@@ -69,8 +71,9 @@ function joue(i: number, pf: number, hz: number, cle: number, sol = 1.9): Mes {
   return { repos, ...m };
 }
 
-function juge(nom: string, pfs: number[]) {
+function juge(nom: string, pfs: number[], avant?: (pf: number) => void) {
   for (const hz of [120, 60]) for (const pf of pfs) {
+    avant?.(pf);
     const cle = pf * 7 + (hz === 60 ? 3 : 0), m = joue(pf % 5, pf, hz, cle), r = m.repos, mir = miroirVentre(cle), et = etaleVentre(cle);
     note(nom + ' poitrine haut', r.poitrine); note(nom + ' poitrine bas', r.poitrine, -1); note(nom + ' tête haut', r.tete); note(nom + ' tête bas', r.tete, -1);
     note(nom + ' main bas, haut', Math.max(...r.mainBas)); note(nom + ' main bas, bas', Math.min(...r.mainBas), -1); note(nom + ' main haut', Math.max(...r.mainHaut));
@@ -111,10 +114,13 @@ describe('à plat ventre, relâché (B326)', () => {
     lire.mockClear(); c.P.maillage(0); expect(lire.mock.calls.filter(a => a[0] === 'aBi').length).toBe(1); lire.mockRestore();
   });
   it('sur les dix profils', () => juge('profil', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]));
-  it('sur les cinq corps du paquet', async () => {
+  it('sur les huit corps du paquet', async () => {
     await chargerPaquet(b);
     for (let i = 0; i < 5; i++) { b.P.look(i, i, 0x808080); expect(b.P.gabarit(i)!.pf).toBeGreaterThanOrEqual(10); }
-    juge('paquet', [0, 1, 2, 3, 4]);
+    // T303 : la personne jouée (rang k mod 5) est mise à une place de garde-robe qui porte le modèle k, et on le relit sur le corps dessiné
+    const vus = new Set<number>();
+    juge('paquet', Array.from({ length: MODELES }, (_, k) => k), k => { const t = [0, 1, 2, 3, 4]; t[k % 5] = TOUR.indexOf(k); b.P.places(t); const pf = b.P.gabarit(k % 5)!.pf; expect(pf).toBe(PROFILE_COUNT + k); vus.add(pf); });
+    expect(vus.size).toBe(MODELES);
     if (MESURE) console.log(JSON.stringify(pire, null, 1));
   });
 });

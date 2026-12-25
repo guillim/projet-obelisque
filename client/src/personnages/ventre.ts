@@ -20,7 +20,7 @@ export const etaleVentre = (cle: number) => alea(cle, 172) < 0.4 ? 1 : 0;
 // Directions au sol (part le long du buste vers la tête, part vers le côté du bras) : bras puis avant-bras
 const HAUT = [0.3, 0.95, 0.9, -0.42], HAUT2 = [0.05, 1, 0.98, -0.2], LONG = [-0.55, 0.83, -0.97, -0.22];
 // Sommets pris par os et par direction pour trouver le point le plus bas ; bornes des corrections (rad) du buste, du cou, de la cuisse, du tibia, du pied
-const PAR_OS = 6, BUSTE = [-0.25, 0.4], COU = [-0.3, 0.55], CUISSE = [-0.3, 0.3], TIBIA = [-0.35, 0.35], PIED = [-0.8, 0.8];
+const PAR_OS = 6, TRANCHES = 3, PAR_TRANCHE = 3, CHEVILLE = 0.08, BUSTE = [-0.25, 0.4], COU = [-0.3, 0.55], CUISSE = [-0.3, 0.3], TIBIA = [-0.35, 0.35], PIED = [-0.8, 0.8];
 const TRONC = ['pelvis', 'spine_01'], POITRINE = ['spine_02', 'spine_03', 'clavicle_l', 'clavicle_r'];
 type D3 = [number, number, number];
 const DEVANT: D3[] = [[1, 0, 0], [0.8, 0, 0.6], [0.8, 0, -0.6]];
@@ -40,13 +40,18 @@ export function creerVentre(k: Noyau) {
     const parOs: number[][] = Array.from({ length: NB }, () => []);
     for (let i = 0; i < nv; i++) { let m = 0, o = 0; for (let j = 0; j < 4; j++) if (bw[i * 4 + j] > m) { m = bw[i * 4 + j]; o = bi[i * 4 + j]; } parOs[o].push(i); }
     // les PAR_OS sommets les plus avancés de chaque os le long de chaque direction : [os, x, y, z par rapport à l'os]
-    const devant = (noms: string[], dirs: D3[]) => {
-      const out: number[] = [], vus = new Set<number>();
-      for (const nom of noms) for (const [dx, dy, dz] of dirs) {
+    // `vers` : os du bout d'un membre. T303 : le membre est alors coupé en TRANCHES le long de son os et chaque tranche donne ses
+    // sommets. Sans cela les plus avancés d'une cuisse large ou d'un short sont tous du même bout (la hanche d'un homme fort, l'ourlet
+    // au genou) : rien ne représentait le reste du membre, qui passait sous le sol de 6 à 7 cm une fois la jambe tournée.
+    const devant = (noms: string[], dirs: D3[], vers = -1) => {
+      const out: number[] = [], vus = new Set<number>(), nt = vers < 0 ? 1 : TRANCHES, par = vers < 0 ? PAR_OS : PAR_TRANCHE;
+      for (const nom of noms) for (let tr = 0; tr < nt; tr++) for (const [dx, dy, dz] of dirs) {
         const o = B[nom], meilleurs: number[] = [], h: number[] = [];
+        if (vers >= 0) v.copy(R[vers]).sub(R[o]).divideScalar(R[vers].distanceToSquared(R[o]));
         for (const i of parOs[o]) {
+          if (vers >= 0 && Math.max(0, Math.min(nt - 1, Math.floor(((pos[i * 3] - R[o].x) * v.x + (pos[i * 3 + 1] - R[o].y) * v.y + (pos[i * 3 + 2] - R[o].z) * v.z) * nt))) !== tr) continue;
           const d = pos[i * 3] * dx + pos[i * 3 + 1] * dy + pos[i * 3 + 2] * dz; let r = h.length; while (r > 0 && h[r - 1] < d) r--;
-          if (r < PAR_OS) { h.splice(r, 0, d); meilleurs.splice(r, 0, i); if (h.length > PAR_OS) { h.pop(); meilleurs.pop(); } }
+          if (r < par) { h.splice(r, 0, d); meilleurs.splice(r, 0, i); if (h.length > par) { h.pop(); meilleurs.pop(); } }
         }
         for (const i of meilleurs) if (!vus.has(i)) { vus.add(i); out.push(o, pos[i * 3] - R[o].x, pos[i * 3 + 1] - R[o].y, pos[i * 3 + 2] - R[o].z); }
       }
@@ -62,8 +67,14 @@ export function creerVentre(k: Noyau) {
       for (const i of parOs[ha]) { const d = v.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]).sub(R[ha]).dot(p0); paume = Math.max(paume, d); dos = Math.max(dos, -d); }
       return { main: devant([META.bones[ha]], AUTOUR), up, lo, ha, sz, a0, f0, iF: new THREE.Matrix4().makeBasis(a0, n0, a0.clone().cross(n0)).transpose(), iH: new THREE.Matrix4().makeBasis(f0, p0, f0.clone().cross(p0)).transpose(), coude, paume: Math.min(paume, 0.06), dos: Math.min(dos, 0.05) };
     };
-    return { tronc: devant(TRONC, DEVANT), poitrine: devant(POITRINE, DEVANT), tete: devant(['head', 'neck_01'], AUTOUR),
-      jambes: ['l', 'r'].map(c => ({ os: ['thigh_', 'calf_', 'foot_', 'ball_'].map(nm => B[nm + c]), cuisse: devant(['thigh_' + c], DEVANT), tibia: devant(['calf_' + c], DEVANT), pied: devant(['foot_' + c, 'ball_' + c], AUTOUR) })),
+    // T303 : ce qui entoure la cheville (tige d'une chaussure épaisse au bout d'un mollet nu) descend avec le tibia et ne peut plus être
+    // relevé par le pied, trop près de son pivot : ces sommets du pied comptent donc aussi quand on pose le tibia
+    const jambe = (c: string) => {
+      const pied = devant(['foot_' + c, 'ball_' + c], AUTOUR), tibia = [...devant(['calf_' + c], DEVANT, B['foot_' + c])];
+      for (let o = 0; o < pied.length; o += 4) if (pied[o] === B['foot_' + c] && Math.hypot(pied[o + 1], pied[o + 3]) < CHEVILLE) tibia.push(pied[o], pied[o + 1], pied[o + 2], pied[o + 3]);
+      return { os: ['thigh_', 'calf_', 'foot_', 'ball_'].map(nm => B[nm + c]), cuisse: devant(['thigh_' + c], DEVANT, B['calf_' + c]), tibia: new Float32Array(tibia), pied };
+    };
+    return { tronc: devant(TRONC, DEVANT), poitrine: devant(POITRINE, DEVANT), tete: devant(['head', 'neck_01'], AUTOUR), jambes: ['l', 'r'].map(jambe),
       bras: [bras(B.upperarm_l, B.lowerarm_l, B.hand_l), bras(B.upperarm_r, B.lowerarm_r, B.hand_r)] };
   };
   // point le plus bas d'un jeu de sommets, chacun déplacé avec son os ; rendu dans `bas`
