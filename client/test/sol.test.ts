@@ -1,22 +1,23 @@
-// T115 — le sol et les bassins sans navigateur : fondu de la teinte des petites dalles (B190), ombre cuite immobile (B112 est
+// T115 — le sol et les bassins sans navigateur : teinte des dalles (B190, retirée pour les petites par T291), ombre cuite immobile (B112 est
 // restée ouverte : un frémissement sans masque faisait bouger l'ombre des réverbères et de la pierre), eau des bassins (B114).
 import { describe, expect, it } from 'vitest';
-import { FONDU_DALLES, fonduDalles, SOL_CARTE_GLSL } from '../src/decor/sol';
+import { GRANDE_DALLE, SOL_CARTE_GLSL } from '../src/decor/sol';
 import { EAU_BASSIN } from '../src/decor/monuments';
 
-describe('teinte des petites dalles (B190)', () => {
-  // une dalle fait 0,6 m de profondeur : `px` pixels par dalle = un pixel de 0,6 / px mètre de sol
-  const parDalle = (px: number) => fonduDalles(0.6 / px);
-  it('entière de près, nulle quand la dalle devient petite à l\'écran, sans saut entre les deux', () => {
-    expect(parDalle(40)).toBe(1); expect(parDalle(9)).toBe(1);
-    expect(parDalle(2.5)).toBeCloseTo(0, 10); expect(parDalle(1)).toBe(0);
-    expect(parDalle(5)).toBeGreaterThan(0.5); expect(parDalle(5)).toBeLessThan(0.9);
-    for (let px = 2.5; px < 9; px += 0.2) { const d = parDalle(px + 0.2) - parDalle(px); expect(d).toBeGreaterThanOrEqual(0); expect(d).toBeLessThan(0.12); }
+describe('teinte des dalles (B190, T291)', () => {
+  it('plus de teinte tirée par petite dalle : son hachage à sinus est sorti du shader', () => {
+    expect(SOL_CARTE_GLSL).not.toContain('floor( sg )'); expect(SOL_CARTE_GLSL).not.toMatch(/vec2 sg\b/);
+    // quatre sinus restent (teinte des grandes dalles, fissure, débris et son angle), cinq avant T291 ; deux hachages, trois avant
+    expect(SOL_CARTE_GLSL.match(/sin\( /g)).toHaveLength(4);
+    expect(SOL_CARTE_GLSL.match(/43758\.5453/g)).toHaveLength(2);
   });
-  it('le shader multiplie la teinte par ce fondu', () => {
-    const fondu = `* 0.08 * clamp( ${FONDU_DALLES.plein.toFixed(1)} - lfD * ${FONDU_DALLES.pente.toFixed(1)}, 0.0, 1.0 );`;
-    const ligne = SOL_CARTE_GLSL.split('\n').find(l => l.includes('floor( sg )') && l.includes('dt *='));
-    expect(ligne, 'la ligne de la teinte par dalle').toBeDefined(); expect(ligne).toContain(fondu);
+  it('la teinte par grande dalle tient dans ± 1,5 % et s\'efface au loin ; son joint va de presque comblé à creux', () => {
+    expect(GRANDE_DALLE.teinte).toBeLessThanOrEqual(0.03);
+    const ligne = SOL_CARTE_GLSL.split('\n').find(l => l.includes('dd.b = mix( dd.b') && l.includes('grand )'));
+    expect(ligne, 'la ligne des grandes dalles').toBeDefined();
+    expect(ligne).toContain(`( 1.0 + gt * ${GRANDE_DALLE.teinte.toFixed(2)} * clamp( 1.4 - max( gw.x, gw.y ) * 4.0, 0.0, 1.0 ) )`);
+    expect(ligne).toContain(`( ${GRANDE_DALLE.joint[0].toFixed(2)} + ${(GRANDE_DALLE.joint[1] - GRANDE_DALLE.joint[0]).toFixed(2)} * fract( gh * 3.3 ) )`);
+    expect(GRANDE_DALLE.joint[0]).toBeLessThan(0.1); expect(GRANDE_DALLE.joint[1]).toBeGreaterThan(0.6); expect(GRANDE_DALLE.joint[1]).toBeLessThanOrEqual(0.8);
   });
   it('une seule mesure de la taille du pixel au sol pour tous les fondus', () => {
     expect(SOL_CARTE_GLSL.match(/fwidth\( dUv \)/g)).toHaveLength(1);

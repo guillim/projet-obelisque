@@ -72,6 +72,9 @@ const dalle = (x: number, y: number): [number, number] => { const sj = Math.floo
 /** Dalle entière sur un dallage (ses quatre coins), hors des couronnes de pavés. */
 const COINS = [[0.05, 0.05], [1.15, 0.55], [1.15, 0.05], [0.05, 0.55]];
 const dalleLibre = (x0: number, y0: number) => horsAnneaux(x0 + 0.6, y0 + 0.3, 0.7) && COINS.every(([u, v]) => dallage(x0 + u, y0 + v));
+/** (T291) Nombre de tirages de dalles teintées une à une (7 000 avant : avec la teinte par dalle du shader et de la texture de
+ *  détail, un damier de trois gris). */
+export const DALLES_TEINTEES = 1400;
 /** Tirage des dalles encrassées (sombres), remplacées (claires) ou tachées (brunes) : [x0, y0, rvb, alpha]. Pur, testé. */
 export function tirerDalles(): [number, number, string, number][] {
   const r = rng(4601), out: [number, number, string, number][] = [];
@@ -79,12 +82,13 @@ export function tirerDalles(): [number, number, string, number][] {
   // dans toute la place en rejetait la plupart, 60 ms de chargement)
   const boites = [...DALLAGES.map(b => [Math.min(...b.map(p => p[0])), Math.max(...b.map(p => p[0])), Math.min(...b.map(p => p[1])), Math.max(...b.map(p => p[1]))]), ...TROTTOIRS];
   const aires = boites.map(([x0, x1, y0, y1]) => (x1 - x0) * (y1 - y0)), total = aires.reduce((a, b) => a + b, 0);
-  for (let i = 0, n = 0; n < 7000 && i < 30000; i++) {
+  for (let i = 0, n = 0; n < DALLES_TEINTEES && i < 30000; i++) {
     let q = r() * total, k = 0; while (q > aires[k] && k < aires.length - 1) q -= aires[k++];
     const [bx0, bx1, by0, by1] = boites[k], [x0, y0] = dalle(bx0 + r() * (bx1 - bx0), by0 + r() * (by1 - by0)); if (!dalleLibre(x0, y0)) continue;
     n++; const t = r(), nb = t < 0.33 ? 2 + Math.floor(r() * 3) : 1;             // un tiers en grappes de deux à quatre dalles voisines
     // T91 : teintes par dalle ramenées à ± 4 % environ (0,10 à 0,28 avant : un damier)
-    const [rgb, a] = t < 0.72 ? ['70,64,56', 0.04 + r() * 0.06] : t < 0.88 ? ['252,250,242', 0.05 + r() * 0.06] : ['100,86,64', 0.06 + r() * 0.06];
+    // T291 : cinq fois moins de dalles teintées, et plus légères : une dalle remplacée ou tachée de loin en loin, plus un semis
+    const [rgb, a] = t < 0.72 ? ['70,64,56', 0.03 + r() * 0.04] : t < 0.88 ? ['252,250,242', 0.04 + r() * 0.05] : ['100,86,64', 0.04 + r() * 0.04];
     for (let k = 0; k < nb; k++) { const dx = k ? (r() < 0.5 ? 1.2 : -1.2) * Math.ceil(r() * 1.5) : 0, dy = k && r() < 0.4 ? 0.6 * (r() < 0.5 ? 1 : -1) : 0;
       const [u, v] = dalle(x0 + 0.6 + dx, y0 + 0.3 + dy); if (dalleLibre(u, v)) out.push([u, v, rgb, a]); }
   }

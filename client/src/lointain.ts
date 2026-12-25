@@ -319,6 +319,10 @@ function suivrePanorama(o: THREE.Object3D, x: number, z: number): void {
 /** T192 : fin (x) de ce que la zone du jardin des Tuileries redessine ; les images de ses massifs, à part (`tuileries-massifs`). */
 export const JARDIN_ZONE = 600;
 export const MASSIFS_JARDIN: number[] = [];
+/** T283 : les premières images de `MASSIFS_JARDIN` sont celles des terrasses (rangs le long de la place, terrasses de l'ouest, Bord
+ *  de l'Eau) : la zone du jardin les garde (`garde` du maillage), elle ne redessine pas ces arbres. Boîtes : `GARDE_PLACE` et
+ *  `GARDE_QUAI` de tools/map/zones_tuileries.py. */
+export const MASSIFS_TERRASSES = { n: 0 };
 /** Massif d'arbres : un houppier par arbre (par bouquet d'arbres au loin : le pas croît avec la distance à la place), semés en
  *  quinconce irrégulière, silhouette festonnée et bouts arrondis ; dessous, un sous-bois sombre en retrait. */
 export function massif(m: Maille, r: () => number, x0: number, y0: number, x1: number, y1: number, h: number, cartes: number[] | null = null): void {
@@ -611,8 +615,9 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   const masse = (m: Maille, liste: number[] | null) => (x0: number, y0: number, x1: number, y1: number, h = 13) => { const nx = Math.ceil((x1 - x0) / 90), ny = Math.ceil((y1 - y0) / 90);
     for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) massif(m, r, x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny, x0 + (x1 - x0) * (i + 1) / nx, y0 + (y1 - y0) * (j + 1) / ny, h, liste); };
   // T192 : la part du jardin des Tuileries que sa zone remplace (maillage `J`, images `cartesJ`)
-  const J = new Maille(lum), cartesJ: number[] | null = cartes ? [] : null;
-  const arbres = masse(V, cartes), arbresJ = masse(J, cartesJ);
+  const J = new Maille(lum), cartesJ: number[] | null = cartes ? [] : null, cartesT: number[] | null = cartes ? [] : null;
+  // T283 : les arbres des terrasses restent quand le jardin ouvre : leur cœur sombre est dans la ville, leurs images en tête de liste
+  const arbres = masse(V, cartes), arbresJ = masse(J, cartesJ), arbresT = masse(V, cartesT);
   const ASPHALTE = lin(0x8d8882), TROTTOIR = lin(0xc6bda8), GRAVIER = lin(0xd3c8ac), PELOUSE: V3 = [0.16, 0.3, 0.07], EAU: V3 = [0.2, 0.33, 0.4];
 
   // --- Nord : toits de la rue Royale (ses façades existent), temple au bout, îlots derrière les palais, rue de Rivoli ---
@@ -648,14 +653,14 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   for (const s of [-1, 1]) {
     for (const [x0, x1] of [[JARDIN_ZONE, 656], [675, 786]]) for (const [y0, y1] of [[12, 61], [68, 115]]) { const [a, b] = cote(s, y0, y1); sol(V, x0, a, x1, b, PELOUSE, 0.09); }
     for (const [x0, x1] of [[268, 357], [363, 397], [420, 493], [503, 575]]) for (const [y0, y1] of [[16, 60], [68, 112]]) { const [a, b] = cote(s, y0, y1); arbresJ(x0, a, x1, b, 13); }
-    { const [a, b] = cote(s, 139, 154); arbresJ(168, a, 262, b, 12); }                  // terrasses de l'ouest, plantées
-    { const [a, b] = cote(s, 20, 138); arbresJ(114, a, 133, b, 12); }                   // leurs trois rangs le long de la place : la ligne verte au-dessus du mur, que la zone montre aussi
+    { const [a, b] = cote(s, 139, 154); arbresT(168, a, 262, b, 12); }                  // terrasses de l'ouest, plantées
+    { const [a, b] = cote(s, 20, 138); arbresT(114, a, 133, b, 12); }                   // leurs trois rangs le long de la place : la ligne verte au-dessus du mur, que la zone montre aussi
     { const [a, b] = cote(s, 15, 160); boite(J, 124, (a + b) / 2, 26, b - a, 0, 0, 4.3, CLAIR, GRAVIER); }   // terrasses : les murs du couloir d'entrée
     { const [a, b] = cote(s, 72, 112); arbres(700, a, 780, b, 12); }                    // arbres libres des parterres
     { const [a, b] = cote(s, 134, 165); fond(826, a, 850, b, 38, { toit: LOUVRE, pierre: BLONDE, comble: 13, souches: 4 }); fond(850, a, 1000, b, 26, { toit: LOUVRE, pierre: BLONDE, comble: 9 }); }
   }
   arbresJ(275, 115, JARDIN_ZONE, 129, 11); arbres(JARDIN_ZONE, 115, 779, 129, 11);          // esplanade des Feuillants
-  arbresJ(263, -154, JARDIN_ZONE, -136, 11); arbres(JARDIN_ZONE, -154, 787, -136, 11);    // terrasse du Bord de l'Eau
+  arbresT(263, -154, JARDIN_ZONE, -136, 11); arbres(JARDIN_ZONE, -154, 787, -136, 11);    // terrasse du Bord de l'Eau
   // T271 : l'arc, au fond de l'axe : trois baies entre quatre piles de marbre rose, attique et attelage de bronze. C'était un bloc blanc
   const MARBRE: V3 = [0.44, 0.3, 0.2], BANDEAU: V3 = [0.62, 0.52, 0.4], BAIE: V3 = [0.05, 0.05, 0.05], BRONZE: V3 = [0.05, 0.08, 0.06];   // plus soutenus que de près : la brume en rend la moitié
   boite(V, 961, 0, 5, 17, 0, 0, 9.5, BAIE);
@@ -701,7 +706,8 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   arbres(-700, -166, -168, -152, 14); sol(V, -900, -180, -107, -168, ASPHALTE);
 
   CARTES_MASSIFS.length = 0; MASSIFS_JARDIN.length = 0;
-  for (const [liste, vers] of [[cartes, CARTES_MASSIFS], [cartesJ, MASSIFS_JARDIN]] as const) if (liste) {
+  MASSIFS_TERRASSES.n = (cartesT?.length ?? 0) / CARTE_N;
+  for (const [liste, vers] of [[cartes, CARTES_MASSIFS], [cartesT, MASSIFS_JARDIN], [cartesJ, MASSIFS_JARDIN]] as const) if (liste) {
     const ordre = Array.from({ length: liste.length / CARTE_N }, (_, k) => k).sort((a, b) => Math.hypot(liste[a * CARTE_N], liste[a * CARTE_N + 1]) - Math.hypot(liste[b * CARTE_N], liste[b * CARTE_N + 1]));
     for (const k of ordre) for (let q = 0; q < CARTE_N; q++) vers.push(liste[k * CARTE_N + q]); }
   const tex = villeTexture();

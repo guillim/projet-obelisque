@@ -26,7 +26,7 @@ function contexte(toile: Toile): unknown {
 (globalThis as Record<string, unknown>).document = { createElement: () => { let c: unknown; const toile: Toile = { width: 0, height: 0, getContext: () => c ??= contexte(toile) }; return toile; } };
 (globalThis as Record<string, unknown>).Path2D = class { constructor() { return new Proxy(this, { get: () => () => undefined }); } };
 const { groundTextures, DETAIL_TILE } = await import('../src/decor/sol-texture');
-const { CALEPIN, TUILE, rives, rangs, MASQUE_PAVE, partPave } = await import('../src/decor/calepinage');
+const { AIRES, CALEPIN, TUILE, rives, rangs, MASQUE_PAVE, partPave } = await import('../src/decor/calepinage');
 const { tirerDalles, tirerTaches, PLACE_TACHE } = await import('../src/sol-vie');
 const H = 1024; groundTextures(H);
 const W = Math.round(H * WORLD.halfW / WORLD.halfH / 4) * 4, MW = Math.round(W / 3), MH = Math.round(H / 3);
@@ -105,14 +105,15 @@ describe('T253 calepinage : dans la vraie cuisson du sol', () => {
         expect(blanc.length).toBe(1); expect(blanc[0].rang).toBeGreaterThan(noir[0].rang); expect(blanc[0].rang).toBeLessThan(ile.rang); }
     }
     for (const [x0, x1, y0, y1] of rangs()) for (const [toile, style] of [[mat, MASQUE_PAVE.rang], [alpha, '#fff']] as const)
-      expect(traces.filter(t => t.toile === toile && !t.trait && t.style === style && meme(t.pts, boite(x0, x1, y0, y1))).length).toBe(1);
+      // (T291, B536 : le même rang est repeint une fois par aire surélevée de l'est, découpé à l'aire : `t291.test.ts`)
+      expect(traces.filter(t => t.toile === toile && !t.trait && t.style === style && meme(t.pts, boite(x0, x1, y0, y1))).length).toBe(1 + AIRES.length);
     // caniveau : les pavés des rangs, peint avant les bandes, qui le recouvrent là où ils se croisent (un seul des deux se lit)
     { const f = CALEPIN.fil, c = traces.filter(t => t.toile === mat && !t.trait && t.style === MASQUE_PAVE.rang && meme(t.pts, boite(f.x - f.demi, f.x + f.demi, f.y0, f.y1)));
       expect(c.length).toBe(1);
       for (const b of CALEPIN.bandes) expect(traces.find(t => t.toile === mat && !t.trait && t.style === '#00ff00' && meme(t.pts, boite(b.x0, b.x1, b.y0, b.y1)))!.rang).toBeGreaterThan(c[0].rang); }
     // cours de pavés des bordures : un trait de deux fois sa largeur sur chaque canal, avant le noir du terre-plein
-    for (const [toile, style] of [[mat, MASQUE_PAVE.bordure], [alpha, '#fff']] as const) { const tr = traces.filter(t => t.toile === toile && t.trait && t.style === style && pres(t.large, 2 * CALEPIN.cours * MW / (WORLD.halfW * 2)));
-      expect(tr.length).toBe(1); expect(tr[0].pts.length).toBeGreaterThan(100); expect(tr[0].rang).toBeLessThan(ile.rang);
+    for (const [toile, style] of [[mat, MASQUE_PAVE.bordure], [alpha, '#fff']] as const) { const tous = traces.filter(t => t.toile === toile && t.trait && t.style === style && pres(t.large, 2 * CALEPIN.cours * MW / (WORLD.halfW * 2))), tr = tous.filter(t => t.pts.length > 100);
+      expect(tous.length).toBe(1 + AIRES.length); expect(tr.length).toBe(1); expect(tr[0].rang).toBeLessThan(ile.rang);
       // le trait a débordé sur les dallages surélevés : le terre-plein est repeint en dallage après lui sur le masque des matériaux
       if (toile === mat) expect(traces.filter(t => t.toile === mat && !t.trait && t.style === '#00ff00' && t.rang > tr[0].rang && meme(t.pts, OSM_ISLAND.map(pxm))).length).toBe(1); }
   });

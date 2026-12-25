@@ -50,5 +50,13 @@ export const fonduPersonne = (d: number): number => fondu(d, PORTEE_PERSONNES, V
 /** Vrai quand plus aucune personne de la place ne peut être à portée : la foule locale n'a plus à être simulée. */
 export const placeHorsDePortee = (recul: number, marge: number): boolean => recul > PORTEE_PERSONNES + marge;
 
+/** T283 : part (0 à 1) d'une chose d'un paquet de zone vue à `d` mètres, de portée `r` : entière jusqu'aux quatre cinquièmes, puis
+ *  elle rétrécit vers son pied jusqu'à rien. Aucun seuil : rien ne bascule. */
+export const partPortee = (d: number, r: number): number => { const k = (r - d) / (r * BANDE); return k >= 1 ? 1 : k <= 0 ? 0 : k; };
+/** T283 : marge (m) de part et d'autre du recul où la place se voile pour qui est au fond d'une zone. */
+export const MARGE_VOILE = 1.5;
+/** T283 : la place est-elle voilée (ses pièces basses ou plates, `ZoneCat.voile`, ne sont plus dessinées) à `recul` mètres hors d'elle ? */
+export const voilee = (recul: number, avant: boolean, seuil: number): boolean => avant ? recul > seuil - MARGE_VOILE : recul > seuil + MARGE_VOILE;
+
 /** T192 : décalage de la voûte du ciel sur un axe pour une caméra en `c` : nul sur la place, puis elle suit à 300 m. */
 export const decalageCiel = (c: number): number => c - Math.max(-300, Math.min(300, c));
