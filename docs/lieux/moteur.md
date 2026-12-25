@@ -200,6 +200,15 @@ Review 4 found the rue Royale over the budget north of the church: 146 to 148 dr
 
 Asked for the street from the Madeleine to the department stores and the station, which does not touch the square. The survey (T380) made it a tree, `royale` → `tronchet` → `haussmann` → `havre`, with turned boxes, an oblique gate, and two gates 112 m apart. No place ships with it: with the two present zones, none has a parent, every branch below is off (`CHAINE`) and the old rules run unchanged.
 
+**What such a place declares** (rule `catalogue` of `lieu.mjs`, `client/test/lieu/chaine.mjs`; `fiches.py` refuses a bad parent, rank, closing or box):
+- `parent`, a `rang` after its own, `fermeture: "barriere"`, `porte: -2`, `proto` at least the parent's, unit normal (may be oblique).
+- **Gate:** the parent's area ends at it (1 m at most past it); the child's starts 2.5 m or more before it. A bend: boxes overlap by 3 m.
+- **Two gates of one zone:** 210 m apart, or 70 m and hidden from each other by the area's edges.
+- `sansPlace`: metres past the gate from where nothing of the square shows (inherited).
+- **Meshes, by name.** Parent's pack: `porte-<child>` (barrier just past its edge) and a stand-in of the child's street, which the child lists in `remplace` as `zone-<parent>-<mesh>`. Child's pack: `porte` (barrier just before its area starts) and a stand-in of the parent, listed in `repli`.
+- Budget: parent plus child, or child plus its child, in one view: 150 calls and 350,000 triangles.
+
+How it works:
 - **Where the player is** (`rangEn`, `shared/zones.ts`): the deepest catalogue zone holding him, with 1 m of margin at a gate; the engine keeps the previous answer while the new zone is not open. For any other zone the useful gate is the one that separates it from him (`porteVers`): the approach, the 20 s beyond 150 m and "in view" are measured there, not at its own gate.
 - **Two loaded.** A neighbour loads by the usual approach rule once no third zone is active. The one he leaves gives way at once when he heads for another neighbour, but only out of view (`cacheeDici`: over `VUE_M` from its gate, or no point of the gate, 8 m each side of the middle, in a straight line inside the areas) and more than 60 m away; else after the usual 20 s. An occupied zone never closes: the next one still opens, so three may be simulated.
 - **Two drawn.** Player's zone and one neighbour (`dessiner`), taken within 150 m, dropped beyond 180 m; it changes only out of view. A zone that is open and not drawn costs no draw call. The square is not drawn past `sansPlace` (eye, 1.5 m of margin): fixed pieces, the far city and the pieces a zone replaces go to layer 31; sky, painted horizon, people and cars stay; a piece that moves comes back for good.

@@ -43,7 +43,9 @@ describe('T158 : un motif garde la teinte moyenne du haut', () => {
       for (const k of [1, 2, 3]) pireStries = Math.max(pireStries, Math.abs(surHaut(geos[s][0], p => part(p, k, mo.corps)) - partMoyenne(k)));
     });
     if (mesure) console.log('écart de teinte sur le corps de foule', pire, '; part des raies de près', pireStries, '; témoin', temoin, modeles.map(m => m.nom + ' ' + m.moy.map(x => x.toFixed(3))).join(' | '));
-    expect(pire).toBeLessThan(0.002); expect(pireStries).toBeLessThan(0.04); expect(temoin).toBeGreaterThan(0.02);
+    // Le témoin vaut au moins l'écart de couleur retenu plus haut (0,2) fois la plus petite part admise d'un motif (0,08, essai suivant) :
+    // huit fois la tolérance. T303 : f3, au buste étroit, a une part de 0,088 (0,0199 mesuré ; la borne d'avant, 0,02, la refusait).
+    expect(pire).toBeLessThan(0.002); expect(pireStries).toBeLessThan(0.04); expect(temoin).toBeGreaterThan(0.2 * 0.08);
   });
   it('motifs de surface : la part mesurée sur le niveau moyen reste celle du plus fin', () => {
     let pire = 0;

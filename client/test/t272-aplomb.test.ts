@@ -6,7 +6,12 @@ import { banc, marcheur, type Banc } from './banc-pose';
 import { chargerPaquet } from './main-tenue.test';
 import { B } from '../src/personnages/squelette';
 import { APLOMB } from '../src/personnages/aplomb';
-import type { Pose } from '../src/people';
+import { PROFILE_COUNT, type Pose } from '../src/people';
+import { MODELES, TOUR } from '../src/personnages/sosies';
+import { fichierPaquet as fichierDuPaquet } from './paquet-commite';
+
+/** Noms des modèles du paquet commité, dans l'ordre du manifeste (le rang d'un modèle). */
+const NOMS = (JSON.parse(fichierDuPaquet('manifeste')) as { modeles: { nom: string }[] }).modeles.map(m => m.nom);
 
 const MES = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.T272_MESURE;
 let b: Banc; const dit: string[] = [];
@@ -46,7 +51,12 @@ describe('T272 : aplomb debout, même règle pour tous les corps', () => {
     }
   };
   it('profils de secours : pieds à 33 cm, appui tendu, jambe libre pliée, hanche et épaules inclinées, bras décollés', () => { for (const pf of [0, 2, 7]) juge(`profil ${pf}`, pf, pf); });
-  it('cinq corps du paquet : les mêmes bornes', async () => { await chargerPaquet(b); for (let i = 0; i < 5; i++) { juge(`paquet ${i}`, i, i); expect(b.P.gabarit(i)!.pf).toBeGreaterThanOrEqual(10); } });
+  it('huit corps du paquet : les mêmes bornes', async () => {
+    await chargerPaquet(b);
+    // T303 : la personne k est mise à une place de garde-robe qui porte le modèle k (sosies.ts), relu sur le corps dessiné
+    b.P.places(Array.from({ length: MODELES }, (_, k) => TOUR.indexOf(k)));
+    for (let i = 0; i < MODELES; i++) { juge(`paquet ${i}`, i, i); expect(b.P.gabarit(i)!.pf).toBe(PROFILE_COUNT + i); }
+  });
   it('une main sur la hanche ne bouge pas par rapport à son épaule', () => {
     for (const mt of [2, 3]) {
       const T = debout(5, 1, { maintien: mt, loin: true }), A = debout(5, 1, { maintien: mt }), haut = os('hand_l')[1] > os('hand_r')[1] ? 'l' : 'r';
@@ -55,7 +65,10 @@ describe('T272 : aplomb debout, même règle pour tous les corps', () => {
     }
   });
   it('marche → arrêt → debout → marche, 120 et 60 Hz : pas de saut, pieds à 33 cm sans glisser, changement de jambe sans bouger un pied', () => {
-    for (const hz of [120, 60]) for (const pf of [0, 3]) {
+    // Les deux personnes d'avant T303 gardent leur corps (la 6 la femme f1, la 8 l'homme h3 : la borne de 1,2 cm est celle de ces
+    // deux-là), puis la personne 8 porte chacun des trois nouveaux corps (h4, h5, f3)
+    const CORPS = ['f1', 'h3', 'h4', 'h5', 'f3'].map(nom => NOMS.indexOf(nom)); expect(CORPS).not.toContain(-1);
+    for (const hz of [120, 60]) for (const [cas, pf] of [0, 3, 3, 3, 3].entries()) {
       const mesure = (i: number, loin: boolean) => {
         const m = marcheur(b, i, pf, hz), par = hz / 60, o = { loin, maintien: 0 };
         m.pas('', 240 * par, 1.5, 4, o); m.pas('arret', 150 * par, 0, 4, o);
@@ -66,8 +79,10 @@ describe('T272 : aplomb debout, même règle pour tous les corps', () => {
         m.pas('depart', 180 * par, 1.5, 4, { loin, maintien: 1 });
         return { s: m.sauts, glisse, vie: vie[1] - vie[0], ecart, cote };
       };
-      const i = pf === 0 ? 6 : 8, T = mesure(i, true), A = mesure(i, false);
-      note(`${hz} Hz, corps ${pf} : par image, arrêt mains ${(T.s['arret mains'] * 100).toFixed(1)} → ${(A.s['arret mains'] * 100).toFixed(1)} cm, pieds ${(T.s['arret pieds'] * 100).toFixed(1)} → ${(A.s['arret pieds'] * 100).toFixed(1)} ; debout mains ${(T.s['debout mains'] * 100).toFixed(2)} → ${(A.s['debout mains'] * 100).toFixed(2)}, pieds ${(T.s['debout pieds'] * 100).toFixed(2)} → ${(A.s['debout pieds'] * 100).toFixed(2)} ; départ mains ${(T.s['depart mains'] * 100).toFixed(1)} → ${(A.s['depart mains'] * 100).toFixed(1)}, pieds ${(T.s['depart pieds'] * 100).toFixed(1)} → ${(A.s['depart pieds'] * 100).toFixed(1)} ; cheville tenue à ${(A.glisse * 1000).toFixed(1)} mm (témoin ${(T.glisse * 1000).toFixed(1)}), tête qui avance et recule (souffle) sur ${(A.vie * 1000).toFixed(1)} mm (témoin ${(T.vie * 1000).toFixed(1)}), écart ${A.ecart.toFixed(3)} m`);
+      const i = cas === 0 ? 6 : 8, pl = Array.from({ length: 9 }, (_, k) => k); pl[i] = TOUR.indexOf(CORPS[cas]); b.P.places(pl);
+      expect(b.P.gabarit(i)!.pf, 'le corps voulu est bien celui qui est dessiné').toBe(PROFILE_COUNT + CORPS[cas]);
+      const T = mesure(i, true), A = mesure(i, false);
+      note(`${hz} Hz, corps ${NOMS[CORPS[cas]]} : par image, arrêt mains ${(T.s['arret mains'] * 100).toFixed(1)} → ${(A.s['arret mains'] * 100).toFixed(1)} cm, pieds ${(T.s['arret pieds'] * 100).toFixed(1)} → ${(A.s['arret pieds'] * 100).toFixed(1)} ; debout mains ${(T.s['debout mains'] * 100).toFixed(2)} → ${(A.s['debout mains'] * 100).toFixed(2)}, pieds ${(T.s['debout pieds'] * 100).toFixed(2)} → ${(A.s['debout pieds'] * 100).toFixed(2)} ; départ mains ${(T.s['depart mains'] * 100).toFixed(1)} → ${(A.s['depart mains'] * 100).toFixed(1)}, pieds ${(T.s['depart pieds'] * 100).toFixed(1)} → ${(A.s['depart pieds'] * 100).toFixed(1)} ; cheville tenue à ${(A.glisse * 1000).toFixed(1)} mm (témoin ${(T.glisse * 1000).toFixed(1)}), tête qui avance et recule (souffle) sur ${(A.vie * 1000).toFixed(1)} mm (témoin ${(T.vie * 1000).toFixed(1)}), écart ${A.ecart.toFixed(3)} m`);
       if (MES) continue;
       for (const k of ['arret mains', 'arret pieds', 'depart mains', 'depart pieds']) expect(A.s[k], `${hz} Hz ${k}`).toBeLessThan(T.s[k] * 1.25);
       expect(A.s['debout pieds'], 'changement de jambe : aucun pied ne saute').toBeLessThan(T.s['arret pieds'] * 0.3);
