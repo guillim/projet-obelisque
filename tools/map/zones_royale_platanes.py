@@ -45,7 +45,7 @@ def atlas(qualite=60):
         if m + 0.4 * (b[yi, xi] - 0.5) < 0.08: return 0.0
         if b2[yi, xi] < 0.24 and m < 0.62: return 0.0                      # trous de ciel
         return (0.7 if m > 0.25 else 0.3) if p < 0.3 else 0.4 + 0.6 * b[yi, xi]   # fond sombre au coeur, paquets clairs devant
-    im = _feuilles(L_AT, H_AT, 17000, 5.2, ((22, 36, 13), (108, 130, 54)), 9, dens)
+    im = _feuilles(L_AT, H_AT, 17000, 5.2, ((22, 36, 13), (118, 140, 58)), 9, dens)
     a = np.asarray(im, float).copy(); 
     # le coeur des lobes est plein et sombre (l'intérieur du houppier, pas le ciel) ; les bords et les trous restent ajourés
     coeur = np.array([[masse(x + 0.5, y + 0.5) for x in range(L_AT)] for y in range(H_AT)]); plein = (coeur > 0.42) & (b > 0.3) & (a[..., 3] < 255)
@@ -134,7 +134,7 @@ class Houppiers(Maille):
         for sens in ((1, -1) if deux else (-1,)):
             nn = tuple(sens * q for q in n); nl = sum(nn[k] * VERS_SOLEIL[k] for k in range(3))
             # face au soleil : feuilles éclairées, un peu blanchies ; à contre-jour : le soleil traverse, jaune-vert ; à l'ombre des immeubles : froid
-            t = (0.46, 0.52, 0.5) if ombre else (0.84 + 0.24 * nl, 0.86 + 0.22 * nl, 0.78 + 0.2 * nl) if nl > 0 else (0.76 - 0.16 * nl, 0.86 - 0.16 * nl, 0.6 - 0.04 * nl)
+            t = (0.46, 0.52, 0.5) if ombre else (0.88 + 0.24 * nl, 0.9 + 0.22 * nl, 0.8 + 0.2 * nl) if nl > 0 else (0.8 - 0.16 * nl, 0.9 - 0.16 * nl, 0.62 - 0.04 * nl)
             C = [[q * alea * (0.8 if k < 2 else 1.08) for q in t] for k in range(4)]
             self.face(P, nn, uv=U, color=C)
 

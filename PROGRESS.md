@@ -5417,3 +5417,13 @@ Ce qui reste : le sol vécu se lit peu à la caméra du jeu, et la demi-place ch
 - Tests : `t284.test.mjs` (7), `zones.test.mjs` (attributs d'`ajoure` et de `bois-arbre`, `temporaire.ts` lu pour les noms), `t271.test.mjs` (lot renommé), `t282.test.mjs` (le contrôle de la teinte du lot retiré avec le lot).
 - Non vérifié : temps d'image (couches à alpha testé en haut de l'écran), iPhone, suites de rendu.
 
+**Étapes 2 et 3** (paquet v12), après le regard de l'orchestrateur sur l'étape 1 (houppiers trop citron, fûts en poteaux lisses) :
+- Platanes : vert olive moyen, cœur des lobes plein et sombre ; fourche à 4 m, fût coudé, charpentières coudées, plaques d'écorce plus contrastées. Bois 168 / 54 / 6 triangles.
+- Relais à la porte, côté place (`lointain.ts`, `relaisRoyale`) : rangs de platanes en bandes de feuillage, ardoise des mansardes, souches, rez-de-chaussée sombre devant les murs lointains, fûts du temple assombris (`MADELEINE.futs`). Tout dans `lointain-royale`, que la zone remplace : aucun appel de dessin. Mesures de teintes fermée / ouverte dans `docs/domaines/zones.md`.
+- Devantures : mur de fond à 0,55 m derrière chaque façade, dans `royale-sol` (matériau jamais tramé). Pixels clairs dans la trame à (13,98 ; 204) : 160 → 20 dans la même boîte.
+- Paquet : 1 854 624 octets, 57 668 triangles (59 312 à l'endroit le plus chargé, copies à leur niveau), 23,7 Mo de textures.
+- Appels de dessin dos à la Madeleine, médiane de 12 lectures, contenu v10 puis v12 sur la même page : 133 → 133, 122 → 120, 133 → 132.
+- `t260.test.mjs` : son lecteur de texel ne retient plus que les triangles à plat (le sol porte désormais des pans debout).
+- Non fait : motos et scooters garés (point 4, B603) ; voitures garées au relais (B607) ; `large` et `teinte` des lots d'arbres sans usage (B606).
+- Non vérifié : temps d'image, iPhone, suites de rendu, la bascule du bois à 32 m en suite d'images, le relais en marchant (deux images fixes, fermée et ouverte), le monde de Noël et la nuit avec les bandes de feuillage du lointain.
+
