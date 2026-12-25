@@ -29,7 +29,7 @@ import { actOf, acts, angry, K_ME, pedAct, pedActT } from './coups';
 import { duoCam, duoCamK, duoPose, keyOfRemote } from './plaquage';
 import { camBal, camLift } from './pas';
 import { cameraCube } from './cube';
-import { battue, chocsDe, renderExplosions } from './explosions';
+import { battue, chocsDe, horsService, renderExplosions } from './explosions';
 import { camLooping } from './looping';
 import { poseBatte, renderBattes } from './batte';
 import { setShake, shake, lerpAngle, setCamH, camH, setFootYaw, footYaw, nowMs } from './etat';
@@ -229,7 +229,7 @@ export function render(alpha: number, dt: number): void {
   cars.forEach((c, i) => {
     const s = c.s, x = c.px + (s.x - c.px) * alpha, y = c.py + (s.y - c.py) * alpha;
     // T128 : qui se voit au volant (règle entière dans cars-conducteur.ts) : moi dans ma voiture, un autre joueur dans la sienne
-    volant.mode = mode; volant.driving = driving; volant.moi.couleur = me.color; volant.moi.pf = myProfile; volant.distant = c.remote; volant.autre = net.roster.get(net.carOwner[i]); volant.chocs = chocsDe(i);
+    volant.mode = mode; volant.driving = driving; volant.moi.couleur = me.color; volant.moi.pf = myProfile; volant.distant = c.remote; volant.autre = net.roster.get(net.carOwner[i]); volant.chocs = i === MOTO_SLOT && !horsService(i) ? 0 : chocsDe(i);   // sur une moto qui fume mais roule, le pilote reste en selle
     const qui = conducteurPartagee(i, volant);
     fleet.conduit(i, qui);
     // Effets cosmétiques : roulis en virage, tangage à l'accélération / au freinage

@@ -32,6 +32,9 @@ await doigts('touchEnd', []); const g = await film(50); ok('bouton lâché : ell
 await poser(14); await doigts('touchStart', [F]); const h = await film(150, 8); await doigts('touchEnd', []); ok('tenu jusqu’à l’arrêt : elle s’arrête sans tomber ni reculer', Math.abs(h.kmh) <= 1 && h.a === 0 && h.conduit === M, h);
 ok('jamais un saut d’angle d’une image à l’autre', Math.max(d.saut, e.saut, f.saut, g.saut, h.saut) < 0.09, [d, e, f, g, h].map(q => q.saut));
 await poser(22); await joy(-44, -26); const v = await film(26); await photo('3-virage', true); await doigts('touchEnd', []); ok('en virage elle tourne sur ses deux roues', v.a === 0 && v.x < 39, v);
+// deux chocs : elle fume et roule encore, le pilote reste en selle (Paul, 25 déc. : « il a disparu de la moto »)
+const fume = await p.evaluate(M => { const g = window.__game, n = q => g.scene.getObjectByName(q).count; g.poseDegats(M, 2, 0); film(8); const a = [n('moto-pilote'), n('moto-bequille'), g.driving()]; g.poseDegats(M, 0, 0); film(8); return a; }, M);
+ok('la moto fume : le pilote est toujours là', fume.join() === `1,0,${M}`, fume);
 // à l'arrêt, sans pilote : la béquille le remplace
 const seul = await p.evaluate(M => { const g = window.__game, n = q => g.scene.getObjectByName(q).count; g.render(); const a = [n('moto-pilote'), n('moto-bequille')]; g.setCar(M, { x: 40, y: -60, h: Math.PI / 2, vx: 0, vy: 0, vf: 0, steer: 0 }); film(20); g.exit(); film(40); return [...a, n('moto-pilote'), n('moto-bequille'), g.driving()]; }, M);
 await photo('4-bequille', true); ok('conduite : le pilote, pas de béquille ; garée : la béquille, pas de pilote', seul.join() === '1,0,0,1,-1', seul);
