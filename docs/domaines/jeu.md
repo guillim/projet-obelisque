@@ -150,6 +150,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 - `jeu/rang-joueurs.ts` (T180: with many players, detailed bodies and name labels go to the nearest) and `jeu/etiquette.ts` (T211: the name label, made when first shown, freed on leave)
 - `jeu/foule.ts` (concert and ambient crowd pushing, spectator promotion)
 - `jeu/foule-memoire.ts` (T315: temperament and memory of the crowd, group reaction, reserve slot priority; rules in `comportements.md`)
+- `jeu/flaner.ts` (T412: a sitter leaves, a stroller comes to sit; rules in `comportements.md`)
 - `jeu/rasseoir.ts` (T352: a person back in the crowd goes back to a seat; rules in `comportements.md`)
 - `jeu/explosions.ts` (car-to-car crashes, obstacles, bat hits, see `voitures.md`)
 - `jeu/looping.ts` (the loop, see `voitures.md`), `jeu/actions/frein.ts` (handbrake button, same)

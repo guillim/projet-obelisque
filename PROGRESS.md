@@ -6184,6 +6184,13 @@ Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
 - **Jour** : deux vues, au départ, au retour de la nuit et au retour de Noël : 0 pixel différent sur 792 396 dans les six comparaisons.
 - **Tests** : `t393-gens.test.ts`, `accessoires.test.ts` (nuit), `t371-peau.test.ts` (hiver, laines, collants, cinq lumières calculées de la nuit), `tenues-festival.test.ts`. Cinq mutations (ambiance ôtée de la foule, ancien renvoi saumon, lunettes la nuit, masque de peau oublié, hiver qui reste après Noël) : chacune fait échouer au moins un essai. Tests de rendu non lancés.
 - **Limites** : B746 (corps de secours sans paquet), B747 (coiffure de h3, autres joueurs en ligne). Rien vu image par image ni sur téléphone. L'approche (planche 4) est prise à la caméra d'essai, qui ne repose pas l'équipement de Noël à chaque distance : les bonnets en volume n'y sont pas à leur place de jeu, on les juge sur la planche 3. Leur croissance entre 7,5 et 6 m n'a pas été regardée image par image.
+## T412 — Des promeneurs viennent s'asseoir, des assis repartent (B633, 25 déc.)
+
+Base `0a1dd960`. Règle : `shared/comportements/flaner.ts` ; côté jeu : `client/src/jeu/flaner.ts` (une ligne dans `promoGo`). Rien de neuf pour le mouvement : qui part est tiré de la foule et se lève par `promote` (T341), puis reprend un segment libre de la grille des marcheurs ; qui arrive est tiré de la foule et marche, s'assied et rend sa place par `rasseoir.ts` (T352). `reasseoir` met `kind` à 0 et `jeu/rasseoir.ts` rappelle `noterRepos` (sinon un ancien marcheur relevé marchait sur place). Aucun solide, maillage, message réseau ni appel de dessin en plus ; un seul trajet vérifié par seconde (`voieLibre` lit tout le décor).
+
+Choix : les places sont celles des gens assis au chargement (leurs ronds de jambes existent déjà) ; les autres chaises du paquet restent libres. Décisions et chiffres : `comportements.md`.
+
+Mesuré (vitest, jardin, spectateur fixe au plus dense, 30 min) : 2,0 arrivées et 2,1 départs par minute, 5 arrivées au plus en une minute, 22 à 28 assis, 24,0 en moyenne. Vu en jeu (rendu logiciel, `#boucle`) : un promeneur arrive à pied entre les chaises et s'assied. Non vérifié : le lever à l'image, la rue Royale, deux téléphones, iPhone, temps d'image (non mesuré). Limites : qui ne trouve aucun segment de 3 m reste debout et réessaie ; chaque téléphone décide seul.
 ## T389 — Raccord du boulevard Haussmann à la rue Tronchet (25 Dec)
 
 Description, façon d'ouvrir la suite et limites : `docs/lieux/haussmann.md` (T389), `tronchet.md` (T389), `fiche.md` (champs du raccord).
