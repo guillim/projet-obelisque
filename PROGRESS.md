@@ -5917,3 +5917,31 @@ Retour sur la première passe (section T320 plus haut, dont les figures à pans 
 - **Piège rencontré.** `sol-texture.ts` ne doit pas importer `decor/deux-roues.ts` : cela évaluerait `outils.ts` plus tôt et changerait le rang des matériaux communs (le tri du rendu suit `material.id`) ; les volumes d'ombre sont donc dans `shared/`.
 - **Traces de promeneurs refaites.** `grimpe.test.ts` (graines 1 et 2) et `comportements.test.ts` (trois derniers jalons de la graine 2) épinglent la simulation : elles ont changé, donc un promeneur à but contourne désormais un deux-roues ; lequel et où n'a pas été regardé. Les autres contrôles de ces essais (personne dans le décor, hors carte, enfermé) passent. `sim.test.ts` : les barrières Vauban ne sont plus les dernières de la liste, les deux-roues les suivent.
 - **Non vérifié.** Temps d'image ; bascule de niveau en mouvement ; chute vue par un autre téléphone ; tous les essais de rendu (`densite`, `contact`, `chaud`, `demarrage`, `regression`, `multi`) ; un iPhone.
+
+## T351 — les groupes et les promeneurs de loin vont au concert (25 déc., builder-gameplay, branche locale `t351-concert`)
+
+Reste de T311 (B643). Règles, constantes et limites : `docs/domaines/comportements.md`. Ce qui a été trouvé en route :
+
+- La file du camion à crêpes, posée sur le chemin, prenait presque tous ceux qui venaient de loin (six départs observés, six pris par la file) : qui va au concert n'est plus appelé (`versLeConcert`).
+- Un suiveur arrêté par un corps à 0,2 m de sa place marchait sur place (48 s sur une graine) : arrêt après 3 s sans avancer à moins de 1,5 m.
+- Parti d'une place à 0,6 m d'un spectateur (poussé), aucun trajet n'était « libre » : le retour traversait la foule ; il suffit désormais de ne pas s'en rapprocher.
+- `noel-foule.test.ts` : bouchons complétés (`posing`, `PEDK`, `impacts`), que la règle des places de T345 atteint ici avec la nouvelle répartition des promeneurs ; le test passait sur `origin/main` sans ces bouchons.
+- La foule ambiante n'est pas faite (B692) : sa boucle est choisie par `client/src/concert.ts`, modifié en parallèle, et une danse y demande bien plus que quelques lignes.
+- Mesure (5 graines de 20 minutes, node) : par minute 2,9 à 3,8 départs, 2,55 à 3,05 arrivées, dont 0,25 à 0,45 groupe et 0,2 à 0,35 venu de loin ; au concert ou en route 4,0 à 4,7 personnes en moyenne, qui dansent 1,75 à 2,4, 6 au plus ; au plus 17 s sans avancer ; suiveur à 4,2 m au plus.
+- Aperçu dans le jeu (667 × 297, rendu logiciel, sans les paquets) : le trio arrive, se tient côte à côte au bord du public et repart ensemble ; aucune erreur de page. La danse se lit à la marque `au`, pas à l'image. Aucune suite de rendu, temps d'image non mesuré, rien sur iPhone.
+## T352 : se rasseoir (25 déc., builder-gameplay, branche locale `t352-rasseoir`)
+- **Règle** (`shared/comportements/rasseoir.ts`) : après 10 s de calme debout dans la foule, retour sur un siège libre (le sien d'abord), en personne complète prise sur une place de réserve au motif le plus faible ; marche, dos au siège, 1,1 s pour s'asseoir (margelle : `hisse`, mains derrière sur la pierre, courte flexion puis poussée des bras ; chaise : la courbe de T301 ; la première version, inverse de `descente`, descendait à hauteur de genou), puis corps de foule assis et place rendue. `lever` (assis.ts) note qui est parti ; une zone qui ferme l'oublie.
+- **Mesuré** (`t352.test.ts`, vrai jeu sans rendu) : les trois assis seuls ou en paire reviennent, jamais avant 10 s ; le dessin avance de moins de 5 cm par pas et finit à moins de 3 cm du siège. Trois graines de 20 min avec moi qui viens déranger (pas de 1/15 s, reste de la foule écarté) : 99/99, 107/107, 124/124 levers suivis d'un retour, au plus près du bassin 0,64, 0,70 et 0,58 m, les sept assis à la fin. Sans l'appel à `pasRasseoir`, 11 essais rouges.
+- **Vu en jeu** (rendu logiciel, 844 × 390, caméra du jeu et de près, avec le paquet de personnes) : même personne avant, pendant et après (chapeau, habits) ; sans le paquet le corps de foule diffère du corps complet, comme au lever (B694). Planches : `planches/T352/` du brouillon de session. Aucun maillage, texture ni programme ajouté par construction ; taille de page : résumé du check.
+- **Réseau** : rien de nouveau ; chaque téléphone rassoit sa propre foule.
+- **Check** : `check --fast` 2454/2455 (un sauté), 16 min sur machine chargée. Page : 3 643 040 octets, 3 221 de plus que `main` avant la dernière fusion (1dded165).
+- **Non fait** : B646. **Non vérifié** : iPhone, deux téléphones, images par seconde, sièges de zone en jeu (essayés sur une chaise inventée), image par image du geste à 120 Hz (la loi est bornée par pas de simulation), `regression`, `multi`, `concert.mjs`, `zones.mjs`.
+## T350 — tour de parole, public au repos, marcheurs arrêtés (25 déc., builder-visual, branche locale `t350-parole` depuis 3e1e77ef)
+
+Reprend B670 et B641. Règles, chiffres et limites : `docs/domaines/personnages.md` (« Turn-taking and people at rest »).
+
+- **Lignes d'os.** 32 images par côté (`SEGMENTS`) au lieu de 48 pour une seule boucle ; les deux côtés font 64, l'attente rend 12 : 2 276 → 2 292 lignes, +17 152 octets. Page 3 624 538 → 3 630 279 octets (compilations de 3e1e77ef et de la branche, avant la fusion finale).
+- **Essayé et corrigé.** Le passage de l'explication aux mains ouvertes commence à l'avancement 0, qui veut dire « bras le long du corps » pour les autres gestes : le corps de foule faisait un saut de 49 cm (`gesteVu`). Un tour qui finissait au milieu d'un geste (les morceaux dépassaient la durée). Marcheur arrêté : par `Ctx.large` ses pieds glissaient de 21 à 28 cm (`t220-bascule`), ils passent par un petit pas. Bras décollés rendus d'un coup à qui sort de la foule : 5 à 6,5 cm de main (`t245-reprise`), fondus depuis.
+- **Tests changés.** `t262` (bloc de T340 réécrit sur les tours ; 24 → 12 images d'attente), `t340-surface` (bornes en centimètres : le témoin, les bras pendants, n'entre presque plus) ; nouveau `t350`.
+- **Pas fait.** Le petit pas d'un auditeur et son corps qui se tourne (B691) : `crowd.h` est lu à la sortie de la foule, un cap à part y ferait sauter les mains.
+- **Non vérifié.** Temps d'image, iPhone, nuit, Noël ; tous les essais de rendu.

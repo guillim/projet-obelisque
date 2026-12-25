@@ -204,8 +204,8 @@ describe('T341 : la place du joueur dans le public', () => {
       g.public = crowd; g.autres = autres;
       for (const q of p) Object.assign(q.st, { x: -150, y: -150 });
       for (let k = 0; k < 60; k++) {
-        Object.assign(p[0].st, { x: STAGE.x + 14, y: STAGE_FRONT + 6 }); g.kind[0] = 0; g.t[0] = 0;
-        if (CONCERT.debut!({ g, peds: p, i: 0, props: [] } as unknown as Debut)) out.push({ x: g.x[0], y: g.y[0] });
+        Object.assign(p[3].st, { x: STAGE.x + 14, y: STAGE_FRONT + 6 }); g.kind[3] = 0; g.t[3] = 0;
+        if (CONCERT.debut!({ g, peds: p, i: 3, props: [], shown: TOUT, go: [] } as unknown as Debut)) out.push({ x: g.x[3], y: g.y[3] });
       }
       return out;
     };
