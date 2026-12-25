@@ -22,7 +22,7 @@ import { chokeOpen, DUO_CTRL, DUO_FREE, DUO_MAX_MS, DUO_SEQ, DUO_SOL, DUO_TURN, 
 import { releaseAll } from '../input';
 import { thud, slap, smack, tumble, whoosh } from '../audio';
 import { net, sendNpc, sendTake, sendChoke, sendDuoEnd, sendState } from '../net';
-import { DT, ai, allCarStates, fx, meBody, minds, npcTrace, PED_AMB, peds, pedSt, shown, specPos, walker, world, pedVus } from './monde';
+import { crowd, DT, ai, allCarStates, fx, meBody, minds, npcTrace, PED_AMB, peds, pedSt, shown, specPos, walker, world, pedVus } from './monde';
 import { mode, myState } from './voiture';
 import { DOUX, dropFriend, hugRelay, lulled, myHits, onHug, PEDK, rescueMe, ridOfKey, RK } from './calins';
 import { NPC_BLEND } from './pnj';
@@ -236,7 +236,7 @@ export function findTake(): { ped: number; rid: number; x: number; y: number } |
   const pi = pickTakeTarget(walker.x, walker.y, walker.h, pedSt, i => !shown(i) || !takeable(peds[i]) || !memeNiveau(meBody, peds[i]) || peds[i].lull > 0 || flying(peds[i].fly));
   // un spectateur du concert plus proche que tout autre : il sortira de la foule au moment du geste (ped = -2 - rang du spectateur)
   if (si >= 0) { const ds = hypot(specPos[si].x - walker.x, specPos[si].y - walker.y);
-    if (ds < (pi >= 0 ? hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9)) return { ped: -2 - si, rid: 0, x: specPos[si].x, y: specPos[si].y }; }
+    if (ds < (pi >= 0 ? hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9)) { const s = crowd.assis?.[si]; return { ped: -2 - si, rid: 0, x: s ? s.sx : specPos[si].x, y: s ? s.sy : specPos[si].y }; } }
   // entre joueurs, seulement au sol : le message ne dit pas la hauteur de la prise (B492)
   const ri = meBody.sur > 0 ? -1 : pickTakeTarget(walker.x, walker.y, walker.h, remotes, i => remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remotes[i].fy > 0.05 || remoteShielded(remotes[i].id));
   const dp = pi >= 0 ? hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9, dr = ri >= 0 ? hypot(remotes[ri].x - walker.x, remotes[ri].y - walker.y) : 1e9;

@@ -1,5 +1,6 @@
 // Vie des zones (T270, shared/vie-zones.ts) : passants et voitures garées tirés du paquet, hors des solides et des files ; la foule
 // agrandie ne change rien à la place ; un passant de la zone se pousse, marche à son allure, fait halte et reste hors des obstacles.
+import { ASSIS_JARDIN } from '@shared/comportements/assis';
 import { describe, expect, it } from 'vitest';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 import { addAmbient, stepAmbient, A_WALK, type AmbCrowd } from '@shared/ambiance';
@@ -86,7 +87,8 @@ describe('les passants dans la foule', () => {
   it('la foule agrandie ne change rien à la place', () => {
     const a = foule(), b = reserver(foule()), body = [{ x: 10, y: 0, r: 0.4 }];
     for (let k = 0; k < 600; k++) { stepAmbient(a, 1 / 60, body); stepCrowd(a, body, 1 / 60); stepAmbient(b, 1 / 60, body); haltes(b, 1 / 60); stepCrowd(b, body, 1 / 60); }
-    expect(b.n).toBe(a.n + ZGENS_N);
+    // les passants puis les gens assis (T280)
+    expect(b.n).toBe(a.n + ZGENS_N + ASSIS_JARDIN);
     for (let i = 0; i < a.n; i++) expect([b.hx[i], b.hy[i], b.ox[i], b.h[i]]).toEqual([a.hx[i], a.hy[i], a.ox[i], a.h[i]]);
   });
   it('marchent à leur allure, font halte, restent hors des obstacles, se poussent et se retirent', () => {

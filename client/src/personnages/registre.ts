@@ -5,6 +5,7 @@ import type { FabriqueCouche } from './couche';
 import { cap } from './cap';
 import { locomotion } from './locomotion';
 import { pieds } from './pieds';
+import { aplomb } from './aplomb';
 import { chute } from './chute';
 import { gestes } from './gestes';
 import { plaquage } from './plaquage';
@@ -12,6 +13,7 @@ import { calin } from './calin';
 import { selfie } from './selfie';
 import { sol } from './sol';
 import { batte } from './batte';
+import { assis } from './assis';
 import { glisse } from './glisse';
 import { ballon } from './ballon';
 import { visage } from './visage';
@@ -27,12 +29,14 @@ export const COUCHES: FabriqueCouche[] = [
   locomotion,
   cap,
   pieds,
+  aplomb,
   chute,
   gestes,
   plaquage,
   calin,
   selfie,
   glisse,
+  assis,
   telephone,
   attitude,
   crepe,
