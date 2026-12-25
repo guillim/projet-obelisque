@@ -83,7 +83,7 @@ describe('paquet de la rue Royale', () => {
     expect(paquet.vie.gens).toEqual([]); expect(paquet.vie.garees).toEqual([]); expect(paquet.source).toContain('OpenStreetMap');
     expect(paquet.vie.mobilier.length).toBeGreaterThan(20);
     for (const [genre, x, y] of paquet.vie.mobilier) {
-      expect(['reverbere', 'feu', 'potelet']).toContain(genre);
+      expect(['reverbere', 'feu', 'potelet', 'borne', 'jardiniere', 'kiosque', 'banc']).toContain(genre);
       expect(paquet.sim.solides.some(s => s.tag === 'zone-' + genre && Math.hypot(s.x - x, s.y - y) < 0.02), `${genre} ${x} ${y}`).toBe(true);
       expect(horsAireDe(x, y)).toBe(0);
     }
@@ -150,9 +150,10 @@ describe('zone ouverte puis refermée', () => {
   it('les murs de la rue arrêtent marcheur et voiture au plan de façade du relevé ; au carrefour on va plus loin, jusqu\'aux séparateurs', () => {
     ouvrir();
     const [, , xo, xe] = ROYALE_MURS[0];
-    const e = marche(0, 300, 1, 0, 8), o = marche(0, 300, -1, 0, 8);
+    // (T260 : à y = 304,5, entre deux bornes de pierre du bord des trottoirs, qui arrêtent aussi)
+    const e = marche(0, 304.5, 1, 0, 8), o = marche(0, 304.5, -1, 0, 8);
     expect(e.w.x).toBeCloseTo(xe - WALKER_R, 2); expect(o.w.x).toBeCloseTo(-xo + WALKER_R, 2);
-    const v = roule(0, 300, 0, 12, 3); expect(horsAire(v.c.x, v.c.y, 0.5)).toBeLessThan(1.6); expect(v.c.x).toBeLessThan(xe); expect(v.c.x).toBeGreaterThan(xe - 4);
+    const v = roule(0, 304.5, 0, 12, 3); expect(horsAire(v.c.x, v.c.y, 0.5)).toBeLessThan(1.6); expect(v.c.x).toBeLessThan(xe); expect(v.c.x).toBeGreaterThan(xe - 4);
     const c = marche(0, 356, 1, 0, 10); expect(c.w.x).toBeGreaterThan(xe + 8); expect(c.w.x).toBeLessThan(xe + 12);
     // fond de la place de la Madeleine : le bord nord de la dernière boîte de l'aire, au pied de la façade qui la ferme
     const fond = CAT.aire[CAT.aire.length - 1], nord = fond[1] + fond[3], n = marche(56, nord - 20, 0, 1, 8); expect(n.w.y).toBeLessThan(nord); expect(n.w.y).toBeGreaterThan(nord - 0.6);
