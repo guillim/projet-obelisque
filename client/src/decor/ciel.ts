@@ -1,6 +1,7 @@
 // Pièce « ciel » : brume, ciel peint, carte d'environnement, soleil d'été et son ombre dynamique qui suit le joueur.
 import * as THREE from 'three';
 import { JOUR, OMBRE_CENTRE, OMBRE_DEMI, SH } from '../soleil';
+import { AIR, AIR_HEX, couleurAir, lobeAir, versToile } from './air';
 import { canvasTex, rng } from './outils';
 import { vcMetal } from '../ornements';
 import type { Decor } from './contexte';
@@ -10,7 +11,31 @@ import { creerReflets } from './reflets-ciel';
 // Brume claire, presque neutre, à peine bleutée, d'un après-midi d'été (T80 : plus pâle et plus chaude que le #b2d0f0 de T36 ;
 // restée du côté bleu du gris pour que les rangs lointains bleuissent encore avec la distance, `test/lointain.mjs`) ; c'est aussi la
 // dernière ligne du ciel, pour que le lointain s'y fonde.
-export const HAZE = 0xd6dbdc;
+export const HAZE = AIR_HEX;
+/** T295 — le ciel de jour, en couleurs d'écran : [hauteur (0 = horizon, 1 = zénith), dos au soleil, vers le soleil]. La première
+ *  ligne est la couleur du voile (`air.ts`) dans chaque direction, pour que le lointain s'y fonde ; au-dessus, une bande
+ *  lumineuse d'environ 4°, chaude du côté du soleil, puis un bleu qui s'approfondit vite : à la caméra du jeu on ne voit que
+ *  les 12 premiers degrés (mesuré : l'horizon est à 70 px du haut d'une image de 285). `AIR.ciel` règle la profondeur du bleu. Converties en couleurs de toile par `versToile`. */
+export const CIEL: readonly (readonly [number, readonly number[], readonly number[]])[] = [
+  [0, AIR.froid, AIR.chaud], [0.012, [188, 206, 230], [241, 231, 208]], [0.035, [172, 198, 231], [236, 228, 212]], [0.065, [136, 176, 226], [200, 210, 222]],
+  [0.105, [100, 150, 214], [146, 180, 220]], [0.15, [78, 130, 204], [100, 146, 208]], [0.3, [58, 108, 188], [64, 114, 190]], [1, [34, 74, 150], [34, 74, 150]]];
+const tableCiel = (): number[][] => CIEL.map(([h, fr, ch]) => [h, ...versToile(fr.map((v, i) => Math.max(0, AIR.froid[i] + (v - AIR.froid[i]) * AIR.ciel))), ...versToile(ch.map((v, i) => Math.max(0, AIR.chaud[i] + (v - AIR.chaud[i]) * AIR.ciel)))]);
+const rvb = (c: readonly number[], a = 1): string => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+/** T295 — met le ciel photo à l'accord du ciel peint, sans toucher à son fichier : bleu approfondi vers le zénith (un produit
+ *  par un dégradé, en quatre bandes), puis la bande d'horizon du voile, chaude vers le soleil, sur les 9
+ *  derniers degrés (dernière ligne = la couleur du voile dans chaque direction). En morceaux : la photo arrive en jeu. */
+export function* accorderCiel(g: CanvasRenderingContext2D, W: number, H: number): Generator<void, void> {
+  const z = g.createLinearGradient(0, 0, 0, H), q = (c: number[]) => rvb(c.map(v => Math.round(255 - (255 - v) * AIR.ciel)));
+  z.addColorStop(0, q([140, 180, 236])); z.addColorStop(0.78, q([168, 202, 248])); z.addColorStop(0.87, q([184, 212, 250])); z.addColorStop(0.92, q([214, 230, 255])); z.addColorStop(0.955, '#fff');
+  for (let k = 0; k < 4; k++) { g.globalCompositeOperation = 'multiply'; g.fillStyle = z; g.fillRect(0, Math.round(k * H * 0.96 / 4), W, Math.round((k + 1) * H * 0.96 / 4) - Math.round(k * H * 0.96 / 4)); g.globalCompositeOperation = 'source-over'; yield; }
+  const B = Math.ceil(H * 0.1), bande = document.createElement('canvas'); bande.width = W; bande.height = B;
+  const b = bande.getContext('2d')!, tour = (k: CanvasRenderingContext2D) => { const t = k.createLinearGradient(0, 0, W, 0);
+    for (let i = 0; i <= 48; i++) t.addColorStop(i / 48, rvb(versToile(couleurAir(Math.cos((i / 48 - 0.064) * 2 * Math.PI))))); return t; };
+  b.fillStyle = tour(b); b.fillRect(0, 0, W, B); b.globalCompositeOperation = 'destination-in';
+  const a = b.createLinearGradient(0, 0, 0, B); a.addColorStop(0, 'rgba(0,0,0,0)'); a.addColorStop(0.5, 'rgba(0,0,0,0.5)'); a.addColorStop(0.84, 'rgba(0,0,0,0.92)'); a.addColorStop(1, '#000'); b.fillStyle = a; b.fillRect(0, 0, W, B);
+  g.drawImage(bande, 0, H - B); g.fillStyle = tour(g); g.fillRect(0, H - 1, W, 1); bande.width = bande.height = 0;
+}
 /** Teinte (par canal, valeurs codées) qui ramène le ciel repeint de T80 à la moyenne de celui de T36 : posée par la carte
  *  d'environnement, relue par le reflet de la Seine (`sud.ts`), pour que l'appoint de lumière et l'eau gardent leur couleur. */
 export const TEINTE_T36: [number, number, number] = [1, 1, 1];
@@ -45,18 +70,18 @@ function skyTexture(): THREE.CanvasTexture {
     const azS = 0.064 * 2 * Math.PI, eS = Math.atan(1 / SH.k);
     // [hauteur (0 = horizon, 1 = zénith), r, v, b] : la première ligne est HAZE
     // (étape 3 : la bande pâle montait jusqu'à 16° et couvrait tout le ciel visible à la caméra du jeu ; elle tient en 4°)
-    const fond = [[0, 0xd6, 0xdb, 0xdc], [0.015, 208, 216, 220], [0.045, 170, 198, 222], [0.1, 134, 176, 214], [0.2, 104, 156, 204], [0.32, 84, 140, 194], [0.55, 62, 120, 180], [1, 44, 100, 164]];
+    const fond = tableCiel();
     const lisse = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
     for (let y = 0; y < h; y++) {
       const ef = 1 - (y + 0.5) / h, e = ef * Math.PI / 2, se = Math.sin(e), d = (Math.sqrt(1600 * se * se + 81) - 40 * se) * Math.cos(e);
       let k = 0; while (fond[k + 1][0] < ef) k++;
-      const c0 = fond[k], c1 = fond[k + 1], t = (ef - c0[0]) / (c1[0] - c0[0]), chaudY = Math.exp(-ef * 5) * (1 - Math.exp(-ef * 60));
+      const c0 = fond[k], c1 = fond[k + 1], t = (ef - c0[0]) / (c1[0] - c0[0]);
       // voiles : aucun sur l'horizon, fondus dans la brume avec la distance ; banc : entre 1° et 6° de hauteur
       const voileY = lisse(0.07, 0.2, ef) * (1 - 0.6 * lisse(0.65, 1, ef)) * 0.5, bancY = lisse(0.008, 0.028, ef);
       for (let x = 0; x < w; x++) {
         const az = (x + 0.5) / w * 2 * Math.PI, i = (y * w + x) * 4, X = Math.cos(az) * d, Y = Math.sin(az) * d; let da = Math.abs(az - azS); if (da > Math.PI) da = 2 * Math.PI - da;
-        const chaud = Math.exp(-da * da / 1.1) * chaudY;
-        let R = c0[1] + (c1[1] - c0[1]) * t + 26 * chaud, G = c0[2] + (c1[2] - c0[2]) * t + 13 * chaud, B = c0[3] + (c1[3] - c0[3]) * t - 8 * chaud;
+        const chaud = lobeAir(Math.cos(da)), fr = (q: number) => c0[q] + (c1[q] - c0[q]) * t;
+        let R = fr(1) + (fr(4) - fr(1)) * chaud, G = fr(2) + (fr(5) - fr(2)) * chaud, B = fr(3) + (fr(6) - fr(3)) * chaud;
         // voiles le long du vent (0,5 rad), ondulés par un bruit lent, en paquets clairsemés ; le tour du soleil reste net
         const pli = F(X * 0.17 + 0.11, Y * 0.17 + 0.47) - 0.5, u = X * 0.878 + Y * 0.479 + pli * 1.1, v = Y * 0.878 - X * 0.479, paquet = lisse(0.5, 0.66, F(X * 0.09 + 0.31, Y * 0.09 + 0.63));
         const a = paquet > 0 ? paquet * voileY * lisse(0.46, 0.8, F(u * 0.85, v * 0.2)) * (1 - Math.exp(-(da * da + (e - eS) * (e - eS)) / 0.06)) : 0;
@@ -67,7 +92,6 @@ function skyTexture(): THREE.CanvasTexture {
       }
     }
     gp.putImageData(img, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(pt, 0, 0, W, H); pt.width = pt.height = 0;
-    g.fillStyle = '#d6dbdc'; g.fillRect(0, H - 1, W, 1);
     soleilSurToile(g, W, H);
   });
 }
@@ -80,7 +104,7 @@ export function soleilSurToile(g: CanvasRenderingContext2D, W: number, H: number
   g.save(); g.scale(2, 2);
   for (const dx of [0, w]) {
     const glow = g.createRadialGradient(su + dx, sv, 0, su + dx, sv, 150);
-    glow.addColorStop(0, 'rgba(255,253,244,1)'); glow.addColorStop(0.06, 'rgba(255,251,236,1)'); glow.addColorStop(0.1, 'rgba(255,244,214,0.6)'); glow.addColorStop(0.4, 'rgba(255,240,210,0.14)'); glow.addColorStop(1, 'rgba(255,240,210,0)');
+    glow.addColorStop(0, 'rgba(255,253,244,1)'); glow.addColorStop(0.06, 'rgba(255,251,236,1)'); glow.addColorStop(0.1, 'rgba(255,244,214,0.6)'); glow.addColorStop(0.4, 'rgba(255,240,210,0.24)'); glow.addColorStop(0.7, 'rgba(255,240,210,0.08)'); glow.addColorStop(1, 'rgba(255,240,210,0)');
     g.fillStyle = glow; g.fillRect(su + dx - 150, sv - 150, 300, 300);
   }
   g.restore();
@@ -133,7 +157,7 @@ const fini = <T>(g: Generator<void, T>): T => { for (;;) { const r = g.next(); i
 /** Brume, ciel, carte d'environnement, lumières (T36) ; le soleil et son ombre suivent le joueur. */
 export function ciel(d: Decor): void {
   const { scene, renderer } = d;
-  scene.fog = new THREE.Fog(HAZE, 120, 1100);
+  scene.fog = new THREE.Fog(HAZE, -AIR.debut, AIR.moitie * AIR.moitie);
   const skyTex = skyTexture(); skyTex.repeat.set(1, 2); skyTex.offset.set(0, -1);   // hémisphère du haut seulement ; dessous : dernière ligne (horizon) répétée
   const voute = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false }));
   voute.name = 'ciel'; scene.add(voute);   // nommé pour la nuit du passage secret (T64a, decor/nuit.ts)

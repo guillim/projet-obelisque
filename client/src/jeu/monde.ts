@@ -10,6 +10,7 @@ import { AI_CARS, CAR_SLOTS, COINS, F1_SLOT, MAX_PLAYERS, MOTO_SLOT, PLAYER_COLO
 import type { PoseTour, Tour } from '@shared/looping';
 import { makeWalker } from '@shared/walker';
 import { glslTons, TONS } from '../soleil';
+import { poserAir } from '../decor/air';
 import { makeTraffic, type Obstacle } from '@shared/traffic';
 import { makeBody, makePeds, type Autre, type PedGo } from '@shared/peds';
 import { makeMinds, type Cand } from '@shared/npc';
@@ -25,6 +26,7 @@ import { makeCrepes, seedCrepes } from '@shared/crepes';
 import { makeCrowd, SPEC_N } from '@shared/concert';
 import { buildConcertView } from '../concert';
 import { addAmbient, AMB_N } from '@shared/ambiance';
+import { asseoirPlace } from '@shared/comportements/margelles';
 import { reserver, ZGAREES_PAR, ZGENS_N } from '@shared/comportements/vie-zones';
 import { PARKED } from '@shared/world';
 import { buildStreetLife } from '../densite';
@@ -59,6 +61,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 const TONS_VIDE = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
 if (!THREE.ShaderChunk.tonemapping_pars_fragment.includes(TONS_VIDE)) throw new Error('fonction de tons : le bloc de Three.js a changé');
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(TONS_VIDE, glslTons());
+poserAir();
 renderer.toneMapping = THREE.CustomToneMapping;
 renderer.toneMappingExposure = TONS.expo;
 export const PR_MAX = Math.min(window.devicePixelRatio || 1, 2), PR_MIN = 0.75;
@@ -143,7 +146,7 @@ people.places(PLACES);
 for (let i = 0; i < PED_N; i++) { const p = placeDe(i); people.look(SLOT_PED + i, (p * 7 + 3) % 10, SHIRTS[(p * 5) % SHIRTS.length]); }
 // Concert (T24, shared/concert.ts) : 150 spectateurs déterministes, dessinés à part (concert.ts) ; promo[k] : spectateur porté par la
 // place de réserve PED_AMB + k (-1 libre). pedOn[i] : le promeneur i est affiché et simulé (les pedVus premiers et les places occupées).
-export const crowd = reserver(addAmbient(makeCrowd(), world.props)), concertView = buildConcertView(people, crowd, people.crowd(crowd.n), SLOT_SINGER, SLOT_SPEC, NEAR_SPEC);
+export const crowd = reserver(asseoirPlace(addAmbient(makeCrowd(), world.props))), concertView = buildConcertView(people, crowd, people.crowd(crowd.n), SLOT_SINGER, SLOT_SPEC, NEAR_SPEC);
 goals.public = crowd;   // T311 : des promeneurs vont se joindre au public
 export const promo = new Int16Array(PROMO_N).fill(-1), promoCalm = new Float32Array(PROMO_N), pedOn = new Uint8Array(PED_N);
 export const shown = (i: number) => pedOn[i] === 1;
