@@ -24,7 +24,7 @@ import extract as E  # noqa: E402  (chargement de l'extrait, anneaux)
 SORTIE = os.path.join(HERE, '..', '..', 'client', 'public', 'zones')
 ZONES = {
     'royale': {'version': 10, 'bbox': '2.3195,48.8668,2.3275,48.8716'},
-    'tuileries': {'version': 7},        # relevé : python3 tools/map/releves.py tuileries --dossier tools/map/data --fetch
+    'tuileries': {'version': 8},        # relevé : python3 tools/map/releves.py tuileries --dossier tools/map/data --fetch
 }
 # --- constantes de la place, lues dans shared/world.ts et client/src/lointain.ts (ne pas les changer ici seulement) ---
 BORD_PLACE = 172.0          # WORLD.halfH
@@ -154,6 +154,7 @@ def paquet(nom, version, sim, vie, mailles, textures, mats, inst=()):
                      'idx': bloc('H' if nv < 65536 else 'I', m.idx, (2 if nv < 65536 else 4) if pl else 0), 'u32': nv >= 65536, 'tri': m.tri(), 'ombre': d.get('ombre', 0), 'ordre': d.get('ordre', 0)})
         if d.get('modele'): decr[-1]['modele'] = True
         if pl: decr[-1]['plans'] = 1
+        if d.get('portee'): decr[-1]['portee'] = d['portee']                      # T283 : n'est plus dessiné au-delà (m du joueur à sa boîte)
     for t in textures:
         dtex.append({'nom': t['nom'], 'l': t['l'], 'h': t['h'], 'c': t['c'], 'o': octets(b''.join(t['data'][k::t['c']] for k in range(t['c'])) if t.get('plans') else t['data']), 'rep': t.get('rep', 0), 'aniso': t.get('aniso', 1), 'srgb': t.get('srgb', 0), 'type': t.get('type', '')})
         if t.get('plans'): dtex[-1]['plans'] = 1                                   # T271 : canaux rangés l'un après l'autre (un quart de moins une fois comprimé)
@@ -165,6 +166,7 @@ def paquet(nom, version, sim, vie, mailles, textures, mats, inst=()):
         if i.get('ombre'): e['ombre'] = 1
         if i.get('niveaux'): e['niveaux'] = i['niveaux']
         if i.get('teinte'): e['teinte'] = i['teinte']                       # T282 : teinte du dessous du houppier et du bois
+        if i.get('tons'): e['tons'] = i['tons']                              # T283 : clarté tirée par copie, de tant à tant
         if i.get('large'): e['large'] = i['large']                         # T271 : arbres élancés (largeur / échelle)
         dinst.append(e)
     if dinst: doc['inst'] = dinst
