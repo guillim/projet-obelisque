@@ -1,6 +1,6 @@
 // Mobilier : objets renversables (potelets, feux, bornes, Vauban) et leurs taches d'ombre ; mobilier fixe, chantiers, lisses, pelouses.
 import * as THREE from 'three';
-import { BINS, BUS_POLE_LIST, CAMERAS, CAMERAS_DECOR, groundAt, makeProps, METRO, MORRIS_COLS, RACKS, SHELTERS, WORLD, BORNES_GRILLE } from '@shared/world';
+import { BINS, BUS_POLE_LIST, CAMERAS, CAMERAS_DECOR, groundAt, makeProps, RACKS, SHELTERS, WORLD, BORNES_GRILLE } from '@shared/world';
 import { OSM_REF } from '@shared/map-data';
 import { PROP_H } from './sol-texture';
 import { ball, box, colored, cyl, lam, lathe, Part, T, vcFlat, vcSmooth } from './outils';
@@ -12,6 +12,7 @@ import { detailsFixes } from './details';
 import { abriBus } from './abri';
 import type { Decor } from './contexte';
 import { effacable } from './efface';
+import { BUS_PLAQUE, imagesMobilier, materiauImages, pierreMobilier } from './mobilier-pres';
 
 /** T251 : [rayon, hauteur] (m) du feu tricolore, qui s'efface entre la caméra et le joueur (efface.ts). */
 export const EFFACE_FEU: [number, number] = [0.13, 3.8];
@@ -88,39 +89,18 @@ export function renversables(d: Decor): void {
 export function mobilierFixe(d: Decor): void {
   const { scene, add } = d;
   // --- Mobilier urbain fixe (T16 D-3, positions réelles) : un seul maillage fusionné à couleurs de sommets ---
-  // Bouches de métro (génériques, sans plaque ni logo), colonnes Morris (affiches unies), abri et poteaux de bus (panneaux
-  // vierges), corbeilles, arceaux vélos, caméras sur mât. Les pelouses suivent.
+  // Bouches de métro et colonnes d'affichage (T321, decor/mobilier-pres.ts), abri et poteaux de bus, corbeilles, arceaux vélos,
+  // caméras sur mât. Les pelouses suivent.
   const fParts: THREE.BufferGeometry[] = [];
   const place = (parts: Part[], x: number, y: number, h = 0) => { const g = colored(parts); g.applyMatrix4(T(x, groundAt(x, y), -y, h)); fParts.push(g); };
   // T280 : bornes amovibles en travers du portail des Tuileries (fonte noire, platine et anneau clair), fondues dans le même maillage
   for (const y of BORNES_GRILLE.y) place([[lathe([[0.15, 0], [0.15, 0.03], [0.09, 0.05]], 6), 0x2b2d2e], [lathe([[0.09, 0.05], [0.08, 0.72]], 6), 0x1b1c1c],
     [lathe([[0.095, 0.72], [0.095, 0.8]], 6), 0xd9d7d0], [lathe([[0.095, 0.8], [0.085, 0.86], [0, 0.9]], 6), 0x222323]], BORNES_GRILLE.x, y);
-  for (const f of METRO) {
-    const L = Math.max(f.hw, f.hh), Wd = Math.min(f.hw, f.hh), parts: Part[] = [], N = 10;
-    // marches : bandes de plus en plus sombres vers le bas (la trémie se lit comme un trou dans le dallage)
-    for (let k = 0; k < N; k++) { const u = k / (N - 1), c = new THREE.Color(0x7a756c).lerp(new THREE.Color(0x121110), Math.pow(u, 0.7));
-      parts.push([box(2 * L / N, 0.012, 2 * Wd - 0.3, -L + (k + 0.5) * 2 * L / N, 0.006, 0), c.getHex()]);
-      parts.push([box(0.05, 0.014, 2 * Wd - 0.3, -L + k * 2 * L / N + 0.03, 0.008, 0), new THREE.Color(0x9a948a).lerp(new THREE.Color(0x1a1918), u).getHex()]); }
-    for (const z of [-1, 1]) {
-      parts.push([box(2 * L, 0.3, 0.18, 0, 0.15, z * (Wd - 0.09)), 0xb5aea0]);
-      parts.push([box(2 * L, 0.04, 0.05, 0, 1.15, z * (Wd - 0.09)), 0x151617], [box(2 * L, 0.03, 0.04, 0, 0.7, z * (Wd - 0.09)), 0x151617]);
-      for (let k = 0; k <= 8; k++) parts.push([box(0.035, 0.85, 0.035, -L + k * 2 * L / 8, 0.72, z * (Wd - 0.09)), 0x151617]);
-    }
-    parts.push([box(0.18, 0.3, 2 * Wd, L - 0.09, 0.15, 0), 0xb5aea0], [box(0.05, 0.04, 2 * Wd, L - 0.09, 1.15, 0), 0x151617]);
-    // mât de signalisation générique : fût vert sombre, panneau vierge
-    parts.push([cyl(0.05, 0.06, 2.8, 7, -L + 0.2, 1.4, Wd + 0.15), 0x24342c], [box(0.06, 0.5, 0.5, -L + 0.2, 2.75, Wd + 0.15), 0xe9e6dc]);
-    place(parts, f.x, f.y, f.h);
-  }
-  const posters = [0xb8a27a, 0x6d7f8c, 0xc9c2b0, 0x8c5a4a, 0xd8cfa8, 0x4f6a5a, 0xa8a4a0, 0x7a6a8a, 0xc0b49a, 0x5a6670];
-  for (const f of MORRIS_COLS) {
-    const parts: Part[] = [[cyl(0.7, 0.72, 0.35, 16, 0, 0.175, 0), 0x22392c], [cyl(0.66, 0.66, 0.08, 16, 0, 0.39, 0), 0x2c4a39]];
-    for (let k = 0; k < posters.length; k++) parts.push([new THREE.CylinderGeometry(0.64, 0.64, 2.15, 2, 1, true, k * 2 * Math.PI / posters.length, 2 * Math.PI / posters.length - 0.03).translate(0, 1.5, 0), posters[((k + Math.round(f.x)) % posters.length + posters.length) % posters.length]]);
-    parts.push([cyl(0.635, 0.635, 2.15, 16, 0, 1.5, 0), 0x22392c], [cyl(0.74, 0.7, 0.14, 16, 0, 2.64, 0), 0x2c4a39], [lathe([[0.72, 2.7], [0.6, 2.95], [0.36, 3.25], [0.1, 3.45], [0.06, 3.6], [0, 3.62]], 16), 0x22392c], [ball(0.09, 0, 3.66, 0), 0x2c4a39]);
-    place(parts, f.x, f.y);
-  }
+  // T321 : bouches de métro (margelle, trémie et marches) ; leur fonte et celle des colonnes d'affichage sont dans les ornements
+  fParts.push(...pierreMobilier());
   for (const f of SHELTERS) fParts.push(abriBus().applyMatrix4(T(f.x, groundAt(f.x, f.y), -f.y, f.h)));   // T252 : decor/abri.ts
   for (const f of BUS_POLE_LIST) place([[cyl(0.04, 0.045, 2.7, 7, 0, 1.35, 0), 0x6b6f71], [cyl(0.28, 0.28, 0.03, 14).rotateX(Math.PI / 2).translate(0, 2.45, 0), 0xdadcd7], [cyl(0.2, 0.2, 0.034, 14).rotateX(Math.PI / 2).translate(0, 2.45, 0), 0x41627a],
-    [box(0.3, 0.45, 0.05, 0, 1.55, 0.06), 0x3a4a56]], f.x, f.y, 0.4);
+    [box(0.3, 0.45, BUS_PLAQUE.ep, 0, BUS_PLAQUE.y, BUS_PLAQUE.z), 0x3a4a56]], f.x, f.y, BUS_PLAQUE.cap);
   for (const f of BINS) place([[cyl(0.035, 0.035, 1.0, 6, 0, 0.5, -0.2), 0x5c6164], [new THREE.CylinderGeometry(0.21, 0.21, 0.05, 12, 1, true).translate(0, 0.93, 0), 0x6b7073],
     [cyl(0.19, 0.16, 0.55, 10, 0, 0.62, 0), 0x9fae9d]], f.x, f.y);
   for (const f of RACKS) { const parts: Part[] = [];
@@ -130,6 +110,8 @@ export function mobilierFixe(d: Decor): void {
     [ball(0.11, 0.48, 4.05, 0, 1, 0.8, 1), 0xe6e6e2], [cyl(0.08, 0.08, 0.06, 8, 0.48, 4.16, 0), 0xdadad5]], x, y, 0.8);
   detailsFixes(place);   // T123 : armoire de l'obélisque, mâts des projecteurs, barrières rangées (decor/details.ts)
   if (fParts.length) add(mergeGeometries(fParts)!, vcFlat);
+  // T321 : tambours d'affiches, enseignes et plans du métro, plaques de bus : un maillage, une texture (decor/mobilier-pres.ts)
+  add(imagesMobilier(), materiauImages()).name = 't321-affiches';
   for (const m of tempMeshes()) scene.add(m);   // couches temporaires (T16 D-6) : moitiés nord et sud, deux draw calls au plus
   const arms = gateArms(); scene.add(arms.mesh);   // lisses des barrières levantes de la rue Royale (T33a) : un draw call
   // T271 : à l'est l'herbe s'arrête avant le grand bassin des Tuileries, dont le reflet est dessous

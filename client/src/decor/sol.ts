@@ -13,6 +13,7 @@ import { lam } from './outils';
 import { poserPeinture } from './peinture';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { trenchHole } from '../temporaire';
+import { ouverturesMetro } from './mobilier-pres';
 import type { Decor } from './contexte';
 
 /** (T291) Teinte par grande dalle, part du ton (± la moitié ; 0,08 avant : un damier), et creux de son joint, du plus comblé
@@ -135,7 +136,8 @@ export function sols(d: Decor): void {
   };
   // Dessus des dallages surélevés (T16 D-2) fusionnés dans le maillage du sol : même matériau, aucun draw call de plus
   // Tranchée du tunnel sud (T16 D-6) : le sol et le disque lointain sont percés au-dessus, la tranchée est dessinée dessous.
-  const holes = trenchHole();
+  // T321 : et sous les trémies du métro, dont l'escalier est une vraie géométrie (decor/mobilier-pres.ts)
+  const holes = [...trenchHole(), ...ouverturesMetro()];
   const ground = new THREE.Mesh(mergeGeometries([...raisedTops(holes), holes.length ? holedRect(WORLD.halfW, WORLD.halfH, holes) : new THREE.PlaneGeometry(WORLD.halfW * 2, WORLD.halfH * 2)])!, groundMat);   // dessus d'abord : le plan caché derrière est rejeté par le test de profondeur
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
   // bordures de granit : un seul maillage pour toute la place. T45 : le contact du caniveau ne monte que sur 30 cm (avec celui des
