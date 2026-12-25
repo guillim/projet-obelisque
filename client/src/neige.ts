@@ -5,6 +5,7 @@
 // (corniches, toits de voitures, bancs, statues) ; le sol, lui, devient de la glace rayée par les lames (`GLACE_SOL`, decor/sol.ts).
 // À importer avant la compilation du premier matériau (jeu/monde.ts), comme la courbe de tons.
 import * as THREE from 'three';
+import { avecTrameSur, inscrire, tramable } from './decor/devant';
 
 /** x : quantité de neige ; y : part gardée des reflets du ciel (la carte reste celle du jour). */
 export const NEIGE = { value: new Float32Array([0, 1, 0, 0]) };
@@ -93,8 +94,10 @@ export function basculerNeige(scene: THREE.Scene, on: boolean): void { active = 
 /** Compile d'avance les variantes enneigées, un objet par morceau, sans attendre la carte graphique et sans changer ce qui est à l'écran :
  *  le matériau demande sa variante, puis reprend tout de suite son programme, que Three.js retrouve dans sa réserve. */
 export function* preparerNeige(scene: THREE.Scene, renderer: THREE.WebGLRenderer, camera: THREE.Camera): Generator<void, void> {
+  // T263 : les matériaux du monde de Noël suivent la règle du décor tramé ; leurs variantes sont liées ici, dans le noir
+  inscrire(scene, [renderer, camera, scene]);
   const vus = new Set<string>(), l: THREE.Mesh[] = [];
   scene.traverse(o => { const m = o as THREE.InstancedMesh; if (!m.isMesh || Array.isArray(m.material) || !concerne(m.material)) return;
     const g = m.geometry, k = [m.material.uuid, !!m.isInstancedMesh, !!m.instanceColor, g.attributes.color?.itemSize, !!g.attributes.tangent, Object.keys(g.morphAttributes).length].join(); if (!vus.has(k)) { vus.add(k); l.push(m); } });
-  for (const o of l) { const m = o.material as THREE.Material; if (active) return; marquer(m, true); renderer.compile(o, camera, scene); marquer(m, false); renderer.compile(o, camera, scene); yield; }
+  for (const o of l) { const m = o.material as THREE.Material; if (active) return; marquer(m, true); renderer.compile(o, camera, scene); if (tramable(m)) avecTrameSur(m, () => renderer.compile(o, camera, scene)); marquer(m, false); renderer.compile(o, camera, scene); yield; }
 }

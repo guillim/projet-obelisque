@@ -4,6 +4,7 @@
 // puis, en une image, la zone est montrée, les pièces du lointain qu'elle remplace cachées, ses solides inscrits et sa
 // porte levée. Ce fichier ne connaît pas le jeu : jeu/zones.ts lui donne la scène et, à chaque pas, où est le joueur.
 import * as THREE from 'three';
+import { inscrire } from '../decor/devant';
 import { fermerZone, ouvrirZone, PORTE_MIN } from '@shared/world';
 import { nomPaquet, ZONES, type ZoneCat } from '@shared/zones';
 import { avancer, cycleNeuf, REGLES, retenue, type Cycle, type Entree } from './cycle';
@@ -76,6 +77,7 @@ function* chantier(a: Active): Generator<void, void, void> {
   }
   let lies = false; const groupe = new THREE.Group(); for (const o of a.mailles) groupe.add(o);
   // les programmes sont demandés sans rien dessiner (ceux de la place servent déjà : rien à lier pour le pilote) ; borne de 3 s
+  inscrire(groupe, [h.renderer, h.camera, h.scene]);   // T263 : le décor de la zone suit la règle du décor tramé
   h.renderer.compileAsync(groupe, h.camera, h.scene).then(() => { lies = true; }, () => { lies = true; });
   const t = performance.now(); while (!lies && performance.now() - t < 3000) yield;
   // une image à taille nulle : tampons envoyés, même programme, même cible et mêmes états que le vrai dessin
