@@ -72,17 +72,31 @@ describe('T195 : une voiture partagée laissée dans la zone', () => {
   it('mon joueur dans la zone : le délai ne court pas ; la voiture que je conduis ne compte pas ; celle d\'un autre joueur ou en ligne n\'est jamais rappelée ici', () => {
     const k = M.cars[0].s; k.x = 3; k.y = 300;
     const moi = { x: 0, y: 400 };
-    for (let i = 0; i < 400; i++) expect(zoneOccupee(moi, t += 0.5, false)).toBe(true);
+    for (let i = 0; i < 400; i++) expect(zoneOccupee(moi, t += 0.5, false)).toBe(1);
     expect(M.rentrees).toEqual([]);
-    expect(zoneOccupee(k, t, false)).toBe(false);
-    M.net.online = true; for (let i = 0; i < 400; i++) expect(zoneOccupee(COIN, t += 0.5, false)).toBe(true);
-    M.net.online = false; M.cars[0].remote = true; for (let i = 0; i < 400; i++) expect(zoneOccupee(COIN, t += 0.5, false)).toBe(true);
+    expect(zoneOccupee(k, t, false)).toBe(0);
+    M.net.online = true; for (let i = 0; i < 400; i++) expect(zoneOccupee(COIN, t += 0.5, false)).toBe(1);
+    M.net.online = false; M.cars[0].remote = true; for (let i = 0; i < 400; i++) expect(zoneOccupee(COIN, t += 0.5, false)).toBe(1);
     expect(M.rentrees).toEqual([]);
   });
   it('fermeture forcée (passage, nuit, banc) : elle rentre dans le pas et la zone est libérée dans le même pas', () => {
     const k = M.cars[0].s; k.x = 3; k.y = 300;
     expect(pas(PRES, true, DT)).toBe('liberer'); expect(M.rentrees).toEqual([0]); expect(AIRES.length).toBe(0);
     const y = k.y; stepCar(k, IDLE_INPUT, DEFAULT_CAR, DT); expect(Math.abs(k.y - y)).toBeLessThan(0.01);
+  });
+});
+
+describe('T280 : ce qui occupe une zone est dit zone par zone', () => {
+  const rue = 1 << ZONES.findIndex(z => z.nom === 'royale');
+  const occupants = [
+    ['une voiture laissée', () => { M.cars[0].s.x = 0; M.cars[0].s.y = 240; }],
+    ['un promeneur', () => { M.pedSt[0].x = 0; M.pedSt[0].y = 240; }],
+    ['un autre joueur', () => M.remotes.push({ x: 0, y: 240 })],
+  ];
+  it.each(occupants)('%s dans la rue Royale : la rue seule est occupée, le jardin n\'est pas retenu', (_, poser) => {
+    expect(zoneOccupee({ x: 75, y: 0 }, t, false)).toBe(0);
+    poser();
+    expect(zoneOccupee({ x: 75, y: 0 }, t += 0.5, false)).toBe(rue);
   });
 });
 

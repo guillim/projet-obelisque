@@ -121,7 +121,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 ## Files
 
-- `shared/comportements/vie-zones.ts` (T270: passers-by and parked cars of a zone beyond the square; the walkers are reserve places of the ambient crowd; rules in `zones.md`, "Life in the zones")
+- `shared/comportements/vie-zones.ts` (T270: passers-by and parked cars of a zone beyond the square; the walkers are reserve places of the ambient crowd; rules in `zones.md`, "Life in the zones"; `vie.pelouses` of a pack (T261) are polygons of lawns and beds walkers keep off while the player may cross them; in a `pietons` garden nobody walks back behind the gate, T280)
 - `shared/comportements/chemin.ts` (T145: the way home of a stuck pedestrian).
 
 - `maths.ts` (T85, B150): `sin`, `cos`, `atan`, `atan2`, `exp`, `tan`, `asin`, `hypot` with the same bits on every machine and engine. **Rule for all of `shared/`: import it (`import * as det from './maths'`), never call these on `Math`, and no `**` with another exponent than `** 2`** (not `**=`, no fractional or variable exponent: V8 and JavaScriptCore give other bits for `x ** 3`) (`test/maths.test.ts` fails on it). Why: V8 compiles `Math.sin`, `cos`, `atan2`, `exp` per platform (on arm64 multiply-add is fused, last bit differs) and Safari is free to differ, so the pedestrian simulation diverged between a Mac and Linux. The port is fdlibm in JavaScript and returns what x86-64 V8 returns (the golden hashes recorded on Linux pass unchanged on macOS arm64).

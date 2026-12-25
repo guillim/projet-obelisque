@@ -6,7 +6,7 @@ import { addAmbient, stepAmbient, A_WALK, type AmbCrowd } from '@shared/ambiance
 import { makeCrowd, nearCrowd, specX, specY, stepCrowd } from '@shared/concert';
 import { garer, haltes, installer, peupler, reserver, retirer, ZGENS_N, type Peuple } from '@shared/comportements/vie-zones';
 import { fermerZone, LANES, makeProps, ouvrirZone, STATICS, type SolidShape } from '@shared/world';
-import { nomPaquet, ZONES, type ZoneSim } from '@shared/zones';
+import { boiteAire, nomPaquet, ZONES, type ZoneSim } from '@shared/zones';
 
 const cat = ZONES[0];
 // le paquet de la version du catalogue, pour ne pas suivre ses numéros à la main
@@ -56,6 +56,29 @@ describe('vie de la rue Royale', () => {
     expect(b.p.liste).toEqual(p.liste); expect(b.g).toEqual(g);
     expect(garer({ ...paquet().sim, pietons: true }, { gens: [], garees: [] }, cat)).toEqual([]);
     expect(garer(paquet().sim, { gens: [], garees: [[7, 250, 0, 1, 0x123456]] }, cat)).toEqual([{ x: 7, y: 250, h: 0, model: 1, color: 0x123456 }]);
+  });
+});
+
+describe('vie du jardin des Tuileries', () => {
+  const T = ZONES.find(z => z.nom === 'tuileries')!;
+  const lire = async () => lirePaquet(await decompresser(deBase64(textes[`../public/zones/${nomPaquet(T)}`])), T);
+  // les pelouses et les massifs : tuileries.test.mjs (T261)
+  it('les promeneurs restent derrière la grille, dans l\'aire et hors des solides (bassins, arbres, chaises)', async () => {
+    const paq = await lire(), sim = paq.sim, p = peupler(sim, paq.vie, T);
+    expect(sim.pietons).toBe(true); expect(p.liste.length).toBe(ZGENS_N); expect(p.liste.filter(q => q.kind).length).toBeGreaterThan(20);
+    for (const q of p.liste) for (let s = 0; s <= (q.kind ? q.len : 0); s += 0.5) {
+      const x = q.x + q.ux * s, y = q.y + q.uy * s, ou = `${x},${y}`;
+      // derrière la grille, dans l'aire, hors de tout solide
+      expect(x, ou).toBeGreaterThan(T.x + 0.5);
+      expect(sim.aire.some(b => dedans(b as SolidShape, x, y, 0)), ou).toBe(true);
+      expect(sim.solides.some(o => dedans(o, x, y, 0.2)), ou).toBe(false);
+    }
+  });
+  it('un segment de marche ne repart pas vers la place, à travers les bornes (couloir nu fabriqué)', () => {
+    const sim: ZoneSim = { nom: 'tuileries', pietons: true, aire: [boiteAire([118, 0, 18, 2.9])], solides: [], trottoirs: [] };
+    const p = peupler(sim, { gens: [], garees: [] }, T), marcheurs = p.liste.filter(q => q.kind);
+    expect(marcheurs.length).toBeGreaterThan(0);
+    for (const q of marcheurs) expect(Math.min(q.x, q.x + q.ux * q.len), `${q.x},${q.y}`).toBeGreaterThan(T.x + 0.5);
   });
 });
 

@@ -5275,6 +5275,14 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 - **Vu dans le jeu** (rendu logiciel, 844 × 390, une image par vue) : le tronc entre la caméra et le joueur s'efface, il reste au-dessus de sa tête le trait sombre du tronc peint dans l'image de l'arbre ; un réverbère devant la caméra près du kiosque (351, 37) ne s'efface pas (B548, B549). Appels et triangles par vue : couloir 75 et 204 967, octogone 60 et 140 589, bassin vers la place 103 et 235 227, bosquet 45 et 130 675, kiosque 53 et 144 015.
 - **Non fait, non mesuré** : durée d'image, planche contre `origin/main`, téléphone, nuit.
 
+## T271 — rue Royale et Madeleine, troisième passe d'après photos (25 déc., builder-visual, branche locale `t271-royale-photos`)
+
+**Étape 1** (d21038b4, paquet v6) : pierre à l'ombre éclairée par le renvoi, sol plus clair, atlas blond avec ombres peintes, chambranles et archivoltes. **Étape 2** (paquet v7) : flanc du palais ouest, église sculptée, marché, terrasses, platanes élancés, refuges arrondis, stores vus de dessous. Décisions : `docs/domaines/zones.md`.
+- Photos : 8 de plus sur Wikimedia Commons (3 vues de la rue, 2 depuis le parvis, 3 de l'église), regardées seulement. Openverse refusait les requêtes (429), abandonné ; rien de libre trouvé sur le marché aux fleurs de près.
+- Paquet 1 265 248 (v5) → 1 465 316 (v6) → 1 875 320 octets (v7) ; 36 309 → 42 085 → 59 260 triangles ; textures 20,3 → 20,3 → 23,0 Mo ; 97 programmes à chaque étape.
+- Piège : une colonne est une boîte dans les occulteurs ; un rayon parti de 5 cm devant son fût y était encore, toutes les colonnes passaient à l'ombre (`marge` 0,5 m).
+- Piège : le matériau photo (HD) est une copie du matériau de base ; sa couleur était figée à la copie, la nuit ne l'atteignait pas (couleur partagée maintenant).
+- Vu dans le jeu, rendu logiciel, 844 × 390, une image par vue. Non vérifié : nuit, mouvement, téléphone, durée d'image, variante photo du flanc. Aucune suite de rendu lancée.
 **Étape 2** (après fusion de `lot-suivant` f8ee0d08 et les remarques de l'orchestrateur sur l'étape 1 ; paquet 1 688 736 octets, 59 658 triangles copies comprises, 33 appels comptés par l'essai, 2 656 solides).
 - **Eau de l'octogone** : `z-eau` au milieu, `z-eau-reflet` (sRGB 62, 94, 74) sur une bande de 2 à 5 m le long du bord, dont la limite ondule (trois sinus) ; pavage exact des deux maillages, aucun recouvrement. Essayé et écarté : des dents inégales tous les 1,2 m (lues comme un motif en dents de scie), une teinte plus sombre (46, 72, 54). **Jet** de 7,5 m sur le matériau des nappes, nommé `nappe-eau` (`monuments.ts`) : colonne, cloche, couronne d'écume ; sens du défilement repris de la convention des nappes de la place, non regardé en mouvement.
 - **Orangers** : tête `oranger` sur `bois-arbre` (six icosaèdres bosselés à normales mêlées, cinq octaèdres orange), 160 triangles ; caisse et tronc cuits dans `tuileries-mobilier`.
@@ -5297,3 +5305,11 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 - Tests ajoutés (`tuileries.test.mjs`) : aucun marcheur sur l'herbe à plus de 0,75 m du bord, témoin sans les polygones dans le même test ; caisses au-delà de 596, part du joueur couverte par la bordure sous 0,15 m, haie plus haute que 3,2 m sans face vers le haut ni le nord, muret sous la ligne de la caméra. Le second n'a pas été rejoué sur le paquet de l'étape 2.
 - Mesuré : 1 679 524 octets, 59 302 triangles, 2 657 solides. Vu dans le jeu (rendu logiciel, une image par vue, 97 programmes avant et après) : joueur entier à (588,9 ; 0) cap π et à (400 ; 157) cap −π/2 ; aucun tronc devant lui à (341,6 ; 90,5) cap 3,53 ni à (284,8 ; 77,6) cap 0,39 (deux poses, pas les 902 copies) ; 138 appels de dessin à (588 ; 0) cap π et à (341,6 ; 90,5), non comparés au paquet d'avant.
 - Non fait, non compris : une bande de sol sombre de quelques mètres le long des Feuillants (vue de derrière à (400 ; 157)) ; `docs/domaines/comportements.md` ni lu ni mis à jour pour `vie.pelouses`.
+
+## T280 — Corrections après la relecture des zones (25 déc.)
+
+- **Voiture laissée dans la rue, grille fermée pour de bon.** Règle retenue : une zone occupée ne se ferme pas et n'empêche plus l'autre d'ouvrir (deux zones à la fois, cas rare). Même remède pour un promeneur ou un autre joueur ; rien n'est téléporté, le serveur ne change pas. Détail : `docs/domaines/zones.md`.
+- **Bornes au portail** (supposées : aucune sur les photos) : quatre, dans le maillage du mobilier fixe. Les véhicules leur voient un rayon de 0,55 m (avec 0,35 la moto passait). Trace de la graine 1 de `grimpe.test.ts` relevée (elles seules la déplacent, vérifié).
+- **404** : `/favicon.ico`, seule demande absente (sonde locale, `?zones=1&proches=0&hd=0`). Ligne `<link rel="icon" href="data:,">`.
+- **Jardin** : `vie-zones.test.ts` (aire, solides, grille ; les pelouses sont dans `tuileries.test.mjs`).
+- Vu au rendu logiciel : le portail ouvert avec ses bornes. Deux zones ouvertes à la fois, pas vu dans le navigateur. Temps d'image non mesuré.
