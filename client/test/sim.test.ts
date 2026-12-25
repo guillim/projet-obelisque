@@ -244,6 +244,7 @@ describe('carte réelle (OpenStreetMap)', () => {
     for (const s of STATICS) {
       if (s.tag === 'garee') continue;   // voitures garées (T39) : sur la chaussée par construction, contre une bordure et hors des files (densite.test.ts)
       if (isClosure(s.tag)) continue;   // fermetures des ouvertures (T33a) : en travers de la chaussée par construction, vérifiées dans ouvertures.test.ts
+      if (s.tag === 'borne-grille') continue;   // T280 : bornes en travers du portail des Tuileries, sur le seuil pavé
       // Candélabre : c'est le pied du fût (10 cm) qui doit être sur le trottoir ; le reste : toute l'emprise.
       if (s.kind === 'circle') check(s.tag, ring(s.x, s.y, s.tag === 'edgelamp' ? 0.1 : s.r), s.x, s.y, s.r, s.r);
       else check(s.tag, [[s.x, s.y], [s.x - s.hw, s.y - s.hh], [s.x + s.hw, s.y - s.hh], [s.x - s.hw, s.y + s.hh], [s.x + s.hw, s.y + s.hh]], s.x, s.y, s.hw, s.hh);

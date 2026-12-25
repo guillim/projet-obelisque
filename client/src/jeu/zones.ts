@@ -39,12 +39,12 @@ function droitsJeu(): Droits {
 
 /** Un pas de simulation : `s` mon joueur (à pied ou sa voiture), `t` l'horloge du jeu en secondes. */
 /** `occupee(s, t, force)` : ce qui reste de mobile dans la zone (jeu/zones-mobiles.ts ; donné par le pas, ce fichier n'importe pas le monde simulé). */
-export function stepZones(s: { x: number; y: number; vx: number; vy: number }, t: number, occupee: (s: { x: number; y: number }, t: number, force: boolean) => boolean): void {
+export function stepZones(s: { x: number; y: number; vx: number; vy: number }, t: number, occupee: (s: { x: number; y: number }, t: number, force: boolean) => number): void {
   if (!branchees) return;
   // T193 : recul de mon joueur hors de la place ; nul sur la place et dans les autres mondes (rien n'y est retiré)
   VUE.recul = GEL.ailleurs || !loin ? 0 : reculDe(s.x, s.y);
   const d = droitsJeu();
-  pasZones(t, s.x, s.y, s.vx, s.vy, d.peutCharger, d.doitFermer, AIRES.length > 0 && occupee(s, t, d.doitFermer), net.online ? net.niveauZones : Infinity);
+  pasZones(t, s.x, s.y, s.vx, s.vy, d.peutCharger, d.doitFermer, AIRES.length > 0 ? occupee(s, t, d.doitFermer) : 0, net.online ? net.niveauZones : Infinity);
 }
 /** Une image, avant le rendu : `paquets` vrai quand photos et personnes sont arrivées (ou n'arriveront pas ; dit par le crochet
  *  de test seulement : depuis T196 la sortie ne les attend plus), `finesseMin` vrai tant que la finesse est à son minimum ou que

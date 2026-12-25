@@ -118,6 +118,8 @@ export function* peuplerPas(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, s
     else yield* bandes(b.x - ex, b.y - ey, b.x + ex, b.y + ey, (k, x, y) => { if (ko[k] && jeu(b as SolidShape, x, y) <= -0.4) ko[k] = 0; });
   }
   yield;
+  // T280 : les promeneurs d'un jardin restent en deçà de sa grille (un segment ne repart pas vers la place, à travers les bornes)
+  if (sim.pietons) cases(x0, y0, x1, y1, (k, x, y) => { if ((x - porte.x) * porte.nx + (y - porte.y) * porte.ny < 1) ko[k] |= 1; });
   for (const s of sim.solides) {
     const e = (s.kind === 'circle' ? s.r : det.hypot(s.hw, s.hh)) + 0.45;
     yield* bandes(s.x - e, s.y - e, s.x + e, s.y + e, (k, x, y) => { if (jeu(s, x, y) < 0.4) ko[k] |= 2; });

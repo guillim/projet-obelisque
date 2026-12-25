@@ -59,6 +59,33 @@ describe('vie de la rue Royale', () => {
   });
 });
 
+describe('vie du jardin des Tuileries', () => {
+  const T = ZONES.find(z => z.nom === 'tuileries')!;
+  const lire = async () => lirePaquet(await decompresser(deBase64(textes[`../public/zones/${nomPaquet(T)}`])), T).sim;
+  const surAllee = (t: [number, number][][], x: number, y: number) => t.some(p => { let c = false;
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > y) !== (yj > y) && x < xi + (y - yi) * (xj - xi) / (yj - yi)) c = !c; }
+    return c; });
+  it('les promeneurs restent dans le jardin, hors des solides (bassins, arbres, chaises) et, avec des allées, hors des pelouses', async () => {
+    const sim = await lire(), p = peupler(sim, { gens: [], garees: [] }, T);
+    expect(sim.pietons).toBe(true); expect(p.liste.length).toBe(ZGENS_N); expect(p.liste.filter(q => q.kind).length).toBeGreaterThan(20);
+    for (const q of p.liste) for (let s = 0; s <= (q.kind ? q.len : 0); s += 0.5) {
+      const x = q.x + q.ux * s, y = q.y + q.uy * s, ou = `${x},${y}`;
+      // derrière la grille, dans l'aire, hors de tout solide
+      expect(x, ou).toBeGreaterThan(T.x + 0.5);
+      expect(sim.aire.some(b => dedans(b as SolidShape, x, y, 0)), ou).toBe(true);
+      expect(sim.solides.some(o => dedans(o, x, y, 0.2)), ou).toBe(false);
+      if (sim.trottoirs.length) expect(surAllee(sim.trottoirs, x, y), ou).toBe(true);
+    }
+  });
+  it('avec des allées dans le paquet, personne n\'en sort (allée fabriquée ; témoin : sans elle, des gens sont ailleurs)', async () => {
+    const allee: [number, number][] = [[200, -6], [420, -6], [420, 6], [200, 6]];
+    const sim = await lire(), sans = peupler(sim, { gens: [], garees: [] }, T), avec = peupler({ ...sim, trottoirs: [allee] }, { gens: [], garees: [] }, T);
+    expect(sans.liste.some(q => !surAllee([allee], q.x, q.y))).toBe(true);
+    expect(avec.liste.length).toBeGreaterThan(10);
+    for (const q of avec.liste) for (let s = 0; s <= (q.kind ? q.len : 0); s += 0.5) expect(surAllee([allee], q.x + q.ux * s, q.y + q.uy * s), `${q.x},${q.y}`).toBe(true);
+  });
+});
+
 describe('les passants dans la foule', () => {
   it('la foule agrandie ne change rien à la place', () => {
     const a = foule(), b = reserver(foule()), body = [{ x: 10, y: 0, r: 0.4 }];
