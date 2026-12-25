@@ -12,6 +12,7 @@ import { nomPaquet, VUE_M, ZONES, type ZoneCat, type ZoneSim } from '@shared/zon
 import type { BoxShape } from '@shared/world';
 import { garer, peuplerPas, type Garee, type Peuple } from '@shared/comportements/vie-zones';
 import { asseoir, type Assis } from '@shared/comportements/assis';
+import { siegesDe, type Siege } from '@shared/siege';
 import { cacherArbres } from './masque';
 import { derriere, monterCopies, type Copies } from './inst';
 import { partPortee, reculDe, voilee } from './recul';
@@ -54,14 +55,14 @@ export interface Hote { scene: THREE.Scene; renderer: THREE.WebGLRenderer; camer
 export interface MesuresZone { octets: number; cache: boolean; reseau: number; decodage: number; chantier: number; total: number; tranche: number; triangles: number; /** Mémoire graphique des textures (octets). */ textures: number }
 interface Active {
   cat: ZoneCat; cycle: Cycle; essai: number; coupe: AbortController | null; paquet: PaquetZone | null; etatPaquet: Entree['paquet']; raison: string;
-  retenue: number; mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[]; bitmaps: Map<string, ImageBitmap>; geometries: THREE.BufferGeometry[]; copies: Copies | null; /** T283 : pièces de la place voilées au fond de la zone, et si elles le sont. */ voiles: THREE.Object3D[][]; voile: boolean[]; garees: Garee[]; assis: Assis[]; peuple: Peuple | null; montree: boolean; chantier: Generator<void, void, void> | null; fini: boolean; images: number; t0: number; tRecu: number; mes: MesuresZone | null;
+  retenue: number; mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[]; bitmaps: Map<string, ImageBitmap>; geometries: THREE.BufferGeometry[]; copies: Copies | null; /** T283 : pièces de la place voilées au fond de la zone, et si elles le sont. */ voiles: THREE.Object3D[][]; voile: boolean[]; garees: Garee[]; assis: Assis[]; sieges: Siege[]; peuple: Peuple | null; montree: boolean; chantier: Generator<void, void, void> | null; fini: boolean; images: number; t0: number; tRecu: number; mes: MesuresZone | null;
 }
 let hote: Hote | null = null, images = 0, envoiEnCours = false, joueurX = 0, joueurY = 0;
 /** B549 : images au plus qu'un chantier attend, en tout, qu'un paquet photo ou personnes ait fini d'envoyer (≈ 2 s à 60 images par seconde). */
 export const ATTENTE_MAX = 120;
 /** Signe de la sortie pendant le chargement : les lisses ou les vantaux bougent un peu. */
 const signe = (cat: ZoneCat, v: number) => { if (cat.porte < 0) GRILLE.min = v; else PORTE_MIN[cat.porte] = v; };
-const zones: Active[] = ZONES.map(cat => ({ cat, cycle: cycleNeuf(), essai: 0, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], geometries: [], copies: null, voiles: (cat.voile ?? []).map(() => []), voile: (cat.voile ?? []).map(() => false), garees: [], assis: [], peuple: null, montree: false, textures: [], materiaux: [], bitmaps: new Map(), chantier: null, fini: false, images: 0, t0: 0, tRecu: 0, mes: null }));
+const zones: Active[] = ZONES.map(cat => ({ cat, cycle: cycleNeuf(), essai: 0, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], geometries: [], copies: null, voiles: (cat.voile ?? []).map(() => []), voile: (cat.voile ?? []).map(() => false), garees: [], assis: [], sieges: [], peuple: null, montree: false, textures: [], materiaux: [], bitmaps: new Map(), chantier: null, fini: false, images: 0, t0: 0, tRecu: 0, mes: null }));
 export function brancherZones(h: Hote): void { hote = h; }
 
 /** Adresse du paquet : `?zonebase=` (tests), sinon le dossier zones/ à côté de la page ; null pour une page ouverte en fichier. */
@@ -138,6 +139,7 @@ function* chantier(a: Active): Generator<void, void, void> {
     yield;
   }
   // T280 puis T270 : gens assis et voitures garées (leurs solides rejoignent ceux du paquet avant l'ouverture) puis passants, par tranches
+  a.sieges = siegesDe(p.sim, p.vie, p.inst);
   a.assis = asseoir(p.sim, p.vie, p.inst);
   a.garees = garer(p.sim, p.vie, a.cat); yield;
   a.peuple = yield* peuplerPas(p.sim, p.vie, a.cat);
@@ -160,7 +162,7 @@ function liberer(a: Active): void {
   for (const m of a.materiaux) m.dispose();
   for (const t of a.textures) t.dispose();
   for (const b of a.bitmaps.values()) b.close();
-  a.mailles = []; a.geometries = []; a.copies = null; a.materiaux = []; a.textures = []; a.bitmaps = new Map(); a.paquet = null; a.chantier = null; a.fini = false; a.etatPaquet = 'attente'; a.essai++; a.coupe?.abort(); a.coupe = null;
+  a.sieges = []; a.mailles = []; a.geometries = []; a.copies = null; a.materiaux = []; a.textures = []; a.bitmaps = new Map(); a.paquet = null; a.chantier = null; a.fini = false; a.etatPaquet = 'attente'; a.essai++; a.coupe?.abort(); a.coupe = null;
 }
 /** T283 : un maillage du paquet qui a une portée rétrécit vers le sol sur son dernier cinquième, puis n'est plus dessiné. */
 function aPortee(o: THREE.Mesh, r: number): void {
@@ -319,6 +321,12 @@ export function vieOuverte(): Peuple | null {
     if (!vivante || (loinDe(vivante) > VUE_M && loinDe(a) < loinDe(vivante) - 3)) vivante = a;
   }
   return vivante ? vivante.peuple : null;
+}
+/** T301 : les places assises de la zone montrée qui contient ou approche (x, y) ; aucune sur la place. */
+export function siegesPres(x: number, y: number, r: number, out: Siege[]): Siege[] {
+  out.length = 0;
+  for (let k = 0; k < zones.length; k++) if (montree(zones[k])) for (const s of zones[k].sieges) if (Math.abs(s.x - x) < r && Math.abs(s.y - y) < r) out.push(s);
+  return out;
 }
 /** Les voitures garées des zones montrées (seule une rue en porte) : elles restent dessinées tant que leurs solides sont là. */
 export function gareesOuvertes(): Garee[] | undefined {

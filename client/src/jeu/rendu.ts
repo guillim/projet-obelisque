@@ -44,6 +44,7 @@ import { auPublic } from '@shared/but';
 import { BAR } from '@shared/concert';
 import { poseGlisse, poseScooter, renderNoel, vueS } from './noel';
 import { poseLever } from './vie-zones';
+import { poseSiegeDe } from './siege';
 import { vueTir } from './biathlon';
 import { ENFOUI, fonduPersonne, partAuto } from '../zones/recul';
 import { viserSujet } from '../decor/efface';
@@ -141,7 +142,7 @@ function renderRemotes(dt: number): void {
       q.speed = r.tilt > 0 || (r.bh === 1 && r.fy > 0.05) ? 0 : reel ? Math.min(speed, 1.7) : speed; q.lift = r.z + r.fy; q.grimpe = vueDe(grimpeDistante(r.id));
       q.hang = r.bh; q.tilt = r.tilt; q.avant = coteVu(rv.chute, r.x, r.y, r.h, r.tilt, nowMs / 1000) === 1; q.hug = (posing.get(r.id) ?? 0) > nowMs; q.avec = hugSlot(r.id);
       q.lull = (hugged.get(r.id) ?? 0) > nowMs; q.act = an?.act; q.actT = an?.actT;
-      people.pose(rv.slot, poseEmote(r.id, rv.slot, poseBatte(r.id, duoPose(keyOfRemote(r.id), q))), nowMs / 1000);
+      people.pose(rv.slot, poseEmote(r.id, rv.slot, poseBatte(r.id, duoPose(keyOfRemote(r.id), poseSiegeDe(r, q, dt)))), nowMs / 1000);
     } else people.hide(rv.slot);
     rv.x = r.x; rv.y = r.y;
     poserNom(rv, scene, buildLabel, r.x, onFoot ? 2.25 + r.fy : 2.1, -r.y);
