@@ -17,10 +17,10 @@ Qualité visée : celle de la rue Royale et des Tuileries. L'orchestrateur ne co
 Entrée : le nom. Sortie : porte, cadre, à pied ou voitures, style, choses reconnaissables, travail de moteur. Rien de plus à lire.
 1. **Contact.** `grep -hA4 '"porte":' tools/lieux/*/fiche.json ; grep -A4 'export const GATES' shared/world.ts`. Sorties de la place au 25 déc. : rang 0 nord (0, 170.3 ; n 0,1) prise par la rue Royale ; est (grille, porte -1) prise par les Tuileries ; **libres** : rang 1 sud (0, -170.3 ; n 0,-1 ; pont de la Concorde) et rang 2 ouest (-106, -3.3 ; n -1,0 ; Champs-Élysées). Au bout d'une zone : agrandir sa fiche (pas de porte de zone à zone).
 2. **Distance** : environ 700 m de l'obélisque au plus (le plus loin essayé est d'environ 600). Au-delà : ciel, horizon et plan lointain de la caméra à revoir (`grep -n '900 m' docs/lieux/moteur.md`), ou une autre entrée.
-3. **Cadre** du brouillon : 213 m en x, 344 m en y au plus ; plus long en x, raccourcir ou découper d'abord.
+3. **Cadre** du brouillon : environ 250 × 500 m au plus ; au-delà, découper en deux lieux.
 4. **Moteur.** Au sud ou à l'ouest : la grille des marcheurs ne grandit que vers le nord et l'est, hors d'elle chaque pas teste tous les objets : une tâche moteur (`shared/walker.ts`) d'abord. Les voies des voitures IA passent déjà par le pont et les Champs : la zone les suit ou les borne, et changer `LANES` ou `AI_CARS` casse les paires page/serveur (`moteur.md`, « Limits »).
 5. **À pied** (`pietons: true`, les voitures s'arrêtent au bord de la place) ou avec voitures. Porte du nord, sud ou ouest : `fermeture: 'lisses'` et `porte` = son rang (le brouillon écrit `grille`, -1, qui est celle des Tuileries).
-6. **Style** : `lieu.py --help` (`--style rue|boulevard|jardin` depuis T363 ; sinon le seul brouillon de pierre). Un pont ou un quai n'en a pas : parapets et eau à la main. La place dessine déjà le lointain de ce côté : la zone le remplace (`remplace`) par les mêmes silhouettes.
+6. **Style** : `--style rue|boulevard|jardin` (`fiche.md`). Un pont ou un quai n'en a pas : parapets et eau à la main. La place dessine déjà le lointain de ce côté : la zone le remplace (`remplace`) ; à l'ouest et au sud, découper d'abord ce lointain (B716).
 7. **3 ou 4 choses reconnaissables** (ce qu'on nommerait sur une photo), jamais d'enseigne ni de marque.
 
 Une seule question au propriétaire, A/B, et seulement si la réponse change le résultat.
