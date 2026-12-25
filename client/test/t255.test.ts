@@ -174,7 +174,7 @@ describe('T255 : fenêtres des immeubles lointains et de la rue Royale', () => {
     d.skyTex = new THREE.CanvasTexture(ciel as never); d.sunDir = new THREE.Vector3(-0.6, 0.5, 0.6).normalize();
     materiauxPalais(d); palais(d);
     const murs: THREE.Mesh[] = []; d.scene.traverse(o => { if (o.name.startsWith(LOIN.rue)) murs.push(o as THREE.Mesh); });
-    expect(murs.map(m => m.name).sort()).toEqual(['royale-murs', 'royale-murs-ombre']);
+    expect(murs.map(m => m.name).sort()).toEqual(['royale-murs', 'royale-murs-dos', 'royale-murs-ombre']);
     for (const m of murs) { expect(m.geometry.attributes.aFen.count).toBe(m.geometry.attributes.position.count); expect((m.material as THREE.Material).customProgramCacheKey()).toBe((murs[0].material as THREE.Material).customProgramCacheKey()); }
     expect((murs[0].material as THREE.Material).customProgramCacheKey().split('|')[0]).toBe('vitres');
     // le maillage à l'ombre ne monte pas plus haut que la ligne d'ombre, et seulement à l'est

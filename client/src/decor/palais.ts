@@ -1,7 +1,7 @@
 // Palais nord (T7, T38, T48) : textures des façades, arcades et loggia, relief proche par paliers avec hystérésis, rue Royale, drapeaux.
 import * as THREE from 'three';
 import { ROYALE_MURS } from '@shared/zones';
-import { ROYALE_HAUT, ROYALE_REBOND } from '../lointain';
+import { ROYALE_HAUT, ROYALE_PIERRE, ROYALE_REBOND, ROYALE_RENVOI } from '../lointain';
 import { EDGE, WORLD } from '@shared/world';
 import { box, canvasTex, colored, cyl, G, lam, Part, speckle, T, texBox, vcFlatP, vcSmoothP } from './outils';
 import { OSM_REF } from '@shared/map-data';
@@ -354,7 +354,13 @@ export function palais(d: Decor): void {
   // des palais ne monte plus que sur le flanc est du premier tronçon : à 16 m, les immeubles de l'ouest n'ombrent plus ceux d'en face.
   const [hs, hn] = [ROYALE_HAUT[0][0], ROYALE_HAUT[1][0]], COUPE = 8.5, SAUT = ROYALE_SAUT;
   const pile = (sx: number) => [bloc(sx, troncons[0], sx > 0 ? ROYALE_OMBRE : 0, 24), bloc(sx, troncons[1], 0, COUPE), bloc(sx, troncons[1], COUPE, hs, SAUT), bloc(sx, troncons[2], 0, hn)];
-  add(poserFen(mergeGeometries([...pile(-1), ...pile(1)])), aoSol(glazed(tex.street, orm.street, 44))).name = 'royale-murs';
+  // T271 : les murs de l'ouest, dos au soleil, ont leur maillage (même programme) : la lumière renvoyée par ceux d'en face y est chaude
+  const mursEst = aoSol(glazed(tex.street, orm.street, 44)), mursDos = aoSol(glazed(tex.street, orm.street, 44));
+  mursEst.color.setRGB(ROYALE_PIERRE[0], ROYALE_PIERRE[1], ROYALE_PIERRE[2]);
+  mursDos.color.setRGB(ROYALE_PIERRE[0] * ROYALE_RENVOI[0], ROYALE_PIERRE[1] * ROYALE_RENVOI[1], ROYALE_PIERRE[2] * ROYALE_RENVOI[2]);
+  mursDos.name = 't38-vitres-dos';
+  add(poserFen(mergeGeometries(pile(1))), mursEst).name = 'royale-murs';
+  add(poserFen(mergeGeometries(pile(-1))), mursDos).name = 'royale-murs-dos';
   add(poserFen(bloc(1, troncons[0], 0, ROYALE_OMBRE)), mursOmbre).name = 'royale-murs-ombre';
   // T146 : la chaussée part du bord de l'aire de jeu, dans le plan du sol (0). Elle commençait au droit des façades, 3 m plus loin, et
   // 2 cm plus haut : les voitures du trafic (T121) passaient 3 m au-dessus du sol lointain (6 cm plus bas), puis roulaient 2 cm dedans.
@@ -363,7 +369,7 @@ export function palais(d: Decor): void {
   const [ra, rb] = ROYALE_MURS;
   // T191, T260 : la chaussée de la rue est à l'ombre de ses immeubles : pavés de la zone × l'ombre unique sur sol sombre, moins la
   // part de soleil que les façades d'en face lui renvoient (`ROYALE_REBOND`, la même que dans la feuille de sol du paquet)
-  const chaussee = lam(0x989480), so = ombreSurSol(0.3).map((v, i) => v * (1 - ROYALE_REBOND) + SOL_SOLEIL_JOUR[i] * ROYALE_REBOND);
+  const chaussee = lam(0xafab94), so = ombreSurSol(0.3).map((v, i) => v * (1 - ROYALE_REBOND) + SOL_SOLEIL_JOUR[i] * ROYALE_REBOND);
   chaussee.color.setRGB(chaussee.color.r * so[0], chaussee.color.g * so[1], chaussee.color.b * so[2]);
   add(mergeGeometries([ch(-RUE, RUE, WORLD.halfH, ra[0]), ch(-ra[2], ra[3], ra[0], ra[1]), ch(-ra[2] - 14, ra[3] + 14, ra[1], rb[0]), ch(-rb[2], rb[3], rb[0], 475)]), chaussee).name = 'royale-chaussee';
 }

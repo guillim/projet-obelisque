@@ -119,6 +119,28 @@ class Relief(Maille):
             for i in range(1, n - 1): self.plan([P(r1, 0, z1), P(r1, i, z1), P(r1, i + 1, z1)], c, (0, 0, 1))
 
 
+class ReliefRenvoi(Relief):
+    """Relief d'une rue ou d'une place de pierre claire (T271) : les façades au soleil renvoient une lumière chaude vers celles
+    qui n'en ont pas. `renvoi` : gain par canal des faces verticales à l'ombre (propre ou portée) ; un dessus à l'ombre portée
+    garde `sol` de soleil comme le sol de la zone. Sans cela la pierre à l'ombre ne reçoit que le ciel et vire à l'ardoise."""
+    def __init__(self, ombres, gain=(1, 1, 1), renvoi=(1, 1, 1), sol=0.0):
+        super().__init__(ombres, gain); self.renvoi, self.sol = renvoi, sol
+
+    def plan(self, pts, c, vers=None, k=1.0):
+        n0 = self.n(); super().plan(pts, c, vers, k)
+        a, i = self.a, n0 * 3; nx, nz, my = a['normal'][i:i + 3]; ny = -my
+        nl = nx * VERS_SOLEIL[0] + ny * VERS_SOLEIL[1] + nz * VERS_SOLEIL[2]
+        plein = [x * k for x in (c if isinstance(c, list) else lin(c))]; col = a['color'][i:i + 3]
+        if nz > 0.75:                                                            # dessus : part de soleil renvoyée
+            f = [v + (p - v) * self.sol for v, p in zip(col, plein)]
+        elif nl <= 0.02 or any(abs(v - p) > 1e-9 for v, p in zip(col, plein)):
+            m = 1.0 if nz > -0.5 else 0.6                                        # une sous-face en reçoit moins
+            # une face à l'ombre portée rejoint le niveau d'une face qui tourne le dos au soleil
+            b = [1 + (r - 1) * m for r in self.renvoi]; f = [v * r for v, r in zip(col, b)]
+        else: return
+        for j in range(n0, self.n()): a['color'][j * 3:j * 3 + 3] = f
+
+
 class Murs:
     """Façades texturées (matériau des murs vitrés de la place) : une maille au soleil, une à l'ombre portée, coupées le
     long de la ligne d'ombre calculée colonne par colonne."""
