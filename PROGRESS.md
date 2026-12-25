@@ -6202,3 +6202,14 @@ Description, façon d'ouvrir la suite et limites : `docs/lieux/haussmann.md` (T3
 - **Images** (rendu logiciel, x 1) : 100 appels et 198 993 triangles au plus relevés sur les trajets et les vues au nord de y 662 ; vers l'ouest depuis (172, 1068), 68 appels et 137 000 triangles, 150 appels avant. À la porte de la Madeleine, église en face, boulevard dans le dos : 139 appels, 313 127 triangles à (-9 ; 658,7) ; 135 et 305 046 à (4,8 ; 657,3) en T384. Temps d'image non mesuré.
 - **Parcouru au clavier** : à pied de la Madeleine au bout est, à la barrière du Havre et retour. À la moto, de la Madeleine au bout est ; au retour, du boulevard à y 701 par la porte, puis à pied.
 - **Pilote à pied** (vu en T383 à (6,5 ; 670,5)) : ce n'est pas un défaut du lieu. Trois chocs (barrière encore fermée, voiture garée, borne, arbre) font une épave, qui jette le pilote (`explosion.ts`, `IMPACTS_HS`) ; mon pilote automatique en prend plus qu'un joueur. Chaque choc relevé a un obstacle visible à sa place.
+## T411 — Le corps freine après une course (25 déc., builder-visual, branche locale `t411-freinage`, sur la PR n° 192)
+
+Décision, chiffres, limites, contrôles : `docs/domaines/personnages.md` (T411). Ici, ce qui a été essayé.
+
+- **Avant** : en 0,43 s le corps était droit, bras le long du corps ; T99 posait les pieds, le buste ne disait rien de la vitesse perdue.
+- **Sauts trouvés et corrigés en route** : le choix du pied de devant changeait d'un coup l'écart des bras (7,3 cm de main par image à 120 Hz : l'écart et la levée ont chacun leur ressort) ; le bassin descendait de ce qui manquait à la jambe (3,7 cm par image : sixième voie bornée à 6 cm) ; choisi seulement par la position, le pied de devant pouvait être celui qui est tenu au sol, et le corps s'asseyait sur ses deux pieds joints.
+- **Pied qui reculait** : déjà là avant T411 mais talon levé, donc peu visible ; bassin plus bas, le pied restait au ras du sol et reculait de 10 cm. Cause dans `pieds.ts` (point tenu à l'avant du pied du clip, alors que le pied est dessiné à plat).
+- **Force baissée après la première planche** : à 0,52 rad de buste et 0,7 d'écart, les bras montaient à l'horizontale et l'arrêt du sprint lisait comme un surfeur.
+- **Repère du test** : la hauteur de repos d'un pied se prend au plus bas de l'arrêt du témoin, pas à sa dernière image (un pied y est encore en petit pas : 50 cm de faux glissement).
+- **Page** : 3 805 621 → 3 809 822 octets (+4 201, deux builds du même arbre, sans et avec la couche). Appels de dessin et triangles : aucun maillage touché, non mesurés. Temps d'image non mesuré.
+- **Non lancé** : tout essai de rendu (`anim`, `marche`, `postures`, `regression`, `multi`, `ab`, `perf`).
