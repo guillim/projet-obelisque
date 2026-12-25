@@ -1,0 +1,21 @@
+{
+ "paquet": {
+  "version": 19,
+  "constructeur": "zones_tuileries",
+  "releve": {
+   "bbox": [
+    2.3205,
+    48.8596,
+    2.3345,
+    48.8672
+   ],
+   "cadre": [
+    100,
+    1040,
+    -185,
+    195
+   ]
+  }
+ },
+ "sha256": "9a85521805b6e46d1709625c6c4c9071a445b18f61a6bfe65939e00f0dcf40be"
+}

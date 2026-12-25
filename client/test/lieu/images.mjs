@@ -1,4 +1,4 @@
-// T351 : `node test/lieu.mjs <nom> --images`. Ouvre le jeu une fois (rendu logiciel, `dist/`), pose le joueur à une douzaine de vues
+// T361 : `node test/lieu.mjs <nom> --images`. Ouvre le jeu une fois (rendu logiciel, `dist/`), pose le joueur à une douzaine de vues
 // choisies d'après ce qu'on atteint dans le lieu, à la caméra de jeu, et en fait UNE planche (qa/lieu/<nom>.jpg). Une sonde : pas dans
 // `--fast` ni dans `npm run check`. La dernière vue est la sortie vue de la place dans la nuit de fête (aucune zone n'y ouvre).
 import fs from 'node:fs';

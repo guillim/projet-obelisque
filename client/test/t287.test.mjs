@@ -123,7 +123,7 @@ describe('tour du jardin des Tuileries (T287)', () => {
   });
 
   it('(A) témoin : sans les haies basses, les marges du jardin se rouvrent', () => {
-    // la règle elle-même (aucun arrêt sans dessin) est celle de `lieu.test.mjs` (T351) ; reste son témoin propre au jardin
+    // la règle elle-même (aucun arrêt sans dessin) est celle de `lieu.test.mjs` (T361) ; reste son témoin propre au jardin
     // témoin : le même tour sans ce que le feuillage dessine sous 1,2 m (haies basses, buis au pied des murs, massifs) : 12 666 cases, dont
     // les marges que les buis remplissent. Sur le paquet d'avant, sans les buis, ce test en trouvait 340 : les deux recoins de la grille, le
     // pied et le retour de la terrasse du Jeu de Paume, le couloir
@@ -134,7 +134,7 @@ describe('tour du jardin des Tuileries (T287)', () => {
   });
 
   it('(B) témoin : sans le solide du massif de l\'allée, on le traverse à hauteur de genou', () => {
-    // les seuils (rien à hauteur de corps, 4 cases au plus à hauteur de genou) sont tenus par `lieu.test.mjs` (T351) ; à hauteur de
+    // les seuils (rien à hauteur de corps, 4 cases au plus à hauteur de genou) sont tenus par `lieu.test.mjs` (T361) ; à hauteur de
     // genou, 2 cases mesurées (un angle de massif), 80 sans le solide du massif posé sur l'allée au pied de la terrasse du Jeu de Paume
     // témoin : sans le solide de ce massif, le test le retrouve
     const massif = paquet.sim.solides.filter(s => s.tag === 'zone-massif'); expect(massif.length).toBeGreaterThan(3);

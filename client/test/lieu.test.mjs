@@ -1,4 +1,4 @@
-// T351 : contrôle d'acceptation de chaque lieu de `ZONES` (docs/lieux/controle.md), les mêmes règles que `node test/lieu.mjs <nom>`.
+// T361 : contrôle d'acceptation de chaque lieu de `ZONES` (docs/lieux/controle.md), les mêmes règles que `node test/lieu.mjs <nom>`.
 // Puis chaque règle est montrée en défaut sur une copie abîmée : d'un lieu déjà monté, on change une pièce (paquet, solides, dessin).
 import { describe, expect, it } from 'vitest';
 import { BAS, charger, controler, EAUX, EXCEPTIONS, juger, marcher, OEIL, PAS, preparer, ZONES } from './lieu/index.mjs';

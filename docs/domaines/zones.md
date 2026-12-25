@@ -4,12 +4,12 @@ Read in full before editing `client/src/zones/`, `client/public/zones/`, `shared
 
 ## What a zone is
 
-More ground in the square's own frame (origin = obelisk), behind one exit of the square: an entry in `ZONES` (`shared/zones.ts`, read by page and server) and a pack `client/public/zones/<nom>-v<n>.txt` fetched on approach. Two exist: the rue Royale with the place de la Madeleine (street, cars) and the Tuileries garden (on foot). Owner (24 Dec): start-up unchanged, loading starts when the player heads for an exit, in small slices, no black screen, an exit whose zone is not ready stays closed, a fixed budget per zone; unlocking any part of a place never costs fluidity. Never seen loading on a real iPhone.
+More ground in the square's own frame (origin = obelisk), behind one exit of the square: an entry in `ZONES` (its fiche `tools/lieux/<nom>/fiche.json` generates `shared/lieux/`, gathered by `shared/zones.ts`, read by page and server) and a pack `client/public/zones/<nom>-v<n>.txt` fetched on approach. Two exist: the rue Royale with the place de la Madeleine (street, cars) and the Tuileries garden (on foot). Owner (24 Dec): start-up unchanged, loading starts when the player heads for an exit, in small slices, no black screen, an exit whose zone is not ready stays closed, a fixed budget per zone; unlocking any part of a place never costs fluidity. Never seen loading on a real iPhone.
 
 ## Engine rules
 
 - `WORLD` stays the square; the play area is the square plus the catalogue boxes of the open zones (`AIRES`). **Building walls are not solids:** the boxes are the walls (`versAire`); a narrower box overlaps its wider neighbour by 3 m. Solids only for what stands inside. The simulation is flat: a terrace or a pit is a solid outside the walkable area.
-- **The page gains no code for a new place:** its look is data in the pack and materials the square already has. A further zone costs its catalogue entry in the page. **Every pack change takes a new version number** in the catalogue.
+- **The page gains no code for a new place:** its look is data in the pack and materials the square already has. A further zone costs its fiche (a file, no code). **Every pack change takes a new version number** in the catalogue.
 - Catalogue: `nom, version, octetsMax, porte` (rank in `GATES`), gate point and normal, `aire`, `remplace` (hub meshes hidden while shown), `fermeture` (`lisses` = lifting arms, or `grille` with `porte` -1), `pietons` (cars stop at the square's edge, the relay refuses a car there), `proto`, `murs`, `ecran`, `voile`, `coiffes`.
 - Pack `ZON1`: base64 text (the host refuses binaries) of size + zlib(JSON + arrays), fields `sim { aire, solides, trottoirs }, vie, tex, mats, mailles, inst`. `lirePaquet` refuses a damaged pack or another zone's or version's. Meshes are baked offline in the render frame (shadows, sun).
 - **Materials are the square's, textures the pack's:** a mesh names a square material, or a `mats` entry derived from one (`base, tex, coul, opac, uni`), so that **a zone links no new program**. The mesh carries exactly the attributes (same component counts) of the square's geometry with that material. The base is the original material, never its photo-pack variant (`hdBase`). A material the square draws only as instances may only be named by a pack model. A new base gets a `name` in the hub first.
@@ -81,12 +81,16 @@ More ground in the square's own frame (origin = obelisk), behind one exit of the
 
 ## How to add a zone
 
-0. Facts first: a details document like `docs/details-royale-tuileries.md`; positions with `tools/map/releves.py <lieu> --dossier <outside the repo> --fetch`; raw downloads are never committed. Keep the OpenStreetMap credit. Photos are looked at, never copied; no name, sign or poster.
-1. `tools/map/zones.py <nom> --fetch`, then a builder beside `zones_royale.py` on `zones_outils.py` returning solids, pavements, meshes, textures, materials and furniture.
-2. Catalogue entry in `shared/zones.ts` with the boxes the tool prints; closure kind.
-3. Match the hub's far scenery to the survey where the zone meets it; name the hub meshes it replaces.
-4. `zones.test.mjs` and a test of its own for the new zone (budgets, solids with a control, walk through); `zones.mjs` only with the owner's yes. `deploy/publication.mjs` lists the pack itself.
-5. Its history in `docs/lieux/<nom>.md`.
+The place is a file, not code (T362, `docs/lieux/fiche.md`; the control is `docs/lieux/controle.md`).
+
+0. Facts first: a details document like `docs/details-royale-tuileries.md`; raw downloads are never committed. Keep the OpenStreetMap credit. Photos are looked at, never copied; no name, sign or poster.
+1. New place: `python3 tools/lieux/lieu.py <nom> --nouveau --cadre x0,x1,y0,y1 --porte x,y,nx,ny --releve` writes a draft `tools/lieux/<nom>/fiche.json` (survey, ground, buildings, street furniture). Then edit the fiche by hand (door, area, height, `vie.pelouses`).
+2. Build: `python3 tools/lieux/lieu.py <nom>` writes the pack `client/public/zones/<nom>-v<n>.txt`, the generated `shared/lieux/<nom>.ts` and the report. After a fiche change outside the pack: `python3 tools/lieux/lieu.py --catalogue` (no survey). Bump `paquet.version` at each pack change.
+3. Never edit `shared/zones.ts` or `shared/lieux/` by hand: `shared/zones.ts` only gathers the generated entries (`ZONES`, `ROYALE_MURS`).
+4. Control from the first pack, before any detail pass: `node test/lieu.mjs <nom>` (from `client/`; no name means every zone). Its failing rules name the fix; a true accepted defect goes in `client/test/lieu/exceptions.mjs`.
+5. `lieux.test.mjs` (in `--fast`) fails if the generated catalogue or a pack does not follow its fiche. `lieu.test.mjs` runs the same control in vitest.
+6. Look at the images only with the owner's yes: `node test/lieu.mjs <nom> --images` (browser, software renderer, about 2 min). `deploy/publication.mjs` lists the packs itself.
+7. Its history goes in `docs/lieux/<nom>.md`, not here.
 
 ## Limits true for any zone
 
@@ -97,16 +101,18 @@ More ground in the square's own frame (origin = obelisk), behind one exit of the
 
 ## Files
 
-- `shared/`: `zones.ts` (catalogue, area registry and queries), `world.ts` (`ouvrirZone`, `fermerZone`, gate), `walker.ts` (grid), `proto.ts` (`ZONES_PROTO`); `comportements/vie-zones.ts` (life), `comportements/assis.ts` (seated).
+- `shared/`: `zones.ts` (gathers `ZONES`, area registry and queries; `ROYALE_MURS`), `lieux/` (generated per place: `<nom>.ts`, `index.ts`; never by hand), `world.ts` (`ouvrirZone`, `fermerZone`, gate), `walker.ts` (grid), `proto.ts` (`ZONES_PROTO`); `comportements/vie-zones.ts` (life), `comportements/assis.ts` (seated).
 - `client/src/zones/`: `zones.ts` (fetch, sliced build, orders, gate cue), `cycle.ts` (life cycle), `paquet.ts` (reader), `inst.ts` (copies and levels), `masque.ts` (hub trees hidden), `recul.ts` (distance), `ecran.ts` (walls), `camera-mur.ts`.
 - `client/src/jeu/`: `zones.ts`, `zones-mobiles.ts`, `vie-zones.ts`, `place-loin.ts`, `camera-mur.ts`. Elsewhere: `personnages/assis.ts` and `foule-assis.ts`, `decor/portail.ts`, `lointain.ts` (hub far scenery).
-- `tools/map/`: `zones.py` (survey, area, pack writer), `zones_outils.py` (every zone: light, walls, ground, atlas), `zones_royale*.py` (`_facades`, `_eglise`, `_sculpture`, `_platanes`), `zones_tuileries*.py` (`_feuil`, `_statues`); needs numpy and pillow.
+- `tools/lieux/`: `lieu.py` (the one entry point: survey, new draft, pack, catalogue, report), `<nom>/fiche.json` (the place's data) and `empreinte.json` (written by the build), `commun/` (the shared library: `pieces.py`, `mobilier_rue.py`, `mobilier_jardin.py`, `brouillon.py`, `fiches.py`).
+- `tools/map/`: `zones.py` (survey, area, pack writer), `zones_outils.py` (every zone: light, walls, ground, atlas), `zones_royale*.py` (`_facades`, `_eglise`, `_sculpture`, `_platanes`), `zones_tuileries*.py` (`_feuil`, `_statues`), `releves.py`; needs numpy and pillow.
 - `client/public/zones/` (generated packs), `server/index.ts` (`lieu`, `rappelerVoitures`), `deploy/publication.mjs`.
 
 ## Checks
 
-All vitest in `client/test/` unless said; what each proves, and on which old pack it fails, is in `docs/lieux/` (grep the file name).
+Most of it runs in `npm run check -- --fast` (vitest in `client/test/`); what each proves, and on which old pack it fails, is in `docs/lieux/` (grep the file name).
 
+- Places, all of them: `lieu.test.mjs` (the control of `docs/lieux/controle.md`: walk, camera, budgets, life, joins), `lieu/` (its rules and inputs), `lieux.test.mjs` (fiche, generated catalogue and packs agree), `lieu.mjs` (the same control from the command line, `--images` for the probe).
 - Engine: `zones.test.mjs` (pack against catalogue and budgets, open and close with controls, hub names), `zones-moteur.test.mjs` (gate leaves, on foot, levels, two zones), `zones-cycle.test.ts`, `zones-mobiles.test.mjs`, `zones-ecran.test.ts`, `place-loin.test.ts`, `camera-mur.test.ts`, `vie-zones.test.ts`, `assis.test.ts`, `t286-parasols`, `t286-autos`, `t286-entree` (`.test.mjs`), `relais.test.mjs` (server).
-- Places: `tuileries.test.mjs`, `t285`, `t287` (garden); `t260`, `t271`, `t282`, `t284`, `t302` (rue Royale) (`.test.mjs`).
+- Places, older checks: `tuileries.test.mjs`, `t285`, `t287` (garden); `t260`, `t271`, `t282`, `t284`, `t302` (rue Royale) (`.test.mjs`).
 - `client/test/zones.mjs` (browser probe, not in `npm run check`, owner's yes only).

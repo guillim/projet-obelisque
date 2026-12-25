@@ -1,4 +1,4 @@
-// T351 : le lieu tel que le jeu le monte, sans navigateur, pour les règles de `regles.mjs`. Rien ici ne dépend d'un lieu : le paquet
+// T361 : le lieu tel que le jeu le monte, sans navigateur, pour les règles de `regles.mjs`. Rien ici ne dépend d'un lieu : le paquet
 // est lu par le catalogue (`ZONES`), ouvert dans le monde du jeu, peuplé comme `zones/zones.ts` le fait, puis mis à plat sur une grille.
 import fs from 'node:fs';
 import path from 'node:path';

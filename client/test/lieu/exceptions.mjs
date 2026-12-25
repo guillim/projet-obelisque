@@ -1,4 +1,4 @@
-// T351 : défauts vrais et connus des lieux. `max` : la valeur mesurée le 25 déc ; la règle échoue si elle la dépasse, et l'essai
+// T361 : défauts vrais et connus des lieux. `max` : la valeur mesurée le 25 déc ; la règle échoue si elle la dépasse, et l'essai
 // échoue aussi sur une ligne devenue inutile (défaut corrigé : la retirer).
 export const EXCEPTIONS = [
   { zone: 'royale', regle: 'marche-mur-invisible', max: 481, raison: 'B713 : bord nord de la place de la Madeleine (y = 662, |x| ≈ 33), on s\'arrête sans rien de dessiné' },

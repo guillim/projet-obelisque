@@ -1,4 +1,4 @@
-// T351 : contrôle d'acceptation d'un lieu (docs/lieux/controle.md).
+// T361 : contrôle d'acceptation d'un lieu (docs/lieux/controle.md).
 //   node test/lieu.mjs <nom> [--json] [--images]        (depuis client/ ; sans nom : toutes les zones)
 import path from 'node:path';
 import { createServer } from 'vite';

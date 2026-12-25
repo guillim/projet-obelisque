@@ -1,4 +1,4 @@
-// T351 : point d'entrée commun à l'essai et à la commande.
+// T361 : point d'entrée commun à l'essai et à la commande.
 export { ZONES } from '@shared/zones';
 export { BAS, charger, CORPS, EAUX, GENOU, marcher, OEIL, PAS } from './monde.mjs';
 export { controler, juger, preparer } from './regles.mjs';

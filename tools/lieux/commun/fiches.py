@@ -1,0 +1,56 @@
+"""Fiches des lieux (T362, docs/lieux/fiche.md) : lecture, catalogue généré (shared/lieux/) et empreinte des paquets.
+
+LIEUX_RACINE (variable d'environnement) : un autre arbre de travail que le dépôt, pour essayer un lieu sans le mettre dans le jeu."""
+import glob, hashlib, json, os
+
+DEPOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
+RACINE = os.path.abspath(os.environ.get('LIEUX_RACINE') or DEPOT)
+LIEUX = os.path.join(RACINE, 'tools', 'lieux')
+CATALOGUE = os.path.join(RACINE, 'shared', 'lieux')
+SORTIE = os.path.join(RACINE, 'client', 'public', 'zones')
+ENTETE = "// Fichier généré par `python3 tools/lieux/lieu.py` depuis %s : ne pas modifier à la main.\n"
+
+
+def fiches():
+    """{nom: fiche}, dans l'ordre du catalogue (`rang`, puis le nom)."""
+    lues = {os.path.basename(os.path.dirname(f)): json.load(open(f, encoding='utf-8')) for f in glob.glob(os.path.join(LIEUX, '*', 'fiche.json'))}
+    return {n: lues[n] for n in sorted(lues, key=lambda n: (lues[n]['rang'], n))}
+
+
+def nom_paquet(nom, fiche):
+    return '%s-v%d.txt' % (nom, fiche['paquet']['version'])
+
+
+def _js(v):
+    return json.dumps(v, ensure_ascii=False, separators=(', ', ': '))
+
+
+def generer():
+    """Écrit shared/lieux/<nom>.ts (un par fiche) et index.ts, et retire ceux qui n'ont plus de fiche."""
+    os.makedirs(CATALOGUE, exist_ok=True)
+    tous = fiches()
+    for nom, f in tous.items():
+        zone = {'nom': nom, 'version': f['paquet']['version'], **f['catalogue']}
+        t = ENTETE % ('tools/lieux/%s/fiche.json' % nom) + "import type { ZoneCat } from '../zones';\n\n"
+        for cle, e in f.get('exports', {}).items():
+            t += '/** %s */\nexport const %s: %s = %s;\n' % (e['note'], cle, e['type'], _js(e['valeur']))
+        t += 'export const lieu: { rang: number; zone: ZoneCat } = { rang: %d, zone: {\n' % f['rang']
+        t += ''.join('  %s: %s,\n' % (k, _js(v)) for k, v in zone.items()) + '} };\n'
+        open(os.path.join(CATALOGUE, nom + '.ts'), 'w', encoding='utf-8').write(t)
+    noms = sorted(tous)
+    ids = {n: n.replace('-', '_') for n in noms}
+    t = ENTETE % 'les fiches de tools/lieux/' + "import type { ZoneCat } from '../zones';\n"
+    t += ''.join("import { lieu as %s } from './%s';\n" % (ids[n], n) for n in noms)
+    # une ligne par lieu : deux lieux ajoutés en parallèle se fusionnent par union (.gitattributes)
+    t += '\nexport const LIEUX: ZoneCat[] = [\n' + ''.join('  %s,\n' % ids[n] for n in noms) + '].sort((a, b) => a.rang - b.rang).map(l => l.zone);\n'
+    open(os.path.join(CATALOGUE, 'index.ts'), 'w', encoding='utf-8').write(t)
+    for f in glob.glob(os.path.join(CATALOGUE, '*.ts')):
+        n = os.path.basename(f)[:-3]
+        if n != 'index' and n not in tous: os.remove(f)
+
+
+def empreinte(nom, fiche):
+    """Note, à côté de la fiche, de quoi le paquet a été construit : la vérification (client/test/lieux.test.mjs) la compare."""
+    octets = open(os.path.join(SORTIE, nom_paquet(nom, fiche)), 'rb').read()
+    open(os.path.join(LIEUX, nom, 'empreinte.json'), 'w', encoding='utf-8').write(
+        json.dumps({'paquet': fiche['paquet'], 'sha256': hashlib.sha256(octets).hexdigest()}, ensure_ascii=False, indent=1) + '\n')
