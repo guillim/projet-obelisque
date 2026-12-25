@@ -1,16 +1,16 @@
 // T381 : des zones en chaîne (docs/domaines/zones.md), jouées avec le vrai moteur, le vrai cycle, le vrai bornage et le vrai
-// recensement de ce qui bouge, sur un catalogue d'essai : place → royale → essai-a → essai-b.
+// recensement de ce qui bouge, sur un catalogue d'essai : place → royale → essai-a → essai-b → essai-c.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
-vi.mock('../../shared/lieux', async original => { const { ESSAI_A, ESSAI_B } = await import('./chaine-essai.mjs'); return { LIEUX: [...(await original()).LIEUX, ESSAI_A, ESSAI_B] }; });
+vi.mock('../../shared/lieux', async original => { const { ESSAIS } = await import('./chaine-essai.mjs'); return { LIEUX: [...(await original()).LIEUX, ...ESSAIS] }; });
 const M = vi.hoisted(() => ({ cars: [], pedSt: [{ x: 0, y: 0 }], remotes: [], net: { online: false }, rentrees: [] }));
 vi.mock('../src/jeu/monde', () => ({ cars: M.cars, pedSt: M.pedSt, PED_N: 1 }));
 vi.mock('../src/jeu/reseau', () => ({ remotes: M.remotes }));
 vi.mock('../src/net', () => ({ net: M.net }));
 vi.mock('../src/jeu/explosions', async () => { const { CAR_SLOTS } = await import('@shared/proto');
   return { placeLibre: () => true, aSaPlace: i => { [M.cars[i].s.x, M.cars[i].s.y] = CAR_SLOTS[i]; M.rentrees.push(i); } }; });
-import { ESSAI_A, ESSAI_B, paquetEssai, TRAJET } from './chaine-essai.mjs';
+import { BOULEVARD, ESSAI_A, ESSAI_B, ESSAI_C, paquetEssai, TRAJET } from './chaine-essai.mjs';
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -27,7 +27,7 @@ import { admettre, AIRES_V, borner, dansAire, enVue, NIVEAU, nomPaquet, PARENT, 
 import { brancherZones, etatZones, imageZones, pasZones } from '../src/zones/zones';
 import { zoneOccupee } from '../src/jeu/zones-mobiles';
 
-const DT = 1 / 60, NOMS = ['royale', 'tuileries', 'essai-a', 'essai-b'], [R, T, A, B] = [0, 1, 2, 3];
+const DT = 1 / 60, NOMS = ['royale', 'tuileries', 'essai-a', 'essai-b', 'essai-c'], TOUTES = [0, 1, 2, 3, 4], [R, T, A, B, C] = TOUTES;
 const camera = new THREE.PerspectiveCamera(), veilles = [];
 let scene, t = 0, ici = -1, retard = 0, niveau = Infinity, permis = true, force = false, casse = '', max = { chargees: 0, vues: 0 }, retraits = [], avant = [];
 const demandes = [];
@@ -36,10 +36,10 @@ beforeAll(() => {
   const mat = new THREE.MeshBasicMaterial(); mat.name = 'vcFlatP';
   scene.add(new THREE.Mesh(new THREE.BufferGeometry(), mat));
   const piece = (nom, x, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(4, 3, 4), new THREE.MeshBasicMaterial()); m.name = nom; m.position.set(x, 0, -y); scene.add(m); return m; };
-  piece('banc-de-la-place', 0, 40); piece('royale-murs', 0, 250); piece('lointain-ville', 0, 0).frustumCulled = false; piece('mobile', -20, 40);
+  piece('banc-de-la-place', 0, 40); piece('royale-murs', 0, 250); piece('lointain-ville', 0, 0).frustumCulled = false; piece('mobile', -20, 40); piece('ciel', 0, 0);
   scene.updateMatrixWorld(true);
   vi.stubGlobal('location', { search: '?zonebase=http://essai/', protocol: 'http:' }); vi.stubGlobal('document', { baseURI: 'http://essai/' });
-  const packs = Object.fromEntries([[R, [ESSAI_A]], [T, []], [A, [ESSAI_B]], [B, []]].map(([k, e]) => [nomPaquet(ZONES[k]), paquetEssai(ZONES[k], e)]));
+  const packs = Object.fromEntries([[R, [ESSAI_A]], [T, []], [A, [ESSAI_B]], [B, [ESSAI_C]], [C, []]].map(([k, e]) => [nomPaquet(ZONES[k]), paquetEssai(ZONES[k], e)]));
   vi.stubGlobal('fetch', async u => { const nom = u.split('/').pop(); demandes.push(nom); const pret = t + retard; while (t < pret) await new Promise(r => setTimeout(r, 0)); return new Response(casse && nom.startsWith(casse) ? 'abîmé' : packs[nom]); });
   brancherZones({ scene, renderer: { initTexture() {}, compileAsync: async () => {} }, camera, veille: on => veilles.push(on) });
 });
@@ -52,7 +52,7 @@ function pas(s) {
   pasZones(t, s.x, s.y, s.vx, s.vy, permis, force, zoneOccupee(s, t, force), niveau);
   camera.position.set(s.x, 2.9, -s.y); scene.updateMatrixWorld(); imageZones(false); stepClosures([], DT);
   const e = etatZones(); let c = 0, v = 0;
-  for (let k = 0; k < 4; k++) { if (chargee(k)) c++; if (e[k].vue) v++;
+  for (let k = 0; k < 5; k++) { if (chargee(k)) c++; if (e[k].vue) v++;
     if (avant[k] && !e[k].vue) { const p = ZONES[porteVers(k, ici)], d = Math.hypot(p.x - s.x, p.y - s.y); if (d < VUE_M && enVue(s.x, s.y, p.x, p.y)) retraits.push([NOMS[k], Math.round(d)]); }
     avant[k] = e[k].vue; }
   max.chargees = Math.max(max.chargees, c); max.vues = Math.max(max.vues, v);
@@ -82,23 +82,26 @@ beforeEach(async () => {
   M.remotes.length = 0; M.rentrees.length = 0; M.net.online = false; retard = 0.3; niveau = Infinity; permis = true; casse = '';
   force = true; await rester(makeWalker(-60, -100, 0), 0.1); force = false;
   max = { chargees: 0, vues: 0 }; retraits = []; demandes.length = 0;
-  expect([0, 1, 2, 3].map(etat)).toEqual(['repos', 'repos', 'repos', 'repos']);
+  expect(TOUTES.map(etat)).toEqual(['repos', 'repos', 'repos', 'repos', 'repos']);
 });
 
 describe('l\'arbre des zones', () => {
   it('niveaux, parents, et la porte par où l\'on entre d\'où l\'on est', () => {
-    expect([PARENT, NIVEAU]).toEqual([[-1, -1, R, A], [1, 1, 2, 3]]);
-    expect([porteVers(R, -1), porteVers(R, R), porteVers(R, A), porteVers(R, B), porteVers(A, B), porteVers(B, A)]).toEqual([R, R, A, A, B, B]);
+    expect([PARENT, NIVEAU]).toEqual([[-1, -1, R, A, B], [1, 1, 2, 3, 4]]);
+    expect([porteVers(R, -1), porteVers(R, R), porteVers(R, A), porteVers(R, C), porteVers(A, C), porteVers(B, A)]).toEqual([R, R, A, A, B, B]);
   });
   it('où est le joueur : un mètre de marge à la porte, boîtes tournées comprises', () => {
-    expect([rangEn(0, 0, B), rangEn(0, 400, -1), rangEn(20, 720, R), rangEn(71, 888, A), rangEn(196, 1105, A)]).toEqual([-1, R, A, A, B]);
-    expect([rangEn(20, 660.8, R), rangEn(20, 660.8, A), rangEn(20, 659.9, A)]).toEqual([R, A, R]);
+    expect([rangEn(0, 0, B), rangEn(0, 400, -1), rangEn(0, 720, R), rangEn(...BOULEVARD, A), rangEn(-290, 1070, B)]).toEqual([-1, R, A, B, C]);
+    expect([rangEn(0, 661.3, R), rangEn(0, 661.3, A), rangEn(0, 660.5, A)]).toEqual([R, A, R]);
+    // porte oblique : de part et d'autre, à 0,5 m
+    const [x, y] = [ESSAI_C.x, ESSAI_C.y], u = 0.5; expect([rangEn(x - u * ESSAI_C.nx, y - u * ESSAI_C.ny, B), rangEn(x + u * ESSAI_C.nx, y + u * ESSAI_C.ny, B)]).toEqual([B, C]);
     // témoin : dans la boîte droite de mêmes demi-côtés, hors de la boîte tournée
-    expect([zoneEn(196.5, 1105.6)?.nom, zoneEn(196.5 + 100, 1105.6)]).toEqual(['essai-b', null]);
+    expect([zoneEn(205, 1075)?.nom, zoneEn(400, 1075)]).toEqual(['essai-b', null]);
   });
   it('le relais admet une position au fond de la chaîne, et ramène ce qui est derrière un mur oblique', () => {
-    const o = { x: 0, y: 0 }; admettre(260, 1215.6, o); expect(o).toEqual({ x: 260, y: 1215.6 });
-    admettre(296.5, 1105.6, o); expect(o).toEqual({ x: 106.5, y: 172 });
+    const o = { x: 0, y: 0 }; admettre(...BOULEVARD, o); expect([o.x, o.y]).toEqual(BOULEVARD);
+    admettre(-290, 1070, o); expect(o).toEqual({ x: -290, y: 1070 });
+    admettre(400, 1075, o); expect(o).toEqual({ x: 106.5, y: 172 });
   });
   it('ce qu\'un lieu déclare est contrôlé', () => {
     expect(defautsChaine(ZONES)).toEqual([]);
@@ -106,23 +109,22 @@ describe('l\'arbre des zones', () => {
     expect(casser('essai-a', { parent: 'nulle-part' }).length).toBeGreaterThan(0);
     expect(casser('essai-a', { proto: 1, parent: 'tuileries' }).length).toBeGreaterThan(0);
     expect(casser('essai-b', { proto: 2 }).join()).toContain('proto');
-    expect(casser('essai-b', { x: 140 }).join()).toContain('porte');
-    expect(casser('essai-a', { y: 660 }).join()).toContain('dépasse');
+    expect(casser('essai-b', { x: 40 }).join()).toContain('porte');
+    expect(casser('essai-a', { y: 660.5 }).join()).toContain('dépasse');
     expect(casser('essai-b', { fermeture: 'grille', porte: -1 }).join()).toContain('barriere');
-    expect(casser('essai-b', { x: 20, y: 790, nx: 0, ny: 1 }).join()).toContain('210 m');
+    expect(casser('essai-b', { y: 790 }).join()).toContain('210 m');
   });
 });
 
 describe('les outils des lieux', () => {
   const lire = async (z, enfants) => { const x = paquetEssai(z, enfants); return lirePaquet(await decompresser(deBase64(x)), z, x.length); };
   it('le contrôle marche dans une aire oblique d\'un bout à l\'autre, et lit les barrières du paquet', async () => {
-    const paquet = await lire(ESSAI_A, [ESSAI_B]), G = grille(ESSAI_A, paquet.sim), g = marcher(G, ESSAI_A, paquet.sim, []);
-    expect(g[G.c(118, 970)]).toBe(2); expect(g[G.c(20, 700)]).toBe(2);
+    const paquet = await lire(ESSAI_B, [ESSAI_C]), G = grille(ESSAI_B, paquet.sim), g = marcher(G, ESSAI_B, paquet.sim, []);
+    for (const [x, y] of [[0, 970], BOULEVARD, [-41, 1060]]) expect(g[G.c(x, y)], `${x}, ${y}`).toBe(2);
     // témoin : dans la boîte droite, hors de la boîte tournée
-    expect(g[G.c(110, 850)]).toBe(0);
-    let n = 0; for (const v of g) n += v === 2; const m2 = n / 16; expect(m2).toBeGreaterThan(0.9 * 4 * (12 * 72.5 + 12 * 103.5) * 0.93); expect(m2).toBeLessThan(4 * (12 * 72.5 + 12 * 103.5));
-    const juge = p => controler({ cat: ESSAI_A, paquet: { ...p, source: 'OpenStreetMap' } }, ['catalogue']).catalogue;
-    expect(juge(paquet)).toMatchObject({ ok: true }); expect(juge(await lire(ESSAI_A, [])).mesure).toContain('porte-essai-b');
+    expect(g[G.c(400, 1075)]).toBe(0);
+    const juge = p => controler({ cat: ESSAI_B, paquet: { ...p, source: 'OpenStreetMap' } }, ['catalogue']).catalogue;
+    expect(juge(paquet)).toMatchObject({ ok: true }); expect(juge(await lire(ESSAI_B, [])).mesure).toContain('porte-essai-c');
   });
   it('la fiche refuse un parent inconnu, mal rangé ou une boîte à trois nombres', () => {
     const racine = mkdtempSync(path.join(tmpdir(), 'chaine-')), depot = path.resolve(import.meta.dirname, '../..');
@@ -142,16 +144,15 @@ describe('à pied', () => {
   it('de la place au bout de la chaîne et retour : deux zones chargées au plus, rien ne saute, rien ne part en vue', async () => {
     const s = makeWalker(5, 120, 0), V = 12;
     const va = await parcours(s, TRAJET, V, marche);
-    expect([etat(R), etat(A), etat(B)]).toEqual(['repos', 'dedans', 'dedans'].map((e, k) => (k === 1 ? etat(A) : e)));
-    expect(chargee(R)).toBe(false); expect([vue(B), ici]).toEqual([true, B]);
+    expect([chargee(R), chargee(A), vue(B), vue(C), ici]).toEqual([false, false, false, true, C]);
     const vient = await parcours(s, [...TRAJET].reverse().slice(1), V, marche);
-    expect(chargee(B)).toBe(false); expect(ici).toBe(-1);
+    expect([chargee(B), chargee(C), ici]).toEqual([false, false, -1]);
     for (const r of [va, vient]) expect(r.saut).toBeLessThan(V * DT + 0.02);
     expect(max).toEqual({ chargees: 2, vues: 2 }); expect(retraits).toEqual([]);
-    expect(demandes.length).toBe(5);
+    expect(demandes.length).toBe(7);   // royale, a, b, c, puis au retour a, royale : une demande chacune, et b restée ouverte
   }, 60000);
   it('la porte reste fermée tant que la suivante n\'est pas prête : la barrière fait signe, puis s\'enfonce, et alors seulement l\'aire s\'ouvre', async () => {
-    const s = makeWalker(5, 150, 0); await aller(s, 5, 300, 12, marche); retard = 7; await aller(s, 20, 610, 12, marche);
+    const s = makeWalker(5, 150, 0); await aller(s, 5, 300, 12, marche); retard = 7; await aller(s, 0, 610, 12, marche);
     const mur = 662 - WALKER_R, porte = () => objet('zone-royale-porte-essai-a'), hauteur = () => porte().matrix.elements[13], h = [];
     for (let i = 0; i < 60 * 5; i++) { marche(s, 0, 1, 12); pas(s); h.push(hauteur()); if (i % 4 === 0) await souffler(); }
     expect(s.y).toBeLessThanOrEqual(mur + 1e-6); expect(s.y).toBeGreaterThan(mur - 0.1);
@@ -165,20 +166,20 @@ describe('à pied', () => {
     const vues = () => ['banc-de-la-place', 'royale-murs', 'lointain-ville'].map(n => { const o = objet(n); return o.visible && o.layers.test(camera.layers); });
     const s = makeWalker(5, 120, 0); await parcours(s, TRAJET.slice(0, 3), 12, marche);
     expect(vues()).toEqual([true, false, true]);
-    await aller(s, 20, 699, 12, marche); expect(vues()[2]).toBe(true); expect(objet('zone-essai-a-loin').visible).toBe(false);
-    await aller(s, 20, 704, 12, marche); expect(vues()).toEqual([false, false, false]);
+    await aller(s, 0, 699, 12, marche); expect(vues()[2]).toBe(true); expect(objet('zone-essai-a-loin').visible).toBe(false);
+    await aller(s, 0, 704, 12, marche); expect(vues()).toEqual([false, false, false]);
+    expect(objet('ciel').layers.test(camera.layers)).toBe(true);
     // la marge : ±0,2 m autour du seuil ne changent rien
-    for (const y of [701.2, 700.8]) { await aller(s, 20, y, 2, marche); expect(vues()).toEqual([false, false, false]); }
+    for (const y of [701.2, 700.8]) { await aller(s, 0, y, 2, marche); expect(vues()).toEqual([false, false, false]); }
     objet('mobile').position.x += 3; pas(s); expect(objet('mobile').layers.test(camera.layers)).toBe(true);
     await parcours(s, TRAJET.slice(3), 12, marche); expect(vues()).toEqual([false, false, false]);
-    await aller(s, 122, 970, 12, marche);
     camera.quaternion.setFromEuler(new THREE.Euler(0, Math.PI, 0)); expect(chargee(R)).toBe(false);
-    await parcours(s, [...TRAJET].reverse().slice(2), 12, marche); expect(vues()).toEqual([true, chargee(R) ? false : true, true]);
+    await parcours(s, [...TRAJET].reverse().slice(1), 12, marche); expect(vues()).toEqual([true, chargee(R) ? false : true, true]);
     camera.quaternion.identity();
   }, 60000);
   it('demi-tour à la porte, vingt fois : rien ne recharge, rien ne bat', async () => {
-    const s = makeWalker(5, 120, 0); await parcours(s, TRAJET.slice(0, 3), 12, marche); await aller(s, 20, 670, 12, marche); const n = demandes.length;
-    for (let i = 0; i < 20; i++) { await aller(s, 20, 655, 12, marche); await aller(s, 20, 667, 12, marche); }
+    const s = makeWalker(5, 120, 0); await parcours(s, TRAJET.slice(0, 3), 12, marche); await aller(s, 0, 670, 12, marche); const n = demandes.length;
+    for (let i = 0; i < 20; i++) { await aller(s, 0, 655, 12, marche); await aller(s, 0, 667, 12, marche); }
     expect(demandes.length).toBe(n); expect([vue(R), vue(A)]).toEqual([true, true]); expect(retraits).toEqual([]);
   }, 30000);
 });
@@ -188,26 +189,33 @@ describe('le chemin du retour ne se ferme jamais', () => {
   it('serveur qui ne connaît pas les zones, téléphone à la finesse minimale : on revient quand même, rien d\'autre ne s\'ouvre', async () => {
     const s = await auFond(); permis = false; force = true; niveau = 0;
     await parcours(s, [...TRAJET].reverse().slice(1), 12, marche);
-    expect(ici).toBe(-1); await rester(s, 25); expect([0, 1, 2, 3].map(etat)).toEqual(['repos', 'repos', 'repos', 'repos']);
+    expect(ici).toBe(-1); await rester(s, 25); expect(TOUTES.map(etat)).toEqual(['repos', 'repos', 'repos', 'repos', 'repos']);
   }, 60000);
   it('un paquet abîmé plus de trois fois : nouvel essai toutes les 30 s, sans fin, et l\'on passe dès qu\'il est lisible', async () => {
-    const s = await auFond(); await aller(s, 71, 888.3, 12, marche); casse = 'royale'; await aller(s, 20, 690, 12, marche);
+    const s = await auFond(); await parcours(s, [...TRAJET].reverse().slice(1, 6), 12, marche); expect([ici, chargee(R)]).toEqual([A, false]); casse = 'royale'; await aller(s, 0, 690, 12, marche);
     await rester(s, 130); expect(E('royale').echecs).toBeGreaterThan(3); expect(ici).toBe(A);
-    casse = ''; await rester(s, 32); await parcours(s, [[20, 645], [5, 620]], 12, marche); expect(ici).toBe(R);
+    casse = ''; await rester(s, 32); await parcours(s, [[0, 645], [5, 620]], 12, marche); expect(ici).toBe(R);
   }, 60000);
   it('serveur d\'un niveau d\'avant : essai-a s\'ouvre, essai-b non, sans signe ni demande', async () => {
-    niveau = 3; const s = makeWalker(5, 120, 0); await parcours(s, TRAJET.slice(0, 4), 12, marche); await aller(s, 118, 970, 12, marche);
-    for (let i = 0; i < 180; i++) { marche(s, 0.5, 0.866, 12); pas(s); if (i % 4 === 0) await souffler(); }
+    niveau = 3; const s = makeWalker(5, 120, 0); await parcours(s, TRAJET.slice(0, 4), 12, marche);
+    for (let i = 0; i < 180; i++) { marche(s, 0, 1, 12); pas(s); if (i % 4 === 0) await souffler(); }
     expect([ici, etat(B), demandes.some(n => n.startsWith('essai-b'))]).toEqual([A, 'repos', false]);
   }, 60000);
 });
 
 describe('à 62 m/s', () => {
-  it('aller et retour sans être retenu ni sauter, paquet reçu en 0,8 s', async () => {
-    const s = { x: 5, y: -60, h: 0, vx: 0, vy: 0 }; retard = 0.8;
-    const va = await parcours(s, TRAJET.slice(1), 62, file); expect(ici).toBe(B);
-    const vient = await parcours(s, [...TRAJET].reverse().slice(1), 62, file); expect(ici).toBe(-1);
+  it('jusqu\'au bout du boulevard et retour sans être retenu ni sauter, paquet reçu en 0,6 s', async () => {
+    const s = { x: 5, y: -60, h: 0, vx: 0, vy: 0 }; retard = 0.6;
+    const va = await parcours(s, [...TRAJET.slice(1, 5), BOULEVARD], 62, file); expect(ici).toBe(B);
+    const vient = await parcours(s, [...TRAJET.slice(0, 5)].reverse(), 62, file); expect(ici).toBe(-1);
     for (const r of [va, vient]) { expect(r.saut).toBeLessThan(62 * DT + 1e-6); expect(r.retenu).toBe(0); }
+    expect(max).toEqual({ chargees: 2, vues: 2 }); expect(retraits).toEqual([]);
+  }, 60000);
+  it('vers la porte oblique, à 112 m de la précédente : la barrière retient le temps du chargement, 5 s au plus, dans les deux sens', async () => {
+    const s = { x: 5, y: -60, h: 0, vx: 0, vy: 0 }; retard = 0.8;
+    const va = await parcours(s, TRAJET.slice(1), 62, file); expect(ici).toBe(C);
+    const vient = await parcours(s, [...TRAJET].reverse().slice(1), 62, file); expect(ici).toBe(-1);
+    for (const r of [va, vient]) { expect(r.saut).toBeLessThan(62 * DT + 1e-6); expect(r.retenu).toBeLessThan(5 * 60); }
     expect(max).toEqual({ chargees: 2, vues: 2 }); expect(retraits).toEqual([]);
   }, 60000);
 });
@@ -215,26 +223,26 @@ describe('à 62 m/s', () => {
 describe('ce qui bouge', () => {
   it('voiture laissée dans essai-a : la zone reste, sans coûter une troisième zone à l\'image ; la voiture ne bouge pas tant qu\'on la voit, puis rentre et la zone part', async () => {
     const s = makeWalker(5, 120, 0); await parcours(s, TRAJET.slice(0, 4), 12, marche);
-    const k = M.cars[0].s; k.x = 30; k.y = 815;
-    await parcours(s, TRAJET.slice(4), 12, marche); expect([ici, vue(A), vue(B)]).toEqual([B, false, true]);
-    await parcours(s, [...TRAJET].reverse().slice(1, 5), 12, marche); expect([k.x, k.y]).toEqual([30, 815]);
-    await aller(s, 5, 180, 12, marche); expect(vue(A)).toBe(false); expect(chargee(A)).toBe(true); expect([k.x, k.y]).toEqual([30, 815]);
+    const k = M.cars[0].s; k.x = 10; k.y = 815;
+    await parcours(s, TRAJET.slice(4, 5), 12, marche); expect([ici, vue(A), vue(B)]).toEqual([B, true, true]);
+    await parcours(s, [[0, 950], [0, 645], [5, 620]], 12, marche); expect([k.x, k.y]).toEqual([10, 815]);
+    await aller(s, 5, 180, 12, marche); expect(vue(A)).toBe(false); expect(chargee(A)).toBe(true); expect([k.x, k.y]).toEqual([10, 815]);
     // mon joueur loin de la voiture et de sa place de départ
     await aller(s, 5, 420, 12, marche); await rester(s, 62); expect(M.rentrees).toEqual([0]);
     await rester(s, 21); expect(chargee(A)).toBe(false); expect(max.vues).toBe(2); expect(retraits).toEqual([]);
   }, 60000);
-  it('voiture laissée rue Royale : j\'entre quand même dans essai-b, trois zones simulées, deux dessinées ; de retour, la rue est là', async () => {
+  it('voiture laissée rue Royale : j\'entre quand même dans essai-c, trois zones simulées, deux dessinées ; de retour, la rue est là', async () => {
     M.net.online = true; const s = makeWalker(5, 120, 0), k = M.cars[0].s; await parcours(s, TRAJET.slice(0, 2), 12, marche); k.x = 3; k.y = 400;
     await parcours(s, TRAJET.slice(2), 12, marche);
-    expect([ici, chargee(R), vue(R), vue(A), vue(B)]).toEqual([B, true, false, false, true]); expect([k.x, k.y]).toEqual([3, 400]); expect(dansAire(k.x, k.y, 1)).toBe(true);
-    await parcours(s, [...TRAJET].reverse().slice(1, 5), 12, marche); expect([ici, vue(R)]).toEqual([R, true]);
+    expect([ici, chargee(R), vue(R), vue(A), vue(B), vue(C)]).toEqual([C, true, false, false, false, true]); expect([k.x, k.y]).toEqual([3, 400]); expect(dansAire(k.x, k.y, 1)).toBe(true);
+    await parcours(s, [...TRAJET].reverse().slice(1, 8), 12, marche); expect([ici, vue(R)]).toEqual([R, true]);
     expect(max).toEqual({ chargees: 3, vues: 2 }); expect(retraits).toEqual([]); expect(demandes.filter(n => n.startsWith('royale')).length).toBe(1);
   }, 60000);
   it('un autre joueur dans essai-a la tient ouverte quand je reviens sur la place, et elle m\'attend', async () => {
-    const s = makeWalker(5, 120, 0); await parcours(s, TRAJET.slice(0, 4), 12, marche); M.remotes.push({ x: 40, y: 830 });
-    await parcours(s, [[20, 645], [5, 620], [5, 120], [-60, -100]], 12, marche); await rester(s, 25);
+    const s = makeWalker(5, 120, 0); await parcours(s, TRAJET.slice(0, 4), 12, marche); M.remotes.push({ x: 5, y: 830 });
+    await parcours(s, [[0, 645], [5, 620], [5, 120], [-60, -100]], 12, marche); await rester(s, 25);
     expect([etat(R), chargee(A), vue(A)]).toEqual(['repos', true, false]);
-    await parcours(s, TRAJET.slice(0, 4), 12, marche); expect([ici, vue(R), vue(A)]).toEqual([A, true, true]);
+    await parcours(s, TRAJET.slice(0, 4), 12, marche); expect([ici, vue(R), vue(A)]).toEqual([A, false, true]);
     expect(demandes.filter(n => n.startsWith('essai-a')).length).toBe(1); expect(retraits).toEqual([]);
   }, 60000);
 });

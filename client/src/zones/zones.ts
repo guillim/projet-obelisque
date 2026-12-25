@@ -201,6 +201,7 @@ function releverFixes(): void {
   hote!.scene.traverse(o => {
     const w = o as THREE.InstancedMesh;
     if (CHAINE && w.isMesh && (o.name === 'lointain-ville' || ZONES.some(z => z.remplace.includes(o.name))) && !o.name.startsWith('zone-')) autres.push(o);
+    if (o.name === 'ciel') return;   // il suit la caméra : immobile avec elle, il passerait pour une pièce de la place
     if (!w.isMesh || !o.frustumCulled || (o as THREE.SkinnedMesh).isSkinnedMesh || o.name.startsWith('zone-') || ZONES.some(z => z.remplace.includes(o.name))) return;
     if (w.isInstancedMesh) { if (w.count < 1 || w.instanceMatrix.usage !== THREE.StaticDrawUsage) return; if (!w.boundingBox) w.computeBoundingBox(); boite.copy(w.boundingBox!); }
     else { if (!w.geometry.boundingBox) w.geometry.computeBoundingBox(); boite.copy(w.geometry.boundingBox!); }
@@ -347,7 +348,10 @@ const E: Entree = { ceder: false, t: 0, x: 0, y: 0, vx: 0, vy: 0, peutCharger: f
 export function pasZones(t: number, x: number, y: number, vx: number, vy: number, peutCharger: boolean, doitFermer: boolean, mobiles: number, niveau = Infinity): void {
   if (!hote) return;
   const dt = Math.min(0.1, Math.max(0, t - E.t));
-  joueurX = x; joueurY = y; if (CHAINE) { ici = rangEn(x, y, ici); while (ici >= 0 && NIVEAU[ici] > 1 && !zones[ici].inscrite) ici = PARENT[ici]; }
+  joueurX = x; joueurY = y; if (CHAINE) {
+    // une zone pas encore ouverte n'est pas « ici » : au bord de la mienne, on dépasse un peu la ligne de sa porte
+    const r = rangEn(x, y, ici); if (r < 0 || zones[r].inscrite) ici = r; else if (ici >= 0 && !zones[ici].inscrite) ici = -1;
+  }
   E.t = t; E.x = x; E.y = y; E.vx = vx; E.vy = vy; E.doitFermer = doitFermer;
   // la place et une zone à la fois : tant qu'une zone n'est pas au repos, les autres n'ont pas le droit de charger. T280 : sauf une zone
   // ouverte qui ne peut pas se fermer (quelque chose de mobile dedans : voiture laissée, promeneur, autre joueur) ; elle reste et
