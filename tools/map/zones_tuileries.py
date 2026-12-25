@@ -561,13 +561,13 @@ def construire(d):
             j = (i + 1) % n; m.idx += [k + i, k + j, k + n + j, k + i, k + n + j, k + n + i]
     # T283 : fût penché et charpente dissymétrique (une maîtresse branche qui prolonge le fût, une seconde opposée, une basse qui part
     # à 2,2 m) : tourné et grandi autrement à chaque copie, le même modèle ne se lit plus comme le même Y répété
-    ECORCE_TONS = (0.5, 1.42)                                                    # T285 : sillon, plaque (les mêmes au niveau moyen : pas de saut de clarté au changement)
+    ECORCE_TONS = (0.78, 1.26)                                                   # T285 : niveau moyen, un pan sur deux plus sombre : la clarté moyenne et le contraste adouci du tronc proche
     F3 = (0.24, 0.07, 3.0)                                                        # fourche des troncs, la même aux trois niveaux
     CHARP = [((0.8, 0.28, 5.9), 0.17, 2.75), ((-0.95, 0.5, 5.6), 0.12, 2.9), ((0.05, -1.15, 5.3), 0.1, 2.2)]   # bout, rayon, départ sur le fût
     sur_fut = lambda z: (F3[0] * z / 3, F3[1] * z / 3, z)
     def tronc(m):
         """Tronc d'un marronnier de bosquet, sur le matériau du bois de la place (écorce, effacement devant la caméra de T256, vent,
-        nuit) : pied qui s'évase en contreforts inégaux, fût à huit plaques d'écorce entre des fissures sombres, un peu
+        nuit) : pied qui s'évase en contreforts inégaux, fût à sept plaques d'écorce entre des fissures plus sombres, un peu
         penché jusqu'à la fourche (3 m), trois charpentières qui entrent dans le plafond de feuilles. Niveau proche."""
         rr = np.random.RandomState(4)
         # T283, étape 3 : le fût ne s'arrête plus en col droit sous la fourche : au-dessus de 2,75 m il suit l'axe de la maîtresse
@@ -579,33 +579,38 @@ def construire(d):
         ZF = 3.8
         # T285 : l'écorce se lisait comme de la terre lisse (dix pans, un ton par sommet : la couleur fondue d'un sommet à l'autre ne donne
         # que des dégradés, et le shader du bois n'ajoute ses taches par pixel qu'à moins de 3 à 9 cm par pixel, plus près que la caméra
-        # du jeu). Huit plaques d'écorce séparées par huit fissures sombres de 5 cm, chacune une face à elle (sommets non partagés : le
-        # bord d'une fissure est net) ; elles vrillent un peu et une sur quatre se referme.
-        # Les plaques sont courtes et décalées d'une assise à l'autre (un demi-pas, plus ou moins un quart tiré), comme des écailles : huit fissures d'un seul trait
-        # du pied à la fourche se lisaient comme des planches (regard de l'orchestrateur sur la première version).
-        NP = 8; RANGS = ((0.0, 0.4, 0.24), (0.16, 0.33, 0.15), (0.5, 0.282, 0.05), (0.95, 0.26, 0.0), (1.4, 0.25, 0.0), (1.85, 0.244, 0.0), (2.3, 0.238, 0.0), (2.75, 0.228, 0.0), (3.2, 0.2, 0.0), (ZF, 0.15, 0.0))
-        def pt(q, t, k):
-            z, ray, ev = RANGS[q]; cx, cy = axe(z)[0] + 0.03 * math.sin(z * 2.1), axe(z)[1] + 0.03 * math.cos(z * 1.7); e = ray * (1 + ev * math.sin(k * 2.4 + 1))
-            return (cx + e * math.cos(t), cy + e * math.sin(t), z), relever(math.cos(t), 0.0, -math.sin(t))
-        def face(coins, tons_):
-            k1 = m.n()
-            for (p, nrm), c in zip(coins, tons_): m.a['position'] += [p[0], p[2], -p[1]]; m.a['normal'] += nrm; m.a['color'] += [v * c for v in ecorce(p)]
-            m.idx += [k1, k1 + 1, k1 + 2, k1, k1 + 2, k1 + 3]
-        for q in range(len(RANGS) - 1):
-            ph = (math.pi / NP if q % 2 else 0.0) + 0.5 * (rr.rand() - 0.5); bas = [2 * math.pi * k / NP + ph + 0.26 * (rr.rand() - 0.5) for k in range(NP)]      # fissures de cette assise
-            haut = [t + 0.16 * (rr.rand() - 0.5) for t in bas]; demi = [0.085 + 0.05 * rr.rand() for k in range(NP)]                    # elles penchent un peu ; demi-largeur (rad)
+        # du jeu). Des plaques d'écorce entre des fissures plus sombres, dont le bord est net : plaque et fissure ne partagent aucun sommet.
+        # Sept fissures, chacune d'un seul tenant du pied à la fourche : ses sommets sont partagés d'un anneau au suivant (aucun décrochement
+        # horizontal : des plaques courtes décalées, essayées au paquet v13, se lisaient comme des écailles empilées, et un anneau à la
+        # même hauteur sur chaque tronc est ce que l'œil attrape). Elles ondulent, vrillent un peu, sont inégalement espacées et de largeurs
+        # inégales autour du fût, et leur ton se referme par endroits ; contraste adouci (la fissure avait 0,48 de la clarté de la plaque aux paquets v12 et v13 ; bornes du test : 0,55 à 0,8).
+        NP = 7; RANGS = ((0.0, 0.4, 0.24), (0.16, 0.33, 0.15), (0.5, 0.282, 0.05), (1.0, 0.258, 0.0), (1.6, 0.246, 0.0), (2.3, 0.238, 0.0), (3.2, 0.2, 0.0), (ZF, 0.15, 0.0))
+        NR = len(RANGS); a0 = [2 * math.pi * (k + 0.55 * (rr.rand() - 0.5)) / NP for k in range(NP)]; larg = [0.05 + 0.1 * rr.rand() for k in range(NP)]
+        onde = [[0.0] * NP for q in range(NR)]
+        for q in range(1, NR):
+            for k in range(NP): onde[q][k] = max(-0.2, min(0.2, onde[q - 1][k] + 0.17 * (rr.rand() - 0.5)))
+        ang = lambda q, k: a0[k] + 0.06 * q + onde[q][k]                                   # axe de la fissure k à l'anneau q
+        demi = [[larg[k] * (0.75 + 0.5 * rr.rand()) * (1.25 if q < 2 else 1.0) for k in range(NP)] for q in range(NR)]
+        t_pl = [1.02 + 0.26 * rr.rand() for k in range(NP)]; t_fi = [[(0.92 if rr.rand() < 0.22 else 0.6 + 0.16 * rr.rand()) for k in range(NP)] for q in range(NR)]
+        def sommet(q, t, k, c):
+            z, ray, ev = RANGS[q]; cx, cy = axe(z)[0] + 0.03 * math.sin(z * 2.1), axe(z)[1] + 0.03 * math.cos(z * 1.7); e = ray * (1 + ev * math.sin(k * 2.4 + 1)); p = (cx + e * math.cos(t), cy + e * math.sin(t), z)
+            m.a['position'] += [p[0], p[2], -p[1]]; m.a['normal'] += relever(math.cos(t), 0.0, -math.sin(t)); m.a['color'] += [v * c for v in ecorce(p)]; return m.n() - 1
+        # par anneau et par k : les deux bords de la plaque k (de la fissure k à la fissure k + 1), puis les deux bords de la fissure k + 1
+        S = []
+        for q in range(NR):
+            S.append([])
             for k in range(NP):
-                k2 = (k + 1) % NP; tour = 2 * math.pi if k2 == 0 else 0.0; t0 = 1.03 + 0.32 * rr.rand(); t1 = t0 * (0.9 + 0.2 * rr.rand())
-                a0, b0, a1, b1 = bas[k] + demi[k], bas[k2] + tour - demi[k2], haut[k] + demi[k], haut[k2] + tour - demi[k2]
-                face([pt(q, a0, k), pt(q, b0, k), pt(q + 1, b1, k), pt(q + 1, a1, k)], [t0, t0, t1, t1])                                                 # plaque
-                f0 = ECORCE_TONS[0] if rr.rand() > 0.25 else 0.72 * t0
-                face([pt(q, b0, k), pt(q, bas[k2] + tour + demi[k2], k2), pt(q + 1, haut[k2] + tour + demi[k2], k2), pt(q + 1, b1, k)], [f0] * 4)       # fissure
+                k2 = (k + 1) % NP; tour = 2 * math.pi if k2 == 0 else 0.0; g, d_ = ang(q, k) + demi[q][k], ang(q, k2) + tour - demi[q][k2]; tp = t_pl[k] * (0.94 + 0.12 * rr.rand()); tf = t_pl[k] * t_fi[q][k2]
+                S[q].append((sommet(q, g, k, tp), sommet(q, d_, k, tp), sommet(q, d_, k, tf), sommet(q, ang(q, k2) + tour + demi[q][k2], k2, tf)))
+        for q in range(NR - 1):
+            for k in range(NP):
+                A, B = S[q][k], S[q + 1][k]; m.idx += [A[0], A[1], B[1], A[0], B[1], B[0], A[2], A[3], B[3], A[2], B[3], B[2]]      # plaque, puis fissure
         for k, (b, e, z0) in enumerate(CHARP):
             o = sur_fut(z0); g = tuple((o[q] + b[q]) / 2 + (0.12 if q == 2 else 0.0) for q in range(3))
             if k == 0: o = (*axe(ZF - 0.3), ZF - 0.3); e = 0.14
             tube(m, o, g, e, e * 0.72, 5); tube(m, g, b, e * 0.72, 0.05, 5)
     def tronc_moyen(m):
-        tube(m, (0, 0, 0), (0.02, 0.01, 0.5), 0.36, 0.26, 6, True, (0.62, ECORCE_TONS[1])); tube(m, (0.02, 0.01, 0.5), F3, 0.26, 0.23, 6, True, (0.62, ECORCE_TONS[1]))
+        tube(m, (0, 0, 0), (0.02, 0.01, 0.5), 0.36, 0.26, 6, True, ECORCE_TONS); tube(m, (0.02, 0.01, 0.5), F3, 0.26, 0.23, 6, True, ECORCE_TONS)
         for b, e, z0 in CHARP: tube(m, sur_fut(z0), b, e, 0.06, 3)
     def tronc_loin(m):
         """Au-delà de 60 m : un fût à trois pans qui va jusqu'au feuillage."""

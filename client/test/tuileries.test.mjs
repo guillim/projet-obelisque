@@ -169,7 +169,7 @@ describe('jardin des Tuileries, détail (T261)', () => {
     const t = modeles.get('tronc'), P = t.att.position.a, N = t.att.normal.a;
     expect(t.mat).toBe('bois-arbre'); expect(paquet.mailles.filter(m => m.mat === 'bois-arbre' && !m.modele)).toEqual([]);
     expect(fs.readFileSync(path.resolve(import.meta.dirname, '../src/decor/arbres.ts'), 'utf8')).toContain("boisMat.name = 'bois-arbre'");
-    expect(t.tri).toBeLessThanOrEqual(348); expect(modeles.get('tronc-moyen').tri).toBeLessThanOrEqual(42); expect(modeles.get('tronc-loin').tri).toBe(6); expect(poses('tronc').length).toBeGreaterThan(1700);
+    expect(t.tri).toBeLessThanOrEqual(256); expect(modeles.get('tronc-moyen').tri).toBeLessThanOrEqual(42); expect(modeles.get('tronc-loin').tri).toBe(6); expect(poses('tronc').length).toBeGreaterThan(1700);
     // normales lisses : aucun triangle n'a ses trois normales égales (le prisme de T192 les avait toutes égales)
     let plats = 0;
     for (let k = 0; k < t.idx.length; k += 3) { const [a, b, c] = [t.idx[k], t.idx[k + 1], t.idx[k + 2]].map(i => [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]); if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-4 && Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) < 1e-4) plats++; }

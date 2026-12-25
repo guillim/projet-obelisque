@@ -5490,3 +5490,10 @@ Décisions et limites : `docs/domaines/zones.md`. Rendu logiciel 844 × 390 seul
 - Non fait : texture des murs de soutènement, parasols des kiosques, pelouses du lointain au-delà de x = 600.
 - Non vérifié sur toute la tâche : temps d'image, suites de rendu (régression, impact), iPhone ; seuils regardés sur des images fixes ; `decor.md`, `lumiere.md` et `performance.md` lus par recherche seulement.
 
+**Étape 5** (paquet v14), écorce, troisième version, après le regard de l'orchestrateur sur v13 (écailles empilées, pire que v12).
+- Sept fissures d'un seul tenant du pied à la fourche, sommets partagés d'un anneau au suivant (aucun décrochement), ondulées (marche bornée à 0,2 rad), inégalement espacées et larges ; clarté de la fissure sur celle de la plaque : 0,48 mesuré sur v12 et sur v13, bornes du test sur v14 : 0,55 à 0,8. Niveau moyen : tons 0,78 et 1,26.
+- Tronc proche 256 triangles (348) ; paquet 1 843 072 octets ; 42 962 triangles dans ses maillages, 56 974 au point le plus chargé.
+- Retours : (345, 70) 110 appels / 216 985 triangles ; (410, 85) 110 / 217 628. Planche v9 / v12 / v14 aux deux vues et recadrage d'un tronc tout près.
+- Test d'écorce réécrit : échoue sur v13 et sur v12 (contraste 0,48). Texte de `zones.md` corrigé : le paquet étiquette déjà les douze tables des kiosques `zone-table`, les parasols sont faits par T286.
+- Non vérifié : changement de niveau à 14 m sur cette version ; temps d'image.
+
