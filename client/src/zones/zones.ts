@@ -246,11 +246,11 @@ export function gareesOuvertes(): Garee[] | undefined {
 }
 /** État lisible de chaque zone (rapport iPhone, crochets de test). */
 export const etatZones = () => zones.map(a => ({ nom: a.cat.nom, etat: a.cycle.etat, echecs: a.cycle.echecs, raison: a.raison, mesures: a.mes, mailles: a.mailles.length }));
-/** T281 : les boîtes de l'aire de la zone montrée qui contient (x, y), au-delà de sa porte ; undefined sur la place. */
-export function aireIci(x: number, y: number): ZoneSim['aire'] | undefined {
+/** T281 : la zone montrée dont l'aire contient (x, y), au-delà de sa porte ; undefined sur la place. */
+export function zoneIci(x: number, y: number): { cat: ZoneCat; aire: ZoneSim['aire'] } | undefined {
   for (let k = 0; k < zones.length; k++) {
     const a = zones[k], c = a.cat;
-    if (montree(a) && (x - c.x) * c.nx + (y - c.y) * c.ny > 0 && a.paquet!.sim.aire.some(b => dansBoite(b, x, y))) return a.paquet!.sim.aire;
+    if (montree(a) && (x - c.x) * c.nx + (y - c.y) * c.ny > 0 && a.paquet!.sim.aire.some(b => dansBoite(b, x, y))) return { cat: c, aire: a.paquet!.sim.aire };
   }
   return undefined;
 }
