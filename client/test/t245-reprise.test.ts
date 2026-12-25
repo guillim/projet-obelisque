@@ -18,7 +18,7 @@ import { GENRE_FOULE, GENRE_JOUEUR, type Pose } from '../src/people';
 // @ts-expect-error process : module Node, absent des types du client
 const MESURE = !!process.env.T245_MESURE;
 const SOURCES = import.meta.glob('../src/personnages/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-const NEAR = 6, S = 1 + NEAR, DT = 1 / 60, OS = [0, 5, 9, 13, 16, 20];
+const NEAR = 24, S = 1 + NEAR, DT = 1 / 60, OS = [0, 5, 9, 13, 16, 20];
 const c = addAmbient(makeCrowd(), makeProps()), cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500);
 let b: Banc, vue: ConcertView, t = 100;
 beforeAll(async () => { b = await banc(S + 3); await chargerPaquet(b); vue = buildConcertView(b.P, c, b.P.crowd(c.n), 0, 1, NEAR); });

@@ -58,6 +58,7 @@ describe('sortir de la foule sans téléphone (B514)', () => {
     }
   });
   it('témoin : sans reprendre la pose de la foule, une main saute de plus de 8 cm dans chaque maintien', () => {
-    for (const [cle, i] of choix()) expect.soft(Math.max(...Object.values(GESTES).map(f => joue(i, f, { sortir: false }).un)), cle).toBeGreaterThan(8);
+    // deux instants de l'horloge : le maintien propre du promeneur en dépend, et peut un moment ressembler à celui de la foule
+    for (const [cle, i] of choix()) expect.soft(Math.max(...[0, 3].flatMap(d => { t += d; return Object.values(GESTES).map(f => joue(i, f, { sortir: false }).un); })), cle).toBeGreaterThan(8);
   });
 });
