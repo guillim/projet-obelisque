@@ -981,7 +981,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   const white = new THREE.Color(1, 1, 1);
   for (const mm of M) for (const im of [mm.paint, mm.lamps, mm.mid, mm.far, ...(mm.coque ? [mm.coque] : [])]) for (let k = 0; k < im.instanceMatrix.count; k++) im.setColorAt(k, white);
   // taches au sol : par voiture, un contact doux sous la caisse (T45) et, sans ombre dynamique, la tache d'ombre portée (T36) ; un seul draw call
-  const { im: shadow, tuile } = taches(n * 2); shadow.name = 'ombres-voitures'; shadow.count = 0; scene.add(shadow);
+  const { im: shadow, tuile } = taches(n * 4); shadow.name = 'ombres-voitures'; shadow.count = 0; scene.add(shadow);
   // halos des feux (additifs), 4 par voiture ; les rouges s'intensifient au freinage
   const tex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d')!, gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,0.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
@@ -1077,9 +1077,14 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       // B363 (T172) : l'ombre portée d'une voiture garée est cuite dans le sol (`ombresGarees`, `decor/sol-texture.ts`), pas de tache étirée
       // T185 (B138) : tuile à la forme de la voiture, couchée vers l'opposé du soleil (côtés du parallélogramme dans le repère de la voiture)
       if (ext && i < stillFrom) { ombrePortee(L - 0.7, W - 0.55, ex, ey, OP); tmp.set(OP[0], 0, -OP[2], ex / 2, 0, 1, 0, 0, -OP[1], 0, OP[3], -ey / 2, 0, 0, 0, 1); tuile.array[shadow.count] = TACHE.VOITURE; shadow.setMatrixAt(shadow.count++, tmp.premultiply(solM)); }
-      // T45 : contact sous la caisse, toujours là (bord estompé, noir sous le plancher) : la voiture est posée, ombre dynamique ou non
-      const pose = c.cab ? Math.max(0.3, 1 - Math.abs(c.cab) * 1.1) : 1;   // moto sur une roue : le contact se resserre sous la roue posée
-      p.set((sp.xF + sp.xR) / 2 + (1 - pose) * (c.cab > 0 ? sp.axR : sp.axF), 0, 0); tmp.compose(p, q, sz.set((L - 0.7 + 2 * CAISSE_MARGE) * pose, 1, W - 0.55 + 2 * CAISSE_MARGE)); tuile.array[shadow.count] = TACHE.CAISSE; shadow.setMatrixAt(shadow.count++, tmp.premultiply(solM));
+      // T45 : contact sous la caisse, toujours là (bord estompé, noir sous le plancher et au pied des pneus, T396) : la voiture est posée,
+      // ombre dynamique ou non ; projetée en l'air, elle n'assombrit plus le sol (`pres` : 1 posée, 0 à 1,5 m)
+      const pose = c.cab ? Math.max(0.3, 1 - Math.abs(c.cab) * 1.1) : 1, pres = Math.max(0, 1 - c.z / 1.5);   // moto sur une roue : le contact se resserre sous la roue posée
+      if (!pres) continue;
+      p.set((sp.xF + sp.xR) / 2 + (1 - pose) * (c.cab > 0 ? sp.axR : sp.axF), 0, 0); tmp.compose(p, q, sz.set((L - 0.7 + 2 * CAISSE_MARGE) * pose * pres, 1, (W - 0.55 + 2 * CAISSE_MARGE) * pres));
+      tuile.array[shadow.count] = sp.wz ? TACHE.CAISSE : TACHE.PIEDS; shadow.setMatrixAt(shadow.count++, tmp.premultiply(solM));
+      // T396 : la moto n'a que deux pneus, dans son axe : une tache chacun, celle de la roue levée se referme
+      if (!sp.wz) for (const ax of [sp.axF, sp.axR]) { const k = pres * (c.cab * ax > 0 ? Math.max(0, 1 - Math.abs(c.cab) * 6) : 1); p.set(ax, 0, 0); tmp.compose(p, q, sz.set(k, 1, 0.62 * k)); tuile.array[shadow.count] = TACHE.PIEDS; shadow.setMatrixAt(shadow.count++, tmp.premultiply(solM)); }
     }
     for (const mm of M) { mm.tour.needsUpdate = mm.tourN.needsUpdate = true; for (const im of [mm.paint, mm.glass, mm.trim, mm.lamps, mm.wheel, mm.mid, mm.far, mm.trimHD, mm.wheelHD, ...(mm.coque ? [mm.coque] : [])]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
     shadow.instanceMatrix.needsUpdate = tuile.needsUpdate = true;

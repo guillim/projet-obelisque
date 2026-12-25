@@ -54,7 +54,7 @@ import { poseSiegeDe } from './siege';
 import { vueTir } from './biathlon';
 import { ENFOUI, fonduPersonne, partAuto } from '../zones/recul';
 import { viserSujet } from '../decor/efface';
-import { jumeler, regarderDevant } from '../decor/devant';
+import { emporte, jumeler, regarderDevant } from '../decor/devant';
 import { reunirTaches } from '../contact';
 import { trierPorteurs } from '../porteurs';
 import { suivreInstances } from '../decor/fenetre';
@@ -265,7 +265,7 @@ export function render(alpha: number, dt: number): void {
   eclaircirPromeneurs(dt);
   for (let i = 0; i < PED_N; i++) {
     // T193 : vu d'une zone, le promeneur trop loin pour être lu s'enfonce puis n'est plus dessiné (zones/recul.ts)
-    const p = peds[i], kl = shown(i) ? fonduPersonne(hypot(p.st.x - camera.position.x, p.st.y + camera.position.z)) : 0; if (kl <= 0) { people.hide(SLOT_PED + i); continue; }
+    const p = peds[i], kl = shown(i) ? fonduPersonne(hypot(p.st.x - camera.position.x, p.st.y + camera.position.z)) : 0; if (kl <= 0 || (truckFloor(p.st.x, p.st.y) > 0 && emporte(p.st.x, p.st.y, truckFloor(p.st.x, p.st.y)))) { people.hide(SLOT_PED + i); continue; }
     const an = pedAct[i] >= 0 ? actOf(pedAct[i], pedActT[i]) : null; if (!an) pedAct[i] = -1;
     // file du camion (T26) : ceux qui attendent et le vendeur forment un groupe dont seuls les plus proches sont détaillés (people.ts, CROWD_NEAR)
     const queued = i === VENDOR || (crepes.arr[i] >= 0 && crepes.line.includes(i));
