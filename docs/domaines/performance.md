@@ -70,6 +70,8 @@ Last 29 s of play: 60 fps mean, worst frame 24 ms. Load: ready 4.6 s after the p
 
 Build a0bf49d, same evening (far trees as alpha-tested pictures, T141; night lots; cube): "It is smooth" (owner, on his game, no report pasted). The next report gives the figures, and says whether the sharp start of T140 holds.
 
+Night of 24 to 25 Dec, page online with the second part of the night festival (PR #95 and its +13,080 night triangles, B560) and the finished rue Royale (PR #112), build 230eea1 or ade9259 (T257, T258), online a few minutes later: "Parfaitement fluide" (owner, asked to look at the night festival first; device and view not stated, no report pasted). The night is not lightened for now.
+
 ## Files
 
 - `finesse.ts` (pixel-ratio guard: calibration and in-play decisions, pure)

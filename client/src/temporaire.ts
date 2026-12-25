@@ -7,6 +7,7 @@
 // place, chacun écarté par la caméra quand il est hors champ. Les barrières Vauban sont un maillage instancié de plus,
 // comme les autres familles de mobilier renversable. Au plus 3 draw calls.
 // Aucune marque, aucun texte : panneaux à pictogrammes génériques seulement.
+import { VANTAUX } from './decor/portail';
 import * as THREE from 'three';
 import { SH } from './soleil';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -347,6 +348,7 @@ function closureEast(out: THREE.BufferGeometry[]): void {
   const X = 106.3, H = EDGE.gateHalf, G = 3.1, add = (g: THREE.BufferGeometry, c: number) => out.push(paint(g, c));
   const tip = (y: number, z: number, k = 1) => add(new THREE.ConeGeometry(0.04 * k, 0.22 * k, 3, 1, true).translate(X, z + 0.11 * k, -y), GOLD);
   for (const s of [-1, 1]) {
+    let vantail = out.length;
     const y0 = s * G, y1 = s * H, mid = (y0 + y1) / 2, len = H - G;
     add(box(0.42, 0.5, len, X, 0.25, -mid), 0xcbbd9c); add(box(0.48, 0.06, len, X, 0.53, -mid), 0xb9aa88);
     for (const z of [0.82, 2.78]) add(box(0.05, 0.07, len, X, z, -mid), IRON);
@@ -354,11 +356,13 @@ function closureEast(out: THREE.BufferGeometry[]): void {
     for (let k = 1; k <= 3; k++) { const y = s * (G + k * len / 4); add(box(0.13, 3.0, 0.13, X, 2.05, -y), IRON); tip(y, 3.55, 2); }
     // montant du portail et vantail
     add(box(0.32, 4.4, 0.32, X, 2.2, -y0), IRON); add(box(0.4, 0.1, 0.4, X, 4.42, -y0), GOLD); tip(y0, 4.47, 3);
+    vantail = out.length;
     for (let y = 0.2; y < G - 0.2; y += 0.19) { const top = 3.25 + 0.75 * Math.cos(y / G * Math.PI / 2); add(tubeY(top - 0.15, 0.018, X, (top + 0.15) / 2, -s * y), IRON); tip(s * y, top, 1.2); }
     for (const z of [0.2, 1.15, 3.05]) add(box(0.06, 0.09, G - 0.16, X, z, -s * G / 2), IRON);
     add(box(0.1, 3.9, 0.1, X, 2.05, -s * 0.07), IRON);
+    if (s > 0) add(box(0.12, 0.26, 0.34, X - 0.03, 1.15, 0), GOLD);   // serrure
+    for (; vantail < out.length; vantail++) out[vantail].userData.vantail = s;
   }
-  add(box(0.12, 0.26, 0.34, X - 0.03, 1.15, 0), GOLD);   // serrure
 }
 // Autocar de tourisme générique (sans marque ni livrée), 12 m le long de x local, avant vers +x, portes du côté +z.
 function coach(x: number, y: number, h: number, out: THREE.BufferGeometry[]): void {
@@ -459,7 +463,16 @@ export function tempMeshes(): THREE.Mesh[] {
   const halves: THREE.BufferGeometry[][] = [[], []], c = new THREE.Vector3();
   for (const g of parts) { g.computeBoundingBox(); g.boundingBox!.getCenter(c); halves[-c.z >= -20 ? 0 : 1].push(bakeLight(g)); }
   const mat = material();
-  return halves.filter(h => h.length).map((h, i) => { const m = new THREE.Mesh(mergeGeometries(h)!, mat); m.name = i ? 'd6-sud' : 'd6-nord'; m.matrixAutoUpdate = false; return m; });
+  return halves.filter(h => h.length).map((h, i) => {
+    const m = new THREE.Mesh(mergeGeometries(h)!, mat); m.name = i ? 'd6-sud' : 'd6-nord'; m.matrixAutoUpdate = false;
+    let de = 0;
+    for (const g of h) {
+      const n = g.attributes.position.count, s = g.userData.vantail as number | undefined;
+      if (s) VANTAUX.push({ m, de, n, s, pos: new Float32Array(g.attributes.position.array), nor: new Float32Array(g.attributes.normal.array) });
+      de += n;
+    }
+    return m;
+  });
 }
 
 // ---------- Barrière Vauban (mobilier renversable d'index 4) ----------

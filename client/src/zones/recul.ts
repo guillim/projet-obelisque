@@ -49,3 +49,6 @@ export function fondu(d: number, r: number, recul: number): number {
 export const fonduPersonne = (d: number): number => fondu(d, PORTEE_PERSONNES, VUE.recul);
 /** Vrai quand plus aucune personne de la place ne peut être à portée : la foule locale n'a plus à être simulée. */
 export const placeHorsDePortee = (recul: number, marge: number): boolean => recul > PORTEE_PERSONNES + marge;
+
+/** T192 : décalage de la voûte du ciel sur un axe pour une caméra en `c` : nul sur la place, puis elle suit à 300 m. */
+export const decalageCiel = (c: number): number => c - Math.max(-300, Math.min(300, c));

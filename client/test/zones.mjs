@@ -64,7 +64,7 @@ if (PARTS.includes('depart')) {
   for (const c of ['avant', 'apres']) if (R[c].length) console.log(`démarrage ${c} (${R[c].length} chargements, médianes) : page lue ${f1(med(R[c].map(m => m.lue)))} ms, jeu monté ${f1(med(R[c].map(m => m.fin)))} ms, prêt ${f1(med(R[c].map(m => m.pret)))} ms ; prêt : ${R[c].map(m => Math.round(m.pret)).join(' ')}`);
   const tailles = [DIST, AVANT].filter(Boolean).map(d => fs.statSync(path.join(d, 'index.html')).size); console.log(`page : ${tailles[0]} octets${AVANT ? `, parent ${tailles[1]} (écart ${tailles[0] - tailles[1]})` : ''}`);
   demandes.length = 0; const ctx = await contexte(), p = await ouvrir(ctx, `${ROOT}/?zones=1&proches=0&hd=0#boucle`); await partir(p);
-  const z0 = await p.evaluate(() => ({ z: window.__game.zones().zones[0], n: window.__game.statics.length, noms: window.__game.scene.children.filter(o => o.name.startsWith('royale-sol')).length }));
+  const z0 = await p.evaluate(() => ({ z: window.__game.zones().zones[0], n: window.__game.statics.length, noms: window.__game.scene.children.filter(o => o.name.startsWith('zone-royale-')).length }));
   await p.waitForTimeout(5000); const z1 = await zone(p);
   check('au départ et 5 s de jeu au point de départ : aucun paquet de zone demandé, zone au repos, aucun objet de zone dans la scène', demandes.length === 0 && z0.z.etat === 'repos' && z1.etat === 'repos' && z0.noms === 0 && z1.mailles === 0, `${demandes.length} demande(s), ${z1.etat}`);
   await ctx.close();
@@ -239,7 +239,7 @@ if (PARTS.includes('fermeture')) {
   check('voiture laissée dans la rue : 32 s après s\'être éloigné, zone encore ouverte, voiture à sa place dans la rue', occ.e === 'ouverte' && Math.abs(occ.y - 300) < 0.5, JSON.stringify(occ));
   await p.evaluate(s => window.__game.setCar(0, { x: s[0], y: s[1], h: s[2] }), slot); const t0 = Date.now(); await p.waitForTimeout(12000); const tient = (await zone(p)).etat;
   await etat(p, ['repos'], 60000); const duree = (Date.now() - t0) / 1000; await p.waitForTimeout(300);
-  const n1 = await p.evaluate(() => ({ s: window.__game.statics.length, geo: window.__game.renderer.info.memory.geometries, ch: window.__game.scene.getObjectByName('royale-chaussee').visible, sol: !!window.__game.scene.getObjectByName('royale-sol'), aires: window.__game.zones().zones[0].mailles }));
+  const n1 = await p.evaluate(() => ({ s: window.__game.statics.length, geo: window.__game.renderer.info.memory.geometries, ch: window.__game.scene.getObjectByName('royale-chaussee').visible, sol: !!window.__game.scene.getObjectByName('zone-royale-royale-sol'), aires: window.__game.zones().zones[0].mailles }));
   check('fermeture : encore ouverte 12 s après le départ de la voiture, libérée ensuite ; solides, géométries et chaussée du lointain comme avant, aucun maillage de zone', tient === 'ouverte' && !visible && n1.s === n0.s && n1.geo === n0.geo && n1.ch && !n1.sol && n1.aires === 0, JSON.stringify({ tient, duree, ...n1, avant: n0, attente: (Date.now() - tOcc) / 1000 }));
   console.log(`fermeture : libérée ${duree.toFixed(1)} s d'horloge murale après que la zone s'est vidée (règle : 20 s de jeu ; l'émulateur tourne plus lentement que l'horloge)`);
   await ctx.close();

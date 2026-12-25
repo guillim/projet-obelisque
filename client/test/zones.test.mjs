@@ -154,17 +154,17 @@ describe('zone ouverte puis refermée', () => {
     expect(e.w.x).toBeCloseTo(xe - WALKER_R, 2); expect(o.w.x).toBeCloseTo(-xo + WALKER_R, 2);
     const v = roule(0, 300, 0, 12, 3); expect(horsAire(v.c.x, v.c.y, 0.5)).toBeLessThan(1.6); expect(v.c.x).toBeLessThan(xe); expect(v.c.x).toBeGreaterThan(xe - 4);
     const c = marche(0, 356, 1, 0, 10); expect(c.w.x).toBeGreaterThan(xe + 8); expect(c.w.x).toBeLessThan(xe + 12);
-    // fond de la place : la file de séparateurs, puis rien
-    const n = marche(40, 590, 0, 1, 8); expect(n.w.y).toBeLessThan(606); expect(n.w.y).toBeGreaterThan(603);
+    // fond de la place de la Madeleine : le bord nord de la dernière boîte de l'aire, au pied de la façade qui la ferme
+    const fond = CAT.aire[CAT.aire.length - 1], nord = fond[1] + fond[3], n = marche(56, nord - 20, 0, 1, 8); expect(n.w.y).toBeLessThan(nord); expect(n.w.y).toBeGreaterThan(nord - 0.6);
     // le décrochement des façades (199,5 m) ne retient personne : en biais le long du mur, on continue
     expect(marche(10.5, 190, 0.3, 1, 10).w.y).toBeGreaterThan(215);
   });
   it('sol : trottoirs surélevés et chaussée dans la zone ouverte ; sur la place rien ne change', () => {
     const pts = []; for (let x = -100; x <= 100; x += 7) for (let y = -170; y <= 170; y += 7) pts.push([x, y]);
     const s0 = pts.map(([x, y]) => surfaceAt(x, y));
-    expect(surfaceAt(8, 300)).toBe('road');
+    expect(surfaceAt(11, 300)).toBe('road');
     ouvrir();
-    expect(surfaceAt(8, 300)).toBe('walk'); expect(groundAt(8, 300)).toBe(SLAB_H); expect(surfaceAt(0, 300)).toBe('road'); expect(groundAt(0, 300)).toBe(0);
+    expect(surfaceAt(11, 300)).toBe('walk'); expect(groundAt(11, 300)).toBe(SLAB_H); expect(surfaceAt(0, 300)).toBe('road'); expect(groundAt(0, 300)).toBe(0);
     expect(surfaceAt(0, 356)).toBe('road'); expect(surfaceAt(-18, 420)).toBe('walk');
     expect(pts.map(([x, y]) => surfaceAt(x, y))).toEqual(s0);
   });
@@ -215,7 +215,7 @@ describe('T195 : rien de mobile ne saute à la fermeture, ballon, grille des mar
     const dossier = path.resolve(import.meta.dirname, '../src/decor'), lire = f => fs.readFileSync(f, 'utf8');
     const source = [...fs.readdirSync(dossier).filter(f => f.endsWith('.ts')).map(f => lire(path.join(dossier, f))), lire(path.resolve(dossier, '../lointain.ts'))].join('\n');
     const nommes = new Set([...source.matchAll(/\.name = '([^']+)'/g)].map(m => m[1])), materiaux = new Set([...lire(path.join(dossier, 'outils.ts')).matchAll(/^(\w+)\.name = '([^']+)';/gm)].map(m => m[2]));
-    for (const z of ZONES) { expect(z.remplace.length).toBeGreaterThan(0); for (const n of z.remplace) expect([n, nommes.has(n)]).toEqual([n, true]); }
+    for (const z of ZONES) { expect(z.remplace.length).toBeGreaterThanOrEqual(z.porte < 0 ? 0 : 1); for (const n of z.remplace) expect([n, nommes.has(n)]).toEqual([n, true]); }
     // T191 : un matériau dérivé (`mats`) se ramène à sa base, nommée dans le code de la place (sol, bordures, peinture, façades vitrées)
     const bases = new Map(paquet.mats.map(d => [d.nom, d.base]));
     for (const m of paquet.mailles) { const b = bases.get(m.mat); expect([m.mat, b ? nommes.has(b) : materiaux.has(m.mat)]).toEqual([m.mat, true]); }
