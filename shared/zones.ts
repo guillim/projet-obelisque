@@ -30,7 +30,7 @@ export interface ZoneCat {
  *  (decor/palais.ts, lointain.ts) et le paquet de la zone les lisent tous deux : même plan de façade des deux côtés du relais. */
 export const ROYALE_MURS: [number, number, number, number][] = [[199.5, 347.5, 13.9, 14.4], [365.5, 455.5, 21.4, 21.4]];
 export const ZONES: ZoneCat[] = [
-  { nom: 'royale', version: 4, octetsMax: 2 * 1024 * 1024, fermeture: 'lisses', porte: 0, proto: 1, x: 0, y: 170.3, nx: 0, ny: 1,
+  { nom: 'royale', version: 5, octetsMax: 2 * 1024 * 1024, fermeture: 'lisses', porte: 0, proto: 1, x: 0, y: 170.3, nx: 0, ny: 1,
     aire: [[0.2, 185.75, 11.4, 16.75], [0.25, 275, 14.15, 75.5], [0.25, 356.5, 26.15, 9], [0, 410.25, 21.4, 47.75], [-0.15, 558.5, 64.65, 103.5]],
     remplace: ['royale-chaussee', 'royale-murs', 'royale-murs-ombre', 'lointain-royale'] },
   // T192 : l'aire est celle qu'affiche `python3 tools/map/zones.py tuileries` (gorge de la grille, couloir, fers à cheval et octogone, jardin jusqu'à x = 590)

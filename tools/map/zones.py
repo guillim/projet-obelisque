@@ -23,7 +23,7 @@ import extract as E  # noqa: E402  (chargement de l'extrait, anneaux)
 
 SORTIE = os.path.join(HERE, '..', '..', 'client', 'public', 'zones')
 ZONES = {
-    'royale': {'version': 4, 'bbox': '2.3195,48.8668,2.3275,48.8716'},
+    'royale': {'version': 5, 'bbox': '2.3195,48.8668,2.3275,48.8716'},
     'tuileries': {'version': 2},        # relevé : python3 tools/map/releves.py tuileries --dossier tools/map/data --fetch
 }
 # --- constantes de la place, lues dans shared/world.ts et client/src/lointain.ts (ne pas les changer ici seulement) ---
@@ -119,10 +119,10 @@ def royale(src, P):
     boites = [[round((a + c) / 2, 2), round((b + d) / 2, 2), round((c - a) / 2, 2), round((d - b) / 2, 2)] for a, b, c, d in aire]
     y1 = coupes[1]
     S = dict(y1=y1, t0=t0, t1=t1, fin=fin, sw=-front(w, t0 - 2), se=front(e, t0 - 2), nw=-front(w, fin - 2), ne=front(e, fin - 2))
-    solides, trott, mailles, textures, mats, mobilier = R.construire(S)
+    solides, trott, mailles, textures, mats, mobilier, inst = R.construire(S)
     sim = {'aire': boites, 'solides': solides, 'trottoirs': trott}
     vie = {'gens': [], 'garees': [], 'mobilier': mobilier}
-    return sim, vie, mailles, textures, mats, {'ouest': w, 'est': e, 'carrefour': [t0, t1], 'fin': fin}
+    return sim, vie, mailles, textures, mats, {'ouest': w, 'est': e, 'carrefour': [t0, t1], 'fin': fin}, inst
 
 
 def tuileries(src, P):
