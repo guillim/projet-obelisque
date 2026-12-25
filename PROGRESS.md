@@ -5331,3 +5331,11 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 Étape 3 (paquet v6) : sable blond, bosquets au cordeau, dessous à petites feuilles et retombées, volets des kiosques, arc et pavillons au bout de l'axe, chaises plus vives.
 
 - Non vérifié : temps d'image, iPhone.
+## T282 — rue Royale après la revue 2 (25 déc., builder-visual, branche locale `t282-royale-rendu`)
+
+**Étape 1** (paquet v8) : de la place pour la suite et un retour vers la place plus léger (B580). Décisions : `docs/domaines/zones.md`.
+- `trancher` (`zones_outils.py`) taille un maillage cuit le long d'un plan ; mobilier en trois blocs, église en quatre, plan y = 536.
+- Seaux de fleurs 38 → 21 triangles, mitres à trois pans, bannes de boutique 45 → 10 triangles.
+- Paquet 59 260 → 52 390 triangles, 1 875 320 → 1 829 504 octets, 10 → 14 maillages.
+- Mesuré dans le jeu (rendu logiciel, 844 × 390, une image par vue, v7 puis v8) : dos à la Madeleine depuis (12,2 ; 299) 132 → 131 appels et 292 601 → 272 743 triangles ; depuis (0 ; 492) 124 → 123 et 277 053 → 250 821 ; depuis (−43,7 ; 525) 127 → 121 et 277 837 → 251 537. Les appels bougent d'un ou deux avec la circulation.
+- Écarté : lampes et barreaux en copies instanciées à niveaux (deux à quatre appels de plus dans ces vues).

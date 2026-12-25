@@ -10,7 +10,7 @@ pour le soleil de la place : couverture dans la feuille de sol, ligne d'ombre ta
 """
 import math
 import numpy as np
-from zones_outils import (Bordures, Feuille, Maille, Murs, Ombres, Peinture, Relief, ReliefRenvoi, SLAB_H, PIERRE_SOLEIL, VERS_SOLEIL, lin, ombre_mur, webp)
+from zones_outils import (Bordures, Feuille, Maille, Murs, Ombres, Peinture, Relief, ReliefRenvoi, SLAB_H, PIERRE_SOLEIL, VERS_SOLEIL, lin, ombre_mur, trancher, webp)
 import zones_royale_facades as A
 import zones_royale_eglise as G
 import zones_royale_sculpture as U
@@ -38,6 +38,7 @@ RENVOI = (2.3, 1.95, 1.6)
 CLARTE, CLARTE_Y = 1.24, (176.0, 204.0)           # sol de la rue plus clair que l'enrobé de la place : rampe de y à y, pour ne rien montrer à la porte
 PAVE, ENROBE, DALLE, PARVIS = (152, 148, 126), (146, 142, 134), (184, 179, 158), (200, 187, 164)   # teintes de la place (sol-texture.ts)
 FER_N = (30, 31, 35)
+COUPE_Y = 536.0                                    # T282 : plan qui sépare les blocs de mobilier et d'église (au nord de la caméra des vues de retour)
 FONTE, ARDOISE, PLOMB, BRIQUE = (40, 46, 42), (92, 100, 114), (150, 156, 162), (164, 130, 110)
 TOILES = [(30, 30, 34), (96, 26, 32), (26, 58, 46), (222, 214, 192), (32, 46, 86), (120, 30, 36)]
 
@@ -126,17 +127,14 @@ def construire(S):
         def saillie(m, sa, sb, z0, z1, pr, c, faces='hb', k=1.0):
             xa, ya = x0 + tx * sa, y0 + ty * sa; xb, yb = x0 + tx * sb + nx * pr, y0 + ty * sb + ny * pr
             m.bloc(min(xa, xb), min(ya, yb), max(xa, xb), max(ya, yb), z0, z1, c, faces + face, k)
-        def store(sc, zt, c, demi=1.25, av=1.25):
-            """Store de boutique : toile inclinée, sous-face, lambrequin et joues, sans inscription."""
-            a, b = sc - demi, sc + demi; ze = zt - 0.42; nr = 6; clair = tuple(min(255, int(v * 0.35 + 158)) for v in c)
+        def store(sc, zt, c, demi=1.25, av=0.95):
+            """Banne de boutique (T282) : toile unie à faible pente, lambrequin droit, sous-face claire, joues ; ni bras ni inscription."""
+            a, b = sc - demi, sc + demi; ze = zt - 0.34; clair = tuple(min(255, int(v * 0.5 + 118)) for v in c)
             F.plan([p(a, 0.02, zt), p(b, 0.02, zt), p(b, av, ze), p(a, av, ze)], c, (nx, ny, 2))
-            for k in range(nr):                                                  # la caméra passe dessous : toile rayée que le jour traverse, lambrequin à festons
-                xa, xb = a + (b - a) * k / nr, a + (b - a) * (k + 1) / nr; t = c if k % 2 == 0 else clair
-                F.plan([p(xa, 0.02, zt - 0.02), p(xb, 0.02, zt - 0.02), p(xb, av, ze - 0.02), p(xa, av, ze - 0.02)], t, (-nx, -ny, -2), 1.15)
-                F.plan([p(xa, av, ze), p(xb, av, ze), p(xb, av, ze - 0.17), p((xa + xb) / 2, av, ze - 0.25), p(xa, av, ze - 0.17)], t, (nx, ny, 0), 0.95)
-            for s_, v in ((a, (-tx, -ty, 0)), (b, (tx, ty, 0))): F.plan([p(s_, 0.02, zt), p(s_, av, ze), p(s_, av, ze - 0.17)], c, v, 0.8)
-            for s_ in (a + 0.12, b - 0.16):                                      # bras de fer
-                F.plan([p(s_, 0.02, zt - 0.62), p(s_ + 0.04, 0.02, zt - 0.62), p(s_ + 0.04, av - 0.05, ze - 0.05), p(s_, av - 0.05, ze - 0.05)], (60, 60, 64), (-nx, -ny, -2))
+            F.plan([p(a, 0.02, zt - 0.02), p(b, 0.02, zt - 0.02), p(b, av, ze - 0.02), p(a, av, ze - 0.02)], clair, (-nx, -ny, -2), 1.1)
+            F.plan([p(a, av, ze), p(b, av, ze), p(b, av, ze - 0.2), p(a, av, ze - 0.2)], c, (nx, ny, 0), 0.9)
+            F.plan([p(a, av - 0.012, ze - 0.02), p(b, av - 0.012, ze - 0.02), p(b, av - 0.012, ze - 0.2), p(a, av - 0.012, ze - 0.2)], clair, (-nx, -ny, 0), 0.9)
+            for s_, v in ((a, (-tx, -ty, 0)), (b, (tx, ty, 0))): F.plan([p(s_, 0.02, zt), p(s_, av, ze), p(s_, av, ze - 0.2)], c, v, 0.8)
         def applique(sa, sb, z1, ua, ub, zr, c, pr=0.17):
             """Devanture de bois en applique : la boutique avance de `pr` devant le mur (sa face relit l'atlas), joues et dessus peints."""
             quad(sa, sb, pr, 0.0, pr, z1, ua, ub, zr, zr + z1)
@@ -157,9 +155,9 @@ def construire(S):
                 if sc > sa + 1.0:
                     hs = f + 2.3 + 0.7 * ((k * 53 + graine * 17) % 7) / 7; q = [p(sc - 0.42, -rec - 0.2, 0), p(sc + 0.42, -rec - 2.9, 0)]
                     xa, xb, ya, yb = min(q[0][0], q[1][0]), max(q[0][0], q[1][0]), min(q[0][1], q[1][1]), max(q[0][1], q[1][1])
-                    F.bloc(xa, ya, xb, yb, f - 0.6, hs, BRIQUE, 'snoe'); F.bloc(xa - 0.08, ya - 0.08, xb + 0.08, yb + 0.08, hs, hs + 0.22, (214, 206, 190), 'hbsnoe')
+                    F.bloc(xa, ya, xb, yb, f - 0.6, hs, BRIQUE, 'snoe'); F.bloc(xa - 0.08, ya - 0.08, xb + 0.08, yb + 0.08, hs, hs + 0.22, (214, 206, 190), 'hsnoe')
                     for j in range(3):
-                        q = p(sc, -rec - 0.6 - j * 0.95, 0); F.prisme(q[0], q[1], 0.15, 0.12, hs + 0.22, hs + 0.75, 5, (172, 124, 100))
+                        q = p(sc, -rec - 0.6 - j * 0.95, 0); F.prisme(q[0], q[1], 0.17, 0.13, hs + 0.22, hs + 0.75, 3, (172, 124, 100), rot=math.atan2(ny, nx) + math.pi / 3)
                 sc += pas; k += 1
         if genre == 'S':
             h, f, rec, za = H_S, F_S, REC_S, A.Z_SUD
@@ -359,8 +357,8 @@ def construire(S):
     FLEURS = [(222, 92, 134), (240, 200, 70), (204, 50, 46), (244, 240, 232), (150, 100, 190), (240, 142, 58), (232, 150, 176), (250, 226, 120)]
     def seau(x, y, z, k, h=0.3, rr=0.17):
         """Seau de fleurs coupées : zinc ou plastique sombre, feuillage, tête ronde de couleur."""
-        F.prisme(x, y, rr * 0.75, rr, z, z + h, 5, [(150, 158, 160), (58, 66, 62), (188, 180, 160)][k % 3]); F.prisme(x, y, rr * 0.9, rr * 1.5, z + h, z + h + 0.2, 5, (74, 118, 58), rot=k)
-        F.prisme(x, y, rr * 1.6, rr * 0.8, z + h + 0.18, z + h + 0.38, 5, FLEURS[k % len(FLEURS)], True, rot=k * 1.3)
+        F.prisme(x, y, rr * 0.75, rr, z, z + h, 4, [(150, 158, 160), (58, 66, 62), (188, 180, 160)][k % 3], rot=0.785)
+        F.prisme(x, y, rr * 1.55, rr * 0.75, z + h, z + h + 0.38, 5, FLEURS[k % len(FLEURS)], True, rot=k * 1.3)
     def hutte(x0, y0, x1, y1, teinte):
         """Baraque du marché aux fleurs, ouverte vers l'église : poteaux et soubassement de bois vert, fond clair garni de plantes, toit à
         deux pans, auvent rayé, seaux de fleurs en trois gradins. Aucune enseigne."""
@@ -470,11 +468,18 @@ def construire(S):
     inst = [dict(nom='arbres-pres-royale', modele='arbre', large=0.62, poses=poses)]
 
     trottoirs = [[[round(x, 2), round(y, 2)] for x, y in poly] for poly, _ in DAL]
+    # T282 (B580) : mobilier et église en blocs taillés au plan y = COUPE_Y (et x = 0 au nord) : dos à la place de la Madeleine, ce
+    # qui est derrière la caméra n'est plus dessiné. Le bloc du sud va jusqu'à COUPE_Y pour que les trois vues de retour vers la
+    # place de la Concorde gardent leur nombre d'appels de dessin (un bloc de mobilier, comme avant).
+    FS, FN = trancher(F, 'y', COUPE_Y); FNO, FNE = trancher(FN, 'x', 0.0)
+    ES, EN = trancher(E.soleil, 'y', COUPE_Y); DS, DN = trancher(E.dos, 'y', COUPE_Y)
     mailles = [dict(nom='royale-sol', mat='z-sol', m=sol, ombre=1), dict(nom='royale-bordures', mat='z-bordure', m=bord, ombre=1),
                dict(nom='royale-peinture', mat='z-peinture', m=peint, ombre=1, ordre=-5),
                dict(nom='royale-murs', mat='z-mur', m=MUR_SOLEIL), dict(nom='royale-murs-dos', mat='z-mur-dos', m=MUR_DOS), dict(nom='royale-murs-ombre', mat='z-mur-ombre', m=M.ombre),
                dict(nom='royale-pierre', mat='vcFlatP', m=P),
-               dict(nom='royale-eglise', mat='z-eglise', m=E.soleil), dict(nom='royale-eglise-dos', mat='z-eglise-dos', m=E.dos), dict(nom='royale-mobilier', mat='vcFlat', m=F)]
+               dict(nom='royale-eglise', mat='z-eglise', m=ES), dict(nom='royale-eglise-dos', mat='z-eglise-dos', m=DS),
+               dict(nom='royale-eglise-nord', mat='z-eglise', m=EN), dict(nom='royale-eglise-dos-nord', mat='z-eglise-dos', m=DN),
+               dict(nom='royale-mobilier', mat='vcFlat', m=FS), dict(nom='royale-mobilier-no', mat='vcFlat', m=FNO), dict(nom='royale-mobilier-ne', mat='vcFlat', m=FNE)]
     textures = [dict(nom='sol', l=Fe.W, h=Fe.H, c=2, data=plein.tobytes(), rep=1, aniso=8), dict(nom='sol-c', l=Fe.W // 2, h=Fe.H // 2, c=2, data=demi.tobytes(), rep=1, aniso=4),
                 dict(nom='sol-m', l=Fe.W // 2, h=Fe.H // 2, c=4, data=masq.tobytes(), rep=1, aniso=1),
                 dict(nom='facade', l=rgb.shape[1], h=rgb.shape[0], c=0, data=webp(rgb), rep=1, aniso=8, srgb=1, type='image/webp'),
