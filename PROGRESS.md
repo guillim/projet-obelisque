@@ -6094,3 +6094,17 @@ Demande : la rue de la Madeleine aux grands magasins puis à Saint-Lazare, derri
 - **Nuit et Noël** (triangles, avant → après) : premiers rangs 443 829 → 432 813 et 309 935 → 315 331 ; derrière 355 335 → 361 915 et 261 955 → 269 665 ; groupe à 3 m 291 782 → 287 592 et 218 384 → 215 854. La nuit dépasse 350 000 dans le public avant comme après.
 - **Captures** : une série « avant » a été filmée sans paquet (page chargée sans lui sur machine chargée), donc à refaire : le script refuse désormais de filmer si les huit modèles manquent.
 - **Non vérifié** : temps d'image, iPhone, essais de rendu (`foules`, `concert`, `t83`, `proches`, `regression`, `ab`).
+## T382 — Rue Tronchet, brouillon du lieu (25 Dec)
+
+Détail, mesures et limites : `docs/lieux/tronchet.md`. Bibliothèque : champs `style` à la main dans `brouillon.py`, `fond_angle.py`, mât moderne (`mobilier_rue.py` `mat`), taille de feuille de sol (`sol_lieu.py`). Paquets royale v17 et tuileries v19 reconstruits avec `--releve` : identiques à l'octet. `zones.test.mjs` : la position « nulle part » passe de y 900 à 1500. `--fast` : 2505 essais sur 2507, un rouge (T288, la porte), un sauté.
+
+## T383 — Raccord de la rue Tronchet à la place de la Madeleine (25 Dec)
+
+Détail, mesures et limites : `docs/lieux/tronchet.md` (T383), `docs/lieux/royale.md`. Contrat complété : `docs/lieux/moteur.md`.
+
+- `raccord.py` : vue lointaine de l'enfant dans le paquet du parent, église et bord de place dans celui de l'enfant, barrière.
+- Page 3 719 022 → 3 719 164 octets ; paquets : royale 1 892 400 → 1 917 148 octets, tronchet 786 356 → 994 688.
+- Contrôle : `lieu.mjs tronchet --vue` ouvre les zones de la chaîne une à une (`lignee`) ; une pièce remplacée par un ancêtre ne compte plus comme un mur de la place ; le `repli` ne compte pas dans `camera-coupe` (dessiné seulement de loin). T288 passe chaque zone à parent comme le moteur (`ici: false`).
+- `t383-raccord.test.mjs`, 7 essais : joint du sol, traversée, mêmes faîtes, même église, angles bâtis, serveur d'avant, lignée. Celui des angles échouait sur les paquets d'avant la correction.
+- Sonde : hors `#test` (qui ne charge jamais les zones), `/?zones=1#boucle`.
+- Tronchet v1 ne se rebâtissait pas à l'octet près (786 356 → 820 048) : cause non cherchée.
