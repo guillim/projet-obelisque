@@ -1,4 +1,5 @@
 // Bords ouest et est : chevaux de Marly, chaussée de l'avenue, grilles du jardin, mur des Tuileries.
+import { fenetrer } from './fenetre';
 import * as THREE from 'three';
 import { EDGE, WORLD } from '@shared/world';
 import { OSM_HORSES } from '@shared/map-data';
@@ -29,7 +30,7 @@ export function bords(d: Decor): void {
     const nu = paire(groupe(), [...ms], [...pendant]), pres = inst(nu, vcSmoothP, un), loin = inst(nu, vcSmoothP, un), p = new THREE.Vector3(), c = new THREE.Vector3();
     for (const m of ms) c.add(p.setFromMatrixPosition(m).multiplyScalar(1 / ms.length));
     pres.name = 't230-' + nom; loin.name = 't230-' + nom + '-loin'; loin.visible = false;
-    const poser = (im: THREE.InstancedMesh, morceaux: THREE.BufferGeometry[]) => { im.geometry = paire(groupe(morceaux), [...ms], [...pendant]); im.computeBoundingSphere(); };
+    const poser = (im: THREE.InstancedMesh, morceaux: THREE.BufferGeometry[]) => { im.geometry = paire(groupe(morceaux), [...ms], [...pendant]); im.computeBoundingSphere(); if (im === pres) fenetrer(im); };   // T391
     let gros: THREE.BufferGeometry;
     d.differe.push(() => { gros = morceau(fig(), 'gros'); }, () => { poser(pres, [gros, morceau(fig(), 'fin')]); }, () => { poser(loin, [morceau(fig(), 'loin')]); nu.dispose(); });
     d.lods.push((px, py) => { const dx = px - c.x, dy = py + c.z; pres.visible = proche(pres.visible, Math.sqrt(dx * dx + dy * dy)); loin.visible = !pres.visible; });

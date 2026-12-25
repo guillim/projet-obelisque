@@ -34,6 +34,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   batte?: boolean; batteT?: number; batteV?: number;
   /** T280 (assis.ts) : part de la pose assise (1 assis, 0 debout). */
   assise?: number;
+  /** Foire : racine imposée du corps (repère du siège d'un manège, dans celui du rendu : avant +x, haut +y) ; bras en l'air (0 à 1) ; mains au volant (0 ou 1). */
+  wagon?: THREE.Matrix4; bras?: number; volant?: number;
   /** T341 (assis.ts) : les mains poussent sur le siège qu'on quitte (0 à 1). */
   appui?: number;
   /** T352 (assis.ts) : mains sur le dessus d'une pierre derrière soi : à `recul` m derrière les pieds, à `haut` m au-dessus d'eux ; w : 0 à 1. */
@@ -42,7 +44,7 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
    *  (0 : en élan), vrille : vitesse de pirouette (rad/s). */
   glisse?: number; gPhase?: number; gPousse?: number; vrille?: number; assisRoulis?: number;
   /** T326 (trottinette.ts) : debout sur une trottinette, part de la pose (0 à 1) ; inclinaison en virage (rad, positive à gauche). */
-  trott?: number; trottRoulis?: number;
+  trott?: number; trottRoulis?: number; /** Rang dans GENRES (shared/montures.ts) et tour du pédalier (rad). */ trottGenre?: number; trottPhase?: number;
   /** Geste du corps avec une émoticône (T119, emote.ts) : emo, rang de l'émoticône montrée (shared/emote.ts) ; emoT, secondes depuis qu'elle l'est. */
   emo?: number; emoT?: number;
   /** Maintien à l'arrêt (T73, maintiens.ts) : parle, il parle à quelqu'un (gestes des mains) ; maintien : rang imposé, sinon tiré par personne ;

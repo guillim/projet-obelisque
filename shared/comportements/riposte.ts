@@ -1,4 +1,5 @@
 // Réactions d'un promeneur à un geste reçu (provoqué) : frappé, plaqué, câliné. Mêmes règles pour tous (voir esprit.ts).
+import { quitter } from './bagarre';
 import { aCaractere, agresse, auteurDe, paix } from './caractere';
 import { retenirCalin } from './memoire';
 import { A_HUG, A_KICK, A_NONE, A_PUNCH, A_TAKE, attacked, chase, flee, later, M_CHASE, M_HOLD, M_LATER, type Mind, NPC_LATER_T, rand, rest } from './esprit';
@@ -33,6 +34,6 @@ export function onTaken(m: Mind, minds: readonly Mind[], from: number, dx: numbe
 export function onHugged(m: Mind, from: number, minds: readonly Mind[] = []): void {
   if (m.calm) return;
   // T314 : un câlin laisse un bon souvenir, et fait la paix avec qui l'on avait frappé
-  retenirCalin(m.pers, auteurDe(minds, from)); paix(minds, m, from);
+  retenirCalin(m.pers, auteurDe(minds, from)); paix(minds, m, from); quitter(m);
   if (m.cd <= 0 && rand(m) < P_HUG_BACK) later(m, A_HUG, from); else rest(m);
 }

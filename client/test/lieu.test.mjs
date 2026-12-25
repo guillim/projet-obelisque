@@ -64,6 +64,8 @@ describe('chaque règle échoue sur une copie abîmée', () => {
   });
   it('caméra : glissement aveugle, pans à sa hauteur, blocs hauts', () => {
     // un glissement qui ne regarde pas où il pose la caméra (depuis T160 le vrai vérifie sa place, pas seulement ses deux côtés)
+    // T421 : 3 m d'avance sur 4,7 m de recul, la borne d'avant
+    echoue({ ...K, d: K.d, glisse: (_z, _x, _y, cx, cy, out) => { out[0] = cx * 3; out[1] = cy * 3; return out; } }, 'camera-pres');
     echoue({ ...K, d: K.d, glisse: (_z, _x, _y, cx, cy, out) => { out[0] = -cy * 1.3; out[1] = cx * 1.3; return out; } }, 'camera-derriere');
     echoue(dessine(K, (_x, py) => (py > 200 && py < 450 && py % 3 < PAS ? OEIL | BAS : 0)), 'camera-coupe');
     const blocs = []; for (let by = 210; by < 450; by += 8) for (let bx = -6; bx <= 6; bx += 6) blocs.push(boite(bx, by, 1.5, 1.5));
@@ -78,7 +80,7 @@ describe('chaque règle échoue sur une copie abîmée', () => {
     echoue(monde({ solidesPaquet: [...K.monde.solidesPaquet, boite(q.x, q.y, 0.5, 0.5)] }), 'vie-solides');
   });
   it('toutes les règles ont leur copie abîmée', () => {
-    const essayees = ['marche-mur-invisible', 'marche-corps', 'marche-genou', 'marche-poches', 'solide-sans-dessin', 'marche-eau', 'porte', 'budget-octets', 'budget-triangles', 'budget-appels', 'budget-textures', 'budget-materiaux', 'raccord', 'catalogue', 'camera-derriere', 'camera-coupe', 'camera-masse', 'vie-gens', 'vie-autos', 'vie-sieges', 'vie-solides'];
+    const essayees = ['marche-mur-invisible', 'marche-corps', 'marche-genou', 'marche-poches', 'solide-sans-dessin', 'marche-eau', 'porte', 'budget-octets', 'budget-triangles', 'budget-appels', 'budget-textures', 'budget-materiaux', 'raccord', 'catalogue', 'camera-pres', 'camera-derriere', 'camera-coupe', 'camera-masse', 'vie-gens', 'vie-autos', 'vie-sieges', 'vie-solides'];
     expect(Object.keys(R).sort()).toEqual(essayees.sort());
   });
 });

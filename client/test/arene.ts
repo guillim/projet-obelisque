@@ -16,7 +16,7 @@ import { chokeOpen, DUO_MAX_MS, DUO_SEQ, duoAtkPos, duoEndAt, duoFreeAt, duoTgtP
 import { HUG_GESTURE_S, hugTurn, lullBody } from '@shared/hug';
 import { npcAim, npcCanTake } from '@shared/cibles';
 import { makeProps, type Prop } from '@shared/world';
-import { marcheLibre } from '@shared/comportements/voie';
+import { degage, marcheLibre } from '@shared/comportements/voie';
 
 export const DT = 1 / 60;
 const STILL: PedGo = { dx: 0, dy: 0, speed: 0 };
@@ -125,12 +125,13 @@ export class Arene {
   enVoiture = new Set<number>();
   private ou = (k: number): Vu | null => { const p = this.peds[k]; return p ? { x: p.st.x, y: p.st.y, v: Math.hypot(p.st.vx, p.st.vy), parti: this.enVoiture.has(k) } : null; };
   private libre = (x: number, y: number, tx: number, ty: number) => marcheLibre(x, y, tx, ty, this.props, null);
+  private net = (x: number, y: number) => degage(x, y, this.props);
   private lead(k: number): Lead { const p = this.peds[k]; return { x: p.st.x, y: p.st.y, h: p.st.h, v: Math.hypot(p.st.vx, p.st.vy), car: false }; }
   /** pnj.ts thinkNpc : esprit, puis ami ; un geste décidé part avec les mêmes délais que le joueur. */
   private think(k: number): PedGo | null {
     const m = this.minds[k], self = this.peds[k], ready = free(self) && self.lull <= 0;
     stepCaractere(m, this.minds, self.st.x, self.st.y, this.ou, this.libre, ready, DT);
-    const r = stepEsprit(m, this.minds, self, ready, this.target(m), this.libre, DT);
+    const r = stepEsprit(m, this.minds, self, ready, this.target(m), this.libre, this.net, DT);
     if (r === NPC_NOTHING && m.regard > 0 && m.fr <= 0 && ready) { const v = this.ou(m.vers); if (v) return { dx: 0, dy: 0, speed: 0, fh: Math.atan2(v.y - self.st.y, v.x - self.st.x) }; }
     const f = m.fr > 0 ? stepFriend(m, self.st, this.lead(m.fl), r === NPC_NOTHING && m.mode === 0 && ready, DT) : 0;
     if (r === NPC_NOTHING) {

@@ -20,6 +20,8 @@ import { buildF1 } from './cars-f1';
 import { buildBequille, buildMoto, buildPilote } from './cars-moto';
 import { C_ALU, C_CHROME, detailsHD, feuxProches, barresLoin, garnituresCommunes, wheelHD } from './cars-hd';
 import { AUCUN, debutPhares, DEUX, niveauPhare, PHARES, phareVoiture, poserPhares, UN } from './decor/phares';
+import { ECLAIRS, ECLAIRS_GLSL, ECLAIRS_U, eclairTeinte } from './decor/eclairs';
+import { peindreSol } from './decor/sol-nuit';
 import { coque, enCoque, maillageLoin } from './cars-coque';
 import { conducteur, CONDUCTEUR_TABLES, conducteurGLSL, PIECE_CONDUCTEUR, type Poste } from './cars-conducteur';
 
@@ -672,8 +674,8 @@ export function ombreCuite<M extends THREE.MeshStandardMaterial>(m: M): M {
   const avant = m.onBeforeCompile, cle = m.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
     const verni = sh.vertexShader.includes('varying vec2 vVernis;');
-    sh.uniforms.uOmbre = OMBRE_U; sh.uniforms.uOmbreK = OMBRE_K;
-    sh.vertexShader = 'uniform sampler2D uOmbre; uniform vec4 uOmbreK; varying float vSoleil;\n' + sh.vertexShader.replace('#include <project_vertex>', `{ vec4 pO = vec4( transformed, 1.0 );
+    sh.uniforms.uOmbre = OMBRE_U; sh.uniforms.uOmbreK = OMBRE_K; Object.assign(sh.uniforms, ECLAIRS_U);
+    sh.vertexShader = 'uniform sampler2D uOmbre; uniform vec4 uOmbreK; varying float vSoleil; varying float vPhare;\n' + ECLAIRS_GLSL + sh.vertexShader.replace('#include <project_vertex>', `{ vec4 pO = vec4( transformed, 1.0 );
 #ifdef USE_INSTANCING
  pO = instanceMatrix * pO;
 #endif
@@ -691,12 +693,19 @@ export function ombreCuite<M extends THREE.MeshStandardMaterial>(m: M): M {
  float ou = 0.5 + gx * uOmbreK.x, ov = 0.5 + gz * uOmbreK.y;
  float dedans = clamp( ( 0.5 - abs( ou - 0.5 ) ) * ${(2 * WORLD.halfW / OMBRE_BORD).toFixed(2)}, 0.0, 1.0 ) * clamp( ( 0.5 - abs( ov - 0.5 ) ) * ${(2 * WORLD.halfH / OMBRE_BORD).toFixed(2)}, 0.0, 1.0 ) * clamp( ( ${OMBRE_AIR[1].toFixed(2)} - P.y ) * ${(1 / (OMBRE_AIR[1] - OMBRE_AIR[0])).toFixed(4)}, 0.0, 1.0 );
  float sol = 1.0 - texture2D( uOmbre, vec2( ou, ov ) ).r * dedans;
- vSoleil = sol${verni ? ' * ( 1.0 - vitre );\n vVernis.y *= sol' : ''}; }
+ vSoleil = sol${verni ? ' * ( 1.0 - vitre );\n vVernis.y *= sol' : ''};
+ // T395 : les phares de la voiture de derrière ou d'en face (decor/eclairs.ts)
+ vec3 nPh = objectNormal;
+#ifdef USE_INSTANCING
+ nPh = mat3( instanceMatrix ) * nPh;
+#endif
+ vPhare = uPharesN > 0 ? phareRecu( P, normalize( mat3( modelMatrix ) * nPh ) ) : 0.0; }
 #include <project_vertex>`);
     // l'éclat du vernis : par sommet là où ses gains le sont déjà (niveaux d'une pièce), sinon une multiplication par pixel
     const eclat = 'directionalLights[ 0 ].color * ( vs * ';
     if (!verni && sh.fragmentShader.includes(eclat)) sh.fragmentShader = sh.fragmentShader.replace(eclat, 'directionalLights[ 0 ].color * ( vSoleil * vs * ');
-    sh.fragmentShader = 'varying float vSoleil;\n' + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
+    sh.fragmentShader = 'varying float vSoleil; varying float vPhare;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+ reflectedLight.directDiffuse += ( abs( diffuseColor.rgb ) + 0.03 ) * ${eclairTeinte(ECLAIRS.tole)} * vPhare;`).replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
 void RE_Direct_Ombre( in IncidentLight lumiere, const in vec3 gP, const in vec3 gN, const in vec3 gV, const in vec3 gC, const in PhysicalMaterial matiere, inout ReflectedLight recue ) {
 	lumiere.color *= vSoleil; RE_Direct_Physical( lumiere, gP, gN, gV, gC, matiere, recue ); }
 #undef RE_Direct
@@ -972,7 +981,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   const white = new THREE.Color(1, 1, 1);
   for (const mm of M) for (const im of [mm.paint, mm.lamps, mm.mid, mm.far, ...(mm.coque ? [mm.coque] : [])]) for (let k = 0; k < im.instanceMatrix.count; k++) im.setColorAt(k, white);
   // taches au sol : par voiture, un contact doux sous la caisse (T45) et, sans ombre dynamique, la tache d'ombre portée (T36) ; un seul draw call
-  const { im: shadow, tuile } = taches(n * 2); shadow.name = 'ombres-voitures'; shadow.count = 0; scene.add(shadow);
+  const { im: shadow, tuile } = taches(n * 4); shadow.name = 'ombres-voitures'; shadow.count = 0; scene.add(shadow);
   // halos des feux (additifs), 4 par voiture ; les rouges s'intensifient au freinage
   const tex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d')!, gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,0.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
@@ -1068,15 +1077,20 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       // B363 (T172) : l'ombre portée d'une voiture garée est cuite dans le sol (`ombresGarees`, `decor/sol-texture.ts`), pas de tache étirée
       // T185 (B138) : tuile à la forme de la voiture, couchée vers l'opposé du soleil (côtés du parallélogramme dans le repère de la voiture)
       if (ext && i < stillFrom) { ombrePortee(L - 0.7, W - 0.55, ex, ey, OP); tmp.set(OP[0], 0, -OP[2], ex / 2, 0, 1, 0, 0, -OP[1], 0, OP[3], -ey / 2, 0, 0, 0, 1); tuile.array[shadow.count] = TACHE.VOITURE; shadow.setMatrixAt(shadow.count++, tmp.premultiply(solM)); }
-      // T45 : contact sous la caisse, toujours là (bord estompé, noir sous le plancher) : la voiture est posée, ombre dynamique ou non
-      const pose = c.cab ? Math.max(0.3, 1 - Math.abs(c.cab) * 1.1) : 1;   // moto sur une roue : le contact se resserre sous la roue posée
-      p.set((sp.xF + sp.xR) / 2 + (1 - pose) * (c.cab > 0 ? sp.axR : sp.axF), 0, 0); tmp.compose(p, q, sz.set((L - 0.7 + 2 * CAISSE_MARGE) * pose, 1, W - 0.55 + 2 * CAISSE_MARGE)); tuile.array[shadow.count] = TACHE.CAISSE; shadow.setMatrixAt(shadow.count++, tmp.premultiply(solM));
+      // T45 : contact sous la caisse, toujours là (bord estompé, noir sous le plancher et au pied des pneus, T396) : la voiture est posée,
+      // ombre dynamique ou non ; projetée en l'air, elle n'assombrit plus le sol (`pres` : 1 posée, 0 à 1,5 m)
+      const pose = c.cab ? Math.max(0.3, 1 - Math.abs(c.cab) * 1.1) : 1, pres = Math.max(0, 1 - c.z / 1.5);   // moto sur une roue : le contact se resserre sous la roue posée
+      if (!pres) continue;
+      p.set((sp.xF + sp.xR) / 2 + (1 - pose) * (c.cab > 0 ? sp.axR : sp.axF), 0, 0); tmp.compose(p, q, sz.set((L - 0.7 + 2 * CAISSE_MARGE) * pose * pres, 1, (W - 0.55 + 2 * CAISSE_MARGE) * pres));
+      tuile.array[shadow.count] = sp.wz ? TACHE.CAISSE : TACHE.PIEDS; shadow.setMatrixAt(shadow.count++, tmp.premultiply(solM));
+      // T396 : la moto n'a que deux pneus, dans son axe : une tache chacun, celle de la roue levée se referme
+      if (!sp.wz) for (const ax of [sp.axF, sp.axR]) { const k = pres * (c.cab * ax > 0 ? Math.max(0, 1 - Math.abs(c.cab) * 6) : 1); p.set(ax, 0, 0); tmp.compose(p, q, sz.set(k, 1, 0.62 * k)); tuile.array[shadow.count] = TACHE.PIEDS; shadow.setMatrixAt(shadow.count++, tmp.premultiply(solM)); }
     }
     for (const mm of M) { mm.tour.needsUpdate = mm.tourN.needsUpdate = true; for (const im of [mm.paint, mm.glass, mm.trim, mm.lamps, mm.wheel, mm.mid, mm.far, mm.trimHD, mm.wheelHD, ...(mm.coque ? [mm.coque] : [])]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
     shadow.instanceMatrix.needsUpdate = tuile.needsUpdate = true;
   }
   const prev = scene.onBeforeRender;
-  scene.onBeforeRender = (r, sc, camera, ...rest) => { prev.call(scene, r, sc, camera, ...rest); assign(camera); if (PHARES.nuit) poserPhares(camera.position); };
+  scene.onBeforeRender = (r, sc, camera, ...rest) => { prev.call(scene, r, sc, camera, ...rest); assign(camera); if (PHARES.nuit) { poserPhares(camera.position); peindreSol(camera as THREE.PerspectiveCamera); } };
 
   return {
     lod: i => st[i].hd ? 3 : st[i].hid ? -1 : st[i].lod, suivie(i) { suivie = i; }, figees(on) { figees = on; },

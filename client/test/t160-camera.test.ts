@@ -31,12 +31,12 @@ describe('T160 : cadrage', () => {
     const n = dos(); Object.assign(cam, { dist: 8.6, height: 3.7 }); const v = dos();
     expect(n / v).toBeGreaterThan(1.2); expect(n).toBeGreaterThan(0.21); expect(n).toBeLessThan(0.3); expect(v).toBeLessThan(0.21);
   });
-  it('au volant, la voiture ne passe jamais sous le compteur de vitesse, sur les deux tailles d\'iPhone', () => {
-    // le compteur (38 px de haut, mesuré sur la page) finit à `base` + 38 px du bas ; marge basse de l'écran (barre d'accueil) : 0 ou 21 px
-    const [, base, part] = PAGE.match(/#speed\{bottom:calc\((\d+)px \+ var\(--sb\) \* (\.\d+)\)/)!.map(Number), haut = (sb: number) => base + part * sb + 38;
+  it('au volant, roues droites, la voiture reste à plus de 5 px au-dessus du compteur de vitesse, sur les deux tailles d\'iPhone', () => {
+    // haut du compteur : `base` px du bas, plus sa hauteur mesurée sur la page (38 px ; 28 px sur le petit écran, T421) ; marge basse de l'écran (barre d'accueil) : 0 ou 21 px
+    const [, base, part] = PAGE.match(/#speed\{bottom:calc\((\d+)px \+ var\(--sb\) \* (\.\d+)\)/)!.map(Number);
+    const seuil = +PAGE.match(/@media \(max-height:(\d+)px\)\{#speed\{font-size:17px;padding:2px 11px\}\}/)![1], haut = (h: number, sb: number) => base + part * sb + (h <= seuil ? 28.1 : 38);
     for (const h of [390, 297]) for (const v of [0, 0.5, 1]) { const c = copie(cadreAuto(v, false));
-      // sans marge : les pneus arrière au-dessus ; avec elle : le pare-chocs
-      expect(ecran(c, AUTO, -1.9, 0) * h, `${h} px, vitesse ${v}`).toBeGreaterThan(haut(0) + 5); expect(ecran(c, AUTO, -2.3, 0.3) * h, `${h} px, vitesse ${v}`).toBeGreaterThan(haut(21)); }
+      expect(ecran(c, AUTO, -1.9, 0) * h, `pneus, ${h} px, vitesse ${v}`).toBeGreaterThan(haut(h, 21) + 5); expect(ecran(c, AUTO, -2.3, 0.3) * h, `pare-chocs, ${h} px, vitesse ${v}`).toBeGreaterThan(haut(h, 21) + 8); }
   });
   it('la moto, le scooter des neiges et le ballon tenu gardent leur cadre d\'avant', () => {
     for (const v of [0, 0.4, 1]) { const c = cadreAuto(v, true); expect(c.recul).toBeCloseTo((8.6 + v * 1.6) * 0.6, 5); expect(c.haut).toBeCloseTo(3.7 * 0.66, 2); }
@@ -48,7 +48,7 @@ describe('T160 : cadrage', () => {
     expect((copie(cadrePied(0, 1, 0)).recul - copie(cadrePied(0, 0, 0)).recul) / 30).toBeLessThan(0.1);
   });
   it('le rendu lit ces deux fonctions et aucune distance de son côté', () => {
-    expect(RENDU).toMatch(/recul: dist, haut \} = cadreAuto\(sp, moto\)/); expect(RENDU).toMatch(/recul: back, haut \} = cadrePied\(camLift, camBal, camTrott\)/);
+    expect(RENDU).toMatch(/recul: dist, haut \} = cadreAuto\(sp, moto\)/); expect(RENDU).toMatch(/recul: back, haut \} = cadrePied\(camLift, camBal, camTrott, GENRES\[maTrott\.genre\]\.recul\)/);
     expect(RENDU).not.toMatch(/cam\.dist|cam\.height|camDist|camHeight/);
   });
 });

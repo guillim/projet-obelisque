@@ -6,10 +6,11 @@
 // Les dallages (terre-plein, anciens fossés, refuges, trottoirs) sont surélevés : leur dessus est fusionné dans le
 // maillage du sol (même matériau, même texture), leur bordure de granit est un seul maillage à couleurs de sommets.
 import * as THREE from 'three';
-import { OMBRE_SOL, ombreUniquePars, PIERRE_NUIT, SOL_SOLEIL } from './soleil';
+import { OMBRE_SOL, OUVERT, ombreUniquePars, PIERRE_NUIT, SOL_SOLEIL } from './soleil';
 import { BLOCKS, DIR_ISLETS, EDGE, groundAt, ISLETS, KERB_H, lanePoint, laneS, LANES, SLAB_H, surfaceAt, WORLD } from '@shared/world';
 import { OSM_ISLAND } from '@shared/map-data';
 import { OSM_KERB_DROPS, PARIS_CROSSINGS } from '@shared/marks-data';
+import { poseNuit, SOL_NUIT_PARS, SOL_NUIT_U } from './decor/sol-nuit';
 
 type P2 = [number, number];
 type Poly = readonly P2[];
@@ -105,14 +106,14 @@ export function kerbGeometry(): THREE.BufferGeometry {
 export const FONTE_REFLET = 0.055;
 export function kerbMaterial(sol: THREE.Texture): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ color: 0xb9b7b0 });
-  m.onBeforeCompile = sh => { sh.uniforms.solCarte = { value: sol }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solSoleil = SOL_SOLEIL;
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, SOL_NUIT_U); sh.uniforms.solCarte = { value: sol }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.uDevantO = OUVERT.boite; sh.uniforms.uOuvert = OUVERT.ombre; sh.uniforms.solSoleil = SOL_SOLEIL;
     // T257 : classe de pierre de nuit des bordures (la ligne est posée par `aoSol`, qui garde ces uniformes)
     sh.uniforms.pierreNuitA = PIERRE_NUIT.bordure.a; sh.uniforms.pierreNuitB = PIERRE_NUIT.bordure.b;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aK;\nvarying vec4 vK;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n vK = vec4( aK, ( position.x + ${HW.toFixed(2)} ) / ${(2 * HW).toFixed(2)}, ( ${HH.toFixed(2)} - position.z ) / ${(2 * HH).toFixed(2)} );`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec4 vK;
-uniform sampler2D solCarte;
+uniform sampler2D solCarte;${SOL_NUIT_PARS}
 float plaqueFonte = 0.0;
 float kH( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }`)
       .replace('#include <lights_lambert_pars_fragment>', '#include <lights_lambert_pars_fragment>' + ombreUniquePars('Lambert'))
@@ -139,7 +140,7 @@ float kH( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }`)
 	  float grain = ( kH( floor( vK.x * 40.0 ) + floor( vK.y * 9.0 ) * 57.0 ) - 0.5 ) * 0.1 * clamp( 1.0 - px * 20.0, 0.0, 1.0 );
 	  diffuseColor.rgb *= ( ton + grain + 0.12 * arete ) * mix( vec3( 1.0 ), vec3( 0.82, 0.78, 0.72 ), pied ) * ( 1.0 - 0.6 * joint ) * ( 1.0 - 0.3 * smoothstep( 1.9, 2.0, vK.y ) ); }`)
       .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',
-        `vec3 outgoingLight = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) * mix( solOmbre, solSoleil, solReste ) + totalEmissiveRadiance;
+        `vec3 outgoingLight = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) * mix( solOmbre, solSoleil, solReste ) + totalEmissiveRadiance;${poseNuit('vK.zw')}
 	#if NUM_DIR_LIGHTS > 0
 	// la fonte luit un peu face au soleil (un lobe large, sur la plaque seulement, éteint dans l'ombre ; T163 : FONTE_REFLET)
 	if ( plaqueFonte > 0.0 ) outgoingLight += directionalLights[ 0 ].color * ( plaqueFonte * solReste * ${FONTE_REFLET.toFixed(3)} * pow( max( dot( normal, normalize( directionalLights[ 0 ].direction + normalize( vViewPosition ) ) ), 0.0 ), 24.0 ) );

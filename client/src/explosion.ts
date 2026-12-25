@@ -20,6 +20,9 @@ const AVANCE = 2.5;
 // flottants par sommet : départ (3), vitesse (3), naissance / durée / taille / graine (4), genre, force, hauteur du sol (3)
 const PAS = 13;
 // FLAMME : langue de feu dressée ; FEU : volute de la boule, qui refroidit en fumée ; de 1 à 1,4, la fumée s'éclaircit (noire, grise, poussière)
+/** Poussière d'un choc (T396) : voile bas et large, `plat` fois moins haut que large, qui s'ouvre de `ouvre[0]` à la somme des deux en parts de sa
+ *  taille ; bord de densité `bord` (0,72 pour une fumée) ; `relief` : part de l'ombrage en volutes qui lui reste, le reste est plan, comme un nuage fin. */
+export const VOILE = { plat: 0.5, ouvre: [0.45, 2.15], bord: 1.3, relief: 0.22 };
 const FLAMME = -1, FEU = 0, FUMEE = 1, POUSSIERE = 1.4, ETINCELLE = 2, LUEUR = 3, LUEUR_FEU = 4;
 // T224 (B315) : la lueur d'une épave au sol, un seul carré qui vit autant que ses flammes : côté (m), fondus d'entrée et de sortie (s)
 const LUEUR_M = 10, LUEUR_FONDU = 0.5;
@@ -194,8 +197,8 @@ void main() {
 	// l'élan s'amortit, puis le vent emporte et la chaleur fait monter
 	float k = ( 1.0 - exp( - t * 3.6 ) ) / 3.6, tv = ( t - k ) * ( 1.0 + ${COUCHE.toFixed(2)} * t );
 	vec3 c = aPos + aVel * k + vec3( uVent.x * tv, ( aGenre.x < 0.5 ? 1.6 : 1.7 - 3.6 * ( aGenre.x - 1.0 ) ) * ( t - k ), uVent.y * tv );
-	float taille = aVie.z * ( aGenre.x < 0.5 ? 0.35 + 0.85 * pow( age, 0.35 ) : 0.5 + 1.5 * sqrt( age ) ), an = aVie.w * 6.283 + ( aVie.w - 0.5 ) * 1.2 * t, co = cos( an ), si = sin( an );
-	vec2 q = mat2( co, si, - si, co ) * coin * taille; mat2 inv = mat2( co, - si, si, co );
+	float taille = aVie.z * ( aGenre.x < 0.5 ? 0.35 + 0.85 * pow( age, 0.35 ) : aGenre.x > 1.35 ? ${VOILE.ouvre[0].toFixed(2)} + ${VOILE.ouvre[1].toFixed(2)} * sqrt( age ) : 0.5 + 1.5 * sqrt( age ) ), an = aVie.w * 6.283 + ( aVie.w - 0.5 ) * 1.2 * t, co = cos( an ), si = sin( an );
+	vec2 q = mat2( co, si, - si, co ) * coin * taille; if ( aGenre.x > 1.35 ) q.y *= ${VOILE.plat.toFixed(2)}; mat2 inv = mat2( co, - si, si, co );
 	vec3 s = ( viewMatrix * vec4( uSoleil, 0.0 ) ).xyz; vSol = vec3( inv * s.xy, s.z ); vHaut = inv * vec2( 0.0, 1.0 );
 	vec4 mv = viewMatrix * vec4( c, 1.0 );
 	// contre la caméra, le fragment shader la rend transparente : autant ne rien dessiner
@@ -226,15 +229,16 @@ void main() {
 	else {
 		vec4 s = texture2D( vol, vUv ); vec3 nv = normalize( vec3( s.rg * 2.0 - 1.0, 0.8 ) );
 		// le bruit glisse dans la bouffée : elle roule et s'effiloche au lieu de pâlir d'un bloc
-		float n = texture2D( bruit, vUv * 1.3 + vEtat.w * 5.0 + vec2( 0.0, age * 0.5 ) ).r, clair = clamp( ( vEtat.y - 1.0 ) * 2.5, 0.0, 1.0 );
-		float soleil = clamp( dot( nv, vSol ) * 0.6 + 0.4, 0.0, 1.0 ), ciel = 0.5 + 0.5 * dot( nv.xy, vHaut );
+		float n = texture2D( bruit, vUv * 1.3 + vEtat.w * 5.0 + vec2( 0.0, age * 0.5 ) ).r, clair = clamp( ( vEtat.y - 1.0 ) * 2.5, 0.0, 1.0 ), doux = clamp( ( vEtat.y - 1.0 ) * 8.0, 0.0, 1.0 );   // doux : poussière, et vapeur d'un moteur
+		float relief = 1.0 - ${(1 - VOILE.relief).toFixed(2)} * doux;
+		float soleil = mix( 0.8, clamp( dot( nv, vSol ) * 0.6 + 0.4, 0.0, 1.0 ), relief ), ciel = 0.5 + 0.5 * dot( nv.xy, vHaut ) * relief;
 		// suie noire près du feu, qui grisonne en montant ; poussière beige. Soleil à demi désaturé : sa teinte chaude brunissait la suie
 		float gris = vEtat.y < 0.5 ? 0.25 + 0.5 * smoothstep( 0.3, 1.0, age ) : age;
-		vec3 alb = mix( mix( vec3( 0.03, 0.03, 0.033 ), vec3( 0.2, 0.2, 0.208 ), gris * gris ), vec3( 0.42, 0.37, 0.3 ), clair );
+		vec3 alb = mix( mix( vec3( 0.03, 0.03, 0.033 ), vec3( 0.2, 0.2, 0.208 ), gris * gris ), vec3( 0.5, 0.455, 0.39 ), clair );
 		vec3 dir = mix( uSun, vec3( dot( uSun, vec3( 0.3, 0.59, 0.11 ) ) ), 0.55 );
 		// ambiance : le ciel surtout, un peu du sol par-dessous, à demi désaturée (la nuit du passage a un sol rose vif et un ciel bleu vif)
 		vec3 amb = uSky * ( 0.5 + 0.5 * ciel ) + uGround * ( 0.12 * ( 1.0 - ciel ) ); amb = mix( amb, vec3( dot( amb, vec3( 0.3, 0.59, 0.11 ) ) ), 0.5 );
-		c = alb * ( dir * ( soleil * soleil * 0.85 ) + amb * 1.5 ) * ( 0.62 + 0.38 * s.b );   // face au soleil, face au ciel, creux sombres
+		c = alb * ( dir * ( soleil * soleil * 0.85 ) + amb * 1.5 ) * ( 1.0 - 0.38 * relief * ( 1.0 - s.b ) );   // face au soleil, face au ciel, creux sombres
 		couvre = 1.0;
 		float dens = s.a * ( 0.6 + n );
 		if ( vEtat.y < 0.5 ) {
@@ -244,8 +248,8 @@ void main() {
 			c = c * ( 1.0 - clamp( h, 0.0, 0.8 ) ) + feu( h ) * ( 0.6 + 0.4 * s.b );
 		} else {
 			// fumée : bord large et doux, rongé par le bruit avec l'âge
-			float use = 0.02 + 0.5 * age * age;
-			a = smoothstep( use, use + 0.72, dens * 1.3 ) * vEtat.z * smoothstep( 0.0, 0.06, age ) * ( 1.0 - smoothstep( 0.5, 1.0, age ) );
+			float use = 0.02 + ( 0.5 - 0.3 * doux ) * age * age;
+			a = smoothstep( use, use + 0.72 + ${(VOILE.bord - 0.72).toFixed(2)} * doux, dens * 1.3 ) * vEtat.z * smoothstep( 0.0, 0.06, age ) * ( 1.0 - smoothstep( 0.5, 1.0, age ) );
 			// dessous éclairé par le feu, au début
 			if ( vEtat.y < 1.1 ) c += vec3( 0.55, 0.17, 0.02 ) * pow( max( 0.0, 1.0 - age * 4.0 ), 2.0 ) * ( 1.3 - ciel );
 		}
@@ -351,10 +355,10 @@ void main() {
       // reflet bref au sol, plus large que les voitures
       eclair(now, x, y, 0.22, fort ? 8 : 6, 0.9);
       // poussière née au sol de part et d'autre des voitures, chassée le long de la tôle : large et basse
-      for (let i = 0, n = fort ? 16 : 10; i < n; i++) {
+      for (let i = 0, n = fort ? 12 : 8; i < n; i++) {
         const c = i % 2 ? -1 : 1, d = 0.7 + R() * 1.1, a = R() * 6.283, v = 5 + R() * (fort ? 7 : 4.5);
         emit(now, POUSSIERE, x + tx * c * d + Math.cos(a) * 0.35, y + ty * c * d + Math.sin(a) * 0.35, 0.3 + R() * 0.2, tx * c * v + Math.cos(a) * 1.2, ty * c * v + Math.sin(a) * 1.2, 0.4,
-          (fort ? 1.3 : 1.1) + R() * 0.5, (fort ? 0.95 : 0.8) + R() * 0.35, 0.6 + R() * 0.2, R() * 0.05);
+          (fort ? 1.3 : 1.1) + R() * 0.5, (fort ? 1.15 : 0.95) + R() * 0.45, 0.42 + R() * 0.16, R() * 0.05);
       }
       // étincelles fines, rasantes, en éventail le long de la tangente, de part et d'autre des voitures
       for (let i = 0, n = fort ? 70 : 42; i < n; i++) {
@@ -364,13 +368,13 @@ void main() {
     },
     moteur(x, y, now) {
       // deux fumées distinctes : sombre et dense au capot, vapeur claire qui traîne plus bas
-      emit(now, FUMEE + 0.12, x + (R() - 0.5) * 0.4, y + (R() - 0.5) * 0.4, 0.9 + R() * 0.2, (R() - 0.5) * 0.8, (R() - 0.5) * 0.8, 1 + R() * 0.7, 1.3 + R() * 0.7, 0.5 + R() * 0.25, 0.75, 0, 0, 0.75);
+      emit(now, FUMEE + 0.12, x + (R() - 0.5) * 0.4, y + (R() - 0.5) * 0.4, 0.9 + R() * 0.2, (R() - 0.5) * 0.8, (R() - 0.5) * 0.8, 1 + R() * 0.7, 1.3 + R() * 0.7, 0.5 + R() * 0.25, 0.6, 0, 0, 0.75);
       emit(now, FUMEE + 0.3, x + (R() - 0.5) * 0.6, y + (R() - 0.5) * 0.6, 0.5 + R() * 0.2, (R() - 0.5) * 1.6, (R() - 0.5) * 1.6, 0.3, 1.4 + R() * 0.6, 0.7 + R() * 0.3, 0.3);
     },
     boom(x, y, now) {
       eclair(now, x, y, 1, 20, 1);
       // poussière chassée au ras du sol, en anneau ; fumée qui prend le relais de la boule ; puis la boule, ses étincelles et ses braises
-      for (let i = 0; i < 10; i++) { const a = (i + R()) / 10 * 6.283, v = 7 + R() * 5; emit(now, POUSSIERE, x + Math.cos(a), y + Math.sin(a), 0.4, Math.cos(a) * v, Math.sin(a) * v, 0.5, 1.2 + R() * 0.7, 1.3 + R() * 0.6, 0.5); }
+      for (let i = 0; i < 10; i++) { const a = (i + R()) / 10 * 6.283, v = 7 + R() * 5; emit(now, POUSSIERE, x + Math.cos(a), y + Math.sin(a), 0.4, Math.cos(a) * v, Math.sin(a) * v, 0.5, 1.2 + R() * 0.7, 1.4 + R() * 0.6, 0.45); }
       for (let i = 0; i < BOOM.fumee; i++) emit(now, FUMEE, x + (R() - 0.5) * 2, y + (R() - 0.5) * 2, 1.6 + R() * 1.6, (R() - 0.5) * 2, (R() - 0.5) * 2, 3 + R() * 4, 3.4 + R() * 1.4, 2.7 + R() * 1.3, 0.9, 0.5 + i * 0.13);
       for (let i = 0; i < BOOM.feu; i++) { const a = R() * 6.283, u = Math.sqrt(R()), v = u * 7, haut = i % 3 === 0; emit(now, FEU, x + Math.cos(a) * u * 0.7, y + Math.sin(a) * u * 0.7, 0.8 + R() * 0.6, Math.cos(a) * v, Math.sin(a) * v, haut ? 6 + R() * 6 : 1 + R() * 5, 0.95 + R() * 0.75, 2.9 + R() * 1.8, 1, R() * 0.1); }
       for (let i = 0; i < 46; i++) { const a = R() * 6.283, v = 5 + R() * 13; emit(now, ETINCELLE, x, y, 0.7, Math.cos(a) * v, Math.sin(a) * v, 1.5 + R() * 9, 0.5 + R() * 0.8, 0.028 + R() * 0.025); }

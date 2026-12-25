@@ -31,8 +31,8 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T442 | **Scenery fixes on the route to Saint-Lazare** (T440, points 3 to 11) | doing | builder-visual | Bare corner, bicycle wheels, brown triangles, chequered crossing at the Havre gate, Opéra back, roof triangle, square trunks, sky slit |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
 | T411 | **The hero brakes instead of freezing upright** (B628) | review | builder-visual | Pose layer `freinage.ts`, controls unchanged: hips back, knees bent, arms out, by speed lost; everyone. Merge after PR #192. Left: his iPhone; run stop is subtle at the game camera |
-| T401 | **Rare spontaneous scuffles between passers-by** (B642; owner, 25 Dec: « c'est une bonne idée, mais assez rare dans le jeu ») | doing | builder-gameplay | Never on the player unprovoked. `comportements.md` |
-| T391 | **Crowd views under 350,000 triangles** | doing | builder-visual | After T371, T390 and with B745. (78,−64) heading 135°: 529,024 at night, 442,015 by day; 1,192 of 3,528 night views over. Behind the stage the hidden audience is still drawn. Same look, fewer calls too. Backlog B743, B744 |
+| T397 | **West gardens and white statues that hold at the closer camera** | doing | builder-visual | Sawn-off far trunks, flat plates in the near crowns (B530), blank white horses and pedestals (B547, B68). Backlog B754, B755 |
+| T398 | **People close to the lens** (B163, B237, B774) | doing | builder-visual | Helmet hair, cap shells, white burns on the grey-haired man, twins side by side, faces without the light of the place at Christmas. Backlog B756, B757 |
 
 ## Backlog (not ordered, not started)
 
@@ -61,7 +61,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B72 | (T130, in review: the fall forward and the prone get-up are written and in the game; still open: a real pivot clip, start/stop clips) A fall-forward clip and prone get-up for people hit from behind; a real pivot clip; start/stop clips. Neither pack has them (only `Hit_Knockback` and `LayToIdle`): to be written with `Body` of `tools/anim/prise.py`; `retarget.py` runs on this Mac and reproduces `anim-data.ts` byte for byte. Where to start: PROGRESS, T129. A forward fall must still raise `tilt` (T116 reads it in `guet.ts`). |
 | B102 | (T123: not reached) T40: lay the far blocks out from OpenStreetMap building footprints (today hand-laid from the real plan), and bend the Seine west of the bridge as in reality once T38 shows the water (the pylon bridge sits on a straight river). |
 | B100 | T38: car paint reflections are soft because the env map has 128 px cube faces (512 × 256 source; read from the PMREM code, not measured); a 1024 × 512 source would sharpen cloud edges on hoods for about +4.7 MB of GPU memory (estimate, not measured) and a longer PMREM at load: measure on an iPhone before deciding. |
-| B110 | T49: tyre smoke and wheel dust (`effects.ts`) are unlit, cross walls and cars, and meet the ground on a hard line. T251 did the crash smoke (`explosion.ts`: scene lights, a floor fade computed per puff, no depth texture); the tyre smoke can take the same floor fade. |
+| B110 | T49: tyre smoke and wheel dust (`effects.ts`) cross walls and cars. Scene light and floor fade done by T396. |
 | B533 | T251: crash smoke still cuts on walls, posts and other cars (flat squares; the soft alpha only hides part of it): a clip plane per puff, written at birth from the nearest static, would fade it (3 floats per vertex). Puffs take no cast shadow. |
 | B112 | T49: baked crown shadows stay still while the crowns sway. T115 tried a shimmer in the ground shader and took it out (it cannot tell tree shade from lamp-post shadows); ways to tell them apart, none nearly free: `PLAN-archive.md`. `sol.test.ts` fails if the ground shader modulates the baked shade. |
 | B109 | (T114: fine up to 2.2 m/s) Open: a body coming straight from behind at 2.5 m/s or more still shoves an ambient walker; walkers ignore each other (their segments are disjoint by construction). |
@@ -82,6 +82,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B645 | T313: fist close up is lumpy, half-closed hand makes a ring in a run, held things not gripped, shadow keeps the open hand; worth it only with a closer camera (T160) |
 | B774 | T160: someone standing 1 to 3 m behind the player covers his legs or his whole body (people never dissolve, T263 leaves them out); same before, larger on screen since the camera is closer |
 | B775 | T160: from the stage's edge facing the concert audience, the test page draws up to 460,000 triangles (448,000 before T160), over the 350,000 limit |
+| B778 | T421: back to the church, cornice undersides beyond the player's plane float at the top left (its walls seen from behind are not drawn); same before T160 |
 | B237 | Crowd hair is still a helmet beside a full person (PROGRESS T96). T97 dropped by the owner (23 Dec); code kept on `origin/t97-cheveux-foule` (562efb25), not merged. |
 | B341 | T64d: since the second pass the cube's whole south face is a stair and a light runs up its steps on the beat, so it reads as a stair from about 30 m; from the cabins' door (62.5 m) the cube is still small, between a lamp and the concert banner. If the owner does not find it: a path of light on the ground from the cabins, or a festival-goer climbing it. | later |
 | B343 | T64d: judge on the iPhone the camera that enters the cube (with the back to a face the faces vanish and one sees through it, between the beams of light), and the 0.18 s during which the top hides the player at the start of the jump from the top. The rule (`vueCube`) is tested in vitest; `cameraCube` itself only by its source lines and by per-step measures in a page. | later |
@@ -118,7 +119,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B543 | Found in T255: the night view of the obelisk at 30 m draws 371,821 triangles (364,372 on main before T255; watch level 350,000): find what to drop at night (festival objects, crowd detail) or lower `LAMPE_PIERRE.triangles` and `LOIN.max` |
 | B561 | Left of PR #95 (T64c): no test that a lamp the lamplighters keep dark lights no wall pool nor stone; the lamplighters and their lamps not looked at after the merge; the booth reads as a black block from behind |
 | B547 | Review of 24 Dec: the coach at the avenue closure is a box with painted windows, the Marly pedestals one-colour blocks (with B535). | todo | builder-visual | |
-| B550 | Found in T257: car headlamps light the road only; the car ahead, people and walls stay dark, and the additive core flattens the ground's joints. Upright fans on the nearest solid ahead (the reach grid of `decor/phares.ts` knows it), a `FEUX`-like uniform for people, or the pool merged into `nuit-flaques` to take the draw call back. | todo | builder-visual | |
 | B551 | Left from T257 (review of 24 Dec, rank 10): the south bank seen from (0, −120, −N) is a dark band: a scatter of lit windows (`fenetresLoin` only takes façades facing the obelisk within 460 m) and a few quay lamps with their streak in the Seine, as quads in `nuit-flaques`. | todo | builder-visual | |
 | B553 | After T258: the baked self-shade exists on crowd bodies only; pack bodies at their 2nd and 3rd level (pedestrians from 13 m, crowd people in a place from 5.5 m) have none, and the near material has no attribute left (16 of 16): the normal's length could carry it too, with one varying. Also fit T120's colour bands again at the 14 m swap, and give the far silhouettes the same mean |
 | B557 | After T262: at the 14 m swap a plain top becomes checked in one image (older); the far contrast is 32 % in at the 16 m give-back, not measured (`t83`) |
@@ -132,7 +132,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B638 | T302: garden statues from scans: threedscans.com has them but shows no licence text; Sketchfab CC BY needs an account |
 | B609 | T285: hub lawns beyond x = 600 are flat green planes seen from the garden's east end (`lointain.ts`) |
 | B611 | (T293) Former lanes on the palace setts read as pale parallel bands; north raised area (58, 128) plain, 11 levels lighter. |
-| B612 | (T293) No warm ground sheen near lamps at night (no lamp term in the ground shader). |
 | B606 | T284: `inst[].large` and `teinte` of tree lots are used by no pack: remove them or use them |
 | B607 | T284: at the gate swap far walls show no windows, zone roof line fuller |
 | B615 | T288: square's south edge looking north, rue Royale still open: 147 to 154 calls, 370,915 triangles |
@@ -144,7 +143,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B614 | T287: hub's far pavilions (`tuileries-loin`) still the old boxes |
 | B621 | (T295) The painted skyline does not take the haze's warm bearing. |
 | B626 | (T295 look) After a parked car is taken (T300), two small dark blotches stay at the kerb where its nose stood, seen at (−91.5, −56.1) in tree shade; not compared with `main` without T295. |
-| B623 | T296: a dark ground patch stays where an opened stage or truck stood; lifting the ground's shadow term changed nothing. The truck's awning edge and the fir's lamp points stay too. |
 | B660 | T299: bag straps are one rigid shape for five bodies (worst vertex 3.7 cm off f2's chest, 4.0 cm off f1's back): a fit per body (shear, or strap points moved per model) or straps that follow the clavicles. Lenses are decagons at 1 m: a 12-sided fan without the degenerate centre triangles fits the 90 triangles. |
 | B661 | T299: a lighter bag shape beyond about 12 m (needs its own instanced mesh: one draw call per kind, to weigh against the triangles saved per bag); a tote or handbag as a third kind (needs an arm pose). |
 | B666 | Seen on 25 Dec from the start view at night: the back of a festival light banner hung on a lamp post (`panneau()`, `client/src/decor/festival.ts:639`) is a plain black rectangle against the sky; give it the front's lettering or a lit fabric back | later |
@@ -179,7 +177,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B676 | T325: parked scooters and motorbikes in the rue Royale (placed by the zone's pack; `DEUX_ROUES` and `decor/deux-roues.ts` are square only) |
 | B712 | Caméra à pied sans collision (T361) | todo |
 | B713 | Triangles des Tuileries presque au plafond (T361) | todo |
-| B745 | People's own draw calls: 60 of 159 in the worst view (78,−64). First the hair, a second call per body and level (17 there), then fewer levels per body | todo |
+| B745 | People's own draw calls: after T391 still some 70 at (78,−64) facing 135°. Hair is a second call per body and level: one call needs an alpha test on the whole body | todo |
+| B743 | `festival-tentacules` and `festival-feux` (35,858 triangles, rewritten each frame) are sent whole: sort their parts by view | todo |
+| B744 | Crowd bodies in the shade by day: dark tops about twice too light (linear) against the full person (T391) | todo |
 | B639 | T303: no truly fat body yet | later |
 | B737 | T382 : sol de Tronchet à 37 cm par texel en travers (46 avant T384), budget des textures à 88 % | todo |
 | B746 | Christmas without the people pack: the ten fallback bodies keep bare arms and legs (T393) | todo |
@@ -234,10 +234,15 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B690 | T350: zone passers-by given loop 4 (`vie-zones.ts`) keep one frozen image beyond 14 m: give them a turn of talk |
 | B691 | T350: listeners turn only the head, never step or turn the body to the new speaker |
 | B697 | T353 : suiveur collé à son meneur (< 0,3 m) jusqu'à 20 s ; empreintes à refaire |
+| B776 | Scuffles differ between phones if started at once | later |
+| B771 | Walkers cross a scuffling pair | later |
+| B770 | No strike or hug on a kick scooter rider (`meBody.lock`, T413) | later |
 | B772 | T194: hide the rue Royale lane end from the crossing and the last 45 m of the street too (deeper cross street: move the separators, extend the area) | todo |
 | B780 | T410: passers-by walk through the crêpe queue | later |
-| B702 | Scenery look of 25 Dec, the rest: blind gables; leaf bits in the sky, rue Royale planes; night ground an even blue sheet (B612) | later |
-| B784 | Zone strollers only use the seats of the people seated at load (28, 8): the pack's other chairs and benches stay empty (T412) | later |
+| B702 | Scenery look of 25 Dec, the rest: blind gables; leaf bits in the sky, rue Royale planes | later |
+| B750 | (T395) Christmas: the ice takes no lamp reflection (the strip of `sol-nuit.ts` is painted at the festival night only) | later |
+| B751 | (T395) Headlamps: trees, hedges, thin fences and signs stay dark; people and cars do not stop the beam | later |
+| B784 | T412: zone strollers only use the seats of those seated at load (28, 8), other chairs stay empty; no walker spawns near the Madeleine, so the same sitters return in a long session | later |
 | B380 | After T159: the pediments' tympana are flat triangles with a baked shadow; the real ones carry sculpted groups. At the game camera a tympanum is about ten pixels high, so try a relief painted in a small texture or in vertex colours on a finer mesh, judged at 30 m and from the square; no new draw call. |
 | B381 | After T159: the greenery drapes on the Tuileries wall (`verdureMur`) and the garden masses right behind it keep polygonal outlines at 25 m. A leaf fringe on their outline as for the first tree rows (T88) would soften them; alpha-tested, so to be timed on the wall view (`t111-mur`) first. |
 | B386 | `check --fast` under 1 min: still about 52 s on the Mac, 2m20 to 4m40 on GitHub. Left: computation (`alloc-nuit`, `noel-foule`, `sosies`, `chute-avant`, `alloc-noel`) and imports (8 %). `--isolate=false` on the whole suite hangs (T223); options: pure files only, fewer frames in `jauge-alloc` once the profiler's own objects are filtered out, shards in CI. | |

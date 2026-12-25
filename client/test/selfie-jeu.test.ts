@@ -9,7 +9,7 @@ vi.mock('../src/emotes', () => ({
   initEmoteWheel: () => ({ open() {}, close() {}, isOpen: () => false }),
 }));
 vi.mock('../src/net', () => ({ net: { online: true, id: 7, onEmote: null as null | ((from: number, e: number) => void) }, sendEmote: (e: number) => { h.envoyes.push(e); } }));
-vi.mock('../src/jeu/monde', () => ({ camera: {}, cars: [], meBody: {}, PED_N: 0, peds: [], pedSt: [], people: {}, scene: {}, shown: () => false, SLOT_ME: 0, SLOT_PED: 10, walker: { x: 0, y: 0 } }));
+vi.mock('../src/jeu/monde', () => ({ camera: {}, cars: [], meBody: {}, PED_AMB: 0, promo: [], PED_N: 0, peds: [], pedSt: [], people: {}, scene: {}, shown: () => false, SLOT_ME: 0, SLOT_PED: 10, walker: { x: 0, y: 0 } }));
 vi.mock('../src/jeu/voiture', () => ({ driving: -1, mode: 'foot' }));
 vi.mock('../src/jeu/calins', () => ({ PEDK: (i: number) => 1000 + i, pedOfHug: () => -1, remoteVisuals: new Map() }));
 vi.mock('../src/jeu/reseau', () => ({ remotes: [] }));

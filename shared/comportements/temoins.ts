@@ -31,7 +31,8 @@ interface Etat { mode: number; a: number; t: number; ang: number; deja: boolean;
 export interface Temoins { h: number; /** pas de foule comptés (tranches) */ pas: number; auteurs: Map<number, Auteur>; peds: Map<number, Etat>; foule: Map<number, Etat> }
 export const makeTemoins = (): Temoins => ({ h: 0, pas: 0, auteurs: new Map(), peds: new Map(), foule: new Map() });
 
-const hauts = (x0: number, y0: number, x1: number, y1: number): boolean => {
+/** Un objet fixe d'au moins YEUX cache-t-il le second point du premier ? (aussi T401 : ce que je vois) */
+export const hauts = (x0: number, y0: number, x1: number, y1: number): boolean => {
   for (let i = 0; i < STATICS.length; i++) if (staticZ(STATICS[i]) >= YEUX && crosses(STATICS[i], x0, y0, x1, y1)) return true;
   return false;
 };

@@ -65,6 +65,21 @@ export function ombrePortee(L: number, W: number, ex: number, ey: number, o: num
 export const CORPS_MARGE = 0.1;
 /** La tuile `CAISSE` déborde de la caisse de cette marge (m) sur chaque côté : le quad d'une voiture mesure (L + 2 marges) × (l + 2 marges). */
 export const CAISSE_MARGE = 0.5;
+/** (T396) Couverture de la tuile `CAISSE` en (u, v) de −1 à 1. Sous le plancher, plein ; au droit du bas de caisse, `BORD` ; rien à 40 cm.
+ *  Les quatre pneus y sont peints, pleins, avec 16 cm de fondu : essieux et voies des trois voitures tombent aux mêmes places de la
+ *  tuile, à moins de 10 cm en long et 6 cm en travers (testé), donc sans instance ni lecture de plus. */
+export const PNEU = { u: 0.515, v: 0.535 };
+export function alphaCaisse(u: number, v: number): number {
+  const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const HL = 2.2, HW = 0.92, R = 0.45, x = Math.abs(u) * (HL + CAISSE_MARGE), y = Math.abs(v) * (HW + CAISSE_MARGE);   // demi-caisse type et rayon de ses coins (m)
+  const qx = x - HL + R, qy = y - HW + R, d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - R;
+  const caisse = 0.86 * (1 - ss(-0.5, 0.4, d));
+  const px = Math.max(0, Math.abs(x - PNEU.u * (HL + CAISSE_MARGE)) - 0.2), py = Math.max(0, Math.abs(y - PNEU.v * (HW + CAISSE_MARGE)) - 0.2);
+  return Math.max(caisse, 1 - ss(0, 0.16, Math.hypot(px, py)));
+}
+/** (T396) Une tache multiplie l'écran par la teinte de l'ombre, déjà atteinte par l'ombre portée de la voiture : le dessous et les pneus s'y
+ *  perdaient. La tuile `CAISSE` élève donc cette teinte à une puissance (par sommet, rien de plus par pixel) : le ciel non plus n'y entre pas. */
+export const CAISSE_FORCE = 2.4;
 const TUILES = 6, PX = 64;
 // Exposant qui ramène la teinte d'ombre (linéaire) à l'espace de l'écran, où la tache multiplie l'image : celui que la fonction
 // de tons (T91, `tons`) donne à l'ombre du jour sur un sol gris moyen (0,64 avec la courbe Neutre seule, avant T91)
@@ -107,7 +122,6 @@ export function tachesMat(): THREE.MeshBasicMaterial {
   const corps = (u: number, v: number) => { const s = (u + 1) / 2, e = 0.1 + 0.14 * s, tete = 0.36 * Math.sqrt(Math.max(0, 1 - ((s - 0.92) / 0.075) ** 2));
     const w = s < 0.47 ? 0.4 + 0.2 * s / 0.47 : s < 0.8 ? 0.6 + 0.22 * (s - 0.47) / 0.33 : Math.max(s < 0.9 ? 0.82 - 0.48 * ss(0.8, 0.86, s) : 0, tete);
     return (1 - ss(w - e, w + e, Math.abs(v))) * ss(0.02, 0.05, s) * (1 - ss(0.985, 1, s)); };
-  const HL = 2.2, HW = 0.92, R = 0.45;   // demi-caisse type et rayon de ses coins (m) : la tuile s'étire un peu d'un modèle à l'autre
   for (let k = 0; k < TUILES; k++) for (let j = 0; j < PX; j++) for (let i = 0; i < PX; i++) {
     const u = (i + 0.5) / PX * 2 - 1, v = (j + 0.5) / PX * 2 - 1, d = Math.hypot(u, v);
     let a: number;
@@ -116,8 +130,7 @@ export function tachesMat(): THREE.MeshBasicMaterial {
     else if (k === TACHE.CORPS) a = corps(u, v);
     else if (k === TACHE.VOITURE) a = alphaVoiture(u, v);
     else if (k === TACHE.BANDE) a = 0.72 * (1 - ss(0, 1, Math.abs(v))) * (1 - ss(0.96, 1, Math.abs(u)));
-    else { const qx = Math.abs(u) * (HL + CAISSE_MARGE) - HL + R, qy = Math.abs(v) * (HW + CAISSE_MARGE) - HW + R;
-      a = 0.77 * (1 - ss(-0.4, CAISSE_MARGE - 0.05, Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - R)); }
+    else a = alphaCaisse(u, v);
     im.data.set([0, 0, 0, Math.round(255 * a)], ((k * PX + i) + j * cv.width) * 4);
   }
   g.putImageData(im, 0, 0);
@@ -140,7 +153,8 @@ export function tachesMat(): THREE.MeshBasicMaterial {
 	float tz = max( abs( oc.x ) - ${WORLD.halfW.toFixed(2)}, abs( oc.z ) - ${WORLD.halfH.toFixed(2)} ) > 0.0 ? ${SANS_LECTURE.toFixed(1)} : aTuile;
 	vSol = vec3( ( wp.x + ${WORLD.halfW.toFixed(2)} ) / ${(2 * WORLD.halfW).toFixed(2)}, ( ${WORLD.halfH.toFixed(2)} - wp.z ) / ${(2 * WORLD.halfH).toFixed(2)}, tz );
 	// (T200, B290) les deux teintes de la tache à l'écran, sur sol clair et au plus fort du relevé : par sommet
-	vOmA = pow( solOmbre * vec3( ${TACHE_SOL.clair.join(', ')} ), vec3( ${ECRAN} ) ); vOmB = pow( solOmbre * tachePave, vec3( ${ECRAN} ) ); }`);
+	float force = ${ECRAN} * ( aTuile == ${TACHE.CAISSE.toFixed(1)} ? ${CAISSE_FORCE.toFixed(2)} : 1.0 );
+	vOmA = pow( solOmbre * vec3( ${TACHE_SOL.clair.join(', ')} ), vec3( force ) ); vOmB = pow( solOmbre * tachePave, vec3( ${ECRAN} ) ); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSol;\nvarying vec3 vOmA;\nvarying vec3 vOmB;\nuniform sampler2D solCuit;')
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
 	{ // un seul texel, lu par les seules taches d'ombre portée de la place : ombre cuite (G) et luminance du sol (R ; sans

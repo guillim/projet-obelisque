@@ -61,7 +61,7 @@ export function* decalquesLampes(scene: THREE.Object3D, lampes: readonly Lampe[]
     const k = pos.length / 3; sommet(a, nx, ny, nz, ia); sommet(b, nx, ny, nz, ib); sommet(c, nx, ny, nz, ic); idx.push(k, k + 1, k + 2); n++;
   };
   const maillage = (g: THREE.BufferGeometry, m: THREE.Matrix4, haut: number): void => {
-    const p = g.attributes.position, ix = g.index, nt = (ix ? ix.count : p.count) / 3;
+    const p = g.attributes.position, ix = g.index, nt = Math.min(g.drawRange.count, ix ? ix.count : p.count) / 3;   // T391 : la plage, pas la liste (fenetre.ts la range deux fois)
     // lampes qui peuvent atteindre ce maillage (boîte englobante dans le monde)
     if (!g.boundingBox) g.computeBoundingBox();
     const bb = g.boundingBox!.clone().applyMatrix4(m), pres = ls.filter(l => { const r = l.r * portee;
