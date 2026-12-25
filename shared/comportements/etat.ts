@@ -30,6 +30,9 @@ export interface Goals {
   selfie: boolean;
   /** Foule du concert (T311, concert-public.ts) : sans elle, personne ne va se joindre au public. */
   public?: Crowd;
+  /** T351, concert : rc son tirage à part ; lim durée permise du trajet (s) ; loin venu de loin ; ret à ramener en contournant le public ;
+   *  au suiveur arrivé dans le public (relu à chaque pas) ; calme : promeneurs calmés, personne n'y va ni n'y reste. */
+  rc: number; lim: Float32Array; loin: Uint8Array; ret: Uint8Array; au: Uint8Array; calme?: boolean;
   /** T341 : le joueur à pied et les autres joueurs, dont personne ne prend la place dans le public. */
   autres?: readonly { x: number; y: number }[];
 }
@@ -37,7 +40,8 @@ export function makeGoals(n: number, seed = 5151): Goals {
   const f = () => new Float32Array(n);
   return { n, rt: new Uint8Array(n), hold: f(), kind: new Uint8Array(n), ph: new Uint8Array(n), t: f(), cd: new Float32Array(n).map((_, i) => 4 + (i * 7 % 11)), stuck: f(), clear: f(), x: f(), y: f(), fx: f(), fy: f(), cr: new Int16Array(n), ex: f(), ey: f(), ez: new Int16Array(n),
     gos: Array.from({ length: n }, () => ({ dx: 0, dy: 0, speed: 0, sep: true, keep: true })), r: seed >>> 0 || 1, crossed: 0, looked: 0,
-    sf: new Uint8Array(n), hd: new Int8Array(n), hs: new Int8Array(n), sn: new Uint8Array(n), sa: f(), selfies: 0, selfie: true };
+    sf: new Uint8Array(n), hd: new Int8Array(n), hs: new Int8Array(n), sn: new Uint8Array(n), sa: f(), selfies: 0, selfie: true,
+    rc: (seed * 2654435761) >>> 0 || 7, lim: f(), loin: new Uint8Array(n), ret: new Uint8Array(n), au: new Uint8Array(n) };
 }
 export const rnd = (g: Goals) => (g.r = (g.r * 1664525 + 1013904223) >>> 0) / 4294967296;
 /** Corps qui compte pour qui traverse : position et vitesse (m/s). */
@@ -52,9 +56,9 @@ export const onRoad = (x: number, y: number) => zoneAt(x, y) < 0 && surfaceAt(x,
 
 /** Contexte d'un essai de but (début) : u est le tirage commun du moment, déjà fait. variante(kind) donne leur chance, dans l'ordre du
  *  registre, aux buts déclarés « à la place de » kind ; true si l'un a commencé. */
-export interface Debut { g: Goals; peds: Ped[]; i: number; u: number; props?: Prop[]; variante: (kind: number) => boolean }
+export interface Debut { g: Goals; peds: Ped[]; i: number; u: number; props?: Prop[]; shown: number; go: (PedGo | null)[]; busy?: (i: number) => boolean; variante: (kind: number) => boolean }
 /** Contexte d'un pas d'attente ou de trajet (phases P_WAIT et P_GO). dx, dy, d : vers le point visé (calculés avant l'arrivée). */
-export interface Pas { props?: Prop[]; g: Goals; peds: Ped[]; i: number; p: Ped; shown: number; go: (PedGo | null)[]; movers: Mover[]; dt: number; busy?: (i: number) => boolean; dx: number; dy: number; d: number }
+export interface Pas { props?: Prop[]; g: Goals; peds: Ped[]; i: number; p: Ped; shown: number; go: (PedGo | null)[]; movers: Mover[]; dt: number; busy?: (i: number) => boolean; dx: number; dy: number; d: number; halte?: boolean }
 
 /** Un but. Les champs absents prennent le comportement par défaut indiqué. */
 export interface But {
@@ -65,7 +69,7 @@ export interface But {
   quand?: (u: number) => boolean;
   /** Le but ne se tente qu'à la place d'un autre (kind), quand celui-ci a trouvé où aller et va s'engager (voir Debut.variante). */
   aLaPlace?: number;
-  /** Meneur d'un petit groupe : chance p de le tenter à chaque essai, tant que actif(g). Absent : jamais en groupe. */
+  /** Meneur d'un petit groupe : chance p de le tenter à chaque essai (p = 1 : sans tirage commun), tant que actif(g). Absent : jamais en groupe. */
   groupe?: { p: number; actif: (g: Goals) => boolean };
   /** Essai : true s'il a pris la main (but commencé, ou délai posé sans but : les suivants ne sont pas tentés). Peut tirer au sort. */
   debut?: (c: Debut) => boolean;
@@ -73,7 +77,7 @@ export interface But {
   pas?: (g: Goals, i: number, p: Ped, go: (PedGo | null)[], movers: Mover[], dt: number) => void;
   /** Arrivé au point (x, y) : la phase P_WAIT commence. */
   arrive?: (g: Goals, i: number, s: { x: number; y: number }) => void;
-  /** Un pas du premier trajet (P_WALK) ; false : but lâché (déjà fait). */
+  /** Un pas du premier trajet (P_WALK) ; false : but lâché (déjà fait) ; c.halte : il s'arrête ce pas-ci. */
   marche?: (c: Pas) => boolean;
   /** Un pas d'attente (P_WAIT) ; false : but fini ou lâché (déjà fait). */
   attente?: (c: Pas) => boolean;
