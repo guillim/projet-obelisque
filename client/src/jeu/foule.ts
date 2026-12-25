@@ -109,8 +109,8 @@ export function rendre(k: number): void {
   const i = promo[k], p = PED_AMB + k, s = peds[p].st;
   rejoin(crowd, i, s.x, s.y); quitter(k); oublierGeste(p); promo[k] = -1; s.x = PARK[0]; s.y = PARK[1]; s.vx = s.vy = 0; pedAct[p] = -1; refreshPedOn();
 }
-/** T270 : une zone se ferme, ses passants sortis de la foule y rentrent sur-le-champ. */
-export function rendrePassants(): void { for (let k = 0; k < PROMO_N; k++) if (promo[k] >= crowd.amb.fin) rendre(k); oublierPassants(); }
+/** T270 : une zone se ferme, ses passants sortis de la foule y rentrent sur-le-champ (`rangs` : les siens ; sans, toute la réserve). */
+export function rendrePassants(rangs?: readonly number[]): void { for (let k = 0; k < PROMO_N; k++) if (rangs ? rangs.includes(promo[k]) : promo[k] >= crowd.amb.fin) rendre(k); oublierPassants(rangs); }
 // Mondes de nuit et de Noël : qui a sa place ou son trajet là où passent les éléphants ou les skieurs reste hors de la foule le temps du séjour
 let absents = new Set<number>();
 /** Au changement de monde, écran noir : fait sortir de la foule ceux que `gene` désigne, et rend les précédents (null : tout le monde revient). */
