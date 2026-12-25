@@ -6141,3 +6141,13 @@ Décision, coût, limites : `docs/domaines/decor.md` (T392). Ici, ce qui a été
 ## T384 — Rue Tronchet : maisons, sol sous couvert, tour (25 Dec)
 
 Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
+
+## T394 — Mur des terrasses des Tuileries et rive d'en face (25 Dec)
+
+Décisions, fichiers et limites : `docs/domaines/decor.md` (T394). Mesures : 667 × 297 à ratio 2, rendu logiciel, `?graine=7`, base 13f298c9.
+- **Appels de dessin** (jour, 12 vues) : égaux partout, sauf un de moins à (0,−120). Nuit (5 vues) : égaux à (60,20), au quai et au pont, deux de moins et deux de plus aux deux vues du mur. Noël (5 vues) : égaux.
+- **Triangles** : + 948 dans chaque vue, compté maillage par maillage. Le compteur du rendu dit + 2 156 : le reste est le joueur, dont l'allure est tirée au hasard même avec une graine (+ 604, dessiné deux fois).
+- **Page** : 3 741 714 octets avant, 3 751,62 ko après. Textures : + 1. Images de verdure du mur : 72 avant.
+- **Pas de 25 cm** (écart médian entre deux images recalées, avant → après ; part des sauts de plus de 40 niveaux) : vers le mur 4,38 → 4,35 (1,71 → 1,28 %) ; le long 2,33 → 3,04 (1,07 → 1,13 %) ; de loin 3,06 → 3,06 (1,76 → 1,63 %). Le long du mur l'écart monte : il y a plus de détail ; les sauts, eux, ne montent presque pas.
+- **Essais** : A (refends, pierre propre, peu de verdure) écartée, B (pierre patinée, lierre) gardée.
+- **Non vérifié** : temps d'image, iPhone, `regression`, vue du ballon, zone des Tuileries ouverte.
