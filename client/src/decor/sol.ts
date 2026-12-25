@@ -7,7 +7,7 @@ import { GROUND_GLSL, YCC_GLSL } from '../ycc';
 import { OSM_REF } from '@shared/map-data';
 import { WORLD } from '@shared/world';
 import { aoSol } from '../contact';
-import { OMBRE_CUITE, OMBRE_FONCE, OMBRE_SOL, ombreUniquePars, SOL_REFLET, SOL_SOLEIL, SOL_VECU } from '../soleil';
+import { OMBRE_CUITE, OMBRE_SOL, ombreUniquePars, SOL_FONCE, SOL_FONCE2, SOL_REFLET, SOL_SOLEIL, SOL_VECU } from '../soleil';
 import { kerbGeometry, kerbMaterial, raisedTops } from '../marks';
 import { lam } from './outils';
 import { poserPeinture } from './peinture';
@@ -32,7 +32,7 @@ export const SOL_CARTE_GLSL = `
 	// (T11, T81) carte : luminance et couverture d'ombre cuite ; groundC (demi-résolution) : les deux chrominances (ycc.ts)
 	vec2 gF = texture2D( map, vMapUv ).rg, gC = texture2D( groundC, vMapUv ).rg;
 	solCuit = 1.0 - gF.g;
-	// (T291) solVecu : (1, 0) de jour, donc × 1 exactement ; la nuit du festival l'écart de ton du sol est creusé autour du ton des dallages
+	// (T291) solVecu : (1, 0) à Noël, donc × 1 exactement, (SOL_JOUR, 0) de jour depuis T295 ; la nuit du festival l'écart de ton du sol est creusé autour du ton des dallages
 	diffuseColor.rgb *= groundLin( gF.r, gC.r, gC.g ) * ( solVecu.x + solVecu.y * gF.r );
 	vec2 dUv = vMapUv * vec2( ${(WORLD.halfW * 2 / DETAIL_TILE).toFixed(3)}, ${(WORLD.halfH * 2 / DETAIL_TILE).toFixed(3)} );
 	// (T115) une seule mesure de la taille du pixel au sol pour les quatre fondus (rangs de pavés, grandes et petites dalles, détail) :
@@ -110,10 +110,11 @@ export function sols(d: Decor): void {
   // plus faible sur les traces de roues ; relief simulé par la pente du détail (dérivées écran, aucune texture de plus).
   groundMat.name = 'sol';   // T191 : nommés, les matériaux du sol, des bordures et de la peinture servent aux zones (docs/domaines/zones.md)
   groundMat.userData.soleil = SOL_SOLEIL;   // T91 : la teinte du granit au soleil, pour les contrôles
+  groundMat.userData.fonce = [SOL_FONCE, SOL_FONCE2];   // T295 : le relevé de l'ombre sur sol sombre, pour les contrôles
   groundMat.userData.ombre = OMBRE_SOL;   // l'uniforme partagé de l'ombre unique, pour les contrôles (test/t81.mjs)
   groundMat.onBeforeCompile = sh => {
-    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solSoleil = SOL_SOLEIL; sh.uniforms.solReflet = SOL_REFLET; sh.uniforms.solVecu = SOL_VECU; sansNeige(sh); sh.uniforms.solNeige = NEIGE;   // la neige du sol est la sienne : de la glace (neige.ts)
-    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;\nuniform vec2 solVecu;')
+    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solFonce = SOL_FONCE; sh.uniforms.solFonce2 = SOL_FONCE2; sh.uniforms.solSoleil = SOL_SOLEIL; sh.uniforms.solReflet = SOL_REFLET; sh.uniforms.solVecu = SOL_VECU; sansNeige(sh); sh.uniforms.solNeige = NEIGE;   // la neige du sol est la sienne : de la glace (neige.ts)
+    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;\nuniform vec2 solVecu;\nuniform vec4 solFonce;\nuniform vec3 solFonce2;')
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + GLACE_SOL_PARS)
       .replace('#include <map_fragment>', SOL_CARTE_GLSL)
       // L'ombre unique (T81). L'ombre cuite (canal V de la carte) et l'ombre dynamique ne retirent plus chacune sa lumière :
@@ -122,8 +123,10 @@ export function sols(d: Decor): void {
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + ombreUniquePars('Physical'))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 	// B173 : sur un sol sombre (pavés, enrobé) le pied de la courbe de tons fonçait et bleuissait l'ombre plus que sur les dalles
-	// claires ; l'ombre y garde plus de lumière, le rouge d'abord (OMBRE_FONCE, soleil.ts ; rien ne change au-dessus du seuil).
-	{ vec3 so = mix( solOmbre * ( 1.0 + vec3( ${OMBRE_FONCE.gain.map(v => v.toFixed(2)).join(', ')} ) * clamp( 1.0 - dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * ${(1 / OMBRE_FONCE.seuil).toFixed(4)}, 0.0, 1.0 ) ), solSoleil, solReste );
+	// claires ; l'ombre y garde plus de lumière, le rouge d'abord (soleil.ts : OMBRE_FONCE_JOUR de jour, OMBRE_FONCE la nuit et à
+	// Noël, par les uniformes solFonce et solFonce2 ; rien ne change au-dessus du seuil).
+	{ float sr = clamp( 1.0 - dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * solFonce.a, 0.0, 1.0 );
+	  vec3 so = mix( solOmbre * ( 1.0 + sr * ( solFonce.rgb + solFonce2 * sr ) ), solSoleil, solReste );
 	  reflectedLight.directDiffuse *= so; reflectedLight.indirectDiffuse *= so; reflectedLight.directSpecular *= solSoleil * ( solReste * solReflet ); }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 - grand * 0.22 ), 0.18, 1.0 );${GLACE_SOL}`)
