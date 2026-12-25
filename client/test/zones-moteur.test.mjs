@@ -1,17 +1,17 @@
 // T192 : ce que la zone des Tuileries demande au moteur (docs/domaines/zones.md) : portail à vantaux, zone à pied, copies
 // instanciées, deux zones à la suite, serveur d'avant.
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deflateSync } from 'node:zlib';
 import * as THREE from 'three';
 import { admettre, AIRES, AIRES_V, boiteAire, nomPaquet, PLACE, ZONES } from '@shared/zones';
-import { fermerZone, GRILLE, ouvrirZone, SOLIDS, STATICS, stepClosures } from '@shared/world';
+import { BORNES_GRILLE, fermerZone, GRILLE, ouvrirZone, SOLIDS, STATICS, stepClosures } from '@shared/world';
 import { DEFAULT_WALKER, makeWalker, stepWalker } from '@shared/walker';
 import { spawnPoint } from '@shared/proto';
 import { collideCars, DEFAULT_CAR, IDLE_INPUT, makeCar, stepCar } from '@shared/car';
 import { arbreCache, cacherArbres } from '../src/zones/masque';
 import { MARGES, NIVEAUX, niveauArbre } from '../src/zones/inst';
 import { avancer, cycleNeuf } from '../src/zones/cycle';
-import { brancherZones, etatZones, imageZones, pasZones } from '../src/zones/zones';
+import { brancherZones, etatZones, imageZones, pasZones, vieOuverte } from '../src/zones/zones';
 
 const DT = 1 / 60, T = ZONES.find(z => z.nom === 'tuileries');
 const sim = pietons => ({ nom: T.nom, pietons, aire: [[116, 0, 14, 2.9]].map(boiteAire), solides: [], trottoirs: [] });
@@ -55,8 +55,30 @@ describe('portail des Tuileries', () => {
   });
 });
 
+describe('T280 : bornes en travers du portail', () => {
+  afterEach(ferme);
+  const rouleY = (y, fin = false) => { const c = makeCar(90, y, 0, fin); c.vx = 8; let max = 90; for (let i = 0; i < 300; i++) { stepCar(c, { ...IDLE_INPUT, handbrake: false, throttle: 1 }, DEFAULT_CAR, DT); max = Math.max(max, c.x); } return max; };
+  const sans = f => { const retires = STATICS.filter(o => o.tag === 'borne-grille'); for (const o of retires) STATICS.splice(STATICS.indexOf(o), 1); try { return f(); } finally { STATICS.push(...retires); } };
+  it('voiture et moto butent dessus, portail grand ouvert (témoin : sans elles, leur nez entre dans le portail)', () => {
+    ouvrirZone(sim(true), -1); pas(2);
+    for (const fin of [false, true]) for (const y of [-1.5, 0, 1.5]) {
+      const avec = rouleY(y, fin), libre = sans(() => rouleY(y, fin));
+      expect(avec, `${fin} ${y}`).toBeLessThan(BORNES_GRILLE.x);
+      expect(libre - avec, `${fin} ${y}`).toBeGreaterThan(0.15);
+    }
+  });
+  it('un marcheur passe, au milieu comme entre deux bornes', () => {
+    ouvrirZone(sim(true), -1); pas(2);
+    for (const y of [0, 1.47, -1.47]) expect(marcher(y), `${y}`).toBeGreaterThan(115);
+  });
+});
+
 describe('zone à pied', () => {
   afterEach(ferme);
+  // sans les bornes du portail (T280), qui arrêtent aussi une voiture là où l'aire s'ouvre
+  let bornes = [];
+  beforeEach(() => { bornes = STATICS.filter(o => o.tag === 'borne-grille'); for (const o of bornes) STATICS.splice(STATICS.indexOf(o), 1); });
+  afterEach(() => { STATICS.push(...bornes); });
   it('arrête les voitures au bord de la place, pas les marcheurs (témoin : la même zone ouverte aux voitures)', () => {
     ouvrirZone(sim(true), -1); pas(1.5);
     expect([AIRES.length, AIRES_V.length]).toEqual([1, 0]);
@@ -155,7 +177,8 @@ describe('moteur', () => {
     vi.stubGlobal('fetch', async u => new Response(packs[u.split('/').pop()]));
     brancherZones({ scene, renderer: { initTexture() {}, compileAsync: async () => {} }, camera: new THREE.PerspectiveCamera(), veille() {} });
     let t = 0;
-    const jouer = async (x, y, niveau, n = 60, envoi = false) => { for (let i = 0; i < n; i++) { t += DT; pasZones(t, x, y, 0, 0, true, false, false, niveau); imageZones(envoi); stepClosures([], DT); await new Promise(r => setTimeout(r, 1)); } };
+    let mobiles = 0;
+    const jouer = async (x, y, niveau, n = 60, envoi = false) => { for (let i = 0; i < n; i++) { t += DT; pasZones(t, x, y, 0, 0, true, false, mobiles, niveau); imageZones(envoi); stepClosures([], DT); await new Promise(r => setTimeout(r, 1)); } };
     const etat = nom => etatZones().find(z => z.nom === nom).etat;
     // serveur d'avant (niveau 1) : le jardin reste fermé, la rue Royale ouvre
     await jouer(60, 0, 1, 20); expect(etat('tuileries')).toBe('repos'); expect(GRILLE.levee).toBe(0);
@@ -172,7 +195,25 @@ describe('moteur', () => {
     expect(z('bois')).toBeUndefined(); expect(GRILLE.cible).toBe(0);
     // B548 : la pièce de la place est cachée, le maillage de la zone du même nom ne l'est pas
     expect(scene.getObjectByName('royale-murs').visible).toBe(false); expect(scene.getObjectByName('zone-royale-royale-murs').visible).toBe(true);
-    pasZones(t += DT, 0, 0, 0, 0, false, true, false); expect(scene.children.length).toBe(avant);
+    pasZones(t += DT, 0, 0, 0, 0, false, true, 0); expect(scene.children.length).toBe(avant);
+    // T280 : la rue occupée (voiture laissée, promeneur, autre joueur) ne peut pas se fermer : le jardin ouvre quand même, à côté
+    await jouer(0, 140, Infinity, 150); expect(etat('royale')).toBe('ouverte');
+    mobiles = 1; await jouer(75, 0, Infinity, 150);
+    expect([etat('royale'), etat('tuileries')]).toEqual(['ouverte', 'ouverte']);
+    expect(GRILLE.cible).toBe(1); expect(z('royale-murs').visible).toBe(true); expect(scene.getObjectByName('royale-murs').visible).toBe(false);
+    for (let i = 0; i < 90; i++) stepClosures([], DT);
+    expect(marcher()).toBeGreaterThan(125);
+    // les passants : au jardin une fois la porte de la rue à plus de 150 m ; rien ne bascule tant qu'on reste à moins de 150 m
+    // de la porte de la zone qui les a
+    mobiles = 3; const jardin = vieOuverte(); await jouer(20, 25, Infinity, 2); expect(vieOuverte() === jardin, 'jardin 1').toBe(true);
+    await jouer(0, 150, Infinity, 2); const rue = vieOuverte(); expect(rue !== jardin, "rue").toBe(true);
+    await jouer(20, 40, Infinity, 2); expect(vieOuverte() === rue, "rue").toBe(true);
+    await jouer(100, 0, Infinity, 2); expect(vieOuverte() === jardin, 'jardin 2').toBe(true);
+    // témoin : la rue vide cède, ses maillages partent et le jardin reste
+    mobiles = 0; await jouer(75, 0, Infinity, 3);
+    expect([etat('royale'), etat('tuileries')]).toEqual(['repos', 'ouverte']); expect(vieOuverte() === jardin, 'jardin 3').toBe(true);
+    expect(scene.getObjectByName('royale-murs').visible).toBe(true);
+    pasZones(t += DT, 0, 0, 0, 0, false, true, 0); expect(scene.children.length).toBe(avant);
     expect(scene.getObjectByName('royale-murs').visible).toBe(true);
     vi.unstubAllGlobals();
   }, 20000);

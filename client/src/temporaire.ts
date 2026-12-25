@@ -419,7 +419,7 @@ function closureWest(out: THREE.BufferGeometry[]): void {
   noEntry(SEP_W + 0.6, GATES[2].y, 0, out);
 }
 let tempMat: THREE.MeshBasicMaterial | null = null;
-const material = () => { if (!tempMat) { tempMat = new THREE.MeshBasicMaterial({ map: fenceTexture(), vertexColors: true, alphaTest: 0.5 }); tempMat.userData.chantier = true; } return tempMat; };   // `chantier` : teinte du monde, la nuit et à Noël (T254, `decor/nuit.ts`)
+const material = () => { if (!tempMat) { tempMat = new THREE.MeshBasicMaterial({ map: fenceTexture(), vertexColors: true, alphaTest: 0.5 }); tempMat.userData.chantier = true; tempMat.name = 'ajoure'; } return tempMat; };   // `chantier` : teinte du monde, la nuit et à Noël (T254, `decor/nuit.ts`) ; `ajoure` : nom qu'un paquet de zone reprend (T271)
 /** Lisses des barrières levantes (rue Royale, pont, avenue) : un maillage instancié (un draw call), même matériau que le décor
  *  temporaire. update() relit la levée courante (GATE_LIFT, shared/world.ts) et ne touche aux matrices que si elle a changé. */
 export function gateArms(): { mesh: THREE.InstancedMesh; update(): void } {

@@ -172,7 +172,7 @@ function enfonce(s: CarState, x: number, y: number, h: number): number {
       const sh = STATICS[i]; if (sh.horsVoitures || k === 2 && !fin(sh)) continue;
       const e = R + (sh.kind === 'circle' ? sh.r : Math.max(sh.hw, sh.hh) * 1.5);
       if (Math.abs(px - sh.x) > e || Math.abs(py - sh.y) > e) continue;
-      m = Math.max(m, R - staticGap(sh, px, py));
+      m = Math.max(m, R - staticGap(sh, px, py) + (sh.kind === 'circle' && sh.rv !== undefined ? sh.rv - sh.r : 0));
     }
   }
   return m;
@@ -198,7 +198,7 @@ function collideCircleShape(s: CarState, c: CarConfig, px: number, py: number, s
   const R = rayonV(s);
   if (sh.kind === 'circle') {
     const dx = px - sh.x, dy = py - sh.y;
-    const rr = R + sh.r;
+    const rr = R + (sh.rv ?? sh.r);
     const d2 = dx * dx + dy * dy;
     if (d2 < rr * rr && d2 > 1e-9) {
       const d = Math.sqrt(d2);

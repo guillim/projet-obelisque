@@ -541,7 +541,7 @@ function panoramaGeo(Lx: number, Lz: number, haze: number, bank: number, far: nu
   for (const sx of [-1, 1]) quad([sx * 560, -0.03, -bank], [sx * 900, -0.03, -bank], [sx * 900, -0.03, -far], [sx * 560, -0.03, -far], [wb[0], wb[1], wb[0], wb[1]], EAU_LOIN, hz);
   // anneaux : la bande de 1024 px couvre 3 pans (30°), une fois sur deux en miroir ; teinte selon l'orientation au soleil
   for (const [R, H, m, v0, ph] of [[860, 84, 110, 0.254, 1], [640, 46, 80, 0.004, 0]] as const) for (let k = 0; k < N; k++) {
-    if (k === 18) continue;                                                                    // axe de l'avenue : l'arc s'y détache sur le ciel
+    if (k === 18 || k === 0) continue;                                                         // axe de l'avenue, et des Tuileries (T271) : l'arc s'y détache sur le ciel
     // T260 : l'anneau proche traversait la place de la Madeleine (y ≈ 637) : ses trois pans du nord sont ôtés ; l'îlot qui ferme
     // la place (y = 664, plus bas) et l'anneau lointain font le fond
     if (R === 640 && Math.abs(k - 27) <= 1) continue;
@@ -628,15 +628,17 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   fond(-232, 180, -134, 262, 18, { souches: 3 });                                      // avenue Gabriel
   arbres(-600, 186, -430, 292); arbres(-420, 186, -245, 292);                          // jardins au nord de l'avenue Gabriel
   for (const [x0, x1] of [[-330, -134], [-530, -340], [-760, -545]]) for (const [y0, y1] of [[302, 345], [355, 440], [450, 540], [550, 640]]) if (Math.hypot(x0, y0) < 900) fond(x0, y0, x1, y1, 21);
-  sol(V, 107, 152, 1000, 175, ASPHALTE); sol(V, 107, 175, 1000, 178, TROTTOIR, 0.09);
+  sol(V, 107, 158, 1000, 175, ASPHALTE);   // T271 : à 152, la chaussée couvrait 5,5 m du jardin ouvert, bande sombre au pied des Feuillants
+  sol(V, 107, 175, 1000, 178, TROTTOIR, 0.09);
 
   // --- Est : jardin des Tuileries, d'après le relevé (docs/details-royale-tuileries.md, T259) : bassin octogonal à x = 245,
   // bosquets de 268 à 585 coupés par leurs allées, bassin rond à 665,6, arc à 960, pavillons du palais au bout des ailes et
   // rien qui ferme la vue. T192 : ce que la zone du jardin redessine de près (jusqu'à `JARDIN_ZONE`) est dans un maillage à
   // part, `tuileries-loin`, et ses images d'arbres dans `tuileries-massifs` : la zone les remplace (`remplace`, shared/zones.ts),
   // le reste du jardin (parterres, bassin rond, palais) reste le lointain de la place, zone ouverte ou non.
+  const LOUVRE: V3 = [0.4, 0.46, 0.6], BLONDE: V3 = [0.98, 0.84, 0.62];                    // T271 : ardoise et pierre blonde, forcées contre la brume
   const cote = (s: number, y0: number, y1: number): [number, number] => s > 0 ? [y0, y1] : [-y1, -y0];
-  sol(J, 112, -150, JARDIN_ZONE, 160, GRAVIER); sol(V, JARDIN_ZONE, -150, 800, 160, GRAVIER);
+  sol(J, 112, -150, JARDIN_ZONE, 160, GRAVIER); sol(V, JARDIN_ZONE, -150, 800, 160, lin(0xf2e4bc));   // T271 : au-delà de la zone, le sable du paquet
   disque(J, 245.2, 0, 34.1, EAU, 0.1, 8, Math.PI / 8); disque(V, 665.6, 0, 19.7, EAU, 0.1, 12);
   for (const s of [-1, 1]) {
     for (const [x0, x1] of [[JARDIN_ZONE, 656], [675, 786]]) for (const [y0, y1] of [[12, 61], [68, 115]]) { const [a, b] = cote(s, y0, y1); sol(V, x0, a, x1, b, PELOUSE, 0.09); }
@@ -645,11 +647,16 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
     { const [a, b] = cote(s, 20, 138); arbresJ(114, a, 133, b, 12); }                   // leurs trois rangs le long de la place : la ligne verte au-dessus du mur, que la zone montre aussi
     { const [a, b] = cote(s, 15, 160); boite(J, 124, (a + b) / 2, 26, b - a, 0, 0, 4.3, CLAIR, GRAVIER); }   // terrasses : les murs du couloir d'entrée
     { const [a, b] = cote(s, 72, 112); arbres(700, a, 780, b, 12); }                    // arbres libres des parterres
-    { const [a, b] = cote(s, 134, 165); fond(826, a, 850, b, 38, { toit: ARDOISE, comble: 10, souches: 4 }); fond(850, a, 1000, b, 26, { toit: ARDOISE, comble: 8 }); }
+    { const [a, b] = cote(s, 134, 165); fond(826, a, 850, b, 38, { toit: LOUVRE, pierre: BLONDE, comble: 13, souches: 4 }); fond(850, a, 1000, b, 26, { toit: LOUVRE, pierre: BLONDE, comble: 9 }); }
   }
   arbresJ(275, 115, JARDIN_ZONE, 129, 11); arbres(JARDIN_ZONE, 115, 779, 129, 11);          // esplanade des Feuillants
   arbresJ(263, -154, JARDIN_ZONE, -136, 11); arbres(JARDIN_ZONE, -154, 787, -136, 11);    // terrasse du Bord de l'Eau
-  boite(V, 960, 0, 10, 18, 0, 0, 18, CLAIR);                                             // arc, au fond de l'axe
+  // T271 : l'arc, au fond de l'axe : trois baies entre quatre piles de marbre rose, attique et attelage de bronze. C'était un bloc blanc
+  const MARBRE: V3 = [0.44, 0.3, 0.2], BANDEAU: V3 = [0.62, 0.52, 0.4], BAIE: V3 = [0.05, 0.05, 0.05], BRONZE: V3 = [0.05, 0.08, 0.06];   // plus soutenus que de près : la brume en rend la moitié
+  boite(V, 961, 0, 5, 17, 0, 0, 9.5, BAIE);
+  for (const [y, l] of [[-8.1, 2.2], [-3.4, 1.9], [3.4, 1.9], [8.1, 2.2]]) boite(V, 958, y, 7, l, 0, 0, 10, MARBRE);
+  for (const s of [-1, 1]) boite(V, 958.5, s * 5.7, 6, 3, 0, 6.2, 10, MARBRE);
+  boite(V, 959, 0, 8, 19, 0, 9.2, 10.4, BANDEAU); boite(V, 959, 0, 6.6, 17.4, 0, 10.4, 14, MARBRE); boite(V, 959, 0, 7.4, 18.4, 0, 14, 14.7, BANDEAU); boite(V, 959, 0, 3, 5, 0, 14.7, 18, BRONZE);
   sol(V, 107, -180, 1000, -160, ASPHALTE);
 
   // --- Sud : rive gauche. Palais à douze colonnes face au pont, quais, gare à verrière, esplanade, pont à pylônes dorés ---

@@ -31,7 +31,7 @@ function texel(nom, x, y, h) {
 
 describe('T260 : rue Royale et Madeleine aux cotes du relevé', () => {
   it('église : centrée à y = 561,7, plancher à 4,4 m, faîte à 36,2 m, marches de y = 497,5 à 625,9 ; elle enveloppe le temple lointain de la place', () => {
-    const Q = points(maille('royale-eglise')), corps = paquet.sim.solides.find(s => s.tag === 'zone-eglise'), marches = paquet.sim.solides.filter(s => s.tag === 'zone-marches');
+    const Q = [...points(maille('royale-eglise')), ...points(maille('royale-eglise-dos'))], corps = paquet.sim.solides.find(s => s.tag === 'zone-eglise'), marches = paquet.sim.solides.filter(s => s.tag === 'zone-marches');
     expect(corps.y).toBeCloseTo(561.7, 2); expect(corps.y).toBeCloseTo(MADELEINE.y, 2);
     const [y0, y1] = bornes(Q, 1), [, haut] = bornes(Q, 2), [x0, x1] = bornes(Q, 0);
     // (les massifs qui encadrent les marches ont une moulure de 0,1 m)
@@ -47,7 +47,7 @@ describe('T260 : rue Royale et Madeleine aux cotes du relevé', () => {
     // fûts : à l'axe de chaque colonne de face du temple lointain, les sommets du fût de la zone sont tous plus loin que son rayon
     const pas = (MADELEINE.w - 3.4) / (MADELEINE.nf - 1), ys = MADELEINE.y - MADELEINE.d / 2 + 1.7;
     for (let k = 0; k < MADELEINE.nf; k++) {
-      const cx = -MADELEINE.w / 2 + 1.7 + k * pas, fut = Q.filter(p => p[2] > 5.3 && p[2] < 21.9 || (Math.abs(p[2] - 22.03) < 0.01 || Math.abs(p[2] - 5.18) < 0.01) ? Math.hypot(p[0] - cx, p[1] - ys) < 0.96 : false);
+      const cx = -MADELEINE.w / 2 + 1.7 + k * pas, fut = Q.filter(p => p[2] > 5.3 && p[2] < 21.9 || (Math.abs(p[2] - 22) < 0.05 || Math.abs(p[2] - 5.18) < 0.01) ? Math.hypot(p[0] - cx, p[1] - ys) < 0.96 : false);
       expect(fut.length).toBeGreaterThanOrEqual(48);
       const r = fut.map(p => Math.hypot(p[0] - cx, p[1] - ys)); expect(Math.min(...r)).toBeGreaterThan(MADELEINE.rayon + 0.05); expect(Math.max(...r)).toBeLessThan(0.96);
     }

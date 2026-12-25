@@ -23,8 +23,8 @@ import extract as E  # noqa: E402  (chargement de l'extrait, anneaux)
 
 SORTIE = os.path.join(HERE, '..', '..', 'client', 'public', 'zones')
 ZONES = {
-    'royale': {'version': 6, 'bbox': '2.3195,48.8668,2.3275,48.8716'},
-    'tuileries': {'version': 3},        # relevé : python3 tools/map/releves.py tuileries --dossier tools/map/data --fetch
+    'royale': {'version': 7, 'bbox': '2.3195,48.8668,2.3275,48.8716'},
+    'tuileries': {'version': 6},        # relevé : python3 tools/map/releves.py tuileries --dossier tools/map/data --fetch
 }
 # --- constantes de la place, lues dans shared/world.ts et client/src/lointain.ts (ne pas les changer ici seulement) ---
 BORD_PLACE = 172.0          # WORLD.halfH
@@ -139,27 +139,32 @@ def paquet(nom, version, sim, vie, mailles, textures, mats, inst=()):
     T192 : `inst`, des copies instanciées (cinq flottants par pose : x, hauteur, -y, rotation, échelle) d'un modèle de la place ou
     d'un maillage du paquet marqué `modele`, qui n'est alors jamais dessiné seul."""
     binaire, decr, dtex = b'', [], []
-    def bloc(fmt, vals):
+    def bloc(fmt, vals, c=0):
+        """`c` (T271) : octets rangés en `c` plans (remis par `entrelacer`, paquet.ts) : un maillage se comprime bien mieux ainsi."""
         nonlocal binaire
-        o = len(binaire); binaire += struct.pack('<%d%s' % (len(vals), fmt), *vals); binaire += b'\0' * (-len(binaire) % 4)
+        o = len(binaire); v = struct.pack('<%d%s' % (len(vals), fmt), *vals); binaire += b''.join(v[k::c] for k in range(c)) if c else v; binaire += b'\0' * (-len(binaire) % 4)
         return [o, len(vals)]
     def octets(data):
         nonlocal binaire
         o = len(binaire); binaire += data; binaire += b'\0' * (-len(binaire) % 4)
         return [o, len(data)]
     for d in mailles:
-        m = d['m']; nv = m.n()
-        decr.append({'nom': d['nom'], 'mat': d['mat'], 'att': {n: bloc('f', m.a[n]) + [t] for n, t in m.attrs.items()},
-                     'idx': bloc('H' if nv < 65536 else 'I', m.idx), 'u32': nv >= 65536, 'tri': m.tri(), 'ombre': d.get('ombre', 0), 'ordre': d.get('ordre', 0)})
+        m = d['m']; nv = m.n(); pl = bool(d.get('plans'))
+        decr.append({'nom': d['nom'], 'mat': d['mat'], 'att': {n: bloc('f', m.a[n], 4 * t if pl else 0) + [t] for n, t in m.attrs.items()},
+                     'idx': bloc('H' if nv < 65536 else 'I', m.idx, (2 if nv < 65536 else 4) if pl else 0), 'u32': nv >= 65536, 'tri': m.tri(), 'ombre': d.get('ombre', 0), 'ordre': d.get('ordre', 0)})
         if d.get('modele'): decr[-1]['modele'] = True
+        if pl: decr[-1]['plans'] = 1
     for t in textures:
-        dtex.append({'nom': t['nom'], 'l': t['l'], 'h': t['h'], 'c': t['c'], 'o': octets(t['data']), 'rep': t.get('rep', 0), 'aniso': t.get('aniso', 1), 'srgb': t.get('srgb', 0), 'type': t.get('type', '')})
+        dtex.append({'nom': t['nom'], 'l': t['l'], 'h': t['h'], 'c': t['c'], 'o': octets(b''.join(t['data'][k::t['c']] for k in range(t['c'])) if t.get('plans') else t['data']), 'rep': t.get('rep', 0), 'aniso': t.get('aniso', 1), 'srgb': t.get('srgb', 0), 'type': t.get('type', '')})
+        if t.get('plans'): dtex[-1]['plans'] = 1                                   # T271 : canaux rangés l'un après l'autre (un quart de moins une fois comprimé)
     doc = {'v': 2, 'nom': nom, 'version': version, 'source': "© les contributeurs d'OpenStreetMap (ODbL)", 'sim': sim, 'vie': vie, 'tex': dtex, 'mats': mats, 'mailles': decr}
     dinst = []
     for i in inst:
         e = {'nom': i['nom'], 'modele': i['modele'], 'poses': bloc('f', i['poses'])}
         if i.get('mat'): e['mat'] = i['mat']
         if i.get('ombre'): e['ombre'] = 1
+        if i.get('niveaux'): e['niveaux'] = i['niveaux']
+        if i.get('large'): e['large'] = i['large']                         # T271 : arbres élancés (largeur / échelle)
         dinst.append(e)
     if dinst: doc['inst'] = dinst
     j = json.dumps(doc, separators=(',', ':'), ensure_ascii=False).encode('utf-8'); j += b' ' * (-len(j) % 4)
