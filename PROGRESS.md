@@ -5323,3 +5323,8 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 - Paquet 59 260 → 52 390 triangles, 1 875 320 → 1 829 504 octets, 10 → 14 maillages.
 - Mesuré dans le jeu (rendu logiciel, 844 × 390, une image par vue, v7 puis v8) : dos à la Madeleine depuis (12,2 ; 299) 132 → 131 appels et 292 601 → 272 743 triangles ; depuis (0 ; 492) 124 → 123 et 277 053 → 250 821 ; depuis (−43,7 ; 525) 127 → 121 et 277 837 → 251 537. Les appels bougent d'un ou deux avec la circulation.
 - Écarté : lampes et barreaux en copies instanciées à niveaux (deux à quatre appels de plus dans ces vues).
+
+**Étape 2** (paquet v9) : relais à la porte et devantures.
+- Place : `ROYALE_LOIN_EST`, `ROYALE_LOIN_DOS` (murs lointains), `MADELEINE.pierre` et `.fond` (temple), réglés sur la mesure à la porte (3 ; 108,5), zone fermée puis ouverte ; chiffres dans `docs/domaines/zones.md`. Le dernier réglage n'a pas été remesuré.
+- Paquet : baies du rez-de-chaussée renfoncées (arcs 0,42 m, devantures droites 0,30 m), vitrines et vantaux repeints dans l'atlas, bannes sobres. 52 390 → 53 482 triangles, 1 842 184 octets.
+- Reste visible au relais : combles et souches, platanes de la place, voitures garées.

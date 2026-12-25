@@ -1,7 +1,7 @@
 // Palais nord (T7, T38, T48) : textures des façades, arcades et loggia, relief proche par paliers avec hystérésis, rue Royale, drapeaux.
 import * as THREE from 'three';
 import { ROYALE_MURS } from '@shared/zones';
-import { ROYALE_HAUT, ROYALE_PIERRE, ROYALE_REBOND, ROYALE_RENVOI } from '../lointain';
+import { ROYALE_HAUT, ROYALE_LOIN_DOS, ROYALE_LOIN_EST, ROYALE_PIERRE, ROYALE_REBOND, ROYALE_RENVOI } from '../lointain';
 import { EDGE, WORLD } from '@shared/world';
 import { box, canvasTex, colored, cyl, G, lam, Part, speckle, T, texBox, vcFlatP, vcSmoothP } from './outils';
 import { OSM_REF } from '@shared/map-data';
@@ -367,8 +367,8 @@ export function palais(d: Decor): void {
   const pile = (sx: number) => [bloc(sx, troncons[0], sx > 0 ? ROYALE_OMBRE : 0, 24), bloc(sx, troncons[1], 0, COUPE), bloc(sx, troncons[1], COUPE, hs, SAUT), bloc(sx, troncons[2], 0, hn)];
   // T271 : les murs de l'ouest, dos au soleil, ont leur maillage (même programme) : la lumière renvoyée par ceux d'en face y est chaude
   const mursEst = aoSol(glazed(tex.street, orm.street, 44)), mursDos = aoSol(glazed(tex.street, orm.street, 44));
-  mursEst.color.setRGB(ROYALE_PIERRE[0], ROYALE_PIERRE[1], ROYALE_PIERRE[2]);
-  renvoyer(mursDos, ROYALE_PIERRE, ROYALE_RENVOI);
+  mursEst.color.setRGB(ROYALE_PIERRE[0] * ROYALE_LOIN_EST[0], ROYALE_PIERRE[1] * ROYALE_LOIN_EST[1], ROYALE_PIERRE[2] * ROYALE_LOIN_EST[2]);
+  renvoyer(mursDos, ROYALE_PIERRE.map((v, i) => v * ROYALE_LOIN_DOS[i]), ROYALE_RENVOI);
   mursDos.name = 't38-vitres-dos';
   add(poserFen(mergeGeometries(pile(1))), mursEst).name = 'royale-murs';
   add(poserFen(mergeGeometries(pile(-1))), mursDos).name = 'royale-murs-dos';

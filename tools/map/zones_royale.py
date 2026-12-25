@@ -38,6 +38,9 @@ RENVOI = (2.3, 1.95, 1.6)
 CLARTE, CLARTE_Y = 1.24, (176.0, 204.0)           # sol de la rue plus clair que l'enrobé de la place : rampe de y à y, pour ne rien montrer à la porte
 PAVE, ENROBE, DALLE, PARVIS = (152, 148, 126), (146, 142, 134), (184, 179, 158), (200, 187, 164)   # teintes de la place (sol-texture.ts)
 FER_N = (30, 31, 35)
+# grain de sel (comme zones_tuileries.py) : un champ que la page ne lit pas ; le changer quand le base64 du paquet contient par hasard un nom que docs.mjs interdit
+SEL = 1
+Z_RDC, REC_ARC, REC_DROITE = 5.8, 0.42, 0.3         # T282 : sommet des arcs du rez-de-chaussée ; renfoncement des baies en plein cintre et des devantures droites
 COUPE_Y = 536.0                                    # T282 : plan qui sépare les blocs de mobilier et d'église (au nord de la caméra des vues de retour)
 FONTE, ARDOISE, PLOMB, BRIQUE = (40, 46, 42), (92, 100, 114), (150, 156, 162), (164, 130, 110)
 TOILES = [(30, 30, 34), (96, 26, 32), (26, 58, 46), (222, 214, 192), (32, 46, 86), (120, 30, 36)]
@@ -116,20 +119,43 @@ def construire(S):
             P.plan([p(a, 0, z1), p(b, 0, z1), p(b, pr, z1), p(a, pr, z1)], PIERRE, (0, 0, -1))
             saillie(P, a - 0.26, b + 0.26, z0 - 0.19, z0 - 0.02, 0.2, PIERRE_C, 'hb' + bouts)
             if corniche: saillie(P, a - 0.36, b + 0.36, z1 + 0.31, z1 + 0.5, 0.3, PIERRE_C, 'hb' + bouts)
-        def archivolte(sc, ray, zs, u0, v0, pr=0.12, lg=0.26, n=9):
+        def archivolte(sc, ray, zs, u0, v0, pr=0.12, lg=0.26, n=9, rec=0.0):
             """Archivolte et piédroits en relief d'une baie en plein cintre, avec l'intrados."""
             C = [(sc - ray, 0.66)] + [(sc - math.cos(math.pi * k / n) * ray, zs + math.sin(math.pi * k / n) * ray) for k in range(n + 1)] + [(sc + ray, 0.66)]
             D = [(sc - ray - lg, 0.66)] + [(sc - math.cos(math.pi * k / n) * (ray + lg), zs + math.sin(math.pi * k / n) * (ray + lg)) for k in range(n + 1)] + [(sc + ray + lg, 0.66)]
             for k in range(n + 2):
                 decoupe([C[k], C[k + 1], D[k + 1], D[k]], pr, u0, v0)
                 ds, dz = C[k + 1][0] - C[k][0], C[k + 1][1] - C[k][1]; v = (tx * dz, ty * dz, -ds)
-                P.plan([p(C[k][0], 0, C[k][1]), p(C[k + 1][0], 0, C[k + 1][1]), p(C[k + 1][0], pr, C[k + 1][1]), p(C[k][0], pr, C[k][1])], PIERRE, v, 0.9)
+                P.plan([p(C[k][0], -rec, C[k][1]), p(C[k + 1][0], -rec, C[k + 1][1]), p(C[k + 1][0], pr, C[k + 1][1]), p(C[k][0], pr, C[k][1])], PIERRE, v, 0.9)
+        def pan(sa, sb, z0, z1):
+            """Pan de mur droit de z0 à z1 (T282), taillé le long de l'ombre portée s'il en reçoit."""
+            gs, gz = np.meshgrid(np.linspace(sa + 0.2, sb - 0.2, max(2, int((sb - sa) / 1.7))), np.linspace(z0 + 0.3, z1 - 0.3, max(2, int((z1 - z0) / 1.3))))
+            if soleil and O.a_l_ombre(x0 + tx * gs + nx * 0.06, y0 + ty * gs + ny * 0.06, gz).any():
+                M.mur(x0 + tx * sa, y0 + ty * sa, x0 + tx * sb, y0 + ty * sb, nx, ny, z1, u0=u0 + sa, z0=z0, v0=(za + z0) / AH, v1=(za + z1) / AH)
+            else: quad(sa, sb, 0, z0, 0, z1, u0 + sa, u0 + sb, za + z0, za + z1)
+        def fond(pts, rec):
+            """Polygone en éventail depuis son premier point, reculé de `rec` derrière le mur, qui relit l'atlas à sa place (T282)."""
+            c = p(sum(q[0] for q in pts) / len(pts), 0.06, sum(q[1] for q in pts) / len(pts))
+            m = M.ombre if soleil and bool(O.a_l_ombre(*c)) else M.soleil
+            m.face([p(s_, -rec, z) for s_, z in pts], (nx, ny, 0), uv=[((u0 + s_) / AL, (za + z) / AH) for s_, z in pts])
+        def baie_arc(sc, ray=1.3, zs=4.5, n=9):
+            """Baie en plein cintre renfoncée de REC_ARC (T282) : le mur est ouvert, le fond relit la porte ou la boutique de l'atlas."""
+            C = [(sc - math.cos(math.pi * k / n) * ray, zs + math.sin(math.pi * k / n) * ray) for k in range(n + 1)]; G, D = (sc - ray, Z_RDC), (sc + ray, Z_RDC); m = n // 2 + 1
+            fond([G] + C[:m + 1] + [D], 0.0); fond([D] + C[m:], 0.0)
+            fond([(sc - ray, 0.0), (sc + ray, 0.0)] + C[::-1], REC_ARC)
+            archivolte(sc, ray, zs, u0, za, rec=REC_ARC)
+            for s_, v in ((sc - ray, (tx, ty, 0)), (sc + ray, (-tx, -ty, 0))): P.plan([p(s_, -REC_ARC, 0), p(s_, 0, 0), p(s_, 0, 0.66), p(s_, -REC_ARC, 0.66)], PIERRE, v, 0.9)
+        def baie_droite(sc, w=1.1, zt=3.55):
+            """Devanture droite renfoncée de REC_DROITE (T282) sous son linteau : tableaux et sous-face de pierre."""
+            fond([(sc - w, 0.0), (sc + w, 0.0), (sc + w, zt), (sc - w, zt)], REC_DROITE); pan(sc - w, sc + w, zt, Z_RDC)
+            for s_, v in ((sc - w, (tx, ty, 0)), (sc + w, (-tx, -ty, 0))): P.plan([p(s_, -REC_DROITE, 0), p(s_, 0, 0), p(s_, 0, zt), p(s_, -REC_DROITE, zt)], PIERRE, v, 0.9)
+            P.plan([p(sc - w, -REC_DROITE, zt), p(sc + w, -REC_DROITE, zt), p(sc + w, 0, zt), p(sc - w, 0, zt)], PIERRE, (0, 0, -1), 0.9)
         def saillie(m, sa, sb, z0, z1, pr, c, faces='hb', k=1.0):
             xa, ya = x0 + tx * sa, y0 + ty * sa; xb, yb = x0 + tx * sb + nx * pr, y0 + ty * sb + ny * pr
             m.bloc(min(xa, xb), min(ya, yb), max(xa, xb), max(ya, yb), z0, z1, c, faces + face, k)
         def store(sc, zt, c, demi=1.25, av=0.95):
             """Banne de boutique (T282) : toile unie à faible pente, lambrequin droit, sous-face claire, joues ; ni bras ni inscription."""
-            a, b = sc - demi, sc + demi; ze = zt - 0.34; clair = tuple(min(255, int(v * 0.5 + 118)) for v in c)
+            a, b = sc - demi, sc + demi; ze = zt - 0.34; clair = tuple(int(v * 0.8) for v in c)
             F.plan([p(a, 0.02, zt), p(b, 0.02, zt), p(b, av, ze), p(a, av, ze)], c, (nx, ny, 2))
             F.plan([p(a, 0.02, zt - 0.02), p(b, 0.02, zt - 0.02), p(b, av, ze - 0.02), p(a, av, ze - 0.02)], clair, (-nx, -ny, -2), 1.1)
             F.plan([p(a, av, ze), p(b, av, ze), p(b, av, ze - 0.2), p(a, av, ze - 0.2)], c, (nx, ny, 0), 0.9)
@@ -166,21 +192,19 @@ def construire(S):
             sa = 0.0
             while sa < L - 1e-6:                                                 # mur, bandeau et corniche par tronçons d'un module
                 sb = min(L, sa + AL); fb = 'hb' + (bouts if sa == 0 or sb == L else '')
-                gs, gz = np.meshgrid(np.linspace(sa + 0.2, sb - 0.2, 14), np.linspace(0.3, h - 0.3, 9))
-                # un seul quadrilatère s'il est tout au soleil ou dans son ombre propre, sinon taillé le long de l'ombre portée
-                if soleil and O.a_l_ombre(x0 + tx * gs + nx * 0.06, y0 + ty * gs + ny * 0.06, gz).any():
-                    M.mur(x0 + tx * sa, y0 + ty * sa, x0 + tx * sb, y0 + ty * sb, nx, ny, h, u0=u0 + sa, v0=za / AH, v1=(za + h) / AH)
-                else: quad(sa, sb, 0, 0, 0, h, u0 + sa, u0 + sb, za, za + h)
+                pan(sa, sb, Z_RDC if relief == 2 else 0.0, h)
                 if relief:
                     saillie(P, sa, sb, 6.7, 6.95, 0.16, PIERRE_C, fb); saillie(P, sa, sb, 15.45, 15.62, 0.24, PIERRE, 'b' + fb[2:]); saillie(P, sa, sb, 15.62, 16.02, 0.6, PIERRE_C, fb)
                 sa = sb
+            bord = 0.0
             for i in range(int((L + u0) / A.TRAVEE) + 1):
                 sc = (i + 0.5) * A.TRAVEE - u0; hz = (i * 7919 + graine * 104729) % 97 / 97.0; dedans = 1.6 < sc < L - 1.6
-                if relief == 2 and dedans and i % 2 == 1:                        # devanture droite : en applique, parfois sous un store
-                    applique(sc - 1.24, sc + 1.24, 3.69, u0 + sc - 1.24, u0 + sc + 1.24, za, [(28, 54, 44), (214, 206, 188), (26, 27, 31)][(i % 6) // 2])
-                    if hz < 0.6: store(sc, 3.9, TOILES[(i * 5 + graine) % len(TOILES)])
-                if relief == 2 and dedans:
-                    if i % 2 == 0: archivolte(sc, 1.3, 4.5, u0, za)
+                if relief == 2 and dedans:                                        # T282 : baies renfoncées, le mur du rez-de-chaussée entre elles
+                    w = 1.3 if i % 2 == 0 else 1.1; pan(bord, sc - w, 0.0, Z_RDC); bord = sc + w
+                    if i % 2 == 0: baie_arc(sc)
+                    else:
+                        baie_droite(sc)
+                        if hz < 0.6: store(sc, 3.9, TOILES[(i * 5 + graine) % len(TOILES)], 1.2)
                     chambranle(sc, 0.7, 7.5, 10.6, u0, za, corniche=True); chambranle(sc, 0.65, 12.15, 14.15, u0, za)
                 if relief == 2 and dedans:                                        # balconnet de l'étage noble : dalle, lisses et barreaux de fer
                     saillie(P, sc - 0.95, sc + 0.95, 7.3, 7.42, 0.32, PIERRE_C, 'hb' + bouts)
@@ -191,6 +215,7 @@ def construire(S):
                     quad(a, b, pr0, z0, pr0, z1, u0 + a, u0 + b, A.Z_ARDOISE + 0.1, A.Z_ARDOISE + 2.84)
                     for s_, v in ((a, (-tx, -ty, 0)), (b, (tx, ty, 0))): F.plan([p(s_, pr0, z0), p(s_, pr0, z1 - 0.5), p(s_, pr1, z1 - 0.5)], ARDOISE, v, 0.9)
                     F.plan([p(a + 0.1, pr0, z1 - 0.55), p(b - 0.1, pr0, z1 - 0.55), p(b - 0.1, pr1, z1 - 0.5), p(a + 0.1, pr1, z1 - 0.5)], PLOMB, (0, 0, 1))
+            if relief == 2: pan(bord, L, 0.0, Z_RDC)
             comble(0.0, L, h, f, rec, coupes[0], coupes[1], True, u0, u0 + L); souches(coupes[0] * rec, L, f, rec, AL / 2, (AL / 2 - u0) % (AL / 2))
             return
         for im, (sa, sb, h, d) in enumerate(maisons(y0, L, genre, graine)):
@@ -488,7 +513,7 @@ def construire(S):
                 dict(nom='pierre-m', l=2, h=2, c=4, data=bytes((0, 235, 0, 255)) * 4, rep=1, aniso=1)]
     # l'ombre portée sur un mur tourné vers l'ouest (soleil.ts `ombreMur`, avec le gain de la pierre au soleil)
     nl_o = 0.92 * math.cos(math.atan(1 / 1.7))
-    mats = [dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}),
+    mats = [dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=SEL),
             dict(nom='z-bordure', base='bordure', tex={'solCarte': 'sol'}), dict(nom='z-peinture', base='peinture', tex={'solCarte': 'sol', 'matMask': 'sol-m'}),
             dict(nom='z-mur', base='t38-vitres', tex={'map': 'facade', 'roughnessMap': 'facade-m', 'metalnessMap': 'facade-m'}, coul=[1, 1, 1]),
             dict(nom='z-mur-ombre', base='t38-vitres', tex={'map': 'facade', 'roughnessMap': 'facade-m', 'metalnessMap': 'facade-m'}, coul=[round(v * r, 4) for v, r in zip(ombre_mur(nl_o, PIERRE_SOLEIL), RENVOI)]),
