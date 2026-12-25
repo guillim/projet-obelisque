@@ -19,6 +19,11 @@ export interface Entree {
   /** Quelque chose de mobile, autre que mon joueur, est dans la zone au-delà du bord de la place (voiture partagée, promeneur,
    *  autre joueur) : la zone ne se ferme pas d'elle-même sous lui (T195 : rien ne saute au bord de la place). */ occupee: boolean;
   /** T192 : une autre zone est voulue (sa règle d'approche joue) : celle-ci, vide et hors d'approche, se ferme sans attendre. */ ceder?: boolean;
+  // T381, chaîne de zones ; absents, les règles d'une zone qui ne tient qu'à la place :
+  /** La porte par où mon joueur entrerait dans la zone d'où il est (la sienne, ou celle de sa voisine s'il est au-delà). */ lien?: ZoneCat;
+  /** Mon joueur est dans cette zone, ou n'y est pas (la profondeur derrière la porte ne le dit plus : il peut être dans la suivante). */ ici?: boolean;
+  /** Zone qui ne touche pas celle où est mon joueur : elle ne s'approche pas d'ici. */ hors?: boolean;
+  /** Le chemin du retour : la zone s'ouvre quel que soit le nombre d'échecs. */ retour?: boolean;
 }
 /** Règles (m, s). Chaque seuil d'entrée a son seuil de sortie : rien ne clignote autour d'une distance. */
 /** Ce qui gèle les zones, écrit par le jeu sans que jeu/zones.ts ait à l'importer : le banc de mesure en cours (jeu/banc.ts),
@@ -49,7 +54,9 @@ export const REGLES = {
 export const distancePorte = (z: ZoneCat, x: number, y: number) => hypot(x - z.x, y - z.y);
 export const profondeur = (z: ZoneCat, x: number, y: number) => (x - z.x) * z.nx + (y - z.y) * z.ny;
 /** La règle d'approche : près de la porte, ou en route vers elle. */
-export function approche(z: ZoneCat, e: Entree): boolean {
+export function approche(zone: ZoneCat, e: Entree): boolean {
+  if (e.hors) return false;
+  const z = e.lien ?? zone;
   const d = distancePorte(z, e.x, e.y); if (d < REGLES.PRES) return true;
   if (d >= REGLES.PORTEE) return false;
   const v = ((z.x - e.x) * e.vx + (z.y - e.y) * e.vy) / d;   // vitesse de rapprochement
@@ -64,30 +71,31 @@ export const retenue = (c: Cycle, z: ZoneCat, e: Entree): boolean => c.etat === 
 /** Fait avancer le cycle d'un pas et renvoie l'ordre à exécuter (un seul changement d'état par appel). */
 export function avancer(c: Cycle, z: ZoneCat, e: Entree): Ordre {
   const va = (etat: Etat, o: Ordre): Ordre => { c.etat = etat; c.depuis = e.t; c.loin = -1; return o; };
-  const p = profondeur(z, e.x, e.y), horsPlace = p > bordPlace(z);
+  const p = profondeur(z, e.x, e.y), horsPlace = e.ici ?? p > bordPlace(z);
   switch (c.etat) {
     case 'repos':
-      return e.peutCharger && !e.doitFermer && c.echecs < REGLES.ECHECS && approche(z, e) ? va('charge', 'charger') : 'rien';
+      return e.peutCharger && !e.doitFermer && (c.echecs < REGLES.ECHECS || e.retour) && approche(z, e) ? va('charge', 'charger') : 'rien';
     case 'charge':
       if (e.doitFermer) return va('repos', 'abandonner');
       if (e.paquet === 'echec') { c.echecs++; return va('echec', 'abandonner'); }
       return e.paquet === 'recu' ? va('chantier', 'rien') : 'rien';
     case 'chantier':
       if (e.doitFermer) return va('repos', 'liberer');
+      if (e.chantierFini && e.retour) c.echecs = 0;   // rentré chez soi après des échecs : la zone vaut de nouveau pour la suite
       return e.chantierFini ? va('ouverte', 'ouvrir') : 'rien';
     case 'ouverte': {
-      if (p > REGLES.VEILLE) return va('dedans', 'veille');
+      if (p > REGLES.VEILLE && e.ici !== false) return va('dedans', 'veille');
       if (horsPlace) { c.loin = -1; return 'rien'; }           // jamais fermée avec mon joueur dans la zone
       // T195 : fermeture immédiate, sans attendre les lisses (une voiture automatique les tient levées la moitié du temps) : l'aire,
       // les solides et les maillages partent dans le pas ; les lisses redescendent ensuite d'elles-mêmes, comme derrière une voiture.
       if (e.doitFermer) return va('repos', 'liberer');
       if (e.ceder && !e.occupee && !approche(z, e)) return va('repos', 'liberer');
-      if (e.occupee || distancePorte(z, e.x, e.y) <= REGLES.FERME_D || approche(z, e)) c.loin = -1;
+      if (e.occupee || distancePorte(e.lien ?? z, e.x, e.y) <= REGLES.FERME_D || approche(z, e)) c.loin = -1;
       else { if (c.loin < 0) c.loin = e.t; if (e.t - c.loin >= REGLES.FERME_S) return va('repos', 'liberer'); }
       return 'rien';
     }
     case 'dedans':
-      return p < REGLES.VEILLE - REGLES.MARGE ? va('ouverte', 'reveil') : 'rien';
+      return p < REGLES.VEILLE - REGLES.MARGE || e.ici === false ? va('ouverte', 'reveil') : 'rien';
     case 'echec':
       return e.t - c.depuis >= REGLES.REESSAI ? va('repos', 'rien') : 'rien';
   }

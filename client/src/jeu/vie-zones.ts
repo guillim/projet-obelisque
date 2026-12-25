@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as det from '@shared/maths';
 import { haltes, installer, retirer, ZGAREES_PAR, ZGENS_N, type Garee, type Peuple } from '@shared/comportements/vie-zones';
-import { gareesOuvertes, vieOuverte } from '../zones/zones';
+import { rangsGarees, vieOuverte } from '../zones/zones';
 import { AI_N, cars, concertView, crowd, DT, fleet, fleetColors, parked } from './monde';
 import { rendrePassants } from './foule';
 import { grouperPassants } from './foule-memoire';
@@ -79,7 +79,9 @@ const places: (Garee | null)[] = new Array(2 * ZGAREES_PAR).fill(null);
 export const ENTREE_ETALE = 1.2, ENTREE_S = 0.8, ENTREE_PRES = 30, ENTREE_BANDE = 10;
 /** Une longue image (le chantier de la zone) ne saute pas l'entrée. */
 const ENTREE_PAS = 0.05;
-let entree = 0, rang: Garee[] | undefined;
+/** Une entrée par rue (T381 : deux à la fois dans une chaîne). */
+interface Rang { l: Garee[]; entree: number; ouverte: boolean }
+const rangs: Rang[] = [], rangDe = new WeakMap<Garee, Rang>();
 const borne = (k: number): number => k <= 0 ? 0 : k >= 1 ? 1 : k;
 /** Part (0 à 1) d'une voiture garée vue à `d` mètres, l'entrée étant à `t` secondes. */
 export function partEntree(d: number, t: number, ouverte: boolean): number {
@@ -87,22 +89,30 @@ export function partEntree(d: number, t: number, ouverte: boolean): number {
   return ouverte ? Math.max(lisse, borne((ENTREE_PRES - d) / ENTREE_BANDE)) : lisse;
 }
 function dessinerGarees(cx: number, cy: number, dt: number): void {
-  const n0 = cars.length + AI_N + parked.length, ouverte = gareesOuvertes();
-  if (ouverte) rang = ouverte;
-  entree = Math.max(0, Math.min(ENTREE_ETALE + ENTREE_S, entree + (ouverte ? 1 : -1) * Math.min(dt, ENTREE_PAS)));
-  if (!ouverte && entree <= 0) rang = undefined;
-  const l = rang;
+  const n0 = cars.length + AI_N + parked.length, ouvertes = rangsGarees();
+  for (let i = 0; i < ouvertes.length; i++) {
+    const l = ouvertes[i]; if (rangs.some(r => r.l === l)) continue;
+    // la même rue rouverte pendant que ses voitures repartaient : elles reprennent où elles en étaient
+    const k = rangs.findIndex(r => r.l[0].cle === l[0].cle), r: Rang = { l, entree: k < 0 ? 0 : rangs[k].entree, ouverte: true };
+    if (k < 0) rangs.push(r); else rangs[k] = r;
+    for (const g of l) rangDe.set(g, r);
+  }
+  for (let i = rangs.length - 1; i >= 0; i--) {
+    const r = rangs[i]; r.ouverte = ouvertes.includes(r.l);
+    r.entree = Math.max(0, Math.min(ENTREE_ETALE + ENTREE_S, r.entree + (r.ouverte ? 1 : -1) * Math.min(dt, ENTREE_PAS)));
+    if (!r.ouverte && r.entree <= 0) rangs.splice(i, 1);
+  }
   for (let model = 0; model < 2; model++) {
     const d = new Map<Garee, number>();
-    for (const g of l ?? []) if (!sortie(g.cle) && (g.model ? 1 : 0) === model) d.set(g, det.hypot(g.x - cx, g.y - cy));
+    for (const r of rangs) for (const g of r.l) if (!sortie(g.cle) && (g.model ? 1 : 0) === model) d.set(g, det.hypot(g.x - cx, g.y - cy));
     const t = [...d.values()].sort((a, b) => a - b), portee = Math.min(AUTO_M, t[ZGAREES_PAR] ?? AUTO_M), k0 = model * ZGAREES_PAR;
     for (let q = k0; q < k0 + ZGAREES_PAR; q++) { const g = places[q]; if (g && !((d.get(g) ?? Infinity) < portee)) places[q] = null; }
     for (const [g, x] of d) if (x < portee && !places.includes(g)) { const q = places.indexOf(null, k0); if (q >= 0 && q < k0 + ZGAREES_PAR) places[q] = g; }
     for (let q = k0; q < k0 + ZGAREES_PAR; q++) {
       const g = places[q], k = n0 + q;
       if (!g) { fleet.set(k, 4000, 4000, 0, 0); fleet.fond(k, 0); continue; }   // vide : hors du monde, jamais dessinée
-      const x = d.get(g)!;
-      fleetColors[k] = g.color; fleet.set(k, g.x, g.y, g.h, 0); fleet.fond(k, Math.min(1, (portee - x) / FONDU_M) * partEntree(x, entree, ouverte !== undefined) * partAuto(g.x, g.y));
+      const x = d.get(g)!, r = rangDe.get(g)!;
+      fleetColors[k] = g.color; fleet.set(k, g.x, g.y, g.h, 0); fleet.fond(k, Math.min(1, (portee - x) / FONDU_M) * partEntree(x, r.entree, r.ouverte) * partAuto(g.x, g.y));
     }
   }
 }

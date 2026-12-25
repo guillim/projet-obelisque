@@ -183,7 +183,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B676 | T325: parked scooters and motorbikes in the rue Royale (placed by the zone's pack; `DEUX_ROUES` and `decor/deux-roues.ts` are square only) |
 | B712 | Caméra à pied sans collision (T361) | todo |
 | B713 | Fond de la rue Royale ; triangles des Tuileries (T361) | todo |
-| B714 | T362 : découper les deux `construire`, sortir bassins, balustrades, buvettes, étals  ; `zones.md`. |
 | B730 | T380: rotated `aire` boxes in the catalogue (fifth number, angle): `boiteAire`, `zoneEn`, server, draft tool, control | todo |
 | B731 | T380: a zone behind a zone (rue Tronchet opens behind the rue Royale, not on the square): life cycle and gate to decide | todo |
 | B736 | T382 : brancher `tronchet` après T381 (`parent` royale, `barriere`, `porte` -2, `sansPlace` au lieu de `remplace` lointain-ville ; T288 sans les zones à parent) | todo |
