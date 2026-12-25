@@ -93,6 +93,9 @@ describe('T246 : les mains sur le bord', () => {
   });
 });
 
+/** Tôle plate : le témoin se tient comme sur une voiture, sans la pente. */
+const PLAT: Tole = { dz: 0, gx: 0, gy: 0 };
+
 describe('T246 : les pieds sur la tôle', () => {
   it('au bord du capot et du toit, chaque pied penche de côté comme la tôle dessinée sous lui', () => {
     const q = new THREE.Quaternion(), haut3 = new THREE.Vector3();
@@ -100,7 +103,9 @@ describe('T246 : les pieds sur la tôle', () => {
       const st = makeCar(60, 40, 0), e = vide({ voitures: [{ st, model: m }], cars: [st] }), [, , haut, a0, a1, av] = PROFILS[m][i], { P, J } = b;
       // face à l'avant de la voiture : la pente en travers est sur le côté du pied
       const u = (a0 + a1) / 2, v = cote * (av - 0.02), pt: Tole = { dz: 0, gx: 0, gy: 0 };
-      const penche = (z: number, t0: number, sur: boolean) => { P.hide(0); P.look(0, pf, 0x808080); for (let k = 0; k < 90; k++) P.pose(0, { x: 60 + u, y: 40 + v, h: 0, phase: 0, speed: 0, sobre: true, lift: 0, floor: z, pente: sur && tole(60 + u, 40 + v, z, e, pt) ? pt : undefined }, t0 + k * DT); return [B.foot_l, B.foot_r].map(o => { haut3.set(0, 1, 0).applyQuaternion(q.fromArray(J, CAP + 1 + o * 4)); return Math.atan2(haut3.z, haut3.y); }); };
+      const penche = (z: number, t0: number, sur: boolean) => { P.hide(0); P.look(0, pf, 0x808080); for (let k = 0; k < 90; k++) P.pose(0, { x: 60 + u, y: 40 + v, h: 0, phase: 0, speed: 0, sobre: true, lift: 0, floor: z, pente: sur ? tole(60 + u, 40 + v, z, e, pt) ? pt : undefined : PLAT }, t0 + k * DT); return [B.foot_l, B.foot_r].map(o => { haut3.set(0, 1, 0).applyQuaternion(q.fromArray(J, CAP + 1 + o * 4)); return Math.atan2(haut3.z, haut3.y); }); };
+      // témoin : la même personne sur une tôle plate, donc dans la même tenue (T272 : au sol l'aplomb écarte et ouvre les pieds, pas sur une
+      // voiture ; pied ouvert, la même cheville penche de 0,027 à 0,044 de côté au lieu de 0,0205, et le témoin au sol faussait la mesure de 0,007)
       const plat = penche(0, 3000, false), la = penche(haut, 3010, true), pente = Math.atan((hauteurTole(m, u, v + 0.05) - hauteurTole(m, u, v - 0.05)) / 0.1), nom = `modèle ${m}, ${i ? 'toit' : 'capot'}, profil ${pf}, côté ${cote}`;
       // le toit tombe vers ses bords de 0,088 et 0,094 ; le capot dessiné, à facettes, de 0,02 seulement à cet endroit
       if (i) expect(Math.abs(pente), nom).toBeGreaterThan(0.08);
