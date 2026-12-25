@@ -70,7 +70,7 @@ export const locomotion: FabriqueCouche = k => {
         // en accélérant, on ne change pas d'allure en moins de ALLURE_T s : un départ au sprint passait des bras de la marche à ceux de la course en trois images
         const u1 = a1[i] = Math.max(a1[i] - bas, Math.min(sstep(1.55 * vW, 0.74 * vJ, sp), a1[i] + lim)), u2 = a2[i] = Math.max(a2[i] - bas, Math.min(sstep(1.3 * vJ, 0.86 * vR, sp), a2[i] + lim));
         wW = 1 - u1; wJ = u1 * (1 - u2); wR = u1 * u2; // T220 (B300) : à l'échelle du corps dessiné dans le sens de la marche (ex) ; sans tirage pour quelqu'un des foules (son corps de foule n'en a pas)
-        const stride = (vW * WALK.dur * wW + vJ * JOG.dur * wJ + vR * RUN.dur * wR) * c.ex;
+        const stride = (vW * WALK.dur * wW + vJ * JOG.dur * wJ + vR * RUN.dur * wR) * c.ex * (sp > vR * 1.1 ? Math.pow(sp / (vR * 1.1), 0.55) : 1);   // au sprint, la foulée s'allonge autant que la cadence monte
         cyc[i] = ((cyc[i] + dist / (stride * (1 + (q.propre === undefined ? PAS * dem[i * 6] * wW : 0)))) % 1 + 1) % 1;
         const k = q.hug ? sstep(0.85, 0.95, c.calin) : 0, move = c.move = mv[i] = Math.max(c.fresh ? 0 : mv[i] - dt / (MOVE_BAS + (MOVE_CALIN - MOVE_BAS) * k), sstep(0.08, 0.5 * vW, sp - Math.max(0, sp - q.speed) * k));
         // Arrêt : le pas en cours se termine jusqu'aux pieds côte à côte (phases STEP_REST du cycle) au lieu de glisser vers l'attente,

@@ -43,6 +43,9 @@ import { pasVieZone, vieLa } from './vie-zones';
 import { placeProche, stepGarees } from './garees';
 import { touchesActions, pasActions } from './actions';
 import { stepPassage } from './passage';
+import { courir } from './sprint';
+import { enManege } from './foire';
+import { enNoel } from '../decor/noel';
 import { placerElephants, stepElephants } from './elephants';
 import { garerCirculation, gelee, marche, pasGlisse, patiner, retenir } from './noel';
 import { enTir, stepBiathlon } from './biathlon';
@@ -177,7 +180,7 @@ export function step(): void {
     if (lap.justFinished && lap.last !== null) sendLap(lap.last);
   } else {
     wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h;
-    const st = readStick(), slow = (enTir() ? 0 : lulled() ? 0.12 : 1) * (meBody.tilt > 0.28 ? 0 : 1);   // pas de déplacement avant d'être presque debout (relevé, B15)
+    const st = readStick(), slow = (enTir() || enManege() >= 0 ? 0 : lulled() ? 0.12 : 1) * (meBody.tilt > 0.28 ? 0 : 1);   // pas de déplacement avant d'être presque debout (relevé, B15)
     const fx = Math.cos(footYaw), fy = Math.sin(footYaw);
     if (meBody.safe > 0) meBody.safe = Math.max(0, meBody.safe - DT);
     tickActor(meBody, DT);
@@ -187,11 +190,11 @@ export function step(): void {
     // B247 : câliné ou engourdi là-haut, j'y reste (le stick freiné par slow ne fait ni grimper ni descendre)
     if (etreint) st.x = st.y = 0;
     // T301 : vers un siège ou assis, c'est la règle du siège qui conduit (le stick la fait seulement se lever)
-    const siege = pasMonSiege(hypot(st.x, st.y), !!conduit || etreint || enTir());
+    const siege = pasMonSiege(hypot(st.x, st.y), !!conduit || etreint || enTir() || enManege() >= 0);
     const mx = siege.actif ? siege.mx : (fx * st.y + fy * st.x) * slow, my = siege.actif ? siege.my : (fy * st.y - fx * st.x) * slow;
-    const grimpe = escalader(mx, my, !!conduit || enTir() || siege.actif, lulled() || etreint);
-    pied.conduit = !!conduit || siege.tient; pied.gele = etreint;
-    stepPied(meBody, grimpe, mx, my, marche(), allCarStates, world.props, pied, DT);
+    const grimpe = escalader(mx, my, !!conduit || enTir() || enManege() >= 0 || siege.actif, lulled() || etreint);
+    pied.conduit = !!conduit || siege.tient || enManege() >= 0; pied.gele = etreint;
+    stepPied(meBody, grimpe, mx, my, courir(marche(), mx, my, !conduit && !siege.actif && !grimpe && slow === 1 && !enNoel() && !flying(meBody.fly)), allCarStates, world.props, pied, DT);
     if (siege.tient) pied.percute();
     setNearPlayer(-1); let bestP = HUG_RANGE;
     for (let k = 0; k < remotes.length; k++) { const r = remotes[k]; if (r.m !== 0 || r.fy > BAL_REACH_Z || !niveauDistant(meBody, r)) continue; const d = hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; setNearPlayer(r.id); } }   // en l'air au ballon : pas de câlin

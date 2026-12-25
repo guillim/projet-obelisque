@@ -18,6 +18,8 @@ import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, 
 import { peindreGarees } from './garees';
 import { imageVieZone } from './vie-zones';
 import { ecarterDuMur } from './camera-mur';
+import { imageFoire, vueFoire } from './foire';
+import { partSprint } from './sprint';
 import { driving, mode } from './voiture';
 import { coteVu, vueChute } from '@shared/chute';
 import { ranger } from './rang-joueurs';
@@ -315,9 +317,9 @@ export function render(alpha: number, dt: number): void {
     // B322 : pendant mon selfie, la caméra passe devant mon visage
     cameraSelfie(camera.position, tmp, x, y, lerpAngle(wPrev.h, walker.h, alpha), dt);
     camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16);
-    champ(cam.fov, dt);
+    champ(cam.fov + 7 * partSprint(), dt);
   }
-  vueTir();
+  vueTir(); imageFoire(nowMs / 1000); if (vueFoire(dt)) people.hide(SLOT_ME);
   vueImposee?.();
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
   crepeView.update(nowMs / 1000, camera, crepes, people, pedVus, SLOT_PED, mode === 'foot' ? SLOT_ME : -1, tels, mainsSelfie);

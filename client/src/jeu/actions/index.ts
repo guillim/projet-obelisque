@@ -12,3 +12,4 @@ import './ballon';
 import './calin';
 import './emote';
 import './siege';
+import './foire';

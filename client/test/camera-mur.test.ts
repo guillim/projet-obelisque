@@ -1,7 +1,7 @@
 // Caméra contre une façade et terrasses, étals, grilles solides de la rue Royale (T281).
 import { describe, expect, it } from 'vitest';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
-import { dansBoite, ECART_MUR, glisseMur } from '../src/zones/camera-mur';
+import { BRAS, brasCamera, dansBoite, dansUnMur, ECART_MUR, glisseMur, type Mur } from '../src/zones/camera-mur';
 import { fermerZone, ouvrirZone } from '@shared/world';
 import { collideStatics } from '@shared/walker';
 import { nomPaquet, ZONES } from '@shared/zones';
@@ -53,5 +53,18 @@ describe('murs, terrasses, étals et grilles sont solides', () => {
       for (const s of [-1, 1]) { const b = { x: s * 10.9, y: 184, vx: 0, vy: 0, h: 0 }; collideStatics(b); expect(Math.abs(b.x)).toBeLessThan(10.69 - 0.4); }
     }
     finally { fermerZone(cat.nom, cat.porte); }
+  });
+});
+
+describe('terrasses du jardin : la caméra se rapproche au lieu d’y entrer', () => {
+  const mur: Mur = { tag: 'zone-terrasse', x: 0, y: -5, hw: 20, hh: 5, z: 4.3 }, jamais = () => false, o: [number, number] = [0, 0];
+  const bras = (x: number, y: number, yaw: number, murs: Mur[] = [mur]) => brasCamera(murs, jamais, x, y, Math.cos(yaw), Math.sin(yaw), 6, 2.9, o);
+  it('jamais dans le mur, quel que soit le regard ; bras entier au large', () => {
+    for (const y of [0.31, 0.5, 1, 2, 4]) for (let k = 0; k < 72; k++) { const a = k / 36 * Math.PI, d = bras(1, y, a); expect(d).toBeGreaterThanOrEqual(BRAS.min); expect(d).toBeLessThanOrEqual(6); expect(dansUnMur([mur], 1 - Math.cos(a) * d + o[0], y - Math.sin(a) * d + o[1]), `y ${y}, regard ${k * 5}°`).toBe(false); }
+    expect(bras(0, 12, Math.PI / 2)).toBe(6); expect(Math.hypot(o[0], o[1])).toBe(0); expect(bras(1, 1, -Math.PI / 2)).toBe(6);
+  });
+  it('le bras varie sans saut quand le joueur s’approche ; un muret ou un arbre ne compte pas', () => {
+    let a = bras(0, 9, Math.PI / 2); for (let y = 9; y > 1.2; y -= 0.05) { const b = bras(0, y, Math.PI / 2); expect(Math.abs(b - a)).toBeLessThan(0.3); a = b; }
+    expect(bras(0, 1, Math.PI / 2, [{ ...mur, z: 0.7 }])).toBe(6); expect(bras(0, 1, Math.PI / 2, [{ ...mur, tag: 'zone-arbre' }])).toBe(6);
   });
 });

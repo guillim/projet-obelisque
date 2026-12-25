@@ -130,6 +130,8 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 - `jeu/emoticones.ts` (emote bubbles, pedestrian reactions, relay)
 - `jeu/selfie-vue.ts` (B322: the selfie camera's move, no rendering) and `jeu/selfie.ts` (what interrupts it, what is free around me)
 - `jeu/camera-mur.ts` (T281: on foot in a zone, the camera slides off façades; rules in `zones.md`)
+- `jeu/foire.ts`, `jeu/actions/foire.ts`, `client/src/audio-foire.ts` (funfair of the Tuileries: boarding by the MONTER button, ride camera, sounds; rules in `zones.md`)
+- `jeu/sprint.ts`, `shared/sprint.ts` (25 Dec, asked by Paul, "we run like a 60-year-old's jog": the stick held past 0.92 for 0.25 s builds up in 0.9 s from the run's 6.2 m/s to 10 m/s; a softer stick, a sharp turn or a wall gives it back in 0.3 s; day world only, not in the air, climbing or seated; the field widens by up to 7° and the stride lengthens; `client/test/sprint.test.ts`)
 - `jeu/voisinage.ts` (T201: solids and people around me, listed once a frame, for the selfie camera)
 - `jeu/telephone.ts` (T125: which pedestrians look at their phone this frame, and what `crepes.ts` draws in each hand; hook `__game.tels`) Checked by `telephone-jeu.test.ts` (`personnages.md`).
 - `jeu/reseau.ts` (remote players sampled, remote-held cars, `simulated`)
