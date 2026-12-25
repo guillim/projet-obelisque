@@ -12,8 +12,8 @@ export function dansBoite(b: Boite, x: number, y: number): boolean {
   const dx = x - b.x, dy = y - b.y, ca = b.ca ?? 1, sa = b.sa ?? 0;
   return Math.abs(dx * ca + dy * sa) <= b.hw && Math.abs(dy * ca - dx * sa) <= b.hh;
 }
-/** Déplacement (m, repère de la simulation) de la caméra (x, y) regardant vers (cx, cy) : d'abord de côté, pour que ses deux côtés
- *  soient à ECART_MUR du bord ; si aucun glissement n'y suffit (un décrochement de façade derrière le joueur), elle avance aussi, de
+/** Déplacement (m, repère de la simulation) de la caméra (x, y) regardant vers (cx, cy) : d'abord de côté, pour qu'elle soit dans l'aire et ses deux côtés
+ *  à ECART_MUR du bord (T160 : à une encoche entre deux boîtes, ses côtés y étaient et pas elle) ; si aucun glissement n'y suffit (un décrochement de façade derrière le joueur), elle avance aussi, de
  *  AVANCE_MAX m au plus. Nul au large, et nul si même ainsi elle reste dans le bâtiment (dos au mur : rien à corriger). */
 export function glisseMur(z: Lieu, x: number, y: number, cx: number, cy: number, out: [number, number]): [number, number] {
   const c = z.cat, libre = (a: number, t: number) => { const px = x + cx * a - cy * t, py = y + cy * a + cx * t;
@@ -22,7 +22,7 @@ export function glisseMur(z: Lieu, x: number, y: number, cx: number, cy: number,
   out[0] = out[1] = 0;
   for (let a = 0; a <= AVANCE_MAX; a += 4 * PAS) for (let k = 0; k * PAS <= GLISSE_MAX; k++) for (const s of k ? [1, -1] : [1]) {
     const t = k * PAS * s;
-    if (libre(a, t - ECART_MUR) && libre(a, t + ECART_MUR)) { out[0] = cx * a - cy * t; out[1] = cy * a + cx * t; return out; }
+    if (libre(a, t) && libre(a, t - ECART_MUR) && libre(a, t + ECART_MUR)) { out[0] = cx * a - cy * t; out[1] = cy * a + cx * t; return out; }
   }
   return out;
 }

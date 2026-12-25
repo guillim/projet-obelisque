@@ -8,14 +8,16 @@ import { objetsNoel, SAPIN_V, SAPIN_VUE } from '../src/decor/noel-objets';
 import { SOLIDS, type SolidShape } from '@shared/world';
 import { SAPIN } from '@shared/noel';
 import { SINGER, STAGE } from '@shared/concert';
+import { WALKER_R } from '@shared/walker';
+import { foot } from '../src/tuning';
 
 // textes des sources, pour le câblage
 const SRC = { noel: (await import('../src/decor/noel.ts?raw')).default as string, concert: (await import('../src/concert.ts?raw')).default as string, crepes: (await import('../src/crepes.ts?raw')).default as string, partage: (await import('../../shared/noel.ts?raw')).default as string };
 const L = 1334, H = 594;
 const camera = new THREE.PerspectiveCamera(60, L / H, 0.5, 1600), p = new THREE.Vector3();
-/** La caméra du jeu à pied : 6 m derrière le joueur, à 2,9 m (comme t290.test.ts). */
+/** La caméra du jeu à pied : celle de src/tuning.ts (comme t290.test.ts). */
 function poser(x: number, y: number, h: number) {
-  const c = { x: x - 6 * Math.cos(h), y: y - 6 * Math.sin(h), z: 2.9 };
+  const c = { x: x - foot.camDist * Math.cos(h), y: y - foot.camDist * Math.sin(h), z: foot.camHeight };
   camera.position.set(c.x, c.z, -c.y); camera.lookAt(x + 2 * Math.cos(h), 1.5, -(y + 2 * Math.sin(h))); camera.updateMatrixWorld();
   const e = camera.matrixWorld.elements, axe = (i: number, s: number) => ({ x: s * e[i], y: -s * e[i + 2], z: s * e[i + 1] });
   const vue: Vue = { f: axe(8, -1), r: axe(0, 1), u: axe(4, 1), tx: 1 / camera.projectionMatrix.elements[0], ty: 1 / camera.projectionMatrix.elements[5] };
@@ -131,7 +133,7 @@ describe('T296 — ce qui se tient sur un objet ouvert part avec lui', () => {
     expect(etatDevant().large).toBe(0); expect(emporte(SINGER.x, SINGER.y, STAGE.z)).toBe(false);
     // la scène s'ouvre en `monte` s : la chanteuse reste tant que la part n'a pas atteint `emporte[0]`
     let vue = 0, partie = -1;
-    for (let k = 0; k < 40; k++) { const e = image(71, -73, Math.PI / 2); if (emporte(SINGER.x, SINGER.y, STAGE.z)) { if (partie < 0) partie = e.large; } else { expect(partie).toBe(-1); vue = e.large; } }
+    for (let k = 0; k < 40; k++) { const e = image(71, STAGE.y + STAGE.hh + WALKER_R, Math.PI / 2); if (emporte(SINGER.x, SINGER.y, STAGE.z)) { if (partie < 0) partie = e.large; } else { expect(partie).toBe(-1); vue = e.large; } }
     expect(etatDevant().large).toBe(1); expect(vue).toBeGreaterThan(0.4); expect(vue).toBeLessThanOrEqual(DEVANT.emporte[0] + 1e-9); expect(partie).toBeGreaterThan(DEVANT.emporte[0]);
     // seul ce qui est en hauteur et devant le dos du joueur part : ni une personne au sol, ni quelqu'un perché au-delà de lui
     expect(emporte(SINGER.x, SINGER.y, 0)).toBe(false);

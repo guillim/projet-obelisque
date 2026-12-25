@@ -15,6 +15,7 @@ import { MARGE_VOILE, partPortee, voilee } from '../src/zones/recul';
 import { buildLointain, CARTES_MASSIFS, decalagePanorama, JARDIN_ZONE, MASSIFS_JARDIN, MASSIFS_TERRASSES } from '../src/lointain';
 import { CARTE_N } from '../src/decor/arbres-loin';
 import { SH } from '../src/soleil';
+import { foot } from '../src/tuning';
 
 const DT = 1 / 60, CAT = ZONES.find(z => z.nom === 'tuileries'), FICHIER = path.resolve(import.meta.dirname, '../public/zones', nomPaquet(CAT));
 const texte = fs.readFileSync(FICHIER, 'utf8'), paquet = lirePaquet(await decompresser(deBase64(texte)), CAT, texte.length);
@@ -265,21 +266,21 @@ describe('jardin des Tuileries, détail (T261)', () => {
     expect(avec.liste.filter(q => q.len > 0).length).toBeGreaterThan(10); expect(fautifs(avec)).toBe(0); expect(fautifs(sans)).toBeGreaterThan(0);
   });
   it('revue de T192 : rien de haut entre la caméra et un joueur dos au bout de l\'allée ou à la haie des Feuillants', () => {
-    // bout de l'allée (ifs taillés depuis T285, sept caisses en travers avant) : au-delà de la caméra (6 m derrière le joueur, qui ne passe pas x = 590)
+    // bout de l'allée (ifs taillés depuis T285, sept caisses en travers avant) : au-delà de la caméra (derrière le joueur, qui ne passe pas x = 590)
     const F = paquet.mailles.find(q => q.nom === 'tuileries-feuillage-est').att.position.a, bout = []; for (let k = 0; k < F.length; k += 3) if (F[k] > 590 && Math.abs(F[k + 2]) < 9 && F[k + 1] > 1.5) bout.push(F[k]);
-    expect(bout.length).toBeGreaterThan(0); expect(Math.min(...bout)).toBeGreaterThan(590 + 6); expect(paquet.sim.solides.filter(q => q.tag === 'zone-caisse' && q.x > 560)).toEqual([]);
-    // bordure du bout de l'allée : la part du joueur qu'elle couvre, lui contre son solide et la caméra 6 m derrière à 2,9 m, reste sous 0,15 m
+    expect(bout.length).toBeGreaterThan(0); expect(Math.min(...bout)).toBeGreaterThan(590 + foot.camDist); expect(paquet.sim.solides.filter(q => q.tag === 'zone-caisse' && q.x > 560)).toEqual([]);
+    // bordure du bout de l'allée : la part du joueur qu'elle couvre, lui contre son solide et la caméra du jeu derrière, reste sous 0,15 m
     const B = maille('tuileries-mobilier').att.position.a, cl = paquet.sim.solides.find(q => q.tag === 'zone-cloture'); let cime = 0;
     for (let k = 0; k < B.length; k += 3) if (Math.abs(B[k] - cl.x) < 0.1) cime = Math.max(cime, B[k + 1]);
-    const joueur = cl.x - cl.hw - WALKER_R; expect(cime).toBeGreaterThan(0.2); expect(2.9 - 6 * (2.9 - cime) / (joueur + 6 - (cl.x - cl.hw))).toBeLessThan(0.15);
-    // haie des Feuillants (y > 158) : plus haute que la caméra (2,9 m), aucune face vers le haut ni vers le nord
+    const joueur = cl.x - cl.hw - WALKER_R; expect(cime).toBeGreaterThan(0.2); expect(foot.camHeight - foot.camDist * (foot.camHeight - cime) / (joueur + foot.camDist - (cl.x - cl.hw))).toBeLessThan(0.15);
+    // haie des Feuillants (y > 158) : plus haute que la caméra, aucune face vers le haut ni vers le nord
     const m = maille('tuileries-feuillage'), P = m.att.position.a, N = m.att.normal.a; let haut = 0, faces = 0;
     for (let k = 0; k < P.length; k += 3) if (P[k] >= 270 && -P[k + 2] > 158.3 && -P[k + 2] < 158.5) { haut = Math.max(haut, P[k + 1]); if (N[k + 1] > 0.5 || -N[k + 2] > 0.5) faces++; }
     expect(haut).toBeGreaterThan(3.2); expect(faces).toBe(0);
-    // muret au pied : sous la ligne qui va de la caméra (2,9 m, 6 m derrière) aux pieds d'un joueur au bord de l'aire
+    // muret au pied : sous la ligne qui va de la caméra aux pieds d'un joueur au bord de l'aire
     const S = maille('tuileries-pierre').att.position.a; let muret = 0, bord = 0;
     for (let k = 0; k < S.length; k += 3) if (S[k] > 270 && -S[k + 2] > 157.7 && -S[k + 2] < 158.3) { muret = Math.max(muret, S[k + 1]); bord = Math.max(bord, -S[k + 2]); }
-    const pieds = 157.5 - WALKER_R; expect(muret).toBeGreaterThan(0.3); expect(muret).toBeLessThan(2.9 * (bord - pieds) / 6);
+    const pieds = 157.5 - WALKER_R; expect(muret).toBeGreaterThan(0.3); expect(muret).toBeLessThan(foot.camHeight * (bord - pieds) / foot.camDist);
   });
 });
 
