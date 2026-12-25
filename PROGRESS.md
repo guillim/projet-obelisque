@@ -6098,3 +6098,7 @@ Détail, mesures et limites : `docs/lieux/tronchet.md` (T383), `docs/lieux/royal
 - `t383-raccord.test.mjs`, 7 essais : joint du sol, traversée, mêmes faîtes, même église, angles bâtis, serveur d'avant, lignée. Celui des angles échouait sur les paquets d'avant la correction.
 - Sonde : hors `#test` (qui ne charge jamais les zones), `/?zones=1#boucle`.
 - Tronchet v1 ne se rebâtissait pas à l'octet près (786 356 → 820 048) : cause non cherchée.
+
+## T384 — Rue Tronchet : maisons, sol sous couvert, tour (25 Dec)
+
+Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
