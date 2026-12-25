@@ -174,11 +174,14 @@ export const PIERRE_NUIT_REGLAGE = {
   // T257 : bordures de trottoir. Leur face, verticale, prenait de plein fouet la lumière chaude du festival (× 5,2 par en
   // dessous) : un trait orange-rouge saturé autour de chaque îlot. Même facteur à toute hauteur (12 cm) : moins de rouge.
   bordure: { haut: [0.46, 0.8, 0.72], pied: [0.46, 0.8, 0.72], h: 1 },
+  // T321 : bouches de métro. Leur pierre ne garde presque plus d'ambiance ; `decor/mobilier-pres.ts` y met la lueur des plafonniers,
+  // de la couleur 1 − pied. Neutre dès `h` : affiches et enseignes, dans le même matériau, ne bougent pas (hauteur fixée par sommet).
+  bouche: { haut: [1, 1, 1], pied: [0.1, 0.2, 0.36], h: 1 },
 } as const;
 export type ClassePierre = keyof typeof PIERRE_NUIT_REGLAGE;
 const classeNuit = (h: number) => ({ a: { value: [1, 1, 1] }, b: { value: [0, 0, 0, 1 / h] } });
 export const PIERRE_NUIT: Record<ClassePierre, ReturnType<typeof classeNuit>> = {
-  relief: classeNuit(PIERRE_NUIT_REGLAGE.relief.h), mur: classeNuit(PIERRE_NUIT_REGLAGE.mur.h), aiguille: classeNuit(PIERRE_NUIT_REGLAGE.aiguille.h), bordure: classeNuit(PIERRE_NUIT_REGLAGE.bordure.h),
+  relief: classeNuit(PIERRE_NUIT_REGLAGE.relief.h), mur: classeNuit(PIERRE_NUIT_REGLAGE.mur.h), aiguille: classeNuit(PIERRE_NUIT_REGLAGE.aiguille.h), bordure: classeNuit(PIERRE_NUIT_REGLAGE.bordure.h), bouche: classeNuit(PIERRE_NUIT_REGLAGE.bouche.h),
 };
 const NUIT_NEUTRE = classeNuit(1);
 /** Pose (vrai) ou retire (faux) la pierre de nuit : seules des valeurs d'uniformes changent. */
