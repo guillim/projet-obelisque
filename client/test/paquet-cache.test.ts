@@ -128,9 +128,9 @@ describe('copie qui ne se décode pas : effacée, réseau, une seule reprise (B1
   });
   it('le chargeur lit la copie avant le réseau par l\'empreinte, range après la pose, et passe par lireModele', () => {
     const src: string = readFileSync(new URL('../src/personnages/paquet.ts', import.meta.url), 'utf8');
-    expect(src).toMatch(/if \(!sansCopie\) \{ const c = await copie\.lire\(adresse\(nom\), EMPREINTES\[nom\]\); if \(c\) \{ duCache\.add\(nom\); return c; \} \}/);
+    expect(src).toMatch(/if \(!sansCopie\) \{ const c = await copie\.lire\(adresse\(nom\), EMPREINTES\[nom\], patient \? PATIENCE_MS : undefined\); if \(c\) \{ duCache\.add\(nom\); return c; \} \}/);
     expect(src).toMatch(/etat\.modeles\.push\(m\.nom\); etat\.etat = 'actif';\n[^\n]*\n\s*for \(const x of lus\) if \(!x\.copie\) void copie\.ranger\(adresse\(x\.nom\), x\.buf, EMPREINTES\[x\.nom\]\);/);
-    expect(src).toMatch(/await lireModele\(SUFFIXES\.map/); expect(src).toMatch(/nom => void copie\.oublier\(adresse\(nom\)\)/); expect(src).toMatch(/void copie\.menage\(\)/);
+    expect(src).toMatch(/await lireModele\(fichiersDe\(m\), lire,/); expect(src).toMatch(/nom => void copie\.oublier\(adresse\(nom\)\)/); expect(src).toMatch(/void copie\.menage\(\)/);
     // le manifeste n'a pas d'empreinte : il vient toujours du réseau
     expect(Object.keys(EMPREINTES).some(k => k.includes('manifeste'))).toBe(false);
   });
