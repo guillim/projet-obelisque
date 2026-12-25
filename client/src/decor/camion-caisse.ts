@@ -28,19 +28,19 @@ export const CAISSE = {
 };
 const C = CAISSE, DH = 2.35, PLAF = 2.5, ZR = 0.42, RA = 0.5, ROUES = [YS + 1.08, YN - 1.05];
 // Peinture : classe brillante de vcMetal (rugosité 0,5, reflet du ciel) ; chrome ; vitrage en miroir teinté comme celui des voitures.
-const PEINT = 0.58, CHROME = 0.93, VERRE = 0.96;
+export const PEINT = 0.58, CHROME = 0.93, VERRE = 0.96;
 const BAS = 0x2a5a92, CREME = 0xf1e9d6, ROUGE = 0xc2362e, TOIT = 0xf3efe6, VITRE = 0x383c3d, INOX = 0xc4c7ca, PNEU = 0x18181a, SOMBRE = 0x191b1f, BOIS = 0x8a5f3a;
 const TERRE = [0.19, 0.17, 0.13];
 /** Ce que le soleil laisse sous l'auvent et dans la caisse (part de l'albédo). */
 const ABRI = 0.46;
 
-type V3 = [number, number, number];
-type Teinte = (p: V3, c: number[], m: number) => void;
-const lin = (hex: number): number[] => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
-const borne = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+export type V3 = [number, number, number];
+export type Teinte = (p: V3, c: number[], m: number) => void;
+export const lin = (hex: number): number[] => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
+export const borne = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** Tas de triangles en repère de la simulation (x, y au sol, z en hauteur), rendus en (x, z, −y). */
-class Tas {
+export class Tas {
   p: number[] = []; n: number[] = []; c: number[] = [];
   s(q: V3, nn: V3, col: number[], m: number) { this.p.push(q[0], q[2], -q[1]); this.n.push(nn[0], nn[2], -nn[1]); this.c.push(col[0], col[1], col[2], m); }
   /** Quadrilatère plan a b c d ; `vers` : côté d'où on le voit (l'ordre des sommets est retourné au besoin). */
@@ -90,16 +90,16 @@ class Tas {
 }
 
 // Boîte en coordonnées de la simulation : x0..x1, y0..y1 au sol, z0..z1 en hauteur.
-const bx = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
+export const bx = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
   new THREE.BoxGeometry(x1 - x0, z1 - z0, y1 - y0).translate((x0 + x1) / 2, (z0 + z1) / 2, -(y0 + y1) / 2);
 /** Pièce de révolution : profil [rayon, cote le long de l'axe, couleur, matière], parcouru le plein à gauche (normales dehors). */
-function tour(prof: [number, number, number, number][], seg: number): THREE.BufferGeometry {
+export function tour(prof: [number, number, number, number][], seg: number): THREE.BufferGeometry {
   const g = new THREE.LatheGeometry(prof.map(q => new THREE.Vector2(q[0], q[1])), seg), np = prof.length, col = new Float32Array((seg + 1) * np * 4);
   for (let i = 0; i <= seg; i++) for (let j = 0; j < np; j++) { const c = lin(prof[j][2]); col.set([c[0], c[1], c[2], prof[j][3]], (i * np + j) * 4); }
   g.setAttribute('color', new THREE.BufferAttribute(col, 4)); return g;
 }
 /** Tige de a vers b (repère de la simulation). */
-function tige(a: V3, b: V3, r: number, seg = 5): THREE.BufferGeometry {
+export function tige(a: V3, b: V3, r: number, seg = 5): THREE.BufferGeometry {
   const A = new THREE.Vector3(a[0], a[2], -a[1]), d = new THREE.Vector3(b[0], b[2], -b[1]).sub(A), g = new THREE.CylinderGeometry(r, r, d.length(), seg, 1, true);
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
   return g.translate(A.x + d.x / 2, A.y + d.y / 2, A.z + d.z / 2);
