@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { lecteur } from '@shared/instantane';
 import { cleanName, nameOr } from '@shared/names';
 import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, PROTO, ST_FRAIS_MS, VOIES, ZONES_PROTO } from '@shared/proto';
 import { BOOM_CD_NET, BOOM_DOUBLON, BOOM_RAFALE, BOOM_VOLANT } from '@shared/explosion';
@@ -57,7 +58,8 @@ class Phone {
     async open(plus = {}) {
         this.log = [];
         this.ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
-        this.ws.onmessage = e => { const o = JSON.parse(String(e.data)); this.log.push(o); if (o.t === 'welcome')
+        const lit = lecteur();   // instantanés binaires, si la page les demande (`c: 1`)
+        this.ws.onmessage = e => { const o = typeof e.data === 'string' ? JSON.parse(e.data) : { t: 's', ...lit(new Uint8Array(e.data)) }; this.log.push(o); if (o.t === 'welcome')
             this.id = o.id; };
         await new Promise((res, rej) => { this.ws.onopen = res; this.ws.onerror = rej; });
         this.send({ t: 'hello', v: PROTO, name: this.typed, color: 0x3f78c9, pf: 1, vo: VOIES, ...plus });   // `vo: undefined` : une page d'avant T194
@@ -493,23 +495,26 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
     });
     it('T194 : une page qui connaît les voies et une page d\u2019avant reçoivent les mêmes voitures, chacune sur ses voies', async () => {
         const neuve = await new Phone('neuve').open({ vo: VOIES }), vieille = await new Phone('vieille').open({ vo: undefined });
+        // la forme du jeu : binaire (écarts, T162) et trame 2 (T180)
+        const binaire = await new Phone('binaire').open({ vo: undefined, c: 1 }), rythme = await new Phone('rythme').open({ vo: undefined, c: 1, r: 1 });
         expect(neuve.log.find(o => o.t === 'welcome').vo).toBe(VOIES);
         let parties = 0;
         // 60 s d'horloge du serveur : plusieurs voitures passent le carrefour
         for (let k = 0; k < 40; k++) {
             await jump(1500);
-            const m = neuve.mark(), n = vieille.mark();
+            const m = neuve.mark(), n = vieille.mark(), q = binaire.mark(), u = rythme.mark();
             const a = (await neuve.wait(o => o.t === 's', 1500, m)).a, b = (await vieille.wait(o => o.t === 's', 1500, n)).a;
+            const autres = [(await binaire.wait(o => o.t === 's', 1500, q)).a, (await rythme.wait(o => o.t === 's', 1500, u)).a];
             const lanes = makeTraffic(AI_CARS).map(c => c.lane);
             a.forEach((s, i) => {
                 if (s < 0) return;
                 const t = abscisseAvant(lanes[i], s);
-                if (t < 0) { parties++; expect(b[i]).toBe(-1); }
-                else expect(Math.abs(b[i] - t)).toBeLessThan(1.5);
+                if (t < 0) { parties++; expect(b[i]).toBe(-1); for (const l of autres) expect(l[i]).toBe(-1); }
+                else for (const l of [b, ...autres]) expect(Math.abs(l[i] - t)).toBeLessThan(1.5);
             });
         }
         expect(parties).toBeGreaterThan(0);
-        neuve.ws.close(); vieille.ws.close();
+        neuve.ws.close(); vieille.ws.close(); binaire.ws.close(); rythme.ws.close();
     }, 60_000);
 });
 const GUARD_LATE = 8500;

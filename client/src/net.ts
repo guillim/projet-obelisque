@@ -10,7 +10,7 @@ interface Snap { at: number; m: number; x: number; y: number; h: number; car: nu
 
 export const net = {
   online: false, id: -1,
-  zones: false, niveauZones: 0, voiesNeuves: false,   // T190 : le serveur joint connaît les zones (champ `z` de son `welcome`)
+  zones: false, niveauZones: 0, voies: 0,   // T190 : le serveur joint connaît les zones (champ `z` de son `welcome`)
   roster: new Map<number, { name: string; color: number; pf: number }>(),
   board: [] as [string, number][],
   carOwner: CAR_SLOTS.map(() => -1),
@@ -107,7 +107,7 @@ function open(): void {
         if ((msg.v ?? 0) !== PROTO) { refuser((msg.v ?? 0) > PROTO ? 'recharge' : 'ancien'); break; }
         const revenu = everConnected;
         jeton = msg.jeton ?? '';
-        net.zones = serveurSaitZones(msg); net.niveauZones = niveauZones(msg); net.voiesNeuves = msg.vo >= VOIES;
+        net.zones = serveurSaitZones(msg); net.niveauZones = niveauZones(msg); net.voies = Number(msg.vo) || 0;
         net.id = msg.id; net.online = true; everConnected = true; attempts = 0; limite = 0; onFail = null; net.onChange();
         if (revenu) net.onAvis('retrouve');
         break;
