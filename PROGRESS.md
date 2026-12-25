@@ -6163,6 +6163,12 @@ Détail, mesures et limites : `docs/lieux/haussmann.md` (T386). Champs de fiche 
 - `grand_magasin.py` (`Etal`, `Front`, `tour`, `passerelle`), `atlas_magasins.py`, `fermetures.py` ; `volumes.py` ne garde que l'emprise, le noyau, le monument nu et la rue au loin.
 - Relief des magasins et mobilier dans les mêmes trois blocs `vcFlat` : 28 appels au lieu de 31 ; le mobilier de ce lieu n'a plus de `portee`.
 - Un quadrilatère se teste à l'ombre à 1,6 m devant lui : les occulteurs, en bandes de 4 m, débordent du mur et l'ombraient lui-même.
+## T387 — Rue du Havre et gare Saint-Lazare, brouillon du lieu (25 Dec)
+
+- `croisee.py` : sous-classe de `Brouillon` choisie par `paquet.constructeur` (`zones.py`) ; seul autre changement partagé, la classe de feuille de sol (`FEUILLE`). `haussmann` rebâti sur le même relevé : identique à l'octet ; `tronchet` non rebâti (relevé absent, déjà non reproductible, T385).
+- `rangee` (`facades.py`, non touché) dresse un pignon de 12 m à chaque bout au-dessus de 12 m : autour d'un îlot, il passait devant le front voisin (grand pan nu). Façades raccourcies de 35 cm et chaîne d'angle.
+- `regles.mjs`, `catalogue` : un lieu hors du jeu se juge avec ses parents hors du jeu (sinon « parent absent »).
+- `havre.test.mjs`, 3 essais : horloge dans l'axe, tour de l'hôtel, aucun arbre.
 ## T384 — Rue Tronchet : maisons, sol sous couvert, tour (25 Dec)
 
 Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
@@ -6241,3 +6247,17 @@ Description, façon d'ouvrir la suite et limites : `docs/lieux/haussmann.md` (T3
 Base `4eccb7dc`, branche `t412-suite`. Trouvé par la revue : à la Madeleine personne ne venait (le marcheur le plus proche à plus de 22 m, aucun marcheur ne naît dans la partie nord de la zone) ; au jardin les mêmes changeaient de chaise ; un assis coincé arrêtait tous les départs. Corrigé : on vient à pied par une allée sur la grille des marcheurs (`shared/comportements/allee.ts`, ni solide ni voiture garée ni file), jusqu'à 100 m, debout compris ; qui s'est levé attend 1 200 s ; petite zone au ralenti (un départ par 90 s, une arrivée par 60 s, deux places vides au plus) ; `choisirDepart` passe au suivant ; qui renonce en route a sa place là où il est (plus de retour en ligne droite) ; la bulle et le geste d'une place de réserve ne passent plus à l'occupant suivant (confirmé dans le code : les bulles sont rangées par place, rien ne les retirait ; que la bulle vue par la revue venait de là n'est pas établi).
 
 Mesuré (vitest, pas du jeu à 1/8 s, spectateur fixe au plus dense, les 75 passants les plus proches), arrivées de gens jamais assis / déjà assis. Avant (mêmes mesures à 5 min) : jardin 2 / 4, Madeleine 0 / 1. Après : jardin 26 / 0 en 15 min, 42 / 6 en 30 min, 22 à 28 assis ; Madeleine 8 / 0 et 12 / 5, 5 à 8 assis. `t412.test.ts` : environ 21 s contre 83 à 90. Il échoue sur l'ancien code (rythme et départ coincé dans les deux zones, renversé en route). Second passage (le parcours ne doit pas coûter une image) : découpé en tranches de 1 000 cases par pas (`allee.ts`, un compte), chemin reconstruit de même (parcours exact de la grille) ; un essai vide met le siège de côté 60 s, 3 s entre deux essais. Par pas (node) : médiane 0,07 à 0,09 ms, 99e centile 0,3 à 0,5, maximum 1 ms ; avant, en une fois, 10 ms au plus au jardin, 1,5 rue Royale. Essais par minute : 2,3 au jardin, 0,6 à 1,0 à la Madeleine. Arrivées (jamais assis / déjà assis) : jardin 26 / 0 en 15 min, 43 / 2 en 30 ; Madeleine 8 / 0 et 11 / 5. Vu une fois à la Madeleine (rendu logiciel, caméra de jeu) : une passante arrive à pied et s'assied sur le banc double. Aucun test de rendu, pas d'iPhone.
+## T388 — Rue du Havre et gare Saint-Lazare : façades, sol, vie (25 Dec)
+
+Décisions, cotes et limites : `docs/lieux/havre.md` (T388). Mesuré sur les paquets, v1 puis v2 (`lieu.mjs havre --neuf`, `lieu.py`) :
+- 1 040 292 puis 1 240 328 octets ; 28,8 k puis 53,8 k triangles au pire (90 % du plafond) ; 20 puis 21 appels ; textures 16,6 Mio inchangées ; aucun programme nouveau (13 matériaux dérivés, 0 écart).
+- `facade_gare.py` remplace `pavillon`, `gare`, `front_bas`, `bouche_passage` de gare.py ; `maisons.py` gagne le crochet `pieces`, sans effet ailleurs.
+- `havre.test.mjs` : 4 essais ; le nouveau exige les portes du centre à 0,5 m derrière un mur texturé.
+
+## T402 — Rue du Havre et gare Saint-Lazare ouvertes depuis le boulevard (25 Dec)
+
+Description, mesures et limites : `docs/lieux/havre.md` (T402). Champs de fiche : `docs/lieux/fiche.md`, « Raccord à une porte en biais ».
+- **Fusion de `lieu-havre`** : sur un relevé du jour, `haussmann` v2, `tronchet` v4, `royale` v20 et `tuileries` v19 ressortent identiques à l'octet ; `gare.py` lisait des couleurs que T386 avait retirées de `volumes.py`.
+- **`voisin.py`** : `Porte` (repère d'une porte, couper un maillage au plan), `raccorder` (vue du voisin à travers une porte, dans les deux sens), `_feuille` (son sol et un morceau de sa feuille) ; `_voir` regarde vers l'axe de la porte quand elle est en biais. `volumes.rue_loin` et `silhouettes` sont partis.
+- **Fausse piste** : un premier pan au bout est reliait les deux fronts par la corde ; l'angle du relevé est arrondi et l'immeuble passait devant. Il en faut deux.
+- **`royale` v20 inchangé** après le crochet des pignons (`Facades.pignon`), actif dans les seuls lieux en biais.

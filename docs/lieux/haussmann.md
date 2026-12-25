@@ -38,6 +38,15 @@ Paquets `haussmann` v2, `tronchet` v4, `royale` v20, à bâtir dans cet ordre. `
 - **Ce qu'on voit du boulevard** (`repli-*`) : la rue Tronchet à plat, l'église au fond dans l'axe. Relais à 180 m.
 - **Sol** : la feuille du boulevard s'arrête à y 960, celle de la rue aussi ; bordures de la rue menées à celles de la Ville ; pavés jusqu'à y 976, comme au relevé.
 - **Rues fermées** : ce qui ferme une rue y porte son ombre ; sans elle le bout ouest était blanc de soleil.
-- **Vers la rue du Havre** : aire prolongée d'environ 36 m au nord-ouest par deux boîtes tournées ; potelets et barrières basses au bout, vue `loin-havre` derrière. Pour l'ouvrir : fiche `havre` avec `parent` haussmann, sa porte sur ce bord, `porte-havre` dans ce paquet, `loin-havre` dans son `remplace` ; `_barrer` saute alors ce bord.
+- **Vers la rue du Havre** : aire prolongée d'environ 36 m au nord-ouest par deux boîtes tournées ; ouverte en T402.
 - **Limites** : `loin-haussmann` n'a ni voitures ni passants tant que la porte est fermée ; triangles du paquet à 92 %, textures à 90 % : rien de gros ne s'ajoute sans retirer.
 - Essais : `t389-raccord.test.mjs` (six cas, avec témoins).
+
+## T402, la porte de la rue du Havre (25 déc.)
+
+Paquet v3. Le raccord est décrit dans `havre.md` (T402).
+
+- `loin-havre-*` : 4 300 triangles du paquet de la gare, cadran entier, et un morceau de sa feuille de sol ; `porte-havre` : barrière basse. L'atlas des façades est celui de la gare (mêmes rangées ordinaires, plus ses pièces) : aucune texture de façade en plus.
+- **Pignons** : à un angle aigu, le pignon d'une rangée sortait par le front d'en face (pans bruns en l'air au bout est). Un pignon qui quitte l'immeuble n'est plus dessiné, dans les lieux en biais seulement ; deux pans ferment l'îlot à (450, 1112).
+- **Rue Tronchet vue du carrefour** : ses rues de côté ont leur façade du fond et leur sol ; on y voyait le ciel.
+- **Plein** : 40 appels sur 40, 58 575 triangles (98 %), textures 22,0 Mio (91 %), 1 638 640 octets (78 %). Rien ne s'ajoute sans retirer (B748).
