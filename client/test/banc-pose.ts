@@ -15,9 +15,9 @@ import { DEFAULT_WALKER, makeWalker, stepWalker } from '@shared/walker';
 
 const HAND = [9, 13], FOOT = [16, 20], FB = [16, 17, 20, 21], CAP = 66;
 export type Banc = { P: People; J: Float32Array; /** la scène où le rendu pose ses maillages (T155 : lire ce qui est dessiné) */ S: THREE.Scene };
-export async function banc(n: number): Promise<Banc> {
+export async function banc(n: number, foule = 0): Promise<Banc> {
   const { buildPeople } = await import('../src/people');
-  const S = new THREE.Scene(), P = buildPeople(S, n);
+  const S = new THREE.Scene(), P = buildPeople(S, n, foule);
   return { P, J: P.probe(0), S };
 }
 

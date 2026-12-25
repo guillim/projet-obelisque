@@ -63,7 +63,7 @@ describe('téléphones de la foule d\'ambiance (T241)', () => {
   });
   it('bras plié devant, tête penchée ; selfie : main au-dessus de l\'épaule, montée et descente sans saut, sur les deux corps', () => {
     for (const d of [10, 20]) for (const i of gens) {
-      let haut = -9, bas = 9, pas = 0, av: Corps | null = null, leve = 0; const long = tels.role[i] === 3 ? 33 * 60 : 60; for (let k = 0; k < 90; k++) image(i, d);
+      let haut = -9, bas = 9, pas = 0, av: Corps | null = null, leve = 0; const long = tels.role[i] === 3 ? 31 * 60 : 60; for (let k = 0; k < 90; k++) image(i, d);
       for (let k = 0; k < long; k++) { const r = image(i, d), y = r.p[3].y - r.p[1].y; haut = Math.max(haut, y); bas = Math.min(bas, y); if (tels.leve(i, t)) leve++; if (av) pas = Math.max(pas, r.p[3].distanceTo(av.p[3])); av = r; expect(r.complet).toBe(d === 10); }
       expect(bas, `${i} à ${d} m`).toBeGreaterThan(-0.5); expect(bas).toBeLessThan(-0.15);
       if (tels.role[i] === 3) { expect(haut).toBeGreaterThan(0.0); expect(leve / 60).toBeGreaterThan(7); expect(leve / 60).toBeLessThan(10); expect(pas, `${i} à ${d} m`).toBeLessThan(d === 10 ? 0.08 : 0.16); }

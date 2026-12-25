@@ -32,7 +32,7 @@ const LIEUX: readonly (readonly number[])[] = [
   [0.3, 63.3, 9.8, 13.5, 0, 6.2832, 12, 1],           // bassin de la fontaine nord
   [0, 0, 7.6, 12, 0, 6.2832, 12, 1],                  // grille de l'obélisque
   [28, -16, 18, 34, 0, 0, 8, 3],                      // milieu de la moitié piétonne
-  [6, -32, 8, 16, 0, 0, 5, 3],                        // du départ à l'obélisque
+  [6, -28, 8, 16, 0, 0, 5, 3],                        // du départ à l'obélisque
   [52.5, -40, 11, 16, 1.4, 2.2, 7, 1],                // devant le camion à crêpes, hors de sa file
   [71, -69, 17, 22, 0.6, 2.8, 8, 1],                  // derrière le public du concert
   [0, 0, 0, 0, 0, 0, 7, 4],                           // pieds de candélabres
@@ -57,7 +57,7 @@ const VUE = {
 // face à face avec la place 0, la fontaine sud à sa droite : ses équipes passent plus à gauche
 const VUE3 = { ...VUE, marcheurs: [[14, 12, 28, 12, 1, 2], [14, 3.5, 28, 3.5, 1, 2], [20, -3, 20, -16, 1, 2]] };
 const VUES = [VUE0, VUE, VUE, VUE3];                   // places de départ 0 à 3
-const SEULS = 11;                                     // personnes de plus qui se tiennent seules (personne à moins de 2,5 m)
+const SEULS = 14;                                     // personnes de plus qui se tiennent seules (personne à moins de 2,5 m)
 const TAILLES = [2, 2, 3, 3, 3, 3, 4, 4, 5, 5];           // tailles tirées : inégales, les grands groupes plus rares
 const MARCHEURS = 62;                                  // sur AMB_N personnes
 // lignes de marche (x0, y0, x1, y1, poids) : entre l'obélisque, les fontaines, le départ, le camion, le concert, les passages piétons et les
@@ -141,7 +141,7 @@ export function horsPieces(tard: readonly { x: number; y: number; r: number }[],
   return [a, b];
 }
 
-export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: number; l?: number }[], count = AMB_N, seed = 3939): AmbCrowd {
+export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: number; l?: number }[], count = AMB_N, seed = 4133): AmbCrowd {
   const r = rnd(seed), K = keepOut(props, c), { g, W } = K, tard = cerclesFestival().filter(q => q.tard);
   // nature du sol retenue par maille de 0,5 m (1 hors chaussée, 2 chaussée) : les segments des marcheurs la relisent souvent
   const SW = Math.ceil(4 * WORLD.halfW) + 1, SH = Math.ceil(4 * WORLD.halfH) + 1, soil = new Uint8Array(SW * SH);
@@ -157,7 +157,7 @@ export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: 
   let total = 0, avant = 0;
   // T292 — la place habitée. Les gens debout se tiennent là où l'on s'arrête (LIEUX), en groupes de 2 à 5 de tailles inégales, quelques-uns
   // seuls ; les marcheurs vont seuls, à deux ou à trois sur des lignes qui mènent quelque part (TRAJETS). Même nombre de personnes.
-  const vers = (x: number, y: number) => { let h = r() * 2 * Math.PI, bd = 30; for (const s of sights) { const d = det.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; h = det.atan2(s.y - y, s.x - x); } } return h; };
+  const vers = (x: number, y: number) => { let bd = 900, v: typeof sights[number] | undefined; for (const s of sights) { const d = (s.x - x) ** 2 + (s.y - y) ** 2; if (d < bd) { bd = d; v = s; } } return v ? det.atan2(v.y - y, v.x - x) : r() * 2 * Math.PI; };   // carrés : un seul appel de `det`
   /** Taille du prochain groupe : jamais deux fois de suite la même tant que la place restante le permet. */
   const taille = (max: number) => { let k = 2; for (let e = 0; e < 6; e++) { k = TAILLES[Math.floor(r() * TAILLES.length)]; if (k !== avant && k <= max) break; } return Math.min(k, max); };
   /** k personnes épaule contre épaule en léger arc autour de (x, y), tournées vers le cap `vue`, les bouts un peu rentrés. */
@@ -179,14 +179,14 @@ export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: 
       // celui qui parle regarde le milieu des autres, les autres le regardent (à quatre ou cinq, parfois deux se parlent en aparté)
       for (let m = 0; m < k; m++) { const t = g[m === parle ? (autre >= 0 ? autre : (m + 1 + Math.floor(r() * (k - 1))) % k) : m === autre || autre < 0 || (m + parle) % 2 ? parle : autre]; g[m].h = det.atan2(t.y - g[m].y, t.x - g[m].x) + (r() - 0.5) * 0.3; }
     }
-    for (let m = 0; m < n; m++) { let v = 9; for (let j = 0; j < n; j++) if (j !== m) v = Math.min(v, det.hypot(g[j].x - g[m].x, g[j].y - g[m].y)); if (v < 0.6 || v > 1.1) return []; }
+    for (let m = 0; m < n; m++) { let v = 9; for (let j = 0; j < n; j++) if (j !== m) v = Math.min(v, (g[j].x - g[m].x) ** 2 + (g[j].y - g[m].y) ** 2); if (v < 0.36 || v > 1.21) return []; }
     return g;
   };
   const pose = (g: P[]) => { if (!g.length || !g.every(q => ok(q.x, q.y))) return false; for (const q of g) K.disc(q.x, q.y, 1.3, 8);
-    if (g.length > 1 && det.hypot(g[0].x - g[g.length - 1].x, g[0].y - g[g.length - 1].y) > 2) K.disc((g[0].x + g[g.length - 1].x) / 2, (g[0].y + g[g.length - 1].y) / 2, 0.95, 8);   // entre le photographe et ceux qui posent
+    if (g.length > 1 && (g[0].x - g[g.length - 1].x) ** 2 + (g[0].y - g[g.length - 1].y) ** 2 > 4) K.disc((g[0].x + g[g.length - 1].x) / 2, (g[0].y + g[g.length - 1].y) / 2, 0.95, 8);   // entre le photographe et ceux qui posent
     groups.push(g); total += g.length; avant = g.length; return true; };
   // personne seule : à plus de 2,6 m de quiconque est debout, et la place reste à elle (téléphones et selfies, T241)
-  const seul = (x: number, y: number, vue: number) => ok(x, y) && groups.every(g => g.every(q => q.kind || det.hypot(q.x - x, q.y - y) > 2.6)) && pose([stand(x, y, vue + (r() - 0.5) * 0.5, A_IDLE)]) && (K.disc(x, y, 2.6, 8), true);
+  const seul = (x: number, y: number, vue: number, e = 2.6) => ok(x, y) && groups.every(g => g.every(q => q.kind || (q.x - x) ** 2 + (q.y - y) ** 2 > e * e)) && pose([stand(x, y, vue + (r() - 0.5) * 0.5, A_IDLE)]) && (K.disc(x, y, e, 8), true);
   /** Une équipe de marcheurs depuis (x, y) vers (ux, uy) : de front aux écarts `lats`, sur `max` m libres au plus (12 au moins) ; s0 : abscisse au départ. */
   const equipe = (x: number, y: number, ux: number, uy: number, max: number, lats: readonly number[], s0?: number) => {
     const bord = lats[lats.length - 1];
@@ -215,14 +215,14 @@ export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: 
     }
     for (const [f, g, k] of V.groupes) for (let tries = 0; tries < 80; tries++) {
       const [x, y] = pres(f, g, tries / 16), v = r();
-      if (pose(groupe(x, y, k, k > 2 && v < 0.2 ? 2 : 0, vers(x, y)))) break;
+      if (ok(x, y) && pose(groupe(x, y, k, k > 2 && v < 0.2 ? 2 : 0, vers(x, y)))) break;
     }
-    for (const [f, g] of V.seuls) for (let tries = 0; tries < 80; tries++) { const [x, y] = pres(f, g, tries / 16); if (seul(x, y, vers(x, y))) break; }
+    for (const [f, g] of V.seuls) for (let tries = 0; tries < 80; tries++) { const [x, y] = pres(f, g, tries / 16); if (ok(x, y) && seul(x, y, vers(x, y))) break; }
   });
-  // 2. Des gens seuls aux lieux d'arrêt et au cœur de la place
+  // 2. Des gens seuls au cœur de la place, les trois premiers à l'écart de tout le monde (6 m)
   for (let tries = 0, n = 0; tries < 4000 && n < Math.min(count - total, Math.round(SEULS * count / AMB_N)); tries++) {
     const x = -20 + r() * 115, y = (r() * 2 - 1) * 140;
-    if (seul(x, y, vers(x, y))) n++;
+    if (ok(x, y) && seul(x, y, vers(x, y), n < 3 ? 6 : 2.6)) n++;
   }
   // 3. Les lieux d'arrêt, chacun pour sa part des `count` personnes
   const pieds = STATICS.filter(s => s.tag === 'edgelamp' && s.x > -20 && s.x < 98 && Math.abs(s.y) < 135);
@@ -244,7 +244,7 @@ export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: 
     let q = r() * somme, t = 0; while (t < TRAJETS.length - 1 && q > longs[t]) q -= longs[t++];
     const [x0, y0, x1, y1] = TRAJETS[t], sens = r() < 0.5 ? 1 : -1, D = det.hypot(x1 - x0, y1 - y0), biais = det.atan2(y1 - y0, x1 - x0) + (r() - 0.5) * 0.3, ux = sens * det.cos(biais), uy = sens * det.sin(biais), s = r() * D, e = (r() * 2 - 1) * 3;   // ±0,15 rad : pas de lignes parallèles
     const x = (sens > 0 ? x0 : x1) + ux * s - uy * e, y = (sens > 0 ? y0 : y1) + uy * s + ux * e, u = r();
-    faits += equipe(x, y, ux, uy, Math.min(45, D - s + 4), FRONT[u < 0.3 || marcheurs - faits < 2 ? 0 : u < 0.66 || marcheurs - faits < 3 ? 1 : 2]);
+    faits += equipe(x, y, ux, uy, Math.min(45, D - s + 18), FRONT[u < 0.42 || marcheurs - faits < 2 ? 0 : u < 0.55 || marcheurs - faits < 3 ? 1 : 2]);
   }
   // 5. Le reste : des groupes et des gens seuls ailleurs, plus de la moitié au cœur de la place
   for (let tries = 0; tries < 20000 && total < count; tries++) {

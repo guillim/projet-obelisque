@@ -84,7 +84,7 @@ describe('attitudes de la foule d\'ambiance (T262)', () => {
   });
   it('pas de changement de corps pendant qu\'on prend une attitude ; les pieds ne bougent pas, les mains sans saut', () => {
     let saut = 0, glisse = 0, n = 0, course = 0;
-    for (const i of gens.slice(0, 10)) { const tp = instant(i, 300, 1, true); t = tp - 2; let av = image(i, 15), change = -1; const debut = av;
+    for (const i of gens.slice(0, 10)) { const tp = instant(i, 300, 1, true); t = tp - 2; image(i, 40); let av = image(i, 15), change = -1; const debut = av;
       // corps de foule à 15 m, puis la caméra passe à 13 m au milieu de la montée : il attend la fin
       for (let k = 0; k < 300; k++) { const r = image(i, t < tp ? 15 : 13); if (r.complet && change < 0) { change = atts.poids(i, t); n++; } if (r.complet === av.complet) { saut = Math.max(saut, bouge(r, av, MAINS)); glisse = Math.max(glisse, bouge(r, av, PIEDS)); } av = r; }
       expect(change, `bascule de ${i} au poids`).toBe(1); course = Math.max(course, bouge(av, debut, MAINS)); }
