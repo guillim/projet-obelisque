@@ -34,7 +34,7 @@ export const ZONES: ZoneCat[] = [
     aire: [[0.2, 185.75, 11.4, 16.75], [0.25, 275, 14.15, 75.5], [0.25, 356.5, 26.15, 9], [0, 410.25, 21.4, 47.75], [-0.15, 558.5, 64.65, 103.5]],
     remplace: ['royale-chaussee', 'royale-murs', 'royale-murs-dos', 'royale-murs-ombre', 'lointain-royale'] },
   // T192 : l'aire est celle qu'affiche `python3 tools/map/zones.py tuileries` (gorge de la grille, couloir, fers à cheval et octogone, jardin jusqu'à x = 590)
-  { nom: 'tuileries', version: 5, octetsMax: 2 * 1024 * 1024, fermeture: 'grille', porte: -1, proto: 2, pietons: true, x: 106.3, y: 0, nx: 1, ny: 0,
+  { nom: 'tuileries', version: 6, octetsMax: 2 * 1024 * 1024, fermeture: 'grille', porte: -1, proto: 2, pietons: true, x: 106.3, y: 0, nx: 1, ny: 0,
     aire: [[106.65, 0, 3.35, 2.9], [124.1, 0, 15.9, 14.5], [198.5, 0, 61.5, 90.6], [423.5, -8.5, 166.5, 121.5], [423.5, 123.75, 166.5, 13.75], [430.5, 146, 159.5, 11.5]],
     remplace: ['tuileries-loin', 'tuileries-massifs'] },
 ];

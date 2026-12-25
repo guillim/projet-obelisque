@@ -29,8 +29,8 @@ AIRE = [(X_PLACE - 3.2, -2.9, 110.0, 2.9), (108.2, -14.5, 140.0, 14.5), (137.0, 
         (257.0, Y_SUD, X_JEU, 113.0), (257.0, 110.0, X_JEU, 137.5), (271.0, 134.5, X_JEU, Y_NORD)]
 
 PIERRE, PIERRE_B, SOCLE, BALUSTRE = (200, 197, 186), (210, 207, 197), (180, 177, 166), (170, 166, 154)
-MARBRE, GRAVIER, TERRE, HERBE = (214, 208, 196), (234, 226, 200), (222, 200, 158), (172, 190, 98)
-PAVE, FONTE, VERT, VERT_B = (176, 177, 174), (59, 74, 71), (98, 142, 70), (70, 100, 62)
+MARBRE, GRAVIER, TERRE, HERBE = (214, 208, 196), (240, 226, 184), (224, 198, 150), (172, 190, 98)
+PAVE, FONTE, VERT, VERT_B = (176, 177, 174), (59, 74, 71), (124, 172, 62), (70, 100, 62)
 HAIE, ZINC, VITRE, BOIS, KIOSQUE = (72, 94, 46), (150, 148, 142), (44, 52, 58), (104, 90, 72), (66, 98, 78)
 
 
@@ -611,7 +611,7 @@ def construire(d):
             chaise_ici(cx + e * math.cos(a), cy + e * math.sin(a), a + math.pi + (r.rand() - 0.5) * 0.9, r.rand() < 0.45)
     for q in range(14):
         a = 6.283 * (q + r.rand() * 0.6) / 14; e = 41 + 8 * r.rand(); cercle(centre_octo[0] + e * math.cos(a), centre_octo[1] + e * math.sin(a), 3 + int(r.rand() * 3))
-    for q, x in enumerate(np.arange(318.0, 575.0, 37.0)): cercle(float(x) + r.rand() * 8, (11.5 + r.rand() * 1.2) * (1 if q % 2 else -1), 2 + int(r.rand() * 3))
+    for q, x in enumerate(np.arange(312.0, 575.0, 21.0)): cercle(float(x) + r.rand() * 8, (11.5 + r.rand() * 1.2) * (1 if q % 2 else -1), 2 + int(r.rand() * 3))
     for x, y in ((322, 37), (322, -40), (386, 37), (386, -40), (455, 38), (455, -40)): cercle(x + r.rand() * 6, y + r.rand() * 6, 3 + int(r.rand() * 2))
     # caisses d'orangers : deux lignes après la grille, deux blocs entre l'octogone et les bosquets (hors relevé : placées d'après les photos)
     for s in (-1, 1):
@@ -679,6 +679,8 @@ def construire(d):
         for e in (-0.75, 0.75): dr.line([Fe.px(xc + e + 0.7 * math.sin(y / 23.0 + xc), y, k) for y in np.arange(ya, yb, 1.5)], fill=255, width=2)
     roues = np.asarray(im.resize((Fe.W, Fe.H), Image.BOX), float) / 255
     Fe.rgb *= (1 - 0.085 * roues * gr)[..., None]
+    # allées : bandes plus blondes là où le stabilisé est rechargé, plus grises là où il est usé (photos), par grandes plages
+    p2 = (nappe(16.0, 51) - 0.5) * gr; Fe.rgb *= 1 + p2[..., None] * np.array([0.10, 0.13, 0.24])
     pas_ = r.rand(Fe.H, Fe.W)
     Fe.rgb *= (1 - 0.07 * (pas_ > 0.988) * gr + 0.05 * (pas_ < 0.01) * gr)[..., None]
     # bords : au pied des terrasses, des margelles, des pelouses et des massifs le gravier est plus sombre et plus terreux

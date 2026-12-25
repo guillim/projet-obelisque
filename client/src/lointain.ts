@@ -650,7 +650,12 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   }
   arbresJ(275, 115, JARDIN_ZONE, 129, 11); arbres(JARDIN_ZONE, 115, 779, 129, 11);          // esplanade des Feuillants
   arbresJ(263, -154, JARDIN_ZONE, -136, 11); arbres(JARDIN_ZONE, -154, 787, -136, 11);    // terrasse du Bord de l'Eau
-  boite(V, 960, 0, 10, 18, 0, 0, 18, CLAIR);                                             // arc, au fond de l'axe
+  // T271 : l'arc, au fond de l'axe : trois baies entre quatre piles de marbre rose, attique et attelage de bronze. C'était un bloc blanc
+  const MARBRE: V3 = [0.6, 0.45, 0.33], BAIE: V3 = [0.1, 0.09, 0.08], BRONZE: V3 = [0.09, 0.13, 0.1];
+  boite(V, 961, 0, 5, 17, 0, 0, 9.5, BAIE);
+  for (const [y, l] of [[-8.1, 2.2], [-3.4, 1.9], [3.4, 1.9], [8.1, 2.2]]) boite(V, 958, y, 7, l, 0, 0, 10, MARBRE);
+  for (const s of [-1, 1]) boite(V, 958.5, s * 5.7, 6, 3, 0, 6.2, 10, MARBRE);
+  boite(V, 959, 0, 8, 19, 0, 9.2, 10.4, CLAIR); boite(V, 959, 0, 6.6, 17.4, 0, 10.4, 14, MARBRE); boite(V, 959, 0, 7.4, 18.4, 0, 14, 14.7, CLAIR); boite(V, 959, 0, 3, 5, 0, 14.7, 18, BRONZE);
   sol(V, 107, -180, 1000, -160, ASPHALTE);
 
   // --- Sud : rive gauche. Palais à douze colonnes face au pont, quais, gare à verrière, esplanade, pont à pylônes dorés ---
