@@ -107,7 +107,7 @@ export function fixesPres(x: number, y: number): readonly number[] | null {
 // Les lisses de la rue Royale (tag ouv-lisse) changent de taille en jeu : elles sont dans toutes les cases. Reconstruite si STATICS grandit.
 // T195 : la grille couvre aussi les zones ouvertes (shared/zones.ts `AIRES`), par rangées de cases ajoutées au nord et à l'est de
 // celle de la place, dont l'origine et les cases ne bougent pas ; refaite quand une zone s'ouvre ou se ferme (dans le pas de
-// simulation qui suit, pas dans le chantier de la zone : durée dans docs/domaines/zones.md).
+// simulation qui suit, pas dans le chantier de la zone : durée dans docs/lieux/moteur.md).
 const GRID_C = 4, GRID_M = 2, GRID_OX = WORLD.halfW + 40, GRID_OY = WORLD.halfH + 40, GRID_W0 = Math.ceil(2 * GRID_OX / GRID_C), GRID_H0 = Math.ceil(2 * GRID_OY / GRID_C);
 let grid: number[][] = [], gridN = -1, gridA = -1, GRID_W = GRID_W0, GRID_H = GRID_H0;
 function buildGrid(): void {

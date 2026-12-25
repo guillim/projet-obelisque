@@ -16,6 +16,7 @@ import zones_royale_facades as A
 import zones_royale_eglise as G
 import zones_royale_sculpture as U
 import zones_royale_platanes as PL
+from mobilier_rue import VERT, VERT_C, deux_roues, poseur, rue  # noqa: E402  (tools/lieux/commun)
 
 RUE, Y_BORD, Y_BLOC = 11.4, 172.0, 194.84        # demi-largeur entre les palais, bord de la place, fin des palais (palais.ts)
 H_PAL, PROF = 24.0, 30.0                          # hauteur des palais ; profondeur des immeubles pour les ombres
@@ -48,7 +49,7 @@ PLATANES_Y = 470.0                                 # T284 : au sud, les houppier
 SEL = 1
 Z_RDC, REC_ARC, REC_DROITE = 5.8, 0.42, 0.3         # T282 : sommet des arcs du rez-de-chaussée ; renfoncement des baies en plein cintre et des devantures droites
 COUPE_Y = 536.0                                    # T282 : plan qui sépare les blocs de mobilier et d'église (au nord de la caméra des vues de retour)
-FONTE, ARDOISE, PLOMB, BRIQUE = (40, 46, 42), (92, 100, 114), (150, 156, 162), (164, 130, 110)
+ARDOISE, PLOMB, BRIQUE = (92, 100, 114), (150, 156, 162), (164, 130, 110)
 TOILES = [(30, 30, 34), (96, 26, 32), (26, 58, 46), (222, 214, 192), (32, 46, 86), (120, 30, 36)]
 # T302 (B443) : des immeubles moins pareils sans autre atlas. Une maison du nord ou de la place sur trois environ a une pierre
 # plus grise et plus chaude (non ravalée) : ses murs vont dans trois maillages aux mêmes matériaux, d'une autre couleur (même
@@ -272,7 +273,10 @@ def construire(S):
     for q in FACADES: facade(*q)
     M.ombre = OMBRE_A
     solides, mobilier, PARTERRES = [], [], []
-    def solide(x, y, hw, hh, tag, z): solides.append({'x': round(x, 2), 'y': round(y, 2), 'hw': round(hw, 2), 'hh': round(hh, 2), 'tag': tag, 'z': z})
+    solide = poseur(solides)
+    MR = rue(F, solide, mobilier)
+    reverbere, borne, jardiniere, corbeille, kiosque, colonne, banc, feu, potelet, cone = (
+        MR.reverbere, MR.borne, MR.jardiniere, MR.corbeille, MR.kiosque, MR.colonne, MR.banc, MR.feu, MR.potelet, MR.cone)
     G.eglise(E, F, solide, lambda *a: PARTERRES.append(a))
 
     # ------------------------------------------------------------------ sol : dallages surélevés, chaussée pavée, feuille peinte
@@ -428,25 +432,6 @@ def construire(S):
         for x in np.arange(COTES[s]['xs'] + 14.0, COTES[s]['xs'] + FOND - 4, 10.0): peint.ruban((s * float(x), (T0 + T1) / 2), (s * (float(x) + 3), (T0 + T1) / 2), 0.075)
 
     # ------------------------------------------------------------------ mobilier (cuit dans un maillage, inscrit dans `vie.mobilier`)
-    def reverbere(x, y, le_long_de_y=True, jouable=True):
-        """Candélabre de fonte à trois lanternes, 5,5 m : deux en console le long de la rue, une en tête."""
-        F.prisme(x, y, 0.22, 0.17, 0, 0.3, 8, FONTE); F.prisme(x, y, 0.14, 0.1, 0.3, 1.1, 8, FONTE); F.prisme(x, y, 0.08, 0.055, 1.1, 4.7, 6, FONTE)
-        ax, ay = (0.0, 0.62) if le_long_de_y else (0.62, 0.0)
-        F.bloc(x - ax - 0.03, y - ay - 0.03, x + ax + 0.03, y + ay + 0.03, 3.93, 4.01, FONTE, 'hbsnoe')
-        for lx, ly, z in ((x - ax, y - ay, 4.01), (x + ax, y + ay, 4.01), (x, y, 4.7)):
-            F.prisme(lx, ly, 0.12, 0.23, z, z + 0.5, 4, (236, 228, 200), rot=math.pi / 4); F.prisme(lx, ly, 0.28, 0.0, z + 0.5, z + 0.76, 4, FONTE, rot=math.pi / 4)
-        if jouable: solide(x, y, 0.18, 0.18, 'zone-reverbere', 5.4); mobilier.append(['reverbere', round(x, 2), round(y, 2), 0])
-    def borne(x, y):
-        """Borne basse de pierre grise coiffée d'une boule noire, au bord des trottoirs."""
-        F.prisme(x, y, 0.2, 0.17, 0, 0.5, 8, (170, 166, 156)); F.prisme(x, y, 0.11, 0.11, 0.5, 0.58, 6, (40, 40, 44)); F.prisme(x, y, 0.11, 0.0, 0.58, 0.68, 6, (40, 40, 44))
-        solide(x, y, 0.2, 0.2, 'zone-borne', 0.6); mobilier.append(['borne', round(x, 2), round(y, 2), 0])
-    def jardiniere(x, y):
-        """Bac de pierre de 3 m planté d'arbustes : ceux qui ferment une rue aux voitures."""
-        F.bloc(x - 0.45, y - 1.5, x + 0.45, y + 1.5, 0, 0.72, (186, 180, 168), 'hsnoe'); F.bloc(x - 0.33, y - 1.38, x + 0.33, y + 1.38, 0.72, 0.76, (74, 60, 46), 'h')
-        for k, (dy, hz) in enumerate(((-0.95, 1.5), (-0.3, 1.25), (0.4, 1.6), (1.0, 1.3))):
-            F.prisme(x, y + dy, 0.36, 0.2, 0.74, hz, 6, (62, 92, 52) if k % 2 else (74, 104, 58), rot=k * 0.5)
-        solide(x, y, 0.45, 1.5, 'zone-jardiniere', 1.5); mobilier.append(['jardiniere', round(x, 2), round(y, 2), 0])
-    VERT, VERT_C, BLANC_F = (40, 84, 66), (62, 112, 88), (226, 222, 210)
     FLEURS = [(222, 92, 134), (240, 200, 70), (204, 50, 46), (244, 240, 232), (150, 100, 190), (240, 142, 58), (232, 150, 176), (250, 226, 120)]
     # T302 (B652) : les fleurs sont des cartes découpées sur la feuille des platanes (`z-feuilles`, zones_royale_platanes.py) : une
     # gerbe par variété (`TUILES` : têtes rondes, épis, petites fleurs, tulipes), que la couleur du sommet teinte, devant une touffe de
@@ -543,44 +528,6 @@ def construire(S):
         for yy in (y0 - 0.35, y1 + 0.35):                                        # haies en bac
             xa, xb = sorted((x(0.1), x(2.6))); F.bloc(xa, yy - 0.22, xb, yy + 0.22, 0, 0.5, VERT, 'hsnoe'); F.bloc(xa + 0.05, yy - 0.18, xb - 0.05, yy + 0.18, 0.5, 1.15, (70, 104, 54), 'hsnoe')
         solide(s * (px - 1.4), (y0 + y1) / 2, 1.35, (y1 - y0) / 2 + 0.55, 'zone-terrasse', 1.1); mobilier.append(['terrasse', round(s * (px - 1.4), 2), round((y0 + y1) / 2, 2), 0])
-    def corbeille(x, y):
-        """Corbeille de ville : cercle et sac translucide sur un pied de fonte."""
-        F.prisme(x, y, 0.2, 0.24, 0.2, 0.86, 8, (150, 176, 140)); F.prisme(x, y, 0.27, 0.27, 0.84, 0.92, 8, VERT, True); F.prisme(x + 0.26, y, 0.04, 0.04, 0, 1.05, 4, VERT)
-        solide(x, y, 0.26, 0.26, 'zone-corbeille', 1.0); mobilier.append(['corbeille', round(x, 2), round(y, 2), 0])
-    def kiosque(x, y):
-        """Kiosque à journaux vert à huit pans : soubassement à panneaux, vitrines closes sans titre ni affiche, marquise à festons, dôme à côtes et épi."""
-        q = math.pi / 8
-        F.prisme(x, y, 1.45, 1.45, 0, 0.9, 8, VERT, rot=q); F.prisme(x, y, 1.36, 1.36, 0.9, 2.3, 8, (112, 122, 118), rot=q); F.prisme(x, y, 1.45, 1.45, 2.3, 2.55, 8, VERT_C, rot=q)
-        for k in range(8):
-            a = q + k * math.pi / 4; F.prisme(x + 1.42 * math.cos(a), y + 1.42 * math.sin(a), 0.09, 0.09, 0, 2.55, 4, VERT_C, rot=a); b = a + math.pi / 8
-            cx, cy, tx, ty = x + 1.37 * math.cos(b), y + 1.37 * math.sin(b), -math.sin(b), math.cos(b)
-            F.plan([(cx - tx * 0.36, cy - ty * 0.36, 0.2), (cx + tx * 0.36, cy + ty * 0.36, 0.2), (cx + tx * 0.36, cy + ty * 0.36, 0.75), (cx - tx * 0.36, cy - ty * 0.36, 0.75)], VERT_C, (math.cos(b), math.sin(b), 0))
-        F.prisme(x, y, 1.95, 1.75, 2.5, 2.68, 8, VERT_C, rot=q); F.prisme(x, y, 1.75, 1.35, 2.68, 3.05, 8, (60, 92, 80), rot=q); F.prisme(x, y, 1.35, 0.5, 3.05, 3.5, 8, (70, 104, 90), rot=q); F.prisme(x, y, 0.5, 0.42, 3.5, 3.72, 8, VERT, rot=q); F.prisme(x, y, 0.42, 0.0, 3.72, 4.3, 8, VERT_C, rot=q)
-        F.prisme(x, y, 1.95, 1.95, 2.3, 2.5, 8, VERT, rot=q)
-        solide(x, y, 1.4, 1.4, 'zone-kiosque', 3.3); mobilier.append(['kiosque', round(x, 2), round(y, 2), 0])
-    def colonne(x, y):
-        """Colonne d'affichage vert sombre, sans affiche lisible : fût, marquise, dôme."""
-        F.prisme(x, y, 0.7, 0.7, 0, 0.35, 10, VERT); F.prisme(x, y, 0.62, 0.62, 0.35, 2.7, 10, (196, 188, 170)); F.prisme(x, y, 0.95, 0.8, 2.7, 2.9, 10, VERT)
-        F.prisme(x, y, 0.72, 0.2, 2.9, 3.5, 10, (44, 70, 58)); F.prisme(x, y, 0.12, 0.0, 3.5, 3.9, 5, VERT)
-        solide(x, y, 0.7, 0.7, 'zone-kiosque', 3.5); mobilier.append(['kiosque', round(x, 2), round(y, 2), 0])
-    def banc(x, y, lg):
-        """Long banc double à lattes vert bouteille sur piètements de fonte blanche à volutes."""
-        a, b = y - lg / 2, y + lg / 2
-        for s_ in (-1, 1):
-            for d in (0.14, 0.3, 0.46): F.bloc(*sorted((x + s_ * d, x + s_ * (d + 0.12)))[:1], a, max(x + s_ * d, x + s_ * (d + 0.12)), b, 0.42, 0.46, VERT_C, 'hsnoe')
-            for z in (0.58, 0.76): F.bloc(min(x + s_ * 0.06, x + s_ * 0.09), a, max(x + s_ * 0.06, x + s_ * 0.09), b, z, z + 0.12, VERT_C, 'hsnoe')
-        for yy in np.linspace(a + 0.15, b - 0.15, max(2, int(lg / 1.9))):
-            yy = float(yy); F.bloc(x - 0.05, yy - 0.03, x + 0.05, yy + 0.03, 0, 0.98, BLANC_F, 'hsnoe'); F.prisme(x, yy, 0.08, 0.08, 0.98, 1.1, 5, BLANC_F, True)
-            for s_ in (-1, 1): F.plan([(x, yy, 0.42), (x + s_ * 0.6, yy, 0.42), (x + s_ * 0.5, yy, 0.0), (x + s_ * 0.36, yy, 0.0), (x + s_ * 0.3, yy, 0.26)], BLANC_F, (0, -1, 0)); F.plan([(x, yy + 0.02, 0.42), (x + s_ * 0.6, yy + 0.02, 0.42), (x + s_ * 0.5, yy + 0.02, 0.0), (x + s_ * 0.36, yy + 0.02, 0.0), (x + s_ * 0.3, yy + 0.02, 0.26)], BLANC_F, (0, 1, 0))
-        solide(x, y, 0.55, lg / 2, 'zone-banc', 0.9); mobilier.append(['banc', round(x, 2), round(y, 2), 0])
-    def feu(x, y, sy):
-        F.prisme(x, y, 0.09, 0.06, 0, 3.4, 6, (52, 54, 52)); F.bloc(x - 0.16, y - 0.13, x + 0.16, y + 0.13, 2.45, 3.4, (30, 32, 30), 'hbsnoe')
-        yf = y + sy * 0.135
-        for z, c in ((3.1, (96, 26, 22)), (2.82, (110, 84, 24)), (2.54, (70, 226, 128))): F.plan([(x - 0.09, yf, z - 0.09), (x + 0.09, yf, z - 0.09), (x + 0.09, yf, z + 0.09), (x - 0.09, yf, z + 0.09)], c, (0, sy, 0))
-        solide(x, y, 0.1, 0.1, 'zone-feu', 3.4); mobilier.append(['feu', round(x, 2), round(y, 2), sy])
-    def potelet(x, y):
-        F.prisme(x, y, 0.06, 0.06, 0, 0.95, 6, (58, 44, 34)); F.prisme(x, y, 0.075, 0.0, 0.95, 1.06, 6, (58, 44, 34))
-        solide(x, y, 0.07, 0.07, 'zone-potelet', 1.0); mobilier.append(['potelet', round(x, 2), round(y, 2), 0])
     for s in (-1, 1):
         c = COTES[s]; ks, kn, rt = c['ks'], c['kn'], c['rt']
         for y in np.arange(212.0 + (6 if s > 0 else 0), T0 - 10, 26.0): reverbere(s * (ks + 0.9), float(y))
@@ -604,38 +551,10 @@ def construire(S):
     # (-25,4 et 34,4 ; 651,7), la traversée piétonne de l'axe (-0,2 ; 652,6 à 659,3) et celle du nord-est (48,7 ; 654,8) avec leurs
     # feux, la traversée cyclable (4,1), deux groupes de six arceaux à vélos (-40,4 ; 629,3 et -2,9 ; 661,8), la bouche de métro
     # (60,8 ; 622,7) et son ascenseur (60,2 ; 630,4) sur le trottoir est. Le relevé n'y donne ni arbre, ni banc, ni kiosque.
-    GRIS, NOIR = (120, 124, 126), (34, 34, 38)
     reverbere(-25.4, ESP_Y1 - 0.9, False); reverbere(34.4, ESP_Y1 - 0.9, False)
     for x in (-0.2, 48.7): feu(x - 2.5, ESP_Y1 - 0.5, 1); feu(x + 2.5, NORD_Y + 0.5, -1)
     for x in (-4.4, -3.4, 3.0, 6.0, 7.0, 44.9, 45.9, 51.5): potelet(x, ESP_Y1 - 0.45); potelet(x, NORD_Y + 0.45)
-    def repere(x, y, en_y): return (lambda u, v: (x + v, y + u)) if en_y else (lambda u, v: (x + u, y + v))
-    def boite(T, u0, v0, u1, v1, z0, z1, c, faces='hsnoe'):
-        (xa, ya), (xb, yb) = T(u0, v0), T(u1, v1); F.bloc(min(xa, xb), min(ya, yb), max(xa, xb), max(ya, yb), z0, z1, c, faces)
-    def lame(T, pts, c, ep=0.02):
-        """Plaque mince debout dans le plan de l'axe (points (u, z)), deux faces."""
-        nv = tuple(b - a for a, b in zip(T(0, 0), T(0, 1))) + (0,)
-        F.plan([T(u, 0) + (z,) for u, z in pts], c, nv); F.plan([T(u, -ep) + (z,) for u, z in pts], c, tuple(-v for v in nv))
-    def tube(T, a, b, w, c):
-        d = math.hypot(b[0] - a[0], b[1] - a[1]); nu, nz = -(b[1] - a[1]) / d * w, (b[0] - a[0]) / d * w
-        lame(T, [(a[0] - nu, a[1] - nz), (b[0] - nu, b[1] - nz), (b[0] + nu, b[1] + nz), (a[0] + nu, a[1] + nz)], c)
-    def roue(T, u, ray):
-        P = [(u + ray * math.cos(a * math.pi / 3), ray + ray * math.sin(a * math.pi / 3)) for a in range(6)]
-        lame(T, P[:4], NOIR); lame(T, [P[0], P[3], P[4], P[5]], NOIR)
-    def arceau(x, y, en_y):
-        """Arceau à vélos : deux montants et une barre, 0,8 m."""
-        T = repere(x, y, en_y)
-        for u in (-0.35, 0.35): q = T(u, 0); F.prisme(q[0], q[1], 0.03, 0.03, 0, 0.8, 3, GRIS)
-        boite(T, -0.38, -0.03, 0.38, 0.03, 0.78, 0.84, GRIS, 'hbsnoe')
-    def velo(x, y, en_y, c):
-        """Vélo attaché à un arceau : roues sombres, cadre en tubes, selle, guidon."""
-        T = repere(x, y, en_y); roue(T, -0.52, 0.33); roue(T, 0.52, 0.33)
-        for a, b in (((-0.18, 0.84), (0.38, 0.86)), ((0.38, 0.86), (0.0, 0.3)), ((-0.18, 0.84), (0.0, 0.3)), ((-0.52, 0.33), (-0.18, 0.84)), ((0.52, 0.33), (0.36, 1.0))): tube(T, a, b, 0.022, c)
-        boite(T, -0.3, -0.07, -0.06, 0.07, 0.86, 0.92, NOIR); boite(T, 0.33, -0.25, 0.39, 0.25, 0.98, 1.03, NOIR)
-    def scooter(x, y, en_y, c):
-        """Scooter garé : petites roues, caisse, selle, tablier, guidon. Ni marque ni plaque lisible."""
-        T = repere(x, y, en_y); roue(T, -0.6, 0.22); roue(T, 0.62, 0.22)
-        boite(T, -0.78, -0.16, 0.08, 0.16, 0.26, 0.6, c); boite(T, -0.7, -0.14, 0.0, 0.14, 0.6, 0.76, NOIR); boite(T, 0.08, -0.15, 0.5, 0.15, 0.2, 0.3, NOIR, 'hsn' if not en_y else 'hoe')
-        boite(T, 0.46, -0.17, 0.56, 0.17, 0.25, 1.0, c); boite(T, 0.5, -0.3, 0.58, 0.3, 1.0, 1.06, NOIR, 'hbsnoe')
+    D2 = deux_roues(F); arceau, velo, scooter = D2.arceau, D2.velo, D2.scooter
     for k in range(6): arceau(-40.4, 626.8 + k, False); arceau(-5.4 + k, 660.6, True)
     velo(-40.3, 626.92, False, (176, 48, 44)); velo(-40.5, 628.7, False, (60, 84, 120)); velo(-40.35, 630.92, False, (206, 200, 188))
     velo(-3.28, 660.5, True, (40, 96, 78)); velo(-1.52, 660.7, True, (190, 150, 60))
@@ -671,7 +590,6 @@ def construire(S):
     G.grille(F, solide)
     # T282 : cônes de béton blanc reliés par des chaînes, au bord de la contre-allée le long de la grille (photos) : par groupes de
     # quatre, un solide par groupe (la chaîne ne se traverse pas), des passages de 5 m entre les groupes
-    def cone(x, y): F.prisme(x, y, 0.19, 0.06, 0, 0.74, 5, (232, 230, 222), True, rot=0.3)
     for s in (-1, 1):
         x = s * (ALLEE_X[0] + 0.25); y = ESP_Y0 + 13.0
         while y + 3 * CONES_PAS < ESP_Y1 - 13.0:

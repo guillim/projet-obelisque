@@ -117,7 +117,7 @@ Temporary things `[P]`: the summer funfair and big wheel on the Feuillants espla
 | 7 | Rivoli strip, pavilions, arch | closes the view | far boxes, one façade texture |
 | 8 | Lawns, beds, hedges, yew domes; then lamps, benches, kiosks | east half; walking height | sheet, instances |
 
-If the garden is cut in two (`docs/domaines/zones.md`), the natural cut is x ≈ 357 or x ≈ 585: a cross path with the groves closing the view on both sides.
+If the garden is cut in two (`docs/lieux/tuileries.md`), the natural cut is x ≈ 357 or x ≈ 585: a cross path with the groves closing the view on both sides.
 
 ## 2. Rue Royale and place de la Madeleine
 

@@ -179,6 +179,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B672 | T326: the relay should hold the scooters' places (late joiners, two phones disagreeing) and take a rider's hit on another player | later |
 | B673 | T326: selfie camera and emote gestures while riding (the camera can turn round a stopped rider with no phone); pedestrians do not ride | later |
 | B676 | T325: parked scooters and motorbikes in the rue Royale (placed by the zone's pack; `DEUX_ROUES` and `decor/deux-roues.ts` are square only) |
+| B712 | Caméra à pied sans collision (T361) | todo |
+| B713 | Fond de la rue Royale ; triangles des Tuileries (T361) | todo |
+| B714 | T362 : découper les deux `construire`, sortir bassins, balustrades, buvettes, étals  ; `zones.md`. |
 
 ## For later: multiplayer and server deployment
 

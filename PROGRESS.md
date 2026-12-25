@@ -5918,6 +5918,24 @@ Retour sur la première passe (section T320 plus haut, dont les figures à pans 
 - **Traces de promeneurs refaites.** `grimpe.test.ts` (graines 1 et 2) et `comportements.test.ts` (trois derniers jalons de la graine 2) épinglent la simulation : elles ont changé, donc un promeneur à but contourne désormais un deux-roues ; lequel et où n'a pas été regardé. Les autres contrôles de ces essais (personne dans le décor, hors carte, enfermé) passent. `sim.test.ts` : les barrières Vauban ne sont plus les dernières de la liste, les deux-roues les suivent.
 - **Non vérifié.** Temps d'image ; bascule de niveau en mouvement ; chute vue par un autre téléphone ; tous les essais de rendu (`densite`, `contact`, `chaud`, `demarrage`, `regression`, `multi`) ; un iPhone.
 
+## T361 : contrôle d'acceptation d'un lieu (25 déc. 2026)
+
+- **Pourquoi.** Sur les deux zones, les passes de détail, revues et corrections ont pris l'essentiel des jetons pour des défauts qu'un script montre au premier paquet (mesure de l'orchestrateur : 80 %).
+- **Ce qui est fait.** `test/lieu/` (`monde.mjs` monte la zone par les exports de `ZONES` et le monde du jeu, et met à plat paquet, copies et pièces gardées de la place ; `regles.mjs` ; `exceptions.mjs` ; `images.mjs`), `test/lieu.mjs` (commande, sources chargées par vite), `test/lieu.test.mjs` (chaque zone, puis chaque règle en échec sur une copie abîmée). Règles et seuils : `docs/lieux/controle.md`.
+- **Trouvé (mesuré).** Royale : 481 cases d'arrêt sans dessin au bord nord ; raccord 32 % des tronçons hors tolérance (y 500 à 620, écart médian 0 m en plan, 2,7 m au faîte) ; 58 032 triangles sur 60 000 ; textures 23,8 Mio sur 24. Tuileries : 8 enclos inatteignables (1 167 m²) ; une pose de caméra hors de l'aire au portail ; 59 778 triangles en (293, 63) ; paquet à 93 % de son plafond. Caméra : voir B712. Sièges de la Royale tous au-delà de 60 % de la profondeur (ses terrasses), non jugé.
+- **Doublons retirés.** Poids, aire et 24 Mio de textures dans `zones.test.mjs` et `tuileries.test.mjs` ; les deux seuils de `t287.test.mjs` (ses témoins restent).
+- **Temps.** `lieu.test.mjs` seul : 10,7 et 11,3 s (4 cœurs, charge ≈ 6) ; commande : 1,5 s (Royale), 7,8 s (Tuileries) ; planches : 107 à 113 s.
+- **Backlog.** B712 : la caméra à pied n'a pas de collision (face à moins de 45 cm sur 37 ‰ des poses ; dans un bloc haut sur 19 ‰ Royale, 11 ‰ Tuileries ; au portail des Tuileries (107,6 ; 3,1) elle sort de l'aire). B713 : Royale, arrêt sans dessin au bord nord (y = 662, |x| ≈ 33) et lointain différent du paquet de y = 500 à 620 (31 tronçons sur 97) ; Tuileries, 59 778 triangles en (293, 63), au-dessus des 58 500 de `tuileries.test.mjs`, qui n'essaie pas ce point.
+- **Branche.** `t351-controle-lieu`, non poussée.
+- **Non vérifié.** Aucun essai de rendu de la suite (`regression`, `multi`, `perf`, `zones.mjs`) ; les enclos des Tuileries et les écarts du fond de la Royale n'ont pas été regardés un à un ; rien sur iPhone.
+## T362 — fiches de lieux et bibliothèque commune (25 déc.)
+
+- **Identité.** Référence : les deux paquets reconstruits avec l'ancien code sur le relevé téléchargé ce jour étaient identiques octet pour octet aux paquets versionnés (`royale-v17`, `tuileries-v19`). Après chaque étape (fiches, mobilier sorti en bibliothèque) ils le sont restés (`git status` sans changement de paquet). Catalogue : `ZONES` et `ROYALE_MURS` sérialisés avant et après sont égaux.
+- **Fait.** `tools/lieux/<nom>/fiche.json` → `shared/lieux/<nom>.ts` (généré) ; `zones.py`, `releves.py` et `publication.mjs` lisent les fiches ; `index.ts` se fusionne par union ; `client/test/lieux.test.ts` compare catalogue, paquet et empreinte à la fiche.
+- **Bibliothèque.** `mobilier_rue.py`, `mobilier_jardin.py` (sortis tels quels), `pieces.py` (sol, rangées, platanes) pour le brouillon.
+- **Essais hors dépôt** (`LIEUX_RACINE`) : cadre rue (-100,100,200,450) 918 920 octets, 72 immeubles, 28 arbres, 0 mobilier relevé ; cadre jardin (150,360,-150,150) 1 030 616 octets, 4 immeubles, 150 arbres (plafond du style), 91 meubles. Les deux décodés par `lirePaquet`. Non vérifié : affichage en jeu, temps d'image.
+- **Non sorti.** Les deux `construire` restent d'un bloc (monuments) ; bassins, balustrades, buvettes, terrasses, étals. `docs/domaines/zones.md` décrit encore le catalogue écrit à la main (fichier réécrit en parallèle par T360).
+- **Lecture.** `zones.md` et `decor.md` (410 Ko) lus par extraits seulement.
 ## T351 — les groupes et les promeneurs de loin vont au concert (25 déc., builder-gameplay, branche locale `t351-concert`)
 
 Reste de T311 (B643). Règles, constantes et limites : `docs/domaines/comportements.md`. Ce qui a été trouvé en route :
@@ -5945,3 +5963,6 @@ Reprend B670 et B641. Règles, chiffres et limites : `docs/domaines/personnages.
 - **Tests changés.** `t262` (bloc de T340 réécrit sur les tours ; 24 → 12 images d'attente), `t340-surface` (bornes en centimètres : le témoin, les bras pendants, n'entre presque plus) ; nouveau `t350`.
 - **Pas fait.** Le petit pas d'un auditeur et son corps qui se tourne (B691) : `crowd.h` est lu à la sortie de la foule, un cap à part y ferait sauter les mains.
 - **Non vérifié.** Temps d'image, iPhone, nuit, Noël ; tous les essais de rendu.
+## T360 — Documentation des lieux découpée (25 Dec)
+
+`docs/domaines/zones.md` passe de 175 378 octets à environ 13 Ko : ce qu'est une zone, règles du moteur, tableau des budgets, pièges par catégorie (bilan de la session du 25 Dec), ajouter une zone, limites communes, fichiers, contrôles. Le reste de l'ancien fichier est recopié mot pour mot dans `docs/lieux/moteur.md`, `royale.md` et `tuileries.md` (index en tête, lus par `grep`). Vérifié par script : sur 452 lignes non vides de l'ancien fichier, une seule n'est dans aucun des quatre (la consigne « Read in full before editing… », réécrite). `docs.mjs` : plafond de 16 000 octets, et `*` admis dans les chemins du tableau de `CLAUDE.md`. `CLAUDE.md` : chemin `tools/map/zones*.py`, règle de lecture pour un lieu, deux phrases sans règle retirées (idée « Elephant-Goldfish », renvoi à `reports/`). Aucun essai de rendu. Les consignes des agents (`.claude/agents/`) disent encore de lire en entier les fichiers de domaine : non modifiées.
