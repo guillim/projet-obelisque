@@ -32,6 +32,20 @@ def sortie_de(cadre):
 def points(e): return e.get('s') or e.get('l') or ([e['p']] if 'p' in e else [])
 
 
+def coins(b):
+    """Coins d'une boîte [x0, y0, x1, y1], ou tournée de `b[4]` degrés autour de son milieu (T385), dans le sens direct."""
+    x0, y0, x1, y1 = b[:4]; r = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    if len(b) < 5: return r
+    c, s, x, y = math.cos(math.radians(b[4])), math.sin(math.radians(b[4])), (x0 + x1) / 2, (y0 + y1) / 2
+    return [(x + (u - x) * c - (v - y) * s, y + (u - x) * s + (v - y) * c) for u, v in r]
+
+
+def dans_boite(b, x, y, m=0.0):
+    """Vrai si (x, y) est dans la boîte, à `m` m au moins de ses bords."""
+    if len(b) > 4: c, s, u, v = math.cos(math.radians(b[4])), math.sin(math.radians(b[4])), (b[0] + b[2]) / 2, (b[1] + b[3]) / 2; x, y = u + (x - u) * c + (y - v) * s, v + (y - v) * c - (x - u) * s
+    return b[0] + m <= x <= b[2] - m and b[1] + m <= y <= b[3] - m
+
+
 def ponter(ext, trous):
     """Contour extérieur et ses trous réunis en un seul contour par des ponts (tri par oreilles, règle pair-impair)."""
     p = list(ext)
@@ -43,7 +57,8 @@ def ponter(ext, trous):
 
 class Plan:
     """`d` : relevé ; `cadre` [x0, x1, y0, y1] ; `s` : sortie (x, y, nx, ny). Masques [rang de y, rang de x]."""
-    def __init__(self, d, cadre, s, style, marge=6.0):
+    def __init__(self, d, cadre, s, style, marge=6.0, hub=HUB):
+        self.hub, self.portee, self.exclus = hub, 30.0, set()                                     # T385 : jusqu'où les fronts se voient, et les immeubles dessinés autrement
         self.d, self.cadre, self.s, self.style = d, cadre, s, style
         self.x0, self.x1, self.y0, self.y1 = cadre
         self.l, self.h = round((self.x1 - self.x0) / PAS), round((self.y1 - self.y0) / PAS)
@@ -52,7 +67,7 @@ class Plan:
         for b in d.get('batiments', []):
             p = net(b['s']) if len(b.get('s', ())) >= 3 else []
             if len(p) >= 3 and abs(aire_s(p)) >= 12 and any(self.ici(x, y) for x, y in p): self.immeubles.append((p if aire_s(p) > 0 else p[::-1], b))
-        self.bati = self.masque([p for p, _ in self.immeubles]) | self.masque([[(a, b), (c, b), (c, e), (a, e)] for a, b, c, e in HUB])
+        self.bati = self.masque([p for p, _ in self.immeubles]) | self.masque([[(a, b), (c, b), (c, e), (a, e)] for a, b, c, e in self.hub])
         self.rues = [r for r in d.get('chaussees', []) if 'l' in r and r.get('highway') != 'service']
         self.chaussee = self._chaussees() if style != 'jardin' else np.zeros_like(self.bati)
         self.bassins = [net(b['s']) for b in d.get('bassins', []) if len(b.get('s', ())) >= 4 and abs(aire_s(b['s'])) > 20 and all(self.ici(x, y, 2) for x, y in b['s'])]
@@ -110,6 +125,19 @@ class Plan:
         m = self.ruban([(r['l'], self.largeur(r)) for r in self.rues]) & ~self.elargir(self.bati, 3.4)
         coeur = self.ruban([(r['l'], 5.0) for r in self.rues]) & ~self.elargir(self.bati, 1.2)
         return self.arrondir(m | coeur, 2.6)
+
+    def chaussee_aux_bordures(self, x, y):
+        """T385 : la chaussée telle que la Ville la borde (plan de voirie) : tout ce qu'on atteint de (x, y) sans passer une bordure ni un
+        mur. Les refuges en sortent seuls."""
+        im = Image.new('1', (self.l, self.h)); dr = ImageDraw.Draw(im)
+        for b in self.d.get('ville', {}).get('bordures', []):
+            if b.get('l'): dr.line([self.px(*q) for q in b['l']], fill=1, width=2)
+        mur = np.array(im, bool) | self.bati; im = Image.fromarray((~mur * 255).astype(np.uint8)).copy(); u, v = self.px(x, y)
+        ImageDraw.floodfill(im, (int(u), int(v)), 128); return self.elargir(np.asarray(im) == 128, PAS) & ~self.elargir(self.bati, 2.5)            # un trottoir au moins au pied des murs, là où le relevé n'en a pas
+
+    def tenir_aire(self, boites):
+        """T385 : aire tenue à la main, dans un repère tourné : on joue là et nulle part ailleurs."""
+        self.jouable = self.libre & self.masque([coins(b) for b in boites])
 
     # --------------------------------------------------------------- aire de jeu
     def profondeur(self, x, y): return (x - self.s['x']) * self.s['nx'] + (y - self.s['y']) * self.s['ny']
@@ -235,10 +263,11 @@ class Plan:
             r = min(r, e)
         return r
 
-    def fronts(self, portee=30.0):
+    def fronts(self):
         """Murs qu'on voit du sol jouable : [(x0, y0, x1, y1, nx, ny, immeuble)], normale vers la rue, les voisins alignés à la suite."""
-        vue = self._atteint(self.libre) & self.elargir(self.jouable, portee); r = []       # les cours fermées n'ont pas de façade
+        vue = self._atteint(self.libre) & self.elargir(self.jouable, self.portee); r = []       # les cours fermées n'ont pas de façade
         for q, (p, _) in enumerate(self.immeubles):
+            if q in self.exclus: continue
             for (ax, ay), (bx, by) in zip(p, p[1:] + p[:1]):
                 L = math.dist((ax, ay), (bx, by))
                 if L < 0.4: continue
@@ -249,7 +278,7 @@ class Plan:
     def _hors_hub(self, a, b, vu):
         """Ce qui reste d'un mur une fois ôté ce que la place dessine déjà, ce qui sort du cadre et ce qu'un voisin cache."""
         n = max(2, int(math.dist(a, b) / 0.25)); r, deb = [], None
-        bon = lambda t: self.ici(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) and not any(u - 0.8 <= a[0] + (b[0] - a[0]) * t <= w + 0.8 and v - 3 <= a[1] + (b[1] - a[1]) * t <= z + 0.1 for u, v, w, z in HUB)
+        bon = lambda t: self.ici(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) and not any(u - 0.8 <= a[0] + (b[0] - a[0]) * t <= w + 0.8 and v - 3 <= a[1] + (b[1] - a[1]) * t <= z + 0.1 for u, v, w, z in self.hub)
         for i in range(n + 1):
             v = bon(i / n) and (i in (0, n) or vu(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n))
             if v and deb is None: deb = i / n

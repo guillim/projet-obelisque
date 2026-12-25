@@ -55,7 +55,9 @@ def generer():
     t = ENTETE % 'les fiches de tools/lieux/' + "import type { ZoneCat } from '../zones';\n"
     t += ''.join("import { lieu as %s } from './%s';\n" % (ids[n], n) for n in noms)
     # une ligne par lieu : deux lieux ajoutés en parallèle se fusionnent par union (.gitattributes)
-    t += '\nexport const LIEUX: ZoneCat[] = [\n' + ''.join('  %s,\n' % ids[n] for n in noms) + '].sort((a, b) => a.rang - b.rang).map(l => l.zone);\n'
+    # T385 : `horsJeu` (la raison), un lieu construit et contrôlé que le jeu n'ouvre pas encore : le catalogue livré l'ignore
+    for nom, l in (('LIEUX', [n for n in noms if not tous[n].get('horsJeu')]), ('HORS_JEU', [n for n in noms if tous[n].get('horsJeu')])):
+        if l or nom == 'LIEUX': t += '\nexport const %s: ZoneCat[] = [\n' % nom + ''.join('  %s,\n' % ids[n] for n in l) + '].sort((a, b) => a.rang - b.rang).map(l => l.zone);\n'
     open(os.path.join(CATALOGUE, 'index.ts'), 'w', encoding='utf-8').write(t)
     for f in glob.glob(os.path.join(CATALOGUE, '*.ts')):
         n = os.path.basename(f)[:-3]

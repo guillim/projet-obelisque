@@ -4,12 +4,12 @@ To ADD a place: the orchestrator follows the skill `.claude/skills/ajouter-un-li
 
 ## What a zone is
 
-More ground in the square's own frame (origin = obelisk), behind one exit of the square: an entry in `ZONES` (its fiche `tools/lieux/<nom>/fiche.json` generates `shared/lieux/`, gathered by `shared/zones.ts`, read by page and server) and a pack `client/public/zones/<nom>-v<n>.txt` fetched on approach. Three exist: the rue Royale with the place de la Madeleine (street, cars), the rue Tronchet (chained), the Tuileries garden (on foot). Owner (24 Dec): start-up unchanged, loading starts when the player heads for an exit, in small slices, no black screen, an exit whose zone is not ready stays closed, a fixed budget per zone; unlocking any part of a place never costs fluidity.
+More ground in the square's own frame (origin = obelisk), behind one exit of the square: an entry in `ZONES` (its fiche `tools/lieux/<nom>/fiche.json` generates `shared/lieux/`, gathered by `shared/zones.ts`, read by page and server) and a pack `client/public/zones/<nom>-v<n>.txt` fetched on approach. A fiche with `horsJeu` is built and checked, not in the game. Open: the rue Royale and the Madeleine (cars), rue Tronchet and boulevard Haussmann (chained), the Tuileries (on foot). Owner (24 Dec): start-up unchanged, loading starts when the player heads for an exit, in small slices, no black screen, an exit whose zone is not ready stays closed, a fixed budget per zone; unlocking any part of a place never costs fluidity.
 
 ## Engine rules
 
 - `WORLD` stays the square; the play area is the square plus the catalogue boxes of the open zones (`AIRES`). **Building walls are not solids:** the boxes are the walls (`versAire`); a narrower box overlaps its wider neighbour by 3 m. Solids only for what stands inside. Flat: a terrace or pit is a solid.
-- **The page gains no code for a new place:** its look is data in the pack and materials the square already has. A further zone costs its fiche (a file, no code). **Every pack change takes a new version number** in the catalogue.
+- **The page gains no code for a new place:** its look is data in the pack and materials the square already has. A further zone costs its fiche. **Every pack change takes a new version number** in the catalogue.
 - Catalogue: `nom, version, octetsMax, porte` (rank in `GATES`), gate point and normal, `aire` (boxes `[x, y, half width, half height]`, a fifth number turns it, in degrees), `parent`, `remplace` (hub meshes hidden while shown), `fermeture` (`lisses` = lifting arms, or `grille` with `porte` -1), `pietons` (cars stop at the square's edge, the relay refuses a car there), `proto`, `murs`, `ecran`, `voile`, `coiffes`, `sansPlace`, `repli`.
 - Pack `ZON1`: base64 text (the host refuses binaries) of size + zlib(JSON + arrays), fields `sim { aire, solides, trottoirs }, vie, tex, mats, mailles, inst`. `lirePaquet` refuses a damaged pack or another zone's or version's. Meshes are baked offline in the render frame (shadows, sun).
 - **Materials are the square's, textures the pack's:** a mesh names a square material, or a `mats` entry derived from one (`base, tex, coul, opac, uni`), so that **a zone links no new program**. The mesh carries exactly the attributes (same component counts) of the square's geometry with that material. The base is the original material, never its photo-pack variant (`hdBase`). A material the square draws only as instances may only be named by a pack model. A new base gets a `name` in the hub first.
@@ -23,9 +23,9 @@ More ground in the square's own frame (origin = obelisk), behind one exit of the
 - **The square seen from a zone** fades by distance on its own (people, small furniture, coins, `recul.ts`). A walled zone declares `ecran` (wall height, openings); nothing checks the pack's walls against it. `voile` lists low hub pieces dropped from deep in a zone.
 - **Beyond the square** the sky and painted horizon follow the camera (`decalageCiel`, `decalagePanorama`); the walkers' grid follows the open areas; no baked shadow of the square applies.
 
-## Chained zones (T381, T383)
+## Chained zones (T381, T383, T389)
 
-A zone with a `parent` opens from inside it (a tree); two loaded and two drawn at most. What it declares: `moteur.md`, "Chained zones", checked by `lieu.mjs` (rule `catalogue`). Stand-ins reuse the neighbour's façades and trees (`raccord.py`): **build the child, then the parent** (it reads the child's `rangees.json`).
+A zone with a `parent` opens from inside it (a tree); two loaded and two drawn at most. What it declares: `moteur.md`, "Chained zones", checked by `lieu.mjs` (rule `catalogue`). Stand-ins reuse the neighbour's façades and trees (`raccord.py`), or triangles cut from its own pack (`voisin.py`): **build the child, then the parent**.
 
 ## Budgets
 
@@ -113,15 +113,15 @@ The place is a file, not code (T362, `docs/lieux/fiche.md`; the control is `docs
 - `shared/`: `zones.ts` (gathers `ZONES`, area registry and queries; `ROYALE_MURS`), `lieux/` (generated per place: `<nom>.ts`, `index.ts`; never by hand), `world.ts` (`ouvrirZone`, `fermerZone`, gate), `walker.ts` (grid), `proto.ts` (`ZONES_PROTO`); `comportements/vie-zones.ts` (life), `comportements/assis.ts` (seated).
 - `client/src/zones/`: `zones.ts` (fetch, sliced build, orders, gate cue), `cycle.ts` (life cycle), `paquet.ts` (reader), `inst.ts` (copies and levels), `masque.ts` (hub trees hidden), `recul.ts` (distance), `ecran.ts` (walls), `camera-mur.ts`.
 - `client/src/jeu/`: `zones.ts`, `zones-mobiles.ts`, `vie-zones.ts`, `place-loin.ts`, `camera-mur.ts`. Elsewhere: `personnages/assis.ts` and `foule-assis.ts`, `decor/portail.ts`, `lointain.ts` (hub far scenery).
-- `tools/lieux/`: `lieu.py` (the one entry point: survey, new draft, pack, catalogue, report), `<nom>/fiche.json` (the place's data) and `empreinte.json` (written by the build), `commun/` (shared: `maisons.py`, `mobilier_rue.py`, `mobilier_jardin.py`, `brouillon.py`, `raccord.py`, `fiches.py`).
+- `tools/lieux/`: `lieu.py` (the one entry point: survey, new draft, pack, catalogue, report), `<nom>/fiche.json` (the place's data) and `empreinte.json` (written by the build), `commun/` (shared: `volumes.py`, `maisons.py`, `mobilier_rue.py`, `mobilier_jardin.py`, `brouillon.py`, `raccord.py`, `voisin.py`, `fiches.py`).
 - `tools/map/`: `zones.py` (survey, area, pack writer), `zones_outils.py` (every zone: light, walls, ground, atlas), `zones_royale*.py` (`_facades`, `_eglise`, `_sculpture`, `_platanes`), `zones_tuileries*.py` (`_feuil`, `_statues`), `releves.py`; needs numpy and pillow.
 - `client/public/zones/` (generated packs), `server/index.ts` (`lieu`, `rappelerVoitures`), `deploy/publication.mjs`.
 
 ## Checks
 
-Most of it runs in `npm run check -- --fast` (vitest in `client/test/`); what each proves, and on which old pack it fails, is in `docs/lieux/` (grep the file name).
+Most run in `npm run check -- --fast` (vitest, `client/test/`); what each proves is in `docs/lieux/` (grep the file name).
 
-- Places, all of them: `lieu.test.mjs` (the control of `docs/lieux/controle.md`: walk, camera, budgets, life, joins), `lieu/` (its rules and inputs), `lieux.test.mjs` (fiche, generated catalogue and packs agree), `lieu.mjs` (the same control from the command line; `--court`, `--vue`, `--images` for the probe; `--neuf` warns above 75 % of a budget, on by itself for a v1 pack).
-- Engine: `zones.test.mjs` (pack against catalogue and budgets, open and close with controls, hub names), `zones-moteur.test.mjs` (gate leaves, on foot, levels, two zones), `zones-cycle.test.ts`, `zones-mobiles.test.mjs`, `zones-chaine.test.mjs` (tree of test zones), `t383-raccord` (the join), `t384-maisons` (`.test.mjs`), `zones-ecran.test.ts`, `place-loin.test.ts`, `camera-mur.test.ts`, `vie-zones.test.ts`, `assis.test.ts`, `t286-parasols`, `t286-autos`, `t286-entree` (`.test.mjs`), `relais.test.mjs` (server).
+- Places, all of them: `lieu.test.mjs` (the control, `docs/lieux/controle.md`), `lieu/` (its rules and inputs), `lieux.test.mjs` (fiche, generated catalogue and packs agree), `lieu.mjs` (the same, command line; `--court`, `--vue`, `--images` for the probe; `--neuf` warns above 75 % of a budget, on by itself for a v1 pack).
+- Engine: `zones.test.mjs` (pack against catalogue and budgets, open and close with controls, hub names), `zones-moteur.test.mjs` (gate leaves, on foot, levels, two zones), `zones-cycle.test.ts`, `zones-mobiles.test.mjs`, `zones-chaine.test.mjs` (tree of test zones), `t383-raccord`, `t389-raccord` (the joins), `t384-maisons` (`.test.mjs`), `zones-ecran.test.ts`, `place-loin.test.ts`, `camera-mur.test.ts`, `vie-zones.test.ts`, `assis.test.ts`, `t286-parasols`, `t286-autos`, `t286-entree` (`.test.mjs`), `relais.test.mjs` (server).
 - Places, older checks: `tuileries.test.mjs`, `t285`, `t287` (garden); `t260`, `t271`, `t282`, `t284`, `t302` (rue Royale) (`.test.mjs`).
 - `client/test/zones.mjs` (browser probe, not in `npm run check`, owner's yes only).
