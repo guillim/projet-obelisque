@@ -5769,3 +5769,10 @@ Retour sur la première passe (section T320 plus haut, dont les figures à pans 
 - **Fauteuils bas.** Regardés de côté en jeu, assis à 0,32 m : la pose assise est droite, à hauteur de chaise ; le héros flotte au-dessus de l'assise renversée, le dos décollé du dossier (planche `assis-fauteuil-bas-et-chaise.jpg`, à côté d'une chaise droite où la pose est juste). `lignesDe` ne lit donc plus les lignes `fauteuil` ; elles restent dans le paquet pour B653.
 - **Pelouses.** Plate-bande de 0,9 m à 1,3 m du bord, feuillage sombre et tons de fleurs éteints par tronçons de 2 m (5 m au loin).
 - **Limites.** Visages sans traits (un nez), mains en moufles ; grain du marbre invisible à la caméra du jeu ; l'apparition d'une figure à 34 m n'a pas été échantillonnée image par image ; rien vu sur téléphone, temps de trame non mesuré.
+
+## T304 : chacun son pas (25 déc.)
+
+- `allure(x, y, n)` (`shared/ambiance.ts`) écrit `amb.v` sans consommer le tirage des places ; multijoueur : valeurs tirées de positions fixes par `det.sin`, donc les mêmes sur tous les téléphones (test : deux créations égales). La marche de chaque foule reste locale, comme avant.
+- `pas-de-chacun.ts` : carrure des marcheurs 0,93 à 1,065, jamais la même dans une équipe ; décalage de foulée. `locomotion.ts` : longueur de pas des places en suite du nombre d'or.
+- Essayé puis retiré : imposer à un promeneur arrêté son pied de départ (`cyc` changé à l'arrêt) ; `sons.test` (un pas entendu en trop) et `escalade-finitions` (pied 6 cm au-dessus d'un toit) rougissaient.
+- Tests adaptés à l'allure propre : `densite`, `densite-vie`, `foule-humeur`, `t262` (carrure des non-marcheurs), `foule-foulee`, `t220-bascule` (marcheurs retenus à 10 m du bout, pour en garder 7 et 5), `t242-sortie` (la borne venait d'un marcheur pris au hasard : c'est maintenant la personne jugée).
