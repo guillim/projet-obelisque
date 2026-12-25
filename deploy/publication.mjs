@@ -40,7 +40,8 @@ const modeles = fs.existsSync(path.join(DIST, manifeste)) ? JSON.parse(fs.readFi
 // T190 : un paquet par zone du catalogue (shared/zones.ts), récupéré à l'approche ; sans lui la sortie reste fermée
 const zones = [...fs.readFileSync(path.join(CLIENT, '..', 'shared', 'zones.ts'), 'utf8').matchAll(/\{ nom: '(\w+)', version: (\d+),/g)].map(m => `zones/${m[1]}-v${m[2]}.txt`);
 if (!zones.length) { console.error('publication : aucune zone lue dans shared/zones.ts'); process.exit(1); }
-const liste = ['index.html', ...photos, ciel, manifeste, ...modeles.flatMap(m => suffixes.map(s => `tex/${v}-${m}-${s}`)), 'tex/LICENCE-Rocketbox-MIT.txt', ...zones];
+// T317 : version.txt accompagne toujours la page, avec la même version qu'elle
+const liste = ['index.html', 'version.txt', ...photos, ciel, manifeste, ...modeles.flatMap(m => suffixes.map(s => `tex/${v}-${m}-${s}`)), 'tex/LICENCE-Rocketbox-MIT.txt', ...zones];
 
 const cites = [...src(EMPREINTES).matchAll(/^\s*'([^']+)':/gm)].map(m => `tex/${m[1]}`), personnes = modeles.flatMap(m => suffixes.map(s => `tex/${v}-${m}-${s}`));
 const ecart = [...cites.filter(f => !personnes.includes(f)), ...personnes.filter(f => !cites.includes(f))];
@@ -53,8 +54,12 @@ const page = fs.existsSync(path.join(DIST, 'index.html')) ? fs.readFileSync(path
 const iCharge = page.indexOf('<div id="charge"'), iJeu = page.indexOf('<script type="module"');
 const tardif = page !== '' && !(iCharge >= 0 && iCharge < iJeu);
 if (tardif) console.error(`publication : dans ${DIST}/index.html l'écran de chargement (#charge, octet ${iCharge}) ne précède pas le script du jeu (octet ${iJeu}) : page construite sans vite.config.ts à jour ?`);
+const lire = f => fs.existsSync(path.join(DIST, f)) ? fs.readFileSync(path.join(DIST, f), 'utf8') : '';
+const dite = page.match(/<script id="maj">[\s\S]*?\}\)\("([0-9a-f]{7,40})"\);\s*<\/script>/)?.[1], publiee = lire('version.txt');
+const perime = page !== '' && (!dite || dite !== publiee);
+if (perime) console.error(`publication : la page dit la version ${dite ?? 'aucune'} et version.txt « ${publiee.slice(0, 40)} » : la page ne saurait pas qu'elle est ancienne`);
 console.log(liste.filter(f => !manquants.includes(f)).join('\n'));
 if (manquants.length || !modeles.length) console.error(`publication : ${manquants.length} fichier(s) manquant(s) dans ${DIST} : ${manquants.join(' ')}`);
 if (enTrop.length) console.error(`publication : ${enTrop.length} fichier(s) de tex/ ou zones/ que personne ne demande : ${enTrop.join(' ')}`);
-if (manquants.length || enTrop.length || !modeles.length || tardif) process.exit(1);
+if (manquants.length || enTrop.length || !modeles.length || tardif || perime) process.exit(1);
 console.error(`publication : ${liste.length} fichiers`);
