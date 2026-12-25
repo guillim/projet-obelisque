@@ -26,6 +26,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
+| T402 | **Rue du Havre and gare Saint-Lazare joined to the boulevard** (T387, T388 on branch `lieu-havre`; owner, 25 Dec) | doing | builder-visual | Last link of the route Madeleine → Saint-Lazare; then one fresh-eyes review of the whole route |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
 | T160 | **Closer, lower camera on foot and in the car** (third look, item 1; B135) | doing | builder-visual | Owner, 25 Dec, after seeing the three views: « partons sur la numéro 2 ». On foot 4.7 m / 2.35 m up (was 6 / 2.9), in the car 7.2 / 2.95 (was 8.6 / 3.7): hero from 24 % to about 31 % of the screen height |
 | T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (B440) | doing | builder-gameplay | Owner, 25 Dec: take the loss (« conservons les 13% de circulation en moins »). End behind the Saint-Honoré corner; trial on `t194-fin-de-voie`; old page/server pairs must keep working. `zones.md`, Limits |
@@ -185,7 +186,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B745 | People's own draw calls: 60 of 159 in the worst view (78,−64). First the hair, a second call per body and level (17 there), then fewer levels per body | todo |
 | B639 | Review of the people: the crêpe queue stands body to body; T303: no truly fat body yet | later |
 | B737 | T382 : sol de Tronchet à 37 cm par texel en travers (46 avant T384), budget des textures à 88 % | todo |
-| B740 | T384 : Tronchet, bossages du n° 7 peu lisibles à l'ombre, branches hautes encore claires, ciel visible au bout de la rue des Mathurins | todo |
+| B740 | T384 : Tronchet, bossages du n° 7 peu lisibles à l'ombre, branches hautes encore claires | todo |
 | B714 | Église, terrasses à massifs et semis de statues encore hors de la bibliothèque des lieux (T363) | todo |
 | B716 | T363 : avant un lieu à l'ouest ou au sud, découper le lointain de la place (`lointain-ville`, `t210-massifs`, dalle de `decor/bords.ts`) en pièces remplaçables | todo |
 | B717 | T363 : brouillon `rue` autour d'une place à monument : façades et voitures manquent derrière | todo |

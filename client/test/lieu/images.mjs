@@ -36,10 +36,13 @@ function vues(k) {
 /** Vues de `--court`, prises dans celles de `vues`. */
 const COURT = ['porte, de la place', 'axe, 15 %', 'axe, 50 %', 'fond', 'regard vers la place'];
 
-export async function planche(racine, k, { court = false, libres = [], chemin = [k.cat] } = {}) {
+export async function planche(racine, k, { court = false, libres = [], chemin = [k.cat], horsJeu = false } = {}) {
   const { cat, G, g } = k, nuit = !court && !libres.length, dist = path.join(racine, 'dist'), qa = path.resolve(racine, '../qa/lieu'), t0 = Date.now();
   // toujours reconstruit : une planche d'un `dist/` d'avant ferait juger un autre lieu
-  execFileSync('npx', ['vite', 'build'], { cwd: racine, stdio: 'ignore' });
+  // T385 : un lieu hors du jeu s'ouvre seul, sans son parent, dans un catalogue d'essai écrit le temps de cette construction
+  const index = path.resolve(racine, '../shared/lieux/index.ts'), livre = fs.readFileSync(index, 'utf8');
+  if (horsJeu) fs.writeFileSync(index, `import type { ZoneCat } from '../zones';\nimport { lieu } from './${cat.nom}';\nexport const LIEUX: ZoneCat[] = [{ ...lieu.zone, parent: undefined }];\n`);
+  try { execFileSync('npx', ['vite', 'build'], { cwd: racine, stdio: 'ignore' }); } finally { if (horsJeu) fs.writeFileSync(index, livre); }
   fs.mkdirSync(qa, { recursive: true });
   const srv = http.createServer((q, r) => {
     const u = new URL(q.url, 'http://x').pathname, f = u === '/' ? path.join(dist, 'index.html') : /^\/(tex|zones)\/[\w.-]+$/.test(u) ? path.join(dist, u) : null;

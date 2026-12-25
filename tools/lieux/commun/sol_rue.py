@@ -65,8 +65,8 @@ def enrobe_grenu(Fe, teinte, chaude):
     enrobe_grenu_ici(Fe, (Fe.masque[..., 2] == 255) & (Fe.masque[..., 1] == 0), teinte, chaude)
 
 
-def enrobe_grenu_ici(Fe, enr, teinte=ENROBE, chaude=ENROBE_Z):
+def enrobe_grenu_ici(Fe, enr, teinte=ENROBE, chaude=ENROBE_Z, force=(0.32, 0.09)):
     # T282 : enrobé grenu. Il était d'une teinte plate, lilas sous le ciel : gravillons au texel, plaques de quelques mètres
     rs = np.random.RandomState(282); eh, ew = Fe.x.shape
     plaques = np.asarray(Image.fromarray((rs.rand(eh // 20 + 2, ew // 20 + 2) * 255).astype(np.uint8)).resize((ew, eh), Image.BICUBIC), float) / 255 - 0.5
-    Fe.rgb[enr] = np.clip(Fe.rgb * (np.array(chaude, float) / np.array(teinte, float)) * (1 + 0.32 * plaques + 0.09 * rs.normal(size=(eh, ew)))[..., None], 0, 255)[enr]
+    Fe.rgb[enr] = np.clip(Fe.rgb * (np.array(chaude, float) / np.array(teinte, float)) * (1 + force[0] * plaques + force[1] * rs.normal(size=(eh, ew)))[..., None], 0, 255)[enr]
