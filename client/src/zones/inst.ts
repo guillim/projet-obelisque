@@ -5,6 +5,7 @@
 // entrée du paquet (tri hors champ par région).
 import * as THREE from 'three';
 import { POSE, type InstZone } from './paquet';
+import { partPortee } from './recul';
 
 /** Seuils (m) entre les niveaux d'un arbre, et la marge de part et d'autre : détaillé ; bois léger et image ; image lointaine et
  *  bois léger ; image lointaine seule. */
@@ -35,9 +36,9 @@ export function gabaritInstance(scene: THREE.Scene, mat: string): THREE.Instance
 /** Ce que la place dit de ses arbres (posé par decor/arbres.ts sur `t36-bois`) : ce fichier n'importe pas le décor. */
 export interface ModeleArbre { pied: (sc: number) => number; carreau: () => THREE.BufferGeometry; massif: (m: THREE.Matrix4, x: number, y: number, hs: number, hx: number) => THREE.Matrix4 }
 
-const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), C = new THREE.Color(), BLANC = new THREE.Color(1, 1, 1);
-function matrice(p: Float32Array, i: number, bas: number, large = 1): THREE.Matrix4 {
-  const k = i * POSE, s = p[k + 4];
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), C = new THREE.Color(), C2 = new THREE.Color(), BLANC = new THREE.Color(1, 1, 1);
+function matrice(p: Float32Array, i: number, bas: number, large = 1, part = 1): THREE.Matrix4 {
+  const k = i * POSE, s = p[k + 4] * part;
   return M.compose(P.set(p[k], p[k + 1] + bas, p[k + 2]), Q.setFromAxisAngle(Y, p[k + 3]), S.set(s * large, s, s * large));
 }
 /** Sphère englobante posée à la main : les images sont placées par leur shader, three.js ne la trouverait pas seul. */
@@ -57,6 +58,13 @@ export function derriere(cam: THREE.Camera, b: THREE.Box3 | null): boolean {
   const e = cam.matrixWorld.elements; AV.set(-e[8], -e[9], -e[10]);
   const d = (AV.x > 0 ? b.max.x : b.min.x) * AV.x + (AV.y > 0 ? b.max.y : b.min.y) * AV.y + (AV.z > 0 ? b.max.z : b.min.z) * AV.z;
   return d - (e[12] * AV.x + e[13] * AV.y + e[14] * AV.z) < -2;
+}
+
+/** T283 : clarté d'une copie tirée de sa place entre `t[0]` et `t[1]`, un peu plus chaude ou plus froide : deux troncs voisins ne
+ *  sont plus de la même écorce. */
+function ton(x: number, z: number, t: readonly [number, number]): THREE.Color {
+  const u = Math.abs(Math.sin(x * 12.9898 - z * 78.233) * 43758.5453) % 1, v = Math.abs(Math.sin(x * 39.346 + z * 11.135) * 24634.6345) % 1, k = t[0] + (t[1] - t[0]) * u * u;
+  return C.setRGB(k * (1.08 - 0.16 * v), k, k * (0.84 + 0.32 * v));
 }
 
 export interface Copies {
@@ -84,7 +92,9 @@ export function monterCopies(scene: THREE.Scene, zone: string, inst: readonly In
     if (d.modele === 'arbre') arbres.push(d); else if (d.modele === 'arbre-loin') loin.push(d);
     else {
       // un maillage par niveau ; sans niveaux, un seul, rangé une fois pour toutes
-      const n = d.poses.length / POSE, seuils = d.niveaux.map(v => v[1]), ws = [d.modele, ...d.niveaux.map(v => v[0])].map((nm, k) => {
+      // T283 : un dernier niveau sans modèle est la portée des copies : elles rétrécissent vers leur pied sur son dernier cinquième
+      const dernier = d.niveaux[d.niveaux.length - 1], portee = dernier && dernier[0] === '' ? dernier[1] : 0, etages = portee ? d.niveaux.slice(0, -1) : d.niveaux;
+      const n = d.poses.length / POSE, seuils = etages.map(v => v[1]), ws = [d.modele, ...etages.map(v => v[0])].map((nm, k) => {
         const m = modeles.get(nm)!, nom = d.mat ?? m.mat, g = gabaritInstance(scene, base(nom)), mat = materiau(nom);
         if (!g || !mat) throw new Error(`matériau sans forme instanciée dans la place : ${nom}`);
         const w = copie(g, n, `zone-${zone}-${d.nom}${k ? '-' + k : ''}`, m.geo, mat, !!g.instanceColor);
@@ -94,8 +104,9 @@ export function monterCopies(scene: THREE.Scene, zone: string, inst: readonly In
       const niv = new Uint8Array(n).fill(seuils.length), ranger = (x: number, y: number) => {
         for (const f of ws) f.n = 0;
         for (let i = 0; i < n; i++) {
-          const k = i * POSE, f = ws[niv[i] = niveauModele(Math.hypot(d.poses[k] - x, -d.poses[k + 2] - y), niv[i], seuils)];
-          f.w.setMatrixAt(f.n, matrice(d.poses, i, 0)); if (f.w.instanceColor) f.w.setColorAt(f.n, BLANC); f.pts.set(d.poses.subarray(k, k + 3), f.n++ * 3);
+          const k = i * POSE, dist = Math.hypot(d.poses[k] - x, -d.poses[k + 2] - y), f = ws[niv[i] = niveauModele(dist, niv[i], seuils)], part = portee ? partPortee(dist, portee) : 1;
+          if (part <= 0) continue;
+          f.w.setMatrixAt(f.n, matrice(d.poses, i, 0, 1, part)); if (f.w.instanceColor) f.w.setColorAt(f.n, d.tons ? ton(d.poses[k], d.poses[k + 2], d.tons) : BLANC); f.pts.set(d.poses.subarray(k, k + 3), f.n++ * 3);
         }
         for (const f of ws) { f.w.count = f.n; f.w.instanceMatrix.needsUpdate = true; if (f.w.instanceColor) f.w.instanceColor.needsUpdate = true; englober(f.w, f.pts, f.n); }
       };
@@ -140,18 +151,19 @@ export function monterCopies(scene: THREE.Scene, zone: string, inst: readonly In
     if (Math.hypot(x - ax, y - ay) < 4) return; ax = x; ay = y;
     for (const f of [...pres, legers]) if (f) f.n = 0;
     for (const r of regions) {
-      const p = r.d.poses, large = r.d.large ?? 1; if (r.f) r.f.n = 0;
+      const p = r.d.poses, large = r.d.large ?? 1, tv = r.d.teinte?.voute, tb = r.d.teinte?.bois; if (r.f) r.f.n = 0;
       for (let i = 0; i < r.niv.length; i++) {
         const k = i * POSE, px = p[k], pz = p[k + 2], n = r.niv[i] = r.proche ? niveauArbre(Math.hypot(px - x, -pz - y), r.niv[i]) : 3;
         const { u, cl } = tirer(px, pz);
         C.setRGB((0.84 + 0.3 * u) * cl, (0.9 + 0.18 * u) * cl, (0.7 + 0.5 * u) * cl);
         const feuil = matrice(p, i, modele.pied(p[k + 4]), large);
-        if (n === 0) for (let j = 1; j < pres.length; j++) { if (j !== 2 || !images) ajouter(pres[j], feuil, C); }
+        // T282 : le dessous du houppier (famille 1) prend la teinte du lot
+        if (n === 0) for (let j = 1; j < pres.length; j++) { if (j !== 2 || !images) ajouter(pres[j], feuil, j === 1 && tv ? C2.setRGB(C.r * tv[0], C.g * tv[1], C.b * tv[2]) : C); }
         if (n <= 1 && images) ajouter(images, feuil, C);
         // sans les images (?feuilles=0), les couronnes pleines restent jusqu'au niveau lointain
         if (n === 1 && !images) ajouter(pres[2] ?? null, feuil, C);
         if (n >= 2) ajouter(r.f, image ? modele.massif(M, px, -pz, p[k + 4], p[k + 4] * large).setPosition(px, p[k + 1] + modele.pied(p[k + 4]), pz) : feuil, C);
-        if (n <= 2 && r.proche) { C.setScalar(0.82 + 0.3 * u); ajouter(n === 0 ? pres[0] : legers, matrice(p, i, 0, large), C); }
+        if (n <= 2 && r.proche) { C.setScalar(0.82 + 0.3 * u); if (tb) C.setRGB(C.r * tb[0], C.g * tb[1], C.b * tb[2]); ajouter(n === 0 ? pres[0] : legers, matrice(p, i, 0, large), C); }
       }
       clore(r.f);
     }

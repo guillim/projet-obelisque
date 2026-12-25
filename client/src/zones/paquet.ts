@@ -8,7 +8,7 @@ import type { SolidShape } from '@shared/world';
 /** Un maillage cuit hors ligne, dans le repère du rendu. Ses attributs (nom → tableau et nombre de composantes) sont ceux de la
  *  géométrie de la place qui porte le même matériau : sans cela le programme ne serait plus le sien. `ombre` : reçoit l'ombre
  *  dynamique ; `ordre` : ordre de rendu. */
-export interface MailleZone { /** T192 : modèle d'instances, en coordonnées locales, jamais dessiné seul. */ modele: boolean; nom: string; mat: string; att: Record<string, { a: Float32Array; t: number }>; idx: Uint16Array | Uint32Array; tri: number; ombre: boolean; ordre: number }
+export interface MailleZone { /** T192 : modèle d'instances, en coordonnées locales, jamais dessiné seul. */ modele: boolean; nom: string; mat: string; att: Record<string, { a: Float32Array; t: number }>; idx: Uint16Array | Uint32Array; tri: number; ombre: boolean; ordre: number; /** T283 : portée (m, du joueur à sa boîte) au-delà de laquelle il n'est plus dessiné. */ portee?: number }
 /** Une texture du paquet : octets bruts (`c` canaux de 8 bits, ligne 0 en bas) ou image encodée (`c` = 0, `type` MIME, ligne 0 = v 0). */
 export interface TexZone { nom: string; l: number; h: number; c: number; data: Uint8Array; rep: boolean; aniso: number; srgb: boolean; type: string }
 /** Un matériau de la zone : celui de la place nommé `base`, avec d'autres textures (propriété du matériau ou uniforme posé par son
@@ -20,7 +20,10 @@ export interface VieZone { gens: number[][]; garees: number[][]; mobilier: (stri
 /** T192 — copies instanciées : `modele` nomme un modèle de la place (`MODELES_PLACE`, inst.ts) ou un maillage `modele` du paquet ;
  *  `poses` : cinq nombres par copie (x, y, z dans le repère du rendu, rotation autour de la verticale en radians, échelle). */
 /** `large` : largeur des copies d'arbres rapportée à leur échelle (1 : l'arbre de la place ; moins : un arbre d'alignement, plus élancé). */
-export interface InstZone { nom: string; modele: string; mat?: string; ombre: boolean; large?: number; poses: Float32Array; /** T271 : modèles pris au-delà de telles distances (m) du joueur, du plus proche au plus lointain. */ niveaux: [string, number][] }
+/** T282 : teintes d'un lot de copies d'arbres (multiplient la couleur d'instance) : `voute` le dessous du houppier, `bois` le tronc et les branches. */
+export interface TeinteArbre { voute?: [number, number, number]; bois?: [number, number, number] }
+export interface InstZone { nom: string; modele: string; mat?: string; ombre: boolean; large?: number; teinte?: TeinteArbre; poses: Float32Array; /** T271 : modèles pris au-delà de telles distances (m) du joueur, du plus proche au plus lointain. T283 : un dernier niveau sans nom est la portée des copies. */ niveaux: [string, number][];
+  /** T283 : clarté tirée par copie entre ces deux bornes (multiplie la couleur du modèle), avec un peu de chaud ou de froid. */ tons?: [number, number] }
 export const POSE = 5;
 export const MODELES_PLACE = ['arbre', 'arbre-loin'];
 /** T271 : texture rangée canal par canal (elle se comprime d'un quart de mieux), remise dans l'ordre de la carte graphique. */
@@ -36,8 +39,8 @@ interface Doc {
   v: number; nom: string; version: number; source: string; vie: VieZone;
   sim: { aire: number[][]; solides: { x: number; y: number; hw: number; hh: number; tag: string; z: number; ca?: number; sa?: number }[]; trottoirs: [number, number][][] };
   tex: { nom: string; l: number; h: number; c: number; o: [number, number]; rep: number; plans?: number; aniso: number; srgb: number; type: string }[]; mats: MatZone[];
-  inst?: { nom: string; modele: string; mat?: string; ombre?: number; large?: number; niveaux?: [string, number][]; poses: [number, number] }[];
-  mailles: { modele?: boolean; plans?: number; nom: string; mat: string; att: Record<string, [number, number, number]>; idx: [number, number]; u32: boolean; tri: number; ombre: number; ordre: number }[];
+  inst?: { nom: string; modele: string; mat?: string; ombre?: number; large?: number; teinte?: TeinteArbre; tons?: [number, number]; niveaux?: [string, number][]; poses: [number, number] }[];
+  mailles: { modele?: boolean; plans?: number; portee?: number; nom: string; mat: string; att: Record<string, [number, number, number]>; idx: [number, number]; u32: boolean; tri: number; ombre: number; ordre: number }[];
 }
 
 export function deBase64(t: string): Uint8Array {
@@ -74,11 +77,11 @@ export function lirePaquet(brut: Uint8Array, cat: ZoneCat, octets = 0): PaquetZo
     const brutIdx = m.u32 ? new Uint32Array(brut.buffer, base + o, n) : new Uint16Array(brut.buffer, base + o, n);
     const idx = !m.plans ? brutIdx : m.u32 ? new Uint32Array(remettre(brutIdx, 4)) : new Uint16Array(remettre(brutIdx, 2));
     const att: MailleZone['att'] = {}; for (const k in m.att) { const a = f32([m.att[k][0], m.att[k][1]]); att[k] = { a: m.plans ? new Float32Array(remettre(a, 4 * m.att[k][2])) : a, t: m.att[k][2] }; }
-    return { modele: !!m.modele, nom: m.nom, mat: m.mat, att, idx, tri: m.tri, ombre: !!m.ombre, ordre: m.ordre };
+    return { modele: !!m.modele, nom: m.nom, mat: m.mat, att, idx, tri: m.tri, ombre: !!m.ombre, ordre: m.ordre, portee: m.portee };
   });
   const inst = (doc.inst ?? []).map((d): InstZone => {
-    if (d.poses[1] % POSE || !(MODELES_PLACE.includes(d.modele) || [d.modele, ...(d.niveaux ?? []).map(v => v[0])].every(n => mailles.some(m => m.modele && m.nom === n)))) throw new Error(`paquet de zone : instances ${d.nom}`);
-    return { nom: d.nom, modele: d.modele, mat: d.mat, ombre: !!d.ombre, large: d.large, poses: f32(d.poses), niveaux: d.niveaux ?? [] };
+    if (d.poses[1] % POSE || !(MODELES_PLACE.includes(d.modele) || [d.modele, ...(d.niveaux ?? []).map(v => v[0])].every((n, k, l) => (n === '' && k > 0 && k === l.length - 1) || mailles.some(m => m.modele && m.nom === n)))) throw new Error(`paquet de zone : instances ${d.nom}`);
+    return { nom: d.nom, modele: d.modele, mat: d.mat, ombre: !!d.ombre, large: d.large, teinte: d.teinte, poses: f32(d.poses), niveaux: d.niveaux ?? [], tons: d.tons };
   });
   let gpu = 0;
   const tex = doc.tex.map((t): TexZone => {
@@ -89,5 +92,6 @@ export function lirePaquet(brut: Uint8Array, cat: ZoneCat, octets = 0): PaquetZo
   const sim: ZoneSim = { nom: doc.nom, aire: doc.sim.aire.map(boiteAire), trottoirs: doc.sim.trottoirs,
     solides: doc.sim.solides.map((s): SolidShape => ({ kind: 'box', x: s.x, y: s.y, hw: s.hw, hh: s.hh, tag: s.tag, z: s.z, ...s.ca !== undefined && { ca: s.ca, sa: s.sa } })) };
   sim.pietons = cat.pietons;
+  for (const m of cat.murs ?? []) sim.solides.push({ kind: 'box', ...m, tag: 'zone-mur', z: 20 });
   return { inst, nom: doc.nom, version: doc.version, source: doc.source, sim, vie: doc.vie, tex, mats: doc.mats, mailles, octets, gpu };
 }

@@ -118,6 +118,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 - `jeu/pnj.ts` (pedestrian decisions)
 - `jeu/emoticones.ts` (emote bubbles, pedestrian reactions, relay)
 - `jeu/selfie-vue.ts` (B322: the selfie camera's move, no rendering) and `jeu/selfie.ts` (what interrupts it, what is free around me)
+- `jeu/camera-mur.ts` (T281: on foot in a zone, the camera slides off façades; rules in `zones.md`)
 - `jeu/voisinage.ts` (T201: solids and people around me, listed once a frame, for the selfie camera)
 - `jeu/telephone.ts` (T125: which pedestrians look at their phone this frame, and what `crepes.ts` draws in each hand; hook `__game.tels`) Checked by `telephone-jeu.test.ts` (`personnages.md`).
 - `jeu/reseau.ts` (remote players sampled, remote-held cars, `simulated`)

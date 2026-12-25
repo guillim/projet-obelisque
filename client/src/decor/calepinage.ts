@@ -102,6 +102,41 @@ export function masqueObelisque(P: Toile): void {
   P.c.fillStyle = '#fff'; for (const [r0, r1] of CALEPIN.obelisque) { anneau(P, 0, 0, r0, r1); P.c.fill(); }
 }
 
+/** Couleur des rangs de pavés en travers, chacun entre deux joints légers (dans la zone de découpe en cours). */
+function peindreRangs(T: Toile): void {
+  const { c: g, s, X, Y } = T, tx = Math.max(1, Math.round(0.11 * s));
+  for (const [x0, x1, y0, y1] of rangs()) { g.fillStyle = CALEPIN.pave; rect(T, x0, x1, y0, y1); g.fill(); g.fillStyle = CALEPIN.jointRive;
+    if (x1 - x0 < 2) { g.fillRect(Math.round(X(x0)), Y(y1), tx, Y(y0) - Y(y1)); g.fillRect(Math.round(X(x1)) - tx, Y(y1), tx, Y(y0) - Y(y1)); }
+    else { g.fillRect(X(x0), Math.round(Y(y1)), X(x1) - X(x0), tx); g.fillRect(X(x0), Math.round(Y(y0)) - tx, X(x1) - X(x0), tx); } }
+}
+
+/** (T291, B536) Aires surélevées de la demi-place est (les quatre aires d'angle et de bout, 39 × 89 m et 60 × 33 m) : elles gardaient
+ *  une grille égale de petites dalles. Elles reçoivent le calepinage de la demi-place : les rangs de pavés en travers s'y
+ *  prolongent (mêmes `travees`, donc mêmes joints), un cours de pavés fait le tour de l'aire derrière sa bordure, et chaque
+ *  travée a son ton (`tonsAires` : ceux de la demi-place, décalés et adoucis). */
+export const AIRES: readonly (readonly [number, number][])[] = BLOCKS.filter(b => b.reduce((a, p) => a + p[0], 0) > 0);
+export const tonsAires = (aire: number, travee: number): number => CALEPIN.tons[(travee + 5 + 3 * aire) % CALEPIN.tons.length] * 0.8;
+/** Masque des aires de l'est, après le noir (alpha) et le vert (matériau) des dallages surélevés : rangs et cours du pourtour en
+ *  `MASQUE_PAVE`, alpha blanc, comme sur la demi-place. */
+export function masqueAires(M: Toile, P: Toile): void {
+  for (const [T, pv] of [[M, MASQUE_PAVE], [P, { bordure: '#fff', rang: '#fff' }]] as const) { const g = T.c;
+    for (const b of AIRES) { g.save(); T.poly(b); g.clip(); g.lineJoin = 'round';
+      g.fillStyle = pv.rang; for (const r of rangs()) { rect(T, ...r); g.fill(); }
+      g.strokeStyle = pv.bordure; g.lineWidth = 2 * CALEPIN.cours * T.s; T.poly(b); g.stroke();
+      g.restore(); } }
+}
+/** Couleur des aires de l'est, sur leur dallage déjà rempli : ton de chaque travée, rangs, cours du pourtour entre deux joints. */
+export function peindreAires(T: Toile): void {
+  const { c: g, s } = T, ys = [-WORLD.halfH, ...CALEPIN.travees, WORLD.halfH];
+  for (const [k, b] of AIRES.entries()) { g.save(); T.poly(b); g.clip(); g.lineJoin = 'round';
+    for (let i = 0; i + 1 < ys.length; i++) { const t = tonsAires(k, i); if (!t) continue;
+      g.fillStyle = t > 0 ? `rgba(255,254,246,${t.toFixed(3)})` : `rgba(62,58,52,${(-t).toFixed(3)})`; rect(T, -WORLD.halfW, WORLD.halfW, ys[i], ys[i + 1]); g.fill(); }
+    peindreRangs(T);
+    g.strokeStyle = CALEPIN.jointRive; g.lineWidth = 2 * (CALEPIN.cours + 0.11) * s; T.poly(b); g.stroke();
+    g.strokeStyle = CALEPIN.pave; g.lineWidth = 2 * CALEPIN.cours * s; T.poly(b); g.stroke();
+    g.restore(); }
+}
+
 /** Couleur, sur la demi-place déjà remplie et marbrée, avant les dallages surélevés. */
 export function peindreCalepin(T: Toile, tr: readonly Boite[]): void {
   const { c: g, s, X, Y } = T, f = CALEPIN.fil, tx = Math.max(1, Math.round(0.11 * s));
@@ -121,9 +156,7 @@ export function peindreCalepin(T: Toile, tr: readonly Boite[]): void {
     g.fillStyle = CALEPIN.jointRive; g.fillRect(xa, y0, tx, h); g.fillRect(xb - tx, y0, tx, h);
     for (const [k, a] of CALEPIN.creux) { g.fillStyle = `rgba(${CALEPIN.fente},${a})`; g.fillRect(xm - k * tx, y0, (2 * k + 1) * tx, h); }
     g.fillStyle = CALEPIN.eclat; g.fillRect(xm + (SH.dx > 0 ? 2 : -2) * tx, y0, tx, h); }
-  for (const [x0, x1, y0, y1] of rangs()) { g.fillStyle = CALEPIN.pave; rect(T, x0, x1, y0, y1); g.fill(); g.fillStyle = CALEPIN.jointRive;
-    if (x1 - x0 < 2) { g.fillRect(Math.round(X(x0)), Y(y1), tx, Y(y0) - Y(y1)); g.fillRect(Math.round(X(x1)) - tx, Y(y1), tx, Y(y0) - Y(y1)); }
-    else { g.fillRect(X(x0), Math.round(Y(y1)), X(x1) - X(x0), tx); g.fillRect(X(x0), Math.round(Y(y0)) - tx, X(x1) - X(x0), tx); } }
+  peindreRangs(T);
   // bandes transversales : dalles plus claires, rives de pavés, un joint de part et d'autre de chaque rive
   for (const b of CALEPIN.bandes) {
     g.fillStyle = CALEPIN.bande; rect(T, b.x0, b.x1, b.y0, b.y1); g.fill();

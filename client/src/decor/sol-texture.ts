@@ -9,7 +9,8 @@ import { OSM_FOUNTAINS, OSM_ISLAND } from '@shared/map-data';
 import { TREES } from './arbres';
 import { piedFeuillage } from './feuillage';
 import { peindreCaniveaux, peindreSolVie, TROTTOIRS } from '../sol-vie';
-import { masqueCalepin, masqueObelisque, peindreCalepin, peindreObelisque, peindreTabliers } from './calepinage';
+import { masqueAires, masqueCalepin, peindreAires, masqueObelisque, peindreCalepin, peindreObelisque, peindreTabliers } from './calepinage';
+import { peindreVecu } from './sol-vecu';
 import { groundPlanes, planeTexture } from '../ycc';
 import { paintBreakup } from '../densite';
 import { paintMarks } from '../marks';
@@ -66,10 +67,16 @@ const AO_SOL: Record<string, [number, number] | null> = { obelisk: [2.0, 0.62], 
 // La grande texture porte les couleurs, l'usure et les ombres ; un masque basse résolution dit quel matériau de détail
 // appliquer (R pavés, V dalles, B asphalte, reste = gravier) et, dans A, le poli des passages de roues sur les pavés, la
 // couronne de pavés droits des fontaines sur les dalles, les grandes dalles de la demi-place est sur l'asphalte (T81).
+/** (T291) Petites dalles de la texture de détail : écart de ton d'une dalle à l'autre (0,14 avant), part du creux du joint (du plus comblé au plus creux). */
+export const DALLE_TON = 0.035, DALLE_JOINT = [0.3, 1] as const;
+/** (T291) La toile du sol vécu est ce nombre de fois moins définie que la texture du sol. */
+export const VECU_DIV = 4;
 export const DETAIL_TILE = 2.4;                       // m couverts par une répétition de la texture de détail
 /** Couverture de l'ombre cuite sous les arbres (T81 étape 2) : 1 = ombre pleine d'un mur. */
 const OMBRE_ARBRES = 0.89;
 /** Damier de la ligne de départ (T159) : côté d'une case en mètres, nombre de rangs, les deux peintures. */
+/** (T291) Rustines des chaussées pavées : ton de base et écart tiré (les pavés autour sont à 156), opacité du creux. */
+export const RUSTINE = { ton: 136, ecart: 14, creux: 0.1 };
 export const DAMIER = { cote: 0.8, rangs: 2, clair: '#eceae2', sombre: '#27262b' };
 /** Cases de la ligne de départ sur un canevas à `s` pixels par mètre : [x, y, côté, claire ?] en pixels entiers, pour que chaque
  *  bord tombe entre deux texels. `x0`, `x1` : bouts de la ligne chronométrée, `yc` : son axe, en pixels. Le damier est centré sur
@@ -83,7 +90,6 @@ export function casesDepart(s: number, x0: number, x1: number, yc: number): [num
 const MASK_DIV = 3;                            // le masque est 3 fois moins défini que la grande texture (≈ 0,33 m par pixel)
 // Zones d'asphalte sombre sur la chaussée (relevés photo 2026, voir docs/details-concorde.md §3)
 const ASPHALT_SO: [number, number][] = [[-107, -9], [-36, -9], [-36, -58], [-44, -76], [-66, -98], [-107, -98]];
-const ASPHALT_MARINE: [number, number, number, number] = [-20, 60, 141, 149.5];
 const FOUNTAIN_RINGS = OSM_FOUNTAINS.map(([x, y, r]) => [x, y, r + 0.1] as const);
 export const BIKE_LANES: [number, number, number, number][] = [[-55, 35, -23.2, -21.6], [-15, 16, 24.2, 25.8], [-90, -55, 18.6, 25.4]];
 
@@ -146,7 +152,7 @@ export function groundTextures(maxSize: number): Groundmaps {
 
   // --- Masque ---
   gm.fillStyle = SETT; gm.fillRect(0, 0, MW, MH);
-  gm.fillStyle = ASPH; M.poly(ASPHALT_SO); gm.fill(); M.rect(...ASPHALT_MARINE); gm.fill();
+  gm.fillStyle = ASPH; M.poly(ASPHALT_SO); gm.fill();
   M.rect(-EDGE.bridgeHalf, EDGE.bridgeHalf, -WORLD.halfH, EDGE.south); gm.fill();
   for (const [x, y, l, w, a] of patches) { M.obox(x, y, l, w, a); gm.fill(); }
   for (const [x0, x1, y0, y1] of BIKE_LANES) { M.rect(x0, x1, y0, y1); gm.fill(); }
@@ -163,13 +169,14 @@ export function groundTextures(maxSize: number): Groundmaps {
     gp.stroke(); }
   // Hors chaussée, pas de poli (les voies passent parfois au ras d'un trottoir)
   // T81 : A sur l'asphalte = les grandes dalles de la demi-place est (dessinées par le shader) ; plus de poli sur l'enrobé sombre
-  gp.fillStyle = '#000'; Pp.poly(ASPHALT_SO); gp.fill(); Pp.rect(...ASPHALT_MARINE); gp.fill(); Pp.rect(-EDGE.bridgeHalf, EDGE.bridgeHalf, -WORLD.halfH, EDGE.south); gp.fill();
+  gp.fillStyle = '#000'; Pp.poly(ASPHALT_SO); gp.fill(); Pp.rect(-EDGE.bridgeHalf, EDGE.bridgeHalf, -WORLD.halfH, EDGE.south); gp.fill();
   for (const [x, y, l, w, a] of patches) { Pp.obox(x, y, l + 0.7, w + 0.7, a); gp.fill(); } for (const [x0, x1, y0, y1] of BIKE_LANES) { Pp.rect(x0 - 0.4, x1 + 0.4, y0 - 0.4, y1 + 0.4); gp.fill(); }
   gp.fillStyle = '#fff'; Pp.poly(PLAZA); gp.fill();
   masqueCalepin(M, Pp, SLAB, walks);   // T253 : cours de pavés au pied des bordures, bandes transversales, caniveau central
   gp.fillStyle = '#000'; for (const w of walks) { Pp.rect(...w); gp.fill(); } for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { Pp.poly(b); gp.fill(); }
   // Couronne de pavés en rangs droits autour des fontaines (A sur un dallage : lu comme tel par le shader du sol)
   gp.fillStyle = '#fff'; for (const [x, y, r] of FOUNTAIN_RINGS) { gp.beginPath(); gp.arc(Pp.X(x), Pp.Y(y), (r + 4.8) * Pp.s, 0, 7); gp.arc(Pp.X(x), Pp.Y(y), r * Pp.s, 0, 7, true); gp.fill(); }
+  masqueAires(M, Pp);           // T291 (B536) : les cours de T253 sur les aires surélevées de la demi-place est
   masqueObelisque(Pp);          // T253 : les deux cours de pavés autour de l'obélisque
   const md = gm.getImageData(0, 0, MW, MH).data, pd = gp.getImageData(0, 0, MW, MH).data, mdata = new Uint8Array(MW * MH * 4);
   for (let j = 0; j < MH; j++) { const src = (MH - 1 - j) * MW * 4, dst = j * MW * 4;           // retournement : ligne 0 = sud (v = 0)
@@ -195,15 +202,20 @@ export function groundTextures(maxSize: number): Groundmaps {
     mottle(260, 3, 14, 0.045, 21);   // T81 : marbrures à peine visibles (à 0,10 elles se lisaient en camouflage) ; la variété vient des pierres
     // Zone « pavés en mauvais état » du sud-ouest : plus sombre, plus sale
     g.save(); C.rect(-WORLD.halfW, -21, -WORLD.halfH, -80); g.clip(); mottle(70, 2, 7, 0.07, 22, true); g.restore();
-    // Asphalte sombre (quart sud-ouest, bande devant la Marine, pont), rustines plus claires ou plus fraîches
-    g.fillStyle = '#726b60'; poly(ASPHALT_SO); g.fill(); C.rect(...ASPHALT_MARINE); g.fill(); C.rect(-EDGE.bridgeHalf, EDGE.bridgeHalf, -WORLD.halfH, EDGE.south); g.fill();
+    // Asphalte sombre (quart sud-ouest, pont), rustines plus claires ou plus fraîches. T291 : la bande d'enrobé de 80 × 8,5 m devant
+    // l'Hôtel de la Marine est retirée : un rectangle sombre à bords nets posé sur les pavés, un bloc noir la nuit ; la chaussée y est pavée
+    g.fillStyle = '#726b60'; poly(ASPHALT_SO); g.fill(); C.rect(-EDGE.bridgeHalf, EDGE.bridgeHalf, -WORLD.halfH, EDGE.south); g.fill();
     g.save(); poly(ASPHALT_SO); g.clip(); mottle(40, 2, 8, 0.05, 23);
     // reprises d'enrobé plus sombres, découpées à la scie : bords droits, joint de bitume (T81 : c'étaient des taches rondes)
     const ra = rng(24); for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(46,46,50,0.2)'; C.obox(-100 + ra() * 60, -90 + ra() * 80, 2 + ra() * 5, 1.2 + ra() * 2, ra() < 0.5 ? 0 : Math.PI / 2); g.fill(); g.lineWidth = 0.08 * s; g.strokeStyle = 'rgba(25,25,28,0.4)'; g.stroke(); }
     g.restore();
     const rp = rng(25);
-    for (const [x, y, l, w, a] of patches) { const v = 116 + Math.floor(rp() * 26); g.fillStyle = `rgb(${v + 8},${v + 3},${v - 6})`; C.obox(x, y, l, w, a); g.fill();
-      g.lineWidth = 0.06 * s; g.strokeStyle = 'rgba(44,44,48,0.3)'; g.stroke(); }
+    // T291 : une rustine a le ton de ses voisins (`RUSTINE` ; 116 à 142 sur des pavés à 156 : des rectangles sombres), un joint scié
+    // fin entre deux liserés de poussière claire (le bord usé) et un creux à peine plus sombre vers son milieu (elle s'affaisse)
+    for (const [x, y, l, w, a] of patches) { const v = RUSTINE.ton + Math.floor(rp() * RUSTINE.ecart); g.fillStyle = `rgb(${v + 8},${v + 5},${v - 8})`; C.obox(x, y, l, w, a); g.fill();
+      g.lineWidth = 0.24 * s; g.strokeStyle = 'rgba(206,200,182,0.1)'; g.stroke(); g.lineWidth = 0.05 * s; g.strokeStyle = 'rgba(44,44,48,0.28)'; g.stroke();
+      const rc = Math.max(l, w) * 0.5 * s, gr = g.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), rc); gr.addColorStop(0, `rgba(40,38,36,${RUSTINE.creux})`); gr.addColorStop(1, 'rgba(40,38,36,0)');
+      g.save(); C.obox(x, y, l, w, a); g.clip(); g.fillStyle = gr; g.fillRect(X(x) - rc, Y(y) - rc, 2 * rc, 2 * rc); g.restore(); }
     // Pavés affaissés ou manquants rebouchés : petites taches sombres, et leur auréole d'eau croupie
     for (const [i, [x, y, r]] of sunk.entries()) { g.fillStyle = 'rgba(40,38,40,0.07)'; C.blob(x, y, r * 2.2, 100 + i); g.fill(); g.fillStyle = 'rgba(48,46,48,0.55)'; C.blob(x, y, r * 0.8, 200 + i); g.fill(); }
     // Pistes cyclables récentes en béton clair
@@ -256,6 +268,7 @@ export function groundTextures(maxSize: number): Groundmaps {
     const slabs = (b: readonly [number, number][], col: string, _edge: string, _wEdge: number) => { g.fillStyle = col; poly(b); g.fill(); };   // le bord est la bordure de granit (D-2)
     for (const b of ISLETS) slabs(b, '#cdcdba', '#958d80', 0.5);
     for (const b of BLOCKS) slabs(b, '#d0d0bc', '#958b78', 0.7);
+    peindreAires(C);   // T291 (B536) : travées, rangs et cours de pavés des aires de la demi-place est
     slabs(OSM_ISLAND, '#dcdbca', '#968b77', 0.9);   // T91 : terre-plein plus clair que la demi-place (#d3d3bf : tout le sol piéton avait la même teinte)
     // Pavés en rangs droits autour des fontaines : plus clairs, pierres de teintes variées (le dessin vient du détail)
     for (const [x, y, r] of FOUNTAIN_RINGS) { g.save(); g.beginPath(); g.arc(X(x), Y(y), (r + 4.8) * s, 0, 7); g.arc(X(x), Y(y), r * s, 0, 7, true); g.clip();
@@ -279,7 +292,12 @@ export function groundTextures(maxSize: number): Groundmaps {
     // Ligne de départ à damier (T159) : petites cases nettes, pleines, calées sur les texels (`casesDepart`). Les anciennes, de
     // 2,84 × 1,6 m, à 62 % et mouchetées d'usure, se lisaient comme des dalles sombres en travers du dallage (1,6 × 0,8 m).
     for (const [px, py, c, clair] of casesDepart(s, X(START_LINE.x0), X(START_LINE.x1), Y(START_LINE.y))) { g.fillStyle = clair ? DAMIER.clair : DAMIER.sombre; g.fillRect(px, py, c, c); }
-    peindreSolVie(C);   // T46 : dalles encrassées ou remplacées, taches, gouttes d'huile, reprises de la demi-place, gravier débordant
+    peindreSolVie(C);
+    // T291 : crasse vers les bordures, chemins usés, auréoles des bassins, coulures et nappes (sol-vecu.ts). Peints à part sur une
+    // toile `VECU_DIV` fois moins définie (0,44 m par pixel : rien n'y est plus fin que 2 m), posée ensuite d'un seul coup : peints
+    // en pleine définition, ces traits larges et ces dégradés de 10 m allongeaient la cuisson de plus de moitié (mesure dans decor.md)
+    { const vw = Math.round(W / VECU_DIV), vh = Math.round(H / VECU_DIV), gv = mk(vw, vh); peindreVecu(ctx(gv, vw, vh), walks); g.drawImage(gv.canvas, 0, 0, W, H); }
+    // T46 : dalles encrassées ou remplacées, taches, gouttes d'huile, reprises de la demi-place, gravier débordant
     // (le grain clair/sombre, 16 000 points, est posé sur les pixels à la fin : voir plus bas)
     // Ombres du décor (T36, soleil d'été) : nettes et longues. Dessinées opaques à demi-résolution (0,22 m par pixel : la pénombre
     // d'une ombre de plusieurs mètres) sur un calque de couverture : deux ombres qui se recouvrent n'assombrissent pas deux fois.
@@ -518,8 +536,11 @@ export function detailTexture(): THREE.DataTexture {
     const sj = Math.floor(y / 0.6), off = wrap(sj, 2) ? 0.6 : 0, si = Math.floor((x - off) / 1.2), lx = x - off - si * 1.2, ly = y - sj * 0.6;
     const se = Math.min(lx, 1.2 - lx, ly, 0.6 - ly), sid = hash(wrap(si, COLS * 2), wrap(sj, ROWS * 2), 3);
     const fleck = grains[k * 3 + 1], speck = fleck < 0.05 ? -0.14 : fleck > 0.96 ? 0.08 : 0;
-    v = 0.53 + (sid - 0.5) * 0.14 + speck + (grain - 0.5) * 0.06 + (vnoise(px, py, 16, 5) - 0.5) * 0.05;
-    if (se < 0.006) v = 0.22 + grain * 0.05; else if (se < 0.016) v *= 0.93;
+    // T291 : d'une dalle à l'autre le ton bouge à peine (`DALLE_TON` ; ± 7 % avant : huit dalles de trois gris répétées tous les
+    // 2,4 m, un carrelage) ; la variété est dans la dalle (nappes de 0,6 m) et dans la cuisson (sol-vecu.ts). Le joint va et vient :
+    // creux par endroits, presque comblé ailleurs (bruit de 0,8 m)
+    v = 0.53 + (sid - 0.5) * DALLE_TON + speck + (grain - 0.5) * 0.06 + (vnoise(px, py, 16, 5) - 0.5) * 0.05 + (vnoise(px, py, 4, 12) - 0.5) * 0.045;
+    if (se < 0.006) v -= (v - 0.24 - grain * 0.05) * (DALLE_JOINT[0] + (DALLE_JOINT[1] - DALLE_JOINT[0]) * Math.min(1, Math.max(0, vnoise(px, py, 3, 13) * 2 - 0.5))); else if (se < 0.016) v *= 0.95;
     // éclat au coin de quelques dalles
     const cxn = Math.min(lx, 1.2 - lx), cyn = Math.min(ly, 0.6 - ly); if (sid > 0.8 && cxn + cyn < 0.05) v = 0.3;
     ch[1][k] = v;
