@@ -2,7 +2,7 @@
 """Place de la Concorde : marquages et bordures (T16 D-2), extraction hors ligne.
 
 Lit :
-  - le plan de voirie de la Ville de Paris (opendata.paris.fr, Licence Ouverte v2) : passages piétons
+  - le plan de voirie de la Ville de Paris (opendata.paris.fr, ODbL) : passages piétons
     (polygones) et îlots directionnels, dans la boîte de la place ;
   - tools/map/data-details/osm_points_in.csv (OpenStreetMap, ODbL) : nœuds de bordure abaissée (« bateaux »).
 Écrit shared/marks-data.ts (généré, ne pas modifier à la main).
@@ -85,7 +85,7 @@ def main():
     cross, ilots, dr = polys('pietons', P), polys('ilots', P), drops()
     J = lambda v: json.dumps(v, separators=(',', ':'))
     L = ['// GÉNÉRÉ par tools/map/marks.py — ne pas modifier à la main.',
-         '// Passages piétons et îlots directionnels : plan de voirie de la Ville de Paris, opendata.paris.fr, Licence Ouverte v2.',
+         '// Passages piétons et îlots directionnels : plan de voirie © Ville de Paris, opendata.paris.fr, licence ODbL.',
          '// Bordures abaissées : © les contributeurs d\'OpenStreetMap, licence ODbL (https://www.openstreetmap.org/copyright).',
          '// Repère du jeu (mètres, origine = obélisque, y vers la rue Royale), comme shared/map-data.ts.', '',
          f'export const PARIS_CROSSINGS: [number, number][][] = {J(cross)};   // emprise peinte de chaque passage',

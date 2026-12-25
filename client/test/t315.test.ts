@@ -56,10 +56,12 @@ const { duos } = await import('../src/jeu/plaquage');
 const { promote, rendrePassants } = await import('../src/jeu/foule');
 const { setNearPlayer } = await import('../src/jeu/etat');
 const { grimpeurs, maGrimpe } = await import('../src/jeu/escalade');
+const { temoins } = await import('../src/jeu/temoins');
 beforeEach(() => {
   peds = makePeds(TOUT); me = makeBody(makeWalker(-60, -100, 0)); minds = makeMinds(TOUT);
   peds.forEach((p, i) => { Object.assign(p.st, { x: -100 + 4 * i, y: -150, vx: 0, vy: 0 }); p.grp = p.lead = -1; p.wait = 1e6; });
   crowd = reserver(addAmbient(makeCrowd(), world.props));
+  temoins.auteurs.clear(); temoins.peds.clear(); temoins.foule.clear();
   H.x = H.y = 0; H.dits.length = 0; impacts.length = duos.length = 0; hugged.clear(); posing.clear();
   horloge += 1e6; setNowMs(horloge); setNearPlayer(-1);
   const voitures: CarState[] = [makeCar(-60, -180, 0)]; M.allCarStates.length = 0; M.allCarStates.push(voitures[0]);
@@ -132,6 +134,19 @@ describe('un membre d\'un groupe qui discute est frappé', () => {
     moiA(-60, -100); duree(30);
     expect(sortis()).toEqual([]);
   });
+  it('témoins (T316) : les bagarreurs qui regardent ne reculent pas, et leurs coups rendus ne sont pas des agressions', () => {
+    const g = groupe(C_BAGARREUR);
+    frapper(g[0]);
+    const restes = g.filter(i => !sortis().includes(i)); expect(restes.length).toBeGreaterThan(0);
+    let coups = 0, avant = 0, ecart = 0;
+    duree(25, () => {
+      const sonne = me.stag > 0 || me.down > 0 ? 1 : 0; if (sonne && !avant) coups++; avant = sonne;
+      for (const i of g) if (!sortis().includes(i) && crowd.ecart) ecart = Math.max(ecart, Math.hypot(crowd.ecart.x[i], crowd.ecart.y[i]));
+    });
+    expect(coups).toBeGreaterThanOrEqual(2);
+    expect([...temoins.auteurs.keys()]).toEqual([K_ME]);
+    expect(ecart).toBe(0);
+  });
   it('peureux : tous fuient, chacun de son côté, sans passer à travers le décor', () => {
     const g = groupe(C_PEUREUX); expect(g.length).toBeGreaterThanOrEqual(3);
     frapper(g[0]);
@@ -144,6 +159,9 @@ describe('un membre d\'un groupe qui discute est frappé', () => {
     const caps = fin.map((s, k) => Math.atan2(s.y - depart[k].y, s.x - depart[k].x));
     expect(Math.max(...caps.map(a => Math.max(...caps.map(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))))))).toBeGreaterThan(0.5);
     expect(fond).toBeLessThan(0.05);
+    // témoins (T316) : sortis de la foule, seule leur mémoire les mène, aucun ordre de recul en plus
+    expect(temoins.auteurs.has(K_ME)).toBe(true);
+    for (const i of g) expect([temoins.foule.has(i), temoins.peds.has(placeDe(i))]).toEqual([false, false]);
   });
   it('ordinaires : tous se tournent et protestent, personne ne vient se battre', () => {
     const g = groupe(C_ORDINAIRE); expect(g.length).toBeGreaterThanOrEqual(3);

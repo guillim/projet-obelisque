@@ -53,6 +53,15 @@ export function oublierPassants(): void {
   for (let i = crowd.amb.fin; i < crowd.n; i++) { e.fiches[i] = makePersonne(tirerCaractere(i)); e.suivis.delete(i); }
 }
 
+/** Les rangs i et j de la foule discutent ou marchent-ils ensemble ? */
+export function memeGroupe(i: number, j: number): boolean { const g = crowd.amb.grp[i]; return g >= 0 && g === crowd.amb.grp[j]; }
+/** Le rang i tient-il tête à qui a frappé ces personnes (identifiants base + rang) : un bagarreur dont le groupe est touché. */
+export function tientTete(i: number, victimes: Iterable<number>, base: number): boolean {
+  if (crowd.amb.grp[i] < 0 || etat().fiches[i].caractere !== C_BAGARREUR) return false;
+  for (const v of victimes) if (v >= base && memeGroupe(i, v - base)) return true;
+  return false;
+}
+
 const la = (i: number) => !crowd.out[i] && concertView.montre(i);
 /** Ceux qui restent dans la foule se tournent vers (x, y) : debout par l'humeur, en marche par une halte. */
 function regarder(i: number, x: number, y: number): void {

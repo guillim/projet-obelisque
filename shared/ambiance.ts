@@ -82,6 +82,8 @@ export interface Ambient {
   // T270 — zones (shared/vie-zones.ts) : fin des personnes d'ambiance de la place (au-delà : places de réserve d'une zone), allure
   // propre (m/s ; 0 : AMB_V), cap tenu pendant une halte (état 3, `tm` = temps qui reste) et grille d'exclusion de la zone posée.
   fin: number; v: Float32Array; face: Float32Array; zone?: Grille;
+  /** T316 : distance (m) que le marcheur i garde en passant près du corps en (x, y), témoin d'un coup ; absent ou 0 : l'habituelle. */
+  large?: (i: number, x: number, y: number) => number;
 }
 /** Grille d'exclusion d'une zone : case non nulle = on n'y marche pas. */
 export interface Grille { ko: Uint8Array; kw: number; kh: number; x0: number; y0: number; cell: number }
@@ -318,7 +320,7 @@ export function stepAmbient(c: AmbCrowd, dt: number, bodies: readonly { x: numbe
         let m = 0, near = 1e9, gene = false;
         for (let k = 0; k < bodies.length && m < 16; k++) {
           const b = bodies[k], rx = b.x - px, ry = b.y - py; if (Math.abs(rx) > LOOK + 4 || Math.abs(ry) > LOOK + 4) continue;
-          const R = b.r + SPEC_R + 0.3, ah = (rx * ux + ry * uy) * d, sd = -rx * uy + ry * ux;
+          const R = Math.max(b.r + SPEC_R + 0.3, a.large?.(i, b.x, b.y) ?? 0), ah = (rx * ux + ry * uy) * d, sd = -rx * uy + ry * ux;
           if (ah < -R - 0.6 || ah > LOOK + b.r || Math.abs(sd + dv) > DV_MAX + R) continue;
           const dessus = Math.abs(sd) < R;
           // juste derrière lui, sur sa ligne (un promeneur plus rapide qui le rattrape) : il s'écarte sans s'arrêter, sinon il serait

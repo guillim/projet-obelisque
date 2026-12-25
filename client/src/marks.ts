@@ -1,6 +1,6 @@
 // Marquages au sol et bordures de granit (T16 D-2).
 // Positions réelles : passages piétons et îlots directionnels du plan de voirie de la Ville de Paris (opendata.paris.fr,
-// Licence Ouverte v2), axes des chaussées et bordures abaissées d'OpenStreetMap (ODbL) ; voir tools/map/marks.py.
+// ODbL), axes des chaussées et bordures abaissées d'OpenStreetMap (ODbL) ; voir tools/map/marks.py.
 // Les marquages sont peints dans la grande texture du sol (aucun draw call) ; ils ne vont que sur les chaussées
 // ouvertes aux voitures (rien sur la demi-place est piétonne) et sont usés : écaillés, effacés dans les traces de roues.
 // Les dallages (terre-plein, anciens fossés, refuges, trottoirs) sont surélevés : leur dessus est fusionné dans le
