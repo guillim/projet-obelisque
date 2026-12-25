@@ -183,7 +183,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B676 | T325: parked scooters and motorbikes in the rue Royale (placed by the zone's pack; `DEUX_ROUES` and `decor/deux-roues.ts` are square only) |
 | B712 | Caméra à pied sans collision (T361) | todo |
 | B713 | Fond de la rue Royale ; triangles des Tuileries (T361) | todo |
-| B714 | T362 : découper les deux `construire`, sortir bassins, balustrades, buvettes, étals  ; `zones.md`. |
+| B714 | Église, terrasses à massifs et semis de statues encore hors de la bibliothèque des lieux (T363) | todo |
+| B716 | T363 : avant un lieu à l'ouest ou au sud, découper le lointain de la place (`lointain-ville`, `t210-massifs`, dalle de `decor/bords.ts`) en pièces remplaçables | todo |
+| B717 | T363 : brouillon `rue` autour d'une place à monument : façades et voitures manquent derrière | todo |
 
 ## For later: multiplayer and server deployment
 
