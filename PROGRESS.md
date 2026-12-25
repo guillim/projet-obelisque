@@ -5425,3 +5425,15 @@ Ce qui reste : le sol vécu se lit peu à la caméra du jeu, et la demi-place ch
 - Marche (touche tenue) à travers les seuils, une image toutes les 300 ms, 4,6 m entre deux images : voile à 120 m (x de 230,3 à 225,7 : 118 → 128 appels ; autre ligne 226,5 → 221,9 : 116 → 127), voile à 200 m (x de 307,8 à 303,2 : 119 → 129), portée des troncs depuis le portail (x de 119 à 189 : 65 → 57 appels). Rien vu apparaître ni disparaître sur les images de part et d'autre ; pas un contrôle image par image.
 - Mesures (appels / triangles) : (345, 70) 117 / 233 185 ; (410, 85) 114 / 232 192 ; (330, 0) 120 / 236 941 ; (589, −1) 114 / 222 435 ; (312, 0) 119 / 226 170 ; place, jardin ouvert, (55, −40) 98 / 266 957 et (60, 45) 79 / 236 684.
 - Non fait : relief d'écorce, sable vide de l'allée à (140, 0), parasols et caméra des kiosques (il faut un solide de zone « en hauteur seulement » dans `shared/world.ts`), bout est, parterres, texture des murs.
+
+## T285 — finitions du jardin des Tuileries (25 déc., builder-visual, branche locale `t285-jardin-finitions`)
+
+Base : `claude/bold-ride-ywdny2` (36a727de). Le constructeur redonne le paquet v9 à l'octet près avant tout changement (`cmp`). Décisions et limites : `docs/domaines/zones.md`, « finishing (T285) ». `decor.md`, `lumiere.md` et `performance.md` lus par recherche (bois des arbres, budgets), pas en entier.
+
+**Étape 1** (paquet v10), place dans le paquet.
+- La luminance du sol du jardin était déjà par pas de 3 (T261) : rien à reprendre du paquet royale. Poids de chaque partie de v9, comprimée seule (zlib) : luminance 430 385, ombre 297 829, teinte 176 832, atlas 182 041, feuillage 233 634, autres maillages 106 442, JSON 26 380.
+- Retenu : teinte du sol par pas de 3 (−121 712 octets seule), feuillage à 1/64 m, tons à 1/64, UV à 1/2048 (−77 520 seule). 1 983 844 → 1 785 460 octets.
+- Essais non retenus, chacun seul : feuillage à 1/128 (−47 336), teinte par pas de 2 (−81 668), ombre par pas de 16 (−60 424), luminance par pas de 4 (−71 196) ou 5 (−120 004).
+- Regardé dans le jeu avant et après, mêmes vues : (300, −129) cap 0, (480, 6) cap π/2, (410, 85) cap 0, (312, 0) cap 0 : aucune différence trouvée au sol ni sur les rideaux. Appels et triangles inchangés au trafic près.
+- Test : `t285.test.mjs` (échoue sur v9 : restes de la teinte 0, 1 et 2).
+

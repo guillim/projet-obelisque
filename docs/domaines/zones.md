@@ -46,7 +46,7 @@ Pack `ZON1`: base64 text (the artifact host refuses binaries) of `u32 decoded si
 
 ## The Tuileries garden (T192, 25 Dec): what its pack holds
 
-Built by `tools/map/zones_tuileries.py` from the OpenStreetMap survey (`tools/map/releves.py tuileries`, raw file outside Git), pack `tuileries-v9.txt` (version 3 since T261; version 2 went to `main` with earlier content). First version below; the detail pass (T261) is the next section. Seen in the software renderer only, never on a phone.
+Built by `tools/map/zones_tuileries.py` from the OpenStreetMap survey (`tools/map/releves.py tuileries`, raw file outside Git), pack `tuileries-v10.txt` (version 3 since T261; version 2 went to `main` with earlier content). First version below; the detail pass (T261) is the next section. Seen in the software renderer only, never on a phone.
 
 - **Extent.** From the gate of the square to x = 590 (play area; the pack draws to x = 600, `JARDIN_ZONE` in `lointain.ts`), between the Feuillants wall (y ≈ 158) and the riverside terrace (y ≈ −130): entrance corridor with two kiosks, the horseshoe, the octagonal basin with its chairs, the Grande Allée, the groves with their two exedra pools, lawns and flower beds, Jeu de Paume and Orangerie as volumes with arched bays. One zone, no chain: the fourth point of the section below was avoided.
 - **The east end is not a wall.** A low green border (one rail, 0.32 m with its posts, solid `zone-cloture`) closes the walk at x = 589.4, and a row of tubs stands 7.5 m past the play area; beyond, the hub's far scenery carries on (lawns, round basin, the arch, the two pavilions and their wings), the same with the zone open or closed.
@@ -140,6 +140,15 @@ Stage 3 (pack version 9), stopped where the gain got small:
 - **Walked across the thresholds** (key held, software renderer, one image every 300 ms, about 4.6 m apart): the veil's 120 m and 200 m tiers looking back (10 to 13 calls come back between two images) and the trunks' range walking in from the gate. Nothing seen to appear or vanish on the images either side; this is not a frame-by-frame check.
 - Measured, same views as stage 2 (calls / triangles): (345, 70) 117 / 233,185; (410, 85) 114 / 232,192; (330, 0) 120 / 236,941; (589, −1) 114 / 222,435; (312, 0) 119 / 226,170; from the square, open, (55, −40) 98 / 266,957 and (60, 45) 79 / 236,684.
 - **Not done:** bark relief (the wood is the hub's material and texture); the empty sand of the Allée at (140, 0); kiosk parasols and camera: a zone's solids all go to both the walking list and the camera rule's list (`ouvrirZone`), so a parasol canopy cannot be given to T263 without stopping walkers under it; it needs a kind of zone solid that is overhead only, in `shared/world.ts`; the east end; the beds; the wall texture.
+
+## The Tuileries garden, finishing (T285, 25 Dec)
+
+Owner's aim: the garden at the level of the square, from photos and OpenStreetMap, fluid on an iPhone. Seen in the software renderer only (844 × 390, one frame per view), never on a phone; no rendering suite was run, no frame time measured.
+
+Stage 1 (pack version 10), room in the pack, nothing else changed:
+- **The ground's luminance was already in steps of 3** (T261), so the saving that worked on the rue Royale was not there to take. Measured by compressing each part of version 9 alone (zlib, before base64): luminance 430 kB, shadow cover 298 kB, ground tint 177 kB, cut-out atlas 182 kB, the two foliage meshes 234 kB, everything else 110 kB.
+- **Ground tint in steps of 3** round the neutral value (`PAS_TEINTE`; the tint is the half-resolution sheet `sol-c`): 122 kB less. **Foliage vertices to 1/64 m, their colours to 1/64, their UVs to 1/2048** (`PAS_FEUILLES`; 18,000 triangles of curtains, ceilings and hedges, whose rounding was 1/512 m): 78 kB less. Pack 1,983,844 → 1,785,460 bytes. Ground looked at before and after at the game camera, sunlit sand, grove shade and the foot of the riverside wall: no difference found.
+- Tried and not kept (each alone, bytes saved): luminance in steps of 4 (71 kB) or 5 (120 kB), shadow cover in steps of 16 (60 kB): they are what the eye reads first on pale sand, and the room was enough without them.
 
 ## The rue Royale, third pass from photos (T271, 25 Dec)
 
@@ -389,7 +398,7 @@ It fits the catalogue, the pack, the life cycle, the approach rule and the union
 - T270: `shared/comportements/vie-zones.ts` (placement, reserve places, halts, parked cars), `client/src/jeu/vie-zones.ts` (appearance, parked cars drawn), `client/test/vie-zones.test.ts`.
 - T192: `client/src/zones/inst.ts` (instanced copies and tree levels), `client/src/zones/masque.ts` (hub trees hidden), `client/src/decor/portail.ts` (gate leaves), `client/test/zones-moteur.test.mjs`.
 - T261: same builder and pack (version 3); `shared/comportements/vie-zones.ts` and `client/src/zones/paquet.ts` (`vie.pelouses`); `client/src/decor/arbres.ts` names the wood `bois-arbre` and `client/src/decor/monuments.ts` the curtains `nappe-eau`; `client/src/zones/zones.ts` (`materiau`: instanced fallback).
-- T192, garden: `tools/map/zones_tuileries.py` (the garden's builder, called by `zones.py tuileries`), `tools/map/zones_tuileries_feuil.py` (T271: the cut-out atlas, clipped groves, hedges), `client/public/zones/tuileries-v9.txt`, `client/test/tuileries.test.mjs`; in the hub `client/src/lointain.ts` (`JARDIN_ZONE`, `MASSIFS_JARDIN`, `decalagePanorama`) and `client/src/decor/arbres-loin.ts` (`massifsJardin`).
+- T192, garden: `tools/map/zones_tuileries.py` (the garden's builder, called by `zones.py tuileries`), `tools/map/zones_tuileries_feuil.py` (T271: the cut-out atlas, clipped groves, hedges), `client/public/zones/tuileries-v10.txt`, `client/test/tuileries.test.mjs`; in the hub `client/src/lointain.ts` (`JARDIN_ZONE`, `MASSIFS_JARDIN`, `decalagePanorama`) and `client/src/decor/arbres-loin.ts` (`massifsJardin`).
 - `zones.ts` in `shared/` (catalogue `ZONES`, `ROYALE_MURS`, play-area registry and queries, `admettre`/`zoneEn`/`enVue` for the server); `shared/world.ts` (`ouvrirZone`, `fermerZone`, `PORTE_MIN`); `shared/walker.ts` (grid of fixed objects over the open zones); `shared/proto.ts` (`ZONES_PROTO`, `serveurSaitZones`).
 - `client/src/zones/paquet.ts` (pack reader), `client/src/zones/cycle.ts` (life cycle, `droits`, `GEL`), `client/src/zones/zones.ts` (fetch and cache, sliced build, execution of the cycle's orders, gate cue, measurements).
 - `client/src/jeu/zones.ts` (game side: what forbids and what closes, report line, `window.__game.zones()`; T193: writes `VUE.recul` each step, `fouleDort`, `placeLoin` and `?loin=0`). `client/src/jeu/zones-mobiles.ts` (T195: what is movable in an open zone, solo recall of a car; `aSaPlace` and `placeLibre` are in `jeu/explosions.ts`).

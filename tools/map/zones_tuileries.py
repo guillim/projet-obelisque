@@ -28,6 +28,7 @@ NAPPE, FONTE_EFFACEE = 'nappe-eau', 'vcFlat-efface'                  # nappes de
 # T283 : où le lointain de la place garde ses images d'arbres quand le jardin ouvre (`MASSIFS_TERRASSES`, client/src/lointain.ts) :
 # rangs le long de la place et terrasses de l'ouest [x0, |y|0, x1, |y|1] ; terrasse du Bord de l'Eau (x au moins, y au plus)
 GARDE_PLACE, GARDE_QUAI = [(112.0, 18.0, 135.0, 140.0), (166.0, 137.0, 264.0, 156.0)], (261.0, -134.0)
+PAS_TEINTE = 3                       # T285 : palier de la teinte du sol (sur 255, autour de 128)
 P_TRONC, P_MOBILIER = 130, 200       # portées (m) : troncs des bosquets ; mobilier cuit d'une moitié du jardin (zones/inst.ts, zones/zones.ts)
 AIRE = [(X_PLACE - 3.2, -2.9, 110.0, 2.9), (108.2, -14.5, 140.0, 14.5), (137.0, -90.6, 260.0, 90.6),
         (257.0, Y_SUD, X_JEU, 113.0), (257.0, 110.0, X_JEU, 137.5), (271.0, 134.5, X_JEU, Y_NORD)]
@@ -150,9 +151,11 @@ class FeuilleJardin(Feuille):
 
     def plans(self):
         """Luminance par paliers de 3 sur 255 : le semis du gravier (pas, feuilles, plages) pesait 0,9 Mo de plus dans le paquet, et
-        le grain du shader couvre un palier de 1,2 %. Couverture d'ombre par paliers de 10 sur 255 (le flou de `plans` défaisait ceux de la cuisson)."""
+        le grain du shader couvre un palier de 1,2 %. Couverture d'ombre par paliers de 10 sur 255 (le flou de `plans` défaisait ceux de la cuisson).
+        T285 : teinte (demi-résolution) par paliers de `PAS_TEINTE` autour du neutre, 122 Ko de moins dans le paquet et rien de vu au sol."""
         plein, demi, masque = super().plans(); plein[..., 0] = np.minimum(255, plein[..., 0] // 3 * 3 + 1)
         plein[..., 1] = np.minimum(255, (plein[..., 1].astype(int) + 5) // 10 * 10)
+        demi[:] = np.clip((demi.astype(int) - 128 + PAS_TEINTE // 2) // PAS_TEINTE * PAS_TEINTE + 128, 0, 255)
         return plein, demi, masque
 
 
@@ -848,10 +851,12 @@ def construire(d):
     # l'eau des bassins de la place, plus pâle : un grand miroir calme sous le ciel (photos), pas le vert sombre d'une vasque
     mats = [dict(nom='z-ajoure', base=AJOURE, tex={'map': 'atlas'}), dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=SEL), dict(nom='z-eau', base=EAU, tex={}, coul=[round(v, 4) for v in lin((70, 92, 78))], opac=0.38)]
     # nombres ronds en binaire (2 mm pour une position) : les octets faibles des flottants sont nuls et le paquet se comprime bien mieux
-    PAS = {'position': 512, 'normal': 128, 'uv': 8192, 'color': 256}
+    # T285 : le feuillage (18 000 triangles de rideaux, de plafonds et de haies) à 1,6 cm près, ses tons à 1/64 : 78 Ko de moins
+    PAS = {'position': 512, 'normal': 128, 'uv': 8192, 'color': 256}; PAS_FEUILLES = {'position': 64, 'normal': 128, 'uv': 2048, 'color': 64}
     for e in mailles:
         e['plans'] = 1
-        for n_, v in e['m'].a.items(): e['m'].a[n_] = (np.round(np.asarray(v) * PAS[n_]) / PAS[n_]).tolist()
+        pf = PAS_FEUILLES if e['mat'] == 'z-ajoure' else PAS
+        for n_, v in e['m'].a.items(): e['m'].a[n_] = (np.round(np.asarray(v) * pf[n_]) / pf[n_]).tolist()
     for i in inst: i['poses'] = (np.round(np.asarray(i['poses']) * 256) / 256).tolist()
     boites = [[round((a + c) / 2, 2), round((b + e) / 2, 2), round((c - a) / 2, 2), round((e - b) / 2, 2)] for a, b, c, e in AIRE]
     sim = {'aire': boites, 'solides': solides, 'trottoirs': []}
