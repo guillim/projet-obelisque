@@ -65,6 +65,8 @@ export function cleDe(minds: readonly Mind[], qui: Auteur): number {
 export const coupRendu = (minds: readonly Mind[], from: number, to: number) => from >= 0 && minds[from]?.rend === to;
 
 function finPoursuite(m: Mind): void { m.pours = 0; if (m.mode === M_CHASE || m.mode === M_HOLD || m.mode === M_FLEE) rest(m); }
+/** Changement de monde : les poursuites s'arrêtent (les souvenirs restent). */
+export function lacher(minds: readonly Mind[]): void { for (const m of minds) if (m.pours > 0) finPoursuite(m); }
 /** Le coup du bagarreur `m` sur `to` a porté : c'est réglé, le souvenir s'efface, il repart. */
 export function coupPorte(minds: readonly Mind[], m: Mind | undefined, to: number): void {
   if (!m || m.pours <= 0 || m.to !== to) return;
@@ -118,9 +120,32 @@ export interface Vu { x: number; y: number; v: number; parti: boolean }
 export type Libre = (x: number, y: number, tx: number, ty: number) => boolean;
 const AXES = [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1];
 const PAS = 3;                           // m : on regarde devant soi à cette distance
-/** Cap de fuite : à l'opposé de (ax, ay) si possible, sinon de côté, sans buter dans un mur ni quitter sa zone piétonne ; false : acculé. */
+const CAPS = 16, BORD_PAS = 0.5, BORD_MAX = 30;   // caps essayés sur la chaussée, pas et portée de la recherche du trottoir (m)
+/** Chemin jusqu'au premier point hors de la chaussée dans la direction (c, s) ; Infinity au-delà de BORD_MAX. */
+function bord(x: number, y: number, c: number, s: number): number {
+  for (let d = BORD_PAS; d <= BORD_MAX; d += BORD_PAS) if (surfaceAt(x + c * d, y + s * d) !== 'road') return d;
+  return Infinity;
+}
+/** Sur la chaussée : au trottoir par le plus court, à l'opposé de la personne si cela ne fait pas plus du double. Le cap du moment a un
+ *  quart d'avance : pas de zigzag. Jamais le long de la rue : le bord y est trop loin. */
+function auTrottoir(m: Mind, x: number, y: number, loin: number, libre: Libre): boolean {
+  const cap = det.atan2(m.fy, m.fx), essais: { c: number; s: number; d: number; note: number }[] = [];
+  for (let k = -1; k < CAPS; k++) {
+    const a = k < 0 ? cap : loin + k * 2 * Math.PI / CAPS, c = det.cos(a), s = det.sin(a), d = bord(x, y, c, s);
+    if (d < Infinity) essais.push({ c, s, d, note: d * (det.cos(a - loin) < -0.01 ? 2 : 1) / (k < 0 ? 1.25 : 1) });
+  }
+  for (const e of essais.sort((a, b) => a.note - b.note)) {
+    if (!libre(x, y, x + e.c * (e.d + 0.3), y + e.s * (e.d + 0.3))) continue;
+    m.fx = e.c; m.fy = e.s; return true;
+  }
+  return false;
+}
+/** Cap de fuite : à l'opposé de (ax, ay) si possible, sinon de côté, sans buter dans un mur ni quitter sa zone piétonne ; sur la chaussée,
+ *  au trottoir (auTrottoir) ; false : acculé. */
 export function echappe(m: Mind, x: number, y: number, ax: number, ay: number, libre: Libre): boolean {
-  const loin = det.atan2(y - ay, x - ax), k = zoneAt(x, y), z = k >= 0 ? PED_ZONES[k] : null;
+  const loin = det.atan2(y - ay, x - ax);
+  if (surfaceAt(x, y) === 'road') return auTrottoir(m, x, y, loin, libre);
+  const k = zoneAt(x, y), z = k >= 0 ? PED_ZONES[k] : null;
   const cap = det.atan2(m.fy, m.fx);
   // le cap du moment reste, tant qu'il est libre et ne ramène pas vers la personne : pas de zigzag
   for (let e = -1; e < AXES.length; e++) {
@@ -129,7 +154,7 @@ export function echappe(m: Mind, x: number, y: number, ax: number, ay: number, l
     const c = det.cos(a), s = det.sin(a), tx = x + c * PAS, ty = y + s * PAS;
     if (z && (tx < z[0] || tx > z[1] || ty < z[2] || ty > z[3])) continue;
     if (!libre(x, y, tx, ty)) continue;
-    if (surfaceAt(tx, ty) === 'road' && surfaceAt(x, y) !== 'road') continue;
+    if (surfaceAt(tx, ty) === 'road') continue;
     m.fx = c; m.fy = s; return true;
   }
   return false;
@@ -151,18 +176,18 @@ export function stepCaractere(m: Mind, minds: readonly Mind[], x: number, y: num
       s.loin = false; s.vu = VOIT_CD; m.vers = k; m.regard = REGARD_T;
       m.dit = s.bon ? (rand(m) < 0.5 ? E_HELLO : E_HEART) : p.caractere === C_PEUREUX ? E_SURPRISE : E_ANGRY;
     }
-    if (p.caractere === C_PEUREUX && !s.bon && pret) replier(m, x, y, v, d, libre, dt);
+    if (p.caractere === C_PEUREUX && !s.bon && pret) replier(m, x, y, k, v, d, libre, dt);
   }
 }
 // Le peureux : en fuite, il choisit son chemin ; ensuite, il s'écarte en marchant de qui l'a frappé quand il approche
-function replier(m: Mind, x: number, y: number, v: Vu, d: number, libre: Libre, dt: number): void {
+function replier(m: Mind, x: number, y: number, k: number, v: Vu, d: number, libre: Libre, dt: number): void {
   const fuit = m.mode === M_FLEE && m.speed >= NPC_FLEE;
   const repli = m.mode === M_FLEE && !fuit;
   if (!fuit && !(d < (repli ? REPLI_OUT : REPLI_IN) && (m.mode === M_IDLE || repli))) return;
   m.evite -= dt;
   if (m.evite <= 0) {
     m.evite = 0.4;
-    if (!echappe(m, x, y, v.x, v.y, libre)) { rest(m); m.regard = 0.5; return; }   // acculé : il reste sur place, tourné vers elle
+    if (!echappe(m, x, y, v.x, v.y, libre)) { rest(m); m.regard = 0.5; m.vers = k; return; }   // acculé : il reste sur place, tourné vers elle
   } else if (!fuit && !repli) return;
   if (fuit) return;
   if (!repli) { m.mode = M_FLEE; m.act = A_NONE; }
