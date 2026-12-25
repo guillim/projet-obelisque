@@ -8,6 +8,7 @@ import { groundAt } from '@shared/world';
 import { CABINE_DEMI as W, CABINE_H, CABINES, GIVREE, SECRETE } from '@shared/passage';
 import { box, colored, cyl, rng, vcFlat, type Part } from './outils';
 import type { Decor } from './contexte';
+import { ecrireBloc } from './fusion';
 
 const COQUES = [0x1d3566, 0x2a9bb0, 0x2593a8, 0xe6e8e4, 0x1a2f5c];   // une teinte par cabine ; la cabine du passage : turquoise
 const POUSSIERE = 0xb8a98a;
@@ -102,7 +103,7 @@ export function cabines(d: Decor): void {
   });
   // vcFlat : la variante non instanciée de ce matériau existe déjà (mobilier fixe) ; vcSmooth n'est dessiné qu'en instances, et un
   // maillage simple lui faisait lier un programme de plus au préchauffage. Des boîtes : le rendu à facettes est le même.
-  d.add(mergeGeometries(parts)!, vcFlat).name = 't64-cabines';
+  d.fondre('mobilier-fixe', d.add(mergeGeometries(parts)!, vcFlat)).name = 't64-cabines';
 
   // Porte d'une cabine de passage : objet à part, pivoté autour de son gond
   const vues = [SECRETE, GIVREE].map(i => {
@@ -110,6 +111,8 @@ export function cabines(d: Decor): void {
   const cab = new THREE.Group(); cab.position.set(s.x, z0, -s.y); cab.rotation.y = s.h; d.scene.add(cab);
   const gond = new THREE.Mesh(colored(porte(COQUES[i], true, givre)), vcFlat); gond.name = givre ? 'noel-porte-cabine' : 't64-porte';
   gond.position.set(W + 0.02, 0, PORTE_L / 2); cab.add(gond);
+  // T390 : dessinée avec le mobilier fixe, où elle réécrit ses sommets quand elle tourne ; l'objet reste, invisible, pour ses axes
+  const v = { ecrire() {} }; d.fondre('mobilier-fixe', gond, { garde: true, pose: (h, o) => { v.ecrire = () => ecrireBloc(h, o, gond.geometry, gond.matrixWorld); } });
   // Lueur : fine bande sous la porte et halo au sol devant elle, couleurs de l'arc-en-ciel, additives, hors tonalité
   const lg: THREE.BufferGeometry[] = [];
   const bande = new THREE.PlaneGeometry(PORTE_L, SEUIL - 0.02).rotateY(Math.PI / 2).translate(W + 0.045, SEUIL / 2, 0);
@@ -125,11 +128,12 @@ export function cabines(d: Decor): void {
   }
   const lmat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
   const lueur = new THREE.Mesh(mergeGeometries(lg)!, lmat); lueur.name = givre ? 'noel-lueur-cabine' : 't64-lueur'; lueur.visible = false; cab.add(lueur);
-  return { i, gond, lueur, lmat };
+  return { i, gond, lueur, lmat, v };
   });
   const de = (i: number) => vues.find(v => v.i === i)!;
   vuePassage = {
-    ouvrir(k, i = SECRETE) { de(i).gond.rotation.y = -1.75 * Math.max(0, Math.min(1, k)); },
+    ouvrir(k, i = SECRETE) { const { gond, v } = de(i), a = -1.75 * Math.max(0, Math.min(1, k)); if (a === gond.rotation.y) return;
+      gond.rotation.y = a; gond.updateWorldMatrix(true, false); v.ecrire(); },
     lueur(k, t, i = SECRETE) { const v = de(i); v.lueur.visible = k > 0.002; v.lmat.opacity = Math.min(1, k) * (0.85 + 0.15 * Math.sin(t * 9.0)); },
   };
 }

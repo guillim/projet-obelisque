@@ -185,9 +185,8 @@ export const JARDIN_NUIT = [0.3, 0.5, 1.2] as const;
 export const JARDIN_NEIGE = { neige: ['1.6', '2.6', '5.6'], allee: ['1.15', '1.75', '3.7'] };
 /** Ombre des arbres sur les jardins : x de −200 à −107 m, y de −168 à 168 m (R : 255 au soleil, 0 à l'ombre). */
 const JX0 = -200, JX1 = -107, JY = 168;
-export function buildJardins(detail: THREE.Texture, arbres: readonly Arbre[], scene: THREE.Scene): THREE.Mesh[] {
-  let pos: number[] = [], col: number[] = [], idx: number[] = [];
-  const r = rng(4603), c = new THREE.Color(), loin = new THREE.Color(0xb3b0a6), geos: THREE.BufferGeometry[] = [];
+export function buildJardins(detail: THREE.Texture, arbres: readonly Arbre[], scene: THREE.Scene): THREE.Mesh {
+  const pos: number[] = [], col: number[] = [], idx: number[] = [], r = rng(4603), c = new THREE.Color(), loin = new THREE.Color(0xb3b0a6);
   const H = 0.03;                                                                     // au-dessus du sol lointain (−0,06)
   const v = (x: number, y: number, hex: number, k: number, a = 1, f = 0) => { c.setHex(hex).multiplyScalar(k).lerp(loin, f); pos.push(x, H + (a < 1 ? 0.04 : 0), -y); col.push(c.r, c.g, c.b, a); return pos.length / 3 - 1; };
   // grille de quadrilatères à sommets propres (bord net avec la zone voisine), teinte par sommet
@@ -220,12 +219,10 @@ export function buildJardins(detail: THREE.Texture, arbres: readonly Arbre[], sc
       const n = (y1 - y0) > 30 ? 2 : 1;
       for (let k = 0; k < n; k++) corbeille(-138 - r() * 10, y0 + (y1 - y0) * (k + 1) / (n + 1), 2.2 + r() * 1.2, 4 + r() * 3);
     }
-    // une moitié par maillage (sud, nord) : une vue qui ne regarde qu'un côté écarte l'autre par son frustum
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(idx); g.computeBoundingSphere();
-    geos.push(g); pos = []; col = []; idx = [];
   }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(idx);
   // Sol plat, normale vers le haut : l'éclairage de Lambert y est le même partout. Il est calculé une fois ici depuis les lumières de
   // la scène (soleil sur la normale, ciel de l'hémisphère, comme le shader de Three : irradiance / π) et le matériau est sans
   // éclairage : la vue jardin plein cadre coûtait +6,8 % de temps d’image avec Lambert et l’ombre des arbres, +1,9 % ainsi (même image).
@@ -261,9 +258,9 @@ export function buildJardins(detail: THREE.Texture, arbres: readonly Arbre[], sc
   m.customProgramCacheKey = () => 't46-jardins';
   m.userData.teinteNuit = JARDIN_NUIT;   // T257 : lue par `eclairer` (decor/nuit.ts), la nuit du festival seulement
   m.userData.givre = true;   // T254 : variante `NEIGE` dans le monde de Noël seulement (`neige.ts`) ; le programme du jour n'en contient rien
-  return geos.map((g, i) => { const mesh = new THREE.Mesh(g, m); mesh.name = i ? 't46-jardins-nord' : 't46-jardins-sud'; mesh.matrixAutoUpdate = false;
-    mesh.renderOrder = -1;   // dessiné avant le sol lointain qu'il recouvre : celui-ci échoue alors au test de profondeur (pas de double remplissage)
-    return mesh; });
+  const mesh = new THREE.Mesh(g, m); mesh.name = 't46-jardins'; mesh.matrixAutoUpdate = false;   // T390 : les deux moitiés en un maillage
+  mesh.renderOrder = -1;   // dessiné avant le sol lointain qu'il recouvre : celui-ci échoue alors au test de profondeur (pas de double remplissage)
+  return mesh;
 }
 
 /** Ombres portées des arbres sur les jardins, comme celles cuites au sol de la place (scene.ts, T36) : tronc, couronne en

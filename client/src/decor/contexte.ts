@@ -9,6 +9,7 @@ import type { Groundmaps } from './sol-texture';
 import type { PalaisMat } from './palais';
 import { hypot } from '@shared/maths';
 import { effacable } from './efface';
+import { depliee, ecrireBloc, VIDE, type AFondre } from './fusion';
 
 /** Une pièce du décor : construit sa part de la place dans `d.scene`. */
 export type Piece = (d: Decor) => void;
@@ -22,6 +23,11 @@ export class Decor {
   readonly maj: ((t: number, px: number, py: number) => void)[] = [];
   /** Métal fixe que `reverberes` fusionne avec les ornements de la place (T297) : une pièce bâtie avant elle y pousse sa géométrie `vcMetal`. */
   readonly metal: THREE.BufferGeometry[] = [];
+  /** T390 : pièces immobiles de même matière, par groupe, que `fusion` (dernière pièce) réunit en un maillage chacun. */
+  readonly groupes = new Map<string, AFondre[]>();
+  readonly fondre = <M extends THREE.Mesh>(groupe: string, m: M, o: Partial<Omit<AFondre, 'm'>> = {}): M => { const l = this.groupes.get(groupe) ?? []; this.groupes.set(groupe, l); l.push({ m, garde: false, ...o }); return m; };
+  /** T390 : niveaux lointains des familles bâties avant `reverberes`, qui les prend tous dans le maillage des ornements. */
+  readonly loins: { geo: THREE.BufferGeometry; rejoindre(hote: THREE.BufferGeometry, debut: number): void }[] = [];
   // Laissés par une pièce aux suivantes
   skyTex!: THREE.CanvasTexture; env!: THREE.Texture; sun!: THREE.DirectionalLight; sunDir!: THREE.Vector3;   // ciel
   pal!: PalaisMat;                                       // materiauxPalais
@@ -41,13 +47,20 @@ export class Decor {
   // de la scène : le chargement n'attend pas, et d'ici là le niveau proche montre la géométrie lointaine.
   // efface (T251) : [rayon, hauteur] d'une famille haute et mince, dont le niveau proche s'efface entre la caméra et le joueur (efface.ts) ;
   // T256 : suivis des demi-côtés d'une boîte pour ce qui est posé sur un corps large (statue d'une guérite).
-  readonly lodSet = (near: THREE.BufferGeometry | (() => THREE.BufferGeometry), farG: THREE.BufferGeometry, ms: THREE.Matrix4[], R = 45, cols?: THREE.Color[], efface?: number[]) => {
+  readonly lodSet = (near: THREE.BufferGeometry | (() => THREE.BufferGeometry), farG: THREE.BufferGeometry, ms: THREE.Matrix4[], R = 45, cols?: THREE.Color[], efface?: number[], seul = false) => {
+    if (farG.index) farG = farG.toNonIndexed();   // T390 : comme les ornements, qu'il rejoint
     const a = new THREE.InstancedMesh(typeof near === 'function' ? farG : near, efface ? effacable(vcMetal, efface[0], efface[1], efface.length > 2 ? [efface[2], efface[3]] : undefined) : vcMetal, ms.length), b = new THREE.InstancedMesh(farG, vcMetal, ms.length), p = new THREE.Vector3(), at = { x: 1e9, y: 1e9 };
     this.scene.add(a, b); if (cols) { a.setColorAt(0, cols[0]); b.setColorAt(0, cols[0]); }
     // tri hors champ (revue T7) : sphère englobante des seules instances affichées, recalculée à chaque réaffectation
+    // T390 : une fois pris dans les ornements (`loins`), le niveau lointain n'est plus un maillage : chaque exemplaire y a son bloc de
+    // sommets. `seul` : une famille lourde et groupée (figures des fontaines, 14 744 triangles) garde le sien, trié par le champ
+    let hote: THREE.BufferGeometry | null = null, debut = 0; const loin = ms.map(() => true);
+    if (!seul) this.loins.push({ geo: depliee(farG, ms, cols), rejoindre: (h, o) => { hote = h; debut = o; b.removeFromParent(); at.x = 1e9; f(0, 0); } });
     const xy = ms.map(m => { p.setFromMatrixPosition(m); return [p.x, -p.z]; });
     const f = (px: number, py: number) => { if (hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py;
-      let n = 0, k = 0; ms.forEach((m, i) => { const [o, j] = hypot(xy[i][0] - px, xy[i][1] - py) < R ? [a, n++] : [b, k++]; o.setMatrixAt(j, m); if (cols) o.setColorAt(j, cols[i]); });
+      let n = 0, k = 0; ms.forEach((m, i) => { const pres = hypot(xy[i][0] - px, xy[i][1] - py) < R;
+        if (hote && loin[i] === pres) ecrireBloc(hote, debut + i * farG.attributes.position.count, farG, (loin[i] = !pres) ? m : VIDE);
+        const [o, j] = pres ? [a, n++] : [b, k++]; o.setMatrixAt(j, m); if (cols) o.setColorAt(j, cols[i]); });
       a.count = n; b.count = k; a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true;
       if (cols) a.instanceColor!.needsUpdate = b.instanceColor!.needsUpdate = true;
       a.computeBoundingSphere(); b.computeBoundingSphere(); };

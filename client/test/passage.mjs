@@ -74,8 +74,8 @@ await p.evaluate(() => window.__game.enter()); for (let i = 0; i < 60 * 14; i++)
 check('retour de jour', s.monde === 'jour' && s.expo > 1, JSON.stringify(s));
 await snap('retour de jour');
 
-// Embrasure : la cabine du passage est creuse, aucun triangle des cabines dans le volume où l'on entre (porte ouverte)
-const dedansVide = await p.evaluate(() => { const g = window.__game, c = g.cabines[g.secrete], m = g.scene.getObjectByName('t64-cabines'), a = m.geometry.attributes.position, ix = m.geometry.index;
+// Embrasure : la cabine du passage est creuse, aucun triangle du mobilier fixe, où sont les cabines (T390), dans le volume où l'on entre (porte ouverte)
+const dedansVide = await p.evaluate(() => { const g = window.__game, c = g.cabines[g.secrete], m = g.scene.getObjectByName('mobilier-fixe'), a = m.geometry.attributes.position, ix = m.geometry.index;
   const z0 = g.scene.getObjectByName('t64-porte').parent.position.y, co = Math.cos(c.h), si = Math.sin(c.h), n = ix ? ix.count : a.count; let dans = 0;
   for (let t = 0; t < n; t += 3) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
     for (let k = 0; k < 3; k++) { const i = ix ? ix.getX(t + k) : t + k, dx = a.getX(i) - c.x, dn = -a.getZ(i) - c.y;

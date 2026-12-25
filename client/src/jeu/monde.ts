@@ -1,4 +1,5 @@
 // État du monde et des entités : rendu, caméra, voitures, personnes, promeneurs, foule, pièces, ballons, moi.
+import { HAUTS_REPLI } from '../personnages/tenues';
 import '../neige';
 import { horsDevant } from '../decor/devant';
 import * as THREE from 'three';
@@ -127,7 +128,7 @@ performance.mark('obelisque:personnes');
 // Trace pour les tests (multi.mjs) : pose du dernier promeneur annoncé (out : envoyé par moi au moment du coup, in : reçu)
 export const npcTrace: { out: { i: number; x: number; y: number; t: number } | null; in: { i: number; x: number; y: number; t: number } | null } = { out: null, in: null };
 // Promeneurs d'ambiance (locaux à chaque téléphone)
-export const peds = makePeds(PED_N), SHIRTS = [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a, 0xe8e2d2, 0x7a8f4a, 0xb0485a];
+export const peds = makePeds(PED_N);
 export const pedSt = peds.map(p => p.st);
 // Places de réserve du concert : ni groupe ni zone, rangées hors de la place tant qu'aucun spectateur ne les occupe
 export const PARK = [-WORLD.halfW + 2, -WORLD.halfH + 2];
@@ -145,7 +146,7 @@ seedCrepes(crepes, peds, PED_AMB);
 // Qui porte quoi (T171, B181, personnages/sosies.ts) : chaque promeneur a sa place dans la garde-robe, choisie d'après ceux qu'il
 // côtoie, une fois pour toutes ; le profil de secours et sa chemise suivent la même place
 people.places(PLACES);
-for (let i = 0; i < PED_N; i++) { const p = placeDe(i); people.look(SLOT_PED + i, (p * 7 + 3) % 10, SHIRTS[(p * 5) % SHIRTS.length]); }
+for (let i = 0; i < PED_N; i++) { const p = placeDe(i); people.look(SLOT_PED + i, (p * 7 + 3) % 10, HAUTS_REPLI[(p * 5) % HAUTS_REPLI.length]); }
 // Concert (T24, shared/concert.ts) : 150 spectateurs déterministes, dessinés à part (concert.ts) ; promo[k] : spectateur porté par la
 // place de réserve PED_AMB + k (-1 libre). pedOn[i] : le promeneur i est affiché et simulé (les pedVus premiers et les places occupées).
 export const crowd = reserver(asseoirPlace(addAmbient(makeCrowd(), world.props))), concertView = buildConcertView(people, crowd, people.crowd(crowd.n), SLOT_SINGER, SLOT_SPEC, NEAR_SPEC);

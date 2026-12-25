@@ -13,6 +13,7 @@ import { AMB_V } from '@shared/ambiance';
 import { leveeAssise } from '@shared/siege';
 import { META } from './humans-data';
 import { pasDeChacun } from './personnages/pas-de-chacun';
+import { niveauFoule } from './personnages/foule-fine';
 import { FOULE, TENUE, fouleeFoule, maintienDe, poseSpectateur, tenueFixe, tenuesFoule, type Tenues } from './personnages/foule';
 import { posentOmbre } from './personnages/ombre-public';
 import { DEBOUT, marcheFoule, rapportPas } from './personnages/foule-marche';
@@ -157,12 +158,8 @@ const TETE_MICRO = 0.05;
 // nombre de places (quota) : aucune place libre n'est plus prise, les échanges continuent, et une place de trop est rendue toutes
 // les QUOTA_IMAGES images (placeARendre : hors de l'image d'abord, puis le plus loin, à moins de PRES_SUR m en dernier). Ces personnes
 // restent aux niveaux lointains du paquet (Pose.loin : ni relief ni ombre portée) ; seuls NEAR_CONCERT spectateurs peuvent
-// prendre le niveau proche.
-const PRES_D = 14, PRES_GARDE = 2, VU_GARDE = 2.2, PRES_ECHANGE = 1.5, PRES_SUR = 3, VU_IMAGE = 0.4, PRISES_MAX = 2, QUOTA_IMAGES = 6, TENUE_MIN = 90, ECHANGE_TOT = 4, RETOUR_IMAGES = 30, NEAR_CONCERT = 2;
-// Niveaux de la foule selon la distance à la caméra (m) : ~580 triangles en deçà de TIER_D[0], ~280 jusqu'à TIER_D[1], ~100 au-delà
-const TIER_D = [9, 16];
-// Foule d'ambiance (T39) : des gens isolés, vus en entier : seuils un peu plus courts que le concert (6 et 11 m ; 7 et 12 m avant la revue du 20 déc., règle 3b)
-const AMB_TIER = [9, 16];
+// prendre le niveau proche, PLEINS avec le paquet (T371 : le second, 15 000 triangles avec son ombre portée, paie le niveau fin des autres).
+const PRES_D = 14, PRES_GARDE = 2, VU_GARDE = 2.2, PRES_ECHANGE = 1.5, PRES_SUR = 3, VU_IMAGE = 0.4, PRISES_MAX = 2, QUOTA_IMAGES = 6, TENUE_MIN = 90, ECHANGE_TOT = 4, RETOUR_IMAGES = 30, NEAR_CONCERT = 2, PLEINS = 1;
 // T220 (B390) : l'ombre au sol d'un corps de foule d'ambiance ne disparaît plus d'un coup : elle rentre vers les pieds de TACHE_D[0] à
 // TACHE_D[1] m. T245 (B540) : de 44 à 60 m au lieu de 16 à 28, silhouettes comprises ; plus près, les gens debout au soleil flottaient.
 const TACHE_D = [44, 60];
@@ -424,7 +421,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       }
       // concert : les NEAR_CONCERT occupants les plus proches sous NEAR_D m peuvent prendre le niveau proche, comme avant T83
       let np = 0; for (let k = 0; k < nNear; k++) if (plein[k]) { if (dist[near[k]] > NEAR_D + 1) plein[k] = 0; else np++; }
-      for (; np < NEAR_CONCERT; np++) { let kb = -1, db = NEAR_D; for (let k = 0; k < nNear; k++) { const i = near[k]; if (i >= 0 && i < n0 && !plein[k] && !calme[i] && dist[i] < db) { db = dist[i]; kb = k; } } if (kb < 0) break; plein[kb] = 1; }
+      for (; np < (sans ? NEAR_CONCERT : PLEINS); np++) { let kb = -1, db = NEAR_D; for (let k = 0; k < nNear; k++) { const i = near[k]; if (i >= 0 && i < n0 && !plein[k] && !calme[i] && dist[i] < db) { db = dist[i]; kb = k; } } if (kb < 0) break; plein[kb] = 1; }
       boitiers.n = 0; const hum = humeur(crowd);
       // téléphone rangé par qui vient de sortir de la foule ; il le reprend une fois revenu à sa place et hors de l'image
       for (let k = 0; k < porteurs.length; k++) { const p = porteurs[k], i = p.i; if (tels.role[i]) continue;
@@ -445,9 +442,10 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       mesh.begin();
       // Distance à la caméra de chacun, puis ordre du plus proche au plus loin (tri par insertion : d'une image à l'autre, l'ordre
       // change à peine) : dessinés dans cet ordre, les rangs cachés sont écartés par le test de profondeur avant d'être peints.
-      // Niveau par personne selon la distance (premiers rangs, milieu, fond), avec 0,5 m d'hystérésis pour ne pas clignoter.
+      // Niveau par personne selon la distance et le rang (niveauFoule, foule-fine.ts), avec une marge pour ne pas clignoter.
       {
         for (let a = 1; a < crowd.n; a++) { const v = order[a], d = dist[v]; let b = a - 1; while (b >= 0 && dist[order[b]] > d) { order[b + 1] = order[b]; b--; } order[b + 1] = v; }
+        let corps = 0;   // corps de foule déjà dessinés à cette image, donc plus proches (niveauFoule)
         for (let k = 0; k < crowd.n; k++) {
           const i = order[k];
           const amb = i >= n0;
@@ -464,8 +462,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           const assis = crowd.assis?.[i] !== undefined;
           if (amb && silhouette[i] && !assis) { const k = tacheA(dist[i]); if (k > 0) mesh.ombre(x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, k);
             mesh.loin(crowd.pf[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], marcheur(i) ? (pasF.boucle(i) === 5 ? pasF.cycle[i] : -1) : crowd.loop[i] === 5 ? foulee(i) : -1, tn.t, i * TENUE); continue; }
-          const TD = amb ? AMB_TIER : TIER_D, d = dist[i], b0 = TD[0] + (tier[i] === 0 ? 0.5 : -0.5), b1 = TD[1] + (tier[i] <= 1 ? 0.5 : -0.5);
-          tier[i] = d < b0 ? 0 : d < b1 ? 1 : 2;
+          const d = dist[i]; tier[i] = niveauFoule(d, tier[i], corps++, mesh.fin(crowd.pf[i]));
           if (assis) { mesh.assis(crowd.pf[i], tier[i], x, y, gh[i] - bas + leveeAssise(crowd.assis![i]!.levee ?? 0, 1), crowd.h[i], frac(t / 6.5 + i * 0.618), tn.t, i * TENUE); continue; }
           if (amb) mesh.add(crowd.pf[i], tier[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], boucleDe(i), endroitDe(i, t), tn.t, i * TENUE, tacheA(d));
           if (tels.role[i] && boitiers.n < BOITIERS_MAX && tailleBoitier(d) > 0) { mesh.main(crowd.pf[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], boucleDe(i), endroitDe(i, t), tn.t, i * TENUE, mainT, yeuxT); boitier(i); }

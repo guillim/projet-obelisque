@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { centre, LOOP, LOOP_PANNEAUX, LOOP_PIEDS, LOOP_V, piste, voie } from '@shared/looping';
 import { box, colored, cyl, vcFlat, type Part } from './outils';
+import { porteur } from '../porteurs';
 import type { Decor } from './contexte';
 
 const ACIER = 0x3c434d, DESSOUS = 0x2a2f37, ROUGE = 0xc8321f, BLANC = 0xe9e7df, JAUNE = 0xf0b92a, BLEU = 0x1c58a8;
@@ -78,5 +79,8 @@ export function looping(d: Decor): void {
     const m = new THREE.Matrix4().makeRotationY(s * Math.PI / 2).setPosition(x, 0, -y);
     for (const [g, c] of l) parts.push([g.applyMatrix4(m), c]);
   }
-  const g = mergeGeometries([colored(parts), q.geo()])!, m = d.add(g, vcFlat); m.name = 'looping'; m.castShadow = true; m.receiveShadow = true;
+  const g = mergeGeometries([colored(parts), q.geo()])!, m = d.add(g, vcFlat); m.name = 'looping'; m.receiveShadow = true;
+  // T390 : dans la carte d'ombre seulement quand une de ses parties peut y jeter quelque chose (sa sphère, de 40 m, y entrait presque
+  // toujours) : un repère tous les 4 m de piste, haut comme les boucles ou comme les panneaux (`t390.test.ts` : tous ses sommets y sont)
+  porteur(m, Array.from({ length: 23 }, (_, i) => { const y = i * 4 - 44; return [LOOP.x, LOOP.y + y, Math.abs(Math.abs(y) - LOOP.e / 2) < 12 ? 18 : 4]; }));
 }

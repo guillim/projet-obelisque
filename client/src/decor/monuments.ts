@@ -78,16 +78,16 @@ export function fontaines(d: Decor): void {
   const fountains = STATICS.filter(s => s.tag === 'fountain');
   const FS = (fountains[0] as { r: number }).r / 9.9;   // diamètre réel du bassin
   // mur du bassin : pierre de taille en cylindre autour de l'axe (blocs de 1 m d'arc, assises de 50 cm), même draw call (revue T7)
-  basinMat.onBeforeCompile = sh => stoneShader(sh, '1.0', 'cyl', Math.round(9.9 * FS * Math.PI * 2));
+  basinMat.onBeforeCompile = sh => stoneShader(sh, '1.0', 'cyl', Math.round(9.9 * FS * Math.PI * 2), '', { local: true }); basinMat.userData.local = true;
   basinMat.customProgramCacheKey = () => 'basin'; aoSol(basinMat);
   const basin = basinGeo(FS), fMetal = fountainMetal(FS), fWater = waterGeo(FS), mouths: number[][] = [], curtains: THREE.BufferGeometry[] = [];
   for (const f of fountains) {
-    add(basin, basinMat, f.x, 0, -f.y); add(fWater, water, f.x, 0, -f.y);
+    d.fondre('fontaines-pierre', add(basin, basinMat, f.x, 0, -f.y)); add(fWater, water, f.x, 0, -f.y);
     for (const m of fMetal.mouths) { const l = Math.hypot(m.x, m.z); mouths.push([m.x + f.x, m.y, m.z - f.y, m.x / l, m.z / l]); }
     curtains.push(curtainGeo(FS).translate(f.x, 0, -f.y));
   }
   // figures sculptées de près (≤ 20 m du centre du bassin, ~10 m du bord), figures simples au-delà : toujours deux draw calls pour les deux fontaines (T7)
-  lodSet(fMetal.near, fMetal.far, fountains.map(f => T(f.x, 0, -f.y, 0)), 20);
+  lodSet(fMetal.near, fMetal.far, fountains.map(f => T(f.x, 0, -f.y, 0)), 20, undefined, undefined, true);
   const fall = curtainTexture(); fall.name = 'nappe-fontaine';
   // T261 : nommé, le matériau des nappes sert au jet d'un bassin dans le paquet d'une zone (docs/domaines/zones.md)
   const nappeMat = new THREE.MeshBasicMaterial({ map: fall, color: 0xe4f0f2, transparent: true, depthWrite: false, side: THREE.DoubleSide }); nappeMat.name = 'nappe-eau';

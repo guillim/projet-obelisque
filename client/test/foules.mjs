@@ -14,13 +14,13 @@ let bad = 0, n = 0; const check = (name, ok, info = '') => { n++; if (!ok) bad++
 if (!await p.evaluate(() => !!window.__game.foule)) { console.log('ÉCHEC page sans les corps de foule de T78 (crochet foule absent)'); await b.close(); process.exit(1); }
 await p.evaluate(() => { const g = window.__game; window.__t = performance.now(); window.__tick = (n) => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.step(1); } return g.render(); }; });
 
-// 1. Maillages : 7 modèles × 3 niveaux (4 avant T303), budgets de triangles, aucune texture sans le paquet (T96 : avec lui, l'atlas de leur modèle)
+// 1. Maillages : 7 modèles × 3 niveaux (4 avant T303), plus le niveau fin de T371 (rangé en dernier, jamais dessiné sans le paquet), budgets de triangles, aucune texture sans le paquet (T96 : avec lui, l'atlas de leur modèle)
 await p.evaluate(() => { window.__game.setWalker({ x: 71, y: -55, h: -1.5708, vx: 0, vy: 0 }, -1.5708); window.__tick(30); });
 const e = await p.evaluate(() => window.__game.foule.etat());
 // T303 : sept modèles (g.foule.modeles), rangés niveau par niveau
 const NM = await p.evaluate(() => window.__game.foule.modeles.length);
 const BUDGET = [770, 300, 110], parNiveau = [0, 1, 2].map(t => e.tris.slice(t * NM, t * NM + NM));
-check('trois maillages de foule par modèle (sept modèles), sans texture quand le paquet des personnes proches manque', NM === 7 && e.tris.length === 3 * NM && e.texture === false, JSON.stringify(e.tris));
+check('trois maillages de foule par modèle (sept modèles) et un niveau fin vide, sans texture quand le paquet des personnes proches manque', NM === 7 && e.tris.length === 4 * NM && e.n.slice(3 * NM).every(k => k === 0) && e.texture === false, JSON.stringify(e.tris));
 check('triangles par niveau : au plus 770 / 300 / 110, au moins 90 % du budget', parNiveau.every((l, t) => l.every(x => x <= BUDGET[t] && x >= 0.9 * BUDGET[t])), JSON.stringify(parNiveau));
 
 // 2. Tenues : jumeaux voisins (même modèle à moins de 3 m, même haut ; marcheurs à part, leur place change), contre la règle d'avant (crowd.shirt) rejouée sur la même scène

@@ -6,12 +6,13 @@ import { PROP_H } from './sol-texture';
 import { ball, box, colored, cyl, lam, lathe, Part, T, vcFlat, vcSmooth } from './outils';
 import { SH } from '../soleil';
 import { TACHE, taches } from '../contact';
-import { gateArms, tempMeshes, vaubanGeo } from '../temporaire';
+import { chantiers, vaubanGeo } from '../temporaire';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { detailsFixes } from './details';
 import { abriBus } from './abri';
 import type { Decor } from './contexte';
 import { effacable } from './efface';
+import { porteur } from '../porteurs';
 import { BUS_PLAQUE, imagesMobilier, materiauImages } from './mobilier-pres';
 
 /** T251 : [rayon, hauteur] (m) du feu tricolore, qui s'efface entre la caméra et le joueur (efface.ts). */
@@ -63,7 +64,7 @@ export function renversables(d: Decor): void {
       return PROP_H[p.kind] && (!tr || tr[0] > -2 * p.r || tr[1] < t1) ? [[i, tr ? tr[0] : 0, tr ? tr[1] : 0]] : []; }); }   // pour test/contact.mjs
   // T36 : feux et barrières Vauban portent une ombre dynamique près du joueur (elle suit l'objet renversé, ce qu'une ombre cuite ne
   // ferait pas) ; pas les potelets ni les bornes, nombreux et fins : toutes leurs instances repasseraient dans la carte d'ombre.
-  meshes[1].castShadow = meshes[4].castShadow = true;
+  for (const k of [1, 4]) porteur(meshes[k], { h: 3.4, r: 2.5 });   // T390 : dessinés dans la carte quand l'un d'eux est à portée
   meshes[4].receiveShadow = true;   // barrières Vauban : l'ombre du joueur passe dessus (T16 D-6)
   const falling: number[] = [], fq = new THREE.Quaternion(), fq2 = new THREE.Quaternion(), fAxis = new THREE.Vector3(), fPos = new THREE.Vector3(), fOne = new THREE.Vector3(1, 1, 1), fUp = new THREE.Vector3(0, 1, 0);
   const dm = new THREE.Matrix4();
@@ -109,14 +110,13 @@ export function mobilierFixe(d: Decor): void {
   for (const [x, y] of [...CAMERAS.map(f => [f.x, f.y]), ...CAMERAS_DECOR]) place([[cyl(0.05, 0.065, 4.2, 7, 0, 2.1, 0), 0x55595b], [box(0.5, 0.05, 0.05, 0.25, 4.15, 0), 0x55595b],
     [ball(0.11, 0.48, 4.05, 0, 1, 0.8, 1), 0xe6e6e2], [cyl(0.08, 0.08, 0.06, 8, 0.48, 4.16, 0), 0xdadad5]], x, y, 0.8);
   detailsFixes(place);   // T123 : armoire de l'obélisque, mâts des projecteurs, barrières rangées (decor/details.ts)
-  if (fParts.length) add(mergeGeometries(fParts)!, vcFlat);
+  if (fParts.length) d.fondre('mobilier-fixe', add(mergeGeometries(fParts)!, vcFlat));   // T390 : avec les cabines et la mosaïque
   // T321 : tambours d'affiches, bouches de métro (pierre, enseigne, plan ; leur fonte est dans les ornements), plaques de bus : un maillage, une texture (decor/mobilier-pres.ts)
   // dessiné en tête des transparents : le couvercle invisible des trémies doit précéder les flaques de la nuit et les taches d'ombre
   { const images = add(imagesMobilier(), materiauImages()); images.name = 't321-affiches'; images.renderOrder = -1; }
-  for (const m of tempMeshes()) scene.add(m);   // couches temporaires (T16 D-6) : moitiés nord et sud, deux draw calls au plus
-  const arms = gateArms(); scene.add(arms.mesh);   // lisses des barrières levantes de la rue Royale (T33a) : un draw call
+  const ch = chantiers(); scene.add(ch.mesh, ch.gabarit);   // couches temporaires (T16 D-6) et lisses des barrières levantes de la rue Royale (T33a) : un draw call
   // T271 : à l'est l'herbe s'arrête avant le grand bassin des Tuileries, dont le reflet est dessous
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const l = sx > 0 ? 90 : 150; add(new THREE.PlaneGeometry(l, 170).rotateX(-Math.PI / 2), lam(0x6f7d52), sx * (WORLD.halfW + 9 + l / 2), -0.02, sz * 106); }
-  d.maj.push(() => arms.update());
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const l = sx > 0 ? 90 : 150; d.fondre('aplats', add(new THREE.PlaneGeometry(l, 170).rotateX(-Math.PI / 2), lam(0x6f7d52), sx * (WORLD.halfW + 9 + l / 2), -0.02, sz * 106)); }
+  d.maj.push(ch.update);
 }
 
