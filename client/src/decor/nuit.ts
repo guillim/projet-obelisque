@@ -26,7 +26,7 @@ import { DRONES, spectacle } from '@shared/drones';
 import { abscisseAllumeur, ALLUMEURS, heureMeneur, poserFestival, procheRoute, surRoute } from '@shared/festival';
 import { construireCube, poserCubeNuit } from './cube';
 import type { Decor } from './contexte';
-import { MUR_TUILERIES } from './bords';
+import { MUR_TUILERIES } from './mur';
 import { fenetresDeNuit, fenetresLoin } from './fenetres-nuit';
 import { DECALQUES, decalquesLampes } from './lampes-pierre';
 import { pharesDeNuit } from './phares';
