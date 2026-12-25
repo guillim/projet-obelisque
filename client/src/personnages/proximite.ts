@@ -11,7 +11,7 @@
  *  l'objectif, quel que soit l'écart ; `dos` : derrière la caméra ; `marge` : ce qu'il faut de plus pour revenir ; `geste` : ce que
  *  la distance de contact gagne pour qui fait ou subit un geste ; `dessus` : hauteur de la caméra au-dessus de sa tête (vu d'un ballon) ; `monte`, `descend` : durée du fondu (s) ; `tenu` : part effacée où ce qu'il
  *  tient à la main ou porte sur la tête disparaît. */
-export const LENTILLE = { loin: [2.0, 2.6], cote: [0.38, 0.72], ouvre: 0.05, contre: [0.55, 0.95], dos: -0.35, marge: 0.3, contact: [0.95, 1.25], geste: 0.9, dessus: [1, 1.6], monte: 0.22, descend: 0.3, tenu: 0.5 } as const;
+export const LENTILLE = { loin: [2.0, 2.6], cote: [0.3, 0.6], ouvre: 0.05, contre: [0.55, 0.95], dos: -0.35, marge: 0.3, contact: [0.95, 1.25], geste: 0.9, dessus: [1, 1.6], monte: 0.22, descend: 0.3, tenu: 0.5 } as const;
 
 const pente = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Force de la règle (0 à 1 ; effacé à partir de 0,5) pour une personne en (x, z), la caméra en (cx, cz) et le joueur en (sx, sz) ; plan du sol du rendu ; `geste` : 1 s'il fait ou
