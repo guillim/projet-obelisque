@@ -5646,6 +5646,12 @@ Non vérifié : rien regardé à l’image ni sur iPhone, temps d’image non me
 - Piège trouvé : la clé de « moi » est négative (-2) ; un « -1 = personne » la confondait, plus aucun témoin ne bougeait pour mes coups.
 - Mesuré : `temoins.test.ts` 14 tests ; node, 350 personnes et un auteur, `pasFoule` 0,04 ms par pas (0,0001 sans coup). Foule d'ambiance : 5 personnes gagnent 2,3 m ; concert : 39 personnes, 0,16 m en moyenne ; marcheur : passe à 1,75 m au lieu de 1,01. En jeu (une sonde) : deux promeneurs de 1,7 et 1,9 m à 3,4 et 3,7 m après un coup de poing.
 - Non fait : tests de rendu, `multi`, image par image des pas, temps d'image, iPhone.
+## T311 — les promeneurs et le public du concert se mêlent (25 déc.)
+
+- Nouveau but `comportements/concert-public.ts` (une ligne dans `registre.ts`, un crochet `marche` dans `But`) et `comportements/public-spontane.ts` (câlins spontanés avec des spectateurs, par `promote()`). `jeu/foule.ts` : un spectateur sorti qu'on vient trouver attend (`vise`). `jeu/rendu.ts` : le promeneur arrivé danse (boucles du concert).
+- Empreintes enregistrées inchangées : sans `goals.public`, le but n'est jamais tenté et ne tire rien.
+- Mesure (node, cinq graines de 20 min, sans joueur), par minute : départs 1,85 à 2,5, arrivées 1,05 à 1,6, câlins avec un spectateur 1,5 à 2,2 ; 3 au plus ; 0,67 m au plus près d'une place de spectateur ; spectateur hors de la foule 12 s au plus.
+- Non fait : aucune bagarre spontanée (règle du 17 déc.) ; groupes et foule d'ambiance ne rejoignent pas ; rien de relayé (B41). Essais de rendu non lancés ; temps d'image non mesuré ; rien sur iPhone.
 ## T299 — sacs et lunettes qui se lisent comme des objets (25 déc., builder-visual, branche `t299-sacs-lunettes`, base `origin/claude/great-faraday-lhth7x` 011404c)
 
 - **Constat** (revue du 25 déc.) : le sac à dos se lisait comme un bloc de mousse blanche (toile crème `0xe9e2d0` en plein soleil sur un pavé arrondi), la sacoche comme une boîte blanche, les lunettes comme une plaque noire hexagonale.
