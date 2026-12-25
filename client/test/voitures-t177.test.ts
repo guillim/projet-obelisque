@@ -12,7 +12,8 @@ import { visible } from '../../shared/dommages';
 import { buildF1 } from '../src/cars-f1';
 import { allure, allureJoueur, lireAllure, PEAUX, PIECE_CONDUCTEUR, PROFILS_ALLURE, sommetConducteur, TEINTES_CHEVEUX, FIXE, HAUT } from '../src/cars-conducteur';
 import { PLAYER_COLORS } from '../../shared/proto';
-import { BOUT_COIN, BOUT_FONDU, fonduBout } from '../src/cars-bouts';
+import { BOUT_FONDU, fonduBout } from '../src/cars-bouts';
+import { BOUT_COIN } from '@shared/traffic';
 import { LANES, LANE_END, lanePoint, WORLD } from '../../shared/world';
 import { hypot } from '../../shared/maths';
 

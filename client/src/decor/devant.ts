@@ -13,7 +13,7 @@
 // sont posées hors de la règle par `horsDevant` (jeu/monde.ts), au chargement comme plus tard (paquet des personnes). Ce qui s'efface déjà par instance (T251, T256) garde sa règle.
 import * as THREE from 'three';
 import { boxU, boxV, SOLIDS, type SolidShape } from '../../../shared/world';
-import { dansAire, zonesOuvertes } from '../../../shared/zones';
+import { dansAire, dansZone, zonesOuvertes } from '../../../shared/zones';
 import { sujetVise } from './efface';
 import { OUVERT, SH } from '../soleil';
 
@@ -32,12 +32,16 @@ export const DEVANT = { entree: 0.1, sortie: 0.25, haut: [0.1, -0.15], taille: 1
 
 /** Familles qui s'effacent déjà par instance (T251, T256) ou que la règle ne touche pas (voitures garées) : elles ne la déclenchent pas. */
 const SANS = new Set(['lamp', 'edgelamp', 'pavilion', 'garee']);
+/** Plateaux où quelqu'un se tient (la chanteuse) : au-dessus d'eux la caméra est au milieu de ce qu'ils portent (T421). */
+const PLATEAUX = new Set(['scene']);
 type P3 = { x: number; y: number; z: number };
 
 /** Quelque chose de solide se dresse-t-il entre la caméra et le joueur ? Repère de la simulation, z : hauteur (caméra, pieds).
  *  `corps` : demi-largeur et demi-longueur du joueur ou de sa voiture ; `tenu` : la trame est déjà posée (marges de sortie).
  *  `dessous` (T160) : ne compte que ce que la caméra surplombe, son aplomb tombant dans l'emprise (dos à la scène du concert, la
- *  caméra est au-dessus du plateau, plus bas qu'elle : l'ellipse laissait le plateau et la chanteuse devant l'objectif). */
+ *  caméra est au-dessus du plateau, plus bas qu'elle : l'ellipse laissait le plateau et la chanteuse devant l'objectif).
+ *  Un plateau où l'on se tient (PLATEAUX) compte dès que la caméra le surplombe et que le joueur est plus bas, même sans le cacher :
+ *  sinon il se referme quand on s'en éloigne et la caméra traverse la chanteuse (T421) ; pas du ballon. */
 export function obstrue(cam: P3, sujet: P3, corps: readonly [number, number], listes: readonly (readonly SolidShape[])[], tenu: boolean, dessous = false): boolean {
   let ux = sujet.x - cam.x, uy = sujet.y - cam.y; const L = Math.sqrt(ux * ux + uy * uy); if (L < 0.5) return false;
   ux /= L; uy /= L;
@@ -49,6 +53,7 @@ export function obstrue(cam: P3, sujet: P3, corps: readonly [number, number], li
     for (let i = 0; i < l.length; i++) { const s = l[i], r = s.kind === 'circle' ? s.r : s.hw + s.hh;
       if (Math.abs(s.x - mx) > demi + r || Math.abs(s.y - my) > demi + r || SANS.has(s.tag)) continue;
       if (dessous && !(s.kind === 'circle' ? (s.x - cam.x) ** 2 + (s.y - cam.y) ** 2 < (s.r + (tenu ? m : 0)) ** 2 : Math.abs(boxU(s, cam.x, cam.y)) < s.hw + (tenu ? m : 0) && Math.abs(boxV(s, cam.x, cam.y)) < s.hh + (tenu ? m : 0))) continue;
+      if (dessous && PLATEAUX.has(s.tag) && s.z < cam.z && sujet.z < s.z - 0.5 && cam.z - sujet.z < DEVANT.ciel) return true;
       // abscisse, le long du segment, du point de l'obstacle le plus proche du joueur (là où la ligne de visée est la plus basse)
       let a = -1;
       if (s.kind === 'circle') {
@@ -118,6 +123,12 @@ export function envahit(cam: P3, vue: Vue, loin: number, listes: readonly (reado
  *  dans les obstacles partagés : le joueur ne peut pas y aller, la caméra si. */
 export function dehors(cam: P3, sujet: P3, tenu: boolean): boolean {
   return cam.z - sujet.z < DEVANT.ciel && !dansAire(cam.x, cam.y, tenu ? DEVANT.bordAire[1] : -DEVANT.bordAire[0]);
+}
+
+/** Dans une rue (une zone), la caméra sortie de l'aire est dans un immeuble (T421) : ses jambages, stores et bandeaux restaient
+ *  autour de l'ellipse, flottants ; tout s'ouvre. Pas sur la place, où elle n'est que derrière une pile ou une balustrade. */
+export function dansFacade(cam: P3, sujet: P3, tenu: boolean): boolean {
+  return dansZone(sujet.x, sujet.y, 0) && dehors(cam, sujet, tenu);
 }
 
 /** Fondu dans le temps : la part monte en `monte` s quand la vue est bouchée, redescend en `descend` s. */
@@ -325,7 +336,7 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
   // profondeur de vue du joueur ; rien n'est rejeté plus loin que son dos
   const d = -centre.z, loin = d - CORPS[1] * DEVANT.dos, e = camera.projectionMatrix.elements, w = camera.matrixWorld.elements;
   axe(VUE.f, w, 8, -1); axe(VUE.r, w, 0, 1); axe(VUE.u, w, 4, 1); VUE.tx = 1 / e[0]; VUE.ty = 1 / e[5];
-  envahi = s.sujet.w > 0 && (envahit(CAM, VUE, loin, LISTES, envahi) || obstrue(CAM, SUJ, CORPS, LISTES, envahi, true));
+  envahi = s.sujet.w > 0 && (envahit(CAM, VUE, loin, LISTES, envahi) || obstrue(CAM, SUJ, CORPS, LISTES, envahi, true) || dansFacade(CAM, SUJ, envahi));
   bouche = envahi || (s.sujet.w > 0 && (dehors(CAM, SUJ, bouche) || obstrue(CAM, SUJ, CORPS, LISTES, bouche)));
   force = fondre(force, bouche, dt); large = fondre(large, envahi, dt); pose = bouche || force > 0;
   // l'objet ouvert est gardé jusqu'à la fin du fondu de retour, sauf si un autre prend sa place ; le joueur qui monte dessus le rend
