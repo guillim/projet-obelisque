@@ -7,6 +7,7 @@ import { fermerZone, ouvrirZone, SOLIDS, staticGap, STATICS } from '@shared/worl
 import { DEFAULT_WALKER, makeWalker, stepWalker } from '@shared/walker';
 import { obstrue } from '../src/decor/devant';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
+import { foot } from '../src/tuning';
 
 const CAT = ZONES.find(z => z.nom === 'tuileries'), texte = fs.readFileSync(path.resolve(import.meta.dirname, '../public/zones', nomPaquet(CAT)), 'utf8');
 const paquet = lirePaquet(await decompresser(deBase64(texte)), CAT, texte.length), sim = paquet.sim;
@@ -24,8 +25,8 @@ describe('parasols des buvettes (B605)', () => {
     expect(SOLIDS.length).toBe(n); expect(STATICS.length).toBe(m);
   });
   it('la caméra la voit, la table seule non (témoin)', () => {
-    // caméra de jeu à 2,9 m, 6 m derrière le joueur ; la toile à 1,5 m devant la caméra, à 1,5 m de côté de l'axe de la table
-    const d = sim.dessus[0], cam = { x: d.x + 1, y: d.y - 1.5, z: 2.9 }, sujet = { x: d.x + 1, y: d.y + 4.5, z: 0 };
+    // caméra de jeu (src/tuning.ts) ; la toile à 1,5 m devant la caméra, à 1,5 m de côté de l'axe de la table
+    const d = sim.dessus[0], cam = { x: d.x + 1, y: d.y - 1.5, z: foot.camHeight }, sujet = { x: d.x + 1, y: d.y - 1.5 + foot.camDist, z: 0 };
     expect(obstrue(cam, sujet, [0.3, 0.3], [[d]], false)).toBe(true);
     expect(obstrue(cam, sujet, [0.3, 0.3], [tables], false)).toBe(false);
   });

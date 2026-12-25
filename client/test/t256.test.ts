@@ -2,6 +2,7 @@
 // et troncs s'effacent entre la caméra et le joueur (`efface.ts`) ; et le branchement de la règle dans le rendu (T251 et T256).
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
+import { foot } from '../src/tuning';
 
 // canevas factice : rien n'est dessiné
 const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }) } as Record<string, unknown>,
@@ -17,8 +18,8 @@ const { EFFACE_FUT } = await import('../src/decor/reverberes');
 const { WORLD, STATICS, EDGE } = await import('@shared/world');
 
 const CORPS: [number, number] = [0.3, 0.3], P = Math.PI;
-/** Caméra du jeu à pied : 6 m derrière le joueur (repère du rendu : z = −y), à 2,9 m. */
-const cam = (x: number, y: number, h: number) => ({ x: x - 6 * Math.cos(h), y: 2.9, z: -(y - 6 * Math.sin(h)) });
+/** Caméra du jeu à pied : celle de src/tuning.ts, derrière le joueur (repère du rendu : z = −y). */
+const cam = (x: number, y: number, h: number) => ({ x: x - foot.camDist * Math.cos(h), y: foot.camHeight, z: -(y - foot.camDist * Math.sin(h)) });
 const compile = (m: THREE.Material, lib = THREE.ShaderLib.lambert) => { const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader, defines: {} }; m.onBeforeCompile(sh as never, null as never); return sh; };
 /** Aire des triangles d'un maillage selon l'axe de leur normale : [est, ouest, dessous]. */
 function aires(g: THREE.BufferGeometry): [number, number, number] {
