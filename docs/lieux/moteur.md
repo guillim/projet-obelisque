@@ -198,7 +198,7 @@ Review 4 found the rue Royale over the budget north of the church: 146 to 148 dr
 
 ## Chained zones (T381, 25 Dec)
 
-Asked for the street from the Madeleine to the department stores and the station, which does not touch the square. The survey (T380) made it a tree, `royale` → `tronchet` → `haussmann` → `havre`, with turned boxes, an oblique gate, and two gates 112 m apart. First place built on it: the rue Tronchet (T383, `tronchet.md`). With no parent in the catalogue every branch below is off (`CHAINE`) and the old rules run unchanged.
+Asked for the street from the Madeleine to the department stores and the station, which does not touch the square. The survey (T380) made it a tree, `royale` → `tronchet` → `haussmann` → `havre`, with turned boxes, an oblique gate, and two gates 112 m apart. Built on it: the rue Tronchet (T383, `tronchet.md`), the boulevard (T389, `haussmann.md`). With no parent in the catalogue every branch below is off (`CHAINE`) and the old rules run unchanged.
 
 **What such a place declares** (rule `catalogue` of `lieu.mjs`, `client/test/lieu/chaine.mjs`; `fiches.py` refuses a bad parent, rank, closing or box):
 - `parent`, a `rang` after its own, `fermeture: "barriere"`, `porte: -2`, `proto` at least the parent's, unit normal (may be oblique).
@@ -206,7 +206,8 @@ Asked for the street from the Madeleine to the department stores and the station
 - **Two gates of one zone:** 210 m apart, or 70 m and hidden from each other by the area's edges.
 - `sansPlace`: metres past the gate from where nothing of the square shows (inherited).
 - **Meshes, by name.** Parent's pack: `porte-<child>` (barrier just past its edge) and a stand-in of the child's street, which the child lists in `remplace` as `zone-<parent>-<mesh>`. Child's pack: `porte` (barrier just before its area starts) and a stand-in of the parent, listed in `repli`. The barrier is what closes the street, not a façade: the player sees the stand-in behind it.
-- **Build order (T383): child, then parent.** The child writes its façades and trees in `tools/lieux/<child>/rangees.json`; the parent's `raccord.rue_loin` redraws them flat. Rebuild both when the child's fronts change.
+- **Build order (T383): child, then parent.** The child writes its façades and trees in `tools/lieux/<child>/rangees.json`; the parent's `raccord.rue_loin` redraws them flat. Rebuild both when the child's fronts change. **Or cut the stand-in from the child's own pack** (T389, `style.voisin`, `commun/voisin.py`): only the triangles a player of the parent can see, so shape, colours and shade are the same by construction; for a building too particular to be redrawn flat.
+- **No `ecran` in a chain:** `sansPlace` hides the whole square, `ecran` only parts of it.
 - **Pieces of the square standing in the new street before `sansPlace`** (a far block, a tree band) must belong to a piece an ancestor replaces: a block north of the Madeleine left `lointain-ville` for `lointain-royale`.
 - Budget: parent plus child, or child plus its child, in one view: 150 calls and 350,000 triangles.
 
