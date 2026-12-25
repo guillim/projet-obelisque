@@ -137,7 +137,7 @@ function camera(k) {
     for (let h = 0; h < 8; h++) {
       const cx = Math.cos(h * Math.PI / 4), cy = Math.sin(h * Math.PI / 4);
       let px = x - cx * foot.camDist, py = y - cy * foot.camDist;
-      glisseMur(z, px, py, cx, cy, out); px += out[0]; py += out[1]; poses++;
+      (k.glisse ?? glisseMur)(z, px, py, cx, cy, out); px += out[0]; py += out[1]; poses++;
       // de la place derrière soi (le segment est dans l'aire) : la caméra doit y être aussi
       let libre = true;
       for (let t = 1; t <= 6 && libre; t++) libre = dedans(x - cx * foot.camDist * t / 6, y - cy * foot.camDist * t / 6);

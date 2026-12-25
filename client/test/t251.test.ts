@@ -3,6 +3,7 @@
 // épaves brûlent, jamais dessinée sous le dessus de la voiture d'où elle sort.
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
+import { DEFAULT_CAM, foot } from '../src/tuning';
 // canevas factice : rien n'est dessiné
 const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), createRadialGradient: () => ({ addColorStop() {} }) } as Record<string, unknown>,
   { get: (o, k: string) => o[k] ?? (() => undefined), set: () => true });
@@ -15,8 +16,8 @@ const { EFFACE_FUT, reverberes } = await import('../src/decor/reverberes');
 const { LUM } = await import('../src/personnages/materiaux');
 const { groundSmooth } = await import('@shared/world');
 
-// Caméra du jeu à pied : 6 m derrière le joueur, à 2,9 m ; le joueur à l'origine, la caméra vers les z positifs
-const CAM = { x: 0, y: 2.9, z: 6 }, MOI = { x: 0, y: 0, z: 0 }, CORPS: [number, number] = [0.3, 0.3], [R, H] = EFFACE_FUT.reverbere;
+// Caméra du jeu à pied : celle de src/tuning.ts ; le joueur à l'origine, la caméra vers les z positifs
+const CAM = { x: 0, y: foot.camHeight, z: foot.camDist }, MOI = { x: 0, y: 0, z: 0 }, CORPS: [number, number] = [0.3, 0.3], [R, H] = EFFACE_FUT.reverbere;
 const fut = (x: number, z: number) => partEffacee(CAM, MOI, CORPS, { x, z }, R, H);
 
 describe('T251 — un fût entre la caméra et le joueur', () => {
@@ -43,7 +44,7 @@ describe('T251 — un fût entre la caméra et le joueur', () => {
   it('ne s\'efface pas vu du ballon, ni couché, et la voiture a sa longueur', () => {
     expect(partEffacee({ x: 0, y: 13.9, z: 7 }, { x: 0, y: 10, z: 0 }, CORPS, { x: 0, z: 3 }, R, H)).toBe(0);
     expect(partEffacee(CAM, MOI, CORPS, { x: 0, z: 3 }, 0.13, 3.8, 0)).toBe(0);
-    const auto = (x: number, z: number) => partEffacee({ x: 0, y: 3.7, z: 8.6 }, MOI, [0.95, 2.3], { x, z }, R, H);
+    const auto = (x: number, z: number) => partEffacee({ x: 0, y: DEFAULT_CAM.height, z: DEFAULT_CAM.dist }, MOI, [0.95, 2.3], { x, z }, R, H);
     expect(auto(0, 5)).toBe(1); expect(auto(1.2, 2)).toBe(0); expect(auto(0, 2.3)).toBe(0);
   });
   it('le shader est écrit avec les mêmes réglages, et rejette des pixels sans transparence', () => {

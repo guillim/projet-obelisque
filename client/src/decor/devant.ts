@@ -34,8 +34,10 @@ const SANS = new Set(['lamp', 'edgelamp', 'pavilion', 'garee']);
 type P3 = { x: number; y: number; z: number };
 
 /** Quelque chose de solide se dresse-t-il entre la caméra et le joueur ? Repère de la simulation, z : hauteur (caméra, pieds).
- *  `corps` : demi-largeur et demi-longueur du joueur ou de sa voiture ; `tenu` : la trame est déjà posée (marges de sortie). */
-export function obstrue(cam: P3, sujet: P3, corps: readonly [number, number], listes: readonly (readonly SolidShape[])[], tenu: boolean): boolean {
+ *  `corps` : demi-largeur et demi-longueur du joueur ou de sa voiture ; `tenu` : la trame est déjà posée (marges de sortie).
+ *  `dessous` (T160) : ne compte que ce que la caméra surplombe, son aplomb tombant dans l'emprise (dos à la scène du concert, la
+ *  caméra est au-dessus du plateau, plus bas qu'elle : l'ellipse laissait le plateau et la chanteuse devant l'objectif). */
+export function obstrue(cam: P3, sujet: P3, corps: readonly [number, number], listes: readonly (readonly SolidShape[])[], tenu: boolean, dessous = false): boolean {
   let ux = sujet.x - cam.x, uy = sujet.y - cam.y; const L = Math.sqrt(ux * ux + uy * uy); if (L < 0.5) return false;
   ux /= L; uy /= L;
   // ce qui est contre le joueur (à côté de lui, sous sa main) ne compte pas
@@ -45,6 +47,7 @@ export function obstrue(cam: P3, sujet: P3, corps: readonly [number, number], li
   for (let k = 0; k < listes.length; k++) { const l = listes[k];
     for (let i = 0; i < l.length; i++) { const s = l[i], r = s.kind === 'circle' ? s.r : s.hw + s.hh;
       if (Math.abs(s.x - mx) > demi + r || Math.abs(s.y - my) > demi + r || SANS.has(s.tag)) continue;
+      if (dessous && !(s.kind === 'circle' ? (s.x - cam.x) ** 2 + (s.y - cam.y) ** 2 < (s.r + (tenu ? m : 0)) ** 2 : Math.abs(boxU(s, cam.x, cam.y)) < s.hw + (tenu ? m : 0) && Math.abs(boxV(s, cam.x, cam.y)) < s.hh + (tenu ? m : 0))) continue;
       // abscisse, le long du segment, du point de l'obstacle le plus proche du joueur (là où la ligne de visée est la plus basse)
       let a = -1;
       if (s.kind === 'circle') {
@@ -276,7 +279,7 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
   // profondeur de vue du joueur ; rien n'est rejeté plus loin que son dos
   const d = -centre.z, loin = d - CORPS[1] * DEVANT.dos, e = camera.projectionMatrix.elements, w = camera.matrixWorld.elements;
   axe(VUE.f, w, 8, -1); axe(VUE.r, w, 0, 1); axe(VUE.u, w, 4, 1); VUE.tx = 1 / e[0]; VUE.ty = 1 / e[5];
-  envahi = s.sujet.w > 0 && envahit(CAM, VUE, loin, LISTES, envahi);
+  envahi = s.sujet.w > 0 && (envahit(CAM, VUE, loin, LISTES, envahi) || obstrue(CAM, SUJ, CORPS, LISTES, envahi, true));
   bouche = envahi || (s.sujet.w > 0 && (dehors(CAM, SUJ, bouche) || obstrue(CAM, SUJ, CORPS, LISTES, bouche)));
   force = fondre(force, bouche, dt); large = fondre(large, envahi, dt); pose = bouche || force > 0;
   parti = large > DEVANT.emporte[parti ? 1 : 0]; dos = loin;
