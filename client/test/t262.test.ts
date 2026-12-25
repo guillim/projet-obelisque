@@ -11,6 +11,8 @@ import { banc, type Banc } from './banc-pose';
 import { chargerPaquet } from './main-tenue.test';
 import { buildConcertView, type ConcertView } from '../src/concert';
 import { FOULE, TENUE, TAILLE, CARRURE } from '../src/personnages/foule';
+import { poserFoule } from '../src/personnages/silhouettes';
+import { B } from '../src/personnages/squelette';
 import { telephonesFoule, TEL_BOUCLES, TEL_F } from '../src/personnages/foule-telephone';
 import { ATTITUDES, ATT_BOUCLES, ATT_F, ATT_MONTE, ECART, boucleAttitude, fonduAttitude } from '../src/personnages/attitudes';
 import { attitudesFoule, type AttFoule } from '../src/personnages/foule-attitudes';
@@ -74,11 +76,11 @@ describe('attitudes de la foule d\'ambiance (T262)', () => {
     expect(Math.min(...larges)).toBeGreaterThan(Math.max(...temoin) + (2 * ECART - Math.max(...temoin)) / 2); expect(Math.max(...larges)).toBeLessThan(2 * ECART + 0.05); expect(Math.max(...mains)).toBeGreaterThan(0.4); expect(Math.min(...mains)).toBeGreaterThan(0.03);
   });
   it('même pose des deux côtés de la bascule (14 m et 16 m), pieds compris', () => {
-    let pire = 0, pirePieds = 0, n = 0;
-    for (const i of gens.slice(0, 20)) for (const [d0, d1] of [[14.6, 13.4], [15.4, 16.6]]) { t = instant(i, 300 + 40 * n, 3); let av: Corps | null = null;
+    let pire = 0, pirePieds = 0, n = 0; const vues = new Set<number>();
+    for (const i of gens.slice(0, 20)) for (const [d0, d1] of [[14.6, 13.4], [15.4, 16.6]]) { t = instant(i, 300 + 40 * n, 3); vues.add(atts.att(i, t)); let av: Corps | null = null;
       for (let k = 0; k <= 80; k++) { const r = image(i, d0 + (d1 - d0) * Math.min(1, k / 12)); if (av && av.complet !== r.complet) { n++; pire = Math.max(pire, bouge(r, av, [0, 1, 2, 3, 4, 5])); pirePieds = Math.max(pirePieds, bouge(r, av, PIEDS)); } av = r; } }
     dire('bascules', n, ': os au plus', (100 * pire).toFixed(1), 'cm, pieds', (100 * pirePieds).toFixed(1), 'cm');
-    expect(n).toBeGreaterThanOrEqual(36); expect(pire).toBeLessThan(0.06); expect(pirePieds).toBeLessThan(0.03);
+    expect(n).toBeGreaterThanOrEqual(36); expect(pire).toBeLessThan(0.06); expect(pirePieds).toBeLessThan(0.03); expect(vues.size, 'attitudes vues à la bascule').toBe(ATTITUDES.length);
   });
   it('pas de changement de corps pendant qu\'on prend une attitude ; les pieds ne bougent pas, les mains sans saut', () => {
     let saut = 0, glisse = 0, n = 0, course = 0;
@@ -97,6 +99,22 @@ describe('attitudes de la foule d\'ambiance (T262)', () => {
       bras = Math.max(bras, bouge(av, haut, MAINS)); expect(atts.poids(i, t)).toBe(1); }
     dire('approche : main au plus', (100 * saut).toFixed(1), 'cm par image, pied', (100 * glisse).toFixed(2), 'cm ; bras défaits de', bras.toFixed(2), 'm');
     expect(saut).toBeLessThan(0.05); expect(glisse).toBeLessThan(0.004); expect(bras).toBeGreaterThan(0.3);
+  });
+  it('aucune aile : pour chaque attitude, modèle, niveau et côté, aucun long bord du buste ou du haut du bras ne s\'étire au-delà de 1,5 fois l\'appui', () => {
+    // Bras levé sur un corps de 110 triangles : un triangle du buste part avec le coude (revue de T262, « cape » rose de l'aisselle au coude).
+    // Mesure : triangles dont un sommet suit surtout le buste, une clavicule ou le haut d'un bras ; plus long bord posé (plus de 15 cm)
+    // rapporté au même bord dans l'appui pieds écartés. Les cinq attitudes gardées : 1,44 au plus ; bras qui appelle d'avant : 1,95 à 2,10.
+    const ZONE = new Set([B.spine_01, B.spine_02, B.spine_03, B.clavicle_l, B.clavicle_r, B.upperarm_l, B.upperarm_r]), par = lignes / FOULE.length, pires = ATTITUDES.map(() => 0);
+    const base = (l: number) => { let k = boucleBase(); for (let q = 0; q < l - ATT_BOUCLES; q++) k += ATT_F[q]; return k; }, v = (Q: Float32Array, k: number) => new THREE.Vector3(Q[k * 3], Q[k * 3 + 1], Q[k * 3 + 2]);
+    let vus = 0;
+    for (const m of foules) { const s = +m.name[6], g = m.geometry, ix = g.getIndex()!.array, bo = g.getAttribute('aOs'), po = g.getAttribute('aPoids'), dom = (k: number) => Math.round(bo.getComponent(k, po.getX(k) >= 0.5 ? 0 : 1));
+      for (const c of [0, 1]) { const A = poserFoule(g, os, (s * par + base(boucleAttitude(-1, c))) * L);
+        ATTITUDES.forEach((_, a) => { const P = poserFoule(g, os, (s * par + base(boucleAttitude(a, c))) * L);
+          for (let q = 0; q < ix.length; q += 3) { const k3 = [ix[q], ix[q + 1], ix[q + 2]]; if (!k3.some(k => ZONE.has(dom(k)))) continue;
+            const bord = (Q: Float32Array) => Math.max(v(Q, k3[0]).distanceTo(v(Q, k3[1])), v(Q, k3[1]).distanceTo(v(Q, k3[2])), v(Q, k3[2]).distanceTo(v(Q, k3[0])));
+            if (bord(P) > 0.15) { vus++; pires[a] = Math.max(pires[a], bord(P) / bord(A)); } } }); } }
+    dire('plus long bord, attitude / appui :', ATTITUDES.map((at, a) => `${at.nom} ${pires[a].toFixed(2)}`).join(', '), ';', vus, 'triangles jugés sur', foules.length, 'maillages');
+    expect(foules.length).toBe(FOULE.length * 3); expect(vus).toBeGreaterThan(1000); for (const [a, at] of ATTITUDES.entries()) { expect(pires[a], at.nom).toBeLessThan(1.5); expect(pires[a], at.nom).toBeGreaterThan(1.02); }
   });
   it('contraste au loin : rien à la prise de corps (14 m), plein à 18,5 m ; tailles étalées', () => {
     const m = /LOIN_FOULE = vec2\( ([\d.]+), ([\d.]+) \)/.exec(CONTRASTE_LOIN)!, d0 = +m[1], d1 = +m[2], f = (d: number) => THREE.MathUtils.smoothstep(d, d0, d1);

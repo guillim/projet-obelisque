@@ -1,8 +1,7 @@
 // Attitudes de la foule d'ambiance (T262, B552) : de 14 à 30 m une personne fait 25 à 50 pixels de haut, et les maintiens de T78 (main
 // sur la hanche, à la poche) ne s'y lisent pas : tout le monde est un piquet. Ici ce qui change la SILHOUETTE. (1) Les pieds : qui prend
 // des attitudes se tient pieds écartés (ECART), tout le temps, sur ses deux corps : un pied ne glisse donc jamais. (2) Les bras et la
-// tête : mains sur les hanches, bras décollés du corps, bras croisés, main en visière, à la nuque, au menton, bras tendu qui montre,
-// bras levé qui appelle. Chacun en change lentement : il la prend en PASSAGE_ATT s, la tient, la quitte. La même fonction pose le corps
+// tête : mains sur les hanches, bras décollés du corps, bras croisés, téléphone à l'oreille, main au menton. Chacun en change lentement : il la prend en PASSAGE_ATT s, la tient, la quitte. La même fonction pose le corps
 // de foule (lignes cuites par rendu.ts : appui pieds écartés, attitude tenue, montée image par image) et le personnage complet (couche
 // `attitude`, Pose.attitude) : rien ne change à la bascule de 14 m. Sous FONDU[1] m de la caméra les bras se défont (ils redescendent
 // quand on approche) : à moins de FONDU[0] m bras et tête sont ceux d'avant T262.
@@ -12,19 +11,19 @@ import { ORDRE, type FabriqueCouche } from './couche';
 
 type V3 = readonly [number, number, number];
 /** Une attitude : directions du bras et de l'avant-bras (avant, haut, vers l'extérieur de son côté), bras « A » (côté de l'appui) puis
- *  bras « B » (absent : il garde le clip) ; tête (lacet vers le côté A, tangage vers le haut, rad) ; tenue (s ; 0 : jusqu'à la fin
- *  du créneau) ; part : poids dans le tirage (les silhouettes larges d'abord). */
-interface Attitude { nom: string; a?: readonly [V3, V3]; b?: readonly [V3, V3]; lacet: number; tangage: number; tenue: number; part: number }
-const HANCHE: readonly [V3, V3] = [[-0.2, -0.85, 0.48], [0.38, -0.65, -0.65]], LIBRE: readonly [V3, V3] = [[0.05, -0.95, 0.3], [0.15, -0.97, 0.18]];
+ *  bras « B » ; tête (lacet vers le côté A, tangage vers le haut, rad) ; part : poids dans le tirage (les silhouettes larges d'abord). */
+interface Attitude { nom: string; a: readonly [V3, V3]; b: readonly [V3, V3]; lacet: number; tangage: number; part: number }
+// T262, deuxième passe : sur les corps de foule (110 triangles au fond) un bras levé au-dessus de l'épaule tire une « aile » du buste au
+// coude (h1 surtout, chemise ample), et un avant-bras tendu loin du corps n'est qu'un trait d'un pixel. Règle : le coude reste sous la ligne
+// des épaules, près du corps, et c'est l'avant-bras qui fait le geste. Retirés : main en visière, main à la nuque, bras qui montre, bras
+// qui appelle (plus long bord d'un triangle du buste ou du bras × 1,6 à 2,1 ; les cinq gardés : × 1,44 au plus ; t262.test.ts).
+const HANCHE: readonly [V3, V3] = [[-0.1, -0.94, 0.32], [0.376, -0.753, -0.538]], LIBRE: readonly [V3, V3] = [[0.05, -0.95, 0.3], [0.15, -0.97, 0.18]];
 export const ATTITUDES: readonly Attitude[] = [
-  { nom: 'hanches', a: HANCHE, b: HANCHE, lacet: 0.35, tangage: 0, tenue: 0, part: 3 },
-  { nom: 'decolle', a: LIBRE, b: LIBRE, lacet: -0.4, tangage: 0, tenue: 0, part: 3 },
-  { nom: 'croises', a: [[0.36, -0.92, -0.06], [0.36, 0.12, -0.92]], b: [[0.36, -0.92, -0.06], [0.42, 0.26, -0.87]], lacet: -0.45, tangage: 0, tenue: 0, part: 2 },
-  { nom: 'visiere', a: [[0.62, 0.38, 0.68], [-0.1, 0.55, -0.83]], b: LIBRE, lacet: 0.3, tangage: 0.12, tenue: 0, part: 2 },
-  { nom: 'nuque', a: [[-0.05, 0.45, 0.89], [-0.45, 0.3, -0.84]], b: HANCHE, lacet: -0.25, tangage: -0.15, tenue: 0, part: 1 },
-  { nom: 'menton', a: [[0.45, -0.88, 0.08], [0.25, 0.9, -0.36]], b: [[0.25, -0.96, 0.05], [0.4, 0.05, -0.91]], lacet: 0.2, tangage: -0.1, tenue: 0, part: 1 },
-  { nom: 'montre', a: [[0.75, 0.05, 0.66], [0.8, 0.12, 0.59]], b: LIBRE, lacet: 0.5, tangage: 0.05, tenue: 6, part: 1 },
-  { nom: 'appelle', a: [[0.1, 0.85, 0.5], [0.05, 0.98, 0.2]], b: LIBRE, lacet: 0.15, tangage: 0.1, tenue: 4, part: 1 },
+  { nom: 'hanches', a: HANCHE, b: HANCHE, lacet: 0.35, tangage: 0, part: 3 },
+  { nom: 'decolle', a: LIBRE, b: LIBRE, lacet: -0.4, tangage: 0, part: 3 },
+  { nom: 'croises', a: [[0.36, -0.92, -0.06], [0.36, 0.12, -0.92]], b: [[0.36, -0.92, -0.06], [0.42, 0.26, -0.87]], lacet: -0.45, tangage: 0, part: 2 },
+  { nom: 'oreille', a: [[0.2, -0.92, 0.33], [0, 0.93, -0.37]], b: LIBRE, lacet: 0.15, tangage: -0.05, part: 2 },
+  { nom: 'menton', a: [[0.45, -0.88, 0.08], [0.25, 0.9, -0.36]], b: [[0.25, -0.96, 0.05], [0.4, 0.05, -0.91]], lacet: 0.2, tangage: -0.1, part: 1 },
 ];
 /** Demi-écart des pieds (m) de qui prend des attitudes : 33 cm entre les chevilles, contre une vingtaine pour les maintiens de T73. */
 export const ECART = 0.165;

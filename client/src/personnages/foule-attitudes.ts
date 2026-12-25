@@ -22,7 +22,7 @@ export function attitudesFoule(n: number, appui: (i: number) => number): AttFoul
   const duree = (i: number) => CRENEAU[0] + (CRENEAU[1] - CRENEAU[0]) * tirage(i, 21);
   const creneau = (i: number, t: number) => t / duree(i) + tirage(i, 22) + 8;
   const att = (i: number, t: number) => { if (!qui[i]) return -1; const s = Math.floor(creneau(i, t)); return tirage(i, 100 + s) < SANS ? -1 : LOT[Math.min(LOT.length - 1, Math.floor(tirage(i, 300 + s) * LOT.length))]; };
-  const poids = (i: number, t: number) => { const a = att(i, t); if (a < 0) return 0; const u = creneau(i, t), L = duree(i), age = (u - Math.floor(u)) * L, fin = ATTITUDES[a].tenue || L;
-    return sstep(0, PASSAGE_ATT, age) * (1 - sstep(fin - PASSAGE_ATT, fin, age)); };
+  const poids = (i: number, t: number) => { const a = att(i, t); if (a < 0) return 0; const u = creneau(i, t), L = duree(i), age = (u - Math.floor(u)) * L;
+    return sstep(0, PASSAGE_ATT, age) * (1 - sstep(L - PASSAGE_ATT, L, age)); };
   return { qui, cote, att, poids, passe: (i, t) => { const w = poids(i, t); return w > 0 && w < 1; } };
 }
