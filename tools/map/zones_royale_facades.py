@@ -70,20 +70,23 @@ def _vitre(T, x0, z0, x1, z1, c, m=None):
 
 
 def _etalage(T, x0, z0, x1, z1):
-    """Vitrine : verre sombre, étalage éclairé au pied, sans rien de lisible."""
-    r = T.r; h = 0.45 + 0.25 * r.rand(); H = z1 - z0
-    # fond de boutique éclairé d'en haut, plus sombre vers le sol, et le reflet de la rue dans le haut du verre
-    for k in range(8): T.R(x0, z0 + H * k / 8, x1, z0 + H * (k + 1) / 8, tuple(int(v * (0.55 + 0.75 * k / 7)) for v in (104, 88, 66)), VITRINE)
-    T.R(x0, z1 - 0.16, x1, z1, (58, 54, 50), VITRINE)
-    for k in range(max(2, int((x1 - x0) / 0.4))):
-        xs = x0 + (x1 - x0) * (k + 0.5) / max(2, int((x1 - x0) / 0.4)); T.R(xs - 0.035, z1 - 0.24, xs + 0.035, z1 - 0.17, (255, 240, 206), VITRINE); T.R(xs - 0.1, z1 - 0.62, xs + 0.1, z1 - 0.26, (168, 144, 108), VITRINE)
-    T.R(x0 + 0.05, z0 + 0.03, x1 - 0.05, z0 + h * 0.55, (196, 184, 162), VITRINE); T.R(x0 + 0.05, z0 + h * 0.5, x1 - 0.05, z0 + h * 0.55, (232, 222, 200), VITRINE)
-    n = max(1, int((x1 - x0) / 0.42))
-    for k in range(n):                                                    # objets sur l'estrade : coffrets, bustes, étoffes, sans rien de lisible
-        xa = x0 + 0.08 + (x1 - x0 - 0.16) * k / n; w = (x1 - x0 - 0.16) / n * (0.4 + 0.35 * r.rand()); c = [(214, 186, 136), (150, 60, 52), (236, 228, 212), (66, 84, 104), (44, 42, 44), (180, 128, 92)][r.randint(6)]
-        ht = (0.2 + 0.95 * r.rand() ** 1.5) * min(1.0, H / 2.4); zb = z0 + h * 0.55
-        T.R(xa, zb, xa + w, zb + ht, c, VITRINE); T.R(xa, zb, xa + w * 0.35, zb + ht, tuple(int(v * 0.72) for v in c), VITRINE)
-        if ht > 0.7: T.demi(xa + w / 2, zb + ht, w * 0.28, c, VITRINE, 0, 360)
+    """Vitrine (T282) : une caisse sombre vue à travers le verre, éclairée au milieu par sa rampe, joues et plafond dans l'ombre,
+    estrade basse et quelques objets sur des socles, en tons sourds. Rien de lisible."""
+    r = T.r; H = z1 - z0; W = x1 - x0
+    for k in range(10):
+        f = 0.4 + 0.55 * math.sin(math.pi * (k + 0.5) / 10) ** 2; T.R(x0, z0 + H * k / 10, x1, z0 + H * (k + 1) / 10, tuple(int(v * f) for v in (96, 88, 78)), VITRINE)
+    T.R(x0, z0, x0 + 0.08, z1, (30, 29, 29), VITRINE); T.R(x1 - 0.05, z0, x1, z1, (46, 44, 42), VITRINE); T.R(x0, z1 - 0.15, x1, z1, (26, 25, 26), VITRINE)
+    n = max(2, int(W / 0.45))
+    for k in range(n): xs = x0 + W * (k + 0.5) / n; T.R(xs - 0.025, z1 - 0.21, xs + 0.025, z1 - 0.16, (250, 236, 208), VITRINE)
+    zb = z0 + 0.26; T.R(x0 + 0.08, z0, x1 - 0.05, zb, (112, 104, 94), VITRINE); T.R(x0 + 0.08, zb - 0.03, x1 - 0.05, zb, (164, 156, 142), VITRINE)
+    n = max(1, int(W / 0.55))
+    for k in range(n):
+        w = W / n * (0.3 + 0.25 * r.rand()); xa = x0 + 0.1 + (W - 0.2) * (k + 0.5) / n - w / 2
+        c = [(176, 160, 132), (118, 62, 58), (204, 198, 186), (70, 84, 98), (52, 50, 52), (150, 118, 92)][r.randint(6)]
+        hs = 0.22 + 0.4 * r.rand(); ht = (0.22 + 0.55 * r.rand()) * min(1.0, H / 2.4)
+        T.R(xa - 0.04, zb, xa + w + 0.04, zb + hs, (92, 86, 78), VITRINE); T.R(xa - 0.04, zb + hs - 0.025, xa + w + 0.04, zb + hs, (150, 142, 128), VITRINE)
+        T.R(xa, zb + hs, xa + w, zb + hs + ht, c, VITRINE); T.R(xa, zb + hs, xa + w * 0.35, zb + hs + ht, tuple(int(v * 0.7) for v in c), VITRINE)
+        if ht > 0.45: T.demi(xa + w / 2, zb + hs + ht, w * 0.3, c, VITRINE, 0, 360)
 
 
 def _ombre_arc(T, cx, zs, z0, ray):
@@ -166,7 +169,10 @@ def rangee_sud(T, Z0):
                     xa, xb = (cx - ray + 0.2, cx - 0.06) if s < 0 else (cx + 0.06, cx + ray - 0.2)
                     for k in range(4):
                         za = 0.22 + k * 1.05; zb = za + (0.9 if k else 0.8)
-                        R(xa, za, xb, zb, tuple(int(v * 0.7) for v in bois), T.PEINT); R(xa + 0.09, za + 0.09, xb - 0.09, zb - 0.09, tuple(min(255, int(v * 1.22)) for v in bois), T.PEINT)
+                        # T282 : panneau à table saillante. Moulure creuse (ombre en haut et à gauche, lumière en bas et à droite), puis la table
+                        t = lambda k, d=0: tuple(min(255, int(v * k) + d) for v in bois)
+                        R(xa, za, xb, zb, t(0.5), T.PEINT); R(xa + 0.035, za, xb, zb - 0.035, t(1.7, 14), T.PEINT); R(xa + 0.035, za + 0.035, xb - 0.035, zb - 0.035, t(0.82), T.PEINT)
+                        R(xa + 0.11, za + 0.11, xb - 0.11, zb - 0.11, t(0.5), T.PEINT); R(xa + 0.11, za + 0.14, xb - 0.14, zb - 0.11, t(1.75, 16), T.PEINT); R(xa + 0.14, za + 0.14, xb - 0.14, zb - 0.14, t(1.2, 4), T.PEINT)
                 R(cx - 0.025, 0, cx + 0.025, zs - 0.1, tuple(int(v * 0.5) for v in bois), T.PEINT)
                 for s in (-1, 1): R(cx + s * 0.16 - 0.035, 1.22, cx + s * 0.16 + 0.035, 1.32, (196, 164, 92), T.PEINT)
                 R(cx - ray + e, 0, cx + ray - e, 0.16, tuple(int(v * 0.55) for v in bois), T.PEINT)

@@ -64,7 +64,8 @@ export const ROYALE_Y0 = 195, ROYALE_CROUPE = 2.2;
 export const ROYALE_HAUT: [number, number][] = [[16, 19.5], [20.72, 24.2]];
 /** T260 : le temple lointain de la Madeleine, aux cotes du relevé (centre, entablement de w × d, plancher `socle`, colonnes `col`,
  *  entablement `ent`, fronton). L'église de la zone a les mêmes axes et passe juste devant chacune de ses faces (`t260.test.mjs`). */
-export const MADELEINE = { y: 561.7, w: 42.4, d: 100.6, socle: 4.4, col: 19.8, nf: 8, nc: 16, dos: false, rayon: 0.72, ent: 3.55, fronton: 8.35, debord: 1, cella: [2.8, 31.2, 82.6] as [number, number, number] };
+export const MADELEINE = { y: 561.7, w: 42.4, d: 100.6, socle: 4.4, col: 19.8, nf: 8, nc: 16, dos: false, rayon: 0.72, ent: 3.55, fronton: 8.35, debord: 1, cella: [2.8, 31.2, 82.6] as [number, number, number],
+  pierre: [0.43, 0.4, 0.34] as V3, fond: [0.09, 0.085, 0.08] as V3 };
 /** T260 : part de soleil que le sol à l'ombre de la rue et de l'église reçoit des façades ensoleillées d'en face et du ciel ouvert
  *  (l'ombre cuite du paquet n'y couvre que 1 − cette part : `REBOND`, tools/map/zones_royale.py). Sans elle la rue entière, presque
  *  toute à l'ombre l'après-midi, était bien plus sombre et bleue que les ombres de la place. */
@@ -72,6 +73,9 @@ export const ROYALE_REBOND = 0.4;
 /** T271 : teinte des murs lointains de la rue (pierre blonde des photos) et, pour ceux de l'ouest qui tournent le dos au soleil, lumière
  *  chaude renvoyée par les façades d'en face : les mêmes que dans le paquet (`PIERRE_S`, `RENVOI`, tools/map/zones_royale*.py). */
 export const ROYALE_PIERRE = [0.94, 0.89, 0.8], ROYALE_RENVOI = [2.3, 1.95, 1.6];
+/** T282 : ce qui ramène la rue et le temple lointains aux teintes que la zone montre du même point (mesuré à la porte, zone fermée puis
+ *  ouverte) : mur de l'est au soleil, mur de l'ouest dos au soleil, pierre et fond du porche du temple. Sans cela le relais se voyait. */
+export const ROYALE_LOIN_EST = [0.87, 0.845, 0.79], ROYALE_LOIN_DOS = [1.0, 0.93, 0.81];
 const V_FAC = [0.003, 0.51], V_MAN = [0.518, 0.656], V_ZINC = [0.668, 0.742], V_FEU = [0.754, 0.871];   // façade (21 m), mansarde (4,5 m), zinc à plat, feuillage
 /** Sols (B296) : un autre point de la même bande blanche, que le nuanceur de sommets reconnaît au-dessus de `V_SOL_SEUIL`. */
 export const SOL_UV = [0.5, 0.955, 0.5, 0.955], V_SOL_SEUIL = 0.948;
@@ -341,7 +345,8 @@ function disque(m: Maille, x: number, y: number, rad: number, t: V3, h: number, 
   for (let k = 0; k < n; k++) { const a0 = rot + k / n * Math.PI * 2, a1 = rot + (k + 1) / n * Math.PI * 2; m.tri([x, h, -y], [x + Math.cos(a0) * rad, h, -(y + Math.sin(a0) * rad)], [x + Math.cos(a1) * rad, h, -(y + Math.sin(a1) * rad)], t); }
 }
 /** Temple à colonnes : socle, cella dans l'ombre, colonnes de face (et de dos, et de côté), entablement, fronton, toit à deux pentes. */
-function temple(m: Maille, cx: number, cy: number, w: number, d: number, rot: number, o: { socle: number; col: number; nf: number; nc: number; dos: boolean; rayon: number; ent: number; fronton: number; debord: number; cella: [number, number, number] }): void {
+function temple(m: Maille, cx: number, cy: number, w: number, d: number, rot: number, o: { socle: number; col: number; nf: number; nc: number; dos: boolean; rayon: number; ent: number; fronton: number; debord: number; cella: [number, number, number]; pierre: V3; fond: V3 }): void {
+  const CLAIR = o.pierre, MUR_OMBRE = o.fond;
   const P = repere(cx, cy, rot), S = (lx: number, ly: number): [number, number] => { const q = P(lx, ly, 0); return [q[0], -q[2]]; };
   boite(m, cx, cy, w + o.debord, d + o.debord, rot, 0, o.socle, CLAIR, CLAIR, 0.8);
   boite(m, ...S(0, o.cella[0]), o.cella[1], o.cella[2], rot, o.socle, o.socle + o.col, MUR_OMBRE);
