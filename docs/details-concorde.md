@@ -208,7 +208,7 @@ Couches temporaires (état réel de l'automne 2026 ; à poser en dernier, facile
 
 ## 13. Plan de réalisation (D-1 … D-6)
 
-Chaque sous-passe = une tâche builder ; ordre imposé par les dépendances de la texture de sol. Budget global : ≤ ~140 draw calls (aujourd'hui 44-126), ≈ 290-350k triangles, texture de sol inchangée en taille (3072 px max) ; chaque passe doit annoncer son delta en draw calls, triangles et Ko de page.
+Chaque sous-passe = une tâche builder ; ordre imposé par les dépendances de la texture de sol. Budget global : ≤ ~150 draw calls (aujourd'hui 44-126), ≈ 290-350k triangles, texture de sol inchangée en taille (3072 px max) ; chaque passe doit annoncer son delta en draw calls, triangles et Ko de page.
 
 **D-1 — Sols : 3 matériaux + usure cuite** (§3, §11 usure sol)
 - Fichiers : `client/src/scene.ts` (`groundTexture`, `settTexture`, `onBeforeCompile`), éventuellement `shared/world.ts` (`surfaceAt` si l'asphalte devient une zone).

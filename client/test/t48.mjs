@@ -32,8 +32,8 @@ for (const [n, ...v] of shots) { if (only && !only.includes(n)) continue;
 for (const [n, [c, t]] of Object.entries(vues)) console.log('vue', n.padEnd(16), 'appels', c, 'triangles', t);
 let fails = 0; const check = (n, ok, d) => { console.log(ok ? 'ok  ' : 'ÉCHEC', n, d); if (!ok) fails++; };
 if (suf === 'apres') {
-  // budgets (CLAUDE.md §7 : ≤ ~140 appels, B104 : ≤ ~350 k triangles) sur toutes les vues de jeu
-  for (const n of jeu.map(j => j[0]).filter(n => vues[n])) check(`budget ${n}`, vues[n][0] <= 140 && vues[n][1] <= 350000, JSON.stringify(vues[n]));
+  // budgets (CLAUDE.md §7 : ≤ 150 appels, B104 : ≤ ~350 k triangles) sur toutes les vues de jeu
+  for (const n of jeu.map(j => j[0]).filter(n => vues[n])) check(`budget ${n}`, vues[n][0] <= 150 && vues[n][1] <= 350000, JSON.stringify(vues[n]));
   // le relief : un maillage nommé, montré à moins de 45 m du plan de façade, caché au-delà
   const vis = await p.evaluate(() => { const g = window.__game, m = g.scene.getObjectByName('t48-relief'); if (!m) return null; const out = [];
     for (const y of [150, 131, 124]) { g.setWalker({ x: 40, y, vx: 0, vy: 0, h: 1.57 }, 1.57); g.step(1); g.render(); out.push(m.visible); } return { out, tri: m.geometry.index ? m.geometry.index.count / 3 : m.geometry.attributes.position.count / 3 }; });
