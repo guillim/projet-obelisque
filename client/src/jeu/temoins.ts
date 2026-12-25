@@ -2,6 +2,7 @@
 // temoinsPas, à chaque pas, fait garder leurs distances. Rien n'est envoyé : chaque téléphone a ses témoins, comme sa foule.
 import { agression, FOULE, makeTemoins, oublier, pasFoule, pasPromeneurs, VUE, type Contexte, type Point } from '@shared/comportements/temoins';
 import { friendOf } from '@shared/friend';
+import { lacher } from '@shared/npc';
 import { RK } from './calins';
 import { angry, K_ME, NOBODY } from './coups';
 import { crowd, DT, minds, PED_AMB, PED_N, pedGo, peds, pedSt, promo, shown, specPos, walker, world } from './monde';
@@ -41,6 +42,8 @@ export function coupVu(from: number, to: number): void {
     for (let i = 0; i < crowd.n; i++) { const s = specPos[i]; if (Math.abs(s.x - p.x) <= VUE && !specSkip(i)) voit(FOULE + i, s.x, s.y); }
   }, allie);
 }
+/** Changement de monde (passage) : plus de poursuite ni de distance gardée ; chacun se souvient encore. */
+export function apaiser(): void { temoins.auteurs.clear(); lacher(minds); }
 export function temoinsPas(): void {
   oublier(temoins, DT);
   pasPromeneurs(temoins, C, peds, PED_AMB, pedGo, DT);

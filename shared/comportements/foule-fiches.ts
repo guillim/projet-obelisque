@@ -5,12 +5,14 @@ import type { AmbCrowd } from '../ambiance';
 import { donnerCaracteres, tirerCaractere } from './caractere';
 import { makePersonne, type Personne } from './memoire';
 
+/** Caractère d'une place de zone : celui de son groupe, sinon le sien. */
+export const caractereZone = (c: AmbCrowd, i: number) => tirerCaractere(c.amb.grp[i] >= 0 ? c.amb.grp[i] : i);
 export function fichesFoule(c: AmbCrowd): Personne[] {
   const fiches = Array.from({ length: c.n }, () => makePersonne());
   const repartir = (de: number, a: number, groupe: (i: number) => number, graine: number) =>
     donnerCaracteres(fiches.slice(de, a).map((pers, k) => ({ pers, g: groupe(de + k) })), a - de, -1, graine);
   repartir(0, c.n0, () => -1, 315);
   repartir(c.n0, c.amb.fin, i => c.amb.grp[i], 316);
-  for (let i = c.amb.fin; i < c.n; i++) fiches[i].caractere = tirerCaractere(i);
+  for (let i = c.amb.fin; i < c.n; i++) fiches[i].caractere = caractereZone(c, i);
   return fiches;
 }
