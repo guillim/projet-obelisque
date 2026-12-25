@@ -32,7 +32,6 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T160 | **Closer, lower camera on foot and in the car** (third look, item 1; B135) | doing | builder-visual | Owner, 25 Dec, after seeing the three views: « partons sur la numéro 2 ». On foot 4.7 m / 2.35 m up (was 6 / 2.9), in the car 7.2 / 2.95 (was 8.6 / 3.7): hero from 24 % to about 31 % of the screen height |
 | T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (B440) | doing | builder-gameplay | Owner, 25 Dec: take the loss (« conservons les 13% de circulation en moins »). End behind the Saint-Honoré corner; trial on `t194-fin-de-voie`; old page/server pairs must keep working. `zones.md`, Limits |
 | T401 | **Rare spontaneous scuffles between passers-by** (B642; owner, 25 Dec: « c'est une bonne idée, mais assez rare dans le jeu ») | doing | builder-gameplay | Never on the player unprovoked. `comportements.md` |
-| T391 | **Crowd views under 350,000 triangles** | doing | builder-visual | After T371, T390 and with B745. (78,−64) heading 135°: 529,024 at night, 442,015 by day; 1,192 of 3,528 night views over. Behind the stage the hidden audience is still drawn. Same look, fewer calls too. Backlog B743, B744 |
 | T393 | **People who belong in the night and in the snow** (B629, B639, B669) | doing | builder-visual | At night people near the camera are day-bright and saturated on dark ground, sunglasses on; in the Christmas world bare arms and shorts. Backlog B746, B747 |
 
 ## Backlog (not ordered, not started)
