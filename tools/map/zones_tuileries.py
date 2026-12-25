@@ -10,7 +10,7 @@ les dessine), tout le reste est dans le paquet. Aucune statue n'est copiée d'un
 import json, math, os
 import numpy as np
 from PIL import Image, ImageDraw
-from zones_outils import Ombres, Maille, Relief, Feuille, SH, PIERRE_SOLEIL
+from zones_outils import Ombres, Maille, Relief, Feuille, SH, VERS_SOLEIL, lin
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 X_PLACE = 106.5                      # WORLD.halfW : le sol de la place s'arrête là
@@ -22,10 +22,10 @@ ARBRE, ARBRE_LOIN, EAU = 'arbre', 'arbre-loin', 'eau-bassin'      # modèles et 
 AIRE = [(X_PLACE - 3.2, -2.9, 110.0, 2.9), (108.2, -14.5, 140.0, 14.5), (137.0, -90.6, 260.0, 90.6),
         (257.0, Y_SUD, X_JEU, 113.0), (257.0, 110.0, X_JEU, 137.5), (271.0, 134.5, X_JEU, Y_NORD)]
 
-PIERRE, PIERRE_B, SOCLE, BALUSTRE = (196, 195, 188), (206, 204, 196), (176, 174, 166), (150, 147, 138)
-MARBRE, GRAVIER, TERRE, HERBE = (214, 208, 196), (236, 227, 206), (232, 216, 184), (122, 164, 78)
+PIERRE, PIERRE_B, SOCLE, BALUSTRE = (200, 197, 186), (210, 207, 197), (180, 177, 166), (170, 166, 154)
+MARBRE, GRAVIER, TERRE, HERBE = (214, 208, 196), (218, 203, 174), (226, 198, 152), (122, 164, 78)
 PAVE, FONTE, VERT, VERT_B = (176, 177, 174), (59, 74, 71), (84, 128, 64), (70, 100, 62)
-FEUILLE, HAIE, ZINC, VITRE, BOIS = (72, 84, 50), (58, 72, 38), (128, 140, 150), (44, 52, 58), (74, 66, 56)
+HAIE, ZINC, VITRE, BOIS, KIOSQUE = (72, 94, 46), (128, 140, 150), (44, 52, 58), (104, 90, 72), (66, 98, 78)
 
 
 def geo(e): return e.get('s') or e.get('l') or [e['p']]
@@ -80,6 +80,23 @@ def bandes(p, pas, x0, x1):
         ys = sorted(ya + (xm - xa) * (yb - ya) / (xb - xa) for (xa, ya), (xb, yb) in zip(p, p[1:] + p[:1]) if (xa > xm) != (xb > xm))
         r += [(float(xm), a, b) for a, b in zip(ys[0::2], ys[1::2]) if b - a > 0.3]
     return r
+
+
+class Volumes(Relief):
+    """Volumes du jardin : pas d'ombre portée cuite sur eux (leurs occulteurs en bandes les ombreraient eux-mêmes). Une face
+    verticale qui tourne le dos au soleil est réchauffée et éclaircie : le gravier clair lui renvoie sa lumière, et sans cela
+    la pierre à l'ombre tirait sur l'ardoise."""
+    def __init__(self): super().__init__(None)
+
+    def plan(self, pts, c, vers=None, k=1.0):
+        a, b, d = pts[0], pts[1], pts[2]
+        u = [b[i] - a[i] for i in range(3)]; v = [d[i] - a[i] for i in range(3)]
+        n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]); m = math.sqrt(sum(q * q for q in n)) or 1.0
+        if vers is not None and sum(n[i] * vers[i] for i in range(3)) < 0: m = -m
+        nl = sum(n[i] / m * VERS_SOLEIL[i] for i in range(3))
+        if nl < 0.05 and abs(n[2] / m) < 0.5:
+            c = [x * f * k for x, f in zip(lin(c) if not isinstance(c, list) else c, (1.5, 1.38, 1.18))]; k = 1.0
+        super().plan(pts, c, vers, k)
 
 
 class FeuilleJardin(Feuille):
@@ -138,8 +155,8 @@ def construire(d):
     for x0, y0, x1, y1 in BAT.values(): O.boite(x0, y0, x1, y1, H_TER, H_TER + 8.0); O.boite(x0 + 3, y0 + 3, x1 - 3, y1 - 3, H_TER + 8, H_TER + 10)
     O.boite(257.0, Y_SUD - 26, X_FIN + 40, Y_SUD - 0.6, 0, H_TER + H_PAR)
 
-    T = Relief(O, PIERRE_SOLEIL)            # pierre : terrasses, murs, bassins, pavillons
-    F = Relief(O)                           # bois, fonte, haies, clôtures
+    T = Volumes()                           # pierre : terrasses, murs, bassins, pavillons
+    F = Volumes()                           # bois, fonte, haies, clôtures
     # ------------------------------------------------------------------ terrasses : murs, parapets, dessus
     def mur(a, b, n, za, zb, parapet=True):
         """Mur de a à b (normale n vers le jardin), haut de za en a et zb en b ; socle, corps, parapet à panneaux."""
@@ -243,20 +260,20 @@ def construire(d):
 
     # ------------------------------------------------------------------ kiosques : buvettes des bosquets, deux échoppes à l'entrée
     def kiosque(x0, y0, x1, y1, vers, raye=False):
-        F.bloc(x0, y0, x1, y1, 0, 2.7, (52, 76, 58), 'snoe'); F.bloc(x0 - 0.7, y0 - 0.7, x1 + 0.7, y1 + 0.7, 2.7, 2.85, ZINC, 'hbsnoe')
+        F.bloc(x0, y0, x1, y1, 0, 2.7, KIOSQUE, 'snoe'); F.bloc(x0 - 0.7, y0 - 0.7, x1 + 0.7, y1 + 0.7, 2.7, 2.85, ZINC, 'hbsnoe')
         F.prisme((x0 + x1) / 2, (y0 + y1) / 2, min(x1 - x0, y1 - y0) * 0.55, 0.0, 2.85, 3.7, 4, ZINC, rot=math.pi / 4)
         ya = y1 if vers > 0 else y0
         F.plan([(x0 + 0.5, ya + vers * 0.02, 1.0), (x1 - 0.5, ya + vers * 0.02, 1.0), (x1 - 0.5, ya + vers * 0.02, 2.2), (x0 + 0.5, ya + vers * 0.02, 2.2)], (30, 36, 34), (0, vers, 0))
         nb = 6 if raye else 1
         for i in range(nb):                                                       # auvent, rayé gris et blanc à l'entrée
             xa, xb = x0 + (x1 - x0) * i / nb, x0 + (x1 - x0) * (i + 1) / nb
-            F.plan([(xa, ya, 2.6), (xb, ya, 2.6), (xb, ya + vers * 1.5, 2.15), (xa, ya + vers * 1.5, 2.15)], ((226, 224, 216) if i % 2 else (150, 152, 150)) if raye else (168, 52, 44), (0, vers, 1))
+            F.plan([(xa, ya, 2.6), (xb, ya, 2.6), (xb, ya + vers * 1.1, 2.2), (xa, ya + vers * 1.1, 2.2)], ((226, 224, 216) if i % 2 else (150, 152, 150)) if raye else (168, 52, 44), (0, vers, 1))
         solide((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, 'zone-kiosque', 3.0)
     for b in d['batiments']:
         g = net(b['s']); xs, ys = [p[0] for p in g], [p[1] for p in g]
         if len(g) == 4 and 300 < min(xs) and max(xs) < X_JEU and max(xs) - min(xs) < 12 and en_jeu(sum(xs) / 4, sum(ys) / 4):
             kiosque(min(xs), min(ys), max(xs), max(ys), -1 if sum(ys) > 0 else 1)
-    for s in (-1, 1): kiosque(122.5, s * 12.9 - 1.1, 126.0, s * 12.9 + 1.1, -s, True)
+    for s in (-1, 1): kiosque(123.0, s * 13.3 - 0.9, 125.8, s * 13.3 + 0.9, -s, True)
 
     # ------------------------------------------------------------------ haies basses : contours des roseraies et des carrés
     n_haies = 0
@@ -277,7 +294,7 @@ def construire(d):
 
     # ------------------------------------------------------------------ modèles d'instances (repère local, tournés vers +x)
     def modele(nom, mat, fab):
-        m = Relief(None); fab(m); return dict(nom=nom, mat=mat, m=m, modele=True)
+        m = Volumes(); fab(m); return dict(nom=nom, mat=mat, m=m, modele=True)
     def fig_debout(m):
         m.bloc(-0.55, -0.55, 0.55, 0.55, 0, 0.25, PIERRE, 'hsnoe'); m.bloc(-0.42, -0.42, 0.42, 0.42, 0.25, 1.35, PIERRE_B, 'snoe'); m.bloc(-0.5, -0.5, 0.5, 0.5, 1.35, 1.5, PIERRE_B, 'hbsnoe')
         m.prisme(0, 0, 0.3, 0.2, 1.5, 2.55, 6, MARBRE); m.prisme(0.02, 0, 0.2, 0.3, 2.55, 3.15, 6, MARBRE); m.prisme(0.02, 0, 0.3, 0.1, 3.15, 3.3, 6, MARBRE)
@@ -304,8 +321,9 @@ def construire(d):
     def caisse(m):
         m.bloc(-0.55, -0.55, 0.55, 0.55, 0, 1.0, (90, 124, 85), 'hsnoe')
         for x, y in ((-0.55, -0.55), (-0.55, 0.55), (0.55, -0.55), (0.55, 0.55)): m.prisme(x, y, 0.07, 0.07, 0, 1.18, 4, (70, 100, 68), True)
-        m.prisme(0, 0, 0.06, 0.05, 1.0, 1.75, 4, BOIS); m.prisme(0, 0, 0.32, 0.8, 1.7, 2.4, 6, (79, 89, 57)); m.prisme(0, 0, 0.8, 0.28, 2.4, 3.2, 6, (92, 104, 64), True)
-    modeles = [modele('fig-debout', 'vcFlatP', fig_debout), modele('fig-couchee', 'vcFlatP', fig_couchee), modele('vase', 'vcFlatP', vase), modele('banc-pierre', 'vcFlatP', banc_pierre),
+        m.prisme(0, 0, 0.06, 0.05, 1.0, 1.75, 4, (96, 84, 68)); m.prisme(0, 0, 0.32, 0.8, 1.7, 2.4, 6, (79, 89, 57)); m.prisme(0, 0, 0.8, 0.28, 2.4, 3.2, 6, (92, 104, 64), True)
+    def tronc(m): m.prisme(0, 0, 0.42, 0.26, 0, 0.6, 6, BOIS); m.prisme(0, 0, 0.26, 0.2, 0.6, 5.2, 6, BOIS)
+    modeles = [modele('tronc', 'vcFlat', tronc), modele('fig-debout', 'vcFlatP', fig_debout), modele('fig-couchee', 'vcFlatP', fig_couchee), modele('vase', 'vcFlatP', vase), modele('banc-pierre', 'vcFlatP', banc_pierre),
                modele('lampe', 'vcFlat', lampe), modele('banc', 'vcFlat', banc), modele('chaise', 'vcFlat', chaise), modele('caisse', 'vcFlat', caisse)]
     poses = {m['nom']: [] for m in modeles}; mobilier = []; pris = []
     def libre(x, y, ray): return all((x - a) ** 2 + (y - b) ** 2 > (ray + c) ** 2 for a, b, c in pris)
@@ -365,19 +383,22 @@ def construire(d):
             for y in np.arange(42.0, 86.0, 6.5):
                 if en_jeu(x, s * float(y), 1) and libre(x, s * float(y), 0.9) and not proche(x, s * float(y), 2.4): poser('caisse', x, s * float(y), 0.0, 0.6, 1.2, 'zone-caisse')
     for y in np.arange(-10.5, 11.0, 3.5): poser('caisse', X_JEU - 0.9, float(y), 0.0, 0.6, 1.2, 'zone-caisse')     # ferment l'allée au bout de l'aire
-    inst, groupes, n_arbres = [], {}, [0, 0]
+    inst, groupes, n_arbres = [], {}, [0, 0, 0]
     for x, y in arbres:
         jeune = abs(y) < 11.5 and x > 295                                         # Grande Allée, replantée
         if en_jeu(x, y) and x < X_JEU - 1:
             if not libre(x, y, 0.5): continue
             h = (int(x * 7.3) * 31 + int(y * 5.1) * 17) % 100 / 100
             ech = (0.46 + 0.08 * h) if jeune else (0.62 + 0.08 * h) if y > 113 else (0.92 + 0.16 * h)
-            groupes.setdefault((ARBRE, int(x // 115), y > 0), []).extend([x, 0.0, -y, h * 6.283, ech])
+            # au cœur d'un bosquet (sept voisins à moins de 8,5 m) : l'image seule et un tronc du paquet ; l'arbre entier de la place le long des allées
+            coeur = not jeune and sum(1 for i in (-2, -1, 0, 1, 2) for j in (-2, -1, 0, 1, 2) for a, b in grille.get((int(x // 4) + i, int(y // 4) + j), ()) if (x - a) ** 2 + (y - b) ** 2 < 72.25) >= 7
+            if coeur: groupes.setdefault((ARBRE_LOIN, 10 + int(x // 170), y > 0), []).extend([x, 0.0, -y, 0.0, ech]); poses['tronc'] += [x, 0.0, -y, h * 6.283, ech]; n_arbres[2] += 1
+            else: groupes.setdefault((ARBRE, int(x // 170), y > 0), []).extend([x, 0.0, -y, h * 6.283, ech])
             solide(x, y, 0.16 if jeune else 0.3, 0.16 if jeune else 0.3, 'zone-arbre', 3.0); pris.append((x, y, 0.3)); n_arbres[0] += 1
         elif X_PLACE + 4 < x:
             z = H_TER if sur_ter(x, y) else 0.0
             if z and any(a - 1 < x < c + 1 and b - 1 < y < e + 1 for a, b, c, e in BAT.values()): continue
-            groupes.setdefault((ARBRE_LOIN, int(x // 250), y > 0), []).extend([x, z, -y, 0.0, 0.5 if y < Y_SUD else 0.66]); n_arbres[1] += 1
+            groupes.setdefault((ARBRE_LOIN, int(x // 300), y > 0), []).extend([x, z, -y, 0.0, 0.5 if y < Y_SUD else 0.66]); n_arbres[1] += 1
     for (mod, kx, ky), v in sorted(groupes.items()): inst.append(dict(nom='arbres-%s-%d%s' % ('pres' if mod == ARBRE else 'loin', kx, 'n' if ky else 's'), modele=mod, poses=v))
     for m in modeles:
         if poses[m['nom']]: inst.append(dict(nom='i-' + m['nom'], modele=m['nom'], mat=m['mat'], poses=poses[m['nom']]))
@@ -409,12 +430,12 @@ def construire(d):
         if not en_zone((x, y), 25): continue
         jeune = abs(y) < 11.5 and x > 295; z = H_TER if sur_ter(x, y) else 0.0
         ech = 0.5 if jeune or y < Y_SUD else 0.66 if (z or y > 113) else 1.0
-        za, zb, ray = z + 4.5 * ech, z + 11.5 * ech, 3.3 * ech
+        za, zb, ray = z + 4.5 * ech, z + 8.5 * ech, 3.1 * ech
         a = Fe.px(x + SH[0] * SH[2] * za, y + SH[1] * SH[2] * za); b = Fe.px(x + SH[0] * SH[2] * zb, y + SH[1] * SH[2] * zb)
         dr.line([a, b], fill=255, width=max(2, round(2 * ray * (kx + ky) / 2)))
         for u, v in (a, b): dr.ellipse([u - ray * kx, v - ray * ky, u + ray * kx, v + ray * ky], fill=255)
     troue = np.asarray(Image.fromarray((r.rand(Fe.H // 3, Fe.W // 3) * 255).astype(np.uint8)).resize((Fe.W, Fe.H), Image.BICUBIC), float) / 255
-    couv = np.asarray(im, float) / 255 * (0.56 + 0.3 * troue)
+    couv = np.asarray(im, float) / 255 * (0.5 + 0.3 * troue)
     Fe.ombre = np.maximum(Fe.ombre, Fe.flou(couv))
     Fe.ombre = np.round(Fe.ombre * 24) / 24                                      # paliers : le paquet se comprime mieux, l'œil n'y voit rien
     plein, demi, masq = Fe.plans()

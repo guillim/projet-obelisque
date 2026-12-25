@@ -104,12 +104,15 @@ let materiau: THREE.Material | null = null;
  *  des images de T141 (même programme) : un carré de quatre triangles par arbre au lieu de l'éventail de 24 (à plus de 60 m, la
  *  découpe serrée ne rapporte plus rien). Pièce du décor appelée après `buildLointain`, qui remplit la liste ; rien sous
  *  `?feuilles=0` (liste vide, pas de matériau). */
-export function cartesMassifs(scene: THREE.Scene, liste: readonly number[]): THREE.InstancedMesh | null {
+export function cartesMassifs(scene: THREE.Scene, liste: readonly number[], nom = 't210-massifs'): THREE.InstancedMesh | null {
   if (!materiau || !liste.length) return null;
   const nm = liste.length / CARTE_N, wm = new THREE.InstancedMesh(eventail(CADRES_MASSIF), materiau, nm), mm = new THREE.Matrix4(), c = new THREE.Color();
   for (let k = 0; k < nm; k++) { matriceMassif(mm, liste[k * CARTE_N], liste[k * CARTE_N + 1], liste[k * CARTE_N + 2], liste[k * CARTE_N + 3]); wm.setMatrixAt(k, mm); wm.setColorAt(k, c.setScalar(liste[k * CARTE_N + 4])); }
-  wm.frustumCulled = false; wm.name = 't210-massifs'; wm.renderOrder = 1; scene.add(wm); return wm;
+  wm.frustumCulled = false; wm.name = nom; wm.renderOrder = 1; scene.add(wm); return wm;
 }
+
+/** T192 : les images des massifs du jardin des Tuileries, dans leur maillage : la zone du jardin le cache (`remplace`). */
+export const massifsJardin = (scene: THREE.Scene, liste: readonly number[]): THREE.InstancedMesh | null => cartesMassifs(scene, liste, 'tuileries-massifs');
 
 export interface ArbresLoin {
   /** Vrai quand la caméra a changé d'étage (sol ou ballon) : les listes sont à refaire sans attendre 4 m de marche. */
