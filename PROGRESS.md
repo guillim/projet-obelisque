@@ -5315,3 +5315,23 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 Étape 3 (paquet v6) : sable blond, bosquets au cordeau, dessous à petites feuilles et retombées, volets des kiosques, arc et pavillons au bout de l'axe, chaises plus vives.
 
 - Non vérifié : temps d'image, iPhone.
+
+## T291 — le sol cesse d'être un damier (25 déc., builder-visual, branche `t291-sol-vecu` depuis 4c820cc)
+
+Revue du 25 décembre, rang 2. Ce qui est fait, dans la cuisson du sol et une ligne du shader, sans texture, lecture, draw call ni programme de plus :
+
+- **Bande d'enrobé retirée** (`ASPHALT_MARINE`, 80 × 8,5 m devant le palais est : c'était le rectangle sombre des vues (−30, 158), (58, 147) et (58, 150), bloc noir la nuit) ; rustines des pavés au ton de leurs voisins (`RUSTINE`), joint scié fin, liseré clair, creux.
+- **D'où venaient les trois gris** : la texture de détail donnait à chacune de ses huit dalles son ton (± 7 %), répété tous les 2,4 m ; s'y ajoutaient ± 4 % par dalle dans le shader et 7 000 dalles teintées une à une. Désormais ± 1,7 % dans la tuile (`DALLE_TON`), joints de 30 % à 100 % de leur creux (`DALLE_JOINT`), 1 400 dalles teintées, ± 1,5 % sur les grandes dalles (`GRANDE_DALLE`), teinte des petites dalles retirée du shader (B190 et `FONDU_DALLES` avec elle).
+- **Sol vécu** (`decor/sol-vecu.ts`) : crasse vers les bordures et les murs par tronçons de quatre niveaux, chemins usés, auréoles des bassins, coulures, nappes ; peint sur une toile quatre fois moins définie, posée d'une copie.
+- **B536** : rangs, cours du pourtour et tons de travée sur les quatre aires surélevées de l'est (`AIRES`).
+- **Nuit** : `SOL_VECU`, facteur `x + y × luminance cuite`, (1, 0) hors de la nuit du festival.
+
+Mesures (une capture par construction, 640 × 285, rendu logiciel, bas de l'image, base → branche) : terre-plein face à l'obélisque 179,1 / 171,3 / 163,8 → 186,0 / 177,7 / 170,7 ; départ 170,8 / 164,7 / 156,4 → 171,5 / 165,2 / 156,9 ; aire de l'est 167,5 / 162,0 / 153,4 → 163,5 / 158,9 / 150,4 ; pavés 109,2 / 105,2 / 100,5 → 109,9 / 106,0 / 101,2 ; nuit, terre-plein 47,3 / 57,9 / 87,3 → 54,4 / 65,3 / 96,6, départ 30,6 / 46,5 / 79,5 → 34,6 / 50,5 / 84,2, pavés 13,9 / 27,7 / 54,0 → 13,1 / 27,0 / 53,0 ; Noël 85,9 / 115,2 / 171,6 → 86,7 / 116,0 / 172,5. Page 3 445 369 → 3 450 813 octets.
+
+Cuisson du sol, trois passes de mesure, une seule propre. (1) Sol vécu peint en pleine définition : 23,1 et 26,0 s sur la base, 44,2 et 40,4 s sur la branche, pendant qu'une capture de cette tâche tournait : d'où la toile réduite. (2) Toile réduite, une paire seulement relevée (29,6 s et 11,0 s) pendant onze passes de vitest de cette tâche : écartée, elle ne dit rien. (3) Seule, sous le verrou, deux chargements alternés : 17,5 et 17,7 s avant, 16,2 et 19,0 s après ; l'écart entre les deux chargements de la branche (2,9 s) dépasse tout effet cherché : **non résolu**. La machine était chargée par d'autres agents (charge moyenne 10 à 20 sur 4 cœurs) ; sur une machine de bureau la cuisson est de l'ordre de 0,3 s (`performance.md`).
+
+Tests : `t291.test.ts` (13), `sol.test.ts`, `solvie.test.ts` et `calepinage.test.ts` mis à jour. Douze mutations d'une ligne vues rouges. Une est d'abord restée verte : la bande d'enrobé remise dans le masque. Le relevé de la toile ignorait `rect`, par lequel passe `Toile.rect` : le filtre « aucune bande » ne voyait aucun rectangle et passait à vide, en couleur aussi (seul le compte des enrobés sombres y tenait). Le relevé enregistre `rect`, avec le pont pour témoin ; les deux mutations de la bande sont rouges. Les dix autres ont été vues rouges avant ce changement du relevé et n'ont pas été relancées après.
+
+Captures : les deux premières séries ont échoué (attente de 30 s dépassée, machine chargée) ; copie du script avec des attentes longues et sans les captures de l'écran d'accueil. Les paquets photo et personnages n'ont pas fini de charger (aucun sur la base, deux modèles sur la branche).
+
+Ce qui reste : le sol vécu se lit peu à la caméra du jeu, et la demi-place change à peine (B596 : monter les opacités de `VECU`, regarder de nouveau) ; pas de reflet vers les réverbères ; les cours des aires de l'est se voient mal ; rien n'a été regardé du ballon ni en marchant (scintillement des joints) ; le terre-plein est 7 niveaux plus clair sur une vue, cause non isolée. Non lancés : tout test de rendu (`sol`, `t81`, `ressemblance`, `regression`, `nuit`, `noel`, `contact`, `demarrage`, `charge`, `ab`).

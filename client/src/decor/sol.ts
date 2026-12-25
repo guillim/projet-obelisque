@@ -6,7 +6,7 @@ import { GROUND_GLSL, YCC_GLSL } from '../ycc';
 import { OSM_REF } from '@shared/map-data';
 import { WORLD } from '@shared/world';
 import { aoSol } from '../contact';
-import { OMBRE_CUITE, OMBRE_FONCE, OMBRE_SOL, ombreUniquePars, SOL_REFLET, SOL_SOLEIL } from '../soleil';
+import { OMBRE_CUITE, OMBRE_FONCE, OMBRE_SOL, ombreUniquePars, SOL_REFLET, SOL_SOLEIL, SOL_VECU } from '../soleil';
 import { kerbGeometry, kerbMaterial, raisedTops } from '../marks';
 import { lam } from './outils';
 import { poserPeinture } from './peinture';
@@ -14,11 +14,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { trenchHole } from '../temporaire';
 import type { Decor } from './contexte';
 
-/** (B190, T115) Fondu de la teinte par petite dalle (1,2 × 0,6 m) : `plein − pente × taille du pixel au sol` (en tuiles de détail
- *  par pixel), borné à 0…1. La teinte est entière tant qu'une dalle fait plus de 9 pixels de profondeur, nulle sous 2,5. */
-export const FONDU_DALLES = { plein: 1.4, pente: 14 };
-/** Jumelle du GLSL : part de la teinte gardée quand un pixel couvre `m` mètres de sol. */
-export const fonduDalles = (m: number): number => Math.max(0, Math.min(1, FONDU_DALLES.plein - FONDU_DALLES.pente * m / DETAIL_TILE));
+/** (T291) Teinte par grande dalle, part du ton (± la moitié ; 0,08 avant : un damier), et creux de son joint, du plus comblé
+ *  au plus creux (0,3 à 0,8 avant : des joints nets partout). La teinte par petite dalle (B190, T115 : un hachage à sinus par pixel)
+ *  est retirée : elle paie l'écart de ton de la nuit (`solVecu`). */
+export const GRANDE_DALLE = { teinte: 0.03, joint: [0.06, 0.72] };
 
 /** (T163, B117) Menus débris calculés par le shader du sol : une case de `case` m sur 1 / `part` en porte un, et rien n'est
  *  calculé quand un pixel couvre plus de `loin` m de sol. */
@@ -32,7 +31,8 @@ export const SOL_CARTE_GLSL = `
 	// (T11, T81) carte : luminance et couverture d'ombre cuite ; groundC (demi-résolution) : les deux chrominances (ycc.ts)
 	vec2 gF = texture2D( map, vMapUv ).rg, gC = texture2D( groundC, vMapUv ).rg;
 	solCuit = 1.0 - gF.g;
-	diffuseColor.rgb *= groundLin( gF.r, gC.r, gC.g );
+	// (T291) solVecu : (1, 0) de jour, donc × 1 exactement ; la nuit du festival l'écart de ton du sol est creusé autour du ton des dallages
+	diffuseColor.rgb *= groundLin( gF.r, gC.r, gC.g ) * ( solVecu.x + solVecu.y * gF.r );
 	vec2 dUv = vMapUv * vec2( ${(WORLD.halfW * 2 / DETAIL_TILE).toFixed(3)}, ${(WORLD.halfH * 2 / DETAIL_TILE).toFixed(3)} );
 	// (T115) une seule mesure de la taille du pixel au sol pour les quatre fondus (rangs de pavés, grandes et petites dalles, détail) :
 	// deux fwidth de moins, pris jusque-là sur des grilles décalées d'un rang sur deux (le saut du décalage y pâlissait à tort le joint)
@@ -58,12 +58,9 @@ export const SOL_CARTE_GLSL = `
 	float gh = fract( gt * 91.7 + 0.5 ), gy = fract( gq.y );
 	float gx = 0.3 + 0.4 * fract( gh * 7.7 ) + ( gy - 0.5 ) * ( fract( gh * 13.3 ) - 0.5 ) * 0.5 + 0.012 * sin( gy * 31.0 + gh * 40.0 );
 	float gfi = step( ${FISSURE.part.toFixed(2)}, gh ) * clamp( 1.0 - abs( fract( gq.x ) - gx ) / gw.x, 0.0, 1.0 ) * min( 1.0, ${(FISSURE.large / 1.6).toFixed(5)} / gw.x );
-	dd.b = mix( dd.b, ( 0.5 + ( dd.b - 0.5 ) * 0.85 ) * ( 1.0 + gt * 0.08 * clamp( 1.4 - max( gw.x, gw.y ) * 4.0, 0.0, 1.0 ) ) * ( 1.0 - ( 0.3 + 0.5 * fract( gh * 3.3 ) ) * max( gj.x, gj.y ) - 0.5 * gfi ), grand );
+	dd.b = mix( dd.b, ( 0.5 + ( dd.b - 0.5 ) * 0.85 ) * ( 1.0 + gt * ${GRANDE_DALLE.teinte.toFixed(2)} * clamp( 1.4 - max( gw.x, gw.y ) * 4.0, 0.0, 1.0 ) ) * ( 1.0 - ( ${GRANDE_DALLE.joint[0].toFixed(2)} + ${(GRANDE_DALLE.joint[1] - GRANDE_DALLE.joint[0]).toFixed(2)} * fract( gh * 3.3 ) ) * max( gj.x, gj.y ) - 0.5 * gfi ), grand );
 	float dt = dot( dd, wm );
-	vec2 sg = dUv * vec2( 2.0, 4.0 ); sg.x -= 0.5 * mod( floor( sg.y ), 2.0 );
-	// T91 : ±4 % (±14 % en T46 : le damier de dalles claires et sombres se lisait comme calculé). B190 (T115) : la teinte s'efface
-	// quand une dalle devient petite à l'écran, comme celle des grandes dalles (entière à 9 pixels par dalle, nulle à 2,5)
-	dt *= 1.0 + wm.g * ( 1.0 - ring ) * ( fract( sin( dot( floor( sg ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) * 0.08 * clamp( ${FONDU_DALLES.plein.toFixed(1)} - lfD * ${FONDU_DALLES.pente.toFixed(1)}, 0.0, 1.0 );
+	// (T291) plus de teinte tirée par petite dalle (± 4 %, un hachage à sinus par pixel : avec les ± 7 % de la texture de détail, un damier)
 	// Contre la répétition : le détail s'efface avec la distance (là où sa grille se lit en moiré) et une teinte
 	// basse fréquence, cuite dans la texture de sol, casse la répétition de 2,4 m. Une seule lecture du détail par pixel (revue de D-2).
 	float fd = clamp( 1.45 - lfD * 4.5, 0.3, 1.0 );
@@ -113,8 +110,8 @@ export function sols(d: Decor): void {
   groundMat.userData.soleil = SOL_SOLEIL;   // T91 : la teinte du granit au soleil, pour les contrôles
   groundMat.userData.ombre = OMBRE_SOL;   // l'uniforme partagé de l'ombre unique, pour les contrôles (test/t81.mjs)
   groundMat.onBeforeCompile = sh => {
-    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solSoleil = SOL_SOLEIL; sh.uniforms.solReflet = SOL_REFLET; sansNeige(sh); sh.uniforms.solNeige = NEIGE;   // la neige du sol est la sienne : de la glace (neige.ts)
-    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;')
+    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solSoleil = SOL_SOLEIL; sh.uniforms.solReflet = SOL_REFLET; sh.uniforms.solVecu = SOL_VECU; sansNeige(sh); sh.uniforms.solNeige = NEIGE;   // la neige du sol est la sienne : de la glace (neige.ts)
+    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;\nuniform vec2 solVecu;')
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + GLACE_SOL_PARS)
       .replace('#include <map_fragment>', SOL_CARTE_GLSL)
       // L'ombre unique (T81). L'ombre cuite (canal V de la carte) et l'ombre dynamique ne retirent plus chacune sa lumière :
