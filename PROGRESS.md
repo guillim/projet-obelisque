@@ -5635,6 +5635,12 @@ Pas fait : public du concert au repos (fichiers de T311), marcheurs arrêtés, t
 ## T317 — page restée en cache (25 déc.)
 
 Règles et limites : `docs/domaines/livraison.md`, « Page restée en cache ». Pas de `sessionStorage` : l'adresse porte la version essayée, ce qui suffit contre la boucle, navigation privée comprise. Mesuré : `--fast` vert (2177/2178 tests de vitest) ; page 3 514 090 octets, `client/index.html` +1 794 octets ; `maj.test.mjs` (10 essais) échoue quand on retire la garde de boucle, le contrôle de forme, ou l'une des trois gardes « en jeu ». Sonde Chrome (SwiftShader) sur la page construite, servie avec `max-age=600` : même version 1 navigation, fichier absent 1, nouvelle version avec page restée ancienne 2 (un rechargement puis plus rien), JOUER touché avant la réponse 1 ; aucune erreur de page. Aucun test de rendu lancé (rien de dessiné ne change). `tex/` et `zones/` : version dans le nom, confirmé dans `publication.mjs`.
+## T311 — les promeneurs et le public du concert se mêlent (25 déc.)
+
+- Nouveau but `comportements/concert-public.ts` (une ligne dans `registre.ts`, un crochet `marche` dans `But`) et `comportements/public-spontane.ts` (câlins spontanés avec des spectateurs, par `promote()`). `jeu/foule.ts` : un spectateur sorti qu'on vient trouver attend (`vise`). `jeu/rendu.ts` : le promeneur arrivé danse (boucles du concert).
+- Empreintes enregistrées inchangées : sans `goals.public`, le but n'est jamais tenté et ne tire rien.
+- Mesure (node, cinq graines de 20 min, sans joueur), par minute : départs 1,85 à 2,5, arrivées 1,05 à 1,6, câlins avec un spectateur 1,5 à 2,2 ; 3 au plus ; 0,67 m au plus près d'une place de spectateur ; spectateur hors de la foule 12 s au plus.
+- Non fait : aucune bagarre spontanée (règle du 17 déc.) ; groupes et foule d'ambiance ne rejoignent pas ; rien de relayé (B41). Essais de rendu non lancés ; temps d'image non mesuré ; rien sur iPhone.
 ## T301 — s'asseoir sur les bancs et monter dessus (25 déc., builder-gameplay, branche locale `t301-bancs`)
 
 - **Règle** (`shared/siege.ts`) : table de sièges (`LigneSiege`) tirée du paquet sans le refaire (bancs de `vie.mobilier`, copies `chaise`), `SIEGES_PLACE` vide pour les sièges fixes de la place. La simulation tient la personne DEBOUT devant son siège (sol libre) ; seul le dessin recule et plie (`Pose.assise`, couche T280). Aucune exception de collision ; coups, plaquage, câlin, voiture la délogent en 0,2 s.
