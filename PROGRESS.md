@@ -6163,6 +6163,12 @@ Détail, mesures et limites : `docs/lieux/haussmann.md` (T386). Champs de fiche 
 - `grand_magasin.py` (`Etal`, `Front`, `tour`, `passerelle`), `atlas_magasins.py`, `fermetures.py` ; `volumes.py` ne garde que l'emprise, le noyau, le monument nu et la rue au loin.
 - Relief des magasins et mobilier dans les mêmes trois blocs `vcFlat` : 28 appels au lieu de 31 ; le mobilier de ce lieu n'a plus de `portee`.
 - Un quadrilatère se teste à l'ombre à 1,6 m devant lui : les occulteurs, en bandes de 4 m, débordent du mur et l'ombraient lui-même.
+## T387 — Rue du Havre et gare Saint-Lazare, brouillon du lieu (25 Dec)
+
+- `croisee.py` : sous-classe de `Brouillon` choisie par `paquet.constructeur` (`zones.py`) ; seul autre changement partagé, la classe de feuille de sol (`FEUILLE`). `haussmann` rebâti sur le même relevé : identique à l'octet ; `tronchet` non rebâti (relevé absent, déjà non reproductible, T385).
+- `rangee` (`facades.py`, non touché) dresse un pignon de 12 m à chaque bout au-dessus de 12 m : autour d'un îlot, il passait devant le front voisin (grand pan nu). Façades raccourcies de 35 cm et chaîne d'angle.
+- `regles.mjs`, `catalogue` : un lieu hors du jeu se juge avec ses parents hors du jeu (sinon « parent absent »).
+- `havre.test.mjs`, 3 essais : horloge dans l'axe, tour de l'hôtel, aucun arbre.
 ## T384 — Rue Tronchet : maisons, sol sous couvert, tour (25 Dec)
 
 Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
@@ -6206,6 +6212,7 @@ Décisions, fichiers et limites : `docs/domaines/decor.md` (T394). Mesures : 667
 - Vérifié rouge : `file-ecarts.test.ts`, 4 tests sur 4 échouent avec l'ancien espacement (pas de jeu, pas de délai, pas de recul).
 - Empreintes des trois graines de `comportements.test.ts` refaites (places et départs de la file changent) ; `crepes.test.ts` « ne se chevauchent pas » ne compte plus que ceux de la file (un duo de passage la traversait, B780) ; `crepes.mjs` vise les nouvelles places (non lancé).
 - Un regard à la caméra du jeu, avant et après. Non fait : suite de rendu, iPhone, temps par image (aucun maillage ni matériau touché).
+- **Suite (revue, 25 déc.).** Moi immobile à la deuxième place, je tenais la tête pour toujours (hors des 1,3 m). Je suis servi jusqu'à 2,1 m ; plus loin, attendu 4 s à mon tour puis dépassé (8 s avant de refaire la queue) ; promeneurs inchangés, empreintes inchangées. `file-joueur.test.ts` : sur la place, 6 graines sur 6 ; à 0,5 m, 48 sur 48 ; les 4 tests échouent sur l'ancien fichier. Recouvrement des suiveurs au comptoir : non changé, ils sont de part et d'autre du meneur dans l'axe du regard de la capture (écart au sol d'environ 0,85 m et plus) ; les écarter de côté ne le corrige pas. Non vu en jeu, iPhone non vérifié.
 ## T393 — Les personnes dans la nuit et dans la neige (25 déc., builder-visual, branche `t393-gens-nuit-noel` depuis `origin/plan-t391` b8c34f0d, `origin/main` 0672aee1 fusionné)
 
 - **Cause (nuit).** L'hémisphère de la nuit (`NUIT.hemi`) : ciel `0x2c3a70` et sol saumon `0xd88068`, × 5,2. Une face debout reçoit la moitié du sol de tous les côtés : 14 fois le rouge que le sol reçoit du ciel, sans côté sombre. Mêmes termes pour tous les corps (complets par Three.js, foule et silhouettes par `LUM`, objets portés) : tous faux de la même façon ; aucun écart entre niveaux. S'y ajoutaient une garde-robe surtout fluo et les lunettes, retirées seulement à Noël.
@@ -6244,3 +6251,17 @@ Décision, coût, limites : `lumiere.md` (T395). Ferme B612 et B550, et la part 
 - **Images qui se suivent** (seconde différence de luminance sur trois images, bas de l'écran, avant → après ; entre parenthèses, rapportée au contraste de l'image) : obélisque en marchant 2,60 (0,75) → 3,60 (0,71) ; conduite à 12 m/s sur la chaussée ouest 9,9 (1,55) → 29,2 (1,46). Rue Royale, la mesure a montré un vrai défaut, le faisceau d'une voiture rouvert de 9 m par image : corrigé (`PHARES.ouvre`), par bandes de 50 lignes le rapport au contraste est revenu à celui d'avant (0,20 à 1,57 contre 0,23 à 1,56).
 - **Processeur** : bande 0,37 ms par image (node, 6 voitures, 222 lampes, machine chargée) ; carte 29 ms une fois, en morceaux, pendant le fondu au noir.
 - **Non fait** : temps par image de la carte graphique, suites de rendu, iPhone, collision ou voiture détruite de nuit, autre joueur en ligne.
+## T388 — Rue du Havre et gare Saint-Lazare : façades, sol, vie (25 Dec)
+
+Décisions, cotes et limites : `docs/lieux/havre.md` (T388). Mesuré sur les paquets, v1 puis v2 (`lieu.mjs havre --neuf`, `lieu.py`) :
+- 1 040 292 puis 1 240 328 octets ; 28,8 k puis 53,8 k triangles au pire (90 % du plafond) ; 20 puis 21 appels ; textures 16,6 Mio inchangées ; aucun programme nouveau (13 matériaux dérivés, 0 écart).
+- `facade_gare.py` remplace `pavillon`, `gare`, `front_bas`, `bouche_passage` de gare.py ; `maisons.py` gagne le crochet `pieces`, sans effet ailleurs.
+- `havre.test.mjs` : 4 essais ; le nouveau exige les portes du centre à 0,5 m derrière un mur texturé.
+
+## T402 — Rue du Havre et gare Saint-Lazare ouvertes depuis le boulevard (25 Dec)
+
+Description, mesures et limites : `docs/lieux/havre.md` (T402). Champs de fiche : `docs/lieux/fiche.md`, « Raccord à une porte en biais ».
+- **Fusion de `lieu-havre`** : sur un relevé du jour, `haussmann` v2, `tronchet` v4, `royale` v20 et `tuileries` v19 ressortent identiques à l'octet ; `gare.py` lisait des couleurs que T386 avait retirées de `volumes.py`.
+- **`voisin.py`** : `Porte` (repère d'une porte, couper un maillage au plan), `raccorder` (vue du voisin à travers une porte, dans les deux sens), `_feuille` (son sol et un morceau de sa feuille) ; `_voir` regarde vers l'axe de la porte quand elle est en biais. `volumes.rue_loin` et `silhouettes` sont partis.
+- **Fausse piste** : un premier pan au bout est reliait les deux fronts par la corde ; l'angle du relevé est arrondi et l'immeuble passait devant. Il en faut deux.
+- **`royale` v20 inchangé** après le crochet des pignons (`Facades.pignon`), actif dans les seuls lieux en biais.
