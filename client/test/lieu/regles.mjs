@@ -80,7 +80,7 @@ function eau(k) {
 const part = (v, max) => `${Math.round(100 * v / max)} %, reste ${Math.round(100 - 100 * v / max)} %`;
 function poids(k) {
   const { cat, paquet } = k;
-  return { valeur: paquet.octets, ok: paquet.octets <= cat.octetsMax, mesure: `${paquet.octets} octets sur ${cat.octetsMax} (${part(paquet.octets, cat.octetsMax)})`, points: [], aide: 'réduire les textures ou les maillages du paquet' };
+  return { valeur: paquet.octets, taux: paquet.octets / cat.octetsMax, ok: paquet.octets <= cat.octetsMax, mesure: `${paquet.octets} octets sur ${cat.octetsMax} (${part(paquet.octets, cat.octetsMax)})`, points: [], aide: 'réduire les textures ou les maillages du paquet' };
 }
 /** Triangles et appels dessinés au pire endroit : maillages simples, plus les copies à leur niveau de détail vues de là. Les arbres
  *  de la place (`arbre`) ne sont pas comptés dans les triangles ; ils le sont dans les appels (cinq maillages partagés). */
@@ -100,18 +100,18 @@ function triangles(k) {
   for (const m of paquet.mailles) if (!m.modele) parSorte[sorte(m.nom)] = (parSorte[sorte(m.nom)] ?? 0) + m.tri;
   for (const l of lots) parSorte[sorte(l.nom)] = (parSorte[sorte(l.nom)] ?? 0) + de(l, pire[1], pire[2]);
   const parts = Object.entries(parSorte).sort((a, b) => b[1] - a[1]).map(([s, t]) => `${s} ${Math.round(100 * t / pire[0])} %`).join(', ');
-  return { valeur: pire[0], ok: pire[0] <= PLAFONDS.triangles, mesure: `${pire[0]} triangles au pire sur ${PLAFONDS.triangles} (${part(pire[0], PLAFONDS.triangles)}) ; ${parts}`,
+  return { valeur: pire[0], taux: pire[0] / PLAFONDS.triangles, ok: pire[0] <= PLAFONDS.triangles, mesure: `${pire[0]} triangles au pire sur ${PLAFONDS.triangles} (${part(pire[0], PLAFONDS.triangles)}) ; ${parts}`,
     points: [pt(pire[1], pire[2], 'le plus chargé')], aide: 'baisser le niveau de détail de la sorte la plus lourde' };
 }
 function appels(k) {
   const { paquet } = k, etages = i => (i.niveaux.length && i.niveaux[i.niveaux.length - 1][0] === '' ? i.niveaux.length - 1 : i.niveaux.length);
   const arbres = paquet.inst.some(i => MODELES_PLACE.includes(i.modele));
   const n = paquet.mailles.filter(m => !m.modele).length + paquet.inst.reduce((t, i) => t + 1 + etages(i), 0) + (arbres ? 5 : 0);
-  return { valeur: n, ok: n <= PLAFONDS.appels, mesure: `${n} appels de dessin sur ${PLAFONDS.appels} (${part(n, PLAFONDS.appels)})`, points: [], aide: 'fusionner des maillages de même matériau, ou des lots d\'instances' };
+  return { valeur: n, taux: n / PLAFONDS.appels, ok: n <= PLAFONDS.appels, mesure: `${n} appels de dessin sur ${PLAFONDS.appels} (${part(n, PLAFONDS.appels)})`, points: [], aide: 'fusionner des maillages de même matériau, ou des lots d\'instances' };
 }
 function textures(k) {
   const { gpu } = k.paquet;
-  return { valeur: Math.round(gpu), ok: gpu <= PLAFONDS.textures, mesure: `textures ${(gpu / 1048576).toFixed(1)} Mio sur 24 (${part(gpu, PLAFONDS.textures)})`, points: [], aide: 'réduire une feuille (dimensions, canaux)' };
+  return { valeur: Math.round(gpu), taux: gpu / PLAFONDS.textures, ok: gpu <= PLAFONDS.textures, mesure: `textures ${(gpu / 1048576).toFixed(1)} Mio sur 24 (${part(gpu, PLAFONDS.textures)})`, points: [], aide: 'réduire une feuille (dimensions, canaux)' };
 }
 function materiaux(k) {
   const { paquet } = k, faux = [], tex = new Set(paquet.tex.map(t => t.nom));

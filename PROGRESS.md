@@ -6036,3 +6036,27 @@ Décision, coût, mesures et limites : `docs/domaines/lumiere.md`, paragraphe T3
 - **Mouvement.** Huit images à 0,1 m d'écart, matrice de vue et projection gardée à chaque image ; l'image k + 1 est reposée sur l'image k par l'homographie du plan du sol, puis écart moyen, part des pixels à plus de 40 niveaux (pavés face au soleil : 0,7 % → 6,1 %) et rapport au contraste de la boîte. La pente par pixel de l'écran (avant T370) était la première cause de grésillement sur les joints : passée en mètres, l'écart sur les dalles baisse d'un quart.
 - **Réglages écartés.** Poli des pavés 0,75 (éclat 242 / 225 / 202, crème : 0,66 et un reflet moins rouge), pente des dalles 0,12 et 0,2 (damier, tuiles), contraste des pavés + 80 % (grésille de travers).
 - **Planches** (hors du dépôt) : `planches/T370/`, essais, jour, nuit, Noël, de près et de haut, marche face au soleil et de travers.
+## T363 — Bibliothèque des lieux et premier jet par style (25 déc.)
+
+- **Sorti en bibliothèque** (`tools/lieux/commun/`) : façades à relief et boutiques (`facades.py`), terrasses et étals (`commerces.py`), métro, édicule, rampe (`voirie.py`), sol de rue (`sol_rue.py`), murs à balustres, bassins et jet, buvettes, pavillons, haies, arceaux, massifs (`jardin.py`), feuille de sol et ombres du jardin (`sol_jardin.py`), troncs, copies et socles. Les deux constructions les appellent. Preuve : les deux paquets reconstruits après chaque déplacement, mêmes sha256 (royale-v17 `de5d781b71e9`, tuileries-v19 `9a85521805b6`).
+- **Neuf** : `plan_lieu.py` (masques à 25 cm, aire en boîtes calées sur les murs, fronts vus de la rue), `sol_lieu.py` (feuille d'un cadre plus grand que 213 × 344 m : une feuille à l'échelle pour le sol, une page de 256 × 384 par repli pour bordures et peinture, qui lisent la feuille par la position dans le monde), `repere.py` (pièce droite posée de biais), `brouillon.py` réécrit par style. `pieces.py` (T362) supprimé, plus rien ne l'appelait.
+- **Mesuré sur des brouillons jetés** (caméra du jeu, contrôle de `controle.md`) :
+
+| Brouillon | Cadre | Octets | Triangles au pire | Appels | Textures | Contrôle |
+|---|---|---|---|---|---|---|
+| `rue` | 210 × 228 m | 38 % | 44 % | 15 | 21,1 Mio | OK sans exception |
+| `boulevard` | 294 × 190 m | 65 % | 42 % | 28 | 16,6 Mio | OK, lointain de l'ouest retiré dans la copie d'essai |
+| `jardin` | 254 × 297 m | 49 % | 41 % | 25 | 15,1 Mio | OK sans exception |
+| `boulevard` long | 494 × 250 m | 74 % | non relevé | - | 17,0 Mo | 2 échecs (corps, genou) sur un reste du lointain de la place |
+| `rue` longue | 250 × 500 m, église comprise | 69 % (triangles) | - | - | 22,6 Mo | échoue : raccord, voitures du fond, reste du lointain |
+
+- **Vu et corrigé** : toits de cour qui flottaient au-dessus de la rue (profondeur du toit bornée au bâti, cours sans façade), eau sans reflet, haies en travers de l'avenue, immeuble creux, murs manquants derrière les pavillons.
+- **Demandé en cours de route** : bancs tournés vers la voie la plus proche et retournés si le devant est pris ; long banc double seulement le long de y (`siege.ts` ne le connaît que là) ; arceaux perpendiculaires à la voie ; au plus 75 % des octets et triangles, allègement automatique (`style.allege`). Compté : 261 places servies sur 261 (boulevard), 253 sur 257 (jardin) ; 0 voiture garée sans sortie sur 37 et 56 (calcul géométrique, pas une conduite dans le jeu).
+- **Temps** : 102 s de rien (relevé compris) à la planche pour `rue` ; un cadre long, allégé deux fois, en prend davantage.
+- **Limites** : l'ouest et le sud demandent de découper d'abord le lointain de la place. Non vérifié : temps d'image, iPhone, essais de rendu.
+## T364 — Commande « ajoute-moi un lieu » (25 déc., builder, branche locale `t364-commande-lieu`)
+
+- `.claude/skills/ajouter-un-lieu/SKILL.md` : étapes a à d pour l'orchestrateur, briefs prêts, budgets (premier paquet à 75 %), plafonds. Coût par lieu **calculé** aux plafonds (appels × contexte moyen), jamais mesuré : environ 27 à 32 millions de jetons traités.
+- `check.mjs --lieu <nom>` : contrôle du lieu, essais des zones, tsc, docs : 14 s (rue Royale, 167 essais), 20 s (Tuileries, 183 essais), 4 cœurs.
+- `lieu.mjs` : `--court` 52 à 53 s, `--vue` (deux vues 47 s à 40 images par pose, avant le réglage à 20), `--images` 92 s (rue Royale) ; `--neuf` et `taux` des règles `budget-*`. À 6 images par pose le personnage était pris couché : 20 images.
+- `docs.mjs` 16 : corps d'une compétence ≤ 7 Ko. Corrections `zones.md`, `reseau.md`, `livraison.md` (redéploiement du serveur : affirmé par l'orchestrateur, pas vérifiable d'ici ; le 24 déc. il se faisait à la main), licences (CLAUDE.md §3).
