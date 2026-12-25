@@ -10,6 +10,7 @@ import { installerAssis, retirerAssis, ASSIS_JARDIN, type Assis } from './assis'
 
 /** Passants d'une zone, sur toute son aire (T281) ; seuls les plus proches sont animés et dessinés (jeu/vie-zones.ts). */
 export const ZGENS_N = 150;
+const GRP_ZONE = 500;                    // numéros des groupes d'une zone : au-delà de ceux de la place
 /** Places de dessin des voitures garées dans la flotte, par modèle (0 SUV, 1 citadine) : une zone en a plus, les plus proches les prennent. */
 export const ZGAREES_PAR = 22;
 /** Longueur (m) d'une tranche de la zone, depuis sa porte : chacune reçoit sa part des passants qui ne sont pas à un étal ou une terrasse. */
@@ -105,7 +106,7 @@ export function garer(sim: ZoneSim, vie: Vie, porte: Porte): Garee[] {
   return out;
 }
 
-export interface Passant { x: number; y: number; /** marcheur : départ (x, y) du segment et abscisse de départ */ s: number; h: number; loop: number; kind: number; ux: number; uy: number; len: number; v: number; face: number }
+export interface Passant { x: number; y: number; /** marcheur : départ (x, y) du segment et abscisse de départ */ s: number; h: number; loop: number; kind: number; ux: number; uy: number; len: number; v: number; face: number; /** bavards d'un même groupe : un même numéro (mémoire, T345) */ grp?: number }
 export interface Peuple { liste: Passant[]; grille: Grille; boite: [number, number, number, number]; /** gens assis de la zone (assis.ts) */ assis?: readonly Assis[] }
 
 /** Passants d'une zone : marcheurs sur des segments libres des trottoirs (allées d'un jardin : toute l'aire s'il n'en porte pas),
@@ -169,7 +170,8 @@ export function* peuplerPas(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, s
   const r = rnd(seed), liste: Passant[] = [];
   // côté de la rue : vers la façade, à l'opposé de l'axe qui part de la porte
   const facade = (x: number, y: number) => { const s = (x - porte.x) * porte.ny - (y - porte.y) * porte.nx > 0 ? 1 : -1; return det.atan2(-porte.nx * s, porte.ny * s); };
-  const debout = (x: number, y: number, h: number, loop: number) => { prendre(x, y); liste.push({ x, y, s: 0, h, loop, kind: 0, ux: 0, uy: 0, len: 0, v: 0, face: h }); };
+  const debout = (x: number, y: number, h: number, loop: number, g?: number) => { prendre(x, y); liste.push({ x, y, s: 0, h, loop, kind: 0, ux: 0, uy: 0, len: 0, v: 0, face: h, grp: g }); };
+  let groupes = GRP_ZONE;
   for (const [x, y, h] of vie.gens) if (liste.length < n && libre(x, y)) debout(x, y, h, A_IDLE);
   const axe = det.atan2(porte.ny, porte.nx);
   // T281 : du monde aux terrasses, aux étals, aux bancs et au pied des marches, tourné vers eux (tirage à part)
@@ -222,7 +224,7 @@ export function* peuplerPas(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, s
     } else {
       const m = Math.min(n - liste.length, r() < 0.7 ? 2 : 3), R = 0.36 + 0.13 * m, a0 = r() * 2 * Math.PI, grp: [number, number, number][] = [];
       for (let q = 0; q < m; q++) { const a = a0 + q * 2 * Math.PI / m; grp.push([x + det.cos(a) * R, y + det.sin(a) * R, a + Math.PI]); }
-      if (grp.every(([px, py]) => libre(px, py) && seul(px, py, 1.1))) for (const [px, py, h] of grp) debout(px, py, h, r() < 0.7 ? A_TALK : A_IDLE);
+      if (grp.every(([px, py]) => libre(px, py) && seul(px, py, 1.1))) { for (const [px, py, h] of grp) debout(px, py, h, r() < 0.7 ? A_TALK : A_IDLE, groupes); groupes++; }
     }
     mis[t] += liste.length - avant;
   }
@@ -240,8 +242,9 @@ export function reserver(c: AmbCrowd, n = ZGENS_N + ASSIS_JARDIN): AmbCrowd {
   const m = c.n + n, f32 = (a: Float32Array) => { const o = new Float32Array(m); o.set(a); return o; }, u8 = (a: Uint8Array) => { const o = new Uint8Array(m); o.set(a); return o; };
   const a = c.amb, shirt = new Uint32Array(m); shirt.set(c.shirt);
   const dir = new Int8Array(m).fill(1); dir.set(a.dir);
+  const grp = new Int16Array(m).fill(-1); grp.set(a.grp);
   const out: AmbCrowd = { ...c, n: m, hx: f32(c.hx), hy: f32(c.hy), h: f32(c.h), ox: f32(c.ox), oy: f32(c.oy), act: u8(c.act), out: u8(c.out), pf: u8(c.pf), shirt, loop: u8(c.loop), ph: f32(c.ph),
-    amb: { ...a, fin: c.n, kind: u8(a.kind), ax: f32(a.ax), ay: f32(a.ay), ux: f32(a.ux), uy: f32(a.uy), len: f32(a.len), lat: f32(a.lat), ct: f32(a.ct), s: f32(a.s), dir, dv: f32(a.dv), st: u8(a.st), tm: f32(a.tm), stall: f32(a.stall), v: f32(a.v), face: f32(a.face) } };
+    amb: { ...a, fin: c.n, grp, kind: u8(a.kind), ax: f32(a.ax), ay: f32(a.ay), ux: f32(a.ux), uy: f32(a.uy), len: f32(a.len), lat: f32(a.lat), ct: f32(a.ct), s: f32(a.s), dir, dv: f32(a.dv), st: u8(a.st), tm: f32(a.tm), stall: f32(a.stall), v: f32(a.v), face: f32(a.face) } };
   for (let k = 0; k < n; k++) {
     const i = c.n + k; [out.hx[i], out.hy[i]] = ecart(k); out.out[i] = 1; out.loop[i] = A_WALK; out.pf[i] = k % 4; out.shirt[i] = c.shirt[(k * 7) % c.n]; out.ph[i] = (k * 0.618) % 1;
   }
@@ -257,7 +260,7 @@ export function installer(c: AmbCrowd, p: Peuple): void {
   p.liste.forEach((q, k) => {
     const i = a.fin + k; if (i >= c.n) return;
     a.kind[i] = q.kind; a.ax[i] = q.x; a.ay[i] = q.y; a.ux[i] = q.ux; a.uy[i] = q.uy; a.len[i] = q.len; a.lat[i] = 0;
-    a.s[i] = q.s; a.dir[i] = k & 1 ? 1 : -1; a.dv[i] = 0; a.st[i] = 0; a.tm[i] = 0; a.stall[i] = 0; a.v[i] = q.v; a.face[i] = q.face; a.ct[i] = (k * 7.3) % 60;
+    a.s[i] = q.s; a.dir[i] = k & 1 ? 1 : -1; a.dv[i] = 0; a.st[i] = 0; a.tm[i] = 0; a.stall[i] = 0; a.v[i] = q.v; a.face[i] = q.face; a.grp[i] = q.grp ?? -1; a.ct[i] = (k * 7.3) % 60;
     c.hx[i] = q.x + q.ux * q.s; c.hy[i] = q.y + q.uy * q.s; c.h[i] = q.h; c.loop[i] = q.loop; c.ox[i] = c.oy[i] = 0; c.act[i] = 0; c.out[i] = 1;
   });
   // les gens assis prennent les places après celles des passants
@@ -270,7 +273,7 @@ export function installer(c: AmbCrowd, p: Peuple): void {
 export function retirer(c: AmbCrowd): void {
   const a = c.amb; a.zone = undefined; c.loin = undefined;
   retirerAssis(c);
-  for (let i = a.fin; i < c.n; i++) { [c.hx[i], c.hy[i]] = ecart(i - a.fin); c.out[i] = 1; c.act[i] = 0; c.ox[i] = c.oy[i] = 0; a.kind[i] = 0; c.loop[i] = A_WALK; }
+  for (let i = a.fin; i < c.n; i++) { [c.hx[i], c.hy[i]] = ecart(i - a.fin); c.out[i] = 1; c.act[i] = 0; c.ox[i] = c.oy[i] = 0; a.kind[i] = 0; a.grp[i] = -1; c.loop[i] = A_WALK; }
 }
 /** Haltes des promeneurs devant les vitrines (dans un jardin : un regard autour) : une toutes les 12 à 40 s de marche, 2 à 7 s.
  *  Lit et écrit seulement l'état de la foule : même suite pour les mêmes pas. */
