@@ -15,8 +15,8 @@
 //   · le corps (bassin, bascule, genoux) : rendu en 0,15 s à tout geste qui prend le corps (coup donné ou reçu, étreinte, bercement,
 //     danse, coup de batte, selfie à deux), revenu en 0,3 s après ; les pieds restent où ils sont posés ;
 //   · le buste et les bras : rendus aussi aux gestes d'un bras (salut, selfie, téléphone, crêpe tendue), où jambes et bassin restent.
-// Le petit pas d'installation (Ctx.pas) ne part qu'une fois debout depuis APLOMB.attente s, ou à l'arrivée dans une étreinte (les
-// pieds des deux s'intercalent à la même largeur). Pas pour les gens des foules dessinés en personnage complet (Pose.loin) : leur
+// Le petit pas d'installation (Ctx.pas) ne part qu'une fois debout depuis APLOMB.attente s ; dans une étreinte les pieds reviennent
+// à l'écart du clip, par un petit pas pour qui ne bougeait pas. Pas pour les gens des foules dessinés en personnage complet (Pose.loin) : leur
 // corps de foule joue le clip, attitudes.ts règle leur écart sur les deux corps.
 import * as THREE from 'three';
 import { E_DANCE, E_HELLO } from '@shared/emote';
@@ -53,8 +53,9 @@ export const aplomb: FabriqueCouche = k => {
       const { i, q, R, dt } = c;
       const libre = !q.loin && !q.pente && c.gs === 0 && c.dw === 0 && c.pendu < 0.01 && !q.glisse && !q.grimpe && !q.loop && !q.hang && !((q.lift ?? 0) > 0.01);
       w0[i] = c.fresh ? (libre ? 1 : 0) : libre ? Math.min(1, w0[i] + dt * MONTE) : Math.max(0, w0[i] - dt * TOMBE);
-      // le geste qui prend le corps le reçoit en entier, jambes comprises ; celui d'un bras reçoit le buste
-      const geste = q.act !== undefined || q.emo === E_DANCE || q.batteT !== undefined || !!q.huddle, enlace = Math.max(c.calin, c.berce), corps = Math.max(suit(wg, i, geste, c.fresh, dt), enlace);
+      // le geste qui prend le corps le reçoit en entier, jambes comprises ; celui d'un bras reçoit le buste (rien à rendre à qui tombe,
+      // pend ou grimpe : l'aplomb est déjà parti, et ACT_FALL ne doit rien changer à une chute en avant)
+      const geste = libre && (q.act !== undefined || q.emo === E_DANCE || q.batteT !== undefined || !!q.huddle), enlace = Math.max(c.calin, c.berce), corps = Math.max(suit(wg, i, geste, c.fresh, dt), enlace);
       const unBras = suit(wu, i, !!q.selfie || q.emo === E_HELLO || !!q.tel || !!q.sert, c.fresh, dt);
       // en marche lente (part de mouvement au-delà de 0,6) plus rien : on ne marche pas pieds écartés
       const tient = sstep(0, 1, w0[i]), debout = tient * sstep(0, 1, 1 - c.move / 0.6), cc = geste ? 0 : debout;
@@ -62,21 +63,20 @@ export const aplomb: FabriqueCouche = k => {
       // (l'étreinte et le bercement le prennent à leur propre pas : Ctx.calin, Ctx.berce)
       wc[i] = Math.min(1 - enlace, c.fresh ? cc : cc > wc[i] ? Math.min(cc, wc[i] + dt * RETOUR) : geste ? Math.max(cc, wc[i] - dt * GESTE) : cc);
       const w = sstep(0, 1, wc[i]), wh = w * (1 - unBras);
-      // pieds : écartés debout, et dans une étreinte dès qu'elle se ferme, à la même largeur pour tous les corps (APLOMB.ecart) : les pieds
-      // des deux s'intercalent, et un pied ouvert de l'un ne pointe pas sur un pied de l'autre (0,4 cm entre une femme et un homme du paquet
-      // chacun à son écart)
-      const e = ecartDe(R), wp = tient * Math.max(debout, c.calin), ec = tient * Math.max(e * debout, APLOMB.ecart * c.calin);
+      // pieds : écartés debout. Dans une étreinte ils reviennent à l'écart du clip (celui de calin.ts, Ctx.large), comme avant T272 : les
+      // pieds des deux s'intercalent, ce qui demande la même largeur des deux côtés et des pieds droits (à 16,5 cm, ouverts, le pied de
+      // l'un pointait sur celui de l'autre : 0,4 à 2,1 cm entre eux sur le paquet). Qui arrive pose ses pieds serrés ; qui était debout sans
+      // bouger les ramène d'un petit pas dès le début du geste, et les deux s'écartent de nouveau après (Ctx.pas)
+      const e = ecartDe(R), enlaces = !!q.hug, wp = tient * Math.max(debout, c.calin), ec = enlaces ? 0 : tient * e * debout, wo = enlaces ? 0 : tient * debout;
       // côté d'appui lu sur la pose : −1 à 1, du signe de z, lissé aux bouts ; bassin centré : le côté de la personne
       const hors = P[B.pelvis].z - R[B.pelvis].z, u = Math.max(-1, Math.min(1, hors / PLEIN)), us = u * (1.5 - 0.5 * u * u), sv = us + (1 - Math.abs(us)) * ((q.cle ?? i) & 1 ? 1 : -1);
       // le côté suit à vitesse bornée : un passage de maintien qui traverse le bassin en une demi-seconde ne le fait pas courir
       const s = sd[i] = c.fresh ? sv : sd[i] + Math.max(-dt * COTE, Math.min(dt * COTE, sv - sd[i]));
-      // ouverture voulue des pieds : celle de l'appui et de la jambe libre ; dans une étreinte, celle de l'appui pour les deux (le pied
-      // droit de chacun est entre les pieds de l'autre : ouvert de 0,36 rad il pointait sur un pied, 2,1 cm entre deux femmes du paquet).
-      // Elle vaut pour un pied qui se pose en arrivant ; un pied déjà posé, ouvert, le reste (le faire repartir retardait l'étreinte)
-      const oG = -Math.sign(R[B.foot_l].z), oD = -Math.sign(R[B.foot_r].z), dO = (APLOMB.libre - APLOMB.appui) * 0.5 * (1 - c.calin);
-      c.ecart = ec * c.ex; c.ouvG = wp * oG * (APLOMB.appui + dO * (1 + s * oG)); c.ouvD = wp * oD * (APLOMB.appui + dO * (1 + s * oD));
+      // ouverture voulue des pieds : celle de l'appui et de la jambe libre, prise par le pied au moment où il se pose
+      const oG = -Math.sign(R[B.foot_l].z), oD = -Math.sign(R[B.foot_r].z), dO = (APLOMB.libre - APLOMB.appui) * 0.5;
+      c.ecart = ec * c.ex; c.ouvG = wo * oG * (APLOMB.appui + dO * (1 + s * oG)); c.ouvD = wo * oD * (APLOMB.appui + dO * (1 + s * oD));
       ts[i] = c.fresh || debout < 0.9 || corps > 0.01 ? 0 : ts[i] + dt;
-      if (ts[i] >= APLOMB.attente || q.hug && c.calin > 0.93) c.pas = APLOMB.pas * c.ex;
+      if (ts[i] >= APLOMB.attente || enlaces) c.pas = APLOMB.pas * c.ex;
       // les bras lâchent leur écart moins vite que les jambes ne partent (BRAS_BAS) : au premier pas ils ne se referment pas d'un coup
       wb[i] = c.fresh || debout > wb[i] ? debout : Math.max(debout, wb[i] - dt * BRAS_BAS);
       // le souffle et le balancier ont la phase de la personne, gardée avec elle quand elle change de place (people.reprend)
@@ -110,7 +110,7 @@ export const aplomb: FabriqueCouche = k => {
       let bas = 0;
       for (let m = 0; m < 2; m++) {
         const G = JAMBES[m], th = G[0], ca = G[1], ft = G[2], sg = Math.sign(R[ft].z), L = (R[ca].distanceTo(R[th]) + R[ft].distanceTo(R[ca])) * APLOMB.tendu, H = P[th];
-        const dx = cib[m].x - H.x, dz = cib[m].z + sg * Math.max(0, ec - sg * cib[m].z) - H.z, h2 = L * L - dx * dx - dz * dz;
+        const dx = cib[m].x - H.x, dz = cib[m].z + sg * Math.max(0, e * wp - sg * cib[m].z) - H.z, h2 = L * L - dx * dx - dz * dz;
         bas = Math.max(bas, H.y - cib[m].y - Math.sqrt(Math.max(1e-4, h2)));
       }
       if (bas <= 0 && w < 0.002) return;

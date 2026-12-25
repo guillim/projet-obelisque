@@ -72,9 +72,10 @@ export const pieds: FabriqueCouche = k => {
         // peu (le pied s'en écarte de 5 à 13 cm) ; qui s'arrête pendant ce temps garde le pied là où il est
         if (delie > 0) { const r = Math.exp(-dt * delie); ox *= r; oz *= r; fL[k] = wx + ox + rpx; fL[k + 1] = wz + oz + rpz; }
         // T272 : debout et installé, le pied dessiné à plus de `manque` en deçà de son écart y va d'un seul pas (mesuré sur le pied, pas sur
-        // le clip : un maintien qui déplace un peu la cheville du clip ne fait partir personne)
-        const e2 = ox * ox + oz * oz, pd = Math.max(0, ec - sg * (az + ox * sh + oz * ch)), court = manque > 0 && pd > manque;
-        if (standing ? !stepping && (e2 > STEP_D * STEP_D || Math.abs(y) > STEP_Y || court) : e2 > 0.09) { fLk[j] = 0; if (standing) { fS0[j * 3] = wx + ox; fS0[j * 3 + 1] = wz + oz; fS0[j * 3 + 2] = fLH[j] + fV[j] - oV; fE[j] = dV; fV[j] = oV; fSl[j] = Math.max(LEVE_MIN, Math.min(1, Math.max(Math.sqrt(e2) + pd, Math.abs(y) / STEP_Y * LEVE_D) / LEVE_D)); fSt[j] = 0; fSt[j + n * 2] = frein ? T_FREIN : Math.abs(y) > 1 || e2 > 0.09 ? STEP_T * 0.7 : STEP_T; stepping = true; } }
+        // le clip : un maintien qui déplace un peu la cheville du clip ne fait partir personne) ; de même le pied resté plus écarté que
+        // voulu (étreinte reçue debout) revient d'un pas
+        const e2 = ox * ox + oz * oz, pd = Math.max(0, ec - sg * (az + ox * sh + oz * ch)), trop = fE[j] - dV, court = manque > 0 && (pd > manque || trop > manque);
+        if (standing ? !stepping && (e2 > STEP_D * STEP_D || Math.abs(y) > STEP_Y || court) : e2 > 0.09) { fLk[j] = 0; if (standing) { fS0[j * 3] = wx + ox; fS0[j * 3 + 1] = wz + oz; fS0[j * 3 + 2] = fLH[j] + fV[j] - oV; fE[j] = dV; fV[j] = oV; fSl[j] = Math.max(LEVE_MIN, Math.min(1, Math.max(Math.sqrt(e2) + Math.max(pd, trop), Math.abs(y) / STEP_Y * LEVE_D) / LEVE_D)); fSt[j] = 0; fSt[j + n * 2] = frein ? T_FREIN : Math.abs(y) > 1 || e2 > 0.09 ? STEP_T * 0.7 : STEP_T; stepping = true; } }
       } else if (frein) { fLk[j] = 0; fS0[j * 3] = wx + ox; fS0[j * 3 + 1] = wz + oz; fS0[j * 3 + 2] = h + y + fV[j] - oV; fE[j] = dV; fV[j] = oV; fSl[j] = 1; fSt[j] = 0; fSt[j + n * 2] = T_FREIN; stepping = true; }   // freinage : le pied en l'air part se poser
       else { fLk[j] = 0; const d = Math.exp(-dt * 10); ox *= d; oz *= d; y *= d; }   // en l'air : l'écart se résorbe
       fO[k] = ox; fO[k + 1] = oz; fY[j] = y;
