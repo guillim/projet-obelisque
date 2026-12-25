@@ -19,6 +19,6 @@ Paquets `tronchet` v2 et `royale` v18, à bâtir dans cet ordre (`rangees.json`)
 - **Sol** : la feuille commence 3 m avant le cadre ; au bord même elle se répétait et tirait un trait clair en travers de la chaussée.
 - **Angles** : `batis` ferme l'angle de deux fronts, immeuble du bout compris (27 cm de ciel sur toute la hauteur avant).
 - **Îlot** : trapèze de ±3,5 m à y 664 à ±1,1 à 675,5 ; 3,5 m de chaussée de chaque côté.
-- **Mesuré (émulation, x 1, regard vers l'église)**, y 670 / 690 / 720 / 800. Église réelle : 65 / 68 / 73 / 64 appels, 153 à 174 milliers de triangles. Repli, ou paquet royale en cours de reprise : 67 / 90 / 62 / 62 appels, 118 à 165 milliers. Au pire du trajet à pied : 133 appels, 286 662 triangles à (4,6, 656,5), regard au sud.
+- **Mesuré (émulation, x 1, regard vers l'église)**, y 670 / 690 / 720 / 800. Église réelle : 65 / 68 / 73 / 64 appels, 153 à 174 milliers de triangles. Repli, ou paquet royale en cours de reprise : 67 / 90 / 62 / 62 appels, 118 à 165 milliers. Au pire du trajet à pied : 135 appels, 296 089 triangles à (4,8, 657,3), regard au sud.
 - **Parcouru au clavier** : à pied de la rue Royale au bout de Tronchet et retour ; à la moto de la rue Royale à y 895, puis demi-tour au fond et retour par l'autre côté de l'îlot (deux trajets).
 - Limites : temps d'image non mesuré, rien sur iPhone. La vue lointaine n'a ni voitures ni marquage : ils apparaissent quand la barrière descend.
