@@ -46,7 +46,7 @@ export const ZONES: ZoneCat[] = [
     aire: [[0.2, 185.75, 11.4, 16.75], [0.25, 275, 14.15, 75.5], [0.25, 356.5, 26.15, 9], [0, 410.25, 21.4, 47.75], [-0.15, 558.5, 64.65, 103.5]],
     // les flancs des palais sont à |x| = 10,69 jusqu'à y = 194,8, puis le mur à 11,4 : sans eux le corps entrait de 0,5 à 0,9 m
     murs: [{ x: -11.6, y: 183.4, hw: 0.91, hh: 11.4 }, { x: 11.6, y: 183.4, hw: 0.91, hh: 11.4 }, { x: 11.95, y: 197.15, hw: 0.55, hh: 2.35 }],
-    remplace: ['royale-chaussee', 'royale-murs', 'royale-murs-dos', 'royale-murs-ombre', 'lointain-royale'],
+    remplace: ['royale-chaussee', 'royale-murs', 'royale-murs-dos', 'royale-murs-ombre', 'lointain-royale', 't210-massifs'],
     // baies, chacune juste avant que l'aire ne s'élargisse : le bord de la place et la fin des flancs des palais (y = 172,5 et 194,3), le
     // carrefour Saint-Honoré (347), la place de la Madeleine (454,5). Les façades font 19 m et plus.
     ecran: { haut: 17, baies: [[2.2, 11.4], [24, 11.4], [176.7, 14.4], [284.2, 21.4]] } },

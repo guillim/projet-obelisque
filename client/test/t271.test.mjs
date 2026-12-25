@@ -57,6 +57,6 @@ describe('T271 : rue Royale, lumière et relief', () => {
   });
   it('la nuit ne renvoie rien : la teinte des murs dos au soleil perd son gain, et le retrouve le jour', () => {
     let c = null; const mat = { color: { setRGB: (...v) => { c = v; } } }; renvoyer(mat, [1, 0.5, 0.25], [2, 2, 2]); expect(c).toEqual([2, 1, 0.5]);
-    basculerRenvois(false); expect(c).toEqual([1, 0.5, 0.25]); basculerRenvois(true); expect(c).toEqual([2, 1, 0.5]);
+    basculerRenvois('nuit'); expect(c).toEqual([1, 0.5, 0.25]); basculerRenvois('jour'); expect(c).toEqual([2, 1, 0.5]);
   });
 });

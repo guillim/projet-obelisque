@@ -8,7 +8,7 @@
 // triangle anthracite sous le ciel. Le tympan regarde la place au-dessus d'une corniche en plein soleil, qui lui renvoie sa lumière
 // comme le sol de la loggia à son mur.
 import * as THREE from 'three';
-import { OMBRE_FACADE } from '../soleil';
+import { OMBRE_FACADE, type Monde } from '../soleil';
 import { LOGGIA, ombreLoggia, ombrer } from '../facades';
 import type { Part } from './outils';
 
@@ -19,7 +19,7 @@ export const FRONTON = { demi: 7.5, fleche: 3.3, saillie: 0.7, rampant: 0.45, pr
 const tris = (p: number[]): THREE.BufferGeometry => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g; };
 
 /** Part de lumière que le tympan garde dans l'ombre des rampants : celle du mur de la loggia à mi-hauteur (ombre de mur × 1,5). */
-export const ombreTympan = (): [number, number, number] => ombreLoggia((LOGGIA.bas + LOGGIA.haut) / 2);
+export const ombreTympan = (monde: Monde = 'jour'): [number, number, number] => ombreLoggia((LOGGIA.bas + LOGGIA.haut) / 2, monde);
 
 /** Partie du tympan au soleil, dans son plan (x depuis l'axe, y depuis la base) : le tympan décalé de l'ombre que portent les
  *  rampants (`saillie` m devant lui), recoupé par sa base. Un triangle, dont le sommet est sous le faîte et à l'est. */
@@ -29,7 +29,7 @@ export function tympanAuSoleil(): [number, number][] {
 }
 
 /** Les pièces d'un fronton : axe en x, base à la hauteur y (dessus de la corniche), tympan dans le plan z, toit jusqu'à zFond. */
-export function frontonParts(x: number, y: number, z: number, zFond: number): Part[] {
+export function frontonParts(x: number, y: number, z: number, zFond: number, monde: Monde = 'jour'): Part[] {
   const { demi: d, fleche: f, saillie: s, rampant: e, prof } = FRONTON, a = Math.atan2(f, d), ca = Math.cos(a), sa = Math.sin(a);
   const [l1, l2, l3] = tympanAuSoleil(), W = [-d, 0], E = [d, 0], A = [0, f];
   const P = (q: number[], zz = z) => [x + q[0], y + q[1], zz];
@@ -40,6 +40,6 @@ export function frontonParts(x: number, y: number, z: number, zFond: number): Pa
     .translate(x + c * ((L - plus) / 2 * ca + e / 2 * sa), y + f - (L - plus) / 2 * sa + e / 2 * ca, zr);
   // toit derrière les rampants : deux pentes de plomb qui vont mourir dans le comble
   const pente = (c: number) => { const b = [c * d, 0], q = [P(b, zArr), P(A, zArr), P(A, zFond), P(b, zFond)]; return (c > 0 ? [q[0], q[2], q[1], q[0], q[3], q[2]] : [q[0], q[1], q[2], q[0], q[2], q[3]]).flat(); };
-  return [[tris([l1, l2, l3].flatMap(q => P(q))), FRONTON.pierre], [tris(ombre), ombrer(FRONTON.pierre, ombreTympan())],
+  return [[tris([l1, l2, l3].flatMap(q => P(q))), FRONTON.pierre], [tris(ombre), ombrer(FRONTON.pierre, ombreTympan(monde))],
     [dalle(1), FRONTON.moulure], [dalle(-1), FRONTON.moulure], [tris([...pente(1), ...pente(-1)]), FRONTON.plomb]];
 }
