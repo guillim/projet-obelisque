@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { EDGE, groundAt, STATICS, WORLD } from '@shared/world';
 import { eclat, LASER_L, LASERS, rayon } from '@shared/nuit';
-import { basculerRenvois, OMBRE_JOUR, OMBRE_NUIT, OMBRE_SOL, pierreDeNuit, PIERRE_SOLEIL, PIERRE_SOLEIL_JOUR, REFLET_SOL_JOUR, SH, SOL_REFLET, SOL_SOLEIL, SOL_SOLEIL_JOUR, T36, TONS } from '../soleil';
+import { basculerRenvois, OMBRE_JOUR, OMBRE_NUIT, OMBRE_SOL, pierreDeNuit, PIERRE_SOLEIL, PIERRE_SOLEIL_JOUR, REFLET_SOL_JOUR, SH, SOL_REFLET, SOL_SOLEIL, SOL_SOLEIL_JOUR, SOL_VECU, solVecu, T36, TONS } from '../soleil';
 import { ECRAN, ECRAN_JOUR, ECRAN_NUIT } from '../ornements';
 import { lointainNuit, type TeinteLoin } from '../lointain';
 import { rng } from './outils';
@@ -358,6 +358,8 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   OMBRE_SOL.value = L ? L.ombre ?? OMBRE_NUIT : OMBRE_JOUR; SOL_SOLEIL.value = L ? [1, 1, 1] : SOL_SOLEIL_JOUR; SOL_REFLET.value = L ? 1 : REFLET_SOL_JOUR; PIERRE_SOLEIL.value = L ? [1, 1, 1] : PIERRE_SOLEIL_JOUR; basculerRenvois(!L);
   // T254 : la pierre de nuit (chaude au pied, bleu-violet en haut) ne vaut que pour la nuit du festival
   pierreDeNuit(L === NUIT);
+  // T291 : l'écart de ton du sol est creusé la nuit du festival seulement (la glace et la neige de Noël gardent le leur)
+  SOL_VECU.value = solVecu(L === NUIT);
   // T255 : fenêtres allumées des palais, la nuit du festival seulement
   fenetresDeNuit(L === NUIT);
   // T257 : phares et feux des voitures, leur lumière sur la chaussée (decor/phares.ts)
