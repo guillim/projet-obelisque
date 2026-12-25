@@ -140,8 +140,8 @@ export const ENV_FOULE = 'const vec3 ENV_AMB = vec3( 0.12, 0.135, 0.165 );', REF
 export function texturerFoule(m: THREE.Material, c: THREE.Texture, r: THREE.Texture, k: number): void {
   const u = m.userData.cartes as Record<'uCarte' | 'uMasque' | 'uTex', THREE.IUniform>; u.uCarte.value = c; u.uMasque.value = r; u.uTex.value = k;
 }
-export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.Scene, corps: THREE.Vector2, moy: THREE.Vector3): THREE.MeshBasicMaterial {
-  const m = new THREE.MeshBasicMaterial();
+export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.Scene, corps: THREE.Vector2, moy: THREE.Vector3, /** mèches découpées du niveau fin (T371) */ coupe = false): THREE.MeshBasicMaterial {
+  const m = new THREE.MeshBasicMaterial(coupe ? { alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide } : {});
   // éclairé par le nuanceur lui-même : la nuit du passage ne l'assombrit pas une seconde fois (decor/nuit.ts)
   m.userData.eclaire = true;
   const cartes = { uCarte: { value: VIDE as THREE.Texture }, uMasque: { value: VIDE as THREE.Texture }, uTex: { value: 0 } };
@@ -220,9 +220,9 @@ varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM; varying
 		tx *= 1.0 + ( GAIN_HAUT * mh + GAIN_CHEV * mc + GAIN_PEAU * mq.b ) * min( uEnv, 1.0 );
 		albF = mix( albF, tx, step( 0.0, vUvF.x ) * uTex );
 	}
-	diffuseColor.rgb = diffuseColor.rgb * albF * vLit + ENV_REFLET * uEnv;`);
+	diffuseColor.rgb = diffuseColor.rgb * albF * vLit + ENV_REFLET * uEnv;${coupe ? ' diffuseColor.a = texture2D( uCarte, vUvF ).a;' : ''}`);
     if (!sh.vertexShader.includes('aPoids * pBone( aOs.x )') || !sh.vertexShader.includes('* soleil * mix( 1.0, occ, 0.8 ) ) * RECIPROCAL_PI + ENV_AMB * uEnv * occ') || !sh.vertexShader.includes('lampeRecue( wp, wn )') || !sh.fragmentShader.includes('albF = mix( albF, tx, step( 0.0, vUvF.x ) * uTex );') || !sh.vertexShader.includes('vUvF = aUv;') || !sh.fragmentShader.includes('* hautM,') || !sh.vertexShader.includes('motifPart( position, aMotif')) throw new Error('people : nuanceur de la foule');
   };
-  m.customProgramCacheKey = () => 'foule';
+  m.customProgramCacheKey = () => coupe ? 'foule-meches' : 'foule';
   return m;
 }
