@@ -629,8 +629,8 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
     { const [a, b] = cote(s, 72, 112); arbres(700, a, 780, b, 12); }                    // arbres libres des parterres
     { const [a, b] = cote(s, 134, 165); fond(826, a, 850, b, 38, { toit: ARDOISE, comble: 10, souches: 4 }); fond(850, a, 1000, b, 26, { toit: ARDOISE, comble: 8 }); }
   }
-  arbresJ(275, 115, JARDIN_ZONE, 129, 9); arbres(JARDIN_ZONE, 115, 779, 129, 9);          // esplanade des Feuillants
-  arbresJ(263, -154, JARDIN_ZONE, -136, 10); arbres(JARDIN_ZONE, -154, 787, -136, 10);    // terrasse du Bord de l'Eau
+  arbresJ(275, 115, JARDIN_ZONE, 129, 11); arbres(JARDIN_ZONE, 115, 779, 129, 11);          // esplanade des Feuillants
+  arbresJ(263, -154, JARDIN_ZONE, -136, 11); arbres(JARDIN_ZONE, -154, 787, -136, 11);    // terrasse du Bord de l'Eau
   boite(V, 960, 0, 10, 18, 0, 0, 18, CLAIR);                                             // arc, au fond de l'axe
   sol(V, 107, -180, 1000, -160, ASPHALTE);
 
