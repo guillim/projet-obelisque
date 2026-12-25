@@ -6,7 +6,7 @@
 // Les dallages (terre-plein, anciens fossés, refuges, trottoirs) sont surélevés : leur dessus est fusionné dans le
 // maillage du sol (même matériau, même texture), leur bordure de granit est un seul maillage à couleurs de sommets.
 import * as THREE from 'three';
-import { OMBRE_SOL, ombreUniquePars, SOL_SOLEIL } from './soleil';
+import { OMBRE_SOL, ombreUniquePars, PIERRE_NUIT, SOL_SOLEIL } from './soleil';
 import { BLOCKS, DIR_ISLETS, EDGE, groundAt, ISLETS, KERB_H, lanePoint, laneS, LANES, SLAB_H, surfaceAt, WORLD } from '@shared/world';
 import { OSM_ISLAND } from '@shared/map-data';
 import { OSM_KERB_DROPS, PARIS_CROSSINGS } from '@shared/marks-data';
@@ -106,6 +106,8 @@ export const FONTE_REFLET = 0.055;
 export function kerbMaterial(sol: THREE.Texture): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ color: 0xb9b7b0 });
   m.onBeforeCompile = sh => { sh.uniforms.solCarte = { value: sol }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solSoleil = SOL_SOLEIL;
+    // T257 : classe de pierre de nuit des bordures (la ligne est posée par `aoSol`, qui garde ces uniformes)
+    sh.uniforms.pierreNuitA = PIERRE_NUIT.bordure.a; sh.uniforms.pierreNuitB = PIERRE_NUIT.bordure.b;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aK;\nvarying vec4 vK;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n vK = vec4( aK, ( position.x + ${HW.toFixed(2)} ) / ${(2 * HW).toFixed(2)}, ( ${HH.toFixed(2)} - position.z ) / ${(2 * HH).toFixed(2)} );`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
