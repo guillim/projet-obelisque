@@ -6344,6 +6344,31 @@ Décision, chiffres, limites, contrôles : `docs/domaines/personnages.md` (T411)
 - **Page** : 3 805 621 → 3 809 822 octets (+4 201, deux builds du même arbre, sans et avec la couche). Appels de dessin et triangles : aucun maillage touché, non mesurés. Temps d'image non mesuré.
 - **Non lancé** : tout essai de rendu (`anim`, `marche`, `postures`, `regression`, `multi`, `ab`, `perf`).
 
+## T424 — plus de voiture réduite à l'arrêt au coin (25 déc., branche `t424-rampe-coin`)
+
+- Reste de la relecture de T420 : quelqu'un entrant dans la sortie pendant qu'une voiture est dans la rampe la laissait réduite. `shared/traffic.ts` : engagée avant le saut, elle le finit et quitte la circulation ; `cars-bouts.ts` : sous 3 m/s dans une rampe la voiture regrandit (entière à l'arrêt, après le saut aussi). `vo` reste 3 (aucun serveur en ligne ne l'annonce encore).
+- Essais `t420-coin.test.mjs` (arrivée tous les 0,2 m de −6 à +6 m du saut, quatre points) : les 5 nouveaux échouent sur le code d'avant.
+- Passages, 30 min simulées avec les promeneurs : 5,323 par minute avant et après (essai jetable, personne dans la sortie).
+- Regardé : `planches/T424/coin-arrete.jpg`. Non lancés : `regression`, `multi`, `ab`, `perf`.
+## T422 : suites de la relecture des bagarres
+
+- `disponible()` lisait `crepes.arr[i]` (37 cases) pour les places de réserve : bagarre annulée au pas suivant. La file, la crêpe en main et le meneur dans la file ne se lisent que pour les promeneurs.
+- Un corps entre les deux (`gene`, `corpsEntre`) : pas de départ, abandon sans colère ; 2,5 s de marche sans se rapprocher : abandon.
+- `net.onRixe` : mêmes conditions « inoccupé » que pour commencer.
+- Bulles : l'occupant est noté à l'attente et à l'affichage ; `bulleSurPlace`, `places`, `oublierPlaces` retirés.
+- Fréquence (8 graines de 30 min, `T401_MESURE=1`) : avec un tirage jusqu'à 190 s, une toutes les 8,0 min (4 graines, 15 bagarres) ; ramené à 100 s : 37 bagarres avec un coup et 2 sans en 240 min, une toutes les 6,5 min, première à 285 s, écart minimal 148 s, la plus longue 14,9 s.
+## T423 — Dos à une façade : le sol reste, l'immeuble s'ouvre par son mur (25 déc., builder-visual, branche locale `t423-sol-facade`)
+
+- **Cause de la bande de ciel** : sous les immeubles de la rue Royale le seul sol est `t38-sol-lointain`, 6 cm sous la rue, et son matériau suit la règle du décor ouvert (un mur de quai de 3 m est dans le même maillage). L'ouverture entière de T421 l'effaçait, l'ellipse de T263 en effaçait un rond. Le code de T421 laisse le bas de l'image sur le vide dans 4 898 des 7 476 rayons (1 246 poses dos aux bords de la rue Royale, six points du bas de l'image), 0 maintenant, ainsi que rue Tronchet, boulevard Haussmann et rue du Havre.
+- **Sol absent** : de part et d'autre de la Madeleine (x ±36 à ±84, y 550 à 690), rien n'était dessiné sous les immeubles, au-delà du dodécagone de 560 m. Deux morceaux ajoutés au même maillage (`contoursLointains`, `decor/sol.ts`).
+- **Règle** (`decor/devant.ts`) : rien n'est rejeté sous 3 cm ; `murFacade` donne le plan du mur derrière lequel est la caméra, et ce qui est derrière lui part, stores compris (2,75 m devant, au-dessus de 2,1 m ; le plus profond en fait 2,7). Le reste de la rue n'est plus effacé. Pas aux Tuileries, dont les arbres du bord perdaient leur feuillage au premier essai.
+- **Vu en chemin et corrigé** : la feuille de sol des rues monte en écran de 6,5 m derrière les façades et restait seule debout (rue Tronchet, y 819) ; la façade du coin en face partait avec le mur (Madeleine, (−24 ; 350)) : le mur s'arrête 0,3 m avant ses bouts.
+- **Coût** : appels de dessin inchangés par la règle ; un programme de plus (variante tramée de la feuille de sol) ; dans la variante tramée seulement, une division déjà faite, trois produits scalaires et quatre comparaisons par pixel, et le décor que l'immeuble cachait se dessine derrière. Temps d'image non mesuré.
+- **Regardé dans le jeu** : rue Royale et Madeleine (18 poses, plus un tour complet du cap en 24 pas à (−13,5 ; 252) : ouvert de 285-300° à 60-75°, fermé ailleurs, une seule fois chacun), Tronchet (6), Haussmann (8), Havre (6), Tuileries (6), place (9 : pont, balustrade, palais, scène, camion, abri ; semblables à avant).
+- **Reste** : reliefs de l'immeuble suivant quand son mur est en retrait (du palais, vers le nord), traces de 3 cm au pied des piliers, église (B778), terrasses et jardinières devant le mur, qui sont dans la rue. Au bord nord des Tuileries, le sol hors du jardin est un aplat brun.
+- **Essais** : `t423.test.mjs` (4) ; les quatre échouent avec le `devant.ts` de T421, trois sans la garde au ras du sol.
+- **Non vérifié** : temps d'image, iPhone, nuit et neige, `regression`, `ab`, `perf`, `multi`.
+- **Réunion avec T396** : la boîte de l'objet ouvert et le plan de façade partagent le calcul de position du pixel ; la boîte prend l'ombre posée (jusqu'à −3 cm), pas le sol lointain. La feuille de sol des rues déclarait déjà `uDevantO` : la variante tramée ne la déclare plus deux fois (le programme n'aurait pas compilé).
 ## T396 — Ce qui touche le sol (25 déc., builder-visual, branche `t396-contact` depuis `origin/plan-t396`)
 
 - **Ombre.** `ecartOmbre()` : (|biais| × 159 m × sin 30° + normale) × cotangente. Avant 26 cm, après 6 cm. Captures à −0,0015, −0,0004, −0,0002 et 0 (deux vues de personnes, deux de barrières Vauban, une des boucles) : aucune moucheture. Le relevé de la scène dit pourquoi : sol, bordures et peinture ne sont pas dans la carte, les personnes et les voitures ne la reçoivent pas.

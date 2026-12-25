@@ -29,5 +29,10 @@ describe('T412 : la bulle reste à qui l\'a dite', () => {
     // dite par l'un, montrée après le départ : rien
     h.t += 5000; h.promo[0] = 200; npcDit(K(36), E_HEART); h.promo[0] = 300; h.t += 600;
     expect(image()).toBeNull();
+    // T422 : le nouvel occupant parle à son tour ; la bulle de l'ancien, encore en cours, ne reparaît pas sur lui avant la sienne
+    h.t += 5000; h.promo[0] = 200; npcDit(K(36), E_HEART); h.t += 600; expect(image()).not.toBeNull();
+    h.promo[0] = 300; npcDit(K(36), E_HEART); h.t += 100;
+    expect(image()).toBeNull();
+    h.t += 500; expect(image()).not.toBeNull();
   });
 });
