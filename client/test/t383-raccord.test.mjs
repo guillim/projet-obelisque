@@ -47,8 +47,13 @@ describe('T383 : la place de la Madeleine et la rue Tronchet', () => {
     expect(en(r, 20, 664)).not.toBe(2);
   });
   it('la rue vue de loin a les façades de la vraie : même front, même faîte par tranche de 8 m (témoin : décalée de 2 m, non)', () => {
-    const profil = (p, noms, s, dx = 0) => { const f = new Map(); for (const n of noms) { const m = p.mailles.find(q => q.nom === n); if (!m) continue; const P = m.att.position.a, N = m.att.normal.a;
-      for (let i = 0; i < P.length / 3; i++) { const x = P[i * 3] + dx, y = -P[i * 3 + 2]; if (y < 663 || y > 958 || Math.abs(x - s * 14.3) > 0.45 || Math.abs(N[i * 3]) < 0.9) continue; const k = Math.round(y / 8); f.set(k, Math.max(f.get(k) ?? 0, P[i * 3 + 1])); } } return f; };
+    const profil = (p, noms, s, dx = 0) => { const f = new Map(); for (const n of noms) { const m = p.mailles.find(q => q.nom === n); if (!m) continue; const P = m.att.position.a, N = m.att.normal.a, U = m.att.uv.a;
+      // les lucarnes en relief (rangée d'ardoise de l'atlas, 40,2 à 43,9 m sur 46) ne sont pas le mur : de loin elles sont peintes
+      // un pan de mur compte dans chaque tranche qu'il traverse, pas seulement là où il a un sommet
+      for (let t = 0; t < m.idx.length; t += 3) { const q = [0, 1, 2].map(k => m.idx[t + k]), i = q[0], v = U[i * 2 + 1] * 46; if (v > 40.2 && v < 43.9) continue;
+        const x = P[i * 3] + dx, ys = q.map(k => -P[k * 3 + 2]), a = Math.max(663, Math.min(...ys)), b = Math.min(958, Math.max(...ys)), h = Math.max(...q.map(k => P[k * 3 + 1]));
+        if (a > b || Math.abs(x - s * 14.3) > 0.45 || Math.abs(N[i * 3]) < 0.9) continue;
+        for (let k = Math.round((a + 0.5) / 8); k <= Math.round((b - 0.5) / 8); k++) f.set(k, Math.max(f.get(k) ?? 0, h)); } } return f; };
     const V = ['murs', 'murs-dos', 'murs-b', 'murs-dos-b'], loin = V.map(v => `loin-tronchet-${v}`), vrai = T.paquet.mailles.map(m => m.nom).filter(n => n.startsWith('tronchet-murs'));
     let communs = 0;
     for (const s of [-1, 1]) { const a = profil(R.paquet, loin, s), b = profil(T.paquet, vrai, s); expect(a.size).toBeGreaterThan(5); for (const [k, h] of a) if (b.has(k)) { communs++; expect(Math.abs(h - b.get(k)), `côté ${s}, y ${k * 8}`).toBeLessThan(0.6); } }
