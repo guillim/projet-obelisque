@@ -33,7 +33,6 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T304 | **Pairs no longer march in step** (same review): own pace, stride and start foot per walker, ambient speed no longer 1.15 m/s for all | todo | builder-gameplay | after T310/T311 of another session (`foule-marche.ts`, `shared/ambiance.ts`) |
 | T160 | **Closer, lower camera on foot and in the car** (third look, item 1; B135): hero from 23 % to about 40 % of the screen height | waiting on the owner | — | He turned down framing changes on 19 Dec. Before/after images shown on 23 Dec; private test page made on 24 Dec with a button for three views, on foot 6 m / 2.9 m up (today), 4.7 / 2.35, 3.7 / 2.0 with 0.35 m to the side; in the car 8.6 / 3.7, 7.2 / 2.95, 6.1 / 2.4. Throwaway, its code is not in the repo |
 | T302 | **Credited sources: rue Royale and Madeleine** (owner, 25 Dec: "tout ce qui demande juste une citation, alors faut le faire") | doing | builder-visual | Done and merged: bark, credits, stalls, façades, packs 13 to 16 (detail: PROGRESS.md). Left: flowers as cut-out cards (B652), cycle track and ramp north of the church (B651). Branch `t302-fleurs` |
-| T320 | **Tuileries, same goal** (owner, 25 Dec) | doing | builder-visual | East lawns (B609), far walls without windows (B607), statues less alike (B638), low chairs. Branch `t320-jardin` |
 | T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (takes over B440) | blocked | builder (t194) | Tried and reverted (24 Dec): end behind the Saint-Honoré corner costs 13 % of passes (outer lane −8 %, inner −18 %), over the 5 % agreed; speed × 1.2 does not make it up. Owner to choose: keep today (cars shrink out at y = 302), take the loss, or 16 cars (lane ranks and old page/server compatibility to build). `docs/domaines/zones.md`, Limits |
 | T312 | **People sitting on the fountain rims** (was B598; owner, 25 Dec), with the seated pose of T280 (`assis.ts`): same rules as everyone, a way out of the solid | todo | builder-gameplay | After T310: same crowd files |
 | T313 | **Closed fists** when punching, holding the bat, running (was B26; owner, 25 Dec): from T176's code on `origin/t176-poings` | doing | builder-visual | Pack bodies, near level only; a hand is 3 to 4 pixels at today's camera; shader cost never measured |
@@ -166,6 +165,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B633 | T301: pedestrians only sit at load (T280); let strollers walk to a free seat of `shared/siege.ts`, sit and get up (same rule as the player) |
 | B634 | T301: no sitting on the square's bus shelter benches nor the garden's low armchairs (baked, no position in the pack): add rows to `SIEGES_PLACE`, pack positions for the armchairs |
 | B635 | T301: the pack does not say which garden bench is stone (no backrest): the rule treats all as backed (no climbing from behind); record it at the next pack rebuild |
+| B653 | T320: the garden's low armchairs are in the pack (`fauteuil` rows) but not offered: the upright sitting pose hovers above their tilted seat; they need a reclined pose |
+| B654 | T320: the garden's sculpted figures have blank faces and mitten hands, a marble grain too faint to see; the switch at 34 m from baked core to figure was not sampled frame by frame |
+| B655 | T320: far lawn beds east of x = 600 are our own rectangles, not the surveyed outlines; the look changes at x = 612 where the pack's flowers stop |
 
 ## For later: multiplayer and server deployment
 
