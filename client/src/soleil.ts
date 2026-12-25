@@ -105,6 +105,14 @@ export const SOL_SOLEIL_JOUR = teinteGranit(GRANIT_ROUGE_MOINS_BLEU), SOL_SOLEIL
 /** Part gardée du reflet du soleil sur le sol, de jour (T91 : entier, avec le soleil et l'exposition de T91, il devenait une nappe
  *  beige de 30 m vers le soleil) ; 1 la nuit, où la lune garde son reflet d'avant. Uniforme partagé, posé par `basculerNuit`. */
 export const REFLET_SOL_JOUR = 0.6, SOL_REFLET = { value: REFLET_SOL_JOUR };
+/** (T291) Écart de ton du sol creusé la nuit du festival : le shader multiplie la couleur cuite par `x + y × luminance cuite`.
+ *  De jour et à Noël (1, 0) : × 1 exactement. La nuit, `pente` autour du `pivot` (une luminance cuite entre pavés et dallages) :
+ *  les dallages un peu plus clairs (× 1,11 mesuré sur leur luminance cuite de 0,78), les pavés un peu plus sombres (× 0,89 à 0,5),
+ *  l'écart entre crasse et chemins usés creusé de moitié ; entre
+ *  les flaques des réverbères le sol n'est plus une nappe unie. Uniforme partagé, posé par `eclairer`. */
+export const SOL_VECU_NUIT = { pivot: 0.64, pente: 0.8 };
+export const solVecu = (nuit: boolean): [number, number] => nuit ? [1 - SOL_VECU_NUIT.pente * SOL_VECU_NUIT.pivot, SOL_VECU_NUIT.pente] : [1, 0];
+export const SOL_VECU: { value: [number, number] } = { value: solVecu(false) };
 /** Ombres cuites sur les façades (T84). Un mur qui regarde le sud (palais nord) reçoit l'ombre de ce qui le précède de `d` m
  *  décalée de `est` × d vers l'est et de `bas` × d vers le bas : même soleil que `SH`. */
 export const OMBRE_FACADE = { est: SH.dx / SH.dy, bas: 1 / (SH.k * SH.dy) };
