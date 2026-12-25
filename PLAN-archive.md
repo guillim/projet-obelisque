@@ -12,6 +12,9 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T360 (25 déc.) : `zones.md` ramené à 14 600 octets (règles, budgets, pièges) ; l'histoire des lieux va dans `docs/lieux/` (moteur, royale, tuileries).
+- T361 (25 déc.) : contrôle d'acceptation d'un lieu, le même pour toute zone : `node test/lieu.mjs <nom>` (règles de `docs/lieux/controle.md`, `lieu.test.mjs` dans `--fast`).
+- T362 (25 déc.) : lieux en fiches (`tools/lieux/<nom>/fiche.json`, `lieu.py`, `shared/lieux/` généré), bibliothèque commune `tools/lieux/commun/`, paquets identiques à main.
 - T350 (25 déc.) : dans les groupes arrêtés, deux ou trois personnes parlent à tour de rôle (3 à 13 s) avec leurs gestes, les têtes suivent ; une partie du public écoute debout, les marcheurs arrêtés ont les pieds écartés. Net à 3–4 m, discret à la caméra du jeu. +17 Ko de texture d'os. Suite : B690, B691
 - T321 (25 déc.) : colonnes Morris rondes avec six affiches inventées, bouches de métro en vraie trémie (seize marches, garde-corps, enseigne, plan), plaque aux poteaux de bus. Poubelles, arceaux et mâts laissés. Suite : B667, B668
 - T304 (25 déc.) : dans un couple ou un groupe qui marche, chacun a son pas et chaque groupe son allure (0,90 à 1,45 m/s), toujours de front. Net à 3–5 m, discret à la caméra du jeu. Suite : B664
@@ -368,6 +371,9 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T360 | `zones.md` court, histoire dans `docs/lieux/` | done | builder | À la fusion : Files et Checks de T361/T362 ; chemins `zones*.py` si déplacés |
+| T361 | Contrôle d'un lieu | done | t351 | `node test/lieu.mjs <nom>` (PROGRESS) |
+| T362 | Lieux : fiches, bibliothèque, `lieu.py` | done | builder | Paquets identiques, catalogue égal ; `--nouveau` jamais vu en jeu (B714). `docs/lieux/fiche.md`. |
 | T191 | **Rue Royale up to the Madeleine: finished look** (façades, church, ground, furniture, life of the street), on the zones of T190 | done | builder-visual | Brought onto `main` 5a54b088 (branch `lot-t191`): pack v3, 0.99 MB, 8 draw calls, 29,060 triangles, 20.3 MB of textures, no program (97 before and after opening, seen once); page +2,410 bytes (against 794d9de5). Night windows of the far walls kept (T255). Remains: no people or parked cars; one façade atlas, bare place (B443); atlas upload step (B442, B549); no rendering test on the merged code. Never seen on an iPhone. `zones.md`, `PROGRESS.md` |
 | T192 | **Tuileries garden as the second zone** (owner, 24 Dec: "quand tu auras fini la rue royale, je pense que tu pourras faire le parc des Tuileries"), after T191 | done | — | Engine and garden built (`zones.md`: "What T192 added", "The Tuileries garden"): one zone on foot from the gate to x = 590, pack 1.29 MB, 34 draw calls, 48,426 triangles, 7 MB of textures, terraces solid, far garden of the hub re-drawn and handed over. Seen in the software renderer only. Remains: frame time never measured (groves, look-back at the square: B571), no people, detail pass T261; not seen on a phone |
 | T270 | **Life in the zones** (passers-by in the rue Royale and the Tuileries, parked cars in the street; owner, 24 Dec: the level of the square) | done | builder | 60 people per zone as ambient-crowd places (same actions), 20 solid decorative parked cars; no draw call or program. Remains: frame time, the garden in the game, a phone; look-back view 277k triangles (T193 target 260k). No seated people. `zones.md` |
