@@ -5133,3 +5133,10 @@ Fusion : `origin/main` fusionné le 24 déc. (PR 75), sans conflit. La PR 95 (te
 Planches (hors dépôt, dossier de la session) : `planches/T258/gens-jour.jpg` (6,5 à 27,6 m et le héros, avant en haut, après en bas), `gens-foule-jour.jpg` (corps de foule de 16,7 à 27,6 m), `gens-nuit.jpg`, et les vues entières `vue-*-avant.jpg` / `vue-*-apres.jpg`.
 
 **Fusion de T257 et T258 dans `lot-lumiere` (24 déc., orchestrateur).** Un seul conflit, `performance.md`, les deux paragraphes gardés. Phares : réglage du builder gardé. Une nappe plus large et plus étalée, photographiée dans les mêmes conditions, se voyait moins devant la voiture ; une troisième, plus forte, n'a pas été comparée à attente égale (les feux montent en 0,35 s de temps de jeu : attendre une dizaine d'images avant de photographier). Vus de nuit après la fusion : moto (nappe et feu rouge sur la chaussée), monoplace (feu arrière seul, comme prévu). Gens : écusson et lumière des lampes gardés ; la foule de 14 à 30 m ne change pas à l'œil, suite en T262.
+
+## T270 — Vie des zones (25 déc.)
+
+Branche `t262-vie-zones` (l'ID T262 était pris ; tâche renumérotée T270). Détail et décisions : `docs/domaines/zones.md`, « Life in the zones ».
+Vérifié : `vie-zones.test.ts` (solides et files évités, place inchangée bit à bit avec les réserves, haltes, poussée, retrait) ; un coup d'œil dans le jeu (rue Royale, cinq poses, un coup de poing sur un passant de la zone qui sort bien de la foule, aucune erreur de page, 97 programmes avant et après).
+Pièges trouvés : `cand()` (shared/concert.ts) ne rendait personne au-delà de la grille de la place (bornes non ramenées) ; le calcul des places coûtait 40 à 200 ms d'un coup, d'où le générateur déroulé par le chantier.
+Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `perf`).

@@ -37,6 +37,7 @@ import { propNearest } from '@shared/world';
 import { setNearPlayer, setNearSpec, setNearCar, setNearBal, nowMs, setShake, shake, footYaw } from './etat';
 import { remotes, simulated } from './reseau';
 import { specSkip, stepConcert } from './foule';
+import { pasVieZone, vieLa } from './vie-zones';
 import { touchesActions, pasActions } from './actions';
 import { stepPassage } from './passage';
 import { placerElephants, stepElephants } from './elephants';
@@ -204,7 +205,8 @@ export function step(): void {
   stepElephants(); retenir(); pasGlisse(); stepBiathlon();
   stepContacts();
   stepHugs();                                                                     // câlin face à face de tout corps local (moi, promeneurs), T33b
-  if (!fouleDort()) stepConcert();   // T193 : au fond d'une zone, personne de la place n'est plus à portée de vue
+  pasVieZone();
+  const dort = fouleDort(); if (!dort || vieLa()) stepConcert(!dort);   // T193 : au fond d'une zone, personne de la place n'est plus à portée de vue
   // Pièces d'or
   if (coinDoneAt) { if (nowMs > coinDoneAt + 6000) { coinDoneAt = 0; coinCount = 0; coinGot.fill(false); COINS.forEach((_, i) => coins.show(i, true)); } }
   else if (mode === 'car' || !aloft(meBody.fly)) { const me3 = mode === 'car' ? cars[driving].s : walker, reach = mode === 'car' ? 2.4 : 1.3;

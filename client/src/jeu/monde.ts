@@ -24,6 +24,7 @@ import { makeCrepes, seedCrepes } from '@shared/crepes';
 import { makeCrowd, SPEC_N } from '@shared/concert';
 import { buildConcertView } from '../concert';
 import { addAmbient, AMB_N } from '@shared/ambiance';
+import { reserver, ZGAREES_PAR, ZGENS_N } from '@shared/vie-zones';
 import { PARKED } from '@shared/world';
 import { buildStreetLife } from '../densite';
 import { buildExplosions } from '../explosion';
@@ -102,7 +103,9 @@ export const AI_N = AI_CARS, parked = PARKED, ai = makeTraffic(AI_N), fx = build
 // (T21 : modèle et teinte modifiables — une place de réserve prend ceux de la voiture automatique prise ; une remplaçante change de teinte)
 export const aiModel = (k: number) => (k + 1) % 2, aiColor = (k: number, gen: number) => TRAFFIC_COLORS[(k + 3 * gen) % TRAFFIC_COLORS.length];
 // T39 : les voitures garées (shared/world.ts PARKED) sont les dernières de la flotte : mêmes maillages et niveaux de détail, aucun appel de dessin de plus
-export const fleetModels = [...cars.map((_, i) => (i === F1_SLOT ? 2 : i === MOTO_SLOT ? 3 : i % 2)), ...ai.map((_, i) => aiModel(i)), ...parked.map(c => c.model)], fleetColors = [...CAR_SLOTS.map(c => c[3]), ...ai.map((_, i) => aiColor(i, 0)), ...parked.map(c => TRAFFIC_COLORS[c.color % TRAFFIC_COLORS.length])];
+export const fleetModels = [...cars.map((_, i) => (i === F1_SLOT ? 2 : i === MOTO_SLOT ? 3 : i % 2)), ...ai.map((_, i) => aiModel(i)), ...parked.map(c => c.model),
+  // T270 : places de réserve des voitures garées d'une zone (jeu/vie-zones.ts), les dernières de la flotte
+  ...Array.from({ length: 2 * ZGAREES_PAR }, (_, k) => (k < ZGAREES_PAR ? 0 : 1))], fleetColors = [...CAR_SLOTS.map(c => c[3]), ...ai.map((_, i) => aiColor(i, 0)), ...parked.map(c => TRAFFIC_COLORS[c.color % TRAFFIC_COLORS.length]), ...Array.from({ length: 2 * ZGAREES_PAR }, () => TRAFFIC_COLORS[0])];
 export const fleet = buildFleet(scene, fleetModels, fleetColors, cars.length + AI_N, cars.length);
 export const carSrc = cars.map(() => -1);   // places de réserve : voiture automatique d'origine (k * 1000 + teinte), -1 sinon (hors ligne ; en ligne, net.carSrc)
 export const allCarStates = [...carStates, ...ai.map(c => c.st)];
@@ -113,7 +116,7 @@ export const obstacles: Obstacle[] = [], folk: Obstacle[] = [];
 export const PED_AMB = 36, PROMO_N = 6, PED_N = PED_AMB + PROMO_N, SLOT_PED = 0, SLOT_ME = PED_N, SLOT_REMOTE = PED_N + 1, SLOT_MAX = PED_N + MAX_PLAYERS;
 // places de détail de la foule (T83) : NEAR_SPEC personnes des foules proches de la caméra en personnage complet, le plus proche d'abord (concert.ts)
 export const SLOT_SINGER = SLOT_MAX, NEAR_SPEC = 24, SLOT_SPEC = SLOT_MAX + 1;
-export const people = buildPeople(scene, SLOT_MAX + 1 + NEAR_SPEC, SPEC_N + AMB_N);
+export const people = buildPeople(scene, SLOT_MAX + 1 + NEAR_SPEC, SPEC_N + AMB_N + ZGENS_N);
 performance.mark('obelisque:personnes');
 // Trace pour les tests (multi.mjs) : pose du dernier promeneur annoncé (out : envoyé par moi au moment du coup, in : reçu)
 export const npcTrace: { out: { i: number; x: number; y: number; t: number } | null; in: { i: number; x: number; y: number; t: number } | null } = { out: null, in: null };
@@ -138,7 +141,7 @@ people.places(PLACES);
 for (let i = 0; i < PED_N; i++) { const p = placeDe(i); people.look(SLOT_PED + i, (p * 7 + 3) % 10, SHIRTS[(p * 5) % SHIRTS.length]); }
 // Concert (T24, shared/concert.ts) : 150 spectateurs déterministes, dessinés à part (concert.ts) ; promo[k] : spectateur porté par la
 // place de réserve PED_AMB + k (-1 libre). pedOn[i] : le promeneur i est affiché et simulé (les pedVus premiers et les places occupées).
-export const crowd = addAmbient(makeCrowd(), world.props), concertView = buildConcertView(people, crowd, people.crowd(crowd.n), SLOT_SINGER, SLOT_SPEC, NEAR_SPEC);
+export const crowd = reserver(addAmbient(makeCrowd(), world.props)), concertView = buildConcertView(people, crowd, people.crowd(crowd.n), SLOT_SINGER, SLOT_SPEC, NEAR_SPEC);
 export const promo = new Int16Array(PROMO_N).fill(-1), promoCalm = new Float32Array(PROMO_N), pedOn = new Uint8Array(PED_N);
 export const shown = (i: number) => pedOn[i] === 1;
 export function refreshPedOn(): void { for (let i = 0; i < PED_N; i++) pedOn[i] = i < PED_AMB ? (i < pedVus ? 1 : 0) : promo[i - PED_AMB] >= 0 ? 1 : 0; }
@@ -149,7 +152,7 @@ export function setCrowdShown(v: number): void { crowdShown = v; }
 /** Promeneurs encore dessinés et simulés (les premiers rangs) : suit crowdShown quelques-uns à la fois (T220, B391, foule.ts `eclaircirPromeneurs`). */
 export let pedVus = PED_AMB;
 export function setPedVus(v: number): void { pedVus = v; refreshPedOn(); }
-export let ambShown = crowd.n - SPEC_N;
+export let ambShown = crowd.amb.fin - SPEC_N;
 export function setAmbShown(v: number): void { ambShown = v; }
 export const vie = buildStreetLife(scene);                   // trottinettes, pigeons (T39)
 vie.onTakeoff = d => flap(1 - d / 30);              // bruit d'ailes, éteint à 30 m

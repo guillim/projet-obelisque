@@ -72,6 +72,10 @@ export interface Crowd {
   box: [number, number, number, number];                           // emprise de la foule du concert [x0, x1, y0, y1]
   /** Foule d'ambiance (T39, shared/ambiance.ts) : premier indice d'ambiance, et grille de présence (mailles de cell m depuis (x0, y0)). */
   n0?: number; grid?: { d: Uint8Array; w: number; h: number; cell: number; x0: number; y0: number };
+  /** T270 : emprise [x0, x1, y0, y1] des passants de la zone posée (au-delà de la grille de présence de la place). */
+  loin?: [number, number, number, number];
+  /** T270 : part sortie du sol (0 à 1) de chacun, pour les passants d'une zone qui paraissent en vue. */
+  monte?: Float32Array;
 }
 export interface Pusher { x: number; y: number; r: number }
 
@@ -118,7 +122,7 @@ export const specY = (c: Crowd, i: number) => c.hy[i] + c.oy[i];
 export function loopPhase(c: Crowd, i: number, t: number): number { const u = t / BAR + c.ph[i]; return u - Math.floor(u); }
 /** Un corps à (x, y) de rayon r touche-t-il l'emprise de la foule (marge comprise) ? */
 export function nearCrowd(c: Crowd, x: number, y: number, r: number): boolean {
-  const m = r + SPEC_R + 1.5; if (x > c.box[0] - m && x < c.box[1] + m && y > c.box[2] - m && y < c.box[3] + m) return true;
+  const m = r + SPEC_R + 1.5, z = c.loin; if (z && x > z[0] - m && x < z[1] + m && y > z[2] - m && y < z[3] + m) return true; if (x > c.box[0] - m && x < c.box[1] + m && y > c.box[2] - m && y < c.box[3] + m) return true;
   const g = c.grid; if (!g) return false;
   const i0 = Math.max(0, Math.floor((x - m - g.x0) / g.cell)), i1 = Math.min(g.w - 1, Math.floor((x + m - g.x0) / g.cell));
   const j0 = Math.max(0, Math.floor((y - m - g.y0) / g.cell)), j1 = Math.min(g.h - 1, Math.floor((y + m - g.y0) / g.cell));
@@ -149,7 +153,9 @@ function cand(c: Crowd, x: number, y: number, rad: number): number {
   let m = 0; const n0 = bHead ? c.n0! : c.n, q = rad + 1.5;
   if (!bHead || (x > c.box[0] - q && x < c.box[1] + q && y > c.box[2] - q && y < c.box[3] + q)) for (let i = 0; i < n0; i++) cl[m++] = i;
   if (bHead) {
-    const e = rad + 1, i0 = Math.max(0, Math.floor((x - e - bx0) / BC)), i1 = Math.min(bw - 1, Math.floor((x + e - bx0) / BC)), j0 = Math.max(0, Math.floor((y - e - by0) / BC)), j1 = Math.min(bh - 1, Math.floor((y + e - by0) / BC));
+    // bornes ramenées dans la grille comme dans buildBuckets : au-delà de la place (passants d'une zone, T270), les cases du bord
+    const e = rad + 1, dans = (v: number, n: number) => Math.max(0, Math.min(n - 1, Math.floor(v / BC)));
+    const i0 = dans(x - e - bx0, bw), i1 = dans(x + e - bx0, bw), j0 = dans(y - e - by0, bh), j1 = dans(y + e - by0, bh);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (let k = bHead[j * bw + i]; k >= 0; k = bNext[k]) cl[m++] = k;
   }
   return m;

@@ -133,7 +133,7 @@ describe('branchements', () => {
   it('promeneurs, foules, pas de la foule et recul du joueur passent par la règle', () => {
     expect(lire('../src/jeu/rendu.ts')).toMatch(/shown\(i\) \? fonduPersonne\(/);
     expect(lire('../src/concert.ts')).toMatch(/const kl = fonduPersonne\(dist\[i\]\); if \(kl <= 0\) continue;/);
-    expect(lire('../src/jeu/pas.ts')).toMatch(/if \(!fouleDort\(\)\) stepConcert\(\);/);
+    expect(lire('../src/jeu/pas.ts')).toMatch(/const dort = fouleDort\(\); if \(!dort \|\| vieLa\(\)\) stepConcert\(!dort\);/);
     expect(lire('../src/jeu/zones.ts')).toMatch(/VUE\.recul = GEL\.ailleurs \|\| !loin \? 0 : reculDe\(s\.x, s\.y\);/);
   });
 });
