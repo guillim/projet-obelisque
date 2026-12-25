@@ -89,7 +89,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 ## Files
 
-- `shared/garees.ts` (T300: empty places and their rules), `jeu/garees.ts`, `jeu/sorties.ts`, `decor/sol-garees.ts` (the baked shadow erased and restored)
+- `shared/`: `garees.ts` (T300: empty places and their rules), `jeu/garees.ts`, `jeu/sorties.ts`, `decor/sol-garees.ts` (the baked shadow erased and restored)
 
 - `cars.ts` (the two car models)
 - `cars-hd.ts` (detailed trim, interior and wheels of the two nearest cars, T47; trim common to both near levels, T112)

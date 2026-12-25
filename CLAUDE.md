@@ -80,7 +80,7 @@ Measured on his iPhone on 23 Dec (build 1f921fd, `docs/domaines/performance.md`)
 
 ## 4. Technical decisions and why
 
-Only the decisions every task needs. All the others, with their reasons and costs, are in `docs/domaines/` (table above).
+Only the decisions every task needs. All the others, with reasons and costs, are in `docs/domaines/`.
 
 **Browser, not a native engine.** The owner wanted mobile-only with zero install. A URL is the simplest possible install on iPhone.
 
