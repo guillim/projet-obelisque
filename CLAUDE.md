@@ -105,7 +105,7 @@ The detailed map is the "Files" section of each domain file.
 - `shared/`: deterministic simulation and protocol, no rendering imports (`shared/comportements/`: pedestrian behaviours).
 - `client/src/`: the game (`jeu/` loop, actions, interface; `personnages/`; `decor/`; one file per other subject). `client/test/`: vitest and Playwright checks.
 - `server/`: HTTP static, `ws` relay and checks. `tools/`: offline generators (`humans/`, `anim/`, `tex/`, `map/`, `blob.py`).
-- `docs/domaines/`: rules, map and checks by domain. `docs/design.md` (technical overview), `docs/details-concorde.md` (inventory of the real square's details, D-1…D-6 of T16).
+- `docs/domaines/`: rules, map and checks by domain. `docs/design.md` (technical overview), `docs/details-concorde.md` (the square), `docs/details-royale-tuileries.md` (zones).
 - `PLAN.md` (open tasks, backlog), `PLAN-archive.md` (finished tasks, one-line Done list, log, closed backlog, ID map of the 18 Dec merge of `main`), `PROGRESS.md` (technical log), `.claude/agents/` (builder, builder-visual, builder-gameplay, checker-merger, fresh-context reviewer), `deploy/`, `README.md`, `CONTRIBUTING.md` (what a contributor or their agent runs before a PR).
 
 ## 6. Commands

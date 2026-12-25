@@ -111,6 +111,13 @@ export function cartesMassifs(scene: THREE.Scene, liste: readonly number[]): THR
   wm.frustumCulled = false; wm.name = 't210-massifs'; wm.renderOrder = 1; scene.add(wm); return wm;
 }
 
+/** T192 : les images des massifs du jardin des Tuileries, dans leur maillage : la zone du jardin le cache (`remplace`). */
+export function massifsJardin(scene: THREE.Scene, liste: readonly number[]): THREE.InstancedMesh | null {
+  const wm = cartesMassifs(scene, liste);
+  if (wm) wm.name = 'tuileries-massifs';
+  return wm;
+}
+
 export interface ArbresLoin {
   /** Vrai quand la caméra a changé d'étage (sol ou ballon) : les listes sont à refaire sans attendre 4 m de marche. */
   perime(): boolean;
