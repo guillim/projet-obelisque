@@ -34,8 +34,8 @@ const suite = (peds: Ped[], i: number) => peds[i].grp === i ? peds.map((_, j) =>
 /** Qui mène k vers le public (lui-même ou son meneur), -1 sinon. */
 const mene = (g: Goals, peds: Ped[], k: number) => { const l = peds[k].lead >= 0 ? peds[k].lead : k; return l < g.n && g.kind[l] === K_CONCERT && g.t[l] > 0 ? l : -1; };
 
-/** En route pour le public, ou dedans (lui ou son meneur) : la file du camion ne l'appelle pas. */
-export const versLeConcert = (g: Goals, peds: Ped[], i: number) => mene(g, peds, i) >= 0;
+/** En route pour le public, dedans, ou sur le retour (lui ou son meneur) : la file du camion ne l'appelle pas. */
+export const versLeConcert = (g: Goals, peds: Ped[], i: number) => { const l = peds[i].lead >= 0 ? peds[i].lead : i; return l < g.n && g.kind[l] === K_CONCERT; };
 /** Personne à la place (x, y) ni en route vers elle ? (i : qui demande, avec son groupe) */
 function libre(g: Goals, peds: Ped[], i: number, x: number, y: number): boolean {
   const c = g.public!;
@@ -125,13 +125,14 @@ function debut(c: Debut): boolean {
   return true;
 }
 /** Les suiveurs : à côté du meneur en chemin ; près du but, chacun à sa place, tourné vers la scène. Rend ce que fait le groupe : 0 ils y
- *  sont tous, 1 en route, 2 l'un traîne (tombé, pris par un geste, resté loin), 3 l'un n'est plus des leurs (ami de quelqu'un, file). */
+ *  sont tous, 1 en route, 2 l'un traîne (tombé, pris par un geste, resté loin), 3 à l'aller ou dans le public, l'un n'est plus des leurs
+ *  (ami de quelqu'un, file). Sur le retour, celui-là est laissé à ce qu'il fait : le meneur rentre quand même (T353). */
 function mates(c: Pas, placer: boolean): number {
   const { g, peds, i, shown, go, busy } = c, L = peds[i].st;
-  let etat = 0;
+  let etat = 0, parti = false;
   for (const j of suite(peds, i)) {
     const q = peds[j]; if (j >= shown) continue;
-    if (busy?.(j)) return 3;
+    if (busy?.(j)) { parti = true; continue; }
     if (go[j] || !steady(q, j)) { etat = 2; continue; }
     const s = q.st, o = g.gos[j], dx = g.x[j] - s.x, dy = g.y[j] - s.y, d = det.hypot(dx, dy);
     if (placer && (d < 3 || contourne(g.public!, s.x, s.y, g.x[j], g.y[j]))) {
@@ -147,7 +148,7 @@ function mates(c: Pas, placer: boolean): number {
     }
     o.keep = false; o.sep = true; go[j] = o;
   }
-  return etat;
+  return parti && g.t[i] > 0 ? 3 : etat;
 }
 /** En chemin (aller ou retour) : la place prise entre-temps, ils en choisissent d'autres, sinon ils repartent ; le meneur attend qui traîne ;
  *  un trajet sans fin, ou un ami qu'on lui prend, est abandonné. */
