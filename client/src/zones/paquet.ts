@@ -16,7 +16,7 @@ export interface TexZone { nom: string; l: number; h: number; c: number; data: U
 export interface MatZone { nom: string; base: string; tex: Record<string, string>; coul?: [number, number, number] }
 /** Emplacements de vie d'une zone (vides pour le pilote ; T191) : passants d'ambiance [x, y, cap], voitures garées
  *  [x, y, cap, modèle, couleur], mobilier fixe [genre, x, y, cap]. */
-export interface VieZone { gens: number[][]; garees: number[][]; mobilier: (string | number)[][] }
+export interface VieZone { gens: number[][]; garees: number[][]; mobilier: (string | number)[][]; /** T261 : pelouses et massifs, où les promeneurs ne marchent pas */ pelouses?: number[][][] }
 /** T192 — copies instanciées : `modele` nomme un modèle de la place (`MODELES_PLACE`, inst.ts) ou un maillage `modele` du paquet ;
  *  `poses` : cinq nombres par copie (x, y, z dans le repère du rendu, rotation autour de la verticale en radians, échelle). */
 export interface InstZone { nom: string; modele: string; mat?: string; ombre: boolean; poses: Float32Array }

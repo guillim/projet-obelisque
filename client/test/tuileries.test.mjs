@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { nomPaquet, PLACE, ZONES } from '@shared/zones';
 import { fermerZone, GRILLE, ouvrirZone, staticGap, stepClosures } from '@shared/world';
 import { DEFAULT_WALKER, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
+import { peupler } from '@shared/comportements/vie-zones';
 import { deBase64, decompresser, lirePaquet, MODELES_PLACE } from '../src/zones/paquet';
 import { buildLointain, CARTES_MASSIFS, decalagePanorama, JARDIN_ZONE, MASSIFS_JARDIN } from '../src/lointain';
 import { CARTE_N } from '../src/decor/arbres-loin';
@@ -63,7 +64,7 @@ describe('paquet du jardin des Tuileries', () => {
     for (const m of paquet.mailles) { expect(base.has(m.mat), m.mat).toBe(true); expect(Object.keys(m.att).sort().map(k => `${k}:${m.att[k].t}`).join(' '), m.nom).toBe(ATT[base.get(m.mat)]); }
     // seul le sol reçoit l'ombre dynamique ; l'eau est celle des bassins de la place
     for (const m of paquet.mailles) expect(m.ombre, m.nom).toBe(base.get(m.mat) === 'sol');
-    expect(paquet.mailles.filter(m => base.get(m.mat) === 'eau-bassin' && !m.modele).length).toBe(2);
+    expect(paquet.mailles.filter(m => base.get(m.mat) === 'eau-bassin' && !m.modele).length).toBe(1);
     expect(fs.readFileSync(path.resolve(import.meta.dirname, '../src/decor/monuments.ts'), 'utf8')).toContain('\'eau-bassin\'');
   });
   it('textures : multiples de 256, au plus 24 Mo en mémoire graphique', () => {
@@ -210,5 +211,31 @@ describe('jardin des Tuileries, détail (T261)', () => {
     for (const p of ch) { expect(dansSolide(p[0], -p[2]), `${p[0]} ${-p[2]}`).toBe(true); expect(ombre(p[0] + 0.2, -p[2] + 0.1), `${p[0]} ${-p[2]}`).toBeGreaterThan(0.2); }
     // témoin : le gravier nu devant le bassin est au soleil
     expect(ombre(205, 6)).toBeLessThan(0.05);
+  });
+  it('revue de T192 : les promeneurs restent hors des pelouses et des massifs (témoin sans leurs polygones : ils les traversent)', () => {
+    const dedans = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < p[i][0] + (y - p[i][1]) * (p[j][0] - p[i][0]) / (p[j][1] - p[i][1])) c = !c; return c; };
+    // un point compte s'il est sur l'herbe à plus de 0,75 m du bord (la grille des promeneurs a des cases)
+    const surHerbe = (x, y) => paquet.vie.pelouses.some(p => [[0, 0], [0.75, 0], [-0.75, 0], [0, 0.75], [0, -0.75]].every(([dx, dy]) => dedans(p, x + dx, y + dy)));
+    const fautifs = v => v.liste.filter(q => q.len > 0).filter(q => { for (let s = 0; s <= q.len; s += 0.25) if (surHerbe(q.x + q.ux * s, q.y + q.uy * s)) return true; return false; }).length;
+    const porte = { x: CAT.x, y: CAT.y, nx: CAT.nx, ny: CAT.ny };
+    expect(paquet.vie.pelouses.length).toBeGreaterThan(10);
+    const avec = peupler(paquet.sim, paquet.vie, porte), sans = peupler(paquet.sim, { ...paquet.vie, pelouses: [] }, porte);
+    expect(avec.liste.filter(q => q.len > 0).length).toBeGreaterThan(10); expect(fautifs(avec)).toBe(0); expect(fautifs(sans)).toBeGreaterThan(0);
+  });
+  it('revue de T192 : rien de haut entre la caméra et un joueur dos au bout de l\'allée ou à la haie des Feuillants', () => {
+    // caisses du bout de l'allée : au-delà de la caméra (6 m derrière le joueur, qui ne passe pas x = 590)
+    const bout = poses('oranger').filter(p => p[0] > 560); expect(bout.length).toBe(7); for (const p of bout) expect(p[0]).toBeGreaterThan(590 + 6);
+    // bordure du bout de l'allée : la part du joueur qu'elle couvre, lui contre son solide et la caméra 6 m derrière à 2,9 m, reste sous 0,15 m
+    const B = maille('tuileries-mobilier').att.position.a, cl = paquet.sim.solides.find(q => q.tag === 'zone-cloture'); let cime = 0;
+    for (let k = 0; k < B.length; k += 3) if (Math.abs(B[k] - cl.x) < 0.1) cime = Math.max(cime, B[k + 1]);
+    const joueur = cl.x - cl.hw - WALKER_R; expect(cime).toBeGreaterThan(0.2); expect(2.9 - 6 * (2.9 - cime) / (joueur + 6 - (cl.x - cl.hw))).toBeLessThan(0.15);
+    // haie des Feuillants (y > 158) : plus haute que la caméra (2,9 m), aucune face vers le haut ni vers le nord
+    const m = maille('tuileries-mobilier'), P = m.att.position.a, N = m.att.normal.a; let haut = 0, faces = 0;
+    for (let k = 0; k < P.length; k += 3) if (P[k] > 270 && -P[k + 2] > 158.3 && -P[k + 2] < 159.7) { haut = Math.max(haut, P[k + 1]); if (N[k + 1] > 0.5 || -N[k + 2] > 0.5) faces++; }
+    expect(haut).toBeGreaterThan(3.2); expect(faces).toBe(0);
+    // muret au pied : sous la ligne qui va de la caméra (2,9 m, 6 m derrière) aux pieds d'un joueur au bord de l'aire
+    const S = maille('tuileries-pierre').att.position.a; let muret = 0, bord = 0;
+    for (let k = 0; k < S.length; k += 3) if (S[k] > 270 && -S[k + 2] > 157.7 && -S[k + 2] < 158.3) { muret = Math.max(muret, S[k + 1]); bord = Math.max(bord, -S[k + 2]); }
+    const pieds = 157.5 - WALKER_R; expect(muret).toBeGreaterThan(0.3); expect(muret).toBeLessThan(2.9 * (bord - pieds) / 6);
   });
 });

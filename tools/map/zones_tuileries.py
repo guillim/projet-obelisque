@@ -217,14 +217,20 @@ def construire(d):
             T.bloc(241.2, min(ya, yb), 248.0, max(ya, yb), z - H_TER / 7, z, PIERRE_B, 'hs' if s > 0 else 'hn')
         F.bloc(236.3, s * 91.2 - 0.04, 253.4, s * 91.2 + 0.04, 0.95, 1.05, FONTE, 'hsn')
         for x in (236.3, 241.0, 248.2, 253.4): F.prisme(x, s * 91.2, 0.05, 0.05, 0, 1.05, 4, FONTE)
-    # mur de la terrasse du Bord de l'Eau, tout droit le long de l'aire ; muret et haie des Feuillants ; clôture de l'est
+    # mur de la terrasse du Bord de l'Eau, tout droit le long de l'aire ; muret et haie des Feuillants ; clôture de l'est. La haie est un
+    # bord de carte (T256) : plus haute que la caméra (3,4 m contre 2,9) et dessinée de sa seule face vers le jardin, elle ne cache
+    # pas un joueur qui lui tourne le dos (à 2,3 m avec un dessus, elle lui coupait les jambes : revue de T192) ; le muret, à 0,5 m,
+    # reste sous la ligne de la caméra à ses pieds (0,9 m les couvrait de 0,4 m quand il est au bord de l'aire)
     mur((257.0, Y_SUD - 0.6), (X_FIN, Y_SUD - 0.6), (0, 1, 0), H_TER, H_TER)
     for x in np.arange(262.0, X_FIN - 2, 6.0):                                    # ses jours ronds sous le cordon (photos)
         T.plan([(float(x) + 0.3 * math.cos(q * math.pi / 3), Y_SUD - 0.585, 2.72 + 0.3 * math.sin(q * math.pi / 3)) for q in range(6)], (52, 50, 46), (0, 1, 0))
-    T.bloc(271.0, Y_NORD + 0.3, X_FIN, Y_NORD + 0.75, 0, 0.9, PIERRE, 'hs'); F.bloc(271.0, Y_NORD + 0.9, X_FIN, Y_NORD + 2.1, 0, 2.3, HAIE, 'hs')
-    for y0, y1 in ((Y_SUD, -13.5), (13.5, Y_NORD)):                               # treillage vert à deux lisses, poteaux tous les 3 m
-        for z in (0.55, 1.05): F.bloc(X_JEU + 0.55, y0, X_JEU + 0.63, y1, z - 0.05, z + 0.05, VERT_B, 'hoe')
-        for y in np.arange(y0, y1 + 0.1, 3.0): F.prisme(X_JEU + 0.59, float(y), 0.05, 0.05, 0, 1.15, 4, VERT_B)
+    T.bloc(271.0, Y_NORD + 0.3, X_FIN, Y_NORD + 0.75, 0, 0.5, PIERRE, 'hs'); F.bloc(271.0, Y_NORD + 0.9, X_FIN, Y_NORD + 2.1, 0, 3.4, HAIE, 's')
+    # bordure basse verte d'un mur à l'autre, une lisse et des piquets tous les 3 m : à 0,32 m, elle ne couvre que les semelles d'un
+    # joueur qui lui tourne le dos (un treillage à deux lisses de 1,15 m lui barrait les jambes, une caisse le cachait : revue de T192)
+    for y0, y1 in ((Y_SUD, Y_NORD),):
+        F.bloc(X_JEU - 0.64, y0, X_JEU - 0.56, y1, 0.18, 0.26, VERT_B, 'hoe')
+        for y in np.arange(y0, y1 + 0.1, 3.0): F.prisme(X_JEU - 0.6, float(y), 0.05, 0.05, 0, 0.32, 4, VERT_B)
+        solide(X_JEU - 0.6, (y0 + y1) / 2, 0.05, (y1 - y0) / 2, 'zone-cloture', 0.32)
     # dos des deux piles de la grille (le mur de la place n'a pas de face vers le jardin depuis T256)
     for cx, cy in ((108.3, -15.6), (109.1, 16.3)):
         T.bloc(cx - 1.3, cy - 1.3, cx + 1.3, cy + 1.3, 0, 4.1, PIERRE_B, 'sne'); T.bloc(cx - 1.5, cy - 1.5, cx + 1.5, cy + 1.5, 4.1, 4.4, PIERRE_B, 'hbsne')
@@ -254,11 +260,11 @@ def construire(d):
 
     # ------------------------------------------------------------------ bassins : margelle de pierre, eau, solides
     eau = Maille({'position': 3, 'normal': 3, 'uv': 2})
-    bords_eau = []; eau_r = Maille({'position': 3, 'normal': 3, 'uv': 2}); jet = Maille({'position': 3, 'uv': 2})
-    def bassin(poly, h, large, creux, reflet=False):
-        """Margelle moulurée (socle, bandeau, dessus, nez, paroi mouillée) et plan d'eau à `creux` m sous le dessus. `reflet` : le
-        long des bords l'eau est plus sombre (le reflet des arbres, la profondeur) sur une bande dont le bord ondule doucement comme
-        une ligne de cimes ; le milieu garde le ciel. Des dents inégales, essayées d'abord, se lisaient comme un motif. Rend le contour extérieur et le niveau de l'eau."""
+    bords_eau = []; jet = Maille({'position': 3, 'uv': 2})
+    def bassin(poly, h, large, creux):
+        """Margelle moulurée (socle, bandeau, dessus, nez, paroi mouillée) et plan d'eau à `creux` m sous le dessus. Rend le contour
+        extérieur et le niveau de l'eau. Une bande plus sombre le long du bord (le reflet des arbres), essayée en dents puis en ligne
+        ondulée sur un second matériau, se lisait comme une marche : le matériau de l'eau n'a pas de couleur par sommet pour un dégradé."""
         poly = net(poly); cx, cy = sum(p[0] for p in poly) / len(poly), sum(p[1] for p in poly) / len(poly)
         dec = lambda e: [(cx + (x - cx) * (1 + e / math.dist((x, y), (cx, cy))), cy + (y - cy) * (1 + e / math.dist((x, y), (cx, cy)))) for x, y in poly]
         # profil du dehors vers l'eau : (retrait, hauteur), puis par face (teinte, éclat, sens radial de la normale, part verticale)
@@ -270,18 +276,7 @@ def construire(d):
             for k, (c, e, sr, sz) in enumerate(faces):
                 z0, z1 = prof[k][1], prof[k + 1][1]
                 T.plan([(*ann[k][i], z0), (*ann[k][j], z0), (*ann[k + 1][j], z1), (*ann[k + 1][i], z1)], c, (nx * sr, ny * sr, sz * math.hypot(nx, ny)), e)
-        bord = []                                                                 # points du bord de l'eau, tous les 1,2 m environ
-        for a, b in zip(poly, poly[1:] + poly[:1]):
-            nb = max(1, round(math.dist(a, b) / 1.5)) if reflet else 1
-            bord += [(a[0] + (b[0] - a[0]) * q / nb, a[1] + (b[1] - a[1]) * q / nb) for q in range(nb)]
-        if reflet:
-            ph = r.rand(3) * 6.283; dents = [3.4 + 0.9 * math.sin(q * 0.55 + ph[0]) + 0.6 * math.sin(q * 1.3 + ph[1]) + 0.35 * math.sin(q * 2.9 + ph[2]) for q in range(len(bord))]
-            dans = [(p[0] + (cx - p[0]) * e / math.dist(p, (cx, cy)), p[1] + (cy - p[1]) * e / math.dist(p, (cx, cy))) for p, e in zip(bord, dents)]
-        else: dans = bord
-        for q in range(len(bord)):
-            w = (q + 1) % len(bord)
-            if reflet: eau_r.face([(*bord[q], zw), (*bord[w], zw), (*dans[w], zw), (*dans[q], zw)], (0, 0, 1), uv=[uv(bord[q]), uv(bord[w]), uv(dans[w]), uv(dans[q])])
-            eau.face([(cx, cy, zw), (*dans[q], zw), (*dans[w], zw)], (0, 0, 1), uv=[uv((cx, cy)), uv(dans[q]), uv(dans[w])])
+        for a, b in zip(poly, poly[1:] + poly[:1]): eau.face([(cx, cy, zw), (*a, zw), (*b, zw)], (0, 0, 1), uv=[uv((cx, cy)), uv(a), uv(b)])
         bords_eau.append(ext)
         return ext, (cx, cy, zw)
     def jet_eau(cx, cy, zw, haut):
@@ -299,7 +294,9 @@ def construire(d):
         for (ra, za), (rb, zb) in zip(prof, prof[1:]): ruban(anneau(ra, za, 8), anneau(rb, zb, 8), (haut - za) / 2.6, (haut - zb) / 2.6, 0.67)
         ruban(anneau(1.3, zw + 0.02, 8), anneau(3.0, zw + 0.02, 8), 0.0, 0.6, 0.67)
     octo = next(net(b['s']) for b in d['bassins'] if 'Octogonal' in b.get('name', ''))
-    octo_ext, centre_octo = bassin(octo, 0.38, 0.85, 0.2, True); jet_eau(*centre_octo, 7.5)
+    # trois tirages, ceux de la bande d'eau retirée : la suite (chaises, feuilles, traces) reste celle de l'étape 2, déjà relue
+    r.rand(3)
+    octo_ext, centre_octo = bassin(octo, 0.38, 0.85, 0.2); jet_eau(*centre_octo, 7.5)
     xs, ys = [p[0] for p in octo_ext], [p[1] for p in octo_ext]; ocx, ocy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
     hx, hy = (max(xs) - min(xs)) / 2, (max(ys) - min(ys)) / 2; pan = min(abs(p[1]) for p in octo_ext)
     for kx, ky in ((1.0, pan / hy), (pan / hx + (1 - pan / hx) * 0.5, pan / hy + (1 - pan / hy) * 0.5), (1 - (1 - pan / hx) * 1.0 if False else (hx - (hy - pan)) / hx, 1.0)):
@@ -593,7 +590,9 @@ def construire(d):
         for x in (286.0, 292.5):
             for y in np.arange(42.0, 86.0, 6.5):
                 if en_jeu(x, s * float(y), 1) and libre(x, s * float(y), 0.9) and not proche(x, s * float(y), 2.4): poser('caisse', x, s * float(y), 0.0, 0.6, 1.2, 'zone-caisse')
-    for y in np.arange(-10.5, 11.0, 3.5): poser('caisse', X_JEU - 0.9, float(y), 0.0, 0.6, 1.2, 'zone-caisse')     # ferment l'allée au bout de l'aire
+    # au bout de l'allée, une rangée de caisses 7,5 m après la fin de l'aire : la caméra, 6 m derrière un joueur qui tourne le dos
+    # à la clôture, reste devant elles (à 0,9 m en deçà, celle du milieu le cachait : revue de T192)
+    for y in np.arange(-10.5, 11.0, 3.5): poser('caisse', X_JEU + 7.5, float(y), 0.0, 0.6, 1.2, 'zone-caisse')
     inst, groupes, n_arbres = [], {}, [0, 0, 0]
     for x, y in arbres:
         jeune = abs(y) < 11.5 and x > 295                                         # Grande Allée, replantée
@@ -712,16 +711,16 @@ def construire(d):
             sol.face([(xa, ya, 0), (xb, ya, 0), (xb, yb, 0), (xa, yb, 0)], (0, 0, 1), uv=[Fe.uv(xa, ya), Fe.uv(xb, ya), Fe.uv(xb, yb), Fe.uv(xa, yb)])
 
     mailles = [dict(nom='tuileries-sol', mat='z-sol', m=sol, ombre=1), dict(nom='tuileries-pierre', mat='vcFlatP', m=T),
-               dict(nom='tuileries-mobilier', mat='vcFlat', m=F), dict(nom='tuileries-eau', mat='z-eau', m=eau), dict(nom='tuileries-reflet', mat='z-eau-reflet', m=eau_r),
+               dict(nom='tuileries-mobilier', mat='vcFlat', m=F), dict(nom='tuileries-eau', mat='z-eau', m=eau),
                dict(nom='tuileries-jet', mat=NAPPE, m=jet, ordre=1)] + modeles
     textures = [dict(nom='sol', l=Fe.W, h=Fe.H, c=2, data=plein.tobytes(), rep=1, aniso=8), dict(nom='sol-c', l=Fe.W // 2, h=Fe.H // 2, c=2, data=demi.tobytes(), rep=1, aniso=4),
                 dict(nom='sol-m', l=Fe.W // 2, h=Fe.H // 2, c=4, data=masq.tobytes(), rep=1, aniso=1)]
     # l'eau des bassins de la place, plus pâle : un grand miroir calme sous le ciel (photos), pas le vert sombre d'une vasque
-    mats = [dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=SEL), dict(nom='z-eau', base=EAU, tex={}, coul=[round(v, 4) for v in lin((112, 140, 130))]),
-            dict(nom='z-eau-reflet', base=EAU, tex={}, coul=[round(v, 4) for v in lin((62, 94, 74))])]
+    mats = [dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=SEL), dict(nom='z-eau', base=EAU, tex={}, coul=[round(v, 4) for v in lin((112, 140, 130))])]
     boites = [[round((a + c) / 2, 2), round((b + e) / 2, 2), round((c - a) / 2, 2), round((e - b) / 2, 2)] for a, b, c, e in AIRE]
     sim = {'aire': boites, 'solides': solides, 'trottoirs': []}
-    vie = {'gens': [], 'garees': [], 'mobilier': mobilier}
+    vertes = [net(e['s']) for e in d['pelouses'] + d['fleurs'] if dans_zone(e)]
+    vie = {'gens': [], 'garees': [], 'mobilier': mobilier, 'pelouses': [[[round(x, 1), round(y, 1)] for x, y in p] for p in vertes if en_jeu(sum(q[0] for q in p) / len(p), sum(q[1] for q in p) / len(p))]}
     comptes = {'arbres': n_arbres, 'statues': n_fig, 'haies': n_haies, 'solides': len(solides), 'instances': {i['nom']: len(i['poses']) // 5 for i in inst}}
     return sim, vie, mailles, textures, mats, inst, comptes
 

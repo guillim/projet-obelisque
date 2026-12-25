@@ -5209,3 +5209,13 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 - **Essais** : deux essais « étape 2 » dans `tuileries.test.mjs`, tous deux en échec sur le paquet de l'étape 1 (remis à sa place le temps de l'essai).
 - **Non fait, non mesuré** : faces taillées des arbres et dessous de voûte plus clair (B578), niveau de détail des modèles du paquet (B579), durée d'image, planche contre `origin/main`, mouvement du jet, nuit, téléphone.
 
+### Reprise après la revue de T192 (version 3 du paquet)
+
+- Version 3 : la 2 est déjà sur `main` avec un contenu plus ancien (catalogue, `zones.py`, nom du fichier, docs).
+- Bande sombre de l'eau retirée (marche en dents à la caméra du jeu) : une seule nappe `z-eau`, plus de matériau `z-eau-reflet` ni de maille `tuileries-reflet`. Trois tirages gardés à sa place pour que chaises, feuilles et traces restent ceux de l'étape 2 (sans eux une chaise déviait le marcheur du test du portail : arrêt à 212,33 au lieu de moins de 212,1).
+- Bout de l'allée : caisses de x = 589,1 reportées à 597,5 (au-delà de la caméra) ; treillage à deux lisses de 1,15 m remplacé par une bordure d'une lisse (0,32 m avec ses piquets) à x = 589,4, d'un mur à l'autre, avec un solide `zone-cloture` (le test de l'allée demande qu'un solide arrête avant l'aire).
+- Feuillants : haie de 2,3 à 3,4 m, sa seule face sud (ni dessus ni dos) ; muret de 0,9 à 0,5 m.
+- Promeneurs : `vie.pelouses` (polygones des pelouses et massifs du relevé dans l'aire), lus par `peuplerPas` qui ferme leurs cases. `sim.trottoirs` reste vide : un trottoir relèverait le sol et changerait `surfaceAt`.
+- Tests ajoutés (`tuileries.test.mjs`) : aucun marcheur sur l'herbe à plus de 0,75 m du bord, témoin sans les polygones dans le même test ; caisses au-delà de 596, part du joueur couverte par la bordure sous 0,15 m, haie plus haute que 3,2 m sans face vers le haut ni le nord, muret sous la ligne de la caméra. Le second n'a pas été rejoué sur le paquet de l'étape 2.
+- Mesuré : 1 679 524 octets, 59 302 triangles, 2 657 solides. Vu dans le jeu (rendu logiciel, une image par vue, 97 programmes avant et après) : joueur entier à (588,9 ; 0) cap π et à (400 ; 157) cap −π/2 ; aucun tronc devant lui à (341,6 ; 90,5) cap 3,53 ni à (284,8 ; 77,6) cap 0,39 (deux poses, pas les 902 copies) ; 138 appels de dessin à (588 ; 0) cap π et à (341,6 ; 90,5), non comparés au paquet d'avant.
+- Non fait, non compris : une bande de sol sombre de quelques mètres le long des Feuillants (vue de derrière à (400 ; 157)) ; `docs/domaines/comportements.md` ni lu ni mis à jour pour `vie.pelouses`.
