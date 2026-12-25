@@ -205,7 +205,7 @@ describe('T263 — qui suit la règle', () => {
     let cy = 0; for (let y = 0; y < H; y++) if (partDevant(L / 2, y, 3) === 1) { cy = y; break; }
     expect(cy).toBeGreaterThan(0);
     // en profondeur de vue : tout part jusqu'à `fin` m du dos du joueur, rien à son dos ni derrière lui
-    const plein = (p: number) => partDevant(L / 2, cy + 20, p); let p1 = 0, p0 = 0;
+    const plein = (p: number) => partDevant(L / 2, cy + 60, p); let p1 = 0, p0 = 0;
     for (let p = 3; p < 8; p += 0.005) { if (plein(p) === 1) p1 = p; if (plein(p) > 0) p0 = p; }
     expect(plein(3)).toBe(1); expect(p0 - p1).toBeCloseTo(DEVANT.fin, 1); expect(p0).toBeLessThan(d); expect(p0).toBeGreaterThan(d - 0.6); expect(plein(p0 + 0.02)).toBe(0); expect(plein(8)).toBe(0);
     expect(partDevant(L / 2 + (0.3 + DEVANT.rx) * ppm * 1.03, cy + 60, 3)).toBe(0); expect(partDevant(L / 2 + (0.3 + DEVANT.rx) * ppm * 0.5, cy + 60, 3)).toBeGreaterThan(0.9);

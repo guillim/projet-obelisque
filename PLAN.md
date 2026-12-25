@@ -29,7 +29,6 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T440 | **Fresh-eyes review of the whole route** Madeleine → rue Tronchet → boulevard Haussmann → gare Saint-Lazare, then one correction round (owner, 25 Dec) | doing | goldfish-reviewer | After the merge of T402. Then: correct the skill `ajouter-un-lieu` with what misled us and the measured cost |
 | T442 | **Scenery fixes on the route to Saint-Lazare** (T440, points 3 to 11) | doing | builder-visual | Bare corner, bicycle wheels, brown triangles, chequered crossing at the Havre gate, Opéra back, roof triangle, square trunks, sky slit |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
-| T411 | **The hero brakes instead of freezing upright** (B628) | review | builder-visual | Pose layer `freinage.ts`, controls unchanged: hips back, knees bent, arms out, by speed lost; everyone. Merge after PR #192. Left: his iPhone; run stop is subtle at the game camera |
 | T397 | **West gardens and white statues that hold at the closer camera** | doing | builder-visual | Sawn-off far trunks, flat plates in the near crowns (B530), blank white horses and pedestals (B547, B68). Backlog B754, B755 |
 | T398 | **People close to the lens** (B163, B237, B774) | doing | builder-visual | Helmet hair, cap shells, white burns on the grey-haired man, twins side by side, faces without the light of the place at Christmas. Backlog B756, B757 |
 
@@ -237,6 +236,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B771 | Walkers cross a scuffling pair | later |
 | B770 | No strike or hug on a kick scooter rider (`meBody.lock`, T413) | later |
 | B772 | T194: hide the rue Royale lane end from the crossing and the last 45 m of the street too (deeper cross street: move the separators, extend the area) | todo |
+| B773 | File 1 stays away while a car is left in the corner exit: another way back | todo |
 | B780 | T410: passers-by walk through the crêpe queue | later |
 | B702 | Scenery look of 25 Dec, the rest: blind gables; leaf bits in the sky, rue Royale planes | later |
 | B750 | (T395) Christmas: the ice takes no lamp reflection (the strip of `sol-nuit.ts` is painted at the festival night only) | later |
