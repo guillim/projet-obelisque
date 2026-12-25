@@ -5604,3 +5604,10 @@ Rendu logiciel seulement (844 × 390, une image par vue) ; aucune suite de rendu
 - Non vérifié : temps d'image, raccord avec les volumes lointains de la place (`tuileries-loin`, toujours les anciennes boîtes), tout téléphone.
 
 **Point 3, sable (paquet v17).** Le shader du sol pèse quatre grains par le masque, poids au cube : à B = 128 (T261) gravier et grain fin pesaient 0,5 chacun et leur moyenne dessinait des galets mous de 10 à 15 cm. Essayé B = 0, 80, 128, 176 sur deux vues (au ras du sol et à la caméra du jeu) : 0 et 80 font des galets, 176 un stabilisé au grain serré. `GRAIN_SABLE = 176` (92 % de grain fin) dans `tools/map/zones_tuileries.py` ; une valeur de masque, ni texture ni programme ; paquet 1 851 952 octets. Test dans `t287.test.mjs` (échoue à 128 : 0,506 au lieu de plus de 0,9) ; le test de T261 qui fixait 128 suit. Limite : la feuille du sol reste à 0,33 m par texel, le bord des ombres des houppiers reste doux.
+
+## T300 — take a parked car (25 Dec)
+
+- Design and limits: `docs/domaines/voitures.md` (Decisions), online part in `reseau.md`. No server, protocol, pack or draw-call change.
+- Measured: vitest 231 files, 2,167 passed, 1 skipped before `garees.test.ts`; then 12 tests of that file pass. Probes (software renderer, 844 x 390, one frame each, no page error): square and rue Royale take, drive, emptied place; two pages on the branch server (same code as `main`): the second page lists the same place as out (`c0`, slot 8) and draws one painted car with its driver.
+- Sheets: session scratchpad `planches/T300/`.
+- Not run: `regression`, `multi`, `ab`, `perf`, `zones.mjs`, `--impact`, `--profond`; frame time, the one-off mipmap rebuild on a take, iPhone.
