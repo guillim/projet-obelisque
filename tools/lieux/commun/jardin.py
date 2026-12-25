@@ -132,7 +132,7 @@ def buvette(F, solide, x0, y0, x1, y1, vers, raye=False, libre=None):
     for i in range(1, ny):
         y = y0 + (y1 - y0) * i / ny
         F.bloc(x0 - 0.035, y - 0.04, x0, y + 0.04, 0.35, 2.55, clair, 'o'); F.bloc(x1, y - 0.04, x1 + 0.035, y + 0.04, 0.35, 2.55, clair, 'e')
-    rk = np.random.RandomState(round(x0 * 10))                                # un tirage à part : le semis des chaises ne dépend pas des volets
+    rk = np.random.RandomState(abs(round(x0 * 10)))                                # un tirage à part : le semis des chaises ne dépend pas des volets
     # entre les couvre-joints : panneau plein en bas, volet à lames ou vitre en haut, chacun avec l'ombre de son cadre
     for (ax, ay), (bx, by), nb_, (n0_, n1_) in (((x0, y0), (x1, y0), nx, (0, -1)), ((x1, y0), (x1, y1), ny, (1, 0)), ((x1, y1), (x0, y1), nx, (0, 1)), ((x0, y1), (x0, y0), ny, (-1, 0))):
         pt = lambda t, z: (ax + (bx - ax) * t + n0_ * 0.012, ay + (by - ay) * t + n1_ * 0.012, z); m_ = 0.13 / nb_
@@ -216,7 +216,7 @@ def pavillon(T, G, x0, y0, x1, y1, z0=0.0, aveugle=()):
     façade, et son vitrage un second pan 45 cm derrière, si bien que l'embrasure a une vraie profondeur quand on se déplace. En volumes :
     corniche débordante et son dessous, portiques des petits côtés (poutre, deux paires de colonnes sur leurs dés), frontons à rampants,
     toit de zinc à deux pans et sa verrière. `aveugle` : longs côtés (-1 sud, 1 nord) en arcade pleine."""
-    ym, av = (y0 + y1) / 2, 1.25; rb = np.random.RandomState(round(x0)); zm = z0 + PAV_H
+    ym, av = (y0 + y1) / 2, 1.25; rb = np.random.RandomState(abs(round(x0))); zm = z0 + PAV_H
     nb = round((x1 - x0 - 1.2) / PAV_L); pas = (x1 - x0 - 1.2) / nb
     for y, sy in ((y0, -1), (y1, 1)):                                         # longs côtés : une travée par baie, pierre nue aux angles
         n = (0, sy); plein = sy in aveugle; yf = y - sy * 0.45

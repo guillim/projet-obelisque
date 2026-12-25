@@ -12,6 +12,7 @@ FLEURS = [(222, 92, 134), (240, 200, 70), (204, 50, 46), (244, 240, 232), (150, 
 # gerbe par variété (`TUILES` : têtes rondes, épis, petites fleurs, tulipes), que la couleur du sommet teinte, devant une touffe de
 # feuilles. Les cartes rejoignent les houppiers de la place une fois ceux-ci créés (`BOUQ`) : ni maillage ni appel de plus.
 TUILES, SEAUX = (0, 3, 0, 2, 1, 3, 2, 1), ((36, 58, 42), (26, 26, 28), (112, 116, 118))
+TOILES_CAFE = ((168, 36, 42), (30, 92, 72))
 VERTS = ((0.95, 1.05, 0.8), (1.15, 1.2, 0.85), (0.8, 1.0, 0.85))
 
 

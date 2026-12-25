@@ -4,10 +4,9 @@ dalles surélevées, bordures, peinture). Bordures et peinture lisent la feuille
 import math
 
 import numpy as np
-from PIL import Image
 
-from sol_jardin import FeuilleJardin, sol_perce
-from zones_outils import SLAB_H, Bordures, Feuille, Maille, Ombres, Peinture
+from sol_jardin import FeuilleJardin
+from zones_outils import SLAB_H, Bordures, Feuille, Ombres, Peinture
 
 LX, LY = Feuille.LX, Feuille.LY
 

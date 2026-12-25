@@ -62,7 +62,11 @@ def pied(Fe, x0, y0, x1, y1, nx, ny, portee=1.6, fond=0.74):
 
 
 def enrobe_grenu(Fe, teinte, chaude):
+    enrobe_grenu_ici(Fe, (Fe.masque[..., 2] == 255) & (Fe.masque[..., 1] == 0), teinte, chaude)
+
+
+def enrobe_grenu_ici(Fe, enr, teinte=ENROBE, chaude=ENROBE_Z):
     # T282 : enrobé grenu. Il était d'une teinte plate, lilas sous le ciel : gravillons au texel, plaques de quelques mètres
-    enr = (Fe.masque[..., 2] == 255) & (Fe.masque[..., 1] == 0); rs = np.random.RandomState(282); eh, ew = Fe.x.shape
+    rs = np.random.RandomState(282); eh, ew = Fe.x.shape
     plaques = np.asarray(Image.fromarray((rs.rand(eh // 20 + 2, ew // 20 + 2) * 255).astype(np.uint8)).resize((ew, eh), Image.BICUBIC), float) / 255 - 0.5
     Fe.rgb[enr] = np.clip(Fe.rgb * (np.array(chaude, float) / np.array(teinte, float)) * (1 + 0.32 * plaques + 0.09 * rs.normal(size=(eh, ew)))[..., None], 0, 255)[enr]

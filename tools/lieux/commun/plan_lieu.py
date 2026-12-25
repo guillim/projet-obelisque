@@ -149,7 +149,7 @@ class Plan:
                 if 0 <= q < h and 0 <= p < l and J[q, p] and not vu[q, p]: vu[q, p] = True; file.append((q, p))
         g = np.zeros_like(j); g[:h * k, :l * k] = vu.repeat(k, 0).repeat(k, 1); return j & self.elargir(g, 1.0)
 
-    def boites(self, nb=16, mini=14.0):
+    def boites(self, nb=16, mini=6.0):
         """Aire en boîtes [x0, y0, x1, y1] : rectangles les plus grands du sol jouable, gloutons, calés sur les murs."""
         k = 4; h, l = self.h // k, self.l // k; J = self.jouable[:h * k, :l * k].reshape(h, k, l, k).all((1, 3))
         rect = set(); H = np.zeros(l, int)
@@ -159,7 +159,7 @@ class Plan:
                 d = i
                 while pile and pile[-1][1] >= v:
                     d, w = pile.pop()
-                    if w and w * (i - d) >= mini: rect.add((d, j + 1 - w, i, j + 1))
+                    if w and w * (i - d) >= 14: rect.add((d, j + 1 - w, i, j + 1))
                 if v: pile.append((d, v))
         if not rect: raise SystemExit('aucun sol libre dans le cadre')
         R = np.array(sorted(rect)); reste = J.copy(); r = []
@@ -173,7 +173,7 @@ class Plan:
                 ix, iy = np.minimum(R[:, 2], a[2]) - np.maximum(R[:, 0], a[0]), np.minimum(R[:, 3], a[3]) - np.maximum(R[:, 1], a[1]); ok |= (ix >= 3) & (iy >= 3)
             if not ok.any(): break
             gain = np.where(ok, gain, 0); m = int(np.argmax(gain))
-            if gain[m] < mini: break
+            if gain[m] < (mini if len(r) < 9 else 2 * mini): break
             r.append(R[m].tolist()); a = r[-1]; reste[a[1]:a[3], a[0]:a[2]] = False
         return [self._caler(a, k) for a in r]
 
@@ -215,23 +215,21 @@ class Plan:
     # --------------------------------------------------------------- fronts bâtis
     def fronts(self, portee=30.0):
         """Murs qu'on voit du sol jouable : [(x0, y0, x1, y1, nx, ny, immeuble)], normale vers la rue, les voisins alignés à la suite."""
-        pres = self.elargir(self.jouable, portee); r = []
+        vue = self.libre & self.elargir(self.jouable, portee); r = []
         for q, (p, _) in enumerate(self.immeubles):
             for (ax, ay), (bx, by) in zip(p, p[1:] + p[:1]):
                 L = math.dist((ax, ay), (bx, by))
                 if L < 0.4: continue
-                nx, ny = (by - ay) / L, -(bx - ax) / L; vus = 0
-                for t in (0.15, 0.5, 0.85):
-                    x, y = ax + (bx - ax) * t + nx * 0.8, ay + (by - ay) * t + ny * 0.8; vus += self.lire(self.libre & pres, x, y) if self.ici(x, y) else 0
-                if vus >= 2: r += [(*s, nx, ny, q) for s in self._hors_hub((ax, ay), (bx, by))]
+                nx, ny = (by - ay) / L, -(bx - ax) / L; vu = lambda x, y: self.ici(x, y) and self.lire(vue, x, y)
+                if vu((ax + bx) / 2 + nx * 0.8, (ay + by) / 2 + ny * 0.8) or L > 4: r += [(*s, nx, ny, q) for s in self._hors_hub((ax, ay), (bx, by), lambda x, y: vu(x + nx * 0.8, y + ny * 0.8))]
         return r
 
-    def _hors_hub(self, a, b):
-        """Ce qui reste d'un mur une fois ôté ce que la place dessine déjà, et ce qui sort du cadre."""
+    def _hors_hub(self, a, b, vu):
+        """Ce qui reste d'un mur une fois ôté ce que la place dessine déjà, ce qui sort du cadre et ce qu'un voisin cache."""
         n = max(2, int(math.dist(a, b) / 0.25)); r, deb = [], None
         bon = lambda t: self.ici(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) and not any(u - 0.8 <= a[0] + (b[0] - a[0]) * t <= w + 0.8 and v - 3 <= a[1] + (b[1] - a[1]) * t <= z + 0.1 for u, v, w, z in HUB)
         for i in range(n + 1):
-            v = bon(i / n)
+            v = bon(i / n) and (i in (0, n) or vu(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n))
             if v and deb is None: deb = i / n
             if deb is not None and (not v or i == n):
                 f = i / n if v else (i - 1) / n
