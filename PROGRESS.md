@@ -6255,3 +6255,16 @@ Description, mesures et limites : `docs/lieux/havre.md` (T402). Champs de fiche 
 - **`voisin.py`** : `Porte` (repère d'une porte, couper un maillage au plan), `raccorder` (vue du voisin à travers une porte, dans les deux sens), `_feuille` (son sol et un morceau de sa feuille) ; `_voir` regarde vers l'axe de la porte quand elle est en biais. `volumes.rue_loin` et `silhouettes` sont partis.
 - **Fausse piste** : un premier pan au bout est reliait les deux fronts par la corde ; l'angle du relevé est arrondi et l'immeuble passait devant. Il en faut deux.
 - **`royale` v20 inchangé** après le crochet des pignons (`Facades.pignon`), actif dans les seuls lieux en biais.
+
+## T442 — Corrections de décor sur le trajet vers la gare Saint-Lazare (25 Dec)
+
+Branche `t442-decor` depuis f3f53e01. Avant toute modification, `havre`, `haussmann` et `tronchet` rebâtis avec le relevé du jour (copié de l'arbre de T402) sont ressortis octet pour octet. Ce que chaque lieu a changé est dans `docs/lieux/{haussmann,tronchet,havre,royale}.md`, « T442 » ; les champs de fiche dans `fiche.md`.
+
+- **Causes trouvées au lancer de rayons** dans les paquets (de l'œil du joueur, première face touchée) : la fente de ciel de Tronchet donnait dans la rue du Havre ; le pan brun était le noyau du boulevard, sa première travée étant écartée par un seuil à 14 m quand la façade est à 13,8 ; les triangles de l'hôtel étaient des ombres portées sur une face à 0,21 du soleil.
+- **Passage de la porte du Havre** : chaque paquet en peignait la moitié depuis son propre relevé simplifié (extrémités à 0,5 m près), d'où le damier. La ligne où le sol change de paquet est à 7 m de la porte (`sol[1]`) : passage de -2,5 à 3,2 m, refuge jusqu'à 6,7 m.
+- **Triangles** : l'Opéra a coûté 3 900 triangles avec de vraies baies creuses, 1 900 à plat ; `elaguer` (faces tournées à l'opposé de toute l'aire, voisins compris) en a rendu 2 300 au boulevard.
+- **Pires vues**, même sonde avant et après, maillages de zone dans le champ : (-47, 1065, -48) 57 et 57 maillages, 92 810 et 92 757 triangles ; (11, 885, 91) 45 et 45, 73 724 et 73 416. Le total d'une vue change de 16 000 triangles d'un lancement à l'autre avec les passants : seul ce compte-là se compare.
+- **Place de la Madeleine sans son paquet** (`repli-sol`) : un texel unique donnait un aplat, le morceau le plus uni une place à l'ombre ; la note pèse maintenant l'ombre, 762 triangles au lieu de 8 (458 avec le premier essai, gris).
+- **Grue** : `plierGrue`, seuil 800 m et 3 m de marge ; `t252.test.ts`.
+- **Essais** : `t442.test.mjs` (cinq cas) échoue cinq fois sur cinq sur la base ; `t402-raccord` suit la nouvelle ligne et gagne un cas ; `t389-raccord` admet les façades de la rue du Havre dans la vue lointaine.
+- **Limites** : dessin de l'Opéra à l'estime ; rien sur iPhone, ni de nuit, ni temps d'image ; aucune suite de rendu lancée.

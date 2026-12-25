@@ -65,7 +65,7 @@ class Facades:
         """Mur texturé d'une rangée de l'atlas, son relief et son comble. Genres : 'S' la rue au sud du carrefour (une ordonnance de
         16 m, brisis d'ardoise à lucarnes), 'N' immeubles distincts du nord et de la place (`maisons`), 'P' flanc des palais (24 m,
         sans comble). Relief : 2 = bandeaux, corniche, balcons, devantures en applique, stores ; 1 = bandeaux et corniche ; 0 = mur nu.
-        `coupes` : le comble tourne au début, à la fin ; `maisons` : [(s0, s1, hauteur, dessin)] des genres 'N' et 'P'."""
+        `coupes` : le comble tourne au début, à la fin (part de son recul : 1 à angle droit) ; `maisons` : [(s0, s1, hauteur, dessin)] des genres 'N' et 'P'."""
         O, M, P, F, AL, AH = self.O, self.M, self.P, self.F, A.AL, A.AH
         MUR_SOLEIL, MUR_DOS, OMBRE_A, MUR_SOLEIL_B, MUR_DOS_B, OMBRE_B = self.soleil, self.dos, self.ombre, self.soleil_b, self.dos_b, self.ombre_b
         L = math.hypot(x1 - x0, y1 - y0); tx, ty = (x1 - x0) / L, (y1 - y0) / L
@@ -202,7 +202,7 @@ class Facades:
                 fb = 'hb' + (bouts if sa == 0 or sb == L else '')
                 saillie(P, sa, sb, h - 0.42, h - 0.14, 0.28, pi, 'b' + fb[2:]); saillie(P, sa, sb, h - 0.14, h + 0.04, 0.55, pc, fb)
                 for bo, sg in ((sa, -1), (sb, 1)):                                 # pignons au-dessus des voisins
-                    if self.pignon(p(bo, 0, 0), p(bo, -toit, 0)): P.plan([p(bo, 0, 12.0), p(bo, -toit, 12.0), p(bo, -toit, h), p(bo, 0, h)], pi, (tx * sg, ty * sg, 0), 0.94)
+                    if not (coupes[0] if bo == 0 else coupes[1] if bo == L else 0) and self.pignon(p(bo, 0, 0), p(bo, -toit, 0)): P.plan([p(bo, 0, 12.0), p(bo, -toit, 12.0), p(bo, -toit, h), p(bo, 0, h)], pi, (tx * sg, ty * sg, 0), 0.94)
             if relief == 2:
                 if d != 1:                                                       # balcons filants des 2e et 5e étages : dalle et garde-corps
                     for k in BALCONS[(im * 3 + graine) % len(BALCONS)]:
@@ -217,7 +217,7 @@ class Facades:
                     if (d == 2 or (d == 1 and bd == 0)) and hz < 0.55: store(sc, 3.95, TOILES[(b * 5 + im + graine) % len(TOILES)], 1.5)
                     elif d == 0 and hz < 0.3: store(sc, 3.3, TOILES[(b * 5 + im + graine) % len(TOILES)], 1.2, 0.9)
             nd = max(1, int(round((sb - sa) / 3.7)))
-            comble(sa, sb, h, h + self.comble[1], self.comble[0], 0, 0, d != 1, 0.0, nd * A.TRAVEE if d != 1 else sb - sa)
+            comble(sa, sb, h, h + self.comble[1], self.comble[0], coupes[0] if sa == 0 else 0, coupes[1] if sb == L else 0, d != 1, 0.0, nd * A.TRAVEE if d != 1 else sb - sa)
             if relief: souches(sa, sb, h + self.comble[1], self.comble[0], max(6.0, (sb - sa) / 2), 0.6)
 
     def fonds(self, sol, uv, x0, y0, x1, y1, nx, ny):
