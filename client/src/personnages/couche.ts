@@ -29,6 +29,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   sert?: boolean;
   /** Batte de baseball en main ; batteT : secondes depuis le début du coup (absent : tenue sur l'épaule) ; batteV : 0 à plat, 1 de haut en bas. */
   batte?: boolean; batteT?: number; batteV?: number;
+  /** T280 (assis.ts) : part de la pose assise (1 assis, 0 debout). */
+  assise?: number;
   /** Monde de Noël (glisse.ts) : 1 patins, 2 skis de fond, 3 assis au guidon ; gPhase : avancement du cycle (0 à 1), gPousse : force de la poussée
    *  (0 : en élan), vrille : vitesse de pirouette (rad/s). */
   glisse?: number; gPhase?: number; gPousse?: number; vrille?: number; assisRoulis?: number;

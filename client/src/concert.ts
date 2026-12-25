@@ -247,6 +247,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   const poser = (slot: number, q: Pose, i: number, t: number, tp: number) => {
     const leve = tels.leve(i, tp);
     q.x = specX(crowd, i); q.y = specY(crowd, i); q.h = crowd.h[i]; q.speed = marche(i); q.propre = propreA(dist[i]); q.delie = delieA(dist[i]);
+    q.assise = crowd.assis?.[i] ? 1 : 0;
     q.maintien = maintienDe(crowd.loop[i] === 3 ? tn.t[i * TENUE + 12] : crowd.loop[i]); q.maintienT = phArret(i, t); q.tel = tels.role[i] > 0 && !leve; q.selfie = leve ? 2 : undefined;
     const at = atts.qui[i] && crowd.loop[i] === 3 ? atts.att(i, tp) : -1; q.attitude = at < 0 ? undefined : at * 2 + atts.cote[i]; q.attitudeW = at < 0 ? 0 : attW(i, tp); q.attitudeE = atts.qui[i] && crowd.loop[i] === 3 ? 1 : 0;
     people.pose(slot, q, tp);
@@ -289,7 +290,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       if (p && tels.role[i]) { p.t0 = tGarde; p.slot = slot; tels.role[i] = 0; }
     },
     update(t, cam, shown, poseT, ambShown = crowd.n) {
-      const on = (i: number) => montre[i] === 1, voulu = (i: number) => (i < n0 ? i < shown : i < fin ? i - n0 < ambShown : (i - fin) * (fin - n0) < ambShown * (crowd.n - fin)) ? 1 : 0;
+      const on = (i: number) => montre[i] === 1, voulu = (i: number) => (i < n0 ? i < shown : i < fin ? i - n0 < ambShown : (i - fin) * (fin - n0) < ambShown * (crowd.n - fin) || !!crowd.assis?.[i]) ? 1 : 0;
       // le temps écoulé depuis l'image d'avant ; suivi : l'horloge du rendu avance normalement (ni image refaite, ni saut)
       const dt = poseT - tGarde, suivi = dt > 0 && dt < GARDE_SAUT; tGarde = poseT; tFoule = t;
       foulees(dt, suivi);
@@ -398,10 +399,12 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           // T270 : un passant de zone qui paraît en vue sort du sol ; absent (0), il n'est pas dessiné
           const km = crowd.monte ? kl * crowd.monte[i] : kl; if (km <= 0) continue;
           const bas = (1 - km) * ENFOUI;
-          if (amb && silhouette[i]) { const k = tacheA(dist[i]); if (k > 0) mesh.ombre(x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, k);
+          const assis = crowd.assis?.[i] !== undefined;
+          if (amb && silhouette[i] && !assis) { const k = tacheA(dist[i]); if (k > 0) mesh.ombre(x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, k);
             mesh.loin(crowd.pf[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], marcheur(i) ? (pasF.boucle(i) === 5 ? pasF.cycle[i] : -1) : crowd.loop[i] === 5 ? foulee(i) : -1, tn.t, i * TENUE); continue; }
           const TD = amb ? AMB_TIER : TIER_D, d = dist[i], b0 = TD[0] + (tier[i] === 0 ? 0.5 : -0.5), b1 = TD[1] + (tier[i] <= 1 ? 0.5 : -0.5);
           tier[i] = d < b0 ? 0 : d < b1 ? 1 : 2;
+          if (assis) { mesh.assis(crowd.pf[i], tier[i], x, y, gh[i] - bas, crowd.h[i], frac(t / 6.5 + i * 0.618), tn.t, i * TENUE); continue; }
           if (amb) mesh.add(crowd.pf[i], tier[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], boucleDe(i), endroitDe(i), tn.t, i * TENUE, tacheA(d));
           if (tels.role[i] && boitiers.n < BOITIERS_MAX && tailleBoitier(d) > 0) { mesh.main(crowd.pf[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], boucleDe(i), endroitDe(i), tn.t, i * TENUE, mainT, yeuxT); boitier(i); }
           if (!amb) mesh.add(crowd.pf[i], tier[i], x, y, gh[i] - bas, crowd.h[i], crowd.loop[i], crowd.loop[i] < LOOPS ? loopPhase(crowd, i, t) : crowd.loop[i] === 5 ? humeur(crowd).ph[i] : frac(t / 6.5 + crowd.ph[i]), tn.t, i * TENUE, ombre[i] * tacheA(d));

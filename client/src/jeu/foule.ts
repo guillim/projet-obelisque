@@ -9,6 +9,8 @@ import { AIRES, bornerCorps } from '@shared/zones';
 import { boxU, boxV, pushFromProps, STATICS, turnX, turnY } from '@shared/world';
 import { nearCrowd, rejoin, specX, specY, SPEC_N, SPEC_R, stepCrowd, type Pusher } from '@shared/concert';
 import { stepAmbient, surTrajet } from '@shared/ambiance';
+import { lever, touches } from '@shared/comportements/assis';
+import { seLever } from './vie-zones';
 import { stepHumeur, VU_BAGARRE } from '@shared/foule-humeur';
 import { fleeBonus } from '../densite';
 import { car as carCfg } from '../tuning';
@@ -37,6 +39,7 @@ export function eclaircirPromeneurs(dt: number): void {
   promeneurs.n = pedVus; eclaircir(promeneurs, crowdShown, vuA, enGeste, dt); if (promeneurs.n !== pedVus) setPedVus(promeneurs.n);
 }
 
+const assisTouches: number[] = [];
 // --- Concert (T24) : la foule est poussée par tous les corps ; un spectateur visé par un geste sort de la foule le temps d'agir ---
 // Même règle pour tous : une fois sorti, c'est un promeneur comme les autres (coups, plaquage, câlin, ami, riposte, voiture).
 export const specSkip = (i: number) => !concertView.montre(i) || crowd.out[i] === 1;
@@ -46,12 +49,15 @@ export function promote(i: number): number {
   k = promo.indexOf(-1); if (k < 0) return -1;                                   // toutes les places prises : il reste dans la foule
   const p = PED_AMB + k, q = peds[p], st = q.st;
   Object.assign(q, makeBody(st), { zone: 3, speed: 1.1 });
-  st.x = specX(crowd, i); st.y = specY(crowd, i); st.h = crowd.h[i]; st.vx = st.vy = 0;
+  // T280 : assis, il est pris devant son siège
+  const siege = crowd.assis?.[i];
+  st.x = siege ? siege.sx : specX(crowd, i); st.y = siege ? siege.sy : specY(crowd, i); st.h = crowd.h[i]; st.vx = st.vy = 0;
   Object.assign(minds[p], makeMind(9001 + i * 31)); pedAct[p] = -1;
   promo[k] = i; promoCalm[k] = 0; crowd.out[i] = 1;
   concertView.look(SLOT_PED + p, i);
   // B197 : il sort de la foule au même endroit de sa foulée que le corps qu'il quitte (place de détail ou corps de foule)
   people.entree(SLOT_PED + p, concertView.pas(i)); concertView.sortir(SLOT_PED + p, i);   // T241 : téléphone en main compris
+  if (siege) { lever(crowd, i); seLever(p, siege); }
   refreshPedOn(); return p;
 }
 export function promoteFor(si: number): void { if (si >= 0) promote(si); }
@@ -152,6 +158,8 @@ export function stepConcert(place = true): void {
       knockPed(peds[p], ps.vx, ps.vy); ps.vx *= 0.95; ps.vy *= 0.95; thud(Math.min(1, sp / 14)); setShake(Math.max(shake, Math.min(0.7, sp / 25)));
     }
   }
+  // T280 : toucher quelqu'un d'assis le fait se lever (sans place de réserve libre, il reste assis)
+  for (const i of touches(crowd, pushList, assisTouches)) promote(i);
   stepAmbient(crowd, DT, pushList, place);   // les marcheurs voient les mêmes corps que ceux qui les poussent
   stepCrowd(crowd, pushList, DT, specCollide);
   stepHumeur(crowd, pushList, bagarres(), DT);

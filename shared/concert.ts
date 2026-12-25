@@ -7,6 +7,7 @@
 // dans la foule (joueur, promeneur, voiture) écarte ceux qu'il touche, qui poussent leurs voisins, puis chacun revient
 // à sa place quand la voie est libre (la foule s'ouvre, puis se referme). Un spectateur frappé, plaqué ou câliné devient le temps
 // de l'action un promeneur ordinaire (client/src/main.ts), puis reprend sa place (out = 1 pendant ce temps).
+import type { Assis } from './comportements/assis';
 import * as det from './maths';
 
 export const BPM = 120, BAR = 240 / BPM;                 // s : une mesure de quatre temps (boucles de tools/anim/retarget.py)
@@ -64,6 +65,8 @@ export const LOOPS = 3;                                   // 0 balancement, 1 ma
 const RET = 1.4, RET_V = 0.7;                             // retour à sa place : taux (1/s) et vitesse plafond (m/s)
 
 export interface Crowd {
+  /** T280 : gens assis (comportements/assis.ts), par rang, et toutes leurs places ; on ne les pousse pas, on les lève. */
+  assis?: (Assis | undefined)[]; sieges?: readonly Assis[];
   n: number; hx: Float32Array; hy: Float32Array; h: Float32Array;   // place et cap (vers la chanteuse)
   ox: Float32Array; oy: Float32Array;                              // écart à sa place (poussé)
   act: Uint8Array;                                                 // 1 : écarté de sa place (suivi par la simulation)
@@ -181,7 +184,7 @@ export function stepCrowd(c: Crowd, pushers: readonly Pusher[], dt: number, coll
     for (let i = 0; i < c.n; i++) {
       if (!c.act[i] || c.out[i]) continue;
       for (let k = 0, m = cand(c, specX(c, i), specY(c, i), min); k < m; k++) {
-        const j = cl[k]; if (j === i || c.out[j] || (c.act[j] && j < i)) continue;
+        const j = cl[k]; if (j === i || c.out[j] || c.assis?.[j] || (c.act[j] && j < i)) continue;
         const dx = specX(c, j) - specX(c, i), dy = specY(c, j) - specY(c, i);
         if (Math.abs(dx) >= min || Math.abs(dy) >= min) continue;
         const d = det.hypot(dx, dy); if (d >= min) continue;
@@ -201,7 +204,7 @@ function pushOut(c: Crowd): void {
   for (const p of sel) {
     const r = p.r + SPEC_R;
     for (let k = 0, m = cand(c, p.x, p.y, r); k < m; k++) {
-      const i = cl[k]; if (c.out[i]) continue;
+      const i = cl[k]; if (c.out[i] || c.assis?.[i]) continue;
       const dx = specX(c, i) - p.x, dy = specY(c, i) - p.y; if (Math.abs(dx) >= r || Math.abs(dy) >= r) continue;
       const d = det.hypot(dx, dy); if (d >= r) continue;
       // Pris de face : écarté sur le côté le plus proche de sa place (il s'efface plutôt que d'être poussé devant)
