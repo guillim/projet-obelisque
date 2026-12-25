@@ -548,15 +548,15 @@ def construire(d):
             j = (i + 1) % n; m.idx += [k + i, k + j, k + n + j, k + i, k + n + j, k + n + i]
     # T283 : fût penché et charpente dissymétrique (une maîtresse branche qui prolonge le fût, une seconde opposée, une basse qui part
     # à 2,2 m) : tourné et grandi autrement à chaque copie, le même modèle ne se lit plus comme le même Y répété
-    ECORCE_TONS = (0.52, 1.36)                                                    # T285 : sillon, plaque (les mêmes au niveau moyen : pas de saut de clarté au changement)
+    ECORCE_TONS = (0.5, 1.42)                                                    # T285 : sillon, plaque (les mêmes au niveau moyen : pas de saut de clarté au changement)
     F3 = (0.24, 0.07, 3.0)                                                        # fourche des troncs, la même aux trois niveaux
     CHARP = [((0.8, 0.28, 5.9), 0.17, 2.75), ((-0.95, 0.5, 5.6), 0.12, 2.9), ((0.05, -1.15, 5.3), 0.1, 2.2)]   # bout, rayon, départ sur le fût
     sur_fut = lambda z: (F3[0] * z / 3, F3[1] * z / 3, z)
     def tronc(m):
         """Tronc d'un marronnier de bosquet, sur le matériau du bois de la place (écorce, effacement devant la caméra de T256, vent,
-        nuit) : pied qui s'évase en contreforts inégaux, fût à douze pans sillonné (un pan sur deux plus sombre et rentré), un peu
+        nuit) : pied qui s'évase en contreforts inégaux, fût à huit plaques d'écorce entre des fissures sombres, un peu
         penché jusqu'à la fourche (3 m), trois charpentières qui entrent dans le plafond de feuilles. Niveau proche."""
-        n, rr = 12, np.random.RandomState(4); k0 = m.n()
+        rr = np.random.RandomState(4)
         # T283, étape 3 : le fût ne s'arrête plus en col droit sous la fourche : au-dessus de 2,75 m il suit l'axe de la maîtresse
         # branche en s'amincissant jusqu'à elle (3,8 m), et les deux autres sortent de son flanc
         m0, g0 = sur_fut(CHARP[0][2]), tuple((sur_fut(CHARP[0][2])[q] + CHARP[0][0][q]) / 2 + (0.12 if q == 2 else 0.0) for q in range(3))
@@ -564,28 +564,34 @@ def construire(d):
             if z <= m0[2]: return F3[0] * z / 3, F3[1] * z / 3
             t = (z - m0[2]) / (g0[2] - m0[2]); return m0[0] + (g0[0] - m0[0]) * t, m0[1] + (g0[1] - m0[1]) * t
         ZF = 3.8
-        # T285 : l'écorce se lisait comme de la terre lisse (dix pans, sept anneaux, un ton par pan). Le shader du bois n'ajoute ses taches
-        # par pixel qu'à moins de 3 à 9 cm par pixel, plus près que la caméra du jeu : le relief est donc dans les sommets. Douze pans,
-        # dix anneaux ; plaques en relief et sillons rentrés, le motif tournant d'un pan tous les trois anneaux (écorce vrillée des vieux
-        # marronniers) ; un ton tiré par sommet, sillons sombres, plaques grises, quelques-unes verdies de lichen.
-        RANGS = ((0.0, 0.4, 0.34), (0.14, 0.33, 0.2), (0.45, 0.285, 0.07), (0.85, 0.262, 0.0), (1.25, 0.252, 0.0), (1.7, 0.245, 0.0), (2.15, 0.24, 0.0), (2.6, 0.235, 0.0), (3.2, 0.2, 0.0), (ZF, 0.15, 0.0))
-        for q, (z, ray, ev) in enumerate(RANGS):
-            cx, cy = axe(z)[0] + 0.03 * math.sin(z * 2.1), axe(z)[1] + 0.03 * math.cos(z * 1.7)
-            for i in range(n):
-                plaque = (i + q // 3) % 2; t = 2 * math.pi * i / n + 0.07 * q
-                e = ray * ((1.0 if plaque else 0.86) + ev * math.sin(i * 2.4 + 1) * plaque + (0.05 * (rr.rand() - 0.5) if 0 < z < 3.0 else 0.0)); p = (cx + e * math.cos(t), cy + e * math.sin(t), z)
-                c = [v * ECORCE_TONS[plaque] * (0.72 + 0.56 * rr.rand()) for v in ecorce(p)]
-                if plaque and rr.rand() < 0.2: c = [c[0] * 0.92, c[1] * 1.22, c[2] * 0.98]
-                m.a['position'] += [p[0], p[2], -p[1]]; m.a['normal'] += relever(math.cos(t), 0.0, -math.sin(t)); m.a['color'] += c
+        # T285 : l'écorce se lisait comme de la terre lisse (dix pans, un ton par sommet : la couleur fondue d'un sommet à l'autre ne donne
+        # que des dégradés, et le shader du bois n'ajoute ses taches par pixel qu'à moins de 3 à 9 cm par pixel, plus près que la caméra
+        # du jeu). Huit plaques d'écorce séparées par huit fissures sombres de 5 cm, chacune une face à elle (sommets non partagés : le
+        # bord d'une fissure est net) ; les fissures serpentent d'un anneau à l'autre, vrillent un peu, et une sur quatre se referme.
+        NP = 8; RANGS = ((0.0, 0.4, 0.24), (0.16, 0.33, 0.15), (0.5, 0.282, 0.05), (1.0, 0.258, 0.0), (1.6, 0.246, 0.0), (2.3, 0.238, 0.0), (3.2, 0.2, 0.0), (ZF, 0.15, 0.0))
+        ang = [[2 * math.pi * k / NP + 0.11 * q + (0.2 * (rr.rand() - 0.5) if 0 < q < len(RANGS) - 1 else 0.0) for k in range(NP)] for q in range(len(RANGS))]
+        demi = [[0.085 + 0.05 * rr.rand() for k in range(NP)] for q in range(len(RANGS))]            # demi-largeur d'une fissure (rad)
+        ton = [[0.95 + 0.5 * rr.rand() for k in range(NP)] for q in range(len(RANGS))]; ouverte = [[rr.rand() > 0.25 for k in range(NP)] for q in range(len(RANGS) - 1)]
+        def pt(q, t, k):
+            z, ray, ev = RANGS[q]; cx, cy = axe(z)[0] + 0.03 * math.sin(z * 2.1), axe(z)[1] + 0.03 * math.cos(z * 1.7); e = ray * (1 + ev * math.sin(k * 2.4 + 1))
+            return (cx + e * math.cos(t), cy + e * math.sin(t), z), relever(math.cos(t), 0.0, -math.sin(t))
+        def face(coins, tons_):
+            k1 = m.n()
+            for (p, nrm), c in zip(coins, tons_): m.a['position'] += [p[0], p[2], -p[1]]; m.a['normal'] += nrm; m.a['color'] += [v * c for v in ecorce(p)]
+            m.idx += [k1, k1 + 1, k1 + 2, k1, k1 + 2, k1 + 3]
         for q in range(len(RANGS) - 1):
-            for i in range(n):
-                j = (i + 1) % n; a, b = k0 + q * n, k0 + (q + 1) * n; m.idx += [a + i, a + j, b + j, a + i, b + j, b + i]
+            for k in range(NP):
+                k2 = (k + 1) % NP; tour = 2 * math.pi if k2 == 0 else 0.0
+                a0, b0, a1, b1 = ang[q][k] + demi[q][k], ang[q][k2] + tour - demi[q][k2], ang[q + 1][k] + demi[q + 1][k], ang[q + 1][k2] + tour - demi[q + 1][k2]
+                face([pt(q, a0, k), pt(q, b0, k), pt(q + 1, b1, k), pt(q + 1, a1, k)], [ton[q][k], ton[q][k], ton[q + 1][k], ton[q + 1][k]])                     # plaque
+                f0 = ECORCE_TONS[0] if ouverte[q][k2] else 0.72 * ton[q][k]
+                face([pt(q, b0, k), pt(q, ang[q][k2] + tour + demi[q][k2], k2), pt(q + 1, ang[q + 1][k2] + tour + demi[q + 1][k2], k2), pt(q + 1, b1, k)], [f0] * 4)   # fissure
         for k, (b, e, z0) in enumerate(CHARP):
             o = sur_fut(z0); g = tuple((o[q] + b[q]) / 2 + (0.12 if q == 2 else 0.0) for q in range(3))
             if k == 0: o = (*axe(ZF - 0.3), ZF - 0.3); e = 0.14
             tube(m, o, g, e, e * 0.72, 5); tube(m, g, b, e * 0.72, 0.05, 5)
     def tronc_moyen(m):
-        tube(m, (0, 0, 0), (0.02, 0.01, 0.5), 0.36, 0.26, 6, True, ECORCE_TONS); tube(m, (0.02, 0.01, 0.5), F3, 0.26, 0.23, 6, True, ECORCE_TONS)
+        tube(m, (0, 0, 0), (0.02, 0.01, 0.5), 0.36, 0.26, 6, True, (0.62, ECORCE_TONS[1])); tube(m, (0.02, 0.01, 0.5), F3, 0.26, 0.23, 6, True, (0.62, ECORCE_TONS[1]))
         for b, e, z0 in CHARP: tube(m, sur_fut(z0), b, e, 0.06, 3)
     def tronc_loin(m):
         """Au-delà de 60 m : un fût à trois pans qui va jusqu'au feuillage."""
