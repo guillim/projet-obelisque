@@ -4,6 +4,8 @@ est ouverte : mêmes axes de colonnes, et chaque face d'ici passe devant la sien
 là-bas fait ressortir le temple lointain à travers l'église.
 """
 import math
+from zones_outils import Maille, VERS_SOLEIL
+import zones_royale_sculpture as U
 
 # plan : axe x = 0 ; entablement de W × D centré en CY ; colonnes à EC de son bord (±19,5 ; y 513,1 et 610,3)
 CY, W, D, EC = 561.7, 42.4, 100.6, 1.7
@@ -13,7 +15,7 @@ MARCHES_Y0, PALIER = 497.5, (502.4, 505.6)                      # deux volées d
 MARCHES_X = 18.3
 CELLA_X, CELLA_Y0, CELLA_Y1 = 15.8, 523.0, 606.0
 NF, NC = 8, 16                                                  # colonnes de face ; de flanc entre les colonnes d'angle
-PIERRE, CLAIRE, MUR, BRONZE, ZINC = (226, 221, 208), (236, 232, 221), (168, 162, 152), (44, 52, 46), (126, 132, 136)
+BRONZE = (44, 52, 46)
 
 
 def colonnes():
@@ -37,88 +39,124 @@ def occulteurs(O):
     for x, y in colonnes(): O.boite(x - 0.9, y - 0.9, x + 0.9, y + 0.9, SOCLE, he)
 
 
-def eglise(P, solide):
-    """Pose l'église dans le relief `P` (vcFlatP) et ses solides."""
+class Sculpte:
+    """Église texturée (T271) : deux maillages sur l'atlas de `zones_royale_sculpture.py` (matériau des murs vitrés de la place), au
+    soleil et à l'ombre. Le second matériau a le gain de renvoi des murs dos au soleil ; une face à l'ombre portée y entre avec une
+    normale détournée du soleil : elle ne reçoit plus que l'ambiance, sans troisième matériau."""
+    def __init__(self, O, att, fixes): self.O, self.soleil, self.dos = O, Maille(att, fixes), Maille(att, fixes)
+
+    def face(self, pts, n, nom, ab, lisse=None, ombre=None, marge=0.05):
+        """`marge` : recul du point d'où part le rayon (une colonne est une boîte dans les occulteurs : il en sort). `ab` : fractions du morceau `nom` par sommet ; `lisse` : normales par sommet ; `ombre` : force (True, False) ou suit le calcul."""
+        c = [sum(q[i] for q in pts) / len(pts) + n[i] * marge for i in range(3)]; nl = sum(a * b for a, b in zip(n, VERS_SOLEIL))
+        if ombre is None: ombre = nl > 0.02 and bool(self.O.a_l_ombre(*c))
+        m = self.dos if ombre or nl <= 0.02 else self.soleil; k = m.n(); m.face(pts, n, uv=[U.uv(nom, a, b) for a, b in ab])
+        for i, v in enumerate(lisse or [n] * len(pts)):
+            d = sum(a * b for a, b in zip(v, VERS_SOLEIL))
+            # au soleil jamais moins de 0,15 (raccord avec les pans à l'ombre, au même niveau) ; à l'ombre jamais plus de zéro
+            e = max(0.0, 0.15 - d) if m is self.soleil else min(0.0, -0.02 - d)
+            v = [a + e * b for a, b in zip(v, VERS_SOLEIL)]; q = math.sqrt(sum(a * a for a in v)); m.a['normal'][(k + i) * 3:(k + i) * 3 + 3] = [v[0] / q, v[2] / q, -v[1] / q]
+
+    def mur(self, xa, ya, xb, yb, z0, z1, n, nom, a0=0.0, a1=1.0, b0=0.0, b1=1.0, ombre=None):
+        """Quadrilatère vertical de (xa, ya) à (xb, yb), lu de a0 à a1 en largeur et de b0 à b1 en hauteur."""
+        self.face([(xa, ya, z0), (xb, yb, z0), (xb, yb, z1), (xa, ya, z1)], n, nom, [(a0, b0), (a1, b0), (a1, b1), (a0, b1)], ombre=ombre)
+
+    def plat(self, x0, y0, x1, y1, z, nom='pierre', n=(0, 0, 1), ombre=None): self.face([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], n, nom, [(0, 0), (1, 0), (1, 1), (0, 1)], ombre=ombre)
+
+    def bloc(self, x0, y0, x1, y1, z0, z1, faces, nom='pierre'):
+        if 'h' in faces: self.plat(x0, y0, x1, y1, z1, nom)
+        if 'b' in faces: self.plat(x0, y0, x1, y1, z0, nom, (0, 0, -1))
+        for f, q, n in (('s', (x0, y0, x1, y0), (0, -1, 0)), ('n', (x0, y1, x1, y1), (0, 1, 0)), ('o', (x0, y0, x0, y1), (-1, 0, 0)), ('e', (x1, y0, x1, y1), (1, 0, 0))):
+            if f in faces: self.mur(*q, z0, z1, n, nom)
+
+    def tour(self, x, y, r0, r1, z0, z1, n, nom, a0=0.0, tours=1.0, b0=0.0, b1=1.0, evase=0.0):
+        """Tronc de cône à n pans et normales lisses ; `tours` : combien de fois le morceau fait le tour."""
+        P = lambda r, t, z: (x + r * math.cos(t), y + r * math.sin(t), z); N = lambda t: (math.cos(t), math.sin(t), evase)
+        for i in range(n):
+            t0, t1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n; u0 = round((a0 + tours * i / n) % 1.0, 6) % 1.0; u1 = u0 + tours / n
+            self.face([P(r0, t0, z0), P(r0, t1, z0), P(r1, t1, z1), P(r1, t0, z1)], N((t0 + t1) / 2), nom, [(u0, b0), (u1, b0), (u1, b1), (u0, b1)], lisse=[N(t0), N(t1), N(t1), N(t0)], marge=0.5)
+
+
+def eglise(T, F, solide):
+    """Pose l'église dans `T` (Sculpte), ses candélabres et ses jardinières dans `F` (vcFlat), et ses solides."""
     so, he = SOCLE + 0.03, SOCLE + COL
-    # --- podium mouluré, massifs et emmarchements des deux bouts
-    P.bloc(-PODIUM_X, PODIUM_Y0, PODIUM_X, PODIUM_Y1, 0, so, PIERRE, 'hoe')
-    for y0, y1, f in ((PODIUM_Y0 - 0.12, PODIUM_Y1 + 0.12, 'oe'),):
-        P.bloc(-PODIUM_X - 0.14, y0, PODIUM_X + 0.14, y1, 0, 0.75, PIERRE, 'h' + f, 0.92); P.bloc(-PODIUM_X - 0.12, y0, PODIUM_X + 0.12, y1, so - 0.42, so, CLAIRE, 'b' + f)
+    # --- podium de grands blocs mouluré, massifs et emmarchements des deux bouts
+    T.plat(-PODIUM_X, PODIUM_Y0, PODIUM_X, PODIUM_Y1, so); LS, nb = 13.7, 8
+    for s in (-1, 1):
+        for k in range(nb):
+            ya, yb = (PODIUM_Y0 + (PODIUM_Y1 - PODIUM_Y0) * (k + q) / nb for q in (0, 1)); fl = 'o' if s < 0 else 'e'
+            T.mur(s * PODIUM_X, ya, s * PODIUM_X, yb, 0, so, (s, 0, 0), 'socle')
+            x0, x1 = sorted((s * PODIUM_X, s * (PODIUM_X + 0.14))); T.bloc(x0, ya, x1, yb, 0, 0.7, 'h' + fl); T.bloc(x0, ya, x1, yb, so - 0.42, so + 0.01, 'hb' + fl)
     n = 14; h = SOCLE / 2 / n
     for sy in (-1, 1):                                             # sy = −1 : devant (sud) ; +1 : derrière, en miroir
         Y = lambda y: y if sy < 0 else 2 * CY - y
-        face = (0, sy, 0)
+        face, f = (0, sy, 0), 's' if sy < 0 else 'n'
         for s in (-1, 1):
-            xa, xb = min(s * MARCHES_X, s * (PODIUM_X + 0.02)), max(s * MARCHES_X, s * (PODIUM_X + 0.02))
-            ya, yb = sorted((Y(MARCHES_Y0), Y(PODIUM_Y0)))
-            P.bloc(xa, ya, xb, yb, 0, so, PIERRE, 'h' + ('s' if sy < 0 else 'n') + 'oe'); P.bloc(xa - 0.1, ya - 0.1, xb + 0.1, yb + 0.1, so - 0.42, so + 0.02, CLAIRE, 'hb' + ('s' if sy < 0 else 'n') + 'oe')
-        for vol, (ydeb, yfin, z0) in enumerate(((MARCHES_Y0, PALIER[0], 0.0), (PALIER[1], PODIUM_Y0 + 0.02, SOCLE / 2))):
+            xa, xb = sorted((s * MARCHES_X, s * (PODIUM_X + 0.02))); ya, yb = sorted((Y(MARCHES_Y0), Y(PODIUM_Y0))); yf = ya if sy < 0 else yb
+            T.mur(xa, yf, xb, yf, 0, so, face, 'socle', 0.1, 0.1 + (xb - xa) / LS)
+            for x, nx in ((xa, -1), (xb, 1)): T.mur(x, ya, x, yb, 0, so, (nx, 0, 0), 'socle', 0.02, 0.94)
+            T.plat(xa, ya, xb, yb, so); T.bloc(xa - 0.1, ya - 0.1, xb + 0.1, yb + 0.1, so - 0.42, so + 0.02, 'hb' + f + 'oe')
+        for ydeb, yfin, z0 in ((MARCHES_Y0, PALIER[0], 0.0), (PALIER[1], PODIUM_Y0 + 0.02, SOCLE / 2)):
             g = (yfin - ydeb) / n
             for i in range(n):
                 ya, za = ydeb + i * g, z0 + i * h
-                P.plan([(-MARCHES_X, Y(ya), za), (MARCHES_X, Y(ya), za), (MARCHES_X, Y(ya), za + h), (-MARCHES_X, Y(ya), za + h)], PIERRE, face, 0.84)
-                P.plan([(-MARCHES_X, Y(ya), za + h), (MARCHES_X, Y(ya), za + h), (MARCHES_X, Y(ya + g), za + h), (-MARCHES_X, Y(ya + g), za + h)], CLAIRE, (0, 0, 1))
-        P.plan([(-MARCHES_X, Y(PALIER[0]), SOCLE / 2), (MARCHES_X, Y(PALIER[0]), SOCLE / 2), (MARCHES_X, Y(PALIER[1]), SOCLE / 2), (-MARCHES_X, Y(PALIER[1]), SOCLE / 2)], CLAIRE, (0, 0, 1))
-    # --- cella : mur de face par panneaux (le soleil de l'après-midi entre de biais sous le porche), flanc ouest rayé par
-    # l'ombre des colonnes, haut des murs dans l'ombre de l'entablement ; porte de bronze dans son chambranle
-    cols = colonnes(); ys = sorted({y for x, y in cols if x < -W / 2 + EC + 0.1})
-    zb = [so, so + 6.5, so + 13.0, he - 3.4, he]
-    for za, zc in zip(zb, zb[1:]):
-        for k in range(6):
-            xa, xb = -CELLA_X + k * CELLA_X / 3, -CELLA_X + (k + 1) * CELLA_X / 3
-            P.plan([(xa, CELLA_Y0, za), (xb, CELLA_Y0, za), (xb, CELLA_Y0, zc), (xa, CELLA_Y0, zc)], MUR, (0, -1, 0))
-        coupes = [CELLA_Y0]
-        for y in ys:
-            for c in (y + 1.57 - 0.95, y + 1.57 + 0.95):
-                if CELLA_Y0 + 0.3 < c < CELLA_Y1 - 0.3: coupes.append(c)
-        coupes.append(CELLA_Y1)
-        for ya, yb in zip(coupes, coupes[1:]): P.plan([(-CELLA_X, ya, za), (-CELLA_X, yb, za), (-CELLA_X, yb, zc), (-CELLA_X, ya, zc)], MUR, (-1, 0, 0))
-    P.bloc(-CELLA_X, CELLA_Y0, CELLA_X, CELLA_Y1, so, he, MUR, 'ne')
-    P.bloc(-3.3, CELLA_Y0 - 0.16, 3.3, CELLA_Y0, so, so + 11.4, CLAIRE, 'hsoe'); P.bloc(-3.7, CELLA_Y0 - 0.3, 3.7, CELLA_Y0, so + 11.4, so + 12.0, CLAIRE, 'hbsoe')
-    P.bloc(-2.5, CELLA_Y0 - 0.22, 2.5, CELLA_Y0 - 0.16, so, so + 10.4, BRONZE, 's')
-    for i in range(4):
-        for s in (-1, 1): P.bloc(min(s * 0.2, s * 2.25), CELLA_Y0 - 0.27, max(s * 0.2, s * 2.25), CELLA_Y0 - 0.22, so + 0.45 + i * 2.5, so + 2.6 + i * 2.5, (62, 72, 60), 'hbsoe')
-    # --- colonnes corinthiennes : plinthe carrée, tore, fût à 24 pans dont un sur deux dans l'ombre de sa cannelure, corbeille
-    # à deux rangs de feuilles, tailloir
-    for x, y in cols:
-        P.bloc(x - 1.12, y - 1.12, x + 1.12, y + 1.12, so, so + 0.4, PIERRE, 'hsnoe'); P.prisme(x, y, 1.14, 1.0, so + 0.4, so + 0.75, 12, CLAIRE)
-        z0, z1, r0, r1, nf = so + 0.75, he - 2.2, 0.95, 0.825, 24
-        Q = lambda r, i, z: (x + r * math.cos(2 * math.pi * i / nf), y + r * math.sin(2 * math.pi * i / nf), z)
-        for i in range(nf):
-            am = 2 * math.pi * (i + 0.5) / nf
-            P.plan([Q(r0, i, z0), Q(r0, i + 1, z0), Q(r1, i + 1, z1), Q(r1, i, z1)], CLAIRE, (math.cos(am), math.sin(am), 0), 1.0 if i % 2 else 0.8)
-        P.prisme(x, y, 0.86, 1.08, he - 2.2, he - 1.3, 8, PIERRE, rot=math.pi / 8); P.prisme(x, y, 0.94, 1.4, he - 1.3, he - 0.36, 8, CLAIRE)
-        P.bloc(x - 1.18, y - 1.18, x + 1.18, y + 1.18, he - 0.36, he, CLAIRE, 'bsnoe')
-        for vx in (-1, 1):                                             # volutes d'angle sous le tailloir
-            for vy in (-1, 1): P.bloc(x + vx * 0.98 - 0.17, y + vy * 0.98 - 0.17, x + vx * 0.98 + 0.17, y + vy * 0.98 + 0.17, he - 0.86, he - 0.36, PIERRE, 'bsnoe')
-    # --- entablement : architrave nue, frise, corniche profonde ; frontons à rampants saillants, tympan en retrait et sombre où se
-    # détachent des figures claires (en blocs pour l'instant) ; toit de métal
-    a, x0, x1, y0, y1 = 0.06, -W / 2, W / 2, CY - D / 2, CY + D / 2
-    P.bloc(x0 - a, y0 - a, x1 + a, y1 + a, he - 0.03, he + 1.3, CLAIRE, 'snoe'); P.bloc(x0 - a, y0 - a, x1 + a, y1 + a, he - 0.03, he, PIERRE, 'b', 0.8)
-    P.bloc(x0 - a, y0 - a, x1 + a, y1 + a, he + 1.3, he + 2.5, PIERRE, 'snoe', 0.93)
-    P.bloc(x0 - 0.9, y0 - 0.9, x1 + 0.9, y1 + 0.9, he + 2.5, H_CORNICHE, CLAIRE, 'bsnoe')
-    xc, ht, hf = W / 2 + 0.9, H_CORNICHE, H_FAITE
-    for sy, yf in ((-1, y0 - 0.1), (1, y1 + 0.1)):
-        P.plan([(-xc + 1.2, yf, ht), (xc - 1.2, yf, ht), (0, yf, hf - 0.9)], (192, 186, 173), (0, sy, 0))            # tympan
-        yb = yf + sy * 0.8
-        for s in (-1, 1):                                              # rampant : dessus, face, sous-face
-            P.plan([(s * xc, yf, ht), (0, yf, hf), (0, yb, hf), (s * xc, yb, ht)], CLAIRE, (s * 0.3, 0, 1))
-            P.plan([(s * xc, yb, ht - 0.05), (0, yb, hf - 0.05), (0, yb, hf - 1.0), (s * (xc - 2.6), yb, ht - 0.05)], CLAIRE, (0, sy, 0))
-            P.plan([(s * (xc - 2.6), yf, ht - 0.05), (0, yf, hf - 1.0), (0, yb, hf - 1.0), (s * (xc - 2.6), yb, ht - 0.05)], PIERRE, (-s * 0.3, 0, -1), 0.8)
-        if sy < 0:
-            for k in range(-5, 6):                                     # figures du tympan : la plus haute au milieu
-                hx = (hf - ht - 1.0) * (1 - abs(k) * 3.3 / (xc - 1.2)) - 0.7
-                if hx > 0.6:                                       # corps, épaules et tête
-                    top = ht + 0.1 + hx * (0.74 + 0.2 * ((k * 37) % 5) / 5); lg = 0.55 if hx > 2.2 else 0.8
-                    P.bloc(k * 3.3 - lg, yf - 0.4, k * 3.3 + lg, yf, ht + 0.1, top - 0.5, CLAIRE, 'hsoe'); P.bloc(k * 3.3 - lg - 0.3, yf - 0.34, k * 3.3 + lg + 0.3, yf, top - 1.2, top - 0.75, CLAIRE, 'hbsoe')
-                    P.prisme(k * 3.3, yf - 0.2, 0.24, 0.2, top - 0.5, top, 6, CLAIRE)
-    for s in (-1, 1): P.plan([(s * xc, y0 - 0.9, ht + 0.02), (0, y0 - 0.9, hf + 0.02), (0, y1 + 0.9, hf + 0.02), (s * xc, y1 + 0.9, ht + 0.02)], ZINC, (s * 0.3, 0, 1))
+                for q in range(2):
+                    xa, xb = -MARCHES_X + q * MARCHES_X, q * MARCHES_X
+                    T.mur(xa, Y(ya), xb, Y(ya), za, za + h, face, 'marche', 0, 1, 0.05, 0.12, ombre=True); T.plat(xa, Y(ya), xb, Y(ya + g), za + h, 'marche')
+        T.plat(-MARCHES_X, Y(PALIER[0]), MARCHES_X, Y(PALIER[1]), SOCLE / 2, 'marche')
+    # --- cella : fond du porche noirci (le soleil de l'après-midi y entre de biais), porte de bronze ; flancs d'une niche à statue par
+    # entrecolonnement, celui de l'ouest rayé par l'ombre des colonnes
+    cols = colonnes(); ys = sorted({y for x, y in cols if x < -W / 2 + EC + 0.1}); hc = he - so
+    for za, zc in ((so, so + 6.5), (so + 6.5, so + 13.0), (so + 13.0, he - 3.4), (he - 3.4, he)):
+        for k in range(6): T.mur(-CELLA_X + k * CELLA_X / 3, CELLA_Y0, -CELLA_X + (k + 1) * CELLA_X / 3, CELLA_Y0, za, zc, (0, -1, 0), 'mur', 0, 1, (za - so) / hc, (zc - so) / hc)
+    pas = ys[1] - ys[0]
+    for s in (-1, 1):
+        for y0 in ys[1:-1]:                                        # travée de l'axe d'une colonne à l'autre, bornée au mur
+            for ga, gb in ((0.0, 0.11), (0.11, 0.44), (0.44, 1.0)) if s < 0 else ((0.0, 1.0),):
+                ya, yb = max(CELLA_Y0, y0 + ga * pas), min(CELLA_Y1, y0 + gb * pas)
+                if yb - ya < 0.05: continue
+                for za, zc in ((so, he - 3.4), (he - 3.4, he)): T.mur(s * CELLA_X, ya, s * CELLA_X, yb, za, zc, (s, 0, 0), 'niche', (ya - y0) / pas, (yb - y0) / pas, (za - so) / hc, (zc - so) / hc)
+    for k in range(6): T.mur(-CELLA_X + k * CELLA_X / 3, CELLA_Y1, -CELLA_X + (k + 1) * CELLA_X / 3, CELLA_Y1, so, he, (0, 1, 0), 'mur')
+    T.bloc(-3.3, CELLA_Y0 - 0.25, 3.3, CELLA_Y0, so, so + 12.0, 'oe'); T.mur(-3.3, CELLA_Y0 - 0.25, 3.3, CELLA_Y0 - 0.25, so, so + 12.0, (0, -1, 0), 'porte')
+    T.bloc(-3.8, CELLA_Y0 - 0.6, 3.8, CELLA_Y0, so + 12.0, so + 12.6, 'hbsoe')
+    # --- colonnes corinthiennes : plinthe, base, fût cannelé (un tour d'atlas), corbeille à feuilles, tailloir
+    for k, (x, y) in enumerate(cols):
+        T.bloc(x - 1.12, y - 1.12, x + 1.12, y + 1.12, so, so + 0.4, 'hsnoe'); T.tour(x, y, 1.12, 0.97, so + 0.4, so + 0.75, 12, 'pierre', evase=0.5)
+        T.tour(x, y, 0.95, 0.825, so + 0.75, he - 2.2, 12, 'fut', (k * 5 % 12) / 12)
+        T.tour(x, y, 0.84, 0.98, he - 2.2, he - 1.1, 8, 'chapiteau', 0, 2.0, 0, 0.5, -0.15); T.tour(x, y, 0.98, 1.42, he - 1.1, he - 0.34, 8, 'chapiteau', 0, 2.0, 0.5, 0.88, -0.5)
+        T.bloc(x - 1.18, y - 1.18, x + 1.18, y + 1.18, he - 0.34, he, 'bsnoe')
+    # --- entablement : architrave et frise sculptées, corniche profonde, plafond à caissons du porche et des galeries
+    x0, x1, y0, y1 = -W / 2 - 0.06, W / 2 + 0.06, CY - D / 2 - 0.06, CY + D / 2 + 0.06; zf = he + 2.5
+    T.mur(x0, y0, x1, y0, he, zf, (0, -1, 0), 'frise'); T.mur(x1, y1, x0, y1, he, zf, (0, 1, 0), 'frise')
+    for s, x in ((-1, x0), (1, x1)):
+        xa, xb = sorted((x, s * CELLA_X))
+        for k in range(4): T.mur(x, y0 + (y1 - y0) * k / 4, x, y0 + (y1 - y0) * (k + 1) / 4, he, zf, (s, 0, 0), 'guirlande')
+        for k in range(8): T.plat(xa, CELLA_Y0 + (CELLA_Y1 - CELLA_Y0) * k / 8, xb, CELLA_Y0 + (CELLA_Y1 - CELLA_Y0) * (k + 1) / 8, he, 'caisson', (0, 0, -1))
+    for k in range(4):
+        xa, xb = x0 + (x1 - x0) * k / 4, x0 + (x1 - x0) * (k + 1) / 4; T.plat(xa, y0, xb, CELLA_Y0, he, 'caisson', (0, 0, -1)); T.plat(xa, CELLA_Y1, xb, y1, he, 'caisson', (0, 0, -1))
+    T.bloc(x0 - 0.45, y0 - 0.45, x1 + 0.45, y1 + 0.45, zf, zf + 0.35, 'bsnoe'); T.bloc(x0 - 0.84, y0 - 0.84, x1 + 0.84, y1 + 0.84, zf + 0.35, H_CORNICHE, 'bsnoe')
+    # --- frontons : grand relief de figures devant, nu derrière ; rampants saillants ; toit de métal
+    xc, ht, hf, Q = W / 2 + 0.9, H_CORNICHE, H_FAITE, [(0, 0), (1, 0), (1, 1), (0, 1)]
+    for sy, yf in ((-1, CY - D / 2 - 0.1), (1, CY + D / 2 + 0.1)):
+        clair = False if sy < 0 else None; yb = yf + sy * 0.8
+        T.face([(-20.6, yf, ht), (20.6, yf, ht), (0, yf, ht + 7.55)], (0, sy, 0), 'fronton' if sy < 0 else 'pierre', [(0, 0), (1, 0), (0.5, 0.98)], ombre=clair)
+        for s in (-1, 1):                                          # rampant : dessus, face, sous-face
+            T.face([(s * xc, yf, ht), (0, yf, hf), (0, yb, hf), (s * xc, yb, ht)], (s * 0.29, 0, 0.957), 'pierre', Q)
+            T.face([(s * xc, yb, ht - 0.05), (0, yb, hf - 0.05), (0, yb, hf - 1.0), (s * (xc - 2.6), yb, ht - 0.05)], (0, sy, 0), 'pierre', Q, ombre=clair)
+            T.face([(s * (xc - 2.6), yf, ht - 0.05), (0, yf, hf - 1.0), (0, yb, hf - 1.0), (s * (xc - 2.6), yb, ht - 0.05)], (-s * 0.29, 0, -0.957), 'mur', Q)
+    for s in (-1, 1): T.face([(s * xc, y0 - 0.84, ht + 0.02), (0, y0 - 0.84, hf + 0.02), (0, y1 + 0.84, hf + 0.02), (s * xc, y1 + 0.84, ht + 0.02)], (s * 0.29, 0, 0.957), 'mur', [(0, 0), (1, 0), (1, 0.2), (0, 0.2)])
     # --- candélabres de bronze sur les quatre massifs qui encadrent les marches
     for sy in (-1, 1):
         for s in (-1, 1):
             x, y = s * (MARCHES_X + PODIUM_X) / 2, (MARCHES_Y0 + 1.3 if sy < 0 else 2 * CY - MARCHES_Y0 - 1.3)
-            P.prisme(x, y, 0.55, 0.32, so, so + 1.3, 6, BRONZE); P.prisme(x, y, 0.16, 0.1, so + 1.3, so + 4.4, 6, BRONZE); P.prisme(x, y, 0.5, 0.5, so + 4.4, so + 4.5, 6, BRONZE)
-            for dx, dy, z in ((-0.42, 0, 4.5), (0.42, 0, 4.5), (0, 0, 5.0)): P.prisme(x + dx, y + dy, 0.17, 0.2, so + z, so + z + 0.42, 6, (236, 230, 208))
+            F.prisme(x, y, 0.55, 0.32, so, so + 1.3, 6, BRONZE); F.prisme(x, y, 0.16, 0.1, so + 1.3, so + 4.4, 6, BRONZE); F.prisme(x, y, 0.5, 0.5, so + 4.4, so + 4.5, 6, BRONZE)
+            for dx, dy, z in ((-0.42, 0, 4.5), (0.42, 0, 4.5), (0, 0, 5.0)): F.prisme(x + dx, y + dy, 0.17, 0.2, so + z, so + z + 0.42, 6, (236, 230, 208))
+    # --- parterres fleuris du palier, de part et d'autre de l'axe (l'été, sur les photos)
+    fleurs = [(236, 196, 72), (240, 236, 226), (214, 96, 132), (236, 196, 72), (196, 52, 48)]
+    for s in (-1, 1):
+        for i in range(8):
+            xa, xb = sorted((s * (3.2 + i * 1.75), s * (4.85 + i * 1.75))); ya, z = PALIER[0] + 1.7, SOCLE / 2
+            F.bloc(xa, ya, xb, ya + 1.1, z, z + 0.42, (206, 200, 186), 'soe'); F.bloc(xa + 0.05, ya + 0.05, xb - 0.05, ya + 1.05, z + 0.4, z + 0.56, (70, 104, 52), 'hsoe')
+            for j in range(3): F.prisme(xa + 0.3 + j * 0.52, ya + 0.5, 0.27, 0.12, z + 0.5, z + 0.82, 5, fleurs[(i + j) % 5], True, rot=j * 0.7)
     # --- solides : les marches de devant d'abord (les essais les cherchent par leur nom), le corps, les marches de derrière
     dm = (PODIUM_Y0 - MARCHES_Y0) / 2
     solide(0.0, MARCHES_Y0 + dm, PODIUM_X, dm, 'zone-marches', 4); solide(0.0, CY, PODIUM_X, (PODIUM_Y1 - PODIUM_Y0) / 2, 'zone-eglise', 30)
@@ -126,7 +164,7 @@ def eglise(P, solide):
 
 
 GRILLE_X, GRILLE_Y0, GRILLE_Y1, PORTAIL = 26.8, 492.0, 631.0, 5.0
-FER, MURET = (30, 31, 35), (198, 192, 180)
+FER, MURET = (30, 31, 35), (198, 188, 168)
 
 
 def grille(F, solide):

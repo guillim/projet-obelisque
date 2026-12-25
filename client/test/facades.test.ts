@@ -130,7 +130,10 @@ describe('câblage dans la scène (T111)', () => {
       m.material.onBeforeCompile(sh as never, null as never); expect(sh.fragmentShader, m.name).toContain('vFenC'); expect(sh.vertexShader, m.name).toContain('aFen'); }
   });
   it('T255 : les quatre pavillons portent des fenêtres allumées, pas partout', () => {
-    const pav = vitres().filter(m => Math.abs(m.position.y - 13.3) < 0.01); expect(pav.length).toBe(4);
+    const tous = vitres().filter(m => Math.abs(m.position.y - 13.3) < 0.01), pav = tous.filter(m => m.name !== 'royale-flanc-haut'); expect(pav.length).toBe(4);
+    // T271 : le flanc du palais ouest sur la rue Royale, reposé devant pour prendre la lumière renvoyée, garde les fenêtres de son pavillon
+    const flanc = tous.find(m => m.name === 'royale-flanc-haut')!, etats = (m: typeof flanc, droite: boolean) => { const n = m.geometry.attributes.normal, f = m.geometry.attributes.aFen, r: number[] = []; for (let i = 0; i < n.count; i++) if (!droite || n.getX(i) > 0.9) r.push(f.getX(i), f.getY(i), f.getZ(i), f.getW(i)); return r; };
+    expect(etats(flanc, false)).toEqual(etats(pav.find(m => Math.abs(m.position.x - flanc.position.x) < 0.01)!, true)); expect(etats(flanc, false).length).toBe(72);
     for (const m of pav) { expect(allumes(m)).toBeGreaterThan(0.1); expect(allumes(m)).toBeLessThan(0.5); }
   });
   it('T255 : la loggia proche est allumée comme la loggia lointaine, travée pour travée en proportion', () => {

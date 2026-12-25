@@ -29,6 +29,10 @@ export function viserSujet(x: number, pieds: number, z: number, demiLargeur: num
   SUJET.value.set(x, pieds, z, 1); CORPS.value.set(demiLargeur, demiLongueur);
 }
 
+const VISE = { sujet: SUJET.value, corps: CORPS.value };
+/** Le joueur visé à cette image (T263, decor/devant.ts) : `sujet.w` vaut 1 dès que la règle joue. */
+export const sujetVise = (): typeof VISE => VISE;
+
 const lisse = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 type P3 = { x: number; y: number; z: number };
 /** Jumeau du calcul du vertex shader, pour les tests : part effacée (0 à 1) d'un objet dressé en (x, z), pied à la hauteur `pied`,

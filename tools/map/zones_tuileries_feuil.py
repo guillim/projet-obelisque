@@ -261,3 +261,20 @@ class Feuillage(Maille):
         """Haie de bord de carte, vue d'un seul côté : trois rangs de feuilles, le dernier frangé, plus sombre au pied."""
         for i in range(3):
             k = (0.42, 0.55, 0.7)[i]; self.bande(a, b, h * i / 3 - (0.08 if i else 0), h * (i + 1) / 3, 'haie', [k, k, k * 0.88], (0, -1, 0), u0=i * 1.3, t1=1.0 if i == 2 else 0.84)
+
+    def oranger(self, x, y, rot, ech):
+        """Tête d'un oranger en caisse : boule taillée de feuilles, frange découpée tout autour, quelques oranges peintes par le ton."""
+        S = VERS_SOLEIL; cz, ray, n = 2.45, 0.82 * ech, 9; lat = (-1.25, -0.6, 0.1, 0.75, 1.4)
+        def P(i, q):
+            a, b = rot + 2 * math.pi * i / n, lat[q]; e = ray * (1 + 0.09 * math.sin(i * 2.3 + q * 1.7 + rot)); return (x + e * math.cos(b) * math.cos(a), y + e * math.cos(b) * math.sin(a), cz + e * math.sin(b))
+        def ton(p):
+            v = [(p[0] - x) / ray, (p[1] - y) / ray, (p[2] - cz) / ray]; e = max(0.0, sum(v[k] * S[k] for k in range(3))); h = 0.5 + 0.5 * v[2]; k = 0.38 + 0.34 * h + 0.85 * e; return [k, k, k * 0.8]
+        for q in range(len(lat) - 1):
+            for i in range(n):
+                p = [P(i, q), P(i + 1, q), P(i + 1, q + 1), P(i, q + 1)]; m = [sum(v[k] for v in p) / 4 - (x, y, cz)[k] for k in range(3)]; u = i * 0.75 + q * 2.3
+                self.face(p, m, uv=[uv('haie', u, 0.1), uv('haie', u + 0.75, 0.1), uv('haie', u + 0.75, 0.82), uv('haie', u, 0.82)], color=[ton(v) for v in p])
+        for i in range(5):                                                       # touffes qui dépassent : la silhouette n'est pas lisse
+            a = rot + i * 1.256 + 0.4; c, s = math.cos(a), math.sin(a); d = ray * 0.98
+            for sg in (1, -1):
+                p = [(x - c * d, y - s * d, cz + 0.25), (x + c * d, y + s * d, cz + 0.25), (x + c * d * 0.8, y + s * d * 0.8, cz + ray * 1.1), (x - c * d * 0.8, y - s * d * 0.8, cz + ray * 1.1)]
+                self.face(p, (-s * sg, c * sg, 0), uv=[uv('haie', i * 2.0, 0.3), uv('haie', i * 2.0 + 1.6, 0.3), uv('haie', i * 2.0 + 1.6, 1), uv('haie', i * 2.0, 1)], color=[ton(v) for v in p])

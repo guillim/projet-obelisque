@@ -75,7 +75,7 @@ describe('paquet de la rue Royale', () => {
   });
   it('textures : dimensions en puissances de deux ou multiples de 256, au plus 24 Mo en mémoire graphique', () => {
     expect(paquet.tex.length).toBeGreaterThan(0);
-    for (const t of paquet.tex) { expect(t.l % 256).toBe(0); expect(t.h % 256).toBe(0); if (t.c) expect(t.data.length).toBe(t.l * t.h * t.c); else expect(t.type).toBe('image/webp'); }
+    for (const t of paquet.tex) { const juste = n => n % 256 === 0 || (n & (n - 1)) === 0; expect(juste(t.l)).toBe(true); expect(juste(t.h)).toBe(true); if (t.c) expect(t.data.length).toBe(t.l * t.h * t.c); else expect(t.type).toBe('image/webp'); }
     expect(paquet.gpu).toBeCloseTo(paquet.tex.reduce((n, t) => n + t.l * t.h * (t.c || 4) * 4 / 3, 0), 0);
     expect(paquet.gpu).toBeLessThanOrEqual(24 * 1024 * 1024);
   });
@@ -83,7 +83,7 @@ describe('paquet de la rue Royale', () => {
     expect(paquet.vie.gens).toEqual([]); expect(paquet.vie.garees).toEqual([]); expect(paquet.source).toContain('OpenStreetMap');
     expect(paquet.vie.mobilier.length).toBeGreaterThan(20);
     for (const [genre, x, y] of paquet.vie.mobilier) {
-      expect(['reverbere', 'feu', 'potelet', 'borne', 'jardiniere', 'kiosque', 'banc']).toContain(genre);
+      expect(['terrasse', 'corbeille', 'reverbere', 'feu', 'potelet', 'borne', 'jardiniere', 'kiosque', 'banc']).toContain(genre);
       expect(paquet.sim.solides.some(s => s.tag === 'zone-' + genre && Math.hypot(s.x - x, s.y - y) < 0.02), `${genre} ${x} ${y}`).toBe(true);
       expect(horsAireDe(x, y)).toBe(0);
     }

@@ -15,14 +15,14 @@ from zones_tuileries_feuil import Feuillage, atlas, couper
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 X_PLACE = 106.5                      # WORLD.halfW : le sol de la place s'arrête là
-X_COUPE = 308.0                      # le jardin est dessiné en deux moitiés de part et d'autre
+X_COUPE = 322.0                      # le jardin est dessiné en deux moitiés de part et d'autre
 X_FIN, X_JEU = 600.0, 590.0          # fin de ce que le paquet dessine (le lointain de la place reprend), fin de l'aire de jeu
 H_TER, H_PAR = 3.4, 0.9              # dessus des terrasses, parapet (4,3 m : le haut du mur de la place, `MUR_TUILERIES`)
 Y_SUD, Y_NORD = -130.0, 157.5        # pied du mur de la terrasse du Bord de l'Eau, muret des Feuillants
 ARBRE, EAU, BOIS_PLACE, AJOURE = 'arbre', 'eau-bassin', 'bois-arbre', 'ajoure'      # modèles et matériaux de la place (client/src/zones/)
 # grain de sel : un champ que la page ne lit pas. Le texte en base64 d'un paquet peut contenir par hasard, entre deux « + » ou « / »,
 # un nom que docs.mjs interdit dans le dépôt (vu en T261) : changer ce nombre change tous les octets sans rien changer à l'image.
-SEL = 1
+SEL = 2
 NAPPE, FONTE_EFFACEE = 'nappe-eau', 'vcFlat-efface'                  # nappes des fontaines (texture qui défile), mobilier qui s'efface devant la caméra (T251)
 # aire de jeu : boîtes [x0, y0, x1, y1] ; une boîte étroite avance de 3 m dans sa voisine plus large
 AIRE = [(X_PLACE - 3.2, -2.9, 110.0, 2.9), (108.2, -14.5, 140.0, 14.5), (137.0, -90.6, 260.0, 90.6),
@@ -499,38 +499,11 @@ def construire(d):
         for sg in (1, -1): m.plan([(-0.21, -0.2, 0.5), (-0.21, 0.2, 0.5), (-0.27, 0.2, 0.87), (-0.27, -0.2, 0.87)], VERT, (sg, 0, 0), 1.0 if sg > 0 else 0.8)
         for y in (-0.2, 0.2):
             for sg in (1, -1): m.plan([(-0.24, y, 0), (-0.2, y, 0), (0.2, y, 0.62), (0.16, y, 0.62)], VERT, (0, sg, 0), 0.8)
-    def lampe_loin(m):
-        m.prisme(0, 0, 0.12, 0.05, 0, 3.6, 3, FONTE); m.prisme(0, 0, 0.13, 0.25, 3.6, 4.1, 3, (236, 228, 200)); m.prisme(0, 0, 0.31, 0.0, 4.1, 4.42, 3, FONTE)
-    def oranger(m, loin=False):
-        """Tête d'un oranger en caisse, sur le matériau du bois de la place (éclairage lisse, grain, effacement devant la caméra) :
-        six touffes qui se recouvrent, vertes par sommet (dessous sombre, dessus au soleil), cinq oranges."""
-        rr = np.random.RandomState(11); t = (1 + math.sqrt(5)) / 2; cz = 2.45
-        V = [(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t), (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)]
-        V = [tuple(q / math.sqrt(1 + t * t) for q in v) for v in V]
-        Fa = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
-        def feuille(p):
-            h = min(1.0, max(0.0, (p[2] - 1.8) / 1.4)); u = abs(math.sin(p[0] * 71.3 + p[1] * 43.7 + p[2] * 57.9) * 4375.85) % 1
-            return [q * (0.8 + 0.4 * u) for q in lin(tuple(round(a + (b - a) * h) for a, b in zip((36, 52, 24), (108, 134, 62))))]
-        def boule(c, ray, coul, faces, sommets, bosse):
-            k = m.n()
-            for v in sommets:
-                e = ray * (1 - bosse / 2 + bosse * rr.rand()); p = [c[q] + v[q] * e for q in range(3)]; g = [p[0], p[1], p[2] - cz]; gl = math.sqrt(sum(q * q for q in g)) or 1.0
-                nn = [0.5 * v[q] + 0.5 * g[q] / gl for q in range(3)]; nl = math.sqrt(sum(q * q for q in nn)) or 1.0
-                m.a['position'] += [p[0], p[2], -p[1]]; m.a['normal'] += [nn[0] / nl, nn[2] / nl, -nn[1] / nl]; m.a['color'] += coul(p)
-            for a, b, c2 in faces: m.idx += [k + a, k + b, k + c2]
-        if loin: boule((0.0, 0.0, cz + 0.06), 0.86, feuille, Fa, V, 0.2); return
-        for q, dz in enumerate((-0.22, 0.12, 0.3, -0.1, 0.22)):
-            a = 0.35 + q * 2 * math.pi / 5; boule((0.42 * math.cos(a), 0.42 * math.sin(a), cz + dz), 0.47, feuille, Fa, V, 0.28)
-        boule((0.04, 0.0, cz + 0.5), 0.42, feuille, Fa, V, 0.28)
-        O = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]; Fo = [(0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)]
-        orange = lin((238, 136, 24))
-        for a, dz, e in ((0.3, 0.1, 0.86), (1.7, -0.2, 0.8), (2.9, 0.35, 0.8), (4.1, -0.05, 0.86), (5.3, 0.3, 0.78)):
-            boule((e * math.cos(a), e * math.sin(a), cz + dz), 0.065, lambda p: list(orange), Fo, O, 0.0)
-    modeles = [modele('tronc', BOIS_PLACE, tronc), modele('tronc-moyen', BOIS_PLACE, tronc_moyen), modele('tronc-loin', BOIS_PLACE, tronc_loin), modele('fig-debout', 'vcFlatP', fig_debout), modele('lampe', FONTE_EFFACEE, lampe), modele('banc', 'vcFlat', banc), modele('chaise', 'vcFlat', chaise),
-               modele('oranger', BOIS_PLACE, oranger), modele('fig-loin', 'vcFlatP', fig_loin), modele('chaise-loin', 'vcFlat', chaise_loin), modele('lampe-loin', FONTE_EFFACEE, lampe_loin), modele('oranger-loin', BOIS_PLACE, lambda m: oranger(m, True))]
+    modeles = [modele('tronc', BOIS_PLACE, tronc), modele('tronc-moyen', BOIS_PLACE, tronc_moyen), modele('tronc-loin', BOIS_PLACE, tronc_loin), modele('fig-debout', 'vcFlatP', fig_debout), modele('lampe', FONTE_EFFACEE, lampe), modele('chaise', 'vcFlat', chaise),
+               modele('fig-loin', 'vcFlatP', fig_loin), modele('chaise-loin', 'vcFlat', chaise_loin)]
     # ce qui a peu de copies ou ne gagne rien à être instancié est cuit dans la pierre ou le mobilier : un appel de dessin de moins par genre
-    NIVEAUX = {'tronc': [['tronc-moyen', 18], ['tronc-loin', 45]], 'fig-debout': [['fig-loin', 45]], 'chaise': [['chaise-loin', 28]], 'lampe': [['lampe-loin', 45]], 'oranger': [['oranger-loin', 35]]}                # modèle pris à partir de telle distance (m) du joueur (zones/inst.ts)
-    CUITS = {'fig-couchee': (T, fig_couchee), 'vase': (T, vase), 'banc-pierre': (T, banc_pierre), 'caisse': (F, caisse), 'chaise-basse': (F, chaise_basse), 'corbeille': (F, corbeille)}
+    NIVEAUX = {'tronc': [['tronc-moyen', 18], ['tronc-loin', 42]], 'fig-debout': [['fig-loin', 45]], 'chaise': [['chaise-loin', 24]]}                # modèle pris à partir de telle distance (m) du joueur (zones/inst.ts)
+    CUITS = {'fig-couchee': (T, fig_couchee), 'banc': (F, banc), 'vase': (T, vase), 'banc-pierre': (T, banc_pierre), 'caisse': (F, caisse), 'chaise-basse': (F, chaise_basse), 'corbeille': (F, corbeille)}
     moules = {}; ombres_obj = []
     def cuire(dst, fab, x, y, rot, ech=1.0):
         """Copie le modèle `fab` dans le maillage `dst`, tourné de `rot` et posé en (x, y) : la pose d'une instance, cuite."""
@@ -547,7 +520,7 @@ def construire(d):
         if nom in CUITS: cuire(*CUITS[nom], x, y, rot, ech)
         else: poses[nom] += [x, z0, -y, rot, ech]
         if nom == 'caisse':
-            poses['oranger'] += [x, 0.0, -y, r.rand() * 6.283, 0.94 + 0.12 * r.rand()]
+            G.oranger(x, y, r.rand() * 6.283, 0.94 + 0.12 * r.rand())
             ombres_obj.append(('d', x + SH[0] * SH[2] * 2.45, y + SH[1] * SH[2] * 2.45, 0.85, 0.8)); ombre = (0.55, 0.55, 1.0, 0.85)
         pris.append((x, y, ray)); hw, hh = boite or (ray, ray); solide(x, y, hw, hh, tag, z)
         if ombre: ombres_obj.append(('b', x, y) + tuple(ombre))
@@ -635,7 +608,7 @@ def construire(d):
         if en_jeu(x, y) and x < X_JEU - 1:
             if not libre(x, y, 0.5): continue
             fam = 'feuillants' if y > 113 else 'bosquet'
-            if jeune or voisins < 2: groupes.setdefault((int(x // 170), y > 0), []).extend([x, 0.0, -y, h * 6.283, (0.46 + 0.08 * h) if jeune else 0.62 + 0.08 * h if y > 113 else 0.92 + 0.16 * h])
+            if jeune or voisins < 2: groupes.setdefault(x >= X_COUPE, []).extend([x, 0.0, -y, h * 6.283, (0.46 + 0.08 * h) if jeune else 0.62 + 0.08 * h if y > 113 else 0.92 + 0.16 * h])
             else: masses[fam].append((x, y)); poses['tronc'] += [x, 0.0, -y, h * 6.283, (0.72 if fam == 'feuillants' else 0.94) + 0.12 * h]; n_arbres[2] += 1
             solide(x, y, 0.16 if jeune else 0.3, 0.16 if jeune else 0.3, 'zone-arbre', 3.0); pris.append((x, y, 0.3)); n_arbres[0] += 1
         elif X_PLACE + 4 < x:
@@ -644,7 +617,7 @@ def construire(d):
             fam = 'quai' if y < Y_SUD else 'terrasse' if z else 'feuillants' if y > 113 else 'bosquet'
             masses[fam].append((x, y)); poses['tronc'] += [x, z, -y, h * 6.283, 0.62 if z else 0.76 if fam == 'feuillants' else 1.0]; n_arbres[1] += 1
     for fam, (bas, haut, z, demi) in FAMILLES.items(): G.bosquet(masses[fam], bas, haut, z, demi, plafond=fam != 'quai')
-    for (kx, ky), v in sorted(groupes.items()): inst.append(dict(nom='arbres-pres-%d%s' % (kx, 'n' if ky else 's'), modele=ARBRE, poses=v))
+    for est, v in sorted(groupes.items()): inst.append(dict(nom='arbres-pres' + ('-est' if est else ''), modele=ARBRE, poses=v))
     for m in modeles:
         v = poses[m['nom']]; lots = [('', [v[i:i + 5] for i in range(0, len(v), 5)])]
         if m['nom'] == 'tronc': lots = [('', [p for p in lots[0][1] if p[0] < X_COUPE]), ('-est', [p for p in lots[0][1] if p[0] >= X_COUPE])]

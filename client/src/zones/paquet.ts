@@ -19,7 +19,8 @@ export interface MatZone { nom: string; base: string; tex: Record<string, string
 export interface VieZone { gens: number[][]; garees: number[][]; mobilier: (string | number)[][]; /** T261 : pelouses et massifs, où les promeneurs ne marchent pas */ pelouses?: number[][][] }
 /** T192 — copies instanciées : `modele` nomme un modèle de la place (`MODELES_PLACE`, inst.ts) ou un maillage `modele` du paquet ;
  *  `poses` : cinq nombres par copie (x, y, z dans le repère du rendu, rotation autour de la verticale en radians, échelle). */
-export interface InstZone { nom: string; modele: string; mat?: string; ombre: boolean; poses: Float32Array; /** T271 : modèles pris au-delà de telles distances (m) du joueur, du plus proche au plus lointain. */ niveaux: [string, number][] }
+/** `large` : largeur des copies d'arbres rapportée à leur échelle (1 : l'arbre de la place ; moins : un arbre d'alignement, plus élancé). */
+export interface InstZone { nom: string; modele: string; mat?: string; ombre: boolean; large?: number; poses: Float32Array; /** T271 : modèles pris au-delà de telles distances (m) du joueur, du plus proche au plus lointain. */ niveaux: [string, number][] }
 export const POSE = 5;
 export const MODELES_PLACE = ['arbre', 'arbre-loin'];
 /** T271 : texture rangée canal par canal (elle se comprime d'un quart de mieux), remise dans l'ordre de la carte graphique. */
@@ -35,7 +36,7 @@ interface Doc {
   v: number; nom: string; version: number; source: string; vie: VieZone;
   sim: { aire: number[][]; solides: { x: number; y: number; hw: number; hh: number; tag: string; z: number; ca?: number; sa?: number }[]; trottoirs: [number, number][][] };
   tex: { nom: string; l: number; h: number; c: number; o: [number, number]; rep: number; plans?: number; aniso: number; srgb: number; type: string }[]; mats: MatZone[];
-  inst?: { nom: string; modele: string; mat?: string; ombre?: number; niveaux?: [string, number][]; poses: [number, number] }[];
+  inst?: { nom: string; modele: string; mat?: string; ombre?: number; large?: number; niveaux?: [string, number][]; poses: [number, number] }[];
   mailles: { modele?: boolean; nom: string; mat: string; att: Record<string, [number, number, number]>; idx: [number, number]; u32: boolean; tri: number; ombre: number; ordre: number }[];
 }
 
@@ -74,7 +75,7 @@ export function lirePaquet(brut: Uint8Array, cat: ZoneCat, octets = 0): PaquetZo
   });
   const inst = (doc.inst ?? []).map((d): InstZone => {
     if (d.poses[1] % POSE || !(MODELES_PLACE.includes(d.modele) || [d.modele, ...(d.niveaux ?? []).map(v => v[0])].every(n => mailles.some(m => m.modele && m.nom === n)))) throw new Error(`paquet de zone : instances ${d.nom}`);
-    return { nom: d.nom, modele: d.modele, mat: d.mat, ombre: !!d.ombre, poses: f32(d.poses), niveaux: d.niveaux ?? [] };
+    return { nom: d.nom, modele: d.modele, mat: d.mat, ombre: !!d.ombre, large: d.large, poses: f32(d.poses), niveaux: d.niveaux ?? [] };
   });
   let gpu = 0;
   const tex = doc.tex.map((t): TexZone => {

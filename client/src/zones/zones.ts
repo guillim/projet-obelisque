@@ -5,11 +5,12 @@
 // porte levée. Depuis T191 un paquet porte aussi ses textures et ses matériaux : chacun est celui d'un matériau de la place, avec
 // d'autres textures, donc le même programme. Ce fichier ne connaît pas le jeu : jeu/zones.ts lui donne la scène et, à chaque pas, où est le joueur.
 import * as THREE from 'three';
+import { inscrire } from '../decor/devant';
 import { fermerZone, GRILLE, ouvrirZone, PORTE_MIN } from '@shared/world';
 import { nomPaquet, ZONES, type ZoneCat } from '@shared/zones';
 import { garer, peuplerPas, type Garee, type Peuple } from '@shared/comportements/vie-zones';
 import { cacherArbres } from './masque';
-import { monterCopies, type Copies } from './inst';
+import { derriere, monterCopies, type Copies } from './inst';
 import { approche, avancer, cycleNeuf, REGLES, retenue, type Cycle, type Entree } from './cycle';
 import { deBase64, decompresser, lirePaquet, type MatZone, type PaquetZone } from './paquet';
 import { hdBase } from '../hd';
@@ -116,7 +117,7 @@ function* chantier(a: Active): Generator<void, void, void> {
     const mat = mats.get(m.mat); if (!mat && !m.modele) throw new Error(`matériau inconnu : ${m.mat}`);
     const g = new THREE.BufferGeometry();
     for (const k in m.att) g.setAttribute(k, new THREE.BufferAttribute(m.att[k].a, m.att[k].t));
-    g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere(); a.geometries.push(g);
+    g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); a.geometries.push(g);
     if (m.modele) { modeles.set(m.nom, { geo: g, mat: m.mat, ordre: m.ordre, ombre: m.ombre }); yield; continue; }
     // B548 : un nom propre à la zone, jamais celui d'une pièce de la place qu'elle remplace
     const o = new THREE.Mesh(g, mat!); o.name = `zone-${a.cat.nom}-${m.nom}`; o.matrixAutoUpdate = false; o.visible = false; o.receiveShadow = m.ombre; o.renderOrder = m.ordre; a.mailles.push(o);
@@ -133,6 +134,8 @@ function* chantier(a: Active): Generator<void, void, void> {
   a.peuple = yield* peuplerPas(p.sim, p.vie, a.cat);
   let lies = false; const groupe = new THREE.Group(); for (const o of a.mailles) groupe.add(o);
   // les programmes sont demandés sans rien dessiner (ceux de la place servent déjà : rien à lier pour le pilote) ; borne de 3 s
+  // T263 : le décor de la zone suit la règle du décor tramé ; ses jumeaux sont demandés image après image (decor/devant.ts)
+  inscrire(groupe);
   h.renderer.compileAsync(groupe, h.camera, h.scene).then(() => { lies = true; }, () => { lies = true; });
   const t = performance.now(); while (!lies && performance.now() - t < 3000) yield;
   // une image à taille nulle : tampons envoyés, même programme, même cible et mêmes états que le vrai dessin
@@ -199,6 +202,8 @@ export function imageZones(envoi = false): void {
   images++; envoiEnCours = envoi;
   for (const a of zones) {
     if (a.copies && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) a.copies.maj(joueurX, joueurY);
+    // T271 : ce que la caméra a tout entier dans son dos n'est pas dessiné
+    if (hote && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) for (const o of a.mailles) o.visible = !derriere(hote.camera, o instanceof THREE.InstancedMesh ? o.boundingBox : o.geometry.boundingBox);
     if (a.cycle.etat !== 'chantier' || a.fini || !a.paquet) continue;
     a.chantier ??= chantier(a);
     const t0 = performance.now();

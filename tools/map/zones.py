@@ -23,7 +23,7 @@ import extract as E  # noqa: E402  (chargement de l'extrait, anneaux)
 
 SORTIE = os.path.join(HERE, '..', '..', 'client', 'public', 'zones')
 ZONES = {
-    'royale': {'version': 6, 'bbox': '2.3195,48.8668,2.3275,48.8716'},
+    'royale': {'version': 7, 'bbox': '2.3195,48.8668,2.3275,48.8716'},
     'tuileries': {'version': 4},        # relevé : python3 tools/map/releves.py tuileries --dossier tools/map/data --fetch
 }
 # --- constantes de la place, lues dans shared/world.ts et client/src/lointain.ts (ne pas les changer ici seulement) ---
@@ -162,6 +162,7 @@ def paquet(nom, version, sim, vie, mailles, textures, mats, inst=()):
         if i.get('mat'): e['mat'] = i['mat']
         if i.get('ombre'): e['ombre'] = 1
         if i.get('niveaux'): e['niveaux'] = i['niveaux']
+        if i.get('large'): e['large'] = i['large']                         # T271 : arbres élancés (largeur / échelle)
         dinst.append(e)
     if dinst: doc['inst'] = dinst
     j = json.dumps(doc, separators=(',', ':'), ensure_ascii=False).encode('utf-8'); j += b' ' * (-len(j) % 4)

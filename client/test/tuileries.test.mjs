@@ -10,7 +10,7 @@ import { fermerZone, GRILLE, ouvrirZone, staticGap, stepClosures } from '@shared
 import { DEFAULT_WALKER, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { peupler } from '@shared/comportements/vie-zones';
 import { deBase64, decompresser, lirePaquet, MODELES_PLACE } from '../src/zones/paquet';
-import { MARGE_MODELE, monterCopies, niveauModele } from '../src/zones/inst';
+import { derriere, MARGE_MODELE, monterCopies, niveauModele } from '../src/zones/inst';
 import { buildLointain, CARTES_MASSIFS, decalagePanorama, JARDIN_ZONE, MASSIFS_JARDIN } from '../src/lointain';
 import { CARTE_N } from '../src/decor/arbres-loin';
 import { SH } from '../src/soleil';
@@ -85,7 +85,7 @@ describe('paquet du jardin des Tuileries', () => {
   });
   it('rien ne se traverse : chaque arbre dessiné avec son tronc, chaque statue, banc, lampe et caisse a son solide ; mobilier listé dans l\'aire', () => {
     const troncs = [...poses('arbre'), ...poses('tronc').filter(p => p[1] < 1 && dansAire(p[0], -p[2]) && p[0] < JARDIN_ZONE - 11)], durs = ['fig-debout', 'fig-couchee', 'vase', 'banc-pierre', 'lampe', 'banc', 'caisse'].flatMap(poses);
-    expect(troncs.length).toBeGreaterThan(1000); expect(durs.length).toBeGreaterThan(200);
+    expect(troncs.length).toBeGreaterThan(1000); expect(durs.length).toBeGreaterThan(100); expect(paquet.sim.solides.filter(q => q.tag === 'zone-banc').length).toBeGreaterThan(100);
     for (const [x, , z] of [...troncs, ...durs]) expect(dansSolide(x, -z), `${x} ${-z}`).toBe(true);
     // témoin : un point de l'allée centrale n'est dans aucun solide
     expect(dansSolide(300, 0)).toBe(false);
@@ -233,7 +233,7 @@ describe('jardin des Tuileries, détail (T261)', () => {
   });
   it('revue de T192 : rien de haut entre la caméra et un joueur dos au bout de l\'allée ou à la haie des Feuillants', () => {
     // caisses du bout de l'allée : au-delà de la caméra (6 m derrière le joueur, qui ne passe pas x = 590)
-    const bout = poses('oranger').filter(p => p[0] > 560); expect(bout.length).toBe(7); for (const p of bout) expect(p[0]).toBeGreaterThan(590 + 6);
+    const bout = paquet.sim.solides.filter(q => q.tag === 'zone-caisse' && q.x > 560); expect(bout.length).toBe(7); for (const p of bout) expect(p.x).toBeGreaterThan(590 + 6);
     // bordure du bout de l'allée : la part du joueur qu'elle couvre, lui contre son solide et la caméra 6 m derrière à 2,9 m, reste sous 0,15 m
     const B = maille('tuileries-mobilier').att.position.a, cl = paquet.sim.solides.find(q => q.tag === 'zone-cloture'); let cime = 0;
     for (let k = 0; k < B.length; k += 3) if (Math.abs(B[k] - cl.x) < 0.1) cime = Math.max(cime, B[k + 1]);
@@ -271,7 +271,7 @@ describe('jardin des Tuileries, troisième passe (T271)', () => {
     const moy = f => f.reduce((t, v) => t + v[1], 0) / f.length; expect(moy(s)).toBeGreaterThan(moy(n) * 1.4);
   });
   it('niveaux d\'un modèle : marge de part et d\'autre, aucun changement à ±0,2 m d\'un seuil ; chaque copie dessinée une fois', () => {
-    const S = [20, 60];
+    const S = [18, 42];
     for (let k = 0; k < S.length; k++) for (const avant of [k, k + 1]) for (const e of [-0.2, 0, 0.2]) expect(niveauModele(S[k] + e, avant, S)).toBe(avant);
     expect(niveauModele(S[0] + MARGE_MODELE + 0.1, 0, S)).toBe(1); expect(niveauModele(S[0] - MARGE_MODELE - 0.1, 1, S)).toBe(0); expect(niveauModele(500, 0, S)).toBe(2); expect(niveauModele(0, 2, S)).toBe(0);
     const scene = new THREE.Scene(), mat = new THREE.MeshLambertMaterial(); mat.name = 'bois-arbre'; const g = new THREE.InstancedMesh(new THREE.BoxGeometry(), mat, 1); g.setColorAt(0, new THREE.Color()); scene.add(g);
@@ -280,6 +280,16 @@ describe('jardin des Tuileries, troisième passe (T271)', () => {
     const c = monterCopies(scene, 'tuileries', inst, M, () => mat, n => n), nb = () => c.mailles.map(w => w.count), total = inst[0].poses.length / 5;
     expect(c.mailles.length).toBe(3); c.maj(350, 50); const a = nb(); expect(a.reduce((x, y) => x + y)).toBe(total); expect(a[0]).toBeGreaterThan(10); expect(a[0]).toBeLessThan(90); expect(a[2]).toBeGreaterThan(total * 0.7);
     c.maj(352, 50); expect(nb()).toEqual(a); c.maj(205, 0); const b = nb(); expect(b[0]).toBe(0); expect(b.reduce((x, y) => x + y)).toBe(total);
+  });
+  it('ce qui est tout entier dans le dos de la caméra n\'est pas dessiné (B571) ; rien de ce qu\'elle voit, ni de ce qui la touche', () => {
+    const cam = new THREE.PerspectiveCamera(60, 844 / 390, 0.1, 2000), voir = (x, y, cap) => { cam.position.set(x, 2.9, -y); cam.lookAt(x + Math.cos(cap), 2.7, -y - Math.sin(cap)); cam.updateMatrixWorld(); };
+    const boite = nom => { const b = new THREE.Box3(), a = paquet.mailles.find(m => m.nom === nom).att.position.a; for (let k = 0; k < a.length; k += 3) b.expandByPoint(new THREE.Vector3(a[k], a[k + 1], a[k + 2])); return b; };
+    const est = boite('tuileries-feuillage-est'), ouest = boite('tuileries-feuillage');
+    voir(206, 0, Math.PI); expect([derriere(cam, ouest), derriere(cam, est)]).toEqual([false, true]);
+    voir(206, 0, 0); expect([derriere(cam, ouest), derriere(cam, est)]).toEqual([false, false]);
+    voir(450, 0, 0); expect([derriere(cam, ouest), derriere(cam, est)]).toEqual([true, false]);
+    // de côté, le bord du champ passe à l'intérieur : jamais retiré
+    for (let q = 0; q < 24; q++) { voir(450, 0, q * Math.PI / 12); expect(derriere(cam, est)).toBe(false); expect(derriere(cam, null)).toBe(false); }
   });
   it('la chaussée de la rue de Rivoli ne couvre pas le jardin ouvert (bande sombre au pied de la haie des Feuillants)', () => {
     const src = fs.readFileSync(path.resolve(import.meta.dirname, '../src/lointain.ts'), 'utf8'), m = src.match(/sol\(V, 107, (\d+), 1000, 175, ASPHALTE\)/);
