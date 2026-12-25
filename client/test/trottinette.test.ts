@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { makeCar } from '../../shared/car';
 import { makeWalker, WALKER_R } from '../../shared/walker';
-import { SCOOTER_R, SCOOTERS, STATICS, WORLD, type StaticShape } from '../../shared/world';
+import { SCOOTER_R, SCOOTERS, STATICS, WORLD, type Prop, type StaticShape } from '../../shared/world';
 import { chezElle, descendre, ecartee, lacher, M_DESCEND, M_MONTE, M_RIEN, M_ROULE, makeMonture, makeTrotts, monter, pasTrott, placeLibre, poidsTrott, posable, rendre, trottProche, V_TROTT, type Autour } from '../../shared/trottinette';
 
 const DT = 1 / 60, seul: Autour = { cars: [], props: [], gens: [], n: 0 };
@@ -148,5 +148,23 @@ describe('une voiture qui roule dans une trottinette posée', () => {
     expect(Math.abs(trotts[0].y - O.y)).toBeGreaterThan(1);
     expect(posable(trotts[0].x, trotts[0].y, seul) || STATICS.includes(trotts[0].rond)).toBe(true);
     expect(ecartee(trotts[0], c, { ...seul, cars: [c] })).toBe(false);
+  });
+});
+
+describe('un deux-roues garé sur la route', () => {
+  it('lancée droit dedans à pleine vitesse : arrêtée contre lui, jamais de l\'autre côté ; témoin sans lui', () => {
+    // segment posé en travers (axe nord-sud) 5 m devant le conducteur, comme un deux-roues de `makeProps` (PK.DEUX_ROUES)
+    const ligne = O.x + 5;
+    const deux = { kind: 5, x: ligne, y: O.y, r: 0.28, l: 0.65, h: Math.PI / 2, down: false, dx: 0, dy: 0, t0: 0 } as unknown as Prop;
+    const avec: Autour = { cars: [], props: [deux], gens: [], n: 0 };
+    const { s, m } = enSelle();
+    let pire = -Infinity;
+    for (let i = 0; i < 6 * 60; i++) {
+      pasTrott(m, trotts, s, 1, 0, avec, DT);
+      pire = Math.max(pire, s.x);
+    }
+    expect(pire).toBeLessThan(ligne);
+    expect(m.v).toBeLessThan(1);
+    expect(m.e).toBe(M_ROULE);
   });
 });
