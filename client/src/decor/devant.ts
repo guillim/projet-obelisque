@@ -131,6 +131,9 @@ export const DEVANT_FRAG = `
 	{ vec2 dvE = ( gl_FragCoord.xy - uDevantE.xy ) * uDevantE.zw; float dvQ = dot( dvE, dvE );
 	if ( dvQ < 1.0 || uDevantP.w > 0.0 ) { float dvP = uDevantP.z * max( uDevantP.w, 1.0 - smoothstep( ${f(DEVANT.bord)}, 1.0, dvQ ) ) * clamp( ( uDevantP.x - 1.0 / gl_FragCoord.w ) * uDevantP.y, 0.0, 1.0 );
 		if ( dvP > 0.0 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < dvP ) discard; } }`;
+/** (T321) Un matériau peut garder pleins une partie de ses pixels : condition GLSL dans `userData.devantSauf` (le couvercle invisible
+ *  des bouches de métro, qui tramé laissait passer les flaques de lumière). */
+const devantFrag = (m: THREE.Material) => m.userData.devantSauf ? DEVANT_FRAG.replace('dvP > 0.0', `dvP > 0.0 && !( ${m.userData.devantSauf} )`) : DEVANT_FRAG;
 /** Jumeau du calcul par pixel, pour les tests : part rejetée d'un pixel (x, y du tampon) à la profondeur de vue donnée. */
 export function partDevant(x: number, y: number, profondeur: number): number {
   const e = ELLIPSE.value, p = PROF.value, ex = (x - e.x) * e.z, ey = (y - e.y) * e.w, q = ex * ex + ey * ey; if (q >= 1 && p.w <= 0) return 0;
@@ -171,7 +174,7 @@ function accrocher(m: Mat): void {
     m.onBeforeCompile = function (this: Mat, sh, r) {
       avant.call(this, sh, r);
       sh.uniforms.uDevantE = ELLIPSE; sh.uniforms.uDevantP = PROF;
-      if (trame(this)) sh.fragmentShader = 'uniform vec4 uDevantE; uniform vec4 uDevantP;\n' + sh.fragmentShader.replace('void main() {', 'void main() {' + DEVANT_FRAG);
+      if (trame(this)) sh.fragmentShader = 'uniform vec4 uDevantE; uniform vec4 uDevantP;\n' + sh.fragmentShader.replace('void main() {', 'void main() {' + devantFrag(this));
       naissance(this);
     };
     m.customProgramCacheKey = function (this: Mat) { return cle.call(this) + suffixe(this); };

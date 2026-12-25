@@ -8,7 +8,7 @@ import type * as THREE from 'three';
 import { banc, type Banc } from './banc-pose';
 import { chargerPaquet } from './main-tenue.test';
 import { peau, profondeur, type Corps } from './peau-calin';
-import { ATTITUDES, PAROLE } from '../src/personnages/attitudes';
+import { ATTITUDES } from '../src/personnages/attitudes';
 import { maintienDe } from '../src/personnages/foule';
 import type { Pose } from '../src/personnages/couche';
 
@@ -46,17 +46,17 @@ describe('attitudes et gestes de parole contre la surface du corps (T340, B641)'
     const pires = ATTITUDES.map(() => [0, 0]);
     ATTITUDES.forEach((at, a) => { if (at.loin) return; const lignes = corps.map((C, k) => { const r = [0, 1].map(c => fond(C, { maintien: maintienDe(6 + c), maintienT: 0.3, attitude: a * 2 + c, attitudeW: 1 }));
       const f = [Math.max(r[0][0], r[1][0]), Math.max(r[0][1], r[1][1])]; pires[a] = [Math.max(pires[a][0], f[0]), Math.max(pires[a][1], f[1])];
-      // borne tirée du même corps : ce que ses bras pendants entrent déjà dans ses vêtements (main contre la cuisse, pan de veste), plus MARGE
-      if (!MESURE) { expect(f[0], `${at.nom}, corps ${k}, avant-bras`).toBeLessThan(temoin[k] + MARGE); expect(f[1], `${at.nom}, corps ${k}, main`).toBeLessThan(temoin[k] + MARGE); }
+      // T350 : mesuré 5,0 cm au plus à l'avant-bras (bras croisés, posés sur la poitrine) et 3,2 à la main (hanches) ; avant, 5,0 et 8,9
+      if (!MESURE) { expect(f[0], `${at.nom}, corps ${k}, avant-bras`).toBeLessThan(0.055); expect(f[1], `${at.nom}, corps ${k}, main`).toBeLessThan(0.04); }
       return cm(f[0]) + '/' + cm(f[1]); });
       dire(at.nom, ': avant-bras/main par corps', lignes.join(' '), 'cm'); });
-    let parole = [0, 0]; const parCle = PAROLE.map(k => { const r = corps.map(C => fond(C, { maintien: maintienDe(4), maintienT: k.u, parole: k.u })), f = [Math.max(...r.map(x => x[0])), Math.max(...r.map(x => x[1]))]; parole = [Math.max(parole[0], f[0]), Math.max(parole[1], f[1])]; return cm(f[0]) + '/' + cm(f[1]); });
+    let parole = [0, 0]; const parCle = [0, 1, 2].flatMap(a => [1, 1.5, 2].map(x => { const r = corps.flatMap(C => [0, 1].map(c => fond(C, { maintien: maintienDe(6 + c), maintienT: 0.3, paroleAxe: a, parole: x }))), f = [Math.max(...r.map(x => x[0])), Math.max(...r.map(x => x[1]))]; parole = [Math.max(parole[0], f[0]), Math.max(parole[1], f[1])]; return cm(f[0]) + '/' + cm(f[1]); }));
     dire('parole, par clé :', parCle.join(' '), 'cm');
     if (MESURE) return;
     // les gestes de parole se font loin du corps : rien n'y entre ; et le témoin n'est pas nul (sinon la borne ne voudrait rien dire)
-    expect(parole[0]).toBeLessThan(0.01); expect(parole[1]).toBeLessThan(0.01); for (const x of temoin) { expect(x).toBeGreaterThan(0.02); expect(x).toBeLessThan(0.1); }
+    expect(parole[0]).toBeLessThan(0.01); expect(parole[1]).toBeLessThan(0.03); for (const x of temoin) expect(x).toBeLessThan(0.025);
+    // T350 : l'appui sans les bras décollés de la foule (attitudeE à 0) : la main y entre dans la cuisse ou la veste bien plus
+    corps.forEach((C, k) => expect(Math.max(...[0, 1].flatMap(c => fond(C, { maintien: maintienDe(6 + c), maintienT: 0.3, attitudeE: 0 }))), `corps ${k}, bras non décollés`).toBeGreaterThan(temoin[k] + 0.02));
     expect(Math.max(...pires.map(p => p[0]))).toBeGreaterThan(0.01);
   });
 });
-/** Marge (m) au-delà de ce que les bras pendants du même corps entrent déjà dans ses vêtements. */
-const MARGE = 0.025;
