@@ -62,7 +62,7 @@ export function ombresGarees(): [number, number][][] {
 const AO_DEFAUT: [number, number] = [0.6, 0.55];
 /** Ombre portée cuite des véhicules de la fermeture de l'avenue (T297) : hauteur de leur arête de toit. */
 const OMBRE_ENGIN: Record<string, number> = { 'ouv-autocar': 3.05, 'ouv-camionnette': 2.4 };
-const AO_SOL: Record<string, [number, number] | null> = { obelisk: [2.0, 0.62], fountain: [1.7, 0.62], pavilion: [1.8, 0.62], lamp: [1.2, 0.6], balustrade: [0.8, 0.55], truck: [1.0, 0.66], scene: [1.2, 0.6],
+const AO_SOL: Record<string, [number, number] | null> = { obelisk: [2.0, 0.62], fountain: [1.7, 0.62], pavilion: [1.8, 0.62], lamp: [1.2, 0.6], balustrade: [0.8, 0.55], truck: [0.7, 0.3], scene: [1.2, 0.6],
   enceinte: [0.8, 0.55], 'ouv-autocar': [1.0, 0.66], 'ouv-camionnette': [1.0, 0.66], 'ouv-separateur': [0.5, 0.45], 'ouv-ilot': null, 'ouv-grille': null, 'ouv-lisse': null,
   heras: null, chantier: null, tranchee: null, garee: null, edgelamp: null, balpost: null, scooter: null };
 
@@ -409,7 +409,8 @@ export function groundTextures(maxSize: number): Groundmaps {
       for (const sh of STATICS) { const p = sh.tag in AO_SOL ? AO_SOL[sh.tag] : AO_DEFAUT; if (!p) continue;
         const trace = sh.kind === 'box' ? sh.ca === undefined ? () => { a.beginPath(); a.rect(X(sh.x - sh.hw), Y(sh.y + sh.hh), sh.hw * 2 * s, sh.hh * 2 * s); }
           : () => { a.beginPath(); coinsBoite(sh).forEach(([x, y], i) => i ? a.lineTo(X(x), Y(y)) : a.moveTo(X(x), Y(y))); a.closePath(); } : () => { a.beginPath(); a.arc(X(sh.x), Y(sh.y), sh.r * s, 0, 7); };
-        halo(trace, p[0], p[1]); a.fillStyle = gris(1 - p[1]); trace(); a.fill(); }
+        // T396 : la scène est jupée jusqu'au sol, son dessous ne se voit que lorsqu'elle s'ouvre devant le joueur : laissé clair
+        halo(trace, p[0], p[1]); a.fillStyle = gris(sh.tag === 'scene' ? 1 : 1 - p[1]); trace(); if (sh.tag === 'scene') a.globalCompositeOperation = 'source-over'; a.fill(); a.globalCompositeOperation = 'darken'; }
       // mur de soutènement des Tuileries, dans le plan du bord est de la texture, de part et d'autre de la grille
       for (const sg of [-1, 1]) halo(() => { a.beginPath(); a.moveTo(X(WORLD.halfW), Y(sg * (EDGE.gateHalf + 2.4))); a.lineTo(X(WORLD.halfW), Y(sg * WORLD.halfH)); }, 1.5, 0.5);
       g.globalCompositeOperation = 'multiply';   // si le mode de fusion n'était pas pris en charge, rien n'est posé (sinon le calque blanc recouvrirait le sol)
