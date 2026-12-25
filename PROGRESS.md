@@ -6343,3 +6343,11 @@ Décisions, coût, limites : `decor.md`, `lumiere.md`, `performance.md` (T397).
 - **Marche image par image** (99 images, 8 cm par pas, le long de la grille ouest, écart de luminance moyen entre deux images, avant → après) : jour médiane 7,13 → 7,17, pire 7,34 → 7,37 ; Noël 14,01 → 14,21, pire 14,50 → 14,69. Aucune image ne sort du lot : pas de saut au changement de bois.
 - **Appels et triangles** (667 × 297, rendu logiciel, sans paquet de personnes) : face à la scène la nuit 225 322 triangles après ; grille ouest le jour 111 620 (110 888 avant) ; Noël 119 121 (118 389). L'écart de deux à quatre appels entre deux captures vient de la tête tirée au hasard du joueur, relevé maillage par maillage.
 - **Non fait** : temps par image, suites de rendu, zones avec leur paquet, iPhone.
+
+### Suite de T397 (retours de l'orchestrateur, 25 déc.)
+
+- **Inscriptions** : une œuvre par socle ailé, Renommée au sud et Mercure au nord (relevé `osm_points_in.csv`, essai qui le lit) ; « du Roi » retiré.
+- **Noël, plaques et traits noirs** : tout venait de la voûte (`t250-voute`), prouvé en la cachant : son fond vu par la tranche dans les fourches, ses dents devant la coque. Givrée seulement, elle laissait des aiguilles claires ; effacée selon la hauteur du regard seulement, des traits près de la grille. Gardé : givre, puis fondu en trame selon la hauteur et l'angle de chaque facette, sous `NEIGE`.
+- **Jour et nuit** : deux vues chacun contre la version d'avant, 0 pixel à plus de 3 %. Appels et triangles égaux dans ces quatre vues.
+- **Marche image par image à Noël** (99 images de 8 cm) : médiane 14,19, pire 14,66 (14,21 et 14,69 avant ces retouches) : pas de saut.
+- **Reste** : à moins de 9 m, en levant la caméra, un ou deux traits à peine visibles.
