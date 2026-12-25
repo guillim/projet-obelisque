@@ -1,5 +1,5 @@
 // GÉNÉRÉ par tools/map/furniture.py — ne pas modifier à la main.
-// Bornes, musoirs, bornes hautes : Ville de Paris, opendata.paris.fr, Licence Ouverte v2.
+// Bornes, musoirs, bornes hautes : © Ville de Paris, opendata.paris.fr, licence ODbL.
 // Corbeilles, arceaux, bouches de métro, caméras : © les contributeurs d'OpenStreetMap, licence ODbL.
 // Colonnes Morris, arrêts et abri de bus : relevés dans docs/details-concorde.md §5.
 // Repère du jeu (mètres, origine = obélisque, y vers la rue Royale), comme shared/map-data.ts.
