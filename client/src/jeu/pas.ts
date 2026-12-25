@@ -40,6 +40,7 @@ import { setNearPlayer, setNearSpec, setNearCar, setNearBal, nowMs, setShake, sh
 import { remotes, simulated } from './reseau';
 import { specSkip, stepConcert } from './foule';
 import { pasVieZone, vieLa } from './vie-zones';
+import { placeProche, stepGarees } from './garees';
 import { touchesActions, pasActions } from './actions';
 import { stepPassage } from './passage';
 import { placerElephants, stepElephants } from './elephants';
@@ -82,6 +83,7 @@ export function step(): void {
   garerCirculation();   // monde de Noël : personne ne roule
   stepZones(mode === 'car' ? cars[driving].s : walker, nowMs / 1000, zoneOccupee);   // T190 : cycle des zones (avant les lisses : il tient leur levée)
   stepClosures(ai, DT);   // barrières levantes de la rue Royale (T33a) : levées par les seules voitures automatiques en circulation
+  stepGarees(driving);
   stepEpaves();
   const meS = mode === 'car' ? cars[driving].s : walker;
   for (let i = 0; i < AI_N; i++) if (ai[i].blocked > 2.2 && nowMs > honkAt[i]) {   // une voiture bloquée s'impatiente
@@ -204,6 +206,8 @@ export function step(): void {
     // T21 : une voiture de la circulation arrêtée à portée de portière se prend comme une voiture garée (indice cars.length + k)
     setNearBal(canAct() && !grimpe && !flying(meBody.fly) && !lunging(meBody) ? nearBalloon(balloons, walker.x, walker.y) : -1);
     for (let k = 0; k < AI_N; k++) if (aiTakeable(ai[k], walker.x, walker.y) && !horsService(cars.length + k)) { const d = hypot(ai[k].st.x - walker.x, ai[k].st.y - walker.y); if (d < best) { best = d; setNearCar(cars.length + k); } }
+    // T300 : une voiture garée, comme les autres : la plus proche gagne
+    const g = placeProche(walker.x, walker.y, best); if (g.k >= 0) setNearCar(cars.length + AI_N + g.k);
     // en plein geste ou là-haut : pas de portière ; un câlin seulement debout là-haut, avec qui y est aussi (B247)
     if (grimpe) { setNearCar(-1); if (meBody.sur <= 0) { setNearPlayer(-1); setNearSpec(-1); } }
   }
