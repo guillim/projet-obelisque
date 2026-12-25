@@ -2,6 +2,8 @@
 // (dans `--fast`) et par `node test/lieu.mjs <nom>`. Chaque règle rend { ok, mesure, valeur, points, aide } ; `valeur` se compare aux
 // exceptions connues (`exceptions.mjs`), plus grand étant pire.
 import { staticGap } from '@shared/world';
+import { boiteAire, ZONES } from '@shared/zones';
+import { defautsChaine } from './chaine.mjs';
 import { glisseMur, dansBoite } from '../../src/zones/camera-mur';
 import { niveauModele } from '../../src/zones/inst';
 import { MODELES_PLACE } from '../../src/zones/paquet';
@@ -195,7 +197,7 @@ function porte(k) {
   const { G, g, cat, monde } = k;
   let loin = 0, atteintes = 0, libres = 0;
   for (let c = 0; c < G.n; c++) { if (!g[c] || profondeur(cat, G.x(c), G.y(c)) <= 0) continue; libres++; if (g[c] === 2) { atteintes++; loin = Math.max(loin, profondeur(cat, G.x(c), G.y(c))); } }
-  const fond = Math.max(...monde.sim.aire.flatMap(b => [-1, 1].flatMap(sx => [-1, 1].map(sy => profondeur(cat, b.x + sx * b.hw, b.y + sy * b.hh)))));
+  const fond = Math.max(...monde.sim.aire.flatMap(b => [-1, 1].flatMap(sx => [-1, 1].map(sy => profondeur(cat, b.x + sx * b.hw * (b.ca ?? 1) - sy * b.hh * (b.sa ?? 0), b.y + sx * b.hw * (b.sa ?? 0) + sy * b.hh * (b.ca ?? 1))))));
   const v = loin < 5 || atteintes < libres / 2 ? 1 : 0;
   return { valeur: v, ok: !v, mesure: `depuis la place : ${Math.round(atteintes * PAS * PAS)} m² atteints, jusqu'à ${Math.round(loin)} m de la porte (aire : ${Math.round(fond)} m)`,
     points: v ? [pt(cat.x, cat.y, 'porte')] : [], aide: 'raccorder la première boîte de l\'aire au bord de la place, sans solide en travers' };
@@ -245,10 +247,14 @@ function raccord(k) {
 function catalogue(k) {
   const { cat, paquet } = k, faux = [];
   if (paquet.nom !== cat.nom || paquet.version !== cat.version) faux.push(`paquet ${paquet.nom} v${paquet.version}, catalogue ${cat.nom} v${cat.version}`);
-  if (JSON.stringify(paquet.sim.aire.map(b => [b.x, b.y, b.hw, b.hh])) !== JSON.stringify(cat.aire)) faux.push('aire différente');
+  if (JSON.stringify(paquet.sim.aire) !== JSON.stringify(cat.aire.map(boiteAire))) faux.push('aire différente');
   if (!paquet.source.includes('OpenStreetMap')) faux.push('crédit OpenStreetMap absent');
   const noms = nomsPlace();
-  for (const n of cat.remplace) if (!noms.has(n)) faux.push(`pièce remplacée ${n} introuvable sur la place`);
+  // T381 : une zone d'une chaîne (les pièces du paquet parent, `zone-<parent>-…`, se voient dans le jeu), ses maillages convenus
+  faux.push(...defautsChaine(ZONES.some(z => z.nom === cat.nom) ? ZONES : [...ZONES, cat]).filter(t => t.startsWith(`${cat.nom} :`)));
+  if (cat.parent) for (const n of ['porte', ...cat.repli ?? []]) if (!paquet.mailles.some(m => m.nom === n)) faux.push(`maillage ${n} absent du paquet`);
+  for (const e of ZONES) if (e.parent === cat.nom && !paquet.mailles.some(m => m.nom === `porte-${e.nom}`)) faux.push(`barrière porte-${e.nom} absente du paquet`);
+  for (const n of cat.remplace) if (!n.startsWith('zone-') && !noms.has(n)) faux.push(`pièce remplacée ${n} introuvable sur la place`);
   return { valeur: faux.length, ok: !faux.length, mesure: faux.join(' ; ') || `${cat.nom} v${cat.version}, aire identique (${cat.aire.length} boîtes), ${cat.remplace.length} pièces remplacées vues`, points: [], aide: 'recopier l\'aire et la version affichées par tools/map/zones.py dans ZONES' };
 }
 
