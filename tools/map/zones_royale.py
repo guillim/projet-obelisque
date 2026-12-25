@@ -55,7 +55,12 @@ TOILES = [(30, 30, 34), (96, 26, 32), (26, 58, 46), (222, 214, 192), (32, 46, 86
 # programme, trois appels de dessin au plus) ; son relief de pierre prend le même ton par ses couleurs de sommet.
 TON_B = (0.8, 0.75, 0.68)
 # T302 : gain des pans de toit et de banne des baraques tournés vers la chaussée, à l'ombre portée puis au soleil rasant
-DOS = ((2.3, 2.0, 1.6), (1.7, 1.6, 1.4))
+DOS = ((2.7, 2.15, 1.5), (1.9, 1.7, 1.35))
+# T302 (B651), relevé d'OpenStreetMap au nord de l'église : piste cyclable en travers de la dalle (axe, demi-largeur), arrêtée au
+# bord droit de la dalle du paquet ; voie de service du parc souterrain (x ouest, x est, fond de la trémie, bouche, dalle de couverture) :
+# le relevé la mène à y = 614,5, où le paquet a un banc (-42,7 ; 612, long de 6 m) : la trémie s'arrête 2 m avant lui
+PISTE, PISTE_DEMI = ((4.15, 632.3), (25.2, 647.7)), 0.75
+RAMPE = (-45.4, -42.0, 617.0, 634.0, 624.0)
 PIERRE_B, PIERRE_CB = (tuple(int(v * t ** (1 / 2.2)) for v, t in zip(c, TON_B)) for c in (PIERRE, PIERRE_C))
 DEVANTURES = [(28, 54, 44), (24, 30, 52), (64, 24, 28), (30, 30, 34), (70, 52, 32), (16, 40, 50)]
 BALCONS = ((1, 4), (2, 4), (1,), (2, 5))            # étages des balcons filants, par immeuble
@@ -323,6 +328,7 @@ def construire(S):
         m = dans(poly); Fe.rgb[m] = PARVIS if g == 'p' else DALLE; Fe.masque[m] = (0, 255, 0, 0)
     for s in (-1, 1):
         m = dans(rect(s * ALLEE_X[0], ESP_Y0 + 2, s * ALLEE_X[2], ESP_Y1 - 2)); Fe.rgb[m] = ENROBE; Fe.masque[m] = (0, 0, 255, 0)
+    m = dans(rect(RAMPE[0], RAMPE[4], RAMPE[1], ESP_Y1)); Fe.rgb[m] = ENROBE; Fe.masque[m] = (0, 0, 255, 0)   # T302 : voie de service du parc souterrain
     for x0, y0, x1, y1, nx, ny in ARETES:                                        # caniveau sali au pied des bordures
         d = (Fe.x - x0) * nx + (Fe.y - y0) * ny
         b = (d > 0) & (d < 0.7) & (Fe.x >= min(x0, x1) - 0.1) & (Fe.x <= max(x0, x1) + 0.1) & (Fe.y >= min(y0, y1) - 0.1) & (Fe.y <= max(y0, y1) + 0.1)
@@ -391,8 +397,24 @@ def construire(S):
         for y in (ESP_Y0 + 5.5, ESP_Y1 - 5.5): peint.ruban((s * (ALLEE_X[0] + 0.3), y), (s * (ALLEE_X[2] - 0.3), y), 1.5, True)
     for i in range(k0, peint.n()): peint.a['position'][i * 3 + 1] += SLAB_H
     # T302 : traversées du nord de la place (OpenStreetMap) : piétons sur l'axe et au nord-est, bande cyclable à côté de la première
-    for x in (-0.2, 48.7): peint.ruban((x, ESP_Y1 + 0.3), (x, NORD_Y - 0.3), 2.0, True)
-    for x in (3.4, 4.9): peint.ruban((x, ESP_Y1 + 0.3), (x, NORD_Y - 0.3), 0.06)
+    def trait(a, b, demi, raye=False):
+        """Ruban peint derrière l'église (T302, B651). La feuille de sol repliée n'y a pas |x| < PLI_X : le sol y lit la feuille une
+        demi-largeur plus loin (`dalle`), et la peinture, qui la lisait à sa place, prenait l'ombre et l'usure de la rue 344 m au sud
+        (la traversée de l'axe sortait pâle). Le ruban est coupé à x = 0 et ±PLI_X et chaque morceau lit comme son sol."""
+        d = b[0] - a[0]; ts = sorted({0.0, 1.0, *[(c - a[0]) / d for c in (-PLI_X, 0.0, PLI_X) if abs(d) > 1e-6 and 0.0 < (c - a[0]) / d < 1.0]})
+        for t0, t1 in zip(ts, ts[1:]):
+            p, q = [(a[0] + d * t, a[1] + (b[1] - a[1]) * t) for t in (t0, t1)]; xm = (p[0] + q[0]) / 2
+            peint.ruban(p, q, demi, raye, pli=0.0 if abs(xm) >= PLI_X else PLI_X if xm > 0 else -PLI_X)
+    for x in (-0.2, 48.7): trait((x, ESP_Y1 + 0.3), (x, NORD_Y - 0.3), 2.0, True)
+    for x in (3.4, 4.9): trait((x, ESP_Y1 + 0.3), (x, NORD_Y - 0.3), 0.06)
+    # piste cyclable de la dalle : deux rives continues, axe en tirets ; voie de service : ses deux rives jusqu'à la bouche
+    def piste(k0):
+        (ax, ay), (bx, by) = PISTE; lg = math.hypot(bx - ax, by - ay); tx, ty = (bx - ax) / lg, (by - ay) / lg
+        for o, ep, raye in ((-PISTE_DEMI, 0.07, False), (0.0, 0.05, True), (PISTE_DEMI, 0.07, False)):
+            sx, sy = ax - ty * o, ay + tx * o; reste = (by - sy) / ty; trait((sx, sy), (sx + tx * reste, by), ep, raye)
+        for x in (RAMPE[0] + 0.2, RAMPE[1] - 0.2): trait((x, RAMPE[3] + 0.2), (x, ESP_Y1 - 0.3), 0.05)
+        for i in range(k0, peint.n()): peint.a['position'][i * 3 + 1] += SLAB_H
+    piste(peint.n())
     for s in (-1, 1):                                                           # place de la Madeleine : vers les trottoirs des fronts et du sud
         for y in (520.0, 580.0, 640.0): peint.ruban((s * (ESP_X + 0.3), y), (s * (COTES[s]['rt'] - 0.3), y), 2.0, True)
         peint.ruban((s * 39.0, SUD_Y + 0.3), (s * 39.0, 471.2), 2.0, True)
@@ -495,13 +517,14 @@ def construire(S):
             for yy, v in ((ya + 0.3, 1), (yb - 0.3, -1)):                        # volets ouverts à l'équerre, deux faces
                 vol = [(xe, yy, 0.95), (xe + 0.5, yy - v * 0.14, 0.95), (xe + 0.5, yy - v * 0.14, 2.3), (xe, yy, 2.3)]
                 F.plan(vol, VERT_C, (0.3, -v, 0)); F.plan([(a, b + v * 0.02, c) for a, b, c in vol], VERT, (-0.3, v, 0))
-            for j in range(3):                                                   # potées de la tablette, de hauteurs inégales
-                yy = ya + 0.55 + (yb - ya - 1.1) * j / 2; hp = 0.3 + 0.2 * ((k + j * 3) % 4) / 3
-                F.prisme(xe + 0.15, yy, 0.09, 0.12, 0.95, 1.09, 4, (170, 96, 66)); touffe(xe + 0.15, yy, 1.02, 0.46, hp + 0.2, k + j, (1, 0))
-                if (j + k) % 3: gerbe(xe + 0.17, yy, 1.06, 0.42, hp + 0.3, k + j, k + j * 5, (1, 0))
+            for j in range(4):                                                   # potées de la tablette, de hauteurs inégales
+                yy = ya + 0.5 + (yb - ya - 1.0) * j / 3; hp = 0.3 + 0.2 * ((k + j * 3) % 4) / 3
+                F.prisme(xe + 0.15, yy, 0.09, 0.12, 0.95, 1.09, 4, (170, 96, 66)); touffe(xe + 0.15, yy, 1.02, 0.62, hp + 0.32, k + j, (1, 0))
+                if (j + k) % 3: gerbe(xe + 0.17, yy, 1.06, 0.58, hp + 0.46, k + j, k + j * 5, (1, 0))
             yc = ya + 0.5 + 0.6 * ((k * 3) % 4) / 3                              # cagettes au pied, l'une garnie
             F.bloc(xe + 0.1, yc, xe + 0.5, yc + 0.6, 0, 0.32, CAG, 'hsnoe'); F.bloc(xe + 0.12, yc + 0.72, xe + 0.52, yc + 1.3, 0, 0.3, (126, 98, 66), 'hsnoe')
-            touffe(xe + 0.3, yc + 0.3, 0.26, 0.6, 0.5, k, (1, 0)); gerbe(xe + 0.32, yc + 0.3, 0.3, 0.5, 0.52, k, k * 3 + 1, (1, 0))
+            touffe(xe + 0.3, yc + 0.3, 0.26, 0.76, 0.56, k, (1, 0)); gerbe(xe + 0.32, yc + 0.3, 0.3, 0.68, 0.62, k, k * 3 + 1, (1, 0))
+            gerbe(xe + 0.34, yc + 1.0, 0.26, 0.6, 0.5, k + 2, k * 5 + 2, (1, 0))
         solide((x0 - 1.35 + x1 + 0.6) / 2, (y0 + y1) / 2, (x1 + 0.6 - x0 + 1.35) / 2, (y1 - y0) / 2, 'zone-kiosque', 2.8); mobilier.append(['kiosque', round((x0 - 1.35 + x1 + 0.6) / 2, 2), round((y0 + y1) / 2, 2), 0])
     def terrasse(s, y0, y1, toile):
         """Terrasse de café le long d'un front de la place : grand store, tables rondes, chaises cannées, jardinières aux deux bouts."""
@@ -576,7 +599,7 @@ def construire(S):
     for (y0, y1), t in zip(((540, 546), (557, 571), (574, 581), (584, 599), (601, 616)), ((46, 104, 78), (176, 44, 44), (46, 104, 78), (212, 160, 60), (46, 104, 78))): hutte(40.2, y0, 44.5, y1, t)
     for s, y0, y1, t in ((1, 512.0, 528.0, (168, 36, 42)), (1, 584.0, 598.0, (30, 92, 72)), (-1, 526.0, 540.0, (30, 92, 72)), (-1, 590.0, 604.0, (168, 36, 42))): terrasse(s, y0, y1, t)
     for x, y in ((-10.0, 226.0), (10.6, 281.0), (-10.0, 333.0), (-14.8, 386.0), (15.8, 430.0), (-49.1, 522.0), (49.1, 552.0), (49.1, 600.0), (-49.1, 604.0)): corbeille(x, y)
-    kiosque(-44.0, 512.0); kiosque(44.0, 630.0); colonne(-30.0, 460.0); colonne(36.0, 460.0); colonne(-44.0, 640.0)
+    kiosque(-44.0, 512.0); kiosque(44.0, 630.0); colonne(-30.0, 460.0); colonne(36.0, 460.0); colonne(-39.6, 641.5)
     # T302 : le nord de l'église, d'après OpenStreetMap (relevé du 25 déc., repère du jeu) : deux candélabres au bord de la dalle
     # (-25,4 et 34,4 ; 651,7), la traversée piétonne de l'axe (-0,2 ; 652,6 à 659,3) et celle du nord-est (48,7 ; 654,8) avec leurs
     # feux, la traversée cyclable (4,1), deux groupes de six arceaux à vélos (-40,4 ; 629,3 et -2,9 ; 661,8), la bouche de métro
@@ -629,6 +652,22 @@ def construire(S):
     F.prisme(bx - 1.0, by + 2.2, 0.06, 0.05, 0, 3.0, 4, VERT); F.prisme(bx - 1.0, by + 2.2, 0.2, 0.2, 3.0, 3.34, 5, (236, 228, 200), True)
     F.bloc(59.5, 629.6, 61.1, 631.2, 0, 2.5, (126, 146, 152), 'snoe'); F.bloc(59.4, 629.5, 61.2, 631.3, 2.5, 2.62, (58, 62, 64), 'hbsnoe')
     solide(bx, by - 0.05, 0.9, 2.0, 'zone-borne', 1.1); solide(bx - 1.0, by + 2.2, 0.08, 0.08, 'zone-potelet', 3.0); solide(60.3, 630.4, 0.9, 0.9, 'zone-kiosque', 2.6)
+    # T302 (B651) : voie de service du parc souterrain (relevé : x = -43, y 614,5 à 658 ; `RAMPE`). Le monde est plat : la descente est une
+    # trémie entre trois parapets de pierre, son sol s'assombrit vers une dalle de couverture sous laquelle il disparaît (bouche
+    # noire), une lisse rayée la ferme. Un seul solide, haut : on n'y entre pas et on ne monte pas sur ce qui n'a pas de fond.
+    def rampe(rx0, rx1, ry0, ry1, ryc, pierre=(186, 180, 168)):
+        for xa, ya, xb, yb in ((rx0, ry0, rx0 + 0.25, ry1), (rx1 - 0.25, ry0, rx1, ry1), (rx0 + 0.25, ry0, rx1 - 0.25, ry0 + 0.25)):
+            F.bloc(xa, ya, xb, yb, 0, 1.0, pierre, 'hsnoe'); F.bloc(xa - 0.03, ya - 0.03, xb + 0.03, yb + 0.03, 1.0, 1.07, (206, 200, 188), 'hsnoe')
+        for j, gris in enumerate((58, 40, 26, 16)):
+            ya, yb = ry1 - (ry1 - ryc) * (j + 1) / 4, ry1 - (ry1 - ryc) * j / 4
+            F.plan([(rx0 + 0.25, ya, SLAB_H + 0.02), (rx1 - 0.25, ya, SLAB_H + 0.02), (rx1 - 0.25, yb, SLAB_H + 0.02), (rx0 + 0.25, yb, SLAB_H + 0.02)], (gris, gris, gris + 3), (0, 0, 1))
+        F.bloc(rx0 + 0.25, ry0 + 0.25, rx1 - 0.25, ryc, 0.8, 1.0, pierre, 'hn'); F.plan([(rx0 + 0.25, ryc - 0.02, SLAB_H), (rx1 - 0.25, ryc - 0.02, SLAB_H), (rx1 - 0.25, ryc - 0.02, 0.8), (rx0 + 0.25, ryc - 0.02, 0.8)], (9, 9, 11), (0, 1, 0))
+        F.prisme(rx1 - 0.5, ry1 - 0.4, 0.09, 0.09, 0, 1.1, 4, (60, 62, 66), True)
+        for j in range(4):
+            xa, xb = rx1 - 0.5 - 0.68 * (j + 1), rx1 - 0.5 - 0.68 * j
+            F.bloc(xa, ry1 - 0.45, xb, ry1 - 0.35, 0.92, 1.02, (196, 44, 40) if j % 2 == 0 else (236, 234, 226), 'hbsn')
+        solide((rx0 + rx1) / 2, (ry0 + ry1) / 2, (rx1 - rx0) / 2, (ry1 - ry0) / 2, 'zone-kiosque', 2.6)
+    rampe(*RAMPE)
     G.grille(F, solide)
     # T282 : cônes de béton blanc reliés par des chaînes, au bord de la contre-allée le long de la grille (photos) : par groupes de
     # quatre, un solide par groupe (la chaîne ne se traverse pas), des passages de 5 m entre les groupes
