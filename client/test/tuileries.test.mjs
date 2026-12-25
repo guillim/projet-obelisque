@@ -90,15 +90,35 @@ describe('paquet du jardin des Tuileries', () => {
     expect(paquet.gpu).toBeLessThanOrEqual(24 * 1024 * 1024);
   });
   it('rien ne se traverse : chaque arbre dessiné avec son tronc, chaque statue, banc, lampe et caisse a son solide ; mobilier listé dans l\'aire', () => {
-    const troncs = [...poses('arbre'), ...poses('tronc').filter(p => p[1] < 1 && dansAire(p[0], -p[2]) && p[0] < JARDIN_ZONE - 11)], durs = ['fig-debout', 'fig-couchee', 'vase', 'banc-pierre', 'lampe', 'banc', 'caisse'].flatMap(poses);
+    const troncs = [...poses('arbre'), ...poses('tronc').filter(p => p[1] < 1 && dansAire(p[0], -p[2]) && p[0] < JARDIN_ZONE - 11)], durs = [...poses('lampe'), ...paquet.vie.mobilier.filter(m => m[0] === 'statue').map(m => [m[1], 0, -m[2]])];
     expect(troncs.length).toBeGreaterThan(1000); expect(durs.length).toBeGreaterThan(100); expect(paquet.sim.solides.filter(q => q.tag === 'zone-banc').length).toBeGreaterThan(100);
     for (const [x, , z] of [...troncs, ...durs]) expect(dansSolide(x, -z), `${x} ${-z}`).toBe(true);
     // témoin : un point de l'allée centrale n'est dans aucun solide
     expect(dansSolide(300, 0)).toBe(false);
+    // T320 (B638) : les statues se lisent comme des œuvres différentes. Chaque piédestal du paquet (ligne « statue » : x, y, cap, figure)
+    // a son solide ; la silhouette est mesurée sur la pierre cuite autour de lui (plus haut point, demi-largeur au-dessus du socle,
+    // teinte) : douze figures, des sommets de 2,3 à plus de 4 m, du marbre clair et du métal sombre ; deux voisines ne sont jamais la même.
+    const statues = paquet.vie.mobilier.filter(m => m[0] === 'statue'), pierre = fondre('tuileries-pierre'), PP = pierre.att.position.a, PC = pierre.att.color.a;
+    expect(statues.length).toBe(paquet.sim.solides.filter(q => q.tag === 'zone-statue').length); expect(statues.length).toBeGreaterThan(35);
+    const forme = ([, x, y]) => { let haut = 0, large = 0, lum = 0, n = 0;
+      for (let i = 0; i < PP.length; i += 3) { const d = Math.hypot(PP[i] - x, -PP[i + 2] - y); if (d > 1.9) continue; haut = Math.max(haut, PP[i + 1]);
+        if (PP[i + 1] > 1.75) { large = Math.max(large, d); lum += PC[i] + PC[i + 1] + PC[i + 2]; n++; } }
+      return { haut, large, lum: lum / n / 3 }; };
+    const parFigure = new Map();
+    for (const st of statues) { const f = forme(st); expect(f.haut, `${st[4]} ${st[1]} ${st[2]}`).toBeGreaterThan(2.2); if (!parFigure.has(st[4])) parFigure.set(st[4], f); else expect(Math.abs(parFigure.get(st[4]).haut - f.haut), st[4]).toBeLessThan(0.02); }
+    expect(parFigure.size).toBe(12);
+    const hauts = [...parFigure.values()].map(f => Math.round(f.haut * 10));
+    expect(new Set(hauts).size).toBeGreaterThanOrEqual(8); expect(Math.max(...hauts) - Math.min(...hauts)).toBeGreaterThan(14);
+    // le métal est nettement plus sombre que le marbre de la même pose, et le fauve de bronze aussi
+    for (const [metal, marbre] of [['flambeau-plomb', 'flambeau'], ['assise-plomb', 'assise'], ['fauve', 'debout'], ['urne', 'vase']]) expect(parFigure.get(metal).lum, metal).toBeLessThan(parFigure.get(marbre).lum * 0.75);
+    // silhouettes : le terme est étroit, le coureur et le groupe débordent
+    expect(parFigure.get('terme').large).toBeLessThan(0.5); expect(parFigure.get('course').large).toBeGreaterThan(0.6); expect(parFigure.get('groupe').large).toBeGreaterThan(parFigure.get('debout').large + 0.08);
+    // deux statues à moins de 40 m l'une de l'autre ne sont jamais la même figure (hors les quatre groupes couchés du fer à cheval)
+    for (const a of statues) for (const b of statues) if (a !== b && a[4] !== 'couchee' && Math.hypot(a[1] - b[1], a[2] - b[2]) < 40) expect(a[4], `${a[1]} ${a[2]} / ${b[1]} ${b[2]}`).not.toBe(b[4]);
     // les arbres entiers sont dans l'aire ou à moins de 12 m d'elle (leur houppier se voit de près) ; l'image seule suffit au-delà
     for (const [x, , z] of poses('arbre')) expect(paquet.sim.aire.some(b => Math.abs(x - b.x) <= b.hw + 12 && Math.abs(-z - b.y) <= b.hh + 12), `${x} ${-z}`).toBe(true);
     expect(paquet.vie.gens).toEqual([]); expect(paquet.vie.garees).toEqual([]); expect(paquet.vie.mobilier.length).toBeGreaterThan(100);
-    for (const [genre, x, y] of paquet.vie.mobilier) { expect(['reverbere', 'banc']).toContain(genre); expect(dansAire(x, y), `${genre} ${x} ${y}`).toBe(true); expect(dansSolide(x, y), `${genre} ${x} ${y}`).toBe(true); }
+    for (const [genre, x, y] of paquet.vie.mobilier) { expect(['reverbere', 'banc', 'fauteuil', 'statue']).toContain(genre); expect(dansAire(x, y), `${genre} ${x} ${y}`).toBe(true); expect(dansSolide(x, y), `${genre} ${x} ${y}`).toBe(true); }
   });
 });
 
@@ -210,7 +230,7 @@ describe('jardin des Tuileries, détail (T261)', () => {
     // le matériau des lampes est la variante de `vcFlat` qui s'efface entre la caméra et le joueur (T251), celle des feux de la place
     expect(modeles.get('lampe').mat).toBe('vcFlat-efface'); expect(fs.readFileSync(path.resolve(import.meta.dirname, '../src/decor/mobilier.ts'), 'utf8')).toContain('effacable(vcFlat, EFFACE_FEU[0], EFFACE_FEU[1])');
     // statues couchées, vases, bancs de pierre et caisses sont cuits dans la pierre et le mobilier, sans appel de dessin à eux
-    for (const n of ['fig-couchee', 'vase', 'banc-pierre', 'caisse']) expect(modeles.has(n), n).toBe(false);
+    for (const n of ['fig-debout', 'fig-loin', 'fig-couchee', 'vase', 'banc-pierre', 'caisse']) expect(modeles.has(n), n).toBe(false);
     // le relevé donne 1 706 arbres dans l'aire : chaises, corbeilles et tables n'en retirent aucun
     expect(paquet.sim.solides.filter(q => q.tag === 'zone-arbre').length).toBe(1706);
   });

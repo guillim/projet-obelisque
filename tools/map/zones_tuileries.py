@@ -43,6 +43,7 @@ BUIS = [((110.7, 16.15), (116.6, 16.15), 1.45, 1.1, ''), ((109.9, -15.95), (115.
 
 PIERRE, PIERRE_B, SOCLE, BALUSTRE = (200, 197, 186), (210, 207, 197), (180, 177, 166), (170, 166, 154)
 MARBRE, GRAVIER, TERRE, HERBE = (214, 208, 196), (240, 226, 184), (224, 198, 150), (172, 190, 98)
+PLOMB, BRONZE = (150, 156, 162), (92, 118, 100)                                        # T320 : statues de plomb et de bronze
 PAVE, FONTE, VERT, VERT_B = (176, 177, 174), (59, 74, 71), (124, 172, 62), (70, 100, 62)
 HAIE, ZINC, VITRE, BOIS, KIOSQUE = (72, 94, 46), (150, 148, 142), (44, 52, 58), (104, 90, 72), (66, 98, 78)
 
@@ -519,7 +520,7 @@ def construire(d):
     def socle(m, l, h, c=PIERRE_B):
         """Piédestal mouluré : base débordante, dé, corniche (demi-côté l, hauteur h)."""
         m.bloc(-l - 0.13, -l - 0.13, l + 0.13, l + 0.13, 0, 0.2, PIERRE, 'hsnoe'); m.bloc(-l, -l, l, l, 0.2, h - 0.16, c, 'snoe')
-        m.bloc(-l - 0.1, -l - 0.1, l + 0.1, l + 0.1, h - 0.16, h, c, 'hbsnoe', 1.04)
+        m.bloc(-l - 0.1, -l - 0.1, l + 0.1, l + 0.1, h - 0.16, h, c, 'hsnoe', 1.04)
     def barre(m, a, b, r0, r1, n, c, k=1.0):
         """Membre à facettes de a à b (bras des statues, pieds des chaises)."""
         ax = [b[i] - a[i] for i in range(3)]; L = math.sqrt(sum(q * q for q in ax)); ax = [q / L for q in ax]; h = math.hypot(ax[0], ax[1])
@@ -547,11 +548,73 @@ def construire(d):
     def vase(m):
         socle(m, 0.42, 1.32)
         m.prisme(0, 0, 0.16, 0.12, 1.32, 1.55, 6, MARBRE); m.prisme(0, 0, 0.12, 0.36, 1.55, 2.0, 8, MARBRE); m.prisme(0, 0, 0.36, 0.3, 2.0, 2.3, 8, MARBRE); m.prisme(0, 0, 0.3, 0.36, 2.3, 2.38, 8, MARBRE, True)
+    # T320 (B638) : les 41 piédestaux portaient trois figures. Sept silhouettes d'origine de plus (aucune œuvre copiée), drapées, de
+    # marbre, de plomb ou de bronze, toutes cuites dans la pierre : plus de lot d'instances pour les statues.
+    def buste(m, c, x, y, z, k=1.0):
+        """Hanches, torse, épaules, cou et tête depuis la taille z ; rend la hauteur des épaules."""
+        m.prisme(x, y, 0.2 * k, 0.165 * k, z, z + 0.28 * k, 5, c); m.prisme(x, y, 0.165 * k, 0.21 * k, z + 0.28 * k, z + 0.66 * k, 5, c)
+        m.prisme(x, y, 0.21 * k, 0.075 * k, z + 0.66 * k, z + 0.76 * k, 5, c); m.prisme(x + 0.02, y, 0.06 * k, 0.1 * k, z + 0.76 * k, z + 0.9 * k, 5, c)
+        m.prisme(x + 0.02, y, 0.1 * k, 0.045 * k, z + 0.9 * k, z + 1.07 * k, 5, c, True); return z + 0.62 * k
+    def membre(m, c, pts, r=0.055, n=3):
+        """Bras, jambe ou queue : des barres bout à bout, qui s'affinent."""
+        for i in range(len(pts) - 1): barre(m, pts[i], pts[i + 1], r * (1 - 0.18 * i), r * (1 - 0.18 * (i + 1)), n, c)
+    def fig_flambeau(m, c=MARBRE):
+        """Figure en robe longue, un bras levé qui tient une coupe : la silhouette la plus haute."""
+        socle(m, 0.42, 1.5); m.bloc(-0.3, -0.3, 0.3, 0.3, 1.5, 1.57, c, 'hsnoe'); z = 1.57
+        m.prisme(0, 0, 0.27, 0.19, z, z + 0.9, 6, c); e = buste(m, c, 0, 0, z + 0.86)
+        membre(m, c, [(0, -0.2, e), (0.12, -0.3, e + 0.38), (0.2, -0.27, e + 0.78)]); m.prisme(0.2, -0.27, 0.03, 0.11, e + 0.78, e + 0.95, 4, c, True)
+        membre(m, c, [(0, 0.2, e), (0.04, 0.3, e - 0.36), (0.16, 0.26, e - 0.6)]); m.bloc(-0.28, -0.2, -0.17, 0.24, z + 0.1, e + 0.05, c, 'snoe', 0.94)
+    def fig_assise(m, c=MARBRE):
+        """Figure assise sur un rocher, une main au menton : silhouette ramassée."""
+        socle(m, 0.5, 1.3); z = 1.3; m.bloc(-0.42, -0.36, 0.12, 0.36, z, z + 0.52, c, 'hsnoe', 0.92)
+        for y in (-0.14, 0.14): membre(m, c, [(-0.1, y, z + 0.62), (0.36, y * 1.1, z + 0.6), (0.42, y * 1.2, z + 0.06)], 0.095, 4)
+        e = buste(m, c, -0.14, 0, z + 0.52)
+        membre(m, c, [(-0.14, -0.2, e), (0.14, -0.2, e - 0.3), (0.0, -0.08, e + 0.14)]); membre(m, c, [(-0.14, 0.2, e), (-0.3, 0.32, e - 0.34), (-0.26, 0.3, e - 0.6)])
+    def fig_course(m, c=MARBRE):
+        """Figure qui court : corps jeté en avant, une jambe en arrière, bras en balancier, écharpe au vent."""
+        socle(m, 0.42, 1.5); m.bloc(-0.3, -0.3, 0.3, 0.3, 1.5, 1.57, c, 'hsnoe'); z = 1.57
+        membre(m, c, [(0.02, 0.08, z + 0.95), (0.22, 0.09, z + 0.5), (0.12, 0.08, z)], 0.1, 4); membre(m, c, [(-0.02, -0.08, z + 0.95), (-0.3, -0.09, z + 0.62), (-0.62, -0.08, z + 0.5)], 0.1, 4)
+        barre(m, (0.0, 0, z + 0.88), (0.3, 0, z + 1.52), 0.2, 0.19, 6, c); m.prisme(0.31, 0, 0.19, 0.07, z + 1.5, z + 1.58, 5, c)
+        m.prisme(0.37, 0, 0.07, 0.1, z + 1.56, z + 1.7, 5, c); m.prisme(0.37, 0, 0.1, 0.045, z + 1.7, z + 1.86, 5, c, True)
+        membre(m, c, [(0.28, -0.2, z + 1.46), (0.52, -0.24, z + 1.3), (0.7, -0.2, z + 1.55)]); membre(m, c, [(0.28, 0.2, z + 1.46), (0.02, 0.26, z + 1.3), (-0.2, 0.24, z + 1.42)])
+        m.bloc(-0.12, 0.06, 0.02, 0.2, z, z + 0.7, c, 'snoe', 0.94)
+        for sg in (1, -1): m.plan([(0.1, 0.0, z + 1.5), (-0.5, 0.1, z + 1.64), (-0.58, -0.05, z + 1.3), (-0.02, -0.04, z + 1.22)], c, (0, sg, 0.2 * sg), 1.0 if sg > 0 else 0.85)
+    def terme(m, c=MARBRE):
+        """Terme : un buste sur une gaine qui s'évase vers le haut, sans piédestal."""
+        m.bloc(-0.34, -0.34, 0.34, 0.34, 0, 0.22, PIERRE, 'hsnoe'); m.prisme(0, 0, 0.26, 0.38, 0.22, 1.95, 4, c, rot=math.pi / 4)
+        m.bloc(-0.31, -0.31, 0.31, 0.31, 1.95, 2.05, c, 'hbsnoe', 1.04); m.prisme(0, 0, 0.3, 0.26, 2.05, 2.35, 5, c); m.prisme(0, 0, 0.26, 0.08, 2.35, 2.47, 5, c)
+        m.prisme(0.02, 0, 0.065, 0.11, 2.47, 2.62, 5, c); m.prisme(0.02, 0, 0.11, 0.05, 2.62, 2.82, 5, c, True)
+    def fig_groupe(m, c=PLOMB):
+        """Groupe : une grande figure drapée, une main sur l'épaule d'une plus petite qui lève le bras."""
+        socle(m, 0.55, 1.4); z = 1.4
+        m.prisme(-0.05, 0.16, 0.27, 0.19, z, z + 0.9, 6, c); e = buste(m, c, -0.05, 0.16, z + 0.86)
+        m.prisme(0.1, -0.24, 0.2, 0.14, z, z + 0.62, 5, c); f = buste(m, c, 0.1, -0.24, z + 0.58, 0.7)
+        membre(m, c, [(-0.05, -0.04, e), (0.06, -0.2, e - 0.3), (0.1, -0.34, f + 0.02)]); membre(m, c, [(-0.05, 0.36, e), (0.1, 0.44, e - 0.3), (0.3, 0.36, e - 0.2)])
+        membre(m, c, [(0.1, -0.38, f), (0.26, -0.42, f + 0.2), (0.3, -0.36, f + 0.5)], 0.04)
+    def fauve(m, c=BRONZE):
+        """Fauve assis, de bronze : croupe au sol, antérieurs droits, tête haute, queue ramenée."""
+        socle(m, 0.5, 1.2); m.bloc(-0.44, -0.3, 0.44, 0.3, 1.2, 1.28, c, 'hsnoe'); z = 1.28
+        m.prisme(-0.2, 0, 0.3, 0.2, z, z + 0.42, 6, c); barre(m, (-0.2, 0, z + 0.3), (0.16, 0, z + 0.95), 0.24, 0.2, 6, c)
+        for y in (-0.13, 0.13): membre(m, c, [(0.2, y, z + 0.8), (0.3, y, z + 0.06)], 0.075, 4); m.bloc(0.24, y - 0.07, 0.42, y + 0.07, z, z + 0.08, c, 'hsne')
+        m.prisme(0.18, 0, 0.23, 0.2, z + 0.88, z + 1.12, 6, c); m.prisme(0.2, 0, 0.2, 0.09, z + 1.12, z + 1.3, 6, c, True); m.bloc(0.3, -0.08, 0.46, 0.08, z + 0.95, z + 1.1, c, 'hbsne')
+        membre(m, c, [(-0.4, 0.05, z + 0.1), (-0.2, 0.34, z + 0.06), (0.1, 0.36, z + 0.05)], 0.035)
+    def urne(m, c=PLOMB):
+        """Urne de plomb à couvercle et à anses, sur le piédestal des vases."""
+        socle(m, 0.42, 1.32)
+        m.prisme(0, 0, 0.2, 0.1, 1.32, 1.5, 6, c); m.prisme(0, 0, 0.1, 0.34, 1.5, 1.78, 8, c); m.prisme(0, 0, 0.34, 0.3, 1.78, 2.2, 8, c); m.prisme(0, 0, 0.3, 0.14, 2.2, 2.34, 8, c)
+        m.prisme(0, 0, 0.2, 0.05, 2.34, 2.5, 6, c); m.prisme(0, 0, 0.05, 0.08, 2.5, 2.6, 4, c, True)
+        for sg in (-1, 1): membre(m, c, [(0, sg * 0.3, 2.18), (0, sg * 0.47, 2.06), (0, sg * 0.36, 1.8)], 0.03)
+    def flambeau_plomb(m): fig_flambeau(m, PLOMB)
+    def assise_plomb(m): fig_assise(m, PLOMB)
+    # figure, hauteur du solide, ombre cuite (demi-largeur, demi-profondeur, hauteur) ; dans cet ordre le long des allées
+    FIGURES = [('debout', fig_debout, 3.6, (0.4, 0.4, 3.3)), ('flambeau', fig_flambeau, 4.0, (0.4, 0.4, 3.8)), ('fauve', fauve, 2.6, (0.45, 0.4, 2.5)), ('assise', fig_assise, 2.9, (0.45, 0.45, 2.8)),
+               ('terme', terme, 2.8, (0.3, 0.3, 2.7)), ('groupe', fig_groupe, 3.4, (0.55, 0.5, 3.3)), ('course', fig_course, 3.5, (0.5, 0.4, 3.3)), ('flambeau-plomb', flambeau_plomb, 4.0, (0.4, 0.4, 3.8)),
+               ('assise-plomb', assise_plomb, 2.9, (0.45, 0.45, 2.8))]
     def lampe(m):
         m.prisme(0, 0, 0.2, 0.15, 0, 0.3, 6, FONTE); m.prisme(0, 0, 0.11, 0.075, 0.3, 1.0, 5, FONTE); m.prisme(0, 0, 0.06, 0.045, 1.0, 3.6, 4, FONTE)
         m.prisme(0, 0, 0.13, 0.25, 3.6, 4.1, 4, (236, 228, 200), rot=math.pi / 4); m.prisme(0, 0, 0.31, 0.0, 4.1, 4.42, 4, FONTE, rot=math.pi / 4)
     def banc(m):
-        m.bloc(-0.25, -0.9, 0.2, 0.9, 0.4, 0.46, VERT_B, 'hbsnoe'); m.bloc(-0.3, -0.9, -0.24, 0.9, 0.5, 0.92, VERT_B, 'hsnoe')
+        m.bloc(-0.25, -0.9, 0.2, 0.9, 0.4, 0.46, VERT_B, 'hsnoe'); m.bloc(-0.3, -0.9, -0.24, 0.9, 0.5, 0.92, VERT_B, 'hoe')
         for y in (-0.8, 0.8): m.bloc(-0.28, y - 0.04, 0.18, y + 0.04, 0, 0.4, FONTE, 'snoe')
     def banc_pierre(m): m.bloc(-0.25, -0.9, 0.25, 0.9, 0, 0.45, PIERRE_B, 'hsnoe')
     def chaise(m):
@@ -564,14 +627,14 @@ def construire(d):
     def chaise_basse(m):
         """Fauteuil bas, renversé, à accoudoirs de bois."""
         for sg in (1, -1):
-            m.plan([(0.27, -0.24, 0.37), (0.27, 0.24, 0.37), (-0.2, 0.24, 0.27), (-0.2, -0.24, 0.27)], VERT, (0, 0, sg), 1.0 if sg > 0 else 0.7)
+            if sg > 0: m.plan([(0.27, -0.24, 0.37), (0.27, 0.24, 0.37), (-0.2, 0.24, 0.27), (-0.2, -0.24, 0.27)], VERT, (0, 0, 1))
             m.plan([(-0.2, -0.24, 0.27), (-0.2, 0.24, 0.27), (-0.56, 0.24, 0.8), (-0.56, -0.24, 0.8)], VERT, (sg, 0, 0.6 * sg), 1.0 if sg > 0 else 0.75)
         for y in (-0.25, 0.25):
             barre(m, (0.3, y, 0), (0.24, y, 0.52), 0.016, 0.016, 3, VERT); barre(m, (-0.5, y, 0), (-0.3, y, 0.5), 0.016, 0.016, 3, VERT)
-            m.bloc(-0.36, y - 0.03, 0.27, y + 0.03, 0.5, 0.53, (124, 88, 58), 'hb')
+            m.bloc(-0.36, y - 0.03, 0.27, y + 0.03, 0.5, 0.53, (124, 88, 58), 'h')
     def corbeille(m):
         """Corbeille de jardin : cerceau sur un piquet, sac clair."""
-        m.prisme(0.24, 0, 0.022, 0.022, 0, 1.05, 3, FONTE); m.prisme(0, 0, 0.2, 0.2, 0.93, 0.98, 6, FONTE); m.prisme(0, 0, 0.13, 0.19, 0.3, 0.93, 6, (158, 176, 150))
+        m.prisme(0.24, 0, 0.022, 0.022, 0, 1.05, 3, FONTE); m.prisme(0, 0, 0.2, 0.2, 0.93, 0.98, 5, FONTE); m.prisme(0, 0, 0.13, 0.19, 0.3, 0.93, 5, (158, 176, 150))
     def garde_arbre(m):
         """T285 : cadre bas de planches autour de la fosse d'un jeune arbre de la Grande Allée (2 m de côté, 0,45 m ; photos). Posé au sol,
         sans piquets : 24 triangles, et le budget de triangles du jardin est plein."""
@@ -666,19 +729,17 @@ def construire(d):
     def tronc_loin(m):
         """Au-delà de 60 m : un fût à trois pans qui va jusqu'au feuillage."""
         tube(m, (0, 0, 0), (F3[0] * 1.5, F3[1] * 1.5, 4.6), 0.31, 0.2, 3, True)
-    def fig_loin(m):
-        m.bloc(-0.5, -0.5, 0.5, 0.5, 0, 1.5, PIERRE_B, 'snoeh'); m.prisme(0, 0, 0.22, 0.2, 1.5, 3.05, 4, MARBRE); m.prisme(0.02, 0.02, 0.1, 0.06, 3.05, 3.5, 3, MARBRE)
     def chaise_loin(m):
         m.plan([(-0.21, -0.21, 0.43), (0.2, -0.21, 0.43), (0.2, 0.21, 0.43), (-0.21, 0.21, 0.43)], VERT, (0, 0, 1))
         for sg in (1, -1): m.plan([(-0.21, -0.2, 0.5), (-0.21, 0.2, 0.5), (-0.27, 0.2, 0.87), (-0.27, -0.2, 0.87)], VERT, (sg, 0, 0), 1.0 if sg > 0 else 0.8)
         for y in (-0.2, 0.2):
             for sg in (1, -1): m.plan([(-0.24, y, 0), (-0.2, y, 0), (0.2, y, 0.62), (0.16, y, 0.62)], VERT, (0, sg, 0), 0.8)
-    modeles = [modele('tronc', BOIS_PLACE, tronc), modele('tronc-moyen', BOIS_PLACE, tronc_moyen), modele('tronc-loin', BOIS_PLACE, tronc_loin), modele('fig-debout', 'vcFlatP', fig_debout), modele('lampe', FONTE_EFFACEE, lampe), modele('chaise', 'vcFlat', chaise),
-               modele('fig-loin', 'vcFlatP', fig_loin), modele('chaise-loin', 'vcFlat', chaise_loin)]
+    modeles = [modele('tronc', BOIS_PLACE, tronc), modele('tronc-moyen', BOIS_PLACE, tronc_moyen), modele('tronc-loin', BOIS_PLACE, tronc_loin), modele('lampe', FONTE_EFFACEE, lampe), modele('chaise', 'vcFlat', chaise),
+               modele('chaise-loin', 'vcFlat', chaise_loin)]
     # ce qui a peu de copies ou ne gagne rien à être instancié est cuit dans la pierre ou le mobilier : un appel de dessin de moins par genre
     # T283 : un dernier niveau sans modèle (« '' ») est la portée de la copie : elle rétrécit sur le dernier cinquième, puis n'est plus dessinée
-    NIVEAUX = {'tronc': [['tronc-moyen', 14], ['tronc-loin', 32], ['', P_TRONC]], 'fig-debout': [['fig-loin', 36], ['', 220]], 'chaise': [['chaise-loin', 20], ['', 80]]}                # modèle pris à partir de telle distance (m) du joueur (zones/inst.ts)
-    CUITS = {'fig-couchee': (T, fig_couchee), 'banc': (F, banc), 'vase': (T, vase), 'banc-pierre': (T, banc_pierre), 'caisse': (F, caisse), 'chaise-basse': (F, chaise_basse), 'corbeille': (F, corbeille)}
+    NIVEAUX = {'tronc': [['tronc-moyen', 14], ['tronc-loin', 32], ['', P_TRONC]], 'chaise': [['chaise-loin', 20], ['', 80]]}                # modèle pris à partir de telle distance (m) du joueur (zones/inst.ts)
+    CUITS = {'fig-couchee': (T, fig_couchee), 'banc': (F, banc), 'vase': (T, vase), 'banc-pierre': (T, banc_pierre), 'caisse': (F, caisse), 'chaise-basse': (F, chaise_basse), 'corbeille': (F, corbeille), 'urne': (T, urne), **{'fig-' + f[0]: (T, f[1]) for f in FIGURES}}
     moules = {}; ombres_obj = []
     def cuire(dst, fab, x, y, rot, ech=1.0):
         """Copie le modèle `fab` dans le maillage `dst`, tourné de `rot` et posé en (x, y) : la pose d'une instance, cuite."""
@@ -692,7 +753,7 @@ def construire(d):
         dst.idx += [k + q for q in m.idx]
     poses = {m['nom']: [] for m in modeles}; mobilier = []; pris = list(reserve)
     def libre(x, y, ray): return all((x - a) ** 2 + (y - b) ** 2 > (ray + c) ** 2 for a, b, c in pris)
-    def poser(nom, x, y, rot, ray, z, tag, ech=1.0, z0=0.0, genre=None, boite=None, ombre=None):
+    def poser(nom, x, y, rot, ray, z, tag, ech=1.0, z0=0.0, genre=None, boite=None, ombre=None, note=None):
         """`ombre` : (demi-largeur, demi-profondeur, hauteur, couverture) de l'ombre cuite au sol."""
         if nom in CUITS: cuire(*CUITS[nom], x, y, rot, ech)
         else: poses[nom] += [x, z0, -y, rot, ech]
@@ -701,19 +762,19 @@ def construire(d):
             ombres_obj.append(('d', x + SH[0] * SH[2] * 2.45, y + SH[1] * SH[2] * 2.45, 0.85, 0.8)); ombre = (0.55, 0.55, 1.0, 0.85)
         pris.append((x, y, ray)); hw, hh = boite or (ray, ray); solide(x, y, hw, hh, tag, z)
         if ombre: ombres_obj.append(('b', x, y) + tuple(ombre))
-        if genre: mobilier.append([genre, round(x, 2), round(y, 2), round(rot, 2)])
+        if genre: mobilier.append([genre, round(x, 2), round(y, 2), round(rot, 2)] + ([note] if note else []))
 
     # statues et vases : chaque œuvre du relevé dans l'aire ; les groupes couchés au pied des fers à cheval
-    n_fig = 0
+    n_fig = n_deb = n_vase = 0
     for x, y in sorted(centre(o) for o in d['oeuvres']):
         if not en_jeu(x, y, 0.8) or not libre(x, y, 0.8): continue
         vers = math.atan2(-y, 245.0 - x) if x < 300 else (math.pi / 2 if y < 0 else -math.pi / 2)   # tournée vers le bassin, puis vers l'allée
         if x < 210 and abs(y) < 40:
             # T287 : le solide est le socle (3,24 × 1,64 m), tourné comme lui ; un carré droit de 2,2 m laissait ses bouts se traverser
-            poser('fig-couchee', x, y, vers + math.pi / 2, 0.9, 2.5, 'zone-statue', boite=(1.62, 0.82), ombre=(1.0, 1.0, 1.9, 0.85))
+            poser('fig-couchee', x, y, vers + math.pi / 2, 0.9, 2.5, 'zone-statue', boite=(1.62, 0.82), ombre=(1.0, 1.0, 1.9, 0.85), genre='statue', note='couchee')
             solides[-1]['ca'], solides[-1]['sa'] = round(math.cos(vers + math.pi / 2), 4), round(math.sin(vers + math.pi / 2), 4)
-        elif n_fig % 5 == 4: poser('vase', x, y, 0.0, 0.55, 2.4, 'zone-statue', ombre=(0.45, 0.45, 2.3, 0.85))
-        else: poser('fig-debout', x, y, vers, 0.6, 3.6, 'zone-statue', ombre=(0.4, 0.4, 3.3, 0.85))
+        elif n_fig % 5 == 4: n_vase += 1; poser('urne' if n_vase % 2 else 'vase', x, y, 0.0, 0.55, 2.4, 'zone-statue', ombre=(0.45, 0.45, 2.3, 0.85), genre='statue', note='urne' if n_vase % 2 else 'vase')
+        else: f = FIGURES[n_deb % len(FIGURES)]; n_deb += 1; poser('fig-' + f[0], x, y, vers, 0.6, f[2], 'zone-statue', ombre=f[3] + (0.85,), genre='statue', note=f[0])
         n_fig += 1
     for x, y in sorted(centre(l) for l in d['lampes']):
         if en_jeu(x, y, 0.4) and libre(x, y, 0.3): poser('lampe', x, y, 0.0, 0.16, 4.4, 'zone-reverbere', genre='reverbere', ombre=(0.07, 0.07, 4.3, 0.75))
@@ -722,7 +783,7 @@ def construire(d):
         if not en_jeu(x, y, 0.9) or not libre(x, y, 0.9): continue
         long_x = abs(y) > 100 or abs(y) < 22                                      # le long des allées est–ouest, sinon nord–sud
         rot = (math.pi / 2 if y < 0 else -math.pi / 2) if long_x else (0.0 if x < 430 else math.pi)
-        poser('banc-pierre' if b.get('material') == 'stone' or b.get('backrest') == 'no' else 'banc', x, y, rot, 0.5, 0.9, 'zone-banc', genre='banc', boite=(0.9, 0.3) if long_x else (0.3, 0.9), ombre=((0.9, 0.25) if long_x else (0.25, 0.9)) + (0.8, 0.7))
+        poser('banc-pierre' if b.get('material') == 'stone' or b.get('backrest') == 'no' else 'banc', x, y, rot, 0.5, 0.9, 'zone-banc', genre='banc', boite=(0.9, 0.3) if long_x else (0.3, 0.9), ombre=((0.9, 0.25) if long_x else (0.25, 0.9)) + (0.8, 0.7), note='pierre' if b.get('material') == 'stone' or b.get('backrest') == 'no' else None)
     # arbres : ceux du relevé, puis les alignements sans arbre isolé (un tous les 5,7 m)
     arbres = [centre(a) for a in d['arbres'] if en_zone(centre(a))]
     grille = {}
@@ -739,7 +800,7 @@ def construire(d):
     # chaises vertes (hors relevé, d'après les photos) : autour de l'octogone, tournées vers l'eau, par grappes inégales et à des
     # distances inégales du bord ; l'une ou l'autre de travers ; trois sur dix sont des fauteuils bas
     def chaise_ici(x, y, rot, basse):
-        if en_jeu(x, y, 0.6) and libre(x, y, 0.42) and not proche(x, y, 1.0): poser('chaise-basse' if basse else 'chaise', x, y, rot, 0.3, 0.86, 'zone-chaise', ombre=(0.24, 0.24, 0.8, 0.5))
+        if en_jeu(x, y, 0.6) and libre(x, y, 0.42) and not proche(x, y, 1.0): poser('chaise-basse' if basse else 'chaise', x, y, rot, 0.3, 0.86, 'zone-chaise', ombre=(0.24, 0.24, 0.8, 0.5), genre='fauteuil' if basse else None)
     oc = net(octo); ctr = (sum(p[0] for p in oc) / len(oc), sum(p[1] for p in oc) / len(oc))
     for a, b in zip(oc, oc[1:] + oc[:1]):
         L = math.dist(a, b); n = ((a[0] + b[0]) / 2 - ctr[0], (a[1] + b[1]) / 2 - ctr[1]); nn = math.hypot(*n); n = (n[0] / nn, n[1] / nn)
