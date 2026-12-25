@@ -18,9 +18,10 @@ export const VIVANT = {
   /** volumes : entiers jusqu'à `fondu[0]` m de la caméra, rentrés à `fondu[1]` ; retenus dans l'index à `rayon` m du joueur, relu tous les `pas` m */
   fondu: [19, 27], rayon: 30, pas: 3,
   /** eau et avaloirs : retenus dans l'index à `loin` m du joueur ; jonchées à `feuillage[2]`, déjà effacées entre `[0]` et `[1]` m de la caméra */
-  loin: 130, feuillage: [66, 88, 91],
-  /** ne sont retenus que les objets devant la caméra, à `cos` de son axe et `marge` m près ; l'index est refait quand elle a tourné de `tour` rad */
-  cos: 0.12, marge: 9, tour: 0.3,
+  loin: 130, feuillage: [56, 76, 79],
+  /** ne sont retenus que les objets devant la caméra, à `cos` de son axe et `marge` m près ; l'index est refait quand elle a tourné de `tour` rad
+   *  (70° de part et d'autre, dont 13° de rotation permise : l'image en montre 52° à 667 × 297) */
+  cos: 0.34, marge: 9, tour: 0.22,
   /** tuile des feuilles : côté en mètres, texels, nombre de feuilles */
   tuile: 1.8, texels: 512, feuilles: 420,
 } as const;
@@ -130,11 +131,12 @@ export function vivantMesh(D: Depots, mat: THREE.Material): { mesh: THREE.Mesh; 
   g.setAttribute('position', new THREE.Float32BufferAttribute(D.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); g.setAttribute('aK', new THREE.Float32BufferAttribute(D.k, 4));
   const src = new Uint32Array(D.idx), idx = new THREE.BufferAttribute(new Uint32Array(D.idx.length), 1).setUsage(THREE.DynamicDrawUsage); g.setIndex(idx);
   const mesh = new THREE.Mesh(g, mat); mesh.name = VIVANT.nom; mesh.renderOrder = -4; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
+  // la caméra compte aussi : après un déplacement d'un coup, elle n'arrive qu'à l'image suivante, joueur déjà immobile
   // axe et place de la caméra à l'image d'avant : ce qui est dans son dos n'est pas envoyé (`onBeforeRender` ne sert qu'à les lire)
-  let ax = 1e9, ay = 0, noel = false, vx = 0, vy = 0, cx = 0, cy = 0, fx = 0, fy = 0;
+  let ax = 1e9, ay = 0, noel = false, vx = 0, vy = 0, wx = 0, wy = 0, cx = 0, cy = 0, fx = 0, fy = 0;
   mesh.onBeforeRender = (_r, _s, cam) => { const e = cam.matrixWorld.elements; cx = e[12]; cy = -e[14]; fx = -e[8]; fy = e[10]; const l = Math.sqrt(fx * fx + fy * fy); if (l < 0.8) fx = fy = 0; else { fx /= l; fy /= l; } };
   const choisir = (px: number, py: number) => { const n0 = NEIGE.value[0] > 0; if (n0 !== noel) { noel = n0; ax = 1e9; }
-    if (hypot(px - ax, py - ay) < VIVANT.pas && hypot(fx - vx, fy - vy) < VIVANT.tour) return; ax = px; ay = py; vx = fx; vy = fy; let n = 0; const dst = idx.array, tout = fx === 0 && fy === 0;
+    if (hypot(px - ax, py - ay) < VIVANT.pas && hypot(cx - wx, cy - wy) < VIVANT.pas && hypot(fx - vx, fy - vy) < VIVANT.tour) return; ax = px; ay = py; wx = cx; wy = cy; vx = fx; vy = fy; let n = 0; const dst = idx.array, tout = fx === 0 && fy === 0;
     for (let i = 0; i < D.lots.length; i++) { const l = D.lots[i]; if (l.noel !== noel || hypot(l.x - px, l.y - py) > (l.proche ? VIVANT.rayon : D.k[D.idx[l.de] * 4 + 3] === ESPECE.jonchee ? VIVANT.feuillage[2] : VIVANT.loin)) continue;
       const dx = l.x - cx, dy = l.y - cy; if (!tout && dx * fx + dy * fy < VIVANT.cos * hypot(dx, dy) - VIVANT.marge) continue;
       for (let k = l.de; k < l.de + l.n; k++) dst[n++] = src[k]; }

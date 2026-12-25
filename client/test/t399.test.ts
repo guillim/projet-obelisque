@@ -37,6 +37,14 @@ describe('T399 : ce qu une vue dessine', () => {
   test('au plus 10 000 triangles, un seul maillage, partout sur la place', () => { const m = vivantMesh(D, new THREE.MeshBasicMaterial()); let max = 0;
     for (let x = -100; x <= 100; x += 20) for (let y = -160; y <= 160; y += 20) for (let h = 0; h < 8; h++) max = Math.max(max, vue(m, x, y, h * Math.PI / 4));
     expect(max).toBeGreaterThan(2000); expect(max).toBeLessThanOrEqual(10000); });
+  test('aucun objet de l image ne manque à l index, même quand la caméra vient de tourner sans relecture', () => { const m = vivantMesh(D, new THREE.MeshBasicMaterial()), c = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500), F = new THREE.Frustum(), M4 = new THREE.Matrix4(), V = new THREE.Vector3(); let vus = 0;
+    for (const [x, y] of [[0, 0], [23, -75], [70, -60], [-90, 0]]) for (let h = 0; h < 6; h++) { vue(m, x, y, h); const g = m.mesh.geometry, dans = new Set<number>(); for (let i = 0; i < g.drawRange.count; i++) dans.add(g.index!.array[i]);
+      const q = h + VIVANT.tour * 0.95; c.position.set(x - 4.7 * Math.cos(q), 2.35, -(y - 4.7 * Math.sin(q))); c.lookAt(x, 1.3, -y); c.updateMatrixWorld(); F.setFromProjectionMatrix(M4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
+      for (const l of D.lots) { if (l.noel || Math.hypot(l.x - x, l.y - y) > (l.proche ? VIVANT.rayon : VIVANT.feuillage[1])) continue; let vu = false; for (let k = l.de; k < l.de + l.n && !vu; k++) { const i = D.idx[k]; vu = F.containsPoint(V.set(D.pos[i * 3], D.pos[i * 3 + 1], D.pos[i * 3 + 2])); } if (vu) { vus++; expect(dans.has(D.idx[l.de]), `${x},${y} cap ${h} : objet en ${l.x},${l.y}`).toBe(true); } } }
+    expect(vus).toBeGreaterThan(500); });
+  test('après un déplacement d un coup au même cap, la caméra arrivée une image plus tard, l index est refait', () => { const m = vivantMesh(D, new THREE.MeshBasicMaterial()), n = vue(m, 0, -30, Math.PI / 2); vue(m, 60, 60, Math.PI / 2);
+    const c = new THREE.PerspectiveCamera(); m.choisir(0, -30); const faux = m.mesh.geometry.drawRange.count / 3; c.position.set(0, 2.35, 34.7); c.lookAt(0, 1.3, 30); c.updateMatrixWorld(); m.mesh.onBeforeRender(null as never, null as never, c, null as never, null as never, null as never); m.choisir(0, -30);
+    expect(faux).not.toBe(n); expect(m.mesh.geometry.drawRange.count / 3).toBe(n); });
   test('un petit volume est rentré dans le sol avant de quitter l index, même après un pas sans relecture', () => {
     // la caméra est au plus à 4,7 m du joueur, qui peut avancer de `pas` m avant la relecture
     expect(VIVANT.rayon - VIVANT.pas).toBeGreaterThanOrEqual(VIVANT.fondu[1]); expect(VIVANT.fondu[1] - VIVANT.fondu[0]).toBeGreaterThanOrEqual(3);

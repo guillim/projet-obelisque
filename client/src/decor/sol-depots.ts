@@ -169,7 +169,7 @@ export function deposer(): Depots {
     for (let i = 0; i <= N; i++) { const u = i / N, [x, y, a] = surTrainee(t, u), w = t.w * Math.sin(Math.PI * Math.min(1, 0.12 + u * 0.88)) ** 0.6, d = t.d * Math.min(1, u * 5) * (1 - u) ** 0.5;
       rg.push([-1, 0, 1].map(k => { const px = x - Math.sin(a) * w * k, py = y + Math.cos(a) * w * k; return D.s(px, py, groundAt(t.x, t.y) + DEPOTS.z.jonchee, 0xffffff, 1, px, py, k ? 0 : d, ESPECE.jonchee); })); }
     for (let i = 0; i < N; i++) for (let k = 0; k < 2; k++) { D.plan(rg[i][k], rg[i + 1][k], rg[i + 1][k + 1]); D.plan(rg[i][k], rg[i + 1][k + 1], rg[i][k + 1]); }
-    D.lot(t.x, t.y, false); trainees.push(t); }
+    { const [mx, my] = surTrainee(t, 0.5); D.lot(mx, my, false); } trainees.push(t); }
   // --- avaloirs : une grille de fonte au pied d'une bordure sur vingt mètres environ
   { let reste = 9; const P = piedsDeBordure(1); for (let i = 1; i < P.length; i++) { if (P[i].i !== P[i - 1].i) continue; if ((reste -= 1) > 0) continue; const { x, y, nx, ny } = P[i], cx = x + nx * 0.32, cy = y + ny * 0.32; if (!libre(cx, cy, 0.4)) continue; reste = 18 + r() * 12;
     const s = [[-0.42, -0.24], [0.42, -0.24], [0.42, 0.24], [-0.42, 0.24]].map(([u, v]) => D.s(cx - ny * u + nx * v, cy + nx * u + ny * v, DEPOTS.z.jonchee + 0.001, 0x4a4c4e, 1, u, v, 0, ESPECE.grille)); D.plan(s[0], s[1], s[2]); D.plan(s[0], s[2], s[3]); D.lot(cx, cy, false); } }
