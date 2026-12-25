@@ -153,6 +153,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - `personnages/batte.ts` (baseball bat: held on the shoulder, flat or overhead swing, computed keys; `axeBatte` gives the bat's direction to `jeu/batte.ts`)
 - Generated, do not edit: `humans-data.ts`, `anim-data.ts`, `far-data.ts` (and `crowd-data.ts`, see `comportements.md`).
 - `tools/humans/` — `mh.py`, `bake.py`, `decim.mjs`, `pack.py`, `profiles.json`, `foule.py` and `foule.mjs` (T78: crowd bodies from the committed near-people pack → `client/src/crowd-data.ts`), `loin.mjs` (third detail level → `client/src/far-data.ts`, carries the CRC of the `humans-data.ts` block it comes from; `blob.test.ts` fails if they differ).
+- `personnages/pas-de-chacun.ts` (T304: build, hence step length, and stride offset of the ambient walkers; decision and figures in `comportements.md`)
 - `personnages/sosies.ts` (T171: the pedestrians' wardrobe places `PLACES`, top, bottom and hair of a place, the queue's look-alike rule, followers included)
 - `personnages/motifs.ts` (T158: pattern GLSL shared by the near and crowd materials, seeds, the mean rule and its JavaScript twin) and `personnages/accessoires.ts` (T158: carried things, their shapes, per-model fit, reach and material)
 - `personnages/poing.ts` (T313: closed hands of the pack bodies: measure of the rest hand, hinge uniforms, shader text and its JavaScript twin, `viserPoing` and the pose layer that decides how closed each hand is)
