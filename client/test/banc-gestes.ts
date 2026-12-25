@@ -17,7 +17,7 @@ import { setNowMs } from '../src/jeu/etat';
 import * as det from '@shared/maths';
 
 // ce que les modules lisent une fois, à leur chargement
-const M = vi.hoisted(() => { const v = () => {}; return { allCarStates: [], world: { props: [] }, PED_N: 6, PED_AMB: 6, SLOT_REMOTE: 50, SLOT_MAX: 60, el2: () => ({ classList: { add: v, remove: v, toggle: v } }) } as Record<string, any>; });
+const M = vi.hoisted(() => { const v = () => {}; return { allCarStates: [], carSrc: [] as number[], world: { props: [] }, PED_N: 6, PED_AMB: 6, SLOT_REMOTE: 50, SLOT_MAX: 60, el2: () => ({ classList: { add: v, remove: v, toggle: v } }) } as Record<string, any>; });
 const H = vi.hoisted(() => ({ x: 0, y: 0, remotes: [] as Record<string, number>[], net: { online: false, id: 1, roster: new Map() } as Record<string, unknown>, envois: [] as unknown[][] }));
 const rien = vi.hoisted(() => () => {});
 vi.mock('../src/jeu/monde', () => new Proxy(M, { has: () => true, get: (o, k) => (k === 'then' ? undefined : o[k as string]) }));

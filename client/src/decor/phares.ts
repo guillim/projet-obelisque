@@ -12,7 +12,7 @@
 // caméra le long de la ligne de visée jusqu'à `PHARES.h` au-dessus de la chaussée : la nappe passe ainsi au-dessus des dalles
 // (10 cm) et des bordures (12 cm) sans bouger à l'écran, et tout ce qui est plus haut la cache.
 import * as THREE from 'three';
-import { halfX, halfY, STATICS, staticGap, staticZ, WORLD } from '../../../shared/world';
+import { halfX, halfY, revSolides, STATICS, staticGap, staticZ, WORLD } from '../../../shared/world';
 
 /** Réglages. Couleurs en sRGB, force : part de la couleur ajoutée à l'image au centre d'un éventail. */
 export const PHARES = {
@@ -84,7 +84,7 @@ function batir(): Uint8Array {
     for (let gy = y0; gy <= y1; gy++) for (let gx = x0; gx <= x1; gx++)
       if (staticGap(s, gx + 0.5 - WORLD.halfW - MARGE, gy + 0.5 - WORLD.halfH - MARGE) <= 0.6) g[gy * GW + gx] = 1;
   }
-  grilleN = STATICS.length; return grille = g;
+  grilleN = revSolides(); return grille = g;
 }
 const plein = (g: Uint8Array, x: number, y: number): boolean => {
   const gx = Math.floor(x + WORLD.halfW + MARGE), gy = Math.floor(y + WORLD.halfH + MARGE);
@@ -93,7 +93,7 @@ const plein = (g: Uint8Array, x: number, y: number): boolean => {
 /** Distance (m) depuis (x, y), le long du cap h, au premier solide haut devant la voiture (trois rayons : l'axe et les deux
  *  phares) ; `PHARES.portee` si rien. La grille suit `STATICS` (les pièces du festival n'y sont que de nuit). */
 export function portee(x: number, y: number, h: number, depuis = 2): number {
-  const g = grille && grilleN === STATICS.length ? grille : batir(), c = Math.cos(h), s = Math.sin(h);
+  const g = grille && grilleN === revSolides() ? grille : batir(), c = Math.cos(h), s = Math.sin(h);
   for (let d = depuis; d < PHARES.portee; d += 1) for (let r = -1; r <= 1; r++)
     if (plein(g, x + c * d + s * r * 0.9, y + s * d - c * r * 0.9)) return d;
   return PHARES.portee;

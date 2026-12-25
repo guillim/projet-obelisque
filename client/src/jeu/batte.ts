@@ -34,7 +34,7 @@ function prise(p: Pose): boolean {
 let occupe = false;                                          // mon personnage est pris par un geste : la batte ne sort pas
 /** Pose et vitesse de la voiture i de la flotte. */
 const voiture = (i: number): { x: number; y: number; h: number; v: number } | null => {
-  const c = cars[i], a = ai[i - cars.length], g = parked[i - cars.length - AI_N];
+  const c = cars[i], a = ai[i - cars.length], g = parked[i - cars.length - AI_N]?.vide ? undefined : parked[i - cars.length - AI_N];
   return c ? { x: c.s.x, y: c.s.y, h: c.s.h, v: hypot(c.remote ? c.rvx : c.s.vx, c.remote ? c.rvy : c.s.vy) } : a ? (a.gone === 0 ? { x: a.st.x, y: a.st.y, h: a.st.h, v: a.v } : null) : g ? { x: g.x, y: g.y, h: g.h, v: 0 } : null;
 };
 /** Voiture à portée de batte : la plus proche qui ne roule pas et n'est pas déjà une épave ; −1 si aucune. */
@@ -42,7 +42,7 @@ function aPortee(): number {
   let best = BATTE_R, b = -1;
   for (let i = 0; i < cars.length + AI_N + parked.length; i++) {
     const p = i < cars.length ? cars[i].s : i < cars.length + AI_N ? ai[i - cars.length].st : parked[i - cars.length - AI_N];
-    if (Math.abs(p.x - walker.x) > 4.5 || Math.abs(p.y - walker.y) > 4.5 || horsService(i)) continue;
+    if (Math.abs(p.x - walker.x) > 4.5 || Math.abs(p.y - walker.y) > 4.5 || horsService(i) || (i >= cars.length + AI_N && parked[i - cars.length - AI_N].vide)) continue;
     const q = voiture(i); if (!q || q.v > 2) continue;
     const d = carrosserie(q, walker.x, walker.y, pt); if (d < best) { best = d; b = i; }
   }
