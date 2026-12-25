@@ -10,7 +10,7 @@ import type { ZoneSim } from '../zones';
 /** Personnes assises au plus : au jardin, et sur les bancs d'une rue. */
 export const ASSIS_JARDIN = 28, ASSIS_RUE = 8;
 /** (x, y) : sous le bassin ; h : où la personne regarde ; (sx, sy) : où elle se tient une fois debout ; rond : le solide de ses jambes. */
-export interface Assis { x: number; y: number; h: number; sx: number; sy: number; /** où elle s'écarte ensuite, au pas */ lx: number; ly: number; rond: { r: number } }
+export interface Assis { x: number; y: number; h: number; sx: number; sy: number; /** où elle s'écarte ensuite, au pas */ lx: number; ly: number; rond: { r: number }; /** hauteur de l'assise quand ce n'est pas celle d'une chaise (margelle, T312) */ levee?: number }
 /** Copies du paquet (zones/paquet.ts) : cinq nombres par copie (x, hauteur, z, rotation, échelle), repère du rendu. */
 export interface Copies { modele: string; poses: ArrayLike<number> }
 
@@ -78,7 +78,7 @@ export function asseoir(sim: ZoneSim, vie: { mobilier: (string | number)[][] }, 
 
 /** Assied les gens sur les places de la foule à partir du rang `base`. */
 export function installerAssis(c: AmbCrowd, base: number, l: readonly Assis[]): void {
-  c.sieges = l; c.assis = [];
+  c.sieges = l; c.assis ??= [];
   l.forEach((s, k) => {
     const i = base + k; if (i >= c.n) return;
     c.assis![i] = s; c.amb.kind[i] = 0; c.hx[i] = s.x; c.hy[i] = s.y; c.h[i] = s.h; c.loop[i] = A_IDLE; c.ox[i] = c.oy[i] = 0; c.act[i] = 0; c.out[i] = 0; s.rond.r = JAMBE_R;
@@ -94,13 +94,17 @@ export function lever(c: AmbCrowd, i: number): void {
 /** Zone fermée : les ronds de jambes reprennent leur taille, plus personne n'est assis. */
 export function retirerAssis(c: AmbCrowd): void {
   for (const s of c.sieges ?? []) s.rond.r = JAMBE_R;
-  c.sieges = c.assis = undefined;
+  // les gens assis hors de la zone (margelles des fontaines, T312) le restent
+  c.assis?.forEach((s, i) => { if (s && c.sieges?.includes(s)) c.assis![i] = undefined; });
+  if (!c.assis?.some(Boolean)) c.assis = undefined;
+  c.sieges = undefined;
 }
 /** Rangs des gens assis qu'un corps de `corps` (joueur, promeneur, voiture) touche. */
 export function touches(c: AmbCrowd, corps: readonly Pusher[], out: number[] = []): number[] {
   out.length = 0;
   c.assis?.forEach((s, i) => {
-    if (!s) return;
+    // écarté de ce monde (`out`, T312) : personne à toucher
+    if (!s || c.out[i]) return;
     const jx = s.x + det.cos(s.h) * JAMBE_D, jy = s.y + det.sin(s.h) * JAMBE_D;
     for (const p of corps) if (det.hypot(p.x - jx, p.y - jy) < p.r + JAMBE_R + TOUCHE_J || det.hypot(p.x - s.x, p.y - s.y) < p.r + TOUCHE_B) { out.push(i); return; }
   });

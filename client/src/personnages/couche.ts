@@ -58,6 +58,8 @@ export interface Noyau {
   vis: Uint8Array; px: Float32Array; pz: Float32Array; wasNear: Uint8Array;
   /** visage : poids d'expression (4 par personne), écart du regard (rad), prochain clignement (s) */
   exw: Float32Array; gaze: Float32Array; nextBlink: Float64Array;
+  /** fermeture des mains (T176, poing.ts) : 2 par personne, droite puis gauche, 0 ouverte à 1 poing */
+  poing: Float32Array;
 }
 
 /** Contexte d'une pose : entrées (personne, pose voulue, instant, pas de temps), puis valeurs publiées par les étapes pour les suivantes. */
