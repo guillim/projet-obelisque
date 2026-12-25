@@ -8,6 +8,7 @@ import { STAGE } from '@shared/concert';
 import { prochesAvance } from '../people';
 import { AMB_N } from '@shared/ambiance';
 import { indicateur, prechauffer, type Chauffe } from '../prechauffe';
+import { avecTrame, inscrire } from '../decor/devant';
 import { calibImage, calibrage, FOULE_REDUITE, garde, parier, placesFoule, placesSeconde, seconde, type Calib, type Remontee } from '../finesse';
 import { brancherRapport, noterFinesseChange, noterImage, rapportOuvert } from './rapport';
 import { net } from '../net';
@@ -133,7 +134,10 @@ export function chauffer(): void {
   // T122 (B93) : tâche 0, les programmes sont demandés sans rien dessiner ; là où le navigateur sait les lier en parallèle
   // (KHR_parallel_shader_compile), la tâche 1 n'attend plus leur liaison sur le fil principal
   // Attente bornée : sur un contexte perdu, compileAsync ne se résout jamais.
-  Promise.race([new Promise(ok => ok(renderer.compileAsync(scene, camera))), new Promise(ok => setTimeout(ok, 3000))])
+  // T263 : la variante tramée du décor (decor/devant.ts) est demandée d'abord, puis l'ordinaire : aucune n'est liée en jeu
+  const lier = () => renderer.compileAsync(scene, camera);
+  try { inscrire(scene); } catch (e) { console.error(e); }
+  Promise.race([new Promise(ok => ok(avecTrame(true, lier).then(lier))), new Promise(ok => setTimeout(ok, 3000))])
     .catch(e => console.error(e)).then(() => requestAnimationFrame(chauffeImage));
 }
 function chauffeImage(): void {
@@ -143,7 +147,9 @@ function chauffeImage(): void {
   requestAnimationFrame(() => {
     if (pret) return;
     try {
-      chauffe = prechauffer(renderer, scene, camera); // tâche 2 : tout le reste, forcé visible
+      // tâche 2 : tout le reste, forcé visible ; d'abord avec la variante tramée du décor (T263), jamais présentée non plus
+      const trame = avecTrame(true, () => prechauffer(renderer, scene, camera));
+      chauffe = prechauffer(renderer, scene, camera); chauffe.ms += trame.ms;
       setHudTick(2); hud(performance.now()); // premier tracé de l'ATH
       render(1, 0);                                   // une image normale par-dessus : l'image forcée n'est jamais présentée
       renderer.getContext().finish();                 // le travail du GPU pour ces images est fini avant de mesurer (et avant le jeu)
