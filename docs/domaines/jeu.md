@@ -55,7 +55,8 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - **Seat table (open data):** `LigneSiege` (middle, heading, seat height, back or not, number of places, spacing), one row per bench side or chair, built from the pack by `lignesDe` (`vie.mobilier` benches, `chaise` copies) without rebuilding any pack; `SIEGES_PLACE` holds the fixed seats of the square: the two fountain rims (T312, `comportements/margelles.ts`: between two urns, three places 0.65 m apart, 12 panels per fountain, 72 places, rim 1.05 m high); `placesDe` turns rows into places, keeping those with free standing room. The drawn pose is made for about 0.45 m; on a higher seat (the rim) the whole body is raised by the difference (`leveeAssise`, height first, then back), feet hanging in front of the wall.
 - **Climbing benches:** `zone-banc` is `dessus` at 0.46 m (`ASSISE_Z`), by the existing rule (push at it); the standing strip is in front of the backrest (two strips on a double bench), no way up or down through the back (`Forme.dos`, from `lignesDe`). Chairs are not climbable.
 - **Limits:** pedestrians already sit at load in a zone (T280) but do not walk up to a free seat (B633); stone and wooden benches of the garden are not told apart by the pack, so a stone bench also refuses climbing from behind; never on an iPhone; an older page draws a player sitting on a rim as standing in front of the basin.
-- Check: `siege.test.ts`, `margelles.test.ts`.
+- **Leaving a rim (T341, B646):** `descente` in `shared/siege.ts` (hands push, feet down, then up; `Pose.appui`, arms in `personnages/assis.ts`). Cars against seated passers-by and where they stand up: `comportements.md`.
+- Check: `siege.test.ts`, `margelles.test.ts`, `t341.test.ts`.
 
 ## Climbing (T56a)
 

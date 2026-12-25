@@ -8,7 +8,7 @@ import { makeCrepes } from '@shared/comportements/file-crepes';
 import { makeLap } from '@shared/lap';
 import { makeBalloons } from '@shared/balloon';
 import { makeMinds, type Mind } from '@shared/npc';
-import { makeCrowd, SPEC_N, specX, specY } from '@shared/concert';
+import { makeCrowd, specX, specY } from '@shared/concert';
 import { addAmbient, type AmbCrowd } from '@shared/ambiance';
 import { collideStatics } from '@shared/walker';
 import { makeGoals } from '@shared/but';
@@ -20,6 +20,9 @@ import { chemin, placeLevee } from '@shared/comportements/lever';
 import { descente, leveeAssise, ASSISE_Z } from '@shared/siege';
 import { spontanePublic, PUBLIC_RESERVE } from '@shared/comportements/public-spontane';
 import { carVsCircle } from '@shared/car';
+import { CONCERT } from '@shared/comportements/concert-public';
+import type { Debut } from '@shared/comportements/etat';
+import { STAGE, STAGE_FRONT } from '@shared/concert';
 import { OSM_FOUNTAINS } from '@shared/map-data';
 import { setNowMs } from '../src/jeu/etat';
 
@@ -191,5 +194,26 @@ describe('T341 : initiatives du public et places du concert', () => {
     for (const m of minds) m.calm = true;
     const p = promote(3);
     expect(minds[p].calm).toBe(true);
+  });
+});
+
+describe('T341 : la place du joueur dans le public', () => {
+  it('un promeneur qui rejoint le public ne vise pas l’endroit où je me tiens', () => {
+    const essai = (autres: { x: number; y: number }[]) => {
+      const g = makeGoals(TOUT), p = makePeds(TOUT), out: { x: number; y: number }[] = [];
+      g.public = crowd; g.autres = autres;
+      for (const q of p) Object.assign(q.st, { x: -150, y: -150 });
+      for (let k = 0; k < 60; k++) {
+        Object.assign(p[0].st, { x: STAGE.x + 14, y: STAGE_FRONT + 6 }); g.kind[0] = 0; g.t[0] = 0;
+        if (CONCERT.debut!({ g, peds: p, i: 0, props: [] } as unknown as Debut)) out.push({ x: g.x[0], y: g.y[0] });
+      }
+      return out;
+    };
+    const libres = essai([]);
+    expect(libres.length).toBeGreaterThan(10);
+    const moi = libres[0], avec = essai([moi]);
+    expect(avec.length).toBeGreaterThan(5);
+    for (const q of avec) expect(Math.hypot(q.x - moi.x, q.y - moi.y)).toBeGreaterThanOrEqual(0.75);
+    expect(libres.filter(q => Math.hypot(q.x - moi.x, q.y - moi.y) < 0.75).length, 'témoin : sans moi, la place est choisie').toBeGreaterThan(0);
   });
 });
