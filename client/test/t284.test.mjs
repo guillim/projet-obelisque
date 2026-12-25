@@ -22,7 +22,11 @@ const poser = (m, k) => { const P = m.att.position.a, p = lot.poses, c = Math.co
   return r; };
 const lum = (c, i) => 0.2126 * c[i] + 0.7152 * c[i + 1] + 0.0722 * c[i + 2];
 /** Feuilles (sommets des cartes) à moins de `r` m de l'axe d'un arbre. */
-const FEUILLES = HOUPPIERS.flatMap(n => { const P = maille(n).att.position.a, r = []; for (let i = 0; i < P.length; i += 3) r.push([P[i], -P[i + 2], P[i + 1]]); return r; });
+// T302 : les mêmes maillages portent aussi les cartes de fleurs des baraques et des parterres (moins de 1 m de large) ; seules les
+// touffes des arbres (plus de 4 m de large) sont comptées ici
+const FEUILLES = HOUPPIERS.flatMap(n => { const P = maille(n).att.position.a, r = [];
+  for (let i = 0; i < P.length; i += 12) if (Math.hypot(P[i + 3] - P[i], P[i + 4] - P[i + 1], P[i + 5] - P[i + 2]) > 2) for (let k = i; k < i + 12; k += 3) r.push([P[k], -P[k + 2], P[k + 1]]);
+  return r; });
 const autour = (x, y, r) => FEUILLES.filter(f => Math.hypot(f[0] - x, f[1] - y) < r);
 
 describe('T284 : platanes de la rue Royale', () => {
@@ -76,9 +80,9 @@ describe('T284 : platanes de la rue Royale', () => {
     const t = paquet.tex.find(q => q.nom === 'feuilles'); expect([t.l, t.h, t.c, t.type]).toEqual([512, 256, 0, 'image/webp']);
     for (const n of HOUPPIERS) { const m = maille(n); expect(m.mat).toBe('z-feuilles'); expect(m.modele).toBe(false); expect(m.tri).toBeGreaterThan(500);
       expect(Object.keys(m.att).sort().map(k => `${k}:${m.att[k].t}`).join(' ')).toBe('color:3 normal:3 position:3 uv:2'); }
-    // rue au sud de y = 470, place par côté
+    // rue au sud de y = 470, place par côté (T302 : les parterres du palier de l'église, à 3,2 m de l'axe et plus, sont dans ces blocs)
     const b = HOUPPIERS.map(n => boite(maille(n)));
-    expect(-b[0].min.z).toBeLessThan(470); expect(-b[1].max.z).toBeGreaterThan(500); expect(b[1].max.x).toBeLessThan(-25); expect(b[2].min.x).toBeGreaterThan(25);
+    expect(-b[0].min.z).toBeLessThan(470); expect(-b[1].max.z).toBeGreaterThan(500); expect(b[1].max.x).toBeLessThan(-3); expect(b[2].min.x).toBeGreaterThan(3);
     // dos à la Madeleine depuis (0 ; 492), les deux blocs de la place sont derrière la caméra ; témoin : face au nord
     const cam = (x, y, sens) => { const c = new THREE.PerspectiveCamera(60, 844 / 390, 0.1, 1600); c.position.set(x, 2.9, -(y - 6 * sens)); c.lookAt(x, 1, -y); c.updateMatrixWorld(); return c; };
     expect(derriere(cam(0, 492, -1), b[1])).toBe(true); expect(derriere(cam(0, 492, -1), b[2])).toBe(true); expect(derriere(cam(0, 492, -1), b[0])).toBe(false);
