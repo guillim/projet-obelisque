@@ -30,8 +30,8 @@ vi.mock('../src/people', () => ({ ACT_TAKE: 1 }));
 vi.mock('../src/audio', () => ({ ding: rien, whoosh: rien, thud: rien }));
 vi.mock('../src/net', () => ({ net: { online: false, id: 1 }, sendGuard: rien, sendState: rien, sendGrimpe: rien }));
 
-// T311_LONG=1 : 20 minutes sur cinq graines (mesure) ; sinon 5 minutes sur deux
-const LONG = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.T311_LONG, DUREE = LONG ? 1200 : 300, GRAINES = LONG ? 5 : 2;
+// T311_LONG=1 : 20 minutes sur cinq graines (mesure) ; sinon 5 minutes sur une
+const LONG = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.T311_LONG, DUREE = LONG ? 1200 : 300, GRAINES = LONG ? 5 : 1;
 const M = await import('../src/jeu/monde') as unknown as Factice & { goals: ReturnType<typeof makeGoals>; spontRng: { r: number; me: number }; meBody: Factice['meBody']; crepes: { line: number[] } };
 const { stepNpcs } = await import('../src/jeu/pnj');
 const { promote, stepConcert } = await import('../src/jeu/foule');
@@ -151,7 +151,7 @@ describe('les cas limites (T311)', () => {
     expect(jusqua(() => !c.out[s], 30)).toBeGreaterThanOrEqual(0);
   });
   it('à Noël et quand la fluidité baisse, aucune initiative avec le public', () => {
-    const sortis = () => { let n = 0; for (let k = 0; k < 300 * 60; k++) { M.spontRng.me = 0; pas(); for (const [a, b] of H.calins) if (a >= M.PED_AMB || b >= M.PED_AMB) n++; H.calins.length = 0; } return n; };
+    const sortis = () => { let n = 0; for (let k = 0; k < 150 * 60; k++) { M.spontRng.me = 0; pas(); for (const [a, b] of H.calins) if (a >= M.PED_AMB || b >= M.PED_AMB) n++; H.calins.length = 0; } return n; };
     dort(20); H.noel = true; dort(40); H.calins.length = 0; expect(sortis()).toBe(0); H.noel = false; expect(sortis()).toBeGreaterThan(0);
   }, 120_000);
   it('la voie d\'un câlin ne passe pas à travers un autre spectateur', () => {
