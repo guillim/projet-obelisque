@@ -160,8 +160,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B600 | T281: AI lanes stop at y = 302. |
 | B642 | Owner to decide (T311): pedestrians never start a fight by themselves (17 Dec), so none involves spectators unprovoked; add rare spontaneous scuffles? |
 | B646 | T341: a rim sitter who cannot get down straight ahead still drifts down; a rim pair seemed to hug while seated (seen once, not reproduced) |
-| B680 | T341: rim sitters stay up once touched; sitting again needs a calm delay, a walk back to a free seat and a sit-down on a full person, as T301 does for the player |
 | B692 | T351 : la foule ambiante ne danse pas au concert ; il faut une boucle de danse sur l'horloge musicale dans `concert.ts` (corps de foule et personnes entières, téléphones, attitudes, sortie de foule) |
+| B694 | T352: without the people pack, crowd and full bodies differ when getting up or sitting down |
 | B630 | T300: the server should keep which parked place a spare slot holds (snapshot `src`, its own return rule), so late joiners never see a duplicate and abandoned square cars go home online; needs a republished server |
 | B631 | T300: only 4 spare slots for taken AI and parked cars; raising it changes `CAR_SLOTS`, so server and page together |
 | B633 | T301: pedestrians only sit at load (T280); let strollers walk to a free seat of `shared/siege.ts`, sit and get up (same rule as the player) |
