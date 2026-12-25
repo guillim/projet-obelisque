@@ -50,8 +50,7 @@ export const pieds: FabriqueCouche = k => {
       const yv = fV[j], ax = P[ft].x * ex, az = P[ft].z * ex + sg * fE[j], blx = P[bl].x * ex, blz = P[bl].z * ex + sg * fE[j];   // T220 (B300) : en mètres du monde (corps dessiné à l'échelle ex)
       const wx = q.x + ax * ch + az * sh, wz = -q.y - ax * sh + az * ch;   // cheville du clip dans le monde
       const bx = q.x + blx * ch + blz * sh, bz = -q.y - blx * sh + blz * ch;
-      // T411 : posé de force, le pied est dessiné à plat : c'est sa cheville qui tient (l'avant du pied du clip, talon encore levé, reculait de 10 cm en se posant)
-      const pb = hB < hA - 0.005 && fA[j] < 0.5 ? 1 : 0, px = pb ? bx : wx, pz = pb ? bz : wz, w4 = j * 4 + pb * 2;
+      const pb = hB < hA - 0.005 ? 1 : 0, px = pb ? bx : wx, pz = pb ? bz : wz, w4 = j * 4 + pb * 2;
       const mx = (pb ? blx : ax) - fW[w4], mz = (pb ? blz : az) - fW[w4 + 1], rdx = q.x - fR[i * 2], rdy = q.y - fR[i * 2 + 1];
       const vp = dt > 0 && !fresh ? ((rdx + mx * ch + mz * sh) * ch + (rdy + mx * sh - mz * ch) * sh) / dt : 0;   // vers l'avant seulement : un pied d'appui que le clip recule est tenu
       fW[j * 4] = ax; fW[j * 4 + 1] = az; fW[j * 4 + 2] = blx; fW[j * 4 + 3] = blz;

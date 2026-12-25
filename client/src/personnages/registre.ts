@@ -6,7 +6,6 @@ import { cap } from './cap';
 import { locomotion } from './locomotion';
 import { pieds } from './pieds';
 import { aplomb } from './aplomb';
-import { freinage } from './freinage';
 import { chute } from './chute';
 import { gestes } from './gestes';
 import { plaquage } from './plaquage';
@@ -32,7 +31,7 @@ export const COUCHES: FabriqueCouche[] = [
   locomotion,
   cap,
   pieds,
-  aplomb, freinage,
+  aplomb,
   chute,
   gestes,
   plaquage,
