@@ -9,6 +9,7 @@ import { banc, type Banc } from './banc-pose';
 import { chargerPaquet } from './main-tenue.test';
 import { buildConcertView, type ConcertView } from '../src/concert';
 import { FOULE, TENUE } from '../src/personnages/foule';
+import { PLACES } from '../src/personnages/sosies';
 
 // @ts-expect-error process : module Node, absent des types du client
 const MESURE = !!process.env.T304_MESURE, juge = (f: () => void) => { if (!MESURE) f(); };
@@ -110,12 +111,15 @@ describe('chacun son pas (T304)', () => {
 });
 
 describe('promeneurs : chacun son pas (T304)', () => {
-  it('deux places qui se suivent ne posent pas la même longueur de pas', () => {
-    const { P } = b;
-    const longueurs = [0, 1, 2, 3, 4, 5].map(k => { P.look(k, 0, 0x808080); P.entree(k, 0); let t = 50, tours = 0, av = 0;
+  it('deux personnes d\'un même groupe ne posent pas la même longueur de pas, avec les corps de leurs places', async () => {
+    // groupes de shared/peds.ts : sur neuf promeneurs, un trio (0, 1, 2) et un couple (4, 5)
+    const B = await banc(36, 1); await chargerPaquet(B);
+    const { P } = B, paires = [0, 9, 18, 27].flatMap(g => [[g, g + 1], [g + 1, g + 2], [g + 4, g + 5]]);
+    P.places(PLACES);
+    const L = new Map([...new Set(paires.flat())].map(k => { P.look(k, 0, 0x808080); P.entree(k, 0); let t = 50, tours = 0, av = 0;
       for (let n = 0; n < 600; n++, t += 1 / 60) { P.pose(k, { x: k * 3, y: n * 1.2 / 60, h: Math.PI / 2, phase: 0, speed: 1.2 }, t); let d = P.foulee(k) - av; d -= Math.round(d); tours += d; av = P.foulee(k); }
-      return 599 * 1.2 / 60 / tours; });
-    console.log('T304 foulées des places 0 à 5 : ' + longueurs.map(l => l.toFixed(3)).join(' '));
-    for (let k = 1; k < 6; k++) expect(Math.abs(longueurs[k] / longueurs[k - 1] - 1), `places ${k - 1} et ${k}`).toBeGreaterThan(0.03);
+      return [k, 599 * 1.2 / 60 / tours] as const; }));
+    console.log('T304 foulées par place : ' + [...L].map(([k, l]) => `${k} ${l.toFixed(3)}`).join(', '));
+    for (const [i, j] of paires) expect(Math.abs(L.get(i)! / L.get(j)! - 1), `places ${i} et ${j}`).toBeGreaterThan(0.03);
   });
 });

@@ -195,7 +195,7 @@ const GARDE_MIN = 120, GARDE_PART = 2.5, GARDE_SAUT = 0.5, GARDE_VU = 1.5;
 export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, slotSinger: number, slotNear: number, nNear: number): ConcertView {
   // la chanteuse : avec le paquet, la jeune femme du modèle f1, cheveux roux, haut rouge sombre ; sans lui, le profil d'aujourd'hui
   people.look(slotSinger, SINGER_PF, SINGER_SHIRT, GENRE_FOULE, tenueFixe('f1', SINGER_SHIRT, 3, META.profiles[SINGER_PF].joints[META.bones.indexOf('head')][1] + TETE_MICRO).tenue);
-  const tn = tenuesFoule(crowd.n, crowd.pf, crowd.hx, crowd.hy, i => i >= (crowd.n0 ?? crowd.n) && crowd.loop[i] === 5);
+  const tn = tenuesFoule(crowd.n, crowd.hx, crowd.hy, i => i >= (crowd.n0 ?? crowd.n) && crowd.loop[i] === 5);
   // le modèle choisi pour ne pas ressembler aux voisins remplace celui tiré par la simulation, qui n'en fait rien
   crowd.pf.set(tn.modele);
   const look = (slot: number, i: number) => { const mo = FOULE[crowd.pf[i]]; people.look(slot, mo.repli, tn.haut[i], GENRE_FOULE, { rang: mo.rang, t: tn.t, o: i * TENUE }); };

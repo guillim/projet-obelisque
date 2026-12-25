@@ -8,7 +8,7 @@ import { ATTENTE_MS, CACHE_PROCHES, cacheProches, lireModele, type Lu } from '..
 import { EMPREINTES } from '../src/personnages/paquet-empreintes';
 import { deBase64 } from '../src/hd';
 import { inflateRaw } from '../src/blob';
-import { PROCHES_VERSION } from '../src/personnages/paquet';
+import { COPIE_VERSION } from '../src/personnages/paquet';
 import { fichierPaquet } from './paquet-commite';
 
 type Boite = Map<string, ArrayBuffer>;
@@ -26,7 +26,7 @@ function faux(o: { plein?: boolean; muet?: boolean; sourd?: boolean; refuse?: bo
 }
 const fichier = (nom: string): ArrayBuffer => { const b = readFileSync(new URL('../public/tex/' + nom, import.meta.url)) as Uint8Array; return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
 // la version du paquet que la page demande (paquet.ts) : les noms des fichiers et du cache en dépendent
-const V = PROCHES_VERSION;
+const V = COPIE_VERSION;
 const H1N = `${V}-h1-n.ktx2.txt`, F1N = `${V}-f1-n.ktx2.txt`, GEO = `${V}-h1-geo.txt`, MANIF = `${V}-manifeste.txt`, url = (n: string) => 'http://x/tex/' + n, NOM = CACHE_PROCHES + V;
 const tous = (n: number, v: number) => new Uint8Array(n).fill(v).buffer as ArrayBuffer, repos = () => new Promise(ok => setTimeout(ok, 5));
 const MAN = JSON.parse(fichierPaquet('manifeste')) as { modeles: { nom: string; fichiers: { geo: { taille: number } } }[] };

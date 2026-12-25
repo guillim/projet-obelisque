@@ -239,7 +239,7 @@ describe('gestes de celui qui parle, hanches entre voisins, tête vers l\'orateu
     for (let i = 0; i < c.n; i++) if (l0[i] === 4) expect(atts.qui[i], 'personne ' + i).toBe(1);
   });
   it('mains sur les hanches : jamais deux voisins à moins de RAYON_H m, maintien fixe ou attitude ; le tirage d\'origine en compte', () => {
-    const frais = tenuesFoule(c.n, c.pf, c.hx, c.hy, i => i >= c.n0 && c.amb.kind[i] === 1).t, fixe0 = (i: number) => debout(i) && (frais[i * TENUE + 12] === 8 || frais[i * TENUE + 12] === 11);
+    const frais = tenuesFoule(c.n, c.hx, c.hy, i => i >= c.n0 && c.amb.kind[i] === 1).t, fixe0 = (i: number) => debout(i) && (frais[i * TENUE + 12] === 8 || frais[i * TENUE + 12] === 11);
     const paires = (f: (i: number) => boolean) => { let n = 0; for (let i = c.n0; i < c.n; i++) if (f(i)) for (let j = c.n0; j < i; j++) if (f(j) && Math.hypot(c.hx[i] - c.hx[j], c.hy[i] - c.hy[j]) < RAYON_H) n++; return n; };
     const avant = paires(fixe0), apres = paires(hancheFixe), trop = hanchesEnTrop(c.n, fixe0, c.hx, c.hy);
     // fixe à côté d'une attitude « hanches » tenue : compté sur 1 200 s, avec l'horaire du jeu et avec celui de T310 (sans le masque)
