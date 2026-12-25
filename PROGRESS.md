@@ -6098,3 +6098,11 @@ Détail, mesures et limites : `docs/lieux/tronchet.md` (T383), `docs/lieux/royal
 - `t383-raccord.test.mjs`, 7 essais : joint du sol, traversée, mêmes faîtes, même église, angles bâtis, serveur d'avant, lignée. Celui des angles échouait sur les paquets d'avant la correction.
 - Sonde : hors `#test` (qui ne charge jamais les zones), `/?zones=1#boucle`.
 - Tronchet v1 ne se rebâtissait pas à l'octet près (786 356 → 820 048) : cause non cherchée.
+
+## T385 — Boulevard Haussmann, brouillon du lieu (25 Dec)
+
+- L'outil de brouillon travaille dans un repère tourné (`RepereLieu`, `style.repere`) : relevé et soleil tournés à l'entrée, tout le reste ramené au jeu à la sortie. Pages de bordures et de peinture cuites dans le repère du jeu (le shader les lit par la position dans le monde), feuille de sol repliée en deux colonnes. `havre` s'en servira avec cap 124,7.
+- `volumes.py` : magasins à tours ou à gradins, monument nu, passerelles, rue au loin avec pavillon à horloge.
+- `horsJeu` : `HORS_JEU` dans `shared/lieux/index.ts`, lu par le contrôle et ses essais seulement ; la sonde ouvre un tel lieu seul, par un catalogue écrit le temps de la construction.
+- Paquets livrés non touchés. Rebâtis sur un relevé du jour, `tronchet` et `royale` sortent identiques avec l'outil d'avant et celui-ci, mais aucun des deux ne redonne le fichier versionné (déjà noté en T383) ; `tuileries` le redonne.
+- Un `floodfill` de Pillow sur une image tirée d'un tableau numpy ne fait rien sans `.copy()`.

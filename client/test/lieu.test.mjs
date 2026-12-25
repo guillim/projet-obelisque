@@ -1,14 +1,14 @@
 // T361 : contrôle d'acceptation de chaque lieu de `ZONES` (docs/lieux/controle.md), les mêmes règles que `node test/lieu.mjs <nom>`.
 // Puis chaque règle est montrée en défaut sur une copie abîmée : d'un lieu déjà monté, on change une pièce (paquet, solides, dessin).
 import { describe, expect, it } from 'vitest';
-import { BAS, charger, controler, EAUX, EXCEPTIONS, juger, marcher, OEIL, PAS, preparer, ZONES } from './lieu/index.mjs';
+import { BAS, charger, controler, EAUX, EXCEPTIONS, HORS_JEU, juger, marcher, OEIL, PAS, preparer, ZONES } from './lieu/index.mjs';
 
 const lieux = new Map();
-for (const z of ZONES) { const { cat, paquet } = await charger(z.nom); lieux.set(z.nom, preparer(cat, paquet)); }
+for (const z of [...ZONES, ...HORS_JEU]) { const { cat, paquet } = await charger(z.nom); lieux.set(z.nom, preparer(cat, paquet)); }
 const resultats = new Map([...lieux].map(([nom, k]) => [nom, controler(k)]));
 
 describe('lieux', () => {
-  for (const { nom } of ZONES) it(`${nom} : toutes les règles passent, aux exceptions connues près`, () => {
+  for (const { nom } of [...ZONES, ...HORS_JEU]) it(`${nom} : toutes les règles passent, aux exceptions connues près`, () => {
     const r = juger(nom, structuredClone(resultats.get(nom)), EXCEPTIONS);
     expect(Object.entries(r).filter(([, v]) => !v.ok).map(([id, v]) => `${id} : ${v.mesure} ${JSON.stringify(v.points)}`)).toEqual([]);
     // une exception devenue inutile est une ligne à retirer
