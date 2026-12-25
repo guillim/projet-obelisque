@@ -21,8 +21,8 @@ export const WORLD = PLACE;
 export const inWorld = (x: number, y: number, m = 0) => Math.abs(x) <= WORLD.halfW - m && Math.abs(y) <= WORLD.halfH - m;
 
 export type StaticShape =
-  | { kind: 'circle'; x: number; y: number; r: number; tag: string }
-  | { kind: 'box'; x: number; y: number; hw: number; hh: number; tag: string;
+  | { kind: 'circle'; x: number; y: number; r: number; tag: string; horsVoitures?: boolean }
+  | { kind: 'box'; x: number; y: number; hw: number; hh: number; tag: string; horsVoitures?: boolean;
       /** Boîte tournée : cosinus et sinus de l'angle de son côté « hw » avec l'axe x (absents : boîte droite). */
       ca?: number; sa?: number };
 export type BoxShape = Extract<StaticShape, { kind: 'box' }>;
@@ -625,7 +625,11 @@ export const SOLIDS: SolidShape[] = [...STATICS.map(s => ({ ...s, z: staticZ(s) 
 // c'est déjà fait. Le client n'appelle `fermerZone` ni avec son joueur ni avec rien de mobile dans la zone (T195, zones/cycle.ts).
 export function ouvrirZone(z: ZoneSim, porte: number): void {
   if (zoneOuverte(z.nom)) return;
-  inscrire(z); for (const b of z.solides) { STATICS.push(b); SOLIDS.push(b); }
+  inscrire(z); for (const b of z.solides) {
+    // T192 : tout entier au-delà de la place dans une zone à pied : aucune voiture ne peut l'atteindre (car.ts l'ignore)
+    if (z.pietons) { const e = b.kind === 'circle' ? b.r : b.hw + b.hh; if (Math.abs(b.x) - e > WORLD.halfW || Math.abs(b.y) - e > WORLD.halfH) b.horsVoitures = true; }
+    STATICS.push(b); SOLIDS.push(b);
+  }
   if (porte < 0) GRILLE.cible = 1; else PORTE_MIN[porte] = 1;
 }
 export function fermerZone(nom: string, porte: number): void {

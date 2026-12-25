@@ -138,7 +138,8 @@ function avance(s: CarState, c: CarConfig, dt: number): void {
     const m = ecartV(s) + rayonV(s) + d + 0.5;
     proches.length = 0;
     for (let i = 0; i < STATICS.length; i++) {
-      const sh = STATICS[i], e = m + (sh.kind === 'circle' ? sh.r : Math.max(sh.hw, sh.hh) * 1.5);
+      const sh = STATICS[i]; if (sh.horsVoitures) continue;
+      const e = m + (sh.kind === 'circle' ? sh.r : Math.max(sh.hw, sh.hh) * 1.5);
       if (Math.abs(s.x - sh.x) <= e && Math.abs(s.y - sh.y) <= e) proches.push(i);
     }
     if (proches.length) n = Math.ceil(d / PAS_M);
@@ -168,7 +169,7 @@ function enfonce(s: CarState, x: number, y: number, h: number): number {
     const off = k === 0 ? O : k === 1 ? -O : 0, px = x + cos * off, py = y + sin * off;
     if (k < 2) m = Math.max(m, horsAire(px, py, R, AIRES_V));
     for (let i = 0; i < STATICS.length; i++) {
-      const sh = STATICS[i]; if (k === 2 && !fin(sh)) continue;
+      const sh = STATICS[i]; if (sh.horsVoitures || k === 2 && !fin(sh)) continue;
       const e = R + (sh.kind === 'circle' ? sh.r : Math.max(sh.hw, sh.hh) * 1.5);
       if (Math.abs(px - sh.x) > e || Math.abs(py - sh.y) > e) continue;
       m = Math.max(m, R - staticGap(sh, px, py));
@@ -232,7 +233,7 @@ function collide(s: CarState, c: CarConfig, liste: readonly number[] | null = nu
   for (let k = 0; k < 3; k++) {
     const off = k === 0 ? O : k === 1 ? -O : 0;
     for (let i = 0; i < n; i++) {
-      const sh = STATICS[liste ? liste[i] : i]; if (k === 2 && !fin(sh)) continue;
+      const sh = STATICS[liste ? liste[i] : i]; if (sh.horsVoitures || k === 2 && !fin(sh)) continue;
       collideCircleShape(s, c, s.x + cos * off, s.y + sin * off, sh);
     }
     if (k === 2) break;
