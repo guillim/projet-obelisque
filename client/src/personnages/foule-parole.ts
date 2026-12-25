@@ -45,8 +45,9 @@ export interface Paroles {
   /** Tangage (rad, vers le bas négatif) d'un hochement de tête d'auditeur ; part (0 à 1) d'un rire. */
   hoche(i: number, t: number): number; rire(i: number, t: number): number;
 }
-/** n personnes ; les groupes qui discutent. */
-export function parolesFoule(n: number, groupes: readonly GroupeParole[]): Paroles {
+/** n personnes ; les groupes qui discutent ; present : elle n'est pas sortie de la foule. Les tours vont à ceux qui sont là (T353) : resté
+ *  seul, on se tait, le bras rendu au prochain moment où il pend ; l'orateur parti, son tour est fini. Rien ne reprend en cours de tour. */
+export function parolesFoule(n: number, groupes: readonly GroupeParole[], present: (i: number) => boolean = () => true): Paroles {
   const groupe = new Int16Array(n).fill(-1), prends = new Uint8Array(n);
   groupes.forEach((g, k) => { for (const i of g.gens) groupe[i] = k; for (const i of g.orateurs) prends[i] = 1; });
   const duree = groupes.map((_, g) => entre(TOUR, tirage(g, 900))), dec = groupes.map((_, g) => tirage(g, 901) * 50);
@@ -54,11 +55,23 @@ export function parolesFoule(n: number, groupes: readonly GroupeParole[]): Parol
   const numero = (g: number, t: number) => { let k = Math.floor((t + dec[g]) / duree[g]); if (t < debut(g, k)) k--; else if (t >= debut(g, k + 1)) k++; return k; };
   // les tours pairs sont tirés seuls ; un tour impair prend quelqu'un d'autre que celui d'avant et celui d'après (à deux : chacun le sien)
   const pair = (g: number, k: number) => { const o = groupes[g].orateurs; return o[o.length < 3 ? 0 : Math.floor(tirage(g, 5000 + k) * o.length)]; };
-  const qui = (g: number, k: number) => {
+  const tire = (g: number, k: number) => {
     if ((k & 1) === 0) return pair(g, k);
     const o = groupes[g].orateurs, a = pair(g, k - 1), b = pair(g, k + 1), r = Math.floor(tirage(g, 5000 + k) * o.length);
     for (let e = 0; e < o.length; e++) { const i = o[(r + e) % o.length]; if (i !== a && i !== b) return i; }
     return o[0] === a ? o[1] : o[0];
+  };
+  const seul = (g: number) => { let m = 0; for (const i of groupes[g].gens) if (present(i)) m++; return m < 2; };
+  // qui tient le tour k, fixé la première fois qu'on le demande (−1 : personne) ; quatre tours gardés par groupe (d'avant, en cours, d'après)
+  const tour = new Int32Array(groupes.length * 4).fill(-2147483648), tenu = new Int16Array(groupes.length * 4);
+  const qui = (g: number, k: number): number => {
+    const c = g * 4 + (k & 3);
+    if (tour[c] !== k) {
+      tour[c] = k; let i = seul(g) ? -1 : tire(g, k);
+      if (i >= 0 && !present(i)) { const o = groupes[g].orateurs.filter(present); i = o.length ? o[Math.floor(tirage(g, 7000 + k) * o.length)] : -1; }
+      tenu[c] = i;
+    } else if (tenu[c] >= 0 && !present(tenu[c])) tenu[c] = -1;
+    return tenu[c];
   };
   const rit = (g: number, k: number) => tirage(g, 9000 + k) < RIRE && debut(g, k + 2) - debut(g, k + 1) > RIRE_MIN;
   // trajet du tour k du groupe g : intervalles (fin en s depuis le début du tour, axe, de, à), gardé par groupe tant que le tour dure
@@ -83,14 +96,24 @@ export function parolesFoule(n: number, groupes: readonly GroupeParole[]): Parol
     nT[g] = m;
   };
   const intervalle = (g: number, t: number): number => { const k = numero(g, t); trajet(g, k); const o = g * MAX * 4, s = t - debut(g, k); let j = 0; while (j < nT[g] && T[o + j * 4] <= s) j++; return j < nT[g] ? o + j * 4 : -1; };
-  const orateur = (g: number, t: number) => qui(g, numero(g, t)), parle = (i: number, t: number) => prends[i] === 1 && orateur(groupe[i], t) === i;
+  const orateur = (g: number, t: number) => qui(g, numero(g, t));
+  /** Avancement du geste de qui tient la parole à l'instant t. */
+  const avance = (g: number, t: number): number => {
+    const q = intervalle(g, t); if (q < 0) return 0;
+    const s = t - debut(g, numero(g, t)), d0 = q > g * MAX * 4 ? T[q - 4] : 0; return T[q + 2] + (T[q + 3] - T[q + 2]) * sstep(d0, T[q], s);
+  };
+  const parle = (i: number, t: number): boolean => {
+    if (prends[i] !== 1) return false;
+    const g = groupe[i]; if (orateur(g, t) !== i) return false;
+    // resté seul au milieu de son tour : il finit son geste, puis se tait
+    // (le passage aux mains ouvertes commence à 0 les bras levés : il ne compte pas)
+    if (seul(g) && avance(g, t) < 0.02 && T[intervalle(g, t) + 1] !== PASSE_EO) { tenu[g * 4 + (numero(g, t) & 3)] = -1; return false; }
+    return true;
+  };
   return {
     groupe, prend: i => prends[i] === 1, orateur, numero, debut, parle,
     axe(i, t) { if (!parle(i, t)) return 0; const q = intervalle(groupe[i], t); return q < 0 ? 0 : T[q + 1]; },
-    place(i, t) {
-      if (!parle(i, t)) return 0; const g = groupe[i], q = intervalle(g, t); if (q < 0) return 0;
-      const s = t - debut(g, numero(g, t)), d0 = q > g * MAX * 4 ? T[q - 4] : 0; return T[q + 2] + (T[q + 3] - T[q + 2]) * sstep(d0, T[q], s);
-    },
+    place: (i, t) => parle(i, t) ? avance(groupe[i], t) : 0,
     bras(i, t) {
       if (!prends[i]) return 1; const g = groupe[i], k = numero(g, t); let w = 1;
       if (qui(g, k) === i) w = 1 - sstep(-AVANT, APRES, t - debut(g, k));
@@ -100,15 +123,22 @@ export function parolesFoule(n: number, groupes: readonly GroupeParole[]): Parol
     },
     vers(i, t) {
       const g = groupe[i]; if (g < 0) return -1;
-      if (parle(i, t)) { const l = groupes[g].gens, k = numero(g, t), r = Math.floor(tirage(i, 30000 + k * 16 + Math.floor((t - debut(g, k)) / REGARD)) * (l.length - 1)), j = l.indexOf(i); return l[r < j ? r : r + 1]; }
-      const o = orateur(g, t - entre(DELAI, tirage(i, 40000 + numero(g, t)))); return o === i ? orateur(g, t) : o;
+      if (parle(i, t)) {
+        const l = groupes[g].gens, k = numero(g, t); let m = 0;
+        for (const j of l) if (j !== i && present(j)) m++;
+        let r = Math.floor(tirage(i, 30000 + k * 16 + Math.floor((t - debut(g, k)) / REGARD)) * m);
+        for (const j of l) if (j !== i && present(j) && r-- === 0) return j;
+        return -1;
+      }
+      const o = orateur(g, t - entre(DELAI, tirage(i, 40000 + numero(g, t)))), v = o === i ? orateur(g, t) : o;
+      return v >= 0 && present(v) ? v : -1;
     },
     hoche(i, t) {
-      if (groupe[i] < 0 || parle(i, t)) return 0; const u = t / HOCHE_T + tirage(i, 904), k = Math.floor(u); if (tirage(i, 50000 + k) > HOCHE) return 0;
+      if (groupe[i] < 0 || parle(i, t) || seul(groupe[i])) return 0; const u = t / HOCHE_T + tirage(i, 904), k = Math.floor(u); if (tirage(i, 50000 + k) > HOCHE) return 0;
       const s = (u - k) * HOCHE_T / HOCHE_D; return s >= 1 ? 0 : -HOCHE_A * (0.6 + 0.4 * tirage(i, 60000 + k)) * Math.sin(2 * Math.PI * s) ** 2 * (1 - 0.5 * s);
     },
     rire(i, t) {
-      const g = groupe[i]; if (g < 0) return 0; const k = numero(g, t + 0.3) - 1; if (!rit(g, k) || tirage(i, 70000 + k) < 0.2) return 0;
+      const g = groupe[i]; if (g < 0 || seul(g)) return 0; const k = numero(g, t + 0.3) - 1; if (!rit(g, k) || tirage(i, 70000 + k) < 0.2) return 0;
       const s = t - debut(g, k + 1) + 0.3 - 0.35 * tirage(i, 80000 + k); return sstep(0, 0.25, s) * (1 - sstep(RIRE_T - 0.75, RIRE_T - 0.05, s));
     },
   };

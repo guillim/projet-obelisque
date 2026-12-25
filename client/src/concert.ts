@@ -262,7 +262,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   const appuye = (i: number) => (tn.t[i * TENUE + 12] === 6 || tn.t[i * TENUE + 12] === 7 ? 1 : 0) + (parleur(i) ? 2 : 0);
   const parlent: GroupeParole[] = [...cercles.values()].filter(m => m.some(parleur)).map(gens => {
     const orateurs = gens.filter(i => !tels.role[i]).sort((i, j) => appuye(j) - appuye(i) || i - j).slice(0, 3); for (const i of orateurs) if (!appuye(i)) tn.t[i * TENUE + 12] = 6 + (i & 1);
-    return { gens, orateurs }; }).filter(g => g.orateurs.length > 1), paroles = parolesFoule(crowd.n, parlent);
+    return { gens, orateurs }; }).filter(g => g.orateurs.length > 1), paroles = parolesFoule(crowd.n, parlent, i => !crowd.out[i]);
   const atts = attitudesFoule(crowd.n, i => { const m = tn.t[i * TENUE + 12]; return parleur(i) || calme[i] || i >= n0 && !marcheur(i) && !crowd.assis?.[i] && crowd.loop[i] === 3 && !tels.role[i] && (m === 6 || m === 7) ? m - 6 : -1; },
     i => (porte(graineTenue(tn.t, i * TENUE), false) & (SAC | SACOCHE)) !== 0, hxT, crowd.hy, sansHanches(crowd.n, hanche, hxT, crowd.hy));
   /** Debout sans rien faire d'autre : à l'attente, dans une conversation, ou au concert sans danser. */

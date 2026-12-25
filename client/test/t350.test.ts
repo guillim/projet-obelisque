@@ -12,7 +12,7 @@ import { chargerPaquet } from './main-tenue.test';
 import { buildConcertView, type ConcertView } from '../src/concert';
 import { FOULE } from '../src/personnages/foule';
 import { B } from '../src/personnages/squelette';
-import { parolesFoule, type Paroles } from '../src/personnages/foule-parole';
+import { PASSE_EO, parolesFoule, type Paroles } from '../src/personnages/foule-parole';
 
 declare const process: { env: Record<string, string | undefined>; stderr: { write(s: string): unknown } };
 const dire = (...a: unknown[]) => { if (process.env.T350_MESURE) process.stderr.write('T350 ' + a.join(' ') + '\n'); };
@@ -77,6 +77,42 @@ describe('tour de parole (B670)', () => {
       t += 0.002; cadrer(a, 9); decale = Math.max(decale, pas(av[0], corps(a), MAINS), pas(av[1], corps(z), MAINS)); }
     dire('passages', n, ': main par image', mains.map(x => (100 * x).toFixed(1)).join(' / '), 'cm (60 / 120 Hz), pied', (100 * pieds).toFixed(2), 'cm ; 2 ms', (100 * decale).toFixed(2), 'cm ; course', (100 * bras).toFixed(0), 'cm');
     expect(n).toBe(10); expect(mains[0]).toBeLessThan(0.05); expect(mains[1]).toBeLessThan(0.028); expect(pieds).toBeLessThan(0.006); expect(decale).toBeLessThan(0.006); expect(bras).toBeGreaterThan(0.25);
+  });
+
+  it('l\'un d\'une paire parti : personne ne parle à personne, bras rendus sans saut ; revenu, les tours reprennent au tour suivant (T353)', () => {
+    const paires = vue.cercles.filter(q => q.gens.length === 2), parti = new Uint8Array(c.n);
+    expect(paires.length).toBeGreaterThan(8);
+    const p = parolesFoule(c.n, vue.cercles, i => !parti[i]);
+    let apres = 0, total = 0, saut = 0, reprises = 0;
+    // saut : avancement du geste à l'image où la parole est prise ou rendue (0 : bras le long du corps, sauf au passage aux mains ouvertes)
+    const bouts = (i: number, de: number, a: number, voir: (u: number) => void) => {
+      let avant = p.parle(i, de), x = p.place(i, de), axe = p.axe(i, de);
+      for (let u = de; u < a; u += 1 / 60) {
+        const la = p.parle(i, u), y = p.place(i, u), z = p.axe(i, u);
+        if (la !== avant) saut = Math.max(saut, la ? (z === PASSE_EO ? 9 : y) : axe === PASSE_EO ? 9 : x);
+        avant = la; x = y; axe = z; voir(u);
+      }
+    };
+    for (const q of paires) {
+      const g = vue.cercles.indexOf(q), [a, b] = q.gens;
+      // parti au beau milieu d'un tour, à son geste le plus ample
+      let t = T0; while (!(p.parle(a, t) && p.place(a, t) > 1.2)) t += 0.05;
+      parti[b] = 1;
+      let muet = -1;
+      bouts(a, t, t + 60, u => {
+        if (muet < 0 && !p.parle(a, u)) muet = u - t;
+        if (muet >= 0) { total++; if (p.parle(a, u)) apres++; expect(p.hoche(a, u) + p.rire(a, u)).toBe(0); }
+      });
+      expect(muet).toBeGreaterThan(0); expect(muet).toBeLessThan(14);
+      expect(p.orateur(g, t + 30)).toBe(-1); expect(p.bras(a, t + 30)).toBe(1); expect(p.vers(a, t + 30)).toBe(-1);
+      // l'absent ne parle jamais
+      parti[b] = 0; parti[a] = 1;
+      for (let u = t + 100; u < t + 130; u += 0.1) expect(p.parle(a, u)).toBe(false);
+      parti[a] = 0;
+      for (const i of [a, b]) bouts(i, t + 200, t + 260, u => { if (p.parle(i, u)) reprises++; });
+    }
+    dire('paires', paires.length, 'saut de geste au plus', saut.toFixed(3), 'tours après le départ', apres, 'sur', total);
+    expect(apres).toBe(0); expect(saut).toBeLessThan(0.1); expect(reprises).toBeGreaterThan(paires.length * 2000);
   });
 });
 
