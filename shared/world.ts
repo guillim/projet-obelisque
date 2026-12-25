@@ -79,6 +79,8 @@ export function surfaceAt(x: number, y: number): Surface {
   if (AIRES.length !== 0 && !inWorld(x, y) && dansZone(x, y)) return trottoirZone(x, y) ? 'walk' : 'road';
   if (Math.abs(x) < 17 && Math.abs(y) < 80 && inPoly(OSM_ISLAND, x, y)) return 'island';
   if (Math.abs(x) > 18 && Math.abs(x) < 92 && Math.abs(y) < 130) for (let i = 0; i < BLOCKS.length; i++) if (inPoly(BLOCKS[i], x, y)) return 'block';
+  // T194 : au carrefour Saint-Honoré, la rue transversale où tournent les voitures est une chaussée, zone ouverte ou non
+  if (y > 347.5 && y < 365.5 && Math.abs(x) < 26) return 'road';
   if (y > EDGE.north && Math.abs(x) > EDGE.royaleHalf) return 'walk';
   if (y < EDGE.south && Math.abs(x) > EDGE.bridgeHalf) return 'walk';
   if (x > EDGE.east && Math.abs(y) > EDGE.gateHalf) return 'walk';

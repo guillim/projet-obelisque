@@ -144,10 +144,12 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // de promenade ni à moins de 2,5 m d'un passage piéton (deux-roues.test.ts).
 // T245, dernière passe : graine 0 relevée exprès de 70 à 100 s, deux lancers identiques : on cède aussi à l'allure de qui vient sur soi, sinon un
 // coureur traversait qui attend à la file ; sans ce terme (`va`), celles d'avant reviennent (vérifié).
+// T194 : les trois graines relevées exprès, deux lancers identiques : la circulation tourne au carrefour Saint-Honoré, ses voitures
+// n'arrivent plus aux mêmes instants sur la place.
 const S = 100, GOLD: Record<number, string[]> = {
-  0: ['2b5a441c', '52f5826f', '73dfb9ed', '9bcb36d4', 'b2c90ca0', '2a5800a8', '2ae7f172', 'd27c97ba', 'ddfcd745', 'a24ead60'],
-  1: ['6006df1a', '7b8ffd68', 'ed3da7a8', '6f491bc4', 'f86175d0', '56cb6d97', '8ddbcc61', '03cb2bca', 'a8a68200', '3578b760'],
-  2: ['80b4e7e5', '08518ca2', '0d34d811', '4bc35d32', 'da729343', '363fafb1', 'd3054a09', 'a37fbb69', '77666373', '1c2c0980'],
+  0: ['5aede90f', 'f2fb9b66', 'b842f87f', 'f4cafe22', 'b4a0ac0a', '3ac06b65', 'fb90b756', 'fd32f9d3', '456d2902', '3f694377'],
+  1: ['56ae3141', 'd073878d', '73121fea', '26ff0e32', 'd22beb3a', '7691b08c', 'e42481d4', '26bca015', '48a05adb', '58a57f97'],
+  2: ['42851dbe', '2baf7fff', 'be5b2113', '7d6c113c', 'fe0233db', 'd2396393', '30bad976', '9dbd13ec', 'a037a826', '8addc95e'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

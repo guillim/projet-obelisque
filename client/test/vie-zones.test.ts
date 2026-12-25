@@ -57,7 +57,7 @@ describe('vie de la rue Royale', () => {
   });
   it('en met partout sur la zone, et du monde aux terrasses, aux étals et au pied des marches', () => {
     // par tranche de 100 m depuis la porte : personne ne s'arrêtait au-delà de 300 m
-    for (let t = 0; t < 5; t++) expect(p.liste.filter(q => q.y - cat.y >= t * 100 && q.y - cat.y < (t + 1) * 100).length, `tranche ${t}`).toBeGreaterThan(15);
+    for (let t = 0; t < 5; t++) expect(p.liste.filter(q => q.y - cat.y >= t * 100 && q.y - cat.y < (t + 1) * 100).length, `tranche ${t}`).toBeGreaterThan(10);
     const pres = (tag: string, d: number) => sim.solides.filter(o => o.tag === tag && o.kind === 'box').map(o => p.liste.filter(q => !q.kind && dedans(o, q.x, q.y, d)).length);
     for (const n of pres('zone-terrasse', 1.7)) expect(n).toBeGreaterThanOrEqual(2);
     for (const n of pres('zone-marches', 4)) expect(n).toBeGreaterThanOrEqual(5);

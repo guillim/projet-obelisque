@@ -60,7 +60,7 @@ class Phone {
         this.ws.onmessage = e => { const o = JSON.parse(String(e.data)); this.log.push(o); if (o.t === 'welcome')
             this.id = o.id; };
         await new Promise((res, rej) => { this.ws.onopen = res; this.ws.onerror = rej; });
-        this.send({ t: 'hello', v: PROTO, name: this.typed, color: 0x3f78c9, pf: 1, ...plus });
+        this.send({ t: 'hello', v: PROTO, name: this.typed, color: 0x3f78c9, pf: 1, vo: VOIES, ...plus });   // `vo: undefined` : une page d'avant T194
         await this.wait(o => o.t === 'welcome');
         return this;
     }
@@ -492,7 +492,7 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         B.send({ t: 'release', x: B.x, y: B.y, h: 0 }); B.m = 0; B.at(B.x, B.y, { vx: 9, vy: 9 }); r = await A.voit(B); expect(r.length).toBe(11);
     });
     it('T194 : une page qui connaît les voies et une page d\u2019avant reçoivent les mêmes voitures, chacune sur ses voies', async () => {
-        const neuve = await new Phone('neuve').open({ vo: VOIES }), vieille = await new Phone('vieille').open();
+        const neuve = await new Phone('neuve').open({ vo: VOIES }), vieille = await new Phone('vieille').open({ vo: undefined });
         expect(neuve.log.find(o => o.t === 'welcome').vo).toBe(VOIES);
         let parties = 0;
         // 60 s d'horloge du serveur : plusieurs voitures passent le carrefour
