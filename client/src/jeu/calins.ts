@@ -9,7 +9,7 @@ import { collideStatics } from '@shared/walker';
 import { free, lunging } from '@shared/actor';
 import type { VueChute } from '@shared/chute';
 import { HUG_GESTURE_S, HUG_NEAR, HUG_PART, HUG_PART_S, HUG_SIDE, HUG_TURN_S, hugApart, hugGoal, hugGoalNet, hugPart, hugPlace, hugSkew, lullBody, hugStep, hugTurn, type HugGoal } from '@shared/hug';
-import { A_HUG, onHugged } from '@shared/npc';
+import { A_HUG, coupRendu, onHugged } from '@shared/npc';
 import { befriend, provokedBy, rescue, unfriend, type Lead } from '@shared/friend';
 import { aloft, BAL_PED_CD, BAL_REACH_Z, endFlight, flying, holding, lowBody, lowCars, startFlight, takeBalloon, BALLOON_SPOTS } from '@shared/balloon';
 import { EV_HUGGED } from '@shared/emote';
@@ -70,7 +70,7 @@ export function onHug(from: number, to: number, m?: { x: number; y: number; x2: 
   }
   if (tk >= 0) lullBody(peds[tk]);                                                 // shared/hug.ts
   if (tk >= 0 && fk !== NOBODY) npcReact(to, EV_HUGGED);   // émoji : seulement si celui qui câline a un corps ici (comme les coups)
-  if (tk >= 0) onHugged(minds[tk], fk);                                               // il rendra peut-être le câlin
+  if (tk >= 0) onHugged(minds[tk], fk, minds);                                               // il rendra peut-être le câlin
   if (fk === K_ME && tk >= 0) makeFriend(tk, K_ME);                                          // T22 : il devient mon ami et me suit
 }
 // --- Amis (T22, shared/friend.ts) : qui est câliné par un joueur le suit 2 min, des cœurs au-dessus de la tête, et le défend ---
@@ -100,7 +100,7 @@ export function rescueMe(from: number): void {
   if (from === NOBODY) return;
   groupOf.length = 0;
   if (from >= 0 && peds[from].grp >= 0) for (let j = 0; j < PED_N; j++) if (peds[j].grp === peds[from].grp) groupOf.push(j);
-  const provoked = provokedBy(hitByMe, from, groupOf, nowMs / 1000);
+  const provoked = provokedBy(hitByMe, from, groupOf, nowMs / 1000) || coupRendu(minds, from, K_ME);   // T314 : il me rend mon coup
   rescue(minds, K_ME, from, j => j !== from && shown(j) && hypot(peds[j].st.x - walker.x, peds[j].st.y - walker.y) < 14, provoked);
 }
 // Position de la personne suivie : moi (à pied ou en voiture), ou un autre joueur ; null si elle a disparu. En vol (ballon, T25), on

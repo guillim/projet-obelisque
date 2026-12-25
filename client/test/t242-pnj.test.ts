@@ -13,7 +13,7 @@ vi.mock('../src/jeu/reseau', () => ({ remotes: [] }));
 vi.mock('../src/net', () => ({ net: { online: false }, sendGuard: rien, sendState: rien }));
 vi.mock('../src/decor/noel', () => ({ enNoel: () => false }));
 vi.mock('../src/people', () => ({ ACT_TAKE: 9 }));
-for (const m of ['plaquage', 'calins', 'foule', 'escalade']) vi.doMock(`../src/jeu/${m}`, vide);
+for (const m of ['plaquage', 'calins', 'foule', 'escalade', 'emoticones']) vi.doMock(`../src/jeu/${m}`, vide);
 vi.doMock('../src/audio', vide);
 
 const { mondeFactice } = await import('./monde-factice'), { makeCrepes, VENDOR } = await import('@shared/crepes'), { MODELES, PLACES } = await import('../src/personnages/sosies');
