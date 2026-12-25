@@ -185,6 +185,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B714 | T362 : découper les deux `construire`, sortir bassins, balustrades, buvettes, étals  ; `zones.md`. |
 | B730 | T380: rotated `aire` boxes in the catalogue (fifth number, angle): `boiteAire`, `zoneEn`, server, draft tool, control | todo |
 | B731 | T380: a zone behind a zone (rue Tronchet opens behind the rue Royale, not on the square): life cycle and gate to decide | todo |
+| B714 | Église, terrasses à massifs et semis de statues encore hors de la bibliothèque des lieux (T363) | todo |
+| B716 | T363 : avant un lieu à l'ouest ou au sud, découper le lointain de la place (`lointain-ville`, `t210-massifs`, dalle de `decor/bords.ts`) en pièces remplaçables | todo |
+| B717 | T363 : brouillon `rue` autour d'une place à monument : façades et voitures manquent derrière | todo |
 
 ## For later: multiplayer and server deployment
 

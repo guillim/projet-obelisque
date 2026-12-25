@@ -1,42 +1,60 @@
-# Fiches de lieux et bibliothèque commune (T362)
+# Fiches de lieux et bibliothèque commune (T362, T363)
 
 ## Dossiers
 
 - `tools/lieux/<nom>/fiche.json` : tout ce qui est donnée ; `empreinte.json` à côté (écrite par la construction).
 - `tools/lieux/commun/` : bibliothèque ; `fiches.py` (lecture, génération, empreinte).
-- `shared/lieux/<nom>.ts` et `index.ts` : **générés**, jamais à la main. `shared/zones.ts` les rassemble (`ZONES`, `ROYALE_MURS`).
-- Le code propre aux deux lieux reste dans `tools/map/zones_royale*.py` et `zones_tuileries*.py`.
+- `shared/lieux/<nom>.ts` et `index.ts` : **générés**, jamais à la main.
+- Le code propre aux deux lieux reste dans `tools/map/zones_royale*.py` et `zones_tuileries*.py`, qui appellent la bibliothèque : après y avoir touché, reconstruire les deux et comparer (`git status` ne doit montrer aucun paquet).
 
 ## Champs de la fiche
 
-`//` notes ; `rang` (ordre du catalogue) ; `paquet` : `version` (à monter à chaque changement du paquet), `constructeur`, `releve` (`bbox`, `cadre`), `osm_bbox` (rue Royale : extrait brut), `style` (brouillon : `hauteur`, `arbres_max`) ; `catalogue` : les champs de `ZoneCat` sauf nom et version ; `exports` : constantes publiées avec le lieu.
+`//` notes ; `rang` ; `paquet` : `version` (à monter à chaque changement du paquet), `constructeur`, `releve` (`bbox`, `cadre`), `osm_bbox` (rue Royale), `style` ; `catalogue` : les champs de `ZoneCat` sauf nom et version ; `exports` : constantes publiées. `style` d'un brouillon : `genre`, `gorge` (demi-largeur de la porte), `hauteur` (corniche des immeubles sans étages au relevé), `allege` (crans d'allègement), `main` (champs du catalogue tenus à la main : `aire`, `voile`, `coiffes`, `ecran`, sinon réécrits à chaque construction).
 
 ## Commandes
 
 ```
 python3 tools/lieux/lieu.py <nom> [--releve]     # paquet, shared/lieux/, compte rendu (--releve : retélécharge)
-python3 tools/lieux/lieu.py <nom> --nouveau --cadre x0,x1,y0,y1 --porte x,y,nx,ny [--hauteur 16] --releve
+python3 tools/lieux/lieu.py <nom> --nouveau --style rue|boulevard|jardin --cadre=x0,x1,y0,y1 --releve [--porte=x,y,nx,ny] [--hauteur 20]
 python3 tools/lieux/lieu.py --catalogue          # fiche changée hors paquet : sans relevé
 ```
 
-`LIEUX_RACINE=<dossier>` : essai hors du jeu. `client/test/lieux.test.mjs` échoue si le catalogue généré ou le paquet ne suivent pas la fiche (le code des constructions n'est pas suivi). Repère : origine = obélisque, y vers la Madeleine.
+`LIEUX_RACINE=<dossier>` : essai hors du jeu. `client/test/lieux.test.mjs` échoue si catalogue ou paquet ne suivent pas la fiche. Repère : origine = obélisque, y vers la Madeleine.
 
-## Brouillon (`--nouveau`)
+## Premier jet (`--nouveau`)
 
-Sol, chaussées et bordures, immeubles sur leurs emprises, platanes, mobilier relevé ; à pied, fermé par défaut. Passants et voitures : tirés par le jeu. Limites : cadre de 213 × 344 m au plus, pas d'ombres cuites ni de trottoirs surélevés, hors des rectangles les immeubles en biais gardent des solides minces par mur ; porte et aire à régler à la main ; jamais vu dans le jeu.
+Cadre jusqu'à 250 × 500 m, posé contre une sortie de la place, d'où viennent porte, fermeture et pièces remplacées. L'aire vient du relevé. Visé : 75 % des octets et des triangles au plus (sinon allégé tout seul) ; textures jusqu'à 21 Mo sur 24.
 
-## Index de la bibliothèque
-
-| Pièce (dessin et solide) | Où |
+| Style | Donne |
 |---|---|
-| Sol, chaussées, bordures | `commun/pieces.py` `Sol` |
-| Immeubles sur emprise (façades de pierre) | `commun/pieces.py` `Rangees` |
-| Grands platanes à niveaux de détail | `commun/pieces.py` `platanes` |
-| Candélabre, borne, jardinière, corbeille, kiosque, colonne, banc, feu, potelet, cône | `commun/mobilier_rue.py` `rue` |
-| Arceau, vélo, scooter | `commun/mobilier_rue.py` `deux_roues` |
-| Socle, vase, urne, figure couchée, lampe, bancs, chaises, corbeille, garde-arbre, caisse d'oranger | `commun/mobilier_jardin.py` (le solide se pose avec la copie) |
-| Atlas de façades (arcades, ardoises, zinc) ; bois et houppiers | `map/zones_royale_facades.py`, `map/zones_royale_platanes.py` |
-| Bosquets taillés, haies, atlas découpé ; statues | `map/zones_tuileries_feuil.py`, `map/zones_tuileries_statues.py` |
-| Ombres, reliefs, murs, peinture, feuille de sol | `map/zones_outils.py` |
+| `rue` | ordonnance de pierre sur les fronts de l'axe, immeubles ordinaires ailleurs, trottoirs surélevés, passages, candélabres, bornes, terrasses, kiosques |
+| `boulevard` | avenue, platanes au bord, bosquets taillés, pelouses et allées, bancs, arceaux, pavillons ; façades si elles bordent un cinquième des rives |
+| `jardin` | murs à balustres, haie au fond, bassins avec reflet et jet, bosquets, orangers, chaises, statues, buvettes |
 
-Pas encore sortis : murs à balustres, bassins, jets, buvettes et terrasses, étals de fleurs, pelouses, passages piétons, clôtures.
+Partout : ombres cuites, bancs tournés vers la voie la plus proche, devant des sièges libre.
+
+**À faire à la main** : monuments (emprise en pierre nue), statues et œuvres précises, grilles, détails signature, enseignes, couleurs réelles, dénivelés (monde plat), quai et pont (pas de style). Vers l'ouest et le sud, découper d'abord le lointain de la place (`lointain-ville`, `t210-massifs`, chaussée de `decor/bords.ts`) : il passe à travers le lieu. Un cadre de rue s'arrête avant une place à monument (essayé jusqu'à 672 au nord : fronts et voitures manquent autour de l'église).
+
+Ensuite : `cd client && node test/lieu.mjs <nom> --images` (`controle.md`).
+
+## Bibliothèque (dessin et solide ensemble ; dans `commun/` sauf mention)
+
+| Pièce | Où, paramètres |
+|---|---|
+| Façades à relief, boutiques, bannes, combles | `facades.py` `Facades(O, F, rebond, ordre, comble).rangee(x0, y0, x1, y1, nx, ny, 'S' ordonnée / 'N' / 'P', relief 0-2, graine, coupes, maisons, toit)` |
+| Terrasse, étal de fleurs, touffe, gerbe | `commerces.py` `Commerces(F, solide, mobilier)` : `terrasse(px, s, y0, y1, toile)`, `hutte` |
+| Métro, édicule, rampe, chaînes | `voirie.py` |
+| Rives, caniveaux, roues, pied de mur, enrobé | `sol_rue.py` |
+| Feuille de sol, dalles, bordures, peinture | `sol_lieu.py` `FeuilleLieu(cadre, fond)`, `rendre_sol(nom, Fe, sol, aretes, traits, plaques)` |
+| Sol de jardin, ombres du mobilier, sol percé | `sol_jardin.py` |
+| Mur à balustres | `jardin.py` `mur_balustre(T, G, a, b, n, za, zb)` |
+| Bassin, jet, bord | `jardin.py` `Bassins(T, solide)` : `bassin(poly, h, large, creux)`, `jet_eau`, `clore` |
+| Buvette, pavillon | `jardin.py` `buvette(F, solide, x0, y0, x1, y1, vers)`, `pavillon(T, G, x0, y0, x1, y1, z0, aveugle)` (solide à part) |
+| Haie, arceaux de pelouse, massif | `jardin.py` `buis`, `haie_basse(G, solide, segs, ferme)`, `arceaux`, `massif_solide` |
+| Bosquet taillé, atlas ; statues | `map/zones_tuileries_feuil.py` `bosquet(pts, bas, haut)`, `map/zones_tuileries_statues.py` |
+| Troncs ; copies, socles | `troncs.py`, `copies.py` `modele`, `Moules.cuire`, `socle_statue` |
+| Mobilier de rue ; de jardin | `mobilier_rue.py` `rue`, `deux_roues` ; `mobilier_jardin.py` |
+| Pièce droite posée de biais | `repere.py` `Repere(F, x, y, rot, poser)` |
+| Plan : masques, aire, fronts | `plan_lieu.py` `Plan` |
+
+Restés dans leur lieu (propres à lui, ou mêlés à ses tirages) : église, ses marches et ses grilles, terrasses à parterres et rampes, usure du sable, semis des chaises et des statues, choix des platanes.
