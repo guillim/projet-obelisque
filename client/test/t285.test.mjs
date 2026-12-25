@@ -59,4 +59,20 @@ describe('jardin des Tuileries, finitions (T285)', () => {
     let le = 0, tr = 0; for (let x = 330; x < 560; x += 0.7) for (let y = -2.5; y < 2.5; y += 0.66) { le += Math.abs(sol(x + 1.4, y, 0) - sol(x, y, 0)); tr += Math.abs(sol(x, y + 1.4, 0) - sol(x, y, 0)); }
     expect(tr / le).toBeGreaterThan(1.7);
   });
+  it('étape 3, écorce : plaques gris-brun entre des fissures sombres aux bords nets, même clarté au niveau moyen', () => {
+    const m = paquet.mailles.find(q => q.nom === 'tronc'), P = m.att.position.a, C = m.att.color.a, lum = k => 0.2126 * C[k * 3] + 0.7152 * C[k * 3 + 1] + 0.0722 * C[k * 3 + 2];
+    // faces du fût (sous 3,8 m, quatre sommets à elles) : une fissure est une face étroite d'un seul ton, plus sombre que la plaque voisine
+    const faces = []; for (let i = 0; i + 5 < m.idx.length; i += 6) { const q = [m.idx[i], m.idx[i + 1], m.idx[i + 2], m.idx[i + 5]]; if (q.every(k => P[k * 3 + 1] <= 3.81) && q[3] === q[0] + 3 && q[1] === q[0] + 1) faces.push(q); }
+    const large = q => Math.hypot(P[q[1] * 3] - P[q[0] * 3], P[q[1] * 3 + 2] - P[q[0] * 3 + 2]), ton = q => q.reduce((a, k) => a + lum(k), 0) / 4;
+    const mi = faces.filter(q => P[q[0] * 3 + 1] > 0.9 && P[q[0] * 3 + 1] < 2.4), fiss = mi.filter(q => large(q) < 0.085), plaq = mi.filter(q => large(q) >= 0.085);
+    expect(fiss.length).toBe(plaq.length); expect(fiss.length).toBeGreaterThanOrEqual(16);
+    const moy = l => l.reduce((a, q) => a + ton(q), 0) / l.length; expect(moy(fiss)).toBeLessThan(0.62 * moy(plaq));
+    // bords nets : aucun sommet du fût n'est partagé entre deux faces (la couleur ne fond pas d'une plaque à sa fissure)
+    const vus = new Set(); for (const q of faces) for (const k of q) { expect(vus.has(k)).toBe(false); vus.add(k); }
+    // gris-brun : rouge sur bleu de 1,44 (1,79 avant, la teinte d'argile de la revue) ; le niveau moyen a la clarté du proche à 15 % près
+    const teinte = n => { const c = paquet.mailles.find(q => q.nom === n).att.color.a; let r = 0, b = 0; for (let k = 0; k < c.length; k += 3) { r += c[k]; b += c[k + 2]; } return r / b; };
+    for (const n of ['tronc', 'tronc-moyen', 'tronc-loin']) { expect(teinte(n), n).toBeLessThan(1.55); expect(teinte(n), n).toBeGreaterThan(1.3); }
+    const clarte = n => { const q = paquet.mailles.find(x => x.nom === n), p = q.att.position.a, c = q.att.color.a; let s = 0, k = 0; for (let i = 0; i < p.length; i += 3) if (p[i + 1] > 0.6 && p[i + 1] < 2.8) { s += 0.2126 * c[i] + 0.7152 * c[i + 1] + 0.0722 * c[i + 2]; k++; } return s / k; };
+    expect(Math.abs(clarte('tronc-moyen') / clarte('tronc') - 1)).toBeLessThan(0.15);
+  });
 });
