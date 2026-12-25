@@ -479,16 +479,26 @@ const montree = (a: Active) => a.paquet !== null && (a.cycle.etat === 'ouverte' 
 /** Distance à la porte d'une zone ; dans une chaîne, nulle dans la mienne, et celle de la porte qui m'en sépare pour les autres. */
 const loinDe = (a: Active) => (!CHAINE ? distancePorte(a.cat, joueurX, joueurY) : a === zones[ici] ? 0 : loinLien(zones.indexOf(a)));
 let vivante: Active | null = null;
-/** T270 : les passants à montrer (jeu/vie-zones.ts) : ceux de la zone montrée. T280 : à deux zones, les places de réserve vont à
+const VIES: Peuple[] = [];
+/** T270 : les passants à montrer (jeu/vie-zones.ts) : ceux de la zone montrée. T441 : dans une chaîne, ceux des deux rues montrées, pour
+ *  que celle où l'on entre soit peuplée dès sa porte. T280 : à deux zones qui ne tiennent qu'à la place, les places de réserve vont à
  *  celle dont la porte est la plus proche, et ne la quittent que quand l'ancienne porte est à plus de VUE_M (ses gens sont alors
- *  trop petits pour qu'on les voie partir), avec 3 m de marge : rien ne bascule d'un pas à l'autre sur la ligne médiane. */
-export function vieOuverte(): Peuple | null {
-  if (vivante && !montree(vivante)) vivante = null;
+ *  trop petits pour qu'on les voie partir), avec 3 m de marge : rien ne bascule d'un pas à l'autre sur la ligne médiane.
+ *  Même tableau à chaque appel. */
+export function viesOuvertes(): readonly Peuple[] {
+  VIES.length = 0;
   for (let k = 0; k < zones.length; k++) {
-    const a = zones[k]; if (a === vivante || !montree(a)) continue;
+    const a = zones[k], p = zones[PARENT[k]] as Active | undefined;
+    if (!p || !a.montree || !p.montree || !montree(a) || !montree(p) || !a.peuple || !p.peuple) continue;
+    vivante = ici === k ? a : p; VIES.push(p.peuple, a.peuple); return VIES;
+  }
+  if (vivante && !(montree(vivante) && vivante.montree)) vivante = null;
+  for (let k = 0; k < zones.length; k++) {
+    const a = zones[k]; if (a === vivante || !montree(a) || !a.montree) continue;
     if (!vivante || (loinDe(vivante) > VUE_M && loinDe(a) < loinDe(vivante) - 3)) vivante = a;
   }
-  return vivante ? vivante.peuple : null;
+  if (vivante?.peuple) VIES.push(vivante.peuple);
+  return VIES;
 }
 /** T301 : les places assises de la zone montrée qui contient ou approche (x, y) ; aucune sur la place. */
 export function siegesPres(x: number, y: number, r: number, out: Siege[]): Siege[] {

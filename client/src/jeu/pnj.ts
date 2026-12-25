@@ -1,4 +1,5 @@
 // Décisions des promeneurs (shared/npc.ts) : mêmes gestes que le joueur, choisis puis exécutés avec les mêmes fonctions.
+import { exclue } from '@shared/ambiance';
 import { hypot } from '@shared/maths';
 import { npcDuo } from './plaquage';
 import { type Ped, type PedGo } from '@shared/peds';
@@ -61,11 +62,10 @@ export function ouEst(k: number): Vu | null {
 // T345 : dans une zone ouverte, sa grille d'exclusion compte aussi (bassins, pelouses, bâtiments) ; qui part d'une case exclue (la
 // chaussée, le pied d'un mur) n'y est pas tenu, il n'en sortirait plus
 function grilleLibre(x: number, y: number, tx: number, ty: number): boolean {
-  const z = crowd.amb.zone; if (!z) return true;
-  const exclu = (px: number, py: number) => { const i = Math.floor((px - z.x0) / z.cell), j = Math.floor((py - z.y0) / z.cell); return i >= 0 && j >= 0 && i < z.kw && j < z.kh && z.ko[j * z.kw + i] !== 0; };
-  if (exclu(x, y)) return true;
+  const a = crowd.amb, z = a.zone; if (!z) return true;
+  if (exclue(a, x, y)) return true;
   const n = Math.ceil(hypot(tx - x, ty - y) / (z.cell / 2));
-  for (let k = 1; k <= n; k++) if (exclu(x + (tx - x) * k / n, y + (ty - y) * k / n)) return false;
+  for (let k = 1; k <= n; k++) if (exclue(a, x + (tx - x) * k / n, y + (ty - y) * k / n)) return false;
   return true;
 }
 const libre = (x: number, y: number, tx: number, ty: number) => grilleLibre(x, y, tx, ty) && marcheLibre(x, y, tx, ty, world.props, null);

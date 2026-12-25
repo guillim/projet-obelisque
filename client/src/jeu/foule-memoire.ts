@@ -69,10 +69,10 @@ export function veutBien(s: number, k: number | null): boolean {
   if (k === null || k < 0 || k >= PED_AMB) return true;
   const m = minds[k]; return m.mode !== M_FLEE && m.pours <= 0 && !m.pers.souvenirs.some(q => !q.bon && q.qui === etat().fiches[s]);
 }
-/** Zone fermée : ses places iront à d'autres gens, qui ne savent rien. */
-export function oublierPassants(): void {
+/** Zone fermée, ou place donnée à un autre passant (T441) : ces rangs (sans liste, toute la réserve) vont à des gens qui ne savent rien. */
+export function oublierPassants(rangs?: readonly number[]): void {
   const e = etat();
-  for (let i = crowd.amb.fin; i < crowd.n; i++) { e.fiches[i] = makePersonne(caractereZone(crowd, i)); e.suivis.delete(i); }
+  for (let i = crowd.amb.fin; i < crowd.n; i++) if (!rangs || rangs.includes(i)) { e.fiches[i] = makePersonne(caractereZone(crowd, i)); e.suivis.delete(i); }
 }
 /** Une zone vient de poser ses passants : qui discute ensemble a le même caractère. */
 export function grouperPassants(): void {

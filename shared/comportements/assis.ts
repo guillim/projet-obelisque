@@ -78,7 +78,7 @@ export function asseoir(sim: ZoneSim, vie: { mobilier: (string | number)[][] }, 
 
 /** Assied les gens sur les places de la foule à partir du rang `base`. */
 export function installerAssis(c: AmbCrowd, base: number, l: readonly Assis[]): void {
-  c.sieges = l; c.assis ??= [];
+  c.sieges = c.sieges ? [...c.sieges, ...l] : l; c.assis ??= [];
   l.forEach((s, k) => {
     const i = base + k; if (i >= c.n) return;
     c.assis![i] = s; c.amb.kind[i] = 0; c.hx[i] = s.x; c.hy[i] = s.y; c.h[i] = s.h; c.loop[i] = A_IDLE; c.ox[i] = c.oy[i] = 0; c.act[i] = 0; c.out[i] = 0; s.rond.r = JAMBE_R;
@@ -93,6 +93,14 @@ export function retours(c: AmbCrowd): Map<number, Retour> {
   if (!m) partis.set(c, m = new Map());
   return m;
 }
+/** Qui flâne dans la foule `c` (T412, flaner.ts). */
+export interface Flane {
+  sieges: readonly Assis[]; t: number; scan: number; depart: number; arrivee: number; graine: number;
+  /** fin du séjour de qui est assis */ fin: Map<Assis, number>; /** levés d'eux-mêmes, pas encore repartis */ partants: Set<number>; /** quand chacun s'est levé : il ne se rassied pas aussitôt */ leves: Map<number, number>;
+}
+export const flanes = new WeakMap<AmbCrowd, Flane>();
+/** T441 : le rang i est donné à quelqu'un d'autre. */
+export function oublierFlane(c: AmbCrowd, i: number): void { const f = flanes.get(c); f?.partants.delete(i); f?.leves.delete(i); }
 /** La personne i est de nouveau assise, en s : un corps de foule ordinaire, qu'on lève en le touchant. */
 export function reasseoir(c: AmbCrowd, i: number, s: Assis): void {
   (c.assis ??= [])[i] = s; c.hx[i] = s.x; c.hy[i] = s.y; c.h[i] = s.h; c.loop[i] = A_IDLE; c.ox[i] = c.oy[i] = 0; c.act[i] = 0; c.out[i] = 0; s.rond.r = JAMBE_R;
@@ -111,14 +119,14 @@ export function lever(c: AmbCrowd, i: number): void {
   s.rond.r = -1;
 }
 /** Zone fermée : les ronds de jambes reprennent leur taille, plus personne n'est assis. */
-export function retirerAssis(c: AmbCrowd): void {
-  for (const s of c.sieges ?? []) s.rond.r = JAMBE_R;
+export function retirerAssis(c: AmbCrowd, l: readonly Assis[] = c.sieges ?? []): void {
+  for (const s of l) s.rond.r = JAMBE_R;
   // T352 : leurs places iront à d'autres gens, personne ne revient s'asseoir
-  for (const [i, r] of retours(c)) if (c.sieges?.includes(r.propre)) retours(c).delete(i);
+  for (const [i, r] of retours(c)) if (l.includes(r.propre) || l.includes(r.siege)) retours(c).delete(i);
   // les gens assis hors de la zone (margelles des fontaines, T312) le restent
-  c.assis?.forEach((s, i) => { if (s && c.sieges?.includes(s)) c.assis![i] = undefined; });
+  c.assis?.forEach((s, i) => { if (s && l.includes(s)) c.assis![i] = undefined; });
   if (!c.assis?.some(Boolean)) c.assis = undefined;
-  c.sieges = undefined;
+  const reste = c.sieges?.filter(s => !l.includes(s)); c.sieges = reste?.length ? reste : undefined;
 }
 /** Rangs des gens assis qu'un corps de `corps` (joueur, promeneur, voiture) touche. */
 export function touches(c: AmbCrowd, corps: readonly Pusher[], out: number[] = []): number[] {

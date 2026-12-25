@@ -24,7 +24,7 @@ import { CAR_SLOTS } from '@shared/proto';
 import { DEFAULT_WALKER, fixesPres, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { fermerZone, ouvrirZone, staticGap, STATICS, stepClosures } from '@shared/world';
 import { admettre, AIRES_V, borner, dansAire, enVue, NIVEAU, nomPaquet, PARENT, porteVers, rangEn, versAire, VUE_M, zoneEn, ZONES } from '@shared/zones';
-import { brancherZones, etatZones, imageZones, pasZones } from '../src/zones/zones';
+import { brancherZones, etatZones, imageZones, pasZones, viesOuvertes } from '../src/zones/zones';
 import { zoneOccupee } from '../src/jeu/zones-mobiles';
 
 const DT = 1 / 60, NOMS = ['royale', 'tuileries', 'essai-a', 'essai-b', 'essai-c'], TOUTES = [0, 1, 2, 3, 4], [R, T, A, B, C] = TOUTES;
@@ -183,6 +183,8 @@ describe('à pied', () => {
     const s = makeWalker(5, 120, 0); await parcours(s, TRAJET.slice(0, 3), 12, marche); await aller(s, 0, 670, 12, marche); const n = demandes.length;
     for (let i = 0; i < 20; i++) { await aller(s, 0, 655, 12, marche); await aller(s, 0, 667, 12, marche); }
     expect(demandes.length).toBe(n); expect([vue(R), vue(A)]).toEqual([true, true]); expect(retraits).toEqual([]);
+    // T441 : les deux rues montrées sont peuplées, pas seulement celle d'où l'on vient
+    expect(viesOuvertes().length).toBe(2);
   }, 30000);
 });
 

@@ -7,7 +7,7 @@ import { specX, specY } from '../concert';
 import { noterRepos } from '../foule-humeur';
 import { voieLibre, type Siege } from '../siege';
 import { staticGap, STATICS } from '../world';
-import { retours, type Assis } from './assis';
+import { flanes, retours, type Assis, type Flane } from './assis';
 import type { Corps } from './lever';
 import { siegeLibre } from './rasseoir';
 
@@ -20,16 +20,13 @@ const PORTEE_VIE = 80, ALLEE_MAX = 22;
 /** Le segment repris en partant (m) : jusqu'à LONG, au moins COURT ; les premiers PRES m frôlent encore le siège. */
 const LONG = 18, COURT = 3, PRES = 1.5;
 
-interface Flane {
-  sieges: readonly Assis[]; t: number; scan: number; depart: number; arrivee: number; graine: number;
-  /** fin du séjour de qui est assis */ fin: Map<Assis, number>; /** levés d'eux-mêmes, pas encore repartis */ partants: Set<number>; /** quand chacun s'est levé : il ne se rassied pas aussitôt */ leves: Map<number, number>;
-}
-const etats = new WeakMap<AmbCrowd, Flane>();
 /** L'état de la zone posée sur la foule `c`, neuf à chaque installation ; null : aucune zone. */
 export function flane(c: AmbCrowd): Flane | null {
-  if (!c.sieges?.length) { etats.delete(c); return null; }
-  let f = etats.get(c);
-  if (f?.sieges !== c.sieges) etats.set(c, f = { sieges: c.sieges, t: 0, scan: 0, depart: 5, arrivee: 8, graine: 412, fin: new Map(), partants: new Set(), leves: new Map() });
+  if (!c.sieges?.length) { flanes.delete(c); return null; }
+  let f = flanes.get(c);
+  // T441 : une rue voisine s'est ajoutée ou retirée : les séjours des sièges qui restent continuent
+  if (f && f.sieges !== c.sieges && f.sieges.some(s => c.sieges!.includes(s))) { f.sieges = c.sieges; for (const s of f.fin.keys()) if (!c.sieges.includes(s)) f.fin.delete(s); }
+  if (f?.sieges !== c.sieges) flanes.set(c, f = { sieges: c.sieges, t: 0, scan: 0, depart: 5, arrivee: 8, graine: 412, fin: new Map(), partants: new Set(), leves: new Map() });
   return f;
 }
 const hasard = (f: Flane): number => (f.graine = (f.graine * 1664525 + 1013904223) >>> 0) / 4294967296;
@@ -113,14 +110,19 @@ function libre(g: Grille, x: number, y: number, h: number): number {
 /** La personne i, debout dans la foule, reprend une promenade : un segment libre qui part d'elle, au plus près de là où elle regarde.
  *  false : enfermée, on réessaiera. */
 export function repartir(c: AmbCrowd, i: number): boolean {
-  const g = c.amb.zone; if (!g) return false;
-  const x = specX(c, i), y = specY(c, i), a = c.amb;
-  let cap = 0, long = 0;
-  for (let k = 0; k < 13 && long < LONG / 2; k++) {
-    const h = c.h[i] + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * 0.5, d = libre(g, x, y, h);
-    if (d > long) { cap = h; long = d; }
+  const x = specX(c, i), y = specY(c, i), a = c.amb, sienne = a.grilles?.[i] ?? a.zone;
+  let cap = 0, long = 0, sur: Grille | undefined;
+  // T441 : à deux rues, il a pu s'asseoir dans l'autre : sa grille d'abord, puis celle de la voisine
+  for (const g of [sienne, a.zone, a.zone2]) {
+    if (!g || g === sur || long >= COURT) continue;
+    sur = g; cap = long = 0;
+    for (let k = 0; k < 13 && long < LONG / 2; k++) {
+      const h = c.h[i] + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * 0.5, d = libre(g, x, y, h);
+      if (d > long) { cap = h; long = d; }
+    }
   }
   if (long < COURT) return false;
+  if (a.grilles) a.grilles[i] = sur;
   a.kind[i] = 1; a.ax[i] = x; a.ay[i] = y; a.ux[i] = det.cos(cap); a.uy[i] = det.sin(cap); a.len[i] = long;
   a.lat[i] = a.s[i] = a.dv[i] = a.tm[i] = a.stall[i] = a.st[i] = 0; a.dir[i] = 1; a.grp[i] = -1;
   c.hx[i] = x; c.hy[i] = y; c.ox[i] = c.oy[i] = 0; c.act[i] = 0; c.loop[i] = A_WALK; noterRepos(c, i);
