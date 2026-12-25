@@ -5611,3 +5611,11 @@ Rendu logiciel seulement (844 × 390, une image par vue) ; aucune suite de rendu
 - Measured: vitest 231 files, 2,167 passed, 1 skipped before `garees.test.ts`; then 12 tests of that file pass. Probes (software renderer, 844 x 390, one frame each, no page error): square and rue Royale take, drive, emptied place; two pages on the branch server (same code as `main`): the second page lists the same place as out (`c0`, slot 8) and draws one painted car with its driver.
 - Sheets: session scratchpad `planches/T300/`.
 - Not run: `regression`, `multi`, `ab`, `perf`, `zones.mjs`, `--impact`, `--profond`; frame time, the one-off mipmap rebuild on a take, iPhone.
+## T301 — s'asseoir sur les bancs et monter dessus (25 déc., builder-gameplay, branche locale `t301-bancs`)
+
+- **Règle** (`shared/siege.ts`) : table de sièges (`LigneSiege`) tirée du paquet sans le refaire (bancs de `vie.mobilier`, copies `chaise`), `SIEGES_PLACE` vide pour les sièges fixes de la place. La simulation tient la personne DEBOUT devant son siège (sol libre) ; seul le dessin recule et plie (`Pose.assise`, couche T280). Aucune exception de collision ; coups, plaquage, câlin, voiture la délogent en 0,2 s.
+- **Vu en jeu** : la première courbe reculait avant de plier et les tibias traversaient le banc de pierre (u = 0,45) ; le recul est maintenant borné par la flexion, test sur toute la course.
+- **Escalade** : `zone-banc` `dessus` à 0,46 m, devant le dossier (`Forme.dos`) ; ni montée ni descente par le dossier.
+- **Autres joueurs** : `fy` = 0,01 m devant un siège ; serveur et protocole inchangés ; une page d'avant le voit debout devant le banc.
+- **Mesuré** : `siege.test.ts` 15 tests ; 642 places aux Tuileries (dont 426 sur des bancs), 122 rue Royale ; aucun maillage ni programme ajouté. Planches : `planches/T301/` du brouillon de session.
+- **Non vérifié** : iPhone, deux téléphones, `regression`, `multi`, `zones.mjs`, coût d'image ; la recherche de place (tous les 3 rafraîchissements, près d'un siège) n'est pas chronométrée.

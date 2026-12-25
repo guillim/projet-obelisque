@@ -31,6 +31,7 @@ import { dansAire } from './zones';
 const PORTEE_XY = 1200;
 import { avancer, stepWalker, WALKER_R, type WalkerConfig, type WalkerState } from './walker';
 import { PARKED, PARKED_R, PK, halfX, halfY, propNearest, pushFromProps, staticGap, staticZ, revSolides, STATICS, STATICS_UP, type Prop, type SolidShape, type StaticShape } from './world';
+import { ASSISE_Z, type Assise } from './siege';
 import { MIC, SINGER, STAGE } from './concert';
 import { auRepos, CORPS_R, degage, depart, LONG } from './gisant';
 import { knockPed, stepFlightBody, stepKnocked, type Ped } from './peds';
@@ -77,13 +78,15 @@ export const CLASSES: Record<string, Classe> = {
   balustrade: 'fin', heras: 'fin', bin: 'fin', rack: 'fin', scooter: 'fin', mobilier: 'fin',
   // T64d : le cube de la nuit, dont chaque boîte porte sa hauteur (shared/cube.ts)
   cube: 'dessus',
+  // T301 : les bancs des zones, debout sur l'assise ; jamais par le dossier (`Forme.dos`)
+  'zone-banc': 'dessus',
   // T123 : paquet de barrières Vauban rangées contre la clôture des Tuileries (1,15 m, `STATIC_Z`) : franchi de face avec la
   // clôture, d'un seul geste (5 cm entre les deux : aucune place où retomber) ; par ses bouts (2,5 m de long) il bloque
   pile: 'fin',
 };
 // Hauteurs d'après les maillages, là où elles diffèrent de STATIC_Z (le plancher du vol au ballon)
 // heras (T147) : la lisse haute dessinée est à 2,15–2,165 m du sol (rayons sur le maillage), les mains étaient 12 cm dessous
-const HAUT: Record<string, number> = { scene: STAGE.z, balustrade: 1.08, heras: 2.16 };
+const HAUT: Record<string, number> = { scene: STAGE.z, balustrade: 1.08, heras: 2.16, 'zone-banc': ASSISE_Z };
 /** Mobilier renversable encore debout : potelet, borne, musoir, barrière Vauban ; le feu tricolore bloque. */
 export const PROP_TOP: Record<number, number> = { [PK.POST]: 0.67, [PK.BORNE]: 0.9, [PK.MUSOIR]: 0.95, [PK.VAUBAN]: 1.1 };
 // Voitures : capot puis toit, par modèle (cars.ts : 0 crossover, 1 citadine) : [u0, u1, hauteur, a0, a1, av]. De u0 à u1 le long
@@ -116,6 +119,8 @@ export interface Forme {
   pp: readonly number[] | null;
   // abord large (les marches du cube, T64d) : angle d'approche et arrivée tolérants
   large?: boolean;
+  /** T301 : devant d'un banc (vecteur unité) ; son dossier est de l'autre côté. */
+  dos?: [number, number];
 }
 const forme = (x: number, y: number, hw: number, hh: number, r: number, top: number, cl: Classe, h = 0, voit = -1): Forme =>
   ({ x, y, c: h ? det.cos(h) : 1, s: h ? det.sin(h) : 0, hw, hh, r, top, cl, voit, ou: 0, pw: hw, ph: hh, rb: 0, pp: null });
@@ -165,7 +170,10 @@ function formesFixes(): Forme[] {
   fixesN = revSolides(); fixes = [];
   for (const o of STATICS) {
     if (o.tag === 'garee') continue;
-    const f = deStatic(o, HAUT[o.tag] ?? (o as Partial<SolidShape>).z ?? staticZ(o), CLASSES[o.tag] ?? 'non');
+    const haut = HAUT[o.tag] ?? (o as Partial<SolidShape>).z ?? staticZ(o), assise = (o as { assise?: Assise }).assise;
+    if (o.tag === 'zone-banc' && assise) { fixes.push(...assises(o, assise, haut)); continue; }
+    // un banc sans devant connu n'est pas praticable
+    const f = deStatic(o, haut, o.tag === 'zone-banc' ? 'non' : CLASSES[o.tag] ?? 'non');
     if (o.tag === 'cube') f.large = true;
     fixes.push(f);
   }
@@ -173,6 +181,17 @@ function formesFixes(): Forme[] {
   // Sur le plateau : la chanteuse et son pied de micro
   fixes.push(forme(SINGER.x, SINGER.y, 0.3, 0.3, 0.3, STAGE.z + 1.8, 'non'), forme(MIC.x, MIC.y, 0.14, 0.14, 0.14, STAGE.z + 1.5, 'non'));
   return fixes;
+}
+/** T301 : le dessus d'un banc est son assise, devant le dossier ; un long banc double en a deux, dos à dos. */
+function assises(o: (typeof STATICS)[number], a: Assise, haut: number): Forme[] {
+  const cotes: [number, number][] = a.double ? [[1, 0], [-1, 0]] : [a.avant];
+  return cotes.map(([ax, ay]) => {
+    const f = deStatic(o, haut, 'dessus');
+    if (a.double) { f.x += ax * 0.36; f.hw = f.pw = 0.22; }
+    else { f.x += ax * 0.06; f.y += ay * 0.06; if (Math.abs(ax) > Math.abs(ay)) f.hw = f.pw = 0.24; else f.hh = f.ph = 0.24; }
+    f.dos = [ax, ay];
+    return f;
+  });
 }
 const PRES = 8, CASE = 16;
 const q = { x: 0, y: 0 };
@@ -195,7 +214,7 @@ const reserve: Forme[] = [], proches: Forme[] = [];
 let pris = 0;
 function prend(x: number, y: number, c: number, s: number, hw: number, hh: number, r: number, top: number, cl: Classe, voit: number): Forme {
   const f = reserve[pris] ??= { x, y, c, s, hw, hh, r, top, cl, voit, ou: 0, pw: hw, ph: hh, rb: 0, pp: null };
-  pris++; f.x = x; f.y = y; f.c = c; f.s = s; f.hw = hw; f.hh = hh; f.r = r; f.top = top; f.cl = cl; f.voit = voit; f.ou = 0; f.pw = hw; f.ph = hh; f.rb = 0; f.pp = null;
+  pris++; f.x = x; f.y = y; f.c = c; f.s = s; f.hw = hw; f.hh = hh; f.r = r; f.top = top; f.cl = cl; f.voit = voit; f.ou = 0; f.pw = hw; f.ph = hh; f.rb = 0; f.pp = null; f.dos = undefined;
   proches.push(f);
   return f;
 }
@@ -356,6 +375,8 @@ function tenter(g: Grimpe, s: WalkerState, z: number, fs: readonly Forme[], hit:
   const { f, nx, ny } = hit, cx = s.x + dx * hit.s, cy = s.y + dy * hit.s, ix = -nx, iy = -ny;
   if (f.cl === 'dessus') {
     if (g.calme || f.top - z > H_HAUT) return false;
+    // T301 : par le dossier d'un banc, on ne monte pas
+    if (f.dos && nx * f.dos[0] + ny * f.dos[1] < -0.35) return false;
     for (const k of [0.75, 0.65, 0.55, 0.9, 1.1]) for (const l of f.large ? DE_COTE : TOUT_DROIT) {
       let x = cx + ix * k - iy * l, y = cy + iy * k + ix * l;
       if (f.voit >= 0) {
@@ -401,6 +422,8 @@ function tenter(g: Grimpe, s: WalkerState, z: number, fs: readonly Forme[], hit:
 }
 // Sauter en bas, depuis le bord, dans la direction poussée
 function descendre(g: Grimpe, s: WalkerState, z: number, fs: readonly Forme[], dx: number, dy: number, e: Entour): boolean {
+  // T301 : ni descendre à travers le dossier
+  if (fs.some(o => o.dos && Math.abs(o.top - z) <= 0.05 && dx * o.dos[0] + dy * o.dos[1] < -0.35 && sous(o, s.x, s.y, 1e-9))) return false;
   for (let k = 0.3; k <= 2.4; k += 0.05) {
     const x = s.x + dx * k, y = s.y + dy * k, bas = appui(fs, x, y, z);
     if (bas >= z - 0.05 || !libre(fs, x, y, bas, e)) continue;
