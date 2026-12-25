@@ -6106,3 +6106,11 @@ Détail, mesures et limites : `docs/lieux/tronchet.md` (T383), `docs/lieux/royal
 - `horsJeu` : `HORS_JEU` dans `shared/lieux/index.ts`, lu par le contrôle et ses essais seulement ; la sonde ouvre un tel lieu seul, par un catalogue écrit le temps de la construction.
 - Paquets livrés non touchés. Rebâtis sur un relevé du jour, `tronchet` et `royale` sortent identiques avec l'outil d'avant et celui-ci, mais aucun des deux ne redonne le fichier versionné (déjà noté en T383) ; `tuileries` le redonne.
 - Un `floodfill` de Pillow sur une image tirée d'un tableau numpy ne fait rien sans `.copy()`.
+
+## T386 — Boulevard Haussmann, grands magasins, sol et fermetures (25 Dec)
+
+Détail, mesures et limites : `docs/lieux/haussmann.md` (T386). Champs de fiche : `docs/lieux/fiche.md`.
+
+- `grand_magasin.py` (`Etal`, `Front`, `tour`, `passerelle`), `atlas_magasins.py`, `fermetures.py` ; `volumes.py` ne garde que l'emprise, le noyau, le monument nu et la rue au loin.
+- Relief des magasins et mobilier dans les mêmes trois blocs `vcFlat` : 28 appels au lieu de 31 ; le mobilier de ce lieu n'a plus de `portee`.
+- Un quadrilatère se teste à l'ombre à 1,6 m devant lui : les occulteurs, en bandes de 4 m, débordent du mur et l'ombraient lui-même.

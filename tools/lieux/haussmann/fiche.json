@@ -260,7 +260,7 @@
               50
             ]
           ],
-          "genre": "coupoles",
+          "genre": "ancien",
           "haut": 25.2,
           "tours": [
             [
@@ -273,6 +273,15 @@
               89.6,
               45
             ]
+          ],
+          "entrees": [
+            3
+          ],
+          "statues": [
+            1,
+            3,
+            4,
+            6
           ]
         },
         {
@@ -282,7 +291,7 @@
               150
             ]
           ],
-          "genre": "coupoles",
+          "genre": "ancien",
           "haut": 28.3,
           "tours": [
             [
@@ -295,6 +304,16 @@
               188.0,
               46
             ]
+          ],
+          "entrees": [
+            1,
+            6
+          ],
+          "statues": [
+            1,
+            2,
+            6,
+            7
           ]
         },
         {
@@ -308,8 +327,13 @@
               260
             ]
           ],
-          "genre": "gradins",
-          "haut": 30.7
+          "genre": "falaise",
+          "haut": 30.7,
+          "entrees": [
+            2,
+            7
+          ],
+          "double": true
         },
         {
           "dans": [
@@ -318,8 +342,12 @@
               380
             ]
           ],
-          "genre": "gradins",
-          "haut": 34.0
+          "genre": "falaise",
+          "haut": 34.0,
+          "entrees": [
+            3,
+            9
+          ]
         },
         {
           "dans": [
@@ -415,7 +443,16 @@
         "ecran",
         "voile"
       ],
-      "pas_bornes": 23
+      "pas_bornes": 23,
+      "grain_route": [
+        0.06,
+        0.03
+      ],
+      "ombrage": [
+        0.5,
+        0.32,
+        4
+      ]
     }
   },
   "catalogue": {
