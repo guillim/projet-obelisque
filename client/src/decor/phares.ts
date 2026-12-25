@@ -12,6 +12,7 @@
 // caméra le long de la ligne de visée jusqu'à `PHARES.h` au-dessus de la chaussée : la nappe passe ainsi au-dessus des dalles
 // (10 cm) et des bordures (12 cm) sans bouger à l'écran, et tout ce qui est plus haut la cache.
 import * as THREE from 'three';
+import { ECLAIRS_U, poserEclairs } from './eclairs';
 import { halfX, halfY, revSolides, STATICS, staticGap, staticZ, WORLD } from '../../../shared/world';
 
 /** Réglages. Couleurs en sRGB, force : part de la couleur ajoutée à l'image au centre d'un éventail. */
@@ -31,6 +32,9 @@ export const PHARES = {
   feuVeille: 2.2,
   /** portée (m, depuis le milieu de la voiture) quand rien ne l'arrête ; part gardée contre un mur */
   portee: 58, serre: 0.04,
+  /** T395 : le sol de la place prend lui-même la lumière des phares (decor/sol-nuit.ts) ; les éventails de devant ne servent plus que hors
+   *  d'elle (rues, pont) et se fondent sur ces derniers mètres avant son bord (m) */
+  seuil: 16,
 };
 
 /** Éventails d'une voiture : [avance du centre (m, depuis le phare ou le feu), demi-largeur, vers l'avant, vers l'arrière,
@@ -162,25 +166,35 @@ export function pharesDeNuit(on: boolean, scene: THREE.Scene | null = null): voi
   PHARES.nuit = on;
   if (on && scene && (!maille || maille.parent !== scene)) maille = creer(scene);
   if (maille && !on) { maille.visible = false; maille.geometry.setDrawRange(0, 0); }
+  if (!on) { eclairs.n = 0; ECLAIRS_U.uPharesN.value = 0; }
   if (!on) for (const f of feux) if (f) { f.nv = 0; f.veille = 0; f.vu = false; }
 }
 
 /** Maillage des nappes (null tant que la nuit n'a pas été vue). */
 export const maillagePhares = (): THREE.Mesh | null => maille;
 
+/** Part des éventails de devant pour une voiture en (x, y) : 1 hors de la place, 0 à `seuil` m du bord et au-delà. */
+const hors = (x: number, y: number) => { const d = Math.max(Math.abs(x) - WORLD.halfW, Math.abs(y) - WORLD.halfH); return Math.max(0, Math.min(1, 1 + d / PHARES.seuil)); };
+/** Les phares allumés de l'image, pour le sol (decor/sol-nuit.ts) et pour ce qui se tient devant : pose, avance du nez, portée (m) jusqu'au
+ *  premier solide, niveau fondu avec la distance. Places réutilisées, les plus proches de la caméra d'abord servies par `actifs`. */
+export interface Eclair { x: number; y: number; h: number; nez: number; portee: number; nv: number }
+const eclairs = { n: 0, l: Array.from({ length: PLACES }, (): Eclair => ({ x: 0, y: 0, h: 0, nez: 0, portee: 0, nv: 0 })) };
+export const eclairsPhares = () => eclairs;
+
 /** Écrit les nappes des voitures suivies depuis `debutPhares`, pour une caméra en `cam` (repère du rendu). Renvoie leur nombre. */
 export function poserPhares(cam: THREE.Vector3): number {
   if (!maille) return 0;
   const geo = maille.geometry, pa = geo.attributes.position as THREE.BufferAttribute, ca = geo.attributes.color as THREE.BufferAttribute;
   const pos = pa.array as Float32Array, col = ca.array as Float32Array, t = Math.min(0.6, PHARES.h / Math.max(0.3, cam.y));
-  let n = 0;
+  let n = 0; eclairs.n = 0;
   for (let a = 0; a < actifs.length && n < PLACES; a++) {
     const f = feux[actifs[a]], dx = f.x - cam.x, dz = -f.y - cam.z, d = Math.sqrt(dx * dx + dz * dz);
     const k = f.nv * f.ech * Math.min(1, (PHARES.loin - d) / PHARES.fondu);
     if (k <= 0.004) continue;
-    const ch = Math.cos(f.h), sh = Math.sin(f.h), kAv = f.genre === AUCUN ? 0 : k, un = f.genre !== DEUX;
+    const ch = Math.cos(f.h), sh = Math.sin(f.h), kAv = f.genre === AUCUN ? 0 : k, kEv = kAv * hors(f.x, f.y), un = f.genre !== DEUX;
+    if (kAv > 0) { const e = eclairs.l[eclairs.n++]; e.x = f.x; e.y = f.y; e.h = f.h; e.nez = f.hx * f.ech; e.portee = PHARES.portee * f.q; e.nv = kAv; }
     // force des cinq éventails ; moto : un seul phare, dans l'axe
-    force[0] = PHARES.large.a * kAv; force[1] = PHARES.phare.a * kAv * (un ? 1.5 : 1); force[2] = un ? 0 : force[1];
+    force[0] = PHARES.large.a * kEv; force[1] = PHARES.phare.a * kEv * (un ? 1.5 : 1); force[2] = un ? 0 : force[1];
     force[3] = force[4] = (PHARES.rouge.a + (PHARES.rouge.frein - PHARES.rouge.a) * f.frein) * k;
     const o = n * SOMMETS;
     for (let v = 0; v < SOMMETS; v++) {
@@ -199,6 +213,7 @@ export function poserPhares(cam: THREE.Vector3): number {
     }
     n++;
   }
+  poserEclairs(eclairs.l, eclairs.n, cam.x, cam.z);
   geo.setDrawRange(0, n * TRIANGLES * 3); maille.visible = PHARES.nuit && n > 0;
   if (n > 0) {
     // seule la part écrite part vers la carte graphique (plages réutilisées : rien n'est créé par image)

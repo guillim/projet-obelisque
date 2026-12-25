@@ -30,6 +30,7 @@ import { heureMur, MUR_TUILERIES } from './mur';
 import { fenetresDeNuit, fenetresLoin } from './fenetres-nuit';
 import { DECALQUES, decalquesLampes } from './lampes-pierre';
 import { pharesDeNuit } from './phares';
+import { carteSol, lampesDuSol, niveauLampe, rythmeSol, solCompte, solDeNuit } from './sol-nuit';
 
 /** Réglages de la nuit (couleurs en hexadécimal sRGB). */
 /** (T163) Lueur propre des pièces la nuit (`PIECE_LUEUR` le jour, `scene.ts`) : l'exposition de nuit est 0,29 fois celle du
@@ -83,7 +84,7 @@ export function nuit(d: Decor): void {
   etat = { scene: d.scene, renderer: d.renderer, sun: d.sun, hemi };
   d.maj.push(t => { horloge = t; });
   const prev = d.scene.onBeforeRender;
-  d.scene.onBeforeRender = (rd, sc, camera, a, b, c) => { prev.call(d.scene, rd, sc, camera, a, b, c); if (nuitActive && vue) { poserLasers(camera.position, horloge); vue.festival.maj(horloge, camera.position); allumerLampes(tempsAllumeurs(horloge)); } };
+  d.scene.onBeforeRender = (rd, sc, camera, a, b, c) => { prev.call(d.scene, rd, sc, camera, a, b, c); if (nuitActive && vue) { rythmeSol(horloge); poserLasers(camera.position, horloge); vue.festival.maj(horloge, camera.position); allumerLampes(tempsAllumeurs(horloge)); } };
 }
 
 // --- Ciel de nuit : hémisphère du haut, 2048 × 512 comme celui du jour (ligne 0 au zénith, dernière ligne sur l'horizon) ---
@@ -197,6 +198,9 @@ export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.fla
   for (const [n, l] of ls.entries()) {
     if (n % 30 === 29) yield;
     if (l.r <= 0) continue;
+    // T395 : la nuit du festival, le sol de la place se compte lui-même cette lampe (decor/sol-nuit.ts) ; l'éventail ne reste qu'aux lampes
+    // du chemin, que les allumeurs allument, et à celles du bord, dont la flaque sort de la place
+    if (scene && solCompte(l.x, -l.z, l.r) && !surChemin(l.x, -l.z)) continue;
     const x = l.x, y = -l.z, o = pos.length / 3; debuts[n] = o;
     pos.push(x, sol(x, y), -y); col.push(couleur.r, couleur.g, couleur.b, teinte.a);
     for (const [kr, ka] of [[0.45, 0.42], [1, 0]]) for (let s = 0; s < SEG; s++) {
@@ -305,19 +309,21 @@ function* construction(): Generator<void, void> {
     domeNuit = yield* domeParLignes(new THREE.CanvasTexture(petit), NUIT.seine.ville); }
   scene.add(ciel, flaques, lant, ...festival.objets);   // en dernier : rien de la nuit n'est dans la scène avant d'être complet
   vue = { ciel, flaques, lanternes: lant, domeNuit, festival };
-  preparerLampes(ls, flaques, lant);
+  lampesDuSol(ls); preparerLampes(ls, flaques, lant); yield;
+  yield* carteSol(new Set(lampes.map(l => l.i)));
 }
 
 // Allumeurs (T64c) : les lampes du chemin de la procession restent éteintes (lueur et flaque) jusqu'au passage du meneur, puis
 // restent allumées. Écrit seulement quand une lampe change d'état.
 let lampes: { i: number; t: number; f: number; on: boolean }[] = [], lampesCol: THREE.BufferAttribute | null = null, flaquesCol: THREE.BufferAttribute | null = null, flaquesA = new Float32Array(0);
 const SEG_FLAQUE = 16;
+const surChemin = (x: number, y: number) => procheRoute(x, y).d < ALLUMEURS.portee;
 function preparerLampes(ls: ReturnType<typeof lanternes>, flaques: THREE.Mesh, lant: THREE.Points): void {
   const debuts = flaques.userData.debuts as Int32Array;
   lampesCol = lant.geometry.attributes.color as THREE.BufferAttribute; flaquesCol = flaques.geometry.attributes.color as THREE.BufferAttribute;
   flaquesA = Float32Array.from(flaquesCol.array as Float32Array);
   lampes = [];
-  ls.forEach((l, i) => { const p = procheRoute(l.x, -l.z); if (p.d < ALLUMEURS.portee) lampes.push({ i, t: heureMeneur(p.s) + 0.6, f: debuts[i], on: true }); });
+  ls.forEach((l, i) => { const p = procheRoute(l.x, -l.z); if (surChemin(l.x, -l.z)) lampes.push({ i, t: heureMeneur(p.s) + 0.6, f: debuts[i], on: true }); });
   allumerLampes(0);
 }
 function allumerLampes(tr: number): void {
@@ -326,7 +332,7 @@ function allumerLampes(tr: number): void {
   for (let k = 0; k < lampes.length; k++) {   // B234 : boucle simple, aucune allocation
     const l = lampes[k], on = tr >= l.t; if (on === l.on) continue;
     l.on = on; change = true; const v = on ? 1 : 0;
-    lc[l.i * 3] = v; lc[l.i * 3 + 1] = v; lc[l.i * 3 + 2] = v;
+    lc[l.i * 3] = v; lc[l.i * 3 + 1] = v; lc[l.i * 3 + 2] = v; niveauLampe(l.i, v);
     if (l.f >= 0) for (let k = 0; k < 1 + 2 * SEG_FLAQUE; k++) { const a = (l.f + k) * 4 + 3; fc[a] = flaquesA[a] * v; }
   }
   if (change) { lampesCol.needsUpdate = true; flaquesCol.needsUpdate = true; }
@@ -364,6 +370,8 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   fenetresDeNuit(L === NUIT);
   // T257 : phares et feux des voitures, leur lumière sur la chaussée (decor/phares.ts)
   pharesDeNuit(L === NUIT, scene);
+  // T395 : le sol se compte lui-même les lampes, le festival et les phares (decor/sol-nuit.ts)
+  solDeNuit(L === NUIT);
   // T92 : la toile de fond du concert s'éclaire elle-même davantage (sans cela, un trou noir derrière la chanteuse)
   ECRAN.value = L ? L.ecran ?? ECRAN_NUIT : ECRAN_JOUR;
   // T163 : les pièces, ternes la nuit depuis que leur lueur propre est faible (T159) ; hors du jour seulement, elle remonte
