@@ -18,6 +18,7 @@ import { obelisque, fontaines, guerites, balustrades } from './decor/monuments';
 import { reverberes, halos } from './decor/reverberes';
 import { renversables, mobilierFixe } from './decor/mobilier';
 import { mobilierMetal } from './decor/mobilier-pres';
+import { deuxRoues } from './decor/deux-roues';
 import { sud } from './decor/sud';
 import { bords } from './decor/bords';
 import { arbres, herbes } from './decor/arbres';
@@ -35,7 +36,7 @@ export { OMBRE_CENTRE, SH };   // définis dans soleil.ts
  *  `decor/` et une ligne ici. */
 const PIECES: Piece[] = [
   // T321 : `mobilierMetal` ne crée aucun maillage, il confie sa fonte à `reverberes` (d.metal)
-  ciel, materiauxPalais, sols, obelisque, fontaines, guerites, balustrades, mobilierMetal, reverberes, renversables, halos, mobilierFixe,
+  ciel, materiauxPalais, sols, obelisque, fontaines, guerites, balustrades, mobilierMetal, reverberes, renversables, deuxRoues, halos, mobilierFixe,
   palais, sud, bords, arbres, herbes, tags, drapeaux,
   // Lointain (T40) : la ville au-delà de la place, en plans successifs voilés par la distance (voir lointain.ts)
   d => buildLointain(d.scene, SH, HAZE, OSM_REF.south.bankY, OSM_REF.south.farBankY),

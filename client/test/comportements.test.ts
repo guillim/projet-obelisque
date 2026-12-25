@@ -143,7 +143,7 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 const S = 100, GOLD: Record<number, string[]> = {
   0: ['2b5a441c', '52f5826f', '73dfb9ed', '9bcb36d4', 'b2c90ca0', '2a5800a8', '2ae7f172', 'd27c97ba', 'ddfcd745', 'a24ead60'],
   1: ['6006df1a', '7b8ffd68', 'ed3da7a8', '6f491bc4', 'f86175d0', '56cb6d97', '8ddbcc61', '03cb2bca', 'a8a68200', '3578b760'],
-  2: ['80b4e7e5', '08518ca2', '0d34d811', '4bc35d32', 'da729343', '363fafb1', 'd3054a09', '2f3dd0db', 'fd6b3919', 'dacb4cfb'],
+  2: ['80b4e7e5', '08518ca2', '0d34d811', '4bc35d32', 'da729343', '363fafb1', 'd3054a09', 'a37fbb69', '77666373', '1c2c0980'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

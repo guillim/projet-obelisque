@@ -25,6 +25,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   tel?: boolean;
   /** T262 : attitude d'une personne de la foule d'ambiance (rang dans ATTITUDES × 2 + côté), poids voulu de ses bras (0 à 1) et pieds écartés (0 ou 1) (attitudes.ts) */
   attitude?: number; attitudeW?: number; attitudeE?: number;
+  /** T340 (attitudes.ts) : endroit (0 à 1) de la boucle de gestes de qui parle ; lacet (rad, repère du corps, positif à gauche) vers celui qu'on écoute. */
+  parole?: number; attitudeVers?: number;
   /** Le vendeur tend une crêpe par-dessus le comptoir (T125, crepe.ts) ; la bouchée de qui tient une crêpe ne demande rien : `hold` suffit. */
   sert?: boolean;
   /** Batte de baseball en main ; batteT : secondes depuis le début du coup (absent : tenue sur l'épaule) ; batteV : 0 à plat, 1 de haut en bas. */
@@ -34,6 +36,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   /** Monde de Noël (glisse.ts) : 1 patins, 2 skis de fond, 3 assis au guidon ; gPhase : avancement du cycle (0 à 1), gPousse : force de la poussée
    *  (0 : en élan), vrille : vitesse de pirouette (rad/s). */
   glisse?: number; gPhase?: number; gPousse?: number; vrille?: number; assisRoulis?: number;
+  /** T326 (trottinette.ts) : debout sur une trottinette, part de la pose (0 à 1) ; inclinaison en virage (rad, positive à gauche). */
+  trott?: number; trottRoulis?: number;
   /** Geste du corps avec une émoticône (T119, emote.ts) : emo, rang de l'émoticône montrée (shared/emote.ts) ; emoT, secondes depuis qu'elle l'est. */
   emo?: number; emoT?: number;
   /** Maintien à l'arrêt (T73, maintiens.ts) : parle, il parle à quelqu'un (gestes des mains) ; maintien : rang imposé, sinon tiré par personne ;
