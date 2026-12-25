@@ -94,7 +94,7 @@ Only the decisions every task needs. All the others, with their reasons and cost
 
 **Everything procedural.** Textures, geometry and baked shadows are made by code, except the optional photo pack.
 
-**Fluidity is paid for.** Around 100 to 150 draw calls (owner, 25 Dec), no full-screen pass, and rule 3b (§7) for any rendering change. New objects must be in the scene at load, not created at first use (`docs/domaines/performance.md`).
+**Fluidity is paid for.** Around 100 to 150 draw calls, no full-screen pass, and rule 3b (§7) for any rendering change. New objects must be in the scene at load, not created at first use (`docs/domaines/performance.md`).
 
 **Code by domains that evolve in parallel (owner, 21 Dec).** Many new behaviours and objects are coming (people above all), so the code is split into domains that separate agents can change at the same time without conflicts. Rules: one domain per folder (`client/src/jeu/` the game loop and modes, `client/src/personnages/` the character renderer and its pose layers, `client/src/decor/` the square's static scenery, `shared/comportements/` pedestrian goals and behaviours); a new behaviour, pose layer or scenery piece is a new file plus one registration line in its domain's registry, not an edit of a long shared file; the old entry files (`main.ts`, `people.ts`, `scene.ts`, `peds.ts`, `but.ts`) stay as thin entry points that keep their exported names, so other domains' imports do not move; a file over ~500 lines is split along its domain. How to add a pedestrian goal: `docs/domaines/comportements.md`; a player action: `docs/domaines/jeu.md`; a pose: `docs/domaines/personnages.md`.
 
