@@ -8,6 +8,7 @@ import { makeProps, START_LINE, surfaceAt } from '@shared/world';
 import { ZONES } from '@shared/zones';
 import { spawnPoint } from '@shared/proto';
 import { CUBE } from '@shared/cube';
+import { foot } from '../src/tuning';
 
 const DT = 1 / 60, LIEN = 1.2;
 const neuve = () => addAmbient(makeCrowd(), makeProps());
@@ -27,6 +28,21 @@ describe('T292 : la place habitée', () => {
     expect(a.fin - c.n0).toBe(AMB_N);
     const d = neuve();
     expect(Array.from(d.hx)).toEqual(Array.from(c.hx)); expect(Array.from(d.hy)).toEqual(Array.from(c.hy)); expect(Array.from(d.h)).toEqual(Array.from(c.h)); expect(Array.from(d.loop)).toEqual(Array.from(c.loop));
+  });
+  it('première image : depuis les places de départ 0 à 3, des gens entre 6 et 20 m dans le champ, et le passage droit devant reste libre', () => {
+    // champ du jeu en paysage sur iPhone (667 × 297, 60° de haut) ; caméra à foot.camDist derrière la place de départ, même cap
+    const demi = Math.tan(Math.PI / 6) * 667 / 297, voit = (id: number, x: number, y: number) => {
+      const [px, py, cap] = spawnPoint(id), cx = Math.cos(cap), cy = Math.sin(cap), dx = x - px + cx * foot.camDist, dy = y - py + cy * foot.camDist, f = dx * cx + dy * cy, d = Math.hypot(dx, dy);
+      return f > 0 && Math.abs(dy * cx - dx * cy) <= f * demi && d >= 6 && d <= 20;
+    };
+    // mesuré sur la foule d'origin/main (81938e2) par la même règle : debout et marcheurs dans le champ, places 0 à 3 : 1, 0, 8, 1
+    const n = [0, 1, 2, 3].map(id => [...debout, ...marche].filter(i => voit(id, c.hx[i], c.hy[i])).length);
+    const passent = [0, 1, 2, 3].map(id => [...equipes.values()].filter(e => e.length > 1 && Array.from({ length: Math.ceil(a.len[e[0]]) }, (_, m) => m).some(m => voit(id, a.ax[e[0]] + a.ux[e[0]] * m, a.ay[e[0]] + a.uy[e[0]] * m))).length);
+    console.log('T292 première image, places 0 à 3 : personnes entre 6 et 20 m', n.join(' '), '; équipes dont le trajet y passe', passent.join(' '));
+    expect(n[0]).toBeGreaterThanOrEqual(12); for (const k of n.slice(1)) expect(k).toBeGreaterThanOrEqual(9); for (const k of passent) expect(k).toBeGreaterThanOrEqual(2);
+    for (let id = 0; id < 4; id++) { const [px, py, cap] = spawnPoint(id); for (const i of debout) { const dx = c.hx[i] - px, dy = c.hy[i] - py, f = dx * Math.cos(cap) + dy * Math.sin(cap); if (f >= 0 && f <= 14) expect(Math.abs(dy * Math.cos(cap) - dx * Math.sin(cap))).toBeGreaterThan(1.4); } }
+    let seuls = 0; for (const i of debout) if (!debout.some(j => j !== i && Math.hypot(c.hx[j] - c.hx[i], c.hy[j] - c.hy[i]) < 2.5)) seuls++;
+    console.log('T292 debout sans personne debout à moins de 2,5 m', seuls); expect(seuls).toBeGreaterThanOrEqual(22);
   });
   it('les gens debout sont en groupes de 2 à 5, voisins à 0,6–1,1 m, de tailles inégales, quelques-uns seuls', () => {
     const tailles = [0, 0, 0, 0, 0, 0]; for (const g of groupes) { expect(g.length).toBeLessThanOrEqual(5); tailles[g.length]++; }
