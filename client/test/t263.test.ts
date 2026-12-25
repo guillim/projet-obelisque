@@ -2,7 +2,6 @@
 // sortie de l'aire), son hystérésis et son fondu ; qui suit la règle et qui n'y entre jamais ; le rejet par pixel ; le branchement
 // dans le rendu, le chargement, les mondes, la neige, les photos et les zones.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { DEVANT, DEVANT_FRAG, admis, avecTrame, dehors, etatDevant, fondre, horsDevant, inscrire, obstrue, partDevant, regarderDevant, suivre, tramable } from '../src/decor/devant';
 import { effacer, viserSujet } from '../src/decor/efface';
@@ -15,7 +14,18 @@ const pieds = (x: number, y: number) => ({ x, y, z: 0 });
 const vue = (x: number, y: number, h: number, tenu = false) => obstrue(cam(x, y, h), pieds(x, y), CORPS, [SOLIDS], tenu);
 const fut = (x: number, y: number, r = 0.3, z = 4): SolidShape => ({ kind: 'circle', x, y, r, z, tag: 'essai' });
 const mur = (x: number, y: number, hw: number, hh: number, z: number): SolidShape => ({ kind: 'box', x, y, hw, hh, z, tag: 'essai' });
-const lire = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
+// sources lus tels quels (le rendu ne se charge pas sans navigateur)
+const SOURCES: Record<string, string> = {
+  '../src/jeu/rendu.ts': (await import('../src/jeu/rendu.ts?raw')).default as string,
+  '../src/jeu/monde.ts': (await import('../src/jeu/monde.ts?raw')).default as string,
+  '../src/jeu/boucle.ts': (await import('../src/jeu/boucle.ts?raw')).default as string,
+  '../src/jeu/crochets.ts': (await import('../src/jeu/crochets.ts?raw')).default as string,
+  '../src/jeu/passage.ts': (await import('../src/jeu/passage.ts?raw')).default as string,
+  '../src/neige.ts': (await import('../src/neige.ts?raw')).default as string,
+  '../src/hd.ts': (await import('../src/hd.ts?raw')).default as string,
+  '../src/zones/zones.ts': (await import('../src/zones/zones.ts?raw')).default as string,
+};
+const lire = (f: string): string => SOURCES[f];
 
 describe('T263 — la vue est-elle bouchée ? (une fois par image)', () => {
   // poses de l'inventaire de T256 où le joueur était caché en entier, dos à l'objet
