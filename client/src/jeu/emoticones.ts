@@ -5,7 +5,7 @@ import { buildEmotes, initEmoteWheel } from '../emotes';
 import { emoteAllowed, emoteId, npcEmote, selfieBoitier, selfieEtape, EMOTE_MS, EMOTE_NEAR, EV_HUGGED, EV_SAW, E_SELFIE, SELFIE_BAISSE, SELFIE_LEVE, SELFIE_RANGE } from '@shared/emote';
 import type { Pose } from '../people';
 import { net, sendEmote } from '../net';
-import { camera, cars, meBody, PED_N, peds, pedSt, people, scene, shown, SLOT_ME, SLOT_PED, walker } from './monde';
+import { camera, cars, meBody, PED_AMB, PED_N, peds, pedSt, people, promo, scene, shown, SLOT_ME, SLOT_PED, walker } from './monde';
 import { driving, mode } from './voiture';
 import { PEDK, pedOfHug, remoteVisuals } from './calins';
 import { nowMs, started } from './etat';
@@ -18,10 +18,14 @@ export const emo = buildEmotes(scene), myEmo = { last: -1e9 }, npcEmo = new Map<
 // Geste du corps qui accompagne l'émoticône (T119, B28) : qui montre quoi et depuis quand, pour le joueur, les autres joueurs et les
 // promeneurs pareil ; lu par poseEmote à chaque image, le geste lui-même est une couche de pose (personnages/emote.ts).
 const gesteDe = new Map<number, { e: number; t: number; coupe: boolean; vu: number; haut: number; hT: number }>();
+// Une place de réserve change d'occupant : la bulle (et son geste) de qui l'avait ne passe pas au suivant
+const dela = new Map<number, number>();
+const occupant = (key: number): number => { const p = pedOfHug(key) - PED_AMB; return p >= 0 ? promo[p] ?? -1 : -1; };
+const autreQue = (key: number): boolean => dela.has(key) && dela.get(key) !== occupant(key);
 // Les gestes finis sont retirés à chaque nouvelle émoticône : la table ne garde jamais plus que les gestes en cours (joueurs partis compris).
 function montre(key: number, e: number): void {
   for (const [k, v] of gesteDe) if (nowMs - v.t >= EMOTE_MS) gesteDe.delete(k);
-  emo.show(key, e, nowMs); const g = gesteDe.get(key); if (g) { g.e = e; g.t = g.vu = nowMs; g.coupe = false; } else gesteDe.set(key, { e, t: nowMs, coupe: false, vu: nowMs, haut: 0, hT: nowMs });
+  dela.set(key, occupant(key)); emo.show(key, e, nowMs); const g = gesteDe.get(key); if (g) { g.e = e; g.t = g.vu = nowMs; g.coupe = false; } else gesteDe.set(key, { e, t: nowMs, coupe: false, vu: nowMs, haut: 0, hT: nowMs });
 }
 /** Emplacements de rendu dont la main droite tient le téléphone d'un selfie d'émoticône à cette image (T129) : remplie par poseEmote,
  *  lue puis vidée par le rendu, qui la donne à crepes.ts (le boîtier des selfies des promeneurs, même maillage). */
@@ -46,7 +50,7 @@ export function selfiePris(p: Partial<Pose>): boolean {
 /** Ajoute à la pose demandée pour `key` (net.id, PEDK(i), id d'un autre joueur) le geste de son émoticône en cours ; `slot` : son
  *  emplacement de rendu. Le selfie (T129) passe par la pose des selfies des promeneurs (`Pose.selfie`), la même pour tout corps. */
 export function poseEmote<T extends Partial<Pose>>(key: number, slot: number, p: T): T {
-  const g = gesteDe.get(key); if (!g || nowMs - g.t >= EMOTE_MS) return p;
+  const g = gesteDe.get(key); if (!g || nowMs - g.t >= EMOTE_MS || autreQue(key)) return p;
   const t = (nowMs - g.t) / 1000; p.emo = g.e; p.emoT = t;
   // corps pas posé depuis plus d'un quart de seconde (monté en voiture, caché, hors champ) : le selfie ne reprend pas à la sortie
   const absent = nowMs - g.vu > SELFIE_ABSENT_MS; g.vu = nowMs;
@@ -67,12 +71,12 @@ function emotePosTete(k: number): [number, number, number] | null {
   return [r.x, r.y, r.m === 1 ? 2.45 : r.fy + (r.tilt > 0.3 ? headY(remoteVisuals.get(k)?.slot ?? SLOT_ME, r.z, r.tilt) : r.z + 2.45)];   // debout : juste au-dessus de son nom
 }
 // la bulle d'un selfie se pose plus haut, au-dessus de la main levée et du téléphone (T129)
-function emotePos(k: number): [number, number, number] | null { const p = emotePosTete(k); if (p) p[2] += bulleHaut(k); return p; }
+function emotePos(k: number): [number, number, number] | null { if (autreQue(k)) return null; const p = emotePosTete(k); if (p) p[2] += bulleHaut(k); return p; }
 // Un personnage non joueur répond après un court délai : toujours à un geste reçu (câlin, coup, plaquage), au plus toutes les 4 s à un émoji vu de près
 function npcSay(key: number, e: number, delay: number, seen = false): void {
   if (e < 0 || (seen && nowMs - (npcEmo.get(key) ?? -1e9) < 4000)) return;
   npcEmo.set(key, nowMs); const i = pedOfHug(key); if (i >= 0) marquer(i);   // T401 : une bulle écarte d'une bagarre
-  emoLater.push({ at: nowMs + delay, key, e });
+  emoLater.push({ at: nowMs + delay, key, e }); dela.set(key, occupant(key));
 }
 export function npcDit(key: number, e: number): void { npcSay(key, e, 500); }   // T314 : reconnaissance, protestation
 export function npcReact(key: number, ev: number): void { npcSay(key, npcEmote(ev, emoRnd), ev === EV_HUGGED ? 700 : 450); }
@@ -95,7 +99,7 @@ net.onEmote = (from, e) => {
   const r = remotes.find(q => q.id === from); if (r) npcHear(r.x, r.y, e);
 };
 export function renderEmotes(): void {
-  for (let j = emoLater.length - 1; j >= 0; j--) if (nowMs >= emoLater[j].at) { montre(emoLater[j].key, emoLater[j].e); emoLater.splice(j, 1); }
+  for (let j = emoLater.length - 1; j >= 0; j--) if (nowMs >= emoLater[j].at) { if (!autreQue(emoLater[j].key)) montre(emoLater[j].key, emoLater[j].e); emoLater.splice(j, 1); }
   emo.update(nowMs, emotePos, camera);
 }
 export const emoWheel = initEmoteWheel(emo.atlas, e => { emote(e); }, () => started);
