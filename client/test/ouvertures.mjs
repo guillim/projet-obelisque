@@ -27,10 +27,10 @@ for (const [n, x, y, h] of bouts) {
   await snap(n + '-volant');
 }
 console.log('appels de dessin / triangles :', JSON.stringify(cout));
-const meshes = await p.evaluate(() => { const out = {}; window.__game.world.scene.traverse(m => { if (m.name && (m.name.startsWith('d6') || m.name.startsWith('ouv'))) out[m.name] = (m.geometry.index.count / 3) * (m.count ?? 1); }); return out; });
+const meshes = await p.evaluate(() => { const out = {}; window.__game.world.scene.traverse(m => { if (m.name && (m.name === 'chantiers' || m.name.startsWith('ouv')) && m.visible) out[m.name] = ((m.geometry.index ?? m.geometry.attributes.position).count / 3) * (m.count ?? 1); }); return out; });
 console.log(JSON.stringify(meshes));
 const chk = []; const ok = (name, cond) => { chk.push(cond); console.log((cond ? 'OK   ' : 'ÉCHEC') + ' ' + name); };
-ok('un seul maillage de plus (lisses), décor temporaire toujours en deux maillages', Object.keys(meshes).sort().join() === 'd6-nord,d6-sud,ouv-lisses');
+ok('décor temporaire et lisses dessinés en un maillage (T390)', Object.keys(meshes).join() === 'chantiers');
 console.log(`${chk.filter(Boolean).length}/${chk.length} vérifications`);
 if (chk.some(c => !c)) errs.push('vérifications en échec');
 if (errs.length) { console.log('ERREURS', errs.slice(0, 8)); await b.close(); process.exit(1); }

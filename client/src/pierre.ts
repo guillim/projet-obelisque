@@ -121,14 +121,15 @@ export const QUAI = { mur: 0xc8c4b8, pont: 0xcfcbbf, parapet: 0xdbd7cb };
  * `joints` : expression GLSL, 0 (teinte par bloc seule) à 1 ; `cond` : expression GLSL qui limite l'effet (matières de pierre) ;
  * `o.libre` : appareil déréglé (`stoneLibre`) et `o.echelle` : blocs de 1 / `echelle` m (projection « box » seulement : en cylindre
  * l'appareil ne se refermerait plus) ; `o.dessus` : part de l'effet gardée sur les faces tournées vers le ciel (un dallage vu de
- * haut, où la teinte tirée au sort par bloc se lit vite comme un damier).
+ * haut, où la teinte tirée au sort par bloc se lit vite comme un damier) ; `o.local` (T390) : pièces réunies par `decor/fusion.ts`,
+ * dont l'appareil part de leur position d'origine (`aLocal`, posé pour une matière marquée `userData.local`).
  */
 export function stoneShader(sh: { vertexShader: string; fragmentShader: string }, joints: string, mode: 'box' | 'cyl' = 'box', k = 0, cond = '',
-  o: { libre?: boolean; echelle?: number; dessus?: number } = {}): void {
-  const libre = !!o.libre && mode === 'box', echelle = o.echelle ?? 1, dessus = o.dessus ?? 1;
-  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSP;\nvarying vec3 vSN;' + (mode === 'cyl' ? '\nattribute float aArc;' : ''))
+  o: { libre?: boolean; echelle?: number; dessus?: number; local?: boolean } = {}): void {
+  const pos = o.local ? 'aLocal' : 'position', libre = !!o.libre && mode === 'box', echelle = o.echelle ?? 1, dessus = o.dessus ?? 1;
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSP;\nvarying vec3 vSN;' + (mode === 'cyl' ? '\nattribute float aArc;' : '') + (o.local ? '\nattribute vec3 aLocal;' : ''))
     .replace('#include <begin_vertex>', `#include <begin_vertex>
-	vSP = ${mode === 'cyl' ? 'vec3( aArc * ' + k.toFixed(3) + ', position.y, length( position.xz ) )' : 'position'}; vSN = normal;
+	vSP = ${mode === 'cyl' ? `vec3( aArc * ${k.toFixed(3)}, ${pos}.y, length( ${pos}.xz ) )` : pos}; vSN = normal;
 	#ifdef USE_INSTANCING
 	vSP.xz += instanceMatrix[ 3 ].xz * 0.37;                                    // décalage par instance : appareils différents
 	#endif`);

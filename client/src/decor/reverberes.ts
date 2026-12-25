@@ -57,8 +57,10 @@ export function reverberes(d: Decor): void {
   const stage = stageGeo(); ornGeo.push(stage.geo);
   // T297 : le métal de l'obélisque (un appel de dessin de moins) et les véhicules fixes rejoignent ce maillage ; la plage dessinée
   // choisit le niveau de détail des engins (decor/engins.ts)
-  const eng = engins(mergeGeometries([...ornGeo, ...d.metal])!);
-  add(eng.geo, vcMetal).name = 'ornements';
+  // T390 : les niveaux lointains (statues des guérites, colonnes, réverbères, candélabres) aussi : quatre appels de moins
+  const eng = engins(mergeGeometries([...ornGeo, ...d.metal, ...d.loins.map(l => l.geo)])!);
+  add(eng.geo, vcMetal).name = 'ornements'; eng.geo.computeBoundingSphere();
+  let o = eng.parts.pellesPres + eng.parts.avenueLoin + eng.parts.reste; for (const l of d.loins.reverse()) l.rejoindre(eng.geo, o -= l.geo.attributes.position.count);
   d.lods.push(eng.suivre);
   d.stage = stage;
 }

@@ -6,7 +6,8 @@
 // Appels de dessin, de nuit : 6 (corps fixes, lumières fixes, tentacules et danseurs, feu de la pieuvre avec les vélos, les faisceaux,
 // le plastron et les bâtons lumineux, manège : corps et lumières).
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { CubeNuit } from './cube';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundAt } from '@shared/world';
 import { ALLUMEURS, ARCHES, CABINE_DJ, chaises, flamme, flammeBouche, FLEUR, FLEURS, MANEGE, ondule, PANNEAUX, PIEUVRE, abscisseAllumeur, abscisseVelo, posVelo, surRoute, ROBOT, SONO, VELOS, type Piece } from '@shared/festival';
 import { colored, vcSmooth, type Part } from './outils';
@@ -692,7 +693,7 @@ function manege(): { corps: Part[]; lum: Lum[] } {
 }
 
 /** Ce que la nuit garde du festival : objets à montrer ou cacher, et l'animation (avant chaque rendu de nuit). */
-export interface Festival { objets: THREE.Object3D[]; maj(t: number, cam?: THREE.Vector3): void }
+export interface Festival { objets: THREE.Object3D[]; /** T390 : où les lasers de la nuit s'écrivent (`debut` : premier sommet). */ lasers: { geo: THREE.BufferGeometry; debut: number }; maj(t: number, cam?: THREE.Vector3): void }
 /** Au-delà, la pieuvre n'est plus qu'une silhouette : tentacules et flammes ne sont plus recalculés. */
 const PRES = 140;
 // --- Vélos lumineux : chaque cycliste n'est que lumière — roues, cadre, et un costume de LED qui pédale. Traits tournés vers la
@@ -786,7 +787,7 @@ function poserDrones(geo: THREE.BufferGeometry, debut: number, t: number, etat: 
 }
 const tmpPos = new Float32Array(DRONES * 3), tmpCol = new Float32Array(DRONES * 3), COMP = [1, 1, 1];
 
-export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDrones = 0, teinteLanternes?: THREE.Color): Generator<void, Festival> {
+export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDrones = 0, teinteLanternes?: THREE.Color, lasers?: THREE.BufferGeometry, cube?: CubeNuit): Generator<void, Festival> {
   if (teinteLanternes) for (let k = 0; k < 3; k++) COMP[k] = 0.55 / [teinteLanternes.r, teinteLanternes.g, teinteLanternes.b][k];
   const corps: THREE.BufferGeometry[] = [], lum: THREE.BufferGeometry[] = [];
   // quatre ou cinq morceaux par pièce (formes, couleurs, reflets du métal, corps posé, lumières) : le premier passage est à froid, chaque morceau reste court
@@ -801,6 +802,8 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
     corps.push(poser(eclaire(geo, f.metal ? METAL_ECLAT : ECLAT), p)); yield;
     lum.push(poser(lumieres(f.lum), p)); yield;
   }
+  // T390 : le cube n'a pas d'appel de dessin à lui : son corps, immobile et de même matière, est avec les sculptures ; sa lumière avec les feux
+  const [cubeCorps, cubeLum] = cube?.objets.map(o => (o as THREE.Mesh).geometry) ?? []; if (cube) corps.push(cubeCorps);
   const fixes = seul(mergeGeometries(corps)!); fixes.name = 'festival-corps'; yield;
   const lumMat = matLum(), lumieresFixes = new THREE.Mesh(mergeGeometries(lum)!, lumMat); lumieresFixes.name = 'festival-lumieres'; yield;
   // pieuvre : tentacules et flammes, dans le repère de la pieuvre
@@ -810,23 +813,31 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   const tg = ajouterAllumeurs(ajouterDanseurs(mergeGeometries([tentaculesGeo(), vide(N_ELEPHANTS.corps, 3, bi.corps)])!)); yield;
   poserTentacules(tg, 0, 0); yield;
   const tentacules = seul(tg); tentacules.name = 'festival-tentacules'; tentacules.frustumCulled = false; tentacules.matrixAutoUpdate = false; tentacules.matrix.copy(REPERE);
+  // T390 : les lumières du manège (elles tournent avec lui) et les lasers de la nuit sont au bout de ce maillage
+  const m = manege(), g0 = groundAt(0, 0), manegeLum = mergeVertices(lumieres(m.lum)).translate(0, g0, 0), manegePos = manegeLum.attributes.position.array; yield;
   // feu de la pieuvre, éléphants, feu d'artifice, scène (faisceaux, plastron, bâtons) et vélos lumineux : un seul maillage, réécrit à chaque image
-  const fg = mergeGeometries([flammesGeo(), vide(N_ELEPHANTS.lum, 4, bi.lum), vide(ARTIFICE_N, 4, artificeIdx()), sceneGeo(), allumGeo(), velosGeo()])!; (fg.attributes.position as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage); (fg.attributes.color as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
+  const bouts = [flammesGeo(), vide(N_ELEPHANTS.lum, 4, bi.lum), vide(ARTIFICE_N, 4, artificeIdx()), sceneGeo(), allumGeo(), velosGeo(), manegeLum]; if (cube) bouts.push(lasers!, cubeLum);
+  const fg = mergeGeometries(bouts)!, fpos = fg.attributes.position as THREE.BufferAttribute, fcol = fg.attributes.color as THREE.BufferAttribute, debut = (k: number) => bouts.slice(0, k).reduce((n, g) => n + g.attributes.position.count, 0);
+  fpos.setUsage(THREE.DynamicDrawUsage); fcol.setUsage(THREE.DynamicDrawUsage);
   poserFlammes(fg, 0); poserVelos(fg, 0, CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, 0); poserScene(fg, O_SCENE, 0); poserDanseurs(tg, fg, O_SCENE, 0); poserAllumeurs(tg, fg, O_ALLUM, 0, 0);
   const feux = new THREE.Mesh(fg, matLum()); feux.name = 'festival-feux'; feux.frustumCulled = false;
+  feux.renderOrder = 2;   // T390 : le rang de la lumière du cube, qu'il porte aussi : après l'eau des bassins, qui couvrirait ce qui brille devant elle
   yield;
   // manège : un groupe posé sur l'obélisque, qui tourne
-  const m = manege(), g0 = groundAt(0, 0), ride = new THREE.Group(); ride.name = 'festival-manege'; ride.position.set(0, g0, 0); yield;
+  const ride = new THREE.Group(); ride.name = 'festival-manege'; ride.position.set(0, g0, 0); yield;
   const rc = seul(eclaire(colored(m.corps), 0.8)); rc.name = 'festival-manege-corps'; yield;
-  const rl = new THREE.Mesh(lumieres(m.lum), matLum()); rl.name = 'festival-manege-lumieres';
-  ride.add(rc, rl);
+  ride.add(rc);
   yield;
+  const oManege = debut(6) * 3, oCube = debut(8), fp = fpos.array, mobiles = { start: 0, count: oCube * 3 };   // des positions, tout bouge sauf le cube : lui ne repart pas à chaque image
+  const tourner = (a: number) => { const c = Math.cos(a), s = Math.sin(a); for (let k = 0; k < manegePos.length; k += 3) { const x = manegePos[k], z = manegePos[k + 2]; fp[oManege + k] = x * c + z * s; fp[oManege + k + 2] = z * c - x * s; } };
+  tourner(0);
   let feu = 0; const drEtAT = { allume: false };
   return {
-    objets: [fixes, lumieresFixes, tentacules, feux, ride],
+    objets: [fixes, lumieresFixes, tentacules, feux, ride], lasers: { geo: fg, debut: debut(7) },
     maj(t, cam) {
       lumMat.opacity = 0.82 + 0.18 * Math.sin(t * 3.1);   // les lumières respirent
-      ride.rotation.y = t * MANEGE.vitesse;
+      ride.rotation.y = t * MANEGE.vitesse; tourner(ride.rotation.y);
+      if (cube) { cube.maj(t); fcol.array.set(cubeLum.attributes.color.array, oCube * 4); fpos.updateRanges[0] = mobiles; }
       poserVelos(fg, t, cam ?? CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, t);
       poserArtifice(fg.attributes.position.array as Float32Array, fg.attributes.color.array as Float32Array, O_ARTIFICE, t, cam ?? CAM_DEFAUT);
       poserScene(fg, O_SCENE, t); poserDanseurs(tg, fg, O_SCENE, t); poserAllumeurs(tg, fg, O_ALLUM, tempsAllumeurs(t), t);

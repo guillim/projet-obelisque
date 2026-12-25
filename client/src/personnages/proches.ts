@@ -37,9 +37,20 @@ export function lireGeo(buf: ArrayBuffer): Proche {
     uv[i * 2] = qu[i * 2] / 65535; uv[i * 2 + 1] = qu[i * 2 + 1] / 65535;
     for (let c = 0; c < 4; c++) { if (qb[i * 4 + c] >= NB) throw new Error('proches : os inconnu'); bi[i * 4 + c] = qb[i * 4 + c]; bw[i * 4 + c] = qw[i * 4 + c] / 255; }
   }
-  const listes = t.listes.map(l => ({ coupe: l.coupe, idx: l.n.map(n => prendre(Uint16Array, n, 2).slice()) }));
+  const listes = t.listes.map(l => ({ coupe: l.coupe, idx: l.n.map(n => { const a = prendre(Uint16Array, n, 2); return l.coupe ? uneFois(a, qp) : a.slice(); }) }));
   if (o > buf.byteLength || listes.length < 1 || listes.some(l => l.idx.length !== 3)) throw new Error('proches : géométrie tronquée');
   return { joints: t.joints.map(j => new THREE.Vector3(j[0], j[1], j[2])), hauteur: t.hauteur, lum: t.lum, lumBas: t.lumBas, lumChev: t.lumChev, peau: t.peau, pos, nrm, uv, bi, bw, listes };
+}
+
+/** T371 : le paquet livre chaque mèche deux fois (endroit puis envers, mêmes points, mêmes UV) alors que le matériau découpé est à deux
+ *  faces : une copie suffit, l'image est la même pour moitié moins de triangles et de pixels, à tous les niveaux et dans l'ombre portée. */
+export function uneFois(ix: Uint16Array, qp: Uint16Array): Uint16Array {
+  const vus = new Set<string>(), out: number[] = [];
+  for (let j = 0; j < ix.length; j += 3) {
+    const c = [0, 1, 2].map(k => { const v = ix[j + k] * 3; return `${qp[v]},${qp[v + 1]},${qp[v + 2]}`; }).sort().join(' ');
+    if (!vus.has(c)) { vus.add(c); out.push(ix[j], ix[j + 1], ix[j + 2]); }
+  }
+  return Uint16Array.from(out);
 }
 
 // Lumière : la lumière directe passe un peu le terminateur, davantage dans le rouge sur la peau (diffusion sous la surface, sans

@@ -7,8 +7,8 @@ import { motifDe, PARTS, PARTS_FESTIVAL } from '../src/personnages/motifs';
 describe('tenues de festival (nuit)', () => {
   it('la nuit remplit HAUTS et BAS des teintes de festival, le jour les rend telles quelles', () => {
     const h = HAUTS.slice(), b = BAS.slice();
-    expect(HAUTS_FESTIVAL.length).toBe(HAUTS.length); expect(BAS_FESTIVAL.length).toBe(BAS.length);
-    habitsFestival(true); expect(FESTIVAL.on).toBe(true); expect([...HAUTS]).toEqual([...HAUTS_FESTIVAL]); expect([...BAS]).toEqual([...BAS_FESTIVAL]);
+    expect(HAUTS_FESTIVAL.length).toBeGreaterThanOrEqual(HAUTS.length); expect(BAS_FESTIVAL.length).toBe(BAS.length);
+    habitsFestival(true); expect(FESTIVAL.on).toBe(true); expect([...HAUTS]).toEqual([...HAUTS_FESTIVAL.subarray(0, HAUTS.length)]); expect([...BAS]).toEqual([...BAS_FESTIVAL]);
     habitsFestival(false); expect(FESTIVAL.on).toBe(false); expect([...HAUTS]).toEqual([...h]); expect([...BAS]).toEqual([...b]);
   });
   it('aucun vêtement « d\'origine » la nuit, et toutes les teintes servent dans une foule', () => {

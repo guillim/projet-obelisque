@@ -8,6 +8,7 @@
 // comme les autres familles de mobilier renversable. Au plus 3 draw calls.
 // Aucune marque, aucun texte : panneaux à pictogrammes génériques seulement.
 import { VANTAUX } from './decor/portail';
+import { ecrireBloc } from './decor/fusion';
 import * as THREE from 'three';
 import { SH } from './soleil';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -408,24 +409,24 @@ export function couvrirGrillage(sh: { fragmentShader: string }): void {
 const material = () => { if (!tempMat) { tempMat = new THREE.MeshBasicMaterial({ map: fenceTexture(), vertexColors: true, alphaTest: SEUIL, alphaToCoverage: true });
   tempMat.onBeforeCompile = couvrirGrillage; tempMat.customProgramCacheKey = () => 'grillage';
   tempMat.userData.chantier = true; tempMat.userData.seuilZone = SEUIL_ZONE; tempMat.name = 'ajoure'; } return tempMat; };   // `chantier` : teinte du monde, la nuit et à Noël (T254, `decor/nuit.ts`) ; `ajoure` : nom qu'un paquet de zone reprend (T271)
-/** Lisses des barrières levantes (rue Royale, pont, avenue) : un maillage instancié (un draw call), même matériau que le décor
+/** Lisses des barrières levantes (rue Royale, pont, avenue) : géométrie d'une lisse, même matériau que le décor
  *  temporaire. update() relit la levée courante (GATE_LIFT, shared/world.ts) et ne touche aux matrices que si elle a changé. */
-export function gateArms(): { mesh: THREE.InstancedMesh; update(): void } {
+function lisseGeo(): THREE.BufferGeometry {
   const L = GATES[0].pivot - 0.22, n = 10, parts: THREE.BufferGeometry[] = [];
   for (let k = 0; k < n; k++) parts.push(paint(box(L / n, 0.13, 0.07, (k + 0.5) * L / n, 0, 0), k % 2 ? WHITE : RED));
   parts.push(paint(box(0.7, 0.2, 0.12, -0.28, 0, 0), 0x3a3c3f));   // contrepoids
   for (const s of [1, -1]) parts.push(paint(new THREE.CircleGeometry(0.22, 12).rotateY(s > 0 ? 0 : Math.PI).translate(L * 0.5, -0.03, s * 0.036), RED),
     paint(new THREE.CircleGeometry(0.1, 10).rotateY(s > 0 ? 0 : Math.PI).translate(L * 0.5, -0.03, s * 0.042), WHITE));
-  const mesh = new THREE.InstancedMesh(bakeLight(mergeGeometries(parts)!), material(), GATE_LIFT.length); mesh.name = 'ouv-lisses';
-  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 3, 0), 182);   // les six lisses, des deux bouts de la place
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), size = new THREE.Vector3(), shown = GATE_LIFT.map(() => -1);
-  const api = { mesh, update() {
-    for (let arm = 0; arm < GATE_LIFT.length; arm++) { const l = GATE_LIFT[arm]; if (l === shown[arm]) continue; shown[arm] = l;
-      // la lisse part de son armoire vers l'îlot ; plus courte à l'avenue
-      const g = GATES[arm >> 1], sg = arm & 1 ? 1 : -1, rx = g.ny * sg, ry = -g.nx * sg;
-      e.set(0, Math.atan2(-ry, -rx), l * l * (3 - 2 * l) * 1.4, 'YXZ'); m.compose(p.set(g.x + rx * g.pivot, 0.98, -(g.y + ry * g.pivot)), q.setFromEuler(e), size.set((g.pivot - 0.22) / L, 1, 1));
-      mesh.setMatrixAt(arm, m); mesh.instanceMatrix.needsUpdate = true; } } };
-  api.update(); return api;
+  return bakeLight(mergeGeometries(parts)!);
+}
+/** Reporte la levée de chaque lisse dans le maillage des chantiers, où elles commencent au sommet `de`. */
+function leverLisses(hote: THREE.BufferGeometry, de: number, lisse: THREE.BufferGeometry): () => void {
+  const L = GATES[0].pivot - 0.22, m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), size = new THREE.Vector3(), shown = GATE_LIFT.map(() => -1);
+  return () => GATE_LIFT.forEach((l, arm) => { if (l === shown[arm]) return; shown[arm] = l;
+    // la lisse part de son armoire vers l'îlot ; plus courte à l'avenue
+    const g = GATES[arm >> 1], sg = arm & 1 ? 1 : -1, rx = g.ny * sg, ry = -g.nx * sg;
+    e.set(0, Math.atan2(-ry, -rx), l * l * (3 - 2 * l) * 1.4, 'YXZ'); m.compose(p.set(g.x + rx * g.pivot, 0.98, -(g.y + ry * g.pivot)), q.setFromEuler(e), size.set((g.pivot - 0.22) / L, 1, 1));
+    ecrireBloc(hote, de + arm * lisse.attributes.position.count, lisse, m); });
 }
 
 // ---------- Assemblage ----------
@@ -438,29 +439,29 @@ function bakeLight(g: THREE.BufferGeometry): THREE.BufferGeometry {
     c.setXYZ(i, c.getX(i) * k, c.getY(i) * k * 0.99, c.getZ(i) * k * 0.97); }
   return g;
 }
-/** Tout le décor fixe temporaire : deux maillages (moitiés nord et sud de la place), un matériau sans lumière par pixel.
+/** Tout le décor fixe temporaire et les lisses des barrières levantes, en un maillage (T390 : deux moitiés et les lisses à part avant ;
+ *  les trois étaient presque toujours en vue ensemble), un matériau sans lumière par pixel. `gabarit` : une lisse instanciée, invisible,
+ *  gardée dans la scène parce qu'un paquet de zone y prend la forme instanciée de ce matériau ; `update()` relit la levée des barrières.
  *  Les clôtures Heras ne reçoivent donc pas l'ombre dynamique du joueur : essayé en Lambert dans un maillage à part
  *  (revue D-6, 18 déc.), +2 à +6 % de temps d'image sur les vues des chantiers, de la place et oblique ; abandonné. */
-export function tempMeshes(): THREE.Mesh[] {
+export function chantiers(): { mesh: THREE.Mesh; gabarit: THREE.InstancedMesh; update(): void } {
   const parts: THREE.BufferGeometry[] = [];
   CHANTIERS.forEach((c, i) => herasRect(c, 40 + i * 11, parts));
   HERAS_LINES.forEach(([x0, y0, x1, y1], i) => herasLine(x1, y1, x0, y0, 90 + i * 7, i === 0 ? 4 : 0, i === 0 ? 0.15 : 0, parts));   // parcourues à l'envers : pictogrammes vers la place
   contents(parts);   // la tranchée est construite dans contents, une seule fois
   closureNorth(parts); closureSouth(parts); closureEast(parts); closureWest(parts);   // ouvertures fermées (T33a)
-  if (!parts.length) return [];
-  const halves: THREE.BufferGeometry[][] = [[], []], c = new THREE.Vector3();
-  for (const g of parts) { g.computeBoundingBox(); g.boundingBox!.getCenter(c); halves[-c.z >= -20 ? 0 : 1].push(bakeLight(g)); }
-  const mat = material();
-  return halves.filter(h => h.length).map((h, i) => {
-    const m = new THREE.Mesh(mergeGeometries(h)!, mat); m.name = i ? 'd6-sud' : 'd6-nord'; m.matrixAutoUpdate = false;
-    let de = 0;
-    for (const g of h) {
-      const n = g.attributes.position.count, s = g.userData.vantail as number | undefined;
-      if (s) VANTAUX.push({ m, de, n, s, pos: new Float32Array(g.attributes.position.array), nor: new Float32Array(g.attributes.normal.array) });
-      de += n;
-    }
-    return m;
-  });
+  parts.forEach(bakeLight);
+  const lisse = lisseGeo(), fixes = parts.length; for (const _ of GATE_LIFT) parts.push(lisse);
+  const mesh = new THREE.Mesh(mergeGeometries(parts)!, material()), geo = mesh.geometry; mesh.name = 'chantiers'; mesh.matrixAutoUpdate = false;
+  let de = 0;
+  for (const g of parts.slice(0, fixes)) {
+    const n = g.attributes.position.count, s = g.userData.vantail as number | undefined;
+    if (s) VANTAUX.push({ geo, de, n, s, pos: new Float32Array(g.attributes.position.array), nor: new Float32Array(g.attributes.normal.array) });
+    de += n;
+  }
+  const gabarit = new THREE.InstancedMesh(lisse, mesh.material, 1); gabarit.name = 'ouv-lisses'; gabarit.visible = false;
+  const update = leverLisses(geo, de, lisse); update();
+  return { mesh, gabarit, update };
 }
 
 // ---------- Barrière Vauban (mobilier renversable d'index 4) ----------
