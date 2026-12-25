@@ -227,15 +227,16 @@ class Peinture(Maille):
 
     def __init__(self): super().__init__({'position': 3, 'normal': 3, 'color': 4, 'aP': 4, 'aQ': 4})
 
-    def ruban(self, a, b, demi, raye=False, jaune=False):
-        """Ruban droit de a à b, peint sur ± demi de part et d'autre ; `raye` : bandes de 50 cm tous les mètres le long."""
+    def ruban(self, a, b, demi, raye=False, jaune=False, pli=0.0):
+        """Ruban droit de a à b, peint sur ± demi de part et d'autre ; `raye` : bandes de 50 cm tous les mètres le long ;
+        `pli` (T302, multiple de 0,5 m) : la feuille de sol est lue décalée d'autant en x (decor/peinture.ts), comme le sol replié."""
         L = math.hypot(b[0] - a[0], b[1] - a[1]); tx, ty = (b[0] - a[0]) / L, (b[1] - a[1]) / L; nx, ny = -ty, tx
         c = self.JAUNE if jaune else self.BLANC; k = self.n()
         for bout, s, p in ((-MARGE, 0.0, a), (MARGE, L, b)):
             x, y = p[0] + tx * bout, p[1] + ty * bout
             for v in (-demi - MARGE, demi + MARGE):
                 self.a['position'] += [x + nx * v, PEINTURE_H, -(y + ny * v)]; self.a['normal'] += [0, 1, 0]; self.a['color'] += [*c, 1.0]
-                self.a['aP'] += [s + bout, v, L, 1 if raye else 0]; self.a['aQ'] += [-demi, -demi, demi, demi]
+                self.a['aP'] += [s + bout, v, L, (1 if raye else 0) + 2 * round(pli * 2)]; self.a['aQ'] += [-demi, -demi, demi, demi]
         self.idx += [k, k + 2, k + 1, k + 2, k + 3, k + 1]
 
 
