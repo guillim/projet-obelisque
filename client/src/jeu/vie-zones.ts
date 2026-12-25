@@ -9,6 +9,7 @@ import { rendrePassants } from './foule';
 import { sortie } from './sorties';
 import { partAuto } from '../zones/recul';
 import type { Assis } from '@shared/comportements/assis';
+import { leveeAssise } from '@shared/siege';
 import type { Pose } from '../personnages/couche';
 
 /** En vue, personne ne paraît à moins de APPARAIT_D m de la caméra ; au-delà il sort du sol en MONTEE s (le fondu de T193). */
@@ -106,9 +107,9 @@ function dessinerGarees(cx: number, cy: number, dt: number): void {
 
 // --- Se lever (T280) : la simulation place aussitôt la personne devant son siège ; à l'image elle s'y lève en LEVER_S ---
 export const LEVER_S = 0.45;
-const lever: ({ dx: number; dy: number; t: number } | undefined)[] = [];
+const lever: ({ dx: number; dy: number; z: number; t: number } | undefined)[] = [];
 /** Le promeneur p vient de quitter le siège s. */
-export function seLever(p: number, s: Assis): void { lever[p] = { dx: s.x - s.sx, dy: s.y - s.sy, t: 0 }; }
+export function seLever(p: number, s: Assis): void { lever[p] = { dx: s.x - s.sx, dy: s.y - s.sy, z: s.levee ?? 0, t: 0 }; }
 function avancerLevers(dt: number): void {
   for (let p = 0; p < lever.length; p++) { const l = lever[p]; if (l && (l.t += dt) >= LEVER_S) lever[p] = undefined; }
 }
@@ -118,6 +119,7 @@ export function poseLever(p: number, q: Pose): Pose {
   q.assise = 0;
   if (!l) return q;
   const u = l.t / LEVER_S, k = 1 - u * u * (3 - 2 * u);
+  if (l.z) q.floor = (q.floor ?? 0) + leveeAssise(l.z, k);
   q.x += l.dx * k; q.y += l.dy * k; q.speed = Math.max(q.speed, det.hypot(l.dx, l.dy) * 6 * u * (1 - u) / LEVER_S);
   q.assise = q.tilt ? 0 : k;
   return q;
