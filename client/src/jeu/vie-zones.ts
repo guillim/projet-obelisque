@@ -6,6 +6,7 @@ import { haltes, installer, retirer, ZGAREES_PAR, ZGENS_N, type Garee, type Peup
 import { gareesOuvertes, vieOuverte } from '../zones/zones';
 import { AI_N, cars, concertView, crowd, DT, fleet, fleetColors, parked } from './monde';
 import { rendrePassants } from './foule';
+import { grouperPassants } from './foule-memoire';
 import { sortie } from './sorties';
 import { partAuto } from '../zones/recul';
 import type { Assis } from '@shared/comportements/assis';
@@ -27,7 +28,7 @@ export function pasVieZone(): void {
     if (peuple) { rendrePassants(); retirer(crowd); crowd.monte = undefined; }
     peuple = v; attente.fill(0);
     if (v) {
-      installer(crowd, v); concertView.sol();
+      installer(crowd, v); grouperPassants(); concertView.sol();
       crowd.monte = new Float32Array(crowd.n).fill(1);
       attente.fill(1, 0, v.liste.length);
       // les gens assis paraissent avec leur siège, sans sortir du sol
