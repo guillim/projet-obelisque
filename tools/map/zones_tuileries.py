@@ -508,6 +508,12 @@ def construire(d):
     def corbeille(m):
         """Corbeille de jardin : cerceau sur un piquet, sac clair."""
         m.prisme(0.24, 0, 0.022, 0.022, 0, 1.05, 3, FONTE); m.prisme(0, 0, 0.2, 0.2, 0.93, 0.98, 6, FONTE); m.prisme(0, 0, 0.13, 0.19, 0.3, 0.93, 6, (158, 176, 150))
+    def garde_arbre(m):
+        """T285 : cadre bas de planches autour de la fosse d'un jeune arbre de la Grande Allée (2 m de côté, 0,45 m ; photos). Posé au sol,
+        sans piquets : 24 triangles, et le budget de triangles du jardin est plein."""
+        bois = (126, 128, 104)
+        for sg in (-1, 1):
+            m.bloc(-1.02, sg * 0.99 - 0.03, 1.02, sg * 0.99 + 0.03, 0, 0.45, bois, 'hsn'); m.bloc(sg * 0.99 - 0.03, -0.96, sg * 0.99 + 0.03, 0.96, 0, 0.45, bois, 'hoe')
     def caisse(m):
         """Caisse de Versailles (panneaux verts, montants à pointe) et le tronc de son oranger ; la tête est le modèle `oranger`."""
         vert, mont, ferr = (86, 124, 84), (58, 92, 62), (40, 52, 46)
@@ -682,6 +688,36 @@ def construire(d):
     # au bout de l'allée, une rangée de caisses 7,5 m après la fin de l'aire : la caméra, 6 m derrière un joueur qui tourne le dos
     # à la clôture, reste devant elles (à 0,9 m en deçà, celle du milieu le cachait : revue de T192)
     for y in np.arange(-10.5, 11.0, 3.5): poser('caisse', X_JEU + 7.5, float(y), 0.0, 0.6, 1.2, 'zone-caisse')
+    # T285 : le creux du fer à cheval et la Grande Allée étaient un champ de sable nu. Les photos y montrent des sièges laissés par deux,
+    # trois ou quatre, côte à côte et tournés du même côté (le soleil, le bassin, l'allée), et des orangers en caisse en ligne sur le
+    # sable. Tirage à part (`r5`), et celui de la suite est remis où il en était : rien de ce qui précède ni de ce qui suit ne bouge.
+    etat_r = r.get_state(); r5 = np.random.RandomState(285)
+    jeunes = [(x, y) for x, y in arbres if abs(y) < 11.5 and x > 295]
+    def degage(x, y, m):
+        """À `m` m au moins d'un mur de terrasse, du bord de l'aire et de la lisse d'un jeune arbre."""
+        return all(en_jeu(x + a, y + b) for a in (-m, m) for b in (-m, m)) and not any(abs(x - a) < 1.5 + m and abs(y - b) < 1.5 + m for a, b in jeunes)
+    def grappe(cx, cy, nb, vers):
+        if proche(cx, cy, 1.6) or not degage(cx, cy, 1.2) or not libre(cx, cy, 1.0): return False
+        a0 = vers + (r5.rand() - 0.5) * 0.9; t = a0 + math.pi / 2
+        for q in range(nb):
+            e = (q - (nb - 1) / 2) * (0.72 + 0.2 * r5.rand()); x, y = cx + e * math.cos(t) + (r5.rand() - 0.5) * 0.45, cy + e * math.sin(t) + (r5.rand() - 0.5) * 0.45
+            if degage(x, y, 0.3): chaise_ici(x, y, a0 + (r5.rand() - 0.5) * 0.7, r5.rand() < 0.2)
+        return True
+    au_soleil = math.atan2(VERS_SOLEIL[1], VERS_SOLEIL[0])
+    for cx, cy in ((151, 16), (157, -20), (164, 7), (169, -9), (175, 15), (181, -6), (188, 6), (192, -22), (199, 14), (203, -8), (205, 25), (207, -28)):
+        x, y = cx + r5.rand() * 3 - 1.5, cy + r5.rand() * 3 - 1.5
+        grappe(x, y, 2 + int(r5.rand() * 2.6), au_soleil if r5.rand() < 0.4 else math.atan2(centre_octo[1] - y, centre_octo[0] - x))
+    for s in (-1, 1):
+        for x in np.arange(306.0, 560.0, 10.5):                                    # pas à moins de 20 m du bout est : le retour vers la place y est au plafond des appels
+            if r5.rand() < 0.22: continue
+            for _ in range(4):                                                    # une place prise (banc, lampe, arbre) : on pose la grappe un peu plus loin
+                sous_rang = r5.rand() < 0.3                                       # devant le rang des jeunes arbres, au soleil ; sinon dans la bande qui longe le bosquet
+                y = s * ((5.6 + r5.rand() * 1.0) if sous_rang else (10.4 + r5.rand() * 2.6))
+                if grappe(float(x) + r5.rand() * 7, y, 2 + int(r5.rand() * 2.4), au_soleil if r5.rand() < 0.35 else -s * math.pi / 2): break
+    for s in (-1, 1):                                                              # orangers : une ligne de chaque côté de l'axe, de la grille au bassin
+        for x in np.arange(148.0, 206.0, 9.5):
+            if libre(float(x), s * 11.5, 0.9): poser('caisse', float(x), s * 11.5, 0.0, 0.6, 1.2, 'zone-caisse')
+    r.set_state(etat_r)
     # bosquets et rangs taillés (T271) : un tronc du paquet par arbre, une masse de feuilles par groupe ; l'arbre entier de la place ne
     # reste que pour les jeunes de la Grande Allée et les isolés
     inst, groupes, n_arbres = [], {}, [0, 0, 0]
@@ -701,6 +737,7 @@ def construire(d):
             if jeune or voisins < 2: groupes.setdefault(x >= X_COUPE, []).extend([x, 0.0, -y, h * 6.283, (0.46 + 0.08 * h) if jeune else 0.62 + 0.08 * h if y > 113 else 0.92 + 0.16 * h])
             else: masses[fam].append((x, y)); poses['tronc'] += [x, 0.0, -y, h * 6.283, (0.7 + 0.2 * h2 * h2) if fam == 'feuillants' else 0.9 + 0.5 * h2 * h2]; n_arbres[2] += 1
             solide(x, y, 0.16 if jeune else 0.3, 0.16 if jeune else 0.3, 'zone-arbre', 3.0); pris.append((x, y, 0.3)); n_arbres[0] += 1
+            if jeune: cuire(F, garde_arbre, x, y, 0.0); solide(x, y, 1.02, 1.02, 'zone-arceaux', 0.45)      # T285 : on ne traverse pas le cadre
         elif X_PLACE + 4 < x:
             z = H_TER if sur_ter(x, y) else 0.0
             if z and any(a - 1 < x < c + 1 and b - 1 < y < e + 1 for a, b, c, e in BAT.values()): continue
@@ -726,6 +763,7 @@ def construire(d):
         """Bruit doux de 0 à 1, tiré tous les `pas` m."""
         q = np.random.RandomState(graine); w, h = max(2, int(Fe.LX / pas)), max(2, int(Fe.LY / pas))
         return np.asarray(Image.fromarray((q.rand(h, w) * 255).astype(np.uint8)).resize((Fe.W, Fe.H), Image.BICUBIC), float) / 255
+    kx_ = Fe.W / Fe.LX
     pel = Fe.part([net(e['s']) for e in d['pelouses'] if dans_zone(e)]); fl = Fe.part([net(e['s']) for e in d['fleurs'] if dans_zone(e)])
     # sol nu sous les bosquets : chaque arbre adulte de l'aire teinte la terre autour de lui
     im = Image.new('L', (Fe.W, Fe.H), 0); dr = ImageDraw.Draw(im)
@@ -747,6 +785,18 @@ def construire(d):
         for e in (-0.75, 0.75): dr.line([Fe.px(xc + e + 0.7 * math.sin(y / 23.0 + xc), y, k) for y in np.arange(ya, yb, 1.5)], fill=255, width=2)
     roues = np.asarray(im.resize((Fe.W, Fe.H), Image.BOX), float) / 255
     Fe.rgb *= (1 - 0.085 * roues * gr)[..., None]
+    # T285 : le sable de l'axe est marché dans le sens de l'allée : longues traînées de 1 m de large, plus claires ou plus sombres ; dans
+    # le creux du fer à cheval, les passages tassés vers les deux côtés du bassin et les roues des voiturettes qui le contournent
+    q5 = np.random.RandomState(2850); tr = np.asarray(Image.fromarray((q5.rand(int(Fe.LY / 24), int(Fe.LX / 1.1)) * 255).astype(np.uint8)).resize((Fe.W, Fe.H), Image.BICUBIC), float) / 255
+    axe = np.clip((13.4 - np.abs(Fe.y)) / 2.0, 0, 1) * gr
+    Fe.rgb *= (1 + (tr - 0.5) * 0.085 * axe)[..., None]
+    k = 2; im = Image.new('L', (Fe.W * k, Fe.H * k), 0); dr = ImageDraw.Draw(im); im2 = Image.new('L', (Fe.W * k, Fe.H * k), 0); dr2 = ImageDraw.Draw(im2)
+    for sg in (-1, 1):
+        ch = [(112, 0), (150, sg * 2), (188, sg * 9), (207, sg * 26), (224, sg * 39), (246, sg * 41), (268, sg * 37), (285, sg * 19), (300, sg * 4)]
+        dr.line([Fe.px(x, y, k) for x, y in ch], fill=255, width=round(4.5 * kx_ * k))
+        for e in (-0.75, 0.75): dr2.line([Fe.px(x + (e if i > 2 else 0), y + sg * 5 + (e if i <= 2 else 0), k) for i, (x, y) in enumerate(ch[1:-1])], fill=255, width=2)
+    Fe.rgb *= (1 + 0.05 * flou(np.asarray(im.resize((Fe.W, Fe.H), Image.BOX), float) / 255, 4.0) * gr)[..., None]
+    Fe.rgb *= (1 - 0.075 * np.asarray(im2.resize((Fe.W, Fe.H), Image.BOX), float) / 255 * gr)[..., None]
     # allées : bandes plus blondes là où le stabilisé est rechargé, plus grises là où il est usé (photos), par grandes plages
     p2 = (nappe(16.0, 51) - 0.5) * gr; Fe.rgb *= 1 + p2[..., None] * np.array([0.10, 0.13, 0.24])
     pas_ = r.rand(Fe.H, Fe.W)

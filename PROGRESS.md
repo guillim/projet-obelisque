@@ -5437,3 +5437,10 @@ Base : `claude/bold-ride-ywdny2` (36a727de). Le constructeur redonne le paquet v
 - Regardé dans le jeu avant et après, mêmes vues : (300, −129) cap 0, (480, 6) cap π/2, (410, 85) cap 0, (312, 0) cap 0 : aucune différence trouvée au sol ni sur les rideaux. Appels et triangles inchangés au trafic près.
 - Test : `t285.test.mjs` (échoue sur v9 : restes de la teinte 0, 1 et 2).
 
+**Étape 2** (paquet v11), creux du fer à cheval et Grande Allée.
+- Sièges par grappes de 2 à 4 (tirage `r5`, celui du reste remis en place) : 29 → 101 solides de siège dans l'allée, 0 → 17 dans le creux ; plus long tronçon sans siège par côté 59 m → moins de 40 m (test). Orangers : 7 caisses de chaque côté de l'axe (y = ±11,5). Cadre de planches et solide à chacun des 92 jeunes arbres.
+- Sol : traînées le long de l'axe (écart moyen de luminance à 1,4 m : en travers / le long 1,31 → 2,11), passages tassés et traces de roues autour de l'octogone.
+- Écarté : lisse sur piquets (48 triangles par arbre : 60 094 au point le plus chargé, le test refuse) ; queue d'ombre des cimes (couverture moyenne par bande de 2 m inchangée au-delà de 5 m des troncs, + 10 Ko) ; trois sièges sur dix en fauteuil bas cuit (ramené à un sur cinq pour les triangles).
+- Paquet 1 852 816 octets, 43 466 triangles dans ses maillages, 3 203 solides. Appels / triangles (une image, rendu logiciel, v9 → v11) : chiffres par vue dans `zones.md`. Retours vers la place : au plus + 1 appel sur les six vues du brief (589, −1 : 115 → 116).
+- Non vérifié : temps d'image ; les sièges assis de T280 sur les nouvelles chaises, vus sur une capture seulement ; rien image par image.
+
