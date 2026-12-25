@@ -97,7 +97,7 @@ class Volumes(Relief):
     """Volumes du jardin : pas d'ombre portée cuite sur eux (leurs occulteurs en bandes les ombreraient eux-mêmes). Une face
     verticale qui tourne le dos au soleil est réchauffée et éclaircie : le gravier clair lui renvoie sa lumière, et sans cela
     la pierre à l'ombre tirait sur l'ardoise."""
-    def __init__(self, local=False): super().__init__(None); self.local = local         # local : couleurs brutes, le renvoi est posé par `cuire` une fois la pose connue
+    def __init__(self, local=False, rv=RENVOI): super().__init__(None); self.local, self.rv = local, rv         # local : couleurs brutes, le renvoi est posé par `cuire` une fois la pose connue
 
     def plan(self, pts, c, vers=None, k=1.0):
         a, b, d = pts[0], pts[1], pts[2]
@@ -106,7 +106,7 @@ class Volumes(Relief):
         if vers is not None and sum(n[i] * vers[i] for i in range(3)) < 0: m = -m
         nl = sum(n[i] / m * VERS_SOLEIL[i] for i in range(3))
         if not self.local and nl < 0.05 and abs(n[2] / m) < 0.5:
-            c = [x * f * k for x, f in zip(lin(c) if not isinstance(c, list) else c, RENVOI)]; k = 1.0
+            c = [x * f * k for x, f in zip(lin(c) if not isinstance(c, list) else c, self.rv)]; k = 1.0
         super().plan(pts, c, vers, k)
 
 
@@ -174,7 +174,7 @@ def construire(d):
     O.boite(257.0, Y_SUD - 26, X_FIN + 40, Y_SUD - 0.6, 0, H_TER + H_PAR)
 
     T = Volumes()                           # pierre : terrasses, murs, bassins, pavillons
-    F = Volumes()                           # bois, fonte, clôtures
+    F = Volumes(rv=(1.75, 1.6, 1.35))                           # bois, fonte, clôtures
     G = Feuillage()                         # atlas ajouré : bosquets taillés, haies, bordures
     # ------------------------------------------------------------------ terrasses : murs, parapets, dessus
     dessus_ter = []                         # triangles des dessus, posés sur la feuille de sol
@@ -331,6 +331,17 @@ def construire(d):
         for i in range(1, ny):
             y = y0 + (y1 - y0) * i / ny
             F.bloc(x0 - 0.035, y - 0.04, x0, y + 0.04, 0.35, 2.55, clair, 'o'); F.bloc(x1, y - 0.04, x1 + 0.035, y + 0.04, 0.35, 2.55, clair, 'e')
+        rk = np.random.RandomState(round(x0 * 10))                                # un tirage à part : le semis des chaises ne dépend pas des volets
+        # entre les couvre-joints : panneau plein en bas, volet à lames ou vitre en haut, chacun avec l'ombre de son cadre
+        for (ax, ay), (bx, by), nb_, (n0_, n1_) in (((x0, y0), (x1, y0), nx, (0, -1)), ((x1, y0), (x1, y1), ny, (1, 0)), ((x1, y1), (x0, y1), nx, (0, 1)), ((x0, y1), (x0, y0), ny, (-1, 0))):
+            pt = lambda t, z: (ax + (bx - ax) * t + n0_ * 0.012, ay + (by - ay) * t + n1_ * 0.012, z); m_ = 0.13 / nb_
+            rect = lambda ta, tb, za, zb, c, k=1.0: F.plan([tuple(v + (0.01 * w if zb - za < 0.1 else 0) for v, w in zip(pt(t, z), (n0_, n1_, 0))) for t, z in ((ta, za), (tb, za), (tb, zb), (ta, zb))], c, (n0_, n1_, 0), k)
+            for i in range(nb_):
+                ta, tb = i / nb_ + m_, (i + 1) / nb_ - m_; rect(ta, tb, 0.5, 1.14, (80, 114, 90), 0.94 + 0.12 * rk.rand())
+                if i % 3 == 1: rect(ta, tb, 1.3, 2.4, (70, 84, 92), 0.9 + 0.3 * rk.rand()); rect(ta, tb, 1.84, 1.88, clair)
+                else:
+                    rect(ta, tb, 1.3, 2.4, (84, 120, 96), 0.94 + 0.12 * rk.rand())
+                    for q in range(3): rect(ta, tb, 1.52 + q * 0.29, 1.61 + q * 0.29, (40, 60, 48))
         # toit : dalle débordante, quatre pans, lanterneau
         d0, zt = 0.75, 2.8; e = min(x1 - x0, y1 - y0) / 2 + d0 - 0.35
         F.bloc(x0 - d0, y0 - d0, x1 + d0, y1 + d0, zt, zt + 0.09, ZINC, 'bsnoe', 0.92)
@@ -526,7 +537,7 @@ def construire(d):
     modeles = [modele('tronc', BOIS_PLACE, tronc), modele('tronc-moyen', BOIS_PLACE, tronc_moyen), modele('tronc-loin', BOIS_PLACE, tronc_loin), modele('fig-debout', 'vcFlatP', fig_debout), modele('lampe', FONTE_EFFACEE, lampe), modele('chaise', 'vcFlat', chaise),
                modele('fig-loin', 'vcFlatP', fig_loin), modele('chaise-loin', 'vcFlat', chaise_loin)]
     # ce qui a peu de copies ou ne gagne rien à être instancié est cuit dans la pierre ou le mobilier : un appel de dessin de moins par genre
-    NIVEAUX = {'tronc': [['tronc-moyen', 16], ['tronc-loin', 38]], 'fig-debout': [['fig-loin', 36]], 'chaise': [['chaise-loin', 20]]}                # modèle pris à partir de telle distance (m) du joueur (zones/inst.ts)
+    NIVEAUX = {'tronc': [['tronc-moyen', 14], ['tronc-loin', 32]], 'fig-debout': [['fig-loin', 36]], 'chaise': [['chaise-loin', 20]]}                # modèle pris à partir de telle distance (m) du joueur (zones/inst.ts)
     CUITS = {'fig-couchee': (T, fig_couchee), 'banc': (F, banc), 'vase': (T, vase), 'banc-pierre': (T, banc_pierre), 'caisse': (F, caisse), 'chaise-basse': (F, chaise_basse), 'corbeille': (F, corbeille)}
     moules = {}; ombres_obj = []
     def cuire(dst, fab, x, y, rot, ech=1.0):
@@ -537,7 +548,7 @@ def construire(d):
             dst.a['position'] += [x + (P[i] * c + P[i + 2] * sn) * ech, P[i + 1] * ech, -y + (-P[i] * sn + P[i + 2] * c) * ech]
             nr = [N[i] * c + N[i + 2] * sn, N[i + 1], -N[i] * sn + N[i + 2] * c]; dst.a['normal'] += nr
             ombre_ = nr[0] * VERS_SOLEIL[0] - nr[2] * VERS_SOLEIL[1] + nr[1] * VERS_SOLEIL[2] < 0.05 and abs(nr[1]) < 0.5
-            dst.a['color'] += [v * f for v, f in zip(m.a['color'][i:i + 3], RENVOI)] if ombre_ else m.a['color'][i:i + 3]
+            dst.a['color'] += [v * f for v, f in zip(m.a['color'][i:i + 3], dst.rv)] if ombre_ else m.a['color'][i:i + 3]
         dst.idx += [k + q for q in m.idx]
     poses = {m['nom']: [] for m in modeles}; mobilier = []; pris = list(reserve)
     def libre(x, y, ray): return all((x - a) ** 2 + (y - b) ** 2 > (ray + c) ** 2 for a, b, c in pris)
@@ -611,7 +622,7 @@ def construire(d):
             chaise_ici(cx + e * math.cos(a), cy + e * math.sin(a), a + math.pi + (r.rand() - 0.5) * 0.9, r.rand() < 0.45)
     for q in range(14):
         a = 6.283 * (q + r.rand() * 0.6) / 14; e = 41 + 8 * r.rand(); cercle(centre_octo[0] + e * math.cos(a), centre_octo[1] + e * math.sin(a), 3 + int(r.rand() * 3))
-    for q, x in enumerate(np.arange(312.0, 575.0, 21.0)): cercle(float(x) + r.rand() * 8, (11.5 + r.rand() * 1.2) * (1 if q % 2 else -1), 2 + int(r.rand() * 3))
+    for q, x in enumerate(np.arange(312.0, 575.0, 29.0)): cercle(float(x) + r.rand() * 8, (11.5 + r.rand() * 1.2) * (1 if q % 2 else -1), 2 + int(r.rand() * 3))
     for x, y in ((322, 37), (322, -40), (386, 37), (386, -40), (455, 38), (455, -40)): cercle(x + r.rand() * 6, y + r.rand() * 6, 3 + int(r.rand() * 2))
     # caisses d'orangers : deux lignes après la grille, deux blocs entre l'octogone et les bosquets (hors relevé : placées d'après les photos)
     for s in (-1, 1):

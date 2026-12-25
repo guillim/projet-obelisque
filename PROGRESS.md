@@ -5312,4 +5312,6 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 - Le reflet n'apparaissait pas d'abord : le sol lointain, puis l'herbe de l'est de la place passaient sous les bassins. Trouvés en lançant un rayon par pixel dans la page et en listant les maillages traversés.
 - Le trou du sol lointain, d'abord dessiné jusqu'à x = 594, sortait du dodécagone de 580 m : earcut l'ignorait sans rien dire.
 - Deux programmes de plus venaient de la feuille de sol, devenue « debout » depuis qu'elle couvre les terrasses (jumeau tramé de T263).
-- Non vérifié : temps d'image, iPhone, nuit et neige dans le jardin.
+Étape 3 (paquet v6) : sable blond, bosquets au cordeau, dessous à petites feuilles et retombées, volets des kiosques, arc et pavillons au bout de l'axe, chaises plus vives.
+
+- Non vérifié : temps d'image, iPhone.
