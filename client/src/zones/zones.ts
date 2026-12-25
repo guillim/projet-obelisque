@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { inscrire } from '../decor/devant';
 import { fermerZone, GRILLE, ouvrirZone, PORTE_MIN } from '@shared/world';
 import { nomPaquet, NIVEAU, PARENT, porteEnVue, porteVers, rangEn, VUE_M, ZONES, type ZoneCat, type ZoneSim } from '@shared/zones';
-import type { BoxShape } from '@shared/world';
+import type { BoxShape, SolidShape } from '@shared/world';
 import { garer, peuplerPas, type Garee, type Peuple } from '@shared/comportements/vie-zones';
 import { asseoir, type Assis } from '@shared/comportements/assis';
 import { siegesDe, type Siege } from '@shared/siege';
@@ -58,6 +58,11 @@ interface Active {
   cat: ZoneCat; cycle: Cycle; essai: number; coupe: AbortController | null; paquet: PaquetZone | null; etatPaquet: Entree['paquet']; raison: string;
   retenue: number; mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[]; bitmaps: Map<string, ImageBitmap>; geometries: THREE.BufferGeometry[]; copies: Copies | null; /** T283 : pièces de la place voilées au fond de la zone, et si elles le sont. */ voiles: THREE.Object3D[][]; voile: boolean[]; garees: Garee[]; assis: Assis[]; sieges: Siege[]; peuple: Peuple | null; montree: boolean; /** T381, chaîne de zones : solides et aire inscrits ; barrière de sa porte, de 0 (dressée) à 1 (enfoncée), signe pendant le chargement ; ses deux dessins (paquet parent, le sien) et leur hauteur. */ inscrite: boolean; lien: number; signe: number; barrieres: [THREE.Mesh | null, THREE.Mesh | null]; chantier: Generator<void, void, void> | null; fini: boolean; images: number; t0: number; tRecu: number; mes: MesuresZone | null;
 }
+/** Ce que le jeu ajoute à une zone (la foire des Tuileries, jeu/foire.ts) : ses obstacles, inscrits avec ceux du paquet, ses maillages, montés
+ *  par le même chantier puis montrés avec les autres (un maillage de `mobiles` règle lui-même sa vue), et l'annonce de l'ouverture. */
+export interface Plus { solides: () => SolidShape[]; mailles: () => Generator<void, { mailles: THREE.Mesh[]; mobiles: THREE.Mesh[] }, void>; montrer: (on: boolean) => void }
+const PLUS = new Map<string, Plus>();
+export function completerZone(nom: string, p: Plus): void { PLUS.set(nom, p); }
 let hote: Hote | null = null, images = 0, envoiEnCours = false, joueurX = 0, joueurY = 0;
 /** B549 : images au plus qu'un chantier attend, en tout, qu'un paquet photo ou personnes ait fini d'envoyer (≈ 2 s à 60 images par seconde). */
 export const ATTENTE_MAX = 120;
@@ -104,7 +109,8 @@ async function recuperer(a: Active, essai: number): Promise<void> {
 }
 /** Le chantier : une étape par texture (envoyée à la carte graphique avec ses mipmaps), une par maillage, puis les programmes, puis une image où tout est dessiné à taille nulle. */
 function* chantier(a: Active): Generator<void, void, void> {
-  const h = hote!, p = a.paquet!;
+  const h = hote!, p = a.paquet!, plus = PLUS.get(a.cat.nom);
+  if (plus) p.sim.solides.push(...plus.solides());   // avant les gens : personne ne traverse un manège
   const mats = new Map<string, THREE.Material | null>(), tex = new Map<string, THREE.Texture>();
   let attendu = 0;
   for (const t of p.tex) {
@@ -140,6 +146,7 @@ function* chantier(a: Active): Generator<void, void, void> {
     a.copies.maj(joueurX, joueurY); a.mailles.push(...a.copies.mailles); a.geometries.push(...a.copies.geometries);
     yield;
   }
+  if (plus) { const q = yield* plus.mailles(); for (const o of q.mailles) { o.userData.mobile = q.mobiles.includes(o); a.mailles.push(o); a.geometries.push(o.geometry); } yield; }
   // T280 puis T270 : gens assis et voitures garées (leurs solides rejoignent ceux du paquet avant l'ouverture) puis passants, par tranches
   a.sieges = siegesDe(p.sim, p.vie, p.inst);
   a.assis = asseoir(p.sim, p.vie, p.inst);
@@ -155,7 +162,7 @@ function* chantier(a: Active): Generator<void, void, void> {
   // une image à taille nulle : tampons envoyés, même programme, même cible et mêmes états que le vrai dessin
   for (const o of a.mailles) { o.matrix.makeScale(1e-5, 1e-5, 1e-5); o.matrixWorldNeedsUpdate = true; o.frustumCulled = false; o.visible = true; h.scene.add(o); }
   a.images = images; while (images < a.images + 2) yield;
-  for (const o of a.mailles) { o.visible = false; o.matrix.identity(); o.matrixWorldNeedsUpdate = true; o.frustumCulled = true; }
+  for (const o of a.mailles) { o.visible = false; o.matrix.identity(); o.matrixWorldNeedsUpdate = true; o.frustumCulled = !o.userData.mobile; }
 }
 function liberer(a: Active): void {
   fermerZone(a.cat.nom, a.cat.porte); a.inscrite = false; montrer(a, false);
@@ -332,7 +339,7 @@ function montrer(a: Active, on: boolean): void {
     if (w.isInstancedMesh && garde) { o.userData.plein ??= w.count; w.count = on ? garde : o.userData.plein as number; } else o.visible = !on;
   });
   // les arbres de la place restent cachés dans toutes les zones montrées (T280 : elles peuvent être deux)
-  a.montree = on && a.paquet !== null;
+  a.montree = on && a.paquet !== null; PLUS.get(a.cat.nom)?.montrer(a.montree);
   if (CHAINE) accorder();
   releverFixes();
   const vues = zones.filter(z => z.montree);
@@ -419,7 +426,7 @@ export function imageZones(envoi = false): void {
     if (vue && a.copies && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) a.copies.maj(joueurX, joueurY);
     // T271 : ce que la caméra a tout entier dans son dos n'est pas dessiné
     if (hote && vue && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) {
-      for (const o of a.mailles) { if (o.userData.tue) continue; o.visible = !derriere(hote.camera, o instanceof THREE.InstancedMesh ? o.boundingBox : o.geometry.boundingBox); if (o.visible && o.userData.portee) aPortee(o, o.userData.portee as number); }
+      for (const o of a.mailles) { if (o.userData.tue || o.userData.mobile) continue; o.visible = !derriere(hote.camera, o instanceof THREE.InstancedMesh ? o.boundingBox : o.geometry.boundingBox); if (o.visible && o.userData.portee) aPortee(o, o.userData.portee as number); }
       // T283 : au fond de la zone, les pièces basses ou plates de la place (`voile`) ne sont plus dessinées
       if (a.cat.voile) { const r = reculDe(joueurX, joueurY); for (let k = 0; k < a.cat.voile.length; k++) voiler(a, k, voilee(r, a.voile[k], a.cat.voile[k].recul)); }
     }

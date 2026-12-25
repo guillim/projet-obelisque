@@ -48,7 +48,7 @@ describe('T160 : cadrage', () => {
     expect((copie(cadrePied(0, 1, 0)).recul - copie(cadrePied(0, 0, 0)).recul) / 30).toBeLessThan(0.1);
   });
   it('le rendu lit ces deux fonctions et aucune distance de son côté', () => {
-    expect(RENDU).toMatch(/recul: dist, haut \} = cadreAuto\(sp, moto\)/); expect(RENDU).toMatch(/recul: back, haut \} = cadrePied\(camLift, camBal, camTrott\)/);
+    expect(RENDU).toMatch(/recul: dist, haut \} = cadreAuto\(sp, moto\)/); expect(RENDU).toMatch(/recul: back, haut \} = cadrePied\(camLift, camBal, camTrott, GENRES\[maTrott\.genre\]\.recul\)/);
     expect(RENDU).not.toMatch(/cam\.dist|cam\.height|camDist|camHeight/);
   });
 });

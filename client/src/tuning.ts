@@ -26,9 +26,9 @@ export const CAM_MOTO = { dist: 5.16, height: 2.44, vite: 0.96 };
 /** Au ballon tenu : ce qui ramène la caméra à 7,2 m et 3,4 m plus la montée, quelle que soit la vue à pied (T25 : le ballon reste
  *  sous le chrono et la place se lit d'en haut). */
 const CAM_BALLON = { dist: 7.2, height: 3.4 };
-/** À pied : `lift` hauteur suivie (m), `bal` part du ballon tenu (0 à 1), `trott` part de la trottinette lancée (0 à 1). */
-export function cadrePied(lift: number, bal: number, trott: number): Cadre {
-  PIED.recul = foot.camDist + lift * 0.5 + bal * (CAM_BALLON.dist - foot.camDist) + trott * 1.3;
+/** À pied : `lift` hauteur suivie (m), `bal` part du ballon tenu (0 à 1), `trott` part de l'engin lancé (0 à 1), `recul` ce que cet engin ajoute au recul (m ; 1,3 : trottinette). */
+export function cadrePied(lift: number, bal: number, trott: number, recul = 1.3): Cadre {
+  PIED.recul = foot.camDist + lift * 0.5 + bal * (CAM_BALLON.dist - foot.camDist) + trott * recul;
   PIED.haut = foot.camHeight + lift * 1.05 + bal * (CAM_BALLON.height - foot.camHeight) + trott * 0.3;
   return PIED;
 }

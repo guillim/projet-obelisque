@@ -5,19 +5,20 @@ import { banc, joueur, type Banc } from './banc-pose';
 import { makeBody } from '../../shared/peds';
 import { makeWalker } from '../../shared/walker';
 import { FY_TROTT, M_RIEN, M_ROULE, V_TROTT } from '../../shared/trottinette';
+import { GENRES } from '../../shared/montures';
 import { B } from '../src/personnages/squelette';
 import { GUIDON, PLATEAU_Y } from '../src/personnages/trottinette';
 
 const M = vi.hoisted(() => ({ allCarStates: [], ai: [], crowd: {}, DT: 1 / 60, PED_N: 2, peds: [] as unknown[], shown: () => true, specPos: [], walker: null as unknown, meBody: null as unknown, world: { props: [] } }));
-const H = vi.hoisted(() => ({ remotes: [] as Record<string, number>[], renverses: [] as number[] }));
+const H = vi.hoisted(() => ({ remotes: [] as Record<string, number>[], renverses: [] as number[], vols: [] as number[][] }));
 const rien = vi.hoisted(() => () => {});
 vi.mock('../src/jeu/monde', () => M);
 vi.mock('../src/jeu/etat', () => ({ setShake: rien, shake: 0, nowMs: 0 }));
 vi.mock('../src/jeu/reseau', () => ({ get remotes() { return H.remotes; } }));
 vi.mock('../src/jeu/voiture', () => ({ mode: 'foot' }));
 vi.mock('../src/jeu/calins', () => ({ lulled: () => false }));
-vi.mock('../src/jeu/foule', () => ({ specSkip: () => true, gensAutour: () => 0 }));
-vi.mock('../src/jeu/plaquage', () => ({ knockKey: (i: number) => H.renverses.push(i) }));
+vi.mock('../src/jeu/foule', () => ({ specSkip: () => true, gensAutour: () => 0, promote: () => -1 }));
+vi.mock('../src/jeu/plaquage', () => ({ knockKey: (i: number, vx: number, vy: number) => { H.renverses.push(i); H.vols.push([vx, vy]); (M.peds[i] as { down: number }).down = 3; } }));
 vi.mock('../src/jeu/siege', () => ({ jeSuisAssis: () => false }));
 vi.mock('../src/jeu/biathlon', () => ({ enTir: () => false }));
 vi.mock('../src/decor/noel', () => ({ enNoel: () => false }));
@@ -35,7 +36,7 @@ const O = { x: 30, y: -30 };
 beforeEach(async () => {
   const { chezElle, rendre } = await import('../../shared/trottinette');
   if (T.maTrott.e) T.pasMaTrott(0, 0, true);
-  H.remotes = []; H.renverses.length = 0; T.distantes.clear();
+  H.remotes = []; H.renverses.length = 0; H.vols.length = 0; T.distantes.clear();
   for (const t of T.trotts) rendre(t, chezElle(t));
   moi = corps(O.x, O.y); M.meBody = moi; M.walker = moi.st;
   M.peds.length = 0; M.peds.push(corps(O.x + 30, O.y), corps(O.x + 30, O.y + 3));
@@ -67,6 +68,18 @@ describe('en selle', () => {
   });
 });
 
+describe('en quad', () => {
+  it('deux passants devant : les deux volent plus vite que lui, il continue ; témoin à côté du passage', async () => {
+    const { rendre } = await import('../../shared/trottinette'), q = T.trotts.find(t => t.genre === 4)!, [p, r] = M.peds as Corps[];
+    q.absente = false; rendre(q, { x: O.x + 1, y: O.y, h: 0 }); rendre(T.trotts[0], { x: O.x - 20, y: O.y, h: 0 });
+    expect(T.boutonTrott()).toBe(true); pas(0.8); expect(T.maTrott.genre).toBe(4);
+    p.st.x = moi.st.x + 12; p.st.y = moi.st.y + 1.6; pas(2.5, 1, 0); expect(H.renverses).toEqual([]);
+    p.st.x = moi.st.x + 3; p.st.y = moi.st.y + 0.5; r.st.x = moi.st.x + 4; r.st.y = moi.st.y - 0.6; const v = T.maTrott.v; pas(0.4, 1, 0);
+    expect(H.renverses).toEqual([0, 1]); expect(T.maTrott.e).toBe(M_ROULE); expect(T.maTrott.v).toBeGreaterThan(0.85 * v); expect(moi.down).toBe(0); expect(moi.stag).toBe(0);
+    for (const [x] of H.vols) expect(x).toBeGreaterThan(v); expect(H.vols[0][1]).toBeGreaterThan(0); expect(H.vols[1][1]).toBeLessThan(0);
+  });
+});
+
 describe('un autre joueur en trottinette', () => {
   it('sa place se vide, puis la trottinette reste où il la laisse ; parti, elle rentre', () => {
     const r = { id: 7, m: 0, x: O.x, y: O.y, h: 0, fy: FY_TROTT, tilt: 0 };
@@ -76,6 +89,13 @@ describe('un autre joueur en trottinette', () => {
     expect(T.trotts[0].prise).toBe(false); expect(Math.hypot(T.trotts[0].x - r.x, T.trotts[0].y - r.y)).toBeLessThan(1.3);
     r.fy = FY_TROTT; T.pasTrotts(); expect(T.trotts[0].prise).toBe(true);
     H.remotes = []; T.pasTrotts(); expect([T.trotts[0].x, T.trotts[0].prise]).toEqual([T.trotts[0].x0, false]);
+  });
+  it('un quad reste là où il en descend, et n’est pris que par qui roule en quad', () => {
+    const k = T.trotts.findIndex(t => t.genre === 4), q = T.trotts[k]; q.absente = false; q.prise = false; q.x = q.x0 = O.x; q.y = q.y0 = O.y + 1;
+    const r = { id: 7, m: 0, x: O.x, y: O.y, h: 0, fy: GENRES[1].fy, tilt: 0 };
+    H.remotes = [r]; T.pasTrotts(); expect(q.prise).toBe(false); expect(T.distantes.get(7)!.k).toBe(-1);
+    r.fy = GENRES[4].fy; T.pasTrotts(); expect(q.prise).toBe(true); for (let i = 0; i < 30; i++) { r.x += 0.1; T.pasTrotts(); }
+    const x = r.x; r.fy = 0; r.y += 0.2; T.pasTrotts(); expect([q.prise, q.x, q.y]).toEqual([false, x, O.y]);
   });
   it('à pied (vieux siège, saut) : aucune trottinette prise', () => {
     H.remotes = [{ id: 7, m: 0, x: O.x, y: O.y, h: 0, fy: 0.01, tilt: 0 }]; T.pasTrotts();

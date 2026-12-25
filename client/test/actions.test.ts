@@ -226,6 +226,11 @@ describe('ami (ami.mjs)', () => {
     A.run(4, () => { for (const o of others) near = Math.min(near, A.dist(o, f)); });
     expect(A.dist(me, f)).toBeLessThan(4.5); expect(near).toBeGreaterThanOrEqual(0.45);
   });
+  it('le joueur sprinte 6 s à 10 m/s : son ami n\'est pas semé', () => {
+    const { A, me, f } = setup(); A.run(5.5);
+    A.drive[me] = { dx: 0, dy: 1, speed: 10 }; A.run(6); expect(A.dist(me, f)).toBeLessThan(9);
+    A.drive[me] = { dx: 0, dy: 0, speed: 0 }; A.run(3); expect(A.dist(me, f)).toBeLessThan(3);
+  });
   it('le joueur frappé : son ami se met en mouvement en 0,25 à 0,45 s et frappe ou plaque l\'agresseur en moins de 1 s', () => {
     const { A, me, f } = setup(); A.run(5.5);
     Object.assign(A.st(f), { x: X, y: 22.5 });                    // derrière le joueur, comme après l'avoir suivi

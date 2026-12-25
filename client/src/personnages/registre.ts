@@ -25,6 +25,7 @@ import { telephone } from './telephone';
 import { attitude } from './attitudes';
 import { crepe } from './crepe';
 import { poing } from './poing';
+import { selle } from './selle';
 import { trottinette } from './trottinette';
 
 export const COUCHES: FabriqueCouche[] = [
@@ -51,5 +52,5 @@ export const COUCHES: FabriqueCouche[] = [
   raccord,
   escalade,
   poing,
-  trottinette,
+  trottinette, selle,
 ];
