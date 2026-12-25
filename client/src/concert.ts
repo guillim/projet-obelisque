@@ -5,6 +5,7 @@
 // et par niveau (12 appels de dessin au plus), aux corps de la foule (T78 : ≈ 750, 300 et 110 triangles), posés par une ligne de texture partagée par image de boucle.
 // Scène originale : aucune marque, aucun logo, aucun nom d'artiste.
 import * as THREE from 'three';
+import { emporte } from './decor/devant';
 import { BAR, ENCEINTE, LOOPS, lyreX, MIC, PORTIQUE, SINGER, SPEAKERS, STAGE, loopPhase, specX, specY, type Crowd } from '@shared/concert';
 import { humeur } from '@shared/foule-humeur';
 import { groundAt } from '@shared/world';
@@ -294,7 +295,8 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       // le temps écoulé depuis l'image d'avant ; suivi : l'horloge du rendu avance normalement (ni image refaite, ni saut)
       const dt = poseT - tGarde, suivi = dt > 0 && dt < GARDE_SAUT; tGarde = poseT; tFoule = t;
       foulees(dt, suivi);
-      poseChant.loopT = (t / (2 * BAR)) % 1; people.pose(slotSinger, poseChant, poseT);
+      // T296 : quand la scène s'ouvre devant le joueur (decor/devant.ts), la chanteuse part avec son plateau
+      poseChant.loopT = (t / (2 * BAR)) % 1; if (emporte(SINGER.x, SINGER.y, STAGE.z)) people.hide(slotSinger); else people.pose(slotSinger, poseChant, poseT);
       cam.updateMatrixWorld(); frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
       const px = cam.position.x, py = -cam.position.z, visible = frustum.intersectsSphere(sphere);
       const vu = (i: number, r: number) => frustum.intersectsSphere(one.set(V1.set(specX(crowd, i), gh[i] + 0.9, -specY(crowd, i)), r));
