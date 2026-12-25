@@ -1,0 +1,231 @@
+// Vie des zones (T270, docs/domaines/zones.md) : passants d'une zone et voitures garées, tirés de ce que son paquet porte déjà
+// (aire, trottoirs ou allées, solides, lignes `vie`). Les passants sont des places de réserve à la fin de la foule d'ambiance : mêmes
+// règles qu'elle (poussés, visés, renversés, sortis le temps d'un geste), marche de shared/ambiance.ts. Déterministe, sans rendu.
+import * as det from '../maths';
+import { A_IDLE, A_TALK, A_WALK, stepAmbient, type AmbCrowd, type Grille } from '../ambiance';
+import { LANES, PARKED_OFF, PARKED_R, type SolidShape } from '../world';
+import type { ZoneSim } from '../zones';
+
+export const ZGENS_N = 60;
+/** Places de voitures garées réservées dans la flotte, par modèle (0 SUV, 1 citadine) : un modèle de place est fixé au chargement. */
+export const ZGAREES_PAR = 10;
+/** Distance (m) de la porte au-delà de laquelle personne n'est posé. */
+const PORTEE = 300;
+const MAILLE = 0.5;
+
+export interface Porte { x: number; y: number; nx: number; ny: number }
+export interface Garee { x: number; y: number; h: number; model: number; color: number }
+type Vie = { gens: number[][]; garees: number[][] };
+
+function rnd(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+const COULEURS = [0x1c1e22, 0xb9bdc2, 0xe8e8e6, 0x23345c, 0x6d2226, 0x55595f, 0x2f4a3c];
+
+function dansPoly(p: [number, number][], x: number, y: number): boolean {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > y) !== (yj > y) && x < xi + (y - yi) * (xj - xi) / (yj - yi)) c = !c; }
+  return c;
+}
+/** Jeu (m) entre un point et un solide (négatif : dedans). */
+function jeu(s: SolidShape, x: number, y: number): number {
+  if (s.kind === 'circle') return det.hypot(x - s.x, y - s.y) - s.r;
+  const dx = x - s.x, dy = y - s.y, u = s.ca === undefined ? dx : dx * s.ca + dy * s.sa!, v = s.ca === undefined ? dy : dy * s.ca - dx * s.sa!;
+  const du = Math.abs(u) - s.hw, dv = Math.abs(v) - s.hh;
+  return du > 0 && dv > 0 ? det.hypot(du, dv) : Math.max(du, dv);
+}
+const dansAires = (sim: ZoneSim, x: number, y: number, m: number) => sim.aire.some(b => jeu(b as SolidShape, x, y) <= -m);
+/** Points des files à portée d'une porte (x, y à la suite) : les seuls à regarder autour d'une zone. */
+function filesPres(porte: Porte): number[] {
+  const out: number[] = [];
+  for (const l of LANES) for (let i = 0; i < l.n; i++) if (Math.abs(l.x[i] - porte.x) < PORTEE + 5 && Math.abs(l.y[i] - porte.y) < PORTEE + 5) out.push(l.x[i], l.y[i]);
+  return out;
+}
+function voie(files: number[], x: number, y: number, m: number): boolean {
+  for (let i = 0; i < files.length; i += 2) { const dx = files[i] - x, dy = files[i + 1] - y; if (dx * dx + dy * dy < m * m) return true; }
+  return false;
+}
+
+/** Voitures garées d'une zone : les lignes `vie.garees` du paquet s'il en porte, sinon le long des bords de trottoir parallèles à la
+ *  rue, côté chaussée, hors des files. Leurs ronds solides (les mêmes que `PARKED`) sont AJOUTÉS à `sim.solides`, avant `ouvrirZone`.
+ *  Décor seulement : hors des rangs de `boom`, `batte` et `coup` (rien ne les enfonce ni ne les fait sauter). Aucune dans un jardin. */
+export function garer(sim: ZoneSim, vie: Vie, porte: Porte): Garee[] {
+  if (sim.pietons) return [];
+  const r = rnd(4242), out: Garee[] = [], n = [0, 0], files = filesPres(porte);
+  const ronds = (g: { x: number; y: number; h: number }) => [-PARKED_OFF, 0, PARKED_OFF].map(o => ({ x: g.x + det.cos(g.h) * o, y: g.y + det.sin(g.h) * o }));
+  const poser = (x: number, y: number, h: number, model: number, color: number): void => {
+    if (n[model] >= ZGAREES_PAR) model ^= 1;
+    if (n[model] >= ZGAREES_PAR) return;
+    n[model]++; out.push({ x, y, h, model, color });
+    for (const c of ronds({ x, y, h })) sim.solides.push({ kind: 'circle', x: c.x, y: c.y, r: PARKED_R, tag: 'garee', z: 1.5 });
+  };
+  const libre = (x: number, y: number, h: number) => ronds({ x, y, h }).every(c => dansAires(sim, c.x, c.y, PARKED_R) && !voie(files, c.x, c.y, 2.1)
+    && !sim.trottoirs.some(p => dansPoly(p, c.x, c.y)) && sim.solides.every(s => jeu(s, c.x, c.y) > PARKED_R + 0.3));
+  const places: { loin: number; x: number; y: number; h: number; model: number; color: number }[] = [];
+  if (vie.garees.length) { for (const [x, y, h, m, c] of vie.garees) poser(x, y, h, m & 1, c ?? COULEURS[0]); return out; }
+  for (const p of sim.trottoirs) for (let i = 0; i < p.length; i++) {
+    const [ax, ay] = p[i], [bx, by] = p[(i + 1) % p.length], L = det.hypot(bx - ax, by - ay);
+    if (L < 20) continue;
+    let ux = (bx - ax) / L, uy = (by - ay) / L;
+    if (Math.abs(ux * porte.nx + uy * porte.ny) < 0.98) continue;
+    // normale sortante du trottoir
+    let px = -uy, py = ux; if (dansPoly(p, (ax + bx) / 2 + px * 0.3, (ay + by) / 2 + py * 0.3)) { px = -px; py = -py; }
+    // côté chaussée seulement : la voiture est plus près de l'axe de la rue que le bord du trottoir
+    const lat = (x: number, y: number) => Math.abs((x - porte.x) * porte.ny - (y - porte.y) * porte.nx);
+    if (lat((ax + bx) / 2 + px, (ay + by) / 2 + py) >= lat((ax + bx) / 2, (ay + by) / 2)) continue;
+    // on roule à droite : chaque côté est garé dans son sens
+    const s = (ax - porte.x) * porte.ny - (ay - porte.y) * porte.nx > 0 ? 1 : -1;
+    if ((ux * porte.nx + uy * porte.ny) * s < 0) { ux = -ux; uy = -uy; }
+    const h = det.atan2(uy, ux), x0 = Math.min(ax, bx), y0 = Math.min(ay, by), sx = Math.abs(bx - ax) / L, sy = Math.abs(by - ay) / L;
+    for (let d = 4 + r() * 6; d < L - 3; d += 6.2 + (r() < 0.35 ? 6 + r() * 12 : r())) {
+      const x = x0 + sx * d + px * 1.05, y = y0 + sy * d + py * 1.05;
+      const loin = (x - porte.x) * porte.nx + (y - porte.y) * porte.ny, model = r() < 0.5 ? 0 : 1, color = COULEURS[Math.floor(r() * COULEURS.length)];
+      if (loin > 30 && loin < PORTEE && libre(x, y, h)) places.push({ loin, x, y, h, model, color });
+    }
+  }
+  // les plus proches de la porte d'abord, des deux côtés de la rue ; la place est revérifiée contre les voitures déjà posées
+  for (const v of places.sort((a, b) => a.loin - b.loin)) if (libre(v.x, v.y, v.h)) poser(v.x, v.y, v.h, v.model, v.color);
+  return out;
+}
+
+export interface Passant { x: number; y: number; /** marcheur : départ (x, y) du segment et abscisse de départ */ s: number; h: number; loop: number; kind: number; ux: number; uy: number; len: number; v: number; face: number }
+export interface Peuple { liste: Passant[]; grille: Grille; boite: [number, number, number, number] }
+
+/** Passants d'une zone : marcheurs sur des segments libres des trottoirs (allées d'un jardin : toute l'aire s'il n'en porte pas),
+ *  groupes qui discutent, gens devant une vitrine. `sim.solides` doit déjà porter les voitures garées. */
+export function peupler(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, seed = 2701): Peuple {
+  const g = peuplerPas(sim, vie, porte, n, seed); for (;;) { const r = g.next(); if (r.done) return r.value; }
+}
+/** Le même calcul en tranches : le chantier d'une zone le déroule entre deux images (100 à 200 ms d'un coup sinon). */
+export function* peuplerPas(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, seed = 2701): Generator<void, Peuple, void> {
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const b of sim.aire) { const e = det.hypot(b.hw, b.hh), ex = b.ca === undefined ? b.hw : e, ey = b.ca === undefined ? b.hh : e; x0 = Math.min(x0, b.x - ex); x1 = Math.max(x1, b.x + ex); y0 = Math.min(y0, b.y - ey); y1 = Math.max(y1, b.y + ey); }
+  x0 = Math.max(x0, porte.x - PORTEE); x1 = Math.min(x1, porte.x + PORTEE); y0 = Math.max(y0, porte.y - PORTEE); y1 = Math.min(y1, porte.y + PORTEE);
+  const kw = Math.ceil((x1 - x0) / MAILLE), kh = Math.ceil((y1 - y0) / MAILLE), ko = new Uint8Array(kw * kh).fill(1);
+  const cases = (ax: number, ay: number, bx: number, by: number, f: (k: number, x: number, y: number) => void) => {
+    for (let j = Math.max(0, Math.floor((ay - y0) / MAILLE)); j < Math.min(kh, Math.ceil((by - y0) / MAILLE)); j++)
+      for (let i = Math.max(0, Math.floor((ax - x0) / MAILLE)); i < Math.min(kw, Math.ceil((bx - x0) / MAILLE)); i++) f(j * kw + i, x0 + (i + 0.5) * MAILLE, y0 + (j + 0.5) * MAILLE);
+  };
+  // une grande boîte se remplit par bandes de 16 rangées, une tranche chacune
+  function* bandes(ax: number, ay: number, bx: number, by: number, f: (k: number, x: number, y: number) => void): Generator<void, void, void> {
+    for (let y = Math.max(ay, y0); y < Math.min(by, y1); y += 16 * MAILLE) { cases(ax, y, bx, Math.min(by, y + 16 * MAILLE), f); yield; }
+  }
+  // trottoirs (ou, sans aucun, l'aire), à 0,4 m de ses bords
+  if (sim.trottoirs.length) for (const p of sim.trottoirs) {
+    const xs = p.map(q => q[0]), ys = p.map(q => q[1]);
+    yield* bandes(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), (k, x, y) => { if (ko[k] && dansPoly(p, x, y) && dansAires(sim, x, y, 0.4)) ko[k] = 0; });
+  } else for (const b of sim.aire) {
+    const e = det.hypot(b.hw, b.hh), ex = b.ca === undefined ? b.hw : e, ey = b.ca === undefined ? b.hh : e;
+    if (b.ca === undefined) yield* bandes(b.x - b.hw + 0.4, b.y - b.hh + 0.4, b.x + b.hw - 0.4, b.y + b.hh - 0.4, k => { ko[k] = 0; });
+    else yield* bandes(b.x - ex, b.y - ey, b.x + ex, b.y + ey, (k, x, y) => { if (ko[k] && jeu(b as SolidShape, x, y) <= -0.4) ko[k] = 0; });
+  }
+  yield;
+  for (const s of sim.solides) {
+    const e = (s.kind === 'circle' ? s.r : det.hypot(s.hw, s.hh)) + 0.45;
+    yield* bandes(s.x - e, s.y - e, s.x + e, s.y + e, (k, x, y) => { if (jeu(s, x, y) < 0.4) ko[k] |= 2; });
+  }
+  for (const l of LANES) for (let i = 0; i < l.n; i++) {
+    if (i % 200 === 199) yield;
+    const lx = l.x[i], ly = l.y[i]; if (lx < x0 - 3 || lx > x1 + 3 || ly < y0 - 3 || ly > y1 + 3) continue;
+    cases(lx - 3, ly - 3, lx + 3, ly + 3, (k, x, y) => { if ((lx - x) ** 2 + (ly - y) ** 2 < 9) ko[k] |= 1; });
+  }
+  yield;
+  const grille: Grille = { ko, kw, kh, x0, y0, cell: MAILLE };
+  const libre = (x: number, y: number) => { const i = Math.floor((x - x0) / MAILLE), j = Math.floor((y - y0) / MAILLE); return i >= 0 && j >= 0 && i < kw && j < kh && !ko[j * kw + i]; };
+  // places prises, rangées en cases de 2 m (aucune distance demandée ne les dépasse) : sans elles, chaque essai relisait tout
+  const pris = new Map<number, number[]>(), cle = (i: number, j: number) => i * 4096 + j;
+  const prendre = (x: number, y: number) => { const k = cle(Math.floor(x / 2), Math.floor(y / 2)), l = pris.get(k); if (l) l.push(x, y); else pris.set(k, [x, y]); };
+  const seul = (x: number, y: number, d: number) => {
+    const ci = Math.floor(x / 2), cj = Math.floor(y / 2);
+    for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) {
+      const l = pris.get(cle(i, j)); if (l) for (let k = 0; k < l.length; k += 2) if ((l[k] - x) ** 2 + (l[k + 1] - y) ** 2 < d * d) return false;
+    }
+    return true;
+  };
+  const places = new Int32Array(ko.length); let np = 0;
+  for (let k = 0; k < ko.length; k++) { if (!ko[k]) places[np++] = k; if (k % 40000 === 39999) yield; }
+  const r = rnd(seed), liste: Passant[] = [];
+  // côté de la rue : vers la façade, à l'opposé de l'axe qui part de la porte
+  const facade = (x: number, y: number) => { const s = (x - porte.x) * porte.ny - (y - porte.y) * porte.nx > 0 ? 1 : -1; return det.atan2(-porte.nx * s, porte.ny * s); };
+  const debout = (x: number, y: number, h: number, loop: number) => { prendre(x, y); liste.push({ x, y, s: 0, h, loop, kind: 0, ux: 0, uy: 0, len: 0, v: 0, face: h }); };
+  for (const [x, y, h] of vie.gens) if (liste.length < n && libre(x, y)) debout(x, y, h, A_IDLE);
+  const axe = det.atan2(porte.ny, porte.nx);
+  // près de deux sur trois marchent, tant qu'il reste des segments à trouver
+  let marchent = 0; const quota = Math.round(n * 0.62);
+  for (let essai = 0; essai < 6000 && liste.length < n && np; essai++) {
+    if (essai % 8 === 7) yield;
+    const k = places[Math.floor(r() * np)], x = x0 + (k % kw + 0.5) * MAILLE, y = y0 + (Math.floor(k / kw) + 0.5) * MAILLE;
+    const d = det.hypot(x - porte.x, y - porte.y), u = essai < 4000 && marchent < quota ? 0 : 0.66 + 0.34 * r();
+    if (d > PORTEE || d < 6 || (d > 150 && r() < 0.6) || !seul(x, y, 1.6)) continue;
+    if (u < 0.66) {
+      // marcheur : le plus long segment libre et à lui, d'abord dans l'axe de la rue et en travers
+      let best = 0, ba = 0;
+      for (let q = 0; q < 8; q++) {
+        const a = axe + q * Math.PI / 4, ux = det.cos(a), uy = det.sin(a);
+        let L = 0; while (L < 45 && libre(x + ux * (L + 0.5), y + uy * (L + 0.5)) && seul(x + ux * (L + 0.5), y + uy * (L + 0.5), 1.1)) L += 0.5;
+        if (L > best) { best = L; ba = a; }
+      }
+      // dans un jardin, entre les arbres et les chaises, les segments sont plus courts
+      if (best < (sim.pietons ? 6 : 9)) continue;
+      const ux = det.cos(ba), uy = det.sin(ba), s = r() * best;
+      for (let q = 0; q <= best; q += 0.5) prendre(x + ux * q, y + uy * q);
+      liste.push({ x, y, s, h: ba, loop: A_WALK, kind: 1, ux, uy, len: best, v: 0.75 + r() * 0.65, face: sim.pietons ? r() * 2 * Math.PI : facade(x, y) });
+      marchent++;
+    } else if (u < 0.82 && !sim.pietons) {
+      // devant une vitrine : au bord du trottoir côté façade
+      const h = facade(x, y), cx = det.cos(h), cy = det.sin(h);
+      let e = 0; while (e < 6 && libre(x + cx * (e + 0.5), y + cy * (e + 0.5))) e += 0.5;
+      const px = x + cx * e, py = y + cy * e;
+      if (e < 6 && seul(px, py, 1.4)) debout(px, py, h + (r() - 0.5) * 0.3, A_IDLE);
+    } else {
+      const m = Math.min(n - liste.length, r() < 0.7 ? 2 : 3), R = 0.36 + 0.13 * m, a0 = r() * 2 * Math.PI, grp: [number, number, number][] = [];
+      for (let q = 0; q < m; q++) { const a = a0 + q * 2 * Math.PI / m; grp.push([x + det.cos(a) * R, y + det.sin(a) * R, a + Math.PI]); }
+      if (grp.every(([px, py]) => libre(px, py) && seul(px, py, 1.1))) for (const [px, py, h] of grp) debout(px, py, h, r() < 0.7 ? A_TALK : A_IDLE);
+    }
+  }
+  const bx = liste.map(p => p.x), by = liste.map(p => p.y);
+  // emprise des passants, segments entiers compris : sans elle la foule ne les cherche pas au-delà de la place
+  for (const p of liste) if (p.kind) { bx.push(p.x + p.ux * p.len); by.push(p.y + p.uy * p.len); }
+  return { liste, grille, boite: [Math.min(...bx) - 3, Math.max(...bx) + 3, Math.min(...by) - 3, Math.max(...by) + 3] };
+}
+
+/** Pose à l'écart, l'une contre l'autre (des tenues différentes entre voisines, aucun téléphone) : une place vide. */
+const ecart = (k: number): [number, number] => [3000 + (k % 8) * 1.5, 3000 + Math.floor(k / 8) * 1.5];
+
+/** La foule `c` agrandie de n places de réserve après les personnes d'ambiance : absentes (`out`) tant qu'aucune zone ne les pose. */
+export function reserver(c: AmbCrowd, n = ZGENS_N): AmbCrowd {
+  const m = c.n + n, f32 = (a: Float32Array) => { const o = new Float32Array(m); o.set(a); return o; }, u8 = (a: Uint8Array) => { const o = new Uint8Array(m); o.set(a); return o; };
+  const a = c.amb, shirt = new Uint32Array(m); shirt.set(c.shirt);
+  const dir = new Int8Array(m).fill(1); dir.set(a.dir);
+  const out: AmbCrowd = { ...c, n: m, hx: f32(c.hx), hy: f32(c.hy), h: f32(c.h), ox: f32(c.ox), oy: f32(c.oy), act: u8(c.act), out: u8(c.out), pf: u8(c.pf), shirt, loop: u8(c.loop), ph: f32(c.ph),
+    amb: { ...a, fin: c.n, kind: u8(a.kind), ax: f32(a.ax), ay: f32(a.ay), ux: f32(a.ux), uy: f32(a.uy), len: f32(a.len), lat: f32(a.lat), ct: f32(a.ct), s: f32(a.s), dir, dv: f32(a.dv), st: u8(a.st), tm: f32(a.tm), stall: f32(a.stall), v: f32(a.v), face: f32(a.face) } };
+  for (let k = 0; k < n; k++) {
+    const i = c.n + k; [out.hx[i], out.hy[i]] = ecart(k); out.out[i] = 1; out.loop[i] = A_WALK; out.pf[i] = k % 4; out.shirt[i] = c.shirt[(k * 7) % c.n]; out.ph[i] = (k * 0.618) % 1;
+  }
+  return out;
+}
+
+/** Pose les passants d'une zone sur les places de réserve. Ils restent absents (`out`) : c'est l'appelant qui les fait paraître. */
+export function installer(c: AmbCrowd, p: Peuple): void {
+  const a = c.amb; a.zone = p.grille; c.loin = p.boite;
+  p.liste.forEach((q, k) => {
+    const i = a.fin + k; if (i >= c.n) return;
+    a.kind[i] = q.kind; a.ax[i] = q.x; a.ay[i] = q.y; a.ux[i] = q.ux; a.uy[i] = q.uy; a.len[i] = q.len; a.lat[i] = 0;
+    a.s[i] = q.s; a.dir[i] = k & 1 ? 1 : -1; a.dv[i] = 0; a.st[i] = 0; a.tm[i] = 0; a.stall[i] = 0; a.v[i] = q.v; a.face[i] = q.face; a.ct[i] = (k * 7.3) % 60;
+    c.hx[i] = q.x + q.ux * q.s; c.hy[i] = q.y + q.uy * q.s; c.h[i] = q.h; c.loop[i] = q.loop; c.ox[i] = c.oy[i] = 0; c.act[i] = 0; c.out[i] = 1;
+  });
+  stepAmbient(c, 0, [], false);
+}
+/** Rend les places de réserve (zone fermée). */
+export function retirer(c: AmbCrowd): void {
+  const a = c.amb; a.zone = undefined; c.loin = undefined;
+  for (let i = a.fin; i < c.n; i++) { [c.hx[i], c.hy[i]] = ecart(i - a.fin); c.out[i] = 1; c.act[i] = 0; c.ox[i] = c.oy[i] = 0; a.kind[i] = 0; c.loop[i] = A_WALK; }
+}
+/** Haltes des promeneurs devant les vitrines (dans un jardin : un regard autour) : une toutes les 12 à 40 s de marche, 2 à 7 s.
+ *  Lit et écrit seulement l'état de la foule : même suite pour les mêmes pas. */
+export function haltes(c: AmbCrowd, dt: number): void {
+  const a = c.amb; if (!a.zone) return;
+  for (let i = a.fin; i < c.n; i++) {
+    if (!a.kind[i] || c.out[i] || a.st[i] !== 0) continue;
+    const u = ((i * 0.6180339887) % 1), T = 12 + 28 * u, t = a.clock + u * T;
+    if (Math.floor(t / T) !== Math.floor((t - dt) / T)) { a.st[i] = 3; a.tm[i] = 2 + 5 * ((u * 7) % 1); }
+  }
+}

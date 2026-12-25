@@ -114,6 +114,8 @@ export interface ConcertView {
   /** t : horloge de la musique (s) ; cam : caméra de l'image ; shown : spectateurs affichés (garde-fou de fluidité) ; poseT : horloge des poses de people.ts. */
   /** La personne i est dans la foule dessinée : ce que lisent les gestes et les sons (T220, B376). */
   montre(i: number): boolean;
+  /** T270 : relit la hauteur du sol des passants qu'une zone vient de poser. */
+  sol(): void;
   update(t: number, cam: THREE.Camera, shown: number, poseT: number, ambShown?: number): void;
   /** Garde-fou de fluidité (T89) : nombre de places de détail utilisables (toutes au départ) ; les occupants de trop rendent la leur peu à peu. */
   quota(n: number): void;
@@ -191,10 +193,12 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   const sphere = new THREE.Sphere(new THREE.Vector3(cx, 1, -cy), Math.hypot(crowd.box[1] - crowd.box[0], crowd.box[3] - crowd.box[2]) / 2 + 1.5);
   const order = Uint16Array.from({ length: crowd.n }, (_, i) => i), dist = new Float32Array(crowd.n), tier = new Uint8Array(crowd.n);
   const one = new THREE.Sphere(new THREE.Vector3(), 1), frustum = new THREE.Frustum(), PV = new THREE.Matrix4(), V1 = new THREE.Vector3();
-  const kind = (crowd as { amb?: { kind: Uint8Array } }).amb?.kind, n0 = crowd.n0 ?? crowd.n;
+  const amb0 = (crowd as { amb?: { kind: Uint8Array; fin?: number; v?: Float32Array } }).amb, kind = amb0?.kind, n0 = crowd.n0 ?? crowd.n;
+  // T270 : au-delà de fin, les places de réserve des passants d'une zone
+  const fin = amb0?.fin ?? crowd.n;
   // vitesse d'un marcheur de la foule d'ambiance en marche (0 : arrêté, ou pas un marcheur)
   // (les autres ne marchent que poussés, B42 : vitesse de leurs pas, shared/foule-humeur.ts)
-  const marche = (i: number) => crowd.loop[i] !== 5 ? 0 : kind && kind[i] ? AMB_V : humeur(crowd).v[i], frac = (v: number) => v - Math.floor(v);
+  const marche = (i: number) => crowd.loop[i] !== 5 ? 0 : kind && kind[i] ? amb0!.v?.[i] || AMB_V : humeur(crowd).v[i], frac = (v: number) => v - Math.floor(v);
   const pret = (i: number) => people.modelePret(FOULE[crowd.pf[i]].rang);
   // B197 : endroit de la boucle d'attente du corps de foule (celui que mesh.add reçoit plus bas), donné au personnage complet :
   // il reprend le maintien où le corps de foule le laisse, et le lui rend au même endroit ; en marche ou en danse, rien
@@ -253,6 +257,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   const lacher = (k: number) => { const i = near[k]; if (marcheur(i)) pasF.reprend(i, people.foulee(slotNear + k)); else if (marche(i)) dph[i] = people.foulee(slotNear + k) - crowd.ph[i]; isNear[i] = 0; near[k] = -1; plein[k] = 0; };
   return {
     near, look, tenues: tn, etat: () => mesh.etat(),
+    sol() { for (let i = fin; i < crowd.n; i++) gh[i] = groundAt(crowd.hx[i], crowd.hy[i]); },
     quota(n) { quota = Math.max(0, Math.min(nNear, n)); },
     pas: i => { const k = near.indexOf(i); return k >= 0 ? people.foulee(slotNear + k) : foulee(i); },
     montre: i => montre[i] === 1,
@@ -275,7 +280,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       if (p && tels.role[i]) { p.t0 = tGarde; p.slot = slot; tels.role[i] = 0; }
     },
     update(t, cam, shown, poseT, ambShown = crowd.n) {
-      const on = (i: number) => montre[i] === 1, voulu = (i: number) => (i < n0 ? i < shown : i - n0 < ambShown) ? 1 : 0;
+      const on = (i: number) => montre[i] === 1, voulu = (i: number) => (i < n0 ? i < shown : i < fin ? i - n0 < ambShown : (i - fin) * (fin - n0) < ambShown * (crowd.n - fin)) ? 1 : 0;
       // le temps écoulé depuis l'image d'avant ; suivi : l'horloge du rendu avance normalement (ni image refaite, ni saut)
       const dt = poseT - tGarde, suivi = dt > 0 && dt < GARDE_SAUT; tGarde = poseT; tFoule = t;
       foulees(dt, suivi);
@@ -381,7 +386,9 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           if (!frustum.intersectsSphere(one)) continue;
           // T193 : vue d'une zone, la personne trop loin pour être lue s'enfonce puis n'est plus dessinée (zones/recul.ts)
           const kl = fonduPersonne(dist[i]); if (kl <= 0) continue;
-          const bas = (1 - kl) * ENFOUI;
+          // T270 : un passant de zone qui paraît en vue sort du sol ; absent (0), il n'est pas dessiné
+          const km = crowd.monte ? kl * crowd.monte[i] : kl; if (km <= 0) continue;
+          const bas = (1 - km) * ENFOUI;
           if (amb && silhouette[i]) { const k = tacheA(dist[i]); if (k > 0) mesh.ombre(x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, k);
             mesh.loin(crowd.pf[i], x, y, (crowd.loop[i] === 5 ? groundAt(x, y) : gh[i]) - bas, crowd.h[i], marcheur(i) ? (pasF.boucle(i) === 5 ? pasF.cycle[i] : -1) : crowd.loop[i] === 5 ? foulee(i) : -1, tn.t, i * TENUE); continue; }
           const TD = amb ? AMB_TIER : TIER_D, d = dist[i], b0 = TD[0] + (tier[i] === 0 ? 0.5 : -0.5), b1 = TD[1] + (tier[i] <= 1 ? 0.5 : -0.5);
