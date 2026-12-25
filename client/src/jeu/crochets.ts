@@ -1,4 +1,5 @@
 // Crochets de test (window.__game) et lancement.
+import { avecTrame, etatDevant, inscrire } from '../decor/devant';
 import { elephantsEtat } from './elephants';
 import { attenteZones, etatZones, placeLoin, zoneVeille, paquetsArrives } from './zones';
 import { inscrits } from './place-loin';
@@ -144,6 +145,7 @@ if (TEST || BOUCLE) {
     PED_AMB,
     SLOT_SINGER,
     SLOT_SPEC,
+    devant: etatDevant,
     npcCalm: (on: boolean) => { for (const m of minds) { m.calm = on; if (on) Object.assign(m, { mode: 0, act: 0, cd: 0 }); } },
     camera,
   };
@@ -158,6 +160,8 @@ if (TEST) {
   el('start').style.display = 'none'; setStarted(true);
   // T52, tests seulement : ?hd=1 charge le paquet tout de suite, sans fondu (pas de boucle d'animation ici)
   if (new URLSearchParams(location.search).get('hd') === '1') void hdDemarrer(renderer, scene, camera, () => false, true);
+  // T263 : la page de test ne passe pas par le préchauffage ; le décor y prend quand même sa variante tramée, liée d'avance
+  inscrire(scene); avecTrame(true, () => renderer.compile(scene, camera));
   render(1, 1 / 60);
 } else {
   requestAnimationFrame(frame);

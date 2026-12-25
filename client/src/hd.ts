@@ -8,6 +8,7 @@
 // On reste sur les textures actuelles si : ?hd=0, Save-Data, ASTC absent, débit trop faible sur le premier fichier, erreur
 // réseau. Finesse au minimum au départ : on attend (état « attente ») qu'elle se tienne au-dessus STABLE_MS de suite. Rien ne dépend du cache : il n'est qu'un raccourci (versions anciennes effacées).
 import { accorder } from './neige';
+import { suivre } from './decor/devant';
 import * as THREE from 'three';
 import { pierreAuSoleil } from './soleil';
 
@@ -290,7 +291,7 @@ async function poser(genre: Genre): Promise<void> {
     const v = e.base.clone(); v.onBeforeCompile = e.base.onBeforeCompile; const cle = e.base.customProgramCacheKey();
     // T271 : la couleur est partagée, pas copiée : la nuit change celle des murs éclairés par renvoi (`basculerRenvois`, soleil.ts)
     if ('color' in e.base) (v as unknown as { color: unknown }).color = e.base.color;
-    v.customProgramCacheKey = () => cle; v.defines = { ...(v.defines ?? {}), HD: 1 }; accorder(v); e.hd = v;
+    v.customProgramCacheKey = () => cle; v.defines = { ...(v.defines ?? {}), HD: 1 }; accorder(v); suivre(v); e.hd = v;
   }
   // mêmes maillages, mêmes réglages d'ombre : le programme compilé ici est celui que le rendu demandera
   const cibles: { m: THREE.Mesh; hd: THREE.Material }[] = [], tmp = new THREE.Group();
