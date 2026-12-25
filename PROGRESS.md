@@ -5374,3 +5374,16 @@ Non lancé : toute suite de rendu (`zones.mjs`, `regression`, `multi`, `ab`, `pe
 - Test : remplissage de proche en proche depuis le portail, témoins sans les solides des bassins et sans ceux des haies ; margelle de l'octogone à ± 0,3 m sur 192 points ; les deux marches de la revue. Seuils des niveaux lus dans le paquet (14 et 32 m ; le test écrivait 18 et 42).
 - Solides 2 765 → 2 974 ; paquet 1 877 348 → 1 879 884 octets.
 - Non vérifié : rien de l'étape 1 n'a été regardé dans le jeu (la haie ajoutée au parterre nord est vue à l'étape 2) ; les promeneurs n'ont pas été relancés à part (ils s'écartent de 0,4 m des solides, `vie-zones.test.ts` passe).
+
+Étape 2 (paquet v8), base : `claude/bold-ride-ywdny2` avec T281 (53743dd6). Détail des règles dans `docs/domaines/zones.md`.
+
+- Ligne d'arbres des terrasses : les images de la place posées sur les terrasses restent dessinées à l'ouverture (`MASSIFS_TERRASSES`, `userData.garde`, `montrer` ramène le compte d'instances) ; le paquet n'y met plus ni bloc taillé ni tronc, et ailleurs sur les terrasses 215 copies de `arbre-loin` (lot `arbres-terrasses`).
+- Portée : `portee` sur un maillage, dernier niveau `['', m]` sur un lot ; `partPortee` rétrécit sur le dernier cinquième. Troncs 130 m (2 211 → 1 701 copies), figurants 220 m, chaises 80 m, mobilier cuit 200 m.
+- Voile de la place : deux paliers (120 m : à plat ; 200 m : bas ou menu), par nom de maillage ou de matériau, calque 31, marge 1,5 m.
+- Ombre : flou 2,4 m, × 0,84, houppiers des terrasses, teinte chaude (rouge + 9 %, bleu − 12 %). Essai écarté : un bruit par texel sur l'ombre portait le paquet à 2 104 404 octets (au-dessus de 2 Mo).
+- Troncs : trois charpentières inégales, grosseur 0,9 à 1,4, `tons` [0,85 ; 1,6] par copie, normales penchées vers le sol. Essai écarté : normales relevées vers le ciel, troncs bleu marine.
+- Haies : onglets aux angles ; part des sommets du pied sans voisin d'un autre segment à moins de 6 cm sur la courbe du parterre nord : 0,572 sans onglet, 0,324 avec.
+- Mesures (une image, rendu logiciel 844 × 390, appels / triangles, avant → après), retours cap π : (345, 70) 137 / 253 795 → 117 / 228 399 ; (410, 85) 133 / 252 682 → 114 / 227 496 ; (330, 0) 139 / 257 305 → 120 / 232 465 ; (589, −1) 134 / 250 977 → 114 / 217 959 ; (312, 0) 142 / 246 630 → 120 / 221 326 ; (220, 0) 129 / 238 033 → 130 / 228 125 ; (236, 0) 128 → 119 ; (300, 0) 136 → 129 ; (316, 0) 138 → 119. Place, jardin ouvert : (55, −40) cap 0,5 : 102 / 307 499 → 99 / 281 077 ; (60, 45) cap −0,45 : 84 / 259 806 → 81 / 233 396. Bassin (277, −24) cap 2,356 : 131 → 123. Programmes 132, textures 131, 0 erreur de page, avant comme après.
+- Paquet 1 879 884 → 1 908 788 octets, 33 574 triangles dans ses maillages.
+- Non vérifié : temps d'image ; aucun test de rendu (régression, impact) ; les seuils du voile et de la portée regardés sur des images fixes de part et d'autre, pas image par image ; rien sur un téléphone. `decor.md` et `lumiere.md` n'ont pas été lus en entier.
+- Reste : entre le portail et x ≈ 228 le retour vers la place n'est pas allégé (130 appels) ; voitures de la place dessinées depuis le fond du jardin (12 appels, 62 000 triangles) ; étape 3 du brief non commencée.
