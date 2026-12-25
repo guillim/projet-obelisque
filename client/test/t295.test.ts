@@ -1,0 +1,95 @@
+// T295 — l'air de jour : voile proche et dirigé, ciel raccordé au voile, feuillage moins uniforme.
+// Sans navigateur : les vrais blocs de Three.js, les vraies bascules de monde, les vraies lumières du feuillage.
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import nuitSrc from '../src/decor/nuit.ts?raw';
+
+const SOURCES = import.meta.glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+
+const contexte = (): unknown => { const e: Record<string, unknown> = {}, donnees = (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), degrade = () => ({ addColorStop() { /* rien */ } });
+  const m: Record<string, unknown> = { getImageData: donnees, createImageData: (w: number, h: number) => donnees(0, 0, w, h), createRadialGradient: degrade, createLinearGradient: degrade, measureText: () => ({ width: 10 }) };
+  return new Proxy(e, { get: (t, k: string) => k in t ? t[k] : m[k] ?? (() => undefined), set: (t, k: string, v) => { t[k] = v; return true; } }); };
+(globalThis as { document?: unknown }).document ??= { createElement: () => { let c: unknown; return { width: 0, height: 0, getContext: () => c ??= contexte() }; } };
+const { AIR, AIR_PARS, AIR_SOLEIL, couleurAir, lobeAir, poserAir, versToile, voileAir } = await import('../src/decor/air');
+const { SH, SOL_SOLEIL, SOL_SOLEIL_JOUR, srgb, tons } = await import('../src/soleil');
+const { eclairer, NUIT } = await import('../src/decor/nuit');
+const { NOEL } = await import('../src/decor/noel');
+const { eclairerFeuillage, LUM } = await import('../src/decor/feuillage');
+
+const BLOCS = ['fog_pars_vertex', 'fog_vertex', 'fog_pars_fragment', 'fog_fragment'] as const;
+const copie = (): Record<string, string> => Object.fromEntries(BLOCS.map(k => [k, (THREE.ShaderChunk as unknown as Record<string, string>)[k]]));
+const lin = (v: number): number => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+/** Le brouillard d'avant T295 : celui de la scène (120 à 1100 m), en marche lissée. */
+const avant = (d: number): number => { const t = Math.min(1, Math.max(0, (d - 120) / 980)); return t * t * (3 - 2 * t); };
+
+describe('T295 : le voile dans les blocs de Three.js', () => {
+  it('les quatre blocs sont remplacés une fois, et une montée de version qui les change arrête le chargement', () => {
+    const b = copie(), nu = copie(); poserAir(b);
+    for (const k of BLOCS) { expect(b[k]).not.toBe(nu[k]); expect(b[k]).toMatch(/vAir|airVoile/); }
+    const une = { ...b }; poserAir(b); expect(b).toEqual(une);
+    for (const k of BLOCS) { const c = copie(); c[k] = c[k].replace('vFogDepth', 'vProfondeur').replace('fogFar', 'fogLoin'); expect(() => poserAir(c)).toThrow(/a changé/); }
+  });
+  it('la nuit et Noël gardent le brouillard d\'avant : marche lissée et couleur unie dès que fogNear est positif', () => {
+    const b = copie(); poserAir(b);
+    expect(AIR_PARS).toContain('return smoothstep( fogNear, fogFar, vFogDepth );');
+    expect(AIR_PARS).toContain('if ( fogNear >= 0.0 ) return fogColor;');
+    expect(b.fog_fragment).toContain('mix( gl_FragColor.rgb, airCouleur(), airVoile() )');
+    // ni exponentielle ni lecture de texture dans les fonctions du voile
+    expect(AIR_PARS).not.toMatch(/exp\(|pow\(|texture/);
+    expect(NUIT.pres).toBeGreaterThan(0); expect(NOEL.pres).toBeGreaterThan(0);
+  });
+  it('les vraies bascules : le jour a un début négatif, la nuit et Noël leurs valeurs positives, le jour revient', () => {
+    const scene = new THREE.Scene(), rendu = { toneMappingExposure: 1 } as THREE.WebGLRenderer, fog = scene.fog = new THREE.Fog(0xffffff, -AIR.debut, AIR.moitie);
+    scene.add(new THREE.DirectionalLight(), new THREE.HemisphereLight());
+    eclairer(scene, rendu, NUIT); expect(fog.near).toBe(NUIT.pres); expect(fog.far).toBe(NUIT.loin); expect(SOL_SOLEIL.value).toEqual([1, 1, 1]);
+    eclairer(scene, rendu, NOEL); expect(fog.near).toBe(NOEL.pres); expect(fog.far).toBe(NOEL.loin);
+    eclairer(scene, rendu, null); expect(fog.near).toBe(-AIR.debut); expect(fog.far).toBe(AIR.moitie); expect(SOL_SOLEIL.value).toEqual(SOL_SOLEIL_JOUR);
+  });
+  it('le feuillage : le facteur du jour n\'est ni dans les valeurs de Noël ni dans celles de la nuit', () => {
+    const un = new THREE.Color(1, 1, 1), lu = () => (['soleil', 'ciel', 'sol'] as const).map(k => LUM[k].value.toArray());
+    const depart = lu(); eclairerFeuillage(un, un, un, false, true); const jour = lu(); expect(jour).toEqual(depart);
+    eclairerFeuillage(un, un, un, false); const noel = lu(); eclairerFeuillage(un, un, un, true); const nuit = lu();
+    (['soleil', 'ciel', 'sol'] as const).forEach((k, q) => { for (let i = 0; i < 3; i++) expect(jour[q][i] / noel[q][i]).toBeCloseTo(AIR.feuillage[k][i], 5); });
+    // au soleil plus olive (le bleu monte plus que le vert), à l'ombre plus froid et plus sombre (le rouge baisse)
+    expect(AIR.feuillage.soleil[2]).toBeGreaterThan(AIR.feuillage.soleil[1] * 1.3); expect(AIR.feuillage.ciel[0]).toBeLessThan(0.95); expect(AIR.feuillage.ciel[2]).toBeGreaterThan(1.1);
+    expect(nuit[0][2] / noel[0][2]).toBeCloseTo(1.5, 5);
+    expect(nuitSrc).toContain('L === NUIT, L === null);');
+    eclairerFeuillage(un, un, un, false, true);
+  });
+  it('aucun matériau n\'écrit plus son brouillard sans passer par l\'air', () => {
+    const noms = Object.keys(SOURCES); expect(noms.length).toBeGreaterThan(150); expect(noms).toContain('../src/lointain.ts');
+    expect(noms.filter(n => !n.endsWith('/air.ts') && /smoothstep\(\s*fogNear|,\s*fogColor\s*,/.test(SOURCES[n]))).toEqual([]);
+    expect(SOURCES['../src/lointain.ts']).toContain('max(airVoile(), '); expect(SOURCES['../src/decor/arbres-loin.ts']).toContain('max( airVoile(), vBrume )');
+  });
+});
+
+describe('T295 : trois plans, deux teintes', () => {
+  it('60, 150 et 400 m sont trois plans : le brouillard d\'avant ne les séparait pas', () => {
+    const v = [60, 150, 400].map(voileAir), a = [60, 150, 400].map(avant);
+    expect(v[0]).toBeGreaterThan(0.05); expect(v[0]).toBeLessThan(0.14);
+    expect(v[1] - v[0]).toBeGreaterThan(0.1); expect(v[2] - v[1]).toBeGreaterThan(0.15);
+    expect(a[1] - a[0]).toBeLessThan(0.01);
+    // jamais plein : la ville lointaine garde du corps, son propre voile (`BRUME_LOIN`) fait le reste
+    expect(voileAir(1200)).toBeLessThan(0.8); expect(voileAir(AIR.debut)).toBe(0); expect(voileAir(3)).toBe(0);
+    for (let d = 0; d < 1200; d += 0.2) expect(voileAir(d + 0.2) - voileAir(d)).toBeLessThan(0.0006);
+  });
+  it('chaud et clair vers le soleil, bleu à l\'opposé, rien derrière', () => {
+    const clair = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    expect(couleurAir(1)).toEqual([...AIR.chaud]); expect(couleurAir(-1)).toEqual([...AIR.froid]); expect(couleurAir(0)).toEqual([...AIR.froid]);
+    expect(clair(AIR.chaud)).toBeGreaterThan(clair(AIR.froid) + 10);
+    expect(AIR.chaud[0] - AIR.chaud[2]).toBeGreaterThan(25); expect(AIR.froid[2] - AIR.froid[0]).toBeGreaterThan(25);
+    expect(lobeAir(Math.cos(Math.PI / 4))).toBeCloseTo(0.5, 6);
+    // le shader lit le même lobe : a² / (a² + b²) est le carré du cosinus
+    expect(AIR_PARS).toContain('a * a / ( dot( vAir, vAir ) + 1e-4 )');
+    // même azimut que le soleil des ombres
+    expect(AIR_SOLEIL[0] / AIR_SOLEIL[1]).toBeCloseTo(-SH.dx / SH.dy, 6); expect(Math.hypot(...AIR_SOLEIL)).toBeCloseTo(1, 6);
+  });
+  it('la toile du ciel rend à l\'écran la couleur demandée, à un niveau près', () => {
+    const rendu = (e: readonly number[]) => tons(versToile(e).map(lin)).map(v => srgb(v) * 255);
+    for (const e of [AIR.froid, AIR.chaud, [142, 160, 194]]) rendu(e).forEach((v, i) => expect(Math.abs(v - e[i])).toBeLessThan(1.6));
+    // sans l'inverse, la toile peinte de la couleur du voile sortait plus claire que lui de la fonction de tons : un liseré sur l'horizon
+    const brut = tons(AIR.froid.map(lin)).map(v => srgb(v) * 255); expect(Math.max(...brut.map((v, i) => Math.abs(v - AIR.froid[i])))).toBeGreaterThan(4);
+    // le blanc que la toile peut rendre : la bande chaude doit rester dessous
+    const blanc = tons([1, 1, 1]).map(v => srgb(v) * 255); AIR.chaud.forEach((v, i) => expect(v).toBeLessThan(blanc[i]));
+  });
+});

@@ -33,6 +33,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T196 | **The exit no longer waits for the big packs** (was B448; orchestrator's decision, 24 Dec, to be reported to the owner: a rider heading straight for the gate found it shut 8.6 to 13.5 s with no cue) | review | builder | branch `t196-sortie-sans-attente`. Emulator, player at the gate from the start: open exit 8.7–18.5 s → 1.7–1.9 s unthrottled, 10.9–13.5 → 2.0–3.1 s at 10 Mbit/s; packs not delayed (nine alternated pairs at 10 Mbit/s: median 11.8 s with the zone, 13.4 s without; late runs happen without a zone too). Low fetch priority, one build step in a frame where a pack uploads, cue for a held-back zone (vitest only). Left for T191: texture step that takes turns. Not run: `regression`, `multi`, full suite; no iPhone |
 | T285 | **Tuileries: Allée, east end, beds, bark, kiosk parasols** (make room in the pack first) | doing | builder | |
 | T194 | **AI traffic no longer appears or vanishes in mid rue Royale** (takes over B440) | blocked | builder (t194) | Tried and reverted (24 Dec): end behind the Saint-Honoré corner costs 13 % of passes (outer lane −8 %, inner −18 %), over the 5 % agreed; speed × 1.2 does not make it up. Owner to choose: keep today (cars shrink out at y = 302), take the loss, or 16 cars (lane ranks and old page/server compatibility to build). `docs/domaines/zones.md`, Limits |
+| T295 | **Whole frame by day: air, depth, sky, colour.** Done: day haze from 25 m, warm towards the sun, blue away (`decor/air.ts`); deeper sky with soft cumulus, photo sky tuned in the page; olive foliage. Night, Christmas unchanged. **Not done: the pale ground** (gain tried, withdrawn: breaks the shadow fit, B622), so mid tones did not move and blacks are greyer. Frame time and rendering tests not run. `lumiere.md`. | review | builder-visual | `t295-air-profondeur` |
 
 ## Backlog (not ordered, not started)
 
@@ -131,6 +132,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B584 | (T271) Tuileries basins: people, chairs and the jet are not reflected in the water; the arch stays pale beyond 400 m (fog of the square) |
 | B611 | (T293) Former lanes on the palace setts read as pale parallel bands; north raised area (58, 128) plain, 11 levels lighter. |
 | B612 | (T293) No warm ground sheen near lamps at night (no lamp term in the ground shader). |
+| B621 | (T295) The painted skyline does not take the haze's warm bearing. |
+| B622 | (T295) Darken the day ground (× 0.78 tried: slabs 148 / 140 / 132): refit `OMBRE_FONCE`, `TACHE_SOL`, `GRANIT_MESURE`; `lumiere.md`. |
 | B606 | T284: `inst[].large` and `teinte` of tree lots are used by no pack: remove them or use them |
 | B607 | T284: at the gate swap far walls show no windows, zone roof line fuller |
 | B610 | T286: the camera rule reads an overhead-only solid as a column from the ground (`decor/devant.ts`), so a sight line under a canopy also dithers |

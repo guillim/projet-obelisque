@@ -374,7 +374,7 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   scene.environmentIntensity = L ? T36.env * L.env : jour.envI;   // T91 : la nuit garde sa part de reflets, réglée sur le jour de T36
   // feuillage (T80) : éclairé par sommet hors des lumières de la scène, il reçoit le rapport de chacune à sa valeur du jour
   const rap = (c: THREE.Color, i: number, c0: THREE.Color, i0: number) => new THREE.Color(c.r * i / (c0.r * i0), c.g * i / (c0.g * i0), c.b * i / (c0.b * i0));
-  if (hemi) eclairerFeuillage(rap(sun.color, sun.intensity, jour.sunC, jour.sunI), rap(hemi.color, hemi.intensity, jour.hemiC, jour.hemiI), rap(hemi.groundColor, hemi.intensity, jour.hemiS, jour.hemiI), L === NUIT);
+  if (hemi) eclairerFeuillage(rap(sun.color, sun.intensity, jour.sunC, jour.sunI), rap(hemi.color, hemi.intensity, jour.hemiC, jour.hemiI), rap(hemi.groundColor, hemi.intensity, jour.hemiS, jour.hemiI), L === NUIT, L === null);
   if (!commun) return;
   const v = commun;
   if (v.voute) v.voute.visible = !L; if (v.halo) v.halo.visible = !L;

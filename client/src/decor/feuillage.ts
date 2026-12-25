@@ -3,6 +3,7 @@
 // matières : un cœur opaque bosselé (il masque ce qui est derrière lui sans rien coûter au remplissage), des touffes opaques en
 // bosses tournées vers la caméra, qui cassent le contour des arbres lointains sans alpha, et, de près seulement, des cartes de
 // feuilles à alpha testé posées sur la surface (contour troué de ciel, feuilles qui mordent sur le cœur).
+import { AIR } from './air';
 import { NEIGE } from '../neige';
 import * as THREE from 'three';
 import { rapportT36, SH } from '../soleil';
@@ -245,7 +246,10 @@ export function texFeuilles(): THREE.DataTexture {
 const T36_LUM = { soleil: [0.8594, 0.6996, 0.4968], ciel: [0.27, 0.30, 0.31], sol: [0.21, 0.19, 0.095] } as const;
 const suivre = (k: 'soleil' | 'ciel' | 'sol'): number[] => { const r = rapportT36(k); return T36_LUM[k].map((v, i) => v * r[i]); };
 const JOUR_LUM = { soleil: suivre('soleil'), ciel: suivre('ciel'), sol: suivre('sol') };
-export const LUM = { soleil: { value: new THREE.Vector3(...JOUR_LUM.soleil) }, ciel: { value: new THREE.Vector3(...JOUR_LUM.ciel) }, sol: { value: new THREE.Vector3(...JOUR_LUM.sol) },
+/** T295 : de jour, chaque lumière est multipliée par `AIR.feuillage` (olive et chaud au soleil, froid et sombre à l'ombre) ; la
+ *  nuit et Noël partent des valeurs de T91, sans ce facteur. */
+const air = (k: 'soleil' | 'ciel' | 'sol'): [number, number, number] => [0, 1, 2].map(i => JOUR_LUM[k][i] * AIR.feuillage[k][i]) as [number, number, number];
+export const LUM = { soleil: { value: new THREE.Vector3(...air('soleil')) }, ciel: { value: new THREE.Vector3(...air('ciel')) }, sol: { value: new THREE.Vector3(...air('sol')) },
   lampes: { value: new THREE.Vector3(0, 0, 0) } };
 /** T88 — la nuit sur les arbres. Le feuillage est au-dessus des lampadaires : la lumière chaude du festival, qui vient d'en bas,
  *  n'y monte presque pas (`sol`, part gardée) ; lune et ciel affaiblis, canal par canal : le vert des feuilles n'a presque pas de
@@ -256,8 +260,8 @@ const NUIT_ARBRES = { soleil: [0.28, 0.36, 1.5], ciel: [0.42, 0.62, 4.2], sol: [
 let boisArbres: THREE.MeshLambertMaterial | null = null;
 /** Le feuillage n'est pas éclairé par les lumières de la scène (éclairage par sommet, matériau sans éclairage) : quand elles
  *  changent (nuit du passage), on lui donne le rapport de chacune à sa valeur du jour, canal par canal ; (1, 1, 1) : le jour. */
-export function eclairerFeuillage(soleil: THREE.Color, ciel: THREE.Color, sol: THREE.Color, nuit = false): void {
-  ([['soleil', soleil], ['ciel', ciel], ['sol', sol]] as const).forEach(([k, c]) => { const q: readonly number[] = nuit ? NUIT_ARBRES[k] : [1, 1, 1]; LUM[k].value.set(JOUR_LUM[k][0] * c.r * q[0], JOUR_LUM[k][1] * c.g * q[1], JOUR_LUM[k][2] * c.b * q[2]); });
+export function eclairerFeuillage(soleil: THREE.Color, ciel: THREE.Color, sol: THREE.Color, nuit = false, jour = false): void {
+  ([['soleil', soleil], ['ciel', ciel], ['sol', sol]] as const).forEach(([k, c]) => { const q: readonly number[] = nuit ? NUIT_ARBRES[k] : jour ? AIR.feuillage[k] : [1, 1, 1]; LUM[k].value.set(JOUR_LUM[k][0] * c.r * q[0], JOUR_LUM[k][1] * c.g * q[1], JOUR_LUM[k][2] * c.b * q[2]); });
   const l: readonly number[] = nuit ? NUIT_ARBRES.lampes : [0, 0, 0], b: readonly number[] = nuit ? NUIT_ARBRES.bois : [1, 1, 1];
   LUM.lampes.value.set(l[0], l[1], l[2]); boisArbres?.color.setRGB(b[0], b[1], b[2]);
   GAIN_LOIN.value = nuit ? 0 : GAIN_JOUR;
