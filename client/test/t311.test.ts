@@ -171,6 +171,17 @@ describe('les cas limites (T311)', () => {
     const sortis = () => { let n = 0; for (let k = 0; k < 150 * 60; k++) { M.spontRng.me = 0; pas(); for (const [a, b] of H.calins) if (a >= M.PED_AMB || b >= M.PED_AMB) n++; H.calins.length = 0; } return n; };
     dort(20); H.noel = true; dort(40); H.calins.length = 0; expect(sortis()).toBe(0); H.noel = false; expect(sortis()).toBeGreaterThan(0);
   }, 120_000);
+  it('le spectateur qui rentre à sa place ne passe pas à travers un promeneur arrêté sur son chemin', () => {
+    raz(); graine(3); G.cd.fill(1e9);
+    const j = 3, k = promote(j), p = M.peds[k], o = M.peds[6], r = k - M.PED_AMB;
+    expect(k).toBeGreaterThanOrEqual(0);
+    // à 6 m de sa place, du côté libre ; le promeneur à mi-chemin, planté
+    Object.assign(p.st, { x: c.hx[j], y: c.hy[j] + 6, vx: 0, vy: 0 });
+    Object.assign(o.st, { x: c.hx[j] + 0.1, y: c.hy[j] + 4, vx: 0, vy: 0 }); o.zone = 3; o.tx = o.st.x; o.ty = o.st.y;
+    let pres = 9;
+    for (let t = 0; t < 60 * 30 && M.promo[r] === j; t++) { o.wait = 1; pas(); pres = Math.min(pres, Math.hypot(p.st.x - o.st.x, p.st.y - o.st.y)); }
+    expect(M.promo[r]).toBe(-1); expect(pres).toBeGreaterThan(0.45);
+  });
   it('la voie d\'un câlin ne passe pas à travers un autre spectateur', () => {
     // le spectateur du premier rang, vu de derrière la foule
     let devant = 0; for (let i = 1; i < SPEC_N; i++) if (Math.hypot(c.hx[i] - STAGE.x, c.hy[i] - STAGE_FRONT) < Math.hypot(c.hx[devant] - STAGE.x, c.hy[devant] - STAGE_FRONT)) devant = i;
@@ -241,6 +252,29 @@ describe('les groupes, les lointains et le retour (T351)', () => {
     };
     const avec = essai(true), sans = essai(false);
     expect(avec.arrive).toBe(true); expect(avec.pire).toBeGreaterThan(0.55); expect(sans.pire).toBeLessThan(0.3);
+  });
+  it('un ami dans le groupe, le meneur renversé : il rentre quand même en contournant le public, les autres suivent, l\'ami reste avec moi', () => {
+    let fige = 0, seul = 0, contre = 9, essais = 0;
+    for (let n = 0; n < 12; n++) {
+      H.suivi = null; walker.x = -60; walker.y = -100;
+      if (!partir(n + 1) || jusqua(() => TRIO.every(i => auPublic(G, i)), 120) < 0) continue;
+      essais++; dort(3);
+      // le suiveur 10 devient mon ami (je me tiens derrière le public), puis le meneur est renversé
+      walker.x = 68; walker.y = -40; H.suivi = { x: 68, y: -40, h: 0, v: 0, car: false }; M.minds[10].fr = 100;
+      // chez lui de l'autre côté du public : le retour doit le contourner
+      const ex = 44, ey = -68; G.ex[L] = ex; G.ey[L] = ey; M.peds[L].zone = 13;
+      knockPed(M.peds[L], 0, 0);
+      let rentre = false;
+      for (let k = 0; k < 60 * 60 && !rentre; k++) { pas(); if (M.peds[L].down <= 0 && M.peds[L].tilt === 0) contre = Math.min(contre, loinDesSpectateurs(L)); rentre = Math.hypot(M.pedSt[L].x - ex, M.pedSt[L].y - ey) < 3; }
+      if (!rentre) fige++;
+      // l'autre suiveur est rentré avec lui, l'ami non
+      dort(5);
+      if (Math.hypot(M.pedSt[11].x - M.pedSt[L].x, M.pedSt[11].y - M.pedSt[L].y) > 4) seul++;
+      expect(Math.hypot(M.pedSt[10].x - walker.x, M.pedSt[10].y - walker.y)).toBeLessThan(5);
+      M.minds[10].fr = 0;
+    }
+    H.suivi = null;
+    expect(essais).toBeGreaterThan(8); expect(fige).toBe(0); expect(seul).toBe(0); expect(contre).toBeGreaterThan(0.3);
   });
   it('de plus de 70 m aussi, on y vient, par moments', () => {
     const i = 6, p = M.peds[i], buts = makeGoals(M.PED_AMB), go = new Array(M.PED_N).fill(null); raz(); buts.public = c;
