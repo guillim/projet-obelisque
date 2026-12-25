@@ -14,7 +14,7 @@ import { BUS_POLE_LIST, groundAt, METRO, MORRIS_COLS } from '@shared/world';
 import { aoSol } from '../contact';
 import { ECRAN, ECRAN_JOUR, MAT, mparts, type MP } from '../ornements';
 import type { Decor } from './contexte';
-import { box, canvasTex, colored, lathe, rng, roundRect, speckle, T, type G, type Part } from './outils';
+import { box, canvasTex, colored, lathe, roundRect, speckle, T, type G, type Part } from './outils';
 import { fondu, teinter } from './volumes';
 
 type P3 = [number, number, number];
@@ -25,15 +25,16 @@ export const ZONES = { bande: [0, 0, 512, 288], metro: [6, 298, 300, 100], plan:
 /** Colonne d'affichage (m) : tambour de rayon `r` entre `y0` et `y1`, `seg` côtés (flèche de 4 mm : aucune facette à 2 m),
  *  rayon du socle `pied` (celui d'avant T321 : le solide de `MORRIS_COLS` n'a pas bougé), ombre de la marquise cuite sur le haut du tambour, fonte verte et sa classe de matière dans `vcMetal`, cap de chaque colonne. */
 export const COLONNE = { r: 0.64, pied: 0.72, y0: 0.43, y1: 2.58, seg: 28, ombre: { h: 0.16, k: 0.5 }, fonte: 0x21402f, dome: 0x2a4c39, classe: 0.3, caps: [2.2, 5.1] } as const;
-/** Bouche de métro (m) : épaisseur et hauteur de la margelle, giron, hauteur et nombre des marches, retrait de la première. */
-export const BOUCHE = { t: 0.2, haut: 0.31, giron: 0.3, contre: 0.165, n: 16, entree: 0.02, pierre: 0xbdb7aa, carreau: 0xb0ada2, marche: 0x9a968c, nez: 0xcdc9bc, fer: 0x1d2b25, barreau: 0.16 } as const;
+/** Bouche de métro (m) : épaisseur et hauteur de la margelle, giron, hauteur et nombre des marches, retrait de la première ;
+ *  couvercle invisible : hauteur à l'entrée, hauteur au-delà de la rampe, longueur de la rampe. */
+export const BOUCHE = { t: 0.2, haut: 0.31, giron: 0.3, contre: 0.165, n: 16, entree: 0.02, pierre: 0xbdb7aa, carreau: 0xb0ada2, marche: 0x9a968c, nez: 0xcdc9bc, fer: 0x1d2b25, barreau: 0.16, couvercle: 0.07, plafond: 0.26, rampe: 1.2 } as const;
 /** Part de leur propre couleur qu'émettent les images la nuit (colonne éclairée, enseigne) ; rien de jour. */
 const LUEUR = 0.3;
 
 // ---------- Texture ----------
 
-const ETROIT = '"Avenir Next Condensed", "DIN Condensed", "Arial Narrow", "Liberation Sans Narrow", sans-serif';
-const SERIF = 'Didot, "Bodoni 72", Georgia, "DejaVu Serif", serif', SANS = 'Futura, "Gill Sans", "Helvetica Neue", Arial, sans-serif';
+const ETROIT = '"Avenir Next Condensed", "DIN Condensed", "Arial Narrow", sans-serif';
+const SERIF = 'Didot, "Bodoni 72", Georgia, serif', SANS = 'Futura, "Gill Sans", "Helvetica Neue", Arial, sans-serif';
 /** `police` : style puis famille (« bold … », « italic … ») ; la taille se glisse entre les deux, dans l'ordre qu'exige CSS. */
 function txt(g: G, s: string, x: number, y: number, px: number, police: string, c: string, large: number): void {
   const i = police.indexOf(' '); g.font = `${police.slice(0, i)} ${px}px${police.slice(i)}`; g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y, large);
@@ -48,16 +49,13 @@ function affiche(g: G, x: number, y: number, w: number, h: number, biais: number
   g.save(); g.translate(x + w / 2, y + h / 2); g.rotate(biais); g.translate(-w / 2, -h / 2);
   g.fillStyle = 'rgba(38,32,24,0.4)'; g.fillRect(1, 1.5, w, h);
   g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.fillStyle = fond; g.fillRect(0, 0, w, h); dessin(w, h);
-  for (let k = 1; k < 5; k++) { const px = w * (k / 5 + 0.07 * Math.sin(k * 9.1 + w)); g.fillStyle = 'rgba(255,255,255,0.07)'; g.fillRect(px, 0, 1.5, h); g.fillStyle = 'rgba(0,0,0,0.06)'; g.fillRect(px + 1.5, 0, 1, h); }
+  for (let k = 1; k < 5; k++) { const px = w * (k / 5 + 0.07 * Math.sin(k * 9.1 + w)); g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(px, 0, 1.5, h); }
   g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 1; g.strokeRect(0.5, 0.5, w - 1, h - 1); g.restore();
 }
 
 function peindreBande(g: G, W: number, H: number): void {
-  const r = rng(321);
-  // dessous : couches anciennes, grisées par la colle et le soleil
+  // dessous : vieux papier grisé par la colle et le soleil
   g.fillStyle = '#b5ae9e'; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 30; i++) { g.fillStyle = ['#a59c8a', '#c2b9a6', '#98968c', '#b0a288', '#8d9797', '#b39888'][i % 6]; g.globalAlpha = 0.5; g.fillRect(r() * W - 20, r() * H - 10, 14 + r() * 60, 10 + r() * 50); }
-  g.globalAlpha = 1;
   // concert
   affiche(g, 5, 22, 148, 244, -0.006, '#1f3353', (w, h) => {
     disque(g, w * 0.67, h * 0.25, 33, '#e6d69c'); disque(g, w * 0.67 + 13, h * 0.25 - 9, 29, '#1f3353');
@@ -67,14 +65,14 @@ function peindreBande(g: G, W: number, H: number): void {
     txt(g, 'concert en plein air', w / 2, h * 0.86, 12, `italic ${SERIF}`, '#c9d3e2', w - 20);
     g.fillStyle = '#b9523a'; g.fillRect(20, h * 0.9, w - 40, 17); txt(g, '21 JUIN · 21 H', w / 2, h * 0.9 + 9, 11, `bold ${SANS}`, '#fff3dc', w - 50); });
   // cirque, puis exposition en dessous
-  affiche(g, 160, 16, 100, 121, 0.014, '#eee3c6', (w, h) => {
+  affiche(g, 160, 16, 100, 121, 0.014, '#eee3c6', w => {
     for (let k = 0; k < 9; k++) { g.fillStyle = k % 2 ? '#eee3c6' : '#b5412f'; g.beginPath(); g.moveTo(w / 2, 8); g.lineTo(6 + k * (w - 12) / 9, 66); g.lineTo(6 + (k + 1) * (w - 12) / 9, 66); g.fill(); }
-    g.fillStyle = '#2d3f5e'; g.fillRect(6, 66, w - 12, 5); disque(g, w / 2, 9, 4, '#d9a441');
-    txt(g, 'CIRQUE', w / 2, 86, 25, `bold ${ETROIT}`, '#99301f', w - 10); txt(g, 'DES SEPT VENTS', w / 2, 103, 11, `bold ${SANS}`, '#2d3f5e', w - 12); lignes(g, 14, 111, w - 28, 2, 'rgba(45,63,94,0.55)', 3.5); });
-  affiche(g, 159, 142, 100, 122, -0.01, '#c6a468', (w, h) => {
+    g.fillStyle = '#2d3f5e'; g.fillRect(6, 66, w - 12, 5);
+    txt(g, 'CIRQUE', w / 2, 86, 25, `bold ${ETROIT}`, '#99301f', w - 10); txt(g, 'DES SEPT VENTS', w / 2, 103, 11, `bold ${SANS}`, '#2d3f5e', w - 12); });
+  affiche(g, 159, 142, 100, 122, -0.01, '#c6a468', w => {
     for (const [x, ry, c] of [[24, 24, '#27494c'], [50, 31, '#7c3b2c'], [76, 20, '#e9dfc4']] as const) { g.fillStyle = c; g.beginPath(); g.ellipse(x, 52 - ry * 0.5, 10, ry, 0, 0, 6.2832); g.fill(); g.fillRect(x - 4, 52 - ry * 1.75, 8, ry * 0.6); }
     g.fillStyle = 'rgba(60,44,22,0.35)'; g.fillRect(8, 68, w - 16, 1.5);
-    txt(g, 'EXPOSITION', w / 2, 79, 9, `bold ${SANS}`, '#3b2e1c', w - 14); txt(g, 'TERRES', w / 2, 93, 17, `bold ${SERIF}`, '#1f2f33', w - 12); txt(g, '& LUMIÈRES', w / 2, 108, 13, `bold ${SERIF}`, '#1f2f33', w - 12); void h; });
+    txt(g, 'EXPOSITION', w / 2, 79, 9, `bold ${SANS}`, '#3b2e1c', w - 14); txt(g, 'TERRES', w / 2, 93, 17, `bold ${SERIF}`, '#1f2f33', w - 12); txt(g, '& LUMIÈRES', w / 2, 108, 13, `bold ${SERIF}`, '#1f2f33', w - 12); });
   // film
   affiche(g, 266, 20, 150, 246, 0.008, '#c9705a', (w, h) => {
     const d = g.createLinearGradient(0, 0, 0, h); d.addColorStop(0, '#e3b07c'); d.addColorStop(0.45, '#c56f5b'); d.addColorStop(1, '#3a2f49'); g.fillStyle = d; g.fillRect(0, 0, w, h);
@@ -85,14 +83,14 @@ function peindreBande(g: G, W: number, H: number): void {
     txt(g, 'L’ÉTÉ', w / 2, h * 0.68, 40, `bold ${SERIF}`, '#fbf3e2', w - 20); txt(g, 'DES COMÈTES', w / 2, h * 0.795, 21, `bold ${SERIF}`, '#fbf3e2', w - 16);
     txt(g, 'AU CINÉMA LE 9 JUILLET', w / 2, h * 0.875, 9.5, `bold ${SANS}`, '#e3b07c', w - 24); lignes(g, 26, h * 0.92, w - 52, 3, 'rgba(251,243,226,0.45)'); });
   // pièce de théâtre, puis bal en dessous
-  affiche(g, 423, 18, 85, 120, -0.012, '#d7dacd', (w, h) => {
+  affiche(g, 423, 18, 85, 120, -0.012, '#d7dacd', w => {
     g.fillStyle = '#3f5a50'; roundRect(g, 22, 12, w - 44, 50, 9); g.fill(); g.fillStyle = '#cdd6c6'; g.fillRect(27, 20, 13, 15); g.fillRect(w - 40, 20, 13, 15);
     disque(g, w / 2, 51, 4, '#e6d07a'); g.strokeStyle = '#26332e'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(w / 2 - 9, 12); g.lineTo(w / 2, 3); g.lineTo(w / 2 + 9, 12); g.moveTo(8, 67); g.lineTo(w - 8, 67); g.stroke();
-    txt(g, 'LE DERNIER', w / 2, 79, 12, `bold ${SANS}`, '#26332e', w - 10); txt(g, 'TRAMWAY', w / 2, 95, 21, `bold ${ETROIT}`, '#8c2f24', w - 8); txt(g, 'comédie en trois actes', w / 2, 110, 7.5, `italic ${SERIF}`, '#26332e', w - 8); void h; });
-  affiche(g, 422, 143, 86, 121, 0.01, '#2b2939', (w, h) => {
+    txt(g, 'LE DERNIER', w / 2, 79, 12, `bold ${SANS}`, '#26332e', w - 10); txt(g, 'TRAMWAY', w / 2, 95, 21, `bold ${ETROIT}`, '#8c2f24', w - 8); txt(g, 'comédie en trois actes', w / 2, 110, 7.5, `italic ${SERIF}`, '#26332e', w - 8); });
+  affiche(g, 422, 143, 86, 121, 0.01, '#2b2939', w => {
     g.strokeStyle = '#8d8a9c'; g.lineWidth = 1; g.beginPath(); for (let x = 0; x <= w; x += 3) g.lineTo(x, 16 + 16 * Math.sin(x / w * Math.PI)); g.stroke();
     for (let k = 0; k < 7; k++) { const x = 7 + k * (w - 14) / 6; disque(g, x, 22 + 16 * Math.sin(x / w * Math.PI), 6, ['#d9a441', '#c4553b', '#6f9fb5', '#e6d69c'][k % 4]); }
-    txt(g, 'BAL DES', w / 2, 68, 13, `bold ${SANS}`, '#f1ead6', w - 12); txt(g, 'LAMPIONS', w / 2, 86, 21, `bold ${ETROIT}`, '#e6d69c', w - 8); txt(g, 'samedi soir · place du marché', w / 2, 103, 6.5, `italic ${SERIF}`, '#c9c4d6', w - 8); lignes(g, 14, 110, w - 28, 2, 'rgba(241,234,214,0.4)', 3.5); void h; });
+    txt(g, 'BAL DES', w / 2, 68, 13, `bold ${SANS}`, '#f1ead6', w - 12); txt(g, 'LAMPIONS', w / 2, 86, 21, `bold ${ETROIT}`, '#e6d69c', w - 8); txt(g, 'samedi soir · place du marché', w / 2, 103, 6.5, `italic ${SERIF}`, '#c9c4d6', w - 8); });
   // usure : bandeau recollé de travers, coin arraché, salissures du bas, grain
   g.save(); g.translate(466, 62); g.rotate(-0.36); g.fillStyle = '#dcc24c'; g.fillRect(-46, -6.5, 92, 13); txt(g, 'PROLONGATION', 0, 0.5, 9, `bold ${SANS}`, '#2a2416', 84); g.restore();
   g.fillStyle = '#aaa393'; g.beginPath(); g.moveTo(416, 266); g.lineTo(390, 267); g.lineTo(397, 255); g.lineTo(409, 251); g.lineTo(417, 238); g.fill();
@@ -108,13 +106,13 @@ function peindre(g: G): void {
   { const [x, y, w, h] = ZONES.metro; g.fillStyle = '#1b4640'; g.fillRect(x - 3, y - 3, w + 6, h + 6);
     g.strokeStyle = '#ebe4ca'; g.lineWidth = 2.5; roundRect(g, x + 6, y + 6, w - 12, h - 12, 9); g.stroke();
     txt(g, 'MÉTRO', x + w * 0.4, y + h / 2 + 2, 58, `bold ${SERIF}`, '#efe8cf', w * 0.62);
-    g.lineWidth = 5; g.lineJoin = 'miter'; g.beginPath(); g.moveTo(x + w - 84, y + 30); for (let k = 0; k < 3; k++) { g.lineTo(x + w - 68 + k * 16, y + 30 + k * 14); g.lineTo(x + w - 68 + k * 16, y + 44 + k * 14); } g.lineTo(x + w - 18, y + 72); g.stroke(); }
+    g.lineWidth = 5; g.beginPath(); g.moveTo(x + w - 84, y + 30); for (let k = 0; k < 3; k++) { g.lineTo(x + w - 68 + k * 16, y + 30 + k * 14); g.lineTo(x + w - 68 + k * 16, y + 44 + k * 14); } g.lineTo(x + w - 18, y + 72); g.stroke(); }
   // plan du quartier, inventé
   { const [x, y, w, h] = ZONES.plan; g.save(); g.beginPath(); g.rect(x - 2, y - 2, w + 4, h + 4); g.clip(); g.fillStyle = '#e8e3d1'; g.fillRect(x - 2, y - 2, w + 4, h + 4);
     g.save(); g.translate(x + w / 2, y + h / 2 + 10); g.rotate(0.3); g.strokeStyle = '#b6b09f'; g.lineWidth = 2;
     for (let k = -6; k <= 6; k++) { g.beginPath(); g.moveTo(k * 21 + (k % 2) * 5, -120); g.lineTo(k * 21, 120); g.moveTo(-120, k * 25); g.lineTo(120, k * 25 + (k % 3) * 4); g.stroke(); }
     g.fillStyle = '#9db58a'; g.fillRect(-52, -58, 36, 21); g.fillRect(24, 5, 34, 40); g.strokeStyle = '#8fb0bd'; g.lineWidth = 12; g.beginPath(); g.moveTo(-120, 62); g.quadraticCurveTo(0, 40, 120, 74); g.stroke(); g.restore();
-    disque(g, x + w * 0.44, y + h * 0.5, 5.5, '#fff'); disque(g, x + w * 0.44, y + h * 0.5, 3.5, '#b5412f');
+    disque(g, x + w * 0.44, y + h * 0.5, 4, '#b5412f');
     g.fillStyle = '#1b4640'; g.fillRect(x - 2, y - 2, w + 4, 22); txt(g, 'PLAN DU QUARTIER', x + w / 2, y + 10, 9, `bold ${SANS}`, '#efe8cf', w - 12);
     txt(g, 'vous êtes ici', x + w * 0.44, y + h * 0.5 + 12, 7, `bold ${SANS}`, '#7a2c20', 60); g.restore(); }
   // plaque du poteau de bus : lignes inventées
@@ -129,10 +127,11 @@ export function affichesTex(): THREE.CanvasTexture { return tex ??= canvasTex(AT
 
 // ---------- Maillage des images ----------
 
-const blanc = (g: THREE.BufferGeometry) => g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));
+/** Couleur de sommet RGBA : blanc opaque (l'alpha ne sert qu'au couvercle des trémies). */
+const blanc = (g: THREE.BufferGeometry) => g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 4).fill(1), 4));
 /** Rectangle w × h tourné vers +z, qui montre la zone `z` de la texture (1,5 px de marge contre les mipmaps voisins). */
-function image(w: number, h: number, z: Zone): THREE.BufferGeometry {
-  const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv, m = 1.5, u0 = (z[0] + m) / ATLAS, u1 = (z[0] + z[2] - m) / ATLAS, v0 = 1 - (z[1] + z[3] - m) / ATLAS, v1 = 1 - (z[1] + m) / ATLAS;
+function image(w: number, h: number, z: Zone, pans = 1): THREE.BufferGeometry {
+  const g = new THREE.PlaneGeometry(w, h, pans), uv = g.attributes.uv, m = 1.5, u0 = (z[0] + m) / ATLAS, u1 = (z[0] + z[2] - m) / ATLAS, v0 = 1 - (z[1] + z[3] - m) / ATLAS, v1 = 1 - (z[1] + m) / ATLAS;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
   return blanc(g);
 }
@@ -142,10 +141,10 @@ const recto = (w: number, h: number, z: Zone, x: number, y: number, pz: number, 
 /** Tambour d'affiches : la bande fait le tour ; trois rangs de sommets, le haut assombri sous la marquise (ombre cuite). */
 export function tambour(cap: number): THREE.BufferGeometry {
   const { r, y0, y1, seg, ombre } = COLONNE, h = y1 - y0, g = new THREE.CylinderGeometry(r, r, h, seg, 2, true), p = g.attributes.position, uv = g.attributes.uv;
-  const vb = 1 - ZONES.bande[3] / ATLAS, col = new Float32Array(p.count * 3);
+  const vb = 1 - ZONES.bande[3] / ATLAS, col = new Float32Array(p.count * 4).fill(1);
   for (let i = 0; i < p.count; i++) { const y = p.getY(i), rang = y > h / 4 ? 2 : y < -h / 4 ? 0 : 1, yy = [0, h - ombre.h, h][rang];
-    p.setY(i, y0 + yy); uv.setY(i, vb + (1 - vb) * yy / h); col.fill(rang === 2 ? ombre.k : 1, i * 3, i * 3 + 3); }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g.rotateY(cap);
+    p.setY(i, y0 + yy); uv.setY(i, vb + (1 - vb) * yy / h); if (rang === 2) col.fill(ombre.k, i * 4, i * 4 + 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 4)); return g.rotateY(cap);
 }
 
 // ---------- Colonne ----------
@@ -167,6 +166,14 @@ export function fonteColonne(cap: number): MP[] {
 // ---------- Bouche de métro ----------
 
 const quad = (a: P3, b: P3, c: P3, d: P3) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3)); g.computeVertexNormals(); return g; };
+/** `nb - 1` barreaux à trois pans répartis le long de x, normales radiales, dans un seul tampon (bâtis un par un, les 280 barreaux
+ *  des trois bouches et leur fusion coûtaient l'essentiel du temps de construction). */
+function barreaux(long: number, nb: number, y0: number, y1: number, r = 0.011): THREE.BufferGeometry {
+  const p: number[] = [], n: number[] = [];
+  for (let k = 1; k < nb; k++) for (let j = 0; j < 3; j++) { const x = -long / 2 + k * long / nb, ax = Math.sin(j * 2.0944), az = Math.cos(j * 2.0944), bx = Math.sin((j + 1) * 2.0944), bz = Math.cos((j + 1) * 2.0944);
+    for (const [sx, sz, y] of [[ax, az, y0], [bx, bz, y0], [bx, bz, y1], [ax, az, y0], [bx, bz, y1], [ax, az, y1]]) { p.push(x + sx * r, y, sz * r); n.push(sx, 0, sz); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); return g;
+}
 /** Profondeur (m) du palier au bas des marches. */
 export const profondeurBouche = () => BOUCHE.n * BOUCHE.contre;
 /** L'ouverture dans le repère de la bouche (x : sens de la descente, z : travers) : [x0, x1, demi-largeur]. */
@@ -201,24 +208,37 @@ export function boucheMetro(L: number, Wd: number): { pierre: THREE.BufferGeomet
   const rang = (long: number, pose: (g: THREE.BufferGeometry) => THREE.BufferGeometry, poteaux: number[]) => {
     fonte.push([pose(box(long, 0.045, 0.055, 0, lisse, 0)), fer, m], [pose(box(long, 0.028, 0.028, 0, hautBar, 0)), fer, m], [pose(box(long, 0.028, 0.028, 0, bas, 0)), fer, m]);
     for (const u of poteaux) fonte.push([pose(box(0.05, lisse - B.haut + 0.03, 0.05, u, (lisse + B.haut + 0.03) / 2, 0)), fer, m], [pose(new THREE.CylinderGeometry(0, 0.042, 0.085, 4, 1, true).rotateY(Math.PI / 4).translate(u, lisse + 0.0725, 0)), fer, m]);
-    for (let k = 1, nb = Math.floor(long / B.barreau); k < nb; k++) fonte.push([pose(new THREE.CylinderGeometry(0.011, 0.011, hautBar - bas, 3, 1, true).translate(-long / 2 + k * long / nb, (hautBar + bas) / 2, 0)), fer, m]);
+    fonte.push([pose(barreaux(long, Math.floor(long / B.barreau), bas, hautBar)), fer, m]);
   };
   const lg = xb - xa, cx = (xa + xb) / 2;
   for (const s of [-1, 1]) rang(lg, g => g.translate(cx, 0, s * za), [0, 1, 2, 3, 4].map(k => -lg / 2 + k * lg / 4));
   rang(2 * za, g => g.rotateY(Math.PI / 2).translate(xb, 0, 0), []);
-  // mât : fût de fonte, cadres de l'enseigne et du plan, globe opalin
+  // mât : fût de fonte, caissons de l'enseigne et du plan (plus épais que le fût, qui les traverse sans percer leurs faces), globe opalin
   const mx = -L + 0.2, mz = Wd + 0.15, vert = COLONNE.fonte, cl = COLONNE.classe;
   fonte.push([lathe([[0.095, 0], [0.09, 0.12], [0.055, 0.21], [0.05, 2.36], [0.066, 2.4], [0.05, 2.44], [0.045, 3.0], [0.07, 3.04]], 6).translate(mx, 0, mz), vert, cl],
-    [box(0.05, 0.37, 0.97, mx, 2.7, mz), vert, cl], [box(0.04, 0.76, 0.56, mx, 1.5, mz), vert, cl],
+    [box(0.12, 0.37, 0.97, mx, 2.7, mz), vert, cl], [box(0.12, 0.76, 0.56, mx, 1.5, mz), vert, cl],
     [new THREE.SphereGeometry(0.13, 8, 5).translate(mx, 3.15, mz), 0xf1e8c8, MAT.glow]);
-  const images = [...recto(0.9, 0.3, ZONES.metro, mx, 2.7, mz, 0.056), ...recto(0.5, 0.7, ZONES.plan, mx, 1.5, mz, 0.046)];
+  // couvercle invisible (alpha 0) : dessiné avant les calques posés au sol (flaques de lumière de la nuit, taches d'ombre des
+  // passants), il écrit la profondeur et ces calques ne flottent plus au-dessus du trou. Les flaques sont tirées vers la caméra
+  // (`polygonOffset` −2) : à d mètres elles passent devant ce qui est à moins de 2 d × (angle d'un pixel) au-dessus d'elles, soit
+  // 20 cm à 50 m pour la caméra du jeu (60°) sur 594 pixels de haut. Le couvercle monte donc à `plafond`, sous le dessus de la margelle qui cache ses bords, et redescend en rampe
+  // vers l'entrée, seul côté sans margelle, où un bord haut se décalerait sur le trottoir.
+  const lid = image(x1 - x0, 2 * w, ZONES.bus, 2).rotateX(-Math.PI / 2), lp = lid.attributes.position;
+  for (let i = 0; i < lp.count; i++) { const k = Math.sign(Math.round(lp.getX(i) * 10)); lp.setXYZ(i, k < 0 ? x0 : k > 0 ? x1 : x0 + B.rampe, k < 0 ? B.couvercle : B.plafond, lp.getZ(i)); }
+  (lid.attributes.color.array as Float32Array).fill(0);
+  const images = [...recto(0.9, 0.3, ZONES.metro, mx, 2.7, mz, 0.126), ...recto(0.5, 0.7, ZONES.plan, mx, 1.5, mz, 0.126), lid];
   return { pierre, fonte, images };
 }
 
 // ---------- Pose sur la place ----------
 
 const poseMetro = (f: { x: number; y: number; h: number }) => T(f.x, groundAt(f.x, f.y), -f.y, f.h);
-const bouches = () => METRO.map(f => ({ f, b: boucheMetro(Math.max(f.hw, f.hh), Math.min(f.hw, f.hh)) }));
+let mod: { pierre: THREE.BufferGeometry; fonte: THREE.BufferGeometry; images: THREE.BufferGeometry[] } | null = null;
+/** Les bouches ont toutes les mêmes cotes (vérifié par `t321.test.ts`) : le modèle est bâti une fois, puis copié à chaque place. */
+function modele() {
+  if (!mod) { const f = METRO[0], b = boucheMetro(Math.max(f.hw, f.hh), Math.min(f.hw, f.hh)); mod = { pierre: b.pierre, fonte: mparts(b.fonte), images: b.images }; }
+  return mod;
+}
 /** Cap des poteaux de bus (celui de `mobilierFixe`) et place de leur plaque. */
 export const BUS_PLAQUE = { cap: 0.4, y: 1.55, z: 0.06, ep: 0.05, l: 0.28, h: 0.42 } as const;
 
@@ -226,28 +246,31 @@ export const BUS_PLAQUE = { cap: 0.4, y: 1.55, z: 0.06, ep: 0.05, l: 0.28, h: 0.
 export function fonteMobilier(): THREE.BufferGeometry {
   const g: THREE.BufferGeometry[] = [];
   MORRIS_COLS.forEach((f, i) => g.push(mparts(fonteColonne(COLONNE.caps[i % 2])).applyMatrix4(T(f.x, groundAt(f.x, f.y), -f.y))));
-  for (const { f, b } of bouches()) g.push(mparts(b.fonte).applyMatrix4(poseMetro(f)));
+  for (const f of METRO) g.push(modele().fonte.clone().applyMatrix4(poseMetro(f)));
   return mergeGeometries(g)!;
 }
 /** Pièce du décor, à placer avant `reverberes`, qui fusionne `d.metal` avec les ornements. */
 export function mobilierMetal(d: Decor): void { d.metal.push(fonteMobilier()); }
 
 /** Pierre des bouches, posée sur la place, pour le maillage du mobilier fixe (`vcFlat`). */
-export function pierreMobilier(): THREE.BufferGeometry[] { return bouches().map(({ f, b }) => b.pierre.applyMatrix4(poseMetro(f))); }
+export function pierreMobilier(): THREE.BufferGeometry[] { return METRO.map(f => modele().pierre.clone().applyMatrix4(poseMetro(f))); }
 
 /** Géométrie du maillage des images : tambours, enseignes et plans, plaques de bus (deux faces). */
 export function imagesMobilier(): THREE.BufferGeometry {
   const g: THREE.BufferGeometry[] = [];
   MORRIS_COLS.forEach((f, i) => g.push(tambour(COLONNE.caps[i % 2]).applyMatrix4(T(f.x, groundAt(f.x, f.y), -f.y))));
-  for (const { f, b } of bouches()) for (const q of b.images) g.push(q.applyMatrix4(poseMetro(f)));
+  for (const f of METRO) for (const q of modele().images) g.push(q.clone().applyMatrix4(poseMetro(f)));
   const P = BUS_PLAQUE;
   for (const f of BUS_POLE_LIST) for (const s of [0, Math.PI]) g.push(image(P.l, P.h, ZONES.bus).translate(0, 0, P.ep / 2 + 0.003).rotateY(s).translate(0, P.y, P.z).applyMatrix4(T(f.x, groundAt(f.x, f.y), -f.y, P.cap)));
   return mergeGeometries(g)!;
 }
 /** Matériau des images : Lambert à texture et couleurs de sommets, pied assombri comme le reste du mobilier ; la nuit il émet un peu
- *  de sa couleur (uniforme partagé `ECRAN`, que `basculerNuit` monte déjà : rien à brancher). */
+ *  de sa couleur (uniforme partagé `ECRAN`, que `basculerNuit` monte déjà : rien à brancher). Déclaré transparent pour le seul
+ *  couvercle des trémies (tout le reste a un alpha de 1 et écrit la profondeur) : son maillage passe en tête des transparents
+ *  (`renderOrder` −1, `mobilierFixe`) et demande à suivre la règle du décor tramé (`userData.devant`, T296). */
 export function materiauImages(): THREE.MeshLambertMaterial {
-  const m = new THREE.MeshLambertMaterial({ map: affichesTex(), vertexColors: true });
+  const m = new THREE.MeshLambertMaterial({ map: affichesTex(), vertexColors: true, transparent: true });
+  m.userData.devant = true;
   m.onBeforeCompile = s => { s.uniforms.uEcran = ECRAN;
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uEcran;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * max( uEcran - ${ECRAN_JOUR.toFixed(2)}, 0.0 ) * ${LUEUR.toFixed(2)};`); };

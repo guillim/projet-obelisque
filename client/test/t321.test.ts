@@ -1,9 +1,9 @@
 // T321 — mobilier vu à 2 m : colonne d'affichage ronde, bouche de métro creusée sous le sol, images sur une seule texture.
 // Sans navigateur : les géométries sont bâties comme dans le jeu, la texture est peinte sur une toile qui enregistre ses textes.
 import { describe, expect, it } from 'vitest';
-import fs from 'node:fs';
 import * as THREE from 'three';
 import { BUS_POLE_LIST, groundAt, METRO, MORRIS_COLS } from '@shared/world';
+import { admis } from '../src/decor/devant';
 import { raisedTops } from '../src/marks';
 import { ECRAN, mparts } from '../src/ornements';
 import { affichesTex, BOUCHE, boucheMetro, COLONNE, fonteColonne, imagesMobilier, materiauImages, ouvertureBouche, ouverturesMetro, profondeurBouche, tambour, ZONES } from '../src/decor/mobilier-pres';
@@ -55,7 +55,19 @@ describe('T321 — bouche de métro', () => {
     for (const p of haut.filter(p => !mat(p))) { expect(Math.abs(p[0])).toBeLessThanOrEqual(L + 0.022 + 1e-6); expect(Math.abs(p[2])).toBeLessThanOrEqual(Wd + 0.022 + 1e-6); expect(p[1]).toBeLessThanOrEqual(1.3); }
     // (2,2 cm : le débord du quart-de-rond de la margelle, à 25 cm du sol) ; dessus de la margelle à BOUCHE.haut
     expect(Math.max(...points(pierre).map(p => p[1]))).toBeCloseTo(BOUCHE.haut, 6);
-    expect(images.length).toBe(4);
+    // enseigne et plan (deux faces chacun), puis le couvercle : seul à avoir un alpha de 0, à plat sur toute l'ouverture, au-dessus des calques du sol (5 cm)
+    expect(images.length).toBe(5);
+    const [x0, x1, w] = ouvertureBouche(L, Wd), lid = images[4], pl = points(lid);
+    images.forEach((g, i) => { const c = g.attributes.color; for (let k = 0; k < c.count; k++) expect(c.getW(k)).toBe(i === 4 ? 0 : 1); });
+    // bas à l'entrée (au-dessus des calques, 5 cm), puis à `plafond` : 20 cm au-dessus d'eux et sous le dessus de la margelle, qui cache ses bords
+    for (const p of pl) expect(p[1]).toBeCloseTo(p[0] < x0 + 1e-6 ? BOUCHE.couvercle : BOUCHE.plafond, 6);
+    expect(pl.some(p => Math.abs(p[0] - (x0 + BOUCHE.rampe)) < 1e-6)).toBe(true);
+    expect(BOUCHE.couvercle).toBeGreaterThan(0.05);
+    expect(BOUCHE.plafond - 0.05).toBeGreaterThanOrEqual(0.2);
+    expect(BOUCHE.plafond).toBeLessThan(BOUCHE.haut);
+    expect([Math.min(...pl.map(p => p[0])), Math.max(...pl.map(p => p[0])), Math.max(...pl.map(p => p[2])), Math.min(...pl.map(p => p[2]))].map(v => +v.toFixed(6))).toEqual([x0, x1, w, -w].map(v => +v.toFixed(6)));
+    // un seul modèle sert aux trois bouches
+    expect(new Set(METRO.map(f => Math.max(f.hw, f.hh) + '/' + Math.min(f.hw, f.hh))).size).toBe(1);
   });
 });
 
@@ -88,7 +100,7 @@ describe('T321 — colonne d’affichage', () => {
 describe('T321 — images', () => {
   it('un maillage : chaque triangle lit une seule zone de la texture, sans déborder', () => {
     const g = imagesMobilier(), uv = g.attributes.uv, ix = g.index!, zones = Object.values(ZONES);
-    expect(ix.count / 3).toBe(MORRIS_COLS.length * COLONNE.seg * 4 + METRO.length * 8 + BUS_POLE_LIST.length * 4);
+    expect(ix.count / 3).toBe(MORRIS_COLS.length * COLONNE.seg * 4 + METRO.length * 12 + BUS_POLE_LIST.length * 4);
     const vues = new Set<number>();
     for (let i = 0; i < ix.count; i += 3) { const px = [0, 1, 2].map(k => [uv.getX(ix.getX(i + k)) * 512, (1 - uv.getY(ix.getX(i + k))) * 512]);
       const z = zones.findIndex(([x, y, w, h]) => px.every(([u, v]) => u >= x - 0.01 && u <= x + w + 0.01 && v >= y - 0.01 && v <= y + h + 0.01));
@@ -127,15 +139,19 @@ describe('T321 — images', () => {
     m.onBeforeCompile(sh as unknown as THREE.WebGLProgramParametersWithUniforms, null as unknown as THREE.WebGLRenderer);
     expect(m.map).toBe(affichesTex());
     expect(m.vertexColors).toBe(true);
-    expect(m.transparent).toBe(false);
+    // transparent pour le seul couvercle ; il demande à suivre la règle du décor tramé, sinon le tambour cacherait le joueur
+    expect(m.transparent).toBe(true);
+    expect(m.depthWrite).toBe(true);
+    expect(m.userData.devant).toBe(true);
+    expect(admis(m)).toBe(true);
     expect(sh.uniforms.uEcran).toBe(ECRAN);
     expect(sh.fragmentShader).toContain('totalEmissiveRadiance += diffuseColor.rgb * max( uEcran - 0.30, 0.0 )');
     expect(sh.fragmentShader).toContain('uniform float uEcran;');
     expect(m.customProgramCacheKey()).toContain('t321-images');
   });
 
-  it('la fonte est confiée aux ornements avant leur fusion', () => {
-    const tout = fs.readFileSync(new URL('../src/scene.ts', import.meta.url), 'utf8'), src = tout.slice(tout.indexOf('const PIECES')), a = src.indexOf(' mobilierMetal,'), b = src.indexOf(' reverberes,', a);
+  it('la fonte est confiée aux ornements avant leur fusion', async () => {
+    const tout: string = (await import('../src/scene.ts?raw')).default, src = tout.slice(tout.indexOf('const PIECES')), a = src.indexOf(' mobilierMetal,'), b = src.indexOf(' reverberes,', a);
     expect(a).toBeGreaterThan(0);
     expect(b).toBeGreaterThan(a);
     expect(src.indexOf(' reverberes,')).toBe(b);

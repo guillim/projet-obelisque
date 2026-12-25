@@ -111,7 +111,8 @@ export function mobilierFixe(d: Decor): void {
   detailsFixes(place);   // T123 : armoire de l'obélisque, mâts des projecteurs, barrières rangées (decor/details.ts)
   if (fParts.length) add(mergeGeometries(fParts)!, vcFlat);
   // T321 : tambours d'affiches, enseignes et plans du métro, plaques de bus : un maillage, une texture (decor/mobilier-pres.ts)
-  add(imagesMobilier(), materiauImages()).name = 't321-affiches';
+  // dessiné en tête des transparents : le couvercle invisible des trémies doit précéder les flaques de la nuit et les taches d'ombre
+  { const images = add(imagesMobilier(), materiauImages()); images.name = 't321-affiches'; images.renderOrder = -1; }
   for (const m of tempMeshes()) scene.add(m);   // couches temporaires (T16 D-6) : moitiés nord et sud, deux draw calls au plus
   const arms = gateArms(); scene.add(arms.mesh);   // lisses des barrières levantes de la rue Royale (T33a) : un draw call
   // T271 : à l'est l'herbe s'arrête avant le grand bassin des Tuileries, dont le reflet est dessous
