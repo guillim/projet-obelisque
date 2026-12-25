@@ -5129,3 +5129,45 @@ Fusion : `origin/main` fusionné le 24 déc. (PR 75), sans conflit. La PR 95 (te
 Planches (hors dépôt, dossier de la session) : `planches/T258/gens-jour.jpg` (6,5 à 27,6 m et le héros, avant en haut, après en bas), `gens-foule-jour.jpg` (corps de foule de 16,7 à 27,6 m), `gens-nuit.jpg`, et les vues entières `vue-*-avant.jpg` / `vue-*-apres.jpg`.
 
 **Fusion de T257 et T258 dans `lot-lumiere` (24 déc., orchestrateur).** Un seul conflit, `performance.md`, les deux paragraphes gardés. Phares : réglage du builder gardé. Une nappe plus large et plus étalée, photographiée dans les mêmes conditions, se voyait moins devant la voiture ; une troisième, plus forte, n'a pas été comparée à attente égale (les feux montent en 0,35 s de temps de jeu : attendre une dizaine d'images avant de photographier). Vus de nuit après la fusion : moto (nappe et feu rouge sur la chaussée), monoplace (feu arrière seul, comme prévu). Gens : écusson et lumière des lampes gardés ; la foule de 14 à 30 m ne change pas à l'œil, suite en T262.
+
+## T263 — rien ne cache le joueur : le décor devant lui part en trame (25 déc., builder-visual, branche `t259-rien-devant` ; ouverte sous le numéro T259)
+
+Une règle pour tout le décor au lieu d'une par objet (`client/src/decor/devant.ts`). Cadrage inchangé.
+
+- **Décision par image, sur le processeur.** `obstrue` : un solide partagé (`SOLIDS`, solides des zones ouvertes) coupe-t-il le segment caméra → joueur, et dépasse-t-il la ligne caméra → taille du joueur ? `dehors` : la caméra est-elle sortie de l'aire de jeu (piles, façades, arcades ne sont pas dans les solides) ? Familles écartées : `lamp`, `edgelamp`, `pavilion` (T251, T256), `garee` (les voitures ne s'effacent pas). Hystérésis : 0,10 m pour entrer, 0,25 m pour sortir ; en hauteur +0,10 / −0,15 m ; au bord de l'aire 0,10 m dehors / 0,35 m dedans.
+- **Variante tramée.** Un `#define DEVANT` et `needsUpdate` sur les matériaux inscrits, 24 par image ; le rejet est écrit entre `#ifdef DEVANT` et `#endif`, donc le programme ordinaire n'a aucun `discard` de plus. Par pixel : ellipse à l'écran autour du joueur (marges 0,95 m et 0,75 m), profondeur de vue lue dans `gl_FragCoord.w`, rien plus loin que son dos (demi-longueur × 0,7), tout 0,15 m plus près. Premier essai avec la rampe de T251 (0,35 à 0,9 m devant lui) : le panneau auquel il s'adosse restait, camion 32 %, scène 33 % ; corrigé.
+- **Qui suit la règle.** Parcours de la scène (`inscrire`) : Lambert, standard ou sans éclairage, opaque, écrivant la profondeur, sur un maillage de plus de 0,5 m de haut (repère du monde ; géométrie pour un lot instancié). Hors règle : ce que `buildFleet`, `buildPeople` et `buildConcertView` ajoutent à la scène (`horsDevant`, `jeu/monde.ts`), les clés `|efface` et `aplati`. Premier essai limité aux matériaux éclairés : camion, clôtures, autocar et camionnette (sans éclairage) restaient ; ajoutés.
+- **Chargement.** `chauffer` : `inscrire`, `compileAsync` avec la variante tramée puis l'ordinaire ; image forcée du préchauffage tracée deux fois. Page de test : `inscrire` et `compile` avant la première image. Monde suivant : `inscrire(scene, compilateur)` dans `changerMonde` et en tête de `preparerNeige`, qui lie aussi la variante enneigée et tramée ; photos : `suivre` et une compilation de plus ; zones : `inscrire(groupe, …)`.
+
+Mesures (page construite sur 4c058d8, SwiftShader, 667 × 297 × 2, horloge figée, un passage ; part du joueur visible = pixels qui changent avec sa couleur, rapportés à la pleine place) :
+
+| Dos à | Avant | Après, jour | Nuit | Noël | Appels (avant = après) | Triangles (avant = après) |
+|---|---|---|---|---|---|---|
+| camion à crêpes (54,1, −42,1, 0) | 0 | 80 | 81 | 81 | 69 | 236 245 |
+| scène (71, −73, π/2) | 0 | 37 | 36 | 37 | 128 | 338 650 |
+| enceintes (66,3, −74, 0) | 0 | 80 | 78 | 83 | 70 | 301 255 |
+| cabine (81,9, −97,2, 0) | 0 | 100 | 100 | 102 | 45 | 132 693 |
+| mur de mosaïque (65,2, −89,5, 3,93) | 0 | 98 | 100 | 102 | 69 | 184 295 |
+| pied du looping (96,1, −68,1, 0) | 0 | 93 | 93 | 95 | 44 | 130 279 |
+| colonne Morris (−55, 21,4, 0) | 0 | 97 | 98 | 98 | 118 | 314 468 |
+| abribus (−26,5, 118,3, 0) | 0 | 92 | 90 | 93 | 103 | 231 921 |
+| clôture de chantier (104, 95, π) | 45 | 100 | 100 | 102 | 116 | 229 889 |
+| autocar (−103,3, 7,6, 0) | 0 | 103 | 103 | 105 | 121 | 292 787 |
+| camionnette (−105,2, −7,2, π/2) | 0 | 95 | 93 | 97 | 101 | 208 141 |
+| pile (103, 20, 2,6) | 95 | 95 | 93 | 100 | 116 | 243 378 |
+| pile (104, 17, π) | 55 | 93 | 93 | 95 | 116 | 273 616 |
+| mât LED (−103,4, −118,4, 5,5) | 65 | 97 | 98 | 98 | 63 | 153 911 |
+| fontaine (−7,9, 63,3, π) | 2 | 57 | 58 | 93 | 92 | 202 358 |
+| piédestal (5, 5, 0,79) | 0 | 90 | 90 | 92 | 107 | 211 258 |
+| palais nord (−16, 171,6, −π/2) | 0 | 100 | 100 | 102 | 120 | 303 818 |
+| chantier nord (−10,9, 171,6, 2,36) | 0 | 92 | 93 | 93 | 63 | 158 939 |
+| voiture garée (−92,9, −49,1, π) | 28 | 28 | 29 | 25 | 70 | 176 519 |
+| témoin, pleine place (20, −30, π/2) | 95 | 95 | 93 | 93 | 125 | 237 813 |
+
+Appels et triangles : ceux du jour, identiques avant et après sur les 20 vues. Programmes de la page de test : 70 → 120 à l'ouverture, 80–81 → 125 après les vues de jour (35 matériaux inscrits), 125 à chaque vue de nuit ; aucun de plus quand la trame se pose, de jour comme de nuit. Page : 3 378 365 → 3 385 321 octets (+6 956). Fondu relevé image par image (demi-tour dos à la colonne Morris) : part 0, 0,08, 0,15 … 1 en 14 images ; marche devant l'abribus à 4 m/s : montée et descente sans saut ; au volant : camion, abribus, cabine, autocar, palais, pile déclenchent, la voiture reste entière.
+
+**Monde de Noël, page de test : 28 programmes liés à la première vue bouchée** (172 → 200 ; base : 123 → 124). La page de test change de monde d'un bloc, sans `preparerNeige` : les variantes enneigées et tramées n'y sont pas liées d'avance. Dans le jeu, le passage appelle `preparerNeige`, où elles sont demandées (branchement testé dans le source) : non vérifié dans un navigateur.
+
+Tests : `t263.test.ts`, 30 tests ; neuf mutations d'une ligne vues rouges une fois chacune (appel dans le rendu, `horsDevant` des personnes, famille `garee`, marge de sortie, mise hors règle, variante enneigée, règle du plat, compilation au chargement, bascule des matériaux).
+
+Non fait : bande grise derrière le mur est et dessus du mur vu du ballon (B554) ; voitures garées (B555). Non vérifié : temps d'image avec et sans trame, temps de chargement (45 programmes de plus, image forcée tracée deux fois), image de bascule (24 matériaux par image), sous les arcades du palais, zone de la rue Royale (paquet changé sur `main` entre-temps), ballon, vue selfie, 120 Hz, `regression`, iPhone. Inventaire refait sur 20 poses (une par famille, la pire de l'inventaire de T256) et non sur les 614.

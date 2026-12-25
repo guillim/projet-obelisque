@@ -16,6 +16,7 @@ import { lulled } from './calins';
 import { busy } from './plaquage';
 import { vuePassage } from '../decor/cabines';
 import { basculerNuit, expoBase, preparerNuit } from '../decor/nuit';
+import { inscrire } from '../decor/devant';
 import { lampesNuit } from '../personnages/lampes';
 import { basculerNoel, preparerNoel } from '../decor/noel';
 import { entrerNoel, sortirNoel } from './noel';
@@ -122,6 +123,8 @@ export function changerMonde(m: Monde): void {
   if (monde === 'nuit' && m !== 'nuit') { ecarterFoule(null); basculerNuit(scene, renderer, false); lampesNuit(false); }
   monde = m; fx.vider();   // la gomme et la fumée d'un monde ne passent pas dans l'autre (T244)
   if (m === 'nuit') { basculerNuit(scene, renderer, true); lampesNuit(true); ecarterFoule(surPiste); } else if (m === 'noel') { basculerNoel(scene, renderer, true); entrerNoel(); }
+  // T263 : ce que ce monde a posé suit la règle du décor tramé ; ses variantes sont liées ici, écran noir (decor/devant.ts)
+  inscrire(scene, [renderer, camera, scene]);
 }
 function lerpCap(a: number, b: number, k: number): number { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; }
 

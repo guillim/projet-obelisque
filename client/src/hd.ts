@@ -8,6 +8,7 @@
 // On reste sur les textures actuelles si : ?hd=0, Save-Data, ASTC absent, débit trop faible sur le premier fichier, erreur
 // réseau. Finesse au minimum au départ : on attend (état « attente ») qu'elle se tienne au-dessus STABLE_MS de suite. Rien ne dépend du cache : il n'est qu'un raccourci (versions anciennes effacées).
 import { accorder } from './neige';
+import { avecTrame, etatDevant, suivre } from './decor/devant';
 import * as THREE from 'three';
 import { pierreAuSoleil } from './soleil';
 
@@ -288,7 +289,7 @@ async function poser(genre: Genre): Promise<void> {
   if (!aFaire.length) return;
   for (const e of aFaire) {
     const v = e.base.clone(); v.onBeforeCompile = e.base.onBeforeCompile; const cle = e.base.customProgramCacheKey();
-    v.customProgramCacheKey = () => cle; v.defines = { ...(v.defines ?? {}), HD: 1 }; accorder(v); e.hd = v;
+    v.customProgramCacheKey = () => cle; v.defines = { ...(v.defines ?? {}), HD: 1 }; accorder(v); suivre(v); e.hd = v;
   }
   // mêmes maillages, mêmes réglages d'ombre : le programme compilé ici est celui que le rendu demandera
   const cibles: { m: THREE.Mesh; hd: THREE.Material }[] = [], tmp = new THREE.Group();
@@ -300,6 +301,8 @@ async function poser(genre: Genre): Promise<void> {
     k.receiveShadow = m.receiveShadow; k.castShadow = m.castShadow; k.matrixAutoUpdate = false; k.matrixWorld.copy(m.matrixWorld); k.matrixWorldAutoUpdate = false; tmp.add(k); });
   const t0 = performance.now();
   await c.renderer.compileAsync(tmp, c.camera, c.scene);
+  // T263 : l'autre variante (tramée, ou l'ordinaire si un obstacle est devant le joueur à cet instant) est demandée aussi
+  avecTrame(!etatDevant().pose, () => c.renderer.compile(tmp, c.camera, c.scene));
   etat.compileMs.push(Math.round(performance.now() - t0));
   if (etat.etat === 'ignore') return;   // coupé entre-temps
   for (const { m, hd } of cibles) m.material = hd;
