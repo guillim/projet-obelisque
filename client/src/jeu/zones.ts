@@ -43,6 +43,7 @@ export function stepZones(s: { x: number; y: number; vx: number; vy: number }, t
   if (!branchees) return;
   // T193 : recul de mon joueur hors de la place ; nul sur la place et dans les autres mondes (rien n'y est retiré)
   VUE.recul = GEL.ailleurs || !loin ? 0 : reculDe(s.x, s.y);
+  VUE.autos = VUE.recul > 0 ? reculDe(s.x, 0) : 0; VUE.x = s.x; VUE.y = s.y;
   const d = droitsJeu();
   pasZones(t, s.x, s.y, s.vx, s.vy, d.peutCharger, d.doitFermer, AIRES.length > 0 ? occupee(s, t, d.doitFermer) : 0, net.online ? net.niveauZones : Infinity);
 }

@@ -30,6 +30,9 @@ export interface ZoneCat {
   /** T283 : pièces basses ou plates de la place qui ne sont plus dessinées quand mon joueur est à plus de `recul` mètres hors de la
    *  place dans cette zone : cachées par ses murs, ou de moins de quelques pixels par sa seule ouverture. `noms` : le nom du maillage,
    *  ou celui du matériau d'un maillage sans nom. Un palier par recul. */
+  /** T286 : au-dessus de chaque solide du paquet de marque `sur`, un solide en hauteur seulement (`ZoneSim.dessus`), carré de
+   *  demi-côté `demi`, sommet à `z`. */
+  coiffes?: { sur: string; demi: number; z: number }[];
   voile?: { recul: number; noms: string[] }[];
 }
 /** Murs de la rue Royale relevés par tools/map/zones.py : [y0, y1, |x| ouest, x est]. Le lointain de la place
@@ -42,7 +45,8 @@ export const ZONES: ZoneCat[] = [
     murs: [{ x: -11.6, y: 183.4, hw: 0.91, hh: 11.4 }, { x: 11.6, y: 183.4, hw: 0.91, hh: 11.4 }, { x: 11.95, y: 197.15, hw: 0.55, hh: 2.35 }],
     remplace: ['royale-chaussee', 'royale-murs', 'royale-murs-dos', 'royale-murs-ombre', 'lointain-royale'] },
   // T192 : l'aire est celle qu'affiche `python3 tools/map/zones.py tuileries` (gorge de la grille, couloir, fers à cheval et octogone, jardin jusqu'à x = 590)
-  { nom: 'tuileries', version: 11, octetsMax: 2 * 1024 * 1024, fermeture: 'grille', porte: -1, proto: 2, pietons: true, x: 106.3, y: 0, nx: 1, ny: 0,
+  // coiffes : les parasols des buvettes, un par table (toile de 1,35 m de rayon, sommet à 2,55 m ; `zones_tuileries.py`, `kiosque`)
+  { nom: 'tuileries', version: 11, octetsMax: 2 * 1024 * 1024, coiffes: [{ sur: 'zone-table', demi: 1.2, z: 2.55 }], fermeture: 'grille', porte: -1, proto: 2, pietons: true, x: 106.3, y: 0, nx: 1, ny: 0,
     aire: [[106.65, 0, 3.35, 2.9], [124.1, 0, 15.9, 14.5], [198.5, 0, 61.5, 90.6], [423.5, -8.5, 166.5, 121.5], [423.5, 123.75, 166.5, 13.75], [430.5, 146, 159.5, 11.5]],
     remplace: ['tuileries-loin', 'tuileries-massifs'],
     // à plat sur le sol de la place ou en contrebas (peinture, traces, taches d'ombre, bordures, eau des vasques, Seine et quai), puis ce
@@ -53,7 +57,9 @@ export const ZONES: ZoneCat[] = [
 export const nomPaquet = (z: ZoneCat) => `${z.nom}-v${z.version}.txt`;
 
 /** Ce qu'une zone ouverte inscrit dans la simulation (décodé de son paquet par le client). */
-export interface ZoneSim { pietons?: boolean; nom: string; aire: BoxShape[]; solides: SolidShape[]; trottoirs: [number, number][][] }
+/** `dessus` (T286) : solides « en hauteur seulement », que la règle de la caméra voit (SOLIDS) et sous lesquels on passe (absents
+ *  de STATICS et de `solides`). */
+export interface ZoneSim { pietons?: boolean; nom: string; aire: BoxShape[]; solides: SolidShape[]; dessus?: SolidShape[]; trottoirs: [number, number][][] }
 export const boiteAire = ([x, y, hw, hh]: readonly number[]): BoxShape => ({ kind: 'box', x, y, hw, hh, tag: 'zone-aire' });
 
 const ouvertes: ZoneSim[] = [];
