@@ -444,6 +444,19 @@ def construire(d):
     for e in d['fleurs']:
         g = net(e['s'])
         if len(g) >= 3 and X_PLACE < centre(e)[0] < X_FIN and abs(centre(e)[1]) < 140: G.bordure(g, 'fleurs', 0.6, 0.1, [1.05, 1.05, 0.95])
+        # T285 : au bout est, les massifs du sud ont leur centre au-delà de la fin du paquet et n'étaient pas dessinés (le nord fleuri,
+        # le sud nu) : leurs côtés à moins de 12 m de la fin le sont ; et tout massif du bout a un second rang plus haut en retrait
+        # (plantation d'été de 0,6 à 1,2 m sur les photos, pas un liseré)
+        if len(g) >= 3 and min(p[0] for p in g) > X_JEU and abs(centre(e)[1]) < 140:
+            pres = [p for p in g if p[0] < X_FIN + 12]
+            if centre(e)[0] >= X_FIN and len(pres) >= 2:
+                for a, b in zip(g, g[1:] + g[:1]):
+                    if a[0] < X_FIN + 12 and b[0] < X_FIN + 12 and math.dist(a, b) > 0.3: G.bande(a, b, 0, 0.6, 'fleurs', [1.05, 1.05, 0.95], u0=a[0] + a[1], dos=[0.84, 0.84, 0.76])
+            cx, cy = (sum(p[0] for p in pres) / len(pres), sum(p[1] for p in pres) / len(pres)) if pres else (0, 0)
+            for a, b in zip(g, g[1:] + g[:1]):
+                if not (a[0] < X_FIN + 12 and b[0] < X_FIN + 12) or math.dist(a, b) < 1.5: continue
+                ra, rb = [(p[0] + (cx - p[0]) * 0.3, p[1] + (cy - p[1]) * 0.3) for p in (a, b)]
+                if math.dist(ra, rb) > 1.0: G.bande(ra, rb, 0, 1.05, 'fleurs', [1.16, 1.1, 1.0], u0=a[0] * 1.7 + a[1], dos=[0.9, 0.86, 0.8])
 
     # ------------------------------------------------------------------ modèles d'instances (repère local, tournés vers +x)
     def modele(nom, mat, fab):
@@ -548,13 +561,13 @@ def construire(d):
             j = (i + 1) % n; m.idx += [k + i, k + j, k + n + j, k + i, k + n + j, k + n + i]
     # T283 : fût penché et charpente dissymétrique (une maîtresse branche qui prolonge le fût, une seconde opposée, une basse qui part
     # à 2,2 m) : tourné et grandi autrement à chaque copie, le même modèle ne se lit plus comme le même Y répété
-    ECORCE_TONS = (0.5, 1.42)                                                    # T285 : sillon, plaque (les mêmes au niveau moyen : pas de saut de clarté au changement)
+    ECORCE_TONS = (0.78, 1.26)                                                   # T285 : niveau moyen, un pan sur deux plus sombre : la clarté moyenne et le contraste adouci du tronc proche
     F3 = (0.24, 0.07, 3.0)                                                        # fourche des troncs, la même aux trois niveaux
     CHARP = [((0.8, 0.28, 5.9), 0.17, 2.75), ((-0.95, 0.5, 5.6), 0.12, 2.9), ((0.05, -1.15, 5.3), 0.1, 2.2)]   # bout, rayon, départ sur le fût
     sur_fut = lambda z: (F3[0] * z / 3, F3[1] * z / 3, z)
     def tronc(m):
         """Tronc d'un marronnier de bosquet, sur le matériau du bois de la place (écorce, effacement devant la caméra de T256, vent,
-        nuit) : pied qui s'évase en contreforts inégaux, fût à huit plaques d'écorce entre des fissures sombres, un peu
+        nuit) : pied qui s'évase en contreforts inégaux, fût à sept plaques d'écorce entre des fissures plus sombres, un peu
         penché jusqu'à la fourche (3 m), trois charpentières qui entrent dans le plafond de feuilles. Niveau proche."""
         rr = np.random.RandomState(4)
         # T283, étape 3 : le fût ne s'arrête plus en col droit sous la fourche : au-dessus de 2,75 m il suit l'axe de la maîtresse
@@ -566,32 +579,38 @@ def construire(d):
         ZF = 3.8
         # T285 : l'écorce se lisait comme de la terre lisse (dix pans, un ton par sommet : la couleur fondue d'un sommet à l'autre ne donne
         # que des dégradés, et le shader du bois n'ajoute ses taches par pixel qu'à moins de 3 à 9 cm par pixel, plus près que la caméra
-        # du jeu). Huit plaques d'écorce séparées par huit fissures sombres de 5 cm, chacune une face à elle (sommets non partagés : le
-        # bord d'une fissure est net) ; les fissures serpentent d'un anneau à l'autre, vrillent un peu, et une sur quatre se referme.
-        NP = 8; RANGS = ((0.0, 0.4, 0.24), (0.16, 0.33, 0.15), (0.5, 0.282, 0.05), (1.0, 0.258, 0.0), (1.6, 0.246, 0.0), (2.3, 0.238, 0.0), (3.2, 0.2, 0.0), (ZF, 0.15, 0.0))
-        ang = [[2 * math.pi * k / NP + 0.11 * q + (0.2 * (rr.rand() - 0.5) if 0 < q < len(RANGS) - 1 else 0.0) for k in range(NP)] for q in range(len(RANGS))]
-        demi = [[0.085 + 0.05 * rr.rand() for k in range(NP)] for q in range(len(RANGS))]            # demi-largeur d'une fissure (rad)
-        ton = [[0.95 + 0.5 * rr.rand() for k in range(NP)] for q in range(len(RANGS))]; ouverte = [[rr.rand() > 0.25 for k in range(NP)] for q in range(len(RANGS) - 1)]
-        def pt(q, t, k):
-            z, ray, ev = RANGS[q]; cx, cy = axe(z)[0] + 0.03 * math.sin(z * 2.1), axe(z)[1] + 0.03 * math.cos(z * 1.7); e = ray * (1 + ev * math.sin(k * 2.4 + 1))
-            return (cx + e * math.cos(t), cy + e * math.sin(t), z), relever(math.cos(t), 0.0, -math.sin(t))
-        def face(coins, tons_):
-            k1 = m.n()
-            for (p, nrm), c in zip(coins, tons_): m.a['position'] += [p[0], p[2], -p[1]]; m.a['normal'] += nrm; m.a['color'] += [v * c for v in ecorce(p)]
-            m.idx += [k1, k1 + 1, k1 + 2, k1, k1 + 2, k1 + 3]
-        for q in range(len(RANGS) - 1):
+        # du jeu). Des plaques d'écorce entre des fissures plus sombres, dont le bord est net : plaque et fissure ne partagent aucun sommet.
+        # Sept fissures, chacune d'un seul tenant du pied à la fourche : ses sommets sont partagés d'un anneau au suivant (aucun décrochement
+        # horizontal : des plaques courtes décalées, essayées au paquet v13, se lisaient comme des écailles empilées, et un anneau à la
+        # même hauteur sur chaque tronc est ce que l'œil attrape). Elles ondulent, vrillent un peu, sont inégalement espacées et de largeurs
+        # inégales autour du fût, et leur ton se referme par endroits ; contraste adouci (la fissure avait 0,48 de la clarté de la plaque aux paquets v12 et v13 ; bornes du test : 0,55 à 0,8).
+        NP = 7; RANGS = ((0.0, 0.4, 0.24), (0.16, 0.33, 0.15), (0.5, 0.282, 0.05), (1.0, 0.258, 0.0), (1.6, 0.246, 0.0), (2.3, 0.238, 0.0), (3.2, 0.2, 0.0), (ZF, 0.15, 0.0))
+        NR = len(RANGS); a0 = [2 * math.pi * (k + 0.55 * (rr.rand() - 0.5)) / NP for k in range(NP)]; larg = [0.05 + 0.1 * rr.rand() for k in range(NP)]
+        onde = [[0.0] * NP for q in range(NR)]
+        for q in range(1, NR):
+            for k in range(NP): onde[q][k] = max(-0.2, min(0.2, onde[q - 1][k] + 0.17 * (rr.rand() - 0.5)))
+        ang = lambda q, k: a0[k] + 0.06 * q + onde[q][k]                                   # axe de la fissure k à l'anneau q
+        demi = [[larg[k] * (0.75 + 0.5 * rr.rand()) * (1.25 if q < 2 else 1.0) for k in range(NP)] for q in range(NR)]
+        t_pl = [1.02 + 0.26 * rr.rand() for k in range(NP)]; t_fi = [[(0.92 if rr.rand() < 0.22 else 0.6 + 0.16 * rr.rand()) for k in range(NP)] for q in range(NR)]
+        def sommet(q, t, k, c):
+            z, ray, ev = RANGS[q]; cx, cy = axe(z)[0] + 0.03 * math.sin(z * 2.1), axe(z)[1] + 0.03 * math.cos(z * 1.7); e = ray * (1 + ev * math.sin(k * 2.4 + 1)); p = (cx + e * math.cos(t), cy + e * math.sin(t), z)
+            m.a['position'] += [p[0], p[2], -p[1]]; m.a['normal'] += relever(math.cos(t), 0.0, -math.sin(t)); m.a['color'] += [v * c for v in ecorce(p)]; return m.n() - 1
+        # par anneau et par k : les deux bords de la plaque k (de la fissure k à la fissure k + 1), puis les deux bords de la fissure k + 1
+        S = []
+        for q in range(NR):
+            S.append([])
             for k in range(NP):
-                k2 = (k + 1) % NP; tour = 2 * math.pi if k2 == 0 else 0.0
-                a0, b0, a1, b1 = ang[q][k] + demi[q][k], ang[q][k2] + tour - demi[q][k2], ang[q + 1][k] + demi[q + 1][k], ang[q + 1][k2] + tour - demi[q + 1][k2]
-                face([pt(q, a0, k), pt(q, b0, k), pt(q + 1, b1, k), pt(q + 1, a1, k)], [ton[q][k], ton[q][k], ton[q + 1][k], ton[q + 1][k]])                     # plaque
-                f0 = ECORCE_TONS[0] if ouverte[q][k2] else 0.72 * ton[q][k]
-                face([pt(q, b0, k), pt(q, ang[q][k2] + tour + demi[q][k2], k2), pt(q + 1, ang[q + 1][k2] + tour + demi[q + 1][k2], k2), pt(q + 1, b1, k)], [f0] * 4)   # fissure
+                k2 = (k + 1) % NP; tour = 2 * math.pi if k2 == 0 else 0.0; g, d_ = ang(q, k) + demi[q][k], ang(q, k2) + tour - demi[q][k2]; tp = t_pl[k] * (0.94 + 0.12 * rr.rand()); tf = t_pl[k] * t_fi[q][k2]
+                S[q].append((sommet(q, g, k, tp), sommet(q, d_, k, tp), sommet(q, d_, k, tf), sommet(q, ang(q, k2) + tour + demi[q][k2], k2, tf)))
+        for q in range(NR - 1):
+            for k in range(NP):
+                A, B = S[q][k], S[q + 1][k]; m.idx += [A[0], A[1], B[1], A[0], B[1], B[0], A[2], A[3], B[3], A[2], B[3], B[2]]      # plaque, puis fissure
         for k, (b, e, z0) in enumerate(CHARP):
             o = sur_fut(z0); g = tuple((o[q] + b[q]) / 2 + (0.12 if q == 2 else 0.0) for q in range(3))
             if k == 0: o = (*axe(ZF - 0.3), ZF - 0.3); e = 0.14
             tube(m, o, g, e, e * 0.72, 5); tube(m, g, b, e * 0.72, 0.05, 5)
     def tronc_moyen(m):
-        tube(m, (0, 0, 0), (0.02, 0.01, 0.5), 0.36, 0.26, 6, True, (0.62, ECORCE_TONS[1])); tube(m, (0.02, 0.01, 0.5), F3, 0.26, 0.23, 6, True, (0.62, ECORCE_TONS[1]))
+        tube(m, (0, 0, 0), (0.02, 0.01, 0.5), 0.36, 0.26, 6, True, ECORCE_TONS); tube(m, (0.02, 0.01, 0.5), F3, 0.26, 0.23, 6, True, ECORCE_TONS)
         for b, e, z0 in CHARP: tube(m, sur_fut(z0), b, e, 0.06, 3)
     def tronc_loin(m):
         """Au-delà de 60 m : un fût à trois pans qui va jusqu'au feuillage."""
@@ -702,7 +721,12 @@ def construire(d):
                 if en_jeu(x, s * float(y), 1) and libre(x, s * float(y), 0.9) and not proche(x, s * float(y), 2.4): poser('caisse', x, s * float(y), 0.0, 0.6, 1.2, 'zone-caisse')
     # au bout de l'allée, une rangée de caisses 7,5 m après la fin de l'aire : la caméra, 6 m derrière un joueur qui tourne le dos
     # à la clôture, reste devant elles (à 0,9 m en deçà, celle du milieu le cachait : revue de T192)
-    for y in np.arange(-10.5, 11.0, 3.5): poser('caisse', X_JEU + 7.5, float(y), 0.0, 0.6, 1.2, 'zone-caisse')
+    # T285 : cette rangée de sept caisses barrait l'axe, que le relevé laisse ouvert jusqu'au bassin rond entre deux lignes d'ifs taillés
+    # (y = -6,3 et 7,3, tous les 8 m). Trois ifs de chaque côté, le premier à 8,5 m de l'aire : au-delà de la caméra, comme les caisses, et hors d'atteinte (pas de solide).
+    r.rand(14)                                                                    # les tirages des sept caisses retirées : la suite ne bouge pas
+    for y in (-6.3, 7.3):
+        for x in (X_JEU + 8.5, X_JEU + 16.5, X_JEU + 24.5):
+            G.if_taille(x, y, 2.5, 1.0); ombres_obj.append(('d', x + SH[0] * SH[2] * 1.0, y + SH[1] * SH[2] * 1.0, 1.1, 0.8))
     # T285 : le creux du fer à cheval et la Grande Allée étaient un champ de sable nu. Les photos y montrent des sièges laissés par deux,
     # trois ou quatre, côte à côte et tournés du même côté (le soleil, le bassin, l'allée), et des orangers en caisse en ligne sur le
     # sable. Tirage à part (`r5`), et celui de la suite est remis où il en était : rien de ce qui précède ni de ce qui suit ne bouge.
