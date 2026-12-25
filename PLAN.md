@@ -32,9 +32,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T411 | **The hero brakes instead of freezing upright** (B628) | doing | builder-visual | 6.2 m/s to upright in 1–2 frames. Pose only, controls unchanged. Built on PR #192 (sprint), merged after it. Backlog B782, B783 |
 | T412 | **Strollers walk to a free seat, sit, get up** (B633) | review | builder-gameplay | Done: PROGRESS. Zone sitters turn over, seats of those seated at load only. Vitest, one look in the garden; rue Royale not looked at; no rendering suite, no iPhone |
 | T401 | **Rare spontaneous scuffles between passers-by** (B642; owner, 25 Dec: « c'est une bonne idée, mais assez rare dans le jeu ») | doing | builder-gameplay | Never on the player unprovoked. `comportements.md` |
-| T391 | **Crowd views under 350,000 triangles** | doing | builder-visual | After T371, T390 and with B745. (78,−64) heading 135°: 529,024 at night, 442,015 by day; 1,192 of 3,528 night views over. Behind the stage the hidden audience is still drawn. Same look, fewer calls too. Backlog B743, B744 |
 | T395 | **A night ground that takes the light, and headlamps that light what is ahead** (B612, B550, B702) | doing | builder-visual | The night paving is one even blue sheet: no warm sheen or relief near the lamps, headlamps light the road only and flatten its joints. Festival glows, moon and lamps already have positions in the shaders. No real light, no extra pass. Backlog B750, B751 |
-| T391 | **Crowd views under 350,000 triangles** | review | builder-visual | Off-screen scenery, people behind the concert screen, far pedestrians (crowd bodies from 28 m, own pose), light shadow bodies. Over 350,000: night 1,224 → 24 of 3,528, day 21 → 0, Christmas 824 → 1; worst 503,165 → 381,043. Calls barely move: one Christmas view stays over 150 (152). `ab`, `regression`, iPhone: not run. Branch `t391-foule-legere` |
 
 ## Backlog (not ordered, not started)
 
