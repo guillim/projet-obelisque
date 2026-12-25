@@ -27,7 +27,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
-| T410 | **The crêpe queue stops standing body to body** (B639) | doing | builder-gameplay | Same on every phone. Backlog B780, B781 |
+| T410 | **The crêpe queue stops standing body to body** (B639) | review | builder-gameplay | 1.35 m ± 0.15, offset, heading, move up in turn; closest standing 0.70 → 1.13 m. Not seen on iPhone; no rendering suite. B780 |
 | T411 | **The hero brakes instead of freezing upright** (B628) | doing | builder-visual | 6.2 m/s to upright in 1–2 frames. Pose only, controls unchanged. Built on PR #192 (sprint), merged after it. Backlog B782, B783 |
 | T412 | **Strollers walk to a free seat, sit, get up** (B633) | doing | builder-gameplay | Seats of `shared/siege.ts`. Backlog B784, B785 |
 | T391 | **Crowd views under 350,000 triangles** | doing | builder-visual | After T371, T390 and with B745. (78,−64) heading 135°: 529,024 at night, 442,015 by day; 1,192 of 3,528 night views over. Behind the stage the hidden audience is still drawn. Same look, fewer calls too. Backlog B743, B744 |
@@ -232,6 +232,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B690 | T350: zone passers-by given loop 4 (`vie-zones.ts`) keep one frozen image beyond 14 m: give them a turn of talk |
 | B691 | T350: listeners turn only the head, never step or turn the body to the new speaker |
 | B697 | T353 : suiveur collé à son meneur (< 0,3 m) jusqu'à 20 s ; empreintes à refaire |
+| B780 | T410: passers-by walk through the crêpe queue | later |
 | B702 | Scenery look of 25 Dec, the rest, ranked: far trees too alike (B353, B504); blank east wall; blind gables, south bank, bridge deck (B102); leaf bits in the sky, rue Royale planes; night ground an even blue sheet (B612) | later |
 | B380 | After T159: the pediments' tympana are flat triangles with a baked shadow; the real ones carry sculpted groups. At the game camera a tympanum is about ten pixels high, so try a relief painted in a small texture or in vertex colours on a finer mesh, judged at 30 m and from the square; no new draw call. |
 | B381 | After T159: the greenery drapes on the Tuileries wall (`verdureMur`) and the garden masses right behind it keep polygonal outlines at 25 m. A leaf fringe on their outline as for the first tree rows (T88) would soften them; alpha-tested, so to be timed on the wall view (`t111-mur`) first. |

@@ -6141,3 +6141,11 @@ Décision, coût, limites : `docs/domaines/decor.md` (T392). Ici, ce qui a été
 ## T384 — Rue Tronchet : maisons, sol sous couvert, tour (25 Dec)
 
 Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
+
+## T410 — La file des crêpes s'espace (B639), 25 déc.
+
+- `shared/comportements/file-places.ts` (nouveau) : écart 1,35 ± 0,15 m, déport ± 0,18 m, regard ± 0,3 rad, tirés de la graine et du rang (rien de `q.r`) ; `file-crepes.ts` : départ échelonné (`react`), arrêt à 8 cm et reprise à 20 cm, groupes de part et d'autre du meneur, `recul` derrière moi, `DROP` 5, `ME_LEAVE` 3,2 ; courbe 0,03 k² (la file restait à moins de 3,5 m du cube de nuit avec 0,06).
+- Mesuré (8 graines de 900 s, promeneurs du jeu, debout immobiles 1,5 s) : entre deux consécutifs, minimum 0,70 → 1,13 m, médiane 1,00 → 1,35 m ; avec les suiveurs, centile 1 : 0,72 → 0,85 m. Le minimum toutes paires reste 0,49 m (plancher de T22) quand quelqu'un traverse ou rattrape.
+- Vérifié rouge : `file-ecarts.test.ts`, 4 tests sur 4 échouent avec l'ancien espacement (pas de jeu, pas de délai, pas de recul).
+- Empreintes des trois graines de `comportements.test.ts` refaites (places et départs de la file changent) ; `crepes.test.ts` « ne se chevauchent pas » ne compte plus que ceux de la file (un duo de passage la traversait, B780) ; `crepes.mjs` vise les nouvelles places (non lancé).
+- Un regard à la caméra du jeu, avant et après. Non fait : suite de rendu, iPhone, temps par image (aucun maillage ni matériau touché).
