@@ -6,6 +6,8 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 **Look: summer sun like the AAA open-world reference (owner, 19 Dec).** Comparing our captures with the owner's reference shots, the gap is light, colour and reflections, not missing effects: grey overcast light, no visible shadows, grey on grey. The owner chose a clear summer afternoon (blue sky, clouds, strong warm sun, crisp long baked shadows, leafy trees, saturated grade) over winter sun, which ends the December look of 17 Dec. Reach it with baking, colours and env-map reflections, not with extra full-screen passes; WebGPU stays out.
 
+- **Shade in a street canyon (T260, 25 Dec; `ROYALE_REBOND` = 0.22, `lointain.ts`).** A zone whose ground is almost all in cast shade (rue Royale in the afternoon) must not use a full baked shadow: with the single-shadow rule the whole street read far darker and bluer than the small shadows of the square (34, 35, 52 on asphalt). The pack's baked coverage stops at 1 − 0.22, the sunlight returned by the sunlit façades opposite and the open sky, and the hub's far roadway (`royale-chaussee`, `decor/palais.ts`) mixes the same share of `SOL_SOLEIL_JOUR` into `ombreSurSol`. Measured on one software capture: setts (62, 62, 65) in the shade, (97, 92, 88) in the sun; a walker's own shadow stays visible in the shade (it removes the returned share). Not measured at night, not seen on a phone.
+
 ## Decisions
 
 - **Sunlight with contrast (T91, 23 Dec; `soleil.ts`, `jeu/monde.ts`, `decor/ciel.ts`).** The day picture was one even mid-grey (second-look audit: brightness spread 0.14–0.17 in open views, reference shots 0.24–0.29). No pass, no download, no draw call, no texture.

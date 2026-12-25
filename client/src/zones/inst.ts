@@ -1,0 +1,129 @@
+// T192 (docs/domaines/zones.md) : copies instanciées d'un paquet de zone. Un modèle est soit un arbre de la place (`arbre` :
+// bois, voûte, image et écran de T141, niveaux par la distance ; `arbre-loin` : l'image entière de T210 seule), soit un maillage
+// `modele` du paquet. Toujours les géométries et matériaux de la place, sur la même forme de dessin (instances, couleur par
+// instance) : aucun programme de plus. Un appel de dessin par genre et par niveau ; les images lointaines ont un maillage par
+// entrée du paquet (tri hors champ par région).
+import * as THREE from 'three';
+import { POSE, type InstZone } from './paquet';
+
+/** Seuils (m) entre les niveaux d'un arbre, et la marge de part et d'autre : détaillé ; bois léger et image ; image lointaine et
+ *  bois léger ; image lointaine seule. */
+export const NIVEAUX = [40, 90, 150] as const, MARGES = [2, 3, 3] as const;
+export function niveauArbre(d: number, avant: number): number {
+  let n = avant;
+  while (n < 3 && d > NIVEAUX[n] + MARGES[n]) n++;
+  while (n > 0 && d < NIVEAUX[n - 1] - MARGES[n - 1]) n--;
+  return n;
+}
+
+/** Premier maillage instancié de la place dont le matériau porte ce nom : la forme de dessin qu'un modèle du paquet doit suivre. */
+export function gabaritInstance(scene: THREE.Scene, mat: string): THREE.InstancedMesh | null {
+  let g: THREE.InstancedMesh | null = null;
+  scene.traverse(o => { const w = o as THREE.InstancedMesh; if (!g && w.isInstancedMesh && !Array.isArray(w.material) && w.material.name === mat && !o.name.startsWith('zone-')) g = w; });
+  return g;
+}
+
+/** Ce que la place dit de ses arbres (posé par decor/arbres.ts sur `t36-bois`) : ce fichier n'importe pas le décor. */
+export interface ModeleArbre { pied: (sc: number) => number; carreau: () => THREE.BufferGeometry; massif: (m: THREE.Matrix4, x: number, y: number, hs: number, hx: number) => THREE.Matrix4 }
+
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), C = new THREE.Color(), BLANC = new THREE.Color(1, 1, 1);
+function matrice(p: Float32Array, i: number, bas: number): THREE.Matrix4 {
+  const k = i * POSE, s = p[k + 4];
+  return M.compose(P.set(p[k], p[k + 1] + bas, p[k + 2]), Q.setFromAxisAngle(Y, p[k + 3]), S.set(s, s, s));
+}
+/** Sphère englobante posée à la main : les images sont placées par leur shader, three.js ne la trouverait pas seul. */
+function englober(w: THREE.InstancedMesh, pts: ArrayLike<number>, n: number): void {
+  const s = w.boundingSphere ??= new THREE.Sphere(); let x = 0, y = 0, z = 0;
+  for (let i = 0; i < n; i++) { x += pts[i * 3]; y += pts[i * 3 + 1]; z += pts[i * 3 + 2]; }
+  s.center.set(x / (n || 1), y / (n || 1), z / (n || 1)); let r = 0;
+  for (let i = 0; i < n; i++) r = Math.max(r, Math.hypot(pts[i * 3] - s.center.x, pts[i * 3 + 1] - s.center.y, pts[i * 3 + 2] - s.center.z));
+  s.radius = r + 20;
+}
+
+export interface Copies {
+  mailles: THREE.InstancedMesh[];
+  /** Géométries créées ici (celles de la place ne sont jamais libérées). */ geometries: THREE.BufferGeometry[];
+  /** Range les arbres par niveau autour de mon joueur (sim) ; ne refait rien tant qu'il n'a pas bougé de 4 m. */ maj(x: number, y: number): void;
+}
+
+/** Copie d'un maillage de la place sur une autre géométrie ou le même matériau, pour `n` instances. */
+function copie(g: THREE.InstancedMesh, n: number, nom: string, geo = g.geometry, mat = g.material, couleur = true): THREE.InstancedMesh {
+  const w = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); w.name = nom; w.renderOrder = g.renderOrder;
+  w.castShadow = g.castShadow; w.receiveShadow = g.receiveShadow; w.matrixAutoUpdate = false; w.visible = false;
+  if (couleur) w.setColorAt(0, BLANC);
+  return w;
+}
+
+/** `modeles` : géométries et matériaux des maillages `modele` du paquet ; `materiau` : matériau par nom (dérivé ou de la place). */
+export function monterCopies(scene: THREE.Scene, zone: string, inst: readonly InstZone[], modeles: Map<string, { geo: THREE.BufferGeometry; mat: string; ordre: number; ombre: boolean }>, materiau: (nom: string) => THREE.Material | null, base: (nom: string) => string): Copies {
+  const mailles: THREE.InstancedMesh[] = [], geometries: THREE.BufferGeometry[] = [];
+  const hub = (n: string) => (scene.getObjectByName(n) as THREE.InstancedMesh | undefined) ?? null;
+  const arbres: InstZone[] = [], loin: InstZone[] = [];
+  for (const d of inst) {
+    if (d.modele === 'arbre') arbres.push(d); else if (d.modele === 'arbre-loin') loin.push(d);
+    else {
+      const m = modeles.get(d.modele)!, nom = d.mat ?? m.mat, g = gabaritInstance(scene, base(nom)), mat = materiau(nom);
+      if (!g || !mat) throw new Error(`matériau sans forme instanciée dans la place : ${nom}`);
+      const n = d.poses.length / POSE, w = copie(g, n, `zone-${zone}-${d.nom}`, m.geo, mat, !!g.instanceColor), pts = new Float32Array(n * 3);
+      w.count = n; w.receiveShadow = d.ombre || m.ombre; w.renderOrder = m.ordre; w.castShadow = false;
+      for (let i = 0; i < n; i++) { w.setMatrixAt(i, matrice(d.poses, i, 0)); if (g.instanceColor) w.setColorAt(i, BLANC); pts.set(d.poses.subarray(i * POSE, i * POSE + 3), i * 3); }
+      englober(w, pts, n); mailles.push(w);
+    }
+  }
+  if (!arbres.length && !loin.length) return { mailles, geometries, maj: () => {} };
+
+  // --- arbres ---
+  const image = hub('t141-cartes'), ecran = hub('t212-ecrans'), voute = hub('t250-voute');
+  const besoin = (n: string) => { const g = hub(n); if (!g) throw new Error(`arbre de la place absent : ${n}`); return g; };
+  const bois = besoin('t36-bois'), boisLoin = besoin('t36-bois-loin');
+  const modele = bois.userData.arbre as ModeleArbre;
+  let carreau: THREE.BufferGeometry | null = null;
+  if (image) geometries.push(carreau = modele.carreau());
+  /** Une famille d'instances remplie à chaque rangement. */
+  const famille = (g: THREE.InstancedMesh | null, n: number, nom: string, geo?: THREE.BufferGeometry) => {
+    if (!g) return null;
+    const w = copie(g, n, `zone-${zone}-${nom}`, geo ?? g.geometry), pts = new Float32Array(Math.max(1, n) * 3); w.count = 0; mailles.push(w);
+    return { w, pts, n: 0 };
+  };
+  type Famille = NonNullable<ReturnType<typeof famille>>;
+  const ajouter = (f: Famille | null, m: THREE.Matrix4, c: THREE.Color) => {
+    if (!f) return;
+    f.w.setMatrixAt(f.n, m); f.w.setColorAt(f.n, c); f.pts.set([m.elements[12], m.elements[13], m.elements[14]], f.n * 3); f.n++;
+  };
+  const clore = (f: Famille | null) => { if (!f) return; f.w.count = f.n; f.w.instanceMatrix.needsUpdate = true; f.w.instanceColor!.needsUpdate = true; englober(f.w, f.pts, f.n); };
+  const total = arbres.reduce((n, d) => n + d.poses.length / POSE, 0);
+  const pres = total ? [famille(bois, total, 'bois'), famille(voute, total, 'voute'), ...image ? [famille(image, total, 'images')] : [famille(hub('t36-couronnes'), total, 'couronnes'), famille(hub('t80-cartes'), total, 'feuilles')]] : [];
+  const legers = total ? famille(boisLoin, total, 'bois-loin') : null;
+  // les écrans opaques suivent les images, mêmes tampons (comme sur la place)
+  const images = image && pres[2] ? pres[2] : null;
+  let ecrans: THREE.InstancedMesh | null = null;
+  if (images && ecran) { ecrans = copie(ecran, total, `zone-${zone}-ecrans`, ecran.geometry, ecran.material, false); ecrans.instanceMatrix = images.w.instanceMatrix; ecrans.instanceColor = images.w.instanceColor; ecrans.count = 0; mailles.push(ecrans); }
+  const lointains = image ?? hub('t36-couronnes-loin');
+  /** Teinte et clarté tirées de la place de l'arbre, comme sur la place. */
+  const tirer = (x: number, z: number) => { const u = Math.abs(Math.sin(x * 12.9898 - z * 78.233) * 43758.5453) % 1; return { u, cl: 0.83 + 0.38 * u }; };
+  const regions = [...arbres, ...loin].map(d => ({ d, proche: d.modele === 'arbre', f: famille(lointains, d.poses.length / POSE, d.nom, carreau ?? undefined), niv: new Uint8Array(d.poses.length / POSE).fill(3) }));
+  let ax = 1e9, ay = 1e9;
+  const maj = (x: number, y: number) => {
+    if (Math.hypot(x - ax, y - ay) < 4) return; ax = x; ay = y;
+    for (const f of [...pres, legers]) if (f) f.n = 0;
+    for (const r of regions) {
+      const p = r.d.poses; if (r.f) r.f.n = 0;
+      for (let i = 0; i < r.niv.length; i++) {
+        const k = i * POSE, px = p[k], pz = p[k + 2], n = r.niv[i] = r.proche ? niveauArbre(Math.hypot(px - x, -pz - y), r.niv[i]) : 3;
+        const { u, cl } = tirer(px, pz);
+        C.setRGB((0.84 + 0.3 * u) * cl, (0.9 + 0.18 * u) * cl, (0.7 + 0.5 * u) * cl);
+        const feuil = matrice(p, i, modele.pied(p[k + 4]));
+        if (n === 0) for (let j = 1; j < pres.length; j++) { if (j !== 2 || !images) ajouter(pres[j], feuil, C); }
+        if (n <= 1 && images) ajouter(images, feuil, C);
+        // sans les images (?feuilles=0), les couronnes pleines restent jusqu'au niveau lointain
+        if (n === 1 && !images) ajouter(pres[2] ?? null, feuil, C);
+        if (n >= 2) ajouter(r.f, image ? modele.massif(M, px, -pz, p[k + 4], p[k + 4]).setPosition(px, p[k + 1] + modele.pied(p[k + 4]), pz) : feuil, C);
+        if (n <= 2 && r.proche) { C.setScalar(0.82 + 0.3 * u); ajouter(n === 0 ? pres[0] : legers, matrice(p, i, 0), C); }
+      }
+      clore(r.f);
+    }
+    for (const f of [...pres, legers]) clore(f);
+    if (ecrans && images) { ecrans.count = images.w.count; ecrans.boundingSphere = images.w.boundingSphere; }
+  };
+  return { mailles, geometries, maj };
+}

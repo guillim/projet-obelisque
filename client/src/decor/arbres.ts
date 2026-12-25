@@ -1,8 +1,9 @@
 // Arbres d'alignement (T36, vent T49), herbes folles, pelouses de l'ouest (T46, en différé).
+import { arbreCache, MASQUE } from '../zones/masque';
 import * as THREE from 'three';
 import { OSM_REF, OSM_TREES } from '@shared/map-data';
 import { treeWood, tuftTexture, VENT, ventFeuillage } from '../saison';
-import { arbresLoin } from './arbres-loin';
+import { arbresLoin, CADRES_MASSIF, eventail, matriceMassif } from './arbres-loin';
 import { effacer } from './efface';
 import { boisSousImage, cartes, couronne, JOUEUR, matFeuillage, piedFeuillage, VENT_ARBRES, VOUTE, voute, sansFeuilles } from './feuillage';
 import { EDGE_LAMPS, groundAt, SCENERY_LAMPS, WORLD } from '@shared/world';
@@ -54,6 +55,8 @@ export function arbres(d: Decor): void {
       // T34 : couleur par instance créée d'emblée (sinon le premier arbre proche crée un tampon et change de programme en plein jeu)
       w.setColorAt(0, bc); w.frustumCulled = false; w.name = nom; w.renderOrder = ordre; scene.add(w); return w; };
     const pres = [mk(treeWood(true), boisMat, 't36-bois'), mk(couronne(true), opaque, 't36-couronnes'), mk(cartes(), carte, 't80-cartes', 1)];
+    // T192 : ce qu'il faut pour planter ces arbres dans une zone (zones/inst.ts)
+    pres[0].userData.arbre = { pied: piedFeuillage, carreau: () => eventail(CADRES_MASSIF), massif: matriceMassif };
     const loin = [mk(treeWood(), boisMat, 't36-bois-loin'), mk(couronne(false), opaque, 't36-couronnes-loin')];
     // T88 : le ton de chaque arbre. Clarté propre (0,63 à 1,31), par plages d'une cinquantaine de mètres (des groupes plus
     // sombres, d'autres plus clairs), et un arbre sur six d'un autre vert : sombre et bleuté, ou clair et jaune. Avant, les
@@ -65,10 +68,10 @@ export function arbres(d: Decor): void {
     const cl = arbresLoin(scene, loin[0], N), ton = new THREE.Color(); if (cl) boisSousImage(boisMat);
     // T250 : la voûte fixe des arbres voisins du joueur (dessous et bas des flancs), avec le bois détaillé ; au-delà, le tronc seul
     const vout = cl ? mk(voute(), voutMat, 't250-voute') : null, voisin = new Uint8Array(N);
-    const at = { x: 1e9, y: 1e9 }, proche = new Uint8Array(N);
-    const f = (px: number, py: number) => { if (hypot(px - at.x, py - at.y) < 4 && !cl?.perime()) return; at.x = px; at.y = py; let n = 0, k = 0, nc = 0, kc = 0; cl?.debut();
+    const at = { x: 1e9, y: 1e9 }, proche = new Uint8Array(N); let masque = 0;
+    const f = (px: number, py: number) => { if (hypot(px - at.x, py - at.y) < 4 && !cl?.perime() && masque === MASQUE.version) return; masque = MASQUE.version; at.x = px; at.y = py; let n = 0, k = 0, nc = 0, kc = 0; cl?.debut();
       const sol = !cl || cl.auSol(); let nv = 0;
-      trees.forEach((m, i) => { const t = TREES[i], dd = hypot(t.x - px, t.y - py); if (dd < CROWN_NEAR - 2) proche[i] = 1; else if (dd > CROWN_NEAR + 2) proche[i] = 0;
+      trees.forEach((m, i) => { const t = TREES[i]; if (arbreCache(t.x, t.y)) return; const dd = hypot(t.x - px, t.y - py); if (dd < CROWN_NEAR - 2) proche[i] = 1; else if (dd > CROWN_NEAR + 2) proche[i] = 0;
         if (dd < VOUTE.liste[0]) voisin[i] = 1; else if (dd > VOUTE.liste[1]) voisin[i] = 0;
         const [, ...feuilles] = proche[i] ? pres : loin, detail = cl ? !!voisin[i] : !!proche[i], bois = detail ? pres[0] : loin[0], j = detail ? n++ : k++;
         bois.setMatrixAt(j, m); bois.setColorAt(j, bc.setScalar(t.bark)); bc.setRGB(...tons[i]);

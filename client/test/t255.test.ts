@@ -169,7 +169,7 @@ describe('T255 : fenêtres des immeubles lointains et de la rue Royale', () => {
   // T191 : la place dessine les murs de la rue en deux maillages (le bas des façades de l'est, à l'ombre des immeubles de l'ouest,
   // est à part) que la zone remplace ; la vraie pièce `palais` est construite ici et ses fenêtres de nuit relues
   it('rue Royale : sur les deux maillages de la place, chaque fenêtre allumée tombe sur une fenêtre peinte, rangée basse des façades à l\'ombre comprise ; un mur de zone du même nom ne compte pas', async () => {
-    const { Decor } = await import('../src/decor/contexte'), { materiauxPalais, palais, ROYALE_OMBRE } = await import('../src/decor/palais'), { ROYALE_MURS } = await import('@shared/zones');
+    const { Decor } = await import('../src/decor/contexte'), { materiauxPalais, palais, ROYALE_OMBRE, ROYALE_SAUT } = await import('../src/decor/palais'), { ROYALE_MURS } = await import('@shared/zones');
     const d = new Decor(new THREE.Scene(), null as never), ciel = { width: 64, height: 16, getContext: () => contexte() };
     d.skyTex = new THREE.CanvasTexture(ciel as never); d.sunDir = new THREE.Vector3(-0.6, 0.5, 0.6).normalize();
     materiauxPalais(d); palais(d);
@@ -188,7 +188,10 @@ describe('T255 : fenêtres des immeubles lointains et de la rue Royale', () => {
       let basEst = 0;
       for (let q = 0; q < n; q++) {
         const x = pos[q * 12], y0 = pos[q * 12 + 1], z = pos[q * 12 + 2], y1 = pos[q * 12 + 7];
-        const j = rangs.findIndex(r => Math.abs(r[0] - y0) < 1e-3 && Math.abs(r[1] - y1) < 1e-3);
+        // T260 : au sud du carrefour le mur de 16 m saute le deuxième étage de la tuile : au-dessus de la coupe, les rangées sont plus basses d'un étage
+        const saut = -z > ROYALE_MURS[0][0] && -z < ROYALE_MURS[0][1] && y0 > 8.5 ? ROYALE_SAUT : 0;
+        const j = rangs.findIndex(r => Math.abs(r[0] - saut - y0) < 1e-3 && Math.abs(r[1] - saut - y1) < 1e-3);
+        if (saut) { expect(j).toBeLessThan(2); expect(y1).toBeLessThan(16); }
         expect([q, y0, y1, j >= 0]).toEqual([q, y0, y1, true]);
         parRang[x > 0 ? 1 : 0][j]++;
         // rangée basse (5,2 à 8 m) d'une façade de l'est avant le carrefour : elle est dans le maillage à l'ombre
@@ -196,6 +199,7 @@ describe('T255 : fenêtres des immeubles lointains et de la rue Royale', () => {
       }
       expect(n).toBeGreaterThan(40); expect(basEst).toBeGreaterThan(0);
       for (const cote of parRang) for (const c of cote) expect(c).toBeGreaterThan(0);
+      expect(ROYALE_SAUT).toBeCloseTo(rangs[1][0] - rangs[2][0], 6);
       // un mur de zone porte le même nom, sans `aFen` : il n'ajoute rien
       const zone = new THREE.Mesh(murs[0].geometry.clone(), murs[0].material); zone.geometry.deleteAttribute('aFen'); zone.name = 'royale-murs'; d.scene.add(zone);
       expect(fenetresLoin(d.scene, [], [], [])).toBe(n);

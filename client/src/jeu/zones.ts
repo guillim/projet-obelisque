@@ -3,9 +3,12 @@
 // monde, banc, serveur en ligne qui ne connaît pas les zones). `?zones=0` les coupe ; `?zones=1` charge sans attendre la finesse (tests). Peu d'imports, et aucun
 // accès au monde avant la première image : des essais chargent le pas avec un monde factice.
 import { AIRES } from '@shared/zones';
+import { GRILLE } from '@shared/world';
+import type { Object3D } from 'three';
+import { animerGrille } from '../decor/portail';
 import { net } from '../net';
 import { droits, GEL, type Droits } from '../zones/cycle';
-import { placeHorsDePortee, reculDe, VUE } from '../zones/recul';
+import { decalageCiel, placeHorsDePortee, reculDe, VUE } from '../zones/recul';
 import { brancherZones, etatZones, imageZones, pasZones } from '../zones/zones';
 import { camera, renderer, scene } from './monde';
 import { imagePlaceLoin, inscrirePlaceLoin } from './place-loin';
@@ -15,6 +18,7 @@ const choix = typeof location === 'undefined' ? '0' : new URLSearchParams(locati
 let loin = typeof location === 'undefined' || new URLSearchParams(location.search).get('loin') !== '0';
 /** Coupe ou remet l'effacement de la place par la distance (sonde `test/zones.mjs`) ; rend l'état. */
 export function placeLoin(on?: boolean): boolean { if (on !== undefined) loin = on; return loin; }
+let voute: Object3D | null = null;
 let branchees = false, enVeille = false, attente = 'pas encore de première image', paquetsFinis = false;
 /** Paquets photo et personnes arrivés ou écartés (crochet de test : mesure de leur arrivée avec et sans zone). */
 export const paquetsArrives = (): boolean => paquetsFinis;
@@ -40,7 +44,7 @@ export function stepZones(s: { x: number; y: number; vx: number; vy: number }, t
   // T193 : recul de mon joueur hors de la place ; nul sur la place et dans les autres mondes (rien n'y est retiré)
   VUE.recul = GEL.ailleurs || !loin ? 0 : reculDe(s.x, s.y);
   const d = droitsJeu();
-  pasZones(t, s.x, s.y, s.vx, s.vy, d.peutCharger, d.doitFermer, AIRES.length > 0 && occupee(s, t, d.doitFermer));
+  pasZones(t, s.x, s.y, s.vx, s.vy, d.peutCharger, d.doitFermer, AIRES.length > 0 && occupee(s, t, d.doitFermer), net.online ? net.niveauZones : Infinity);
 }
 /** Une image, avant le rendu : `paquets` vrai quand photos et personnes sont arrivées (ou n'arriveront pas ; dit par le crochet
  *  de test seulement : depuis T196 la sortie ne les attend plus), `finesseMin` vrai tant que la finesse est à son minimum ou que
@@ -52,6 +56,11 @@ export function imageDesZones(paquets: boolean, finesseMin: boolean, envoi: bool
   if (!branchees) { branchees = true; brancherZones({ scene, renderer, camera, veille: on => { enVeille = on; } }); inscrirePlaceLoin(scene); }
   attente = forcees || !finesseMin ? '' : 'finesse au minimum';
   imageZones(envoi);
+  animerGrille(GRILLE.levee);
+  // T192 : la voûte du ciel suit la caméra au-delà de 300 m : d'une zone lointaine, elle reste en deçà du plan lointain
+  // rien à chercher tant qu'aucune zone n'a été ouverte
+  if (AIRES.length > 0) voute ??= scene.getObjectByName('ciel') ?? null;
+  if (voute) voute.position.set(decalageCiel(camera.position.x), 0, decalageCiel(camera.position.z));
   imagePlaceLoin(camera);   // T193 : le petit mobilier de la place s'efface par la distance, vu d'une zone
 }
 /** Ligne du rapport iPhone. */
