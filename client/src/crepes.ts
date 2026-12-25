@@ -107,6 +107,9 @@ export function buildCrepes(scene: THREE.Scene): CrepeView {
   const pa = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage), ua = new THREE.BufferAttribute(uv, 2).setUsage(THREE.DynamicDrawUsage), ca = new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('position', pa); geo.setAttribute('uv', ua); geo.setAttribute('color', ca);
   const mat = new THREE.MeshBasicMaterial({ map: atlas(), vertexColors: true, transparent: true, depthWrite: false });
+  // T296 : ce qui est peint ou fixé sur le camion (lettrage, enseigne, ardoises, plaques, ombre posée) s'ouvre avec lui devant le joueur
+  // (decor/devant.ts) : ce matériau transparent demande à suivre la règle ; la vapeur et les crêpes en main, du même maillage, la suivent aussi
+  mat.userData.devant = true;
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 1; scene.add(mesh);
 
   const H = new THREE.Vector3(), R = new THREE.Vector3(), U = new THREE.Vector3(), C0 = new THREE.Vector3(), C1 = new THREE.Vector3();

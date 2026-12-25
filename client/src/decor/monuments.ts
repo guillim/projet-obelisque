@@ -6,7 +6,7 @@ import { pierreAuSoleil, pierreSansSoleil } from '../soleil';
 import { CLE_ARCADES, hdMurShader } from '../hd';
 import { aoSol } from '../contact';
 import { balusterPanels, balusterTexture, grimeMaterial, setSoot } from '../saison';
-import { basinGeo, curtainGeo, curtainTexture, peindreNappe, fountainMetal, obeliskMetal, pavilionStatue, pedestalBox, pedestalTextures, vcMetal, waterGeo } from '../ornements';
+import { basinGeo, curtainGeo, curtainTexture, peindreNappe, fountainMetal, obeliskMetal, pavilionStatue, pedestalBox, pedestalTextures, waterGeo } from '../ornements';
 import { hdMonu } from '../hd';
 import { effacer } from './efface';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -46,7 +46,7 @@ export function obelisque(d: Decor): void {
   const futM = lam(0xffffff, { map: obeliskTexture() }); futM.onBeforeCompile = sh => { hdMurShader(sh, false); pierreSansSoleil(sh, 'aiguille'); }; futM.customProgramCacheKey = () => CLE_ARCADES;
   add(new THREE.CylinderGeometry(1.08, 1.78, 22, 4, 1, true), futM, 0, 16.7, 0, Math.PI / 4);
   // Pyramidion et pointe dorés, grille basse noire à pointes et palmettes dorées : un seul maillage
-  add(obeliskMetal(), vcMetal);
+  d.metal.push(obeliskMetal());
 }
 
 let gel: ((on: boolean) => void) | null = null;
