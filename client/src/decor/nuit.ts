@@ -8,6 +8,7 @@
 // sont préchauffés au chargement (T34). Le reste n'est que valeurs d'uniformes (lumières, brume, exposition, teintes).
 // De nuit : +3 appels de dessin mesurés (lasers, flaques, lanternes) et 6 pour le festival (T64c, decor/festival.ts) ;
 // aucune passe plein écran.
+import { fenetrer } from './fenetre';
 import * as THREE from 'three';
 import { EDGE, groundAt, STATICS, WORLD } from '@shared/world';
 import { eclat, LASER_L, LASERS, rayon } from '@shared/nuit';
@@ -305,7 +306,7 @@ function* construction(): Generator<void, void> {
     domeNuit = yield* domeParLignes(new THREE.CanvasTexture(petit), NUIT.seine.ville); }
   scene.add(ciel, flaques, lant, ...festival.objets);   // en dernier : rien de la nuit n'est dans la scène avant d'être complet
   vue = { ciel, flaques, lanternes: lant, domeNuit, festival };
-  preparerLampes(ls, flaques, lant);
+  preparerLampes(ls, flaques, lant); fenetrer(flaques);   // T391
 }
 
 // Allumeurs (T64c) : les lampes du chemin de la procession restent éteintes (lueur et flaque) jusqu'au passage du meneur, puis
@@ -411,5 +412,5 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
 export function etatNuit(): { construite: boolean; nuit: boolean; lasers: number; lanternes: number; flaques: number; expo: number; solides: number; horloge: number; dragon: boolean; meneur: number[]; lampesEteintes: number; lampesRoute: number } {
   const m = surRoute(abscisseAllumeur(0, tempsAllumeurs(horloge)));
   return { construite: !!vue, nuit: nuitActive, horloge, meneur: [+m.x.toFixed(1), +m.y.toFixed(1)], lampesEteintes: lampes.filter(l => !l.on).length, lampesRoute: lampes.length, solides: STATICS.filter(c => c.tag === 'festival').length, lasers: vue ? LASERS.length : 0, lanternes: vue ? vue.lanternes.geometry.attributes.position.count - DRONES : 0, dragon: !!vue && nuitActive && spectacle(horloge).actif,
-    flaques: vue ? vue.flaques.geometry.index!.count / 3 : 0, expo: +base.toFixed(3) };
+    flaques: vue ? vue.flaques.geometry.index!.count / 6 : 0, expo: +base.toFixed(3) };
 }

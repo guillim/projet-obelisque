@@ -2,6 +2,7 @@
 // plus, aucun calcul par pixel). La texture fait 11 cm par texel : on n'y met que ce qui est plus large que 30 cm (teintes de dalles
 // entières, crasse et poussière le long des bordures, taches, coulures d'huile, panneaux de reprise) ; le grain fin et net reste
 // celui de la texture de détail.
+import { fenetrer } from './decor/fenetre';
 import { EDGE, ISLETS, BLOCKS, LANES, PLAZA, WORLD, surfaceAt } from '../../shared/world';
 import { OSM_FOUNTAINS, OSM_ISLAND } from '../../shared/map-data';
 import * as THREE from 'three';
@@ -258,7 +259,7 @@ export function buildJardins(detail: THREE.Texture, arbres: readonly Arbre[], sc
   m.customProgramCacheKey = () => 't46-jardins';
   m.userData.teinteNuit = JARDIN_NUIT;   // T257 : lue par `eclairer` (decor/nuit.ts), la nuit du festival seulement
   m.userData.givre = true;   // T254 : variante `NEIGE` dans le monde de Noël seulement (`neige.ts`) ; le programme du jour n'en contient rien
-  const mesh = new THREE.Mesh(g, m); mesh.name = 't46-jardins'; mesh.matrixAutoUpdate = false;   // T390 : les deux moitiés en un maillage
+  const mesh = new THREE.Mesh(g, m); mesh.name = 't46-jardins'; mesh.matrixAutoUpdate = false; fenetrer(mesh);   // T390 : les deux moitiés en un maillage
   mesh.renderOrder = -1;   // dessiné avant le sol lointain qu'il recouvre : celui-ci échoue alors au test de profondeur (pas de double remplissage)
   return mesh;
 }
