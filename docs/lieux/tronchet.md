@@ -22,3 +22,17 @@ Paquets `tronchet` v2 et `royale` v18, à bâtir dans cet ordre (`rangees.json`)
 - **Mesuré (émulation, x 1, regard vers l'église)**, y 670 / 690 / 720 / 800. Église réelle : 65 / 68 / 73 / 64 appels, 153 à 174 milliers de triangles. Repli, ou paquet royale en cours de reprise : 67 / 90 / 62 / 62 appels, 118 à 165 milliers. Au pire du trajet à pied : 135 appels, 296 089 triangles à (4,8, 657,3), regard au sud.
 - **Parcouru au clavier** : à pied de la rue Royale au bout de Tronchet et retour ; à la moto de la rue Royale à y 895, puis demi-tour au fond et retour par l'autre côté de l'îlot (deux trajets).
 - Limites : temps d'image non mesuré, rien sur iPhone. La vue lointaine n'a ni voitures ni marquage : ils apparaissent quand la barrière descend.
+
+## T384, maisons, sol sous couvert, tour (25 déc.)
+
+Paquet `tronchet` v3. Outils communs : `commun/maisons.py` (neuf), `brouillon.py` (`fronts_de`, `user_sol`, `grilles`, `seuil`), `fond_angle.py`.
+
+- **Maisons** : 36 dans `style.fronts` ; coupes en y lues sur les volumes de la Ville qui touchent le front (le relevé n'a qu'une emprise de 194 m à l'est). Corniches de 19 à 26,3 m, réparties d'après les étages de ces volumes : la hauteur de chaque maison est à l'estime. Cinq genres, cinq tons de pierre. Croisées à 0,32 m derrière le mur, vitrines à 0,35, portes à 0,26 ; sous un balcon ou une corniche, une bande de mur à l'ombre.
+- **N° 7** (y 715,6 à 733,4) : palais toscan, trois étages, arcades au rez-de-chaussée, fenêtres cintrées, corniche à modillons. Ses bossages se lisent mal à l'ombre.
+- **Atlas** : les pièces prennent la rangée de l'ordonnance de la rue Royale (24 à 40,2 m), que ce lieu ne lit pas. Même mémoire.
+- **Soleil** : à 30° de hauteur, des maisons de 22 m ombrent toute la rue. Celles de l'ouest ne portent que le quart de leur ombre (`ombre_fronts`) : **choix d'image, pas la réalité**. Sans lui, ni façade ni sol au soleil en bas.
+- **Sol** : feuille de 640 texels en travers (37 cm par texel au lieu de 46) ; taches de soleil sous les couronnes, filet d'eau, usure, cadre et grille au pied des arbres. Usure et chaleur montent sur 12 m depuis la porte (`seuil`).
+- **Branches** : assombries au-dessus de la fourche par les couleurs du modèle ; encore claires de près.
+- **Aire** : première boîte à x 13,45, une quatrième à 14,1 (y 803 à 867, front de biais). Bannes rares : elles seules faisaient dépasser `camera-coupe`.
+- **Mesuré** (`lieu.mjs`) : 50 935 triangles (85 %), 31 appels, textures 21,1 Mio (88 %), 1 398 812 octets (67 %). Vers l'église depuis (4,8, 657,3) : 135 appels, 305 046 triangles (296 089 avant).
+- **Reste** : la rue vue de la place (`loin-tronchet-*`, paquet royale v18) garde les anciens faîtes, jusqu'à 1,4 m d'écart et plus : `t383-raccord` échoue tant que `royale` v19 n'est pas bâti. Essayé hors du dépôt : l'essai passe, royale à 91 % des octets et 98 % des triangles. Temps d'image non mesuré, rien sur iPhone.

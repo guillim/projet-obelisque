@@ -6117,3 +6117,6 @@ Décision, coût, limites : `docs/domaines/decor.md` (T392). Ici, ce qui a été
 - Retouches vues dans le jeu : miettes de feuilles sur le ciel et trous clairs dans les couronnes proches supprimés dans `cartes.py` ; relief réduit à 40 % près du joueur (le jardin s'assombrissait) ; largeur bornée à 1,18 × la hauteur (feuilles étirées).
 - Essais modifiés : `arbres-loin.test.ts` (16 triangles par coque ; la borne de 58 m² par enveloppe, propre aux arbres ronds, remplacée par le bord payé par l'alpha, sous les 78,7 m² de T141) ; `t210.test.ts` (le carré d'un massif contient la coque et non plus l'éventail, puisqu'il est pris sur la découpe).
 - Mesures : rendu logiciel, 667 × 297, rapport 2, paquet photo, sans le paquet de personnages. Temps d'image, `regression`, `demarrage`, `multi` : non lancés.
+## T384 — Rue Tronchet : maisons, sol sous couvert, tour (25 Dec)
+
+Détail, mesures et limites : `docs/lieux/tronchet.md` (T384).
