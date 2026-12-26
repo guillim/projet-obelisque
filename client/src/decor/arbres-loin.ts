@@ -119,11 +119,12 @@ export function cartesMassifs(scene: THREE.Scene, liste: readonly number[]): THR
   wm.frustumCulled = false; wm.name = 't210-massifs'; wm.renderOrder = 1; scene.add(wm); return wm;
 }
 
-/** T192 : les images des massifs du jardin des Tuileries, dans leur maillage : la zone du jardin le cache (`remplace`). */
-export function massifsJardin(scene: THREE.Scene, liste: readonly number[], garde = 0): THREE.InstancedMesh | null {
+/** T192 : les images des massifs du jardin des Tuileries, dans leur maillage : la zone du jardin le cache (`remplace`).
+ *  T490 : ceux du bas des Champs-Élysées aussi (`champs-massifs`). */
+export function massifsJardin(scene: THREE.Scene, liste: readonly number[], garde = 0, nom = 'tuileries-massifs'): THREE.InstancedMesh | null {
   const wm = cartesMassifs(scene, liste);
   // T283 : les `garde` premières images (terrasses) restent quand la zone remplace ce maillage (zones/zones.ts)
-  if (wm) { wm.name = 'tuileries-massifs'; wm.userData.garde = garde; }
+  if (wm) { wm.name = nom; wm.userData.garde = garde; }
   return wm;
 }
 

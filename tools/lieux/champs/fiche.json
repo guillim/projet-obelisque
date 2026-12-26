@@ -6,15 +6,15 @@
     "constructeur": "brouillon",
     "releve": {
       "bbox": [
-        2.3128,
-        48.8648,
-        2.3208,
-        48.869
+        2.3112,
+        48.863,
+        2.3212,
+        48.8692
       ],
       "cadre": [
         -606.0,
         -106.0,
-        -125.0,
+        -245.0,
         125.0
       ]
     },
@@ -22,7 +22,13 @@
       "genre": "boulevard",
       "gorge": 11.0,
       "hauteur": 20.0,
-      "maisons": true
+      "maisons": true,
+      "cadre": [
+        -606.0,
+        -106.0,
+        -225.0,
+        125.0
+      ]
     }
   },
   "catalogue": {
@@ -58,7 +64,11 @@
       ],
       "jardin": false
     },
-    "remplace": [],
+    "remplace": [
+      "champs-loin",
+      "champs-massifs",
+      "champs-chaussee"
+    ],
     "voile": [
       {
         "recul": 120,

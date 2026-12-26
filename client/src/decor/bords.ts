@@ -1,5 +1,6 @@
 // Bords ouest et est : chevaux de Marly, chaussée de l'avenue, grilles du jardin, mur des Tuileries.
 import { fenetrer } from './fenetre';
+import { CHAMPS_ZONE } from '../lointain';
 import * as THREE from 'three';
 import { EDGE, WORLD } from '@shared/world';
 import { OSM_HORSES } from '@shared/map-data';
@@ -38,7 +39,9 @@ export function bords(d: Decor): void {
     d.lods.push((px, py) => { const dx = px - c.x, dy = py + c.z; pres.visible = proche(pres.visible, Math.sqrt(dx * dx + dy * dy)); loin.visible = !pres.visible; });
   }
   // T146 : dans le plan du sol (0), comme la chaussée de la place qu'elle prolonge (2 cm plus haut, les roues du trafic y entraient)
-  d.fondre('aplats', add(new THREE.PlaneGeometry(600, EDGE.avenueHalf * 2).rotateX(-Math.PI / 2), lam(0x8d8882), -WORLD.halfW - 300, 0, 0));
+  // T490 : les 500 premiers mètres sont un maillage à part, que la zone des Champs-Élysées remplace
+  { const loin = -WORLD.halfW - 600, pres = add(new THREE.PlaneGeometry(-WORLD.halfW - CHAMPS_ZONE, EDGE.avenueHalf * 2).rotateX(-Math.PI / 2), lam(0x8d8882), (CHAMPS_ZONE - WORLD.halfW) / 2, 0, 0); pres.name = 'champs-chaussee';
+    d.fondre('aplats', add(new THREE.PlaneGeometry(CHAMPS_ZONE - loin, EDGE.avenueHalf * 2).rotateX(-Math.PI / 2), lam(0x8d8882), (loin + CHAMPS_ZONE) / 2, 0, 0)); }
 
   // --- Grilles du jardin, à l'est et à l'ouest ---
   // T250 : les pointes étaient de gros cônes jaune mat (15 cm de large, 32 cm de haut, 2,6 cm par texel). Même texture de
