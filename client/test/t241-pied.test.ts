@@ -24,7 +24,7 @@ describe('coup de pied après un demi-tour (B308)', () => {
     console.log(`B308 : ${pire.toFixed(1)} cm au plus, ${moy.toFixed(1)} en moyenne ; debout ${debout.toFixed(1)}`);
     // avant T241 : 18,2 au plus, 13,1 en moyenne
     expect(pire).toBeLessThan(14); expect(moy).toBeLessThan(11);
-  }, 30000);
+  });
   it('sans course, tous les coups, chocs, chutes et plaquages : la même pose qu\'avant au bit près', () => {
     let n = 0;
     for (let act = 0; act < 20; act++) { if (act === 8 || act === 9) continue;

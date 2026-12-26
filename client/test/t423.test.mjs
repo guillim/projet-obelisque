@@ -32,7 +32,7 @@ beforeAll(async () => {
   }
   const g = new THREE.ShapeGeometry(contoursLointains()), p = g.attributes.position, ix = g.index;
   for (let k = 0; k < ix.count; k += 3) ranger([0, 1, 2].flatMap(q => [p.getX(ix.getX(k + q)), p.getY(ix.getX(k + q))]), -0.06, true);
-}, 60000);
+});
 afterAll(() => { for (const { sim } of lieux) desinscrire(sim.nom); });
 
 /** Une image du jeu à pied en (x, y) au cap h ; `dt` long : l'ouverture est finie. */
@@ -93,7 +93,8 @@ describe('T423 : dos aux façades', () => {
       const l = lieux.find(q => q.cat.nom === nom); for (let k = 0; k < 60; k++) image(l, x, y, 0, 1 / 60);
       let avant = etatDevant().facade, sens = 0, retours = 0, saut = 0;
       for (let k = 0; k <= 360; k++) { image(l, x, y, k * Math.PI / 180, 1 / 60); const f = etatDevant().facade, d = Math.sign(f - avant); saut = Math.max(saut, Math.abs(f - avant)); if (d && d !== sens) { if (sens) retours++; sens = d; } avant = f; }
-      expect(saut).toBeLessThanOrEqual(1 / 60 / DEVANT.monte + 1e-9); bilan.push([`${nom} ${x}`, retours]);
+      // `facade` est la part de la direction la plus ouverte ; la part de l'image qui change est bornée par t426.test.mjs
+      expect(saut).toBeLessThanOrEqual(0.25); bilan.push([`${nom} ${x}`, retours]);
     }
     // monter, descendre (ou l'inverse) : un seul changement de sens par mur ; deux murs au plus autour de ces poses
     expect(bilan.filter(b => b[1] > 3)).toEqual([]);

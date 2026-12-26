@@ -30,7 +30,7 @@ function tache(a: Float32Array[], b: Float32Array[]): number { return Math.max(.
 
 describe('T434 : visages des niveaux allégés', () => {
   let b: Banc;
-  beforeAll(async () => { b = await banc(4); b.P.crowd(makeCrowd().n); await chargerPaquet(b); }, 60000);
+  beforeAll(async () => { b = await banc(4); b.P.crowd(makeCrowd().n); await chargerPaquet(b); });
 
   it('un niveau allégé n’assombrit ni la bouche ni les joues : même clarté que le modèle entier, sur les huit modèles', () => {
     const neuf: number[][] = [[], []], vieux: number[][] = [[], []];
@@ -50,7 +50,7 @@ describe('T434 : visages des niveaux allégés', () => {
     neuf[0].forEach((x, r) => expect(x, `${NOMS[r]} niveau 1`).toBeLessThan(2));
     neuf[1].forEach((x, r) => expect(x, `${NOMS[r]} niveau 2`).toBeLessThan(26));
     expect(somme(neuf[1])).toBeLessThan(0.35 * somme(vieux[1]));
-  }, 60000);
+  });
 
   it('le modèle entier et les mèches gardent leurs normales ; le lot n’a pas d’attribut de plus', () => {
     for (let r = 0; r < 8; r++) {

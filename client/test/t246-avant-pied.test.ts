@@ -29,4 +29,4 @@ it('l’avant du pied posé ne glisse pas, corps intégrés et corps du paquet, 
       expect(apres, `${nom} ${i}, ${v} m/s : pied posé qui glisse`).toBeLessThan(0.002);
     }
   }
-}, 60000);
+});

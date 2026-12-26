@@ -79,9 +79,10 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B644 | T313: no closed fist on the ten fallback profiles (their simplified fingers turn inside out); needs a hand with more rings baked in `tools/humans/` |
 | B645 | T313: fist close up is lumpy, half-closed hand makes a ring in a run, held things not gripped, shadow keeps the open hand; worth it only with a closer camera (T160) |
 | B756 | T398: the 36 pedestrians (`PLACES`) and the crowd dress without looking at each other, and `PLACES` still counts dark hair colours as different; to redo together (`SOSIES=1`) |
-| B775 | T160: from the stage's edge facing the concert audience, the test page draws up to 460,000 triangles (448,000 before T160), over the 350,000 limit |
-| B778 | T421: back to the church, cornice undersides beyond the player's plane float at the top left (its walls seen from behind are not drawn); same before T160 |
-| B779 | T425: ground under an opened building is one flat colour (grey, brown, white), hard-edged against the paving; and the zone generators still write the standing screens of T284 (`fonds`) that the game drops on reading; the church gate posts (±5, 492) have no solid |
+| B775 | T160: from the stage's edge facing the concert audience, up to 460,000 triangles (448,000 before T160; limit 350,000) |
+| B778 | T421: back to the church, cornice undersides beyond the player's plane float at the top left; same before T160 |
+| B777 | T426: a façade corner hides half of him at (387.9; 1107.3), heading 246–258; at (−104.8; 15.2), heading 36, T396's opened object swaps in one frame |
+| B779 | T425: ground under an opened building is one flat colour; zone generators still write the T284 screens; church gate posts (±5, 492) have no solid |
 | B237 | Crowd hair is still a helmet beside a full person (PROGRESS T96). T97 dropped by the owner (23 Dec); code kept on `origin/t97-cheveux-foule` (562efb25), not merged. |
 | B341 | T64d: since the second pass the cube's whole south face is a stair and a light runs up its steps on the beat, so it reads as a stair from about 30 m; from the cabins' door (62.5 m) the cube is still small, between a lamp and the concert banner. If the owner does not find it: a path of light on the ground from the cabins, or a festival-goer climbing it. | later |
 | B343 | T64d: judge on the iPhone the camera that enters the cube (with the back to a face the faces vanish and one sees through it, between the beams of light), and the 0.18 s during which the top hides the player at the start of the jump from the top. The rule (`vueCube`) is tested in vitest; `cameraCube` itself only by its source lines and by per-step measures in a page. | later |

@@ -24,10 +24,10 @@ describe('étreinte entre corps du paquet (B188)', () => {
     // et l'étreinte ne s'ouvre pas pour autant : la main du dessus reste sur l'omoplate, le coude rentré
     // avant T241 : 12,8, 0,7 et 3,7 cm ; premier réglage de T241 : 18,5, 6,7 et 8,6
     expect(colonne).toBeLessThan(16); expect(sous).toBeLessThan(2.5); expect(coude).toBeLessThan(6);
-  }, 60000);
+  });
   it('paumes sur le dos, coudes pliés, aucun bras devant un visage', async () => {
     const l: [string, boolean][] = []; await etreinte(pageDe(b), (n: string, ok: boolean) => l.push([n, ok]), S);
     // T245 (B513) : toute la liste passe, genoux et vitesse des mains compris (genoux −30 à −32°, mains 10,2 cm par image avant)
     expect(l.length).toBeGreaterThanOrEqual(17); for (const [n, ok] of l) expect.soft(ok, n).toBe(true);
-  }, 60000);
+  });
 });
