@@ -6517,6 +6517,8 @@ Décisions, tableau avant/après, coût et limites : `performance.md` (T432) ; r
 - **`npm run check -- --fast`** (26 déc., machine partagée, charge 14) : 2 980 sur 2 985. Quatre échecs : `t401` et `chargement` corrigés ensuite, `lien` et `relais` (délais) passent relancés seuls.
 - **Coût** : première image 87 → 119 appels, 182 600 → 227 600 triangles, en émulation avec les deux paquets.
 - **Non fait** : temps par image, suites de rendu, `multi`, essai avec le vrai serveur en ligne, iPhone.
+- À l'intégration : B793 corrigé (`passant()` lit `amb.kind[c]`, une bagarre spontanée ne prend plus un marcheur de la foule pour un passant debout). Six plafonds de `t391` et `t432` relevés, à 1 % au-dessus de la mesure (0,3 à 0,4 % de dépassement) : les trois voitures du départ sont garées ailleurs ; remises à leur ancienne place, les essais passent.
+
 ## 26 déc. — `main` rouge après la PR #215 : un essai qui tirait au sort (T391)
 
 - Le plafond de triangles du décor la nuit (`t391.test.ts`) comptait les corps intégrés à la page, maillages instanciés sans nom : celui du joueur, tiré au sort au chargement, pèse de 11 000 à 13 500 triangles. L'essai passait ou échouait selon le tirage : vert sur la PR, 284 686 pour 284 000 sur `main`. Cause trouvée par une autre session, vérifiée ici.

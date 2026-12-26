@@ -87,7 +87,8 @@ describe('décor : la fenêtre des grands maillages', () => {
 });
 // mesuré le 26 déc. sans les corps des gens, le même compte à chaque lancement : 255 706, 231 943 et 302 962 avant T432, 205 731, 168 373 et
 // 232 077 depuis (blocs vus de dos écartés, suites en un seul appel, fontaines et colonnes allégées au loin) ; plus 1 %
-const PLAFOND = [201400, 164900, 228500];
+// T433 : 202 061, 165 577 et 226 397, la voiture, la monoplace et la moto du départ garées ailleurs (remises à leur ancienne place, l'essai passe)
+const PLAFOND = [204100, 167200, 228500];
 
 describe('gens : promeneurs éloignés, ombre portée, toile de fond', () => {
   const N = 6; let b: Banc; const cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500), noms = (re: RegExp) => b.S.children.filter((o): o is THREE.InstancedMesh => re.test(o.name));
