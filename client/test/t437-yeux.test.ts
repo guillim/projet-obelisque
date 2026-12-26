@@ -34,7 +34,7 @@ const repeint = (t: Touche | null, r: number) => !!t && t.v > 0.66668 && t.x - M
 
 describe('T437 : les yeux à toutes les distances', () => {
   let b: Banc;
-  beforeAll(async () => { b = await banc(4); b.P.crowd(makeCrowd().n); await chargerPaquet(b); }, 60000);
+  beforeAll(async () => { b = await banc(4); b.P.crowd(makeCrowd().n); await chargerPaquet(b); });
 
   it('les vignettes viennent des géométries du paquet commité (sinon : python3 tools/humans/yeux.py)', () => {
     let c = -1; for (const n of NOMS) { const s = fichierPaquet(`${n}-geo`); for (let i = 0; i < s.length; i++) { c ^= s.charCodeAt(i); for (let k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xedb88320 : 0); } }
@@ -58,7 +58,7 @@ describe('T437 : les yeux à toutes les distances', () => {
     }
     // témoin : sans la vignette, la plupart de ces niveaux n'ont plus la moitié de leurs globes
     expect(perdus / niveaux).toBeGreaterThan(0.6);
-  }, 60000);
+  });
 
   it('les deux matériaux lisent la vignette de leur modèle ; le corps le plus proche garde ses globes ; aucun programme de plus', () => {
     const os = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType), scene = new THREE.Scene(); os.userData = {};

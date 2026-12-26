@@ -43,7 +43,7 @@ function sortie(r: number, g: THREE.BufferGeometry, d0: number, nb: number, fin:
 
 describe('T437 : bonnets de Noël', () => {
   let b: Banc;
-  beforeAll(async () => { b = await banc(8); b.P.crowd(makeCrowd().n); await chargerPaquet(b); }, 60000);
+  beforeAll(async () => { b = await banc(8); b.P.crowd(makeCrowd().n); await chargerPaquet(b); });
 
   it('à chaque niveau, ni le crâne, ni le chignon, ni l’afro ne traversent le bonnet ; sans le rangement, si', () => {
     const nus: number[] = [];
@@ -56,7 +56,7 @@ describe('T437 : bonnets de Noël', () => {
     }
     // témoin : le chignon de f1, les afros de h3 et de f3
     for (const r of [1, 3, 7]) expect(nus[r], NOMS[r]).toBeGreaterThan(0.02);
-  }, 60000);
+  });
 
   it('le bord est bas sur le front, au-dessus des yeux, sur le haut des oreilles et plus bas sur la nuque', () => {
     for (let r = 0; r < 8; r++) {
