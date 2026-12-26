@@ -27,7 +27,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T433 | **A first minute worthy of the square** (look of 26 Dec) | doing | builder-visual | Start faces a works fence; stick forward climbs the car, whose roof hides the player; the first drive rams the race car parked on the same line. Start framed on the obelisk, free path, cars beside it |
-| T436 | **Day ground with light and dark at large scale** (rank 1 of the look of 26 Dec; B117) | doing | builder-visual | One flat grey over half of the frame: luminance spread 0.07 to 0.16 against 0.18 to 0.26 in the references, brightest 5 % at 0.56 to 0.63 against 0.68 to 0.94. Contrast between 5 and 30 m, not a brighter median (T295) |
+| T436 | **Day ground with light and dark at large scale** (rank 1 of the look of 26 Dec; B117) | review | builder-visual | Drifting cloud shadows read by all that is lit, sunlit slabs up, setts unchanged, sun a little warmer. Lower frame, five views: spread 0.106 → 0.121, brightest 5 % 0.61 → 0.66, median 0.53 → 0.54. Night and Christmas unchanged. No draw call. Still under the references. Not seen: open zones, frame time, iPhone |
 | T437 | **Eyes at 8 m and real woolly hats** (B794, B747) | todo | builder-visual | Eyes are dark hollows from 7.5 m; at Christmas the painted wool reads as a swimming cap from 2 m |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
 
@@ -184,6 +184,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B639 | T303: no truly fat body yet | later |
 | B737 | T382 : sol de Tronchet à 37 cm par texel en travers (46 avant T384), budget des textures à 88 % | todo |
 | B746 | Christmas without the people pack: the ten fallback bodies keep bare arms and legs (T393) | todo |
+| B798 | T436: at Christmas the chequered lap start line (`casesDepart`, x 21 to 55, y 0) shows through the ice beside the fir and reads as a paving fault: frost it over in the snow variant | todo |
 | B794 | T434: hollow eyes from 7.5 m (eyeballs lost in simplified lists) | todo |
 | B747 | Christmas: the opaque afros of h3 and f3 come through the woolly hat (13, 20); other players online wear neither hat nor scarf (T393) | todo |
 | B740 | T384 : Tronchet, bossages du n° 7 peu lisibles à l'ombre, branches hautes encore claires | todo |

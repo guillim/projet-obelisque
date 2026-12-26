@@ -113,8 +113,8 @@ export const ombreSurSol = (lum: number, ombre: readonly number[] = OMBRE_JOUR, 
  *  T295 (B622) : sol de jour assombri (`SOL_JOUR`), donc écarts plus petits à teinte égale ; cible 13, proche du rapport
  *  rouge / bleu d'avant (185 / 170) sur des dalles plus sombres, dans les 12 à 18 du propriétaire. Recalé sur une vue de jeu
  *  (vers le soleil, dalles les plus claires). Mesuré ensuite avec ces valeurs, même vue : 6,2 sans teinte, −7,8 à 0,1, 12,1
- *  livré ; sur trois boîtes de dalles à la caméra du jeu : 16, 12 et 10 (158 / 150 / 142, 154 / 148 / 142, 153 / 148 / 143). */
-export const GRANIT_ROUGE_MOINS_BLEU = 13;
+ *  livré (T436 : cible 15 sur des dalles plus claires ; à l'écran 17, 16 et 13 sur trois boîtes au soleil) ; sur trois boîtes de dalles à la caméra du jeu : 16, 12 et 10 (158 / 150 / 142, 154 / 148 / 142, 153 / 148 / 143). */
+export const GRANIT_ROUGE_MOINS_BLEU = 15;
 export const GRANIT_MESURE = { nu: 6.8, par01: 14.9 };
 export const teinteGranit = (cible: number): [number, number, number] => { const t = Math.max(-0.15, Math.min(0.15, (GRANIT_MESURE.nu - cible) / GRANIT_MESURE.par01 * 0.1));
   return [1 - t, 1, 1 + t]; };
@@ -132,7 +132,12 @@ export const SOL_VECU_NUIT = { pivot: 0.64, pente: 0.8 };
 /** (T295, B622) Gain du sol de jour : le sol clair, 60 % de l'image, tenait la médiane de l'image à 154–167 sur 255 quand les
  *  références du propriétaire sont à 80–126. Par le facteur de T291, donc sans opération de plus ; la nuit et Noël gardent 1. */
 export const SOL_JOUR = 0.75;
-export const solVecu = (monde: Monde): [number, number] => monde === 'nuit' ? [1 - SOL_VECU_NUIT.pente * SOL_VECU_NUIT.pivot, SOL_VECU_NUIT.pente] : [monde === 'jour' ? SOL_JOUR : 1, 0];
+/** (T436) Le jour aussi, l'écart de ton du sol est creusé : `SOL_JOUR` vaut au `pivot` (les pavés, qui ne bougent pas), les dalles au
+ *  soleil remontent (× 0,95 à leur luminance cuite de 0,78, contre 0,75), l'enrobé et la crasse descendent un peu. Le plein soleil peut remonter
+ *  parce que l'ombre des nuages (`decor/nuages.ts`) en reprend ailleurs. Mêmes deux nombres, donc aucune opération de plus. */
+export const SOL_VECU_JOUR = { pivot: 0.5, pente: 0.7 };
+export const solVecu = (monde: Monde): [number, number] => monde === 'nuit' ? [1 - SOL_VECU_NUIT.pente * SOL_VECU_NUIT.pivot, SOL_VECU_NUIT.pente]
+  : monde === 'jour' ? [SOL_JOUR - SOL_VECU_JOUR.pente * SOL_VECU_JOUR.pivot, SOL_VECU_JOUR.pente] : [1, 0];
 export const SOL_VECU: { value: [number, number] } = { value: solVecu('jour') };
 /** Ombres cuites sur les façades (T84). Un mur qui regarde le sud (palais nord) reçoit l'ombre de ce qui le précède de `d` m
  *  décalée de `est` × d vers l'est et de `bas` × d vers le bas : même soleil que `SH`. */
@@ -246,6 +251,9 @@ export const OUVERT = { boite: { value: new Matrix4() }, ombre: { value: new Vec
  *  l'ombre dynamique (relue dans la couleur de lumière que Three.js passe à `RE_Direct`) et de `solCuit` (1 = au soleil, que le
  *  matériau baisse avant l'éclairage s'il lit une ombre cuite). Au matériau de ramener ensuite sa couleur vers × `solOmbre`. */
 export const ombreUniquePars = (modele: 'Lambert' | 'Physical'): string => `
+#define NUAGE_PIXEL
+uniform sampler2D uNuages;
+uniform vec4 uNuage;
 uniform vec3 solOmbre;
 uniform vec3 solSoleil;
 uniform vec3 solReflet;

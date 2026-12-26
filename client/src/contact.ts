@@ -3,6 +3,7 @@
 //  - `tachesMat` : atlas des taches d'ombre portée (T36) et de contact ; chaque instance choisit sa tuile (`tuiles`).
 // L'occlusion du sol lui-même (pied des murs, des bassins, des fûts) est peinte dans la texture du sol : voir scene.ts.
 import * as THREE from 'three';
+import { NUAGE_PARS, NUAGE_U, nuageSol } from './decor/nuages';
 import { OMBRE_CUITE, OMBRE_JOUR, OMBRE_SOL, pierreAuSoleil, srgb, tons } from './soleil';
 import { WORLD } from '@shared/world';
 
@@ -138,8 +139,8 @@ export function tachesMat(): THREE.MeshBasicMaterial {
   // T81 : la tache multiplie le sol (au lieu de le recouvrir d'une teinte) par la couleur de l'ombre unique, ramenée à l'espace
   // de l'écran ; une tache d'ombre portée (tuiles 0, 4 et 5) s'efface là où le sol est déjà dans l'ombre cuite, lue par pixel.
   const m = _mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
-  m.onBeforeCompile = sh => { sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.tachePave = TACHE_PAVE; sh.uniforms.solCuit = OMBRE_CUITE;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTuile;\nvarying vec3 vSol;\nvarying vec3 vOmA;\nvarying vec3 vOmB;\nuniform vec3 solOmbre;\nuniform vec3 tachePave;')
+  m.onBeforeCompile = sh => { sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.tachePave = TACHE_PAVE; sh.uniforms.solCuit = OMBRE_CUITE; Object.assign(sh.uniforms, NUAGE_U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTuile;\nvarying vec3 vSol;\nvarying vec3 vOmA;\nvarying vec3 vOmB;\nuniform vec3 solOmbre;\nuniform vec3 tachePave;\n' + NUAGE_PARS)
       .replace('#include <uv_vertex>', `#include <uv_vertex>\n vMapUv.x = ( MAP_UV.x + aTuile ) / ${TUILES.toFixed(1)};`)
       .replace('#include <project_vertex>', `#include <project_vertex>
 	{ vec4 wp = vec4( transformed, 1.0 ), centre = vec4( 0.0, 0.0, 0.0, 1.0 );
@@ -154,7 +155,9 @@ export function tachesMat(): THREE.MeshBasicMaterial {
 	vSol = vec3( ( wp.x + ${WORLD.halfW.toFixed(2)} ) / ${(2 * WORLD.halfW).toFixed(2)}, ( ${WORLD.halfH.toFixed(2)} - wp.z ) / ${(2 * WORLD.halfH).toFixed(2)}, tz );
 	// (T200, B290) les deux teintes de la tache à l'écran, sur sol clair et au plus fort du relevé : par sommet
 	float force = ${ECRAN} * ( aTuile == ${TACHE.CAISSE.toFixed(1)} ? ${CAISSE_FORCE.toFixed(2)} : 1.0 );
-	vOmA = pow( solOmbre * vec3( ${TACHE_SOL.clair.join(', ')} ), vec3( force ) ); vOmB = pow( solOmbre * tachePave, vec3( ${ECRAN} ) ); }`);
+	// (T436) sous un nuage il reste moins de soleil à couper : la tache pâlit d'autant
+	float reste = ${nuageSol('oc.xz')}; vec3 oA = solOmbre * vec3( ${TACHE_SOL.clair.join(', ')} ), oB = solOmbre * tachePave;
+	vOmA = pow( oA / mix( oA, vec3( 1.0 ), reste ), vec3( force ) ); vOmB = pow( oB / mix( oB, vec3( 1.0 ), reste ), vec3( ${ECRAN} ) ); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSol;\nvarying vec3 vOmA;\nvarying vec3 vOmB;\nuniform sampler2D solCuit;')
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
 	{ // un seul texel, lu par les seules taches d'ombre portée de la place : ombre cuite (G) et luminance du sol (R ; sans

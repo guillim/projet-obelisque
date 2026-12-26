@@ -15,6 +15,7 @@ import { enBonnet, HIVER_U, laineDe } from './hiver';
 import { graineTenue, motifDe } from './motifs';
 import { WORLD } from '@shared/world';
 import { OMBRE_U } from '../decor/sol-texture';
+import { NUAGE_PARS, NUAGE_U, nuageEnHaut } from '../decor/nuages';
 import { ombrePlateau, SH } from '../soleil';
 import { FEUX, FEUX_GLSL } from './feux';
 import { ENV_FOULE, GAINS, LUM, partSoleil, REFLET_FOULE, suivreLumiere } from './materiaux';
@@ -187,10 +188,10 @@ function materiau(scene: THREE.Scene, profil: Float32Array): THREE.MeshBasicMate
   m.userData.eclaire = true;
   m.onBeforeCompile = sh => {
     suivreLumiere(scene);
-    Object.assign(sh.uniforms, { uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, ...FEUX, uProfil: { value: profil },
+    Object.assign(sh.uniforms, { uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, ...NUAGE_U, ...FEUX, uProfil: { value: profil },
       uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) } });
     // mêmes termes de lumière que crowdMat (materiaux.ts) : ENV_FOULE, GAINS et REFLET_FOULE sont ses constantes
-    sh.vertexShader = sh.vertexShader.replace('void main() {', `${ENV_FOULE} ${GAINS} ${FEUX_GLSL}
+    sh.vertexShader = sh.vertexShader.replace('void main() {', `${NUAGE_PARS}${ENV_FOULE} ${GAINS} ${FEUX_GLSL}
 attribute float aClasse; attribute float aJambe; attribute float aAnneau; attribute vec2 aCoin; attribute vec3 aShirt; attribute vec3 aBas; attribute vec3 aChev; attribute vec3 aPeau; attribute vec3 aPas;
 uniform vec4 uProfil[ ${profil.length / 4} ]; uniform sampler2D uOmbre; uniform vec4 uOmbreK; uniform vec3 uSun; uniform vec3 uSunDir; uniform float uEnv; varying vec3 vLit; varying vec3 vAlb; varying float vH;
 void main() {`)
@@ -206,7 +207,7 @@ void main() {`)
 	transformed.xz *= 1.0 + ${(GROS - 1).toFixed(2)} * clamp( ( distance( instanceMatrix[ 3 ].xyz, cameraPosition ) - ${GROS_D[0].toFixed(1)} ) / ${(GROS_D[1] - GROS_D[0]).toFixed(1)}, 0.0, 1.0 );
 	vec3 wn = normalize( mat3( instanceMatrix ) * nj ), wp = ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz;
 	vec2 gs = vec2( wp.x, -wp.z ) + uOmbreK.zw * max( wp.y, 0.0 );
-	float soleil = ${partSoleil('gs')};${ombrePlateau('wp', 'soleil')}
+	float soleil = ( ${partSoleil('gs')} ) * ${nuageEnHaut('wp')};${ombrePlateau('wp', 'soleil')}
 	vec3 alb = aClasse > 3.5 ? aPeau : aClasse > 2.5 ? aChev : aClasse > 1.5 ? aBas : aShirt;
 	alb *= 1.0 + ( aClasse > 3.5 ? GAIN_PEAU : aClasse > 2.5 ? GAIN_CHEV : aClasse < 1.5 ? GAIN_HAUT : 0.0 ) * min( uEnv, 1.0 );
 	vAlb = alb;

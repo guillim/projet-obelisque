@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { groundAt, surfaceAt } from '@shared/world';
 import { hypot } from '@shared/maths';
 import { LUM } from './personnages/materiaux';
+import { NUAGE_PARS, NUAGE_U, nuageEnHaut } from './decor/nuages';
 import { JOUR } from './soleil';
 
 export const PART_MAX = 144;
@@ -62,9 +63,9 @@ export function buildEffects(scene: THREE.Scene): Effects {
   geo.instanceCount = PART_MAX;
   const uT = { value: 0 };
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uT, uVent: { value: new THREE.Vector2(VENT_XZ[0], VENT_XZ[1]) }, map: { value: tex }, uSun: LUM.uSun, uSky: LUM.uSky },
+    uniforms: { uT, uVent: { value: new THREE.Vector2(VENT_XZ[0], VENT_XZ[1]) }, map: { value: tex }, uSun: LUM.uSun, uSky: LUM.uSky, ...NUAGE_U },
     transparent: true, depthWrite: false,
-    vertexShader: `uniform float uT; uniform vec2 uVent; uniform vec3 uSun; uniform vec3 uSky;
+    vertexShader: `${NUAGE_PARS}uniform float uT; uniform vec2 uVent; uniform vec3 uSun; uniform vec3 uSky;
 attribute vec3 aPos; attribute vec3 aVel; attribute vec4 aVie; attribute vec4 aCol;
 varying vec3 vUv; varying vec4 vCol;
 void main() {
@@ -78,7 +79,7 @@ void main() {
 	gl_Position = projectionMatrix * mv;
 	// hauteur au-dessus du sol de naissance, en parts de la hauteur où le bas de la bouffée fond : le sol ne la coupe plus d'un trait
 	vUv = vec3( position.xy + 0.5, ( c.y - aPos.y + 0.2 + viewMatrix[ 1 ][ 1 ] * q.y * taille ) / ( 0.3 * taille ) );
-	vec3 lum = ( uSun * ${PART_SOLEIL.toFixed(2)} + uSky * ${PART_CIEL.toFixed(2)} ) * ${(1 / LUMIERE_JOUR).toFixed(4)}; lum = mix( lum, vec3( dot( lum, vec3( 0.3, 0.59, 0.11 ) ) ), 0.5 );
+	vec3 lum = ( uSun * ${nuageEnHaut('c')} * ${PART_SOLEIL.toFixed(2)} + uSky * ${PART_CIEL.toFixed(2)} ) * ${(1 / LUMIERE_JOUR).toFixed(4)}; lum = mix( lum, vec3( dot( lum, vec3( 0.3, 0.59, 0.11 ) ) ), 0.5 );
 	vCol = vec4( aCol.rgb * lum * ( 0.84 + 0.36 * q.y ), aCol.a * smoothstep( 0.0, 0.12, age ) * pow( 1.0 - age, 1.3 ) );   // dessus éclairé
 }`,
     fragmentShader: `uniform sampler2D map; varying vec3 vUv; varying vec4 vCol;
