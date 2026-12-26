@@ -6800,6 +6800,38 @@ Les temps viennent de passages alternés sous le verrou, avant la fusion de `mai
 ## T444 (fin) : fusion et départs essayés (26 déc.)
 Essais courts dans Chrome (rendu logiciel, 844 × 390, page construite, `#boucle` pour les crochets) : SE CONNECTER à deux pages sur le serveur local (chacune voit l'autre), sans serveur (message puis solo), JOUER dès son apparition puis marche et MONTER, `tex/` et `zones/` refusés, `tex/` sans réponse (abandon par fichier à 15 s), page cachée 8 s pendant le chargement : aucune erreur de page. JOUER apparaît entre 26 et 63 s selon l'essai (deux pages chargées à la suite pour les plus longs). Limite : B817. `zones/` n'est pas demandé au départ.
 
+## T474 — Le premier dessin de chaque état (26 déc., builder, branche `t474-premier-dessin`)
+
+**Lu, pas mesuré sur iPhone.** ANGLE, moteur Metal, branche `main` : `ContextMtl::setupDrawImpl` appelle `ProgramExecutableMtl::setupDraw`, qui demande l'état à `PipelineCache::getRenderPipeline` ; absent, il est fabriqué sur place par `newRenderPipelineStateWithDescriptor`, sans tâche de fond. La clé est `RenderPipelineDesc` (`mtl_state_cache.h`) : fonctions des deux nuanceurs, format, pas et cadence des sommets, mélange, masque, formats de la cible, échantillons, couverture, sorte de primitive. La liaison, elle, ne prépare que les bibliothèques Metal (`ProgramMtl::link`). Le cache est rogné aux 64 plus récents dès 96 états (`mtl_pipeline_cache.h`, `TrimCache` ; mêmes valeurs dans la branche Safari 7623 de WebKit). Dans WebKit, `drawElements` part sans attendre, `clientWaitSync` et `getProgrami` attendent la réponse, et tous les contextes WebGL passent par une seule file (`RemoteGraphicsContextGL.cpp`) : laisser plusieurs lots en vol ne ferait donc rien compiler en parallèle.
+Sources : https://github.com/google/angle/tree/main/src/libANGLE/renderer/metal ; https://github.com/WebKit/WebKit/tree/main/Source/WebKit (`GPUProcess/graphics/RemoteGraphicsContextGL.cpp`, `WebProcess/GPU/graphics/`). Un témoignage de développeur (https://dev.to/furic/unity-webgl-safari-hang-the-first-draw-shader-stall-43f2) décrit le même arrêt au premier dessin sur Safari ; non vérifié.
+
+**Supposé.** Que les 30 à 60 s du propriétaire viennent de là ; que Metal garde lui-même les états rognés par ANGLE. Le relevé des lots sur son iPhone tranchera la première.
+
+**Mesuré en émulation (rendu logiciel ; ce ne sont pas des temps d'iPhone).**
+
+| | avant (T472) | après |
+|---|---|---|
+| `lots`, dessins neutralisés, médiane de 4 alternés | 2,61 s | 1,24 s |
+| `lots`, vrais dessins, machine chargée, 3 passages alternés | 59,5 ; 46,7 ; 42,4 s | 45,6 ; 51,7 ; 45,6 s |
+| processeur du processus graphique jusqu'à prêt, les mêmes | 69,3 ; 68,3 ; 64,0 s | 64,1 ; 69,0 ; 63,1 s |
+| plus longue tâche bloquante, les mêmes | 2,70 ; 1,72 ; 1,92 s | 1,54 ; 1,56 ; 1,32 s |
+| états distincts, hors reflets du ciel | 150 | 148 |
+| états jamais préparés, créés pendant 324 vues de jour | 2 | 0 |
+| programmes liés jusqu'à prêt | 152 ou 154 | 150 |
+
+Conclusion : à un triangle par état, la durée des lots ne bouge pas de façon mesurable. Cela confirme T472 : le coût est la compilation. Seul le travail du fil principal baisse (1,4 s ici), et la plus longue tâche, parce que les lots sont plus courts (75 milliers de caractères au lieu de 150, et une seule variante par lot).
+
+**Trouvé en route.** Les gabarits des corps éloignés du paquet avaient des normales en nombres flottants, les vrais des octets depuis T434 : deux états, parmi les plus longs, naissaient en jeu au premier fondu. Et l'image du départ, scène cachée depuis T472, faisait lier quatre programmes sans lumière par `jumeler`.
+
+**Où est le reste.** Code vivant de 151 programmes : 2,96 M de caractères. Variantes tramées 43 programmes, 28 % ; matières d'origine remplacées par les photos 17, 10 % (B825) ; mêmes nuanceurs avec et sans instance 8, 5 % (B824). Les variantes tramées restent : `discard` dans le programme ordinaire coûterait par pixel.
+
+**Cache d'ANGLE simulé sur la suite des dessins.** 204 états fabriqués avant, 199 après, pour un peu moins de 165 distincts ; en visite de jour 242 refaits avant, 214 après, sur 324 vues prises au hasard de la place ; 49 états par image en médiane, 67 au plus.
+
+**Images.** 38 vues sans paquets et 38 avec, avant et après : 0 pixel différent, mêmes appels, mêmes triangles. Page réelle ouverte une fois après chargement : aucune erreur de WebGL ni de page.
+
+**En jeu.** Jour et nuit (324 vues chacune) : aucun programme et aucun état neuf. **Noël : pas réglé, et pas nouveau** : les programmes sont liés dans le noir, mais 72 états naissent après (38 jusqu'à la sortie de la cabine, 34 dans les vues suivantes), autant avant cette tâche. Si l'hypothèse se confirme, ce sont autant d'arrêts au premier regard sur iPhone ; `dessinsReduits` permettrait de les fabriquer dans le noir.
+
+**Artefact.** Dessins neutralisés, une tâche native de 1,8 à 5 s (attente du processus graphique) suit la dernière image, contre 0,9 à 2,5 s avant ; avec de vrais dessins la plus longue tâche baisse.
 
 ## T473 — Écran de chargement : une phrase toutes les 2 s, de la vie en continu (26 déc., builder-visual, branche `t473-ecran-rythme`)
 Règles : `docs/domaines/performance.md`, « A loading screen worth watching ». Demande : 90 % du temps sur « On accroche le soleil… », phrase à changer toutes les 2 s, animations plus rapprochées.

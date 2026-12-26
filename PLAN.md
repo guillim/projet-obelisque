@@ -28,11 +28,9 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 |---|---|---|---|---|
 | T457 | **Heavy bakes off the main thread** (ground, wall, clouds, hair), same pixels | todo | builder | After T444 |
 | T472 | **Honest time left on a slow graphics chip** (B817): chip tried early, three speeds, `lots` shows ten themes | review | builder | iPhone not verified; table in `PROGRESS.md` |
-| T471 | **City map** (owner, 26 Dec): an icon beside the emote button opens a map of every playable place, the rest of Paris greyed, to find one's way | todo | builder-visual | After T444 is on `main` |
-| T451 | **More relief and detail on the ordinary Haussmann buildings** of the route (owner, 26 Dec) | doing | builder-visual | three packs, inside their budgets |
-| T470 | **Saint-Augustin church, rider statue, chapel and square** of `augustin` (owner, 26 Dec) | doing | builder-visual | Then façades, ground and trees after T451 |
 | T455 | **Join `augustin` to the boulevard**, then its façades, church and life | todo | builder-visual | After T451, T452 and T454 |
 | T455 | **Join `augustin` to the boulevard**, then its façades, church and life | doing | builder-visual | After T451, T452 and T454 |
+| T474 | **First draws** (T444): one triangle per render state | review | builder | Compiling is the cost: no measurable gain. Branch `t474-premier-dessin` |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
 
 ## Backlog (not ordered, not started)
@@ -201,6 +199,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B717 | T363 : brouillon `rue` autour d'une place à monument : façades et voitures manquent derrière | todo |
 | B722 | T371: re-bake the 300-triangle crowd bodies: their switch shows (h4) | todo |
 | B816 | (T444) `hd.mjs` décrit encore l'ancien départ ; finesse au minimum, les photos lient 19 programmes en jeu | todo |
+| B817 | (T444) En rendu logiciel l'écran annonce « quelques secondes » 20 s avant la fin (préparation GPU `lots` 17 s contre 0,9 au barème) : à lire sur iPhone | todo |
+| B824 | (T474) Eight programs differ only by one instance: share them (−5 % of shader code, a few vertex operations) | todo |
+| B825 | (T474) Original materials of the photos: 17 programs, 10 %, only if photos are withdrawn | todo |
 
 ## For later: multiplayer and server deployment
 
