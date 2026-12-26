@@ -102,6 +102,8 @@ export function matriceMassif(m: THREE.Matrix4, x: number, y: number, hs: number
 
 /** Nombres par image dans la liste des massifs (`lointain.ts`) : x, y (simulation), échelle verticale, échelle horizontale, ton. */
 export const CARTE_N = 5;
+/** Hauteur et largeur (m) qu'aucune image de massif ne dépasse à l'échelle 1. */
+const CIME_MASSIF = 16;
 /** T392 : part de la largeur donnée par la liste (les images neuves emplissent mieux leur cadre ; moins de surface tramée). */
 const ETROIT_MASSIF = 0.82;
 let materiau: THREE.Material | null = null;
@@ -125,6 +127,20 @@ export function massifsJardin(scene: THREE.Scene, liste: readonly number[], gard
   // T283 : les `garde` premières images (terrasses) restent quand la zone remplace ce maillage (zones/zones.ts)
   if (wm) { wm.name = 'tuileries-massifs'; wm.userData.garde = garde; }
   return wm;
+}
+
+/** T495 : les images de la fin du jardin et du Carrousel (`louvre-massifs`), que les lieux de l'est remplacent. Écartées par le champ ;
+ *  leurs bornes sont posées ici : le drapeau `MASSIF_DRAPEAU` de leurs matrices fausserait celles que Three.js calcule. */
+export function massifsLouvre(scene: THREE.Scene, liste: readonly number[]): THREE.InstancedMesh | null {
+  const wm = cartesMassifs(scene, liste); if (!wm) return null;
+  wm.boundingBox = bornesMassifs(liste); wm.boundingSphere = wm.boundingBox.getBoundingSphere(new THREE.Sphere());
+  wm.name = 'louvre-massifs'; wm.frustumCulled = true; return wm;
+}
+/** Boîte (repère de rendu) où tiennent toutes les images d'une liste, tournées comme on veut autour de leur axe. */
+export function bornesMassifs(liste: readonly number[]): THREE.Box3 {
+  const b = new THREE.Box3(), p = new THREE.Vector3();
+  for (let k = 0; k < liste.length; k += CARTE_N) { const l = liste[k + 3] * CIME_MASSIF / 2; for (const s of [-1, 1]) b.expandByPoint(p.set(liste[k] + s * l, s < 0 ? 0 : liste[k + 2] * CIME_MASSIF, s * l - liste[k + 1])); }
+  return b;
 }
 
 export interface ArbresLoin {
