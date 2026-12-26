@@ -29,7 +29,7 @@ import { brasTel, coupOeil, poserTel } from './telephone';
 import { brasSelfie, brasTenu, poserSelfie, poserTenu } from './selfie';
 import { silhouettes, type Silhouettes } from './silhouettes';
 import { JEAN, HAUTS, BAS, ORIGINE_HAUT, ORIGINE_BAS, MONDE, hautMonde, basMonde, habitsHiver } from './tenues';
-import { bordBonnet, HIVER_U } from './hiver';
+import { HIVER_U, codeJoueur } from './hiver';
 import { basPlace, coiffurePlace, hautPlace, modelePlace } from './sosies';
 import { splitPlanes, patch, crowdMat, texturerFoule, matFondu, suivreLumiere, ombreRecue, SKIN_LIGHT } from './materiaux';
 import { duvet } from './meches';
@@ -73,6 +73,8 @@ export interface People {
   hide(i: number): void;
   /** Prépare l'image : niveau de détail selon la distance à (cx, cz) ; avec cam, les personnes simplifiées hors du champ ne sont pas dessinées. */
   commit(cx?: number, cz?: number, cam?: THREE.Camera): void; profileOf(i: number): number;
+  /** Code de motif de la personne i (sa laine et son bonnet, hiver.ts) ; vrai si son corps porte lui-même son bonnet (corps du paquet, T437). */
+  code(i: number): number; coiffe(i: number): boolean;
   /** Hauteur du haut de la tête de la personne i debout (m, cheveux compris), selon son profil : les bulles d'émoji s'y posent. */
   height(i: number): number;
   /** Paquet des personnes proches (T74) : ajoute un modèle (proches.ts) qui remplace les profils d'aujourd'hui `profils` chez les
@@ -443,6 +445,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   // et quel motif (un promeneur : sa place ; une personne des foules : sa tenue, la même dans son corps de foule ; un joueur : rien)
   const objets = accessoires(n, scene), accK = new Float32Array(n).fill(1), accFin = new Float64Array(n).fill(DEGAGE_S);
   const graine = (i: number): number => genre[i] === GENRE_PROMENEUR ? grainePromeneur(i) : tenRang[i] >= 0 ? graineTenue(ten, i * 12) : -1;
+  /** Code de motif (motifs.ts) de la personne i : sa graine, ou celui de son joueur. */
+  const codeJ = new Float32Array(n).fill(MOTIF_JOUEUR), codeDe = (i: number): number => { const g = graine(i); return g >= 0 ? motifDe(g) : genre[i] === GENRE_JOUEUR ? codeJ[i] : 0; };
   // Nuit du festival (T64c) : une personne des foules porte le haut et le bas de festival tirés de sa graine, dans ses deux corps
   // comme dans sa silhouette (tenues.ts) ; le jour, rien ne change.
   const tenueMonde = (sh: THREE.BufferAttribute | THREE.InstancedBufferAttribute, ba: THREE.BufferAttribute | THREE.InstancedBufferAttribute, k: number, t: ArrayLike<number>, o: number): void => {
@@ -617,7 +621,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     limit() { /* le nombre d'instances est recalculé à chaque image */ },
     look(i, profile, shirt, g = GENRE_PROMENEUR, tenue) { prof[i] = ((profile % PROFILE_COUNT) + PROFILE_COUNT) % PROFILE_COUNT; genre[i] = g;
       tenRang[i] = tenue ? tenue.rang : -1; if (tenue) ten.set(tenue.t.subarray(tenue.o, tenue.o + 12), i * 12);
-      eff[i] = cible(i); c.setHex(shirt); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; },
+      eff[i] = cible(i); codeJ[i] = codeJoueur(shirt, prof[i]); c.setHex(shirt); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; },
     hide(i) { vis[i] = 0; wasFar[i] = 0; },
     os(i, b, out, repos) {
       if (!vis[i] || lent[i] > LENTILLE.tenu) return false; const k = (i * NB + b) * 12, m = mats; repos.copy(rest[eff[i]][b]);
@@ -740,7 +744,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         else { m.shirt.setXYZ(k, !m.bas && genre[i] === GENRE_JOUEUR ? -1 - col[i * 3] : col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
           // un joueur garde la couleur de son pantalon d'aujourd'hui
           if (genre[i] === GENRE_JOUEUR) m.bas?.setXYZ(k, JEAN[0], JEAN[1], JEAN[2]); else m.bas?.setXYZ(k, -1, 0, 0);
-          m.chev?.setXYZW(k, -1, 0, 0, 1); m.motif?.setW(k, genre[i] === GENRE_JOUEUR ? MOTIF_JOUEUR : 0); }
+          m.chev?.setXYZW(k, -1, 0, 0, 1); m.motif?.setW(k, codeDe(i)); }
         // mains qui se ferment (T313, corps du paquet au niveau proche) : après les os de la ligne, effacées avant la distance de coupure comme les expressions
         if (lvl === 0 && m.bas) { const f = cx === undefined || cz === undefined ? 1 : 1 - sstep(EX_FADE[0], EX_FADE[1], hypot(px[i] - cx, pz[i] - cz));
           m.data[k * ROW + NB * 12 + 2] = poings[i * 2] * f; m.data[k * ROW + NB * 12 + 3] = poings[i * 2 + 1] * f; }
@@ -777,7 +781,9 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           if (k > 0) { palier[i] = palierPieton(d, palier[i]); vifs!.ajouter(i, s, palier[i]); } else palier[i] = 0;
           if (k < 1) ajouter(i, eff[i], lvl, mats, i * NB * 12, Math.max(k, lent[i])); else corpsN[i]++;
         }
-        if (eff[i] >= PROFILE_COUNT) { const g = graine(i); if (g >= 0) objets.poser(eff[i] - PROFILE_COUNT, g, mats, i * NB * 12, cam ? hypot(px[i] - cam.position.x, pz[i] - cam.position.z) : cx !== undefined && cz !== undefined ? hypot(px[i] - cx, pz[i] - cz) : 0, accK[i] * (1 - lent[i]), tenRang[i] >= 0); }
+        if (eff[i] >= PROFILE_COUNT) { const g = graine(i), d = cam ? hypot(px[i] - cam.position.x, pz[i] - cam.position.z) : cx !== undefined && cz !== undefined ? hypot(px[i] - cx, pz[i] - cz) : 0, f = tenRang[i] >= 0;
+          if (g >= 0) objets.poser(eff[i] - PROFILE_COUNT, g, mats, i * NB * 12, d, accK[i] * (1 - lent[i]), f);
+          if (HIVER_U.uHiver.value) objets.coiffer(i, eff[i] - PROFILE_COUNT, codeDe(i), mats, i * NB * 12, d, 1 - lent[i], f); }
       }
       objets.fin(); vifs?.fin();
       for (const pm of meshes) for (const m of pm) m.vus = m.im.count;
@@ -793,6 +799,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       { const m = shadow.instanceMatrix.array, n0 = ns * 16; for (let k = crowdBlobs * 16 - 1; k >= 0; k--) m[n0 + k] = crowdBlob[k]; for (let k = 0; k < crowdBlobs; k++) tuile.array[ns++] = TACHE.CORPS; }
       shadow.count = ns; shadow.instanceMatrix.needsUpdate = tuile.needsUpdate = true;
     },
+    code: codeDe,
+    coiffe: i => eff[i] >= PROFILE_COUNT,
     modelePret(rang) { return corpsDe(rang) >= 0; },
     doublures(pref) { doubl = pref; attente = true; },
     aveugle: () => toutEchanger,
@@ -808,7 +816,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const vari = new Float32Array(variantes.length * 4), cv = new THREE.Color();
       variantes.forEach(([hex, peau], j) => { if (hex === null) vari[j * 4] = -1; else { cv.setHex(hex); vari.set([cv.r, cv.g, cv.b], j * 4); } vari[j * 4 + 3] = peau; });
       mod.poing = mesurerPoing(mod.pos, mod.bi, mod.bw, mod.listes.find(l => !l.coupe)!.idx[0], mod.joints, OS_MAINS, OS_AVANT_BRAS)?.u; poingsU.push(mod.poing ?? POING_NUL);
-      const C0 = corriger(mod.joints), pf = meshes.length; objets.modele(pf - PROFILE_COUNT, mod); rest.push(mod.joints); corr.push(C0); hautProche.push(mod.hauteur);
+      const C0 = corriger(mod.joints), pf = meshes.length; objets.modele(pf - PROFILE_COUNT, mod, rang); rest.push(mod.joints); corr.push(C0); hautProche.push(mod.hauteur);
       aligner(C0, mod.joints, ha => paume([mod], ha, mod.joints[ha])); finFoule(rang, mod);
       const slot = slotDe[pf] = FOULE.findIndex(mo => mo.rang === rang);
       // T391 : le troisième niveau est la liste du niveau fin de la foule (mêmes sommets, mêmes textures, sans les triangles qui ne se voient pas à 7 m)
@@ -879,7 +887,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       let envoyee = false; bones.onUpdate = () => { envoyee = true; };
       // Un maillage par niveau (premiers rangs, milieu, fond) et par modèle, chacun ses sommets (aucune texture).
       // Ordre de rendu : premiers rangs d'abord (les rangs cachés derrière sont écartés par le test de profondeur avant d'être peints).
-      const mats = FOULE.map((mo, s) => { const corps = corpsMotif(mo.joints[B.upperarm_l]); const moy = mesurerMotif(mo.rang, geos[s][0], corps); return [false, true].map(c => crowdMat(bones, mo.lum, scene, corps, moy, c, coupeTenue(mo.rang), bordBonnet(mo.rang))); });
+      const mats = FOULE.map((mo, s) => { const corps = corpsMotif(mo.joints[B.upperarm_l]); const moy = mesurerMotif(mo.rang, geos[s][0], corps); return [false, true].map(c => crowdMat(bones, mo.lum, scene, corps, moy, c, coupeTenue(mo.rang), mo.rang)); });
       // profils des silhouettes : mesurés sur les corps posés dans chaque maintien à l'arrêt (l'attente, boucle 3, et les maintiens
       // de B161, boucles 6 et suivantes ; première image)
       const sil = silhouettes(cap, scene, geos, data, s => CROWD_F.flatMap((_, l) => l === 3 || l >= 6 && l < POSE_PAS ? [(s * par + base[l]) * ROW] : []), FOULE.map(mo => mo.joints[B.thigh_l][1]));

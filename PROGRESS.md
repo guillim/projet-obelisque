@@ -6520,6 +6520,18 @@ Décision, causes et règle : `personnages.md` (T434) ; coût : `performance.md`
 - **Noël** : les mèches de f3 et h3 ne hérissent plus la laine peinte ; à (13, 20), cap 1,4, rien ne change à l'image : c'est le volume opaque de l'afro qui dépasse du bonnet (B747).
 - **Non fait** : temps par image, suites de rendu, multijoueur, iPhone, bascules image par image ; de nuit et à Noël, vu de trois quarts à 4 m seulement (à Noël, deux des quatre personnes par modèle sont hors du cadre).
 
+## T437 — Des yeux à toutes les distances, de vrais bonnets à Noël (26 déc., builder-visual, branche `t437-yeux-bonnets` depuis `origin/plan-t437`)
+
+Décisions, règles et limites : `personnages.md` (T437, deux paragraphes) ; coût : `performance.md` (T437). Deux commits : les yeux, puis les bonnets.
+
+- **Yeux.** Voie retenue : une vignette du modèle entier vu de face, posée par le nuanceur au même point du visage. Écartées : remettre les globes et les paupières dans les listes (des triangles à chaque niveau, cachés derrière la peau simplifiée) et refaire le paquet. Les quatre niveaux de la foule en profitent sans rien de plus.
+- **Bonnets.** Le plus rentable est le rangement du crâne (`tasser`) : une fois chignon et afro sur le volume du bonnet, le bonnet en volume et la laine peinte ont la même silhouette, donc le premier peut s'effacer en trame sur la seconde.
+- **Pièges.** Le rang d'un modèle parmi les corps arrivés n'est pas son rang dans le manifeste : posés avec le premier, les bonnets flottaient à 15 cm au-dessus des têtes. Le poing (T313) réécrit `transformed` : le rangement s'y ajoute en différence. Une texture créée au chargement tire un identifiant avec `Math.random` : la couleur du joueur des pages de test change.
+- **Mesuré** (même script, base et branche, Noël) : (78, −64) cap 135° : 124 → 123 appels, 380 096 → 379 256 triangles, 15 → 22 bonnets dessinés ; (13, 20) cap 1,4 : 102 → 102, 247 996 → 244 208 ; 236 programmes des deux côtés ; page + 18,2 Ko.
+- **Regardé** (667 × 297 à 2, rendu logiciel) : yeux de jour, de face et de trois quarts, 4 m, 8 m (deux niveaux) et 12 m ; bonnets à Noël à 2, 4, 5, 8, 10 et 12 m  ; joueur (trois profils) en courant, bascule de forme de 5,4 à 6,8 m et fondu de 13,6 à 17,1 m, image par image ; foule à (78, −64) ; de nuit au festival, h1 et f3 à 4 et 8 m.
+- **Essais** : `t437-yeux.test.ts` (3), `t437-bonnets.test.ts` (5), avec témoins : sans la vignette plus de six niveaux sur dix ont perdu la moitié des globes ; sans le rangement f1, h3 et f3 sortent du bonnet de plus de 2 cm. Adaptés : `t393-gens`, `accessoires`, `motifs`, et `noel.mjs` (suit mon écharpe ; non lancé).
+- **Contrôle** : `check --fast` (machine partagée, 20 min 44 s) : tsc et build verts, vitest coupé à son plafond, docs rouge. Trois échecs réels, corrigés : la carte des fichiers, le monde factice d'`alloc-noel`, la liste des tableaux par personne de `t245-reprise`. Les 159 fichiers restants relancés : 158 passés, `file-joueur` au-delà de 60 s sous la charge, passé seul (4 essais) ; `docs` et tsc verts ensuite. `la-haut`, échoué dans la première passe chargée, est passé dans la seconde.
+- **Non fait** : temps par image, suites de rendu, multijoueur, iPhone ; un autre joueur en tenue d'hiver n'a pas été vu en ligne.
 ## T426 — La façade s'ouvre et se referme en fondu (26 déc., builder-visual, branche locale `t426-fondu`)
 
 - **Mesure d'abord** (`suivre`, `test/lieu/cadre.mjs`) : à chaque image de 1/60 s, la caméra du jeu et son lissage au mur ; 16 × 8 rayons, première face et première face dessinée ; même point du décor, part effacée d'une image à l'autre ; moyenne sur l'image. Un fondu plein cadre vaut 0,076 par image.
