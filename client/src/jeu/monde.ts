@@ -28,6 +28,7 @@ import { makeGoals, type Mover } from '@shared/but';
 import { makeCrepes, seedCrepes } from '@shared/crepes';
 import { makeCrowd, SPEC_N } from '@shared/concert';
 import { buildConcertView } from '../concert';
+import { TACHES_NUIT } from '../decor/public-nuit';
 import { addAmbient, AMB_N } from '@shared/ambiance';
 import { asseoirPlace } from '@shared/comportements/margelles';
 import { reserver, ZGAREES_PAR, ZGENS_N } from '@shared/comportements/vie-zones';
@@ -129,7 +130,7 @@ export const PED_AMB = 36, PROMO_N = 6, PED_N = PED_AMB + PROMO_N, SLOT_PED = 0,
 // places de détail de la foule (T83) : NEAR_SPEC personnes des foules proches de la caméra en personnage complet, le plus proche d'abord (concert.ts)
 export const SLOT_SINGER = SLOT_MAX, NEAR_SPEC = 24, SLOT_SPEC = SLOT_MAX + 1;
 await etape('personnes');
-export const people = horsDevant(scene, s => buildPeople(s, SLOT_MAX + 1 + NEAR_SPEC, SPEC_N + AMB_N + ZGENS_N));
+export const people = horsDevant(scene, s => buildPeople(s, SLOT_MAX + 1 + NEAR_SPEC, SPEC_N + AMB_N + ZGENS_N + TACHES_NUIT));
 performance.mark('obelisque:personnes');
 await etape('crepes');
 // Trace pour les tests (multi.mjs) : pose du dernier promeneur annoncé (out : envoyé par moi au moment du coup, in : reçu)
@@ -159,7 +160,7 @@ for (let i = 0; i < PED_N; i++) { const p = placeDe(i); people.look(SLOT_PED + i
 await etape('concert');
 export const crowd = reserver(asseoirPlace(addAmbient(makeCrowd(), world.props)));
 await etape('foule-corps');
-const corpsFoule = people.crowd(crowd.n);
+const corpsFoule = people.crowd(crowd.n + TACHES_NUIT);
 await etape('concert-vue');
 export const concertView = buildConcertView(people, crowd, corpsFoule, SLOT_SINGER, SLOT_SPEC, NEAR_SPEC);
 goals.public = crowd;   // T311 : des promeneurs vont se joindre au public
