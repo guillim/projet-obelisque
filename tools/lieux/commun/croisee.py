@@ -10,8 +10,10 @@ import brouillon as B
 import facades as FC
 import facade_gare as FG
 import gare as GA
+import oeuvres as OE
 import plan_lieu as PLN
 import sol_lieu as SL
+import vitrage as VT
 import volumes as VO
 from mobilier_rue import rue
 from repere import Repere, RepereLieu, aire_s, bandes, dedans, oreilles
@@ -42,14 +44,14 @@ def construire(nom, fiche):
 
 
 class Croisee(B.Brouillon):
-    FEUILLE = FeuilleCroisee
+    FEUILLE, FERMETURE_LEGERE = FeuilleCroisee, True
 
     def __init__(self, nom, fiche, d):
         st = fiche['paquet']['style']; j = RepereLieu(*st['repere']).jeu
         # vérandas, kiosques et édicules du relevé ne sont pas des immeubles ; `bordures` ferme celles que la Ville laisse ouvertes
         d = {**d, 'batiments': [b for b in d['batiments'] if len(b.get('s', ())) > 2 and abs(aire_s(b['s'])) > 60 and not any(dedans([tuple(p) for p in b['s']], *j(*q)) for q in st.get('retirer', []))]}
         d['ville'] = {**d['ville'], 'bordures': d['ville']['bordures'] + [{'l': [list(j(*l[k:k + 2])) for k in range(0, len(l), 2)]} for l in st.get('bordures', [])]}
-        super().__init__(nom, fiche, d); self.FA = FG.Monuments(self.O, self.F, 0.4)
+        super().__init__(nom, fiche, d); self.FA = FG.Monuments(self.O, self.F, 0.4); self.modeles, self.perces = [], set()   # T453 : modèles vus de près ; murs percés de vitres, sans mur de fond
         for q in st.get('bordures_aussi', []): self.p.chaussee |= self.p.chaussee_aux_bordures(*q)     # une voie que ses bordures séparent des autres
         self.p.chaussee &= ~self.p.masque(st.get('trottoirs_aussi', []))                                     # un parvis que la Ville ne borde pas de tous côtés
 
@@ -73,13 +75,13 @@ class Croisee(B.Brouillon):
     def v_gare(self, v):
         x, y, rot = v['axe']; R = FG.Rasant(self.FA.P, x, y, math.radians(rot)); (a, b), (c, d) = v['pavillons']; e, f, av = v['centre']; r = v['retrait']; P = lambda *q: [R.p(*k) for k in q]
         for m, h in ((P((a, 0.6), (b, 0.6), (b, 16), (a, 16)), v['haut'] + 4), (P((c, 0.6), (d, 0.6), (d, 16), (c, 16)), v['haut'] + 4), (P((d, r + 0.6), (a, r + 0.6), (a, 16), (d, 16)), v['haut_centre'])): self.masse(m, h)
-        self.pieds(R, FG.gare(self.FA, R, v))
+        k = len(self.murs_sol); self.pieds(R, FG.gare(self.FA, R, v)); self.perces |= {tuple(m) for m in self.murs_sol[k:k + 5]}
 
     def v_hotel(self, v):
         """Îlot rectangulaire [x, y, demi-longueur, demi-profondeur, degrés], aux façades de l'atlas sur ses quatre côtés."""
         x, y, a, b, rot = v['ilot']; R = Repere(None, x, y, math.radians(rot)); c = [R.p(*q) for q in ((-a, -b), (a, -b), (a, b), (-a, b))]; h = FC.haut_maison(v['etages']); self.masse(c, h + 2)
         for i, (p, q) in enumerate(zip(c, c[1:] + c[:1])):
-            L = math.dist(p, q); t = ((q[0] - p[0]) / L, (q[1] - p[1]) / L); n = (t[1], -t[0]); self.murs_sol.append((*p, *q, *n)); r = math.atan2(t[1], t[0]); FG.hotel(self.FA, (FG.Rasant if i == 0 else Repere)(self.FA.P, *p, r), L, h, 40 + i, b)
+            L = math.dist(p, q); t = ((q[0] - p[0]) / L, (q[1] - p[1]) / L); n = (t[1], -t[0]); self.murs_sol.append((*p, *q, *n)); self.perces.add(self.murs_sol[-1]); r = math.atan2(t[1], t[0]); FG.hotel(self.FA, (FG.Rasant if i == 0 else Repere)(self.FA.P, *p, r), L, h, 40 + i, b)
 
     def v_bas(self, v):
         """Front bas le long de `front` [x0, y0, x1, y1], la rue à sa droite."""
@@ -121,17 +123,35 @@ class Croisee(B.Brouillon):
             if self.ok(x, y, 1.6): self.R.kiosque(x, y); self.prendre(x, y, 3.0); self.ombre(x, y, 1.4, 1.4, 3.2, 0.7)
         super().meubler_rue()
 
+    def _matieres(self, mailles, textures, mats, copies):
+        """T453 : les vitres à reflet, leurs ouvrants et les œuvres vus de près, et les baies peintes que seul le lieu voisin reprend (voisin.py)."""
+        super()._matieres(mailles, textures, mats, copies); VI = self.FA.VT
+        if VI.verre.tri():
+            mailles.append(dict(nom=self.nom + '-verre', mat='z-verre', m=VI.maille())); textures.append(VT.texture()); mats.append(VT.MATIERE); m = OE.Metal(); VT.ouvrants(m); m.centrer(*VT.PIVOT); self.modeles.append(('ouvrants', m, VI.poses, VT.PORTEE))
+            mailles += [dict(nom='du-voisin-' + k, mat={'soleil': 'z-mur', 'dos': 'z-mur-dos', 'ombre': 'z-mur-ombre'}[k], m=m, modele=True) for k, m in self.FA.loin.items() if m.tri()]
+        for nom, m, poses, portee in self.modeles: mailles.append(dict(nom=nom, mat='vcMetal', m=m, modele=True)); copies.append(dict(nom='i-' + nom, modele=nom, mat='vcMetal', niveaux=[['', portee]], poses=poses))
+
+    def remettre(self, mailles, copies):
+        super().remettre(mailles, copies); [(e['m'].a.pop('normal'), e['m'].attrs.pop('normal')) for e in mailles if e['mat'] == 'z-verre']      # les nappes de la place n'ont pas de normales
+        [self.rl.maille(e['m']) for e in mailles if e['nom'].startswith('du-voisin-')]
+
     def _place(self, q, cible=None): return Repere(cible or self.F, q['x'], q['y'], math.radians(q.get('cap', 0.0)), self.solide)
 
     def p_passerelle(self, q): GA.passerelle_fer(self.V, q)
 
-    def p_lentille(self, q): GA.lentille(self.V, self.solide, q['x'], q['y'], q['ray'], q['haut']); self.prendre(q['x'], q['y'], q['ray'] + 1); self.ombre(q['x'], q['y'], q['ray'] * 0.8, q['ray'] * 0.8, q['haut'] * 0.7, 0.5)
+    def p_lentille(self, q): GA.lentille(self.V, self.solide, q['x'], q['y'], q['ray'], q['haut'], self.FA.glace); self.prendre(q['x'], q['y'], q['ray'] + 1); self.ombre(q['x'], q['y'], q['ray'] * 0.8, q['ray'] * 0.8, q['haut'] * 0.7, 0.5)
 
-    def p_fut(self, q): GA.fut(self.F, self.solide, q['x'], q['y']); self.prendre(q['x'], q['y'], 2.2); self.ombre(q['x'], q['y'], 0.7, 0.7, 5.0, 0.7)
+    def p_oeuvre(self, q, ray, haut):
+        """Une œuvre de oeuvres.py : son décor toujours dessiné, et son modèle de près, retenu pour `_matieres`."""
+        nom, m = getattr(OE, q['genre'])(self, q['x'], q['y'], q['cap']); self.modeles.append((nom, m, [q['x'], OE.PIVOT, -q['y'], math.radians(q['cap']), 1.0], OE.PORTEE)); self.prendre(q['x'], q['y'], ray + 0.8); self.ombre(q['x'], q['y'], ray * 0.8, ray * 0.8, haut, 0.75)
 
-    def p_bac_rond(self, q): GA.bac_rond(self.F, self.solide, q['x'], q['y'], q['ray']); self.prendre(q['x'], q['y'], q['ray'] + 1); self.ombre(q['x'], q['y'], q['ray'] * 0.8, q['ray'] * 0.8, 1.1, 0.7)
+    def p_horloges(self, q): self.p_oeuvre(q, 0.8, 6.0)
 
-    def p_edicule(self, q): GA.edicule(self._place(q, self.V), q['hw'], q['hh'], q['haut']); self.prendre(q['x'], q['y'], max(q['hw'], q['hh']) + 1); self.ombre(q['x'], q['y'], q['hw'], q['hh'], q['haut'], 0.6)
+    def p_valises(self, q): self.p_oeuvre(q, 1.6, 6.0)
+
+    def p_potelets(self, q): GA.potelets(self.F, self.solide, q['a'], q['b'], q['n']); [self.prendre(q['a'][0] + (q['b'][0] - q['a'][0]) * k / (q['n'] - 1), q['a'][1] + (q['b'][1] - q['a'][1]) * k / (q['n'] - 1), 0.15) for k in range(q['n'])]
+
+    def p_edicule(self, q): GA.edicule(self._place(q, self.V), q['hw'], q['hh'], q['haut'], self.FA.VT.claire); self.prendre(q['x'], q['y'], max(q['hw'], q['hh']) + 1); self.ombre(q['x'], q['y'], q['hw'], q['hh'], q['haut'], 0.6)
 
     def p_abri(self, q): GA.abri(self._place(q)); self.prendre(q['x'], q['y'], 2.4); self.ombre(q['x'], q['y'], 2.0, 0.8, 2.4, 0.5)
 
@@ -153,11 +173,12 @@ class Croisee(B.Brouillon):
         rive = m & (lisse(ch * 1.0, 0.8) < 0.8); Fe.rgb[rive] *= 0.86
         for x, y, hw, hh, rot, pas in self.st.get('calepins', []):
             c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot)); u, v = (Fe.x - x) * c + (Fe.y - y) * s, (Fe.y - y) * c - (Fe.x - x) * s
-            b = (abs(u) < hw) & (abs(v) < hh) & ~ch & util; bande = ((u % pas) < 0.6) | ((v % pas) < 0.6); Fe.rgb[b & bande] *= np.array([0.95, 0.945, 0.95]); Fe.rgb[b & ~bande & ((np.floor(u / pas) + np.floor(v / pas)) % 2 == 0)] *= np.array([1.05, 1.03, 0.98])
+            b = (abs(u) < hw) & (abs(v) < hh) & ~ch & util; bande = ((u % pas) < 0.6) | ((v % pas) < 0.6); Fe.rgb[b] *= np.array([0.86, 0.895, 0.975]); Fe.rgb[b & bande] *= np.array([0.86, 0.86, 0.87]); Fe.rgb[b & ~bande & ((np.floor(u / pas) + np.floor(v / pas)) % 2 == 0)] *= np.array([1.05, 1.03, 0.98])
 
     def mailler_sol(self):
         p, Fe = self.p, self.Fe; sol = Maille({'position': 3, 'normal': 3, 'uv': 2}); x0, x1, y0, y1 = p.cadre; sol_perce(sol, Fe.uv, [x0, x1], [(y0, y1)], [])
         for ext, trous in p.contours(~p.chaussee, 0.4, 6.0): SL.dalles(sol, Fe, [PLN.ponter(ext, trous)], oreilles)
         uv = Fe.uv(*next((x, y) for x, y in ((p.X[i], p.Y[j]) for j in range(40, p.h, 37) for i in range(40, p.l, 37)) if p.lire(p.jouable & ~p.chaussee, x, y)))
-        for m in self.murs_sol: self.FA.fonds(sol, uv, *m)
+        for m in self.murs_sol:
+            if tuple(m) not in self.perces: self.FA.fonds(sol, uv, *m)
         return sol
