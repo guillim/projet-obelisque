@@ -22,7 +22,7 @@ import { C_ALU, C_CHROME, detailsHD, feuxProches, barresLoin, garnituresCommunes
 import { debutPhares, DEUX, niveauPhare, PHARES, phareVoiture, poserPhares, UN } from './decor/phares';
 import { ECLAIRS, ECLAIRS_GLSL, ECLAIRS_U, eclairTeinte } from './decor/eclairs';
 import { peindreSol } from './decor/sol-nuit';
-import { teinteProfonde, VERNIS_PARS, VERNIS_U, vernisPixel } from './cars-vernis';
+import { SOLEIL_VERNIS, teinteProfonde, VERNIS_PARS, VERNIS_U, vernisPixel } from './cars-vernis';
 import { coque, enCoque, maillageLoin } from './cars-coque';
 import { conducteur, CONDUCTEUR_TABLES, conducteurGLSL, PIECE_CONDUCTEUR, type Poste } from './cars-conducteur';
 
@@ -622,7 +622,8 @@ function vernis<M extends THREE.MeshStandardMaterial>(m: M, mask: string | null,
     sh.fragmentShader = VERNIS_PARS + sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#ifdef USE_ENVMAP\n radiance = radiance.ggg;\n#ifdef NEIGE\n float nu = 1.0 - smoothstep( 0.4, 0.8, roughnessFactor );   // sous la neige, la lumière garde sa couleur\n iblIrradiance = mix( iblIrradiance, iblIrradiance.ggg, nu ); irradiance = mix( irradiance, irradiance.ggg, nu );\n#else\n iblIrradiance = iblIrradiance.ggg; irradiance = irradiance.ggg;\n#endif\n#endif').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #if defined( USE_ENVMAP ) && NUM_DIR_LIGHTS > 0
  { float vf = 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), vf2 = vf * vf; vf = 0.04 + 0.96 * vf2 * vf2 * vf;
-   float vs = saturate( dot( reflect( - geometryViewDir, geometryNormal ), directionalLights[ 0 ].direction ) ); vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= 0.45 + 2.0 * vs * vs * vs * vs;   // un halo, et un cœur net
+   float vs = saturate( dot( reflect( - geometryViewDir, geometryNormal ), directionalLights[ 0 ].direction ) ); vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= vs;
+   ${SOLEIL_VERNIS}
    reflectedLight.directSpecular *= 0.4;
 #ifdef USE_FOG
    vs *= vAir.z;

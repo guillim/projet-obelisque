@@ -97,8 +97,9 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
   - **Range.** Full to 20 m of view depth, joined to the T38 coat at 30 m, in the near, mid and far materials alike (parked cars leave the near level at 9 m), so the switches change nothing. Beyond 30 m a pixel pays one comparison and one multiplication; the base metalness is 0.25 (0.4) and the base sun highlight × 0.4, replaced by a sharp core in the coat's lobe. Roughness above 0.33 to 0.52 (dents, snow) removes the varnish.
   - **Tried and dropped:** one sharp read of the environment map (level 0) in place of the computed layer: its sky is brought to a saturated blue for the fill light, so the red car turned magenta above and orange below. Sky and ground twice as strong: chalky body.
   - **Tyres** of the near wheels are a little lighter (`wheelHD`), so they stand out from the black contact shade behind the car.
-  - **Cost.** 19 views of the three worlds, before and after: draw calls and triangles equal. No texture, attribute or mesh more. Page + 4.6 kB. **Frame time not measured:** worth an `ab.mjs` with a bonnet filling the frame, by day and at night.
-  - **Limits.** Trees, palaces and clouds in the paint are shapes, not the real ones; people and other cars are not reflected; seen from the front in full sun the red still reads pale; dents keep a few pale patches; outside the square (streets) the silhouette is only a tall dark band. Not seen on an iPhone.
+  - **Cost.** 19 views of the three worlds, before and after: draw calls and triangles equal. No texture, attribute or mesh more. Page + 4.7 kB. **Frame time not measured:** worth an `ab.mjs` with a bonnet filling the frame, by day and at night.
+  - **Dents are dull (26 Dec, review of the first version).** On a dented panel the relief of `cabosse` changes the normal every two pixels, so a sharp line became hard white blocks. `bosse = smoothstep( 0, 0.15, vBosse.w )` (`VERNIS_NET.bosse`, `terne`) puts out the computed varnish and the sharp core of the sun, and halves the blurred coat. It is 0 on a clean panel, which does not change. The core is computed before `vs *= vAir.z`: after it, its fourth power takes the air's factor again and clean cars change too.
+  - **Limits.** Trees, palaces and clouds in the paint are shapes, not the real ones; people and other cars are not reflected; seen from the front in full sun the red still reads pale; a dent keeps the sun's soft glare, in blocks of two pixels at 12 m as before T439; outside the square (streets) the silhouette is only a tall dark band. Not seen on an iPhone.
 
 ## Files
 
@@ -125,7 +126,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 ## Checks
 
-- `t439.test.ts` in vitest (T439: the varnish is in the four paint materials with shared uniforms, computed only under 30 m where it has already joined the T38 coat, no step over 3.1 % per 0.2 m; one texture read, behind the lamps' test, off by day; world switches; silhouette continuous; deep tint keeps greys and the order of channels)
+- `t439.test.ts` in vitest (T439: the varnish is in the four paint materials with shared uniforms, computed only under 30 m where it has already joined the T38 coat, no step over 3.1 % per 0.2 m; one texture read, behind the lamps' test, off by day; world switches; silhouette continuous; deep tint keeps greys and the order of channels; varnish out on a dent, unchanged at 0)
 
 - `garees.test.ts` in vitest (T300: solids removed and restored for the 10 places with the walker as control, the taken car rests and drives off from each, refill, abandoned and recycle rules, inference online, shadow recomposition, and the real server giving a spare slot with `claim re` and relaying the car at the parked pose).
 

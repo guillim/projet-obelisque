@@ -28,8 +28,19 @@ describe('T439 : le vernis net', () => {
   it('ne se calcule qu\'en deçà de `loin`, où il a déjà rejoint la couche floue : rien ne saute, le lointain ne le paie pas', () => {
     for (const sh of vernis.values()) {
       const m = /if \( vd < ([\d.]+) \) \{([\s\S]*?)\n   \}/.exec(sh.fragmentShader)!; expect(+m[1]).toBe(VERNIS_NET.loin); expect(m[2]).toContain('vernisNet(');
-      const f = /, vf3, smoothstep\( ([\d.]+), ([\d.]+), vd \) \)/.exec(m[2])!, part = (d: number) => (d < +m[1] ? 1 - lisse(+f[1], +f[2], d) : 0);
+      const f = /, vf3, max\( bosse, smoothstep\( ([\d.]+), ([\d.]+), vd \) \) \)/.exec(m[2])!, part = (d: number) => (d < +m[1] ? 1 - lisse(+f[1], +f[2], d) : 0);
       expect(part(16)).toBe(1); for (let d = 0; d < 60; d += 0.2) expect(Math.abs(part(d + 0.2) - part(d))).toBeLessThan(0.031);
+    }
+  });
+  it('s\'éteint sur une tôle enfoncée, reflet net et cœur du soleil, et ne change rien à une tôle intacte', () => {
+    for (const sh of vernis.values()) {
+      const g = sh.fragmentShader, b = /float bosse = smoothstep\( ([\d.]+), ([\d.]+), vBosse\.w \);/.exec(g)!, bosse = (w: number) => lisse(+b[1], +b[2], w); expect(g).toContain('varying vec4 vBosse;');
+      const coeur = /vs \*= ([\d.]+) \+ ([\d.]+) \* \( 1\.0 - bosse \) \* vs \* vs \* vs \* vs;/.exec(g)!, terne = /radiance \* \( vf \* .+? \* \( 1\.0 - ([\d.]+) \* bosse \) \)/.exec(g)!;
+      // intacte : 0 exactement, donc les valeurs de la tôle propre ; enfoncée : plus de trait net, un reflet flou affaibli mais présent
+      expect(bosse(0)).toBe(0); expect(bosse(0.2)).toBe(1); expect(+coeur[2]).toBe(2); expect(1 - +terne[1]).toBeGreaterThan(0.3); expect(1 - +terne[1]).toBeLessThan(0.7);
+      expect(g).toMatch(/vf3 = mix\( vernisNet\([\s\S]+?, vf3, max\( bosse, smoothstep\(/);
+      // le cœur se calcule avant l'air : après, une tôle intacte changeait aussi
+      expect(g.indexOf('float bosse =')).toBeLessThan(g.indexOf('vs *= vAir.z')); expect(g.indexOf('vs *= vAir.z')).toBeGreaterThan(0);
     }
   });
   it('lit une seule texture, derrière le test des lampes : aucune lecture de jour', () => {

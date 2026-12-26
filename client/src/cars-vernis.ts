@@ -16,7 +16,7 @@ export const VERNIS: Record<'jour' | 'nuit' | 'noel', ReglageVernis> = {
   noel: { bas: [1.7, 1.8, 2.5], haut: [0.12, 0.17, 0.36], ville: [0.05, 0.06, 0.1], sol: [0.3, 0.36, 0.5], nuages: 0.4, lampes: 18 },
 };
 /** Reflet de face, plafond en incidence rasante (au-delà, le bord des ailes virait au blanc), et distance où le vernis net rejoint la couche floue. */
-export const VERNIS_NET = { face: 0.075, rasant: 0.34, pres: 20, loin: 30 } as const;
+export const VERNIS_NET = { face: 0.075, rasant: 0.34, pres: 20, loin: 30, bosse: 0.15, terne: 0.5 } as const;
 /** Teinte profonde : une laque vue en vrai garde sa couleur dominante et perd les deux autres ; un gris ou un blanc ne bouge presque pas. Calculé une fois par voiture et par image, sur le
  *  processeur : même teinte à tous les niveaux de détail, rien au pixel. */
 export const PROFONDEUR = { force: 1.2, clarte: 0.54 };
@@ -61,11 +61,15 @@ vec3 vernisNet( vec3 P, vec3 R, float clair ) {
 	return r;
 }
 `;
-/** Le vernis au pixel, à la place du seul reflet flou ; `gain` : expression du gain du reflet flou (T38), \`part\` : part du vernis ici. */
+/** Le soleil dans le vernis : un halo, et un cœur net sur une tôle intacte. À poser avant l'air (`vAir.z`), que la puissance reprendrait. */
+export const SOLEIL_VERNIS = `float bosse = smoothstep( 0.0, ${f(VERNIS_NET.bosse)}, vBosse.w ); vs *= 0.45 + 2.0 * ( 1.0 - bosse ) * vs * vs * vs * vs;`;
+/** Le vernis au pixel, à la place du seul reflet flou ; `gain` : expression du gain du reflet flou (T38), `part` : part du vernis ici.
+ *  Tôle enfoncée (`vBosse.w`, posé par `cabosse`) : la normale y change d'un pixel à l'autre, et un trait net y devient un semis de points blancs.
+ *  Le reflet net et le cœur du soleil s'y éteignent, il reste un reflet flou et terne. Une tôle intacte a 0 exactement : rien n'y change. */
 export const vernisPixel = (gain: string, part: string): string => `
-   vec3 vf3 = radiance * ( vf * ${gain} ); float vd = vViewPosition.z;
+   vec3 vf3 = radiance * ( vf * ${gain} * ( 1.0 - ${f(VERNIS_NET.terne)} * bosse ) ); float vd = vViewPosition.z;
    if ( vd < ${f(VERNIS_NET.loin)} ) {
     vec3 oe = - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz, Rm = reflect( normalize( oe ), ( vec4( geometryNormal, 0.0 ) * viewMatrix ).xyz );
-    vf3 = mix( vernisNet( cameraPosition + oe, Rm, vSoleil ) * ( min( vf * ${f(VERNIS_NET.face / 0.04)}, ${f(VERNIS_NET.rasant)} ) * ${part} * ( 1.0 - smoothstep( 0.33, 0.52, roughnessFactor ) ) ), vf3, smoothstep( ${f(VERNIS_NET.pres)}, ${f(VERNIS_NET.loin)}, vd ) );
+    vf3 = mix( vernisNet( cameraPosition + oe, Rm, vSoleil ) * ( min( vf * ${f(VERNIS_NET.face / 0.04)}, ${f(VERNIS_NET.rasant)} ) * ${part} * ( 1.0 - smoothstep( 0.33, 0.52, roughnessFactor ) ) ), vf3, max( bosse, smoothstep( ${f(VERNIS_NET.pres)}, ${f(VERNIS_NET.loin)}, vd ) ) );
    }
 `;
