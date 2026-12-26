@@ -12,6 +12,7 @@ import { colored } from './outils';
 import { suivreRenvois } from '../soleil';
 import { elargir, fenetrer } from './fenetre';
 import type { Decor } from './contexte';
+import { surPlat } from './nuages';
 
 export interface AFondre { m: THREE.Mesh; garde: boolean; pose?: (hote: THREE.BufferGeometry, debut: number) => void }
 
@@ -68,7 +69,7 @@ export function deuxFaces(g: THREE.BufferGeometry): THREE.BufferGeometry {
  *  la feuille la règle de ce qui cache le joueur (`devant.ts`), qui la trouerait devant lui. */
 export function fusion(d: Decor): void {
   for (const [nom, pieces] of d.groupes) {
-    const f = fondre(pieces, nom, nom === 'aplats' ? new THREE.MeshLambertMaterial({ vertexColors: true }) : undefined);
+    const f = fondre(pieces, nom, nom === 'aplats' ? surPlat(new THREE.MeshLambertMaterial({ vertexColors: true })) : undefined);
     for (const { m, garde } of pieces) if (garde) m.visible = false; else m.removeFromParent();
     d.scene.add(f); if (f.geometry.attributes.position.count >= 4500 && !(f.material as THREE.Material).transparent) fenetrer(f);   // T391
     const vues = pieces.filter(p => !p.garde).map(p => p.m); d.lods.push(() => { f.visible = vues.some(m => m.visible); });

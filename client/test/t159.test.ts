@@ -33,7 +33,7 @@ const { comblesRoyale, Maille, ROYALE_CROUPE, ROYALE_HAUT, ROYALE_Y0 } = await i
 // T260 : corniche et faîte par tronçon (16 et 19,5 m avant le carrefour, 20,72 et 24,2 m après)
 const [[HC, HF], [HC1, HF1]] = ROYALE_HAUT;
 const { casesDepart, DAMIER, groundTextures } = await import('../src/decor/sol-texture');
-const { buildCoins, PIECE, PIECE_COTES, PIECE_LUEUR, pieceGeo } = await import('../src/scene');
+const { buildCoins, PIECE, PIECE_COTES, PIECE_LOIN, PIECE_LUEUR, pieceGeo } = await import('../src/scene');
 
 type Maillage = THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
 const sommets = (g: THREE.BufferGeometry): number[][] => { const p = g.attributes.position, c = g.attributes.color; return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i), ...(c ? [c.getX(i), c.getY(i), c.getZ(i)] : [])]); };
@@ -183,7 +183,8 @@ describe('pièces (T159)', () => {
     expect(T.length).toBe(20 * PIECE_COTES); expect(T.length).toBeLessThanOrEqual(ancienne + 40);
     const sc = new THREE.Scene(); buildCoins(sc, [[0, 0], [5, 5]]);
     const im = sc.children.find(o => (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh, mat = im.material as THREE.MeshStandardMaterial;
-    expect(im.geometry.attributes.position.count).toBe(T.length * 3);
+    // T432 : la pièce du jeu, puis la même à moins de côtés pour les pièces lointaines ; la première seule est dessinée au départ
+    expect(im.geometry.drawRange).toMatchObject({ start: 0, count: T.length * 3 }); expect(im.geometry.attributes.position.count).toBe((T.length + 20 * PIECE_LOIN.cotes) * 3);
     // T163 : la lueur n'est plus unie, elle suit le relief (teinte du sommet × orientation) ; sa valeur de crête reste sous l'ancienne
     expect(mat.emissiveIntensity).toBe(PIECE_LUEUR); expect(PIECE_LUEUR).toBeLessThan(0.85); expect(PIECE_LUEUR).toBeGreaterThan(0.15);
     expect(mat.vertexColors).toBe(true); expect(sc.children.length).toBe(2);

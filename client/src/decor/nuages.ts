@@ -63,8 +63,9 @@ export function glisserNuages(t: number): void {
 }
 export function nuagesDeJour(jour: boolean): void { NUAGE_U.uNuage.value[3] = jour ? NUAGES.force : 0; }
 
-/** Réglage de matériau d'un grand aplat fait de deux triangles (chaussées et sol au-delà de la place) : nuage lu par pixel, lui aussi. */
-export const SUR_PLAT = { defines: { NUAGE_PLAT: 1 } } as THREE.MeshLambertMaterialParameters;
+/** Pour un grand aplat fait de deux triangles (sol lointain, avenue, pelouses) : nuage lu par pixel, lui aussi. Posé après la construction :
+ *  passé en paramètre, Three.js ignore `defines` sur un matériau Lambert, et l'aplat restait en plein soleil au bord d'une place à l'ombre. */
+export const surPlat = <M extends THREE.Material>(m: M): M => { m.defines = { ...m.defines, NUAGE_PLAT: 1 }; return m; };
 const ECLAIRE = '#if defined( STANDARD ) || defined( LAMBERT )';
 /** Pose les nuages dans les blocs de lumière et de brouillard de Three.js, après `poserAir` et avant le premier shader : tout matériau éclairé
  *  de la scène les reçoit sans une ligne. `vAir.z` porte la part de soleil du sommet ; un matériau qui définit `NUAGE_PIXEL` (le sol, les

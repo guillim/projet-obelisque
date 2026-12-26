@@ -27,6 +27,8 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T433 | **A first minute worthy of the square** (look of 26 Dec) | doing | builder-visual | Start faces a works fence; stick forward climbs the car, whose roof hides the player; the first drive rams the race car parked on the same line. Start framed on the obelisk, free path, cars beside it |
+| T438 | **Palaces that hold up close** (look of 26 Dec, n° 5) | doing | builder-visual | Windows are flat navy or beige squares, one black door is repeated 17 times per palace, blotchy wall behind the columns, bare five-storey gable beside the hotel. Depth and sky reflection in the glass, varied doors, real masonry, a gable with chimney lines and stains; day, night and Christmas; no new draw call. Backlog IDs B802, B803. |
+| T439 | **Car paint that reflects** (look of 26 Dec, n° 6; B100, B77) | doing | builder-visual | Paint shows two flat tones, no sharp reflection. A crisp varnish layer on near cars (sky, horizon, buildings), cost measured per pixel; day, night, Christmas; no brand, same shapes. Backlog IDs B804, B805. |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
 
 ## Backlog (not ordered, not started)
@@ -61,7 +63,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B112 | T49: baked crown shadows stay still while the crowns sway. T115 tried a shimmer in the ground shader and took it out (it cannot tell tree shade from lamp-post shadows); ways to tell them apart, none nearly free: `PLAN-archive.md`. `sol.test.ts` fails if the ground shader modulates the baked shade. |
 | B109 | (T114: fine up to 2.2 m/s) Open: a body coming straight from behind at 2.5 m/s or more still shoves an ambient walker; walkers ignore each other (their segments are disjoint by construction). |
 | B117 | T46 follow-up: sharp specks (butts, caps, leaves, grit) and hairline cracks near the camera need about 20 scalar operations per ground pixel (one speck per 1.2 × 0.6 m cell, from the slab hash); not in the bake (11 cm/texel) nor the 2.4 m tile (repeats). Also terraces and lawn shade. Detail: `PLAN-archive.md` | todo | builder-visual | |
-| B758 | At night, (−70, −30) facing the obelisk: 387,899 triangles (384,097 before T399), over 350,000 |
 | B108 | (hull done in T112) The east half of the square has roadway only in the north-east, so no parked car stands elsewhere there. |
 | B284 | T112: outline of parked cars at the 75/80 m switch; the hull could also serve AI and shared cars beyond 120 m; needs the frame-time run. Whole text in `PLAN-archive.md` |
 | B323 | After T129: the river side of the south pavement is not a quay spot: the drawn parapet is 10 m beyond the map limit, so people look and pose 12 to 16.5 m from it, behind the promenade and its trees; a walking zone on the promenade (and a crossing leading to that pavement: today only pedestrians 15 and 24, who live there, use it) would make it one | todo |
@@ -177,7 +178,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B713 | Triangles des Tuileries presque au plafond (T361) | todo |
 | B745 | People's own draw calls: done by T431 | review |
 | B762 | (T431) Near people cost four calls per model: body and hair, each also in the shadow map (16 of the 28 people calls at the start) | later |
-| B763 | (T431) (78, −64) facing 135°: 388,214 triangles at night, 376,514 at Christmas, over the 350,000 limit; before T431 too | todo |
 | B743 | `festival-tentacules` and `festival-feux` (35,858 triangles, rewritten each frame) are sent whole: sort their parts by view | todo |
 | B744 | Crowd bodies in the shade by day: dark tops about twice too light (linear) against the full person (T391) | todo |
 | B639 | T303: no truly fat body yet | later |
@@ -188,6 +188,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B785 | T402 : aux portes des rues en chaîne, voitures garées, passants et passages peints de la rue voisine n'apparaissent qu'à l'ouverture (sauf le passage de la porte du Havre) | todo |
 | B788 | T442 : troncs à quatre pans dans la vue lointaine de `royale` et les vues de retour : remède `troncs_proches`, `royale` à 99 % | todo |
 | B789 | Points noirs sur la chaussée à (300 ; 1106) cap 284, d'avant T442, vus en rendu logiciel seul | todo |
+| B790 | (T432) Inside the concert audience, (72, −72) at 90° and 135°: 368,000 to 408,000 triangles, some 175,000 of them people. Idea: far shapes for `ornements` |
 | B748 | T402 : `haussmann` à 40 appels sur 40 et 97 % des triangles : réunir des feuilles de peinture avant tout ajout | todo |
 | B714 | Église, terrasses à massifs et semis de statues encore hors de la bibliothèque des lieux (T363) | todo |
 | B716 | T363 : avant un lieu à l'ouest ou au sud, découper le lointain de la place (`lointain-ville`, `t210-massifs`, dalle de `decor/bords.ts`) en pièces remplaçables | todo |

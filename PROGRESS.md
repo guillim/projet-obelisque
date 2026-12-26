@@ -6492,6 +6492,20 @@ Décision, tableau par vue, règles et coût : `performance.md` (T431) ; où lir
 - **Essais** : `t431.test.ts`, cinq retours en arrière provoqués, chacun fait échouer un essai. Quinze fichiers voisins lisaient le matériau ou les maillages d'avant : adaptés.
 - **Non fait** : temps par image, suites de rendu, multijoueur, iPhone.
 
+## T432 — Les vues les plus lourdes de la nuit et de Noël (26 déc., builder-visual, branche `t432-nuit-legere` depuis `origin/plan-t432`)
+
+Décisions, tableau avant/après, coût et limites : `performance.md` (T432) ; règles de `fenetrer` et niveaux lointains : `decor.md` ; gens détaillés : `personnages.md`.
+
+- **Décor seul, sans navigateur** (`T432_MESURE=1`, corps intégrés exclus) : nuit 302 131, 306 817, 306 702, 322 498 sans fenêtre → 203 717, 214 447, 199 538, 221 421 ; Noël 290 159, 286 923 → 204 183, 206 727. Vues de T391 : 296 455, 301 212, 326 568 → 199 349, 163 235, 226 163. Le corps intégré tiré au sort faisait varier mes premiers comptes de 1 314 triangles.
+- **Réglage des blocs** (décor de nuit, (78, −64), même essai) : 64 triangles et 24 suites 241 605 ; 40 et 24 237 973 ; 40 et 32 238 367 ; 24 et 32 236 332. Temps du choix en node : 0,100 ms, 0,133, puis 0,195 pour 24 et 32 ; gardé 40 et 24. T391 : 0,018 ms.
+- **Fautes trouvées en route** : faces presque parallèles prises pour planes (39 triangles perdus, marge ajoutée au cône) ; tritons et néréides à mailles de 20 cm, poissons dorés perdus à 78 m : forme d'avant gardée ; `parFaces` appelée après la fusion ne range rien.
+- **Gens détaillés : ma première version changeait les visages.** Liste du niveau 1 entière dès 4,1 m : une barbe brune sur f1, vue seulement en agrandissant sept visages après la fusion de T434 (mes comparaisons d'images pleines, 0,06 % des pixels, ne l'avaient pas dite). Avec les normales de T434 : plus de barbe, mais bouche tordue et nez épais. Gardé : tête entière, corps allégé (70 % des triangles au lieu de 40) ; il en a coûté 10 000 triangles à (78, −64), repris sur les pièces, les ballons, les guérites et les réverbères au bord du cadre.
+- **Comparer deux constructions avec les gens** : le corps du joueur est tiré au sort au chargement et son modèle chargé en premier ; une construction qui tire un nombre de fois différent avant lui change tous les corps de la foule (jusqu'à 4 appels, 0,9 % des pixels). Fixer ce tirage dans la page servie ; `h1` partout dans les chiffres retenus, qui comparent `main` (c57ac9c4) à la branche.
+- **Bascules** : fontaine à 65 m, même place atteinte des deux côtés, 76 pixels environ dans sa bande ; colonnes à 90 m, 823 pixels dans leur bande contre 952 entre deux passages dans le même état : rien qui dépasse le bruit de la mesure. Pas de suite d'images filmée en marchant.
+- **Pas atteint** : moins de 350 000 dans le public du concert (B790).
+- **Non fait** : temps par image, suites de rendu, multijoueur, iPhone. `lumiere.md` : lignes sur `vcMetal` et les fontaines seulement, aucun matériau ni couleur changé.
+- **Essais voisins adaptés** : `t250`, `t231`, `feuilles-interrupteur` lisaient le tampon des troncs lointains, qui n'est plus rempli qu'au rendu : `getMatrixAt`. `t340-surface` lisait toute la liste d'indices du corps détaillé, qui en porte trois : la plage dessinée.
+- **Contrôle** : `npm run check -- --fast`, `MULTI_PORT=3081`, après la fusion de `main` : 4 étapes vertes, 2 971 essais sur 2 972 (un sauté), 20 min 11 s, machine partagée.
 ## 26 déc. — `main` rouge après la PR #215 : un essai qui tirait au sort (T391)
 
 - Le plafond de triangles du décor la nuit (`t391.test.ts`) comptait les corps intégrés à la page, maillages instanciés sans nom : celui du joueur, tiré au sort au chargement, pèse de 11 000 à 13 500 triangles. L'essai passait ou échouait selon le tirage : vert sur la PR, 284 686 pour 284 000 sur `main`. Cause trouvée par une autre session, vérifiée ici.
@@ -6564,3 +6578,4 @@ Décisions, règles et limites : `personnages.md` (T437, deux paragraphes) ; co�
 - **Nuit et Noël** : trois vues chacun, hors joueur et ciel, 2 niveaux d'écart au plus sur 255.
 - **Damier de Noël à (31, 2)** : présent sur la base ; c'est la ligne de départ du tour (`casesDepart`), vue à travers la glace, pas le dallage : B798.
 - **Essais adaptés** : `lumiere`, `t200` (la mesure à l'écran, prise sous la teinte 13, est ramenée à la teinte livrée), `t291`, `t295`, `t396`. Aucun essai de rendu lancé.
+- Suite, trouvée à l'intégration : `defines` passé en paramètre est ignoré par Three.js sur un matériau Lambert (avertissement en console), le sol lointain restait donc en plein soleil au bord d'une place à l'ombre. `surPlat` pose la marque après construction, sur le sol lointain et le groupe « aplats » (avenue, pelouses) ; la chaussée de la rue Royale, déjà à l'ombre de ses immeubles, n'en reçoit pas. Essai ajouté dans `t436.test.ts`. Six vues de bord regardées avant et après : pas de couture.

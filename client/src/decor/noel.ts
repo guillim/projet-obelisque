@@ -1,6 +1,7 @@
 // Monde de Noël (Paul, 23 déc.), au bout de la cabine givrée : la place à l'heure bleue, gelée et enneigée. Même montage que la nuit du
 // festival (nuit.ts, qui prête `eclairer` et `relever`) : rien au chargement, construction par morceaux pendant la séquence de la porte,
 // aucun programme nouveau (neige.ts pour la neige et la glace ; ciel, lueurs et points ont les réglages de ceux du jour et de la nuit).
+import { elargir, fenetrer } from './fenetre';
 import * as THREE from 'three';
 import { groundAt, STATICS } from '@shared/world';
 import { CHALET_R, cerclesNoel, SAPIN, traineau } from '@shared/noel';
@@ -17,7 +18,6 @@ import { NOM_PEINTURE } from './peinture';
 import { geler } from './monuments';
 import { LUMIERE_NOEL } from './hiver-loin';
 import { fenetresLoin, FENETRES_NOEL } from './fenetres-nuit';
-import { fenetrer } from './fenetre';
 
 export const NOEL: Lumieres & { flocons: number } = {
   expo: 0.74, brume: 0x5f6fa6, pres: 45, loin: 520,
@@ -103,6 +103,7 @@ function* construction(scene: THREE.Scene, compiler: [THREE.WebGLRenderer, THREE
   const flocons = nuage(NOEL.flocons, 0.085, 0.85); flocons.name = 'noel-flocons'; const r = rng(3), graine = new Float32Array(NOEL.flocons * 4); for (let i = 0; i < graine.length; i++) graine[i] = r(); yield;
   const tr = construireTraineau(); yield;
   const porte = arceau(); porte.name = 'noel-porte'; porte.scale.set(1, 1.15, 1.16); porte.visible = false;
+  for (const m of [fm, f, lm, l, sa]) { yield; fenetrer(m); }   // T432 : ce qui est derrière la caméra ou de dos ne part pas
   const objets = [ciel, fm, f, lm, l, sa, sc, lu, lampes, flocons, ...tr.objets]; for (const q of objets) q.visible = false;
   scene.add(...objets, porte); vue = { ciel, objets, lampes, teintes, liste, flocons, graine, tr, caches: { geo: l.geometry, n: nv, bagues: caches.bagues }, hauts, porte };
   for (let k = 0; k < 5; k++) cacher(k, false); petites(false);
@@ -113,12 +114,12 @@ function* construction(scene: THREE.Scene, compiler: [THREE.WebGLRenderer, THREE
 /** Mes cibles au tir couché (true : un petit point noir dans une bague claire) ou debout (false : tout le disque noir). */
 export function petites(on: boolean): void {
   if (!vue) return; const a = vue.caches.geo.attributes.position as THREE.BufferAttribute;
-  for (let i = vue.hauts.length - vue.caches.bagues; i < vue.hauts.length; i++) a.setY(vue.caches.n + i, on ? vue.hauts[i] : -4); a.needsUpdate = true;
+  for (let i = vue.hauts.length - vue.caches.bagues; i < vue.hauts.length; i++) a.setY(vue.caches.n + i, on ? vue.hauts[i] : -4); a.needsUpdate = true; elargir(vue.caches.geo, vue.caches.n + vue.hauts.length - vue.caches.bagues, vue.caches.bagues);
 }
 /** Couvre (ou découvre) ma cible k d'une plaque blanche : elle est tombée. */
 export function cacher(k: number, on: boolean): void {
   if (!vue) return; const a = vue.caches.geo.attributes.position as THREE.BufferAttribute, n = (vue.hauts.length - vue.caches.bagues) / 5;
-  for (let i = k * n; i < (k + 1) * n; i++) a.setY(vue.caches.n + i, on ? vue.hauts[i] : -4); a.needsUpdate = true;
+  for (let i = k * n; i < (k + 1) * n; i++) a.setY(vue.caches.n + i, on ? vue.hauts[i] : -4); a.needsUpdate = true; elargir(vue.caches.geo, vue.caches.n + k * n, n);
 }
 /** Porte du parcours à montrer (null : aucune). */
 export function montrerPorte(p: { x: number; y: number } | null, h = 0): void { if (!vue) return; vue.porte.visible = !!p && actif; if (p) { vue.porte.position.set(p.x, groundAt(p.x, p.y), -p.y); vue.porte.rotation.y = h; } }

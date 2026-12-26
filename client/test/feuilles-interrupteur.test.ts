@@ -49,7 +49,8 @@ describe('T113 : interrupteur des feuilles', () => {
     caches('');
     const m = (n: string) => decor.scene.getObjectByName(n) as THREE.InstancedMesh, [cartes, ecrans, coeurs, bois] = ['t141-cartes', 't212-ecrans', 't36-couronnes-loin', 't36-bois-loin'].map(m);
     // l'arbre de l'ouest le plus proche de la place, entre y = 20 et y = 80
-    let x1 = -1e9; for (let k = 0; k < bois.count; k++) { const x = bois.instanceMatrix.array[k * 16 + 12], y = -bois.instanceMatrix.array[k * 16 + 14]; if (x < -60 && y > 20 && y < 80) x1 = Math.max(x1, x); }
+    const mk = new THREE.Matrix4(), lu = (w: THREE.InstancedMesh, k: number, q: number) => { w.getMatrixAt(k, mk); return mk.elements[q]; };
+    let x1 = -1e9; for (let k = 0; k < bois.count; k++) { const x = lu(bois, k, 12), y = -lu(bois, k, 14); if (x < -60 && y > 20 && y < 80) x1 = Math.max(x1, x); }
     for (const f of decor.lods) f(x1 + 50, 50);
     expect(cartes.count).toBe(380); expect(ecrans.count).toBe(380); expect(coeurs.count).toBe(0);
     expect(ecrans.instanceMatrix).toBe(cartes.instanceMatrix); expect(ecrans.instanceColor).toBe(cartes.instanceColor);
@@ -63,7 +64,7 @@ describe('T113 : interrupteur des feuilles', () => {
     const camera = (y: number) => { bois.onBeforeRender(null as never, null as never, { position: { y } } as never, null as never, null as never, null as never); for (const f of decor.lods) f(x1 + 6, 50); };
     // T250 : le bois détaillé ne suit plus le niveau des couronnes (40 m) mais la voûte des arbres voisins ; les couronnes pleines
     // proches sont celles des arbres à moins de 38 m du joueur, plus ceux que la marge de 2 m a gardés
-    const dist = [m('t36-bois'), bois].flatMap(w => Array.from({ length: w.count }, (_, k) => Math.hypot(w.instanceMatrix.array[k * 16 + 12] - (x1 + 6), -w.instanceMatrix.array[k * 16 + 14] - 50)));
+    const dist = [m('t36-bois'), bois].flatMap(w => Array.from({ length: w.count }, (_, k) => Math.hypot(lu(w, k, 12) - (x1 + 6), -lu(w, k, 14) - 50)));
     const sur = dist.filter(d => d < 38).length, auPlus = dist.filter(d => d <= 42).length; expect(sur).toBeGreaterThan(pres);
     camera(6); const pleines = m('t36-couronnes').count; expect(pleines).toBeGreaterThanOrEqual(sur); expect(pleines).toBeLessThanOrEqual(auPlus);
     expect([m('t80-cartes').count, cartes.count, m('t250-voute').count]).toEqual([pleines, 380, 0]);

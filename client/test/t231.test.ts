@@ -72,14 +72,14 @@ describe('T231 : le givre des arbres, des couronnes pleines aux images', () => {
 
 describe('T231 : la hauteur de la caméra refait les listes des arbres (B499)', () => {
   it('au ballon puis au-dessus, sans avoir marché : les cœurs lointains reviennent dans leur liste, puis la quittent', () => {
-    const bois = maillage('t36-bois-loin'), coeurs = maillage('t36-couronnes-loin'), a = bois.instanceMatrix.array;
+    const bois = maillage('t36-bois-loin'), coeurs = maillage('t36-couronnes-loin'), mk = new THREE.Matrix4(), lu = (k: number, q: number) => { bois.getMatrixAt(k, mk); return mk.elements[q]; };
     // l'arbre de l'ouest le plus proche de la place, entre y = 20 et y = 80 ; le joueur à 50 m de lui, et il n'en bouge plus
-    let x1 = -1e9; for (let k = 0; k < bois.count; k++) { const x = a[k * 16 + 12], y = -a[k * 16 + 14]; if (x < -60 && y > 20 && y < 80) x1 = Math.max(x1, x); }
+    let x1 = -1e9; for (let k = 0; k < bois.count; k++) { const x = lu(k, 12), y = -lu(k, 14); if (x < -60 && y > 20 && y < 80) x1 = Math.max(x1, x); }
     const camera = (y: number) => { bois.onBeforeRender(null as never, null as never, { position: { y } } as never, null as never, null as never, null as never); for (const l of lods) l(x1 + 50, 50); };
     for (const l of lods) l(x1 + 50, 50); expect(coeurs.count).toBe(0);
     // caméra du ballon (13,9 m) : les cœurs à moins de `ballon` m sont listés, les autres non
     camera(13.9); const ballon = coeurs.count; expect(ballon).toBeGreaterThan(10); expect(ballon).toBeLessThan(bois.count);
-    let attendus = 0; for (let k = 0; k < bois.count; k++) if (Math.hypot(a[k * 16 + 12] - (x1 + 50), -a[k * 16 + 14] - 50) < LISTES.ballon - LISTES.marge) attendus++;
+    let attendus = 0; for (let k = 0; k < bois.count; k++) if (Math.hypot(lu(k, 12) - (x1 + 50), -lu(k, 14) - 50) < LISTES.ballon - LISTES.marge) attendus++;
     expect(ballon).toBe(attendus);
     // au-dessus : tous ; redescendue au sol : plus aucun
     camera(15); expect(coeurs.count).toBe(bois.count); camera(3); expect(coeurs.count).toBe(0);
