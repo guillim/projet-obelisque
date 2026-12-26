@@ -51,6 +51,8 @@ def construire(nom, fiche):
 class Brouillon:
     FEUILLE = SL.FeuilleLieu
 
+    FERMETURE_LEGERE = False
+
     def __init__(self, nom, fiche, d):
         self.nom, self.fiche, self.d = nom, fiche, d
         self.st = st = fiche['paquet'].get('style', {}); self.genre = st.get('genre', 'rue'); c = fiche['catalogue']
@@ -734,7 +736,7 @@ class Brouillon:
                 if not v and deb is not None:
                     if math.dist(deb, der) > 0.4:
                         u, w = (deb[0] + n[0] * 0.55, deb[1] + n[1] * 0.55), (der[0] + n[0] * 0.55, der[1] + n[1] * 0.55)
-                        if self.rl: FR.fermer(self.F, self.solide, lambda x, y: p.lire(p.chaussee, x, y), u, w)   # T386 : barrières basses et potelets, pas de haies en bacs
+                        if self.rl: FR.fermer(self.F, self.solide, lambda x, y: p.lire(p.chaussee, x, y), u, w, self.FERMETURE_LEGERE)   # T386 : barrières basses et potelets, pas de haies en bacs
                         else: self._bacs(u, w, n)
                         self.barres += [(deb[0] + (der[0] - deb[0]) * k / 40 + n[0] * 0.5, deb[1] + (der[1] - deb[1]) * k / 40 + n[1] * 0.5) for k in range(41)]
                     deb = None

@@ -40,7 +40,7 @@ vcMetal.onBeforeCompile = s => {
  totalEmissiveRadiance += diffuseColor.rgb * ( step( 0.9, vcA ) * step( vcA, 1.5 ) * ${OR_SOLEIL.toFixed(2)} * max( dot( normal, directionalLights[ 0 ].direction ), 0.0 ) );
 #endif`);
 };
-vcMetal.customProgramCacheKey = () => 'vcMetal';
+vcMetal.customProgramCacheKey = () => 'vcMetal'; vcMetal.name = 'vcMetal';   // T453 : nommé, il sert aux copies du paquet d'une zone
 aoSol(vcMetal);   // T45 : pied des fûts et des grilles assombri par le sol
 
 export type MP = [geo: THREE.BufferGeometry, color: number, mat: number];
