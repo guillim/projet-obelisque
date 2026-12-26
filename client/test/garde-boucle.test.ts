@@ -21,7 +21,7 @@ vi.mock('../src/audio', () => ({ updateAmbience: () => {}, updateAudio: () => {}
 vi.mock('../src/jeu/monde', () => ({
   camera: {}, cars: [], DT: 1 / 60, FINESSE_CLE: 'f', me: {}, NIVEAU_0: 0, NIVEAUX: [2, 1.375, 0.75], get pixelRatio() { return m.ratio; }, setPixelRatio: (r: number) => { m.ratio = r; },
   PR_MAX: 2, PR_MIN: 0.75, refreshPedOn: () => {}, renderer: { setPixelRatio: () => {}, getContext: () => ({ finish: () => {} }), info: { render: { calls: 0 }, programs: [] } }, resize: () => {}, scene: { userData: {}, children: [] }, get TEST() { return m.test; },
-  walker: { x: 0, y: 0 }, wPrev: {}, meBody: { down: 0, stag: 0, fly: {} }, world: { setShadows: () => {}, avancer: () => 1 }, people: { ready: Promise.resolve() }, FIGE: false, crowdShown: 36, setCrowdShown: () => {}, setSpecShown: () => {}, setAmbShown: () => {}, startEl: { style: {} },
+  walker: { x: 0, y: 0 }, wPrev: {}, meBody: { down: 0, stag: 0, fly: {} }, world: { setShadows: () => {}, avancer: () => 1 },  dessines: new Set(), people: { ready: Promise.resolve() }, FIGE: false, crowdShown: 36, setCrowdShown: () => {}, setSpecShown: () => {}, setAmbShown: () => {}, startEl: { style: {} },
   concertView: { quota: (n: number) => { m.places = n; } }, NEAR_SPEC: 24,
 }));
 vi.mock('../src/jeu/voiture', () => ({ driving: -1, mode: 'foot' }));
