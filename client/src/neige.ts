@@ -4,6 +4,7 @@
 // sortant, il reprend son programme de jour, gardé en mémoire. La neige se pose sur ce qui regarde le ciel
 // (corniches, toits de voitures, bancs, statues) ; le sol, lui, devient de la glace rayée par les lames (`GLACE_SOL`, decor/sol.ts).
 // À importer avant la compilation du premier matériau (jeu/monde.ts), comme la courbe de tons.
+import './elague';
 import * as THREE from 'three';
 import { inscrire } from './decor/devant';
 
