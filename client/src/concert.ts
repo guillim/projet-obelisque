@@ -25,6 +25,8 @@ import { graineTenue } from './personnages/motifs';
 import { attitudesFoule, hanchesEnTrop, sansHanches } from './personnages/foule-attitudes';
 import { mparts, MAT, type MP } from './ornements';
 import { TOILE, toileDeFond } from './concert-fond';
+import { coulisses } from './concert-coulisses';
+import { ajouterPublic, PUBLIC } from './decor/public-nuit';
 import { cachee } from './personnages/caches';
 import { GENRE_FOULE, LOOP_SING, type CrowdMesh, type People, type Pose } from './people';
 import { placeARendre } from './finesse';
@@ -54,7 +56,8 @@ export function stageGeo(): { geo: THREE.BufferGeometry; glows: [number, number,
   add(bx(x0, x1, y1 - 0.02, y1, g0, top - 0.06), CLOTH, 0);
   for (const x of [x0, x1 - 0.02]) add(bx(x, x + 0.02, y0, y1, g0, top - 0.06), CLOTH, 0);
   add(bx(x0, x1, y1 - 0.04, y1 + 0.005, top - 0.005, top + 0.004), 0x8a8a84, 0);
-  add(bx(x0 + 0.1, x1 - 0.1, y0 + 0.02, y0 + 0.1, g0, top - 0.06), 0x111113, 0);
+  // T443 : fond du dessous en retrait, les pieds et les caisses de tournée se tiennent devant (concert-coulisses.ts)
+  add(bx(x0 + 0.05, x1 - 0.05, y0 + 0.78, y0 + 0.86, g0, top - 0.06), 0x111113, 0);
   // Escalier à l'arrière, côté est
   for (let k = 0; k < 4; k++) add(bx(x1 - 1.6, x1 - 0.6, y0 - 0.3 * (k + 1), y0 - 0.3 * k, g0, top - (k + 1) * S.z / 4.5), BLACK, 0.3);
   // Portique alu : deux tours carrées (4 membrures, entretoises) au fond, poutre des projecteurs à 6,2 m au-dessus du plateau
@@ -62,7 +65,7 @@ export function stageGeo(): { geo: THREE.BufferGeometry; glows: [number, number,
   const tower = (cx: number) => {
     for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) add(tube(cx + dx * TW / 2, ty + dy * TW / 2, top, cx + dx * TW / 2, ty + dy * TW / 2, top + H, 0.024), ALU, 0.8);
     for (let z = top + 0.5; z < top + H; z += 0.5) for (const [ax, ay, bx2, by] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]])
-      add(tube(cx + ax * TW / 2, ty + ay * TW / 2, z - 0.25, cx + bx2 * TW / 2, ty + by * TW / 2, z, 0.012, 4), ALU, 0.8);
+      add(tube(cx + ax * TW / 2, ty + ay * TW / 2, z - 0.25, cx + bx2 * TW / 2, ty + by * TW / 2, z, 0.012, 3), ALU, 0.8);
     add(bx(cx - 0.3, cx + 0.3, ty - 0.3, ty + 0.3, top, top + 0.03), 0x6b6e72, 0.8);
   };
   tower(x0 + 0.3); tower(x1 - 0.3);
@@ -117,6 +120,7 @@ export function stageGeo(): { geo: THREE.BufferGeometry; glows: [number, number,
       add(bx(sx - 0.2, sx + 0.2, sy + hh, sy + hh + 0.03, z0 + 0.88, z0 + 1.0), 0x0e0e10, 0.3);
     }
   }
+  coulisses(P);
   return { geo: mparts(P), glows, tints };
 }
 
@@ -473,6 +477,8 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           if (!amb) mesh.add(crowd.pf[i], tier[i], x, y, gh[i] - bas, crowd.h[i], boucleDe(i), calme[i] && crowd.loop[i] !== 5 ? endroitDe(i, t) : crowd.loop[i] < LOOPS ? loopPhase(crowd, i, t) : crowd.loop[i] === 5 ? humeur(crowd).ph[i] : frac(t / 6.5 + crowd.ph[i]), tn.t, i * TENUE, ombre[i] * tacheA(d));
         }
       }
+      // T443 : la nuit du festival, le public de la scène-son, avec les mêmes corps et les tenues des spectateurs
+      if (PUBLIC.on) ajouterPublic(mesh, frustum, px, py, poseT, Math.min(1, shown / n0), crowd.pf, tn.t, TENUE);
       mesh.end(visible || n0 < crowd.n);
     },
   };
