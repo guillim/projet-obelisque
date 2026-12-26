@@ -12,7 +12,8 @@ function enVue(zones, a, b) {
     for (let i = 1; i < n; i++) if (!zones.some(z => dans(z, px + dx * i / n, py + dy * i / n, 0))) return false; return true; });
 }
 const dans = (z, x, y, m = 1) => z.aire.map(boiteAire).some(b => { const dx = x - b.x, dy = y - b.y, c = b.ca ?? 1, s = b.sa ?? 0; return Math.abs(dx * c + dy * s) <= b.hw - m && Math.abs(dy * c - dx * s) <= b.hh - m; });
-export function defautsChaine(zones) {
+/** `garees(nom)` : vrai si le lieu a des voitures garées prenables. */
+export function defautsChaine(zones, garees = () => false) {
   const faux = [], dire = (z, t) => faux.push(`${z.nom} : ${t}`);
   zones.forEach((z, k) => {
     if (z.parent === undefined) { if (z.fermeture === 'barriere') dire(z, 'fermeture barriere sans parent'); return; }
@@ -20,7 +21,8 @@ export function defautsChaine(zones) {
     if (!p || zones.indexOf(p) >= k) { dire(z, `parent ${z.parent} absent ou rangé après elle (rang)`); return; }
     if (z.fermeture !== 'barriere' || z.porte !== -2) dire(z, 'fermeture barriere et porte -2 attendues');
     if (z.proto < p.proto) dire(z, `proto ${z.proto} sous celui de ${p.nom} (${p.proto})`);
-    if (p.pietons && !z.pietons) dire(z, `ouverte aux voitures derrière ${p.nom}, à pied`);
+    // T494 : derrière un lieu à pied, une voiture ne vient pas du parent : il lui faut des voitures garées ou une autre porte carrossable
+    if (p.pietons && !z.pietons && !garees(z.nom) && !zones.some(q => q.parent === z.nom && !q.pietons)) dire(z, `ouverte aux voitures derrière ${p.nom}, à pied, sans voiture garée ni autre porte carrossable`);
     if (Math.abs(Math.hypot(z.nx, z.ny) - 1) > 1e-4) dire(z, 'direction de porte non normée');
     // une voiture (1 m de rayon) tient des deux côtés de la porte dans l'aire qu'elle quitte et dans celle où elle entre
     if (!dans(p, z.x - z.nx * 1.5, z.y - z.ny * 1.5)) dire(z, `porte hors de l'aire de ${p.nom}`);

@@ -1,6 +1,6 @@
 {
   "//": "Boulevard Haussmann vers l'ouest et place Saint-Augustin (T454, docs/details-augustin.md). Dessiné dans son repère : y le long du boulevard vers l'ouest (cap 194,2°), x vers le nord ; toutes les cotes de `style` y sont.",
-  "rang": 6,
+  "rang": 7,
   "horsJeu": "brouillon : sa porte s'ouvre à l'étape de raccord, quand haussmann aura l'aire, la barrière et la vue lointaine de ce côté",
   "paquet": {
     "version": 1,
@@ -683,7 +683,7 @@
     "octetsMax": 2097152,
     "fermeture": "barriere",
     "porte": -2,
-    "proto": 6,
+    "proto": 7,
     "x": -78.838,
     "y": 1001.44,
     "nx": -0.969445,

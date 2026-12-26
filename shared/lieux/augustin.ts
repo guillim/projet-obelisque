@@ -1,13 +1,13 @@
 // Fichier généré par `python3 tools/lieux/lieu.py` depuis tools/lieux/augustin/fiche.json : ne pas modifier à la main.
 import type { ZoneCat } from '../zones';
 
-export const lieu: { rang: number; zone: ZoneCat } = { rang: 6, zone: {
+export const lieu: { rang: number; zone: ZoneCat } = { rang: 7, zone: {
   nom: "augustin",
   version: 1,
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
-  proto: 6,
+  proto: 7,
   x: -78.838,
   y: 1001.44,
   nx: -0.969445,

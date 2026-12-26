@@ -3,8 +3,10 @@
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { Avancement, type Unite } from '../src/jeu/avancement';
+import PAGE from '../index.html?raw';
 import SCENE from '../src/scene.ts?raw';
 import MONDE from '../src/jeu/monde.ts?raw';
+import TRACES from './charge-traces.json?raw';
 import BOUCLE from '../src/jeu/boucle.ts?raw';
 
 let UNITES: readonly Unite[];
@@ -14,63 +16,128 @@ beforeAll(async () => {
   vi.unstubAllGlobals();
 });
 
-interface Tel { page: number; calcul: number; programmes: number; reseau: number }
-/** Joue un chargement ; rend les lectures [t, part, secondes ou null] et la durée réelle. `reseau` : ms des paquets, à côté du reste. */
+/** `carte` : ms par millier de caractères de programme dessiné ; `essai` : ce que l'essai en dit, sur le vrai prix (0 : pas de réponse). */
+interface Tel { page: number; calcul: number; programmes: number; reseau: number; carte: number; essai?: number }
+type Lu = [t: number, part: number, resteS: number | null, plusLong: boolean, etape: string];
+/** Joue un chargement ; rend les lectures et la durée réelle. `reseau` : ms des paquets, à côté du reste. */
 function charger(tel: Tel, memoire: Record<string, number> | null = null) {
-  const a = new Avancement(UNITES, memoire, 15000), l: [number, number, number | null][] = [];
-  if (tel.page > 5000) a.prevoir('paquets', tel.reseau);
-  let t = tel.page, debutR = -1; const lire = () => { if (debutR >= 0) { const f = (t - debutR) / tel.reseau; if (f < 1) a.fraction('paquets', f); else a.finit('paquets', t); } const x = a.lire(t); l.push([t, x.part, x.resteS]); };
+  const a = new Avancement(UNITES, memoire, 15000), l: Lu[] = [];
+  let t = tel.page, debutR = -1; const lire = () => { if (debutR < 0) a.reseau(t + tel.reseau); else { a.reseau(debutR + tel.reseau); if (t - debutR >= tel.reseau) a.finit('paquets', t); } const x = a.lire(t); l.push([t, x.part, x.resteS, x.plusLong, x.etape]); };
   for (const u of UNITES) {
     if (u.genre === 'reseau') continue;
     if (u.nom === 'differes') { debutR = t; a.commence('paquets', t); }
     a.commence(u.nom, t);
-    const duree = u.nom === 'paquets-attente' ? Math.max(0, Math.min(15000, debutR + tel.reseau - t)) : u.ms * (u.genre === 'horloge' ? 1 : tel[u.genre]);
+    const fil = u.ms * (u.genre === 'horloge' ? 1 : u.genre === 'programmes' ? tel.programmes : tel.calcul), duree = u.nom === 'paquets-attente' ? Math.max(0, Math.min(15000, debutR + tel.reseau - t)) : fil + (u.poids ?? 0) * tel.carte;
     // un calcul bloque le fil : on ne lit qu'après ; le reste se lit au fil de l'eau, avec sa part faite
-    const pas = u.genre === 'calcul' ? 1 : Math.max(1, Math.ceil(duree / 200));
-    for (let k = 1; k <= pas; k++) { t += duree / pas; if (u.genre === 'programmes') a.fraction(u.nom, k / pas); lire(); }
+    const pas = u.genre === 'calcul' ? 1 : u.genre === 'graphique' ? 12 : Math.max(1, Math.ceil(duree / 200)), t0 = t;
+    for (let k = 1; k <= pas; k++) {
+      const fin = t0 + duree * k / pas; while (t + 200 < fin && u.genre !== 'calcul') { t += 200; lire(); }
+      t = fin; if (u.genre === 'programmes') a.fraction(u.nom, k / pas, t); if (u.nom.startsWith('lots')) a.lots(u.nom, k / pas, k / pas, u.poids!, t); lire();
+    }
     a.finit(u.nom, t); if (u.nom === 'paquets-attente') a.finit('paquets', t);
+    if (u.nom === 'essai-carte' && tel.essai !== 0) a.graphique(tel.carte * (tel.essai ?? 1), tel.programmes * (tel.essai ?? 1));
   }
-  return { l, fin: t, durees: a.durees() };
+  return { l, fin: t, memoire: a.memoire() };
 }
 const TELS: [string, Tel][] = [];
-for (const calcul of [0.5, 1, 2, 4]) for (const programmes of [0.3, 1, 3, 8]) for (const reseau of [500, 6000, 60000]) for (const page of [300, 11000]) TELS.push([`calcul ×${calcul}, programmes ×${programmes}, paquets ${reseau} ms, page ${page} ms`, { page, calcul, programmes: programmes * calcul, reseau }]);
+for (const calcul of [0.5, 1, 2, 4]) for (const programmes of [0.3, 1, 3, 8]) for (const carte of [0, 1, 4, 12]) for (const reseau of [500, 6000, 60000]) TELS.push([`calcul ×${calcul}, programmes ×${programmes}, carte ${carte}, paquets ${reseau} ms`, { page: reseau > 500 ? 6000 : 300, calcul, programmes: programmes * calcul, carte, reseau }]);
+const derniere = (l: readonly Lu[], t: number): Lu | undefined => { const k = l.filter(x => x[0] <= t); return k[k.length - 1]; };
+/** L'annonce lue à `q` de la durée, et le temps qui restait vraiment (s). */
+const aPart = (l: readonly Lu[], fin: number, q: number): [number | null, number] => [derniere(l, fin * q)?.[2] ?? null, fin * (1 - q) / 1000];
+const tiers = ([dit, vrai]: [number | null, number]): boolean => dit !== null && Math.abs(dit - vrai) <= 0.3 * vrai;
+const deuxTiers = ([dit, vrai]: [number | null, number]): boolean => dit !== null && Math.abs(dit - vrai) <= Math.max(2, 0.25 * vrai);
 
-describe('T444 : avancement et temps restant', () => {
-  it(`${TELS.length} téléphones : la part et les secondes ne reculent jamais, et rien ne finit avant la fin`, () => {
+describe('T444, T472 : avancement et temps restant', () => {
+  it(`${TELS.length} téléphones, deux visites : la part ne recule pas et ne finit pas avant la fin ; le temps ne remonte qu'une fois, et le dit`, () => {
     for (const [nom, tel] of TELS) for (const visite of [1, 2]) {
-      const v1 = charger(tel), { l } = visite === 1 ? v1 : charger(tel, v1.durees);
-      let p = 0, s = Infinity;
-      for (const [t, part, reste] of l) {
+      const v1 = charger(tel), { l } = visite === 1 ? v1 : charger(tel, v1.memoire);
+      let p = 0, s = Infinity, rallonges = 0;
+      for (const [t, part, reste, plusLong] of l) {
         expect(part, `${nom} à ${t}`).toBeGreaterThanOrEqual(p); expect(part).toBeLessThan(1); p = part;
         if (reste === null) continue;
-        expect(reste, `${nom} à ${t}`).toBeLessThanOrEqual(s); expect(reste).toBeGreaterThan(0); s = reste;
+        if (plusLong) rallonges++; else expect(reste, `${nom} à ${t}`).toBeLessThanOrEqual(s);
+        expect(reste).toBeGreaterThan(0); s = reste;
       }
+      expect(rallonges, nom).toBeLessThanOrEqual(1);
     }
   });
-  it('première visite : rien d\'annoncé avant de connaître la vitesse ; deuxième visite : annoncé tout de suite, juste', () => {
-    for (const [nom, tel] of TELS) {
-      const v1 = charger(tel); expect(v1.l[0][2], nom).toBeNull(); expect(v1.l.some(x => x[2] !== null), nom).toBe(true);
-      if (tel.reseau > 500) continue;
-      const v2 = charger(tel, v1.durees), [t, , dit] = v2.l[0], vrai = (v2.fin - t) / 1000;
-      expect(dit! / vrai, nom).toBeGreaterThan(0.95); expect(dit!, nom).toBeLessThan(vrai * 1.15 + 2);
-    }
+  it('rien d\'annoncé avant l\'essai de la carte ; sans réponse de sa part, seulement quand les lots ont parlé', () => {
+    const tel = { page: 300, calcul: 1, programmes: 1, carte: 3, reseau: 500 }, avant = (l: readonly Lu[]) => l.findIndex(x => x[2] !== null), iEssai = UNITES.findIndex(u => u.nom === 'essai-carte');
+    expect(avant(charger(tel).l)).toBeGreaterThanOrEqual(iEssai);
+    const { l, fin } = charger({ ...tel, essai: 0 }), k = avant(l);
+    expect(l[k][0]).toBeGreaterThan(300 + UNITES.slice(0, UNITES.findIndex(u => u.nom === 'lots')).reduce((s, u) => s + (u.genre === 'reseau' ? 0 : u.ms), 0));
+    expect(Math.abs(l[k][2]! - (fin - l[k][0]) / 1000)).toBeLessThan(0.2 * (fin - l[k][0]) / 1000);
   });
-  it('une annonce n\'est jamais nettement trop courte : au pire la moitié du vrai temps, à 5 s près (réseau aussi lent que la page l\'a dit)', () => {
-    for (const [nom, tel] of TELS) { const { l, fin } = charger(tel);
-      for (const [t, , dit] of l) if (dit !== null && (tel.reseau < 20000 || tel.page > 5000) && t > tel.page + 1500 * tel.calcul && tel.programmes <= 3 * tel.calcul) expect(dit * 2 + 5, `${nom} à ${Math.round(t)}`).toBeGreaterThan((fin - t) / 1000); }
+  it('« quelques secondes » (moins de 4 s) n\'est jamais dit quand il en reste plus de 9 (réseau régulier)', () => {
+    for (const [nom, tel] of TELS) for (const essai of [0.5, 1, 2]) { const { l, fin } = charger({ ...tel, essai });
+      for (const [t, , dit] of l) if (dit !== null && dit < 4) expect((fin - t) / 1000, `${nom}, essai ×${essai}, à ${Math.round(t)}`).toBeLessThan(9); }
   });
-  it('téléphone au barème, réseau rapide : l\'annonce tient à 2 s près une fois faite', () => {
-    const { l, fin } = charger({ page: 300, calcul: 1, programmes: 1, reseau: 500 });
-    for (const [t, , dit] of l) if (dit !== null) expect(Math.abs(dit - (fin - t) / 1000), `à ${t}`).toBeLessThan(2);
+  it('un essai deux fois trop court ou trop long : juste aux deux tiers quand même', () => {
+    for (const carte of [1, 3, 8]) for (const essai of [0.5, 2]) { const { l, fin } = charger({ page: 300, calcul: 1, programmes: 1, carte, reseau: 500, essai }), x = aPart(l, fin, 0.66); expect(deuxTiers(x), `${carte} ×${essai} : ${x}`).toBe(true); }
+  });
+  it('la durée d\'une visite ne fausse pas la suivante : carte lente puis rapide, rapide puis lente, téléphone deux fois plus lent', () => {
+    const r: Tel = { page: 300, calcul: 1, programmes: 1, carte: 0.05, reseau: 500 }, lent = { ...r, carte: 3.5, essai: 0.7 }, chaud = { ...r, calcul: 2, programmes: 2 };
+    for (const [a, b] of [[lent, r], [r, lent], [chaud, r], [r, chaud], [lent, lent]]) { const v = charger(b, charger(a).memoire), x = aPart(v.l, v.fin, 0.33), y = aPart(v.l, v.fin, 0.66); expect(tiers(x), `tiers ${x}`).toBe(true); expect(deuxTiers(y), `deux tiers ${y}`).toBe(true); }
+    // et la mémoire sert : l'essai qui se trompait à la première visite ne se trompe plus autant à la seconde
+    const v1 = charger(lent), v2 = charger(lent, v1.memoire), ecart = (v: typeof v1) => { const [d, k] = aPart(v.l, v.fin, 0.25); return Math.abs(d! - k); };
+    expect(v1.memoire.rapport).toBeCloseTo(1 / 0.7, 1); expect(ecart(v2)).toBeLessThan(ecart(v1));
+  });
+  // premier retour d'iPhone (26 déc.) : 90 % de l'attente sur une seule phrase, celle des lots
+  for (const carte of [6, 9, 12]) it(`les lots prennent presque toute l'attente (carte ${carte}) : barre, thèmes et temps avancent du début à la fin`, () => {
+    const lots = UNITES.find(u => u.nom === 'lots')!, { l, fin } = charger({ page: 300, calcul: 0.3, programmes: 0.3, carte, reseau: 500, essai: 0.65 }), dureeLots = lots.poids! * carte;
+    expect(fin).toBeGreaterThan(30000); expect(fin).toBeLessThan(70000); expect(dureeLots / fin).toBeGreaterThan(0.7);
+    for (let q = 0.2; q < 0.95; q += 0.1) { const a = derniere(l, fin * q)!, b = derniere(l, fin * (q + 0.05))!; expect(b[1] - a[1], `barre de ${q}`).toBeGreaterThan(0.025); expect(b[1] - a[1], `barre de ${q}`).toBeLessThan(0.1); }
+    for (const q of [0.33, 0.5, 0.66, 0.9]) { const x = aPart(l, fin, q); expect((q < 0.5 ? tiers : deuxTiers)(x), `à ${q} : ${x}`).toBe(true); }
+    // aucun thème ne tient plus d'un huitième de l'attente, et aucun ne revient dans les lots
+    const suite: [string, number][] = []; for (const [t, , , , e] of l) if (suite[suite.length - 1]?.[0] !== e) suite.push([e, t]);
+    suite.forEach(([e, t], i) => expect((suite[i + 1]?.[1] ?? fin) - t, e).toBeLessThan(fin / 8)); expect(new Set(lots.themes).size).toBe(lots.themes!.length);
+  });
+  it('paquets et lots attendent ensemble : leur durée n\'est pas comptée deux fois', () => {
+    const tel = { page: 300, calcul: 1, programmes: 1, carte: 3, reseau: 500 }, seul = charger(tel), avec = charger({ ...tel, reseau: 9000 });
+    expect(avec.fin).toBe(seul.fin); expect(aPart(avec.l, avec.fin, 0.5)[0]).toBe(aPart(seul.l, seul.fin, 0.5)[0]);
+  });
+});
+
+/** Chargements enregistrés dans la vraie page (T472, cas a à e, PROGRESS.md) : les appels faits à l'estimateur, à leurs instants. */
+type Trace = { cas: string; fin: number; appels: [number, string, ...(string | number)[]][] };
+describe('T472 : chargements enregistrés, rejoués', () => {
+  const traces = JSON.parse(TRACES) as Trace[];
+  const rejouer = (x: Trace, sans = '') => { const a = new Avancement(UNITES, null, 15000), l: Lu[] = [];
+    for (const [t, quoi, ...v] of x.appels) { if (quoi === sans) continue;
+      if (quoi === 'lire') { const r = a.lire(t); l.push([t, r.part, r.resteS, r.plusLong, r.etape]); } else (a as unknown as Record<string, (...v: unknown[]) => void>)[quoi](...v, ...(['commence', 'finit', 'fraction', 'lots'].includes(quoi) ? [t] : [])); }
+    return l; };
+  it('les cinq cas y sont, rapides et lents', () => { expect(traces.map(x => x.cas)).toEqual(['a', 'b', 'c', 'd', 'e']); });
+  for (const x of traces) it(`cas ${x.cas} : au tiers à 30 % près, aux deux tiers à 25 % ou 2 s ; la barre suit le temps à 15 points près`, () => {
+    const l = rejouer(x), t1 = aPart(l, x.fin, 0.33), t2 = aPart(l, x.fin, 0.66); expect(tiers(t1), `tiers ${t1}`).toBe(true); expect(deuxTiers(t2), `deux tiers ${t2}`).toBe(true);
+    for (const q of [0.33, 0.5, 0.66, 0.9]) expect(Math.abs(derniere(l, x.fin * q)![1] - q), `barre à ${q}`).toBeLessThan(0.15);
+  });
+  it('sans la mesure de la carte graphique, les cas à carte lente échouent', () => {
+    for (const x of traces.filter(y => 'cde'.includes(y.cas))) expect(tiers(aPart(rejouer(x, 'graphique'), x.fin, 0.33)), x.cas).toBe(false);
+  });
+});
+
+describe('T472 : arrivée des paquets', () => {
+  const f = (startTime: number, responseEnd: number, encodedBodySize: number) => ({ startTime, responseEnd, encodedBodySize });
+  let fin: typeof import('../src/jeu/chargement').finReseau;
+  beforeAll(async () => { vi.stubGlobal('location', { hash: '#test', search: '' }); vi.stubGlobal('document', { getElementById: () => ({ dataset: {}, style: {}, classList: { add: () => {} } }) }); fin = (await import('../src/jeu/chargement')).finReseau; vi.unstubAllGlobals(); });
+  it('d\'après la page avant le premier fichier, puis d\'après les fichiers reçus ; tout reçu : rien à attendre', () => {
+    expect(fin(3000, [], 0, false)).toBe(-1); expect(fin(3000, [], 1000, false)).toBeCloseTo(3000 + 6800 / 0.7, 0);
+    expect(fin(5000, [f(3000, 4000, 1e6), f(4000, 5000, 1e6)], 1e9, false)).toBeCloseTo(5000 + (6.8e6 * 0.98 - 2e6) / 1000, 0);
+    expect(fin(9000, [f(3000, 9000, 6.8e6)], 1000, false)).toBe(9000);
+  });
+  it('le réseau s\'arrête : la fin recule au lieu de rester à portée ; fichiers gardés par le téléphone : rien à attendre', () => {
+    const l = [f(3000, 5000, 4e6)]; expect(fin(5500, l, 0, false)).toBeLessThan(7000); expect(fin(20000, l, 0, false)).toBeGreaterThan(30000);
+    expect(fin(3000, [f(1000, 1100, 1000)], 0, true)).toBe(3000);
   });
 });
 
 describe('T444 : le barème couvre le montage', () => {
+  it('chaque étape et chaque thème a ses phrases', () => { for (const u of UNITES) for (const e of [u.etape, ...u.themes ?? []]) expect(PAGE.includes(`\n${e}:`) || PAGE.includes('`' + `${e}:`), `${u.nom} ${e}`).toBe(true); });
   it('chaque pièce du décor et chaque étape annoncée a son temps, et rien de plus', () => {
     const pieces = [...SCENE.slice(SCENE.indexOf('const PIECES'), SCENE.indexOf('\n];')).matchAll(/\['([a-z0-9-]+)', /g)].map(m => m[1]);
     const etapes = [...(MONDE + BOUCLE).matchAll(/etape\('([a-z0-9-]+)'( \+ suffixe)?\)/g)].flatMap(m => m[2] ? [m[1], m[1] + '-2'] : [m[1]]);
     expect(pieces.length).toBeGreaterThan(25); expect(etapes.length).toBeGreaterThan(12);
-    expect(UNITES.map(u => u.nom).sort()).toEqual([...new Set(['modules', 'paquets', ...pieces, ...etapes])].sort());
+    expect(UNITES.map(u => u.nom).sort()).toEqual([...new Set(['modules', 'essai-carte', 'paquets', ...pieces, ...etapes])].sort());
     expect(UNITES.every(u => u.ms >= 0)).toBe(true);
   });
 });
