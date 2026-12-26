@@ -205,7 +205,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 - `jeu/boucle.ts` (perf guard, frame loop, warm-up, calibration, `begin`), `jeu/chargement.ts`, `jeu/avancement.ts`, `jeu/ecran-charge.ts` (the loading before the start screen, T444: `performance.md`)
 - `jeu/rapport.ts` (T60: iPhone report opened by five quick taps on the coin counter or the start title; in solo the game waits behind it; rules in `performance.md`)
 - `jeu/banc.ts` and `jeu/banc-parcours.ts` (T60: guided measurement bench, `?bench` or from the report; rules in `performance.md`; it imposes its camera through `imposerVue` of `jeu/rendu.ts`)
-- `jeu/ecran-charge.ts` (T458: loading screen; a new action worth a tip goes in its `ASTUCES`; rules in `performance.md`)
+- `jeu/ecran-charge.ts` (T458: loading screen; a new action worth a tip goes in the `astuce` line of `client/index.html`; rules in `performance.md`)
 - `jeu/accueil.ts` (start screen)
 - `jeu/remise.ts` (T63: `__game.remise()`, reset between the scenes of the warm-browser check)
 - `jeu/crochets.ts` (`window.__game` test hooks, one key per line, plus each action's hooks, and start-up)
