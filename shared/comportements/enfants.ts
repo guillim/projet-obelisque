@@ -10,7 +10,7 @@ import { noterRepos } from '../foule-humeur';
 /** Une vitrine à regarder : lieu (zones.ts), (x, y) là où se tient le groupe, cap (rad) vers la vitre, nombre de groupes côte à côte. */
 export interface Vitrine { zone: string; x: number; y: number; h: number; groupes: number }
 const CAP = 104 * Math.PI / 180;
-/** Les belles vitrines du boulevard (relevé de T481). Une de plus est une ligne de plus. */
+/** Les belles vitrines du boulevard (relevé de T530). Une de plus est une ligne de plus. */
 export const VITRINES: readonly Vitrine[] = ([
   [12.7, 1039.5, 1], [18.4, 1040.9, 1], [55.8, 1050.4, 2], [106.7, 1063.3, 1], [123.7, 1067.6, 2],
   [157.6, 1076.2, 1], [307.7, 1114.9, 2], [326.1, 1119.6, 1], [354.2, 1126.7, 1], [370.7, 1130.9, 1],
