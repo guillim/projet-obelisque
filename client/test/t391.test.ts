@@ -36,7 +36,7 @@ describe('décor : la fenêtre des grands maillages', () => {
     return { tri, l }; };
   beforeAll(async () => { await import('../src/jeu/crochets'); M = await import('../src/jeu/monde'); await import('../src/jeu/rendu'); S = M.scene; M.world.hater();
     // le corps du joueur, tiré au hasard au chargement (11 000 à 13 500 triangles selon le modèle), n'est pas du décor : compté, il faisait passer ou échouer le plafond au hasard
-    let corps = 0; S.traverse(o => { if ((o as THREE.Mesh).geometry?.attributes.aFw && !o.name) { o.name = 'proche-integre'; corps++; } }); expect(corps).toBeGreaterThan(0); }, 120000);
+    let corps = 0; S.traverse(o => { if ((o as THREE.Mesh).geometry?.attributes.aFw && !o.name) { o.name = 'proche-integre'; corps++; } }); expect(corps).toBeGreaterThan(0); });
   const VUES = [[78, -64, 135], [65, -64, 180], [52, 157, 270], [0, 0, 0], [-65, -38, 0], [-90, 100, 300], [100, 0, 225]];
   const FENETRES = ['ornements', 'chantiers', 'mobilier-fixe', 'palais-pierre', 'looping', 't46-jardins', 'nuit-flaques', 'festival-corps', 'festival-lumieres', 't230-ailes'];
   it('tout triangle dont un bout peut être dans l’image est dans la plage dessinée ; la plage est rendue après', async () => {
@@ -53,7 +53,7 @@ describe('décor : la fenêtre des grands maillages', () => {
         for (let k = a; k < z; k += 3) if (!(code[I.getX(k)] & code[I.getX(k + 1)] & code[I.getX(k + 2)]) && !dedans.has(cle(k))) { const [i, j, l] = [0, 1, 2].map(q => I.getX(k + q)); if (p.getX(i) !== p.getX(j) || p.getZ(i) !== p.getZ(l) || p.getY(i) !== p.getY(l) || p.getY(i) !== p.getY(j)) perdus++; }
         expect(perdus, `${nom} en ${x}, ${y}, ${d}°`).toBe(0); if (count < z - a) coupes++; } }
     expect(coupes, 'et la fenêtre sert').toBeGreaterThan(25);
-  }, 60000);
+  });
   it('un bloc réécrit hors de sa boîte (lisse levée, vantail ouvert) reste dessiné', async () => {
     const m = S.getObjectByName('chantiers') as THREE.Mesh, g = m.geometry, p = g.attributes.position;
     const { elargir } = await import('../src/decor/fenetre'), garde = [p.getX(0), p.getY(0), p.getZ(0)];
@@ -124,7 +124,7 @@ describe('gens : promeneurs éloignés, ombre portée, toile de fond', () => {
       for (const v of new Set(l1)) { pt(v, A); let m = Infinity; for (let k = 0; k < ix.length; k += 3) { pt(ix[k], T.a); pt(ix[k + 1], T.b); pt(ix[k + 2], T.c); T.closestPointToPoint(A, Q); m = Math.min(m, Q.distanceTo(A)); } d.push(m * 1000); }
       // un pixel à 13,5 m : 594 lignes à x2 pour 2 × 13,5 × tan 30°
       d.sort((x, y) => x - y); const p95 = d[Math.floor(d.length * 0.95)], px = 2 * 13500 * Math.tan(cam.fov * Math.PI / 360) / 594; dire(mo.nom, '95 % des sommets à moins de', p95.toFixed(1), 'mm, pixel', px.toFixed(1), 'mm'); expect(p95, mo.nom).toBeLessThan(px); });
-  }, 60000);
+  });
   it('toile de fond : qui est déclaré caché l’est en entier, et le test cache vraiment', () => {
     let caches = 0, bords = 0; const g = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
     for (let k = 0; k < 20000; k++) { const cx = 60 + 22 * g(k), dos = k % 2 ? -1 : 1, cy = ECRAN.y + dos * (0.5 + 12 * g(k + 0.1)), cz = 1 + 4 * g(k + 0.2), x = 58 + 26 * g(k + 0.3), y = ECRAN.y - dos * (0.2 + 14 * g(k + 0.4)); if (!cachee(cx, cy, cz, x, y, 0)) continue; caches++;

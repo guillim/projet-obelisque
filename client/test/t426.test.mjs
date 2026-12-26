@@ -18,7 +18,7 @@ describe('T426 : la façade suit en fondu', () => {
       for (const s of [1, -1]) for (let a = 2; a <= 360; a += 2) { const c = suivre(o, x, y, s * a * D, IMAGE); if (etatDevant().facade === 1) ouvertures++; if (c > PLAFONDS[z]) pires.push(`${x.toFixed(1)}, ${y.toFixed(1)}, cap ${s * a} : ${c.toFixed(2)}`); }
     }
     expect(ouvertures).toBeGreaterThan(100); expect(pires).toEqual([]);
-  }, 60000);
+  });
   it('les cas de la relecture : quatre rues au tour, le porche du Havre à 3 m/s dans les deux sens', () => {
     const pires = [];
     for (const [z, x, y, cap] of [['royale', 20.3, 410, 254], ['tronchet', -13.4, 754, 82], ['havre', -84, 1202, 296], ['haussmann', 387.9, 1107.3, 190]]) for (const s of [1, -1]) {

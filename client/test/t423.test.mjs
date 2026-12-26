@@ -32,7 +32,7 @@ beforeAll(async () => {
   }
   const g = new THREE.ShapeGeometry(contoursLointains()), p = g.attributes.position, ix = g.index;
   for (let k = 0; k < ix.count; k += 3) ranger([0, 1, 2].flatMap(q => [p.getX(ix.getX(k + q)), p.getY(ix.getX(k + q))]), -0.06, true);
-}, 60000);
+});
 afterAll(() => { for (const { sim } of lieux) desinscrire(sim.nom); });
 
 /** Une image du jeu à pied en (x, y) au cap h ; `dt` long : l'ouverture est finie. */

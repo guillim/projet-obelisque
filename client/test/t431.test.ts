@@ -33,7 +33,7 @@ const calls = (l: Lot, avec: boolean) => {
 };
 
 describe('T431 : les gens dessinés par lots', () => {
-  beforeAll(async () => { b = await banc(N); foule = b.P.crowd(makeCrowd().n); await chargerPaquet(b); image(); for (let k = 0; k < 6; k++) image(); }, 60000);
+  beforeAll(async () => { b = await banc(N); foule = b.P.crowd(makeCrowd().n); await chargerPaquet(b); image(); for (let k = 0; k < 6; k++) image(); });
 
   it('un seul maillage dessiné par modèle de foule, par corps éloigné et pour les objets : la foule et les deux niveaux éloignés ne repartent pas niveau par niveau', () => {
     const vues = (re: RegExp) => noms(re).filter(m => m.count), dessinables = b.S.children.filter(o => o.layers.mask && (o as THREE.Mesh).isMesh && /^(foule-\d|proche-\d-[12]|accessoires)/.test(o.name));

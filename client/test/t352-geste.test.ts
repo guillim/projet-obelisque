@@ -8,7 +8,7 @@ import { MARGELLE_Z } from '../../shared/comportements/margelles';
 
 const DEBOUT = 0.9;
 let k: Banc;
-beforeAll(async () => { k = await banc(2); }, 120_000);
+beforeAll(async () => { k = await banc(2); });
 
 describe('T352 : se hisser sur la margelle', () => {
   for (const pf of [0, 1]) it(`profil ${pf}`, () => {

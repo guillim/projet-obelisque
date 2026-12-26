@@ -8,4 +8,4 @@ it('les promeneurs du jeu : un quart de peureux, un quart de bagarreurs', async 
   const { minds, PED_AMB } = await import('../src/jeu/monde');
   const n = (c: number) => minds.slice(0, PED_AMB).filter((m, i) => i !== VENDOR && m.pers.caractere === c).length;
   expect([n(C_PEUREUX), n(C_BAGARREUR)]).toEqual([9, 9]);
-}, 60000);
+});

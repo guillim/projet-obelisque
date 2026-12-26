@@ -76,7 +76,7 @@ describe('T322 : la Madeleine et ses platanes, vus de la place', () => {
       for (const [u, v] of [[0.33, 0.33], [0.1, 0.1], [0.8, 0.1], [0.1, 0.8]]) { const p = a.clone().multiplyScalar(1 - u - v).addScaledVector(b, u).addScaledVector(c, v); if (p.y < 0.05) continue;
         const D = d.copy(p).sub(o).length(); r.set(o, d.normalize()); const h = r.intersectObject(eglise, true)[0]; if (!h || h.distance > D + 0.005) k++; } } return k; };
     expect(dehors(0)).toBe(0); expect(dehors(0.4)).toBeGreaterThan(20);
-  }, 60000);
+  });
   it('le soir, le temple est éclairé (teinte chaude, à lui seul) ; de jour elle est neutre', () => {
     lointainNuit(true); expect(TEMPLE_LOIN.value.toArray()).toEqual([...TEMPLE_NUIT]); expect(TEMPLE_NUIT[0]).toBeGreaterThan(TEMPLE_NUIT[2] * 2);
     lointainNuit(false); expect(TEMPLE_LOIN.value.toArray()).toEqual([1, 1, 1]);

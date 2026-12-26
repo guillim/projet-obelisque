@@ -99,7 +99,7 @@ describe('téléphones de la foule d\'ambiance (T241)', () => {
     }
     // hauteur du regard seule : poussé, le corps se tourne pour faire ses pas, et la tête avec lui ; 12 à 18° par image à la première version de T241
     console.log(`T241 bousculade : tête au plus ${pire.toFixed(1)}° par image sur ${pas}`); expect(pire).toBeLessThan(3);
-  }, 30000);
+  });
   it('le boîtier rapetisse au loin au lieu de disparaître, et rien de plus n\'est dessiné', () => {
     let max = 0; for (let d = 14; d < 40; d += 0.05) max = Math.max(max, Math.abs(tailleBoitier(d) - tailleBoitier(d + 0.05))); expect(max).toBeLessThan(0.011); expect(tailleBoitier(20)).toBe(1); expect(tailleBoitier(33)).toBe(0);
     const noms = b.S.children.length; image(gens[0], 20); expect(b.S.children.length).toBe(noms); expect(corps(gens[0]).ligne).toBeGreaterThan(0); expect(TEL_BOUCLES).toBe(14);
