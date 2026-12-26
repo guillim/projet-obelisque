@@ -50,7 +50,12 @@ export interface ZoneCat {
   /** T288 : les murs de la zone, opaques jusqu'à `haut` mètres, ne laissent voir la place qu'au travers de `baies` [profondeur
    *  derrière la porte, demi-largeur] (m) : ce que la place a de plus bas et hors de leur secteur n'est pas dessiné (zones/ecran.ts). */
   ecran?: { haut: number; baies: [number, number][] };
+  /** T471 : ce que la carte du joueur (jeu/carte.ts) écrit et dessine ici, en plus de l'aire. */
+  carte: CarteLieu;
 }
+/** `noms` : en toutes lettres, avec leur point (x, y du jeu), le principal d'abord. `jardin` : peint en vert. `reperes` : un signe de `SIGNES`
+ *  (jeu/carte-plan.ts), un nom, un point. `dessin` : `eau` (x, y, rayon) ; `bati`, `allee`, `pelouse` (boîtes comme dans `aire`). */
+export interface CarteLieu { noms: [string, number, number][]; jardin?: boolean; reperes?: [string, string, number, number][]; dessin?: [string, ...number[]][] }
 /** Le catalogue vient des fiches des lieux (tools/lieux/<nom>/fiche.json → shared/lieux/<nom>.ts, généré : docs/lieux/fiche.md). */
 export const ZONES: ZoneCat[] = LIEUX;
 export { ROYALE_MURS } from './lieux/royale';

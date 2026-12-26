@@ -1183,6 +1183,7 @@
         34.7
       ]
     ],
+    "carte": {"noms": [["Rue du Havre", -72, 1105], ["Gare Saint-Lazare", -262, 1130]]},
     "remplace": [
       "zone-haussmann-loin-havre-sol",
       "zone-haussmann-loin-havre-volumes",
