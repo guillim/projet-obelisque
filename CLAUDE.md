@@ -101,7 +101,7 @@ Only the decisions every task needs. All the others, with reasons and costs, are
 
 ## 5. Repository map
 
-The detailed map is the "Files" section of each domain file.
+The map is the "Files" section of each domain file.
 
 - `shared/`: deterministic simulation and protocol, no rendering imports (`shared/comportements/`: pedestrian behaviours).
 - `client/src/`: the game (`jeu/` loop, actions, interface; `personnages/`; `decor/`; one file per other subject). `client/test/`: tests.
