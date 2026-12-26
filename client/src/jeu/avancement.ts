@@ -9,8 +9,9 @@
 /** calcul : le fil principal ; programmes : écrits par lui, liés par le compilateur ; graphique : dessins de préparation, payés au
  *  poids des programmes dessinés pour la première fois ; horloge : durée fixe ; reseau : à côté des autres, et ne retient la fin que de `plafond` ms au plus. */
 export type Genre = 'calcul' | 'programmes' | 'graphique' | 'horloge' | 'reseau';
-/** `poids` (graphique) : texte des programmes dessinés pour la première fois, en milliers de caractères. */
-export interface Unite { nom: string; etape: string; genre: Genre; ms: number; poids?: number }
+/** `poids` (graphique) : texte des programmes dessinés pour la première fois, en milliers de caractères.
+ *  `themes` : clés d'étape montrées tour à tour pendant une unité qui peut durer (sur iPhone, `lots` prenait presque toute l'attente). */
+export interface Unite { nom: string; etape: string; genre: Genre; ms: number; poids?: number; themes?: readonly string[] }
 interface Suivi extends Unite { bareme: number; debut: number; fraction: number; dessines: number; vu: number; duree: number }
 export interface Lecture { part: number; etape: string; resteS: number | null; plusLong: boolean }
 /** Travail déjà mesuré à partir duquel la vitesse du processeur est jugée connue (ms, au barème). */
@@ -24,7 +25,7 @@ const PLAFOND_PART = 0.99, DOUTE_MS = 500;
 const borne = (x: number, a: number, b: number): number => Math.max(a, Math.min(b, x));
 
 export class Avancement {
-  private readonly u: Suivi[]; private prix: number | null = null; private liaison = 1; private reseauFin = -1; private rapport: number;
+  private readonly u: Suivi[]; private enCours: Suivi | undefined; private theme = 0; private prix: number | null = null; private liaison = 1; private reseauFin = -1; private rapport: number;
   private part = 0; private affiche: number | null = null; private muet = false; private corrige = false; private doute = -1; private avant = 0; private etape: string;
   /** `memoire` : durées de la dernière visite, par nom d'unité ; elles ne corrigent que les proportions du processeur (la vitesse est
    *  mesurée à chaque visite) et le rapport entre l'essai de la carte et ses lots (`rapport`). */
@@ -36,14 +37,14 @@ export class Avancement {
     this.etape = unites[0].etape;
   }
   private de(nom: string): Suivi | undefined { return this.u.find(x => x.nom === nom); }
-  commence(nom: string, t: number): void { const x = this.de(nom); if (!x || x.debut >= 0) return; x.debut = x.vu = t; if (x.genre !== 'reseau') this.etape = x.etape; }
+  commence(nom: string, t: number): void { const x = this.de(nom); if (!x || x.debut >= 0) return; x.debut = x.vu = t; if (x.genre !== 'reseau') { this.etape = x.etape; this.enCours = x; this.theme = 0; } }
   /** Reprend où la page en était pendant sa réception. */
   reprendre(part: number): void { this.part = Math.min(PLAFOND_PART, part); }
   /** Part faite d'une unité en cours (0 à 1) ; elle ne recule pas. */
   fraction(nom: string, f: number, t: number): void { const x = this.de(nom); if (x && f > x.fraction) { x.fraction = Math.min(1, f); x.vu = t; } }
   finit(nom: string, t: number): void { const x = this.de(nom); if (x && x.debut >= 0 && x.duree < 0) x.duree = t - x.debut; }
   /** Étape montrée pendant l'attente du réseau. */
-  montrer(nom: string): void { const x = this.de(nom); if (x) this.etape = x.etape; }
+  montrer(nom: string): void { const x = this.de(nom); if (x) { this.etape = x.etape; this.enCours = undefined; } }
   /** La carte graphique a été essayée : `prix`, en ms par millier de caractères de programme neuf ; `liaison`, temps mis à lier sur celui du barème. */
   graphique(prix: number, liaison = 1): void { if (this.prix === null) { this.prix = Math.max(0, prix); this.liaison = Math.max(1, liaison); } }
   /** Lots passés : part des objets, part des programmes neufs dessinée, et leur poids réel. */
@@ -88,12 +89,19 @@ export class Avancement {
     for (const x of this.u) r = x.genre === 'reseau' ? Math.max(r, Math.min(this.resteReseau(x, t), r + this.plafond)) : r + this.resteDe(x, t, v, vb, prix);
     return r;
   }
+  /** L'étape à montrer : celle de l'unité en cours, ou son thème du moment, d'après son temps passé et celui qui lui reste. */
+  private montree(t: number): string {
+    const x = this.enCours; if (!x?.themes) return this.etape;
+    const n = x.themes.length, r = this.resteDe(x, t, this.fil('ms'), this.fil('bareme'), this.prixPaye() ?? PRIX_SUPPOSE), p = (t - x.debut) / Math.max(1, t - x.debut + r);
+    this.theme = Math.max(this.theme, Math.min(n - 1, Math.floor(p * n))); return x.themes[this.theme];
+  }
   private resteReseau(x: Suivi, t: number): number { return x.duree >= 0 ? 0 : this.reseauFin >= 0 ? Math.max(0, this.reseauFin - t) : x.ms; }
   /** À lire régulièrement ; `t` : ms depuis l'ouverture de la page. */
   lire(t: number): Lecture {
     const r = this.reste(t), dt = Math.max(0, t - this.avant), cible = t / (t + r), pas = (1 - this.part) * Math.min(1, dt / Math.max(1, r + dt)); this.avant = t;
-    this.part = Math.min(PLAFOND_PART, Math.max(this.part + pas * (cible < this.part ? 1 : 0), this.part + (cible - this.part) * (r > 0 ? Math.min(1, dt / 300) : 1)));
-    if (!this.connu()) return { part: this.part, etape: this.etape, resteS: null, plusLong: false };
+    this.part = Math.min(PLAFOND_PART, Math.max(this.part + pas * (cible < this.part ? 1 : 0), this.part + (cible - this.part) * Math.min(1, dt / 300)));
+    const etape = this.montree(t);
+    if (!this.connu()) return { part: this.part, etape, resteS: null, plusLong: false };
     let plusLong = false;
     if (this.affiche === null) this.affiche = r;
     else {
@@ -103,6 +111,6 @@ export class Avancement {
       else if (this.doute < 0) this.doute = t;
       else if (!this.muet && t - this.doute >= DOUTE_MS) { this.doute = -1; if (this.corrige) this.muet = true; else { this.corrige = plusLong = true; this.affiche = r; } }
     }
-    return { part: this.part, etape: this.etape, resteS: this.muet ? null : Math.max(1, Math.round(this.affiche / 1000)), plusLong };
+    return { part: this.part, etape, resteS: this.muet ? null : Math.max(1, Math.round(this.affiche / 1000)), plusLong };
   }
 }

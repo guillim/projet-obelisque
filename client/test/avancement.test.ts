@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { Avancement, type Unite } from '../src/jeu/avancement';
+import { PHRASES } from '../src/jeu/ecran-charge';
 import SCENE from '../src/scene.ts?raw';
 import MONDE from '../src/jeu/monde.ts?raw';
 import TRACES from './charge-traces.json?raw';
@@ -17,11 +18,11 @@ beforeAll(async () => {
 
 /** `carte` : ms par millier de caractères de programme dessiné ; `essai` : ce que l'essai en dit, sur le vrai prix (0 : pas de réponse). */
 interface Tel { page: number; calcul: number; programmes: number; reseau: number; carte: number; essai?: number }
-type Lu = [t: number, part: number, resteS: number | null, plusLong: boolean];
+type Lu = [t: number, part: number, resteS: number | null, plusLong: boolean, etape: string];
 /** Joue un chargement ; rend les lectures et la durée réelle. `reseau` : ms des paquets, à côté du reste. */
 function charger(tel: Tel, memoire: Record<string, number> | null = null) {
   const a = new Avancement(UNITES, memoire, 15000), l: Lu[] = [];
-  let t = tel.page, debutR = -1; const lire = () => { if (debutR < 0) a.reseau(t + tel.reseau); else { a.reseau(debutR + tel.reseau); if (t - debutR >= tel.reseau) a.finit('paquets', t); } const x = a.lire(t); l.push([t, x.part, x.resteS, x.plusLong]); };
+  let t = tel.page, debutR = -1; const lire = () => { if (debutR < 0) a.reseau(t + tel.reseau); else { a.reseau(debutR + tel.reseau); if (t - debutR >= tel.reseau) a.finit('paquets', t); } const x = a.lire(t); l.push([t, x.part, x.resteS, x.plusLong, x.etape]); };
   for (const u of UNITES) {
     if (u.genre === 'reseau') continue;
     if (u.nom === 'differes') { debutR = t; a.commence('paquets', t); }
@@ -34,7 +35,7 @@ function charger(tel: Tel, memoire: Record<string, number> | null = null) {
       t = fin; if (u.genre === 'programmes') a.fraction(u.nom, k / pas, t); if (u.nom.startsWith('lots')) a.lots(u.nom, k / pas, k / pas, u.poids!, t); lire();
     }
     a.finit(u.nom, t); if (u.nom === 'paquets-attente') a.finit('paquets', t);
-    if (u.nom === 'essai-carte' && tel.essai !== 0) a.graphique(tel.carte * (tel.essai ?? 1));
+    if (u.nom === 'essai-carte' && tel.essai !== 0) a.graphique(tel.carte * (tel.essai ?? 1), tel.programmes * (tel.essai ?? 1));
   }
   return { l, fin: t, memoire: a.memoire() };
 }
@@ -81,6 +82,16 @@ describe('T444, T472 : avancement et temps restant', () => {
     const v1 = charger(lent), v2 = charger(lent, v1.memoire), ecart = (v: typeof v1) => { const [d, k] = aPart(v.l, v.fin, 0.25); return Math.abs(d! - k); };
     expect(v1.memoire.rapport).toBeCloseTo(1 / 0.7, 1); expect(ecart(v2)).toBeLessThan(ecart(v1));
   });
+  // premier retour d'iPhone (26 déc.) : 90 % de l'attente sur une seule phrase, celle des lots
+  for (const carte of [6, 9, 12]) it(`les lots prennent presque toute l'attente (carte ${carte}) : barre, thèmes et temps avancent du début à la fin`, () => {
+    const lots = UNITES.find(u => u.nom === 'lots')!, { l, fin } = charger({ page: 300, calcul: 0.3, programmes: 0.3, carte, reseau: 500, essai: 0.65 }), dureeLots = lots.poids! * carte;
+    expect(fin).toBeGreaterThan(30000); expect(fin).toBeLessThan(70000); expect(dureeLots / fin).toBeGreaterThan(0.7);
+    for (let q = 0.2; q < 0.95; q += 0.1) { const a = derniere(l, fin * q)!, b = derniere(l, fin * (q + 0.05))!; expect(b[1] - a[1], `barre de ${q}`).toBeGreaterThan(0.025); expect(b[1] - a[1], `barre de ${q}`).toBeLessThan(0.1); }
+    for (const q of [0.33, 0.5, 0.66, 0.9]) { const x = aPart(l, fin, q); expect((q < 0.5 ? tiers : deuxTiers)(x), `à ${q} : ${x}`).toBe(true); }
+    // aucun thème ne tient plus d'un huitième de l'attente, et aucun ne revient dans les lots
+    const suite: [string, number][] = []; for (const [t, , , , e] of l) if (suite[suite.length - 1]?.[0] !== e) suite.push([e, t]);
+    suite.forEach(([e, t], i) => expect((suite[i + 1]?.[1] ?? fin) - t, e).toBeLessThan(fin / 8)); expect(new Set(lots.themes).size).toBe(lots.themes!.length);
+  });
   it('paquets et lots attendent ensemble : leur durée n\'est pas comptée deux fois', () => {
     const tel = { page: 300, calcul: 1, programmes: 1, carte: 3, reseau: 500 }, seul = charger(tel), avec = charger({ ...tel, reseau: 9000 });
     expect(avec.fin).toBe(seul.fin); expect(aPart(avec.l, avec.fin, 0.5)[0]).toBe(aPart(seul.l, seul.fin, 0.5)[0]);
@@ -93,7 +104,7 @@ describe('T472 : chargements enregistrés, rejoués', () => {
   const traces = JSON.parse(TRACES) as Trace[];
   const rejouer = (x: Trace, sans = '') => { const a = new Avancement(UNITES, null, 15000), l: Lu[] = [];
     for (const [t, quoi, ...v] of x.appels) { if (quoi === sans) continue;
-      if (quoi === 'lire') { const r = a.lire(t); l.push([t, r.part, r.resteS, r.plusLong]); } else (a as unknown as Record<string, (...v: unknown[]) => void>)[quoi](...v, ...(['commence', 'finit', 'fraction', 'lots'].includes(quoi) ? [t] : [])); }
+      if (quoi === 'lire') { const r = a.lire(t); l.push([t, r.part, r.resteS, r.plusLong, r.etape]); } else (a as unknown as Record<string, (...v: unknown[]) => void>)[quoi](...v, ...(['commence', 'finit', 'fraction', 'lots'].includes(quoi) ? [t] : [])); }
     return l; };
   it('les cinq cas y sont, rapides et lents', () => { expect(traces.map(x => x.cas)).toEqual(['a', 'b', 'c', 'd', 'e']); });
   for (const x of traces) it(`cas ${x.cas} : au tiers à 30 % près, aux deux tiers à 25 % ou 2 s ; la barre suit le temps à 15 points près`, () => {
@@ -121,6 +132,7 @@ describe('T472 : arrivée des paquets', () => {
 });
 
 describe('T444 : le barème couvre le montage', () => {
+  it('chaque étape et chaque thème a ses phrases', () => { for (const u of UNITES) for (const e of [u.etape, ...u.themes ?? []]) expect(Object.keys(PHRASES), u.nom).toContain(e); });
   it('chaque pièce du décor et chaque étape annoncée a son temps, et rien de plus', () => {
     const pieces = [...SCENE.slice(SCENE.indexOf('const PIECES'), SCENE.indexOf('\n];')).matchAll(/\['([a-z0-9-]+)', /g)].map(m => m[1]);
     const etapes = [...(MONDE + BOUCLE).matchAll(/etape\('([a-z0-9-]+)'( \+ suffixe)?\)/g)].flatMap(m => m[2] ? [m[1], m[1] + '-2'] : [m[1]]);
