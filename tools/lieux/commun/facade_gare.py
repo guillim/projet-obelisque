@@ -64,12 +64,13 @@ class Rasant(Repere):
 class Dessin:
     """Une façade vers -y dans un repère `R` : pans de pierre, baies, ordres. `d` : profondeur, négative en avant."""
     def __init__(self, FA, R, ton=1):
-        self.FA, self.R, self.rasant = FA, R, isinstance(R, Rasant); FA.fronts += 1; v = MA.Z_TON + ton * MA.H_TON; self.mur, self.sombre, self.refend = (v + 0.02, v + MA.H_CLAIR), (v + 1.27, v + 1.48), (MA.Z_REFEND, MA.Z_REFEND + MA.H_REFEND * 0.98)
+        self.FA, self.R, self.rasant = FA, R, isinstance(R, Rasant); FA.fronts = getattr(FA, 'fronts', 0) + 1; v = MA.Z_TON + ton * MA.H_TON; self.mur, self.sombre, self.refend = (v + 0.02, v + MA.H_CLAIR), (v + 1.27, v + 1.48), (MA.Z_REFEND, MA.Z_REFEND + MA.H_REFEND * 0.98)
         self.n = (*(R.nor(0, -1) if self.rasant else R.v(0, -1)), 0); self.soleil = self.rasant or self.n[0] * VERS_SOLEIL[0] + self.n[1] * VERS_SOLEIL[1] > 0.02
+        self.porte = self.soleil and not self.rasant and self.n[0] * VERS_SOLEIL[0] + self.n[1] * VERS_SOLEIL[1] > 0.3   # T442 : frôlée par le soleil, une face ne prend pas d'ombre portée (des triangles bruns montaient entre les arcades de l'hôtel)
 
     def face(self, pts, uv, d=0.0, ombre=None):
         FA, R = self.FA, self.R; w = [(*R.p(s, d), z) for s, z in pts]; m = FA.soleil if self.soleil else FA.dos
-        if self.soleil and not self.rasant:
+        if self.porte:
             c = [sum(q[i] for q in w) / len(w) + self.n[i] * (0.06 + max(d, 0)) for i in range(3)]; m = FA.ombre if (bool(FA.O.a_l_ombre(*c)) if ombre is None else ombre) else m
         m.face(w, self.n, uv=[(u / MA.AL, v / MA.AH) for u, v in uv])
 
@@ -84,7 +85,7 @@ class Dessin:
         v = v or self.mur; n = max(1, round((z1 - z0) / rang)); R, O = self.R, self.FA.O
         for i in range(n):
             a, b = z0 + (z1 - z0) * i / n, z0 + (z1 - z0) * (i + 1) / n; q = [(x0, v[0]), (x1, v[0]), (x1, v[1]), (x0, v[1])]; p = [(x0, a), (x1, a), (x1, b), (x0, b)]
-            if not self.soleil or self.rasant: self.face(p, q, d); continue
+            if not self.porte: self.face(p, q, d); continue
             S, Z = np.meshgrid(np.linspace(x0 + 0.05, x1 - 0.05, 4), np.linspace(a + 0.05, b - 0.05, 4)); X, Y = R.p(S, d + 0.0 * S); o = O.a_l_ombre(X + self.n[0] * 0.06, Y + self.n[1] * 0.06, Z)
             if o.all() or not o.any(): self.face(p, q, d, bool(o.all()))
             else: self.FA.M.soleil, self.FA.M.ombre = self.FA.soleil, self.FA.ombre; self.FA.M.mur(*R.p(x0, d), *R.p(x1, d), self.n[0], self.n[1], b, u0=x0, z0=a, v0=v[0] / MA.AH, v1=v[1] / MA.AH)
@@ -113,6 +114,16 @@ class Dessin:
         """Bandeau saillant, son ombre peinte dessous, ses denticules."""
         self.R.bloc(x0 - e * 0.5, d - e, x1 + e * 0.5, d + 0.05, z, z + h, CLAIR, 'hbsoe'); self.pan(x0, x1, z - 0.35, z, self.sombre, d - 0.03)
         if dents: self.suite(x0, x1, z - 0.8, z, DENTS, d - 0.12, (1.2, 2.0))
+
+    def arc_plat(self, m, l, seuil, haut, q, cadre=0.0, n=4):
+        """Baie en plein cintre vue de loin : peinte 5 cm devant le mur, son archivolte en saillie ; ni creux ni tableau."""
+        r = l / 2; zs = haut - r; C = [(m - r, seuil)] + [(m - r * math.cos(math.pi * k / n), zs + r * math.sin(math.pi * k / n)) for k in range(n + 1)] + [(m + r, seuil)]
+        self.face(C, [(q[0] + 0.03 + (q[1] - q[0] - 0.06) * (s - m + r) / l, Z0 + 0.03 + 2.94 * (z - seuil) / (haut - seuil)) for s, z in C], -0.05); g = lambda s, z: (m + (s - m) * (1 + cadre / r), max(z, zs + (z - zs) * (1 + cadre / r)))
+        for a, b in zip(C, C[1:]) if cadre else []: (s2, y2), (t2, z2) = g(*a), g(*b); self.R.plan([(a[0], -0.12, a[1]), (b[0], -0.12, b[1]), (t2, -0.12, z2), (s2, -0.12, y2)], CLAIR, (0, -1, 0))
+
+    def pilastre_plat(self, x, l, z0, z1, e=0.22):
+        """Pilastre vu de loin : sa face cannelée et ses deux joues, sans base ni chapiteau en volume."""
+        self.piece(x - l / 2, x + l / 2, z0, z1, CANNELE, -e); [self.R.plan([(s, -e, z0), (s, 0, z0), (s, 0, z1), (s, -e, z1)], PIERRE, (sg, 0, 0)) for s, sg in ((x - l / 2, -1), (x + l / 2, 1))]
 
     def pilastre(self, x, l, z0, z1, d=0.0, e=0.24):
         self.piece(x - l / 2, x + l / 2, z0 + 0.35, z1 - 0.5, CANNELE, d - e); [self.R.plan([(s, d - e, z0), (s, d, z0), (s, d, z1), (s, d - e, z1)], PIERRE, (sg, 0, 0)) for s, sg in ((x - l / 2, -1), (x + l / 2, 1))]
@@ -199,6 +210,30 @@ def hotel(FA, R, L, H_, k0, prof):
     D.corniche(0, L, H_ - 0.8, 0.8, 0.8, dents=True); D.ardoise(0, L, H_, 2.2, L - 2.2, 2.2, 4.0, 0.1); R.plan([(2.2, 2.2, H_ + 4), (L - 2.2, 2.2, H_ + 4), (L / 2, prof, H_ + 4.6)], GA.ZINC, (0, 0, 1))
     for i in range(1, nb - 1):
         x = (i + 0.5) * p; q, v = croisee((i * 3 + k0) % 16); R.bloc(x - 0.85, 0.3, x + 0.85, 1.9, H_, H_ + 2.7, CLAIR, 'soe'); D.piece(x - 0.55, x + 0.55, H_ + 0.5, H_ + 2.4, q, 0.25, v); R.plan([(x - 1.0, 0.15, H_ + 2.7), (x + 1.0, 0.15, H_ + 2.7), (x + 1.0, 1.8, H_ + 2.9), (x - 1.0, 1.8, H_ + 2.9)], GA.ZINC, (0, 0, 1))
+
+
+def monument(FA, c, H_, vu, scene=None):
+    """Monument en retrait sur le contour `c` (T442, l'arrière de l'Opéra) : soubassement à refends et arcades, étage à hautes baies cintrées entre
+    pilastres, attique, corniche à denticules, balustrade. `scene` [x, y, cap, largeur, profondeur, égout, faîte] : la cage de scène à fronton qui
+    dépasse derrière, de face à ce cap. `vu(x, y)` : ce point du sol se voit-il du lieu ? Rend les pieds de murs [(x0, y0, x1, y1, nx, ny)]."""
+    pieds = []
+    for a, b in zip(c, c[1:] + c[:1]):
+        L = math.dist(a, b); n = ((b[1] - a[1]) / L, -(b[0] - a[0]) / L)
+        if not any(vu(a[0] + (b[0] - a[0]) * k + n[0] * 2, a[1] + (b[1] - a[1]) * k + n[1] * 2) for k in (0.1, 0.5, 0.9)): continue
+        D = Dessin(FA, GA.front(FA.P, a, b)); nb = max(1, round((L - 1.4) / 4.6)); p = L / nb; pieds.append((*a, *b, *n))
+        D.pan(0, L, 0, 6.6, D.refend, rang=3.3); D.corniche(0, L, 6.6, 0.5, 0.35); D.pan(0, L, 7.1, 17.6, rang=2.7); D.corniche(0, L, 17.6, 0.7, 0.5); D.pan(0, L, 18.3, H_ - 2.4, rang=3.2)
+        for i in range(nb): m = (i + 0.5) * p; D.arc_plat(m, 2.4, 1.0, 5.4, VERRIERE); D.arc_plat(m, 2.3, 8.6, 15.4, VERRIERE, 0.24); D.piece(m - 0.8, m + 0.8, 19.6, 23.4, croisee(i * 5 % 16)[0], -0.05, croisee(0)[1])
+        for i in range(nb + 1): D.pilastre_plat(min(max(i * p, 0.45), L - 0.45), 0.85, 7.1, 17.3)
+        D.corniche(0, L, H_ - 2.4, 1.2, 0.9, dents=L > 9); D.suite(0, L, H_ - 1.2, H_, BALUSTRE, -0.5, (0.0, 1.0))
+    if scene:
+        x, y, cap, l, prof, ze, zf = scene; R = Repere(FA.P, x, y, math.radians(cap)); D = Dessin(FA, R); a, b = -l / 2, l / 2
+        D.pan(a, b, 20, ze); D.corniche(a, b, ze, 1.4, 1.0); R.plan([(a, 0, ze + 1.4), (b, 0, ze + 1.4), (0, 0, zf)], PIERRE, (0, -1, 0))
+        for i in range(5): D.piece((i - 2) * l / 6 - 1.6, (i - 2) * l / 6 + 1.6, ze - 8.5, ze - 2.5, croisee(3 * i)[0], -0.05, croisee(0)[1])
+        for i in range(6): D.pilastre_plat((i - 2.5) * l / 6, 1.1, 20, ze)
+        for s in (-1, 1):
+            R.plan([(s * l / 2, 0, 20), (s * l / 2, prof, 20), (s * l / 2, prof, ze + 1.4), (s * l / 2, 0, ze + 1.4)], PIERRE, (s, 0, 0)); R.plan([(s * (l / 2 + 1), -1, ze + 1.2), (0, -1, zf + 0.4), (0, prof, zf + 0.4), (s * (l / 2 + 1), prof, ze + 1.2)], GA.ZINC, (s * 0.4, 0, 1))
+            R.plan([(s * (l / 2 + 1), -1, ze + 1.4), (0, -1, zf + 0.6), (0, -1, zf - 0.6), (s * (l / 2 - 2), -1, ze + 1.4)], CLAIR, (0, -1, 0))
+    return pieds
 
 
 def front_bas(FA, R, L, H_, prof=12.0):

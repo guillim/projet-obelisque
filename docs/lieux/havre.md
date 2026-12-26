@@ -30,12 +30,12 @@ Rue au cap 124,7° jusqu'au carrefour, rue Saint-Lazare, cour du Havre, cour de 
 
 Paquets `havre` v3, `haussmann` v3, `tronchet` v5. `ZONES_PROTO` 5 : **un serveur pas redéployé laisse la rue fermée en ligne** ; hors ligne elle s'ouvre.
 
-- **Porte** à (-43, 1063), cap 124,7°, `sansPlace` 0. Fermée : une barrière basse qui descend en 1,2 s ; derrière, la rue et la gare tirées de ce paquet-ci, sommet pour sommet, sur le même sol. Voitures garées, passants et passages peints n'apparaissent qu'à l'ouverture (B785).
+- **Porte** à (-43, 1063), cap 124,7°, `sansPlace` 0. Fermée : une barrière basse qui descend en 1,2 s ; derrière, la rue et la gare tirées de ce paquet-ci, sommet pour sommet, sur le même sol. Voitures garées, passants et passages peints n'apparaissent qu'à l'ouverture (B785), sauf celui de la porte (T442).
 - **Retour** (`repli-*`, 2 800 triangles) : tour, magasins, arbres et fronts du paquet du boulevard, et la rue Tronchet qu'il dessine derrière lui. Vu tant que le boulevard n'est pas repris (il se libère à plus de 150 m de la porte).
 - **Partage** : fronts, potelets, sol avant la porte sont au boulevard ; ici, le grand magasin d'angle ne porte plus que son ombre.
 - **Mesuré** (`lieu.mjs`) : 1 480 840 octets (71 %), 58 340 triangles au pire (97 %), 31 appels sur 40, textures 21,1 Mio (88 %).
 - **Images** (rendu logiciel, x 1, sans le paquet des personnes détaillées) : à la porte vers la gare 48 à 50 appels, 143 000 à 151 000 triangles ; vers le boulevard 71 à 86 appels, 182 000 à 219 000 ; à l'angle des grands magasins 55 à 57 appels, 142 000 à 147 000 ; au plus 240 330 triangles, rue du Havre à 95 m, regard vers le boulevard.
-- **Parcouru au clavier** : à pied de la place de la Madeleine au bout est du boulevard, à la gare, autour de l'hôtel, et retour à y 660, sans arrêt à une porte ; au plus 104 appels et 318 968 triangles, à (6 ; 660) face à l'église, comme avant. À la moto du boulevard à la rue Saint-Lazare ; à 50 km/h le virage du carrefour se manque.
+- **Parcouru au clavier** : à pied de la place de la Madeleine au bout est du boulevard, à la gare, autour de l'hôtel, et retour à y 660, sans arrêt à une porte. Au pire, personnes détaillées comprises (relecture T440) : 140 appels et 332 000 triangles à (-47 ; 1065) cap -48, 137 et 337 000 à (11 ; 885) cap 91 (le relevé d'avant, 104 et 318 968, ne les comptait pas). À la moto du boulevard à la rue Saint-Lazare ; à 50 km/h le virage du carrefour se manque.
 - Essais : `t402-raccord.test.mjs` (six cas, avec témoins).
 - Limites : temps d'image non mesuré, rien sur iPhone, jamais de nuit, jamais à plusieurs.
 
@@ -45,3 +45,7 @@ Paquets `havre` v3, `haussmann` v3, `tronchet` v5. `ZONES_PROTO` 5 : **un serveu
 - `lieu.mjs` passe avec des trous de ciel et des pans en l'air : il ne regarde pas les vues lointaines. Regarder chaque porte ouverte et fermée, de face, de biais et au retour, le voisin libéré.
 - Une fusion de deux branches de lieux peut laisser une pièce commune sans ses couleurs (`gare.py`) : rebâtir tous les lieux après la fusion et comparer les paquets.
 - Un lieu publié dont le parent change change aussi : monter sa version (`tronchet`).
+
+## T442, l'hôtel et le passage de la porte (25 déc.)
+
+Paquet v4. **Triangles bruns entre les arcades de l'hôtel** : la face nord est frôlée par le soleil (cosinus 0,21) et recevait une ombre portée triangle par triangle ; sous 0,3, une façade de `Dessin` n'en prend plus. **Passage et refuge de la porte** : au boulevard seul (`haussmann.md`, T442). **Grue** au-dessus de l'horloge : une carte de l'horizon peint, qui suit la caméra ; repliée passé y 800 (`GRUE_Y`, lointain.ts), inchangée depuis la place et la rue Royale. `elaguer` : 55 071 triangles au pire (92 %, 58 340 avant), 30 appels, 1 444 100 octets (69 %).

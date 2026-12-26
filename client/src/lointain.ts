@@ -342,6 +342,14 @@ export function platanesLoin(): number[] {
 export function decalagePanorama(x: number, z: number, demiL: number, demiH: number): [number, number] {
   return [Math.sign(x) * Math.max(0, Math.abs(x) - demiL), Math.sign(z) * Math.max(0, Math.abs(z) - demiH)];
 }
+/** T442 : la grue du nord-ouest, qui suit la caméra comme tout l'horizon, se dressait juste au-dessus de l'horloge de la gare
+ *  Saint-Lazare. Passé `GRUE_Y` (rue Tronchet, où les façades la cachent déjà), sa carte est repliée sur un point. */
+export const GRUE_Y = 800;
+export function plierGrue(g: THREE.BufferGeometry, z: number): void {
+  const q = g.userData.grue as { debut: number; sommets: number[]; cachee: boolean }, cacher = -z > GRUE_Y - (q.cachee ? 3 : 0);
+  if (cacher === q.cachee) return;
+  q.cachee = cacher; q.sommets.forEach((v, k) => g.index!.setX(q.debut + k, cacher ? q.sommets[0] : v)); g.index!.needsUpdate = true;
+}
 function suivrePanorama(o: THREE.Object3D, x: number, z: number): void {
   const [dx, dz] = decalagePanorama(x, z, PLACE.halfW, PLACE.halfH);
   if (dx === o.position.x && dz === o.position.z) return;
@@ -647,11 +655,14 @@ function panoramaGeo(Lx: number, Lz: number, haze: number, bank: number, far: nu
     [CASE.grue, 420, -470, 60, 60, 0, false], [CASE.grue, -150, 300, 64, 64, 0, true], [CASE.grue, 640, 420, 56, 56, 0, true],
   ];
   cartes.push([CASE.feux, cartes[0][1], cartes[0][2], cartes[0][3], cartes[0][4], 0, false, [0, 0, 0]]);   // T252 : lumières de la tour, toujours la dernière carte
+  let grue = 0;
   for (const [cs, x, y, w, h, pied, miroir, teinte] of cartes) {
+    if (cs === CASE.grue && y === 300) grue = idx.length;
     const d = Math.hypot(x, y), tx = -y / d * w / 2, ty = x / d * w / 2, u0 = (cs[0] + 3) / 1024, u1 = (cs[0] + cs[2] - 3) / 1024, v0 = 1 - (cs[1] + cs[3] - 3) / 1024, v1 = 1 - (cs[1] + 3) / 1024;
     quad([x - tx, pied, -(y - ty)], [x + tx, pied, -(y + ty)], [x + tx, pied + h, -(y + ty)], [x - tx, pied + h, -(y - ty)], miroir ? [u1, v0, u0, v1] : [u0, v0, u1, v1], teinte ?? [1, 1, 1]);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(idx);
+  g.userData.grue = { debut: grue, sommets: idx.slice(grue, grue + 6), cachee: false };
   return g;
 }
 
@@ -828,7 +839,7 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // compense celle que le monde donne au matériau du panorama, relue seulement quand elle change
   { const g = pano.geometry, m = pano.material as THREE.MeshBasicMaterial, c = g.attributes.color as THREE.BufferAttribute, vu = new THREE.Color(-1, -1, -1);
     FEUX_TOUR.geo = g; g.setDrawRange(0, g.index!.count - 6);
-    pano.onBeforeRender = (_r, _s, cam) => { suivrePanorama(pano, cam.position.x, cam.position.z); if (g.drawRange.count < g.index!.count || vu.equals(m.color)) return;
+    pano.onBeforeRender = (_r, _s, cam) => { suivrePanorama(pano, cam.position.x, cam.position.z); plierGrue(g, cam.position.z); if (g.drawRange.count < g.index!.count || vu.equals(m.color)) return;
       vu.copy(m.color); for (let k = c.count - 4; k < c.count; k++) c.setXYZ(k, TOUR.or[0] / Math.max(vu.r, 1e-3), TOUR.or[1] / Math.max(vu.g, 1e-3), TOUR.or[2] / Math.max(vu.b, 1e-3));
       c.needsUpdate = true; }; }
   pano.name = 'lointain-panorama'; pano.renderOrder = -2; pano.matrixAutoUpdate = false; pano.frustumCulled = false; scene.add(pano);
