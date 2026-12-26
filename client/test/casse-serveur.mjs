@@ -12,17 +12,17 @@ const joueur = async name => { const j = { deg: new Map(), gestes: [], roule: []
 try {
   const A = await joueur('Ana'), B = await joueur('Bea');
   const pied = async (j, x, y) => { for (let i = 0; i < 6; i++) { j.tx({ t: 'st', m: 0, x, y, h: 0 }); await sleep(40); } };
-  await pied(A, 21, -40); await pied(B, 21, -40);
+  await pied(A, 28.5, -44); await pied(B, 28.5, -44);
   // Batte : la voiture 0 est garée en (19,5 ; −40), cap nord : A se tient sur son flanc droit
   A.tx({ t: 'batte', i: 0, h: 0 }); await sleep(80); ok('le geste est relayé aux autres seulement', B.gestes.length === 1 && A.gestes.length === 0 && B.gestes[0].i === 0, B.gestes);
   A.tx({ t: 'coup', i: 0, x: 0, y: -0.92 }); await sleep(80); ok('un coup : compté, vitre droite brisée, chez tous', A.deg.get(0)?.[0] === 0.125 && (A.deg.get(0)[1] >> 16 & 3) === 2 && JSON.stringify(A.deg.get(0)) === JSON.stringify(B.deg.get(0)), A.deg.get(0));
   A.tx({ t: 'coup', i: 0, x: 0, y: -0.92 }); await sleep(80); ok('second coup trop tôt : refusé', A.deg.get(0)[0] === 0.125);
-  await pied(A, 25, -40); await sleep(400); A.tx({ t: 'coup', i: 0, x: 0, y: -0.92 }); await sleep(80); ok('trop loin : refusé', A.deg.get(0)[0] === 0.125);
+  await pied(A, 32.5, -44); await sleep(400); A.tx({ t: 'coup', i: 0, x: 0, y: -0.92 }); await sleep(80); ok('trop loin : refusé', A.deg.get(0)[0] === 0.125);
   for (const x of [NaN, 'a', null, 1e9]) { A.tx({ t: 'coup', i: x, x, y: x }); A.tx({ t: 'obst', i: x, g: x, lx: x, ly: x, v: x }); } await sleep(80); ok('messages absurdes ignorés', A.deg.get(0)[0] === 0.125 && A.ws.readyState === 1);
   A.tx({ t: 'obst', i: 0, g: 1, lx: 1, ly: 0, v: 20 }); await sleep(80); ok('obstacle annoncé par qui ne conduit pas : refusé', A.deg.get(0)[0] === 0.125);
-  await pied(A, 21, -40);
+  await pied(A, 28.5, -44);
   // Obstacles
-  A.tx({ t: 'claim', i: 0 }); await sleep(80); A.tx({ t: 'st', m: 1, x: 19.5, y: -40, h: 1.57 }); await sleep(80);
+  A.tx({ t: 'claim', i: 0 }); await sleep(80); A.tx({ t: 'st', m: 1, x: 27, y: -44, h: 1.57 }); await sleep(80);
   B.tx({ t: 'obst', i: 0, g: 1, lx: 1, ly: 0, v: 20 }); await sleep(80); ok('obstacle sur la voiture d\'un autre : refusé', A.deg.get(0)[0] === 0.125);
   A.tx({ t: 'obst', i: 0, g: 1, lx: 0.9, ly: 0.44, v: 12 }); await sleep(80); const o = A.deg.get(0); ok('obstacle fixe à 12 m/s : un choc, un pneu ou la direction', o[0] === 1.125 && (o[1] >> 22) !== 0 && B.deg.get(0)[1] === o[1], o);
   A.tx({ t: 'obst', i: 0, g: 1, lx: 0.9, ly: 0.44, v: 12 }); await sleep(80); ok('toujours contre l\'obstacle : pas compté deux fois', A.deg.get(0)[0] === 1.125);

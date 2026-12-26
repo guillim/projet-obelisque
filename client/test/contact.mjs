@@ -17,14 +17,14 @@ await p.waitForTimeout(4000);   // figures sculptées différées
 await p.evaluate(() => { for (const e of document.body.children) if (e.clientWidth < innerWidth - 4 || e.tagName !== 'CANVAS') e.style.visibility = 'hidden'; const g = window.__game; g.setProfile(0); g.setColor(0x2a6fdb); g.clock(4000); g.step(1); });   // même joueur d'une capture à l'autre
 const cap = n => p.screenshot({ path: `../qa/t45/${n}${suf}.jpg`, type: 'jpeg', quality: 85, timeout: 240000 });
 // Caméra de jeu : [x, y, cap] du joueur
-const jeu = { depart: [24.5, -45, 2.3], voiture: [19.5, -47.5, 1.5708], bornes: [88.5, -13.3, 0], palais: [40, 158, 1.5708], fontaine: [8, -52, 2.2], guerite: [58, 111, 0.75] };
+const jeu = { depart: [24.5, -45, 2.3], voiture: [27, -51.5, 1.5708], bornes: [88.5, -13.3, 0], palais: [40, 158, 1.5708], fontaine: [8, -52, 2.2], guerite: [58, 111, 0.75] };
 const budget = {};
 for (const [n, [x, y, yaw]] of Object.entries(jeu)) {
   budget[n] = await p.evaluate(([x, y, yaw]) => { const g = window.__game; g.setWalker({ x, y, h: yaw, vx: 0, vy: 0 }, yaw); g.step(1); const r = g.render(); return [r.calls, r.triangles]; }, [x, y, yaw]);
   await cap('jeu-' + n);
 }
 // De près : [x, y, hauteur œil, cible x, cible y, cible hauteur, fov], joueur écarté
-const pres = { palais: [40, 163, 1.65, 46, 176, 1.2, 60], bassin: [-14, -55, 1.6, -6, -63, 0.3, 55], voiture: [23.5, -43.5, 1.3, 19.5, -40, 0.3, 45], bornes: [91, -10.5, 1.5, 95.5, -13.3, 0.3, 50],
+const pres = { palais: [40, 163, 1.65, 46, 176, 1.2, 60], bassin: [-14, -55, 1.6, -6, -63, 0.3, 55], voiture: [31, -47.5, 1.3, 27, -44, 0.3, 45], bornes: [91, -10.5, 1.5, 95.5, -13.3, 0.3, 50],
   obelisque: [9, 7, 1.65, 0, 0, 0.8, 55], guerite: [60, 112, 1.65, 67.5, 120.8, 0.8, 55] };
 await p.evaluate(() => { const g = window.__game; g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1); });
 for (const [n, [x, y, h, tx, ty, th, fov]] of Object.entries(pres)) {

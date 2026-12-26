@@ -2,7 +2,7 @@
 // JSON tout de suite à qui ils concernent et aux pages d'avant ; rien à qui est à plus de LOIN de l'auteur. Et ce que la
 // relecture n'avait pas couvert : plafond de joueurs au-delà de MAX_PLAYERS, départs en pleine prise, conducteur coupé.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { MAX_PLAYERS, PROTO } from '@shared/proto';
+import { CAR_SPAWNS, MAX_PLAYERS, PROTO } from '@shared/proto';
 import { avecGestes, ecrit, entiers, geste, GESTES_MAX, lecteur, TRAME_MAX } from '@shared/instantane';
 import { duoEndAt, duoFreeAt } from '@shared/duo';
 import { banc, jusqua, st } from './lien-outils.mjs';
@@ -181,12 +181,13 @@ describe('ce que la relecture n\'avait pas couvert', () => {
     const s = await serveur({ MUET_MS: '5000' });
     await s.fige();
     const a = await page(s), b = await page(s);
-    await va(a, 20, -38); await va(b, 19.5, -38);
+    const [x0, y0] = CAR_SPAWNS[0], y = y0 + 2;
+    await va(a, x0 + 0.5, y); await va(b, x0, y);
     a.send({ t: 'claim', i: 0 });
     expect(await jusqua(() => a.a('claimed')?.ok)).toBe(true);
     b.send({ t: 'claim', i: 0 });
     expect(await jusqua(() => b.a('claimed')?.ok === false)).toBe(true);
-    await s.avance(4000); await va(b, 19.5, -38); await s.avance(2000);
+    await s.avance(4000); await va(b, x0, y); await s.avance(2000);
     expect(await jusqua(() => b.l.filter(m => m.t === 'roster').at(-1).l.length === 1)).toBe(true);
     b.send({ t: 'claim', i: 0 });
     expect(await jusqua(() => b.l.filter(m => m.t === 'claimed').at(-1).ok)).toBe(true);
