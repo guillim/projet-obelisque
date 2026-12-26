@@ -6429,7 +6429,7 @@ Causes, vérifiées sur les atlas décodés et non sur les captures seules. Brû
 - Contrôles vus échouer sans l'effet : vitesse bornée, corps gardé, trame, raies de l'épaule, cheveux sombres. Seuil de `foule-raccord` porté de 12 à 13 m/s (11,4 → 12,1 mesurés, d'autres corps pour les mêmes gestes ; un saut en faisait 25).
 - Vue (8, −30), quatre passants posés à 2 m : 131 → 133 appels, 251 372 → 257 944 triangles. Page : 3 794 340 → 3 806 103 octets avant la fusion de `origin/main` (2 016 247 → 2 020 460 compressés). Paquet : 5 731 056 → 5 715 556 octets compressés.
 - Non vérifié : temps d'image, vrai iPhone, rendu multijoueur.
-## T431 — Les gens en moins d'appels (26 déc., builder-visual, branche `t431-gens-appels` depuis `origin/plan-t399` 45b773fd, `origin/main` 525ee2a6 fusionné)
+## T431 — Les gens en moins d'appels (26 déc., builder-visual, branche `t431-gens-appels` depuis `origin/plan-t399` 45b773fd, `origin/main` f7d48c7c fusionné)
 
 Décision, tableau par vue, règles et coût : `performance.md` (T431) ; où lire un matériau ou ajouter une valeur : `personnages.md` (T431).
 
@@ -6437,6 +6437,6 @@ Décision, tableau par vue, règles et coût : `performance.md` (T431) ; où lir
 - **Après**, 35 : foule 7 et 4, corps éloignés 8 et 6, détaillés 4 et 4, objets 1, silhouettes 1. Aucun appel à zéro instance n'était envoyé avant.
 - **Deux fautes trouvées par la comparaison d'images**, chacune a son essai : l'attribut renommé dans le nuanceur mais pas dans la géométrie (WebGL lit 0 : chapeaux géants, gens au mauvais niveau) ; le nombre de places écrit dans le texte du programme, partagé avec le gabarit à une place (six personnes superposées à d'autres).
 - **`renderer.compile` ignore les calques** : les fiches sans matériau, sinon trois programmes de plus.
-- **Images** : 20 vues × 4 pas de 0,2 m × 3 mondes, même graine, contre deux passages de la base. Écart à la base au plus 16 pixels et 8 niveaux de jour, 14 et 3 la nuit, 12 et 4 à Noël ; la base contre elle-même : 13 et 6 de jour, 11 et 3 à Noël (la nuit, un des deux passages de la base diffère des deux autres de 1 à 3 niveaux sur 3 000 pixels). Une marche de 80 images vers les groupes puis le public, où les niveaux changent à 68 images : au plus 4 pixels et 2 niveaux (version finale ; les 20 vues ont été prises avant la mise en commun des sommets des trois niveaux d'un corps, qui ne touche que la mémoire).
+- **Images** : 20 vues × 4 pas de 0,2 m × 3 mondes, même graine, contre deux passages de la base. Écart à la base au plus 16 pixels et 8 niveaux de jour, 14 et 3 la nuit, 12 et 4 à Noël ; la base contre elle-même : 13 et 6 de jour, 11 et 3 à Noël (la nuit, un des deux passages de la base diffère des deux autres de 1 à 3 niveaux sur 3 000 pixels). Une marche de 80 images vers les groupes puis le public, où les niveaux changent à 68 images de jour et 64 à Noël : au plus 4 pixels et 2 niveaux de jour, 120 pixels et 1 niveau à Noël (sans second passage de la base) (version finale ; les 20 vues ont été prises avant la mise en commun des sommets des trois niveaux d'un corps, qui ne touche que la mémoire).
 - **Essais** : `t431.test.ts`, cinq retours en arrière provoqués, chacun fait échouer un essai. Quinze fichiers voisins lisaient le matériau ou les maillages d'avant : adaptés.
 - **Non fait** : temps par image, suites de rendu, multijoueur, iPhone.
