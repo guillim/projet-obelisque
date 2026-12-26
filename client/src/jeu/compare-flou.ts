@@ -1,5 +1,5 @@
 // TEMPORAIRE (T560) : bouton « Flou : oui / non » pour que le propriétaire compare en roulant. À supprimer après son verdict, avec sa
-// ligne dans main.ts. Montré seulement avec `?compare=flou`, ou si la page a posé `window.OBELISQUE_COMPARE = 'flou'` avant le jeu.
+// ligne dans main.ts et son nom dans jeu-domaines.test.ts. Montré seulement avec `?compare=flou`, ou si la page a posé `window.OBELISQUE_COMPARE = 'flou'` avant le jeu.
 import { flouActif, setFlou } from '../decor/flou';
 
 if (new URLSearchParams(location.search).get('compare') === 'flou' || (window as { OBELISQUE_COMPARE?: string }).OBELISQUE_COMPARE === 'flou') {

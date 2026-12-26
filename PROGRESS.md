@@ -7021,8 +7021,8 @@ Règles et réglages : `lumiere.md` (« Road blur at speed »). Ce qui a été e
 - **Pose 1/60 s sans relevé du relief** : à 202 km/h les pavés devenaient un gris uni, sans filets ; l'effet se lisait comme un sol mal chargé. Le filtre à 8 pour 1 élargit aussi en travers (93 cm de long, donc 12 cm de large). **1/120 s relevé** : des tirets de pavés restaient à 122 km/h. **1/80 s relevé × 4** : filets continus, mais marbrures au loin. Retenu : **1/90 s, relevé × 3,5 au plus, nul quand le chemin tient dans deux pixels**.
 - **Une seule dérivée allongée** : les deux ensemble donnent un flou rond. Écarté : une empreinte refaite sur l'axe du mouvement (deux vecteurs perpendiculaires) ; elle changerait l'image dès le premier millimètre là où le rayon rasant n'est pas dans l'axe.
 - **Rien ne change sans vitesse** : captures comparées valeur par valeur à la version 04e04b15 (844 × 390, graine 7, rendu logiciel) : 0 % de différence à pied, à l'arrêt et à 27 km/h ; 33 % des valeurs à 122 km/h. Deux passes de l'ancienne version : 0 %.
-- **Coût** : mêmes appels de dessin, triangles et programmes, coupé ou non (90 / 179 514 / 125 à 202 km/h ; 97 / 219 781 / 127 la nuit). Temps d'image non mesuré.
-- **Regardé** : route, course, dérapage (77 km/h), 37 km/h, nuit du festival. À Noël on ne conduit pas de voiture : uniforme à zéro. Sol des zones (rue Royale, Tuileries) : il hérite du crochet du sol, pas regardé.
+- **Coût** : mêmes appels de dessin, triangles et programmes, coupé ou non (90 / 179 514 / 125 à 202 km/h ; 97 / 219 781 / 127 la nuit). Temps d'image non mesuré. Page : 4 276 143 → 4 279 373 octets (+ 3 230, contre `main` 54d11684), bouton temporaire compris.
+- **Regardé** : route, course, dérapage (77 km/h), 37 km/h, nuit du festival. À Noël on ne conduit pas de voiture : uniforme à zéro. Sur l'enrobé du sud, déjà lisse, l'effet se voit moins que sur les pavés. Sol des zones (rue Royale, Tuileries) : il hérite du crochet du sol, pas regardé.
 - **Essais** : `t560.test.ts` ; sans l'appel du volant dans `rendu.ts`, deux essais tombent, sans la remise à zéro à pied, deux aussi.
 ## T552 — Relevé des commerces et enseignes approchantes (26 déc. 2026)
 

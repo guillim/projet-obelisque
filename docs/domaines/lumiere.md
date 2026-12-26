@@ -148,7 +148,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
   - **What follows.** Paint widens its own filters by the motion, at most 40 cm (its ribbons only exceed the paint by 20 cm), and leaf litter melts into its mean; small debris vanish. **Left sharp:** kerbs, cast plates, puddles, tyre dust, dynamic shadows.
   - **The speed is the vehicle's, never the camera's**, which turns around a player at rest. Exactly (0, 0) on foot, at rest, below 29 km/h (`FLOU.de`), in the loops, on kick scooters, park rides and Christmas machines; the branch then runs the former reads: 0 pixel changed on foot, at rest and at 27 km/h against the build before.
   - **Cost.** Long anisotropic reads over the whole road, at speed only: frame time not measured. If it costs on iPhone, lower `FLOU.pose` first.
-  - **Switches.** `?flou=0` turns it off. **Temporary:** the button « Flou : oui / non » (`jeu/compare-flou.ts`, shown with `?compare=flou` or `window.OBELISQUE_COMPARE = 'flou'` set before the game): delete the file and its line in `main.ts` after the owner's verdict.
+  - **Switches.** `?flou=0` turns it off. **Temporary:** the button « Flou : oui / non » (`jeu/compare-flou.ts`, shown with `?compare=flou` or `window.OBELISQUE_COMPARE = 'flou'` set before the game): delete the file, its line in `main.ts` and its name in `jeu-domaines.test.ts` after the owner's verdict.
 
 ## Files
 
