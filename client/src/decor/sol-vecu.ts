@@ -9,6 +9,8 @@ import { BLOCKS, ISLETS, PLAZA, WORLD, EDGE } from '@shared/world';
 import { OSM_FOUNTAINS, OSM_ISLAND } from '@shared/map-data';
 import type { Toile } from '../sol-vie';
 import { CALEPIN } from './calepinage';
+import { bruit, contourHumide, FLAQUES } from './sol-humide';
+export { bruit };
 
 type Pt = readonly [number, number];
 type Boite = readonly [number, number, number, number];
@@ -22,6 +24,8 @@ export const VECU = {
   fil: [[6, 0.05], [2.6, 0.06]],
   /** l'encrassement va et vient le long d'un bord : pas d'échantillonnage (m), maille du bruit (m), niveaux 0 (rien) à 3 */
   pas: 2.4, maille: 11, niveaux: 4,
+  /** (T399) pierre humide autour des flaques : rvb, opacité de chacun des contours empilés et leurs tailles (× la flaque) */
+  humide: { rgb: '46,48,52', alpha: 0.1, tailles: [2.1, 1.5] },
   /** chemins foulés, plus sombres (gomme des semelles, poussière tassée) : [largeur en m, opacité au niveau 1] empilés ; leur rvb */
   foulee: [[6, 0.04], [3.6, 0.045], [1.8, 0.04]], gris: '80,76,70',
   /** rvb du granit lavé (nappes et coulures claires) */
@@ -74,13 +78,6 @@ export function pente(x: number, y: number, h: number): number {
 }
 const etendue = (p: readonly Pt[]): Boite => [Math.min(...p.map(q => q[0])), Math.max(...p.map(q => q[0])), Math.min(...p.map(q => q[1])), Math.max(...p.map(q => q[1]))];
 const ILE = etendue(OSM_ISLAND), PLACE_X1 = etendue(PLAZA)[1];
-
-/** Bruit de valeur lisse, 0 à 1, de maille `m` mètres ; pur, le même à chaque chargement. */
-export function bruit(x: number, y: number, m: number, graine = 0): number {
-  const h = (i: number, j: number) => { let v = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(graine, 2147483647)) | 0; v = Math.imul(v ^ (v >>> 13), 1274126177); return ((v ^ (v >>> 16)) >>> 0) / 4294967296; };
-  const fx = x / m, fy = y / m, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
-  return (h(ix, iy) * (1 - sx) + h(ix + 1, iy) * sx) * (1 - sy) + (h(ix, iy + 1) * (1 - sx) + h(ix + 1, iy + 1) * sx) * sy;
-}
 
 /** Découpe des polylignes en tronçons d'un même niveau de bruit (0 = rien … `niveaux` − 1) : par niveau, la liste des morceaux à
  *  tracer. Deux tronçons voisins de même niveau restent un seul morceau (un trait d'un lot ne s'assombrit pas deux fois). Pur, testé. */
@@ -158,6 +155,10 @@ export function peindreVecu(T: Toile, tr: readonly Boite[]): void {
     g.strokeStyle = `rgba(${col},${(a * ka).toFixed(3)})`; g.lineWidth = w * kw * s; g.beginPath(); g.moveTo(X(x), Y(y));
     g.quadraticCurveTo(X(x + Math.cos(an) * m / 2 - Math.sin(an) * c * kl), Y(y + Math.sin(an) * m / 2 + Math.cos(an) * c * kl), X(x + Math.cos(an) * m), Y(y + Math.sin(an) * m)); g.stroke(); }
   g.restore();
+  // --- (T399) la pierre encore humide autour des flaques : deux contours francs empilés, que le bruit ronge comme le reste
+  { g.save(); zone([...dalles, PLAZA]); g.clip(); g.fillStyle = `rgba(${VECU.humide.rgb},${VECU.humide.alpha})`;
+    for (const f of FLAQUES) for (const k of VECU.humide.tailles) { zone([contourHumide(f, k)]); g.fill(); }
+    g.restore(); }
   // --- le rongeur : une petite toile de bruit blanc contrasté, agrandie deux fois (lissée par l'agrandissement), retire une part de
   // l'opacité de tout ce qui précède. La seconde fois, un morceau de la même toile, à plus grande maille.
   { const gw = Math.round(WORLD.halfW * 2 / VECU.rongeur[0][0]), gh = Math.round(WORLD.halfH * 2 / VECU.rongeur[0][0]), grain = document.createElement('canvas'); grain.width = gw; grain.height = gh;

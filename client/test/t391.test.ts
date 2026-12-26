@@ -75,8 +75,9 @@ describe('décor : la fenêtre des grands maillages', () => {
     avec.forEach((n, k) => { expect(n, VUES[k].join()).toBeLessThanOrEqual(PLAFOND[k]); expect(sans[k], 'le plafond échoue sans la fenêtre').toBeGreaterThan(PLAFOND[k]); });
   });
 });
-// mesuré le 25 déc. (plus 2 %) : voir T391_MESURE
-const PLAFOND = [280500, 253500, 328000];
+// mesuré le 25 déc. (plus 2 %) : voir T391_MESURE. Relevé par T399 (était 280500, 253500, 328000) : le sol habité ajoute 3 800 à 7 700
+// triangles à ces trois vues (281 286, 258 239 et 328 428 mesurés, plus 1 %)
+const PLAFOND = [284000, 261000, 331500];
 
 describe('gens : promeneurs éloignés, ombre portée, toile de fond', () => {
   const N = 6; let b: Banc; const cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500), noms = (re: RegExp) => b.S.children.filter((o): o is THREE.InstancedMesh => re.test(o.name));
