@@ -36,7 +36,7 @@ import { netSend, step } from './pas';
 import { hud, setHudTick } from './hud';
 import { boomEtat, boomRaz, chocFx, poseDegats } from './explosions';
 import { fovCible, render, setFovNow } from './rendu';
-import { annonces, durees } from './chargement';
+import { annonces, durees, essai, rallonge } from './chargement';
 import { advance, begin, calibFait, chauffe, chauffer, departs, frame, monte, monteFini, pret, setAcc, shadowsOn, setHdSansGarde, setGardeOn, forcerFinesse } from './boucle';
 import { started, nearCar, setNowMs, nowMs, setCamH, setShake, shake, setFootYaw, setStarted } from './etat';
 import { remotes, syncNet } from './reseau';
@@ -61,7 +61,7 @@ if (TEST || BOUCLE) {
     // T80 : le ciel photo posé depuis un test sur une page ouverte en fichier (JPEG en base64 ; sans `secondes`, envoi par bandes et fondu par `tick`)
     ciel: { poser: (b64: string, instantane = true) => poserCielPhoto(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))]), instantane), etat: cielPhotoEtat, tick: cielPhotoTick },
     pret: () => pret,
-    chargement: () => ({ annonces, durees: durees() }),   // T444
+    chargement: () => ({ annonces, durees: durees(), essai, rallonge }),   // T444
     chauffe: () => chauffe,
     garde: (on: boolean) => { setGardeOn(on); },
     finesse: (r: number) => { forcerFinesse(r); },

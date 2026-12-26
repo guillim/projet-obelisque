@@ -39,19 +39,21 @@ export const ASTUCES = [
 
 const melange = <T>(l: T[]): T[] => l.map(x => ({ x, r: Math.random() })).sort((a, b) => a.r - b.r).map(o => o.x);
 
-let fait = 0, trace = 0, etapeDite = '', affiche = Infinity, astuces: string[] | null = null;
+let fait = 0, trace = 0, rallongeA = 0, etapeDite = '', affiche = Infinity, astuces: string[] | null = null;
 const dites = new Set<string>();
 
 /** Temps restant en toutes lettres, sans fausse précision. */
 const enClair = (s: number): string => s < 4 ? 'encore quelques secondes' : `encore ${s} s environ`;
-const arrondi = (s: number): number => s > 20 ? Math.ceil(s / 5) * 5 : Math.ceil(s);
+const arrondi = (s: number): number => s > 20 ? Math.round(s / 5) * 5 : Math.ceil(s);
+/** T472 : l'attente sera plus longue que ce qui avait été dit. */
+export const RALLONGE = 'On avait vu trop court : ', RALLONGE_MS = 6000;
 
 /**
  * Où en est le chargement : `part` de 0 à 1 (jamais montrée en recul), clé d'étape (une clé inconnue garde les phrases en cours),
- * secondes restantes ou null. Le temps montré ne remonte jamais : une estimation un peu plus haute garde le dernier chiffre, une
- * estimation nettement plus haute l'efface jusqu'à ce qu'il soit de nouveau vrai.
+ * secondes restantes ou null (rien n'est montré). Le temps montré ne remonte pas, sauf quand le moteur le dit (`plusLong`) : alors le
+ * nouveau chiffre est donné tel quel, et la phrase l'avoue pendant RALLONGE_MS.
  */
-export function avancer(part: number, etape: string, resteS: number | null): void {
+export function avancer(part: number, etape: string, resteS: number | null, plusLong = false): void {
   const c = document.getElementById('charge') as Ecran | null;
   if (!c?.batir) return;
   // la page a fini par arriver : « le réseau est peut-être coupé » (script de garde, T94) n'est plus vrai
@@ -65,8 +67,10 @@ export function avancer(part: number, etape: string, resteS: number | null): voi
     c.querySelector<HTMLElement>('.barre s')!.style.transform = `translateX(${fait * 100}%)`;
   }
   const reste = fait === 1 || resteS === null || !(resteS >= 0) ? null : arrondi(resteS), dit = c.querySelector('.reste')!;
+  if (plusLong && reste !== null) { affiche = reste; rallongeA = performance.now(); }
   if (reste !== null && reste <= affiche) affiche = reste;
-  const texte = reste === null || reste > affiche * 1.4 + 2 ? '' : enClair(affiche);
+  const avoue = rallongeA > 0 && affiche >= 4 && performance.now() - rallongeA < RALLONGE_MS;
+  const texte = reste === null || reste > affiche * 1.4 + 2 ? '' : (avoue ? RALLONGE : '') + enClair(affiche);
   if (dit.textContent !== texte) dit.textContent = texte;
   if (etape === etapeDite || !(etape in PHRASES) || dites.has(etape)) return;
   etapeDite = etape; dites.add(etape);
