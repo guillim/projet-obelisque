@@ -321,9 +321,9 @@ export function wheelHD(s: Spec, model: number, leger = false): THREE.BufferGeom
   b.mat(0.9, 0); tour(b, [[rim * DISQUE, zd, 0x0c0c0d], [rim - 0.03, zd, -1]], s16, () => [0, 1]);
   tour(b, [[0, -h + 0.03, 0x0d0d0e], [rim, -h + 0.02, -1]], s12, () => [0, -1]);
   // pneu : flanc intérieur, bande de roulement à trois nervures et deux rainures, épaule à pavés, flanc extérieur avec son bandeau
-  const FL = 0x161617, RIB = 0x19191b, RAIN = 0x070708, BANDE = 0x232325, rc = (rim + R) / 2;
+  const FL = 0x242426, RIB = 0x343437, RAIN = 0x0b0b0c, BANDE = 0x2e2e31, rc = (rim + R) / 2;
   b.mat(0.88, 0);
-  if (leger) { tour(b, [[rim, -h + 0.02, FL], [R - 0.045, -h - 0.004, FL], [R - 0.008, -te - 0.014, RIB], [R, -te, 0x141416], [R, te, RIB], [R - 0.008, te + 0.014, FL], [R - 0.045, h + 0.004, BANDE],
+  if (leger) { tour(b, [[rim, -h + 0.02, FL], [R - 0.045, -h - 0.004, FL], [R - 0.008, -te - 0.014, RIB], [R, -te, 0x28282a], [R, te, RIB], [R - 0.008, te + 0.014, FL], [R - 0.045, h + 0.004, BANDE],
     [rim + 0.03, h + 0.001, FL], [rim - 0.004, h - 0.016, -1]], seg, (r, z) => [r - rc, z * 1.5]); return b.build(true); }
   tour(b, [[rim, -h + 0.02, FL], [R - 0.045, -h - 0.004, FL], [R - 0.008, -te - 0.014, RIB], [R, -te, RIB], [R, -te * 0.44, RAIN], [R, -te * 0.28, RIB], [R, te * 0.28, RAIN], [R, te * 0.44, RIB], [R, te, RIB],
     [R - 0.008, te + 0.014, FL], [R - 0.045, h + 0.004, BANDE], [rim + 0.03, h + 0.001, FL], [rim + 0.008, h - 0.008, FL], [rim - 0.004, h - 0.016, -1]], seg, (r, z) => [r - rc, z * 1.5],
