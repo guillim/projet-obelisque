@@ -124,8 +124,8 @@ export interface ConcertView {
   /** t : horloge de la musique (s) ; cam : caméra de l'image ; shown : spectateurs affichés (garde-fou de fluidité) ; poseT : horloge des poses de people.ts. */
   /** La personne i est dans la foule dessinée : ce que lisent les gestes et les sons (T220, B376). */
   montre(i: number): boolean;
-  /** T270 : relit la hauteur du sol des passants qu'une zone vient de poser. */
-  sol(): void;
+  /** T270 : relit la hauteur du sol des passants qu'une zone vient de poser (`i` : un seul rang). */
+  sol(i?: number): void;
   update(t: number, cam: THREE.Camera, shown: number, poseT: number, ambShown?: number): void;
   /** Garde-fou de fluidité (T89) : nombre de places de détail utilisables (toutes au départ) ; les occupants de trop rendent la leur peu à peu. */
   quota(n: number): void;
@@ -324,7 +324,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   const lacher = (k: number) => { const i = near[k]; if (marcheur(i)) pasF.reprend(i, people.foulee(slotNear + k)); else if (marche(i)) dph[i] = people.foulee(slotNear + k) - crowd.ph[i]; isNear[i] = 0; near[k] = -1; plein[k] = 0; };
   return {
     near, look, tenues: tn, cercles: parlent, etat: () => mesh.etat(),
-    sol() { for (let i = fin; i < crowd.n; i++) gh[i] = groundAt(crowd.hx[i], crowd.hy[i]); },
+    sol(seul) { for (let i = seul ?? fin; i < (seul === undefined ? crowd.n : seul + 1); i++) gh[i] = groundAt(crowd.hx[i], crowd.hy[i]); },
     quota(n) { quota = Math.max(0, Math.min(nNear, n)); },
     pas: i => { const k = near.indexOf(i); return k >= 0 ? people.foulee(slotNear + k) : foulee(i); },
     montre: i => montre[i] === 1,

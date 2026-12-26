@@ -14,16 +14,16 @@ export interface Entree {
   /** Mon joueur (ou la voiture que je conduis) et sa vitesse. */ x: number; y: number; vx: number; vy: number;
   /** Rien n'interdit de charger : jour, pas de banc, finesse au-dessus du minimum, paquets photo et personnes arrivés ou écartés. */ peutCharger: boolean;
   /** La zone doit se fermer dès que possible : passage vers la nuit ou le monde de Noël, banc de mesure. */ doitFermer: boolean;
-  /** Paquet : en cours, reçu et décodé, ou en échec. */ paquet: 'attente' | 'recu' | 'echec';
+  /** Paquet : en cours, reçu et décodé, en échec, ou coupé par un passage de la page en arrière-plan (T441 : redemandé, sans compter d'échec). */ paquet: 'attente' | 'recu' | 'echec' | 'coupe';
   /** Tous les maillages sont sur la carte graphique. */ chantierFini: boolean;
   /** Quelque chose de mobile, autre que mon joueur, est dans la zone au-delà du bord de la place (voiture partagée, promeneur,
    *  autre joueur) : la zone ne se ferme pas d'elle-même sous lui (T195 : rien ne saute au bord de la place). */ occupee: boolean;
-  /** T192 : une autre zone est voulue (sa règle d'approche joue) : celle-ci, vide et hors d'approche, se ferme sans attendre. */ ceder?: boolean;
+  /** T192 : une autre zone est voulue (sa règle d'approche joue) : celle-ci, vide et hors d'approche, se ferme sans attendre. T441 : son chargement aussi s'arrête. */ ceder?: boolean;
   // T381, chaîne de zones ; absents, les règles d'une zone qui ne tient qu'à la place :
   /** La porte par où mon joueur entrerait dans la zone d'où il est (la sienne, ou celle de sa voisine s'il est au-delà). */ lien?: ZoneCat;
   /** Mon joueur est dans cette zone, ou n'y est pas (la profondeur derrière la porte ne le dit plus : il peut être dans la suivante). */ ici?: boolean;
   /** Zone qui ne touche pas celle où est mon joueur : elle ne s'approche pas d'ici. */ hors?: boolean;
-  /** Le chemin du retour : la zone s'ouvre quel que soit le nombre d'échecs. */ retour?: boolean;
+  /** Le chemin du retour : la zone s'ouvre quel que soit le nombre d'échecs, sans attendre REPRISE. */ retour?: boolean;
 }
 /** Règles (m, s). Chaque seuil d'entrée a son seuil de sortie : rien ne clignote autour d'une distance. */
 /** Ce qui gèle les zones, écrit par le jeu sans que jeu/zones.ts ait à l'importer : le banc de mesure en cours (jeu/banc.ts),
@@ -48,7 +48,10 @@ export const REGLES = {
    *  19 appels et 28 000 à 54 000 triangles sur la place). C'est la distance de « en vue » (VUE_M) ; elle rouvre à PRES : 90 m d'écart. */ FERME_D: 150, FERME_S: 20,
   /** Ligne de veille : à VEILLE m au-delà de la porte on est « dedans » ; on en ressort à VEILLE - MARGE. */ VEILLE: 30, MARGE: 2.5,
   /** Signe à la porte d'une zone retenue : SIGNE_S s au plus, puis lisse immobile (un téléphone qui reste à la finesse minimale n'ouvrira pas). */ SIGNE_S: 20,
-  /** Après un échec, nouvel essai au bout de REESSAI s ; ECHECS échecs : plus d'essai dans cette page. */ REESSAI: 30, ECHECS: 3,
+  /** Après un échec, nouvel essai au bout de REESSAI s ; à ECHECS échecs de suite, un seul essai toutes les REESSAI + REPRISE s (T441 :
+   *  la porte ne se ferme jamais pour de bon). */ REESSAI: 30, ECHECS: 3, REPRISE: 120,
+  /** T441 : un chargement échoue après ARRET s sans rien recevoir ni décoder, ou LONG s en tout, comptées en temps de jeu : la page en
+   *  arrière-plan ne compte pas. */ ARRET: 20, LONG: 120,
 };
 /** Distance à la porte, et profondeur au-delà d'elle le long de la sortie (négative : côté place). */
 export const distancePorte = (z: ZoneCat, x: number, y: number) => hypot(x - z.x, y - z.y);
@@ -74,14 +77,16 @@ export function avancer(c: Cycle, z: ZoneCat, e: Entree): Ordre {
   const p = profondeur(z, e.x, e.y), horsPlace = e.ici ?? p > bordPlace(z);
   switch (c.etat) {
     case 'repos':
+      if (c.echecs >= REGLES.ECHECS && !e.retour && e.t - c.depuis >= REGLES.REPRISE) c.echecs = REGLES.ECHECS - 1;
       return e.peutCharger && !e.doitFermer && (c.echecs < REGLES.ECHECS || e.retour) && approche(z, e) ? va('charge', 'charger') : 'rien';
     case 'charge':
       if (e.doitFermer) return va('repos', 'abandonner');
+      if (e.ceder || e.paquet === 'coupe') return va('repos', 'abandonner');
       if (e.paquet === 'echec') { c.echecs++; return va('echec', 'abandonner'); }
       return e.paquet === 'recu' ? va('chantier', 'rien') : 'rien';
     case 'chantier':
-      if (e.doitFermer) return va('repos', 'liberer');
-      if (e.chantierFini && e.retour) c.echecs = 0;   // rentré chez soi après des échecs : la zone vaut de nouveau pour la suite
+      if (e.doitFermer || e.ceder) return va('repos', 'liberer');
+      if (e.chantierFini) c.echecs = 0;   // seuls des échecs de suite espacent les essais
       return e.chantierFini ? va('ouverte', 'ouvrir') : 'rien';
     case 'ouverte': {
       if (p > REGLES.VEILLE && e.ici !== false) return va('dedans', 'veille');

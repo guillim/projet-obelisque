@@ -4,7 +4,7 @@
 // tous, jeu/coups.ts), l'interruption, et en ligne l'annonce aux autres téléphones pour qu'ils voient la même.
 import { hypot } from '@shared/maths';
 import { A_NONE, A_PUNCH, M_HOLD, M_IDLE, NPC_CD, rest } from '@shared/npc';
-import { choisir, FINI, finir, lancer, makeRixe, pas, porte, RIXE_ENTRE, RIXE_MIN, RIXE_PUBLIC, RIXE_VU_MAX, type Corps, type Rixe, type Vue } from '@shared/comportements/rixe';
+import { choisir, FINI, finir, gene, lancer, makeRixe, pas, porte, RIXE_ENTRE, RIXE_MIN, RIXE_PUBLIC, RIXE_VU_MAX, type Corps, type Rixe, type Vue } from '@shared/comportements/rixe';
 import { marcheLibre } from '@shared/comportements/voie';
 import { hauts } from '@shared/comportements/temoins';
 import { canKick, canPunch, free } from '@shared/actor';
@@ -20,7 +20,8 @@ import { cars, crepes, crowd, crowdShown, DT, goals, minds, PED_AMB, pedGo, peds
 import { driving, mode } from './voiture';
 import { bodyOf, hugLulled, kickBy, strike } from './coups';
 import { nowMs } from './etat';
-import { bulleSurPlace, emu, oublierPlaces } from './emus';
+import { emu } from './emus';
+import { remotes } from './reseau';
 import { promote } from './foule';
 import { ficheDe, INVITE, veutBien } from './foule-memoire';
 import { PUBLIC_RESERVE } from '@shared/comportements/public-spontane';
@@ -31,15 +32,18 @@ import { NPC_BLEND } from './pnj';
 let etat: Rixe | null = null, essai = 0;
 export const rixe = (): Rixe => etat ?? (etat = makeRixe(Math.floor(nowMs * 1000)));
 /** Repart de zéro (tests). */
-export function oublierRixe(): void { etat = null; essai = 0; oublierPlaces(); }
+export function oublierRixe(): void { etat = null; essai = 0; }
 export const enRixe = (k: number): boolean => k >= 0 && !!etat && (etat.a === k || etat.b === k);
 export const coupDeRixe = (from: number, to: number): boolean => from !== to && enRixe(from) && enRixe(to);
 
-/** Ce qui doit rester vrai du début à la fin : ni ami, ni calmé, ni pris dans une bagarre de groupe (T400), ni le vendeur, ni à la file du camion, ni protégé, ni là-haut. */
+// la file du camion n'a de cases que pour les promeneurs (la suivante est la mienne)
+const dansFile = (i: number) => crepes.line.indexOf(i) >= 0 || crepes.arr[i] >= 0;
+const auCamion = (i: number) => i < PED_AMB && (dansFile(i) || crepes.hold[i] > 0 || (peds[i].lead >= 0 && dansFile(peds[i].lead)));
+/** Ce qui doit rester vrai du début à la fin : ni ami, ni calmé, ni pris dans une bagarre de groupe (T400), ni le vendeur, ni à la file du camion ni une crêpe en main, ni protégé, ni là-haut. */
 function disponible(i: number): boolean {
   const p = peds[i], m = minds[i];
   return i >= 0 && i !== VENDOR && shown(i) && (i >= PED_AMB || i < pedVus) && !enNoel() && !m.calm && !m.bg && m.fr <= 0 && p.sur <= 0 && p.fly.ph === 0 && p.fly.alt <= 0
-    && !hugLulled(i) && !shielded(p) && crepes.line.indexOf(i) < 0 && crepes.arr[i] < 0;
+    && !hugLulled(i) && !shielded(p) && !auCamion(i);
 }
 const loinDuPublic = (x: number, y: number) => { const [x0, x1, y0, y1] = crowd.box; return hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)) >= RIXE_PUBLIC; };
 // Dans les paires et les annonces, un passant de la foule est désigné par PASSANT + son rang dans la foule (le même sur tous les téléphones)
@@ -49,17 +53,29 @@ function passant(c: number): boolean {
   const a = c - crowd.n0, amb = crowd.amb;
   if (enNoel() || crowdShown !== PED_AMB || a < 0 || c >= amb.fin || c >= crowd.n || amb.kind[a] !== 0 || crowd.out[c] || crowd.assis?.[c]) return false;
   let libres = 0; for (let k = 0; k < promo.length; k++) if (promo[k] < 0) libres++;
-  // sa fiche, et la place de réserve qu'il prendrait : une bulle de qui l'occupait avant s'y voit encore
-  return libres > PUBLIC_RESERVE && !emu(ficheDe(c)) && !bulleSurPlace(PED_AMB + promo.indexOf(-1)) && Math.abs(crowd.ox[c]) + Math.abs(crowd.oy[c]) < 0.1 && surfaceAt(specX(crowd, c), specY(crowd, c)) !== 'road' && loinDuPublic(specX(crowd, c), specY(crowd, c));
+  return libres > PUBLIC_RESERVE && !emu(ficheDe(c)) && Math.abs(crowd.ox[c]) + Math.abs(crowd.oy[c]) < 0.1 && surfaceAt(specX(crowd, c), specY(crowd, c)) !== 'road' && loinDuPublic(specX(crowd, c), specY(crowd, c));
 }
-/** Pour commencer, en plus : debout, sans rien d'autre à faire, hors de la chaussée et loin du public. */
+/** Rien d'autre à faire : ni geste, ni poursuite, ni attente, ni consigne, ni but (le sien ou celui qu'il suit). */
+function inoccupe(i: number): boolean {
+  const m = minds[i], lead = peds[i].lead;
+  return m.mode === M_IDLE && m.pours <= 0 && !pedGo[i] && goals.kind[i] === K_NONE && !(lead >= 0 && goals.kind[lead] !== K_NONE);
+}
+/** Pour commencer, en plus : debout, inoccupé, hors de la chaussée et loin du public. */
 function seul(i: number): boolean {
   const m = minds[i], q = pedSt[i];
-  return disponible(i) && !emu(m.pers) && free(peds[i]) && m.mode === M_IDLE && m.cd <= 0 && m.pours <= 0 && !pedGo[i] && goals.kind[i] === K_NONE && !(peds[i].lead >= 0 && goals.kind[peds[i].lead] !== K_NONE) && surfaceAt(q.x, q.y) !== 'road' && loinDuPublic(q.x, q.y);
+  return disponible(i) && !emu(m.pers) && free(peds[i]) && inoccupe(i) && m.cd <= 0 && surfaceAt(q.x, q.y) !== 'road' && loinDuPublic(q.x, q.y);
+}
+/** Un corps entre les deux : moi, un autre joueur à pied, un promeneur, quelqu'un de la foule. On ne les pousse pas, on laisse tomber. */
+function corpsEntre(ax: number, ay: number, bx: number, by: number): boolean {
+  if (mode === 'foot' && gene(ax, ay, bx, by, walker.x, walker.y)) return true;
+  if (remotes.some(r => r.m !== 1 && gene(ax, ay, bx, by, r.x, r.y))) return true;
+  for (let i = 0; i < pedSt.length; i++) if (shown(i) && (i >= PED_AMB || i < pedVus) && gene(ax, ay, bx, by, pedSt[i].x, pedSt[i].y)) return true;
+  for (let c = crowd.n0; c < (crowd.amb?.fin ?? 0); c++) if (!crowd.out[c] && gene(ax, ay, bx, by, specX(crowd, c), specY(crowd, c))) return true;
+  return false;
 }
 // ce que je vois : seul un objet à hauteur d'yeux cache (témoins, T316) ; la voie entre les deux, elle, doit être libre pour de bon
 const voit = (ax: number, ay: number, bx: number, by: number) => !hauts(ax, ay, bx, by);
-const voie = (ax: number, ay: number, bx: number, by: number) => !sightBlocked(ax, ay, bx, by) && marcheLibre(ax, ay, bx, by, world.props, null);
+const voie = (ax: number, ay: number, bx: number, by: number) => !corpsEntre(ax, ay, bx, by) && !sightBlocked(ax, ay, bx, by) && marcheLibre(ax, ay, bx, by, world.props, null);
 // les candidats : les promeneurs d'abord (rang < n), puis les passants près de moi
 const pos: { x: number; y: number }[] = [], cles: number[] = [];
 function candidats(x: number, y: number): number {
@@ -114,7 +130,8 @@ export function stepBagarre(): void {
   }
   const { a, b } = x;
   // interrompue : pris ailleurs (coup reçu, câlin, prise, voiture, file, ami, monde changé, foule réduite)
-  if (!disponible(a) || !disponible(b) || !tenu(a, b) || !tenu(b, a) || ((peds[a].down > 0 || peds[b].down > 0) && !x.coups.slice(0, x.n).some(c => c.k === 2))) { abandonner(); return; }
+  if (!disponible(a) || !disponible(b) || !tenu(a, b) || !tenu(b, a) || ((peds[a].down > 0 || peds[b].down > 0) && !x.coups.slice(0, x.n).some(c => c.k === 2))
+    || corpsEntre(pedSt[a].x, pedSt[a].y, pedSt[b].x, pedSt[b].y)) { abandonner(); return; }
   ca.x = pedSt[a].x; ca.y = pedSt[a].y; ca.libre = free(peds[a]); cb.x = pedSt[b].x; cb.y = pedSt[b].y; cb.libre = free(peds[b]);
   const r = pas(x, ca, cb, DT);
   if (r === FINI) { abandonner(); return; }
@@ -128,7 +145,7 @@ export function stepBagarre(): void {
 // Une bagarre lancée sur un autre téléphone, avec ses deux promeneurs : la même ici, s'ils sont libres de ce côté.
 net.onRixe = (_from, i, j, graine, x, y, u, v) => {
   const e = rixe(); if (e.a >= 0) return;
-  const libre = (k: number) => disponible(k) && !emu(minds[k].pers) && free(peds[k]);
+  const libre = (k: number) => disponible(k) && !emu(minds[k].pers) && free(peds[k]) && inoccupe(k);
   if (i === j || i >= PED_AMB || !libre(i) || !(j >= PASSANT ? passant(j - PASSANT) : j < PED_AMB && libre(j)) || !commencer(i, j, graine)) { e.attente = Math.max(e.attente, RIXE_MIN); return; }
   // ils rejoignent la pose annoncée en glissant, comme pour un geste relayé (plaquage.ts onNpc)
   for (const [k, px, py] of [[e.a, x, y], [e.b, u, v]]) {
