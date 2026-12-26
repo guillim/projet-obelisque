@@ -8,7 +8,7 @@ import { charger } from './index.mjs';
 import { preparer } from './regles.mjs';
 import { baseDe, HORS_JEU, place } from './monde.mjs';
 import { contoursLointains } from '../../src/decor/sol';
-import { partDevant, regarderDevant } from '../../src/decor/devant';
+import { etatDevant, partDevant, regarderDevant } from '../../src/decor/devant';
 import { viserSujet } from '../../src/decor/efface';
 import { brasCamera, dansBoite, glisseMur } from '../../src/zones/camera-mur';
 import { solPlat } from '../../src/zones/paquet';
@@ -107,14 +107,37 @@ export function ouvrir(z, voisin = null) {
   const l = lieux.get(z), v = voisin && lieux.get(voisin); if (l.sim) inscrire(l.sim); if (v?.sim) inscrire(v.sim);
   return { l, solides: [...SOLIDS, ...(l.sim?.solides ?? [])], z: l.cat ? { cat: l.cat, aire: v?.sim ? [...l.sim.aire, ...v.sim.aire] : l.sim.aire } : VIDE, arbres: scene(z, voisin) };
 }
-/** La caméra du jeu à pied, une fois posée, et l'ouverture finie. */
-export function poser(o, x, y, h) {
+function viser(o, x, y, h, dt) {
   const cx = Math.cos(h), cy = Math.sin(h), out = [0, 0], jardin = o.l.cat?.pietons; let d = foot.camDist, haut = foot.camHeight;
   if (jardin) { d = brasCamera(o.solides, (a, b, m) => !dansAire(a, b, m), x, y, cx, cy, d, haut, out); haut += (Math.min(haut, 2.05) - haut) * (1 - d / foot.camDist) + 0.35 * Math.max(0, Math.min(1, 1.6 - d)); }
   else if (o.l.cat) glisseMur(o.z, x - cx * d, y - cy * d, cx, cy, out);
-  const va = 2 + (jardin ? 3 * Math.max(0, Math.min(1, 1.6 - d)) : 0);
-  camera.position.set(x - cx * d + out[0], haut, -(y - cy * d + out[1])); camera.lookAt(x + cx * va + out[0], 1.5, -(y + cy * va + out[1])); camera.updateMatrixWorld();
-  viserSujet(x, 0, -y, 0.3, 0.3); for (let k = 0; k < 3; k++) regarderDevant(camera, 1, L, H);
+  // le jeu amène l'écart au mur en douceur (`ecarterDuMur`)
+  const k = Math.min(1, dt * 8), va = 2 + (jardin ? 3 * Math.max(0, Math.min(1, 1.6 - d)) : 0), mx = ecart[0] += (out[0] - ecart[0]) * k, my = ecart[1] += (out[1] - ecart[1]) * k;
+  camera.position.set(x - cx * d + mx, haut, -(y - cy * d + my)); camera.lookAt(x + cx * va + mx, 1.5, -(y + cy * va + my)); camera.updateMatrixWorld();
+  viserSujet(x, 0, -y, 0.3, 0.3);
+}
+const ecart = [0, 0];
+/** La caméra du jeu à pied, une fois posée, et l'ouverture finie. */
+export function poser(o, x, y, h) { viser(o, x, y, h, 1); for (let k = 0; k < 3; k++) regarderDevant(camera, 1, L, H); }
+const NX = 16, NY = 8, vus = new Float64Array(NX * NY * 2 * 4);
+/** T426 : l'image suivante du jeu, `dt` s plus tard, et la part de l'image qui y change d'état (0 à 1) : ce que montraient `NX` × `NY` rayons de l'image d'avant
+ *  (la première face, effacée ou non, et la première face dessinée), même point du décor, part effacée d'une image à l'autre. */
+export function suivre(o, x, y, h, dt) {
+  const w = camera.matrixWorld.elements, ty = Math.tan(31 * Math.PI / 180), tx = ty * L / H, ox = w[12], oy = -w[14], oz = w[13], tmax = foot.camDist + 25; let px = 0, py = 0, n = 0;
+  const tout = etatDevant().pose;
+  if (tout) for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) for (let c = 0; c < 2; c++) {
+    const u = (2 * i + 1) / NX - 1, v = (2 * j + 1) / NY - 1, a = u * tx, b = v * ty; px = (u + 1) * L / 2; py = (v + 1) * H / 2; const q = (n++) * 4;
+    vus[q + 3] = -1; if (!rayon(o.arbres, ox, oy, oz, w[0] * a + w[4] * b - w[8], -(w[2] * a + w[6] * b - w[10]), w[1] * a + w[5] * b - w[9], tmax, c ? (t, s) => !s || partDevant(px, py, t) < 0.5 : () => true) || !touche.s) continue;
+    vus[q] = touche.x; vus[q + 1] = touche.y; vus[q + 2] = touche.z; vus[q + 3] = partDevant(px, py, touche.t);
+  }
+  viser(o, x, y, h, dt); regarderDevant(camera, dt, L, H); if (!tout) return 0;
+  const e = camera.matrixWorld.elements; let somme = 0;
+  for (let r = 0; r < NX * NY; r++) { let pire = 0;
+    for (let c = 0; c < 2; c++) { const q = (r * 2 + c) * 4; if (vus[q + 3] < 0) continue; const X = vus[q] - e[12], Y = vus[q + 2] - e[13], Z = -vus[q + 1] - e[14], D = -(X * e[8] + Y * e[9] + Z * e[10]); if (D < 0.5) continue;
+      const u = (X * e[0] + Y * e[1] + Z * e[2]) / D / tx, v = (X * e[4] + Y * e[5] + Z * e[6]) / D / ty; if (Math.abs(u) > 1 || Math.abs(v) > 1) continue;
+      pire = Math.max(pire, Math.abs(partDevant((u + 1) * L / 2, (v + 1) * H / 2, D) - vus[q + 3])); }
+    somme += pire; }
+  return somme / (NX * NY);
 }
 /** Mesure de la vue posée : `couvert`, part de l'image prise par ce qui est plus près que le joueur ; `cache`, part du corps cachée ;
  *  `vide`, part des rayons sous l'horizon qui ne trouvent aucun sol ; `ecran`, part de l'image prise par un écran de la feuille de sol. */
