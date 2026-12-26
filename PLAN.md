@@ -26,7 +26,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T444 | **Honest loading page, everything ready before play** (owner, 26 Dec; decision in `performance.md`) | doing | builder | Audit: `PROGRESS.md` T444 |
+| T444 | **Honest loading page, everything ready before play** (owner, 26 Dec; `performance.md`) | review | builder | One wait with true progress and seconds left; build, programs and warm-up in slices; packs in place before the start screen (15 s bound on a slow network); JOUER starts at once; RECHARGER only on a real block; report lines. Emulation: longest block 9.1 → 0.7 s, ready 3–7 s later, packs included. Left: iPhone check, second visit announces too long, `hd.mjs` to adapt, browser steps not run. Figures: `PROGRESS.md` T444 |
 | T456 | **Shader programs: same picture, less to compile** (T444) | doing | builder | 138 programs, 10 M characters; the unexplained native block |
 | T457 | **Heavy bakes off the main thread** (ground, wall, clouds, hair), same pixels | todo | builder | After T444 |
 | T451 | **More relief and detail on the ordinary Haussmann buildings** of the route (owner, 26 Dec) | doing | builder-visual | three packs, inside their budgets |

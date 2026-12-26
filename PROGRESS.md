@@ -6670,6 +6670,27 @@ Toute l'attente est avant `prêt` : touché après, la première image vient en 
 4. Cuire hors ligne mur, mèches et nuages : 10 % au plus, octets de page non chiffrés.
 5. Découper les tâches bloquantes pour que la borne de départ agisse (B809).
 Écartés pour la première visite : cache local (n'aide que les suivantes), sortir des données de la page (règle de la page autonome), serveur endormi (hors cause sur JOUER).
+### T444 — Un chargement honnête, tout prêt avant l'accueil (26 déc., builder)
+
+Règles et mécanique : `docs/domaines/performance.md`, « One honest wait ». Ici, les chiffres et ce qui a été écarté.
+
+**Mesures.** Émulation : Chrome, rendu logiciel sans `KHR_parallel_shader_compile`, 844 × 390, appels de dessin neutralisés (les programmes, les textures et le montage sont réels, pas le remplissage), une passe par ligne, sous le verrou de mesure mais sur une machine partagée chargée (charge 9 à 19 sur 4 cœurs, montante au fil de la série) : lire les écarts, pas les secondes. Avant = la branche d'intégration construite de même, mesurée juste avant. « Prêt » après contient les paquets ; avant, ils arrivaient en jeu.
+
+| Cas | prêt (s) avant → après, 2e visite | plus longue tâche (ms) | pire image, 10 premières s de jeu (ms) | programmes liés / textures envoyées en jeu |
+|---|---|---|---|---|
+| rapide, ×1 | 15,7 → 18,8 ; 13,5 | 9 067 → 743 | 657 → 203 | 19 / 13 → 0 / 0 |
+| rapide, ×4 | 50,0 → 54,2 ; 40,7 | 35 627 → 2 364 | 260 → 282 | 0 / 0 → 0 / 0 |
+| 4G, ×1 | 21,6 → 25,1 ; 16,4 | 11 932 → 901 | 223 → 190 | 0 / 3 → 0 / 0 |
+| 4G, ×4 | 67,9 → 75,4 ; 49,2 | 40 337 → 2 944 | 552 → 435 | 0 / 0 → 0 / 0 |
+
+Sur une machine plus calme, plus tôt dans la journée et avant les derniers changements : prêt en 9,4 s (rapide ×1, paquets compris), plus longue tâche 388 ms, pire image 50 ms. Réseau lent (1,6 Mb/s, ×1) : attente ajoutée 15 021 ms, puis départ sans les paquets, 18 textures envoyées en jeu, aucun programme. Sans paquets (404) : départ normal. Aucune erreur de page, sauf ces 404 voulus.
+
+**Annoncé (vrai), en secondes.** 1re visite rapide ×1 : 17 (17), 12 (15), 8 (12), 7 (10), rien de 8 à 6, 6 (5), 3 (4), 1 (2). 4G ×1 : 20 (20), 14 (18), 10 (16), 8 (12), rien de 10 à 8, 5 (6), 3 (3). 4G ×4 : 64 (66), 54 (58), 43 (47), 35 (37), 27 (29), rien de 25 à 16, 24 (14), 10 (9), 2 (5). 2e visite, trop prudent : rapide ×1 18 (12), 11 (6), 6 (2) ; 4G ×4 73 (43), 41 (27), 21 (8).
+
+**Constats.** Sans l'extension, demander tous les programmes puis interroger le premier attendait tous les autres d'un bloc (817 ms) : demande et liaison alternent par tranches. Le garde-fou qui retire les photos liait 5 à 9 programmes en jeu (×4) : les matières d'origine sont maintenant liées avant la pose des photos ; 0 dans toutes les passes ci-dessus. Finesse simulée (232 téléphones) avec les photos posées avant le départ : laissées en place après un pari perdu, certains passaient 588 s sur 600 sous 50 i/s ; retirées pour la partie, un téléphone en économie d'énergie les perdait ; cachées puis rendues 8 s après la remontée, toute la grille repasse sous les seuils d'avant, inchangés.
+
+**Limites.** Rien de vérifié sur iPhone ni dans WebKit (avancement pendant la réception de la page compris). L'annonce se tait 2 à 10 s pendant les programmes quand ils sont plus lents que prévu. La 2e visite annonce trop : elle retient la durée des programmes de la 1re, que le navigateur garde ensuite tout prêts ; la 3e retient celle de la 2e (non mesurée). À ×4, la pire image des 10 premières secondes ne s'améliore pas en réseau rapide. Avec le vrai dessin en rendu logiciel (une passe, pour les captures), un lot du préchauffage a tenu le fil 20 s : propre à ce rendu, non vérifié ailleurs. Essais avec navigateur non lancés ; `demarrage.mjs` et `proches.mjs` adaptés sans être joués ; `hd.mjs` (A5 fondu, E1 attente au minimum, F1 lien lent, I1) décrit encore l'ancien départ.
+
 ## T450 — Plus de zoom au double tape (26 déc.)
 
 - Cause (lue, pas mesurée sur iPhone) : Safari iOS ignore `user-scalable=no` ; `touch-action:none` y laisse passer le double tape sur les éléments en position absolue ou fixe (WebKit 218015, ouvert depuis 2020). Second trou, dans `StyleAdjuster.cpp` : un élément `overflow:auto` remet `touch-action` à `auto`, donc le panneau des crédits permettait zoom et pincement.
