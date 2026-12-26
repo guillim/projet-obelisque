@@ -376,7 +376,8 @@ function montrer(a: Active, on: boolean): void {
 const AUCUNE: BoxShape[] = [];
 const E: Entree = { ceder: false, t: 0, x: 0, y: 0, vx: 0, vy: 0, peutCharger: false, doitFermer: false, paquet: 'attente', chantierFini: false, occupee: false };
 /** T481 : les zones voulues d'emblée, avant le départ (rang `k` : celle où le joueur va être posé ; `p` : sa parente), sinon -1. Elles
- *  seules chargent alors, sans règle d'approche. */
+ *  seules chargent alors, sans règle d'approche, `k` d'abord et `p` une fois `k` ouverte (dans l'autre ordre `libre` retient `k`),
+ *  et rien ne cède sa place : aucune autre porte n'est en concurrence. */
 let vise = -1, viseAussi = -1;
 export function viserZones(k: number, p: number): void { vise = k; viseAussi = p; }
 /** `mobiles` : les zones ouvertes où quelque chose de mobile (hors mon joueur) se trouve au-delà du bord de la place, un bit par rang
@@ -402,14 +403,16 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
     situer(k);
     const retour = E.retour === true, sourd = !retour && niveau < cat.proto, permis = retour || (peutCharger && !sourd);
     E.doitFermer = !retour && (doitFermer || sourd); E.peutCharger = permis;
-    E.vise = vise >= 0 && (k === vise || k === viseAussi);
+    E.vise = vise >= 0 && (k === vise || (k === viseAussi && zones[vise].inscrite));
     // T196 : voulue mais retenue par une garde (jamais par une autre zone en cours) : signe à la porte, SIGNE_S s au plus
     if (retenue(cycle, cat, E)) { if (a.retenue < 0) a.retenue = t; } else a.retenue = -1;
     E.peutCharger = permis && (vise < 0 || E.vise) && (enChaine(k) ? !E.hors && libre(k, mobiles) : !prise || prise === a); E.paquet = a.etatPaquet; E.chantierFini = a.fini; E.occupee = (mobiles & (1 << k)) !== 0;
     // T192 : la zone ouverte cède sa place à celle vers laquelle je me dirige (jamais avec quelque chose de mobile dedans). T280 : à
     // deux zones, celle qui s'est vidée se ferme dès que sa porte est la plus lointaine et à plus de VUE_M (rien ne part en vue).
     E.ceder = false;
-    if (cycle.etat === 'ouverte' && enChaine(k)) { E.ceder = k !== ici && cacheeDici(k) && relayee(k, niveau, peutCharger); situer(k); }
+    // avant le départ (T481), la règle d'approche de `vise` vaudrait pour toutes les portes : on ne la consulte pas
+    if (vise >= 0) { /* rien ne cède */ }
+    else if (cycle.etat === 'ouverte' && enChaine(k)) { E.ceder = k !== ici && cacheeDici(k) && relayee(k, niveau, peutCharger); situer(k); }
     else if (cycle.etat === 'ouverte' && peutCharger) for (let j = 0; j < zones.length; j++) {
       const b = zones[j]; if (j === k || NIVEAU[j] > 1) continue;
       if (b.cycle.etat === 'repos') { if (b.cycle.echecs < REGLES.ECHECS && niveau >= b.cat.proto && approche(b.cat, E)) E.ceder = true; }
@@ -467,8 +470,9 @@ function relayee(k: number, niveau: number, peutCharger: boolean): boolean {
  *  octets de texture dans cette image ; le chantier n'y fait alors qu'une étape (une texture ou un maillage) au lieu d'une
  *  tranche de 4 ms. (Passer son tour tant qu'un paquet envoie a été essayé : la zone n'ouvrait qu'une fois les paquets finis,
  *  7 à 20 s.) Depuis T191 le paquet d'une zone porte des textures, une étape chacune : elles n'attendent pas une image sans
- *  `envoi`, ce qui reste à mesurer puis à trancher (B549, docs/lieux/moteur.md). */
-export function imageZones(envoi = false): void {
+ *  `envoi`, ce qui reste à mesurer puis à trancher (B549, docs/lieux/moteur.md). `tranche` (ms) : plus longue derrière l'écran de
+ *  chargement (T481), où une image n'a rien à tenir. */
+export function imageZones(envoi = false, tranche = TRANCHE_MS): void {
   images++; envoiEnCours = envoi;
   if (hote && fixes.length) { ecran(); if (CHAINE) suivrePlace(); }
   for (const a of zones) {
@@ -483,7 +487,7 @@ export function imageZones(envoi = false): void {
     if (a.cycle.etat !== 'chantier' || a.fini || !a.paquet) continue;
     a.chantier ??= chantier(a);
     const t0 = performance.now();
-    try { do { if (a.chantier.next().done) { a.fini = true; if (a.mes) a.mes.chantier = performance.now() - a.tRecu; break; } } while (!envoi && performance.now() - t0 < TRANCHE_MS); }
+    try { do { if (a.chantier.next().done) { a.fini = true; if (a.mes) a.mes.chantier = performance.now() - a.tRecu; break; } } while (!envoi && performance.now() - t0 < tranche); }
     catch (err) { rater(a, String((err as Error)?.message ?? err)); a.cycle.etat = 'charge'; }
     if (a.mes) a.mes.tranche = Math.max(a.mes.tranche, performance.now() - t0);
   }

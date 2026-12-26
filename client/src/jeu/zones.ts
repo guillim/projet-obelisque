@@ -51,13 +51,13 @@ export function stepZones(s: { x: number; y: number; vx: number; vy: number }, t
  *  de test seulement : depuis T196 la sortie ne les attend plus), `finesseMin` vrai tant que la finesse est à son minimum ou que
  *  les paquets l'attendent, `envoi` vrai si un paquet vient d'envoyer des octets de texture dans cette image (le chantier d'une
  *  zone passe alors son tour). Une zone ne coûte rien à un téléphone qui peine. */
-export function imageDesZones(paquets: boolean, finesseMin: boolean, envoi: boolean): void {
+export function imageDesZones(paquets: boolean, finesseMin: boolean, envoi: boolean, tranche?: number): void {
   paquetsFinis = paquets;
   animerGrille(GRILLE.levee);   // même zones coupées : le stade d'hiver ouvre aussi ce portail
   if (coupees) return;
   if (!branchees) { branchees = true; brancherZones({ scene, renderer, camera, veille: on => { enVeille = on; } }); inscrirePlaceLoin(scene); }
   attente = forcees || !finesseMin ? '' : 'finesse au minimum';
-  imageZones(envoi);
+  imageZones(envoi, tranche);
   // T192 : la voûte du ciel suit la caméra au-delà de 300 m : d'une zone lointaine, elle reste en deçà du plan lointain
   // rien à chercher tant qu'aucune zone n'a été ouverte
   if (AIRES.length > 0) voute ??= scene.getObjectByName('ciel') ?? null;
@@ -66,7 +66,7 @@ export function imageDesZones(paquets: boolean, finesseMin: boolean, envoi: bool
 }
 /** T481, avant le départ : ouvre la zone où est (x, y), et sa parente si sa porte se voit de là. Rend la main quand elles sont
  *  ouvertes, quand la sienne a échoué ou n'a pas le droit de charger, ou au bout d'ATTENTE_MS ; sans effet sur la place. */
-const ATTENTE_MS = 15000;
+const ATTENTE_MS = 15000, TRANCHE_ECRAN_MS = 50;
 export async function chargerZonesDe(x: number, y: number, paquets: () => boolean, finesseMin: () => boolean, image: () => Promise<void>): Promise<void> {
   const k = rangEn(x, y, -1); if (k < 0) return;
   const p = NIVEAU[k] > 1 && porteEnVue(x, y, ZONES[k]) ? PARENT[k] : -1, ou = { x, y, vx: 0, vy: 0 }, fin = performance.now() + ATTENTE_MS;
@@ -74,7 +74,7 @@ export async function chargerZonesDe(x: number, y: number, paquets: () => boolea
   viserZones(k, p);
   try {
     while ((attendue(k) || (zoneOuverte(ZONES[k].nom) && attendue(p))) && performance.now() < fin) {
-      imageDesZones(paquets(), finesseMin(), false);
+      imageDesZones(paquets(), finesseMin(), false, TRANCHE_ECRAN_MS);
       stepZones(ou, performance.now() / 1000, () => 0);
       if (!branchees || !droitsJeu().peutCharger) return;
       await image();
