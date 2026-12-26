@@ -240,13 +240,13 @@ function voute(m: Maille, cx: number, cy: number, len: number, rad: number, rot:
  *  hauteur, répétitions de la tuile, haut de la mansarde au-dessus de a et de b]. Lues par la nuit pour y allumer des fenêtres (`decor/fenetres-nuit.ts`). */
 export const FACADES_LOIN: [V3, V3, number, number, V3, V3][] = [];
 export function bloc(m: Maille, r: () => number, cx: number, cy: number, w: number, d: number, rot: number, h: number,
-  o: { croupe?: boolean; toit?: V3; pierre?: V3; souches?: number; comble?: number; bout?: number } = {}): void {
+  o: { croupe?: boolean; toit?: V3; pierre?: V3; souches?: number; comble?: number; bout?: number; pignon?: number } = {}): void {
   const P = repere(cx, cy, rot), hw = w / 2, hd = d / 2, ms = 2.2, rise = o.comble ?? 4.5, croupe = o.croupe ?? true, toit = o.toit ?? [1, 1, 1], pierre = o.pierre ?? PIERRES[Math.floor(r() * PIERRES.length)];
   const cn = coins(hw, hd), ci = coins(hw - (croupe ? ms : 0), hd - ms), ht = h + rise, u0 = Math.floor(r() * 4) / 4; m.objet(cx, cy);
   for (let k = 0; k < 4; k++) {
     const a = cn[k], b = cn[(k + 1) % 4], ia = ci[k], ib = ci[(k + 1) % 4], n = Math.max(1, Math.round((k % 2 ? d : w) / BAIE));
     if (!croupe && k % 2) {   // pignon aveugle : en bout de rang jusqu'au sol, sinon les 6 m du haut
-      const pied = o.bout === (k === 1 ? 1 : -1) ? 0 : h - 6;
+      const pied = o.bout === (k === 1 ? 1 : -1) ? 0 : h - (o.pignon ?? 6);
       m.quad(P(a[0], a[1], pied), P(b[0], b[1], pied), P(b[0], b[1], h), P(a[0], a[1], h), BLANC, PIGNON, pied ? 1 : 0.8, 1, true);
       m.quad(P(a[0], a[1], h), P(b[0], b[1], h), P(ib[0], ib[1], ht), P(ia[0], ia[1], ht), BLANC, PIGNON);
     } else {
@@ -263,11 +263,23 @@ export function bloc(m: Maille, r: () => number, cx: number, cy: number, w: numb
   }
 }
 /** Îlot détaillé : immeubles de 14 à 26 m de façade sur le pourtour, hauteurs et pierres variées, cour au milieu. */
-function ilot(m: Maille, r: () => number, x0: number, y0: number, x1: number, y1: number, h: number): void {
+/** T394 — le rang d'immeubles au bord du quai, face à la place : tous de la même hauteur et du même gris (leur façade regarde le nord, elle
+ *  est à l'ombre), ils se lisaient comme une seule bande. Chacun a sa hauteur, sa pierre, son toit (ardoise bleue ou zinc clair, comble
+ *  plus ou moins haut) et sa part de lumière du ciel (`appoint`). Tirage à part (`rr`) : le reste de la ville ne bouge pas. */
+/** Rangs d'arbres du quai d'en face : de x0 à x1, hauteur. */
+const RIVE_ARBRES = [[-248, -172, 17], [-150, -84, 14.5], [82, 128, 15], [150, 236, 18], [262, 330, 14.5], [352, 420, 17]] as const;
+export const RIVE_RANG = { haut: [-6.5, 5], comble: [3.6, 7.5], ciel: [0.1, 0.3], pierre: [[1.02, 0.95, 0.84], [0.86, 0.84, 0.82], [1.12, 1.07, 0.98], [0.94, 0.84, 0.7], [1.06, 1.03, 1]], toit: [[0.5, 0.58, 0.74], [1.12, 1.16, 1.22], [0.72, 0.78, 0.88]] } as const;
+function immeubleRive(m: Maille, r: () => number, rr: () => number, c: number, y: number, f: number, dp: number, h: number, bout: number): void {
+  const e = (a: readonly number[]) => a[0] + (a[1] - a[0]) * rr(), R = RIVE_RANG, l = e(R.ciel), ap = m.appoint;
+  r(); m.appoint = [0, -1, l * 1.02, l, l * 0.96];
+  bloc(m, r, c, y, f, dp, 0, h + e(R.haut), { croupe: false, souches: 1 + Math.floor(rr() * 1.99), bout, pignon: 14, comble: e(R.comble), pierre: [...R.pierre[Math.floor(rr() * R.pierre.length)]] as V3, toit: [...R.toit[Math.floor(rr() * R.toit.length)]] as V3 });
+  m.appoint = ap;
+}
+function ilot(m: Maille, r: () => number, x0: number, y0: number, x1: number, y1: number, h: number, rive?: () => number): void {
   const dp = Math.min(13, (y1 - y0) / 2, (x1 - x0) / 2), rang = (a0: number, a1: number, place: (c: number, f: number, bout: number) => void) => {
     for (let a = a0; a < a1 - 0.5;) { let f = 14 + r() * 12; if (a1 - a - f < 12) f = a1 - a; place(a + f / 2, f, a === a0 ? -1 : a + f > a1 - 0.5 ? 1 : 0); a += f; } };
   for (const ya of y1 - y0 > 2 * dp + 1 ? [y0 + dp / 2, y1 - dp / 2] : [(y0 + y1) / 2])
-    rang(x0, x1, (c, f, bout) => bloc(m, r, c, ya, f, dp, 0, h + (r() - 0.5) * 3.6, { croupe: false, souches: 1, bout }));
+    rang(x0, x1, (c, f, bout) => { const hb = h + (r() - 0.5) * 3.6; if (rive && ya > (y0 + y1) / 2) immeubleRive(m, r, rive, c, ya, f, dp, h, bout); else bloc(m, r, c, ya, f, dp, 0, hb, { croupe: false, souches: 1, bout }); });
   if (y1 - y0 > 2 * dp + 12) for (const xa of [x0 + dp / 2, x1 - dp / 2])
     rang(y0 + dp, y1 - dp, (c, f) => bloc(m, r, xa, c, f, dp, Math.PI / 2, h + (r() - 0.5) * 3.6, { croupe: false, souches: 1 }));
 }
@@ -329,6 +341,14 @@ export function platanesLoin(): number[] {
  *  une zone, comme un fond à l'infini. Le panorama n'écrit pas la profondeur : la ville en volumes reste dessinée devant. */
 export function decalagePanorama(x: number, z: number, demiL: number, demiH: number): [number, number] {
   return [Math.sign(x) * Math.max(0, Math.abs(x) - demiL), Math.sign(z) * Math.max(0, Math.abs(z) - demiH)];
+}
+/** T442 : la grue du nord-ouest, qui suit la caméra comme tout l'horizon, se dressait juste au-dessus de l'horloge de la gare
+ *  Saint-Lazare. Passé `GRUE_Y` (rue Tronchet, où les façades la cachent déjà), sa carte est repliée sur un point. */
+export const GRUE_Y = 800;
+export function plierGrue(g: THREE.BufferGeometry, z: number): void {
+  const q = g.userData.grue as { debut: number; sommets: number[]; cachee: boolean }, cacher = -z > GRUE_Y - (q.cachee ? 3 : 0);
+  if (cacher === q.cachee) return;
+  q.cachee = cacher; q.sommets.forEach((v, k) => g.index!.setX(q.debut + k, cacher ? q.sommets[0] : v)); g.index!.needsUpdate = true;
 }
 function suivrePanorama(o: THREE.Object3D, x: number, z: number): void {
   const [dx, dz] = decalagePanorama(x, z, PLACE.halfW, PLACE.halfH);
@@ -635,11 +655,14 @@ function panoramaGeo(Lx: number, Lz: number, haze: number, bank: number, far: nu
     [CASE.grue, 420, -470, 60, 60, 0, false], [CASE.grue, -150, 300, 64, 64, 0, true], [CASE.grue, 640, 420, 56, 56, 0, true],
   ];
   cartes.push([CASE.feux, cartes[0][1], cartes[0][2], cartes[0][3], cartes[0][4], 0, false, [0, 0, 0]]);   // T252 : lumières de la tour, toujours la dernière carte
+  let grue = 0;
   for (const [cs, x, y, w, h, pied, miroir, teinte] of cartes) {
+    if (cs === CASE.grue && y === 300) grue = idx.length;
     const d = Math.hypot(x, y), tx = -y / d * w / 2, ty = x / d * w / 2, u0 = (cs[0] + 3) / 1024, u1 = (cs[0] + cs[2] - 3) / 1024, v0 = 1 - (cs[1] + cs[3] - 3) / 1024, v1 = 1 - (cs[1] + 3) / 1024;
     quad([x - tx, pied, -(y - ty)], [x + tx, pied, -(y + ty)], [x + tx, pied + h, -(y + ty)], [x - tx, pied + h, -(y - ty)], miroir ? [u1, v0, u0, v1] : [u0, v0, u1, v1], teinte ?? [1, 1, 1]);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(idx);
+  g.userData.grue = { debut: grue, sommets: idx.slice(grue, grue + 6), cachee: false };
   return g;
 }
 
@@ -760,7 +783,9 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   palaisRive(V, 0, q0 - 8, 62, 16);
   V.appoint = null;
   fond(-62, q0 - 86, 62, q0 - 18, 17, { toit: ARDOISE });
-  ilot(V, r, 70, q0 - 76, 232, q0, 21); ilot(V, r, 242, q0 - 76, 420, q0, 21); ilot(V, r, -250, q0 - 76, -70, q0, 20);
+  { const rr = rng(394); ilot(V, r, 70, q0 - 76, 232, q0, 21, rr); ilot(V, r, 242, q0 - 76, 420, q0, 21, rr); ilot(V, r, -250, q0 - 76, -70, q0, 20, rr);
+    // T394 : les arbres du quai d'en face, par bouts inégaux ; le palais et le débouché du pont restent dégagés
+    for (const [x0, x1, h] of RIVE_ARBRES) massif(V, rr, x0, q0 + 4, x1, q0 + 8, h, cartes); }
   fond(430, q0 - 70, 610, q0, 23, { souches: 0 }); voute(V, 520, q0 - 35, 176, 18, 0, 25, 13, VERRE);
   for (const x of [436, 604]) boite(V, x, q0 - 6, 12, 12, 0, 0, 36, CLAIR, ARDOISE);
   fond(620, q0 - 76, 800, q0, 21); fond(-760, q0 - 76, -545, q0, 21);
@@ -814,7 +839,7 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // compense celle que le monde donne au matériau du panorama, relue seulement quand elle change
   { const g = pano.geometry, m = pano.material as THREE.MeshBasicMaterial, c = g.attributes.color as THREE.BufferAttribute, vu = new THREE.Color(-1, -1, -1);
     FEUX_TOUR.geo = g; g.setDrawRange(0, g.index!.count - 6);
-    pano.onBeforeRender = (_r, _s, cam) => { suivrePanorama(pano, cam.position.x, cam.position.z); if (g.drawRange.count < g.index!.count || vu.equals(m.color)) return;
+    pano.onBeforeRender = (_r, _s, cam) => { suivrePanorama(pano, cam.position.x, cam.position.z); plierGrue(g, cam.position.z); if (g.drawRange.count < g.index!.count || vu.equals(m.color)) return;
       vu.copy(m.color); for (let k = c.count - 4; k < c.count; k++) c.setXYZ(k, TOUR.or[0] / Math.max(vu.r, 1e-3), TOUR.or[1] / Math.max(vu.g, 1e-3), TOUR.or[2] / Math.max(vu.b, 1e-3));
       c.needsUpdate = true; }; }
   pano.name = 'lointain-panorama'; pano.renderOrder = -2; pano.matrixAutoUpdate = false; pano.frustumCulled = false; scene.add(pano);

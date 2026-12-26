@@ -10,7 +10,7 @@ Depuis `client/` : `node test/lieu.mjs <nom> [--json] [--images]` (sans nom : to
 | `solide-sans-dessin`, `marche-eau` | un solide touchable sans dessin ; marcher sur l'eau |
 | `budget-*` | plus de `octetsMax`, 60 000 triangles au pire endroit, 40 appels, 24 Mio de textures, attributs d'un matériau de la place non respectés (avec la marge et la part de chaque sorte) |
 | `porte`, `raccord`, `catalogue` | zone non jointe à la place ; murs remplacés décalés (> 0,75 m en plan ou 4 m au faîte sur plus de 10 % des tronçons de 8 m) ; version, aire ou pièce remplacée fausses |
-| `camera-derriere`, `-coupe`, `-masse` | pose tous les 3 m, 8 caps, `glisseMur` du jeu : hors de l'aire malgré la place derrière le joueur ; face à moins de 45 cm (≤ 40 ‰) ; dans un bloc haut (≤ 20 ‰) |
+| `camera-pres`, `-derriere`, `-coupe`, `-masse` | pose tous les 3 m, 8 caps, distance et hauteur lues dans `src/tuning.ts`, `glisseMur` du jeu : à moins de 3 m du joueur ; hors de l'aire malgré la place derrière le joueur ; face à moins de 45 cm (≤ 40 ‰) ; dans un bloc haut (≤ 20 ‰) |
 | `vie-*` | passants et voitures absents d'un cinquième de la profondeur ou loin du fond ; sièges tous près de la porte ; quelqu'un dans un solide |
 
 Un défaut vrai et accepté va dans `client/test/lieu/exceptions.mjs` (zone, règle, valeur maximale, raison) : la règle échoue s'il empire, l'essai aussi quand la ligne ne sert plus.

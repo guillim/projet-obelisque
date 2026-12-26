@@ -6,10 +6,11 @@ import * as THREE from 'three';
 import { DEVANT, DEVANT_FRAG, admis, avecTrame, dehors, etatDevant, fondre, horsDevant, inscrire, jumeler, obstrue, partDevant, regarderDevant, suivre, tramable, trame } from '../src/decor/devant';
 import { effacer, viserSujet } from '../src/decor/efface';
 import { SOLIDS, WORLD, type SolidShape } from '@shared/world';
+import { foot } from '../src/tuning';
 
 const CORPS: [number, number] = [0.3, 0.3], AUTO: [number, number] = [0.95, 2.3];
-/** Caméra du jeu à pied (repère de la simulation) : 6 m derrière le joueur, à 2,9 m. */
-const cam = (x: number, y: number, h: number, d = 6, z = 2.9) => ({ x: x - d * Math.cos(h), y: y - d * Math.sin(h), z });
+/** Caméra du jeu à pied (repère de la simulation) : celle de src/tuning.ts. */
+const cam = (x: number, y: number, h: number, d = foot.camDist, z = foot.camHeight) => ({ x: x - d * Math.cos(h), y: y - d * Math.sin(h), z });
 const pieds = (x: number, y: number) => ({ x, y, z: 0 });
 const vue = (x: number, y: number, h: number, tenu = false) => obstrue(cam(x, y, h), pieds(x, y), CORPS, [SOLIDS], tenu);
 const fut = (x: number, y: number, r = 0.3, z = 4): SolidShape => ({ kind: 'circle', x, y, r, z, tag: 'essai' });
@@ -59,8 +60,8 @@ describe('T263 — la vue est-elle bouchée ? (une fois par image)', () => {
     const c = cam(0, 0, 0), j = pieds(0, 0), v = (s: SolidShape, tenu = false) => obstrue(c, j, CORPS, [[s]], tenu);
     // balustrade de 1,2 m à 2 m derrière lui, potelet de 0,8 m dans son dos : non ; la même balustrade haute de 2 m : oui
     expect(v(mur(-2, 0, 0.2, 5, 1.2))).toBe(false); expect(v(fut(-0.8, 0, 0.15, 0.8))).toBe(false); expect(v(mur(-2, 0, 0.2, 5, 2))).toBe(true);
-    // la ligne caméra → taille, à 3 m de la caméra, passe à 2,9 + (1 − 2,9) × 3 / 6 = 1,95 m
-    const a = 3 + 0.3 + DEVANT.entree, ligne = 2.9 + (DEVANT.taille - 2.9) * a / 6;
+    // la ligne caméra → taille, au droit du fût (3 m derrière le joueur)
+    const a = foot.camDist - 3 + 0.3 + DEVANT.entree, ligne = foot.camHeight + (DEVANT.taille - foot.camHeight) * a / foot.camDist;
     expect(v(fut(-3, 0, 0.3, ligne + DEVANT.haut[0] + 0.02))).toBe(true); expect(v(fut(-3, 0, 0.3, ligne + DEVANT.haut[0] - 0.02))).toBe(false);
     // du ballon (caméra à 14 m), le même fût de 4 m ne cache rien
     expect(obstrue({ ...c, z: 14 }, j, CORPS, [[fut(-3, 0)]], false)).toBe(false);
@@ -78,11 +79,11 @@ describe('T263 — la vue est-elle bouchée ? (une fois par image)', () => {
     for (let k = 0; k < 200; k++) pas(0.3 + DEVANT.entree + 0.07 * Math.sin(k * 1.7));
     expect(bascules).toBe(1);
     // en hauteur aussi
-    const h = (z: number, t: boolean) => obstrue(c, j, CORPS, [[fut(-3, 0, 0.3, z)]], t), a = 3 + 0.3 + DEVANT.entree, ligne = 2.9 + (DEVANT.taille - 2.9) * a / 6;
+    const h = (z: number, t: boolean) => obstrue(c, j, CORPS, [[fut(-3, 0, 0.3, z)]], t), a = foot.camDist - 3 + 0.3 + DEVANT.entree, ligne = foot.camHeight + (DEVANT.taille - foot.camHeight) * a / foot.camDist;
     expect(h(ligne, false)).toBe(false); expect(h(ligne, true)).toBe(true);
   });
   it('la caméra sortie de l\'aire de jeu vaut un obstacle (piles, façades), avec une marge au retour et pas du ballon', () => {
-    const j = pieds(WORLD.halfW - 4, 20), c = (dx: number, z = 2.9) => ({ x: WORLD.halfW + dx, y: 20, z });
+    const j = pieds(WORLD.halfW - 4, 20), c = (dx: number, z = foot.camHeight) => ({ x: WORLD.halfW + dx, y: 20, z });
     expect(dehors(c(-1), j, false)).toBe(false); expect(dehors(c(0.05), j, false)).toBe(false); expect(dehors(c(0.15), j, false)).toBe(true);
     // une fois posée, la trame tient jusqu'à ce que la caméra soit rentrée de `bordAire[1]`
     expect(dehors(c(-0.2), j, true)).toBe(true); expect(dehors(c(-0.4), j, true)).toBe(false);
@@ -188,22 +189,23 @@ describe('T263 — qui suit la règle', () => {
 
   const camera = new THREE.PerspectiveCamera(60, 667 / 297, 0.1, 1000), L = 1334, H = 594;
   const image = (x: number, y: number, h: number, dt = 1 / 60) => { const c = cam(x, y, h); camera.position.set(c.x, c.z, -c.y); viserSujet(x, 0, -y, 0.3, 0.3); camera.lookAt(x + 2 * Math.cos(h), 1.5, -(y + 2 * Math.sin(h))); regarderDevant(camera, dt, L, H); return etatDevant(); };
+  const MORRIS = SOLIDS.find(s => s.tag === 'morris')!;
   const tous: THREE.Material[] = [lambert, standard, nu, lot];
-  it('à chaque image : rien en pleine place ; dos au camion à crêpes (il tient dans le cadre), les matériaux basculent et la trame monte, puis tout revient', () => {
+  it('à chaque image : rien en pleine place ; dos à une colonne Morris (elle tient dans le cadre), les matériaux basculent et la trame monte, puis tout revient', () => {
     let e = image(20, -30, 1.57);
     expect(e).toMatchObject({ bouche: false, force: 0, pose: false, trames: 0 }); for (const m of tous) expect(trame(m)).toBe(false);
     expect(partDevant(L / 2, H / 2, 3)).toBe(0);
-    e = image(51, -40, Math.PI);
+    e = image(MORRIS.x + 1.4, MORRIS.y, 0);
     expect(e.bouche).toBe(true); expect(e.trames).toBe(e.inscrits); expect(e.inscrits).toBeGreaterThanOrEqual(tous.length); expect(e.force).toBeCloseTo(1 / 60 / DEVANT.monte, 5); for (const m of tous) expect(trame(m)).toBe(true);
     for (const m of [sol, peau, tole, verre, retard]) expect(trame(m)).toBe(false);
-    for (let k = 0; k < 20; k++) e = image(51, -40, Math.PI);
+    for (let k = 0; k < 20; k++) e = image(MORRIS.x + 1.4, MORRIS.y, 0);
     expect(e.force).toBe(1);
     // le pixel : le joueur est au milieu de l'écran en largeur ; devant lui tout part, à sa profondeur et derrière rien, hors de l'ellipse rien
-    const d = Math.hypot(6, 2.9 - DEVANT.centre), ppm = camera.projectionMatrix.elements[5] * 0.5 * H / d;
+    const d = Math.hypot(foot.camDist, foot.camHeight - DEVANT.centre), ppm = camera.projectionMatrix.elements[5] * 0.5 * H / d;
     let cy = 0; for (let y = 0; y < H; y++) if (partDevant(L / 2, y, 3) === 1) { cy = y; break; }
     expect(cy).toBeGreaterThan(0);
     // en profondeur de vue : tout part jusqu'à `fin` m du dos du joueur, rien à son dos ni derrière lui
-    const plein = (p: number) => partDevant(L / 2, cy + 20, p); let p1 = 0, p0 = 0;
+    const plein = (p: number) => partDevant(L / 2, cy + 60, p); let p1 = 0, p0 = 0;
     for (let p = 3; p < 8; p += 0.005) { if (plein(p) === 1) p1 = p; if (plein(p) > 0) p0 = p; }
     expect(plein(3)).toBe(1); expect(p0 - p1).toBeCloseTo(DEVANT.fin, 1); expect(p0).toBeLessThan(d); expect(p0).toBeGreaterThan(d - 0.6); expect(plein(p0 + 0.02)).toBe(0); expect(plein(8)).toBe(0);
     expect(partDevant(L / 2 + (0.3 + DEVANT.rx) * ppm * 1.03, cy + 60, 3)).toBe(0); expect(partDevant(L / 2 + (0.3 + DEVANT.rx) * ppm * 0.5, cy + 60, 3)).toBeGreaterThan(0.9);

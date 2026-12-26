@@ -7,6 +7,7 @@
 // précédentes, ils ne s'en mêlent pas (pas d'amis pour brutaliser les autres). Les amis ne montent pas en voiture : ils attendent
 // sur place et abandonnent au bout de FRIEND_WAIT s. Frappé ou plaqué par celui qu'il suit, l'ami le quitte.
 // Déterministe, sans rendu : le jeu fournit la position de celui qui est suivi et exécute les gestes.
+import { quitter } from './bagarre';
 import * as det from '../maths';
 import { A_KICK, A_PUNCH, A_TAKE, attacked, chase, M_CHASE, M_HOLD, M_LATER, rand, type Mind } from './esprit';
 import { zoneAt } from '../peds';
@@ -36,7 +37,7 @@ export function unfriend(m: Mind): void { m.fr = 0; m.fw = 0; m.dcd = 0; }
 // m vient d'être câliné par `lead` : il devient (ou reste) son ami pour FRIEND_T s. Renvoie l'esprit remplacé s'il y en avait déjà FRIEND_MAX, sinon null.
 export function befriend(m: Mind, minds: readonly Mind[], lead: number): Mind | null {
   if (m.calm) return null;
-  m.pours = 0;                                                                   // devenu ami, il ne poursuit plus personne (T314)
+  quitter(m); m.pours = 0;                                                       // devenu ami, il ne poursuit plus personne (T314, T413)
   if (friendOf(m, lead)) { m.fr = FRIEND_T; m.fw = 0; return null; }
   let old: Mind | null = null, n = 0, used = 0;
   for (const o of minds) if (o !== m && friendOf(o, lead)) { n++; used |= 1 << o.fs; if (!old || o.fr < old.fr) old = o; }

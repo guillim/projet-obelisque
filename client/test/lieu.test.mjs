@@ -1,14 +1,14 @@
 // T361 : contrôle d'acceptation de chaque lieu de `ZONES` (docs/lieux/controle.md), les mêmes règles que `node test/lieu.mjs <nom>`.
 // Puis chaque règle est montrée en défaut sur une copie abîmée : d'un lieu déjà monté, on change une pièce (paquet, solides, dessin).
 import { describe, expect, it } from 'vitest';
-import { BAS, charger, controler, EAUX, EXCEPTIONS, juger, marcher, OEIL, PAS, preparer, ZONES } from './lieu/index.mjs';
+import { BAS, charger, controler, EAUX, EXCEPTIONS, HORS_JEU, juger, marcher, OEIL, PAS, preparer, ZONES } from './lieu/index.mjs';
 
 const lieux = new Map();
-for (const z of ZONES) { const { cat, paquet } = await charger(z.nom); lieux.set(z.nom, preparer(cat, paquet)); }
+for (const z of [...ZONES, ...HORS_JEU]) { const { cat, paquet } = await charger(z.nom); lieux.set(z.nom, preparer(cat, paquet)); }
 const resultats = new Map([...lieux].map(([nom, k]) => [nom, controler(k)]));
 
 describe('lieux', () => {
-  for (const { nom } of ZONES) it(`${nom} : toutes les règles passent, aux exceptions connues près`, () => {
+  for (const { nom } of [...ZONES, ...HORS_JEU]) it(`${nom} : toutes les règles passent, aux exceptions connues près`, () => {
     const r = juger(nom, structuredClone(resultats.get(nom)), EXCEPTIONS);
     expect(Object.entries(r).filter(([, v]) => !v.ok).map(([id, v]) => `${id} : ${v.mesure} ${JSON.stringify(v.points)}`)).toEqual([]);
     // une exception devenue inutile est une ligne à retirer
@@ -62,11 +62,11 @@ describe('chaque règle échoue sur une copie abîmée', () => {
     echoue({ ...K, d: K.d, cat: { ...K.cat, version: K.cat.version + 1 } }, 'catalogue');
     echoue({ ...K, d: K.d, cat: { ...K.cat, remplace: ['royale-absent'] } }, 'catalogue');
   });
-  it('caméra : poteau où elle glisse, pans à sa hauteur, blocs hauts', () => {
-    // un joueur cap au nord : à sa droite un mur, à sa gauche un poteau mince là où le glissement de la caméra la pose
-    const { G } = K, x = G.x(6 + 12 * Math.round((G.i(0) - 6) / 12)), y = G.y((6 + 12 * Math.round((G.j(300) - 6) / 12)) * G.L), cy = y - 6;
-    const piege = { ...K, d: K.d, cat: { ...K.cat, murs: [...K.cat.murs, { x: x + 2, y: cy, hw: 1.5, hh: 0.3 }, { x: x - 0.35, y: cy, hw: 0.06, hh: 0.3 }] } };
-    echoue(piege, 'camera-derriere');
+  it('caméra : glissement aveugle, pans à sa hauteur, blocs hauts', () => {
+    // un glissement qui ne regarde pas où il pose la caméra (depuis T160 le vrai vérifie sa place, pas seulement ses deux côtés)
+    // T421 : 3 m d'avance sur 4,7 m de recul, la borne d'avant
+    echoue({ ...K, d: K.d, glisse: (_z, _x, _y, cx, cy, out) => { out[0] = cx * 3; out[1] = cy * 3; return out; } }, 'camera-pres');
+    echoue({ ...K, d: K.d, glisse: (_z, _x, _y, cx, cy, out) => { out[0] = -cy * 1.3; out[1] = cx * 1.3; return out; } }, 'camera-derriere');
     echoue(dessine(K, (_x, py) => (py > 200 && py < 450 && py % 3 < PAS ? OEIL | BAS : 0)), 'camera-coupe');
     const blocs = []; for (let by = 210; by < 450; by += 8) for (let bx = -6; bx <= 6; bx += 6) blocs.push(boite(bx, by, 1.5, 1.5));
     echoue({ ...K, d: K.d, monde: { ...K.monde, statics: [...K.monde.statics, ...blocs] } }, 'camera-masse');
@@ -80,7 +80,7 @@ describe('chaque règle échoue sur une copie abîmée', () => {
     echoue(monde({ solidesPaquet: [...K.monde.solidesPaquet, boite(q.x, q.y, 0.5, 0.5)] }), 'vie-solides');
   });
   it('toutes les règles ont leur copie abîmée', () => {
-    const essayees = ['marche-mur-invisible', 'marche-corps', 'marche-genou', 'marche-poches', 'solide-sans-dessin', 'marche-eau', 'porte', 'budget-octets', 'budget-triangles', 'budget-appels', 'budget-textures', 'budget-materiaux', 'raccord', 'catalogue', 'camera-derriere', 'camera-coupe', 'camera-masse', 'vie-gens', 'vie-autos', 'vie-sieges', 'vie-solides'];
+    const essayees = ['marche-mur-invisible', 'marche-corps', 'marche-genou', 'marche-poches', 'solide-sans-dessin', 'marche-eau', 'porte', 'budget-octets', 'budget-triangles', 'budget-appels', 'budget-textures', 'budget-materiaux', 'raccord', 'catalogue', 'camera-pres', 'camera-derriere', 'camera-coupe', 'camera-masse', 'vie-gens', 'vie-autos', 'vie-sieges', 'vie-solides'];
     expect(Object.keys(R).sort()).toEqual(essayees.sort());
   });
 });

@@ -41,8 +41,8 @@ const LIEUX: readonly (readonly number[])[] = [
   [20, 166, 80, 4, -1.5708, 0, 3, 2],                 // trottoir des palais, face à la place
   [20, -169.5, 80, 5.5, -1.5708, 0, 4, 2],            // côté Seine, face à la vue
 ];
-// T292 — le champ de la première image. La caméra du jeu est à CAM m derrière la place de départ (client/src/tuning.ts) ; tout est donné
-// en (devant, à gauche) depuis elle : ce qu'on voit entre 6 et 20 m avant d'avoir bougé. Le passage droit devant reste libre.
+// T292 — le champ de la première image. Tout part d'un point à CAM m derrière la place de départ (la caméra de T292 ; depuis T160 elle n'est plus qu'à 4,7 m, les gens n'ont pas bougé) et est donné
+// en (devant, à gauche) depuis lui : ce qu'on voit entre 6 et 20 m avant d'avoir bougé. Le passage droit devant reste libre.
 const CAM = 6;
 // groupes [devant, à gauche, personnes] ; personnes seules [devant, à gauche] ; marcheurs [de (devant, gauche) à (devant, gauche), abscisse au départ, de front]
 const VUE0 = {
@@ -82,13 +82,19 @@ export interface Ambient {
   clock: number;
   // T270 — zones (shared/vie-zones.ts) : fin des personnes d'ambiance de la place (au-delà : places de réserve d'une zone), allure
   // propre (m/s, aussi sur la place depuis T304 ; 0 : AMB_V), cap tenu pendant une halte (état 3, `tm` = temps qui reste) et grille d'exclusion de la zone posée.
-  fin: number; v: Float32Array; face: Float32Array; zone?: Grille;
+  fin: number; v: Float32Array; face: Float32Array; zone?: Grille; /** T441 : à deux rues ouvertes, l'autre grille, et celle de chaque rang de réserve (défaut : `zone`). */ zone2?: Grille; grilles?: (Grille | undefined)[];
   /** T316 : distance (m) que le marcheur i garde en passant près du corps en (x, y), témoin d'un coup ; absent ou 0 : l'habituelle. */
   large?: (i: number, x: number, y: number) => number;
 }
 /** Grille d'exclusion d'une zone : case non nulle = on n'y marche pas. */
 export interface Grille { ko: Uint8Array; kw: number; kh: number; x0: number; y0: number; cell: number }
 export type AmbCrowd = Crowd & { amb: Ambient; n0: number };
+const caseDe = (g: Grille, x: number, y: number): number => { const i = Math.floor((x - g.x0) / g.cell), j = Math.floor((y - g.y0) / g.cell); return i >= 0 && j >= 0 && i < g.kw && j < g.kh ? g.ko[j * g.kw + i] : -1; };
+/** (x, y) est-il une case exclue des rues ouvertes ? Deux grilles se recouvrent à une porte : libre dans l'une suffit ; hors des deux, rien ne l'exclut. */
+export function exclue(a: Ambient, x: number, y: number): boolean {
+  const u = a.zone ? caseDe(a.zone, x, y) : -1, v = a.zone2 ? caseDe(a.zone2, x, y) : -1;
+  return u !== 0 && v !== 0 && (u > 0 || v > 0);
+}
 
 function rnd(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 const SHIRTS = [0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a, 0xe8e2d2, 0x7a8f4a, 0xb0485a, 0x2f6f8f, 0xd9d4c8, 0x394049, 0xe0b44a];
@@ -299,11 +305,12 @@ const bA = new Float32Array(16), bL = new Float32Array(16), bR = new Float32Arra
  *  contournant les corps de bodies (cercles : joueurs, promeneurs, voitures) vus à moins de LOOK m devant eux. Un marcheur poussé
  *  repart d'où on l'a mis (son décalage passe dans son abscisse et son écart) ; sans passage libre, il s'arrête puis fait demi-tour. */
 /** `place` faux : la place n'est pas simulée (vue de nulle part), seuls les passants de la zone avancent. */
-export function stepAmbient(c: AmbCrowd, dt: number, bodies: readonly { x: number; y: number; r: number }[] = NONE, place = true): void {
-  const a = c.amb, z = a.zone; a.clock += dt;
+export function stepAmbient(c: AmbCrowd, dt: number, bodies: readonly { x: number; y: number; r: number }[] = NONE, place = true, seul = -1): void {
+  const a = c.amb; let z = a.zone; a.clock += dt;
   const surPlace = (x: number, y: number) => { const i = Math.floor(x + WORLD.halfW), j = Math.floor(y + WORLD.halfH); return i >= 0 && j >= 0 && i < a.kw && j < a.kh && !(a.ko[j * a.kw + i] & 3); };
   const enZone = (x: number, y: number) => { const i = Math.floor((x - z!.x0) / z!.cell), j = Math.floor((y - z!.y0) / z!.cell); return i >= 0 && j >= 0 && i < z!.kw && j < z!.kh && !z!.ko[j * z!.kw + i]; };
-  for (let i = place ? a.n0 : a.fin, n = z ? c.n : a.fin; i < n; i++) {
+  for (let i = seul >= 0 ? seul : place ? a.n0 : a.fin, n = seul >= 0 ? seul + 1 : z ? c.n : a.fin; i < n; i++) {
+    if (i >= a.fin) z = a.grilles?.[i] ?? a.zone;
     const libre = i < a.fin ? surPlace : enZone, V = a.v[i] || AMB_V;
     if (!a.kind[i]) { const T = IDLE_T[c.loop[i] === A_TALK ? 1 : 0], u = (a.clock + a.ct[i]) / T; c.ph[i] = u - Math.floor(u); continue; }
     const ux = a.ux[i], uy = a.uy[i], len = a.len[i], lat = a.lat[i];

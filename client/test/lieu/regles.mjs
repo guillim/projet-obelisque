@@ -4,11 +4,11 @@
 import { staticGap } from '@shared/world';
 import { boiteAire, ZONES } from '@shared/zones';
 import { defautsChaine } from './chaine.mjs';
-import { glisseMur, dansBoite } from '../../src/zones/camera-mur';
+import { glisseMur, dansBoite, PRES_MIN } from '../../src/zones/camera-mur';
 import { niveauModele } from '../../src/zones/inst';
 import { MODELES_PLACE } from '../../src/zones/paquet';
 import { foot } from '../../src/tuning';
-import { BAS, baseDe, CORPS, dessiner, EAUX, GENOU, grille, marcher, monter, nomsPlace, OEIL, PAS, place, profondeur } from './monde.mjs';
+import { BAS, baseDe, CORPS, dessiner, EAUX, GENOU, grille, HORS_JEU, marcher, monter, nomsPlace, OEIL, PAS, place, profondeur } from './monde.mjs';
 
 // `coupe` et `masse` (pour mille des poses de caméra) : la caméra à pied n'a pas de collision (B712), aucun lieu avec un mur n'est à 0 ;
 // les plafonds sont ceux des deux zones acceptées (37 ; 19 et 11), arrondis au-dessus
@@ -129,7 +129,7 @@ function camera(k) {
   const { G, g, d, cat, monde } = k, z = { aire: monde.sim.aire, cat }, out = [0, 0];
   const dedans = (x, y) => profondeur(cat, x, y) <= 0 || z.aire.some(b => dansBoite(b, x, y)) && !cat.murs?.some(b => dansBoite(b, x, y));
   const blocs = monde.statics.filter(s => s.kind !== 'circle' && (s.z ?? 0) >= foot.camHeight && Math.min(s.hw, s.hh) >= 0.8);
-  let poses = 0, dehors = 0, derriere = [], coupe = [], masse = [];
+  let poses = 0, dehors = 0, derriere = [], coupe = [], masse = [], pres = [];
   // une pose tous les 3 m
   for (let j = 6; j < G.H; j += 12) for (let i = 6; i < G.L; i += 12) {
     const c = j * G.L + i, x = G.x(c), y = G.y(c);
@@ -137,7 +137,8 @@ function camera(k) {
     for (let h = 0; h < 8; h++) {
       const cx = Math.cos(h * Math.PI / 4), cy = Math.sin(h * Math.PI / 4);
       let px = x - cx * foot.camDist, py = y - cy * foot.camDist;
-      glisseMur(z, px, py, cx, cy, out); px += out[0]; py += out[1]; poses++;
+      (k.glisse ?? glisseMur)(z, px, py, cx, cy, out); px += out[0]; py += out[1]; poses++;
+      if (Math.hypot(px - x, py - y) < PRES_MIN - 1e-6) pres.push(pt(x, y, `cap ${h * 45}, caméra à ${arrondi(Math.hypot(px - x, py - y))} m`));
       // de la place derrière soi (le segment est dans l'aire) : la caméra doit y être aussi
       let libre = true;
       for (let t = 1; t <= 6 && libre; t++) libre = dedans(x - cx * foot.camDist * t / 6, y - cy * foot.camDist * t / 6);
@@ -154,7 +155,8 @@ function camera(k) {
   const regle = (l, quoi, aide, max) => { const v = max ? arrondi(1000 * l.length / Math.max(1, poses)) : l.length;
     return { valeur: v, ok: poses > 0 && v <= (max ?? 0), mesure: `${l.length} poses sur ${poses} ${quoi}${max ? ` (${v} pour mille, ≤ ${max})` : ''}`, points: l.slice(0, 5), aide }; };
   const info = ` ; ${arrondi(1000 * dehors / Math.max(1, poses))} pour mille des poses dos au mur, caméra hors de l'aire`;
-  const r = { 'camera-derriere': regle(derriere, 'hors de l\'aire avec de la place derrière le joueur', 'élargir ou raccorder les boîtes de l\'aire'),
+  const r = { 'camera-pres': regle(pres, `où la caméra est à moins de ${PRES_MIN} m du joueur (jambes hors du cadre)`, 'borner l\'avance de `glisseMur`'),
+    'camera-derriere': regle(derriere, 'hors de l\'aire avec de la place derrière le joueur', 'élargir ou raccorder les boîtes de l\'aire'),
     'camera-coupe': regle(coupe, 'où une face passe à moins de 45 cm de la caméra', 'reculer le mur ou la pièce haute du bord de l\'aire', PLAFONDS.coupe),
     'camera-masse': regle(masse, 'où la caméra est dans un bâtiment ou un kiosque', 'aire trop près d\'un bloc haut : l\'en écarter', PLAFONDS.masse) };
   r['camera-coupe'].mesure += info;
@@ -251,7 +253,9 @@ function catalogue(k) {
   if (!paquet.source.includes('OpenStreetMap')) faux.push('crédit OpenStreetMap absent');
   const noms = nomsPlace();
   // T381 : une zone d'une chaîne (les pièces du paquet parent, `zone-<parent>-…`, se voient dans le jeu), ses maillages convenus
-  faux.push(...defautsChaine(ZONES.some(z => z.nom === cat.nom) ? ZONES : [...ZONES, cat]).filter(t => t.startsWith(`${cat.nom} :`)));
+  // T387 : un lieu hors du jeu se juge avec ceux de ses parents qui le sont aussi
+  const suite = [cat]; for (let p; (p = HORS_JEU.find(z => z.nom === suite[0].parent));) suite.unshift(p);
+  faux.push(...defautsChaine(ZONES.some(z => z.nom === cat.nom) ? ZONES : [...ZONES, ...suite]).filter(t => t.startsWith(`${cat.nom} :`)));
   if (cat.parent) for (const n of ['porte', ...cat.repli ?? []]) if (!paquet.mailles.some(m => m.nom === n)) faux.push(`maillage ${n} absent du paquet`);
   for (const e of ZONES) if (e.parent === cat.nom && !paquet.mailles.some(m => m.nom === `porte-${e.nom}`)) faux.push(`barrière porte-${e.nom} absente du paquet`);
   for (const n of cat.remplace) if (!n.startsWith('zone-') && !noms.has(n)) faux.push(`pièce remplacée ${n} introuvable sur la place`);

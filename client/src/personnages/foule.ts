@@ -75,6 +75,10 @@ export const lab = (hex: number): [number, number, number] => {
   const f = (t: number) => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116, y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
   return [116 * y - 16, 500 * (f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505) - y), 200 * (y - f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089))];
 };
+/** T398 : trois bruns très sombres étaient trois « coiffures différentes » : trois femmes frisées aux cheveux noirs dans une même image, règle respectée. Deux
+ *  chevelures sombres du même corps comptent pour la même. Cheveux d'origine sombres : h3, h5, f3 (luminance de leur atlas ≤ 0,015). */
+const SOMBRES_D_ORIGINE = ['h3', 'h5', 'f3'];
+export const teteDe = (nom: string, hex: number): number => (hex < 0 ? SOMBRES_D_ORIGINE.includes(nom) : lab(hex)[0] < 22) ? -2 : hex;
 /** Parts des corps dans les foules (T303), sur leur somme (56) : l'homme fort h4 un sur huit, la jupe f3 un sur sept, les autres
  *  se partagent le reste. Un modèle absent de la table (ajouté à foule.py sans passer ici) prend la part moyenne. */
 export const PARTS: Record<string, number> = { h1: 8, f1: 9, h3: 8, f2: 8, h4: 7, h5: 8, f3: 8 };
@@ -116,10 +120,11 @@ export function tenuesFoule(n: number, hx: ArrayLike<number>, hy: ArrayLike<numb
           if (h1 === VIF && !vif) continue;
           const h = h1 === VIF ? hVif : h1, L = LAB_H[h] ?? LAB_M[s];
           let memes = (s === pf ? 0 : 0.5) + quota[s] + hache(i, 200 + s * 256 + v * 16 + h1) / 2 ** 33 - (h1 === VIF ? 1 : 0);
+          const tc = teteDe(FOULE[s].nom, c);
           for (const [j, d] of vois) {
             const o = teinte[j], proche = Math.hypot(o[0] - L[0], o[1] - L[1], o[2] - L[2]) < ECART_HAUT || (!!vifs[j] && h1 === VIF);
             const p = (3.2 - d) * (3.2 - d) * (d < 1.5 ? 4 : 1);
-            if (modele[j] === s) memes += (10 + (cheveux[j] === c ? 100 : 0) + (proche ? 100 : 0) + (hauts[j] === h ? 800 : 0)) * p;
+            if (modele[j] === s) memes += (10 + (cheveux[j] === tc ? 100 : 0) + (proche ? 100 : 0) + (hauts[j] === h ? 800 : 0)) * p;
             else if (proche && d < 1.8) memes += 100 * p;
           }
           if (memes < pire) { pire = memes; ms = s; mh = h; mv = v; }
@@ -127,7 +132,7 @@ export function tenuesFoule(n: number, hx: ArrayLike<number>, hy: ArrayLike<numb
       }
     }
     const mb = hache(i, 2) % NB;
-    compte[ms]++; hauts[i] = mh; modele[i] = ms; cheveux[i] = FOULE[ms].variantes[mv % FOULE[ms].variantes.length][0]; teinte[i] = LAB_H[mh] ?? LAB_M[ms]; vifs[i] = mh >= NB_HAUTS && mh < NB_HAUTS + 3 ? 1 : 0;
+    compte[ms]++; hauts[i] = mh; modele[i] = ms; cheveux[i] = teteDe(FOULE[ms].nom, FOULE[ms].variantes[mv % FOULE[ms].variantes.length][0]); teinte[i] = LAB_H[mh] ?? LAB_M[ms]; vifs[i] = mh >= NB_HAUTS && mh < NB_HAUTS + 3 ? 1 : 0;
     ecrire(t, i * TENUE, ms, mv, mh, mb);
     const o = i * TENUE; t[o + 10] = TAILLE[0] + (TAILLE[1] - TAILLE[0]) * (hache(i, 97) % 1000) / 999; t[o + 11] = CARRURE[0] + (CARRURE[1] - CARRURE[0]) * (hache(i, 98) % 1000) / 999; t[o + 12] = marcheur(i) ? 3 : MAINTIENS[hache(i, 99) % MAINTIENS.length];
     haut[i] = HEXH[mh] < 0 ? HAUT_M[ms] : HEXH[mh];

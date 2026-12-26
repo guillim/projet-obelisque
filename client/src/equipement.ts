@@ -103,7 +103,7 @@ export interface Equipement { objets: THREE.InstancedMesh[]; debut(): void; pose
   ombre(on: boolean): void }
 /** Pièces teintées une à une : facettes, car c'est la seule variante teintée déjà compilée (aucun programme nouveau). */
 const TEINT = new Set<Outil>(['bonnet', 'echarpe', 'drapeau', 'chevron']);
-const PIECES: [Outil, () => THREE.BufferGeometry, number][] = [['patin', patin, 100], ['ski', ski, 24], ['baton', baton, 24], ['carabine', carabine, 9], ['bonnet', bonnet, 50], ['echarpe', echarpe, 50], ['drapeau', drapeau, 30], ['chevron', chevron, 14], ['scooter', scooter, 1], ['gangue', gangue, 14]];
+const PIECES: [Outil, () => THREE.BufferGeometry, number][] = [['patin', patin, 100], ['ski', ski, 24], ['baton', baton, 24], ['carabine', carabine, 9], ['bonnet', bonnet, 64], ['echarpe', echarpe, 64], ['drapeau', drapeau, 30], ['chevron', chevron, 14], ['scooter', scooter, 1], ['gangue', gangue, 14]];
 const geoSphere = (im: THREE.InstancedMesh) => { im.geometry.computeBoundingSphere(); im.boundingSphere = new THREE.Sphere(); };
 /** Construit le matériel, une pièce par morceau. */
 export function* construireEquipement(vernis: THREE.Material): Generator<void, Equipement> {

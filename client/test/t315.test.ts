@@ -119,40 +119,28 @@ describe('parts et groupes', () => {
 });
 
 describe('un membre d\'un groupe qui discute est frappé', () => {
-  it('bagarreurs : trois au plus agissent, coups espacés, les autres restent et regardent ; puis tous rentrent', () => {
+  it('bagarreurs : tous viennent (T400), aucun coup entre compagnons, puis tous rentrent', () => {
     const g = groupe(C_BAGARREUR); expect(g.length).toBeGreaterThanOrEqual(4);
     frapper(g[0]);
     const poursuivants = () => minds.filter(m => m.pours > 0).length;
-    expect(poursuivants()).toBe(3);
-    const restes = g.filter(i => !sortis().includes(i)); expect(restes.length).toBe(g.length - 3);
-    const t0: number[] = []; let max = 3, avant = 0, regard = 0, amis = 0;
-    const victime = placeDe(g[0]), debut = horloge;
+    expect(poursuivants()).toBe(g.length);
+    expect(g.every(i => sortis().includes(i))).toBe(true);
+    let amis = 0; const victime = placeDe(g[0]), debut = horloge;
     duree(40, () => {
-      max = Math.max(max, poursuivants());
       // aucun coup d'un compagnon ne porte sur l'un d'eux : personne du groupe à terre, et la victime seulement de mon coup
       for (const i of g) { const k = (M.promo as Int16Array).indexOf(i); if (k >= 0 && (peds[N + k].down > 0 || (N + k !== victime || horloge > debut + 1500) && peds[N + k].stag > 0)) amis++; }
-      const sonne = me.stag > 0 || me.down > 0 ? 1 : 0; if (sonne && !avant) t0.push(horloge); avant = sonne;
-      if (!regard && horloge - (t0[0] ?? horloge) >= 0 && restes.every(i => Math.abs(Math.atan2(Math.sin(crowd.h[i] - Math.atan2(me.st.y - specY(crowd, i), me.st.x - specX(crowd, i))), Math.cos(crowd.h[i] - Math.atan2(me.st.y - specY(crowd, i), me.st.x - specX(crowd, i))))) < 0.4)) regard = 1;
     });
-    expect(amis).toBe(0); expect(max).toBe(3); expect(regard).toBe(1);
-    expect(t0.length).toBeGreaterThanOrEqual(2);
-    for (let k = 1; k < t0.length; k++) expect(t0[k] - t0[k - 1]).toBeGreaterThan(1100);
+    expect(amis).toBe(0);
     expect(poursuivants()).toBe(0);
     moiA(-60, -100); duree(30);
     expect(dehors()).toEqual([]);
   });
-  it('témoins (T316) : les bagarreurs qui regardent ne reculent pas, et leurs coups rendus ne sont pas des agressions', () => {
-    const g = groupe(C_BAGARREUR);
-    frapper(g[0]);
-    const restes = g.filter(i => !sortis().includes(i)); expect(restes.length).toBeGreaterThan(0);
-    let coups = 0, avant = 0, ecart = 0;
-    duree(25, () => {
-      const sonne = me.stag > 0 || me.down > 0 ? 1 : 0; if (sonne && !avant) coups++; avant = sonne;
-      for (const i of g) if (!sortis().includes(i) && crowd.ecart) ecart = Math.max(ecart, Math.hypot(crowd.ecart.x[i], crowd.ecart.y[i]));
-    });
+  it('témoins (T316) : les coups rendus par les bagarreurs ne sont pas des agressions', () => {
+    frapper(groupe(C_BAGARREUR)[0]);
+    let coups = 0, avant = 0;
+    duree(25, () => { const sonne = me.stag > 0 || me.down > 0 ? 1 : 0; if (sonne && !avant) coups++; avant = sonne; });
     expect(coups).toBeGreaterThanOrEqual(2);
     expect([...temoins.auteurs.keys()]).toEqual([K_ME]);
-    expect(ecart).toBe(0);
   });
   it('peureux : tous fuient, chacun de son côté, sans passer à travers le décor', () => {
     const g = groupe(C_PEUREUX); expect(g.length).toBeGreaterThanOrEqual(3);

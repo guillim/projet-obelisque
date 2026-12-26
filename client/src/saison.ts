@@ -63,7 +63,7 @@ function grimeMap(): THREE.DataTexture {
  * de force `abri` : T84 la renforce sur les guérites et le mur des Tuileries). `joints` : force des joints d'appareil ;
  * `libre` : appareil déréglé (T111, `stoneLibre` de `pierre.ts`), pour un long mur.
  */
-export function grimeMaterial(params: THREE.MeshLambertMaterialParameters, tops: number[], foot: number, key: string, abri = 0.22, joints = '1.0', libre = false): THREE.MeshLambertMaterial {
+export function grimeMaterial(params: THREE.MeshLambertMaterialParameters, tops: number[], foot: number, key: string, abri = 0.22, joints = '1.0', libre = false, echelle = 1, suite = ''): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial(params);
   const T = tops.map(t => t.toFixed(3));
   m.onBeforeCompile = sh => {
@@ -89,8 +89,8 @@ export function grimeMaterial(params: THREE.MeshLambertMaterialParameters, tops:
 	  vec3 c = mix( clean, sooty, s );
 	  c = mix( c, base * ( 1.0 - 0.3 * s ), painted * 0.85 );
 	  diffuseColor.rgb = mix( c, c * vec3( 0.55, 0.66, 0.42 ), feet * ( 0.25 + 0.55 * s ) * gm.r );
-	  diffuseColor.rgb *= ( 0.64 + 0.36 * smoothstep( 0.0, 0.8, y ) ) * ( 1.0 - ${abri.toFixed(2)} * smoothstep( ${T[0]} - 0.45, ${T[0]} - 0.02, y ) * step( y, ${T[0]} ) ); }`);
-    stoneShader(sh, joints, 'box', 0, 'vColor.r > 0.2 && min( vColor.r, min( vColor.g, vColor.b ) ) < 0.75', { libre });
+	  diffuseColor.rgb *= ( 0.64 + 0.36 * smoothstep( 0.0, 0.8, y ) ) * ( 1.0 - ${abri.toFixed(2)} * smoothstep( ${T[0]} - 0.45, ${T[0]} - 0.02, y ) * step( y, ${T[0]} ) );${suite} }`);
+    stoneShader(sh, joints, 'box', 0, 'vColor.r > 0.2 && min( vColor.r, min( vColor.g, vColor.b ) ) < 0.75', { libre, echelle });
   };
   m.customProgramCacheKey = () => 'grime-' + key;
   return m;
@@ -141,14 +141,15 @@ function limb(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, sides:
 }
 /** Bois d'un arbre (T250). Près : tronc à 8 pans évasé au pied, un peu courbe, puis une fourche de trois branches coudées qui
  *  montent jusque dans la voûte de feuilles (96 triangles) : rien ne les replie, de près comme de loin. Loin : le tronc seul,
- *  4 pans, prolongé plus haut (`BOIS.loin`) derrière la coque de l'image (16 triangles). Normales lisses (le tronc se lit
+ *  3 pans, prolongé plus haut (`BOIS.loin`) derrière la coque de l'image (18 triangles). Normales lisses (le tronc se lit
  *  rond). Couleur par sommet : pied sombre et verdi, écorce brun-gris inégale d'un sommet à l'autre, plus sombre vers le haut
  *  (à l'ombre du feuillage). */
 export function treeWood(pres = false): THREE.BufferGeometry {
   const r = rng(77), parts: THREE.BufferGeometry[] = [];
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const Y0 = 3.0, Y1 = 5.9, top = V(0.08, Y0, 0), rt = 0.23;
-  if (!pres) parts.push(limb(V(0, 0, 0), top, 0.36, rt * 1.1, 4), limb(top, V(0.08, Y1 + 1.2, 0), rt * 1.1, 0.07, 4));
+  // T397 : loin, trois pans (à 15 pixels de large on n'en voit pas plus) mais un pied évasé et un fût qui s'amincit jusque dans la couronne
+  if (!pres) parts.push(limb(V(0, 0, 0), V(0.02, 0.8, 0.02), 0.42, 0.29, 3), limb(V(0.02, 0.8, 0.02), V(0.1, 3.2, 0.05), 0.29, 0.22, 3), limb(V(0.1, 3.2, 0.05), V(0.08, Y1 + 1.2, 0), 0.22, 0.045, 3));
   else {
     parts.push(limb(V(0, 0, 0), V(0.01, 0.45, 0), 0.47, 0.31, 8), limb(V(0.01, 0.45, 0), V(0.05, 1.8, 0.03), 0.31, 0.265, 8), limb(V(0.05, 1.8, 0.03), top, 0.265, rt, 8));
     for (let i = 0; i < 3; i++) {
@@ -160,7 +161,8 @@ export function treeWood(pres = false): THREE.BufferGeometry {
   return mergeGeometries(parts.map(g => {
     g.deleteAttribute('uv'); const p = g.attributes.position, arr = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), u = Math.abs(Math.sin(x * 91.7 + y * 37.3 + z * 53.1) * 4375.85) % 1;
-      const h = y < 1.2 ? 0.62 + 0.38 * y / 1.2 : Math.max(0.5, 1 - (y - 1.2) * 0.085), c = h * (0.84 + 0.32 * u);
+      // T397 : sous la couronne le bois passe à l'ombre, au ton de la fourche peinte dans l'image de l'arbre
+      const o = Math.min(1, Math.max(0, (y - 2.4) / 2.5)), h = (y < 1.2 ? 0.62 + 0.38 * y / 1.2 : Math.max(0.5, 1 - (y - 1.2) * 0.085)) * (1 - 0.68 * o * o * (3 - 2 * o)), c = h * (0.84 + 0.32 * u);
       // linéaire : écorce brun-gris, autour de #7c6f5e ; le pied verdi
       arr[i * 3] = 0.2 * c; arr[i * 3 + 1] = 0.158 * c * (y < 0.8 ? 1.1 : 1); arr[i * 3 + 2] = 0.112 * c; }
     g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); return g;

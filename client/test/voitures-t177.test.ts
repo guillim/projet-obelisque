@@ -13,6 +13,7 @@ import { buildF1 } from '../src/cars-f1';
 import { allure, allureJoueur, lireAllure, PEAUX, PIECE_CONDUCTEUR, PROFILS_ALLURE, sommetConducteur, TEINTES_CHEVEUX, FIXE, HAUT } from '../src/cars-conducteur';
 import { PLAYER_COLORS } from '../../shared/proto';
 import { BOUT_FONDU, fonduBout } from '../src/cars-bouts';
+import { BOUT_COIN } from '@shared/traffic';
 import { LANES, LANE_END, lanePoint, WORLD } from '../../shared/world';
 import { hypot } from '../../shared/maths';
 
@@ -127,13 +128,14 @@ describe('B303 — la circulation s\'efface au bout de ses rues, le saut ne se v
   const PAS = 0.25;
   for (const k of LANES.keys()) it(`file ${k} : taille nulle des deux côtés de chaque saut, entière partout ailleurs, sans à-coup`, () => {
     const l = LANES[k], ds = l.L / l.n, a = { x: 0, y: 0, h: 0 }, b = { x: 0, y: 0, h: 0 };
-    let sauts = 0, dehors = Infinity, cran = 0;
+    let sauts = 0, dehors = Infinity, cran = 0, coin = 0;
     for (let s = 0; s < l.L; s += PAS) {
       lanePoint(l, s, a); lanePoint(l, s + PAS, b);
       const f = fonduBout(k, s), g = fonduBout(k, s + PAS);
       // un saut : deux points consécutifs à plus de 3 m (une voiture y fait au plus PAS + un pas de file)
       if (hypot(b.x - a.x, b.y - a.y) > 3) { sauts++; expect(f).toBe(0); expect(g).toBe(0); }
-      cran = Math.max(cran, Math.abs(g - f));
+      // derrière le coin Saint-Honoré (T194) la rampe est courte
+      if (a.y > 345) coin = Math.max(coin, Math.abs(g - f)); else cran = Math.max(cran, Math.abs(g - f));
       // une voiture qui n'est pas entière est loin hors de l'aire de jeu
       if (f < 1) dehors = Math.min(dehors, Math.max(Math.abs(a.x) - WORLD.halfW, Math.abs(a.y) - WORLD.halfH));
     }
@@ -141,7 +143,7 @@ describe('B303 — la circulation s\'efface au bout de ses rues, le saut ne se v
     // la rampe commence à BOUT_FONDU m et un pas de file du bout, lui-même à LANE_END m de l'aire de jeu (mesuré : 114,7 m au plus près sur les deux files)
     expect(dehors).toBeGreaterThan(LANE_END - BOUT_FONDU - 2 * ds - 1); expect(dehors).toBeGreaterThan(100);
     // pas de saut de taille : au plus 3 % par quart de mètre
-    expect(cran).toBeLessThan(0.03);
+    expect(cran).toBeLessThan(0.03); expect(coin).toBeGreaterThan(0); expect(coin).toBeLessThan(1.5 * PAS / BOUT_COIN * 1.02);
     // l'abscisse d'une file est fermée : même valeur un tour plus loin et un tour avant
     expect(fonduBout(k, l.L * 1.5)).toBeCloseTo(fonduBout(k, l.L * 0.5), 6); expect(fonduBout(k, -3)).toBeCloseTo(fonduBout(k, l.L - 3), 6);
   });
@@ -180,6 +182,6 @@ describe('B303 — la circulation s\'efface au bout de ses rues, le saut ne se v
     const src = (await import('../src/jeu/rendu.ts?raw')).default as string;
     const boucle = src.split('\n').filter(l => l.includes('for (let i = 0; i < AI_N; i++)') && l.includes('fleet.set(cars.length + i, ai[i].st.x'));
     expect(boucle).toHaveLength(1);
-    expect(boucle[0]).toContain('fleet.fond(cars.length + i, fonduBout(ai[i].lane, ai[i].s) *');
+    expect(boucle[0]).toContain('fleet.fond(cars.length + i, fonduBout(ai[i].lane, ai[i].s, ai[i].wait < COIN_MAX_S ? ai[i].v : Infinity) *');
   });
 });

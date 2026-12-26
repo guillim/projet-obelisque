@@ -3,6 +3,7 @@
 import './faux-page';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { objets } from './jauge-alloc';
+import { foot } from '../src/tuning';
 
 const S = vi.hoisted(() => ({ selfie: { geste: -1, t: 0, coupe: false }, n: 0 }));
 vi.mock('../src/jeu/emoticones', async original => ({ ...await original<object>(), monSelfie: () => S.selfie }));
@@ -28,7 +29,7 @@ const sansReleve = {
 /** Joue un selfie en (x, y), cap `q` × 45° : places de la caméra par le jeu et par la règle sans relevé, distances calculées à la première image et ensuite. */
 function joue(x: number, y: number, q: number) {
   const h = -Math.PI + q * Math.PI / 4, temoin = creerVueSelfie(sansReleve), moi = { geste: 1, t: 0, coupe: false, x, y, h, sol: 0, taille: M.people.height(M.SLOT_ME) };
-  const cam = () => ({ x: x - Math.cos(h) * 6, y: 2.9, z: -(y - Math.sin(h) * 6) }) as V3, vise = () => ({ x, y: 1.5, z: -y }) as V3;
+  const cam = () => ({ x: x - Math.cos(h) * foot.camDist, y: foot.camHeight, z: -(y - Math.sin(h) * foot.camDist) }) as V3, vise = () => ({ x, y: 1.5, z: -y }) as V3;
   const jeu: number[][] = [], attendu: number[][] = []; let debut = 0, tenue = 0, debutSans = 0;
   oublierSelfie(); S.selfie.geste++;
   for (let i = 0; i < FIN_VUE * 30; i++) {
@@ -58,8 +59,9 @@ describe('T201 : ce que coûte le départ du selfie', () => {
   it('tant que le selfie dure, une image ne crée aucun objet', () => {
     const x = 0, y = -20, h = -Math.PI / 2, cam = { x: 0, y: 0, z: 0 } as V3, vise = { x: 0, y: 0, z: 0 } as V3;
     oublierSelfie(); S.selfie.geste++; S.selfie.t = 0;
-    const image = () => { cam.x = x - Math.cos(h) * 6; cam.y = 2.9; cam.z = -(y - Math.sin(h) * 6); cameraSelfie(cam, vise, x, y, h, 1 / 30); };
-    const { par } = objets(image, 100, 300);
+    const image = () => { cam.x = x - Math.cos(h) * foot.camDist; cam.y = foot.camHeight; cam.z = -(y - Math.sin(h) * foot.camDist); cameraSelfie(cam, vise, x, y, h, 1 / 30); };
+    // 1 500 images d'échauffement, comme partout : à 300, V8 pouvait encore compiler pendant la mesure sur une machine chargée (0,14 objet par image en CI)
+    const { par } = objets(image, 100);
     // témoin : la vue est bien devant moi, le relevé est fait à chaque image
     expect(Math.hypot(cam.x - x, -cam.z - y)).toBeLessThan(2.01);
     // les fonctions du jeu seulement : le lanceur d'essais crée aussi des objets pendant la mesure
@@ -70,7 +72,7 @@ describe('T201 : ce que coûte le départ du selfie', () => {
     const c = M.allCarStates[0], avant = { x: c.x, y: c.y }, vus: number[] = [], x = 0, y = -20, h = -Math.PI / 2;
     oublierSelfie(); S.selfie.geste++;
     for (let i = 0; i < 40; i++) {
-      const cam = { x: x - Math.cos(h) * 6, y: 2.9, z: -(y - Math.sin(h) * 6) } as V3, z0 = cam.z; S.selfie.t = i / 30;
+      const cam = { x: x - Math.cos(h) * foot.camDist, y: foot.camHeight, z: -(y - Math.sin(h) * foot.camDist) } as V3, z0 = cam.z; S.selfie.t = i / 30;
       if (i === 35) { c.x = x; c.y = y - 2; }
       cameraSelfie(cam, { x, y: 1.5, z: -y } as V3, x, y, h, 1 / 30); vus.push(Math.abs(cam.z - z0));
     }

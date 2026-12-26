@@ -27,7 +27,8 @@ const { FRONTON, frontonParts, tympanAuSoleil } = await import('../src/decor/fro
 const { LOGGIA, OMBRE_PALAIS, ombreLoggia } = await import('../src/facades');
 const { Decor } = await import('../src/decor/contexte');
 const { materiauxPalais, palais } = await import('../src/decor/palais');
-const { bords, MUR_TUILERIES, NL_MUR, ombreChaperon } = await import('../src/decor/bords');
+const { bords } = await import('../src/decor/bords');
+const { MUR_TUILERIES, NL_MUR, ombreChaperon } = await import('../src/decor/mur');
 const { comblesRoyale, Maille, ROYALE_CROUPE, ROYALE_HAUT, ROYALE_Y0 } = await import('../src/lointain');
 // T260 : corniche et faîte par tronçon (16 et 19,5 m avant le carrefour, 20,72 et 24,2 m après)
 const [[HC, HF], [HC1, HF1]] = ROYALE_HAUT;
@@ -193,12 +194,12 @@ describe('mur des Tuileries (T159)', () => {
   const d = new Decor(new THREE.Scene(), null as never); bords(d);
   const mur = d.scene.getObjectByName('d5-mur') as Maillage, S = sommets(mur.geometry), H = MUR_TUILERIES.haut;
   const sideL = WORLD.halfH - EDGE.gateHalf, n = Math.round(sideL / MUR_TUILERIES.pilastre.pas);
-  it('pilastres peu saillants à pas régulier, coiffés par le chaperon, tous derrière le bord de la carte', () => {
-    const face = -MUR_TUILERIES.pilastre.saillie, zs = [...new Set(S.filter(p => Math.abs(p[0] - face) < 1e-6 && Math.abs(p[1] - H) < 1e-6).map(p => +p[2].toFixed(3)))].sort((a, b) => a - b);
-    // deux arêtes par pilastre
-    expect(zs.length).toBe(2 * 2 * (n - 1));
+  it('contreforts peu saillants à pas régulier (un sur deux, T394), coiffés par le chaperon, tous derrière le bord de la carte', () => {
+    const face = -MUR_TUILERIES.pilastre.saillie, zs = [...new Set(S.filter(p => Math.abs(p[0] - face) < 1e-6 && Math.abs(p[1] - H) < 1e-6 && Math.abs(Math.abs(p[2]) - EDGE.gateHalf - 1.2) > 1.3).map(p => +p[2].toFixed(3)))].sort((a, b) => a - b);
+    // deux arêtes par contrefort, sur les deux moitiés
+    expect(zs.length).toBe(2 * 2 * Math.floor((n - 1) / 2));
     const axes = zs.filter((_, k) => k % 2 === 0).map((z, k) => (z + zs[2 * k + 1]) / 2), nord = axes.filter(z => z < 0);
-    for (let k = 1; k < nord.length; k++) { expect(nord[k] - nord[k - 1]).toBeGreaterThan(11); expect(nord[k] - nord[k - 1]).toBeLessThan(13); }
+    for (let k = 1; k < nord.length; k++) { expect(nord[k] - nord[k - 1]).toBeCloseTo(2 * sideL / n, 3); expect(nord[k] - nord[k - 1]).toBeGreaterThan(20); }
     expect(zs[1] - zs[0]).toBeCloseTo(MUR_TUILERIES.pilastre.l, 3);
     expect(Math.min(...S.map(p => p[0]))).toBeCloseTo(-MUR_TUILERIES.chaperon.saillie, 4);
     expect(MUR_TUILERIES.chaperon.saillie).toBeGreaterThan(MUR_TUILERIES.pilastre.saillie);
@@ -209,17 +210,18 @@ describe('mur des Tuileries (T159)', () => {
     expect(NL_MUR).toBeGreaterThan(0.7); expect(NL_MUR).toBeLessThan(0.85);
     const faceMur = triangles(mur.geometry).filter(t => t.every(p => Math.abs(p[0]) < 1e-6)), bande = faceMur.filter(t => t.every(p => p[1] > H - ombreChaperon() - 1e-6));
     expect(bande.length).toBe(4);
-    const clair = faceMur.find(t => t.some(p => p[1] < 1))![0], sombre = bande[0][0];
+    const clair = faceMur.find(t => t.some(p => p[1] < 1) && t.some(p => p[1] > 1))![0], sombre = bande[0][0];
     for (const k of [3, 4, 5]) { expect(sombre[k] / clair[k]).toBeGreaterThan(0.05); expect(sombre[k] / clair[k]).toBeLessThan(0.3); }
     expect(Math.min(...bande.flat().map(p => p[1]))).toBeCloseTo(H - ombreChaperon(), 4);
     const sh = { uniforms: {} as Record<string, unknown>, vertexShader: ShaderLib.lambert.vertexShader, fragmentShader: ShaderLib.lambert.fragmentShader };
     mur.material.onBeforeCompile(sh as never, null as never);
-    expect(sh.fragmentShader).toContain(`stoneSurf( stoneLibre( stoneBoxUv( vSP, vSN ) ), ${MUR_TUILERIES.joints} )`);
+    expect(sh.fragmentShader).toContain(`stoneSurf( stoneLibre( stoneBoxUv( vSP, vSN ) * ${MUR_TUILERIES.echelle.toFixed(3)} ), ${MUR_TUILERIES.joints} )`);
     expect(+MUR_TUILERIES.joints).toBeLessThan(0.55 * 0.7); expect(+MUR_TUILERIES.joints).toBeGreaterThan(0.2);
   });
   it('budget de T159 sans le drapé de verdure, remplacé par des images d\'arbres (T232, `t232.test.ts`)', () => {
     expect((d.scene.children as Maillage[]).filter(m => m.name.startsWith('t159')).length).toBe(0);
-    const tm = 2 * 12 * (n - 1) + 2 * 2 * 12;
-    expect(tm + 4 * (33 - 12) + 4 + 14 * (20 * PIECE_COTES - 320)).toBeLessThanOrEqual(2200 - 844);
+    // T394 : le mur entier, vases et balustrade compris, à 100 triangles près dans ce que coûtaient ses boîtes, pilastres et plaques d'ombre (796) ; 336 : l'ancienne part des pilastres
+    expect(triangles(mur.geometry).length).toBeLessThanOrEqual(796 + 100);
+    expect(336 + 4 * (33 - 12) + 4 + 14 * (20 * PIECE_COTES - 320)).toBeLessThanOrEqual(2200 - 844);
   });
 });

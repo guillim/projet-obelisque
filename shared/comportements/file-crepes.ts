@@ -6,11 +6,11 @@ import { sightBlocked } from '../walker';
 import { type Prop } from '../world';
 import { barreLaNuit, suitMeneur } from './groupe';
 import { marcheLibre } from './voie';
+import { place, placeSuiveur, Q_RECUL, regard, trait } from './file-places';
 import { COUNTER, inTruck, sortieCamion, TRUCK as T, VENDOR, VENDOR_AREA } from '../camion';
 
 export const Q_MAX = 4, Q_MIN = 3, Q_WALK = 4;         // la file : au plus quatre qui attendent (coût d’image, revue T26), quatre en chemin ; on en attire tant
                                                        // qu'on n'en attend pas au moins quatre (arrivés et en chemin)
-export const Q_STEP = 1.0;                             // m entre deux personnes de la file (un pas d'écart : les jambes ne se mêlent pas)
 export const STAY_MIN = 20, STAY_MAX = 60;             // s d'attente dans la file, de l'arrivée au départ avec la crêpe
 export const SERVE_GAP = 6;                            // s au moins entre deux crêpes servies
 export const PRENDRE = 0.5;                            // s : le client reste au comptoir pendant que la crêpe passe dans sa main (B313)
@@ -23,17 +23,20 @@ export const P_ATTRACT = 0.3;                          // chance d'attirer quelq
 // en chemin vers la file sans se rapprocher du comptoir de GAIN m depuis BUTE s (pris contre une voiture, une enceinte, une barrière) : il renonce (T202)
 export const BUTE = 8;
 const GAIN = 0.5, COTE_T = 1.5, COTE_MAX = 3;           // s arrêté avant un pas de côté ; s de pas de côté en tout sur le trajet : une encoignure ne s'en contourne pas
-const ARRIVE = 0.6, DROP = 3, ME_LEAVE = 2.5, ME_JOIN = 1.0, ME_AWAY_T = 1.5;
+// DROP, ME_LEAVE : plus larges que deux places d'un coup (T410) ; ARRET, REPART : arrêté à sa place, on ne repart pas pour quelques centimètres
+const ARRIVE = 0.6, DROP = 5, ME_LEAVE = 3.2, ME_JOIN = 1.0, ME_AWAY_T = 1.5, ARRET = 0.08, REPART = 0.2;
+// s avant d'avancer quand la place devant se libère (T410) : REAGIT, plus REAGIT_RANG par rang de distance, plus un peu de chacun
+const REAGIT = 0.5, REAGIT_RANG = 0.55, REAGIT_JEU = 0.3;
 // Vendeur absent (renversé, titubant, engourdi, occupé ou sorti du camion) : personne n'est servi, la file attend ; chacun a sa
 // patience (PAT_MIN à PAT_MAX s d'attente sans service) avant de renoncer. Sorti : il revient à pied par la porte arrière ;
 // téléporté à son poste seulement en dernier recours, après V_LOST s dehors.
 export const PAT_MIN = 12, PAT_MAX = 40, V_LOST = 40;
+// Au comptoir : moins de SERVI du passe-plat. Moi, ME_SERVI, qui couvre la deuxième place qu'on m'a donnée (1,5 m au plus) et un demi-mètre
+// à côté : je peux ne pas avancer. Plus loin, quand mon tour vient, on m'attend SERT_ATTENTE s (le temps que la crêpe reste tendue) puis
+// on me passe devant ; je peux refaire la queue ME_PASSE s après.
+export const SERVI = 1.3, ME_SERVI = 2.1, ME_PASSE = 8;
+const porteeDe = (q: Crepes, k: number) => (k === q.n ? ME_SERVI : SERVI);
 
-
-// Place k de la file : en partant du comptoir vers l'ouest, avec une légère courbe.
-export function slot(k: number, out: { x: number; y: number }): { x: number; y: number } {
-  out.x = COUNTER.x - k * Q_STEP; out.y = COUNTER.y - 0.06 * k * k; return out;
-}
 
 // clock part de 1000 s (arr ≥ 0 veut dire arrivé, même pour la file de départ).
 // line : clés dans l'ordre de la file (promeneurs 0..n-1, moi = n) ; ceux arrivés d'abord, par ordre d'arrivée, puis ceux qui
@@ -43,25 +46,38 @@ export interface Crepes {
   away: number; lastLeave: number; attract: number; r: number; served: number; vout: number; gos: PedGo[];
   // pat : patience de chacun (s sans service) ; idle : attente sans service déjà subie ; open : le vendeur sert (sinon la file attend) ; quit : abandons
   pat: Float32Array; idle: Float32Array; open: boolean; quit: number;
+  // graine : des écarts de chacun dans la file (file-places.ts) ; react : temps qu'il lui reste avant d'avancer
+  graine: number; react: Float32Array; recul: number;
   // pres : le plus près du comptoir qu'il soit venu en chemin ; bute : temps passé depuis
   pres: Float32Array; bute: Float32Array;
   // serre : qui veut sortir du camion et que je gêne, d'où il n'avance plus, depuis quand ; pousse : il me pousse (sinon −1), vers (px, py)
   serre: { i: number; x: number; y: number; t: number }; pousse: number; px: number; py: number;
   // passe : qui m'a poussé et se fraie un passage, jusqu'à ce qu'il soit dehors ou `passeT` s (sinon −1) : c'est moi qui m'écarte de lui (calins.ts)
   passe: number; passeT: number;
+  // loin : depuis quand c'est mon tour sans que je sois au comptoir (s de service ouvert)
+  loin: number;
 }
 export function makeCrepes(n: number, seed = 1337): Crepes {
   return { n, clock: 1000, line: [], arr: new Float64Array(n + 1).fill(-1), leave: new Float64Array(n + 1), stay: new Float64Array(n + 1).fill(-1), cd: new Float32Array(n + 1), hold: new Float32Array(n + 1),
     away: 0, lastLeave: -1e9, attract: 0, r: seed >>> 0 || 1, served: 0, vout: 0, gos: Array.from({ length: n }, () => ({ dx: 0, dy: 0, speed: 0, sep: true })),
     pat: new Float32Array(n + 1), idle: new Float32Array(n + 1), open: true, quit: 0, pres: new Float32Array(n + 1), bute: new Float32Array(n + 1),
-    serre: { i: -1, x: 0, y: 0, t: 0 }, pousse: -1, px: 0, py: 0, passe: -1, passeT: 0 };
+    graine: seed >>> 0, react: new Float32Array(n + 1), recul: 0,
+    serre: { i: -1, x: 0, y: 0, t: 0 }, pousse: -1, px: 0, py: 0, passe: -1, passeT: 0, loin: 0 };
 }
 const rnd = (q: Crepes) => (q.r = (q.r * 1664525 + 1013904223) >>> 0) / 4294967296;
 const S = { x: 0, y: 0 };
 const arrivedCount = (q: Crepes) => { let k = 0; while (k < q.line.length && q.arr[q.line[k]] >= 0) k++; return k; };
 // Départ prévu du dernier arrivé (ou de la dernière crêpe servie)
 const tailLeave = (q: Crepes) => { const a = arrivedCount(q); return a > 0 ? q.leave[q.line[a - 1]] : q.lastLeave; };
-function drop(q: Crepes, k: number, cd: number): void { const j = q.line.indexOf(k); if (j >= 0) q.line.splice(j, 1); q.arr[k] = -1; q.cd[k] = cd; if (k === q.n) q.away = 0; }
+function drop(q: Crepes, k: number, cd: number): void {
+  const j = q.line.indexOf(k);
+  if (j >= 0) {
+    q.line.splice(j, 1);
+    // ceux de derrière n'avancent pas d'un bloc : chacun après celui qui le précède
+    for (let i = j; i < q.line.length; i++) { const o = q.line[i]; if (q.arr[o] >= 0) q.react[o] = REAGIT + REAGIT_RANG * (i - j) + REAGIT_JEU * trait(q.graine, o, 5); }
+  }
+  q.arr[k] = -1; q.cd[k] = cd; q.react[k] = 0; if (k === q.n) q.away = q.loin = 0;
+}
 // Arrivée dans la file : départ = max(arrivée + tirage, départ du précédent + SERVE_GAP). Au-delà de STAY_MAX, il renonce.
 function arrive(q: Crepes, k: number, idx: number): boolean {
   const lv = Math.max(q.clock + STAY_MIN + rnd(q) * (STAY_MAX - STAY_MIN), tailLeave(q) + SERVE_GAP);
@@ -129,7 +145,7 @@ const calmPed = (p: Ped) => p.down <= 0 && p.stag <= 0 && p.lull <= 0 && p.tilt 
 export function seedCrepes(q: Crepes, peds: Ped[], shown = peds.length): void {
   for (let i = 0; i < Math.min(shown, q.n) && q.line.length < Q_MIN; i++) {
     const p = peds[i]; if (i === VENDOR || p.lead >= 0 || p.grp >= 0 || !calmPed(p)) continue;
-    slot(q.line.length, S); p.st.x = S.x; p.st.y = S.y; p.st.vx = p.st.vy = 0; p.st.h = 0; p.wait = 0;
+    const j = q.line.length; place(q, j, S, i); p.st.x = S.x; p.st.y = S.y; p.st.vx = p.st.vy = 0; p.st.h = j ? regard(q.graine, i) : 0; p.wait = 0;
     q.line.push(i); q.leave[i] = Math.max(q.clock + 8 + rnd(q) * 20, tailLeave(q) + SERVE_GAP);
     q.arr[i] = q.leave[i] - STAY_MIN - rnd(q) * 10;                                // déjà là depuis un moment
     q.idle[i] = 0; q.pat[i] = PAT_MIN + rnd(q) * (PAT_MAX - PAT_MIN);
@@ -175,13 +191,13 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
     const k = q.line[j];
     if (k === ME) {
       if (!me) { drop(q, ME, 0); continue; }
-      slot(j, S); q.away = det.hypot(me.x - S.x, me.y - S.y) > ME_LEAVE ? q.away + dt : 0;
+      place(q, j, S); q.away = det.hypot(me.x - S.x, me.y - S.y) > ME_LEAVE ? q.away + dt : 0;
       if (q.away > ME_AWAY_T) drop(q, ME, 0);
       continue;
     }
     const p = peds[k];
     if (k >= shown || p.down > 0 || p.stag > 0 || aloft(p) || go[k] || taken?.(k)) { drop(q, k, REJOIN_CD / 2); continue; }
-    if (q.arr[k] >= 0) { if (det.hypot(p.st.x - slot(j, S).x, p.st.y - S.y) > DROP) drop(q, k, REJOIN_CD / 2); continue; }
+    if (q.arr[k] >= 0) { if (det.hypot(p.st.x - place(q, j, S).x, p.st.y - S.y) > DROP) drop(q, k, REJOIN_CD / 2); continue; }
     const d = det.hypot(p.st.x - COUNTER.x, p.st.y - COUNTER.y);
     if (d < q.pres[k] - GAIN) { q.pres[k] = d; q.bute[k] = 0; } else if ((q.bute[k] += dt) >= BUTE) drop(q, k, REJOIN_CD);
   }
@@ -195,7 +211,9 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
   // Servi : le premier, arrivé, à l'heure prévue et au comptoir, repart avec sa crêpe (si le vendeur est là).
   if (q.line.length && q.open) {
     const k = q.line[0], b = k === ME ? me : peds[k].st;
-    if (q.arr[k] >= 0 && q.clock >= q.leave[k] && b && det.hypot(b.x - COUNTER.x, b.y - COUNTER.y) < 1.3) {
+    const du = q.arr[k] >= 0 && q.clock >= q.leave[k], pres = !!b && det.hypot(b.x - COUNTER.x, b.y - COUNTER.y) < porteeDe(q, k);
+    if (k === ME && du && !pres && (q.loin += dt) >= SERT_ATTENTE) drop(q, ME, ME_PASSE);
+    else if (du && b && pres) {
       q.stay[k] = q.clock - q.arr[k]; q.lastLeave = q.clock; q.served++; drop(q, k, REJOIN_CD); q.hold[k] = HOLD_T;
       // un petit groupe fait la queue avec son meneur (peds.ts : ils se tiennent à côté de lui) et repart avec lui, chacun sa crêpe
       if (k !== ME) for (let j = 0; j < Math.min(shown, q.n); j++) if (peds[j].lead === k && peds[j].down <= 0 && det.hypot(peds[j].st.x - b.x, peds[j].st.y - b.y) < 3) q.hold[j] = HOLD_T;
@@ -204,20 +222,24 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
     }
   }
   // Arrivées, et consignes de marche vers sa place
+  const moi = q.line.indexOf(ME);
+  q.recul = me && moi >= 0 ? Math.max(0, Math.min(Q_RECUL, place(q, moi, S).x - me.x)) : 0;
   for (let j = 0; j < q.line.length; j++) {
     const k = q.line[j]; if (k === ME) continue;
-    const p = peds[k], s = p.st; slot(j, S);
+    const p = peds[k], s = p.st; place(q, j, S);
     const dx = S.x - s.x, dy = S.y - s.y, d = det.hypot(dx, dy);
     if (q.arr[k] < 0 && d < ARRIVE) { if (!arrive(q, k, j)) { j--; continue; } }
     const g = q.gos[k];
+    if (q.react[k] > 0) q.react[k] = Math.max(0, q.react[k] - dt);
+    const tient = q.arr[k] >= 0 && (q.react[k] > 0 || d <= (det.hypot(s.vx, s.vy) < 0.05 ? REPART : ARRET));
     if (q.arr[k] < 0 && detour(s.x, s.y, S.x, S.y, W2, attend)) vers(g, s, W2, p.speed);
-    else if (d > 0.2) { g.dx = dx / d; g.dy = dy / d; g.speed = q.arr[k] >= 0 ? Math.min(0.9, 0.4 + d) : p.speed; }
+    else if (!tient && d > ARRET) { g.dx = dx / d; g.dy = dy / d; g.speed = q.arr[k] >= 0 ? Math.min(0.9, 0.4 + d) : p.speed; }
     else { g.dx = g.dy = 0; g.speed = 0; }
     // en chemin et arrêté net (un mât abordé pile en face, dont le détour du camion change de côté) : un pas de côté, toujours le même (T242)
     if (q.arr[k] < 0) pasDeCote(q, k, g, dt);
     go[k] = g;
     if (q.arr[k] >= 0 && d < ARRIVE && det.hypot(s.vx, s.vy) < 0.4) {               // à sa place : tourné vers le camion
-      let a = det.atan2(COUNTER.y - s.y, T.x - s.x) - s.h; a = det.atan2(det.sin(a), det.cos(a)); s.h += a * Math.min(1, 5 * dt);
+      let a = det.atan2(COUNTER.y - s.y, T.x - s.x) + (j ? regard(q.graine, k) : 0) - s.h; a = det.atan2(det.sin(a), det.cos(a)); s.h += a * Math.min(1, 5 * dt);
     }
   }
   accompagne(q, peds, Math.min(shown, q.n), go, dt);
@@ -243,7 +265,7 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
   jeGene(q, peds, shown, go, me, attend, dt);
   // Moi : je rejoins la file en me plaçant à la suite du dernier arrivé (place libre, attente possible)
   if (me && q.line.indexOf(ME) < 0 && arrivedCount(q) < Q_MAX && q.cd[ME] <= 0) {
-    const a = arrivedCount(q); slot(a, S);
+    const a = arrivedCount(q); place(q, a, S, ME);
     if (det.hypot(me.x - S.x, me.y - S.y) < ME_JOIN && det.hypot(me.vx, me.vy) < 1.5) { q.line.splice(a, 0, ME); arrive(q, ME, a); }
   }
   // Attirer un promeneur : seul ou meneur d'un petit groupe (les autres suivent), qui se promène (ni arrêté, ni occupé), assez près, pas collé à moi, et qui sera servi à temps
@@ -262,7 +284,7 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
         if (me && det.hypot(me.x - s.x, me.y - s.y) < 4) continue;
         const d = det.hypot(s.x - COUNTER.x, s.y - COUNTER.y), score = d + ((i * 7 + off * 13) % 12);
         // la nuit, personne dont le chemin est barré par le cube ou une pièce du festival (T202) ; ni qui resterait contre une balustrade (T242)
-        if (d < ATTRACT_R && score < bd && !barreLaNuit(s.x, s.y, COUNTER.x, COUNTER.y) && arriventTous(peds, i, slot(n, S), props)) { bd = score; best = i; }
+        if (d < ATTRACT_R && score < bd && !barreLaNuit(s.x, s.y, COUNTER.x, COUNTER.y) && arriventTous(peds, i, place(q, n, S, i), props)) { bd = score; best = i; }
       }
       if (best >= 0) {
         const p = peds[best], d = det.hypot(p.st.x - COUNTER.x, p.st.y - COUNTER.y), eta = q.clock + d / p.speed + 2;
@@ -289,11 +311,20 @@ function accompagne(q: Crepes, peds: Ped[], n: number, go: (PedGo | null)[], dt:
     if (j < 0 || go[i] || q.cd[i] > 0 || !calmPed(p) || inTruck(p.st.x, p.st.y)) { q.pres[i] = Infinity; q.bute[i] = q.idle[i] = 0; continue; }
     const s = p.st, d = det.hypot(L.st.x - s.x, L.st.y - s.y);
     if (d < 2 || d < q.pres[i] - GAIN) { q.pres[i] = d; q.bute[i] = 0; } else if ((q.bute[i] += dt) >= BUTE) { q.cd[i] = REJOIN_CD; continue; }
-    const f = suitMeneur(peds, p, p.speed), g = q.gos[i];
+    const f = suitMeneur(peds, p, p.speed), g = q.gos[i], attendu = q.arr[p.lead] >= 0;
     g.dx = f.dx; g.dy = f.dy; g.speed = f.dx || f.dy ? f.speed : 0;
+    if (attendu) {
+      // son meneur est à sa place : il prend la sienne, à côté, et la suit quand la file avance (T410)
+      place(q, j, S);
+      // à deux, il prend le côté où il se trouve déjà : passer de l'autre côté le plantait contre son meneur
+      if (suiveurs(peds, p.lead) === 1 && (s.y - S.y) * p.slot < 0 && Math.abs(s.y - S.y) > 0.15) p.slot = -p.slot;
+      placeSuiveur(q.graine, i, p.slot, S, W2);
+      const e = det.hypot(W2.x - s.x, W2.y - s.y);
+      if (q.react[p.lead] > 0 || e <= (det.hypot(s.vx, s.vy) < 0.05 ? REPART : ARRET)) g.dx = g.dy = g.speed = 0; else vers(g, s, W2, Math.min(p.speed, 0.4 + e));
+    }
     if (d > 1.5 && detour(s.x, s.y, L.st.x, L.st.y, W2)) vers(g, s, W2, Math.max(p.speed, g.speed));   // le camion entre eux
     pasDeCote(q, i, g, dt);
-    if (q.arr[p.lead] >= 0 && g.speed === 0) { let a = det.atan2(COUNTER.y - s.y, T.x - s.x) - s.h; a = det.atan2(det.sin(a), det.cos(a)); s.h += a * Math.min(1, 5 * dt); }
+    if (attendu && g.speed === 0) { let a = det.atan2(COUNTER.y - s.y, T.x - s.x) + regard(q.graine, i) - s.h; a = det.atan2(det.sin(a), det.cos(a)); s.h += a * Math.min(1, 5 * dt); }
     go[i] = g;
   }
 }
@@ -365,5 +396,5 @@ export function serviceTendu(q: Crepes): 0 | 1 | 2 {
 export function preneur(q: Crepes, peds: readonly Ped[], me: { x: number; y: number } | null): number {
   if (serviceTendu(q) !== 1) return -1;
   const k = q.line[0], b = k === q.n ? me : peds[k].st;
-  return b && det.hypot(b.x - COUNTER.x, b.y - COUNTER.y) < 1.3 ? k : -1;
+  return b && det.hypot(b.x - COUNTER.x, b.y - COUNTER.y) < porteeDe(q, k) ? k : -1;
 }

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { WORLD } from '@shared/world';
 import { buildLointain, CARTES_MASSIFS, MASSIF } from '../src/lointain';
 import { arbresLoin, BRUME_LOIN, CADRES_MASSIF, CARTE_N, cartesMassifs, MASSIF_DRAPEAU, matriceMassif } from '../src/decor/arbres-loin';
-import { CADRE, ENVELOPPES } from '../src/decor/arbres-loin-data';
+import { CADRE, ECRANS, ENVELOPPES } from '../src/decor/arbres-loin-data';
 import { SH } from '../src/soleil';
 
 /** Distance (m) au bord de la place en deçà de laquelle T210 ne veut aucune image de massif. */
@@ -63,8 +63,9 @@ describe('T210 : massifs lointains en images d\'arbres', () => {
     const src = readFileSync(new URL('../src/lointain.ts', import.meta.url), 'utf8'), v = /vFogDepth - ([\d.]+)\) \/ ([\d.]+)\)/.exec(src)!;
     expect([+v[1], +v[2]]).toEqual([BRUME_LOIN.debut, BRUME_LOIN.longueur]);
   });
-  it('le carré de chaque image contient son enveloppe et tient dans le cadre de l\'atlas', () => {
-    CADRES_MASSIF.forEach((c, q) => { const p = ENVELOPPES[q];
+  it('le carré de chaque image contient sa coque, inscrite dans la découpe, et ne dépasse pas de son enveloppe ni de l\'atlas', () => {
+    CADRES_MASSIF.forEach((c, q) => { const p = ECRANS[q], xs = ENVELOPPES[q].filter((_, k) => k % 2 === 0), ys = ENVELOPPES[q].filter((_, k) => k % 2);
+      expect(c[0]).toBeGreaterThanOrEqual(Math.min(...xs) - 0.05); expect(c[2]).toBeLessThanOrEqual(Math.max(...xs) + 0.05); expect(c[1]).toBeGreaterThanOrEqual(Math.min(...ys) - 0.05); expect(c[5]).toBeLessThanOrEqual(Math.max(...ys) + 0.05);
       for (let k = 0; k < p.length; k += 2) { expect(p[k]).toBeGreaterThanOrEqual(c[0]); expect(p[k]).toBeLessThanOrEqual(c[2]); expect(p[k + 1]).toBeGreaterThanOrEqual(c[1]); expect(p[k + 1]).toBeLessThanOrEqual(c[5]); }
       expect(c[0]).toBeGreaterThanOrEqual(CADRE.x0); expect(c[2]).toBeLessThanOrEqual(CADRE.x0 + CADRE.cote); expect(c[1]).toBeGreaterThanOrEqual(CADRE.y0); expect(c[5]).toBeLessThanOrEqual(CADRE.y0 + CADRE.cote); });
   });

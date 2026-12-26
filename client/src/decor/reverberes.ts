@@ -1,5 +1,7 @@
 // Éclairage public (éteint de jour) : colonnes rostrales, réverbères, candélabres, lanternes à console ; halo du soleil.
+import { fenetrer } from './fenetre';
 import * as THREE from 'three';
+import { lampesPont } from './sud';
 import { EDGE_LAMPS, groundAt, SCENERY_LAMPS, STATICS } from '@shared/world';
 import { OSM_REF } from '@shared/map-data';
 import { canvasTex, T } from './outils';
@@ -18,15 +20,16 @@ export const EFFACE_FUT: Record<'rostrale' | 'reverbere' | 'candelabre', [number
 /** Texture des halos (soleil, projecteurs ; lanternes de la nuit du passage, T64b) : créée par `halos`. */
 export let glowTex: THREE.CanvasTexture;
 /** Lanternes allumées la nuit du passage secret (T64b) : position du globe (repère du rendu) et rayon de la flaque de lumière
- *  au sol. Mêmes listes et mêmes hauteurs que les lampes posées ci-dessous (globe au milieu de la lanterne). */
-export function lanternes(): { x: number; y: number; z: number; r: number }[] {
-  const out: { x: number; y: number; z: number; r: number }[] = [];
+ *  au sol (`bord` : |x| qu'elle ne dépasse pas). Mêmes listes et mêmes hauteurs que les lampes posées ci-dessous (globe au milieu de la lanterne). */
+export function lanternes(): { x: number; y: number; z: number; r: number; bord?: number }[] {
+  const out: { x: number; y: number; z: number; r: number; bord?: number }[] = [];
   for (const l of STATICS) if (l.tag === 'lamp') out.push({ x: l.x, y: groundAt(l.x, l.y) + 8.05, z: -l.y, r: 11 });
   for (const [x, y] of EDGE_LAMPS.filter(p => !isB(p))) out.push({ x, y: groundAt(x, y) + 4.85, z: -y, r: 7.5 });
   for (const [x, y] of SCENERY_LAMPS) out.push({ x, y: 4.85, z: -y, r: 7.5 });
   for (const [x, y] of EDGE_LAMPS.filter(isB)) { const z = groundAt(x, y), a = Math.abs(y) < 18 ? Math.PI / 2 : 0;
     out.push({ x, y: z + 5, z: -y, r: 9 });
     for (const s of [-1, 1]) out.push({ x: x + s * 0.62 * Math.sin(a), y: z + 4.4, z: -y + s * 0.62 * Math.cos(a), r: 0 }); }
+  out.push(...lampesPont());   // T394 : le pont, en dernier, éclairé comme la place
   return out;
 }
 
@@ -59,7 +62,8 @@ export function reverberes(d: Decor): void {
   // choisit le niveau de détail des engins (decor/engins.ts)
   // T390 : les niveaux lointains (statues des guérites, colonnes, réverbères, candélabres) aussi : quatre appels de moins
   const eng = engins(mergeGeometries([...ornGeo, ...d.metal, ...d.loins.map(l => l.geo)])!);
-  add(eng.geo, vcMetal).name = 'ornements'; eng.geo.computeBoundingSphere();
+  const orn = add(eng.geo, vcMetal), { pellesPres: a, avenueLoin: b, reste: c, pellesLoin: e } = eng.parts; orn.name = 'ornements'; eng.geo.computeBoundingSphere();
+  fenetrer(orn, [a, a + b, a + b + c, a + b + c + e]);   // T391 : avant que les niveaux lointains s'effacent
   let o = eng.parts.pellesPres + eng.parts.avenueLoin + eng.parts.reste; for (const l of d.loins.reverse()) l.rejoindre(eng.geo, o -= l.geo.attributes.position.count);
   d.lods.push(eng.suivre);
   d.stage = stage;

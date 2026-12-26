@@ -1,4 +1,5 @@
 // Mobilier : objets renversables (potelets, feux, bornes, Vauban) et leurs taches d'ombre ; mobilier fixe, chantiers, lisses, pelouses.
+import { fenetrer, trierInstances } from './fenetre';
 import * as THREE from 'three';
 import { BINS, BUS_POLE_LIST, CAMERAS, CAMERAS_DECOR, groundAt, makeProps, RACKS, SHELTERS, WORLD, BORNES_GRILLE } from '@shared/world';
 import { OSM_REF } from '@shared/map-data';
@@ -48,6 +49,7 @@ export function renversables(d: Decor): void {
       if (k === 2 && hash(i) < 0.1) { const a = hash(i + 7) * 6.28, t = 0.04 + hash(i + 3) * 0.06; return new THREE.Matrix4().compose(new THREE.Vector3(q.x, gy[i], -q.y), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), t), new THREE.Vector3(1, 1, 1)); }
       return T(q.x, gy[i], -q.y, q.h); }));
   }
+  for (const k of [0, 2, 3]) trierInstances(meshes[k]);   // T391
   // T45 : tache d'ombre portée des potelets et des bornes. Trop nombreux pour l'ombre dynamique (T36) et renversables, donc pas
   // cuits dans le sol : une tache par objet debout, dans un seul maillage instancié (un draw call), effacée quand il tombe.
   const nTaches = props.filter(p => PROP_H[p.kind]).length, propTache = props.map(() => -1), ombres = taches(nTaches + 2); ombres.im.name = 'ombres-mobilier'; scene.add(ombres.im);
@@ -114,7 +116,7 @@ export function mobilierFixe(d: Decor): void {
   // T321 : tambours d'affiches, bouches de métro (pierre, enseigne, plan ; leur fonte est dans les ornements), plaques de bus : un maillage, une texture (decor/mobilier-pres.ts)
   // dessiné en tête des transparents : le couvercle invisible des trémies doit précéder les flaques de la nuit et les taches d'ombre
   { const images = add(imagesMobilier(), materiauImages()); images.name = 't321-affiches'; images.renderOrder = -1; }
-  const ch = chantiers(); scene.add(ch.mesh, ch.gabarit);   // couches temporaires (T16 D-6) et lisses des barrières levantes de la rue Royale (T33a) : un draw call
+  const ch = chantiers(); scene.add(ch.mesh, ch.gabarit); fenetrer(ch.mesh);   // couches temporaires (T16 D-6) et lisses des barrières levantes de la rue Royale (T33a) : un draw call
   // T271 : à l'est l'herbe s'arrête avant le grand bassin des Tuileries, dont le reflet est dessous
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const l = sx > 0 ? 90 : 150; d.fondre('aplats', add(new THREE.PlaneGeometry(l, 170).rotateX(-Math.PI / 2), lam(0x6f7d52), sx * (WORLD.halfW + 9 + l / 2), -0.02, sz * 106)); }
   d.maj.push(ch.update);

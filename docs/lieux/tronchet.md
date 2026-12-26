@@ -36,3 +36,21 @@ Paquet `tronchet` v3. Outils communs : `commun/maisons.py` (neuf), `brouillon.py
 - **Aire** : première boîte à x 13,45, une quatrième à 14,1 (y 803 à 867, front de biais). Bannes rares : elles seules faisaient dépasser `camera-coupe`.
 - **Mesuré** (`lieu.mjs`) : 50 935 triangles (85 %), 31 appels, textures 21,1 Mio (88 %), 1 398 812 octets (67 %). Vers l'église depuis (4,8, 657,3) : 135 appels, 305 046 triangles (296 089 avant).
 - **Reste** : la rue vue de la place (`loin-tronchet-*`, paquet royale v18) garde les anciens faîtes, jusqu'à 1,4 m d'écart et plus : `t383-raccord` échoue tant que `royale` v19 n'est pas bâti. Essayé hors du dépôt : l'essai passe, royale à 91 % des octets et 98 % des triangles. Temps d'image non mesuré, rien sur iPhone.
+
+## T389, la porte du boulevard (25 déc.)
+
+Paquet v4. La rue s'arrête à y 960 ; au-delà, `loin-haussmann-*` et `porte-haussmann` (`haussmann.md`, T389). `fond_angle.py` est parti. Rue des Mathurins : l'angle de deux fronts se ferme jusqu'à 1 m d'écart et 60° d'ouverture, plus de ciel entre eux. Arbres triés par y : l'ordre de la réponse de la Ville changeait le paquet d'un jour à l'autre. 39 appels sur 40 : **plus de place pour un matériau de plus**.
+
+## T402 (25 déc.)
+
+Paquet v5 : la vue lointaine du boulevard suit ses pignons corrigés. Rien d'autre ne change.
+
+## T442, la porte fermée et le retour (25 déc.)
+
+Paquet v6.
+
+- **Fente de ciel** à gauche de la grande tour : c'était la rue du Havre, que le boulevard montre lui-même en vue lointaine ; `au_loin` prend maintenant aussi ces vues-là, avec un fond sombre derrière ses boutiques (`voisin.fonds`).
+- **Pan brun** à l'angle de l'est : la première travée du boulevard, à 13,8 m de l'axe, tombait sous la règle « rien avant la porte à moins de 14 m » ; 13,6 m.
+- **Troncs carrés** : les arbres du boulevard à moins de 34 m de la porte sont de vraies copies du modèle de tronc, dans le même lot (aucun appel). Porte ouverte, le boulevard pose les mêmes au même endroit.
+- **Chaussée en bandes floues** au retour, église pas encore chargée : `repli-sol` étirait 1 m de rue sur 207 m. Le morceau le plus uni et le mieux éclairé de la rue (5,5 m par 9 de pavé, 3,9 m par 7,7 de dalle) est posé à sa vraie taille, en miroir d'un pavé à l'autre ; avant y 600, au loin, un seul texel.
+- Mesuré (`lieu.mjs`) : 39 appels sur 40, 50 306 triangles au pire (84 %), 1 459 296 octets (70 %).

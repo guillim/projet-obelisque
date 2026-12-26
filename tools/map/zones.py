@@ -185,8 +185,11 @@ def main():
         open(src, 'wb').write(urllib.request.urlopen(req, timeout=120).read()); print('téléchargé :', src); return
     # un lieu sans construction à lui (brouillon de `lieu.py --nouveau`) ne passe que par la bibliothèque commune
     if nom not in globals():
-        import brouillon
-        globals()[nom] = lambda s, P: brouillon.construire(nom, zones[nom])
+        if 'repere' in z.get('style', {}):                                        # T385 : lieu dessiné dans son repère tourné
+            import zones_outils; from repere import RepereLieu
+            zones_outils.tourner_soleil(RepereLieu(*z['style']['repere']).a)
+        import importlib; module = importlib.import_module(z.get('constructeur', 'brouillon'))   # `brouillon`, ou `croisee` (T387)
+        globals()[nom] = lambda s, P: module.construire(nom, zones[nom])
     sim, vie, mailles, textures, mats, releve, *reste = globals()[nom](src, projection())
     inst = reste[0] if reste else []
     b64, brut = paquet(nom, z['version'], sim, vie, mailles, textures, mats, inst)

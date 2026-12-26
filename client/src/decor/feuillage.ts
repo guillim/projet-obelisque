@@ -3,6 +3,7 @@
 // matières : un cœur opaque bosselé (il masque ce qui est derrière lui sans rien coûter au remplissage), des touffes opaques en
 // bosses tournées vers la caméra, qui cassent le contour des arbres lointains sans alpha, et, de près seulement, des cartes de
 // feuilles à alpha testé posées sur la surface (contour troué de ciel, feuilles qui mordent sur le cœur).
+import { GLSL_DOME } from './allure';
 import { AIR } from './air';
 import { NEIGE } from '../neige';
 import * as THREE from 'three';
@@ -141,7 +142,7 @@ export function couronne(pres: boolean): THREE.BufferGeometry {
  *  les arbres à moins de `liste` m du joueur (entrée, sortie). L'image et sa coque ne rentrent dans leur centre que caméra
  *  sous la voûte, qui les cache (`image`, en mètres à l'échelle de l'arbre, `arbres-loin.ts`) ; caméra au sol seulement
  *  (`hauteur` : elle est rentrée avant de quitter la liste et quand elle y revient, `LISTES.sol`). */
-export const VOUTE = { image: [1.2, 2.5], liste: [21, 25], hauteur: [3.5, 4], n: 12, fond: 4.62, bord: [5.2, 5.75], rayon: [2.7, 3.3], tuile: 14, ombre: 0.62, givre: [0.0, 0.14, 0.5] } as const;
+export const VOUTE = { image: [1.2, 2.5], liste: [21, 25], hauteur: [3.5, 4], n: 12, fond: 4.62, bord: [5.2, 5.75], rayon: [2.7, 3.3], tuile: 14, ombre: 0.3, givre: [0.1, 0.2], /** T397 : soleil à travers les feuilles (part au plus, au bord) ; netteté de la tuile */ jour: 0.1, nettete: -1.5, /** sinus de la hauteur du regard sous lequel la voûte est vue par la tranche, et son givre alors (Noël) */ rasant: [0.2, 0.45], rasantBord: [0.6, 0.9], givreRasant: 1.3, /** et sinus de l'angle entre le regard et une facette, sous lequel celle-ci s'efface */ tranche: [0.25, 0.5] } as const;
 /** Géométrie de la voûte, dans le repère des couronnes (dessous à `BAS`) : un fond presque plat au-dessus de la fourche, puis
  *  une pente jusqu'à un bord en dents (une sur deux haute et sortie, l'autre basse et rentrée, tirées au hasard) : 72 triangles.
  *  Tuile de feuilles posée à plat, vue de dessous. `aB.w` : part de lumière à travers les feuilles. */
@@ -159,7 +160,7 @@ export function voute(): THREE.BufferGeometry {
   P.forEach((p, i) => { const r = Math.hypot(p[0], p[2]) || 1, nr = i > 2 * N ? 0.9 : i > N ? 0.45 : 0.1, l = Math.hypot(nr, 1);
     pos.push(...p); nor.push(p[0] / r * nr / l, -1 / l, p[2] / r * nr / l);
     cl.push(...teinte(p[1], 0.8 + 0.4 * h3(i, 5, 17))); uv.push(p[0] / VOUTE.tuile, p[2] / VOUTE.tuile);
-    aB.push(0, 0, 0, i > N ? 0.35 * h3(i, 1, 6) : 0.06); });
+    aB.push(0, 0, 0, i > N ? VOUTE.jour * h3(i, 1, 6) : 0.02); });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -343,7 +344,7 @@ vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
 	#endif
 	float hdj = distance( hj, uJoueur ), hf = smoothstep( ${f(FONDU[0])}, ${f(FONDU[1])}, hdj ), hbd = max( abs( hj.x ) - ${f(WORLD.halfW)}, abs( hj.y ) - ${f(WORLD.halfH)} );
 	// propre à chaque arbre (tiré de sa place) : hauteur du dôme, de 0,84 à 1,24 fois le profil ; le dessous ne bouge pas
-	float ha = fract( sin( hj.x * 0.731 + hj.y * 1.137 ) * 437.585 ), hh = 0.84 + 0.4 * ha;
+	${GLSL_DOME}
 	// lampadaires de la place (la nuit) : direction de la place vue de l'arbre, et ce qu'il en reçoit selon sa distance au bord
 	vec3 hl = vec3( -normalize( hj + 1e-4 ), exp( -max( 0.0, hbd ) / 9.0 ) );
 	vec3 hn = normalize( mat3( hm ) * normal );
@@ -416,9 +417,28 @@ vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
 	vec3 hw = ( hm * vec4( hp, 1.0 ) ).xyz, hv = normalize( cameraPosition - hw );
 	float hb = max( 0.0, dot( -hv, ${sol} ) );
 	#ifdef NEIGE
-	  if ( uNeige.x > 0.0 ) vColor.rgb = mix( vColor.rgb, vec3( ${GIVRE.blanc.map(f).join(', ')} ), uNeige.x * mix( ${f(VOUTE.givre[0])}, ${f(VOUTE.givre[1])}, smoothstep( ${f(VOUTE.fond)}, ${f(VOUTE.bord[1])}, position.y ) ) ) * ( 1.0 - ${f(VOUTE.givre[2])} * uNeige.x );
+	  // T397 : vue par la tranche (de loin, sous la neige), la voûte faisait des plaques et des traits noirs sur les couronnes blanches :
+	  // elle y prend le ton des feuilles givrées qui l'entourent ; vue de dessous, elle reste à l'ombre
+	  // (les dents du bord, qui passent devant la coque de l'image, ne sont là que vues franchement de dessous : VOUTE.rasantBord)
+	  float hDt = smoothstep( ${f(VOUTE.fond + 0.35)}, ${f(VOUTE.bord[0])}, position.y );
+	  vRas = vec4( hw - cameraPosition, uNeige.x * ( 1.0 - smoothstep( mix( ${f(VOUTE.rasant[0])}, ${f(VOUTE.rasantBord[0])}, hDt ), mix( ${f(VOUTE.rasant[1])}, ${f(VOUTE.rasantBord[1])}, hDt ), - hv.y ) ) );
+	  vColor.rgb = mix( vColor.rgb, vec3( ${givreImage().map(f).join(', ')} ) * mix( mix( ${f(VOUTE.givre[0])}, ${f(VOUTE.givre[1])}, smoothstep( ${f(VOUTE.fond)}, ${f(VOUTE.bord[1])}, position.y ) ), ${f(VOUTE.givreRasant)}, vRas.w ), uNeige.x );
 	#endif
 	vColor.rgb *= ${f(VOUTE.ombre)} * hLum( hn, hy, hb, 0.0, hl ) + aB.w * hb * hb * uLS * vec3( 1.34, 1.50, 1.01 );`);
+  // T397 : vue en rasant, la tuile tombait à ses dernières réductions et la voûte se lisait en plaques unies ; lue plus nette, et
+  // contrastée (le carré, ramené à la même moyenne) : des feuilles à l'ombre et des creux noirs
+  { const place = voute.onBeforeCompile; voute.onBeforeCompile = (sh, r) => { place.call(voute, sh, r);
+    const v = '#include <common>\n#ifdef NEIGE\nvarying vec4 vRas;\n#endif'; sh.vertexShader = sh.vertexShader.replace('#include <common>', v);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', v).replace('#include <map_fragment>', `vec3 hT = texture2D( map, vMapUv, ${f(VOUTE.nettete)} ).rgb;
+#ifdef NEIGE
+	// par la tranche, elle s'efface en trame : ses dents perçaient la coque de l'image, et derrière elle il y a d'autres couronnes blanches
+	// (l'angle est celui de la facette elle-même, donc aussi pour une dent dressée vue de près)
+	float hFa = abs( dot( normalize( cross( dFdx( vRas.xyz ), dFdy( vRas.xyz ) ) ), normalize( vRas.xyz ) ) ), hEf = max( vRas.w, 1.0 - smoothstep( ${f(VOUTE.tranche[0])}, ${f(VOUTE.tranche[1])}, hFa ) );
+	if ( hEf > 0.2 + 0.5 * fract( 52.9829 * fract( dot( gl_FragCoord.xy, vec2( 0.06711, 0.00584 ) ) ) ) ) discard;
+	diffuseColor.rgb *= mix( hT.g * hT.g * 2.6, texture2D( map, vMapUv ).g, vRas.w );
+#else
+	diffuseColor.rgb *= hT * hT * 2.6;
+#endif`); }; }
   const bois = boisArbres = new THREE.MeshLambertMaterial({ vertexColors: true });
   return { opaque, carte, voute, bois };
 }
