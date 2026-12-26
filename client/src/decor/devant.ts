@@ -407,6 +407,8 @@ const ESSAIS = 40, PATIENCE = 15, parMat = new Map<THREE.Material, THREE.Mesh[]>
  *  ne porte encore (photos en cours de pose, zone en chantier) attend : un essai toutes les `PATIENCE` images, `ESSAIS` au plus.
  *  Rien quand la file est vide. */
 export function jumeler(renderer: THREE.WebGLRenderer, camera: THREE.Camera, scene: THREE.Scene, budget = 3): number {
+  // scène cachée (l'image du départ que rien ne dessine, boucle.ts) : `compile` n'y trouverait aucune lumière et lierait des programmes inutiles (T474)
+  if (!scene.visible) return 0;
   if (!file.length || (!neuf && ++attente % PATIENCE !== 0)) return 0;
   const t0 = performance.now(); let faits = 0; neuf = false;
   parMat.clear(); for (let i = 0; i < file.length; i++) parMat.set(file[i].m, []);

@@ -74,13 +74,13 @@ export const programmesEnEchec = (renderer: THREE.WebGLRenderer): string[] => ((
  *  attend les siens : tous demandés d'abord, le premier regard attendrait les cent autres d'un bloc. `faits` : ceux déjà attendus.
  *  Rien de fini pendant `patience` ms : on n'attend plus, le premier dessin attendra. */
 export async function lierProgrammes(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, objets: Dessinable[], variantes: ((f: () => void) => void)[], faits: Set<unknown>, pause: Pause, fait: Fait, patience = 20000): Promise<void> {
-  type Prog = { isReady(): boolean; getUniforms(): unknown; name?: string; program?: WebGLProgram };
+  type Prog = { isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown; name?: string; program?: WebGLProgram };
   const n0 = faits.size, attendus = () => ((renderer.info.programs ?? []) as unknown as Prog[]).filter(p => !faits.has(p));
   let demande = 0; const total = Math.max(1, objets.length * variantes.length);
   /** Prend ce qui est lié, `TRANCHE_MS` au plus ; rend ce qui reste. */
   const prendre = (): number => {
     const t0 = performance.now(); let reste = 0;
-    for (const p of attendus()) if (performance.now() - t0 < TRANCHE_MS && p.isReady()) { const r = refus(renderer, p); if (r) console.error(r); p.getUniforms(); faits.add(p); } else reste++;
+    for (const p of attendus()) if (performance.now() - t0 < TRANCHE_MS && p.isReady()) { const r = refus(renderer, p); if (r) console.error(r); const q = performance.now(); p.getUniforms(); p.getAttributes(); releve.questionsMs += performance.now() - q; faits.add(p); } else reste++;
     const lies = faits.size - n0; fait(demande / total * (PART_TEXTE + (1 - PART_TEXTE) * (lies + reste ? lies / (lies + reste) : 1)));
     return reste;
   };
@@ -106,6 +106,63 @@ export async function envoyerTextures(renderer: THREE.WebGLRenderer, objets: Des
   let k = 0, t0 = performance.now();
   for (const x of l) { renderer.initTexture(x); fait(++k / l.size); if (performance.now() - t0 > TRANCHE_MS) { await pause(); t0 = performance.now(); } }
 }
+/**
+ * T474 : un seul dessin par état de rendu. Sur iPhone, WebGL passe par Metal (ANGLE) : l'état complet (programme, format des sommets,
+ * mélange, masque, cible, sorte de primitive) est fabriqué au premier appel de dessin qui en a besoin, dans cet appel, et ni le nombre de
+ * triangles ni les pixels n'y entrent (lu dans les sources d'ANGLE et de WebKit : docs/domaines/performance.md). Pendant la préparation,
+ * tout se passe donc comme dans une vraie image (tampons, textures, réglages), sauf l'appel lui-même : réduit à un triangle si son état
+ * est neuf, omis sinon.
+ */
+interface Prepares { etats: Set<string>; convertis: WeakSet<object>; dessins: number; omis: number; programmes: Set<object>; matieres: Set<string> }
+const PREPARES = new WeakMap<object, Prepares>();
+const prepares = (r: THREE.WebGLRenderer): Prepares => { let p = PREPARES.get(r); if (!p) PREPARES.set(r, p = { etats: new Set(), convertis: new WeakSet(), dessins: 0, omis: 0, programmes: new Set(), matieres: new Set() }); return p; };
+type Attribut = THREE.BufferAttribute & { isInterleavedBufferAttribute?: boolean; data?: THREE.InterleavedBuffer & { meshPerAttribute?: number }; offset?: number; meshPerAttribute?: number };
+const pas = (a: Attribut): number => a.isInterleavedBufferAttribute ? a.data!.stride * a.data!.array.BYTES_PER_ELEMENT : a.itemSize * a.array.BYTES_PER_ELEMENT;
+const cadence = (a: Attribut): number => (a.isInterleavedBufferAttribute ? a.data!.meshPerAttribute : a.meshPerAttribute) ?? 0;
+/** Tampon que Metal ne lit pas tel quel : ANGLE le convertit au premier dessin qui s'en sert, même si l'état est connu. */
+const aConvertir = (g: THREE.BufferGeometry): boolean => g.index?.array.BYTES_PER_ELEMENT === 1 || Object.values(g.attributes).some(x => { const a = x as Attribut, n = a.isInterleavedBufferAttribute ? a.data!.array : a.array; return pas(a) % 4 !== 0 || ((a.offset ?? 0) * n.BYTES_PER_ELEMENT) % 4 !== 0 || (n.BYTES_PER_ELEMENT < 4 && !a.normalized); });
+/** Ce qui distingue un état de rendu d'un autre, tel qu'ANGLE le retient (mtl_state_cache.h, RenderPipelineDesc). */
+function cleEtat(renderer: THREE.WebGLRenderer, o: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, primitive: number): { cle: string; programme: object } {
+  const programme = (renderer.properties.get(m) as { currentProgram: { id: number; getAttributes(): Record<string, unknown> } }).currentProgram, im = o as THREE.InstancedMesh, t = renderer.getRenderTarget();
+  const lit = Object.keys(programme.getAttributes()).map(n => { const a = (g.attributes[n] ?? (n === 'instanceMatrix' ? im.instanceMatrix : n === 'instanceColor' ? im.instanceColor : null)) as Attribut | null;
+    return a ? `${n}:${a.itemSize},${(a.isInterleavedBufferAttribute ? a.data!.array : a.array).constructor.name},${a.normalized},${pas(a)},${cadence(a)}` : n; });
+  const mel = m.blending === THREE.NoBlending || (m.blending === THREE.NormalBlending && !m.transparent) ? '' : [m.blending, m.blendEquation, m.blendSrc, m.blendDst, m.blendEquationAlpha, m.blendSrcAlpha, m.blendDstAlpha, m.premultipliedAlpha].join();
+  const cible = t ? [t.texture.format, t.texture.type, t.texture.internalFormat, t.samples, t.depthBuffer, t.stencilBuffer, t.depthTexture?.type].join() : 'ecran';
+  return { cle: [programme.id, cible, mel, m.colorWrite, m.alphaToCoverage, primitive === 0 ? 'point' : primitive < 4 ? 'ligne' : 'triangle', ...lit].join('|'), programme };
+}
+/** Joue `f` en ne donnant à la carte qu'un petit dessin par état neuf ; rend le nombre d'états qu'elle a fait naître. */
+export function dessinsReduits(renderer: THREE.WebGLRenderer, f: () => void): number {
+  const P = prepares(renderer), gl = renderer.getContext() as WebGL2RenderingContext, G = gl as unknown as Record<string, unknown>, direct = renderer.renderBufferDirect, n0 = P.etats.size;
+  // l'objet reste le dernier posé : les lots de personnes (lots.ts) dessinent juste après, dans le même état
+  let ici: { o: THREE.Object3D; g: THREE.BufferGeometry; m: THREE.Material } | null = null;
+  const garde = (primitive: number): boolean => {
+    if (!ici) return true;
+    const { cle, programme } = cleEtat(renderer, ici.o, ici.g, ici.m, primitive), neuf = !P.etats.has(cle), convertir = !P.convertis.has(ici.g) && aConvertir(ici.g);
+    if (!neuf && !convertir) { P.omis++; return false; }
+    P.etats.add(cle); P.programmes.add(programme); P.convertis.add(ici.g); P.dessins++; if (neuf) P.matieres.add(ici.m.name || `${ici.m.type} de ${nomDe(ici.o)}`);
+    return true;
+  };
+  const tous: Record<string, (...a: number[]) => void> = {
+    drawArrays: (p, d, n) => { if (garde(p)) reel.drawArrays(p, d, Math.min(n, 3)); },
+    drawElements: (p, n, t, d) => { if (garde(p)) reel.drawElements(p, Math.min(n, 3), t, d); },
+    drawArraysInstanced: (p, d, n, i) => { if (garde(p)) reel.drawArraysInstanced(p, d, Math.min(n, 3), Math.min(i, 1)); },
+    drawElementsInstanced: (p, n, t, d, i) => { if (garde(p)) reel.drawElementsInstanced(p, Math.min(n, 3), t, d, Math.min(i, 1)); },
+  }, reel = Object.fromEntries(Object.keys(tous).map(n => [n, (G[n] as (...a: number[]) => void).bind(gl)]));
+  const siens = Object.fromEntries(Object.keys(tous).filter(n => Object.prototype.hasOwnProperty.call(gl, n)).map(n => [n, G[n]]));
+  renderer.renderBufferDirect = (c, s, g, m, o, gr) => { ici = { o, g, m }; direct.call(renderer, c, s, g, m, o, gr); };
+  Object.assign(G, tous);
+  const multi = (renderer.extensions.has('WEBGL_multi_draw') ? renderer.extensions.get('WEBGL_multi_draw') : null) as { multiDrawElementsInstancedWEBGL?: unknown } | null, multiSien = multi && Object.prototype.hasOwnProperty.call(multi, 'multiDrawElementsInstancedWEBGL') ? multi.multiDrawElementsInstancedWEBGL : null;
+  if (multi) multi.multiDrawElementsInstancedWEBGL = (p: number, n: Int32Array, _o0: number, t: number, d: Int32Array, _o1: number, i: Int32Array) => tous.drawElementsInstanced(p, n[0], t, d[0], i[0]);
+  try { f(); } finally { for (const n in tous) if (n in siens) G[n] = siens[n]; else delete G[n]; if (multi) { if (multiSien) multi.multiDrawElementsInstancedWEBGL = multiSien; else delete multi.multiDrawElementsInstancedWEBGL; } renderer.renderBufferDirect = direct; }
+  return P.etats.size - n0;
+}
+const nomDe = (o: THREE.Object3D | null): string => { for (let x = o; x; x = x.parent) if (x.name) return x.name; return 'sans nom'; };
+/** Pour le rapport iPhone : ce que la préparation a demandé à la carte graphique, et ses lots les plus lents. `filMs` : passé dans les
+ *  appels ; `carteMs` : attendu ensuite ; `questionsMs` : temps à demander aux programmes leurs entrées, un aller-retour chacune. */
+export interface Lot { ms: number; filMs: number; carteMs: number; etats: number; matieres: string[] }
+export interface ReleveLots { lots: number; etats: number; dessins: number; omis: number; ms: number; filMs: number; carteMs: number; questionsMs: number; lents: Lot[] }
+const releve: ReleveLots = { lots: 0, etats: 0, dessins: 0, omis: 0, ms: 0, filMs: 0, carteMs: 0, questionsMs: 0, lents: [] };
+export const releveLots = (): ReleveLots => ({ ...releve, lents: [...releve.lents] });
 const LOT_OCTETS = 1.5e6, LOT_OBJETS = 24, LOT_TEXTE = 150;
 /** Coupe `objets` en lots d'un poids voisin (tampons encore à envoyer) ; `texte` (T472) : milliers de caractères des programmes qu'un objet
  *  est le premier à dessiner (sur une carte lente, 11 programmes d'un coup tenaient le fil 2,8 s, sans nouvelle de l'avancement). */
@@ -146,20 +203,30 @@ function programmesDe(renderer: THREE.WebGLRenderer, objets: Iterable<THREE.Obje
   return l;
 }
 const somme = (l: Map<unknown, number>): number => { let s = 0; for (const x of l.values()) s += x; return s; };
-/** L'image forcée de `prechauffer`, lot par lot, dans les deux variantes du décor. `dessines` : programmes déjà dessinés une fois.
- *  `fait` (T472) : part des objets passés, part du poids des programmes neufs dessinée, et ce poids. */
+/** Les objets dont une matière a plusieurs programmes : les seuls que la variante ordinaire dessine autrement que la tramée. */
+const aJumeau = (renderer: THREE.WebGLRenderer, o: Dessinable): boolean => matieres(o).some(m => ((renderer.properties.get(m) as { programs?: Map<string, unknown> }).programs?.size ?? 0) > 1);
+/** Chaque état de rendu fabriqué une fois, lot par lot : tout le décor en variante tramée, puis ce qui a un jumeau en variante ordinaire.
+ *  Dans cet ordre (T474), et non les deux par lot : le cache d'ANGLE ne garde que 64 à 96 états, les derniers sont ceux du départ.
+ *  `dessines` : programmes déjà dessinés une fois. `fait` (T472) : part des objets passés, part du poids des programmes neufs dessinée, et ce poids. */
 export async function chaufferEnLots(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, objets: Dessinable[], trame: <T>(f: () => T) => T, pause: Pause, dessines: Set<unknown>, fait: (objets: number, programmes: number, poids: number) => void): Promise<Chauffe> {
-  const t0 = performance.now(), neufs = programmesDe(renderer, objets), pris = new Set<unknown>(dessines); let c: Chauffe = { programmes: 0, textures: 0, geometries: 0, ms: 0 }, vus = 0;
+  const t0 = performance.now(), P = prepares(renderer), neufs = programmesDe(renderer, objets); let c: Chauffe = { programmes: 0, textures: 0, geometries: 0, ms: 0 }, vus = 0;
   for (const p of dessines) neufs.delete(p);
   const poids = somme(neufs); fait(0, 0, poids);
-  const lots = enLots(objets, o => { let s = 0; for (const [p, n] of programmesDe(renderer, [o])) if (!pris.has(p)) { pris.add(p); s += n; } return s; });
-  for (const lot of lots) {
-    trame(() => prechauffer(renderer, scene, camera, lot)); await pause();
-    c = prechauffer(renderer, scene, camera, lot); await graphiqueFini(renderer);
-    vus += lot.size; for (const p of programmesDe(renderer, lot).keys()) { neufs.delete(p); dessines.add(p); }
-    fait(vus / objets.length, poids ? 1 - somme(neufs) / poids : 1, poids); await pause();
+  const jumeaux = objets.filter(o => aJumeau(renderer, o)), total = Math.max(1, objets.length + jumeaux.length), ordinaire = <T>(f: () => T): T => f();
+  for (const [liste, variante] of [[objets, trame], [jumeaux, ordinaire]] as const) {
+    const pris = new Set<unknown>(dessines);
+    // un objet a autant de programmes que de variantes : chacune en dessine un
+    for (const lot of enLots(liste, o => { let s = 0; for (const [p, n] of programmesDe(renderer, [o])) if (!pris.has(p)) { pris.add(p); s += n; } return s / (aJumeau(renderer, o) ? 2 : 1); })) {
+      const t = performance.now(), d0 = P.dessins, o0 = P.omis; P.matieres.clear(); P.programmes.clear();
+      const etats = dessinsReduits(renderer, () => { c = variante(() => prechauffer(renderer, scene, camera, lot)); }), t1 = performance.now(); await graphiqueFini(renderer); const t2 = performance.now();
+      releve.lots++; releve.etats += etats; releve.dessins += P.dessins - d0; releve.omis += P.omis - o0; releve.filMs += t1 - t; releve.carteMs += t2 - t1;
+      releve.lents.push({ ms: t2 - t, filMs: t1 - t, carteMs: t2 - t1, etats, matieres: [...P.matieres] }); releve.lents.sort((a, b) => b.ms - a.ms); releve.lents.length = Math.min(10, releve.lents.length);
+      vus += lot.size; for (const p of P.programmes) { neufs.delete(p); dessines.add(p); }
+      fait(vus / total, poids ? 1 - somme(neufs) / poids : 1, poids); await pause();
+    }
   }
-  return { ...c, ms: performance.now() - t0 };
+  fait(1, 1, poids); const ms = performance.now() - t0; releve.ms += ms;
+  return { ...c, ms };
 }
 
 /** T472 : la carte graphique essayée tôt, sur les premiers objets du décor (leur préparation n'est plus à faire ensuite). `poids` : des
@@ -177,7 +244,7 @@ export async function essayerGraphique(renderer: THREE.WebGLRenderer, scene: THR
     const t0 = performance.now(); renderer.compile({ traverse: (f: (o: THREE.Object3D) => void) => objets.forEach(f), traverseVisible: () => {} } as unknown as THREE.Object3D, cam, scene);
     const l = programmesDe(renderer, objets);
     while ([...l.keys()].some(p => !(p as { isReady(): boolean }).isReady())) { if (performance.now() - t0 > patience) return null; await tour(); }
-    const t1 = performance.now(); prechauffer(renderer, scene, cam, new Set<THREE.Object3D>(objets)); const t2 = performance.now();
+    const t1 = performance.now(); dessinsReduits(renderer, () => { prechauffer(renderer, scene, cam, new Set<THREE.Object3D>(objets)); }); const t2 = performance.now();
     clearTimeout(garde); garde = setTimeout(tot, TOT_MS);
     const carteMs = await graphiqueFini(renderer, patience);
     for (const p of l.keys()) dessines.add(p);
