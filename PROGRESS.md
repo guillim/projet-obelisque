@@ -6602,3 +6602,15 @@ Décisions, règles et limites : `personnages.md` (T437, deux paragraphes) ; co�
 - **Tôles enfoncées, reprise du 26 déc.** Relevé à la relecture : plaques blanches dures sur les bosses. Cause : `cabosse` calcule le relief par `dFdx/dFdy`, la normale change tous les deux pixels, et la rugosité d'une bosse (0,40 environ) laissait passer près de 70 % du reflet net. Le reflet net et le cœur du soleil s'éteignent avec `vBosse.w`, le reflet flou y est divisé par deux. Élargir les traits par `fwidth` n'a pas été essayé : le trait disparaît sur la bosse.
 - **Tôle intacte inchangée, vérifié.** Un premier jet posait le cœur du soleil après `vAir.z` et changeait aussi les autos intactes ; remis avant. Six vues à l'arrêt : 0 pixel d'écart avec la première livraison. Trois vues au volant, même image rendue avec et sans le terme de bosse, auto réparée : au plus 35 pixels et 8 niveaux, contre 28 et 6 pour deux rendus du même programme ; témoin cabossé : 13 051 pixels, 182 niveaux.
 - **Scintillement d'une auto cabossée en virage** (8 images, écart d'une image à ses deux voisines, base → première livraison → reprise) : 8,79 → 9,79 → 8,87 niveaux ; pixels au-delà de 30 niveaux 3,83 → 4,90 → 4,39 %. Page 3 989 495 octets (+ 133). Planches `4-autres-carrosseries.jpg` et `7-bosses.jpg` (trois teintes, 3, 6 et 12 m, trois mondes ; la teinte noire est posée par le script de capture).
+
+## T452 — L'arrière de l'Opéra refait d'après l'élévation et les photos (26 déc., builder-visual, branche locale `t452-opera`)
+
+Cotes, sources et licences : `docs/details-haussmann.md`, « Opera, rear ». Décisions, mesures et limites : `docs/lieux/haussmann.md`, T452.
+
+- **Sources** : Commons répond 429 à qui va vite ; en attendant son `retry-after`, 17 photos et 4 planches gravées regardées. L'élévation de 1880 calée sur la largeur du relevé (67,9 m) donne la scène à 58 m, comme le relevé.
+- **Axe** : le contour OSM est symétrique à 0,5 m près autour de (62,94 ; 348,41), cap -62,39 dans le repère du lieu ; il tombe sur le trottoir sud du boulevard.
+- **Essais** : baies de 1,9 m (élévation, encadrement compris) ramenées à 1,45 m d'après les photos ; moulures, chaînes et vitres adoucies deux fois ; l'atlas se range pied en haut comme celui des magasins.
+- **Dépendance de construction** : `havre` relit le repli de `haussmann`. Rebâti, il change de 7 triangles de ton ; pas commité ici (T453 refait ce paquet).
+- **Appels par vue**, même sonde, avant et après : (281, 1107, -48) 39 et 40 ; (302, 1093, -48) 36 et 37 ; (262, 1098, -34) 42 et 43 ; (300, 1106, -76) 47 et 47. Triangles : +427 dans chacune.
+- **Paquets** `tronchet` et `royale` rebâtis après lui : identiques à l'octet.
+- **Non lancé** : tout essai de rendu ; temps d'image non mesuré ; rien sur iPhone ni de nuit.

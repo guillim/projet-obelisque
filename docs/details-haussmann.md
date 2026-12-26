@@ -106,7 +106,23 @@ All [S], cut every 18 to 24 m.
 | IGN BD TOPO, WFS data.geopf.fr | heights | Licence Ouverte 2.0 (`lov2`, data.gouv.fr record; IGN's page did not answer) | IGN, BD TOPO, date read |
 | Poly Haven, for example `roof_slates_02`, `marble_tiles`, `granite_tile_02`, `cobblestone_floor_01`, `large_sandstone_blocks_01` | slate, marble slabs, paving, setts, stone (look not judged) | CC0 (ambientCG too: CC0 1.0) | none due |
 
-Not verified: licences of the post and bench sets. Wikimedia Commons and Openverse refused requests (429): no free photo found.
+Not verified: licences of the post and bench sets. Wikimedia Commons and Openverse refused requests (429) on 25 Dec: no free photo of the stores found.
+
+### Opera, rear (T452, 26 Dec 2026)
+
+Commons answers again if one waits out its `retry-after`. Looked at, never copied, none in Git nor in the game (all on commons.wikimedia.org, `File:` + name):
+
+- **Elevations, plan, section (public domain, Garnier 1880 and about 1863)**: `Palais Garnier elevation of the rear facade (administration building) - Mead 1991 p103.jpg` (the source of the sizes below), `… west facade - Mead 1991 p103.jpg`, `… long section - Mead 1991 p101.jpg`, `… plan of the roof - Mead 1991 p104.jpg`.
+- **Photos**: `Palais Garnier façade nord Paris 1` to `7.jpg` (Chabe01, CC BY-SA 4.0, Sept 2019, 5 pm), `Palais Garnier - Paris IX (FR75) - 2026-03-14 - 1` to `3.jpg` (Chabe01, CC BY-SA 4.0), `Façade nord, opéra Garnier, Paris 9e 1`, `2.jpg` (CC BY-SA 4.0), `North facade of Opéra Garnier, Paris July 2020.jpg` (besopha, CC BY 2.0), `… 17 July 2008.jpg` (J. Munk-Stander, CC BY 2.0), `Opéra Garnier dos.JPG` (KoS, public domain), `Opéra Garnier from Galeries Lafayette (15527563345).jpg` (Laika ac, CC BY-SA 2.0), `Opéra Haussmann.jpg` (Thomon, CC BY-SA 4.0).
+
+Scale of the elevation: 14.6 px/m, set on the survey's width of the body (67.9 m); the stage then stands 58 m high [S 58, published 56 to the apex]. Axis 27.6° off the boulevard's normal; metres from the back of the court, forward negative.
+
+- **Administration**, 24.7 m to the cornice, 25.6 to the dark green cast gutter with corner finials. Court 19 m wide, 9.6 deep, between two wings 11.2 m wide (two bays), each with a canted side of 13 m (three tight bays between engaged pilasters), then a body 67.6 m wide from +9.6, along rue Scribe and rue Gluck. Back of the court: five bays.
+- **Storeys**: rusticated base to 2.9; window 3.8–7.4; mezzanine 8.2–10; string course 10.5–11.3; tall window 12.5–17.4 with balusters below and a dark cast spandrel at two thirds; Greek key band 18; square window 19.6–21.5; slot 22.6–23.3; modillions. Openings about 1.45 m wide, bays 3.3 to 4 m. Rusticated chains at the corners.
+- **Gate** at -24.5: 9.4 m wide, arch 4.1 × 5.8 m, entablature at 7, attic with blank cartouche, segmental pediment 11.3, two small obelisks 12.1; darker, weathered stone. Iron railings, piers with vases, curved walls to the wings.
+- **Stage house** from +21.4: 56.4 m wide, 39.5 deep. Slits 32–35; five medallions with gilt lyres each side at 38.3; central arched window (three lights, ±4.6 m, crown 46.7) under a hood on two piers with masks; helmeted head and palms at 47–53; raking garland frieze with shields; eaves 45.6, ridge 58; eagles on shields at the corners, obelisks to 53.8 (needles 57), lyre block to 63.8. Slope 24°.
+- **Dome**: lower than the stage ridge (long section): never seen from the boulevard. Two hipped pavilions (30.4 m) and carved chimney blocks show between the two buildings.
+- **Colours**: warm beige stone, greyer on the stage; brown-red joinery, dark glass; blue-green gutter; grey zinc. The low sun of the game rakes it from the right, like the 5 pm photos.
 
 ## 4. Proposed cut: three zones
 
