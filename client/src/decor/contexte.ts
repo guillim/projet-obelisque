@@ -14,7 +14,8 @@ import { effacable } from './efface';
 import { depliee, ecrireBloc, VIDE, type AFondre } from './fusion';
 
 /** Une pièce du décor : construit sa part de la place dans `d.scene`. */
-export type Piece = (d: Decor) => void;
+/** T444 : une pièce longue est un générateur ; chaque `yield` rend la main à l'écran de chargement, une promesse rendue est attendue. */
+export type Piece = (d: Decor) => void | Generator<Promise<unknown> | undefined, void, void>;
 
 export class Decor {
   /** Niveaux de détail réaffectés selon la position du joueur, dans l'ordre de création. */

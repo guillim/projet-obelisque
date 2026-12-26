@@ -65,14 +65,15 @@ export interface World { scene: THREE.Scene; props: Prop[]; knockProp(i: number,
 
 /** La place d'un bloc (tests, outils), constructions différées en fond. */
 export function buildScene(renderer: THREE.WebGLRenderer): World {
-  const g = monterScene(renderer); let r = g.next(); while (!r.done) r = g.next();
+  const g = monterScene(renderer); let r = g.next();
+  while (!r.done) { if (r.value instanceof Promise) throw new Error('pièce asynchrone : passer par monterScene'); r = g.next(); }
   r.value.enFond(); return r.value;
 }
 /** T444 : la même, une pièce à la fois ; rend le nom de celle qui commence. */
-export function* monterScene(renderer: THREE.WebGLRenderer): Generator<string, World, void> {
+export function* monterScene(renderer: THREE.WebGLRenderer): Generator<string | Promise<unknown> | undefined, World, void> {
   const scene = new THREE.Scene();
   const d = new Decor(scene, renderer);
-  for (const [nom, p] of PIECES) { yield nom; p(d); }
+  for (const [nom, p] of PIECES) { yield nom; const g = p(d); if (g) yield* g; }
   const { props, sun } = d;
 
   // figures sculptées : une par tâche (quelques dizaines de ms chacune), puis les niveaux proches qui les assemblent

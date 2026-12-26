@@ -3,12 +3,12 @@ import { hypot } from '@shared/maths';
 import { render } from './rendu';
 import { imageDesZones } from './zones';
 import { F1_SLOT, MOTO_SLOT, SEND_HZ } from '@shared/proto';
-import { HD_N, hdAccueil, hdActif, hdAttendFinesse, hdCouper, hdDemarrer, hdEnvoie, hdEtat, hdFini, hdPose, hdTick } from '../hd';
+import { HD_N, hdAccueil, hdActif, hdAttendFinesse, hdCouper, hdDemarrer, hdEnvoie, hdEtat, hdFini, hdMasquer, hdPose, hdRetenirPose, hdTick } from '../hd';
 import { STAGE } from '@shared/concert';
 import { prochesAvance, prochesEtat, prochesPartie } from '../people';
 import { AMB_N } from '@shared/ambiance';
 import type * as THREE from 'three';
-import { aPreparer, attendreProgrammes, chaufferEnLots, demanderProgrammes, envoyerTextures, graphiqueFini, type Chauffe } from '../prechauffe';
+import { aPreparer, chaufferEnLots, envoyerTextures, graphiqueFini, lierProgrammes, type Chauffe } from '../prechauffe';
 import { aCote, attendre, etape, fait, montrer, PLAFOND_RESEAU_MS, souffle, termine } from './chargement';
 import { avecTrame, inscrire } from '../decor/devant';
 import { calibImage, calibrage, FOULE_REDUITE, garde, parier, placesFoule, placesSeconde, seconde, type Calib, type Remontee } from '../finesse';
@@ -16,7 +16,7 @@ import { brancherRapport, noterFinesseChange, noterImage, rapportOuvert } from '
 import { net } from '../net';
 import { readCarInput } from '../input';
 import { updateAmbience, updateAudio, updateConcert } from '../audio';
-import { camera, cars, DT, FIGE, FINESSE_CLE, me, NIVEAU_0, NIVEAUX, pixelRatio, PR_MAX, PR_MIN, people, refreshPedOn, renderer, resize, scene, setPixelRatio, TEST, walker, world, crowdShown, setCrowdShown, setSpecShown, setAmbShown, startEl, concertView, NEAR_SPEC } from './monde';
+import { camera, cars, DT, FIGE, FINESSE_CLE, me, NIVEAUX, pixelRatio, PR_MAX, PR_MIN, people, refreshPedOn, renderer, resize, scene, setPixelRatio, TEST, walker, world, crowdShown, setCrowdShown, setSpecShown, setAmbShown, startEl, concertView, NEAR_SPEC } from './monde';
 import { regimeMonture } from './trottinette';
 import { driving, mode } from './voiture';
 import { netSend, step } from './pas';
@@ -36,9 +36,7 @@ let sendAcc = 0;
 export let frames = 0, fpsT = 0, shadowsOn = true;
 // Crochets de test : garde-fou de fluidité éteint (__game.garde) ; le garde-fou ne coupe pas le paquet HD (__game.hd.sansGarde, T52)
 let gardeOn = true;
-/** `lacher` (crochet de test) : les paquets retenus par le pari du départ (T140) partent aussi ; le banc, qui fige le garde-fou, les
- *  laisse retenus : ils arriveraient pendant ses mesures. */
-export function setGardeOn(v: boolean, lacher = false): void { gardeOn = v; if (lacher && !v) gardien.attend = false; }
+export function setGardeOn(v: boolean): void { gardeOn = v; }
 let hdSansGarde = false, hdDemande = false;
 export function setHdSansGarde(v: boolean): void { hdSansGarde = v; }
 let gardien = garde(PR_MAX);
@@ -48,11 +46,11 @@ function finesse(r: number, raison: string): void {
 }
 /** La finesse tenue est retenue d'une visite à l'autre : point de départ du prochain calibrage, pas une limite. */
 function noterFinesse(): void { if (!TEST) try { localStorage.setItem(FINESSE_CLE, String(pixelRatio)); } catch { /* ignoré */ } }
-// T52 : les textures photo et les personnes proches ne sont demandées que partie lancée ; au plus grossier elles attendent que la
-// finesse en soit sortie quelques secondes de suite (hd.ts, attendreFinesse : jamais de refus définitif pour un départ au minimum)
-// T140 : après un départ à cadence bridée (un pari), ils attendent aussi la première bonne seconde, au départ comme en jeu
+// T444 : les paquets sont demandés derrière l'écran de chargement (demanderPaquets) et posés avant le départ. Reste ici le téléphone
+// réglé au plus grossier : ils attendent que la finesse en soit sortie quelques secondes de suite (hd.ts, attendreFinesse : jamais de
+// refus définitif)
 function hdAppeler(): void {
-  if (hdDemande || gardien.attend) return;
+  if (hdDemande) return;
   hdDemande = true;
   void hdDemarrer(renderer, scene, camera, () => !hdSansGarde && pixelRatio <= PR_MIN);
 }
@@ -82,7 +80,7 @@ function perf(now: number): void {
   // T89 : les places de personnage complet des foules suivent la finesse (toutes à pleine finesse)
   concertView.quota(placesSeconde(places, a && a.type === 'finesse' ? a.r : pixelRatio, PR_MAX, NEAR_SPEC));
   if (!a) return;
-  if (a.type === 'finesse') { finesse(a.r, a.raison); noterFinesse(); }
+  if (a.type === 'finesse') { finesse(a.r, a.raison); noterFinesse(); if (a.photos === false) hdMasquer(); }
   else if (a.type === 'hd') hdCouper('garde-fou');
   else if (a.type === 'ombre') { shadowsOn = false; world.setShadows(false); noterFinesseChange(now, pixelRatio, 'ombre dynamique coupée'); }
   // puis une foule plus clairsemée (concert : les 60 spectateurs les plus près de la scène)
@@ -134,11 +132,8 @@ async function preparer(suffixe: '' | '-2'): Promise<void> {
   try { inscrire(scene); } catch (e) { console.error(e); }
   const objets = aPreparer(scene, vus);
   // T263 : la variante tramée du décor (decor/devant.ts) est demandée d'abord, puis l'ordinaire : aucune n'est liée en jeu
-  await etape('programmes-demande' + suffixe);
-  await essaie(() => demanderProgrammes(renderer, scene, camera, objets, tramee, souffle, f => fait(f / 2)));
-  await essaie(() => demanderProgrammes(renderer, scene, camera, objets, ordinaire, souffle, f => fait(0.5 + f / 2)));
   await etape('programmes' + suffixe);
-  await essaie(() => attendreProgrammes(renderer, lies, souffle, fait));
+  await essaie(() => lierProgrammes(renderer, scene, camera, objets, [tramee, ordinaire], lies, souffle, fait));
   await etape('textures' + suffixe);
   await essaie(() => envoyerTextures(renderer, objets, souffle, fait));
   await etape('lots' + suffixe);
@@ -152,10 +147,11 @@ async function preparer(suffixe: '' | '-2'): Promise<void> {
 function demanderPaquets(): void {
   if (hdDemande) return;
   hdDemande = true; aCote('paquets');
-  hdAccueil(true);
+  hdAccueil(true); hdRetenirPose(origine);
   prochesAvance(renderer);
   void hdDemarrer(renderer, scene, camera, () => started && !hdSansGarde && pixelRatio <= PR_MIN).catch(e => console.error(e));
 }
+let origineFaite!: () => void; const origine = new Promise<void>(f => { origineFaite = f; });
 /** Part des paquets arrivée, au poids des fichiers (photos et ciel 1,5 Mo, modèles 9 Mo environ : textures-hd.md). */
 function partPaquets(): number {
   const h = hdEtat(), p = prochesEtat();
@@ -179,7 +175,7 @@ export async function chauffer(): Promise<void> {
   await essaie(async () => { for (let f = 0; f < 1;) { f = FIGE ? 0 : world.avancer(); fait(f); await (FIGE ? new Promise(() => {}) : souffle()); } });
   await etape('visages'); await essaie(() => people.ready);
   await essaie(() => { setNowMs(performance.now()); syncNet(nowMs); });
-  await preparer('');
+  await preparer(''); origineFaite();
   if (basse) { await calibrerTout('reglage-1'); if (pixelRatio > PR_MIN) demanderPaquets(); }
   await attendrePaquets();
   await preparer('-2');
@@ -206,7 +202,7 @@ function calibrer(now: number): void {
 let regle: (() => void) | null = null;
 async function calibrerTout(nom: string): Promise<void> {
   if (nom !== 'reglage') await etape(nom);
-  await new Promise<void>(f => { regle = f; calib = calibrage(NIVEAUX, NIVEAU_0); });
+  await new Promise<void>(f => { regle = f; calib = calibrage(NIVEAUX, Math.max(0, NIVEAUX.findIndex(v => v <= pixelRatio + 1e-6))); });
 }
 /** Tout est prêt : l'accueil apparaît ; un départ demandé avant (page de test) est donné tout de suite. */
 function partir(): void {

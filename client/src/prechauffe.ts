@@ -60,28 +60,34 @@ export function aPreparer(scene: THREE.Object3D, vus: Map<THREE.Object3D, string
   return l;
 }
 const TRANCHE_MS = 24;
-/** Demande les programmes de `objets`, sans rien dessiner ni attendre le compilateur ; `trame` : la variante tramée du décor. */
-export async function demanderProgrammes(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, objets: Dessinable[], trame: <T>(f: () => T) => T, pause: Pause, fait: Fait): Promise<void> {
-  let i = 0;
+// Part du temps d'un programme passée à écrire et confier son texte ; le reste est au compilateur (émulation : 0,55 s sur 1,95)
+const PART_TEXTE = 0.3;
+/** Demande les programmes de `objets` dans chaque variante du décor, puis les attend, sans rien dessiner. Là où le compilateur travaille
+ *  à côté du fil principal (KHR_parallel_shader_compile), ils se lient ensemble et on ne fait que regarder ; ailleurs chaque tranche
+ *  attend les siens : tous demandés d'abord, le premier regard attendrait les cent autres d'un bloc. `faits` : ceux déjà attendus.
+ *  Rien de fini pendant `patience` ms : on n'attend plus, le premier dessin attendra. */
+export async function lierProgrammes(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, objets: Dessinable[], variantes: ((f: () => void) => void)[], faits: Set<unknown>, pause: Pause, fait: Fait, patience = 20000): Promise<void> {
+  type Prog = { isReady(): boolean; getUniforms(): unknown };
+  const n0 = faits.size, attendus = () => ((renderer.info.programs ?? []) as unknown as Prog[]).filter(p => !faits.has(p));
+  let demande = 0; const total = Math.max(1, objets.length * variantes.length);
+  /** Prend ce qui est lié, `TRANCHE_MS` au plus ; rend ce qui reste. */
+  const prendre = (): number => {
+    const t0 = performance.now(); let reste = 0;
+    for (const p of attendus()) if (performance.now() - t0 < TRANCHE_MS && p.isReady()) { p.getUniforms(); faits.add(p); } else reste++;
+    const lies = faits.size - n0; fait(demande / total * (PART_TEXTE + (1 - PART_TEXTE) * (lies + reste ? lies / (lies + reste) : 1)));
+    return reste;
+  };
   // le lot est donné à `compile` comme un faux parent : ses objets ne quittent pas la scène, dont les lumières et la brume servent
   const lot: Dessinable[] = [], parent = { traverse: (f: (o: THREE.Object3D) => void) => lot.forEach(f), traverseVisible: () => {} } as unknown as THREE.Object3D;
-  while (i < objets.length) {
-    const t0 = performance.now();
-    trame(() => { do { lot.length = 0; lot.push(...objets.slice(i, i += 4)); renderer.compile(parent, camera, scene); } while (i < objets.length && performance.now() - t0 < TRANCHE_MS); });
-    fait(Math.min(1, i / objets.length)); await pause();
+  for (const variante of variantes) for (let i = 0; i < objets.length;) {
+    const t0 = performance.now(), i0 = i;
+    variante(() => { do { lot.length = 0; lot.push(...objets.slice(i, i += 4)); renderer.compile(parent, camera, scene); } while (i < objets.length && performance.now() - t0 < TRANCHE_MS); });
+    demande += Math.min(i, objets.length) - i0; await pause();
+    prendre(); await pause();
   }
-}
-/** Attend les programmes demandés : le compilateur du téléphone, à côté du fil principal quand il sait le faire
- *  (KHR_parallel_shader_compile), sinon l'un après l'autre ici. `faits` : ceux déjà attendus. Rien de fini pendant `patience` ms : on
- *  n'attend plus, le premier dessin attendra. */
-export async function attendreProgrammes(renderer: THREE.WebGLRenderer, faits: Set<unknown>, pause: Pause, fait: Fait, patience = 20000): Promise<void> {
-  const tous = (renderer.info.programs ?? []) as unknown as { isReady(): boolean; getUniforms(): unknown }[], n0 = faits.size;
-  let reste = tous.filter(p => !faits.has(p)), dernier = performance.now(); const total = reste.length;
-  while (reste.length) {
-    const t0 = performance.now(), avant = reste.length;
-    reste = reste.filter(p => { if (performance.now() - t0 > TRANCHE_MS || !p.isReady()) return true; p.getUniforms(); faits.add(p); return false; });
-    fait((faits.size - n0) / total);
-    if (reste.length < avant) { dernier = performance.now(); await pause(); }
+  for (let reste = prendre(), dernier = performance.now(); reste;) {
+    const avant = reste; reste = prendre();
+    if (reste < avant) { dernier = performance.now(); await pause(); }
     else if (performance.now() - dernier > patience) { console.warn('programmes : le compilateur ne répond plus'); return; }
     else await new Promise(f => setTimeout(f, 20));
   }

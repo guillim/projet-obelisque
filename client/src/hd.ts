@@ -232,6 +232,10 @@ interface Ctx { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE
 // T444 : derrière l'écran de chargement (hdAccueil), les paquets sont envoyés par larges bandes, sans fondu, et le débit n'est pas jugé
 // (l'attente est bornée par boucle.ts) ; la partie lancée, 64 Ko par image et fondus, comme avant
 let accueil = false;
+// T444 : la pose des photos attend que les matières d'origine soient préparées (programmes liés et dessinés une fois) : si le garde-fou
+// retire les photos en jeu, elles reviennent sans rien lier (règle T34)
+let porte: Promise<void> = Promise.resolve(), retenue = false;
+export function hdRetenirPose(p: Promise<void>): void { retenue = true; porte = p.then(() => { retenue = false; }); }
 export function hdAccueil(v: boolean): void { accueil = v; }
 let ctx: Ctx | null = null, annule: AbortController | null = null, enCours: THREE.Texture[] = [];
 const cible: Record<Mat, number> = { pierre: 0, calcaire: 0 };
@@ -311,14 +315,29 @@ async function poser(genre: Genre): Promise<void> {
   await c.renderer.compileAsync(tmp, c.camera, c.scene);
   etat.compileMs.push(Math.round(performance.now() - t0));
   if (etat.etat === 'ignore') return;   // coupé entre-temps
-  for (const { m, hd } of cibles) m.material = hd;
+  if (!masque) for (const { m, hd } of cibles) m.material = hd;
 }
+/** T444 : pari du départ perdu (finesse.ts). Les photos sont déjà au GPU : les matières d'origine, liées elles aussi, reprennent leur
+ *  place, et les photos reviennent en fondu quand la finesse s'est tenue au-dessus du minimum, comme un paquet qui attend. */
+let masque = false;
+function habiller(photos: boolean): void {
+  ctx!.scene.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; const e = inscrits.find(x => x.hd && (photos ? x.base : x.hd) === m.material); if (e) { m.material = photos ? e.hd! : e.base; accorder(m.material); } });
+}
+export function hdMasquer(): void {
+  if (!ctx || masque || !hdActif()) return;
+  masque = true; stableDepuis = 0; habiller(false); hdU.hdMur.value = hdU.hdMonu.value = 0;
+  etat.etat = 'attente'; etat.raison = 'finesse au minimum';
+}
+function demasquer(): void { masque = false; habiller(true); etat.etat = etat.poses.length ? 'actif' : 'charge'; etat.raison = ''; }
 
 // Finesse au minimum au départ (T74, 22 déc. : l'iPhone du propriétaire, qui tient 60 i/s à x2, est une fois parti à x0,75 puis
 // remonté ; le refus définitif d'avant lui aurait retiré les deux paquets pour toute la partie). On attend : rien n'est chargé
 // tant que la finesse est au minimum ; les paquets partent quand elle s'est tenue au-dessus STABLE_MS de suite (hdTick). Un
 // téléphone qui reste au minimum ne charge rien ; un paquet retiré par le garde-fou une fois chargé reste retiré (hdCouper).
 const STABLE_MS = 4000;
+// photos cachées par un pari perdu (hdMasquer) : le temps qu'elles auraient mis à venir. Revenues à 5 s, cinq téléphones simulés de
+// finesse.test.ts passaient 4 s de plus sous 50 i/s
+const RETOUR_MS = 8000;
 let stableDepuis = 0, lever: ((ok: boolean) => void) | null = null;
 function attendreFinesse(c: Ctx): Promise<boolean> {
   if (!c.degrade()) return Promise.resolve(true);
@@ -326,12 +345,12 @@ function attendreFinesse(c: Ctx): Promise<boolean> {
   return new Promise(f => { lever = f; });
 }
 /** Vrai tant que les paquets attendent que la finesse quitte le minimum, même si les photos, elles, sont écartées (?hd=0, ASTC absent). */
-export const hdAttendFinesse = (): boolean => lever !== null;
+export const hdAttendFinesse = (): boolean => lever !== null || masque;
 function veiller(now: number): void {
-  if (!lever || !ctx) return;
+  if ((!lever && !masque) || !ctx) return;
   if (ctx.degrade()) stableDepuis = 0;
   else if (!stableDepuis) stableDepuis = now;
-  else if (now - stableDepuis >= STABLE_MS) { const f = lever; lever = null; f(true); }
+  else if (now - stableDepuis >= (masque ? RETOUR_MS : STABLE_MS)) { if (masque) demasquer(); if (lever) { const f = lever; lever = null; f(true); } }
 }
 async function charger(stable: Promise<boolean>): Promise<void> {
   const c = ctx!, q = params();
@@ -345,7 +364,7 @@ async function charger(stable: Promise<boolean>): Promise<void> {
   // coupé pendant l'attente (hdCouper) : la raison reste
   if (!await stable) return;
   etat.raison = ''; etat.etat = 'charge'; annule = new AbortController();
-  let premier = true;
+  let premier = true, suite: Promise<void> = Promise.resolve();
   try {
     for (const mat of ORDRE) {
       const tex: THREE.ExternalTexture[] = []; enCours = tex;
@@ -367,12 +386,20 @@ async function charger(stable: Promise<boolean>): Promise<void> {
         etat.octetsGpu += k.niveaux.reduce((s, m) => s + m.data.byteLength, 0);
       }
       TEX[mat].forEach((u, i) => { u.value = tex[i]; }); enCours = [];
-      await poser(GENRE[mat]);
+      const pose = suite.then(() => porte).then(async () => {
+        if ((etat.etat as string) === 'ignore') return;
+        await poser(GENRE[mat]);
+        if ((etat.etat as string) === 'ignore') return;
+        if (!masque) etat.etat = 'actif';
+        etat.poses.push(mat); cible[mat] = 1;
+        if (c.instantane) hdTick(FONDU_S);
+      });
+      // la pose retenue (porte) n'arrête pas les téléchargements suivants
+      suite = pose; pose.catch(() => undefined);
+      if (!retenue) await pose;
       if ((etat.etat as string) === 'ignore') return;
-      etat.etat = 'actif'; etat.poses.push(mat); cible[mat] = 1;
-      if (c.instantane) hdTick(FONDU_S);
     }
-    await chargerCiel(premier);
+    await chargerCiel(premier); await suite;
   } catch (e) {
     for (const t of enCours) liberer(t);   // textures déjà envoyées d'un matériau incomplet
     // seules les textures photo quittent la file : celles du paquet des personnes (T74) y restent et finissent d'être envoyées
@@ -430,13 +457,13 @@ export function hdTick(force?: number): void {
   const t0 = performance.now(), vite = accueil && force === undefined;
   do cielEnRoute = ciel?.tick(force, vite) ?? false; while (vite && cielEnRoute && performance.now() - t0 < 8);
   const k = accueil ? 1 : dt / FONDU_S;
-  if (hdU.hdMur.value < cible.pierre) hdU.hdMur.value = Math.min(cible.pierre, hdU.hdMur.value + k);
-  if (hdU.hdMonu.value < cible.calcaire) hdU.hdMonu.value = Math.min(cible.calcaire, hdU.hdMonu.value + k);
+  if (!masque && hdU.hdMur.value < cible.pierre) hdU.hdMur.value = Math.min(cible.pierre, hdU.hdMur.value + k);
+  if (!masque && hdU.hdMonu.value < cible.calcaire) hdU.hdMonu.value = Math.min(cible.calcaire, hdU.hdMonu.value + k);
 }
 /** Retour aux textures actuelles (garde-fou de fluidité) : matériaux de base reposés, textures et variantes libérées. */
 export function hdCouper(raison: string): void {
   if (!ctx || etat.etat === 'ignore' || etat.etat === 'repos') return;
-  annule?.abort(); ignorer(raison);
+  annule?.abort(); ignorer(raison); masque = false;
   if (lever) { const f = lever; lever = null; f(false); }
   for (const e of envois.splice(0)) e.rate(new Error('coupé'));
   ctx.scene.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; const e = inscrits.find(x => x.hd === m.material); if (e) { m.material = e.base; accorder(e.base); } });

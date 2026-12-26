@@ -157,7 +157,11 @@ for (let i = 0; i < PED_N; i++) { const p = placeDe(i); people.look(SLOT_PED + i
 // Concert (T24, shared/concert.ts) : 150 spectateurs déterministes, dessinés à part (concert.ts) ; promo[k] : spectateur porté par la
 // place de réserve PED_AMB + k (-1 libre). pedOn[i] : le promeneur i est affiché et simulé (les pedVus premiers et les places occupées).
 await etape('concert');
-export const crowd = reserver(asseoirPlace(addAmbient(makeCrowd(), world.props))), concertView = buildConcertView(people, crowd, people.crowd(crowd.n), SLOT_SINGER, SLOT_SPEC, NEAR_SPEC);
+export const crowd = reserver(asseoirPlace(addAmbient(makeCrowd(), world.props)));
+await etape('foule-corps');
+const corpsFoule = people.crowd(crowd.n);
+await etape('concert-vue');
+export const concertView = buildConcertView(people, crowd, corpsFoule, SLOT_SINGER, SLOT_SPEC, NEAR_SPEC);
 goals.public = crowd;   // T311 : des promeneurs vont se joindre au public
 export const promo = new Int16Array(PROMO_N).fill(-1), promoCalm = new Float32Array(PROMO_N), pedOn = new Uint8Array(PED_N);
 export const shown = (i: number) => pedOn[i] === 1;

@@ -63,7 +63,7 @@ if (TEST || BOUCLE) {
     pret: () => pret,
     chargement: () => ({ annonces, durees: durees() }),   // T444
     chauffe: () => chauffe,
-    garde: (on: boolean) => { setGardeOn(on, true); },
+    garde: (on: boolean) => { setGardeOn(on); },
     finesse: (r: number) => { forcerFinesse(r); },
     mode: () => mode,
     carLod: (i: number) => fleet.lod(i),

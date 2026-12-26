@@ -1,6 +1,6 @@
 // T298 : le chargeur du paquet des personnes (paquet.ts) joué en entier, le réseau, la file d'envoi (hd.ts) et le décodage
-// remplacés : ce qui est demandé avant le toucher et dans quel ordre, ce qui est posé derrière l'écran d'accueil, ce que le
-// départ attend, et les cas où rien ne doit changer (finesse au minimum, économie de données, fichier manquant).
+// remplacés : ce qui est demandé avant le toucher et dans quel ordre, ce qui est posé derrière l'écran de chargement,
+// et les cas où rien ne doit changer (finesse au minimum, économie de données, fichier manquant).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fichierPaquet, nomPaquet } from './paquet-commite';
 import MONDE from '../src/jeu/monde.ts?raw';
@@ -41,7 +41,8 @@ async function monter(o: Options = {}) {
     p, demandes, poses, noms: () => demandes.map(d => d.nom), doublures: () => doublures,
     inscrire: () => p.prochesInscrire(gens as never, () => 0),
     lacher: () => { for (const f of attente.splice(0)) f(); },
-    toucher: (stable = true) => suite!({ stable: Promise.resolve(stable), instantane: false }),
+    /** Ce que `hdDemarrer` lance à côté des photos. */
+    paquets: (stable = true) => suite!({ stable: Promise.resolve(stable), instantane: false }),
   };
 }
 afterEach(() => { vi.unstubAllGlobals(); vi.doUnmock('../src/hd'); vi.doUnmock('../src/personnages/proches'); vi.doUnmock('../src/blob'); });
@@ -62,21 +63,20 @@ describe('avant le toucher', () => {
     expect(j.poses).toEqual([]);
     j.lacher();
   });
-  it('le calibrage fini : le joueur posé, le départ rendu sans attendre les autres, qui sont posés ensuite sur tous d\'un coup', async () => {
+  it('le jeu monté : le joueur posé le premier, les autres ensuite, tous d\'un coup sur tout le monde (T444)', async () => {
     const j = await monter({ retenus: n => modeleDe(n) !== MOI.nom });
     j.inscrire(); await vider();
-    let rendu = false; const depart = j.p.prochesAvance({} as never, () => false)!.then(() => { rendu = true; });
+    j.p.prochesAvance({} as never); const fin = j.paquets();
     await vider();
-    expect(rendu).toBe(true);
     expect(j.poses).toEqual([{ nom: MOI.nom, tout: true }]);
     // un modèle retenu à la fois : autant de lâchers que de modèles après celui du joueur
     for (let k = 1; k < NM; k++) { j.lacher(); await vider(); }
-    await depart;
+    await fin;
     expect(j.poses).toEqual(ORDRE.map(nom => ({ nom, tout: true })));
     expect(j.doublures()).toBe(NM);
     expect(j.p.prochesEtat().modeles).toEqual(ORDRE);
     // le toucher ensuite ne redemande et ne repose rien
-    await j.toucher(); await vider();
+    j.p.prochesPartie(); await vider();
     expect(j.noms().length).toBe(1 + 4 * NM); expect(new Set(j.noms()).size).toBe(1 + 4 * NM);
     expect(j.poses.length).toBe(NM);
     expect(j.p.prochesEtat().etat).toBe('actif'); expect(j.p.prochesEtat().raison).toBe('');
@@ -84,12 +84,10 @@ describe('avant le toucher', () => {
   it('toucher au milieu : ce qui est posé avant l\'est sur tous d\'un coup, la suite personne par personne, rien demandé deux fois', async () => {
     const j = await monter({ retenus: n => ORDRE.indexOf(modeleDe(n)) >= 2 });
     j.inscrire(); await vider();
-    // le second modèle (l'autre sexe), déjà là en entier, est posé avant que le départ soit rendu ; jamais un troisième
-    await j.p.prochesAvance({} as never, () => false);
+    j.p.prochesAvance({} as never); const fin = j.paquets(); await vider();
     expect(j.poses).toEqual([{ nom: ORDRE[0], tout: true }, { nom: ORDRE[1], tout: true }]);
-    await vider();
-    expect(j.poses.length).toBe(2);
-    const fin = j.toucher(); await vider();
+    // l'attente du réseau est bornée (boucle.ts) : la partie part avec ces deux-là
+    j.p.prochesPartie();
     for (let k = 2; k < NM; k++) { j.lacher(); await vider(); }
     await fin;
     expect(j.poses).toEqual(ORDRE.map((nom, k) => ({ nom, tout: k < 2 })));
@@ -97,16 +95,7 @@ describe('avant le toucher', () => {
   });
 });
 
-describe('départ retenu', () => {
-  it('tout le paquet déjà là : le départ n\'attend que le joueur et le modèle de l\'autre sexe', async () => {
-    const j = await monter();
-    j.inscrire(); await vider();
-    expect(j.noms().length).toBe(1 + 4 * NM);
-    await j.p.prochesAvance({} as never, () => false);
-    expect(j.poses).toEqual([{ nom: ORDRE[0], tout: true }, { nom: ORDRE[1], tout: true }]);
-    await vider();
-    expect(j.poses).toEqual(ORDRE.map(nom => ({ nom, tout: true })));
-  });
+describe('copie locale', () => {
   it('copie locale lente : rendue à qui a la patience d\'un fichier demandé d\'avance, pas dans le délai ordinaire', async () => {
     const { cacheProches, empreinte } = await import('../src/personnages/paquet-cache');
     const buf = new TextEncoder().encode('contenu du fichier').buffer as ArrayBuffer, e = await empreinte(buf, crypto.subtle);
@@ -122,13 +111,12 @@ describe('départ retenu', () => {
 });
 
 describe('ce qui ne change pas', () => {
-  it('finesse calibrée au minimum : plus rien demandé d\'avance, rien posé avant le toucher ; puis tout le paquet une fois la finesse tenue', async () => {
-    const j = await monter({ retenus: () => true });
+  it('finesse au minimum : rien posé avant le toucher ; puis tout le paquet une fois la finesse tenue, personne par personne', async () => {
+    const j = await monter({ retenus: () => true, finesse: '0.75' });
     j.inscrire(); await vider();
-    expect(j.p.prochesAvance({} as never, () => true)).toBeNull();
     j.lacher(); await vider();
     expect(j.noms().length).toBe(5); expect(j.poses).toEqual([]);
-    const fin = j.toucher(); await vider();
+    j.p.prochesPartie(); const fin = j.paquets(); await vider();
     for (let k = 1; k < NM; k++) { j.lacher(); await vider(); }
     await fin;
     expect(j.poses).toEqual(ORDRE.map(nom => ({ nom, tout: false })));
@@ -146,8 +134,7 @@ describe('ce qui ne change pas', () => {
   it('économie de données : rien n\'est demandé, ni avant ni après le toucher', async () => {
     const j = await monter({ economie: true });
     j.inscrire(); await vider();
-    expect(j.p.prochesAvance({} as never, () => false)).toBeNull();
-    await j.toucher(); await vider();
+    j.p.prochesAvance({} as never); await j.paquets(); await vider();
     expect(j.noms()).toEqual([]); expect(j.poses).toEqual([]);
     expect(j.p.prochesEtat().etat).toBe('ignore');
   });
@@ -155,15 +142,11 @@ describe('ce qui ne change pas', () => {
     // T303 : chaque modèle garde le préfixe de sa version (`v` du manifeste), lu par `nomPaquet`
     const MANQUE = `${nomPaquet(`${ORDRE[2]}-geo`)}.txt`, j = await monter({ absents: n => n === MANQUE });
     j.inscrire(); await vider();
-    await j.p.prochesAvance({} as never, () => false); await vider();
+    j.p.prochesAvance({} as never); await j.paquets(); await vider();
     expect(j.poses.map(x => x.nom)).toEqual(ORDRE.slice(0, 2));
-    const n = j.noms().length;
-    await j.toucher(); await vider();
-    expect(j.poses.length).toBe(2);
     expect(j.noms().filter(x => x === MANQUE).length).toBeLessThanOrEqual(2);
     // le fichier a bien été demandé : sans cela « manquant » ne dirait rien (l'essai passait à côté avec un seul préfixe)
     expect(j.noms()).toContain(MANQUE);
-    expect(j.noms().length).toBe(n);
     expect(j.p.prochesEtat().raison).toMatch(/^incomplet : HTTP 404/);
   });
 });

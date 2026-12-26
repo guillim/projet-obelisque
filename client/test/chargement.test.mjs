@@ -45,6 +45,8 @@ describe('T94 : écran de chargement dans la page', () => {
     e = essai(); e.ecoute.load(); expect(e.minuteries.map(m => m.ms)).toEqual([45000, 3000]); expect(e.c.className).toBe(''); e.minuteries[1].f(); expect(e.c.className).toBe('panne');
     // 45 s sans jeu : RECHARGER sous la barre ; un échec constaté ensuite le remplace, pas l'inverse
     e = essai(); e.minuteries[0].f(); expect(e.c.className).toBe('lent'); e.ecoute.load(); e.minuteries[1].f(); expect(e.c.className).toBe('panne'); e.minuteries[0].f(); expect(e.c.className).toBe('panne');
+    // T444 : le script du jeu tourne et se monte par tranches, après « load » : c'est lui qui veille (chargement.ts), la page se tait
+    e = essai(); e.c.dataset.vit = '1'; e.ecoute.error(); e.ecoute.load(); for (const m of e.minuteries) m.f(); expect(e.c.className).toBe('');
     // jeu monté : plus rien
     e = essai(); e.c.dataset.ok = '1'; e.ecoute.error(); e.ecoute.load(); for (const m of e.minuteries) m.f(); expect(e.c.className).toBe('');
     for (const classe of ['panne', 'lent']) expect(style).toContain(`#charge.${classe} button`);
@@ -84,27 +86,24 @@ describe('T94 : le script du jeu passe derrière la page à la construction', ()
   });
 });
 
-describe('T94 : le même écran sert à l\'attente du préchauffage (prechauffe.ts)', () => {
+describe('T94 : l\'écran s\'en va quand tout est prêt (prechauffe.ts)', () => {
   const monter = () => { const e = { dataset: {}, className: '', style: { display: '' } };
     vi.stubGlobal('document', { getElementById: id => id === 'charge' ? e : null }); vi.stubGlobal('window', globalThis); return { e, i: indicateur() }; };
-  it('jeu monté : fondu (.fini), retrait à la fin du fondu ; un toucher pendant le fondu le ramène et annule le retrait', () => {
+  it('jeu monté : fondu (.fini), retrait à la fin du fondu', () => {
     vi.useFakeTimers(); const { e, i } = monter(); const finDuFondu = (target = e) => e.ontransitionend({ target });
     i.fondre(false); expect(e).toMatchObject({ className: 'fini', dataset: { ok: '1' }, style: { display: '' } });
     // fil principal occupé : le fondu (0,35 s) commence tard, l'écran attend sa fin, pas celle d'un élément qu'il contient
     vi.advanceTimersByTime(1500); finDuFondu({}); expect(e.style.display).toBe('');
     finDuFondu(); expect(e).toMatchObject({ className: '', style: { display: 'none' } });
-    // toucher en plein fondu : l'écran revient, la fin de la transition de retour et l'ancienne minuterie ne le retirent pas
-    i.fondre(false); vi.advanceTimersByTime(200); i.montrer(); expect(e).toMatchObject({ className: '', style: { display: '' } });
-    finDuFondu(); vi.advanceTimersByTime(5000); expect(e.style.display).toBe('');
-    i.cacher(); expect(e.style.display).toBe('none');
     // animations réduites : aucun fondu, donc aucun événement ; la minuterie retire l'écran, déjà transparent
-    i.montrer(); i.fondre(false); vi.advanceTimersByTime(1999); expect(e.style.display).toBe(''); vi.advanceTimersByTime(1); expect(e.style.display).toBe('none');
+    e.style.display = ''; i.fondre(false); vi.advanceTimersByTime(1999); expect(e.style.display).toBe(''); vi.advanceTimersByTime(1); expect(e.style.display).toBe('none');
     vi.useRealTimers(); vi.unstubAllGlobals();
   });
-  it('le montage du jeu se termine par le retrait de l\'écran : sans cet appel, la page afficherait son message d\'échec 3 s après son chargement', () => {
+  it('l\'écran s\'en va au départ possible, pas au montage ; tout de suite sur une page de test', () => {
     const lire = f => fs.readFileSync(new URL(`../src/jeu/${f}`, import.meta.url), 'utf8');
     expect(lire('crochets.ts').trimEnd().split('\n').at(-1)).toBe('monteFini();');
-    expect(lire('boucle.ts')).toContain('export const monteFini = (): void => charge.fondre(TEST);');
+    expect(lire('boucle.ts')).toContain('export const monteFini = (): void => { if (TEST) termine(); };');
+    expect(lire('boucle.ts')).toContain("pret = true; performance.mark('obelisque:pret'); termine();");
   });
   it('page de test : retiré tout de suite, sans fondu', () => {
     const { e, i } = monter(); i.fondre(true); expect(e).toMatchObject({ className: '', dataset: { ok: '1' }, style: { display: 'none' } }); vi.unstubAllGlobals();

@@ -11,7 +11,7 @@ export interface Unite { nom: string; etape: string; genre: Genre; ms: number }
 interface Suivi extends Unite { debut: number; fraction: number; duree: number }
 export interface Lecture { part: number; etape: string; resteS: number | null }
 /** Travail déjà mesuré à partir duquel la vitesse du téléphone est jugée connue (ms, au barème). */
-export const CONNU_MS = 900;
+export const CONNU_MS = 700;
 const PLAFOND_PART = 0.99;
 
 export class Avancement {
@@ -69,7 +69,7 @@ export class Avancement {
     if (this.affiche === null) this.affiche = r * 1.1;
     else {
       const a = this.affiche;
-      if (r <= a) this.affiche = Math.max(r, a - dt - (a - r) * Math.min(1, dt / 3000));
+      if (r <= a) this.affiche = Math.max(r, a - dt - (a - r) * Math.min(1, dt / 1500));
       else if (!this.muet) this.affiche = Math.max(a / 2, a - dt * Math.max(0.15, 1 - (r - a) / Math.max(1000, a)));
       this.muet = this.muet ? r > this.affiche * 1.15 + 1000 : r > this.affiche * 1.35 + 2000;
     }
