@@ -33,6 +33,7 @@ import { FEN_NOEL, FEN_REGLAGE, fenetresDeNuit, fenetresLoin } from './fenetres-
 import { DECALQUES, decalquesLampes } from './lampes-pierre';
 import { pharesDeNuit } from './phares';
 import { nuagesDeJour } from './nuages';
+import { vernisDuMonde } from '../cars-vernis';
 import { carteSol, lampesDuSol, niveauLampe, rythmeSol, solCompte, solDeNuit } from './sol-nuit';
 
 /** Réglages de la nuit (couleurs en hexadécimal sRGB). */
@@ -311,6 +312,7 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   fenetresDeNuit(L !== null, L === NUIT ? FEN_REGLAGE : FEN_NOEL);
   // T257 : phares et feux des voitures, leur lumière sur la chaussée (decor/phares.ts)
   pharesDeNuit(L !== null, scene);
+  vernisDuMonde(L === NUIT ? 'nuit' : L ? 'noel' : 'jour');
   // T395 : le sol se compte lui-même les lampes, le festival et les phares (decor/sol-nuit.ts)
   solDeNuit(L === NUIT ? 'nuit' : L ? 'noel' : null);
   // T92 : la toile de fond du concert s'éclaire elle-même davantage (sans cela, un trou noir derrière la chanteuse)

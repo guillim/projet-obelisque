@@ -99,7 +99,9 @@ describe('B454 (T224) — le vitrage cuit ne reçoit pas le soleil direct, à au
       const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; m.onBeforeCompile(sh as never, null as never);
       if (!sh.vertexShader.includes('vVernis')) continue;
       // le fragment prend ses deux gains du sommet, et la lumière directe du pixel passe par vSoleil
-      expect(sh.fragmentShader).toContain('radiance * ( vf * vVernis.x ) + directionalLights[ 0 ].color * ( vs * vVernis.y )'); expect(sh.fragmentShader).toContain('lumiere.color *= vSoleil;');
+      expect(sh.fragmentShader).toContain('vec3 vf3 = radiance * ( vf * vVernis.x * ( 1.0 - 0.500 * bosse ) );'); expect(sh.fragmentShader).toContain('indirectSpecular += vf3 + directionalLights[ 0 ].color * ( vs * vVernis.y )');
+      // T439 : le vernis net des voitures proches prend la même part du sommet (vitrage réduit, roues sans vernis)
+      expect(sh.fragmentShader).toMatch(/vernisNet\( cameraPosition \+ oe, Rm, vSoleil \) \* \( min\([^;]+\* \( vVernis\.x \* 0\.3846 \)/); expect(sh.fragmentShader).toContain('lumiere.color *= vSoleil;');
       // rien ne dépend plus de la place de la caméra : même vitre, même règle, à tout azimut
       expect(sh.vertexShader).not.toContain('reflect( normalize( ( modelMatrix');
       const l = (re: RegExp) => re.exec(sh.vertexShader)![1];

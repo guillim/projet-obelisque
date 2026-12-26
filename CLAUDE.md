@@ -1,6 +1,6 @@
 # Projet Obélisque — project memory
 
-Read this first. With `docs/domaines/`, it records what we are building, why each technical decision was made, and the rules that must keep holding. Update them whenever a decision changes. The shared task list, done and planned, is `PLAN.md`: every agent reads and updates it. Detailed technical history of each pass lives in `PROGRESS.md`.
+Read this first. With `docs/domaines/`, it records what we are building, why each technical decision was made, and the rules that must keep holding. Update them whenever a decision changes. The shared task list, done and planned, is `PLAN.md`: every agent reads and updates it. Technical history of each pass lives in `PROGRESS.md`.
 
 > **Look up the rules yourself, before you edit.** This file holds only what every task needs. The decisions, budgets, traps, file map, limits and checks of each part of the game are in `docs/domaines/`. Every agent, builder, reviewer or contributor, MUST open the domain file of each path it is about to touch and read it in full first: nobody will paste those rules in the brief.
 >
@@ -17,7 +17,7 @@ Read this first. With `docs/domaines/`, it records what we are building, why eac
 | `client/src/people.ts`, `client/src/personnages/`, `client/src/humans-data.ts`, `client/src/far-data.ts`, `client/src/yeux-data.ts`, `client/src/anim-data.ts`, `tools/humans/`, `tools/anim/` | `docs/domaines/personnages.md` |
 | `shared/maths.ts`, `shared/comportements/`, `shared/peds.ts`, `shared/but.ts`, `shared/npc.ts`, `shared/friend.ts`, `shared/crepes.ts`, `shared/camion.ts`, `shared/concert.ts`, `shared/foule-humeur.ts`, `shared/ambiance.ts`, `shared/pigeons.ts`, `client/src/concert.ts`, `client/src/concert-*.ts`, `client/src/crepes.ts`, `client/src/crowd-data.ts`, `client/src/foule-fin-data.ts`, `client/src/densite.ts`, `client/src/jeu/foule.ts`, `client/src/jeu/pnj.ts`, `client/src/personnages/` (it also draws the concert and ambient crowds), `tools/humans/foule.mjs` | `docs/domaines/comportements.md` |
 | `client/src/main.ts`, `client/src/graine.ts`, `client/src/jeu/`, `shared/gisant.ts`, `client/index.html`, `client/src/input.ts`, `client/src/tuning.ts`, `client/src/audio*.ts`, `client/src/guet.ts`, `client/src/emotes.ts`, `client/src/balloons.ts`, `shared/actor.ts`, `shared/cibles.ts`, `shared/hug.ts`, `shared/punch.ts`, `shared/chute.ts`, `shared/kick.ts`, `shared/coups.ts`, `shared/takedown.ts`, `shared/duo.ts`, `shared/passage.ts`, `shared/noel.ts`, `shared/glisse.ts`, `shared/biathlon.ts`, `shared/mosaique.ts`, `shared/festival.ts`, `shared/playa.ts`, `shared/cube.ts`, `client/src/techno.ts`, `shared/drones.ts`, `shared/balloon.ts`, `shared/emote.ts`, `shared/names.ts`, `shared/lap.ts`, `shared/walker.ts`, `shared/escalade.ts`, `shared/trottinette.ts`, `shared/montures.ts`, `shared/contourne.ts`, `shared/siege.ts`, `shared/sprint.ts` | `docs/domaines/jeu.md` |
-| `client/src/cars.ts`, `client/src/cars-hd.ts`, `client/src/cars-f1.ts`, `client/src/cars-moto.ts`, `client/src/cars-conducteur.ts`, `client/src/cars-coque.ts`, `client/src/cars-bouts.ts`, `shared/looping.ts`, `shared/drift.ts`, `shared/cabre.ts`, `shared/garees.ts`, `client/src/jeu/looping.ts`, `client/src/effects.ts`, `client/src/explosion.ts`, `client/src/debris.ts`, `client/src/jeu/explosions.ts`, `shared/explosion.ts`, `shared/dommages.ts`, `shared/contacts.ts`, `client/src/jeu/contacts.ts`, `client/src/battes.ts`, `client/src/jeu/batte.ts`, `client/src/jeu/voiture.ts`, `client/src/tuning.ts`, `shared/car.ts`, `shared/traffic.ts`, `shared/world.ts` (lanes, parked cars) | `docs/domaines/voitures.md` |
+| `client/src/cars.ts`, `client/src/cars-hd.ts`, `client/src/cars-f1.ts`, `client/src/cars-moto.ts`, `client/src/cars-conducteur.ts`, `client/src/cars-coque.ts`, `client/src/cars-vernis.ts`, `client/src/cars-bouts.ts`, `shared/looping.ts`, `shared/drift.ts`, `shared/cabre.ts`, `shared/garees.ts`, `client/src/jeu/looping.ts`, `client/src/effects.ts`, `client/src/explosion.ts`, `client/src/debris.ts`, `client/src/jeu/explosions.ts`, `shared/explosion.ts`, `shared/dommages.ts`, `shared/contacts.ts`, `client/src/jeu/contacts.ts`, `client/src/battes.ts`, `client/src/jeu/batte.ts`, `client/src/jeu/voiture.ts`, `client/src/tuning.ts`, `shared/car.ts`, `shared/traffic.ts`, `shared/world.ts` (lanes, parked cars) | `docs/domaines/voitures.md` |
 | `server/`, `shared/proto.ts`, `shared/instantane.ts`, `shared/diffusion.ts`, `client/src/net.ts`, `client/src/jeu/reseau.ts` | `docs/domaines/reseau.md` |
 | `client/src/prechauffe.ts`, `client/src/finesse.ts`, `client/src/jeu/boucle.ts`, `client/src/blob.ts`, `client/src/ycc.ts`, `tools/blob.py`, and any new mesh, texture, material or draw call, wherever it is | `docs/domaines/performance.md` |
 | `client/src/hd.ts`, `client/public/tex/`, `tools/tex/` | `docs/domaines/textures-hd.md` |
@@ -101,7 +101,7 @@ Only the decisions every task needs. All the others, with reasons and costs, are
 
 ## 5. Repository map
 
-The detailed map is the "Files" section of each domain file.
+The map is the "Files" section of each domain file.
 
 - `shared/`: deterministic simulation and protocol, no rendering imports (`shared/comportements/`: pedestrian behaviours).
 - `client/src/`: the game (`jeu/` loop, actions, interface; `personnages/`; `decor/`; one file per other subject). `client/test/`: tests.
@@ -125,7 +125,7 @@ cd tools/humans && node loin.mjs # → client/src/far-data.ts (always after pack
 
 ## 7. Checks before reporting
 
-All from `client/`, with `MULTI_PORT=<free port>`; one command runs the checks and prints a short summary (logs in `qa/.logs/`). Options and harness: `docs/domaines/tests.md`; what each script proves: "Checks" in its domain file.
+From `client/`, with `MULTI_PORT=<free port>`; one command runs the checks and prints a short summary (logs in `qa/.logs/`). Options and harness: `docs/domaines/tests.md`; what each script proves: "Checks" in its domain file.
 
 | When | Command |
 |---|---|
