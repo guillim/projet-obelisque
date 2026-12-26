@@ -35,8 +35,8 @@ describe('décor : la fenêtre des grands maillages', () => {
       m.onAfterRender(M.renderer, S, cam, m.geometry, m.material as THREE.Material, null as never); });
     return { tri, l }; };
   beforeAll(async () => { await import('../src/jeu/crochets'); M = await import('../src/jeu/monde'); await import('../src/jeu/rendu'); S = M.scene; M.world.hater();
-    // les corps intégrés à la page, sans nom et tirés au sort au chargement (11 000 à 13 500 triangles pour celui du joueur), ne sont pas du décor
-    S.traverse(o => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh && !m.name && m.geometry.attributes.aFw) m.name = 'proche-integre'; }); }, 120000);
+    // le corps du joueur, tiré au hasard au chargement (11 000 à 13 500 triangles selon le modèle), n'est pas du décor : compté, il faisait passer ou échouer le plafond au hasard
+    let corps = 0; S.traverse(o => { if ((o as THREE.Mesh).geometry?.attributes.aFw && !o.name) { o.name = 'proche-integre'; corps++; } }); expect(corps).toBeGreaterThan(0); }, 120000);
   const VUES = [[78, -64, 135], [65, -64, 180], [52, 157, 270], [0, 0, 0], [-65, -38, 0], [-90, 100, 300], [100, 0, 225]];
   const FENETRES = ['ornements', 'chantiers', 'mobilier-fixe', 'palais-pierre', 'looping', 't46-jardins', 'nuit-flaques', 'festival-corps', 'festival-lumieres', 't230-ailes'];
   it('tout triangle dont un bout peut être dans l’image est dans la plage dessinée ; la plage est rendue après', async () => {
@@ -77,8 +77,9 @@ describe('décor : la fenêtre des grands maillages', () => {
     avec.forEach((n, k) => { expect(n, VUES[k].join()).toBeLessThanOrEqual(PLAFOND[k]); expect(sans[k], 'le plafond échoue sans la fenêtre').toBeGreaterThan(PLAFOND[k]); });
   });
 });
-// mesuré le 26 déc. sans les corps des gens, le même compte à chaque lancement : 255 706, 231 943 et 302 962 (plus 1 %). Les plafonds d'avant,
-// 284 000, 261 000 et 331 500, comptaient ces corps tirés au sort : l'essai passait ou échouait au hasard
+// mesuré le 25 déc. (plus 2 %) : voir T391_MESURE. Relevé par T399 (était 280500, 253500, 328000) : le sol habité ajoute 3 800 à 7 700
+// triangles à ces trois vues (281 286, 258 239 et 328 428 mesurés, plus 1 %)
+// Rabaissés le 26 déc. : le corps du joueur, au hasard, était compté avec le décor ; sans lui, 255 704, 231 941 et 302 960 à chaque passage, plus 1 %
 const PLAFOND = [258500, 234500, 306000];
 
 describe('gens : promeneurs éloignés, ombre portée, toile de fond', () => {

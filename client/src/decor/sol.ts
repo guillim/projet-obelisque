@@ -151,9 +151,10 @@ export function contoursLointains(): THREE.Shape[] {
   // T271 : percé aussi sous le jardin des Tuileries, que couvre toujours une autre feuille (`tuileries-loin` ou le sol de la zone) :
   // par les trous que celle-ci a sous ses bassins, on voit alors le reflet, dessiné plus bas
   farNorth.holes.push(new THREE.Path([[118, -144], [535, -144], [560, -60], [560, 60], [535, 152], [118, 152]].map(([x, y]) => new THREE.Vector2(x, y))));
-  // T423 : de part et d'autre de la Madeleine, au-delà des 560 m, les immeubles n'avaient aucun sol : ouverts, on y voyait le ciel
-  const aile = (s: number) => new THREE.Shape([[36, 655], [58, 655], [58, 550], [84, 550], [84, 690], [36, 690]].map(([x, y]) => new THREE.Vector2(x * s, y)));
-  return [farNorth, farSouth, aile(1), aile(-1)];
+  // T423, T425 : de part et d'autre et au nord de la Madeleine, au-delà des 560 m, rien n'était dessiné : immeubles ouverts, ou rue Tronchet
+  // pas encore chargée, on y voyait le ciel
+  const madeleine = new THREE.Shape([[-84, 550], [-58, 550], [-58, 655], [58, 655], [58, 550], [84, 550], [84, 690], [-84, 690]].map(([x, y]) => new THREE.Vector2(x, y)));
+  return [farNorth, farSouth, madeleine];
 }
 /** Sol de la place (texture peinte × détail), bordures, sol lointain percé pour la Seine. */
 export function sols(d: Decor): void {
