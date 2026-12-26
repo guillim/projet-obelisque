@@ -52,6 +52,8 @@ class Facades:
         self.pignon = lambda a, b: True                                           # T402 : ce pignon, de `a` à `b`, est-il à dessiner ?
         self.P = ReliefRenvoi(O, PIERRE_SOLEIL, RENVOI, rebond)
         self.M = M = Murs(O, A.AL, A.AH)
+        self.balcons = BALCONS
+        self.souche_fine = True                                                   # couronnement et mitron des souches
         self.second_ton = True                                                    # deux tons de pierre pour les genres 'N' (trois appels)
         neuf = lambda: Maille(M.soleil.attrs, M.soleil.fixes)
         self.soleil, self.dos, self.ombre = M.soleil, neuf(), M.ombre              # murs au soleil ; murs qui lui tournent le dos ; ombre portée
@@ -153,7 +155,9 @@ class Facades:
                 if sc > sa + 1.0:
                     hs = f + 2.3 + 0.7 * ((k * 53 + graine * 17) % 7) / 7; q = [p(sc - 0.42, -rec - 0.2, 0), p(sc + 0.42, -rec - 2.9, 0)]
                     xa, xb, ya, yb = min(q[0][0], q[1][0]), max(q[0][0], q[1][0]), min(q[0][1], q[1][1]), max(q[0][1], q[1][1])
-                    F.bloc(xa, ya, xb, yb, f - 0.6, hs, BRIQUE, 'snoe'); F.bloc(xa - 0.08, ya - 0.08, xb + 0.08, yb + 0.08, hs, hs + 0.22, (214, 206, 190), 'hsnoe')
+                    F.bloc(xa, ya, xb, yb, f - 0.6, hs, BRIQUE, 'snoe')
+                    if not self.souche_fine: sc += pas; k += 1; continue
+                    F.bloc(xa - 0.08, ya - 0.08, xb + 0.08, yb + 0.08, hs, hs + 0.22, (214, 206, 190), 'hsnoe')
                     for j in (1,):                                              # T302 : un mitron par souche (trois avant), plus gros
                         q = p(sc, -rec - 0.6 - j * 0.95, 0); F.prisme(q[0], q[1], 0.21, 0.15, hs + 0.22, hs + 0.8, 3, (172, 124, 100), rot=math.atan2(ny, nx) + math.pi / 3)
                 sc += pas; k += 1
@@ -205,7 +209,7 @@ class Facades:
                     if not (coupes[0] if bo == 0 else coupes[1] if bo == L else 0) and self.pignon(p(bo, 0, 0), p(bo, -toit, 0)): P.plan([p(bo, 0, 12.0), p(bo, -toit, 12.0), p(bo, -toit, h), p(bo, 0, h)], pi, (tx * sg, ty * sg, 0), 0.94)
             if relief == 2:
                 if d != 1:                                                       # balcons filants des 2e et 5e étages : dalle et garde-corps
-                    for k in BALCONS[(im * 3 + graine) % len(BALCONS)]:
+                    for k in self.balcons[(im * 3 + graine) % len(self.balcons)]:
                         z = A.RDC + k * A.ETAGE
                         if z + 2.0 > h: continue
                         saillie(P, sa + 0.15, sb - 0.15, z - 0.12, z + 0.08, 0.55, pc, 'hb' + bouts)

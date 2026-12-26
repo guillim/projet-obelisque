@@ -3,7 +3,7 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 5, zone: {
   nom: "havre",
-  version: 5,
+  version: 6,
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
@@ -17,5 +17,5 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 5, zone: {
   remplace: ["zone-haussmann-loin-havre-sol", "zone-haussmann-loin-havre-volumes", "zone-haussmann-loin-havre-mur", "zone-haussmann-loin-havre-mur-dos", "zone-haussmann-loin-havre-mur-ombre"],
   parent: "haussmann",
   sansPlace: 0,
-  repli: ["repli-sol", "repli-volumes", "repli-mur", "repli-mur-dos", "repli-mur-b", "repli-mur-dos-b", "repli-magasin", "repli-magasin-soleil", "repli-magasin-ombre", "repli-feuilles"],
+  repli: ["repli-sol", "repli-volumes", "repli-mur", "repli-mur-dos", "repli-mur-b", "repli-magasin", "repli-magasin-soleil", "repli-magasin-ombre", "repli-feuilles"],
 } };

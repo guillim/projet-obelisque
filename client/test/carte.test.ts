@@ -1,6 +1,7 @@
 // Carte du joueur (T471) : positions justes, lieux du catalogue tous dessinés et nommés, rien de secret, et rien ne tourne une fois fermée.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ZONES, type ZoneCat } from '@shared/zones';
+import { HORS_JEU } from '@shared/lieux';
 import { CABINES } from '@shared/passage';
 import { BORDS, cadrer, coins, corps, decoder, entre, lieux, placer, SIGNES, surLieu, versAngle, versNord, type Nom, type Pt, type Vue } from '../src/jeu/carte-plan';
 import { REPERES } from '../src/jeu/carte-data';
@@ -58,6 +59,11 @@ describe('les lieux viennent du catalogue', () => {
     expect([surLieu(avant.L, ...p), surLieu(apres.L, ...p)]).toEqual([false, true]);
     const P = placer(tri(apres.L), apres.v, large, new Map(), () => false); expect(P.some(q => q.nom.t === 'Place d\'essai')).toBe(true);
     expect(ex(apres.v)).toBe(true); expect(apres.v.k).toBeLessThanOrEqual(avant.v.k);
+  });
+  it('les lieux bâtis mais pas encore ouverts entreront sans retouche : tous nommés à l\'ouverture', () => {
+    const { L, v } = ouverture([...ZONES, ...HORS_JEU], 667, 375), P = placer(tri(L), v, large, new Map(), (e, n) => surLieu(L, e, n)).map(p => p.nom.t);
+    for (const z of HORS_JEU) for (const n of z.carte.noms) expect(P).toContain(n[0]);
+    expect(surLieu(lieux(ZONES), ...versNord(-588, 930))).toBe(ZONES.some(z => z.nom === 'augustin'));
   });
   it('une zone que le serveur ne connaît pas encore reste fermée', () => {
     expect(lieux(ZONES, z => z.proto <= 2).map(l => l.ouvert)).toEqual([true, ...ZONES.map(z => z.proto <= 2)]);

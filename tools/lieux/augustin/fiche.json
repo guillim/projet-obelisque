@@ -35,6 +35,7 @@
       "gorge": 14.0,
       "hauteur": 22.0,
       "maisons": true,
+      "relief": 1.5,
       "etages_max": 7,
       "portee": 38.0,
       "sol": [

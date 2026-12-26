@@ -6716,6 +6716,15 @@ JOUER : l'accueil disparaît dans la tâche même du toucher (6 à 155 ms selon 
 - Pièces communes : `brouillon.py` passe par une méthode `fermer_rue` (même dessin par défaut), `voisin.elaguer` ignore les enfants `horsJeu`. `haussmann` et `havre` rebâtis depuis un relevé du jour avec et sans ces changements : empreintes identiques (2188c37f…, 0210e877…).
 - Portes essayées sur `defautsChaine` avec l'aire de `haussmann` prolongée : 40, 55 et 60 m à l'ouest du carrefour refusées (56 à 67 m de la porte de la rue du Havre) ; 66, 72, 100 et 175 m acceptées pour celle-ci ; aire pleine largeur au carrefour refusée (`havre` et `haussmann` se voient).
 - Aucune suite de rendu lancée ; sonde `lieu.mjs --vue` seule.
+
+## T470 — Les monuments d'augustin : église, cavalière, chapelle et square (26 déc., builder-visual, branche locale `t456-monuments`)
+
+- Dessin, budgets et limites : `docs/lieux/augustin.md` ; cotes et photos regardées : `docs/details-augustin.md`.
+- `Sculpte` (`zones_royale_eglise.py`) lit son atlas par `self.uv` : l'église de la rue Royale posée avec l'ancien et le nouveau fichier donne les mêmes maillages (3 247 et 3 309 triangles, même empreinte). `voisin.elaguer` coupe aussi les matériaux `z-monument*`, que seul ce lieu porte.
+- `client/test/augustin.test.mjs` : hauteurs du fronton, de la lanterne et de la chapelle ; statue à deux niveaux de même boîte ; cour atteinte par le passage seul (mur témoin). Ses trois essais échouent sur le paquet de T454.
+- Paquet laissé en v1 : hors du jeu, aucun téléphone ne l'a jamais chargé.
+- Crédit IGN BD TOPO (Licence Ouverte 2.0) ajouté à `README.md` et à l'écran de départ.
+- Aucune suite de rendu lancée ; vues prises en rendu logiciel, le lieu seul. Rien sur iPhone.
 ## T453 — Gare Saint-Lazare : portes, verre qui reflète, les deux œuvres des cours (26 déc., builder-visual, branche locale `t453-gare`)
 
 - **Reflets.** Essayer la carte d'environnement (`t38-vitres`) ne suffit pas sur une vitre plane : un seul ton de ciel, presque immobile. Retenu : baie percée et panneau peint de l'immeuble d'en face posé derrière à la distance du miroir, vitre à demi fondue devant (`vitrage.py`, `docs/lieux/havre.md`, `lumiere.md`). Le relief des ouvrants et des œuvres rétrécit vers un point caché (`PIVOT`), pas vers le sol : les boîtiers glissaient sinon le long de la pile entre 19 et 24 m.
@@ -6723,6 +6732,15 @@ JOUER : l'accueil disparaît dans la tâche même du toucher (6 à 155 ms selon 
 - **Mesuré** (`node test/lieu.mjs havre`, v4 → v5) : triangles au pire 55 071 → 56 969 (95 %) ; appels 30 → 34 ; octets 1 444 100 → 1 606 424 (77 %) ; textures 21,1 → 22,1 Mio sur 24 (92 %). Barrières et potelets de bout de rue allégés pour cela.
 - **Témoins.** `havre.test.mjs` : à travers un trumeau la pierre arrête le rayon ; sans son solide, l'œuvre se traverse. `t442.test.mjs` lit aussi le maillage de verre, les arcades de l'hôtel n'étant plus peintes sur le mur.
 - **Non vérifié** : temps d'image (verre fondu en deux appels, plein écran à 3 m des portes), iPhone, nuit, à plusieurs ; `regression`, `multi`, `ab`, `perf` non lancés.
+
+## T451 — Relief des immeubles haussmanniens ordinaires (26 déc., builder-visual, branche locale `t451-relief`)
+
+- **Où** : `tools/lieux/commun/facade_relief.py` (nouveau), `maisons.py` (réécrit), `brouillon.py`, `fermetures.py`, `mobilier_rue.py`, `plan_lieu.py` ; histoire et chiffres dans `docs/lieux/haussmann.md`, T451.
+- **Peintre** : `Modele` garde une hauteur, une couleur et un masque ; `coller` éclaire, cherche les ombres portées et l'occlusion, puis réduit. Tout l'atlas en 1,6 s.
+- **Ordre de construction** : enfant puis parent, deux tours, `augustin`, `havre`, `haussmann`, `tronchet`, `royale` ; mêmes empreintes au second tour. À une version neuve, l'enfant lit le paquet de son parent à la nouvelle version : y copier l'ancien d'abord.
+- **Pièges** : un maillage vide disparaît du paquet, mais le catalogue le nomme encore (`remplace`, `repli` de la fiche) ; un vantail en retrait de 0,32 m laissait un arrêt sans rien de dessiné à 1,2 m : retrait de 0,24 m et une marche.
+- **Vu en passant** : au pied de l'immeuble du passage, rue du Havre, des vitres en arc sont blanches dans leur moitié basse à (-60 ; 1090) cap 125 ; déjà là avant cette branche, depuis T453.
+- **Non vérifié** : iPhone, temps d'image, nuit, à plusieurs ; `regression`, `multi`, `ab`, `perf` non lancés.
 ## T458 — Un écran de chargement qu'on regarde (26 déc.)
 
 - Dessin : esquisse en pointillé, puis 38 pièces posées selon l'avancement (table du script `place`, `index.html`). Mini-langage de dessin (`#couleur tracé`, `~` trait, `&` trait rond, `@` ombre) développé en SVG à l'arrivée : la première version, en SVG écrit à la main, ajoutait 21 ko à `index.html`.
