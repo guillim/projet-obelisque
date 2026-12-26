@@ -81,6 +81,8 @@ export function obstrue(cam: P3, sujet: P3, corps: readonly [number, number], li
 
 /** Solides posés pour la vue seulement (chalets de Noël : on ne les heurte qu'à pied, ils ne sont pas dans `SOLIDS`). */
 export const OCCULTE: SolidShape[] = [];
+/** Piles du portail de la Madeleine : dessinées à côté de leur grille, elles ne sont pas dans les obstacles et cachaient le joueur (T425). */
+const PILES: SolidShape[] = [-5, 5].map(x => ({ kind: 'box', x, y: 492, hw: 0.5, hh: 0.5, z: 2.8, tag: 'pile' }));
 
 /** La vue : avant, droite et haut de la caméra (unitaires, repère de la simulation), demi-ouvertures (tangentes). */
 export interface Vue { f: P3; r: P3; u: P3; tx: number; ty: number }
@@ -394,7 +396,7 @@ const centre = new THREE.Vector3(), CAM: P3 = { x: 0, y: 0, z: 0 }, SUJ: P3 = { 
  *  matériaux (par lots de `parImage`) et vise l'ellipse. `largeur`, `hauteur` : le tampon de dessin, en pixels. */
 export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, largeur: number, hauteur: number): void {
   const s = sujetVise(), zones = zonesOuvertes();
-  LISTES.length = 0; LISTES.push(SOLIDS, OCCULTE); for (let i = 0; i < zones.length; i++) LISTES.push(zones[i].solides);
+  LISTES.length = 0; LISTES.push(SOLIDS, OCCULTE, PILES); for (let i = 0; i < zones.length; i++) LISTES.push(zones[i].solides);
   CAM.x = camera.position.x; CAM.y = -camera.position.z; CAM.z = camera.position.y; SUJ.x = s.sujet.x; SUJ.y = -s.sujet.z; SUJ.z = s.sujet.y; CORPS[0] = s.corps.x; CORPS[1] = s.corps.y;
   const auto = CORPS[1] > 1, hc = auto ? DEVANT.tailleAuto : DEVANT.centre;
   camera.updateMatrixWorld(); centre.set(s.sujet.x, s.sujet.y + hc, s.sujet.z).applyMatrix4(camera.matrixWorldInverse);
@@ -403,8 +405,9 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
   axe(VUE.f, w, 8, -1); axe(VUE.r, w, 0, 1); axe(VUE.u, w, 4, 1); VUE.tx = 1 / e[0]; VUE.ty = 1 / e[5];
   envahi = s.sujet.w > 0 && (envahit(CAM, VUE, loin, LISTES, envahi) || obstrue(CAM, SUJ, CORPS, LISTES, envahi, true));
   facade = s.sujet.w > 0 && immeuble(CAM, SUJ, facade);
-  bouche = envahi || (s.sujet.w > 0 && ((!facade && dehors(CAM, SUJ, bouche)) || obstrue(CAM, SUJ, CORPS, LISTES, bouche)));
-  force = fondre(force, bouche, dt); large = fondre(large, envahi, dt); COL.value.z = fondre(COL.value.z, facade, dt); pose = bouche || facade || force > 0 || COL.value.z > 0;
+  // l'ellipse aussi : entre la façade ouverte et lui, une barrière ou une enseigne n'est pas dans les obstacles
+  bouche = envahi || facade || (s.sujet.w > 0 && (dehors(CAM, SUJ, bouche) || obstrue(CAM, SUJ, CORPS, LISTES, bouche)));
+  force = fondre(force, bouche, dt); large = fondre(large, envahi, dt); COL.value.z = fondre(COL.value.z, facade, dt); pose = bouche || force > 0 || COL.value.z > 0;
   // l'objet ouvert est gardé jusqu'à la fin du fondu de retour, sauf si un autre prend sa place ; le joueur qui monte dessus le rend
   if (!large || (objet && dansPlein(objet, SUJ.x, SUJ.y))) objet = null; else if (envahi) objet = objetDevant(CAM, SUJ) ?? objet;
   viserBoite(objet, camera.matrixWorld, VUE.tx, VUE.ty, largeur, hauteur);

@@ -42,6 +42,11 @@ describe('T425 : la caméra à pied sur toutes les poses', () => {
     const o = ouvrir('royale', null); for (const x of [-28.5, 0, 28.5]) { poser(o, x, 661, -160 * Math.PI / 180); const m = mesurer(o, x, 661); if (m.vide > 0.01) faux.push(`Madeleine, ${x} : sol absent ${m.vide}`); }
     expect(faux).toEqual([]);
   });
+  it('dos au pont, une barrière entre la façade ouverte et le joueur (elle n\'est pas dans les obstacles) s\'ouvre autour de lui', () => {
+    const o = ouvrir('place'); poser(o, 0, -168, Math.PI / 2); expect(etatDevant()).toMatchObject({ facade: 1, force: 1, bouche: true });
+    // au milieu de la place, rien ne s'ouvre
+    poser(o, 20, 40, Math.PI / 2); expect(etatDevant()).toMatchObject({ facade: 0, force: 0, bouche: false });
+  });
   it('le porche de la rue du Havre, traversé dans quatre directions : la façade ne bat pas', () => {
     // de (-95 ; 1153) à (-105 ; 1167), tous les 5 cm : un état dure un demi-mètre au moins
     const courts = [];
