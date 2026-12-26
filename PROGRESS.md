@@ -6602,3 +6602,49 @@ Décisions, règles et limites : `personnages.md` (T437, deux paragraphes) ; co�
 - **Tôles enfoncées, reprise du 26 déc.** Relevé à la relecture : plaques blanches dures sur les bosses. Cause : `cabosse` calcule le relief par `dFdx/dFdy`, la normale change tous les deux pixels, et la rugosité d'une bosse (0,40 environ) laissait passer près de 70 % du reflet net. Le reflet net et le cœur du soleil s'éteignent avec `vBosse.w`, le reflet flou y est divisé par deux. Élargir les traits par `fwidth` n'a pas été essayé : le trait disparaît sur la bosse.
 - **Tôle intacte inchangée, vérifié.** Un premier jet posait le cœur du soleil après `vAir.z` et changeait aussi les autos intactes ; remis avant. Six vues à l'arrêt : 0 pixel d'écart avec la première livraison. Trois vues au volant, même image rendue avec et sans le terme de bosse, auto réparée : au plus 35 pixels et 8 niveaux, contre 28 et 6 pour deux rendus du même programme ; témoin cabossé : 13 051 pixels, 182 niveaux.
 - **Scintillement d'une auto cabossée en virage** (8 images, écart d'une image à ses deux voisines, base → première livraison → reprise) : 8,79 → 9,79 → 8,87 niveaux ; pixels au-delà de 30 niveaux 3,83 → 4,90 → 4,39 %. Page 3 989 495 octets (+ 133). Planches `4-autres-carrosseries.jpg` et `7-bosses.jpg` (trois teintes, 3, 6 et 12 m, trois mondes ; la teinte noire est posée par le script de capture).
+
+## T444 — Audit du chargement initial (26 déc., orchestrateur et builder, mesures seulement, aucun code du jeu changé)
+
+Demande du propriétaire : plus de 30 s, voire une minute, avant de jouer (JOUER, première visite, données du site effacées). `origin/main` 2136ab68 comparé à 1f921fd (23 déc.).
+
+Conditions : Chrome, rendu logiciel, machine partagée très chargée (charge 10,6 à 15,8), 667 × 297, navigateur neuf à chaque passage, plusieurs cas à un seul passage. Les durées murales sont gonflées ; la comparaison se fait en temps processeur du fil principal. « Sans dessin » : appels de dessin neutralisés, la compilation reste. Rien n'a été mesuré sur iPhone ni sur la page publique.
+
+**Chronologie (ms depuis l'ouverture, sans dessin)**
+
+| Cas (passages) | Page reçue | JOUER visible | Prêt |
+|---|---|---|---|
+| Réseau rapide (2) | 231-242 | 9763-9805 | 20239-20315 |
+| 4G 9 Mb/s (2) | 2491-2607 | 13288-13693 | 24363-24391 |
+| 1,6 Mb/s (1) | 10796 | 21893 | 33479 |
+| Rapide, processeur ×4 (1) | 360 | 42016 | 60005 |
+| 23 déc., rapide (2) | 147-199 | 4246-4590 | 8124-9266 |
+| 23 déc., processeur ×4 (1) | 394 | 15697 | 26129 |
+
+Toute l'attente est avant `prêt` : touché après, la première image vient en 83 à 158 ms. Touché tout de suite, l'écran de chargement revient environ 10,5 s.
+
+**Régression**
+
+| Mesure | 23 déc. | 26 déc. |
+|---|---|---|
+| Processeur jusqu'à JOUER / prêt (médianes, tous cas ×1) | 2,5 / 3,4 s | 5,6 / 7,0 s |
+| Page gzip | 1 596 544 o | 2 124 238 o |
+| Programmes distincts | 90 | 138 (59 servent dans les 2,5 premières s de jeu) |
+| Texte des shaders | 5,95 M car. | 10,04 M car. |
+| Tampons envoyés | 25,2 Mo | 43,7 Mo |
+
+**Profil du JS (ms, un passage par version, proportions seulement)** : textures du sol 1708 (1431 le 23 déc.), sources des programmes 1298 (0), bords 787 dont carte du mur des Tuileries 590 (2), concert et foules 634 (159), différés 596 (210), mèches 412 en tout, sol vivant 307 (0), nuages au sol 257 (0), explosions 235 (112). Un bloc de code natif, 5963 contre 518, reste inexpliqué. Tâches en cause d'après le profil et git log, sans commit intermédiaire mesuré : T394, T398, T399, T436, T155, T263, T122.
+
+**Autres constats.** À froid, demande des programmes et préchauffage prennent 7,7 à 8,2 s, contre 3,6 à 3,7 s à la deuxième visite (2 paires, non transposable à l'iPhone). `ATTENTE_MAX` (10 s) est un `setTimeout`, bloqué avec le fil : touché à 12,0 s, parti à 46,2 s en dessin logiciel. Les modèles de personnes partent après la page et ne la retardent pas ; celui du joueur retient le départ de 1,2 s au plus. Photos et zones arrivent après le départ. `reveiller` n'attend rien (lu).
+
+**iPhone : estimation, pas une mesure.** Le rapport écrit des instants comptés depuis l'ouverture : le 23 déc., prêt à 4,6 s en tout. En doublant tout sauf le calibrage : 7 à 9 s. Il manque un facteur 4 environ pour expliquer 30 à 60 s. Hypothèse principale, non vérifiée : compilation à froid des 138 programmes sur iOS (les 0,3 s de préchauffage du 23 déc. venaient peut-être d'un cache chaud).
+
+**Maquette jetée** (ne lier avant le départ que les programmes de la vue de départ ; 2 paires, dessin logiciel) : première image à 30,0 et 31,8 s contre 40,8 et 47,5 s. Sans la suite par tranches, à-coups au premier regard : règle T34 à tenir en gardant un objet caché tant que son programme n'est pas prêt.
+
+**Plan proposé, en attente du propriétaire**
+0. Un rapport de son iPhone à froid ; y ajouter les étapes manquantes : différés, demande des programmes (B808).
+1. Programmes de la vue de départ d'abord, les autres par tranches, objets cachés jusque-là.
+2. Reporter ce qui n'est pas vu au départ (mur, mèches, concert, explosions, crêpes) : environ 15 % du JS ; « pas vu » est supposé.
+3. Textures du sol dans un Web Worker : environ 13 % du JS (estimé, non maquetté).
+4. Cuire hors ligne mur, mèches et nuages : 10 % au plus, octets de page non chiffrés.
+5. Découper les tâches bloquantes pour que la borne de départ agisse (B809).
+Écartés pour la première visite : cache local (n'aide que les suivantes), sortir des données de la page (règle de la page autonome), serveur endormi (hors cause sur JOUER).
