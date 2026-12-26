@@ -6467,3 +6467,15 @@ Décision, tableau par vue, règles et coût : `performance.md` (T431) ; où lir
 - **Images** : 20 vues × 4 pas de 0,2 m × 3 mondes, même graine, contre deux passages de la base. Écart à la base au plus 16 pixels et 8 niveaux de jour, 14 et 3 la nuit, 12 et 4 à Noël ; la base contre elle-même : 13 et 6 de jour, 11 et 3 à Noël (la nuit, un des deux passages de la base diffère des deux autres de 1 à 3 niveaux sur 3 000 pixels). Une marche de 80 images vers les groupes puis le public, où les niveaux changent à 68 images de jour et 64 à Noël : au plus 4 pixels et 2 niveaux de jour, 120 pixels et 1 niveau à Noël (sans second passage de la base) (version finale ; les 20 vues ont été prises avant la mise en commun des sommets des trois niveaux d'un corps, qui ne touche que la mémoire).
 - **Essais** : `t431.test.ts`, cinq retours en arrière provoqués, chacun fait échouer un essai. Quinze fichiers voisins lisaient le matériau ou les maillages d'avant : adaptés.
 - **Non fait** : temps par image, suites de rendu, multijoueur, iPhone.
+
+## T435 — La ville de Noël dans le même soir (26 déc., builder-visual, branche `t435-noel-ville` depuis `origin/plan-t433`)
+
+Décision, règles et limites : `lumiere.md` (T435) ; coût : `performance.md` (T435).
+
+- **Cause.** Les îlots lointains, les toits de la rue Royale, les chantiers et la grille du jardin sont des matières sans éclairage, au soleil du jour cuit dans les couleurs de sommets ; Noël les divisait par deux. `neige.ts` ne touche que les matières éclairées.
+- **Voie écartée** : une variante `NEIGE` du nuanceur de la ville (un programme de plus et son double « trame », pas de normales). Les couleurs recuites donnent la même lumière que les palais sans rien par pixel.
+- **Mesuré**, 23 vues de Noël, même script et même ordre sur la base et la branche : appels et programmes égaux partout, triangles − 489 à − 5 900 sur 19 vues, + 375, + 471, + 951 et + 916 sur (−95, 60) vers l'est, (98, 60) vers l'ouest, (0, −160) vers le nord et (−20, 150) vers le sud. Page 3 943 363 → 3 948 890 octets environ (+ 5,5 Ko).
+- **Jour et festival**, 12 vues en PNG : 0 pixel d'écart avec un second passage de la base sur 11 vues, 4 pixels sur la dernière ; la base contre elle-même s'écarte de 10 à 5 301 pixels, d'au plus 9 niveaux.
+- **Scintillement en marchant** (8 images à 0,07 m, écart au mouvement régulier, en niveaux) : bande des immeubles d'en face 7,13 → 7,24, rue Royale 2,35 → 2,39, îlot à l'est du palais 2,55 → 3,22 (neige claire sur toit sombre). Sur les seuls pixels des fenêtres d'en face, elles ajoutaient 3,0 niveaux avec la portée du festival, 1,7 avec `brume: 450` retenu ; le festival en ajoute 3,5.
+- **Essais** : `t435.test.ts` (8), vu échouer sans la teinte, sans la neige des dessus, sans la neige peinte, sans fenêtres et avec leur couleur du festival ; `t255.test.ts` adapté (les fenêtres sont allumées à Noël).
+- **Non fait** : temps par image, durée du passage, suites de rendu, multijoueur, iPhone.

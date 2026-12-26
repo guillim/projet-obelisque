@@ -8,7 +8,7 @@ const contexte = (): unknown => { const e: Record<string, unknown> = {}, donnees
   const m: Record<string, unknown> = { getImageData: donnees, createImageData: (w: number, h: number) => donnees(0, 0, w, h), createRadialGradient: degrade, createLinearGradient: degrade, measureText: () => ({ width: 10 }) };
   return new Proxy(e, { get: (t, k: string) => k in t ? t[k] : m[k] ?? (() => undefined), set: (t, k: string, v) => { t[k] = v; return true; } }); };
 (globalThis as { document?: unknown }).document ??= { createElement: () => { let c: unknown; return { width: 0, height: 0, getContext: () => c ??= contexte() }; } };
-const { allumees, BANDE, FEN, FEN_LOIN, FEN_REGLAGE, FENETRES, fenetreShader, gainLoin, fenetresDeNuit, fenetresLoin, LOIN, lueurFenetre, lueurMasque, NOIRE, poserFenPavillon, TRAVEES } = await import('../src/decor/fenetres-nuit');
+const { allumees, BANDE, FEN, FEN_LOIN, FEN_NOEL, FEN_REGLAGE, FENETRES, fenetreShader, gainLoin, fenetresDeNuit, fenetresLoin, LOIN, lueurFenetre, lueurMasque, NOIRE, poserFenPavillon, TRAVEES } = await import('../src/decor/fenetres-nuit');
 const { DECALQUES, decalquesLampes, LAMPE_PIERRE, lueurPierre } = await import('../src/decor/lampes-pierre');
 const { loggiaMur, loggiaPlan } = await import('../src/facades');
 const { eclairer, flaquesMesh, NUIT } = await import('../src/decor/nuit');
@@ -34,11 +34,12 @@ describe('T255 : fenêtres des palais', () => {
     expect(sh.vertexShader.indexOf('vFenC = ')).toBeGreaterThan(sh.vertexShader.indexOf('#include <project_vertex>'));
     expect(sh.uniforms.fenChaud).toBe(FEN.chaud); expect(sh.uniforms.fenFroid).toBe(FEN.froid);
   });
-  it('allumées à la nuit du festival seulement : le jour et à Noël la lueur vaut exactement zéro pour tout état', () => {
+  it('allumées à la nuit du festival et à Noël (T435), plus orangées et plus faibles : le jour la lueur vaut exactement zéro pour tout état', () => {
     const scene = new THREE.Scene(), rendu = { toneMappingExposure: 1 } as THREE.WebGLRenderer;
     scene.fog = new THREE.Fog(0xffffff, 1, 100); scene.add(new THREE.DirectionalLight(), new THREE.HemisphereLight());
     const etats = [...Object.values(FENETRES.ouest.loggia), ...Object.values(FENETRES.est.loggia)];
-    for (const monde of [null, NOEL]) { eclairer(scene, rendu, NUIT); eclairer(scene, rendu, monde);
+    eclairer(scene, rendu, NOEL); expect(FEN.chaud.value).toEqual(FEN_NOEL.chaud); expect(FEN_NOEL.chaud[0]).toBeLessThan(FEN_REGLAGE.chaud[0]); expect(FEN_NOEL.chaud[0] / FEN_NOEL.chaud[2]).toBeGreaterThan(FEN_REGLAGE.chaud[0] / FEN_REGLAGE.chaud[2]);
+    for (const monde of [NUIT, NOEL]) { eclairer(scene, rendu, monde); eclairer(scene, rendu, null);
       expect(FEN.chaud.value).toEqual([0, 0, 0]); expect(FEN.froid.value).toEqual([0, 0, 0]);
       for (const e of etats) for (const v of [0.05, 0.3, 0.5, 0.7, 0.95]) for (const c of lueurFenetre(e, 1, v)) expect(f32(c)).toBe(0); }
     eclairer(scene, rendu, NUIT); expect(FEN.chaud.value).toEqual(FEN_REGLAGE.chaud);

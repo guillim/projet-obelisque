@@ -10,7 +10,8 @@
 import { VANTAUX } from './decor/portail';
 import { ecrireBloc } from './decor/fusion';
 import * as THREE from 'three';
-import { SH } from './soleil';
+import { SH, suivreRenvois } from './soleil';
+import { cuireHiverChantier } from './decor/hiver-loin';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { biseau } from './decor/volumes';
 import { BUS, CHANTIERS, EDGE, GATE, GATE_LIFT, GATES, groundAt, HERAS_LINES, HERAS_PANEL, SEP_END, SEP_W, SLAB_H, STONE_BLOCKS, STONE_HALF, TRENCH, TRENCH_J, TRENCH_JW, VAN, VAUBAN_HALF, WORLD } from '@shared/world';
@@ -435,10 +436,11 @@ function leverLisses(hote: THREE.BufferGeometry, de: number, lisse: THREE.Buffer
 const SUN = new THREE.Vector3(-SH.dx * SH.k, 1, SH.dy * SH.k).normalize();
 function bakeLight(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const n = g.attributes.normal, c = g.attributes.color, v = new THREE.Vector3();
-  for (let i = 0; i < n.count; i++) { v.fromBufferAttribute(n, i); const k = 0.34 + 0.05 * v.y + 0.42 * Math.max(0, v.dot(SUN));
+  for (let i = 0; i < n.count; i++) { const k = lumiereJour(v.fromBufferAttribute(n, i));
     c.setXYZ(i, c.getX(i) * k, c.getY(i) * k * 0.99, c.getZ(i) * k * 0.97); }
   return g;
 }
+const lumiereJour = (n: THREE.Vector3) => 0.34 + 0.05 * n.y + 0.42 * Math.max(0, n.dot(SUN));
 /** Tout le décor fixe temporaire et les lisses des barrières levantes, en un maillage (T390 : deux moitiés et les lisses à part avant ;
  *  les trois étaient presque toujours en vue ensemble), un matériau sans lumière par pixel. `gabarit` : une lisse instanciée, invisible,
  *  gardée dans la scène parce qu'un paquet de zone y prend la forme instanciée de ce matériau ; `update()` relit la levée des barrières.
@@ -453,6 +455,8 @@ export function chantiers(): { mesh: THREE.Mesh; gabarit: THREE.InstancedMesh; u
   parts.forEach(bakeLight);
   const lisse = lisseGeo(), fixes = parts.length; for (const _ of GATE_LIFT) parts.push(lisse);
   const mesh = new THREE.Mesh(mergeGeometries(parts)!, material()), geo = mesh.geometry; mesh.name = 'chantiers'; mesh.matrixAutoUpdate = false;
+  const jour = geo.attributes.color; let noel: THREE.BufferAttribute | null = null;   // T435 : recuit sous la lune à la première visite de Noël
+  suivreRenvois(monde => { geo.setAttribute('color', monde === 'noel' ? noel ??= cuireHiverChantier(geo, n => { const k = lumiereJour(n); return [k, k * 0.99, k * 0.97]; }) : jour); });
   let de = 0;
   for (const g of parts.slice(0, fixes)) {
     const n = g.attributes.position.count, s = g.userData.vantail as number | undefined;
