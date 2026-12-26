@@ -1,0 +1,27 @@
+{
+ "paquet": {
+  "version": 1,
+  "constructeur": "brouillon",
+  "releve": {
+   "bbox": [
+    2.3128,
+    48.8648,
+    2.3208,
+    48.869
+   ],
+   "cadre": [
+    -606.0,
+    -106.0,
+    -125.0,
+    125.0
+   ]
+  },
+  "style": {
+   "genre": "boulevard",
+   "gorge": 11.0,
+   "hauteur": 20.0,
+   "maisons": true
+  }
+ },
+ "sha256": "bfbbecaf477dbe36a82e7e24a02f2c67b874b550f5f2942ba51320516bde2947"
+}
