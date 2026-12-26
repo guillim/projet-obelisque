@@ -27,7 +27,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T457 | **Heavy bakes off the main thread** (ground, wall, clouds, hair), same pixels | todo | builder | After T444 |
-| T472 | **Honest time left on a slow graphics chip** (B817): chip tried early, three speeds, `lots` shows ten themes | review | builder | iPhone not verified; table in `PROGRESS.md` |
+| T472 | **Honest time left on a slow graphics chip** (B817): chip tried early, three speeds, `lots` shows ten themes, lots in the iPhone report | review | builder | iPhone not verified; table in `PROGRESS.md` |
 | T455 | **Join `augustin` to the boulevard**, then its façades, church and life | todo | builder-visual | After T451, T452 and T454 |
 | T455 | **Join `augustin` to the boulevard**, then its façades, church and life | doing | builder-visual | After T451, T452 and T454 |
 | T474 | **First draws** (T444): one triangle per render state | review | builder | Compiling is the cost: no measurable gain. Branch `t474-premier-dessin` |

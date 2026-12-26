@@ -120,10 +120,10 @@ describe('T472 : chargements enregistrés, rejoués', () => {
 
 describe('T472 : rapport iPhone', () => {
   it('les lots : une ligne, puis les dix plus lents, chacun court', () => {
-    const lent = (k: number) => ({ ms: 900 - k, filMs: 20.4, carteMs: 880 - k, etats: 3, matieres: k ? ['sol', 'sol', ''] : Array.from({ length: 12 }, (_, i) => `matiere-${i}`) });
+    const lent = (k: number) => ({ ms: 900 - k, filMs: 20.4, carteMs: 880 - k, etats: 3, matieres: k ? ['MeshLambertMaterial de sol', 'MeshLambertMaterial de sol', 'MeshLambertMaterial de sans nom', ''] : Array.from({ length: 12 }, (_, i) => `matiere-${i}`) });
     const l = lignesLots({ lots: 108, etats: 148, dessins: 160, omis: 400, ms: 32000.4, filMs: 1200, carteMs: 30000, questionsMs: 300, lents: Array.from({ length: 10 }, (_, k) => lent(k)) });
     expect(l).toHaveLength(12); expect(l[0]).toBe('lots : 108 en 32000 ms (fil 1200, attente de la carte 30000, questions aux programmes 300), 148 états, 160 dessins, 400 omis');
-    expect(l[3]).toBe('  899 : 20+879, 3, sol+sans nom'); for (const x of l.slice(2)) expect(x.length).toBeLessThan(100); expect(lignesLots({ lots: 0, etats: 0, dessins: 0, omis: 0, ms: 0, filMs: 0, carteMs: 0, questionsMs: 0, lents: [] })).toHaveLength(1);
+    expect(l[3]).toBe('  899 : 20+879, 3, Lambert de sol+Lambert+sans nom'); for (const x of l.slice(2)) expect(x.length).toBeLessThan(100); expect(lignesLots({ lots: 0, etats: 0, dessins: 0, omis: 0, ms: 0, filMs: 0, carteMs: 0, questionsMs: 0, lents: [] })).toHaveLength(1);
   });
   it('trop long : les changements du milieu partent, le premier, le dernier et tout le reste restent', () => {
     const c = Array.from({ length: 40 }, (_, k) => `changement ${k} ${'x'.repeat(60)}`), court = borner(['tête'], c.slice(0, 5), ['fin']); expect(court).toContain('changement 2 ');

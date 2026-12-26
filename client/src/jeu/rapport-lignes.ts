@@ -13,7 +13,7 @@ export function lignesChargement(d: Record<string, number>, a: readonly (readonl
 export const ligneCarte = (e: Essai | null, paye: number | null): string => `carte graphique : ${e ? `essai de ${e.programmes} programmes en ${Math.round(e.filMs + e.carteMs)} ms (liaison ${Math.round(e.lienMs)}, fil ${Math.round(e.filMs)}, carte ${Math.round(e.carteMs)}), soit ${((e.filMs + e.carteMs) / e.poids).toFixed(2)} ms par millier de caractères` : 'essai sans réponse'} ; lots ${paye === null ? '?' : paye.toFixed(2)}`;
 /** T474, T472 : ce que les lots ont coûté, et les plus lents avec leurs matières : c'est là qu'on voit si l'attente est la fabrication des états. */
 export function lignesLots(r: ReleveLots): string[] {
-  const n = Math.round, m = (l: string[]) => { const t = [...new Set(l.map(x => x || 'sans nom'))].join('+'); return t.length > 70 ? t.slice(0, 69) + '…' : t; };
+  const n = Math.round, m = (l: string[]) => { const t = [...new Set(l.map(x => x.replace(/^Mesh(\w+)Material/, '$1').replace(/ de sans nom$/, '') || 'sans nom'))].join('+'); return t.length > 70 ? t.slice(0, 69) + '…' : t; };
   return [`lots : ${r.lots} en ${n(r.ms)} ms (fil ${n(r.filMs)}, attente de la carte ${n(r.carteMs)}, questions aux programmes ${n(r.questionsMs)}), ${r.etats} états, ${r.dessins} dessins, ${r.omis} omis`,
     ...(r.lents.length ? ['lots les plus lents (ms : fil+carte, états, matières) :', ...r.lents.map(l => `  ${n(l.ms)} : ${n(l.filMs)}+${n(l.carteMs)}, ${l.etats}, ${m(l.matieres)}`)] : [])];
 }

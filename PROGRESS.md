@@ -6861,3 +6861,50 @@ Page construite, vrai chargement en Chrome logiciel (100 s) : 42 phrases passée
 **Coût.** Page + 24 784 octets (4 080 198 → 4 104 982, construite contre `main` 61a646cc, même machine). Première ouverture 18 à 61 ms selon la charge de la machine, suivantes 0,6 à 1,8 ms de script (cette machine, pas un téléphone) ; fermée, aucune image demandée (essai). Ni appel de dessin, ni programme, ni texture WebGL ; temps d'image non mesuré.
 
 **Vu** à 568 × 320, 667 × 375 et 932 × 430 : à pied, en voiture, rue Royale, boulevard Haussmann, en ligne à deux, aux deux échelles ; nuit, Noël et retour : bouton caché puis rendu. **Non vérifié** : iPhone (netteté à 2 px par point, encoches réelles, fluidité pendant un pincement), suites de rendu (`hud`, `regression`, `multi`…).
+
+## T472 — Le temps annoncé, juste aussi quand la puce est lente (26 déc., builder, branche `t472-annonce-juste`)
+
+**Cause.** L'ancien estimateur corrigeait tout le barème par la vitesse du processeur. Or l'étape longue, `lots`, est payée à la compilation des programmes au premier dessin, sur la puce graphique. Avec de vrais dessins, elle dure 18 à 21 s ici, contre 0,9 s au barème : « quelques secondes » restait affiché 20 s, la barre presque pleine.
+
+**Fait.** Trois vitesses séparées (processeur, puce, réseau) ; essai de la puce après le ciel et le sol, sur leurs propres programmes ; prix en ms par millier de caractères de nuanceur, repris par chaque lot fini (l'essai compte de moins en moins) ; paquets à côté des lots, la fin est la plus tardive des deux. Une seule rallonge, dite. Première image sans dessin (7,2 s de blocage en moins sur puce lente). `lots` montre dix thèmes tour à tour. Rapport : lots de T474 (`rapport-lignes.ts`), puce, visite, « Réduire les animations », 4 000 caractères au plus.
+
+**Après la fusion de T474** (106 lots au lieu de 60) : l'essai pesait trop, les estimations finissaient trop longues (cas e). Facteur entre l'essai et les lots 1,45 devenu 1,3 ; suite des lots comptée à 0,88 de leur moyenne ; rallonge décidée en 250 ms au lieu de 500, avec un dixième de marge, jamais sous 7 s.
+
+**Annoncé / vrai, en secondes, première visite** (844 × 390, Chrome en rendu logiciel, machine partagée ; « avant » : 34d037d8 ; ↑ : rallonge dite ; « qq » : quelques secondes ; — : rien d'annoncé). Ce ne sont pas des temps d'iPhone.
+
+| Cas | | Durée | 10 % | 33 % | 50 % | 66 % | 90 % |
+|---|---|---|---|---|---|---|---|
+| (a) neutres ×1 | avant | 12,5 s | — / 11,2 | 6 / 8,4 | 4 / 6,2 | 4 / 4,2 | qq / 1,2 |
+| (a) neutres ×1 | avant | 10,7 s | — / 9,7 | 8 / 7,2 | 5 / 5,4 | 4 / 3,7 | qq / 1,1 |
+| (a) neutres ×1 | après | 10,3 s | — / 9,2 | 6 / 6,9 | 5 / 5,1 | 4 / 3,5 | qq / 1,0 |
+| (a) neutres ×1 | après | 10,1 s | — / 9,1 | 6 / 6,8 | 4 / 5,0 | qq / 3,4 | qq / 1,0 |
+| (b) neutres ×4 | avant | 34,3 s | — / 30,8 | 30 / 23,0 | 25 / 17,1 | 16 / 11,7 | 5 / 3,4 |
+| (b) neutres ×4 | avant | 33,0 s | — / 29,7 | 30 / 22,1 | 25 / 16,5 | 18 / 11,2 | 5 / 3,3 |
+| (b) neutres ×4 | après | 30,4 s | — / 27,4 | 20 / 20,4 | 16 / 15,2 | 10 / 10,4 | 4 / 3,0 |
+| (b) neutres ×4 | après | 30,4 s | — / 27,3 | 20 / 20,3 | 17 / 15,2 | 11 / 10,3 | ↑5 / 3,0 |
+| (c) vrais dessins logiciels | avant | 37,4 s | 9 / 33,7 | qq / 25,1 | qq / 18,7 | — / 12,7 | — / 3,7 |
+| (c) vrais dessins logiciels | avant | 34,0 s | 9 / 30,6 | qq / 22,8 | qq / 17,0 | — / 11,6 | — / 3,4 |
+| (c) vrais dessins logiciels | après | 33,9 s | 18 / 30,5 | ↑20 / 22,7 | 15 / 17,0 | 11 / 11,5 | qq / 3,4 |
+| (c) vrais dessins logiciels | après | 32,6 s | — / 29,3 | ↑20 / 21,8 | 14 / 16,3 | 11 / 11,1 | qq / 3,3 |
+| (d) 4G et vrais dessins | avant | 39,7 s | — / 35,7 | — / 26,6 | — / 19,8 | — / 13,5 | — / 4,0 |
+| (d) 4G et vrais dessins | avant | 35,9 s | — / 32,3 | — / 24,1 | — / 18,0 | — / 12,2 | qq / 3,6 |
+| (d) 4G et vrais dessins | après | 35,0 s | — / 31,5 | ↑20 / 23,4 | 16 / 17,5 | 12 / 11,9 | qq / 3,5 |
+| (d) 4G et vrais dessins | après | 34,1 s | — / 30,7 | ↑20 / 22,9 | ↑17 / 17,1 | 12 / 11,6 | qq / 3,4 |
+| (e) puce lente simulée, 60 ms par programme | avant | 21,4 s | — / 19,3 | 5 / 14,4 | qq / 10,7 | qq / 7,3 | qq / 2,1 |
+| (e) puce lente simulée, 60 ms par programme | avant | 18,9 s | — / 17,0 | 5 / 12,7 | qq / 9,5 | qq / 6,4 | qq / 1,9 |
+| (e) puce lente simulée, 60 ms par programme | après | 18,3 s | — / 16,5 | 11 / 12,3 | 9 / 9,2 | 8 / 6,2 | qq / 1,8 |
+| (e) puce lente simulée, 60 ms par programme | après | 17,7 s | — / 15,9 | 11 / 11,8 | 9 / 8,8 | 8 / 6,0 | qq / 1,8 |
+| (f) puce très lente simulée, 350 ms pour 33 700 caractères | avant | 60,2 s | 7 / 54,2 | qq / 40,3 | — / 30,1 | — / 20,5 | qq / 6,0 |
+| (f) puce très lente simulée, 350 ms pour 33 700 caractères | avant | 59,4 s | 5 / 53,4 | qq / 39,8 | — / 29,7 | — / 20,2 | qq / 5,9 |
+| (f) puce très lente simulée, 350 ms pour 33 700 caractères | après | 56,7 s | 70 / 51,1 | 40 / 38,0 | 30 / 28,4 | 20 / 19,3 | 7 / 5,7 |
+| (f) puce très lente simulée, 350 ms pour 33 700 caractères | après | 56,9 s | 70 / 51,2 | 40 / 38,1 | 30 / 28,4 | 20 / 19,3 | 7 / 5,7 |
+
+Au tiers (±30 %) et aux deux tiers (±25 % ou 2 s), les douze chargements « après » sont dans le critère. À 10 %, l'annonce reste fausse pour c (trop courte) et f (trop longue) : l'essai ne pèse que 185 des 4 480 milliers de caractères à compiler. Pour c et d la barre a 13 à 19 points d'avance au tiers, puis attend le temps réel sans s'arrêter.
+
+**Visites enchaînées** (c, c, a, e, a, même mémoire) : au tiers 25 / 25,0 ; 25 / 23,2 ; 6 / 5,7 ; 15 / 11,2 (hors critère, +34 %) ; 7 / 5,7. Aux deux tiers 12 / 12,7 ; 16 / 11,8 (hors critère, +36 %) ; 4 / 2,9 ; 7 / 5,7 ; 4 / 2,9.
+
+**Attente native signalée par T474.** Pas retrouvée avec de vrais dessins : dans la page construite, aucun trou de plus de 300 ms entre 1,5 s avant et 6 s après la fin du chargement dans Chrome ; un de 401 ms sur un passage de deux dans WebKit.
+
+**Réenregistrer `client/test/charge-traces.json`** quand les étapes changent : construire une page dont les méthodes d'`Avancement` notent `[instant, méthode, arguments]`, la charger une fois par cas, garder les appels jusqu'à la marque `obelisque:pret` sous la forme `{cas, fin, appels}`.
+
+**Limites.** Rien n'est vérifié sur iPhone. `KHR_parallel_shader_compile` manque ici, la durée de liaison n'est donc pas éprouvée. Une puce dont le coût serait constant par programme, quelle que soit sa longueur, sort du critère aux deux tiers (30 annoncées pour 19,9, moteur d'avant T474).
