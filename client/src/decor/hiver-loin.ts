@@ -7,6 +7,7 @@
 // Tout se fait dans le noir du passage ; le jour et la nuit du festival retrouvent leurs couleurs et leur texture au bit près.
 import * as THREE from 'three';
 import { SH } from '../soleil';
+import { V_PIGNON } from '../pignon';
 import { MADELEINE, TEMPLE_NOEL, TEMPLE_Y, V_FAC, V_MAN, V_SOL_SEUIL, V_ZINC } from '../lointain';
 
 type V3 = [number, number, number];
@@ -37,7 +38,7 @@ export function cuireHiver(g: THREE.BufferGeometry, matiere: Float32Array): THRE
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, n = Math.hypot(nx, ny, nz) || 1, l = lumiereHiver(nx / n, ny / n, nz / n);
     for (const s of [a, b, c]) {
       fait[s] = 1; const v = uv.getY(s), facade = v <= V_FAC[1] + 1e-4, pente = v >= V_MAN[0] - 1e-4 && v <= V_MAN[1] + 1e-4, plat = v >= V_ZINC[0] - 1e-4 && v <= V_ZINC[1] + 1e-4;
-      const blanc = v > 0.9 && v <= V_SOL_SEUIL; if (!facade && !pente && !plat && !blanc) continue;
+      const blanc = v > V_PIGNON[0] - 1e-4 && v <= V_SOL_SEUIL; if (!facade && !pente && !plat && !blanc) continue;
       const y = -p[s * 3 + 2], temple = blanc && y > TEMPLE_Y && y < 2 * MADELEINE.y - TEMPLE_Y && Math.abs(p[s * 3]) < 23, k = blanc ? lisse(HIVER.prise[0], HIVER.prise[1], ny / n) : 0;
       for (let q = 0; q < 3; q++) { const m = matiere[s * 3 + q], o = s * 3 + q;
         if (temple) { out[o] = jour[o] + (HIVER.neige[q] * l[q] / TEMPLE_NOEL[q] - jour[o]) * k; continue; }
