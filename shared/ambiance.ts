@@ -9,7 +9,7 @@
 // toujours à la vitesse de leur cycle de marche, et s'arrêtent (boucle d'attente) plutôt que de marcher sur place.
 import * as det from './maths';
 import { LOOP, LOOP_DEMI } from './looping';
-import { CAR_SLOTS, CAR_SPAWNS, COINS, spawnPoint } from './proto';
+import { CAR_SLOTS, CAR_SPAWNS_AVANT, COINS, spawnPoint } from './proto';
 import { COUNTER, TRUCK } from './camion';
 import { SPEC_R, STAGE, type Crowd } from './concert';
 import { cerclesFestival } from './festival';
@@ -45,19 +45,23 @@ const LIEUX: readonly (readonly number[])[] = [
 // en (devant, à gauche) depuis lui : ce qu'on voit entre 6 et 20 m avant d'avoir bougé. Le passage droit devant reste libre.
 const CAM = 6;
 // groupes [devant, à gauche, personnes] ; personnes seules [devant, à gauche] ; marcheurs [de (devant, gauche) à (devant, gauche), abscisse au départ, de front]
+// T433 : la place 0 regarde l'obélisque (à gauche) et les palais ; à droite la voiture puis la monoplace, à gauche la moto. Personne ne
+// se tient entre le joueur et l'un d'eux ; à gauche, de 10 à 18 m, la place d'une pièce du festival de nuit reste vide (`tard`).
 const VUE0 = {
-  groupes: [[10.5, -8.5, 3], [13, -3, 2], [17, -9, 5], [13.5, 3, 3], [19, -3.5, 3], [19, 5, 2], [10, 6.5, 2]],
-  seuls: [[9, -11.5], [19, -16], [9.5, 3.5]],
-  marcheurs: [[13, -6, 36, -6, 4, 2], [14, -12.5, 36, -12.5, 2, 2], [18.5, 12, 18.5, -3, 4, 2], [14, -17.5, 30, -19, 2, 2]],
+  groupes: [[11.2, -8.2, 3], [14.2, -6.6, 2], [9.4, 8, 3], [8.6, 4.9, 2], [22, -9, 2], [24.6, 8, 2], [24.5, -13.2, 4], [36, 4.5, 4]],
+  seuls: [[12.4, 3.1], [17.5, -9], [27, -16]],
+  marcheurs: [[2, 5.75, 15, 2.3, 7, 2], [0, -7, 13.3, -4.7, 8, 2], [32, 9, 32, -14, 3, 2]],
 };
 const VUE = {
   groupes: [[11, -7, 3], [16, 6, 5], [18, -6, 2]],
   seuls: [[13, -15]],
   marcheurs: [[12, -12.5, 26.5, -12.5, 2, 2], [13, 10, 27.5, 10, 1, 2], [14, -3.4, 28, -3.4, 0, 2]],
 };
-// face à face avec la place 0, la fontaine sud à sa droite : ses équipes passent plus à gauche
-const VUE3 = { ...VUE, marcheurs: [[14, 12, 28, 12, 1, 2], [14, 3.5, 28, 3.5, 1, 2], [20, -3, 20, -16, 1, 2]] };
-const VUES = [VUE0, VUE, VUE, VUE3];                   // places de départ 0 à 3
+// places 1 et 3, au bord ouest du terre-plein : les gens sont dessus, à gauche de l'une et à droite de l'autre
+const VUE1 = { groupes: [[11, 7.5, 3], [15, 9, 4], [19.5, 5.5, 2]], seuls: [[13, 12]], marcheurs: [[6, 5, 21.5, 5, 3, 2], [0, -4.5, 13.5, -4.5, 8, 2]] };
+const VUE3 = { groupes: [[11, -7.5, 3], [15, -9, 4], [19.5, -5.5, 2]], seuls: [[13, -12]], marcheurs: [[10, -5.8, 32, -5.8, 2, 2], [17, -12, 38, -12, 1, 2]] };
+const VUES = [VUE0, VUE1, VUE, VUE3];                  // places de départ 0 à 3
+const DEVANT = [45, 95];                              // m dégagés devant la première voiture : au tirage, puis en écartant qui reste (cinq secondes à fond)
 const SEULS = 14;                                     // personnes de plus qui se tiennent seules (personne à moins de 2,5 m)
 const TAILLES = [2, 2, 3, 3, 3, 3, 4, 4, 5, 5];           // tailles tirées : inégales, les grands groupes plus rares
 const MARCHEURS = 62;                                  // sur AMB_N personnes
@@ -126,13 +130,15 @@ function keepOut(props: readonly { x: number; y: number; r: number; l?: number }
   for (const l of LANES) for (let i = 0; i < l.n; i++) disc(l.x[i], l.y[i], AMB_LANE + 0.6, 1);
   for (const s of STATICS) { if (s.kind === 'circle') disc(s.x, s.y, s.r + 0.75, 2); else if (s.ca !== undefined) turned(s); else rect(s.x - s.hw - 0.75, s.x + s.hw + 0.75, s.y - s.hh - 0.75, s.y + s.hh + 0.75, 2); }
   for (const q of props) disc(q.x, q.y, Math.max(q.r, q.l ?? 0) + 0.7, 2);
-  // pièces du festival (B232) : réservées de jour comme de nuit, les places ne changent pas à l'arrivée de la nuit. Celles posées
-  // après le tirage (`tard`, T64c) n'entrent pas dans la grille : la foule de jour reste la même, `horsPieces` écourte les trajets
-  for (const q of cerclesFestival()) if (!q.tard) disc(q.x, q.y, q.r + 0.75, 2);
-  for (const c of [...CAR_SPAWNS, ...CAR_SLOTS]) disc(c[0], c[1], 4.5, 4);
+  // pièces du festival (B232) : réservées de jour comme de nuit, les places ne changent pas à l'arrivée de la nuit. Sur celles
+  // posées après coup (`tard`, T64c), personne ne s'arrête (T433), et `horsPieces` écourte les trajets des marcheurs
+  for (const q of cerclesFestival()) disc(q.x, q.y, q.r + 0.75, q.tard ? 16 : 2);
+  for (const c of CAR_SLOTS) disc(c[0], c[1], 4.5, 4);
+  for (const c of CAR_SPAWNS_AVANT) disc(c[0], c[1], 2.7, 4);   // T433 : là où un serveur pas encore redéployé les gare
   for (let id = 0; id < 18; id++) { const c = spawnPoint(id); disc(c[0], c[1], 2.5, 4); }
   for (const c of COINS) disc(c[0], c[1], 1.6, 4);
-  for (let id = 0; id < VUES.length; id++) { const c = spawnPoint(id); for (let d = 0; d <= 15; d += 1) disc(c[0] + det.cos(c[2]) * d, c[1] + det.sin(c[2]) * d, 1.5, 16); }
+  for (let id = 0; id < VUES.length; id++) { const c = spawnPoint(id), cx = det.cos(c[2]), cy = det.sin(c[2]); for (let d = 0; d <= 15; d += 1) disc(c[0] + cx * d, c[1] + cy * d, 1.5, 16); }
+  for (let d = 0; d <= DEVANT[0]; d += 1) disc(CAR_SLOTS[0][0], CAR_SLOTS[0][1] + d, 1.8, 16);   // T433 : personne d'arrêté devant la première voiture qu'on conduit
   for (const c of BALLOON_SPOTS) disc(c[0], c[1], 2.6, 4);
   rect(seats.box[0] - 9, seats.box[1] + 9, STAGE.y - STAGE.hh - 4, seats.box[3] + 9, 4);   // concert : scène, foule et ses abords
   rect(TRUCK.x0 - 9, TRUCK.x1 + 3, Math.min(TRUCK.y0, COUNTER.y) - 4, TRUCK.y1 + 4, 4);   // camion à crêpes et sa file
@@ -158,7 +164,7 @@ export function horsPieces(tard: readonly { x: number; y: number; r: number }[],
   return [a, b];
 }
 
-export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: number; l?: number }[], count = AMB_N, seed = 4133): AmbCrowd {
+export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: number; l?: number }[], count = AMB_N, seed = 6070): AmbCrowd {
   const r = rnd(seed), K = keepOut(props, c), { g, W } = K, tard = cerclesFestival().filter(q => q.tard);
   // nature du sol retenue par maille de 0,5 m (1 hors chaussée, 2 chaussée) : les segments des marcheurs la relisent souvent
   const SW = Math.ceil(4 * WORLD.halfW) + 1, SH = Math.ceil(4 * WORLD.halfH) + 1, soil = new Uint8Array(SW * SH);
@@ -268,6 +274,12 @@ export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: 
     const coeur = r() < 0.55, x = coeur ? -20 + r() * 115 : (r() * 2 - 1) * WORLD.halfW, y = coeur ? (r() * 2 - 1) * 132 : (r() * 2 - 1) * WORLD.halfH;
     if (!ok(x, y)) continue;
     const u = r(); pose(groupe(x, y, u < 0.3 ? 1 : taille(count - total), 0, vers(x, y) + (r() - 0.5) * 0.5));
+  }
+  // T433 : plus loin devant la première voiture, qui s'y est arrêté est décalé de côté, son groupe entier ; le tirage des autres ne change pas
+  const [vx, vy] = CAR_SLOTS[0], gene = (x: number, y: number) => Math.abs(x - vx) < 1.8 && y > vy && y < vy + DEVANT[1];
+  if (count === AMB_N) for (const g of groups) if (g.some(q => !q.kind && gene(q.x, q.y))) for (let e = 2; e <= 12; e += 0.25) {
+    const s = [e, -e].find(d => g.every(q => ok(q.x + d, q.y) && !gene(q.x + d, q.y))); if (s === undefined) continue;
+    for (const q of g) { q.x += s; q.ax += s; K.disc(q.x, q.y, 1.3, 8); } break;
   }
   // Ordre au hasard : la foule réduite par le garde-fou (les premiers seulement) reste répartie sur toute la place
   for (let i = groups.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = groups[i]; groups[i] = groups[j]; groups[j] = t; }

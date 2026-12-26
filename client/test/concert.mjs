@@ -93,7 +93,7 @@ check('un promeneur écarte la foule sans traverser personne', pw.moved >= 4 && 
 await tick(60 * 12, false);
 
 // 7. En voiture : à l'allure d'un pas, la foule s'écarte ; plus vite, les spectateurs touchés sont renversés (sortis), puis se relèvent
-const car = await p.evaluate(async () => { const g = window.__game; g.setWalker({ x: 21.9, y: -41, vx: 0, vy: 0 }); g.step(2); g.enter(); await new Promise(r => setTimeout(r, 50));
+const car = await p.evaluate(async () => { const g = window.__game; g.setWalker({ x: g.cars[0].x + 2.4, y: g.cars[0].y - 1, vx: 0, vy: 0 }); g.step(2); g.enter(); await new Promise(r => setTimeout(r, 50));
   g.setCar(0, { x: 71, y: -61, h: -Math.PI / 2, vx: 0, vy: -4, vf: 4 }); let hit = 0;
   for (let k = 0; k < 70; k++) { g.step(1); hit = Math.max(hit, g.promo.filter(i => i >= 0).length); }
   return { mode: g.mode(), hit }; });

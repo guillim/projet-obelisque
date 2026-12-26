@@ -9,7 +9,7 @@ import { AIRES, PLACE, dansZone, desinscrire, inscrire, trottoirZone, zoneOuvert
 import { OSM_BALUSTRADES, OSM_BLOCKS, OSM_FOUNTAINS, OSM_ISLAND, OSM_ISLETS, OSM_LAMPS, OSM_PAVILIONS, OSM_PLAZA, OSM_REF, OSM_ROADS, OSM_ROSTRAL, OSM_SIGNALS } from './map-data';
 import { PARIS_DIR_ISLETS } from './marks-data';
 import { BUS_POLES, BUS_SHELTERS, MORRIS, OSM_BIKE_RACKS, OSM_BINS, OSM_CAMERAS, OSM_METRO, PARIS_BORNES, PARIS_BORNES_HAUTES, PARIS_MUSOIRS } from './furniture-data';
-import { CAR_SPAWNS, COINS, spawnPoint } from './proto';
+import { CAR_SPAWNS_AVANT, COINS } from './proto';
 import { LOOP_PANNEAUX, LOOP_PIED_R, LOOP_PIEDS, LOOP_RAMPES, surAcces } from './looping';
 import { TRUCK_BOXES, VENDOR_AREA } from './camion';
 import { STAGE, STAGE_BOXES } from './concert';
@@ -349,13 +349,16 @@ for (const [x, y] of EDGE_LAMPS) STATICS.push({ kind: 'circle', x, y, r: LAMP_R,
 // monuments, des candélabres, des voitures garées et des points d'apparition ; sinon il est abandonné (jamais déplacé loin).
 // Le long d'une balustrade, la marge laisse passer un piéton (0,84 m) : entre elle et l'abri de bus, il était comprimé dedans (B245)
 const PASSAGE = 0.95;
+// Places tenues dégagées par le mobilier : les voitures et les 18 premiers départs d'avant T433. Figées, comme PARKED : le rang d'un
+// objet renversable passe sur le réseau, il doit rester le même qu'au serveur, redéployé ou non.
+const DEGAGES = Array.from({ length: 18 }, (_, k): [number, number] => { const [x, y] = CAR_SPAWNS_AVANT[k % 8]; return [x + (x >= 0 ? 1 : -1) * (2.7 + Math.floor(k / 8) * 0.9), y - 1.2]; });
 const clearOf = (x: number, y: number, hw: number, hh: number, m: number) => STATICS.every(s => { const g = s.tag === 'balustrade' ? PASSAGE : m; return s.kind === 'circle'
   ? Math.abs(x - s.x) > hw + s.r + g || Math.abs(y - s.y) > hh + s.r + g : Math.abs(x - s.x) > hw + s.hw + g || Math.abs(y - s.y) > hh + s.hh + g; });
 const boxOk = (x: number, y: number, hw: number, hh: number) => Math.abs(x) + hw <= WORLD.halfW && Math.abs(y) + hh <= WORLD.halfH
   && [[0, 0], [-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh], [0, hh], [0, -hh], [hw, 0], [-hw, 0]].every(([dx, dy]) => surfaceAt(x + dx, y + dy) !== 'road')
   && offLanes(x, y, det.hypot(hw, hh) + 1.6) && clearOf(x, y, hw, hh, 0.5)
-  && !CAR_SPAWNS.some(c => Math.abs(c[0] - x) < hw + 3.5 && Math.abs(c[1] - y) < hh + 3.5)
-  && !Array.from({ length: 18 }, (_, id) => spawnPoint(id)).some(c => Math.abs(c[0] - x) < hw + 1.2 && Math.abs(c[1] - y) < hh + 1.2);
+  && !CAR_SPAWNS_AVANT.some(c => Math.abs(c[0] - x) < hw + 3.5 && Math.abs(c[1] - y) < hh + 3.5)
+  && !DEGAGES.some(c => Math.abs(c[0] - x) < hw + 1.2 && Math.abs(c[1] - y) < hh + 1.2);
 // [x, y, demi-largeur x, demi-hauteur y] et un cap de rendu (0 = face à +x).
 export interface Furn { x: number; y: number; hw: number; hh: number; h: number }
 // Le relevé tombe parfois de quelques décimètres sur la chaussée simplifiée du jeu : on cherche alors la position valide la
@@ -565,9 +568,8 @@ GATE_LIFT.forEach((_, arm) => setGate(arm, 0)); STATICS.push(...GATE_BOX);
 // solides (trois cercles le long de la caisse) : on ne peut pas les prendre (seules les voitures de la circulation le peuvent, T21).
 export interface Parked { x: number; y: number; h: number; model: number; color: number; /** T300 : sa voiture est sortie, la place est libre */ vide?: boolean }
 export const PARKED_R = 0.95, PARKED_OFF = 1.35;
-const SPAWN_PTS = Array.from({ length: 18 }, (_, id) => spawnPoint(id));
-const awayFrom = (x: number, y: number, d: number) => !CAR_SPAWNS.some(c => det.hypot(c[0] - x, c[1] - y) < d + 4)
-  && !SPAWN_PTS.some(c => det.hypot(c[0] - x, c[1] - y) < d + 1.5) && !COINS.some(c => det.hypot(c[0] - x, c[1] - y) < d + 1.5);
+const awayFrom = (x: number, y: number, d: number) => !CAR_SPAWNS_AVANT.some(c => det.hypot(c[0] - x, c[1] - y) < d + 4)
+  && !DEGAGES.some(c => det.hypot(c[0] - x, c[1] - y) < d + 1.5) && !COINS.some(c => det.hypot(c[0] - x, c[1] - y) < d + 1.5);
 // T121 : places figées. Elles étaient cherchées le long des files ; les nouvelles files les déplaçaient (deux dans la bouche du
 // pont) et changeaient ce qu'on grimpe. Valeurs relevées sur la base d'avant ; densite.test.ts et trafic.test.ts les vérifient.
 export const PARKED: Parked[] = ([
@@ -777,8 +779,8 @@ export const POST_STEP = 3;
 const POST_GAPS_N = [25, 50, 75];
 // Les couches temporaires (T16 D-6) ne retirent aucun objet permanent : elles sont placées autour d'eux.
 const blocked = (x: number, y: number, r: number) => !STATICS.every(s => TEMP_TAGS.includes(s.tag) || isClosure(s.tag) || (s.kind === 'circle' ? det.hypot(x - s.x, y - s.y) > s.r + r : Math.abs(x - s.x) > s.hw + r || Math.abs(y - s.y) > s.hh + r));
-const nearSpawn = (x: number, y: number, car: number, foot: number) => CAR_SPAWNS.some(c => det.hypot(c[0] - x, c[1] - y) < car)
-  || Array.from({ length: 18 }, (_, id) => spawnPoint(id)).some(c => det.hypot(c[0] - x, c[1] - y) < foot);
+const nearSpawn = (x: number, y: number, car: number, foot: number) => CAR_SPAWNS_AVANT.some(c => det.hypot(c[0] - x, c[1] - y) < car)
+  || DEGAGES.some(c => det.hypot(c[0] - x, c[1] - y) < foot);
 const COINS_NEAR = (x: number, y: number) => COINS.some(c => det.hypot(c[0] - x, c[1] - y) < 1.2);
 export function makeProps(): Prop[] {
   const out: Prop[] = [];
@@ -801,8 +803,8 @@ export function makeProps(): Prop[] {
     // Ceux de la demi-place piétonne (traversées de pistes cyclables) ne sont pas repris : plus de voitures de ce côté.
     const k = inWorld(sx, sy, 1) && surfaceAt(sx, sy) !== 'plaza' ? toKerb(sx, sy, 9) : null; if (!k) continue;
     const [x, y] = k;
-    if (!inWorld(x, y, 1) || !offLanes(x, y, 3.2) || kept.some(q => det.hypot(q[0] - x, q[1] - y) < 5) || CAR_SPAWNS.some(c => det.hypot(c[0] - x, c[1] - y) < 4.5)
-      || Array.from({ length: 18 }, (_, id) => spawnPoint(id)).some(c => det.hypot(c[0] - x, c[1] - y) < 2)) continue;
+    if (!inWorld(x, y, 1) || !offLanes(x, y, 3.2) || kept.some(q => det.hypot(q[0] - x, q[1] - y) < 5) || CAR_SPAWNS_AVANT.some(c => det.hypot(c[0] - x, c[1] - y) < 4.5)
+      || DEGAGES.some(c => det.hypot(c[0] - x, c[1] - y) < 2)) continue;
     if (blocked(x, y, 0.5) || out.some(q => q.kind === 1 && det.hypot(q.x - x, q.y - y) < 0.8)) continue;
     kept.push([x, y]);
     const h = Math.abs(x) * 1.6 > Math.abs(y) ? (x > 0 ? Math.PI : 0) : (y > 0 ? -Math.PI / 2 : Math.PI / 2);

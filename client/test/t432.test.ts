@@ -48,7 +48,8 @@ describe('T432 : ce que le décor envoie', () => {
   describe('la nuit', () => {
     beforeAll(async () => { const nuit = await import('../src/decor/nuit'); nuit.basculerNuit(S, M.renderer, true); }, 120000);
     // mesuré le 26 déc. sur cette branche sans les corps des gens (210 099, 218 713, 204 694, 227 263), plus 1 % ; sans les fenêtres : au-dessus
-    const PLAFOND = [205800, 216600, 201600, 223700];
+    // T433 : 206 429 et 217 159 pour les deux premières, les trois voitures du départ garées ailleurs (Noël : 206 895 et 209 439)
+    const PLAFOND = [208500, 219300, 201600, 223700];
     it('plafond du décor des vues les plus lourdes', () => {
       const avec: number[] = [], sans: number[] = [];
       for (const [x, y, d] of VUES) { FENETRE.active = false; viser(x, y, d); sans.push(compter()); FENETRE.active = true; viser(x, y, d); avec.push(compter()); }
@@ -85,7 +86,7 @@ describe('T432 : ce que le décor envoie', () => {
   });
   it('Noël : plafond, et une plaque du stand posée en jeu est dessinée', async () => {
     const noel = await import('../src/decor/noel'), nuit = await import('../src/decor/nuit'); nuit.basculerNuit(S, M.renderer, false); noel.basculerNoel(S, M.renderer, true);
-    const avec: number[] = [], sans: number[] = [], PLAFOND = [206300, 208800];
+    const avec: number[] = [], sans: number[] = [], PLAFOND = [209000, 211500];
     for (const [x, y, d] of VUES.slice(0, 2)) { FENETRE.active = false; viser(x, y, d); sans.push(compter()); FENETRE.active = true; viser(x, y, d); avec.push(compter()); }
     dire('Noël', sans.join(' '), '→', avec.join(' ')); avec.forEach((n, k) => { expect(n).toBeLessThanOrEqual(PLAFOND[k]); expect(sans[k]).toBeGreaterThan(PLAFOND[k]); });
     const l = S.getObjectByName('noel-lisses') as THREE.Mesh, p = l.geometry.attributes.position, bouge: number[] = [], y0 = Array.from({ length: p.count }, (_, i) => p.getY(i)); noel.cacher(2, true);

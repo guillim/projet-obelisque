@@ -50,8 +50,8 @@ const loinDuPublic = (x: number, y: number) => { const [x0, x1, y0, y1] = crowd.
 export const PASSANT = 1000;
 /** Passant d'ambiance debout, à sa place, qu'on peut tirer de la foule (il faut laisser au joueur ses places de réserve). */
 function passant(c: number): boolean {
-  const a = c - crowd.n0, amb = crowd.amb;
-  if (enNoel() || crowdShown !== PED_AMB || a < 0 || c >= amb.fin || c >= crowd.n || amb.kind[a] !== 0 || crowd.out[c] || crowd.assis?.[c]) return false;
+  const amb = crowd.amb;   // ses tableaux sont rangés comme ceux de la foule : par `c`, pas par le rang dans l'ambiance (B793)
+  if (enNoel() || crowdShown !== PED_AMB || c < crowd.n0 || c >= amb.fin || c >= crowd.n || amb.kind[c] !== 0 || crowd.out[c] || crowd.assis?.[c]) return false;
   let libres = 0; for (let k = 0; k < promo.length; k++) if (promo[k] < 0) libres++;
   return libres > PUBLIC_RESERVE && !emu(ficheDe(c)) && Math.abs(crowd.ox[c]) + Math.abs(crowd.oy[c]) < 0.1 && surfaceAt(specX(crowd, c), specY(crowd, c)) !== 'road' && loinDuPublic(specX(crowd, c), specY(crowd, c));
 }
