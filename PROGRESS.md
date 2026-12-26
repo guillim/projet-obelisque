@@ -6528,4 +6528,4 @@ Décision, causes et règle : `personnages.md` (T434) ; coût : `performance.md`
 - **Scintillement** (mesure de T399, seuil 25 ; entre parenthèses, seuil ramené à la clarté du sol) : à pied nord 4,08 → 6,39 % (4,95), sud 2,88 → 3,19 (3,42), ouest 1,49 → 2,15 (1,60), caméra qui tourne 7,03 → 7,57 (6,91), 5 m/s 5,91 → 6,25 (5,32), 15 m/s 5,58 → 3,47 (3,65).
 - **Nuit et Noël** : trois vues chacun, hors joueur et ciel, 2 niveaux d'écart au plus sur 255.
 - **Damier de Noël à (31, 2)** : présent sur la base ; c'est la ligne de départ du tour (`casesDepart`), vue à travers la glace, pas le dallage : B798.
-- **Essais adaptés** : `lumiere`, `t200` (la mesure à l'écran, prise sous la teinte 13, est ramenée à la teinte livrée), `t291`, `t295`. Aucun essai de rendu lancé.
+- **Essais adaptés** : `lumiere`, `t200` (la mesure à l'écran, prise sous la teinte 13, est ramenée à la teinte livrée), `t291`, `t295`, `t396`. Aucun essai de rendu lancé.

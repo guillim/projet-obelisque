@@ -284,6 +284,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 ## Files
 
+- `client/src/decor/nuages.ts` (T436: drifting cloud shadows by day); rules in `lumiere.md`
 - `client/src/decor/ciel-nuit.ts` (T430: the festival and Christmas skies: stars, lit clouds, moon, aurora); rules in `lumiere.md`
 - `client/src/decor/sol-nuit.ts` (T395: light of lamps, festival and headlamps on the night ground) and `client/src/decor/eclairs.ts` (T395: headlamps on what stands ahead); rules in `lumiere.md`
 - `deux-roues.ts` in `shared/` (T325: the indexed list of parked two-wheelers, their solid size and shadow volumes) and in `decor/` (their three models at two levels, the skin, lathe and mudguard helpers of the near level, the two merged meshes, level rule and fall)

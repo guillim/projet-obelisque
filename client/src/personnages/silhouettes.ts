@@ -207,7 +207,8 @@ void main() {`)
 	transformed.xz *= 1.0 + ${(GROS - 1).toFixed(2)} * clamp( ( distance( instanceMatrix[ 3 ].xyz, cameraPosition ) - ${GROS_D[0].toFixed(1)} ) / ${(GROS_D[1] - GROS_D[0]).toFixed(1)}, 0.0, 1.0 );
 	vec3 wn = normalize( mat3( instanceMatrix ) * nj ), wp = ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz;
 	vec2 gs = vec2( wp.x, -wp.z ) + uOmbreK.zw * max( wp.y, 0.0 );
-	float soleil = ( ${partSoleil('gs')} ) * ${nuageEnHaut('wp')};${ombrePlateau('wp', 'soleil')}
+	float soleil = ${partSoleil('gs')};
+	soleil *= ${nuageEnHaut('wp')};${ombrePlateau('wp', 'soleil')}
 	vec3 alb = aClasse > 3.5 ? aPeau : aClasse > 2.5 ? aChev : aClasse > 1.5 ? aBas : aShirt;
 	alb *= 1.0 + ( aClasse > 3.5 ? GAIN_PEAU : aClasse > 2.5 ? GAIN_CHEV : aClasse < 1.5 ? GAIN_HAUT : 0.0 ) * min( uEnv, 1.0 );
 	vAlb = alb;

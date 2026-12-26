@@ -186,7 +186,8 @@ void main() {
 	transformed = ( skM * vec4( transformed, 1.0 ) ).xyz;
 	vec3 wn = normalize( mat3( instanceMatrix ) * mat3( skM ) * normal ), wp = ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz;
 	vec2 gs = vec2( wp.x, -wp.z ) + uOmbreK.zw * max( wp.y, 0.0 );
-	float soleil = ( ${partSoleil('gs')} ) * ${nuageEnHaut('wp')};${ombrePlateau('wp', 'soleil')}
+	float soleil = ${partSoleil('gs')};
+	soleil *= ${nuageEnHaut('wp')};${ombrePlateau('wp', 'soleil')}
 	vec3 alb = aCouleur * aCouleur * ( aCouleur * 0.305306011 + 0.682171111 ) + aCouleur * 0.012522878;
 	float lumT = dot( alb, vec3( 0.2126, 0.7152, 0.0722 ) ) + 1e-4;
 	// le motif voyage avec la ligne des os (aRow.y) : un attribut de plus dépassait les 16 que WebGL garantit (le programme ne se liait plus)
