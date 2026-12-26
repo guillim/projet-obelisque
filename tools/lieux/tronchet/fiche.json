@@ -649,6 +649,7 @@
         32.0
       ]
     ],
+    "carte": {"noms": [["Rue Tronchet", 0, 810]]},
     "remplace": [
       "zone-royale-loin-tronchet-murs",
       "zone-royale-loin-tronchet-murs-dos",

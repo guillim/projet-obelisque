@@ -16,6 +16,7 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 1, zone: {
   ny: 1,
   aire: [[0.2, 185.75, 11.4, 16.75], [0.25, 275, 14.15, 75.5], [0.25, 356.5, 26.15, 9], [0, 410.25, 21.4, 47.75], [-0.15, 558.5, 64.65, 103.5]],
   murs: [{"x": -11.6, "y": 183.4, "hw": 0.91, "hh": 11.4}, {"x": 11.6, "y": 183.4, "hw": 0.91, "hh": 11.4}, {"x": 11.95, "y": 197.15, "hw": 0.55, "hh": 2.35}],
+  carte: {"noms": [["Rue Royale", 0, 275], ["Place de la Madeleine", 0, 558]], "dessin": [["bati", 0, 561.7, 21.84, 51.5]]},
   remplace: ["royale-chaussee", "royale-murs", "royale-murs-dos", "royale-murs-ombre", "lointain-royale", "t210-massifs"],
   ecran: {"haut": 17, "baies": [[2.2, 11.4], [24, 11.4], [176.7, 14.4], [284.2, 21.4]]},
 } };

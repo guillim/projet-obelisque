@@ -615,6 +615,7 @@
         34.7
       ]
     ],
+    "carte": {"noms": [["Boulevard Haussmann", 404, 1126]]},
     "remplace": [
       "zone-tronchet-loin-haussmann-sol",
       "zone-tronchet-loin-haussmann-volumes",
