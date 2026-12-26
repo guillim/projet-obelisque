@@ -18,6 +18,7 @@ import { teinteFeu } from './feu';
 import { elephantsIdx, elephantsMorceaux, elephantsN, poserElephants } from './elephants';
 import { ELEPHANTS, FUSEES_MAX } from '@shared/playa';
 import { ARTIFICE_N, artificeIdx, poserArtifice } from './artifice';
+import { BEAT, PUBLIC, PUBLIC_N } from './public-nuit';
 
 // Les corps sont éclairés par leurs propres lumières : leurs couleurs de sommets dépassent 1 (la lune seule les laisserait noirs).
 // Même matière, même programme ; on ne les voit que de nuit.
@@ -375,22 +376,11 @@ function robot(): { corps: Part[]; lum: Lum[] } {
 }
 // Repère de la scène-son dans le monde (comme `poser`)
 const SCENE_M = new THREE.Matrix4().makeRotationY(ROBOT.h).setPosition(ROBOT.x, groundAt(ROBOT.x, ROBOT.y), -ROBOT.y);
-const TRIOS: [number, number, number, number][] = [   // [u, hauteur, v, cap] dans le repère de la scène
-  [0.9, 3.75, 0.9, 1.5], [0.9, 3.75, -0.9, 1.7], [11.0, 0, -0.9, 3.0], [11.1, 0, 0.9, 3.3], [12.2, 0, 0, 3.1], [13.3, 0, 0.9, 2.9], [13.2, 0, -1.0, 3.4], [12.3, 0, -1.6, 3.2]];
-// Bâtons lumineux des danseurs : un au bout de chaque bras levé, [pointe, direction] dans le repère du trio
-const MEMBRES = [0, 1, 2].map(d => ({ dz: (d - 1) * 0.62, dx: d === 1 ? 0.35 : 0, k: [0.94, 1.03, 0.9][d], bras: d === 0 ? [0.45, 0.45] : d === 1 ? [0.2, 1.2] : [0.9, 0.35] }));
-const MAINS = MEMBRES.flatMap(({ dz, dx, k, bras }) => [-1, 1].map((s, j) => {
-  const a = bras[j], dir = new THREE.Vector3(0, Math.cos(a), s * Math.sin(a));
-  const pointe = new THREE.Vector3(dx, 1.42 + 0.62 * Math.cos(a), dz + s * (0.2 + 0.62 * Math.sin(a)));
-  pointe.x = dx; pointe.y *= k; pointe.z = dz + (pointe.z - dz) * k;
-  return { pointe, dir };
-}));
 const NEONS = [[0.35, 1, 0.45], [1, 0.3, 0.8], [0.3, 0.85, 1], [1, 0.85, 0.3]];
-const BATONS = TRIOS.length * MAINS.length;
+const BATONS = PUBLIC_N * 2;
 // Faisceaux de scène et plastron : dans le maillage du feu, réécrits à chaque image (aucun appel de dessin de plus).
 // Faisceau : deux rubans croisés de 2 rangs × 3 sommets (bords transparents) ; il part du bord avant du plancher et balaie le ciel.
 const FAISC = 5, PAR_F = 12, CASES = PLASTRON.length, DEB_BAT = FAISC * PAR_F + CASES * 4, NS = DEB_BAT + BATONS * 8;
-const BEAT = 128 / 60;   // tempo de la scène (battements par seconde)
 function sceneGeo(): THREE.BufferGeometry {
   const idx: number[] = [];
   for (let f = 0; f < FAISC; f++) for (let q = 0; q < 2; q++) for (let e = 0; e < 2; e++) {
@@ -442,82 +432,23 @@ function poserScene(g: THREE.BufferGeometry, debut: number, t: number): void {
   }
   g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true;
 }
-// Danseurs devant la scène et sur le pont : des trios (trois silhouettes sombres dans une géométrie), ajoutés au maillage des bras
-// (ajouterDanseurs : aucun programme nouveau, aucun appel de dessin) ; ils sautillent au tempo. Leurs bâtons lumineux sont dans
-// le maillage du feu (sceneGeo), réécrits avec eux à chaque image.
-function trioGeo(): THREE.BufferGeometry {
-  // silhouettes : vêtements sombres et peu saturés, corps arrondis ; la couleur vient des bâtons lumineux
-  const parts: Part[] = [], HAUTS = [0x2e2a3a, 0x3a3030, 0x26343c, 0x3c3428, 0x302838, 0x2a3830], BAS = [0x1e1e26, 0x24222a, 0x1c2228], PEAUX = [0x8a6a52, 0x5a3e2e, 0x9c7c64];
-  MEMBRES.forEach(({ dz, dx, k, bras }, d) => {
-    const hc = HAUTS[(d * 2 + 1) % HAUTS.length], bc = BAS[d], pe = PEAUX[d], m: Part[] = [];
-    for (const s of [-1, 1]) m.push([new THREE.CylinderGeometry(0.075, 0.06, 0.86, 5).translate(dx, 0.43, dz + s * 0.1), bc]);
-    m.push([new THREE.CapsuleGeometry(0.17, 0.36, 1, 6).scale(0.8, 1, 1.15).translate(dx, 1.16, dz), hc]);
-    m.push([new THREE.SphereGeometry(0.115, 6, 4).scale(0.95, 1.1, 0.95).translate(dx, 1.6, dz), pe]);
-    for (const s of [-1, 1]) { const a = bras[s < 0 ? 0 : 1];
-      m.push([new THREE.CylinderGeometry(0.045, 0.04, 0.62, 4).translate(0, 0.31, 0).rotateX(s * a).translate(dx, 1.42, dz + s * 0.2), hc]); }
-    for (const [g] of m) g.translate(-dx, 0, -dz).scale(k, k, k).translate(dx, 0, dz);
-    parts.push(...m);
-  });
-  return colored(parts);
-}
-const mD = new THREE.Matrix4(), mD2 = new THREE.Matrix4(), qD = new THREE.Quaternion(), vD2 = new THREE.Vector3(), UN = new THREE.Vector3(1, 1, 1);
-const vB1 = new THREE.Vector3(), vB2 = new THREE.Vector3(), vBl = new THREE.Vector3(), vBp = new THREE.Vector3(), vDn = new THREE.Vector3();
-/** Place d'un trio dans le monde : `saut` vers le haut, `bal` de côté (axe de la scène). */
-function trioMatrice(k: number, saut: number, bal: number, m: THREE.Matrix4): THREE.Matrix4 {
-  const tr = TRIOS[k]; qD.setFromAxisAngle(HAUT, tr[3]); vD2.set(tr[0], tr[1] + saut, tr[2] + bal);
-  return m.multiplyMatrices(SCENE_M, mD.compose(vD2, qD, UN));
-}
-// Les danseurs sont ajoutés au maillage des bras de la pieuvre (même matière, déjà réécrit à chaque image) : aucun appel de dessin
-// de plus. Leurs sommets sont posés une fois dans le repère de la pieuvre, puis seulement décalés (saut, balancement).
-let DEB_DANSE = 0, N_TRIO = 0, BASE_DANSE = new Float32Array(0);
-const COTE_DANSE = TRIOS.map(() => new THREE.Vector3());
-function ajouterDanseurs(tg: THREE.BufferGeometry): THREE.BufferGeometry {
-  const tr = trioGeo(), n0 = tg.attributes.position.count; N_TRIO = tr.attributes.position.count; DEB_DANSE = n0;
-  const n = n0 + N_TRIO * TRIOS.length, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
-  pos.set(tg.attributes.position.array as Float32Array); nor.set(tg.attributes.normal.array as Float32Array); col.set(tg.attributes.color.array as Float32Array);
-  const inv = REPERE.clone().invert(), m = new THREE.Matrix4(), nm = new THREE.Matrix3();
-  const tp = tr.attributes.position as THREE.BufferAttribute, tn = tr.attributes.normal as THREE.BufferAttribute, tc = tr.attributes.color.array as Float32Array;
-  TRIOS.forEach((_, k) => {
-    trioMatrice(k, 0, 0, m).premultiply(inv); nm.getNormalMatrix(m);
-    COTE_DANSE[k].set(0, 0, 1).applyMatrix4(mD2.multiplyMatrices(inv, SCENE_M)).sub(vDn.set(0, 0, 0).applyMatrix4(mD2));
-    for (let i = 0; i < N_TRIO; i++) {
-      const o = (n0 + k * N_TRIO + i) * 3;
-      vP.fromBufferAttribute(tp, i).applyMatrix4(m).toArray(pos, o); vDn.fromBufferAttribute(tn, i).applyMatrix3(nm).normalize().toArray(nor, o);
-      col[o] = tc[i * 3]; col[o + 1] = tc[i * 3 + 1]; col[o + 2] = tc[i * 3 + 2];
-    }
-  });
-  BASE_DANSE = pos.slice(n0 * 3);
-  const idx = Array.from(tg.index!.array); for (let i = n0; i < n; i++) idx.push(i);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
-  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage));
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(idx);
-  return g;
-}
-/** Danseurs (maillage des bras `tg`) et leurs bâtons (maillage du feu `g`, à partir de `debut`). */
-function poserDanseurs(tg: THREE.BufferGeometry, g: THREE.BufferGeometry, debut: number, t: number): void {
-  const temps = t * BEAT, frappe = Math.max(0, 1 - (temps % 1) * 2.2), pos = g.attributes.position.array as Float32Array, col = g.attributes.color.array as Float32Array;
-  const pa = tg.attributes.position as THREE.BufferAttribute, dp = pa.array as Float32Array;
-  for (let k = 0; k < TRIOS.length; k++) {   // B234 : boucles simples, aucune allocation par image
-    const saut = 0.14 * Math.abs(Math.sin(Math.PI * (temps + k * 0.37))), bal = 0.07 * Math.sin(Math.PI * 0.5 * temps + k);
-    const o = DEB_DANSE * 3 + k * N_TRIO * 3, b0 = k * N_TRIO * 3, lx = COTE_DANSE[k].x * bal, lz = COTE_DANSE[k].z * bal;
-    for (let i = 0; i < N_TRIO * 3; i += 3) { dp[o + i] = BASE_DANSE[b0 + i] + lx; dp[o + i + 1] = BASE_DANSE[b0 + i + 1] + saut; dp[o + i + 2] = BASE_DANSE[b0 + i + 2] + lz; }
-    trioMatrice(k, saut, bal, mD2);
-    // bâtons : deux rubans croisés de 0,32 m au bout de la main, qui pulsent au tempo
-    for (let j = 0; j < MAINS.length; j++) {
-      const pointe = MAINS[j].pointe, dir = MAINS[j].dir, b = k * MAINS.length + j, o = debut + DEB_BAT + b * 8, c = NEONS[(b * 7 + k) % NEONS.length], a = 0.55 + 0.45 * frappe;
-      vB1.copy(pointe).applyMatrix4(mD2); vB2.copy(pointe).addScaledVector(dir, 0.32).applyMatrix4(mD2);
-      vBl.set(0.035, 0, 0).transformDirection(mD2).multiplyScalar(0.035); vBp.set(0, -dir.z, dir.y).transformDirection(mD2).multiplyScalar(0.035);
-      for (let q = 0; q < 2; q++) { const w = q ? vBp : vBl;
-        for (let i = 0; i < 4; i++) {
-          const v = (o + q * 4 + i) * 3, w4 = (o + q * 4 + i) * 4; vP.copy(i < 2 ? vB1 : vB2).addScaledVector(w, i % 2 ? 1 : -1);
-          pos[v] = vP.x; pos[v + 1] = vP.y; pos[v + 2] = vP.z; col[w4] = c[0]; col[w4 + 1] = c[1]; col[w4 + 2] = c[2]; col[w4 + 3] = a;
-        }
+// Public de la scène-son : ses corps sont ceux de la foule du concert (public-nuit.ts, T443), qui note où sont les mains à chaque image ;
+// ses bâtons lumineux sont dans le maillage du feu (sceneGeo).
+const vB1 = new THREE.Vector3(), vBd = new THREE.Vector3(), vBl = new THREE.Vector3(), vBp = new THREE.Vector3();
+/** Bâtons (maillage du feu `g`, à partir de `debut`) : deux rubans croisés de 0,32 m au bout de la main, qui pulsent au tempo ; éteints si la main ne tient rien. */
+function poserBatons(g: THREE.BufferGeometry, debut: number, t: number): void {
+  const frappe = Math.max(0, 1 - ((t * BEAT) % 1) * 2.2), pos = g.attributes.position.array as Float32Array, col = g.attributes.color.array as Float32Array, M = PUBLIC.mains;
+  for (let b = 0; b < BATONS; b++) {   // B234 : boucles simples, aucune allocation par image
+    const o = debut + DEB_BAT + b * 8, c = NEONS[(b * 7 + (b >> 1)) % NEONS.length], a = PUBLIC.tient[b] ? 0.55 + 0.45 * frappe : 0;
+    vB1.set(M[b * 6], M[b * 6 + 1], M[b * 6 + 2]); vBd.set(M[b * 6 + 3], M[b * 6 + 4], M[b * 6 + 5]);
+    vBl.crossVectors(vBd, AX).normalize().multiplyScalar(0.024); vBp.crossVectors(vBd, vBl).normalize().multiplyScalar(0.024);
+    for (let q = 0; q < 2; q++) { const w = q ? vBp : vBl;
+      for (let i = 0; i < 4; i++) {
+        const v = (o + q * 4 + i) * 3, w4 = (o + q * 4 + i) * 4; vP.copy(vB1).addScaledVector(vBd, i < 2 ? -0.03 : 0.3).addScaledVector(w, i % 2 ? 1 : -1);
+        pos[v] = vP.x; pos[v + 1] = vP.y; pos[v + 2] = vP.z; col[w4] = c[0]; col[w4 + 1] = c[1]; col[w4 + 2] = c[2]; col[w4 + 3] = a;
       }
     }
   }
-  // B234 : pas de plage de mise à jour (Three.js recréerait un objet à chaque image) ; le tampon des bras part entier
-  pa.needsUpdate = true;
   g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true;
 }
 
@@ -700,9 +631,11 @@ function manege(): { corps: Part[]; lum: Lum[] } {
 export interface Festival { objets: THREE.Object3D[]; /** T390 : où les lasers de la nuit s'écrivent (`debut` : premier sommet). */ lasers: { geo: THREE.BufferGeometry; debut: number }; maj(t: number, cam?: THREE.Vector3): void }
 /** Au-delà, la pieuvre n'est plus qu'une silhouette : tentacules et flammes ne sont plus recalculés. */
 const PRES = 140;
-// --- Vélos lumineux : chaque cycliste n'est que lumière — roues, cadre, et un costume de LED qui pédale. Traits tournés vers la
-// caméra (comme les lasers), recalculés à chaque image dans un seul maillage. Repère du vélo : u vers l'avant, y vers le haut.
-const SEG_VELO = 39, ROUE = 0.34, PLAT = 0.17;
+// --- Vélos lumineux : roues, cadre et costume de LED, en traits tournés vers la caméra (comme les lasers), recalculés à chaque image dans le
+// maillage du feu. T443 : les traits ont une largeur en travers (deux bras, deux jambes, guidon, épaules, bandeau du casque) et suivent un corps
+// sombre et plein (tronc, tête, membres) écrit dans le maillage des bras : de face ou de dos, le cycliste reste une personne ; avant, tout était
+// dans le plan du vélo et s'y défaisait en planches. Repère du vélo : u vers l'avant, y vers le haut, w vers la gauche.
+const SEG_VELO = 44, ROUE = 0.34, PLAT = 0.17;
 /** Les vélos suivent les flammes dans le même maillage (un seul appel de dessin pour tout ce qui bouge en lumière). */
 const NF = JETS * PAR + 1 + SOL_SEG; let O_ARTIFICE = 0, O_SCENE = 0, O_ALLUM = 0, O_VELOS = 0;   // flammes, lumières et feu des éléphants, feu d'artifice, scène, vélos
 function velosGeo(): THREE.BufferGeometry {
@@ -711,48 +644,83 @@ function velosGeo(): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
   const col = new Float32Array(n * 4), c = new THREE.Color();
-  VELOS.forEach((v, b) => { for (let k = 0; k < SEG_VELO; k++) { c.setHex(k < 27 ? v.roues : v.tenue); for (let e = 0; e < 4; e++) col.set([c.r, c.g, c.b, k < 20 ? 0.95 : 0.85], ((b * SEG_VELO + k) * 4 + e) * 4); } });
+  VELOS.forEach((v, b) => { for (let k = 0; k < SEG_VELO; k++) { c.setHex(k < 28 ? v.roues : v.tenue); for (let e = 0; e < 4; e++) col.set([c.r, c.g, c.b, k < 20 ? 0.95 : 0.85], ((b * SEG_VELO + k) * 4 + e) * 4); } });
   g.setAttribute('color', new THREE.BufferAttribute(col, 4));
   const nor = new Float32Array(n * 3); for (let i = 0; i < n; i++) nor[i * 3 + 1] = 1; g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   g.setIndex(idx);
   return g;
 }
-// traits du vélo dans son repère (u, y), dans l'ordre des couleurs : 20 pour les roues, 7 pour le cadre, 12 pour le cycliste
-const traits = new Float32Array(SEG_VELO * 4);
+// traits du vélo dans son repère (u, y, w aux deux bouts, puis de combien il s'avance vers la caméra pour passer devant le corps), dans l'ordre des
+// couleurs : 20 pour les roues, 8 pour le cadre et le guidon, 16 pour le cycliste
+const traits = new Float32Array(SEG_VELO * 7);
 let nTrait = 0;
-function trait(u0: number, y0: number, u1: number, y1: number): void { const o = nTrait++ * 4; traits[o] = u0; traits[o + 1] = y0; traits[o + 2] = u1; traits[o + 3] = y1; }
-function dessinVelo(a: number): void {
-  nTrait = 0;
-  for (let c = 0; c < 2; c++) for (let i = 0; i < 10; i++) { const cu = c ? 0.52 : -0.52; const a0 = i / 10 * Math.PI * 2 + a, a1 = a0 + Math.PI / 5; trait(cu + Math.cos(a0) * ROUE, ROUE + Math.sin(a0) * ROUE, cu + Math.cos(a1) * ROUE, ROUE + Math.sin(a1) * ROUE); }
-  trait(-0.52, ROUE, -0.16, 0.92); trait(-0.52, ROUE, 0, 0.36); trait(0, 0.36, -0.16, 0.92); trait(-0.16, 0.92, 0.4, 0.95); trait(0, 0.36, 0.4, 0.95); trait(0.4, 0.95, 0.52, ROUE); trait(0.4, 0.95, 0.36, 1.1);
-  // cycliste : buste, tête, bras, jambes (genou par la règle des deux segments de 0,48 m)
-  trait(-0.12, 1.02, 0.14, 1.52);
-  for (let i = 0; i < 6; i++) { const a0 = i / 6 * Math.PI * 2, a1 = a0 + Math.PI / 3; trait(0.2 + Math.cos(a0) * 0.12, 1.72 + Math.sin(a0) * 0.12, 0.2 + Math.cos(a1) * 0.12, 1.72 + Math.sin(a1) * 0.12); }
-  trait(0.14, 1.52, 0.36, 1.1);
-  for (let j = 0; j < 2; j++) {
-    const ph = j * Math.PI, pu = Math.cos(-a * 1.6 + ph) * PLAT, py = 0.36 + Math.sin(-a * 1.6 + ph) * PLAT, du = pu + 0.12, dy = py - 1.02, d = Math.sqrt(du * du + dy * dy), m = Math.min(0.48, d / 2);
-    const h = Math.sqrt(Math.max(0, 0.48 * 0.48 - m * m)), ku = -0.12 + du / 2 - dy / d * h, ky = 1.02 + dy / 2 + du / d * h;
-    trait(-0.12, 1.02, ku, ky); trait(ku, ky, pu, py);
+function trait(u0: number, y0: number, w0: number, u1: number, y1: number, w1: number, r = 0): void { const o = nTrait++ * 7; traits[o] = u0; traits[o + 1] = y0; traits[o + 2] = w0; traits[o + 3] = u1; traits[o + 4] = y1; traits[o + 5] = w1; traits[o + 6] = r; }
+// corps du cycliste : tronc (3 couronnes de 6), tête (2 couronnes de 6 et 2 pointes), six membres (2 couronnes de 5)
+const CYC_N = 18 + 14 + 6 * 10, CYC_I = (24 + 24 + 6 * 10) * 3;
+let O_CYCLISTES = 0;
+function cyclistesGeo(): THREE.BufferGeometry {
+  const idx: number[] = [], anneaux = (o: number, s: number, n: number) => { for (let r = 0; r < n - 1; r++) for (let k = 0; k < s; k++) { const a = o + r * s + k, b = o + r * s + (k + 1) % s; idx.push(a, b, a + s, a + s, b, b + s); } };
+  for (let v = 0; v < VELOS.length; v++) { const o = v * CYC_N; anneaux(o, 6, 3); const t = o + 18; anneaux(t, 6, 2); for (let k = 0; k < 6; k++) idx.push(t + 12, t + (k + 1) % 6, t + k, t + 13, t + 6 + k, t + 6 + (k + 1) % 6); for (let m = 0; m < 6; m++) anneaux(o + 32 + m * 10, 5, 2); }
+  const g = vide(VELOS.length * CYC_N, 3, idx), col = g.attributes.color.array as Float32Array, c = new THREE.Color(), d = new THREE.Color();
+  // costume sombre, teinté de ses LED ; casque un peu plus clair en haut
+  VELOS.forEach((v, b) => { d.setHex(v.tenue); for (let i = 0; i < CYC_N; i++) { c.setHex(i > 17 && i < 32 ? 0x5a5a68 : 0x3c3c4e).lerp(d, 0.12).toArray(col, (b * CYC_N + i) * 3); } });
+  return g;
+}
+const mC = new THREE.Matrix4();
+let cPos: Float32Array = new Float32Array(0), cNor: Float32Array = cPos, cO = 0;
+/** Une couronne de `s` sommets autour de (u, y, w) : rayon `r` dans le plan du vélo le long de (eu, ey), `l` en travers. */
+function couronne(s: number, u: number, y: number, w: number, eu: number, ey: number, r: number, l: number): void {
+  const e = mC.elements;
+  for (let k = 0; k < s; k++, cO += 3) {
+    const a = k / s * Math.PI * 2, c = Math.cos(a), d = Math.sin(a), X = u + eu * r * c, Y = y + ey * r * c, Z = -(w + l * d), nx = eu * c, ny = ey * c, nz = -d;
+    cPos[cO] = e[0] * X + e[4] * Y + e[8] * Z + e[12]; cPos[cO + 1] = e[1] * X + e[5] * Y + e[9] * Z + e[13]; cPos[cO + 2] = e[2] * X + e[6] * Y + e[10] * Z + e[14];
+    cNor[cO] = e[0] * nx + e[4] * ny + e[8] * nz; cNor[cO + 1] = e[1] * nx + e[5] * ny + e[9] * nz; cNor[cO + 2] = e[2] * nx + e[6] * ny + e[10] * nz;
   }
 }
-/** Pose tous les vélos à l'instant t (sans `Math.hypot` : le V8 de Node 22 y crée un tableau à chaque appel), traits tournés vers `cam` (repère du monde rendu). */
-function poserVelos(g: THREE.BufferGeometry, t: number, cam: THREE.Vector3): void {
-  const pos = g.attributes.position.array as Float32Array;
+/** Genou, pied et main d'un côté (u, y, w), et les attaches fixes : lus par `membre` dans un tableau, car passés un à un V8 mettrait chaque nombre en boîte. */
+const HANCHE = 0, EPAULE = 3, MAIN = 6, GENOU = 9, PIED = 12, os = Float64Array.from([-0.12, 1.02, 0.09, 0.12, 1.47, 0.19, 0.36, 1.12, 0.24, 0, 0, 0.13, 0, 0, 0.12]);
+/** Un membre du côté c (±1) et son trait lumineux : du point `a` (rayon r0) au point `b` (rayon r1) de `os`. */
+function membre(a: number, b: number, c: number, r0: number, r1: number): void {
+  const u0 = os[a], y0 = os[a + 1], w0 = os[a + 2] * c, u1 = os[b], y1 = os[b + 1], w1 = os[b + 2] * c, du = u1 - u0, dy = y1 - y0, l = Math.sqrt(du * du + dy * dy) || 1; couronne(5, u0, y0, w0, -dy / l, du / l, r0, r0); couronne(5, u1, y1, w1, -dy / l, du / l, r1, r1);
+  trait(u0, y0, w0, u1, y1, w1, r0 + 0.015);
+}
+function dessinVelo(a: number): void {
+  nTrait = 0;
+  for (let c = 0; c < 2; c++) for (let i = 0; i < 10; i++) { const cu = c ? 0.52 : -0.52; const a0 = i / 10 * Math.PI * 2 + a, a1 = a0 + Math.PI / 5; trait(cu + Math.cos(a0) * ROUE, ROUE + Math.sin(a0) * ROUE, 0, cu + Math.cos(a1) * ROUE, ROUE + Math.sin(a1) * ROUE, 0); }
+  trait(-0.52, ROUE, 0, -0.16, 0.92, 0); trait(-0.52, ROUE, 0, 0, 0.36, 0); trait(0, 0.36, 0, -0.16, 0.92, 0); trait(-0.16, 0.92, 0, 0.4, 0.95, 0); trait(0, 0.36, 0, 0.4, 0.95, 0); trait(0.4, 0.95, 0, 0.52, ROUE, 0); trait(0.4, 0.95, 0, 0.37, 1.1, 0); trait(0.37, 1.1, -0.27, 0.37, 1.1, 0.27);
+  // tronc penché vers le guidon, tête
+  { const eu = -0.87, ey = 0.5; couronne(6, -0.15, 0.97, 0, eu, ey, 0.115, 0.16); couronne(6, 0.07, 1.36, 0, eu, ey, 0.125, 0.205); couronne(6, 0.17, 1.56, 0, eu, ey, 0.055, 0.07);
+    couronne(6, 0.2, 1.67, 0, -1, 0, 0.095, 0.08); couronne(6, 0.19, 1.77, 0, -1, 0, 0.115, 0.095); couronne(1, 0.21, 1.59, 0, 0, -1, 0, 0); couronne(1, 0.18, 1.85, 0, 0, 1, 0, 0); }
+  trait(-0.15, 1.0, 0, 0.12, 1.5, 0, 0.16); trait(0.11, 1.46, -0.2, 0.11, 1.46, 0.2, 0.1); trait(0.11, 1.46, -0.2, -0.13, 1.02, -0.13, 0.1); trait(0.11, 1.46, 0.2, -0.13, 1.02, 0.13, 0.1);
+  for (let i = 0; i < 6; i++) { const a0 = i / 6 * Math.PI * 2, a1 = a0 + Math.PI / 3; trait(0.19 + Math.cos(a0) * 0.13, 1.74, Math.sin(a0) * 0.112, 0.19 + Math.cos(a1) * 0.13, 1.74, Math.sin(a1) * 0.112); }
+  // jambes (genou par la règle des deux segments de 0,48 m) et bras
+  for (let j = 0; j < 2; j++) {
+    const c = j * 2 - 1, ph = j * Math.PI, pu = Math.cos(-a * 1.6 + ph) * PLAT, py = 0.36 + Math.sin(-a * 1.6 + ph) * PLAT, du = pu + 0.12, dy = py - 1.02, d = Math.sqrt(du * du + dy * dy), m = Math.min(0.48, d / 2);
+    const h = Math.sqrt(Math.max(0, 0.48 * 0.48 - m * m)), ku = -0.12 + du / 2 - dy / d * h, ky = 1.02 + dy / 2 + du / d * h;
+    os[GENOU] = ku; os[GENOU + 1] = ky; os[PIED] = pu; os[PIED + 1] = py; membre(HANCHE, GENOU, c, 0.092, 0.062); membre(GENOU, PIED, c, 0.062, 0.042); membre(EPAULE, MAIN, c, 0.052, 0.036);
+  }
+}
+/** Pose tous les vélos à l'instant t (sans `Math.hypot` : le V8 de Node 22 y crée un tableau à chaque appel) : corps dans `tg` (repère de la pieuvre),
+ *  traits de `g` tournés vers `cam` (repère du monde rendu), plus fins de près (ils se lisent comme des fils) et jamais sous un pixel au loin. */
+function poserVelos(tg: THREE.BufferGeometry, g: THREE.BufferGeometry, t: number, cam: THREE.Vector3): void {
+  const pos = g.attributes.position.array as Float32Array; cPos = tg.attributes.position.array as Float32Array; cNor = tg.attributes.normal.array as Float32Array; cO = O_CYCLISTES * 3;
   for (let b = 0; b < VELOS.length; b++) {
-    const v = VELOS[b], p = posVelo(v, t, PV), ch = Math.cos(p.h), sh = Math.sin(p.h), y0 = groundAt(p.x, p.y);
+    const v = VELOS[b], p = posVelo(v, t, PV), ch = Math.cos(p.h), sh = Math.sin(p.h), y0 = groundAt(p.x, p.y), ex = cam.x - p.x, ey = cam.y - y0 - 1, ez = cam.z + p.y, ed = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1;
+    mC.makeRotationY(p.h).setPosition(p.x, y0, -p.y).premultiply(REPERE_INV);
     dessinVelo(abscisseVelo(v, t) / ROUE % (Math.PI * 2));
+    const demi = Math.min(0.05, 0.017 + ed * 0.0013);
     for (let k = 0; k < SEG_VELO; k++) {
-      const u0 = traits[k * 4], h0 = traits[k * 4 + 1], u1 = traits[k * 4 + 2], h1 = traits[k * 4 + 3];
-      const ax = p.x + ch * u0, ay = y0 + h0, az = -(p.y + sh * u0), bx = p.x + ch * u1, by = y0 + h1, bz = -(p.y + sh * u1);
+      const q = k * 7, u0 = traits[q], w0 = traits[q + 2], u1 = traits[q + 3], w1 = traits[q + 5], r = traits[q + 6] / ed, rx = ex * r, ry = ey * r, rz = ez * r;
+      const ax = p.x + ch * u0 - sh * w0 + rx, ay = y0 + traits[q + 1] + ry, az = -(p.y + sh * u0 + ch * w0) + rz, bx = p.x + ch * u1 - sh * w1 + rx, by = y0 + traits[q + 4] + ry, bz = -(p.y + sh * u1 + ch * w1) + rz;
       const dx = bx - ax, dy = by - ay, dz = bz - az, cx = cam.x - ax, cy = cam.y - ay, cz = cam.z - az;
-      let sx = dy * cz - dz * cy, sy = dz * cx - dx * cz, sz = dx * cy - dy * cx; const l = Math.sqrt(sx * sx + sy * sy + sz * sz) || 1, w = (k < 20 ? 0.06 : 0.05) / l;
+      let sx = dy * cz - dz * cy, sy = dz * cx - dx * cz, sz = dx * cy - dy * cx; const l = Math.sqrt(sx * sx + sy * sy + sz * sz) || 1, w = (k < 20 ? 1.25 : 1) * demi / l;
       sx *= w; sy *= w; sz *= w;
       const o = O_VELOS * 3 + (b * SEG_VELO + k) * 12;
       pos[o] = ax - sx; pos[o + 1] = ay - sy; pos[o + 2] = az - sz; pos[o + 3] = ax + sx; pos[o + 4] = ay + sy; pos[o + 5] = az + sz;
       pos[o + 6] = bx - sx; pos[o + 7] = by - sy; pos[o + 8] = bz - sz; pos[o + 9] = bx + sx; pos[o + 10] = by + sy; pos[o + 11] = bz + sz;
     }
   }
-  g.attributes.position.needsUpdate = true;
+  g.attributes.position.needsUpdate = true; tg.attributes.position.needsUpdate = true; tg.attributes.normal.needsUpdate = true;
 }
 /** Géométrie vide de n sommets, écrite à chaque image. */
 function vide(n: number, canaux: number, idx: number[]): THREE.BufferGeometry {
@@ -775,7 +743,7 @@ function piecesBras(): Mobile[] {
   const l: Mobile[] = [], bras = (ANN - 1) * COTES * 6, e = elephantsMorceaux();
   for (let k = 0; k < TENT; k++) l.push({ n: bras, sommet: (k * ANN + (ANN >> 1)) * COTES, rayon: 10 });
   ELEPHANTS.forEach((b, k) => l.push({ n: e.corps, sommet: O_CORPS + k * e.sommets, rayon: 8 * b.taille }));
-  TRIOS.forEach((_, k) => l.push({ n: N_TRIO, sommet: DEB_DANSE + k * N_TRIO, rayon: 2.6 }));
+  for (let k = 0; k < VELOS.length; k++) l.push({ n: CYC_I, sommet: O_CYCLISTES + k * CYC_N, rayon: 1.8 });
   let o = DEB_ALLUM; for (const n of N_ALLUM) { l.push({ n, sommet: o, rayon: 3.8 }); o += n; }
   return l;
 }
@@ -840,8 +808,8 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   // pieuvre : tentacules et flammes, dans le repère de la pieuvre
   const N_ELEPHANTS = elephantsN(); O_ARTIFICE = NF + N_ELEPHANTS.lum; O_SCENE = O_ARTIFICE + ARTIFICE_N; O_ALLUM = O_SCENE + NS; O_VELOS = O_ALLUM + NA; yield;
   const bi = elephantsIdx(); yield;
-  // bras, corps des éléphants, puis danseurs (ajouterDanseurs rend une géométrie dynamique)
-  const tg = ajouterAllumeurs(ajouterDanseurs(mergeGeometries([tentaculesGeo(), vide(N_ELEPHANTS.corps, 3, bi.corps)])!)); yield;
+  // bras, corps des éléphants et des cyclistes, puis allumeurs (ajouterAllumeurs rend une géométrie dynamique)
+  O_CYCLISTES = O_CORPS + N_ELEPHANTS.corps; const tg = ajouterAllumeurs(mergeGeometries([tentaculesGeo(), vide(N_ELEPHANTS.corps, 3, bi.corps), cyclistesGeo()])!); yield;
   poserTentacules(tg, 0, 0); yield;
   const tentacules = seul(tg); tentacules.name = 'festival-tentacules'; tentacules.frustumCulled = false; tentacules.matrixAutoUpdate = false; tentacules.matrix.copy(REPERE); fenetrerMobiles(tentacules, piecesBras());
   // T390 : les lumières du manège (elles tournent avec lui) et les lasers de la nuit sont au bout de ce maillage
@@ -850,7 +818,7 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   const bouts = [flammesGeo(), vide(N_ELEPHANTS.lum, 4, bi.lum), vide(ARTIFICE_N, 4, artificeIdx()), sceneGeo(), allumGeo(), velosGeo(), manegeLum]; if (cube) bouts.push(lasers!, cubeLum); const faces = cube ? parFaces(cubeLum) : [];
   const fg = mergeGeometries(bouts)!, fpos = fg.attributes.position as THREE.BufferAttribute, fcol = fg.attributes.color as THREE.BufferAttribute, debut = (k: number) => bouts.slice(0, k).reduce((n, g) => n + g.attributes.position.count, 0);
   fpos.setUsage(THREE.DynamicDrawUsage); fcol.setUsage(THREE.DynamicDrawUsage);
-  poserFlammes(fg, 0); poserVelos(fg, 0, CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, 0); poserScene(fg, O_SCENE, 0); poserDanseurs(tg, fg, O_SCENE, 0); poserAllumeurs(tg, fg, O_ALLUM, 0, 0);
+  poserFlammes(fg, 0); poserVelos(tg, fg, 0, CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, 0); poserScene(fg, O_SCENE, 0); poserBatons(fg, O_SCENE, 0); poserAllumeurs(tg, fg, O_ALLUM, 0, 0);
   const feux = new THREE.Mesh(fg, matLum()); feux.name = 'festival-feux'; feux.frustumCulled = false;
   feux.renderOrder = 2;   // T390 : le rang de la lumière du cube, qu'il porte aussi : après l'eau des bassins, qui couvrirait ce qui brille devant elle
   fenetrerMobiles(feux, piecesFeux(bouts, g0, faces)); yield;
@@ -869,9 +837,9 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
       lumMat.opacity = 0.82 + 0.18 * Math.sin(t * 3.1);   // les lumières respirent
       ride.rotation.y = t * MANEGE.vitesse; tourner(ride.rotation.y);
       if (cube) { cube.maj(t); fcol.array.set(cubeLum.attributes.color.array, oCube * 4); fpos.updateRanges[0] = mobiles; }
-      poserVelos(fg, t, cam ?? CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, t);
+      poserVelos(tg, fg, t, cam ?? CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, t);
       poserArtifice(fg.attributes.position.array as Float32Array, fg.attributes.color.array as Float32Array, O_ARTIFICE, t, cam ?? CAM_DEFAUT);
-      poserScene(fg, O_SCENE, t); poserDanseurs(tg, fg, O_SCENE, t); poserAllumeurs(tg, fg, O_ALLUM, tempsAllumeurs(t), t);
+      poserScene(fg, O_SCENE, t); poserBatons(fg, O_SCENE, t); poserAllumeurs(tg, fg, O_ALLUM, tempsAllumeurs(t), t);
       if (lanternesGeo) poserDrones(lanternesGeo, debutDrones, t, drEtAT);
       if (cam && (cam.x - PIEUVRE.x) ** 2 + (cam.z + PIEUVRE.y) ** 2 > PRES * PRES) return;   // de loin, feu et bras restent tels quels
       poserTentacules(tg, t, feu); feu = poserFlammes(fg, t);   // le feu de l'image d'avant éclaire les bras
