@@ -85,6 +85,10 @@ describe('T458 : avancement', () => {
     for (let s = 2; s <= 60; s += 2) { EC.avancer(0.2 + 0.7 * s / 60, 'lumiere', 60 - s); passer(2000); expect(posees(), `${s} s`).toBeGreaterThan(p); p = posees(); }
   });
   it('T473 : les dessins de référence sont dans <defs> (WebKit les montrait en tas en haut à gauche)', () => { expect(script).toMatch(/<svg id="q"><defs>' \+ defs \+ '<\/defs>/); });
+  it('T473 : une voiture va l\'avant en tête : phare à droite, feu à gauche, et le dessin est retourné pour qui roule vers la gauche', () => {
+    const car = script.match(/^car .*$/m)[0], x = c => +car.match(new RegExp(`#${c}M([\\d.]+)`))[1]; expect(x('fdf3da')).toBeGreaterThan(50); expect(x('8e1b22')).toBeLessThan(5);
+    expect(script).toMatch(/ - auto .*animation-direction:reverse/); expect(style).toContain('.auto[style*=reverse] svg{transform:scaleX(-1)}');
+  });
   it('temps restant : rien quand on ne sait pas, jamais en hausse, effacé si l\'estimation s\'envole', () => {
     EC.avancer(0.1, 'sol', null); expect(reste()).toBe('');
     EC.avancer(0.2, 'sol', 33.2); expect(reste()).toBe('encore 35 s environ');
