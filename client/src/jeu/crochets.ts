@@ -27,7 +27,7 @@ import { heldKeys } from '../input';
 import { foot } from '../tuning';
 import { connect, net, sendRaw } from '../net';
 import { GENRE_JOUEUR, prochesEtat } from '../people';
-import { setPedVus, ai, BOUCLE, camera, cars, carStates, concertView, crepes, crowd, DT, el, FIGE, fleet, fx, goals, lap, me, meBody, minds, myProfile, npcTrace, PED_AMB, peds, pedSt, people, pixelRatio, promo, renderer, scene, setMyProfile, SLOT_ME, SLOT_SINGER, SLOT_SPEC, specPos, TEST, vie, walker, world, wPrev, specShown, ambShown, crowdShown, setSpecShown, setAmbShown, setCrowdShown } from './monde';
+import { setPedVus, ai, BOUCLE, camera, cars, carStates, concertView, crepes, crowd, DT, el, fleet, fx, goals, lap, me, meBody, minds, myProfile, npcTrace, PED_AMB, peds, pedSt, people, pixelRatio, promo, renderer, scene, setMyProfile, SLOT_ME, SLOT_SINGER, SLOT_SPEC, specPos, TEST, vie, walker, world, wPrev, specShown, ambShown, crowdShown, setSpecShown, setAmbShown, setCrowdShown } from './monde';
 import { driving, mode } from './voiture';
 import { RK } from './calins';
 import { tels } from './telephone';
@@ -36,6 +36,7 @@ import { netSend, step } from './pas';
 import { hud, setHudTick } from './hud';
 import { boomEtat, boomRaz, chocFx, poseDegats } from './explosions';
 import { fovCible, render, setFovNow } from './rendu';
+import { annonces, durees } from './chargement';
 import { advance, begin, calibFait, chauffe, chauffer, departs, frame, monte, monteFini, pret, setAcc, shadowsOn, setHdSansGarde, setGardeOn, forcerFinesse } from './boucle';
 import { started, nearCar, setNowMs, nowMs, setCamH, setShake, shake, setFootYaw, setStarted } from './etat';
 import { remotes, syncNet } from './reseau';
@@ -60,8 +61,9 @@ if (TEST || BOUCLE) {
     // T80 : le ciel photo posé depuis un test sur une page ouverte en fichier (JPEG en base64 ; sans `secondes`, envoi par bandes et fondu par `tick`)
     ciel: { poser: (b64: string, instantane = true) => poserCielPhoto(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))]), instantane), etat: cielPhotoEtat, tick: cielPhotoTick },
     pret: () => pret,
+    chargement: () => ({ annonces, durees: durees() }),   // T444
     chauffe: () => chauffe,
-    garde: (on: boolean) => { setGardeOn(on, true); },
+    garde: (on: boolean) => { setGardeOn(on); },
     finesse: (r: number) => { forcerFinesse(r); },
     mode: () => mode,
     carLod: (i: number) => fleet.lod(i),
@@ -164,13 +166,13 @@ if (TEST) {
   // T52, tests seulement : ?hd=1 charge le paquet tout de suite, sans fondu (pas de boucle d'animation ici)
   if (new URLSearchParams(location.search).get('hd') === '1') void hdDemarrer(renderer, scene, camera, () => false, true);
   // T263 : la page de test ne passe pas par le préchauffage ; le décor y prend quand même sa variante tramée, liée d'avance
+  world.enFond();
   inscrire(scene); avecTrame(true, () => renderer.compile(scene, camera));
   render(1, 1 / 60);
 } else {
   requestAnimationFrame(frame);
-  // une construction différée ou une texture en échec n'empêche pas le départ (erreur notée, préchauffage fait avec ce qui existe)
-  void (FIGE ? new Promise<void>(() => {}) : Promise.all([world.ready, people.ready]).catch(e => console.error(e))).then(chauffer);
+  void chauffer();
 }
-// T94 : tout est branché, l'écran de chargement s'efface sur l'accueil. Dernière instruction de ce module : une erreur avant elle
+// T94 : tout est branché ; sur une page de test, l'écran de chargement s'en va. Dernière instruction de ce module : une erreur avant elle
 // laisse le message d'échec de la page s'afficher (main.ts n'importe ensuite que jeu/remise et jeu/banc, crochets des bancs)
 monteFini();

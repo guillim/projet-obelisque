@@ -6,8 +6,8 @@
 // 2) Toucher dès que la page répond (avant la fin du préchauffage) : l'indicateur de chargement s'affiche, le jeu part seul et
 //    une seule fois, l'indicateur disparaît, et rien de neuf au GPU ensuite. Captures : qa/t34-chargement.png, qa/t34-depart.png.
 // 3) Relecture T34 : la finesse est calibrée avant le départ (au toucher, elle vaut le niveau calibré) ; l'ombre coupée par le
-//    garde-fou ne lie aucun programme et ne crée aucun état de rendu ; attente bornée (constructions différées qui ne finissent
-//    jamais : départ au bout de 10 s ; construction qui lève une erreur : départ normal) ; calibrage à horloge simulée (facteur
+//    garde-fou ne lie aucun programme et ne crée aucun état de rendu ; une construction qui lève une erreur n'empêche pas le départ
+//    (attente bornée des paquets et garde contre un blocage, T444 : garde-boucle.test.ts, avancement.test.ts) ; calibrage à horloge simulée (facteur
 //    d'échelle 2, coût d'image 6 + 9 r² ms) : niveau exact, essais exacts, puis reprise à la visite suivante (localStorage).
 // États de rendu : à chaque appel de dessin, signature programme × cible × mélange × masque de couleur × topologie × disposition des
 // attributs (clé approchée d'un état de pipeline Metal) ; une signature neuve en jeu = un état que le pilote crée au premier dessin.
@@ -130,32 +130,21 @@ if (!PARTIE || PARTIE === '2') {
   ctl('le jeu part seul une fois prêt, l\'indicateur et l\'accueil disparaissent', parti && apres.pret === true && !(await indic(p)) && apres.accueil === 'none', `prêt ${await g(() => Math.round(performance.getEntriesByName('obelisque:pret')[0].startTime - window.__tDegel))} ms après la reprise de la page (constructions différées finies d'une traite, puis préchauffage)`);
   await p.waitForTimeout(600); await p.screenshot({ path: process.cwd() + '/../qa/t34-depart.png' });   // caméra du jeu, juste après le départ
   { const e = await g(() => window.__game.perfEtat()), dt = await g(() => Math.round(performance.getEntriesByName('obelisque:pret')[0].startTime - window.__tDegel));
-    // (machine très chargée : au-delà de 10 s d'attente, le départ est forcé sans calibrage, c'est le comportement voulu)
-    ctl('toucher tôt : finesse calibrée derrière l\'indicateur avant le départ, un seul départ malgré deux touchers', (dt >= 9500 || (!!e.calib && e.pixelRatio === e.calib.finesse)) && e.departs === 1, `${dt} ms d'attente ; ${JSON.stringify(e)}`); }
+    ctl('toucher tôt : finesse calibrée derrière l\'indicateur avant le départ, un seul départ malgré deux touchers', !!e.calib && e.pixelRatio === e.calib.finesse && e.departs === 1, `${dt} ms d'attente ; ${JSON.stringify(e)}`); }
   // garde-fou laissé actif : en émulation il coupe l'ombre au bout de 3 s, sans rien lier
   await phase('toucher tôt, garde-fou actif, marche et regard 16 s', async () => { await p.evaluate(n => { window.__lent = n; }, LENT); await marche(p, 16000); return await g(() => { window.__lent = 0; return !window.__game.perfEtat().shadowsOn; }); });
   ctl('aucune erreur de page (2)', errs.length === 0, errs.slice(0, 3).join(' | '));
   await p.context().close();   // sinon cette partie continue de tourner et ralentit les pages suivantes
 }
-// --- 3) attente bornée, erreur dans une construction différée, calibrage à horloge simulée ---
+// --- 3) erreur dans une construction différée, calibrage à horloge simulée ---
 if (!PARTIE || PARTIE === '3') {
-  { // les constructions différées ne finissent jamais (« #boucle-fige ») : SOLO touché, indicateur, départ quand même au bout de 10 s
-    const { p, errs, avis, g } = await page({ hash: '#boucle-fige' });
-    await p.waitForTimeout(1500); await g(() => { window.__tTouche = performance.now(); document.getElementById('solo').click(); });
-    const pendant = { indicateur: await indic(p), parti: await g(() => window.__game.started()) };
-    await p.waitForTimeout(8000); const a8 = await g(() => window.__game.started());
-    let parti = true; try { await p.waitForFunction(() => window.__game.started(), null, { timeout: 15000 }); } catch { parti = false; }
-    const dt = await g(() => Math.round((performance.getEntriesByName('obelisque:pret')[0]?.startTime ?? 1e9) - window.__tTouche)), e = await g(() => window.__game.perfEtat());
-    ctl('attente bornée : sans fin de préchauffage, le jeu part quand même entre 9,9 et 10,5 s après le toucher, une fois, indicateur retiré', pendant.indicateur && !pendant.parti && !a8 && parti && dt >= 9900 && dt <= 10500 && !(await indic(p)) && e.departs === 1 && avis.some(a => /Chargement trop long/.test(a)), `départ ${dt} ms après le toucher ; ${JSON.stringify({ pendant, a8, departs: e.departs, avis: avis.length })}`);
-    ctl('aucune erreur de page (3)', errs.length === 0, errs.slice(0, 3).join(' | '));
-    await p.context().close(); }
   { // une construction différée lève une erreur (computeBoundingSphere des maillages instanciés saboté une fois, dès que la page répond ; la construction des figures en est un appelant) : erreur notée, le jeu est prêt et part
     const { p, errs, g } = await page();
     const reste = await g(() => { const G = window.__game, im = G.scene.children.find(c => c.isInstancedMesh), P = Object.getPrototypeOf(im), cbs = P.computeBoundingSphere; P.computeBoundingSphere = function (...a) { P.computeBoundingSphere = cbs; window.__panne = true; throw new Error('panne voulue'); }; return G.pret(); });
     await g(() => { window.__tTouche = performance.now(); document.getElementById('go').click(); });
     let parti = true; try { await p.waitForFunction(() => window.__game.started(), null, { timeout: 30000 }); } catch { parti = false; }
     const e = await g(() => ({ ...window.__game.perfEtat(), panne: window.__panne === true, dt: Math.round((performance.getEntriesByName('obelisque:pret')[0]?.startTime ?? 1e9) - window.__tTouche) }));
-    ctl('construction différée en erreur : erreur notée, le jeu part quand même, calibré, une fois', reste === false && e.panne && errs.some(x => /panne voulue/.test(x)) && parti && (!!e.calib || e.dt >= 9500) && e.departs === 1 && !(await indic(p)), JSON.stringify({ pretAuSabotage: reste, panne: e.panne, erreurs: errs.map(x => x.slice(0, 400)), parti, dt: e.dt, departs: e.departs, calib: e.calib, indicateur: await indic(p) }));
+    ctl('construction différée en erreur : erreur notée, le jeu part quand même, calibré, une fois', reste === false && e.panne && errs.some(x => /panne voulue/.test(x)) && parti && !!e.calib && e.departs === 1 && !(await indic(p)), JSON.stringify({ pretAuSabotage: reste, panne: e.panne, erreurs: errs.map(x => x.slice(0, 400)), parti, dt: e.dt, departs: e.departs, calib: e.calib, indicateur: await indic(p) }));
     await p.context().close(); }
   { // calibrage à horloge simulée, facteur d'échelle 2 : coût 6 + 9 r² ms, donc 1,125 tient (57 i/s) et 1,25 non (49,8 i/s)
     const lire = async P => { await P.p.waitForFunction(() => window.__game.pret(), null, { timeout: 120000 }); return P.g(() => ({ ...window.__game.perfEtat(), memo: localStorage.getItem('obelisque.finesse') })); };

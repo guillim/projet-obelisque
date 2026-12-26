@@ -46,22 +46,74 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#f0c998;color:var(--ink);font:600 15px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
 canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;background:#000}
-/* T94 — écran de chargement : peint dès les premiers octets, avant le script du jeu (déplacé en fin de page par vite.config.ts).
-   Rien n'y attend JavaScript ; seule la barre bouge, par une transformation que le compositeur anime pendant que le fil principal
-   construit la place. Même fond que l'écran d'accueil, qui est dessous : le fondu final ne change aucune couleur. */
-#charge{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;
-  padding:calc(10px + var(--st)) calc(16px + var(--sr)) calc(10px + var(--sb)) calc(16px + var(--sl));background:linear-gradient(#f6d7a6,#eab683);
-  text-align:center;font-size:17px;font-weight:700;letter-spacing:.3px;will-change:opacity;transition:opacity .35s ease-out}
+/* T94, T458 — écran de chargement : peint dès les premiers octets, avant le script du jeu (déplacé en fin de page par vite.config.ts).
+   Tout ce qui bouge est un élément HTML, par transform et opacity seulement : le compositeur l'anime pendant que le fil principal
+   construit le jeu (l'intérieur d'un <svg> ne l'est pas dans WebKit). --u : une unité du dessin. */
+#charge{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;background:linear-gradient(#f6d7a6,#eab683);
+  text-align:center;font-size:17px;font-weight:700;letter-spacing:.2px;will-change:opacity;transition:opacity .6s ease-out;--u:min(.2vh,.161vw)}
+@supports(height:1dvh){#charge{--u:min(.2dvh,.161vw)}}
 #charge.fini{opacity:0;pointer-events:none}
-#charge svg{display:block;width:min(88vw,116vh,600px);height:auto}
-#charge .barre{position:relative;width:min(240px,60vw);height:4px;border-radius:2px;background:rgba(42,34,51,.16);overflow:hidden}
-#charge .barre i{position:absolute;inset:0;border-radius:2px;background:var(--ink);transform:scaleX(.4);will-change:transform;animation:charge-va 1.4s cubic-bezier(.45,0,.55,1) infinite}
-@keyframes charge-va{from{transform:translateX(-70%) scaleX(.4)}to{transform:translateX(70%) scaleX(.4)}}
-#charge .panne,#charge .lent,#charge button,#charge .tourne,#charge.panne .msg,#charge.panne .barre{display:none}
+#tab{position:relative;flex:1;margin-bottom:calc(27*var(--u));transform-origin:50% 90%;transition:transform .7s ease-in}
+.fini #tab{transform:scale(1.12)}
+#q{position:absolute;width:0;height:0}
+#charge svg{display:block;width:100%;fill:var(--ink);overflow:visible}
+#tab div{position:absolute;transform-origin:50% 100%}
+#tab div div{position:static}
+#tab>[data-p]{opacity:0;transition:transform .9s cubic-bezier(.3,1.35,.5,1),opacity .3s}
+#tab .g{transform:scale(.2)}
+#tab .m{transform:translateY(108%);transition:transform 1.4s cubic-bezier(.2,.7,.3,1),opacity .2s}
+#tab .t{transform:translateY(-60%)}
+#tab .ob{transform:rotate(-88deg);transition:transform 2.4s cubic-bezier(.5,.02,.35,1.12),opacity .4s}
+#tab>.la{opacity:1;transform:none}
+#tab>.trace{opacity:.42}
+#tab>.trace.la{opacity:0;transition:opacity 3s}
+#tab .sol{left:0!important;right:0;width:auto!important;bottom:-100vh!important;height:calc(100vh + 64*var(--u));background:linear-gradient(#e2bf8c,#f0d8ab calc(70*var(--u)),#eccf9d)}
+#tab .soleil{left:calc(50% - 108*var(--u));bottom:calc(88*var(--u));width:calc(216*var(--u));height:calc(216*var(--u));border-radius:50%;background:#fff3d3;transform-origin:50%;animation:q-sou 5s ease-in-out infinite alternate}
+#tab .soir{inset:-50vh 0!important;width:auto!important;background:radial-gradient(circle at 50% 45%,rgba(255,214,110,.3),rgba(240,130,60,.24) 40%,rgba(196,72,78,.32));transition:opacity 2.5s}
+.nuage{animation:q-der 46s ease-in-out infinite alternate}
+.la>.eau{animation:q-eau .5s linear infinite alternate}
+.la>.auto{animation:q-rou 11s linear infinite}
+.la>.marche{animation:q-mar 24s linear infinite alternate}
+.la>.marche svg{animation:q-pas .42s ease-in-out infinite alternate;transform-origin:50% 100%}
+.vol{animation:q-vol 13s linear infinite}
+.vol svg{animation:q-ail .17s ease-in-out infinite alternate;transform-origin:50% 40%}
+.la>.pic{animation:q-piq 2.6s ease-in-out infinite}
+.la>.ballon{animation:q-flo 2.8s ease-in-out infinite alternate}
+#tab .tour{height:calc(84*var(--u));transform-origin:50%}
+.la>.tour{animation:q-tou 5.5s cubic-bezier(.45,.1,.5,.95) infinite}
+.tour svg{position:absolute;bottom:0;left:30%;width:40%!important}
+@keyframes q-sou{from{transform:scale(1)}to{transform:scale(1.07)}}
+@keyframes q-der{from{transform:translateX(-22%)}to{transform:translateX(22%)}}
+@keyframes q-eau{from{transform:scaleY(.95);opacity:.95}to{transform:scaleY(1.03);opacity:.25}}
+@keyframes q-rou{from{transform:translateX(calc(-680*var(--u)))}45%,to{transform:translateX(calc(680*var(--u)))}}
+@keyframes q-mar{to{transform:translateX(calc(300*var(--u)))}}
+@keyframes q-pas{from{transform:rotate(-4deg)}to{transform:rotate(4deg) translateY(-3%)}}
+@keyframes q-vol{from{transform:translateX(calc(-680*var(--u)))}40%,to{transform:translate(calc(680*var(--u)),calc(-70*var(--u)))}}
+@keyframes q-ail{to{transform:scaleY(.2)}}
+@keyframes q-piq{0%,70%,to{transform:none}78%,90%{transform:rotate(38deg)}84%{transform:rotate(20deg)}}
+@keyframes q-flo{from{transform:translateY(4%)}to{transform:translateY(-4%)}}
+@keyframes q-tou{0%,8%{transform:none}38%,to{transform:rotate(-360deg)}}
+@keyframes q-dit{0%{opacity:0;transform:translateY(.45em)}1.4%,15.4%{opacity:1;transform:none}16.6%{opacity:0;transform:translateY(-.45em)}to{opacity:0}}
+@keyframes q-va{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes q-tre{to{transform:translateY(-.8px)}}
+.bas{position:relative;padding:4px calc(14px + var(--sr)) calc(12px + var(--sb)) calc(14px + var(--sl))}
+.dits{position:relative;height:1.35em}
+.dits span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;animation:q-dit 21.6s linear infinite}
+.dits span:first-child{opacity:1}
+.barre{position:relative;width:min(400px,62vw);height:5px;margin:21px auto 0;border-radius:3px;background:rgba(42,34,51,.18)}
+.barre>*,.barre b{position:absolute;inset:0;border-radius:3px}
+.barre i{background:var(--ink);transform:scaleX(0);transform-origin:0}
+.barre u{overflow:hidden}
+.barre b{background:linear-gradient(90deg,rgba(255,240,205,0),rgba(255,240,205,.75),rgba(255,240,205,0));animation:q-va 1.8s ease-in-out infinite}
+.barre i,.barre s{transition:transform 1.1s cubic-bezier(.3,.6,.3,1)}
+.barre s svg{position:absolute;left:-18px;bottom:2px;width:36px!important;color:#c9402f;animation:q-tre .32s ease-in-out infinite alternate}
+.barre .but{left:auto;right:-11px;top:auto;width:12px!important}
+.reste{height:1.3em;margin-top:7px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+#charge .panne,#charge .lent,#charge button,#charge .tourne,#charge.panne .dits,#charge.panne .barre,#charge.panne .reste,#charge.lent .dits{display:none}
 #charge.panne .panne,#charge.lent .lent,#charge.panne button,#charge.lent button{display:block}
-#charge .lent{font-size:14px;font-weight:600}
-#charge button{margin:0 auto;min-height:48px;padding:0 26px;border-radius:14px;border:2px solid var(--ink);background:var(--ink);color:#fff;font:inherit;letter-spacing:1px}
-#charge .tourne{font-size:14px;font-weight:600;opacity:.75}
+#charge button{margin:8px auto 0;min-height:48px;padding:0 26px;border-radius:14px;border:2px solid var(--ink);background:var(--ink);color:#fff;font:inherit;letter-spacing:1px}
+#charge .tourne{font-size:14px;font-weight:600;opacity:.8;margin-top:10px}
+@media (orientation:portrait){.dits{height:2.7em}.bas{padding-bottom:22vh}}
 @media (orientation:portrait) and (pointer:coarse){#charge .tourne{display:block}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -104,28 +156,146 @@ html.loupe,html.loupe *{touch-action:pinch-zoom!important}
 </script>
 </head>
 <body class="foot">
-<div id="charge" role="status" aria-live="polite">
-<svg viewBox="0 0 400 180" aria-hidden="true">
-<circle cx="200" cy="106" r="72" fill="#fff6dc" opacity=".62"/>
-<g fill="#2a2233">
-<g id="cote">
-<g opacity=".26"><path d="M0 172v-6h92v6zM2 166v-22l9-5 9 5v22zM72 166v-22l9-5 9 5v22zM20 150v-5h52v5z"/><path fill="none" stroke="#2a2233" stroke-width="16" stroke-dasharray="2.6 3.9" d="M23.5 158h47"/></g>
-<path opacity=".5" d="M38.2 172v-29h-1.700l1-5h3l1 5h-1.700v29zM151.2 172v-29h-1.700l1-5h3l1 5h-1.700v29z"/>
-<path opacity=".74" d="M96 172v-4h9c4-1 7-3 9-7h-12v-3h16v-9h-8c1-3 4-4 8-5v-6h5v6c4 1 7 2 8 5h-8v9h16v3h-12c2 4 5 6 9 7h9v4z"/>
-</g>
-<use href="#cote" transform="matrix(-1 0 0 1 400 0)"/>
-<path d="M0 172h400v2.5H0zM183 172v-5h6v-22h22v22h6v5zM193.5 145 196 37h8l2.5 108z"/>
-</g>
-<path fill="#e9b548" d="M196 37l4-13 4 13z"/>
-</svg>
-<div class="msg">Chargement de la place…</div>
-<div class="barre"><i></i></div>
+<div id="charge" role="status" aria-label="Chargement de la place">
+<div id="tab" aria-hidden="true"><div class="soleil"></div></div>
+<div class="bas">
+<div class="dits" aria-hidden="true"><span>Chargement de la place…</span><span></span><span></span><span></span><span></span><span></span></div>
 <div class="panne">Le jeu n'a pas pu démarrer sur cet appareil.</div>
 <div class="lent">C'est long : le réseau est peut-être coupé.</div>
+<div class="barre"><i></i><u><b></b></u><svg class="but" viewBox="0 0 12 20"><use href="#q-dra"/></svg><s><svg viewBox="0 0 62 24"><use href="#q-car"/></svg></s></div>
+<div class="reste" aria-hidden="true"></div>
 <button type="button" onclick="location.reload()">RECHARGER</button>
 <div class="tourne">⟳ Tourne ton téléphone en paysage</div>
-<noscript><style>#charge .msg,#charge .barre{display:none}</style>Ce jeu a besoin de JavaScript.</noscript>
+<noscript><style>#charge .dits,#charge .barre{display:none}</style>Ce jeu a besoin de JavaScript.</noscript>
 </div>
+</div>
+<script id="place">
+// T458 : dessin, construction et phrases, sans attendre le jeu. jeu/ecran-charge.ts prend ensuite la main par batir et dire.
+(function (c) {
+  // Un dessin par ligne, « nom largeur hauteur:contenu ». #couleur tracé : forme pleine ; $ tracé : pleine, couleur de la pièce ;
+  // ~couleur épaisseur pointillé tracé : trait ; &couleur épaisseur tracé : trait à bouts ronds ; @cx cy rx ry : ombre au sol
+  var H = {}, defs = '', h = '', tab = c.querySelector('#tab');
+  `pal 218 75:#777b94M8 14l7-9h188l7 9z#5f6380M14 14l2-13h24l2 13zM176 14l2-13h24l2 13z#f3e2bdM3 14h212v98H3z#b79a7cM48 24h122v27H48z~fdf3da 27 4.5 6.18M50.5 37.5h118~c3a686 25 4 5.5M11.5 38.5h28M178.5 38.5h28#fdf3daM1 14h216v4H1zM3 51h212v3.5H3zM6 24l19-9 19 9zM174 24l19-9 19 9z~8d7263 15 6 6.5M11 64.5h198#d9bd92M3 72h212v3H3z
+mad 84 44:#e2caa2M0 44V17h84v27z~a88b72 22 4 5M6 31h73#efdcb6M-2 19L42 3l44 16v3H-2zM-3 42h90v3H-3z#cdb18aM14 17l28-10 28 10z
+hau 339 62:#8b8ba0M0 14l5-10h72l4 6h70l5-7h80l5 9h66l4-6h28v20H0z#ecd5abM0 14h339v48H0z#d3b68bM80 14h2v48h-2zM155 14h2v48h-2zM241 14h2v48h-2zM306 14h2v48h-2zM0 14h339v2H0z~a68a74 6 3.5 5.5M4 23h332M4 35h332M4 47h332~6d5a62 7 6 3M4 57.5h332
+fon 104 84:@52 85 58 4#dcc191M2 74h100l-4 11H6z&fdf3da 4.5 M2 73h100#3d6157M46 71l3-16h6l3 16zM22 46h60c-3 8-14 11-26 11h-8c-12 0-23-3-26-11zM48 45l2-12h4l2 12zM34 26h36c-2 6-9 8-16 8h-4c-7 0-14-2-16-8z<path fill="#2c4a45" d="M52 71V57h4c12 0 23-3 26-11H52V34h2c7 0 14-2 16-8H52z" opacity=".5"/>#e9b548M21 44h62v2.5H21zM33 24.5h38v2H33zM50 24.5l-3-6 5-7 5 7-3 6z
+eau 104 84:&fff 1.6 M9 71C13 50 25 42 33 47M95 71C91 50 79 42 71 47M23 48c0 9-3 16-4 23M81 48c0 9 3 16 4 23M40 48v22M64 48v22M35 28c-1 6-4 11-5 16M69 28c1 6 4 11 5 16
+arb 160 84:@80 84 84 4#6a4a3cM25 84l2-30h4l2 30zM77 84l2-34h5l2 34zM129 84l2-30h4l2 30z&66804f 34 M22 45h4M41 49h6M25 33h18M66 49h4M82 52h8M66 32h30M78 23h8M114 49h4M134 46h4M117 33h20&8ea861 17 M20 30l12-5M70 17l14-3M114 30l12-5
+lam 22 78:#2f3f3fM5 78v-5h12v5zM8 73l1.5-14h3L14 73zM10.2 60V17h1.6v43zM2 21h18v1.5H2zM.5 10h5L3 7zM16.5 10h5L19 7zM8 4h6l-3-4z#ffeab2M1 10h4l-1 9H2zM17 10h4l-1 9h-2zM8.5 4h5l-1 11h-3z
+car 62 24:@31 23 32 2.5$M1 17c0-5 5-6 13-7l9-7c2-1.5 5-2 9-2h6c5 0 8 2 12 6l7 2c3 1 4.5 4 4.5 8l-1.5 2H2.5z<path fill="#2a2233" d="M19 10l7-5.5c1.5-1 3-1 5-1V10zM33 3.5h4c4 0 6 2 9 6.5H33z" opacity=".8"/>#fdf3daM57 11l4 1v2.5h-4z&2a2233 10 M15 18h0M48 18h0&d8cdbd 4 M15 18h0M48 18h0
+gen 14 32:@7 31 8 1.5<g id="q-hom">#2a2233M4 31l.7-14h4.6L11 31H8.4L7 21 6.2 31z$M3 18.5C2.5 12 3 8.5 7 8.5s4.7 3.5 4.3 10z&c98e6c 6 M7 5h0#3a2a2aM3.8 5C3.4 0 10.6 0 10.2 5 9 3 6 3 3.8 5z</g>
+ois 48 24:#4b4558M0 15q6-4 9 2 3-6 9-2-6 0-9 6-3-6-9-6zM30 3q6-4 9 2 3-6 9-2-6 0-9 6-3-6-9-6z
+pig 14 12:@7 11 6 1#6f6a80M0 6c4-1 5-3 8-3 1-2 4-2.5 4.5 0l1.5.7-1.6.5C12 7 10 9 7 9L6.5 11 6 9C4 8.5 2 7.5 0 6z
+sol 1240 110:<path fill="#cda878" d="M0 58h1240v30H0z" opacity=".55"/>~fdf3da 2 26 20M0 73h1240<g opacity=".5">~b98f63 1.2 M0 12h1240M0 27h1240M0 45h1240M0 106h1240M596 2L540 58M644 2l56 56M540 2L396 58M700 2l144 56M470 2L226 58M770 2l244 56M380 2L30 58M860 2l350 56M530 88l-20 20M710 88l20 20M340 88l-60 20M900 88l60 20M150 88L40 110M1090 88l110 22</g>
+ped 56 34:@28 34 36 4#dcc08fM0 34v-6h56v6zM6 28v-4h44v4z#f3dfb7M11 24V3h34v21z#d2b283M28 24V3h17v21zM28 34v-6h28v6z#fdf3daM9 3V0h38v3z~c9962f 1.3 M15 9h9M15 13h9M15 17h6M32 9h9M32 13h9M32 17h6
+obe 36 160:#dc9470M4 160L8.5 0h19L32 160z#b76a50M19 0h8.5L32 160H19z<g opacity=".55">~8f4d3b 4.5 3 3 6 4 2 3 5 5M13.5 8L12 154M23.5 12l2 142</g>
+poi 19 15:#f3c75cM0 15L9.5 0 19 15z#c88f2bM9.5 0L19 15H10.5z
+loo 112 112:@56 111 60 4#5d5566M12 111l9-32h5l-5 32zM100 111l-9-32h-5l5 32z~fdf3da 10 M56 7a49 49 0 1 1-.1 0~c9402f 10 12.83M56 7a49 49 0 1 1-.1 0~2a2233 2 M56 12.5a43.5 43.5 0 1 1-.1 0
+cam 74 48:@37 47 42 3#fdf3daM2 42V12q0-3 3-3h52q4 0 6 4l8 14q1 2 1 4v11z#2f4f86M2 42V31h70v11z#6b8fa8M55 14h3q2 0 3 2l6 11H55z#5a4350M9 16h38v13H9z~e9b548 7 6 6M7 15h42~fff 7 6 6M13 15h36&e6a84c 12 M27 4h0&2a2233 12 M17 42h0M58 42h0&d8cdbd 5 M17 42h0M58 42h0
+gro 44 31:<use href="#q-gen"/><use href="#q-gen" x="13" y="1" color="#2f5f9e"/><use href="#q-gen" x="27" y="-1" color="#e9b548"/>
+lue 520 40:<g opacity=".4">&ffd56a 34 M33 20h0M199 20h0M321 20h0M487 20h0&ffe9a0 18 M33 20h0M199 20h0M321 20h0M487 20h0</g>
+ea2 104 84:<g stroke-dasharray="4 5"><use href="#q-eau"/></g>
+bal 26 78:#d8433aM13 25C-4 13 3-2 13 5c10-7 17 8 0 20z#ff9d8aM6 8c1-3 3-4 5-3-2 1-3 2-4 5z~2a2233 .7 M13 25v24<use href="#q-hom" x="6" y="44" color="#e9b548"/>~c98e6c 1.8 M10 54l3-7M16 54l-3-7
+nua 190 40:<g opacity=".75">&fdf3da 22 M13 29h164&fdf3da 38 M54 21h8M126 21h6&fdf3da 54 M94 13h0</g>
+tra 528 75:~2a2233 1.2 5 4M3 75V14h212v61M8 14l7-9h188l7 9M313 75V14h212v61M318 14l7-9h188l7 9
+cim 0 0:~2a2233 1.2 5 4M10 188c-22-14-12-50 10-52 14-18 40-14 44 2 0-26 40-34 48-6 26-14 46 2 40 22 12 16 2 34-12 34z
+trb 840 216:~2a2233 1.2 5 4M389 214v-7h62v7M401 207v-27h38v27M405.5 177L411 17l9-13 9 13 5.5 160M766 117a49 49 0 1 1-.1 0<use href="#q-trd"/><use href="#q-trd" x="280"/><use href="#q-cim"/><use href="#q-cim" x="690"/>
+trd 0 0:~2a2233 1.2 5 4M226 204h108l-4 10H230zM248 173h64c-3 9-15 12-28 12h-8c-13 0-25-3-28-12zM261 151h38c-2 7-10 9-17 9h-4c-7 0-15-2-17-9zM277 204l3-19 3 19
+dra 0 0:#2a2233M0 0h1.5v20H0z#fffM1 0h11v8H1z#2a2233M1 0h3v4H1zM7 0h2.5v4H7zM4 4h3v4H4zM9.5 4H12v4H9.5z`.split('\n').forEach(function (l) {
+    var k = l.slice(0, 3), d = l.indexOf(':');
+    H[k] = l.slice(4, d);
+    defs += '<g id="q-' + k + '">' + l.slice(d + 1).replace(/#([\da-f]+)(M[^#~&@$<]*)/g, '<path fill="#$1" d="$2"/>').replace(/\$(M[^#~&@$<]*)/g, '<path fill="currentColor" d="$1"/>')
+      .replace(/~([\da-f]+) ([\d.]+) ([\d. ]*)(M[^#~&@$<]*)/g, '<path fill="none" stroke="#$1" stroke-width="$2" stroke-dasharray="$3" d="$4"/>')
+      .replace(/&([\da-f]+) ([\d.]+) (M[^#~&@$<]*)/g, '<path fill="none" stroke-linecap="round" stroke="#$1" stroke-width="$2" d="$3"/>')
+      .replace(/@([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)/g, '<ellipse cx="$1" cy="$2" rx="$3" ry="$4" opacity=".2"/>') + '</g>';
+  });
+  // Une pièce par ligne, du fond vers l'avant : avancement (%) où elle se pose, x depuis le milieu, y, largeur, dessin, classe de la
+  // pièce (« = » : une seconde en miroir, 3 % plus tard), classe animée, style
+  `0 -470 196 190 nua - nuage
+0 230 222 150 nua - nuage animation-delay:-60s
+0 -44 174 42 ois - vol
+0 10 178 34 ois - vol
+29 -264 64 528 tra trace
+31 -602 64 339 hau m=
+20 -42 64 84 mad m
+24 -264 64 218 pal m=
+0 0 0 0 0 sol
+2 -620 -46 1240 sol g
+88 0 0 0 0 soir
+60 -420 40 840 trb trace
+49 -618 56 176 arb g=
+46 -428 52 166 arb g=
+6 -31 42 62 ped g
+11 -18 79 36 obe ob
+17 -9.5 239 19 poi t
+37 -196 42 112 fon g=
+43 -196 42 112 eau -=
+43 -196 42 112 ea2 -= eau
+56 -238 40 22 lam g=
+58 -72 40 22 lam g=
+62 290 34 112 loo g
+75 304 48 84 car - tour color:#2f5f9e
+65 -372 36 82 cam g
+79 -284 30 44 gro g - color:#c9402f
+90 -262 146 26 bal - ballon
+82 -190 28 15 gen - marche color:#7a9a56
+84 160 25 16 gen - marche color:#b7508a;animation-direction:alternate-reverse
+72 -28 -7 56 car - auto color:#f7ecd4;animation-direction:reverse;animation-duration:14s
+69 -34 -23 68 car - auto color:#c9402f
+86 -110 15 15 pig g pic
+88 128 15 15 pig g pic animation-delay:-1.9s
+88 -260 88 520 lue lue`.split('\n').forEach(function (l) {
+    var f = l.split(' '), k = f[5];
+    function une(p, x) {
+      h += '<div data-p="' + p + '" class="' + k.replace('=', '') + '" style="left:calc(50% + ' + x + '*var(--u));bottom:calc(' + f[2] + '*var(--u));width:calc(' + f[3] + '*var(--u))"><div class="' + (f[6] || '') + '" style="' + (f[7] || '') + '">' +
+        (H[f[4]] ? '<svg viewBox="0 0 ' + H[f[4]] + '"><use href="#q-' + f[4] + '"/></svg>' : '') + '</div></div>';
+    }
+    une(f[0], f[1]);
+    if (/=/.test(k)) une(+f[0] + 3, -f[1] - f[3]);
+  });
+  tab.innerHTML += '<svg id="q">' + defs + '</svg>' + h;
+  var D = 3600, s = c.querySelectorAll('.dits span'), N = s.length, n = 0, m = 0, tot = 0, vu = 0, vite = [], fond = [
+    'déplie le plan de la place', 'réveille les pavés', 'compte les pavés. On recommence', 'cherche une place où se garer', 'demande son chemin à un Parisien',
+    'fait chauffer le soleil', 'accorde les klaxons'];
+  var p = [].slice.call(c.querySelectorAll('[data-p]')).sort(function (a, b) { return a.dataset.p - b.dataset.p; });
+  function melange(l) { l = l.slice(); for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = l[i]; l[i] = l[j]; l[j] = x; } return l; }
+  // ms depuis le départ du défilé, -1 si les animations sont réduites
+  function age() { var a = s[0].getAnimations && s[0].getAnimations()[0]; return a ? a.startTime == null ? 0 : performance.now() - a.startTime : -1; }
+  function mettre(k) { var x = vite.length ? vite : fond; if (x.length) s[k].textContent = x.shift(); }
+  // montre ces phrases d'abord, dès les emplacements à venir, sauf celui qui va paraître : la page pourrait n'afficher le changement qu'après un blocage
+  c.dire = function (l) {
+    var t = age(), k, i;
+    vite = vite.concat(l);
+    suite();
+    if (t < 0) { if (performance.now() - tot > D) { tot = performance.now(); mettre(0); } return; }
+    for (i = D - t % D < 1200 ? 2 : 1; i < N && vite.length; i++) { k = (Math.floor(t / D) + i) % N; if (s[k].textContent) fond.push(s[k].textContent); mettre(k); }
+  };
+  // pose toutes les pièces prévues jusqu'à cet avancement (0 à 1), l'une après l'autre ; la pointe attend que l'obélisque soit debout
+  c.batir = function (part) {
+    for (var d = 0; n < p.length && p[n].dataset.p <= part * 100; n++) { p[n].style.transitionDelay = Math.min(d, 2) + (p[n].className == 't' ? 2 : 0) + 's'; p[n].classList.add('la'); d += .22; }
+  };
+  // Six emplacements se relaient par une animation CSS que le compositeur mène seul, fil principal bloqué ou non : on ne change que le
+  // texte d'un emplacement caché, celui qui vient de servir. Pas d'écouteur « animationiteration » : un seul, et Chrome fait une image
+  // du fil principal à chaque rafraîchissement pour toutes les animations de la page (mesuré), au lieu d'aucune.
+  function suite() {
+    var r = Math.floor(age() / D), k = Math.max(vu, r - N + 2);
+    if (r < 0) return;
+    for (; k < r; k++) mettre(k % N);
+    vu = r;
+  }
+  c.batir(0);
+  fond = melange(fond).map(function (x) { return 'On ' + x + '…'; });
+  for (var i = 0; i < N; i++) { mettre(i); if (i) s[i].style.animationDelay = (i - N) * D + 'ms'; }
+  // pendant l'arrivée de la page, personne ne connaît l'avancement : la barre se tait, le dessin commence seul. Une fois l'écran retiré,
+  // plus rien ne tourne
+  h = setInterval(function () {
+    if (c.style.display == 'none') clearInterval(h);
+    suite();
+    m += .05;
+    if (!c.vu && m <= .2) c.batir(m);
+  }, 1500);
+})(document.getElementById('charge'));
+</script>
 <script>
 // T94 : l'écran de chargement ne tourne jamais sans issue, et ne crie jamais à tort. L'échec ne se décide qu'à la fin du chargement
 // de la page (« load ») : le script du jeu, s'il a pu tourner, a alors posé data-ok. Sans jeu à ce moment (pas de WebGL2, navigateur
@@ -133,12 +303,41 @@ html.loupe,html.loupe *{touch-action:pinch-zoom!important}
 // sinon. Une erreur seule ne décide rien : elle peut venir d'un autre script que le jeu (page hôte), impossible à distinguer du nôtre.
 // Au bout de 45 s sans jeu (réseau coupé en route : la page reste « en chargement » sans aucun événement), RECHARGER est proposé
 // sous la barre, qui continue : la page ne sait pas distinguer un réseau lent d'un réseau mort.
+// T444 : dès que le script du jeu tourne (data-vit), c'est lui qui veille (jeu/chargement.ts) : il se monte par tranches, bien après
+// « load », et sait distinguer un téléphone lent d'un blocage.
 (function (c) {
   var erreur = false;
-  function si(classe) { return function () { if (!c.dataset.ok && c.className != 'panne') c.className = classe; }; }
+  function si(classe) { return function () { if (!c.dataset.ok && !c.dataset.vit && c.className != 'panne') c.className = classe; }; }
   addEventListener('error', function () { erreur = true; });
   addEventListener('load', function () { setTimeout(si('panne'), erreur ? 0 : 3000); });
   setTimeout(si('lent'), 45000);
+})(document.getElementById('charge'));
+</script>
+<script id="recu">
+// T444 : l'avancement pendant que la page arrive, avant que le script du jeu puisse tourner. Son texte grandit dans le document au fil de
+// la réception (vu dans Chrome ; ailleurs, au pire, rien ne s'affiche avant lui) ; sa longueur finale est écrite par la construction
+// (vite.config.ts). La part est un temps : ce qui est passé sur ce qui est passé et ce qui reste, montage compris (`MONTAGE_MS`, la somme
+// du barème de jeu/chargement.ts, ou les durées de la dernière visite). Le jeu reprend de là (data-part, data-reste), sans recul.
+// Dessin : les pièces, la barre et le temps de l'écran (T458) ; jeu/ecran-charge.ts prend la suite.
+(function (c) {
+  var TOTAL = +'__LONGUEUR__', MONTAGE_MS = 7700, su = null, part = 0, reste = Infinity, debut = 0, l0 = 0;
+  if (!(TOTAL > 0)) return;
+  try { var m = JSON.parse(localStorage.getItem('obelisque.charge')); if (m) { su = 0; for (var k in m) su += m[k]; } } catch (e) { /* ignoré */ }
+  var i = setInterval(function () {
+    if (c.dataset.vit || c.dataset.ok || c.className) { clearInterval(i); return; }
+    var s = document.querySelector('body > script[type=module]'), l = s ? s.textContent.length : 0, t = performance.now();
+    if (!l) return;
+    if (!debut) { debut = t; l0 = l; return; }
+    if (l <= l0) return;
+    var r = l >= TOTAL ? 0 : (t - debut) * (TOTAL - l) / (l - l0);
+    part = Math.max(part, t / (t + r + (su || MONTAGE_MS)));
+    if (su !== null && t - debut > 1000) reste = Math.min(reste, Math.max(1, Math.ceil((r + su) / 1000)));
+    c.dataset.part = part; if (reste < Infinity) c.dataset.reste = reste;
+    c.batir(part);
+    c.querySelector('.barre i').style.transform = 'scaleX(' + part + ')';
+    c.querySelector('.barre s').style.transform = 'translateX(' + part * 100 + '%)';
+    if (reste < Infinity) c.querySelector('.reste').textContent = reste < 4 ? 'encore quelques secondes' : 'encore ' + (reste > 20 ? Math.ceil(reste / 5) * 5 : reste) + ' s environ';
+  }, 250);
 })(document.getElementById('charge'));
 </script>
 <canvas id="gl"></canvas>

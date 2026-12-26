@@ -1,5 +1,6 @@
 // Matériaux des personnages (T59b, tiré de people.ts) : déformation par le squelette lue dans la texture des os (une ligne par
 // personne), expressions du visage, regard, peau ; matériau sans éclairage par pixel de la foule du concert.
+import '../elague';
 import { sansNeige } from '../neige';
 import * as THREE from 'three';
 import { NB } from './squelette';

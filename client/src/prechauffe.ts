@@ -9,10 +9,13 @@ import * as THREE from 'three';
 
 export interface Chauffe { programmes: number; textures: number; geometries: number; ms: number }
 
-export function prechauffer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): Chauffe {
+/** `lot` (T444) : ne dessine que ces objets-là, tous si absent ; plusieurs lots font ensemble ce que fait l'image entière. */
+export function prechauffer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, lot?: ReadonlySet<THREE.Object3D>): Chauffe {
   const t0 = performance.now(), remettre: (() => void)[] = [], lots: THREE.InstancedMesh[] = [], porteurs: THREE.Mesh[] = [];
   scene.traverse(o => {
     if ((o as THREE.Light).isLight) return;
+    // hors du lot : le masque de calques écarte l'objet de l'image et de la carte d'ombre, sans écarter ses enfants
+    if (lot && !lot.has(o)) { const q = o.layers.mask; o.layers.mask = 0; remettre.push(() => { o.layers.mask = q; }); }
     const v = o.visible, f = o.frustumCulled; o.visible = true; o.frustumCulled = false; remettre.push(() => { o.visible = v; o.frustumCulled = f; });
     // Un objet « vide » n'émet aucun appel de dessin : le pilote ne prépare alors rien pour lui (sur iPhone, l'état de rendu Metal
     // n'est créé qu'au premier dessin réel). Toutes les formes de vide sont levées le temps de cette image, jamais présentée :
@@ -41,28 +44,118 @@ export function prechauffer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, c
   return { programmes: i.programs?.length ?? 0, textures: i.memory.textures, geometries: i.memory.geometries, ms: performance.now() - t0 };
 }
 
+// T444 : le même travail, en tranches qui rendent la main (`pause`) et disent où elles en sont (`fait`, de 0 à 1).
+type Pause = () => Promise<void>;
+export type Fait = (part: number) => void;
+type Dessinable = THREE.Mesh<THREE.BufferGeometry, THREE.Material | THREE.Material[]>;
+const matieres = (o: Dessinable): THREE.Material[] => (Array.isArray(o.material) ? o.material : [o.material]).filter(Boolean);
+/** Ce qui se dessine et n'a pas encore été préparé sous cette forme (géométrie et matières) ; `vus` retient ce qui l'a été. Un second
+ *  passage après l'arrivée des paquets ne reprend ainsi que ce qu'ils ont apporté. */
+export function aPreparer(scene: THREE.Object3D, vus: Map<THREE.Object3D, string>): Dessinable[] {
+  const l: Dessinable[] = [];
+  scene.traverse(x => { const o = x as Dessinable, d = o as unknown as { isMesh?: boolean; isPoints?: boolean; isLine?: boolean; isSprite?: boolean };
+    if (!(d.isMesh || d.isPoints || d.isLine || d.isSprite) || !o.material || o.layers.mask === 0) return;
+    const cle = [o.geometry?.uuid, ...matieres(o).map(m => m.uuid)].join();
+    if (vus.get(o) !== cle) { vus.set(o, cle); l.push(o); } });
+  return l;
+}
+const TRANCHE_MS = 24;
+// Part du temps d'un programme passée à écrire et confier son texte ; le reste est au compilateur (émulation : 0,55 s sur 1,95)
+const PART_TEXTE = 0.3;
+/** Le journal d'un programme que la carte graphique a refusé, sinon null. À n'appeler que sur un programme fini : sinon l'appel attend. */
+function refus(renderer: THREE.WebGLRenderer, p: { name?: string; program?: WebGLProgram }): string | null {
+  const gl = renderer.getContext(); if (!p.program || gl.isContextLost() || gl.getProgramParameter(p.program, gl.LINK_STATUS)) return null;
+  return `programme refusé (${p.name || 'sans nom'}) : ${gl.getProgramInfoLog(p.program) || 'sans détail'}`;
+}
+/** Tous les programmes refusés, ceux nés en jeu compris (rapport iPhone). */
+export const programmesEnEchec = (renderer: THREE.WebGLRenderer): string[] => ((renderer.info.programs ?? []) as { name?: string; program?: WebGLProgram }[]).map(p => refus(renderer, p)).filter(x => x !== null);
+/** Demande les programmes de `objets` dans chaque variante du décor, puis les attend, sans rien dessiner. Là où le compilateur travaille
+ *  à côté du fil principal (KHR_parallel_shader_compile), ils se lient ensemble et on ne fait que regarder ; ailleurs chaque tranche
+ *  attend les siens : tous demandés d'abord, le premier regard attendrait les cent autres d'un bloc. `faits` : ceux déjà attendus.
+ *  Rien de fini pendant `patience` ms : on n'attend plus, le premier dessin attendra. */
+export async function lierProgrammes(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, objets: Dessinable[], variantes: ((f: () => void) => void)[], faits: Set<unknown>, pause: Pause, fait: Fait, patience = 20000): Promise<void> {
+  type Prog = { isReady(): boolean; getUniforms(): unknown; name?: string; program?: WebGLProgram };
+  const n0 = faits.size, attendus = () => ((renderer.info.programs ?? []) as unknown as Prog[]).filter(p => !faits.has(p));
+  let demande = 0; const total = Math.max(1, objets.length * variantes.length);
+  /** Prend ce qui est lié, `TRANCHE_MS` au plus ; rend ce qui reste. */
+  const prendre = (): number => {
+    const t0 = performance.now(); let reste = 0;
+    for (const p of attendus()) if (performance.now() - t0 < TRANCHE_MS && p.isReady()) { const r = refus(renderer, p); if (r) console.error(r); p.getUniforms(); faits.add(p); } else reste++;
+    const lies = faits.size - n0; fait(demande / total * (PART_TEXTE + (1 - PART_TEXTE) * (lies + reste ? lies / (lies + reste) : 1)));
+    return reste;
+  };
+  // le lot est donné à `compile` comme un faux parent : ses objets ne quittent pas la scène, dont les lumières et la brume servent
+  const lot: Dessinable[] = [], parent = { traverse: (f: (o: THREE.Object3D) => void) => lot.forEach(f), traverseVisible: () => {} } as unknown as THREE.Object3D;
+  for (const variante of variantes) for (let i = 0; i < objets.length;) {
+    const t0 = performance.now(), i0 = i;
+    variante(() => { do { lot.length = 0; lot.push(...objets.slice(i, i += 4)); renderer.compile(parent, camera, scene); } while (i < objets.length && performance.now() - t0 < TRANCHE_MS); });
+    demande += Math.min(i, objets.length) - i0; await pause();
+    prendre(); await pause();
+  }
+  for (let reste = prendre(), dernier = performance.now(); reste;) {
+    const avant = reste; reste = prendre();
+    if (reste < avant) { dernier = performance.now(); await pause(); }
+    else if (performance.now() - dernier > patience) { console.warn('programmes : le compilateur ne répond plus'); return; }
+    else await new Promise(f => setTimeout(f, 20));
+  }
+}
+/** Envoie les textures des matières de `objets` (celles que portent leurs shaders partent avec les lots). */
+export async function envoyerTextures(renderer: THREE.WebGLRenderer, objets: Dessinable[], pause: Pause, fait: Fait): Promise<void> {
+  const l = new Set<THREE.Texture>();
+  for (const o of objets) for (const m of matieres(o)) for (const v of Object.values(m)) { const x = v as THREE.Texture; if (x?.isTexture && x.version > 0 && x.image && !(x as THREE.ExternalTexture).isExternalTexture && !x.isRenderTargetTexture) l.add(x); }
+  let k = 0, t0 = performance.now();
+  for (const x of l) { renderer.initTexture(x); fait(++k / l.size); if (performance.now() - t0 > TRANCHE_MS) { await pause(); t0 = performance.now(); } }
+}
+const LOT_OCTETS = 1.5e6, LOT_OBJETS = 24;
+/** Coupe `objets` en lots d'un poids voisin (tampons encore à envoyer). */
+export function enLots(objets: Dessinable[]): Set<THREE.Object3D>[] {
+  const lots: Set<THREE.Object3D>[] = [], geos = new Set<THREE.BufferGeometry>(); let lot = new Set<THREE.Object3D>(), poids = 0;
+  for (const o of objets) {
+    const g = o.geometry; let p = 0;
+    if (g?.attributes && !geos.has(g)) { geos.add(g); for (const a of Object.values(g.attributes)) p += (a as THREE.BufferAttribute).array?.byteLength ?? 0; p += g.index?.array.byteLength ?? 0; }
+    if (lot.size && (poids + p > LOT_OCTETS || lot.size >= LOT_OBJETS)) { lots.push(lot); lot = new Set(); poids = 0; }
+    lot.add(o); poids += p;
+  }
+  if (lot.size) lots.push(lot);
+  return lots;
+}
+/** Attend que la carte graphique ait fini ce qui lui a été donné, sans bloquer le fil (5 s au plus). */
+export async function graphiqueFini(renderer: THREE.WebGLRenderer, patience = 5000): Promise<void> {
+  const gl = renderer.getContext() as WebGL2RenderingContext, s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t0 = performance.now(); if (!s) return;
+  gl.flush();
+  while (gl.clientWaitSync(s, 0, 0) === gl.TIMEOUT_EXPIRED && performance.now() - t0 < patience) await new Promise(f => setTimeout(f, 4));
+  gl.deleteSync(s);
+}
+/** L'image forcée de `prechauffer`, lot par lot, dans les deux variantes du décor. */
+export async function chaufferEnLots(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, objets: Dessinable[], trame: <T>(f: () => T) => T, pause: Pause, fait: Fait): Promise<Chauffe> {
+  const lots = enLots(objets), t0 = performance.now(); let c: Chauffe = { programmes: 0, textures: 0, geometries: 0, ms: 0 }, k = 0;
+  for (const lot of lots) {
+    trame(() => prechauffer(renderer, scene, camera, lot)); await pause();
+    c = prechauffer(renderer, scene, camera, lot); await graphiqueFini(renderer);
+    fait(++k / lots.length); await pause();
+  }
+  return { ...c, ms: performance.now() - t0 };
+}
+
 /**
  * Écran de chargement (T94) : l'élément `#charge` est écrit dans la page (index.html) et peint dès ses premiers octets, bien avant ce
- * script. Le même écran sert deux fois : pendant l'arrivée et le montage du jeu, puis si l'on touche « jouer » avant la fin du
- * préchauffage (T34). Son animation est une transformation CSS (@keyframes), prise en charge par le compositeur hors du fil
+ * script, et reste jusqu'à ce que tout soit prêt (T444) : l'accueil et JOUER n'apparaissent qu'ensuite. Son animation est une transformation CSS (@keyframes), prise en charge par le compositeur hors du fil
  * principal : elle continue pendant que celui-ci construit ou compile (non vérifié sur iPhone).
  */
-export function indicateur(): { montrer(): void; cacher(): void; fondre(sansFondu: boolean): void } {
+export function indicateur(): { fondre(sansFondu: boolean): void } {
   const e = document.getElementById('charge') as HTMLDivElement;
   let retrait = 0;
-  e.ontransitionend = ev => { if (ev.target === e && e.className === 'fini') poser(false); };
-  const poser = (visible: boolean) => { clearTimeout(retrait); e.className = ''; e.style.display = visible ? '' : 'none'; };
+  e.ontransitionend = ev => { if (ev.target === e && e.className === 'fini') retirer(); };
+  const retirer = () => { clearTimeout(retrait); e.className = ''; e.style.display = 'none'; };
   return {
-    montrer() { poser(true); },
-    cacher() { poser(false); },
-    /** Jeu monté : l'écran d'accueil, dessous sur le même fond, apparaît en fondu et reçoit les touchers tout de suite (`.fini`). */
+    /** Tout est prêt : l'écran d'accueil, dessous sur le même fond, apparaît en fondu et reçoit les touchers tout de suite (`.fini`). */
     fondre(sansFondu) {
       e.dataset.ok = '1';
-      if (sansFondu) { poser(false); return; }
+      if (sansFondu) { retirer(); return; }
       // retrait à la fin du fondu lui-même : il ne part qu'à la première image affichée, parfois bien après cet appel (fil principal
       // occupé), et une minuterie courte le couperait. Celle de 2 s sert quand aucun fondu n'a lieu (animations réduites) : l'écran
       // est alors déjà transparent et laisse passer les touchers
-      e.className = 'fini'; clearTimeout(retrait); retrait = window.setTimeout(() => poser(false), 2000);
+      e.className = 'fini'; clearTimeout(retrait); retrait = window.setTimeout(retirer, 2000);
     },
   };
 }
