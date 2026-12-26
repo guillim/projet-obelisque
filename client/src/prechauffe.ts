@@ -163,7 +163,7 @@ export interface Lot { ms: number; filMs: number; carteMs: number; etats: number
 export interface ReleveLots { lots: number; etats: number; dessins: number; omis: number; ms: number; filMs: number; carteMs: number; questionsMs: number; lents: Lot[] }
 const releve: ReleveLots = { lots: 0, etats: 0, dessins: 0, omis: 0, ms: 0, filMs: 0, carteMs: 0, questionsMs: 0, lents: [] };
 export const releveLots = (): ReleveLots => ({ ...releve, lents: [...releve.lents] });
-const LOT_OCTETS = 1.5e6, LOT_OBJETS = 24, LOT_TEXTE = 150;
+const LOT_OCTETS = 1.5e6, LOT_OBJETS = 24, LOT_TEXTE = 75;
 /** Coupe `objets` en lots d'un poids voisin (tampons encore à envoyer) ; `texte` (T472) : milliers de caractères des programmes qu'un objet
  *  est le premier à dessiner (sur une carte lente, 11 programmes d'un coup tenaient le fil 2,8 s, sans nouvelle de l'avancement). */
 export function enLots(objets: Dessinable[], texte: (o: Dessinable) => number = () => 0): Set<THREE.Object3D>[] {
