@@ -25,6 +25,7 @@ import { sonner } from './sons';
 import { started, setNowMs, nowMs, setStarted } from './etat';
 import { syncNet } from './reseau';
 import { concertClock } from './foule';
+import { noterLieu, preparerLieu, reprendreLieu } from './souvenir';
 import { imageCube } from './cube';
 
 let acc = 0;
@@ -104,7 +105,7 @@ export function frame(now: number): void {
   hdTick();
   if (started) {
     // le rapport iPhone couvre tout l'écran : en solo la partie attend derrière lui
-    if (!rapportOuvert() || net.online) advance(now, dt); else setNowMs(now);
+    if (!rapportOuvert() || net.online) { advance(now, dt); noterLieu(dt); } else setNowMs(now);
     if (mode === 'car') { const s = cars[driving].s, pt = cars[driving].patine.k; updateAudio(s.vf + 8.4 * pt, readCarInput().throttle, Math.abs(s.slip) + 6 * pt, true, driving === F1_SLOT ? 1 : driving === MOTO_SLOT ? 2 : 0); } else { const g = regimeMonture(); updateAudio(g[1], g[2], 0, g[0] > 0, g[0]); }
     const fs = mode === 'car' ? cars[driving].s : walker; updateAmbience(Math.min(hypot(fs.x, fs.y - 52), hypot(fs.x, fs.y + 52)));
     imageCube(fs.x, fs.y);   // T64d : techno de la nuit, et la part qu'elle laisse au concert
@@ -179,6 +180,9 @@ export async function chauffer(): Promise<void> {
   await essaie(() => { render(1, 0); });                                             // l'image forcée n'est jamais présentée
   await essaie(() => graphiqueFini(renderer));
   await calibrerTout('reglage');
+  // T481 : la zone du lieu retenu s'ouvre derrière l'écran, après le calibrage (fait sur la vue du départ)
+  await etape('lieu');
+  await essaie(() => preparerLieu(hdFini, () => pixelRatio <= PR_MIN || hdAttendFinesse(), async () => { render(1, 0); fait(0); await attendre(16); }));
   partir();
 }
 // Calibrage du garde-fou (finesse.ts) : derrière l'écran de chargement, la vraie vue du départ est rendue et la finesse
@@ -216,6 +220,7 @@ export function begin(name: string | null): void {
   if (!quandPret(() => begin(name))) return;   // T34 : tout départ passe par ici, une seule fois
   debut(); departs++;
   me.name = name ?? '';
+  if (name === null) reprendreLieu();
   setStarted(true); startEl.style.display = 'none';
   hdAccueil(false); prochesPartie();
   hdAppeler();
