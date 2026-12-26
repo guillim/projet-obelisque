@@ -13,11 +13,12 @@ Décision du propriétaire (26 déc.), après les grands magasins du boulevard :
 - **Dessiner nous-mêmes** lettres et emblème. Jamais le vrai nom, le vrai logo, un décalque, un monogramme ou un motif déposé identique, un slogan, un personnage, une vraie affiche, ni un produit copié.
 - **Un petit commerce indépendant ou au nom d'une personne** n'est pas une marque connue : garder métier et couleurs, avec un nom tout à fait inventé.
 - Jamais de moquerie ni de texte qui nuise au vrai commerce. Écoles, lieux de culte et de soin, ambassades : aucun détournement, un nom de métier neutre (« Pharmacie », « Banque ») suffit.
-- Un même vrai commerce a le même nom partout : regarder d'abord la liste d'`enseignes.py`.
+- Un même vrai commerce a le même nom partout : regarder d'abord `commerces.md` et la liste d'`enseignes.py`.
 - La mention « enseignes inventées, sans lien avec des marques existantes » reste au README et à l'écran de départ. Une imitation peut être contestée même avec un autre nom : à revoir si le jeu rapporte un jour de l'argent, ou si un commerce le demande (l'enseigne se retire en changeant une ligne).
 
 ## La fabrication (étape c, sujet 2)
-- `enseignes.py` (lettres, emblèmes), `devantures.py`, `silhouettes.py`, `store`, `auvent`. Aucun programme de shader nouveau ; toutes les enseignes d'un lieu dans une même feuille d'atlas ; une enseigne est un rectangle, pas des lettres en volume.
+- Noms déjà choisis, tri et coût par lieu : `commerces.md` (T552).
+- `enseignes_rue.py` (enseignes des rues, bas de casse), `enseignes.py` (lettres, emblèmes), `devantures.py`, `silhouettes.py`, `store`, `auvent`. Aucun programme de shader nouveau ; toutes les enseignes d'un lieu dans une même feuille d'atlas ; une enseigne est un rectangle, pas des lettres en volume.
 - Vitrines profondes pour 3 à 10 commerces par lieu, les autres peintes. Deux voisines jamais pareilles.
 - Se lire à 8 m à la caméra du jeu, jamais à l'envers ni coupée par un store ou une porte.
 - Budgets inchangés : par paquet, par vue et 25 Mo téléchargés en tout (propriétaire, 26 déc.) (`paquets-poids.test.mjs`). Ce qui s'ajoute se reprend ailleurs.

@@ -27,10 +27,11 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T457 | **Heavy bakes off the main thread** (ground, wall, clouds, hair), same pixels | todo | builder | After T444 |
-| T550 | **Gates open before a car reaches them** (west, Tronchet, Havre): load earlier, no crash on a closed barrier | doing | builder-gameplay | Review of 26 Dec: hit at 50 km/h |
+| T550 | **Gates open before a car reaches them**, no crash on a closed barrier | doing | builder-gameplay | Review of 26 Dec: hit at 50 km/h |
 | T551 | **Boulevard finishing**: visible barrier, ghost building, leaf shreds, cut signs, dresses | doing | builder-visual | Review of 26 Dec |
-| T552 | **Real shops under look-alike signs, whole map** (owner, 26 Dec; `docs/lieux/enseignes.md`): survey and names | doing | builder-visual | Then T553 |
-| T553 | Build T552, by street | todo | builder-visual | After T551 |
+| T553 | **Real shops, rue Tronchet** (`docs/lieux/commerces.md`) | doing | builder-visual | Then T557 |
+| T556 | Split `royale` at the Madeleine | todo | builder | After T550 |
+| T557 | Real shops: the other places | todo | builder-visual | After T553 |
 | T554 | **Cercle national des armées**, place Saint-Augustin, from photos (owner, 26 Dec) | doing | builder-visual | `augustin` |
 | T555 | **Notable buildings: list, check, missing ones** (owner, 26 Dec; `docs/lieux/notables.md`) | doing | builder | All places |
 | T560 | **Road blur at speed** (owner, 26 Dec: "so that I can see a before after and decide if worth it"): ground, paint and leaves streak along the vehicle's motion from 29 km/h, no pass; `?flou=0`, live button with `?compare=flou`. Remains: his verdict, then delete `jeu/compare-flou.ts`. Limits: frame time not measured, kerbs, cast plates and shadows stay sharp (`lumiere.md`) | review | builder-visual | PR not merged before his verdict |

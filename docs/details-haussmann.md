@@ -211,3 +211,32 @@ Read on recent free street photos, straightened onto the plane of the front by a
 - **Not used**: Google Maps and Street View (their terms forbid automated collection, and so does `CLAUDE.md`); Mapillary (its API answered an error without a key).
 
 **Still missing**: windows seen from under 3 m in daylight, the inside of a window outside Christmas, the walkway for children, exact depth and height of the canopies. Twenty photos taken by the owner at 2 m from the glass would settle all four.
+
+## 7. Commerces du boulevard, hors grands magasins
+
+Relevé T552, 26 décembre 2026 ; règle : `lieux/enseignes.md` ; noms, tri, budgets et ordre : `lieux/commerces.md`. Rang **P** = vitrine profonde, **E** = enseigne et teintes propres, **T** = devanture teintée. Positions au nu du mur, en mètres ; longueurs à ±2 m, déduites des points du relevé et des photos. Teintes prises sur la photo, donc salies par son jour : à éclaircir au dessin. « charte » = façade non vue, couleurs connues de la marque. Repère du lieu : s vers l'est, x- au nord. **Aucune photo utilisable du côté sud entre s 290 et 440** : devantures ordinaires en attendant. Sources : OpenStreetMap (ODbL, date du dernier passage), Panoramax (Ville de Paris / Immergis et nassigny, Licence Ouverte ; amicklew et benoitdd, CC BY-SA), photos regardées, aucune gardée.
+
+| s | m | Métier | Réel | Jeu | Devanture, store, enseigne | Vitrine | Rang | Source |
+|---|---|---|---|---|---|---|---|---|
+| **Nord, à l'ouest du magasin ancien (x -15)** | | | | | | | | |
+| s -72 à -63 | 9 | cuisines | bulthaup | Bulthof | pierre `#8e866c`, petites minuscules noires, vitrine noire | cuisine éclairée | T | photo 02/25 |
+| s -58 à -48 | 10 | spiritueux | Global Spirits | Le Chai de la Butte | boiserie grenat puis gris bleu, écriture bleue | bouteilles | T | photo 02/25, OSM 07/26 |
+| s -46 à -41 | 5 | thé | Les Thés d'Émilie | Les Thés de Rosalie | store rouge brique `#8f3b31` | boîtes | E | photo 02/25, OSM 07/25 |
+| s -34 à -20 | 14 | chaussures | Bocage | Bosquet | angle arrondi blanc, bandes de néon jaunes, glaces | souliers sur gradins | E | photo 02/25, OSM 07/26 |
+| s -34 à -26 | 8 | banque | BRED | Banque | blanc, vert d'eau | aucune | T | OSM 09/26 |
+| **Nord, entre les magasins** | | | | | | | | |
+| s 179–194 | 15 | pâtisserie | Michalak | Pâtisserie Mirliton | pierre, porte sculptée | gâteaux | T | OSM 12/26 |
+| s 195–216 | 21 | mode | Zara | Zahara | pierre à hauts jours noirs, petites capitales blanches à empattements | mannequins, lumière orangée | P | photo 02/25, OSM 09/26 |
+| s 216–230 | 14 | mode | Mango | Manguier | pierre grise, capitales blanches larges | mannequins | E | photo 02/25, OSM 09/26 |
+| **Sud (x 14,6)** | | | | | | | | |
+| s -52 à -42 | 10 | voyages | EluxTravel | Voyages Alizé | noir `#271f1d`, capitales blanches | affiches | T | photo 02/25, OSM 04/25 |
+| s -40 à -28 | 12 | immeuble ancien à enseigne gravée | Aux Tortues | Aux Hirondelles | arc de pierre sculpté, lettres gravées | grille | T | photo 07/25 |
+| s -24 à -12 | 12 | boulangerie | Paul | Paulino | boiserie noire, store noir, capitales blanches à empattements | pains, viennoiseries | E | OSM 09/26, façade vue rue du Havre |
+| s 10 à 34 | 24 | sport | JD Sports | JV Sports | angle de deux niveaux, montants noirs, traits de néon jaune vif, lettres blanches | mur de chaussures | P | photo 02/25, OSM 07/26 |
+| s 72–82 | 10 | jouets | Pop Mart | Pop Martin | non vue, charte : rouge et blanc | figurines rondes | P | OSM 09/26 |
+| s 90–165 | 75 | en travaux | — | — | hauts jours noirs entre piliers de pierre | aucune | T | photo 02/25 |
+| s 172–182 | 10 | mode | & Other Stories | & Other Tales | non vue | mannequins | T | OSM 01/26 |
+| s 190–213 | 23 | sport | Adidas | Adelias | panneaux blanc grisé `#c8cec9`, baies noires, sigle blanc au-dessus des portes | mannequins, écran | E | photo 02/25, OSM 12/25 |
+| s 213–223 | 10 | boulangerie | Chez Meunier | Chez Moulin | granit, vitrine noire, capitales crème larges | pains | T | photo 02/25 |
+| s 223–290 | 67 | épicerie du grand magasin | Galeries Lafayette Gourmet | Galeries Fayolette Gourmet | granit brun, cadres noirs, lettres dorées, touches rouges | étals éclairés | E | photo 02/25, OSM 12/26 |
+| s 430–448 | 18 | banque | Société Générale | Banque | pierre, rouge et noir | aucune | T | OSM 08/26 |

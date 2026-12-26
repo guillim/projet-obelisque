@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 26 Dec: T552, survey of the real shops of six places, look-alike names, 32 signs, cost and order (`docs/lieux/commerces.md`).
 - T481 (26 déc.) : en solo, la partie reprend au dernier lieu joué (zones enchaînées comprises, correctif de suite) ; non vérifié : iPhone, reprise en voiture dans le navigateur, tests de rendu
 - T510 (26 déc.) : biathlon des Tuileries (#224) et patinage de vitesse (#232) réunis et corrigés après relecture ; suites navigateur non lancées.
 - T481 (26 déc., PR #236) : en solo, on reprend au dernier lieu joué.

@@ -266,3 +266,14 @@ Dépendances : D-1 avant D-2 (même texture). Les éléments **en attente de T15
 8. Position d'une station de taxis, de sanisettes, d'un kiosque sur la place (aucune dans les données ; les plus proches sont hors boîte).
 9. Les répétiteurs bas des feux ont-ils déjà été retirés ici ?
 10. Hauteur des bordures du terre-plein (10 ou 15 cm) et décision B10 (ralentir ou bloquer les voitures).
+
+## Commerces vus de la place
+
+Relevé T552, 26 décembre 2026 ; règle : `lieux/enseignes.md` ; noms, tri, budgets et ordre : `lieux/commerces.md`. Rang **P** = vitrine profonde, **E** = enseigne et teintes propres, **T** = devanture teintée. Positions au nu du mur, en mètres ; longueurs à ±2 m, déduites des points du relevé et des photos. Teintes prises sur la photo, donc salies par son jour : à éclaircir au dessin. « charte » = façade non vue, couleurs connues de la marque. **Aucune devanture ne donne sur la place** : hôtel, ministère, cercles, ambassade. On ne voit que ceci, de loin et sous arcades ; les maisons de la rue Royale sont dans `details-royale-tuileries.md`. Sources : OpenStreetMap (ODbL, date du dernier passage), Panoramax (Ville de Paris / Immergis et nassigny, Licence Ouverte ; amicklew et benoitdd, CC BY-SA), photos regardées, aucune gardée.
+
+| (x, y) | m | Métier | Réel | Jeu | Devanture, store, enseigne | Vitrine | Rang | Source |
+|---|---|---|---|---|---|---|---|---|
+| **Vus de la place** | | | | | | | | |
+| (44, 172) | 8 | café | Café Lapérouse | Café des Amiraux | sous l'arcade de l'hôtel de l'est : lettres dorées, lauriers en bac, parasols | tables | E | OSM 04/26, façade non vue |
+| (224, 186) | 12 | librairie | Smith&Son | Smythe & Daughter | sous les arcades de la rue de Rivoli, bois vert sombre | livres | T | OSM 09/26, façade non vue |
+| (173 à 258, 186) | 85 | cafés, mode | Le Marly, Hilditch and Key et d'autres | (sans nom) | mêmes arcades, stores et fonds teintés | ordinaire | T | OSM 2023 à 2026 |

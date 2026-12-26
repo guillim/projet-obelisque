@@ -7024,3 +7024,9 @@ Règles et réglages : `lumiere.md` (« Road blur at speed »). Ce qui a été e
 - **Coût** : mêmes appels de dessin, triangles et programmes, coupé ou non (90 / 179 514 / 125 à 202 km/h ; 97 / 219 781 / 127 la nuit). Temps d'image non mesuré.
 - **Regardé** : route, course, dérapage (77 km/h), 37 km/h, nuit du festival. À Noël on ne conduit pas de voiture : uniforme à zéro. Sol des zones (rue Royale, Tuileries) : il hérite du crochet du sol, pas regardé.
 - **Essais** : `t560.test.ts` ; sans l'appel du volant dans `rendu.ts`, deux essais tombent, sans la remise à zéro à pied, deux aussi.
+## T552 — Relevé des commerces et enseignes approchantes (26 déc. 2026)
+
+- Relevé de six rues ou places et de ce qu'on voit de la Concorde : tableaux dans `docs/details-*.md`, synthèse dans `docs/lieux/commerces.md`. Sources : OpenStreetMap et Panoramax ; Commons refusait (429).
+- `tools/lieux/commun/enseignes_rue.py` : alphabet au trait et 32 enseignes. Aucun paquet reconstruit, aucun code du jeu changé.
+- Essai jetable de trois devantures rue Tronchet, à la caméra du jeu, rendu logiciel : 835 triangles posés, 1 227 ôtés, 3 maillages.
+- Non vérifié : noms à l'INPI, temps d'image, façades marquées « non vue », tout sur un vrai iPhone.
