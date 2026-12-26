@@ -16,12 +16,15 @@ import { lampesDeGlace } from './sol-nuit';
 import { construireTraineau, type VueTraineau } from './traineau';
 import { NOM_PEINTURE } from './peinture';
 import { geler } from './monuments';
+import { LUMIERE_NOEL } from './hiver-loin';
+import { fenetresLoin, FENETRES_NOEL } from './fenetres-nuit';
+import { fenetrer } from './fenetre';
 
 export const NOEL: Lumieres & { flocons: number } = {
   expo: 0.74, brume: 0x5f6fa6, pres: 45, loin: 520,
-  lune: { c: 0xd2deff, i: 2.3 }, hemi: { ciel: 0x86a2e4, sol: 0xa4a6cc, i: 2.8 }, env: 0.42, plat: 0.5, pano: 0x39456f,
+  ...LUMIERE_NOEL, env: 0.42, pano: 0x39456f,
   seine: { profond: 0x0a1c30, clair: 0x1d3c58, quai: 0x4a5878, ville: [70, 82, 124] }, ombre: [0.52, 0.58, 0.7], piece: 1,
-  chantier: [1.0, 1.15, 1.5],   // (T254) car et camionnette de la fermeture : le kaki du jour tirait sur le vert sous la lumière bleue
+    // (T254) car et camionnette de la fermeture : le kaki du jour tirait sur le vert sous la lumière bleue
   lointain: { feuillage: [13, 12, 130], sol: [2.5, 4.1, 12] },   // massifs givrés, allées et pelouses sous la neige (T170)
   flocons: 1500,
 };
@@ -36,7 +39,7 @@ export const heureNoel = () => actif ? horloge : -1;
 
 const C = new THREE.Color();
 /** Toutes les lueurs en un maillage additif (réglages de la lueur de la porte des cabines). */
-function lueursMesh(l: Lueur[]): THREE.Mesh {
+function lueursMesh(l: Lueur[], scene: THREE.Scene): THREE.Mesh {
   const pos: number[] = [], col: number[] = [], idx: number[] = [], sol = (x: number, y: number) => groundAt(x, y) + 0.06;
   for (const e of l) {
     const o = pos.length / 3;
@@ -45,8 +48,11 @@ function lueursMesh(l: Lueur[]): THREE.Mesh {
     for (const [k, q] of [[0.25, 0.62], [0.55, 0.24], [1, 0]]) for (let s = 0; s < SEG; s++) { const t = s / SEG * 6.28319, X = x + Math.cos(t) * R * k, Y = y + Math.sin(t) * R * k; pos.push(X, sol(X, Y), -Y); col.push(C.r, C.g, C.b, a * q); }
     for (let s = 0; s < SEG; s++) { const n = (s + 1) % SEG; idx.push(o, o + 1 + s, o + 1 + n); for (let k = 0; k < 2; k++) { const A = o + 1 + k * SEG + s, B = o + 1 + k * SEG + n; idx.push(A, A + SEG, B + SEG, A, B + SEG, B); } }
   }
+  // T435 : fenêtres allumées de la ville et de la rue Royale, vitrines, lanternes des arcades : le même appel de dessin
+  const fenetres = fenetresLoin(scene, pos, col, idx, FENETRES_NOEL);
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx); normalesPlates(geo);
-  return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  m.name = 'noel-lueurs'; m.userData.fenetres = fenetres; fenetrer(m); return m;   // seuls les blocs en vue partent (T391)
 }
 /** Arceau de lumière au-dessus de la prochaine porte du parcours. */
 function arceau(): THREE.Mesh {
@@ -90,7 +96,7 @@ function* construction(scene: THREE.Scene, compiler: [THREE.WebGLRenderer, THREE
   sa.name = 'noel-sapin'; sc.name = 'noel-sapin-aiguilles'; sc.material.name = 't296-aiguilles'; sc.renderOrder = 1; sa.castShadow = true;
   const nv = l.geometry.attributes.position.count - caches.n * 5 - caches.bagues, py = l.geometry.attributes.position.array as Float32Array, hauts = new Float32Array(caches.n * 5 + caches.bagues); for (let i = 0; i < hauts.length; i++) hauts[i] = py[(nv + i) * 3 + 1];
   yield;
-  const rev = lanternes().filter(q => q.r > 0), lu = lueursMesh([...o.lueurs, ...rev.map((q): Lueur => ({ d: [q.x, -q.z, q.r * 0.8, 0xffb060, 0.42] }))]); lu.name = 'noel-lueurs'; yield;
+  const rev = lanternes().filter(q => q.r > 0), lu = lueursMesh([...o.lueurs, ...rev.map((q): Lueur => ({ d: [q.x, -q.z, q.r * 0.8, 0xffb060, 0.42] }))], scene); yield;
   // T430 : ce qui brille sur la glace (decor/sol-nuit.ts) : les réverbères, le sapin sur sa hauteur, l'auvent de chaque chalet
   lampesDeGlace([...rev.map(q => ({ x: q.x, h: q.y, z: q.z, l: 0.25, k: 1.1 })), ...[2.5, 6, 10].map((h, i) => ({ x: SAPIN.x, h, z: -SAPIN.y, l: 2.2 - i * 0.6, k: 1.5 })), ...cerclesNoel().filter(c => c.r === CHALET_R).map(c => ({ x: c.x, h: 2.3, z: -c.y, l: 1.1, k: 1.3 }))]);
   const liste: Lampe[] = [...o.lampes, ...lanternes().flatMap(q => [0, 1, 2].map(k => ({ x: q.x, y: q.y + (k - 1) * 0.12, z: q.z, c: 0xffb866, k: -2 })))], N = liste.length + TRAINE, lampes = nuage(N, 0.62), teintes = new Float32Array(N * 3), pos = lampes.geometry.attributes.position.array as Float32Array; lampes.name = 'noel-lampes';

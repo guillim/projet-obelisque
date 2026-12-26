@@ -235,6 +235,8 @@ export function materiauxPalais(d: Decor): void {
   const tex = { arcade: arcadeTexture(), loggia: loggiaTexture(), wall: pavillonTexture(), street: streetTexture() };
   const orm = { loggia: glassMask(256 * VARIANTES.length, 512, parVariante(() => LOGGIA_GLASS), parVariante(v => VARIANTES[v].mats), true), street: glassMask(256, 512, STREET_GLASS) };
   const slate = lam(0x596074);
+  // T435 : la pente du comble est ici un front droit, où la neige de `neige.ts` ne tient pas : à Noël l'ardoise elle-même en est à demi couverte
+  suivreRenvois(m => { slate.color.setHex(m === 'noel' ? 0xa9b6d0 : 0x596074); });
   d.pal = { tex, orm, slate };
 }
 
@@ -385,7 +387,8 @@ export function palais(d: Decor): void {
   const mursOmbre = aoSol(glazed(tex.street, orm.street, 44));
   // autre nom : les zones retrouvent par son nom le matériau des façades vitrées (`materiau`, zones/zones.ts) et doivent tomber sur celui qui n'est pas foncé
   mursOmbre.name = 't38-vitres-ombre';
-  mursOmbre.color.setRGB(...ombreMur(Math.cos(Math.atan(1 / SH.k)) * SH.dx, PIERRE_SOLEIL_JOUR));
+  // T435 : à Noël, la pierre blonde de la rue prend le bleu du soir, comme les immeubles lointains au-dessus d'elle
+  const NOEL_RUE = [0.66, 0.8, 1.1], UN = [1, 1, 1]; renvoyer(mursOmbre, ombreMur(Math.cos(Math.atan(1 / SH.k)) * SH.dx, PIERRE_SOLEIL_JOUR), UN, NOEL_RUE);
   // T255 : toute géométrie du programme `vitres` porte `aFen` (noire ici) ; les fenêtres allumées de la rue sont des quads additifs
   // que `fenetresLoin` pose sur ces deux maillages, retrouvés par le début de leur nom (`LOIN.rue`, decor/fenetres-nuit.ts) et lus
   // face par face avec leurs UV : le découpage à `ROYALE_OMBRE` ne déplace aucune fenêtre
@@ -395,8 +398,8 @@ export function palais(d: Decor): void {
   const pile = (sx: number) => [bloc(sx, troncons[0], sx > 0 ? ROYALE_OMBRE : 0, 24), bloc(sx, troncons[1], 0, COUPE), bloc(sx, troncons[1], COUPE, hs, SAUT), bloc(sx, troncons[2], 0, hn)];
   // T271 : les murs de l'ouest, dos au soleil, ont leur maillage (même programme) : la lumière renvoyée par ceux d'en face y est chaude
   const mursEst = aoSol(glazed(tex.street, orm.street, 44)), mursDos = aoSol(glazed(tex.street, orm.street, 44));
-  mursEst.color.setRGB(ROYALE_PIERRE[0] * ROYALE_LOIN_EST[0], ROYALE_PIERRE[1] * ROYALE_LOIN_EST[1], ROYALE_PIERRE[2] * ROYALE_LOIN_EST[2]);
-  renvoyer(mursDos, ROYALE_PIERRE.map((v, i) => v * ROYALE_LOIN_DOS[i]), ROYALE_RENVOI);
+  renvoyer(mursEst, ROYALE_PIERRE.map((v, i) => v * ROYALE_LOIN_EST[i]), UN, NOEL_RUE);
+  renvoyer(mursDos, ROYALE_PIERRE.map((v, i) => v * ROYALE_LOIN_DOS[i]), ROYALE_RENVOI, NOEL_RUE);
   mursDos.name = 't38-vitres-dos';
   add(poserFen(mergeGeometries(pile(1))), mursEst).name = 'royale-murs';
   add(poserFen(mergeGeometries(pile(-1))), mursDos).name = 'royale-murs-dos';

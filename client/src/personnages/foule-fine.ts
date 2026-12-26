@@ -9,6 +9,7 @@ import { inflateRaw } from '../blob';
 import { FIN_LOD, FIN_BIN } from '../foule-fin-data';
 import { FOULE } from './foule';
 import type { Proche } from './proches';
+import { normalesDuNiveau } from './normales';
 
 /** Liste de triangles du paquet reprise par la foule (0 proche, 1 : 40 %, 2 : 20 %). */
 const LISTE = 2;
@@ -68,6 +69,8 @@ export function poserFin(mod: Proche, slot: number, corps: THREE.BufferGeometry,
     const idx = listeFine(mod, slot, coupe); if (!idx.length) return false;
     const rang = new Map<number, number>(), src: number[] = [], ix = new Uint16Array(idx.length);
     for (let j = 0; j < idx.length; j++) { let r = rang.get(idx[j]); if (r === undefined) { rang.set(idx[j], r = src.length); src.push(idx[j]); } ix[j] = r; }
+    // T434 : les normales de ce niveau, pas celles du modèle entier ; les mèches gardent celles de leur boule
+    const N = coupe ? mod.nrm : normalesDuNiveau(mod.pos, mod.nrm, mod.uv, idx);
     const n = src.length, pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), uv = new Float32Array(n * 2), os = new Uint8Array(n * 2), poids = new Uint8Array(n);
     src.forEach((i, k) => {
       const x = mod.pos[i * 3], y = mod.pos[i * 3 + 1], z = mod.pos[i * 3 + 2];
@@ -82,8 +85,8 @@ export function poserFin(mod: Proche, slot: number, corps: THREE.BufferGeometry,
         const r2 = (1.5 * Math.sqrt(pres) + 0.02) ** 2; for (let v = 0; v < nv; v++) if (kc[v] === k && d2[v] <= r2) { const w = 1 / (d2[v] + 1e-4); sw += w; sc += w * clarte[v]; }
         c = sc / sw;
       }
-      const l = Math.hypot(mod.nrm[i * 3], mod.nrm[i * 3 + 1], mod.nrm[i * 3 + 2]) || 1;
-      for (let q = 0; q < 3; q++) { pos[k * 3 + q] = mod.pos[i * 3 + q]; nrm[k * 3 + q] = mod.nrm[i * 3 + q] / l * c; }
+      const l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1;
+      for (let q = 0; q < 3; q++) { pos[k * 3 + q] = mod.pos[i * 3 + q]; nrm[k * 3 + q] = N[i * 3 + q] / l * c; }
       uv[k * 2] = mod.uv[i * 2]; uv[k * 2 + 1] = mod.uv[i * 2 + 1];
       // les deux os les plus lourds (un poids nul peut porter autre chose qu'un os, poing.ts)
       let a = 0, e = -1; for (let q = 1; q < 4; q++) if (mod.bw[i * 4 + q] > mod.bw[i * 4 + a]) a = q;
