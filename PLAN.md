@@ -26,7 +26,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T444 | **Honest loading page, all ready before play** (owner, 26 Dec; `performance.md`) | review | builder | Emulation figures in `PROGRESS.md`. Left: iPhone check, `hd.mjs` to adapt |
+| T444 | **Honest loading page** (owner, 26 Dec; `performance.md`) | review | builder | Left: iPhone, `hd.mjs` |
 | T456 | **Shader programs: same picture, less to compile** (T444) | doing | builder | 138 programs, 10 M characters; the unexplained native block |
 | T458 | **Living loading screen** (owner, 26 Dec) | review | builder-visual | Merge with T444 |
 | T456 | **Shader programs: same picture, less to compile** (T444) | review | builder | Branch `t456-programmes`. At load 130 → 122 programs, 9.85 → 3.97 M characters; no pixel changed; none linked in play. Native block: the thread waits for the GPU process. Remains: `checkShaderErrors` off (T444). iPhone gain not verified |
