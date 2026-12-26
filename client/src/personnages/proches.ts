@@ -2,7 +2,7 @@
 // ligne sur nos 22 os, pour que tous les clips et couches de pose les animent sans changement. Ici : lecture de la géométrie
 // livrée (tools/humans/proches/geo.mjs) et matériau : couleur photo, carte de normales au niveau proche, rugosité, peau moins
 // rouge et moins brillante, haut et bas du vêtement teintés par personne, clignement, liseré de ciel, ombre cuite de la place reçue.
-import { CENTRE_TETE, COIFFES, MECHES, MECHES_GLSL, carteMeches } from './meches';
+import { CENTRE_TETE, COIFFES, MECHES, MECHES_GLSL, TEINTE_CHEVEUX, carteMeches } from './meches';
 import * as THREE from 'three';
 import { B, NB } from './squelette';
 import { HIVER, HIVER_GLSL, HIVER_U, bordBonnet } from './hiver';
@@ -91,14 +91,13 @@ const CARTE = `float roughnessFactor = roughness;
 	diffuseColor.rgb = mix( diffuseColor.rgb, min( pliM * hautM, vec3( 0.94 ) ), hautW );
 	// cheveux (tiers bas de l'atlas, même canal que le haut) : teinte de la variante de la personne, même règle que les vêtements,
 	// mais le plafond porte sur le gain et non sur chaque canal : un reflet garde la teinte (T100 : il virait au jaune-vert)
-	diffuseColor.rgb = mix( diffuseColor.rgb, vChev.rgb * min( pow( lumT * uChev.x, uChev.y ), 0.94 / max( max( vChev.r, vChev.g ), max( vChev.b, 0.05 ) ) ), texelRoughness.r * tete * step( 0.0, vChev.r ) );
+	diffuseColor.rgb = mix( diffuseColor.rgb, teinteCheveux( vChev.rgb, lumT, uChev ), texelRoughness.r * tete * step( 0.0, vChev.r ) );
 	// T398 : la matière des cheveux (meches.ts) ; les cartes découpées l'ont déjà lue pour leur contour
 	gChev = texelRoughness.r * tete;
 #ifndef DOUBLE_SIDED
 	if ( gChev > 0.02 ) lireMeche( vRepos, pxM );
 #endif
-	// une chevelure claire ne brûle pas : le gain de la teinte est borné, le contraste vient des mèches
-	diffuseColor.rgb *= mix( vec3( 1.0 ), tonMeche( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ) * mix( 1.0, min( 1.0, 1.15 / pow( lumT * uChev.x, uChev.y ) ), step( 0.0, vChev.r ) ), gChev );
+	diffuseColor.rgb *= mix( vec3( 1.0 ), tonMeche( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), gChev );
 	if ( gChev > 0.02 ) diffuseColor.rgb = min( diffuseColor.rgb, vec3( 0.72 ) );
 	diffuseColor.rgb = mix( diffuseColor.rgb, min( pow( lumT * uTissu.z, uTissu.w ) * vBas.rgb, vec3( 0.94 ) ), texelRoughness.a * step( 0.0, vBas.r ) );
 	// T393 : tenue d'hiver du monde de Noël (hiver.ts) ; la peau couverte et les cheveux sous le bonnet sortent de leurs masques
@@ -148,6 +147,8 @@ const CONTOUR = `float pxM = length( fwidth( vRepos ) ) * 0.6;
 	float duvetM = texture2D( roughnessMap, vRoughnessMapUv ).r;
 	if ( vMapUv.x < 0.5 ) diffuseColor.a = duvetM * smoothstep( 0.3, 0.75, gMeche.x );
 	else diffuseColor.a += ( gMeche.x - 0.5 ) * ${MECHES.contour.toFixed(2)} * ( 1.0 - abs( 2.0 * diffuseColor.a - 1.0 ) );
+	// T434 : sous un bonnet les cheveux sont tassés ; dessinées, leurs cartes traversaient la laine
+	if ( uHiver > 0.5 ) diffuseColor.a *= 1.0 - sousBonnet( vRepos, vMotif.a, pxM );
 #endif
 #include <alphatest_fragment>`;
 /** T398 : relief des mèches et des boucles (pente de leur hauteur, en mètres), après la carte de normales. */
@@ -187,7 +188,7 @@ export function matProche(k: CartesProche, bones: THREE.DataTexture, pres: boole
     suivreLumiere(scene); sh.uniforms.uCielBord = LUM.uCielBord; sh.uniforms.uTissu = { value: tissu }; sh.uniforms.uChev = { value: chev }; sh.uniforms.uPeau = { value: peau }; sh.uniforms.uCorps = { value: corps }; sh.uniforms.uCoupe = { value: taille }; sh.uniforms.uJambes = { value: jambes }; sh.uniforms.uMoy = { value: moyMotif(rang) }; sh.uniforms.uBord = bord; sh.uniforms.uHiver = HIVER_U.uHiver; sh.uniforms.uMeches = { value: carteMeches(co[2]) }; sh.uniforms.uCoiffe = { value: coiffe }; sh.uniforms.uTeteC = { value: teteC }; ombreRecue(sh);
     // T398 : sur la tête, que les motifs ne touchent pas, vBaseM porte l'axe des mèches (celui de l'épi), dans le repère de la caméra
     sh.vertexShader = 'uniform vec4 uCoiffe; attribute vec4 aBas; attribute vec4 aChev; varying vec4 vBas; varying vec4 vChev; uniform vec3 uMoy; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\n' + MOTIF_GLSL + sh.vertexShader.replace('attribute vec3 aShirt;', 'attribute vec4 aShirt;').replace('vShirt = aShirt;', 'float aMotif = aShirt.w; vShirt = aShirt.rgb; vBas = aBas; vChev = aChev; vRepos = position; { vec3 deuxM; vBaseM = motifCouleurs( aShirt.rgb, aMotif, uMoy, deuxM ); vMotif = vec4( deuxM, aMotif ); } if ( uv.y > 0.66668 ) vBaseM = normalize( normalMatrix * ( mat3( skM ) * vec3( uCoiffe.xy, 0.0 ) ) );');
-    sh.fragmentShader = 'uniform vec4 uCielBord; uniform vec4 uTissu; uniform vec2 uChev; uniform vec3 uPeau; uniform vec2 uCorps; uniform vec3 uCoupe; uniform vec4 uJambes; varying float vSoleil; varying vec3 vShirt; varying vec4 vBas; varying vec4 vChev; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\nfloat gPeau = 0.0; float gFace = 1.0;\n' + MECHES_GLSL + MOTIF_GLSL + TENUE_GLSL + HIVER_GLSL + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
+    sh.fragmentShader = 'uniform vec4 uCielBord; uniform vec4 uTissu; uniform vec2 uChev; uniform vec3 uPeau; uniform vec2 uCorps; uniform vec3 uCoupe; uniform vec4 uJambes; varying float vSoleil; varying vec3 vShirt; varying vec4 vBas; varying vec4 vChev; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\nfloat gPeau = 0.0; float gFace = 1.0;\n' + MECHES_GLSL + TEINTE_CHEVEUX + MOTIF_GLSL + TENUE_GLSL + HIVER_GLSL + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
       .replace('#include <alphatest_fragment>', CONTOUR).replace('#include <roughnessmap_fragment>', CARTE).replace('#include <normal_fragment_begin>', NORMALE).replace('#include <normal_fragment_maps>', RELIEF + RELIEF_MECHE).replace('#include <opaque_fragment>', BORD).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 	// peau : reflet moins « plastique » (moitié moins fort, jamais plus lisse que 0,62 ; les yeux ne sont pas de la peau)
 	material.specularColor *= 1.0 - 0.55 * gPeau; material.roughness = mix( material.roughness, max( material.roughness, 0.62 ), gPeau );

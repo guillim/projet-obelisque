@@ -6508,3 +6508,14 @@ Décision, règles et limites : `lumiere.md` (T435) ; coût : `performance.md` (
 - **Essais** : `t435.test.ts` (8), vu échouer sans la teinte, sans la neige des dessus, sans la neige peinte, sans fenêtres et avec leur couleur du festival ; `t255.test.ts` adapté (les fenêtres sont allumées à Noël).
 - **Contrôle** : `check --fast` : tsc, build et docs verts ; l'étape vitest coupée à son plafond de 20 min (machine partagée), 65 fichiers passés, aucun échec ; les 240 autres lancés à part : 239 passés, `file-joueur.test.ts` hors délai (60 s) puis vert seul (4 essais, 49 s).
 - **Non fait** : temps par image, durée du passage, suites de rendu, multijoueur, iPhone.
+## T434 — Des visages propres, une seule couleur de cheveux (26 déc., builder-visual, branche `t434-visages` depuis `origin/plan-t433`)
+
+Décision, causes et règle : `personnages.md` (T434) ; coût : `performance.md` (T434).
+
+- **L'hypothèse du départ était fausse** : ces gens portent la matière complète aux niveaux 1 et 2 du paquet (`lot-proche-*`), pas la matière légère. Éteindre le masque sur les fiches `proche-*` ne changeait rien parce qu'elles ne sont plus dessinées (T431).
+- **Preuve pour la « barbe »** : rendu hors ligne texture seule (propre) et lumière seule (tache) ; en jeu, même tache sans aucune teinte. Aire du bas du visage plus sombre de 0,3 que le modèle entier, avant → après, niveau 1 puis 2 (cm²) : h1 0,0 → 0,0 et 21,7 → 5,5 ; f1 3,2 → 0,0 et 11,7 → 10,7 ; h2 4,2 → 0,5 et 15,9 → 5,9 ; h3 30,9 → 1,5 et 20,9 → 22,1 ; f2 1,1 → 0,0 et 61,7 → 5,2 ; h4 2,1 → 0,0 et 40,0 → 7,7 ; h5 0,6 → 0,0 et 50,1 → 3,5 ; f3 13,1 → 0,0 et 69,5 → 5,9.
+- **Preuve pour les cheveux** : sur h4 vu de (8, −30), cinq termes éteints un à un ; seul le reflet du soleil efface les plaques. Resserrer le relief de la teinte seul ne suffisait pas.
+- **Essayé et laissé** : normales pondérées par l'angle (restait un point sombre au coin des lèvres) ; normales reprises du modèle entier autour de chaque sommet (pas mieux) ; borne du reflet en 1 / (1 + 7 × luminance) (bande paille encore visible).
+- **Changements de niveau** (arrêts sur image, tête, niveaux sur 255) : niveau proche → niveau 1 à 4 m, quatre teintes par modèle, écart moyen 1,3 à 5,4 (au pire 10,7 sur h1, pose de tête comprise) ; corps de foule → corps complet à 15 m, dix personnes, moyenne −1,0 / −0,6 / 0,9 et 7,8 par personne (8,2 avant). Les formes, elles, changent toujours à 15 m (T78).
+- **Noël** : les mèches de f3 et h3 ne hérissent plus la laine peinte ; à (13, 20), cap 1,4, rien ne change à l'image : c'est le volume opaque de l'afro qui dépasse du bonnet (B747).
+- **Non fait** : temps par image, suites de rendu, multijoueur, iPhone, bascules image par image ; de nuit et à Noël, vu de trois quarts à 4 m seulement (à Noël, deux des quatre personnes par modèle sont hors du cadre).
