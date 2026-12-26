@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T438 (palais, façades ouvertes au rapprochement) et T443 (scène de concert et festival) : fusionnées le 26 Dec, en revue ; mesure de fluidité et iPhone non faits.
 - T439 (26 déc.) : peinture des voitures : vernis net sous 30 m (horizon, contour sombre de la place, traînées de ciel qui glissent en virage, réverbères la nuit et à Noël), couleurs vives plus profondes ; reflet mat sur les bosses
 - T433 (26 déc.) : première minute : départ face à l'obélisque, voiture à côté du chemin, voie libre ; arrivées de nuit et de Noël tournées vers la place ; image du jeu derrière l'accueil
 - T432 (26 déc.) : vues les plus lourdes allégées à image égale : les grands maillages n'envoient que les blocs vus et tournés vers la caméra ; de 37 vues au-dessus de 350 000 triangles à 2 la nuit
