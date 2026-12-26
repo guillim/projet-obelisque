@@ -8,8 +8,8 @@
 //  2. `panorama` : deux anneaux de toits peints (640 et 860 m), de plus en plus voilés, et les monuments lointains en cartes
 //     à leur azimut réel (tour métallique, dôme doré, butte, arc, tour sombre, grues), couleurs déjà voilées, sans brouillard.
 // Positions en repère de simulation (x vers les Tuileries, y vers la rue Royale), d'après le plan réel du quartier ; les
-// distances au-delà de 900 m sont ramenées à 900 m en gardant l'azimut et la taille apparente (plan lointain de la caméra :
-// 1200 m). Aucune enseigne, aucune marque. Tout est peint et construit par le code.
+// distances au-delà de 900 m sont ramenées à 900 m en gardant l'azimut et la taille apparente, sauf le Louvre, à ses vraies cotes
+// (T495, `decor/louvre-loin.ts` ; plan lointain de la caméra : 1600 m). Aucune enseigne, aucune marque. Tout est peint et construit par le code.
 import * as THREE from 'three';
 import { PLACE, ROYALE_MURS } from '@shared/zones';
 import { peindrePignon, uvPignon } from './decor/pignon';
@@ -18,6 +18,7 @@ import { cuireHiver, peindreHiver } from './decor/hiver-loin';
 import { QUAI } from './pierre';
 import { sansFeuilles } from './decor/feuillage';
 import { CARTE_N } from './decor/arbres-loin';
+import { arbresCarrousel, louvreLoin } from './decor/louvre-loin';
 
 type G = CanvasRenderingContext2D;
 type V3 = [number, number, number];
@@ -149,6 +150,7 @@ function villeTexture(): THREE.CanvasTexture {
 
 // ---------- Maillage à lumière cuite ----------
 const CASES = 32;   // secteurs d'azimut (11,25°) autour de la place
+const DETAIL = 1e6;
 export class Maille {
   p: number[] = []; u: number[] = []; c: number[] = []; i: number[] = [];
   /** T435 : couleur propre de chaque sommet, sans la lumière cuite du jour : ce qu'il faut pour le recuire sous la lune de Noël. */
@@ -158,8 +160,8 @@ export class Maille {
   private parts: [number, number, number][] = [[0, 0, 0]];   // [clé de tri, premier indice, premier sommet] de chaque objet
   constructor(readonly lum: (nx: number, ny: number, nz: number, pierre?: boolean) => V3) {}
   /** Début d'un objet en (x, y). Un objet est l'unité de tri et de visibilité : voir `geo`. `tard` : dessiné après les autres
-   *  objets de son secteur (sols). */
-  objet(x: number, y: number, tard = false): void { this.parts.push([Math.hypot(x, y) + (tard ? 5000 : 0), this.i.length, this.p.length / 3]); }
+   *  objets de son secteur (sols) ; `fin` (T495) : rangé après tout le reste, pour n'être dessiné que de près (`net` de `geo`). */
+  objet(x: number, y: number, tard = false, fin = false): void { this.parts.push([Math.hypot(x, y) + (tard ? 5000 : 0) + (fin ? DETAIL : 0), this.i.length, this.p.length / 3]); }
   /** Quad a, b, c, d en sens direct vu de dehors ; uv = [u0, v0, u1, v1] ; t : teinte ; kb, kt : assombrissement en bas, en haut ;
    *  `pierre` : pierre de taille claire, dont le soleil direct prend la teinte de T95 (`lum`). */
   quad(a: V3, b: V3, c: V3, d: V3, uv: readonly number[], t: V3, kb = 1, kt = 1, pierre = false): void {
@@ -192,7 +194,7 @@ export class Maille {
    *  au plus lointain, pour que le test de profondeur écarte tôt ce qui est caché) et les indices sont écrits deux fois de suite :
    *  tout arc de secteurs, même à cheval sur le dernier, est une seule plage à dessiner. Rend aussi, par secteur, sa plage et
    *  les sphères englobantes de ses objets (x, y, z, rayon). */
-  geo(secteurs = false): { geo: THREE.BufferGeometry; debut: number[]; spheres: number[][] } {
+  geo(secteurs = false): { geo: THREE.BufferGeometry; debut: number[]; spheres: number[][]; net: number } {
     const g = new THREE.BufferGeometry(), P = this.p;
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     this.suivre(g);
@@ -203,16 +205,16 @@ export class Maille {
       return { cle: q[0], a: q[1], b: fin[1], sph: [cx, (y0 + y1) / 2, cz, Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2], cas: secteurs ? Math.floor((Math.atan2(-cz, cx) / (2 * Math.PI) + 1) % 1 * CASES) % CASES : 0 }; })
       .filter(o => o.b > o.a).sort((o, q) => o.cas - q.cas || o.cle - q.cle);
     const idx: number[] = [], debut: number[] = [], spheres: number[][] = Array.from({ length: secteurs ? CASES : 1 }, () => []);
-    let cas = -1;
-    for (const o of objs) { while (cas < o.cas) { cas++; debut.push(idx.length); } for (let k = o.a; k < o.b; k++) idx.push(this.i[k]); spheres[o.cas].push(...o.sph); }
+    let cas = -1, net = 0;
+    for (const o of objs) { if (o.cle < DETAIL) net += o.b - o.a; while (cas < o.cas) { cas++; debut.push(idx.length); } for (let k = o.a; k < o.b; k++) idx.push(this.i[k]); spheres[o.cas].push(...o.sph); }
     while (debut.length < (secteurs ? CASES : 1)) debut.push(idx.length);
     const n = idx.length; debut.push(n);
     if (secteurs) { for (let k = 0; k < n; k++) idx.push(idx[k]); for (let k = 1; k <= CASES; k++) debut.push(n + debut[k]); }
-    g.setIndex(idx); return { geo: g, debut, spheres };
+    g.setIndex(idx); return { geo: g, debut, spheres, net };
   }
 }
 /** Repère local d'un volume : centre (cx, cy), cap `rot` ; rend le point de rendu (x, hauteur, −y). */
-function repere(cx: number, cy: number, rot: number): (lx: number, ly: number, h: number) => V3 {
+export function repere(cx: number, cy: number, rot: number): (lx: number, ly: number, h: number) => V3 {
   const ca = Math.cos(rot), sa = Math.sin(rot);
   return (lx, ly, h) => [cx + lx * ca - ly * sa, h, -(cy + lx * sa + ly * ca)];
 }
@@ -225,7 +227,7 @@ export const CLAIR: V3 = [0.76, 0.72, 0.63], MUR_OMBRE: V3 = [0.42, 0.38, 0.3], 
 const TOIT_GRIS: V3 = [0.36, 0.42, 0.44], ARDOISE: V3 = [0.56, 0.6, 0.7], VERRE: V3 = [0.42, 0.56, 0.6], OR: V3 = [1.5, 1.0, 0.28], FEUILLE: V3 = [0.62, 0.62, 0.56];
 const PIERRES: V3[] = [[1, 1, 1], [0.95, 0.94, 0.92], [1.04, 1, 0.93], [0.9, 0.9, 0.92], [1, 0.97, 0.9]];
 
-function boite(m: Maille, cx: number, cy: number, w: number, d: number, rot: number, h0: number, h1: number, t: V3, dessus: V3 = t, kb = 1): void {
+export function boite(m: Maille, cx: number, cy: number, w: number, d: number, rot: number, h0: number, h1: number, t: V3, dessus: V3 = t, kb = 1): void {
   const P = repere(cx, cy, rot), cn = coins(w / 2, d / 2); m.objet(cx, cy);
   for (let k = 0; k < 4; k++) { const a = cn[k], b = cn[(k + 1) % 4]; m.quad(P(a[0], a[1], h0), P(b[0], b[1], h0), P(b[0], b[1], h1), P(a[0], a[1], h1), BLANC, t, kb, 1); }
   m.quad(P(cn[0][0], cn[0][1], h1), P(cn[1][0], cn[1][1], h1), P(cn[2][0], cn[2][1], h1), P(cn[3][0], cn[3][1], h1), BLANC, dessus);
@@ -378,6 +380,12 @@ function suivrePanorama(o: THREE.Object3D, x: number, z: number): void {
 /** T192 : fin (x) de ce que la zone du jardin des Tuileries redessine ; les images de ses massifs, à part (`tuileries-massifs`). */
 export const JARDIN_ZONE = 600;
 export const MASSIFS_JARDIN: number[] = [];
+/** T495 : images des arbres de la fin du jardin et du Carrousel (x > `JARDIN_ZONE`), à part (`louvre-massifs`) : les lieux de l'est les remplacent. */
+export const MASSIFS_LOUVRE: number[] = [];
+/** T495 : x de la caméra au-delà duquel le Louvre lointain est dessiné avec ses baies et ses plates-bandes ; marge du retour (m). */
+export const LOUVRE_PRES = { x: 200, marge: 6 } as const;
+/** T495 : la rue de Rivoli au relevé (y) : trottoir du jardin, chaussée (piste cyclable, séparateur, voies), galerie, façades du nord. */
+export const RIVOLI = { grille: 168.5, sud: 171, separe: 181.2, nord: 187.4, facade: 188.4 } as const;
 /** T283 : les premières images de `MASSIFS_JARDIN` sont celles des terrasses (rangs le long de la place, terrasses de l'ouest, Bord
  *  de l'Eau) : la zone du jardin les garde (`garde` du maillage), elle ne redessine pas ces arbres. Boîtes : `GARDE_PLACE` et
  *  `GARDE_QUAI` de tools/map/zones_tuileries.py. */
@@ -397,7 +405,7 @@ export function massif(m: Maille, r: () => number, x0: number, y0: number, x1: n
 }
 /** Sol (rue, quai, allée, pelouse) un peu au-dessus du sol lointain, en dalles d'au plus 120 m (chacune se range dans son secteur) ;
  *  `hx0` : hauteur du bord x0 s'il monte. */
-function sol(m: Maille, x0: number, y0: number, x1: number, y1: number, t: V3, h = 0.06, hx0 = h): void {
+export function sol(m: Maille, x0: number, y0: number, x1: number, y1: number, t: V3, h = 0.06, hx0 = h): void {
   const nx = Math.ceil((x1 - x0) / 120), ny = Math.ceil((y1 - y0) / 120);
   for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
     const xa = x0 + (x1 - x0) * i / nx, xb = x0 + (x1 - x0) * (i + 1) / nx, ya = y0 + (y1 - y0) * j / ny, yb = y0 + (y1 - y0) * (j + 1) / ny, ha = hx0 + (h - hx0) * i / nx, hb = hx0 + (h - hx0) * (i + 1) / nx;
@@ -421,11 +429,11 @@ function pelouse(m: Maille, x0: number, y0: number, x1: number, y1: number, t: V
     for (let i = 0; i < nb; i++) { const px = ax + dx * L * i / nb, py = ay + dy * L * i / nb, qx = ax + dx * L * (i + 1) / nb, qy = ay + dy * L * (i + 1) / nb;
       m.quad([px + dy * w, h, -(py - dx * w)], [qx + dy * w, h, -(qy - dx * w)], [qx, z, -qy], [px, z, -py], SOL_UV, teinte(i * 7 + graine * 13));
       m.quad([qx - dy * w, h, -(qy + dx * w)], [px - dy * w, h, -(py + dx * w)], [px, z, -py], [qx, z, -qy], SOL_UV, teinte(i * 5 + graine * 7 + 3)); } };
-  const e = 1.3;
+  const e = 1.3; m.objet((x0 + x1) / 2, (y0 + y1) / 2, true, true);
   dos(xf, y0 + e, x1 - e, y0 + e, 0); dos(xf, y1 - e, x1 - e, y1 - e, 1); dos(x1 - e, y0 + e, x1 - e, y1 - e, 3);
   if (xf <= x0 + e) dos(x0 + e, y0 + e, x0 + e, y1 - e, 4);
 }
-function disque(m: Maille, x: number, y: number, rad: number, t: V3, h: number, n = 8, rot = 0): void {
+export function disque(m: Maille, x: number, y: number, rad: number, t: V3, h: number, n = 8, rot = 0): void {
   m.objet(x, y, true);
   for (let k = 0; k < n; k++) { const a0 = rot + k / n * Math.PI * 2, a1 = rot + (k + 1) / n * Math.PI * 2; m.tri([x, h, -y], [x + Math.cos(a0) * rad, h, -(y + Math.sin(a0) * rad)], [x + Math.cos(a1) * rad, h, -(y + Math.sin(a1) * rad)], t); }
 }
@@ -737,8 +745,10 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
     for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) massif(m, r, x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny, x0 + (x1 - x0) * (i + 1) / nx, y0 + (y1 - y0) * (j + 1) / ny, h, liste); };
   // T192 : la part du jardin des Tuileries que sa zone remplace (maillage `J`, images `cartesJ`)
   const J = new Maille(lum), cartesJ: number[] | null = cartes ? [] : null, cartesT: number[] | null = cartes ? [] : null;
+  // T495 : la fin du jardin et le Louvre (maillage `louvre-loin`, images `louvre-massifs`)
+  const E = new Maille(lum), cartesL: number[] | null = cartes ? [] : null;
   // T283 : les arbres des terrasses restent quand le jardin ouvre : leur cœur sombre est dans la ville, leurs images en tête de liste
-  const arbres = masse(V, cartes), arbresJ = masse(J, cartesJ), arbresT = masse(V, cartesT);
+  const arbres = masse(V, cartes), arbresJ = masse(J, cartesJ), arbresT = masse(V, cartesT), arbresL = masse(E, cartesL);
   const ASPHALTE = lin(0x8d8882), TROTTOIR = lin(0xc6bda8), GRAVIER = lin(0xd3c8ac), PELOUSE: V3 = [0.16, 0.3, 0.07], EAU: V3 = [0.2, 0.33, 0.4];
 
   // --- Nord : toits de la rue Royale (ses façades existent), temple au bout, îlots derrière les palais, rue de Rivoli ---
@@ -755,41 +765,44 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
     fond(s > 0 ? 46 : -122, 204, s > 0 ? 122 : -46, 330, 21, { souches: 4 });           // derrière chaque palais
     fond(s > 0 ? 46 : -122, 340, s > 0 ? 122 : -46, 440, 22); fond(s > 0 ? 76 : -122, 450, s > 0 ? 122 : -76, 540, 22); fond(s > 0 ? 76 : -122, 550, s > 0 ? 122 : -76, 640, 22);
   }
-  ilot(V, r, 132, 176, 330, 254, 22); fond(340, 176, 432, 254, 22); fond(440, 176, 530, 254, 22);   // rue de Rivoli, côté nord
-  fond(545, 176, 760, 254, 22); fond(772, 176, 1000, 254, 22);
-  for (const [x0, x1] of [[132, 330], [340, 530], [545, 760], [772, 1000]]) for (const [y0, y1] of [[264, 340], [350, 440], [450, 540], [550, 640]]) if (Math.hypot(x0, y0) < 900) fond(x0, y0, x1, y1, 22);
+  // rue de Rivoli, côté nord. T495 : les façades au relevé (elles étaient à y = 176) ; mêmes dimensions, donc mêmes tirages
+  const F = RIVOLI.facade, G = F + 78;
+  ilot(V, r, 132, F, 330, G, 22); fond(340, F, 432, G, 22); fond(440, F, 530, G, 22); fond(545, F, 760, G, 22); fond(772, F, 1000, G, 22);
+  { const rr = rng(495); for (const [x0, x1] of [[1012, 1180], [1192, 1370]]) bloc(V, rr, (x0 + x1) / 2, F + 20, x1 - x0, 40, 0, 22, { souches: 3 }); }
+  for (const [x0, x1] of [[132, 330], [340, 530], [545, 760], [772, 1000]]) for (const [y0, y1] of [[272, 340], [350, 440], [450, 540], [550, 640]]) if (Math.hypot(x0, y0) < 900) fond(x0, y0, x1, y1, 22);
   fond(-232, 180, -134, 262, 18, { souches: 3 });                                      // avenue Gabriel
   arbres(-600, 186, -430, 292); arbres(-420, 186, -245, 292);                          // jardins au nord de l'avenue Gabriel
   for (const [x0, x1] of [[-330, -134], [-530, -340], [-760, -545]]) for (const [y0, y1] of [[302, 345], [355, 440], [450, 540], [550, 640]]) if (Math.hypot(x0, y0) < 900) fond(x0, y0, x1, y1, 21);
-  sol(V, 107, 158, 1000, 175, ASPHALTE);   // T271 : à 152, la chaussée couvrait 5,5 m du jardin ouvert, bande sombre au pied des Feuillants
-  sol(V, 107, 175, 1000, 178, TROTTOIR, 0.09);
+  // T495 : la chaussée au relevé, du trottoir du jardin (T271 : rien de la rue sur le sol du jardin ouvert) à la galerie des arcades
+  // jusqu'à x = 160 elle s'évase vers la place, au pied du mur du jardin, et reçoit la rue du nord (x 106 à 132)
+  sol(V, 107, 158, 160, RIVOLI.sud, ASPHALTE); sol(V, 106, RIVOLI.nord, 132, 204, ASPHALTE);
+  // le mail de sable derrière la clôture (y 158 à 168,5), que ni `tuileries-loin` ni la zone ne couvrent, et deux rues du nord
+  sol(V, 160, 158, JARDIN_ZONE, RIVOLI.grille, lin(0xeee5ce)); for (const [a, b] of [[530, 545], [760, 772]]) sol(V, a, RIVOLI.nord, b, 340, ASPHALTE);
+  sol(V, 160, RIVOLI.grille, 1370, RIVOLI.sud, TROTTOIR, 0.09); sol(V, 107, RIVOLI.sud, 1370, RIVOLI.nord, ASPHALTE); sol(V, 160, RIVOLI.separe - 0.25, 1370, RIVOLI.separe + 0.25, TROTTOIR, 0.12); sol(V, 132, RIVOLI.nord, 1370, F + 1, TROTTOIR, 0.09);
 
   // --- Est : jardin des Tuileries, d'après le relevé (docs/details-royale-tuileries.md, T259) : bassin octogonal à x = 245,
   // bosquets de 268 à 585 coupés par leurs allées, bassin rond à 665,6, arc à 960, pavillons du palais au bout des ailes et
   // rien qui ferme la vue. T192 : ce que la zone du jardin redessine de près (jusqu'à `JARDIN_ZONE`) est dans un maillage à
   // part, `tuileries-loin`, et ses images d'arbres dans `tuileries-massifs` : la zone les remplace (`remplace`, shared/zones.ts),
   // le reste du jardin (parterres, bassin rond, palais) reste le lointain de la place, zone ouverte ou non.
-  const LOUVRE: V3 = [0.4, 0.46, 0.6], BLONDE: V3 = [0.98, 0.84, 0.62];                    // T271 : ardoise et pierre blonde, forcées contre la brume
+  // T495 : ce qui est à l'est de `JARDIN_ZONE` est dans `louvre-loin` et `louvre-massifs` (decor/louvre-loin.ts)
+  const SABLE = lin(0xeee5ce);   // au-delà de la zone, le sable du paquet (T271), moins jaune
   const cote = (s: number, y0: number, y1: number): [number, number] => s > 0 ? [y0, y1] : [-y1, -y0];
-  sol(J, 112, -150, JARDIN_ZONE, 160, GRAVIER); sol(V, JARDIN_ZONE, -150, 800, 160, lin(0xf2e4bc));   // T271 : au-delà de la zone, le sable du paquet
-  disque(J, 245.2, 0, 34.1, EAU, 0.1, 8, Math.PI / 8); disque(V, 665.6, 0, 19.7, EAU, 0.1, 12);
+  sol(J, 112, -150, JARDIN_ZONE, 160, GRAVIER); sol(E, JARDIN_ZONE, -150, 797, RIVOLI.grille, SABLE);
+  disque(J, 245.2, 0, 34.1, EAU, 0.1, 8, Math.PI / 8); disque(E, 665.6, 0, 19.7, EAU, 0.1, 16);
   for (const s of [-1, 1]) {
-    for (const [x0, x1] of [[JARDIN_ZONE, 656], [675, 786]]) for (const [y0, y1] of [[12, 61], [68, 115]]) { const [a, b] = cote(s, y0, y1); pelouse(V, x0, a, x1, b, PELOUSE, lin(0xf2e4bc), x0 > JARDIN_ZONE ? 5 : 2, x0 > JARDIN_ZONE ? x0 + 1.3 : x0 + 13); }
+    for (const [x0, x1] of [[JARDIN_ZONE, 656], [675, 786]]) for (const [y0, y1] of [[12, 61], [68, 115]]) { const [a, b] = cote(s, y0, y1); pelouse(E, x0, a, x1, b, PELOUSE, SABLE, x0 > JARDIN_ZONE ? 5 : 2, x0 > JARDIN_ZONE ? x0 + 1.3 : x0 + 13); }
     for (const [x0, x1] of [[268, 357], [363, 397], [420, 493], [503, 575]]) for (const [y0, y1] of [[16, 60], [68, 112]]) { const [a, b] = cote(s, y0, y1); arbresJ(x0, a, x1, b, 13); }
     { const [a, b] = cote(s, 139, 154); arbresT(168, a, 262, b, 12); }                  // terrasses de l'ouest, plantées
     { const [a, b] = cote(s, 20, 138); arbresT(114, a, 133, b, 12); }                   // leurs trois rangs le long de la place : la ligne verte au-dessus du mur, que la zone montre aussi
     { const [a, b] = cote(s, 15, 160); boite(J, 124, (a + b) / 2, 26, b - a, 0, 0, 4.3, CLAIR, GRAVIER); }   // terrasses : les murs du couloir d'entrée
-    { const [a, b] = cote(s, 72, 112); arbres(700, a, 780, b, 12); }                    // arbres libres des parterres
-    { const [a, b] = cote(s, 134, 165); fond(826, a, 850, b, 38, { toit: LOUVRE, pierre: BLONDE, comble: 13, souches: 4 }); fond(850, a, 1000, b, 26, { toit: LOUVRE, pierre: BLONDE, comble: 9 }); }
+    { const [a, b] = cote(s, 72, 112); arbresL(700, a, 780, b, 12); }                    // arbres libres des parterres
+    for (let q = 0; q < 28; q++) r();                                                   // T495 : tirages des anciennes ailes, pour que la suite de la ville ne bouge pas
   }
-  arbresJ(275, 115, JARDIN_ZONE, 129, 11); arbres(JARDIN_ZONE, 115, 779, 129, 11);          // esplanade des Feuillants
-  arbresT(263, -154, JARDIN_ZONE, -136, 11); arbres(JARDIN_ZONE, -154, 787, -136, 11);    // terrasse du Bord de l'Eau
-  // T271 : l'arc, au fond de l'axe : trois baies entre quatre piles de marbre rose, attique et attelage de bronze. C'était un bloc blanc
-  const MARBRE: V3 = [0.44, 0.3, 0.2], BANDEAU: V3 = [0.62, 0.52, 0.4], BAIE: V3 = [0.05, 0.05, 0.05], BRONZE: V3 = [0.05, 0.08, 0.06];   // plus soutenus que de près : la brume en rend la moitié
-  boite(V, 961, 0, 5, 17, 0, 0, 9.5, BAIE);
-  for (const [y, l] of [[-8.1, 2.2], [-3.4, 1.9], [3.4, 1.9], [8.1, 2.2]]) boite(V, 958, y, 7, l, 0, 0, 10, MARBRE);
-  for (const s of [-1, 1]) boite(V, 958.5, s * 5.7, 6, 3, 0, 6.2, 10, MARBRE);
-  boite(V, 959, 0, 8, 19, 0, 9.2, 10.4, BANDEAU); boite(V, 959, 0, 6.6, 17.4, 0, 10.4, 14, MARBRE); boite(V, 959, 0, 7.4, 18.4, 0, 14, 14.7, BANDEAU); boite(V, 959, 0, 3, 5, 0, 14.7, 18, BRONZE);
+  arbresJ(275, 115, JARDIN_ZONE, 129, 11); arbresL(JARDIN_ZONE, 115, 779, 129, 11);         // esplanade des Feuillants
+  arbresT(263, -154, JARDIN_ZONE, -136, 11); arbresL(JARDIN_ZONE, -154, 787, -136, 11);   // terrasse du Bord de l'Eau
+  louvreLoin(E, SABLE, PELOUSE, ASPHALTE);
+  if (cartesL) for (const [x, y, h] of arbresCarrousel()) cartesL.push(x, y, h / MASSIF.haut, h / MASSIF.haut, 1);
   sol(V, 107, -180, 1000, -160, ASPHALTE);
 
   // --- Sud : rive gauche. Palais à douze colonnes face au pont, quais, gare à verrière, esplanade, pont à pylônes dorés ---
@@ -830,9 +843,9 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   coupole(V, -621, -209, 19, 38, 11, VERRE);                                                                                           // grand palais : nef, transept, dôme
   arbres(-700, -166, -168, -152, 14); sol(V, -900, -180, -107, -168, ASPHALTE);
 
-  CARTES_MASSIFS.length = 0; MASSIFS_JARDIN.length = 0;
+  CARTES_MASSIFS.length = 0; MASSIFS_JARDIN.length = 0; MASSIFS_LOUVRE.length = 0;
   MASSIFS_TERRASSES.n = (cartesT?.length ?? 0) / CARTE_N;
-  for (const [liste, vers] of [[cartes, CARTES_MASSIFS], [cartesT, MASSIFS_JARDIN], [cartesJ, MASSIFS_JARDIN]] as const) if (liste) {
+  for (const [liste, vers] of [[cartes, CARTES_MASSIFS], [cartesT, MASSIFS_JARDIN], [cartesJ, MASSIFS_JARDIN], [cartesL, MASSIFS_LOUVRE]] as const) if (liste) {
     const ordre = Array.from({ length: liste.length / CARTE_N }, (_, k) => k).sort((a, b) => Math.hypot(liste[a * CARTE_N], liste[a * CARTE_N + 1]) - Math.hypot(liste[b * CARTE_N], liste[b * CARTE_N + 1]));
     for (const k of ordre) for (let q = 0; q < CARTE_N; q++) vers.push(liste[k * CARTE_N + q]); }
   const tex = villeTexture();
@@ -850,6 +863,10 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // T192 : le jardin que sa zone remplace, même matériau (aucun programme de plus) ; écarté par le champ comme tout maillage
   const jardin = new THREE.Mesh(J.geo().geo, mat);
   jardin.name = 'tuileries-loin'; jardin.matrixAutoUpdate = false; scene.add(jardin);
+  const gl = E.geo(), louvre = new THREE.Mesh(gl.geo, mat); let pres = true;
+  // vus de la place (plus de 400 m), les baies et les plates-bandes ne se lisent plus : elles sont en fin d'indices et n'y sont pas dessinées
+  louvre.onBeforeRender = (_r, _s, cam) => { pres = cam.position.x > LOUVRE_PRES.x - (pres ? LOUVRE_PRES.marge : 0); gl.geo.setDrawRange(0, pres ? gl.geo.index!.count : gl.net); };
+  louvre.name = 'louvre-loin'; louvre.matrixAutoUpdate = false; scene.add(louvre);
   const toits = new THREE.Mesh(royale.geo().geo, new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }));   // brouillard de la scène, comme les façades qu'il coiffe
   toits.name = 'lointain-royale'; toits.matrixAutoUpdate = false; scene.add(toits);
   const pano = new THREE.Mesh(panoramaGeo(L[0], L[2], haze, bank, far), new THREE.MeshBasicMaterial({ map: panoramaTexture(haze), vertexColors: true, transparent: true, alphaTest: 0.05, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false, toneMapped: false }));

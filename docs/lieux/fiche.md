@@ -73,6 +73,7 @@ Ensuite : `cd client && node test/lieu.mjs <nom> --images` (`controle.md`).
 | Buvette, pavillon | `jardin.py` `buvette(F, solide, x0, y0, x1, y1, vers)`, `pavillon(T, G, x0, y0, x1, y1, z0, aveugle)` (solide à part) |
 | Haie, arceaux de pelouse, massif | `jardin.py` `buis`, `haie_basse(G, solide, segs, ferme)`, `arceaux`, `massif_solide` |
 | Bosquet taillé, atlas ; statues | `map/zones_tuileries_feuil.py` `bosquet(pts, bas, haut)`, `map/zones_tuileries_statues.py` |
+| Jardin du Carrousel : arc (façades cuites du scan, œuvres), pavillons et ailes, emmarchement, grand candélabre | `carrousel.py`, `arc_carrousel.py`, `arc_relief.py`, `ailes_carrousel.py` |
 | Troncs ; copies, socles | `troncs.py`, `copies.py` `modele`, `Moules.cuire`, `socle_statue` |
 | Mobilier de rue ; de jardin | `mobilier_rue.py` `rue`, `deux_roues` ; `mobilier_jardin.py` |
 | Pièce droite posée de biais | `repere.py` `Repere(F, x, y, rot, poser)` |

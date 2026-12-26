@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OSM_REF } from '@shared/map-data';
-import { buildLointain, CARTES_MASSIFS, MASSIFS_JARDIN, MASSIFS_TERRASSES, platanesLoin } from './lointain';
-import { massifsJardin } from './decor/arbres-loin';
+import { buildLointain, CARTES_MASSIFS, MASSIFS_JARDIN, MASSIFS_LOUVRE, MASSIFS_TERRASSES, platanesLoin } from './lointain';
+import { massifsJardin, massifsLouvre } from './decor/arbres-loin';
 import { verdureEtMassifs } from './decor/verdure';
 import { OMBRE_CENTRE, SH } from './soleil';
 import { groundAt, type Prop } from '@shared/world';
@@ -46,7 +46,7 @@ const PIECES: [string, Piece][] = [
   // Lointain (T40) : la ville au-delà de la place, en plans successifs voilés par la distance (voir lointain.ts)
   ['lointain', d => buildLointain(d.scene, SH, HAZE, OSM_REF.south.bankY, OSM_REF.south.farBankY)],
   // T210 : les massifs d'arbres de cette ville lointaine, en images (le matériau est celui des arbres de la place, créé par `arbres`)
-  ['massifs', d => { verdureEtMassifs(d.scene, CARTES_MASSIFS, platanesLoin()); massifsJardin(d.scene, MASSIFS_JARDIN, MASSIFS_TERRASSES.n); }],
+  ['massifs', d => { verdureEtMassifs(d.scene, CARTES_MASSIFS, platanesLoin()); massifsJardin(d.scene, MASSIFS_JARDIN, MASSIFS_TERRASSES.n); massifsLouvre(d.scene, MASSIFS_LOUVRE); }],
   // Passage secret (T64a) : toilettes de chantier au pied du pavillon de Lyon ; ajoutées en dernier, rien n'est déplacé pour elles
   ['cabines', cabines],
   ['looping', looping],

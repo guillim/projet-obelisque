@@ -16,4 +16,6 @@ Chaque fichier `.json` est une version réduite (1 200 à 4 000 triangles, puis 
 | `retour-de-chasse` | Retour De Chasse * | crlnvl | b999bc263d8b4250b52a427eadc4e6b2 | huggingface.co/datasets/allenai/objaverse |
 | `montaigne` | Michel Eyquem de Montaigne * | pattarrian | 6ddb7b6f98b946bb97ab3b4619405460 | huggingface.co/datasets/allenai/objaverse |
 
+`arc-relief.webp` : les quatre façades du même scan de l'arc (HoangHiepVu, CC BY 4.0), vues de face, relief et ombres cuits en gris par `../arc_relief.py`.
+
 `../hommes_illustres.json` : positions lues sur « Hommes illustres - Palais du Louvre.svg », Paris 16, Wikimedia Commons, CC BY-SA 4.0.
