@@ -29,6 +29,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T444 | **Honest loading page, everything ready before play** (owner, 26 Dec; decision in `performance.md`) | doing | builder | Audit: `PROGRESS.md` T444 |
 | T456 | **Shader programs: same picture, less to compile** (T444) | doing | builder | 138 programs, 10 M characters; the unexplained native block |
 | T457 | **Heavy bakes off the main thread** (ground, wall, clouds, hair), same pixels | todo | builder | After T444 |
+| T438 | **Palaces that hold up close** (look of 26 Dec, n° 5) | review | builder-visual | Done: glass (sky, columns, rooms behind), thick frames, eight doors, painted ashlar, gable with flues; three worlds. Draw calls equal, +388 to 1,443 triangles in view, page +15.5 KB. Left: frame time not measured, iPhone not seen. |
 | T451 | **More relief and detail on the ordinary Haussmann buildings** of the route (owner, 26 Dec) | doing | builder-visual | three packs, inside their budgets |
 | T452 | **Back of the Opéra redrawn from photos** (owner, 26 Dec) | doing | builder-visual |  |
 | T453 | **Gare Saint-Lazare: real doors, glass that reflects, sculptures on both forecourts** (owner, 26 Dec) | doing | builder-visual | The two real works (owner, 26 Dec) |
@@ -189,6 +190,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B737 | T382 : sol de Tronchet à 37 cm par texel en travers (46 avant T384), budget des textures à 88 % | todo |
 | B746 | Christmas without the people pack: the ten fallback bodies keep bare arms and legs (T393) | todo |
 | B798 | T436: at Christmas the chequered lap start line (`casesDepart`) shows through the ice by the fir like a paving fault: frost it over | todo |
+| B802 | (T438) Far gables all share one painting: two or three versions | todo |
+| B803 | (T438) Lit palace doors stay dim at night: additive glow in `fenetres-nuit.ts` | todo |
 | B740 | T384 : Tronchet, bossages du n° 7 peu lisibles à l'ombre, branches hautes encore claires | todo |
 | B785 | T402 : aux portes des rues en chaîne, voitures garées, passants et passages peints de la rue voisine n'apparaissent qu'à l'ouverture (sauf le passage de la porte du Havre) | todo |
 | B788 | T442 : troncs à quatre pans dans la vue lointaine de `royale` et les vues de retour (`troncs_proches`) | todo |

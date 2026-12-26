@@ -8,6 +8,7 @@ import { LOG_COLS, LOG_SUITE, LOG_VARIANTES, loggiaMur, loggiaPlan, logX } from 
 import { QUAI, stoneShader } from '../src/pierre';
 import { Decor } from '../src/decor/contexte';
 import { materiauxPalais, palais } from '../src/decor/palais';
+import { MASQUE, MENUISERIE } from '../src/decor/vitrages';
 import { PONT, sud } from '../src/decor/sud';
 import { bords } from '../src/decor/bords';
 import { MUR_TUILERIES } from '../src/decor/mur';
@@ -118,7 +119,7 @@ describe('appareil de pierre (T111)', () => {
 // Le câblage dans la scène : chaque pièce est construite sans navigateur et ce qu'elle a posé est relu (revue du 23 déc. : cinq
 // mutations de ces lignes laissaient vitest vert).
 describe('câblage dans la scène (T111)', () => {
-  const VOILAGE = '#b6b8ba', MAT = 'rgb(0,200,0)';
+  const VOILAGE = '#b6b8ba';
   const d = decor(); materiauxPalais(d); palais(d);
   const rects = (t: THREE.Texture, style: string) => [...new Set((t.image as Faux).appels.filter(a => a.style === style).map(a => a.rect.join()))].sort();
   // T257 : le câblage de T255 dans la vraie scène (quatre mutations d'une ligne passaient : crochet des fenêtres retiré de la
@@ -145,13 +146,10 @@ describe('câblage dans la scène (T111)', () => {
   it('T255 : la construction de la nuit passe la scène aux flaques (lumière sur la pierre, fenêtres lointaines)', () => {
     expect(nuitSource).toMatch(/flaquesMesh\(ls, NUIT\.flaque, scene\)/);
   });
-  it('B236 : pans mats du masque des vitres et voilages peints au même endroit, loggia comme pavillons', () => {
-    const mats = rects(d.pal.orm.loggia, MAT); expect(mats.length).toBe(6);
-    expect(rects(d.pal.tex.loggia, VOILAGE)).toEqual(mats); expect(rects(d.pal.tex.wall, VOILAGE)).toEqual(mats);
-    // seconde passe (vitres repeintes par-dessus l'ombre cuite) : la découpe épargne les pans mats de la même variante ; sur la
-    // texture des pavillons, les trois travées de face seulement (768 px)
-    const taille = (r: string) => r.split(',').slice(2).join(), tailles = new Set(mats.map(taille)), decoupes = (t: THREE.Texture) => rects(t, CHEMIN).filter(r => tailles.has(taille(r)));
-    expect(decoupes(d.pal.tex.loggia)).toEqual(mats); expect(decoupes(d.pal.tex.wall)).toEqual(mats.filter(r => +r.split(',')[0] < 768));
+  it('B236, T438 : mêmes voilages dans les deux textures, menuiserie peinte là où le masque pose le bois', () => {
+    const v = rects(d.pal.tex.loggia, VOILAGE); expect(v.length).toBe(6); expect(rects(d.pal.tex.wall, VOILAGE)).toEqual(v);
+    const bois = rects(d.pal.orm.loggia, `rgb(0,${MASQUE.g},0)`); expect(bois.length).toBe(4 * 2 * 8);
+    for (const t of [d.pal.tex.loggia, d.pal.tex.wall]) expect(rects(t, MENUISERIE.teinte)).toEqual(bois);
   });
   it('B236 : niveau lointain et niveau proche de chaque loggia lisent la même variante travée par travée (aucun saut à 30 m)', () => {
     const loin = maillages(d).filter(m => m.material.name === 't38-vitres' && m.geometry.attributes.position.count === 13 * 6), pres = d.scene.getObjectByName('t48-loggia') as Maillage;
