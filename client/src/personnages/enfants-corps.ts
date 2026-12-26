@@ -1,7 +1,7 @@
 // Corps des enfants (T482, personnages.md) : aucun fichier de plus. Un enfant est fait à l'arrivée du paquet des personnes proches, à partir
 // des sommets de deux de ses modèles (h5 : polo et short ; f1 : tee-shirt et pantalon), dont il garde les textures. Deux temps :
-//  1. la forme, sur les sommets au repos (`enfantiner`) : front haut, bas du visage court, menton et nez effacés, joues pleines, buste plat,
-//     taille droite. Rien ne bouge à hauteur des yeux, où le nuanceur pose l'image des yeux (yeux.ts) ;
+//  1. la forme, sur les sommets au repos : buste plat, taille droite (`enfantiner`), et une tête neuve (`poserTete`), celle du modèle étant adulte
+//     jusque dans sa texture. Elle ne prend à l'atlas qu'un point de joue et la bouche ; les yeux viennent du nuanceur (yeux.ts) ;
 //  2. les proportions, os par os, dans les matrices (`proportions`) : tête presque adulte, cou fin, épaules étroites, bras et jambes courts.
 // Rapports relevés sur des mesures courantes d'enfants de 6 à 8 ans (tête : 1/6 de la taille, contre 1/7,5 ; entrejambe 0,45 de la taille).
 // Puis ce qui se porte (coiffures, casquette, cartable, jupe), en petits morceaux de quelques dizaines de triangles sans texture.
@@ -12,7 +12,7 @@ import { B, NB, sstep } from './squelette';
 const V = THREE.Vector3;
 /** Facteurs par os au repos : [longueur, épaisseur] pour un membre (axe : vers l'os suivant), [avant, haut, côté] pour le tronc et la tête. */
 const MEMBRES: Record<string, readonly [number, number]> = { clavicle: [0.66, 0.68], upperarm: [0.685, 0.68], lowerarm: [0.685, 0.7], hand: [0.72, 0.74], thigh: [0.65, 0.71], calf: [0.65, 0.72], foot: [0.74, 0.76], ball: [0.74, 0.76] };
-const TRONC: Record<string, readonly [number, number, number]> = { pelvis: [0.74, 0.7, 0.71], spine_01: [0.77, 0.7, 0.74], spine_02: [0.74, 0.7, 0.71], spine_03: [0.7, 0.7, 0.68], neck_01: [0.68, 0.6, 0.68], head: [0.93, 0.93, 0.92] };
+const TRONC: Record<string, readonly [number, number, number]> = { pelvis: [0.74, 0.7, 0.71], spine_01: [0.77, 0.7, 0.74], spine_02: [0.74, 0.7, 0.71], spine_03: [0.7, 0.7, 0.68], neck_01: [0.72, 0.1, 0.72] };
 /** La tête grandit moins vite que le corps : exposant de l'échelle des autres os. */
 const TETE = 0.35;
 export interface Gabarit { /** matrices d'échelle au repos, neuf nombres par os */ S: Float32Array; /** articulations de ce corps au repos */ R: THREE.Vector3[] }
@@ -24,7 +24,7 @@ export function proportions(J: readonly THREE.Vector3[], sommet: number, taille:
   const app = (b: number, v: THREE.Vector3) => { const o = b * 9, { x, y, z } = v; return v.set(S[o] * x + S[o + 1] * y + S[o + 2] * z, S[o + 3] * x + S[o + 4] * y + S[o + 5] * z, S[o + 6] * x + S[o + 7] * y + S[o + 8] * z); };
   const faire = (f: number): number => {
     META.bones.forEach((nom, b) => {
-      const o = b * 9, m0 = MEMBRES[nom.replace(/_[lr]$/, '')], t = TRONC[nom], m = m0 && fille && nom.startsWith('thigh') ? [m0[0], m0[1] * 0.9] : m0;
+      const o = b * 9, m0 = MEMBRES[nom.replace(/_[lr]$/, '')], t = nom === 'head' ? GRANDE : TRONC[nom], m = m0 && fille && nom.startsWith('thigh') ? [m0[0], m0[1] * 0.9] : m0;
       if (t) { const q = nom === 'head' ? f ** TETE : f; S[o] = t[0] * q; S[o + 4] = t[1] * q; S[o + 8] = t[2] * q * (fille && nom === 'pelvis' ? 0.9 : 1); return; }
       const kid = META.parent.indexOf(b); if (kid >= 0) un.copy(J[kid]).sub(J[b]).normalize(); else un.copy(J[b]).sub(J[META.parent[b]]).normalize();
       const a = [un.x, un.y, un.z]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) S[o + i * 3 + j] = f * ((i === j ? m[1] : 0) + (m[0] - m[1]) * a[i] * a[j]);
@@ -38,22 +38,11 @@ export function proportions(J: readonly THREE.Vector3[], sommet: number, taille:
   faire(f); return { S, R };
 }
 
-/** Le visage et le buste d'un enfant, sur une copie des sommets au repos ; `oeil` : milieu des yeux (y, x). */
-export function enfantiner(pos: Float32Array, nor: Float32Array, os: ArrayLike<number>, poids: ArrayLike<number>, J: readonly THREE.Vector3[], oeil: { x: number; y: number }, fille: boolean): void {
-  const tete = B.head, cou = B.neck_01, axe = J[tete].x + 0.01;
+/** Le buste d'un enfant, sur une copie des sommets au repos ; ce qui touche à la tête du modèle est retiré par `poserTete`. */
+export function enfantiner(pos: Float32Array, nor: Float32Array, os: ArrayLike<number>, J: readonly THREE.Vector3[], fille: boolean): void {
   for (let i = 0; i < pos.length / 3; i++) {
-    const w0 = poids[i] / 255, a = os[i * 2], b = os[i * 2 + 1], w = (a === tete ? w0 : 0) + (b === tete && b !== a ? 1 - w0 : 0);
-    let x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
-    if (w > 0) {
-      const dy = y - oeil.y, x0 = x, y0 = y, z0 = z, bas = Math.max(0, -dy - 0.019), haut = Math.max(0, dy - 0.02), avant = sstep(0.015, 0.075, x - axe);
-      // sous les yeux : visage court et rond ; le nez rentre, le menton recule ; au-dessus : front et crâne plus hauts
-      y = y + bas * 0.34 + haut * 0.12;
-      const nez = Math.max(0, 1 - Math.abs(z) / 0.03) * sstep(0, 0.02, bas) * (1 - sstep(0.03, 0.055, bas)) * avant;
-      x -= nez * 0.015 + avant * sstep(0.05, 0.09, bas) * 0.014;
-      z *= 1 + 0.09 * sstep(0.005, 0.03, bas) * (1 - sstep(0.045, 0.075, bas)) - 0.2 * sstep(0.045, 0.09, bas) * avant + 0.05 * sstep(0.01, 0.08, haut);
-      x += (x - axe) * 0.04 * sstep(0.01, 0.08, haut);
-      x = x0 + (x - x0) * w; y = y0 + (y - y0) * w; z = z0 + (z - z0) * w;
-    } else if (a !== cou && Math.abs(z) < 0.2) {
+    let x = pos[i * 3], z = pos[i * 3 + 2]; const a = os[i * 2], y = pos[i * 3 + 1];
+    if (a !== B.head && a !== B.neck_01 && Math.abs(z) < 0.2) {
       const h1 = J[B.spine_01].y, h2 = J[B.spine_03].y;
       if (y > h1 - 0.12 && y < h2 + 0.12) {
         // buste plat : ce qui dépasse le plan du ventre est ramené dessus ; taille droite
@@ -64,8 +53,70 @@ export function enfantiner(pos: Float32Array, nor: Float32Array, os: ArrayLike<n
       }
       if (fille && y < h1 && y > J[B.thigh_l].y - 0.22) z *= 1 - 0.07 * sstep(0, 0.1, Math.min(h1 - y, y - J[B.thigh_l].y + 0.22));
     }
-    pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+    pos[i * 3] = x; pos[i * 3 + 2] = z;
   }
+}
+
+/** Sépare les jambes d'un corps allégé : sous l'entrejambe, un triangle qui va d'une jambe à l'autre (la simplification en a laissé quelques-uns, sans
+ *  effet debout) devient une voile dès que les genoux s'écartent. Son sommet égaré est remplacé par le plus proche de la bonne jambe. */
+export function decoudre(g: THREE.BufferGeometry, J: readonly THREE.Vector3[]): THREE.BufferGeometry {
+  const p = g.getAttribute('position').array, u = g.getAttribute('aUv').array, o = g.getAttribute('aOs').array, w = g.getAttribute('aPoids').array, ix = Array.from(g.index!.array), l: number[] = [], bas = J[B.thigh_l].y - 0.16;
+  const jambe = (v: number): number => { const n = META.bones[w[v] >= 128 ? o[v * 2] : o[v * 2 + 1]]; return /^(thigh|calf|foot|ball)_/.test(n) ? (n.endsWith('l') ? 1 : -1) : 0; };
+  const vus = [...new Set(ix)], d = (a: number, b: number) => (p[a * 3] - p[b * 3]) ** 2 + (p[a * 3 + 1] - p[b * 3 + 1]) ** 2 + (p[a * 3 + 2] - p[b * 3 + 2]) ** 2;
+  // sur le même îlot de l'atlas que les deux autres sommets, sinon le tissu change de couleur en travers du triangle
+  const ilot = (a: number, b: number) => (u[a * 2] - u[b * 2]) ** 2 + (u[a * 2 + 1] - u[b * 2 + 1]) ** 2;
+  for (let t = 0; t < ix.length; t += 3) {
+    const s = ix.slice(t, t + 3), c = s.map(jambe), y = s.map(v => p[v * 3 + 1]), bas1 = y.indexOf(Math.min(...y));
+    // la bonne jambe : la plus présente ; à égalité celle du sommet le plus bas, et un sommet de l'entrejambe même est aux deux
+    if (c.includes(1) && c.includes(-1) && y[bas1] < bas) { const plus = Math.sign(c[0] + c[1] + c[2]), cote = plus || c[bas1], ami = s[c.indexOf(cote)], cout = (q: number, v: number) => d(q, v) + ilot(q, ami); s.forEach((v, k) => { if (c[k] === -cote && (plus || y[k] < bas)) s[k] = vus.filter(q => jambe(q) === cote).reduce((a, q) => cout(q, v) < cout(a, v) ? q : a); }); }
+    if (s[0] !== s[1] && s[1] !== s[2] && s[0] !== s[2]) l.push(...s);
+  }
+  const r = g.clone(); r.setIndex(l); return r;
+}
+
+/** La tête d'un enfant, à la place de celle du modèle, dont le visage est celui d'un adulte jusque dans sa texture : front haut et rond, yeux à mi-hauteur,
+ *  joues pleines, petit nez, petit menton. Un rang par hauteur au-dessus des yeux : [hauteur, devant, derrière, demi-largeur] (m, depuis l'axe du crâne). */
+const RANGS: readonly (readonly [number, number, number, number])[] = [[0.115, 0, 0, 0], [0.1, 0.034, -0.05, 0.043], [0.075, 0.064, -0.084, 0.063], [0.045, 0.078, -0.098, 0.071], [0.028, 0.0805, -0.1, 0.0725], [0.01, 0.077, -0.1, 0.0725], [-0.006, 0.0745, -0.098, 0.0722],
+  [-0.02, 0.0765, -0.092, 0.0718], [-0.031, 0.0775, -0.084, 0.0705], [-0.039, 0.0775, -0.076, 0.0685], [-0.046, 0.0775, -0.068, 0.0655], [-0.053, 0.0755, -0.06, 0.0615], [-0.06, 0.0745, -0.052, 0.0565], [-0.07, 0.071, -0.042, 0.049], [-0.08, 0.062, -0.035, 0.039], [-0.088, 0.042, -0.03, 0.03]];
+/** Colonnes (rad, 0 = devant, une moitié) et rangs dessinés par niveau de détail ; le reste est sous les cheveux. */
+const TETES: readonly { a: readonly number[]; r: readonly number[] }[] = [{ a: [0, 0.13, 0.26, 0.42, 0.62, 0.9, 1.25, 1.7, 2.2], r: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] }, { a: [0, 0.26, 0.42, 0.75, 1.25, 2.1], r: [3, 5, 7, 8, 10, 11, 12, 14, 15] }, { a: [0, 0.26, 0.62, 1.25, 2.1], r: [3, 6, 8, 10, 12, 15] }, { a: [0, 0.9, 2.1], r: [3, 7, 15] }];
+/** Échelle de l'os de la tête d'un enfant : le nuanceur pose l'image des yeux à taille fixe au repos, ils sont donc grands d'autant. */
+const GRANDE: readonly [number, number, number] = [0.95, 1.2, 1.2];
+/** Atlas du modèle : une joue lisse, d'où vient toute la peau (garçons, filles : le point le plus proche du tour de l'image des yeux), et la bouche (milieu,
+ *  coin, haut, bas). Une moitié sert aux deux côtés. */
+const JOUE = [[0.179, 0.798], [0.202, 0.805]], BOUCHE = { u0: 0.248, u1: 0.224, haut: 0.794, bas: 0.813 };
+/** Sommet du crâne au repos, au-dessus des yeux. */
+export const CRANE = RANGS[0][0] / GRANDE[1];
+/** Un point de la tête au repos : rang de RANGS, angle. */
+function pointTete(oeil: { x: number; y: number }, r: number, a: number): [number, number, number] {
+  const [h0, av, ar, la] = RANGS[r], ca = Math.cos(a), z0 = la * Math.sin(a), az = Math.abs(z0); let x = (ca > 0 ? av : -ar) * ca, h = h0;
+  // nez court, orbites à peine creusées, lèvres, coins de la bouche qui remontent
+  const bosse = (z: number, lz: number, y: number, ly: number) => Math.exp(-(((az - z) / lz) ** 2) - ((h0 - y) / ly) ** 2) * (ca > 0 ? 1 : 0);
+  x += 0.0125 * bosse(0, 0.0095, -0.03, 0.0085) + 0.004 * bosse(0, 0.008, -0.014, 0.012) - 0.0045 * bosse(0.03, 0.013, 0, 0.012) + 0.003 * bosse(0, 0.014, -0.053, 0.006) + 0.003 * bosse(0.042, 0.016, -0.036, 0.014);
+  h += 0.0035 * bosse(0.019, 0.006, -0.053, 0.01);
+  return [oeil.x + (x - 0.076) / GRANDE[0], oeil.y + h / GRANDE[1], z0 / GRANDE[2]];
+}
+/** Tous les points de la tête (coiffures et casquette s'y posent). */
+export function craneDe(oeil: { x: number; y: number }): number[] { const l: number[] = []; for (let r = 0; r < RANGS.length; r++) for (let i = 0; i < 24; i++) l.push(...pointTete(oeil, r, i / 24 * 2 * Math.PI)); return l; }
+/** Le corps `g` d'un enfant sans la tête du modèle, avec celle-ci. */
+export function poserTete(g: THREE.BufferGeometry, oeil: { x: number; y: number }, J: readonly THREE.Vector3[], fille: boolean, niveau: number): THREE.BufferGeometry {
+  const o = g.getAttribute('aOs').array, w = g.getAttribute('aPoids').array, ix = g.index!.array, cl = g.getAttribute('aClasse').array, co = g.getAttribute('aCouleur').array, nv = w.length, l: number[] = [];
+  const surTete = (v: number) => (o[v * 2] === B.head ? w[v] / 255 : 0) + (o[v * 2 + 1] === B.head && o[v * 2] !== B.head ? 1 - w[v] / 255 : 0) > 0.45;
+  for (let t = 0; t < ix.length; t += 3) if (!surTete(ix[t]) && !surTete(ix[t + 1]) && !surTete(ix[t + 2])) l.push(ix[t], ix[t + 1], ix[t + 2]);
+  const peau = [0, 0, 0]; let np = 0; for (let v = 0; v < nv; v++) if (cl[v] === PEAU && surTete(v)) { np++; for (let k = 0; k < 3; k++) peau[k] += co[v * 3 + k]; }
+  const T = TETES[niveau], A = [...T.a.slice(1).reverse().map(a => -a), ...T.a], pos: number[] = [], uv: number[] = [], tri: number[] = [], joue = JOUE[fille ? 1 : 0];
+  for (const r of T.r) for (const a of A) { const p = pointTete(oeil, r, a), h = RANGS[r][0], b = h < -0.045 && h > -0.061 && Math.abs(a) < 0.3; pos.push(...p);
+    if (b) uv.push(BOUCHE.u0 + (BOUCHE.u1 - BOUCHE.u0) * Math.abs(a) / 0.26, BOUCHE.haut + (BOUCHE.bas - BOUCHE.haut) * (-0.046 - h) / 0.014); else uv.push(joue[0], joue[1]); }
+  for (let r = 1; r < T.r.length; r++) for (let i = 1; i < A.length; i++) { const d = r * A.length + i, c = d - 1, b = d - A.length, a = b - 1; if (A[i] > 0) tri.push(a, d, c, a, b, d); else tri.push(a, b, c, b, d, c); }
+  // le cou : trois anneaux, du dessous du menton au col
+  const os2: number[] = new Array(pos.length / 3 * 2).fill(B.head), poids: number[] = new Array(pos.length / 3).fill(255), NC = niveau > 1 ? 6 : 10, haut = J[B.head], bas = J[B.neck_01], c0 = pos.length / 3;
+  for (const [y, x, r, p] of [[haut.y + 0.045, haut.x + 0.014, 0.034, 1], [(haut.y + bas.y) / 2, (haut.x + bas.x) / 2 + 0.008, 0.058, 0], [bas.y - 0.05, bas.x + 0.002, 0.058, 0]]) for (let i = 0; i <= NC; i++) { const a = i / NC * 2 * Math.PI; pos.push(x + r * Math.cos(a), y, r * Math.sin(a)); uv.push(joue[0], joue[1]); os2.push(p ? B.head : B.neck_01, B.neck_01); poids.push(255); }
+  for (let j = 0; j < 2; j++) for (let i = 0; i < NC; i++) { const a = c0 + j * (NC + 1) + i, b = a + 1, c = a + NC + 1, d = c + 1; tri.push(a, b, c, b, d, c); }
+  const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); t.setIndex(tri); t.computeVertexNormals();
+  const n = pos.length / 3, N = t.getAttribute('normal').array as Float32Array; T.r.forEach((r, j) => A.forEach((_, i) => { const k = (j * A.length + i) * 3, f = 1.04 - 0.45 * sstep(-0.066, -0.088, RANGS[r][0]); for (let q = 0; q < 3; q++) N[k + q] *= f; })); for (let k = c0 * 3; k < N.length; k++) N[k] *= k < (c0 + NC + 1) * 3 ? 0.6 : 0.8;
+  const plus: Record<string, ArrayLike<number>> = { position: pos, normal: N, aUv: uv, aOs: os2, aPoids: poids, aClasse: new Array(n).fill(PEAU), aCouleur: Array.from({ length: n * 3 }, (_, i) => np ? peau[i % 3] / np : 190) };
+  const r = new THREE.BufferGeometry(); for (const nom in plus) { const a = g.getAttribute(nom) as THREE.BufferAttribute, k = a.itemSize, q = new (a.array.constructor as new (n: number) => Float32Array)((nv + n) * k); q.set(a.array); q.set(plus[nom], nv * k); r.setAttribute(nom, new THREE.BufferAttribute(q, k, a.normalized)); }
+  for (const v of tri) l.push(v + nv); r.setIndex(l); return r;
 }
 
 /** Une petite géométrie de foule sans texture : mêmes attributs que les corps (geometriesFoule). `clair` : luminance de la couleur par sommet. */
@@ -93,7 +144,7 @@ export class Morceau {
     g.setAttribute('aUv', new THREE.BufferAttribute(new Float32Array(nv * 2).fill(-1), 2)); g.setIndex(new THREE.BufferAttribute(Uint16Array.from(this.ix), 1)); return g;
   }
 }
-const HAUT = 1, CHEV = 3;
+const HAUT = 1, CHEV = 3, PEAU = 4;
 
 /** Rayon du crâne (m) depuis `c` dans la direction (az autour de la verticale, 0 = devant ; el au-dessus de l'horizontale) ; `plein` : le plus grand autour. */
 function crane(pos: ArrayLike<number>, c: THREE.Vector3): (az: number, el: number, plein?: boolean) => number {
@@ -106,13 +157,13 @@ export const MOP = 0, QUEUE = 1, COUETTES = 2;
 export function coiffure(pos: ArrayLike<number>, oeil: { x: number; y: number }, genre: number, lum: number, fin: boolean): THREE.BufferGeometry {
   const m = new Morceau(lum), c = new V(oeil.x - 0.085, oeil.y + 0.02, 0), ray = crane(pos, c), NA = fin ? 16 : 10, NE = fin ? 5 : 3, h = B.head, rad = Math.PI / 180;
   // limite basse (degrés) selon l'azimut : front, tempe, oreille, nuque
-  const bord = (az: number) => { const a = Math.abs(az) / Math.PI * 180, L = genre === MOP ? [[0, 33], [38, 30], [62, 6], [82, -2], [105, -2], [135, -30], [180, -36]] : [[0, 47], [35, 42], [62, 16], [82, 6], [108, 0], [135, -26], [180, -34]];
+  const bord = (az: number) => { const a = Math.abs(az) / Math.PI * 180, L = genre === MOP ? [[0, 6], [38, 5], [58, -4], [76, -27], [105, -32], [135, -34], [180, -36]] : [[0, 9], [35, 8], [56, 0], [80, -26], [108, -28], [135, -30], [180, -34]];
     let i = 1; while (L[i][0] < a) i++; const [a0, e0] = L[i - 1], [a1, e1] = L[i]; return (e0 + (e1 - e0) * (a - a0) / (a1 - a0)) * rad; };
   const ep = genre === MOP ? 0.017 : 0.011, P = (az: number, el: number, e: number): [number, number, number] => { const r = ray(az, el) + e; return [c.x + r * Math.cos(az) * Math.cos(el), c.y + r * Math.sin(el), c.z + r * Math.sin(az) * Math.cos(el)]; };
   const top = m.s(...P(0, Math.PI / 2, ep), 0, 1, 0, 1.15, h, CHEV), R: number[][] = [];
   for (let i = 0; i <= NA; i++) { const az = (i / NA * 2 - 1) * Math.PI, b = bord(az), l: number[] = [];
     // mèches : une colonne sur deux plus claire et un peu plus épaisse ; le bord rentre contre la peau
-    for (let j = 1; j <= NE; j++) { const u = j / NE, el = Math.PI / 2 + (b - Math.PI / 2) * u, e = j === NE ? 0.002 : ep + (i % 2 ? 0.003 : 0), q = P(az, el, e); l.push(m.s(q[0], q[1], q[2], Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el), (i % 2 ? 1.18 : 0.88) * (1.1 - 0.4 * u * u), h, CHEV)); }
+    for (let j = 1; j <= NE; j++) { const u = j / NE, el = Math.PI / 2 + (b - Math.PI / 2) * u + (genre === MOP && j === NE && Math.abs(az) < 1 && i % 2 ? 0.09 : 0), e = j === NE ? 0.006 : ep + (i % 2 ? 0.003 : 0), q = P(az, el, e); l.push(m.s(q[0], q[1], q[2], Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el), (i % 2 ? 1.18 : 0.88) * (1.1 - 0.4 * u * u), h, CHEV)); }
     R.push(l); }
   for (let i = 0; i < NA; i++) { m.t(top, R[i][0], R[i + 1][0]); for (let j = 1; j < NE; j++) m.q(R[i][j - 1], R[i + 1][j - 1], R[i + 1][j], R[i][j]); }
   const meche = (x: number, y: number, z: number, pts: readonly (readonly [number, number, number, number])[]) => {
@@ -124,14 +175,17 @@ export function coiffure(pos: ArrayLike<number>, oeil: { x: number; y: number },
   if (genre === COUETTES) for (const g of [-1, 1]) { const q = P(g * 1.9, 0.08, 0); meche(q[0], q[1], q[2], fin ? [[0, 0.01, -0.008 * g, 0.012], [-0.006, 0.004, 0.022 * g, 0.022], [-0.008, -0.055, 0.03 * g, 0.026], [0, -0.115, 0.026 * g, 0.019], [0.006, -0.155, 0.022 * g, 0.004]] : [[0, 0.01, -0.008 * g, 0.014], [-0.008, -0.05, 0.028 * g, 0.026], [0.006, -0.155, 0.022 * g, 0.005]]); }
   return m.geo();
 }
-/** Casquette : calotte et visière ; classe du haut, teintée par personne. */
-export function casquette(pos: ArrayLike<number>, oeil: { x: number; y: number }, lum: number): THREE.BufferGeometry {
+/** Casquette : calotte et visière, classe du haut, teintée par personne ; dessous, les cheveux des tempes à la nuque. */
+export function casquette(pos: ArrayLike<number>, oeil: { x: number; y: number }, lum: number, lumChev: number): THREE.BufferGeometry {
   const m = new Morceau(lum), c = new V(oeil.x - 0.085, oeil.y + 0.03, 0), ray = crane(pos, c), NA = 12, h = B.head, R: number[][] = [];
-  const P = (az: number, el: number, e: number): [number, number, number] => { const r = Math.max(0.1, ray(az, el, true)) + e; return [c.x + r * Math.cos(az) * Math.cos(el), c.y + r * Math.sin(el), r * Math.sin(az) * Math.cos(el)]; };
+  const P = (az: number, el: number, e: number): [number, number, number] => { const r = ray(az, el, true) + e; return [c.x + r * Math.cos(az) * Math.cos(el), c.y + r * Math.sin(el), r * Math.sin(az) * Math.cos(el)]; };
   const top = m.s(...P(0, Math.PI / 2, 0.006), 0, 1, 0, 1, h, HAUT);
   for (let i = 0; i <= NA; i++) { const az = (i / NA * 2 - 1) * Math.PI, l: number[] = [];
     for (const [el, e, k] of [[1.0, 0.007, 1.02], [0.5, 0.008, 1], [0.0, 0.005, 0.86]]) l.push(m.s(...P(az, el, e), Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el), k * (i % 4 === 0 ? 0.92 : 1), h, HAUT)); R.push(l); }
   for (let i = 0; i < NA; i++) { m.t(top, R[i][0], R[i + 1][0]); for (let j = 1; j < 3; j++) m.q(R[i][j - 1], R[i + 1][j - 1], R[i + 1][j], R[i][j]); }
+  { const N = 10, H: number[][] = []; for (let i = 0; i <= N; i++) { const az = 1.2 + (i / N) * 2 * (Math.PI - 1.2), fin = i === 0 || i === N, l: number[] = [];
+    for (const [el, e] of [[0.06, 0.003], [fin ? -0.1 : -0.55, 0.009], [fin ? -0.16 : -0.95, 0.003]]) { const r = ray(az, el) + e; l.push(m.s(c.x + r * Math.cos(az) * Math.cos(el), c.y + r * Math.sin(el), r * Math.sin(az) * Math.cos(el), Math.cos(az), 0.1, Math.sin(az), lumChev / lum * (i % 2 ? 1.15 : 0.85), h, CHEV)); } H.push(l); }
+    for (let i = 0; i < N; i++) for (let j = 1; j < 3; j++) m.q(H[i][j - 1], H[i + 1][j - 1], H[i + 1][j], H[i][j]); }
   for (const g of [1, -1]) { const a: number[] = [], b: number[] = [];
     for (let i = 0; i <= 4; i++) { const az = (i / 4 * 2 - 1) * 0.95, p = P(az, 0.08, 0.005), k = 0.07 * Math.cos(az * 1.1); a.push(m.s(p[0], p[1] + 0.002 * g, p[2], 0.1, g, 0, g > 0 ? 0.95 : 0.4, h, HAUT)); b.push(m.s(p[0] + k, p[1] - 0.014 + 0.002 * g, p[2] * 0.96, 0.2, g, 0, g > 0 ? 0.95 : 0.4, h, HAUT)); }
     for (let i = 0; i < 4; i++) m.q(a[i], a[i + 1], b[i + 1], b[i]); }

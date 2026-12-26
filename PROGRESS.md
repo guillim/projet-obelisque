@@ -6806,10 +6806,12 @@ Essais courts dans Chrome (rendu logiciel, 844 × 390, page construite, `#boucle
 
 **Première version, abandonnée.** Un rail bas solide à 1 m de la façade ; retiré quand les photos récentes n'en ont montré aucun. Les gens se tenaient les mains sur la main courante : ils se penchent, les mains au-dessus des genoux. Sans rail, une ligne de passants du boulevard passait à 11 cm d'un groupe : les lignes contournent maintenant leurs places (96 cm au plus près, 93 promeneurs).
 
-**Mesuré** (vitest, vrai rendu des personnages sans page) : pire vue le long du boulevard 4 669 triangles, 2 appels ; sauts par image, à 60 et 120 Hz, au plus 3,6 m/s pour une main, 1,0 pour un pied, 2,6 pour la tête ; en titubant, tombant et se relevant, au plus 6,8 m/s, os le plus bas à 2 cm du sol. Page : 4 080 258 octets avant, 4 103 995 après. Dans Chrome (rendu logiciel) : 46 et 45 appels en tout à deux vues de jeu, 128 programmes.
+**Mesuré** (vitest, vrai rendu des personnages sans page) : pire vue le long du boulevard 5 136 triangles, 2 appels ; sauts par image, à 60 et 120 Hz, au plus 3,6 m/s pour une main, 1,0 pour un pied, 2,6 pour la tête ; en titubant, tombant et se relevant, au plus 6,9 m/s, os le plus bas à 2 cm du sol. Page : 4 080 258 octets avant, 4 108 255 après. Dans Chrome (rendu logiciel) : 46 et 43 appels en tout à deux vues de jeu, 128 programmes.
 
 **Essais qui savent échouer** (vus échouer) : sans fondu entre les gestes et la pose heurtée, sans contournement des passants, avec la frappe au sol permise sur un enfant, sans la vitesse bornée d'un enfant heurté. Le branchement sur l'ouverture du lieu (`pasVitrines`) n'a pas d'essai : vu en image seulement.
 
 **Pièges.** `jeu/foule.ts` est remplacé par un vide dans cinq essais : `specSkipEnf` y est ajouté. Une main qui vise le haut de la cuisse se referme entre les jambes : viser juste au-dessus du genou, vers le dehors.
 
 **Non vérifié.** iPhone, temps d'image, choc de voiture en image (seulement en essai), passage d'un niveau de détail image par image à la caméra de jeu.
+
+**Retouches (26 déc.).** « Grande pointe blanche » : ce n'était ni la jupe ni un os, mais les corps allégés de la foule, dont quelques triangles vont d'une jambe à l'autre sous l'entrejambe ; `decoudre` les rend à la bonne jambe (essai : aucun pont, étirement au plus 16 cm ; échoue sans lui, sur cinq pièces). Première version sans tenir compte de l'atlas : une bande verte en travers du pantalon. Visages : déformer celui du modèle ne suffisait pas (trois essais, toujours un adulte, sa texture porte sourcils, ombre du nez et barbe) ; tête neuve et son cou, 40 à 424 triangles selon le niveau, qui ne lit que la bouche et un point de joue.

@@ -10,7 +10,7 @@ import { ACCROUPI, estEnfant, FILLE, GARCON, GENS, geste, gesteDe, tirage, type 
 import { META } from '../humans-data';
 import { YEUX_META } from '../yeux-data';
 import { deuxOs } from './deux-os';
-import { adulte, cartable, casquette, coiffure, COUETTES, enfantiner, jupe, MOP, proportions, QUEUE } from './enfants-corps';
+import { adulte, cartable, casquette, coiffure, COUETTES, CRANE, craneDe, decoudre, enfantiner, jupe, MOP, poserTete, proportions, QUEUE } from './enfants-corps';
 import { envoyerLignes } from './envoi';
 import { FOULE, TENUE } from './foule';
 import { poserFin } from './foule-fine';
@@ -61,6 +61,8 @@ export interface Enfants {
   etat(): { tris: number; gens: number; appels: number; niveaux: number[] };
   /** Tests : articulations de la personne n à sa dernière image, dans le monde du rendu ; null : pas dessinée. */
   os(n: number): THREE.Vector3[] | null;
+  /** Tests : pièces dessinées de la personne n à la dernière image, et ses os (trois lignes de matrice par os). */
+  pieces(n: number): { rang: number; geo: THREE.BufferGeometry; os: Float32Array }[];
 }
 
 export function creerEnfants(scene: THREE.Scene, geos: readonly (readonly THREE.BufferGeometry[])[], materiau: (slot: number, os: THREE.DataTexture) => THREE.Material, plan: Plan, corrections: (slot: number) => THREE.Quaternion[]): Enfants {
@@ -70,12 +72,11 @@ export function creerEnfants(scene: THREE.Scene, geos: readonly (readonly THREE.
   // les cheveux sans texture (la coiffure d'adulte des corps de foule) ne sont pas à un enfant
   const sansCheveux = (g: THREE.BufferGeometry): THREE.BufferGeometry => { const q = g.clone(), u = g.getAttribute('aUv'), k = g.getAttribute('aClasse'), i0 = g.index!.array, l: number[] = [];
     for (let t = 0; t < i0.length; t += 3) if (!(u.getX(i0[t + 2]) < 0 && k.getX(i0[t + 2]) === 3)) l.push(i0[t], i0[t + 1], i0[t + 2]); q.setIndex(l); return q; };
-  const forme = (g: THREE.BufferGeometry, J: THREE.Vector3[], rang: number, fille: boolean) => { enfantiner(g.getAttribute('position').array as Float32Array, g.getAttribute('normal').array as Float32Array, g.getAttribute('aOs').array, g.getAttribute('aPoids').array, J, YEUX_META.modeles[rang], fille); return g; };
+  const forme = (g: THREE.BufferGeometry, J: THREE.Vector3[], rang: number, fille: boolean, niveau: number) => { enfantiner(g.getAttribute('position').array as Float32Array, g.getAttribute('normal').array as Float32Array, g.getAttribute('aOs').array, J, fille); return poserTete(g, YEUX_META.modeles[rang], J, fille, niveau); };
   const ms: Modele[] = NOMS.map((nom, m) => {
     const slot = FOULE.findIndex(mo => mo.nom === nom), mo = FOULE[slot], mat = materiau(slot, os), lum = mo.lum[0], J = mo.joints.map(j => new V(j[0], j[1], j[2])), fille = m === 1, oeil = YEUX_META.modeles[mo.rang];
-    let sommet = 0; { const p = geos[slot][0].getAttribute('position').array; for (let i = 1; i < p.length; i += 3) sommet = Math.max(sommet, p[i]); }
-    const enf = [0, 1, 2].map(t => forme(sansCheveux(geos[slot][t]), J, mo.rang, fille)), p0 = enf[0].getAttribute('position').array, o0 = enf[0].getAttribute('aOs').array;
-    const liste = [enf[0], ...enf, ...geos[slot], ...(fille ? [QUEUE, COUETTES] : [MOP, MOP]).flatMap(c => [true, false].map(fin => coiffure(p0, oeil, c, mo.lum[2], fin))), casquette(p0, oeil, lum), cartable(p0, o0, J, lum),
+    const enf = [0, 1, 2].map(t => forme(sansCheveux(geos[slot][t]), J, mo.rang, fille, t + 1)), p0 = enf[0].getAttribute('position').array, o0 = enf[0].getAttribute('aOs').array, tete = craneDe(oeil), sommet = oeil.y + CRANE;
+    const liste = [enf[0], ...enf, ...geos[slot].map(g => decoudre(g, J)), ...(fille ? [QUEUE, COUETTES] : [MOP, MOP]).flatMap(c => [true, false].map(fin => coiffure(tete, oeil, c, mo.lum[2], fin))), casquette(tete, oeil, lum, mo.lum[2]), cartable(p0, o0, J, lum),
       ...(fille ? [jupe(p0, o0, J, lum, true), jupe(p0, o0, J, lum, false)] : [])];
     const f = new Fiches(cap, 6, liste.length); lotir(mat, plan, f);
     const q = unir(liste), lot = new Lot(`lot-enfants-${m}`, q.g, mat, q.debuts, q.nombres, -4); scene.add(lot);
@@ -127,7 +128,7 @@ export function creerEnfants(scene: THREE.Scene, geos: readonly (readonly THREE.
     P[B.pelvis].y -= acr * hip * 0.56 + 0.1 * k * g.penche + g.plie * 0.075 * k - g.pointe * 0.042 * k; P[B.pelvis].x -= 0.1 * acr + g.plie * 0.03 + 0.15 * k * g.penche; chaine(R);
     for (let m = 0; m < 2; m++) { const [a, b, e, o] = JAMBES[m], s = m ? -1 : 1, but = pieds[m];
       but.lerp(v.set(m ? 0.13 : -0.2, R[e].y + (m ? 0 : 0.07), s * 0.12), acr); but.y += g.pointe * 0.042 * k;
-      deuxOs(P, Q, R, a, b, e, but, pole.set(1, 0.5 * acr, s * (0.12 + 0.33 * acr)), false);
+      deuxOs(P, Q, R, a, b, e, but, pole.set(1, 0.5 * acr, s * (0.12 + 0.12 * acr)), false);
       const talon = (m ? 0 : 0.75) * acr + g.pointe * 0.42 + g.saut * 4;
       if (talon > 0) { Q[e].premultiply(q.setFromAxisAngle(AZ, -talon)); if (g.saut > 0) Q[o].premultiply(q); } P[o].copy(v.copy(R[o]).sub(R[e]).applyQuaternion(Q[e])).add(P[e]); }
     // bras, du plus tenu au plus libre
@@ -186,7 +187,7 @@ export function creerEnfants(scene: THREE.Scene, geos: readonly (readonly THREE.
     fin(rang, mod, C, cartes) {
       const m = ms.find(x => x.rang === rang); if (!m) return;
       m.C = C; m.J = mod.joints; texturerFoule(m.mat, cartes.c, cartes.r, 1);
-      const g0 = geos[m.slot][0].clone(); poserFin(mod, m.slot, geos[m.slot][0], g0, g0.clone()); m.geos[0] = forme(g0, m.J, m.rang, m === ms[1]);
+      const g0 = geos[m.slot][0].clone(); poserFin(mod, m.slot, geos[m.slot][0], g0, g0.clone()); m.geos[0] = forme(g0, m.J, m.rang, m === ms[1], 0);
       const u = unir(m.geos); m.lot.geometry.dispose(); m.lot.geometry = u.g; m.lot.morceaux(u.debuts, u.nombres); habiller();
     },
     modele: p => ms[p.genre & 1].slot,
@@ -213,7 +214,7 @@ export function creerEnfants(scene: THREE.Scene, geos: readonly (readonly THREE.
         if (!enfant) ajouter(m, ADULTE + Math.max(0, n - 1), l, tenues, o, tenues, o + 3, motifDe(graineTenue(tenues, o)), tenues, o + 6, tenues[o + 9]);
         else {
           const loin = n > 0 ? 1 : 0, H = HAUTS_ENFANT, L = BAS_ENFANT, S = SACS_ENFANT, K = CHEVEUX; ajouter(m, n, l, H, c.haut, L, c.bas, c.robe ? 0 : c.motif, K, c.chev, c.peau);
-          if (c.casq < 0 || n > 2) ajouter(m, COIFFE + (p.genre === FILLE ? c.coiffe : 0) + loin, l, H, 0, L, 0, 0, K, c.chev, 1); else ajouter(m, CASQUE, l, S, c.casq, L, 0, 0, K, 0, 1);
+          if (c.casq < 0 || n > 2) ajouter(m, COIFFE + (p.genre === FILLE ? c.coiffe : 0) + loin, l, H, 0, L, 0, 0, K, c.chev, 1); else ajouter(m, CASQUE, l, S, c.casq, L, 0, 0, K, c.chev, 1);
           if (c.robe) ajouter(m, JUPE + loin, l, H, c.haut, L, 0, 0, K, 0, 1);
           if (c.sac >= 0 && n < 3) ajouter(m, SAC, l, S, c.sac, L, 0, 0, K, 0, 1);
         }
@@ -224,5 +225,6 @@ export function creerEnfants(scene: THREE.Scene, geos: readonly (readonly THREE.
     },
     etat: () => ({ tris: ms.reduce((s, m) => s + m.n.reduce((a, k, j) => a + k * m.geos[j].index!.count / 3, 0), 0), gens: ordre.length, appels: ms.filter(m => m.lot.visible).length, niveaux: ordre.map(c => c.niveau) }),
     os(n) { const c = corps[n], w = monde.get(n); if (!c?.vu || !w) return null; P[B.pelvis].copy(c.bassin); for (let b = 0; b < NB; b++) Q[b].copy(c.Q[b]); chaine(c.R); return P.map(u => u.clone().applyMatrix4(w)); },
+    pieces(n) { const l = ordre.indexOf(corps[n]), m = ms[corps[n].p.genre & 1], r: { rang: number; geo: THREE.BufferGeometry; os: Float32Array }[] = []; if (l >= 0) m.geos.forEach((geo, rang) => { for (let k = 0; k < m.n[rang]; k++) if (m.f.data[m.f.ou(rang, k) + 15] === l) r.push({ rang, geo, os: data.subarray(l * ROW, (l + 1) * ROW) }); }); return r; },
   };
 }

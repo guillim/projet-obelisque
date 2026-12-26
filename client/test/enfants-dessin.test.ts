@@ -14,6 +14,7 @@ import { buildConcertView, type ConcertView } from '../src/concert';
 import { niveauEnfant } from '../src/personnages/enfants';
 import { Lot } from '../src/personnages/lots';
 import { B } from '../src/personnages/squelette';
+import { META } from '../src/humans-data';
 import { banc, type Banc } from './banc-pose';
 // @ts-expect-error : module d'essai sans types
 import { charger } from './lieu/monde.mjs';
@@ -73,6 +74,20 @@ describe('gestes, image par image', () => {
         avant = ici; } }
     console.log(hz, 'Hz, m/s au plus : mains', max[0].toFixed(2), max[1].toFixed(2), 'pieds', max[2].toFixed(2), max[3].toFixed(2), 'tête', max[4].toFixed(2), 'mains aux genoux', genoux, loin.toFixed(2), ecartees.toFixed(2), 'bond', bond.toFixed(2), 'main dans la main', ecart.toFixed(2));
     expect(Math.max(max[0], max[1])).toBeLessThan(5); expect(Math.max(max[2], max[3], max[4])).toBeLessThan(3); expect(genoux).toBeGreaterThan(8 * hz); expect(bond).toBeGreaterThan(HAUT * 0.9); expect(ecart).toBeLessThan(0.2); expect(BONDS).toBeGreaterThan(1);
+  });
+});
+
+describe('le vêtement suit le corps', () => {
+  it('dans toutes les poses, à tous les niveaux : aucune arête ne s\'allonge de plus de 17 cm, aucun triangle ne va d\'une jambe à l\'autre sous l\'entrejambe', () => {
+    const jambe = (o: number) => { const n = META.bones[o]; return /^(thigh|calf|foot|ball)_/.test(n) ? (n.endsWith('l') ? 1 : -1) : 0; }; let pire = 0, ou = '', vues = 0; const ponts = new Set<string>(), pieces = new Set<string>();
+    for (let v = 0; v < VITRINES.length; v++) for (const d of [2, 5, 9, 20]) { devant(v, d);
+      for (let k = 0; k < 30; k++) { image(600 + k * 0.41); for (const p of GENS) if (p.v === v) for (const { rang, geo, os } of vue.enfants.pieces(p.n)) {
+        const A = geo.getAttribute('position').array, O = geo.getAttribute('aOs').array, W = geo.getAttribute('aPoids').array, ix = geo.index!.array, S = new Float32Array(A.length), nom = `${p.genre % 2} pièce ${rang}`; vues++;
+        for (let q = 0; q < A.length / 3; q++) for (let a = 0; a < 3; a++) for (let m = 0; m < 2; m++) { const u = O[q * 2 + m] * 12 + a * 4, w = m ? 1 - W[q] / 255 : W[q] / 255; S[q * 3 + a] += w * (os[u] * A[q * 3] + os[u + 1] * A[q * 3 + 1] + os[u + 2] * A[q * 3 + 2] + os[u + 3]); }
+        for (let e = 0; e < ix.length; e++) { const x = ix[e], y = ix[e % 3 === 2 ? e - 2 : e + 1], l = (T: ArrayLike<number>) => Math.hypot(T[x * 3] - T[y * 3], T[x * 3 + 1] - T[y * 3 + 1], T[x * 3 + 2] - T[y * 3 + 2]), g = l(S) - l(A); if (g > pire) { pire = g; ou = `${nom}, personne ${p.n} : ${l(A).toFixed(2)} m → ${l(S).toFixed(2)} m`; } }
+        if (!pieces.has(nom)) { pieces.add(nom); if (!estEnfant(p)) for (let t = 0; t < ix.length; t += 3) { const c = [0, 1, 2].map(m => jambe(W[ix[t + m]] >= 128 ? O[ix[t + m] * 2] : O[ix[t + m] * 2 + 1])); const y = [0, 1, 2].map(m => A[ix[t + m] * 3 + 1]), basse = c.filter((_, m) => y[m] < 0.72), deux = c.includes(1) && c.includes(-1); if (basse.includes(1) && basse.includes(-1) || deux && c[0] + c[1] + c[2] && Math.min(...y) < 0.72) ponts.add(nom); } }
+      } } }
+    console.log('étirement', pire.toFixed(3), ou, vues); expect(vues).toBeGreaterThan(3000); expect([...ponts]).toEqual([]); expect(pire, ou).toBeLessThan(0.17);
   });
 });
 
