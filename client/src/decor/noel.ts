@@ -3,7 +3,7 @@
 // aucun programme nouveau (neige.ts pour la neige et la glace ; ciel, lueurs et points ont les réglages de ceux du jour et de la nuit).
 import { elargir, fenetrer } from './fenetre';
 import * as THREE from 'three';
-import { groundAt, ouvrirZone, fermerZone, poserGlace, poserRelief, SLAB_H, STATICS, WORLD } from '@shared/world';
+import { groundAt, groundSmooth, ouvrirZone, fermerZone, BALLOON_SPOTS, poserGlace, poserRelief, poserRonds, SLAB_H, STATICS, WORLD } from '@shared/world';
 import { boiteAire } from '@shared/zones';
 import { AIRE_STADE, hauteur } from '@shared/stade';
 import { construireStade } from './stade';
@@ -19,6 +19,8 @@ import { lampesDeGlace } from './sol-nuit';
 import { construireBetes, type Betes } from './betes';
 import { construireTraineau, type VueTraineau } from './traineau';
 import { NOM_PEINTURE } from './peinture';
+import { RETIRES } from './contexte';
+import { surPiste } from '@shared/vitesse';
 import { geler } from './monuments';
 import { LUMIERE_NOEL } from './hiver-loin';
 import { fenetresLoin, FENETRES_NOEL } from './fenetres-nuit';
@@ -108,10 +110,10 @@ function* construction(scene: THREE.Scene, compiler: [THREE.WebGLRenderer, THREE
   const sa = new THREE.Mesh(arbre.opaque, nu(vcSmooth)), sc = new THREE.Mesh(arbre.cartes, new THREE.MeshBasicMaterial({ map: aig, vertexColors: true, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }));
   sa.name = 'noel-sapin'; sc.name = 'noel-sapin-aiguilles'; sc.material.name = 't296-aiguilles'; sc.renderOrder = 1; sa.castShadow = true;
   const st = yield* construireStade(o), ps = st.caches.geo.attributes.position.array as Float32Array; solidesStade = st.solides; yield;
-  const rev = lanternes().filter(q => q.r > 0), lu = lueursMesh([...o.lueurs, ...rev.map((q): Lueur => ({ d: [q.x, -q.z, q.r * 0.8, 0xffb060, 0.42] }))], scene); yield;
+  const lant = lanternes().filter(q => !gene(q.x, -q.z)), rev = lant.filter(q => q.r > 0), lu = lueursMesh([...o.lueurs, ...rev.map((q): Lueur => ({ d: [q.x, -q.z, q.r * 0.8, 0xffb060, 0.42] }))], scene); yield;
   // T430 : ce qui brille sur la glace (decor/sol-nuit.ts) : les réverbères, le sapin sur sa hauteur, l'auvent de chaque chalet
   lampesDeGlace([...rev.map(q => ({ x: q.x, h: q.y, z: q.z, l: 0.25, k: 1.1 })), ...[2.5, 6, 10].map((h, i) => ({ x: SAPIN.x, h, z: -SAPIN.y, l: 2.2 - i * 0.6, k: 1.5 })), ...cerclesNoel().filter(c => c.r === CHALET_R).map(c => ({ x: c.x, h: 2.3, z: -c.y, l: 1.1, k: 1.3 }))]);
-  const liste: Lampe[] = [...o.lampes, ...lanternes().flatMap(q => [0, 1, 2].map(k => ({ x: q.x, y: q.y + (k - 1) * 0.12, z: q.z, c: 0xffb866, k: -2 })))], N = liste.length + TRAINE, lampes = nuage(N, 0.62), teintes = new Float32Array(N * 3), pos = lampes.geometry.attributes.position.array as Float32Array; lampes.name = 'noel-lampes';
+  const liste: Lampe[] = [...o.lampes, ...lant.flatMap(q => [0, 1, 2].map(k => ({ x: q.x, y: q.y + (k - 1) * 0.12, z: q.z, c: 0xffb866, k: -2 })))], N = liste.length + TRAINE, lampes = nuage(N, 0.62), teintes = new Float32Array(N * 3), pos = lampes.geometry.attributes.position.array as Float32Array; lampes.name = 'noel-lampes';
   liste.forEach((q, i) => { pos.set([q.x, q.y, q.z], i * 3); C.setHex(q.c).multiplyScalar(q.k === -2 ? 4.5 : 2.6); teintes.set([C.r, C.g, C.b], i * 3); }); yield;
   const flocons = nuage(NOEL.flocons, 0.085, 0.85); flocons.name = 'noel-flocons'; const r = rng(3), graine = new Float32Array(NOEL.flocons * 4); for (let i = 0; i < graine.length; i++) graine[i] = r(); yield;
   const tr = construireTraineau(); yield;
@@ -141,6 +143,8 @@ export function preparerNoel(scene: THREE.Scene, budget: number, compiler: [THRE
   if (pret) return true; chantier ??= construction(scene, compiler); const t0 = performance.now();
   do { if (chantier.next().done) return pret = true; } while (performance.now() - t0 < budget); return false;
 }
+/** Les réverbères et le poteau à ballon plantés sur la piste de vitesse : ni dessinés, ni allumés, ni solides pendant Noël. */
+const gene = (x: number, y: number): boolean => Math.abs(x) < 24 && Math.abs(y) < 34 && surPiste(x, y), GENE = STATICS.filter(s => (s.tag === 'edgelamp' || s.tag === 'balpost') && gene(s.x, s.y)), PO = new THREE.Matrix4();
 export function basculerNoel(scene: THREE.Scene, renderer: THREE.WebGLRenderer, n: boolean): void {
   if (n && !vue) { eclairer(scene, renderer, null); preparerNoel(scene, Infinity); }
   actif = n; eclairer(scene, renderer, n ? NOEL : null); basculerNeige(scene, n); geler(n);
@@ -149,6 +153,8 @@ export function basculerNoel(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   // le portail du jardin s'ouvre sur le stade : son aire, ses obstacles et son relief
   if (n) { poserGlace(surGlace); poserRelief(hauteur); ouvrirZone({ nom: 'stade', pietons: true, aire: AIRE_STADE.map(boiteAire), trottoirs: [], solides: solidesStade.map(c => ({ kind: 'circle' as const, ...c, z: 3, tag: 'noel-stade' })) }, -1); } else { fermerZone('stade', -1); poserRelief(null); poserGlace(null); }
   for (const o of vue.objets) o.visible = n; for (const o of vue.betes.objets) o.visible = false; (vue.ciel.material as THREE.MeshBasicMaterial).color.setScalar(1 / expoBase());
+  poserRonds(GENE, !n); RETIRES.f = n ? gene : null; RETIRES.n++;
+  { const po = scene.getObjectByName('poteaux-ballons') as THREE.InstancedMesh | undefined; if (po) { BALLOON_SPOTS.forEach(([x, y], i) => po.setMatrixAt(i, PO.makeTranslation(x, n && gene(x, y) ? -9 : groundSmooth(x, y), -y))); po.instanceMatrix.needsUpdate = true; } }
   for (const c of SOLIDES) { const i = STATICS.indexOf(c); if (n && i < 0) STATICS.push(c); else if (!n && i >= 0) STATICS.splice(i, 1); }
   // T290 : pour la vue, les chalets (les cercles de leur rayon) ont une hauteur et comptent comme le reste du décor
   OCCULTE.length = 0; if (n) for (const c of SOLIDES) if (c.r === CHALET_R) OCCULTE.push({ ...c, z: CHALET_H });

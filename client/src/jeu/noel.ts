@@ -6,7 +6,8 @@ import { A_PIED, cycle, elan, foulee, GLISSES, JUSTE, PATINS, SEMELLES, SKIS, st
 import { depart, occupe, patineur, traineau } from '@shared/noel';
 import { DEUX_ROUES } from '@shared/deux-roues';
 import { hauteur, tapis, TIR } from '@shared/stade';
-import { rentrer } from '@shared/vitesse';
+import { rentrer, surPiste } from '@shared/vitesse';
+import { BALLOON_SPOTS } from '@shared/balloon';
 import type { PedGo } from '@shared/peds';
 import { specX, specY } from '@shared/concert';
 import { flying } from '@shared/balloon';
@@ -28,7 +29,7 @@ import { hypot } from '@shared/maths';   // et non Math.hypot, qui crée un tabl
 import { groundAt } from '@shared/world';
 import { mainsSelfie } from './emoticones';
 import { remoteVisuals, type RemoteVisual } from './calins';
-import { fleet, ai, camera, cars, concertView, crepes, crowd, DT, fx, goals, meBody, minds, PED_AMB, PED_N, pedGo, peds, NEAR_SPEC, pedSt, people, scene, shown, SLOT_ME, SLOT_PED, SLOT_SINGER, SLOT_SPEC, walker } from './monde';
+import { fleet, ai, balloons, camera, cars, concertView, crepes, crowd, DT, fx, goals, meBody, minds, PED_AMB, PED_N, pedGo, peds, NEAR_SPEC, pedSt, people, scene, shown, SLOT_ME, SLOT_PED, SLOT_SINGER, SLOT_SPEC, walker } from './monde';
 import { nowMs } from './etat';
 import { ecarterFoule, nAbsents } from './foule';
 
@@ -101,7 +102,10 @@ export function sortirNoel(): void { ecarterFoule(null); rendrePlaces(); for (le
   equip = A_PIED; epaulee = false; fleet.figees(false); people.detaillees(); people.hiver(false); gel.length = 0; if (mat) { mat.debut(); mat.fin(); } }
 
 /** La circulation ne roule pas sur la glace : hors du monde le temps du séjour. */
-export function garerCirculation(): void { if (!enNoel()) return; for (const a of ai) { a.st.x = 4000; a.st.y = 4000; a.st.vx = a.st.vy = 0; } }
+export function garerCirculation(): void { if (!enNoel()) return; for (const a of ai) { a.st.x = 4000; a.st.y = 4000; a.st.vx = a.st.vy = 0; }
+  for (const i of SOUS_GLACE) balloons.left[i] = Math.max(balloons.left[i], 0.5); }
+/** Ballons dont le poteau est sur la piste de vitesse : absents avec lui (decor/noel.ts). */
+const SOUS_GLACE = BALLOON_SPOTS.flatMap(([x, y], i) => (surPiste(x, y) ? [i] : []));
 /** Une voiture prise dans la glace (toutes, sauf le scooter et celles que conduit un autre joueur). */
 export const gelee = (i: number) => enNoel() && i !== MOTO_SLOT;
 /** Après les contacts : la glace ne lâche pas les voitures. */

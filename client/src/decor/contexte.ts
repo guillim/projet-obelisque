@@ -17,6 +17,8 @@ import { depliee, ecrireBloc, VIDE, type AFondre } from './fusion';
 /** Une pièce du décor : construit sa part de la place dans `d.scene`. */
 export type Piece = (d: Decor) => void;
 
+/** Exemplaires de `lodSet` retirés pour un temps (réverbères sur la piste de la patinoire de Noël, decor/noel.ts) ; `n` change quand la liste change. */
+export const RETIRES: { f: ((x: number, y: number) => boolean) | null; n: number } = { f: null, n: 0 };
 export class Decor {
   /** Niveaux de détail réaffectés selon la position du joueur, dans l'ordre de création. */
   readonly lods: ((px: number, py: number) => void)[] = [];
@@ -64,10 +66,12 @@ export class Decor {
     if (!cols) trierInstances(a);   // T432 : le niveau proche aussi (une colonne rostrale en vue en envoyait trois derrière la caméra)
     if (!seul) this.loins.push({ geo: depliee(farG, ms, cols), rejoindre: (h, o) => { hote = h; debut = o; b.removeFromParent(); at.x = 1e9; f(0, 0); } });
     const xy = ms.map(m => { p.setFromMatrixPosition(m); return [p.x, -p.z]; });
-    const f = (px: number, py: number) => { if (hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py;
+    let vu = 0; const f = (px: number, py: number) => { if (vu === RETIRES.n && hypot(px - at.x, py - at.y) < 4) return; const change = vu !== RETIRES.n; vu = RETIRES.n; at.x = px; at.y = py;
       let n = 0, k = 0; ms.forEach((m, i) => { const dist = hypot(xy[i][0] - px, xy[i][1] - py), pres = dist < R;
+        const parti = RETIRES.f !== null && RETIRES.f(xy[i][0], xy[i][1]);
         if (seul) niv[i] = pres ? 0 : dist > seul.R + (niv[i] === 2 ? -seul.marge : seul.marge) ? 2 : 1;
-        if (hote && loin[i] === pres) ecrireBloc(hote, debut + i * farG.attributes.position.count, farG, (loin[i] = !pres) ? m : VIDE);
+        if (hote && (change || loin[i] === pres)) ecrireBloc(hote, debut + i * farG.attributes.position.count, farG, (loin[i] = !pres) && !parti ? m : VIDE);
+        if (parti) return;
         const [o, j] = pres ? [a, n++] : [b, k++]; o.setMatrixAt(j, m); if (cols) o.setColorAt(j, cols[i]); });
       a.count = n; b.count = k; a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true;
       if (cols) a.instanceColor!.needsUpdate = b.instanceColor!.needsUpdate = true;

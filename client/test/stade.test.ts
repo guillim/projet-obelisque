@@ -2,8 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { ADVERSAIRES, AIRE_STADE, ANNEAU, aspiration, avancer, BUTTES, chemin, coureur, DEMI, ecart, EPREUVES, finirTir, frotte, grille, hauteur, mettreEnPiste, pente, poserRival, pression, projeter, relief, rival, S_TIR, SOL, sortieTir, stepRival, sur, tapis, TIR, TRACES, voler, type Coureur, type Epreuve, type Rival, type Saut } from '@shared/stade';
 import { cerclesNoel, STAND, surGlace } from '@shared/noel';
+import { STATICS, staticGap } from '@shared/world';
 import { cadence } from '@shared/glisse';
-import { ANNEAU_GLACE, chasse, COULOIR, grilleGlace, PATINEURS, rentrer, VITESSE } from '@shared/vitesse';
+import { ANNEAU_GLACE, chasse, COULOIR, grilleGlace, PATINEURS, rentrer, surPiste, VITESSE } from '@shared/vitesse';
 import { flottement, pouls } from '@shared/biathlon';
 
 const DT = 1 / 60, hasard = (g: number) => () => { g = (g * 16807) % 2147483647; return g / 2147483647; };
@@ -103,6 +104,9 @@ describe('patinage de vitesse', () => {
     expect(ANNEAU_GLACE.L).toBeGreaterThan(140); expect(ANNEAU_GLACE.L).toBeLessThan(165);
     for (let s = 0; s < ANNEAU_GLACE.L; s += 0.5) { const p = sur(ANNEAU_GLACE, s); for (const d of [-COULOIR.demi, 0, COULOIR.demi]) { const x = p.x - Math.sin(p.h) * d, y = p.y + Math.cos(p.h) * d; expect(surGlace(x, y), `${s}`).toBe(true);
       for (const c of cerclesNoel()) expect(Math.hypot(c.x - x, c.y - y) - c.r, `${s} ${d}`).toBeGreaterThan(0.3); } }
+    // réverbères et poteau de la place : ceux de la piste s'en vont, les autres sont à plus d'un mètre du bord
+    const partis = STATICS.filter(s => (s.tag === 'edgelamp' || s.tag === 'balpost') && surPiste(s.x, s.y)); expect(partis.length).toBe(5);
+    for (const q of STATICS) { if (partis.includes(q)) continue; let m = 99; for (let s = 0; s < ANNEAU_GLACE.L; s += 0.5) { const p = sur(ANNEAU_GLACE, s); m = Math.min(m, staticGap(q, p.x, p.y)); } expect(m, `${q.tag} ${q.x} ${q.y}`).toBeGreaterThan(COULOIR.demi + 0.6); }
     const vus = new Set<string>(); for (let k = 0; k < 5; k++) { const q = grilleGlace(k); expect(Math.abs(q.d)).toBeLessThan(COULOIR.demi); vus.add(`${q.recul} ${q.d}`); } expect(vus.size).toBe(5);
   });
   it('quatre patineurs finissent leurs quatre tours sur la glace, groupés, sans se traverser', () => {
