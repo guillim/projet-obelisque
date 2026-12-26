@@ -63,7 +63,7 @@ const eteint = (id: number) => { const b = appuis.get(id); appuis.delete(id); if
 const leve = (ev: PointerEvent) => eteint(ev.pointerId);
 addEventListener('blur', () => { for (const id of [...appuis.keys()]) eteint(id); });   // page quittée doigt posé : iOS n'envoie pas toujours « pointercancel »
 addEventListener('pointerdown', ev => {
-  const b = ev.target instanceof Element ? ev.target.closest('.pedal,#emote') : null;
+  const b = ev.target instanceof Element ? ev.target.closest('.pedal,#emote,#plan') : null;
   if (b) { leve(ev); b.classList.add('appui'); appuis.set(ev.pointerId, b); }
 }, true);
 addEventListener('pointerup', leve, true); addEventListener('pointercancel', leve, true);

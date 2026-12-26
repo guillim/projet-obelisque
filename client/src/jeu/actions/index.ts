@@ -13,6 +13,7 @@ import './batte';
 import './ballon';
 import './calin';
 import './emote';
+import './carte';
 import './siege';
 import './foire';
 import './patinoire';

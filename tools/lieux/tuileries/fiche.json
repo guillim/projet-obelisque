@@ -25,6 +25,7 @@
       [423.5, 123.75, 166.5, 13.75],
       [430.5, 146, 159.5, 11.5]
     ],
+    "carte": {"noms": [["Jardin des Tuileries", 480, -8]], "jardin": true, "dessin": [["pelouse", 324, 37, 18, 12], ["pelouse", 324, -40, 18, 15], ["pelouse", 386.5, 37.5, 9.5, 12.5], ["pelouse", 386.5, -40, 9.5, 14], ["pelouse", 456.5, 38, 25.5, 12], ["pelouse", 456.5, -39.5, 25.5, 14.5], ["pelouse", 534.5, -98, 19.5, 13], ["allee", 346, 0, 239, 13.5], ["eau", 245, 0, 31]], "reperes": [["roue", "Fête foraine", 367, 146]]},
     "remplace": ["tuileries-loin", "tuileries-massifs"],
     "voile": [
       {
