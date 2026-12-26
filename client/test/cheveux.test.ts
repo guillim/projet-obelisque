@@ -8,6 +8,7 @@
 // une oreille nue porte du masque de cheveux. Aucun décodeur ASTC ici pour le relire.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
+import { TEINTE_CHEVEUX } from '../src/personnages/meches';
 import { inflateRaw } from '../src/blob';
 import { lireGeo, matProche, cartesAttente } from '../src/personnages/proches';
 import { crowdMat } from '../src/personnages/materiaux';
@@ -54,11 +55,13 @@ describe('T100 — cheveux et oreilles des personnes du paquet', () => {
     expect(f1).toContain('#ifdef DOUBLE_SIDED gFace = saturate( 1.0 + 4.0 * dot( normal, normalize( vViewPosition ) ) ); material.specularColor *= gFace; material.specularF90 *= gFace; #endif');
     expect(f1).toContain('#ifdef DOUBLE_SIDED bord *= gFace; #endif');
     expect(f1.indexOf('gFace = saturate(')).toBeLessThan(f1.indexOf('bord *= gFace;'));
-    const plafond = (v: string) => `${v}.rgb * min( pow( lumT * uChev.x, uChev.y ), 0.94 / max( max( ${v}.r, ${v}.g ), max( ${v}.b, 0.05 ) ) )`;
+    // T434 : une seule règle de teinte, le même texte pour les trois lectures
+    const plafond = (v: string) => `teinteCheveux( ${v}.rgb, lumT, uChev )`; expect(TEINTE_CHEVEUX).toContain('0.94 / max( max( t.r, t.g ), max( t.b, 0.05 ) )');
     expect(sh.fragmentShader).toContain(plafond('vChev'));
     const f = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
     crowdMat(os, [0.2, 0.2, 0.2], scene, new THREE.Vector2(0.2, 1.4), new THREE.Vector3(0.2, 0.4, 0.1)).onBeforeCompile(f as never, null as never);
     expect(f.vertexShader).toContain(plafond('aChev')); expect(f.fragmentShader).toContain(plafond('vChevF'));
+    for (const s of [sh.fragmentShader, f.vertexShader, f.fragmentShader]) expect(s).toContain(TEINTE_CHEVEUX);
     // plus aucun plafond canal par canal sur une teinte de cheveux
     for (const s of [sh.fragmentShader, f.vertexShader, f.fragmentShader]) expect(s).not.toMatch(/uChev\.y \) \* \w+\.rgb, vec3\( 0\.94 \)/);
   });

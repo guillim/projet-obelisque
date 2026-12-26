@@ -84,7 +84,7 @@ describe('T393 : l’hiver du monde de Noël', () => {
     expect(c(0.4, 0.25, 0.18)).toBe(1); expect(c(0.7, 0.7, 0.72)).toBe(0); expect(c(0.03, 0.03, 0.03)).toBe(0);
   });
   it('la laine et le bonnet d’une personne : mêmes tirages dans le nuanceur et ici, pour tous les codes', () => {
-    expect(HIVER_GLSL).toContain(`int( u * ${(LAINES.length * 1.02).toFixed(3)} )`); expect(HIVER_GLSL).toContain(`step( fract( u * 37.0 ), ${HIVER.bonnets.toFixed(3)} )`);
+    expect(HIVER_GLSL).toContain(`int( u * ${(LAINES.length * 1.02).toFixed(3)} )`); expect(HIVER_GLSL).toContain(`step( fract( fract( code ) * 37.0 ), ${HIVER.bonnets.toFixed(3)} )`);
     let bonnets = 0; const vues = new Set<number>();
     for (let g = 0; g < 997; g++) for (let k = 0; k < 7; k++) { const code = k + g / 997 * 0.98, u = Math.fround(code) - k; vues.add(laineDe(code)); if (enBonnet(code)) bonnets++;
       // aucun tirage si près d'un seuil que l'arrondi de la carte graphique le ferait basculer
@@ -96,7 +96,7 @@ describe('T393 : l’hiver du monde de Noël', () => {
     const p = nu(THREE.ShaderLib.standard); matProche(cartesAttente(), os, true, false, scene).onBeforeCompile(p as never, null as never);
     const f = nu(THREE.ShaderLib.basic), bras = coupeTenue(3); crowdMat(os, [0.2, 0.2, 0.1], scene, new THREE.Vector2(0.2, 1.4), new THREE.Vector3(), false, bras).onBeforeCompile(f as never, null as never);
     expect(p.uniforms.uHiver).toBe(HIVER_U.uHiver); expect(f.uniforms.uHiver).toBe(HIVER_U.uHiver); expect(f.uniforms.uCoupe.value).toBe(bras);
-    for (const t of [p.fragmentShader, f.vertexShader, f.fragmentShader]) { expect(t).toContain('vec3 hiver('); expect(t.match(/if \( uHiver > 0\.5/g)!.length).toBe(1); expect(t.match(/= hiver\( /g)!.length).toBe(1); }
+    for (const t of [p.fragmentShader, f.vertexShader, f.fragmentShader]) { expect(t).toContain('vec3 hiver('); expect([...t.matchAll(/if \( uHiver > 0\.5/g)].length, 'la tenue, et les mèches sous le bonnet (T434) dans le corps proche').toBe(t === p.fragmentShader ? 2 : 1); expect(t.match(/= hiver\( /g)!.length).toBe(1); }
   });
   it('allers et retours : jour, nuit, jour, Noël, jour ; garde-robe, tenue d’hiver et motifs rendus tels quels', async () => {
     const b = await banc(4), h = HAUTS.slice(), ba = BAS.slice(), code = motifDe(987654); expect(HIVER_U.uHiver.value).toBe(0); expect(MONDE.on).toBe(false);

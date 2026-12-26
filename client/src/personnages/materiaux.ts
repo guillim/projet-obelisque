@@ -7,6 +7,7 @@ import { planeTexture } from '../ycc';
 import { WORLD } from '@shared/world';
 import { OMBRE_U } from '../decor/sol-texture';
 import { ombrePlateau, SH, T36 } from '../soleil';
+import { TEINTE_CHEVEUX } from './meches';
 import { MOTIF_GLSL } from './motifs';
 import { FEUX, FEUX_GLSL, feuSurCorps } from './feux';
 import { suivreGens } from './gens-nuit';
@@ -170,7 +171,7 @@ export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.S
     // complet (tête −3 / −7 / −11 niveaux sur 255, haut −5 / −9 / −9, bas −3 / −5 / −5 ; un pantalon noir virait au bleu canard).
     // Le reflet constant passe à 0,3 fois sa valeur et les gains à 0,36 fois la leur ; de nuit les deux corps s'accordaient déjà et
     // ces termes, comptés avec uEnv, n'y pèsent presque rien.
-    sh.vertexShader = sh.vertexShader.replace('void main() {', `${ENV_FOULE} ${GAINS} ${CONTRASTE_LOIN} ${MOTIF_GLSL} ${HIVER_GLSL} ${FEUX_GLSL}
+    sh.vertexShader = sh.vertexShader.replace('void main() {', `${ENV_FOULE} ${GAINS} ${CONTRASTE_LOIN} ${TEINTE_CHEVEUX} ${MOTIF_GLSL} ${HIVER_GLSL} ${FEUX_GLSL}
 attribute vec2 aUv; varying vec2 vUvF; flat varying vec3 vShirtF; flat varying vec3 vBasF; flat varying vec4 vChevF;
 uniform vec2 uCorps; uniform vec3 uMoy; uniform float uTex; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;
 attribute vec2 aRow; attribute vec2 aOs; attribute float aPoids; attribute vec3 aCouleur; attribute float aClasse; attribute vec3 aShirt; attribute vec3 aBas; attribute vec4 aChev;
@@ -191,7 +192,7 @@ void main() {
 	float aMotif = aRow.y;
 	vRepos = position; vec3 deuxM; vBaseM = motifCouleurs( aShirt, aMotif, uMoy, deuxM ); vMotif = vec4( deuxM, aMotif );
 	if ( aClasse > 3.5 ) { alb = mix( alb, vec3( dot( alb, vec3( 0.3, 0.59, 0.11 ) ) ), 0.14 ); alb.r *= 0.95; alb *= aChev.a; }
-	else if ( aClasse > 2.5 ) { if ( aChev.r >= 0.0 ) alb = aChev.rgb * min( pow( lumT * uChev.x, uChev.y ), 0.94 / max( max( aChev.r, aChev.g ), max( aChev.b, 0.05 ) ) ); }
+	else if ( aClasse > 2.5 ) { if ( aChev.r >= 0.0 ) alb = teinteCheveux( aChev.rgb, lumT, uChev ); }
 	else if ( aClasse > 1.5 ) { if ( aBas.r >= 0.0 ) alb = min( pow( lumT * uTissu.z, uTissu.w ) * aBas, vec3( 0.94 ) ); }
 	// T158 : motif du haut (motifs.ts), seulement avec les textures du paquet (uTex), comme sur les corps proches ; par sommet (triangles
 	// sans texture) les raies sont leur teinte moyenne ; sans le paquet, base et seconde couleur mêlées à leur part : la teinte elle-même
@@ -212,7 +213,7 @@ void main() {
     // dernier sommet, qui porte sa classe (foule.mjs), donc un bord net entre vêtements, peau et chaussures sans sommet en plus
     // T96 : les lectures de texture sont sous une condition uniforme (uTex), jamais sous une condition par pixel ; un triangle
     // sans UV (vUvF.x < 0) garde la couleur par sommet par le mélange final
-    sh.fragmentShader = `uniform float uEnv; uniform sampler2D uCarte; uniform sampler2D uMasque; uniform float uTex; uniform vec4 uTissu; uniform vec2 uChev; uniform vec2 uCorps; uniform vec3 uCoupe; ${REFLET_FOULE} ${GAINS} ${MOTIF_GLSL} ${HIVER_GLSL}
+    sh.fragmentShader = `uniform float uEnv; uniform sampler2D uCarte; uniform sampler2D uMasque; uniform float uTex; uniform vec4 uTissu; uniform vec2 uChev; uniform vec2 uCorps; uniform vec3 uCoupe; ${REFLET_FOULE} ${GAINS} ${TEINTE_CHEVEUX} ${MOTIF_GLSL} ${HIVER_GLSL}
 varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM; varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF; varying vec2 vUvF; flat varying vec3 vShirtF; flat varying vec3 vBasF; flat varying vec4 vChevF;
 ` + sh.fragmentShader.replace('#include <map_fragment>', `vec3 albF = abs( vK - vKF ) < 0.01 ? vAlb : vAlbF;
 	if ( uTex > 0.0 ) {
@@ -221,14 +222,14 @@ varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM; varying
 		float pxM = length( fwidth( vRepos ) ) * 0.6;
 		vec3 hautM = motifTeinte( vBaseM, vMotif.rgb, motifPart( vRepos, vMotif.a, uCorps, pxM, pxM ) );
 		tx = mix( tx, min( pow( lumT * uTissu.x, uTissu.y ) * hautM, vec3( 0.94 ) ), mh * step( 0.0, vShirtF.r ) );
-		tx = mix( tx, vChevF.rgb * min( pow( lumT * uChev.x, uChev.y ), 0.94 / max( max( vChevF.r, vChevF.g ), max( vChevF.b, 0.05 ) ) ), mc * step( 0.0, vChevF.r ) );
+		tx = mix( tx, teinteCheveux( vChevF.rgb, lumT, uChev ), mc * step( 0.0, vChevF.r ) );
 		tx = mix( tx, min( pow( lumT * uTissu.z, uTissu.w ) * vBasF, vec3( 0.94 ) ), mq.a * step( 0.0, vBasF.r ) );
 		if ( uHiver > 0.5 ) { float peauF = mq.b; tx = hiver( tx, vRepos, vMotif.a, uCorps, uCoupe.x, pxM, hautM, vBasF, lumT * uCoupe.y, lumT * uChev.x, mc, max( mh, mq.a ), peauF ); mq.b = peauF; }
 		tx = mix( tx, vec3( dot( tx, vec3( 0.3, 0.59, 0.11 ) ) ), 0.14 * mq.b ); tx.r *= 1.0 - 0.05 * mq.b; tx *= mix( 1.0, vChevF.a, mq.b );
 		tx *= 1.0 + ( GAIN_HAUT * mh + GAIN_CHEV * mc + GAIN_PEAU * mq.b ) * min( uEnv, 1.0 );
 		albF = mix( albF, tx, step( 0.0, vUvF.x ) * uTex );
 	}
-	diffuseColor.rgb = diffuseColor.rgb * albF * vLit + ENV_REFLET * uEnv;${coupe ? ' diffuseColor.a = texture2D( uCarte, vUvF ).a;' : ''}`);
+	diffuseColor.rgb = diffuseColor.rgb * albF * vLit + ENV_REFLET * uEnv;${coupe ? ' diffuseColor.a = texture2D( uCarte, vUvF ).a; if ( uHiver > 0.5 ) diffuseColor.a *= 1.0 - sousBonnet( vRepos, vMotif.a, 0.004 );' : ''}`);
     if (!sh.vertexShader.includes('aPoids * pBone( aOs.x )') || !sh.vertexShader.includes('* soleil * mix( 1.0, occ, 0.8 ) ) * RECIPROCAL_PI + ENV_AMB * uEnv * occ') || !sh.vertexShader.includes('lampeRecue( wp, wn )') || !sh.fragmentShader.includes('albF = mix( albF, tx, step( 0.0, vUvF.x ) * uTex );') || !sh.vertexShader.includes('vUvF = aUv;') || !sh.fragmentShader.includes('* hautM,') || !sh.vertexShader.includes('motifPart( position, aMotif')) throw new Error('people : nuanceur de la foule');
   };
   m.customProgramCacheKey = () => coupe ? 'foule-meches' : 'foule';

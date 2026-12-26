@@ -26,6 +26,9 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
+| T433 | **A first minute worthy of the square** (look of 26 Dec) | doing | builder-visual | Start faces a works fence; stick forward climbs the car, whose roof hides the player; the first drive rams the race car parked on the same line. Start framed on the obelisk, free path, cars beside it |
+| T436 | **Day ground with light and dark at large scale** (rank 1 of the look of 26 Dec; B117) | doing | builder-visual | One flat grey over half of the frame: luminance spread 0.07 to 0.16 against 0.18 to 0.26 in the references, brightest 5 % at 0.56 to 0.63 against 0.68 to 0.94. Contrast between 5 and 30 m, not a brighter median (T295) |
+| T437 | **Eyes at 8 m and real woolly hats** (B794, B747) | todo | builder-visual | Eyes are dark hollows from 7.5 m; at Christmas the painted wool reads as a swimming cap from 2 m |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
 
 ## Backlog (not ordered, not started)
@@ -111,12 +114,11 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B497 | (T230) Seen from outside a pair at about 35° off its pedestal's axis, a horse group is head-on and reads as a narrow column; give the head-on view a silhouette (forelegs spread sideways, croup and shoulders at different yaws) |
 | B490 | After T220 (rest of B390): the crowd body's coarse level still starts at 16 m and shows on people who stand (269 pixels in one frame against 11). Measured: 20 to 26 m per person halves it for 1.3 draw calls on average, 4 at most; no coarse level for the ambient crowd costs 1.1, 4 at most, and 1.1 % of triangles (`AMB_TIER`, `concert.ts`) |
 | B491 | After T155 and T220 (rest of B391): at pixel ratio 0.75 the far silhouettes are 3 px blobs whose area varies twofold from image to image for about a third of them |
-| B542 | Night left-overs of T255: lamps do not light `t48-relief` nor the kerbs and shine through columns; lit windows pale from 30 to 60 m; far blocks and west gardens too light; no lit window at Christmas. Whole text in `PLAN-archive.md` |
+| B542 | Night left-overs of T255: lamps do not light `t48-relief` nor the kerbs and shine through columns; lit windows pale from 30 to 60 m; far blocks and west gardens too light. Whole text in `PLAN-archive.md` |
 | B543 | Found in T255: the night view of the obelisk at 30 m draws 371,821 triangles (364,372 on main before T255; watch level 350,000): find what to drop at night (festival objects, crowd detail) or lower `LAMPE_PIERRE.triangles` and `LOIN.max` |
 | B561 | Left of PR #95 (T64c): no test that a lamp the lamplighters keep dark lights no wall pool nor stone; the lamplighters and their lamps not looked at after the merge; the booth reads as a black block from behind |
 | B547 | Review of 24 Dec: the coach at the avenue closure is a box with painted windows, the Marly pedestals one-colour blocks (pedestals settled by T397; with B535). | todo | builder-visual | |
 | B754 | Found in T397: the horses' far level (`LOIN`) loses the hind legs and floats; T397 only pushed it from 120 to 200 m. Decimate the near mesh instead | todo | builder-visual | |
-| B755 | Seen while merging T397: at Christmas a plain tan panel without snow shows through the garden gate, from (88, -14) looking east; there before T397 | later | | |
 | B551 | Left from T257 (review of 24 Dec, rank 10): the south bank seen from (0, −120, −N) is a dark band: a scatter of lit windows (`fenetresLoin` only takes façades facing the obelisk within 460 m) and a few quay lamps with their streak in the Seine, as quads in `nuit-flaques`. | todo | builder-visual | |
 | B553 | After T258: the baked self-shade exists on crowd bodies only; pack bodies at their 2nd and 3rd level (pedestrians from 13 m, crowd people in a place from 5.5 m) have none, and the near material has no attribute left (16 of 16): the normal's length could carry it too, with one varying. Also fit T120's colour bands again at the 14 m swap, and give the far silhouettes the same mean |
 | B557 | After T262: at the 14 m swap a plain top becomes checked in one image (older); the far contrast is 32 % in at the 16 m give-back, not measured (`t83`) |
@@ -182,7 +184,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B639 | T303: no truly fat body yet | later |
 | B737 | T382 : sol de Tronchet à 37 cm par texel en travers (46 avant T384), budget des textures à 88 % | todo |
 | B746 | Christmas without the people pack: the ten fallback bodies keep bare arms and legs (T393) | todo |
-| B747 | Christmas: h3's afro comes through the woolly hat; other players online wear neither hat nor scarf (T393) | todo |
+| B794 | T434: hollow eyes from 7.5 m (eyeballs lost in simplified lists) | todo |
+| B747 | Christmas: the opaque afros of h3 and f3 come through the woolly hat (13, 20); other players online wear neither hat nor scarf (T393) | todo |
 | B740 | T384 : Tronchet, bossages du n° 7 peu lisibles à l'ombre, branches hautes encore claires | todo |
 | B785 | T402 : aux portes des rues en chaîne, voitures garées, passants et passages peints de la rue voisine n'apparaissent qu'à l'ouverture (sauf le passage de la porte du Havre) | todo |
 | B788 | T442 : troncs à quatre pans dans la vue lointaine de `royale` et les vues de retour : remède `troncs_proches`, `royale` à 99 % | todo |

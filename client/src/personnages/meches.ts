@@ -18,6 +18,8 @@ export const MECHES = {
   relief: [0.0042, 0.0022],
   /** Contour : part de la hauteur qui mord l'alpha des cartes de cheveux. */
   contour: 1.1,
+  /** Reflet teint du soleil, et ce qui le borne quand les cheveux sont clairs (T434) : lobe / (1 + borne × luminance²). */
+  lobe: 0.55, borne: 60,
 } as const;
 
 /** Tirage fixe : la même carte sur tous les téléphones. */
@@ -103,6 +105,12 @@ export const COIFFES: readonly (readonly [number, number, number])[] = [[-0.45, 
 export const CENTRE_TETE = 0.11;
 
 const f = (x: number) => x.toFixed(4);
+/** T434 : une personne, une couleur de cheveux. Le relief de l'atlas sous une teinte est resserré autour de 1 : tel quel, un crâne aux tempes
+ *  grises (h4) allait de 0,35 à 2,45 fois sa teinte, donc des plaques blondes ou blanches sur une tête grise. Pente, plancher, plafond. */
+export const RELIEF_TEINTE = { pente: 0.55, bas: 0.6, haut: 1.15 } as const;
+/** Le même texte pour les corps proches et les corps de foule : sans le plafond de T398, la même tête s'éclaircissait en changeant de niveau. */
+export const TEINTE_CHEVEUX = `vec3 teinteCheveux( vec3 t, float lum, vec2 chev ) {
+	return t * min( clamp( ${f(1 - RELIEF_TEINTE.pente)} + ${f(RELIEF_TEINTE.pente)} * pow( lum * chev.x, chev.y ), ${f(RELIEF_TEINTE.bas)}, ${f(RELIEF_TEINTE.haut)} ), 0.94 / max( max( t.r, t.g ), max( t.b, 0.05 ) ) ); }`;
 /** Lecture de la matière en un point du repos. `gMeche` : hauteur (x), ton (y), ramenés à leur moyenne au loin par la réduction de la carte ;
  *  `gPente` : pente de la hauteur (m par m) dans la pose de repos. */
 export const MECHES_GLSL = `uniform sampler2D uMeches; uniform vec4 uCoiffe; uniform vec3 uTeteC;
@@ -132,12 +140,13 @@ vec3 tonMeche( float clair ) {
 	return k * ( 1.0 + ${f(MECHES.ton)} * ( gMeche.y - 0.5 ) ) * mix( vec3( 1.0 ), vec3( 1.08, 1.0, 0.9 ), h );
 }
 // Reflet d'un cheveu : il s'étire en travers des mèches (l'anneau clair du crâne), un lobe étroit de la couleur du soleil et un large de celle
-// des cheveux, décalés mèche par mèche ; et la lumière qui traverse les pointes quand le soleil est derrière la tête.
+// des cheveux, décalés mèche par mèche ; et la lumière qui traverse les pointes quand le soleil est derrière la tête. T434 : le tout
+// est borné par la clarté des cheveux ; sur des cheveux gris ou blancs il triplait presque la lumière diffuse (plaques paille, tempes brûlées).
 vec3 refletMeche( vec3 L, vec3 N, vec3 V, float nl, vec3 teinte ) {
 	vec3 H = normalize( L + V ), T = vBaseM - N * dot( vBaseM, N ); T = normalize( T + N * ( ( gMeche.y - 0.5 ) * 0.5 + ( gMeche.x - 0.5 ) * 0.25 ) );
 	float c = dot( T, H ), s = saturate( 1.0 - c * c ), jour = smoothstep( -0.05, 0.35, nl ) * ( 0.35 + 0.65 * gMeche.x );
-	float boucle = step( 0.5, uCoiffe.z ), bord = 1.0 - saturate( dot( N, V ) );
-	return ( vec3( 0.030 ) * pow( s, 60.0 ) + ( teinte + 0.012 ) * 0.55 * pow( s, 12.0 ) ) * jour * ( 1.0 - 0.7 * boucle )
-		+ ( teinte + 0.01 ) * 1.6 * pow( saturate( - dot( V, L ) ), 3.0 ) * bord * bord * gMeche.x;
+	float boucle = step( 0.5, uCoiffe.z ), bord = 1.0 - saturate( dot( N, V ) ), clair = dot( teinte, vec3( 0.2126, 0.7152, 0.0722 ) ), borne = 1.0 / ( 1.0 + ${f(MECHES.borne)} * clair * clair );
+	return ( vec3( 0.030 ) * pow( s, 60.0 ) + ( teinte + 0.012 ) * ${f(MECHES.lobe)} * pow( s, 12.0 ) ) * borne * jour * ( 1.0 - 0.7 * boucle )
+		+ ( teinte + 0.01 ) * 1.6 * borne * pow( saturate( - dot( V, L ) ), 3.0 ) * bord * bord * gMeche.x;
 }
 `;
