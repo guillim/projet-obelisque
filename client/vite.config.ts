@@ -10,7 +10,9 @@ const build = (() => { try { return execSync('git rev-parse --short HEAD', { cwd
 export function scriptEnFin(html: string): string {
   const a = html.indexOf('<script type="module"'), b = html.indexOf('</script>', a) + 9, fin = html.lastIndexOf('</body>');
   if (a < 0 || b < 9 || fin < b) throw new Error('T94 : script du jeu ou </body> introuvable, l\'écran de chargement ne serait pas peint avant lui');
-  return html.slice(0, a) + html.slice(b, fin) + html.slice(a, b) + '\n' + html.slice(fin);
+  // T444 : la longueur du script, pour l'avancement pendant la réception (script « recu » d'index.html)
+  const longueur = String(b - 9 - html.indexOf('>', a) - 1);
+  return (html.slice(0, a) + html.slice(b, fin)).replace('__LONGUEUR__', longueur) + html.slice(a, b) + '\n' + html.slice(fin);
 }
 // après viteSingleFile (même ordre « post », rang suivant) : la page porte alors son script en ligne
 const scriptApresLaPage = (): Plugin => ({

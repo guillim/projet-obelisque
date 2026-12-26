@@ -4,6 +4,7 @@ import { cleanName, nameFault, PSEUDO_MAX, PSEUDO_MIN, suggestName } from '@shar
 import { initInput } from '../input';
 import { muteAudio, unlockAudio } from '../audio';
 import { connect, DELAIS, disconnect, net, patience, reveiller, serveurPossible, type Refus } from '../net';
+import { contextePerdu } from './chargement';
 import { canvas, el, me, myProfile, startEl } from './monde';
 
 const pseudoEl = el('pseudo') as HTMLInputElement, pseudoMsg = el('pseudoMsg'), lienMsg = el('lienMsg');
@@ -80,7 +81,7 @@ el('solo').addEventListener('click', () => { joinStop(); disconnect(); unlockAud
 el('annuler').addEventListener('click', () => { joinStop(); disconnect(); setStep('pseudo'); });
 window.visualViewport?.addEventListener('resize', fitStart); window.visualViewport?.addEventListener('scroll', fitStart);
 document.addEventListener('visibilitychange', () => { if (document.hidden) muteAudio(); else { setLast(performance.now()); if (calib) { calib.saut = 2; calib.depuis = 0; } } });   // calibrage : l'essai en cours est repris
-canvas.addEventListener('webglcontextlost', e => e.preventDefault());
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); contextePerdu(); });
 canvas.addEventListener('webglcontextrestored', () => location.reload());
 
 performance.mark('obelisque:fin');

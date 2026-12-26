@@ -143,6 +143,31 @@ html.loupe,html.loupe *{touch-action:pinch-zoom!important}
   setTimeout(si('lent'), 45000);
 })(document.getElementById('charge'));
 </script>
+<script id="recu">
+// T444 : l'avancement pendant que la page arrive, avant que le script du jeu puisse tourner. Son texte grandit dans le document au fil de
+// la réception (vu dans Chrome ; ailleurs, au pire, rien ne s'affiche avant lui) ; sa longueur finale est écrite par la construction
+// (vite.config.ts). La part est un temps : ce qui est passé sur ce qui est passé et ce qui reste, montage compris (`MONTAGE_MS`, la somme
+// du barème de jeu/chargement.ts, ou les durées de la dernière visite). Le jeu reprend de là (data-part, data-reste), sans recul.
+// Dessin : `avancerPage(part, secondes ou null)`, s'il existe ; sinon la phrase de l'écran.
+(function (c) {
+  var TOTAL = +'__LONGUEUR__', MONTAGE_MS = 9000, su = null, part = 0, reste = Infinity, debut = 0, l0 = 0;
+  if (!(TOTAL > 0)) return;
+  try { var m = JSON.parse(localStorage.getItem('obelisque.charge')); if (m) { su = 0; for (var k in m) su += m[k]; } } catch (e) { /* ignoré */ }
+  var i = setInterval(function () {
+    if (c.dataset.vit || c.dataset.ok || c.className) { clearInterval(i); return; }
+    var s = document.querySelector('body > script[type=module]'), l = s ? s.textContent.length : 0, t = performance.now();
+    if (!l) return;
+    if (!debut) { debut = t; l0 = l; return; }
+    if (l <= l0) return;
+    var r = l >= TOTAL ? 0 : (t - debut) * (TOTAL - l) / (l - l0);
+    part = Math.max(part, t / (t + r + (su || MONTAGE_MS)));
+    if (su !== null && t - debut > 1000) reste = Math.min(reste, Math.max(1, Math.ceil((r + su) / 1000)));
+    c.dataset.part = part; if (reste < Infinity) c.dataset.reste = reste;
+    var dit = reste < Infinity ? reste : null;
+    if (window.avancerPage) avancerPage(part, dit); else c.querySelector('.msg').textContent = 'Chargement de la place… ' + Math.floor(part * 100) + ' %' + (dit ? ', ' + dit + ' s' : '');
+  }, 250);
+})(document.getElementById('charge'));
+</script>
 <canvas id="gl"></canvas>
 <div id="vig"></div>
 

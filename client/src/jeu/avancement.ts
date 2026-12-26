@@ -11,7 +11,7 @@ export interface Unite { nom: string; etape: string; genre: Genre; ms: number }
 interface Suivi extends Unite { debut: number; fraction: number; duree: number }
 export interface Lecture { part: number; etape: string; resteS: number | null }
 /** Travail déjà mesuré à partir duquel la vitesse du téléphone est jugée connue (ms, au barème). */
-export const CONNU_MS = 700;
+const CONNU_MS = 700;
 const PLAFOND_PART = 0.99;
 
 export class Avancement {
@@ -28,6 +28,10 @@ export class Avancement {
   }
   private de(nom: string): Suivi | undefined { return this.u.find(x => x.nom === nom); }
   commence(nom: string, t: number): void { const x = this.de(nom); if (!x || x.debut >= 0) return; x.debut = t; if (x.genre !== 'reseau') this.etape = x.etape; }
+  /** Reprend où la page en était pendant sa réception. */
+  reprendre(part: number, resteS: number | null): void { this.part = Math.min(PLAFOND_PART, part); if (resteS !== null && this.retenu) this.affiche = resteS * 1000; }
+  /** Un temps mieux connu que le barème (les paquets, d'après la vitesse à laquelle la page est arrivée). */
+  prevoir(nom: string, ms: number): void { const x = this.de(nom); if (x) x.ms = ms; }
   /** Part faite d'une unité en cours (0 à 1) ; elle ne recule pas. */
   fraction(nom: string, f: number): void { const x = this.de(nom); if (x) x.fraction = Math.max(x.fraction, Math.min(1, f)); }
   finit(nom: string, t: number): void { const x = this.de(nom); if (x && x.debut >= 0 && x.duree < 0) x.duree = t - x.debut; }

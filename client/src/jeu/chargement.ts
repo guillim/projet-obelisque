@@ -59,6 +59,8 @@ export const UNITES: readonly Unite[] = [
   { nom: 'lots-2', etape: 'photos', genre: 'calcul', ms: 150 },
   { nom: 'reglage', etape: 'reglage', genre: 'horloge', ms: 600 },
 ];
+// photos, ciel et personnes, compressés en route (textures-hd.md, test/paquets-poids.test.mjs)
+const PAQUETS_OCTETS = 6.8e6;
 const CLE = 'obelisque.charge', BLOC = location.hash === '#test';
 const t = () => performance.now();
 function memoire(): Record<string, number> | null { try { return JSON.parse(localStorage.getItem(CLE) ?? 'null') as Record<string, number> | null; } catch { return null; } }
@@ -67,7 +69,6 @@ const suivi = new Avancement(UNITES, BLOC ? null : memoire(), PLAFOND_RESEAU_MS)
 /** Ce qui a été annoncé, pour le rapport : [instant, part, secondes annoncées]. */
 export const annonces: [number, number, number | null][] = [];
 let enCours = '', fini = false, dernierPas = t(), minuterie = 0;
-export const etapeEnCours = (): string => enCours;
 export const durees = (): Record<string, number> => suivi.durees();
 
 function peindre(): void {
@@ -103,7 +104,7 @@ export function aCote(nom: string, f?: number): void { if (f === undefined) suiv
 export const montrer = (nom: string): void => suivi.montrer(nom);
 
 /** Un montage découpé : il rend le nom de l'unité qui commence, ou une promesse à attendre (calcul fait hors du fil principal). */
-export type Montage<T> = Generator<string | Promise<unknown> | undefined, T, void>;
+type Montage<T> = Generator<string | Promise<unknown> | undefined, T, void>;
 export async function derouler<T>(g: Montage<T>): Promise<T> {
   for (;;) { const r = g.next(); if (r.done) return r.value;
     if (typeof r.value === 'string') await etape(r.value); else if (r.value) await r.value; else await souffle(); }
@@ -113,13 +114,13 @@ export async function derouler<T>(g: Montage<T>): Promise<T> {
 export function termine(): void {
   if (fini) return;
   suivi.finit(enCours, t()); clearInterval(minuterie); enCours = '';
-  if (!BLOC) { annonces.push([Math.round(t()), 1, 0]); avancer(1, 'reglage', 0); try { localStorage.setItem(CLE, JSON.stringify(suivi.durees())); } catch { /* ignoré */ } }
+  if (!BLOC) { annonces.push([Math.round(t()), 1, 0]); avancer(1, 'reglage', 0); try { localStorage.setItem(CLE, JSON.stringify({ ...suivi.durees(), paquets: undefined })); } catch { /* ignoré */ } }
   fini = true; finir();
 }
 
 // Garde contre un vrai blocage : contexte graphique perdu, montage arrêté par une erreur, ou plus rien de fini depuis longtemps
 // (l'onglet caché ne compte pas). Le jeu ne part jamais à moitié prêt : l'écran propose RECHARGER (classes de #charge, index.html).
-export const BLOQUE_MS = 60000, ERREUR_MS = 8000;
+const BLOQUE_MS = 60000, ERREUR_MS = 8000;
 const issue = (classe: 'lent' | 'panne'): void => { document.getElementById('charge')?.classList.add(classe); };
 let erreurA = 0;
 export function contextePerdu(): void { if (!fini) issue('lent'); }
@@ -130,9 +131,11 @@ export function veiller(now: number, cache: boolean): void {
 }
 if (!BLOC) {
   // le script tourne : la page (index.html) ne décide plus seule que le jeu n'a pas démarré
-  const e = document.getElementById('charge'); if (e?.dataset) e.dataset.vit = '1';
+  const e = document.getElementById('charge'); if (e?.dataset) { e.dataset.vit = '1'; suivi.reprendre(Number(e.dataset.part) || 0, Number(e.dataset.reste) || null); }
   // la page est arrivée ; le script a été lu et ses modules évalués jusqu'ici
   const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined, recu = nav?.responseEnd ?? 0;
+  // les paquets arriveront à la vitesse de la page (page rendue par le cache : transferSize nul, on garde le barème)
+  const ms = recu - (nav?.responseStart ?? 0); if (nav && nav.transferSize > 3e5 && ms > 100) suivi.prevoir('paquets', Math.max(4500, PAQUETS_OCTETS * ms / nav.transferSize));
   if (recu > 0) { suivi.commence('modules', recu); enCours = 'modules'; }
   if (typeof addEventListener === 'function') addEventListener('error', () => { erreurA ||= t(); });
   minuterie = setInterval(() => { veiller(t(), document.hidden); peindre(); }, 200) as unknown as number;
