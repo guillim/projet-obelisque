@@ -30,23 +30,22 @@ def rue(F, solide, mobilier):
     def mat(x, y, vers=1.0):
         """Mât moderne d'acier à huit pans, 7 m, tête plate à diodes tournée vers la chaussée (`vers` : signe en x)."""
         k = 1 if vers > 0 else -1
-        F.prisme(x, y, 0.16, 0.12, 0, 0.5, 8, (96, 102, 106)); F.prisme(x, y, 0.1, 0.06, 0.5, 6.9, 8, (112, 118, 122))
+        F.prisme(x, y, 0.16, 0.12, 0, 0.5, 7, (96, 102, 106)); F.prisme(x, y, 0.1, 0.06, 0.5, 6.9, 6, (112, 118, 122))
         F.bloc(min(x, x + k * 0.75), y - 0.14, max(x, x + k * 0.75), y + 0.14, 6.88, 7.0, (84, 88, 92), 'hbsnoe')
         F.bloc(min(x + k * 0.35, x + k * 0.72), y - 0.1, max(x + k * 0.35, x + k * 0.72), y + 0.1, 6.85, 6.88, (236, 228, 204), 'b')
         solide(x, y, 0.16, 0.16, 'zone-reverbere', 7.0); mobilier.append(['reverbere', round(x, 2), round(y, 2), 0])
     def borne(x, y):
         """Borne basse de pierre grise coiffée d'une boule noire, au bord des trottoirs."""
-        F.prisme(x, y, 0.2, 0.17, 0, 0.5, 8, (170, 166, 156)); F.prisme(x, y, 0.11, 0.11, 0.5, 0.58, 6, (40, 40, 44)); F.prisme(x, y, 0.11, 0.0, 0.58, 0.68, 6, (40, 40, 44))
+        F.prisme(x, y, 0.2, 0.17, 0, 0.5, 6, (170, 166, 156)); F.prisme(x, y, 0.12, 0.05, 0.5, 0.68, 5, (40, 40, 44))
         solide(x, y, 0.2, 0.2, 'zone-borne', 0.6); mobilier.append(['borne', round(x, 2), round(y, 2), 0])
     def jardiniere(x, y):
-        """Bac de pierre de 3 m planté d'arbustes : ceux qui ferment une rue aux voitures."""
+        """Bac de pierre de 3 m planté d'une haie taillée : ceux qui ferment une rue aux voitures."""
         F.bloc(x - 0.45, y - 1.5, x + 0.45, y + 1.5, 0, 0.72, (186, 180, 168), 'hsnoe'); F.bloc(x - 0.33, y - 1.38, x + 0.33, y + 1.38, 0.72, 0.76, (74, 60, 46), 'h')
-        for k, (dy, hz) in enumerate(((-0.95, 1.5), (-0.3, 1.25), (0.4, 1.6), (1.0, 1.3))):
-            F.prisme(x, y + dy, 0.36, 0.2, 0.74, hz, 6, (62, 92, 52) if k % 2 else (74, 104, 58), rot=k * 0.5)
+        F.bloc(x - 0.36, y - 1.41, x + 0.36, y + 1.41, 0.74, 1.45, (70, 104, 54), 'hsnoe')
         solide(x, y, 0.45, 1.5, 'zone-jardiniere', 1.5); mobilier.append(['jardiniere', round(x, 2), round(y, 2), 0])
     def corbeille(x, y):
         """Corbeille de ville : cercle et sac translucide sur un pied de fonte."""
-        F.prisme(x, y, 0.2, 0.24, 0.2, 0.86, 8, (150, 176, 140)); F.prisme(x, y, 0.27, 0.27, 0.84, 0.92, 8, VERT, True); F.prisme(x + 0.26, y, 0.04, 0.04, 0, 1.05, 4, VERT)
+        F.prisme(x, y, 0.2, 0.24, 0.2, 0.86, 7, (150, 176, 140)); F.prisme(x, y, 0.27, 0.27, 0.84, 0.92, 7, VERT, True); F.prisme(x + 0.26, y, 0.04, 0.04, 0, 1.05, 4, VERT)
         solide(x, y, 0.26, 0.26, 'zone-corbeille', 1.0); mobilier.append(['corbeille', round(x, 2), round(y, 2), 0])
     def kiosque(x, y):
         """Kiosque à journaux vert à huit pans : soubassement à panneaux, vitrines closes sans titre ni affiche, marquise à festons, dôme à côtes et épi."""
@@ -80,7 +79,7 @@ def rue(F, solide, mobilier):
         for z, c in ((3.1, (96, 26, 22)), (2.82, (110, 84, 24)), (2.54, (70, 226, 128))): F.plan([(x - 0.09, yf, z - 0.09), (x + 0.09, yf, z - 0.09), (x + 0.09, yf, z + 0.09), (x - 0.09, yf, z + 0.09)], c, (0, sy, 0))
         solide(x, y, 0.1, 0.1, 'zone-feu', 3.4); mobilier.append(['feu', round(x, 2), round(y, 2), sy])
     def potelet(x, y):
-        F.prisme(x, y, 0.06, 0.06, 0, 0.95, 6, (58, 44, 34)); F.prisme(x, y, 0.075, 0.0, 0.95, 1.06, 6, (58, 44, 34))
+        F.prisme(x, y, 0.065, 0.055, 0, 0.93, 4, (58, 44, 34)); F.prisme(x, y, 0.08, 0.0, 0.93, 1.06, 4, (58, 44, 34))
         solide(x, y, 0.07, 0.07, 'zone-potelet', 1.0); mobilier.append(['potelet', round(x, 2), round(y, 2), 0])
     def cone(x, y): F.prisme(x, y, 0.19, 0.06, 0, 0.74, 5, (232, 230, 222), True, rot=0.3)
     return SimpleNamespace(reverbere=reverbere, mat=mat, borne=borne, jardiniere=jardiniere, corbeille=corbeille, kiosque=kiosque, colonne=colonne, banc=banc, feu=feu, potelet=potelet, cone=cone)
