@@ -5,7 +5,7 @@
 // additive de la lueur de la porte (decor/cabines.ts), avec une normale par sommet comme elle.
 // Appels de dessin, de nuit : 6 (corps fixes, lumières fixes, tentacules et danseurs, feu de la pieuvre avec les vélos, les faisceaux,
 // le plastron et les bâtons lumineux, manège : corps et lumières).
-import { fenetrer } from './fenetre';
+import { fenetrer, fenetrerMobiles, parFaces, type Mobile } from './fenetre';
 import * as THREE from 'three';
 import type { CubeNuit } from './cube';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -15,7 +15,8 @@ import { colored, vcSmooth, type Part } from './outils';
 import { biseau, moulure } from './volumes';
 import { drones, DRONES } from '@shared/drones';
 import { teinteFeu } from './feu';
-import { elephantsIdx, elephantsN, poserElephants } from './elephants';
+import { elephantsIdx, elephantsMorceaux, elephantsN, poserElephants } from './elephants';
+import { ELEPHANTS, FUSEES_MAX } from '@shared/playa';
 import { ARTIFICE_N, artificeIdx, poserArtifice } from './artifice';
 
 // Les corps sont éclairés par leurs propres lumières : leurs couleurs de sommets dépassent 1 (la lune seule les laisserait noirs).
@@ -637,10 +638,12 @@ function texte(lignes: [string, number][], u: number, y: number, z: number, pas:
   return out;
 }
 const ANNONCE: [string, number][] = [['DRAFT PUNKASH', 0xff3fd2], ['TRASH FENCE', 0x2fe4ff], ['19 AOÛT', 0xffd60a]];
-/** Bannière accrochée au fût d'un candélabre (le fût à l'origine) : deux bras, le panneau sur le côté, de 3,0 à 4,1 m. */
+/** Bannière accrochée au fût d'un candélabre (le fût à l'origine) : deux bras, le panneau sur le côté, de 3,0 à 4,1 m. Lisible des deux
+ *  côtés (T430, B666 : son dos était un rectangle noir sur le ciel) : le même texte, tourné d'un demi-tour. */
 function panneau(): { corps: Part[]; lum: Lum[] } {
   const corps: Part[] = [[box(0.08, 1.1, 2.15, 0, 3.55, 1.3), 0x121216], [box(0.06, 0.06, 2.3, 0, 4.15, 1.2), 0x3a3a42], [box(0.06, 0.06, 2.3, 0, 2.95, 1.2), 0x3a3a42]];
-  return { corps, lum: texte(ANNONCE, 0.045, 3.55, 1.3, 0.026) };
+  const dos = texte(ANNONCE, 0.045, 3.55, -1.3, 0.026); for (const [g] of dos) g.rotateY(Math.PI);
+  return { corps, lum: [...texte(ANNONCE, 0.045, 3.55, 1.3, 0.026), ...dos] };
 }
 /** Cabine : plancher, mur de LED au fond, table du duo (nom en points sur sa face), deux enceintes, le duo, lueur au sol. */
 function cabineDJ(): { corps: Part[]; lum: Lum[] } {
@@ -704,7 +707,7 @@ const SEG_VELO = 39, ROUE = 0.34, PLAT = 0.17;
 const NF = JETS * PAR + 1 + SOL_SEG; let O_ARTIFICE = 0, O_SCENE = 0, O_ALLUM = 0, O_VELOS = 0;   // flammes, lumières et feu des éléphants, feu d'artifice, scène, vélos
 function velosGeo(): THREE.BufferGeometry {
   const n = VELOS.length * SEG_VELO * 4, idx: number[] = [];
-  for (let k = 0; k < VELOS.length * SEG_VELO; k++) { const o = k * 4; idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3, o, o + 2, o + 1, o + 2, o + 3, o + 1); }   // deux faces
+  for (let k = 0; k < VELOS.length * SEG_VELO; k++) { const o = k * 4; idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); }   // T432 : une face, chaque trait est posé tourné vers la caméra
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
   const col = new Float32Array(n * 4), c = new THREE.Color();
@@ -765,6 +768,33 @@ const CAM_DEFAUT = new THREE.Vector3(0, 60, 0);
 const seul = (g: THREE.BufferGeometry) => { const m = new THREE.InstancedMesh(g, vcSmooth, 1); m.setMatrixAt(0, new THREE.Matrix4()); return m; };
 const matLum = () => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
 
+// T432 : ces deux maillages font le tour de la place. Leurs pièces (un bras, un éléphant, un trio, un allumeur, un jet, une fusée) sont testées une par une
+// contre l'image ; ce qui est éteint (fusées au repos, éléphant qui ne crache pas) ne part pas. Rayons vérifiés sur la durée par `t432.test.ts`.
+/** Pièces du maillage des bras, dans l'ordre de ses indices ; le sommet suivi est au milieu de la pièce. */
+function piecesBras(): Mobile[] {
+  const l: Mobile[] = [], bras = (ANN - 1) * COTES * 6, e = elephantsMorceaux();
+  for (let k = 0; k < TENT; k++) l.push({ n: bras, sommet: (k * ANN + (ANN >> 1)) * COTES, rayon: 10 });
+  ELEPHANTS.forEach((b, k) => l.push({ n: e.corps, sommet: O_CORPS + k * e.sommets, rayon: 8 * b.taille }));
+  TRIOS.forEach((_, k) => l.push({ n: N_TRIO, sommet: DEB_DANSE + k * N_TRIO, rayon: 2.6 }));
+  let o = DEB_ALLUM; for (const n of N_ALLUM) { l.push({ n, sommet: o, rayon: 3.8 }); o += n; }
+  return l;
+}
+/** Pièces du maillage des feux : `bouts` sont ses morceaux, dans l'ordre ; `sol` : hauteur du sol sous le manège. */
+function piecesFeux(bouts: readonly THREE.BufferGeometry[], sol: number, cube: readonly Mobile[]): Mobile[] {
+  const l: Mobile[] = [], e = elephantsMorceaux(), nb = (k: number) => bouts[k].index!.count, jet = RUB * (RANGS - 1) * 24, c = new THREE.Vector3();
+  for (let j = 0; j < JETS; j++) l.push({ n: jet, sommet: j * PAR + 1, rayon: 16 });
+  l.push({ n: SOL_SEG * 3, sommet: JETS * PAR, rayon: 20 });
+  ELEPHANTS.forEach((b, k) => { const o = NF + k * e.lumSommets; l.push({ n: e.lum, sommet: o, rayon: 8 * b.taille }, { n: e.feu, sommet: o, rayon: 22 * b.taille, alpha: o + e.feuSommet }); });
+  for (let k = 0; k < FUSEES_MAX; k++) l.push({ n: nb(2) / FUSEES_MAX, rayon: Infinity, alpha: O_ARTIFICE + k * (ARTIFICE_N / FUSEES_MAX) + 2 });
+  c.setFromMatrixPosition(SCENE_M); l.push({ n: nb(3), centre: [c.x, c.y, c.z], rayon: 60 });
+  for (let q = 0; q < PORTEES; q++) l.push({ n: nb(4) / PORTEES, sommet: O_ALLUM + q * 8, rayon: 0.6 });
+  for (let b = 0; b < VELOS.length; b++) l.push({ n: nb(5) / VELOS.length, sommet: O_VELOS + b * SEG_VELO * 4, rayon: 2.8 });
+  const m = bouts[6]; m.computeBoundingBox(); const R = m.boundingBox!; l.push({ n: nb(6), centre: [0, (R.min.y + R.max.y) / 2, 0], rayon: Math.sqrt(Math.max(R.max.x, -R.min.x) ** 2 + Math.max(R.max.z, -R.min.z) ** 2) + (R.max.y - R.min.y) / 2 });
+  if (bouts[7]) l.push({ n: nb(7), rayon: Infinity });
+  l.push(...cube);
+  return l;
+}
+
 /** Construction par petits morceaux (un `yield` entre deux pièces) ; renvoie le festival complet, rien n'est ajouté à la scène. */
 /** Drones du dragon : écrits au bout du nuage de points des lanternes (`geo`, à partir du point `debut`). La matière des
  *  lanternes teinte tout de sa couleur chaude × 1,6 : on la compense pour garder les couleurs du dragon. */
@@ -813,17 +843,17 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   // bras, corps des éléphants, puis danseurs (ajouterDanseurs rend une géométrie dynamique)
   const tg = ajouterAllumeurs(ajouterDanseurs(mergeGeometries([tentaculesGeo(), vide(N_ELEPHANTS.corps, 3, bi.corps)])!)); yield;
   poserTentacules(tg, 0, 0); yield;
-  const tentacules = seul(tg); tentacules.name = 'festival-tentacules'; tentacules.frustumCulled = false; tentacules.matrixAutoUpdate = false; tentacules.matrix.copy(REPERE);
+  const tentacules = seul(tg); tentacules.name = 'festival-tentacules'; tentacules.frustumCulled = false; tentacules.matrixAutoUpdate = false; tentacules.matrix.copy(REPERE); fenetrerMobiles(tentacules, piecesBras());
   // T390 : les lumières du manège (elles tournent avec lui) et les lasers de la nuit sont au bout de ce maillage
   const m = manege(), g0 = groundAt(0, 0), manegeLum = mergeVertices(lumieres(m.lum)).translate(0, g0, 0), manegePos = manegeLum.attributes.position.array; yield;
   // feu de la pieuvre, éléphants, feu d'artifice, scène (faisceaux, plastron, bâtons) et vélos lumineux : un seul maillage, réécrit à chaque image
-  const bouts = [flammesGeo(), vide(N_ELEPHANTS.lum, 4, bi.lum), vide(ARTIFICE_N, 4, artificeIdx()), sceneGeo(), allumGeo(), velosGeo(), manegeLum]; if (cube) bouts.push(lasers!, cubeLum);
+  const bouts = [flammesGeo(), vide(N_ELEPHANTS.lum, 4, bi.lum), vide(ARTIFICE_N, 4, artificeIdx()), sceneGeo(), allumGeo(), velosGeo(), manegeLum]; if (cube) bouts.push(lasers!, cubeLum); const faces = cube ? parFaces(cubeLum) : [];
   const fg = mergeGeometries(bouts)!, fpos = fg.attributes.position as THREE.BufferAttribute, fcol = fg.attributes.color as THREE.BufferAttribute, debut = (k: number) => bouts.slice(0, k).reduce((n, g) => n + g.attributes.position.count, 0);
   fpos.setUsage(THREE.DynamicDrawUsage); fcol.setUsage(THREE.DynamicDrawUsage);
   poserFlammes(fg, 0); poserVelos(fg, 0, CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, 0); poserScene(fg, O_SCENE, 0); poserDanseurs(tg, fg, O_SCENE, 0); poserAllumeurs(tg, fg, O_ALLUM, 0, 0);
   const feux = new THREE.Mesh(fg, matLum()); feux.name = 'festival-feux'; feux.frustumCulled = false;
   feux.renderOrder = 2;   // T390 : le rang de la lumière du cube, qu'il porte aussi : après l'eau des bassins, qui couvrirait ce qui brille devant elle
-  yield;
+  fenetrerMobiles(feux, piecesFeux(bouts, g0, faces)); yield;
   // manège : un groupe posé sur l'obélisque, qui tourne
   const ride = new THREE.Group(); ride.name = 'festival-manege'; ride.position.set(0, g0, 0); yield;
   const rc = seul(eclaire(colored(m.corps), 0.8)); rc.name = 'festival-manege-corps'; yield;

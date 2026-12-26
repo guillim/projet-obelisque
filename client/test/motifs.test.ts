@@ -77,7 +77,7 @@ describe('T158 : la même personne, le même motif dans ses deux corps', () => {
     const rendu: string = readFileSync(new URL('../src/personnages/rendu.ts', import.meta.url), 'utf8');
     // corps de foule (add) et corps complet (ajouter) : la même expression sur la tenue ; le joueur a sa tenue à lui
     expect(rendu.split('motifDe(graineTenue(ten, o))').length - 1).toBe(2);
-    expect(rendu).toContain('m.motif!.setW(k, motifDe(grainePromeneur(i)))'); expect(rendu).toContain('genre[i] === GENRE_JOUEUR ? MOTIF_JOUEUR : 0');
+    expect(rendu).toContain('m.motif!.setW(k, motifDe(grainePromeneur(i)))'); expect(rendu).toContain('genre[i] === GENRE_JOUEUR ? codeJ[i] : 0');
   });
   it('tous les motifs dans la rue, l’uni en tête, jamais la tenue du joueur', () => {
     const n = new Array(8).fill(0); for (let i = 0; i < 4000; i++) n[Math.floor(motifDe(grainePromeneur(i)))]++;
@@ -132,7 +132,7 @@ describe('T158, deuxième passe : attributs du matériau de foule et tenue du jo
     // le motif voyage avec la ligne des os, écrit avec elle à chaque image
     expect(f.vertexShader).toContain('attribute vec2 aRow;'); expect(f.vertexShader).toContain('float aMotif = aRow.y;');
     const rendu = readFileSync(new URL('../src/personnages/rendu.ts', import.meta.url), 'utf8');
-    expect(rendu).toContain('m.row.setXY(k, slot * par + image(l, phase), motifDe(graineTenue(ten, o)))'); expect(rendu).toContain('envoi(m.row, n)');
+    expect(rendu).toContain('m.row.setXY(k, slot * par + image(l, phase), motifDe(graineTenue(ten, o)))'); expect(rendu).toContain('d[o + 15] = R[k * 2]; d[o + 19] = R[k * 2 + 1];');
   });
   it('la tenue du joueur n’existe que dans le matériau proche, et sa manche longue couvre la peau du bras', async () => {
     const { f, p } = await nuanceurs();

@@ -1,6 +1,7 @@
 // Monde de Noël (Paul, 23 déc.), au bout de la cabine givrée : la place à l'heure bleue, gelée et enneigée. Même montage que la nuit du
 // festival (nuit.ts, qui prête `eclairer` et `relever`) : rien au chargement, construction par morceaux pendant la séquence de la porte,
 // aucun programme nouveau (neige.ts pour la neige et la glace ; ciel, lueurs et points ont les réglages de ceux du jour et de la nuit).
+import { elargir, fenetrer } from './fenetre';
 import * as THREE from 'three';
 import { groundAt, ouvrirZone, fermerZone, poserRelief, STATICS } from '@shared/world';
 import { boiteAire } from '@shared/zones';
@@ -9,22 +10,25 @@ import { construireStade } from './stade';
 import { CHALET_R, cerclesNoel, SAPIN, traineau } from '@shared/noel';
 import { OCCULTE } from './devant';
 import { basculerNeige, NEIGE, nu, preparerNeige } from '../neige';
-import { SH } from '../soleil';
 import { colored, rng, vcFlat, vcSmooth } from './outils';
+import { CIEL_NOEL, peindreCiel } from './ciel-nuit';
 import { eclairer, expoBase, normalesPlates, relever, type Lumieres } from './nuit';
 import { glowTex, lanternes } from './reverberes';
 import { objetsNoel, SAPIN_VUE, texAiguilles, type Lampe, type Lueur } from './noel-objets';
+import { lampesDeGlace } from './sol-nuit';
 import { construireTraineau, type VueTraineau } from './traineau';
 import { NOM_PEINTURE } from './peinture';
 import { geler } from './monuments';
+import { LUMIERE_NOEL } from './hiver-loin';
+import { fenetresLoin, FENETRES_NOEL } from './fenetres-nuit';
 
-export const NOEL: Lumieres & { flocons: number; aurore: number } = {
+export const NOEL: Lumieres & { flocons: number } = {
   expo: 0.74, brume: 0x5f6fa6, pres: 45, loin: 520,
-  lune: { c: 0xd2deff, i: 2.3 }, hemi: { ciel: 0x86a2e4, sol: 0xa4a6cc, i: 2.8 }, env: 0.42, plat: 0.5, pano: 0x39456f,
+  ...LUMIERE_NOEL, env: 0.42, pano: 0x39456f,
   seine: { profond: 0x0a1c30, clair: 0x1d3c58, quai: 0x4a5878, ville: [70, 82, 124] }, ombre: [0.52, 0.58, 0.7], piece: 1,
-  chantier: [1.0, 1.15, 1.5],   // (T254) car et camionnette de la fermeture : le kaki du jour tirait sur le vert sous la lumière bleue
+    // (T254) car et camionnette de la fermeture : le kaki du jour tirait sur le vert sous la lumière bleue
   lointain: { feuillage: [13, 12, 130], sol: [2.5, 4.1, 12] },   // massifs givrés, allées et pelouses sous la neige (T170)
-  flocons: 1500, aurore: 1,
+  flocons: 1500,
 };
 const SOLIDES = cerclesNoel().map(c => ({ kind: 'circle' as const, x: c.x, y: c.y, r: c.r, tag: 'noel' }));
 // faîte d'un chalet (noel-objets.ts)
@@ -40,30 +44,9 @@ let vue: { ciel: THREE.Mesh; objets: THREE.Object3D[]; lampes: THREE.Points; tei
 export const enNoel = () => actif;
 export const heureNoel = () => actif ? horloge : -1;
 
-// --- Ciel : heure bleue, horizon rose, premières étoiles, lune à la place du soleil, aurore boréale au nord ---
-function* peindre(g: CanvasRenderingContext2D, K: number): Generator<void, void> {
-  const w = 1024, h = 256, r = rng(25), haut = (e: number) => h * (1 - e / (Math.PI / 2)); g.scale(K, K);
-  const gr = g.createLinearGradient(0, 0, 0, h); for (const [k, c] of [[0, '#050d24'], [0.4, '#0b1c46'], [0.68, '#1f3a7a'], [0.84, '#4a62a8'], [0.93, '#8a86c2'], [0.975, '#c99bb8'], [1, '#e2b0a8']] as const) gr.addColorStop(k, c); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  const tous = (x: number, f: (x: number) => void) => { for (const d of [-w, 0, w]) f(x + d); };
-  for (let k = 0; k < 900; k++) { if (k % 150 === 0) yield; const e = Math.asin(r()), x = r() * w, m = r() ** 3, a = (0.25 + 0.7 * m) * Math.min(1, Math.max(0, (e - 0.35) / 0.5)); if (a < 0.05) continue; const t = 0.26 + 0.45 * m; g.fillStyle = `rgba(235,242,255,${a})`; tous(x, X => { g.beginPath(); g.ellipse(X, haut(e), t / Math.max(0.15, Math.cos(e)), t, 0, 0, 7); g.fill(); }); }
-  // aurore : trois rideaux, chacun une suite de fines colonnes, vives au pied, qui se perdent vers le haut
-  const nb = (x: number, s: number) => Math.sin(x * 0.021 + s) + 0.6 * Math.sin(x * 0.047 + s * 2.3) + 0.35 * Math.sin(x * 0.113 + s * 4.1);
-  g.globalCompositeOperation = 'lighter';
-  for (const [c0, c1, base, ht, s, f, x0, x1] of [['64,255,170', '110,90,255', 172, 92, 0.4, 0.34, 120, 640], ['80,255,200', '200,90,255', 196, 70, 2.1, 0.3, 300, 860], ['60,230,190', '90,120,255', 150, 74, 4.4, 0.2, -80, 330]] as const) for (let x = x0; x < x1; x += 1.5) {
-    if (Math.round((x - x0) / 1.5) % 60 === 0) yield;
-    const u = (x - x0) / (x1 - x0), bord = Math.min(1, u * 5, (1 - u) * 5), y = base + 15 * nb(x, s), H = ht * (0.75 + 0.25 * Math.sin(x * 0.31 + s) * Math.sin(x * 0.083)), a = f * bord * NOEL.aurore * (0.55 + 0.45 * Math.sin(x * 0.19 + s * 3) * Math.sin(x * 0.037 + 1)) ;
-    tous(x, X => { if (X < -2 || X > w + 2) return; const q = g.createLinearGradient(0, y + 9, 0, y - H); q.addColorStop(0, `rgba(${c0},0)`); q.addColorStop(0.1, `rgba(${c0},${a})`); q.addColorStop(0.42, `rgba(${c0},${a * 0.45})`); q.addColorStop(0.75, `rgba(${c1},${a * 0.28})`); q.addColorStop(1, `rgba(${c1},0)`); g.fillStyle = q; g.fillRect(X, y - H, 1.7, H + 9); });
-  }
-  g.globalCompositeOperation = 'source-over'; yield;
-  for (let k = 0; k < 26; k++) { if (k % 9 === 8) yield; const x = r() * w, y = h * (0.9 + r() * 0.085), rx = 50 + r() * 110, a = 0.05 + r() * 0.09; tous(x, X => { g.save(); g.translate(X, y); g.scale(1, 0.045); const q = g.createRadialGradient(0, 0, 0, 0, 0, rx); q.addColorStop(0, `rgba(255,205,205,${a * 2})`); q.addColorStop(1, 'rgba(255,190,200,0)'); g.fillStyle = q; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.restore(); }); }
-  const el = Math.atan(1 / SH.k), lv = haut(el);
-  tous(0.064 * w, X => { const q = g.createRadialGradient(X, lv, 0, X, lv, 60); q.addColorStop(0, 'rgba(225,232,255,.5)'); q.addColorStop(0.12, 'rgba(190,205,255,.2)'); q.addColorStop(1, 'rgba(170,190,255,0)'); g.fillStyle = q; g.fillRect(X - 60, lv - 60, 120, 120);
-    g.save(); g.translate(X, lv); g.scale(1 / Math.cos(el), 1); g.fillStyle = '#f6f3ea'; g.beginPath(); g.arc(0, 0, 5, 0, 7); g.fill(); g.fillStyle = 'rgba(170,172,190,.5)'; for (const [a, b, c] of [[-1.5, -1.2, 1.6], [1.4, -0.3, 1.2], [0.2, 1.8, 1.3]]) { g.beginPath(); g.arc(a, b, c, 0, 7); g.fill(); } g.restore(); });
-}
-
 const C = new THREE.Color();
 /** Toutes les lueurs en un maillage additif (réglages de la lueur de la porte des cabines). */
-function lueursMesh(l: Lueur[]): THREE.Mesh {
+function lueursMesh(l: Lueur[], scene: THREE.Scene): THREE.Mesh {
   const pos: number[] = [], col: number[] = [], idx: number[] = [], sol = (x: number, y: number) => (x > 107 ? hauteur(x, y) + 0.08 : groundAt(x, y) + 0.06);
   for (const e of l) {
     const o = pos.length / 3;
@@ -72,8 +55,11 @@ function lueursMesh(l: Lueur[]): THREE.Mesh {
     for (const [k, q] of [[0.25, 0.62], [0.55, 0.24], [1, 0]]) for (let s = 0; s < SEG; s++) { const t = s / SEG * 6.28319, X = x + Math.cos(t) * R * k, Y = y + Math.sin(t) * R * k; pos.push(X, sol(X, Y), -Y); col.push(C.r, C.g, C.b, a * q); }
     for (let s = 0; s < SEG; s++) { const n = (s + 1) % SEG; idx.push(o, o + 1 + s, o + 1 + n); for (let k = 0; k < 2; k++) { const A = o + 1 + k * SEG + s, B = o + 1 + k * SEG + n; idx.push(A, A + SEG, B + SEG, A, B + SEG, B); } }
   }
+  // T435 : fenêtres allumées de la ville et de la rue Royale, vitrines, lanternes des arcades : le même appel de dessin
+  const fenetres = fenetresLoin(scene, pos, col, idx, FENETRES_NOEL);
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx); normalesPlates(geo);
-  return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  m.name = 'noel-lueurs'; m.userData.fenetres = fenetres; fenetrer(m); return m;   // seuls les blocs en vue partent (T391)
 }
 /** Arceau de lumière au-dessus de la prochaine porte du parcours. */
 function arceau(): THREE.Mesh {
@@ -101,9 +87,8 @@ export function amorcer(scene: THREE.Scene): void {
 }
 function* construction(scene: THREE.Scene, compiler: [THREE.WebGLRenderer, THREE.Camera] | null): Generator<void, void> {
   yield* relever();
-  const voute = scene.getObjectByName('ciel') as THREE.Mesh | undefined, cv = document.createElement('canvas'); cv.width = 2048; cv.height = 512;
-  yield* peindre(cv.getContext('2d', { willReadFrequently: true })!, 2); yield;
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.repeat.set(1, 2); tex.offset.set(0, -1);
+  const voute = scene.getObjectByName('ciel') as THREE.Mesh | undefined;
+  const { tex } = yield* peindreCiel(CIEL_NOEL); yield;   // T430 : heure bleue, étoiles, aurore (decor/ciel-nuit.ts)
   const ciel = new THREE.Mesh(voute ? voute.geometry : new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })); ciel.name = 'noel-ciel'; yield;
   const { o, caches, arbre } = yield* objetsNoel();
   // marché d'un côté, piste et stand de l'autre : hors champ, chacun ne coûte rien
@@ -118,12 +103,15 @@ function* construction(scene: THREE.Scene, compiler: [THREE.WebGLRenderer, THREE
   sa.name = 'noel-sapin'; sc.name = 'noel-sapin-aiguilles'; sc.material.name = 't296-aiguilles'; sc.renderOrder = 1; sa.castShadow = true;
   const nv = l.geometry.attributes.position.count - caches.n * 5 - caches.bagues, py = l.geometry.attributes.position.array as Float32Array, hauts = new Float32Array(caches.n * 5 + caches.bagues); for (let i = 0; i < hauts.length; i++) hauts[i] = py[(nv + i) * 3 + 1];
   const st = yield* construireStade(o), ps = st.caches.geo.attributes.position.array as Float32Array; solidesStade = st.solides; yield;
-  const rev = lanternes().filter(q => q.r > 0), lu = lueursMesh([...o.lueurs, ...rev.map((q): Lueur => ({ d: [q.x, -q.z, q.r * 0.8, 0xffb060, 0.42] }))]); lu.name = 'noel-lueurs'; yield;
+  const rev = lanternes().filter(q => q.r > 0), lu = lueursMesh([...o.lueurs, ...rev.map((q): Lueur => ({ d: [q.x, -q.z, q.r * 0.8, 0xffb060, 0.42] }))], scene); yield;
+  // T430 : ce qui brille sur la glace (decor/sol-nuit.ts) : les réverbères, le sapin sur sa hauteur, l'auvent de chaque chalet
+  lampesDeGlace([...rev.map(q => ({ x: q.x, h: q.y, z: q.z, l: 0.25, k: 1.1 })), ...[2.5, 6, 10].map((h, i) => ({ x: SAPIN.x, h, z: -SAPIN.y, l: 2.2 - i * 0.6, k: 1.5 })), ...cerclesNoel().filter(c => c.r === CHALET_R).map(c => ({ x: c.x, h: 2.3, z: -c.y, l: 1.1, k: 1.3 }))]);
   const liste: Lampe[] = [...o.lampes, ...lanternes().flatMap(q => [0, 1, 2].map(k => ({ x: q.x, y: q.y + (k - 1) * 0.12, z: q.z, c: 0xffb866, k: -2 })))], N = liste.length + TRAINE, lampes = nuage(N, 0.62), teintes = new Float32Array(N * 3), pos = lampes.geometry.attributes.position.array as Float32Array; lampes.name = 'noel-lampes';
   liste.forEach((q, i) => { pos.set([q.x, q.y, q.z], i * 3); C.setHex(q.c).multiplyScalar(q.k === -2 ? 4.5 : 2.6); teintes.set([C.r, C.g, C.b], i * 3); }); yield;
   const flocons = nuage(NOEL.flocons, 0.085, 0.85); flocons.name = 'noel-flocons'; const r = rng(3), graine = new Float32Array(NOEL.flocons * 4); for (let i = 0; i < graine.length; i++) graine[i] = r(); yield;
   const tr = construireTraineau(); yield;
   const porte = arceau(); porte.name = 'noel-porte'; porte.scale.set(1, 1.15, 1.16); porte.visible = false;
+  for (const m of [fm, f, lm, l, sa, ...st.objets]) { yield; fenetrer(m); }   // T432 : ce qui est derrière la caméra ou de dos ne part pas
   const objets = [...st.objets, ciel, fm, f, lm, l, sa, sc, lu, lampes, flocons, ...tr.objets]; for (const q of objets) q.visible = false;
   scene.add(...objets, porte); vue = { ciel, objets, lampes, teintes, liste, flocons, graine, tr, cibles: [{ geo: l.geometry, n: nv, bagues: caches.bagues, hauts }, { geo: st.caches.geo, n: 0, bagues: st.caches.bagues, hauts: Float32Array.from({ length: ps.length / 3 }, (_, i) => ps[i * 3 + 1]) }], porte };
   for (stand = 1; stand >= 0; stand--) { for (let k = 0; k < 5; k++) cacher(k, false); petites(false); } stand = 0;
@@ -134,12 +122,12 @@ function* construction(scene: THREE.Scene, compiler: [THREE.WebGLRenderer, THREE
 /** Mes cibles au tir couché (true : un petit point noir dans une bague claire) ou debout (false : tout le disque noir). */
 export function petites(on: boolean): void {
   if (!vue) return; const c = vue.cibles[stand], a = c.geo.attributes.position as THREE.BufferAttribute;
-  for (let i = c.hauts.length - c.bagues; i < c.hauts.length; i++) a.setY(c.n + i, on ? c.hauts[i] : -4); a.needsUpdate = true;
+  for (let i = c.hauts.length - c.bagues; i < c.hauts.length; i++) a.setY(c.n + i, on ? c.hauts[i] : -4); a.needsUpdate = true; elargir(c.geo, c.n + c.hauts.length - c.bagues, c.bagues);
 }
 /** Couvre (ou découvre) ma cible k d'une plaque blanche : elle est tombée. */
 export function cacher(k: number, on: boolean): void {
   if (!vue) return; const c = vue.cibles[stand], a = c.geo.attributes.position as THREE.BufferAttribute, n = (c.hauts.length - c.bagues) / 5;
-  for (let i = k * n; i < (k + 1) * n; i++) a.setY(c.n + i, on ? c.hauts[i] : -4); a.needsUpdate = true;
+  for (let i = k * n; i < (k + 1) * n; i++) a.setY(c.n + i, on ? c.hauts[i] : -4); a.needsUpdate = true; elargir(c.geo, c.n + k * n, n);
 }
 /** Le stand où l'on tire : 0, celui de la place ; 1, celui du stade. */
 export const choisirStand = (k: 0 | 1): void => { stand = k; };

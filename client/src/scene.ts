@@ -3,6 +3,7 @@
 // texture de détail répétée pour la netteté de près, objets répétés instanciés, lointain en volumes simples et plans peints (lointain.ts).
 // Depuis T59d, chaque pièce du décor est une fonction dans `decor/` ; `buildScene` les appelle dans l'ordre de `PIECES`.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OSM_REF } from '@shared/map-data';
 import { buildLointain, CARTES_MASSIFS, MASSIFS_JARDIN, MASSIFS_TERRASSES, platanesLoin } from './lointain';
 import { massifsJardin } from './decor/arbres-loin';
@@ -14,6 +15,7 @@ import { Decor, type Piece } from './decor/contexte';
 import { ciel, HAZE } from './decor/ciel';
 import { materiauxPalais, palais, drapeaux } from './decor/palais';
 import { sols } from './decor/sol';
+import { solVivant } from './decor/sol-vivant';
 import { obelisque, fontaines, guerites, balustrades } from './decor/monuments';
 import { reverberes, halos } from './decor/reverberes';
 import { renversables, mobilierFixe } from './decor/mobilier';
@@ -28,6 +30,7 @@ import { looping } from './decor/looping';
 import { mosaique } from './decor/mosaique';
 import { nuit } from './decor/nuit';
 import { fusion } from './decor/fusion';
+import { listeDeLoin } from './decor/fenetre';
 import { canvasTex, roundRect } from './decor/outils';
 
 export { OMBRE_CENTRE, SH };   // définis dans soleil.ts
@@ -49,6 +52,7 @@ const PIECES: Piece[] = [
   mosaique,   // T64e : mosaïque de pixels, premier indice du passage
   // Nuit du passage (T64b) : ne construit rien au chargement ; retient les lumières et anime les lasers une fois de nuit
   nuit,
+  solVivant,  // T399 : feuilles, papiers, eau et avaloirs sur le sol ; congères et pas à Noël
   fusion,     // T390 : réunit les pièces immobiles de même matière ; toujours en dernier
 ];
 
@@ -92,9 +96,11 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
  *  plus sombre, un bouton central bombé : une médaille frappée, sans le dessin d'aucune monnaie réelle (T159). */
 export const PIECE: readonly [number, number, number][] = [[0, 0.082, 1], [0.2, 0.062, 1], [0.235, 0.034, 0.5], [0.475, 0.034, 0.5], [0.51, 0.075, 1], [0.62, 0.075, 1]];
 export const PIECE_COTES = 18;
+/** T432 : quand la plus proche est au-delà de R mètres de la caméra, les pièces n'ont plus que tant de côtés (0,4 pixel de rayon en moins au plus). */
+export const PIECE_LOIN = { R: 40, cotes: 10 } as const;
 /** La pièce, axe z : deux faces en relief et la tranche, couleurs de sommets (teinte du métal), facettes nettes. */
-export function pieceGeo(): THREE.BufferGeometry {
-  const p: number[] = [], c: number[] = [], N = PIECE_COTES, tr = (v: number[][]) => { for (const q of v) { p.push(q[0], q[1], q[2]); c.push(q[3], q[3], q[3]); } };
+export function pieceGeo(N = PIECE_COTES): THREE.BufferGeometry {
+  const p: number[] = [], c: number[] = [], tr = (v: number[][]) => { for (const q of v) { p.push(q[0], q[1], q[2]); c.push(q[3], q[3], q[3]); } };
   for (let k = 0; k < N; k++) { const a0 = k / N * Math.PI * 2, a1 = (k + 1) / N * Math.PI * 2, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
     for (const f of [1, -1]) for (let i = 0; i + 1 < PIECE.length; i++) { const [r0, z0, t0] = PIECE[i], [r1, z1, t1] = PIECE[i + 1];
       const A = [r0 * c0, r0 * s0, f * z0, t0], B = [r1 * c0, r1 * s0, f * z1, t1], C = [r1 * c1, r1 * s1, f * z1, t1], D = [r0 * c1, r0 * s1, f * z0, t0];
@@ -119,7 +125,8 @@ export function pieceMaterial(): THREE.MeshStandardMaterial {
   return m;
 }
 export function buildCoins(scene: THREE.Scene, pts: readonly [number, number][]): Coins {
-  const im = new THREE.InstancedMesh(pieceGeo(), pieceMaterial(), pts.length);
+  const fine = pieceGeo(), im = new THREE.InstancedMesh(mergeGeometries([fine, pieceGeo(PIECE_LOIN.cotes)])!, pieceMaterial(), pts.length);
+  listeDeLoin(im, fine.attributes.position.count, PIECE_LOIN.R);   // T432
   im.frustumCulled = false; im.name = 'pieces'; scene.add(im);
   // Éclat : cœur doux et quatre branches effilées qui s'éteignent avant le bord de l'image (revue de D-5 : les branches peintes
   // en rectangles pleins se lisaient comme une barre blanche verticale)

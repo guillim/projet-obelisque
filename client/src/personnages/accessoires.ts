@@ -9,6 +9,7 @@
 // T299 : sacs et lunettes refaits pour se lire comme des objets à 2 m de la caméra : toile souple à deux tons, rabat, poche cousue,
 // fermeture éclair, passepoil, bretelles rembourrées posées sur les épaules ; verres arrondis, monture fine, léger reflet du ciel.
 import * as THREE from 'three';
+import { Fiches, Lot, boutABout, fiche, lotir, parClasse, type Plan } from './lots';
 import { B } from './squelette';
 import { melange } from './motifs';
 import type { Proche } from './proches';
@@ -18,6 +19,8 @@ import { ombrePlateau, SH } from '../soleil';
 import { partSoleil } from './materiaux';
 import { feuSurCorps } from './feux';
 import { FESTIVAL } from './tenues';
+import { MAILLE_GLSL, MAILLE_NORMALE, coupeBonnet, formeBonnet, posesBonnet } from './bonnets';
+import { enBonnet, laineDe } from './hiver';
 
 export const SAC = 1, SACOCHE = 2, CASQUETTE = 4, PAILLE = 8, LUNETTES = 16;
 /** Distances à la caméra (m) : entier en deçà de la première, effacé au-delà de la seconde. Promeneurs (toujours en corps
@@ -25,6 +28,8 @@ export const SAC = 1, SACOCHE = 2, CASQUETTE = 4, PAILLE = 8, LUNETTES = 16;
  *  reste sous la distance où ils prennent un corps complet (14 m, PRES_D de concert.ts) : ils arrivent sans rien et l'objet se
  *  dessine en approchant ; ils le perdent avant de reprendre leur corps de foule (16 m). */
 export const PORTEE = [19, 22] as const, PORTEE_FOULE = [11, 13.5] as const, PORTEE_LUNETTES = [6.5, 9] as const;
+/** T437 : les bonnets : effacés en trame sur la laine peinte, de même volume ; forme fine en deçà de `fin` (m), avec sa marge. */
+export const PORTEE_BONNET = [14, 17] as const, BONNET_FIN = { d: 6, marge: 0.4 } as const;
 /** T393 : la nuit du festival, ni lunettes de soleil ni chapeau de paille. */
 const NUIT = SAC | SACOCHE | CASQUETTE;
 /** Vitesse (par seconde) à laquelle les objets s'effacent quand un câlin ou une prise commence, et reviennent ensuite. */
@@ -219,7 +224,7 @@ export function ajuster(m: Proche): Ajustement {
 
 export interface Accessoires {
   /** Un modèle du paquet est arrivé : sa pose des objets (rang = son rang parmi les corps dessinés du paquet). */
-  modele(rang: number, m: Proche): void;
+  modele(rang: number, m: Proche, /** son rang dans le manifeste du paquet : son bonnet (T437) */ manifeste: number): void;
   debut(): void;
   /** La personne de graine g, dessinée sur le modèle `rang` avec les matrices de peau `mats` (12 nombres par os, à partir de off),
    *  à d mètres de la caméra ; k : 1, ou moins pendant un câlin ou une prise ; foule : personne des foules en corps complet. */
@@ -227,11 +232,15 @@ export interface Accessoires {
   fin(): void;
   /** Monde de Noël : tête nue sous le bonnet (ni couvre-chef d'été ni lunettes de soleil) ; les sacs restent. */
   hiver(on: boolean): void;
-  /** Tests : les quatre maillages (sac, sacoche, couvre-chef, lunettes). */
+  /** T437 : le bonnet de la place i, de code de motif `code` (laine, coupe, ou tête nue), pour toute personne dessinée sur un corps du paquet. */
+  coiffer(i: number, rang: number, code: number, mats: Float32Array, off: number, d: number, k: number, foule: boolean): void;
+  /** Tests : les maillages (sac, sacoche, couvre-chef, lunettes, bonnets fins puis légers). */
   mailles: THREE.InstancedMesh[];
 }
 const fondu = (d: number, p: readonly [number, number]) => Math.min(1, Math.max(0, (p[1] - d) / (p[1] - p[0])));
 
+const SORTE = parClasse('aPart'), PLAN: Plan = { niveau: SORTE.niveau, matrice: true, champs: [...SORTE.champs, ['aAcc', 'lotT( 3 )']] };
+const NOMS = ['sac', 'sacoche', 'chapeau', 'lunettes', 'bonnet', 'pompon', 'bonnet-loin', 'pompon-loin'];
 export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0, side: THREE.DoubleSide });
   mat.onBeforeCompile = sh => {
@@ -239,33 +248,38 @@ export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
     // aAcc : teinte de la personne, puis 2 × sorte + présence (0 à 1) ; aPart : 2 × sorte + 1 si la couleur du sommet est fixe
     // (sorte 0 : dessiné pour toutes les instances) ; aCol : couleur du sommet, puis sa part de poli.
     // L'ombre cuite de la place est lue une fois par sommet, comme sur les personnes (materiaux.ts, ombreRecue).
-    sh.vertexShader = 'attribute vec4 aCol; attribute float aPart; attribute vec4 aAcc; uniform sampler2D uOmbre; uniform vec4 uOmbreK; varying vec3 vAccC; varying vec2 vAccF; varying float vSoleil;\n' + sh.vertexShader.replace('#include <project_vertex>', `float accS = floor( aAcc.a * 0.5 + 0.01 );
-	vAccF = vec2( aAcc.a - 2.0 * accS, aCol.a ); vAccC = mix( aCol.rgb * aAcc.rgb, aCol.rgb, mod( aPart, 2.0 ) );
+    sh.vertexShader = 'attribute vec4 aCol; attribute float aPart; attribute vec4 aAcc; uniform sampler2D uOmbre; uniform vec4 uOmbreK; varying vec3 vAccC; varying vec2 vAccF; varying vec3 vTri; varying float vSoleil;\n' + sh.vertexShader.replace('#include <project_vertex>', `float accS = floor( aAcc.a * 0.5 + 0.01 );
+	vTri = position; vAccF = vec2( aAcc.a - 2.0 * accS, aCol.a ); vAccC = mix( aCol.rgb * aAcc.rgb, aCol.rgb, mod( aPart, 2.0 ) );
 	{ vec3 wpA = ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz; vec2 gs = vec2( wpA.x, -wpA.z ) + uOmbreK.zw * max( wpA.y, 0.0 );
 	vSoleil = ${partSoleil('gs')};${ombrePlateau('wpA', 'vSoleil')} }
 #include <project_vertex>
 	float accP = floor( aPart * 0.5 + 0.01 );
 	if ( accP > 0.5 && abs( accP - accS ) > 0.5 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );`);
-    sh.fragmentShader = 'varying vec3 vAccC; varying vec2 vAccF; varying float vSoleil;\n' + sh.fragmentShader
+    sh.fragmentShader = 'varying vec3 vAccC; varying vec2 vAccF; varying vec3 vTri; varying float vSoleil;\n' + MAILLE_GLSL + sh.fragmentShader
       .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color * vSoleil;'))
       .replace('#include <color_fragment>', `diffuseColor.rgb *= vAccC;
 	// présence partielle : trame fixe à l'écran, sans transparence
-	if ( vAccF.x < 0.999 && vAccF.x <= fract( dot( floor( gl_FragCoord.xy ), vec2( 0.7548776662, 0.5698402910 ) ) ) ) discard;`)
+	if ( vAccF.x < 0.999 && vAccF.x <= fract( dot( floor( gl_FragCoord.xy ), vec2( 0.7548776662, 0.5698402910 ) ) ) ) discard;
+	if ( vAccF.y < -0.5 ) diffuseColor.rgb *= maille( vTri, vAccF.y );`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + MAILLE_NORMALE)
       // parties polies (verres, boucles, gourde) : moins rugueuses, et un reflet du ciel réglé sur la lumière ambiante du moment
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = mix( roughnessFactor, 0.22, vAccF.y );')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = mix( roughnessFactor, 0.22, max( vAccF.y, 0.0 ) );')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 	if ( vAccF.y > 0.0 ) { float accCiel = smoothstep( -0.2, 0.7, dot( reflect( -geometryViewDir, geometryNormal ), viewMatrix[ 1 ].xyz ) );
 		reflectedLight.indirectSpecular += vAccF.y * irradiance * ( 0.15 + 1.1 * accCiel ) * ( 0.3 + 0.7 * pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 3.0 ) ); }`);
     feuSurCorps(sh, '( instanceMatrix * vec4( transformed, 1.0 ) ).xyz', 'normalize( mat3( instanceMatrix ) * objectNormal )');
-    if (!sh.vertexShader.includes('vAccF = vec2') || !sh.fragmentShader.includes('directLight.color * vSoleil;') || !sh.fragmentShader.includes('vAccF.x <= fract') || !sh.fragmentShader.includes('accCiel )') || !sh.fragmentShader.includes('0.22, vAccF.y')) throw new Error('accessoires : nuanceur');
+    if (!sh.vertexShader.includes('vAccF = vec2') || !sh.fragmentShader.includes('directLight.color * vSoleil;') || !sh.fragmentShader.includes('vAccF.x <= fract') || !sh.fragmentShader.includes('accCiel )') || !sh.fragmentShader.includes('0.22, max( vAccF.y') || !sh.fragmentShader.includes('dFdx( mailleH )')) throw new Error('accessoires : nuanceur');
   };
   mat.customProgramCacheKey = () => 'accessoires'; mat.userData.nue = true;   // porté par quelqu'un qui bouge : la neige n'y tient pas (neige.ts)
-  const mailles = [formeSac(), formeSacoche(), formeChapeau(), formeLunettes()].map((g, j) => {
+  // T431 : tous les objets en un appel (lots.ts) ; les maillages d'avant sont ses fiches
+  const f = new Fiches(cap, 4, NOMS.length); lotir(mat, PLAN, f);
+  const mailles = [formeSac(), formeSacoche(), formeChapeau(), formeLunettes(), formeBonnet(true, false), formeBonnet(true, true), formeBonnet(false, false), formeBonnet(false, true)].map((g, j) => {
     const acc = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); acc.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aAcc', acc);
     const im = new THREE.InstancedMesh(g, mat, cap); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false;
-    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.name = `accessoires-${['sac', 'sacoche', 'chapeau', 'lunettes'][j]}`; scene.add(im); return im;
+    im.name = `accessoires-${NOMS[j]}`; fiche(im); scene.add(im); return im;
   });
-  const aj: (Ajustement | undefined)[] = [], M = new THREE.Matrix4(), nb = [0, 0, 0, 0]; let garde = ~0;
+  const q = boutABout(mailles.map(im => im.geometry), 'aPart', NOMS.map((_, j) => j)), lot = new Lot('lot-accessoires', q.g, mat, q.debuts, q.nombres, 0); scene.add(lot);
+  const aj: (Ajustement | undefined)[] = [], M = new THREE.Matrix4(), nb = NOMS.map(() => 0), tetes: THREE.Matrix4[][] = [], fins = new Uint8Array(cap), laine = new THREE.Color(); let garde = ~0;
   const un = (j: number, mats: Float32Array, o: number, L: THREE.Matrix4, t: THREE.Color, a: number) => {
     const im = mailles[j], k = nb[j]; if (k >= cap) return; nb[j]++;
     M.set(mats[o], mats[o + 1], mats[o + 2], mats[o + 3], mats[o + 4], mats[o + 5], mats[o + 6], mats[o + 7], mats[o + 8], mats[o + 9], mats[o + 10], mats[o + 11], 0, 0, 0, 1).multiply(L);
@@ -273,7 +287,7 @@ export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
   };
   return {
     mailles,
-    modele(rang, m) { aj[rang] = ajuster(m); },
+    modele(rang, m, manifeste) { aj[rang] = ajuster(m); tetes[rang] = posesBonnet(manifeste); },
     debut() { nb.fill(0); },
     hiver(on) { garde = on ? SAC | SACOCHE : ~0; },
     poser(rang, g, mats, off, d, k, foule) {
@@ -287,7 +301,15 @@ export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
       }
       if (q & LUNETTES && fl > 0) un(3, mats, off + B.head * 12, a.lunettes, MONTURES[(g >>> 20) % 6], fl);
     },
-    fin() { mailles.forEach((im, j) => { im.count = nb[j]; if (!nb[j]) return; const at = im.geometry.attributes.aAcc as THREE.InstancedBufferAttribute;
-      im.instanceMatrix.clearUpdateRanges(); im.instanceMatrix.addUpdateRange(0, nb[j] * 16); im.instanceMatrix.needsUpdate = true; at.clearUpdateRanges(); at.addUpdateRange(0, nb[j] * 4); at.needsUpdate = true; }); },
+    coiffer(i, rang, code, mats, off, d, k, foule) {
+      const f = fondu(d, foule ? PORTEE_FOULE : PORTEE_BONNET) * k; if (f <= 0 || !tetes[rang] || !enBonnet(code)) return;
+      fins[i] = d < BONNET_FIN.d + (fins[i] ? BONNET_FIN.marge : -BONNET_FIN.marge) ? 1 : 0; const c = coupeBonnet(code);
+      un((fins[i] ? 4 : 6) + (c === 1 ? 1 : 0), mats, off + B.head * 12, tetes[rang][c], laine.setHex(laineDe(code)), f);
+    },
+    fin() {
+      for (let j = 0; j < NOMS.length; j++) { const im = mailles[j], I = im.instanceMatrix.array, A = (im.geometry.attributes.aAcc as THREE.InstancedBufferAttribute).array; im.count = nb[j]; lot.compter(j, nb[j]);
+        for (let k = 0; k < nb[j]; k++) { const o = f.ou(j, k); f.matrice(o, I, k * 16); for (let c = 0; c < 4; c++) f.data[o + 12 + c] = A[k * 4 + c]; }
+        f.envoyer(j, nb[j]); }
+    },
   };
 }

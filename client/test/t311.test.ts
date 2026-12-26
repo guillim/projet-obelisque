@@ -157,7 +157,7 @@ describe('les cas limites (T311)', () => {
     }
     poserCube(false); poserFestival(false);
     expect(STATICS.length).toBe(n); expect(arrives).toBeGreaterThan(1); expect(dedans).toBe(0);
-  }, 120_000);
+  });
   it('le spectateur qu\'on vient câliner attend à sa place, puis y revient', () => {
     dort(60);
     const s = 149, p = promote(s), j = 30, q = M.peds[j];
@@ -170,7 +170,7 @@ describe('les cas limites (T311)', () => {
   it('à Noël et quand la fluidité baisse, aucune initiative avec le public', () => {
     const sortis = () => { let n = 0; for (let k = 0; k < 150 * 60; k++) { M.spontRng.me = 0; pas(); for (const [a, b] of H.calins) if (a >= M.PED_AMB || b >= M.PED_AMB) n++; H.calins.length = 0; } return n; };
     dort(20); H.noel = true; dort(40); H.calins.length = 0; expect(sortis()).toBe(0); H.noel = false; expect(sortis()).toBeGreaterThan(0);
-  }, 120_000);
+  });
   it('le spectateur qui rentre à sa place ne passe pas à travers un promeneur arrêté sur son chemin', () => {
     raz(); graine(3); G.cd.fill(1e9);
     const j = 3, k = promote(j), p = M.peds[k], o = M.peds[6], r = k - M.PED_AMB;

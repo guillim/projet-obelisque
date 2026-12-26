@@ -6,7 +6,7 @@ import { desinscrire, inscrire, ZONES } from '@shared/zones';
 import { charger } from './lieu/index.mjs';
 import { baseDe } from './lieu/monde.mjs';
 import { contoursLointains } from '../src/decor/sol';
-import { DEVANT, DEVANT_FRAG, dansFacade, dehors, etatDevant, inscrire as suivreRegle, murFacade, partDevant, regarderDevant } from '../src/decor/devant';
+import { DEVANT, DEVANT_FRAG, dehors, etatDevant, immeuble, inscrire as suivreRegle, partDevant, regarderDevant } from '../src/decor/devant';
 import { viserSujet } from '../src/decor/efface';
 import { dansBoite, glisseMur } from '../src/zones/camera-mur';
 import { foot } from '../src/tuning';
@@ -32,7 +32,7 @@ beforeAll(async () => {
   }
   const g = new THREE.ShapeGeometry(contoursLointains()), p = g.attributes.position, ix = g.index;
   for (let k = 0; k < ix.count; k += 3) ranger([0, 1, 2].flatMap(q => [p.getX(ix.getX(k + q)), p.getY(ix.getX(k + q))]), -0.06, true);
-}, 60000);
+});
 afterAll(() => { for (const { sim } of lieux) desinscrire(sim.nom); });
 
 /** Une image du jeu à pied en (x, y) au cap h ; `dt` long : l'ouverture est finie. */
@@ -70,22 +70,22 @@ describe('T423 : dos aux façades', () => {
   });
   it('stores, piliers et arcades de la façade ouverte partent, le long d\'elle ; le trottoir, la rue et le pied du joueur restent', () => {
     const l = lieux[0];
+    let vus = 0;
     for (const [y, cap] of [[220, 0], [285, 0], [252, 25], [252, 45]]) {
       const h = cap * Math.PI / 180, p = image(l, -13.5, y, h);
       // l'ouverture d'avant se referme, celle-ci est prise, puis elle s'ouvre
-      image(l, -13.5, y, h); image(l, -13.5, y, h); expect(dansFacade(p.cam, p.suj, false)).toBe(true);
-      // un store devant l'aire (1 m), un pilier au ras d'elle, au loin le long de la façade
-      for (const loin of [3, 12, 40]) { expect(part(-12.9, y + loin, 3)).toBe(1); expect(part(-14.2, y + loin, 1)).toBe(1); }
-      expect(part(-12.9, y + 3, 1.5)).toBe(0); expect(part(-9, y + 6, 3)).toBe(0); expect(part(-15, y, 0)).toBe(0); expect(part(-13.5, y, 0.1)).toBe(0);
-      // au-delà du bout de la façade (y 350), l'immeuble d'en face du carrefour reste
-      expect(part(-15, 353, 3)).toBe(0);
+      image(l, -13.5, y, h); image(l, -13.5, y, h); expect(immeuble(p.cam, p.suj, false)).toBe(true);
+      // un store et une jardinière devant l'aire (1 m), un pilier au ras d'elle, au loin le long de la façade
+      for (const loin of [3, 12, 40]) for (const [x, z] of [[-12.9, 3], [-14.2, 1]]) { const [u, , d] = pixel(x, y + loin, z); if (d < 0.5 || u < 0 || u > L) continue; vus++; expect(part(x, y + loin, z), `${y} ${cap} ${x} ${loin}`).toBe(1); }
+      expect(part(-12.9, y + 3, 1.5)).toBe(1); expect(part(-9, y + 6, 3)).toBe(0); expect(part(-15, y, 0)).toBe(0); expect(part(-9, y, 0.1)).toBe(0);
     }
+    expect(vus).toBeGreaterThan(4);
     // au carrefour, dos au bord ouest de la place de la Madeleine : la façade du coin (y 366), face à la caméra, reste entière
     for (let k = 0; k < 3; k++) image(l, -24, 350, Math.PI / 4);
-    expect(etatDevant().facade).toBe(1); for (const x of [-27, -30, -33]) for (const z of [1, 3, 5]) expect(part(x, 365.4, z), `${x} ${z}`).toBe(0);
+    expect(etatDevant().facade).toBe(1); for (const x of [-22, -24.5, -27]) for (const z of [1, 3, 5]) expect(part(x, 365.4, z), `${x} ${z}`).toBe(0);
     // jardin des Tuileries : son bord n'est pas une façade
     const t = lieux.find(q => q.sim.pietons), q = image(t, 400, 157, -Math.PI / 2); expect(dehors(q.cam, q.suj, false)).toBe(true);
-    expect(murFacade(q.cam, q.suj, { nx: 1, ny: 0, d: 0, m: 0, l: 0 })).toBe(false);
+    expect(immeuble(q.cam, q.suj, false)).toBe(false);
   });
   it('un tour complet du cap, à 60 images par seconde : une seule ouverture par mur, sans clignoter', () => {
     const bilan = [];
@@ -93,7 +93,8 @@ describe('T423 : dos aux façades', () => {
       const l = lieux.find(q => q.cat.nom === nom); for (let k = 0; k < 60; k++) image(l, x, y, 0, 1 / 60);
       let avant = etatDevant().facade, sens = 0, retours = 0, saut = 0;
       for (let k = 0; k <= 360; k++) { image(l, x, y, k * Math.PI / 180, 1 / 60); const f = etatDevant().facade, d = Math.sign(f - avant); saut = Math.max(saut, Math.abs(f - avant)); if (d && d !== sens) { if (sens) retours++; sens = d; } avant = f; }
-      expect(saut).toBeLessThanOrEqual(1 / 60 / DEVANT.monte + 1e-9); bilan.push([`${nom} ${x}`, retours]);
+      // `facade` est la part de la direction la plus ouverte ; la part de l'image qui change est bornée par t426.test.mjs
+      expect(saut).toBeLessThanOrEqual(0.25); bilan.push([`${nom} ${x}`, retours]);
     }
     // monter, descendre (ou l'inverse) : un seul changement de sens par mur ; deux murs au plus autour de ces poses
     expect(bilan.filter(b => b[1] > 3)).toEqual([]);

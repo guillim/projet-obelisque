@@ -276,7 +276,7 @@ export function allegory(col: number, mat: number, attr: number, attrMat: number
     armR: [[-0.06, 1.02, 0.15], [0.1, 0.88, 0.25], [0.3, 0.96, 0.2]],
     legR: [[0.38, 0.6, 0.15], [0.3, 0.1, 0.19]] });
   drapery(s, [-0.06, 1.02, 0.15]);
-  muralCrown(s, hc, attr, attrMat, grow ? 6 : 8);
+  if (cell < 0.25) muralCrown(s, hc, attr, attrMat, grow ? 6 : 8);   // T432 : à plus de 65 m la couronne fait moins de deux pixels
   s.ell([0.08, 0.42, -0.38], [0.25, 0.25, 0.048], [0, 0.25, 0], 0.02, attr, attrMat);                          // bouclier
   s.ell([0.1, 0.42, -0.4], [0.07, 0.07, 0.03], [0, 0.25, 0], 0.03, attr, attrMat);                             // ombilic
   const oar = new THREE.CylinderGeometry(0.024, 0.026, 1.45, 6, 1, true).rotateZ(-0.05).rotateX(0.03).translate(0.335, 0.84, 0.2);

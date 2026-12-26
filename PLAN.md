@@ -26,6 +26,8 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
+| T438 | **Palaces that hold up close** (look of 26 Dec, n° 5) | doing | builder-visual | Windows are flat navy or beige squares, one black door is repeated 17 times per palace, blotchy wall behind the columns, bare five-storey gable beside the hotel. Depth and sky reflection in the glass, varied doors, real masonry, a gable with chimney lines and stains; day, night and Christmas; no new draw call. Backlog IDs B802, B803. |
+| T439 | **Car paint that reflects** (look of 26 Dec, n° 6; B100, B77) | doing | builder-visual | Paint shows two flat tones, no sharp reflection. A crisp varnish layer on near cars (sky, horizon, buildings), cost measured per pixel; day, night, Christmas; no brand, same shapes. Backlog IDs B804, B805. |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
 
 ## Backlog (not ordered, not started)
@@ -75,8 +77,10 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B644 | T313: no closed fist on the ten fallback profiles (their simplified fingers turn inside out); needs a hand with more rings baked in `tools/humans/` |
 | B645 | T313: fist close up is lumpy, half-closed hand makes a ring in a run, held things not gripped, shadow keeps the open hand; worth it only with a closer camera (T160) |
 | B756 | T398: the 36 pedestrians (`PLACES`) and the crowd dress without looking at each other, and `PLACES` still counts dark hair colours as different; to redo together (`SOSIES=1`) |
-| B775 | T160: from the stage's edge facing the concert audience, the test page draws up to 460,000 triangles (448,000 before T160), over the 350,000 limit |
-| B778 | T421: back to the church, cornice undersides beyond the player's plane float at the top left (its walls seen from behind are not drawn); same before T160 |
+| B775 | T160: from the stage's edge facing the concert audience, up to 460,000 triangles (448,000 before T160; limit 350,000) |
+| B778 | T421: back to the church, cornice undersides beyond the player's plane float at the top left; same before T160 |
+| B777 | T426: a façade corner hides half of him at (387.9; 1107.3), heading 246–258; at (−104.8; 15.2), heading 36, T396's opened object swaps in one frame |
+| B779 | T425: ground under an opened building is one flat colour; zone generators still write the T284 screens; church gate posts (±5, 492) have no solid |
 | B237 | Crowd hair is still a helmet beside a full person (PROGRESS T96). T97 dropped by the owner (23 Dec); code kept on `origin/t97-cheveux-foule` (562efb25), not merged. |
 | B341 | T64d: since the second pass the cube's whole south face is a stair and a light runs up its steps on the beat, so it reads as a stair from about 30 m; from the cabins' door (62.5 m) the cube is still small, between a lamp and the concert banner. If the owner does not find it: a path of light on the ground from the cabins, or a festival-goer climbing it. | later |
 | B343 | T64d: judge on the iPhone the camera that enters the cube (with the back to a face the faces vanish and one sees through it, between the beams of light), and the 0.18 s during which the top hides the player at the start of the jump from the top. The rule (`vueCube`) is tested in vitest; `cameraCube` itself only by its source lines and by per-step measures in a page. | later |
@@ -109,12 +113,11 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B497 | (T230) Seen from outside a pair at about 35° off its pedestal's axis, a horse group is head-on and reads as a narrow column; give the head-on view a silhouette (forelegs spread sideways, croup and shoulders at different yaws) |
 | B490 | After T220 (rest of B390): the crowd body's coarse level still starts at 16 m and shows on people who stand (269 pixels in one frame against 11). Measured: 20 to 26 m per person halves it for 1.3 draw calls on average, 4 at most; no coarse level for the ambient crowd costs 1.1, 4 at most, and 1.1 % of triangles (`AMB_TIER`, `concert.ts`) |
 | B491 | After T155 and T220 (rest of B391): at pixel ratio 0.75 the far silhouettes are 3 px blobs whose area varies twofold from image to image for about a third of them |
-| B542 | Night left-overs of T255: lamps do not light `t48-relief` nor the kerbs and shine through columns; lit windows pale from 30 to 60 m; far blocks and west gardens too light; no lit window at Christmas. Whole text in `PLAN-archive.md` |
+| B542 | Night left-overs of T255: lamps do not light `t48-relief` nor the kerbs and shine through columns; lit windows pale from 30 to 60 m; far blocks and west gardens too light. Whole text in `PLAN-archive.md` |
 | B543 | Found in T255: the night view of the obelisk at 30 m draws 371,821 triangles (364,372 on main before T255; watch level 350,000): find what to drop at night (festival objects, crowd detail) or lower `LAMPE_PIERRE.triangles` and `LOIN.max` |
 | B561 | Left of PR #95 (T64c): no test that a lamp the lamplighters keep dark lights no wall pool nor stone; the lamplighters and their lamps not looked at after the merge; the booth reads as a black block from behind |
 | B547 | Review of 24 Dec: the coach at the avenue closure is a box with painted windows, the Marly pedestals one-colour blocks (pedestals settled by T397; with B535). | todo | builder-visual | |
 | B754 | Found in T397: the horses' far level (`LOIN`) loses the hind legs and floats; T397 only pushed it from 120 to 200 m. Decimate the near mesh instead | todo | builder-visual | |
-| B755 | Seen while merging T397: at Christmas a plain tan panel without snow shows through the garden gate, from (88, -14) looking east; there before T397 | later | | |
 | B551 | Left from T257 (review of 24 Dec, rank 10): the south bank seen from (0, −120, −N) is a dark band: a scatter of lit windows (`fenetresLoin` only takes façades facing the obelisk within 460 m) and a few quay lamps with their streak in the Seine, as quads in `nuit-flaques`. | todo | builder-visual | |
 | B553 | After T258: the baked self-shade exists on crowd bodies only; pack bodies at their 2nd and 3rd level (pedestrians from 13 m, crowd people in a place from 5.5 m) have none, and the near material has no attribute left (16 of 16): the normal's length could carry it too, with one varying. Also fit T120's colour bands again at the 14 m swap, and give the far silhouettes the same mean |
 | B557 | After T262: at the 14 m swap a plain top becomes checked in one image (older); the far contrast is 32 % in at the 16 m give-back, not measured (`t83`) |
@@ -141,7 +144,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B626 | (T295 look) After a parked car is taken (T300), two small dark blotches stay at the kerb where its nose stood, seen at (−91.5, −56.1) in tree shade; not compared with `main` without T295. |
 | B660 | T299: bag straps are one rigid shape for five bodies (worst vertex 3.7 cm off f2's chest, 4.0 cm off f1's back): a fit per body (shear, or strap points moved per model) or straps that follow the clavicles. Lenses are decagons at 1 m: a 12-sided fan without the degenerate centre triangles fits the 90 triangles. |
 | B661 | T299: a lighter bag shape beyond about 12 m (needs its own instanced mesh: one draw call per kind, to weigh against the triangles saved per bag); a tote or handbag as a third kind (needs an arm pose). |
-| B666 | Seen on 25 Dec from the start view at night: the back of a festival light banner hung on a lamp post (`panneau()`, `client/src/decor/festival.ts:639`) is a plain black rectangle against the sky; give it the front's lettering or a lit fabric back | later |
 | B624 | T296: time the Christmas fir on a phone (alpha-tested palms fill the screen at 5 m); add the view to `test/ab.mjs`. |
 | B619 | T297: digger cab panes are dark mirrors (seat seen from the front only); coach and van glazing shows nothing inside |
 | B640 | T340: at the game camera only the speaker's moving arm reads; lever left: a closer or lower camera by a group |
@@ -173,17 +175,19 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B676 | T325: parked scooters and motorbikes in the rue Royale (placed by the zone's pack; `DEUX_ROUES` and `decor/deux-roues.ts` are square only) |
 | B712 | Caméra à pied sans collision (T361) | todo |
 | B713 | Triangles des Tuileries presque au plafond (T361) | todo |
-| B745 | People's own draw calls: after T391 still some 70 at (78,−64) facing 135°. Hair is a second call per body and level: one call needs an alpha test on the whole body | todo |
+| B745 | People's own draw calls: done by T431 | review |
+| B762 | (T431) Near people cost four calls per model: body and hair, each also in the shadow map (16 of the 28 people calls at the start) | later |
 | B743 | `festival-tentacules` and `festival-feux` (35,858 triangles, rewritten each frame) are sent whole: sort their parts by view | todo |
 | B744 | Crowd bodies in the shade by day: dark tops about twice too light (linear) against the full person (T391) | todo |
 | B639 | T303: no truly fat body yet | later |
 | B737 | T382 : sol de Tronchet à 37 cm par texel en travers (46 avant T384), budget des textures à 88 % | todo |
 | B746 | Christmas without the people pack: the ten fallback bodies keep bare arms and legs (T393) | todo |
-| B747 | Christmas: h3's afro comes through the woolly hat; other players online wear neither hat nor scarf (T393) | todo |
+| B798 | T436: at Christmas the chequered lap start line (`casesDepart`) shows through the ice by the fir like a paving fault: frost it over | todo |
 | B740 | T384 : Tronchet, bossages du n° 7 peu lisibles à l'ombre, branches hautes encore claires | todo |
 | B785 | T402 : aux portes des rues en chaîne, voitures garées, passants et passages peints de la rue voisine n'apparaissent qu'à l'ouverture (sauf le passage de la porte du Havre) | todo |
 | B788 | T442 : troncs à quatre pans dans la vue lointaine de `royale` et les vues de retour : remède `troncs_proches`, `royale` à 99 % | todo |
 | B789 | Points noirs sur la chaussée à (300 ; 1106) cap 284, d'avant T442, vus en rendu logiciel seul | todo |
+| B790 | (T432) Inside the concert audience, (72, −72) at 90° and 135°: 368,000 to 408,000 triangles, some 175,000 of them people. Idea: far shapes for `ornements` |
 | B748 | T402 : `haussmann` à 40 appels sur 40 et 97 % des triangles : réunir des feuilles de peinture avant tout ajout | todo |
 | B714 | Église, terrasses à massifs et semis de statues encore hors de la bibliothèque des lieux (T363) | todo |
 | B716 | T363 : avant un lieu à l'ouest ou au sud, découper le lointain de la place (`lointain-ville`, `t210-massifs`, dalle de `decor/bords.ts`) en pièces remplaçables | todo |
@@ -239,10 +243,10 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B773 | File 1 stays away while a car is left in the corner exit: another way back | todo |
 | B780 | T410: passers-by walk through the crêpe queue | later |
 | B702 | Scenery look of 25 Dec, the rest: blind gables; leaf bits in the sky, rue Royale planes | later |
-| B750 | (T395) Christmas: the ice takes no lamp reflection (the strip of `sol-nuit.ts` is painted at the festival night only) | later |
-| B751 | (T395) Headlamps: trees, hedges, thin fences and signs stay dark; people and cars do not stop the beam | later |
+| B751 | (T395, T430: cars cut the beam) Headlamps: trees, hedges, thin fences and signs stay dark; people do not stop the beam | later |
 | B784 | T412: zone strollers only use the seats of those seated at load (28, 8), other chairs stay empty; no walker spawns near the Madeleine, so the same sitters return in a long session | later |
 | B786 | Rue du Havre is asked for only once the gate of rue Tronchet is out of sight (some 13 m from its own gate when coming straight from rue Tronchet), so its barrier holds the player for the whole load (T441) | later |
+| B792 | MONTER shows for half a second when sprinting past a car (T433) | later |
 | B380 | After T159: the pediments' tympana are flat triangles with a baked shadow; the real ones carry sculpted groups. At the game camera a tympanum is about ten pixels high, so try a relief painted in a small texture or in vertex colours on a finer mesh, judged at 30 m and from the square; no new draw call. |
 | B381 | After T159: the greenery drapes on the Tuileries wall (`verdureMur`) and the garden masses right behind it keep polygonal outlines at 25 m. A leaf fringe on their outline as for the first tree rows (T88) would soften them; alpha-tested, so to be timed on the wall view (`t111-mur`) first. |
 | B386 | `check --fast` under 1 min: still about 52 s on the Mac, 2m20 to 4m40 on GitHub. Left: computation (`alloc-nuit`, `noel-foule`, `sosies`, `chute-avant`, `alloc-noel`) and imports (8 %). `--isolate=false` on the whole suite hangs (T223); options: pure files only, fewer frames in `jauge-alloc` once the profiler's own objects are filtered out, shards in CI. | |

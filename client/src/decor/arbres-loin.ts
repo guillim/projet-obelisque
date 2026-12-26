@@ -12,6 +12,7 @@
 // Lumière : l'image ne contient pas une couleur mais trois réponses (soleil à gauche, soleil à droite, ciel) ; le vertex shader
 // les pondère selon le côté d'où vient le soleil pour cette carte et les multiplie par les lumières du feuillage (`LUM`,
 // `feuillage.ts`), que la nuit du passage règle déjà. Fragment : une lecture de texture et quatre multiplications.
+import { trierInstances } from './fenetre';
 import * as THREE from 'three';
 import { ATLAS, CADRE, CADRES, ECRANS, ENVELOPPES } from './arbres-loin-data';
 import { BAS, CARTE_LOIN, GAIN_LOIN, GIVRE, givreImage, glslClair, HAUT, JOUEUR, LUM, sansFeuilles, VENT_ARBRES, VOUTE } from './feuillage';
@@ -234,6 +235,8 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying 
   // les écrans : mêmes arbres que les images, dans le même ordre (mêmes tampons d'instances)
   const we = new THREE.InstancedMesh(eventail(ECRANS, 1), matEcran, n);
   we.instanceMatrix = w.instanceMatrix; we.instanceColor = w.instanceColor; we.frustumCulled = false; we.name = 't212-ecrans'; we.count = 0; scene.add(we);
+  // T432 : images et écrans hors de l'image ne partent pas. La boule vaut pour le plus grand houppier (dôme 1,5, évasé, penché, reculé, au vent)
+  trierInstances(w, { boule: [0, CARTE_LOIN.centre, 0, 10], amis: [we], large: 6 });
   materiau = mat;
   const etat: Listes[] = Array.from({ length: n }, () => ({ coeur: true }));
   let nb = 0, niv: Niveau = 0, vu: Niveau = 0, bas = true, vuBas = true;

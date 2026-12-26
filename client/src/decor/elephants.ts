@@ -115,6 +115,9 @@ const RUB = 3, RANGS = 8, FLAMME = RUB * RANGS * 3, SOL = 12;
 let corps: Forme, lum: Forme, CN = 0, LN = 0, parts: Float32Array;   // CN, LN : sommets par éléphant
 function preparer(): void { if (parts) return; corps = modele(); lum = lumieres(); CN = corps.part.length + TR * TC; LN = lum.part.length + FLAMME + SOL + 1; parts = new Float32Array(P.N * 12); }
 export const elephantsN = () => { preparer(); return { corps: CN * ELEPHANTS.length, lum: LN * ELEPHANTS.length }; };
+/** Un éléphant dans les deux maillages (T432) : indices et sommets de son corps, de ses lumières et de son feu ; `feuSommet` : un sommet du cœur de la
+ *  flamme, dont l'opacité n'est nulle que s'il ne crache pas. */
+export const elephantsMorceaux = () => { preparer(); return { corps: corps.idx.length + (TR - 1) * TC * 6, sommets: CN, lum: lum.idx.length, feu: RUB * (RANGS - 1) * 24 + SOL * 3, lumSommets: LN, feuSommet: lum.part.length + 1 }; };
 export function elephantsIdx(): { corps: number[]; lum: number[] } {
   preparer(); const c: number[] = [], l: number[] = [];
   ELEPHANTS.forEach((_, b) => {

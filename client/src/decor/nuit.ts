@@ -13,10 +13,10 @@ import * as THREE from 'three';
 import { EDGE, groundAt, STATICS, WORLD } from '@shared/world';
 import { eclat, LASER_L, LASERS, rayon } from '@shared/nuit';
 import { TACHE_PAVE, tachePave } from '../contact';
-import { basculerRenvois, OMBRE_JOUR, OMBRE_NUIT, OMBRE_SOL, pierreDeNuit, PIERRE_SOLEIL, PIERRE_SOLEIL_JOUR, REFLET_SOL_JOUR, SH, SOL_REFLET, SOL_SOLEIL, SOL_FONCE, SOL_FONCE2, SOL_SOLEIL_JOUR, SOL_VECU, solFonce, solVecu, T36, TONS } from '../soleil';
+import { basculerRenvois, OMBRE_JOUR, OMBRE_NUIT, OMBRE_SOL, pierreDeNuit, PIERRE_SOLEIL, PIERRE_SOLEIL_JOUR, REFLET_SOL_JOUR, SOL_REFLET, SOL_SOLEIL, SOL_FONCE, SOL_FONCE2, SOL_SOLEIL_JOUR, SOL_VECU, solFonce, solVecu, T36, TONS } from '../soleil';
 import { ECRAN, ECRAN_JOUR, ECRAN_NUIT } from '../ornements';
 import { lointainNuit, type TeinteLoin } from '../lointain';
-import { rng } from './outils';
+import { CIEL_NUIT, peindreCiel } from './ciel-nuit';
 import { glowTex, lanternes } from './reverberes';
 import { domeParLignes } from './sud';
 import { eclairerFeuillage } from './feuillage';
@@ -28,9 +28,10 @@ import { abscisseAllumeur, ALLUMEURS, heureMeneur, poserFestival, procheRoute, s
 import { construireCube, poserCubeNuit } from './cube';
 import type { Decor } from './contexte';
 import { heureMur, MUR_TUILERIES } from './mur';
-import { fenetresDeNuit, fenetresLoin } from './fenetres-nuit';
+import { FEN_NOEL, FEN_REGLAGE, fenetresDeNuit, fenetresLoin } from './fenetres-nuit';
 import { DECALQUES, decalquesLampes } from './lampes-pierre';
 import { pharesDeNuit } from './phares';
+import { nuagesDeJour } from './nuages';
 import { carteSol, lampesDuSol, niveauLampe, rythmeSol, solCompte, solDeNuit } from './sol-nuit';
 
 /** Réglages de la nuit (couleurs en hexadécimal sRGB). */
@@ -88,61 +89,6 @@ export function nuit(d: Decor): void {
   d.scene.onBeforeRender = (rd, sc, camera, a, b, c) => { prev.call(d.scene, rd, sc, camera, a, b, c); if (nuitActive && vue) { rythmeSol(horloge); poserLasers(camera.position, horloge); vue.festival.maj(horloge, camera.position); allumerLampes(tempsAllumeurs(horloge)); } };
 }
 
-// --- Ciel de nuit : hémisphère du haut, 2048 × 512 comme celui du jour (ligne 0 au zénith, dernière ligne sur l'horizon) ---
-// Dessiné par petits morceaux (un `yield` toutes les quelques dizaines de traits) : la construction se répartit sur les images
-// du passage au lieu de geler l'écran (0,7 s d'un bloc sur un Mac, plus sur un téléphone).
-function* dessinerCiel(g: CanvasRenderingContext2D, K: number): Generator<void, void> {
-    const w = 1024, h = 256; g.scale(K, K);   // dessin en unités 1024 × 256, toile de 1024 K × 256 K
-    const r = rng(64);
-    const gr = g.createLinearGradient(0, 0, 0, h);
-    gr.addColorStop(0, '#020309'); gr.addColorStop(0.5, '#050918'); gr.addColorStop(0.8, '#0c0f2a'); gr.addColorStop(0.93, '#181433'); gr.addColorStop(1, '#1f1830');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    const tous = (x: number, f: (x: number) => void) => { for (const dx of [-w, 0, w]) f(x + dx); };
-    // Lueur du festival sur l'horizon : de larges nappes roses, orangées et violettes, plus vives par endroits
-    const lueurs = ['255,70,150', '255,140,60', '140,80,255', '255,60,90'];
-    for (let k = 0; k < 16; k++) {
-      if (k % 4 === 0) yield;
-      const x = r() * w, rx = 70 + r() * 170, ry = 18 + r() * 34, a = 0.08 + r() * 0.13, c = lueurs[k % lueurs.length];
-      tous(x, cx => { g.save(); g.translate(cx, h); g.scale(1, ry / rx); const lg = g.createRadialGradient(0, 0, 0, 0, 0, rx);
-        lg.addColorStop(0, `rgba(${c},${a})`); lg.addColorStop(1, `rgba(${c},0)`); g.fillStyle = lg; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.restore(); });
-    }
-    // Voie lactée : un grand cercle incliné de 62°, en nuées pâles et bandes sombres, seulement au-dessus de l'horizon
-    const incl = Math.tan(62 * Math.PI / 180), phi = 1.1, haut = (e: number) => h * (1 - e / (Math.PI / 2));
-    const gauss = () => (r() + r() + r() - 1.5) * 0.8;
-    for (let k = 0; k < 900; k++) {
-      if (k % 40 === 0) yield;
-      const u = r(), e = Math.atan(incl * Math.sin(u * Math.PI * 2 - phi)) + gauss() * 0.13; if (e < 0.06) continue;
-      const rad = (3 + r() * 9) * (k % 7 === 0 ? 1.6 : 1), sx = 1 / Math.max(0.2, Math.cos(e)), sombre = r() < 0.18;
-      const c = sombre ? '0,0,4' : r() < 0.5 ? '170,180,255' : '220,200,255', a = sombre ? 0.05 : 0.022 + r() * 0.025;
-      tous(u * w, cx => { g.save(); g.translate(cx, haut(e)); g.scale(sx, 1); const lg = g.createRadialGradient(0, 0, 0, 0, 0, rad);
-        lg.addColorStop(0, `rgba(${c},${a})`); lg.addColorStop(1, `rgba(${c},0)`); g.fillStyle = lg; g.fillRect(-rad, -rad, rad * 2, rad * 2); g.restore(); });
-    }
-    // Étoiles : réparties également sur la voûte (sinus de l'élévation uniforme), étirées en largeur près du zénith pour rester
-    // rondes une fois la toile enroulée ; éteintes près de l'horizon par la brume ; quelques-unes bleutées ou orangées
-    const teintes = ['255,255,255', '255,255,255', '200,215,255', '255,225,190', '255,245,230'];
-    for (let k = 0; k < 3000; k++) {
-      if (k % 150 === 0) yield;
-      const e = Math.asin(r()), x = r() * w, y = haut(e), m = Math.pow(r(), 3.2), ext = Math.min(1, Math.max(0, (e - 0.03) / 0.16));
-      const t = 0.28 + m * 0.5, sx = t / Math.max(0.12, Math.cos(e)), a = (0.35 + 0.65 * m) * ext, c = teintes[k % teintes.length];
-      if (a < 0.04) continue;
-      tous(x, cx => { if (cx < -8 || cx > w + 8) return;
-        g.fillStyle = `rgba(${c},${a})`; g.beginPath(); g.ellipse(cx, y, sx, t, 0, 0, Math.PI * 2); g.fill();
-        if (m > 0.8) { const rad = t * 4, lg = g.createRadialGradient(cx, y, 0, cx, y, rad); lg.addColorStop(0, `rgba(${c},${0.22 * a})`); lg.addColorStop(1, `rgba(${c},0)`); g.fillStyle = lg; g.fillRect(cx - rad, y - rad, rad * 2, rad * 2); } });
-    }
-    yield;
-    // Lune : là où le soleil est de jour (ombres cuites raccord), disque pâle, mers grisées, halo froid
-    const el = Math.atan(1 / SH.k), lu = 0.064 * w, lv = haut(el);
-    tous(lu, cx => {
-      const hl = g.createRadialGradient(cx, lv, 0, cx, lv, 70); hl.addColorStop(0, 'rgba(180,200,255,0.32)'); hl.addColorStop(0.12, 'rgba(160,185,255,0.12)'); hl.addColorStop(1, 'rgba(150,170,255,0)');
-      g.fillStyle = hl; g.fillRect(cx - 70, lv - 70, 140, 140);
-      g.save(); g.translate(cx, lv); g.scale(1 / Math.cos(el), 1);
-      g.fillStyle = '#eef1f8'; g.beginPath(); g.arc(0, 0, 5.2, 0, Math.PI * 2); g.fill();
-      g.fillStyle = 'rgba(150,158,178,0.55)';
-      for (const [mx, my, mr] of [[-1.6, -1.2, 1.7], [1.4, -0.4, 1.3], [0.2, 1.8, 1.4], [-2.2, 1.4, 0.8], [2.4, 1.9, 0.7]]) { g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.fill(); }
-      g.restore();
-    });
-}
-
 // Une normale par sommet (inutilisée par la matière sans éclairage) : la géométrie de la lueur de la porte en a une, et sa
 // présence entre dans la clé du programme (vertexNormals) ; sans elle, lasers et flaques compileraient un programme à eux
 export function normalesPlates(geo: THREE.BufferGeometry): void {
@@ -192,6 +138,8 @@ function poserLasers(cam: THREE.Vector3, t: number): void {
  *  de sa face, hors de la grille du jardin) ? */
 export const MUR_FLAQUE = { x: WORLD.halfW + 0.255, bas: MUR_TUILERIES.socle.h, haut: MUR_TUILERIES.haut - 0.3, r: 4.6, a: 0.42, pres: 3 };
 export const surMur = (x: number, y: number) => x > WORLD.halfW + 0.3 - MUR_FLAQUE.pres && x < WORLD.halfW + 0.3 && Math.abs(y) > EDGE.gateHalf + 2.6 && Math.abs(y) < WORLD.halfH;
+/** (T426) Rouge (plein, 1, dans la teinte des flaques) un rien plus bas pour la lumière posée sur les murs : le shader la distingue ainsi des flaques du sol. */
+const MURAL = 0.96;
 export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.flaque, scene: THREE.Scene | null = null): Generator<void, THREE.Mesh> {
   const SEG = 16, pos: number[] = [], col: number[] = [], idx: number[] = [], debuts = new Int32Array(ls.length).fill(-1);
   couleur.setHex(teinte.c);
@@ -217,10 +165,10 @@ export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.fla
   for (const l of ls) {
     const y = -l.z; if (!surMur(l.x, y)) continue;
     const o = pos.length / 3, hc = Math.min(l.y - 1.3, MUR_FLAQUE.haut - 0.5), h = (v: number) => Math.min(MUR_FLAQUE.haut, Math.max(MUR_FLAQUE.bas, v));
-    pos.push(MUR_FLAQUE.x, hc, -y); col.push(couleur.r, couleur.g, couleur.b, MUR_FLAQUE.a);
+    pos.push(MUR_FLAQUE.x, hc, -y); col.push(couleur.r * MURAL, couleur.g, couleur.b, MUR_FLAQUE.a);
     for (const [kr, ka] of [[0.45, 0.45], [1, 0]]) for (let s = 0; s < SEG; s++) {
       const a = s / SEG * Math.PI * 2;
-      pos.push(MUR_FLAQUE.x, h(hc + Math.sin(a) * MUR_FLAQUE.r * kr), -y + Math.cos(a) * MUR_FLAQUE.r * kr); col.push(couleur.r, couleur.g, couleur.b, MUR_FLAQUE.a * ka);
+      pos.push(MUR_FLAQUE.x, h(hc + Math.sin(a) * MUR_FLAQUE.r * kr), -y + Math.cos(a) * MUR_FLAQUE.r * kr); col.push(couleur.r * MURAL, couleur.g, couleur.b, MUR_FLAQUE.a * ka);
     }
     for (let s = 0; s < SEG; s++) { const s1 = (s + 1) % SEG, a = o + 1 + s, b = o + 1 + s1, c = o + 1 + SEG + s, d = o + 1 + SEG + s1;
       idx.push(o, a, b, a, c, d, a, d, b); }   // face avant vers la place (−x)
@@ -228,11 +176,13 @@ export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.fla
   // T255 : dans le même maillage, la lumière des lampes sur la pierre voisine (`lampes-pierre.ts`) et les fenêtres allumées des
   // immeubles lointains et de la rue Royale (`fenetres-nuit.ts`)
   let pierre = 0, fenetres = 0;
-  if (scene) { pierre = yield* decalquesLampes(scene, ls, [couleur.r, couleur.g, couleur.b], pos, col, idx); yield; fenetres = fenetresLoin(scene, pos, col, idx); yield; }
+  if (scene) { pierre = yield* decalquesLampes(scene, ls, [couleur.r * MURAL, couleur.g, couleur.b], pos, col, idx); yield; fenetres = fenetresLoin(scene, pos, col, idx); yield; }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx); normalesPlates(geo);
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  // T426 : la lumière posée sur la pierre part avec elle quand le décor s'ouvre (decor/devant.ts) ; les flaques du sol restent
+  mat.userData.devant = true; mat.userData.devantSauf = `vColor.r > ${((1 + MURAL) / 2).toFixed(3)}`;
   const m = new THREE.Mesh(geo, mat); m.name = 'nuit-flaques'; m.renderOrder = -0.6; m.visible = false; m.userData.t255 = { pierre, fenetres, parMaillage: { ...DECALQUES } };
   m.userData.debuts = debuts;   // premier sommet de la flaque de chaque lampe (−1 : sans flaque), pour les allumeurs
   return m;
@@ -282,13 +232,7 @@ let chantier: Generator<void, void> | null = null;
 /** Construction de la nuit, en étapes courtes (chaque `yield` rend la main) ; pose `vue` à la fin. */
 function* construction(): Generator<void, void> {
   const { scene } = etat!, voute = (scene.getObjectByName('ciel') as THREE.Mesh | undefined) ?? null;
-  const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 512;
-  // toile tenue côté processeur : chaque trait est peint tout de suite, dans son morceau (une toile accélérée garde les traits en
-  // attente et les peint tous d'un bloc à la première lecture : on retrouvait le gel d'une seconde)
-  yield* dessinerCiel(cv.getContext('2d', { willReadFrequently: true })!, 2);
-  yield;
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;   // comme canvasTex
-  tex.repeat.set(1, 2); tex.offset.set(0, -1);   // comme le ciel du jour : hémisphère du haut seulement
+  const { tex, petit } = yield* peindreCiel(CIEL_NUIT); yield;   // T430 : decor/ciel-nuit.ts
   const ciel = new THREE.Mesh(voute ? voute.geometry : new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));
   ciel.name = 'nuit-ciel'; ciel.visible = false;
   yield;
@@ -301,13 +245,8 @@ function* construction(): Generator<void, void> {
   yield;
   yield* relever();
   const seineM = commun!.seine;
-  // reflet dans la Seine : calculé sur une copie réduite du ciel (512 × 128 suffit pour un dôme de 256 × 256, et la relecture des
-  // pixels de la toile entière coûtait cher)
-  let domeNuit: THREE.Texture | null = null;
-  if (seineM) { const petit = document.createElement('canvas'); petit.width = 512; petit.height = 128;
-    // le même ciel redessiné en petit (même tirage) : relire la grande toile pour la réduire coûtait 14 à 16 ms d'un bloc
-    yield* dessinerCiel(petit.getContext('2d', { willReadFrequently: true })!, 0.5);
-    domeNuit = yield* domeParLignes(new THREE.CanvasTexture(petit), NUIT.seine.ville); }
+  // reflet dans la Seine : calculé sur la petite copie du ciel, 512 × 128, qui suffit pour un dôme de 256 × 256
+  const domeNuit = seineM ? yield* domeParLignes(new THREE.CanvasTexture(petit), NUIT.seine.ville) : null;
   scene.add(ciel, flaques, lant, ...festival.objets);   // en dernier : rien de la nuit n'est dans la scène avant d'être complet
   vue = { ciel, flaques, lanternes: lant, domeNuit, festival };
   lampesDuSol(ls); preparerLampes(ls, flaques, lant); fenetrer(flaques); yield;   // T391
@@ -366,13 +305,13 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   pierreDeNuit(L === NUIT);
   // T291 : l'écart de ton du sol est creusé la nuit du festival seulement (la glace et la neige de Noël gardent le leur)
   // T295 : de jour le sol est assombri (`SOL_JOUR`) et son ombre relevée par `OMBRE_FONCE_JOUR` ; la tache n'a alors qu'une teinte
-  SOL_VECU.value = solVecu(L === NUIT ? 'nuit' : L ? 'noel' : 'jour'); { const f = solFonce(!L); SOL_FONCE.value = f.a; SOL_FONCE2.value = f.b; } TACHE_PAVE.value = tachePave(!L);
-  // T255 : fenêtres allumées des palais, la nuit du festival seulement
-  fenetresDeNuit(L === NUIT);
+  SOL_VECU.value = solVecu(L === NUIT ? 'nuit' : L ? 'noel' : 'jour'); { const f = solFonce(!L); SOL_FONCE.value = f.a; SOL_FONCE2.value = f.b; } TACHE_PAVE.value = tachePave(!L); nuagesDeJour(!L);
+  // T255 : fenêtres allumées des palais, la nuit du festival et à Noël (T435)
+  fenetresDeNuit(L !== null, L === NUIT ? FEN_REGLAGE : FEN_NOEL);
   // T257 : phares et feux des voitures, leur lumière sur la chaussée (decor/phares.ts)
-  pharesDeNuit(L === NUIT, scene);
+  pharesDeNuit(L !== null, scene);
   // T395 : le sol se compte lui-même les lampes, le festival et les phares (decor/sol-nuit.ts)
-  solDeNuit(L === NUIT);
+  solDeNuit(L === NUIT ? 'nuit' : L ? 'noel' : null);
   // T92 : la toile de fond du concert s'éclaire elle-même davantage (sans cela, un trou noir derrière la chanteuse)
   ECRAN.value = L ? L.ecran ?? ECRAN_NUIT : ECRAN_JOUR;
   // T163 : les pièces, ternes la nuit depuis que leur lueur propre est faible (T159) ; hors du jour seulement, elle remonte

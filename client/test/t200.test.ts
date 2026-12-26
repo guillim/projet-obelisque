@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { groundAt, surfaceAt } from '@shared/world';
 import { surAcces } from '@shared/looping';
 import { CROSSINGS, inPoly, kerbGeometry, kerbMaterial, PLAQUE_BORD, PLAQUE_COTES, PLAQUE_JOINT, plaquesFonte, surPassage } from '../src/marks';
-import { OMBRE_FONCE, OMBRE_JOUR, ombreSurSol, SOL_JOUR, SOL_SOLEIL_JOUR, srgb, tons } from '../src/soleil';
+import { NUAGE_U } from '../src/decor/nuages';
+import { OMBRE_FONCE, OMBRE_JOUR, ombreSurSol, SOL_JOUR, SOL_SOLEIL_JOUR, srgb, teinteGranit, tons } from '../src/soleil';
 import { tachesMat, TACHE_PAVE, tachePave, TACHE_SOL, teinteTache } from '../src/contact';
 
 // dalles claires au soleil à l'écran, sol assombri (sonde de T295 : caméra du jeu, vue vers le soleil, pixels au soleil de niveau 152)
@@ -95,8 +96,9 @@ describe('B290 : les taches d\'ombre s\'accordent aux ombres cuite et dynamique 
   const inverse = (cible: number[]) => { let L = [0.3, 0.3, 0.3];
     for (let i = 0; i < 400; i++) { const e = ecran(L); L = L.map((v, k) => Math.max(1e-5, v * (1 + 0.5 * (cible[k] - e[k]) / 255 / Math.max(e[k] / 255, 0.05)))); }
     return L; };
+  // T436 : mesure faite sous la teinte de T295 (cible 13), ramenée à la teinte livrée
   // T295 (B622) : le sol de jour est assombri (`SOL_JOUR`) ; dalles au soleil mesurées à l'écran (les mêmes que `lumiere.test.ts`)
-  const DALLE = 0.62, dalle = inverse(DALLES_T295).map(v => v / SOL_JOUR);
+  const DALLE = 0.62, dalle = inverse(DALLES_T295).map((v, i) => v / SOL_JOUR * SOL_SOLEIL_JOUR[i] / teinteGranit(13)[i]);
   // texel de luminance d'un sol gris de luminance linéaire `alb` (canal R de la carte du sol, codé sRGB)
   const texel = (alb: number) => srgb(alb);
   const mesure = (alb: number, tache: (r: number) => number[]) => { const soleil = dalle.map(v => v * SOL_JOUR * alb / DALLE), es = ecran(soleil), o = ombreSurSol(alb * SOL_JOUR), sol = ecran(soleil.map((v, i) => v / SOL_SOLEIL_JOUR[i] * o[i])), t = tache(texel(alb)), ta = es.map((v, i) => v * t[i]);
@@ -130,7 +132,9 @@ describe('B290 : les taches d\'ombre s\'accordent aux ombres cuite et dynamique 
     const bloc = sh.fragmentShader.slice(sh.fragmentShader.indexOf('#include <dithering_fragment>'));
     expect(bloc).not.toContain('pow('); expect(bloc.match(/texture2D/g)!.length).toBe(1); expect(bloc).toContain('vec2 sk = vSol.z < 0.5 || vSol.z > 3.5 ? texture2D( solCuit, vSol.xy ).rg : vec2( 0.0 );');
     expect(sh.fragmentShader).not.toContain('uniform vec3 solOmbre');
-    expect(sh.vertexShader.match(/pow\( solOmbre \* vec3/g)!.length).toBe(1); expect(sh.vertexShader).toContain('vOmB = pow( solOmbre * tachePave, vec3(');
+    // (T436) élevées à l'exposant de l'écran après la part de soleil laissée par le nuage, lue une fois par tache, au sommet
+    expect(sh.vertexShader.match(/oA = solOmbre \* vec3/g)!.length).toBe(1); expect(sh.vertexShader).toContain('oB = solOmbre * tachePave;'); expect(sh.vertexShader.match(/pow\(/g)!.length).toBe(2);
+    expect(sh.vertexShader.match(/texture2D\( uNuages/g)!.length).toBe(1); expect(sh.uniforms.uNuage).toBe(NUAGE_U.uNuage);
     expect(sh.vertexShader).toContain('uniform vec3 tachePave;'); expect(sh.uniforms.tachePave).toBe(TACHE_PAVE);
     // hors de la place, la tache ne lit toujours rien (T185)
     expect(sh.vertexShader).toContain('? 2.0 : aTuile');

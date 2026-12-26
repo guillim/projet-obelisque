@@ -156,7 +156,7 @@ describe('à pied', () => {
     for (const r of [va, vient]) expect(r.saut).toBeLessThan(V * DT + 0.02);
     expect(max).toEqual({ chargees: 2, vues: 2 }); expect(retraits).toEqual([]);
     expect(demandes.length).toBe(7);   // royale, a, b, c, puis au retour a, royale : une demande chacune, et b restée ouverte
-  }, 60000);
+  });
   it('la porte reste fermée tant que la suivante n\'est pas prête : la barrière fait signe, puis s\'enfonce, et alors seulement l\'aire s\'ouvre', async () => {
     const s = makeWalker(5, 150, 0); await aller(s, 5, 300, 12, marche); retard = 7; await aller(s, 0, 610, 12, marche);
     const mur = 662 - WALKER_R, porte = () => objet('zone-royale-porte-essai-a'), hauteur = () => porte().matrix.elements[13], h = [];
@@ -167,7 +167,7 @@ describe('à pied', () => {
     let y = hauteur(), plus = 0, passe = 0;
     for (let i = 0; i < 60 * 4 && !passe; i++) { marche(s, 0, 1, 12); const vis = porte().visible; if (s.y > mur + 0.01) passe = 1, expect(vis).toBe(false); pas(s); if (porte().visible) { plus = Math.max(plus, Math.abs(hauteur() - y)); y = hauteur(); } if (i % 4 === 0) await souffler(); }
     expect(passe).toBe(1); expect(plus).toBeLessThan(0.2); expect(objet('zone-essai-a-porte').visible).toBe(false);
-  }, 30000);
+  });
   it('au fond, la place n\'est plus dessinée (sansPlace), sauf ce qui bouge ; la vue lointaine remplace la rue fermée ; tout revient', async () => {
     const vues = () => ['banc-de-la-place', 'royale-murs', 'lointain-ville'].map(n => { const o = objet(n); return o.visible && o.layers.test(camera.layers); });
     const s = makeWalker(5, 120, 0); await parcours(s, TRAJET.slice(0, 3), 12, marche);
@@ -182,14 +182,14 @@ describe('à pied', () => {
     camera.quaternion.setFromEuler(new THREE.Euler(0, Math.PI, 0)); expect(chargee(R)).toBe(false);
     await parcours(s, [...TRAJET].reverse().slice(1), 12, marche); expect(vues()).toEqual([true, chargee(R) ? false : true, true]);
     camera.quaternion.identity();
-  }, 60000);
+  });
   it('demi-tour à la porte, vingt fois : rien ne recharge, rien ne bat', async () => {
     const s = makeWalker(5, 120, 0); await parcours(s, TRAJET.slice(0, 3), 12, marche); await aller(s, 0, 670, 12, marche); const n = demandes.length;
     for (let i = 0; i < 20; i++) { await aller(s, 0, 655, 12, marche); await aller(s, 0, 667, 12, marche); }
     expect(demandes.length).toBe(n); expect([vue(R), vue(A)]).toEqual([true, true]); expect(retraits).toEqual([]);
     // T441 : les deux rues montrées sont peuplées, pas seulement celle d'où l'on vient
     expect(viesOuvertes().length).toBe(2);
-  }, 30000);
+  });
 });
 
 describe('le chemin du retour ne se ferme jamais', () => {
@@ -198,17 +198,17 @@ describe('le chemin du retour ne se ferme jamais', () => {
     const s = await auFond(); permis = false; force = true; niveau = 0;
     await parcours(s, [...TRAJET].reverse().slice(1), 12, marche);
     expect(ici).toBe(-1); await rester(s, 25); expect(TOUTES.map(etat)).toEqual(['repos', 'repos', 'repos', 'repos', 'repos']);
-  }, 60000);
+  });
   it('un paquet abîmé plus de trois fois : nouvel essai toutes les 30 s, sans fin, et l\'on passe dès qu\'il est lisible', async () => {
     const s = await auFond(); await parcours(s, [...TRAJET].reverse().slice(1, 6), 12, marche); expect([ici, chargee(R)]).toEqual([A, false]); casse = 'royale'; await aller(s, 0, 690, 12, marche);
     await rester(s, 130); expect(E('royale').echecs).toBeGreaterThan(3); expect(ici).toBe(A);
     casse = ''; await rester(s, 32); await parcours(s, [[0, 645], [5, 620]], 12, marche); expect(ici).toBe(R);
-  }, 60000);
+  });
   it('serveur d\'un niveau d\'avant : essai-a s\'ouvre, essai-b non, sans signe ni demande', async () => {
     niveau = 3; const s = makeWalker(5, 120, 0); await parcours(s, TRAJET.slice(0, 4), 12, marche);
     for (let i = 0; i < 180; i++) { marche(s, 0, 1, 12); pas(s); if (i % 4 === 0) await souffler(); }
     expect([ici, etat(B), demandes.some(n => n.startsWith('essai-b'))]).toEqual([A, 'repos', false]);
-  }, 60000);
+  });
 });
 
 describe('à 62 m/s', () => {
@@ -218,14 +218,14 @@ describe('à 62 m/s', () => {
     const vient = await parcours(s, [...TRAJET.slice(0, 5)].reverse(), 62, file); expect(ici).toBe(-1);
     for (const r of [va, vient]) { expect(r.saut).toBeLessThan(62 * DT + 1e-6); expect(r.retenu).toBe(0); }
     expect(max).toEqual({ chargees: 2, vues: 2 }); expect(retraits).toEqual([]);
-  }, 60000);
+  });
   it('vers la porte oblique, à 112 m de la précédente : la barrière retient le temps du chargement, 5 s au plus, dans les deux sens', async () => {
     const s = { x: 5, y: -60, h: 0, vx: 0, vy: 0 }; retard = 0.8;
     const va = await parcours(s, TRAJET.slice(1), 62, file); expect(ici).toBe(C);
     const vient = await parcours(s, [...TRAJET].reverse().slice(1), 62, file); expect(ici).toBe(-1);
     for (const r of [va, vient]) { expect(r.saut).toBeLessThan(62 * DT + 1e-6); expect(r.retenu).toBeLessThan(5 * 60); }
     expect(max).toEqual({ chargees: 2, vues: 2 }); expect(retraits).toEqual([]);
-  }, 60000);
+  });
 });
 
 describe('ce qui bouge', () => {
@@ -238,21 +238,21 @@ describe('ce qui bouge', () => {
     // mon joueur loin de la voiture et de sa place de départ
     await aller(s, 5, 420, 12, marche); await rester(s, 62); expect(M.rentrees).toEqual([0]);
     await rester(s, 21); expect(chargee(A)).toBe(false); expect(max.vues).toBe(2); expect(retraits).toEqual([]);
-  }, 60000);
+  });
   it('voiture laissée rue Royale : j\'entre quand même dans essai-c, trois zones simulées, deux dessinées ; de retour, la rue est là', async () => {
     M.net.online = true; const s = makeWalker(5, 120, 0), k = M.cars[0].s; await parcours(s, TRAJET.slice(0, 2), 12, marche); k.x = 3; k.y = 400;
     await parcours(s, TRAJET.slice(2), 12, marche);
     expect([ici, chargee(R), vue(R), vue(A), vue(B), vue(C)]).toEqual([C, true, false, false, false, true]); expect([k.x, k.y]).toEqual([3, 400]); expect(dansAire(k.x, k.y, 1)).toBe(true);
     await parcours(s, [...TRAJET].reverse().slice(1, 8), 12, marche); expect([ici, vue(R)]).toEqual([R, true]);
     expect(max).toEqual({ chargees: 3, vues: 2 }); expect(retraits).toEqual([]); expect(demandes.filter(n => n.startsWith('royale')).length).toBe(1);
-  }, 60000);
+  });
   it('un autre joueur dans essai-a la tient ouverte quand je reviens sur la place, et elle m\'attend', async () => {
     const s = makeWalker(5, 120, 0); await parcours(s, TRAJET.slice(0, 4), 12, marche); M.remotes.push({ x: 5, y: 830 });
     await parcours(s, [[0, 645], [5, 620], [5, 120], [-60, -100]], 12, marche); await rester(s, 25);
     expect([etat(R), chargee(A), vue(A)]).toEqual(['repos', true, false]);
     await parcours(s, TRAJET.slice(0, 4), 12, marche); expect([ici, vue(R), vue(A)]).toEqual([A, false, true]);
     expect(demandes.filter(n => n.startsWith('essai-a')).length).toBe(1); expect(retraits).toEqual([]);
-  }, 60000);
+  });
 });
 
 describe('loin de l\'obélisque', () => {

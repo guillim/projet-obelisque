@@ -50,8 +50,8 @@ export const EVENTAILS: readonly Eventail[] = [
   { c: -1.3, w: 1.3, av: 1.5, ar: 2.2, ev: 0, seg: 6, anneaux: [[0.5, 0.5], [1.15, 0]] },   // feu arrière gauche
   { c: -1.3, w: 1.3, av: 1.5, ar: 2.2, ev: 0, seg: 6, anneaux: [[0.5, 0.5], [1.15, 0]] },   // feu arrière droit
 ];
-/** Genre de feux : deux phares (voitures), un seul (moto), aucun phare (monoplace : son seul feu de pluie à l'arrière). */
-export const DEUX = 0, UN = 1, AUCUN = 2;
+/** Genre de feux : deux phares (voitures, et la monoplace depuis T430 : deux blocs au bout de l'aileron avant), un seul (moto). */
+export const DEUX = 0, UN = 1;
 
 // --- Gabarit : sommets d'une voiture dans son repère (avance, écart), niveau (0 à 1), éventail ---
 const gab = (() => {
@@ -181,9 +181,20 @@ export const maillagePhares = (): THREE.Mesh | null => maille;
 const hors = (x: number, y: number) => { const d = Math.max(Math.abs(x) - WORLD.halfW, Math.abs(y) - WORLD.halfH); return Math.max(0, Math.min(1, 1 + d / PHARES.seuil)); };
 /** Les phares allumés de l'image, pour le sol (decor/sol-nuit.ts) et pour ce qui se tient devant : pose, avance du nez, portée (m) jusqu'au
  *  premier solide, niveau fondu avec la distance. Places réutilisées, les plus proches de la caméra d'abord servies par `actifs`. */
-export interface Eclair { x: number; y: number; h: number; nez: number; portee: number; nv: number }
-const eclairs = { n: 0, l: Array.from({ length: PLACES }, (): Eclair => ({ x: 0, y: 0, h: 0, nez: 0, portee: 0, nv: 0 })) };
+export interface Eclair { x: number; y: number; h: number; nez: number; portee: number; nv: number;
+  /** T430 : voitures devant, `nc` triplets [avance depuis le nez, écart à gauche, demi-largeur] : elles coupent la lumière du sol */ nc: number; caches: Float32Array }
+const CACHES = 3;
+const eclairs = { n: 0, l: Array.from({ length: PLACES }, (): Eclair => ({ x: 0, y: 0, h: 0, nez: 0, portee: 0, nv: 0, nc: 0, caches: new Float32Array(CACHES * 3) })) };
 export const eclairsPhares = () => eclairs;
+/** Les voitures suivies qui se tiennent dans le faisceau de `f`, à moins de 30 m. */
+function coupures(f: Feu, e: Eclair, ch: number, sh: number): void {
+  e.nc = 0;
+  for (let i = 0; i < feux.length && e.nc < CACHES; i++) {
+    const o = feux[i]; if (!o || o === f || !o.vu) continue;
+    const dx = o.x - f.x, dy = o.y - f.y, a = dx * ch + dy * sh - e.nez, l = dy * ch - dx * sh; if (a < 1 || a > 30 || Math.abs(l) > 3 + 0.3 * a) continue;
+    const t = Math.abs(Math.sin(o.h - f.h)), k = e.nc++ * 3; e.caches[k] = a; e.caches[k + 1] = l; e.caches[k + 2] = (o.genre === UN ? 0.35 : 0.9) + 1.3 * t;
+  }
+}
 
 /** Écrit les nappes des voitures suivies depuis `debutPhares`, pour une caméra en `cam` (repère du rendu). Renvoie leur nombre. */
 export function poserPhares(cam: THREE.Vector3): number {
@@ -195,8 +206,8 @@ export function poserPhares(cam: THREE.Vector3): number {
     const f = feux[actifs[a]], dx = f.x - cam.x, dz = -f.y - cam.z, d = Math.sqrt(dx * dx + dz * dz);
     const k = f.nv * f.ech * Math.min(1, (PHARES.loin - d) / PHARES.fondu);
     if (k <= 0.004) continue;
-    const ch = Math.cos(f.h), sh = Math.sin(f.h), kAv = f.genre === AUCUN ? 0 : k, kEv = kAv * hors(f.x, f.y), un = f.genre !== DEUX;
-    if (kAv > 0) { const e = eclairs.l[eclairs.n++]; e.x = f.x; e.y = f.y; e.h = f.h; e.nez = f.hx * f.ech; e.portee = f.r; e.nv = kAv; }
+    const ch = Math.cos(f.h), sh = Math.sin(f.h), kAv = k, kEv = kAv * hors(f.x, f.y), un = f.genre !== DEUX;
+    if (kAv > 0) { const e = eclairs.l[eclairs.n++]; e.x = f.x; e.y = f.y; e.h = f.h; e.nez = f.hx * f.ech; e.portee = f.r; e.nv = kAv; coupures(f, e, ch, sh); }
     // force des cinq éventails ; moto : un seul phare, dans l'axe
     force[0] = PHARES.large.a * kEv; force[1] = PHARES.phare.a * kEv * (un ? 1.5 : 1); force[2] = un ? 0 : force[1];
     force[3] = force[4] = (PHARES.rouge.a + (PHARES.rouge.frein - PHARES.rouge.a) * f.frein) * k;
@@ -205,7 +216,7 @@ export function poserPhares(cam: THREE.Vector3): number {
       const e = gab.ev[v], E = EVENTAILS[e], avant = e < 3, larg = un && e === 0 ? 0.75 : 1;
       // centre de l'éventail : devant le phare ou derrière le feu, de son côté
       const cf = (avant ? f.hx : f.tx) + E.c, cs = e === 0 || (un && avant) ? 0 : (e % 2 ? -1 : 1) * (avant ? f.hz * 1.3 : f.tz * 0.7);
-      // éventail éteint (second phare de la moto, phares de la monoplace) : replié sur son centre, aucun pixel
+      // éventail éteint (second phare de la moto) : replié sur son centre, aucun pixel
       const vif = force[e] > 0 ? 1 : 0;
       let lf = (cf + gab.lf[v] * vif) * f.ech;
       const ls = (cs + gab.ls[v] * larg * vif) * f.ech;

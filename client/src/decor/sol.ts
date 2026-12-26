@@ -7,6 +7,7 @@ import { GROUND_GLSL, YCC_GLSL } from '../ycc';
 import { OSM_REF } from '@shared/map-data';
 import { WORLD } from '@shared/world';
 import { aoSol } from '../contact';
+import { surPlat } from './nuages';
 import { OMBRE_CUITE, OMBRE_SOL, OUVERT, ombreUniquePars, SOL_FONCE, SOL_FONCE2, SOL_REFLET, SOL_SOLEIL, SOL_VECU } from '../soleil';
 import { kerbGeometry, kerbMaterial, raisedTops } from '../marks';
 import { lam } from './outils';
@@ -151,9 +152,10 @@ export function contoursLointains(): THREE.Shape[] {
   // T271 : percé aussi sous le jardin des Tuileries, que couvre toujours une autre feuille (`tuileries-loin` ou le sol de la zone) :
   // par les trous que celle-ci a sous ses bassins, on voit alors le reflet, dessiné plus bas
   farNorth.holes.push(new THREE.Path([[118, -144], [535, -144], [560, -60], [560, 60], [535, 152], [118, 152]].map(([x, y]) => new THREE.Vector2(x, y))));
-  // T423 : de part et d'autre de la Madeleine, au-delà des 560 m, les immeubles n'avaient aucun sol : ouverts, on y voyait le ciel
-  const aile = (s: number) => new THREE.Shape([[36, 655], [58, 655], [58, 550], [84, 550], [84, 690], [36, 690]].map(([x, y]) => new THREE.Vector2(x * s, y)));
-  return [farNorth, farSouth, aile(1), aile(-1)];
+  // T423, T425 : de part et d'autre et au nord de la Madeleine, au-delà des 560 m, rien n'était dessiné : immeubles ouverts, ou rue Tronchet
+  // pas encore chargée, on y voyait le ciel
+  const madeleine = new THREE.Shape([[-84, 550], [-58, 550], [-58, 655], [58, 655], [58, 550], [84, 550], [84, 690], [-84, 690]].map(([x, y]) => new THREE.Vector2(x, y)));
+  return [farNorth, farSouth, madeleine];
 }
 /** Sol de la place (texture peinte × détail), bordures, sol lointain percé pour la Seine. */
 export function sols(d: Decor): void {
@@ -209,7 +211,7 @@ ${SOL_RELIEF_GLSL}`);
   // mur de quai de la rive opposée (face tournée vers la place), dans le même maillage : posé dans celui du pont, il en élargissait
   // la sphère englobante à 580 m et le pont n'était plus jamais écarté par le frustum (+1 draw call dans toutes les vues)
   const farWall = new THREE.PlaneGeometry(1120, 3).rotateX(-Math.PI / 2).translate(0, OSM_REF.south.farBankY, -1.5);
-  const far = new THREE.Mesh(mergeGeometries([new THREE.ShapeGeometry(contours), farWall])!, lam(0xb3b0a6)); far.rotation.x = -Math.PI / 2; far.position.y = -0.06; far.name = 't38-sol-lointain'; scene.add(far);
+  const far = new THREE.Mesh(mergeGeometries([new THREE.ShapeGeometry(contours), farWall])!, surPlat(lam(0xb3b0a6))); far.rotation.x = -Math.PI / 2; far.position.y = -0.06; far.name = 't38-sol-lointain'; scene.add(far);
   d.sol = gt; d.detail = detail;
 }
 

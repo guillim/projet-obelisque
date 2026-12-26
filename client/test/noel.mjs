@@ -36,10 +36,10 @@ const gl = await p.evaluate(() => { const g = window.__game, w = g.walker, vit =
 ok('patins : pointe, longue glisse une fois lâché, freinage de côté', pa.vu && pa.equip === 1 && pa.pointe > 7.5 && pa.patins > 2 && gl.loin > 6 && gl.fr > 0.5 && gl.apres < 3, { ...pa, ...gl });
 
 // les promeneurs
-// Paul, 23 déc. : « ça rebondit » (la tête montait et descendait de 26 à 36 cm). Hauteur de ma tête, image par image, à allure établie, suivie par mon bonnet : le dernier posé (renderNoel). Le plus proche de moi pouvait être celui d'un patineur qui me croise.
+// Paul, 23 déc. : « ça rebondit » (la tête montait et descendait de 26 à 36 cm). Hauteur de ma tête, image par image, à allure établie, suivie par mon écharpe (mon bonnet est dessiné avec mon corps, T437) : le dernier posé (renderNoel). Le plus proche de moi pouvait être celui d'un patineur qui me croise.
 for (const [eq, nom] of [[1, 'patins'], [2, 'skis']]) {
   const re = await p.evaluate(eq => { const g = window.__game, w = g.walker, y = []; window.vue = null; g.chausser(eq); g.setWalker({ x: -30, y: 32, h: -1.57, vx: 0, vy: -7 }, -1.57); touche('ArrowUp', true);
-    for (let i = 0; i < 200; i++) { if (eq === 2 && g.foulee.s >= 0.8 && !g.foulee.suivante) g.pousser(); pas(1); if (i < 60) continue; g.render(); if (i < 95) continue; const b = g.scene.getObjectByName('noel-bonnet'), M = b.instanceMatrix.array; const k = b.count - 1; y.push(M[k * 16 + 13]); }
+    for (let i = 0; i < 200; i++) { if (eq === 2 && g.foulee.s >= 0.8 && !g.foulee.suivante) g.pousser(); pas(1); if (i < 60) continue; g.render(); if (i < 95) continue; const b = g.scene.getObjectByName('noel-echarpe'), M = b.instanceMatrix.array; const k = b.count - 1; y.push(M[k * 16 + 13]); }
     touche('ArrowUp', false); return { ampleur: Math.max(...y) - Math.min(...y), secousse: Math.max(...y.slice(2).map((v, i) => Math.abs(v - 2 * y[i + 1] + y[i]) * 3600)) }; }, eq);
   ok(`${nom} : ça glisse sans rebondir (tête à 8 cm près, aucune secousse)`, re.ampleur < 0.08 && re.secousse < 6, re);
 }

@@ -11,7 +11,7 @@ import { fichierPaquet } from './paquet-commite';
 import { inflateRaw } from '../src/blob';
 import { cachee, ECRAN } from '../src/personnages/caches';
 import { PIETON_LOIN, palierPieton, partFoule } from '../src/personnages/pieton-loin';
-import { FENETRE } from '../src/decor/fenetre';
+import { FENETRE, suitesDe } from '../src/decor/fenetre';
 import { OMBRE_CENTRE } from '../src/soleil';
 import { GENRE_JOUEUR, GENRE_PROMENEUR } from '../src/personnages/rendu';
 import { listeFine } from '../src/personnages/foule-fine';
@@ -27,14 +27,18 @@ describe('décor : la fenêtre des grands maillages', () => {
   const viser = (x: number, y: number, deg: number) => { const h = deg * Math.PI / 180, c = Math.cos(h), s = Math.sin(h);
     cam.position.set(x - 4 * c, 2.9, -(y - 4 * s)); cam.lookAt(x + 4 * c, 1.2, -(y + 4 * s)); cam.updateMatrixWorld(); champ.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     M.world.update(12, x, y); S.updateMatrixWorld(); S.onBeforeRender(M.renderer, S, cam, null as never, null as never, null as never); };
+  /** Triangles d'un exemplaire de `m`, entre `onBeforeRender` et `onAfterRender` : la plage de three, ou les suites de T432. */
+  const envoyes = (m: THREE.Mesh) => { const N = m.geometry.index?.count ?? m.geometry.attributes.position.count; return suitesDe(m).reduce((n, [d, k]) => n + Math.max(0, Math.min(N, d + k) - d) / 3, 0); };
   /** Triangles que three enverrait pour la vue courante (décor seul), et les maillages dessinés. */
   const compter = () => { let tri = 0; const l: THREE.Mesh[] = [];
-    S.traverseVisible(o => { const m = o as THREE.InstancedMesh; if (!m.isMesh || /^(foule|proche|accessoires)/.test(m.name) || m.frustumCulled && !champ.intersectsObject(m)) return;
+    S.traverseVisible(o => { const m = o as THREE.InstancedMesh; if (!m.isMesh || /^(foule|proche|accessoires|lot-)/.test(m.name) || m.frustumCulled && !champ.intersectsObject(m)) return;
       m.onBeforeRender(M.renderer, S, cam, m.geometry, m.material as THREE.Material, null as never);
-      const g = m.geometry, n = Math.min(g.index?.count ?? g.attributes.position.count, g.drawRange.start + g.drawRange.count) - g.drawRange.start; if (n > 0) { tri += n / 3 * (m.isInstancedMesh ? m.count : 1); l.push(m); }
+      const n = envoyes(m) * (m.isInstancedMesh && suitesDe(m).length < 2 ? m.count : 1); if (n > 0) { tri += n; l.push(m); }
       m.onAfterRender(M.renderer, S, cam, m.geometry, m.material as THREE.Material, null as never); });
     return { tri, l }; };
-  beforeAll(async () => { await import('../src/jeu/crochets'); M = await import('../src/jeu/monde'); await import('../src/jeu/rendu'); S = M.scene; M.world.hater(); }, 120000);
+  beforeAll(async () => { await import('../src/jeu/crochets'); M = await import('../src/jeu/monde'); await import('../src/jeu/rendu'); S = M.scene; M.world.hater();
+    // le corps du joueur, tiré au hasard au chargement (11 000 à 13 500 triangles selon le modèle), n'est pas du décor : compté, il faisait passer ou échouer le plafond au hasard
+    let corps = 0; S.traverse(o => { if ((o as THREE.Mesh).geometry?.attributes.aFw && !o.name) { o.name = 'proche-integre'; corps++; } }); expect(corps).toBeGreaterThan(0); });
   const VUES = [[78, -64, 135], [65, -64, 180], [52, 157, 270], [0, 0, 0], [-65, -38, 0], [-90, 100, 300], [100, 0, 225]];
   const FENETRES = ['ornements', 'chantiers', 'mobilier-fixe', 'palais-pierre', 'looping', 't46-jardins', 'nuit-flaques', 'festival-corps', 'festival-lumieres', 't230-ailes'];
   it('tout triangle dont un bout peut être dans l’image est dans la plage dessinée ; la plage est rendue après', async () => {
@@ -42,29 +46,35 @@ describe('décor : la fenêtre des grands maillages', () => {
     const A = new THREE.Vector4(), Q = new THREE.Matrix4(); let coupes = 0;
     for (const [x, y, d] of VUES) { viser(x, y, d);
       for (const nom of FENETRES) { const m = S.getObjectByName(nom) as THREE.InstancedMesh, g = m.geometry, I = g.index!, p = g.attributes.position, avant = { ...g.drawRange };
-        m.onBeforeRender(M.renderer, S, cam, g, m.material as THREE.Material, null as never); const { start, count } = g.drawRange; m.onAfterRender(M.renderer, S, cam, g, m.material as THREE.Material, null as never);
+        m.onBeforeRender(M.renderer, S, cam, g, m.material as THREE.Material, null as never); const S9 = suitesDe(m), count = S9.reduce((n, q) => n + q[1], 0); m.onAfterRender(M.renderer, S, cam, g, m.material as THREE.Material, null as never);
         expect({ ...g.drawRange }, nom).toEqual(avant);
-        const cle = (k: number) => I.getX(k) * 1e6 + I.getX(k + 1), dedans = new Set<number>(); for (let k = start; k < Math.min(I.count, start + count); k += 3) dedans.add(cle(k));
+        const cle = (k: number) => I.getX(k) * 1e6 + I.getX(k + 1), dedans = new Set<number>(); for (const [d, n] of S9) for (let k = d; k < d + n; k += 3) dedans.add(cle(k));
         Q.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(m.matrixWorld); if (m.isInstancedMesh) Q.multiply(new THREE.Matrix4().fromArray(m.instanceMatrix.array));
         const code = new Uint8Array(p.count); for (let v = 0; v < p.count; v++) { A.set(p.getX(v), p.getY(v), p.getZ(v), 1).applyMatrix4(Q); code[v] = (A.x < -A.w ? 1 : 0) | (A.x > A.w ? 2 : 0) | (A.y < -A.w ? 4 : 0) | (A.y > A.w ? 8 : 0) | (A.z < -A.w ? 16 : 0) | (A.z > A.w ? 32 : 0); }
-        const a = avant.start, z = Math.min(I.count / 2, avant.start + avant.count); let perdus = 0;
-        for (let k = a; k < z; k += 3) if (!(code[I.getX(k)] & code[I.getX(k + 1)] & code[I.getX(k + 2)]) && !dedans.has(cle(k))) { const [i, j, l] = [0, 1, 2].map(q => I.getX(k + q)); if (p.getX(i) !== p.getX(j) || p.getZ(i) !== p.getZ(l) || p.getY(i) !== p.getY(l) || p.getY(i) !== p.getY(j)) perdus++; }
+        const oeil = cam.position.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(m.matrixWorld, m.isInstancedMesh ? new THREE.Matrix4().fromArray(m.instanceMatrix.array) : new THREE.Matrix4()).invert()), pt = (v: number) => new THREE.Vector3().fromBufferAttribute(p as THREE.BufferAttribute, v);
+        // T432 : un triangle vu de dos, d'une matière à une face, n'a pas à partir (le GPU le jetterait), ni un triangle plat
+        const deDos = (i: number, j: number, l: number) => { const T = new THREE.Triangle(pt(i), pt(j), pt(l)); return T.getArea() === 0 || (m.material as THREE.Material).side === THREE.FrontSide && T.getNormal(new THREE.Vector3()).dot(oeil.clone().sub(T.a)) < 0; };
+        const a = avant.start, z = Math.min(I.count, avant.start + avant.count); let perdus = 0;
+        for (let k = a; k < z; k += 3) if (!(code[I.getX(k)] & code[I.getX(k + 1)] & code[I.getX(k + 2)]) && !dedans.has(cle(k)) && !deDos(I.getX(k), I.getX(k + 1), I.getX(k + 2))) { const [i, j, l] = [0, 1, 2].map(q => I.getX(k + q)); if (p.getX(i) !== p.getX(j) || p.getZ(i) !== p.getZ(l) || p.getY(i) !== p.getY(l) || p.getY(i) !== p.getY(j)) perdus++; }
         expect(perdus, `${nom} en ${x}, ${y}, ${d}°`).toBe(0); if (count < z - a) coupes++; } }
     expect(coupes, 'et la fenêtre sert').toBeGreaterThan(25);
-  }, 60000);
+  });
   it('un bloc réécrit hors de sa boîte (lisse levée, vantail ouvert) reste dessiné', async () => {
     const m = S.getObjectByName('chantiers') as THREE.Mesh, g = m.geometry, p = g.attributes.position;
     const { elargir } = await import('../src/decor/fenetre'), garde = [p.getX(0), p.getY(0), p.getZ(0)];
     // un sommet parti à 300 m au-dessus : vu d'une caméra qui ne regarde que là, son triangle est dessiné
-    p.setXYZ(0, 0, 300, 0); const haut = () => { cam.position.set(0, 300, 8); cam.lookAt(0, 300, 0); cam.updateMatrixWorld(); m.onBeforeRender(M.renderer, S, cam, g, m.material as THREE.Material, null as never); const n = g.drawRange.count; m.onAfterRender(M.renderer, S, cam, g, m.material as THREE.Material, null as never); return n; };
+    p.setXYZ(0, 0, 300, 0); const haut = () => { cam.position.set(0, 300, 8); cam.lookAt(0, 300, 0); cam.updateMatrixWorld(); m.onBeforeRender(M.renderer, S, cam, g, m.material as THREE.Material, null as never); const n = envoyes(m); m.onAfterRender(M.renderer, S, cam, g, m.material as THREE.Material, null as never); return n; };
     expect(haut()).toBe(0); elargir(g, 0, 1); expect(haut()).toBeGreaterThan(0); p.setXYZ(0, garde[0], garde[1], garde[2]);
   });
   it('potelets et colonnes : ceux en vue seulement, à leur place, et qui les renverse retrouve sa matrice', () => {
-    viser(78, -64, 135); const tries = S.children.filter((o): o is THREE.InstancedMesh => (o as THREE.InstancedMesh).isInstancedMesh && Object.prototype.hasOwnProperty.call(o, 'getMatrixAt')); expect(tries.length).toBeGreaterThanOrEqual(5);
+    viser(78, -64, 135); const tries = S.children.filter((o): o is THREE.InstancedMesh => (o as THREE.InstancedMesh).isInstancedMesh && Object.prototype.hasOwnProperty.call(o, 'getMatrixAt') && !(o as THREE.InstancedMesh).instanceColor);   // les arbres : t432.test.ts
+     expect(tries.length).toBeGreaterThanOrEqual(5);
     const A = new THREE.Matrix4(), V = new THREE.Sphere(); let ecartes = 0;
-    for (const im of tries) { const total = im.count, R: string[] = []; for (let i = 0; i < total; i++) { im.getMatrixAt(i, A); V.copy(im.geometry.boundingSphere!).applyMatrix4(A); if (champ.intersectsSphere(V)) R.push(A.elements.map(v => Math.fround(v)).join()); }
+    for (const im of tries) { const total = im.count, R: string[] = [], Q = im.geometry.attributes.position, W = new THREE.Vector3(); let proches = 0; for (let i = 0; i < total; i++) { im.getMatrixAt(i, A); V.copy(im.geometry.boundingSphere!).applyMatrix4(A); if (!champ.intersectsSphere(V)) continue; proches++;
+        // T432 : la boule d'un réverbère déborde de plusieurs mètres ; doit partir qui a un sommet dans l'image
+        for (let k = 0; k < Q.count; k++) if (champ.containsPoint(W.fromBufferAttribute(Q, k).applyMatrix4(A))) { R.push(A.elements.map(v => Math.fround(v)).join()); break; } }
       im.onBeforeRender(M.renderer, S, cam, im.geometry, im.material as THREE.Material, null as never); const n = im.count, L = Array.from({ length: n }, (_, k) => Array.from(im.instanceMatrix.array.slice(k * 16, k * 16 + 16)).join()); im.onAfterRender(M.renderer, S, cam, im.geometry, im.material as THREE.Material, null as never);
-      expect(im.count).toBe(total); for (const r of R) expect(L).toContain(r); expect(n).toBeLessThanOrEqual(R.length + 3); ecartes += total - n; }
+      expect(im.count).toBe(total); for (const r of R) expect(L).toContain(r); expect(n).toBeLessThanOrEqual(proches + 3); ecartes += total - n; }
     expect(ecartes).toBeGreaterThan(50);
     const im = tries.find(o => o.count > 5)!, M1 = new THREE.Matrix4().makeTranslation(1, 2, 3), M0 = new THREE.Matrix4(); im.getMatrixAt(5, M0); im.setMatrixAt(5, M1); im.getMatrixAt(5, A); expect(A.elements).toEqual(M1.elements); im.setMatrixAt(5, M0);
   });
@@ -75,8 +85,10 @@ describe('décor : la fenêtre des grands maillages', () => {
     avec.forEach((n, k) => { expect(n, VUES[k].join()).toBeLessThanOrEqual(PLAFOND[k]); expect(sans[k], 'le plafond échoue sans la fenêtre').toBeGreaterThan(PLAFOND[k]); });
   });
 });
-// mesuré le 25 déc. (plus 2 %) : voir T391_MESURE
-const PLAFOND = [280500, 253500, 328000];
+// mesuré le 26 déc. sans les corps des gens, le même compte à chaque lancement : 255 706, 231 943 et 302 962 avant T432, 205 731, 168 373 et
+// 232 077 depuis (blocs vus de dos écartés, suites en un seul appel, fontaines et colonnes allégées au loin) ; plus 1 %
+// T433 : 202 061, 165 577 et 226 397, la voiture, la monoplace et la moto du départ garées ailleurs (remises à leur ancienne place, l'essai passe)
+const PLAFOND = [204100, 167200, 228500];
 
 describe('gens : promeneurs éloignés, ombre portée, toile de fond', () => {
   const N = 6; let b: Banc; const cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500), noms = (re: RegExp) => b.S.children.filter((o): o is THREE.InstancedMesh => re.test(o.name));
@@ -97,7 +109,7 @@ describe('gens : promeneurs éloignés, ombre portée, toile de fond', () => {
   });
   it('dans sa pose : chaque os du corps de foule est celui du corps complet, au même endroit', () => {
     image(20); image(33); const m = noms(/^foule-\d-\d$/).find(o => o.count)!, s = +m.name[6], sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
-    (m.material as THREE.Material).onBeforeCompile(sh as never, null as never); const T = sh.uniforms.uBones.value.image as { data: Float32Array; width: number }, r = (m.geometry.getAttribute('aRow') as THREE.BufferAttribute).getX(0) * T.width * 4, I = new THREE.Matrix4(), A = new THREE.Matrix4(), R = new THREE.Vector3(), p = new THREE.Vector3(); m.getMatrixAt(0, I);
+    (noms(/^lot-foule-0$/)[0].material as THREE.Material).onBeforeCompile(sh as never, null as never); const T = sh.uniforms.uBones.value.image as { data: Float32Array; width: number }, r = (m.geometry.getAttribute('aRow') as THREE.BufferAttribute).getX(0) * T.width * 4, I = new THREE.Matrix4(), A = new THREE.Matrix4(), R = new THREE.Vector3(), p = new THREE.Vector3(); m.getMatrixAt(0, I);
     // sa ligne d'os est après uVifs, la dernière ligne des boucles de la foule avant : le contraste des corps lointains (T262), que son corps du paquet n'a pas, ne s'applique qu'au public
     const ligne = (m.geometry.getAttribute('aRow') as THREE.BufferAttribute).getX(0), u = (sh.uniforms.uVifs.value as THREE.Vector2).x, h = (sh.uniforms.uBones.value.image as { height: number }).height;
     expect(ligne).toBeGreaterThan(u); expect(ligne - u).toBeLessThan(1); expect(u).toBeGreaterThan(h * 0.5); expect((sh as unknown as { vertexShader: string }).vertexShader).toMatch(/vif = step\( uVifs\.x, aRow\.x \), loinF = .* \* \( 1\.0 - vif \* uVifs\.y \);/);
@@ -120,7 +132,7 @@ describe('gens : promeneurs éloignés, ombre portée, toile de fond', () => {
       for (const v of new Set(l1)) { pt(v, A); let m = Infinity; for (let k = 0; k < ix.length; k += 3) { pt(ix[k], T.a); pt(ix[k + 1], T.b); pt(ix[k + 2], T.c); T.closestPointToPoint(A, Q); m = Math.min(m, Q.distanceTo(A)); } d.push(m * 1000); }
       // un pixel à 13,5 m : 594 lignes à x2 pour 2 × 13,5 × tan 30°
       d.sort((x, y) => x - y); const p95 = d[Math.floor(d.length * 0.95)], px = 2 * 13500 * Math.tan(cam.fov * Math.PI / 360) / 594; dire(mo.nom, '95 % des sommets à moins de', p95.toFixed(1), 'mm, pixel', px.toFixed(1), 'mm'); expect(p95, mo.nom).toBeLessThan(px); });
-  }, 60000);
+  });
   it('toile de fond : qui est déclaré caché l’est en entier, et le test cache vraiment', () => {
     let caches = 0, bords = 0; const g = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
     for (let k = 0; k < 20000; k++) { const cx = 60 + 22 * g(k), dos = k % 2 ? -1 : 1, cy = ECRAN.y + dos * (0.5 + 12 * g(k + 0.1)), cz = 1 + 4 * g(k + 0.2), x = 58 + 26 * g(k + 0.3), y = ECRAN.y - dos * (0.2 + 14 * g(k + 0.4)); if (!cachee(cx, cy, cz, x, y, 0)) continue; caches++;

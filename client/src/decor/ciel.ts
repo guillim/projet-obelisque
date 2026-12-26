@@ -42,7 +42,7 @@ export const TEINTE_T36: [number, number, number] = [1, 1, 1];
 
 /** Bruit fractal répétable (S × S, 5 octaves de bruit de valeur sur un réseau périodique), lu en bilinéaire avec des coordonnées
  *  en tuiles : la matière des nuages, calculée une fois puis lue une dizaine de fois par pixel du ciel. */
-function fbmTuile(S: number, seed: number): (x: number, y: number) => number {
+export function fbmTuile(S: number, seed: number): (x: number, y: number) => number {
   const r = rng(seed), F = new Float32Array(S * S), M = S - 1;
   let amp = 0.5, tot = 0;
   for (let o = 0, n = 8; o < 5; o++, n *= 2, amp *= 0.42) {

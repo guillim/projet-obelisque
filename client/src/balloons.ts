@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundSmooth } from '@shared/world';
 import { hypot } from '@shared/maths';
+import { listeDeLoin } from './decor/fenetre';
 
 const STRING = 1.6;           // m de ficelle sous le cœur
 const POST_H = 1.2;          // m : hauteur du poteau (la ficelle est nouée en haut)
@@ -15,13 +16,15 @@ const HAND = 2.05;            // m au-dessus des pieds : mains tendues au-dessus
 // Ficelle penchée contre la dérive (T224, B295) : rad par m/s, au plus PENCHE_MAX (11°) ; suivie en PENCHE_S s environ, donc sans
 // à-coup quand le ballon part, vire ou bute ; une fois lâché, il se redresse dans le même temps
 const PENCHE_V = 0.075, PENCHE_MAX = 0.19, PENCHE_S = 0.45, PENCHE_N = 24;
+/** Au-delà (m de la caméra), un cœur de 256 triangles au lieu de 840 : il fait moins de 14 pixels de large. */
+export const BALLON_LOIN = 30;
 const FLOAT_S = 9;            // s : durée de vie d'un ballon qui s'envole
 
 // Cœur bombé (ballon en aluminium) : une sphère dont l'équateur est amené sur la courbe de cœur classique
 // (x = 16 sin³t, y = 13 cos t − 5 cos 2t − 2 cos 3t − cos 4t) et l'épaisseur aplatie (14 cm, gonflé) ; pointe en bas, 55 cm de large.
 // (Sans ExtrudeGeometry : la page n'embarque pas le code des formes et de la triangulation de Three.js.)
-function heartGeometry(): THREE.BufferGeometry {
-  const sp = new THREE.SphereGeometry(1, 30, 16).rotateX(Math.PI / 2); sp.deleteAttribute('uv'); sp.deleteAttribute('normal');
+function heartGeometry(tour = 30, haut = 16): THREE.BufferGeometry {
+  const sp = new THREE.SphereGeometry(1, tour, haut).rotateX(Math.PI / 2); sp.deleteAttribute('uv'); sp.deleteAttribute('normal');
   const g = mergeVertices(sp), pos = g.attributes.position, k = 0.55 / 32;   // couture de la sphère soudée : normales lisses
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), r = Math.hypot(x, y), t = Math.atan2(x, y), st = Math.sin(t);
@@ -55,10 +58,10 @@ export interface BalloonFx {
 
 export function buildBalloons(scene: THREE.Scene, spots: readonly [number, number][], max: number): BalloonFx {
   // Origine du maillage : le bas de la ficelle ; le cœur au-dessus, pointe vers le bas
-  const heart = colored(heartGeometry().translate(0, STRING - 0.02, 0), 0xd3172f);
+  const [heart, loin] = [heartGeometry(), heartGeometry(16, 9)].map(g => colored(g.translate(0, STRING - 0.02, 0), 0xd3172f));
   const string = colored(new THREE.CylinderGeometry(0.005, 0.005, STRING, 3, 1, true).translate(0, STRING / 2, 0), 0xf2efe8);
   const knot = colored(new THREE.SphereGeometry(0.03, 5, 3).translate(0, STRING + 0.02, 0), 0xa80f22);
-  const geo = mergeGeometries([heart, string, knot])!;
+  const geo = mergeGeometries([heart, string, knot, loin, string, knot])!;
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.5, envMapIntensity: 1.3 });
   // Face (+z local) tournée vers la caméra autour de la verticale, avant le balancement de l'instance ; normales comprises
   mat.onBeforeCompile = sh => {
@@ -67,7 +70,8 @@ export function buildBalloons(scene: THREE.Scene, spots: readonly [number, numbe
       mat3 bRot = mat3( bc, 0.0, -bs, 0.0, 1.0, 0.0, bs, 0.0, bc ); objectNormal = bRot * objectNormal;`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n      transformed = bRot * transformed;');
   };
-  const im = new THREE.InstancedMesh(geo, mat, max); im.count = 0; im.frustumCulled = false; im.castShadow = false; scene.add(im);
+  const im = new THREE.InstancedMesh(geo, mat, max); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.name = 'ballons'; scene.add(im);
+  listeDeLoin(im, [heart, string, knot].reduce((s, g) => s + g.attributes.position.count, 0), BALLON_LOIN);   // T432
   // Poteaux : fût vert sombre à boule, comme le mobilier parisien (un par emplacement)
   const postGeo = mergeGeometries([
     colored(new THREE.CylinderGeometry(0.035, 0.045, POST_H, 8, 1).translate(0, POST_H / 2, 0), 0x26332c),

@@ -88,19 +88,24 @@ export const COINS: [number, number][] = [[38, 0], [38, 55], [0, 98], [-38, 55],
 export const HUG_RANGE = 2.3;
 
 // [x, y, cap, couleur]
-// Garées le long du terre-plein (quatre, et la monoplace) et le long des anciens fossés (deux), à l'écart des files.
+// Garées le long du terre-plein (trois) et le long des anciens fossés (deux), à l'écart des files ; la première, la monoplace et la
+// moto au sud-est de l'obélisque (T433) : chacune a sa colonne libre vers le nord, aucune n'est devant une autre. Elles tiennent
+// entre les pièces du festival et le cube, qui apparaissent la nuit (festival.test.ts, cube.test.ts).
 export const CAR_SPAWNS: [number, number, number, number][] = [
-  [19.5, -40, Math.PI / 2, 0xd8583f],
+  [27, -44, Math.PI / 2, 0xd8583f],
   [-19.5, 34, -Math.PI / 2, 0x3f78c9],
   [19.5, 30, Math.PI / 2, 0xf0d9a0],
   [-19.5, -46, -Math.PI / 2, 0x5aa469],
   [51.2, 58, Math.PI / 2, 0x8e6fc9],
   [-51.2, -34, -Math.PI / 2, 0x3fb3a6],
-  [19.5, -30.5, Math.PI / 2, 0x1230a8],
-  [19.5, -24.5, Math.PI / 2, 0x0f9c50],
+  [31, -35, Math.PI / 2, 0x1230a8],
+  [18.5, -36, Math.PI / 2, 0x0f9c50],
 ];
-export const F1_SLOT = 6;   // la monoplace, plus rapide (F1_CAR, shared/car.ts) : devant la voiture à côté de laquelle on commence
-export const MOTO_SLOT = 7;   // la moto de course (MOTO_CAR), devant la monoplace
+/** T433 — où étaient les voitures jusqu'au 26 déc. : un serveur pas encore redéployé les annonce encore là (rangs 0, 6 et 7 l'une
+ *  derrière l'autre), et le mobilier est tiré autour d'elles (DEGAGES, world.ts). */
+export const CAR_SPAWNS_AVANT: readonly (readonly [number, number])[] = CAR_SPAWNS.map(([x, y], i) => i === 0 ? [19.5, -40] : i === 6 ? [19.5, -30.5] : i === 7 ? [19.5, -24.5] : [x, y]);
+export const F1_SLOT = 6;   // la monoplace, plus rapide (F1_CAR, shared/car.ts) : à droite de la voiture à côté de laquelle on commence
+export const MOTO_SLOT = 7;   // la moto de course (MOTO_CAR), à gauche du passage
 
 // T21 : places de réserve pour les voitures prises à la circulation ; une fois prise, une voiture automatique devient une voiture
 // partagée comme les autres. Cachées hors du monde tant qu'elles ne servent pas. Plafond du parc : 7 + 4 + 14 = 25 voitures.
@@ -123,11 +128,17 @@ export function pickSpare(cars: readonly { x: number; y: number; owner: number }
 
 export const PLAYER_COLORS = [0xe9b548, 0xd8583f, 0x3f78c9, 0x5aa469, 0x8e6fc9, 0x3fb3a6, 0xe07fa5, 0xf2f2f2];
 
-// Point d'apparition à pied : à côté d'une voiture, décalé selon l'identifiant. MAX_PLAYERS places distinctes (le serveur ne donne
-// jamais à deux joueurs présents des numéros de même reste) : trois de front, puis, au-delà de 24, les mêmes 1,6 m plus loin.
-// Les 18 premières servent aussi à dégager le décor (world.ts, ambiance.ts) : ne pas les déplacer.
+// Point d'apparition à pied (T433) : un groupe par voiture partagée, tourné pour que l'obélisque soit dans l'image, sur le côté ; le
+// passage droit devant est libre et longe la voiture, à portée de MONTER en deux secondes de course. [x, y, cap] de la première place
+// du groupe. Celui de la voiture 0 est la première image du jeu : à 64 m de l'obélisque, la pointe entre dans le cadre.
+const DEPARTS: readonly (readonly [number, number, number])[] = [
+  [27.8, -58, 1.83], [-17, 47, -1.54], [23, 43, -1.62], [-16.5, -59, 1.57], [48.6, 71, -1.65], [-49.5, -47, 1.42], [30.6, -45.2, 1.83], [21.9, -45, 1.55],
+];
+// MAX_PLAYERS places distinctes (le serveur ne donne jamais à deux joueurs présents des numéros de même reste) : trois de front à
+// 0,9 m, puis, au-delà de 24, les mêmes 1,6 m derrière. Le mobilier n'est pas tiré autour d'elles (DEGAGES, world.ts) : depart.test.ts
+// vérifie qu'elles en sont dégagées.
 export function spawnPoint(id: number): [number, number, number] {
-  const k = id % MAX_PLAYERS, [x, y] = CAR_SPAWNS[k % CAR_SPAWNS.length];
-  const side = x >= 0 ? 1 : -1;
-  return [x + side * (2.7 + (Math.floor(k / CAR_SPAWNS.length) % 3) * 0.9), y - 1.2 + (k >= 3 * CAR_SPAWNS.length ? 1.6 : 0), side > 0 ? Math.PI : 0];
+  const k = id % MAX_PLAYERS, n = DEPARTS.length, [x, y, h] = DEPARTS[k % n], g = [0, 0.9, -0.9][Math.floor(k / n) % 3], r = k >= 3 * n ? 1.6 : 0;
+  const c = det.cos(h), s = det.sin(h);
+  return [x - c * r - s * g, y - s * r + c * g, h];
 }

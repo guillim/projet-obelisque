@@ -57,7 +57,7 @@ describe('T194 : le bout de la voie rue Royale est derrière le coin', () => {
     const b = passages(LANES_AVANT), a = passages(LANES), total = x => x[0] + x[1], perte = 1 - total(a) / total(b);
     console.log('passages/min avant', b.map(x => x.toFixed(3)), 'après', a.map(x => x.toFixed(3)), 'perte', (perte * 100).toFixed(1));
     expect(perte).toBeGreaterThan(0.1); expect(perte).toBeLessThan(0.15);
-  }, 60_000);
+  });
 
   test('mêmes voitures par file sur les deux jeux de voies (rangs de boom, batte et coup)', () => {
     const par = v => { choisirVoies([], v === LANES ? 3 : 0); return v.map((_, i) => makeTraffic(14).filter(c => c.lane === i).length); };
@@ -127,5 +127,5 @@ describe('T194 : le virage tient dans la rue', () => {
     }
     expect(dansVirage).toBeGreaterThan(1000); expect(arrets).toBeGreaterThan(100);
     expect(pire).toBeGreaterThan(0.2);
-  }, 60_000);
+  });
 });

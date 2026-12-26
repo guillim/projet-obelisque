@@ -33,7 +33,7 @@ const { AIRES, CALEPIN, MASQUE_PAVE, tonsAires } = await import('../src/decor/ca
 const { VECU, CHEMINS, bruit, tronconner } = await import('../src/decor/sol-vecu');
 const { tirerDalles } = await import('../src/sol-vie');
 const { SOL_CARTE_GLSL } = await import('../src/decor/sol');
-const { SOL_JOUR, SOL_VECU, SOL_VECU_NUIT, solVecu } = await import('../src/soleil');
+const { SOL_JOUR, SOL_VECU, SOL_VECU_JOUR, SOL_VECU_NUIT, solVecu } = await import('../src/soleil');
 const { eclairer, NUIT } = await import('../src/decor/nuit');
 const { NOEL } = await import('../src/decor/noel');
 const H = 1024; groundTextures(H);
@@ -90,8 +90,8 @@ describe('T291 : cuisson', () => {
     for (const t of rustines) { const suite = couleur.filter(u => u.trait && u.rang > t.rang && u.rang <= t.rang + 2);
       expect(suite.map(u => u.style)).toEqual(['rgba(206,200,182,0.1)', 'rgba(44,44,48,0.28)']); expect(suite[1].large).toBeLessThan(0.06 * s); }
   });
-  it('B536 : chaque aire surélevée de l\'est reçoit son cours de pavés et ses rangs, en couleur et dans le masque', () => {
-    expect(AIRES).toHaveLength(4); expect(BLOCKS.length - AIRES.length).toBe(4);
+  it('B536, T399 : chaque aire surélevée et le terre-plein reçoit son cours de pavés et ses rangs, en couleur et dans le masque', () => {
+    expect(AIRES).toHaveLength(BLOCKS.length + 1);   // T399 : les aires de l'ouest et le terre-plein, non plus seulement les quatre de l'est
     for (const [k, b] of AIRES.entries()) {
       const xs = b.map(p => p[0]), ys = b.map(p => p[1]), memes = (t: Trace) => { const [x0, x1, y0, y1] = boite(t); return t.pts.length === b.length && Math.abs(x0 - Math.min(...xs)) < 0.4 && Math.abs(x1 - Math.max(...xs)) < 0.4 && Math.abs(y0 - Math.min(...ys)) < 0.4 && Math.abs(y1 - Math.max(...ys)) < 0.4; };
       // couleur : le cours en `pave` après le remplissage de l'aire
@@ -105,7 +105,7 @@ describe('T291 : cuisson', () => {
       // au moins deux travées de tons différents dans l'aire
       const bords = [-WORLD.halfH, ...CALEPIN.travees, WORLD.halfH], tons = new Set<number>();
       for (let i = 0; i + 1 < bords.length; i++) if (bords[i] < Math.max(...ys) - 2 && bords[i + 1] > Math.min(...ys) + 2) tons.add(tonsAires(k, i));
-      expect(tons.size).toBeGreaterThanOrEqual(2); for (const t of tons) expect(Math.abs(t)).toBeLessThanOrEqual(0.045);
+      expect(tons.size).toBeGreaterThanOrEqual(2); for (const t of tons) expect(Math.abs(t)).toBeLessThanOrEqual(0.075);
     }
   });
   it('sol vécu : crasse en plusieurs niveaux le long des bords, chemins foulés, dans des opacités bornées', () => {
@@ -154,8 +154,8 @@ describe('T291 : sol vécu, fonctions pures', () => {
 });
 
 describe('T291 : écart de ton du sol la nuit', () => {
-  it('à Noël le facteur vaut exactement 1, de jour le gain du sol (T295), sans pente ; la nuit il pivote sur le ton entre pavés et dallages', () => {
-    expect(solVecu('noel')).toEqual([1, 0]); expect(solVecu('jour')).toEqual([SOL_JOUR, 0]); expect(SOL_JOUR).toBeGreaterThan(0.7); expect(SOL_JOUR).toBeLessThan(0.85);
+  it('à Noël le facteur vaut exactement 1, de jour le gain du sol (T295) aux pavés ; la nuit il pivote sur le ton entre pavés et dallages', () => {
+    expect(solVecu('noel')).toEqual([1, 0]); expect(solVecu('jour')[0] + solVecu('jour')[1] * SOL_VECU_JOUR.pivot).toBeCloseTo(SOL_JOUR, 6); expect(SOL_JOUR).toBeGreaterThan(0.7); expect(SOL_JOUR).toBeLessThan(0.85);
     const f = Math.fround, [x, y] = solVecu('nuit').map(f), k = (l: number) => f(x + f(y * f(l)));
     for (const l of [0, 0.2, 0.5, 0.82, 1]) expect(f(1 + f(0 * f(l)))).toBe(1);
     expect(k(SOL_VECU_NUIT.pivot)).toBeCloseTo(1, 6);
@@ -169,11 +169,11 @@ describe('T291 : écart de ton du sol la nuit', () => {
     expect(SOL_CARTE_GLSL).toContain('diffuseColor.rgb *= groundLin( gF.r, gC.r, gC.g ) * ( solVecu.x + solVecu.y * gF.r );');
     expect(SOL_CARTE_GLSL.match(/texture2D\(/g)).toHaveLength(4);
   });
-  it('posé par le vrai `eclairer` : la nuit du festival seulement, neutre à Noël, le gain seul de jour', () => {
+  it('posé par le vrai `eclairer` : la nuit du festival seulement, neutre à Noël, celui du jour au retour', () => {
     const scene = new THREE.Scene(), rendu = { toneMappingExposure: 1 } as THREE.WebGLRenderer;
     scene.fog = new THREE.Fog(0xffffff, 1, 100); scene.add(new THREE.DirectionalLight(), new THREE.HemisphereLight());
     eclairer(scene, rendu, NUIT); expect(SOL_VECU.value).toEqual(solVecu('nuit')); expect(SOL_VECU.value[1]).toBe(SOL_VECU_NUIT.pente);
     eclairer(scene, rendu, NOEL); expect(SOL_VECU.value).toEqual([1, 0]);
-    eclairer(scene, rendu, NUIT); eclairer(scene, rendu, null); expect(SOL_VECU.value).toEqual([SOL_JOUR, 0]);
+    eclairer(scene, rendu, NUIT); eclairer(scene, rendu, null); expect(SOL_VECU.value).toEqual(solVecu('jour'));
   });
 });

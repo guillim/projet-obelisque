@@ -20,7 +20,7 @@ beforeAll(async () => {
   b = await banc(1 + NEAR); await chargerPaquet(b); vue = buildConcertView(b.P, c, b.P.crowd(c.n), 0, 1, NEAR);
   foules = b.S.children.filter((o): o is THREE.InstancedMesh => /^foule-\d-\d$/.test(o.name));
   const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
-  (foules[0].material as THREE.Material).onBeforeCompile(sh as never, null as never); const im = sh.uniforms.uBones.value.image; os = im.data; L = os.length / im.height;
+  ((b.S.getObjectByName('lot-foule-0') as THREE.Mesh).material as THREE.Material).onBeforeCompile(sh as never, null as never); const im = sh.uniforms.uBones.value.image; os = im.data; L = os.length / im.height;
 });
 const M = new THREE.Matrix4(), I = new THREE.Matrix4(), R = new THREE.Vector3();
 type Corps = { complet: boolean; p: THREE.Vector3[]; ligne: number; /** avant de la tête, dans le monde */ regard: THREE.Vector3 };
@@ -99,7 +99,7 @@ describe('téléphones de la foule d\'ambiance (T241)', () => {
     }
     // hauteur du regard seule : poussé, le corps se tourne pour faire ses pas, et la tête avec lui ; 12 à 18° par image à la première version de T241
     console.log(`T241 bousculade : tête au plus ${pire.toFixed(1)}° par image sur ${pas}`); expect(pire).toBeLessThan(3);
-  }, 30000);
+  });
   it('le boîtier rapetisse au loin au lieu de disparaître, et rien de plus n\'est dessiné', () => {
     let max = 0; for (let d = 14; d < 40; d += 0.05) max = Math.max(max, Math.abs(tailleBoitier(d) - tailleBoitier(d + 0.05))); expect(max).toBeLessThan(0.011); expect(tailleBoitier(20)).toBe(1); expect(tailleBoitier(33)).toBe(0);
     const noms = b.S.children.length; image(gens[0], 20); expect(b.S.children.length).toBe(noms); expect(corps(gens[0]).ligne).toBeGreaterThan(0); expect(TEL_BOUCLES).toBe(14);

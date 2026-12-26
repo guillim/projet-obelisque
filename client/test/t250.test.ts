@@ -27,7 +27,7 @@ const ligne = (sh: string, debut: string) => sh.split('\n').some(l => l.trim().s
 const camera = (y: number) => maillage('t36-bois-loin').onBeforeRender(null as never, null as never, { position: { y } } as never, null as never, null as never, null as never);
 const joueur = (x: number, y: number) => { for (const l of lods) l(x, y); };
 /** Les arbres d'un maillage : places (x, y de la simulation). */
-const places = (n: string) => { const m = maillage(n), a = m.instanceMatrix.array; return Array.from({ length: m.count }, (_, k) => [a[k * 16 + 12], -a[k * 16 + 14]] as const); };
+const places = (n: string) => { const m = maillage(n), M = new THREE.Matrix4(); return Array.from({ length: m.count }, (_, k) => { m.getMatrixAt(k, M); return [M.elements[12], -M.elements[14]] as const; }); };
 
 beforeAll(() => {
   vi.stubGlobal('location', { search: '' });

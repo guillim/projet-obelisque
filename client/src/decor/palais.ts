@@ -1,5 +1,5 @@
 // Palais nord (T7, T38, T48) : textures des façades, arcades et loggia, relief proche par paliers avec hystérésis, rue Royale, drapeaux.
-import { trierInstances } from './fenetre';
+import { fenetrer, trierInstances } from './fenetre';
 import * as THREE from 'three';
 import { ROYALE_MURS } from '@shared/zones';
 import { ROYALE_HAUT, ROYALE_LOIN_DOS, ROYALE_LOIN_EST, ROYALE_PIERRE, ROYALE_REBOND, ROYALE_RENVOI } from '../lointain';
@@ -235,6 +235,8 @@ export function materiauxPalais(d: Decor): void {
   const tex = { arcade: arcadeTexture(), loggia: loggiaTexture(), wall: pavillonTexture(), street: streetTexture() };
   const orm = { loggia: glassMask(256 * VARIANTES.length, 512, parVariante(() => LOGGIA_GLASS), parVariante(v => VARIANTES[v].mats), true), street: glassMask(256, 512, STREET_GLASS) };
   const slate = lam(0x596074);
+  // T435 : la pente du comble est ici un front droit, où la neige de `neige.ts` ne tient pas : à Noël l'ardoise elle-même en est à demi couverte
+  suivreRenvois(m => { slate.color.setHex(m === 'noel' ? 0xa9b6d0 : 0x596074); });
   d.pal = { tex, orm, slate };
 }
 
@@ -242,6 +244,13 @@ export function materiauxPalais(d: Decor): void {
 /** T260 : hauteur de la tuile des rues (24 m, un étage tous les 82 px sur 512) que les murs lointains de la rue Royale sautent au sud du carrefour. */
 export const ROYALE_SAUT = 24 * 82 / 512;
 
+/** Indices de la colonne de `palais` à un pan sur deux : fût (14 pans de 3 étages, `futColonne`), les deux dés entiers, échine (14 pans). Sommets `n`, non partagés. */
+export function colonneLegere(n: number): number[] {
+  const l: number[] = [], fin = n - 14 * 6, pan = (o: number, pas: number, droite: readonly boolean[]) => { for (let k = 0; k < 14; k += 2) for (let c = 0; c < 6; c++) l.push(o + (droite[c] ? k + 1 : k) * pas + c); };
+  for (let v = 0; v < 3; v++) pan(v * 6, 18, [false, false, true, false, true, true]);
+  for (let k = 14 * 18; k < fin; k++) l.push(k);
+  pan(fin, 6, [false, false, true, false, true, true]); return l;
+}
 export function palais(d: Decor): void {
   const { add, inst, lods } = d;
   const { tex, orm, slate } = d.pal;
@@ -289,6 +298,9 @@ export function palais(d: Decor): void {
     for (let x = -30.25; x <= 30.25; x += 5.5) cols.push(T(cx + x, 7.2, zF - 1.0));
   }
   trierInstances(inst(colGeo, vcSmoothP, cols));   // T391
+  // T432 : au-delà de 90 m de la façade, un pan sur deux du fût et de l'échine (7 cm d'écart au plus, un pixel en fait 12 à 17)
+  { const n = colGeo.attributes.position.count, tout = Array.from({ length: n }, (_, k) => k), leger = colonneLegere(n); colGeo.setIndex([...tout, ...leger]); colGeo.setDrawRange(0, n); let loin = false;
+    lods.push((_px, py) => { const v = OSM_REF.north.facadeY - py; loin = v > 90 + (loin ? -2.5 : 2.5); colGeo.setDrawRange(loin ? n : 0, loin ? leger.length : n); }); }
   // T271 : flanc du palais ouest sur la rue Royale, dos au soleil : la rue ensoleillée d'en face l'éclaire comme les murs qui le
   // prolongent (`ROYALE_RENVOI`). Mêmes faces que l'arcade et le pavillon, reposées 2 cm devant, sur les mêmes programmes. L'entablement
   // et les corniches gardent leur ombre froide : ils sont vus sur le ciel.
@@ -319,7 +331,7 @@ export function palais(d: Decor): void {
   const nA = parts[0].reduce((n, g) => n + g.attributes.position.count, 0), HYST = 2.5; let in45 = false, in30 = false;
   const frames = add(suivreCouleurs(mergeGeometries(parts.flat())!, m => mergeGeometries(morceaux(relief(m), m).flat())!), vcFlatP);
   frames.renderOrder = -1;   // dessinés avant la loggia vitrée : le test de profondeur lui épargne les pixels qu'ils couvrent
-  frames.name = 't48-relief';
+  frames.name = 't48-relief'; fenetrer(frames, [nA]);   // T432
   // Balustrades à part : elles montent du sol de la loggia en 3 m de marche (de 25 à 22 m du plan de façade : hauteur × montée dans le
   // vertex shader) au lieu de surgir d'un coup ; à 30 m elles coûtaient 6,6 % d'image sur la vue marine-biais. +1 draw call de près.
   const montee = { value: 0 }, balM = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -328,7 +340,7 @@ export function palais(d: Decor): void {
   balM.customProgramCacheKey = () => 't48-montee';
   // (sans le calcaire photo T52 : sur des balustres de 12 cm il ne se lit pas à la caméra du jeu et coûtait une lecture par pixel)
   const balMesh = add(mergeGeometries(rel.map(r => r.balustres))!, aoSol(balM));
-  balMesh.name = 't48-balustres'; balMesh.renderOrder = -1; balMesh.userData.montee = montee;
+  balMesh.name = 't48-balustres'; balMesh.renderOrder = -1; balMesh.userData.montee = montee; fenetrer(balMesh, [], 7.33);
   lods.push((_px, py) => { const d = OSM_REF.north.facadeY - py;
     in45 = d < 45 + (in45 ? HYST : 0); in30 = d < 30 + (in30 ? HYST : 0);
     frames.visible = arcPres.visible = in45; for (const m of arcLoin) m.visible = !in45;
@@ -375,7 +387,8 @@ export function palais(d: Decor): void {
   const mursOmbre = aoSol(glazed(tex.street, orm.street, 44));
   // autre nom : les zones retrouvent par son nom le matériau des façades vitrées (`materiau`, zones/zones.ts) et doivent tomber sur celui qui n'est pas foncé
   mursOmbre.name = 't38-vitres-ombre';
-  mursOmbre.color.setRGB(...ombreMur(Math.cos(Math.atan(1 / SH.k)) * SH.dx, PIERRE_SOLEIL_JOUR));
+  // T435 : à Noël, la pierre blonde de la rue prend le bleu du soir, comme les immeubles lointains au-dessus d'elle
+  const NOEL_RUE = [0.66, 0.8, 1.1], UN = [1, 1, 1]; renvoyer(mursOmbre, ombreMur(Math.cos(Math.atan(1 / SH.k)) * SH.dx, PIERRE_SOLEIL_JOUR), UN, NOEL_RUE);
   // T255 : toute géométrie du programme `vitres` porte `aFen` (noire ici) ; les fenêtres allumées de la rue sont des quads additifs
   // que `fenetresLoin` pose sur ces deux maillages, retrouvés par le début de leur nom (`LOIN.rue`, decor/fenetres-nuit.ts) et lus
   // face par face avec leurs UV : le découpage à `ROYALE_OMBRE` ne déplace aucune fenêtre
@@ -385,8 +398,8 @@ export function palais(d: Decor): void {
   const pile = (sx: number) => [bloc(sx, troncons[0], sx > 0 ? ROYALE_OMBRE : 0, 24), bloc(sx, troncons[1], 0, COUPE), bloc(sx, troncons[1], COUPE, hs, SAUT), bloc(sx, troncons[2], 0, hn)];
   // T271 : les murs de l'ouest, dos au soleil, ont leur maillage (même programme) : la lumière renvoyée par ceux d'en face y est chaude
   const mursEst = aoSol(glazed(tex.street, orm.street, 44)), mursDos = aoSol(glazed(tex.street, orm.street, 44));
-  mursEst.color.setRGB(ROYALE_PIERRE[0] * ROYALE_LOIN_EST[0], ROYALE_PIERRE[1] * ROYALE_LOIN_EST[1], ROYALE_PIERRE[2] * ROYALE_LOIN_EST[2]);
-  renvoyer(mursDos, ROYALE_PIERRE.map((v, i) => v * ROYALE_LOIN_DOS[i]), ROYALE_RENVOI);
+  renvoyer(mursEst, ROYALE_PIERRE.map((v, i) => v * ROYALE_LOIN_EST[i]), UN, NOEL_RUE);
+  renvoyer(mursDos, ROYALE_PIERRE.map((v, i) => v * ROYALE_LOIN_DOS[i]), ROYALE_RENVOI, NOEL_RUE);
   mursDos.name = 't38-vitres-dos';
   add(poserFen(mergeGeometries(pile(1))), mursEst).name = 'royale-murs';
   add(poserFen(mergeGeometries(pile(-1))), mursDos).name = 'royale-murs-dos';
@@ -397,7 +410,8 @@ export function palais(d: Decor): void {
   const ch = (x0: number, x1: number, y0: number, y1: number) => new THREE.PlaneGeometry(x1 - x0, y1 - y0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0, -(y0 + y1) / 2);
   const [ra, rb] = ROYALE_MURS;
   // T191, T260 : la chaussée de la rue est à l'ombre de ses immeubles : pavés de la zone × l'ombre unique sur sol sombre, moins la
-  // part de soleil que les façades d'en face lui renvoient (`ROYALE_REBOND`, la même que dans la feuille de sol du paquet)
+  // part de soleil que les façades d'en face lui renvoient (`ROYALE_REBOND`, la même que dans la feuille de sol du paquet). Déjà à l'ombre,
+  // elle ne reçoit pas celle des nuages (T436).
   const chaussee = lam(0xafab94), so = ombreSurSol(0.3, OMBRE_JOUR, OMBRE_FONCE).map((v, i) => v * (1 - ROYALE_REBOND) + SOL_SOLEIL_JOUR[i] * ROYALE_REBOND);
   chaussee.color.setRGB(chaussee.color.r * so[0], chaussee.color.g * so[1], chaussee.color.b * so[2]);
   add(mergeGeometries([ch(-RUE, RUE, WORLD.halfH, ra[0]), ch(-ra[2], ra[3], ra[0], ra[1]), ch(-ra[2] - 14, ra[3] + 14, ra[1], rb[0]), ch(-rb[2], rb[3], rb[0], 475)]), chaussee).name = 'royale-chaussee';

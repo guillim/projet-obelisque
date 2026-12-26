@@ -17,8 +17,6 @@ import { construireEquipement, type Equipement } from '../equipement';
 import { B } from '../personnages/squelette';
 import { balancier, batons, CYCLE, G_ASSIS } from '../personnages/glisse';
 import { enBonnet, laineDe } from '../personnages/hiver';
-import { grainePromeneur, graineTenue, motifDe } from '../personnages/motifs';
-import { TENUE } from '../personnages/foule';
 import type { Pose } from '../people';
 import { crisse, grelots } from '../audio';
 import { look, readStick } from '../input';
@@ -26,6 +24,7 @@ import { foot, setHiver } from '../tuning';
 import { hypot } from '@shared/maths';   // et non Math.hypot, qui crée un tableau à chaque appel dans certains moteurs (Node 22)
 import { groundAt } from '@shared/world';
 import { mainsSelfie } from './emoticones';
+import { remoteVisuals, type RemoteVisual } from './calins';
 import { fleet, ai, camera, cars, concertView, crepes, crowd, DT, fx, goals, meBody, minds, PED_AMB, PED_N, pedGo, peds, NEAR_SPEC, pedSt, people, scene, shown, SLOT_ME, SLOT_PED, SLOT_SINGER, SLOT_SPEC, walker } from './monde';
 import { nowMs } from './etat';
 import { ecarterFoule, nAbsents } from './foule';
@@ -64,7 +63,6 @@ export function pousser(): void {
 export const effortSkis = () => peine;
 /** Anneau du bouton POUSSER : avancement de la foulée, et jugement de la dernière tape (−1 : rien à dire). */
 export const rythme = () => ({ s: F.s, juste: JUSTE, auto: F.auto, q: nowMs < jugeA ? jugeQ : -1, serie: F.serie });
-const MIEN = 0xc8202a;
 
 export function chausser(e: Equip): void { if (!enNoel()) return; equip = e; choixFin = 0; reste = 0; Object.assign(F, foulee()); if (e) crisse(0.5); }
 /** Le choix PATINS / SKIS s'affiche en sortant de la cabine, ou à la demande. */
@@ -163,7 +161,8 @@ export function poseScooter(x: number, y: number, h: number, roulis: number): vo
  *  le dernier tronçon ils grandissent depuis l'intérieur du corps : aucun saut. */
 const LAINE_D = 7.5, ECHARPE_D = 5.5, LAINE_FONDU = 1.5, LAINE_K = new THREE.Vector3(1, 1, 1);
 const W = new THREE.Matrix4(), M = new THREE.Matrix4(), T = new THREE.Matrix4(), E = new THREE.Euler(), R = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Vector3(), V = new THREE.Vector3(), q0 = new THREE.Quaternion(), UN = new THREE.Vector3(1, 1, 1), BAS = new THREE.Vector3(0, -1, 0);
-function habiller(slot: number, e: Equip, h: number, laine: number, sol: number, k: number, coiffe = true, pres = 1, presE = 1): void {
+function habiller(slot: number, e: Equip, h: number, sol: number, k: number, pres = 1, presE = 1): void {
+  const code = people.code(slot), laine = laineDe(code);
   h += lacet[k];
   if (e) for (let c = 0; c < 2; c++) if (people.os(slot, c ? B.foot_r : B.foot_l, M, R)) {
     M.multiply(T.makeTranslation(R.x, 0, R.z)); if (e === PATINS) { mat!.poser('patin', M); continue; }
@@ -178,19 +177,23 @@ function habiller(slot: number, e: Equip, h: number, laine: number, sol: number,
     V.set(-Math.cos(h) * d, -y * (1 - leve), Math.sin(h) * d).normalize(); mat!.poser('baton', M.compose(P, q0.setFromUnitVectors(BAS, V), UN));
   }
   LAINE_K.setScalar(0.8 + 0.2 * pres);
-  if (coiffe && people.os(slot, B.head, M, R)) mat!.poser('bonnet', M.multiply(T.makeTranslation(R.x + 0.012, people.height(slot) - 0.012, 0)).scale(LAINE_K), laine);
+  // les corps du paquet portent le leur (bonnets.ts, T437) ; celui-ci coiffe les corps intégrés à la page
+  if (!people.coiffe(slot) && enBonnet(code) && people.os(slot, B.head, M, R)) mat!.poser('bonnet', M.multiply(T.makeTranslation(R.x + 0.012, people.height(slot) - 0.012, 0)).scale(LAINE_K), laine);
   if (presE > 0 && people.os(slot, B.neck_01, M, R)) mat!.poser('echarpe', M.multiply(T.makeTranslation(R.x + 0.005, R.y + 0.015, 0)).scale(LAINE_K.setScalar(0.8 + 0.2 * presE)), laine);
 }
 amorcer(scene);
+/** T437 (B747) : un autre joueur porte l'écharpe de la laine que peint son corps ; rien ne passe par le réseau. */
+const habillerAutre = (rv: RemoteVisual): void => habiller(rv.slot, A_PIED, 0, 0, 0);
 const epauleeDe = (slot: number) => slot === SLOT_ME && epaulee;
 /** Une fois toutes les poses calculées : patins, skis, bonnets, scooter et glace des voitures. `auVolant` : je conduis. */
 export function renderNoel(auVolant: boolean): void {
   if (!mat || !enNoel()) return; mat.debut();
-  for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const s = pedSt[i]; if (hypot(s.x - camera.position.x, -s.y - camera.position.z) > (tenue?.skieur(i) ? 55 : 22)) continue; const code = motifDe(grainePromeneur(i)); habiller(SLOT_PED + i, tenue?.tient(i) ? tenue.skieur(i) ? SKIS : A_PIED : estFondeur(i) ? SKIS : PATINS, s.h, laineDe(code), groundAt(s.x, s.y), i, !!tenue?.skieur(i) || enBonnet(code)); }
+  for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const s = pedSt[i]; if (hypot(s.x - camera.position.x, -s.y - camera.position.z) > (tenue?.skieur(i) ? 55 : 22)) continue; habiller(SLOT_PED + i, tenue?.tient(i) ? tenue.skieur(i) ? SKIS : A_PIED : estFondeur(i) ? SKIS : PATINS, s.h, groundAt(s.x, s.y), i); }
   // T393 : les gens des foules en corps complet, bonnet et écharpe de la laine que peint leur corps (hiver.ts) ; ni patins ni skis
-  for (let k = 0; k < NEAR_SPEC; k++) { const i = concertView.near[k]; if (i < 0) continue; const d = hypot(specX(crowd, i) - camera.position.x, -specY(crowd, i) - camera.position.z); if (d >= LAINE_D) continue; const code = motifDe(graineTenue(concertView.tenues.t, i * TENUE)); habiller(SLOT_SPEC + k, A_PIED, 0, laineDe(code), 0, 0, enBonnet(code), Math.min(1, (LAINE_D - d) / LAINE_FONDU), Math.min(1, (ECHARPE_D - d) / LAINE_FONDU)); }
-  habiller(SLOT_SINGER, A_PIED, 0, laineDe(0), 0, 0);
-  if (!epaulee) habiller(SLOT_ME, auVolant ? A_PIED : equip, walker.h, MIEN, groundAt(walker.x, walker.y), MOI);
+  for (let k = 0; k < NEAR_SPEC; k++) { const i = concertView.near[k]; if (i < 0) continue; const d = hypot(specX(crowd, i) - camera.position.x, -specY(crowd, i) - camera.position.z); if (d >= LAINE_D) continue; habiller(SLOT_SPEC + k, A_PIED, 0, 0, 0, Math.min(1, (LAINE_D - d) / LAINE_FONDU), Math.min(1, (ECHARPE_D - d) / LAINE_FONDU)); }
+  habiller(SLOT_SINGER, A_PIED, 0, 0, 0);
+  remoteVisuals.forEach(habillerAutre);
+  if (!epaulee) habiller(SLOT_ME, auVolant ? A_PIED : equip, walker.h, groundAt(walker.x, walker.y), MOI);
   // la carabine reste au stand, couchée sur son support : on ne la prend que pour tirer (en joue, on regarde dans l'œilleton)
   if (!epaulee && hypot(STAND.x - camera.position.x, -STAND.y0 - camera.position.z) < 45) mat.poser('carabine', M.makeRotationFromEuler(E.set(Math.PI / 2, Math.PI / 2, 0, 'YXZ')).setPosition(STAND.x + 1.38, groundAt(STAND.x, STAND.y0) + 0.875, -STAND.y0 + 0.2));
   for (let k = 0; k < gel.length; k++) { const c = cars[gel[k].i]; if (!c.remote && hypot(c.s.x - camera.position.x, -c.s.y - camera.position.z) < 70) mat.poser('gangue', M.makeRotationY(c.s.h).setPosition(c.s.x, groundAt(c.s.x, c.s.y), -c.s.y)); }
