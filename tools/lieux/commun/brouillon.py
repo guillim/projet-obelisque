@@ -7,6 +7,7 @@ import json, math, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+import facade_gare as FG
 import facades as FC
 import maisons as MA
 import plan_lieu as PLN
@@ -191,17 +192,37 @@ class Brouillon:
             xs = [v[0] for v in c]
             for xm, a, b in bandes(c, 4.0, min(xs), max(xs)): self.O.boite(xm - 2, a, xm + 2, b, 0, h); self.O.boite(xm - 2, a + 2, xm + 2, max(a + 2, b - 2), 0, h + 3)
             self.ombre_poly(c, h + 2.5)
-        for q in sorted({q for g in G for _, _, q in g[8]}) if self.rl else []:    # T385 : le noyau plein de chaque immeuble, 70 cm derrière ses façades : les angles arrondis du relevé n'en ont pas, et on voyait au travers
-            c = p.immeubles[q][0]; vue = p.elargir(p.jouable, p.portee)
-            if isinstance(self.st.get('repli'), dict) and all(au_voisin(g) for g in G if any(m[2] == q for m in g[8])): continue   # T402 : derrière la porte en biais, le parent dessine tout l'immeuble
-            if abs(aire_s(c)) > 100: VO.noyau(self.V, c, FC.haut_maison(max(2, min(self.st['etages_max'], self.etages(q)))) - 0.3, lambda x, y: p.lire(vue, x, y))
         for v in self.st.get('volumes', []): self.volume_nu(v)
         for v in self.st.get('passerelles', []): GM.passerelle(self.EM, v, self.rl.lieu)
         for x0, y0, x1, y1, nx, ny in self.bouts():
             G.append([x0, y0, x1, y1, nx, ny, 'N', 0, []])
             if self.rl: self.ombre_poly([(x0, y0), (x1, y1), (x1 - nx * 12, y1 - ny * 12), (x0 - nx * 12, y0 - ny * 12)], self.st.get('hauteur', 20.0))   # T389 : ce qui ferme une rue y porte son ombre (le bout ouest restait blanc de soleil)
         for q in self.st.get('pans', []) if self.rl else []:                       # T389 : angle arrondi que le relevé laisse sans façade, [x0, y0, x1, y1] du jeu, la rue à droite
-            u, w = self.rl.lieu(*q[:2]), self.rl.lieu(*q[2:]); l = math.dist(u, w); G.append([*u, *w, (w[1] - u[1]) / l, (u[0] - w[0]) / l, 'N', 2, []])
+            u, w = self.rl.lieu(*q[:2]), self.rl.lieu(*q[2:]); l = math.dist(u, w); n = (w[1] - u[1]) / l, (u[0] - w[0]) / l
+            k = next((k for k, (c, _) in enumerate(p.immeubles) if dedans(c, (u[0] + w[0]) / 2 - n[0] * 1.5, (u[1] + w[1]) / 2 - n[1] * 1.5)), None); G.append([*u, *w, *n, 'N', 2, [] if k is None else [(0.0, l, k)]])   # T442 : à la hauteur de son immeuble
+        def maisons_de(i):
+            """[(début, fin, corniche, dessin)] d'un front ordinaire, à la hauteur de ses immeubles."""
+            x0, y0, x1, y1, *_, M = G[i]; L = math.dist((x0, y0), (x1, y1))
+            m = [] if M else [(0.0, L, FC.haut_maison(FC.etages_de(self.st.get('hauteur', 20.0))), i % 3)]; bas = self.st['etages_max'] if self.rl else self.st.get('etages_max') or 5 if any(k[6] != 'N' and min(math.dist(a, b) for a in ((x0, y0), (x1, y1)) for b in (k[:2], k[2:4], ((k[0] + k[2]) / 2, (k[1] + k[3]) / 2))) < 45 for k in G) else 7   # un pignon plus haut que l'ordonnance flotterait au-dessus d'elle
+            while bas < 7 and bas > 2 and FC.haut_maison(bas) > 16.0: bas -= 1
+            for sa, sb, q in M:
+                e = max(2, min(bas, self.etages(q))); n = max(1, round((sb - sa) / 24.0))
+                m += [(sa + (sb - sa) * k / n, sa + (sb - sa) * (k + 1) / n, FC.haut_maison(e), (q * 7 + k * 5 + i) % 3) for k in range(n)]
+            return m
+        N = {i: maisons_de(i) for i, g in enumerate(G) if i not in self.fronts and g[6] == 'N' and not au_voisin(g)}
+        def onglet(i, bout):
+            """T442 : là où deux façades de même hauteur se touchent à un angle saillant, leurs combles se rejoignent sur la bissectrice, sans pignon."""
+            g = G[i]; pt = g[2 * bout:2 * bout + 2]
+            for j, m in N.items() if self.rl else []:
+                for b in (0, 1):
+                    k = G[j]; autre = k[2 - 2 * b:4 - 2 * b]; c = g[4] * k[4] + g[5] * k[5]
+                    if j != i and b != bout and c > -0.3 and math.dist(pt, k[2 * b:2 * b + 2]) < 1.2 and abs(m[-b][2] - N[i][-bout][2]) < 0.05 and (autre[0] - pt[0]) * g[4] + (autre[1] - pt[1]) * g[5] < -0.05: return math.sqrt((1 - c) / (1 + c))
+            return 0
+        couvert = lambda x, y, nx, ny: any(G[i][4] * nx + G[i][5] * ny > 0.9 and dist((x, y), G[i][:2], G[i][2:4]) < 1.3 for i in N)
+        for q in sorted({q for g in G for _, _, q in g[8]}) if self.rl else []:    # T385 : le noyau plein de chaque immeuble, 70 cm derrière ses façades : les angles arrondis du relevé n'en ont pas, et on voyait au travers
+            c = p.immeubles[q][0]; vue = p.elargir(p.jouable, p.portee)
+            if isinstance(self.st.get('repli'), dict) and all(au_voisin(g) for g in G if any(m[2] == q for m in g[8])): continue   # T402 : derrière la porte en biais, le parent dessine tout l'immeuble
+            if abs(aire_s(c)) > 100: VO.noyau(self.V, c, FC.haut_maison(max(2, min(self.st['etages_max'], self.etages(q)))) - 0.3, lambda x, y: p.lire(vue, x, y), couvert)
         for i, (x0, y0, x1, y1, nx, ny, genre, relief, M) in enumerate(G):
             if au_voisin(G[i]): continue
             toit = max(3.4, self.p.epaisseur(x0, y0, x1, y1, nx, ny)) if M else 12.0; L = math.dist((x0, y0), (x1, y1)); coupe = lambda pt: int(any(j != i and k[6] != 'N' and genre != 'N' and k[4] * nx + k[5] * ny < 0.9 and min(math.dist(pt, k[:2]), math.dist(pt, k[2:4])) < 1.2 for j, k in enumerate(G)))
@@ -209,23 +230,19 @@ class Brouillon:
                 m = self.fronts[i]; FA.front(x0, y0, x1, y1, nx, ny, m, toit, i); self.rangees.append((x0, y0, x1, y1, nx, ny, i, [(a, b, q, im % 3) for im, (a, b, q, *_) in enumerate(m)], toit))
             elif genre != 'N': FA.rangee(x0, y0, x1, y1, nx, ny, 'S', relief, i, (coupe((x0, y0)), coupe((x1, y1))), toit=toit)
             else:
-                m = [] if M else [(0.0, L, FC.haut_maison(FC.etages_de(self.st.get('hauteur', 20.0))), i % 3)]; bas = self.st['etages_max'] if self.rl else self.st.get('etages_max') or 5 if any(k[6] != 'N' and min(math.dist(a, b) for a in ((x0, y0), (x1, y1)) for b in (k[:2], k[2:4], ((k[0] + k[2]) / 2, (k[1] + k[3]) / 2))) < 45 for k in G) else 7   # un pignon plus haut que l'ordonnance flotterait au-dessus d'elle
-                while bas < 7 and bas > 2 and FC.haut_maison(bas) > 16.0: bas -= 1
-                for sa, sb, q in M:
-                    e = max(2, min(bas, self.etages(q))); n = max(1, round((sb - sa) / 24.0))
-                    m += [(sa + (sb - sa) * k / n, sa + (sb - sa) * (k + 1) / n, FC.haut_maison(e), (q * 7 + k * 5 + i) % 3) for k in range(n)]
-                FA.rangee(x0, y0, x1, y1, nx, ny, 'N', relief if toit > 7 else 0, i, maisons=m or None, toit=toit)
+                m = N[i]; K = (onglet(i, 0), onglet(i, 1)); K = K if sum(K) * FA.comble[0] < L - 0.5 else (0, 0)
+                FA.rangee(x0, y0, x1, y1, nx, ny, 'N', relief if toit > 7 else 0, i, K, maisons=m or None, toit=toit)
                 self.rangees.append((x0, y0, x1, y1, nx, ny, i, m, toit))
             self.murs_sol.append((x0, y0, x1, y1, nx, ny))
         self.G_ = G
 
     def volume_nu(self, v):
         """T385 : grand volume de la fiche (`volumes`), à l'emprise de ses immeubles du relevé ; détails et enseignes viennent plus tard."""
-        p = self.p; c = VO.contour(p.immeubles[next(i for i in p.exclus if dedans(p.immeubles[i][0], *v['dans'][0]))][0]) if v['genre'] == 'nu' else VO.emprise([q for i in p.exclus for q in p.immeubles[i][0] if any(dedans(p.immeubles[i][0], *d) for d in v['dans'])]); vue = p.elargir(p.jouable, p.portee)
+        p = self.p; c = VO.contour(p.immeubles[next(i for i in p.exclus if dedans(p.immeubles[i][0], *v['dans'][0]))][0]) if v['genre'] == 'opera' else VO.emprise([q for i in p.exclus for q in p.immeubles[i][0] if any(dedans(p.immeubles[i][0], *d) for d in v['dans'])]); vue = p.elargir(p.jouable, p.portee)
         for xm, a, b in bandes(c, 4.0, min(q[0] for q in c), max(q[0] for q in c)): self.O.boite(xm - 2, a, xm + 2, b, 0, v['haut'])
         self.ombre_poly(c, v['haut']); voit = lambda x, y: p.lire(vue, x, y)
         for x, y, h in v.get('tours', []): self.O.boite(x - 3.2, y - 3.2, x + 3.2, y + 3.2, 0, h - 6)                 # pas de solide : le bord de l'aire passe devant le fût
-        if v['genre'] == 'nu': self.murs_sol += VO.monument(self.V, c, v['haut'], voit); return
+        if v['genre'] == 'opera': self.murs_sol += FG.monument(self.FA, c, v['haut'], voit, v.get('scene')); return
         P = GM.grand_magasin(self.EM, c, v, voit); self.murs_sol += P; self.profonds += P
 
     def fronts_de(self, G):
@@ -776,6 +793,8 @@ class Brouillon:
             M, T, K = RA.madeleine(self.O, self.Fe, self.s['y'], 0.4, (self.FA.soleil.attrs, self.FA.soleil.fixes)); mailles += M; textures += T; mats += K
         if self.st.get('repli') == 'tronchet': c = self.fiche['catalogue']; mailles += VS.rue_derriere('tronchet', self.O, self.Fe, self.rl, (c['x'], c['y']), 0.4, 850.0)
         if 'coupe' in self.st.get('voisin', {}): mailles = VS.poser_au_loin(self, mailles, self.st['voisin']); textures += AM.textures(self.st['voisin']['atlas']); mats += GM.mats(); mats[:] = [m for m in mats if any(e['mat'] == m['nom'] for e in mailles)]; textures[:] = [t for t in textures if any(t['nom'] in m['tex'].values() for m in mats) or not t['nom'].startswith('route')]; self.solides = [q for q in self.solides if q['y'] - max(q['hw'], q['hh']) < self.st['voisin']['coupe']]; self.mobilier = [q for q in self.mobilier if q[2] < self.st['voisin']['coupe']]
+        for c in copies if 'coupe' in self.st.get('voisin', {}) else []:
+            if c['nom'] == 'platanes': c['poses'] = c['poses'] + VS.troncs_proches(self.st['voisin'])
         if 'parent' in self.fiche['catalogue']:
             q = self.poses.get('platane', []); j = self.rl
             if j: q = j.poses(q)
@@ -784,15 +803,16 @@ class Brouillon:
             self.remettre(mailles, copies)
             au_sol = lambda e: e['nom'].startswith(tuple(nom + '-' + k for k in ('sol', 'bordures', 'peinture')))
             if self.st.get('repli') == 'tronchet': mailles = VS.couper(mailles, self.fiche['catalogue']['y'], 1, [nom + '-' + k for k in ('sol', 'bordures', 'peinture')])   # T389 : avant la porte, le sol est celui du parent
-            elif 'repli' in self.st: mailles = [dict(e, m=VS.Porte(nom, -1).percer(e['m'])) if au_sol(e) else e for e in mailles]; VS.raccorder(self, mailles, textures, mats, self.st['repli']['nom'], nom, 'repli', -1, self.st['repli'])
+            elif 'repli' in self.st: mailles = [dict(e, m=VS.Porte(nom, -1).percer(e['m'], y=self.st['repli']['sol'][1])) if au_sol(e) else e for e in mailles]; VS.raccorder(self, mailles, textures, mats, self.st['repli']['nom'], nom, 'repli', -1, self.st['repli'])
             if 'nom' in (v := self.st.get('voisin', {})):                         # T402 : porte en biais vers un enfant
-                mailles = [dict(e, m=VS.Porte(v['nom']).percer(e['m'], 13.0)) if au_sol(e) else e for e in mailles]; VS.raccorder(self, mailles, textures, mats, v['nom'], v['nom'], 'loin-' + v['nom'], 1, v)
+                mailles = [dict(e, m=VS.Porte(v['nom']).percer(e['m'], 13.0, v['sol'][1])) if au_sol(e) else e for e in mailles]; VS.raccorder(self, mailles, textures, mats, v['nom'], v['nom'], 'loin-' + v['nom'], 1, v)
                 B = ReliefRenvoi(self.O, (1, 1, 1), FC.RENVOI, 0.4); q = VS.Porte(v['nom']); RA.barriere(Repere(B, q.x, q.y, q.a), *v['barriere']); mailles.append(dict(nom='porte-' + v['nom'], mat='vcFlat', m=B))
                 self.solides = [s for s in self.solides if not self.passe(s['x'], s['y'])]; self.mobilier = [m for m in self.mobilier if not self.passe(m[1], m[2])]
             mailles = [e for e in mailles if e['m'].tri()]
             if 'parent' in self.fiche['catalogue']:                               # la barrière de la porte, 45 cm avant l'aire (docs/lieux/moteur.md)
                 q = self.fiche['catalogue']; B = ReliefRenvoi(self.O, (1, 1, 1), FC.RENVOI, 0.4); g = self.s['gorge']
                 RA.barriere(Repere(B, q['x'] - q['nx'] * 3.45, q['y'] - q['ny'] * 3.45, math.atan2(q['ny'], q['nx']) - math.pi / 2), *self.st.get('barriere', [-g, g]), 0.0); mailles.append(dict(nom='porte', mat='vcFlat', m=B))
+        if 'parent' in self.fiche['catalogue']: VS.elaguer(nom, mailles); mailles = [e for e in mailles if e['m'].tri()]
         for e in mailles:
             e['plans'] = 1; f = e['mat'] in ('z-ajoure', 'z-feuilles'); pas = {'position': 64 if f else 512, 'normal': 128, 'uv': 2048 if f else 8192, 'color': 64 if f else 256}
             for k, v in e['m'].a.items():

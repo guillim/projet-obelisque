@@ -162,3 +162,7 @@ At the merge onto `main` 794d9de5 (one look in the game, software renderer, 844 
 ## Far tower of the rue Tronchet (T389, 25 Dec)
 
 Pack version 20: only the far silhouette at the end of `loin-tronchet` changed, to the size and place of the real corner tower of the boulevard (`style.fond_loin` of `tronchet`). Triangles 98 %, textures 99 % of the budget: nothing more fits here.
+
+## T442, roues de vélo (25 déc.)
+
+Paquet v21 : seules les roues des vélos et des scooters changent (`mobilier_rue.roue`), 59 452 triangles au pire (99 %) : plus rien ne s'ajoute ici sans retirer.

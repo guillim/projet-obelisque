@@ -62,18 +62,38 @@ def _voir(T, yeux, n0, vise=False):
     return vus
 
 
-def au_loin(nom, zone, yeux, murs, pixels, coupe, q=None, fin=None, avec_repli=False):
+def elaguer(nom, mailles):
+    """T442 : retire des volumes bâtis (repère du jeu) les triangles qui tournent le dos à tout endroit où peut être la caméra, d'ici et des lieux
+    voisins dans la chaîne : dessus des corniches, dos des souches. On ne vole pas dans une zone ; la caméra reste sous 8 m et à 9 m de l'aire."""
+    F = fiches.fiches(); parent, enfants = F[nom]['catalogue'].get('parent'), [k for k, f in F.items() if f['catalogue'].get('parent') == nom]
+    def yeux_de(lieux):
+        r = []
+        for x, y, a, b, *t in (q for k in lieux if k in F for q in F[k]['catalogue']['aire']):
+            co, si = math.cos(math.radians(t[0] if t else 0)), math.sin(math.radians(t[0] if t else 0)); U, V = (np.linspace(-d - 9, d + 9, max(2, int(d / 4))) for d in (a, b))
+            r += [(x + u * co - v * si, y + u * si + v * co, z) for u in U for v in V for z in (0.3, 8.0)]
+        return np.array(r)
+    # une vue de retour ne se voit pas du parent (il est alors là, et elle cachée), ni une vue lointaine de l'enfant
+    Y = {'repli-': yeux_de([nom, *enfants]), 'loin-': yeux_de([nom, parent]), '': yeux_de([nom, parent, *enfants])}
+    for e in mailles:
+        if e.get('modele') or not (e['mat'].startswith(('vcFlat', 'z-mur', 'z-magasin', 'z-eglise'))) or e['nom'].startswith('porte'): continue
+        yeux = next(v for k, v in Y.items() if e['nom'].startswith(k)); m = e['m']; p = np.array(m.a['position']).reshape(-1, 3); idx = np.array(m.idx).reshape(-1, 3); T = p[idx]; T = np.stack([T[..., 0], -T[..., 2], T[..., 1]], 2); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+        vu = np.zeros(len(T), bool)
+        for k in range(0, len(yeux), 256): vu |= (n @ yeux[k:k + 256].T).max(1) > (n * T[:, 0]).sum(1) + 1e-6
+        g = idx[vu]; s, inv = np.unique(g, return_inverse=True); m.idx = [int(i) for i in inv.reshape(-1)]; m.a = {k: np.asarray(m.a[k], float).reshape(len(p), -1)[s].reshape(-1).tolist() for k in m.a}
+
+
+def au_loin(nom, zone, yeux, murs, pixels, coupe, q=None, fin=None, avec_repli=False, avec_loin=False):
     """[(nom de maillage de l'enfant, matériau, Maille)] : les triangles du paquet de l'enfant `nom`, dans `zone` (x0, y0, x1, y1), qu'on voit
     d'au moins un des `yeux` (`pixels` au moins, tous yeux compris), `murs` [(x0, y0, x1, y1, haut)] du parent cachant le reste. Avant `coupe` (y), les façades seules : un objet y serait sans solide.
     `q` : tout cela dans le repère de cette porte ; `fin` (x, y, hauteur, rayon) : là, tout ce qui se voit est gardé (un cadran) ; `avec_repli` : ce que l'autre
-    dessine de son propre parent en est (T402)."""
+    dessine de son propre parent en est (T402) ; `avec_loin` : ce qu'il montre de son propre enfant aussi (T442)."""
     P = Paquet(nom); fiche = fiches.fiches()[nom]; repli = fiche['catalogue'].get('repli', []); L, T = [], []
     for x0, y0, x1, y1, h in murs: a, b, c, d = (x0, y0, 0), (x1, y1, 0), (x1, y1, h), (x0, y0, h); T += [(a, b, c), (a, c, d)]
     n0 = len(T); T = [np.array(T, float).reshape(-1, 3, 3)]
     for m in P.doc['mailles']:
-        if m.get('modele') or avec_repli < (m['nom'] in repli) or m['nom'].startswith(('porte', 'loin-')) or 'bordures' in m['nom'] or 'peinture' in m['nom'] or m['nom'].endswith('-sol'): continue
+        if m.get('modele') or avec_repli < (m['nom'] in repli) or m['nom'].startswith('porte') or m['nom'].startswith('loin-') > avec_loin or 'bordures' in m['nom'] or 'peinture' in m['nom'] or m['nom'].endswith('-sol'): continue
         A, idx = P.maille(m['nom']); p = A['position']; X, Y = q.lieu(p[:, 0].astype(float), -p[:, 2].astype(float)) if q else (p[:, 0], -p[:, 2]); t = np.stack([X, Y, p[:, 1]], 1)[idx].reshape(-1, 3, 3).astype(float); c = t.mean(1)
-        g = np.flatnonzero((c[:, 0] > zone[0]) & (c[:, 0] < zone[2]) & (c[:, 1] > zone[1]) & (c[:, 1] < zone[3]) & ((c[:, 1] > coupe) | (np.abs(c[:, 0]) > 14)))
+        g = np.flatnonzero((c[:, 0] > zone[0]) & (c[:, 0] < zone[2]) & (c[:, 1] > zone[1]) & (c[:, 1] < zone[3]) & ((c[:, 1] > coupe) | (np.abs(c[:, 0]) > 13.6)))
         if len(g): L.append((m, A, idx.reshape(-1, 3)[g])); T.append(t[g])
     T = np.concatenate(T); vus = _voir(T, yeux, n0, bool(q)); r = []; o = n0
     for m, A, idx in L:
@@ -140,9 +160,9 @@ class Porte(RepereLieu):
     def __init__(self, nom, sens=1):
         c = fiches.fiches()[nom]['catalogue']; super().__init__(c['x'], c['y'], math.degrees(math.atan2(c['ny'] * sens, c['nx'] * sens))); self.retour = RepereLieu(*self.lieu(0, 0), 90.0 - math.degrees(self.a))
 
-    def percer(self, m, large=None):
-        """Le maillage (repère du jeu) sans ce qui passe la porte, ou seulement ce qui la passe à moins de `large` m de l'axe."""
-        self.retour.maille(m); a, b = trancher(m, 'y', 0.0)
+    def percer(self, m, large=None, y=0.0):
+        """Le maillage (repère du jeu) sans ce qui passe la porte (de `y` m), ou seulement ce qui la passe à moins de `large` m de l'axe."""
+        self.retour.maille(m); a, b = trancher(m, 'y', y)
         if large:
             for x, k in ((-large, 0), (large, 1)): c = trancher(b, 'x', x); joindre(a, c[k]); b = c[1 - k]
         self.maille(a); return a
@@ -204,6 +224,15 @@ def couper(mailles, y, garder, noms):
     return r
 
 
+PRES = 34.0                                                                      # au-delà, le modèle d'un tronc est lui-même un prisme
+
+
+def troncs_proches(v):
+    """T442 : les arbres du voisin à moins de `PRES` m derrière la porte, en vraies copies du modèle d'ici (des prismes à quatre pans se voyaient de
+    tout près). Porte ouverte, le voisin pose les mêmes au même endroit."""
+    y = fiches.fiches()[v['nom']]['catalogue']['y']; return [round(q, 4) for a, b, r, e in copies(v['nom'], 'platanes') if v['zone'][0] < a < v['zone'][2] and b - y <= PRES for q in (a, 0.0, -b, r, e)]
+
+
 def poser_au_loin(B, mailles, v):
     """Coupe le lieu `B` à la porte de son enfant (`style.voisin` = { nom, zone, pixels }) et ajoute ce qu'on voit de lui derrière."""
     nom = v['nom']; c = fiches.fiches()[nom]['catalogue']; y = c['y']; loin = 'loin-%s-' % nom
@@ -216,10 +245,11 @@ def poser_au_loin(B, mailles, v):
     murs = [(*r[:4], min(q[2] for q in r[7]) if r[7] else 20.0) for r in B.rangees]
     yeux = [(x, y - d, z) for d, z, X in ((5, 2.2, (-12, -6, 0, 6, 12)), (22, 2.6, (-12, -4, 4, 12)), (45, 2.6, (-11, 0, 11)), (90, 3.0, (-10, 0, 10)), (180, 3.0, (0,))) for x in X]
     F = ReliefRenvoi(B.O, (1, 1, 1), RENVOI, 0.4); lots = {}
-    for n, mat, m in au_loin(nom, v['zone'], yeux, murs, v.get('pixels', 20), v['coupe']):
+    for n, mat, m in au_loin(nom, v['zone'], yeux, murs, v.get('pixels', 20), v['coupe'], avec_loin=True):
         if mat in ('vcFlat', 'vcFlatP'): joindre(F, m)
-        else: lots[mat] = m
+        else: joindre(lots.setdefault('z-mur-dos' if mat == 'z-mur-dos-b' else mat, Maille(m.attrs)), m)      # T442 : 18 triangles d'un ton voisin ne valent pas un appel
     for a, b, _, ech in copies(nom, 'platanes'):
-        if v['zone'][0] < a < v['zone'][2] and b < v['zone'][3] and abs(a) < 16 + (b - y) * 0.6: F.prisme(a, b, 0.24 * ech, 0.16 * ech, 0, 5.6 * ech, 4, (158, 150, 130))
+        if b - y > PRES and v['zone'][0] < a < v['zone'][2] and b < v['zone'][3] and abs(a) < 16 + (b - y) * 0.6: F.prisme(a, b, 0.24 * ech, 0.16 * ech, 0, 5.6 * ech, 4, (158, 150, 130))
+    for x0, y0, x1, y1, h in v.get('fonds', []): F.plan([(x0, y0, 0), (x1, y1, 0), (x1, y1, h), (x0, y0, h)], (74, 68, 60), (y1 - y0, x0 - x1, 0))     # T442 : derrière des boutiques trop petites pour être gardées, pas de ciel
     P = ReliefRenvoi(B.O, (1, 1, 1), RENVOI, 0.4); RA.barriere(P, -14.2, 14.1, y + 0.45)
     return mailles + [dict(nom=loin + 'sol', mat='z-sol', m=sol, ombre=1), dict(nom=loin + 'volumes', mat='vcFlat', m=F)] + [dict(nom=loin + mat[2:], mat=mat, m=m) for mat, m in lots.items()] + [dict(nom='porte-' + nom, mat='vcFlat', m=P)]
