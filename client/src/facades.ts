@@ -75,7 +75,7 @@ export function ombreGalerie(y: number, monde: Monde = 'jour'): V3 { const { tei
 export function ombreNue(monde: Monde = 'jour'): V3 { const { teinte, nu } = RELEVE[monde]; return fonce(mul(OMBRE_PALAIS, teinte), nu); }
 /** Porte au fond de chaque arcade (demi-largeur, hauteur des vantaux, largeur du chambranle ; imposte en demi-cercle au-dessus) et
  *  lanterne pendue à la clé, à mi-profondeur : mêmes cotes pour le fond peint (niveau lointain) et le fond en relief. */
-export const PORTE = { hw: 0.85, h: 3.3, cadre: 0.14, vantail: 0x232a26, imposte: 0x2b3440 };
+export const PORTE = { hw: 0.85, h: 3.3, cadre: 0.14 };
 export const LANTERNE = { bas: 4.75, haut: 5.25, hw: 0.16, corps: 0x2a2e28, verre: 0x9a8f6a };
 
 /** Fût d'une colonne des palais (repère de la colonne : pied à y = 0, axe vertical, +z vers la place), 14 pans, sans disques.
@@ -194,26 +194,14 @@ export function reliefPierre(cols: number[], bouts: number, about: number[], mon
     j(c[0], [c[0][0], ARC.yc]); j([c[1][0], ARC.yc], c[1]);   // piédroits (de -0,1 à la naissance)
     for (let k = 2; k + 1 < c.length; k++) j(c[k], c[k + 1]);
   }
-  // fonds des arcades en couleurs de sommet (avant : la texture des arcades et sa lecture de pierre T52, plus chères au pixel). T84 : une
-  // galerie à l'ombre (pierre éclairée par le sol de la place, plus sombre vers la voûte), une porte à deux vantaux sous une imposte
-  // vitrée et une lanterne pendue à la clé, à mi-profondeur : elle glisse devant la porte quand on marche
-  // Ordre des triangles : lanterne, porte, puis fond, du plus proche au plus lointain (le test de profondeur épargne au fond les
-  // pixels que la porte couvre).
+  // une lanterne pendue à la clé, à mi-profondeur : elle glisse devant la porte quand on marche (fonds et portes : `decor/portes.ts`, T438)
   for (let i = 0; i < ARC.n; i++) {
-    const x = arcX(i), c = contourArc(x), z = -ARC.prof, col = (y: number): V3 => mul(P, ombreGalerie(y, monde)), b0: V3 = [c[0][0], c[0][1], z], N: V3 = [0, 0, 1];
+    const x = arcX(i), N: V3 = [0, 0, 1];
     const L = LANTERNE, zl = -ARC.prof / 2, CO = rgb(L.corps), VE = rgb(L.verre), a = L.hw;
     m.quad([x - a * 0.6, L.bas + 0.08, zl + a + 0.01], [x + a * 0.6, L.bas + 0.08, zl + a + 0.01], [x + a * 0.6, L.haut - 0.1, zl + a + 0.01], [x - a * 0.6, L.haut - 0.1, zl + a + 0.01], N, VE);
     m.quad([x - a, L.bas, zl + a], [x + a, L.bas, zl + a], [x + a, L.haut, zl + a], [x - a, L.haut, zl + a], N, CO);
     m.quad([x - a, L.bas, zl - a], [x - a, L.bas, zl + a], [x - a, L.haut, zl + a], [x - a, L.haut, zl - a], [-1, 0, 0], CO); m.quad([x + a, L.bas, zl - a], [x + a, L.bas, zl + a], [x + a, L.haut, zl + a], [x + a, L.haut, zl - a], [1, 0, 0], CO);
     m.quad([x - 0.02, L.haut, zl], [x + 0.02, L.haut, zl], [x + 0.02, ARC.yc + ARC.r, zl], [x - 0.02, ARC.yc + ARC.r, zl], N, CO);
-    // porte : vantaux et imposte devant, chambranle d'un seul tenant derrière eux (un quad et un éventail)
-    const { hw, h, cadre } = PORTE, zp = z + 0.04, zc = z + 0.02, CA = mul(CH, ombreGalerie(1, monde)), VA = rgb(PORTE.vantail), IM = rgb(PORTE.imposte), S = 6;
-    const arc = (r: number, s: number, zz: number): V3 => [x - r * Math.cos(Math.PI * s / S), h + r * Math.sin(Math.PI * s / S), zz];
-    m.quad([x - hw, -0.1, zp], [x - 0.02, -0.1, zp], [x - 0.02, h, zp], [x - hw, h, zp], N, VA); m.quad([x + 0.02, -0.1, zp], [x + hw, -0.1, zp], [x + hw, h, zp], [x + 0.02, h, zp], N, fonce(VA, 0.8));
-    for (let s = 0; s < S; s++) m.tri([x, h, zp], arc(hw, s, zp), arc(hw, s + 1, zp), N, [IM, IM, IM]);
-    m.quad([x - hw - cadre, -0.1, zc], [x + hw + cadre, -0.1, zc], [x + hw + cadre, h, zc], [x - hw - cadre, h, zc], N, CA);
-    for (let s = 0; s < S; s++) m.tri([x, h, zc], arc(hw + cadre, s, zc), arc(hw + cadre, s + 1, zc), N, [CA, CA, CA]);
-    for (let k = 1; k + 1 < c.length; k++) { const p1: V3 = [c[k][0], c[k][1], z], p2: V3 = [c[k + 1][0], c[k + 1][1], z]; m.tri(b0, p1, p2, N, [col(b0[1]), col(p1[1]), col(p2[1])]); }
   }
   const arcades = m.geo(); m = new Maille();
   // fenêtres de la loggia : tableaux (4 faces vers l'intérieur de la baie) et chambranle saillant de 8 cm
