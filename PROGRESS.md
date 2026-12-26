@@ -6684,24 +6684,24 @@ Toute l'attente est avant `prêt` : touché après, la première image vient en 
 Écartés pour la première visite : cache local (n'aide que les suivantes), sortir des données de la page (règle de la page autonome), serveur endormi (hors cause sur JOUER).
 ### T444 — Un chargement honnête, tout prêt avant l'accueil (26 déc., builder)
 
-Règles et mécanique : `docs/domaines/performance.md`, « One honest wait ». Ici, les chiffres et ce qui a été écarté.
+Règles et mécanique : `docs/domaines/performance.md`, « One honest wait ». Ici, les chiffres, avec T458 (écran) et T456 (programmes) fusionnées, et ce qui a été écarté.
 
-**Mesures.** Émulation : Chrome, rendu logiciel sans `KHR_parallel_shader_compile`, 844 × 390, appels de dessin neutralisés (les programmes, les textures et le montage sont réels, pas le remplissage), une passe par ligne, sous le verrou de mesure mais sur une machine partagée chargée (charge 9 à 19 sur 4 cœurs, montante au fil de la série) : lire les écarts, pas les secondes. Avant = la branche d'intégration construite de même, mesurée juste avant. « Prêt » après contient les paquets ; avant, ils arrivaient en jeu.
+**Mesures.** Émulation : Chrome, rendu logiciel sans `KHR_parallel_shader_compile`, 844 × 390, appels de dessin neutralisés (programmes, textures et montage réels, pas le remplissage), une passe par case, sous le verrou de mesure, machine calme (charge 1,4 à 1,9). Avant = la branche d'intégration d'avant ces trois tâches. « Prêt » après contient les paquets ; avant, ils arrivaient en jeu.
 
-| Cas | prêt (s) avant → après, 2e visite | plus longue tâche (ms) | pire image, 10 premières s de jeu (ms) | programmes liés / textures envoyées en jeu |
+| Cas | prêt (s) avant → après ; 2e visite | plus longue tâche (ms) | pire image, 10 premières s de jeu (ms) | programmes liés / textures envoyées en jeu |
 |---|---|---|---|---|
-| rapide, ×1 | 15,7 → 18,8 ; 13,5 | 9 067 → 743 | 657 → 203 | 19 / 13 → 0 / 0 |
-| rapide, ×4 | 50,0 → 54,2 ; 40,7 | 35 627 → 2 364 | 260 → 282 | 0 / 0 → 0 / 0 |
-| 4G, ×1 | 21,6 → 25,1 ; 16,4 | 11 932 → 901 | 223 → 190 | 0 / 3 → 0 / 0 |
-| 4G, ×4 | 67,9 → 75,4 ; 49,2 | 40 337 → 2 944 | 552 → 435 | 0 / 0 → 0 / 0 |
+| rapide, ×1 | 8,3 → 7,8 ; 6,3 | 4 949 → 330 | 73 → 33 | 19 / 4 → 0 / 0 |
+| rapide, ×4 | 27,4 → 26,8 ; 23,0 | 19 994 → 1 377 | 152 → 154 | 0 / 0 → 0 / 0 |
+| 4G, ×1 | 9,7 → 13,6 ; 8,6 | 4 729 → 343 | 77 → 31 | 19 / 35 → 0 / 0 |
+| 4G, ×4 | 27,2 → 29,2 ; 23,2 | 18 605 → 1 297 | 131 → 132 | 0 / 0 → 0 / 0 |
 
-Sur une machine plus calme, plus tôt dans la journée et avant les derniers changements : prêt en 9,4 s (rapide ×1, paquets compris), plus longue tâche 388 ms, pire image 50 ms. Réseau lent (1,6 Mb/s, ×1) : attente ajoutée 15 021 ms, puis départ sans les paquets, 18 textures envoyées en jeu, aucun programme. Sans paquets (404) : départ normal. Aucune erreur de page, sauf ces 404 voulus.
+JOUER : l'accueil disparaît dans la tâche même du toucher (6 à 155 ms selon la passe et la charge). Réseau lent (1,6 Mb/s, ×1, avant les fusions) : attente ajoutée 15 021 ms, départ sans les paquets, 18 textures envoyées en jeu, aucun programme dans les 10 s regardées. Sans paquets (404) : départ normal. Page : 4 050,75 → 4 080,19 ko, les trois tâches et `main` compris.
 
-**Annoncé (vrai), en secondes.** 1re visite rapide ×1 : 17 (17), 12 (15), 8 (12), 7 (10), rien de 8 à 6, 6 (5), 3 (4), 1 (2). 4G ×1 : 20 (20), 14 (18), 10 (16), 8 (12), rien de 10 à 8, 5 (6), 3 (3). 4G ×4 : 64 (66), 54 (58), 43 (47), 35 (37), 27 (29), rien de 25 à 16, 24 (14), 10 (9), 2 (5). 2e visite, trop prudent : rapide ×1 18 (12), 11 (6), 6 (2) ; 4G ×4 73 (43), 41 (27), 21 (8).
+**Annoncé (vrai), en secondes.** 4G ×1 : 7 (9), 6 (8), 5 (7), 5 (5), 4 (4), 3 (3), 2 (1) ; 2e visite 7 (6), 5 (4), 3 (1). Rapide ×1 : 7 (6), 5 (5), 4 (4), 3 (2) ; 2e visite 7 (6), 5 (4), 3 (2). 4G ×4 : 22 (19), 16 (15), 12 (11), 9 (8), 6 (4), 2 (2) ; 2e visite rapide ×4 24 (20), 16 (14), 11 (8), 8 (4). Rien d'annoncé avant 3 à 5 s à ×1, 9 à 11 s à ×4 (1re visite). Le dessin (43 pièces) est complet à 91 % et la barre pleine à la fin ; à 667 × 375, 4G ×1, au plus 4 pièces d'un relevé affiché au suivant (0,4 à 1 s).
 
-**Constats.** Sans l'extension, demander tous les programmes puis interroger le premier attendait tous les autres d'un bloc (817 ms) : demande et liaison alternent par tranches. Le garde-fou qui retire les photos liait 5 à 9 programmes en jeu (×4) : les matières d'origine sont maintenant liées avant la pose des photos ; 0 dans toutes les passes ci-dessus. Finesse simulée (232 téléphones) avec les photos posées avant le départ : laissées en place après un pari perdu, certains passaient 588 s sur 600 sous 50 i/s ; retirées pour la partie, un téléphone en économie d'énergie les perdait ; cachées puis rendues 8 s après la remontée, toute la grille repasse sous les seuils d'avant, inchangés.
+**Constats.** Sans l'extension, demander tous les programmes puis interroger le premier attendait tous les autres d'un bloc (817 ms) : demande et liaison alternent par tranches. Le garde-fou qui retire les photos liait 5 à 9 programmes en jeu (×4) : les matières d'origine sont maintenant liées avant la pose des photos. Finesse simulée (232 téléphones) avec les photos posées avant le départ : laissées en place après un pari perdu, certains passaient 588 s sur 600 sous 50 i/s ; retirées pour la partie, un téléphone en économie d'énergie les perdait ; cachées puis rendues 8 s après la remontée, toute la grille repasse sous les seuils d'avant, inchangés. Pas de `gl.finish()` dans le préchauffage : une barrière (`fenceSync`) interrogée sans bloquer, lot par lot.
 
-**Limites.** Rien de vérifié sur iPhone ni dans WebKit (avancement pendant la réception de la page compris). L'annonce se tait 2 à 10 s pendant les programmes quand ils sont plus lents que prévu. La 2e visite annonce trop : elle retient la durée des programmes de la 1re, que le navigateur garde ensuite tout prêts ; la 3e retient celle de la 2e (non mesurée). À ×4, la pire image des 10 premières secondes ne s'améliore pas en réseau rapide. Avec le vrai dessin en rendu logiciel (une passe, pour les captures), un lot du préchauffage a tenu le fil 20 s : propre à ce rendu, non vérifié ailleurs. Essais avec navigateur non lancés ; `demarrage.mjs` et `proches.mjs` adaptés sans être joués ; `hd.mjs` (A5 fondu, E1 attente au minimum, F1 lien lent, I1) décrit encore l'ancien départ.
+**Limites.** Rien de vérifié sur iPhone ni dans WebKit (avancement pendant la réception de la page compris). Finesse retenue au minimum : le jeu part sans les paquets et, s'il en sort, les photos arrivent en jeu avec leurs programmes (19 liés, 52 textures à la 2e visite 4G ×4), comme avant T444 ; même chose, attendue, après 15 s de réseau lent. À ×4, la pire image des 10 premières secondes ne change pas. Avec le vrai dessin en rendu logiciel, un lot du préchauffage a tenu le fil 20 s (une passe, machine chargée) : non vérifié ailleurs. Essais avec navigateur non lancés ; `demarrage.mjs` et `proches.mjs` adaptés sans être joués ; `hd.mjs` (A5, E1, F1, I1) décrit encore l'ancien départ.
 
 ## T450 — Plus de zoom au double tape (26 déc.)
 
@@ -6733,3 +6733,39 @@ Sur une machine plus calme, plus tôt dans la journée et avant les derniers cha
 - Page construite ouverte une fois : première peinture 180 ms, écran retiré au montage, 0 erreur. Sur cette branche seule, `avancer` n'est appelé par personne : seules les 7 premières pièces apparaissent, la barre reste vide. Le reste vient avec T444.
 - Essais : `ecran-charge.test.mjs`, 14 cas ; six pannes provoquées (propriété non composée, recul, répétition, écouteur, emplacement imminent, temps en hausse) le font échouer.
 - Pas vérifié : iPhone, WebKit, encoches réelles (marges `safe-area` seulement), le chargement complet avec T444.
+
+## T456 — Mêmes images, moins de programmes à compiler (26 déc., builder, branche `t456-programmes`)
+
+Tout est mesuré en émulation (rendu logiciel, machine chargée par d'autres agents) : ce ne sont pas des temps d'iPhone.
+
+**Le bloc natif de l'audit.** Trace Chrome du chargement : sur 23,6 s de code natif, 23,1 s sont une attente (`WaitForGetOffset`) : le fil principal ne calcule pas, il attend le processus graphique. Deux causes : `gl.finish()` après les images forcées (11,3 s, le rendu logiciel dessine ces images ; surtout un effet de l'émulation) et `getProgramInfoLog`, que Three.js demande à la première utilisation de chaque programme quand `renderer.debug.checkShaderErrors` est vrai (9,0 s dans la trace, 136 appels), donc la liaison attendue un par un. Dessins neutralisés, il reste 1,07 s de natif, dont 0,39 s de ces journaux et 0,38 s de `bufferData`. Le profil de l'audit (5963 ms contre 518) n'a pas été retrouvé : le lien est déduit.
+
+**Fait.**
+- `elague.ts` résout une fois les `#if` de Three.js dont la réponse est connue et retire les fonctions jamais appelées.
+- Huit programmes de moins au chargement, jamais dessinés : 3 variantes tramées de ce qui s'efface par instance, 1 du sol lointain, 3 amorces de Noël, 1 pour les statues sans teinte.
+- L'amorce de Noël demande les deux variantes du décor : avant, un programme se liait à la sortie de la cabine et un autre pendant la visite de Noël.
+- Essayé puis retiré : ne pas redemander les 78 matériaux jumeaux à la première image. Ils coûtent 5 ms et aucun programme.
+
+**Chiffres.**
+
+| | avant | après |
+|---|---|---|
+| programmes liés au chargement (page réelle) | 139 | 131 |
+| caractères des nuanceurs au chargement (page réelle) | 10 054 180 | 4 078 232 |
+| programmes et caractères au chargement (vitest) | 130 et 9 853 510 | 122 et 3 970 436 |
+| fabrication des programmes sur le fil principal, médiane de 5 | 914 ms | 430 ms |
+| traduction des nuanceurs, temps processeur, médiane de 5 | 867 ms | 650 ms |
+| préparation dans la carte (pipelines), médiane de 5 | 6160 ms | 5707 ms |
+| tâches du fil principal jusqu'à prêt, dessins neutralisés, médiane de 4 | 14,87 s | 14,72 s |
+| page | 4 051,77 ko | 4 055,73 ko |
+
+Les temps viennent de passages alternés sous le verrou, avant la fusion de `main`. Le temps total ne bouge pas de façon mesurable : l'écart (1 %) est sous la dispersion des passages (13,2 à 15,3 s). Le gain ciblé, lui, est net à chaque passage.
+
+**Images.** 38 vues (18 de jour, 10 de nuit, 10 à Noël, dont le décor tramé devant le joueur), graine 7, sans paquets puis avec les deux paquets, avant et après, version fusionnée : 0 pixel différent sur les 76 paires, mêmes appels et mêmes triangles. Les identifiants d'objets de Three.js tirent dans `Math.random` : la comparaison leur donne leur propre suite, sinon un matériau de moins change la tenue du joueur.
+
+**Visite.** Chargement réel puis 324 vues de la place, dont 26 avec le décor tramé : aucun programme lié. Passage à Noël : 85 liés dans le noir, 0 ensuite (avant : 83, puis 2).
+
+**Gardés exprès.** Les jumeaux de T263 (un programme ordinaire ne doit pas porter `discard`), le gabarit vide des zones, les fontaines instanciées et simples (un arrondi pourrait bouger un bord).
+
+**Non vérifié.** Gain sur iPhone, temps d'image (code vivant identique, donc non mesuré), zones du boulevard et de la gare en image (leurs programmes ne sont pas dans les 38 vues).
+

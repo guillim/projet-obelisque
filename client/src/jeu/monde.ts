@@ -60,6 +60,8 @@ export const canvas = document.getElementById('gl') as HTMLCanvasElement;
 const OPTIONS_GL = { antialias: true, powerPreference: 'high-performance' } as const;
 const contexte = canvas.getContext('webgl2', { ...OPTIONS_GL, alpha: false, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false });
 export const renderer = new THREE.WebGLRenderer({ canvas, ...OPTIONS_GL, ...(contexte ? { context: contexte } : {}) });
+// T444 : hors des pages de test, Three.js n'interroge plus chaque programme (trois appels bloquants) ; prechauffe.ts et le rapport le font
+renderer.debug.checkShaderErrors = location.hash === '#test';
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 // Étalonnage (T37 : courbe Neutre, choisie à l'œil sur planches ; T91 : contraste et teinte chaud/froid ajoutés dans la même
 // fonction, `glslTons`, donc dans chaque matériau et sans passe plein écran). Posé avant la compilation du premier shader.

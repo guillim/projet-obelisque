@@ -9,7 +9,7 @@ import { ligneCalib } from '../finesse';
 import type * as THREE from 'three';
 import { hdEtat } from '../hd';
 import { prochesEtat } from '../people';
-import type { Chauffe } from '../prechauffe';
+import { programmesEnEchec, type Chauffe } from '../prechauffe';
 import { ambShown, crowdShown, pixelRatio, PR_MAX, renderer, scene, specShown, el } from './monde';
 
 declare const __BUILD__: string;
@@ -108,6 +108,7 @@ export function rapport(): string {
     `chargement : page lue ${t(nav?.domContentLoadedEventEnd)}, jeu monté ${t(marque('obelisque:fin'))}, préchauffage ${t(chauffe?.ms)}, prêt ${t(marque('obelisque:pret'))}`,
     ...lignesChargement(durees(), annonces, marque('obelisque:pret')),
     `programmes : ${i.programs?.length ?? '?'}, ${durees().programmes ?? '?'} ms avant le départ, liaison en parallèle (KHR_parallel_shader_compile) ${renderer.extensions.has('KHR_parallel_shader_compile') ? 'oui' : 'non'}`,
+    ...programmesEnEchec(renderer).slice(0, 3).map(x => x.slice(0, 300)),
     `erreurs : ${erreurs.join(' | ') || 'aucune'}`,
   ].join('\n');
 }

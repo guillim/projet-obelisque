@@ -79,6 +79,15 @@ describe('T444 : préchauffage en lots', () => {
   const monde = () => { const s = new THREE.Scene(), g = new THREE.Group(); s.add(g, new THREE.DirectionalLight());
     for (let i = 0; i < 60; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1, 1 + i % 7), new THREE.MeshBasicMaterial()); m.name = 'm' + i; m.visible = i % 3 > 0; (i % 2 ? g : s).add(m); }
     const fiche = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()); fiche.layers.mask = 0; fiche.name = 'fiche'; s.add(fiche); g.visible = false; return s; };
+  it('programme refusé : écrit dans la console à la liaison, et retrouvé par le rapport s\'il naît en jeu', async () => {
+    const { lierProgrammes, programmesEnEchec } = await import('../src/prechauffe');
+    const prog = (name: string, ok: boolean) => ({ name, program: { ok }, isReady: () => true, getUniforms: () => ({}) }), programs = [prog('mur', true), prog('eau', false)];
+    const gl = { LINK_STATUS: 1, isContextLost: () => false, getProgramParameter: (p: { ok: boolean }) => p.ok, getProgramInfoLog: () => 'trop de varyings' };
+    const rendu = { info: { programs }, compile: () => {}, getContext: () => gl } as unknown as THREE.WebGLRenderer, dit = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await lierProgrammes(rendu, new THREE.Scene(), new THREE.PerspectiveCamera(), [new THREE.Mesh()], [f => f()], new Set(), async () => {}, () => {});
+    expect(dit.mock.calls.map(c => c[0])).toEqual(['programme refusé (eau) : trop de varyings']); dit.mockRestore();
+    programs.push(prog('né en jeu', false)); expect(programmesEnEchec(rendu)).toHaveLength(2);
+  });
   it('les lots font ensemble l\'image entière, chaque objet une fois, et tout est remis en place', async () => {
     const { aPreparer, enLots, prechauffer } = await import('../src/prechauffe');
     const s = monde(), cam = new THREE.PerspectiveCamera(), vus = new Map<THREE.Object3D, string>();

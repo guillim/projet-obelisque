@@ -62,18 +62,25 @@ export function aPreparer(scene: THREE.Object3D, vus: Map<THREE.Object3D, string
 const TRANCHE_MS = 24;
 // Part du temps d'un programme passée à écrire et confier son texte ; le reste est au compilateur (émulation : 0,55 s sur 1,95)
 const PART_TEXTE = 0.3;
+/** Le journal d'un programme que la carte graphique a refusé, sinon null. À n'appeler que sur un programme fini : sinon l'appel attend. */
+function refus(renderer: THREE.WebGLRenderer, p: { name?: string; program?: WebGLProgram }): string | null {
+  const gl = renderer.getContext(); if (!p.program || gl.isContextLost() || gl.getProgramParameter(p.program, gl.LINK_STATUS)) return null;
+  return `programme refusé (${p.name || 'sans nom'}) : ${gl.getProgramInfoLog(p.program) || 'sans détail'}`;
+}
+/** Tous les programmes refusés, ceux nés en jeu compris (rapport iPhone). */
+export const programmesEnEchec = (renderer: THREE.WebGLRenderer): string[] => ((renderer.info.programs ?? []) as { name?: string; program?: WebGLProgram }[]).map(p => refus(renderer, p)).filter(x => x !== null);
 /** Demande les programmes de `objets` dans chaque variante du décor, puis les attend, sans rien dessiner. Là où le compilateur travaille
  *  à côté du fil principal (KHR_parallel_shader_compile), ils se lient ensemble et on ne fait que regarder ; ailleurs chaque tranche
  *  attend les siens : tous demandés d'abord, le premier regard attendrait les cent autres d'un bloc. `faits` : ceux déjà attendus.
  *  Rien de fini pendant `patience` ms : on n'attend plus, le premier dessin attendra. */
 export async function lierProgrammes(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, objets: Dessinable[], variantes: ((f: () => void) => void)[], faits: Set<unknown>, pause: Pause, fait: Fait, patience = 20000): Promise<void> {
-  type Prog = { isReady(): boolean; getUniforms(): unknown };
+  type Prog = { isReady(): boolean; getUniforms(): unknown; name?: string; program?: WebGLProgram };
   const n0 = faits.size, attendus = () => ((renderer.info.programs ?? []) as unknown as Prog[]).filter(p => !faits.has(p));
   let demande = 0; const total = Math.max(1, objets.length * variantes.length);
   /** Prend ce qui est lié, `TRANCHE_MS` au plus ; rend ce qui reste. */
   const prendre = (): number => {
     const t0 = performance.now(); let reste = 0;
-    for (const p of attendus()) if (performance.now() - t0 < TRANCHE_MS && p.isReady()) { p.getUniforms(); faits.add(p); } else reste++;
+    for (const p of attendus()) if (performance.now() - t0 < TRANCHE_MS && p.isReady()) { const r = refus(renderer, p); if (r) console.error(r); p.getUniforms(); faits.add(p); } else reste++;
     const lies = faits.size - n0; fait(demande / total * (PART_TEXTE + (1 - PART_TEXTE) * (lies + reste ? lies / (lies + reste) : 1)));
     return reste;
   };

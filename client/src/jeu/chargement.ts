@@ -9,55 +9,55 @@ export const PLAFOND_RESEAU_MS = 15000;
 // la vitesse du téléphone est mesurée à chaque visite. À refaire quand une unité change beaucoup : `__game.chargement()` (« #boucle »),
 // ou la ligne « étapes » du rapport iPhone.
 export const UNITES: readonly Unite[] = [
-  { nom: 'modules', etape: 'page', genre: 'calcul', ms: 560 },
-  { nom: 'ciel', etape: 'lumiere', genre: 'calcul', ms: 150 },
-  { nom: 'materiaux-palais', etape: 'facades', genre: 'calcul', ms: 14 },
-  { nom: 'sols', etape: 'sol', genre: 'calcul', ms: 1440 },
-  { nom: 'obelisque', etape: 'monuments', genre: 'calcul', ms: 103 },
-  { nom: 'fontaines', etape: 'monuments', genre: 'calcul', ms: 110 },
-  { nom: 'guerites', etape: 'monuments', genre: 'calcul', ms: 8 },
-  { nom: 'balustrades', etape: 'monuments', genre: 'calcul', ms: 18 },
-  { nom: 'mobilier-metal', etape: 'mobilier', genre: 'calcul', ms: 8 },
-  { nom: 'reverberes', etape: 'mobilier', genre: 'calcul', ms: 124 },
-  { nom: 'renversables', etape: 'mobilier', genre: 'calcul', ms: 46 },
-  { nom: 'deux-roues', etape: 'mobilier', genre: 'calcul', ms: 25 },
+  { nom: 'modules', etape: 'page', genre: 'calcul', ms: 510 },
+  { nom: 'ciel', etape: 'lumiere', genre: 'calcul', ms: 130 },
+  { nom: 'materiaux-palais', etape: 'facades', genre: 'calcul', ms: 22 },
+  { nom: 'sols', etape: 'sol', genre: 'calcul', ms: 1310 },
+  { nom: 'obelisque', etape: 'monuments', genre: 'calcul', ms: 89 },
+  { nom: 'fontaines', etape: 'monuments', genre: 'calcul', ms: 94 },
+  { nom: 'guerites', etape: 'monuments', genre: 'calcul', ms: 7 },
+  { nom: 'balustrades', etape: 'monuments', genre: 'calcul', ms: 16 },
+  { nom: 'mobilier-metal', etape: 'mobilier', genre: 'calcul', ms: 7 },
+  { nom: 'reverberes', etape: 'mobilier', genre: 'calcul', ms: 120 },
+  { nom: 'renversables', etape: 'mobilier', genre: 'calcul', ms: 42 },
+  { nom: 'deux-roues', etape: 'mobilier', genre: 'calcul', ms: 22 },
   { nom: 'halos', etape: 'lumiere', genre: 'calcul', ms: 1 },
-  { nom: 'mobilier-fixe', etape: 'mobilier', genre: 'calcul', ms: 160 },
-  { nom: 'palais', etape: 'facades', genre: 'calcul', ms: 46 },
-  { nom: 'sud', etape: 'monuments', genre: 'calcul', ms: 41 },
-  { nom: 'bords', etape: 'monuments', genre: 'calcul', ms: 398 },
-  { nom: 'arbres', etape: 'arbres', genre: 'calcul', ms: 94 },
+  { nom: 'mobilier-fixe', etape: 'mobilier', genre: 'calcul', ms: 140 },
+  { nom: 'palais', etape: 'facades', genre: 'calcul', ms: 44 },
+  { nom: 'sud', etape: 'monuments', genre: 'calcul', ms: 37 },
+  { nom: 'bords', etape: 'monuments', genre: 'calcul', ms: 360 },
+  { nom: 'arbres', etape: 'arbres', genre: 'calcul', ms: 90 },
   { nom: 'herbes', etape: 'arbres', genre: 'calcul', ms: 3 },
-  { nom: 'tags', etape: 'mobilier', genre: 'calcul', ms: 2 },
+  { nom: 'tags', etape: 'mobilier', genre: 'calcul', ms: 1 },
   { nom: 'drapeaux', etape: 'facades', genre: 'calcul', ms: 1 },
-  { nom: 'lointain', etape: 'facades', genre: 'calcul', ms: 33 },
-  { nom: 'massifs', etape: 'arbres', genre: 'calcul', ms: 3 },
-  { nom: 'cabines', etape: 'mobilier', genre: 'calcul', ms: 5 },
-  { nom: 'looping', etape: 'mobilier', genre: 'calcul', ms: 14 },
+  { nom: 'lointain', etape: 'facades', genre: 'calcul', ms: 35 },
+  { nom: 'massifs', etape: 'arbres', genre: 'calcul', ms: 2 },
+  { nom: 'cabines', etape: 'mobilier', genre: 'calcul', ms: 6 },
+  { nom: 'looping', etape: 'mobilier', genre: 'calcul', ms: 12 },
   { nom: 'mosaique', etape: 'mobilier', genre: 'calcul', ms: 12 },
   { nom: 'nuit', etape: 'lumiere', genre: 'calcul', ms: 1 },
-  { nom: 'sol-vivant', etape: 'sol', genre: 'calcul', ms: 148 },
-  { nom: 'fusion', etape: 'mobilier', genre: 'calcul', ms: 38 },
-  { nom: 'effets', etape: 'voitures', genre: 'calcul', ms: 102 },
-  { nom: 'flotte', etape: 'voitures', genre: 'calcul', ms: 190 },
+  { nom: 'sol-vivant', etape: 'sol', genre: 'calcul', ms: 140 },
+  { nom: 'fusion', etape: 'mobilier', genre: 'calcul', ms: 34 },
+  { nom: 'effets', etape: 'voitures', genre: 'calcul', ms: 96 },
+  { nom: 'flotte', etape: 'voitures', genre: 'calcul', ms: 180 },
   { nom: 'personnes', etape: 'personnes', genre: 'calcul', ms: 140 },
-  { nom: 'crepes', etape: 'concert', genre: 'calcul', ms: 33 },
-  { nom: 'concert', etape: 'concert', genre: 'calcul', ms: 20 },
-  { nom: 'foule-corps', etape: 'concert', genre: 'calcul', ms: 204 },
-  { nom: 'concert-vue', etape: 'concert', genre: 'calcul', ms: 286 },
-  { nom: 'rue', etape: 'mobilier', genre: 'calcul', ms: 9 },
-  { nom: 'branchement', etape: 'personnes', genre: 'calcul', ms: 46 },
-  { nom: 'differes', etape: 'monuments', genre: 'calcul', ms: 360 },
+  { nom: 'crepes', etape: 'concert', genre: 'calcul', ms: 26 },
+  { nom: 'concert', etape: 'concert', genre: 'calcul', ms: 22 },
+  { nom: 'foule-corps', etape: 'concert', genre: 'calcul', ms: 180 },
+  { nom: 'concert-vue', etape: 'concert', genre: 'calcul', ms: 250 },
+  { nom: 'rue', etape: 'mobilier', genre: 'calcul', ms: 10 },
+  { nom: 'branchement', etape: 'personnes', genre: 'calcul', ms: 42 },
+  { nom: 'differes', etape: 'monuments', genre: 'calcul', ms: 400 },
   { nom: 'visages', etape: 'personnes', genre: 'calcul', ms: 4 },
-  { nom: 'programmes', etape: 'matieres', genre: 'programmes', ms: 2800 },
-  { nom: 'textures', etape: 'lumiere', genre: 'calcul', ms: 150 },
-  { nom: 'lots', etape: 'lumiere', genre: 'calcul', ms: 1420 },
-  { nom: 'paquets', etape: 'photos', genre: 'reseau', ms: 4500 },
+  { nom: 'programmes', etape: 'matieres', genre: 'programmes', ms: 1560 },
+  { nom: 'textures', etape: 'lumiere', genre: 'calcul', ms: 99 },
+  { nom: 'lots', etape: 'lumiere', genre: 'calcul', ms: 900 },
+  { nom: 'paquets', etape: 'photos', genre: 'reseau', ms: 3120 },
   { nom: 'paquets-attente', etape: 'photos', genre: 'horloge', ms: 0 },
-  { nom: 'programmes-2', etape: 'matieres', genre: 'programmes', ms: 10 },
+  { nom: 'programmes-2', etape: 'matieres', genre: 'programmes', ms: 140 },
   { nom: 'textures-2', etape: 'photos', genre: 'calcul', ms: 2 },
-  { nom: 'lots-2', etape: 'photos', genre: 'calcul', ms: 150 },
-  { nom: 'reglage', etape: 'reglage', genre: 'horloge', ms: 600 },
+  { nom: 'lots-2', etape: 'photos', genre: 'calcul', ms: 120 },
+  { nom: 'reglage', etape: 'reglage', genre: 'horloge', ms: 210 },
 ];
 // photos, ciel et personnes, compressés en route (textures-hd.md, test/paquets-poids.test.mjs)
 const PAQUETS_OCTETS = 6.8e6;
@@ -116,7 +116,7 @@ export function termine(): void {
   suivi.finit(enCours, t()); clearInterval(minuterie); enCours = '';
   // fini plus tôt que prévu (visite suivante, programmes gardés par le navigateur) : la barre et le dessin ont le temps d'aboutir
   const saut = !BLOC && suivi.lire(t()).part < 0.95;
-  if (!BLOC) { annonces.push([Math.round(t()), 1, 0]); avancer(1, 'reglage', 0); try { localStorage.setItem(CLE, JSON.stringify({ ...suivi.durees(), paquets: undefined })); } catch { /* ignoré */ } }
+  if (!BLOC) { annonces.push([Math.round(t()), 1, 0]); avancer(1, 'reglage', 0); try { localStorage.setItem(CLE, JSON.stringify({ ...suivi.durees(), paquets: undefined, 'paquets-attente': undefined })); } catch { /* ignoré */ } }
   fini = true; if (saut) setTimeout(finir, 600); else finir();
 }
 
@@ -136,8 +136,9 @@ if (!BLOC) {
   const e = document.getElementById('charge'); if (e?.dataset) { e.dataset.vit = '1'; suivi.reprendre(Number(e.dataset.part) || 0, Number(e.dataset.reste) || null); }
   // la page est arrivée ; le script a été lu et ses modules évalués jusqu'ici
   const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined, recu = nav?.responseEnd ?? 0;
-  // les paquets arriveront à la vitesse de la page (page rendue par le cache : transferSize nul, on garde le barème)
-  const ms = recu - (nav?.responseStart ?? 0); if (nav && nav.transferSize > 3e5 && ms > 100) suivi.prevoir('paquets', Math.max(4500, PAQUETS_OCTETS * ms / nav.transferSize));
+  // les paquets arriveront à la vitesse de la page (page rendue par le cache, ou visite suivante, où le téléphone
+  // les a gardés : le barème)
+  const ms = recu - (nav?.responseStart ?? 0); if (nav && !memoire() && nav.transferSize > 3e5 && ms > 100) suivi.prevoir('paquets', Math.max(4500, PAQUETS_OCTETS * ms / nav.transferSize));
   if (recu > 0) { suivi.commence('modules', recu); enCours = 'modules'; }
   if (typeof addEventListener === 'function') addEventListener('error', () => { erreurA ||= t(); });
   minuterie = setInterval(() => { veiller(t(), document.hidden); peindre(); }, 200) as unknown as number;
