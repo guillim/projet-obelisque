@@ -123,33 +123,56 @@ export function* peuplerPas(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, s
     for (let j = Math.max(0, Math.floor((ay - y0) / MAILLE)); j < Math.min(kh, Math.ceil((by - y0) / MAILLE)); j++)
       for (let i = Math.max(0, Math.floor((ax - x0) / MAILLE)); i < Math.min(kw, Math.ceil((bx - x0) / MAILLE)); i++) f(j * kw + i, x0 + (i + 0.5) * MAILLE, y0 + (j + 0.5) * MAILLE);
   };
-  // une grande boîte se remplit par bandes de 16 rangées, une tranche chacune
-  function* bandes(ax: number, ay: number, bx: number, by: number, f: (k: number, x: number, y: number) => void): Generator<void, void, void> {
-    for (let y = Math.max(ay, y0); y < Math.min(by, y1); y += 16 * MAILLE) { cases(ax, y, bx, Math.min(by, y + 16 * MAILLE), f); yield; }
+  // une grande forme se remplit par bandes de 16 rangées, une tranche chacune. T550 : rangée par rangée, seulement entre les abscisses où
+  // elle est (`rangee` les écrit dans `R`) : une longue boîte tournée faisait lire tout son carré, 1,4 s place Saint-Augustin
+  const R = [0, 0];
+  function* bandes(ay: number, by: number, rangee: (y: number) => void, f: (k: number, x: number, y: number) => void): Generator<void, void, void> {
+    const j1 = Math.min(kh, Math.ceil((by - y0) / MAILLE)); let n = 0;
+    for (let j = Math.max(0, Math.floor((ay - y0) / MAILLE)); j < j1; j++) {
+      const y = y0 + (j + 0.5) * MAILLE; rangee(y);
+      const i1 = Math.min(kw, Math.ceil((R[1] - x0) / MAILLE) + 1);
+      for (let i = Math.max(0, Math.floor((R[0] - x0) / MAILLE) - 1); i < i1; i++) f(j * kw + i, x0 + (i + 0.5) * MAILLE, y);
+      if (++n % 16 === 0) yield;
+    }
+    yield;
+  }
+  /** Rangées d'une boîte agrandie de m (tournée ou non) ou d'un rond. */
+  const forme = (s: SolidShape, m: number) => {
+    if (s.kind === 'circle') { const e = s.r + m; return { bas: s.y - e, haut: s.y + e, rangee: () => { R[0] = s.x - e; R[1] = s.x + e; } }; }
+    const A = s.hw + m, B = s.hh + m, ca = s.ca ?? 1, sa = s.sa ?? 0, ey = A * Math.abs(sa) + B * Math.abs(ca);
+    return { bas: s.y - ey, haut: s.y + ey, rangee: (y: number) => {
+      const dy = y - s.y; let u = -1e9, v = 1e9;
+      // |dx ca + dy sa| ≤ A et |dy ca − dx sa| ≤ B
+      if (Math.abs(ca) > 1e-6) { const p = (-A - dy * sa) / ca, q = (A - dy * sa) / ca; u = Math.max(u, Math.min(p, q)); v = Math.min(v, Math.max(p, q)); }
+      if (Math.abs(sa) > 1e-6) { const p = (dy * ca - B) / sa, q = (dy * ca + B) / sa; u = Math.max(u, Math.min(p, q)); v = Math.min(v, Math.max(p, q)); }
+      R[0] = s.x + u; R[1] = s.x + v;
+    } };
+  };
+  /** Les cases dont le centre est dans un polygone : ses traversées de la rangée sont calculées une fois, celles à droite du point se
+   *  comptent (la règle de `dansPoly`, aux mêmes opérations). `f` : cases du dedans. */
+  function* dansContour(p: [number, number][], f: (k: number, x: number, y: number) => void): Generator<void, void, void> {
+    const t: number[] = []; let c = 0, bas = Infinity, haut = -Infinity; for (const q of p) { bas = Math.min(bas, q[1]); haut = Math.max(haut, q[1]); }
+    yield* bandes(bas, haut, y => {
+      t.length = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > y) !== (yj > y)) t.push(xi + (y - yi) * (xj - xi) / (yj - yi)); }
+      t.sort((a, b) => a - b); c = 0; R[0] = t.length ? t[0] : x0 - 10; R[1] = t.length ? t[t.length - 1] : x0 - 10;
+    }, (k, x, y) => { while (c < t.length && t[c] <= x) c++; if ((t.length - c) & 1) f(k, x, y); });
   }
   // trottoirs (ou, sans aucun, l'aire), à 0,4 m de ses bords
-  if (sim.trottoirs.length) for (const p of sim.trottoirs) {
-    const xs = p.map(q => q[0]), ys = p.map(q => q[1]);
-    yield* bandes(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), (k, x, y) => { if (ko[k] && dansPoly(p, x, y) && dansAires(sim, x, y, 0.4)) ko[k] = 0; });
-  } else for (const b of sim.aire) {
-    const e = det.hypot(b.hw, b.hh), ex = b.ca === undefined ? b.hw : e, ey = b.ca === undefined ? b.hh : e;
-    if (b.ca === undefined) yield* bandes(b.x - b.hw + 0.4, b.y - b.hh + 0.4, b.x + b.hw - 0.4, b.y + b.hh - 0.4, k => { ko[k] = 0; });
-    else yield* bandes(b.x - ex, b.y - ey, b.x + ex, b.y + ey, (k, x, y) => { if (ko[k] && jeu(b as SolidShape, x, y) <= -0.4) ko[k] = 0; });
+  // l'aire d'abord, notée d'un bit que la lecture des places efface : la chercher à chaque case d'un trottoir relisait toutes ses boîtes
+  const pave = sim.trottoirs.length > 0;
+  for (const b of sim.aire) {
+    if (!pave && b.ca === undefined) { cases(b.x - b.hw + 0.4, b.y - b.hh + 0.4, b.x + b.hw - 0.4, b.y + b.hh - 0.4, k => { ko[k] = 0; }); yield; continue; }
+    const z = forme(b as SolidShape, 0); yield* bandes(z.bas, z.haut, z.rangee, (k, x, y) => { if (ko[k] === 1 && jeu(b as SolidShape, x, y) <= -0.4) ko[k] = pave ? 9 : 0; });
   }
+  for (const p of sim.trottoirs) yield* dansContour(p, k => { if (ko[k] === 9) ko[k] = 0; });
   yield;
   // (0,55 m des solides : un point est à 0,36 m au plus du centre de sa case)
   // T280 : les promeneurs d'un jardin restent en deçà de sa grille (un segment ne repart pas vers la place, à travers les bornes)
   if (sim.pietons) cases(x0, y0, x1, y1, (k, x, y) => { if ((x - porte.x) * porte.nx + (y - porte.y) * porte.ny < 1) ko[k] |= 1; });
-  for (const s of sim.solides) {
-    const e = (s.kind === 'circle' ? s.r : det.hypot(s.hw, s.hh)) + 0.6;
-    yield* bandes(s.x - e, s.y - e, s.x + e, s.y + e, (k, x, y) => { if (jeu(s, x, y) < 0.55) ko[k] |= 2; });
-  }
+  for (const s of sim.solides) { const z = forme(s, 0.6); yield* bandes(z.bas, z.haut, z.rangee, (k, x, y) => { if (!(ko[k] & 2) && jeu(s, x, y) < 0.55) ko[k] |= 2; }); }
   // T482 : on contourne ceux qui regardent une vitrine
   for (const p of GENS) if (VITRINES[p.v].zone === sim.nom) cases(p.x - 1, p.y - 1, p.x + 1, p.y + 1, (k, x, y) => { if (det.hypot(x - p.x, y - p.y) < 0.95) ko[k] |= 2; });
-  for (const p of vie.pelouses ?? []) {
-    const xs = p.map(q => q[0]), ys = p.map(q => q[1]), poly = p as [number, number][];
-    yield* bandes(Math.min(...xs) - 0.4, Math.min(...ys) - 0.4, Math.max(...xs) + 0.4, Math.max(...ys) + 0.4, (k, x, y) => { if (dansPoly(poly, x, y)) ko[k] |= 2; });
-  }
+  for (const p of vie.pelouses ?? []) yield* dansContour(p as [number, number][], k => { ko[k] |= 2; });
   for (const l of LANES) for (let i = 0; i < l.n; i++) {
     if (i % 200 === 199) yield;
     const lx = l.x[i], ly = l.y[i]; if (lx < x0 - 3 || lx > x1 + 3 || ly < y0 - 3 || ly > y1 + 3) continue;
@@ -169,7 +192,7 @@ export function* peuplerPas(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, s
     return true;
   };
   const places = new Int32Array(ko.length); let np = 0;
-  for (let k = 0; k < ko.length; k++) { if (!ko[k]) places[np++] = k; if (k % 40000 === 39999) yield; }
+  for (let k = 0; k < ko.length; k++) { ko[k] &= 3; if (!ko[k]) places[np++] = k; if (k % 40000 === 39999) yield; }
   const r = rnd(seed), liste: Passant[] = [];
   // côté de la rue : vers la façade, à l'opposé de l'axe qui part de la porte
   const facade = (x: number, y: number) => { const s = (x - porte.x) * porte.ny - (y - porte.y) * porte.nx > 0 ? 1 : -1; return det.atan2(-porte.nx * s, porte.ny * s); };

@@ -44,6 +44,7 @@ export const bordPlace = (z: ZoneCat): number => (z.nx ? PLACE.halfW : PLACE.hal
 export const REGLES = {
   /** Charge à moins de PRES m de la porte… */ PRES: 60,
   /** …ou si le joueur l'atteindrait en moins de TEMPS s à la vitesse dont il s'en approche, à moins de PORTEE m. */ TEMPS: 6, PORTEE: 260,
+  /** T550 : …ou, au-dessus de VITE m/s, si son chemin (`chemin`) y mène en moins de TEMPS_V s : le paquet, le chantier et la barrière en prennent 4 à 7. */ TEMPS_V: 9, VITE: 6,
   /** Ferme après FERME_S s passées à plus de FERME_D m de la porte sans que la règle d'approche ne joue et sans rien de mobile dans la zone.
    *  T288 : 150 m (230 avant : le bord ouest de la place est à 211,8 m de la grille, le jardin ne fermait presque jamais et coûtait 4 à
    *  19 appels et 28 000 à 54 000 triangles sur la place). C'est la distance de « en vue » (VUE_M) ; elle rouvre à PRES : 90 m d'écart. */ FERME_D: 150, FERME_S: 20,
@@ -57,6 +58,14 @@ export const REGLES = {
 /** Distance à la porte, et profondeur au-delà d'elle le long de la sortie (négative : côté place). */
 export const distancePorte = (z: ZoneCat, x: number, y: number) => hypot(x - z.x, y - z.y);
 export const profondeur = (z: ZoneCat, x: number, y: number) => (x - z.x) * z.nx + (y - z.y) * z.ny;
+/** T550 : ce qui reste à faire (m) pour passer la porte, au cap où l'on va : elle peut être la plus proche sans être sur la route (trois
+ *  portes tiennent en 110 m devant les grands magasins). À pied, la distance ; de VITE à deux fois VITE, on passe au chemin : l'écart de
+ *  côté compte triple au-delà de la demi-largeur d'une rue, et reculer quatre fois. */
+export function chemin(z: ZoneCat, x: number, y: number, vx: number, vy: number): number {
+  const dx = z.x - x, dy = z.y - y, d = hypot(dx, dy), v = hypot(vx, vy), part = Math.min(1, (v - REGLES.VITE) / REGLES.VITE); if (part <= 0) return d;
+  const long = (dx * vx + dy * vy) / v, cote = Math.abs(dx * vy - dy * vx) / v;
+  return d + part * ((long < 0 ? -4 * long : long) + 3 * Math.max(0, cote - 10) - d);
+}
 /** La règle d'approche : près de la porte, ou en route vers elle. */
 export function approche(zone: ZoneCat, e: Entree): boolean {
   if (e.vise) return true;
@@ -65,7 +74,9 @@ export function approche(zone: ZoneCat, e: Entree): boolean {
   const d = distancePorte(z, e.x, e.y); if (d < REGLES.PRES) return true;
   if (d >= REGLES.PORTEE) return false;
   const v = ((z.x - e.x) * e.vx + (z.y - e.y) * e.vy) / d;   // vitesse de rapprochement
-  return v > 0 && d < v * REGLES.TEMPS;
+  if (v > 0 && d < v * REGLES.TEMPS) return true;
+  const vite = hypot(e.vx, e.vy);   // pas vers un jardin où l'on n'entre pas en voiture
+  return vite > REGLES.VITE && !z.pietons && chemin(z, e.x, e.y, e.vx, e.vy) < vite * REGLES.TEMPS_V;
 }
 
 /** T196 : la zone est voulue (la règle d'approche joue) mais retenue par une garde qui peut se lever d'elle-même (finesse au

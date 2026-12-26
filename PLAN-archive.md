@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 26 Dec: T550, places load earlier by time left and heading; a barrier still shut brakes a car without damage. Two late turns still stop the car (Tronchet to the west gate at 50 km/h; third open place refused, memory). iPhone and frame time not verified.
 - 26 Dec: T552, survey of the real shops of six places, look-alike names, 32 signs, cost and order (`docs/lieux/commerces.md`).
 - T481 (26 déc.) : en solo, la partie reprend au dernier lieu joué (zones enchaînées comprises, correctif de suite) ; non vérifié : iPhone, reprise en voiture dans le navigateur, tests de rendu
 - T510 (26 déc.) : biathlon des Tuileries (#224) et patinage de vitesse (#232) réunis et corrigés après relecture ; suites navigateur non lancées.

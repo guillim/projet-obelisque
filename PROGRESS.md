@@ -6975,6 +6975,22 @@ Au tiers (±30 %) et aux deux tiers (±25 % ou 2 s), les douze chargements « ap
 - Trouvé par la sonde sans `?zones=1` : l'unité `lieu` durait 15,0 s (plafond) aux trois lieux, à une tranche de 4 ms par image rendue en logiciel, et (-121 ; 1171) retombait sur la place. Tranches de 50 ms derrière l'écran : 10,3 s en (0 ; 720), 9,2 s en (-121 ; 1171), 7,5 s en (-10 ; 1030), les trois reposés au lieu retenu (11,3, 9,4 et 7,9 s après fusion de T472 et T474 ; Chrome, rendu logiciel, 844 × 390, images datées à 60 i/s jusqu'à « prêt » pour que le calibrage ne tombe pas au minimum, une passe). Sans ce leurre : finesse au minimum, départ sur la place, souvenir intact.
 - Tests : `zones-chaine.test.mjs`, « reprise au dernier lieu » (5) ; sur le code de la PR #236, 3 échouent ; chaque correctif retiré seul en fait échouer au moins un.
 
+## T550 : la porte du lieu suivant s'ouvre avant la voiture (26 déc.)
+
+- Règles : `docs/lieux/moteur.md`, « Gates reached by car ». Fichiers : `shared/portes.ts` (nouveau), `zones/cycle.ts`, `zones/zones.ts`, `jeu/zones.ts`, `jeu/pas.ts`, `jeu/trottinette.ts`, `comportements/vie-zones.ts` (`peuplerPas`).
+- Mesure simulée (vitest : vrais paquets, vrai moteur, vrai `stepCar`, 30 images/s, réseau 0,5 s) sur 7 trajets. La durée du chantier est une hypothèse, imposée égale avant et après ; le gain de `peuplerPas` n'y compte donc pas. « Pleine vitesse » : plus de 90 % de la vitesse voulue à moins de 25 m de la porte.
+
+| Chantier | Vitesse | Chocs avant | Chocs après | Pleine vitesse avant | Pleine vitesse après |
+|---|---|---|---|---|---|
+| 45 images | 8 / 14 / 34 | 1 / 2 / 4 | 0 / 0 / 0 | 6 / 5 / 2 | 7 / 5 / 3 |
+| 75 images | 8 / 14 / 34 | 1 / 2 / 4 | 0 / 0 / 0 | 6 / 5 / 2 | 7 / 5 / 3 |
+| 140 images | 8 / 14 / 34 | 2 / 4 / 6 | 0 / 0 / 0 | 5 / 3 / 0 | 6 / 4 / 1 |
+
+- À chantier égal, le nombre de portes ouvertes à 14 m/s ne bouge donc pas à 45 et 75 images : le gain est au boulevard vers l'ouest, perdu ailleurs après un virage. **Deux trajets sont moins bons qu'avant** à 75 images : boulevard vers Havre à 14 m/s (13,9 → 8,8 m/s) et retour vers Tronchet à 34 m/s (27,3 → arrêt) ; la porte ouest, dans l'axe, y prend la place d'abord.
+- L'essai garde ces 75 images et nomme les deux trajets exclus à 14 m/s (`VIRAGE`). Sur l'ancien moteur, ses trois essais de trajet échouent.
+- Une prise dans la page construite (Chrome, rendu logiciel, boulevard vers l'ouest, accélérateur à fond, une seule fois chacune) : avant, choc à 34 m/s et dégât 3 ; après, porte ouverte avant x = 28, passée à 34 m/s, dégât 0. Images du chantier de haussmann : 77 → 19 ; royale 29 → 18, tronchet 17 → 13 ; augustin au moins 22 (prise finie avant lui) → 21. Le rendu logiciel est lent : ces comptes ne valent pas pour un iPhone.
+- `zones-chaine.test.mjs`, « la porte reste fermée tant que… » : retard réseau d'essai passé de 7 à 11 s, le paquet étant demandé plus tôt ; les attentes n'ont pas changé.
+- Non lancés : tous les tests de rendu ; temps par image non mesuré.
 ## T531 — Annonce juste en visite suivante, d'après le premier rapport d'iPhone (26 déc., builder, branche `t531-annonce-retour`)
 
 **Rejeu.** `charge-traces.json`, cas `iphone` : appels à l'estimateur reconstitués des durées du rapport (331 ms d'étapes non dites réparties au barème, lots et programmes avancés régulièrement, mémoire supposée d'une visite semblable). Avec l'ancien code, il rend ce que l'iPhone a affiché, à 1 s près : 4, 3, 1, 1, 1, 1, 1.

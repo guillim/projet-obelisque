@@ -17,7 +17,9 @@ import { cacherArbres } from './masque';
 import { derriere, monterCopies, type Copies } from './inst';
 import { MARGE_VOILE, partPortee, reculDe, voilee } from './recul';
 import { cachee, profondeurDe, traversDe, type Boite } from './ecran';
-import { approche, avancer, cycleNeuf, distancePorte, REGLES, retenue, type Cycle, type Entree } from './cycle';
+import { approche, avancer, chemin, cycleNeuf, distancePorte, REGLES, retenue, type Cycle, type Entree } from './cycle';
+import { hypot } from '@shared/maths';
+import { COTES, type PorteBarree } from '@shared/portes';
 import { deBase64, decompresser, lirePaquet, solPlat, type MatZone, type PaquetZone } from './paquet';
 import { hdBase } from '../hd';
 import { vitreSansPalais } from '../decor/vitrages';
@@ -81,53 +83,82 @@ function adresse(cat: ZoneCat): string | null {
   const q = new URLSearchParams(location.search).get('zonebase'), base = q ?? (location.protocol === 'file:' ? null : 'zones/');
   return base === null ? null : new URL(base + nomPaquet(cat), document.baseURI).href;
 }
-/** T441 : le corps d'une réponse, morceau par morceau : chacun dit que le transfert avance (`a.arret` repart de zéro). */
-async function lireCorps(a: Active, essai: number, r: Response, max: number): Promise<string> {
+/** T441 : le corps d'une réponse, morceau par morceau : chacun dit que le transfert avance. */
+async function lireCorps(avance: (recu: number) => void, r: Response, max: number): Promise<string> {
   if (!r.body?.getReader) return r.text();
   const flux = r.body.getReader(), texte = new TextDecoder(); let t = '';
   for (;;) {
     const { done, value } = await flux.read(); if (done) return t + texte.decode();
-    t += texte.decode(value, { stream: true }); if (a.essai === essai) { a.arret = 0; a.recu = t.length; }
+    t += texte.decode(value, { stream: true }); avance(t.length);
     if (t.length > max) { void flux.cancel(); throw new Error('paquet au-dessus du budget'); }
   }
+}
+/** Le texte d'un paquet, du cache ou du réseau ; null si l'essai est abandonné entre-temps. */
+async function telecharger(cat: ZoneCat, url: string, coupe: AbortController, avance: (recu: number) => void): Promise<{ texte: string; duCache: boolean } | null> {
+  const nom = CACHE_ZONES + nomPaquet(cat);
+  try {
+    for (const k of await caches.keys()) if (k.startsWith(CACHE_ZONES + cat.nom + '-') && k !== nom) await caches.delete(k);
+    const r = await (await caches.open(nom)).match(url); if (r) return { texte: await r.text(), duCache: true };
+  } catch { /* pas de cache ici (cadre isolé) */ }
+  if (coupe.signal.aborted) return null;
+  // T196 : priorité basse (ignorée là où elle n'existe pas) : le paquet d'une zone ne passe pas devant les paquets photo et personnes
+  const r = await fetch(url, { signal: coupe.signal, credentials: 'same-origin', priority: 'low' } as RequestInit);
+  if (!r.ok) throw new Error(`paquet absent (${r.status})`);
+  if (Number(r.headers.get('content-length') ?? 0) > cat.octetsMax) throw new Error('paquet au-dessus du budget');
+  avance(0); return { texte: await lireCorps(avance, r, cat.octetsMax), duCache: false };
+}
+/** Rangé après coup : une écriture lente ne retient pas la zone. */
+async function ranger(cat: ZoneCat, url: string, texte: string): Promise<void> {
+  try { await (await caches.open(CACHE_ZONES + nomPaquet(cat))).put(url, new Response(texte, { headers: { 'Content-Type': 'text/plain' } })); } catch { /* quota, cadre isolé */ }
+}
+/** T550 : le paquet demandé d'avance, resté compressé (2 Mo au plus, un seul à la fois) : la porte vers laquelle on roule, quand deux autres
+ *  lieux sont encore ouverts (`libre`). Rien n'est décodé ni monté : deux lieux au plus, comme avant. */
+interface Avance { k: number; coupe: AbortController; bruit: (recu: number) => void; octets: number; sans: number; voulu: number; recu: Promise<{ texte: string; duCache: boolean } | null> }
+let avance: Avance | null = null, avanceApres = 0;
+function demander(k: number, t: number): void {
+  const { cat } = zones[k], url = adresse(cat); if (!url) return;
+  const a: Avance = { k, coupe: new AbortController(), bruit: n => { a.sans = 0; a.octets = n; }, octets: 0, sans: 0, voulu: t, recu: Promise.resolve(null) };
+  a.recu = telecharger(cat, url, a.coupe, n => a.bruit(n));
+  a.recu.then(r => { if (r && !r.duCache) void ranger(cat, url, r.texte); }, () => { if (avance === a) { avance = null; avanceApres = E.t + REGLES.REESSAI; } });
+  avance = a;
+}
+const oublier = () => { avance?.coupe.abort(); avance = null; };
+/** `k` : la zone voulue qui ne peut pas encore charger, -1 si aucune. */
+function devancer(k: number, t: number, dt: number): void {
+  if (avance) {
+    avance.sans += dt; if (avance.k === k) avance.voulu = t;
+    if (t - avance.voulu > REGLES.FERME_S || (k >= 0 && k !== avance.k && t - avance.voulu > 4)) oublier();
+  }
+  if (!avance && k >= 0 && t >= avanceApres) demander(k, t);
 }
 /** T441 : aucune minuterie ici. `pasZones` compte le temps de jeu sans progrès et déclare l'échec ; un essai abandonné se reconnaît à
  *  son numéro, s'arrête à l'étape suivante, rend ce qu'il a décodé et n'écrit plus rien dans la zone. */
 async function recuperer(a: Active, essai: number): Promise<void> {
   const { cat } = a, url = adresse(cat); a.t0 = performance.now();
   if (!url) throw new Error('pas de paquet ici');
-  const coupe = a.coupe = new AbortController(), nom = CACHE_ZONES + nomPaquet(cat), perime = () => a.essai !== essai, avance = () => { if (!perime()) a.arret = 0; };
-  let texte: string | null = null, duCache = false;
-  try {
-    for (const k of await caches.keys()) if (k.startsWith(CACHE_ZONES + cat.nom + '-') && k !== nom) await caches.delete(k);
-    const r = await (await caches.open(nom)).match(url); if (r) { texte = await r.text(); duCache = true; }
-  } catch { /* pas de cache ici (cadre isolé) */ }
-  if (perime()) return;
-  if (texte === null) {
-    // T196 : priorité basse (ignorée là où elle n'existe pas) : le paquet d'une zone ne passe pas devant les paquets photo et personnes
-    const r = await fetch(url, { signal: coupe.signal, credentials: 'same-origin', priority: 'low' } as RequestInit);
-    if (!r.ok) throw new Error(`paquet absent (${r.status})`);
-    if (Number(r.headers.get('content-length') ?? 0) > cat.octetsMax) throw new Error('paquet au-dessus du budget');
-    avance(); texte = await lireCorps(a, essai, r, cat.octetsMax);
-  }
-  if (perime()) return;
+  const perime = () => a.essai !== essai, progres = (recu?: number) => { if (!perime()) { a.arret = 0; if (recu !== undefined) a.recu = recu; } };
+  // T550 : demandé d'avance, il est là ou en route ; muet depuis trop longtemps, on le redemande
+  const v = avance && zones[avance.k] === a && avance.sans < REGLES.ARRET / 4 ? avance : null;
+  if (v) { avance = null; v.bruit = progres; a.recu = v.octets; } else if (avance && zones[avance.k] === a) oublier();
+  const coupe = a.coupe = v?.coupe ?? new AbortController(), r = await (v?.recu ?? telecharger(cat, url, coupe, progres));
+  if (perime() || !r) return;
+  const { texte, duCache } = r;
   const images = new Map<string, ImageBitmap>();
   try {
     if (texte.length > cat.octetsMax) throw new Error('paquet au-dessus du budget');
-    avance(); const t1 = performance.now(), paquet = lirePaquet(await decompresser(deBase64(texte)), cat, texte.length);
+    progres(); const t1 = performance.now(), paquet = lirePaquet(await decompresser(deBase64(texte)), cat, texte.length);
     // les images du paquet sont décodées ici, hors du fil principal : le chantier n'a plus qu'à les envoyer
-    for (const t of paquet.tex) if (!t.c && !perime()) { avance(); images.set(t.nom, await createImageBitmap(new Blob([t.data as BlobPart], { type: t.type }), { premultiplyAlpha: 'none' })); }   // T271 : une découpe prémultipliée aurait un liseré noir
+    for (const t of paquet.tex) if (!t.c && !perime()) { progres(); images.set(t.nom, await createImageBitmap(new Blob([t.data as BlobPart], { type: t.type }), { premultiplyAlpha: 'none' })); }   // T271 : une découpe prémultipliée aurait un liseré noir
     if (perime()) { for (const b of images.values()) b.close(); return; }
     a.bitmaps = images; a.paquet = paquet; a.tRecu = performance.now();
     a.mes = { octets: texte.length, cache: duCache, reseau: t1 - a.t0, decodage: a.tRecu - t1, chantier: 0, total: 0, tranche: 0, triangles: paquet.mailles.reduce((n, m) => n + m.tri, 0), textures: paquet.gpu };
     a.etatPaquet = 'recu';
   } catch (err) {
     for (const b of images.values()) b.close();
-    if (duCache) try { await caches.delete(nom); } catch { /* cadre isolé */ }   // un paquet abîmé ne reste pas : le nouvel essai repart du réseau
+    if (duCache || v) try { await caches.delete(CACHE_ZONES + nomPaquet(cat)); } catch { /* cadre isolé */ }   // un paquet abîmé ne reste pas : le nouvel essai repart du réseau
     throw err;
   }
-  // rangé après coup : une écriture lente ne retient pas la zone
-  if (!duCache) try { await (await caches.open(nom)).put(url, new Response(texte, { headers: { 'Content-Type': 'text/plain' } })); } catch { /* quota, cadre isolé */ }
+  if (!duCache && !v) await ranger(cat, url, texte);
 }
 /** Un chargement qui ne finira pas : échec, ou simple reprise si la page est passée en arrière-plan pendant l'essai (le téléphone coupe
  *  alors ses transferts). */
@@ -311,7 +342,7 @@ function ecran(): void {
   }
 }
 // T381 : l'arbre des zones. `ici` : rang de la zone où est mon joueur (-1 : la place). `voisine` : celle qui est dessinée avec elle.
-const CHAINE = NIVEAU.some(n => n > 1), LIEN_S = 1.2;
+const CHAINE = NIVEAU.some(n => n > 1), LIEN_S = 1.2, LIEN_VITE_S = 0.6;
 let ici = -1, voisine = -1, enVeille = false;
 const active = (a: Active) => a.cycle.etat !== 'repos' && a.cycle.etat !== 'echec';
 /** Règles de la chaîne pour la zone k ? Entre la place et les zones qui n'en tiennent qu'à elle, tout reste comme avant. */
@@ -339,10 +370,12 @@ function dessiner(): void {
 /** Les barrières s'enfoncent quand les deux zones sont prêtes ; celle qui vient de l'être n'entre dans la simulation qu'ensuite (son
  *  aire toucherait déjà celle de mon joueur). Loin de lui, tout se fait dans le pas. */
 function joindre(dt: number): void {
+  // T550 : deux fois plus vite pour qui arrive lancé (au-dessus de la course à pied)
+  const pas = dt / (hypot(E.vx, E.vy) > 10.5 ? LIEN_VITE_S : LIEN_S);
   for (let k = 0; k < zones.length; k++) {
     const p = PARENT[k]; if (p < 0) continue;
     const a = zones[k], cible = montree(a) && montree(zones[p]) ? 1 : 0;
-    a.lien = ici !== k && ici !== p ? cible : cible > a.lien ? Math.min(1, a.lien + dt / LIEN_S) : Math.max(cible, a.lien - dt / LIEN_S);
+    a.lien = ici !== k && ici !== p ? cible : cible > a.lien ? Math.min(1, a.lien + pas) : Math.max(cible, a.lien - pas);
   }
   for (let k = 0; k < zones.length; k++) {
     const a = zones[k]; if (a.inscrite || !montree(a)) continue;
@@ -396,6 +429,11 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
   // l'autre ouvre à côté d'elle, pour que mon joueur entre toujours sans que rien ne saute ni ne disparaisse.
   let prise: Active | null = null;
   for (let k = 0; k < zones.length && !prise; k++) { const e = zones[k].cycle.etat; if (e !== 'repos' && e !== 'echec' && !(e === 'ouverte' && (mobiles & (1 << k)))) prise = zones[k]; }
+  // T550 : de toutes les portes fermées dont la règle d'approche joue, une seule charge : celle où mon chemin mène
+  let voulue = -1, court = Infinity; E.vise = false;
+  if (vise < 0) for (let k = 0; k < zones.length; k++) if (demandee(k, niveau, peutCharger)) { const c = resteA(k); if (c < court) { court = c; voulue = k; } }
+  // d'avance, seulement ce vers quoi on roule : passer le long d'une porte ne télécharge rien de plus
+  devancer(voulue >= 0 && vise < 0 && (hypot(vx, vy) < 2 * REGLES.VITE || court < hypot(vx, vy) * REGLES.TEMPS_V) ? voulue : -1, t, dt);
   for (let k = 0; k < zones.length; k++) {
     const a = zones[k], cat = a.cat, cycle = a.cycle;
     // T192 : un serveur en ligne qui ne connaît pas cette zone la tient fermée, les autres ouvrent comme avant
@@ -406,7 +444,7 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
     E.vise = vise >= 0 && (k === vise || (k === viseAussi && zones[vise].inscrite));
     // T196 : voulue mais retenue par une garde (jamais par une autre zone en cours) : signe à la porte, SIGNE_S s au plus
     if (retenue(cycle, cat, E)) { if (a.retenue < 0) a.retenue = t; } else a.retenue = -1;
-    E.peutCharger = permis && (vise < 0 || E.vise) && (enChaine(k) ? !E.hors && libre(k, mobiles) : !prise || prise === a); E.paquet = a.etatPaquet; E.chantierFini = a.fini; E.occupee = (mobiles & (1 << k)) !== 0;
+    E.peutCharger = permis && (vise < 0 || E.vise) && (enChaine(k) ? !E.hors && libre(k, mobiles) : !prise || prise === a) && (vise >= 0 || k === voulue || cycle.etat !== 'repos'); E.paquet = a.etatPaquet; E.chantierFini = a.fini; E.occupee = (mobiles & (1 << k)) !== 0;
     // T192 : la zone ouverte cède sa place à celle vers laquelle je me dirige (jamais avec quelque chose de mobile dedans). T280 : à
     // deux zones, celle qui s'est vidée se ferme dès que sa porte est la plus lointaine et à plus de VUE_M (rien ne part en vue).
     E.ceder = false;
@@ -448,13 +486,17 @@ function libre(k: number, mobiles: number): boolean {
 const MARGE_CEDE = 10;
 function depassee(k: number, niveau: number, peutCharger: boolean): boolean {
   if (k === ici) return false;
-  const chaine = enChaine(k), loin = chaine ? loinLien(k) : distancePorte(zones[k].cat, joueurX, joueurY);
-  for (let j = 0; j < zones.length; j++) {
-    const b = zones[j]; if (j === k || j === ici || b.cycle.etat !== 'repos' || (chaine ? !touche(j) : NIVEAU[j] > 1)) continue;
-    situer(j);
-    if ((E.retour || (peutCharger && b.cycle.echecs < REGLES.ECHECS && niveau >= b.cat.proto)) && approche(b.cat, E) && (chaine ? loinLien(j) : distancePorte(b.cat, joueurX, joueurY)) < loin - MARGE_CEDE) return true;
-  }
+  const loin = resteA(k);
+  for (let j = 0; j < zones.length; j++) if (j !== k && (enChaine(k) || NIVEAU[j] <= 1) && demandee(j, niveau, peutCharger) && resteA(j) < loin - MARGE_CEDE) return true;
   return false;
+}
+/** Le reste du chemin jusqu'à la porte de la zone k. */
+const resteA = (k: number) => chemin(ZONES[enChaine(k) ? porteVers(k, ici) : k], joueurX, joueurY, E.vx, E.vy);
+/** La zone k est fermée, a le droit de s'ouvrir d'ici, et je vais vers sa porte (l'entrée `E` est laissée à cette zone). */
+function demandee(k: number, niveau: number, peutCharger: boolean): boolean {
+  const b = zones[k], chaine = enChaine(k); if (k === ici || b.cycle.etat !== 'repos' || (chaine ? !touche(k) : NIVEAU[k] > 1)) return false;
+  situer(k);
+  return !!(E.retour || (peutCharger && b.cycle.echecs < REGLES.ECHECS && niveau >= b.cat.proto)) && approche(b.cat, E);
 }
 /** T381 : la zone k, hors de vue, laisse la place : elle ne touche plus celle de mon joueur, ou il va vers une autre voisine. */
 function relayee(k: number, niveau: number, peutCharger: boolean): boolean {
@@ -465,6 +507,18 @@ function relayee(k: number, niveau: number, peutCharger: boolean): boolean {
     if (b.cycle.etat === 'repos' ? (E.retour || (peutCharger && b.cycle.echecs < REGLES.ECHECS && niveau >= b.cat.proto)) && approche(b.cat, E) : active(b) && loinLien(j) < loinLien(k) - 3) return true;
   }
   return false;
+}
+const FERMEES: PorteBarree[] = [];
+/** T550 : les barrières de chargement fermées autour de mon joueur, de son côté, qu'une voiture passerait (jamais un jardin). Même tableau
+ *  à chaque appel. */
+export function portesFermees(): readonly PorteBarree[] {
+  FERMEES.length = 0;
+  for (let k = 0; k < zones.length; k++) {
+    if (zones[k].inscrite || zones[k].cat.pietons) continue;
+    if (PARENT[k] === ici) FERMEES.push(COTES[k][0]);
+    else if (ici >= 0 && PARENT[ici] === k && COTES[ici][1]) FERMEES.push(COTES[ici][1]!);
+  }
+  return FERMEES;
 }
 /** À chaque image, avant le rendu : une tranche de chantier. `envoi` (T196) : un paquet photo ou personnes vient d'envoyer des
  *  octets de texture dans cette image ; le chantier n'y fait alors qu'une étape (une texture ou un maillage) au lieu d'une

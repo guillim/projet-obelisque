@@ -166,7 +166,7 @@ describe('à pied', () => {
     expect(demandes.length).toBe(7);   // royale, a, b, c, puis au retour a, royale : une demande chacune, et b restée ouverte
   });
   it('la porte reste fermée tant que la suivante n\'est pas prête : la barrière fait signe, puis s\'enfonce, et alors seulement l\'aire s\'ouvre', async () => {
-    const s = makeWalker(5, 150, 0); await aller(s, 5, 300, 12, marche); retard = 7; await aller(s, 0, 610, 12, marche);
+    const s = makeWalker(5, 150, 0); await aller(s, 5, 300, 12, marche); retard = 11; await aller(s, 0, 610, 12, marche);
     const mur = 662 - WALKER_R, porte = () => objet('zone-royale-porte-essai-a'), hauteur = () => porte().matrix.elements[13], h = [];
     for (let i = 0; i < 60 * 5; i++) { marche(s, 0, 1, 12); pas(s); h.push(hauteur()); if (i % 4 === 0) await souffler(); }
     expect(s.y).toBeLessThanOrEqual(mur + 1e-6); expect(s.y).toBeGreaterThan(mur - 0.1);

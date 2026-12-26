@@ -16,6 +16,8 @@ import { roues } from './partage';
 import { ai, allCarStates, crowd, DT, meBody, PED_N, peds, shown, specPos, walker, world } from './monde';
 import { setShake, shake } from './etat';
 import { remotes } from './reseau';
+import { barrieres } from './zones';
+import { partPermise } from '@shared/portes';
 import { mode } from './voiture';
 import { lulled } from './calins';
 import { gensAutour, promote, specSkip } from './foule';
@@ -112,6 +114,7 @@ export function pasMaTrott(mx: number, my: number, gene: boolean): boolean {
   if (maTrott.e !== M_RIEN && (gene || mode !== 'foot' || lulled() || enTir() || meBody.down > 0 || meBody.stag > 0 || meBody.tk > 0 || meBody.duo !== 0 || meBody.tilt > 0.3 || flying(meBody.fly))) descente();
   if (maTrott.e === M_RIEN) return false;
   if (maTrott.e !== M_MONTE && heurter()) return false;
+  if (maTrott.v > 0) maTrott.v *= partPermise(walker.x, walker.y, Math.cos(walker.h) * maTrott.v, Math.sin(walker.h) * maTrott.v, 1.2, barrieres(), DT);   // T550
   const v = pasTrott(maTrott, trotts, walker, mx, my, voisins(walker.x, walker.y), DT);
   if (v > 0) {
     // jeté en arrière, loin de ce qu'on a heurté

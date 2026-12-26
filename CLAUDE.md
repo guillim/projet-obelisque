@@ -8,7 +8,7 @@ Read this first. With `docs/domaines/`, it records what we are building, why eac
 > 2. Touching several domains means reading each of their files.
 > 3. A rule you do not find here is in the domain file: look there (`grep -rn <word> docs/domaines/`) before assuming none.
 > 4. A new decision, limit, file or check is written in its domain file, in the same commit as the code. This file changes only for a rule that applies to everyone.
-5. Adding a place: skill `ajouter-un-lieu`. Building it: read `zones.md` in full, and only the sections you need (grep) of `decor.md`, `lumiere.md` and `performance.md`.
+5. Adding a place: skill `ajouter-un-lieu`. Building it: `zones.md` in full, the needed sections (grep) of `decor.md`, `lumiere.md` and `performance.md`.
 
 | If you touch these paths | Read this file first, in full |
 |---|---|
@@ -23,7 +23,7 @@ Read this first. With `docs/domaines/`, it records what we are building, why eac
 | `client/src/hd.ts`, `client/public/tex/`, `tools/tex/` | `docs/domaines/textures-hd.md` |
 | `client/test/`, `client/package.json`, `client/package-lock.json`, `client/tsconfig.json`, `client/vitest.config.ts`, `qa/`, `docs/`, `.claude/`, and any document at the root (what `docs.mjs` enforces) | `docs/domaines/tests.md` |
 | `.github/`, `.githooks/`, `deploy/`, `render.yaml`, `client/vite.config.ts`, `client/build-cdn.mjs`, `client/dist-cdn/`, publishing | `docs/domaines/livraison.md` |
-| `client/src/zones/`, `client/public/zones/`, `shared/zones.ts`, `shared/foire*.ts`, `tools/map/zones*.py`, `shared/lieux/`, `tools/lieux/` | `docs/domaines/zones.md` |
+| `client/src/zones/`, `client/public/zones/`, `shared/zones.ts`, `shared/portes.ts`, `shared/foire*.ts`, `tools/map/zones*.py`, `shared/lieux/`, `tools/lieux/` | `docs/domaines/zones.md` |
 
 Owner: Guillim (GitHub `guillim`). He tests on his own iPhone and gives feedback in short messages, in French or English. Code comments, UI text, commit messages and docs are in French; keep that.
 

@@ -224,6 +224,14 @@ How it works:
 - **Fast riders.** At 62 m/s in the 298 m of the test street, the next zone may ask for its pack 150 m past the first gate: 2.4 s remain, 1.2 s of them for the barrier. In the test a pack that arrives in 0.6 s never holds the rider; between gates 112 m apart he waits at the barrier (under 5 s with 0.8 s of download).
 - **Proof:** `zones-chaine.test.mjs`, twenty cases on test zones with the survey's dimensions, on foot and at 62 m/s (a point that keeps to the car's area and the gate arms, not the full car model); three controls (area opened before the barrier is down, way in view, way back refused) each made it fail.
 
+## Gates reached by car (T550, 26 Dec)
+
+- **Which gate loads** (`chemin`, `cycle.ts`): on foot the nearest. Above 6 m/s the distance blends (up to 12 m/s) into what is left of the road along the heading: sideways offset counts triple beyond 10 m, going back four times. A closed gate is asked for when that road takes under 9 s. Only one closed gate may start (`voulue`, `zones.ts`).
+- **Pack ahead**: when two places are still open, the pack of the gate ahead is fetched and kept compressed (one at most, under its download ceiling), neither decoded nor built. Never more than two places open.
+- **Build**: `peuplerPas` fills its grid row by row, same result; in Node haussmann 589 to 35 ms, havre 863 to 32, augustin 1430 to 44, longest step 23.7 to 1.2 ms. The 4 ms slice is unchanged.
+- **Barrier**: it sinks in 0.6 s instead of 1.2 for who arrives above 10.5 m/s. Still shut, `partPermise` (`shared/portes.ts`) brakes the driven car, the scooters and the rides to 1.5 m/s before contact, and `surBarriere` cancels obstacle damage there. Other players' cars are braked on their own phone.
+- **Limit**: with two places at most, a driver who turns off the boulevard at the last moment (Tronchet to the west gate, boulevard to Havre) can find the slot taken by the place left behind or by the gate that was straight ahead. The car is then held, without a shock. Figures: `PROGRESS.md`, T550.
+
 ## Simulation (`shared/`)
 
 - `borner`, `bornerCorps`, `horsAire`, `margeAire`, `dansAire`, `versAire` replace the direct clamps on `WORLD` in the walker, the car, knocked bodies, contacts, climbing, the duo moves, the takedown camera, parking a car, selfies and debris. With no zone open they run the old arithmetic, bit for bit (`zones.test.mjs`, 4,000 random points; every recorded digest of the suite is unchanged).

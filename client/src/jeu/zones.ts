@@ -2,6 +2,7 @@
 // (finesse au minimum, banc, nuit ; T196 : plus les paquets photo et personnes) et ce qui oblige à fermer (passage, autre
 // monde, banc, serveur en ligne qui ne connaît pas les zones). `?zones=0` les coupe ; `?zones=1` charge sans attendre la finesse (tests). Peu d'imports, et aucun
 // accès au monde avant la première image : des essais chargent le pas avec un monde factice.
+import type { PorteBarree } from '@shared/portes';
 import { AIRES, zoneOuverte, ZONES } from '@shared/zones';
 import { GRILLE } from '@shared/world';
 import type { Object3D } from 'three';
@@ -9,7 +10,7 @@ import { animerGrille } from '../decor/portail';
 import { net } from '../net';
 import { droits, GEL, type Droits } from '../zones/cycle';
 import { decalageCiel, placeHorsDePortee, reculDe, VUE } from '../zones/recul';
-import { brancherZones, etatZones, imageZones, pasZones, viserZones } from '../zones/zones';
+import { brancherZones, etatZones, imageZones, pasZones, portesFermees, viserZones } from '../zones/zones';
 import { camera, renderer, scene } from './monde';
 import { LIEU_MAX_MS, zonesDuLieu, type ZoneAttendue } from './attente-lieu';
 import { imagePlaceLoin, inscrirePlaceLoin } from './place-loin';
@@ -48,6 +49,9 @@ export function stepZones(s: { x: number; y: number; vx: number; vy: number }, t
   const d = droitsJeu();
   pasZones(t, s.x, s.y, s.vx, s.vy, d.peutCharger, d.doitFermer, AIRES.length > 0 ? occupee(s, t, d.doitFermer) : 0, net.online ? net.niveauZones : Infinity);
 }
+const AUCUNE: readonly PorteBarree[] = [];
+/** T550 : les barrières de chargement fermées devant mon joueur (shared/portes.ts), aucune dans les autres mondes. */
+export const barrieres = (): readonly PorteBarree[] => (branchees && !GEL.ailleurs ? portesFermees() : AUCUNE);
 /** Une image, avant le rendu : `paquets` vrai quand photos et personnes sont arrivées (ou n'arriveront pas ; dit par le crochet
  *  de test seulement : depuis T196 la sortie ne les attend plus), `finesseMin` vrai tant que la finesse est à son minimum ou que
  *  les paquets l'attendent, `envoi` vrai si un paquet vient d'envoyer des octets de texture dans cette image (le chantier d'une
