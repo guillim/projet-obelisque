@@ -4,6 +4,7 @@
 import { staticGap } from '@shared/world';
 import { boiteAire, ZONES } from '@shared/zones';
 import { defautsChaine } from './chaine.mjs';
+import { garer } from '@shared/comportements/vie-zones';
 import { glisseMur, dansBoite, PRES_MIN } from '../../src/zones/camera-mur';
 import { niveauModele } from '../../src/zones/inst';
 import { MODELES_PLACE } from '../../src/zones/paquet';
@@ -256,7 +257,9 @@ function catalogue(k) {
   // T381 : une zone d'une chaîne (les pièces du paquet parent, `zone-<parent>-…`, se voient dans le jeu), ses maillages convenus
   // T387 : un lieu hors du jeu se juge avec ceux de ses parents qui le sont aussi
   const suite = [cat]; for (let p; (p = HORS_JEU.find(z => z.nom === suite[0].parent));) suite.unshift(p);
-  faux.push(...defautsChaine(ZONES.some(z => z.nom === cat.nom) ? ZONES : [...ZONES, ...suite]).filter(t => t.startsWith(`${cat.nom} :`)));
+  // T494 : les voitures garées de ce paquet-ci (une copie des solides : `garer` y ajoute les leurs)
+  const garees = nom => nom === cat.nom && garer({ ...paquet.sim, solides: [...paquet.sim.solides] }, paquet.vie, cat).length > 0;
+  faux.push(...defautsChaine(ZONES.some(z => z.nom === cat.nom) ? ZONES : [...ZONES, ...suite], garees).filter(t => t.startsWith(`${cat.nom} :`)));
   if (cat.parent) for (const n of ['porte', ...cat.repli ?? []]) if (!paquet.mailles.some(m => m.nom === n)) faux.push(`maillage ${n} absent du paquet`);
   for (const e of ZONES) if (e.parent === cat.nom && !paquet.mailles.some(m => m.nom === `porte-${e.nom}`)) faux.push(`barrière porte-${e.nom} absente du paquet`);
   for (const n of cat.remplace) if (!n.startsWith('zone-') && !noms.has(n)) faux.push(`pièce remplacée ${n} introuvable sur la place`);

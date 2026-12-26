@@ -6801,6 +6801,20 @@ Les temps viennent de passages alternés sous le verrou, avant la fusion de `mai
 Essais courts dans Chrome (rendu logiciel, 844 × 390, page construite, `#boucle` pour les crochets) : SE CONNECTER à deux pages sur le serveur local (chacune voit l'autre), sans serveur (message puis solo), JOUER dès son apparition puis marche et MONTER, `tex/` et `zones/` refusés, `tex/` sans réponse (abandon par fichier à 15 s), page cachée 8 s pendant le chargement : aucune erreur de page. JOUER apparaît entre 26 et 63 s selon l'essai (deux pages chargées à la suite pour les plus longs). Limite : B817. `zones/` n'est pas demandé au départ.
 
 
+## T473 — Écran de chargement : une phrase toutes les 2 s, de la vie en continu (26 déc., builder-visual, branche `t473-ecran-rythme`)
+Règles : `docs/domaines/performance.md`, « A loading screen worth watching ». Demande : 90 % du temps sur « On accroche le soleil… », phrase à changer toutes les 2 s, animations plus rapprochées.
+
+**Cause.** Ancienne page rejouée 42 s dans Chrome et WebKit 27.2, dernière étape longue. Animations normales : la phrase tournait (13 différentes, 4 s au plus chacune) puis la liste s'épuisait, parce que `dire` n'était appelé qu'une fois par étape, et les six mêmes textes revenaient. « Animations réduites » : la feuille de style arrêtait le défilé et la phrase restait 33 à 34 s, soit le cas décrit. Donc prouvé en émulation pour ce réglage ; pas prouvé que son téléphone l'ait. Autre cause possible, non reproduite : la puce graphique saturée, qui retient aussi le compositeur.
+
+**Après.** Étape unique, 92 s, dans les deux moteurs, animations normales et réduites : 42 phrases vues, 42 différentes, 1,95 à 3,24 s chacune. 55 phrases et 8 astuces. Fil bloqué par tranches de 3 s (Chrome) : 45 images au moins par blocage, plus long trou 267 ms ; bloqué 8 s d'un coup (WebKit, vidéo) : l'image change à chaque demi-seconde.
+
+Page construite, vrai chargement en Chrome logiciel (100 s) : 42 phrases passées, 42 différentes, 100 pièces posées, 0 erreur. Pour relire la phrase affichée, partir de `startTime` et non de la position des lignes : après un blocage, celle-ci date de l'image précédente et montre de fausses répétitions.
+
+**Défaut trouvé en ligne.** Dans WebKit, les dessins de référence s'affichaient en tas en haut à gauche pendant tout le chargement (l'ancienne version aussi). Corrigé par `<defs>`, regardé dans WebKit.
+
+**Coût.** 150 tranches de 100 ms, une image entre chaque, Chrome logiciel, trois passages : l'écran ajoute 0,49 à 0,67 s aux 15 s (avant : 0,26 à 0,28). 41 calques (avant 35), 10 écrans de surface (avant 7). Page construite : + 3,9 Ko (4 084 484 → 4 088 420 octets).
+
+**Non vérifié.** iPhone ; puce graphique saturée : le compositeur peut sauter des images, rien ici ne l'empêche.
 ## T471 — La carte de Paris (26 déc., builder-visual, branche `t471-carte`)
 **Fond.** `tools/map/carte.py` lit le contour de Paris (relation 7444, API OpenStreetMap) et quatre jeux de la Ville (`voie`, `plan-de-voirie-voies-deau`, `espaces_verts`, `plan-de-voirie-emprises-ilots-prives`), projette autour de l'obélisque au nord vrai, simplifie (Douglas-Peucker, 5,5 à 30 m selon la couche) et encode en écarts base 43. Overpass, essayé d'abord, était saturé (504). 12,5 Ko pour 5 000 points environ ; premier jet 18,1 Ko, réduit par des tolérances et des pas plus grands jusqu'à tenir sous 25 Ko de page avec le code.
 
@@ -6811,3 +6825,19 @@ Essais courts dans Chrome (rendu logiciel, 844 × 390, page construite, `#boucle
 **Coût.** Page + 24 784 octets (4 080 198 → 4 104 982, construite contre `main` 61a646cc, même machine). Première ouverture 18 à 61 ms selon la charge de la machine, suivantes 0,6 à 1,8 ms de script (cette machine, pas un téléphone) ; fermée, aucune image demandée (essai). Ni appel de dessin, ni programme, ni texture WebGL ; temps d'image non mesuré.
 
 **Vu** à 568 × 320, 667 × 375 et 932 × 430 : à pied, en voiture, rue Royale, boulevard Haussmann, en ligne à deux, aux deux échelles ; nuit, Noël et retour : bouton caché puis rendu. **Non vérifié** : iPhone (netteté à 2 px par point, encoches réelles, fluidité pendant un pincement), suites de rendu (`hud`, `regression`, `multi`…).
+
+## T492, les sculptures du Louvre : vrais scans réduits (26 déc.)
+
+**Trouvé.** Sketchfab demande un compte pour télécharger ; les mêmes fichiers CC BY sont publics dans Objaverse 1.0, copié sur Zenodo (un enregistrement par œuvre, licence écrite) et Hugging Face (`object-paths.json.gz` donne le chemin de chaque numéro). Recensement, licences et œuvres sans scan : `docs/details-louvre-sculptures.md`.
+
+**Chaîne (`tools/lieux/commun/scans.py`, numpy seul).** Glb lu à la main, sommets soudés, redressement, recadrage par fractions de boîte, petits morceaux ôtés, grille jusqu'à 14 000 triangles, puis fusions d'arêtes par quadriques. La grille soude des plis : avec les seules règles strictes la réduction s'arrêtait à 1 496 (Montaigne), 2 767 (Louis XIV) et 3 213 triangles (France victorieuse) au lieu de 1 200 ; deux passes plus souples finissent le travail. Sans poids sur la tête, les visages devenaient des cônes : `soin` y multiplie l'erreur par 6 à 25. À 1 200 triangles le cavalier était méconnaissable de loin (250) : il en a 3 556 et 698, le quadrige 3 997 et 899, un soldat 700 et 160. Normales prises sur le scan, occlusion dans 64 directions sur 160 000 points. Les 18 œuvres se refont en deux minutes environ sur quatre cœurs.
+
+**Poids.** 18 fichiers, 363 ko en base64 dans le dépôt, rien dans la page ni dans un paquet. Un modèle posé coûte ses sommets (position, normale, couleur) et un appel par lot.
+
+**L'arc.** Son scan (2 275 528 triangles) est mis à l'échelle sur 19,5 m de large ; la hauteur retombe alors à 2 % près sur les 14,6 m connus, mais l'emprise d'OpenStreetMap (18,4 m) est plus petite de 6 %. Les casques et le tablier du sapeur ont permis de nommer les soldats et de dire quelle face est celle du Louvre ; une photo de ce côté le confirme, chevaux de face. Dos des soldats et dessus du quadrige : bouchés par le scan, invisibles d'en bas.
+
+**Les 86.** Marques rouges du plan de Commons relevées au pixel (0,74 m), calées sur l'arc et le bassin de la cour Carrée : la pyramide retombe à 1,6 m près. Numéros et noms : fiche du musée.
+
+**Limites.** Visages esquissés, plis perdus sur Montaigne et la cape de Louis XIV à 1 200 et 3 600 triangles. Aucun modèle vu dans le jeu ni sur iPhone ; hauteurs « ≈ » estimées. `zenodo` NC : fichiers Draco, non lus.
+## T494 : moteur pour les lieux du Louvre (26 déc.)
+`LOIN` 2 000 ; `zoneEn(x, y, voiture)` : un lieu à voitures passe devant un lieu à pied qui le recouvre (relais `admettre` et `rappelerVoitures`, page `zones-mobiles.ts`) ; un solide d'un lieu à pied à la portée d'une voiture du lieu voisin l'arrête (`voituresPres`, `world.ts`) ; `ZONES_PROTO` 6, `augustin` rang et proto 7 (`lieu.py --catalogue`) ; `defautsChaine` admet un lieu à voitures derrière un lieu à pied s'il a des voitures garées ou un enfant ouvert aux voitures. Essai `test/t494.test.mjs` (7 cas, catalogue d'essai, vrai serveur construit avec lui) : chaque changement retiré à son tour en fait échouer au moins un. Aucun lieu du catalogue actuel n'est à pied avec un lieu à voitures par-dessus : rien ne change pour eux. Aucun test de rendu, rien vu à l'écran ni sur iPhone ; serveur à redéployer à la main.

@@ -191,12 +191,16 @@ export function rangEn(x: number, y: number, avant: number): number {
 /** La porte (rang de sa zone) par où l'on entre dans la zone k depuis la zone `ici` : la sienne, ou, si `ici` est plus loin dans la
  *  chaîne, celle de sa voisine sur le chemin. */
 export function porteVers(k: number, ici: number): number { for (let c = ici; c >= 0; c = PARENT[c]) if (PARENT[c] === k) return c; return k; }
-/** Zone du catalogue dont l'aire contient (x, y), ouverte ou non ; null sur la place ou nulle part. */
-export function zoneEn(x: number, y: number): ZoneCat | null {
+/** Zone du catalogue dont l'aire contient (x, y), ouverte ou non ; null sur la place ou nulle part. `voiture` (T494) : un lieu à
+ *  voitures passe devant un lieu à pied qui le recouvre (le recouvrement de 3 m à leur porte), quel que soit leur rang. */
+export function zoneEn(x: number, y: number, voiture = false): ZoneCat | null {
   if (dansPlace(x, y, 0)) return null;
-  for (let k = 0; k < ZONES.length; k++) if (dansZone(x, y, 0, BOITES[k])) return ZONES[k];
-  return null;
+  let pied: ZoneCat | null = null;
+  for (let k = 0; k < ZONES.length; k++) if (dansZone(x, y, 0, BOITES[k])) { if (!voiture || !ZONES[k].pietons) return ZONES[k]; pied ??= ZONES[k]; }
+  return pied;
 }
+/** Vrai si un lieu à voitures du catalogue arrive à moins de e mètres de (x, y) : un solide d'un lieu à pied y arrête les voitures. */
+export const voituresPres = (x: number, y: number, e: number): boolean => ZONES.some((z, k) => !z.pietons && dansZone(x, y, -e, BOITES[k]));
 /** Portée de vue (m) retenue pour « personne ne le voit » (T195). À 150 m une voiture de 4,5 m tient dans 1,7° : c'est aussi la
  *  distance au-delà de laquelle docs/domaines/zones.md propose d'estomper piétons et petit mobilier (B441). */
 export const VUE_M = 150;
@@ -213,7 +217,7 @@ export function enVue(px: number, py: number, x: number, y: number): boolean {
 export const porteEnVue = (px: number, py: number, z: ZoneCat): boolean => enVue(px, py, z.x, z.y) || enVue(px, py, z.x - z.ny * 8, z.y + z.nx * 8) || enVue(px, py, z.x + z.ny * 8, z.y - z.nx * 8);
 /** Position admise par le relais : telle quelle sur la place ou dans une zone du catalogue, sinon ramenée sur la place. */
 export function admettre(x: number, y: number, out: { x: number; y: number }, voiture = false): void {
-  const z = zoneEn(x, y);
+  const z = zoneEn(x, y, voiture);
   if (z && !(voiture && z.pietons)) { out.x = x; out.y = y; return; }
   out.x = Math.max(-PLACE.halfW, Math.min(PLACE.halfW, x)); out.y = Math.max(-PLACE.halfH, Math.min(PLACE.halfH, y));
 }

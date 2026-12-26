@@ -5,7 +5,7 @@
 // (© les contributeurs d'OpenStreetMap, ODbL). Ce fichier-ci n'ajoute que ce que la donnée ne contient pas : voies de jeu,
 // ligne de départ, zones de promenade. Mobilier urbain : shared/furniture-data.ts (tools/map/furniture.py).
 import * as det from './maths';
-import { AIRES, PLACE, dansZone, desinscrire, inscrire, trottoirZone, zoneOuverte, type ZoneSim } from './zones';
+import { AIRES, PLACE, dansZone, desinscrire, inscrire, trottoirZone, zoneOuverte, type ZoneSim, voituresPres } from './zones';
 import { OSM_BALUSTRADES, OSM_BLOCKS, OSM_FOUNTAINS, OSM_ISLAND, OSM_ISLETS, OSM_LAMPS, OSM_PAVILIONS, OSM_PLAZA, OSM_REF, OSM_ROADS, OSM_ROSTRAL, OSM_SIGNALS } from './map-data';
 import { PARIS_DIR_ISLETS } from './marks-data';
 import { BUS_POLES, BUS_SHELTERS, MORRIS, OSM_BIKE_RACKS, OSM_BINS, OSM_CAMERAS, OSM_METRO, PARIS_BORNES, PARIS_BORNES_HAUTES, PARIS_MUSOIRS } from './furniture-data';
@@ -663,7 +663,7 @@ export function ouvrirZone(z: ZoneSim, porte: number): void {
   if (zoneOuverte(z.nom)) return;
   inscrire(z); for (const b of z.solides) {
     // T192 : tout entier au-delà de la place dans une zone à pied : aucune voiture ne peut l'atteindre (car.ts l'ignore)
-    if (z.pietons) { const e = b.kind === 'circle' ? b.r : b.hw + b.hh; if (Math.abs(b.x) - e > WORLD.halfW || Math.abs(b.y) - e > WORLD.halfH) b.horsVoitures = true; }
+    if (z.pietons) { const e = b.kind === 'circle' ? b.r : b.hw + b.hh; if ((Math.abs(b.x) - e > WORLD.halfW || Math.abs(b.y) - e > WORLD.halfH) && !voituresPres(b.x, b.y, e)) b.horsVoitures = true; }
     STATICS.push(b); SOLIDS.push(b);
   }
   // T286 : en hauteur seulement, la caméra (et le vol) les voient, ni la marche ni les voitures
