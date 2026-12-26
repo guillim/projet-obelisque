@@ -12,7 +12,7 @@
 // que `plat`). Le sol, les marquages et les ombres cuites sont plats ou transparents : ils restent. Les personnes et les voitures
 // sont posées hors de la règle par `horsDevant` (jeu/monde.ts), au chargement comme plus tard (paquet des personnes). Ce qui s'efface déjà par instance (T251, T256) garde sa règle.
 import * as THREE from 'three';
-import { boxU, boxV, SOLIDS, type SolidShape } from '../../../shared/world';
+import { boxU, boxV, SOLIDS, WORLD, type BoxShape, type SolidShape } from '../../../shared/world';
 import { dansAire, dansZone, zonesOuvertes } from '../../../shared/zones';
 import { dansUnMur, TAGS_MUR, type Mur } from '../zones/camera-mur';
 import { sujetVise } from './efface';
@@ -26,19 +26,20 @@ import { OUVERT, SH } from '../soleil';
  *  jusqu'à ce qu'elle y soit rentrée de `bordAire[1]` m ; pas à plus de `ciel` m au-dessus du joueur (ballon).
  *  `rayons` : grille (colonnes, lignes) de rayons jetés de la caméra à travers l'image. Tout s'ouvre quand la part des rayons arrêtés
  *  par un obstacle avant le dos du joueur atteint `envahi[0]` et qu'une colonne du bord en arrête `bords[0]`, de bas en haut (l'obstacle sort du
- *  cadre : plus étroit que lui, il garde l'ellipse) ; on revient à l'ellipse sous `envahi[1]` ou `bords[1]` (hystérésis).
+ *  cadre : plus étroit que lui, il garde l'ellipse) ; ou qu'elle atteint `traverse[0]` et que les deux bords en arrêtent deux (un pavillon à hauteur de caméra, plus large que le cadre, T425) ; on revient à l'ellipse sous `envahi[1]` et les seconds seuils (hystérésis).
  *  `emporte` : part de l'ouverture entière à partir de laquelle ce qui se tient sur l'objet ouvert part avec lui, et sous laquelle il revient (T296).
  *  `monte`/`descend` : durée du fondu. `plat` : hauteur sous laquelle un maillage est du sol. `parImage` : matériaux basculés par image. */
-export const DEVANT = { entree: 0.1, sortie: 0.25, haut: [0.1, -0.15], taille: 1, tailleAuto: 0.7, dos: 0.7, fin: 0.15, rx: 0.95, ry: 0.75, centre: 0.9, bord: 0.45, bordAire: [0.1, 0.35], ciel: 6, monte: 0.22, descend: 0.3, plat: 0.5, parImage: 24, rayons: [6, 4], envahi: [0.4, 0.28], bords: [4, 3], emporte: [0.6, 0.4],
-  // T423 : `ras` : rien n'est rejeté sous cette hauteur (m) ; `mur` : une façade ouverte part jusqu'à `mur[0]` m devant l'aire, et ses stores,
-  // au-dessus de `mur[2]` m, jusqu'à `mur[1]` m
+export const DEVANT = { entree: 0.1, sortie: 0.25, haut: [0.1, -0.15], taille: 1, tailleAuto: 0.7, dos: 0.7, fin: 0.15, rx: 0.95, ry: 0.75, centre: 0.9, bord: 0.45, bordAire: [0.1, 0.35], ciel: 6, monte: 0.22, descend: 0.3, plat: 0.5, parImage: 24, rayons: [6, 4], envahi: [0.4, 0.28], bords: [4, 3], traverse: [0.5, 0.4], emporte: [0.6, 0.4],
+  // `ras` : rien n'est rejeté sous cette hauteur (m) (T423) ; `mur` : voir `profil` ; `epaule` : demi-largeur du joueur qu'un coin d'immeuble ne doit pas cacher, `lui` : demi-côté de la place qu'on lui dégage (T425)
   // `dessous` : un objet ouvert (T396) part d'un bloc, son ombre posée comprise, mais pas ce qui est sous cette hauteur (le sol lointain, à -0,06)
-  dessous: -0.03, ras: 0.03, mur: [0.2, 2.75, 2.1] };
+  dessous: -0.03, ras: 0.03, mur: [2.75, 0.6, 5], epaule: 0.35, lui: 0.5 };
 
 /** Familles qui s'effacent déjà par instance (T251, T256) ou que la règle ne touche pas (voitures garées) : elles ne la déclenchent pas. */
 const SANS = new Set(['lamp', 'edgelamp', 'pavilion', 'garee']);
 /** Plateaux où quelqu'un se tient (la chanteuse) : au-dessus d'eux la caméra est au milieu de ce qu'ils portent (T421). */
 const PLATEAUX = new Set(['scene']);
+/** L'aire de la place, en une boîte. */
+const PLACE: BoxShape = { kind: 'box', tag: 'place', x: 0, y: 0, hw: WORLD.halfW, hh: WORLD.halfH };
 type P3 = { x: number; y: number; z: number };
 
 /** Quelque chose de solide se dresse-t-il entre la caméra et le joueur ? Repère de la simulation, z : hauteur (caméra, pieds).
@@ -109,21 +110,21 @@ export function envahit(cam: P3, vue: Vue, loin: number, listes: readonly (reado
   // portée horizontale du plus long rayon
   const portee = loin * Math.sqrt(1 + vue.tx * vue.tx + vue.ty * vue.ty);
   // un mur du jardin que je longe remplit la moitié de l'image sans rien cacher : il ne compte que si la caméra est dedans
-  const mure = listes.some(l => dansUnMur(l as unknown as Mur[], cam.x, cam.y));
+  const mure = !auJardin(cam.x, cam.y) || listes.some(l => dansUnMur(l as unknown as Mur[], cam.x, cam.y));
   let n = 0;
   for (let k = 0; k < listes.length; k++) { const l = listes[k];
     for (let i = 0; i < l.length; i++) { const s = l[i], r = portee + (s.kind === 'circle' ? s.r : s.hw + s.hh);
       if (Math.abs(s.x - cam.x) <= r && Math.abs(s.y - cam.y) <= r && !SANS.has(s.tag) && (mure || !TAGS_MUR.has(s.tag))) PRES[n++] = s;
     }
   }
-  const nx = DEVANT.rayons[0], ny = DEVANT.rayons[1]; let pris = 0, gauche = 0, droite = 0;
+  const nx = DEVANT.rayons[0], ny = DEVANT.rayons[1]; let pris = 0, gauche = 0, droite = 0, bas = 0;
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const a = ((2 * i + 1) / nx - 1) * vue.tx, b = ((2 * j + 1) / ny - 1) * vue.ty;
     const dx = vue.f.x + vue.r.x * a + vue.u.x * b, dy = vue.f.y + vue.r.y * a + vue.u.y * b, dz = vue.f.z + vue.r.z * a + vue.u.z * b;
-    for (let k = 0; k < n; k++) if (entreeRayon(PRES[k], cam, dx, dy, dz, m) < loin) { pris++; if (i === 0) gauche++; else if (i === nx - 1) droite++; break; }
+    for (let k = 0; k < n; k++) if (entreeRayon(PRES[k], cam, dx, dy, dz, m) < loin) { pris++; if (PRES[k].z < cam.z - 0.5) bas++; if (i === 0) gauche++; else if (i === nx - 1) droite++; break; }
   }
   const h = tenu ? 1 : 0;
-  return pris >= DEVANT.envahi[h] * nx * ny && Math.max(gauche, droite) >= DEVANT.bords[h];
+  return pris >= DEVANT.envahi[h] * nx * ny && (Math.max(gauche, droite) >= DEVANT.bords[h] || (pris - bas >= DEVANT.traverse[h] * nx * ny && Math.min(gauche, droite) >= 2));
 }
 
 /** La caméra est-elle sortie de l'aire de jeu (place et zones ouvertes) ? Ce qui borde l'aire (piles, façades, arcades) n'est pas
@@ -132,42 +133,54 @@ export function dehors(cam: P3, sujet: P3, tenu: boolean): boolean {
   return cam.z - sujet.z < DEVANT.ciel && !dansAire(cam.x, cam.y, tenu ? DEVANT.bordAire[1] : -DEVANT.bordAire[0]);
 }
 
-/** Dans une rue (une zone), la caméra sortie de l'aire est dans un immeuble (T421) : ses jambages, stores et bandeaux restaient
- *  autour de l'ellipse, flottants. T423 : ce qui est derrière le plan de la façade part, avec ses stores, le sol jamais. Pas sur la place, où elle n'est que derrière une pile ou une balustrade. */
-export function dansFacade(cam: P3, sujet: P3, tenu: boolean): boolean {
-  return dansZone(sujet.x, sujet.y, 0) && dehors(cam, sujet, tenu);
+/** T425 : ce qui n'est pas l'aire (immeubles des rues, arcades et piles de la place) est un obstacle comme un autre : tout ce qui est devant le
+ *  joueur s'ouvre quand la caméra y est, ou qu'un coin s'en dresse entre elle et lui (son axe, ses deux épaules). Pas au jardin, bordé d'arbres. */
+export function immeuble(cam: P3, sujet: P3, tenu: boolean): boolean {
+  if (auJardin(sujet.x, sujet.y) || cam.z - sujet.z >= DEVANT.ciel) return false;
+  if (dehors(cam, sujet, tenu)) return true;
+  const m = tenu ? 0 : -DEVANT.bordAire[0], dx = sujet.x - cam.x, dy = sujet.y - cam.y, L = Math.sqrt(dx * dx + dy * dy), n = Math.ceil(L / 0.15);
+  // les épaules jusqu'à 1 m de lui : plus près, le mur qu'il longe compterait
+  for (let c = -1; c <= 1; c++) for (let k = 1; k < n - (c ? 7 : 1); k++) { const t = k / n, e = c * DEVANT.epaule * t / L; if (!dansAire(cam.x + dx * t - dy * e, cam.y + dy * t + dx * e, m)) return true; }
+  return false;
+}
+/** Le point est-il dans une zone sans voitures (le jardin) ? Ses murs ferment la vue, son bord n'est pas bâti. */
+function auJardin(x: number, y: number): boolean {
+  const zones = zonesOuvertes(); for (let i = 0; i < zones.length; i++) if (zones[i].pietons && dansZone(x, y, 0, zones[i].aire)) return true;
+  return false;
 }
 
-/** Plan d'une façade (T423) : normale (nx, ny) vers la rue, position `d` le long d'elle, milieu `m` et demi-longueur `l` du mur en travers. */
-export interface Plan { nx: number; ny: number; d: number; m: number; l: number }
-const cote: Plan = { nx: 1, ny: 0, d: 0, m: 0, l: 0 };
-/** Le côté `k` (0 à 3) d'une boîte de l'aire, vu de dehors. */
-function coteDe(b: { x: number; y: number; hw: number; hh: number; ca?: number; sa?: number }, k: number): Plan {
-  const s = k & 1 ? 1 : -1, ca = b.ca ?? 1, sa = b.sa ?? 0, v = k > 1;
-  cote.nx = v ? -sa * s : ca * s; cote.ny = v ? ca * s : sa * s; cote.d = cote.nx * b.x + cote.ny * b.y - (v ? b.hh : b.hw);
-  cote.m = cote.nx * b.y - cote.ny * b.x; cote.l = v ? b.hw : b.hh; return cote;
-}
-/** La façade derrière laquelle est la caméra (T423), dans `out` : le bord de l'aire le plus proche d'elle sur la ligne qui va au joueur,
- *  prolongé par les boîtes voisines du même alignement (à 0,6 m près). Faux s'il n'y en a pas, ou dans un jardin : son bord n'est pas
- *  un immeuble, et ses arbres y perdaient leur feuillage. */
-export function murFacade(cam: P3, sujet: P3, out: Plan): boolean {
-  const L = Math.hypot(sujet.x - cam.x, sujet.y - cam.y), n = Math.ceil(L / 0.05), zones = zonesOuvertes();
-  for (let k = 1; k <= n; k++) {
-    const x = cam.x + (sujet.x - cam.x) * k / n, y = cam.y + (sujet.y - cam.y) * k / n;
-    if (!dansZone(x, y, 0)) continue;
-    const qx = cam.x + (sujet.x - cam.x) * (k - 1) / n, qy = cam.y + (sujet.y - cam.y) * (k - 1) / n;
-    for (let i = 0; i < zones.length; i++) for (let j = 0; !zones[i].pietons && j < zones[i].aire.length; j++) {
-      const b = zones[i].aire[j]; if (Math.abs(boxU(b, x, y)) > b.hw || Math.abs(boxV(b, x, y)) > b.hh) continue;
-      const u = boxU(b, qx, qy), v = boxV(b, qx, qy);
-      Object.assign(out, coteDe(b, Math.abs(u) - b.hw > Math.abs(v) - b.hh ? (u < 0 ? 1 : 0) : v < 0 ? 3 : 2));
-      for (let essai = 0; essai < 2; essai++) for (let p = 0; p < zones.length; p++) for (let q = 0; !zones[p].pietons && q < zones[p].aire.length; q++) for (let c = 0; c < 4; c++) {
-        const e = coteDe(zones[p].aire[q], c); if (e.nx * out.nx + e.ny * out.ny < 0.999 || Math.abs(e.d - out.d) > 0.6 || Math.abs(e.m - out.m) > e.l + out.l + 1) continue;
-        const a = Math.min(e.m - e.l, out.m - out.l), z = Math.max(e.m + e.l, out.m + out.l); out.m = (a + z) / 2; out.l = (z - a) / 2;
-      }
-      return true;
+/** Jusqu'où l'immeuble qui s'ouvre va dans l'image (T425) : pour chacune des `COLONNES`, distance devant la caméra jusqu'à laquelle tout
+ *  part, le mur et `mur[0]` m devant lui (stores, terrasse, jardinières adossées ; 0,2 m sur la place), sans toucher la façade d'en face. Le premier retour dans
+ *  l'aire compte, quel que soit son bord : coins, retours et porches compris. Une colonne qui n'y revient pas s'ouvre `mur[2]` m derrière le
+ *  joueur (à `loin`) ; 0 si elle ne traverse aucun immeuble avant lui. */
+export const COLONNES = 24;
+// la place du joueur : adossé à un mur, il est plus près du bord que `mur[1]`
+const LUI: BoxShape = { kind: 'box', tag: 'joueur', x: 0, y: 0, hw: 0, hh: 0 };
+const T0 = new Float32Array(256), T1 = new Float32Array(256), PENTE = new Float32Array(256), MARGE = new Float32Array(256);
+export function profil(cam: P3, sujet: P3, vue: Vue, large: number, loin: number, out: Float32Array): void {
+  const zones = zonesOuvertes(), h = Math.sqrt(vue.f.x * vue.f.x + vue.f.y * vue.f.y), fx = vue.f.x / h, fy = vue.f.y / h, [devant, s, fond] = DEVANT.mur;
+  LUI.x = sujet.x; LUI.y = sujet.y; LUI.hw = LUI.hh = s + DEVANT.lui;
+  for (let c = 0; c < COLONNES; c++) {
+    const q = large * ((2 * c + 1) / COLONNES - 1), dx = fx + vue.r.x * q, dy = fy + vue.r.y * q; let n = 0;
+    // passages du rayon dans l'aire, au bord rentré de `mur[1]` m : la caméra qui revient dans la rue ne fait pas sauter ce qui se referme
+    const boite = (b: BoxShape, marge: number) => {
+      const pu = boxU(b, cam.x, cam.y), pv = boxV(b, cam.x, cam.y), du = boxU(b, cam.x + dx, cam.y + dy) - pu || 1e-9, dv = boxV(b, cam.x + dx, cam.y + dy) - pv || 1e-9, hu = b.hw - s, hv = b.hh - s;
+      const u0 = (du > 0 ? -hu - pu : hu - pu) / du, u1 = (du > 0 ? hu - pu : -hu - pu) / du, v0 = (dv > 0 ? -hv - pv : hv - pv) / dv, v1 = (dv > 0 ? hv - pv : -hv - pv) / dv, e = Math.max(u0, v0, 0), g = Math.min(u1, v1);
+      if (e < g && e < 60 && n < 256) { T0[n] = e; T1[n] = g; MARGE[n] = marge - s; PENTE[n++] = Math.max(0.15, u0 > v0 ? Math.abs(du) : Math.abs(dv)); }
+    };
+    boite(PLACE, 0.2); for (let i = 0; i < zones.length; i++) for (let j = 0; j < zones[i].aire.length; j++) boite(zones[i].aire[j], devant);
+    // bout de l'aire d'un seul tenant depuis `t`
+    const bout = (t: number) => { for (let k = 0; k < n; k++) if (T0[k] <= t + 0.01 && T1[k] > t + 0.01) { t = T1[k]; k = -1; } return t; };
+    let e = 0, g = 1, m = 0, sort = bout(0); const dehors = !sort;
+    // la caméra est dans la rue et un coin s'avance : on s'arrête 15 cm devant le joueur
+    if (!dehors) boite(LUI, s + DEVANT.lui - 0.15);
+    while (sort < loin) {
+      let t = 60; for (let k = 0; k < n; k++) if (T0[k] > sort + 0.01 && T0[k] < t) { t = T0[k]; g = PENTE[k]; m = MARGE[k]; }
+      if (t >= 60 || ((e || !dehors) && t > loin + fond)) { if (!e && dehors) { e = loin + fond; g = 0; } break; }
+      e = t; sort = bout(e);
     }
+    out[c] = e && g ? Math.min(e + m / g, bout(e)) : e;
   }
-  return false;
 }
 
 /** Fondu dans le temps : la part monte en `monte` s quand la vue est bouchée, redescend en `descend` s. */
@@ -220,43 +233,42 @@ const viserBoite = (o: Objet | null, monde: THREE.Matrix4, tx: number, ty: numbe
 // Centre de l'ellipse (pixels du tampon), inverse de ses rayons ; profondeur du dos du joueur, inverse de la rampe, force,
 // part de l'ouverture entière (T290 : hors de l'ellipse aussi).
 const ELLIPSE = { value: new THREE.Vector4(0, 0, 1, 1) }, PROF = { value: new THREE.Vector4(0, 1, 0, 0) };
-// T423 : hauteur d'un pixel, et sa distance au plan de la façade ouverte, sa place le long d'elle (-1 à 1 d'un bout à l'autre) : (x, y, 1) · xyz × profondeur + w ; part ouverte de la façade
-const HAUTEUR = { value: new THREE.Vector4(0, 0, 0, 1) }, MUR = { value: new THREE.Vector4(0, 0, 0, 0) }, LONG = { value: new THREE.Vector4(0, 0, 0, 0) }, FACADE = { value: 0 };
+// Hauteur d'un pixel (T423), et sa distance devant la caméra à plat (T425) : (x, y, 1) · xyz × profondeur + w ; de x à la colonne du `profil`
+const HAUTEUR = { value: new THREE.Vector4(0, 0, 0, 1) }, AVANT = { value: new THREE.Vector4(0, 0, 1, 0) }, COL = { value: new THREE.Vector3() }, RUE = { value: new Float32Array(COLONNES) };
 const f = (v: number) => v.toFixed(3);
 /** Rejet par pixel : devant le joueur (profondeur de vue : 1 / gl_FragCoord.w) et dans l'ellipse, ou partout quand tout s'ouvre ;
- *  T423 : ou derrière le plan de la façade ouverte ; jamais au ras du sol ;
+ *  T425 : ou, de l'intérieur d'un immeuble, jusqu'à la rue (`profil`) ; jamais au ras du sol (T423) ;
  *  trame de `matFondu`. */
 export const DEVANT_FRAG = `
 	{ vec2 dvE = ( gl_FragCoord.xy - uDevantE.xy ) * uDevantE.zw; float dvQ = dot( dvE, dvE );
-	if ( dvQ < 1.0 || uDevantP.w > 0.0 || uDevantF > 0.0 ) { float dvD = 1.0 / gl_FragCoord.w; vec3 dvR = vec3( gl_FragCoord.xy, 1.0 ) * dvD; float dvH = dot( uDevantH.xyz, dvR ) + uDevantH.w;
+	if ( dvQ < 1.0 || uDevantP.w > 0.0 || uDevantC.z > 0.0 ) { float dvD = 1.0 / gl_FragCoord.w; vec3 dvR = vec3( gl_FragCoord.xy, 1.0 ) * dvD; float dvH = dot( uDevantH.xyz, dvR ) + uDevantH.w;
 		float dvP = uDevantP.z * max( uDevantP.w, 1.0 - smoothstep( ${f(DEVANT.bord)}, 1.0, dvQ ) ) * clamp( ( uDevantP.x - dvD ) * uDevantP.y, 0.0, 1.0 );
-		if ( abs( dot( uDevantL.xyz, dvR ) + uDevantL.w ) < 1.0 && dot( uDevantM.xyz, dvR ) + uDevantM.w < ( dvH > ${f(DEVANT.mur[2])} ? ${f(DEVANT.mur[1])} : ${f(DEVANT.mur[0])} ) ) dvP = max( dvP, uDevantF );
+		if ( uDevantC.z > 0.0 ) { float dvA = dot( uDevantA.xyz, dvR ); if ( dvA < uDevantR[ int( clamp( ${f(COLONNES / 2)} + ( gl_FragCoord.x * uDevantC.x + uDevantC.y ) * dvD / dvA, 0.0, ${f(COLONNES - 1)} ) ) ] ) dvP = max( dvP, uDevantC.z ); }
 		if ( dvH <= ${f(DEVANT.ras)} ) dvP = 0.0;
 		if ( uDevantP.w > 0.0 && dvH > ${f(DEVANT.dessous)} ) { vec3 dvL = abs( ( uDevantO * vec4( dvR, 1.0 ) ).xyz ); if ( max( dvL.x, max( dvL.y, dvL.z ) ) < 1.0 ) dvP = max( dvP, uDevantP.z * uDevantP.w ); }
 		if ( dvP > 0.0 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < dvP ) discard; } }`;
 /** (T321) Un matériau peut garder pleins une partie de ses pixels : condition GLSL dans `userData.devantSauf` (le couvercle invisible
  *  des bouches de métro, qui tramé laissait passer les flaques de lumière). */
 const devantFrag = (m: THREE.Material) => m.userData.devantSauf ? DEVANT_FRAG.replace('dvP > 0.0', `dvP > 0.0 && !( ${m.userData.devantSauf} )`) : DEVANT_FRAG;
-function facadeA(x: number, y: number, profondeur: number, z: number): number {
-  const w = MUR.value, g = LONG.value;
-  return Math.abs((g.x * x + g.y * y + g.z) * profondeur + g.w) < 1 && (w.x * x + w.y * y + w.z) * profondeur + w.w < (z > DEVANT.mur[2] ? DEVANT.mur[1] : DEVANT.mur[0]) ? FACADE.value : 0;
+/** Le pixel est-il derrière la façade, vu de l'immeuble où est la caméra ? */
+function derriere(x: number, y: number, profondeur: number): boolean {
+  const w = AVANT.value, a = (w.x * x + w.y * y + w.z) * profondeur, c = Math.floor(Math.max(0, Math.min(COLONNES - 1, COLONNES / 2 + (x * COL.value.x + COL.value.y) * profondeur / a)));
+  return a < RUE.value[c];
 }
 /** Jumeau du calcul par pixel, pour les tests : part rejetée d'un pixel (x, y du tampon) à la profondeur de vue donnée. */
 export function partDevant(x: number, y: number, profondeur: number): number {
   const e = ELLIPSE.value, p = PROF.value, h = HAUTEUR.value, z = (h.x * x + h.y * y + h.z) * profondeur + h.w, ex = (x - e.x) * e.z, ey = (y - e.y) * e.w, q = ex * ex + ey * ey;
-  if (p.w > 0 && z > DEVANT.dessous) { const b = BOITE.value.elements, l = [0, 1, 2].map(i => Math.abs(b[i] * x * profondeur + b[4 + i] * y * profondeur + b[8 + i] * profondeur + b[12 + i])); if (Math.max(...l) < 1) return Math.max(p.z * p.w, z > DEVANT.ras ? facadeA(x, y, profondeur, z) : 0); }
+  if (p.w > 0 && z > DEVANT.dessous) { const b = BOITE.value.elements, l = [0, 1, 2].map(i => Math.abs(b[i] * x * profondeur + b[4 + i] * y * profondeur + b[8 + i] * profondeur + b[12 + i])); if (Math.max(...l) < 1) return p.z * p.w; }
   if (z <= DEVANT.ras) return 0;
-  const facade = facadeA(x, y, profondeur, z); if (q >= 1 && p.w <= 0) return facade;
+  const rue = COL.value.z > 0 && derriere(x, y, profondeur) ? COL.value.z : 0; if (q >= 1 && p.w <= 0) return rue;
   const t = Math.max(0, Math.min(1, (q - DEVANT.bord) / (1 - DEVANT.bord)));
-  return Math.max(facade, p.z * Math.max(p.w, 1 - t * t * (3 - 2 * t)) * Math.max(0, Math.min(1, (p.x - profondeur) * p.y)));
+  return Math.max(rue, p.z * Math.max(p.w, 1 - t * t * (3 - 2 * t)) * Math.max(0, Math.min(1, (p.x - profondeur) * p.y)));
 }
 
 type Mat = THREE.Material & { defines?: Record<string, unknown> };
 const inscrits: Mat[] = [], connus = new Set<THREE.Material>();
 // `pose` : variante demandée ; `rang` : nombre de matériaux déjà passés à la variante tramée (ils basculent par lots)
 let pose = false, rang = 0, force = 0, bouche = false, envahi = false, large = 0, parti = false, dos = 0, facade = false, objet: Objet | null = null;
-// plan de la façade ouverte, et celui que la vue demande : un autre mur n'est pris qu'une fois le premier refermé
-const plan: Plan = { nx: 1, ny: 0, d: 0, m: 0, l: 1 }, vise: Plan = { ...plan };
 const genre = (m: THREE.Material) => (m as THREE.MeshStandardMaterial).isMeshStandardMaterial || (m as THREE.MeshLambertMaterial).isMeshLambertMaterial || (m as THREE.MeshBasicMaterial).isMeshBasicMaterial;
 /** Le matériau peut-il suivre la règle ? Lambert, standard ou sans éclairage (camion, clôtures, autocar), opaque, écrit la profondeur, et pas déjà effacé par instance (T251, T256).
  *  T296 : un matériau transparent qui le demande (`userData.devant === true` : ce qui est peint ou fixé sur un objet du décor, lettrage,
@@ -285,9 +297,9 @@ function accrocher(m: Mat): void {
     const avant = m.onBeforeCompile, cle = m.customProgramCacheKey;
     m.onBeforeCompile = function (this: Mat, sh, r) {
       avant.call(this, sh, r);
-      sh.uniforms.uDevantE = ELLIPSE; sh.uniforms.uDevantP = PROF; sh.uniforms.uDevantO = BOITE; sh.uniforms.uDevantH = HAUTEUR; sh.uniforms.uDevantM = MUR; sh.uniforms.uDevantL = LONG; sh.uniforms.uDevantF = FACADE;
+      sh.uniforms.uDevantE = ELLIPSE; sh.uniforms.uDevantP = PROF; sh.uniforms.uDevantO = BOITE; sh.uniforms.uDevantH = HAUTEUR; sh.uniforms.uDevantA = AVANT; sh.uniforms.uDevantC = COL; sh.uniforms.uDevantR = RUE;
       // la feuille de sol des rues déclare déjà la boîte (ombre de l'objet ouvert, T396)
-      if (trame(this)) sh.fragmentShader = 'uniform vec4 uDevantE; uniform vec4 uDevantP; uniform vec4 uDevantH; uniform vec4 uDevantM; uniform vec4 uDevantL; uniform float uDevantF;\n' + (sh.fragmentShader.includes('uniform mat4 uDevantO;') ? '' : 'uniform mat4 uDevantO;\n') + sh.fragmentShader.replace('void main() {', 'void main() {' + devantFrag(this));
+      if (trame(this)) sh.fragmentShader = `uniform vec4 uDevantE; uniform vec4 uDevantP; uniform vec4 uDevantH; uniform vec4 uDevantA; uniform vec3 uDevantC; uniform float uDevantR[ ${COLONNES} ];\n` + (sh.fragmentShader.includes('uniform mat4 uDevantO;') ? '' : 'uniform mat4 uDevantO;\n') + sh.fragmentShader.replace('void main() {', 'void main() {' + devantFrag(this));
       naissance(this);
     };
     m.customProgramCacheKey = function (this: Mat) { return cle.call(this) + suffixe(this); };
@@ -390,12 +402,9 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
   const d = -centre.z, loin = d - CORPS[1] * DEVANT.dos, e = camera.projectionMatrix.elements, w = camera.matrixWorld.elements;
   axe(VUE.f, w, 8, -1); axe(VUE.r, w, 0, 1); axe(VUE.u, w, 4, 1); VUE.tx = 1 / e[0]; VUE.ty = 1 / e[5];
   envahi = s.sujet.w > 0 && (envahit(CAM, VUE, loin, LISTES, envahi) || obstrue(CAM, SUJ, CORPS, LISTES, envahi, true));
-  facade = s.sujet.w > 0 && dansFacade(CAM, SUJ, facade) && murFacade(CAM, SUJ, vise);
-  const meme = !facade || (vise.nx * plan.nx + vise.ny * plan.ny > 0.99 && Math.abs(vise.d - plan.d) < 0.5);
-  if (facade && (meme || FACADE.value <= 0)) Object.assign(plan, vise);
-  FACADE.value = fondre(FACADE.value, facade && meme, dt);
-  bouche = envahi || facade || (s.sujet.w > 0 && (dehors(CAM, SUJ, bouche) || obstrue(CAM, SUJ, CORPS, LISTES, bouche)));
-  force = fondre(force, bouche, dt); large = fondre(large, envahi, dt); pose = bouche || force > 0 || FACADE.value > 0;
+  facade = s.sujet.w > 0 && immeuble(CAM, SUJ, facade);
+  bouche = envahi || (s.sujet.w > 0 && ((!facade && dehors(CAM, SUJ, bouche)) || obstrue(CAM, SUJ, CORPS, LISTES, bouche)));
+  force = fondre(force, bouche, dt); large = fondre(large, envahi, dt); COL.value.z = fondre(COL.value.z, facade, dt); pose = bouche || facade || force > 0 || COL.value.z > 0;
   // l'objet ouvert est gardé jusqu'à la fin du fondu de retour, sauf si un autre prend sa place ; le joueur qui monte dessus le rend
   if (!large || (objet && dansPlein(objet, SUJ.x, SUJ.y))) objet = null; else if (envahi) objet = objetDevant(CAM, SUJ) ?? objet;
   viserBoite(objet, camera.matrixWorld, VUE.tx, VUE.ty, largeur, hauteur);
@@ -405,12 +414,12 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
   if (!pose || d < 0.3) { PROF.value.z = 0; return; }
   const ppm = e[5] * 0.5 * hauteur / d;
   ELLIPSE.value.set((e[0] * centre.x / d * 0.5 + 0.5) * largeur, (e[5] * centre.y / d * 0.5 + 0.5) * hauteur, 1 / ((DEVANT.rx + (auto ? Math.max(CORPS[0], CORPS[1] * 0.6) : CORPS[0])) * ppm), 1 / ((DEVANT.ry + hc) * ppm));
-  PROF.value.set(loin, 1 / DEVANT.fin, force, large);
+  // tout ouvert, la coupe est nette : la rampe mouchetait les murs vus en enfilade
+  PROF.value.set(loin, 1 / (DEVANT.fin * (1 - large) + 0.005), force, large);
   lineaire(HAUTEUR.value, 0, 0, 1, largeur, hauteur).w = CAM.z;
-  lineaire(MUR.value, plan.nx, plan.ny, 0, largeur, hauteur).w = plan.nx * CAM.x + plan.ny * CAM.y - plan.d;
-  // un peu en deçà des bouts : l'immeuble du coin d'après, face à la caméra, commence là et reste
-  const q = 1 / Math.max(0.1, plan.l - 0.3);
-  lineaire(LONG.value, -plan.ny * q, plan.nx * q, 0, largeur, hauteur).w = (plan.nx * CAM.y - plan.ny * CAM.x - plan.m) * q;
+  const plat = Math.sqrt(VUE.f.x * VUE.f.x + VUE.f.y * VUE.f.y), cote = VUE.tx / Math.max(0.1, plat - Math.abs(VUE.f.z) * VUE.ty);
+  lineaire(AVANT.value, VUE.f.x / plat, VUE.f.y / plat, 0, largeur, hauteur); COL.value.x = COLONNES * VUE.tx / cote / largeur; COL.value.y = -COLONNES * VUE.tx / cote / 2;
+  if (COL.value.z > 0) profil(CAM, SUJ, VUE, cote, loin, RUE.value);
 }
 /** La composante (x, y, z) d'un point de l'image, par mètre de profondeur : une fonction affine du pixel. */
 function lineaire(v: THREE.Vector4, x: number, y: number, z: number, largeur: number, hauteur: number): THREE.Vector4 {
@@ -428,5 +437,5 @@ export function emporte(x: number, y: number, z: number): boolean {
 export const ouvert = (): boolean => pose;
 /** Pour les tests et les sondes. */
 export function etatDevant(): { objet: Objet | null; bouche: boolean; envahi: boolean; large: number; facade: number; force: number; pose: boolean; trames: number; inscrits: number; file: number } {
-  return { objet, bouche, envahi, large, facade: FACADE.value, force, pose, trames: rang, inscrits: inscrits.length, file: file.length };
+  return { objet, bouche, envahi, large, facade: COL.value.z, force, pose, trames: rang, inscrits: inscrits.length, file: file.length };
 }
