@@ -63,3 +63,11 @@ Paquet v5 (et `haussmann` v5, qui en tire sa vue lointaine). **Mots du propriét
 - **Payé par** des barrières de bout de rue à cinq barreaux au lieu de onze et des potelets à cinq pans (`fermer`, `leger`, ce lieu seul).
 - **Photos regardées, aucune dans Git** : Commons, « Accès Gare Saint Lazare Cour Havre - Paris VIII (FR75) - 2026-03-10 - 1 », « Gare Saint Lazare - Paris VIII (FR75) - 2026-03-14 - 3 », « Paris 8e Gare Paris-Saint-Lazare 790 », « Gare Saint-Lazare, Paris 8 April 2014 015 » ; pour les œuvres, pariszigzag.fr (« heure-de-tous-arman-paris ») et artatsite.com (« Arman Consigne à vie »).
 - **Non fait** : vitrines de la rue du Havre et du passage (peintes dans l'atlas de `maisons.py`, refait par T451) ; elles gardent le seul reflet de ciel de `t38-vitres`.
+
+## T451 (26 déc.)
+
+Paquet v6 : immeubles ordinaires de la rue redessinés (`haussmann.md`, T451). Gare, sculptures, hôtel et passage inchangés.
+
+## T480, les vitres blanches (26 déc.)
+
+Paquet v6 inchangé : la cause n'était ni la gare (T453) ni l'atlas. Les baies du lycée ont les mêmes UV, la même matière et le même masque en v4 et en v6. T438, réuni à T453 par la même fusion (PR #227), a doté `t38-vitres` du calcul des vitres des palais (pièce, colonnes et plafond, en coordonnées de la place) ; les murs des lieux dérivent du premier matériau de ce nom, celui de la loggia, et en héritaient. **Corrigé dans la page** (`vitreSansPalais`, `decor/vitrages.ts`), donc pour toutes les vitres peintes de `royale`, `tronchet`, `haussmann`, `augustin` et `havre`, sans rebâtir. Les verres de T453 (`nappe-eau`) n'étaient pas touchés. Essai : `t480.test.mjs`.

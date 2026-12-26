@@ -231,7 +231,7 @@ def tour(E, x, y, H, haut, dedans, porte):
     z = H + 0.35; zd = z + 6.0 * f
     for i in range(S): mur(i, S, R + 0.4, R + 0.4, z, z + 1.05, 'balustre', (0, 0.46))
     for i in range(8): mur(i * 2, S, 3.75, 3.75, z, zd, 'arcade', (0, 0.5)); mur(i * 2 + 1, S, 3.75, 3.75, z, zd, 'arcade', (0.5, 1))
-    for i in range(8): E.tourne(lambda p, q, k, a=cote(i * 2): (x + math.cos(a) * 3.95 + p, y + math.sin(a) * 3.95 + q, k), [(z, 0.36), (z + 0.5, 0.36), (z + 0.6, 0.23), (zd - 0.6, 0.2), (zd, 0.38)], 6, CLAIR, (math.cos(cote(i * 2)), math.sin(cote(i * 2))))
+    for i in range(8): E.tourne(lambda p, q, k, a=cote(i * 2): (x + math.cos(a) * 3.95 + p, y + math.sin(a) * 3.95 + q, k), [(z, 0.36), (z + 0.6, 0.23), (zd - 0.5, 0.2), (zd, 0.38)], 5, CLAIR, (math.cos(cote(i * 2)), math.sin(cote(i * 2))))
     anneau(zd, 0.5, 3.6, 4.75, CLAIR, True)
     D = [(zd + 0.5, 4.25), (zd + 1.3 * f + 0.5, 4.2), (zd + 2.9 * f + 0.5, 3.85), (zd + 4.4 * f + 0.5, 3.05), (zd + 5.6 * f + 0.5, 1.95), (zd + 6.2 * f + 0.5, 1.15)]; zs = [(d[0] - D[0][0]) / (D[-1][0] - D[0][0]) for d in D]
     for (za, ra), (zb, rb), va, vb in zip(D, D[1:], zs, zs[1:]):

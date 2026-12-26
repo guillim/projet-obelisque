@@ -40,10 +40,11 @@ def nouveau(nom, cadre, porte, style, hauteur):
     rang = 1 + max((v['rang'] for v in F.fiches().values()), default=0)
     s = P.SORTIES[P.sortie_de(cadre)] if not porte else dict(zip(('x', 'y', 'nx', 'ny'), porte), porte=-1, gorge=5.0, remplace=[])
     pied = style == 'jardin' or s['porte'] < 0
-    cat = {'octetsMax': 2 * 1024 * 1024, 'fermeture': 'grille' if s['porte'] < 0 else 'lisses', 'porte': s['porte'], 'proto': 2, **({'pietons': True} if pied else {}), **{k: s[k] for k in ('x', 'y', 'nx', 'ny')}, 'aire': []}
+    cat = {'octetsMax': 2 * 1024 * 1024, 'fermeture': 'grille' if s['porte'] < 0 else 'lisses', 'porte': s['porte'], 'proto': 2, **({'pietons': True} if pied else {}), **{k: s[k] for k in ('x', 'y', 'nx', 'ny')}, 'aire': [],
+           'carte': {'noms': [[nom.replace('-', ' ').capitalize(), round((cadre[0] + cadre[1]) / 2), round((cadre[2] + cadre[3]) / 2)]], **({'jardin': True} if style == 'jardin' else {})}}
     if s.get('murs'): cat['murs'] = s['murs']
     fiche = {'//': 'Brouillon de lieu.py --nouveau : `aire`, `voile`, `coiffes`, `ecran` sont réécrits à chaque construction, sauf ceux que nomme `style.main`.', 'rang': rang,
-             'paquet': {'version': 1, 'constructeur': 'brouillon', 'releve': {'bbox': bbox(cadre), 'cadre': cadre}, 'style': {'genre': style, 'gorge': s['gorge'], 'hauteur': hauteur}},
+             'paquet': {'version': 1, 'constructeur': 'brouillon', 'releve': {'bbox': bbox(cadre), 'cadre': cadre}, 'style': {'genre': style, 'gorge': s['gorge'], 'hauteur': hauteur, **({} if style == 'jardin' else {'maisons': True})}},
              'catalogue': {**cat, 'remplace': s['remplace']}}
     os.makedirs(os.path.dirname(f), exist_ok=True)
     open(f, 'w', encoding='utf-8').write(json.dumps(fiche, ensure_ascii=False, indent=2) + '\n')

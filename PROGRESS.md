@@ -6716,6 +6716,15 @@ JOUER : l'accueil disparaît dans la tâche même du toucher (6 à 155 ms selon 
 - Pièces communes : `brouillon.py` passe par une méthode `fermer_rue` (même dessin par défaut), `voisin.elaguer` ignore les enfants `horsJeu`. `haussmann` et `havre` rebâtis depuis un relevé du jour avec et sans ces changements : empreintes identiques (2188c37f…, 0210e877…).
 - Portes essayées sur `defautsChaine` avec l'aire de `haussmann` prolongée : 40, 55 et 60 m à l'ouest du carrefour refusées (56 à 67 m de la porte de la rue du Havre) ; 66, 72, 100 et 175 m acceptées pour celle-ci ; aire pleine largeur au carrefour refusée (`havre` et `haussmann` se voient).
 - Aucune suite de rendu lancée ; sonde `lieu.mjs --vue` seule.
+
+## T470 — Les monuments d'augustin : église, cavalière, chapelle et square (26 déc., builder-visual, branche locale `t456-monuments`)
+
+- Dessin, budgets et limites : `docs/lieux/augustin.md` ; cotes et photos regardées : `docs/details-augustin.md`.
+- `Sculpte` (`zones_royale_eglise.py`) lit son atlas par `self.uv` : l'église de la rue Royale posée avec l'ancien et le nouveau fichier donne les mêmes maillages (3 247 et 3 309 triangles, même empreinte). `voisin.elaguer` coupe aussi les matériaux `z-monument*`, que seul ce lieu porte.
+- `client/test/augustin.test.mjs` : hauteurs du fronton, de la lanterne et de la chapelle ; statue à deux niveaux de même boîte ; cour atteinte par le passage seul (mur témoin). Ses trois essais échouent sur le paquet de T454.
+- Paquet laissé en v1 : hors du jeu, aucun téléphone ne l'a jamais chargé.
+- Crédit IGN BD TOPO (Licence Ouverte 2.0) ajouté à `README.md` et à l'écran de départ.
+- Aucune suite de rendu lancée ; vues prises en rendu logiciel, le lieu seul. Rien sur iPhone.
 ## T453 — Gare Saint-Lazare : portes, verre qui reflète, les deux œuvres des cours (26 déc., builder-visual, branche locale `t453-gare`)
 
 - **Reflets.** Essayer la carte d'environnement (`t38-vitres`) ne suffit pas sur une vitre plane : un seul ton de ciel, presque immobile. Retenu : baie percée et panneau peint de l'immeuble d'en face posé derrière à la distance du miroir, vitre à demi fondue devant (`vitrage.py`, `docs/lieux/havre.md`, `lumiere.md`). Le relief des ouvrants et des œuvres rétrécit vers un point caché (`PIVOT`), pas vers le sol : les boîtiers glissaient sinon le long de la pile entre 19 et 24 m.
@@ -6723,6 +6732,24 @@ JOUER : l'accueil disparaît dans la tâche même du toucher (6 à 155 ms selon 
 - **Mesuré** (`node test/lieu.mjs havre`, v4 → v5) : triangles au pire 55 071 → 56 969 (95 %) ; appels 30 → 34 ; octets 1 444 100 → 1 606 424 (77 %) ; textures 21,1 → 22,1 Mio sur 24 (92 %). Barrières et potelets de bout de rue allégés pour cela.
 - **Témoins.** `havre.test.mjs` : à travers un trumeau la pierre arrête le rayon ; sans son solide, l'œuvre se traverse. `t442.test.mjs` lit aussi le maillage de verre, les arcades de l'hôtel n'étant plus peintes sur le mur.
 - **Non vérifié** : temps d'image (verre fondu en deux appels, plein écran à 3 m des portes), iPhone, nuit, à plusieurs ; `regression`, `multi`, `ab`, `perf` non lancés.
+
+## T451 — Relief des immeubles haussmanniens ordinaires (26 déc., builder-visual, branche locale `t451-relief`)
+
+- **Où** : `tools/lieux/commun/facade_relief.py` (nouveau), `maisons.py` (réécrit), `brouillon.py`, `fermetures.py`, `mobilier_rue.py`, `plan_lieu.py` ; histoire et chiffres dans `docs/lieux/haussmann.md`, T451.
+- **Peintre** : `Modele` garde une hauteur, une couleur et un masque ; `coller` éclaire, cherche les ombres portées et l'occlusion, puis réduit. Tout l'atlas en 1,6 s.
+- **Ordre de construction** : enfant puis parent, deux tours, `augustin`, `havre`, `haussmann`, `tronchet`, `royale` ; mêmes empreintes au second tour. À une version neuve, l'enfant lit le paquet de son parent à la nouvelle version : y copier l'ancien d'abord.
+- **Pièges** : un maillage vide disparaît du paquet, mais le catalogue le nomme encore (`remplace`, `repli` de la fiche) ; un vantail en retrait de 0,32 m laissait un arrêt sans rien de dessiné à 1,2 m : retrait de 0,24 m et une marche.
+- **Vu en passant** : au pied de l'immeuble du passage, rue du Havre, des vitres en arc sont blanches dans leur moitié basse à (-60 ; 1090) cap 125 ; déjà là avant cette branche, depuis T453.
+- **Non vérifié** : iPhone, temps d'image, nuit, à plusieurs ; `regression`, `multi`, `ab`, `perf` non lancés.
+
+## T480 — Vitres blanches de la rue du Havre (26 déc., builder-visual, branche locale `t471-vitres`, ouverte sous le numéro T471)
+
+- **Cause** : `materiau()` (`zones/zones.ts`) rend le premier `t38-vitres` de la scène, celui de la loggia ; depuis T438 son crochet pose `uVi` et `uVj` (colonnes, pièce, plafond des palais). Tous les murs vitrés des lieux faisaient donc ce calcul à des centaines de mètres des palais. La gare (T453) n'y est pour rien : baies du lycée identiques en v4, v5 et v6 (UV, matière, masque relus dans les paquets).
+- **Correction** : `vitreSansPalais` remet les valeurs neutres dans `variante` ; même programme, même texte de nuanceur, une branche de moins à calculer sur les vitres. Aucun paquet rebâti.
+- **Portée** : cinq lieux ont des vitres sur cette matière (`royale`, `tronchet`, `haussmann`, `augustin`, `havre`) ; la pierre des églises et des monuments n'a aucun texel de verre.
+- **Essai** : `t480.test.mjs`, tous les paquets ; échoue sans la correction (`uVi` = 5,5 au lieu de 0).
+- **Vu** en rendu logiciel, avant et après : (-60 ; 1090) cap 125, axe de la rue du Havre, portes de la gare (pareilles ; appels et triangles égaux sur les trois vues) ; boulevard Haussmann, rue Tronchet, rue Royale (mêmes appels, vitres à peine changées).
+- **Non vérifié** : iPhone, temps d'image, nuit ; `regression`, `multi`, `ab`, `perf` non lancés.
 ## T458 — Un écran de chargement qu'on regarde (26 déc.)
 
 - Dessin : esquisse en pointillé, puis 38 pièces posées selon l'avancement (table du script `place`, `index.html`). Mini-langage de dessin (`#couleur tracé`, `~` trait, `&` trait rond, `@` ombre) développé en SVG à l'arrivée : la première version, en SVG écrit à la main, ajoutait 21 ko à `index.html`.
@@ -6772,3 +6799,29 @@ Les temps viennent de passages alternés sous le verrou, avant la fusion de `mai
 
 ## T444 (fin) : fusion et départs essayés (26 déc.)
 Essais courts dans Chrome (rendu logiciel, 844 × 390, page construite, `#boucle` pour les crochets) : SE CONNECTER à deux pages sur le serveur local (chacune voit l'autre), sans serveur (message puis solo), JOUER dès son apparition puis marche et MONTER, `tex/` et `zones/` refusés, `tex/` sans réponse (abandon par fichier à 15 s), page cachée 8 s pendant le chargement : aucune erreur de page. JOUER apparaît entre 26 et 63 s selon l'essai (deux pages chargées à la suite pour les plus longs). Limite : B817. `zones/` n'est pas demandé au départ.
+
+
+## T473 — Écran de chargement : une phrase toutes les 2 s, de la vie en continu (26 déc., builder-visual, branche `t473-ecran-rythme`)
+Règles : `docs/domaines/performance.md`, « A loading screen worth watching ». Demande : 90 % du temps sur « On accroche le soleil… », phrase à changer toutes les 2 s, animations plus rapprochées.
+
+**Cause.** Ancienne page rejouée 42 s dans Chrome et WebKit 27.2, dernière étape longue. Animations normales : la phrase tournait (13 différentes, 4 s au plus chacune) puis la liste s'épuisait, parce que `dire` n'était appelé qu'une fois par étape, et les six mêmes textes revenaient. « Animations réduites » : la feuille de style arrêtait le défilé et la phrase restait 33 à 34 s, soit le cas décrit. Donc prouvé en émulation pour ce réglage ; pas prouvé que son téléphone l'ait. Autre cause possible, non reproduite : la puce graphique saturée, qui retient aussi le compositeur.
+
+**Après.** Étape unique, 92 s, dans les deux moteurs, animations normales et réduites : 42 phrases vues, 42 différentes, 1,95 à 3,24 s chacune. 55 phrases et 8 astuces. Fil bloqué par tranches de 3 s (Chrome) : 45 images au moins par blocage, plus long trou 267 ms ; bloqué 8 s d'un coup (WebKit, vidéo) : l'image change à chaque demi-seconde.
+
+Page construite, vrai chargement en Chrome logiciel (100 s) : 42 phrases passées, 42 différentes, 100 pièces posées, 0 erreur. Pour relire la phrase affichée, partir de `startTime` et non de la position des lignes : après un blocage, celle-ci date de l'image précédente et montre de fausses répétitions.
+
+**Défaut trouvé en ligne.** Dans WebKit, les dessins de référence s'affichaient en tas en haut à gauche pendant tout le chargement (l'ancienne version aussi). Corrigé par `<defs>`, regardé dans WebKit.
+
+**Coût.** 150 tranches de 100 ms, une image entre chaque, Chrome logiciel, trois passages : l'écran ajoute 0,49 à 0,67 s aux 15 s (avant : 0,26 à 0,28). 41 calques (avant 35), 10 écrans de surface (avant 7). Page construite : + 3,9 Ko (4 084 484 → 4 088 420 octets).
+
+**Non vérifié.** iPhone ; puce graphique saturée : le compositeur peut sauter des images, rien ici ne l'empêche.
+## T471 — La carte de Paris (26 déc., builder-visual, branche `t471-carte`)
+**Fond.** `tools/map/carte.py` lit le contour de Paris (relation 7444, API OpenStreetMap) et quatre jeux de la Ville (`voie`, `plan-de-voirie-voies-deau`, `espaces_verts`, `plan-de-voirie-emprises-ilots-prives`), projette autour de l'obélisque au nord vrai, simplifie (Douglas-Peucker, 5,5 à 30 m selon la couche) et encode en écarts base 43. Overpass, essayé d'abord, était saturé (504). 12,5 Ko pour 5 000 points environ ; premier jet 18,1 Ko, réduit par des tolérances et des pas plus grands jusqu'à tenir sous 25 Ko de page avec le code.
+
+**Justesse.** Deux relevés indépendants se recoupent : les rues du jeu (OpenStreetMap) tombent entre les îlots de la Ville en trois lieux (rue Royale, rue Tronchet, boulevard Haussmann ; `carte.test.ts`). Dans la page, à 932 × 430, ma flèche est à 0,05 px au plus du point calculé à l'obélisque, rue Royale, à la Madeleine et boulevard Haussmann ; en voiture, 0,04 px.
+
+**Gestes, joués au vrai toucher (Chrome, rendu logiciel).** Glisser et pincer sur la carte : le personnage ne bouge pas d'un millimètre, le joystick ne s'allume pas. Fermée un doigt posé : rien ne reste. Pouce déjà sur le joystick à l'ouverture puis levé sur la carte : le personnage s'arrête (positions égales au pas suivant). Un pincement de 100 à 420 px : échelle 0,23 à 0,98 px/m.
+
+**Coût.** Page + 24 784 octets (4 080 198 → 4 104 982, construite contre `main` 61a646cc, même machine). Première ouverture 18 à 61 ms selon la charge de la machine, suivantes 0,6 à 1,8 ms de script (cette machine, pas un téléphone) ; fermée, aucune image demandée (essai). Ni appel de dessin, ni programme, ni texture WebGL ; temps d'image non mesuré.
+
+**Vu** à 568 × 320, 667 × 375 et 932 × 430 : à pied, en voiture, rue Royale, boulevard Haussmann, en ligne à deux, aux deux échelles ; nuit, Noël et retour : bouton caché puis rendu. **Non vérifié** : iPhone (netteté à 2 px par point, encoches réelles, fluidité pendant un pincement), suites de rendu (`hud`, `regression`, `multi`…).

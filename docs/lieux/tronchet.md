@@ -54,3 +54,7 @@ Paquet v6.
 - **Troncs carrés** : les arbres du boulevard à moins de 34 m de la porte sont de vraies copies du modèle de tronc, dans le même lot (aucun appel). Porte ouverte, le boulevard pose les mêmes au même endroit.
 - **Chaussée en bandes floues** au retour, église pas encore chargée : `repli-sol` étirait 1 m de rue sur 207 m. Le morceau le plus uni et le mieux éclairé de la rue (5,5 m par 9 de pavé, 3,9 m par 7,7 de dalle) est posé à sa vraie taille, en miroir d'un pavé à l'autre ; avant y 600, au loin, un seul texel.
 - Mesuré (`lieu.mjs`) : 39 appels sur 40, 50 306 triangles au pire (84 %), 1 459 296 octets (70 %).
+
+## T451 (26 déc.)
+
+Paquet v7 : fronts redessinés (`haussmann.md`, T451). Vue lointaine du boulevard à 32 pixels au lieu de 20 (`voisin.pixels`). `royale` v22 : même mobilier allégé (rebâti), et sa vue de la rue.
