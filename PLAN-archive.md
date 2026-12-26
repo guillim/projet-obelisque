@@ -621,6 +621,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B204 (26 déc.) : réglé par T156. Le message `null` ne fait plus tomber le serveur (`server/prises.ts`, analyse du message).
 - B641, B670 (25 déc.) : devenues T350. B643 : devenue T351. B680 : devenue T352 (demande du propriétaire : « implémente-les tous »).
 - B552, B556 (25 déc.) : devenues T310, attitudes de la foule (demande du propriétaire).
 - B43 (25 déc.) : devenue T311, passants et public du concert mêlés.
@@ -1453,3 +1454,11 @@ les notes ci-dessous disent l'état de chacun avant la réunion.
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T510 | Merge Straussette's PRs #224 (biathlon) and #232 (speed skating, Christmas rink) | done | builder | Both merged, then review fixes (borrowed skaters, sleigh momentum, coins on the rink lane (a vehicle left there still blocks it: intended), records, penalty ring, music, race HUD). `--fast` green. Browser suites (`stade`, `noel`, `multi`, `regression`, frame time) not run. Left: B818, B819. |
+
+## Lignes raccourcies pour faire place à T560 (26 déc.)
+
+| ID | Texte entier |
+|---|---|
+| B25 | (bus shelter redone by T252) (partly in T123: obelisk cabinet, LED masts, stored barrier stacks; what is left and why: `decor.md`, T123) Details of the real square not built, or only approximate: small furniture, signal boxes, lane separators, planters, plaques, stickers, LED masts, lowered kerbs, kerb line, event layer. Lists: rows B12, B24, B25, B29, B30, B32, B36 of "Triage of 23 Dec" in `PLAN-archive.md` |
+| B321 | Driver's bust (T128, T177): the walker wears (since T224 without the near-people pack too) a charcoal jacket with sleeves in the player's colour while the bust is all player colour (needs a new part of the bust and a shader line); show the top of the head from the driving camera; a seated lower body if doors ever open; a pedestrian gets out of an AI car at its first bat hit; SUV steering wheel nearer its seat; matte race suit at the ordinary near level |
+| B68 | (T123: not settled. Do B307 first: no modelling shows on black metal. Then sculpt offline: the code figures are 0.9–1.4k triangles at 8 cm cells, faces and hands need about 3 cm; pack weight not measured. Horses are boxes in `bords.ts`) Statues, Marly horses and fountain figures are smooth forms with no faces, hands or drapery; from far they read as hooded blobs. Sculpt them offline (baked meshes, like the characters) if the owner wants monuments at close range |
