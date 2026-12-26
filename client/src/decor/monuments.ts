@@ -6,7 +6,7 @@ import { pierreAuSoleil, pierreSansSoleil } from '../soleil';
 import { CLE_ARCADES, hdMurShader } from '../hd';
 import { aoSol } from '../contact';
 import { balusterPanels, balusterTexture, grimeMaterial, setSoot } from '../saison';
-import { basinGeo, curtainGeo, curtainTexture, peindreNappe, fountainMetal, obeliskMetal, pavilionStatue, pedestalBox, pedestalTextures, waterGeo } from '../ornements';
+import { basinGeo, curtainGeo, curtainTexture, peindreNappe, fountainMetal, obeliskMetal, pavilionStatue, pedestalBox, pedestalTextures, TRES_LOIN, TRES_MARGE, waterGeo } from '../ornements';
 import { hdMonu } from '../hd';
 import { effacer } from './efface';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -87,7 +87,7 @@ export function fontaines(d: Decor): void {
     curtains.push(curtainGeo(FS).translate(f.x, 0, -f.y));
   }
   // figures sculptées de près (≤ 20 m du centre du bassin, ~10 m du bord), figures simples au-delà : toujours deux draw calls pour les deux fontaines (T7)
-  lodSet(fMetal.near, fMetal.far, fountains.map(f => T(f.x, 0, -f.y, 0)), 20, undefined, undefined, true);
+  lodSet(fMetal.near, fMetal.far, fountains.map(f => T(f.x, 0, -f.y, 0)), 20, undefined, undefined, { geo: fMetal.tres, R: TRES_LOIN, marge: TRES_MARGE });
   const fall = curtainTexture(); fall.name = 'nappe-fontaine';
   // T261 : nommé, le matériau des nappes sert au jet d'un bassin dans le paquet d'une zone (docs/domaines/zones.md)
   const nappeMat = new THREE.MeshBasicMaterial({ map: fall, color: 0xe4f0f2, transparent: true, depthWrite: false, side: THREE.DoubleSide }); nappeMat.name = 'nappe-eau';

@@ -1,7 +1,8 @@
 // Contexte partagé des pièces du décor (T59d) : la scène, les listes tenues à jour à chaque image, et ce qu'une pièce laisse
 // aux suivantes. Les pièces sont appelées dans l'ordre de la liste de `scene.ts` : cet ordre est celui de création des
 // maillages et des matériaux, dont dépendent le tri du rendu (`material.id`), le préchauffage (T34) et les tâches différées.
-import { trierInstances } from './fenetre';
+import { fenetrer, trierInstances } from './fenetre';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three';
 import type { Prop } from '@shared/world';
 import { vcMetal } from '../ornements';
@@ -48,19 +49,23 @@ export class Decor {
   // de la scène : le chargement n'attend pas, et d'ici là le niveau proche montre la géométrie lointaine.
   // efface (T251) : [rayon, hauteur] d'une famille haute et mince, dont le niveau proche s'efface entre la caméra et le joueur (efface.ts) ;
   // T256 : suivis des demi-côtés d'une boîte pour ce qui est posé sur un corps large (statue d'une guérite).
-  readonly lodSet = (near: THREE.BufferGeometry | (() => THREE.BufferGeometry), farG: THREE.BufferGeometry, ms: THREE.Matrix4[], R = 45, cols?: THREE.Color[], efface?: number[], seul = false) => {
-    if (farG.index) farG = farG.toNonIndexed();   // T390 : comme les ornements, qu'il rejoint
+  readonly lodSet = (near: THREE.BufferGeometry | (() => THREE.BufferGeometry), farG: THREE.BufferGeometry, ms: THREE.Matrix4[], R = 45, cols?: THREE.Color[], efface?: number[], seul?: { geo: THREE.BufferGeometry; R: number; marge: number }) => {
+    if (farG.index && !seul) farG = farG.toNonIndexed();   // T390 : comme les ornements, qu'il rejoint
     const a = new THREE.InstancedMesh(typeof near === 'function' ? farG : near, efface ? effacable(vcMetal, efface[0], efface[1], efface.length > 2 ? [efface[2], efface[3]] : undefined) : vcMetal, ms.length), b = new THREE.InstancedMesh(farG, vcMetal, ms.length), p = new THREE.Vector3(), at = { x: 1e9, y: 1e9 };
     this.scene.add(a, b); if (cols) { a.setColorAt(0, cols[0]); b.setColorAt(0, cols[0]); }
     // tri hors champ (revue T7) : sphère englobante des seules instances affichées, recalculée à chaque réaffectation
     // T390 : une fois pris dans les ornements (`loins`), le niveau lointain n'est plus un maillage : chaque exemplaire y a son bloc de
-    // sommets. `seul` : une famille lourde et groupée (figures des fontaines, 14 744 triangles) garde le sien, trié par le champ
-    let hote: THREE.BufferGeometry | null = null, debut = 0; const loin = ms.map(() => true);
-    if (seul) trierInstances(b);   // T391
+    // sommets. `seul` : une famille lourde et groupée (figures des fontaines, 14 744 triangles) garde le sien : un maillage
+    // pour tous les exemplaires, avec leurs deux niveaux lointains (T432 : `seul.geo` au-delà de `seul.R` m), dont un seul part
+    let hote: THREE.BufferGeometry | null = null, debut = 0; const loin = ms.map(() => true), niv = new Uint8Array(ms.length);
+    if (seul) { b.removeFromParent(); const l = ms.flatMap(m => [farG, seul.geo].map(g => g.clone().applyMatrix4(m))), coupes: number[] = []; l.reduce((n, g) => (coupes.push(n), n + g.index!.count), 0);
+      const m = new THREE.Mesh(mergeGeometries(l)!, vcMetal); m.name = 'fontaines-loin'; m.matrixAutoUpdate = false; this.scene.add(m); fenetrer(m, coupes.slice(1), Infinity, p => niv[p >> 1] === (p & 1) + 1); }
+    if (!cols) trierInstances(a);   // T432 : le niveau proche aussi (une colonne rostrale en vue en envoyait trois derrière la caméra)
     if (!seul) this.loins.push({ geo: depliee(farG, ms, cols), rejoindre: (h, o) => { hote = h; debut = o; b.removeFromParent(); at.x = 1e9; f(0, 0); } });
     const xy = ms.map(m => { p.setFromMatrixPosition(m); return [p.x, -p.z]; });
     const f = (px: number, py: number) => { if (hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py;
-      let n = 0, k = 0; ms.forEach((m, i) => { const pres = hypot(xy[i][0] - px, xy[i][1] - py) < R;
+      let n = 0, k = 0; ms.forEach((m, i) => { const dist = hypot(xy[i][0] - px, xy[i][1] - py), pres = dist < R;
+        if (seul) niv[i] = pres ? 0 : dist > seul.R + (niv[i] === 2 ? -seul.marge : seul.marge) ? 2 : 1;
         if (hote && loin[i] === pres) ecrireBloc(hote, debut + i * farG.attributes.position.count, farG, (loin[i] = !pres) ? m : VIDE);
         const [o, j] = pres ? [a, n++] : [b, k++]; o.setMatrixAt(j, m); if (cols) o.setColorAt(j, cols[i]); });
       a.count = n; b.count = k; a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true;

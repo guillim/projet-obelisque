@@ -1,4 +1,5 @@
 // Arbres d'alignement (T36, vent T49), herbes folles, pelouses de l'ouest (T46, en différé).
+import { trierInstances } from './fenetre';
 import { arbreCache, MASQUE } from '../zones/masque';
 import * as THREE from 'three';
 import { OSM_REF, OSM_TREES } from '@shared/map-data';
@@ -82,6 +83,7 @@ export function arbres(d: Decor): void {
       pres[0].count = n; pres[1].count = pres[2].count = nc; loin[0].count = k; loin[1].count = kc; cl?.fin();
       if (vout) { vout.count = nv; vout.instanceMatrix.needsUpdate = true; vout.instanceColor!.needsUpdate = true; }
       for (const w of [...pres, ...loin]) { w.instanceMatrix.needsUpdate = true; w.instanceColor!.needsUpdate = true; } };
+    trierInstances(loin[0], { large: 6 });   // T432 : les troncs lointains hors de l'image ne partent plus
     f(0, 0); lods.push(f);
     if (sansFeuilles()) pres[2].visible = false; }
   d.maj.push((t, px, py) => { VENT.value = t; JOUEUR.value.set(px, -py); });
