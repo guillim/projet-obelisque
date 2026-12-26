@@ -22,6 +22,7 @@ import { C_ALU, C_CHROME, detailsHD, feuxProches, barresLoin, garnituresCommunes
 import { debutPhares, DEUX, niveauPhare, PHARES, phareVoiture, poserPhares, UN } from './decor/phares';
 import { ECLAIRS, ECLAIRS_GLSL, ECLAIRS_U, eclairTeinte } from './decor/eclairs';
 import { peindreSol } from './decor/sol-nuit';
+import { teinteProfonde, VERNIS_PARS, VERNIS_U, vernisPixel } from './cars-vernis';
 import { coque, enCoque, maillageLoin } from './cars-coque';
 import { conducteur, CONDUCTEUR_TABLES, conducteurGLSL, PIECE_CONDUCTEUR, type Poste } from './cars-conducteur';
 
@@ -612,20 +613,21 @@ function maskedTint<M extends THREE.Material>(m: M, mask: string): M {
 // par pixel, une multiplication de moins qu'avec un masque commun. Épave (T66) : sa teinte d'instance a le rouge négatif ; la peinture calcinée ne reflète presque plus rien.
 function vernis<M extends THREE.MeshStandardMaterial>(m: M, mask: string | null, vitrage = '0.0'): M {
   const avant = m.onBeforeCompile, cle = m.customProgramCacheKey();
-  m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
+  m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r); Object.assign(sh.uniforms, VERNIS_U);
     // `vitre` (0 ou 1, vitrage cuit seulement) : pas de soleil direct (ni l'éclat du vernis, ni, dans `ombreCuite`, la lumière du pixel)
     if (mask) { sh.vertexShader = 'varying vec2 vVernis; uniform float toneMappingExposure;\n' + sh.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
  float vitre = ${vitrage}, partVernis = ${mask};
  vVernis = vec2( ${VERNIS_ENV.toFixed(2)} * max( partVernis, vitre * ${VERNIS_VITRE.toFixed(2)} ), ${VERNIS_SOLEIL.toFixed(2)} * partVernis );`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n vColor.rgb *= mix( vec3( 1.0 ), mix( vec3( ${TEINTE_NUIT.map(v => v.toFixed(2)).join(', ')} ), vec3( ${TEINTE_VITRE.map(v => v.toFixed(2)).join(', ')} ), clamp( toneMappingExposure * 2.0 - 1.0, 0.0, 1.0 ) ), vitre );`); sh.fragmentShader = 'varying vec2 vVernis;\n' + sh.fragmentShader; }
-    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+    sh.fragmentShader = VERNIS_PARS + sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#ifdef USE_ENVMAP\n radiance = radiance.ggg;\n#ifdef NEIGE\n float nu = 1.0 - smoothstep( 0.4, 0.8, roughnessFactor );   // sous la neige, la lumière garde sa couleur\n iblIrradiance = mix( iblIrradiance, iblIrradiance.ggg, nu ); irradiance = mix( irradiance, irradiance.ggg, nu );\n#else\n iblIrradiance = iblIrradiance.ggg; irradiance = irradiance.ggg;\n#endif\n#endif').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #if defined( USE_ENVMAP ) && NUM_DIR_LIGHTS > 0
  { float vf = 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), vf2 = vf * vf; vf = 0.04 + 0.96 * vf2 * vf2 * vf;
-   float vs = saturate( dot( reflect( - geometryViewDir, geometryNormal ), directionalLights[ 0 ].direction ) ); vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= vs;
+   float vs = saturate( dot( reflect( - geometryViewDir, geometryNormal ), directionalLights[ 0 ].direction ) ); vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= 0.45 + 2.0 * vs * vs * vs * vs;   // un halo, et un cœur net
+   reflectedLight.directSpecular *= 0.4;
 #ifdef USE_FOG
    vs *= vAir.z;
 #endif
-   reflectedLight.indirectSpecular += radiance * ( vf * ${mask ? 'vVernis.x' : VERNIS_ENV.toFixed(2)} ) + directionalLights[ 0 ].color * ( vs * ${mask ? 'vVernis.y' : VERNIS_SOLEIL.toFixed(2)} ); }
+${vernisPixel(mask ? 'vVernis.x' : VERNIS_ENV.toFixed(2), mask ? `( vVernis.x * ${(1 / VERNIS_ENV).toFixed(4)} )` : '1.0')}   reflectedLight.indirectSpecular += vf3 + directionalLights[ 0 ].color * ( vs * ${mask ? 'vVernis.y' : VERNIS_SOLEIL.toFixed(2)} ); }
 #endif
  if ( vColor.r < 0.0 ) { reflectedLight.indirectSpecular *= 0.12; reflectedLight.directSpecular *= 0.12; }`).replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = abs( diffuseColor.rgb );'); };
   m.customProgramCacheKey = () => 'vernis|' + cle + '|' + (mask ?? '') + '|' + vitrage; return m;
@@ -787,7 +789,7 @@ const ENV_METAL = 1.6;   // gain du reflet d'environnement sur le métal du mod�
 // beige et gris. La couleur est donc réchauffée ici, par sommet, une fois le vitrage reconnu. TEINTE_NUIT : la nuit, la lumière rouge du festival ferait de ce
 // brun des vitres rouges ; la vitre proche y est sombre et neutre. L'exposition du rendu dit l'heure, comme pour le soleil (soleil.ts).
 export const VERNIS_VITRE = 0.68, TEINTE_VITRE = [2.3, 1.15, 0.5], TEINTE_NUIT = [0.55, 0.52, 0.5];
-const PAINT_METAL = 0.4, PAINT_ROUGH = 0.32, VERNIS_ENV = 2.6, VERNIS_SOLEIL = 0.8, GLASS_ENV = 1.6, F1_ENV = 1.3;
+const PAINT_METAL = 0.25, PAINT_ROUGH = 0.32, VERNIS_ENV = 2.6, VERNIS_SOLEIL = 0.8, GLASS_ENV = 1.6, F1_ENV = 1.3;
 const MASQUE_LOIN = 'step(0.99, min(color.r, min(color.g, color.b)))', VITRAGE_LOIN = 'color.r * 1.5 <= color.b && color.b >= 0.03', VITRE_LOIN = 'step( color.r * 1.5, color.b ) * step( 0.03, color.b )';
 
 // stillFrom (T39) : à partir de cet indice, les voitures sont garées et ne bougent jamais : assise au sol calculée une fois, et
@@ -1050,7 +1052,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       }
       const cahot = c.m && c.plat.includes(true) ? Math.sin(c.spin) * Math.min(0.014, Math.abs(c.vf) * 0.002) : 0;   // la jante cogne à chaque tour
       p.set(0, -(sFR + sFL + sRR + sRL) / 4, 0); q.setFromEuler(e.set(c.roll + gr + c.cx + cahot, 0, c.pitch + gp + c.cz + cahot * 0.5)); tmp.compose(p, q, one); m4.multiplyMatrices(base, tmp);
-      col.setHex(colors[i]); if (c.suie > 1) col.setRGB(ROUGE_EPAVE[models[i]] ?? ROUGE_EPAVE[0], 0.017, 0.015);   // rouge négatif : épave (voir `vernis`)
+      teinteProfonde(col.setHex(colors[i])); if (c.suie > 1) col.setRGB(ROUGE_EPAVE[models[i]] ?? ROUGE_EPAVE[0], 0.017, 0.015);   // rouge négatif : épave (voir `vernis`)
       if (isNear) {
         nearN++; const k = mm.paint.count++;
         mm.glass.count++; mm.lamps.count++;
