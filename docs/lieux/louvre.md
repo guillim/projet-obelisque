@@ -22,6 +22,6 @@ Lecture retenue : les vraies œuvres (pyramide, arc, chevaux, cavalier, statues)
 | ID | Étape |
 |---|---|
 | T491 | Relevé d'architecture, `docs/details-louvre.md` |
-| T492 | Sculptures : emplacements, scans et licences, `docs/details-louvre-sculptures.md` |
+| T492 | Sculptures : emplacements, scans et licences, `docs/details-louvre-sculptures.md` ; outil `tools/lieux/commun/scans.py`, 18 modèles réduits |
 | T493 | Étude du moteur : distance, boucle, voitures |
 | T494 et suite | Fabrication, une ligne ici par étape |

@@ -6811,3 +6811,17 @@ Essais courts dans Chrome (rendu logiciel, 844 × 390, page construite, `#boucle
 **Coût.** Page + 24 784 octets (4 080 198 → 4 104 982, construite contre `main` 61a646cc, même machine). Première ouverture 18 à 61 ms selon la charge de la machine, suivantes 0,6 à 1,8 ms de script (cette machine, pas un téléphone) ; fermée, aucune image demandée (essai). Ni appel de dessin, ni programme, ni texture WebGL ; temps d'image non mesuré.
 
 **Vu** à 568 × 320, 667 × 375 et 932 × 430 : à pied, en voiture, rue Royale, boulevard Haussmann, en ligne à deux, aux deux échelles ; nuit, Noël et retour : bouton caché puis rendu. **Non vérifié** : iPhone (netteté à 2 px par point, encoches réelles, fluidité pendant un pincement), suites de rendu (`hud`, `regression`, `multi`…).
+
+## T492, les sculptures du Louvre : vrais scans réduits (26 déc.)
+
+**Trouvé.** Sketchfab demande un compte pour télécharger ; les mêmes fichiers CC BY sont publics dans Objaverse 1.0, copié sur Zenodo (un enregistrement par œuvre, licence écrite) et Hugging Face (`object-paths.json.gz` donne le chemin de chaque numéro). Recensement, licences et œuvres sans scan : `docs/details-louvre-sculptures.md`.
+
+**Chaîne (`tools/lieux/commun/scans.py`, numpy seul).** Glb lu à la main, sommets soudés, redressement, recadrage par fractions de boîte, petits morceaux ôtés, grille jusqu'à 14 000 triangles, puis fusions d'arêtes par quadriques. La grille soude des plis : avec les seules règles strictes la réduction s'arrêtait à 1 496 (Montaigne), 2 767 (Louis XIV) et 3 213 triangles (France victorieuse) au lieu de 1 200 ; deux passes plus souples finissent le travail. Sans poids sur la tête, les visages devenaient des cônes : `soin` y multiplie l'erreur par 6 à 25. À 1 200 triangles le cavalier était méconnaissable de loin (250) : il en a 3 556 et 698, le quadrige 3 997 et 899, un soldat 700 et 160. Normales prises sur le scan, occlusion dans 64 directions sur 160 000 points. Les 18 œuvres se refont en deux minutes environ sur quatre cœurs.
+
+**Poids.** 18 fichiers, 363 ko en base64 dans le dépôt, rien dans la page ni dans un paquet. Un modèle posé coûte ses sommets (position, normale, couleur) et un appel par lot.
+
+**L'arc.** Son scan (2 275 528 triangles) est mis à l'échelle sur 19,5 m de large ; la hauteur retombe alors à 2 % près sur les 14,6 m connus, mais l'emprise d'OpenStreetMap (18,4 m) est plus petite de 6 %. Les casques et le tablier du sapeur ont permis de nommer les soldats et de dire quelle face est celle du Louvre ; une photo de ce côté le confirme, chevaux de face. Dos des soldats et dessus du quadrige : bouchés par le scan, invisibles d'en bas.
+
+**Les 86.** Marques rouges du plan de Commons relevées au pixel (0,74 m), calées sur l'arc et le bassin de la cour Carrée : la pyramide retombe à 1,6 m près. Numéros et noms : fiche du musée.
+
+**Limites.** Visages esquissés, plis perdus sur Montaigne et la cape de Louis XIV à 1 200 et 3 600 triangles. Aucun modèle vu dans le jeu ni sur iPhone ; hauteurs « ≈ » estimées. `zenodo` NC : fichiers Draco, non lus.
