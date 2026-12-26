@@ -199,6 +199,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B717 | T363 : brouillon `rue` autour d'une place à monument : façades et voitures manquent derrière | todo |
 | B722 | T371: re-bake the 300-triangle crowd bodies: their switch shows (h4) | todo |
 | B816 | (T444) `hd.mjs` décrit encore l'ancien départ ; finesse au minimum, les photos lient 19 programmes en jeu | todo |
+| B817 | (T444) En rendu logiciel l'écran annonce « quelques secondes » 20 s avant la fin (préparation GPU `lots` 17 s contre 0,9 au barème) : à lire sur iPhone | todo |
 
 ## For later: multiplayer and server deployment
 

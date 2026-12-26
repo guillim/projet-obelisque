@@ -6769,3 +6769,6 @@ Les temps viennent de passages alternés sous le verrou, avant la fusion de `mai
 
 **Non vérifié.** Gain sur iPhone, temps d'image (code vivant identique, donc non mesuré), zones du boulevard et de la gare en image (leurs programmes ne sont pas dans les 38 vues).
 
+
+## T444 (fin) : fusion et départs essayés (26 déc.)
+Essais courts dans Chrome (rendu logiciel, 844 × 390, page construite, `#boucle` pour les crochets) : SE CONNECTER à deux pages sur le serveur local (chacune voit l'autre), sans serveur (message puis solo), JOUER dès son apparition puis marche et MONTER, `tex/` et `zones/` refusés, `tex/` sans réponse (abandon par fichier à 15 s), page cachée 8 s pendant le chargement : aucune erreur de page. JOUER apparaît entre 26 et 63 s selon l'essai (deux pages chargées à la suite pour les plus longs). Limite : B817. `zones/` n'est pas demandé au départ.
