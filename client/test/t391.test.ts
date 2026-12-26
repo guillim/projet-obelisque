@@ -34,7 +34,9 @@ describe('décor : la fenêtre des grands maillages', () => {
       const g = m.geometry, n = Math.min(g.index?.count ?? g.attributes.position.count, g.drawRange.start + g.drawRange.count) - g.drawRange.start; if (n > 0) { tri += n / 3 * (m.isInstancedMesh ? m.count : 1); l.push(m); }
       m.onAfterRender(M.renderer, S, cam, m.geometry, m.material as THREE.Material, null as never); });
     return { tri, l }; };
-  beforeAll(async () => { await import('../src/jeu/crochets'); M = await import('../src/jeu/monde'); await import('../src/jeu/rendu'); S = M.scene; M.world.hater(); }, 120000);
+  beforeAll(async () => { await import('../src/jeu/crochets'); M = await import('../src/jeu/monde'); await import('../src/jeu/rendu'); S = M.scene; M.world.hater();
+    // les corps intégrés à la page, sans nom et tirés au sort au chargement (11 000 à 13 500 triangles pour celui du joueur), ne sont pas du décor
+    S.traverse(o => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh && !m.name && m.geometry.attributes.aFw) m.name = 'proche-integre'; }); }, 120000);
   const VUES = [[78, -64, 135], [65, -64, 180], [52, 157, 270], [0, 0, 0], [-65, -38, 0], [-90, 100, 300], [100, 0, 225]];
   const FENETRES = ['ornements', 'chantiers', 'mobilier-fixe', 'palais-pierre', 'looping', 't46-jardins', 'nuit-flaques', 'festival-corps', 'festival-lumieres', 't230-ailes'];
   it('tout triangle dont un bout peut être dans l’image est dans la plage dessinée ; la plage est rendue après', async () => {
@@ -75,9 +77,9 @@ describe('décor : la fenêtre des grands maillages', () => {
     avec.forEach((n, k) => { expect(n, VUES[k].join()).toBeLessThanOrEqual(PLAFOND[k]); expect(sans[k], 'le plafond échoue sans la fenêtre').toBeGreaterThan(PLAFOND[k]); });
   });
 });
-// mesuré le 25 déc. (plus 2 %) : voir T391_MESURE. Relevé par T399 (était 280500, 253500, 328000) : le sol habité ajoute 3 800 à 7 700
-// triangles à ces trois vues (281 286, 258 239 et 328 428 mesurés, plus 1 %)
-const PLAFOND = [284000, 261000, 331500];
+// mesuré le 26 déc. sans les corps des gens, le même compte à chaque lancement : 255 706, 231 943 et 302 962 (plus 1 %). Les plafonds d'avant,
+// 284 000, 261 000 et 331 500, comptaient ces corps tirés au sort : l'essai passait ou échouait au hasard
+const PLAFOND = [258500, 234500, 306000];
 
 describe('gens : promeneurs éloignés, ombre portée, toile de fond', () => {
   const N = 6; let b: Banc; const cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500), noms = (re: RegExp) => b.S.children.filter((o): o is THREE.InstancedMesh => re.test(o.name));

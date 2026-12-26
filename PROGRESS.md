@@ -6467,3 +6467,8 @@ Décision, tableau par vue, règles et coût : `performance.md` (T431) ; où lir
 - **Images** : 20 vues × 4 pas de 0,2 m × 3 mondes, même graine, contre deux passages de la base. Écart à la base au plus 16 pixels et 8 niveaux de jour, 14 et 3 la nuit, 12 et 4 à Noël ; la base contre elle-même : 13 et 6 de jour, 11 et 3 à Noël (la nuit, un des deux passages de la base diffère des deux autres de 1 à 3 niveaux sur 3 000 pixels). Une marche de 80 images vers les groupes puis le public, où les niveaux changent à 68 images de jour et 64 à Noël : au plus 4 pixels et 2 niveaux de jour, 120 pixels et 1 niveau à Noël (sans second passage de la base) (version finale ; les 20 vues ont été prises avant la mise en commun des sommets des trois niveaux d'un corps, qui ne touche que la mémoire).
 - **Essais** : `t431.test.ts`, cinq retours en arrière provoqués, chacun fait échouer un essai. Quinze fichiers voisins lisaient le matériau ou les maillages d'avant : adaptés.
 - **Non fait** : temps par image, suites de rendu, multijoueur, iPhone.
+
+## 26 déc. — `main` rouge après la PR #215 : un essai qui tirait au sort (T391)
+
+- Le plafond de triangles du décor la nuit (`t391.test.ts`) comptait les corps intégrés à la page, maillages instanciés sans nom : celui du joueur, tiré au sort au chargement, pèse de 11 000 à 13 500 triangles. L'essai passait ou échouait selon le tirage : vert sur la PR, 284 686 pour 284 000 sur `main`. Cause trouvée par une autre session, vérifiée ici.
+- Ces corps sont nommés `proche-integre` dans l'essai, donc écartés ; le compte est le même à chaque lancement (255 706, 231 943, 302 962) et les plafonds descendent à 258 500, 234 500 et 306 000.
