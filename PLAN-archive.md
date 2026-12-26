@@ -1441,4 +1441,4 @@ les notes ci-dessous disent l'état de chacun avant la réunion.
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T510 | Merge Straussette's PRs #224 (biathlon) and #232 (speed skating, Christmas rink) | done | builder | Both merged, then review fixes (borrowed skaters, sleigh momentum, coins on the rink lane (a vehicle left there still blocks it: intended), records, penalty ring, music, race HUD). `--fast` green. Browser suites (`stade`, `noel`, `multi`, `regression`, frame time) not run. Left: B818, B819. |
-| T481 | **En solo, reprendre au dernier lieu joué** (propriétaire, 26 déc.) | review | builder-gameplay | `localStorage` `obelisque.lieu` (lieu et cap seuls) ; zone ouverte derrière l'écran de chargement ; départ habituel si zone indisponible, valeur abîmée ou aucun point libre à 16 m. En ligne, `#test`, `?bench` : ni lu ni écrit. Sondé en émulation (Tuileries). Reste : rendu non testé, iPhone. Détail : `jeu.md`, PROGRESS |
+| T481 | **En solo, reprendre au dernier lieu joué** (propriétaire, 26 déc.) | review | builder-gameplay | Sondé en émulation. Reste : rendu non testé, iPhone. Détail : `jeu.md`, PROGRESS |
