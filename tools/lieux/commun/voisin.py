@@ -65,7 +65,7 @@ def _voir(T, yeux, n0, vise=False):
 def elaguer(nom, mailles):
     """T442 : retire des volumes bâtis (repère du jeu) les triangles qui tournent le dos à tout endroit où peut être la caméra, d'ici et des lieux
     voisins dans la chaîne : dessus des corniches, dos des souches. On ne vole pas dans une zone ; la caméra reste sous 8 m et à 9 m de l'aire."""
-    F = fiches.fiches(); parent, enfants = F[nom]['catalogue'].get('parent'), [k for k, f in F.items() if f['catalogue'].get('parent') == nom]
+    F = fiches.fiches(); parent, enfants = F[nom]['catalogue'].get('parent'), [k for k, f in F.items() if f['catalogue'].get('parent') == nom and not f.get('horsJeu')]
     def yeux_de(lieux):
         r = []
         for x, y, a, b, *t in (q for k in lieux if k in F for q in F[k]['catalogue']['aire']):
@@ -91,7 +91,7 @@ def au_loin(nom, zone, yeux, murs, pixels, coupe, q=None, fin=None, avec_repli=F
     for x0, y0, x1, y1, h in murs: a, b, c, d = (x0, y0, 0), (x1, y1, 0), (x1, y1, h), (x0, y0, h); T += [(a, b, c), (a, c, d)]
     n0 = len(T); T = [np.array(T, float).reshape(-1, 3, 3)]
     for m in P.doc['mailles']:
-        if m.get('modele') or avec_repli < (m['nom'] in repli) or m['nom'].startswith('porte') or m['nom'].startswith('loin-') > avec_loin or 'bordures' in m['nom'] or 'peinture' in m['nom'] or m['nom'].endswith('-sol'): continue
+        if m.get('modele') and not m['nom'].startswith('du-voisin-') or m['nom'].endswith('-verre') or avec_repli < (m['nom'] in repli) or m['nom'].startswith('porte') or m['nom'].startswith('loin-') > avec_loin or 'bordures' in m['nom'] or 'peinture' in m['nom'] or m['nom'].endswith('-sol'): continue
         A, idx = P.maille(m['nom']); p = A['position']; X, Y = q.lieu(p[:, 0].astype(float), -p[:, 2].astype(float)) if q else (p[:, 0], -p[:, 2]); t = np.stack([X, Y, p[:, 1]], 1)[idx].reshape(-1, 3, 3).astype(float); c = t.mean(1)
         g = np.flatnonzero((c[:, 0] > zone[0]) & (c[:, 0] < zone[2]) & (c[:, 1] > zone[1]) & (c[:, 1] < zone[3]) & ((c[:, 1] > coupe) | (np.abs(c[:, 0]) > 13.6)))
         if len(g): L.append((m, A, idx.reshape(-1, 3)[g])); T.append(t[g])

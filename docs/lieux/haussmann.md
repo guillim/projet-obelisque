@@ -64,13 +64,13 @@ Paquet v4.
 
 ## T452, l'arrière de l'Opéra refait d'après l'élévation et les photos (26 déc.)
 
-Paquet v5. Cotes, sources et licences : `docs/details-haussmann.md`, « Opera, rear ».
+Paquet v6. Cotes, sources et licences : `docs/details-haussmann.md`, « Opera, rear ».
 
 - **`commun/opera.py`**, un seul maillage (`haussmann-opera`, 1 126 triangles) et une matière (`z-mur-opera`, dérivée de `t38-vitres`, aucun programme). Vrais volumes : cour, ailes à pans coupés, corniches d'onglet, portail percé, grilles, cage de scène, corniche rampante, archivolte, trophées, obélisques, lyre, rotondes.
 - **Relief sculpté dans l'atlas** (`opera`, 512 × 640) : chaque carreau est un champ de hauteurs en mètres, éclairé une fois (lumière rasante, ombre portée du relief, creux). Le demi-pignon sert deux fois en miroir, sa lumière vient donc d'en haut ; les autres carreaux la reçoivent de la droite, comme la façade.
 - **Une matière pour toutes les faces** : la normale est penchée vers le soleil ou à l'opposé, sa part directe tenue entre 0,12 et 0,46 (`CLARTE`). L'ombre de l'aile ouest coupe le fond de la cour en biais.
 - **Appel rendu** : `repli-murs-dos-b` (118 triangles, second ton à l'ombre du repli de la rue Tronchet) fondu dans `repli-murs-dos`.
-- **Mesuré** (`lieu.mjs`) : 57 293 triangles au pire (58 068 avant), 40 appels, 1 706 696 octets (81 %), textures 23,7 Mio (99 %, 21,9 avant) : **plus de place pour une texture**.
+- **Mesuré** (`lieu.mjs`) : 57 578 triangles au pire, T453 comprise (avant elle : 57 293, contre 58 068 au départ), 40 appels, 1 718 980 octets (82 %), textures 23,7 Mio (99 %, 21,9 avant) : **plus de place pour une texture**.
 - **À l'estime** : profondeurs des moulures, dessin des sculptures, corps bas entre l'administration et la scène, rotondes de côté, candélabres. Deux bannières pendent toujours aux ailes sur les photos : non dessinées (ni enseigne ni affiche).
-- **Limites** : à la caméra de jeu le faîte sort du cadre, sauf en levant la vue ; de près (moins de 45 m) les textures sont sous un texel par pixel. `havre-v4` montre encore 7 triangles du repli dans l'ancien ton jusqu'à sa prochaine construction. Pas de nuit, pas de temps d'image, rien sur iPhone.
+- **Limites** : à la caméra de jeu, qui ne se lève pas à pied, le faîte sort du cadre à moins de 110 m environ de la scène ; de près (moins de 45 m) les textures sont sous un texel par pixel. `havre` montre encore 7 triangles du repli dans l'ancien ton jusqu'à sa prochaine construction. Pas de nuit, pas de temps d'image, rien sur iPhone.
 - Essai : `t452.test.mjs` (creux de la cour, portail percé, pente du pignon).
