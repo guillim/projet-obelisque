@@ -12,6 +12,8 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T510 (26 déc.) : biathlon des Tuileries (#224) et patinage de vitesse (#232) réunis et corrigés après relecture ; suites navigateur non lancées.
+- T481 (26 déc., PR #236) : en solo, on reprend au dernier lieu joué.
 - T473 (26 déc.) : écran de chargement : une phrase toutes les 2 s quelle que soit l'étape, 100 petites pièces, plus de vie ; dessins en tas dans WebKit corrigés ; iPhone et tests de rendu non faits
 - T471 (26 déc.) : carte de la ville par une icône près des émoticônes : lieux jouables en couleur lus dans le catalogue, reste de Paris en gris, deux échelles, ma flèche et les autres joueurs ; iPhone et tests de rendu non faits
 - T444, T456, T458 (26 déc.) : chargement : écran vivant et honnête, nourri par le vrai avancement ; programmes de rendu allégés à image égale ; iPhone et `hd.mjs` non faits (B816)
@@ -304,7 +306,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
-- 26 Dec, builder, T510: PRs #224 (biathlon) and #232 (speed skating) merged into one branch, review findings fixed; detail in `PROGRESS.md`. B818, B819 opened.
+- 26 Dec, builder, T510: PRs #224 (biathlon) and #232 (speed skating) merged into one branch, review findings fixed; detail in `PROGRESS.md`. B819 opened (B818 taken meanwhile by T481).
 
 - 24 déc. — builder-visual — T246 relue (« prête à fusionner », PR #108), suites de la revue faites sur `t246-suite` ; `--fast` seulement, aucun test de rendu, pas de `multi`, pas vue sur iPhone. B544 et B545 restent.
 - 24 déc. — builder-visual — T245 relue, dernière passe faite, prête à fusionner (`t245-personnes-finitions`) : un coureur ne traverse plus qui attend à la file, public du concert avec son ombre, B513 réglé ; `--fast` seulement, aucun test de rendu, pas de `multi`, pas vue sur iPhone. B176, B365 et B163 restent ouverts.
@@ -1430,3 +1432,10 @@ les notes ci-dessous disent l'état de chacun avant la réunion.
 | B794 | T434: hollow eyes from 7.5 m (eyeballs lost in simplified lists) | done (T437) |
 | B747 | Christmas: the opaque afros of h3 and f3 come through the woolly hat (13, 20); other players online wear neither hat nor scarf (T393) | done (T437) |
 | T325 | **Parked scooters and motorbikes along the pavements** (owner, 25 Dec: "les scooters et les motos garés"; takes over B603) | done | builder-visual | 23 two-wheelers, 3 models, knockable furniture (`shared/deux-roues.ts`). Pass 2 (B671): near level rounded and glossy on the shared `vcMetal`, 1,032–1,100 triangles (far 108–132, unchanged), same 2 meshes, worst case 8,276, page +3,402 bytes. Pedestrian traces: brushes only, none moved. Limits: no spokes, opaque screen, far boxes a little bulkier at the switch. Not run: frame time, any rendering test. Local branch `t325-passe2` |
+
+## Tâches archivées : T481 et T510 (26 déc., lignes retirées de PLAN.md)
+
+| ID | Task | Status | Owner | Notes |
+|---|---|---|---|---|
+| T510 | Merge Straussette's PRs #224 (biathlon) and #232 (speed skating, Christmas rink) | done | builder | Both merged, then review fixes (borrowed skaters, sleigh momentum, coins on the rink lane (a vehicle left there still blocks it: intended), records, penalty ring, music, race HUD). `--fast` green. Browser suites (`stade`, `noel`, `multi`, `regression`, frame time) not run. Left: B818, B819. |
+| T481 | **En solo, reprendre au dernier lieu joué** (propriétaire, 26 déc.) | review | builder-gameplay | `localStorage` `obelisque.lieu` (lieu et cap seuls) ; zone ouverte derrière l'écran de chargement ; départ habituel si zone indisponible, valeur abîmée ou aucun point libre à 16 m. En ligne, `#test`, `?bench` : ni lu ni écrit. Sondé en émulation (Tuileries). Reste : rendu non testé, iPhone. Détail : `jeu.md`, PROGRESS |
