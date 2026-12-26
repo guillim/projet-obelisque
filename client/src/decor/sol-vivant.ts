@@ -17,7 +17,7 @@ import { poseNuit, SOL_NUIT_PARS, SOL_NUIT_U } from './sol-nuit';
 export const VIVANT = {
   nom: 't399-sol-vivant',
   /** volumes : entiers jusqu'à `fondu[0]` m de la caméra, rentrés à `fondu[1]` ; retenus dans l'index à `rayon` m du joueur, relu tous les `pas` m */
-  fondu: [19, 27], rayon: 30, pas: 3,
+  fondu: [18, 26], rayon: 29, pas: 3,
   /** eau et avaloirs : retenus dans l'index à `loin` m du joueur ; jonchées à `feuillage[2]`, déjà effacées entre `[0]` et `[1]` m de la caméra */
   loin: 130, feuillage: [56, 76, 79],
   /** ne sont retenus que les objets devant la caméra, à `cos` de son axe et `marge` m près ; l'index est refait quand elle a tourné de `tour` rad

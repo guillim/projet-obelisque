@@ -56,7 +56,7 @@ describe('T399 : ce qu une vue dessine', () => {
     const m = materiauVivant(new THREE.Texture()), l = THREE.ShaderLib.lambert, sh = { uniforms: {} as Record<string, unknown>, vertexShader: l.vertexShader, fragmentShader: l.fragmentShader }; m.onBeforeCompile(sh as never, null as never);
     for (const u of ['solOmbre', 'solSoleil', 'uSolCarte', 'uSolBande', 'solCarte', 'vivFeuilles']) expect(sh.uniforms[u], u).toBeDefined();
     for (const f of ['texture2D( uSolBande', 'solCuit = 1.0 - texture2D( solCarte, vS ).g', 'vivReflet( vM', 'mix( solOmbre, solSoleil, solReste )', 'gl_FragColor.rgb *= gl_FragColor.a']) expect(sh.fragmentShader, f).toContain(f);
-    expect(sh.vertexShader).toContain('smoothstep( 27.0, 19.0'); expect(m.userData.nue).toBe(true); expect(m.depthWrite).toBe(false); });
+    expect(sh.vertexShader).toContain(`smoothstep( ${VIVANT.fondu[1].toFixed(1)}, ${VIVANT.fondu[0].toFixed(1)}`); expect(m.userData.nue).toBe(true); expect(m.depthWrite).toBe(false); });
   test('la tuile de feuilles : bords adoucis, un seul rang sous chaque bord, tons secs, presque pas de vert ni de rouge dans la palette', () => { const T = VIVANT.texels, t = tuileFeuilles(); let plein = 0, doux = 0, sauts = 0; const rangs = new Set<number>();
     for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const i = (y * T + x) * 4, k = (y * T + (x + 1) % T) * 4, a = t[i + 3]; rangs.add(t[i + 2]); if (a > 250) plein++; else if (a > 5) doux++; if (a > 250 && t[k + 3] < 5) sauts++; }
     const p = plein / (T * T); expect(p).toBeGreaterThan(0.08); expect(p).toBeLessThan(0.5); expect(rangs.size).toBeGreaterThan(100);
