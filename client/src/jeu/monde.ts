@@ -21,7 +21,7 @@ import { makeBalloons, BALLOON_SPOTS } from '@shared/balloon';
 import { buildBalloons } from '../balloons';
 import { buildEffects } from '../effects';
 import { WORLD } from '@shared/world';
-import { buildCoins, buildTagMarker, buildScene } from '../scene';
+import { buildCoins, buildTagMarker, monterScene } from '../scene';
 import { buildFleet, TRAFFIC_COLORS } from '../cars';
 import { buildCrepes } from '../crepes';
 import { makeGoals, type Mover } from '@shared/but';
@@ -42,6 +42,7 @@ import { cam } from '../tuning';
 import { flap, honk } from '../audio';
 import { net } from '../net';
 import { nowMs } from './etat';
+import { derouler, etape } from './chargement';
 
 performance.mark('obelisque:debut');   // T11 : jalons du chargement (test/charge.mjs)
 export const TEST = location.hash === '#test';
@@ -85,7 +86,8 @@ export function setPixelRatio(v: number): void { pixelRatio = v; }
 renderer.setPixelRatio(pixelRatio);
 renderer.shadowMap.enabled = true;
 
-export const world = buildScene(renderer), scene = world.scene;
+// T444 : le montage rend la main entre deux unités (`await` au premier niveau du module : les modules suivants attendent celui-ci)
+export const world = await derouler(monterScene(renderer)), scene = world.scene;
 performance.mark('obelisque:scene');
 // T191 : plan lointain à 1 600 m (1 200 avant) : du fond d'une zone (jusqu'à 610 m de l'obélisque), la voûte du ciel (rayon 900) et l'horizon
 // du côté opposé sortaient du champ et laissaient un trou noir au-dessus de la place
@@ -105,6 +107,7 @@ interface CarEntity { s: CarState; px: number; py: number; ph: number; roll: num
 export const cars: CarEntity[] = CAR_SLOTS.map(([x, y, h], i) => ({ s: makeCar(x, y, h, i === MOTO_SLOT), px: x, py: y, ph: h, roll: 0, pitch: 0, yawRate: 0, accel: 0, remote: false, touched: 0, rvx: 0, rvy: 0, tour: null, pose: { z: 0, p: 0, l: 0 }, drift: derapage(), patine: patine(), cabre: cabre() }));
 export const carStates = cars.map(c => c.s);
 // Circulation automatique (locale à chaque téléphone pour l'instant) et effets de dérapage
+await etape('effets');
 export const AI_N = AI_CARS, parked = PARKED, ai = makeTraffic(AI_N), fx = buildEffects(scene), boomFx = buildExplosions(scene), debris = buildDebris(scene), battes = buildBattes(scene);
 // Rendu de toutes les voitures (joueurs puis circulation) : deux modèles en alternance, instanciés
 // (T21 : modèle et teinte modifiables — une place de réserve prend ceux de la voiture automatique prise ; une remplaçante change de teinte)
@@ -113,6 +116,7 @@ export const aiModel = (k: number) => (k + 1) % 2, aiColor = (k: number, gen: nu
 export const fleetModels = [...cars.map((_, i) => (i === F1_SLOT ? 2 : i === MOTO_SLOT ? 3 : i % 2)), ...ai.map((_, i) => aiModel(i)), ...parked.map(c => c.model),
   // T270 : places de réserve des voitures garées d'une zone (jeu/vie-zones.ts), les dernières de la flotte
   ...Array.from({ length: 2 * ZGAREES_PAR }, (_, k) => (k < ZGAREES_PAR ? 0 : 1))], fleetColors = [...CAR_SLOTS.map(c => c[3]), ...ai.map((_, i) => aiColor(i, 0)), ...parked.map(c => TRAFFIC_COLORS[c.color % TRAFFIC_COLORS.length]), ...Array.from({ length: 2 * ZGAREES_PAR }, () => TRAFFIC_COLORS[0])];
+await etape('flotte');
 // T263 : on ne voit jamais à travers les voitures ni les personnes (decor/devant.ts)
 export const fleet = horsDevant(scene, s => buildFleet(s, fleetModels, fleetColors, cars.length + AI_N, cars.length));
 export const carSrc = cars.map(() => -1);   // places de réserve : voiture automatique d'origine (k * 1000 + teinte), -1 sinon (hors ligne ; en ligne, net.carSrc)
@@ -124,8 +128,10 @@ export const obstacles: Obstacle[] = [], folk: Obstacle[] = [];
 export const PED_AMB = 36, PROMO_N = 6, PED_N = PED_AMB + PROMO_N, SLOT_PED = 0, SLOT_ME = PED_N, SLOT_REMOTE = PED_N + 1, SLOT_MAX = PED_N + MAX_PLAYERS;
 // places de détail de la foule (T83) : NEAR_SPEC personnes des foules proches de la caméra en personnage complet, le plus proche d'abord (concert.ts)
 export const SLOT_SINGER = SLOT_MAX, NEAR_SPEC = 24, SLOT_SPEC = SLOT_MAX + 1;
+await etape('personnes');
 export const people = horsDevant(scene, s => buildPeople(s, SLOT_MAX + 1 + NEAR_SPEC, SPEC_N + AMB_N + ZGENS_N));
 performance.mark('obelisque:personnes');
+await etape('crepes');
 // Trace pour les tests (multi.mjs) : pose du dernier promeneur annoncé (out : envoyé par moi au moment du coup, in : reçu)
 export const npcTrace: { out: { i: number; x: number; y: number; t: number } | null; in: { i: number; x: number; y: number; t: number } | null } = { out: null, in: null };
 // Promeneurs d'ambiance (locaux à chaque téléphone)
@@ -150,6 +156,7 @@ people.places(PLACES);
 for (let i = 0; i < PED_N; i++) { const p = placeDe(i); people.look(SLOT_PED + i, (p * 7 + 3) % 10, HAUTS_REPLI[(p * 5) % HAUTS_REPLI.length]); }
 // Concert (T24, shared/concert.ts) : 150 spectateurs déterministes, dessinés à part (concert.ts) ; promo[k] : spectateur porté par la
 // place de réserve PED_AMB + k (-1 libre). pedOn[i] : le promeneur i est affiché et simulé (les pedVus premiers et les places occupées).
+await etape('concert');
 export const crowd = reserver(asseoirPlace(addAmbient(makeCrowd(), world.props))), concertView = buildConcertView(people, crowd, people.crowd(crowd.n), SLOT_SINGER, SLOT_SPEC, NEAR_SPEC);
 goals.public = crowd;   // T311 : des promeneurs vont se joindre au public
 export const promo = new Int16Array(PROMO_N).fill(-1), promoCalm = new Float32Array(PROMO_N), pedOn = new Uint8Array(PED_N);
@@ -164,6 +171,7 @@ export let pedVus = PED_AMB;
 export function setPedVus(v: number): void { pedVus = v; refreshPedOn(); }
 export let ambShown = crowd.amb.fin - SPEC_N;
 export function setAmbShown(v: number): void { ambShown = v; }
+await etape('rue');
 export const vie = buildStreetLife(scene);                   // trottinettes, pigeons (T39)
 vie.onTakeoff = d => flap(1 - d / 30);              // bruit d'ailes, éteint à 30 m
 export let specShown = SPEC_N;
@@ -196,6 +204,7 @@ export const meBody = makeBody(walker);
 
 
 
+await etape('branchement');
 export const body = document.body, el = (id: string) => document.getElementById(id)!;
 if (/[?&]debug\b/.test(location.search)) body.classList.add('debug');   // relevés de test (T54)
 export const fade = el('fade'), exitBtn = el('exit');

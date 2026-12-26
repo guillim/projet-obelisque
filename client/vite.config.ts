@@ -28,5 +28,6 @@ export default defineConfig({
   plugins: [versionPubliee(build), viteSingleFile(), scriptApresLaPage()],
   resolve: { alias: { '@shared': path.resolve(__dirname, '../shared') } },
   server: { fs: { allow: ['..'] }, host: true },
-  build: { target: 'es2020', chunkSizeWarningLimit: 2000 },
+  // T444 : es2022 pour l'attente au premier niveau d'un module (Safari 15, comme WebGL2 : aucun téléphone de moins)
+  build: { target: 'es2022', chunkSizeWarningLimit: 2000 },
 });

@@ -1,4 +1,4 @@
-// T52 — textures photo chargées en arrière-plan, après le départ (propriétaire, 20 déc. : « oui c'est mieux, surtout sur les bâtiments »).
+// T52, T444 — textures photo chargées à côté du montage du jeu, posées avant le départ, ou en jeu si le réseau est lent (propriétaire, 20 déc. : « oui c'est mieux, surtout sur les bâtiments »).
 // Deux matériaux, les bâtiments seulement : pierre de façade (appareil, couleur « à plat » + normale/rugosité), calcaire des
 // monuments (guérites, balustrades, colonnes, corniches, piles : couleur seule, pores cuits dedans). Le sol (dalles, pavés) a été
 // retiré du paquet (T55, v3) : lue sans filtrage anisotrope, la photo rendait le sol flou à la caméra de jeu ; il garde son détail
@@ -148,9 +148,8 @@ export function lireKtx2(buf: ArrayBuffer): Ktx2 {
 // l'envoi). Ici la texture est allouée (texStorage2D) puis remplie par bandes de blocs, OCTETS_IMAGE au plus par image, depuis
 // hdTick ; Three la lit comme une ExternalTexture (aucun envoi de sa part). Elle est libérée ici, jamais par Three.
 const OCTETS_IMAGE = 64 * 1024;
-// T298 : avant le départ (hdDemarrer pas encore appelé) seul le paquet des personnes envoie, derrière l'écran d'accueil, où
-// personne ne voit une image longue : bandes quatre fois plus larges, pour que ses modèles soient posés avant le toucher
-const OCTETS_ACCUEIL = 4 * OCTETS_IMAGE;
+// T298, T444 : derrière l'écran de chargement personne ne voit une image longue : bandes huit fois plus larges
+const OCTETS_ACCUEIL = 8 * OCTETS_IMAGE;
 interface Envoi { k: Ktx2; gl: WebGLTexture; niveau: number; ligne: number; fait: () => void; rate: (e: Error) => void }
 const envois: Envoi[] = [];
 const vivantes = new Set<WebGLTexture>();
@@ -230,6 +229,10 @@ export const hdEtat = (): HdEtat => etat;
 export const hdActif = (): boolean => etat.etat === 'actif' || etat.etat === 'charge';
 
 interface Ctx { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera; instantane: boolean; degrade: () => boolean }
+// T444 : derrière l'écran de chargement (hdAccueil), les paquets sont envoyés par larges bandes, sans fondu, et le débit n'est pas jugé
+// (l'attente est bornée par boucle.ts) ; la partie lancée, 64 Ko par image et fondus, comme avant
+let accueil = false;
+export function hdAccueil(v: boolean): void { accueil = v; }
 let ctx: Ctx | null = null, annule: AbortController | null = null, enCours: THREE.Texture[] = [];
 const cible: Record<Mat, number> = { pierre: 0, calcaire: 0 };
 
@@ -275,7 +278,7 @@ async function telecharger(url: string, jugeDebit: boolean, signal: AbortSignal)
     if (!t0) t0 = performance.now();          // le débit se compte à partir du premier morceau reçu
     morceaux.push(value); n += value.length;
     const dt = performance.now() - t0;
-    if (jugeDebit && dt >= DEBIT_APRES_MS) {
+    if (jugeDebit && !accueil && dt >= DEBIT_APRES_MS) {
       etat.debit = n / dt * 1000;
       if (etat.debit < DEBIT_MIN) { void lecteur.cancel(); throw new Error('débit'); }
       jugeDebit = false;
@@ -382,7 +385,7 @@ async function charger(stable: Promise<boolean>): Promise<void> {
   }
 }
 /** Le ciel photo se branche ici au chargement (`decor/ciel-photo.ts` ; ce fichier-ci reste sans import du décor, lu par vitest). */
-let ciel: { nom: string; poser: (b: Blob, instantane: boolean) => Promise<void>; tick: (force?: number) => void } | null = null;
+let ciel: { nom: string; poser: (b: Blob, instantane: boolean) => Promise<void>; tick: (force?: number, vite?: boolean) => boolean } | null = null, cielEnRoute = false;
 export function hdBrancherCiel(c: NonNullable<typeof ciel>): void { ciel = c; }
 /** Le ciel photo (T80) : dernier fichier du paquet, sous les mêmes règles (débit, délai, cache, coupure
  *  par le garde-fou pendant la réception) ; s'il manque ou n'est pas l'image attendue, le ciel peint reste et le paquet est
@@ -397,13 +400,13 @@ async function chargerCiel(jugeDebit: boolean): Promise<void> {
     if (B64) buf = deBase64(buf);
   }
   if (etat.etat === 'ignore') return;
-  await ciel.poser(new Blob([buf], { type: 'image/jpeg' }), ctx!.instantane);
+  await ciel.poser(new Blob([buf], { type: 'image/jpeg' }), ctx!.instantane); cielEnRoute = !ctx!.instantane;
   if (!cache) void auCache(url, buf);
   etat.ciel = true;
 }
 function ignorer(raison: string): void { etat.etat = 'ignore'; etat.raison = raison; }
 
-/** À appeler au départ de la partie (jamais avant : le démarrage ne change pas). `degrade` : la finesse est au minimum (les paquets
+/** Une seule fois : derrière l'écran de chargement (T444), ou au départ pour un téléphone réglé au plus grossier. `degrade` : la finesse est au minimum (les paquets
  *  attendent qu'elle en soit sortie pour de bon). `instantane` : sans fondu (tests sans boucle). */
 export function hdDemarrer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, degrade: () => boolean, instantane = false): Promise<void> {
   if (ctx) return Promise.resolve();
@@ -414,6 +417,8 @@ export function hdDemarrer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
 let fini = false;
 /** Tout ce qui devait arriver (photos, ciel, paquet des personnes) est posé ou abandonné (banc de mesure, jeu/banc.ts). */
 export const hdFini = (): boolean => fini;
+/** T444 : et tout est à l'écran, ciel compris (envoi et fondus finis) : plus aucune texture ne changera. */
+export const hdPose = (): boolean => fini && !cielEnRoute && !envois.length && hdU.hdMur.value >= cible.pierre && hdU.hdMonu.value >= cible.calcaire;
 /** Fondu des matériaux posés ; à appeler à chaque image. Horloge réelle (le pas du jeu est plafonné à 0,1 s : sur un
  *  téléphone lent le fondu durerait plus d'une seconde) ; `force` : avance de ce nombre de secondes (tests sans boucle). */
 let dernierTick = 0;
@@ -421,9 +426,10 @@ export function hdTick(force?: number): void {
   const now = performance.now(), dt = force ?? (dernierTick ? (now - dernierTick) / 1000 : 0); dernierTick = now;
   veiller(now);
   if (etat.etat === 'charge' && force === undefined) etat.pireImageMs = Math.max(etat.pireImageMs, Math.round(dt * 1000));
-  pousser(force !== undefined ? Infinity : ctx ? OCTETS_IMAGE : OCTETS_ACCUEIL);
-  ciel?.tick(force);
-  const k = dt / FONDU_S;
+  pousser(force !== undefined ? Infinity : accueil ? OCTETS_ACCUEIL : OCTETS_IMAGE);
+  const t0 = performance.now(), vite = accueil && force === undefined;
+  do cielEnRoute = ciel?.tick(force, vite) ?? false; while (vite && cielEnRoute && performance.now() - t0 < 8);
+  const k = accueil ? 1 : dt / FONDU_S;
   if (hdU.hdMur.value < cible.pierre) hdU.hdMur.value = Math.min(cible.pierre, hdU.hdMur.value + k);
   if (hdU.hdMonu.value < cible.calcaire) hdU.hdMonu.value = Math.min(cible.calcaire, hdU.hdMonu.value + k);
 }

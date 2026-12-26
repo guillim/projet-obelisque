@@ -133,9 +133,11 @@ html.loupe,html.loupe *{touch-action:pinch-zoom!important}
 // sinon. Une erreur seule ne décide rien : elle peut venir d'un autre script que le jeu (page hôte), impossible à distinguer du nôtre.
 // Au bout de 45 s sans jeu (réseau coupé en route : la page reste « en chargement » sans aucun événement), RECHARGER est proposé
 // sous la barre, qui continue : la page ne sait pas distinguer un réseau lent d'un réseau mort.
+// T444 : dès que le script du jeu tourne (data-vit), c'est lui qui veille (jeu/chargement.ts) : il se monte par tranches, bien après
+// « load », et sait distinguer un téléphone lent d'un blocage.
 (function (c) {
   var erreur = false;
-  function si(classe) { return function () { if (!c.dataset.ok && c.className != 'panne') c.className = classe; }; }
+  function si(classe) { return function () { if (!c.dataset.ok && !c.dataset.vit && c.className != 'panne') c.className = classe; }; }
   addEventListener('error', function () { erreur = true; });
   addEventListener('load', function () { setTimeout(si('panne'), erreur ? 0 : 3000); });
   setTimeout(si('lent'), 45000);

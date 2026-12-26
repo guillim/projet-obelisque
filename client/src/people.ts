@@ -4,7 +4,7 @@
 // gestes, plaquage, calin, selfie, ballon, visage ; proches.ts et paquet.ts : le paquet facultatif des personnes proches (T74).
 export type { Pose } from './personnages/couche';
 export { buildPeople, PROFILE_COUNT, GENRE_JOUEUR, GENRE_FOULE, type People, type CrowdMesh } from './personnages/rendu';
-export { prochesAvance, prochesInscrire, prochesEtat } from './personnages/paquet';
+export { prochesAvance, prochesInscrire, prochesPartie, prochesEtat } from './personnages/paquet';
 export { LOOP_SWAY, LOOP_CLAP, LOOP_ARMS, LOOP_SING } from './personnages/squelette';
 export { PRISE, ACT_DUO_A, ACT_DUO_B } from './personnages/plaquage';
 export {

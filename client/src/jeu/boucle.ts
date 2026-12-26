@@ -3,18 +3,20 @@ import { hypot } from '@shared/maths';
 import { render } from './rendu';
 import { imageDesZones } from './zones';
 import { F1_SLOT, MOTO_SLOT, SEND_HZ } from '@shared/proto';
-import { HD_N, hdActif, hdAttendFinesse, hdCouper, hdDemarrer, hdEnvoie, hdEtat, hdFini, hdTick } from '../hd';
+import { HD_N, hdAccueil, hdActif, hdAttendFinesse, hdCouper, hdDemarrer, hdEnvoie, hdEtat, hdFini, hdPose, hdTick } from '../hd';
 import { STAGE } from '@shared/concert';
-import { prochesAvance } from '../people';
+import { prochesAvance, prochesEtat, prochesPartie } from '../people';
 import { AMB_N } from '@shared/ambiance';
-import { indicateur, prechauffer, type Chauffe } from '../prechauffe';
+import type * as THREE from 'three';
+import { aPreparer, attendreProgrammes, chaufferEnLots, demanderProgrammes, envoyerTextures, graphiqueFini, type Chauffe } from '../prechauffe';
+import { aCote, attendre, etape, fait, montrer, PLAFOND_RESEAU_MS, souffle, termine } from './chargement';
 import { avecTrame, inscrire } from '../decor/devant';
 import { calibImage, calibrage, FOULE_REDUITE, garde, parier, placesFoule, placesSeconde, seconde, type Calib, type Remontee } from '../finesse';
 import { brancherRapport, noterFinesseChange, noterImage, rapportOuvert } from './rapport';
 import { net } from '../net';
 import { readCarInput } from '../input';
 import { updateAmbience, updateAudio, updateConcert } from '../audio';
-import { camera, cars, DT, FINESSE_CLE, me, NIVEAU_0, NIVEAUX, pixelRatio, PR_MAX, PR_MIN, refreshPedOn, renderer, resize, scene, setPixelRatio, TEST, walker, world, crowdShown, setCrowdShown, setSpecShown, setAmbShown, startEl, concertView, NEAR_SPEC } from './monde';
+import { camera, cars, DT, FIGE, FINESSE_CLE, me, NIVEAU_0, NIVEAUX, pixelRatio, PR_MAX, PR_MIN, people, refreshPedOn, renderer, resize, scene, setPixelRatio, TEST, walker, world, crowdShown, setCrowdShown, setSpecShown, setAmbShown, startEl, concertView, NEAR_SPEC } from './monde';
 import { regimeMonture } from './trottinette';
 import { driving, mode } from './voiture';
 import { netSend, step } from './pas';
@@ -102,6 +104,7 @@ export function frame(now: number): void {
   noterImage(now, started);
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000) || 0); last = now;   // jamais négatif (départ donné dans cette image)
   hdTick();
+  if (!pret && hdDemande) aCote('paquets', Math.min(0.99, partPaquets()));
   if (started) {
     // le rapport iPhone couvre tout l'écran : en solo la partie attend derrière lui
     if (!rapportOuvert() || net.online) advance(now, dt); else setNowMs(now);
@@ -111,8 +114,7 @@ export function frame(now: number): void {
     updateConcert(hypot(fs.x - STAGE.x, fs.y - STAGE.y), concertClock());
     hud(now);
   }
-  // T34 : rien n'est dessiné avant la fin du préchauffage (l'écran d'accueil couvre tout) : les constructions différées ne
-  // partagent pas le fil avec des images que personne ne voit, et la toute première image est celle du préchauffage
+  // T34 : rien n'est dessiné ici avant la fin de la préparation (l'écran de chargement couvre tout), sauf les images du calibrage
   if (started) imageDesZones(hdFini(), pixelRatio <= PR_MIN || hdAttendFinesse(), hdEnvoie());   // T190 : une tranche du chantier d'une zone, s'il y en a un
   if (pret || calib) render(started ? acc / DT : 1, dt);
   if (started) sonner(now);
@@ -120,45 +122,75 @@ export function frame(now: number): void {
   perf(now);
 }
 
-// T34 — préchauffage : le jeu ne part que lorsque tout est déjà au GPU (prechauffe.ts). Si l'on touche avant, un indicateur
-// s'affiche, les constructions différées sont finies d'une traite et le jeu part dès que c'est prêt.
-export let pret = TEST, attente: (() => void) | null = null, chauffe: Chauffe | null = null, borne = 0, departs = 0;
-const charge = indicateur(), ATTENTE_MAX = 10000;   // ms : au-delà, le jeu part quand même
-/** T94 : le jeu est monté, l'écran de chargement de la page laisse la place à l'accueil (tout de suite sur une page de test). */
-export const monteFini = (): void => charge.fondre(TEST);
-/** Préchauffage en trois tâches (la barre de l'écran de chargement et la page respirent entre elles), puis calibrage de la finesse. */
-export function chauffer(): void {
-  if (pret) return;                                 // départ déjà donné (attente bornée)
-  try {
-    setNowMs(performance.now()); syncNet(nowMs);
-  } catch (e) { console.error(e); }                 // quoi qu'il arrive, le jeu part
-  // T122 (B93) : tâche 0, les programmes sont demandés sans rien dessiner ; là où le navigateur sait les lier en parallèle
-  // (KHR_parallel_shader_compile), la tâche 1 n'attend plus leur liaison sur le fil principal
-  // Attente bornée : sur un contexte perdu, compileAsync ne se résout jamais.
-  // T263 : la variante tramée du décor (decor/devant.ts) est demandée d'abord, puis l'ordinaire : aucune n'est liée en jeu
-  const lier = () => renderer.compileAsync(scene, camera);
+// T34, T444 — préparation : l'accueil et JOUER n'apparaissent que lorsque tout est au GPU, photos et personnes comprises, et la
+// finesse réglée. Un seul écran, de l'ouverture à « prêt » ; toucher JOUER lance la partie dans la même image.
+export let pret = TEST, attente: (() => void) | null = null, chauffe: Chauffe | null = null, departs = 0;
+/** T94 : page de test, l'écran de chargement s'en va dès le jeu monté ; dans le vrai jeu, il attend `partir`. */
+export const monteFini = (): void => { if (TEST) termine(); };
+const vus = new Map<THREE.Object3D, string>(), lies = new Set<unknown>(), tramee = <T>(f: () => T): T => avecTrame(true, f), ordinaire = <T>(f: () => T): T => f();
+const essaie = async (f: () => unknown): Promise<void> => { try { await f(); } catch (e) { console.error(e); } };   // une étape en échec n'arrête pas les suivantes
+/** Envoie au GPU tout ce qui ne l'est pas encore : programmes demandés puis attendus, textures, images forcées. */
+async function preparer(suffixe: '' | '-2'): Promise<void> {
   try { inscrire(scene); } catch (e) { console.error(e); }
-  Promise.race([new Promise(ok => ok(avecTrame(true, lier).then(lier))), new Promise(ok => setTimeout(ok, 3000))])
-    .catch(e => console.error(e)).then(() => requestAnimationFrame(chauffeImage));
+  const objets = aPreparer(scene, vus);
+  // T263 : la variante tramée du décor (decor/devant.ts) est demandée d'abord, puis l'ordinaire : aucune n'est liée en jeu
+  await etape('programmes-demande' + suffixe);
+  await essaie(() => demanderProgrammes(renderer, scene, camera, objets, tramee, souffle, f => fait(f / 2)));
+  await essaie(() => demanderProgrammes(renderer, scene, camera, objets, ordinaire, souffle, f => fait(0.5 + f / 2)));
+  await etape('programmes' + suffixe);
+  await essaie(() => attendreProgrammes(renderer, lies, souffle, fait));
+  await etape('textures' + suffixe);
+  await essaie(() => envoyerTextures(renderer, objets, souffle, fait));
+  await etape('lots' + suffixe);
+  // la vue du départ d'abord (niveaux de détail, poses à jour avant les images forcées)
+  if (!suffixe) await essaie(() => { render(1, 0); });
+  await essaie(async () => { const c = await chaufferEnLots(renderer, scene, camera, objets, tramee, souffle, fait); chauffe = { ...c, ms: c.ms + (chauffe?.ms ?? 0) }; });
+  // les programmes nés avec les images (ombre dynamique) ont le leur
+  for (const p of renderer.info.programs ?? []) lies.add(p);
 }
-function chauffeImage(): void {
+/** Les paquets (photos, ciel, personnes) : demandés dès le jeu monté, posés d'un coup derrière l'écran. */
+function demanderPaquets(): void {
+  if (hdDemande) return;
+  hdDemande = true; aCote('paquets');
+  hdAccueil(true);
+  prochesAvance(renderer);
+  void hdDemarrer(renderer, scene, camera, () => started && !hdSansGarde && pixelRatio <= PR_MIN).catch(e => console.error(e));
+}
+/** Part des paquets arrivée, au poids des fichiers (photos et ciel 1,5 Mo, modèles 9 Mo environ : textures-hd.md). */
+function partPaquets(): number {
+  const h = hdEtat(), p = prochesEtat();
+  return ((h.etat === 'ignore' ? 1.5 : h.fichiers.length * 0.47 + (h.ciel ? 0.1 : 0)) + (p.etat === 'ignore' ? 9 : p.modeles.length * 9 / 8)) / 10.6;
+}
+/** Attend les paquets, PLAFOND_RESEAU_MS au plus une fois le reste prêt ; au-delà ils arrivent en jeu, bande par bande et en fondu. */
+async function attendrePaquets(): Promise<void> {
+  if (!hdDemande) return;
+  await etape('paquets-attente'); montrer('paquets'); const t0 = performance.now();
+  while (!hdPose() && performance.now() - t0 < PLAFOND_RESEAU_MS) { aCote('paquets', Math.min(0.99, partPaquets())); fait(0); await attendre(50); }
+  if (!hdPose()) console.warn('Réseau lent : photos et personnes finiront d\'arriver en jeu.');
+  aCote('paquets', 1);
+}
+/** Tout le reste du chargement, une fois le jeu monté : constructions différées, préparation, paquets, calibrage. */
+export async function chauffer(): Promise<void> {
   if (pret) return;
-  try { render(1, 0); }                             // tâche 1 : la vue du départ (niveaux de détail, poses à jour avant l'image forcée)
-  catch (e) { console.error(e); }
-  requestAnimationFrame(() => {
-    if (pret) return;
-    try {
-      // tâche 2 : tout le reste, forcé visible ; d'abord avec la variante tramée du décor (T263), jamais présentée non plus
-      const trame = avecTrame(true, () => prechauffer(renderer, scene, camera));
-      chauffe = prechauffer(renderer, scene, camera); chauffe.ms += trame.ms;
-      setHudTick(2); hud(performance.now()); // premier tracé de l'ATH
-      render(1, 0);                                   // une image normale par-dessus : l'image forcée n'est jamais présentée
-      renderer.getContext().finish();                 // le travail du GPU pour ces images est fini avant de mesurer (et avant le jeu)
-    } catch (e) { console.error(e); }
-    calib = calibrage(NIVEAUX, NIVEAU_0);
-  });
+  // finesse tenue au minimum à la dernière visite : ce téléphone est réglé d'abord, et ne prend les paquets que s'il en sort
+  const basse = PR_MAX > PR_MIN && pixelRatio <= PR_MIN;
+  if (!basse) demanderPaquets();
+  await etape('differes');
+  await essaie(async () => { for (let f = 0; f < 1;) { f = FIGE ? 0 : world.avancer(); fait(f); await (FIGE ? new Promise(() => {}) : souffle()); } });
+  await etape('visages'); await essaie(() => people.ready);
+  await essaie(() => { setNowMs(performance.now()); syncNet(nowMs); });
+  await preparer('');
+  if (basse) { await calibrerTout('reglage-1'); if (pixelRatio > PR_MIN) demanderPaquets(); }
+  await attendrePaquets();
+  await preparer('-2');
+  await etape('reglage');
+  await essaie(() => { setHudTick(2); hud(performance.now()); });                      // premier tracé de l'ATH
+  await essaie(() => { render(1, 0); });                                             // l'image forcée n'est jamais présentée
+  await essaie(() => graphiqueFini(renderer));
+  await calibrerTout('reglage');
+  partir();
 }
-// Calibrage du garde-fou (finesse.ts) : derrière l'écran d'accueil (ou l'indicateur), la vraie vue du départ est rendue et la finesse
+// Calibrage du garde-fou (finesse.ts) : derrière l'écran de chargement, la vraie vue du départ est rendue et la finesse
 // posée d'un coup au niveau le plus fin qui tient (4 s au plus). Le jeu ne part qu'ensuite.
 export let calib: Calib | null = null;
 export let calibFait: { finesse: number; essais: [number, number][]; ms: number; force: boolean; bride: boolean } | null = null;
@@ -169,27 +201,22 @@ function calibrer(now: number): void {
   if ('poser' in v) { finesse(NIVEAUX[v.poser], 'calibrage'); return; }
   noterCalib(c, now, false); calib = null; noterFinesse();
   if (c.bride && pixelRatio > PR_MIN) parier(gardien);
-  partir();
+  regle?.(); regle = null;
 }
-/** Le jeu peut partir : départ retenu donné tout de suite. */
+let regle: (() => void) | null = null;
+async function calibrerTout(nom: string): Promise<void> {
+  if (nom !== 'reglage') await etape(nom);
+  await new Promise<void>(f => { regle = f; calib = calibrage(NIVEAUX, NIVEAU_0); });
+}
+/** Tout est prêt : l'accueil apparaît ; un départ demandé avant (page de test) est donné tout de suite. */
 function partir(): void {
   if (pret) return;
-  // T74 : calibrage fini, le modèle du joueur est posé derrière l'écran d'accueil et le départ l'attend (borné, paquet.ts)
-  if (!retenu) { retenu = true; // T140 : sous un pari, le départ n'attend pas le modèle (pas plus qu'au plus grossier)
-    const pose = prochesAvance(renderer, () => !hdSansGarde && (pixelRatio <= PR_MIN || gardien.attend)); if (pose) { void pose.then(partir); return; } }
-  pret = true; performance.mark('obelisque:pret'); clearTimeout(borne);
-  if (attente) { const f = attente; attente = null; charge.cacher(); f(); }
+  pret = true; performance.mark('obelisque:pret'); termine();
+  if (attente) { const f = attente; attente = null; f(); }
 }
-let retenu = false;
-/** Vrai si le jeu peut partir ; sinon retient le départ (le dernier demandé) et montre l'indicateur. L'attente est bornée. */
-function quandPret(f: () => void): boolean {
-  if (pret) return true;
-  attente = f; charge.montrer();
-  // laisse l'indicateur se peindre (deux images), puis finit les constructions différées sans attendre leur rythme de fond
-  requestAnimationFrame(() => requestAnimationFrame(() => world.hater()));
-  if (!borne) borne = window.setTimeout(() => { if (!pret) { console.warn('Chargement trop long : départ sans attendre la fin du préchauffage.'); if (calib) noterCalib(calib, performance.now(), true); calib = null; partir(); } }, ATTENTE_MAX);
-  return false;
-}
+/** Vrai si le jeu peut partir ; sinon retient le départ (le dernier demandé). L'accueil n'étant montré qu'une fois tout prêt, seuls
+ *  les crochets de test peuvent demander plus tôt. */
+function quandPret(f: () => void): boolean { if (!pret) attente = f; return pret; }
 /** Remise à zéro des mesures au départ : la première seconde jugée par le garde-fou est une seconde de jeu. */
 function debut(): void { frames = 0; fpsT = last = performance.now(); gardien.bas = gardien.lent = 0; acc = 0; }
 
@@ -199,5 +226,6 @@ export function begin(name: string | null): void {
   debut(); departs++;
   me.name = name ?? '';
   setStarted(true); startEl.style.display = 'none';
+  hdAccueil(false); prochesPartie();
   hdAppeler();
 }

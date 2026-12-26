@@ -37,45 +37,54 @@ export { OMBRE_CENTRE, SH };   // définis dans soleil.ts
 
 /** Pièces du décor, dans l'ordre de construction (celui d'avant T59d : maillages et matériaux sont créés dans cet ordre, dont
  *  dépendent le tri du rendu, le préchauffage T34 et les tâches différées). Un nouvel élément de décor : un fichier dans
- *  `decor/` et une ligne ici. */
-const PIECES: Piece[] = [
+ *  `decor/`, une ligne ici, et son temps dans le barème de `jeu/chargement.ts` (T444 ; `chargement-jeu.test.ts` le réclame). */
+const PIECES: [string, Piece][] = [
+  ['ciel', ciel], ['materiaux-palais', materiauxPalais], ['sols', sols], ['obelisque', obelisque], ['fontaines', fontaines], ['guerites', guerites], ['balustrades', balustrades],
   // T321 : `mobilierMetal` ne crée aucun maillage, il confie sa fonte à `reverberes` (d.metal)
-  ciel, materiauxPalais, sols, obelisque, fontaines, guerites, balustrades, mobilierMetal, reverberes, renversables, deuxRoues, halos, mobilierFixe,
-  palais, sud, bords, arbres, herbes, tags, drapeaux,
+  ['mobilier-metal', mobilierMetal], ['reverberes', reverberes], ['renversables', renversables], ['deux-roues', deuxRoues], ['halos', halos], ['mobilier-fixe', mobilierFixe],
+  ['palais', palais], ['sud', sud], ['bords', bords], ['arbres', arbres], ['herbes', herbes], ['tags', tags], ['drapeaux', drapeaux],
   // Lointain (T40) : la ville au-delà de la place, en plans successifs voilés par la distance (voir lointain.ts)
-  d => buildLointain(d.scene, SH, HAZE, OSM_REF.south.bankY, OSM_REF.south.farBankY),
+  ['lointain', d => buildLointain(d.scene, SH, HAZE, OSM_REF.south.bankY, OSM_REF.south.farBankY)],
   // T210 : les massifs d'arbres de cette ville lointaine, en images (le matériau est celui des arbres de la place, créé par `arbres`)
-  d => { verdureEtMassifs(d.scene, CARTES_MASSIFS, platanesLoin()); massifsJardin(d.scene, MASSIFS_JARDIN, MASSIFS_TERRASSES.n); },
+  ['massifs', d => { verdureEtMassifs(d.scene, CARTES_MASSIFS, platanesLoin()); massifsJardin(d.scene, MASSIFS_JARDIN, MASSIFS_TERRASSES.n); }],
   // Passage secret (T64a) : toilettes de chantier au pied du pavillon de Lyon ; ajoutées en dernier, rien n'est déplacé pour elles
-  cabines,
-  looping,
-  mosaique,   // T64e : mosaïque de pixels, premier indice du passage
+  ['cabines', cabines],
+  ['looping', looping],
+  ['mosaique', mosaique],   // T64e : mosaïque de pixels, premier indice du passage
   // Nuit du passage (T64b) : ne construit rien au chargement ; retient les lumières et anime les lasers une fois de nuit
-  nuit,
-  solVivant,  // T399 : feuilles, papiers, eau et avaloirs sur le sol ; congères et pas à Noël
-  fusion,     // T390 : réunit les pièces immobiles de même matière ; toujours en dernier
+  ['nuit', nuit],
+  ['sol-vivant', solVivant],  // T399 : feuilles, papiers, eau et avaloirs sur le sol ; congères et pas à Noël
+  ['fusion', fusion],     // T390 : réunit les pièces immobiles de même matière ; toujours en dernier
 ];
 
 export interface World { scene: THREE.Scene; props: Prop[]; knockProp(i: number, dx: number, dy: number, now: number): void; update(t: number, px: number, py: number): void; setShadows(on: boolean): void;
   /** T34 : résolue quand les constructions différées (figures sculptées, niveaux proches) sont finies ; hater() les finit tout de suite. */
-  ready: Promise<void>; hater(): void }
+  ready: Promise<void>; hater(): void;
+  /** T444 : une construction différée ; rend la part faite, 1 quand il n'en reste plus. `enFond` : toutes, au rythme d'une page de test. */
+  avancer(): number; enFond(): void }
 
+/** La place d'un bloc (tests, outils), constructions différées en fond. */
 export function buildScene(renderer: THREE.WebGLRenderer): World {
+  const g = monterScene(renderer); let r = g.next(); while (!r.done) r = g.next();
+  r.value.enFond(); return r.value;
+}
+/** T444 : la même, une pièce à la fois ; rend le nom de celle qui commence. */
+export function* monterScene(renderer: THREE.WebGLRenderer): Generator<string, World, void> {
   const scene = new THREE.Scene();
   const d = new Decor(scene, renderer);
-  for (const p of PIECES) p(d);
+  for (const [nom, p] of PIECES) { yield nom; p(d); }
   const { props, sun } = d;
 
   // figures sculptées : une par tâche (quelques dizaines de ms chacune), puis les niveaux proches qui les assemblent
-  const jobs: (() => unknown)[] = [SCULPT.triton, SCULPT.nereid, SCULPT.statue, ...d.differe];
+  const jobs: (() => unknown)[] = [SCULPT.triton, SCULPT.nereid, SCULPT.statue, ...d.differe], total = jobs.length;
   let fini!: () => void; const ready = new Promise<void>(r => { fini = r; });
   // une construction qui échoue est notée et n'arrête pas les suivantes : `ready` est toujours résolue (T34)
   const fais = (j: () => unknown) => { try { j(); } catch (e) { console.error(e); } };
-  const run = () => { const j = jobs.shift(); if (j) { fais(j); setTimeout(run, 16); } else fini(); };
-  setTimeout(run, 0);
+  const avancer = () => { const j = jobs.shift(); if (j) fais(j); if (!jobs.length) fini(); return 1 - jobs.length / total; };
+  const run = () => { if (avancer() < 1) setTimeout(run, 16); };
 
   return {
-    scene, ready,
+    scene, ready, avancer, enFond() { setTimeout(run, 0); },
     hater() { for (let j = jobs.shift(); j; j = jobs.shift()) fais(j); fini(); },
     // Ombre dynamique coupée sans toucher à la lumière (T34) : changer `castShadow` ferait recompiler tous les programmes éclairés
     // en plein jeu (+35 mesurés). La carte d'ombre n'est plus redessinée et son effet est mis à zéro : aucun programme ne change.
