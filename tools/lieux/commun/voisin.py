@@ -75,7 +75,7 @@ def elaguer(nom, mailles):
     # une vue de retour ne se voit pas du parent (il est alors là, et elle cachée), ni une vue lointaine de l'enfant
     Y = {'repli-': yeux_de([nom, *enfants]), 'loin-': yeux_de([nom, parent]), '': yeux_de([nom, parent, *enfants])}
     for e in mailles:
-        if e.get('modele') or not (e['mat'].startswith(('vcFlat', 'z-mur', 'z-magasin', 'z-eglise'))) or e['nom'].startswith('porte'): continue
+        if e.get('modele') or not (e['mat'].startswith(('vcFlat', 'z-mur', 'z-magasin', 'z-eglise', 'z-monument'))) or e['nom'].startswith('porte'): continue
         yeux = next(v for k, v in Y.items() if e['nom'].startswith(k)); m = e['m']; p = np.array(m.a['position']).reshape(-1, 3); idx = np.array(m.idx).reshape(-1, 3); T = p[idx]; T = np.stack([T[..., 0], -T[..., 2], T[..., 1]], 2); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
         vu = np.zeros(len(T), bool)
         for k in range(0, len(yeux), 256): vu |= (n @ yeux[k:k + 256].T).max(1) > (n * T[:, 0]).sum(1) + 1e-6

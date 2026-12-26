@@ -6616,3 +6616,12 @@ Décisions, règles et limites : `personnages.md` (T437, deux paragraphes) ; co�
 - Pièces communes : `brouillon.py` passe par une méthode `fermer_rue` (même dessin par défaut), `voisin.elaguer` ignore les enfants `horsJeu`. `haussmann` et `havre` rebâtis depuis un relevé du jour avec et sans ces changements : empreintes identiques (2188c37f…, 0210e877…).
 - Portes essayées sur `defautsChaine` avec l'aire de `haussmann` prolongée : 40, 55 et 60 m à l'ouest du carrefour refusées (56 à 67 m de la porte de la rue du Havre) ; 66, 72, 100 et 175 m acceptées pour celle-ci ; aire pleine largeur au carrefour refusée (`havre` et `haussmann` se voient).
 - Aucune suite de rendu lancée ; sonde `lieu.mjs --vue` seule.
+
+## T456 — Les monuments d'augustin : église, cavalière, chapelle et square (26 déc., builder-visual, branche locale `t456-monuments`)
+
+- Dessin, budgets et limites : `docs/lieux/augustin.md` ; cotes et photos regardées : `docs/details-augustin.md`.
+- `Sculpte` (`zones_royale_eglise.py`) lit son atlas par `self.uv` : l'église de la rue Royale posée avec l'ancien et le nouveau fichier donne les mêmes maillages (3 247 et 3 309 triangles, même empreinte). `voisin.elaguer` coupe aussi les matériaux `z-monument*`, que seul ce lieu porte.
+- `client/test/augustin.test.mjs` : hauteurs du fronton, de la lanterne et de la chapelle ; statue à deux niveaux de même boîte ; cour atteinte par le passage seul (mur témoin). Ses trois essais échouent sur le paquet de T454.
+- Paquet laissé en v1 : hors du jeu, aucun téléphone ne l'a jamais chargé.
+- Crédit IGN BD TOPO (Licence Ouverte 2.0) ajouté à `README.md` et à l'écran de départ.
+- Aucune suite de rendu lancée ; vues prises en rendu logiciel, le lieu seul. Rien sur iPhone.
