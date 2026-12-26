@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { WORLD } from '@shared/world';
 import { CUBE, lumiereCube, onde, type Onde } from '@shared/cube';
 import { flamme, flammeBouche, PIEUVRE } from '@shared/festival';
+import { ECLAIRS_N, ECLAIRS_U } from './eclairs';
 import { eclairsPhares, type Eclair } from './phares';
 
 /** Réglages. `carte`, `phare`, `reflet` : forces dans le nuanceur ; `fond` : part de l'ambiance de la lune gardée loin des lampes ;
@@ -33,8 +34,8 @@ const SOURCES = [
 export const BANDE = { n: 96, m: 40, s0: 12 } as const;
 /** T430 : le feu de croisement au sol. `large`, `ouvre` : demi-largeur (m) au nez et par mètre ; `mi` (m) : où il en reste la moitié ; `coupe` : fin nette
  *  (m), plus loin du côté du trottoir (`droite` m) ; `fin` : longueur du bord ; `vide` : lumière rendue par l'enrobé le plus noir ; `derriere` : part
- *  gardée d'une voiture derrière l'œil. */
-export const CROISEMENT = { large: 1.3, ouvre: 0.26, ecart: 0.8, mi: 23, coupe: 27, droite: 11, fin: 5, vide: 0.09, derriere: 0.35 } as const;
+ *  gardée d'une voiture derrière l'œil ; `clair` : part retirée aux pierres claires. */
+export const CROISEMENT = { large: 1.3, ouvre: 0.26, ecart: 0.8, mi: 23, coupe: 27, droite: 11, fin: 5, vide: 0.09, derriere: 0.35, clair: 0.8 } as const;
 const CL = 192, CH = 256;
 const octets = new Uint8Array(BANDE.n * BANDE.m * 4), somme = new Float32Array(BANDE.n * BANDE.m * 4);
 const texture = (d: Uint8Array, l: number, h: number) => { const t = new THREE.DataTexture(d as Uint8Array<ArrayBuffer>, l, h, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
@@ -42,7 +43,9 @@ const bande = texture(octets, BANDE.n, BANDE.m);
 /** Uniformes du sol. `uSolVue` : direction avant de la caméra, à plat, dans son propre repère (y, z), échelle des colonnes, `s0` ;
  *  `uSolNuit` : forces de la carte, des phares, des reflets, ambiance gardée (0 : bloc éteint). */
 export const SOL_NUIT_U = { uSolCarte: { value: texture(new Uint8Array(4), 1, 1) as THREE.Texture }, uSolBande: { value: bande as THREE.Texture },
-  uSolVue: { value: new THREE.Vector4(0, -1, 0.5, BANDE.s0) }, uSolNuit: { value: new THREE.Vector4() } };
+  uSolVue: { value: new THREE.Vector4(0, -1, 0.5, BANDE.s0) }, uSolNuit: { value: new THREE.Vector4() },
+  // les phares les plus proches de la caméra (decor/eclairs.ts), sous un autre nom : les bordures déclarent déjà les leurs
+  uSolPh: ECLAIRS_U.uPhares, uSolPhD: ECLAIRS_U.uPharesD, uSolPhN: ECLAIRS_U.uPharesN };
 
 // --- Les lampes et leur niveau (les allumeurs du chemin les allument une à une, decor/nuit.ts) ---
 let lx = new Float32Array(0), lz = lx, lh = lx, lr = lx, niveau = lx;
@@ -159,27 +162,38 @@ export function solDeNuit(m: 'nuit' | 'noel' | null): void {
   if (m === 'nuit') v.set(SOL_NUIT.carte, SOL_NUIT.phare, SOL_NUIT.reflet, SOL_NUIT.fond); else if (m) v.set(0, SOL_NOEL.phare, SOL_NOEL.reflet, 1); else v.set(0, 0, 0, 0);
 }
 
-export const SOL_NUIT_PARS = '\nuniform sampler2D uSolCarte;\nuniform sampler2D uSolBande;\nuniform vec4 uSolVue;\nuniform vec4 uSolNuit;';
+export const SOL_NUIT_PARS = `\nuniform sampler2D uSolCarte;\nuniform sampler2D uSolBande;\nuniform vec4 uSolVue;\nuniform vec4 uSolNuit;
+uniform vec4 uSolPh[ ${ECLAIRS_N} ];\nuniform vec4 uSolPhD[ ${ECLAIRS_N} ];\nuniform int uSolPhN;`;
+/** `calme` : 0 dans la nappe d'un phare, 1 loin d'elle. Reflets et phares se lisent dans la même image, en un seul point : déplacé par la
+ *  pente de chaque dalle, il cassait aussi la nappe, une marche de lumière par dalle, un damier. Dans la nappe il ne bouge donc plus. */
+export const CALME_GLSL = `
+	  float calme = 1.0; vec2 solP = ( vMapUv - 0.5 ) * vec2( ${(2 * WORLD.halfW).toFixed(3)}, ${(-2 * WORLD.halfH).toFixed(3)} );
+	  for ( int i = 0; i < ${ECLAIRS_N}; i ++ ) { if ( i >= uSolPhN ) break;
+	    vec2 pd = solP - uSolPh[ i ].xz, pa = uSolPhD[ i ].xy; float px = dot( pd, pa ), pl = abs( pd.y * pa.x - pd.x * pa.y );
+	    calme *= 1.0 - uSolPh[ i ].w * clamp( px * 0.5 + 1.0, 0.0, 1.0 ) * clamp( 6.0 - px * 0.12, 0.0, 1.0 ) * clamp( 3.0 - pl / ( ${CROISEMENT.large} + ${CROISEMENT.ouvre} * max( px, 0.0 ) ), 0.0, 1.0 ); }`;
+/** Lumière rendue par la pierre : l'enrobé noir en rend un peu, la dalle claire moins que son compte, sinon elle vire au crème uni. */
+const RENDU = `( diffuseColor.rgb + ${CROISEMENT.vide} ) / ( 1.0 + ${CROISEMENT.clair} * diffuseColor.g ) * vec3( 1.0, 0.84, 0.6 )`;
 /** Bordures et peinture routière, posées sur le même sol : la même lumière, sans reflet (`uv` : leur place dans la carte du sol). */
 export const poseNuit = (uv: string) => `
 	if ( uSolNuit.w > 0.0 ) { vec3 sc = texture2D( uSolCarte, ${uv} ).rgb; float av = max( - dot( vViewPosition.yz, uSolVue.xy ), 0.5 ), sb = texture2D( uSolBande, vec2( 0.5 - uSolVue.z * vViewPosition.x / av, uSolVue.w / ( av + uSolVue.w ) ) ).a;
-	  outgoingLight = outgoingLight * uSolNuit.w + diffuseColor.rgb * ( sc * sc * uSolNuit.x ) + ( diffuseColor.rgb + ${CROISEMENT.vide} ) * vec3( 1.0, 0.84, 0.6 ) * ( sb * sb * uSolNuit.y ); }`;
+	  outgoingLight = outgoingLight * uSolNuit.w + diffuseColor.rgb * ( sc * sc * uSolNuit.x ) + ${RENDU} * ( sb * sb * uSolNuit.y ); }`;
 /** Après la somme des lumières du sol, dont le calcul du jour ne change donc pas d'une opération. Une dalle un peu de travers et le creux d'un joint déplacent le point lu : le reflet se casse. `net` : cette
  *  cassure s'efface quand un pixel couvre plus d'un demi-pavé (`lfD`, sol.ts), sinon le lointain scintillerait en marchant. */
 export const SOL_NUIT_GLSL = `
 #ifdef NEIGE
 	if ( uSolNuit.w > 0.0 ) {
 	  // T430 : la neige (gNe, neige.ts) prend la lumière des phares sans rien refléter ; la glace reflète lampes, sapin et chalets
-	  float av = max( - dot( vViewPosition.yz, uSolVue.xy ), 0.5 ), net = clamp( 1.3 - lfD * 14.0, 0.15, 1.0 ) * ( 1.0 - 0.7 * gNe );
+${CALME_GLSL}
+	  float av = max( - dot( vViewPosition.yz, uSolVue.xy ), 0.5 ), net = clamp( 1.3 - lfD * 14.0, 0.15, 1.0 ) * ( 1.0 - 0.7 * gNe ) * calme;
 	  vec4 sb = texture2D( uSolBande, vec2( 0.5 + uSolVue.z * ( normal.x * 0.3 * net - vViewPosition.x / av ), uSolVue.w / ( av + uSolVue.w ) + dot( normal.yz, uSolVue.xy ) * net * 0.15 ) );
 	  outgoingLight += ( diffuseColor.rgb + ${SOL_NOEL.vide} * ( 1.0 - gNe ) ) * vec3( 1.0, 0.84, 0.6 ) * ( sb.a * sb.a * uSolNuit.y ) + sb.rgb * sb.rgb * ( uSolNuit.z * ( 1.0 - 0.94 * gNe ) );
 	}
 #else
 	if ( uSolNuit.w > 0.0 ) {
-	  vec4 sc = texture2D( uSolCarte, vMapUv );
-	  float av = max( - dot( vViewPosition.yz, uSolVue.xy ), 0.5 ), net = clamp( 1.3 - lfD * 14.0, 0.15, 1.0 ), penche = - dot( normal.yz, uSolVue.xy ) * net;
-	  vec4 sb = texture2D( uSolBande, vec2( 0.5 + uSolVue.z * ( normal.x * 0.5 * net - vViewPosition.x / av ), uSolVue.w / ( av + uSolVue.w ) - penche * 0.25 ) );
+	  vec4 sc = texture2D( uSolCarte, vMapUv );${CALME_GLSL}
+	  float av = max( - dot( vViewPosition.yz, uSolVue.xy ), 0.5 ), net = clamp( 1.3 - lfD * 14.0, 0.15, 1.0 ), penche = - dot( normal.yz, uSolVue.xy ) * net * calme;
+	  vec4 sb = texture2D( uSolBande, vec2( 0.5 + uSolVue.z * ( normal.x * 0.5 * net * calme - vViewPosition.x / av ), uSolVue.w / ( av + uSolVue.w ) - penche * 0.25 ) );
 	  float lisse = clamp( 0.75 + ( dt - 0.5 ) * ( 0.8 + 1.8 * net ), 0.0, 1.4 ) * ( 0.35 + 1.1 * sc.a );
-	  outgoingLight = outgoingLight * ( uSolNuit.w * ( 1.12 - 0.3 * sc.a ) ) + diffuseColor.rgb * ( sc.rgb * sc.rgb * uSolNuit.x ) + ( diffuseColor.rgb + ${CROISEMENT.vide} ) * vec3( 1.0, 0.84, 0.6 ) * ( sb.a * sb.a * uSolNuit.y * clamp( 1.0 + penche * 1.6, 0.4, 1.8 ) ) + sb.rgb * sb.rgb * ( uSolNuit.z * lisse );
+	  outgoingLight = outgoingLight * ( uSolNuit.w * ( 1.12 - 0.3 * sc.a ) ) + diffuseColor.rgb * ( sc.rgb * sc.rgb * uSolNuit.x ) + ${RENDU} * ( sb.a * sb.a * uSolNuit.y * ( 0.5 + dt ) ) + sb.rgb * sb.rgb * ( uSolNuit.z * lisse );
 	}
 #endif`;
