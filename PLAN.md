@@ -61,6 +61,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B112 | T49: baked crown shadows stay still while the crowns sway. T115 tried a shimmer in the ground shader and took it out (it cannot tell tree shade from lamp-post shadows); ways to tell them apart, none nearly free: `PLAN-archive.md`. `sol.test.ts` fails if the ground shader modulates the baked shade. |
 | B109 | (T114: fine up to 2.2 m/s) Open: a body coming straight from behind at 2.5 m/s or more still shoves an ambient walker; walkers ignore each other (their segments are disjoint by construction). |
 | B117 | T46 follow-up: sharp specks (butts, caps, leaves, grit) and hairline cracks near the camera need about 20 scalar operations per ground pixel (one speck per 1.2 × 0.6 m cell, from the slab hash); not in the bake (11 cm/texel) nor the 2.4 m tile (repeats). Also terraces and lawn shade. Detail: `PLAN-archive.md` | todo | builder-visual | |
+| B758 | At night, (−70, −30) facing the obelisk: 387,899 triangles (384,097 before T399), over 350,000 |
 | B108 | (hull done in T112) The east half of the square has roadway only in the north-east, so no parked car stands elsewhere there. |
 | B284 | T112: outline of parked cars at the 75/80 m switch; the hull could also serve AI and shared cars beyond 120 m; needs the frame-time run. Whole text in `PLAN-archive.md` |
 | B323 | After T129: the river side of the south pavement is not a quay spot: the drawn parapet is 10 m beyond the map limit, so people look and pose 12 to 16.5 m from it, behind the promenade and its trees; a walking zone on the promenade (and a crossing leading to that pavement: today only pedestrians 15 and 24, who live there, use it) would make it one | todo |
@@ -143,7 +144,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B626 | (T295 look) After a parked car is taken (T300), two small dark blotches stay at the kerb where its nose stood, seen at (−91.5, −56.1) in tree shade; not compared with `main` without T295. |
 | B660 | T299: bag straps are one rigid shape for five bodies (worst vertex 3.7 cm off f2's chest, 4.0 cm off f1's back): a fit per body (shear, or strap points moved per model) or straps that follow the clavicles. Lenses are decagons at 1 m: a 12-sided fan without the degenerate centre triangles fits the 90 triangles. |
 | B661 | T299: a lighter bag shape beyond about 12 m (needs its own instanced mesh: one draw call per kind, to weigh against the triangles saved per bag); a tote or handbag as a third kind (needs an arm pose). |
-| B666 | Seen on 25 Dec from the start view at night: the back of a festival light banner hung on a lamp post (`panneau()`, `client/src/decor/festival.ts:639`) is a plain black rectangle against the sky; give it the front's lettering or a lit fabric back | later |
 | B624 | T296: time the Christmas fir on a phone (alpha-tested palms fill the screen at 5 m); add the view to `test/ab.mjs`. |
 | B619 | T297: digger cab panes are dark mirrors (seat seen from the front only); coach and van glazing shows nothing inside |
 | B640 | T340: at the game camera only the speaker's moving arm reads; lever left: a closer or lower camera by a group |
@@ -175,7 +175,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B676 | T325: parked scooters and motorbikes in the rue Royale (placed by the zone's pack; `DEUX_ROUES` and `decor/deux-roues.ts` are square only) |
 | B712 | Caméra à pied sans collision (T361) | todo |
 | B713 | Triangles des Tuileries presque au plafond (T361) | todo |
-| B745 | People's own draw calls: after T391 still some 70 at (78,−64) facing 135°. Hair is a second call per body and level: one call needs an alpha test on the whole body | todo |
+| B745 | People's own draw calls: done by T431 | review |
+| B762 | (T431) Near people cost four calls per model: body and hair, each also in the shadow map (16 of the 28 people calls at the start) | later |
+| B763 | (T431) (78, −64) facing 135°: 388,214 triangles at night, 376,514 at Christmas, over the 350,000 limit; before T431 too | todo |
 | B743 | `festival-tentacules` and `festival-feux` (35,858 triangles, rewritten each frame) are sent whole: sort their parts by view | todo |
 | B744 | Crowd bodies in the shade by day: dark tops about twice too light (linear) against the full person (T391) | todo |
 | B639 | T303: no truly fat body yet | later |
@@ -241,8 +243,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B773 | File 1 stays away while a car is left in the corner exit: another way back | todo |
 | B780 | T410: passers-by walk through the crêpe queue | later |
 | B702 | Scenery look of 25 Dec, the rest: blind gables; leaf bits in the sky, rue Royale planes | later |
-| B750 | (T395) Christmas: the ice takes no lamp reflection (the strip of `sol-nuit.ts` is painted at the festival night only) | later |
-| B751 | (T395) Headlamps: trees, hedges, thin fences and signs stay dark; people and cars do not stop the beam | later |
+| B751 | (T395, T430: cars cut the beam) Headlamps: trees, hedges, thin fences and signs stay dark; people do not stop the beam | later |
 | B784 | T412: zone strollers only use the seats of those seated at load (28, 8), other chairs stay empty; no walker spawns near the Madeleine, so the same sitters return in a long session | later |
 | B786 | Rue du Havre is asked for only once the gate of rue Tronchet is out of sight (some 13 m from its own gate when coming straight from rue Tronchet), so its barrier holds the player for the whole load (T441) | later |
 | B380 | After T159: the pediments' tympana are flat triangles with a baked shadow; the real ones carry sculpted groups. At the game camera a tympanum is about ten pixels high, so try a relief painted in a small texture or in vertex colours on a finer mesh, judged at 30 m and from the square; no new draw call. |

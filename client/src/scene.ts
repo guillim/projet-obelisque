@@ -14,6 +14,7 @@ import { Decor, type Piece } from './decor/contexte';
 import { ciel, HAZE } from './decor/ciel';
 import { materiauxPalais, palais, drapeaux } from './decor/palais';
 import { sols } from './decor/sol';
+import { solVivant } from './decor/sol-vivant';
 import { obelisque, fontaines, guerites, balustrades } from './decor/monuments';
 import { reverberes, halos } from './decor/reverberes';
 import { renversables, mobilierFixe } from './decor/mobilier';
@@ -49,6 +50,7 @@ const PIECES: Piece[] = [
   mosaique,   // T64e : mosaïque de pixels, premier indice du passage
   // Nuit du passage (T64b) : ne construit rien au chargement ; retient les lumières et anime les lasers une fois de nuit
   nuit,
+  solVivant,  // T399 : feuilles, papiers, eau et avaloirs sur le sol ; congères et pas à Noël
   fusion,     // T390 : réunit les pièces immobiles de même matière ; toujours en dernier
 ];
 

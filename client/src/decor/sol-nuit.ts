@@ -10,15 +10,18 @@ import * as THREE from 'three';
 import { WORLD } from '@shared/world';
 import { CUBE, lumiereCube, onde, type Onde } from '@shared/cube';
 import { flamme, flammeBouche, PIEUVRE } from '@shared/festival';
+import { ECLAIRS_N, ECLAIRS_U } from './eclairs';
 import { eclairsPhares, type Eclair } from './phares';
 
 /** Réglages. `carte`, `phare`, `reflet` : forces dans le nuanceur ; `fond` : part de l'ambiance de la lune gardée loin des lampes ;
  *  `alpha`, `alphaL` : étalement du reflet le long de la ligne de visée et en travers ; `portee` (m) : au-delà, une lampe n'a plus de reflet. */
 export const SOL_NUIT = {
-  carte: 2.1, phare: 3.8, reflet: 3.2, fond: 0.72, alpha: 0.42, alphaL: 0.13, portee: 85, fondu: 25,
+  carte: 2.1, phare: 3.7, reflet: 3.2, fond: 0.72, alpha: 0.42, alphaL: 0.13, portee: 85, fondu: 25,
   /** lumière d'un réverbère (linéaire) et sa portée au sol (× le rayon de sa flaque) */
   lampe: [1, 0.56, 0.22] as const, rayon: 1.25,
 } as const;
+/** T430 : la glace de Noël. `vide` : lumière des phares que la glace diffuse dans son épaisseur. */
+export const SOL_NOEL = { phare: 1.5, reflet: 2.6, vide: 0.22, lampe: [1, 0.52, 0.2] } as const;
 /** Sources du festival (repère du jeu, hauteur z, demi-largeur) : lumière au sol, distance (m) où il en reste la moitié, reflet. */
 const FEU = 2, CUBES = 3;
 const SOURCES = [
@@ -28,7 +31,11 @@ const SOURCES = [
   ...[-1, 0, 1].map(c => ({ x: CUBE.x + c * 2.6, y: CUBE.y - c * 2.6, z: 4, l: 1.5, sol: [0.12, 0.3, 0.6], mi: 8, k: 2 })),
 ];
 
-export const BANDE = { n: 96, m: 40, s0: 6 } as const;
+export const BANDE = { n: 96, m: 40, s0: 12 } as const;
+/** T430 : le feu de croisement au sol. `large`, `ouvre` : demi-largeur (m) au nez et par mètre ; `mi` (m) : où il en reste la moitié ; `coupe` : fin nette
+ *  (m), plus loin du côté du trottoir (`droite` m) ; `fin` : longueur du bord ; `vide` : lumière rendue par l'enrobé le plus noir ; `derriere` : part
+ *  gardée d'une voiture derrière l'œil ; `clair` : part retirée aux pierres claires. */
+export const CROISEMENT = { large: 1.3, ouvre: 0.26, ecart: 0.8, mi: 23, coupe: 27, droite: 11, fin: 5, vide: 0.09, derriere: 0.35, clair: 0.8 } as const;
 const CL = 192, CH = 256;
 const octets = new Uint8Array(BANDE.n * BANDE.m * 4), somme = new Float32Array(BANDE.n * BANDE.m * 4);
 const texture = (d: Uint8Array, l: number, h: number) => { const t = new THREE.DataTexture(d as Uint8Array<ArrayBuffer>, l, h, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
@@ -36,7 +43,9 @@ const bande = texture(octets, BANDE.n, BANDE.m);
 /** Uniformes du sol. `uSolVue` : direction avant de la caméra, à plat, dans son propre repère (y, z), échelle des colonnes, `s0` ;
  *  `uSolNuit` : forces de la carte, des phares, des reflets, ambiance gardée (0 : bloc éteint). */
 export const SOL_NUIT_U = { uSolCarte: { value: texture(new Uint8Array(4), 1, 1) as THREE.Texture }, uSolBande: { value: bande as THREE.Texture },
-  uSolVue: { value: new THREE.Vector4(0, -1, 0.5, BANDE.s0) }, uSolNuit: { value: new THREE.Vector4() } };
+  uSolVue: { value: new THREE.Vector4(0, -1, 0.5, BANDE.s0) }, uSolNuit: { value: new THREE.Vector4() },
+  // les phares les plus proches de la caméra (decor/eclairs.ts), sous un autre nom : les bordures déclarent déjà les leurs
+  uSolPh: ECLAIRS_U.uPhares, uSolPhD: ECLAIRS_U.uPharesD, uSolPhN: ECLAIRS_U.uPharesN };
 
 // --- Les lampes et leur niveau (les allumeurs du chemin les allument une à une, decor/nuit.ts) ---
 let lx = new Float32Array(0), lz = lx, lh = lx, lr = lx, niveau = lx;
@@ -46,6 +55,11 @@ export function lampesDuSol(ls: readonly { x: number; y: number; z: number; r: n
   for (let i = 0; i < n; i++) { lx[i] = ls[i].x; lz[i] = ls[i].z; lh[i] = ls[i].y; lr[i] = ls[i].r; }
 }
 export function niveauLampe(i: number, v: number): void { niveau[i] = v; }
+
+/** T430 : les sources du monde de Noël : place, hauteur, demi-largeur (m), force. */
+interface Glace { x: number; h: number; z: number; l: number; k: number }
+let glace: readonly Glace[] = [], monde: 'nuit' | 'noel' | null = null;
+export function lampesDeGlace(l: readonly Glace[]): void { glace = l; }
 
 /** Vrai si le sol de la place prend toute la flaque d'une lampe en (x, y) : elle n'a plus d'éventail additif. */
 export const solCompte = (x: number, y: number, r: number): boolean => Math.abs(x) < WORLD.halfW - r && Math.abs(y) < WORLD.halfH - r;
@@ -99,16 +113,24 @@ function trait(x: number, h: number, z: number, large: number, r: number, g: num
       const w = e * c * c / (1 + u * u), o = (j * n + i) * 4; somme[o] += r * w; somme[o + 1] += g * w; somme[o + 2] += b * w; }
   }
 }
-/** La lumière des deux phares d'une voiture, au sol : elle part devant le capot, s'élargit, et s'arrête au premier solide. */
+/** La lumière des phares d'une voiture, au sol : elle part devant le capot, s'élargit, se coupe net et s'arrête au premier solide. */
 function faisceau(p: Eclair): void {
-  const ca = Math.cos(p.h), sa = Math.sin(p.h), { n, m, s0 } = BANDE, pas = 2 * vue.tan / n;
+  const ca = Math.cos(p.h), sa = Math.sin(p.h), { n, m, s0 } = BANDE, pas = 2 * vue.tan / n, C = CROISEMENT;
+  // une voiture derrière l'œil inonderait tout le premier plan d'un aplat crème : elle s'atténue en passant derrière lui (6 m de fondu)
+  const devant = (p.x - vue.x) * vue.ax - (p.y + vue.z) * vue.az, force = p.nv * 0.62 * (C.derriere + (1 - C.derriere) * Math.max(0, Math.min(1, (devant + 3) / 6)));
   for (let j = 0; j < m; j++) {
     const f = s0 * m / (j + 0.5) - s0; if (f > 75) continue;
     for (let i = 0; i < n; i++) {
       const l = ((i + 0.5) * pas - vue.tan) * f, wx = vue.x + vue.ax * f - vue.az * l - p.x, wy = -(vue.z + vue.az * f + vue.ax * l) - p.y;
       const d = wx * ca + wy * sa - p.nez; if (d < 0.2 || d > p.portee - p.nez) continue;
-      const e = (wy * ca - wx * sa) / (1.1 + 0.27 * d), q = 1 + e * e, bord = Math.min(1, (d - 0.2) / 5, (p.portee - p.nez - d + 1.5) / 4);
-      somme[(j * n + i) * 4 + 3] += p.nv * bord * bord / (q * q * (1 + d * d * 0.006));
+      const g = wy * ca - wx * sa, w = C.large + C.ouvre * d; if (g > 5 * w + 1 || g < -5 * w - 1) continue;
+      // deux taches près du capot, une nappe plus loin : plateau, puis un bord franc (puissance quatre) ; le côté droit porte plus loin
+      let a = (g - C.ecart) / w, b = (g + C.ecart) / w; a *= a; b *= b; const cote = -g / w, bout = C.coupe + C.droite * (cote <= 0 ? 0 : cote >= 1 ? 1 : cote);
+      let v = Math.min(1, (d - 0.2 - 0.45 * Math.max(0, Math.abs(g) - C.ecart)) / 4, (p.portee - p.nez - d + 1.5) / 4, Math.max(0.05, (bout - d) / C.fin + 1)); if (v <= 0) continue;
+      v *= force * (1 / (1 + a * a) + 1 / (1 + b * b)) / (1 + d * d / (C.mi * C.mi));
+      // une voiture devant coupe la lumière : son ombre s'élargit derrière elle
+      for (let k = 0; k < p.nc; k++) { const D = p.caches[k * 3], u = d / D; if (u <= 1) continue; const z = Math.abs(g - p.caches[k * 3 + 1] * u) / (p.caches[k * 3 + 2] * u); if (z < 1.25) v *= Math.min(1, Math.max(0.06, (z - 0.85) / 0.4, 1 - (d - D) * 0.8)); }
+      somme[(j * n + i) * 4 + 3] += v;
     }
   }
 }
@@ -122,8 +144,9 @@ export function peindreSol(camera: THREE.PerspectiveCamera): void {
   SOL_NUIT_U.uSolVue.value.set(ax * e[4] + az * e[6], ax * e[8] + az * e[10], 0.5 / vue.tan, BANDE.s0);
   somme.fill(0);
   // les lampes les plus proches devant l'œil : la portée se referme toute seule, aucune n'apparaît d'un coup
-  for (let i = 0; i < lx.length; i++) if (lr[i] > 0 && niveau[i] > 0) trait(lx[i], lh[i], lz[i], 0.15, SOL_NUIT.lampe[0], SOL_NUIT.lampe[1], SOL_NUIT.lampe[2], niveau[i]);
-  for (let i = 0; i < SOURCES.length; i++) { const s = SOURCES[i]; trait(s.x, s.z, -s.y, s.l, couleurs[i * 3], couleurs[i * 3 + 1], couleurs[i * 3 + 2], s.k); }
+  if (monde === 'noel') for (let i = 0; i < glace.length; i++) { const s = glace[i]; trait(s.x, s.h, s.z, s.l, SOL_NOEL.lampe[0], SOL_NOEL.lampe[1], SOL_NOEL.lampe[2], s.k); }
+  else for (let i = 0; i < lx.length; i++) if (lr[i] > 0 && niveau[i] > 0) trait(lx[i], lh[i], lz[i], 0.15, SOL_NUIT.lampe[0], SOL_NUIT.lampe[1], SOL_NUIT.lampe[2], niveau[i]);
+  if (monde === 'nuit') for (let i = 0; i < SOURCES.length; i++) { const s = SOURCES[i]; trait(s.x, s.z, -s.y, s.l, couleurs[i * 3], couleurs[i * 3 + 1], couleurs[i * 3 + 2], s.k); }
   const ph = eclairsPhares();
   for (let i = 0; i < ph.n; i++) { const p = ph.l[i]; faisceau(p);
     // ses phares et ses feux se reflètent aussi, vus de face ou de dos
@@ -132,21 +155,45 @@ export function peindreSol(camera: THREE.PerspectiveCamera): void {
   for (let k = 0; k < somme.length; k++) { const v = somme[k]; octets[k] = v >= 1 ? 255 : v > 0 ? 255 * Math.sqrt(v) + 0.5 : 0; }
   bande.needsUpdate = true;
 }
-/** Allume (nuit du festival) ou éteint (jour, Noël) le bloc du sol ; appelé au changement de monde, écran noir. */
-export function solDeNuit(oui: boolean): void { if (oui) SOL_NUIT_U.uSolNuit.value.set(SOL_NUIT.carte, SOL_NUIT.phare, SOL_NUIT.reflet, SOL_NUIT.fond); else SOL_NUIT_U.uSolNuit.value.set(0, 0, 0, 0); }
+/** Allume (nuit du festival, Noël) ou éteint (jour) le bloc du sol ; appelé au changement de monde, écran noir. À Noël pas de carte : la
+ *  neige garde ses lueurs additives, la lumière du soir est entière (`w` = 1). */
+export function solDeNuit(m: 'nuit' | 'noel' | null): void {
+  monde = m; const v = SOL_NUIT_U.uSolNuit.value;
+  if (m === 'nuit') v.set(SOL_NUIT.carte, SOL_NUIT.phare, SOL_NUIT.reflet, SOL_NUIT.fond); else if (m) v.set(0, SOL_NOEL.phare, SOL_NOEL.reflet, 1); else v.set(0, 0, 0, 0);
+}
 
-export const SOL_NUIT_PARS = '\nuniform sampler2D uSolCarte;\nuniform sampler2D uSolBande;\nuniform vec4 uSolVue;\nuniform vec4 uSolNuit;';
+export const SOL_NUIT_PARS = `\nuniform sampler2D uSolCarte;\nuniform sampler2D uSolBande;\nuniform vec4 uSolVue;\nuniform vec4 uSolNuit;
+uniform vec4 uSolPh[ ${ECLAIRS_N} ];\nuniform vec4 uSolPhD[ ${ECLAIRS_N} ];\nuniform int uSolPhN;`;
+/** `calme` : 0 dans la nappe d'un phare, 1 loin d'elle. Reflets et phares se lisent dans la même image, en un seul point : déplacé par la
+ *  pente de chaque dalle, il cassait aussi la nappe, une marche de lumière par dalle, un damier. Dans la nappe il ne bouge donc plus. */
+export const CALME_GLSL = `
+	  float calme = 1.0; vec2 solP = ( vMapUv - 0.5 ) * vec2( ${(2 * WORLD.halfW).toFixed(3)}, ${(-2 * WORLD.halfH).toFixed(3)} );
+	  for ( int i = 0; i < ${ECLAIRS_N}; i ++ ) { if ( i >= uSolPhN ) break;
+	    vec2 pd = solP - uSolPh[ i ].xz, pa = uSolPhD[ i ].xy; float px = dot( pd, pa ), pl = abs( pd.y * pa.x - pd.x * pa.y );
+	    calme *= 1.0 - uSolPh[ i ].w * clamp( px * 0.5 + 1.0, 0.0, 1.0 ) * clamp( 6.0 - px * 0.12, 0.0, 1.0 ) * clamp( 3.0 - pl / ( ${CROISEMENT.large} + ${CROISEMENT.ouvre} * max( px, 0.0 ) ), 0.0, 1.0 ); }`;
+/** Lumière rendue par la pierre : l'enrobé noir en rend un peu, la dalle claire moins que son compte, sinon elle vire au crème uni. */
+const RENDU = `( diffuseColor.rgb + ${CROISEMENT.vide} ) / ( 1.0 + ${CROISEMENT.clair} * diffuseColor.g ) * vec3( 1.0, 0.84, 0.6 )`;
 /** Bordures et peinture routière, posées sur le même sol : la même lumière, sans reflet (`uv` : leur place dans la carte du sol). */
 export const poseNuit = (uv: string) => `
 	if ( uSolNuit.w > 0.0 ) { vec3 sc = texture2D( uSolCarte, ${uv} ).rgb; float av = max( - dot( vViewPosition.yz, uSolVue.xy ), 0.5 ), sb = texture2D( uSolBande, vec2( 0.5 - uSolVue.z * vViewPosition.x / av, uSolVue.w / ( av + uSolVue.w ) ) ).a;
-	  outgoingLight = outgoingLight * uSolNuit.w + diffuseColor.rgb * ( sc * sc * uSolNuit.x + vec3( 1.0, 0.84, 0.6 ) * ( sb * sb * uSolNuit.y ) ); }`;
+	  outgoingLight = outgoingLight * uSolNuit.w + diffuseColor.rgb * ( sc * sc * uSolNuit.x ) + ${RENDU} * ( sb * sb * uSolNuit.y ); }`;
 /** Après la somme des lumières du sol, dont le calcul du jour ne change donc pas d'une opération. Une dalle un peu de travers et le creux d'un joint déplacent le point lu : le reflet se casse. `net` : cette
  *  cassure s'efface quand un pixel couvre plus d'un demi-pavé (`lfD`, sol.ts), sinon le lointain scintillerait en marchant. */
 export const SOL_NUIT_GLSL = `
+#ifdef NEIGE
 	if ( uSolNuit.w > 0.0 ) {
-	  vec4 sc = texture2D( uSolCarte, vMapUv );
-	  float av = max( - dot( vViewPosition.yz, uSolVue.xy ), 0.5 ), net = clamp( 1.3 - lfD * 14.0, 0.15, 1.0 ), penche = - dot( normal.yz, uSolVue.xy ) * net;
-	  vec4 sb = texture2D( uSolBande, vec2( 0.5 + uSolVue.z * ( normal.x * 0.5 * net - vViewPosition.x / av ), uSolVue.w / ( av + uSolVue.w ) - penche * 0.25 ) );
+	  // T430 : la neige (gNe, neige.ts) prend la lumière des phares sans rien refléter ; la glace reflète lampes, sapin et chalets
+${CALME_GLSL}
+	  float av = max( - dot( vViewPosition.yz, uSolVue.xy ), 0.5 ), net = clamp( 1.3 - lfD * 14.0, 0.15, 1.0 ) * ( 1.0 - 0.7 * gNe ) * calme;
+	  vec4 sb = texture2D( uSolBande, vec2( 0.5 + uSolVue.z * ( normal.x * 0.3 * net - vViewPosition.x / av ), uSolVue.w / ( av + uSolVue.w ) + dot( normal.yz, uSolVue.xy ) * net * 0.15 ) );
+	  outgoingLight += ( diffuseColor.rgb + ${SOL_NOEL.vide} * ( 1.0 - gNe ) ) * vec3( 1.0, 0.84, 0.6 ) * ( sb.a * sb.a * uSolNuit.y ) + sb.rgb * sb.rgb * ( uSolNuit.z * ( 1.0 - 0.94 * gNe ) );
+	}
+#else
+	if ( uSolNuit.w > 0.0 ) {
+	  vec4 sc = texture2D( uSolCarte, vMapUv );${CALME_GLSL}
+	  float av = max( - dot( vViewPosition.yz, uSolVue.xy ), 0.5 ), net = clamp( 1.3 - lfD * 14.0, 0.15, 1.0 ), penche = - dot( normal.yz, uSolVue.xy ) * net * calme;
+	  vec4 sb = texture2D( uSolBande, vec2( 0.5 + uSolVue.z * ( normal.x * 0.5 * net * calme - vViewPosition.x / av ), uSolVue.w / ( av + uSolVue.w ) - penche * 0.25 ) );
 	  float lisse = clamp( 0.75 + ( dt - 0.5 ) * ( 0.8 + 1.8 * net ), 0.0, 1.4 ) * ( 0.35 + 1.1 * sc.a );
-	  outgoingLight = outgoingLight * ( uSolNuit.w * ( 1.12 - 0.3 * sc.a ) ) + diffuseColor.rgb * ( sc.rgb * sc.rgb * uSolNuit.x + vec3( 1.0, 0.84, 0.6 ) * ( sb.a * sb.a * uSolNuit.y * clamp( 1.0 + penche * 1.6, 0.4, 1.8 ) ) ) + sb.rgb * sb.rgb * ( uSolNuit.z * lisse );
-	}`;
+	  outgoingLight = outgoingLight * ( uSolNuit.w * ( 1.12 - 0.3 * sc.a ) ) + diffuseColor.rgb * ( sc.rgb * sc.rgb * uSolNuit.x ) + ${RENDU} * ( sb.a * sb.a * uSolNuit.y * ( 0.5 + dt ) ) + sb.rgb * sb.rgb * ( uSolNuit.z * lisse );
+	}
+#endif`;

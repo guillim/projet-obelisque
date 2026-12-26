@@ -7,7 +7,7 @@ import * as THREE from 'three';
 export const ECLAIRS_N = 3;
 /** Hauteur des phares (m), teinte (linéaire), forces : sur une surface de face à quelques mètres (× sa couleur), sur les personnes
  *  (unités des lumières de la scène), portée gagnée après le premier solide pour éclairer sa face (m). */
-export const ECLAIRS = { h: 0.65, teinte: [1, 0.84, 0.6], pierre: 3, tole: 1.6, corps: 14, passe: 2.5 } as const;
+export const ECLAIRS = { h: 0.65, teinte: [1, 0.84, 0.6], pierre: 5, tole: 2.6, corps: 22, passe: 2.5 } as const;
 /** `uPhares` : place dans le repère du rendu (x, hauteur, −y), niveau ; `uPharesD` : direction (x, z), portée. */
 export const ECLAIRS_U = { uPhares: { value: Array.from({ length: ECLAIRS_N }, () => new THREE.Vector4()) }, uPharesD: { value: Array.from({ length: ECLAIRS_N }, () => new THREE.Vector4()) }, uPharesN: { value: 0 } };
 // p, n : point et normale dans le monde. Le faisceau s'élargit avec la distance, monte peu, et n'éclaire que la face qui lui est tournée.

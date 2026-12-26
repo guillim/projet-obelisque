@@ -17,6 +17,7 @@ import { FIN, listeFine, poserFin } from './foule-fine';
 import { ombrePossible } from '../porteurs';
 import { cachee } from './caches';
 import { sujetVise } from '../decor/efface';
+import { Fiches, Lot, PAR_RANG, boutABout, fiche, lotir, parClasse, type Plan } from './lots';
 import { LENTILLE, butLentille, suivreLentille } from './proximite';
 import { partFoule, palierPieton } from './pieton-loin';
 import { POSE_PAS } from './foule-marche';
@@ -233,6 +234,12 @@ function paume(lots: { pos: ArrayLike<number>; bi: ArrayLike<number>; bw: ArrayL
   for (let it = 0; it < 200; it++) v.set((tr - xx) * v.x - xy * v.y - xz * v.z, -xy * v.x + (tr - yy) * v.y - yz * v.z, -xz * v.x - yz * v.y + (tr - zz) * v.z).normalize();
   return v;
 }
+// T431, lots (lots.ts) : ce que le nuanceur lit dans les fiches au lieu des attributs d'instance. Foule : matrice, haut et ligne des os, bas et
+// motif, cheveux. Corps éloignés du paquet (os dans le monde, sans matrice) : haut et motif, bas, cheveux, part de fondu.
+const ORDRE_FOULE = [FIN, 0, 1, 2];
+const CLASSE = parClasse('aClasse'), PLAN_FOULE: Plan = { niveau: CLASSE.niveau, matrice: true, champs: [...CLASSE.champs, ['aShirt', 'lotT( 3 ).xyz'], ['aBas', 'lotT( 4 ).xyz'], ['aChev', 'lotT( 5 )'], ['aRow', 'vec2( lotT( 3 ).w, lotT( 4 ).w )']] };
+const LOIN_PLEIN: Plan = { ...PAR_RANG, matrice: false, champs: [['aShirt', 'lotT( 0 )'], ['aBas', 'lotT( 1 )'], ['aChev', 'lotT( 2 )']] }, LOIN_FONDU: Plan = { ...LOIN_PLEIN, champs: [...LOIN_PLEIN.champs, ['aFondu', 'lotT( 3 ).x']] };
+
 export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People {
   const buf = bytes(), nC = META.nC, nS = META.nS;
   const view = <T>(C: new (b: ArrayBuffer, o: number, l: number) => T, r: number[]) => new C(buf, r[0], r[1]);
@@ -258,9 +265,10 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
 
   // plus : le maillage découpé (cheveux) d'un modèle du paquet, même texture des os et même nombre d'instances que im ;
   // bas : pour un modèle du paquet, teinte du bas du vêtement et clignement de chaque personne
+  // T431 : les deux niveaux éloignés d'un modèle du paquet sont les fiches d'un lot (`paire` vide) : comptés et remplis comme les autres, dessinés ensemble
   // vus, ombres (T391) : instances dessinées dans l'image, et dans la carte d'ombre (les premières sont les mêmes)
   interface Mesh { vus: number; ombres: number; paire: [THREE.Material, THREE.Material][]; fondu: THREE.InstancedBufferAttribute; im: THREE.InstancedMesh; bones: THREE.DataTexture; data: Float32Array; shirt: THREE.InstancedBufferAttribute; ex: THREE.InstancedBufferAttribute | null; plus?: THREE.InstancedMesh[]; joueur?: boolean; bas?: THREE.InstancedBufferAttribute; chev?: THREE.InstancedBufferAttribute; motif?: THREE.InstancedBufferAttribute; vari?: Float32Array }
-  const meshes: Mesh[][] = [], rest: THREE.Vector3[][] = [];
+  const meshes: Mesh[][] = [], lots: (() => void)[] = [], rest: THREE.Vector3[][] = [];
   // T176 : charnières des doigts de chaque corps (profils, puis modèles du paquet dans l'ordre de leur arrivée)
   const poingsU: Float32Array[] = [];
   /** Carte d'ombre : tous les porteurs du maillage (ceux hors de l'image aussi), avec la liste de triangles allégée rangée après celle du corps
@@ -269,6 +277,31 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     im.onBeforeShadow = () => { c = im.count; if (m.ombres > c) im.count = m.ombres; if (nb) g.setDrawRange(de, nb); };
     im.onAfterShadow = () => { im.count = c; if (nb) g.setDrawRange(0, de); }; }
   const doubler = (...ims: THREE.InstancedMesh[]): [THREE.Material, THREE.Material][] => ims.map(im => [im.material as THREE.Material, matFondu(im.material as THREE.Material)]);
+  /** T431 : les sommets d'un modèle du paquet, une seule fois pour ses trois niveaux, puis ceux du niveau 2 recopiés : leur rang dit au nuanceur du
+   *  lot quelle moitié de la texture des os et des fiches lire. `deux` : les listes de triangles du niveau 2 sur ces copies. */
+  function sommetsProche(mod: Proche, loin: ArrayLike<number>[]) {
+    const nv = mod.pos.length / 3, rangs = new Map<number, number>(), src: number[] = [], deux = loin.map(ix => Array.from(ix, i => { let r = rangs.get(i); if (r === undefined) { rangs.set(i, r = nv + src.length); src.push(i); } return r; }));
+    const plus = <A extends Float32Array | Uint8Array | Uint16Array>(a: A, s: number) => { const t = new (a.constructor as new (k: number) => A)((nv + src.length) * s); t.set(a); src.forEach((i, k) => { for (let q = 0; q < s; q++) t[(nv + k) * s + q] = a[i * s + q]; }); return new THREE.BufferAttribute(t, s); };
+    return { deux, at: [['position', plus(mod.pos, 3)], ['normal', plus(mod.nrm, 3)], ['uv', plus(mod.uv, 2)], ['aBi', plus(mod.bi, 4)], ['aBw', plus(mod.bw, 4)]] as [string, THREE.BufferAttribute][] };
+  }
+  /** T431 : le lot des niveaux 1 et 2 du modèle `rang` (corps, et mèches s'il en a) ; rend ce qui le remplit à chaque image. */
+  function lotProche(rang: number, mod: Proche, { at, deux }: ReturnType<typeof sommetsProche>, niveaux: Mesh[], mat: (coupe: boolean) => THREE.MeshStandardMaterial): () => void {
+    const f = new Fiches(n, 4, 2), nv = mod.pos.length / 3, dessines: { l: Lot; paire: [THREE.Material, THREE.Material] }[] = [];
+    mod.listes.forEach((l, j) => {
+      const un = l.idx[1], ix = new Uint32Array(un.length + deux[j].length); if (!ix.length) return; ix.set(un); ix.set(deux[j], un.length);
+      const g = new THREE.InstancedBufferGeometry(); for (const [nom, t] of at) g.setAttribute(nom, t); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.instanceCount = 0;
+      const paire: [THREE.Material, THREE.Material] = [lotir(mat(l.coupe), LOIN_PLEIN, f, nv), lotir(matFondu(mat(l.coupe)), LOIN_FONDU, f, nv)];
+      const lot = new Lot(`lot-proche-${rang}${l.coupe ? '-coupe' : ''}`, g, paire[0], [0, un.length], [un.length, deux[j].length], l.coupe ? 1 : 0); scene.add(lot); dessines.push({ l: lot, paire });
+    });
+    return () => {
+      let t = 0; const d = f.data;
+      for (let j = 0; j < 2; j++) { const m = niveaux[j + 1], nb = m.im.count, H = m.shirt.array, L = m.bas!.array, C = m.chev!.array, F = m.fondu.array;
+        for (let k = 0; k < nb; k++) { const o = f.ou(j, k); for (let q = 0; q < 4; q++) { d[o + q] = H[k * 4 + q]; d[o + 4 + q] = L[k * 4 + q]; d[o + 8 + q] = C[k * 4 + q]; } if ((d[o + 12] = F[k]) !== 0) t = 1; }
+        f.envoyer(j, nb); for (let k = 0; k < dessines.length; k++) dessines[k].l.compter(j, nb); }
+      for (let k = 0; k < dessines.length; k++) { const q = dessines[k]; if (q.l.material !== q.paire[t]) q.l.material = q.paire[t]; }
+      if (niveaux[1].im.count + niveaux[2].im.count) envoyerLignes(niveaux[1].bones, niveaux[1].im.count, ROW, 0, niveaux[2].im.count, n);
+    };
+  }
   const matOf: ((bones: THREE.DataTexture, lod: number) => THREE.MeshStandardMaterial)[] = [];
   META.profiles.forEach((pm, pi) => {
     const nV = nC + pm.nE, AMI = new Float32Array(nV).fill(-1); AMI.set(MI); AMI.fill(-2, nC, nC + pm.nEye);   // -2 : sommets des globes (regard)
@@ -364,13 +397,17 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   // n'ont pas d'instance, et ils n'en ont jamais. Invisibles (le préchauffage les montre le temps de son image) : le programme
   // d'une ombre portée dépend du nombre de lumières de l'image précédente (aucune à la toute première image de la page), et ceux
   // des vrais modèles, créés en jeu, doivent retrouver exactement ceux-ci.
-  { const k = cartesAttente(), data = new Float32Array(ROW), bones = new THREE.DataTexture(data, NB * 3 + 1, 1, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
+  { const attenteLot = new Fiches(1, 4, 2);
+    const k = cartesAttente(), data = new Float32Array(ROW), bones = new THREE.DataTexture(data, NB * 3 + 1, 1, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
     for (const pres of [true, false]) for (const coupe of [false, true]) {
       const g = new THREE.BufferGeometry(), z = (s: number) => new THREE.BufferAttribute(new Float32Array(3 * s), s);
       for (const [nom, s] of [['position', 3], ['normal', 3], ['uv', 2], ['aBi', 4], ['aBw', 4]] as [string, number][]) g.setAttribute(nom, z(s));
       g.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 1, 2]), 1)); g.setAttribute('aShirt', new THREE.InstancedBufferAttribute(new Float32Array(4), 4)); g.setAttribute('aBas', new THREE.InstancedBufferAttribute(new Float32Array(4), 4)); g.setAttribute('aChev', new THREE.InstancedBufferAttribute(new Float32Array(4), 4));
+      const nom = `gabarit-proche-${pres ? 'pres' : 'loin'}${coupe ? '-coupe' : ''}`;
+      // les deux niveaux éloignés sont dessinés par lots (T431) : leurs gabarits aussi
+      if (!pres) { const q = boutABout([g], '', [0]); for (const f of [false, true]) { const m = matProche(k, bones, false, coupe, scene); scene.add(new Lot(nom + (f ? '-fondu' : ''), q.g, lotir(f ? matFondu(m) : m, f ? LOIN_FONDU : LOIN_PLEIN, attenteLot, 3), q.debuts, q.nombres, coupe ? 1 : 0)); } continue; }
       const im = new THREE.InstancedMesh(g, matProche(k, bones, pres, coupe, scene), 1); im.count = 0; im.frustumCulled = false; im.castShadow = pres; im.receiveShadow = false; im.visible = false;
-      im.name = `gabarit-proche-${pres ? 'pres' : 'loin'}${coupe ? '-coupe' : ''}`; if (pres) im.customDepthMaterial = profondeurProche(k, bones, coupe); if (coupe) im.renderOrder = 1;
+      im.name = nom; if (pres) im.customDepthMaterial = profondeurProche(k, bones, coupe); if (coupe) im.renderOrder = 1;
       scene.add(im);
       g.setAttribute('aFondu', new THREE.InstancedBufferAttribute(new Float32Array(1), 1));
       const f = new THREE.InstancedMesh(g, matFondu(im.material), 1); f.count = 0; f.frustumCulled = false; f.castShadow = false; f.visible = false; f.name = im.name + '-fondu';
@@ -737,10 +774,11 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       for (const pm of meshes) for (const m of pm) m.vus = m.im.count;
       for (let k = 0; k < nh; k++) ajouter(hors[k], eff[hors[k]], 0, mats, hors[k] * NB * 12, 0);
       // le matériau à trame seulement sur les maillages qui portent le fondu : le reste du temps, aucun rejet de pixels en plus
-      for (const pm of meshes) for (const m of pm) { let t = 0; for (let j = 0; j < m.im.count; j++) if (m.fondu.array[j] !== 0) t = 1;
+      for (const pm of meshes) for (const m of pm) { if (!m.paire.length) continue; let t = 0; for (let j = 0; j < m.im.count; j++) if (m.fondu.array[j] !== 0) t = 1;
         [m.im, ...(m.plus ?? [])].forEach((im, j) => { if (im.material !== m.paire[j][t]) im.material = m.paire[j][t]; });
         if (m.im.count) m.fondu.needsUpdate = true; }
-      for (const pm of meshes) for (const m of pm) { if (m.im.count) { envoyerLignes(m.bones, m.im.count, ROW); m.shirt.needsUpdate = true; if (m.ex) m.ex.needsUpdate = true; if (m.bas) m.bas.needsUpdate = true; if (m.chev) m.chev.needsUpdate = true; }
+      for (let k = 0; k < lots.length; k++) lots[k]();
+      for (const pm of meshes) for (const m of pm) { if (m.im.count && m.paire.length) { envoyerLignes(m.bones, m.im.count, ROW); m.shirt.needsUpdate = true; if (m.ex) m.ex.needsUpdate = true; if (m.bas) m.bas.needsUpdate = true; if (m.chev) m.chev.needsUpdate = true; }
         m.ombres = m.im.count; m.im.count = m.vus; if (m.plus) for (const e of m.plus) e.count = m.vus; }
       // foules : recopiées nombre par nombre (T245 : une vue du tableau par tache créait un objet par personne et par image)
       { const m = shadow.instanceMatrix.array, n0 = ns * 16; for (let k = crowdBlobs * 16 - 1; k >= 0; k--) m[n0 + k] = crowdBlob[k]; for (let k = 0; k < crowdBlobs; k++) tuile.array[ns++] = TACHE.CORPS; }
@@ -763,16 +801,16 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       mod.poing = mesurerPoing(mod.pos, mod.bi, mod.bw, mod.listes.find(l => !l.coupe)!.idx[0], mod.joints, OS_MAINS, OS_AVANT_BRAS)?.u; poingsU.push(mod.poing ?? POING_NUL);
       const C0 = corriger(mod.joints), pf = meshes.length; objets.modele(pf - PROFILE_COUNT, mod); rest.push(mod.joints); corr.push(C0); hautProche.push(mod.hauteur);
       aligner(C0, mod.joints, ha => paume([mod], ha, mod.joints[ha])); finFoule(rang, mod);
-      const a = (arr: Float32Array, s: number) => new THREE.BufferAttribute(arr, s);
       const slot = slotDe[pf] = FOULE.findIndex(mo => mo.rang === rang);
       // T391 : le troisième niveau est la liste du niveau fin de la foule (mêmes sommets, mêmes textures, sans les triangles qui ne se voient pas à 7 m)
       const loin = mod.listes.map(l => { const f = slot >= 0 ? listeFine(mod, slot, l.coupe) : null; return f?.length ? f : l.idx[2]; });
       // T398 : l'épaisseur des cheveux, au niveau proche (meches.ts)
       mod = duvet(mod, rang); if (loin.length < mod.listes.length) loin.push(new Uint16Array(0));
       // un seul jeu de sommets pour les maillages et les trois niveaux du modèle, qui ne diffèrent que par leur liste de triangles
-      const verts: [string, THREE.BufferAttribute][] = [['position', a(mod.pos, 3)], ['normal', a(mod.nrm, 3)], ['uv', a(mod.uv, 2)], ['aBi', a(mod.bi, 4)], ['aBw', a(mod.bw, 4)]];
-      meshes.push([0, 1, 2].map(lod => {
-        const data = new Float32Array(ROW * n), bones = new THREE.DataTexture(data, NB * 3 + 1, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
+      const sommets = sommetsProche(mod, loin), verts = sommets.at;
+      const deux = new Float32Array(ROW * n * 2), osDeux = new THREE.DataTexture(deux, NB * 3 + 1, n * 2, THREE.RGBAFormat, THREE.FloatType); osDeux.needsUpdate = true;
+      const niveaux = [0, 1, 2].map(lod => {
+        const data = lod ? deux.subarray((lod - 1) * ROW * n, lod * ROW * n) : new Float32Array(ROW * n), bones = lod ? osDeux : new THREE.DataTexture(data, NB * 3 + 1, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
         const fondu = new THREE.InstancedBufferAttribute(new Float32Array(n), 1), shirt = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), bas = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), chev = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
         const ims = mod.listes.map((l, j) => {
           const g = new THREE.BufferGeometry(); for (const [name, at] of verts) g.setAttribute(name, at);
@@ -780,7 +818,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           if (lod === 0) { const t = new Uint32Array(n0 + loin[j].length); t.set(l.idx[0]); t.set(loin[j], n0); g.setIndex(new THREE.BufferAttribute(t, 1)); g.setDrawRange(0, n0); }
           else g.setIndex(new THREE.BufferAttribute(lod === 1 ? l.idx[1] : loin[j], 1));
           g.setAttribute('aShirt', shirt); g.setAttribute('aBas', bas); g.setAttribute('aChev', chev); g.setAttribute('aFondu', fondu);
-          const im = new THREE.InstancedMesh(g, matProche(cartes, bones, lod === 0, l.coupe, scene, mod, rang), n); im.count = 0; im.frustumCulled = false; im.castShadow = lod === 0; im.receiveShadow = false;
+          const im = new THREE.InstancedMesh(g, lod ? [] : matProche(cartes, bones, true, l.coupe, scene, mod, rang), n); im.count = 0; if (lod) fiche(im); im.frustumCulled = false; im.castShadow = lod === 0; im.receiveShadow = false;
           im.name = `proche-${pf - PROFILE_COUNT}-${lod}${l.coupe ? '-coupe' : ''}`;
           if (lod === 0) im.customDepthMaterial = profondeurProche(cartes, bones, l.coupe);
           // les cheveux découpés après tout ce qui est opaque (le rejet de pixels défait l'élimination des surfaces cachées des GPU à tuiles)
@@ -789,10 +827,11 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           if (lod && !g.index!.count) im.visible = false;
           scene.add(im); return im;
         });
-        const m: Mesh = { vus: 0, ombres: 0, im: ims[0], bones, data, shirt, ex: null, plus: ims.slice(1), bas, chev, motif: shirt, vari, fondu, paire: doubler(...ims), joueur: joueurs.length > 0 };
+        const m: Mesh = { vus: 0, ombres: 0, im: ims[0], bones, data, shirt, ex: null, plus: ims.slice(1), bas, chev, motif: shirt, vari, fondu, paire: lod ? [] : doubler(...ims), joueur: joueurs.length > 0 };
         if (lod === 0) ims.forEach((im, j) => porterOmbre(m, im, mod.listes[j].idx[0].length, loin[j].length));
         return m;
-      }));
+      });
+      meshes.push(niveaux); lots.push(lotProche(pf - PROFILE_COUNT, mod, sommets, niveaux, coupe => matProche(cartes, osDeux, false, coupe, scene, mod, rang)));
       for (const k of couches) k.preparer?.(pf);
       nbModeles = total; parRang[rang] = pf;
       for (const p of joueurs) { remplJ[p] = pf; rangJ[p] = rang; }
@@ -842,23 +881,31 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         const shirt = dyn(3), bas = dyn(3), chev = dyn(4), row = dyn(2);
         g.setAttribute('aShirt', shirt); g.setAttribute('aBas', bas); g.setAttribute('aChev', chev); g.setAttribute('aRow', row);
         const im = new THREE.InstancedMesh(g, mats[s][0], cap + n); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.renderOrder = t === FIN ? -4 : t - 3;
-        im.name = `foule-${s}-${t}`; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im);
+        im.name = `foule-${s}-${t}`; fiche(im); scene.add(im);
         // ses mèches : même liste de gens, dessinées après tout ce qui est opaque
         let mec: THREE.InstancedMesh | null = null;
         if (t === FIN) { const h = new THREE.BufferGeometry().copy(geos[s][0]); h.setAttribute('aShirt', shirt); h.setAttribute('aBas', bas); h.setAttribute('aChev', chev); h.setAttribute('aRow', row);
-          mec = new THREE.InstancedMesh(h, mats[s][1], cap + n); mec.instanceMatrix = im.instanceMatrix; mec.count = 0; mec.frustumCulled = false; mec.castShadow = false; mec.receiveShadow = false; mec.renderOrder = 1; mec.name = `foule-${s}-${t}-coupe`; scene.add(mec); }
+          mec = new THREE.InstancedMesh(h, mats[s][1], cap + n); mec.instanceMatrix = im.instanceMatrix; mec.count = 0; mec.frustumCulled = false; mec.castShadow = false; mec.receiveShadow = false; mec.renderOrder = 1; mec.name = `foule-${s}-${t}-coupe`; fiche(mec); scene.add(mec); }
         return { im, shirt, bas, chev, row, k: 0, base: 0, mec, pret: false, meches: false };
       }));
-      finFoule = (rang, mod) => FOULE.forEach((mo, s) => { if (mo.rang !== rang) return; const m = ms[FIN * FOULE.length + s]; m.meches = poserFin(mod, s, geos[s][0], m.im.geometry, m.mec!.geometry); m.pret = true; });
+      // T431 : les quatre niveaux d'un modèle dessinés en un appel (lots.ts), les plus proches d'abord ; ses mèches dans un second, après tout ce qui est opaque
+      const fs = FOULE.map((_, s) => { const f = new Fiches(cap + n, 6, FIN + 1); mats[s].forEach(m => lotir(m, PLAN_FOULE, f)); return f; });
+      const corpsF = (s: number) => boutABout(ORDRE_FOULE.map(t => ms[t * FOULE.length + s].im.geometry), 'aClasse', ORDRE_FOULE), mechesF = (s: number) => boutABout([ms[FIN * FOULE.length + s].mec!.geometry], 'aClasse', [FIN]);
+      const lotsF = FOULE.map((_, s) => [corpsF(s), mechesF(s)].map((q, c) => { const l = new Lot(`lot-foule-${s}${c ? '-coupe' : ''}`, q.g, mats[s][c], q.debuts, q.nombres, c ? 1 : -4); scene.add(l); return l; }));
+      const compter = (j: number) => { const s = j % FOULE.length, t = (j - s) / FOULE.length, m = ms[j]; lotsF[s][0].compter((t + 1) % (FIN + 1), m.im.count); if (m.mec) lotsF[s][1].compter(0, m.mec.count); };
+      finFoule = (rang, mod) => FOULE.forEach((mo, s) => { if (mo.rang !== rang) return; const m = ms[FIN * FOULE.length + s]; m.meches = poserFin(mod, s, geos[s][0], m.im.geometry, m.mec!.geometry); m.pret = true;
+        [corpsF(s), mechesF(s)].forEach((q, c) => { const l = lotsF[s][c]; l.geometry.dispose(); l.geometry = q.g; l.morceaux(q.debuts, q.nombres); }); });
       modsFoule.forEach((mod, rang) => finFoule(rang, mod));
       const MB = new THREE.Matrix4(), LB = 1.7 * SH.k + CORPS_MARGE, SB = new THREE.Vector3();
       crowdBlob = new Float32Array(cap * 16);
-      // B452 : la plage envoyée est toujours le même objet, un par attribut (addUpdateRange en crée un à chaque appel)
-      const plages = new Map<THREE.InstancedBufferAttribute, { start: number; count: number }>();
-      const envoi = (a: THREE.InstancedBufferAttribute, n: number) => { let r = plages.get(a); if (!r) plages.set(a, r = { start: 0, count: 0 }); r.count = n * a.itemSize; a.updateRanges.length = 0; a.updateRanges.push(r); a.needsUpdate = true; };
       const image = (loop: number, phase: number) => { const F = CROWD_F[loop]; return base[loop] + (loop >= POSE_PAS ? Math.min(F - 1, Math.floor(phase * F)) : Math.floor(phase * F) % F); };
       const pretFin = (s: number) => ms[FIN * FOULE.length + s].pret && (mats[s][0].userData.cartes as { uTex: THREE.IUniform<number> }).uTex.value === 1;
-      const envoyer = (m: typeof ms[number]) => { const n = m.im.count; envoi(m.im.instanceMatrix, n); envoi(m.row, n); envoi(m.shirt, n); envoi(m.bas, n); envoi(m.chev, n); };
+      // les personnes `de` à la dernière du maillage j, recopiées dans les fiches du lot (24 nombres chacune), et la rangée utilisée envoyée au GPU
+      const envoyer = (j: number, de: number) => {
+        const s = j % FOULE.length, t = (j - s) / FOULE.length, m = ms[j], f = fs[s], d = f.data, I = m.im.instanceMatrix.array, H = m.shirt.array, L = m.bas.array, C = m.chev.array, R = m.row.array;
+        for (let k = de; k < m.im.count; k++) { const o = f.ou(t, k); f.matrice(o, I, k * 16);
+          for (let q = 0; q < 3; q++) { d[o + 12 + q] = H[k * 3 + q]; d[o + 16 + q] = L[k * 3 + q]; } d[o + 15] = R[k * 2]; d[o + 19] = R[k * 2 + 1]; for (let q = 0; q < 4; q++) d[o + 20 + q] = C[k * 4 + q]; }
+        f.envoyer(t, m.im.count); };
       let nv = 0;
       vifs = {
         pret: pretFin,
@@ -874,7 +921,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           m.chev.setXYZW(k, v.vari![g], v.vari![g + 1], v.vari![g + 2], v.vari![g + 3]);
         },
         fin() {
-          for (let j = 0; j < ms.length; j++) { const m = ms[j]; if (m.im.count === m.k && m.k === m.base) continue; m.im.count = m.k; if (m.mec) m.mec.count = m.meches ? m.k : 0; if (m.k > m.base) envoyer(m); }
+          for (let j = 0; j < ms.length; j++) { const m = ms[j]; if (m.im.count === m.k && m.k === m.base) continue; m.im.count = m.k; if (m.mec) m.mec.count = m.meches ? m.k : 0; compter(j); if (m.k > m.base) envoyer(j, m.base); }
           if (nv && envoyee) envoyerLignes(bones, nv, ROW, fixes);
         },
       };
@@ -899,10 +946,10 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         },
         ombre(x, y, g, k) { const lt = LB * k, o1 = lt / 2 - CORPS_MARGE * k; MB.makeRotationY(OMBRE_CAP).scale(SB.set(lt, 1, 0.62 * (0.4 + 0.6 * k))).setPosition(x + SH.dx * o1, g, -y - SH.dy * o1); MB.toArray(crowdBlob, crowdBlobs++ * 16); },
         end(visible) {
-          for (const m of ms) {
-            m.im.count = m.base = visible ? m.k : 0; if (m.mec) m.mec.count = m.meches ? m.im.count : 0; if (!m.im.count) continue;
+          for (let j = 0; j < ms.length; j++) { const m = ms[j];
+            m.im.count = m.base = visible ? m.k : 0; if (m.mec) m.mec.count = m.meches ? m.im.count : 0; compter(j); if (!m.im.count) continue;
             // envoi au GPU des seules instances utilisées
-            envoyer(m);
+            envoyer(j, 0);
           }
           if (!visible) crowdBlobs = 0;
           sil.end(visible);

@@ -637,10 +637,12 @@ function texte(lignes: [string, number][], u: number, y: number, z: number, pas:
   return out;
 }
 const ANNONCE: [string, number][] = [['DRAFT PUNKASH', 0xff3fd2], ['TRASH FENCE', 0x2fe4ff], ['19 AOÛT', 0xffd60a]];
-/** Bannière accrochée au fût d'un candélabre (le fût à l'origine) : deux bras, le panneau sur le côté, de 3,0 à 4,1 m. */
+/** Bannière accrochée au fût d'un candélabre (le fût à l'origine) : deux bras, le panneau sur le côté, de 3,0 à 4,1 m. Lisible des deux
+ *  côtés (T430, B666 : son dos était un rectangle noir sur le ciel) : le même texte, tourné d'un demi-tour. */
 function panneau(): { corps: Part[]; lum: Lum[] } {
   const corps: Part[] = [[box(0.08, 1.1, 2.15, 0, 3.55, 1.3), 0x121216], [box(0.06, 0.06, 2.3, 0, 4.15, 1.2), 0x3a3a42], [box(0.06, 0.06, 2.3, 0, 2.95, 1.2), 0x3a3a42]];
-  return { corps, lum: texte(ANNONCE, 0.045, 3.55, 1.3, 0.026) };
+  const dos = texte(ANNONCE, 0.045, 3.55, -1.3, 0.026); for (const [g] of dos) g.rotateY(Math.PI);
+  return { corps, lum: [...texte(ANNONCE, 0.045, 3.55, 1.3, 0.026), ...dos] };
 }
 /** Cabine : plancher, mur de LED au fond, table du duo (nom en points sur sa face), deux enceintes, le duo, lueur au sol. */
 function cabineDJ(): { corps: Part[]; lum: Lum[] } {
