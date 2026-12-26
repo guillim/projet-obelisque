@@ -6533,3 +6533,27 @@ Décision, causes et règle : `personnages.md` (T434) ; coût : `performance.md`
 - **Changements de niveau** (arrêts sur image, tête, niveaux sur 255) : niveau proche → niveau 1 à 4 m, quatre teintes par modèle, écart moyen 1,3 à 5,4 (au pire 10,7 sur h1, pose de tête comprise) ; corps de foule → corps complet à 15 m, dix personnes, moyenne −1,0 / −0,6 / 0,9 et 7,8 par personne (8,2 avant). Les formes, elles, changent toujours à 15 m (T78).
 - **Noël** : les mèches de f3 et h3 ne hérissent plus la laine peinte ; à (13, 20), cap 1,4, rien ne change à l'image : c'est le volume opaque de l'afro qui dépasse du bonnet (B747).
 - **Non fait** : temps par image, suites de rendu, multijoueur, iPhone, bascules image par image ; de nuit et à Noël, vu de trois quarts à 4 m seulement (à Noël, deux des quatre personnes par modèle sont hors du cadre).
+
+## T426 — La façade s'ouvre et se referme en fondu (26 déc., builder-visual, branche locale `t426-fondu`)
+
+- **Mesure d'abord** (`suivre`, `test/lieu/cadre.mjs`) : à chaque image de 1/60 s, la caméra du jeu et son lissage au mur ; 16 × 8 rayons, première face et première face dessinée ; même point du décor, part effacée d'une image à l'autre ; moyenne sur l'image. Un fondu plein cadre vaut 0,076 par image.
+- **Tour à 120°/s, deux sens, 160 positions par lieu à moins de 3 m d'un bord** (57 600 images par lieu) ; positions où plus de 15 % de l'image change d'un coup, pire valeur :
+
+| Lieu | T425 | T426 |
+|---|---|---|
+| royale | 114 ; 0,47 | 1 ; 0,15 |
+| tronchet | 136 ; 0,56 | 0 ; 0,11 |
+| haussmann | 83 ; 0,51 | 0 ; 0,15 |
+| havre | 98 ; 0,39 | 0 ; 0,14 |
+| place | 38 ; 0,32 | 1 ; 0,27 |
+
+- Le 0,27 de la place, (−104,8 ; 15,2) cap 36, est l'objet ouvert de T396 qui passe d'un objet à l'autre pendant le fondu, pas la façade (B777).
+- **Porche du Havre**, (−91,7 ; 1153,2) vers (−89,7 ; 1151,5) à 3 m/s, caps −36, −41, −46, deux sens : pire 0,55 à 0,61 avant, 0,01 à 0,02 après ; le mur prenait plus de 45 % pendant 36 à 53 images, aucune après. Seuils de distance essayés (0,9 à 2,2 m) : le panneau durait encore ; sans seuil, plus simple. Sur 5 472 poses finies, 1 658 façades ouvertes : plus de 15 % couverts 8 → 3, joueur caché 0 → 0, décor vu derrière la façade 189 → 189.
+- **Joueur caché pendant le tour** (40 positions par lieu) : mêmes comptes qu'avant, six images de suite au plus.
+- **Piste de la relecture** (`if (facade) profil(...)`) non prise : le tableau est lié aux colonnes de l'image, il tournait avec la caméra, et l'ouverture sautait encore.
+- **Nuit** : la lumière des lampes posée sur les piliers part avec eux, les flaques du sol restent (trois vues des arcades nord regardées après `changerMonde('nuit')`).
+- **Pied des piliers** : `ras` de 3 cm à 8 mm ; l'ombre de contact peinte au sol reste.
+- **Regardé dans le jeu** (rendu logiciel, boucle du jeu arrêtée, 1/60 s par image) : suites aux quatre cas de la relecture, porche dans les deux sens, coin Haussmann dans l'autre sens. Là, la terrasse derrière la façade reste mouchetée environ 0,6 s pendant que la caméra tourne.
+- **Essais** : `t426.test.mjs`, 7 cas ; six rouges sur le code de T425. `t423.test.mjs` : la part de la direction la plus ouverte peut avancer de 0,25 d'un coup (elle était bornée à 0,076) ; l'image est bornée par `t426`.
+- **Non vérifié** : temps d'image, iPhone, voiture dos à un immeuble, vitesses du pouce au-delà de 120°/s ; `regression`, `ab`, `perf`, `multi` non lancés.
+- **Délais d'essai trop courts (26 déc.)** : la PR de T426 est sortie rouge parce que `file-joueur.test.ts` se donnait 60 s ; il en prend 20 seul et 64 sur une machine lente de GitHub. La règle de T223 (`tests.md` : 180 s, aucun fichier n'en donne un plus court) n'était plus suivie dans 27 fichiers : 61 délais plus courts retirés, aucun essai changé. Rien ne contrôle encore cette règle.

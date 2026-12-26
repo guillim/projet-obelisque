@@ -30,9 +30,9 @@ import { OUVERT, SH } from '../soleil';
  *  `emporte` : part de l'ouverture entière à partir de laquelle ce qui se tient sur l'objet ouvert part avec lui, et sous laquelle il revient (T296).
  *  `monte`/`descend` : durée du fondu. `plat` : hauteur sous laquelle un maillage est du sol. `parImage` : matériaux basculés par image. */
 export const DEVANT = { entree: 0.1, sortie: 0.25, haut: [0.1, -0.15], taille: 1, tailleAuto: 0.7, dos: 0.7, fin: 0.15, rx: 0.95, ry: 0.75, centre: 0.9, bord: 0.45, bordAire: [0.1, 0.35], ciel: 6, monte: 0.22, descend: 0.3, plat: 0.5, parImage: 24, rayons: [6, 4], envahi: [0.4, 0.28], bords: [4, 3], traverse: [0.5, 0.4], emporte: [0.6, 0.4],
-  // `ras` : rien n'est rejeté sous cette hauteur (m) (T423) ; `mur` : voir `profil` ; `epaule` : demi-largeur du joueur qu'un coin d'immeuble ne doit pas cacher, `lui` : demi-côté de la place qu'on lui dégage (T425)
+  // `ras` : rien n'est rejeté sous cette hauteur (m) : le quai est à 0, la rue lointaine à −0,03 (T423 ; 3 cm laissait un trait au pied des piliers effacés, T426) ; `mur` : voir `profil` ; `epaule` : demi-largeur du joueur qu'un coin d'immeuble ne doit pas cacher, `lui` : demi-côté de la place qu'on lui dégage (T425)
   // `dessous` : un objet ouvert (T396) part d'un bloc, son ombre posée comprise, mais pas ce qui est sous cette hauteur (le sol lointain, à -0,06)
-  dessous: -0.03, ras: 0.03, mur: [2.75, 0.6, 5], epaule: 0.35, lui: 0.5 };
+  dessous: -0.03, ras: 0.008, mur: [2.75, 0.6, 5], epaule: 0.35, lui: 0.5 };
 
 /** Familles qui s'effacent déjà par instance (T251, T256) ou que la règle ne touche pas (voitures garées) : elles ne la déclenchent pas. */
 const SANS = new Set(['lamp', 'edgelamp', 'pavilion', 'garee']);
@@ -151,39 +151,79 @@ function auJardin(x: number, y: number): boolean {
   return false;
 }
 
-/** Jusqu'où l'immeuble qui s'ouvre va dans l'image (T425) : pour chacune des `COLONNES`, distance devant la caméra jusqu'à laquelle tout
+/** Jusqu'où l'immeuble qui s'ouvre va dans l'image (T425), dans la direction (dx, dy), par mètre devant la caméra : distance devant elle jusqu'à laquelle tout
  *  part, le mur et `mur[0]` m devant lui (stores, terrasse, jardinières adossées ; 0,2 m sur la place), sans toucher la façade d'en face. Le premier retour dans
- *  l'aire compte, quel que soit son bord : coins, retours et porches compris. Une colonne qui n'y revient pas s'ouvre `mur[2]` m derrière le
- *  joueur (à `loin`) ; 0 si elle ne traverse aucun immeuble avant lui. */
-export const COLONNES = 24;
+ *  l'aire compte, quel que soit son bord : coins, retours et porches compris. Une direction qui n'y revient pas s'ouvre `mur[2]` m derrière le
+ *  joueur (à `loin`) ; 0 si elle ne traverse aucun immeuble avant lui. T426 : pareil quand la caméra est dans la rue et qu'un coin s'avance (sous un porche,
+ *  le mur restait en travers de l'image). */
 // la place du joueur : adossé à un mur, il est plus près du bord que `mur[1]`
 const LUI: BoxShape = { kind: 'box', tag: 'joueur', x: 0, y: 0, hw: 0, hh: 0 };
 const T0 = new Float32Array(256), T1 = new Float32Array(256), PENTE = new Float32Array(256), MARGE = new Float32Array(256);
-export function profil(cam: P3, sujet: P3, vue: Vue, large: number, loin: number, out: Float32Array): void {
-  const zones = zonesOuvertes(), h = Math.sqrt(vue.f.x * vue.f.x + vue.f.y * vue.f.y), fx = vue.f.x / h, fy = vue.f.y / h, [devant, s, fond] = DEVANT.mur;
+/** Pièces des aires ouvertes que les rayons peuvent atteindre (60 m), relevées une fois par image. */
+const AIRES: BoxShape[] = [];
+function profil(cam: P3, sujet: P3, dx: number, dy: number, loin: number): number {
+  const [devant, s, fond] = DEVANT.mur; let n = 0;
   LUI.x = sujet.x; LUI.y = sujet.y; LUI.hw = LUI.hh = s + DEVANT.lui;
-  for (let c = 0; c < COLONNES; c++) {
-    const q = large * ((2 * c + 1) / COLONNES - 1), dx = fx + vue.r.x * q, dy = fy + vue.r.y * q; let n = 0;
-    // passages du rayon dans l'aire, au bord rentré de `mur[1]` m : la caméra qui revient dans la rue ne fait pas sauter ce qui se referme
-    const boite = (b: BoxShape, marge: number) => {
-      const pu = boxU(b, cam.x, cam.y), pv = boxV(b, cam.x, cam.y), du = boxU(b, cam.x + dx, cam.y + dy) - pu || 1e-9, dv = boxV(b, cam.x + dx, cam.y + dy) - pv || 1e-9, hu = b.hw - s, hv = b.hh - s;
-      const u0 = (du > 0 ? -hu - pu : hu - pu) / du, u1 = (du > 0 ? hu - pu : -hu - pu) / du, v0 = (dv > 0 ? -hv - pv : hv - pv) / dv, v1 = (dv > 0 ? hv - pv : -hv - pv) / dv, e = Math.max(u0, v0, 0), g = Math.min(u1, v1);
-      if (e < g && e < 60 && n < 256) { T0[n] = e; T1[n] = g; MARGE[n] = marge - s; PENTE[n++] = Math.max(0.15, u0 > v0 ? Math.abs(du) : Math.abs(dv)); }
-    };
-    boite(PLACE, 0.2); for (let i = 0; i < zones.length; i++) for (let j = 0; j < zones[i].aire.length; j++) boite(zones[i].aire[j], devant);
-    // bout de l'aire d'un seul tenant depuis `t`
-    const bout = (t: number) => { for (let k = 0; k < n; k++) if (T0[k] <= t + 0.01 && T1[k] > t + 0.01) { t = T1[k]; k = -1; } return t; };
-    let e = 0, g = 1, m = 0, sort = bout(0); const dehors = !sort;
-    // la caméra est dans la rue et un coin s'avance : on s'arrête 15 cm devant le joueur
-    if (!dehors) boite(LUI, s + DEVANT.lui - 0.15);
-    while (sort < loin) {
-      let t = 60; for (let k = 0; k < n; k++) if (T0[k] > sort + 0.01 && T0[k] < t) { t = T0[k]; g = PENTE[k]; m = MARGE[k]; }
-      if (t >= 60 || ((e || !dehors) && t > loin + fond)) { if (!e && dehors) { e = loin + fond; g = 0; } break; }
-      e = t; sort = bout(e);
-    }
-    out[c] = e && g ? Math.min(e + m / g, bout(e)) : e;
+  // passages du rayon dans l'aire, au bord rentré de `mur[1]` m : la caméra qui revient dans la rue ne fait pas sauter ce qui se referme
+  const boite = (b: BoxShape, marge: number) => {
+    const pu = boxU(b, cam.x, cam.y), pv = boxV(b, cam.x, cam.y), du = boxU(b, cam.x + dx, cam.y + dy) - pu || 1e-9, dv = boxV(b, cam.x + dx, cam.y + dy) - pv || 1e-9, hu = b.hw - s, hv = b.hh - s;
+    const u0 = (du > 0 ? -hu - pu : hu - pu) / du, u1 = (du > 0 ? hu - pu : -hu - pu) / du, v0 = (dv > 0 ? -hv - pv : hv - pv) / dv, v1 = (dv > 0 ? hv - pv : -hv - pv) / dv, e = Math.max(u0, v0, 0), g = Math.min(u1, v1);
+    if (e < g && e < 60 && n < 256) { T0[n] = e; T1[n] = g; MARGE[n] = marge - s; PENTE[n++] = Math.max(0.15, u0 > v0 ? Math.abs(du) : Math.abs(dv)); }
+  };
+  boite(PLACE, 0.2); for (let i = 0; i < AIRES.length; i++) boite(AIRES[i], devant);
+  // bout de l'aire d'un seul tenant depuis `t`
+  const bout = (t: number) => { for (let k = 0; k < n; k++) if (T0[k] <= t + 0.01 && T1[k] > t + 0.01) { t = T1[k]; k = -1; } return t; };
+  let e = 0, g = 1, m = 0, sort = bout(0);
+  // la caméra est dans la rue et un coin s'avance : on s'arrête 15 cm devant le joueur
+  if (sort) boite(LUI, s + DEVANT.lui - 0.15);
+  while (sort < loin) {
+    let t = 60; for (let k = 0; k < n; k++) if (T0[k] > sort + 0.01 && T0[k] < t) { t = T0[k]; g = PENTE[k]; m = MARGE[k]; }
+    if (t >= 60 || (e && t > loin + fond)) { if (!e) { e = loin + fond; g = 0; } break; }
+    e = t; sort = bout(e);
   }
+  return e && g ? Math.min(e + m / g, bout(e)) : e;
 }
+
+/** T426 : l'ouverture suit `profil` en fondu, direction par direction. Les directions sont celles du monde (`CAPS` autour de la caméra), pas les colonnes de
+ *  l'image : la caméra qui tourne n'emporte pas le fondu avec elle. Pour chacune : tout est parti jusqu'à `PLEIN` m ; de là à `BORD`, une part `PART`, qui
+ *  monte (`SENS` 1) ou redescend (−1) ; 0 : posé, les deux distances sont égales. Une cible qui bouge de moins de `suit` m se suit sans fondu ; une
+ *  cible qui saute pendant un fondu attend sa fin si la prendre changeait l'image de plus de `pas` d'un coup. */
+const COLONNES = 24, CAPS = 144;
+const SUIVI = { suit: 0.8, pas: 0.25 };
+const PLEIN = new Float32Array(CAPS), BORD = new Float32Array(CAPS), PART = new Float64Array(CAPS), SENS = new Int8Array(CAPS), VU = new Int32Array(CAPS).fill(-9);
+let tour = 0;
+/** Fait avancer la direction `i` vers la cible `t` (m). */
+function suivreCap(i: number, t: number, dt: number): void {
+  const { suit, pas } = SUIVI; let lo = PLEIN[i], hi = BORD[i], k = PART[i], s = SENS[i];
+  if (!s) { if (Math.abs(t - hi) <= suit && (t > 0) === (hi > 0)) lo = hi = t; else if (t > hi) { hi = t; k = 0; s = 1; } else { lo = t; k = 1; s = -1; } }
+  else if (t >= hi - suit) { s = 1; if (t <= hi + suit || k < pas) hi = t; }
+  else if (t <= lo + suit) { s = -1; if (t >= lo - suit || k > 1 - pas) lo = t; }
+  else if (k < pas) hi = t; else if (k > 1 - pas) lo = t;
+  if (s) { k += s > 0 ? dt / DEVANT.monte : -dt / DEVANT.descend; if (k >= 1) { lo = hi; s = 0; } else if (k <= 0) { hi = lo; s = 0; } }
+  PLEIN[i] = lo; BORD[i] = hi; PART[i] = k; SENS[i] = s;
+}
+const LARGEUR_CAP = 2 * Math.PI / CAPS, rang360 = (i: number) => ((i % CAPS) + CAPS) % CAPS;
+/** À chaque image où l'immeuble s'ouvre ou se referme : les directions de l'image avancent, puis `out` reçoit, par colonne, (distance où tout est parti, distance
+ *  du bord, part entre les deux). Rend la plus grande part ouverte : 0, plus rien à dessiner en trame. */
+function suivreProfil(cam: P3, sujet: P3, vue: Vue, large: number, loin: number, ouvre: boolean, dt: number, out: Float32Array): number {
+  const h = Math.sqrt(vue.f.x * vue.f.x + vue.f.y * vue.f.y), fx = vue.f.x / h, fy = vue.f.y / h, cap = Math.atan2(fy, fx) / LARGEUR_CAP, bord = Math.atan(large) / LARGEUR_CAP;
+  const milieu = Math.round(cap), n = Math.ceil(bord) + 1; let part = 0; tour++;
+  AIRES.length = 0; if (ouvre) for (const z of zonesOuvertes()) for (const b of z.aire) { const r = 60 / Math.cos(Math.atan(large)) + b.hw + b.hh; if (Math.abs(b.x - cam.x) < r && Math.abs(b.y - cam.y) < r) AIRES.push(b); }
+  // du milieu vers les bords : une direction qui entre dans l'image prend le fondu où en est sa voisine
+  for (let c = 0; c <= 2 * n; c++) {
+    const j = c & 1 ? (c + 1) >> 1 : -(c >> 1), i = rang360(milieu + j), a = (milieu + j - cap) * LARGEUR_CAP, cos = Math.max(0.2, Math.cos(a)), b = (milieu + j) * LARGEUR_CAP;
+    const t = ouvre ? profil(cam, sujet, Math.cos(b) / cos, Math.sin(b) / cos, loin) / cos : 0;
+    if (VU[i] !== tour - 1) { const v = rang360(milieu + j - Math.sign(j)), monte = j && VU[v] === tour && SENS[v] > 0; SENS[i] = monte ? 1 : 0; PART[i] = monte ? PART[v] : 0; PLEIN[i] = monte || !dejaOuvert ? 0 : t; BORD[i] = monte || dejaOuvert ? t : 0; if (!monte) suivreCap(i, t, dt); }
+    else suivreCap(i, t, dt);
+    VU[i] = tour; if (BORD[i] > 0) part = Math.max(part, PLEIN[i] > 0 ? 1 : PART[i]);
+  }
+  for (let c = 0; c < COLONNES; c++) {
+    const a = Math.atan(large * ((2 * c + 1) / COLONNES - 1)), i = rang360(Math.round(cap - a / LARGEUR_CAP)), cos = Math.cos(a);
+    out[c * 3] = PLEIN[i] * cos; out[c * 3 + 1] = BORD[i] * cos; out[c * 3 + 2] = SENS[i] ? PART[i] : 1;
+  }
+  dejaOuvert = part > 0; return part;
+}
+let dejaOuvert = false;
 
 /** Fondu dans le temps : la part monte en `monte` s quand la vue est bouchée, redescend en `descend` s. */
 export function fondre(force: number, bouche: boolean, dt: number): number {
@@ -236,7 +276,7 @@ const viserBoite = (o: Objet | null, monde: THREE.Matrix4, tx: number, ty: numbe
 // part de l'ouverture entière (T290 : hors de l'ellipse aussi).
 const ELLIPSE = { value: new THREE.Vector4(0, 0, 1, 1) }, PROF = { value: new THREE.Vector4(0, 1, 0, 0) };
 // Hauteur d'un pixel (T423), et sa distance devant la caméra à plat (T425) : (x, y, 1) · xyz × profondeur + w ; de x à la colonne du `profil`
-const HAUTEUR = { value: new THREE.Vector4(0, 0, 0, 1) }, AVANT = { value: new THREE.Vector4(0, 0, 1, 0) }, COL = { value: new THREE.Vector3() }, RUE = { value: new Float32Array(COLONNES) };
+const HAUTEUR = { value: new THREE.Vector4(0, 0, 0, 1) }, AVANT = { value: new THREE.Vector4(0, 0, 1, 0) }, COL = { value: new THREE.Vector3() }, RUE = { value: new Float32Array(COLONNES * 3) };
 const f = (v: number) => v.toFixed(3);
 /** Rejet par pixel : devant le joueur (profondeur de vue : 1 / gl_FragCoord.w) et dans l'ellipse, ou partout quand tout s'ouvre ;
  *  T425 : ou, de l'intérieur d'un immeuble, jusqu'à la rue (`profil`) ; jamais au ras du sol (T423) ;
@@ -245,24 +285,25 @@ export const DEVANT_FRAG = `
 	{ vec2 dvE = ( gl_FragCoord.xy - uDevantE.xy ) * uDevantE.zw; float dvQ = dot( dvE, dvE );
 	if ( dvQ < 1.0 || uDevantP.w > 0.0 || uDevantC.z > 0.0 ) { float dvD = 1.0 / gl_FragCoord.w; vec3 dvR = vec3( gl_FragCoord.xy, 1.0 ) * dvD; float dvH = dot( uDevantH.xyz, dvR ) + uDevantH.w;
 		float dvP = uDevantP.z * max( uDevantP.w, 1.0 - smoothstep( ${f(DEVANT.bord)}, 1.0, dvQ ) ) * clamp( ( uDevantP.x - dvD ) * uDevantP.y, 0.0, 1.0 );
-		if ( uDevantC.z > 0.0 ) { float dvA = dot( uDevantA.xyz, dvR ); if ( dvA < uDevantR[ int( clamp( ${f(COLONNES / 2)} + ( gl_FragCoord.x * uDevantC.x + uDevantC.y ) * dvD / dvA, 0.0, ${f(COLONNES - 1)} ) ) ] ) dvP = max( dvP, uDevantC.z ); }
+		if ( uDevantC.z > 0.0 ) { float dvA = dot( uDevantA.xyz, dvR ); vec3 dvB = uDevantR[ int( clamp( ${f(COLONNES / 2)} + ( gl_FragCoord.x * uDevantC.x + uDevantC.y ) * dvD / dvA, 0.0, ${f(COLONNES - 1)} ) ) ];
+			if ( dvA < dvB.y ) dvP = max( dvP, dvA < dvB.x ? 1.0 : dvB.z ); }
 		if ( dvH <= ${f(DEVANT.ras)} ) dvP = 0.0;
 		if ( uDevantP.w > 0.0 && dvH > ${f(DEVANT.dessous)} ) { vec3 dvL = abs( ( uDevantO * vec4( dvR, 1.0 ) ).xyz ); if ( max( dvL.x, max( dvL.y, dvL.z ) ) < 1.0 ) dvP = max( dvP, uDevantP.z * uDevantP.w ); }
 		if ( dvP > 0.0 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < dvP ) discard; } }`;
 /** (T321) Un matériau peut garder pleins une partie de ses pixels : condition GLSL dans `userData.devantSauf` (le couvercle invisible
  *  des bouches de métro, qui tramé laissait passer les flaques de lumière). */
 const devantFrag = (m: THREE.Material) => m.userData.devantSauf ? DEVANT_FRAG.replace('dvP > 0.0', `dvP > 0.0 && !( ${m.userData.devantSauf} )`) : DEVANT_FRAG;
-/** Le pixel est-il derrière la façade, vu de l'immeuble où est la caméra ? */
-function derriere(x: number, y: number, profondeur: number): boolean {
+/** Part effacée d'un pixel par l'immeuble qui s'ouvre. */
+function parRue(x: number, y: number, profondeur: number): number {
   const w = AVANT.value, a = (w.x * x + w.y * y + w.z) * profondeur, c = Math.floor(Math.max(0, Math.min(COLONNES - 1, COLONNES / 2 + (x * COL.value.x + COL.value.y) * profondeur / a)));
-  return a < RUE.value[c];
+  const r = RUE.value; return a < r[c * 3] ? 1 : a < r[c * 3 + 1] ? r[c * 3 + 2] : 0;
 }
 /** Jumeau du calcul par pixel, pour les tests : part rejetée d'un pixel (x, y du tampon) à la profondeur de vue donnée. */
 export function partDevant(x: number, y: number, profondeur: number): number {
   const e = ELLIPSE.value, p = PROF.value, h = HAUTEUR.value, z = (h.x * x + h.y * y + h.z) * profondeur + h.w, ex = (x - e.x) * e.z, ey = (y - e.y) * e.w, q = ex * ex + ey * ey;
   if (p.w > 0 && z > DEVANT.dessous) { const b = BOITE.value.elements, l = [0, 1, 2].map(i => Math.abs(b[i] * x * profondeur + b[4 + i] * y * profondeur + b[8 + i] * profondeur + b[12 + i])); if (Math.max(...l) < 1) return p.z * p.w; }
   if (z <= DEVANT.ras) return 0;
-  const rue = COL.value.z > 0 && derriere(x, y, profondeur) ? COL.value.z : 0; if (q >= 1 && p.w <= 0) return rue;
+  const rue = COL.value.z > 0 ? parRue(x, y, profondeur) : 0; if (q >= 1 && p.w <= 0) return rue;
   const t = Math.max(0, Math.min(1, (q - DEVANT.bord) / (1 - DEVANT.bord)));
   return Math.max(rue, p.z * Math.max(p.w, 1 - t * t * (3 - 2 * t)) * Math.max(0, Math.min(1, (p.x - profondeur) * p.y)));
 }
@@ -301,7 +342,7 @@ function accrocher(m: Mat): void {
       avant.call(this, sh, r);
       sh.uniforms.uDevantE = ELLIPSE; sh.uniforms.uDevantP = PROF; sh.uniforms.uDevantO = BOITE; sh.uniforms.uDevantH = HAUTEUR; sh.uniforms.uDevantA = AVANT; sh.uniforms.uDevantC = COL; sh.uniforms.uDevantR = RUE;
       // la feuille de sol des rues déclare déjà la boîte (ombre de l'objet ouvert, T396)
-      if (trame(this)) sh.fragmentShader = `uniform vec4 uDevantE; uniform vec4 uDevantP; uniform vec4 uDevantH; uniform vec4 uDevantA; uniform vec3 uDevantC; uniform float uDevantR[ ${COLONNES} ];\n` + (sh.fragmentShader.includes('uniform mat4 uDevantO;') ? '' : 'uniform mat4 uDevantO;\n') + sh.fragmentShader.replace('void main() {', 'void main() {' + devantFrag(this));
+      if (trame(this)) sh.fragmentShader = `uniform vec4 uDevantE; uniform vec4 uDevantP; uniform vec4 uDevantH; uniform vec4 uDevantA; uniform vec3 uDevantC; uniform vec3 uDevantR[ ${COLONNES} ];\n` + (sh.fragmentShader.includes('uniform mat4 uDevantO;') ? '' : 'uniform mat4 uDevantO;\n') + sh.fragmentShader.replace('void main() {', 'void main() {' + devantFrag(this));
       naissance(this);
     };
     m.customProgramCacheKey = function (this: Mat) { return cle.call(this) + suffixe(this); };
@@ -407,7 +448,9 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
   facade = s.sujet.w > 0 && immeuble(CAM, SUJ, facade);
   // l'ellipse aussi : entre la façade ouverte et lui, une barrière ou une enseigne n'est pas dans les obstacles
   bouche = envahi || facade || (s.sujet.w > 0 && (dehors(CAM, SUJ, bouche) || obstrue(CAM, SUJ, CORPS, LISTES, bouche)));
-  force = fondre(force, bouche, dt); large = fondre(large, envahi, dt); COL.value.z = fondre(COL.value.z, facade, dt); pose = bouche || force > 0 || COL.value.z > 0;
+  force = fondre(force, bouche, dt); large = fondre(large, envahi, dt);
+  const plat = Math.sqrt(VUE.f.x * VUE.f.x + VUE.f.y * VUE.f.y), cote = VUE.tx / Math.max(0.1, plat - Math.abs(VUE.f.z) * VUE.ty);
+  COL.value.z = facade || COL.value.z > 0 ? suivreProfil(CAM, SUJ, VUE, cote, loin, facade, dt, RUE.value) : 0; pose = bouche || force > 0 || COL.value.z > 0;
   // l'objet ouvert est gardé jusqu'à la fin du fondu de retour, sauf si un autre prend sa place ; le joueur qui monte dessus le rend
   if (!large || (objet && dansPlein(objet, SUJ.x, SUJ.y))) objet = null; else if (envahi) objet = objetDevant(CAM, SUJ) ?? objet;
   viserBoite(objet, camera.matrixWorld, VUE.tx, VUE.ty, largeur, hauteur);
@@ -420,9 +463,7 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
   // tout ouvert, la coupe est nette : la rampe mouchetait les murs vus en enfilade
   PROF.value.set(loin, 1 / (DEVANT.fin * (1 - large) + 0.005), force, large);
   lineaire(HAUTEUR.value, 0, 0, 1, largeur, hauteur).w = CAM.z;
-  const plat = Math.sqrt(VUE.f.x * VUE.f.x + VUE.f.y * VUE.f.y), cote = VUE.tx / Math.max(0.1, plat - Math.abs(VUE.f.z) * VUE.ty);
   lineaire(AVANT.value, VUE.f.x / plat, VUE.f.y / plat, 0, largeur, hauteur); COL.value.x = COLONNES * VUE.tx / cote / largeur; COL.value.y = -COLONNES * VUE.tx / cote / 2;
-  if (COL.value.z > 0) profil(CAM, SUJ, VUE, cote, loin, RUE.value);
 }
 /** La composante (x, y, z) d'un point de l'image, par mètre de profondeur : une fonction affine du pixel. */
 function lineaire(v: THREE.Vector4, x: number, y: number, z: number, largeur: number, hauteur: number): THREE.Vector4 {

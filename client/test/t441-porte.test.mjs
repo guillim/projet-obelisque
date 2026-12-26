@@ -60,35 +60,35 @@ describe('un chargement finit toujours', () => {
   it('une image qui se décode en 21 s : échec, puis la porte s\'ouvre au nouvel essai', async () => {
     let n = 0; H.image = () => (n++ === 1 ? attendre(21) : undefined);
     expect(await jouer(90, ...PORTE, ouverte('royale'))).toBeLessThan(60); await rienNeFuit();
-  }, 60000);
+  });
   it('un décodage lent mais qui avance (3 images de 9 s) n\'est pas un échec', async () => {
     H.image = () => attendre(9); expect(await jouer(60, ...PORTE, ouverte('royale'))).toBeLessThan(35); expect([S.demandes.length, E('royale').echecs]).toEqual([1, 0]);
-  }, 60000);
+  });
   it('une image qui ne répond jamais, puis répond trop tard : nouvel essai, rien ne se mélange, rien ne reste', async () => {
     let rendre; const attente = new Promise(r => { rendre = r; }); let n = 0; H.image = () => (n++ === 1 ? attente : undefined);
     await jouer(22, ...PORTE); expect(etat('royale')).toBe('echec'); H.image = async () => {};
     expect(await jouer(60, ...PORTE, ouverte('royale'))).toBeLessThan(40); rendre(); await jouer(2, ...PORTE); expect(ouverte('royale')()).toBe(true);
     await rienNeFuit();
-  }, 60000);
+  });
   it('une image illisible après d\'autres : celles déjà décodées sont rendues', async () => {
     let n = 0; H.image = async () => { if (n++ === 2) throw new Error('illisible'); };
     await jouer(1, ...PORTE); expect(etat('royale')).toBe('echec'); expect(S.ouvertes).toBe(2); await jouer(0.2, ...PORTE); expect(S.fermees).toBe(2);
-  }, 60000);
+  });
   it('abandon pendant l\'écriture au cache, puis retour : le vieux paquet ne revient pas dans le nouveau chargement', async () => {
     let rendre; const attente = new Promise(r => { rendre = r; }); H.ranger = () => attente;
     await jouer(0.05, ...PORTE); await jouer(0.05, ...PORTE, undefined, true); H.ranger = async () => {}; let n = 0; H.image = () => (n++ === 0 ? attendre(3) : undefined);
     await jouer(0.2, ...PORTE); rendre(); await jouer(1, ...PORTE); expect(['charge', 'repos']).toContain(etat('royale'));
     expect(await jouer(10, ...PORTE, ouverte('royale'))).toBeLessThan(5); await rienNeFuit();
-  }, 60000);
+  });
   it('une exception pendant le chantier : échec, tout est rendu, puis la zone s\'ouvre', async () => {
     let n = 0; H.envoi = () => { if (n++ === 1) throw new Error('mémoire'); };
     await jouer(2, ...PORTE); expect(etat('royale')).toBe('echec'); expect(S.ouvertes - S.fermees).toBe(0);
     expect(await jouer(60, ...PORTE, ouverte('royale'))).toBeLessThan(31); await rienNeFuit();
-  }, 60000);
+  });
   it('un cache abîmé est jeté : le nouvel essai repart du réseau', async () => {
     S.cache.set(`obelisque-zones-${nomPaquet(ZONES[0])}`, 'abîmé'); await jouer(1, ...PORTE); expect([etat('royale'), S.demandes.length]).toEqual(['echec', 0]);
     expect(await jouer(60, ...PORTE, ouverte('royale'))).toBeLessThan(31);
-  }, 60000);
+  });
   it('réseau lent : 40 s de transfert qui avance aboutissent ; un transfert qui s\'arrête échoue en 20 s', async () => {
     const goutte = (total, stop = Infinity) => async nom => { const o = new TextEncoder().encode(bons[nom]); let i = 0; const P = Math.ceil(o.length / total);
       return new Response(new ReadableStream({ async pull(c) { if (i >= stop) return new Promise(() => {}); await attendre(1); c.enqueue(o.subarray(i * P, ++i * P)); if (i >= total) c.close(); } })); };
@@ -96,11 +96,11 @@ describe('un chargement finit toujours', () => {
     await jouer(0.2, -60, -100, undefined, true); S.cache.clear();
     H.reseau = goutte(40, 3); const e = await jouer(60, ...PORTE, () => etat('royale') === 'echec'); expect(e).toBeGreaterThan(20); expect(e).toBeLessThan(26);
     H.reseau = bon; expect(await jouer(60, ...PORTE, ouverte('royale'))).toBeLessThan(31);
-  }, 60000);
+  });
   it('trois échecs : les essais s\'espacent, ils ne cessent pas', async () => {
     H.reseau = async () => new Response('', { status: 503 }); await jouer(100, ...PORTE); expect(S.demandes.length).toBe(3);
     await jouer(50, ...PORTE); expect(S.demandes.length).toBe(3); H.reseau = bon; expect(await jouer(200, ...PORTE, ouverte('royale'))).toBeLessThan(150); expect(S.demandes.length).toBe(4);
-  }, 60000);
+  });
 });
 
 describe('page en arrière-plan', () => {
@@ -108,12 +108,12 @@ describe('page en arrière-plan', () => {
     H.image = () => attendre(2); await jouer(1, ...PORTE); let rendre; const attente = new Promise(r => { rendre = r; }); H.image = () => attente;
     await absence(600); await jouer(5, ...PORTE); expect(etat('royale')).toBe('charge'); rendre();
     expect(await jouer(10, ...PORTE, ouverte('royale'))).toBeLessThan(3); expect([E('royale').echecs, S.demandes.length]).toEqual([0, 1]);
-  }, 60000);
+  });
   it('un transfert coupé par l\'absence repart tout de suite, sans compter d\'échec', async () => {
     let casser; H.reseau = () => new Promise((_, non) => { casser = non; }); await jouer(1, ...PORTE); await absence(600); H.reseau = bon; casser(new TypeError('Load failed'));
     expect(await jouer(10, ...PORTE, ouverte('royale'))).toBeLessThan(3); expect([E('royale').echecs, S.demandes.length]).toEqual([0, 2]);
     await rienNeFuit();
-  }, 60000);
+  });
 });
 
 describe('rebrousser chemin', () => {
@@ -125,10 +125,10 @@ describe('rebrousser chemin', () => {
     expect([etat('essai-a'), E('essai-a').echecs]).toEqual(['repos', 0]); H.reseau = bon;
     // et la suite s'ouvre toujours, une fois revenu
     expect(await jouer(10, ...PORTE, ouverte('royale'))).toBeLessThan(3); await jouer(2, 5, 300); expect(await jouer(10, 5, 620, ouverte('essai-a'))).toBeLessThan(3); await rienNeFuit();
-  }, 60000);
+  });
   it('au fond d\'essai-a : parti vers essai-b sans fin, le retour vers royale charge aussitôt', async () => {
     await entrer(); await jouer(6, 5, 620); await jouer(2, 0, 700); await jouer(2, 0, 830); await jouer(0.2, 0, 830);
     H.reseau = nom => (nom === 'essai-b' ? new Promise(() => {}) : bon(nom)); await jouer(1, 0, 920); expect([etat('essai-b'), etat('royale')]).toEqual(['charge', 'repos']);
     expect(await jouer(10, 0, 700, ouverte('royale'))).toBeLessThan(3); expect([etat('essai-b'), E('essai-b').echecs]).toEqual(['repos', 0]);
-  }, 60000);
+  });
 });
