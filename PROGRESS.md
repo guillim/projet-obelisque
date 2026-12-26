@@ -6847,6 +6847,10 @@ Page construite, vrai chargement en Chrome logiciel (100 s) : 42 phrases passée
 **Coût.** 150 tranches de 100 ms, une image entre chaque, Chrome logiciel, trois passages : l'écran ajoute 0,49 à 0,67 s aux 15 s (avant : 0,26 à 0,28). 41 calques (avant 35), 10 écrans de surface (avant 7). Page construite : + 3,9 Ko (4 084 484 → 4 088 420 octets).
 
 **Non vérifié.** iPhone ; puce graphique saturée : le compositeur peut sauter des images, rien ici ne l'empêche.
+
+**Voiture à l'envers (26 déc., propriétaire).** La carrosserie avait sa longue pente à l'arrière, et deux voitures et la trottinette roulaient vers la gauche sans être retournées, donc en marche arrière. Profil redessiné (capot long, habitacle reculé, coffre court, phare devant, feu rouge derrière) et miroir CSS pour le sens inverse. Regardé en gros plan dans Chrome et WebKit : barre, route dans les deux sens, looping (avant en tête).
+
+
 ## T471 — La carte de Paris (26 déc., builder-visual, branche `t471-carte`)
 **Fond.** `tools/map/carte.py` lit le contour de Paris (relation 7444, API OpenStreetMap) et quatre jeux de la Ville (`voie`, `plan-de-voirie-voies-deau`, `espaces_verts`, `plan-de-voirie-emprises-ilots-prives`), projette autour de l'obélisque au nord vrai, simplifie (Douglas-Peucker, 5,5 à 30 m selon la couche) et encode en écarts base 43. Overpass, essayé d'abord, était saturé (504). 12,5 Ko pour 5 000 points environ ; premier jet 18,1 Ko, réduit par des tolérances et des pas plus grands jusqu'à tenir sous 25 Ko de page avec le code.
 
