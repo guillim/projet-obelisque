@@ -81,6 +81,8 @@ export interface Crowd {
   loin?: [number, number, number, number];
   /** T270 : part sortie du sol (0 à 1) de chacun, pour les passants d'une zone qui paraissent en vue. */
   monte?: Float32Array;
+  /** T482 : première des places tenues par les gens des vitrines (comportements/enfants.ts), dessinés par personnages/enfants.ts. */
+  vitr?: number;
 }
 export interface Pusher { x: number; y: number; r: number }
 

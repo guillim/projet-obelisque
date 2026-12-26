@@ -6799,3 +6799,17 @@ Les temps viennent de passages alternés sous le verrou, avant la fusion de `mai
 
 ## T444 (fin) : fusion et départs essayés (26 déc.)
 Essais courts dans Chrome (rendu logiciel, 844 × 390, page construite, `#boucle` pour les crochets) : SE CONNECTER à deux pages sur le serveur local (chacune voit l'autre), sans serveur (message puis solo), JOUER dès son apparition puis marche et MONTER, `tex/` et `zones/` refusés, `tex/` sans réponse (abandon par fichier à 15 s), page cachée 8 s pendant le chargement : aucune erreur de page. JOUER apparaît entre 26 et 63 s selon l'essai (deux pages chargées à la suite pour les plus longs). Limite : B817. `zones/` n'est pas demandé au départ.
+
+
+## T482 — Des enfants devant les vitrines (26 déc., builder-visual, branche locale `t482-enfants`)
+**Fait.** Treize petites familles devant les dix vitrines relevées par T481 : `shared/comportements/enfants.ts` (places, gestes, regard), `personnages/enfants-corps.ts` (corps fait par le code à partir de h5 et f1), `personnages/enfants.ts` (deux lots). Ni rail ni estrade. Règles et décisions : `comportements.md`, `personnages.md`, `docs/lieux/haussmann.md`.
+
+**Première version, abandonnée.** Un rail bas solide à 1 m de la façade ; retiré quand les photos récentes n'en ont montré aucun. Les gens se tenaient les mains sur la main courante : ils se penchent, les mains au-dessus des genoux. Sans rail, une ligne de passants du boulevard passait à 11 cm d'un groupe : les lignes contournent maintenant leurs places (96 cm au plus près, 93 promeneurs).
+
+**Mesuré** (vitest, vrai rendu des personnages sans page) : pire vue le long du boulevard 4 669 triangles, 2 appels ; sauts par image, à 60 et 120 Hz, au plus 3,6 m/s pour une main, 1,0 pour un pied, 2,6 pour la tête ; en titubant, tombant et se relevant, au plus 6,8 m/s, os le plus bas à 2 cm du sol. Page : 4 080 258 octets avant, 4 103 995 après. Dans Chrome (rendu logiciel) : 46 et 45 appels en tout à deux vues de jeu, 128 programmes.
+
+**Essais qui savent échouer** (vus échouer) : sans fondu entre les gestes et la pose heurtée, sans contournement des passants, avec la frappe au sol permise sur un enfant, sans la vitesse bornée d'un enfant heurté. Le branchement sur l'ouverture du lieu (`pasVitrines`) n'a pas d'essai : vu en image seulement.
+
+**Pièges.** `jeu/foule.ts` est remplacé par un vide dans cinq essais : `specSkipEnf` y est ajouté. Une main qui vise le haut de la cuisse se referme entre les jambes : viser juste au-dessus du genou, vers le dehors.
+
+**Non vérifié.** iPhone, temps d'image, choc de voiture en image (seulement en essai), passage d'un niveau de détail image par image à la caméra de jeu.

@@ -22,9 +22,10 @@ export const acting = (a: Ped) => a.lock > 0 || lunging(a);
 // Debout et libre d'agir (sans compter les délais)
 // (au ballon, T25 : personne n'agit, il tient la ficelle)
 export const free = (a: Ped) => a.duo === 0 && a.down <= 0 && a.stag <= 0 && a.tk === 0 && a.tilt <= 0.3 && !acting(a) && a.fly.ph === 0;
-export const canPunch = (a: Ped) => free(a) && a.pcd <= 0;
-export const canTake = (a: Ped) => free(a) && a.tcd <= 0;
-export const canKick = (a: Ped) => free(a) && a.kcd <= 0;
+// T482 : un enfant ne frappe ni ne saisit personne
+export const canPunch = (a: Ped) => !a.enf && free(a) && a.pcd <= 0;
+export const canTake = (a: Ped) => !a.enf && free(a) && a.tcd <= 0;
+export const canKick = (a: Ped) => !a.enf && free(a) && a.kcd <= 0;
 
 function lungeTo(a: Ped, x: number, y: number, s: number): void {
   const L = a.lg, d = det.hypot(x - a.st.x, y - a.st.y);

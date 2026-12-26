@@ -19,7 +19,7 @@ vi.mock('../src/jeu/plaquage', () => ({ canAct: () => true, duoOf: () => null })
 vi.mock('../src/jeu/pnj', () => ({ ouEst: () => null, npcReady: () => false }));
 vi.mock('../src/jeu/emoticones', () => ({ npcReact: () => {} }));
 vi.mock('../src/jeu/temoins', () => ({ coupVu: () => {} }));
-vi.mock('../src/jeu/foule', () => ({ promoteFor: () => {}, specSkip: () => false }));
+vi.mock('../src/jeu/foule', () => ({ promoteFor: () => {}, specSkip: () => false, specSkipEnf: () => false }));
 vi.mock('../src/jeu/foule-memoire', () => ({ reagirFoule: () => {} }));
 vi.mock('../src/jeu/reseau', () => ({ get remotes() { return h.remotes; } }));
 

@@ -9,7 +9,7 @@ import { aloft, BAL_REACH_Z } from '@shared/balloon';
 import { dansLeDos } from '@shared/chute';
 import { EV_PUNCHED } from '@shared/emote';
 import { ACT_BODY, ACT_CROSS, ACT_FALL, ACT_HIT_BEND, ACT_HIT_CHEST, ACT_HIT_CHIN, ACT_HIT_HEAD, ACT_HIT_LEFT, ACT_HIT_LEG, ACT_HIT_RIGHT, ACT_HOOK, ACT_JAB, ACT_KICK, ACT_HIT_SOL, ACT_KICK_LOW, ACT_KICK_ROUND, ACT_KICK_SOL, ACT_PUNCH_SOL, ACT_UPPER, actDuration } from '../people';
-import { K_SOL, makeMoves, nextKick, nextPunch, P_SOL, reactOf, variant, versSol, type Moves } from '@shared/coups';
+import { K_LOW, K_SOL, makeMoves, nextKick, nextPunch, P_BODY, P_SOL, reactOf, variant, versSol, type Moves } from '@shared/coups';
 import { applyPunch, auSol, countPunch, memeNiveau, pickPunchTarget, staggerPed, pousseAuSol, punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP } from '@shared/punch';
 import { applyKick, countKick, KICK_IMPACT, pickKickTarget } from '@shared/kick';
 import { type DuoAnchor } from '@shared/duo';
@@ -101,13 +101,14 @@ const enVol = new Map<number, number>();
 export const enLAir = (id: number): void => { enVol.set(RK(id), nowMs + KICK_IMPACT * 1000); };
 export const vise = (k: number): boolean => impacts.some(m => m.to === k) || (enVol.get(k) ?? 0) > nowMs;
 // Un corps local frappe un autre corps local : délai, il se tourne vers lui et s'avance si besoin (shared/actor.ts), puis lance le geste (c < 0 : variante tirée)
+// T482 : à un enfant, les gestes les plus bas : le poing au buste, le pied aux jambes
 export function strike(from: number, to: number, c = -1, joue?: 1 | 2): void {
-  const a = bodyOf(from), b = bodyOf(to); if (auSol(b)) { frappeAuSol(from, to, false); return; } beginPunch(a, b.st.x, b.st.y); if (c < 0) c = pickPunch(from);
+  const a = bodyOf(from), b = bodyOf(to); if (auSol(b)) { frappeAuSol(from, to, false); return; } beginPunch(a, b.st.x, b.st.y); if (b.enf) c = P_BODY; else if (c < 0) c = pickPunch(from);
   setAct(from, hitAct(false, c)); impacts.push({ at: nowMs + PUNCH_IMPACT * 1000, from, to, c, kick: false, joue });
 }
 // Même chose avec un coup de pied : appui sur une jambe, pas vers la cible si elle est un peu loin (shared/actor.ts)
 export function kickBy(from: number, to: number, c = -1, joue?: 1 | 2): void {
-  const a = bodyOf(from), b = bodyOf(to); if (auSol(b)) { frappeAuSol(from, to, true); return; } beginKick(a, b.st.x, b.st.y); if (c < 0) c = pickKick(from);
+  const a = bodyOf(from), b = bodyOf(to); if (auSol(b)) { frappeAuSol(from, to, true); return; } beginKick(a, b.st.x, b.st.y); if (b.enf) c = K_LOW; else if (c < 0) c = pickKick(from);
   setAct(from, hitAct(true, c)); impacts.push({ at: nowMs + KICK_IMPACT * 1000, from, to, c, kick: true, joue });
 }
 // Sur une personne au sol, le coup part vers le bas (pied, ou poing un genou à terre) ; elle glisse un peu et se relève à son heure

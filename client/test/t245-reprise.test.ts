@@ -85,7 +85,7 @@ describe('liste des états (Couche.etat, `etats` de rendu.ts)', () => {
       // bouchées comptées par crêpe dessinée (makeMorsures), pas par la pose ; suite de tirages du clignement, propre à la place
       'crepe.ts': ['vu', 'pris'], 'visage.ts': ['seed'],
       // l'habit (look) et ce que commit refait à chaque image
-      'rendu.ts': ['eff', 'genre', 'corpsN', 'attDep', 'tenRang', 'ten', 'codeJ', 'prof', 'col', 'nearD', 'cand', 'crowdD', 'palier', 'hors'],
+      'rendu.ts': ['eff', 'genre', 'corpsN', 'attDep', 'tenRang', 'ten', 'codeJ', 'prof', 'col', 'nearD', 'cand', 'crowdD', 'caches', 'palier', 'hors'],
     };
     let vus = 0;
     for (const [chemin, source] of Object.entries(SOURCES)) {

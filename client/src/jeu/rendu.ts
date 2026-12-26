@@ -1,4 +1,5 @@
 // Rendu d'une image : cœurs, ballons, joueurs distants, champ, secousse, caméra.
+import { JAMBE_ENFANT } from '../personnages/enfants';
 import { hypot } from '@shared/maths';
 import './hud';
 import * as THREE from 'three';
@@ -283,7 +284,7 @@ export function render(alpha: number, dt: number): void {
     const danse = !enNoel() && i < goals.n && auPublic(goals, i) && !an && p.amp < 0.05 && !((posing.get(PEDK(i)) ?? 0) > nowMs);
     const tel = enNoel() ? undefined : telPed(i, !!an || parle || danse, nowMs);
     const q = posee(SLOT_PED + i), g = grimpeurs.g[i];
-    q.tel = tel; q.x = p.st.x; q.y = p.st.y; q.h = p.st.h; q.phase = p.phase; q.speed = p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp; q.lift = p.z + p.fly.alt - perche(g, p.fly);
+    q.tel = tel; q.x = p.st.x; q.y = p.st.y; q.h = p.st.h; q.phase = p.phase; q.speed = (p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp) / (p.enf ? JAMBE_ENFANT : 1); q.lift = p.z + p.fly.alt - perche(g, p.fly);
     q.floor = truckFloor(p.st.x, p.st.y) + perche(g, p.fly) - (1 - kl) * ENFOUI; q.grimpe = vueDe(g); q.pente = penteDe(g, p.fly, p.st.x, p.st.y); q.elan = elanDe(g);
     q.hang = holding(p.fly) ? 1 : 0; q.tilt = p.tilt; q.avant = p.av === 1; q.hug = (posing.get(PEDK(i)) ?? 0) > nowMs; q.avec = hugSlot(PEDK(i)); q.lull = p.lull > 0; q.act = an?.act; q.actT = an?.actT;
     q.angry = angry(minds[i]); q.smile = (minds[i].fr > 0 || sf === 2 || hd !== 0) && !angry(minds[i]); q.crowd = queued; q.hold = crepes.hold[i] > 0;

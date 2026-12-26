@@ -9,6 +9,7 @@ import { AIRES, bornerCorps } from '@shared/zones';
 import { boxU, boxV, pushFromProps, STATICS, turnX, turnY } from '@shared/world';
 import { nearCrowd, rejoin, specX, specY, SPEC_N, SPEC_R, stepCrowd, type Pusher } from '@shared/concert';
 import { stepAmbient, surTrajet } from '@shared/ambiance';
+import { placeEnfant } from '@shared/comportements/enfants';
 import { lever, touches, type Assis } from '@shared/comportements/assis';
 import { assisHeurtes, coteHeurt, jetAssis, placeLevee, type Corps, type Sortie } from '@shared/comportements/lever';
 import { seLever } from './vie-zones';
@@ -68,17 +69,20 @@ function sortie(s: Assis, cote = 0): Sortie | null {
 export function deboutDe(i: number): Corps | null { const s = crowd.assis?.[i]; if (!s) return null; const q = sortie(s); return q ? { x: q.x, y: q.y } : { x: s.sx, y: s.sy }; }
 // T352 : qui est en train de se rasseoir ne cède pas sa place non plus
 const occupe = (p: number) => enGeste(p) || seRassied(p);
+/** T482 : qui n'est ni saisi ni câliné : un absent, ou un enfant. */
+export const specSkipEnf = (i: number) => specSkip(i) || placeEnfant(crowd, i);
 export function promote(i: number, motif = 2, cote = 0): number {
   if (i < 0 || i >= crowd.n) return -1;
   let k = promo.indexOf(i); if (k >= 0) { rappeler(k, motif); return PED_AMB + k; }
   k = promo.indexOf(-1);
   if (k < 0) { k = aCeder(motif, occupe, ecartPlace, reculCamera); if (k < 0) return -1; rendre(k); }   // personne à déloger : il reste dans la foule
   const p = PED_AMB + k, q = peds[p], st = q.st;
-  Object.assign(q, makeBody(st), { zone: 3, speed: 1.1 });
+  const enf = placeEnfant(crowd, i), calme = minds[p].calm && !q.enf || enf;
+  Object.assign(q, makeBody(st), { zone: 3, speed: 1.1, enf });
   // T280 : assis, il est pris devant son siège (T341 : ou à côté, là où il y a la place)
   const siege = crowd.assis?.[i], ou = siege ? sortie(siege, cote) ?? (cote ? sortie(siege, -cote) : null) ?? { x: siege.sx, y: siege.sy, t: 0 } : null;
   st.x = ou ? ou.x : specX(crowd, i); st.y = ou ? ou.y : specY(crowd, i); st.h = crowd.h[i]; st.vx = st.vy = 0;
-  Object.assign(minds[p], makeMind(9001 + i * 31, minds[p].calm)); pedAct[p] = -1; habiller(i, k, motif);
+  Object.assign(minds[p], makeMind(9001 + i * 31, calme)); pedAct[p] = -1; habiller(i, k, motif);
   promo[k] = i; promoCalm[k] = 0; crowd.out[i] = 1;
   concertView.look(SLOT_PED + p, i);
   // B197 : il sort de la foule au même endroit de sa foulée que le corps qu'il quitte (place de détail ou corps de foule)

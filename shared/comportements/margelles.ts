@@ -49,7 +49,7 @@ export const fontaineDe = (s: { x: number; y: number }): number =>
 
 /** La foule `c` agrandie des gens des margelles, à la suite de ceux d'ambiance, qu'elle ne change pas. Avant `reserver` des zones. */
 export function asseoirPlace(c: AmbCrowd): AmbCrowd {
-  const l = assisMargelles(), out = reserver(c, l.length), g = out.grid;
+  const l = assisMargelles(), out = reserver(c, l.length, 0), g = out.grid;
   out.amb.fin = out.n;
   installerAssis(out, c.n, l);
   // la zone ne se ferme pas sur eux : `sieges` ne tient que les sièges d'une zone

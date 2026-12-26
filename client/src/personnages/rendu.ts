@@ -38,6 +38,7 @@ import { ORDRE, type Ctx, type Etape, type Etat, type Noyau, type Pose } from '.
 import { COUCHES } from './registre';
 import { YCC_GLSL } from '../ycc';
 import { envoyerLignes } from './envoi';
+import { creerEnfants, type CorpsPose, type Enfants } from './enfants';
 import { MOTIF_JOUEUR, TENUE_GLSL, corpsMotif, coupeSecours, coupeTenue, grainePromeneur, graineTenue, mesurerMotif, motifDe } from './motifs';
 import { DEGAGE_S, PRISE_S, accessoires } from './accessoires';
 import { CHARGE_D, CRANS, cranDe, reglage, suivre, type Reglage } from './charge';
@@ -64,6 +65,8 @@ export interface CrowdMesh {
   loin: Silhouettes['add'];
   /** T280 : une personne assise (mêmes arguments que `add`, sans ombre au sol : son siège a la sienne). */
   assis(slot: number, tier: number, x: number, y: number, g: number, h: number, phase: number, ten: Float32Array, o: number): void;
+  /** T482 : les gens des vitrines (enfants.ts) ; leurs ombres entre begin() et end(). */
+  enfants: Enfants;
   /** Fin de l'image : visible = la foule est dans le champ (sinon rien n'est dessiné). */
   end(visible: boolean): void;
   drawn(): number; tris(): number;
@@ -97,6 +100,10 @@ export interface People {
   aveugle(): boolean;
   /** Tests : changement de corps en fondu en cours (personne, avancement de 0 à 1). */
   enFondu(): { i: number; k: number } | null;
+  /** T482 : la personne i est dessinée ailleurs (enfants.ts) : elle garde sa pose, sans corps ni ombre ici. */
+  ailleurs(i: number, oui: boolean): void;
+  /** Sa dernière pose (rotations, places, repos, corrections et racine) ; null : cachée, ou dessinée ici. */
+  corpsPose(i: number): CorpsPose | null;
   /** T398 : part effacée (0 à 1) de la personne i, qui passe contre l'objectif devant le joueur (proximite.ts). */
   voile(i: number): number;
   /** Tests : corps dessinés à la place de la personne i (deux le temps d'un fondu). */
@@ -536,6 +543,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       Rm.makeRotationY(rh); if (lean !== 0 || pitch !== 0) Rm.multiply(T.makeRotationFromEuler(e.set(-lean * (1 - 0.5 * rk), 0, -pitch, 'YXZ'))); if (tenRang[i] >= 0 && eff[i] >= PROFILE_COUNT) Rm.scale(V3.set(ten[i * 12 + 11], ten[i * 12 + 10], ten[i * 12 + 11]));
       Rm.setPosition(rx, (q.lift ?? 0) * (cx.tombe === 1 ? FALL_LIFT : 1) + g0, -ry);
       if (q.wagon) { Rm.copy(q.wagon); if (tenRang[i] >= 0 && eff[i] >= PROFILE_COUNT) Rm.scale(V3.set(ten[i * 12 + 11], ten[i * 12 + 10], ten[i * 12 + 11])); }   // assis dans un manège, tête en bas s'il le faut
+      const ab = absents[i]; if (ab) { ab.R = R; ab.C = cx.C; ab.M.copy(Rm); for (let b = 0; b < NB; b++) { ab.Q[b].copy(Q[b]); ab.P[b].copy(P[b]); } }
       const o = i * NB * 12;
       for (let b = 0; b < NB; b++) {
         M.compose(P[b], Q[b], ONE); T.makeTranslation(-R[b].x, -R[b].y, -R[b].z); M.multiply(T).premultiply(Rm);
@@ -552,6 +560,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   ];
   // La pose qu'on vient de calculer, reportée sur le corps qui arrive (mêmes rotations, ses os, le pied le plus bas à la même
   // hauteur), pour les FONDU_S secondes où les deux sont dessinés ; Rm est la racine de cette personne
+  // T482 : par personne dessinée ailleurs, la pose de cette image
+  const absents: (CorpsPose | undefined)[] = [], caches = new Uint8Array(n);
   const Q2 = new THREE.Quaternion(), P2 = Array.from({ length: NB }, () => new THREE.Vector3());
   const autreCorps = (i: number, e: number, R: THREE.Vector3[], C: THREE.Quaternion[]) => {
     const R2 = rest[e], C2 = corr[e], Qs = Q.map((q, b) => Q2.copy(C[b]).invert().premultiply(q).multiply(C2[b]).clone());
@@ -586,7 +596,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   // FONDU_FOULE_MS (un fondu de couleur sur la même forme, pas un saut) ; posé avant le départ, tout de suite
   const FONDU_FOULE_MS = 600, cartesFoule = new Map<number, { k: CartesProche; t0: number }>(); let matsFoule: THREE.Material[] = [], fonduFoule = false;
   // T371 : modèles déjà posés (rang → géométrie), et ce que crowd() fait de chacun : son niveau fin
-  const modsFoule = new Map<number, Proche>(); let finFoule: (rang: number, mod: Proche) => void = () => {};
+  const modsFoule = new Map<number, Proche>(); let finFoule: (rang: number, mod: Proche) => void = () => {}, enfants: Enfants | null = null;
   const texturerFoules = () => { const t = performance.now(); fonduFoule = false;
     matsFoule.forEach((m, j) => { const c = cartesFoule.get(FOULE[j % FOULE.length].rang); if (!c) return; const k = Math.min(1, (t - c.t0) / FONDU_FOULE_MS); if (k < 1) fonduFoule = true; texturerFoule(m, c.k.c, c.k.r, k); }); };
   // Avant-bras et main : la correction au plus court laisse libre la torsion autour de l'os, et la pose de repos du modèle
@@ -630,6 +640,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       tenRang[i] = tenue ? tenue.rang : -1; if (tenue) ten.set(tenue.t.subarray(tenue.o, tenue.o + 12), i * 12);
       eff[i] = cible(i); codeJ[i] = codeJoueur(shirt, prof[i]); c.setHex(shirt); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; },
     hide(i) { vis[i] = 0; wasFar[i] = 0; },
+    ailleurs(i, oui) { if (!oui) delete absents[i]; else absents[i] ??= { Q: Q.map(q => q.clone()), P: P.map(p => p.clone()), R: rest[eff[i]], C: corr[eff[i]], M: new THREE.Matrix4() }; },
+    corpsPose: i => vis[i] ? absents[i] ?? null : null,
     os(i, b, out, repos) {
       if (!vis[i] || lent[i] > LENTILLE.tenu) return false; const k = (i * NB + b) * 12, m = mats; repos.copy(rest[eff[i]][b]);
       out.set(m[k], m[k + 1], m[k + 2], m[k + 3], m[k + 4], m[k + 5], m[k + 6], m[k + 7], m[k + 8], m[k + 9], m[k + 10], m[k + 11], 0, 0, 0, 1); return true;
@@ -679,6 +691,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       for (let k = 0; k < nE; k++) etapes[k].run(x);
     },
     commit(cx, cz, cam) {
+      for (let i = 0; i < n; i++) { caches[i] = absents[i] ? vis[i] : 0; if (caches[i]) vis[i] = 0; }
       suivreLumiere(scene); corpsN.fill(0); objets.debut(); vifs?.debut(); let nh = 0;
       for (const pm of meshes) for (const m of pm) { m.im.count = 0; if (m.pres) m.pres.d = Infinity; }
       let ns = 0, nc = 0;
@@ -802,6 +815,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       for (const pm of meshes) for (const m of pm) { if (!m.paire.length) continue; let t = 0; for (let j = 0; j < m.im.count; j++) if (m.fondu.array[j] !== 0) t = 1;
         [m.im, ...(m.plus ?? [])].forEach((im, j) => { if (im.material !== m.paire[j][t]) im.material = m.paire[j][t]; });
         if (m.im.count) m.fondu.needsUpdate = true; }
+      for (let i = 0; i < n; i++) if (caches[i]) vis[i] = 1;
       for (let k = 0; k < lots.length; k++) lots[k]();
       for (const pm of meshes) for (const m of pm) { if (m.im.count && m.paire.length) { envoyerLignes(m.bones, m.im.count, ROW); m.shirt.needsUpdate = true; if (m.ex) m.ex.needsUpdate = true; if (m.bas) m.bas.needsUpdate = true; if (m.chev) m.chev.needsUpdate = true; }
         m.ombres = m.im.count; m.im.count = m.vus; if (m.plus) for (const e of m.plus) e.count = m.vus; }
@@ -827,7 +841,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       variantes.forEach(([hex, peau], j) => { if (hex === null) vari[j * 4] = -1; else { cv.setHex(hex); vari.set([cv.r, cv.g, cv.b], j * 4); } vari[j * 4 + 3] = peau; });
       mod.poing = mesurerPoing(mod.pos, mod.bi, mod.bw, mod.listes.find(l => !l.coupe)!.idx[0], mod.joints, OS_MAINS, OS_AVANT_BRAS)?.u; poingsU.push(mod.poing ?? POING_NUL);
       const C0 = corriger(mod.joints), pf = meshes.length; objets.modele(pf - PROFILE_COUNT, mod, rang); rest.push(mod.joints); corr.push(C0); hautProche.push(mod.hauteur);
-      aligner(C0, mod.joints, ha => paume([mod], ha, mod.joints[ha])); finFoule(rang, mod);
+      aligner(C0, mod.joints, ha => paume([mod], ha, mod.joints[ha])); finFoule(rang, mod); enfants?.fin(rang, mod, C0, cartes);
       const slot = slotDe[pf] = FOULE.findIndex(mo => mo.rang === rang);
       // T391 : le troisième niveau est la liste du niveau fin de la foule (mêmes sommets, mêmes textures, sans les triangles qui ne se voient pas à 7 m)
       const loin = mod.listes.map(l => { const f = slot >= 0 ? listeFine(mod, slot, l.coupe) : null; return f?.length ? f : l.idx[2]; });
@@ -893,6 +907,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           bake(R, C, cl, fixe ? 0 : f / F * cl.n, data, (s * par + base[ATT_BOUCLES + l] + f) * ROW, cl, 0, 0, () => { decollerBras(Q, zA, 1); const g = (l - parle) % nS; if (l >= parle) poserParole(Q, zA, g >> 1, (g & 1) + (f + 0.5) / F, c, 1); else if (l >= 2) poserAttitude(Q, zA, a, c, fixe ? (f + 0.5) / F : 1); ecarterJambes(Q, zA); }); });
         for (let f = 0; f < ASSIS_F; f++) bake(R, C, CLIPS.idle, f / ASSIS_F * CLIPS.idle.n, data, (s * par + base[ASSIS] + f) * ROW, CLIPS.idle, 0, 0, () => poserAssis(Q, B));
       });
+      enfants = creerEnfants(scene, geos, (s, os) => { const mo = FOULE[s], corps = corpsMotif(mo.joints[B.upperarm_l]); return crowdMat(os, mo.lum, scene, corps, mesurerMotif(mo.rang, geos[s][0], corps), false, coupeTenue(mo.rang), mo.rang); }, PLAN_FOULE,
+        s => { const R = FOULE[s].joints.map(j => new THREE.Vector3(j[0], j[1], j[2])), C = corriger(R); aligner(C, R, (_, cote) => new THREE.Vector3().fromArray(FOULE[s].paumes[cote])); return C; });
       const bones = new THREE.DataTexture(data, NB * 3 + 1, rows, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true; const uVifs = new THREE.Vector2(fixes - 0.5, 0); bones.userData = { vifs: uVifs };
       // T391 : au bout de la table, une ligne par promeneur dessiné ici, seule partie renvoyée au GPU ensuite (la table d'abord, en entier)
       let envoyee = false; bones.onUpdate = () => { envoyee = true; };
@@ -962,6 +978,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           at(gauche ? B.hand_l : B.hand_r, out); at(gauche ? B.lowerarm_l : B.lowerarm_r, handTmp); at(B.head, yeux).y += 0.09; out.addScaledVector(handTmp.sub(out).normalize(), -0.085); if (sens) sens.copy(handTmp).negate();
         },
         fin: pretFin,
+        enfants,
         begin() { for (const m of ms) m.k = 0; crowdBlobs = 0; sil.begin(); if (fonduFoule) texturerFoules(); },
         loin: sil.add,
         add(slot, tier, x, y, g, h, loop, phase, ten, o, tache = tier === 0 ? 1 : 0) {

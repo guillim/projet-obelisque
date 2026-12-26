@@ -75,8 +75,10 @@ function emotePosTete(k: number): [number, number, number] | null {
 function emotePos(k: number): [number, number, number] | null { if (autreQue(k)) return null; const p = emotePosTete(k); if (p) p[2] += bulleHaut(k); return p; }
 // Un personnage non joueur répond après un court délai : toujours à un geste reçu (câlin, coup, plaquage), au plus toutes les 4 s à un émoji vu de près
 function npcSay(key: number, e: number, delay: number, seen = false): void {
+  // T482 : un enfant heurté ne dit rien
+  const i = pedOfHug(key); if (i >= 0 && peds[i].enf) return;
   if (e < 0 || (seen && nowMs - (npcEmo.get(key) ?? -1e9) < 4000)) return;
-  npcEmo.set(key, nowMs); const i = pedOfHug(key); if (i >= 0) marquer(i);   // T401 : une bulle écarte d'une bagarre
+  npcEmo.set(key, nowMs); if (i >= 0) marquer(i);   // T401 : une bulle écarte d'une bagarre
   emoLater.push({ at: nowMs + delay, key, e, qui: occupant(key) });
 }
 export function npcDit(key: number, e: number): void { npcSay(key, e, 500); }   // T314 : reconnaissance, protestation
