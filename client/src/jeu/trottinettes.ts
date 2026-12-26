@@ -39,6 +39,8 @@ export interface Trottinettes {
   debut(cam: THREE.Camera): void;
   /** Genre (rang de GENRES), numéro (sa teinte), (x, y) sim, cap h, roulis (0 : droite), hauteur du sol sous lui (absente : celle du sol). */
   poser(genre: number, id: number, x: number, y: number, h: number, roulis: number, sol?: number): void;
+  /** La seule tache de contact, pour un engin dessiné ailleurs (scooter ou moto de la place : decor/deux-roues.ts). */
+  tache(x: number, y: number, h: number, sol?: number): void;
   fin(): void;
 }
 /** Un maillage instancié par genre (un appel de dessin chacun, seulement s'il y en a un dans le champ) et une tache de contact sous chaque. */
@@ -69,6 +71,10 @@ export function buildTrottinettes(scene: THREE.Scene): Trottinettes {
       if (g.ids[g.n] !== id) { g.ids[g.n] = id; g.im.setColorAt(g.n, C.setHex(g.d.teintes[id % g.d.teintes.length])); g.couleur = true; }
       E.set(0, h, 0); t.im.setMatrixAt(n, M.compose(P, Q.setFromEuler(E), S.set(g.d.tache[0], 1, g.d.tache[1])));
       g.n++; n++;
+    },
+    tache(x, y, h, sol = groundAt(x, y)) {
+      if (n >= total) return; boule.center.set(x, sol + 0.6, -y); boule.radius = 1.5; if (boule.center.distanceToSquared(oeil) > PORTEE * PORTEE || !frustum.intersectsSphere(boule)) return;
+      E.set(0, h, 0); t.im.setMatrixAt(n++, M.compose(P.set(x, sol, -y), Q.setFromEuler(E), S.set(2, 1, 0.55)));
     },
     fin() {
       for (const g of l) { g.im.count = g.n; g.im.visible = g.n > 0; if (g.n) g.im.instanceMatrix.needsUpdate = true; if (g.couleur) g.im.instanceColor!.needsUpdate = true; }

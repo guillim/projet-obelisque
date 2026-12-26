@@ -1,4 +1,4 @@
-// T170 (relecture) : qui peut se trouver sur la piste de ski, au stand de tir (B400) ou sur la piste des éléphants, et où sont les promeneurs
+// T170 (relecture) : qui peut se trouver sur la patinoire de Noël, dans un objet du décor (B400) ou sur la piste des éléphants, et où sont les promeneurs
 // au retour. Les vrais modules jeu/noel.ts, jeu/elephants.ts et jeu/foule.ts, avec la vraie foule et les vrais pas ; page et rendu remplacés.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRENDRE } from '@shared/crepes';
@@ -6,7 +6,7 @@ import { knockPed, stepPeds, zoneAt } from '@shared/peds';
 import { K_CONCERT, stepGoals } from '@shared/but';
 import { DV_MAX, surTrajet } from '@shared/ambiance';
 import { specX, specY, SPEC_R } from '@shared/concert';
-import { cerclesNoel, dansCouloir, horsCouloir, STAND, surParcours } from '@shared/noel';
+import { cerclesNoel, occupe, surGlace } from '@shared/noel';
 import { surPiste } from '@shared/playa';
 import { STATICS } from '@shared/world';
 import type { Factice } from './monde-factice';
@@ -23,7 +23,7 @@ vi.mock('../src/jeu/plaquage', async () => { const { knockPed } = await import('
 vi.mock('../src/decor/nuit', () => ({ heureNuit: () => H.nuit ? H.t : -1, basculerNuit: (_s: unknown, _r: unknown, n: boolean) => { H.nuit = n; }, expoBase: () => 1, preparerNuit: () => true }));
 vi.mock('../src/decor/cabines', () => ({ vuePassage: null }));
 vi.mock('../src/jeu/calins', () => ({ lulled: () => false, posing: new Map(), PEDK: (i: number) => i }));
-vi.mock('../src/decor/noel', () => ({ amorcer: rien, basculerNoel: (_s: unknown, _r: unknown, n: boolean) => { H.noel = n; }, preparerNoel: () => true, enNoel: () => H.noel, heureNoel: () => H.noel ? H.t : -1 }));
+vi.mock('../src/decor/noel', () => ({ amorcer: rien, basculerNoel: (_s: unknown, _r: unknown, n: boolean) => { H.noel = n; }, preparerNoel: () => true, enNoel: () => H.noel, heureNoel: () => H.noel ? H.t : -1, heureTraineau: (t: number) => t }));
 vi.mock('../src/densite', () => ({ fleeBonus: () => 0 }));
 vi.mock('../src/equipement', () => ({ construireEquipement: function* () { return { objets: [], debut: rien, fin: rien, poser: rien }; } }));
 vi.mock('../src/audio', () => ({ crisse: rien, grelots: rien, thud: rien, grondement: rien, barrit: rien, petard: rien, souffle: rien }));
@@ -77,51 +77,26 @@ describe('au public du concert pendant un changement de monde (T311)', () => {
   });
 });
 
-describe('monde de Noël : la piste et le couloir de tir restent libres (B400)', () => {
-  it('150 s : personne de la foule sur le parcours, aucun promeneur dans le couloir de tir', () => {
+describe('monde de Noël : la glace est aux patineurs (B400)', () => {
+  it('150 s : personne de la foule posé sur la patinoire ni dans un objet ; les promeneurs y patinent', () => {
     noel(true);
-    expect(nAbsents()).toBeGreaterThan(20); expect(nAbsents()).toBeLessThan(45);
-    let foule = 0, couloir = 0, bouge = 0;
+    expect(nAbsents()).toBeGreaterThan(8); expect(nAbsents()).toBeLessThan(90);
+    let foule = 0, glace = 0, n = 0, bouge = 0;
     for (let k = 0; k < 150 * 60; k++) {
-      pas(); if (k % 12 === 0) foule = Math.max(foule, vus(surParcours).length);
-      for (const p of M.pedSt) { if (dansCouloir(p.x, p.y)) couloir++; bouge += Math.hypot(p.vx, p.vy) * M.DT; }
+      pas(); if (k % 12 === 0) foule = Math.max(foule, vus(occupe).length);
+      for (const p of M.pedSt) { bouge += Math.hypot(p.vx, p.vy) * M.DT; if (k > 40 * 60 && k % 30 === 0) { n++; if (surGlace(p.x, p.y)) glace++; } }
     }
     noel(false);
     expect(bouge).toBeGreaterThan(5000);   // témoin : ils patinent vraiment (m, à eux tous)
-    expect(foule).toBe(0); expect(couloir).toBe(0);
-  });
-  it('jetés autour du stand, ou dedans, ils en ressortent et le contournent ; sans la règle, ils le traversent', () => {
-    const essai = (regle: boolean) => { let dedans = 0, reste = 0;
-      const lieux = [[STAND.x + 6, -14], [STAND.x + 4, -62.5], [STAND.x + 12, -40], [STAND.x - 12, -40], [STAND.x + 3, -40]];
-      lieux.forEach(([x, y], n) => { for (const [cx, cy] of [[0, 0], [59, -36], [90, -10], [40, 30]]) { const s = { x, y }; let entre = false;
-        for (let k = 0; k < 60 * 60; k++) { const d = Math.hypot(cx - s.x, cy - s.y); if (d < 0.5) break; const q = { dx: (cx - s.x) / d, dy: (cy - s.y) / d, speed: 2 }; if (regle) horsCouloir(s.x, s.y, q);
-          s.x += q.dx * q.speed / 60; s.y += q.dy * q.speed / 60; if (dansCouloir(s.x, s.y) && (n !== 4 || k > 6 * 60)) entre = true; }
-        if (entre) dedans++; if (dansCouloir(s.x, s.y)) reste++; } });
-      return [dedans, reste]; };
-    expect(essai(true)).toEqual([0, 0]); expect(essai(false)[0]).toBeGreaterThan(4);
-  });
-  it('dans le jeu : un patineur jeté derrière le pas de tir, et un poursuivant, font le tour du couloir', () => {
-    noel(true); const s = M.pedSt[0], u = M.pedSt[1]; s.x = STAND.x + 7; s.y = -61.5; u.x = STAND.x + 12; u.y = -40; s.vx = s.vy = u.vx = u.vy = 0;
-    H.ordre = i => { if (i !== 1) return null; const d = Math.hypot(u.x - 30, u.y + 5); return { dx: (30 - u.x) / d, dy: (-5 - u.y) / d, speed: d > 1 ? 2.5 : 0 }; };   // il vise un point de l'autre côté du couloir
-    let dedans = 0; for (let k = 0; k < 40 * 60; k++) { pas(); if (dansCouloir(s.x, s.y) || dansCouloir(u.x, u.y)) dedans++; } H.ordre = null; noel(false);
-    expect(dedans).toBe(0); expect(s.x).toBeLessThan(STAND.x - 8.5); expect(u.x).toBeLessThan(STAND.x - 8.5);
-  });
-  it('un ami qui me rejoint au pas de tir en venant du nord ne mord pas sur le couloir', () => {
-    noel(true); const s = M.pedSt[2]; let dedans = 0, arrives = 0;
-    for (const [x, y] of [[STAND.x, 2], [STAND.x + 1, -8], [STAND.x - 5, 0], [STAND.x + 7, -5], [STAND.x + 14, -6], [STAND.x - 13, -4]]) for (const v of [2, 3.2, 4.5]) {
-      const but = { x: STAND.x - 1.6, y: STAND.y0 - 0.6 }; Object.assign(s, { x, y, vx: 0, vy: -v });
-      H.ordre = i => { if (i !== 2) return null; const d = Math.hypot(but.x - s.x, but.y - s.y); return { dx: (but.x - s.x) / d, dy: (but.y - s.y) / d, speed: d > 1.6 ? v : 0 }; };
-      for (let k = 0; k < 40 * 60; k++) { pas(); if (dansCouloir(s.x, s.y)) dedans++; }
-      if (Math.hypot(but.x - s.x, but.y - s.y) < 3) arrives++; }
-    H.ordre = null; noel(false); expect(dedans).toBe(0); expect(arrives).toBe(18);
+    expect(foule).toBe(0); expect(glace / n).toBeGreaterThan(0.35);
   });
   it('un promeneur servi à l\'instant reste au comptoir pendant que la crêpe passe dans sa main, puis repart en patins (B313)', () => {
     noel(true); const p = M.peds[4]; Object.assign(p.st, { x: -20, y: 20, vx: 0, vy: 0 }); M.crepes.hold[4] = 20; p.wait = PRENDRE;
     const x0 = p.st.x, y0 = p.st.y; for (let t = 0; t < PRENDRE - 0.05; t += M.DT) pas(); expect(Math.hypot(p.st.x - x0, p.st.y - y0)).toBeLessThan(0.1);
     for (let t = 0; t < 4; t += M.DT) pas(); expect(Math.hypot(p.st.x - x0, p.st.y - y0)).toBeGreaterThan(1); M.crepes.hold[4] = 0; noel(false);
   });
-  it('quelqu\'un sorti de la foule pour un geste ne revient pas prendre une place sur la piste', () => {
-    const i = Array.from({ length: M.crowd.n }, (_, k) => k).find(k => !M.crowd.amb.kind[k] && surParcours(M.crowd.hx[k], M.crowd.hy[k]))!;
+  it('quelqu\'un sorti de la foule pour un geste ne revient pas prendre une place sur la glace', () => {
+    const i = Array.from({ length: M.crowd.n }, (_, k) => k).find(k => !M.crowd.amb.kind[k] && occupe(M.crowd.hx[k], M.crowd.hy[k]))!;
     const p = promote(i); knockPed(M.peds[p], 1, 0); M.minds[p].fr = 1; noel(true); let vu = 0;   // un ami : il me suit dans l'autre monde
     for (let k = 0; k < 30 * 60; k++) { pas(); if (k === 60) M.minds[p].fr = 0; if (!M.crowd.out[i]) vu++; }
     noel(false); const q = promote(i); expect(q).toBe(p); M.promo[p - M.PED_AMB] = -1; M.crowd.out[i] = 0;
@@ -158,7 +133,7 @@ describe('éléphants de la nuit et foule', () => {
     M.promo.fill(-1); H.nuit = false; expect(pire).toBeLessThan(0.05);
   });
   it('par la porte, d\'un monde à l\'autre : la piste de chacun est libre, et la foule entière revient de jour', () => {
-    const suite: [Parameters<typeof changerMonde>[0], (x: number, y: number) => boolean][] = [['nuit', surPiste], ['noel', surParcours], ['nuit', surPiste], ['jour', () => false]];
+    const suite: [Parameters<typeof changerMonde>[0], (x: number, y: number) => boolean][] = [['nuit', surPiste], ['noel', occupe], ['nuit', surPiste], ['jour', () => false]];
     for (const [m, libre] of suite) { changerMonde(m); const l = new Set(vus(() => true)), genants = surTrajet(M.crowd, libre); expect(genants.length > 0, m).toBe(m !== 'jour'); expect(nAbsents(), m).toBe(genants.length); expect(genants.filter(i => l.has(i)), m).toEqual([]); }
   });
   it('le public du concert est hors de leur portée', () => { for (let i = 0; i < M.crowd.amb.n0; i++) for (const d of [0, 5, 10]) expect(surPiste(M.crowd.hx[i], M.crowd.hy[i] + d)).toBe(false); });

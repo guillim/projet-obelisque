@@ -140,6 +140,8 @@ export interface RenduDeuxRoues {
   pres: THREE.Mesh; loin: THREE.Mesh;
   /** À chaque image : t (s), position du joueur. Rend vrai si un tampon a été réécrit. */
   maj(t: number, px: number, py: number): boolean;
+  /** Pose le deux-roues i qu'on a pris (jeu/rendu.ts) : place, cap, roulis (rad). Il ne suit plus son mobilier. */
+  placer(i: number, x: number, y: number, h: number, roulis: number): void;
   /** Niveau de chacun (vrai : proche), pour les essais. */
   proches: readonly boolean[];
 }
@@ -165,6 +167,8 @@ export function batirDeuxRoues(props: readonly Prop[], sol: (x: number, y: numbe
     const mesh = new THREE.Mesh(geo, vcMetal); mesh.name = k ? 't325-loin' : 't325-pres'; mesh.matrixAutoUpdate = false; mesh.castShadow = false;
     return { v0, pos, nor, aPos, aNor, index, geo, mesh };
   };
+  // place de chacun à cet instant (px, py), et ce que `placer` a écrit en dernier
+  const ou = DEUX_ROUES.map(d => ({ x: d.x, y: d.y, h: d.h, r: NaN, sol: 0 }));
   const L = [niveau(0), niveau(1)], proches = DEUX_ROUES.map(() => false), pose = DEUX_ROUES.map(() => -1), M = new THREE.Matrix4(), R = new THREE.Matrix4();
   // Écrit le deux-roues i, avancé de `a` (0 debout, 1 couché) dans sa chute, dans les deux niveaux.
   const ecrire = (i: number, a: number) => {
@@ -172,36 +176,49 @@ export function batirDeuxRoues(props: readonly Prop[], sol: (x: number, y: numbe
     // penché sur sa béquille, il est remonté du peu dont le bord du pneu passerait sous le sol
     const p0 = drPenche(i), roulis = p0 + (-cote * DR_COUCHE - p0) * e;
     M.makeRotationY(d.h).multiply(R.makeRotationX(roulis)).setPosition(d.x + q.dx * DR_GLISSE * e, gy[i] + monte[d.modele][cote > 0 ? 0 : 1] * e + 0.07 * Math.abs(Math.sin(p0)) * (1 - e), -(d.y + q.dy * DR_GLISSE * e));
-    const m = M.elements;
+    verser(i); pose[i] = a;
+  };
+  // Une plage déjà demandée ne l'est pas deux fois : le niveau qui n'est pas à l'image n'envoie rien, et sa liste grandirait sans fin.
+  const demander = (a: THREE.BufferAttribute, o: number, n: number) => { a.needsUpdate = true; for (let k = 0; k < a.updateRanges.length; k++) if (a.updateRanges[k].start === o) return; a.addUpdateRange(o, n); };
+  // Les sommets du deux-roues i, posés par la matrice M, dans les deux niveaux.
+  function verser(i: number): void {
+    const m = M.elements, d = DEUX_ROUES[i];
     for (let k = 0; k < 2; k++) { const l = L[k], g = G[d.modele][k], o0 = l.v0[i] * 3;
       for (let j = 0; j < g.n * 3; j += 3) { const x = g.pos[j], y = g.pos[j + 1], z = g.pos[j + 2], nx = g.nor[j], ny = g.nor[j + 1], nz = g.nor[j + 2], o = o0 + j;
         l.pos[o] = m[0] * x + m[4] * y + m[8] * z + m[12]; l.pos[o + 1] = m[1] * x + m[5] * y + m[9] * z + m[13]; l.pos[o + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
         l.nor[o] = m[0] * nx + m[4] * ny + m[8] * nz; l.nor[o + 1] = m[1] * nx + m[5] * ny + m[9] * nz; l.nor[o + 2] = m[2] * nx + m[6] * ny + m[10] * nz; }
-      l.aPos.addUpdateRange(o0, g.n * 3); l.aNor.addUpdateRange(o0, g.n * 3); l.aPos.needsUpdate = l.aNor.needsUpdate = true; }
-    pose[i] = a;
+      demander(l.aPos, o0, g.n * 3); demander(l.aNor, o0, g.n * 3); }
+  }
+  const placer = (i: number, x: number, y: number, h: number, roulis: number): void => {
+    const p = ou[i], y0 = sol(x, y); if (p.x === x && p.y === y && p.h === h && p.r === roulis && p.sol === y0) return;
+    p.x = x; p.y = y; p.h = h; p.r = roulis; p.sol = y0;
+    M.makeRotationY(h).multiply(R.makeRotationX(roulis)).setPosition(x, y0 + 0.07 * Math.abs(Math.sin(roulis)), -y); verser(i);
+    // la sphère de son maillage le suit
+    const s = L[proches[i] ? 0 : 1].geo.boundingSphere!; s.radius = Math.max(s.radius, Math.hypot(x - s.center.x, -y - s.center.z) + 2);
   };
   // Refait les deux index et leurs sphères englobantes d'après `proches`.
   const indexer = () => {
     for (let k = 0; k < 2; k++) { const l = L[k], idx = l.index.array as Uint16Array, s = l.geo.boundingSphere!; let n = 0, cx = 0, cz = 0, nb = 0, r = 0;
-      DEUX_ROUES.forEach((d, i) => { if (proches[i] !== (k === 0)) return; const c = G[d.modele][k].idx, v = l.v0[i]; for (let j = 0; j < c.length; j++) idx[n++] = v + c[j]; cx += d.x; cz -= d.y; nb++; });
-      if (nb) { cx /= nb; cz /= nb; DEUX_ROUES.forEach((d, i) => { if (proches[i] === (k === 0)) r = Math.max(r, Math.hypot(d.x - cx, -d.y - cz)); }); }
+      DEUX_ROUES.forEach((d, i) => { if (proches[i] !== (k === 0)) return; const c = G[d.modele][k].idx, v = l.v0[i]; for (let j = 0; j < c.length; j++) idx[n++] = v + c[j]; cx += ou[i].x; cz -= ou[i].y; nb++; });
+      if (nb) { cx /= nb; cz /= nb; ou.forEach((d, i) => { if (proches[i] === (k === 0)) r = Math.max(r, Math.hypot(d.x - cx, -d.y - cz)); }); }
       s.center.set(cx, 0.6, cz); s.radius = r + 2; l.geo.setDrawRange(0, n); l.index.needsUpdate = true; l.mesh.visible = n > 0; }
   };
   for (let i = 0; i < N; i++) ecrire(i, 0);
   indexer();
   const maj = (t: number, px: number, py: number): boolean => {
     let change = false, ecrit = false;
-    for (let i = 0; i < N; i++) { const d = DEUX_ROUES[i], q = props[base + i];
+    for (let i = 0; i < N; i++) { const d = ou[i], q = props[base + i];
       const pr = drProche(proches[i], Math.hypot(d.x - px, d.y - py)); if (pr !== proches[i]) { proches[i] = pr; change = true; }
+      if (q.pris) continue;
       const a = q.down ? Math.min(1, Math.max(0, (t * 1000 - q.t0) / DR_CHUTE_MS)) : 0; if (a !== pose[i]) { ecrire(i, a); ecrit = true; } }
     if (change) indexer();
     return change || ecrit;
   };
-  return { pres: L[0].mesh, loin: L[1].mesh, maj, proches };
+  return { pres: L[0].mesh, loin: L[1].mesh, maj, placer, proches };
 }
 
 /** Pièce du décor : après `renversables`, qui laisse `d.props`. */
 export function deuxRoues(d: Decor): void {
   const r = batirDeuxRoues(d.props);
-  d.scene.add(r.loin, r.pres); d.maj.push((t, px, py) => { r.maj(t, px, py); });
+  d.deuxRoue = r.placer; d.scene.add(r.loin, r.pres); d.maj.push((t, px, py) => { r.maj(t, px, py); });
 }

@@ -1,11 +1,11 @@
-// Monde de Noël : la glisse, les patineurs, le traîneau, le tracé et le biathlon (shared/glisse.ts, noel.ts, biathlon.ts).
+// Monde de Noël : la glisse, les patineurs, le traîneau, la patinoire et le tir (shared/glisse.ts, noel.ts, biathlon.ts).
 import { describe, expect, it } from 'vitest';
 import { avancerGlisse, cap, elan, foulee, GLISSES, PATINS, SKIS, stepFoulee, taper, type Equip } from '@shared/glisse';
-import { cerclesNoel, CHALETS, depart, patineur, PORTE_DEMI, PORTES, RENNES, ATTELAGE, SAPIN, STAND, surTrace, TOUR_M, TRACE, traineau, TRAINEAU_T } from '@shared/noel';
-import { arrivee, auStand, AVANCE, BALLES, chemin, chercher, course, DECOMPTE, epaule, feu, finTir, flottement, manquees, partirCourse, PENALITE, penalites, PLAQUE_R, plaqueSous, pouls, prochain, RATEE, RECHARGE, REPOS, stepCourse, tir, versPlaque, viser } from '@shared/biathlon';
+import { ARRET, ATTELAGE, CANNES, cerclesNoel, CHALETS, depart, depuisArret, ENTREES, HALTE, LANTERNES, occupe, PATINOIRE, patineur, RENNES, SAPIN, surGlace, traineau, TRAINEAU_T } from '@shared/noel';
+import { AVANCE, chercher, epaule, feu, flottement, manquees, PLAQUE_R, plaqueSous, pouls, RECHARGE, REPOS, tir, versPlaque, viser } from '@shared/biathlon';
 import { makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { CABINES, devantPorte, GIVREE, presPorte, SECRETE } from '@shared/passage';
-import { STATICS } from '@shared/world';
+import { groundAt, poserGlace, SLAB_H, STATICS } from '@shared/world';
 
 const DT = 1 / 60, gl = (e: Equip) => GLISSES[e as 1 | 2];
 describe('glisse', () => {
@@ -28,23 +28,30 @@ describe('glisse', () => {
 const libre = (x: number, y: number, r: number, l: { x: number; y: number; r: number }[] = []) => STATICS.every(s => s.kind === 'circle' ? Math.hypot(s.x - x, s.y - y) > s.r + r : Math.abs(s.x - x) > s.hw + r || Math.abs(s.y - y) > s.hh + r) && l.every(c => Math.hypot(c.x - x, c.y - y) > c.r + r);
 describe('la place de Noël', () => {
   it('sapin, chalets et bonshommes posés sur du libre', () => { for (const c of cerclesNoel()) expect([c.x, c.y, libre(c.x, c.y, c.r)]).toEqual([c.x, c.y, true]); expect(CHALETS.length).toBe(5); });
-  it('le tracé fait un tour de 300 à 420 m, dégagé sur 1,2 m de chaque côté, sans virage serré', () => {
-    expect(TOUR_M).toBeGreaterThan(300); expect(TOUR_M).toBeLessThan(420); const C = cerclesNoel(), bouche: string[] = [];
-    for (let s = 0; s < TOUR_M; s += 1) { const p = surTrace(s), q = surTrace(s + 1); if (!libre(p.x, p.y, 1.2, C)) bouche.push(`${p.x.toFixed(0)},${p.y.toFixed(0)}`); expect(Math.abs(cap(q.h - p.h))).toBeLessThan(0.3); } expect(bouche.join(' ')).toBe(''); expect(TRACE.length).toBeGreaterThan(100); });
-  it('la ligne de tir est dégagée du poste aux plaques', () => { for (let y = STAND.y0; y < STAND.y1; y += 0.5) for (let x = -1.2; x <= 1.2; x += 0.4) expect([y, libre(STAND.x + x, y, 0.1)]).toEqual([y, true]); });
+  it('la glace : seuls l’obélisque et des réverbères la percent, et elle est de niveau partout', () => {
+    for (const c of STATICS) if (surGlace(c.x, c.y, -0.5)) expect([c.x, c.y, c.kind === 'circle' && c.r < 0.6 || Math.hypot(c.x, c.y) < 6]).toEqual([c.x, c.y, true]);
+    const pts: [number, number][] = []; for (let x = -21; x <= 21; x += 1.5) for (let y = -31; y <= 31; y += 1.5) if (surGlace(x, y) && Math.max(Math.abs(x), Math.abs(y)) > 6.5) pts.push([x, y]);
+    const avant = pts.map(([x, y]) => groundAt(x, y)); expect(new Set(avant).size).toBeGreaterThan(1); poserGlace(surGlace); expect(pts.every(([x, y]) => groundAt(x, y) === SLAB_H)).toBe(true); poserGlace(null); expect(pts.map(([x, y]) => groundAt(x, y))).toEqual(avant); });
+  it('on y entre : cinq passages de 2 m entre les cannes, et le chemin des lanternes est dégagé', () => {
+    const C = cerclesNoel(); expect(CANNES.length).toBe(16); expect(ENTREES.length).toBe(5);
+    for (const a of ENTREES) for (let d = -2; d <= 2.5; d += 0.5) { const x = Math.cos(a) * (PATINOIRE.rx + d), y = Math.sin(a) * (PATINOIRE.ry + d); expect([a, d, libre(x, y, 1, C)]).toEqual([a, d, true]); }
+    for (let i = 0; i < LANTERNES.length - 2; i += 2) for (let k = 0; k < 1; k += 0.2) { const m = (q: number, z: 0 | 1) => (LANTERNES[q][z] + LANTERNES[q + 1][z]) / 2, x = m(i, 0) + (m(i + 2, 0) - m(i, 0)) * k, y = m(i, 1) + (m(i + 2, 1) - m(i, 1)) * k; expect([x, y, libre(x, y, 0.8, C)]).toEqual([x, y, true]); } });
+  it('la piste du traîneau est vide', () => { const C = cerclesNoel(); for (let y = -8; y <= 4; y += 0.5) for (const x of [-1.2, 0, 1.2, 2.6]) expect([x, y, libre(HALTE.x + x, y, 0.5, C)]).toEqual([x, y, true]); expect(occupe(HALTE.x, HALTE.y)).toBe(true); });
   it('deux cabines, deux portes bien séparées', () => { const a = devantPorte(CABINES[GIVREE], 0.66); expect(presPorte(a.x, a.y, GIVREE)).toBe(true); expect(presPorte(a.x, a.y, SECRETE)).toBe(false); });
   it('les patineurs avancent, restent sur la glace et tournent', () => {
     const C = cerclesNoel(); for (let i = 0; i < 36; i++) { const a = depart(i), s = makeWalker(a.x, a.y, a.h); expect([i, libre(s.x, s.y, 0.3, C)]).toEqual([i, true]); let d = 0, tour = 0, coince = 0; for (let k = 0; k < 60 * 40; k++) { const p = patineur(i, k * DT, s), dx = p.x - s.x, dy = p.y - s.y, l = Math.hypot(dx, dy) || 1, x = s.x, y = s.y, m = p.v > 0 ? 1 : 0;
       stepWalker(s, dx / l * m, dy / l * m, { speed: Math.max(1, p.v), accel: 7, glisse: GLISSES[1].g }, [], DT); s.h += p.vrille * DT; tour += p.vrille * DT; const v = Math.hypot(s.x - x, s.y - y); d += v; if (m && v < 0.2 * DT) coince++; }
       expect([i, d > 20, Math.abs(s.x) < 70 && Math.abs(s.y) < 60, coince < 600]).toEqual([i, true, true, true]); if (i === 7) expect(tour).toBeGreaterThan(60); } });
-  it('le traîneau vole en boucle au-dessus de tout, ses rennes devant lui', () => {
-    const a = traineau(0), b = traineau(TRAINEAU_T); expect(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)).toBeLessThan(1e-6); let bas = 99;
-    for (let t = 0; t < TRAINEAU_T; t += 0.1) { const p = traineau(t), q = traineau(t + 0.1), v = Math.hypot(q.x - p.x, q.y - p.y) / 0.1; expect(v).toBeGreaterThan(5); expect(v).toBeLessThan(16); bas = Math.min(bas, p.z); if (Math.hypot(p.x - SAPIN.x, p.y - SAPIN.y) < 5) expect(p.z).toBeGreaterThan(SAPIN.z + 2); expect(Math.hypot(p.x, p.y)).toBeGreaterThan(8);
-      for (let r = 1; r <= RENNES / 2; r++) { const n = traineau(t, 1.6 + r * ATTELAGE); expect(Math.abs(Math.hypot(n.x - p.x, n.y - p.y) - 1.6 - r * ATTELAGE)).toBeLessThan(1.2); } }
-    expect(bas).toBeGreaterThan(5.5); expect(bas).toBeLessThan(10);
+  it('le traîneau vole en boucle au-dessus de tout, puis se pose à sa halte, sans à-coup', () => {
+    const a = traineau(0), b = traineau(TRAINEAU_T); expect(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)).toBeLessThan(1e-6); let bas = 99, pose = 0, v0 = -1;
+    for (let t = 0; t < TRAINEAU_T; t += 0.1) { const p = traineau(t), q = traineau(t + 0.1), v = Math.hypot(q.x - p.x, q.y - p.y) / 0.1, u = depuisArret(t); expect(v).toBeLessThan(16); expect(p.z).toBeGreaterThan(-0.01); if (v0 >= 0) expect([t, Math.abs(v - v0) < 0.8]).toEqual([t, true]); v0 = v;
+      if (u < ARRET - 0.1) { pose++; expect(Math.hypot(p.x - HALTE.x, p.y - HALTE.y, p.z, p.allure)).toBeLessThan(1e-9); } else if (u > ARRET + 7 && u < TRAINEAU_T - 7) { bas = Math.min(bas, p.z); expect(v).toBeGreaterThan(5); }
+      if (Math.hypot(p.x - SAPIN.x, p.y - SAPIN.y) < 5) expect(p.z).toBeGreaterThan(SAPIN.z + 2); if (surGlace(p.x, p.y)) expect(p.z).toBeGreaterThan(5.5);
+      for (let r = 1; r <= RENNES / 2; r++) { const n = traineau(t, 1.6 + r * ATTELAGE); expect(Math.abs(Math.hypot(n.x - p.x, n.y - p.y) - 1.6 - r * ATTELAGE)).toBeLessThan(1.3); } }
+    expect(pose).toBeGreaterThan(170); expect(bas).toBeGreaterThan(5.5); expect(bas).toBeLessThan(12);
   });
 });
-describe('biathlon', () => {
+describe('tir du biathlon', () => {
   const vise = (p: 1 | 2, b: number, ecart = 0) => { const w = tir(); epaule(w, p); for (let k = 0; k < 5; k++) { while (w.cd > 0) viser(w, 0, 0, DT); viser(w, 0, 0, 0.5); const [a, e] = versPlaque(k, p), f = flottement(w.t, b, p); w.az = a - f[0] + ecart; w.el = e - f[1]; w.recul = 0; expect(feu(w, b)).toBe(ecart ? -1 : k); expect(feu(w, b)).toBe(-2); } return w; };
   it('bien visées, les cinq plaques tombent ; à côté, aucune', () => { for (const p of [1, 2] as const) { expect(manquees(vise(p, 90))).toBe(0); expect(manquees(vise(p, 90, PLAQUE_R[p] * 1.2 / 32))).toBe(5); } });
   it('essoufflé, la carabine bouge bien plus que reposé ; couché moins que debout', () => { const amp = (b: number, p: 1 | 2) => { let m = 0; for (let t = 0; t < 30; t += 0.02) m = Math.max(m, Math.hypot(...flottement(t, b, p))); return m * 32; };
@@ -65,17 +72,4 @@ describe('biathlon', () => {
     const w = tir(); epaule(w, 2); let t = 0; while (w.balles) { if (feu(w, 90) !== -2) { expect(w.recul).toBe(1); } viser(w, 0, 0, DT); t += DT; if (w.cd === 0) expect(w.recul).toBe(0); } expect(t).toBeLessThan(2); expect(AVANCE).toBeLessThan(RECHARGE); });
   it('la petite cible du couché est nettement plus petite que celle du debout', () => { expect(PLAQUE_R[1] / PLAQUE_R[2]).toBeLessThan(0.6); });
   it('le pouls monte à l\'effort et redescend au repos', () => { let b = REPOS; for (let i = 0; i < 60 * 30; i++) b = pouls(b, 1, DT); expect(b).toBeGreaterThan(170); for (let i = 0; i < 60 * 12; i++) b = pouls(b, 0, DT); expect(b).toBeLessThan(115); });
-  const autour = (k: number, d: number, l = 0) => { const p = PORTES[k], c = Math.cos(p.h), n = Math.sin(p.h); return [p.x + c * d - n * l, p.y + n * d + c * l] as const; };
-  const passe = (c: ReturnType<typeof course>, k: number, l = 0) => { stepCourse(c, ...autour(k, -0.6, l), 1); return stepCourse(c, ...autour(k, 0.6, l), 1); };
-  const lancee = () => { const c = course(); partirCourse(c); expect(prochain(c)).toBeNull(); let ev = ''; for (let i = 0; i < 60 * DECOMPTE + 5 && ev !== 'depart'; i++) ev = stepCourse(c, PORTES[0].x, PORTES[0].y, DT); expect(ev).toBe('depart'); return c; };
-  it('course entière : deux tours, toutes les portes, deux tirs, pénalités, arrivée', () => {
-    const c = lancee();
-    for (const m of [1, 2]) { for (let k = 1; k < PORTES.length; k++) { expect(prochain(c)).toEqual(PORTES[k]); expect(arrivee(c, PORTES[0].x, PORTES[0].y)).toBe(false); expect(passe(c, k, k % 2 ? 2 : -2)).toBe('porte'); } expect(stepCourse(c, STAND.x - 7, STAND.y0 + 4, 1)).toBe('tir'); expect(c.ph).toBe('tir'); finTir(c, m); }
-    expect(prochain(c)).toEqual(PORTES[0]); expect(arrivee(c, 0, 0)).toBe(false); expect(arrivee(c, PORTES[0].x, PORTES[0].y)).toBe(true); expect(c.ph).toBe('fini'); expect(c.ratees).toBe(0); expect(c.total).toBeCloseTo(c.t + 3 * PENALITE); expect(BALLES).toBe(5); });
-  it('porte manquée : du temps en plus, jamais la course bloquée', () => {
-    const c = lancee(); expect(passe(c, 1, PORTE_DEMI + 1)).toBe('ratee'); expect(c.porte).toBe(2); expect(passe(c, 3)).toBe('ratee'); expect(c.porte).toBe(4); expect(penalites(c)).toBe(2 * RATEE); expect(passe(c, 4)).toBe('porte'); });
-  it('les flèches mènent de partout au but : portes, stand, arrivée', () => {
-    const c = lancee(); let x = PORTES[0].x + 3, y = PORTES[0].y - 2, n = 0, tirs = 0;
-    while (c.ph !== 'fini' && n++ < 60 * 200) { const q = chemin(c, x, y, 2.4) ?? prochain(c)!, d = Math.hypot(q.x - x, q.y - y) || 1; x += (q.x - x) / d * 0.15; y += (q.y - y) / d * 0.15; if (stepCourse(c, x, y, DT) === 'tir') { expect(auStand(x, y)).toBe(true); tirs++; finTir(c, 0); } arrivee(c, x, y); }
-    expect([c.ph, tirs, c.ratees]).toEqual(['fini', 2, 0]); });
 });

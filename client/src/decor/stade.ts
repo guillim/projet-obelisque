@@ -13,8 +13,6 @@ const presPiste = (x: number, y: number, m: number): boolean => { for (const t o
 const surStand = (x: number, y: number, m = 0) => x > 176 - m && x < 206 + m && y > -48 - m && y < 24 + m;
 
 function maille(pos: number[], col: number[], idx: number[]): THREE.BufferGeometry { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
-/** Le manteau et les pistes sont du sol, même en relief : la règle qui dégage le joueur (devant.ts) les trouait au premier plan et montrait le sable du jardin. */
-const auSol = <M extends THREE.Material>(m: M): M => { m.userData.devant = false; m.userData.trame = false; return m; };
 /** Le manteau de neige : une grille de 2 m, teintée par sa hauteur, son exposition et un grain. */
 function manteau(b: [number, number, number, number], pas: number): THREE.BufferGeometry {
   const pos: number[] = [], col: number[] = [], idx: number[] = [], r = rng(41), nx = Math.round(b[2] * 2 / pas), ny = Math.round(b[3] * 2 / pas);
@@ -41,6 +39,8 @@ function sapinet(l: Part[], x: number, y: number, H: number, r: () => number): v
   const z = hauteur(x, y) - 0.1, a = r() * 6; l.push([cyl(0.09 * H / 4, 0.13 * H / 4, H * 0.25, 5, x, z + H * 0.1, -y), 0x3a281a]);
   for (let k = 0; k < 4; k++) { const u = k / 4, R = H * 0.27 * (1 - u * 0.78), h = H * 0.36, b = z + H * (0.16 + 0.2 * k); l.push([cone(R, h, 7).rotateY(a + k).translate(x, b + h / 2, -y), 0x1c4a33]); }
 }
+/** Le manteau et les pistes sont du sol, même en relief : la règle qui dégage le joueur (devant.ts) les trouait au premier plan et montrait le sable du jardin. */
+const auSol = <M extends THREE.Material>(m: M): M => { m.userData.devant = false; m.userData.trame = false; return m; };
 /** Le stade entier, par morceaux ; ajoute ses lampes et ses lueurs à celles de Noël. */
 export function* construireStade(o: Objets): Generator<void, Stade> {
   const sol = auSol(nu(basinMat)), abords = auSol(nu(basinMat)), objets: THREE.Mesh[] = [], solides: Stade['solides'] = [], r = rng(77); abords.polygonOffset = true; abords.polygonOffsetFactor = abords.polygonOffsetUnits = -1; sol.polygonOffset = true; sol.polygonOffsetFactor = sol.polygonOffsetUnits = -2;

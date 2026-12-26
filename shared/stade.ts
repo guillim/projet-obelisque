@@ -2,7 +2,7 @@
 // tracés et un stand de huit tapis. Ici, le relief, les tracés, les épreuves et les coureurs ; aucun rendu, aucun hasard (les tirages arrivent
 // en argument). La simulation reste plane : la hauteur ne sert qu'à la pente, aux bosses et au dessin.
 import * as det from './maths';
-import { cap } from './glisse';
+import { cadence, cap, portee } from './glisse';
 import { STAND } from './noel';
 
 type P2 = [number, number];
@@ -15,12 +15,14 @@ export const tapis = (i: number) => TIR.x + (i - TIR.moi) * STAND.pas;
 export const AIRE_STADE: [number, number, number, number][] = [[115, 0, 12, 11], [193, -3, 68, 127], [289, 0, 38, 13]];
 
 // --- Relief : des buttes rondes, et des trains de bosses en travers de la piste ---
-/** Buttes : centre, rayon, hauteur (m). */
+/** Buttes : centre, rayon, hauteur (m). Les deux dernières de la première ligne sont les grosses bosses (Paul, 26 déc.) : raides, on y monte à petits
+ *  pas rapides ; celle du nord est sur Le Bassin et La Grande Allée, celle du sud sur Le Mur. */
 export const BUTTES: [number, number, number, number][] = [
-  [198, 82, 44, 6.4], [204, -92, 40, 6.8], [141, 42, 17, 1.9], [231, 42, 17, 2.1], [143, -66, 17, 1.8], [241, -46, 15, 1.6], [152, 108, 16, 1.6]];
+  [198, 82, 44, 6.4], [204, -92, 40, 6.8], [141, 31, 21, 4.8], [140, -65, 21, 4.8],
+  [231, 42, 17, 2.1], [241, -46, 15, 1.6], [152, 108, 16, 1.6]];
 /** Bosses : centre, cap de la piste, nombre, pas et hauteur. */
 export const BOSSES: { x: number; y: number; h: number; n: number; pas: number; z: number }[] = [
-  { x: 139.5, y: 12, h: -Math.PI / 2, n: 3, pas: 8, z: 0.5 }, { x: 137.5, y: -46, h: Math.PI / 2, n: 2, pas: 8, z: 0.45 }, { x: 282, y: -7.4, h: 0, n: 4, pas: 8, z: 0.55 }, { x: 278, y: 7.4, h: Math.PI, n: 3, pas: 8, z: 0.5 }];
+  { x: 139.5, y: -1, h: -Math.PI / 2, n: 2, pas: 8, z: 0.45 }, { x: 139, y: -38, h: 1.3, n: 1, pas: 8, z: 0.4 }, { x: 282, y: -7.4, h: 0, n: 4, pas: 8, z: 0.55 }, { x: 278, y: 7.4, h: Math.PI, n: 3, pas: 8, z: 0.5 }];
 /** Hauteur de la neige au-dessus du sol du jardin (m) : les pelouses lointaines montent à 0,1. */
 export const SOL = 0.16;
 export function hauteur(x: number, y: number): number {
@@ -40,7 +42,7 @@ export const pente = (x: number, y: number, h: number): number => { const c = de
 
 // --- Tracés : courbes fermées, un point par mètre ; l'abscisse 0 est la ligne d'arrivée, dans la ligne droite du stand ---
 export interface Trace { nom: string; pts: Pt[]; L: number }
-function tracer(nom: string, P: P2[]): Trace {
+export function tracer(nom: string, P: P2[]): Trace {
   const fin: P2[] = [], n = P.length, cum: number[] = [];
   for (let i = 0; i < n; i++) for (let k = 0; k < 16; k++) {
     const t = k / 16, w = [((2 - t) * t - 1) * t / 2, ((3 * t - 5) * t * t + 2) / 2, ((4 - 3 * t) * t + 1) * t / 2, (t - 1) * t * t / 2]; let x = 0, y = 0;
@@ -72,9 +74,35 @@ export function projeter(t: Trace, x: number, y: number, s: number, av = 6, ap =
   return Math.max(s - av, Math.min(s + ap, r));
 }
 
+// --- Sortie du pas de tir ---
+/** Couloir ouvert de (x0, y0, cap h0) à (x1, y1, cap h1), un point par mètre : une seule courbe douce (Paul, 26 déc. : « on doit pouvoir faire mieux »). */
+export function couloir(x0: number, y0: number, h0: number, x1: number, y1: number, h1: number, raide = 1): Trace {
+  const K = det.hypot(x1 - x0, y1 - y0) * raide, ax = K * det.cos(h0), ay = K * det.sin(h0), bx = K * det.cos(h1), by = K * det.sin(h1), F: P2[] = [], cum = [0], M = 60;
+  for (let i = 0; i <= M; i++) { const t = i / M, a = (2 * t - 3) * t * t + 1, b = ((t - 2) * t + 1) * t, c = (3 - 2 * t) * t * t, d = (t - 1) * t * t; F.push([a * x0 + b * ax + c * x1 + d * bx, a * y0 + b * ay + c * y1 + d * by]); if (i) cum.push(cum[i - 1] + det.hypot(F[i][0] - F[i - 1][0], F[i][1] - F[i - 1][1])); }
+  const L = cum[M], N = Math.round(L), pts: Pt[] = []; let j = 0;
+  for (let i = 0; i <= N; i++) { const s = i * L / N; while (j < M - 1 && cum[j + 1] <= s) j++; const k = (s - cum[j]) / (cum[j + 1] - cum[j]), a = F[j], b = F[j + 1]; pts.push({ x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, h: 0 }); }
+  for (let i = 0; i <= N; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N, i + 1)]; pts[i].h = det.atan2(b.y - a.y, b.x - a.x); }
+  return { nom: 'SORTIE', pts, L };
+}
+/** Point du couloir à l'abscisse s, tenue entre ses deux bouts. */
+export const surCouloir = (t: Trace, s: number, dans: Pt = { x: 0, y: 0, h: 0 }): Pt => { const N = t.pts.length - 1, u = Math.max(0, Math.min(N, s / t.L * N)), i = Math.min(N - 1, Math.floor(u)), a = t.pts[i], b = t.pts[i + 1], k = u - i; dans.x = a.x + (b.x - a.x) * k; dans.y = a.y + (b.y - a.y) * k; dans.h = a.h + cap(b.h - a.h) * k; return dans; };
+/** Avance le long du couloir de ce qu'on a couvert depuis l'abscisse s ; l'écart de côté va dans `ecart.d`. */
+export function longer(t: Trace, x: number, y: number, s: number): number {
+  let m = 1e9, r = s; const pas = t.L / (t.pts.length - 1); for (let i = Math.max(0, Math.floor((s - 1) / pas)); i < t.pts.length && i * pas < s + 4; i++) { const p = t.pts[i], q = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y); if (q < m) { m = q; r = i * pas + (x - p.x) * det.cos(p.h) + (y - p.y) * det.sin(p.h); ecart.d = (y - p.y) * det.cos(p.h) - (x - p.x) * det.sin(p.h); } }
+  return Math.max(s, Math.min(t.L, r));
+}
+/** Cap au départ du tapis : vers la piste, dos aux cibles ; vers l'anneau, il faut d'abord traverser la piste. */
+export const CAP_PISTE = -0.95, CAP_ANNEAU = -2.35;
+/** Du tapis (x) à la piste, 16 m plus loin, ou à l'entrée de l'anneau. */
+export const sortieTir = (e: Epreuve, x: number, anneau: boolean): Trace => { if (anneau) return couloir(x, TIR.y0 - 0.7, CAP_ANNEAU, ANNEAU.pts[0].x, ANNEAU.pts[0].y, 0, 1.9); const q = sur(TRACES[e.trace], x - 160 + 16); return couloir(x, TIR.y0 - 0.7, CAP_PISTE, q.x, q.y, q.h); };
+/** De l'anneau à la piste. */
+export const sortieAnneau = (e: Epreuve): Trace => { const q = sur(TRACES[e.trace], S_SORTIE + 13); return couloir(ANNEAU.pts[0].x, ANNEAU.pts[0].y, 0, q.x, q.y, q.h); };
+
 // --- Épreuves ---
 export type Posture = 1 | 2;
-export interface Epreuve { id: 'sprint' | 'individuelle' | 'groupe'; nom: string; trace: number; tours: number; tirs: Posture[]; /** secondes par plaque manquée ; 0 : un tour d'anneau */ faute: number; coureurs: number; regle: string }
+export interface Epreuve { id: 'sprint' | 'individuelle' | 'groupe' | 'vitesse'; nom: string; trace: number; tours: number; tirs: Posture[]; /** secondes par plaque manquée ; 0 : un tour d'anneau */ faute: number; coureurs: number; regle: string; /** course sur glace : son propre anneau, sa demi-largeur, ses coureurs (shared/vitesse.ts) */ piste?: Trace; demi?: number; profils?: readonly Profil[] }
+export const traceDe = (e: Epreuve): Trace => e.piste ?? TRACES[e.trace];
+export const demiDe = (e: Epreuve): number => e.demi ?? DEMI;
 export const EPREUVES: Epreuve[] = [
   { id: 'sprint', nom: 'SPRINT', trace: 0, tours: 3, tirs: [1, 2], faute: 0, coureurs: 1, regle: '3 tours, 2 tirs. Un tour d’anneau par plaque manquée.' },
   { id: 'individuelle', nom: 'INDIVIDUELLE', trace: 1, tours: 5, tirs: [1, 2, 1, 2], faute: 20, coureurs: 1, regle: '5 tours, 4 tirs. +20 s par plaque manquée.' },
@@ -93,7 +121,7 @@ export function mettreEnPiste(c: Coureur, recul: number): void { Object.assign(c
 export type Evt = '' | 'tour' | 'cloche' | 'tir' | 'anneau' | 'sorti' | 'fini';
 /** Avance le coureur jusqu'à l'abscisse s1 de sa piste (tour ou anneau) et rend ce qui vient d'arriver. */
 export function avancer(c: Coureur, e: Epreuve, s1: number): Evt {
-  const t = TRACES[e.trace];
+  const t = traceDe(e);
   if (c.ph === 'anneau') { c.a = s1; if (c.a < ANNEAU.L) return ''; c.a -= ANNEAU.L; if (--c.reste > 0) return 'anneau'; c.ph = 'ski'; c.s = S_SORTIE - 7; return 'sorti'; }
   if (c.ph !== 'ski') return '';
   const s0 = c.s; c.s = s1;
@@ -106,7 +134,7 @@ export function finirTir(c: Coureur, e: Epreuve, manque: number): void {
   c.tirs++; c.fautes += manque; if (e.faute) c.plus += manque * e.faute; c.reste = e.faute ? 0 : manque; c.a = 0; c.ph = c.reste ? 'anneau' : 'ski'; c.s = Math.max(c.s, S_TIR);
 }
 /** Mètres parcourus depuis le départ : le classement en course (l'anneau ne fait pas avancer). */
-export const chemin = (c: Coureur, e: Epreuve) => c.tour * TRACES[e.trace].L + c.s - (c.ph === 'anneau' ? c.reste * 0.01 - c.a * 0.0001 : 0);
+export const chemin = (c: Coureur, e: Epreuve) => c.tour * traceDe(e).L + c.s - (c.ph === 'anneau' ? c.reste * 0.01 - c.a * 0.0001 : 0);
 
 // --- Glisse en relief ---
 /** Part de la pesanteur rendue par la pente, en montée et en descente (la pleine rendrait les montées injouables au pouce). */
@@ -142,13 +170,13 @@ export const ADVERSAIRES: Profil[] = [
   { nom: 'Solveig', force: 5.35, couche: 0.95, debout: 0.91, balle: 1.1, cote: -0.9 }, { nom: 'Matteo', force: 5.05, couche: 0.85, debout: 0.78, balle: 1.3, cote: 0.9 },
   { nom: 'Anouk', force: 5.2, couche: 0.98, debout: 0.95, balle: 1.4, cote: -0.3 }, { nom: 'Jonas', force: 4.97, couche: 0.87, debout: 0.84, balle: 1.5, cote: 0.4 },
   { nom: 'Mila', force: 4.70, couche: 0.95, debout: 0.92, balle: 1.4, cote: 1.2 }, { nom: 'Tarek', force: 4.83, couche: 0.90, debout: 0.88, balle: 1.6, cote: -1.3 }, { nom: 'Ilona', force: 4.60, couche: 0.97, debout: 0.94, balle: 1.9, cote: 0 }];
-export interface Rival extends Coureur { p: Profil; i: number; v: number; d: number; x: number; y: number; h: number; pose: 0 | Posture; attente: number; balles: number; manque: number; aspi: number; place: number }
-export const rival = (i: number): Rival => ({ ...coureur(), p: ADVERSAIRES[i], i, v: 0, d: 0, x: 0, y: 0, h: 0, pose: 0, attente: 0, balles: 0, manque: 0, aspi: 0, place: i < TIR.moi ? i : i + 1 });
+export interface Rival extends Coureur { p: Profil; i: number; v: number; d: number; x: number; y: number; h: number; pose: 0 | Posture; attente: number; balles: number; manque: number; aspi: number; place: number; sortie: Trace | null; so: number }
+export const rival = (i: number, profils: readonly Profil[] = ADVERSAIRES): Rival => ({ ...coureur(), p: profils[i], i, v: 0, d: 0, x: 0, y: 0, h: 0, pose: 0, attente: 0, balles: 0, manque: 0, aspi: 0, place: i < TIR.moi ? i : i + 1, sortie: null, so: 0 });
 /** Quatre par rang sur la grille de départ, sur deux rangs ; moi (`k` = 1) au premier. */
 export const grille = (k: number) => ({ recul: 2 + Math.floor(k / 4) * 3.2, d: (k % 4 - 1.5) * 1.5 });
 const Q: Pt = { x: 0, y: 0, h: 0 };
 export function poserRival(r: Rival, e: Epreuve): void {
-  if (r.ph === 'anneau') sur(ANNEAU, r.a, Q); else sur(TRACES[e.trace], r.s, Q);
+  if (r.ph === 'anneau') sur(ANNEAU, r.a, Q); else sur(traceDe(e), r.s, Q);
   r.x = Q.x - det.sin(Q.h) * r.d; r.y = Q.y + det.cos(Q.h) * r.d; r.h = Q.h;
 }
 /** Quelqu'un sur la piste, pour l'aspiration et les dépassements. */
@@ -177,24 +205,25 @@ export function stepRival(r: Rival, e: Epreuve, autres: readonly Voisin[], moi: 
       if (r.balles > 0) { const ok = tirage() < (r.pose === 1 ? r.p.couche : r.p.debout) * (1 - TREMBLE * pression(e, r.tirs, r.balles, autres, moi)); if (!ok) r.manque++; r.balles--; r.attente = r.balles ? r.p.balle * (0.75 + 0.5 * tirage()) : 0.9; return ok ? 'touche' : 'loupe'; }
       r.pose = 0; r.attente = 0; return '';
     }
-    // il repart vers la piste ou l'anneau
-    const an = !e.faute && r.manque > 0, b = an ? sur(ANNEAU, 0, Q) : sur(TRACES[e.trace], Math.max(r.s, r.x - 160 + 5), Q), ex = b.x - r.x, ey = b.y - r.y, m = det.hypot(ex, ey), v = 6, k = Math.min(1, v * dt / (m || 1));
-    r.x += ex * k; r.y += ey * k; r.h += cap(det.atan2(ey, ex) - r.h) * Math.min(1, 7 * dt); r.v = v;
-    if (m < 0.3) { const s = Math.max(r.s, r.x - 160 + 5); finirTir(r, e, r.manque); r.manque = 0; r.d = 0; const ph = r.ph as Phase; if (ph === 'ski') r.s = s; return ph === 'anneau' ? 'anneau' : ''; }
+    // il repart vers la piste ou l'anneau, par le même couloir que moi
+    const an = !e.faute && r.manque > 0; if (!r.sortie) { r.sortie = sortieTir(e, r.x, an); r.so = 0; r.v = 2.5; }
+    r.v = Math.min(7, r.v + 3.5 * dt); r.so += r.v * dt; surCouloir(r.sortie, r.so, Q); const ex = Q.x - r.x, ey = Q.y - r.y, k = Math.min(1, (r.v + 2) * dt / (det.hypot(ex, ey) || 1)); r.x += ex * k; r.y += ey * k; r.h += cap(Q.h - r.h) * Math.min(1, 9 * dt);
+    if (r.so >= r.sortie.L) { const s = Math.max(S_TIR, tapis(r.place) - 160 + 16); r.sortie = null; finirTir(r, e, r.manque); r.manque = 0; r.d = 0; const ph = r.ph as Phase; if (ph === 'ski') r.s = s; return ph === 'anneau' ? 'anneau' : ''; }
     return '';
   }
   // l'air, la pente, la fatigue : les mêmes forces que moi
-  const an = r.ph === 'anneau', t = an ? ANNEAU : TRACES[e.trace], s = an ? r.a : r.s, m = chemin(r, e); sur(t, s, Q); const p = pente(Q.x, Q.y, Q.h);
+  const an = r.ph === 'anneau', t = an ? ANNEAU : traceDe(e), demi = demiDe(e), s = an ? r.a : r.s, m = chemin(r, e); sur(t, s, Q); const p = pente(Q.x, Q.y, Q.h);
   const h0 = Q.h; sur(t, s + 5, Q); const courbe = Math.abs(cap(Q.h - h0)) / 5, vmax = Math.sqrt(13 / Math.max(courbe, 0.02));   // il ralentit pour les virages serrés
-  let aspi = 0, cible = an ? 0 : r.p.cote * 0.8, bloque = 1e9;
+  let aspi = 0, cible = an ? 0 : r.p.cote * 0.8 * demi / DEMI, bloque = 1e9;
   if (!an) for (let k = 0; k < autres.length; k++) {
     const o = autres[k]; if (k === moi || o.ph !== 'ski') continue; const ds = o.m - m, dl = o.d - r.d; if (ds > -1.7 && ds <= 1.7 && Math.abs(dl) < 1) cible = r.d - (dl > 0 || (dl === 0 && k > moi) ? 1 : -1);   // coude à coude : il s'écarte
-    if (ds <= 0 || ds > 9) continue; aspi = Math.max(aspi, aspiration(ds, dl)); if (ds > 1.7 && ds < 3.6 && Math.abs(dl) < 1.1) { cible = o.d + (o.d > 0 ? -1.5 : 1.5); } if (ds < 1.6 && Math.abs(dl) < 0.7) bloque = o.v;
+    if (ds <= 0 || ds > 9) continue; aspi = Math.max(aspi, aspiration(ds, dl)); if (ds > 1.7 && ds < 3.6 && Math.abs(dl) < 1.1 && (!e.piste || r.v > o.v + 0.15)) { cible = o.d + (o.d > 0 ? -1.5 : 1.5); } if (ds < 1.6 && Math.abs(dl) < 0.7) bloque = o.v;
   }
   r.aspi = aspi; const bas = p < SCHUSS.pente ? 1 : 0;
-  const loin = Math.abs(r.d) > DEMI;   // il revient de l'anneau
-  let a = (bas ? 0.4 : r.p.force * (0.96 + 0.08 * det.sin(r.t * 0.21 + r.i * 2))) * Math.max(0, 1 - r.v / 16.5) - frotte(r.v) + relief(r.v, p, bas, aspi, 0); if (r.v > bloque) a = Math.min(a, -2); if (r.v > vmax) a = Math.min(a, -3.5);
-  r.v = Math.max(1.5, r.v + a * dt); r.d += Math.max(-(loin ? 4 : 1.6) * dt, Math.min((loin ? 4 : 1.6) * dt, cible - r.d)); if (!loin) r.d = Math.max(-DEMI + 0.5, Math.min(DEMI - 0.5, r.d));
-  const ev = avancer(r, e, s + r.v * dt); if (ev === 'tir') { r.balles = 5; r.manque = 0; r.pose = 0; } if (ev === 'sorti') r.d = -8.5;
+  const loin = Math.abs(r.d) > demi;   // il revient de l'anneau
+  let a = (bas ? 0.4 : r.p.force * portee(cadence(p)) / cadence(p) * (e.piste ? 1 + r.attente : 1) * (0.96 + 0.08 * det.sin(r.t * 0.21 + r.i * 2))) * Math.max(0, 1 - r.v / 16.5) - frotte(r.v) + relief(r.v, p, bas, aspi, 0); if (r.v > bloque) a = Math.min(a, -2); if (r.v > vmax) a = Math.min(a, -3.5);
+  r.v = Math.max(1.5, r.v + a * dt); r.d += Math.max(-(loin ? 4 : 1.6) * dt, Math.min((loin ? 4 : 1.6) * dt, cible - r.d)); if (!loin) r.d = Math.max(-demi + 0.5, Math.min(demi - 0.5, r.d));
+  const ev = avancer(r, e, s + r.v * dt); if (ev === 'tir') { r.balles = 5; r.manque = 0; r.pose = 0; } if (ev === 'sorti') r.d = -8.5; if (ev === 'cloche' && e.piste) r.attente = 0.12 * tirage();   // sur la glace, chacun garde plus ou moins de jus pour le dernier tour
+ 
   if ((r.ph as Phase) !== 'tir') poserRival(r, e); return ev;
 }

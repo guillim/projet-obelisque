@@ -3,7 +3,8 @@
 import * as det from './maths';
 import { ecartV, enHauteur, rayonV, type CarState } from './car';
 import { collideStatics, crosses, horsVoitures, makeWalker, WALKER_R, type WalkerState } from './walker';
-import { GENRES, PARC, rondsParc } from './montures';
+import { DEUX_ROUES, DR_MOTO } from './deux-roues';
+import { G_MOTO, G_SCOOTER, GENRES, PARC, rondsParc } from './montures';
 import { boxU, boxV, deplacerRond, poserRonds, propNearest, pushFromProps, SCOOTER_R, SCOOTERS, STATICS, type Prop, type StaticShape } from './world';
 import { borner, dansAire } from './zones';
 
@@ -26,7 +27,8 @@ const ecart = (t: Trott) => WALKER_R + GENRES[t.genre].r + 0.06;
 
 export interface Pose2 { x: number; y: number; h: number }
 /** Une trottinette : sa place du chargement (x0…) et là où elle est ; `prise` : quelqu'un est dessus, elle n'est plus solide. */
-export interface Trott extends Pose2 { x0: number; y0: number; h0: number; prise: boolean; rond: StaticShape; /** Rang dans GENRES. */ genre: number; /** Sa zone est fermée : ni solide, ni dessinée, ni à prendre. */ absente: boolean }
+export interface Trott extends Pose2 { x0: number; y0: number; h0: number; prise: boolean; rond: StaticShape; /** Rang dans GENRES. */ genre: number; /** Sa zone est fermée : ni solide, ni dessinée, ni à prendre. */ absente: boolean;
+  /** Un deux-roues garé que personne n'a encore pris : c'est ce mobilier renversable qui est solide, pas son rond. */ garee: Prop | null }
 export const M_RIEN = 0, M_MONTE = 1, M_ROULE = 2, M_DESCEND = 3;
 /** Ce que fait un corps : k, sa trottinette ; u, avancement de la monte ou de la descente ; de, la pose d'où la trottinette part
  *  (monte) ou va (descente) ; v vitesse, roulis (positif à gauche). Un engin du parc ne bouge pas, c'est le corps qui y va et en
@@ -37,14 +39,20 @@ export const makeMonture = (): Monture => ({ coup: 0, cale: 0, e: M_RIEN, k: -1,
 export function makeTrotts(): Trott[] {
   return STATICS.filter(s => s.tag === 'scooter').map((rond, i) => {
     const h = TOURS[i] ?? Math.PI / 2;
-    return { x: rond.x, y: rond.y, h, x0: rond.x, y0: rond.y, h0: h, prise: false, rond, genre: 0, absente: false };
+    return { x: rond.x, y: rond.y, h, x0: rond.x, y0: rond.y, h0: h, prise: false, rond, genre: 0, absente: false, garee: null };
   });
 }
 /** Les engins du parc, absents tant que le jardin est fermé (`veillerZone`). */
-export const makeParc = (): Trott[] => rondsParc().map((rond, i) => { const [genre, x, y, h] = PARC[i]; return { x, y, h, x0: x, y0: y, h0: h, prise: false, rond, genre, absente: true }; });
+export const makeParc = (): Trott[] => rondsParc().map((rond, i) => { const [genre, x, y, h] = PARC[i]; return { x, y, h, x0: x, y0: y, h0: h, prise: false, rond, genre, absente: true, garee: null }; });
+/** Les scooters et motos garés de la place, dans l'ordre de DEUX_ROUES (les derniers de `props`) : pris une première fois, chacun devient un engin comme ceux du parc. */
+export function makeDeuxRoues(props: readonly Prop[]): Trott[] {
+  const base = props.length - DEUX_ROUES.length, ronds = DEUX_ROUES.map((d): StaticShape => ({ kind: 'circle', x: d.x, y: d.y, r: GENRES[G_MOTO].r, tag: 'monture' }));
+  poserRonds(ronds, false);
+  return DEUX_ROUES.map((d, i) => ({ x: d.x, y: d.y, h: d.h, x0: d.x, y0: d.y, h0: d.h, prise: false, rond: ronds[i], genre: d.modele === DR_MOTO ? G_MOTO : G_SCOOTER, absente: false, garee: props[base + i] }));
+}
 /** Un engin posé dont la zone s'ouvre paraît à sa place (`ferme` : le jardin d'hiver n'en a pas) ; elle se ferme : il y rentre, ou s'en va si sa place est dedans. */
 export function veillerZone(t: Trott, ferme = false): void {
-  if (t.prise || (!ferme && !t.absente && dansAire(t.x, t.y, 0))) return;
+  if (t.prise || t.garee || (!ferme && !t.absente && dansAire(t.x, t.y, 0))) return;
   const ici = !ferme && dansAire(t.x0, t.y0, 0);
   if (ici) { t.absente = false; rendre(t, chezElle(t)); } else if (!t.absente) { t.absente = true; poserRonds([t.rond], false); }
 }
@@ -75,7 +83,7 @@ export function trottProche(l: readonly Trott[], x: number, y: number): number {
   }
   return best;
 }
-export function prendre(t: Trott): void { t.prise = true; poserRonds([t.rond], false); }
+export function prendre(t: Trott): void { if (t.garee) { t.garee.down = t.garee.pris = true; t.garee = null; } t.prise = true; poserRonds([t.rond], false); }
 export function rendre(t: Trott, p: Pose2): void { t.prise = false; t.x = p.x; t.y = p.y; t.h = p.h; deplacerRond(t.rond, p.x, p.y); }
 export const chezElle = (t: Trott): Pose2 => ({ x: t.x0, y: t.y0, h: t.h0 });
 export function monter(m: Monture, l: readonly Trott[], k: number, x = l[k].x, y = l[k].y): void {
@@ -210,7 +218,7 @@ const choc = (v: number, seuil: number) => (v > seuil ? v : 0);
 function vers(s: WalkerState, m: Monture, k: number): void { const q = k * k * (3 - 2 * k); s.x = m.de.x + (m.a.x - m.de.x) * q; s.y = m.de.y + (m.a.y - m.de.y) * q; }
 /** Une voiture qui roule dans une trottinette posée la repousse sur le côté (elle n'est pas traversée). Rend vrai si elle a bougé. */
 export function ecartee(t: Trott, c: CarState, a: Autour): boolean {
-  if (t.prise || t.absente || enHauteur(c) || Math.abs(c.x - t.x) > 4 || Math.abs(c.y - t.y) > 4 || c.vx * c.vx + c.vy * c.vy < 0.25) return false;
+  if (t.prise || t.absente || t.garee || enHauteur(c) || Math.abs(c.x - t.x) > 4 || Math.abs(c.y - t.y) > 4 || c.vx * c.vx + c.vy * c.vy < 0.25) return false;
   const ux = det.cos(c.h), uy = det.sin(c.h), al = (t.x - c.x) * ux + (t.y - c.y) * uy, cote = (t.y - c.y) * ux - (t.x - c.x) * uy;
   const R = rayonV(c) + GENRES[t.genre].r, e = ecartV(c);
   if (det.hypot(al - borne(al, e), cote) >= R + 0.05) return false;

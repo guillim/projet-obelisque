@@ -108,8 +108,12 @@ let relief: ((x: number, y: number) => number) | null = null;
 export const poserRelief = (f: typeof relief): void => { relief = f; };
 /** Le même, nul ailleurs : ce que la caméra ajoute à sa hauteur. */
 export const reliefEn = (x: number, y: number): number => (relief !== null && x > 106.5 ? relief(x, y) : 0);
+/** Monde de Noël : la patinoire est de niveau avec le terre-plein, même là où elle déborde sur la chaussée (shared/noel.ts). */
+let glace: ((x: number, y: number) => boolean) | null = null;
+export const poserGlace = (f: typeof glace): void => { glace = f; };
 export function groundAt(x: number, y: number): number {
   if (relief !== null && x > 106.5) return relief(x, y);
+  if (glace !== null && glace(x, y)) return SLAB_H;
   const s = surfaceAt(x, y);
   if (s === 'island' || s === 'block' || s === 'walk') return SLAB_H;
   for (let i = 0; i < DIR_ISLETS.length; i++) if (inPoly(DIR_ISLETS[i], x, y)) return SLAB_H;
@@ -733,7 +737,7 @@ export const PED_ZONES: [number, number, number, number][] = [
 //  5 deux-roues garé (T325, `shared/deux-roues.ts`) : un segment comme la barrière, couché de travers par une voiture.
 export type PropKind = 0 | 1 | 2 | 3 | 4 | 5;
 export const PK = { POST: 0, SIGNAL: 1, BORNE: 2, MUSOIR: 3, VAUBAN: 4, DEUX_ROUES: 5 } as const;
-export interface Prop { kind: PropKind; x: number; y: number; r: number; l: number; h: number; down: boolean; dx: number; dy: number; t0: number }
+export interface Prop { kind: PropKind; x: number; y: number; r: number; l: number; h: number; down: boolean; dx: number; dy: number; t0: number; /** deux-roues enfourché : ce n'est plus du mobilier (trottinette.ts) */ pris?: boolean }
 // Ralentissement d'une voiture qui couche un objet (fonte lourde, béton, feu sur son fût, barrière légère).
 export const PROP_DRAG: Record<PropKind, number> = { 0: 0.92, 1: 0.86, 2: 0.88, 3: 0.9, 4: 0.95, 5: DR_FREIN };
 // Point de l'objet le plus proche de (x, y) : son centre, ou le point le plus proche de son segment (barrière).

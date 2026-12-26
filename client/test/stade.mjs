@@ -30,15 +30,22 @@ const m = await p.evaluate(() => { const g = window.__game, r = { vmax: 0, sauts
 ok('la course se court au stick et au bouton : cinq tours, quatre tirs, quatre anneaux', m.ph === 'fini' && m.tours === 5 && m.tirs === 4 && m.anneau === 4 && m.fautes === 4 && m.t > 120 && m.t < 300, m);
 ok('schuss, bosses et séries : 50 km/h passés, des sauts mesurés, la piste tenue', m.vmax > 50 && m.vmax < 75 && m.sauts >= 4 && m.haut < 1.8 && m.schuss > 120 && m.serie === 8 && m.loin < 5.5, m);
 const f = await p.evaluate(() => { const g = window.__game; pas(60 * 110); film(20); const s = g.stade(), L = [...document.querySelectorAll('#resultat tr')].length; return { finis: s.rivaux.filter(r => r.ph === 'fini').length, temps: s.rivaux.map(r => +r.total.toFixed(1)), lignes: L, record: s.records.groupe }; });
-ok('les sept autres finissent, le tableau les montre, la place est gardée', f.finis === 7 && f.lignes === 8 && f.temps.every(t => t > 170 && t < 320) && f.record?.place === m.place, f); await img('3-arrivee');
+ok('les sept autres finissent, le tableau les montre, la place est gardée', f.finis === 7 && f.lignes === 8 && f.temps.every(t => t > 155 && t < 320) && f.record?.place === m.place, f); await img('3-arrivee');
 
 // budgets : un tour de chaque piste, vu par la caméra du jeu
 for (const k of [0, 1, 2]) {
   const c = await p.evaluate(k => { const g = window.__game, R = g.renderer.info, a = R.programs.length; let appels = 0, tris = 0; g.lancerStade(k); pas(310); touche('KeyW', true); for (let i = 0; i < 60 * 60; i++) { const s = skier(0); if (s.moi.tour > 0) break; pas(1); if (i % 40 === 0) { g.render(true); if (R.render.calls > appels) appels = R.render.calls; if (R.render.triangles > tris) tris = R.render.triangles; } } touche('KeyW', false); touche('Space', false); return { appels, tris, progs: R.programs.length - a, tour: g.stade().moi.tour }; }, k);
   ok(`piste ${k} : un tour sous 140 appels et 350 000 triangles, aucun programme lié`, c.tour === 1 && c.appels <= 140 && c.tris <= 350000 && c.progs === 0, c); await img(`4-piste${k}`);
 }
-const q = await p.evaluate(() => { const g = window.__game; document.getElementById('abandon').click(); film(10); return { ph: g.stade().moi.ph, corps: g.stade().corps, parc: g.trott?.().trotts.filter(t => t.genre > 0 && !t.absente).length ?? 0 }; });
+const q = await p.evaluate(() => { const g = window.__game; document.getElementById('abandon').click(); film(10); return { ph: g.stade().moi.ph, corps: g.stade().corps, parc: g.trott?.().trotts.filter(t => t.genre > 0 && t.genre < 5 && !t.absente).length ?? 0 }; });
 ok('QUITTER rend les patineurs à la place ; aucun engin du parc dans la neige', q.ph === 'non' && q.corps === 0 && q.parc === 0, q);
+
+// patinage de vitesse sur la patinoire de la place : départ, quatre tours au stick et au bouton, classement, budgets ; les scooters garés sont pris dans la glace
+const v = await p.evaluate(() => { const g = window.__game, R = g.renderer.info, a = R.programs.length; let appels = 0, tris = 0, vmax = 0, loin = 0, aspi = 0; g.chausser(1); g.setWalker({ x: 15, y: -6, vx: 0, vy: 0, h: 1.3 }, 1.3); film(10); const offre = getComputedStyle(document.getElementById('vitesse')).display !== 'none';
+  document.getElementById('vitesse').click(); film(60); const n = g.stade().rivaux.length, equip = g.glisse().equip; pas(250); touche('KeyW', true); for (let i = 0; i < 60 * 100; i++) { const s = skier(0); if (s.moi.ph === 'fini') break; pas(1); vmax = Math.max(vmax, s.v * 3.6); loin = Math.max(loin, Math.abs(s.ecart)); if (s.aspi > 0.3) aspi++; if (i % 60 === 0) { g.render(true); appels = Math.max(appels, R.render.calls); tris = Math.max(tris, R.render.triangles); } }
+  touche('KeyW', false); touche('Space', false); pas(240); film(10); const s = g.stade(); return { offre, n, equip, ph: s.moi.ph, t: s.moi.total, tours: s.moi.passages.length, vmax, loin, aspi, appels, tris, progs: R.programs.length - a, lignes: document.querySelectorAll('#resultat tr').length }; });
+ok('patinage de vitesse : offert sur la glace, cinq au départ, quatre tours tenus dans le couloir, classement, budgets', v.offre && v.n === 4 && v.equip === 1 && v.ph === 'fini' && v.tours === 4 && v.t > 40 && v.t < 75 && v.vmax > 38 && v.vmax < 60 && v.loin < 2.5 && v.lignes === 5 && v.appels <= 140 && v.tris <= 350000 && v.progs === 0, v); await img('5-vitesse');
+await p.evaluate(() => { document.querySelector('#resultat button[data-k="2"]')?.click(); document.getElementById('abandon').click(); film(10); });
 
 // scooter des neiges : 50 km/h suffisent pour la double boucle
 await p.evaluate(() => { const g = window.__game, c = g.cars[7]; g.chausser(0); g.setWalker({ x: c.x - Math.sin(c.h) * 1.2, y: c.y + Math.cos(c.h) * 1.2, vx: 0, vy: 0, h: 0 }, 0); film(10); g.enter(); });

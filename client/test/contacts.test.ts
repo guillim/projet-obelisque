@@ -10,7 +10,7 @@ import { makeBalloons } from '@shared/balloon';
 import { makeTraffic } from '@shared/traffic';
 
 const H = vi.hoisted(() => ({ mode: 'car' as 'car' | 'foot', gaz: 0, volant: 0, sursauts: [] as number[] }));
-const M = vi.hoisted(() => ({}) as Record<string, any>);
+const M = vi.hoisted(() => ({ world: { props: [] } }) as Record<string, any>);
 const rien = vi.hoisted(() => () => {});
 vi.mock('../src/jeu/monde', () => new Proxy(M, { has: () => true, get: (o, k) => (k === 'then' ? undefined : o[k as string]) }));
 vi.mock('../src/jeu/pnj', () => ({ huggable: () => false, stepNpcs: rien }));
