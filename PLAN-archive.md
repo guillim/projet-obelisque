@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T473 (26 déc.) : écran de chargement : une phrase toutes les 2 s quelle que soit l'étape, 100 petites pièces, plus de vie ; dessins en tas dans WebKit corrigés ; iPhone et tests de rendu non faits
 - T471 (26 déc.) : carte de la ville par une icône près des émoticônes : lieux jouables en couleur lus dans le catalogue, reste de Paris en gris, deux échelles, ma flèche et les autres joueurs ; iPhone et tests de rendu non faits
 - T444, T456, T458 (26 déc.) : chargement : écran vivant et honnête, nourri par le vrai avancement ; programmes de rendu allégés à image égale ; iPhone et `hd.mjs` non faits (B816)
 - T438 (palais, façades ouvertes au rapprochement) et T443 (scène de concert et festival) : fusionnées le 26 Dec, en revue ; mesure de fluidité et iPhone non faits.
@@ -432,6 +433,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 | T360 | `zones.md` court, histoire dans `docs/lieux/` | done | builder | À la fusion : Files et Checks de T361/T362 ; chemins `zones*.py` si déplacés |
 | T361 | Contrôle d'un lieu | done | t351 | `node test/lieu.mjs <nom>` (PROGRESS) |
 | T443 | **Concert stage and festival props that hold up close** (look of 26 Dec, n° 7 and 10) | done | builder-visual | Built stage back, curtains, hung speakers; pale mosaic back; festival audience with crowd bodies, solid cyclists, soft elephant shadows. +1 call at most beside the robot stage; page +4.9 kB. Frame time, `regression`, iPhone: not verified. |
+| T473 | **Loading screen rhythm** (owner, 26 Dec) | done | builder-visual | Phrase every 2 s, 100 pieces, denser life; WebKit symbol heap fixed. iPhone not verified |
 | T471 | **City map** (owner, 26 Dec): an icon beside the emote button opens a map of every playable place, the rest of Paris greyed, to find one's way | done | builder-visual | Full-screen map over the running game, two scales, my arrow, other players, concert, crêpes, loops, funfair; places read from the catalogue (`catalogue.carte` now required in each place's file). Page +24.8 kB. Hidden in the passage, rides and other worlds. Looked at in emulation only, never on an iPhone; rendering tests not run |
 | T444 | **Honest loading page** (owner; `performance.md`) | done | builder | Loading screen follows real progress; time left estimated from the device and remembered per visit; packs awaited 15 s at most; report behind five taps on the title. Left: iPhone, `hd.mjs` (B816). |
 | T456 | **Shader programs: same picture, less to compile** (T444) | done | builder | At load 130 → 122 programs, 9.85 → 3.97 M characters; no pixel changed; none linked in play. Native block: the thread waits for the GPU process. iPhone gain not verified. |
