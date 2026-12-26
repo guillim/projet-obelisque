@@ -56,7 +56,7 @@ Measured on his iPhone on 23 Dec (build 1f921fd, `docs/domaines/performance.md`)
 
 **Legal and assets**
 
-- This is an original game "inspired by" a genre. No names, logos, characters, UI or assets from any existing commercial game, studio or publisher. Characters are original creations. One exception (owner, 26 Dec): the two protected sculptures of the station (`docs/lieux/havre.md`).
+- This is an original game "inspired by" a genre. No names, logos, characters, UI or assets from any existing commercial game, studio or publisher. Characters are original creations. Except the station's two sculptures (owner, 26 Dec, `havre.md`).
 - **Never name the reference game or its studio anywhere in the repo** (owner, 20 Dec): not in code, comments, docs, PLAN, PROGRESS, commit messages, branch names, PR text or test names. GitHub may take down repositories that look like pirate or clone projects. Say "AAA open-world reference" or "the owner's reference shots" instead.
 - No real car brands, shop signs or advertising. Cars may follow the class and proportions of real models the owner names as references, but carry no badge or name and are not exact replicas of a real body.
 - Never extract geometry from Google Maps or Google Photorealistic 3D Tiles.
