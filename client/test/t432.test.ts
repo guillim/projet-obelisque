@@ -43,8 +43,8 @@ describe('T432 : ce que le décor envoie', () => {
   });
   describe('la nuit', () => {
     beforeAll(async () => { const nuit = await import('../src/decor/nuit'); nuit.basculerNuit(S, M.renderer, true); }, 120000);
-    // mesuré le 26 déc. sur cette branche (245 739, 254 341, 241 511, 262 098), plus 1 % ; sans les fenêtres : au-dessus
-    const PLAFOND = [248500, 257000, 244000, 265000];
+    // mesuré le 26 déc. sur cette branche (239 099, 247 713, 233 694, 256 263), plus 1 % ; sans les fenêtres : au-dessus
+    const PLAFOND = [241500, 250200, 236000, 258800];
     it('plafond du décor des vues les plus lourdes', () => {
       const avec: number[] = [], sans: number[] = [];
       for (const [x, y, d] of VUES) { FENETRE.active = false; viser(x, y, d); sans.push(compter()); FENETRE.active = true; viser(x, y, d); avec.push(compter()); }

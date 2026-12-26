@@ -192,9 +192,9 @@ const GAZE_U = 0.0449;
 // Prioritaires, toujours détaillés dans LOD_DIST : le personnage du joueur (Pose.near) et quiconque est dans un câlin,
 // bercé ou dans une action à deux (coup, plaquage : Pose.act) ; ils passent avant les plus proches.
 const NEAR_MAX = 6, NEAR_KEEP = 2.5;
-/** T432 : au-delà (mètres de la caméra, à l'horizontale), le corps détaillé est dessiné avec les triangles du niveau suivant (40 %), qui restent à moins
- *  d'un demi-pixel des siens ; matériau, relief, ombre, doigts et regard sont ceux du niveau proche. */
-export const DETAIL_D = 3.6, DETAIL_MARGE = 0.4;
+/** T432 : au-delà (mètres de la caméra, à l'horizontale), le corps détaillé est dessiné avec les triangles du niveau suivant (40 %), à 0,6 pixel
+ *  des siens au plus sur 95 % des sommets ; la caméra du jeu est à 4,7 m. Matériau, relief, ombre, doigts et regard sont ceux du niveau proche. */
+export const DETAIL_D = 4.1, DETAIL_MARGE = 0.4;
 let nearMax = NEAR_MAX;
 // T184 : charge de la place (charge.ts) ; horloge : instant de la dernière pose, qui donne le temps écoulé au suivi du cran
 const charge = { n: 0, cran: 0, niv: 0, places: CRANS[0].places, on: true }, allege: Reglage = { ...CRANS[0] };

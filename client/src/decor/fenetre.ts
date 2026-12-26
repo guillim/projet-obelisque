@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 
 /** Triangles par bloc ; suites de blocs au plus dans un appel ; trou (triangles) en deçà duquel deux suites n'en font qu'une. */
-export const BLOC = 64, SUITES = 16, TROU = 32;
+export const BLOC = 40, SUITES = 24, TROU = 32;
 /** Coupé le temps du préchauffage (prechauffe.ts) : chaque maillage y est dessiné en entier, quelle que soit la caméra. */
 export const FENETRE = { active: true };
 

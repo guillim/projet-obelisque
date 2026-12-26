@@ -1,4 +1,5 @@
 // Monuments : obélisque, fontaines (eau, nappes, embruns), guérites et statues, balustrades des anciens fossés.
+import { fenetrer } from './fenetre';
 import * as THREE from 'three';
 import { BALUSTRADES, groundAt, SLAB_H, STATICS } from '@shared/world';
 import { basinMat, box, canvasTex, colored, lam, T, vcStone } from './outils';
@@ -184,7 +185,7 @@ export function balustrades(d: Decor): void {
     const pn = balusterPanels(len, 0.36 + y0, 0.87 + y0), cc = new Float32Array(pn.attributes.position.count * 3).fill(1);
     pn.setAttribute('color', new THREE.BufferAttribute(cc, 3)); balPanels.push(setSoot(pn.rotateY(ry).translate(x, 0, -y), soot, i * 5.3));
   });
-  add(mergeGeometries(balStone)!, hdMonu(grimeMaterial({ vertexColors: true, flatShading: true }, [0.92 + SLAB_H, 0.82 + SLAB_H], 0.3, 'bal'))).name = 'd5-balpierre';
+  const pierre = add(mergeGeometries(balStone)!, hdMonu(grimeMaterial({ vertexColors: true, flatShading: true }, [0.92 + SLAB_H, 0.82 + SLAB_H], 0.3, 'bal'))); pierre.name = 'd5-balpierre'; fenetrer(pierre);   // T432
   add(mergeGeometries(balPanels)!, grimeMaterial({ vertexColors: true, map: balusterTexture(), alphaTest: 0.5, side: THREE.DoubleSide }, [0.92 + SLAB_H], 0.3, 'balp')).name = 'd5-balustres';
 }
 
