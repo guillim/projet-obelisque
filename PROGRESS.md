@@ -6833,6 +6833,6 @@ Page construite, vrai chargement en Chrome logiciel (100 s) : 42 phrases passée
 ## T481 : en solo, reprendre au dernier lieu joué (26 déc.)
 
 - Fichiers : `client/src/jeu/lieu-memoire.ts` (pur), `client/src/jeu/souvenir.ts` (stockage, départ), `chargerZonesDe` (`jeu/zones.ts`), `viserZones` et `Entree.vise` (`zones/`). Règles : `docs/domaines/jeu.md`.
-- Sonde navigateur (Chrome, rendu logiciel, 844 × 390, `#boucle`, `?zones=1`, une passe chacune, avant la fusion de T473) : Tuileries (229,73 ; 3 ; cap 0,4) reprise à l'identique après rechargement ; `?zones=0` : départ (27,8 ; -58) et souvenir intact ; valeur tronquée : départ. Prêt en 34,0 s avec reprise contre 31,4 sans (30,6 et 40,2 sur une seconde passe) : pas une mesure.
+- Sonde navigateur (Chrome, rendu logiciel, 844 × 390, `#boucle`, `?zones=1`, après fusion de `origin/main`) : Tuileries (330 ; 0 ; cap 0,4) reprise à l'identique après rechargement ; `?zones=0` : départ (27,8 ; -58) et souvenir intact ; valeur tronquée : départ. Prêt en 38,8 s avec reprise contre 36,8 sans : une passe, pas une mesure. Lieu posé dans le bassin : départ habituel.
 - Trouvé : un corps téléporté au milieu du grand bassin octogonal y reste (point fixe du repoussement, B818) ; d'où le test par distance aux solides.
 - Non lancés : tous les tests de rendu (`regression`, `multi`, `demarrage`, `accueil`, `zones`).
