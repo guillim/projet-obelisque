@@ -1,7 +1,7 @@
 // Stade de biathlon des Tuileries, côté jeu (règles : shared/stade.ts ; décor : decor/stade.ts ; tir : biathlon.ts) : menu des épreuves, mes skis en
 // relief (pente, bosses, schuss, aspiration, poudreuse), adversaires et public pris parmi les patineurs, chrono, classement, records.
 import * as THREE from 'three';
-import { ANNEAU, aspiration, avancer, chemin, coureur, DEMI, ecart, EPREUVES, finirTir, grille, hauteur, mettreEnPiste, pente, poserRival, pression, projeter, relief, rival, S_SORTIE, SCHUSS, stepRival, sur, tapis, TIR, TRACES, voler, type Epreuve, type Evt, type Pt, type Rival, type Saut, type Voisin } from '@shared/stade';
+import { ANNEAU, aspiration, avancer, chemin, coureur, DEMI, ecart, EPREUVES, finirTir, grille, hauteur, mettreEnPiste, pente, poserRival, pression, projeter, relief, rival, S_SORTIE, SCHUSS, stepRival, sur, TRACES, voler, type Epreuve, type Evt, type Pt, type Rival, type Saut, type Voisin } from '@shared/stade';
 import { cap, SKIS } from '@shared/glisse';
 import { groundAt } from '@shared/world';
 import { hypot } from '@shared/maths';
@@ -13,7 +13,7 @@ import { coupDeFeu, crisse, ding, grelots, plaque, thud } from '../audio';
 import { cris } from '../audio-foire';
 import { look, readStick, touchesTenues } from '../input';
 import { body, camera, crepes, DT, el, fx, meBody, PED_AMB, peds, shown, walker } from './monde';
-import { allerCourse, ballesRestantes, dire, duree, enTir, geler, placer, serie, setPression } from './biathlon';
+import { ballesRestantes, dire, duree, enTir, geler, placer, sEntrainer, serie, setCourse, setPression } from './biathlon';
 import { bloquer, chausser, equip, F, setBalises, setTenue } from './noel';
 import { footYaw, nowMs, setShake, shake } from './etat';
 import { mode } from './voiture';
@@ -27,6 +27,7 @@ let records: Record<string, Record_> = {}; try { records = JSON.parse(localStora
 
 export const enStade = () => e !== null && moi.ph !== 'non';
 export const enCourseStade = () => enStade() && moi.ph !== 'fini';
+setCourse(enCourseStade);
 const surStade = () => enNoel() && walker.x > 107;
 /** Ce que ma vitesse à skis ouvre du champ de la caméra (degrés). */
 export const champSkis = () => (enNoel() && equip === SKIS && mode === 'foot' ? Math.max(0, Math.min(1, (hypot(walker.vx, walker.vy) - 7) / 9)) * 13 + aspi * 3 : 0);
@@ -59,9 +60,9 @@ export const menuOuvert = () => !!menu?.classList.contains('on');
 export const fermerMenu = (): void => { menu?.classList.remove('on'); };
 export function ouvrirMenu(): void {
   if (!enNoel() || enTir() || enCourseStade()) return;
-  if (!menu) { menu = document.createElement('div'); menu.id = 'epreuves'; document.body.append(menu); menu.addEventListener('click', ev => { const b = (ev.target as HTMLElement).closest('button'); if (!b) return; fermerMenu(); const k = Number(b.dataset.k); if (k < 3) lancer(k); else if (k === 3) allerCourse(); }); }
+  if (!menu) { menu = document.createElement('div'); menu.id = 'epreuves'; document.body.append(menu); menu.addEventListener('click', ev => { const b = (ev.target as HTMLElement).closest('button'); if (!b) return; fermerMenu(); const k = Number(b.dataset.k); if (k < 3) lancer(k); else if (k === 3) sEntrainer(); }); }
   const rec = (i: number) => { const r = records[EPREUVES[i].id]; return r ? `${r.place ? `${rang(r.place)} · ` : ''}${duree(r.t)}` : 'à battre'; };
-  menu.innerHTML = `<h2>BIATHLON DES TUILERIES</h2><div>${EPREUVES.map((q, i) => `<button data-k="${i}"><b>${q.nom}</b><i>${TRACES[q.trace].nom} · ${Math.round(TRACES[q.trace].L)} m</i><span>${q.regle}</span><em>${q.coureurs > 1 ? 'Meilleure place' : 'Record'} : ${rec(i)}</em></button>`).join('')}</div><footer><button data-k="3">Petite course sur la place</button><button data-k="4">Fermer</button></footer>`;
+  menu.innerHTML = `<h2>BIATHLON DES TUILERIES</h2><div>${EPREUVES.map((q, i) => `<button data-k="${i}"><b>${q.nom}</b><i>${TRACES[q.trace].nom} · ${Math.round(TRACES[q.trace].L)} m</i><span>${q.regle}</span><em>${q.coureurs > 1 ? 'Meilleure place' : 'Record'} : ${rec(i)}</em></button>`).join('')}</div><footer><button data-k="3">S’entraîner au tir</button><button data-k="4">Fermer</button></footer>`;
   menu.classList.add('on');
 }
 export const rang = (n: number) => (n === 1 ? '1er' : `${n}e`);
@@ -109,7 +110,7 @@ export function pasStade(): void {
 }
 function arrive(ev: Evt, t: (typeof TRACES)[number]): void {
   if (!e || !ev) return; const rec = records[e.id];
-  if (ev === 'tir') { const p = e.tirs[moi.tirs]; schuss = 0; serie(p, tapis(TIR.moi), TIR.y0, m => { if (!e) return; finirTir(moi, e, m); saut.air = 0; const suite = moi.tour === e.tours - 1 ? 'Dernier tour !' : `Tour ${moi.tour + 1} sur ${e.tours}`; dire(m ? `${m} MANQUÉE${m > 1 ? 'S' : ''}${e.faute ? `  +${m * e.faute} s` : ''}` : 'SANS-FAUTE !', 2.6, moi.reste ? `${moi.reste} tour${moi.reste > 1 ? 's' : ''} d’anneau : suis les flèches` : suite); });
+  if (ev === 'tir') { const p = e.tirs[moi.tirs]; schuss = 0; serie(p, m => { if (!e) return; finirTir(moi, e, m); saut.air = 0; const suite = moi.tour === e.tours - 1 ? 'Dernier tour !' : `Tour ${moi.tour + 1} sur ${e.tours}`; dire(m ? `${m} MANQUÉE${m > 1 ? 'S' : ''}${e.faute ? `  +${m * e.faute} s` : ''}` : 'SANS-FAUTE !', 2.6, moi.reste ? `${moi.reste} tour${moi.reste > 1 ? 's' : ''} d’anneau : suis les flèches` : suite); });
     if (rivaux.length && moi.tirs === e.tirs.length - 1) { const m = chemin(moi, e), pres = rivaux.filter(r => r.ph !== 'fini').sort((a, b) => Math.abs(chemin(a, e!) - m) - Math.abs(chemin(b, e!) - m))[0]; if (pres && Math.abs(chemin(pres, e) - m) < 60) dire('TIR DÉCISIF', 2.8, `${pres.p.nom} est avec toi : tout se joue là`); }
     return; }
   if (ev === 'anneau') { ding(); dire(`ENCORE ${moi.reste}`, 1.2); return; }

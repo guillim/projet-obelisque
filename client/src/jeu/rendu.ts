@@ -20,6 +20,8 @@ import { peindreGarees } from './garees';
 import { imageVieZone } from './vie-zones';
 import { ecarterDuMur } from './camera-mur';
 import { imageFoire, vueFoire } from './foire';
+import { vueTraineau } from './traineau';
+import { imagePatinoire } from './patinoire';
 import { partSprint } from './sprint';
 import { driving, mode } from './voiture';
 import { coteVu, vueChute } from '@shared/chute';
@@ -363,7 +365,7 @@ export function render(alpha: number, dt: number): void {
     camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16);
     champ(cam.fov + 7 * partSprint() + champSkis() + (GENRES[maTrott.genre].moteur && maTrott.e ? 9 * maTrott.v / 17 : 0), dt);
   }
-  vueTir(); imageFoire(nowMs / 1000); if (vueFoire(dt)) people.hide(SLOT_ME);
+  vueTir(); imageFoire(nowMs / 1000); if (vueFoire(dt) || vueTraineau(dt)) people.hide(SLOT_ME);
   vueImposee?.();
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
   crepeView.update(nowMs / 1000, camera, crepes, people, pedVus, SLOT_PED, mode === 'foot' ? SLOT_ME : -1, tels, mainsSelfie);
@@ -371,7 +373,7 @@ export function render(alpha: number, dt: number): void {
   { const a = mode === 'foot' ? alpha : 1; renderTrotts(wPrev.x + (walker.x - wPrev.x) * a, wPrev.y + (walker.y - wPrev.y) * a, lerpAngle(wPrev.h, walker.h, a)); }
   concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');
   renderBattes(); renderNoel(mode === 'car'); mainsSelfie.length = 0; void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
-  if (enNoel()) majNoel(nowMs / 1000, camera);
+  if (enNoel()) { imagePatinoire(nowMs / 1000); majNoel(nowMs / 1000, camera); }
   // T263 : rien ne cache le joueur (decor/devant.ts) ; caméra posée et tournée, juste avant le tracé
   regarderDevant(camera, dt, renderer.domElement.width, renderer.domElement.height); jumeler(renderer, camera, scene);
   renderer.render(scene, camera);

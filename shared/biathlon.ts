@@ -1,10 +1,9 @@
-// Biathlon du monde de Noël : deux tours de piste à skis, un tir couché, un tir debout, puis l'arrivée. Cinq balles, cinq plaques ;
-// chaque plaque manquée ajoute une pénalité. Le cœur bat selon l'effort : plus on arrive essoufflé, plus la carabine bouge.
+// Le tir du biathlon (monde de Noël, stade des Tuileries : shared/stade.ts) : cinq balles, cinq plaques, couché ou debout. Le cœur bat selon
+// l'effort : plus on arrive essoufflé, plus la carabine bouge.
 import * as det from './maths';
-import { N_PORTES, plaques, PORTE_DEMI, PORTE_R, PORTES, STAND, surTrace, TOUR_M } from './noel';
+import { plaques, STAND } from './noel';
 
-/** Secondes ajoutées par plaque manquée, par porte manquée. */
-export const PENALITE = 10, RATEE = 5, BALLES = 5, COUCHE = 1, DEBOUT = 2;
+export const BALLES = 5, COUCHE = 1, DEBOUT = 2;
 /** Rayon qui compte (m : couché, le petit point au centre ; debout, tout le disque), hauteur de l'œil (m) et recharge de la carabine (s). */
 export const PLAQUE_R = { 1: 0.1, 2: 0.18 } as const, OEIL = { 1: 0.52, 2: 1.52 } as const, RECHARGE = 0.4;
 /** Un appui donné pendant ces dernières secondes de recharge part dès que la carabine est prête ; plus tôt, c'est un doigt qui rebondit. */
@@ -59,66 +58,3 @@ export function feu(w: Tir, b: number): number {
   return -1;
 }
 export const manquees = (w: Tir) => w.touche.filter(x => !x).length;
-
-export type Phase = 'non' | 'decompte' | 'ski' | 'tir' | 'fini';
-export interface Course { ph: Phase; t: number; tour: number; porte: number; pen: number; ratees: number; total: number; x: number; y: number }
-export const course = (): Course => ({ ph: 'non', t: 0, tour: 0, porte: 0, pen: 0, ratees: 0, total: 0, x: NaN, y: NaN });
-export const TOURS = 2, DECOMPTE = 5;
-export function partirCourse(c: Course): void { Object.assign(c, course()); c.ph = 'decompte'; c.t = -DECOMPTE; }
-export const presDuPoste = (x: number, y: number) => Math.abs(x - STAND.x) < 2.6 && Math.abs(y - STAND.y0) < 3.2;
-/** En course, tout le devant du pas de tir compte : on n'a pas à trouver le bon tapis. */
-export const auStand = (x: number, y: number) => Math.abs(x - STAND.x) < STAND.demi + 0.6 && Math.abs(y - STAND.y0) < 4.5;
-export const presDuDepart = (x: number, y: number) => det.hypot(x - PORTES[0].x, y - PORTES[0].y) < 5;
-/** Une porte est-elle franchie entre (x0, y0) et (x, y) ? 1 : entre les drapeaux (dans un sens ou l'autre), −1 : passée à côté, 0 : pas encore. */
-export function franchie(k: number, x0: number, y0: number, x: number, y: number): -1 | 0 | 1 {
-  const p = PORTES[k], c = det.cos(p.h), n = det.sin(p.h), a = (x0 - p.x) * c + (y0 - p.y) * n, b = (x - p.x) * c + (y - p.y) * n;
-  if (a < 0 === b < 0 || Math.abs(b - a) > 3) return 0;
-  const l = Math.abs((y - p.y) * c - (x - p.x) * n); return l < PORTE_DEMI ? 1 : a < 0 && l < 16 ? -1 : 0;
-}
-/** Un pas de course. Rend ce qui vient d'arriver : départ, porte franchie ou manquée, arrivée au tir. Une porte manquée coûte du temps, jamais la course. */
-export function stepCourse(c: Course, x: number, y: number, dt: number): '' | 'depart' | 'porte' | 'ratee' | 'tir' {
-  if (c.ph === 'non' || c.ph === 'fini') return '';
-  c.t += dt; const x0 = c.x, y0 = c.y; c.x = x; c.y = y;
-  if (c.ph === 'decompte') { if (c.t < 0) return ''; c.ph = 'ski'; c.porte = 1; return 'depart'; }
-  if (c.ph === 'tir') return '';
-  if (c.porte < N_PORTES) {
-    const f = franchie(c.porte, x0, y0, x, y); if (f) { c.porte++; if (f > 0) return 'porte'; c.ratees++; return 'ratee'; }
-    if (c.porte + 1 < N_PORTES && franchie(c.porte + 1, x0, y0, x, y) > 0) { c.porte += 2; c.ratees++; return 'ratee'; }   // la suivante d'abord : celle-ci est manquée
-    return '';
-  }
-  if (c.tour < TOURS && auStand(x, y)) { c.ph = 'tir'; return 'tir'; }                       // fin de tour : au pas de tir
-  return '';
-}
-/** Le tir est fini : pénalités, puis tour suivant, ou l'arrivée après le dernier. */
-export function finTir(c: Course, manque: number): void { c.pen += manque; c.tour++; c.ph = 'ski'; c.porte = c.tour < TOURS ? 1 : N_PORTES; }
-/** Secondes de pénalité prises jusqu'ici. */
-export const penalites = (c: Course) => c.pen * PENALITE + c.ratees * RATEE;
-/** Arrivée : après le dernier tir, l'arche. */
-export function arrivee(c: Course, x: number, y: number): boolean {
-  if (c.ph !== 'ski' || c.tour < TOURS || det.hypot(x - PORTES[0].x, y - PORTES[0].y) > PORTE_R) return false;
-  c.ph = 'fini'; c.total = c.t + penalites(c); return true;
-}
-/** Où aller maintenant. */
-const AU_STAND = { x: STAND.x, y: STAND.y0 };
-export function prochain(c: Course): { x: number; y: number } | null {
-  if (c.ph !== 'ski') return null;
-  return c.tour >= TOURS ? PORTES[0] : c.porte < N_PORTES ? PORTES[c.porte] : AU_STAND;
-}
-const Q1 = { x: 0, y: 0, h: 0 }, Q2 = { x: 0, y: 0, h: 0 }, Q3 = { x: 0, y: 0, h: 0 };
-/** Abscisse du tracé la plus proche de (x, y), entre la porte d'avant et la prochaine : à calculer une fois pour tous les points du chemin. */
-export function abscisse(c: Course, x: number, y: number): number {
-  const pas = TOUR_M / N_PORTES, but = c.porte * pas; let s0 = but, m = 1e9;
-  for (let s = but - pas - 4; s <= but; s += 1) { const q = surTrace(s, Q1), e = det.hypot(q.x - x, q.y - y); if (e < m) { m = e; s0 = s; } }
-  return s0;
-}
-/** Point du chemin à suivre, d mètres devant (x, y) : le tracé jusqu'à la prochaine porte et au-delà, rejoint en douceur ; tout droit vers le stand et l'arrivée.
- *  `s0` : abscisse() du même endroit. `dans` : objet à remplir (douze appels par image en course) ; sans lui, un objet neuf. */
-export function chemin(c: Course, x: number, y: number, d: number, s0 = abscisse(c, x, y), dans: { x: number; y: number; h: number } = { x: 0, y: 0, h: 0 }): { x: number; y: number; h: number } | null {
-  const b = prochain(c); if (!b) return null;
-  if (c.tour < TOURS && c.porte < N_PORTES) {
-    const o = surTrace(s0, Q1), q = surTrace(s0 + d, Q2), k = det.exp(-d / 6), r = surTrace(s0 + d + 0.5, Q3), k2 = det.exp(-(d + 0.5) / 6), dx = x - o.x, dy = y - o.y;
-    dans.x = q.x + dx * k; dans.y = q.y + dy * k; dans.h = det.atan2(r.y + dy * k2 - dans.y, r.x + dx * k2 - dans.x); return dans;
-  }
-  const l = det.hypot(b.x - x, b.y - y); if (d > l) return null;
-  dans.x = x + (b.x - x) * d / l; dans.y = y + (b.y - y) * d / l; dans.h = det.atan2(b.y - y, b.x - x); return dans;
-}

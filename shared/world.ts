@@ -108,8 +108,12 @@ let relief: ((x: number, y: number) => number) | null = null;
 export const poserRelief = (f: typeof relief): void => { relief = f; };
 /** Le même, nul ailleurs : ce que la caméra ajoute à sa hauteur. */
 export const reliefEn = (x: number, y: number): number => (relief !== null && x > 106.5 ? relief(x, y) : 0);
+/** Monde de Noël : la patinoire est de niveau avec le terre-plein, même là où elle déborde sur la chaussée (shared/noel.ts). */
+let glace: ((x: number, y: number) => boolean) | null = null;
+export const poserGlace = (f: typeof glace): void => { glace = f; };
 export function groundAt(x: number, y: number): number {
   if (relief !== null && x > 106.5) return relief(x, y);
+  if (glace !== null && glace(x, y)) return SLAB_H;
   const s = surfaceAt(x, y);
   if (s === 'island' || s === 'block' || s === 'walk') return SLAB_H;
   for (let i = 0; i < DIR_ISLETS.length; i++) if (inPoly(DIR_ISLETS[i], x, y)) return SLAB_H;

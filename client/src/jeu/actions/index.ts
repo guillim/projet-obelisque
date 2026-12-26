@@ -15,3 +15,4 @@ import './calin';
 import './emote';
 import './siege';
 import './foire';
+import './patinoire';

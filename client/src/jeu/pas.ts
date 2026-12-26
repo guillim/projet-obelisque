@@ -189,7 +189,7 @@ export function step(): void {
     if (lap.justFinished && lap.last !== null) sendLap(lap.last);
   } else {
     wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h;
-    const st = readStick(), slow = (enTir() || enManege() >= 0 ? 0 : lulled() ? 0.12 : 1) * (meBody.tilt > 0.28 ? 0 : 1);   // pas de déplacement avant d'être presque debout (relevé, B15)
+    const manege = enManege() >= 0, st = readStick(), slow = (enTir() || manege ? 0 : lulled() ? 0.12 : 1) * (meBody.tilt > 0.28 ? 0 : 1);   // pas de déplacement avant d'être presque debout (relevé, B15)
     const fx = Math.cos(footYaw), fy = Math.sin(footYaw);
     if (meBody.safe > 0) meBody.safe = Math.max(0, meBody.safe - DT);
     tickActor(meBody, DT);
@@ -199,15 +199,15 @@ export function step(): void {
     // B247 : câliné ou engourdi là-haut, j'y reste (le stick freiné par slow ne fait ni grimper ni descendre)
     if (etreint) st.x = st.y = 0;
     // T301 : vers un siège ou assis, c'est la règle du siège qui conduit (le stick la fait seulement se lever)
-    const siege = pasMonSiege(hypot(st.x, st.y), !!conduit || etreint || enTir() || enManege() >= 0);
+    const siege = pasMonSiege(hypot(st.x, st.y), !!conduit || etreint || enTir() || manege);
     const mx = siege.actif ? siege.mx : (fx * st.y + fy * st.x) * slow, my = siege.actif ? siege.my : (fy * st.y - fx * st.x) * slow;
     // T326 : sur une trottinette, c'est elle qui conduit ; les gens et la circulation agissent comme à pied
-    const roule = pasMaTrott(mx, my, !!conduit || etreint || siege.actif || enManege() >= 0);
+    const roule = pasMaTrott(mx, my, !!conduit || etreint || siege.actif || manege);
     const evite = !conduit && !siege.actif && !roule && !etreint && meBody.sur <= 0 && !flying(meBody.fly) && !enNoel() && contourner(walker.x, walker.y, mx, my, hypot(walker.vx, walker.vy), detour);
     const guide = !conduit && !siege.actif && !roule && guider(detour);
     const dx = evite || guide ? detour.x : mx, dy = evite || guide ? detour.y : my;   // un réverbère, un tronc : on passe à côté
-    const grimpe = escalader(mx, my, !!conduit || enTir() || enManege() >= 0 || siege.actif || roule, lulled() || etreint);
-    pied.conduit = !!conduit || siege.tient || roule || enManege() >= 0; pied.gele = etreint;
+    const grimpe = escalader(mx, my, !!conduit || enTir() || manege || siege.actif || roule, lulled() || etreint);
+    pied.conduit = !!conduit || siege.tient || roule || manege; pied.gele = etreint;
     stepPied(meBody, grimpe, dx, dy, courir(marche(), dx, dy, !conduit && !siege.actif && !roule && !grimpe && slow === 1 && !enNoel() && !flying(meBody.fly)), allCarStates, world.props, pied, DT);
     if (siege.tient || roule) pied.percute();
     if (roule && maTrott.e !== M_MONTE && !(maTrott.genre && maTrott.e === M_DESCEND)) pied.repousse();

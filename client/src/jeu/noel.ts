@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { MOTO_SLOT } from '@shared/proto';
 import { A_PIED, cycle, elan, foulee, GLISSES, JUSTE, PATINS, SEMELLES, SKIS, stepFoulee, taper, type Equip } from '@shared/glisse';
-import { depart, estFondeur, horsCouloir, patineur, STAND, surParcours, traineau } from '@shared/noel';
+import { depart, occupe, patineur, traineau } from '@shared/noel';
+import { hauteur, tapis, TIR } from '@shared/stade';
 import type { PedGo } from '@shared/peds';
 import { specX, specY } from '@shared/concert';
 import { flying } from '@shared/balloon';
@@ -11,7 +12,7 @@ import { free } from '@shared/actor';
 import { drop, K_NONE } from '@shared/but';
 import { devantPorte, CABINES, GIVREE } from '@shared/passage';
 import type { WalkerConfig } from '@shared/walker';
-import { amorcer, enNoel, heureNoel } from '../decor/noel';
+import { amorcer, enNoel, heureNoel, heureTraineau } from '../decor/noel';
 import { vcSmooth } from '../decor/outils';
 import { construireEquipement, type Equipement } from '../equipement';
 import { B } from '../personnages/squelette';
@@ -84,9 +85,9 @@ export function entrerNoel(): void {
   for (let i = 0; i < PED_N; i++) {                                              // chacun chausse ses patins, à sa place sur sa figure
     const p = peds[i], q = places[i]; q.x = p.st.x; q.y = p.st.y; q.h = p.st.h; q.su = shown(i) && !(p.fly.alt > 0);
     if (!shown(i) || !free(p) || flying(p.fly) || p.fly.alt > 0 || minds[i].fr > 0) continue;
-    const d = depart(i, Math.max(0, heureNoel())); Object.assign(p.st, { x: d.x, y: d.y, h: d.h, vx: 0, vy: 0 });
+    const d = depart(i); Object.assign(p.st, { x: d.x, y: d.y, h: d.h, vx: 0, vy: 0 });
   }
-  ecarterFoule(surParcours);
+  ecarterFoule(occupe);
   fleet.figees(true); people.detaillees(1); people.hiver(true); gel.length = 0; cars.forEach((c, i) => { if (i !== MOTO_SLOT) gel.push({ i, x: c.s.x, y: c.s.y, h: c.s.h }); });
 }
 export function sortirNoel(): void { ecarterFoule(null); rendrePlaces(); for (let i = 0; i < goals.n; i++) drop(goals, i, peds[i], 1); setHiver(false);   // de retour à Paris, qui patinait sur la chaussée regagne un trottoir
@@ -103,17 +104,16 @@ export function retenir(): void {
   const m = cars[MOTO_SLOT]; if (m.cabre.a < 0) m.cabre.a = 0; if (m.cabre.a > 0.32) m.cabre.a = 0.32;   // il lève à peine les skis, et ne pique jamais du nez
 }
 const CONSIGNES: PedGo[] = Array.from({ length: PED_N }, () => ({ dx: 0, dy: 0, speed: 0 })), VISEE = { x: 0, y: 0, v: 0, vrille: 0 };   // réutilisées à chaque pas
-/** Les promeneurs sans autre consigne patinent, chacun sa figure ; quelques-uns font le tour à skis. */
+/** Les promeneurs sans autre consigne patinent, chacun sa figure. */
 export function patiner(): void {
   if (!enNoel()) return; const t = heureNoel();
   for (let i = 0; i < PED_N; i++) {
     toupie[i] = 0; const p = peds[i]; if (tenue?.tient(i)) { const c = CONSIGNES[i]; c.dx = c.dy = c.speed = 0; c.fh = c.sep = c.keep = c.grimpe = c.attend = c.vrille = undefined; c.glisse = GLISSES[SKIS].g; pedGo[i] = c; continue; } if (!shown(i) || !free(p) || flying(p.fly) || p.fly.alt > 0) continue;
     if (!pedGo[i] && crepes.hold[i] > 0 && p.wait > 0) continue;   // servi à l'instant : il reste au comptoir le temps que la crêpe passe dans sa main (B313)
-    const g = estFondeur(i) ? GLISSES[SKIS].g : GLISSES[PATINS].g;
-    const c = CONSIGNES[i], voulu = pedGo[i];
-    if (voulu) { if (voulu.speed > 0) { c.fh = c.sep = c.keep = c.grimpe = c.attend = c.vrille = undefined; pedGo[i] = Object.assign(c, voulu); c.glisse = g; horsCouloir(p.st.x, p.st.y, c); } continue; }
+    const g = GLISSES[PATINS].g, c = CONSIGNES[i], voulu = pedGo[i];
+    if (voulu) { if (voulu.speed > 0) { c.fh = c.sep = c.keep = c.grimpe = c.attend = c.vrille = undefined; pedGo[i] = Object.assign(c, voulu); c.glisse = g; } continue; }
     const q = patineur(i, t, p.st, VISEE), dx = q.x - p.st.x, dy = q.y - p.st.y, d = hypot(dx, dy); toupie[i] = q.vrille;
-    const va = d >= 0.4 && q.v !== 0; c.dx = va ? dx / d : 0; c.dy = va ? dy / d : 0; c.speed = va ? q.v : 0; c.sep = va || undefined; c.vrille = va ? undefined : q.vrille; c.glisse = g; c.fh = c.keep = c.grimpe = c.attend = undefined; horsCouloir(p.st.x, p.st.y, c); pedGo[i] = c;
+    const va = d >= 0.4 && q.v !== 0; c.dx = va ? dx / d : 0; c.dy = va ? dy / d : 0; c.speed = va ? q.v : 0; c.sep = va || undefined; c.vrille = va ? undefined : q.vrille; c.glisse = g; c.fh = c.keep = c.grimpe = c.attend = undefined; pedGo[i] = c;
   }
 }
 const TR = traineau(0), BAL = { cote: 0, lacet: 0 };   // réutilisés à chaque image
@@ -135,14 +135,14 @@ export function pasGlisse(): void {
   if (equip !== SKIS || freine > 0.2 || bloque) reste = 0; else if (reste > 0) { const d = reste * Math.min(1, DT * 7); reste -= d; walker.vx += Math.cos(walker.h) * d; walker.vy += Math.sin(walker.h) * d; }
   if (equip === SKIS) { stepFoulee(F, bloque || freine > 0.2 ? 0 : m, DT); effort[MOI] = freine > 0.2 ? 0 : F.force; phase[MOI] = cycle(F); }
   else if ((effort[MOI] = freine > 0.2 ? 0 : m, v > 0.4)) phase[MOI] = (phase[MOI] + DT / k * (0.7 + 0.3 * Math.min(1, v / 8))) % 1;
-  for (let i = 0; i < PED_N; i++) { const s = pedSt[i], w = hypot(s.vx, s.vy), T = tenue?.skieur(i) || estFondeur(i) ? CYCLE[2] : CYCLE[1]; if (w > 0.4) phase[i] = (phase[i] + DT / T * (0.7 + 0.35 * Math.min(1, w / 7))) % 1; effort[i] = w > 0.7 && Math.sin(nowMs * 0.0006 + i * 2.1) > -0.45 ? 1 : 0; }
+  for (let i = 0; i < PED_N; i++) { const s = pedSt[i], w = hypot(s.vx, s.vy), T = tenue?.skieur(i) ? CYCLE[2] : CYCLE[1]; if (w > 0.4) phase[i] = (phase[i] + DT / T * (0.7 + 0.35 * Math.min(1, w / 7))) % 1; effort[i] = w > 0.7 && Math.sin(nowMs * 0.0006 + i * 2.1) > -0.45 ? 1 : 0; }
   // les grelots du traîneau quand il passe près de moi
-  if (nowMs > grelotA) { grelotA = nowMs + 260; const q = traineau(heureNoel(), 0, TR); grelots(1 / (1 + (hypot(hypot(q.x - walker.x, q.y - walker.y), q.z) / 14) ** 2)); }
+  if (nowMs > grelotA) { grelotA = nowMs + 260; const q = traineau(heureTraineau(nowMs / 1000), 0, TR); grelots(1 / (1 + (hypot(hypot(q.x - walker.x, q.y - walker.y), q.z) / 14) ** 2)); }
 }
 /** Ajoute la glisse à la pose d'un promeneur (i) ou à la mienne (−1). */
 export function poseGlisse(i: number, p: Pose): Pose {
   if (!enNoel()) return p;
-  const k = i < 0 ? MOI : i, e: Equip = i < 0 ? equip : tenue?.skieur(i) || estFondeur(i) ? SKIS : PATINS; if (tenue?.pose(i, p) || !e || (p.hang ?? 0) > 0 || p.grimpe) return p;
+  const k = i < 0 ? MOI : i, e: Equip = i < 0 ? equip : tenue?.skieur(i) ? SKIS : PATINS; if (tenue?.pose(i, p) || !e || (p.hang ?? 0) > 0 || p.grimpe) return p;
   p.glisse = e; p.gPhase = suivre(k); p.gPousse = effort[k];
   if (toupie[k] < 1 || i < 0) {   // le corps passe d'une jambe à l'autre : il ondule autour de sa route
     balancier(e, vue[k], fondu[k], hypot(i < 0 ? walker.vx : pedSt[i].vx, i < 0 ? walker.vy : pedSt[i].vy), BAL); const d = BAL.cote, l = BAL.lacet; p.x += Math.sin(p.h) * d; p.y -= Math.cos(p.h) * d; p.h += l; lacet[k] = l;
@@ -181,6 +181,8 @@ function habiller(slot: number, e: Equip, h: number, sol: number, k: number, pre
   if (!people.coiffe(slot) && enBonnet(code) && people.os(slot, B.head, M, R)) mat!.poser('bonnet', M.multiply(T.makeTranslation(R.x + 0.012, people.height(slot) - 0.012, 0)).scale(LAINE_K), laine);
   if (presE > 0 && people.os(slot, B.neck_01, M, R)) mat!.poser('echarpe', M.multiply(T.makeTranslation(R.x + 0.005, R.y + 0.015, 0)).scale(LAINE_K.setScalar(0.8 + 0.2 * presE)), laine);
 }
+/** Mon tapis du stand des Tuileries : la carabine y attend. */
+const LA = { x: tapis(TIR.moi), y: TIR.y0, z: hauteur(tapis(TIR.moi), TIR.y0) };
 amorcer(scene);
 /** T437 (B747) : un autre joueur porte l'écharpe de la laine que peint son corps ; rien ne passe par le réseau. */
 const habillerAutre = (rv: RemoteVisual): void => habiller(rv.slot, A_PIED, 0, 0, 0);
@@ -188,20 +190,20 @@ const epauleeDe = (slot: number) => slot === SLOT_ME && epaulee;
 /** Une fois toutes les poses calculées : patins, skis, bonnets, scooter et glace des voitures. `auVolant` : je conduis. */
 export function renderNoel(auVolant: boolean): void {
   if (!mat || !enNoel()) return; mat.debut();
-  for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const s = pedSt[i]; if (hypot(s.x - camera.position.x, -s.y - camera.position.z) > (tenue?.skieur(i) ? 55 : 22)) continue; habiller(SLOT_PED + i, tenue?.tient(i) ? tenue.skieur(i) ? SKIS : A_PIED : estFondeur(i) ? SKIS : PATINS, s.h, groundAt(s.x, s.y), i); }
+  for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const s = pedSt[i]; if (hypot(s.x - camera.position.x, -s.y - camera.position.z) > (tenue?.skieur(i) ? 55 : 22)) continue; habiller(SLOT_PED + i, tenue?.tient(i) ? tenue.skieur(i) ? SKIS : A_PIED : PATINS, s.h, groundAt(s.x, s.y), i); }
   // T393 : les gens des foules en corps complet, bonnet et écharpe de la laine que peint leur corps (hiver.ts) ; ni patins ni skis
   for (let k = 0; k < NEAR_SPEC; k++) { const i = concertView.near[k]; if (i < 0) continue; const d = hypot(specX(crowd, i) - camera.position.x, -specY(crowd, i) - camera.position.z); if (d >= LAINE_D) continue; habiller(SLOT_SPEC + k, A_PIED, 0, 0, 0, Math.min(1, (LAINE_D - d) / LAINE_FONDU), Math.min(1, (ECHARPE_D - d) / LAINE_FONDU)); }
   habiller(SLOT_SINGER, A_PIED, 0, 0, 0);
   remoteVisuals.forEach(habillerAutre);
   if (!epaulee) habiller(SLOT_ME, auVolant ? A_PIED : equip, walker.h, groundAt(walker.x, walker.y), MOI);
   // la carabine reste au stand, couchée sur son support : on ne la prend que pour tirer (en joue, on regarde dans l'œilleton)
-  if (!epaulee && hypot(STAND.x - camera.position.x, -STAND.y0 - camera.position.z) < 45) mat.poser('carabine', M.makeRotationFromEuler(E.set(Math.PI / 2, Math.PI / 2, 0, 'YXZ')).setPosition(STAND.x + 1.38, groundAt(STAND.x, STAND.y0) + 0.875, -STAND.y0 + 0.2));
+  if (!epaulee && hypot(LA.x - camera.position.x, -LA.y - camera.position.z) < 45) mat.poser('carabine', M.makeRotationFromEuler(E.set(Math.PI / 2, Math.PI / 2, 0, 'YXZ')).setPosition(LA.x + 1.38, LA.z + 0.875, -LA.y + 0.2));
   for (let k = 0; k < gel.length; k++) { const c = cars[gel[k].i]; if (!c.remote && hypot(c.s.x - camera.position.x, -c.s.y - camera.position.z) < 70) mat.poser('gangue', M.makeRotationY(c.s.h).setPosition(c.s.x, groundAt(c.s.x, c.s.y), -c.s.y)); }
   const m = cars[MOTO_SLOT], s = m.s; M.makeRotationFromEuler(E.set(m.roll * 0.35, vueS.h, m.cabre.a * 0.6 + m.pitch, 'YZX')).setPosition(vueS.x, groundAt(s.x, s.y) + 0.02 + Math.sin(m.cabre.a * 0.6) * 0.7, -vueS.y);
   if (vueS.tour) M.copy(vueS.m);
   const dS = hypot(s.x - camera.position.x, -s.y - camera.position.z); if (dS < 60) mat.poser('scooter', M); mat.ombre(dS < 14); for (const f of baliseurs) f(mat, M); mat.fin();
 }
-/** Drapeaux et flèches de la course (biathlon.ts), posés avec le reste. */
+/** Flèches et carabines du stade (stade.ts), posées avec le reste. */
 const baliseurs: ((m: Equipement, M: THREE.Matrix4) => void)[] = []; export const setBalises = (f: (m: Equipement, M: THREE.Matrix4) => void) => { baliseurs.push(f); };
 /** Pose lissée du scooter à cette image. */
 export const vueS = { x: 0, y: 0, h: 0, tour: false, m: new THREE.Matrix4() };
@@ -209,6 +211,6 @@ export const vueS = { x: 0, y: 0, h: 0, tour: false, m: new THREE.Matrix4() };
 export function scooterEnBoucle(z: number, p: number, l: number): void { vueS.tour = true; vueS.m.makeRotationFromEuler(E.set(0, vueS.h + l, p, 'YZX')).setPosition(vueS.x, z + 0.02, -vueS.y); }
 /** Je suis à côté d'une voiture prise dans la glace. */
 export const presGelee = () => { for (let k = 0; k < gel.length; k++) { const s = cars[gel[k].i].s; if (hypot(s.x - walker.x, s.y - walker.y) < 2.9) return true; } return false; };
-/** Pour les tests : personnes de la foule encore affichées sur le parcours. */
-const genants = () => { let n = 0; for (let i = 0; i < crowd.n; i++) if (!crowd.out[i] && surParcours(specX(crowd, i), specY(crowd, i))) n++; return n; };
+/** Pour les tests : personnes de la foule encore affichées sur la patinoire ou dans un objet. */
+const genants = () => { let n = 0; for (let i = 0; i < crowd.n; i++) if (!crowd.out[i] && occupe(specX(crowd, i), specY(crowd, i))) n++; return n; };
 export const etatGlisse = () => ({ equip, freine, choix: choixOuvert(), foulee: { ...F }, phase: phase[MOI], gelees: gel.length, absents: nAbsents(), genants: genants(), outils: mat ? Object.fromEntries(mat.objets.map(o => [o.name, o.count])) : null });
