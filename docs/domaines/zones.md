@@ -90,7 +90,7 @@ A zone with a `parent` opens from inside it (a tree); two loaded and two drawn a
 
 ## How to add a zone
 
-The place is a file, not code (T362, `docs/lieux/fiche.md`; the control is `docs/lieux/controle.md`).
+The place is a file, not code (`docs/lieux/fiche.md`; control: `controle.md`).
 
 0. Facts first: a details document like `docs/details-royale-tuileries.md`; raw downloads are never committed. Keep the OpenStreetMap credit. CC0 textures are fine; CC BY files and City of Paris data (ODbL) need no permission but a credit in `README.md` and on the start screen; other share-alike or non-commercial files: ask the owner first. No name, sign or poster.
 1. New place: `python3 tools/lieux/lieu.py <nom> --nouveau --cadre x0,x1,y0,y1 --porte x,y,nx,ny --releve` writes a draft `tools/lieux/<nom>/fiche.json` (survey, ground, buildings, street furniture). Then edit the fiche by hand (door, area, height, `vie.pelouses`).
@@ -113,7 +113,7 @@ The place is a file, not code (T362, `docs/lieux/fiche.md`; the control is `docs
 - `shared/`: `zones.ts` (gathers `ZONES`, area registry and queries; `ROYALE_MURS`), `lieux/` (generated per place: `<nom>.ts`, `index.ts`; never by hand), `world.ts` (`ouvrirZone`, `fermerZone`, gate), `walker.ts` (grid), `proto.ts` (`ZONES_PROTO`); `comportements/vie-zones.ts` (life), `comportements/assis.ts` (seated).
 - `client/src/zones/`: `zones.ts` (fetch, sliced build, orders, gate cue), `cycle.ts` (life cycle), `paquet.ts` (reader), `inst.ts` (copies and levels), `masque.ts` (hub trees hidden), `recul.ts` (distance), `ecran.ts` (walls), `camera-mur.ts`.
 - `client/src/jeu/`: `zones.ts`, `zones-mobiles.ts`, `vie-zones.ts`, `place-loin.ts`, `camera-mur.ts`. Elsewhere: `personnages/assis.ts` and `foule-assis.ts`, `decor/portail.ts`, `lointain.ts` (hub far scenery).
-- `tools/lieux/`: `lieu.py` (entry), `<nom>/fiche.json` (the place's data) and `empreinte.json` (written by the build), `commun/` (shared: `volumes.py`, `maisons.py`, `croisee.py`, `gare.py`, `facade_gare.py`, `mobilier_rue.py`, `mobilier_jardin.py`, `brouillon.py`, `raccord.py`, `voisin.py`, `fiches.py`).
+- `tools/lieux/`: `lieu.py` (entry), `<nom>/fiche.json` (the place's data) and `empreinte.json`, `commun/` (shared: `volumes.py`, `maisons.py`, `croisee.py`, `gare.py`, `facade_gare.py`, `opera.py`, `vitrage.py`, `oeuvres.py`, `mobilier_rue.py`, `mobilier_jardin.py`, `brouillon.py`, `raccord.py`, `voisin.py`, `fiches.py`).
 - `tools/map/`: `zones.py` (survey, area, pack writer), `zones_outils.py` (every zone: light, walls, ground, atlas), `zones_royale*.py` (`_facades`, `_eglise`, `_sculpture`, `_platanes`), `zones_tuileries*.py` (`_feuil`, `_statues`), `releves.py`; needs numpy and pillow.
 - `client/public/zones/` (generated packs), `server/index.ts` (`lieu`, `rappelerVoitures`), `deploy/publication.mjs`.
 
@@ -122,6 +122,6 @@ The place is a file, not code (T362, `docs/lieux/fiche.md`; the control is `docs
 Most run in `npm run check -- --fast` (vitest, `client/test/`); what each proves is in `docs/lieux/` (grep the file name).
 
 - Places, all of them: `lieu.test.mjs` (the control, `docs/lieux/controle.md`), `lieu/` (its rules and inputs), `lieux.test.mjs` (fiche, generated catalogue and packs agree), `lieu.mjs` (the same, command line; `--court`, `--vue`, `--images` for the probe; `--neuf` warns above 75 % of a budget, on by itself for a v1 pack).
-- Engine: `zones.test.mjs` (pack against catalogue and budgets, open and close with controls, hub names), `zones-moteur.test.mjs` (gate leaves, on foot, levels, two zones), `zones-cycle.test.ts`, `zones-mobiles.test.mjs`, `zones-chaine.test.mjs` (tree of test zones), `t383-raccord`, `t389-`, `t402-raccord` (joins), `t442`, `t384-maisons` (`.test.mjs`), `zones-ecran.test.ts`, `place-loin.test.ts`, `camera-mur.test.ts`, `vie-zones.test.ts`, `assis.test.ts`, `t286-parasols`, `t286-autos`, `t286-entree`, `t441-porte` (loads), `t441-rues` (walkers at a gate) (`.test.mjs`), `relais.test.mjs` (server).
+- Engine: `zones.test.mjs` (pack against catalogue and budgets, open and close with controls, hub names), `zones-moteur.test.mjs` (gate leaves, on foot, levels, two zones), `zones-cycle.test.ts`, `zones-mobiles.test.mjs`, `zones-chaine.test.mjs` (tree of test zones), `t383-raccord`, `t389-`, `t402-raccord` (joins), `t442`, `t452`, `t384-maisons` (`.test.mjs`), `zones-ecran.test.ts`, `place-loin.test.ts`, `camera-mur.test.ts`, `vie-zones.test.ts`, `assis.test.ts`, `t286-parasols`, `t286-autos`, `t286-entree`, `t441-porte` (loads), `t441-rues` (walkers at a gate) (`.test.mjs`), `relais.test.mjs` (server).
 - Places, older checks: `havre`, `tuileries.test.mjs`, `t285`, `t287` (garden); `t260`, `t271`, `t282`, `t284`, `t302` (rue Royale) (`.test.mjs`).
 - `client/test/zones.mjs` (browser probe, not in `npm run check`, owner's yes only).

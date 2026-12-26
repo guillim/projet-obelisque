@@ -6593,6 +6593,26 @@ Décisions, règles et limites : `personnages.md` (T437, deux paragraphes) ; co�
 - **Essais adaptés** : `lumiere`, `t200` (la mesure à l'écran, prise sous la teinte 13, est ramenée à la teinte livrée), `t291`, `t295`, `t396`. Aucun essai de rendu lancé.
 - Suite, trouvée à l'intégration : `defines` passé en paramètre est ignoré par Three.js sur un matériau Lambert (avertissement en console), le sol lointain restait donc en plein soleil au bord d'une place à l'ombre. `surPlat` pose la marque après construction, sur le sol lointain et le groupe « aplats » (avenue, pelouses) ; la chaussée de la rue Royale, déjà à l'ombre de ses immeubles, n'en reçoit pas. Essai ajouté dans `t436.test.ts`. Six vues de bord regardées avant et après : pas de couture.
 
+## T438 — Des palais qui tiennent de près (26 déc., builder-visual, branche `t438-palais-de-pres` depuis `origin/plan-t438`)
+
+- **Cause des taches du mur** : même vue avec et sans `?hd=1` ; elles n'existent qu'avec la photo de moellons (T52, grain de T95). Mur peint en pierre de taille, photo ramenée à un grain de 1,5 à 2 %.
+- **Vitres** (`decor/vitrages.ts`) : calcul dans le programme `vitres`, réglé par matière (`uVi`, `uVj`) et par monde (`uVk`). Trois essais ratés avant le bon : colonnes reflétées à travers la pente des carreaux (brisées en éclats) ; pentes codées dans le vert et le bleu (déchirées au bord des carreaux vus en biais, par le filtrage avec le bois) ; reflet plafonné sur l'ambiance (plus de ciel le jour, rouge intact la nuit). Retenu : colonnes sur la vitre droite, pente dans le vert seul avec le bois au milieu, réglage par monde.
+- **Portes** (`decor/portes.ts`) : atlas de 1024 × 576 (256 × 320 avant : +2,7 Mo en mémoire vidéo avec les réductions, calculé), même porte au loin et de près pour les 34 arcades.
+- **Frontons des fenêtres** : tournés d'un quart de tour depuis T7, redressés.
+- **Coût** (SwiftShader, 1334 × 594, base = `origin/main` du 26 déc.) : appels identiques sur les 16 vues comparées (jour, près, nuit, Noël) ; triangles : +1 062 à (-62, 150), +1 274 à (84, 150), +1 382 et +1 443 aux deux mêmes la nuit, +1 262 devant les portes ; page 3 984 789 → 4 000 318 octets (+15 529). Plafonds de `t391` et `t432` tenus sans les toucher. Temps d'image non mesuré.
+- **En marche** (7 images à 4 cm d'écart, différence seconde de la clarté, avant → après) : loggia de face 4,57 → 5,78, arcades 7,42 → 8,40, palais est en biais 5,75 → 6,80 : le mur a des joints, il change donc plus ; aucune ligne ni vitre ne clignote sur les planches. Les deux premières valeurs datent d'avant la dernière version des vitres.
+- **Tests** : `t438.test.ts` (18), chacune de six mutations (fronton, porte lointaine, vestibule, pignon, Noël, vitres neutres) en fait échouer au moins un ; `facades.test.ts` : l'essai des pans mats du masque suit la nouvelle peinture (voilages derrière la vitre, bois du masque sur le bois peint). Aucun essai de rendu lancé.
+## T443 — La scène du concert et les objets du festival tiennent de près (26 déc., builder-visual, branche `t443-scene-festival`)
+
+- **Scène** (`concert-coulisses.ts`, appelé en fin de `stageGeo`) : 3 374 → 4 964 triangles, dans le maillage des ornements (aucun appel). Dos : doublure claire où transparaissent le soleil et l'obélisque de l'affiche, échafaudage, câbles, réglettes, armoires, caisses, pieds. Devant : rideaux noués, barres lumineuses, batterie, lignes d'enceintes. Entretoises des tours à 3 pans au lieu de 4. L'affiche n'est pas touchée.
+- **Mosaïque** : dos en enduit clair sur ossature galvanisée ; la face avant garde le ton des joints.
+- **Public de la scène-son** (`decor/public-nuit.ts`) : les 24 silhouettes (3 456 triangles réécrits à chaque image) remplacées par les corps de la foule du concert. Premier essai avec les sept modèles : +3 à +5 appels au pied de la scène ; avec quatre modèles, dont deux au niveau fin : +1.
+- **Cyclistes** : traits à trois dimensions et corps plein de 108 triangles ; les traits s'affinent de près. **Éléphants** : ovale opaque retiré, taches douces de la nappe commune.
+- **Allocation** : neuf nombres passés à une fonction non fondue faisaient 40 objets par image (`alloc-nuit`) ; les membres lisent un tableau, 0,37 depuis.
+- **Coût (émulation, appels / triangles, avant → après).** Jour : devant 81 / 226 486 → 77 / 228 287, derrière 77 / 127 973 → 77 / 129 612, loin 72 / 121 964 → 72 / 123 365. Nuit : devant 85 / 227 721 → 81 / 229 554, derrière 84 → 84 (+1 663), public 72 / 101 193 → 73 / 111 068, vélos 86 → 86 (+771), éléphant 93 → 93 (+1 611). Les 4 appels de moins devant la scène : cause non cherchée, à ne pas compter comme un gain. Page 4 023 101 → 4 028 018 octets, contre `origin/main` du même moment (080b5cc2).
+- **Plafonds** (`t391`, `t432`) tenus sans les relever : nuit 201 549, 165 159, 226 864 et 205 917, 216 367, 200 501, 222 202 ; Noël 207 535 et 209 799.
+- **Essais** : `t443.test.ts`, neuf ; les trois du dos de la scène et de la mosaïque échouent sur l'ancien code (vérifié).
+- **Non lancés** : tout essai de rendu. Non mesuré : temps d'image, iPhone.
 ## T439 — Une peinture de voiture qui reflète (26 déc., builder-visual, branche `t439-peinture` depuis `origin/plan-t439`)
 
 - **Cause vérifiée.** La couche de base et le vernis lisaient la même carte d'environnement à la rugosité 0,32 : deux tons flous. Le bleu saturé de cette carte (ramenée à la moyenne de T36) faisait le rose du haut, la lumière chaude du sol l'orange du bas.
@@ -6603,6 +6623,65 @@ Décisions, règles et limites : `personnages.md` (T437, deux paragraphes) ; co�
 - **Tôle intacte inchangée, vérifié.** Un premier jet posait le cœur du soleil après `vAir.z` et changeait aussi les autos intactes ; remis avant. Six vues à l'arrêt : 0 pixel d'écart avec la première livraison. Trois vues au volant, même image rendue avec et sans le terme de bosse, auto réparée : au plus 35 pixels et 8 niveaux, contre 28 et 6 pour deux rendus du même programme ; témoin cabossé : 13 051 pixels, 182 niveaux.
 - **Scintillement d'une auto cabossée en virage** (8 images, écart d'une image à ses deux voisines, base → première livraison → reprise) : 8,79 → 9,79 → 8,87 niveaux ; pixels au-delà de 30 niveaux 3,83 → 4,90 → 4,39 %. Page 3 989 495 octets (+ 133). Planches `4-autres-carrosseries.jpg` et `7-bosses.jpg` (trois teintes, 3, 6 et 12 m, trois mondes ; la teinte noire est posée par le script de capture).
 
+## T452 — L'arrière de l'Opéra refait d'après l'élévation et les photos (26 déc., builder-visual, branche locale `t452-opera`)
+
+Cotes, sources et licences : `docs/details-haussmann.md`, « Opera, rear ». Décisions, mesures et limites : `docs/lieux/haussmann.md`, T452.
+
+- **Sources** : Commons répond 429 à qui va vite ; en attendant son `retry-after`, 17 photos et 4 planches gravées regardées. L'élévation de 1880 calée sur la largeur du relevé (67,9 m) donne la scène à 58 m, comme le relevé.
+- **Axe** : le contour OSM est symétrique à 0,5 m près autour de (62,94 ; 348,41), cap -62,39 dans le repère du lieu ; il tombe sur le trottoir sud du boulevard.
+- **Essais** : baies de 1,9 m (élévation, encadrement compris) ramenées à 1,45 m d'après les photos ; moulures, chaînes et vitres adoucies deux fois ; l'atlas se range pied en haut comme celui des magasins.
+- **Dépendance de construction** : `havre` relit le repli de `haussmann`. Rebâti, il change de 7 triangles de ton ; pas commité ici.
+- **Fusion de T453** avant de rendre : paquet `haussmann` v6 (la v5 avait été prise par les deux branches ; le base64 de la mienne épelait en plus un nom interdit par hasard).
+- **Appels par vue**, même sonde, avant et après : (281, 1107, -48) 39 et 40 ; (302, 1093, -48) 36 et 37 ; (262, 1098, -34) 42 et 43 ; (300, 1106, -76) 47 et 47. Triangles : +427 dans chacune.
+- **Paquets** `tronchet` et `royale` rebâtis après lui : identiques à l'octet.
+- **Non lancé** : tout essai de rendu ; temps d'image non mesuré ; rien sur iPhone ni de nuit.
+## T444 — Audit du chargement initial (26 déc., orchestrateur et builder, mesures seulement, aucun code du jeu changé)
+
+Demande du propriétaire : plus de 30 s, voire une minute, avant de jouer (JOUER, première visite, données du site effacées). `origin/main` 2136ab68 comparé à 1f921fd (23 déc.).
+
+Conditions : Chrome, rendu logiciel, machine partagée très chargée (charge 10,6 à 15,8), 667 × 297, navigateur neuf à chaque passage, plusieurs cas à un seul passage. Les durées murales sont gonflées ; la comparaison se fait en temps processeur du fil principal. « Sans dessin » : appels de dessin neutralisés, la compilation reste. Rien n'a été mesuré sur iPhone ni sur la page publique.
+
+**Chronologie (ms depuis l'ouverture, sans dessin)**
+
+| Cas (passages) | Page reçue | JOUER visible | Prêt |
+|---|---|---|---|
+| Réseau rapide (2) | 231-242 | 9763-9805 | 20239-20315 |
+| 4G 9 Mb/s (2) | 2491-2607 | 13288-13693 | 24363-24391 |
+| 1,6 Mb/s (1) | 10796 | 21893 | 33479 |
+| Rapide, processeur ×4 (1) | 360 | 42016 | 60005 |
+| 23 déc., rapide (2) | 147-199 | 4246-4590 | 8124-9266 |
+| 23 déc., processeur ×4 (1) | 394 | 15697 | 26129 |
+
+Toute l'attente est avant `prêt` : touché après, la première image vient en 83 à 158 ms. Touché tout de suite, l'écran de chargement revient environ 10,5 s.
+
+**Régression**
+
+| Mesure | 23 déc. | 26 déc. |
+|---|---|---|
+| Processeur jusqu'à JOUER / prêt (médianes, tous cas ×1) | 2,5 / 3,4 s | 5,6 / 7,0 s |
+| Page gzip | 1 596 544 o | 2 124 238 o |
+| Programmes distincts | 90 | 138 (59 servent dans les 2,5 premières s de jeu) |
+| Texte des shaders | 5,95 M car. | 10,04 M car. |
+| Tampons envoyés | 25,2 Mo | 43,7 Mo |
+
+**Profil du JS (ms, un passage par version, proportions seulement)** : textures du sol 1708 (1431 le 23 déc.), sources des programmes 1298 (0), bords 787 dont carte du mur des Tuileries 590 (2), concert et foules 634 (159), différés 596 (210), mèches 412 en tout, sol vivant 307 (0), nuages au sol 257 (0), explosions 235 (112). Un bloc de code natif, 5963 contre 518, reste inexpliqué. Tâches en cause d'après le profil et git log, sans commit intermédiaire mesuré : T394, T398, T399, T436, T155, T263, T122.
+
+**Autres constats.** À froid, demande des programmes et préchauffage prennent 7,7 à 8,2 s, contre 3,6 à 3,7 s à la deuxième visite (2 paires, non transposable à l'iPhone). `ATTENTE_MAX` (10 s) est un `setTimeout`, bloqué avec le fil : touché à 12,0 s, parti à 46,2 s en dessin logiciel. Les modèles de personnes partent après la page et ne la retardent pas ; celui du joueur retient le départ de 1,2 s au plus. Photos et zones arrivent après le départ. `reveiller` n'attend rien (lu).
+
+**iPhone : estimation, pas une mesure.** Le rapport écrit des instants comptés depuis l'ouverture : le 23 déc., prêt à 4,6 s en tout. En doublant tout sauf le calibrage : 7 à 9 s. Il manque un facteur 4 environ pour expliquer 30 à 60 s. Hypothèse principale, non vérifiée : compilation à froid des 138 programmes sur iOS (les 0,3 s de préchauffage du 23 déc. venaient peut-être d'un cache chaud).
+
+**Maquette jetée** (ne lier avant le départ que les programmes de la vue de départ ; 2 paires, dessin logiciel) : première image à 30,0 et 31,8 s contre 40,8 et 47,5 s. Sans la suite par tranches, à-coups au premier regard : règle T34 à tenir en gardant un objet caché tant que son programme n'est pas prêt.
+
+**Décision du propriétaire (26 déc.) : la qualité et le jeu avant la durée du chargement, avec une page de chargement honnête (`performance.md`). Les points 1 et 2 ci-dessous sont abandonnés ; le reste est réparti entre T444, T456 et T457.**
+
+**Plan proposé d'abord**
+0. Un rapport de son iPhone à froid ; y ajouter les étapes manquantes : différés, demande des programmes (B808).
+1. Programmes de la vue de départ d'abord, les autres par tranches, objets cachés jusque-là.
+2. Reporter ce qui n'est pas vu au départ (mur, mèches, concert, explosions, crêpes) : environ 15 % du JS ; « pas vu » est supposé.
+3. Textures du sol dans un Web Worker : environ 13 % du JS (estimé, non maquetté).
+4. Cuire hors ligne mur, mèches et nuages : 10 % au plus, octets de page non chiffrés.
+5. Découper les tâches bloquantes pour que la borne de départ agisse (B809).
+Écartés pour la première visite : cache local (n'aide que les suivantes), sortir des données de la page (règle de la page autonome), serveur endormi (hors cause sur JOUER).
 ## T450 — Plus de zoom au double tape (26 déc.)
 
 - Cause (lue, pas mesurée sur iPhone) : Safari iOS ignore `user-scalable=no` ; `touch-action:none` y laisse passer le double tape sur les éléments en position absolue ou fixe (WebKit 218015, ouvert depuis 2020). Second trou, dans `StyleAdjuster.cpp` : un élément `overflow:auto` remet `touch-action` à `auto`, donc le panneau des crédits permettait zoom et pincement.
@@ -6610,3 +6689,16 @@ Décisions, règles et limites : `personnages.md` (T437, deux paragraphes) ; co�
 - Correction : script `zoom` en tête d'`index.html` (seconde tape à moins de 500 ms annulée, clic refait), `touch-action:pan-y` sur les crédits, sortie par pincement si la page est déjà agrandie. `gesturestart` a quitté `input.ts`.
 - Essai : `zoom.test.ts`, 7 cas, dont 5 échouent sur l'ancienne page. Sonde Chromium tactile, avant et après : mêmes nombres d'appuis (deux sur POING et PIED), de clics sur les boutons (AUTRE pseudo ×3 : 3 clics), même focus et même saisie du pseudo. Chromium ne montre pas le zoom de Safari.
 - Page : 4 023 115 → 4 025 630 octets. Aucun changement de dessin.
+## T454 — Le boulevard Haussmann vers l'ouest, relevé et brouillon (26 déc., builder, branche locale `lieu-augustin`)
+
+- Lieu `augustin`, paquet v1, hors du jeu. Relevé : `docs/details-augustin.md` ; brouillon, chiffres et conditions du raccord : `docs/lieux/augustin.md`.
+- Pièces communes : `brouillon.py` passe par une méthode `fermer_rue` (même dessin par défaut), `voisin.elaguer` ignore les enfants `horsJeu`. `haussmann` et `havre` rebâtis depuis un relevé du jour avec et sans ces changements : empreintes identiques (2188c37f…, 0210e877…).
+- Portes essayées sur `defautsChaine` avec l'aire de `haussmann` prolongée : 40, 55 et 60 m à l'ouest du carrefour refusées (56 à 67 m de la porte de la rue du Havre) ; 66, 72, 100 et 175 m acceptées pour celle-ci ; aire pleine largeur au carrefour refusée (`havre` et `haussmann` se voient).
+- Aucune suite de rendu lancée ; sonde `lieu.mjs --vue` seule.
+## T453 — Gare Saint-Lazare : portes, verre qui reflète, les deux œuvres des cours (26 déc., builder-visual, branche locale `t453-gare`)
+
+- **Reflets.** Essayer la carte d'environnement (`t38-vitres`) ne suffit pas sur une vitre plane : un seul ton de ciel, presque immobile. Retenu : baie percée et panneau peint de l'immeuble d'en face posé derrière à la distance du miroir, vitre à demi fondue devant (`vitrage.py`, `docs/lieux/havre.md`, `lumiere.md`). Le relief des ouvrants et des œuvres rétrécit vers un point caché (`PIVOT`), pas vers le sol : les boîtiers glissaient sinon le long de la pile entre 19 et 24 m.
+- **Œuvres.** Première demande : deux créations à la place des œuvres protégées ; changée en cours de route par le propriétaire (« On les met quand même »). Rien d'original n'avait été commencé.
+- **Mesuré** (`node test/lieu.mjs havre`, v4 → v5) : triangles au pire 55 071 → 56 969 (95 %) ; appels 30 → 34 ; octets 1 444 100 → 1 606 424 (77 %) ; textures 21,1 → 22,1 Mio sur 24 (92 %). Barrières et potelets de bout de rue allégés pour cela.
+- **Témoins.** `havre.test.mjs` : à travers un trumeau la pierre arrête le rayon ; sans son solide, l'œuvre se traverse. `t442.test.mjs` lit aussi le maillage de verre, les arcades de l'hôtel n'étant plus peintes sur le mur.
+- **Non vérifié** : temps d'image (verre fondu en deux appels, plein écran à 3 m des portes), iPhone, nuit, à plusieurs ; `regression`, `multi`, `ab`, `perf` non lancés.
