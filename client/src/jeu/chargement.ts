@@ -9,6 +9,8 @@ export const PLAFOND_RESEAU_MS = 15000;
 // Barème : temps de chaque unité, mesuré en émulation (Chrome, rendu logiciel, une machine, 26 déc.) ; seules les proportions comptent,
 // la vitesse du téléphone est mesurée à chaque visite. À refaire quand une unité change beaucoup : `__game.chargement()` (« #boucle »),
 // ou la ligne « étapes » du rapport iPhone.
+// Les lots sont presque toute l'attente sur une carte lente : l'écran y fait le tour de la place (T472)
+const THEMES = ['lumiere', 'facades', 'arbres', 'sol', 'voitures', 'monuments', 'personnes', 'mobilier', 'concert', 'matieres'];
 export const UNITES: readonly Unite[] = [
   { nom: 'modules', etape: 'page', genre: 'calcul', ms: 510 },
   { nom: 'ciel', etape: 'lumiere', genre: 'calcul', ms: 130 },
@@ -51,14 +53,14 @@ export const UNITES: readonly Unite[] = [
   { nom: 'branchement', etape: 'personnes', genre: 'calcul', ms: 42 },
   { nom: 'differes', etape: 'monuments', genre: 'calcul', ms: 400 },
   { nom: 'visages', etape: 'personnes', genre: 'calcul', ms: 4 },
-  { nom: 'programmes', etape: 'matieres', genre: 'programmes', ms: 1450 },
+  { nom: 'programmes', etape: 'matieres', genre: 'programmes', ms: 1450, themes: ['matieres', 'monuments', 'mobilier'] },
   { nom: 'textures', etape: 'lumiere', genre: 'calcul', ms: 99 },
-  { nom: 'lots', etape: 'lumiere', genre: 'graphique', ms: 950, poids: 4100 },
+  { nom: 'lots', etape: 'lumiere', genre: 'graphique', ms: 950, poids: 4000, themes: THEMES },
   { nom: 'paquets', etape: 'photos', genre: 'reseau', ms: 3120 },
   { nom: 'paquets-attente', etape: 'photos', genre: 'horloge', ms: 0 },
   { nom: 'programmes-2', etape: 'matieres', genre: 'programmes', ms: 140 },
   { nom: 'textures-2', etape: 'photos', genre: 'calcul', ms: 2 },
-  { nom: 'lots-2', etape: 'photos', genre: 'graphique', ms: 140, poids: 700 },
+  { nom: 'lots-2', etape: 'photos', genre: 'graphique', ms: 140, poids: 700, themes: ['photos', 'personnes'] },
   { nom: 'reglage', etape: 'reglage', genre: 'graphique', ms: 210, poids: 400 },
 ];
 // photos, ciel et personnes, compressés en route (textures-hd.md, test/paquets-poids.test.mjs)
@@ -147,7 +149,7 @@ export function termine(): void {
   if (fini) return;
   suivi.finit(enCours, t()); clearInterval(minuterie); enCours = '';
   // fini plus tôt que prévu (visite suivante, programmes gardés par le navigateur) : la barre et le dessin ont le temps d'aboutir
-  const saut = !BLOC && suivi.lire(t()).part < 0.95;
+  const saut = !BLOC && suivi.reste(t()) > 0.05 * t();
   if (!BLOC) { annonces.push([Math.round(t()), 1, 0]); avancer(1, 'reglage', 0); try { localStorage.setItem(CLE, JSON.stringify({ ...suivi.memoire(), paquets: undefined, 'paquets-attente': undefined })); } catch { /* ignoré */ } }
   fini = true; if (saut) setTimeout(finir, 600); else finir();
 }
