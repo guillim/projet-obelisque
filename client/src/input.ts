@@ -64,8 +64,8 @@ export function initInput(): void {
   addEventListener('keydown', e => { if (editable(e.target)) return; keys.add(e.code); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', releaseAll);
-  document.addEventListener('gesturestart', e => e.preventDefault());
-  document.addEventListener('touchmove', e => { e.preventDefault(); }, { passive: false });
+  // Zoom : voir le script « zoom » d'index.html (T450). Page restée agrandie (.loupe) : deux doigts peuvent la réduire.
+  document.addEventListener('touchmove', e => { if (e.touches.length < 2 || !document.documentElement.classList.contains('loupe')) e.preventDefault(); }, { passive: false });
 }
 
 export function releaseAll(): void {

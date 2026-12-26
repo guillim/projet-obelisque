@@ -6648,3 +6648,10 @@ Toute l'attente est avant `prêt` : touché après, la première image vient en 
 4. Cuire hors ligne mur, mèches et nuages : 10 % au plus, octets de page non chiffrés.
 5. Découper les tâches bloquantes pour que la borne de départ agisse (B809).
 Écartés pour la première visite : cache local (n'aide que les suivantes), sortir des données de la page (règle de la page autonome), serveur endormi (hors cause sur JOUER).
+## T450 — Plus de zoom au double tape (26 déc.)
+
+- Cause (lue, pas mesurée sur iPhone) : Safari iOS ignore `user-scalable=no` ; `touch-action:none` y laisse passer le double tape sur les éléments en position absolue ou fixe (WebKit 218015, ouvert depuis 2020). Second trou, dans `StyleAdjuster.cpp` : un élément `overflow:auto` remet `touch-action` à `auto`, donc le panneau des crédits permettait zoom et pincement.
+- Pourquoi `touchend` : dans `WKContentViewInteraction.mm`, le geste de double tape attend la fin des écouteurs `touchend` non passifs, et une annulation l'arrête. `dblclick` n'est pas consulté par `_doubleTapRecognized`.
+- Correction : script `zoom` en tête d'`index.html` (seconde tape à moins de 500 ms annulée, clic refait), `touch-action:pan-y` sur les crédits, sortie par pincement si la page est déjà agrandie. `gesturestart` a quitté `input.ts`.
+- Essai : `zoom.test.ts`, 7 cas, dont 5 échouent sur l'ancienne page. Sonde Chromium tactile, avant et après : mêmes nombres d'appuis (deux sur POING et PIED), de clics sur les boutons (AUTRE pseudo ×3 : 3 clics), même focus et même saisie du pseudo. Chromium ne montre pas le zoom de Safari.
+- Page : 4 023 115 → 4 025 630 octets. Aucun changement de dessin.
