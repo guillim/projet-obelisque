@@ -420,6 +420,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     for (const pres of [true, false]) for (const coupe of [false, true]) {
       const g = new THREE.BufferGeometry(), z = (s: number) => new THREE.BufferAttribute(new Float32Array(3 * s), s);
       for (const [nom, s] of [['position', 3], ['normal', 3], ['uv', 2], ['aBi', 4], ['aBw', 4]] as [string, number][]) g.setAttribute(nom, z(s));
+      // T474 : mêmes normales que les vrais lots (T434, normalesLot) : le format des sommets fait partie de l'état que la carte prépare
+      if (!pres) g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(12), 4, true));
       g.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 1, 2]), 1)); g.setAttribute('aShirt', new THREE.InstancedBufferAttribute(new Float32Array(4), 4)); g.setAttribute('aBas', new THREE.InstancedBufferAttribute(new Float32Array(4), 4)); g.setAttribute('aChev', new THREE.InstancedBufferAttribute(new Float32Array(4), 4));
       const nom = `gabarit-proche-${pres ? 'pres' : 'loin'}${coupe ? '-coupe' : ''}`;
       // les deux niveaux éloignés sont dessinés par lots (T431) : leurs gabarits aussi
