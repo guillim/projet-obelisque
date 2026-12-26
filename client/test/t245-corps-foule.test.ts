@@ -23,7 +23,7 @@ async function mesure(paquet: boolean): Promise<Record<string, number[]>> {
   const c = addAmbient(makeCrowd(), makeProps()), cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500), S = 7, b = await banc(9); if (paquet) await chargerPaquet(b);
   const vue = buildConcertView(b.P, c, b.P.crowd(c.n), 0, 1, 6), foules = b.S.children.filter((o): o is THREE.InstancedMesh => /^foule-\d-\d$/.test(o.name)); let t = 100;
   const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
-  (foules[0].material as THREE.Material).onBeforeCompile(sh as never, null as never); const img = sh.uniforms.uBones.value.image as { data: Float32Array; height: number }, L = img.data.length / img.height;
+  ((b.S.getObjectByName('lot-foule-0') as THREE.Mesh).material as THREE.Material).onBeforeCompile(sh as never, null as never); const img = sh.uniforms.uBones.value.image as { data: Float32Array; height: number }, L = img.data.length / img.height;
   vue.quota(0);
   const complet = () => OS.map(o => { b.P.os(S, o, M, R); return R.clone().applyMatrix4(M); });
   const foule = (i: number): THREE.Vector3[] => {

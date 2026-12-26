@@ -134,7 +134,7 @@ describe('lumière sur les personnes (B315)', () => {
     const b = await banc(5), c = makeCrowd(); buildConcertView(b.P, c, b.P.crowd(c.n), 0, 1, 4);
     const lu = (nom: string, l: { vertexShader: string; fragmentShader: string }) => { const sh = nu(l); ((b.S.getObjectByName(nom) as THREE.Mesh).material as THREE.Material).onBeforeCompile(sh as never, null as never); expect(sh.uniforms.uFeux).toBe(FEUX.uFeux); expect(sh.uniforms.uFeuxN).toBe(FEUX.uFeuxN); expect(sh.vertexShader).toContain(FEUX_GLSL); return sh; };
     expect(lu('foule-silhouettes', THREE.ShaderLib.basic).vertexShader).toContain('vLit += ( feuRecu( wp, wn ) + lampeRecue( wp, wn ) ) * RECIPROCAL_PI;');
-    const o = lu('accessoires-sac', THREE.ShaderLib.standard); expect(o.vertexShader).toContain('vFeu = feuRecu( ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz, normalize( mat3( instanceMatrix ) * objectNormal ) ) + lampeRecue( ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz, normalize( mat3( instanceMatrix ) * objectNormal ) );'); expect(o.fragmentShader).toContain('getAmbientLightIrradiance( vFeu )');
+    const o = lu('lot-accessoires', THREE.ShaderLib.standard); expect(o.vertexShader).toContain('vFeu = feuRecu( ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz, normalize( mat3( instanceMatrix ) * objectNormal ) ) + lampeRecue( ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz, normalize( mat3( instanceMatrix ) * objectNormal ) );'); expect(o.fragmentShader).toContain('getAmbientLightIrradiance( vFeu )');
   });
 });
 

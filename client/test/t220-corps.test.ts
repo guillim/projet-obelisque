@@ -58,7 +58,7 @@ describe('ombre cuite hors de la place (B455)', () => {
     const std = (m: THREE.Material) => { const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; m.onBeforeCompile(sh as never, null as never); return sh.vertexShader; };
     b.P.crowd(1);
     const de = (nom: string) => (b.S.children.find(o => o.name === nom) as THREE.InstancedMesh).material as THREE.Material;
-    const corps: [string, string][] = [['proche', pres.vertexShader], ['foule', compose(crowdMat(new THREE.DataTexture(new Float32Array(4), 1, 1), [0.2, 0.2, 0.1], new THREE.Scene(), new THREE.Vector2(), new THREE.Vector3()))], ['silhouette', compose(de('foule-silhouettes'))], ['porté', std(de('accessoires-sac'))]];
+    const corps: [string, string][] = [['proche', pres.vertexShader], ['foule', compose(crowdMat(new THREE.DataTexture(new Float32Array(4), 1, 1), [0.2, 0.2, 0.1], new THREE.Scene(), new THREE.Vector2(), new THREE.Vector3()))], ['silhouette', compose(de('foule-silhouettes'))], ['porté', std(de('lot-accessoires'))]];
     for (const [nom, vs] of corps) {
       const sol = lire(vs);
       expect(sol(0, 0), nom).toBe(0); expect(sol(WORLD.halfW - 3, -WORLD.halfH + 3), nom).toBeCloseTo(0, 6);
