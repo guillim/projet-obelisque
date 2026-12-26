@@ -26,7 +26,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T433 | **A first minute worthy of the square** (look of 26 Dec) | review | builder-visual | First image on the obelisk, car beside the free path, 93 m of free road, night and Christmas come out facing the square; still behind the start screen (separate commit). Not verified: iPhone, frame time, live old server, browser suites |
+| T433 | **A first minute worthy of the square** | review | builder-visual | Obelisk in view, free road; start still apart. Not verified: iPhone, live server, browser suites |
 | T433 | **A first minute worthy of the square** (look of 26 Dec) | doing | builder-visual | Start faces a works fence; stick forward climbs the car, whose roof hides the player; the first drive rams the race car parked on the same line. Start framed on the obelisk, free path, cars beside it |
 | T436 | **Day ground with light and dark at large scale** (rank 1 of the look of 26 Dec; B117) | doing | builder-visual | One flat grey over half of the frame: luminance spread 0.07 to 0.16 against 0.18 to 0.26 in the references, brightest 5 % at 0.56 to 0.63 against 0.68 to 0.94. Contrast between 5 and 30 m, not a brighter median (T295) |
 | T437 | **Eyes at 8 m and real woolly hats** (B794, B747) | todo | builder-visual | Eyes are dark hollows from 7.5 m; at Christmas the painted wool reads as a swimming cap from 2 m |
@@ -250,7 +250,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B751 | (T395, T430: cars cut the beam) Headlamps: trees, hedges, thin fences and signs stay dark; people do not stop the beam | later |
 | B784 | T412: zone strollers only use the seats of those seated at load (28, 8), other chairs stay empty; no walker spawns near the Madeleine, so the same sitters return in a long session | later |
 | B786 | Rue du Havre is asked for only once the gate of rue Tronchet is out of sight (some 13 m from its own gate when coming straight from rue Tronchet), so its barrier holds the player for the whole load (T441) | later |
-| B792 | MONTER shows for half a second when sprinting past a car (3.8 m reach); hold it longer (T433) | later |
+| B792 | MONTER shows for half a second when sprinting past a car (T433) | later |
 | B380 | After T159: the pediments' tympana are flat triangles with a baked shadow; the real ones carry sculpted groups. At the game camera a tympanum is about ten pixels high, so try a relief painted in a small texture or in vertex colours on a finer mesh, judged at 30 m and from the square; no new draw call. |
 | B381 | After T159: the greenery drapes on the Tuileries wall (`verdureMur`) and the garden masses right behind it keep polygonal outlines at 25 m. A leaf fringe on their outline as for the first tree rows (T88) would soften them; alpha-tested, so to be timed on the wall view (`t111-mur`) first. |
 | B386 | `check --fast` under 1 min: still about 52 s on the Mac, 2m20 to 4m40 on GitHub. Left: computation (`alloc-nuit`, `noel-foule`, `sosies`, `chute-avant`, `alloc-noel`) and imports (8 %). `--isolate=false` on the whole suite hangs (T223); options: pure files only, fewer frames in `jauge-alloc` once the profiler's own objects are filtered out, shards in CI. | |
