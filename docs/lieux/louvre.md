@@ -24,4 +24,20 @@ Lecture retenue : les vraies œuvres (pyramide, arc, chevaux, cavalier, statues)
 | T491 | Relevé d'architecture, `docs/details-louvre.md` |
 | T492 | Sculptures : emplacements, scans et licences, `docs/details-louvre-sculptures.md` |
 | T493 | Étude du moteur : distance, boucle, voitures |
-| T494 et suite | Fabrication, une ligne ici par étape |
+| T494 | Moteur, distance : `LOIN` 2 000, `admettre` accepte si une zone non piétonne contient le point, `ZONES_PROTO` 6 (`augustin` renuméroté), lieu à voitures permis derrière un lieu à pied s'il a des voitures garées ou une autre porte carrossable |
+| T495 | Lointain de la place : fin du jardin et Louvre sortis de `lointain-ville` (`louvre-loin`, `louvre-massifs`), redessinés sur le relevé ; façades et chaussée de Rivoli réalignées |
+| T496 | `carrousel` (hors jeu), T497 `louvre` (hors jeu), T498 `carree` (hors jeu) : volumes, sol, puis façades, puis œuvres, puis arbres et vie |
+| T499 | Raccords : `carree` → `louvre` → `carrousel` → `tuileries` v20, `auFond`, **livraison 1** |
+| T500 | Moteur : portes en graphe (`liens`), boucle d'essai |
+| T501 | Angles de la place : `GATES` rangs 3 (105 ; 165,5) et 4 (105 ; -165), mur percé, chaussée |
+| T502, T503 | `rivoli`, `quai` |
+| T504 | Raccords de la boucle, mesures, **livraison 2** |
+
+## Étude du moteur (T493, lue dans le code, rien mesuré)
+
+- Rien ne casse au-delà de 1 400 m sauf `LOIN` (1 500) : grille, ciel et panorama suivent la caméra ; plan lointain 1 600 m.
+- Sortie est du jardin : (590, 0), normale (1, 0), gorge |y| ≤ 13,5 ; l'aire de `carrousel` commence à 587 au plus. Le paquet du jardin n'a pas de place (56 798 triangles sur 58 500) : sa vue vers l'est reste au lointain de la place (`louvre-loin`), que `carrousel` cache par `remplace`.
+- Première chaîne sans murs : le jardin n'est plus dessiné à 180 m de la porte, en pleine vue. `carrousel` porte un `repli` fidèle (arbres, sol, façades, obélisque, avenue), `sansPlace` vers 180 ; `auFond` (`zones.ts`) doit retirer place et jardin dans la même image. `louvre` et `carree` portent leur propre image de l'axe. Recopier `voile` du jardin dans `carrousel`.
+- Boucle : garder `parent`, ajouter `liens: [{ avec, x, y, nx, ny }]` et une table `PORTES` (parents et liens) lue par `porteVers`, `rangEn`, `touche`, `situer`, `loinLien`, `cacheeDici`, `joindre`, `accorder`, `dresserBarrieres`, `viesOuvertes` ; retour accepté vers le parent ou la zone d'où l'on vient. Sans `liens`, résultat identique à avant.
+- Portes de `louvre` : 210 m entre elles, ou 70 m et cachées : chacune au bout extérieur de son guichet.
+- Angles de la place : le mur du jardin (4,3 m) barre aujourd'hui les deux sorties ; aucune voie IA n'y passe, `LANES` et `AI_CARS` ne bougent pas.
