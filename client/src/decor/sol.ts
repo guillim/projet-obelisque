@@ -7,7 +7,7 @@ import { GROUND_GLSL, YCC_GLSL } from '../ycc';
 import { OSM_REF } from '@shared/map-data';
 import { WORLD } from '@shared/world';
 import { aoSol } from '../contact';
-import { SUR_PLAT } from './nuages';
+import { surPlat } from './nuages';
 import { OMBRE_CUITE, OMBRE_SOL, OUVERT, ombreUniquePars, SOL_FONCE, SOL_FONCE2, SOL_REFLET, SOL_SOLEIL, SOL_VECU } from '../soleil';
 import { kerbGeometry, kerbMaterial, raisedTops } from '../marks';
 import { lam } from './outils';
@@ -211,7 +211,7 @@ ${SOL_RELIEF_GLSL}`);
   // mur de quai de la rive opposée (face tournée vers la place), dans le même maillage : posé dans celui du pont, il en élargissait
   // la sphère englobante à 580 m et le pont n'était plus jamais écarté par le frustum (+1 draw call dans toutes les vues)
   const farWall = new THREE.PlaneGeometry(1120, 3).rotateX(-Math.PI / 2).translate(0, OSM_REF.south.farBankY, -1.5);
-  const far = new THREE.Mesh(mergeGeometries([new THREE.ShapeGeometry(contours), farWall])!, lam(0xb3b0a6, SUR_PLAT)); far.rotation.x = -Math.PI / 2; far.position.y = -0.06; far.name = 't38-sol-lointain'; scene.add(far);
+  const far = new THREE.Mesh(mergeGeometries([new THREE.ShapeGeometry(contours), farWall])!, surPlat(lam(0xb3b0a6))); far.rotation.x = -Math.PI / 2; far.position.y = -0.06; far.name = 't38-sol-lointain'; scene.add(far);
   d.sol = gt; d.detail = detail;
 }
 

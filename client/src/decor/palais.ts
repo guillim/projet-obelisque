@@ -8,7 +8,6 @@ import { box, canvasTex, colored, cyl, G, lam, Part, speckle, T, texBox, vcFlatP
 import { OSM_REF } from '@shared/map-data';
 import { aoSol } from '../contact';
 import { arcadesMur, corniche, futColonne, LOG_COLS, LOGGIA, loggiaMur, loggiaPlan, logX, ombreGalerie, ombreLoggia, ombreNue, ombrer, PORTE, reliefPierre } from '../facades';
-import { SUR_PLAT } from './nuages';
 import { OMBRE_FACADE, OMBRE_FONCE, OMBRE_JOUR, ombreMur, ombreSurSol, PIERRE_SOLEIL_JOUR, pierreAuSoleil, renvoyer, SH, SOL_SOLEIL_JOUR, suivreRenvois, type Monde } from '../soleil';
 import { flags } from '../saison';
 import { FENETRES, fenetreShader, lueurMasque, poserFen, poserFenPavillon } from './fenetres-nuit';
@@ -411,8 +410,9 @@ export function palais(d: Decor): void {
   const ch = (x0: number, x1: number, y0: number, y1: number) => new THREE.PlaneGeometry(x1 - x0, y1 - y0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0, -(y0 + y1) / 2);
   const [ra, rb] = ROYALE_MURS;
   // T191, T260 : la chaussée de la rue est à l'ombre de ses immeubles : pavés de la zone × l'ombre unique sur sol sombre, moins la
-  // part de soleil que les façades d'en face lui renvoient (`ROYALE_REBOND`, la même que dans la feuille de sol du paquet)
-  const chaussee = lam(0xafab94, SUR_PLAT), so = ombreSurSol(0.3, OMBRE_JOUR, OMBRE_FONCE).map((v, i) => v * (1 - ROYALE_REBOND) + SOL_SOLEIL_JOUR[i] * ROYALE_REBOND);
+  // part de soleil que les façades d'en face lui renvoient (`ROYALE_REBOND`, la même que dans la feuille de sol du paquet). Déjà à l'ombre,
+  // elle ne reçoit pas celle des nuages (T436).
+  const chaussee = lam(0xafab94), so = ombreSurSol(0.3, OMBRE_JOUR, OMBRE_FONCE).map((v, i) => v * (1 - ROYALE_REBOND) + SOL_SOLEIL_JOUR[i] * ROYALE_REBOND);
   chaussee.color.setRGB(chaussee.color.r * so[0], chaussee.color.g * so[1], chaussee.color.b * so[2]);
   add(mergeGeometries([ch(-RUE, RUE, WORLD.halfH, ra[0]), ch(-ra[2], ra[3], ra[0], ra[1]), ch(-ra[2] - 14, ra[3] + 14, ra[1], rb[0]), ch(-rb[2], rb[3], rb[0], 475)]), chaussee).name = 'royale-chaussee';
 }
