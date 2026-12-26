@@ -236,9 +236,9 @@ describe('T263 — branchement (lu dans le source : le rendu ne se charge pas sa
   });
   it('chargement : les deux variantes sont liées puis dessinées avant le jeu', () => {
     const s = lire('../src/jeu/boucle.ts');
-    expect(s).toContain('try { inscrire(scene); }'); expect(s).toContain('ok(avecTrame(true, lier).then(lier))');
-    expect(s.indexOf('try { inscrire(scene); }')).toBeLessThan(s.indexOf('ok(avecTrame(true, lier).then(lier))'));
-    expect(s).toContain('const trame = avecTrame(true, () => prechauffer(renderer, scene, camera));');
+    const lie = 'lierProgrammes(renderer, scene, camera, objets, [tramee, ordinaire]', chauffe = 'chaufferEnLots(renderer, scene, camera, objets, tramee';
+    expect(s).toContain('tramee = <T>(f: () => T): T => avecTrame(true, f)');
+    expect(s.indexOf('try { inscrire(scene); }')).toBeGreaterThan(0); expect(s.indexOf('try { inscrire(scene); }')).toBeLessThan(s.indexOf(lie)); expect(s.indexOf(lie)).toBeLessThan(s.indexOf(chauffe));
     expect(lire('../src/jeu/crochets.ts')).toContain('inscrire(scene); avecTrame(true, () => renderer.compile(scene, camera));');
   });
   it('mondes, neige, photos, zones : les nouveaux venus sont inscrits avant leur première compilation', () => {

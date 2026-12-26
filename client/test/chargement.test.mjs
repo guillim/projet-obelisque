@@ -21,12 +21,7 @@ describe('T94 : écran de chargement dans la page', () => {
     expect(bloc.replace(/<svg[\s\S]*?<\/svg>|<style>[\s\S]*?<\/style>/g, '')).not.toMatch(/\d\s*%/);
     expect(bloc).toContain('Chargement de la place…');
   });
-  it('seule une transformation est animée (compositeur), et le fond est celui de l\'accueil', () => {
-    const images = entre(style, '@keyframes charge-va{', '}}');
-    expect([...images.matchAll(/([a-z-]+):/g)].map(m => m[1])).toEqual(['transform', 'transform']);
-    expect(style).toMatch(/#charge \.barre i\{[^}]*animation:charge-va /);
-    expect([...style.matchAll(/@keyframes/g)]).toHaveLength(1);
-    expect([...style.matchAll(/transition:([a-z]+) /g)].map(m => m[1])).toEqual(['opacity']);
+  it('le fond est celui de l\'accueil, les animations se coupent (T458 : ecran-charge.test.mjs juge le reste)', () => {
     // T433 : l'accueil montre une image du jeu sous un voile ; le voile et le fond d'attente de l'image gardent les deux teintes du chargement
     const [, haut, bas] = entre(style, '#charge{', '}').match(/background:linear-gradient\((#\w{6}),(#\w{6})\)/), accueil = entre(page, '#start{', '}'), rgb = [1, 3, 5].map(i => parseInt(haut.slice(i, i + 2), 16)).join();
     expect(accueil).toContain(`background:linear-gradient(rgba(${rgb},`); expect(accueil).toMatch(new RegExp(`url\\([^)]+\\) 50% 50%/cover ${bas};`));
@@ -45,6 +40,8 @@ describe('T94 : écran de chargement dans la page', () => {
     e = essai(); e.ecoute.load(); expect(e.minuteries.map(m => m.ms)).toEqual([45000, 3000]); expect(e.c.className).toBe(''); e.minuteries[1].f(); expect(e.c.className).toBe('panne');
     // 45 s sans jeu : RECHARGER sous la barre ; un échec constaté ensuite le remplace, pas l'inverse
     e = essai(); e.minuteries[0].f(); expect(e.c.className).toBe('lent'); e.ecoute.load(); e.minuteries[1].f(); expect(e.c.className).toBe('panne'); e.minuteries[0].f(); expect(e.c.className).toBe('panne');
+    // T444 : le script du jeu tourne et se monte par tranches, après « load » : c'est lui qui veille (chargement.ts), la page se tait
+    e = essai(); e.c.dataset.vit = '1'; e.ecoute.error(); e.ecoute.load(); for (const m of e.minuteries) m.f(); expect(e.c.className).toBe('');
     // jeu monté : plus rien
     e = essai(); e.c.dataset.ok = '1'; e.ecoute.error(); e.ecoute.load(); for (const m of e.minuteries) m.f(); expect(e.c.className).toBe('');
     for (const classe of ['panne', 'lent']) expect(style).toContain(`#charge.${classe} button`);
@@ -52,7 +49,7 @@ describe('T94 : écran de chargement dans la page', () => {
   it('règles de style des états : fondu qui laisse passer les touchers, échec sans barre ni « Chargement », consigne en portrait', () => {
     expect(style).toContain('#charge.fini{opacity:0;pointer-events:none}');
     const cachees = entre(style, '#charge .panne,', '{display:none}').replace('{display:none}', '').split(',');
-    for (const s of ['#charge .tourne', '#charge .lent', '#charge button', '#charge.panne .msg', '#charge.panne .barre']) expect(cachees).toContain(s);
+    for (const s of ['#charge .tourne', '#charge .lent', '#charge button', '#charge.panne .dits', '#charge.panne .barre', '#charge.panne .reste']) expect(cachees).toContain(s);
     expect(entre(style, '#charge.panne .panne,', '{display:block}').replace('{display:block}', '').split(',')).toEqual(expect.arrayContaining(['#charge.lent .lent', '#charge.panne button', '#charge.lent button']));
     expect(style).toContain('@media (orientation:portrait) and (pointer:coarse){#charge .tourne{display:block}}');
   });
@@ -84,27 +81,24 @@ describe('T94 : le script du jeu passe derrière la page à la construction', ()
   });
 });
 
-describe('T94 : le même écran sert à l\'attente du préchauffage (prechauffe.ts)', () => {
+describe('T94 : l\'écran s\'en va quand tout est prêt (prechauffe.ts)', () => {
   const monter = () => { const e = { dataset: {}, className: '', style: { display: '' } };
     vi.stubGlobal('document', { getElementById: id => id === 'charge' ? e : null }); vi.stubGlobal('window', globalThis); return { e, i: indicateur() }; };
-  it('jeu monté : fondu (.fini), retrait à la fin du fondu ; un toucher pendant le fondu le ramène et annule le retrait', () => {
+  it('jeu monté : fondu (.fini), retrait à la fin du fondu', () => {
     vi.useFakeTimers(); const { e, i } = monter(); const finDuFondu = (target = e) => e.ontransitionend({ target });
     i.fondre(false); expect(e).toMatchObject({ className: 'fini', dataset: { ok: '1' }, style: { display: '' } });
-    // fil principal occupé : le fondu (0,35 s) commence tard, l'écran attend sa fin, pas celle d'un élément qu'il contient
+    // fil principal occupé : le fondu (0,6 s) commence tard, l'écran attend sa fin, pas celle d'un élément qu'il contient
     vi.advanceTimersByTime(1500); finDuFondu({}); expect(e.style.display).toBe('');
     finDuFondu(); expect(e).toMatchObject({ className: '', style: { display: 'none' } });
-    // toucher en plein fondu : l'écran revient, la fin de la transition de retour et l'ancienne minuterie ne le retirent pas
-    i.fondre(false); vi.advanceTimersByTime(200); i.montrer(); expect(e).toMatchObject({ className: '', style: { display: '' } });
-    finDuFondu(); vi.advanceTimersByTime(5000); expect(e.style.display).toBe('');
-    i.cacher(); expect(e.style.display).toBe('none');
     // animations réduites : aucun fondu, donc aucun événement ; la minuterie retire l'écran, déjà transparent
-    i.montrer(); i.fondre(false); vi.advanceTimersByTime(1999); expect(e.style.display).toBe(''); vi.advanceTimersByTime(1); expect(e.style.display).toBe('none');
+    e.style.display = ''; i.fondre(false); vi.advanceTimersByTime(1999); expect(e.style.display).toBe(''); vi.advanceTimersByTime(1); expect(e.style.display).toBe('none');
     vi.useRealTimers(); vi.unstubAllGlobals();
   });
-  it('le montage du jeu se termine par le retrait de l\'écran : sans cet appel, la page afficherait son message d\'échec 3 s après son chargement', () => {
+  it('l\'écran s\'en va au départ possible, pas au montage ; tout de suite sur une page de test', () => {
     const lire = f => fs.readFileSync(new URL(`../src/jeu/${f}`, import.meta.url), 'utf8');
     expect(lire('crochets.ts').trimEnd().split('\n').at(-1)).toBe('monteFini();');
-    expect(lire('boucle.ts')).toContain('export const monteFini = (): void => charge.fondre(TEST);');
+    expect(lire('boucle.ts')).toContain('export const monteFini = (): void => { if (TEST) termine(); };');
+    expect(lire('boucle.ts')).toContain("pret = true; performance.mark('obelisque:pret'); termine();");
   });
   it('page de test : retiré tout de suite, sans fondu', () => {
     const { e, i } = monter(); i.fondre(true); expect(e).toMatchObject({ className: '', dataset: { ok: '1' }, style: { display: 'none' } }); vi.unstubAllGlobals();

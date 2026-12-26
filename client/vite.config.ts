@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
+import { transformSync } from 'esbuild';
 // version écrite dans le rapport copié depuis l'iPhone (jeu/rapport.ts), dans la page et dans version.txt (T317)
 const build = (() => { try { return execSync('git rev-parse --short HEAD', { cwd: __dirname }).toString().trim(); } catch { return '?'; } })();
 // T94 : Vite pose le script du jeu dans <head>, et il y est mis en ligne (2,8 Mo sur 2,82) : le navigateur ne lisait <body> qu'une fois
@@ -10,7 +11,9 @@ const build = (() => { try { return execSync('git rev-parse --short HEAD', { cwd
 export function scriptEnFin(html: string): string {
   const a = html.indexOf('<script type="module"'), b = html.indexOf('</script>', a) + 9, fin = html.lastIndexOf('</body>');
   if (a < 0 || b < 9 || fin < b) throw new Error('T94 : script du jeu ou </body> introuvable, l\'écran de chargement ne serait pas peint avant lui');
-  return html.slice(0, a) + html.slice(b, fin) + html.slice(a, b) + '\n' + html.slice(fin);
+  // T444 : la longueur du script, pour l'avancement pendant la réception (script « recu » d'index.html)
+  const longueur = String(b - 9 - html.indexOf('>', a) - 1);
+  return (html.slice(0, a) + html.slice(b, fin)).replace('__LONGUEUR__', longueur) + html.slice(a, b) + '\n' + html.slice(fin);
 }
 // après viteSingleFile (même ordre « post », rang suivant) : la page porte alors son script en ligne
 const scriptApresLaPage = (): Plugin => ({
@@ -23,10 +26,15 @@ export const versionPubliee = (id: string): Plugin => ({
   transformIndexHtml: html => html.replace("('__BUILD__')", `(${JSON.stringify(id)})`),
   generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.txt', source: id }); },
 });
+// T458 : les petits scripts écrits dans index.html sont publiés sans leurs commentaires ni leurs espaces, que Vite laisse tels quels
+export const scriptsCourts = (html: string): string =>
+  html.replace(/(<script(?: id="[\w-]+")?>)([\s\S]*?)(?=<\/script>)/g, (_, balise: string, js: string) => balise + transformSync(js, { minify: true, target: 'es2020', charset: 'utf8' }).code.trim());
+const pageCourte = (): Plugin => ({ name: 'obelisque-scripts-courts', apply: 'build', transformIndexHtml: { order: 'post', handler: scriptsCourts } });
 export default defineConfig({
   define: { __BUILD__: JSON.stringify(build) },
-  plugins: [versionPubliee(build), viteSingleFile(), scriptApresLaPage()],
+  plugins: [versionPubliee(build), pageCourte(), viteSingleFile(), scriptApresLaPage()],
   resolve: { alias: { '@shared': path.resolve(__dirname, '../shared') } },
   server: { fs: { allow: ['..'] }, host: true },
-  build: { target: 'es2020', chunkSizeWarningLimit: 2000 },
+  // T444 : es2022 pour l'attente au premier niveau d'un module (Safari 15, comme WebGL2 : aucun téléphone de moins)
+  build: { target: 'es2022', chunkSizeWarningLimit: 2000 },
 });

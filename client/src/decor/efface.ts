@@ -11,6 +11,7 @@
 // élargi plus loin devant la caméra (un fût à 0,9 m de l'axe restait une barre pleine à 30 px du joueur). `effacer` pose la
 // règle sur le matériau lui-même quand toute la famille la suit : aucun programme de plus.
 import * as THREE from 'three';
+import { sansTrame } from './trame';
 
 /** Réglages, en mètres. Le cône va de la caméra au joueur : son rayon vaut `bord` contre la caméra et `bord` + la demi-largeur du
  *  joueur à sa hauteur ; au-delà, l'objet revient sur `rampe` (contre la caméra) à `rampe` + `rampeLoin` (près du joueur). Rien ne
@@ -91,8 +92,10 @@ export function effacer<T extends THREE.Material>(mat: T, rayon: number, hauteur
  *  d'origine sert aussi à ce qui ne s'efface pas (un programme de plus). */
 export function effacable<T extends THREE.Material>(mat: T, rayon: number, hauteur: number, boite?: [number, number]): T {
   const v = mat.clone() as T;
-  // le matériau d'origine est relu à la compilation : ce qu'on lui ajoute après coup (neige de Noël) vaut pour la variante
-  v.onBeforeCompile = (sh, r) => mat.onBeforeCompile(sh, r); v.customProgramCacheKey = () => mat.customProgramCacheKey();
+  // le matériau d'origine est relu à la compilation : ce qu'on lui ajoute après coup (neige de Noël) vaut pour la variante. Sauf la
+  // trame du décor (devant.ts) : une famille qui s'efface par instance ne la suit pas (T456 : ses trois programmes tramés étaient demandés
+  // au chargement et jamais dessinés). `call( v )` : le drapeau de trame est lu sur la variante, qui ne le porte jamais
+  v.onBeforeCompile = (sh, r) => mat.onBeforeCompile.call(v, sh, r); v.customProgramCacheKey = () => sansTrame(mat); v.userData.trame = false;
   // le nom du matériau d'origine sert aux zones à le retrouver (decor.md) : la variante n'y répond pas
   v.name = mat.name ? mat.name + '-efface' : '';
   return effacer(v, rayon, hauteur, boite);
