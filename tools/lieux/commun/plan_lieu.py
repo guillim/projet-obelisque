@@ -116,6 +116,16 @@ class Plan:
         i, j = int((x - self.x0) / PAS), int((y - self.y0) / PAS)
         return bool(m[j, i]) if 0 <= i < self.l and 0 <= j < self.h else False
 
+    def se_voit(self, r):
+        """T451 : le front `r` (x0, y0, x1, y1, nx, ny) a-t-il, en plan, une ligne de vue vers l'aire jouable sans immeuble entre les deux ?"""
+        j, i = np.nonzero(self.jouable); pas = max(1, len(i) // 900); X, Y = self.x0 + (i[::pas] + 0.5) * PAS, self.y0 + (j[::pas] + 0.5) * PAS; t = np.linspace(0, 1, 160)[:, None]
+        for k in (0.04, 0.27, 0.5, 0.73, 0.96):
+            a, b = r[0] + (r[2] - r[0]) * k + r[4] * 1.2, r[1] + (r[3] - r[1]) * k + r[5] * 1.2; u = (X - a) * r[4] + (Y - b) * r[5] > 0
+            if not u.any(): continue
+            I, J = ((a + (X[u] - a) * t - self.x0) / PAS).astype(int), ((b + (Y[u] - b) * t - self.y0) / PAS).astype(int); d = (I >= 0) & (I < self.l) & (J >= 0) & (J < self.h)
+            if not (self.bati[J.clip(0, self.h - 1), I.clip(0, self.l - 1)] & d).any(0).all(): return True
+        return False
+
     def largeur(self, r):
         """Largeur roulable d'une rue du relevé : la sienne, sinon ses files ; plus une file de stationnement de chaque côté."""
         if r.get('width'): return float(str(r['width']).split()[0])

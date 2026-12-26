@@ -79,7 +79,7 @@ class Brouillon:
         long = sum(math.dist(r[:2], r[2:4]) for r in self.rangs if p.lire(route, (r[0] + r[2]) / 2, (r[1] + r[3]) / 2)); x0, x1, y0, y1 = p.cadre; rives = 2 * ((x1 - x0) if c['nx'] else (y1 - y0))
         self.jeu = 'pierre' if self.genre == 'rue' or (self.genre == 'boulevard' and long > 0.2 * rives) else 'parc'
         if self.jeu == 'pierre' and self.genre != 'rue': self.p = p = PLN.Plan(d, p.cadre, self.s, 'rue'); self.rangs = p.rangees()   # bâti dense : l'aire d'une rue, pas une grande boîte
-        if self.jeu == 'pierre': self.F = ReliefRenvoi(self.O, (1, 1, 1), FC.RENVOI, rebond); self.F.rv = FC.RENVOI; self.FA = (MA.Maisons if 'fronts' in st else FC.Facades)(self.O, self.F, rebond)
+        if self.jeu == 'pierre': self.F = ReliefRenvoi(self.O, (1, 1, 1), FC.RENVOI, rebond); self.F.rv = FC.RENVOI; self.FA = MA.Maisons(self.O, self.F, rebond)
         else: self.T, self.F, self.G = Volumes(), Volumes(rv=(1.75, 1.6, 1.35)), FE.Feuillage()
         self.R = rue(self.F, self.solide, self.mobilier); self.CO = Commerces(self.F, self.solide, self.mobilier)
         self.H = PL.Houppiers(self.O); self.moules = Moules(); self.poses = {}
@@ -161,12 +161,17 @@ class Brouillon:
         return int(max(v)) if v else FC.etages_de(self.st.get('hauteur', 20.0))
 
     def immeubles_pierre(self):
-        FA, p, rue_ = self.FA, self.p, self.genre == 'rue'
+        FA, p, rue_ = self.FA, self.p, self.genre == 'rue'; ici_ = (lambda x, y: any(PLN.dans_boite(a, x, y) for a in self.st['aire'])) if 'aire' in self.st else (lambda x, y: p.lire(p.jouable, x, y))
         axe = (self.s['nx'], self.s['ny']); G = []
         for r in self.rangs:
             L = math.dist(r[:2], r[2:4]); principal = rue_ and abs(r[4] * axe[0] + r[5] * axe[1]) < 0.12 and L > 11
             mx, my = (r[0] + r[2]) / 2, (r[1] + r[3]) / 2; pres = p.lire(p.elargir(p.jouable, 4.0), mx + r[4] * 1.5, my + r[5] * 1.5)
             G.append([*r[:6], 'S' if principal and not self.st.get('maisons') else 'N', 2 if (principal or (pres and L > 7)) else 1 if L > 4 else 0, r[6]])
+            # T451 : le relief entier (2) est pour les fronts qu'on longe, l'aire à 16 m au plus devant eux ; 1.5, l'ancien, balcons seuls, pour ceux qu'on voit de près d'une rue de côté
+            if G[-1][6] == 'N' and G[-1][7] == 2:
+                P_ = [(r[0] + (r[2] - r[0]) * k, r[1] + (r[3] - r[1]) * k) for k in (0.05, 0.27, 0.5, 0.73, 0.95)]
+                if sum(any(ici_(x + r[4] * d, y + r[5] * d) for d in (1.5, 4, 8, 12, 16)) for x, y in P_) < 2: G[-1][7] = 1.5 if any(ici_(x + u, y + v) for x, y in P_ for u in (-12, 0, 12) for v in (-12, 0, 12)) else 1
+            if G[-1][6] == 'N' and G[-1][7] and not p.se_voit(r): G[-1][7] = 0          # caché derrière d'autres immeubles : un mur et son toit
         for g in G if 'batis' in self.st else []:                                  # T383 : le balayage du relevé laisse 0,3 m de vide à l'angle de deux fronts
             for h in G:
                 if abs(g[4] * h[4] + g[5] * h[5]) > 0.5 or min(math.dist(a, b) for a in (g[:2], g[2:4]) for b in (h[:2], h[2:4])) > 1.0: continue
@@ -227,7 +232,7 @@ class Brouillon:
             if au_voisin(G[i]): continue
             toit = max(3.4, self.p.epaisseur(x0, y0, x1, y1, nx, ny)) if M else 12.0; L = math.dist((x0, y0), (x1, y1)); coupe = lambda pt: int(any(j != i and k[6] != 'N' and genre != 'N' and k[4] * nx + k[5] * ny < 0.9 and min(math.dist(pt, k[:2]), math.dist(pt, k[2:4])) < 1.2 for j, k in enumerate(G)))
             if i in self.fronts:
-                m = self.fronts[i]; FA.front(x0, y0, x1, y1, nx, ny, m, toit, i); self.rangees.append((x0, y0, x1, y1, nx, ny, i, [(a, b, q, im % 3) for im, (a, b, q, *_) in enumerate(m)], toit))
+                m = self.fronts[i]; D = FA.front(x0, y0, x1, y1, nx, ny, m, toit, i); self.rangees.append((x0, y0, x1, y1, nx, ny, i, [(a, b, q, D[im]) for im, (a, b, q, *_) in enumerate(m)], toit))
             elif genre != 'N': FA.rangee(x0, y0, x1, y1, nx, ny, 'S', relief, i, (coupe((x0, y0)), coupe((x1, y1))), toit=toit)
             else:
                 m = N[i]; K = (onglet(i, 0), onglet(i, 1)); K = K if sum(K) * FA.comble[0] < L - 0.5 else (0, 0)
@@ -734,7 +739,7 @@ class Brouillon:
                 if not v and deb is not None:
                     if math.dist(deb, der) > 0.4:
                         u, w = (deb[0] + n[0] * 0.55, deb[1] + n[1] * 0.55), (der[0] + n[0] * 0.55, der[1] + n[1] * 0.55)
-                        if self.rl: FR.fermer(self.F, self.solide, lambda x, y: p.lire(p.chaussee, x, y), u, w)   # T386 : barrières basses et potelets, pas de haies en bacs
+                        if self.rl: FR.fermer(self.F, self.solide, lambda x, y: p.lire(p.chaussee, x, y), u, w, lambda x, y: self.poses.setdefault('potelet', []).extend([round(x, 2), 0.0, round(-y, 2), 0.0, 1.0]))   # T386 : barrières basses et potelets, pas de haies en bacs
                         else: self._bacs(u, w, n)
                         self.barres += [(deb[0] + (der[0] - deb[0]) * k / 40 + n[0] * 0.5, deb[1] + (der[1] - deb[1]) * k / 40 + n[1] * 0.5) for k in range(41)]
                     deb = None
@@ -895,7 +900,8 @@ class Brouillon:
             mats.append(dict(nom='z-platane', base='bois-arbre', tex={'uEcorce': 'ecorce-platane'}, uni={'uEcHaut': PL.HAUT_EC})); copies.append(dict(nom='platanes', modele='platane', mat='z-platane', niveaux=PL.NIVEAUX, poses=P['platane']))
         if 'arbre' in P: copies.append(dict(nom='arbres-pres', modele='arbre', poses=pose('arbre')))
         MOD = {'tronc': ('bois-arbre', [('tronc', tronc), ('tronc-moyen', tronc_moyen), ('tronc-loin', tronc_loin)], [['tronc-moyen', 14], ['tronc-loin', 32], ['', 130]]),
-               'lampe': ('vcFlat-efface', [('lampe', lampe), ('lampe-loin', lampe_loin)], [['lampe-loin', 45]]), 'chaise': ('vcFlat', [('chaise', chaise), ('chaise-loin', chaise_loin)], [['chaise-loin', 20], ['', 80]])}
+               'lampe': ('vcFlat-efface', [('lampe', lampe), ('lampe-loin', lampe_loin)], [['lampe-loin', 45]]), 'chaise': ('vcFlat', [('chaise', chaise), ('chaise-loin', chaise_loin)], [['chaise-loin', 20], ['', 80]]),
+               'potelet': ('vcFlat', [('potelet', FR.potelet)], [['', 40]])}
         for k, (mat, L, niv) in MOD.items():
             if k in P: mailles += [modele(n, mat, f) for n, f in L]; copies.append(dict(nom='i-' + k, modele=k, mat=mat, niveaux=niv, poses=pose(k), tons=[0.85, 1.6] if k == 'tronc' else None))
         st = [k for k in P if k.startswith('st-')]

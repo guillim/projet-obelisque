@@ -190,13 +190,13 @@ class Murs:
         att, noir = {'position': 3, 'normal': 3, 'uv': 2, 'aFen': 4}, {'aFen': (0.0, 0.0, 0.0, 0.0)}
         self.soleil = Maille(att, noir); self.ombre = Maille(att, noir)
 
-    def mur(self, x0, y0, x1, y1, nx, ny, h, u0=0.0, z0=0.0, v0=None, v1=None, pas=1.0606):
+    def mur(self, x0, y0, x1, y1, nx, ny, h, u0=0.0, z0=0.0, v0=None, v1=None, pas=1.0606, ku=1.0):
         """Mur de (x0, y0) à (x1, y1), normale (nx, ny), de z0 à h. u court le long du mur ; v = z / hauteur d'atlas, ou
-        de v0 à v1 (bandes prises ailleurs dans l'atlas)."""
+        de v0 à v1 (bandes prises ailleurs dans l'atlas) ; `ku` : mètres d'atlas par mètre de mur."""
         L = math.hypot(x1 - x0, y1 - y0); n = (nx, ny, 0)
         V = (lambda z: z / self.ah) if v0 is None else (lambda z: v0 + (v1 - v0) * (z - z0) / (h - z0))
         P = lambda s, z: (x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L, z)
-        Q = lambda m, s0, za0, zb0, s1, za1, zb1: m.face([P(s0, za0), P(s1, za1), P(s1, zb1), P(s0, zb0)], n, uv=[((u0 + s0) / self.al, V(za0)), ((u0 + s1) / self.al, V(za1)), ((u0 + s1) / self.al, V(zb1)), ((u0 + s0) / self.al, V(zb0))])
+        Q = lambda m, s0, za0, zb0, s1, za1, zb1: m.face([P(s0, za0), P(s1, za1), P(s1, zb1), P(s0, zb0)], n, uv=[((u0 + s0 * ku) / self.al, V(za0)), ((u0 + s1 * ku) / self.al, V(za1)), ((u0 + s1 * ku) / self.al, V(zb1)), ((u0 + s0 * ku) / self.al, V(zb0))])
         if nx * VERS_SOLEIL[0] + ny * VERS_SOLEIL[1] <= 0.02:
             Q(self.soleil, 0, z0, h, L, z0, h); return
         nc = max(1, math.ceil(L / pas)); s = np.linspace(0, L, nc + 1); zs = np.linspace(z0, h, 161)
