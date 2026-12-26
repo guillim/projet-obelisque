@@ -423,6 +423,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 ## Tâches terminées
 | T360 | `zones.md` court, histoire dans `docs/lieux/` | done | builder | À la fusion : Files et Checks de T361/T362 ; chemins `zones*.py` si déplacés |
 | T361 | Contrôle d'un lieu | done | t351 | `node test/lieu.mjs <nom>` (PROGRESS) |
+| T443 | **Concert stage and festival props that hold up close** (look of 26 Dec, n° 7 and 10) | done | builder-visual | Built stage back, curtains, hung speakers; pale mosaic back; festival audience with crowd bodies, solid cyclists, soft elephant shadows. +1 call at most beside the robot stage; page +4.9 kB. Frame time, `regression`, iPhone: not verified. |
+| T438 | **Palaces that hold up close** (look of 26 Dec, n° 5) | done | builder-visual | Glass (sky, columns, rooms behind), thick frames, eight doors, painted ashlar, gable with flues; three worlds. Draw calls equal, +388 to 1,443 triangles in view, page +15.5 KB. Open: B802, B803; frame time and iPhone not verified. |
 | T362 | Lieux : fiches, bibliothèque, `lieu.py` | done | builder | Paquets identiques, catalogue égal ; `--nouveau` jamais vu en jeu (B714). `docs/lieux/fiche.md`. |
 | T363 | Bibliothèque complète et brouillon par style | done | builder-visual | Paquets identiques ; reste B714, B716, B717 ; temps d'image et iPhone non vérifiés (PROGRESS). |
 | T364 | Commande « ajoute-moi un lieu » | done | builder | Compétence et outils (PROGRESS) ; jamais essayée sur un vrai lieu. B718, B719 non utilisés. |
