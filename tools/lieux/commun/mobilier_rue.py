@@ -98,22 +98,24 @@ def deux_roues(F):
     def tube(T, a, b, w, c):
         d = math.hypot(b[0] - a[0], b[1] - a[1]); nu, nz = -(b[1] - a[1]) / d * w, (b[0] - a[0]) / d * w
         lame(T, [(a[0] - nu, a[1] - nz), (b[0] - nu, b[1] - nz), (b[0] + nu, b[1] + nz), (a[0] + nu, a[1] + nz)], c)
-    def roue(T, u, ray):
-        P = [(u + ray * math.cos(a * math.pi / 3), ray + ray * math.sin(a * math.pi / 3)) for a in range(6)]
-        lame(T, P[:4], NOIR); lame(T, [P[0], P[3], P[4], P[5]], NOIR)
+    def roue(T, u, ray, n=12, pneu=0.13, rayons=3):
+        """T442 : pneu en couronne et rayons fins, le jour passe entre eux (un hexagone plein avant)."""
+        q = lambda a, r: (u + r * math.cos(a), ray + r * math.sin(a)); i = ray * (1 - pneu)
+        for k in range(n): a, b = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n; lame(T, [q(a, ray), q(b, ray), q(b, i), q(a, i)], NOIR)
+        for k in range(rayons): a = math.pi * (k + 0.5) / rayons; tube(T, q(a, i), q(a + math.pi, i), 0.006, GRIS)
     def arceau(x, y, en_y):
         """Arceau à vélos : deux montants et une barre, 0,8 m."""
         T = repere(x, y, en_y)
         for u in (-0.35, 0.35): q = T(u, 0); F.prisme(q[0], q[1], 0.03, 0.03, 0, 0.8, 3, GRIS)
         boite(T, -0.38, -0.03, 0.38, 0.03, 0.78, 0.84, GRIS, 'hbsnoe')
     def velo(x, y, en_y, c):
-        """Vélo attaché à un arceau : roues sombres, cadre en tubes, selle, guidon."""
+        """Vélo attaché à un arceau : roues à rayons, cadre en tubes, selle, guidon."""
         T = repere(x, y, en_y); roue(T, -0.52, 0.33); roue(T, 0.52, 0.33)
         for a, b in (((-0.18, 0.84), (0.38, 0.86)), ((0.38, 0.86), (0.0, 0.3)), ((-0.18, 0.84), (0.0, 0.3)), ((-0.52, 0.33), (-0.18, 0.84)), ((0.52, 0.33), (0.36, 1.0))): tube(T, a, b, 0.022, c)
         boite(T, -0.3, -0.07, -0.06, 0.07, 0.86, 0.92, NOIR); boite(T, 0.33, -0.25, 0.39, 0.25, 0.98, 1.03, NOIR)
     def scooter(x, y, en_y, c):
         """Scooter garé : petites roues, caisse, selle, tablier, guidon. Ni marque ni plaque lisible."""
-        T = repere(x, y, en_y); roue(T, -0.6, 0.22); roue(T, 0.62, 0.22)
+        T = repere(x, y, en_y); roue(T, -0.6, 0.22, 10, 0.45, 2); roue(T, 0.62, 0.22, 10, 0.45, 2)
         boite(T, -0.78, -0.16, 0.08, 0.16, 0.26, 0.6, c); boite(T, -0.7, -0.14, 0.0, 0.14, 0.6, 0.76, NOIR); boite(T, 0.08, -0.15, 0.5, 0.15, 0.2, 0.3, NOIR, 'hsn' if not en_y else 'hoe')
         boite(T, 0.46, -0.17, 0.56, 0.17, 0.25, 1.0, c); boite(T, 0.5, -0.3, 0.58, 0.3, 1.0, 1.06, NOIR, 'hbsnoe')
     return SimpleNamespace(arceau=arceau, velo=velo, scooter=scooter)

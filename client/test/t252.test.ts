@@ -7,7 +7,7 @@ import { SHELTERS } from '@shared/world';
 import { ABRI, abriBus } from '../src/decor/abri';
 import { groupe, PIEDESTAL, SOCLE, TEINTES } from '../src/decor/chevaux';
 import { biseau, cadre, moulure } from '../src/decor/volumes';
-import { buildLointain, lointainNuit, TOUR } from '../src/lointain';
+import { buildLointain, GRUE_Y, lointainNuit, plierGrue, TOUR } from '../src/lointain';
 import { SH } from '../src/soleil';
 
 const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), getImageData: (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }),
@@ -101,6 +101,16 @@ describe('T252 : tour métallique du panorama', () => {
     expect(TOUR.profil[0][1] * 2).toBe(125); expect(TOUR.profil[TOUR.profil.length - 1][0]).toBe(TOUR.haut);
     const c = new THREE.Color(TOUR.brun); expect(c.r).toBeGreaterThan(c.g); expect(c.g).toBeGreaterThan(c.b); expect(0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b).toBeLessThan(0.08);
     expect(TOUR.voile[0]).toBeLessThan(TOUR.voile[2]); expect(TOUR.voile[2]).toBeLessThan(0.52);
+  });
+  it('T442 : la grue du nord-ouest se replie passé la rue Tronchet, sans hésiter au seuil ; rien d\'autre ne bouge', () => {
+    // surface des cartes de l'horizon, et celle de la grue (azimut 116,6° du jeu, 64 m)
+    const aire = (grue: boolean) => { let s = 0; const I = g.index!; for (let i = 0; i < I.count; i += 3) { const [a, b, c] = [0, 1, 2].map(k => new THREE.Vector3().fromBufferAttribute(P, I.getX(i + k))), m = a.clone().add(b).add(c).divideScalar(3), t = b.clone().sub(a).cross(c.clone().sub(a)).length() / 2;
+      if ((Math.hypot(m.x + 150, m.z + 300) < 40) === grue) s += t; } return s; };
+    const [carte, reste] = [aire(true), aire(false)]; expect(carte).toBeCloseTo(64 * 64, 0);
+    plierGrue(g, -(GRUE_Y - 0.2)); expect(aire(true)).toBeCloseTo(carte, 3);
+    plierGrue(g, -(GRUE_Y + 0.2)); expect(aire(true)).toBeLessThan(1); expect(aire(false)).toBeCloseTo(reste, 3);
+    for (const d of [-0.2, 0.2, -1]) { plierGrue(g, -(GRUE_Y + d)); expect(aire(true), `${d}`).toBeLessThan(1); }
+    plierGrue(g, 0); expect(aire(true)).toBeCloseTo(carte, 3);
   });
   it('à son azimut et à sa taille apparente : 248° vrais, 330 m vus de 2,1 km', () => {
     // la carte des lumières (les quatre derniers sommets) est posée sur celle de la tour
