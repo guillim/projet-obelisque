@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { COINS, MOTO_SLOT } from '@shared/proto';
 import { A_PIED, cycle, elan, foulee, GLISSES, JUSTE, PATINS, SEMELLES, SKIS, stepFoulee, taper, type Equip, type Glisse } from '@shared/glisse';
 import { depart, occupe, patineur, traineau } from '@shared/noel';
-import { DEUX_ROUES } from '@shared/deux-roues';
 import { hauteur, tapis, TIR } from '@shared/stade';
 import { rentrer, surPiste } from '@shared/vitesse';
 import { BALLOON_SPOTS } from '@shared/balloon';
@@ -31,6 +30,7 @@ import { mainsSelfie } from './emoticones';
 import { remoteVisuals, type RemoteVisual } from './calins';
 import { fleet, ai, balloons, camera, cars, coinGot, coins, concertView, crepes, crowd, DT, fx, goals, meBody, minds, PED_AMB, PED_N, pedGo, peds, NEAR_SPEC, pedSt, people, scene, shown, SLOT_ME, SLOT_PED, SLOT_SINGER, SLOT_SPEC, walker } from './monde';
 import { abri, nowMs } from './etat';
+import { piecesCachees, roues } from './partage';
 import { ecarterFoule, nAbsents } from './foule';
 
 /** Ce que j'ai aux pieds. */
@@ -89,7 +89,6 @@ function rendrePlaces(): void {
 }
 /** Pièces d'or sur la piste de vitesse : ni montrées ni ramassées pendant Noël. */
 const PIECES = COINS.map(([x, y]) => surPiste(x, y));
-export const pieceCachee = (i: number): boolean => PIECES[i] && enNoel();
 export function entrerNoel(): void {
   if (!mat) { const g = construireEquipement(vcSmooth); for (;;) { const r = g.next(); if (r.done) { mat = r.value; break; } } scene.add(...mat.objets); }
   setHiver(true); equip = A_PIED; choixFin = 0; for (let i = 0; i < goals.n; i++) goals.kind[i] = K_NONE;
@@ -99,10 +98,10 @@ export function entrerNoel(): void {
     const d = depart(i); Object.assign(p.st, { x: d.x, y: d.y, h: d.h, vx: 0, vy: 0 });
   }
   ecarterFoule(occupe);
-  PIECES.forEach((p, i) => { if (p) coins.show(i, false); });
+  PIECES.forEach((p, i) => { if (p) { piecesCachees.add(i); coins.show(i, false); } });
   fleet.figees(true); people.detaillees(1); people.hiver(true); gel.length = 0; cars.forEach((c, i) => { if (i !== MOTO_SLOT) gel.push({ i, x: c.s.x, y: c.s.y, h: c.s.h }); });
 }
-export function sortirNoel(): void { PIECES.forEach((p, i) => { if (p) coins.show(i, !coinGot[i]); }); ecarterFoule(null); rendrePlaces(); for (let i = 0; i < goals.n; i++) drop(goals, i, peds[i], 1); setHiver(false);   // de retour à Paris, qui patinait sur la chaussée regagne un trottoir
+export function sortirNoel(): void { piecesCachees.clear(); PIECES.forEach((p, i) => { if (p) coins.show(i, !coinGot[i]); }); ecarterFoule(null); rendrePlaces(); for (let i = 0; i < goals.n; i++) drop(goals, i, peds[i], 1); setHiver(false);   // de retour à Paris, qui patinait sur la chaussée regagne un trottoir
   equip = A_PIED; epaulee = false; fleet.figees(false); people.detaillees(); people.hiver(false); gel.length = 0; if (mat) { mat.debut(); mat.fin(); } }
 
 /** La circulation ne roule pas sur la glace : hors du monde le temps du séjour. */
@@ -225,12 +224,9 @@ const baliseurs: ((m: Equipement, M: THREE.Matrix4) => void)[] = []; export cons
 export const vueS = { x: 0, y: 0, h: 0, tour: false, m: new THREE.Matrix4() };
 /** Dans le looping : hauteur z, cabré p et lacet l de la piste (sans cela il restait dessiné au sol, pendant que la caméra faisait le tour). */
 export function scooterEnBoucle(z: number, p: number, l: number): void { vueS.tour = true; vueS.m.makeRotationFromEuler(E.set(0, vueS.h + l, p, 'YZX')).setPosition(vueS.x, z + 0.02, -vueS.y); }
-/** Les deux-roues où ils sont vraiment (trottinette.ts les donne) ; à défaut, leurs places d'origine. */
-let roues: readonly { x: number; y: number; absente?: boolean; prise?: boolean }[] = DEUX_ROUES;
-export const setDeuxRoues = (l: typeof roues): void => { roues = l; };
 /** Je suis à côté d'une voiture, d'un scooter ou d'une moto pris dans la glace. */
 export const presGelee = () => { for (let k = 0; k < gel.length; k++) { const s = cars[gel[k].i].s; if (hypot(s.x - walker.x, s.y - walker.y) < 2.9) return true; }
-  for (let k = 0; k < roues.length; k++) { const d = roues[k]; if (!d.absente && !d.prise && hypot(d.x - walker.x, d.y - walker.y) < 1.8) return true; }
+  for (let k = 0; k < roues.liste.length; k++) { const d = roues.liste[k]; if (!d.absente && !d.prise && hypot(d.x - walker.x, d.y - walker.y) < 1.8) return true; }
   return false; };
 /** Pour les tests : personnes de la foule encore affichées sur la patinoire ou dans un objet. */
 const genants = () => { let n = 0; for (let i = 0; i < crowd.n; i++) if (!crowd.out[i] && occupe(specX(crowd, i), specY(crowd, i))) n++; return n; };

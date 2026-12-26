@@ -44,7 +44,7 @@ const pousse = () => { const r = N.rythme(); if (N.peutPousser() && r.s >= 0.8) 
 const va = (x: number, y: number) => Object.assign(M.walker, { x, y, vx: 0, vy: 0 });
 Object.assign((M as unknown as { body: object }).body, { classList: { add: rien, remove: rien, toggle: rien }, dataset: {} });
 const T = await import('../src/jeu/traineau'), I = await import('../src/input'), { setAbri } = await import('../src/jeu/etat');
-const { COINS } = await import('@shared/proto'), { ANNEAU, lireRecords } = await import('@shared/stade'), { VENDOR } = await import('@shared/camion');
+const { roues, piecesCachees } = await import('../src/jeu/partage'), { COINS } = await import('@shared/proto'), { ANNEAU, lireRecords } = await import('@shared/stade'), { VENDOR } = await import('@shared/camion');
 const surAnneau = (s: number) => sur(ANNEAU, s, { x: 0, y: 0, h: 0 });
 
 describe('T510 : adversaires et public', () => {
@@ -75,11 +75,11 @@ describe('T510 : traîneau', () => {
 describe('T510 : patinoire dégagée', () => {
   it('les pièces de la piste sont cachées à Noël et reviennent', () => {
     const vu: [number, boolean][] = [], c = (M as unknown as { coins: { show(i: number, v: boolean): void } }).coins, avant = c.show; c.show = (i, v) => { vu.push([i, v]); };
-    try { expect(N.pieceCachee(10)).toBe(false); noel(true); const sur = COINS.map((_, i) => i).filter(N.pieceCachee); expect(sur).toEqual([10, 11]); expect(vu).toEqual([[10, false], [11, false]]); vu.length = 0; noel(false); expect(vu).toEqual([[10, true], [11, true]]); }
+    try { expect(piecesCachees.size).toBe(0); noel(true); const sur = COINS.map((_, i) => i).filter(i => piecesCachees.has(i)); expect(sur).toEqual([10, 11]); expect(vu).toEqual([[10, false], [11, false]]); vu.length = 0; noel(false); expect(piecesCachees.size).toBe(0); expect(vu).toEqual([[10, true], [11, true]]); }
     finally { c.show = avant; }
   });
   it('« à côté d’un véhicule gelé » suit les deux-roues où ils sont', () => {
-    noel(true); try { va(0, 80); N.setDeuxRoues([{ x: 0, y: 81 }]); expect(N.presGelee()).toBe(true); N.setDeuxRoues([{ x: 0, y: 81, absente: true }]); expect(N.presGelee()).toBe(false); } finally { N.setDeuxRoues([]); noel(false); }
+    noel(true); try { va(0, 80); roues.liste = [{ x: 0, y: 81 }]; expect(N.presGelee()).toBe(true); roues.liste = [{ x: 0, y: 81, absente: true }]; expect(N.presGelee()).toBe(false); } finally { roues.liste = []; noel(false); }
   });
 });
 

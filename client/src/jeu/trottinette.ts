@@ -12,7 +12,7 @@ import { nearCrowd, SPEC_N, SPEC_R } from '@shared/concert';
 import type { Pose } from '../people';
 import { thud } from '../audio';
 import { enNoel } from '../decor/noel';
-import { setDeuxRoues } from './noel';
+import { roues } from './partage';
 import { ai, allCarStates, crowd, DT, meBody, PED_N, peds, shown, specPos, walker, world } from './monde';
 import { setShake, shake } from './etat';
 import { remotes } from './reseau';
@@ -25,7 +25,7 @@ import { enTir } from './biathlon';
 
 const RUE = makeDeuxRoues(world.props);
 export const trotts = [...makeTrotts(), ...makeParc(), ...RUE], maTrott = makeMonture();
-setDeuxRoues(trotts);
+roues.liste = trotts;
 /** Heurter quelqu'un : au-delà de V_HEURT on titube tous les deux, au-delà de V_TOMBE on tombe (m/s). */
 export const V_HEURT = 3, V_TOMBE = 5;
 const gens: number[] = [];

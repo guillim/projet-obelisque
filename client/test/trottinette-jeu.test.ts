@@ -23,7 +23,6 @@ vi.mock('../src/jeu/siege', () => ({ jeSuisAssis: () => false }));
 vi.mock('../src/jeu/biathlon', () => ({ enTir: () => false }));
 vi.mock('../src/jeu/stade', () => ({ guider: () => false, pasStade: rien }));
 vi.mock('../src/decor/noel', () => ({ enNoel: () => false }));
-vi.mock('../src/jeu/noel', () => ({ setDeuxRoues: rien }));
 vi.mock('../src/audio', () => ({ thud: rien }));
 vi.mock('../src/net', () => ({ net: { online: false } }));
 vi.mock('@shared/concert', async o => ({ ...await o<object>(), nearCrowd: () => false }));
