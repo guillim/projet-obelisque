@@ -6496,3 +6496,15 @@ Décision, tableau par vue, règles et coût : `performance.md` (T431) ; où lir
 
 - Le plafond de triangles du décor la nuit (`t391.test.ts`) comptait les corps intégrés à la page, maillages instanciés sans nom : celui du joueur, tiré au sort au chargement, pèse de 11 000 à 13 500 triangles. L'essai passait ou échouait selon le tirage : vert sur la PR, 284 686 pour 284 000 sur `main`. Cause trouvée par une autre session, vérifiée ici.
 - Ces corps sont nommés `proche-integre` dans l'essai, donc écartés ; le compte est le même à chaque lancement (255 706, 231 943, 302 962) et les plafonds descendent à 258 500, 234 500 et 306 000.
+## T435 — La ville de Noël dans le même soir (26 déc., builder-visual, branche `t435-noel-ville` depuis `origin/plan-t433`)
+
+Décision, règles et limites : `lumiere.md` (T435) ; coût : `performance.md` (T435).
+
+- **Cause.** Les îlots lointains, les toits de la rue Royale, les chantiers et la grille du jardin sont des matières sans éclairage, au soleil du jour cuit dans les couleurs de sommets ; Noël les divisait par deux. `neige.ts` ne touche que les matières éclairées.
+- **Voie écartée** : une variante `NEIGE` du nuanceur de la ville (un programme de plus et son double « trame », pas de normales). Les couleurs recuites donnent la même lumière que les palais sans rien par pixel.
+- **Mesuré**, 23 vues de Noël, même script et même ordre sur la base et la branche : appels et programmes égaux partout, triangles − 489 à − 5 900 sur 19 vues, + 375, + 471, + 951 et + 916 sur (−95, 60) vers l'est, (98, 60) vers l'ouest, (0, −160) vers le nord et (−20, 150) vers le sud. Page 3 943 363 → 3 948 897 octets (+ 5 534).
+- **Jour et festival**, 12 vues en PNG : 0 pixel d'écart avec un second passage de la base sur 11 vues, 4 pixels sur la dernière ; la base contre elle-même s'écarte de 10 à 5 301 pixels, d'au plus 9 niveaux.
+- **Scintillement en marchant** (8 images à 0,07 m, écart au mouvement régulier, en niveaux) : bande des immeubles d'en face 7,13 → 7,24, rue Royale 2,35 → 2,39, îlot à l'est du palais 2,55 → 3,22 (neige claire sur toit sombre). Sur les seuls pixels des fenêtres d'en face, elles ajoutaient 3,0 niveaux avec la portée du festival, 1,7 avec `brume: 450` retenu ; le festival en ajoute 3,5.
+- **Essais** : `t435.test.ts` (8), vu échouer sans la teinte, sans la neige des dessus, sans la neige peinte, sans fenêtres et avec leur couleur du festival ; `t255.test.ts` adapté (les fenêtres sont allumées à Noël).
+- **Contrôle** : `check --fast` : tsc, build et docs verts ; l'étape vitest coupée à son plafond de 20 min (machine partagée), 65 fichiers passés, aucun échec ; les 240 autres lancés à part : 239 passés, `file-joueur.test.ts` hors délai (60 s) puis vert seul (4 essais, 49 s).
+- **Non fait** : temps par image, durée du passage, suites de rendu, multijoueur, iPhone.
