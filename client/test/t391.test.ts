@@ -37,8 +37,8 @@ describe('décor : la fenêtre des grands maillages', () => {
       m.onAfterRender(M.renderer, S, cam, m.geometry, m.material as THREE.Material, null as never); });
     return { tri, l }; };
   beforeAll(async () => { await import('../src/jeu/crochets'); M = await import('../src/jeu/monde'); await import('../src/jeu/rendu'); S = M.scene; M.world.hater();
-    // les corps intégrés à la page, sans nom et tirés au sort au chargement (11 000 à 13 500 triangles pour celui du joueur), ne sont pas du décor
-    S.traverse(o => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh && !m.name && m.geometry.attributes.aFw) m.name = 'proche-integre'; }); }, 120000);
+    // le corps du joueur, tiré au hasard au chargement (11 000 à 13 500 triangles selon le modèle), n'est pas du décor : compté, il faisait passer ou échouer le plafond au hasard
+    let corps = 0; S.traverse(o => { if ((o as THREE.Mesh).geometry?.attributes.aFw && !o.name) { o.name = 'proche-integre'; corps++; } }); expect(corps).toBeGreaterThan(0); }, 120000);
   const VUES = [[78, -64, 135], [65, -64, 180], [52, 157, 270], [0, 0, 0], [-65, -38, 0], [-90, 100, 300], [100, 0, 225]];
   const FENETRES = ['ornements', 'chantiers', 'mobilier-fixe', 'palais-pierre', 'looping', 't46-jardins', 'nuit-flaques', 'festival-corps', 'festival-lumieres', 't230-ailes'];
   it('tout triangle dont un bout peut être dans l’image est dans la plage dessinée ; la plage est rendue après', async () => {
