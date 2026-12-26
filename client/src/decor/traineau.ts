@@ -1,6 +1,7 @@
-// Traîneau du Père Noël (trajectoire : shared/noel.ts) : caisse à volutes, patins dorés, hotte pleine, Père Noël aux rênes et six rennes au
+// Traîneau du Père Noël (trajectoire, halte : shared/noel.ts) : caisse à volutes, patins dorés, hotte pleine, Père Noël aux rênes et six rennes au
 // galop. Trois appels de dessin : le traîneau, les corps des rennes, leurs pattes (deux os chacune : cuisse et canon, en instances).
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ATTELAGE, RENNES, traineau } from '@shared/noel';
 import { box, colored, vcSmooth, type Part } from './outils';
 
@@ -10,6 +11,8 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const tube = (pts: THREE.Vector3[], r: number, s = 6, n = 0) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n || pts.length * 4, r, s);
 /** Membre conique de a à b. */
 function os(a: THREE.Vector3, b: THREE.Vector3, ra: number, rb: number, s = 6): THREE.BufferGeometry { const l = a.distanceTo(b); return new THREE.CylinderGeometry(rb, ra, l, s).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); }
+/** Écart du Père Noël à l'axe du traîneau (m) : il est assis à droite. */
+const PERE = 0.25;
 const poser = (g: THREE.BufferGeometry, x: number, y: number, z: number, rz = 0, ry = 0) => g.rotateZ(rz).rotateY(ry).translate(x, y, z);
 
 function caisse(): THREE.BufferGeometry {
@@ -26,15 +29,17 @@ function caisse(): THREE.BufferGeometry {
   // hotte et cadeaux
   p.push([new THREE.SphereGeometry(0.56, 9, 6).scale(0.8, 1.05, 0.98).translate(-0.98, 1.42, 0), 0x6e4322], [new THREE.TorusGeometry(0.3, 0.05, 6, 16).rotateX(Math.PI / 2).translate(-0.98, 1.93, 0), 0x8a5a30]);
   for (const [x, y, z, w, c, d, a] of [[-0.98, 2.1, 0.12, 0.34, 0x1d5a8c, BLANC, 0.3], [-1.12, 2.06, -0.22, 0.27, 0x1d6b43, OR, -0.5], [-0.78, 2.05, -0.12, 0.24, ROUGE, OR, 0.8], [-0.98, 2.32, -0.04, 0.2, 0x6a2c86, OR, 0.2]]) { p.push([poser(box(w, w, w), x, y, z, 0.12, a), c], [poser(box(w * 1.03, w * 1.03, 0.05), x, y, z, 0.12, a), d], [poser(box(0.05, w * 1.03, w * 1.03), x, y, z, 0.12, a), d]); }
-  // Père Noël assis, bras aux rênes
+  // Père Noël assis à droite, bras aux rênes ; la place de gauche est pour un passager
+  const n0 = p.length;
   p.push([new THREE.SphereGeometry(0.34, 9, 6).scale(0.95, 1.12, 1.05).translate(-0.12, 1.28, 0), ROUGE], [new THREE.TorusGeometry(0.335, 0.045, 5, 14).rotateX(Math.PI / 2).scale(0.98, 1, 1.06).translate(-0.11, 1.14, 0), 0x14100e], [box(0.03, 0.1, 0.12, 0.235, 1.14, 0), OR], [os(V(0.2, 1.2, 0), V(0.14, 1.55, 0), 0.05, 0.04), BLANC]);
   for (const z of [-0.16, 0.16]) p.push([os(V(-0.05, 1.0, z), V(0.42, 0.98, z * 1.2), 0.15, 0.12), ROUGE], [os(V(0.42, 0.98, z * 1.2), V(0.52, 0.6, z * 1.2), 0.11, 0.1), ROUGE], [ball(0.12, 0.6, 0.53, z * 1.2, 1.5, 0.75, 0.9), 0x14100e], [new THREE.TorusGeometry(0.1, 0.035, 6, 12).rotateX(Math.PI / 2).translate(0.52, 0.66, z * 1.2), BLANC]);
   for (const z of [-1, 1]) p.push([os(V(-0.1, 1.52, z * 0.28), V(0.2, 1.3, z * 0.36), 0.12, 0.09), ROUGE], [os(V(0.2, 1.3, z * 0.36), V(0.52, 1.4, z * 0.2), 0.09, 0.075), ROUGE], [new THREE.TorusGeometry(0.07, 0.03, 6, 12).rotateY(1.2).translate(0.5, 1.39, z * 0.2), BLANC], [ball(0.075, 0.59, 1.42, z * 0.18), 0x1a1614]);
   p.push([ball(0.175, -0.06, 1.8, 0), PEAU], [ball(0.17, 0.03, 1.69, 0, 0.9, 1.15, 1), BLANC], [ball(0.1, 0.08, 1.56, 0, 0.9, 1.3, 1), BLANC], [ball(0.034, 0.125, 1.8, 0), 0xc96f58], [ball(0.05, 0.11, 1.755, 0.05, 1, 0.55, 1.3), BLANC], [ball(0.05, 0.11, 1.755, -0.05, 1, 0.55, 1.3), BLANC]);
   for (const z of [-1, 1]) p.push([ball(0.016, 0.105, 1.85, z * 0.06), 0x101010]);
   p.push([new THREE.TorusGeometry(0.17, 0.045, 5, 12).rotateX(Math.PI / 2).translate(-0.07, 1.9, 0), BLANC], [new THREE.ConeGeometry(0.17, 0.32, 14).rotateZ(0.3).translate(-0.12, 2.04, 0), ROUGE], [os(V(-0.17, 2.16, 0), V(-0.36, 2.06, 0), 0.055, 0.035), ROUGE], [ball(0.055, -0.4, 2.0, 0), BLANC]);
+  for (let k = n0; k < p.length; k++) p[k][0].translate(0, 0, PERE);
   // rênes et timon jusqu'aux rennes
-  const L = RENNES / 2 * ATTELAGE + 1.2; for (const z of [-1, 1]) p.push([tube([V(0.6, 1.42, z * 0.17), V(1.6, 1.5, z * 0.5), V(L * 0.45, 1.2, z * 0.62), V(L, 1.35, z * 0.62)], 0.012, 3, 14), CUIR]);
+  const L = RENNES / 2 * ATTELAGE + 1.2; for (const z of [-1, 1]) p.push([tube([V(0.6, 1.42, PERE + z * 0.17), V(1.6, 1.5, z * 0.5), V(L * 0.45, 1.2, z * 0.62), V(L, 1.35, z * 0.62)], 0.012, 3, 14), CUIR]);
   p.push([tube([V(1.4, 0.55, 0), V(2.4, 0.75, 0), V(L * 0.6, 0.85, 0), V(L, 0.9, 0)], 0.03, 5, 12), CUIR]);
   return colored(p);
 }
@@ -59,6 +64,11 @@ function renne(): THREE.BufferGeometry {
 // Segment de patte unitaire (0 → −1 en y), dessiné deux fois : cuisse large et canon fin (échelle)
 const segment = () => colored([[new THREE.CylinderGeometry(1, 0.62, 1, 5, 1, true).translate(0, -0.5, 0), PELAGE], [new THREE.CylinderGeometry(0.66, 0.7, 0.1, 5).translate(0, -1, 0), 0x1c1512]]);
 
+/** Un renne au repos, debout sur ses quatre pattes : une géométrie, sans rien qui bouge. */
+export function renneDebout(): THREE.BufferGeometry {
+  const l: Part[] = []; for (const [x, y, z] of HANCHES) l.push([os(V(x, y, z), V(x - 0.03, 0.5, z), 0.09, 0.055, 5), PELAGE], [os(V(x - 0.03, 0.5, z), V(x, 0, z), 0.05, 0.045, 5), PELAGE], [os(V(x, 0.09, z), V(x, 0, z), 0.055, 0.06, 5), 0x1c1512]);
+  return mergeGeometries([renne(), colored(l)])!;
+}
 export interface VueTraineau { objets: THREE.Object3D[]; maj(t: number): void; nez: THREE.Vector3; arriere: THREE.Vector3 }
 export function construireTraineau(): VueTraineau {
   const tr = new THREE.Mesh(caisse(), vcSmooth), corps = new THREE.InstancedMesh(renne(), vcSmooth, RENNES), pattes = new THREE.InstancedMesh(segment(), vcSmooth, RENNES * 8);
@@ -66,12 +76,12 @@ export function construireTraineau(): VueTraineau {
   const E = new THREE.Euler(0, 0, 0, 'YZX'), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), M = new THREE.Matrix4(), p = V(0, 0, 0), un = V(1, 1, 1), a = V(0, 0, 0), e = V(0, 0, 0), Z = V(0, 0, 1), nez = V(0, 0, 0), arriere = V(0, 0, 0), ici = traineau(0);
   const cadre = (t: number, av: number, lat: number, saut = 0) => { const s = traineau(t, av, ici); E.set(s.roulis, s.h, s.pente); q.setFromEuler(E); p.set(0, saut, lat).applyQuaternion(q); p.x += s.x; p.y += s.z; p.z -= s.y; };
   return { objets: [tr, corps, pattes], nez, arriere, maj(t) {
-    cadre(t, 0, 0, 0.05 * Math.sin(t * 3)); tr.position.copy(p); tr.quaternion.copy(q); arriere.set(-1.6, 0.4, 0).applyQuaternion(q).add(p);
+    cadre(t, 0, 0); const va = ici.allure, gal = ici.tour * 57.45; p.y += 0.05 * Math.sin(t * 3) * va; tr.position.copy(p); tr.quaternion.copy(q); arriere.set(-1.6, 0.4, 0).applyQuaternion(q).add(p);
     for (let i = 0; i < RENNES; i++) {
-      const ph = t * 9.5 + i * 1.9; cadre(t, 1.9 + (Math.floor(i / 2) + 0.5) * ATTELAGE, i % 2 ? 0.62 : -0.62, 0.13 * Math.sin(ph)); q.multiply(q2.setFromAxisAngle(Z, 0.1 * Math.cos(ph + 0.5)));
+      const ph = gal + i * 1.9, tete = (1 - va) * 0.03 * Math.sin(t * 1.3 + i * 2); cadre(t, 1.9 + (Math.floor(i / 2) + 0.5) * ATTELAGE, i % 2 ? 0.62 : -0.62, 0.13 * Math.sin(ph) * va); q.multiply(q2.setFromAxisAngle(Z, 0.1 * Math.cos(ph + 0.5) * va + tete));
       corps.setMatrixAt(i, M.compose(p, q, un)); if (i === RENNES - 1) nez.set(1.32, 1.58, 0).applyQuaternion(q).add(p);
       for (let k = 0; k < 4; k++) {   // galop : les avants ensemble, les arrières en opposition
-        const av = k < 2, u = ph + (av ? 0 : 2.6) + (k % 2) * 0.5, b1 = (av ? 0.25 : -0.15) + 0.85 * Math.sin(u), b2 = b1 + (av ? -1 : 0.75) * (0.55 + 0.55 * Math.cos(u));
+        const av = k < 2, u = ph + (av ? 0 : 2.6) + (k % 2) * 0.5, b1 = va * ((av ? 0.25 : -0.15) + 0.85 * Math.sin(u)), b2 = b1 + va * (av ? -1 : 0.75) * (0.55 + 0.55 * Math.cos(u));
         a.fromArray(HANCHES[k]).applyQuaternion(q).add(p); q2.setFromAxisAngle(Z, b1).premultiply(q); pattes.setMatrixAt(i * 8 + k * 2, M.compose(a, q2, e.set(0.095, 0.5, 0.075)));
         e.set(0, -0.48, 0).applyQuaternion(q2); a.add(e); q2.setFromAxisAngle(Z, b2).premultiply(q); pattes.setMatrixAt(i * 8 + k * 2 + 1, M.compose(a, q2, e.set(0.05, 0.52, 0.045)));
       }

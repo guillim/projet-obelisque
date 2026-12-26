@@ -119,7 +119,7 @@ describe('T251, T256 — le rendu vise le joueur à chaque image, à pied et en 
     expect(appels.length).toBe(2);
     const [auto, pied] = appels;
     expect(auto[0]).toContain('viserSujet(x, c.pose.z, -y, moto ? 0.4 : 0.95, moto ? 1.1 : 2.3);');
-    expect(pied[0]).toContain('viserSujet(x, meBody.fly.alt + meBody.z, -y, 0.3, 0.3);');
+    expect(pied[0]).toContain('viserSujet(x, meBody.fly.alt + meBody.z + relief, -y, 0.3, 0.3);');
     // chaque appel suit la pose de la caméra de sa branche et précède son `lookAt` ; le tracé (`people.commit`) vient après
     const avant = (i: number, motif: RegExp) => { for (let k = i - 1; k >= 0; k--) if (motif.test(lignes[k])) return k; return -1; };
     const apres = (i: number, motif: RegExp) => lignes.findIndex((l, k) => k > i && motif.test(l));
