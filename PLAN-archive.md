@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T444, T456, T458 (26 déc.) : chargement : écran vivant et honnête, nourri par le vrai avancement ; programmes de rendu allégés à image égale ; iPhone et `hd.mjs` non faits (B816)
 - T438 (palais, façades ouvertes au rapprochement) et T443 (scène de concert et festival) : fusionnées le 26 Dec, en revue ; mesure de fluidité et iPhone non faits.
 - T439 (26 déc.) : peinture des voitures : vernis net sous 30 m (horizon, contour sombre de la place, traînées de ciel qui glissent en virage, réverbères la nuit et à Noël), couleurs vives plus profondes ; reflet mat sur les bosses
 - T433 (26 déc.) : première minute : départ face à l'obélisque, voiture à côté du chemin, voie libre ; arrivées de nuit et de Noël tournées vers la place ; image du jeu derrière l'accueil
@@ -429,6 +430,9 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 | T360 | `zones.md` court, histoire dans `docs/lieux/` | done | builder | À la fusion : Files et Checks de T361/T362 ; chemins `zones*.py` si déplacés |
 | T361 | Contrôle d'un lieu | done | t351 | `node test/lieu.mjs <nom>` (PROGRESS) |
 | T443 | **Concert stage and festival props that hold up close** (look of 26 Dec, n° 7 and 10) | done | builder-visual | Built stage back, curtains, hung speakers; pale mosaic back; festival audience with crowd bodies, solid cyclists, soft elephant shadows. +1 call at most beside the robot stage; page +4.9 kB. Frame time, `regression`, iPhone: not verified. |
+| T444 | **Honest loading page** (owner; `performance.md`) | done | builder | Loading screen follows real progress; time left estimated from the device and remembered per visit; packs awaited 15 s at most; report behind five taps on the title. Left: iPhone, `hd.mjs` (B816). |
+| T456 | **Shader programs: same picture, less to compile** (T444) | done | builder | At load 130 → 122 programs, 9.85 → 3.97 M characters; no pixel changed; none linked in play. Native block: the thread waits for the GPU process. iPhone gain not verified. |
+| T458 | **Living loading screen** (owner, 26 Dec) | done | builder-visual | Animated loading screen fed by the real progress from page reception; merged with T444. iPhone not verified. |
 | T438 | **Palaces that hold up close** (look of 26 Dec, n° 5) | done | builder-visual | Glass (sky, columns, rooms behind), thick frames, eight doors, painted ashlar, gable with flues; three worlds. Draw calls equal, +388 to 1,443 triangles in view, page +15.5 KB. Open: B802, B803; frame time and iPhone not verified. |
 | T362 | Lieux : fiches, bibliothèque, `lieu.py` | done | builder | Paquets identiques, catalogue égal ; `--nouveau` jamais vu en jeu (B714). `docs/lieux/fiche.md`. |
 | T363 | Bibliothèque complète et brouillon par style | done | builder-visual | Paquets identiques ; reste B714, B716, B717 ; temps d'image et iPhone non vérifiés (PROGRESS). |

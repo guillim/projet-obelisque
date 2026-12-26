@@ -1,15 +1,14 @@
 // Paquet facultatif des personnes proches (T74), sous les règles du paquet photo (hd.ts) : même dossier tex/, noms versionnés,
 // `.txt` en base64, rien en page locale sans ?hdbase=, ni en économie de données, ni sans ASTC, ni quand le garde-fou a déjà
-// dégradé. Le modèle du joueur, toujours à l'écran, doit être en place à la première image de jeu : ses fichiers sont demandés
-// dès l'ouverture de la page (prochesInscrire : le réseau seul, en priorité basse, rien n'est décodé), puis décodés et envoyés
-// au GPU derrière l'écran d'accueil une fois le calibrage fini (prochesAvance) ; le départ attend la pose, au plus RETENUE_MS
-// (un toucher impatient garde l'indicateur de chargement ce temps-là).
-// T298 : les autres modèles n'attendent plus le toucher. Leurs fichiers sont demandés dès l'ouverture, un modèle à la fois, à la
+// dégradé. Le modèle du joueur, toujours à l'écran, passe le premier : ses fichiers sont demandés dès l'ouverture de la page
+// (prochesInscrire : le réseau seul, en priorité basse, rien n'est décodé), puis décodés et envoyés au GPU une fois le jeu monté
+// (prochesAvance). T444 : l'écran de chargement attend les huit modèles, 15 s au plus une fois le reste prêt (boucle.ts).
+// T298 : les fichiers des autres modèles sont demandés dès l'ouverture, un modèle à la fois, à la
 // suite de ceux du joueur (le réseau seul, priorité basse, rien n'est décodé) ; une fois le joueur posé, ils sont décodés et posés
-// un par un derrière l'écran d'accueil, sans retenir le départ : tout modèle complet avant le toucher est posé sur tous d'un
+// un par un derrière l'écran de chargement : tout modèle complet avant le toucher est posé sur tous d'un
 // coup, la suite continue en jeu comme avant. Ordre (ordreDe) : le modèle du joueur, puis celui que portent les joueurs de
 // l'autre sexe, puis les autres ; tant qu'un modèle manque, ses personnes prennent le corps d'un modèle arrivé (doublures,
-// rendu.ts). Les textures passent par la file d'envoi de hd.ts (64 Ko par image dessinée) ; un modèle n'entre dans la scène
+// rendu.ts). Les textures passent par la file d'envoi de hd.ts (64 Ko par image dessinée en jeu) ; un modèle n'entre dans la scène
 // qu'une fois complet, et, la partie lancée, chaque personne ne change de corps que hors du champ de la caméra, au loin ou en
 // fondu (rendu.ts). Fichier absent, lent ou illisible : les personnes d'aujourd'hui restent.
 import { inflateRaw } from '../blob';
@@ -26,9 +25,6 @@ export const PROCHES_VERSION = 'p4';
 export const COPIE_VERSION = 'p2';
 // un fichier qui n'arrive pas dans ce délai arrête le paquet (ce qui est déjà posé reste)
 const DELAI_MS = 15000;
-// le départ attend au plus ce temps, après la fin du calibrage, que le modèle du joueur soit posé ; passé ce délai (lien lent) le
-// joueur part avec son corps d'aujourd'hui et n'en change que caché (dans une voiture)
-const RETENUE_MS = 1200;
 const SUFFIXES = ['geo.txt', 'c.ktx2.txt', 'n.ktx2.txt', 'r.ktx2.txt'];
 
 interface Fichier { octets: number; taille?: number }
@@ -42,12 +38,11 @@ export const prochesEtat = (): EtatProches => etat;
 const ignorer = (r: string) => { etat.etat = 'ignore'; etat.raison = r; demandes.clear(); };
 
 let gens: People | null = null, profilJoueur = (): number => 0;
-// parti : la partie est lancée. L'écran d'accueil est retiré d'un coup au toucher (boucle.ts, begin : aucun fondu) : un modèle
+// parti : la partie est lancée (boucle.ts, begin) : un modèle
 // complet avant est posé sur tous d'un coup, un modèle complet après ne l'est que personne par personne, hors champ.
 let parti = false, sansBoucle = false, avance: Promise<void> | null = null, manifeste: Promise<Manifeste> | null = null;
-// T298 : la suite des modèles (une seule, lancée derrière l'écran d'accueil ou au départ) ; retenu : la finesse calibrée est au
-// minimum ou le départ est un pari, plus rien n'est demandé d'avance (le paquet attend, hd.ts)
-let reste: Promise<void> | null = null, retenu = false;
+// T298 : la suite des modèles (une seule)
+let reste: Promise<void> | null = null;
 /** Ordre d'arrivée des modèles (T298) : celui du joueur, puis le premier que portent des joueurs de l'autre sexe (un homme et une
  *  femme sont là au plus tôt ; le sexe se lit sur la première lettre du nom, `h1`, `f2` : modeles.json), puis les autres dans
  *  l'ordre du manifeste. */
@@ -152,30 +147,19 @@ const suivre = (): Promise<void> => reste ??= (async () => {
   }
 })();
 
-/** À appeler une fois le calibrage fini, avant de donner le départ (boucle.ts, partir) : le modèle du joueur, et lui seul, est
- *  décodé, envoyé au GPU et posé derrière l'écran d'accueil. Rend la promesse que le départ attend (pose faite, ou RETENUE_MS
- *  écoulées), ou null s'il n'y a rien à attendre. `degrade` : la finesse calibrée est déjà la plus basse (pas de paquet). */
-export function prochesAvance(renderer: THREE.WebGLRenderer, degrade: () => boolean): Promise<void> | null {
-  if (avance || parti || !gens || refus()) return null;
-  // finesse au minimum : une attente, pas un refus ; les fichiers demandés d'avance sont gardés pour la pose (jamais demandés deux
-  // fois), leur délai compte. Sans ASTC : ils ne restent pas en mémoire
-  if (degrade()) { retenu = true; armer(); return null; }
-  if (!hdAvance(renderer)) { demandes.clear(); return null; }
+/** À appeler une fois le jeu monté, derrière l'écran de chargement (boucle.ts, demanderPaquets) : le modèle du joueur est décodé,
+ *  envoyé au GPU et posé le premier ; les autres suivent (hdSuite, plus bas). Rien sans ASTC ou si le paquet est écarté. */
+export function prochesAvance(renderer: THREE.WebGLRenderer): void {
+  if (avance || parti || !gens || refus()) return;
+  if (!hdAvance(renderer)) { demandes.clear(); return; }
   etat.etat = 'charge'; performance.mark('obelisque:proches-envoi'); armer();
   avance = (async () => {
-    const pj = profilJoueur(), man = await lireManifeste(true), [m, autre] = ordreDe(man.modeles, pj);
-    if (!m?.joueurs.includes(pj)) return;
-    await poser(man, m, true);
-    // T298 : le modèle de l'autre sexe aussi, s'il est déjà là en entier (le départ n'attend jamais le réseau pour lui) : ses
-    // doublures ont alors le bon sexe dès la première image. Les bandes d'envoi quatre fois plus larges avant le départ (hd.ts)
-    // font que les deux ensemble ne retiennent pas plus le départ que le seul modèle du joueur avant T298
-    if (autre && fichiersDe(autre).every(n => arrives.has(n))) await poser(man, autre, true);
+    const pj = profilJoueur(), man = await lireManifeste(true), [m] = ordreDe(man.modeles, pj);
+    if (m?.joueurs.includes(pj)) await poser(man, m, true);
   })().catch(() => undefined);
-  // T298 : le joueur posé, les autres modèles suivent derrière l'écran d'accueil ; le départ ne les attend pas. Joueur manqué
-  // (fichier absent ou abîmé) : rien de plus avant le départ, comme avant
-  void avance.then(() => { if (etat.modeles.length && !parti) void suivre(); });
-  return Promise.race([avance, new Promise<void>(f => setTimeout(f, RETENUE_MS))]);
 }
+/** La partie commence (boucle.ts, begin) : un modèle arrivé ensuite n'est plus posé que personne par personne, hors champ. */
+export function prochesPartie(): void { parti = true; }
 
 /** Inscrit le reste du paquet à la suite du départ (hdDemarrer). `joueur` : profil du joueur, dont le modèle passe en premier. */
 export function prochesInscrire(people: People, joueur: () => number): void {
@@ -186,15 +170,15 @@ export function prochesInscrire(people: People, joueur: () => number): void {
   if (!refus()) lireManifeste(true, true).then(async man => {
     let suivants = false;
     for (const m of ordreDe(man.modeles, joueur())) {
-      if (parti || retenu) return;
+      if (parti) return;
       await Promise.all(fichiersDe(m).map(n => demander(n, true, true, false, suivants)));
       if (finesseBasse()) return;
       suivants = true;
     } }).catch(() => undefined);
   hdSuite(async ({ stable, instantane }) => {
-    parti = true; sansBoucle = instantane; armer();
+    sansBoucle = instantane; armer();
     const r = refus(); if (r) return ignorer(r);
-    // le modèle du joueur encore en route au toucher n'est pas redemandé : on l'attend
+    // le modèle du joueur encore en route n'est pas redemandé : on l'attend
     await avance;
     // finesse au minimum : rien n'est chargé tant qu'elle n'en est pas sortie pour de bon (hd.ts, attendreFinesse) ; ensuite le
     // modèle du joueur d'abord, et chacun change de corps hors champ ; paquet coupé pendant l'attente : la partie reste telle quelle
