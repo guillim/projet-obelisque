@@ -879,7 +879,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       let envoyee = false; bones.onUpdate = () => { envoyee = true; };
       // Un maillage par niveau (premiers rangs, milieu, fond) et par modèle, chacun ses sommets (aucune texture).
       // Ordre de rendu : premiers rangs d'abord (les rangs cachés derrière sont écartés par le test de profondeur avant d'être peints).
-      const mats = FOULE.map((mo, s) => { const corps = corpsMotif(mo.joints[B.upperarm_l]); const moy = mesurerMotif(mo.rang, geos[s][0], corps); return [false, true].map(c => crowdMat(bones, mo.lum, scene, corps, moy, c, coupeTenue(mo.rang), bordBonnet(mo.rang))); });
+      const mats = FOULE.map((mo, s) => { const corps = corpsMotif(mo.joints[B.upperarm_l]); const moy = mesurerMotif(mo.rang, geos[s][0], corps); return [false, true].map(c => crowdMat(bones, mo.lum, scene, corps, moy, c, coupeTenue(mo.rang), bordBonnet(mo.rang), mo.rang)); });
       // profils des silhouettes : mesurés sur les corps posés dans chaque maintien à l'arrêt (l'attente, boucle 3, et les maintiens
       // de B161, boucles 6 et suivantes ; première image)
       const sil = silhouettes(cap, scene, geos, data, s => CROWD_F.flatMap((_, l) => l === 3 || l >= 6 && l < POSE_PAS ? [(s * par + base[l]) * ROW] : []), FOULE.map(mo => mo.joints[B.thigh_l][1]));

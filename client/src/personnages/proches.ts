@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { B, NB } from './squelette';
 import { HIVER, HIVER_GLSL, HIVER_U, bordBonnet } from './hiver';
 import { MOTIF_GLSL, TENUE, TENUE_GLSL, coupeTenue, corpsMotif, moyMotif } from './motifs';
+import { YEUX_GLSL, uniformesYeux } from './yeux';
 import { POING_NUL, poingNuanceur } from './poing';
 import { LUM, ombreRecue, patch, suivreLumiere } from './materiaux';
 
@@ -82,7 +83,12 @@ const CARTE = `float roughnessFactor = roughness;
 	// coutures et ombres gardés ; uTissu : 1 / moyenne et exposant, qui resserre le contraste d'un tissu sombre éclairci) ; teinte
 	// négative : vêtement d'origine. Ni la peau, ni les cheveux, ni les chaussures ne sont dans ces masques (pack.py).
 	float lumT = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) + 1e-4;
-	float tete = step( 0.66668, vMapUv.y );
+	float tete = step( 0.66668, vMapUv.y ), oeilV = 0.0;
+	// T437 : les yeux des niveaux allégés (yeux.ts) ; le corps le plus proche, seul à porter la carte de normales, a de vrais globes
+#if ! defined( DOUBLE_SIDED ) && ! defined( USE_NORMALMAP )
+	{ float blancV; vec4 yV = yeuxDe( vRepos, pxM, blancV ); yV.a *= tete; diffuseColor.rgb = mix( diffuseColor.rgb, yV.rgb, yV.a ); texelRoughness.r *= 1.0 - yV.a;
+	gPeau = mix( gPeau, 1.0 - blancV, yV.a ); roughnessFactor = mix( roughnessFactor, mix( 0.6, 0.3, blancV ), yV.a ); oeilV = yV.a * blancV; lumT = mix( lumT, dot( yV.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), yV.a ); }
+#endif
 	// T158 : la teinte du haut porte le motif de la personne (motifs.ts), calculé dans la pose de repos
 	vec3 hautM = motifTeinte( vBaseM, vMotif.rgb, motifPart( vRepos, vMotif.a, uCorps, pxM, pxM ) );
 	float hautW = texelRoughness.r * ( 1.0 - tete ) * step( 0.0, vShirt.r ), pliM = pow( lumT * uTissu.x, uTissu.y );
@@ -128,6 +134,7 @@ const CARTE = `float roughnessFactor = roughness;
 	}
 	// clignement (vBas.a) : le globe de l'œil, à la même place de l'atlas pour tous les modèles, prend la couleur de la peau
 	float oeil = vBas.a * ( 1.0 - smoothstep( 0.8, 1.0, length( ( vMapUv - vec2( 0.1325, 0.975 ) ) / vec2( 0.035, 0.0233 ) ) ) );
+	oeil = max( oeil, vBas.a * oeilV );
 	diffuseColor.rgb = mix( diffuseColor.rgb, uPeau, oeil ); roughnessFactor = mix( roughnessFactor, 0.7, oeil ); gPeau = max( gPeau, oeil );
 	// peau : un peu moins saturée et moins rouge (le soleil chaud du jeu la rougit déjà)
 	diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ), 0.14 * gPeau ); diffuseColor.r *= 1.0 - 0.05 * gPeau;
@@ -185,10 +192,10 @@ export function matProche(k: CartesProche, bones: THREE.DataTexture, pres: boole
   mat.normalScale.set(1, -1);
   if (coupe) { mat.alphaTest = 0.5; mat.alphaToCoverage = true; mat.side = THREE.DoubleSide; }
   patch(mat, bones, sh => {
-    suivreLumiere(scene); sh.uniforms.uCielBord = LUM.uCielBord; sh.uniforms.uTissu = { value: tissu }; sh.uniforms.uChev = { value: chev }; sh.uniforms.uPeau = { value: peau }; sh.uniforms.uCorps = { value: corps }; sh.uniforms.uCoupe = { value: taille }; sh.uniforms.uJambes = { value: jambes }; sh.uniforms.uMoy = { value: moyMotif(rang) }; sh.uniforms.uBord = bord; sh.uniforms.uHiver = HIVER_U.uHiver; sh.uniforms.uMeches = { value: carteMeches(co[2]) }; sh.uniforms.uCoiffe = { value: coiffe }; sh.uniforms.uTeteC = { value: teteC }; ombreRecue(sh);
+    suivreLumiere(scene); sh.uniforms.uCielBord = LUM.uCielBord; sh.uniforms.uTissu = { value: tissu }; sh.uniforms.uChev = { value: chev }; sh.uniforms.uPeau = { value: peau }; sh.uniforms.uCorps = { value: corps }; sh.uniforms.uCoupe = { value: taille }; sh.uniforms.uJambes = { value: jambes }; sh.uniforms.uMoy = { value: moyMotif(rang) }; sh.uniforms.uBord = bord; sh.uniforms.uHiver = HIVER_U.uHiver; sh.uniforms.uMeches = { value: carteMeches(co[2]) }; sh.uniforms.uCoiffe = { value: coiffe }; sh.uniforms.uTeteC = { value: teteC }; Object.assign(sh.uniforms, uniformesYeux(rang)); ombreRecue(sh);
     // T398 : sur la tête, que les motifs ne touchent pas, vBaseM porte l'axe des mèches (celui de l'épi), dans le repère de la caméra
     sh.vertexShader = 'uniform vec4 uCoiffe; attribute vec4 aBas; attribute vec4 aChev; varying vec4 vBas; varying vec4 vChev; uniform vec3 uMoy; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\n' + MOTIF_GLSL + sh.vertexShader.replace('attribute vec3 aShirt;', 'attribute vec4 aShirt;').replace('vShirt = aShirt;', 'float aMotif = aShirt.w; vShirt = aShirt.rgb; vBas = aBas; vChev = aChev; vRepos = position; { vec3 deuxM; vBaseM = motifCouleurs( aShirt.rgb, aMotif, uMoy, deuxM ); vMotif = vec4( deuxM, aMotif ); } if ( uv.y > 0.66668 ) vBaseM = normalize( normalMatrix * ( mat3( skM ) * vec3( uCoiffe.xy, 0.0 ) ) );');
-    sh.fragmentShader = 'uniform vec4 uCielBord; uniform vec4 uTissu; uniform vec2 uChev; uniform vec3 uPeau; uniform vec2 uCorps; uniform vec3 uCoupe; uniform vec4 uJambes; varying float vSoleil; varying vec3 vShirt; varying vec4 vBas; varying vec4 vChev; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\nfloat gPeau = 0.0; float gFace = 1.0;\n' + MECHES_GLSL + TEINTE_CHEVEUX + MOTIF_GLSL + TENUE_GLSL + HIVER_GLSL + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
+    sh.fragmentShader = 'uniform vec4 uCielBord; uniform vec4 uTissu; uniform vec2 uChev; uniform vec3 uPeau; uniform vec2 uCorps; uniform vec3 uCoupe; uniform vec4 uJambes; varying float vSoleil; varying vec3 vShirt; varying vec4 vBas; varying vec4 vChev; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\nfloat gPeau = 0.0; float gFace = 1.0;\n' + MECHES_GLSL + TEINTE_CHEVEUX + MOTIF_GLSL + TENUE_GLSL + HIVER_GLSL + YEUX_GLSL + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
       .replace('#include <alphatest_fragment>', CONTOUR).replace('#include <roughnessmap_fragment>', CARTE).replace('#include <normal_fragment_begin>', NORMALE).replace('#include <normal_fragment_maps>', RELIEF + RELIEF_MECHE).replace('#include <opaque_fragment>', BORD).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 	// peau : reflet moins « plastique » (moitié moins fort, jamais plus lisse que 0,62 ; les yeux ne sont pas de la peau)
 	material.specularColor *= 1.0 - 0.55 * gPeau; material.roughness = mix( material.roughness, max( material.roughness, 0.62 ), gPeau );

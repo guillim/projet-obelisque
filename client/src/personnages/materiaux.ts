@@ -12,6 +12,7 @@ import { MOTIF_GLSL } from './motifs';
 import { FEUX, FEUX_GLSL, feuSurCorps } from './feux';
 import { suivreGens } from './gens-nuit';
 import { HIVER_GLSL, HIVER_U } from './hiver';
+import { YEUX_GLSL, uniformesYeux } from './yeux';
 import { FETE_DES, LAMPES_U } from './lampes';
 
 // Textures des corps et des visages (T11) : une image en niveaux de gris par carte, plans Y (n × n) puis Cb | Cr (n/2 × n/2) dessous
@@ -146,7 +147,7 @@ export function texturerFoule(m: THREE.Material, c: THREE.Texture, r: THREE.Text
   const u = m.userData.cartes as Record<'uCarte' | 'uMasque' | 'uTex', THREE.IUniform>; u.uCarte.value = c; u.uMasque.value = r; u.uTex.value = k;
 }
 export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.Scene, corps: THREE.Vector2, moy: THREE.Vector3, /** mèches découpées du niveau fin (T371) */ coupe = false,
-  /** T393 : longueur du bras et relief de la peau (coupeTenue), bord du bonnet (bordBonnet) du modèle */ bras = new THREE.Vector3(0.52, 2, 0), bord = { value: 1.62 }): THREE.MeshBasicMaterial {
+  /** T393 : longueur du bras et relief de la peau (coupeTenue), bord du bonnet (bordBonnet) du modèle */ bras = new THREE.Vector3(0.52, 2, 0), bord = { value: 1.62 }, /** T437 : rang du modèle, pour ses yeux */ rang = -1): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial(coupe ? { alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide } : {});
   // éclairé par le nuanceur lui-même : la nuit du passage ne l'assombrit pas une seconde fois (decor/nuit.ts)
   m.userData.eclaire = true;
@@ -155,7 +156,7 @@ export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.S
   const pli = (l: number) => 0.55 + 0.45 * THREE.MathUtils.smoothstep(l, 0.03, 0.2);
   m.onBeforeCompile = sh => {
     suivreLumiere(scene);
-    Object.assign(sh.uniforms, cartes, { uBones: { value: bones }, uVifs: { value: bones.userData.vifs ?? new THREE.Vector2(1e9, 0) }, uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, ...FEUX, ...HIVER_U, uBord: bord, uCoupe: { value: bras },
+    Object.assign(sh.uniforms, cartes, { uBones: { value: bones }, uVifs: { value: bones.userData.vifs ?? new THREE.Vector2(1e9, 0) }, uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, ...FEUX, ...HIVER_U, ...uniformesYeux(rang), uBord: bord, uCoupe: { value: bras },
       uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) },
       uTissu: { value: new THREE.Vector4(1 / Math.max(lum[0], 0.02), pli(lum[0]), 1 / Math.max(lum[1], 0.02), pli(lum[1])) }, uChev: { value: new THREE.Vector2(1 / Math.max(lum[2], 0.01), pli(lum[2])) }, uCorps: { value: corps }, uMoy: { value: moy } });
     // Les personnages complets reçoivent aussi le ciel de la scène (scene.environment : éclairage diffus et reflet), que ce matériau
@@ -213,13 +214,15 @@ void main() {
     // dernier sommet, qui porte sa classe (foule.mjs), donc un bord net entre vêtements, peau et chaussures sans sommet en plus
     // T96 : les lectures de texture sont sous une condition uniforme (uTex), jamais sous une condition par pixel ; un triangle
     // sans UV (vUvF.x < 0) garde la couleur par sommet par le mélange final
-    sh.fragmentShader = `uniform float uEnv; uniform sampler2D uCarte; uniform sampler2D uMasque; uniform float uTex; uniform vec4 uTissu; uniform vec2 uChev; uniform vec2 uCorps; uniform vec3 uCoupe; ${REFLET_FOULE} ${GAINS} ${TEINTE_CHEVEUX} ${MOTIF_GLSL} ${HIVER_GLSL}
+    sh.fragmentShader = `uniform float uEnv; uniform sampler2D uCarte; uniform sampler2D uMasque; uniform float uTex; uniform vec4 uTissu; uniform vec2 uChev; uniform vec2 uCorps; uniform vec3 uCoupe; ${REFLET_FOULE} ${GAINS} ${TEINTE_CHEVEUX} ${MOTIF_GLSL} ${HIVER_GLSL} ${YEUX_GLSL}
 varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM; varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF; varying vec2 vUvF; flat varying vec3 vShirtF; flat varying vec3 vBasF; flat varying vec4 vChevF;
 ` + sh.fragmentShader.replace('#include <map_fragment>', `vec3 albF = abs( vK - vKF ) < 0.01 ? vAlb : vAlbF;
 	if ( uTex > 0.0 ) {
 		vec3 tx = texture2D( uCarte, vUvF ).rgb; vec4 mq = texture2D( uMasque, vUvF );
 		float lumT = dot( tx, vec3( 0.2126, 0.7152, 0.0722 ) ) + 1e-4, tete = step( 0.66668, vUvF.y ), mh = mq.r * ( 1.0 - tete ), mc = mq.r * tete;
 		float pxM = length( fwidth( vRepos ) ) * 0.6;
+		// T437 : les yeux du modèle entier, à tous les niveaux de la foule (yeux.ts)
+		float blancV; vec4 yV = yeuxDe( vRepos, pxM, blancV ); yV.a *= tete; tx = mix( tx, yV.rgb, yV.a ); mc *= 1.0 - yV.a; mq.b = mix( mq.b, 1.0 - blancV, yV.a );
 		vec3 hautM = motifTeinte( vBaseM, vMotif.rgb, motifPart( vRepos, vMotif.a, uCorps, pxM, pxM ) );
 		tx = mix( tx, min( pow( lumT * uTissu.x, uTissu.y ) * hautM, vec3( 0.94 ) ), mh * step( 0.0, vShirtF.r ) );
 		tx = mix( tx, teinteCheveux( vChevF.rgb, lumT, uChev ), mc * step( 0.0, vChevF.r ) );
