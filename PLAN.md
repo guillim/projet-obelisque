@@ -30,7 +30,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T451 | **More relief and detail on the ordinary Haussmann buildings** of the route (owner, 26 Dec) | doing | builder-visual | three packs, inside their budgets |
 | T452 | **Back of the Opéra redrawn from photos** (owner, 26 Dec) | doing | builder-visual |  |
 | T453 | **Gare Saint-Lazare: real doors, glass that reflects, sculptures on both forecourts** (owner, 26 Dec) | doing | builder-visual | The two real works (owner, 26 Dec) |
-| T454 | **Boulevard Haussmann extended west** to Saint-Augustin: survey and first draft (owner, 26 Dec) | doing | builder | Place `augustin`, `horsJeu` until T455 |
+| T456 | **Saint-Augustin church, rider statue, chapel and square** of `augustin` (owner, 26 Dec) | doing | builder-visual | Then façades, ground and trees after T451 |
 | T453 | **Gare Saint-Lazare: real doors, glass that reflects, sculptures on both forecourts** (owner, 26 Dec) | doing | builder-visual | The real works are protected: original ones |
 | T454 | **Boulevard Haussmann extended west** to Saint-Augustin: survey and first draft (owner, 26 Dec) | review | builder | Place `augustin`, `horsJeu` until T455 |
 | T455 | **Join `augustin` to the boulevard**, then its façades, church and life | todo | builder-visual | After T451, T452 and T454 |
