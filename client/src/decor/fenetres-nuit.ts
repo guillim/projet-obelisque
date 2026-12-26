@@ -2,13 +2,18 @@
 //  - palais (loggias et pavillons) : le matériau vitré ajoute une lueur propre là où le canal rouge de son masque (libre
 //    jusqu'ici, déjà lu pour le métal) dit « vitre » : carreaux, plis des voilages, petits-bois noirs. Chaque travée porte son
 //    état dans un attribut de sommet (`aFen`) : force, part de blanc froid, et la bande de hauteur allumée (baie entière, bas de
-//    la baie sous un store, mezzanine seule). Deux uniformes partagés, nuls le jour et à Noël : la lueur ajoutée vaut alors
+//    la baie sous un store, mezzanine seule). Deux uniformes partagés, nuls le jour : la lueur ajoutée vaut alors
 //    exactement zéro. Par pixel de façade vitrée : 9 opérations scalaires (un produit, un seuil, un produit, un produit et une
 //    somme de vec3), aucune lecture de texture.
 //  - immeubles lointains et rue Royale : un quad additif par fenêtre allumée, dans le maillage des flaques des réverbères
-//    (`decor/nuit.ts`), construit avec la nuit : rien le jour.
+//    (`decor/nuit.ts`), construit avec la nuit : rien le jour. À Noël (T435), dans celui des lueurs (`decor/noel.ts`), avec la clarté
+//    que quelques-unes laissent sur la neige de leur appui, des vitrines rue Royale et les lanternes des arcades des palais.
 import * as THREE from 'three';
-import { FACADES_LOIN } from '../lointain';
+import { FACADES_LOIN, RDC_LOIN } from '../lointain';
+import { arcX, ARC, LANTERNE } from '../facades';
+import { OSM_REF } from '@shared/map-data';
+import { groundAt } from '@shared/world';
+import { ROYALE_MURS } from '@shared/zones';
 
 type V3 = [number, number, number];
 /** État d'une travée : [force, part de blanc froid (0 chaud, 1 froid), seuil, sens]. Allumé là où v × sens < seuil (v : hauteur
@@ -51,14 +56,16 @@ export function poserFenPavillon(g: THREE.BufferGeometry, etats: Record<number, 
 
 /** Couleurs de la lueur (linéaire, avant l'exposition de nuit) : tungstène derrière des voilages, et un blanc froid. */
 export const FEN_REGLAGE = { chaud: [3.4, 1.75, 0.52], froid: [1.6, 2.0, 2.5] };
+/** T435 : à Noël l'exposition est plus haute et les murs plus clairs : une lueur plus faible et plus orangée, sinon la vitre blanchit. */
+export const FEN_NOEL = { chaud: [2.3, 1.02, 0.22], froid: [1.5, 1.45, 1.3] };
 /** Tenue au loin : à 100 m une vitre fait un ou deux pixels et se moyenne avec le mur sombre. La lueur est donc multipliée, par
  *  sommet, par 1 + `gain` × la part de distance à la caméra entre `debut` et `debut` + `etendue` (m) : continu, sans seuil. */
 export const FEN_LOIN = { debut: 40, etendue: 100, gain: 2.6 };
 export const gainLoin = (d: number) => 1 + FEN_LOIN.gain * Math.min(1, Math.max(0, (d - FEN_LOIN.debut) / FEN_LOIN.etendue));
 export const FEN = { chaud: { value: [0, 0, 0] }, froid: { value: [0, 0, 0] } };
-/** Allume (nuit du festival) ou éteint (jour, Noël) les fenêtres : seules deux valeurs d'uniformes changent. */
-export function fenetresDeNuit(n: boolean): void {
-  FEN.chaud.value = n ? [...FEN_REGLAGE.chaud] : [0, 0, 0]; FEN.froid.value = n ? [...FEN_REGLAGE.froid] : [0, 0, 0];
+/** Allume (nuit du festival, Noël) ou éteint (jour) les fenêtres : seules deux valeurs d'uniformes changent. */
+export function fenetresDeNuit(n: boolean, R = FEN_REGLAGE): void {
+  FEN.chaud.value = n ? [...R.chaud] : [0, 0, 0]; FEN.froid.value = n ? [...R.froid] : [0, 0, 0];
 }
 /** Jumeau TypeScript de la ligne du shader : lueur ajoutée pour un état, une valeur `r` du masque et une hauteur `v`. */
 export function lueurFenetre(e: Fen, r: number, v: number): number[] {
@@ -104,6 +111,12 @@ export function lueurMasque(vitres: Rect[], mats: Rect[]): [number, number, numb
  *  la mansarde) et de la rue Royale (tuile de `streetTexture` : 2 fenêtres par répétition, 4 étages au-dessus des boutiques) :
  *  part allumée (abaissée s'il le faut pour tenir sous `max` fenêtres d'immeubles), force, recul devant le mur. */
 export const LOIN = { part: 0.17, comble: 0.12, froid: 0.14, a: [0.6, 1], chaud: [1, 0.7, 0.36], blanc: [0.74, 0.88, 1], portee: 460, brume: 700, max: 900, devant: 0.3, rue: 'royale-murs', partRue: 0.14, devantRue: 0.12 };
+/** T435 : réglages de Noël. Moins de fenêtres (`max` : budget de triangles), plus orangées. `bave` : clarté laissée sur l'appui et le mur
+ *  sous une fenêtre à moins de `pres` m, une fois sur deux (hauteur en m, force) ; `vitrines` : part des arcades de la rue Royale où une
+ *  boutique est encore ouverte, force ; `lanternes` : halo de la lanterne de chaque arcade des palais (rayon en m, force). */
+export const FENETRES_NOEL = { ...LOIN, part: 0.15, comble: 0.1, froid: 0.08, a: [0.55, 0.95], chaud: [1, 0.36, 0.045], blanc: [0.95, 0.6, 0.27], brume: 450, max: 640, partRue: 0.16,
+  bave: { pres: 220, h: 1.5, a: 0.34 }, vitrines: { part: 0.34, a: 0.8 }, lanternes: { r: 1.75, a: 0.62 } };
+type Reglage = typeof LOIN & Partial<Pick<typeof FENETRES_NOEL, 'bave' | 'vitrines' | 'lanternes'>>;
 /** Tirage stable de trois nombres (entiers mêlés : un sinus de petits entiers donnait des tirages liés entre eux). */
 const hasard = (a: number, b: number, c: number) => {
   let h = Math.imul(Math.round(a * 16) + 0x9e3779b9, 0x85ebca6b) ^ Math.imul(Math.round(b * 16) + 0x7f4a7c15, 0xc2b2ae35) ^ Math.imul(Math.round(c * 16) + 0x165667b1, 0x27d4eb2f);
@@ -112,13 +125,13 @@ const hasard = (a: number, b: number, c: number) => {
 };
 
 /** Ajoute aux tableaux d'un maillage additif (positions, couleurs RGBA, index) un quad par fenêtre allumée. Rend leur nombre. */
-export function fenetresLoin(scene: THREE.Object3D | null, pos: number[], col: number[], idx: number[]): number {
+export function fenetresLoin(scene: THREE.Object3D | null, pos: number[], col: number[], idx: number[], R: Reglage = LOIN): number {
   let n = 0;
   // quad dans le pan de mur de coins c00 (bas gauche), c10, c11, c01, entre les parts (u0, v0) et (u1, v1), `devant` m devant
   const quad = (c00: V3, c10: V3, c11: V3, c01: V3, nrm: V3, u0: number, u1: number, v0: number, v1: number, devant: number, cle: number) => {
     const P = (u: number, v: number, k: number) => (c00[k] * (1 - u) + c10[k] * u) * (1 - v) + (c01[k] * (1 - u) + c11[k] * u) * v + nrm[k] * devant;
-    const h = hasard(cle, u0 * 13.7, v0 * 91.3), froid = hasard(cle, v0 * 7.1, u0 * 3.3) < LOIN.froid, c = froid ? LOIN.blanc : LOIN.chaud;
-    const a = (LOIN.a[0] + (LOIN.a[1] - LOIN.a[0]) * h) * Math.exp(-Math.hypot(P(u0, v0, 0), P(u0, v0, 2)) / LOIN.brume), k = pos.length / 3;
+    const h = hasard(cle, u0 * 13.7, v0 * 91.3), froid = hasard(cle, v0 * 7.1, u0 * 3.3) < R.froid, c = froid ? R.blanc : R.chaud;
+    const a = (R.a[0] + (R.a[1] - R.a[0]) * h) * Math.exp(-Math.hypot(P(u0, v0, 0), P(u0, v0, 2)) / R.brume), k = pos.length / 3;
     for (const [u, v] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) {
       pos.push(P(u, v, 0), P(u, v, 1), P(u, v, 2));
       // un peu plus sombre en bas de la fenêtre (meubles, allège), jamais un aplat
@@ -129,22 +142,31 @@ export function fenetresLoin(scene: THREE.Object3D | null, pos: number[], col: n
     if ((ay * bz - az * by) * nrm[0] + (az * bx - ax * bz) * nrm[1] + (ax * by - ay * bx) * nrm[2] >= 0) idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
     else idx.push(k, k + 2, k + 1, k, k + 3, k + 2);
     n++;
+    // T435 : la clarté sur la neige de l'appui et la pierre dessous, évasée, éteinte en bas (Noël)
+    const B = R.bave, H = c01[1] - c00[1]; if (!B || !H || hasard(cle, u1 * 5.3, 4) < 0.5 || Math.hypot(P(u0, v0, 0), P(u0, v0, 2)) > B.pres) return;
+    const e = (u1 - u0) * 0.35, bas = Math.max(0, v0 - B.h / H); lueur([P(u0, v0, 0), P(u0, v0, 1), P(u0, v0, 2)], [P(u1, v0, 0), P(u1, v0, 1), P(u1, v0, 2)], [P(u1 + e, bas, 0), P(u1 + e, bas, 1), P(u1 + e, bas, 2)], [P(u0 - e, bas, 0), P(u0 - e, bas, 1), P(u0 - e, bas, 2)], a * B.a, 0, nrm);
+  };
+  /** Quad libre a, b, c, d, d'opacité `k0` en a et b, `k1` en c et d, face avant du côté de `nrm`. */
+  const lueur = (a: V3, b: V3, c: V3, d: V3, k0: number, k1: number, nrm: V3) => {
+    const o = pos.length / 3, u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    pos.push(...a, ...b, ...c, ...d); for (const k of [k0, k0, k1, k1]) col.push(R.chaud[0], R.chaud[1], R.chaud[2], k);
+    if ((u[1] * v[2] - u[2] * v[1]) * nrm[0] + (u[2] * v[0] - u[0] * v[2]) * nrm[1] + (u[0] * v[1] - u[1] * v[0]) * nrm[2] >= 0) idx.push(o, o + 1, o + 2, o, o + 2, o + 3); else idx.push(o, o + 2, o + 1, o, o + 3, o + 2);
   };
   // immeubles lointains : façades tournées vers la place (leur normale regarde l'obélisque), à portée ; toutes servies à la même
   // part, abaissée s'il le faut pour tenir sous le plafond (les plus proches ne prennent pas tout)
   const normale = (a: V3, b: V3): V3 => { const L = Math.hypot(b[0] - a[0], b[2] - a[2]); return [-(b[2] - a[2]) / L, 0, (b[0] - a[0]) / L]; };
   const faces = FACADES_LOIN.filter(([a, b]) => { const nrm = normale(a, b);
     if (nrm[0] * -(a[0] + b[0]) + nrm[2] * -(a[2] + b[2]) <= 0) return false;
-    return Math.hypot((a[0] + b[0]) / 2, (a[2] + b[2]) / 2) < LOIN.portee; });
-  const k0 = Math.min(1, LOIN.max / Math.max(1, faces.reduce((s, q) => s + q[3] * 4 * (5 * LOIN.part + LOIN.comble), 0)));
+    return Math.hypot((a[0] + b[0]) / 2, (a[2] + b[2]) / 2) < R.portee; });
+  const k0 = Math.min(1, R.max / Math.max(1, faces.reduce((s, q) => s + q[3] * 4 * (5 * R.part + R.comble), 0)));
   for (const [k, [a, b, h, nb, ia, ib]] of faces.entries()) {
     const nrm = normale(a, b), ah: V3 = [a[0], h, a[2]], bh: V3 = [b[0], h, b[2]];
     for (let t = 0; t < nb * 4; t++) {
       // par groupes de trois travées : des pans d'immeuble sombres, d'autres habités
       const vie = k0 * (0.25 + 1.5 * hasard(k + 3, Math.floor(t / 3), 9));
-      for (let e = 1; e <= 5; e++) if (hasard(k + 1, t, e) < LOIN.part * vie) quad(a, b, bh, ah, nrm, (t + 0.3125) / (nb * 4), (t + 0.6875) / (nb * 4), (18 + 49 * e) / 317.5, (54 + 49 * e) / 317.5, LOIN.devant, k * 31 + t);
+      for (let e = 1; e <= 5; e++) if (hasard(k + 1, t, e) < R.part * vie) quad(a, b, bh, ah, nrm, (t + 0.3125) / (nb * 4), (t + 0.6875) / (nb * 4), (18 + 49 * e) / 317.5, (54 + 49 * e) / 317.5, R.devant, k * 31 + t);
       // la lucarne de la travée, dans la pente de la mansarde
-      if (hasard(k + 1, t, 6) < LOIN.comble * vie) quad(ah, bh, ib, ia, nrm, (t + 0.36) / (nb * 4), (t + 0.64) / (nb * 4), 0.06, 0.55, LOIN.devant, k * 31 + t + 0.5);
+      if (hasard(k + 1, t, 6) < R.comble * vie) quad(ah, bh, ib, ia, nrm, (t + 0.36) / (nb * 4), (t + 0.64) / (nb * 4), 0.06, 0.55, R.devant, k * 31 + t + 0.5);
     }
   }
   // rue Royale : les faces des immeubles tournées vers la rue, lues dans leur maillage (positions et UV), pour que chaque quad
@@ -152,7 +174,7 @@ export function fenetresLoin(scene: THREE.Object3D | null, pos: number[], col: n
   scene?.traverse(o => {
     // T191 : deux maillages de la place, `royale-murs` et `royale-murs-ombre` (le bas des façades de l'est, à l'ombre, est à part) ;
     // ceux du même nom qu'une zone pose à leur place n'ont pas `aFen` et ne comptent pas (aucune zone n'est ouverte la nuit)
-    const m = o as THREE.Mesh; if (!m.name.startsWith(LOIN.rue) || !m.geometry?.attributes.aFen) return;
+    const m = o as THREE.Mesh; if (!m.name.startsWith(R.rue) || !m.geometry?.attributes.aFen) return;
     const p = m.geometry.attributes.position, uv = m.geometry.attributes.uv, rep = ((m.material as THREE.MeshStandardMaterial).map?.repeat.x ?? 1);
     const P = (i: number): V3 => [p.getX(i), p.getY(i), p.getZ(i)];
     for (let q = 0; q + 3 < p.count; q += 4) {
@@ -164,11 +186,26 @@ export function fenetresLoin(scene: THREE.Object3D | null, pos: number[], col: n
       // la face peut n'être qu'une tranche de la hauteur du mur (T191) : ses UV disent laquelle, et une fenêtre n'y est posée que si elle y tient
       const sx = Math.sign(c00[0]), nrm: V3 = [-sx, 0, 0], w0 = uv.getY(iu[0]), w1 = uv.getY(iu[1]);
       for (let t = Math.ceil(u0); t + 1 <= u1; t++) for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) {
-        if (hasard(t * 2 + i, j, sx * 5) >= LOIN.partRue * (0.25 + 1.5 * hasard(sx * 3, Math.floor(t / 2), 9))) continue;
+        if (hasard(t * 2 + i, j, sx * 5) >= R.partRue * (0.25 + 1.5 * hasard(sx * 3, Math.floor(t / 2), 9))) continue;
         const va = (1 - (154 + 82 * j) / 512 - w0) / (w1 - w0), vb = (1 - (96 + 82 * j) / 512 - w0) / (w1 - w0); if (va < 0 || vb > 1) continue;
-        quad(c00, c10, c11, c01, nrm, (t + (36 + 128 * i) / 256 - u0) / (u1 - u0), (t + (92 + 128 * i) / 256 - u0) / (u1 - u0), va, vb, LOIN.devantRue, 7000 + t * 2 + i);
+        quad(c00, c10, c11, c01, nrm, (t + (36 + 128 * i) / 256 - u0) / (u1 - u0), (t + (92 + 128 * i) / 256 - u0) / (u1 - u0), va, vb, R.devantRue, 7000 + t * 2 + i);
       }
     }
   });
+  // T435, Noël : boutiques encore ouvertes sous les arcades peintes de la rue Royale (rez-de-chaussée de `relaisRoyale` : quatre baies
+  // par 21 m) et leur clarté sur la neige du trottoir ; puis la lanterne de chaque arcade des palais, en halo sur la pierre
+  const V = R.vitrines, N = R.lanternes;
+  if (V) for (const sx of [-1, 1]) for (const [k, m] of ROYALE_MURS.entries()) {
+    const x = sx * (m[sx < 0 ? 2 : 3] - 0.15 - 0.08), pas = 21 / 4, y1 = Math.min(1, RDC_LOIN / 21), nrm: V3 = [-sx, 0, 0];
+    for (let b = 0; (b + 1) * pas <= m[1] - m[0]; b++) { if (hasard(b, sx * 7 + k, 435) >= V.part) continue;
+      const ya = m[0] + (b + 9 / 64) * pas, yb = m[0] + (b + 55 / 64) * pas, h1 = y1 * 21 * 0.58, f = V.a * (0.7 + 0.3 * hasard(b, k, 2)), pied = groundAt(x - sx, ya) + 0.07;
+      lueur([x, h1, -ya], [x, h1, -yb], [x, 0.4, -yb], [x, 0.4, -ya], f, f * 0.75, nrm);
+      lueur([x, pied, -ya], [x, pied, -yb], [x - sx * 2.6, pied, -yb - 0.9], [x - sx * 2.6, pied, -ya + 0.9], f * 0.42, 0, [0, 1, 0]); }
+  }
+  if (N) for (const p of [OSM_REF.north.westPalace, OSM_REF.north.eastPalace]) for (let i = 0; i < ARC.n; i++) {
+    const x = (p[0] + p[1]) / 2 + arcX(i), y = (LANTERNE.bas + LANTERNE.haut) / 2, z = -OSM_REF.north.facadeY + 0.25, o = pos.length / 3;
+    pos.push(x, y, z); col.push(R.chaud[0], R.chaud[1], R.chaud[2], N.a);
+    for (let s = 0; s < 6; s++) { const a = s * Math.PI / 3; pos.push(x + Math.cos(a) * N.r, y + Math.sin(a) * N.r, z); col.push(R.chaud[0], R.chaud[1], R.chaud[2], 0); idx.push(o, o + 1 + s, o + 1 + (s + 1) % 6); }
+  }
   return n;
 }

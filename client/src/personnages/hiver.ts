@@ -24,6 +24,9 @@ export const bordBonnet = (rang: number): { value: number } => { let b = BORDS.g
 const f = (x: number) => x.toFixed(3), lin = new THREE.Color();
 export const HIVER_GLSL = `uniform float uHiver; uniform float uBord;
 const vec3 LAINES[ ${LAINES.length} ] = vec3[ ${LAINES.length} ]( ${LAINES.map(h => { lin.setHex(h); return `vec3( ${[lin.r, lin.g, lin.b].map(x => x.toFixed(4)).join(', ')} )`; }).join(', ')} );
+// Hauteur au-dessus du bord du bonnet (m), et part couverte par lui (0 pour qui n'en porte pas ; un joueur, code 7, jamais).
+float bordB( vec3 p ) { return p.y - uBord + ( p.x < 0.0 ? ${f(HIVER.nuque)} : 0.0 ); }
+float sousBonnet( vec3 p, float code, float px ) { return ( 1.0 - step( 7.0, code ) ) * step( fract( fract( code ) * 37.0 ), ${f(HIVER.bonnets)} ) * smoothstep( - px, px, bordB( p ) ); }
 // c : couleur sans l'hiver ; p : repos ; corps : (z de la couture, y de l'épaule) ; bras : épaule → poignet ; H, B : teintes du haut (motif
 // compris) et du bas ; pli : relief de la peau ; poil : relief des cheveux ; cheveux, vetu (haut ou bas), peau : masques. La peau couverte sort de son masque.
 // Le masque de peau des atlas s'arrête par plaques aux genoux, aux tibias, au cou-de-pied et sur des mains : au-delà du poignet et sous la
@@ -38,7 +41,7 @@ vec3 hiver( vec3 c, vec3 p, float code, vec2 corps, float bras, float px, vec3 H
 	float nue = max( brasM * step( bras - 0.1, t ), bas * step( dy, ${f(HIVER.jambe)} ) * mix( 1.0, step( 1.25 * c.b, c.r ) * step( 0.06, c.r ), step( p.y, ${f(HIVER.botte)} ) ) );
 	float couvre = max( peau, nue * ( 1.0 - vetu ) ) * ( 1.0 - bas * smoothstep( ${f(HIVER.col)} - px, ${f(HIVER.col)} + px, dy ) );
 	c = mix( c, min( clamp( pli, 0.7, 1.2 ) * tissu, vec3( 0.94 ) ), couvre ); peau *= 1.0 - couvre;
-	float yb = p.y - uBord + ( p.x < 0.0 ? ${f(HIVER.nuque)} : 0.0 ), bonnet = ( 1.0 - step( 7.0, code ) ) * step( fract( u * 37.0 ), ${f(HIVER.bonnets)} ) * max( cheveux, peau ) * smoothstep( - px, px, yb );
+	float yb = bordB( p ), bonnet = max( cheveux, peau ) * sousBonnet( p, code, px );
 	c = mix( c, laine * clamp( poil, 0.75, 1.15 ) * ( 0.8 + 0.2 * smoothstep( 0.03, 0.035, yb ) ), bonnet ); peau *= 1.0 - bonnet;
 	return c;
 }

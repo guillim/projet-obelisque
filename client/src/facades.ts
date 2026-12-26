@@ -113,8 +113,8 @@ function percee(x0: number, x1: number, y0: number, y1: number, z: number, trous
 }
 
 // --- Arcades du soubassement (même dessin que la texture `arcadeTexture` : 17 travées sur 96 m, 7 m de haut) ---
-const ARC = { n: 17, w: 96, h: 7, r: 1.544, yc: 4.594, prof: 1.6, seg: 8 };
-const arcX = (i: number) => -ARC.w / 2 + (i + 0.5) * ARC.w / ARC.n;
+export const ARC = { n: 17, w: 96, h: 7, r: 1.544, yc: 4.594, prof: 1.6, seg: 8 };
+export const arcX = (i: number) => -ARC.w / 2 + (i + 0.5) * ARC.w / ARC.n;
 function contourArc(x: number): [number, number][] {
   const pts: [number, number][] = [[x - ARC.r, -0.1], [x + ARC.r, -0.1]];
   for (let s = 0; s <= ARC.seg; s++) { const a = Math.PI * s / ARC.seg; pts.push([x + ARC.r * Math.cos(a), ARC.yc + ARC.r * Math.sin(a)]); }
