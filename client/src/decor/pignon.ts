@@ -2,7 +2,7 @@
 // Il est peint dans la bande laissée blanche en haut de la texture de la ville (`villeTexture`), couché : sa hauteur suit u (256 pixels
 // pour 26 m), sa largeur suit v. Ni texture, ni triangle, ni appel de dessin de plus.
 /** Bande du pignon dans la texture de 1024 lignes. */
-export const V_PIGNON = [0.881, 0.973] as const;
+export const V_PIGNON = [0.881, 0.969] as const;
 type G = CanvasRenderingContext2D;
 /** Enduit repris par plaques, conduits de cheminée noircis, trace du toit et des étages de la maison démolie, baies murées, coulures. */
 export function peindrePignon(g: G): void {

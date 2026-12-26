@@ -7,7 +7,7 @@
 // Tout se fait dans le noir du passage ; le jour et la nuit du festival retrouvent leurs couleurs et leur texture au bit près.
 import * as THREE from 'three';
 import { SH } from '../soleil';
-import { V_PIGNON } from '../pignon';
+import { V_PIGNON } from './pignon';
 import { MADELEINE, TEMPLE_NOEL, TEMPLE_Y, V_FAC, V_MAN, V_SOL_SEUIL, V_ZINC } from '../lointain';
 
 type V3 = [number, number, number];

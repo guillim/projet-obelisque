@@ -7,6 +7,7 @@
 //  - la pièce derrière : plafond, fond et murs trouvés par le calcul (le regard coupe une boîte d'une travée), donc en vraie perspective ;
 //  - les voilages peints : derrière la vitre, sous le reflet.
 // `uVi.x` à 0 (rue Royale, zones) : l'ancien calcul, au bit près.
+import { suivreRenvois, type Monde } from '../soleil';
 
 /** `pente` : inclinaison d'un carreau pour ± 1 dans le masque ; `levee` : relèvement commun (le bleu plutôt que la bande d'horizon) ;
  *  `f0` : part renvoyée de face ; `ciel` : gain et teinte du ciel renvoyé (moins bleu que lui : le verre et la poussière) ; `pierre` : ce
@@ -19,6 +20,11 @@ export const MASQUE = { g: 60, dg: 50, b: 235, bois: 0.75 };
  *  milieu de la travée du mur à cet axe ; `col` : pas des colonnes, distance de leur axe aux vitres ; `piece` : pas des pièces ;
  *  `plafond` : hauteur et avancée du dessous de l'entablement ; `flanc` : milieu d'une fenêtre des flancs (z du rendu), une tous les 6,8 m. */
 export interface Vis { axe: number; centre: number; col: [number, number]; piece: number; plafond: [number, number]; flanc: number }
+/** Par monde : part du ciel renvoyé ; lumière de la pièce et des colonnes (la nuit, l'ambiance du festival est rouge : les pièces
+ *  éteintes paraissaient en feu). */
+export const VITRE_MONDE: Record<Monde, [number, number]> = { jour: [1, 1], nuit: [0.6, 0.12], noel: [0.8, 0.6] };
+const parMonde = { value: VITRE_MONDE.jour };
+suivreRenvois(m => { parMonde.value = VITRE_MONDE[m]; });
 const NEUTRE = { a: { value: [0, 0, 0, 0] }, b: { value: [1, 1, 0, 0] } };
 const v = (a: readonly number[]) => a.map(x => x.toFixed(3)).join(', ');
 
@@ -27,8 +33,9 @@ type Shader = { uniforms: Record<string, unknown>; vertexShader: string; fragmen
 export function vitrageShader(sh: Shader, vis: Vis | null, [levee, reflet]: [number, number]): void {
   const V = VITRAGE, M = MASQUE;
   sh.uniforms.uVi = vis ? { value: [vis.col[0], vis.col[1], vis.plafond[0], vis.plafond[1]] } : NEUTRE.a;
+  sh.uniforms.uVk = parMonde;
   sh.uniforms.uVj = vis ? { value: [vis.axe, vis.centre, vis.piece, vis.flanc] } : NEUTRE.b;
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uVi;\nuniform vec4 uVj;')
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uVi;\nuniform vec4 uVj;\nuniform vec2 uVk;')
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 	float viV = 0.0;
 	{ vec3 viH = ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz;
@@ -49,7 +56,7 @@ export function vitrageShader(sh: Shader, vis: Vis | null, [levee, reflet]: [num
 		float viT = uVi.y / viO, viX = abs( abs( abs( viP.x + viR.x * viT ) - uVj.x ) - uVj.y );
 		float viB = ( 1.0 - smoothstep( 0.52, 0.76, abs( fract( viX / uVi.x ) - 0.5 ) * uVi.x ) ) * viF;
 		viB = max( viB, ( 1.0 - smoothstep( uVi.w - 0.5, uVi.w + 0.3, ( uVi.z - viP.y ) * viO / max( viR.y, 0.02 ) ) ) * viF );
-		vec3 viS = mix( radiance, vec3( dot( radiance, vec3( 0.3, 0.59, 0.11 ) ) ), ${V.gris.toFixed(2)} ) * vec3( ${v(V.ciel)} );
+		vec3 viS = mix( radiance, vec3( dot( radiance, vec3( 0.3, 0.59, 0.11 ) ) ), ${V.gris.toFixed(2)} ) * vec3( ${v(V.ciel)} ) * uVk.x;
 		viC *= viC; float viK = ${V.f0.toFixed(3)} + ${(1 - V.f0).toFixed(3)} * viC * viC;
 		// pièce : boîte d'une travée, son plafond à la hauteur de l'étage ; claire près de la fenêtre, sombre au fond
 		float viU = abs( abs( viP.x ) - uVj.x ) - uVj.y, viE = viD.x * sign( viP.x ) * sign( abs( viP.x ) - uVj.x ), viA = uVj.z;
@@ -58,10 +65,10 @@ export function vitrageShader(sh: Shader, vis: Vis | null, [levee, reflet]: [num
 		float viZ = max( - dot( viD, viN ), 0.05 ), viH = viP.y < 14.4 ? 14.3 : 18.9, viTc = ( ( viD.y > 0.0 ? viH : viH - 6.2 ) - viP.y ) / ( abs( viD.y ) < 0.01 ? 0.01 : viD.y );
 		float viTm = ( 0.5 * viA - viU * sign( viE ) ) / max( abs( viE ), 0.01 ), viTf = ${V.fond.toFixed(1)} / viZ, viTt = min( viTf, min( viTc, viTm ) );
 		vec3 viI = viTt == viTc ? vec3( 0.74, 0.68, 0.58 ) : viTt == viTm ? vec3( 0.42, 0.33, 0.24 ) : vec3( 0.2, 0.15, 0.11 );
-		viI *= viL * ( ${V.piece.toFixed(2)} * exp2( - 0.55 * viTt * viZ ) );
+		viI *= viL * ( uVk.y * ${V.piece.toFixed(2)} * exp2( - 0.55 * viTt * viZ ) );
 		float viG = smoothstep( 0.015, 0.09, dot( diffuseColor.rgb, vec3( 0.333 ) ) );
 		reflectedLight.indirectDiffuse += viI * ( viV * ( 1.0 - viG ) );
-		reflectedLight.indirectSpecular = mix( reflectedLight.indirectSpecular, viK * mix( viS, viL * vec3( ${v(V.pierre)} ), viB ), viV );
+		reflectedLight.indirectSpecular = mix( reflectedLight.indirectSpecular, viK * mix( viS, viL * uVk.y * vec3( ${v(V.pierre)} ), viB ), viV );
 	} } else reflectedLight.indirectSpecular *= 1.0 + ${reflet.toFixed(2)} * metalnessFactor;
 #include <aomap_fragment>`);
 }

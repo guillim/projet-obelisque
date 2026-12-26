@@ -5,13 +5,13 @@ import * as THREE from 'three';
 import { ShaderLib } from 'three';
 import { ARC, arcadesMur, arcX, LANTERNE, logX, PORTE } from '../src/facades';
 import { ATLAS, EMBRASURE, PORTES, portesPres, soubassement, surAtlas } from '../src/decor/portes';
-import { carreaux, MASQUE, MENUISERIE, vitrageShader } from '../src/decor/vitrages';
+import { carreaux, MASQUE, MENUISERIE, VITRE_MONDE, vitrageShader } from '../src/decor/vitrages';
 import { Decor } from '../src/decor/contexte';
 import { materiauxPalais, palais } from '../src/decor/palais';
 import { BLANC, bloc, lumiereCuite, Maille, SOL_UV, V_FEU, V_SOL_SEUIL } from '../src/lointain';
 import { cuireHiver } from '../src/decor/hiver-loin';
-import { V_PIGNON } from '../src/pignon';
-import { SH } from '../src/soleil';
+import { V_PIGNON } from '../src/decor/pignon';
+import { basculerRenvois, SH } from '../src/soleil';
 
 (globalThis as { document?: unknown }).document ??= { createElement: () => {
   const cv: Record<string, unknown> = { width: 0, height: 0 }, image = (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), degrade = () => ({ addColorStop() {} });
@@ -65,6 +65,10 @@ describe('vitres et relief des palais (T438)', () => {
     expect(memes).toBeGreaterThanOrEqual(5);
     expect(lo.uniforms.uVi.value[0]).toBe(5.5); expect(pav.uniforms.uVi.value[0]).toBe(3.6); expect(rue.uniforms.uVi.value).toEqual([0, 0, 0, 0]);
     const s = neuf(), lectures = (t: string) => t.match(/texture\w*\(/g)?.length ?? 0, avant = lectures(s.fragmentShader); vitrageShader(s, null, [0.22, 1.9]); expect(lectures(s.fragmentShader)).toBe(avant); expect(s.fragmentShader).toContain('uVj');
+  });
+  it('vitres éteintes : réglage par monde, le même objet pour toutes les matières (la nuit, la pièce ne rougeoie pas)', () => {
+    const a = compiler(nom('t48-loggia').material).uniforms.uVk, b = compiler(nom('royale-flanc-haut').material).uniforms.uVk; expect(a).toBe(b); expect(a.value).toEqual(VITRE_MONDE.jour);
+    basculerRenvois('nuit'); expect(a.value).toEqual(VITRE_MONDE.nuit); expect(a.value[1]).toBeLessThan(0.2); basculerRenvois('jour'); expect(a.value).toEqual(VITRE_MONDE.jour);
   });
   it('masque : huit carreaux par fenêtre, séparés par le bois ; la pente tient dans le vert, le bois n\'en a pas', () => {
     const f: [number, number, number, number] = [84, 250, 88, 210], c = carreaux(f); expect(c.length).toBe(8);

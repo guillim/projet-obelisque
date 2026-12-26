@@ -12,7 +12,7 @@
 // 1200 m). Aucune enseigne, aucune marque. Tout est peint et construit par le code.
 import * as THREE from 'three';
 import { PLACE, ROYALE_MURS } from '@shared/zones';
-import { peindrePignon, uvPignon } from './pignon';
+import { peindrePignon, uvPignon } from './decor/pignon';
 import { JOUR, OMBRE_JOUR, PIERRE_SOLEIL_JOUR, suivreRenvois, T36 } from './soleil';
 import { cuireHiver, peindreHiver } from './decor/hiver-loin';
 import { QUAI } from './pierre';
@@ -93,8 +93,8 @@ export const RDC_TON: [V3, V3] = [[1.75, 1.6, 1.7], [0.54, 0.5, 0.51]], RDC_LOIN
 export const PLATANES_LOIN: [number, number, number, number][] = [[-18.5, -11.5, 369, 455], [12.3, 19.3, 369, 455], [-63, -24, 457.5, 464.5], [24, 63, 457.5, 464.5], [-51, -34.5, 506, 634], [34.3, 50.2, 502, 634]];
 export const V_FAC = [0.003, 0.51], V_MAN = [0.518, 0.656], V_ZINC = [0.668, 0.742], V_FEU = [0.754, 0.871];   // façade (21 m), mansarde (4,5 m), zinc à plat, feuillage
 /** Sols (B296) : un autre point de la même bande blanche, que le nuanceur de sommets reconnaît au-dessus de `V_SOL_SEUIL`. */
-export const SOL_UV = [0.5, 0.995, 0.5, 0.995], V_SOL_SEUIL = 0.99;
-export const BLANC = [0.5, 0.984, 0.5, 0.984];                                                                  // texel blanc : la couleur vient du sommet
+export const SOL_UV = [0.5, 0.988, 0.5, 0.988], V_SOL_SEUIL = 0.983;
+export const BLANC = [0.5, 0.978, 0.5, 0.978];                                                                  // texel blanc : la couleur vient du sommet
 /** T435 : la même texture repeinte sur son canevas à l'entrée et à la sortie de Noël (dans le noir du passage), neige comprise. */
 function villeTexture(): THREE.CanvasTexture {
   const peindre = (g: G) => {
