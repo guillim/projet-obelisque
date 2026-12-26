@@ -20,7 +20,7 @@ describe('T420 : personne renversée sur la voie', () => {
     let coups = 0, arrets = 0;
     for (let k = 0; k < 10 * 3600; k++) { stepTraffic(t, [], DT, [p]); for (const c of t) { if (renverse(c, p)) coups++; if (c.v === 0 && c.gone === 0) arrets++; } }
     expect(coups).toBe(0); expect(arrets).toBeGreaterThan(0);
-  }, 60_000);
+  });
 });
 
 describe('T420 : la sortie du coin prise', () => {
@@ -55,14 +55,14 @@ describe('T420 : la sortie du coin prise', () => {
     const fait = t.map(() => 0);
     for (let k = 0; k < 4 * 3600; k++) { const s = t.map(c => c.s); stepTraffic(t, [], DT, []); t.forEach((c, i) => { if (k > 3 * 3600) fait[i] += (c.s - s[i] + LANES[c.lane].L) % LANES[c.lane].L; }); }
     expect(t.every(c => c.gone === 0)).toBe(true); expect(Math.min(...fait)).toBeGreaterThan(100);
-  }, 90_000);
+  });
 
   test('une page jointe à un serveur d’avant T420 garde ses règles (ni garde ni couloir élargi)', () => {
     // vo 2 : la voiture ne s'arrête que pour qui est sur son chemin, au-delà du saut, comme ce serveur
     choisirVoies([], 3); const t = makeTraffic(14); choisirVoies(t, 2); let sauts = 0;
     for (let k = 0; k < 6 * 3600; k++) { const x = t.map(c => c.st.x); stepTraffic(t, [], DT, [{ x: -21.8, y: 352 }]); t.forEach((c, i) => { if (x[i] > 15 && c.st.x < -15 && c.st.y > 345) sauts++; }); }
     expect(sauts).toBeGreaterThan(0);
-  }, 90_000);
+  });
 });
 
 // T424 — la personne arrive quand une voiture est déjà dans la rampe (avant ou après le saut), à chaque instant de celle-ci.
@@ -90,7 +90,7 @@ describe('T424 : arrivée dans la sortie pendant qu’une voiture est dans la ra
       }
     }
     expect(arrivees).toBeGreaterThan(20); expect(naines).toBe(0); expect(attente).toBeLessThan(60);
-  }, 120_000);
+  });
 
   test('qui freine dans la rampe regrandit sans saut ; au train du coin, la rampe est la même', () => {
     choisirVoies([], 3);

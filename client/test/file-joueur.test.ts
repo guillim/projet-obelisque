@@ -68,5 +68,5 @@ describe('file des crêpes : moi immobile', () => {
       expect(long, `${dx} ${dy}`).toBeLessThan(12); expect(m.q.served, `${dx} ${dy}`).toBeGreaterThan(8);
     }
     expect(pire).toBeGreaterThan(0);
-  }, 60000);
+  });
 });

@@ -528,6 +528,6 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         }
         expect(parties).toBeGreaterThan(0);
         neuve.ws.close(); vieille.ws.close(); binaire.ws.close(); rythme.ws.close();
-    }, 60_000);
+    });
 });
 const GUARD_LATE = 8500;
