@@ -11,7 +11,8 @@ const contexte = (): unknown => { const e: Record<string, unknown> = {}, donnees
   return new Proxy(e, { get: (t, k: string) => k in t ? t[k] : m[k] ?? (() => undefined), set: (t, k: string, v) => { t[k] = v; return true; } }); };
 (globalThis as { document?: unknown }).document ??= { createElement: () => { let c: unknown; return { width: 0, height: 0, getContext: () => c ??= contexte() }; } };
 const { AIR, AIR_PARS, AIR_SOLEIL, couleurAir, lobeAir, poserAir, versToile, voileAir } = await import('../src/decor/air');
-const { OMBRE_FONCE_JOUR, SH, SOL_FONCE, SOL_FONCE2, SOL_JOUR, SOL_SOLEIL, SOL_SOLEIL_JOUR, SOL_VECU, srgb, tons } = await import('../src/soleil');
+const { NUAGE_U, NUAGES } = await import('../src/decor/nuages');
+const { OMBRE_FONCE_JOUR, SH, SOL_FONCE, SOL_FONCE2, SOL_SOLEIL, SOL_SOLEIL_JOUR, SOL_VECU, solVecu, srgb, tons } = await import('../src/soleil');
 const { TACHE_PAVE, TACHE_SOL } = await import('../src/contact');
 const { eclairer, NUIT } = await import('../src/decor/nuit');
 const { NOEL } = await import('../src/decor/noel');
@@ -44,10 +45,10 @@ describe('T295 : le voile dans les blocs de Three.js', () => {
     scene.add(new THREE.DirectionalLight(), new THREE.HemisphereLight());
     // passe 2 (B622) : hors du jour, le sol sans gain, le relevé de l'ombre et la teinte de tache d'avant, au flottant près
     const avantSol = () => { expect(SOL_FONCE.value).toEqual([0.62, 0.52, 0.34, 2]); expect(SOL_FONCE2.value).toEqual([0, 0, 0]); expect(TACHE_PAVE.value).toEqual([1.127, 1.149, 1.226]); };
-    eclairer(scene, rendu, NUIT); expect(fog.near).toBe(NUIT.pres); expect(fog.far).toBe(NUIT.loin); expect(SOL_SOLEIL.value).toEqual([1, 1, 1]); avantSol(); expect(SOL_VECU.value[1]).toBeGreaterThan(0);
-    eclairer(scene, rendu, NOEL); expect(fog.near).toBe(NOEL.pres); expect(fog.far).toBe(NOEL.loin); avantSol(); expect(SOL_VECU.value).toEqual([1, 0]);
+    eclairer(scene, rendu, NUIT); expect(fog.near).toBe(NUIT.pres); expect(fog.far).toBe(NUIT.loin); expect(SOL_SOLEIL.value).toEqual([1, 1, 1]); avantSol(); expect(SOL_VECU.value[1]).toBeGreaterThan(0); expect(NUAGE_U.uNuage.value[3]).toBe(0);
+    eclairer(scene, rendu, NOEL); expect(fog.near).toBe(NOEL.pres); expect(fog.far).toBe(NOEL.loin); avantSol(); expect(SOL_VECU.value).toEqual([1, 0]); expect(NUAGE_U.uNuage.value[3]).toBe(0);
     eclairer(scene, rendu, null); expect(fog.near).toBe(-AIR.debut); expect(fog.far).toBe(AIR.moitie ** 2); expect(SOL_SOLEIL.value).toEqual(SOL_SOLEIL_JOUR);
-    expect(SOL_VECU.value).toEqual([SOL_JOUR, 0]); expect(SOL_FONCE.value).toEqual([...OMBRE_FONCE_JOUR.gain, 1 / OMBRE_FONCE_JOUR.seuil]); expect(SOL_FONCE2.value).toEqual(OMBRE_FONCE_JOUR.carre);
+    expect(SOL_VECU.value).toEqual(solVecu('jour')); expect(NUAGE_U.uNuage.value[3]).toBeCloseTo(NUAGES.force, 6); expect(SOL_FONCE.value).toEqual([...OMBRE_FONCE_JOUR.gain, 1 / OMBRE_FONCE_JOUR.seuil]); expect(SOL_FONCE2.value).toEqual(OMBRE_FONCE_JOUR.carre);
     expect(TACHE_PAVE.value).toEqual(TACHE_SOL.paveJour);
   });
   it('le feuillage : le facteur du jour n\'est ni dans les valeurs de Noël ni dans celles de la nuit', () => {
@@ -96,7 +97,7 @@ describe('T295 : trois plans, deux teintes', () => {
     expect(AIR.chaud[0] - AIR.chaud[2]).toBeGreaterThan(25); expect(AIR.froid[2] - AIR.froid[0]).toBeGreaterThan(25);
     expect(lobeAir(Math.cos(Math.PI / 4))).toBeCloseTo(0.5, 6);
     // le shader lit le même lobe : a² / (a² + b²) est le carré du cosinus
-    expect(AIR_PARS).toContain('a * a / ( dot( vAir, vAir ) + 1e-4 )');
+    expect(AIR_PARS).toContain('a * a / ( dot( vAir.xy, vAir.xy ) + 1e-4 )');
     // même azimut que le soleil des ombres
     expect(AIR_SOLEIL[0] / AIR_SOLEIL[1]).toBeCloseTo(-SH.dx / SH.dy, 6); expect(Math.hypot(...AIR_SOLEIL)).toBeCloseTo(1, 6);
   });

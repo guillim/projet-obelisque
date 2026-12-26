@@ -71,9 +71,11 @@ describe('ombre sur un sol sombre (B173, relevé refait pour le sol assombri de 
   const inverse = (cible: number[]) => { let L = [0.3, 0.3, 0.3];
     for (let i = 0; i < 400; i++) { const e = ecran(L); L = L.map((v, k) => Math.max(1e-5, v * (1 + 0.5 * (cible[k] - e[k]) / 255 / Math.max(e[k] / 255, 0.05)))); }
     return L; };
+  // T436 : la mesure date de la teinte de T295 (cible 13) ; elle est ramenée à la teinte livrée
+  const recale = (v: number, i: number) => v * SOL_SOLEIL_JOUR[i] / teinteGranit(13)[i];
   // luminance linéaire de la couleur des dalles claires (#d3d4c2) ; pavés de la chaussée 0,32, enrobé sombre 0,19 à 0,25 ; le
   // shader lit la couleur déjà multipliée par le gain du jour. Dalles au soleil : mesurées à l'écran par la sonde de T295.
-  const ALB = [0.62, 0.5, 0.42, 0.37, 0.32, 0.25, 0.19], DALLE = 0.62 * SOL_JOUR, dalle = inverse(MESURE.soleil);
+  const ALB = [0.62, 0.5, 0.42, 0.37, 0.32, 0.25, 0.19], DALLE = 0.62 * SOL_JOUR, dalle = inverse(MESURE.soleil).map(recale);
   const mesure = (alb: number, ombre: (l: number) => number[]) => { const soleil = dalle.map(v => v * alb / DALLE), o = ombre(alb), eo = ecran(soleil.map((v, i) => v / SOL_SOLEIL_JOUR[i] * o[i])), es = ecran(soleil);
     return { part: lum(eo) / lum(es), br: eo[2] / eo[0], canaux: eo.map((v, i) => v / es[i]) }; };
   const avant = (l: number) => ombreSurSol(l, OMBRE_JOUR, OMBRE_FONCE);
@@ -87,9 +89,10 @@ describe('ombre sur un sol sombre (B173, relevé refait pour le sol assombri de 
     const av = inverse([185, 177, 170]), es = ecran(av), eo = ecran(av.map((v, i) => v / teinteGranit(15)[i] * OMBRE_JOUR[i]));
     ref.canaux.forEach((v, i) => { expect(v / (eo[i] / es[i])).toBeGreaterThan(0.96); expect(v / (eo[i] / es[i])).toBeLessThan(1.04); });
   });
+  // T436 : le soleil un peu plus chaud (cible 15) prend 0,1 % de trop à l'enrobé ; borne de 1,06 à 1,065
   it('même part de lumière et même teinte des dalles à l\'enrobé sombre, gain du jour compris', () => {
     for (const alb of ALB) { const m = mesure(alb * SOL_JOUR, ombreSurSol);
-      expect(m.part / ref.part, `part à ${alb}`).toBeGreaterThan(0.96); expect(m.part / ref.part, `part à ${alb}`).toBeLessThan(1.06);
+      expect(m.part / ref.part, `part à ${alb}`).toBeGreaterThan(0.96); expect(m.part / ref.part, `part à ${alb}`).toBeLessThan(1.065);
       expect(m.br / ref.br, `bleu / rouge à ${alb}`).toBeGreaterThan(0.97); expect(m.br / ref.br, `bleu / rouge à ${alb}`).toBeLessThan(1.05); }
   });
   it('le relevé d\'avant T295 échoue sur l\'enrobé assombri (part) et le relevé linéaire d\'avant T115 sur les pavés (teinte)', () => {

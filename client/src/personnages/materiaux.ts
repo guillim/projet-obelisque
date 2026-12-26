@@ -6,6 +6,7 @@ import { NB } from './squelette';
 import { planeTexture } from '../ycc';
 import { WORLD } from '@shared/world';
 import { OMBRE_U } from '../decor/sol-texture';
+import { NUAGE_PARS, NUAGE_U, nuageEnHaut } from '../decor/nuages';
 import { ombrePlateau, SH, T36 } from '../soleil';
 import { TEINTE_CHEVEUX } from './meches';
 import { MOTIF_GLSL } from './motifs';
@@ -156,7 +157,7 @@ export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.S
   const pli = (l: number) => 0.55 + 0.45 * THREE.MathUtils.smoothstep(l, 0.03, 0.2);
   m.onBeforeCompile = sh => {
     suivreLumiere(scene);
-    Object.assign(sh.uniforms, cartes, { uBones: { value: bones }, uVifs: { value: bones.userData.vifs ?? new THREE.Vector2(1e9, 0) }, uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, ...FEUX, ...HIVER_U, ...uniformesYeux(rang), ...uniformesBonnet(rang), uCoupe: { value: bras },
+    Object.assign(sh.uniforms, cartes, { uBones: { value: bones }, uVifs: { value: bones.userData.vifs ?? new THREE.Vector2(1e9, 0) }, uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, ...NUAGE_U, ...FEUX, ...HIVER_U, ...uniformesYeux(rang), ...uniformesBonnet(rang), uCoupe: { value: bras },
       uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) },
       uTissu: { value: new THREE.Vector4(1 / Math.max(lum[0], 0.02), pli(lum[0]), 1 / Math.max(lum[1], 0.02), pli(lum[1])) }, uChev: { value: new THREE.Vector2(1 / Math.max(lum[2], 0.01), pli(lum[2])) }, uCorps: { value: corps }, uMoy: { value: moy } });
     // Les personnages complets reçoivent aussi le ciel de la scène (scene.environment : éclairage diffus et reflet), que ce matériau
@@ -176,7 +177,7 @@ export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.S
 attribute vec2 aUv; varying vec2 vUvF; flat varying vec3 vShirtF; flat varying vec3 vBasF; flat varying vec4 vChevF;
 uniform vec2 uCorps; uniform vec3 uMoy; uniform float uTex; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;
 attribute vec2 aRow; attribute vec2 aOs; attribute float aPoids; attribute vec3 aCouleur; attribute float aClasse; attribute vec3 aShirt; attribute vec3 aBas; attribute vec4 aChev;
-uniform highp sampler2D uBones; uniform vec2 uVifs; uniform sampler2D uOmbre; uniform vec4 uOmbreK; uniform vec3 uCoupe; uniform vec3 uSun; uniform vec3 uSunDir; uniform float uEnv; uniform vec4 uTissu; uniform vec2 uChev; varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF;
+${NUAGE_PARS}uniform highp sampler2D uBones; uniform vec2 uVifs; uniform sampler2D uOmbre; uniform vec4 uOmbreK; uniform vec3 uCoupe; uniform vec3 uSun; uniform vec3 uSunDir; uniform float uEnv; uniform vec4 uTissu; uniform vec2 uChev; varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF;
 mat4 pBone( float i ) { int x = int( i + 0.5 ) * 3, r = int( aRow.x + 0.5 );
 	vec4 a = texelFetch( uBones, ivec2( x, r ), 0 ), b = texelFetch( uBones, ivec2( x + 1, r ), 0 ), c = texelFetch( uBones, ivec2( x + 2, r ), 0 );
 	return mat4( a.x, b.x, c.x, 0.0, a.y, b.y, c.y, 0.0, a.z, b.z, c.z, 0.0, a.w, b.w, c.w, 1.0 ); }
@@ -187,7 +188,8 @@ void main() {
 	transformed = ( skM * vec4( posB, 1.0 ) ).xyz;
 	vec3 wn = normalize( mat3( instanceMatrix ) * mat3( skM ) * norB ), wp = ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz;
 	vec2 gs = vec2( wp.x, -wp.z ) + uOmbreK.zw * max( wp.y, 0.0 );
-	float soleil = ${partSoleil('gs')};${ombrePlateau('wp', 'soleil')}
+	float soleil = ${partSoleil('gs')};
+	soleil *= ${nuageEnHaut('wp')};${ombrePlateau('wp', 'soleil')}
 	vec3 alb = aCouleur * aCouleur * ( aCouleur * 0.305306011 + 0.682171111 ) + aCouleur * 0.012522878;
 	float lumT = dot( alb, vec3( 0.2126, 0.7152, 0.0722 ) ) + 1e-4;
 	// le motif voyage avec la ligne des os (aRow.y) : un attribut de plus dépassait les 16 que WebGL garantit (le programme ne se liait plus)

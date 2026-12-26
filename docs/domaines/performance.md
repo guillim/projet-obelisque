@@ -10,6 +10,7 @@ T302 (25 Dec): the bark tile of the trees is embedded in the page (`decor/ecorce
 
 ## Decisions
 
+- **Moving light for one small read (T436, 26 Dec; `decor/nuages.ts`).** Cloud shadows cost one read of a 128 × 128 one-channel image per ground pixel and one per vertex elsewhere, no draw call, no triangle, nothing per frame but two numbers in a shared array. Page 3,952,207 → 3,956,040 bytes. Frame time not measured: worth an `ab.mjs` on the obelisk, river and driving views once the owner agrees (vertex reads on the trees' and cars' vertices are the unknown).
 - **A real sky costs nothing per frame (T430, 25 Dec; `decor/ciel-nuit.ts`).** Stars, clouds, moon and aurora are texels of the night dome's one texture, built in slices in the dark of the passage; geometry or points for the stars would have cost a draw call and shimmered. Never paint a star wider than a texel.
 - **Many lights for one read (T395, 25 Dec; `decor/sol-nuit.ts`).** Reflections of any number of lamps on the ground are painted by the processor into a 96 × 40 image in the camera's ground frame and read once per pixel, instead of a loop over lights; it replaces blended layers over the paving. Page 3,769,982 → 3,779,468 bytes for the whole task. Frame time not measured: worth an `ab.mjs` on the obelisk, rue Royale and driving views once the owner agrees.
 
