@@ -89,13 +89,16 @@ describe('T390 : taches et porteurs d’ombre', () => {
 
 describe('T390 : la nuit', () => {
   it('le cube, les lumières du manège et les lasers n’ont pas de maillage à eux ; seul le cube ne repart pas à chaque image', async () => {
+    // T433 : compté du centre de la place, pour que la place de départ et les voitures garées près d'elle, dont le détail dépend de la distance, n'y
+    // changent rien ; la vue du départ a son propre plafond, elle montre trois véhicules détaillés à la fois
+    const depart = dessinables(); M.camera.position.set(0, 1.7, 0); M.camera.updateMatrixWorld(); rendre();
     const jour = dessinables(), nuit = await import('../src/decor/nuit'); nuit.basculerNuit(S, M.renderer, true); M.world.update(12, 0, 0);
     for (const nom of ['cube-corps', 'cube-lumiere', 'nuit-lasers', 'festival-manege-lumieres']) expect(S.getObjectByName(nom), nom).toBeUndefined();
     const f = mesh('festival-feux').geometry.attributes.position as THREE.BufferAttribute; expect(f.updateRanges.length).toBe(1); expect(f.updateRanges[0].count).toBeLessThan(f.array.length); expect(f.updateRanges[0].start).toBe(0);
     const a = f.array.slice(); M.world.update(13, 0, 0); let dernier = 0; for (let i = 0; i < a.length; i++) if (a[i] !== f.array[i]) dernier = i; expect(dernier).toBeLessThan(f.updateRanges[0].count);
     const n = dessinables();
-    // mesuré le 25 déc. : 107 le jour, 112 la nuit, sans le paquet de personnes, plus trois de marge. Avant de le relever : réunir (`d.fondre`)
-    expect(jour).toBeLessThanOrEqual(110); expect(n).toBeLessThanOrEqual(115);
+    // mesuré le 26 déc. : 98 le jour, 103 la nuit (96 et 101 avant T433) et 112 du départ (106), sans le paquet de personnes, plus trois de marge. Avant de le relever : réunir (`d.fondre`)
+    expect(jour).toBeLessThanOrEqual(101); expect(n).toBeLessThanOrEqual(106); expect(depart).toBeLessThanOrEqual(115);
     nuit.basculerNuit(S, M.renderer, false);
   });
 });

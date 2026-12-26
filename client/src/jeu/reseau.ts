@@ -9,6 +9,8 @@ import { nowMs } from './etat';
 
 export let remotes: Remote[] = [];
 
+// T433 : au premier relevé reçu, les voitures libres vont d'un coup là où le serveur les a (un serveur plus ancien les gare ailleurs)
+let rejoint = false;
 export function syncNet(now: number): void {
   remotes = net.online ? sampleRemotes(now) : [];
   for (let i = 0; i < cars.length; i++) { const c = cars[i]; c.remote = net.online && net.carOwner[i] !== -1 && net.carOwner[i] !== net.id && i !== driving; c.rvx = c.rvy = 0; if (!c.tour) c.pose.z = c.pose.p = c.pose.l = 0; if (net.online && i !== driving && !c.remote) c.cabre.a = c.cabre.w = 0; }
@@ -23,16 +25,17 @@ export function syncNet(now: number): void {
       if (s.fin) { const roue = !r.cz && Math.abs(c.pose.p) <= CABRE_AR; c.cabre.a = roue ? c.pose.p : 0; c.cabre.w = 0; if (roue) c.pose.p = c.pose.p0 = 0; }
     }
   }
-  if (!net.online) return;
+  if (!net.online) { rejoint = false; return; }
   for (let i = CAR_SPAWNS.length; i < cars.length; i++) carSrc[i] = net.carSrc[i];   // places de réserve : teinte d'origine (T21)
   // Voitures libres que je ne suis pas en train de pousser : elles suivent la position du serveur.
   for (let i = 0; i < cars.length; i++) {
     const c = cars[i], p = net.carPos[i];
     if (!p || i === driving || c.remote || net.carOwner[i] !== -1 || c.touched > now) continue;
-    const s = c.s, d = hypot(p[0] - s.x, p[1] - s.y), k = d > 15 ? 1 : 0.25;
+    const s = c.s, d = hypot(p[0] - s.x, p[1] - s.y), k = d > 15 || !rejoint ? 1 : 0.25;
     s.x += (p[0] - s.x) * k; s.y += (p[1] - s.y) * k; s.h += Math.atan2(Math.sin(p[2] - s.h), Math.cos(p[2] - s.h)) * k;
     s.vx = s.vy = s.vf = s.slip = 0; c.px = s.x; c.py = s.y; c.ph = s.h;
   }
+  rejoint = !!net.carPos[0];
 }
 
 export const simulated = (i: number) => i === driving || !net.online || (!cars[i].remote && net.carOwner[i] === -1 && cars[i].touched > nowMs);

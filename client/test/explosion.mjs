@@ -113,7 +113,7 @@ ok('tout le monde se relève ; l\'épave ne se conduit plus', refus.debout && re
 const neuf = await p.evaluate(async () => { const g = window.__game; g.setWalker({ x: -30, y: -70, vx: 0, vy: 0 }); window.__T += 10000; window.__fr(2); const c = g.cars[0]; const pose = [c.x, c.y], d = g.boom().degats.some(e => e[0] === 0), deb = g.boom().debris.eclats;
   window.__T += 18000; window.__fr(2); const fin = g.boom().debris; const c0 = window.__fr(1);
   g.setWalker({ x: c.x + 2.6, y: c.y, vx: 0, vy: 0 }); window.__fr(2); g.enter(); await new Promise(r => setTimeout(r, 300)); return { pose, d, deb, fin: [fin.eclats, fin.gros, fin.dessine], mode: g.mode() }; });
-ok('20 s après, une voiture neuve attend à la place de départ et se conduit ; les débris, encore là à 20 s, ont disparu à 38 s', !neuf.d && Math.hypot(neuf.pose[0] - 19.5, neuf.pose[1] + 40) < 0.1 && neuf.mode === 'car' && neuf.deb >= 200 && neuf.fin.join() === '0,0,0', neuf);
+ok('20 s après, une voiture neuve attend à la place de départ et se conduit ; les débris, encore là à 20 s, ont disparu à 38 s', !neuf.d && Math.hypot(neuf.pose[0] - 27, neuf.pose[1] + 44) < 0.1 && neuf.mode === 'car' && neuf.deb >= 200 && neuf.fin.join() === '0,0,0', neuf);
 
 // 7. Voiture garée (fixe), abordée à 10 m/s : choc moyen pour les deux, elle bouge sur place, pas d'explosion.
 const garee = await p.evaluate(() => { const g = window.__game, base = g.cars.length + g.ai.length;
