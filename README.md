@@ -111,6 +111,8 @@ Le code et les visuels faits dans ce dépôt sont sous licence MIT (`LICENSE`). 
 
 **Photos du paquet facultatif** (pierre des façades et des monuments, ciel) — ambientCG « Tiles143 », Poly Haven « Beige Wall 002 » et « Kloofendal 48d Partly Cloudy (Pure Sky) », CC0 (`tools/tex/pack.py`, `tools/tex/ciel.py`). Les fichiers d'origine ne sont ni versionnés ni embarqués ; seul le paquet encodé l'est (`client/public/tex/`).
 
+**Œuvres représentées, gare Saint-Lazare (T453)** — « L'Heure de tous » et « Consigne à vie », Arman, 1985 : œuvres protégées, © leurs ayants droit, redessinées par le code de ce dépôt (`tools/lieux/commun/oeuvres.py`) sans fichier de tiers ; la licence MIT ne couvre pas ces deux œuvres.
+
 **Tout le reste** (textures, sculptures, voitures, musique, sons) est généré par le code de ce dépôt.
 
 **Logo et visuels** (`docs/marketing/`) : dessinés et composés par le code de ce dépôt, à partir de captures du jeu (on y voit donc aussi les photos et les personnes créditées plus haut) ; lettrage du logo tracé à la main, sans police.

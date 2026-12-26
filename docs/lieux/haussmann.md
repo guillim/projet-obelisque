@@ -57,7 +57,20 @@ Paquet v4.
 
 - **Angle arrondi de l'est** (329, 1091) : le noyau nu de l'immeuble se voyait sur huit étages ; trois `pans` y mettent des façades à sa hauteur, combles en onglet.
 - **Triangle d'ardoise** à l'entrée de la rue du Havre : une façade de 4,9 m, à cinq étages, prise entre le pignon et le comble de ses voisines à sept ; l'immeuble est relevé à sept (`etages`).
-- **Arrière de l'Opéra** (`facade_gare.monument`, genre `opera`) : soubassement à refends et arcades, étage de baies cintrées entre pilastres, attique, corniche à denticules, balustrade ; la cage de scène à fronton dépasse derrière. Dessin, hauteurs et place de la cage : à l'estime. Baies peintes à plat, archivoltes et pilastres en relief : on n'en approche pas à moins de 30 m (calcul).
+- **Arrière de l'Opéra** : premier dessin, à l'estime ; refait en T452.
 - **Passage de la porte du Havre** : le sol change de paquet 7 m après la porte et non dessus ; passage et refuge sont tout entiers ici, porte ouverte ou fermée.
 - **Vélos** : pneu en couronne de douze pans et trois diamètres de rayons, 60 triangles par roue au lieu de 8 (`mobilier_rue.roue`, commun à toutes les rues).
 - **Place faite** : `elaguer` et un noyau dessiné seulement là où aucune façade ne le cache. Mesuré (`lieu.mjs`) : 58 068 triangles (97 %, 58 575 avant), 40 appels, 1 634 116 octets (78 %), textures 21,9 Mio.
+
+## T452, l'arrière de l'Opéra refait d'après l'élévation et les photos (26 déc.)
+
+Paquet v6. Cotes, sources et licences : `docs/details-haussmann.md`, « Opera, rear ».
+
+- **`commun/opera.py`**, un seul maillage (`haussmann-opera`, 1 126 triangles) et une matière (`z-mur-opera`, dérivée de `t38-vitres`, aucun programme). Vrais volumes : cour, ailes à pans coupés, corniches d'onglet, portail percé, grilles, cage de scène, corniche rampante, archivolte, trophées, obélisques, lyre, rotondes.
+- **Relief sculpté dans l'atlas** (`opera`, 512 × 640) : chaque carreau est un champ de hauteurs en mètres, éclairé une fois (lumière rasante, ombre portée du relief, creux). Le demi-pignon sert deux fois en miroir, sa lumière vient donc d'en haut ; les autres carreaux la reçoivent de la droite, comme la façade.
+- **Une matière pour toutes les faces** : la normale est penchée vers le soleil ou à l'opposé, sa part directe tenue entre 0,12 et 0,46 (`CLARTE`). L'ombre de l'aile ouest coupe le fond de la cour en biais.
+- **Appel rendu** : `repli-murs-dos-b` (118 triangles, second ton à l'ombre du repli de la rue Tronchet) fondu dans `repli-murs-dos`.
+- **Mesuré** (`lieu.mjs`) : 57 578 triangles au pire, T453 comprise (avant elle : 57 293, contre 58 068 au départ), 40 appels, 1 718 980 octets (82 %), textures 23,7 Mio (99 %, 21,9 avant) : **plus de place pour une texture**.
+- **À l'estime** : profondeurs des moulures, dessin des sculptures, corps bas entre l'administration et la scène, rotondes de côté, candélabres. Deux bannières pendent toujours aux ailes sur les photos : non dessinées (ni enseigne ni affiche).
+- **Limites** : à la caméra de jeu, qui ne se lève pas à pied, le faîte sort du cadre à moins de 110 m environ de la scène ; de près (moins de 45 m) les textures sont sous un texel par pixel. `havre` montre encore 7 triangles du repli dans l'ancien ton jusqu'à sa prochaine construction. Pas de nuit, pas de temps d'image, rien sur iPhone.
+- Essai : `t452.test.mjs` (creux de la cour, portail percé, pente du pignon).

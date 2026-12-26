@@ -7,8 +7,8 @@ import { groundAt } from '@shared/world';
 import { ELEPHANTS, feuElephant, FOULEE, ELEPHANT_V, pied, posElephant, trompe, type Elephant } from '@shared/playa';
 import { teinteFeu } from './feu';
 
-const PEAU = 0x8f9cb4, IVOIRE = 0xf0e2bd, ONGLE = 0xcbbba4, OEIL = 0x120c08, ROSE = 0xa87a70, OR = 0xe0b040, TAPIS = -1, OMBRE = 0x131c33;
-const enum P { Corps, Tete, OreilleG, OreilleD, Queue, Cuisse, Jambe = 9, Ombre = 13, N = 14 }
+const PEAU = 0x8f9cb4, IVOIRE = 0xf0e2bd, ONGLE = 0xcbbba4, OEIL = 0x120c08, ROSE = 0xa87a70, OR = 0xe0b040, TAPIS = -1;
+const enum P { Corps, Tete, OreilleG, OreilleD, Queue, Cuisse, Jambe = 9, N = 13 }
 interface Forme { pos: number[]; nor: number[]; col: number[]; part: number[]; idx: number[] }
 const coul = new THREE.Color();
 const bruit = (x: number, y: number, z: number) => 0.5 * Math.sin(x * 5.1 + y * 3.3) * Math.sin(z * 6.3 - y * 4.1) + 0.3 * Math.sin(y * 17 + x * 4 + z * 3) + 0.2 * Math.sin(x * 23 - z * 19);
@@ -84,9 +84,7 @@ function modele(): Forme {
     piece(f, cu, P.Cuisse + k, PEAU, [0, -0.2, 0]); piece(f, ja, P.Jambe + k, PEAU, [0, -0.45, 0]);
     for (const a of [-0.75, -0.25, 0.25, 0.75]) piece(f, boule(0.09, Math.cos(a) * 0.35, -OS + 0.09, Math.sin(a) * 0.35, 0.6, 1, 1, 4, 2), P.Jambe + k, ONGLE, [Math.cos(a) * 0.35, -OS + 0.09, Math.sin(a) * 0.35]);
   }
-  // ombre au sol : un ovale sombre et mat, comme les ombres nettes de la lune sur la place
-  { const pos = [0, 0, 0], idx: number[] = []; for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; pos.push(Math.cos(a) * 2.35, 0, Math.sin(a) * 1.15); idx.push(0, 1 + (k + 1) % 14, 1 + k); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); piece(f, g, P.Ombre, OMBRE, [0, -1, 0]); }
+  // T443 : l'ombre au sol, douce, est posée avec celles des personnes (decor/public-nuit.ts) : opaque ici, son bord était net
   return f;
 }
 /** Lumières portées : galons du tapis, bord des oreilles, bracelets, front, yeux. Même repère et mêmes parties que le corps. */
@@ -145,7 +143,6 @@ function poserUn(b: Elephant, n: number, t: number, inv: THREE.Matrix4, gp: Floa
   const p = posElephant(b, t, lieu), T = b.taille, cad = t * ELEPHANT_V / (FOULEE * T) + b.dec, bat = cad * Math.PI * 4, feu = feuElephant(b, t), tr = trompe(b, t), saut = 0.07 * Math.sin(bat), y0 = groundAt(p.x, p.y);
   E.makeRotationY(p.h).setPosition(p.x, y0, -p.y).multiply(A.makeScale(T, T, T));
   B.copy(inv).multiply(E);
-  garde(P.Ombre, M.copy(B).multiply(A.makeTranslation(0.1, 0.05 / T, 0)));
   // corps : il se balance à chaque foulée
   M.copy(B).multiply(A.makeTranslation(0, saut - 0.06, 0)).multiply(A.makeRotationZ(0.03 * Math.sin(bat + 1))).multiply(A.makeRotationX(0.035 * Math.sin(bat / 2))); garde(P.Corps, M);
   TETE.makeTranslation(COU[0], COU[1] + saut * 1.5, 0).multiply(A.makeRotationZ(0.16 * tr + 0.06 * Math.sin(bat + 0.7))).multiply(A.makeRotationY(0.05 * Math.sin(bat / 2)));
