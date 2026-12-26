@@ -57,49 +57,64 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;background
 .fini #tab{transform:scale(1.12)}
 #q{position:absolute;width:0;height:0}
 #charge svg{display:block;width:100%;fill:var(--ink);overflow:visible}
-#tab div{position:absolute;transform-origin:50% 100%}
-#tab div div{position:static}
-#tab>[data-p]{opacity:0;transition:transform .9s cubic-bezier(.3,1.35,.5,1),opacity .3s}
-#tab .g{transform:scale(.2)}
-#tab .m{transform:translateY(108%);transition:transform 1.4s cubic-bezier(.2,.7,.3,1),opacity .2s}
-#tab .t{transform:translateY(-60%)}
-#tab .ob{transform:rotate(-88deg);transition:transform 2.4s cubic-bezier(.5,.02,.35,1.12),opacity .4s}
-#tab>.la{opacity:1;transform:none}
-#tab>.trace{opacity:.42}
-#tab>.trace.la{opacity:0;transition:opacity 3s}
-#tab .sol{left:0!important;right:0;width:auto!important;bottom:-100vh!important;height:calc(100vh + 64*var(--u));background:linear-gradient(#e2bf8c,#f0d8ab calc(70*var(--u)),#eccf9d)}
-#tab .soleil{left:calc(50% - 108*var(--u));bottom:calc(88*var(--u));width:calc(216*var(--u));height:calc(216*var(--u));border-radius:50%;background:#fff3d3;transform-origin:50%;animation:q-sou 5s ease-in-out infinite alternate}
-#tab .soir{inset:-50vh 0!important;width:auto!important;background:radial-gradient(circle at 50% 45%,rgba(255,214,110,.3),rgba(240,130,60,.24) 40%,rgba(196,72,78,.32));transition:opacity 2.5s}
+#fix,.soleil,.rayons,[data-o],.pou{position:absolute;transform-origin:50% 100%}
+#fix{inset:0;will-change:transform}
+[data-o]{opacity:0;transition:transform .8s cubic-bezier(.3,1.7,.5,1),opacity .25s}
+.g{transform:scale(.2)}
+.m{transform:translateY(108%);transition:transform 1.1s cubic-bezier(.3,1.25,.5,1),opacity .2s}
+.t{transform:translateY(-55%)}
+.ob{transform:rotate(-88deg);transition:transform 2.4s cubic-bezier(.5,.02,.35,1.12),opacity .4s}
+[data-o].la{opacity:1;transform:none}
+[data-o].trace{opacity:.42}
+[data-o].trace.la{opacity:0;transition:opacity 3s}
+.sol{left:0!important;right:0;width:auto!important;bottom:-100vh!important;height:calc(100vh + 64*var(--u));background:linear-gradient(#e2bf8c,#f0d8ab calc(70*var(--u)),#eccf9d)}
+.soleil,.rayons{left:calc(50% - 108*var(--u));bottom:calc(88*var(--u));width:calc(216*var(--u));height:calc(216*var(--u));border-radius:50%;background:#fff3d3;transform-origin:50%;animation:q-sou 3.4s ease-in-out infinite alternate}
+.rayons{background:none;opacity:.3;animation:q-ray 48s linear infinite}
+.rayons svg{transform:scale(1.85)}
+.soir{inset:-50vh 0!important;width:auto!important;background:radial-gradient(circle at 50% 45%,rgba(255,214,110,.3),rgba(240,130,60,.24) 40%,rgba(196,72,78,.32));transition:opacity 2.5s}
+.pou{opacity:0;animation:q-pou .9s ease-out backwards}
 .nuage{animation:q-der 46s ease-in-out infinite alternate}
-.la>.eau{animation:q-eau .5s linear infinite alternate}
-.la>.auto{animation:q-rou 11s linear infinite}
+.la>.eau{animation:q-eau .45s linear infinite alternate}
+.la>.auto{animation:q-rou 7.1s linear infinite}
 .la>.marche{animation:q-mar 24s linear infinite alternate}
 .la>.marche svg{animation:q-pas .42s ease-in-out infinite alternate;transform-origin:50% 100%}
-.vol{animation:q-vol 13s linear infinite}
-.vol svg{animation:q-ail .17s ease-in-out infinite alternate;transform-origin:50% 40%}
-.la>.pic{animation:q-piq 2.6s ease-in-out infinite}
+.vol{animation:q-vol 8.3s linear infinite}
+.vol svg,.envol svg{animation:q-ail .17s ease-in-out infinite alternate;transform-origin:50% 40%}
+.la>.envol{animation:q-env 6.1s ease-in infinite}
+.la>.pic{animation:q-piq 2.6s ease-in-out infinite;transform-origin:50% 100%}
 .la>.ballon{animation:q-flo 2.8s ease-in-out infinite alternate}
-#tab .tour{height:calc(84*var(--u));transform-origin:50%}
-.la>.tour{animation:q-tou 5.5s cubic-bezier(.45,.1,.5,.95) infinite}
+.la>.monte{animation:q-mon 9.7s ease-in infinite}
+.la>.saut{animation:q-sau 2.3s ease-in-out infinite}
+.la>.ecl{animation:q-ecl 3.1s ease-in-out infinite}
+.la>.dra{animation:q-dra .9s ease-in-out infinite alternate;transform-origin:0 100%}
+.tour{height:calc(84*var(--u));position:relative}
+.la>.tour{animation:q-tou 4.3s cubic-bezier(.45,.1,.5,.95) infinite}
 .tour svg{position:absolute;bottom:0;left:30%;width:40%!important}
-@keyframes q-sou{from{transform:scale(1)}to{transform:scale(1.07)}}
+@keyframes q-sou{to{transform:scale(1.07)}}
+@keyframes q-ray{to{transform:rotate(360deg)}}
 @keyframes q-der{from{transform:translateX(-22%)}to{transform:translateX(22%)}}
+@keyframes q-pou{from{opacity:0;transform:scale(.5)}35%{opacity:.9}to{opacity:0;transform:scale(1.35) translateY(-30%)}}
 @keyframes q-eau{from{transform:scaleY(.95);opacity:.95}to{transform:scaleY(1.03);opacity:.25}}
-@keyframes q-rou{from{transform:translateX(calc(-680*var(--u)))}45%,to{transform:translateX(calc(680*var(--u)))}}
+@keyframes q-rou{from{transform:translateX(calc(-800*var(--u)))}60%,to{transform:translateX(calc(800*var(--u)))}}
 @keyframes q-mar{to{transform:translateX(calc(300*var(--u)))}}
 @keyframes q-pas{from{transform:rotate(-4deg)}to{transform:rotate(4deg) translateY(-3%)}}
-@keyframes q-vol{from{transform:translateX(calc(-680*var(--u)))}40%,to{transform:translate(calc(680*var(--u)),calc(-70*var(--u)))}}
+@keyframes q-vol{from{transform:translateX(calc(-700*var(--u)))}60%,to{transform:translate(calc(700*var(--u)),calc(-50*var(--u)))}}
 @keyframes q-ail{to{transform:scaleY(.2)}}
-@keyframes q-piq{0%,70%,to{transform:none}78%,90%{transform:rotate(38deg)}84%{transform:rotate(20deg)}}
+@keyframes q-env{0%,12%{transform:none;opacity:0}16%{opacity:1}55%{opacity:1}65%,to{transform:translate(calc(330*var(--u)),calc(-220*var(--u)));opacity:0}}
+@keyframes q-piq{0%,60%,to{transform:none}68%,80%{transform:rotate(38deg)}74%{transform:rotate(20deg)}90%{transform:translateY(-30%)}}
 @keyframes q-flo{from{transform:translateY(4%)}to{transform:translateY(-4%)}}
-@keyframes q-tou{0%,8%{transform:none}38%,to{transform:rotate(-360deg)}}
-@keyframes q-dit{0%{opacity:0;transform:translateY(.45em)}1.4%,15.4%{opacity:1;transform:none}16.6%{opacity:0;transform:translateY(-.45em)}to{opacity:0}}
+@keyframes q-mon{from{transform:none;opacity:0}8%,70%{opacity:1}to{transform:translate(calc(40*var(--u)),calc(-260*var(--u)));opacity:0}}
+@keyframes q-sau{0%,40%,to{transform:none}65%{transform:translateY(calc(-26*var(--u))) rotate(180deg)}90%{transform:rotate(360deg)}}
+@keyframes q-ecl{0%,55%,to{transform:scale(0);opacity:0}75%{transform:scale(1) rotate(45deg);opacity:1}}
+@keyframes q-dra{from{transform:skewY(-5deg)}to{transform:skewY(6deg) scaleX(.9)}}
+@keyframes q-tou{0%,8%{transform:none}45%,to{transform:rotate(-360deg)}}
+@keyframes q-par{0%,to{opacity:0}40%,70%{opacity:1}}
 @keyframes q-va{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 @keyframes q-tre{to{transform:translateY(-.8px)}}
 .bas{position:relative;padding:4px calc(14px + var(--sr)) calc(12px + var(--sb)) calc(14px + var(--sl))}
-.dits{position:relative;height:1.35em}
-.dits span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;animation:q-dit 21.6s linear infinite}
-.dits span:first-child{opacity:1}
+.dits{height:1.4em;overflow:hidden}
+.dits p{margin:0;will-change:transform}
+.dits span{height:1.4em;display:flex;align-items:center;justify-content:center}
 .barre{position:relative;width:min(400px,62vw);height:5px;margin:21px auto 0;border-radius:3px;background:rgba(42,34,51,.18)}
 .barre>*,.barre b{position:absolute;inset:0;border-radius:3px}
 .barre i{background:var(--ink);transform:scaleX(0);transform-origin:0}
@@ -113,9 +128,11 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;background
 #charge.panne .panne,#charge.lent .lent,#charge.panne button,#charge.lent button{display:block}
 #charge button{margin:8px auto 0;min-height:48px;padding:0 26px;border-radius:14px;border:2px solid var(--ink);background:var(--ink);color:#fff;font:inherit;letter-spacing:1px}
 #charge .tourne{font-size:14px;font-weight:600;opacity:.8;margin-top:10px}
-@media (orientation:portrait){.dits{height:2.7em}.bas{padding-bottom:22vh}}
+@media (orientation:portrait){.dits,.dits span{height:2.7em}.bas{padding-bottom:22vh}}
 @media (orientation:portrait) and (pointer:coarse){#charge .tourne{display:block}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* T473 : mouvement réduit, l'écran de chargement vit quand même, par des fondus seulement */
+@media (prefers-reduced-motion:reduce){#charge [data-o]{transition:opacity .6s!important;transform:none}.la>.auto,.la>.marche,.vol,.la>.eau,.la>.ecl,.la>.monte{animation:q-par 5.3s ease-in-out infinite!important}[data-o]:nth-child(3n)>*{animation-duration:7.1s!important}[data-o]:nth-child(3n+1)>*{animation-duration:3.7s!important}}
 </style>
 <style>
 /* T450 : la page est restée agrandie (agrandissement restauré par Safari, réglage d'accessibilité) : le pincement redevient permis, seul moyen d'en sortir */
@@ -159,7 +176,7 @@ html.loupe,html.loupe *{touch-action:pinch-zoom!important}
 <div id="charge" role="status" aria-label="Chargement de la place">
 <div id="tab" aria-hidden="true"><div class="soleil"></div></div>
 <div class="bas">
-<div class="dits" aria-hidden="true"><span>Chargement de la place…</span><span></span><span></span><span></span><span></span><span></span></div>
+<div class="dits" aria-hidden="true"><p><span>Chargement de la place…</span></p></div>
 <div class="panne">Le jeu n'a pas pu démarrer sur cet appareil.</div>
 <div class="lent">C'est long : le réseau est peut-être coupé.</div>
 <div class="barre"><i></i><u><b></b></u><svg class="but" viewBox="0 0 12 20"><use href="#q-dra"/></svg><s><svg viewBox="0 0 62 24"><use href="#q-car"/></svg></s></div>
@@ -170,38 +187,62 @@ html.loupe,html.loupe *{touch-action:pinch-zoom!important}
 </div>
 </div>
 <script id="place">
-// T458 : dessin, construction et phrases, sans attendre le jeu. jeu/ecran-charge.ts prend ensuite la main par batir et dire.
+// T458, T473 : dessin, construction, vie et phrases, sans attendre le jeu. jeu/ecran-charge.ts prend ensuite la main par batir et dire.
 (function (c) {
   // Un dessin par ligne, « nom largeur hauteur:contenu ». #couleur tracé : forme pleine ; $ tracé : pleine, couleur de la pièce ;
   // ~couleur épaisseur pointillé tracé : trait ; &couleur épaisseur tracé : trait à bouts ronds ; @cx cy rx ry : ombre au sol
-  var H = {}, defs = '', h = '', tab = c.querySelector('#tab');
-  `pal 218 75:#777b94M8 14l7-9h188l7 9z#5f6380M14 14l2-13h24l2 13zM176 14l2-13h24l2 13z#f3e2bdM3 14h212v98H3z#b79a7cM48 24h122v27H48z~fdf3da 27 4.5 6.18M50.5 37.5h118~c3a686 25 4 5.5M11.5 38.5h28M178.5 38.5h28#fdf3daM1 14h216v4H1zM3 51h212v3.5H3zM6 24l19-9 19 9zM174 24l19-9 19 9z~8d7263 15 6 6.5M11 64.5h198#d9bd92M3 72h212v3H3z
-mad 84 44:#e2caa2M0 44V17h84v27z~a88b72 22 4 5M6 31h73#efdcb6M-2 19L42 3l44 16v3H-2zM-3 42h90v3H-3z#cdb18aM14 17l28-10 28 10z
-hau 339 62:#8b8ba0M0 14l5-10h72l4 6h70l5-7h80l5 9h66l4-6h28v20H0z#ecd5abM0 14h339v48H0z#d3b68bM80 14h2v48h-2zM155 14h2v48h-2zM241 14h2v48h-2zM306 14h2v48h-2zM0 14h339v2H0z~a68a74 6 3.5 5.5M4 23h332M4 35h332M4 47h332~6d5a62 7 6 3M4 57.5h332
-fon 104 84:@52 85 58 4#dcc191M2 74h100l-4 11H6z&fdf3da 4.5 M2 73h100#3d6157M46 71l3-16h6l3 16zM22 46h60c-3 8-14 11-26 11h-8c-12 0-23-3-26-11zM48 45l2-12h4l2 12zM34 26h36c-2 6-9 8-16 8h-4c-7 0-14-2-16-8z<path fill="#2c4a45" d="M52 71V57h4c12 0 23-3 26-11H52V34h2c7 0 14-2 16-8H52z" opacity=".5"/>#e9b548M21 44h62v2.5H21zM33 24.5h38v2H33zM50 24.5l-3-6 5-7 5 7-3 6z
-eau 104 84:&fff 1.6 M9 71C13 50 25 42 33 47M95 71C91 50 79 42 71 47M23 48c0 9-3 16-4 23M81 48c0 9 3 16 4 23M40 48v22M64 48v22M35 28c-1 6-4 11-5 16M69 28c1 6 4 11 5 16
-arb 160 84:@80 84 84 4#6a4a3cM25 84l2-30h4l2 30zM77 84l2-34h5l2 34zM129 84l2-30h4l2 30z&66804f 34 M22 45h4M41 49h6M25 33h18M66 49h4M82 52h8M66 32h30M78 23h8M114 49h4M134 46h4M117 33h20&8ea861 17 M20 30l12-5M70 17l14-3M114 30l12-5
+  var H = {}, defs = '', rang = [], tab = c.querySelector('#tab');
+  `mad 84 44:#e2caa2M0 44V17h84v27z~a88b72 22 4 5M6 31h73#efdcb6M-2 19L42 3l44 16v3H-2zM-3 42h90v3H-3z#cdb18aM14 17l28-10 28 10z
 lam 22 78:#2f3f3fM5 78v-5h12v5zM8 73l1.5-14h3L14 73zM10.2 60V17h1.6v43zM2 21h18v1.5H2zM.5 10h5L3 7zM16.5 10h5L19 7zM8 4h6l-3-4z#ffeab2M1 10h4l-1 9H2zM17 10h4l-1 9h-2zM8.5 4h5l-1 11h-3z
 car 62 24:@31 23 32 2.5$M1 17c0-5 5-6 13-7l9-7c2-1.5 5-2 9-2h6c5 0 8 2 12 6l7 2c3 1 4.5 4 4.5 8l-1.5 2H2.5z<path fill="#2a2233" d="M19 10l7-5.5c1.5-1 3-1 5-1V10zM33 3.5h4c4 0 6 2 9 6.5H33z" opacity=".8"/>#fdf3daM57 11l4 1v2.5h-4z&2a2233 10 M15 18h0M48 18h0&d8cdbd 4 M15 18h0M48 18h0
 gen 14 32:@7 31 8 1.5<g id="q-hom">#2a2233M4 31l.7-14h4.6L11 31H8.4L7 21 6.2 31z$M3 18.5C2.5 12 3 8.5 7 8.5s4.7 3.5 4.3 10z&c98e6c 6 M7 5h0#3a2a2aM3.8 5C3.4 0 10.6 0 10.2 5 9 3 6 3 3.8 5z</g>
 ois 48 24:#4b4558M0 15q6-4 9 2 3-6 9-2-6 0-9 6-3-6-9-6zM30 3q6-4 9 2 3-6 9-2-6 0-9 6-3-6-9-6z
 pig 14 12:@7 11 6 1#6f6a80M0 6c4-1 5-3 8-3 1-2 4-2.5 4.5 0l1.5.7-1.6.5C12 7 10 9 7 9L6.5 11 6 9C4 8.5 2 7.5 0 6z
-sol 1240 110:<path fill="#cda878" d="M0 58h1240v30H0z" opacity=".55"/>~fdf3da 2 26 20M0 73h1240<g opacity=".5">~b98f63 1.2 M0 12h1240M0 27h1240M0 45h1240M0 106h1240M596 2L540 58M644 2l56 56M540 2L396 58M700 2l144 56M470 2L226 58M770 2l244 56M380 2L30 58M860 2l350 56M530 88l-20 20M710 88l20 20M340 88l-60 20M900 88l60 20M150 88L40 110M1090 88l110 22</g>
-ped 56 34:@28 34 36 4#dcc08fM0 34v-6h56v6zM6 28v-4h44v4z#f3dfb7M11 24V3h34v21z#d2b283M28 24V3h17v21zM28 34v-6h28v6z#fdf3daM9 3V0h38v3z~c9962f 1.3 M15 9h9M15 13h9M15 17h6M32 9h9M32 13h9M32 17h6
-obe 36 160:#dc9470M4 160L8.5 0h19L32 160z#b76a50M19 0h8.5L32 160H19z<g opacity=".55">~8f4d3b 4.5 3 3 6 4 2 3 5 5M13.5 8L12 154M23.5 12l2 142</g>
 poi 19 15:#f3c75cM0 15L9.5 0 19 15z#c88f2bM9.5 0L19 15H10.5z
-loo 112 112:@56 111 60 4#5d5566M12 111l9-32h5l-5 32zM100 111l-9-32h-5l5 32z~fdf3da 10 M56 7a49 49 0 1 1-.1 0~c9402f 10 12.83M56 7a49 49 0 1 1-.1 0~2a2233 2 M56 12.5a43.5 43.5 0 1 1-.1 0
-cam 74 48:@37 47 42 3#fdf3daM2 42V12q0-3 3-3h52q4 0 6 4l8 14q1 2 1 4v11z#2f4f86M2 42V31h70v11z#6b8fa8M55 14h3q2 0 3 2l6 11H55z#5a4350M9 16h38v13H9z~e9b548 7 6 6M7 15h42~fff 7 6 6M13 15h36&e6a84c 12 M27 4h0&2a2233 12 M17 42h0M58 42h0&d8cdbd 5 M17 42h0M58 42h0
-gro 44 31:<use href="#q-gen"/><use href="#q-gen" x="13" y="1" color="#2f5f9e"/><use href="#q-gen" x="27" y="-1" color="#e9b548"/>
+cam 74 48:@37 47 42 3#fdf3daM2 42V12q0-3 3-3h52q4 0 6 4l8 14q1 2 1 4v11z#2f4f86M2 42V31h70v11z#6b8fa8M55 14h3q2 0 3 2l6 11H55z#5a4350M9 16h38v13H9z~e9b548 7 6 6M7 15h42~fff 7 6 6M13 15h36&2a2233 12 M17 42h0M58 42h0&d8cdbd 5 M17 42h0M58 42h0
 lue 520 40:<g opacity=".4">&ffd56a 34 M33 20h0M199 20h0M321 20h0M487 20h0&ffe9a0 18 M33 20h0M199 20h0M321 20h0M487 20h0</g>
-ea2 104 84:<g stroke-dasharray="4 5"><use href="#q-eau"/></g>
 bal 26 78:#d8433aM13 25C-4 13 3-2 13 5c10-7 17 8 0 20z#ff9d8aM6 8c1-3 3-4 5-3-2 1-3 2-4 5z~2a2233 .7 M13 25v24<use href="#q-hom" x="6" y="44" color="#e9b548"/>~c98e6c 1.8 M10 54l3-7M16 54l-3-7
 nua 190 40:<g opacity=".75">&fdf3da 22 M13 29h164&fdf3da 38 M54 21h8M126 21h6&fdf3da 54 M94 13h0</g>
 tra 528 75:~2a2233 1.2 5 4M3 75V14h212v61M8 14l7-9h188l7 9M313 75V14h212v61M318 14l7-9h188l7 9
 cim 0 0:~2a2233 1.2 5 4M10 188c-22-14-12-50 10-52 14-18 40-14 44 2 0-26 40-34 48-6 26-14 46 2 40 22 12 16 2 34-12 34z
 trb 840 216:~2a2233 1.2 5 4M389 214v-7h62v7M401 207v-27h38v27M405.5 177L411 17l9-13 9 13 5.5 160M766 117a49 49 0 1 1-.1 0<use href="#q-trd"/><use href="#q-trd" x="280"/><use href="#q-cim"/><use href="#q-cim" x="690"/>
 trd 0 0:~2a2233 1.2 5 4M226 204h108l-4 10H230zM248 173h64c-3 9-15 12-28 12h-8c-13 0-25-3-28-12zM261 151h38c-2 7-10 9-17 9h-4c-7 0-15-2-17-9zM277 204l3-19 3 19
-dra 0 0:#2a2233M0 0h1.5v20H0z#fffM1 0h11v8H1z#2a2233M1 0h3v4H1zM7 0h2.5v4H7zM4 4h3v4H4zM9.5 4H12v4H9.5z`.split('\n').forEach(function (l) {
+dra 0 0:#2a2233M0 0h1.5v20H0z#fffM1 0h11v8H1z#2a2233M1 0h3v4H1zM7 0h2.5v4H7zM4 4h3v4H4zM9.5 4H12v4H9.5z
+cre 14 6:&e6a84c 5 M3 3h8~a5662b 1 M3 3h8
+ha1 339 62:#ecd5abM0 14h339v48H0z#d3b68bM80 14h2v48h-2zM155 14h2v48h-2zM241 14h2v48h-2zM306 14h2v48h-2zM0 14h339v2H0z~a68a74 6 3.5 5.5M4 23h332M4 35h332M4 47h332~6d5a62 7 6 3M4 57.5h332
+ha2 339 62:#8b8ba0M0 14l5-10h72l4 6h70l5-7h80l5 9h66l4-6h28v9H0z
+pa1 218 75:#f3e2bdM3 52h212v60H3z~8d7263 15 6 6.5M11 64.5h198#d9bd92M3 72h212v3H3z#fdf3daM3 51h212v3.5H3z
+pa2 218 75:#f3e2bdM3 14h212v60H3z#b79a7cM48 24h122v27H48z~fdf3da 27 4.5 6.18M50.5 37.5h118~c3a686 25 4 5.5M11.5 38.5h28M178.5 38.5h28
+pa3 218 75:#777b94M8 15l7-10h188l7 10z#5f6380M14 15l2-14h24l2 14zM176 15l2-14h24l2 14z
+pa4 218 75:#fdf3daM1 14h216v4H1zM6 24l19-9 19 9zM174 24l19-9 19 9z
+fo1 104 84:@52 85 58 4#dcc191M2 74h100l-4 11H6z&fdf3da 4.5 M2 73h100
+fo2 104 84:#3d6157M46 71l3-16h6l3 16zM22 46h60c-3 8-14 11-26 11h-8c-12 0-23-3-26-11z#35564eM52 71V46h30c-3 8-14 11-26 11l2 14z#e9b548M21 44h62v2.5H21z
+fo3 104 84:#3d6157M48 45l2-12h4l2 12zM34 26h36c-2 6-9 8-16 8h-4c-7 0-14-2-16-8z#35564eM52 26h18c-2 6-9 8-16 8h-2z#e9b548M33 24.5h38v2H33zM50 24.5l-3-6 5-7 5 7-3 6z
+eau 104 84:&fff 1.6 M9 71C13 50 25 42 33 47M95 71C91 50 79 42 71 47M23 48c0 9-3 16-4 23M81 48c0 9 3 16 4 23M40 48v22M64 48v22M35 28c-1 6-4 11-5 16M69 28c1 6 4 11 5 16
+ea2 104 84:<g stroke-dasharray="4 5"><use href="#q-eau"/></g>
+tre 56 84:@28 84 28 3#6a4a3cM25 84l1.5-34h4L32 84z&66804f 34 M18 48h20M20 34h15M27 24h3&8ea861 15 M17 32l11-7
+pe1 56 34:@28 34 36 4#dcc08fM0 34v-6h56v6zM6 28v-4h44v4z#d2b283M28 34v-6h28v6z
+pe2 56 34:#f3dfb7M11 24V3h34v21z#d2b283M28 24V3h17v21z#fdf3daM9 3V0h38v3z
+ins 56 34:~c9962f 1.3 M15 9h9M15 13h9M15 17h6M32 9h9M32 13h9M32 17h6
+obe 36 160:#dc9470M4 160L8.5 0h19L32 160z#b76a50M19 0h8.5L32 160H19z
+gly 36 160:<g opacity=".55">~8f4d3b 4.5 3 3 6 4 2 3 5 5M13.5 8L12 154M23.5 12l2 142</g>
+lo1 112 112:@56 111 60 4#5d5566M12 111l9-32h5l-5 32zM100 111l-9-32h-5l5 32z
+lo2 112 112:~fdf3da 10 M56 7a49 49 0 1 1-.1 0~c9402f 10 12.83M56 7a49 49 0 1 1-.1 0~2a2233 2 M56 12.5a43.5 43.5 0 1 1-.1 0
+so1 1240 110:#dcbd8dM0 58h1240v30H0z
+so2 1240 110:~fdf3da 2 26 20M0 73h1240
+so3 1240 110:<g opacity=".5">~b98f63 1.2 M0 12h1240M0 27h1240M0 45h1240M0 106h1240</g>
+so4 1240 110:<g opacity=".5">~b98f63 1.2 M596 2L540 58M644 2l56 56M540 2L396 58M700 2l144 56M470 2L226 58M770 2l244 56M380 2L30 58M860 2l350 56M530 88l-20 20M710 88l20 20M340 88l-60 20M900 88l60 20M150 88L40 110M1090 88l110 22</g>
+ban 30 14:@15 14 17 1.5#2f3f3fM3 14V3h2v11zM25 14V3h2v11z#8a5a3cM0 6h30v3H0zM1 0h28v4H1z
+bor 92 8:&5d5566 2.6 M2 7V3M24 7V3M46 7V3M68 7V3M90 7V3
+fla 14 20:#5f6380M0 0h1.2v20H0z#2f5f9eM1 0h4v8H1z#fffM5 0h4v8H5z#c9402fM9 0h4v8H9z
+par 70 10:&66804f 7 M4 7h62&c9402f 3 M8 4h0M26 5h0M44 4h0M62 5h0&fdf3da 3 M17 5h0M35 4h0M53 5h0
+kio 18 46:@9 46 12 2#3d6157M2 46V14h14v32zM0 14l3-7h12l3 7zM7 7l2-7 2 7z#f3dfb7M4 18h10v20H4z#c98e6cM6 21h6v8H6z
+fen 339 62:~ffd56a 6 3.5 41.5M40 23h296M13 35h300M58 47h270
+tro 22 34:@11 33 11 1.5&2a2233 1.6 M2 31h17l-3-15h-4&2a2233 5 M4 31h0M19 31h0<use href="#q-hom" x="1" y="-1"/>
+eto 20 20:#fffM10 0l1.6 8.4L20 10l-8.4 1.6L10 20l-1.6-8.4L0 10l8.4-1.6z
+ray 400 400:~fff3d3 70 14 32.15M200 47a153 153 0 1 1-.1 0
+pou 60 16:&fdf3da 9 M10 11h0M22 8h0M38 8h0M50 11h0
+coe 26 50:#d8433aM13 25C-4 13 3-2 13 5c10-7 17 8 0 20z~2a2233 .7 M13 25v24`.split('\n').forEach(function (l) {
     var k = l.slice(0, 3), d = l.indexOf(':');
     H[k] = l.slice(4, d);
     defs += '<g id="q-' + k + '">' + l.slice(d + 1).replace(/#([\da-f]+)(M[^#~&@$<]*)/g, '<path fill="#$1" d="$2"/>').replace(/\$(M[^#~&@$<]*)/g, '<path fill="currentColor" d="$1"/>')
@@ -209,91 +250,175 @@ dra 0 0:#2a2233M0 0h1.5v20H0z#fffM1 0h11v8H1z#2a2233M1 0h3v4H1zM7 0h2.5v4H7zM4 4
       .replace(/&([\da-f]+) ([\d.]+) (M[^#~&@$<]*)/g, '<path fill="none" stroke-linecap="round" stroke="#$1" stroke-width="$2" d="$3"/>')
       .replace(/@([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)/g, '<ellipse cx="$1" cy="$2" rx="$3" ry="$4" opacity=".2"/>') + '</g>';
   });
-  // Une pièce par ligne, du fond vers l'avant : avancement (%) où elle se pose, x depuis le milieu, y, largeur, dessin, classe de la
-  // pièce (« = » : une seconde en miroir, 3 % plus tard), classe animée, style
-  `0 -470 196 190 nua - nuage
+  function svg(d) { return '<svg viewBox="0 0 ' + H[d] + '"><use href="#q-' + d + '"/></svg>'; }
+  // Une pièce par ligne, du fond vers l'avant : ordre de pose, x depuis le milieu, y, largeur, dessin, classe de la pièce (« = » : une
+  // seconde en miroir juste après), puis dans le second tableau la classe animée ; style. Les pièces fixes sont dans un seul calque
+  // (#fix), ce qui bouge sans fin est devant ou derrière : sinon chaque pièce au-dessus du soleil deviendrait un calque à elle.
+  function lire(table, anime) {
+    return table.split('\n').map(function (l) {
+      var f = l.split(' '), k = f[5], h = une(+f[0], f[1]);
+      function une(p, x) {
+        if (p) rang.push(p);
+        return '<div data-o="' + p + '" class="' + k.replace('=', '') + '" style="left:calc(50% + ' + x + '*var(--u));bottom:calc(' + f[2] + '*var(--u));width:calc(' + f[3] + '*var(--u));' + (anime ? '' : f[6] || '') + '">' +
+          (anime ? '<div class="' + (f[6] || '') + '" style="' + (f[7] || '') + '">' + svg(f[4]) + '</div>' : H[f[4]] ? svg(f[4]) : '') + '</div>';
+      }
+      return /=/.test(k) ? h + une(+f[0] + .5, -f[1] - f[3]) : h;
+    });
+  }
+  var vie = lire(`0 -470 196 190 nua - nuage
 0 230 222 150 nua - nuage animation-delay:-60s
-0 -44 174 42 ois - vol
-0 10 178 34 ois - vol
-29 -264 64 528 tra trace
-31 -602 64 339 hau m=
-20 -42 64 84 mad m
-24 -264 64 218 pal m=
+0 -40 178 44 ois - vol
+0 -90 214 34 ois - vol animation-duration:11.3s;animation-delay:-5s;animation-direction:reverse
+22 -196 133 14 fla - dra
+24 182 133 14 fla - dra animation-delay:-.6s
+36 -196 42 112 ea2 -= eau
+54 304 48 84 car - tour color:#2f5f9e
+42 -345 82 13 cre - saut
+11 -10 246 20 eto - ecl
+58 -150 118 14 eto - ecl animation-duration:4.3s;animation-delay:-1s
+74 352 128 16 eto - ecl animation-duration:5.3s
+75 -262 146 26 bal - ballon
+9 -190 28 15 gen - marche color:#7a9a56
+23 160 25 16 gen - marche color:#b7508a;animation-direction:alternate-reverse;animation-duration:19s
+47 40 27 15 gen - marche color:#2f5f9e;animation-duration:31s
+31 -120 21 24 tro - auto color:#e9b548;animation-duration:12.7s;animation-direction:reverse
+6 100 -7 56 car - auto color:#f7ecd4;animation-direction:reverse;animation-duration:9.1s
+18 -230 -7 54 car - auto color:#4f7f72;animation-direction:reverse;animation-duration:13.3s;animation-delay:-3s
+4 -34 -23 68 car - auto color:#c9402f
+5 -110 15 15 pig g pic
+16 128 15 15 pig g pic animation-delay:-1.9s
+34 60 18 13 pig g pic animation-delay:-.8s
+9 -80 22 30 ois - envol
+66 150 60 18 coe - monte
+84 -330 60 16 coe - monte animation-delay:-4s`, 1);
+  tab.innerHTML = '<svg id="q"><defs>' + defs + '</defs></svg><div class="rayons">' + svg('ray') + '</div>' + tab.innerHTML + vie.slice(0, 4).join('') + '<div id="fix">' + lire(`50 -264 64 528 tra trace
+26 -602 64 339 ha2 t=
+20 -602 64 339 ha1 m=
+90 -602 64 339 fen f=
+14 -42 64 84 mad m
+19 -264 64 218 pa3 t=
+17 -264 64 218 pa2 m=
+15 -264 64 218 pa1 m=
+21 -264 64 218 pa4 t=
 0 0 0 0 0 sol
-2 -620 -46 1240 sol g
-88 0 0 0 0 soir
-60 -420 40 840 trb trace
-49 -618 56 176 arb g=
-46 -428 52 166 arb g=
-6 -31 42 62 ped g
-11 -18 79 36 obe ob
-17 -9.5 239 19 poi t
-37 -196 42 112 fon g=
-43 -196 42 112 eau -=
-43 -196 42 112 ea2 -= eau
-56 -238 40 22 lam g=
-58 -72 40 22 lam g=
-62 290 34 112 loo g
-75 304 48 84 car - tour color:#2f5f9e
-65 -372 36 82 cam g
-79 -284 30 44 gro g - color:#c9402f
-90 -262 146 26 bal - ballon
-82 -190 28 15 gen - marche color:#7a9a56
-84 160 25 16 gen - marche color:#b7508a;animation-direction:alternate-reverse
-72 -28 -7 56 car - auto color:#f7ecd4;animation-direction:reverse;animation-duration:14s
-69 -34 -23 68 car - auto color:#c9402f
-86 -110 15 15 pig g pic
-88 128 15 15 pig g pic animation-delay:-1.9s
-88 -260 88 520 lue lue`.split('\n').forEach(function (l) {
-    var f = l.split(' '), k = f[5];
-    function une(p, x) {
-      h += '<div data-p="' + p + '" class="' + k.replace('=', '') + '" style="left:calc(50% + ' + x + '*var(--u));bottom:calc(' + f[2] + '*var(--u));width:calc(' + f[3] + '*var(--u))"><div class="' + (f[6] || '') + '" style="' + (f[7] || '') + '">' +
-        (H[f[4]] ? '<svg viewBox="0 0 ' + H[f[4]] + '"><use href="#q-' + f[4] + '"/></svg>' : '') + '</div></div>';
-    }
-    une(f[0], f[1]);
-    if (/=/.test(k)) une(+f[0] + 3, -f[1] - f[3]);
-  });
-  tab.innerHTML += '<svg id="q">' + defs + '</svg>' + h;
-  var D = 3600, s = c.querySelectorAll('.dits span'), N = s.length, n = 0, m = 0, tot = 0, vu = 0, vite = [], fond = [
-    'déplie le plan de la place', 'réveille les pavés', 'compte les pavés. On recommence', 'cherche une place où se garer', 'demande son chemin à un Parisien',
-    'fait chauffer le soleil', 'accorde les klaxons'];
-  var p = [].slice.call(c.querySelectorAll('[data-p]')).sort(function (a, b) { return a.dataset.p - b.dataset.p; });
-  function melange(l) { l = l.slice(); for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = l[i]; l[i] = l[j]; l[j] = x; } return l; }
-  // ms depuis le départ du défilé, -1 si les animations sont réduites
-  function age() { var a = s[0].getAnimations && s[0].getAnimations()[0]; return a ? a.startTime == null ? 0 : performance.now() - a.startTime : -1; }
-  function mettre(k) { var x = vite.length ? vite : fond; if (x.length) s[k].textContent = x.shift(); }
-  // montre ces phrases d'abord, dès les emplacements à venir, sauf celui qui va paraître : la page pourrait n'afficher le changement qu'après un blocage
-  c.dire = function (l) {
-    var t = age(), k, i;
-    vite = vite.concat(l);
-    suite();
-    if (t < 0) { if (performance.now() - tot > D) { tot = performance.now(); mettre(0); } return; }
-    for (i = D - t % D < 1200 ? 2 : 1; i < N && vite.length; i++) { k = (Math.floor(t / D) + i) % N; if (s[k].textContent) fond.push(s[k].textContent); mettre(k); }
-  };
-  // pose toutes les pièces prévues jusqu'à cet avancement (0 à 1), l'une après l'autre ; la pointe attend que l'obélisque soit debout
+1 -620 -46 1240 so3 f
+3 -620 -46 1240 so1 f
+4 -620 -46 1240 so2 f
+2 -620 -46 1240 so4 f
+86 0 0 0 0 soir
+55 -420 40 840 trb trace
+44 -612 56 58 tre g=
+46 -560 54 62 tre g=
+48 -502 57 56 tre g=
+38 -424 52 58 tre g=
+41 -376 50 62 tre g=
+43 -320 53 58 tre g=
+60 -416 48 70 par g=
+61 -340 46 70 par g=
+7 -31 42 62 pe1 g
+8 -31 42 62 pe2 t
+32 -31 42 62 ins f
+10 -18 79 36 obe ob
+12 -18 79 36 gly f
+13 -9.5 239 19 poi t
+28 -196 42 112 fo1 g=
+30 -196 42 112 fo2 g=
+33 -196 42 112 fo3 t=
+35 -196 42 112 eau f=
+53 -238 40 22 lam g=
+51 -72 40 22 lam g=
+57 -286 36 30 ban g=
+64 -150 36 30 ban g=
+67 -136 30 92 bor g=
+69 -256 36 18 kio g
+50 290 34 112 lo1 g
+52 290 34 112 lo2 g
+40 -372 36 82 cam g
+62 -302 30 15 gen g color:#c9402f
+65 -288 29 15 gen g color:#2f5f9e
+70 -274 31 15 gen g color:#e9b548
+78 216 28 15 gen g color:#b7508a
+81 232 29 14 gen g color:#7a9a56
+88 -260 88 520 lue lue`).join('') + '</div>' + vie.slice(4).join('');
+  // de l'ordre à l'avancement : les poses sont réparties également de 0 à 97 %
+  rang.sort(function (a, b) { return a - b; });
+  var p = [].slice.call(c.querySelectorAll('[data-o]')).sort(function (a, b) { return a.dataset.o - b.dataset.o; }), n = 0, der = 0, m = 0;
+  // pose toutes les pièces prévues jusqu'à cet avancement (0 à 1), l'une après l'autre (0,35 s d'écart, 2,5 s de retard au plus) ; la pointe
+  // attend que l'obélisque soit debout. Celles qui arrivent au sol (classe g) soulèvent un peu de poussière
   c.batir = function (part) {
-    for (var d = 0; n < p.length && p[n].dataset.p <= part * 100; n++) { p[n].style.transitionDelay = Math.min(d, 2) + (p[n].className == 't' ? 2 : 0) + 's'; p[n].classList.add('la'); d += .22; }
+    for (var t = performance.now(), e, d, o; n < p.length && (o = +p[n].dataset.o, !o || (rang.indexOf(o) + 1) * .97 / rang.length <= part); n++) {
+      e = p[n]; der = o ? Math.max(t, Math.min(der + 350, t + 2500)) : t; d = der - t + (o == 13 ? 2000 : 0) + 'ms';
+      e.style.transitionDelay = d; e.classList.add('la');
+      if (o && /^g/.test(e.className) && e.cloneNode) { o = e.cloneNode(false); o.className = 'pou'; o.style.animationDelay = d; o.innerHTML = svg('pou'); e.parentNode.appendChild(o); }
+    }
   };
-  // Six emplacements se relaient par une animation CSS que le compositeur mène seul, fil principal bloqué ou non : on ne change que le
-  // texte d'un emplacement caché, celui qui vient de servir. Pas d'écouteur « animationiteration » : un seul, et Chrome fait une image
-  // du fil principal à chaque rafraîchissement pour toutes les animations de la page (mesuré), au lieu d'aucune.
+
+  // Phrases, par étape. Elles racontent, sans dire l'état exact du travail ; la barre et le temps, eux, disent vrai. Les astuces sont
+  // vérifiées dans le code (FRIEND_T, escalade.ts, drift.ts, BAL_TOP, COINS, looping.ts, siege.ts) ; jamais un mot du passage secret.
+  var P = [], A = [], L = [], N = 12, G = matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 320, debuts = [0], vu = 0, bande = c.querySelector('.dits p');
+  `page:déplie le plan de la place|réveille les pavés|cherche où se garer|demande son chemin|fait chauffer le soleil|accorde les klaxons|cherche le mode d'emploi
+sol:pose les pavés un par un|cherche la plage sous les pavés|efface les traces de pneus|balaie avant ton arrivée
+monuments:redresse l'obélisque|dore la pointe de l'obélisque|remplit les fontaines|brosse les chevaux de marbre
+facades:aligne les colonnes|ouvre les volets un par un|époussette les balcons|ravale les façades
+arbres:coiffe les arbres des Tuileries|déplie les feuilles une par une|met les arbres en rang|ajoute un peu d'ombre
+mobilier:visse les réverbères|tourne les bancs vers la vue|compte les bornes|resserre les boulons du looping
+voitures:explique la priorité à droite|regonfle les pneus|fait briller les carrosseries|gare la voiture rouge
+personnes:apprend aux pigeons à s'écarter|montre comment flâner|distribue les lunettes de soleil|répète les câlins
+concert:fait les essais de voix|retourne les crêpes|réveille le chanteur|branche les enceintes
+lumiere:accroche le soleil au bon endroit|étire les ombres|verse un peu d'or sur les toits|laisse passer un nuage
+photos:développe les photos|accroche le ciel|nettoie l'objectif|fait la mise au point
+matieres:lustre le marbre|donne du grain à la pierre|froisse un peu les chemises|patine le bronze
+reglage:vérifie que tout est fluide|fait un dernier tour de la place|règle l'image|retient encore les pigeons
+astuce:après un câlin, un passant te suit deux minutes|près d'une voiture, touche MONTER|cours droit sur une barrière, tu la franchis|le frein à main fait déraper la voiture|un ballon cœur t'emmène à dix mètres de haut|quatorze pièces à ramasser sur la place|pour le looping, arrive à plus de 71 km/h|on peut s'asseoir au bord des fontaines`.split('\n').forEach(function (l) {
+    var k = l.split(':');
+    k[1].split('|').forEach(function (x) { k[0] == 'astuce' ? A.push([k[0], 'Astuce : ' + x + '.']) : P.push([k[0], 'On ' + x + '…']); });
+  });
+  function melange(l) { for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = l[i]; l[i] = l[j]; l[j] = x; } }
+  melange(P); melange(A);
+  // Une seule bande de douze lignes, menée par une seule animation (Web Animations : le compositeur la fait défiler même fil principal
+  // bloqué, et « animations réduites » ne l'arrête pas, elle saute alors d'une ligne à l'autre sans glisser). Deux lignes d'astuces, 3,2 s ;
+  // les autres 2 s. On ne réécrit que des lignes passées, ou à plus de 3 s de paraître : ce qui est changé juste avant un blocage ne
+  // s'affiche qu'après lui.
+  function astuce(k) { return k % N % 5 == 3; }
+  function ecrire(k, x) { k %= N; L[k] = x; e[k].textContent = x[1]; if (!k) e[N].textContent = x[1]; }
+  // la prochaine de la réserve, de cette étape si elle est nommée (jamais une déjà vue) ; une phrase vue retourne au bout de la file
+  function prendre(l, etape) { for (var i = 0; i < l.length; i++) if (!etape || l[i][0] == etape && !l[i][2]) return l.splice(i, 1)[0]; }
+  function depuis() { return anim.startTime == null ? 0 : performance.now() - anim.startTime; }
+  // rang de la ligne affichée depuis le début, et instant où la ligne k paraît
+  function paraitre(k) { return Math.floor(k / N) * debuts[N] + debuts[k % N]; }
+  function ligne() { for (var t = depuis(), k = Math.floor(t / debuts[N]) * N; paraitre(k + 1) <= t; k++); return k; }
   function suite() {
-    var r = Math.floor(age() / D), k = Math.max(vu, r - N + 2);
-    if (r < 0) return;
-    for (; k < r; k++) mettre(k % N);
+    var r = ligne(), k = Math.max(vu, r - N + 3), l;
+    for (; k < r; k++) { l = astuce(k) ? A : P; L[k % N][2] = 1; l.push(L[k % N]); ecrire(k, prendre(l)); }
     vu = r;
   }
+  // une étape commence (ou revient) : deux de ses phrases, s'il en reste, prennent les prochaines lignes ; les autres attendront leur tour
+  c.dire = function (etape) {
+    suite();
+    for (var k = vu + 1, t = depuis(), f = 2, x; f && k < vu + N - 1; k++) {
+      if (astuce(k) || paraitre(k) - t < 3000) continue;
+      f--;
+      if (L[k % N][0] != etape && (x = prendre(P, etape))) { P.unshift(L[k % N]); ecrire(k, x); }
+    }
+  };
+  bande.innerHTML = Array(N + 2).join('<span></span>');
+  var e = bande.children, poses = [];
+  for (var i = 0; i < N; i++) { ecrire(i, prendre(astuce(i) ? A : P, i ? '' : 'page')); debuts.push(debuts[i] + (astuce(i) ? 3200 : 2000)); }
+  for (i = 0; i <= N; i++) {
+    var y = 'translateY(' + -100 * i / (N + 1) + '%)';
+    poses.push({ transform: y, offset: debuts[i] / debuts[N] });
+    if (i < N) poses.push({ transform: y, offset: (debuts[i + 1] - G) / debuts[N], easing: 'cubic-bezier(.5,0,.2,1)' });
+  }
+  var anim = bande.animate(poses, { duration: debuts[N], iterations: Infinity });
   c.batir(0);
-  fond = melange(fond).map(function (x) { return 'On ' + x + '…'; });
-  for (var i = 0; i < N; i++) { mettre(i); if (i) s[i].style.animationDelay = (i - N) * D + 'ms'; }
-  // pendant l'arrivée de la page, personne ne connaît l'avancement : la barre se tait, le dessin commence seul. Une fois l'écran retiré,
-  // plus rien ne tourne
-  h = setInterval(function () {
+  // pendant l'arrivée de la page, le dessin commence seul. Pas d'écouteur « animationiteration » : un seul, et Chrome fait une image du fil
+  // principal à chaque rafraîchissement pour toutes les animations de la page, au lieu d'aucune. Une fois l'écran retiré, plus rien ne tourne
+  var h = setInterval(function () {
     if (c.style.display == 'none') clearInterval(h);
     suite();
-    m += .05;
+    m += .02;
     if (!c.vu && m <= .2) c.batir(m);
-  }, 1500);
+  }, 1000);
 })(document.getElementById('charge'));
 </script>
 <script>
@@ -317,12 +442,13 @@ dra 0 0:#2a2233M0 0h1.5v20H0z#fffM1 0h11v8H1z#2a2233M1 0h3v4H1zM7 0h2.5v4H7zM4 4
 // T444 : l'avancement pendant que la page arrive, avant que le script du jeu puisse tourner. Son texte grandit dans le document au fil de
 // la réception (vu dans Chrome ; ailleurs, au pire, rien ne s'affiche avant lui) ; sa longueur finale est écrite par la construction
 // (vite.config.ts). La part est un temps : ce qui est passé sur ce qui est passé et ce qui reste, montage compris (`MONTAGE_MS`, la somme
-// du barème de jeu/chargement.ts, ou les durées de la dernière visite). Le jeu reprend de là (data-part, data-reste), sans recul.
-// Dessin : les pièces, la barre et le temps de l'écran (T458) ; jeu/ecran-charge.ts prend la suite.
+// du barème de jeu/chargement.ts avec une carte graphique moyenne, ou les durées de la dernière visite). Le jeu reprend de là (data-part),
+// sans recul. Aucun temps annoncé ici : ni le téléphone ni sa carte graphique ne sont encore mesurés (T472).
+// Dessin : les pièces et la barre de l'écran (T458) ; jeu/ecran-charge.ts prend la suite.
 (function (c) {
-  var TOTAL = +'__LONGUEUR__', MONTAGE_MS = 7700, su = null, part = 0, reste = Infinity, debut = 0, l0 = 0;
+  var TOTAL = +'__LONGUEUR__', MONTAGE_MS = 13500, su = 0, part = 0, debut = 0, l0 = 0;
   if (!(TOTAL > 0)) return;
-  try { var m = JSON.parse(localStorage.getItem('obelisque.charge')); if (m) { su = 0; for (var k in m) su += m[k]; } } catch (e) { /* ignoré */ }
+  try { var m = JSON.parse(localStorage.getItem('obelisque.charge')); for (var k in m) su += m[k]; } catch (e) { /* ignoré */ }
   var i = setInterval(function () {
     if (c.dataset.vit || c.dataset.ok || c.className) { clearInterval(i); return; }
     var s = document.querySelector('body > script[type=module]'), l = s ? s.textContent.length : 0, t = performance.now();
@@ -331,12 +457,10 @@ dra 0 0:#2a2233M0 0h1.5v20H0z#fffM1 0h11v8H1z#2a2233M1 0h3v4H1zM7 0h2.5v4H7zM4 4
     if (l <= l0) return;
     var r = l >= TOTAL ? 0 : (t - debut) * (TOTAL - l) / (l - l0);
     part = Math.max(part, t / (t + r + (su || MONTAGE_MS)));
-    if (su !== null && t - debut > 1000) reste = Math.min(reste, Math.max(1, Math.ceil((r + su) / 1000)));
-    c.dataset.part = part; if (reste < Infinity) c.dataset.reste = reste;
+    c.dataset.part = part;
     c.batir(part);
     c.querySelector('.barre i').style.transform = 'scaleX(' + part + ')';
     c.querySelector('.barre s').style.transform = 'translateX(' + part * 100 + '%)';
-    if (reste < Infinity) c.querySelector('.reste').textContent = reste < 4 ? 'encore quelques secondes' : 'encore ' + (reste > 20 ? Math.ceil(reste / 5) * 5 : reste) + ' s environ';
   }, 250);
 })(document.getElementById('charge'));
 </script>
