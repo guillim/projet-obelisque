@@ -29,6 +29,9 @@ const NEUTRE = { a: { value: [0, 0, 0, 0] }, b: { value: [1, 1, 0, 0] } };
 const v = (a: readonly number[]) => a.map(x => x.toFixed(3)).join(', ');
 
 type Shader = { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string };
+/** T480 : un mur de lieu dérive de `t38-vitres`, donc de la loggia, la première trouvée : il garde le programme, pas les colonnes, la pièce ni le
+ *  plafond des palais (calculés à leurs coordonnées, ils blanchissaient les vitres des rues). */
+export function vitreSansPalais(sh: Pick<Shader, 'uniforms'>): void { if (sh.uniforms.uVi) { sh.uniforms.uVi = NEUTRE.a; sh.uniforms.uVj = NEUTRE.b; } }
 /** À poser avant `hdMurShader` ; `ancien` : [relèvement, gain de reflet] des vitrages sans `vis`. */
 export function vitrageShader(sh: Shader, vis: Vis | null, [levee, reflet]: [number, number]): void {
   const V = VITRAGE, M = MASQUE;
