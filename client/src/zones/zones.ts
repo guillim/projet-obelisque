@@ -18,7 +18,7 @@ import { derriere, monterCopies, type Copies } from './inst';
 import { MARGE_VOILE, partPortee, reculDe, voilee } from './recul';
 import { cachee, profondeurDe, traversDe, type Boite } from './ecran';
 import { approche, avancer, cycleNeuf, distancePorte, REGLES, retenue, type Cycle, type Entree } from './cycle';
-import { deBase64, decompresser, lirePaquet, type MatZone, type PaquetZone } from './paquet';
+import { deBase64, decompresser, lirePaquet, solPlat, type MatZone, type PaquetZone } from './paquet';
 import { hdBase } from '../hd';
 
 /** Un paquet nomme ses matériaux ; ce sont ceux de la place, retrouvés par leur nom sur un maillage simple déjà dans la scène
@@ -34,7 +34,7 @@ function materiau(scene: THREE.Scene, nom: string): THREE.Material | null {
 /** Le matériau `base` de la place avec les textures du paquet. Une texture remplace soit une propriété du matériau (`map`), soit
  *  l'uniforme du même nom que pose son crochet. Le crochet et la clé de programme restent ceux de `base` : three.js retrouve le
  *  programme déjà lié et ne garde de ce matériau que ses uniformes. */
-function variante(base: THREE.Material, d: MatZone, tex: Map<string, THREE.Texture>, jardin: boolean): THREE.Material {
+function variante(base: THREE.Material, d: MatZone, tex: Map<string, THREE.Texture>): THREE.Material {
   const ud = base.userData; base.userData = {}; const c = base.clone(); base.userData = ud; c.userData = { ...ud }; c.name = d.nom;
   const props = c as unknown as Record<string, unknown>, unis: [string, THREE.Texture][] = [];
   for (const k in d.tex) { const t = tex.get(d.tex[k]); if (!t) throw new Error(`texture inconnue : ${d.tex[k]}`); if (k in c) props[k] = t; else unis.push([k, t]); }
@@ -43,8 +43,7 @@ function variante(base: THREE.Material, d: MatZone, tex: Map<string, THREE.Textu
   if (ud.seuilZone) c.alphaTest = ud.seuilZone as number;   // T323 : les feuillages gardent une découpe nette (uniforme, même programme)
   if (d.coul) (c as THREE.MeshLambertMaterial).color.setRGB(d.coul[0], d.coul[1], d.coul[2]);
   // T271 : la feuille de sol monte sur les terrasses mais ne cache jamais le joueur : pas de jumeau tramé, donc aucun programme de plus
-  // T423 : dans une rue, la même feuille monte en écran de 6,5 m derrière les façades : une façade ouverte l'emporte, jamais le sol lui-même
-  if (d.base === 'sol') { if (jardin) c.userData.devant = false; else c.userData.devantSauf = 'dvH < 0.3'; }
+  if (d.base === 'sol') c.userData.devant = false;
   if (d.opac !== undefined && c.transparent) c.opacity = d.opac;
   return c;
 }
@@ -150,7 +149,7 @@ function* chantier(a: Active): Generator<void, void, void> {
   }
   for (const d of p.mats) {
     const base = materiau(h.scene, d.base); if (!base) throw new Error(`matériau inconnu : ${d.base}`);
-    const c = variante(base, d, tex, !!a.cat.pietons); a.materiaux.push(c); mats.set(d.nom, c);
+    const c = variante(base, d, tex); a.materiaux.push(c); mats.set(d.nom, c);
   }
   const parNom = (nom: string) => { if (!mats.has(nom)) mats.set(nom, materiau(h.scene, nom)); return mats.get(nom) ?? null; };
   const modeles = new Map<string, { geo: THREE.BufferGeometry; mat: string; ordre: number; ombre: boolean }>();
@@ -159,7 +158,7 @@ function* chantier(a: Active): Generator<void, void, void> {
     const mat = mats.get(m.mat); if (!mat && !m.modele) throw new Error(`matériau inconnu : ${m.mat}`);
     const g = new THREE.BufferGeometry();
     for (const k in m.att) g.setAttribute(k, new THREE.BufferAttribute(m.att[k].a, m.att[k].t));
-    g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); a.geometries.push(g);
+    g.setIndex(new THREE.BufferAttribute(!a.cat.pietons && p.mats.find(d => d.nom === m.mat)?.base === 'sol' ? solPlat(m.att.position.a, m.idx) : m.idx, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); a.geometries.push(g);
     if (m.modele) { modeles.set(m.nom, { geo: g, mat: m.mat, ordre: m.ordre, ombre: m.ombre }); yield; continue; }
     // B548 : un nom propre à la zone, jamais celui d'une pièce de la place qu'elle remplace
     const o = new THREE.Mesh(g, mat!); o.name = `zone-${a.cat.nom}-${m.nom}`; o.matrixAutoUpdate = false; o.visible = false; o.receiveShadow = m.ombre; o.renderOrder = m.ordre; if (m.portee) o.userData.portee = m.portee; a.mailles.push(o);

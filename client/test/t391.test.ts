@@ -34,7 +34,9 @@ describe('décor : la fenêtre des grands maillages', () => {
       const g = m.geometry, n = Math.min(g.index?.count ?? g.attributes.position.count, g.drawRange.start + g.drawRange.count) - g.drawRange.start; if (n > 0) { tri += n / 3 * (m.isInstancedMesh ? m.count : 1); l.push(m); }
       m.onAfterRender(M.renderer, S, cam, m.geometry, m.material as THREE.Material, null as never); });
     return { tri, l }; };
-  beforeAll(async () => { await import('../src/jeu/crochets'); M = await import('../src/jeu/monde'); await import('../src/jeu/rendu'); S = M.scene; M.world.hater(); }, 120000);
+  beforeAll(async () => { await import('../src/jeu/crochets'); M = await import('../src/jeu/monde'); await import('../src/jeu/rendu'); S = M.scene; M.world.hater();
+    // le corps du joueur, tiré au hasard au chargement (11 000 à 13 500 triangles selon le modèle), n'est pas du décor : compté, il faisait passer ou échouer le plafond au hasard
+    let corps = 0; S.traverse(o => { if ((o as THREE.Mesh).geometry?.attributes.aFw && !o.name) { o.name = 'proche-integre'; corps++; } }); expect(corps).toBeGreaterThan(0); }, 120000);
   const VUES = [[78, -64, 135], [65, -64, 180], [52, 157, 270], [0, 0, 0], [-65, -38, 0], [-90, 100, 300], [100, 0, 225]];
   const FENETRES = ['ornements', 'chantiers', 'mobilier-fixe', 'palais-pierre', 'looping', 't46-jardins', 'nuit-flaques', 'festival-corps', 'festival-lumieres', 't230-ailes'];
   it('tout triangle dont un bout peut être dans l’image est dans la plage dessinée ; la plage est rendue après', async () => {
@@ -77,7 +79,8 @@ describe('décor : la fenêtre des grands maillages', () => {
 });
 // mesuré le 25 déc. (plus 2 %) : voir T391_MESURE. Relevé par T399 (était 280500, 253500, 328000) : le sol habité ajoute 3 800 à 7 700
 // triangles à ces trois vues (281 286, 258 239 et 328 428 mesurés, plus 1 %)
-const PLAFOND = [284000, 261000, 331500];
+// Rabaissés le 26 déc. : le corps du joueur, au hasard, était compté avec le décor ; sans lui, 255 704, 231 941 et 302 960 à chaque passage, plus 1 %
+const PLAFOND = [258500, 234500, 306000];
 
 describe('gens : promeneurs éloignés, ombre portée, toile de fond', () => {
   const N = 6; let b: Banc; const cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500), noms = (re: RegExp) => b.S.children.filter((o): o is THREE.InstancedMesh => re.test(o.name));

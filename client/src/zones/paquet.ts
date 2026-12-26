@@ -96,3 +96,11 @@ export function lirePaquet(brut: Uint8Array, cat: ZoneCat, octets = 0): PaquetZo
   for (const m of cat.murs ?? []) sim.solides.push({ kind: 'box', ...m, tag: 'zone-mur', z: 20 });
   return { inst, nom: doc.nom, version: doc.version, source: doc.source, sim, vie: doc.vie, tex, mats: doc.mats, mailles, octets, gpu };
 }
+
+/** T425 : les faces d'une feuille de sol sans ses écrans dressés (les « fonds » de T284, 6,5 m derrière les façades). Ils bouchaient le vide
+ *  derrière un mur tramé ; un immeuble s'ouvre maintenant d'un bloc (decor/devant.ts), et ils restaient debout, mouchetés. */
+export function solPlat<T extends Uint16Array | Uint32Array>(pos: ArrayLike<number>, idx: T): T {
+  let n = 0; const r = idx.slice() as T;
+  for (let k = 0; k < idx.length; k += 3) { const a = pos[idx[k] * 3 + 1], b = pos[idx[k + 1] * 3 + 1], c = pos[idx[k + 2] * 3 + 1]; if (Math.max(a, b, c) - Math.min(a, b, c) < 1) for (let q = 0; q < 3; q++) r[n++] = idx[k + q]; }
+  return r.slice(0, n) as T;
+}
