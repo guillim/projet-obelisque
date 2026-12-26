@@ -156,6 +156,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 
 ## Files
 
+- `jeu/compare-flou.ts`: temporary comparison button of T560, to delete after the owner's verdict (`lumiere.md`).
 - resume (T481): `jeu/lieu-memoire.ts` (pure: encoding, free point, when to write), `jeu/souvenir.ts` (storage, start)
 - kick scooters (T326): `trottinette.ts` (in `shared/`: rules; in `jeu/`: the game side), `jeu/trottinettes.ts` (their mesh), `jeu/actions/trottinette.ts` (the MONTER use)
 - park rides: `montures.ts` in `shared/` (kinds and places), `jeu/montures-geo.ts` (their meshes), `personnages/selle.ts` (seated pose)

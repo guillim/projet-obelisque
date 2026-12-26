@@ -142,6 +142,14 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 - **Car paint reflects a computed square (T439, 26 Dec; `cars-vernis.ts`, `voitures.md`).** `eclairer` calls `vernisDuMonde`: a new world needs its line in `VERNIS`. Car paint takes a neutral ambient light (green channel of the environment and hemisphere light). The environment map itself is unchanged, and must not be read sharp for paint: its sky is tinted for the fill light (magenta on red).
 
+- **Road blur at speed (T560, 26 Dec, before the owner's verdict; `decor/flou.ts`, `decor/sol.ts`, `decor/peinture.ts`, `decor/sol-vivant.ts`, fed by `jeu/rendu.ts`).** The ground streaks along the driven vehicle's motion; vehicle, people and scenery stay sharp. No pass, texture, draw call or program.
+  - **How.** One shared uniform `uFlou`: ground speed × shutter (`FLOU.pose`, 1/90 s), in detail tiles: 62 cm at 202 km/h, 38 cm at 122. The ground reads its map and its detail with `textureGrad`, the motion added to **one** screen derivative only, the better aligned one: adding it to both would blur the ground in every direction. The anisotropic filter (8 to 1) does the averaging in the same reads. Computed joints fade across the motion and stay along it (`fwD`); `lfD` stays the true pixel size, the night reflections need it.
+  - **Streaks (`FLOU.filets`).** The filter also averages a little across, and the road turned into plain grey: what relief is left is raised (up to × 3.5), except far away where the motion fits in two pixels.
+  - **What follows.** Paint widens its own filters by the motion, at most 40 cm (its ribbons only exceed the paint by 20 cm), and leaf litter melts into its mean; small debris vanish. **Left sharp:** kerbs, cast plates, puddles, tyre dust, dynamic shadows.
+  - **The speed is the vehicle's, never the camera's**, which turns around a player at rest. Exactly (0, 0) on foot, at rest, below 29 km/h (`FLOU.de`), in the loops, on kick scooters, park rides and Christmas machines; the branch then runs the former reads: 0 pixel changed on foot, at rest and at 27 km/h against the build before.
+  - **Cost.** Long anisotropic reads over the whole road, at speed only: frame time not measured. If it costs on iPhone, lower `FLOU.pose` first.
+  - **Switches.** `?flou=0` turns it off. **Temporary:** the button « Flou : oui / non » (`jeu/compare-flou.ts`, shown with `?compare=flou` or `window.OBELISQUE_COMPARE = 'flou'` set before the game): delete the file and its line in `main.ts` after the owner's verdict.
+
 ## Files
 
 - `decor/nuages.ts` (T436: settings `NUAGES`, `carteNuages`, shared `NUAGE_U`, `poserNuages`, `nuagesDeJour`, `glisserNuages`, GLSL `nuageSol` / `nuageEnHaut`, `surPlat`)
@@ -151,6 +159,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - `decor/hiver-loin.ts` (T435: `LUMIERE_NOEL`, `HIVER`; Christmas colours of the far city `cuireHiver` and of the work sites and gate `cuireHiverChantier`; snow on the city texture `peindreHiver`).
 - `decor/phares.ts` (T257: car lights at night: settings `PHARES`, fans `EVENTAILS`, reach grid `portee`, per-car state `phareVoiture`, mesh and write `poserPhares`, switch `pharesDeNuit`).
 - `decor/ciel-nuit.ts` (T430: the festival and Christmas skies: `CIEL_NUIT`, `CIEL_NOEL`, `LUNE`, `peindreCiel`)
+- `decor/flou.ts` (T560: law, uniform and switch of the road blur); `jeu/compare-flou.ts` (temporary button).
 - `decor/sol-nuit.ts` (T395: night ground: settings `SOL_NUIT`, festival sources, map `carteSol`, strip `peindreSol`, GLSL of the ground, `poseNuit` for kerbs and paint) and `decor/eclairs.ts` (T395: headlamps on stone, cars and people)
 - `personnages/feux.ts` (T224: light of burning wrecks on people; test `feux-t224.test.ts`, see `voitures.md`)
 - `personnages/gens-nuit.ts` (T393: ambient light of people, festival sources; test `t393-gens.test.ts`)
@@ -163,6 +172,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 ## Checks
 
+- `t560.test.ts` in vitest (T560: blur length against speed and without a step, direction, zero below 29 km/h and switched off, former reads kept in the shaders; then in the real loaded game: zero on foot, at rest, after getting out and once stopped by a wall).
 - `t436.test.ts` in vitest (9 tests: spread of tone of the ground ahead computed as the shader does, which falls to zero without clouds; sun up, shade down, mean within 6 %; share in shade, no crumb under 75 m², no hard edge, no seam, no repeat in the square; drift without a jump; factor exactly 1 at night and at Christmas; one read per pixel; a changed Three.js block throws).
 - `t370.test.ts` in vitest (T370, 8 tests: the shipped GLSL lines of the roughness are run as is: a sett's worn top is smoother than its joint, which the former formula fails, and than a dull sett, but not so smooth as the first pass's cream; 10 to 45 % of the slabs shine near, the draw is gone on a small slab, no step; neighbours go by runs, neither one in two nor a long band; fountain setts ignore the draw; never a mirror; no texture read, loop, sine or root, one `normalize`; Christmas keeps the former relief and contrast)
 - `t295.test.ts` in vitest (T295, 10 tests: the four real fog blocks replaced once, a changed block throws; night and Christmas keep the smoothstep fog and plain colour, and the ground gain, shadow lift and blob tint of before, through the real `eclairer`; no source file writes a fog of its own; the veil is zero to 40 m, under 0.15 % at 60 m, 3 to 13 % from 150 to 250 m, over 27 % at 400 m, never a step over 0.03 % per 0.2 m; the GLSL line is its twin in single floats and the scene sets the squared half-distance; no painted cumulus left; warm towards the sun, blue away, same azimuth as the shadows; the sky canvas returns the haze colour on screen within 1.6 levels; foliage factors by day only).
