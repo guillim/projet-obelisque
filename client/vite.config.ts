@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
+import { transformSync } from 'esbuild';
 // version écrite dans le rapport copié depuis l'iPhone (jeu/rapport.ts), dans la page et dans version.txt (T317)
 const build = (() => { try { return execSync('git rev-parse --short HEAD', { cwd: __dirname }).toString().trim(); } catch { return '?'; } })();
 // T94 : Vite pose le script du jeu dans <head>, et il y est mis en ligne (2,8 Mo sur 2,82) : le navigateur ne lisait <body> qu'une fois
@@ -23,9 +24,13 @@ export const versionPubliee = (id: string): Plugin => ({
   transformIndexHtml: html => html.replace("('__BUILD__')", `(${JSON.stringify(id)})`),
   generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.txt', source: id }); },
 });
+// T458 : les petits scripts écrits dans index.html sont publiés sans leurs commentaires ni leurs espaces, que Vite laisse tels quels
+export const scriptsCourts = (html: string): string =>
+  html.replace(/(<script(?: id="[\w-]+")?>)([\s\S]*?)(?=<\/script>)/g, (_, balise: string, js: string) => balise + transformSync(js, { minify: true, target: 'es2020', charset: 'utf8' }).code.trim());
+const pageCourte = (): Plugin => ({ name: 'obelisque-scripts-courts', apply: 'build', transformIndexHtml: { order: 'post', handler: scriptsCourts } });
 export default defineConfig({
   define: { __BUILD__: JSON.stringify(build) },
-  plugins: [versionPubliee(build), viteSingleFile(), scriptApresLaPage()],
+  plugins: [versionPubliee(build), pageCourte(), viteSingleFile(), scriptApresLaPage()],
   resolve: { alias: { '@shared': path.resolve(__dirname, '../shared') } },
   server: { fs: { allow: ['..'] }, host: true },
   build: { target: 'es2020', chunkSizeWarningLimit: 2000 },
