@@ -6808,6 +6808,8 @@ Règles : `docs/domaines/performance.md`, « A loading screen worth watching ».
 
 **Après.** Étape unique, 92 s, dans les deux moteurs, animations normales et réduites : 42 phrases vues, 42 différentes, 1,95 à 3,24 s chacune. 55 phrases et 8 astuces. Fil bloqué par tranches de 3 s (Chrome) : 45 images au moins par blocage, plus long trou 267 ms ; bloqué 8 s d'un coup (WebKit, vidéo) : l'image change à chaque demi-seconde.
 
+Page construite, vrai chargement en Chrome logiciel (100 s) : 42 phrases passées, 42 différentes, 100 pièces posées, 0 erreur. Pour relire la phrase affichée, partir de `startTime` et non de la position des lignes : après un blocage, celle-ci date de l'image précédente et montre de fausses répétitions.
+
 **Défaut trouvé en ligne.** Dans WebKit, les dessins de référence s'affichaient en tas en haut à gauche pendant tout le chargement (l'ancienne version aussi). Corrigé par `<defs>`, regardé dans WebKit.
 
 **Coût.** 150 tranches de 100 ms, une image entre chaque, Chrome logiciel, trois passages : l'écran ajoute 0,49 à 0,67 s aux 15 s (avant : 0,26 à 0,28). 41 calques (avant 35), 10 écrans de surface (avant 7). Page construite : + 3,9 Ko (4 084 484 → 4 088 420 octets).
