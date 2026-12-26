@@ -6503,3 +6503,5 @@ Décisions, tableau avant/après, coût et limites : `performance.md` (T432) ; r
 - **Bascules** : fontaine à 65 m, même place atteinte des deux côtés, 76 pixels environ dans sa bande ; colonnes à 90 m, 823 pixels dans leur bande contre 952 entre deux passages dans le même état : rien qui dépasse le bruit de la mesure. Pas de suite d'images filmée en marchant.
 - **Pas atteint** : moins de 350 000 dans le public du concert (B790).
 - **Non fait** : temps par image, suites de rendu, multijoueur, iPhone. `lumiere.md` : lignes sur `vcMetal` et les fontaines seulement, aucun matériau ni couleur changé.
+- **Essais voisins adaptés** : `t250`, `t231`, `feuilles-interrupteur` lisaient le tampon des troncs lointains, qui n'est plus rempli qu'au rendu : `getMatrixAt`. `t340-surface` lisait toute la liste d'indices du corps détaillé, qui en porte trois : la plage dessinée.
+- **Contrôle** : `check --fast`, tsc, build et docs verts, vitest coupé par son délai de 20 min (machine partagée). Vitest entier à part : 303 fichiers verts sur 307 ; les quatre autres (ces deux causes, et un délai d'attente de `file-joueur`) verts après correction, relancés seuls.
