@@ -6616,3 +6616,10 @@ Décisions, règles et limites : `personnages.md` (T437, deux paragraphes) ; co�
 - Pièces communes : `brouillon.py` passe par une méthode `fermer_rue` (même dessin par défaut), `voisin.elaguer` ignore les enfants `horsJeu`. `haussmann` et `havre` rebâtis depuis un relevé du jour avec et sans ces changements : empreintes identiques (2188c37f…, 0210e877…).
 - Portes essayées sur `defautsChaine` avec l'aire de `haussmann` prolongée : 40, 55 et 60 m à l'ouest du carrefour refusées (56 à 67 m de la porte de la rue du Havre) ; 66, 72, 100 et 175 m acceptées pour celle-ci ; aire pleine largeur au carrefour refusée (`havre` et `haussmann` se voient).
 - Aucune suite de rendu lancée ; sonde `lieu.mjs --vue` seule.
+## T453 — Gare Saint-Lazare : portes, verre qui reflète, les deux œuvres des cours (26 déc., builder-visual, branche locale `t453-gare`)
+
+- **Reflets.** Essayer la carte d'environnement (`t38-vitres`) ne suffit pas sur une vitre plane : un seul ton de ciel, presque immobile. Retenu : baie percée et panneau peint de l'immeuble d'en face posé derrière à la distance du miroir, vitre à demi fondue devant (`vitrage.py`, `docs/lieux/havre.md`, `lumiere.md`). Le relief des ouvrants et des œuvres rétrécit vers un point caché (`PIVOT`), pas vers le sol : les boîtiers glissaient sinon le long de la pile entre 19 et 24 m.
+- **Œuvres.** Première demande : deux créations à la place des œuvres protégées ; changée en cours de route par le propriétaire (« On les met quand même »). Rien d'original n'avait été commencé.
+- **Mesuré** (`node test/lieu.mjs havre`, v4 → v5) : triangles au pire 55 071 → 56 969 (95 %) ; appels 30 → 34 ; octets 1 444 100 → 1 606 424 (77 %) ; textures 21,1 → 22,1 Mio sur 24 (92 %). Barrières et potelets de bout de rue allégés pour cela.
+- **Témoins.** `havre.test.mjs` : à travers un trumeau la pierre arrête le rayon ; sans son solide, l'œuvre se traverse. `t442.test.mjs` lit aussi le maillage de verre, les arcades de l'hôtel n'étant plus peintes sur le mur.
+- **Non vérifié** : temps d'image (verre fondu en deux appels, plein écran à 3 m des portes), iPhone, nuit, à plusieurs ; `regression`, `multi`, `ab`, `perf` non lancés.

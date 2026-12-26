@@ -51,6 +51,8 @@ def construire(nom, fiche):
 class Brouillon:
     FEUILLE = SL.FeuilleLieu
 
+    FERMETURE_LEGERE = False
+
     def __init__(self, nom, fiche, d):
         self.nom, self.fiche, self.d = nom, fiche, d
         self.st = st = fiche['paquet'].get('style', {}); self.genre = st.get('genre', 'rue'); c = fiche['catalogue']
@@ -720,7 +722,7 @@ class Brouillon:
 
     def fermer_rue(self, u, w):
         """T386 : barrières basses et potelets de u à w, pas de haies en bacs."""
-        FR.fermer(self.F, self.solide, lambda x, y: self.p.lire(self.p.chaussee, x, y), u, w)
+        FR.fermer(self.F, self.solide, lambda x, y: self.p.lire(self.p.chaussee, x, y), u, w, self.FERMETURE_LEGERE)
 
     def _barrer(self, boite):
         """Bouts d'une boîte de rue qui ne sont ni un mur ni une autre boîte : une rangée de jardinières juste dehors."""
