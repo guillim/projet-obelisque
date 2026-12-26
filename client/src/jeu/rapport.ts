@@ -4,12 +4,13 @@
 import { hypot } from '@shared/maths';
 import { sansFeuilles } from '../decor/feuillage';
 import { ligneZones } from './zones';
-import { annonces, durees, essai, prixCarte, rallonge } from './chargement';
+import { annonces, durees, essai, prixCarte, rallonge, revenu } from './chargement';
 import { ligneCalib } from '../finesse';
 import type * as THREE from 'three';
 import { hdEtat } from '../hd';
 import { prochesEtat } from '../people';
-import { programmesEnEchec, type Chauffe, type Essai } from '../prechauffe';
+import { programmesEnEchec, releveLots, type Chauffe } from '../prechauffe';
+import { borner, ligneCarte, lignesChargement, lignesLots } from './rapport-lignes';
 import { ambShown, crowdShown, pixelRatio, PR_MAX, renderer, scene, specShown, el } from './monde';
 
 declare const __BUILD__: string;
@@ -45,15 +46,12 @@ function noterHd(): void {
   const h = hdEtat(), t = h.etat + (h.raison ? ` (${h.raison})` : '');
   if (h.etat !== 'repos' && t !== dernierHd) { dernierHd = t; changements.push(`${s1(performance.now())} photos ${t}`); }
 }
-// T444 : le chargement étape par étape, et les secondes annoncées à côté de celles qui ont vraiment suivi
-export function lignesChargement(d: Record<string, number>, a: readonly (readonly [number, number, number | null])[], pretMs: number | undefined, rallonge = 0): string[] {
-  const dits = pretMs === undefined ? [] : a.filter(x => x[2] !== null && x[0] < pretMs), pas = Math.max(1, Math.ceil(dits.length / 12));
-  const muet = a.find(x => x[2] !== null);
-  return [`étapes (ms) : ${Object.entries(d).filter(x => x[1] > 0).map(([n, ms]) => `${n} ${ms}`).join(', ') || 'aucune'}`,
-    `reste annoncé contre vrai : ${dits.filter((_, i) => i % pas === 0).map(x => `à ${s1(x[0])} ${x[2]} s, vrai ${s1(pretMs! - x[0])}`).join(' ; ') || 'rien d\'annoncé'}${muet ? ` (première annonce à ${s1(muet[0])}${rallonge ? `, rallongée à ${s1(rallonge)}` : ''})` : ''}`];
+/** Nom de la puce, si le navigateur le donne (Safari dit « Apple GPU »). */
+function puce(): string {
+  const gl = renderer.getContext?.(); if (!gl) return '?';
+  const x = gl.getExtension('WEBGL_debug_renderer_info');
+  return String((x && gl.getParameter(x.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || '?').slice(0, 90);
 }
-/** T472 : la vitesse de la carte graphique, essayée au début du chargement, puis payée par la préparation (ms par millier de caractères de programme). */
-export const ligneCarte = (e: Essai | null, paye: number | null): string => `carte graphique : ${e ? `essai de ${e.programmes} programmes en ${Math.round(e.filMs + e.carteMs)} ms (liaison ${Math.round(e.lienMs)}, fil ${Math.round(e.filMs)}, carte ${Math.round(e.carteMs)}), soit ${((e.filMs + e.carteMs) / e.poids).toFixed(2)} ms par millier de caractères` : 'essai sans réponse'} ; lots ${paye === null ? '?' : paye.toFixed(2)}`;
 window.setInterval(noterHd, 1000);
 // le temps passé onglet caché n'est pas une image
 document.addEventListener('visibilitychange', () => { prec = 0; });
@@ -91,15 +89,16 @@ export function rapport(): string {
   const { calib: c, chauffe, ombre } = depart(), h = hdEtat(), pp = prochesEtat(), i = renderer.info, marque = (n: string) => performance.getEntriesByName(n)[0]?.startTime;
   const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
   const t = (v: number | undefined) => v === undefined ? '?' : s1(v);
-  return [
+  return borner([
     `Projet Obélisque, rapport du ${new Date().toISOString().slice(0, 19)}Z, version ${typeof __BUILD__ === 'string' ? __BUILD__ : '?'}`,
     navigator.userAgent,
     `écran ${screen.width}x${screen.height}, fenêtre ${innerWidth}x${innerHeight}, dpr ${devicePixelRatio}, finesse max ${PR_MAX}, ASTC ${renderer.extensions.has('WEBGL_compressed_texture_astc') ? 'oui' : 'non'}`,
+    `puce ${puce()} ; « Réduire les animations » ${matchMedia('(prefers-reduced-motion: reduce)').matches ? 'activé' : 'non'} ; ${revenu ? 'déjà venu' : 'première visite'}`,
     `finesse maintenant x${pixelRatio.toFixed(3)} (${renderer.domElement.width}x${renderer.domElement.height})`,
     ...(figuresBanc ? [figuresBanc] : []),
     c ? ligneCalib(c) : 'calibrage : aucun (départ sans attendre)',
     ...(sansFeuilles() ? ['cartes de feuilles des arbres cachées (?feuilles=0)'] : []),
-    `changements :\n  ${changements.join('\n  ') || 'aucun'}`,
+  ], changements, [
     `cadence : ${cadence()}`,
     `dessins ${i.render.calls}, triangles ${i.render.triangles}, textures ${i.memory.textures}, géométries ${i.memory.geometries}, programmes ${i.programs?.length ?? '?'}`,
     `mémoire des textures (estimation) : ${texturesMo().toFixed(1)} Mo + photos HD ${(h.octetsGpu / 1e6).toFixed(1)} Mo`,
@@ -110,10 +109,11 @@ export function rapport(): string {
     `chargement : page lue ${t(nav?.domContentLoadedEventEnd)}, jeu monté ${t(marque('obelisque:fin'))}, préchauffage ${t(chauffe?.ms)}, prêt ${t(marque('obelisque:pret'))}`,
     ...lignesChargement(durees(), annonces, marque('obelisque:pret'), rallonge),
     ligneCarte(essai, prixCarte()),
+    ...lignesLots(releveLots()),
     `programmes : ${i.programs?.length ?? '?'}, ${durees().programmes ?? '?'} ms avant le départ, liaison en parallèle (KHR_parallel_shader_compile) ${renderer.extensions.has('KHR_parallel_shader_compile') ? 'oui' : 'non'}`,
     ...programmesEnEchec(renderer).slice(0, 3).map(x => x.slice(0, 300)),
-    `erreurs : ${erreurs.join(' | ') || 'aucune'}`,
-  ].join('\n');
+    `erreurs : ${erreurs.join(' | ').slice(0, 500) || 'aucune'}`,
+  ]);
 }
 
 let panneau: HTMLDivElement | null = null, texte: HTMLTextAreaElement;

@@ -8,7 +8,7 @@ const nom = (p: string) => p.slice('../src/jeu/'.length, -3);
 // Couches, de la plus basse à la plus haute ; un module n'importe que des couches inférieures ou la sienne (domaines : gestes
 // entre corps, voitures, réseau, foule, qui s'appellent entre eux). Pas, rendu, interface : rendu et interface lisent le pas.
 const COUCHES: string[][] = [
-  ['avancement', 'ecran-charge', 'chargement', 'etat', 'rang-joueurs', 'etiquette', 'icones', 'banc-parcours', 'selfie-vue', 'poses', 'carte-data', 'carte-plan', 'lieu-memoire'], ['monde'], ['actions'],
+  ['avancement', 'rapport-lignes', 'ecran-charge', 'chargement', 'etat', 'rang-joueurs', 'etiquette', 'icones', 'banc-parcours', 'selfie-vue', 'poses', 'carte-data', 'carte-plan', 'lieu-memoire'], ['monde'], ['actions'],
   ['voiture', 'carte', 'calins', 'coups', 'plaquage', 'pnj', 'rixe', 'emus', 'emoticones', 'reseau', 'foule', 'foule-memoire', 'rasseoir', 'flaner', 'passage', 'mosaique', 'explosions', 'batte', 'looping', 'escalade', 'contacts', 'telephone', 'elephants', 'noel', 'temoins', 'biathlon', 'foire', 'sprint', 'cube', 'zones', 'place-loin', 'zones-mobiles', 'vie-zones', 'garees', 'sorties', 'voisinage', 'camera-mur', 'siege', 'trottinette', 'montures-geo', 'trottinettes'],
   ['actions/*'], ['pas'], ['selfie'], ['rendu', 'hud', 'rapport', 'sons', 'souvenir'], ['boucle'], ['accueil', 'banc'], ['crochets', 'remise'],
 ];

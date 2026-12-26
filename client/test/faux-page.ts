@@ -7,8 +7,17 @@ export const PROGRAMMES: Programme[] = [];
 export interface Programme { vs: string; fs: string }
 // @ts-expect-error module Node, absent des types du client
 import { readFileSync } from 'node:fs';
+import { preparer } from './nuanceurs';
 
 const SOURCES = new WeakMap<object, string>(), FRAGMENT = new WeakSet<object>();
+
+// attributs déclarés et employés par le nuanceur de sommets, comme la carte les rend (T474 : ils font partie de l'état de rendu)
+const ATTRIBUTS = new WeakMap<object, { name: string; mat4: boolean }[]>();
+function attributs(p: Programme): { name: string; mat4: boolean }[] {
+  let l = ATTRIBUTS.get(p); if (l) return l;
+  const { code } = preparer(p.vs); l = [...code.matchAll(/\b(?:attribute|in)\s+(\w+)\s+(\w+)\s*;/g)].filter(m => code.split(new RegExp(`\\b${m[2]}\\b`)).length > 2).map(m => ({ name: m[2], mat4: m[1] === 'mat4' }));
+  ATTRIBUTS.set(p, l); return l;
+}
 
 function fauxGL(): unknown {
   const nombres = new Map<string, number>(); let n = 1;
@@ -22,10 +31,11 @@ function fauxGL(): unknown {
     shaderSource: ((s: object, src: string) => { SOURCES.set(s, src); }) as never,
     createProgram: () => { const p = { vs: "", fs: "" }; PROGRAMMES.push(p); return p; },
     attachShader: ((p: Programme, s: object) => { p[FRAGMENT.has(s) ? 'fs' : 'vs'] = SOURCES.get(s)!; }) as never,
-    getProgramParameter: ((_: object, q: number) => est(q, 'ACTIVE_UNIFORMS') || est(q, 'ACTIVE_ATTRIBUTES') || est(q, 'ACTIVE_UNIFORM_BLOCKS') ? 0 : true) as never, getShaderParameter: () => true, getProgramInfoLog: () => '', getShaderInfoLog: () => '',
+    getProgramParameter: ((p: Programme, q: number) => est(q, 'ACTIVE_ATTRIBUTES') ? attributs(p).length : est(q, 'ACTIVE_UNIFORMS') || est(q, 'ACTIVE_UNIFORM_BLOCKS') ? 0 : true) as never,
+    getActiveAttrib: ((p: Programme, i: number) => { const a = attributs(p)[i]; return { name: a.name, size: 1, type: val(a.mat4 ? 'FLOAT_MAT4' : 'FLOAT_VEC4') }; }) as never, getAttribLocation: ((p: Programme, n: string) => attributs(p).findIndex(a => a.name === n)) as never, getShaderParameter: () => true, getProgramInfoLog: () => '', getShaderInfoLog: () => '',
     checkFramebufferStatus: () => val('FRAMEBUFFER_COMPLETE'), getError: () => 0,
   };
-  return new Proxy({}, { get: (_, k: string) => /^[A-Z0-9_]+$/.test(k) ? val(k) : fn[k] ?? (k.startsWith('create') ? () => ({}) : () => undefined) });
+  return new Proxy({} as Record<string, unknown>, { get: (t, k: string) => k in t ? t[k] : /^[A-Z0-9_]+$/.test(k) ? val(k) : fn[k] ?? (k.startsWith('create') ? () => ({}) : () => undefined) });
 }
 
 const rien = () => {};
