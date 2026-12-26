@@ -6907,4 +6907,10 @@ Au tiers (±30 %) et aux deux tiers (±25 % ou 2 s), les douze chargements « ap
 
 **Réenregistrer `client/test/charge-traces.json`** quand les étapes changent : construire une page dont les méthodes d'`Avancement` notent `[instant, méthode, arguments]`, la charger une fois par cas, garder les appels jusqu'à la marque `obelisque:pret` sous la forme `{cas, fin, appels}`.
 
-**Limites.** Rien n'est vérifié sur iPhone. `KHR_parallel_shader_compile` manque ici, la durée de liaison n'est donc pas éprouvée. Une puce dont le coût serait constant par programme, quelle que soit sa longueur, sort du critère aux deux tiers (30 annoncées pour 19,9, moteur d'avant T474).
+**Limites.** Rien n'est vérifié sur iPhone. `KHR_parallel_shader_compile` manque ici, la durée de liaison n'est donc pas éprouvée. Une puce dont le coût serait constant par programme, quelle que soit sa longueur, sort du critère aux deux tiers (30 annoncées pour 19,9, moteur d'avant T474). La zone rouverte au chargement (T481, étape `lieu`, visites suivantes seulement) pèse 0 ms : son attente n'est pas annoncée (B819).
+## T481 : en solo, reprendre au dernier lieu joué (26 déc.)
+
+- Fichiers : `client/src/jeu/lieu-memoire.ts` (pur), `client/src/jeu/souvenir.ts` (stockage, départ), `chargerZonesDe` (`jeu/zones.ts`), `viserZones` et `Entree.vise` (`zones/`). Règles : `docs/domaines/jeu.md`.
+- Sonde navigateur (Chrome, rendu logiciel, 844 × 390, `#boucle`, `?zones=1`, après fusion de `origin/main`) : Tuileries (330 ; 0 ; cap 0,4) reprise à l'identique après rechargement ; `?zones=0` : départ (27,8 ; -58) et souvenir intact ; valeur tronquée : départ. Prêt en 38,8 s avec reprise contre 36,8 sans : une passe, pas une mesure. Lieu posé dans le bassin : départ habituel.
+- Trouvé : un corps téléporté au milieu du grand bassin octogonal y reste (point fixe du repoussement, B818) ; d'où le test par distance aux solides.
+- Non lancés : tous les tests de rendu (`regression`, `multi`, `demarrage`, `accueil`, `zones`).
