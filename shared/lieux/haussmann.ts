@@ -3,7 +3,7 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 4, zone: {
   nom: "haussmann",
-  version: 4,
+  version: 6,
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
@@ -16,5 +16,5 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 4, zone: {
   remplace: ["zone-tronchet-loin-haussmann-sol", "zone-tronchet-loin-haussmann-volumes", "zone-tronchet-loin-haussmann-mur", "zone-tronchet-loin-haussmann-mur-dos", "zone-tronchet-loin-haussmann-mur-b", "zone-tronchet-loin-haussmann-mur-ombre", "zone-tronchet-loin-haussmann-magasin", "zone-tronchet-loin-haussmann-magasin-soleil", "zone-tronchet-loin-haussmann-magasin-ombre", "zone-tronchet-loin-haussmann-feuilles"],
   parent: "tronchet",
   sansPlace: 0,
-  repli: ["repli-murs", "repli-murs-dos", "repli-murs-b", "repli-murs-dos-b", "repli-arbres", "repli-eglise", "repli-sol"],
+  repli: ["repli-murs", "repli-murs-dos", "repli-murs-b", "repli-arbres", "repli-eglise", "repli-sol"],
 } };

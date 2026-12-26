@@ -24,13 +24,13 @@ it('on fait le tour de l\'hôtel à pied, et on ne le traverse pas', () => {
   expect(lu(180, -80)).toBe(0);
 });
 
-it('aucun arbre : il n\'y en a pas en vrai', () => expect(paquet.inst.length).toBe(0));
+it('aucun arbre : il n\'y en a pas en vrai', () => expect(paquet.inst.map(i => i.nom).sort()).toEqual(['i-horloges', 'i-ouvrants', 'i-valises']));
 
 it('les portes du centre de la gare sont renfoncées de 0,45 m ou plus dans des murs texturés (T388)', () => {
   // repère de la façade : pied en (0,5 ; 214,4) du lieu, tourné de 1,84° ; le centre avance de 1,25 m
   const a = (34.7 + 1.84) * Math.PI / 180, c0 = 34.7 * Math.PI / 180, X = -43 + 0.5 * Math.cos(c0) - 214.4 * Math.sin(c0), Y = 1063 + 0.5 * Math.sin(c0) + 214.4 * Math.cos(c0);
   const plans = new Map();
-  for (const m of paquet.mailles.filter(m => /^havre-murs/.test(m.nom))) {
+  for (const m of paquet.mailles.filter(m => /^havre-(murs|verre)/.test(m.nom))) {
     const v = m.att.position.a;
     for (let i = 0; i < v.length; i += 3) {
       const x = v[i] - X, y = -v[i + 2] - Y, s = x * Math.cos(a) + y * Math.sin(a), d = y * Math.cos(a) - x * Math.sin(a);
@@ -39,4 +39,50 @@ it('les portes du centre de la gare sont renfoncées de 0,45 m ou plus dans des 
   }
   expect(plans.get(-1.25) ?? 0).toBeGreaterThanOrEqual(30);
   expect(plans.get(-0.75) ?? 0).toBeGreaterThanOrEqual(30);
+});
+
+// ---------------------------------------------------------------- T453 : verre percé qui reflète, œuvres des deux cours
+/** Point du lieu (x à droite, y vers la gare) dans le jeu. */
+const lieu = (x, y) => { const a = 34.7 * Math.PI / 180; return [cat.x + x * Math.cos(a) - y * Math.sin(a), cat.y + x * Math.sin(a) + y * Math.cos(a)]; };
+/** Distances, le long du rayon (x, y, z) → (dx, dy), des faces tournées vers l'œil dans les maillages retenus. */
+function percees(garde, o, d) {
+  const r = [];
+  for (const m of paquet.mailles.filter(m => !m.modele && garde(m))) {
+    const p = m.att.position.a, P = i => [p[i * 3], -p[i * 3 + 2], p[i * 3 + 1]];
+    for (let k = 0; k < m.idx.length; k += 3) {
+      const [a, b, c] = [P(m.idx[k]), P(m.idx[k + 1]), P(m.idx[k + 2])], u = b.map((v, i) => v - a[i]), v = c.map((q, i) => q - a[i]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const s = n[0] * d[0] + n[1] * d[1]; if (s > -1e-9) continue;
+      const t = (n[0] * (a[0] - o[0]) + n[1] * (a[1] - o[1]) + n[2] * (a[2] - o[2])) / s; if (t < 0) continue;
+      const q = [o[0] + d[0] * t, o[1] + d[1] * t, o[2]], w = (e, f) => { const x = f.map((h, i) => h - e[i]), y = q.map((h, i) => h - e[i]); return (x[1] * y[2] - x[2] * y[1]) * n[0] + (x[2] * y[0] - x[0] * y[2]) * n[1] + (x[0] * y[1] - x[1] * y[0]) * n[2]; };
+      if (w(a, b) >= 0 && w(b, c) >= 0 && w(c, a) >= 0) r.push(t);
+    }
+  }
+  return r.sort((x, y) => x - y);
+}
+
+it('par les portes du centre, on voit l\'image de l\'immeuble d\'en face 18 m derrière le verre, et aucun mur devant elle (T453)', () => {
+  const a = (34.7 + 1.84) * Math.PI / 180, d = [-Math.sin(a), Math.cos(a)], b = 1.84 * Math.PI / 180;
+  for (const i of [2, 7, 12]) {
+    const s = -119.5 + (i + 0.5) * 75.1 / 15, x = 0.5 + (s + 0.3) * Math.cos(b) + 3 * Math.sin(b), y = 214.4 + (s + 0.3) * Math.sin(b) - 3 * Math.cos(b), o = [...lieu(x, y), 2];
+    const verre = percees(m => m.nom === 'havre-verre', o, d), murs = percees(m => m.nom !== 'havre-verre', o, d);
+    expect(verre.length, `baie ${i}`).toBeGreaterThanOrEqual(2);
+    expect(verre[0]).toBeCloseTo(2.25, 1); expect(verre[1] - verre[0]).toBeCloseTo(18.25, 1);
+    expect(murs.filter(t => t < verre[1])).toEqual([]);
+    // témoin : à travers un trumeau, c'est la pierre qui arrête
+    const p = percees(m => /^havre-(murs|pierre)/.test(m.nom), [o[0] + Math.cos(a) * 2.5, o[1] + Math.sin(a) * 2.5, 2], d);
+    expect(p[0]).toBeLessThan(2);
+  }
+});
+
+it('les deux œuvres sont à leur place : on en fait le tour à pied, on ne les traverse pas, et elles restent dessinées au loin (T453)', () => {
+  const sans = preparer(cat, { ...paquet, sim: { ...paquet.sim, solides: paquet.sim.solides.filter(s => s.z < 5.5 || s.tag !== 'zone-pavillon') } });
+  for (const [nom, x, y, r, haut] of [['horloges', 6.7, 181, 1.3, 6], ['valises', -164.5, 172, 2.9, 5.9]]) {
+    const c = lieu(x, y), lu = (k, p) => k.g[k.G.c(...p)];
+    for (let i = 0; i < 16; i++) expect(lu({ G, g }, lieu(x + r * Math.cos(i * Math.PI / 8), y + r * Math.sin(i * Math.PI / 8))), `${nom}, ${i}`).toBe(2);
+    expect(lu({ G, g }, c)).toBe(0); expect(lu(sans, c), 'témoin : sans son solide, on passe').toBe(2);
+    const lot = paquet.inst.find(i => i.nom === `i-${nom}`); expect(lot.niveaux).toEqual([['', 24]]); expect(Math.hypot(lot.poses[0] - c[0], -lot.poses[2] - c[1])).toBeLessThan(0.02);
+    let n = 0, h = 0;
+    for (const m of paquet.mailles.filter(m => !m.modele)) { const p = m.att.position.a; for (const i of m.idx) if (Math.hypot(p[i * 3] - c[0], -p[i * 3 + 2] - c[1]) < 2.4 && p[i * 3 + 1] > 1.8) { n++; h = Math.max(h, p[i * 3 + 1]); } }
+    expect(n / 3).toBeGreaterThan(200); expect(Math.abs(h - haut)).toBeLessThan(0.5);
+  }
 });

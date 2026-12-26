@@ -6623,6 +6623,18 @@ Décisions, règles et limites : `personnages.md` (T437, deux paragraphes) ; co�
 - **Tôle intacte inchangée, vérifié.** Un premier jet posait le cœur du soleil après `vAir.z` et changeait aussi les autos intactes ; remis avant. Six vues à l'arrêt : 0 pixel d'écart avec la première livraison. Trois vues au volant, même image rendue avec et sans le terme de bosse, auto réparée : au plus 35 pixels et 8 niveaux, contre 28 et 6 pour deux rendus du même programme ; témoin cabossé : 13 051 pixels, 182 niveaux.
 - **Scintillement d'une auto cabossée en virage** (8 images, écart d'une image à ses deux voisines, base → première livraison → reprise) : 8,79 → 9,79 → 8,87 niveaux ; pixels au-delà de 30 niveaux 3,83 → 4,90 → 4,39 %. Page 3 989 495 octets (+ 133). Planches `4-autres-carrosseries.jpg` et `7-bosses.jpg` (trois teintes, 3, 6 et 12 m, trois mondes ; la teinte noire est posée par le script de capture).
 
+## T452 — L'arrière de l'Opéra refait d'après l'élévation et les photos (26 déc., builder-visual, branche locale `t452-opera`)
+
+Cotes, sources et licences : `docs/details-haussmann.md`, « Opera, rear ». Décisions, mesures et limites : `docs/lieux/haussmann.md`, T452.
+
+- **Sources** : Commons répond 429 à qui va vite ; en attendant son `retry-after`, 17 photos et 4 planches gravées regardées. L'élévation de 1880 calée sur la largeur du relevé (67,9 m) donne la scène à 58 m, comme le relevé.
+- **Axe** : le contour OSM est symétrique à 0,5 m près autour de (62,94 ; 348,41), cap -62,39 dans le repère du lieu ; il tombe sur le trottoir sud du boulevard.
+- **Essais** : baies de 1,9 m (élévation, encadrement compris) ramenées à 1,45 m d'après les photos ; moulures, chaînes et vitres adoucies deux fois ; l'atlas se range pied en haut comme celui des magasins.
+- **Dépendance de construction** : `havre` relit le repli de `haussmann`. Rebâti, il change de 7 triangles de ton ; pas commité ici.
+- **Fusion de T453** avant de rendre : paquet `haussmann` v6 (la v5 avait été prise par les deux branches ; le base64 de la mienne épelait en plus un nom interdit par hasard).
+- **Appels par vue**, même sonde, avant et après : (281, 1107, -48) 39 et 40 ; (302, 1093, -48) 36 et 37 ; (262, 1098, -34) 42 et 43 ; (300, 1106, -76) 47 et 47. Triangles : +427 dans chacune.
+- **Paquets** `tronchet` et `royale` rebâtis après lui : identiques à l'octet.
+- **Non lancé** : tout essai de rendu ; temps d'image non mesuré ; rien sur iPhone ni de nuit.
 ## T444 — Audit du chargement initial (26 déc., orchestrateur et builder, mesures seulement, aucun code du jeu changé)
 
 Demande du propriétaire : plus de 30 s, voire une minute, avant de jouer (JOUER, première visite, données du site effacées). `origin/main` 2136ab68 comparé à 1f921fd (23 déc.).
@@ -6698,3 +6710,16 @@ Sur une machine plus calme, plus tôt dans la journée et avant les derniers cha
 - Correction : script `zoom` en tête d'`index.html` (seconde tape à moins de 500 ms annulée, clic refait), `touch-action:pan-y` sur les crédits, sortie par pincement si la page est déjà agrandie. `gesturestart` a quitté `input.ts`.
 - Essai : `zoom.test.ts`, 7 cas, dont 5 échouent sur l'ancienne page. Sonde Chromium tactile, avant et après : mêmes nombres d'appuis (deux sur POING et PIED), de clics sur les boutons (AUTRE pseudo ×3 : 3 clics), même focus et même saisie du pseudo. Chromium ne montre pas le zoom de Safari.
 - Page : 4 023 115 → 4 025 630 octets. Aucun changement de dessin.
+## T454 — Le boulevard Haussmann vers l'ouest, relevé et brouillon (26 déc., builder, branche locale `lieu-augustin`)
+
+- Lieu `augustin`, paquet v1, hors du jeu. Relevé : `docs/details-augustin.md` ; brouillon, chiffres et conditions du raccord : `docs/lieux/augustin.md`.
+- Pièces communes : `brouillon.py` passe par une méthode `fermer_rue` (même dessin par défaut), `voisin.elaguer` ignore les enfants `horsJeu`. `haussmann` et `havre` rebâtis depuis un relevé du jour avec et sans ces changements : empreintes identiques (2188c37f…, 0210e877…).
+- Portes essayées sur `defautsChaine` avec l'aire de `haussmann` prolongée : 40, 55 et 60 m à l'ouest du carrefour refusées (56 à 67 m de la porte de la rue du Havre) ; 66, 72, 100 et 175 m acceptées pour celle-ci ; aire pleine largeur au carrefour refusée (`havre` et `haussmann` se voient).
+- Aucune suite de rendu lancée ; sonde `lieu.mjs --vue` seule.
+## T453 — Gare Saint-Lazare : portes, verre qui reflète, les deux œuvres des cours (26 déc., builder-visual, branche locale `t453-gare`)
+
+- **Reflets.** Essayer la carte d'environnement (`t38-vitres`) ne suffit pas sur une vitre plane : un seul ton de ciel, presque immobile. Retenu : baie percée et panneau peint de l'immeuble d'en face posé derrière à la distance du miroir, vitre à demi fondue devant (`vitrage.py`, `docs/lieux/havre.md`, `lumiere.md`). Le relief des ouvrants et des œuvres rétrécit vers un point caché (`PIVOT`), pas vers le sol : les boîtiers glissaient sinon le long de la pile entre 19 et 24 m.
+- **Œuvres.** Première demande : deux créations à la place des œuvres protégées ; changée en cours de route par le propriétaire (« On les met quand même »). Rien d'original n'avait été commencé.
+- **Mesuré** (`node test/lieu.mjs havre`, v4 → v5) : triangles au pire 55 071 → 56 969 (95 %) ; appels 30 → 34 ; octets 1 444 100 → 1 606 424 (77 %) ; textures 21,1 → 22,1 Mio sur 24 (92 %). Barrières et potelets de bout de rue allégés pour cela.
+- **Témoins.** `havre.test.mjs` : à travers un trumeau la pierre arrête le rayon ; sans son solide, l'œuvre se traverse. `t442.test.mjs` lit aussi le maillage de verre, les arcades de l'hôtel n'étant plus peintes sur le mur.
+- **Non vérifié** : temps d'image (verre fondu en deux appels, plein écran à 3 m des portes), iPhone, nuit, à plusieurs ; `regression`, `multi`, `ab`, `perf` non lancés.

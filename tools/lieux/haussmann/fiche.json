@@ -2,7 +2,7 @@
   "//": "Boulevard Haussmann (T385, docs/details-haussmann.md). Dessiné dans son repère : y le long du boulevard vers l'est (cap 14,2°), x vers le sud ; toutes les cotes de `style` y sont, sauf `passerelles` et `silhouettes`, en mètres du jeu.",
   "rang": 4,
   "paquet": {
-    "version": 4,
+    "version": 6,
     "constructeur": "brouillon",
     "releve": {
       "bbox": [
@@ -375,15 +375,11 @@
             ]
           ],
           "genre": "opera",
-          "haut": 30,
-          "scene": [
-            88,
-            361,
-            -62.4,
-            44,
-            26,
-            44,
-            56
+          "haut": 25,
+          "axe": [
+            62.94,
+            348.41,
+            -62.39
           ]
         }
       ],
@@ -637,7 +633,6 @@
       "repli-murs",
       "repli-murs-dos",
       "repli-murs-b",
-      "repli-murs-dos-b",
       "repli-arbres",
       "repli-eglise",
       "repli-sol"
