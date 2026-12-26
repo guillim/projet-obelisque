@@ -93,11 +93,14 @@ await p.evaluate(() => { window.vue = [8, 5, 34, 34, 6, -4, 55]; }); await img('
 const tr = await p.evaluate(() => { const g = window.__game, m = g.scene.getObjectByName('noel-traineau'); window.vue = null; const l = []; for (let i = 0; i < 9; i++) { pas(400); g.render(true); l.push(m.getWorldPosition(m.position.clone()).toArray().map(x => Math.round(x))); } return l; });
 ok('le traîneau fait le tour de la place, au-dessus des toits', tr.every(q => q.every(Number.isFinite)) && Math.max(...tr.map(q => q[0])) - Math.min(...tr.map(q => q[0])) > 30, tr);
 
-// retour par la vraie cabine : rien ne suit sur la place de jour
+// retour par la vraie cabine, en pleine course : rien ne suit sur la place de jour
+const av = await p.evaluate(() => { const g = window.__game; g.lancerStade(3); pas(310); film(4); return { ph: g.stade().moi.ph, hud: document.getElementById('stade').classList.contains('on') }; });
 const r = await p.evaluate(() => { const g = window.__game; devant(0.66); film(12); const bouton = document.getElementById('enter').textContent; g.enter(); film(620, () => g.passage().monde === 'jour' && g.passage().e === null); film(8); const e = g.noel(); return { bouton, monde: g.passage().monde, solides: e.solides, neige: e.neige, equip: g.glisse().equip, restes: g.scene.getObjectByName('noel-lisses').visible, circulation: g.ai.filter(a => Math.abs(a.st.x) < 200).length, outils: Object.values(g.glisse().outils).reduce((a, x) => a + x, 0) }; });
 ok('retour à Paris : plus rien de Noël, la circulation reprend', r.bouton.includes('RETOUR') && r.monde === 'jour' && r.solides === 0 && r.neige === 0 && r.equip === 0 && !r.restes && r.circulation > 5 && r.outils === 0, r);
 const ap = await p.evaluate(() => ({ hud: getComputedStyle(document.getElementById('biathlon')).display, anneau: getComputedStyle(document.getElementById('anneau')).display, corps: [...document.body.classList].filter(c => ['vise', 'courseski', 'skieur', 'noel', 'ecole', 'manege'].includes(c)), genants: window.__game.glisse().absents }));
 ok('quitter Noël efface son affichage', ap.hud === 'none' && ap.anneau === 'none' && !ap.corps.length && ap.genants === 0, ap);
+const st = await p.evaluate(() => ({ ph: window.__game.stade().moi.ph, hud: document.getElementById('stade').classList.contains('on'), corps: document.body.classList.contains('stade') }));
+ok('quitter Noël en pleine course arrête la course et efface son affichage', av.ph === 'ski' && av.hud && st.ph === 'non' && !st.hud && !st.corps, { av, st });
 ok('retour : les matériaux ont repris leur programme de jour', await p.evaluate(() => { let n = 0; window.__game.scene.traverse(o => { for (const m of [o.material].flat()) if (m?.defines?.NEIGE) n++; }); return n === 0; }));
 ok('aucune erreur de page', errs.length === 0, errs);
 await b.close(); process.exit(bad ? 1 : 0);

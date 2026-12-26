@@ -2,7 +2,7 @@
 // synthétisé ; rien ne joue tant que le son n'est pas débloqué (audio.ts).
 import { coupures, sonCommun as sons } from './audio';
 
-let boite: GainNode | null = null, prochaine = 0, rang = 0, air = 0, C: ReturnType<typeof sons> = null;
+let boite: GainNode | null = null, prochaine = 0, rang = 0, battue = 0, air = 0, C: ReturnType<typeof sons> = null;
 function commun(): ReturnType<typeof sons> { if (!C && (C = sons())) coupures.push(() => { if (boite) boite.gain.value = 0; }); return C; }
 
 // [demi-tons depuis do4, durée en temps] ; basse : une par mesure
@@ -14,10 +14,12 @@ export const AIRS: Air[] = [
   { t: 0.4, mesure: 3, notes: [[0, 1], [5, 0.75], [5, 0.25], [5, 1.5], [7, 0.5], [9, 0.75], [9, 0.25], [9, 1.5], [9, 0.5], [7, 0.5], [9, 0.5], [10, 1], [4, 1], [7, 1], [5, 2]], basse: [5, 5, 0, 5] }];
 /** Une lame qui tinte à l'instant a : la note et sa résonance. */
 function tinte(demi: number, a: number, v: number, d: number): void { const ctx = C!.ctx; for (const [r, k, q] of [[1, 1, 1], [3.01, 0.22, 0.4]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 523.25 * 2 ** (demi / 12) * r; g.gain.setValueAtTime(0.0001, a); g.gain.linearRampToValueAtTime(v * k, a + 0.004); g.gain.exponentialRampToValueAtTime(0.0002, a + d * q); o.connect(g).connect(boite!); o.start(a); o.stop(a + d * q); } }
-/** Un temps de l'air en cours : sa note, et au début toute sa basse. */
+/** Une note de l'air en cours, et la basse des mesures qui commencent pendant qu'elle dure : une mesure à la fois, à l'horloge de la mélodie, qu'un à-coup
+ *  recale donc avec elle. */
 function joue(): void {
-  const A = AIRS[air], [h, n] = A.notes[rang]; if (rang === 0) A.basse.forEach((q, m) => { const o = m * A.mesure + (air === 2 ? 1 : 0); for (let k = 0; k < A.mesure; k++) tinte((k ? q + (k % 2 ? 4 : 7) : q) - 12, prochaine + (o + k) * A.t, k ? 0.13 : 0.3, 0.9); });
-  tinte(h + 12, prochaine, 0.42, 1.5); prochaine += n * A.t; if (++rang >= A.notes.length) { rang = 0; air = (air + 1) % AIRS.length; prochaine += 2.4; }
+  const A = AIRS[air], [h, n] = A.notes[rang], leve = air === 2 ? 1 : 0;   // « Mon beau sapin » part d'une levée
+  A.basse.forEach((q, m) => { const o = m * A.mesure + leve - battue; if (o >= 0 && o < n) for (let k = 0; k < A.mesure; k++) tinte((k ? q + (k % 2 ? 4 : 7) : q) - 12, prochaine + (o + k) * A.t, k ? 0.13 : 0.3, 0.9); });
+  tinte(h + 12, prochaine, 0.42, 1.5); prochaine += n * A.t; battue += n; if (++rang >= A.notes.length) { rang = battue = 0; air = (air + 1) % AIRS.length; prochaine += 2.4; }
 }
 /** À chaque image : la boîte à musique s'entend à `vol` (0 : rien n'est programmé). Un air après l'autre, un silence entre deux. */
 export function boiteMusique(vol: number): void {

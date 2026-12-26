@@ -12,6 +12,8 @@ import { nearCrowd, SPEC_N, SPEC_R } from '@shared/concert';
 import type { Pose } from '../people';
 import { thud } from '../audio';
 import { enNoel } from '../decor/noel';
+import { surPiste } from '@shared/vitesse';
+import { setDeuxRoues } from './noel';
 import { ai, allCarStates, crowd, DT, meBody, PED_N, peds, shown, specPos, walker, world } from './monde';
 import { setShake, shake } from './etat';
 import { remotes } from './reseau';
@@ -24,6 +26,7 @@ import { enTir } from './biathlon';
 
 const RUE = makeDeuxRoues(world.props);
 export const trotts = [...makeTrotts(), ...makeParc(), ...RUE], maTrott = makeMonture();
+setDeuxRoues(trotts);
 /** Heurter quelqu'un : au-delà de V_HEURT on titube tous les deux, au-delà de V_TOMBE on tombe (m/s). */
 export const V_HEURT = 3, V_TOMBE = 5;
 const gens: number[] = [];
@@ -170,6 +173,8 @@ export function pasTrotts(): void {
     const t = trotts[i], g = glisses[i];
     g.x *= 0.85; g.y *= 0.85;
     if (t.prise || t.garee) continue;
+    // laissé sur la piste de vitesse : il rentre chez lui, sinon il barre la course
+    if (enNoel() && surPiste(t.x, t.y, 2)) rendre(t, chezElle(t));
     // l'hiver, ceux de la place restent où ils sont, pris dans la glace ; laissé dans le jardin (le stade), chacun rentre
     if (t.genre >= G_SCOOTER) { if (enNoel() && t.x > 100) rendre(t, chezElle(t)); veillerZone(t); } else veillerZone(t, t.genre > 0 && enNoel()); if (t.absente) continue;
     for (let c = 0; c < allCarStates.length; c++) {

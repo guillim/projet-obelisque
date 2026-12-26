@@ -52,7 +52,7 @@ import { courir } from './sprint';
 import { enManege } from './foire';
 import { enNoel } from '../decor/noel';
 import { placerElephants, stepElephants } from './elephants';
-import { garerCirculation, gelee, marche, pasGlisse, patiner, retenir } from './noel';
+import { garerCirculation, gelee, marche, pasGlisse, patiner, retenir, pieceCachee } from './noel';
 import { enTir, stepBiathlon } from './biathlon';
 import { guider, pasStade } from './stade';
 
@@ -236,9 +236,9 @@ export function step(): void {
   pasVieZone();
   const dort = fouleDort(); if (!dort || vieLa()) stepConcert(!dort);   // T193 : au fond d'une zone, personne de la place n'est plus à portée de vue
   // Pièces d'or
-  if (coinDoneAt) { if (nowMs > coinDoneAt + 6000) { coinDoneAt = 0; coinCount = 0; coinGot.fill(false); COINS.forEach((_, i) => coins.show(i, true)); } }
+  if (coinDoneAt) { if (nowMs > coinDoneAt + 6000) { coinDoneAt = 0; coinCount = 0; coinGot.fill(false); COINS.forEach((_, i) => coins.show(i, !pieceCachee(i))); } }
   else if (mode === 'car' || !aloft(meBody.fly)) { const me3 = mode === 'car' ? cars[driving].s : walker, reach = mode === 'car' ? 2.4 : 1.3;
-    for (let i = 0; i < COINS.length; i++) { if (coinGot[i] || Math.abs(COINS[i][0] - me3.x) > reach || Math.abs(COINS[i][1] - me3.y) > reach) continue;
+    for (let i = 0; i < COINS.length; i++) { if (coinGot[i] || pieceCachee(i) || Math.abs(COINS[i][0] - me3.x) > reach || Math.abs(COINS[i][1] - me3.y) > reach) continue;
       coinGot[i] = true; coins.show(i, false); if (!coinCount++) coinT0 = nowMs;
       if (coinCount === COINS.length) { coinDoneAt = nowMs; const t = (nowMs - coinT0) / 1000; if (coinBest === null || t < coinBest) { coinBest = t; try { localStorage.setItem('obelisque.coins', String(t)); } catch { /* ignoré */ } } ding(true); } else ding(); } }
   // pas propre à chaque action, puis ses touches (jeu/actions/)

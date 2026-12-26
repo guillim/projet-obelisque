@@ -9,6 +9,7 @@ import type { Factice } from './monde-factice';
 
 const rien = vi.hoisted(() => () => {});
 const H = vi.hoisted(() => ({ n: 0, couper: () => { H.n++; } }));
+vi.hoisted(() => { (globalThis as { addEventListener?: unknown }).addEventListener ??= () => {}; });
 vi.hoisted(() => {
   const contexte = (): unknown => { const e: Record<string, unknown> = {}, donnees = (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), degrade = () => ({ addColorStop() { /* rien */ } });
     const m: Record<string, unknown> = { getImageData: donnees, createImageData: (w: number, h: number) => donnees(0, 0, w, h), createRadialGradient: degrade, createLinearGradient: degrade, measureText: () => ({ width: 10 }) };
@@ -57,6 +58,20 @@ Object.assign((M as unknown as { body: object }).body, { classList: { add: rien,
     ];
     for (const [nom, f] of l) { const o = objets(() => { t += 1 / 60; setNowMs(t * 1000); f(); }, 200); console.log(`${nom} : ${o.parAppel.toFixed(2)} objets par image (${o.ou})`); expect.soft(o.parAppel, nom).toBeLessThan(SEUIL); }
     const outils = jeu.etatGlisse().outils as Record<string, number>; for (const k of ['noel-ski', 'noel-baton', 'noel-patin', 'noel-bonnet', 'noel-gangue']) expect(outils[k], k).toBeGreaterThan(0);   // témoin : tout a bien été posé
+  });
+  it('course : l’affichage ne cherche plus ses nœuds et ne recompose le classement que quatre fois par seconde', async () => {
+    const S = await import('../src/jeu/stade'), vu = { cherche: 0, ecrit: 0 };
+    const noeud = (): Record<string, unknown> => { const n: Record<string, unknown> = { style: {}, dataset: {}, textContent: '', childElementCount: 0, classList: { add: rien, remove: rien, toggle: rien, contains: () => false }, append: rien, addEventListener: rien }; let h = ''; Object.defineProperty(n, 'innerHTML', { get: () => h, set: (v: string) => { h = v; vu.ecrit++; } }); n.querySelector = () => { vu.cherche++; return noeud(); }; return n; };
+    const doc = (globalThis as { document: unknown }).document;
+    Object.assign((M as unknown as { body: object }).body, { classList: { add: rien, remove: rien, toggle: rien } });
+    (globalThis as { document: unknown }).document = { createElement: noeud, head: { append: rien }, body: { append: rien } };
+    try {
+      setNowMs(1000); Object.assign(M.walker, { x: 19.2, y: 0, h: 1.57 }); S.lancer(3); expect(S.enCourseStade()).toBe(true);
+      let t = 1000; const image = () => { t += 1000 / 60; setNowMs(t); S.pasStade(); S.hudStade(); };
+      for (let i = 0; i < 360; i++) image();
+      const cherche = vu.cherche; vu.ecrit = 0; for (let i = 0; i < 240; i++) image();
+      expect(vu.cherche).toBe(cherche); expect(vu.ecrit).toBeGreaterThan(8); expect(vu.ecrit).toBeLessThan(20);
+    } finally { S.abandonnerStade(); (globalThis as { document: unknown }).document = doc; }
   });
   it('carabine épaulée, le selfie en cours est coupé à chaque pas ; baissée, non', () => {
     H.n = 0; biathlon.stepBiathlon(); expect(H.n).toBe(0); biathlon.T.on = true; biathlon.stepBiathlon(); expect(H.n).toBe(1); biathlon.T.on = false;

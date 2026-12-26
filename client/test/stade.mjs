@@ -1,5 +1,5 @@
 // Stade de biathlon des Tuileries (règles : shared/stade.ts) : menu, mass start entière jouée au stick et au bouton, tir, anneau, schuss, bosses,
-// classement ; un tour de sprint image par image pour les budgets ; le scooter des neiges passe la double boucle ; le retour rend Paris intact.
+// classement ; un tour de sprint image par image pour les budgets ; le scooter des neiges passe la double boucle.
 // Usage : node test/stade.mjs → ../qa/stade-*.jpg ; environ deux minutes.
 import { lancer } from './navigateur.mjs';
 const b = await lancer();

@@ -227,3 +227,13 @@ export function stepRival(r: Rival, e: Epreuve, autres: readonly Voisin[], moi: 
  
   if ((r.ph as Phase) !== 'tir') poserRival(r, e); return ev;
 }
+
+export interface Record_ { t: number; passages: number[]; place?: number }
+/** Les records relus du téléphone : un texte abîmé, `null` ou une entrée bancale sont oubliés, jamais suivis. */
+export function lireRecords(texte: string | null): Record<string, Record_> {
+  const out: Record<string, Record_> = {}, fini = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v);
+  let o: unknown = null; try { o = JSON.parse(texte ?? 'null'); } catch { /* ignoré */ }
+  if (!o || typeof o !== 'object') return out;
+  for (const [id, v] of Object.entries(o)) { const r = v as Partial<Record_> | null; if (r && fini(r.t) && Array.isArray(r.passages) && r.passages.every(fini) && (r.place === undefined || fini(r.place))) out[id] = { t: r.t!, passages: r.passages, ...(r.place === undefined ? {} : { place: r.place }) }; }
+  return out;
+}

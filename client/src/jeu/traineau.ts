@@ -29,7 +29,7 @@ export function monterTraineau(): void {
   if (abord || !enNoel()) return; const u = depuisArret(heureTraineau(nowMs / 1000)); if (u < ARRET - 1.4) avancerTraineau(ARRET - 1.4 - u);
   abord = true; parti = yeux = false; duree = lacet = assiette = 0; fov = camera.fov; walker.vx = walker.vy = 0; placer(HALTE.x + 2.6, HALTE.y - 2, Math.PI); setAbri(true); setVerrou(true); setAilleurs(true); body.classList.add('manege'); body.dataset.manege = '9'; hohoho();
 }
-export function quitterTraineau(): void { if (!abord) return; abord = false; setAbri(false); setVerrou(false); setAilleurs(false); body.classList.remove('manege'); delete body.dataset.manege; }
+export function quitterTraineau(): void { if (!abord) return; abord = false; walker.vx = walker.vy = 0; setAbri(false); setVerrou(false); setAilleurs(false); body.classList.remove('manege'); delete body.dataset.manege; }
 export const descendreTraineau = (): void => { if (abord) fondu(quitterTraineau); };
 export const vueTraineau_ = (): void => { yeux = !yeux; };
 /** Du menu GLISSE : au bord de sa piste, où il arrive dans quelques secondes. */

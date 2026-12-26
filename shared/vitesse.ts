@@ -19,7 +19,7 @@ export const LAMES = { tient: 11.5, chasse: 0.45 };
 /** Vitesse de côté (m/s, vers l'extérieur) à la vitesse v dans une courbe (1/m) ; penché à la corde (tenir : 0 à 1), on en tient davantage. */
 export const chasse = (v: number, courbe: number, tenir: number) => Math.max(0, v * v * courbe - LAMES.tient * (1 + 0.25 * tenir)) * LAMES.chasse;
 /** Réverbère ou poteau de la place planté dans le couloir ou à son bord : il s'en va le temps du monde de Noël (Paul, 26 déc. : « vite, le lampadaire de la piste de vitesse »). */
-export function surPiste(x: number, y: number): boolean { for (let s = 0; s < ANNEAU_GLACE.L; s += 0.5) { sur(ANNEAU_GLACE, s, P); if (det.hypot(P.x - x, P.y - y) < COULOIR.demi + 1) return true; } return false; }
+export function surPiste(x: number, y: number, m = 1): boolean { const k = det.hypot(x / COULOIR.rx, y / COULOIR.ry); if (k < 0.65 || k > 1.45) return false; for (let s = 0; s < ANNEAU_GLACE.L; s += 0.5) { sur(ANNEAU_GLACE, s, P); if (det.hypot(P.x - x, P.y - y) < COULOIR.demi + m) return true; } return false; }
 const P = { x: 0, y: 0, h: 0 };
 /** Pendant la course, les autres patineurs restent à l'intérieur : ramène (x, y) dans l'ellipse libre. */
 export function rentrer(q: { x: number; y: number }): void { const a = COULOIR.rx - 2.9, b = COULOIR.ry - 2.9, k = det.hypot(q.x / a, q.y / b); if (k > 1 && det.hypot(q.x / (PATINOIRE.rx + 1), q.y / (PATINOIRE.ry + 1)) < 1) { q.x /= k; q.y /= k; } }

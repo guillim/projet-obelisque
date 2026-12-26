@@ -304,6 +304,8 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 26 Dec, builder, T510: PRs #224 (biathlon) and #232 (speed skating) merged into one branch, review findings fixed; detail in `PROGRESS.md`. B818, B819 opened.
+
 - 24 déc. — builder-visual — T246 relue (« prête à fusionner », PR #108), suites de la revue faites sur `t246-suite` ; `--fast` seulement, aucun test de rendu, pas de `multi`, pas vue sur iPhone. B544 et B545 restent.
 - 24 déc. — builder-visual — T245 relue, dernière passe faite, prête à fusionner (`t245-personnes-finitions`) : un coureur ne traverse plus qui attend à la file, public du concert avec son ombre, B513 réglé ; `--fast` seulement, aucun test de rendu, pas de `multi`, pas vue sur iPhone. B176, B365 et B163 restent ouverts.
 - 24 déc. — builder-visual — T244 relue, dernière passe faite, prête à fusionner (`t244-reflets-fumee`) : arrivée de la photo ramenée au niveau de `main`, plus de crochet de la moto, traces finies en fondu et effacées au changement de monde ; `--fast` seulement, aucun test de rendu, pas vue sur iPhone. Reste B540.
