@@ -66,7 +66,7 @@ export function coulisses(P: MP[]): void {
   // l'obélisque et le disque du soleil vus à travers la toile
   { const y = yd - 0.016, o = teinte(0x8f8798), ux = fx + 2.35; dos.quad([ux - 0.27, y, top + 1.05], [ux + 0.27, y, top + 1.05], [ux + 0.19, y, top + 4.55], [ux - 0.19, y, top + 4.55], o); dos.quad([ux - 0.19, y, top + 4.55], [ux + 0.19, y, top + 4.55], [ux, y, top + 4.89], [ux, y, top + 4.89], o);
     dos.pan(ux - 0.44, ux + 0.44, top + 0.1, top + 1.05, y, melange(o, gris, 0.5), o);
-    const s = teinte(0xf0cf9a), R = 14; for (let k = 0; k < R; k += 2) { const p = (i: number): P3 => { const a = i / R * 2 * Math.PI; return [fx + 5.75 + 1.3 * Math.cos(a), y, top + 3 + 1.3 * Math.sin(a)]; }; dos.quad([fx + 5.75, y, top + 3], p(k), p(k + 1), p(k + 2), s); } }
+    const s = teinte(0xf0cf9a), R = 32; for (let k = 0; k < R; k += 2) { const p = (i: number): P3 => { const a = i / R * 2 * Math.PI; return [fx + 5.75 + 1.3 * Math.cos(a), y, top + 3 + 1.3 * Math.sin(a)]; }; dos.quad([fx + 5.75, y, top + 3], p(k), p(k + 1), p(k + 2), s); } }
   // ombres des tubes sur la toile (le soleil vient de l'arrière, à gauche) puis l'échafaudage lui-même
   const ye = ty - 0.23, MONTANTS = [x0 + 1.7, x0 + 3.9, x0 + 6.1, x0 + 8.3], LISSES = [top + 1.7, top + 3.45, top + 5.2];
   { const y = yd - 0.032, o = teinte(0x77726c); for (const x of MONTANTS) dos.pan(x + 0.09, x + 0.145, top, top + TOILE.h - 0.1, y, o); for (const z of LISSES) dos.pan(fx, fx + TOILE.l, z - 0.12, z - 0.07, y - 0.014, o); }

@@ -6592,3 +6592,15 @@ Décisions, règles et limites : `personnages.md` (T437, deux paragraphes) ; co�
 - **Damier de Noël à (31, 2)** : présent sur la base ; c'est la ligne de départ du tour (`casesDepart`), vue à travers la glace, pas le dallage : B798.
 - **Essais adaptés** : `lumiere`, `t200` (la mesure à l'écran, prise sous la teinte 13, est ramenée à la teinte livrée), `t291`, `t295`, `t396`. Aucun essai de rendu lancé.
 - Suite, trouvée à l'intégration : `defines` passé en paramètre est ignoré par Three.js sur un matériau Lambert (avertissement en console), le sol lointain restait donc en plein soleil au bord d'une place à l'ombre. `surPlat` pose la marque après construction, sur le sol lointain et le groupe « aplats » (avenue, pelouses) ; la chaussée de la rue Royale, déjà à l'ombre de ses immeubles, n'en reçoit pas. Essai ajouté dans `t436.test.ts`. Six vues de bord regardées avant et après : pas de couture.
+
+## T443 — La scène du concert et les objets du festival tiennent de près (26 déc., builder-visual, branche `t443-scene-festival`)
+
+- **Scène** (`concert-coulisses.ts`, appelé en fin de `stageGeo`) : 3 374 → 4 960 triangles, dans le maillage des ornements (aucun appel). Dos : doublure claire où transparaissent le soleil et l'obélisque de l'affiche, échafaudage, câbles, réglettes, armoires, caisses, pieds. Devant : rideaux noués, barres lumineuses, batterie, lignes d'enceintes. Entretoises des tours à 3 pans au lieu de 4. L'affiche n'est pas touchée.
+- **Mosaïque** : dos en enduit clair sur ossature galvanisée ; la face avant garde le ton des joints.
+- **Public de la scène-son** (`decor/public-nuit.ts`) : les 24 silhouettes (3 456 triangles réécrits à chaque image) remplacées par les corps de la foule du concert. Premier essai avec les sept modèles : +3 à +5 appels au pied de la scène ; avec quatre modèles, dont deux au niveau fin : +1.
+- **Cyclistes** : traits à trois dimensions et corps plein de 108 triangles ; les traits s'affinent de près. **Éléphants** : ovale opaque retiré, taches douces de la nappe commune.
+- **Allocation** : neuf nombres passés à une fonction non fondue faisaient 40 objets par image (`alloc-nuit`) ; les membres lisent un tableau, 0,37 depuis.
+- **Coût (émulation, appels / triangles, avant → après).** Jour : devant 81 / 226 486 → 77 / 228 287, derrière 77 / 127 973 → 77 / 129 612, loin 72 / 121 964 → 72 / 123 365. Nuit : devant 85 / 227 721 → 81 / 229 554, derrière 84 → 84 (+1 663), public 72 / 101 193 → 73 / 111 068, vélos 86 → 86 (+771), éléphant 93 → 93 (+1 611). Les 4 appels de moins devant la scène : cause non cherchée, à ne pas compter comme un gain. Page 4 023 101 → 4 028 0XX octets contre `origin/main`.
+- **Plafonds** (`t391`, `t432`) tenus sans les relever : nuit 201 549, 165 399, 226 864 et 205 917, 216 327, 200 483, 222 202 ; Noël 207 535 et 209 759.
+- **Essais** : `t443.test.ts`, neuf ; les trois du dos de la scène et de la mosaïque échouent sur l'ancien code (vérifié).
+- **Non lancés** : tout essai de rendu. Non mesuré : temps d'image, iPhone.
