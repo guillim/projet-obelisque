@@ -328,12 +328,9 @@ const SUFFIXE = /\|devant1?/g, suffixe = (m: THREE.Material) => (trame(m) ? '|de
 // Programmes nés pour un matériau inscrit, dont le jumeau reste à demander : matériau, ses `defines` et sa variante à la naissance
 const file: { m: Mat; defines: Record<string, unknown> | undefined; trame: boolean; essais: number }[] = [];
 let jumelage = false, neuf = false, attente = 0;
-// Matériaux dont la variante tramée est née pendant `avecTrame` (toute la scène demandée d'un coup, au chargement), jusqu'à l'image suivante
-let entiere: Set<Mat> | null = null, dansTrame = false;
 const memes = (a: Record<string, unknown> | undefined, b: Record<string, unknown> | undefined) => JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
 function naissance(m: Mat): void {
   if (jumelage || !connus.has(m)) return;
-  if (dansTrame && trame(m)) entiere?.add(m);
   for (let i = 0; i < file.length; i++) if (file[i].m === m && file[i].trame === trame(m) && memes(file[i].defines, m.defines)) return;
   file.push({ m, defines: m.defines ? { ...m.defines } : undefined, trame: trame(m), essais: 0 }); neuf = true;
 }
@@ -399,9 +396,8 @@ export const tramable = (m: THREE.Material): boolean => connus.has(m);
 /** Le temps de `f`, tous les inscrits portent la variante tramée (ou l'ordinaire) : compilation et image forcée du chargement. */
 export function avecTrame<T>(on: boolean, f: () => T): T {
   const avant = inscrits.map(trame);
-  if (on) entiere = new Set(); dansTrame = on;
   inscrits.forEach(m => marquer(m, on));
-  try { return f(); } finally { dansTrame = false; inscrits.forEach((m, i) => marquer(m, avant[i])); }
+  try { return f(); } finally { inscrits.forEach((m, i) => marquer(m, avant[i])); }
 }
 
 const ESSAIS = 40, PATIENCE = 15, parMat = new Map<THREE.Material, THREE.Mesh[]>(), sorte = (o: THREE.Mesh) => { const im = o as THREE.InstancedMesh, g = o.geometry;
@@ -411,8 +407,6 @@ const ESSAIS = 40, PATIENCE = 15, parMat = new Map<THREE.Material, THREE.Mesh[]>
  *  ne porte encore (photos en cours de pose, zone en chantier) attend : un essai toutes les `PATIENCE` images, `ESSAIS` au plus.
  *  Rien quand la file est vide. */
 export function jumeler(renderer: THREE.WebGLRenderer, camera: THREE.Camera, scene: THREE.Scene, budget = 3): number {
-  // T456 : au chargement les deux variantes de toute la scène viennent d'être demandées, l'une après l'autre : rien à redemander
-  if (entiere) { const e = entiere, deux = file.filter(a => e.has(a.m) && file.some(b => b.m === a.m && b.trame !== a.trame && memes(a.defines, b.defines))); entiere = null; for (const a of deux) file.splice(file.indexOf(a), 1); }
   if (!file.length || (!neuf && ++attente % PATIENCE !== 0)) return 0;
   const t0 = performance.now(); let faits = 0; neuf = false;
   parMat.clear(); for (let i = 0; i < file.length; i++) parMat.set(file[i].m, []);

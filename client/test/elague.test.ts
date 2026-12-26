@@ -8,6 +8,7 @@ import { preparer } from './nuanceurs';
 
 const blocs = THREE.ShaderChunk as unknown as Record<string, string>, AVANT = { ...blocs };
 let E: typeof import('../src/elague'), taille = 0;
+const MESURE = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.T456_MESURE;
 beforeAll(async () => {
   E = await import('../src/elague');
   const M = await import('../src/jeu/monde'), D = await import('../src/decor/devant');
@@ -18,7 +19,7 @@ beforeAll(async () => {
   taille = PROGRAMMES.reduce((s, p) => s + p.vs.length + p.fs.length, 0);
 }, 120000);
 
-// mesuré le 26 déc. : 122 programmes, 3,96 M de caractères (130 et 9,8 M avant T456, même compte)
+// mesuré le 26 déc. : 122 programmes, 3,96 M de caractères (130 et 9,85 M avant T456, même compte)
 const PLAFOND = { programmes: 124, caracteres: 4_150_000 };
 
 const vivant = (s: string) => preparer(s).code.replace(/\s+/g, ' ').trim();
@@ -64,7 +65,7 @@ describe('T456 : les programmes du chargement ne regonflent pas', () => {
   // Au-dessus : un programme par matériau et par sorte de maillage (avec, sans instances ; avec, sans teinte d'instance), deux si le décor
   // peut cacher le joueur. Avant de relever un plafond, chercher à partager un matériau ou une sorte de maillage (docs/domaines/performance.md).
   it('nombre et taille', () => {
-    if ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.T456_MESURE) console.log(PROGRAMMES.length, 'programmes', taille, 'caractères');
+    if (MESURE) console.log(PROGRAMMES.length, 'programmes', taille, 'caractères');
     expect(PROGRAMMES.length).toBeGreaterThan(90);
     expect(PROGRAMMES.length).toBeLessThanOrEqual(PLAFOND.programmes);
     expect(taille).toBeLessThan(PLAFOND.caracteres);
