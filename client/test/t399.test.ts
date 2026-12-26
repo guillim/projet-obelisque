@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { groundAt, STATICS, staticGap, inWorld } from '@shared/world';
 import { deposer, ESPECE, type Depots } from '../src/decor/sol-depots';
 import { contourHumide, FLAQUES } from '../src/decor/sol-humide';
-import { materiauVivant, tuileFeuilles, vivantMesh, VIVANT } from '../src/decor/sol-vivant';
+import { CIEL_VU, EAU_GLSL, materiauVivant, REFLET_GLSL, tuileFeuilles, vivantMesh, VIVANT, VIVANT_GLSL } from '../src/decor/sol-vivant';
 import { NEIGE } from '../src/neige';
 
 let D: Depots; const AVANT = STATICS.length;
@@ -57,5 +57,18 @@ describe('T399 : ce qu une vue dessine', () => {
     for (const u of ['solOmbre', 'solSoleil', 'uSolCarte', 'uSolBande', 'solCarte', 'vivFeuilles']) expect(sh.uniforms[u], u).toBeDefined();
     for (const f of ['texture2D( uSolBande', 'solCuit = 1.0 - texture2D( solCarte, vS ).g', 'vivReflet( vM', 'mix( solOmbre, solSoleil, solReste )', 'gl_FragColor.rgb *= gl_FragColor.a']) expect(sh.fragmentShader, f).toContain(f);
     expect(sh.vertexShader).toContain('smoothstep( 27.0, 19.0'); expect(m.userData.nue).toBe(true); expect(m.depthWrite).toBe(false); });
-  test('la tuile de feuilles laisse du sol nu et ses rangs s étalent', () => { const t = tuileFeuilles(); let nu = 0; const rangs = new Set<number>(); for (let i = 3; i < t.length; i += 4) { if (!t[i]) nu++; rangs.add(t[i]); } const p = nu / (t.length / 4); expect(p).toBeGreaterThan(0.05); expect(p).toBeLessThan(0.7); expect(rangs.size).toBeGreaterThan(100); });
+  test('la tuile de feuilles : bords adoucis, un seul rang sous chaque bord, tons secs, presque pas de vert ni de rouge dans la palette', () => { const T = VIVANT.texels, t = tuileFeuilles(); let plein = 0, doux = 0, sauts = 0; const rangs = new Set<number>();
+    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const i = (y * T + x) * 4, k = (y * T + (x + 1) % T) * 4, a = t[i + 3]; rangs.add(t[i + 2]); if (a > 250) plein++; else if (a > 5) doux++; if (a > 250 && t[k + 3] < 5) sauts++; }
+    const p = plein / (T * T); expect(p).toBeGreaterThan(0.08); expect(p).toBeLessThan(0.5); expect(rangs.size).toBeGreaterThan(100);
+    // un bord franc (plein contre vide sans texel entre deux) ferait l escalier d avant : rare
+    expect(doux / plein).toBeGreaterThan(0.15); expect(sauts / plein).toBeLessThan(0.03);
+    const cols = [...VIVANT_GLSL.matchAll(/vec3\( (0\.\d+), (0\.\d+), (0\.\d+) \)/g)].map(m => m.slice(1).map(Number)).slice(0, 4); expect(cols.length).toBe(4); for (const [r, g, b] of cols) { expect(r).toBeGreaterThan(g); expect(g).toBeGreaterThan(b); expect(r / g).toBeLessThan(1.6); } });
+  test('l eau : réflexion de l eau vraie (0,3 à 13° au-dessus d elle), et le ciel lu dans la voûte', () => {
+    const m = /vivF = \( (0\.\d+) \+ (0\.\d+) \* fr \* fr \* fr \* fr \* fr \)/.exec(EAU_GLSL)!, f = (deg: number) => Number(m[1]) + Number(m[2]) * (1 - Math.sin(deg * Math.PI / 180)) ** 5;
+    expect(f(13)).toBeGreaterThan(0.26); expect(f(13)).toBeLessThan(0.34); expect(f(60)).toBeLessThan(0.03); expect(REFLET_GLSL).toContain('textureLod( vivCiel'); });
+  test('une flaque montre la voûte visible : celle du jour, puis celle de la nuit', () => { const S = new THREE.Scene(), v = (n: string) => { const o = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ map: new THREE.Texture() })); o.name = n; S.add(o); return o; }, j = v('ciel'), n = v('nuit-ciel'), m = vivantMesh(D, new THREE.MeshBasicMaterial()), c = new THREE.PerspectiveCamera(); n.visible = false;
+    const rendre = () => { m.mesh.onBeforeRender(null as never, S, c, null as never, null as never, null as never); return CIEL_VU.vivCiel.value; }; expect(rendre()).toBe(j.material.map); j.visible = false; n.visible = true; expect(rendre()).toBe(n.material.map); });
+  test('les pas de Noël : 28 à 30 cm, gauche et droite en alternance, dans l axe de la marche', () => { const P = D.lots.filter(l => l.noel && l.proche); expect(P.length).toBeGreaterThan(100); let alterne = 0, n = 0;
+    for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], d = Math.hypot(b.x - a.x, b.y - a.y); if (d > 1) continue; n++; if (D.k[D.idx[a.de] * 4 + 2] !== D.k[D.idx[b.de] * 4 + 2]) alterne++; expect(d).toBeGreaterThan(0.4); }
+    expect(alterne / n).toBeGreaterThan(0.95); const [, c0, r0, c1, r1] = /vec2\( (0\.05), 0\.0 \) \) \/ vec2\( (0\.\d+).*?vec2\( (-0\.\d+), 0\.0 \) \) \/ vec2\( (0\.\d+)/.exec(VIVANT_GLSL)!.map(Number), L = c0 + r0 - (c1 - r1); expect(L).toBeGreaterThanOrEqual(0.28); expect(L).toBeLessThanOrEqual(0.3); expect(VIVANT_GLSL).toContain('* neig )'); });
 });

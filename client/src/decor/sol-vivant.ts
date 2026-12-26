@@ -65,7 +65,7 @@ vec3 vivReflet( vec2 p, vec2 d, float e, float nuit ) {
 	ciel = toneMapping( ciel );
 	#endif
 	ciel = linearToOutputTexel( vec4( ciel, 1.0 ) ).rgb; ciel = mix( ciel, mix( vec3( 0.8, 0.86, 0.92 ), vec3( 0.13, 0.09, 0.19 ), nuit ), vivCielK );
-	ciel = mix( vec3( dot( ciel, vec3( 0.3, 0.59, 0.11 ) ) ), ciel, 0.6 );
+	ciel = mix( vec3( dot( ciel, vec3( 0.3, 0.59, 0.11 ) ) ), ciel, 0.6 - 0.35 * nuit ) * ( 1.0 - 0.5 * nuit );   // la nuit, l'horizon pourpre mêlé aux lampes faisait une tache rose
 	vec2 g = vec2( d.x > 0.0 ? 118.0 : -112.0, d.y > 0.0 ? 166.0 : -205.0 ), t2 = ( g - p ) / ( d + vec2( d.x > 0.0 ? 1e-4 : -1e-4, d.y > 0.0 ? 1e-4 : -1e-4 ) );
 	float t = min( t2.x, t2.y ), nord = step( t2.y, t2.x ) * step( 0.0, d.y ); vec2 q = p + d * t; float a = t2.x < t2.y ? q.y : q.x, z = t * e;
 	float feuilles = 8.5 + 7.0 * vivN( vec2( a * 0.13, 3.0 ) ) + 2.5 * vivN( vec2( a * 0.7, 9.0 ) ), pal = 24.5 * step( 13.0, abs( a ) ) * step( abs( a ), 92.0 );
@@ -115,7 +115,7 @@ export const EAU_GLSL = `#include <colorspace_fragment>
 	  float c = - vv.y; vec2 dd = normalize( vec2( vv.x + on * 0.6, - vv.z + on * 0.4 ) ); float e = max( c / sqrt( max( 1.0 - c * c, 1e-4 ) ) + on, 0.004 ), nuit = step( 1e-4, uSolNuit.w );
 	  float fr = 1.0 - clamp( c, 0.0, 1.0 ); vivF = ( 0.02 + 0.98 * fr * fr * fr * fr * fr ) * vivEau;
 	  vec3 r = vivReflet( vM, dd, e, nuit );
-	  if ( nuit > 0.5 ) { float av = max( - dot( vViewPosition.yz, uSolVue.xy ), 0.5 ); vec3 sb = texture2D( uSolBande, vec2( 0.5 - uSolVue.z * vViewPosition.x / av + on * 0.4, uSolVue.w / ( av + uSolVue.w ) ) ).rgb; r += sb * sb * 3.5; }
+	  if ( nuit > 0.5 ) { float av = max( - dot( vViewPosition.yz, uSolVue.xy ), 0.5 ); vec3 sb = texture2D( uSolBande, vec2( 0.5 - uSolVue.z * vViewPosition.x / av + on * 0.4, uSolVue.w / ( av + uSolVue.w ) ) ).rgb; r += sb * sb * 5.0 * vec3( 0.8, 0.95, 0.9 ); }
 	  gl_FragColor.rgb = r;
 	}`;
 const FIN_GLSL = `#include <fog_fragment>
