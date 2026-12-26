@@ -150,6 +150,7 @@ function villeTexture(): THREE.CanvasTexture {
 
 // ---------- Maillage à lumière cuite ----------
 const CASES = 32;   // secteurs d'azimut (11,25°) autour de la place
+const DETAIL = 1e6;
 export class Maille {
   p: number[] = []; u: number[] = []; c: number[] = []; i: number[] = [];
   /** T435 : couleur propre de chaque sommet, sans la lumière cuite du jour : ce qu'il faut pour le recuire sous la lune de Noël. */
@@ -159,8 +160,8 @@ export class Maille {
   private parts: [number, number, number][] = [[0, 0, 0]];   // [clé de tri, premier indice, premier sommet] de chaque objet
   constructor(readonly lum: (nx: number, ny: number, nz: number, pierre?: boolean) => V3) {}
   /** Début d'un objet en (x, y). Un objet est l'unité de tri et de visibilité : voir `geo`. `tard` : dessiné après les autres
-   *  objets de son secteur (sols). */
-  objet(x: number, y: number, tard = false): void { this.parts.push([Math.hypot(x, y) + (tard ? 5000 : 0), this.i.length, this.p.length / 3]); }
+   *  objets de son secteur (sols) ; `fin` (T495) : rangé après tout le reste, pour n'être dessiné que de près (`net` de `geo`). */
+  objet(x: number, y: number, tard = false, fin = false): void { this.parts.push([Math.hypot(x, y) + (tard ? 5000 : 0) + (fin ? DETAIL : 0), this.i.length, this.p.length / 3]); }
   /** Quad a, b, c, d en sens direct vu de dehors ; uv = [u0, v0, u1, v1] ; t : teinte ; kb, kt : assombrissement en bas, en haut ;
    *  `pierre` : pierre de taille claire, dont le soleil direct prend la teinte de T95 (`lum`). */
   quad(a: V3, b: V3, c: V3, d: V3, uv: readonly number[], t: V3, kb = 1, kt = 1, pierre = false): void {
@@ -193,7 +194,7 @@ export class Maille {
    *  au plus lointain, pour que le test de profondeur écarte tôt ce qui est caché) et les indices sont écrits deux fois de suite :
    *  tout arc de secteurs, même à cheval sur le dernier, est une seule plage à dessiner. Rend aussi, par secteur, sa plage et
    *  les sphères englobantes de ses objets (x, y, z, rayon). */
-  geo(secteurs = false): { geo: THREE.BufferGeometry; debut: number[]; spheres: number[][] } {
+  geo(secteurs = false): { geo: THREE.BufferGeometry; debut: number[]; spheres: number[][]; net: number } {
     const g = new THREE.BufferGeometry(), P = this.p;
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     this.suivre(g);
@@ -204,12 +205,12 @@ export class Maille {
       return { cle: q[0], a: q[1], b: fin[1], sph: [cx, (y0 + y1) / 2, cz, Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2], cas: secteurs ? Math.floor((Math.atan2(-cz, cx) / (2 * Math.PI) + 1) % 1 * CASES) % CASES : 0 }; })
       .filter(o => o.b > o.a).sort((o, q) => o.cas - q.cas || o.cle - q.cle);
     const idx: number[] = [], debut: number[] = [], spheres: number[][] = Array.from({ length: secteurs ? CASES : 1 }, () => []);
-    let cas = -1;
-    for (const o of objs) { while (cas < o.cas) { cas++; debut.push(idx.length); } for (let k = o.a; k < o.b; k++) idx.push(this.i[k]); spheres[o.cas].push(...o.sph); }
+    let cas = -1, net = 0;
+    for (const o of objs) { if (o.cle < DETAIL) net += o.b - o.a; while (cas < o.cas) { cas++; debut.push(idx.length); } for (let k = o.a; k < o.b; k++) idx.push(this.i[k]); spheres[o.cas].push(...o.sph); }
     while (debut.length < (secteurs ? CASES : 1)) debut.push(idx.length);
     const n = idx.length; debut.push(n);
     if (secteurs) { for (let k = 0; k < n; k++) idx.push(idx[k]); for (let k = 1; k <= CASES; k++) debut.push(n + debut[k]); }
-    g.setIndex(idx); return { geo: g, debut, spheres };
+    g.setIndex(idx); return { geo: g, debut, spheres, net };
   }
 }
 /** Repère local d'un volume : centre (cx, cy), cap `rot` ; rend le point de rendu (x, hauteur, −y). */
@@ -381,6 +382,8 @@ export const JARDIN_ZONE = 600;
 export const MASSIFS_JARDIN: number[] = [];
 /** T495 : images des arbres de la fin du jardin et du Carrousel (x > `JARDIN_ZONE`), à part (`louvre-massifs`) : les lieux de l'est les remplacent. */
 export const MASSIFS_LOUVRE: number[] = [];
+/** T495 : x de la caméra au-delà duquel le Louvre lointain est dessiné avec ses baies et ses plates-bandes ; marge du retour (m). */
+export const LOUVRE_PRES = { x: 200, marge: 6 } as const;
 /** T495 : la rue de Rivoli au relevé (y) : trottoir du jardin, chaussée (piste cyclable, séparateur, voies), galerie, façades du nord. */
 export const RIVOLI = { grille: 168.5, sud: 171, separe: 181.2, nord: 187.4, facade: 188.4 } as const;
 /** T283 : les premières images de `MASSIFS_JARDIN` sont celles des terrasses (rangs le long de la place, terrasses de l'ouest, Bord
@@ -426,7 +429,7 @@ function pelouse(m: Maille, x0: number, y0: number, x1: number, y1: number, t: V
     for (let i = 0; i < nb; i++) { const px = ax + dx * L * i / nb, py = ay + dy * L * i / nb, qx = ax + dx * L * (i + 1) / nb, qy = ay + dy * L * (i + 1) / nb;
       m.quad([px + dy * w, h, -(py - dx * w)], [qx + dy * w, h, -(qy - dx * w)], [qx, z, -qy], [px, z, -py], SOL_UV, teinte(i * 7 + graine * 13));
       m.quad([qx - dy * w, h, -(qy + dx * w)], [px - dy * w, h, -(py + dx * w)], [px, z, -py], [qx, z, -qy], SOL_UV, teinte(i * 5 + graine * 7 + 3)); } };
-  const e = 1.3;
+  const e = 1.3; m.objet((x0 + x1) / 2, (y0 + y1) / 2, true, true);
   dos(xf, y0 + e, x1 - e, y0 + e, 0); dos(xf, y1 - e, x1 - e, y1 - e, 1); dos(x1 - e, y0 + e, x1 - e, y1 - e, 3);
   if (xf <= x0 + e) dos(x0 + e, y0 + e, x0 + e, y1 - e, 4);
 }
@@ -860,7 +863,9 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // T192 : le jardin que sa zone remplace, même matériau (aucun programme de plus) ; écarté par le champ comme tout maillage
   const jardin = new THREE.Mesh(J.geo().geo, mat);
   jardin.name = 'tuileries-loin'; jardin.matrixAutoUpdate = false; scene.add(jardin);
-  const louvre = new THREE.Mesh(E.geo().geo, mat);
+  const gl = E.geo(), louvre = new THREE.Mesh(gl.geo, mat); let pres = true;
+  // vus de la place (plus de 400 m), les baies et les plates-bandes ne se lisent plus : elles sont en fin d'indices et n'y sont pas dessinées
+  louvre.onBeforeRender = (_r, _s, cam) => { pres = cam.position.x > LOUVRE_PRES.x - (pres ? LOUVRE_PRES.marge : 0); gl.geo.setDrawRange(0, pres ? gl.geo.index!.count : gl.net); };
   louvre.name = 'louvre-loin'; louvre.matrixAutoUpdate = false; scene.add(louvre);
   const toits = new THREE.Mesh(royale.geo().geo, new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }));   // brouillard de la scène, comme les façades qu'il coiffe
   toits.name = 'lointain-royale'; toits.matrixAutoUpdate = false; scene.add(toits);

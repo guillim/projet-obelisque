@@ -38,8 +38,10 @@ function comble(m: Maille, P: Repere, hw: number, hd: number, h: number, rangs: 
 /** Corps de bâtiment : centre, longueur, profondeur, tour, corniche ; `murs` : côtés à baies (0 sud, 1 est, 2 nord, 3 ouest, en local). */
 function corps(m: Maille, x: number, y: number, w: number, d: number, rot: number, h: number, toit: readonly (readonly [number, number])[], murs: readonly number[], pas: number, rangs: readonly number[][]): Repere {
   const P = repere(x, y, rot), c = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]]; m.objet(x, y);
-  for (let q = 0; q < 4; q++) { const a = c[q], b = c[(q + 1) % 4]; m.quad(P(a[0], a[1], 0), P(b[0], b[1], 0), P(b[0], b[1], h), P(a[0], a[1], h), BLANC, PIERRE, 0.9, 1, true); if (murs.includes(q)) facade(m, P, a[0], a[1], b[0], b[1], h, pas, rangs); }
-  comble(m, P, w / 2, d / 2, h, toit); return P;
+  for (let q = 0; q < 4; q++) { const a = c[q], b = c[(q + 1) % 4]; m.quad(P(a[0], a[1], 0), P(b[0], b[1], 0), P(b[0], b[1], h), P(a[0], a[1], h), BLANC, PIERRE, 0.9, 1, true); }
+  comble(m, P, w / 2, d / 2, h, toit);
+  m.objet(x, y, false, true); for (const q of murs) { const a = c[q], b = c[(q + 1) % 4]; facade(m, P, a[0], a[1], b[0], b[1], h, pas, rangs); }
+  m.objet(x, y); return P;
 }
 const TOIT_AILE = [[3, 24.6], [5, 26]] as const, DOME = [[0.8, 31.5], [2.6, 35.8], [5.6, 38.8]] as const, DOME_BAS = [[1.2, 28.5], [3.2, 32], [5.6, 33.6]] as const;
 /** Grand pavillon d'angle (Marsan, Flore) : trois étages, un fronton sculpté sur les faces du jardin, un haut comble raide entre quatre souches. */

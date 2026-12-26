@@ -6856,5 +6856,6 @@ Photos : planches et `sources.md` dans `planches/louvre-ref/` du bac à sable de
 - Captures à la caméra de jeu, avant et après : 68 → 70 appels à l'obélisque vers l'est, 41 → 43 à la grille, 50 → 52 (400 ; 0), 36 → 38 (585 ; 0), 31 → 33 (585 ; 140) ; 77 et 94 inchangés vers l'ouest et le sud. Triangles, mêmes caméras fixes : +3 780 (arc) à +5 040 (Marsan).
 - Trouvé en route : au pied du mur du jardin (x < 160) et derrière la clôture (y 158 à 168,5), l'ancienne chaussée cachait un sol manquant ; comblé. Deux pavillons dans le plan du pignon de leur aile scintillaient : décalés de 1 m.
 - Test périmé remplacé : « la chaussée ne couvre pas le jardin ouvert » lisait le texte du source, il mesure maintenant le maillage.
-- Page : 4 113 345 → 4 119 697 octets (+6 352). Aucune texture, aucun programme : le matériau de la ville et celui des images d'arbres.
+- Premier `--fast` rouge : la vue de nuit (-70 ; -30) dépassait le plafond de T432 (204 608 pour 201 600). Plafond gardé : baies et plates-bandes ne sont dessinées qu'à partir de x = 200 (marge 6 m) ; quatre vues de nuit 207 009, 217 689, 200 260, 223 564, sous leurs plafonds.
+- Page : 4 113 345 → 4 119 995 octets (+6 650). Aucune texture, aucun programme : le matériau de la ville et celui des images d'arbres.
 - Non lancés : `lointain`, `tuileries` en navigateur, `nuit`, `regression`, `perf`, `ab`. La nuit a été regardée en deux captures ; Noël seulement par `t435.test.ts` (couleurs recuites).

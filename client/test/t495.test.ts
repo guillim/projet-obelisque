@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const ctx2d = (): object => new Proxy({}, { get: (_t, k) => k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 1 }) : () => {}, set: () => true });
 const G = globalThis as unknown as { document?: unknown; location?: unknown };
 G.document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: ctx2d, addEventListener() {} }) };
-const { buildLointain, CARTES_MASSIFS, JARDIN_ZONE, MASSIFS_LOUVRE, RIVOLI } = await import('../src/lointain');
+const { buildLointain, CARTES_MASSIFS, JARDIN_ZONE, LOUVRE_PRES, MASSIFS_LOUVRE, RIVOLI } = await import('../src/lointain');
 const { ARC, PYRAMIDE } = await import('../src/decor/louvre-loin');
 const { bornesMassifs, CADRES_MASSIF, CARTE_N } = await import('../src/decor/arbres-loin');
 const avant = G.location; G.location = { search: '' };
@@ -34,6 +34,13 @@ describe('T495 : la perspective du Louvre', () => {
     // de l'ouest, à hauteur d'homme, le regard passe par les trois baies et bute sur les piles
     const passe = (y: number) => { rayon.set(new THREE.Vector3(930, 2.5, -y), new THREE.Vector3(1, 0, 0)); const d = rayon.intersectObject(maille('louvre-loin'))[0]?.distance ?? Infinity; return d > 50; };
     for (const y of [-4.6, 1, 6.6]) expect([y, passe(y)]).toEqual([y, true]); for (const y of [-7.3, -2.1, 4.1, 9]) expect([y, passe(y)]).toEqual([y, false]);
+  });
+  it('de la place, les baies et les plates-bandes ne sont pas dessinées ; la bascule a une marge', () => {
+    const m = maille('louvre-loin'), g = m.geometry, cam = new THREE.PerspectiveCamera(), vide = null as never;
+    const lu = (x: number) => { cam.position.x = x; m.onBeforeRender(vide, scene, cam, g, m.material as THREE.Material, vide); return g.drawRange.count; };
+    expect(lu(585)).toBe(g.index!.count); expect(lu(100)).toBeLessThan(g.index!.count * 0.45); expect(lu(100)).toBeGreaterThan(3000);
+    for (const s of [LOUVRE_PRES.x, LOUVRE_PRES.x - LOUVRE_PRES.marge]) for (const de of [100, 585]) { lu(de); let e = lu(s), n = 0; for (let k = 0; k < 20; k++) { const v = lu(s + (k % 2 ? 0.2 : -0.2)); if (v !== e) n++; e = v; } expect(n, `${s} m depuis ${de}`).toBeLessThanOrEqual(1); }
+    lu(585);
   });
   it('la rue de Rivoli suit le relevé : façades à y = 188, chaussée autour de l\'axe d\'OpenStreetMap (185)', () => {
     const murs = ville.filter(([x, y, h]) => x > 140 && x < 1000 && y > 150 && y < 250 && h > 15 && h < 24.5); expect(Math.min(...murs.map(v => v[1]))).toBeCloseTo(RIVOLI.facade, 1);
