@@ -26,6 +26,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
+| T473 | **Loading screen rhythm** (owner, 26 Dec) | review | builder-visual | Phrase every 2 s, 100 pieces, denser life; WebKit symbol heap fixed. iPhone not verified |
 | T457 | **Heavy bakes off the main thread** (ground, wall, clouds, hair), same pixels | todo | builder | After T444 |
 | T455 | **Join `augustin` to the boulevard**, then its façades, church and life | doing | builder-visual | After T451, T452 and T454 |
 | T471 | **City map** (owner, 26 Dec): an icon beside the emote button opens a map of every playable place, the rest of Paris greyed, to find one's way | todo | builder-visual | After T444 is on `main` |
