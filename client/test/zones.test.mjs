@@ -242,6 +242,7 @@ describe('catalogue lu par le serveur', () => {
     admettre(2, 300, o); expect(o).toEqual({ x: 2, y: 300 });
     admettre(40, 300, o); expect(o).toEqual({ x: 40, y: 172 });
     admettre(0, 1500, o); expect(o).toEqual({ x: 0, y: 172 });
-    admettre(-300, -20, o); expect(o).toEqual({ x: -106.5, y: -20 });
+    admettre(-300, -20, o); expect(o).toEqual({ x: -300, y: -20 }); // T490 : les Champs-Élysées, jusqu'à x -606
+    admettre(-700, -20, o); expect(o).toEqual({ x: -106.5, y: -20 });
   });
 });
