@@ -20,7 +20,7 @@ const DELAI_MS = 15000;         // un fichier qui n'arrive pas dans ce délai ar
 /** Mètres couverts par une répétition : assises de 0,4 m. */
 const HD_PAS = { pierreU: 3.6, pierreV: 2.4, calcaire: 2.4 };
 /** T95 — ce qu'on garde de la photo des façades : bornes de son facteur de clarté (joints, grains clairs) et part de son relief. */
-export const HD_GRAIN = { joint: 0.95, clair: 1.06, relief: 0.35 };
+export const HD_GRAIN = { joint: 0.985, clair: 1.02, relief: 0.12 };
 
 type Mat = 'pierre' | 'calcaire';
 type Genre = 'mur' | 'monu';
