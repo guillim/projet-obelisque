@@ -798,6 +798,7 @@ class Brouillon:
         self.traits += [((x, y0), (x, y1), 2.0, True) for x, y0, y1 in self.st.get('passages_axe', [])]   # T383 : le long de la rue, vers un refuge
         self.peindre_sol(); sol = self.mailler_sol()
         mailles, textures, mats = SL.rendre_sol(nom, self.Fe, sol, self.aretes, self.traits, [m for m in self.plaques()])
+        mats[0]['sel'] = self.st.get('sel', 1)                                     # à changer quand le base64 du paquet écrit par hasard un nom refusé (zones.md)
         if eaux := (self.EA.plans if self.genre == 'jardin' else []):
             n0 = len(self.G.idx)
             for q, c, zw in eaux: self.G.reflet(c, zw, 105.0 if abs(aire_s(q)) > 300 else 40.0, n0)

@@ -113,8 +113,8 @@ class Maisons(FC.Facades):
             F.plan([p(a, av, ze - 0.2), p(b, av, ze - 0.2), p(b, av, ze), p(a, av, ze)], c, N, 0.9)
             for s, v in ((a, D), (b, G)): F.plan([p(s, 0.05, zt), p(s, av, ze), p(s, av, ze - 0.2)], c, v, 0.8)
         def devanture(q0, q1, z1, k):
-            """Une devanture de la bande des vitrines, en applique de 10 cm : bandeau, soubassement et montants devant, glace 20 cm derrière le mur."""
-            u0 = k * L_VITRINE + 0.01; fx, fz = (q1 - q0) / (L_VITRINE - 0.02), z1 / H_VITRINE; m, so, ba = FR.MONTANT * fx, FR.SOCLE_V * fz, FR.BANDEAU_V * fz; av, rec = 0.1, 0.2; c = tuple(int(v) for v in FR.BOIS_V[k % 6])
+            """Une devanture de la bande des vitrines, en applique de 10 cm : bandeau, soubassement et montants devant, glace 32 cm derrière le mur (à 20, la caméra collée au mur sous un store voyait un peu plus de façade : `t425`)."""
+            u0 = k * L_VITRINE + 0.01; fx, fz = (q1 - q0) / (L_VITRINE - 0.02), z1 / H_VITRINE; m, so, ba = FR.MONTANT * fx, FR.SOCLE_V * fz, FR.BANDEAU_V * fz; av, rec = 0.1, 0.32; c = tuple(int(v) for v in FR.BOIS_V[k % 6])
             f = lambda a, b, za, zb, pr: face([(a, za), (b, za), (b, zb), (a, zb)], [(u0 + (a - q0) / fx, Z_VITRINE + za / fz), (u0 + (b - q0) / fx, Z_VITRINE + za / fz), (u0 + (b - q0) / fx, Z_VITRINE + zb / fz), (u0 + (a - q0) / fx, Z_VITRINE + zb / fz)], pr)
             f(q0, q1, ba, z1, av); f(q0, q1, 0, so, av); f(q0, q0 + m, so, ba, av); f(q1 - m, q1, so, ba, av); f(q0 + m, q1 - m, so, ba, -rec)
             tableaux(F, q0 + m, q1 - m, so, ba, rec, c, av); F.plan([p(q0 + m, -rec, so), p(q1 - m, -rec, so), p(q1 - m, av, so), p(q0 + m, av, so)], c, (0, 0, 1))
@@ -132,7 +132,7 @@ class Maisons(FC.Facades):
             rdc = 4.3 if fixe else {'t': 5.0, 'r': 4.4, 'h': 4.3, 'l': 4.0, 'a': 5.0}[genre] + 0.3 * r.rand(); haut_ = h - 0.95 - rdc; bas = min(2, ne); q = min(1.16, 1.0 + 0.05 * bas) if ne > 3 else 1.0; e = haut_ / (bas * q + ne - bas) if ne > bas else haut_ / bas
             Z = [rdc]; [Z.append(Z[-1] + e * (q if k < bas and ne > bas else 1.0)) for k in range(ne)]; porte = r.randint(n); toile = FC.TOILES[r.randint(len(FC.TOILES))] if r.rand() < 0.6 else None; bois = r.randint(6)
             # --- rez-de-chaussée : refends, devantures ou arcades, entablement
-            haut = rdc - 0.72; bande(haut, rdc, 3.56, A.RDC); boite(P, sa, sb, rdc - 0.2, rdc, 0.2, pc, 'bj')
+            haut = rdc - 0.72; bande(haut, rdc, 3.56, A.RDC); boite(P, sa, sb, rdc - 0.2, rdc, 0.12, pc, 'bj')
             def pile(a, b):
                 if b - a < 0.02: return
                 for za in np.arange(0, haut, 1.3): zb = min(haut, za + 1.3); pan(a, b, za, zb, a % 11, a % 11 + b - a, Z_REFEND + 0.01, Z_REFEND + (zb - za) - 0.01)
@@ -152,7 +152,7 @@ class Maisons(FC.Facades):
                     for s, v in ((sc - dp - 0.2, sc - dp), (sc + dp, sc + dp + 0.2)): boite(P, s, v, 0, zp, 0.1, pc, 'j')
                     boite(P, sc - dp - 0.2, sc + dp + 0.2, zp, zp + 0.2, 0.12, pc, ''); boite(P, sc - dp - 0.32, sc + dp + 0.32, zp + 0.2, zp + 0.32, 0.34, pc, 'bj'); console(sc, zp - 0.06, zp + 0.24, 0.24, 0.26, pc); deb = sc + dp
                 else:
-                    ds = k * w / 2 - 0.3; pile(deb, sc - ds); z1 = haut - 0.08; nm = max(1, round(2 * ds / 3.3)); [devanture(sc - ds + 2 * ds * j / nm, sc - ds + 2 * ds * (j + 1) / nm, z1, bois) for j in range(nm)]; boite(F, sc - ds - 0.05, sc + ds + 0.05, z1 - 0.03, z1 + 0.09, 0.32, FR.BOIS_V[bois], 'bj')
+                    ds = k * w / 2 - 0.3; pile(deb, sc - ds); z1 = haut - 0.08; nm = max(1, round(2 * ds / 3.3)); [devanture(sc - ds + 2 * ds * j / nm, sc - ds + 2 * ds * (j + 1) / nm, z1, bois) for j in range(nm)]; boite(F, sc - ds - 0.05, sc + ds + 0.05, z1 - 0.03, z1 + 0.09, 0.2, FR.BOIS_V[bois], 'bj')
                     if toile and r.rand() < 0.3: banne(sc - ds + 0.1, sc + ds - 0.1, z1 - 0.05, toile, 0.9)
                     deb = sc + ds
                 b += k
