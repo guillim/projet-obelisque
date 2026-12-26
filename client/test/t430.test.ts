@@ -4,7 +4,9 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { CIEL_NOEL, CIEL_NUIT, LUNE, peindreCiel, TOILE, type Ciel } from '../src/decor/ciel-nuit';
 import { debutPhares, DEUX, eclairsPhares, PHARES, pharesDeNuit, phareVoiture, poserPhares, UN } from '../src/decor/phares';
-import { BANDE, CROISEMENT, lampesDeGlace, lampesDuSol, peindreSol, SOL_NUIT_GLSL, SOL_NUIT_U, solDeNuit } from '../src/decor/sol-nuit';
+import { ECLAIRS_U } from '../src/decor/eclairs';
+import { WORLD } from '@shared/world';
+import { BANDE, CALME_GLSL, CROISEMENT, lampesDeGlace, lampesDuSol, peindreSol, SOL_NUIT_GLSL, SOL_NUIT_U, solDeNuit } from '../src/decor/sol-nuit';
 import nuitSource from '../src/decor/nuit.ts?raw';
 import noelSource from '../src/decor/noel.ts?raw';
 import festivalSource from '../src/decor/festival.ts?raw';
@@ -94,6 +96,24 @@ describe('T430 : mes phares, vus de derrière la voiture', () => {
     PHARES.loin = 100; const e = eclairsPhares(); e.n = 1; peindreSol(cam); expect(lu(27, 0)[3]).toBeLessThan(libre / 3); expect(lu(14, 0)[3]).toBeGreaterThan(0.6);
     rouler([[0, 0, -50, N, DEUX], [1, 9, -40, N, DEUX]]); viser(0, -57.5); expect(eclairsPhares().l[0].nc).toBe(0);
     rouler([[0, 0, -50, N, DEUX], [1, 0, -400, N, UN]]);
+  });
+  it('dans la nappe, la pente des dalles ne déplace plus la lumière (ni damier ni barres) ; loin d\'elle, les reflets restent cassés', () => {
+    // le texte du nuanceur, exécuté : `calme` au point (x, y) de la place
+    const js = CALME_GLSL.replace('float calme = 1.0; vec2 solP = ( vMapUv - 0.5 ) * vec2( ', 'let calme = 1; const E = [ ').replace(' );\n', ' ], S = [ ( u - 0.5 ) * E[0], ( v - 0.5 ) * E[1] ];\n').replace('int i', 'let i').replace('i >= uSolPhN', 'i >= n')
+      .replace('vec2 pd = solP - uSolPh[ i ].xz, pa = uSolPhD[ i ].xy; float px = dot( pd, pa ), pl', 'const pd = { x: S[0] - P[ i ].x, y: S[1] - P[ i ].z }, pa = D[ i ], px = pd.x * pa.x + pd.y * pa.y, pl').replace('uSolPh[ i ].w', 'P[ i ].w');
+    const f = new Function('u', 'v', 'P', 'D', 'n', 'abs', 'max', 'clamp', js + '\nreturn calme;') as (...a: unknown[]) => number;
+    const calme = (x: number, y: number) => f(0.5 + x / (2 * WORLD.halfW), 0.5 + y / (2 * WORLD.halfH), ECLAIRS_U.uPhares.value, ECLAIRS_U.uPharesD.value, ECLAIRS_U.uPharesN.value, Math.abs, Math.max, (v: number, a: number, b: number) => Math.min(b, Math.max(a, v)));
+    rouler([[0, -62, -50, N, DEUX]]); viser(-62, -57.5);
+    // partout où la bande porte une lumière de phare sensible, le point lu ne bouge pas, ou d'autant moins qu'elle est forte
+    let vus = 0; for (let av = 6; av < 45; av += 1) for (let c = -14; c <= 14; c += 0.5) { const v = lu(av, c)[3]; if (v < 0.03) continue; vus++; expect(v * calme(-62 + c, -57.5 + av), `${av} ${c}`).toBeLessThan(0.03); if (v > 0.15) expect(calme(-62 + c, -57.5 + av), `${av} ${c}`).toBeLessThan(0.02); }
+    expect(vus).toBeGreaterThan(200);
+    expect(calme(-62, -56)).toBe(1); expect(calme(-42, -40)).toBe(1); expect(calme(-62, 20)).toBe(1);
+    // aucun saut du calme au tour de la nappe
+    for (let x = -30; x < 30; x += 0.2) expect(Math.abs(calme(-62 + x, -38) - calme(-62 + x + 0.2, -38))).toBeLessThan(0.08);
+    pharesDeNuit(false); expect(calme(-62, -40)).toBe(1);
+    // le reflet garde sa cassure, la nappe n'a plus de gain par dalle, et les pierres claires en rendent moins
+    const nuit = SOL_NUIT_GLSL.slice(SOL_NUIT_GLSL.indexOf('#else')); expect(nuit).toContain('uSolVue.xy ) * net * calme;'); expect(nuit).toContain('normal.x * 0.5 * net * calme'); expect(nuit).not.toContain('1.0 + penche'); expect(nuit.match(/texture2D/g)!.length).toBe(2);
+    expect(CROISEMENT.clair).toBeGreaterThan(0.5);
   });
   it('la monoplace a ses phares ; de jour, rien', () => {
     expect(voituresSource).toContain('genre = models[i] === 3 ? UN : DEUX'); expect(voituresSource).toContain('hx: 2.3, hy: 0.36, hz: 0.6');
