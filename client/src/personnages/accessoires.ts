@@ -9,6 +9,7 @@
 // T299 : sacs et lunettes refaits pour se lire comme des objets à 2 m de la caméra : toile souple à deux tons, rabat, poche cousue,
 // fermeture éclair, passepoil, bretelles rembourrées posées sur les épaules ; verres arrondis, monture fine, léger reflet du ciel.
 import * as THREE from 'three';
+import { Fiches, Lot, boutABout, fiche, lotir, parClasse, type Plan } from './lots';
 import { B } from './squelette';
 import { melange } from './motifs';
 import type { Proche } from './proches';
@@ -232,6 +233,7 @@ export interface Accessoires {
 }
 const fondu = (d: number, p: readonly [number, number]) => Math.min(1, Math.max(0, (p[1] - d) / (p[1] - p[0])));
 
+const SORTE = parClasse('aPart'), PLAN: Plan = { niveau: SORTE.niveau, matrice: true, champs: [...SORTE.champs, ['aAcc', 'lotT( 3 )']] };
 export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0, side: THREE.DoubleSide });
   mat.onBeforeCompile = sh => {
@@ -260,11 +262,14 @@ export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
     if (!sh.vertexShader.includes('vAccF = vec2') || !sh.fragmentShader.includes('directLight.color * vSoleil;') || !sh.fragmentShader.includes('vAccF.x <= fract') || !sh.fragmentShader.includes('accCiel )') || !sh.fragmentShader.includes('0.22, vAccF.y')) throw new Error('accessoires : nuanceur');
   };
   mat.customProgramCacheKey = () => 'accessoires'; mat.userData.nue = true;   // porté par quelqu'un qui bouge : la neige n'y tient pas (neige.ts)
+  // T431 : les quatre objets en un appel (lots.ts) ; les maillages d'avant sont ses fiches
+  const f = new Fiches(cap, 4, 4); lotir(mat, PLAN, f);
   const mailles = [formeSac(), formeSacoche(), formeChapeau(), formeLunettes()].map((g, j) => {
     const acc = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); acc.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aAcc', acc);
     const im = new THREE.InstancedMesh(g, mat, cap); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false;
-    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.name = `accessoires-${['sac', 'sacoche', 'chapeau', 'lunettes'][j]}`; scene.add(im); return im;
+    im.name = `accessoires-${['sac', 'sacoche', 'chapeau', 'lunettes'][j]}`; fiche(im); scene.add(im); return im;
   });
+  const q = boutABout(mailles.map(im => im.geometry), 'aPart', [0, 1, 2, 3]), lot = new Lot('lot-accessoires', q.g, mat, q.debuts, q.nombres, 0); scene.add(lot);
   const aj: (Ajustement | undefined)[] = [], M = new THREE.Matrix4(), nb = [0, 0, 0, 0]; let garde = ~0;
   const un = (j: number, mats: Float32Array, o: number, L: THREE.Matrix4, t: THREE.Color, a: number) => {
     const im = mailles[j], k = nb[j]; if (k >= cap) return; nb[j]++;
@@ -287,7 +292,10 @@ export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
       }
       if (q & LUNETTES && fl > 0) un(3, mats, off + B.head * 12, a.lunettes, MONTURES[(g >>> 20) % 6], fl);
     },
-    fin() { mailles.forEach((im, j) => { im.count = nb[j]; if (!nb[j]) return; const at = im.geometry.attributes.aAcc as THREE.InstancedBufferAttribute;
-      im.instanceMatrix.clearUpdateRanges(); im.instanceMatrix.addUpdateRange(0, nb[j] * 16); im.instanceMatrix.needsUpdate = true; at.clearUpdateRanges(); at.addUpdateRange(0, nb[j] * 4); at.needsUpdate = true; }); },
+    fin() {
+      for (let j = 0; j < 4; j++) { const im = mailles[j], I = im.instanceMatrix.array, A = (im.geometry.attributes.aAcc as THREE.InstancedBufferAttribute).array; im.count = nb[j]; lot.compter(j, nb[j]);
+        for (let k = 0; k < nb[j]; k++) { const o = f.ou(j, k); f.matrice(o, I, k * 16); for (let c = 0; c < 4; c++) f.data[o + 12 + c] = A[k * 4 + c]; }
+        f.envoyer(j, nb[j]); }
+    },
   };
 }

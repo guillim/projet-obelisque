@@ -90,8 +90,8 @@ describe('T291 : cuisson', () => {
     for (const t of rustines) { const suite = couleur.filter(u => u.trait && u.rang > t.rang && u.rang <= t.rang + 2);
       expect(suite.map(u => u.style)).toEqual(['rgba(206,200,182,0.1)', 'rgba(44,44,48,0.28)']); expect(suite[1].large).toBeLessThan(0.06 * s); }
   });
-  it('B536 : chaque aire surélevée de l\'est reçoit son cours de pavés et ses rangs, en couleur et dans le masque', () => {
-    expect(AIRES).toHaveLength(4); expect(BLOCKS.length - AIRES.length).toBe(4);
+  it('B536, T399 : chaque aire surélevée et le terre-plein reçoit son cours de pavés et ses rangs, en couleur et dans le masque', () => {
+    expect(AIRES).toHaveLength(BLOCKS.length + 1);   // T399 : les aires de l'ouest et le terre-plein, non plus seulement les quatre de l'est
     for (const [k, b] of AIRES.entries()) {
       const xs = b.map(p => p[0]), ys = b.map(p => p[1]), memes = (t: Trace) => { const [x0, x1, y0, y1] = boite(t); return t.pts.length === b.length && Math.abs(x0 - Math.min(...xs)) < 0.4 && Math.abs(x1 - Math.max(...xs)) < 0.4 && Math.abs(y0 - Math.min(...ys)) < 0.4 && Math.abs(y1 - Math.max(...ys)) < 0.4; };
       // couleur : le cours en `pave` après le remplissage de l'aire
@@ -105,7 +105,7 @@ describe('T291 : cuisson', () => {
       // au moins deux travées de tons différents dans l'aire
       const bords = [-WORLD.halfH, ...CALEPIN.travees, WORLD.halfH], tons = new Set<number>();
       for (let i = 0; i + 1 < bords.length; i++) if (bords[i] < Math.max(...ys) - 2 && bords[i + 1] > Math.min(...ys) + 2) tons.add(tonsAires(k, i));
-      expect(tons.size).toBeGreaterThanOrEqual(2); for (const t of tons) expect(Math.abs(t)).toBeLessThanOrEqual(0.045);
+      expect(tons.size).toBeGreaterThanOrEqual(2); for (const t of tons) expect(Math.abs(t)).toBeLessThanOrEqual(0.075);
     }
   });
   it('sol vécu : crasse en plusieurs niveaux le long des bords, chemins foulés, dans des opacités bornées', () => {

@@ -34,19 +34,19 @@ export const CALEPIN = {
   /** caniveau central de l'esplanade : axe, étendue, demi-largeur du cours de pavés */
   fil: { x: 35.5, y0: -132, y1: 132, demi: 0.4 },
   /** creux du caniveau : [demi-largeur en texels, opacité] des ombres empilées dans l'axe, et le texel clair côté soleil */
-  creux: [[1, 0.015], [0, 0.025]], eclat: 'rgba(255,252,240,0.05)', paveFil: '#dad9c7',
+  creux: [[1, 0.015], [0, 0.025]], eclat: 'rgba(255,252,240,0.05)', paveFil: '#cfcebd',
   /** rangs de pavés en travers de la demi-place (bord sud, calé : chacun remplace un rang de grandes dalles de 0,8 m) et
    *  rang nord-sud du couloir central, entre les aires de l'est */
   travees: [-114, -95, -76, -57, -14.2, 13.4, 57, 76, 95, 114].map(caler), rang: 0.8, couloir: { x: 79.2, y0: -15, y1: 15 },
   /** ton de chaque travée, du sud au nord : part de blanc (positif) ou de gris sombre (négatif) posée sur ses dalles */
-  tons: [0.02, -0.03, 0.04, 0, -0.025, 0.035, 0.05, 0.03, -0.03, 0.045, -0.02, 0.03, 0],
+  tons: [0.04, -0.07, 0.075, 0, -0.06, 0.07, 0.09, 0.05, -0.07, 0.085, -0.055, 0.065, 0],
   /** cours de pavés autour de l'obélisque : rayons intérieur et extérieur */
   obelisque: [[8.9, 10.1], [13.2, 13.95]],
   /** tablier des fontaines : largeur du cours de dalles claires au-delà de la couronne pavée (rayon du bassin + 4,9 m) */
   tablier: 0.66, couronne: 4.9,
   /** teintes : pavés des cours, dalles des bandes, dalles du tablier, joint des cours de l'obélisque et du tablier, joint
    *  plus léger au bord des cours de la demi-place (leurs pavés portent déjà leurs joints), creux du caniveau (rvb) */
-  pave: '#cfcebd', bande: '#e0dfce', dalleTablier: '#e1e0d1', joint: 'rgba(70,66,60,0.34)', jointRive: 'rgba(70,66,60,0.16)', fente: '58,54,48',
+  pave: '#c4c3b4', bande: '#ebeada', dalleTablier: '#e1e0d1', joint: 'rgba(70,66,60,0.34)', jointRive: 'rgba(70,66,60,0.16)', fente: '58,54,48',
 } as const;
 
 /** Teintes des cours dans le masque des matériaux : une part de pavés en éventail (rouge) et le reste de grandes dalles (bleu,
@@ -113,8 +113,9 @@ function peindreRangs(T: Toile): void {
 /** (T291, B536) Aires surélevées de la demi-place est (les quatre aires d'angle et de bout, 39 × 89 m et 60 × 33 m) : elles gardaient
  *  une grille égale de petites dalles. Elles reçoivent le calepinage de la demi-place : les rangs de pavés en travers s'y
  *  prolongent (mêmes `travees`, donc mêmes joints), un cours de pavés fait le tour de l'aire derrière sa bordure, et chaque
- *  travée a son ton (`tonsAires` : ceux de la demi-place, décalés et adoucis). */
-export const AIRES: readonly (readonly [number, number][])[] = BLOCKS.filter(b => b.reduce((a, p) => a + p[0], 0) > 0);
+ *  travée a son ton (`tonsAires` : ceux de la demi-place, décalés et adoucis). Depuis T399 les aires de l'ouest et le terre-plein
+ *  de l'obélisque aussi : ils restaient une nappe d'un seul ton jusqu'à l'horizon. */
+export const AIRES: readonly (readonly [number, number][])[] = [...BLOCKS, OSM_ISLAND];
 export const tonsAires = (aire: number, travee: number): number => CALEPIN.tons[(travee + 5 + 3 * aire) % CALEPIN.tons.length] * 0.8;
 /** Masque des aires de l'est, après le noir (alpha) et le vert (matériau) des dallages surélevés : rangs et cours du pourtour en
  *  `MASQUE_PAVE`, alpha blanc, comme sur la demi-place. */
@@ -141,7 +142,7 @@ export function peindreAires(T: Toile): void {
 export function peindreCalepin(T: Toile, tr: readonly Boite[]): void {
   const { c: g, s, X, Y } = T, f = CALEPIN.fil, tx = Math.max(1, Math.round(0.11 * s));
   g.save(); T.poly(PLAZA); g.clip(); g.lineJoin = 'round';
-  // travées : un ton par travée, entre deux rangs de pavés ou deux bandes (± 2 à 5 % : la variété est à l'échelle de 19 m,
+  // travées : un ton par travée, entre deux rangs de pavés ou deux bandes (± 4 à 9 % depuis T399, ± 2 à 5 % avant : la variété est à l'échelle de 19 m,
   // dessinée, et non tirée dalle par dalle comme avant T91)
   { const ys = [-WORLD.halfH, ...CALEPIN.travees, ...CALEPIN.bandes.filter(b => !b.ns).map(b => b.y0), WORLD.halfH].sort((a, b) => a - b);
     for (let i = 0; i + 1 < ys.length; i++) { const t = CALEPIN.tons[i % CALEPIN.tons.length]; if (!t) continue;

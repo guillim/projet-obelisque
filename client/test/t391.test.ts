@@ -29,7 +29,7 @@ describe('décor : la fenêtre des grands maillages', () => {
     M.world.update(12, x, y); S.updateMatrixWorld(); S.onBeforeRender(M.renderer, S, cam, null as never, null as never, null as never); };
   /** Triangles que three enverrait pour la vue courante (décor seul), et les maillages dessinés. */
   const compter = () => { let tri = 0; const l: THREE.Mesh[] = [];
-    S.traverseVisible(o => { const m = o as THREE.InstancedMesh; if (!m.isMesh || /^(foule|proche|accessoires)/.test(m.name) || m.frustumCulled && !champ.intersectsObject(m)) return;
+    S.traverseVisible(o => { const m = o as THREE.InstancedMesh; if (!m.isMesh || /^(foule|proche|accessoires|lot-)/.test(m.name) || m.frustumCulled && !champ.intersectsObject(m)) return;
       m.onBeforeRender(M.renderer, S, cam, m.geometry, m.material as THREE.Material, null as never);
       const g = m.geometry, n = Math.min(g.index?.count ?? g.attributes.position.count, g.drawRange.start + g.drawRange.count) - g.drawRange.start; if (n > 0) { tri += n / 3 * (m.isInstancedMesh ? m.count : 1); l.push(m); }
       m.onAfterRender(M.renderer, S, cam, m.geometry, m.material as THREE.Material, null as never); });
@@ -75,8 +75,9 @@ describe('décor : la fenêtre des grands maillages', () => {
     avec.forEach((n, k) => { expect(n, VUES[k].join()).toBeLessThanOrEqual(PLAFOND[k]); expect(sans[k], 'le plafond échoue sans la fenêtre').toBeGreaterThan(PLAFOND[k]); });
   });
 });
-// mesuré le 25 déc. (plus 2 %) : voir T391_MESURE
-const PLAFOND = [280500, 253500, 328000];
+// mesuré le 25 déc. (plus 2 %) : voir T391_MESURE. Relevé par T399 (était 280500, 253500, 328000) : le sol habité ajoute 3 800 à 7 700
+// triangles à ces trois vues (281 286, 258 239 et 328 428 mesurés, plus 1 %)
+const PLAFOND = [284000, 261000, 331500];
 
 describe('gens : promeneurs éloignés, ombre portée, toile de fond', () => {
   const N = 6; let b: Banc; const cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500), noms = (re: RegExp) => b.S.children.filter((o): o is THREE.InstancedMesh => re.test(o.name));
@@ -97,7 +98,7 @@ describe('gens : promeneurs éloignés, ombre portée, toile de fond', () => {
   });
   it('dans sa pose : chaque os du corps de foule est celui du corps complet, au même endroit', () => {
     image(20); image(33); const m = noms(/^foule-\d-\d$/).find(o => o.count)!, s = +m.name[6], sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
-    (m.material as THREE.Material).onBeforeCompile(sh as never, null as never); const T = sh.uniforms.uBones.value.image as { data: Float32Array; width: number }, r = (m.geometry.getAttribute('aRow') as THREE.BufferAttribute).getX(0) * T.width * 4, I = new THREE.Matrix4(), A = new THREE.Matrix4(), R = new THREE.Vector3(), p = new THREE.Vector3(); m.getMatrixAt(0, I);
+    (noms(/^lot-foule-0$/)[0].material as THREE.Material).onBeforeCompile(sh as never, null as never); const T = sh.uniforms.uBones.value.image as { data: Float32Array; width: number }, r = (m.geometry.getAttribute('aRow') as THREE.BufferAttribute).getX(0) * T.width * 4, I = new THREE.Matrix4(), A = new THREE.Matrix4(), R = new THREE.Vector3(), p = new THREE.Vector3(); m.getMatrixAt(0, I);
     // sa ligne d'os est après uVifs, la dernière ligne des boucles de la foule avant : le contraste des corps lointains (T262), que son corps du paquet n'a pas, ne s'applique qu'au public
     const ligne = (m.geometry.getAttribute('aRow') as THREE.BufferAttribute).getX(0), u = (sh.uniforms.uVifs.value as THREE.Vector2).x, h = (sh.uniforms.uBones.value.image as { height: number }).height;
     expect(ligne).toBeGreaterThan(u); expect(ligne - u).toBeLessThan(1); expect(u).toBeGreaterThan(h * 0.5); expect((sh as unknown as { vertexShader: string }).vertexShader).toMatch(/vif = step\( uVifs\.x, aRow\.x \), loinF = .* \* \( 1\.0 - vif \* uVifs\.y \);/);

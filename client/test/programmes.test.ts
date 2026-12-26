@@ -29,7 +29,7 @@ const SRC = new URL('../src/', import.meta.url);
 
 // les variantes photo de tous les maillages (hd.ts, poser) : le même code avec HD défini, accordé au monde du moment (NEIGE à Noël)
 function variantesPhoto(M: { scene: THREE.Scene; renderer: THREE.WebGLRenderer; camera: THREE.Camera }, accorder: (m: THREE.Material) => void): void {
-  const maillages: THREE.Mesh[] = []; M.scene.traverse(o => { if ((o as THREE.Mesh).isMesh) maillages.push(o as THREE.Mesh); });
+  const maillages: THREE.Mesh[] = []; M.scene.traverse(o => { if ((o as THREE.Mesh).isMesh && !Array.isArray((o as THREE.Mesh).material)) maillages.push(o as THREE.Mesh); });
   for (const m of maillages) {
     const base = m.material as THREE.Material, v = base.clone(); v.onBeforeCompile = base.onBeforeCompile; const cle = base.customProgramCacheKey();
     v.customProgramCacheKey = () => cle; v.defines = { ...(v.defines ?? {}), HD: 1 }; accorder(v);
