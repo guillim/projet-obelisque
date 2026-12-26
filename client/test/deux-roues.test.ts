@@ -181,7 +181,7 @@ describe('T325 : rendu sans navigateur', () => {
   });
   it('câblage : la pièce est inscrite après le mobilier renversable, qui ne fait pas tomber une famille sans maillage', () => {
     const lire = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8') as string;
-    expect(lire('scene.ts')).toMatch(/renversables, deuxRoues,/);
+    expect(lire('scene.ts')).toMatch(/\['renversables', renversables\], \['deux-roues', deuxRoues\],/);
     expect(lire('decor/mobilier.ts')).toMatch(/if \(meshes\[q\.kind\]\) falling\.push\(i\)/);
     expect(lire('decor/sol-texture.ts')).toMatch(/for \(const b of DEUX_ROUES\) for \(const \[x0, x1, hw, h\] of DR_OMBRE\) pg\(ombreVolume/);
   });
