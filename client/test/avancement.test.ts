@@ -27,7 +27,7 @@ function charger(tel: Tel, memoire: Record<string, number> | null = null) {
     if (u.genre === 'reseau') continue;
     if (u.nom === 'differes') { debutR = t; a.commence('paquets', t); }
     a.commence(u.nom, t);
-    const fil = u.ms * (u.genre === 'horloge' ? 1 : u.genre === 'programmes' ? tel.programmes : tel.calcul), duree = u.nom === 'paquets-attente' ? Math.max(0, Math.min(15000, debutR + tel.reseau - t)) : fil + (u.poids ?? 0) * tel.carte;
+    const fil = u.ms * (u.genre === 'horloge' ? 1 : u.genre === 'programmes' ? tel.programmes : tel.calcul), duree = u.nom === 'paquets-attente' ? Math.max(0, Math.min(15000, debutR + tel.reseau - t)) : fil + Math.min(u.max ?? Infinity, (u.poids ?? 0) * tel.carte);
     // un calcul bloque le fil : on ne lit qu'après ; le reste se lit au fil de l'eau, avec sa part faite
     const pas = u.genre === 'calcul' ? 1 : u.genre === 'graphique' ? 12 : Math.max(1, Math.ceil(duree / 200)), t0 = t;
     for (let k = 1; k <= pas; k++) {

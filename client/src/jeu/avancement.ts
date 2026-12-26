@@ -9,9 +9,10 @@
 /** calcul : le fil principal ; programmes : écrits par lui, liés par le compilateur ; graphique : dessins de préparation, payés au
  *  poids des programmes dessinés pour la première fois ; horloge : durée fixe ; reseau : à côté des autres, et ne retient la fin que de `plafond` ms au plus. */
 export type Genre = 'calcul' | 'programmes' | 'graphique' | 'horloge' | 'reseau';
-/** `poids` (graphique) : texte des programmes dessinés pour la première fois, en milliers de caractères.
+/** `poids` (graphique) : texte des programmes dessinés pour la première fois, en milliers de caractères ; `max` : ce que
+ *  la carte peut y ajouter au plus (ms).
  *  `themes` : clés d'étape montrées tour à tour pendant une unité qui peut durer (sur iPhone, `lots` prenait presque toute l'attente). */
-export interface Unite { nom: string; etape: string; genre: Genre; ms: number; poids?: number; themes?: readonly string[] }
+export interface Unite { nom: string; etape: string; genre: Genre; ms: number; poids?: number; max?: number; themes?: readonly string[] }
 interface Suivi extends Unite { bareme: number; debut: number; fraction: number; dessines: number; vu: number; duree: number }
 export interface Lecture { part: number; etape: string; resteS: number | null; plusLong: boolean }
 /** Travail déjà mesuré à partir duquel la vitesse du processeur est jugée connue (ms, au barème). */
@@ -76,7 +77,7 @@ export class Avancement {
     if (x.duree >= 0) return 0;
     if (x.genre === 'horloge') return Math.max(0, x.ms - (x.debut < 0 ? 0 : t - x.debut));
     const fil = x.genre === 'calcul' ? x.ms * v : x.genre === 'programmes' ? x.ms * (PART_FIL * vb + (1 - PART_FIL) * this.liaison) : x.ms * vb;
-    let r = fil * (1 - x.fraction) + (x.poids ?? 0) * (1 - x.dessines) * prix;
+    let r = fil * (1 - x.fraction) + Math.min(x.max ?? Infinity, (x.poids ?? 0) * (1 - x.dessines) * prix);
     if (x.debut < 0) return r;
     // ce qui est fait dit la vitesse du reste (pour un programme dessiné : `prix`) ; l'estimation d'avant pèse un huitième
     if (x.genre !== 'graphique' && x.fraction > 0) { const a = fil / 8 + 50; r *= (x.vu - x.debut + a) / (fil * x.fraction + a); }
