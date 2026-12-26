@@ -27,8 +27,9 @@ describe('T94 : écran de chargement dans la page', () => {
     expect(style).toMatch(/#charge \.barre i\{[^}]*animation:charge-va /);
     expect([...style.matchAll(/@keyframes/g)]).toHaveLength(1);
     expect([...style.matchAll(/transition:([a-z]+) /g)].map(m => m[1])).toEqual(['opacity']);
-    const fond = /background:(linear-gradient\([^)]*\))/;
-    expect(entre(style, '#charge{', '}').match(fond)[1]).toBe(entre(page, '#start{', '}').match(fond)[1]);
+    // T433 : l'accueil montre une image du jeu sous un voile ; le voile et le fond d'attente de l'image gardent les deux teintes du chargement
+    const [, haut, bas] = entre(style, '#charge{', '}').match(/background:linear-gradient\((#\w{6}),(#\w{6})\)/), accueil = entre(page, '#start{', '}'), rgb = [1, 3, 5].map(i => parseInt(haut.slice(i, i + 2), 16)).join();
+    expect(accueil).toContain(`background:linear-gradient(rgba(${rgb},`); expect(accueil).toMatch(new RegExp(`url\\([^)]+\\) 50% 50%/cover ${bas};`));
     expect(style).toContain('@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}');
   });
   it('jamais sans issue, jamais à tort : l\'échec se décide à la fin du chargement de la page, pas sur une erreur seule', () => {

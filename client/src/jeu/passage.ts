@@ -44,8 +44,11 @@ export const enPassage = () => t >= 0;
 export const presDeLaPorte = () => pret;
 /** Le joueur est dans la cabine, porte fermée ou presque : on ne le dessine pas. */
 export function dedans(): boolean { const s = t >= 0 ? etapeA(t) : null; return !!s && rang(s.e) >= rang('ferme') && rang(s.e) <= rang('rouvre'); }
-/** Cap vers lequel la caméra se tourne pendant le passage (elle regarde la porte), null sinon. */
-export const passageCam = (): number | null => t >= 0 ? ici.vers : null;
+/** Cap vers lequel la caméra se tourne pendant le passage, null sinon : elle regarde la porte, puis, le monde changé sous l'écran noir,
+ *  le long des cabines vers le cœur de la place (T433 : la première image du festival ou de Noël n'est plus une rangée de cabines, et
+ *  le joystick poussé droit devant y mène au lieu de ramener à la porte). */
+const ARRIVEE = 1.35;
+export const passageCam = (): number | null => t < 0 ? null : bascule ? ici.vers + ARRIVEE : ici.vers;
 
 function commencer(): void {
   t = 0; bascule = titre = sonne = false; pret = false;

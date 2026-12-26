@@ -28,11 +28,14 @@ function fresh(): { fl: Flock[]; t: number } { const { flocks } = makeFlocks(); 
 describe('pigeons (T39), sans navigateur', () => {
   it('six volées ; une volée créée près d\'une personne debout change de place sans voler, aucune posée à moins de 4,7 m', () => {
     const { flocks } = makeFlocks();
+    // le cas à coup sûr, quel que soit le tirage de la foule (T433) : quelqu'un debout à 3 m de la place de la troisième volée
+    const la = at(flocks[2]); debout.push({ x: la[0] + 3, y: la[1] });
     const avant = flocks.map(f => Math.min(...debout.map(q => Math.hypot(q.x - at(f)[0], q.y - at(f)[1]))));
     run(flocks, 0, 1, LOIN, []);
     const apres = flocks.map(f => Math.min(...debout.map(q => Math.hypot(q.x - at(f)[0], q.y - at(f)[1]))));
     expect(flocks.length).toBe(6);
-    expect(Math.min(...avant)).toBeLessThan(CALME);     // le cas se présente bien sur la place réelle
+    debout.pop();
+    expect(Math.min(...avant)).toBeLessThan(CALME);
     expect(Math.min(...apres)).toBeGreaterThanOrEqual(CALME);
     expect(flocks.every(f => !flying(f, 1 / 60))).toBe(true);
   });

@@ -106,10 +106,10 @@ const commence = (max = 3) => jusqua(enCours, max);
 function monterPassant() {
   partie();
   const amb = crowd.amb, b = crowd.box;
-  let c = crowd.n0; while (c < amb.fin && !(amb.kind[c - crowd.n0] === 0 && amb.grp[c - crowd.n0] >= 0 && Math.hypot(crowd.hx[c] - (b[0] + b[1]) / 2, crowd.hy[c] - (b[2] + b[3]) / 2) > 60
+  let c = crowd.n0; while (c < amb.fin && !(amb.kind[c] === 0 && amb.grp[c] >= 0 && Math.hypot(crowd.hx[c] - (b[0] + b[1]) / 2, crowd.hy[c] - (b[2] + b[3]) / 2) > 60
     && [-19, -12, -4, 0].every(d => surfaceAt(crowd.hx[c] + d, crowd.hy[c]) !== 'road'))) c++;
   expect(c).toBeLessThan(amb.fin);
-  const x = crowd.hx[c], y = crowd.hy[c], g = amb.grp[c - crowd.n0];
+  const x = crowd.hx[c], y = crowd.hy[c], g = amb.grp[c];
   peds.forEach((p, i) => { Object.assign(p.st, { x: -100 + 4 * i, y: -150, vx: 0, vy: 0 }); p.grp = p.lead = -1; minds[i].g = -1; p.wait = 1e6; });
   // le promeneur marche avec un autre (groupe), à deux pas
   for (const i of [A, B]) { peds[i].grp = minds[i].g = A; }
@@ -117,8 +117,8 @@ function monterPassant() {
   peds[A].lead = B; Object.assign(peds[B], { wait: 0, tx: x + 25, ty: y - 0.9 });
   Object.assign(peds[A].st, { x: x - 4, y }); Object.assign(peds[B].st, { x: x - 4, y: y - 0.9 });                        // il marche à son côté (suiveur)
   Object.assign(me.st, { x: x - 19, y, h: 0 });
-  for (let k = crowd.n0; k < crowd.n; k++) if (amb.grp[k - crowd.n0] !== g) crowd.out[k] = 1;
-  for (let k = crowd.n0; k < crowd.n; k++) if (k !== c && amb.grp[k - crowd.n0] === g) amb.kind[k - crowd.n0] = 1;
+  for (let k = crowd.n0; k < crowd.n; k++) if (amb.grp[k] !== g) crowd.out[k] = 1;
+  for (let k = crowd.n0; k < crowd.n; k++) if (k !== c && amb.grp[k] === g) amb.kind[k] = 1;
   // qui se tient sur le chemin (on ne passe pas à travers) est écarté du décor
   for (let k = crowd.n0; k < crowd.n; k++) if (k !== c && gene(x - 4, y, x, y, specX(crowd, k), specY(crowd, k))) crowd.out[k] = 1;
   rixe().attente = 0;

@@ -2,7 +2,7 @@
 // chat, en plein câlin, ballon en main) : les deux autres jouent toujours ; puis le deuxième : le dernier joue encore, et un nouveau
 // venu le rejoint sur la même place. Après un redémarrage du serveur, deux pages se retrouvent sans rien toucher.
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { PROTO } from '@shared/proto';
+import { CAR_SPAWNS, PROTO } from '@shared/proto';
 import { BALLOON_SPOTS } from '@shared/balloon';
 import { banc, jusqua, st, VraiWS } from './lien-outils.mjs';
 
@@ -11,6 +11,8 @@ beforeAll(() => b0.construire());
 afterEach(() => b0.fermer());
 afterAll(() => b0.ranger());
 
+// la voiture 0 à sa place, et à pied à côté
+const [VX, VY] = CAR_SPAWNS[0], PRES = [VX + 0.5, VY + 2];
 const dernier = (q, t) => q.l.filter(m => m.t === t).at(-1);
 const moi = q => q.a('welcome').id;
 /** La ligne du joueur `id` dans le dernier instantané reçu par `q`. */
@@ -26,13 +28,13 @@ describe('le premier arrivé s\'en va', () => {
       const [a, b, c] = [await phone(s), await phone(s), await phone(s)];
       const [A, B, C] = [moi(a), moi(b), moi(c)];
       const [bx, by] = BALLOON_SPOTS[0];
-      const pa = etat === 'au volant' ? [20, -38] : etat === 'ballon en main' ? [bx + 1, by] : [30, 10];
+      const pa = etat === 'au volant' ? PRES : etat === 'ballon en main' ? [bx + 1, by] : [30, 10];
       await envoie(a, ...pa); await envoie(b, 31.5, 10); await envoie(c, -30, 40);
       await s.avance(100);
       if (etat === 'au volant') {
         a.send({ t: 'claim', i: 0 });
         expect(await jusqua(() => a.a('claimed')?.ok)).toBe(true);
-        a.send({ t: 'st', m: 1, x: 19.5, y: -40, h: 1.57, steer: 0, vx: 0, vy: 9 }); await a.vu();
+        a.send({ t: 'st', m: 1, x: VX, y: VY, h: 1.57, steer: 0, vx: 0, vy: 9 }); await a.vu();
         await s.avance(100);
         expect(await jusqua(() => dernier(b, 's')?.c[0][3] === A)).toBe(true);
       }
@@ -71,7 +73,7 @@ describe('le premier arrivé s\'en va', () => {
       expect(dernier(b, 's').c.every(v => v[3] !== A)).toBe(true);
       if (etat === 'au volant') {
         await s.avance(3000);
-        await envoie(c, 19.5, -38);
+        await envoie(c, ...PRES);
         await s.avance(100);
         c.send({ t: 'claim', i: 0 });
         expect(await jusqua(() => c.a('claimed')?.ok)).toBe(true);
@@ -109,7 +111,7 @@ describe('le premier arrivé s\'en va', () => {
     const s = await serveur();
     await s.fige();
     const a = await phone(s), b = await phone(s);
-    await envoie(a, 20, -38); await envoie(b, 30, 10); await s.avance(100);
+    await envoie(a, ...PRES); await envoie(b, 30, 10); await s.avance(100);
     a.send({ t: 'claim', i: 0 });
     expect(await jusqua(() => a.a('claimed')?.ok)).toBe(true);
     await s.avance(31_000); await envoie(b, 30, 10); await s.avance(31_000);
