@@ -9,6 +9,8 @@ import { emporte } from './decor/devant';
 import { BAR, ENCEINTE, LOOPS, lyreX, MIC, PORTIQUE, SINGER, SPEAKERS, STAGE, loopPhase, specX, specY, type Crowd } from '@shared/concert';
 import { humeur } from '@shared/foule-humeur';
 import { groundAt } from '@shared/world';
+import { estEnfant, GENS } from '@shared/comportements/enfants';
+import type { CorpsPose } from './personnages/enfants';
 import { AMB_V } from '@shared/ambiance';
 import { leveeAssise } from '@shared/siege';
 import { META } from './humans-data';
@@ -125,6 +127,8 @@ export function stageGeo(): { geo: THREE.BufferGeometry; glows: [number, number,
 }
 
 export interface ConcertView {
+  /** T482 : les gens des vitrines (tests et mesures). */
+  enfants: CrowdMesh['enfants'];
   /** t : horloge de la musique (s) ; cam : caméra de l'image ; shown : spectateurs affichés (garde-fou de fluidité) ; poseT : horloge des poses de people.ts. */
   /** La personne i est dans la foule dessinée : ce que lisent les gestes et les sons (T220, B376). */
   montre(i: number): boolean;
@@ -200,7 +204,11 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   const tn = tenuesFoule(crowd.n, crowd.hx, crowd.hy, i => i >= (crowd.n0 ?? crowd.n) && crowd.loop[i] === 5);
   // le modèle choisi pour ne pas ressembler aux voisins remplace celui tiré par la simulation, qui n'en fait rien
   crowd.pf.set(tn.modele);
-  const look = (slot: number, i: number) => { const mo = FOULE[crowd.pf[i]]; people.look(slot, mo.repli, tn.haut[i], GENRE_FOULE, { rang: mo.rang, t: tn.t, o: i * TENUE }); };
+  // T482 : les gens des vitrines, dessinés par enfants.ts même sortis de la foule (`qui` : la place que tient chaque corps complet) ; un enfant n'a pas la taille d'un modèle
+  const vitr = crowd.vitr ?? crowd.n, qui = new Map<number, number>();
+  for (let i = vitr; i < crowd.n; i++) { const p = GENS[i - vitr], o = i * TENUE; crowd.pf[i] = mesh.enfants.modele(p); if (estEnfant(p)) tn.t[o + 10] = tn.t[o + 11] = 1; }
+  const sortiVitrine = (i: number): CorpsPose | null => { for (const [slot, k] of qui) if (k === i) return people.corpsPose(slot); return null; };
+  const look = (slot: number, i: number) => { if (i >= vitr) qui.set(slot, i); else qui.delete(slot); people.ailleurs(slot, i >= vitr); const mo = FOULE[crowd.pf[i]]; people.look(slot, mo.repli, tn.haut[i], GENRE_FOULE, { rang: mo.rang, t: tn.t, o: i * TENUE }); };
   const near = new Int16Array(nNear).fill(-1), isNear = new Uint8Array(crowd.n), gh = Float32Array.from({ length: crowd.n }, (_, i) => groundAt(crowd.hx[i], crowd.hy[i]));
   const cx = (crowd.box[0] + crowd.box[1]) / 2, cy = (crowd.box[2] + crowd.box[3]) / 2;
   const sphere = new THREE.Sphere(new THREE.Vector3(cx, 1, -cy), Math.hypot(crowd.box[1] - crowd.box[0], crowd.box[3] - crowd.box[2]) / 2 + 1.5);
@@ -327,7 +335,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   const enPassage = (i: number) => { const w = paroles.bras(i, tGarde); return tels.passe(i, tGarde) || atts.passe(i, tGarde) || w > 0 && w < 1 && atts.poids(i, tGarde) > 0 || marcheur(i) && pasF.depuis(i) < (crowd.loop[i] === 5 ? PASSAGE_DEPART : PASSAGE_ARRET); };
   const lacher = (k: number) => { const i = near[k]; if (marcheur(i)) pasF.reprend(i, people.foulee(slotNear + k)); else if (marche(i)) dph[i] = people.foulee(slotNear + k) - crowd.ph[i]; isNear[i] = 0; near[k] = -1; plein[k] = 0; };
   return {
-    near, look, tenues: tn, cercles: parlent, etat: () => mesh.etat(),
+    near, look, tenues: tn, cercles: parlent, enfants: mesh.enfants, etat: () => mesh.etat(),
     sol(seul) { for (let i = seul ?? fin; i < (seul === undefined ? crowd.n : seul + 1); i++) gh[i] = groundAt(crowd.hx[i], crowd.hy[i]); },
     quota(n) { quota = Math.max(0, Math.min(nNear, n)); },
     pas: i => { const k = near.indexOf(i); return k >= 0 ? people.foulee(slotNear + k) : foulee(i); },
@@ -351,7 +359,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       if (p && tels.role[i]) { p.t0 = tGarde; p.slot = slot; tels.role[i] = 0; }
     },
     update(t, cam, shown, poseT, ambShown = crowd.n) {
-      const on = (i: number) => montre[i] === 1, voulu = (i: number) => (i < n0 ? i < shown : i < fin ? i - n0 < ambShown || !!crowd.assis?.[i] : (i - fin) * (fin - n0) < ambShown * (crowd.n - fin) || !!crowd.assis?.[i]) ? 1 : 0;
+      const on = (i: number) => montre[i] === 1, voulu = (i: number) => (i < n0 ? i < shown : i < fin ? i - n0 < ambShown || !!crowd.assis?.[i] : (i - fin) * (fin - n0) < ambShown * (vitr - fin) || !!crowd.assis?.[i] || i >= vitr) ? 1 : 0;
       // le temps écoulé depuis l'image d'avant ; suivi : l'horloge du rendu avance normalement (ni image refaite, ni saut)
       const dt = poseT - tGarde, suivi = dt > 0 && dt < GARDE_SAUT; tGarde = poseT; tFoule = t;
       foulees(dt, suivi);
@@ -392,7 +400,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       // candidats du plus proche au plus loin (au plus nNear) : avec le paquet, toute personne des foules dans le champ sous PRES_D m ;
       // sans lui, les spectateurs du concert sous NEAR_D m seulement (au plus NEAR_CONCERT, en profil d'aujourd'hui)
       let nc = 0;
-      for (let i = Math.abs(cx - px) < 20 && Math.abs(cy - py) < 20 ? 0 : n0; i < crowd.n; i++) {
+      for (let i = Math.abs(cx - px) < 20 && Math.abs(cy - py) < 20 ? 0 : n0; i < vitr; i++) {
         const d = dist[i]; if (d >= PRES_D || isNear[i] || crowd.out[i] || !on(i)) continue;
         if (pret(i) ? !vu(i, 1) || d > PRES_D - PASSAGE_D && enPassage(i) : i >= n0 || d >= NEAR_D) continue;
         // qui revient d'une action passe avant les autres candidats
@@ -454,7 +462,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
         for (let k = 0; k < crowd.n; k++) {
           const i = order[k];
           const amb = i >= n0;
-          if (!on(i) || crowd.out[i] || isNear[i] || (!amb && !visible)) continue;
+          if (!on(i) || crowd.out[i] || isNear[i] || i >= vitr || (!amb && !visible)) continue;
           if (amb && (silhouette[i] ? dist[i] < relaisDe(i) - AMB_MARGE : dist[i] > relaisDe(i) + AMB_MARGE)) silhouette[i] ^= 1;
           // tri par personne (sphère de 1 m autour du buste) : ceux hors du champ ne coûtent aucun triangle
           const x = specX(crowd, i), y = specY(crowd, i); one.center.set(x, gh[i] + 0.9, -y);
@@ -479,6 +487,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       }
       // T443 : la nuit du festival, le public de la scène-son, avec les mêmes corps et les tenues des spectateurs
       if (PUBLIC.on) ajouterPublic(mesh, frustum, px, py, poseT, Math.min(1, shown / n0), crowd.pf, tn.t, TENUE);
+      mesh.enfants.dessiner(frustum, cam.position, t, poseT, crowd, tn.t, sortiVitrine, mesh.ombre);
       mesh.end(visible || n0 < crowd.n);
     },
   };

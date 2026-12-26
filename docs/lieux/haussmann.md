@@ -87,3 +87,6 @@ Vaut pour `tronchet`, `haussmann`, `havre` et tout lieu à `maisons`. Paquet v7.
 - **Mesuré** (`lieu.mjs`, avant T451 et ses voisines → fin) : `tronchet` 50 306 → 47 689 triangles, 39 → 38 appels ; `haussmann` 58 068 → 57 308, 40 → 38 ; `havre` 55 071 → 56 934, 30 → 34 (la gare de T453 en prenait 56 969). Vues, personnes détaillées non comprises : (11 ; 885) cap 91, 72 910 → 72 914 triangles, 46 → 45 appels ; (-47 ; 1065) cap -48, 179 607 → 173 300 à 175 100 selon les passants, 74 → 71.
 - **Limites** : le verre est très sombre à l'ombre ; au-dessus du 2e étage le relief est peint ; trois dessins d'immeuble se répètent, seuls le ton, la hauteur et les devantures changent.
 - Essai : `t451-relief.test.mjs` (échoue sur les anciens paquets).
+
+## T482, les enfants devant les vitrines (26 déc.)
+Treize petites familles debout devant dix vitrines du front nord, celles que le relevé de T530 a choisies : liste `VITRINES` de `shared/comportements/enfants.ts` (un point et un cap par vitrine). Ni rail ni estrade, les photos récentes n'en montrent pas. Rien n'est dans le paquet de la zone : les gens sont faits et dessinés par le jeu, en deux appels de dessin, et les passants du boulevard les contournent. Si une vitrine bouge dans le paquet, déplacer sa ligne. Règles : `docs/domaines/comportements.md` ; corps : `docs/domaines/personnages.md`.

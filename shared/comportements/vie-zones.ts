@@ -6,6 +6,7 @@ import { A_IDLE, A_TALK, A_WALK, stepAmbient, type AmbCrowd, type Grille } from 
 import { halfX, halfY, LANES, PARKED_OFF, PARKED_R, type SolidShape } from '../world';
 import type { ZoneSim } from '../zones';
 import { noterRepos } from '../foule-humeur';
+import { GENS, LOIN, VITRINES } from './enfants';
 import { installerAssis, oublierFlane, retirerAssis, retours, ASSIS_JARDIN, type Assis } from './assis';
 
 /** Passants d'une zone, sur toute son aire (T281) ; seuls les plus proches sont animés et dessinés (jeu/vie-zones.ts). */
@@ -143,6 +144,8 @@ export function* peuplerPas(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, s
     const e = (s.kind === 'circle' ? s.r : det.hypot(s.hw, s.hh)) + 0.6;
     yield* bandes(s.x - e, s.y - e, s.x + e, s.y + e, (k, x, y) => { if (jeu(s, x, y) < 0.55) ko[k] |= 2; });
   }
+  // T482 : on contourne ceux qui regardent une vitrine
+  for (const p of GENS) if (VITRINES[p.v].zone === sim.nom) cases(p.x - 1, p.y - 1, p.x + 1, p.y + 1, (k, x, y) => { if (det.hypot(x - p.x, y - p.y) < 0.95) ko[k] |= 2; });
   for (const p of vie.pelouses ?? []) {
     const xs = p.map(q => q[0]), ys = p.map(q => q[1]), poly = p as [number, number][];
     yield* bandes(Math.min(...xs) - 0.4, Math.min(...ys) - 0.4, Math.max(...xs) + 0.4, Math.max(...ys) + 0.4, (k, x, y) => { if (dansPoly(poly, x, y)) ko[k] |= 2; });
@@ -238,15 +241,16 @@ export function* peuplerPas(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, s
 const ecart = (k: number): [number, number] => [3000 + (k % 8) * 1.5, 3000 + Math.floor(k / 8) * 1.5];
 
 /** La foule `c` agrandie de n places de réserve après les personnes d'ambiance : absentes (`out`) tant qu'aucune zone ne les pose. */
-export function reserver(c: AmbCrowd, n = ZGENS_N + ASSIS_JARDIN): AmbCrowd {
-  const m = c.n + n, f32 = (a: Float32Array) => { const o = new Float32Array(m); o.set(a); return o; }, u8 = (a: Uint8Array) => { const o = new Uint8Array(m); o.set(a); return o; };
+export function reserver(c: AmbCrowd, libres = ZGENS_N + ASSIS_JARDIN, vitrines = GENS.length): AmbCrowd {
+  // T482 : puis les places des gens des vitrines, à la fin
+  const n = libres + vitrines, m = c.n + n, f32 = (a: Float32Array) => { const o = new Float32Array(m); o.set(a); return o; }, u8 = (a: Uint8Array) => { const o = new Uint8Array(m); o.set(a); return o; };
   const a = c.amb, shirt = new Uint32Array(m); shirt.set(c.shirt);
   const dir = new Int8Array(m).fill(1); dir.set(a.dir);
   const grp = new Int16Array(m).fill(-1); grp.set(a.grp);
-  const out: AmbCrowd = { ...c, n: m, hx: f32(c.hx), hy: f32(c.hy), h: f32(c.h), ox: f32(c.ox), oy: f32(c.oy), act: u8(c.act), out: u8(c.out), pf: u8(c.pf), shirt, loop: u8(c.loop), ph: f32(c.ph),
+  const out: AmbCrowd = { ...c, n: m, vitr: vitrines ? c.n + libres : undefined, hx: f32(c.hx), hy: f32(c.hy), h: f32(c.h), ox: f32(c.ox), oy: f32(c.oy), act: u8(c.act), out: u8(c.out), pf: u8(c.pf), shirt, loop: u8(c.loop), ph: f32(c.ph),
     amb: { ...a, fin: c.n, grp, kind: u8(a.kind), ax: f32(a.ax), ay: f32(a.ay), ux: f32(a.ux), uy: f32(a.uy), len: f32(a.len), lat: f32(a.lat), ct: f32(a.ct), s: f32(a.s), dir, dv: f32(a.dv), st: u8(a.st), tm: f32(a.tm), stall: f32(a.stall), v: f32(a.v), face: f32(a.face) } };
   for (let k = 0; k < n; k++) {
-    const i = c.n + k; [out.hx[i], out.hy[i]] = ecart(k); out.out[i] = 1; out.loop[i] = A_WALK; out.pf[i] = k % 4; out.shirt[i] = c.shirt[(k * 7) % c.n]; out.ph[i] = (k * 0.618) % 1;
+    const i = c.n + k; [out.hx[i], out.hy[i]] = k < libres ? ecart(k) : [LOIN, LOIN]; out.out[i] = 1; out.loop[i] = A_WALK; out.pf[i] = k % 4; out.shirt[i] = c.shirt[(k * 7) % c.n]; out.ph[i] = (k * 0.618) % 1;
   }
   return out;
 }
@@ -263,7 +267,7 @@ export function tenue(c: AmbCrowd): Tenue {
 }
 /** Écart entre les numéros de groupe de deux rues ouvertes à la fois. */
 const GRP_RUE = 200;
-function accorder(c: AmbCrowd, t: Tenue): void {
+export function accorder(c: AmbCrowd, t: Tenue): void {
   const [u, v] = t.rues, a = c.amb; a.zone = (u ?? v)?.grille; a.zone2 = u && v ? v.grille : undefined;
   // l'emprise couvre aussi les gens assis, sinon aucun corps ne les trouverait à l'écart des passants
   let b: [number, number, number, number] | undefined;
@@ -271,6 +275,7 @@ function accorder(c: AmbCrowd, t: Tenue): void {
     b = b ? [Math.min(b[0], p.boite[0]), Math.max(b[1], p.boite[1]), Math.min(b[2], p.boite[2]), Math.max(b[3], p.boite[3])] : [...p.boite];
     for (const q of p.assis ?? []) { b[0] = Math.min(b[0], q.x - 3); b[1] = Math.max(b[1], q.x + 3); b[2] = Math.min(b[2], q.y - 3); b[3] = Math.max(b[3], q.y + 3); }
   }
+  if (c.vitr !== undefined) for (let i = c.vitr; i < c.n; i++) if (c.hx[i] < LOIN) { const x = c.hx[i], y = c.hy[i]; b = b ? [Math.min(b[0], x), Math.max(b[1], x), Math.min(b[2], y), Math.max(b[3], y)] : [x, x, y, y]; }
   c.loin = b;
 }
 /** Donne le rang `i` au passant `k` de la rue `p`, à son départ. Il reste absent (`out`) : c'est l'appelant qui le fait paraître. */
@@ -291,8 +296,8 @@ export function installer(c: AmbCrowd, p: Peuple): number[] {
   t.rues[t.rues[0] ? 1 : 0] = p; accorder(c, t);
   let i = a.fin; const assis = Math.min(c.n, a.fin + ZGENS_N);
   for (let k = 0; k < p.liste.length; k++) { while (i < assis && t.de[i - a.fin]) i++; if (i >= assis) break; placer(c, i, p, k); rangs.push(i); }
-  i = a.fin + ZGENS_N;
-  for (const s of p.assis ?? []) { while (i < c.n && t.de[i - a.fin]) i++; if (i >= c.n) break; oublierFlane(c, i); t.de[i - a.fin] = p; (a.grilles ??= [])[i] = p.grille; installerAssis(c, i, [s]); stepAmbient(c, 0, [], false, i); noterRepos(c, i); rangs.push(i); }
+  i = a.fin + ZGENS_N; const fin = c.vitr ?? c.n;
+  for (const s of p.assis ?? []) { while (i < fin && t.de[i - a.fin]) i++; if (i >= fin) break; oublierFlane(c, i); t.de[i - a.fin] = p; (a.grilles ??= [])[i] = p.grille; installerAssis(c, i, [s]); stepAmbient(c, 0, [], false, i); noterRepos(c, i); rangs.push(i); }
   return rangs;
 }
 /** Les rangs que la rue `p` rend en se fermant : les siens, et qui s'est assis ou va s'asseoir sur un de ses sièges. */

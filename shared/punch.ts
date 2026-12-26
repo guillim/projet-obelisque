@@ -55,7 +55,8 @@ export const punchable = (b: Ped) => b.down <= 0 && b.tilt <= 0.3 && !shielded(b
 export const MEME_H = 0.35;              // m
 export const memeNiveau = (a: Ped, b: Ped) => Math.abs(a.fly.alt - b.fly.alt) <= MEME_H || (a.fly.alt <= 0 && b.sur <= 0);
 // Au sol et à portée d'un coup vers le bas : allongé, ni en l'air ni dans une prise, ni protégé.
-export const auSol = (b: Ped) => b.down > 0 && b.tilt > 1 && b.z < 0.2 && !shielded(b);
+// T482 : jamais un enfant.
+export const auSol = (b: Ped) => !b.enf && b.down > 0 && b.tilt > 1 && b.z < 0.2 && !shielded(b);
 export const SOL_POUSSE = 0.28;          // m/s : une personne au sol qui reçoit un coup glisse à peine (sous 0,3 m/s, stepKnocked laisse courir le temps au sol) ; elle se relève au même moment, le coup ne compte dans aucune série
 export const SOL_LOCK = 0.7;             // s : l'attaquant est penché sur la cible
 export const SOL_HOLD = 0.68, SOL_HOLD_POING = 0.56;   // m : de l'attaquant au point visé (pied, poing)

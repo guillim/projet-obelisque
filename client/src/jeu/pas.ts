@@ -44,7 +44,7 @@ import { FIXE, MOBILIER } from '@shared/dommages';
 import { propNearest } from '@shared/world';
 import { setNearPlayer, setNearSpec, setNearCar, setNearBal, nowMs, setShake, shake, footYaw } from './etat';
 import { remotes, simulated } from './reseau';
-import { specSkip, stepConcert } from './foule';
+import { specSkipEnf, stepConcert } from './foule';
 import { pasVieZone, vieLa } from './vie-zones';
 import { placeProche, stepGarees } from './garees';
 import { touchesActions, pasActions } from './actions';
@@ -216,7 +216,7 @@ export function step(): void {
     for (let k = 0; k < remotes.length; k++) { const r = remotes[k]; if (r.m !== 0 || r.fy > BAL_REACH_Z || !niveauDistant(meBody, r)) continue; const d = hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; setNearPlayer(r.id); } }   // en l'air au ballon : pas de câlin
     for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const q = pedSt[i], d = hypot(q.x - walker.x, q.y - walker.y); if (d < bestP && huggable(i) && memeNiveau(meBody, peds[i])) { bestP = d; setNearPlayer(PEDK(i)); } }   // les promeneurs aussi
     setNearSpec(-1);                                                                // et les spectateurs du concert (sortis de la foule au câlin)
-    if (meBody.sur <= 0 && nearCrowd(crowd, walker.x, walker.y, bestP)) for (let i = 0; i < crowd.n; i++) { if (specSkip(i) || Math.abs(specPos[i].x - walker.x) > bestP) continue; const d = hypot(specPos[i].x - walker.x, specPos[i].y - walker.y); if (d < bestP) { bestP = d; setNearSpec(i); setNearPlayer(SPEC_HUG); } }
+    if (meBody.sur <= 0 && nearCrowd(crowd, walker.x, walker.y, bestP)) for (let i = 0; i < crowd.n; i++) { if (specSkipEnf(i) || Math.abs(specPos[i].x - walker.x) > bestP) continue; const d = hypot(specPos[i].x - walker.x, specPos[i].y - walker.y); if (d < bestP) { bestP = d; setNearSpec(i); setNearPlayer(SPEC_HUG); } }
     setNearCar(-1); let best = 3.8;
     for (let i = 0; i < cars.length; i++) {
       if (!carFree(i) || horsService(i) || gelee(i)) continue;

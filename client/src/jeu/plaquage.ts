@@ -31,7 +31,7 @@ import { abri, nowMs, setShake, lerpAngle, shake, footYaw } from './etat';
 import { npcReact } from './emoticones';
 import { remotes } from './reseau';
 import { garde, placeHaut } from './escalade';
-import { specSkip, promote } from './foule';
+import { specSkipEnf, promote } from './foule';
 import { coupVu } from './temoins';
 
 export const duos: Duo[] = [];
@@ -235,7 +235,7 @@ export function npcDuo(k: number, to: number): boolean {
 }
 // Cible valable devant moi : promeneur ou joueur à pied debout, non protégé ; la plus proche
 export function findTake(): { ped: number; rid: number; x: number; y: number } | null {
-  const si = meBody.sur > 0 ? -1 : pickTakeTarget(walker.x, walker.y, walker.h, specPos, specSkip);   // la foule est au sol
+  const si = meBody.sur > 0 ? -1 : pickTakeTarget(walker.x, walker.y, walker.h, specPos, specSkipEnf);   // la foule est au sol
   const pi = pickTakeTarget(walker.x, walker.y, walker.h, pedSt, i => !shown(i) || !takeable(peds[i]) || !memeNiveau(meBody, peds[i]) || peds[i].lull > 0 || flying(peds[i].fly));
   // un spectateur du concert plus proche que tout autre : il sortira de la foule au moment du geste (ped = -2 - rang du spectateur)
   if (si >= 0) { const ds = hypot(specPos[si].x - walker.x, specPos[si].y - walker.y);

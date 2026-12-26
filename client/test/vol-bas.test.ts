@@ -28,7 +28,7 @@ vi.mock('../src/jeu/plaquage', async () => {
 });
 vi.mock('../src/jeu/explosions', () => ({ crash: rien, derive: () => 0, enVrille: () => false, horsService: () => false, obstacle: rien, parkedHit: () => -1, reglages: () => M.cfg, stepEpaves: rien, tonneau: rien, vrille: rien }));
 vi.mock('../src/jeu/reseau', () => ({ remotes: [], simulated: () => true }));
-vi.mock('../src/jeu/foule', () => ({ promote: rien, specSkip: () => true, stepConcert: rien }));
+vi.mock('../src/jeu/foule', () => ({ promote: rien, specSkip: () => true, specSkipEnf: () => true, stepConcert: rien }));
 vi.mock('../src/jeu/actions', () => ({ touchesActions: rien, pasActions: rien }));
 vi.mock('../src/jeu/passage', () => ({ stepPassage: () => false }));
 vi.mock('../src/people', () => ({ ACT_TAKE: 1 }));

@@ -23,7 +23,7 @@ export const TAKE_CD_NET = 4.6;
 export const TAKE_SAFE_NET = TAKE_DOWN + TAKE_RISE + TAKE_IMMUNE;
 
 // Peut être plaqué : mêmes conditions qu'un coup de poing (debout, pas protégé), quel que soit le corps.
-export const takeable = punchable;
+export const takeable = (b: Ped) => !b.enf && punchable(b);   // T482 : jamais un enfant
 
 // Cible la plus proche devant soi à portée de plaquage ; -1 s'il n'y en a pas.
 export const pickTakeTarget = (x: number, y: number, h: number, list: readonly PunchTarget[], skip?: (i: number) => boolean) => pickPunchTarget(x, y, h, list, skip, TAKE_REACH);

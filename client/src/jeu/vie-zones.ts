@@ -2,7 +2,9 @@
 // paraître sans apparition à la vue, et dessine les voitures garées sur les places de réserve de la flotte.
 import * as THREE from 'three';
 import * as det from '@shared/maths';
-import { fermer, haltes, installer, placer, rangsDe, tenue, ZGAREES_PAR, ZGENS_N, type Garee, type Peuple } from '@shared/comportements/vie-zones';
+import { GENS, poserVitrines, VITRINES } from '@shared/comportements/enfants';
+import { zoneOuverte } from '@shared/zones';
+import { accorder, fermer, haltes, installer, placer, rangsDe, tenue, ZGAREES_PAR, ZGENS_N, type Garee, type Peuple } from '@shared/comportements/vie-zones';
 import { rangsGarees, viesOuvertes } from '../zones/zones';
 import { AI_N, cars, concertView, crowd, DT, fleet, fleetColors, parked } from './monde';
 import { rendrePassants } from './foule';
@@ -23,6 +25,7 @@ const attente = new Uint8Array(ZGENS_N);
 export const vieLa = (): boolean => la.length > 0;
 /** Un pas de simulation, avant celui de la foule. */
 export function pasVieZone(): void {
+  pasVitrines();
   const v = viesOuvertes();
   for (let k = la.length - 1; k >= 0; k--) if (!v.includes(la[k])) {
     rendrePassants(rangsDe(crowd, la[k])); lever.fill(undefined);
@@ -36,6 +39,15 @@ export function pasVieZone(): void {
     la.push(v[k]); grouperPassants(); concertView.sol();
   }
   if (la.length) haltes(crowd, DT);
+}
+/** T482 : les gens des vitrines vont et viennent avec leur lieu ; ils sont là dès l'ouverture, loin de toute porte. */
+const vitrines = new Map([...new Set(VITRINES.map(v => v.zone))].map(z => [z, false]));
+function pasVitrines(): void {
+  for (const [zone, avant] of vitrines) {
+    const on = zoneOuverte(zone); if (on === avant) continue;
+    vitrines.set(zone, on); if (!on) rendrePassants(GENS.filter(p => VITRINES[p.v].zone === zone).map(p => crowd.vitr! + p.n));
+    oublierPassants(poserVitrines(crowd, zone, on)); accorder(crowd, tenue(crowd));
+  }
 }
 function paraitre(i: number, m: number): void { crowd.monte![i] = m; const k = i - crowd.amb.fin; if (k < ZGENS_N) attente[k] = 1; }
 const cadre = new THREE.Frustum(), PV = new THREE.Matrix4(), corps = new THREE.Sphere(new THREE.Vector3(), 1.2);
