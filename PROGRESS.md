@@ -6847,3 +6847,15 @@ Page construite, vrai chargement en Chrome logiciel (100 s) : 42 phrases passée
 Quatre documents `docs/details-louvre*.md`. Sources : API OpenStreetMap et miroir Overpass (repli ajouté à `releves.py` pour `rivoli` et `quai`, plus de 50 000 nœuds), opendata.paris.fr, vignettes Wikimedia Commons. Mesuré sur les relevés : palais tourné de +5° par rapport au repère ; pyramide centrée en (1189,2 ; 23,4) ; travée des arcades de Rivoli 3,6 m (lanternes, x 203–694) ; deux rangées de candélabres à v = ±56 dans la cour Napoléon ; fontaine de la cour Carrée en (1398 ; 44). Les `h_et_max` des volumes de la Ville sont des nombres de niveaux, pas des mètres. Teintes : médianes de petites zones lues sur les vignettes, à recouper.
 
 Photos : planches et `sources.md` dans `planches/louvre-ref/` du bac à sable de session (hors dépôt, perdu avec la session). Wikimedia répond vite 429 (API, pages et vignettes) : espacer, regrouper les titres dans une seule requête.
+
+## T496 : jardin du Carrousel et son arc, étape 1 (26 déc.)
+
+Paquet `carrousel-v1.txt` : 1 284 016 octets (61 % de 2 Mo), 24 appels de dessin et environ 30 000 triangles au pire (règles `budget-*` de `lieu.mjs`, hors arbres de la place), textures 17,6 Mio (73 % de 24 : au-dessus des 62 % visés).
+
+- **Arc.** `arc_relief.py` projette le scan (CC BY 4.0) sur ses quatre façades : hauteur de chaque pixel, d'où relief, creux, soleil et ombres portées, en gris dans `scans/arc-relief.webp` (110 Ko, versionné ; le scan ne l'est pas). `arc_carrousel.py` teinte cette image (pierre, frise rouge, marbre rose, bronze) dans une planche de 1024² et bâtit piles, quatre baies, croisées d'arêtes, caissons, impostes, entablement à ressauts, huit colonnes. Deux matériaux sur la même planche, un par lumière (faces au soleil, faces à l'ombre). 2 524 triangles.
+- **Quadrige et soldats** : un seul modèle, une pose, 9 594 triangles, 2 175 au-delà de 46 m. `scans.verser` a servi tel quel.
+- **Sol** : `FeuilleJardin` posée de x 586 à 1119, même échelle que le jardin (le grain du shader en dépend) ; masque au quart de la définition. Clarté par paliers de 5 et ombre par paliers de 16 sur 255 : 150 Ko de moins.
+- **Règle `marche-*`** : elle voit encore l'arc grossier du lointain. Vérifié sans lui (retouche locale non gardée) : toutes les règles passent.
+- **Vu et non corrigé** : un pointillé clair d'un pixel sur les dalles sous l'arc, selon l'angle ; il vient du shader commun du sol (cause non trouvée, B838).
+- Le cœur des massifs est peint au sol ; les arbres libres sont ceux de la place, sans essence propre.
+- Essai : `t496-carrousel.test.mjs` (baies et rampe libres, piles et marches solides, témoin sans l'arc, niveaux des œuvres).
