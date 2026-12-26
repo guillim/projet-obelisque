@@ -1,7 +1,8 @@
 // Looping (shared/looping.ts) et moto de course : règles, sans rendu.
 import { describe, expect, it } from 'vitest';
 import { carVsCircle, collideCars, DEFAULT_CAR, F1_CAR, makeCar, MOTO_CAR, stepCar, type CarConfig } from '@shared/car';
-import { centre, entre, G, guide, LOOP, LOOP_DEMI, LOOP_PANNEAUX, LOOP_PIEDS, LOOP_V, stepTour, surAcces, surLooping, voie, type Issue, type PoseTour, type Tour } from '@shared/looping';
+import { approche, centre, entre, G, guide, LOOP, LOOP_DEMI, LOOP_PANNEAUX, LOOP_PIEDS, LOOP_V, LOOP_V_SCOOTER, stepTour, surAcces, surLooping, voie, type Issue, type PoseTour, type Tour } from '@shared/looping';
+import { SCOOTER } from '@shared/glisse';
 import { addAmbient } from '@shared/ambiance';
 import { makeCrowd } from '@shared/concert';
 import { CAR_SPAWNS, COINS, MOTO_SLOT } from '@shared/proto';
@@ -10,13 +11,13 @@ import { LANES, makeProps, PARKED, PED_ZONES, STATICS, surfaceAt } from '@shared
 
 const DT = 1 / 60;
 /** Une voiture lancée à v (m/s) vers la porte, de 20 m, pied au plancher ou non ; ce qui lui arrive. */
-function essai(cfg: CarConfig, v: number, dir: 1 | -1, dx = 0, dh = 0, gaz = 0, fin = false) {
+function essai(cfg: CarConfig, v: number, dir: 1 | -1, dx = 0, dh = 0, gaz = 0, fin = false, vmin = LOOP_V) {
   const h = dir * Math.PI / 2 + dh, s = makeCar(voie(0) + dx, centre(dir, 0) - dir * 20, h, fin); s.vx = Math.cos(h) * v; s.vy = Math.sin(h) * v; s.vf = v;
   let t: Tour | null = null, issue: Issue = 0, zmax = 0, saut = 0, vin = 0, n = 0, sommets = 0, plat = 0; const pose: PoseTour = { z: 0, p: 0, l: 0 };
   while (!issue && n++ < 3000) {
     const x0 = s.x, y0 = s.y, z0 = pose.z;
     if (t) issue = stepTour(t, s, pose, DT);
-    else { const py = s.y; guide(s, DT); stepCar(s, { steer: 0, throttle: gaz, brake: 0, handbrake: false }, cfg, DT); t = entre(s, py); if (t) vin = t.v; }
+    else { const py = s.y; guide(s, DT); stepCar(s, { steer: 0, throttle: gaz, brake: 0, handbrake: false }, cfg, DT); t = entre(s, py, vmin); if (t) vin = t.v; }
     if (z0 < 2 * LOOP.r - 0.5 && pose.z >= 2 * LOOP.r - 0.5) sommets++; if (t && t.plat >= 0) plat++;
     zmax = Math.max(zmax, pose.z); saut = Math.max(saut, Math.hypot(s.x - x0, s.y - y0, pose.z - z0));
   }
@@ -40,6 +41,14 @@ describe('looping', () => {
       if (r.issue === 3) { expect(r.pose.z).toBe(0); expect(Math.abs(r.s.y - centre(dir, 0))).toBeLessThan(2); expect(Math.hypot(r.s.vx, r.s.vy)).toBe(0); }
     }
     expect([...vus].sort()).toEqual([1, 2, 3]);
+  });
+  it('scooter des neiges : 50 km/h au compteur suffisent, dans les deux sens ; la moto, elle, tombe à cette vitesse ; il y arrive sur sa lancée', () => {
+    expect(Math.round(LOOP_V_SCOOTER * 3.6)).toBe(49); expect(SCOOTER.maxSpeed).toBeGreaterThan(LOOP_V_SCOOTER + 5);
+    for (const dir of [1, -1] as const) for (const v of [14.6, 17, 24]) { const r = essai(SCOOTER, v, dir, 0, 0, 1, true, LOOP_V_SCOOTER); expect(r.issue, `${v}`).toBe(1); expect(r.sommets).toBe(2); expect(r.zmax).toBeGreaterThan(2 * LOOP.r - 0.1); }
+    expect(essai(SCOOTER, 11, 1, 0, 0, 0, true, LOOP_V_SCOOTER).issue).not.toBe(1); expect(essai(MOTO_CAR, 16, 1, 0, 0, 0, true).issue).not.toBe(1);
+  });
+  it('affichage à l\'approche : la distance dans l\'axe et dans le bon sens, rien sinon', () => {
+    const s = makeCar(voie(0), centre(1, 0) - 30, Math.PI / 2, true); s.vf = 10; expect(approche(s)).toBeCloseTo(30, 1); s.vf = 0; expect(approche(s)).toBe(-1); s.vf = 10; s.x += 9; expect(approche(s)).toBe(-1); s.x -= 9; s.h = -Math.PI / 2; expect(approche(s)).toBe(-1);
   });
   it('trajectoire continue : jamais plus d\'un pas de vitesse d\'une image à l\'autre, chute comprise', () => {
     for (const v of [9, 14, 18, 21, 30, 62]) { const r = essai(DEFAULT_CAR, v, 1); expect(r.saut, `${v}`).toBeLessThan(Math.max(v, 22) * DT * 1.6); }

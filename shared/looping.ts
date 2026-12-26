@@ -13,6 +13,8 @@ export const G = 9.81;
 export const LOOP = { x: 95.8, y: -60, r: 8, d: 3.4, w: 3.1, e: 26 };
 /** Vitesse d'entrée en dessous de laquelle on ne fait pas le tour (m/s) : 71 km/h. */
 export const LOOP_V = Math.sqrt(5 * G * LOOP.r);
+/** Le scooter des neiges accroche la piste avec sa chenille : 50 km/h affichés au compteur lui suffisent (Paul, 25 déc.). */
+export const LOOP_V_SCOOTER = 49.4 / 3.6;
 const CG = 0.6;                       // hauteur du centre de la caisse au-dessus des roues
 const PORTE = 1.1, CAP = 0.36;       // écart latéral (m) et angle (rad) admis à l'entrée
 const GUIDE_L = 24, GUIDE_W = 2.4;    // couloir d'approche où la voiture est doucement ramenée dans l'axe
@@ -23,7 +25,7 @@ export const voie = (n: number) => LOOP.x + (n ? 1 : -1) * LOOP.d / 2;
 export const centre = (dir: number, n: number) => LOOP.y + dir * (n ? 1 : -1) * LOOP.e / 2;
 
 export interface Chute { y: number; z: number; vy: number; vz: number; t: number; T: number; f0: number; f1: number }
-export interface Tour { dir: 1 | -1; n: number; f: number; plat: number; v: number; u: number; chute: Chute | null }   // n : boucle en cours ; plat : m faits entre les deux (−1 : dans une boucle) ; u : écart à l'axe de la piste
+export interface Tour { dir: 1 | -1; n: number; f: number; plat: number; v: number; u: number; chute: Chute | null; /** pesanteur ressentie sur la piste (m/s²), réglée pour que la vitesse minimale du véhicule suffise */ g: number }   // n : boucle en cours ; plat : m faits entre les deux (−1 : dans une boucle) ; u : écart à l'axe de la piste
 /** Pose d'une voiture dans la boucle : hauteur des roues, cabré (rad, nez en l'air), lacet dans le plan de la piste. */
 export interface PoseTour { z: number; p: number; l: number; z0?: number; p0?: number }   // z0, p0 : au pas d'avant, pour l'image entre deux pas
 
@@ -42,14 +44,20 @@ export function guide(s: CarState, dt: number): void {
   s.x += dx * k; s.h += dh * k; s.vx = det.cos(s.h) * v; s.vy = det.sin(s.h) * v;
 }
 /** La voiture, qui était en py au pas d'avant, vient-elle de passer la porte ? */
-export function entre(s: CarState, py: number): Tour | null {
+export function entre(s: CarState, py: number, vmin = LOOP_V): Tour | null {
   const dir = sensDe(s); if (!dir || s.vf < 0.5) return null;
   if (Math.abs(py - s.y) > 3) return null;
   for (let n = 0; n < 2; n++) {   // la seconde boucle se prend aussi du plat, si on y est venu par le côté
     const c = centre(dir, n), u = s.x - voie(n); if ((py - c) * dir >= 0 || (s.y - c) * dir < 0 || Math.abs(u) > PORTE) continue;
-    return { dir, n, f: (s.y - c) * dir / LOOP.r, plat: -1, v: s.vf, u, chute: null };
+    return { dir, n, f: (s.y - c) * dir / LOOP.r, plat: -1, v: s.vf, u, chute: null, g: vmin * vmin / (5 * LOOP.r) };
   }
   return null;
+}
+
+/** Mètres jusqu'à la porte de la piste pour une voiture qui s'en approche dans l'axe, −1 si elle n'y va pas (affichage de la vitesse à tenir). */
+export function approche(s: CarState): number {
+  const dir = sensDe(s); if (!dir || s.vf < 1 || Math.abs(s.x - voie(0)) > 5) return -1;
+  const d = (centre(dir, 0) - s.y) * dir; return d > 0 && d < 60 ? d : -1;
 }
 
 /** 0 : dans la boucle ; 1 : ressortie de l'autre côté ; 2 : redescendue en arrière par l'entrée ; 3 : tombée, écrasée au sol. */
@@ -63,7 +71,7 @@ export function stepTour(t: Tour, s: CarState, pose: PoseTour, dt: number): Issu
     t.plat += t.v * dt; s.x = voie(1) + t.u; s.y = C + dir * t.plat; pose.z = pose.p = pose.l = 0;
     if (t.plat >= LOOP.e) { t.n = 1; t.f = (t.plat - LOOP.e) / R; t.plat = -1; }
   } else if (!t.chute) {
-    t.v -= G * det.sin(t.f) * dt; t.f += t.v * dt / R; t.u -= t.u * Math.min(1, 1.5 * dt);
+    t.v -= t.g * det.sin(t.f) * dt; t.f += t.v * dt / R; t.u -= t.u * Math.min(1, 1.5 * dt);
     if (t.f >= 2 * Math.PI && t.n === 0) { t.plat = (t.f - 2 * Math.PI) * R; s.x = voie(1) + t.u; s.y = C + dir * t.plat; pose.z = pose.p = pose.l = 0; }
     else if (t.f >= 2 * Math.PI || t.f <= 0) {
       // au ras du sol : la voiture repart sur la chaussée avec son élan
@@ -74,7 +82,7 @@ export function stepTour(t: Tour, s: CarState, pose: PoseTour, dt: number): Issu
     else {
       piste(dir, t.n, t.f, pt); s.x = pt.x + t.u; s.y = pt.y; pose.z = pt.z; pose.p = t.f;
       const k = t.f / (2 * Math.PI); pose.l = (t.n ? dir : -dir) * det.atan(LOOP.d * 6 * k * (1 - k) / (2 * Math.PI * R));
-      if (t.v * t.v / R + G * det.cos(t.f) < 0) {
+      if (t.v * t.v / R + t.g * det.cos(t.f) < 0) {
         // la piste ne la tient plus : chute libre, retombée sur les roues près du centre
         const y = pt.y - dir * det.sin(t.f) * CG, z = pt.z + det.cos(t.f) * CG, vz = t.v * det.sin(t.f), vy = dir * t.v * det.cos(t.f);
         const T = (vz + Math.sqrt(vz * vz + 2 * G * Math.max(0.1, z - CG))) / G, fin = C + Math.max(-1.2, Math.min(1.2, y + vy * T - C));

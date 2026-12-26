@@ -15,6 +15,8 @@ export const SELLES: readonly (Selle | null)[] = [null,
   { bassin: [-0.42, 0.78], buste: 0.08, mains: [0.1, 1.12, 0.17], pieds: [0.24, 0.32, 0.1], rayon: 0.12, cote: -0.33, genou: 0.08, coude: 0.5 },
   { bassin: [-0.2, 1.06], buste: 0.5, mains: [0.36, 1.17, 0.37], pieds: [-0.02, 0.42, 0.2], rayon: 0, cote: 0, genou: 0.25, coude: 1.6 },
   { bassin: [-0.24, 0.98], buste: 0.46, mains: [0.31, 1.12, 0.35], pieds: [0.14, 0.4, 0.31], rayon: 0, cote: 0, genou: 0.35, coude: 1.2 },
+  { bassin: [-0.32, 0.92], buste: 0.06, mains: [0.31, 1.05, 0.3], pieds: [0.24, 0.35, 0.11], rayon: 0, cote: 0, genou: 0.12, coude: 0.7 },
+  { bassin: [-0.3, 0.97], buste: 0.42, mains: [0.4, 1.06, 0.31], pieds: [-0.02, 0.36, 0.2], rayon: 0, cote: 0, genou: 0.2, coude: 1.1 },
 ];
 
 export const selle: FabriqueCouche = k => {

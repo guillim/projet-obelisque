@@ -79,7 +79,7 @@ export function buildBalloons(scene: THREE.Scene, spots: readonly [number, numbe
     colored(new THREE.CylinderGeometry(0.11, 0.12, 0.05, 10, 1).translate(0, 0.025, 0), 0x1d2621),
   ])!;
   const posts = new THREE.InstancedMesh(postGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.6 }), spots.length);
-  scene.add(posts);
+  posts.name = 'poteaux-ballons'; scene.add(posts);
   const floaters: { x: number; y: number; z: number; t0: number; ph: number; px: number; py: number }[] = [];
   // ballons tenus, retrouvés d'une image à l'autre par leur place (une main ne fait pas 60 cm en une image) : la main, l'inclinaison
   // (rad, vers où la ficelle penche dans le repère du jeu), le rythme du balancement, la dernière image où il a servi

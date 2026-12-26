@@ -33,7 +33,8 @@ export const REGLES = [
   [/^shared\/balloon\.ts$/, ['ballon', 'demarrage']],
   [/^shared\/(emote|names)\.ts$/, ['emote']],
   // actions de jeu (T59e : client/src/jeu/actions/) : tous les gestes et ce sur quoi ils agissent
-  [/^shared\/(noel|glisse|biathlon)\.ts$|^client\/src\/(neige|equipement)\.ts$|^client\/src\/decor\/(noel|noel-objets|traineau)\.ts$|^client\/src\/jeu\/(actions\/)?(noel|biathlon)\.ts$|^client\/src\/personnages\/glisse\.ts$/, ['noel', 'passage', 'nuit']],
+  [/^shared\/(noel|glisse|biathlon)\.ts$|^client\/src\/(neige|equipement|audio-noel)\.ts$|^client\/src\/decor\/(noel|noel-objets|traineau|betes)\.ts$|^client\/src\/jeu\/(actions\/)?(noel|biathlon|patinoire|traineau)\.ts$|^client\/src\/personnages\/glisse\.ts$/, ['noel', 'passage', 'nuit']],
+  [/^shared\/stade\.ts$|^client\/src\/(decor|jeu)\/stade\.ts$/, ['stade', 'noel']],
   [/^shared\/foire(-rail)?\.ts$|^client\/src\/audio-foire\.ts$|^client\/src\/decor\/foire(-geo)?\.ts$|^client\/src\/jeu\/(actions\/)?foire\.ts$/, ['foire']],
   [/^shared\/(sprint|contourne)\.ts$|^client\/src\/jeu\/(actions\/)?sprint\.ts$/, ['parc', 'mouvement', 'demarrage']],
   [/^shared\/(montures|trottinette)\.ts$|^client\/src\/jeu\/(montures-geo|trottinettes?|actions\/trottinette)\.ts$|^client\/src\/personnages\/(selle|trottinette)\.ts$/, ['parc', 'demarrage']],

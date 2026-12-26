@@ -9,6 +9,7 @@ import { driving, leaveCarTo, mode } from './voiture';
 import { deNom } from '@shared/names';
 import { hugged, lulled, lullFrom } from './calins';
 import { hudActions } from './actions';
+import { hudLooping } from './looping';
 
 let spawnedOnline = false;
 let needReclaim = false;
@@ -26,6 +27,7 @@ export function hud(now: number): void {
   tagEl.classList.toggle('on', net.it !== -1); tagEl.classList.toggle('me', net.it === net.id);
   if (net.it !== -1) tagEl.textContent = net.it === net.id ? 'Tu es le chat : touche quelqu\'un !' : `${net.roster.get(net.it)?.name ?? '…'} est le chat`;
   hudActions(now);
+  hudLooping(mode === 'car' ? driving : -1);
   const lu = lulled(); lullEl.classList.toggle('on', lu);
   if (lu) lullEl.firstElementChild!.textContent = `♥ Câlin ${deNom(lullFrom)}… ${Math.ceil(((hugged.get(net.id) ?? 0) - now) / 1000)}`;
   lapTime.textContent = flashUntil ? fmtTime(lap.last) : lap.running ? fmtTime(lap.time) : '--:--.--';

@@ -6,6 +6,7 @@
 // À importer avant la compilation du premier matériau (jeu/monde.ts), comme la courbe de tons.
 import './elague';
 import * as THREE from 'three';
+import { PATINOIRE } from '@shared/noel';
 import { inscrire } from './decor/devant';
 import { sansTrame } from './decor/trame';
 
@@ -64,11 +65,15 @@ export const GLACE_SOL = `
 		float b1 = nBr( gp * 0.11 ) * 0.6 + nBr( gp * 0.37 + 5.0 ) * 0.28 + nBr( gp * 1.9 ) * 0.12;
 		float haut = smoothstep( 0.05, 0.12, gM.y ), loin = smoothstep( 95.0, 125.0, max( abs( gp.x ), abs( gp.y ) * 0.72 ) );
 		gNe = smoothstep( 0.56, 0.70, b1 + 0.13 * haut + 0.5 * loin + ( nBr( gp * 7.0 ) - 0.5 ) * 0.07 );
+		// la patinoire (shared/noel.ts) : glace propre et claire ; autour, la neige gagne
+		float pat = 1.0 - smoothstep( 0.985, 1.0, dot( gp * gp, vec2( ${(1 / PATINOIRE.rx ** 2).toFixed(7)}, ${(1 / PATINOIRE.ry ** 2).toFixed(7)} ) ) );
+		gNe = mix( clamp( gNe + 0.55 * smoothstep( 0.30, 0.52, b1 ), 0.0, 1.0 ), 0.0, pat );
 		float lum = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) );
 		// sous la glace, le dallage se devine ; des nappes plus claires où elle a blanchi, des fentes fines
 		float voile = nBr( gp * 0.55 + 9.0 ) * 0.6 + nBr( gp * 2.3 ) * 0.4, f1 = abs( nBr( gp * 0.42 + 2.0 * nBr( gp * 0.9 ) ) - 0.5 );
 		float fente = ( 1.0 - smoothstep( 0.0, 0.006 + fwidth( f1 ), f1 ) ) * clamp( 1.3 - gl / 45.0, 0.0, 1.0 );
 		vec3 glace = mix( vec3( 0.075, 0.16, 0.235 ), vec3( 0.25, 0.42, 0.54 ), voile * voile * 1.3 ) + lum * vec3( 0.16, 0.22, 0.26 );
+		glace = mix( glace, vec3( 0.20, 0.40, 0.55 ) + voile * vec3( 0.12, 0.17, 0.17 ), 0.72 * pat );
 		float lames = gl < 60.0 ? ( nLames( gp, 5.0, 0.0 ) + nLames( gp, 7.3, 1.0 ) + nLames( gp, 3.4, 2.0 ) * 0.7 ) * clamp( 1.5 - gl / 40.0, 0.0, 1.0 ) : 0.0;
 		glace += vec3( 0.42, 0.5, 0.56 ) * ( min( lames, 1.4 ) * 0.62 + fente * 0.4 );
 		vec3 nei = vec3( 0.74, 0.82, 0.93 ) * ( 0.86 + 0.2 * nBr( gp * 2.7 ) - 0.1 * nBr( gp * 19.0 ) );
@@ -78,7 +83,8 @@ export const GLACE_SOL = `
 	}
 #endif
 `;
-/** Copie d'un matériau où la neige ne prend pas, avec le même programme. */
+/** Copie d'un matériau où la neige ne prend pas, avec le même programme. Née pendant que son modèle portait la variante tramée (decor/devant.ts), elle
+ *  la gardait pour toujours : elle part de l'ordinaire et suit la règle pour son compte. */
 export function nu<M extends THREE.Material>(m: M): M {
   // T456 : la trame du décor (devant.ts) est lue sur la copie, clé et texte ensemble ; avec `m`, une copie faite ou compilée pendant que
   // l'original était tramé gardait la clé d'une variante et le texte de l'autre
