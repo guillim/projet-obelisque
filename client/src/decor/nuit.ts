@@ -20,6 +20,7 @@ import { CIEL_NUIT, peindreCiel } from './ciel-nuit';
 import { glowTex, lanternes } from './reverberes';
 import { domeParLignes } from './sud';
 import { eclairerFeuillage } from './feuillage';
+import { PUBLIC } from './public-nuit';
 import { construireFestival, departAllumeurs, tempsAllumeurs, type Festival } from './festival';
 import { eauNuit } from './monuments';
 import { habitsFestival } from '../personnages/tenues';
@@ -349,6 +350,7 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   v.ciel.visible = n; (v.ciel.material as THREE.MeshBasicMaterial).color.setScalar(1 / base);   // la voûte de nuit compense l'exposition : étoiles nettes
   v.flaques.visible = v.lanternes.visible = n;
   for (const o of v.festival.objets) o.visible = n;
+  PUBLIC.on = n;   // T443 : le public de la scène-son, dessiné avec la foule du concert
   // les pièces du festival sont solides de nuit seulement (joueur, promeneurs, voitures, ballon)
   poserFestival(n);
   poserCubeNuit(n);   // T64d : le cube arc-en-ciel, solide de nuit seulement
