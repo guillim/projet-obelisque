@@ -13,7 +13,7 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 7, zone: {
   nx: -1.0,
   ny: 0.0,
   aire: [[-110.5, -3.3, 7.5, 11.0], [-356.0, -28.5, 244.0, 147.5]],
-  carte: {"noms": [["Champs-Élysées", -300, -3], ["Petit Palais", -442, -140], ["Grand Palais", -560, -130]], "jardin": false, "dessin": [["pelouse", -300, 60, 80, 45], ["pelouse", -245, -60, 95, 38], ["pelouse", -430, 65, 35, 42], ["bati", -442.5, -138, 35, 38, 21.5], ["bati", -578, -140, 18, 40, 21.4], ["bati", -347, 111, 32, 8], ["bati", -253, 113, 31, 8], ["bati", -505, 61, 12, 8], ["bati", -333, -88, 17, 16]]},
+  carte: {"noms": [["Champs-Élysées", -300, -3], ["Petit Palais", -442, -110], ["Grand Palais", -575, -165]], "jardin": false, "dessin": [["pelouse", -300, 60, 80, 45], ["pelouse", -245, -60, 95, 38], ["pelouse", -430, 65, 35, 42], ["bati", -442.5, -138, 35, 38, 21.5], ["bati", -578, -140, 18, 40, 21.4], ["bati", -347, 111, 32, 8], ["bati", -253, 113, 31, 8], ["bati", -505, 61, 12, 8], ["bati", -333, -88, 17, 16]]},
   remplace: ["champs-loin", "champs-massifs", "champs-chaussee"],
   voile: [{"recul": 120, "noms": ["t163-peinture", "t244-traces", "ombres-mobilier", "bordure", "eau-bassin"]}, {"recul": 200, "noms": ["t64-mosaique", "t64-cabines", "t64-porte", "noel-porte-cabine", "d5-balpierre", "d5-balustres", "d5-drapeaux", "ouv-lisses", "moto-bequille"]}],
   coiffes: [{"sur": "zone-table", "demi": 1.2, "z": 2.55}],
