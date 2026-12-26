@@ -6505,7 +6505,7 @@ Décisions, tableau avant/après, coût et limites : `performance.md` (T432) ; r
 - **Pas atteint** : moins de 350 000 dans le public du concert (B790).
 - **Non fait** : temps par image, suites de rendu, multijoueur, iPhone. `lumiere.md` : lignes sur `vcMetal` et les fontaines seulement, aucun matériau ni couleur changé.
 - **Essais voisins adaptés** : `t250`, `t231`, `feuilles-interrupteur` lisaient le tampon des troncs lointains, qui n'est plus rempli qu'au rendu : `getMatrixAt`. `t340-surface` lisait toute la liste d'indices du corps détaillé, qui en porte trois : la plage dessinée.
-- **Contrôle** : `check --fast`, tsc, build et docs verts, vitest coupé par son délai de 20 min (machine partagée). Vitest entier à part : 303 fichiers verts sur 307 ; les quatre autres (ces deux causes, et un délai d'attente de `file-joueur`) verts après correction, relancés seuls.
+- **Contrôle** : `npm run check -- --fast`, `MULTI_PORT=3081`, après la fusion de `main` : 4 étapes vertes, 2 971 essais sur 2 972 (un sauté), 20 min 11 s, machine partagée.
 ## 26 déc. — `main` rouge après la PR #215 : un essai qui tirait au sort (T391)
 
 - Le plafond de triangles du décor la nuit (`t391.test.ts`) comptait les corps intégrés à la page, maillages instanciés sans nom : celui du joueur, tiré au sort au chargement, pèse de 11 000 à 13 500 triangles. L'essai passait ou échouait selon le tirage : vert sur la PR, 284 686 pour 284 000 sur `main`. Cause trouvée par une autre session, vérifiée ici.
