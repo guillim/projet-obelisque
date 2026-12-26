@@ -375,6 +375,10 @@ function montrer(a: Active, on: boolean): void {
 /** Entrée du cycle, remplie à chaque pas (aucune allocation par pas : règle de docs/domaines/performance.md). */
 const AUCUNE: BoxShape[] = [];
 const E: Entree = { ceder: false, t: 0, x: 0, y: 0, vx: 0, vy: 0, peutCharger: false, doitFermer: false, paquet: 'attente', chantierFini: false, occupee: false };
+/** T481 : les zones voulues d'emblée, avant le départ (rang `k` : celle où le joueur va être posé ; `p` : sa parente), sinon -1. Elles
+ *  seules chargent alors, sans règle d'approche. */
+let vise = -1, viseAussi = -1;
+export function viserZones(k: number, p: number): void { vise = k; viseAussi = p; }
 /** `mobiles` : les zones ouvertes où quelque chose de mobile (hors mon joueur) se trouve au-delà du bord de la place, un bit par rang
  *  dans `ZONES` (jeu/zones-mobiles.ts). */
 export function pasZones(t: number, x: number, y: number, vx: number, vy: number, peutCharger: boolean, doitFermer: boolean, mobiles: number, niveau = Infinity): void {
@@ -383,6 +387,7 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
   joueurX = x; joueurY = y; if (CHAINE) {
     // une zone pas encore ouverte n'est pas « ici » : au bord de la mienne, on dépasse un peu la ligne de sa porte
     const r = rangEn(x, y, ici); if (r < 0 || zones[r].inscrite) ici = r; else if (ici >= 0 && !zones[ici].inscrite) ici = -1;
+    if (vise >= 0) ici = vise;
   }
   E.t = t; E.x = x; E.y = y; E.vx = vx; E.vy = vy; E.doitFermer = doitFermer;
   // la place et une zone à la fois : tant qu'une zone n'est pas au repos, les autres n'ont pas le droit de charger. T280 : sauf une zone
@@ -397,9 +402,10 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
     situer(k);
     const retour = E.retour === true, sourd = !retour && niveau < cat.proto, permis = retour || (peutCharger && !sourd);
     E.doitFermer = !retour && (doitFermer || sourd); E.peutCharger = permis;
+    E.vise = vise >= 0 && (k === vise || k === viseAussi);
     // T196 : voulue mais retenue par une garde (jamais par une autre zone en cours) : signe à la porte, SIGNE_S s au plus
     if (retenue(cycle, cat, E)) { if (a.retenue < 0) a.retenue = t; } else a.retenue = -1;
-    E.peutCharger = permis && (enChaine(k) ? !E.hors && libre(k, mobiles) : !prise || prise === a); E.paquet = a.etatPaquet; E.chantierFini = a.fini; E.occupee = (mobiles & (1 << k)) !== 0;
+    E.peutCharger = permis && (vise < 0 || E.vise) && (enChaine(k) ? !E.hors && libre(k, mobiles) : !prise || prise === a); E.paquet = a.etatPaquet; E.chantierFini = a.fini; E.occupee = (mobiles & (1 << k)) !== 0;
     // T192 : la zone ouverte cède sa place à celle vers laquelle je me dirige (jamais avec quelque chose de mobile dedans). T280 : à
     // deux zones, celle qui s'est vidée se ferme dès que sa porte est la plus lointaine et à plus de VUE_M (rien ne part en vue).
     E.ceder = false;
