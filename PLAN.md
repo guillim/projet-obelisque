@@ -29,6 +29,12 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T433 | **A first minute worthy of the square** (look of 26 Dec) | doing | builder-visual | Start faces a works fence; stick forward climbs the car, whose roof hides the player; the first drive rams the race car parked on the same line. Start framed on the obelisk, free path, cars beside it |
 | T438 | **Palaces that hold up close** (look of 26 Dec, n° 5) | review | builder-visual | Done: glass (sky, columns, rooms behind), thick frames, eight doors, painted ashlar, gable with flues; three worlds. Draw calls equal, +388 to 1,443 triangles in view, page +15.5 KB. Left: frame time not measured, iPhone not seen. |
 | T439 | **Car paint that reflects** (look of 26 Dec, n° 6; B100, B77) | doing | builder-visual | Paint shows two flat tones, no sharp reflection. A crisp varnish layer on near cars (sky, horizon, buildings), cost measured per pixel; day, night, Christmas; no brand, same shapes. Backlog IDs B804, B805. |
+| T438 | **Palaces that hold up close** (look of 26 Dec, n° 5) | doing | builder-visual | Windows are flat navy or beige squares, one black door is repeated 17 times per palace, blotchy wall behind the columns, bare five-storey gable beside the hotel. Depth and sky reflection in the glass, varied doors, real masonry, a gable with chimney lines and stains; day, night and Christmas; no new draw call. Backlog IDs B802, B803. |
+| T451 | **More relief and detail on the ordinary Haussmann buildings** of the route (owner, 26 Dec) | doing | builder-visual | three packs, inside their budgets |
+| T452 | **Back of the Opéra redrawn from photos** (owner, 26 Dec) | doing | builder-visual |  |
+| T453 | **Gare Saint-Lazare: real doors, glass that reflects, sculptures on both forecourts** (owner, 26 Dec) | doing | builder-visual | The two real works (owner, 26 Dec) |
+| T454 | **Boulevard Haussmann extended west** to Saint-Augustin: survey and first draft (owner, 26 Dec) | doing | builder | Place `augustin`, `horsJeu` until T455 |
+| T455 | **Join `augustin` to the boulevard**, then its façades, church and life | todo | builder-visual | After T451, T452 and T454 |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
 
 ## Backlog (not ordered, not started)
@@ -188,8 +194,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B803 | (T438) Lit palace doors stay dim at night: additive glow in `fenetres-nuit.ts` | todo |
 | B740 | T384 : Tronchet, bossages du n° 7 peu lisibles à l'ombre, branches hautes encore claires | todo |
 | B785 | T402 : aux portes des rues en chaîne, voitures garées, passants et passages peints de la rue voisine n'apparaissent qu'à l'ouverture (sauf le passage de la porte du Havre) | todo |
-| B788 | T442 : troncs à quatre pans dans la vue lointaine de `royale` et les vues de retour : remède `troncs_proches`, `royale` à 99 % | todo |
-| B789 | Points noirs sur la chaussée à (300 ; 1106) cap 284, d'avant T442, vus en rendu logiciel seul | todo |
+| B788 | T442 : troncs à quatre pans dans la vue lointaine de `royale` et les vues de retour (`troncs_proches`) | todo |
+| B789 | Points noirs sur la chaussée à (300 ; 1106) cap 284 (rendu logiciel) | todo |
 | B790 | (T432) Inside the concert audience, (72, −72) at 90° and 135°: 368,000 to 408,000 triangles, some 175,000 of them people. Idea: far shapes for `ornements` |
 | B748 | T402 : `haussmann` à 40 appels sur 40 et 97 % des triangles : réunir des feuilles de peinture avant tout ajout | todo |
 | B714 | Église, terrasses à massifs et semis de statues encore hors de la bibliothèque des lieux (T363) | todo |
@@ -248,7 +254,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B702 | Scenery look of 25 Dec, the rest: blind gables; leaf bits in the sky, rue Royale planes | later |
 | B751 | (T395, T430: cars cut the beam) Headlamps: trees, hedges, thin fences and signs stay dark; people do not stop the beam | later |
 | B784 | T412: zone strollers only use the seats of those seated at load (28, 8), other chairs stay empty; no walker spawns near the Madeleine, so the same sitters return in a long session | later |
-| B786 | Rue du Havre is asked for only once the gate of rue Tronchet is out of sight (some 13 m from its own gate when coming straight from rue Tronchet), so its barrier holds the player for the whole load (T441) | later |
+| B786 | Rue du Havre is asked for only once the gate of rue Tronchet is out of sight: up to 7 s of wait at its barrier | todo |
 | B792 | MONTER shows for half a second when sprinting past a car (T433) | later |
 | B380 | After T159: the pediments' tympana are flat triangles with a baked shadow; the real ones carry sculpted groups. At the game camera a tympanum is about ten pixels high, so try a relief painted in a small texture or in vertex colours on a finer mesh, judged at 30 m and from the square; no new draw call. |
 | B381 | After T159: the greenery drapes on the Tuileries wall (`verdureMur`) and the garden masses right behind it keep polygonal outlines at 25 m. A leaf fringe on their outline as for the first tree rows (T88) would soften them; alpha-tested, so to be timed on the wall view (`t111-mur`) first. |
