@@ -23,6 +23,13 @@ export const ZERO: ReadonlySet<string> = new Set((
   'NUM_SUN_LIGHTS NUM_POINT_LIGHTS NUM_SPOT_LIGHTS NUM_RECT_AREA_LIGHTS NUM_SUN_LIGHT_SHADOWS NUM_POINT_LIGHT_SHADOWS NUM_SPOT_LIGHT_SHADOWS NUM_SPOT_LIGHT_COORDS ' +
   'NUM_SPOT_LIGHT_MAPS NUM_SPOT_LIGHT_SHADOWS_WITH_MAPS NUM_LIGHT_PROBE_GRIDS NUM_CLIPPING_PLANES UNION_CLIPPING_PLANES').split(' '));
 
+/** Fonctions de Three.js qu'aucun programme du jeu n'appelle : lumières absentes, courbes de tons que `soleil.ts` remplace. */
+export const INUTILES: readonly string[] = (
+  'AgXToneMapping agxDefaultContrastApprox ACESFilmicToneMapping RRTAndODTFit CineonToneMapping ReinhardToneMapping LinearToneMapping ' +
+  'shGetIrradianceAt getLightProbeIrradiance getDistanceAttenuation getSpotAttenuation LTC_Evaluate LTC_EdgeVectorFormFactor LTC_Uv LTC_ClippedSphereFormFactor ' +
+  'BRDF_BlinnPhong D_BlinnPhong G_BlinnPhong_Implicit IBLSheenBRDF EnvironmentBRDF Schlick_to_F0 computeSpecularOcclusion ' +
+  'rand average max3 pow3 precisionSafeLength sRGBTransferEOTF').split(' ');
+
 type V = number | null;   // `null` : dépend du programme
 /** Valeur d'une condition `#if`, ou `null` si les mots connus ne suffisent pas à la dire. */
 export function valeur(expr: string): V {
@@ -72,6 +79,19 @@ export function elaguer(source: string): string {
   return out.join('\n');
 }
 
+const ENTETE = new RegExp(`^[\\t ]*(?:highp )?(?:float|vec[234]) (?:${INUTILES.join('|')}) ?\\(`, 'gm');
+/** Le texte sans les définitions de `INUTILES`. */
+export function sansInutiles(source: string): string {
+  let out = '', de = 0, m: RegExpExecArray | null; ENTETE.lastIndex = 0;
+  while ((m = ENTETE.exec(source))) {
+    let i = source.indexOf('{', m.index) + 1; if (!i) break;
+    for (let n = 1; n && i < source.length; i++) { if (source[i] === '{') n++; else if (source[i] === '}') n--; }
+    out += source.slice(de, m.index); de = ENTETE.lastIndex = i;
+  }
+  return out + source.slice(de);
+}
+
+const net = (s: string): string => sansInutiles(elaguer(s));
 const blocs = THREE.ShaderChunk as unknown as Record<string, string>;
-for (const nom of Object.keys(blocs)) blocs[nom] = elaguer(blocs[nom]);
-for (const l of Object.values(THREE.ShaderLib)) { l.vertexShader = elaguer(l.vertexShader); l.fragmentShader = elaguer(l.fragmentShader); }
+for (const nom of Object.keys(blocs)) blocs[nom] = net(blocs[nom]);
+for (const l of Object.values(THREE.ShaderLib)) { l.vertexShader = net(l.vertexShader); l.fragmentShader = net(l.fragmentShader); }
