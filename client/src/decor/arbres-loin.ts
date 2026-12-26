@@ -119,14 +119,15 @@ export function cartesMassifs(scene: THREE.Scene, liste: readonly number[]): THR
   wm.frustumCulled = false; wm.name = 't210-massifs'; wm.renderOrder = 1; scene.add(wm); return wm;
 }
 
-/** T192 : les images des massifs du jardin des Tuileries, dans leur maillage : la zone du jardin le cache (`remplace`).
- *  T490 : ceux du bas des Champs-Élysées aussi (`champs-massifs`). */
-export function massifsJardin(scene: THREE.Scene, liste: readonly number[], garde = 0, nom = 'tuileries-massifs'): THREE.InstancedMesh | null {
+/** T192 : les images des massifs du jardin des Tuileries, dans leur maillage : la zone du jardin le cache (`remplace`). */
+export function massifsJardin(scene: THREE.Scene, liste: readonly number[], garde = 0): THREE.InstancedMesh | null {
   const wm = cartesMassifs(scene, liste);
   // T283 : les `garde` premières images (terrasses) restent quand la zone remplace ce maillage (zones/zones.ts)
-  if (wm) { wm.name = nom; wm.userData.garde = garde; }
+  if (wm) { wm.name = 'tuileries-massifs'; wm.userData.garde = garde; }
   return wm;
 }
+/** T490 : de même, ceux du bas des Champs-Élysées. */
+export function massifsChamps(scene: THREE.Scene, liste: readonly number[]): THREE.InstancedMesh | null { const wm = cartesMassifs(scene, liste); if (wm) wm.name = 'champs-massifs'; return wm; }
 
 export interface ArbresLoin {
   /** Vrai quand la caméra a changé d'étage (sol ou ballon) : les listes sont à refaire sans attendre 4 m de marche. */

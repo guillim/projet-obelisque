@@ -3,7 +3,7 @@
   "rang": 7,
   "paquet": {
     "version": 1,
-    "constructeur": "brouillon",
+    "constructeur": "champs",
     "releve": {
       "bbox": [
         2.3112,
@@ -26,8 +26,12 @@
       "cadre": [
         -606.0,
         -106.0,
-        -225.0,
+        -182.0,
         125.0
+      ],
+      "allege": 1,
+      "main": [
+        "voile"
       ]
     }
   },
@@ -49,9 +53,9 @@
       ],
       [
         -356.0,
-        0.0,
+        -28.5,
         244.0,
-        119.0
+        147.5
       ]
     ],
     "carte": {
@@ -77,9 +81,7 @@
           "t244-traces",
           "ombres-mobilier",
           "bordure",
-          "eau-bassin",
-          "t111-quai",
-          "t38-seine"
+          "eau-bassin"
         ]
       },
       {

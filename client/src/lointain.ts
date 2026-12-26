@@ -379,6 +379,8 @@ function suivrePanorama(o: THREE.Object3D, x: number, z: number): void {
 export const JARDIN_ZONE = 600;
 export const MASSIFS_JARDIN: number[] = [];
 /** T490 : bord ouest (x) de la zone des Champs-Élysées ; les images des massifs qu'elle remplace (`champs-massifs`). */
+/** T490 : axe (x) du pont à pylônes dorés : celui de l'avenue Winston-Churchill où elle atteint la berge du jeu (il était à −420, dans le petit palais). */
+export const PONT_OR = -509;
 export const CHAMPS_ZONE = -606, MASSIFS_CHAMPS: number[] = [];
 /** T283 : les premières images de `MASSIFS_JARDIN` sont celles des terrasses (rangs le long de la place, terrasses de l'ouest, Bord
  *  de l'Eau) : la zone du jardin les garde (`garde` du maillage), elle ne redessine pas ces arbres. Boîtes : `GARDE_PLACE` et
@@ -818,24 +820,27 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   for (const [x0, x1] of [[-760, -545], [-250, -70], [-58, 58], [70, 232], [242, 420], [430, 610], [620, 800]]) for (const [y0, y1] of [[-166, -88], [-256, -176], [-346, -266]])
     if (Math.hypot(x0, q0 + y0) < 880) fond(x0, q0 + y0, x1, q0 + y1, 21);
   sol(V, -495, q0 - 340, -297, q0 - 12, PELOUSE, 0.09); arbres(-532, q0 - 340, -503, q0 - 10); arbres(-290, q0 - 340, -261, q0 - 10);
-  boite(V, -420, (bank + far) / 2, 40, bank - far + 8, 0, -2.6, 0.5, lin(0xb9b2a4), ASPHALTE);                                           // pont à pylônes
-  for (const sx of [-1, 1]) for (const y of [bank + 3, far - 3]) { boite(V, -420 + sx * 22, y, 4.4, 4.4, 0, 0, 17, CLAIR, CLAIR, 0.85); boite(V, -420 + sx * 22, y, 2.6, 3.4, 0, 17, 21, OR); }
+  boite(V, PONT_OR, (bank + far) / 2, 40, bank - far + 8, 0, -2.6, 0.5, lin(0xb9b2a4), ASPHALTE);                                           // pont à pylônes
+  for (const sx of [-1, 1]) for (const y of [bank + 3, far - 3]) { boite(V, PONT_OR + sx * 22, y, 4.4, 4.4, 0, 0, 17, CLAIR, CLAIR, 0.85); boite(V, PONT_OR + sx * 22, y, 2.6, 3.4, 0, 17, 21, OR); }
   boite(V, 408, (bank + far) / 2, 9, bank - far + 8, 0, -1.4, 0.4, lin(0x8f8d88));                                                        // passerelle
 
   // --- Ouest : avenue plantée puis bordée d'immeubles, qui monte vers l'arc ; palais à verrière, petit palais à dôme, quai planté ---
   const MONTEE = 8;                                                                    // m gagnés entre x = −706 (fin de la chaussée de scene.ts) et l'arc
   sol(V, -905, -13.2, -706, 13.2, ASPHALTE, 0.02, MONTEE);
-  const fondO = fondDe(O);
+  // T490 : le relevé a des jardins jusqu'au rond-point, là où des îlots bordaient l'avenue. Ils sont tirés sans être dessinés (la suite des
+  // tirages, donc le reste de la ville, ne bouge pas) et des massifs prennent leur place, avec leurs propres tirages
+  const fondO = fondDe(O), sans = fondDe(new Maille(lum)), rj = rng(490);
   for (const s of [-1, 1]) { for (const [m, x0, x1] of [[V, -706, CHAMPS_ZONE], [O, CHAMPS_ZONE, -107]] as const) sol(m, x0, s > 0 ? 13.2 : -30, x1, s > 0 ? 30 : -13.2, TROTTOIR, 0.05); sol(V, -905, s > 0 ? 13.2 : -36, -706, s > 0 ? 36 : -13.2, TROTTOIR, 0.05, MONTEE);
     for (const [x0, x1] of [[-250, -168], [-340, -260], [-430, -350]]) { arbresO(x0, s > 0 ? 17 : -84, x1, s > 0 ? 84 : -17, 16); if (s < 0 || x0 !== -340) arbresO(x0, s > 0 ? 96 : -160, x1, s > 0 ? 160 : -96); }
     arbresO(-900, s > 0 ? 17 : -30, -446, s > 0 ? 30 : -17, 18);                        // alignements le long des immeubles
-    fondO(-540, s > 0 ? 36 : -100, -446, s > 0 ? 100 : -36, 23); fondO(-640, s > 0 ? 36 : -100, -548, s > 0 ? 100 : -36, 23); (s > 0 ? fond : fondO)(-770, s > 0 ? 36 : -100, -652, s > 0 ? 100 : -36, 23); fond(-900, s > 0 ? 36 : -100, -782, s > 0 ? 100 : -36, 23); }
-  fondO(-640, 110, -446, 176, 22); fond(-900, 110, -652, 190, 22); fond(-900, 200, -652, 290, 22); fond(-900, -190, -700, -110, 22); fond(-900, -290, -700, -200, 22);
+    sans(-540, s > 0 ? 36 : -100, -446, s > 0 ? 100 : -36, 23); sans(-640, s > 0 ? 36 : -100, -548, s > 0 ? 100 : -36, 23); (s > 0 ? fond : sans)(-770, s > 0 ? 36 : -100, -652, s > 0 ? 100 : -36, 23); fond(-900, s > 0 ? 36 : -100, -782, s > 0 ? 100 : -36, 23); }
+  for (const s of [-1, 1]) for (const [m, liste, x0, x1] of [[O, cartesO, -512, -446], [O, cartesO, -600, -526], [V, cartes, -690, -620]] as const) if (m === O || s < 0) massif(m, rj, x0, s > 0 ? 36 : -84, x1, s > 0 ? 100 : -36, 15, liste);
+  sans(-640, 110, -446, 176, 22); fond(-900, 110, -652, 190, 22); fond(-900, 200, -652, 290, 22); fond(-900, -190, -700, -110, 22); fond(-900, -290, -700, -200, 22);
   boite(O, -311, 128, 34, 22, 0, 0, 9, CLAIR, TOIT_GRIS); coupole(O, -311, 128, 8, 9, 6, TOIT_GRIS);                                     // pavillon dans les jardins
   fondO(-520, -250, -442, -130, 15, { souches: 0, toit: ARDOISE, comble: 3 }); coupole(O, -448, -190, 13, 18, 14, ARDOISE);              // petit palais
   fondO(-680, -310, -562, -108, 19, { souches: 0, toit: VERRE, comble: 3 }); voute(O, -621, -209, 190, 24, Math.PI / 2, 22, 21, VERRE); voute(O, -621, -209, 100, 20, 0, 22, 19, VERRE);
   coupole(O, -621, -209, 19, 38, 11, VERRE);                                                                                           // grand palais : nef, transept, dôme
-  arbresQuai(-700, -166, -168, -152, 14); sol(V, -900, -180, -107, -168, ASPHALTE);
+  arbresQuai(-700, -166, -168, -152, 14); sol(V, -900, -180, CHAMPS_ZONE, -168, ASPHALTE); sol(O, CHAMPS_ZONE, -180, -107, -168, ASPHALTE);
 
   CARTES_MASSIFS.length = 0; MASSIFS_JARDIN.length = 0; MASSIFS_CHAMPS.length = 0;
   MASSIFS_TERRASSES.n = (cartesT?.length ?? 0) / CARTE_N;

@@ -1,18 +1,18 @@
 {
  "paquet": {
   "version": 1,
-  "constructeur": "brouillon",
+  "constructeur": "champs",
   "releve": {
    "bbox": [
-    2.3128,
-    48.8648,
-    2.3208,
-    48.869
+    2.3112,
+    48.863,
+    2.3212,
+    48.8692
    ],
    "cadre": [
     -606.0,
     -106.0,
-    -125.0,
+    -245.0,
     125.0
    ]
   },
@@ -20,8 +20,18 @@
    "genre": "boulevard",
    "gorge": 11.0,
    "hauteur": 20.0,
-   "maisons": true
+   "maisons": true,
+   "cadre": [
+    -606.0,
+    -106.0,
+    -182.0,
+    125.0
+   ],
+   "allege": 1,
+   "main": [
+    "voile"
+   ]
   }
  },
- "sha256": "bfbbecaf477dbe36a82e7e24a02f2c67b874b550f5f2942ba51320516bde2947"
+ "sha256": "75a5ec463ce40d3cfe3c3fa3258b67914b6bd0e9a8fa0cb4f50ded649cd5616b"
 }
