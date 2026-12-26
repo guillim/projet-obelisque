@@ -24,7 +24,7 @@ it('on fait le tour de l\'hôtel à pied, et on ne le traverse pas', () => {
   expect(lu(180, -80)).toBe(0);
 });
 
-it('aucun arbre : il n\'y en a pas en vrai', () => expect(paquet.inst.map(i => i.nom).sort()).toEqual(['i-horloges', 'i-ouvrants', 'i-valises']));
+it('aucun arbre : il n\'y en a pas en vrai', () => expect(paquet.inst.map(i => i.nom).sort()).toEqual(['i-horloges', 'i-ouvrants', 'i-potelet', 'i-valises']));
 
 it('les portes du centre de la gare sont renfoncées de 0,45 m ou plus dans des murs texturés (T388)', () => {
   // repère de la façade : pied en (0,5 ; 214,4) du lieu, tourné de 1,84° ; le centre avance de 1,25 m

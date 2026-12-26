@@ -174,6 +174,7 @@ class Brouillon:
             if G[-1][6] == 'N' and G[-1][7] == 2:
                 P_ = [(r[0] + (r[2] - r[0]) * k, r[1] + (r[3] - r[1]) * k) for k in (0.05, 0.27, 0.5, 0.73, 0.95)]
                 if sum(any(ici_(x + r[4] * d, y + r[5] * d) for d in (1.5, 4, 8, 12, 16)) for x, y in P_) < 2: G[-1][7] = 1.5 if any(ici_(x + u, y + v) for x, y in P_ for u in (-12, 0, 12) for v in (-12, 0, 12)) else 1
+            if G[-1][6] == 'N': G[-1][7] = min(G[-1][7], self.st.get('relief', 2))      # un lieu long et large met tout le relief dans l'atlas, balcons et corniches seuls en volume
             if G[-1][6] == 'N' and G[-1][7] and not p.se_voit(r): G[-1][7] = 0          # caché derrière d'autres immeubles : un mur et son toit
         for g in G if 'batis' in self.st else []:                                  # T383 : le balayage du relevé laisse 0,3 m de vide à l'angle de deux fronts
             for h in G:

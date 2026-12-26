@@ -63,3 +63,7 @@ Paquet v5 (et `haussmann` v5, qui en tire sa vue lointaine). **Mots du propriét
 - **Payé par** des barrières de bout de rue à cinq barreaux au lieu de onze et des potelets à cinq pans (`fermer`, `leger`, ce lieu seul).
 - **Photos regardées, aucune dans Git** : Commons, « Accès Gare Saint Lazare Cour Havre - Paris VIII (FR75) - 2026-03-10 - 1 », « Gare Saint Lazare - Paris VIII (FR75) - 2026-03-14 - 3 », « Paris 8e Gare Paris-Saint-Lazare 790 », « Gare Saint-Lazare, Paris 8 April 2014 015 » ; pour les œuvres, pariszigzag.fr (« heure-de-tous-arman-paris ») et artatsite.com (« Arman Consigne à vie »).
 - **Non fait** : vitrines de la rue du Havre et du passage (peintes dans l'atlas de `maisons.py`, refait par T451) ; elles gardent le seul reflet de ciel de `t38-vitres`.
+
+## T451 (26 déc.)
+
+Paquet v6 : immeubles ordinaires de la rue redessinés (`haussmann.md`, T451). Gare, sculptures, hôtel et passage inchangés.

@@ -36,7 +36,7 @@ def rue(F, solide, mobilier):
         solide(x, y, 0.16, 0.16, 'zone-reverbere', 7.0); mobilier.append(['reverbere', round(x, 2), round(y, 2), 0])
     def borne(x, y):
         """Borne basse de pierre grise coiffée d'une boule noire, au bord des trottoirs."""
-        F.prisme(x, y, 0.2, 0.17, 0, 0.5, 7, (170, 166, 156)); F.prisme(x, y, 0.1, 0.12, 0.5, 0.6, 5, (40, 40, 44)); F.prisme(x, y, 0.12, 0.0, 0.6, 0.69, 5, (40, 40, 44))
+        F.prisme(x, y, 0.2, 0.17, 0, 0.5, 6, (170, 166, 156)); F.prisme(x, y, 0.12, 0.05, 0.5, 0.68, 5, (40, 40, 44))
         solide(x, y, 0.2, 0.2, 'zone-borne', 0.6); mobilier.append(['borne', round(x, 2), round(y, 2), 0])
     def jardiniere(x, y):
         """Bac de pierre de 3 m planté d'une haie taillée : ceux qui ferment une rue aux voitures."""

@@ -74,3 +74,16 @@ Paquet v6. Cotes, sources et licences : `docs/details-haussmann.md`, « Opera, r
 - **À l'estime** : profondeurs des moulures, dessin des sculptures, corps bas entre l'administration et la scène, rotondes de côté, candélabres. Deux bannières pendent toujours aux ailes sur les photos : non dessinées (ni enseigne ni affiche).
 - **Limites** : à la caméra de jeu, qui ne se lève pas à pied, le faîte sort du cadre à moins de 110 m environ de la scène ; de près (moins de 45 m) les textures sont sous un texel par pixel. `havre` montre encore 7 triangles du repli dans l'ancien ton jusqu'à sa prochaine construction. Pas de nuit, pas de temps d'image, rien sur iPhone.
 - Essai : `t452.test.mjs` (creux de la cour, portail percé, pente du pignon).
+
+## T451, le relief des immeubles ordinaires (26 déc.)
+
+Vaut pour `tronchet`, `haussmann`, `havre` et tout lieu à `maisons`. Paquet v7.
+
+- **Ce qui manquait** face à des photos libres (Commons : « P1030425 Paris VIII rue Tronchet rwk », « Rue Havre Paris IX 2021-06-28 - 1 », « Bd Magenta 52-a », « Avenue de l'Opéra 2009 » ; aucune dans Git) : refends et chaînes d'angle, garde-corps à chaque croisée, consoles sous les balcons, frontons, guirlandes et clefs, bandeaux, corniche à modillons, lucarnes en rang, reflet du ciel et des toits d'en face dans les vitres.
+- **Dans l'atlas** (`facade_relief.py`) : trois immeubles entiers sculptés en hauteurs, éclairés une fois, avec ombres portées sous balcons et corniches. Même taille et mêmes pièces qu'avant : aucune texture, aucun appel, aucun programme de plus ; le paquet prend environ 80 ko.
+- **En volume** (`maisons.py`), là où l'aire longe le front : croisées des deux premiers étages percées, appuis, consoles, dalles de balcon à deux ressauts, devantures en applique à vitre en retrait, arcades, portes cochères, corniche.
+- **Payé par** : fronts cachés derrière d'autres à relief 0 (`Plan.se_voit`), potelets en copies de douze triangles vues jusqu'à 40 m, barrières à sept barreaux, bornes, mâts, corbeilles, tables et bacs à moins de pans, une haie taillée d'un bloc à la place de quatre arbustes.
+- **Non retenu** : le verre de `vitrage.py` aux vitrines. Une couche fondue et ses triangles par vitrine, avec 3 à 5 % de triangles libres ici et au Havre ; les vitrines gardent un reflet peint et celui de `t38-vitres`.
+- **Mesuré** (`lieu.mjs`, avant T451 et ses voisines → fin) : `tronchet` 50 306 → 47 700 triangles, 39 → 38 appels ; `haussmann` 58 068 → 57 325, 40 → 38 ; `havre` 55 071 → 56 932, 30 → 34 (la gare de T453 en prenait 56 969). Vues, personnes détaillées non comprises : (11 ; 885) cap 91, 72 910 → 72 914 triangles, 46 → 45 appels ; (-47 ; 1065) cap -48, 179 607 → 175 057, 74 → 71.
+- **Limites** : le verre est très sombre à l'ombre ; au-dessus du 2e étage le relief est peint ; trois dessins d'immeuble se répètent, seuls le ton, la hauteur et les devantures changent.
+- Essai : `t451-relief.test.mjs` (échoue sur les anciens paquets).
