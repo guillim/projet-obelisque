@@ -6677,3 +6677,13 @@ Toute l'attente est avant `prêt` : touché après, la première image vient en 
 - Correction : script `zoom` en tête d'`index.html` (seconde tape à moins de 500 ms annulée, clic refait), `touch-action:pan-y` sur les crédits, sortie par pincement si la page est déjà agrandie. `gesturestart` a quitté `input.ts`.
 - Essai : `zoom.test.ts`, 7 cas, dont 5 échouent sur l'ancienne page. Sonde Chromium tactile, avant et après : mêmes nombres d'appuis (deux sur POING et PIED), de clics sur les boutons (AUTRE pseudo ×3 : 3 clics), même focus et même saisie du pseudo. Chromium ne montre pas le zoom de Safari.
 - Page : 4 023 115 → 4 025 630 octets. Aucun changement de dessin.
+## T458 — Un écran de chargement qu'on regarde (26 déc.)
+
+- Dessin : esquisse en pointillé, puis 38 pièces posées selon l'avancement (table du script `place`, `index.html`). Mini-langage de dessin (`#couleur tracé`, `~` trait, `&` trait rond, `@` ombre) développé en SVG à l'arrivée : la première version, en SVG écrit à la main, ajoutait 21 ko à `index.html`.
+- Essayé puis retiré : écouteur `animationiteration` pour renouveler les phrases. 163 images du fil principal en 3,2 s de travail avec, 0 sans (trace Chrome, 667 à 844 px de large). Remplacé par un contrôle toutes les 1,5 s et à chaque `avancer`.
+- Animations démarrées seulement une fois la pièce posée, vols regroupés : surcoût médian de 7,2 s de travail en 120 tranches 629 → 567 ms (écran masqué 99 → 81, écran T94 158 → 176) ; machine chargée, écarts de l'ordre du bruit.
+- Conseil au moteur (T444) : une image du fil principal toutes les 150 ms suffit, le mouvement n'en dépend pas ; à 50 ms, l'écran coûterait trois fois plus.
+- Scénarios regardés : 5, 20 et 60 s, fil libre ou bloqué par tranches de 1 s (3 399 images distinctes pendant 58,1 s bloquées, trou de 267 ms au plus) ; 667 × 375, 667 × 297, 568 × 320, 844 × 390, 932 × 430, portrait 390 × 844, animations réduites, messages d'échec.
+- Page construite ouverte une fois : première peinture 180 ms, écran retiré au montage, 0 erreur. Sur cette branche seule, `avancer` n'est appelé par personne : seules les 7 premières pièces apparaissent, la barre reste vide. Le reste vient avec T444.
+- Essais : `ecran-charge.test.mjs`, 14 cas ; six pannes provoquées (propriété non composée, recul, répétition, écouteur, emplacement imminent, temps en hausse) le font échouer.
+- Pas vérifié : iPhone, WebKit, encoches réelles (marges `safe-area` seulement), le chargement complet avec T444.

@@ -1,6 +1,6 @@
 # Projet Obélisque — shared plan
 
-The single place where every agent working on this project reads what is done, what is next, and who is on what. `CLAUDE.md` and `docs/domaines/` explain why; this file says what is open and who is on it. What is finished (done list, log, closed backlog, past decisions) is in `PLAN-archive.md`. `PROGRESS.md` keeps the detailed technical log of each pass.
+The single place where every agent reads what is open and who is on it. `CLAUDE.md` and `docs/domaines/` explain why. What is finished (done list, log, closed backlog, past decisions) is in `PLAN-archive.md`. `PROGRESS.md` is the technical log of each pass.
 
 ## How to use this file
 
@@ -28,6 +28,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 |---|---|---|---|---|
 | T444 | **Honest loading page, everything ready before play** (owner, 26 Dec; decision in `performance.md`) | doing | builder | Audit: `PROGRESS.md` T444 |
 | T456 | **Shader programs: same picture, less to compile** (T444) | doing | builder | 138 programs, 10 M characters; the unexplained native block |
+| T458 | **Living loading screen** (owner, 26 Dec) | review | builder-visual | Merge with T444 |
 | T457 | **Heavy bakes off the main thread** (ground, wall, clouds, hair), same pixels | todo | builder | After T444 |
 | T451 | **More relief and detail on the ordinary Haussmann buildings** of the route (owner, 26 Dec) | doing | builder-visual | three packs, inside their budgets |
 | T452 | **Back of the Opéra redrawn from photos** (owner, 26 Dec) | doing | builder-visual |  |
