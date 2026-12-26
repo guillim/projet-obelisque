@@ -56,12 +56,12 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 ## Solo resumes where it stopped (T481, owner, 26 Dec; `jeu/lieu-memoire.ts`, `jeu/souvenir.ts`)
 
-- **Only the place is kept** (position and heading, `localStorage` `obelisque.lieu`, not a cookie: nothing is sent). Solo only: online, `#test` and `?bench` neither read nor write. Written every 3 s of play, and on `pagehide` or background (iOS kills pages); nothing before JOUER. Blocked storage: usual start.
+- **Only the place is kept** (position and heading, `localStorage` `obelisque.lieu`, not a cookie: nothing is sent). `#test` and `?bench` neither read nor write. Only solo places the player there and writes; online nothing is written and the start is the usual one, but the choice is not known behind the loading screen, so the remembered zone is read and loaded there for an online player too (same wait, same pack). Written every 3 s of play, and on `pagehide` or background (iOS kills pages); nothing before JOUER. Blocked storage: usual start.
 - **The player comes back on foot.** Car, scooter or ride, seat, roof, climb, balloon: the ground position is kept, then cleared to the nearest point 0.42 m from every solid and car, inside the square or an open zone, within 16 m; none: usual start. In the passage and other worlds nothing is noted: the last place in Paris stays (near the cabins).
 - **Free means far from every solid, not "not pushed":** overlapping boxes (Tuileries basins) give the push a fixed point inside them (B818). The middle of a large basin therefore gives the usual start.
-- **Zone:** the zone of the place (and its parent if its gate is in sight from there) loads behind the loading screen, after calibration, 15 s at most (`chargerZonesDe`, `viserZones`, unit `lieu`). The JOUER button then reads "seul, là où tu étais". Cost: that pack's download and build, only for who left the square.
+- **Zone:** behind the loading screen, after calibration (`chargerZonesDe`, `viserZones`, unit `lieu`), the zone of the place loads first, then its parent if its gate is in sight from there (the other way round the chain's one-load rule blocks the player's zone); meanwhile nothing gives way to another door. Slices of 50 ms there (4 ms in play), 15 s at most. In software Chrome the unit took 7.5 to 10 s on three chained places (two packs each); never measured on a phone. The JOUER button then reads "seul, là où tu étais". Cost: those packs' download and build, only for who left the square, whether he then plays solo or online.
 - **Zone not available** (`?zones=0`, `file:`, sharpness at its minimum, failure): usual start, and the memory is replaced only once the player has gone more than 30 m from it.
-- Limits: what was open or happening is not kept (cars, coins, time of day); never tried on an iPhone, nor a chained zone in the browser.
+- Limits: what was open or happening is not kept (cars, coins, time of day); never tried on an iPhone.
 
 ## City map (T471; `jeu/carte.ts`, `jeu/carte-plan.ts`, `jeu/carte-data.ts`, `tools/map/carte.py`)
 
@@ -227,6 +227,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 
 ## Checks
 
+- `zones-chaine.test.mjs`, block « reprise au dernier lieu » (T481: `preparerLieu` and `reprendreLieu` on the test chain, order child then parent, next door nearby, parent out of sight, damaged pack, walking afterwards)
 - `souvenir.test.ts` in vitest (T481: damaged values, obstacles, car, map edge, closed zone, Tuileries basins with the real pack, spaced writes, other worlds, fallback)
 - `zoom.test.ts` in vitest (T450: the real script of `index.html` on a fake page: second tap cancelled, click given back once, slide, fields, pinch, zoomed page, scrolling panels)
 - `depart.test.ts` in vitest (T433): the obelisk is in the first image of the 48 places, beside the player and not behind; free path and vehicles, see `voitures.md`.
