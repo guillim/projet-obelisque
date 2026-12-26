@@ -60,8 +60,8 @@ export const UNITES: readonly Unite[] = [
   { nom: 'paquets-attente', etape: 'photos', genre: 'horloge', ms: 0 },
   { nom: 'programmes-2', etape: 'matieres', genre: 'programmes', ms: 140 },
   { nom: 'textures-2', etape: 'photos', genre: 'calcul', ms: 2 },
-  { nom: 'lots-2', etape: 'photos', genre: 'graphique', ms: 140, poids: 800, themes: ['photos', 'personnes'] },
-  { nom: 'reglage', etape: 'reglage', genre: 'graphique', ms: 210, poids: 600, max: 2500 },
+  { nom: 'lots-2', etape: 'photos', genre: 'graphique', ms: 140, poids: 700, themes: ['photos', 'personnes'] },
+  { nom: 'reglage', etape: 'reglage', genre: 'graphique', ms: 210, poids: 300, max: 1500 },
 ];
 // photos, ciel et personnes, compressés en route (textures-hd.md, test/paquets-poids.test.mjs)
 const PAQUETS_OCTETS = 6.8e6;
@@ -74,6 +74,8 @@ const suivi = new Avancement(UNITES, souvenir, PLAFOND_RESEAU_MS);
 /** Ce qui a été annoncé, pour le rapport : [instant, part, secondes annoncées] ; `rallonge` : l'instant où l'annonce a été corrigée. */
 export const annonces: [number, number, number | null][] = [];
 export let rallonge = 0;
+/** Une visite précédente a laissé ses durées : programmes et paquets sont peut-être encore gardés par le téléphone. */
+export const revenu = !!souvenir;
 let enCours = '', fini = false, dernierPas = t(), minuterie = 0;
 export const durees = (): Record<string, number> => suivi.durees();
 
@@ -125,12 +127,12 @@ export function fait(f: number): void { dernierPas = t(); suivi.fraction(enCours
  *  rapide y passe ; dans une petite image, sans rien d'autre à faire, elle va plus vite que pendant les lots (ESSAI_PETIT). LIEN_MS :
  *  liaison au barème, par millier de caractères (mesurable là où le compilateur travaille à part). */
 export let essai: Essai | null = null;
-const ESSAI_FIL_MS = 85, ESSAI_CARTE_MS = 40, ESSAI_PETIT = 1.45, LIEN_MS = 0.2;
+const ESSAI_FIL_MS = 85, ESSAI_CARTE_MS = 40, ESSAI_PETIT = 1.3, LIEN_MS = 0.2;
 export function graphique(e: Essai | null): void {
   // l'annonce en dépend : la prochaine pause la montre sans attendre
   essai = e; peint = -Infinity; if (e) suivi.graphique((Math.max(0, e.filMs - ESSAI_FIL_MS * suivi.fil('bareme')) + Math.max(0, e.carteMs - ESSAI_CARTE_MS)) * ESSAI_PETIT / e.poids, e.lienMs / e.poids / LIEN_MS);
 }
-export const prixCarte = (): number | null => suivi.prixPaye(0);
+export const prixCarte = (): number | null => suivi.prixPaye(false);
 /** Lots de l'unité en cours : part des objets, part des programmes neufs dessinée, et leur poids. */
 export function faitGraphique(objets: number, programmes: number, poids: number): void { dernierPas = t(); suivi.lots(enCours, objets, programmes, poids, dernierPas); }
 /** L'unité du réseau, qui se fait à côté des autres : demandée, puis (`fini`) tout ce qu'elle apporte est là. */

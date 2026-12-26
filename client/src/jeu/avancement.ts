@@ -4,7 +4,8 @@
 // lot fini) et le réseau (octets reçus, à côté du reste). Règles :
 //   - la part ne recule jamais et n'atteint 1 qu'à la fin réelle ; en avance, elle avance au pas qui la mène à la fin prévue ;
 //   - tant qu'une des vitesses manque : aucun chiffre (null) ;
-//   - les secondes ne remontent pas, sauf une fois, et dit (`plusLong`) : si l'estimation devient nettement plus longue que l'annonce.
+//   - les secondes ne remontent pas, sauf une fois, et dit (`plusLong`) : si l'estimation devient nettement plus longue que l'annonce
+//     (avec un dixième de marge : on ne se trompe pas deux fois dans le même sens ; sous 7 s, « quelques secondes » reste vrai).
 //     Une seconde fois, on se tait jusqu'à ce que le chiffre soit de nouveau vrai.
 /** calcul : le fil principal ; programmes : écrits par lui, liés par le compilateur ; graphique : dessins de préparation, payés au
  *  poids des programmes dessinés pour la première fois ; horloge : durée fixe ; reseau : à côté des autres, et ne retient la fin que de `plafond` ms au plus. */
@@ -19,10 +20,12 @@ export interface Lecture { part: number; etape: string; resteS: number | null; p
 const CONNU_MS = 700;
 /** Prix (ms par millier de caractères) supposé, pour la barre seule, tant que la carte n'a pas été essayée ; et poids, dans la moyenne
  *  avec les lots passés, de ce que l'essai a dit. */
-const PRIX_SUPPOSE = 1.2, POIDS_ESSAI = 100;
+const PRIX_SUPPOSE = 1.2, POIDS_ESSAI = 300;
+/** Les premiers lots paient aussi ce qui sert à tous (ombre, cibles) : la suite coûte moins que leur moyenne, dans tous les cas mesurés. */
+const SUITE = 0.88;
 /** Part d'un programme écrite par le fil principal ; le reste est au compilateur, qui ne suit pas sa vitesse (×4 : 3,5 s au lieu de 1,5). */
 const PART_FIL = 0.42;
-const PLAFOND_PART = 0.99, DOUTE_MS = 500;
+const PLAFOND_PART = 0.99, DOUTE_MS = 250, COURT_MS = 7000;
 const borne = (x: number, a: number, b: number): number => Math.max(a, Math.min(b, x));
 
 export class Avancement {
@@ -54,7 +57,7 @@ export class Avancement {
   reseau(fin: number): void { this.reseauFin = fin; }
   durees(): Record<string, number> { return Object.fromEntries(this.u.filter(x => x.duree >= 0).map(x => [x.nom, Math.round(x.duree)])); }
   /** Pour la prochaine visite : les durées, et le rapport entre le prix payé par les lots et celui qu'annonçait l'essai. */
-  memoire(): Record<string, number> { const p = this.prix, q = this.prixPaye(0); return { ...this.durees(), rapport: p !== null && p > 0.15 && q !== null ? +borne(q / p, 0.5, 2).toFixed(2) : 1 }; }
+  memoire(): Record<string, number> { const p = this.prix, q = this.prixPaye(false); return { ...this.durees(), rapport: p !== null && p > 0.15 && q !== null ? +borne(q / p, 0.5, 2).toFixed(2) : 1 }; }
 
   /** Vitesse du processeur : temps réel sur temps attendu, de ce qui est fini ; au barème (`bareme`) ou aux durées retenues. */
   fil(cle: 'ms' | 'bareme'): number {
@@ -62,9 +65,9 @@ export class Avancement {
     for (const x of this.u) if (x.genre === 'calcul' && x.duree >= 0) { reel += x.duree; prevu += x[cle]; }
     return prevu >= 1 ? reel / prevu : 1;
   }
-  /** Prix payé : l'essai compte pour `essai` milliers de caractères, le reste vient des lots passés. Null si rien n'est su. */
-  prixPaye(essai = POIDS_ESSAI): number | null {
-    const v = this.fil('bareme'); let ms = 0, n = 0;
+  /** Prix payé par les lots passés ; `essai` : l'essai y compte aussi, de moins en moins à mesure qu'ils avancent. Null si rien n'est su. */
+  prixPaye(avecEssai = true): number | null {
+    const v = this.fil('bareme'), essai = avecEssai ? POIDS_ESSAI * (1 - Math.max(...this.u.map(x => x.dessines))) : 0; let ms = 0, n = 0;
     for (const x of this.u) if (x.genre === 'graphique' && x.poids && x.dessines > 0) { ms += (x.duree >= 0 ? x.duree : x.vu - x.debut) - x.ms * v * x.fraction; n += x.poids * x.dessines; }
     if (this.prix !== null) { ms += this.prix * this.rapport * essai; n += essai; }
     return n ? Math.max(0, ms / n) : null;
@@ -77,7 +80,7 @@ export class Avancement {
     if (x.duree >= 0) return 0;
     if (x.genre === 'horloge') return Math.max(0, x.ms - (x.debut < 0 ? 0 : t - x.debut));
     const fil = x.genre === 'calcul' ? x.ms * v : x.genre === 'programmes' ? x.ms * (PART_FIL * vb + (1 - PART_FIL) * this.liaison) : x.ms * vb;
-    let r = fil * (1 - x.fraction) + Math.min(x.max ?? Infinity, (x.poids ?? 0) * (1 - x.dessines) * prix);
+    let r = fil * (1 - x.fraction) + Math.min(x.max ?? Infinity, (x.poids ?? 0) * (1 - x.dessines) * prix * (x.dessines > 0 ? SUITE : 1));
     if (x.debut < 0) return r;
     // ce qui est fait dit la vitesse du reste (pour un programme dessiné : `prix`) ; l'estimation d'avant pèse un huitième
     if (x.genre !== 'graphique' && x.fraction > 0) { const a = fil / 8 + 50; r *= (x.vu - x.debut + a) / (fil * x.fraction + a); }
@@ -106,11 +109,11 @@ export class Avancement {
     let plusLong = false;
     if (this.affiche === null) this.affiche = r;
     else {
-      const a = this.affiche; this.affiche = r <= a ? Math.max(r, a - dt - (a - r) * Math.min(1, dt / 1500)) : Math.max(a / 2, a - dt * 0.15);
-      const loin = r > this.affiche * 1.2 + 1200;
+      const a = this.affiche; this.affiche = r <= a ? Math.max(r, a - dt - (a - r) * Math.min(1, dt / 700)) : Math.max(a / 2, a - dt * 0.15);
+      const loin = r > this.affiche * 1.2 + 1200 && r > COURT_MS;
       if (!loin) { this.doute = -1; if (this.muet && r <= this.affiche * 1.15 + 1000) this.muet = false; }
       else if (this.doute < 0) this.doute = t;
-      else if (!this.muet && t - this.doute >= DOUTE_MS) { this.doute = -1; if (this.corrige) this.muet = true; else { this.corrige = plusLong = true; this.affiche = r; } }
+      else if (!this.muet && t - this.doute >= DOUTE_MS) { this.doute = -1; if (this.corrige) this.muet = true; else { this.corrige = plusLong = true; this.affiche = r * 1.1; } }
     }
     return { part: this.part, etape, resteS: this.muet ? null : Math.max(1, Math.round(this.affiche / 1000)), plusLong };
   }

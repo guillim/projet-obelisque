@@ -9,7 +9,7 @@ import { rapport } from '../src/jeu/rapport';
 // le rapport iPhone, le jeu autour de lui remplacé par des doublures
 vi.hoisted(() => {
   const element = { addEventListener: () => {} };
-  Object.assign(globalThis, { location: { hash: '#test', search: '' }, window: { setInterval: () => 0, addEventListener: () => {} }, document: { addEventListener: () => {}, querySelector: () => element, getElementById: () => element } });
+  Object.assign(globalThis, { matchMedia: () => ({ matches: false }), location: { hash: '#test', search: '' }, window: { setInterval: () => 0, addEventListener: () => {} }, document: { addEventListener: () => {}, querySelector: () => element, getElementById: () => element } });
 });
 vi.mock('../src/hd', async original => ({ ...await original<object>(), hdEtat: () => ({ etat: 'repos', poses: [], octetsGpu: 0 }) }));
 vi.mock('../src/people', () => ({ prochesEtat: () => ({ etat: 'repos', modeles: [] }) }));
