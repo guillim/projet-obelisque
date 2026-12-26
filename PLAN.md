@@ -26,7 +26,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T432 | **The heaviest night and Christmas views back under 350,000 triangles, same picture** | review | builder-visual | (78, −64) 135°: 412,177 → 349,889 at night, 374,292 → 325,044 at Christmas, night mean −34 %. **Still over: inside the concert audience** (B790). `ab` advised |
+| T432 | **The heaviest night and Christmas views back under 350,000 triangles, same picture** | review | builder-visual | (78, −64) 135°: 412,177 → 349,676 at night, 374,292 → 324,831 at Christmas, night mean −34 %. **Still over: inside the concert audience** (B790). `ab` advised |
 | T433 | **A first minute worthy of the square** (look of 26 Dec) | doing | builder-visual | Start faces a works fence; stick forward climbs the car, whose roof hides the player; the first drive rams the race car parked on the same line. Start framed on the obelisk, free path, cars beside it |
 | T436 | **Day ground with light and dark at large scale** (rank 1 of the look of 26 Dec; B117) | doing | builder-visual | One flat grey over half of the frame: luminance spread 0.07 to 0.16 against 0.18 to 0.26 in the references, brightest 5 % at 0.56 to 0.63 against 0.68 to 0.94. Contrast between 5 and 30 m, not a brighter median (T295) |
 | T437 | **Eyes at 8 m and real woolly hats** (B794, B747) | todo | builder-visual | Eyes are dark hollows from 7.5 m; at Christmas the painted wool reads as a swimming cap from 2 m |
