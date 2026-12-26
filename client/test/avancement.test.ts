@@ -148,7 +148,7 @@ describe('T444 : préchauffage en lots', () => {
     const fiche = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()); fiche.layers.mask = 0; fiche.name = 'fiche'; s.add(fiche); g.visible = false; return s; };
   it('programme refusé : écrit dans la console à la liaison, et retrouvé par le rapport s\'il naît en jeu', async () => {
     const { lierProgrammes, programmesEnEchec } = await import('../src/prechauffe');
-    const prog = (name: string, ok: boolean) => ({ name, program: { ok }, isReady: () => true, getUniforms: () => ({, getAttributes: () => ({})}) }), programs = [prog('mur', true), prog('eau', false)];
+    const prog = (name: string, ok: boolean) => ({ name, program: { ok }, isReady: () => true, getUniforms: () => ({}), getAttributes: () => ({}) }), programs = [prog('mur', true), prog('eau', false)];
     const gl = { LINK_STATUS: 1, isContextLost: () => false, getProgramParameter: (p: { ok: boolean }) => p.ok, getProgramInfoLog: () => 'trop de varyings' };
     const rendu = { info: { programs }, compile: () => {}, getContext: () => gl } as unknown as THREE.WebGLRenderer, dit = vi.spyOn(console, 'error').mockImplementation(() => {});
     await lierProgrammes(rendu, new THREE.Scene(), new THREE.PerspectiveCamera(), [new THREE.Mesh()], [f => f()], new Set(), async () => {}, () => {});
