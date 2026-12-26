@@ -1,4 +1,4 @@
-"""Les monuments de la place Saint-Augustin et du square (T456) : l'église, la chapelle et son enclos, sur `atlas_monuments.py`. Proportions relevées
+"""Les monuments de la place Saint-Augustin et du square (T470) : l'église, la chapelle et son enclos, sur `atlas_monuments.py`. Proportions relevées
 sur photos et sur OpenStreetMap (docs/details-augustin.md). Tout se dessine dans un `Repere` : façade vers -y, son milieu à l'origine ; la lumière est
 celle de l'église de la rue Royale (`Sculpte` : une maille au soleil, une à l'ombre)."""
 import math

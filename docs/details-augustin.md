@@ -1,4 +1,4 @@
-# Relevé : boulevard Haussmann vers l'ouest et place Saint-Augustin (T454, T456, 26 déc. 2026)
+# Relevé : boulevard Haussmann vers l'ouest et place Saint-Augustin (T454, T470, 26 déc. 2026)
 
 Entrée de la fiche `augustin`. **Repère du lieu** : origine au carrefour de la rue Tronchet (-15,1 ; 1018,6 du jeu), y vers l'ouest (cap 194,2°), x vers le nord, mètres. La fiche compte y depuis la porte : **y d'ici moins 66**. Marques : **[R]** relevé (OpenStreetMap, Ville de Paris), **[I]** hauteur IGN BD TOPO, **[P]** publié, **[M]** mesuré sur photo, **[E]** à l'estime. Les noms situent ; aucun dans le jeu.
 
@@ -61,10 +61,10 @@ Centre (69,2 ; 579,5), sur un refuge en goutte de 28 × 15 m ; elle tourne le do
 |---|---|---|
 | OpenStreetMap, api.openstreetmap.org | emprises, voies, parties de l'église, grilles, bancs | ODbL, déjà crédité |
 | opendata.paris.fr : `les-arbres`, `plan-de-voirie-trottoirs`, `volumesbatisparis`, `eclairage-public` | arbres, bordures, volumes, mâts | ODbL, déjà crédité |
-| IGN BD TOPO, data.geopf.fr | hauteurs, sol | Licence Ouverte 2.0, crédité (T456) |
+| IGN BD TOPO, data.geopf.fr | hauteurs, sol | Licence Ouverte 2.0, crédité (T470) |
 | parisjetaime.com, fr. et en.wikipedia.org | longueur et hauteur de l'église, chapelle | faits seuls |
 
-**Photos regardées pour le dessin (T456)**, à `https://commons.wikimedia.org/wiki/File:` + nom ; aucune copiée, ni dans Git ni dans le jeu.
+**Photos regardées pour le dessin (T470)**, à `https://commons.wikimedia.org/wiki/File:` + nom ; aucune copiée, ni dans Git ni dans le jeu.
 
 - Église : `Saint Augustin façade Paris.jpg`, `Rosace saint Augustin Paris.jpg`, `Frise Jésus douze apôtres Saint Augustin Paris.jpg`, `Saint-Augustin, Paris, from park.jpg` (CC0) ; `Saint-Augustin dome.jpg`, `Saint-Augustin apse.jpg` (domaine public) ; `Paris Boulevard Malesherbes 20160718 Saint-Augustin.jpg` (CC BY 2.0) ; `Lanternon, église Saint-Augustin de Paris.jpg` (CC BY-SA 4.0).
 - Statue : `Jeanne d'Arc Paul Dubois Paris 8e.jpg` (CC BY-SA 3.0), `Statue of Jeanne dArc, Place Saint-Augustin 23 October 2010.jpg` (CC BY 2.0).

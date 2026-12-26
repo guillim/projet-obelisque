@@ -1,4 +1,4 @@
-"""Atlas des monuments du lieu `augustin` (T456) : notre dessin, aux proportions relevées sur photos (docs/details-augustin.md), aucun pixel de
+"""Atlas des monuments du lieu `augustin` (T470) : notre dessin, aux proportions relevées sur photos (docs/details-augustin.md), aucun pixel de
 photo. Même procédé que l'église de la rue Royale (`zones_royale_sculpture.Champ`) : chaque morceau est un champ de hauteur éclairé d'en haut
 à gauche et noirci dans ses creux, parce que les fronts de l'église et de la chapelle tournent le dos au soleil. 1024 × 512 ; `ZONES` : cadre de
 chaque morceau (x, y du haut, l, h), `uv(nom, a, b)` une fraction de sa largeur et de sa hauteur (b = 0 au pied). Aucune inscription lisible."""

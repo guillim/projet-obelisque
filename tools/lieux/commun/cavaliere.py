@@ -1,4 +1,4 @@
-"""Statue équestre de la place (T456) : cheval au trot, cavalière en armure, l'épée levée ; cotes prises sur photos (docs/details-augustin.md), au
+"""Statue équestre de la place (T470) : cheval au trot, cavalière en armure, l'épée levée ; cotes prises sur photos (docs/details-augustin.md), au
 mètre près divisées par `ECH` : le bois des arbres, qui porte les statues, étire tout modèle de plus de 3 m. Sections lissées de
 `zones_tuileries_statues.Lisse`. x devant, y à gauche, z en haut."""
 import math

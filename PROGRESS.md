@@ -6696,7 +6696,7 @@ Toute l'attente est avant `prêt` : touché après, la première image vient en 
 - Portes essayées sur `defautsChaine` avec l'aire de `haussmann` prolongée : 40, 55 et 60 m à l'ouest du carrefour refusées (56 à 67 m de la porte de la rue du Havre) ; 66, 72, 100 et 175 m acceptées pour celle-ci ; aire pleine largeur au carrefour refusée (`havre` et `haussmann` se voient).
 - Aucune suite de rendu lancée ; sonde `lieu.mjs --vue` seule.
 
-## T456 — Les monuments d'augustin : église, cavalière, chapelle et square (26 déc., builder-visual, branche locale `t456-monuments`)
+## T470 — Les monuments d'augustin : église, cavalière, chapelle et square (26 déc., builder-visual, branche locale `t456-monuments`)
 
 - Dessin, budgets et limites : `docs/lieux/augustin.md` ; cotes et photos regardées : `docs/details-augustin.md`.
 - `Sculpte` (`zones_royale_eglise.py`) lit son atlas par `self.uv` : l'église de la rue Royale posée avec l'ancien et le nouveau fichier donne les mêmes maillages (3 247 et 3 309 triangles, même empreinte). `voisin.elaguer` coupe aussi les matériaux `z-monument*`, que seul ce lieu porte.

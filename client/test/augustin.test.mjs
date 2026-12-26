@@ -1,4 +1,4 @@
-// T456 : les monuments du lieu `augustin` (docs/lieux/augustin.md) : silhouette de l'église, statue et son changement de niveau,
+// T470 : les monuments du lieu `augustin` (docs/lieux/augustin.md) : silhouette de l'église, statue et son changement de niveau,
 // cour de la chapelle où l'on entre par le passage du pavillon et par là seulement.
 import { describe, expect, it } from 'vitest';
 import { charger, marcher, preparer } from './lieu/index.mjs';

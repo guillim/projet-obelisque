@@ -4,14 +4,14 @@
 
 Cotes, choix de la porte et sources : `docs/details-augustin.md`. Hors du jeu (`horsJeu`) jusqu'au raccord.
 
-- **Constructeur** `augustin` (`tools/lieux/commun/augustin.py`), une croisée de rues avec en plus : `pieces` `eglise`, `chapelle`, `cavaliere` (dessin : T456) et `grille` { `haut`, `pts` } ; `sable` (contours en sable, hors pelouses) ; les rues fermées par la barrière basse de la rue du Havre d'un bout à l'autre (11 000 triangles de moins que barrières et potelets de T386).
+- **Constructeur** `augustin` (`tools/lieux/commun/augustin.py`), une croisée de rues avec en plus : `pieces` `eglise`, `chapelle`, `cavaliere` (dessin : T470) et `grille` { `haut`, `pts` } ; `sable` (contours en sable, hors pelouses) ; les rues fermées par la barrière basse de la rue du Havre d'un bout à l'autre (11 000 triangles de moins que barrières et potelets de T386).
 - **Origine du repère à la porte** : le balayage des fronts part de (0, 0) ; hors du cadre, aucun front n'est trouvé et le lieu n'a que des murs nus.
 - **Deux constructions** quand l'aire change : `elaguer` lit l'aire écrite par la précédente ; avec une aire vide il retire les façades du fond.
 - `elaguer` ignore maintenant les enfants `horsJeu` : le paquet du parent ne change pas pour un brouillon. `haussmann` et `havre` rebâtis avec et sans ces changements : mêmes octets.
 - **Budgets** (`lieu.mjs --neuf`) : 1 409 504 octets (67 %), 44 738 triangles au pire (75 %), 26 appels (65 %), textures 18,5 Mio (77 %, seul `ATTENTION` : le sol n'a déjà que 0,55 × 0,65 m par texel). Neuf vues, le lieu seul : 102 appels et 228 892 triangles au plus, dans le square.
 - **Exception** `catalogue` dans `exceptions.mjs` : l'aire de `haussmann` ne va pas encore à la porte. À retirer au raccord.
 
-## T456, les monuments (26 déc.)
+## T470, les monuments (26 déc.)
 
 - **Fichiers** : `monuments.py` (église, enclos, chapelle, socle), `cavaliere.py` (cheval et cavalière, deux niveaux), `atlas_monuments.py` (une image de 1024 × 512 : pierre, saints, frise, rose, baies, coupole, pignons). Matériaux dérivés de ceux des murs vitrés et des troncs : aucun programme nouveau.
 - **La lumière est peinte dans l'atlas** : le front de l'église, son flanc droit et l'entrée de la chapelle sont à l'ombre toute la journée du jeu ; sans creux noircis ni arêtes claires, la sculpture y disparaît. Les sous-faces prennent un morceau bleuté et sombre : le renvoi chaud du matériau à l'ombre les dorait.

@@ -43,7 +43,7 @@ class Sculpte:
     """Église texturée (T271) : deux maillages sur l'atlas de `zones_royale_sculpture.py` (matériau des murs vitrés de la place), au
     soleil et à l'ombre. Le second matériau a le gain de renvoi des murs dos au soleil ; une face à l'ombre portée y entre avec une
     normale détournée du soleil : elle ne reçoit plus que l'ambiance, sans troisième matériau."""
-    uv = staticmethod(U.uv)                                        # l'atlas ; `monuments.py` (T456) y met le sien
+    uv = staticmethod(U.uv)                                        # l'atlas ; `monuments.py` (T470) y met le sien
     def __init__(self, O, att, fixes): self.O, self.soleil, self.dos = O, Maille(att, fixes), Maille(att, fixes)
 
     def face(self, pts, n, nom, ab, lisse=None, ombre=None, marge=0.05):

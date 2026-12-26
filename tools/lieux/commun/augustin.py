@@ -1,4 +1,4 @@
-"""Boulevard Haussmann vers l'ouest et place Saint-Augustin (T454) : une croisée de rues, plus ses trois monuments (dessin : `monuments.py`, `cavaliere.py`, T456) et ses grilles. Cotes :
+"""Boulevard Haussmann vers l'ouest et place Saint-Augustin (T454) : une croisée de rues, plus ses trois monuments (dessin : `monuments.py`, `cavaliere.py`, T470) et ses grilles. Cotes :
 docs/details-augustin.md. Constructeur `augustin` ; pièces en plus dans `style.pieces` : `eglise`, `chapelle`, `cavaliere`, `grille`, et `style.sable` (contours en sable)."""
 import math
 
