@@ -20,6 +20,8 @@ import { construireBetes, type Betes } from './betes';
 import { construireTraineau, type VueTraineau } from './traineau';
 import { NOM_PEINTURE } from './peinture';
 import { RETIRES } from './contexte';
+import { generArbres } from '../zones/masque';
+import { arbreGene } from '@shared/stade';
 import { surPiste } from '@shared/vitesse';
 import { geler } from './monuments';
 import { LUMIERE_NOEL } from './hiver-loin';
@@ -153,7 +155,7 @@ export function basculerNoel(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   // le portail du jardin s'ouvre sur le stade : son aire, ses obstacles et son relief
   if (n) { poserGlace(surGlace); poserRelief(hauteur); ouvrirZone({ nom: 'stade', pietons: true, aire: AIRE_STADE.map(boiteAire), trottoirs: [], solides: solidesStade.map(c => ({ kind: 'circle' as const, ...c, z: 3, tag: 'noel-stade' })) }, -1); } else { fermerZone('stade', -1); poserRelief(null); poserGlace(null); }
   for (const o of vue.objets) o.visible = n; for (const o of vue.betes.objets) o.visible = false; (vue.ciel.material as THREE.MeshBasicMaterial).color.setScalar(1 / expoBase());
-  poserRonds(GENE, !n); RETIRES.f = n ? gene : null; RETIRES.n++;
+  generArbres(n ? arbreGene : null); poserRonds(GENE, !n); RETIRES.f = n ? gene : null; RETIRES.n++;
   { const po = scene.getObjectByName('poteaux-ballons') as THREE.InstancedMesh | undefined; if (po) { BALLOON_SPOTS.forEach(([x, y], i) => po.setMatrixAt(i, PO.makeTranslation(x, n && gene(x, y) ? -9 : groundSmooth(x, y), -y))); po.instanceMatrix.needsUpdate = true; } }
   for (const c of SOLIDES) { const i = STATICS.indexOf(c); if (n && i < 0) STATICS.push(c); else if (!n && i >= 0) STATICS.splice(i, 1); }
   // T290 : pour la vue, les chalets (les cercles de leur rayon) ont une hauteur et comptent comme le reste du décor

@@ -35,6 +35,8 @@ export function hauteur(x: number, y: number): number {
   }
   return z;
 }
+/** Arbre du jardin planté sur une piste, ou dont la couronne tient la caméra là où une butte y porte la piste : il s'en va le temps du monde de Noël. */
+export function arbreGene(x: number, y: number): boolean { if (x < 120) return false; for (let i = 0; i < TRACES.length; i++) for (let k = 0; k < TRACES[i].pts.length; k += 2) { const p = TRACES[i].pts[k], d = det.hypot(p.x - x, p.y - y); if (d < 3.2 || (d < 7 && hauteur(p.x, p.y) > 1.5)) return true; } return false; }
 /** Pente (dérivée de la hauteur) dans la direction h. */
 export const pente = (x: number, y: number, h: number): number => { const c = det.cos(h) * 0.5, s = det.sin(h) * 0.5; return hauteur(x + c, y + s) - hauteur(x - c, y - s); };
 

@@ -1,8 +1,11 @@
 // Stade de biathlon des Tuileries enneigées (shared/stade.ts) : relief, tracés, épreuves, adversaires ; sans rendu.
 import { describe, expect, it } from 'vitest';
-import { ADVERSAIRES, AIRE_STADE, ANNEAU, aspiration, avancer, BUTTES, chemin, coureur, DEMI, ecart, EPREUVES, finirTir, frotte, grille, hauteur, mettreEnPiste, pente, poserRival, pression, projeter, relief, rival, S_TIR, SOL, sortieTir, stepRival, sur, tapis, TIR, TRACES, voler, type Coureur, type Epreuve, type Rival, type Saut } from '@shared/stade';
+import { arbreGene, ADVERSAIRES, AIRE_STADE, ANNEAU, aspiration, avancer, BUTTES, chemin, coureur, DEMI, ecart, EPREUVES, finirTir, frotte, grille, hauteur, mettreEnPiste, pente, poserRival, pression, projeter, relief, rival, S_TIR, SOL, sortieTir, stepRival, sur, tapis, TIR, TRACES, voler, type Coureur, type Epreuve, type Rival, type Saut } from '@shared/stade';
 import { cerclesNoel, STAND, surGlace } from '@shared/noel';
-import { STATICS, staticGap } from '@shared/world';
+import { poserRelief, STATICS, staticGap } from '@shared/world';
+import { OSM_TREES } from '@shared/map-data';
+import * as THREE from 'three';
+import { banc } from './banc-pose';
 import { cadence } from '@shared/glisse';
 import { ANNEAU_GLACE, chasse, COULOIR, grilleGlace, PATINEURS, rentrer, surPiste, VITESSE } from '@shared/vitesse';
 import { flottement, pouls } from '@shared/biathlon';
@@ -130,5 +133,19 @@ describe('relief : bosses, foulée et sortie du tir', () => {
   it('le couloir de sortie part du tapis et rejoint la piste en douceur, sans virage sec', () => {
     for (const e of EPREUVES) for (let k = 0; k < 8; k++) { const t = sortieTir(e, tapis(k), false), n = t.pts.length; expect(t.L).toBeGreaterThan(14); expect(t.L).toBeLessThan(24); const f = t.pts[n - 1], q = sur(TRACES[e.trace], tapis(k) - 160 + 16); expect(Math.hypot(f.x - q.x, f.y - q.y)).toBeLessThan(0.2);
       for (let i = 1; i < n; i++) expect(Math.abs(t.pts[i].h - t.pts[i - 1].h) / (t.L / (n - 1)), `${e.id} ${k}`).toBeLessThan(0.14); }
+  });
+});
+
+describe('en haut des buttes (Paul, 26 déc. : « le personnage devient un peu invisible »)', () => {
+  it('le corps est dessiné comme en bas', async () => {
+    const b = await banc(1), cam = new THREE.PerspectiveCamera(60, 844 / 390, 0.1, 500); b.P.look(0, 0, 0x808080);
+    // ce qui part à l'écran : les corps proches et lointains (les ombres au sol restent même quand le corps n'y est pas)
+    const corps = (x: number, y: number, t: number) => { const z = hauteur(x, y); cam.position.set(x - 4.7, z + 2.4, -y); cam.lookAt(x + 2, z + 1.5, -y); cam.updateMatrixWorld(); b.P.pose(0, { x, y, h: 0, phase: 0, speed: 0 }, t); b.P.commit(x, y, cam);
+      let n = 0; b.S.traverse(o => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh && m.visible && m.geometry.attributes.aBi) n += m.count; }); return n; };
+    poserRelief(hauteur); try { const bas = corps(170, -10, 1); expect(bas).toBeGreaterThan(0); BUTTES.slice(0, 4).forEach(([x, y, , h], i) => { expect(hauteur(x, y)).toBeGreaterThan(h); expect(corps(x, y, 2 + i), `butte ${x}, ${y}`).toBe(bas); }); } finally { poserRelief(null); }
+  });
+  it('aucun arbre du jardin sur une piste, ni sa couronne devant la caméra d’une butte', () => {
+    const gene = OSM_TREES.filter(([x, y]) => arbreGene(x, y)); expect(gene.length).toBeGreaterThan(0);
+    for (const [x, y] of OSM_TREES) if (!arbreGene(x, y)) for (const t of TRACES) for (let s = 0; s < t.L; s++) { const p = sur(t, s); if (Math.hypot(p.x - x, p.y - y) < 3) throw new Error(`arbre en ${x}, ${y} sur ${t.nom}`); }
   });
 });
