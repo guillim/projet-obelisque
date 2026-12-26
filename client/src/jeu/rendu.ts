@@ -62,6 +62,7 @@ import { vueTir } from './biathlon';
 import { champSkis, enLairSkis } from './stade';
 import { reliefEn } from '@shared/world';
 import { ENFOUI, fonduPersonne, partAuto } from '../zones/recul';
+import { poserFlou } from '../decor/flou';
 import { viserSujet } from '../decor/efface';
 import { emporte, jumeler, regarderDevant } from '../decor/devant';
 import { reunirTaches } from '../contact';
@@ -330,7 +331,9 @@ export function render(alpha: number, dt: number): void {
     camRoulis += ((moto && !c.tour ? c.roll * 0.13 : 0) - camRoulis) * Math.min(1, dt * 6);
     camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16 - camRoulis);
     champ(fovCible(), dt);
+    if (c.tour) poserFlou(0, 0); else poserFlou(s.vx, s.vy);
   } else {
+    poserFlou(0, 0);
     const x = wPrev.x + (walker.x - wPrev.x) * alpha, y = wPrev.y + (walker.y - wPrev.y) * alpha;
     const speed = flying(meBody.fly) ? 0 : lunging(meBody) ? meBody.lg.v : hypot(walker.vx, walker.vy);   // en vol, les jambes pendent           // pas vers la cible : les jambes marchent
     walkPhase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));

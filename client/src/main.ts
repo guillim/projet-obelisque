@@ -8,3 +8,4 @@ import './jeu/crochets';
 import './jeu/remise';
 // T60 : banc de mesure guidé (« ?bench »)
 import './jeu/banc';
+import './jeu/compare-flou';
