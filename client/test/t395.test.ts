@@ -25,14 +25,15 @@ const lu = (av: number, cote: number): number[] => {
 const total = (c: number) => { const d = (SOL_NUIT_U.uSolBande.value as THREE.DataTexture).image.data as Uint8Array; let s = 0; for (let k = c; k < d.length; k += 4) s += (d[k] / 255) ** 2; return s; };
 const scene = new THREE.Scene();
 const allumer = (x: number, y: number, h: number, i = 0, n = 60) => { for (let k = 0; k < n; k++) { debutPhares(); phareVoiture(i, x, y, h, DEUX, 2.2, 0.7, -2.2, 0.7, true, 5, false, 0, 1, 1 / 60); } };
-beforeEach(() => { pharesDeNuit(false); pharesDeNuit(true, scene); debutPhares(); solDeNuit(true); lampesDuSol([]); poserPhares(cam.position); });
+beforeEach(() => { pharesDeNuit(false); pharesDeNuit(true, scene); debutPhares(); solDeNuit('nuit'); lampesDuSol([]); poserPhares(cam.position); });
 
 describe('T395 : le sol de nuit', () => {
-  it('le bloc est sauté le jour et à Noël : deux lectures au plus, sous la condition, après la somme des lumières du jour', () => {
-    solDeNuit(false); expect(SOL_NUIT_U.uSolNuit.value.toArray()).toEqual([0, 0, 0, 0]); solDeNuit(true); expect(SOL_NUIT_U.uSolNuit.value.w).toBe(SOL_NUIT.fond);
-    for (const g of [SOL_NUIT_GLSL, poseNuit('vK.zw')]) { expect(g.match(/texture2D/g)!.length).toBe(2); expect(g.trim().startsWith('if ( uSolNuit.w > 0.0 ) {')).toBe(true); expect(g.trim().endsWith('}')).toBe(true); expect(g).not.toMatch(/time|uT\b/); }
+  it('le bloc est sauté le jour : deux lectures au plus, sous la condition, après la somme des lumières du jour', () => {
+    solDeNuit(null); expect(SOL_NUIT_U.uSolNuit.value.toArray()).toEqual([0, 0, 0, 0]); solDeNuit('nuit'); expect(SOL_NUIT_U.uSolNuit.value.w).toBe(SOL_NUIT.fond);
+    const nuit = SOL_NUIT_GLSL.slice(SOL_NUIT_GLSL.indexOf('#else') + 5, SOL_NUIT_GLSL.indexOf('#endif'));   // la variante NEIGE : t430.test.ts
+    for (const g of [nuit, poseNuit('vK.zw')]) { expect(g.match(/texture2D/g)!.length).toBe(2); expect(g.trim().startsWith('if ( uSolNuit.w > 0.0 ) {')).toBe(true); expect(g.trim().endsWith('}')).toBe(true); expect(g).not.toMatch(/time|uT\b/); }
     expect(SOL_NUIT_GLSL).not.toContain('reflectedLight'); expect(lire('decor/sol.ts')).toContain("replace('#include <opaque_fragment>', SOL_NUIT_GLSL + ");
-    expect(lire('decor/nuit.ts')).toContain('solDeNuit(L === NUIT);'); expect(lire('cars.ts')).toContain('poserPhares(camera.position); peindreSol(camera as THREE.PerspectiveCamera);');
+    expect(lire('decor/nuit.ts')).toContain("solDeNuit(L === NUIT ? 'nuit' : L ? 'noel' : null);"); expect(lire('cars.ts')).toContain('poserPhares(camera.position); peindreSol(camera as THREE.PerspectiveCamera);');
     expect(lire('decor/peinture.ts')).toContain("poseNuit('vW.xy')"); expect(lire('marks.ts')).toContain("poseNuit('vK.zw')");
   });
   it('un réverbère laisse un trait chaud, long, sur la ligne qui va de lui à l\'œil ; éteint, rien', () => {
