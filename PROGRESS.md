@@ -6452,6 +6452,7 @@ Causes, vérifiées sur les atlas décodés et non sur les captures seules. Brû
 - **Ce que la mesure ne voit pas** : arbres, personnes, voitures, et sur la place tout ce qui n'est ni un obstacle ni une pièce des palais. Une barrière du pont cachait le joueur dans un état intermédiaire, vu en capture seulement ; l'ellipse reste donc posée quand un immeuble s'ouvre.
 - **Essai instable d'avant** : `t391.test.ts` (plafond de nuit à 284 000 triangles) échoue au hasard, sur `origin/main` 224cfcfb aussi : cinq passages, 282 252 à 284 706, quatre au-dessus du plafond ; ici 282 418 à 284 704.
 - **Non vérifié** : temps d'image, iPhone, nuit, Noël, voiture dos à un immeuble, fondu regardé image par image à un coin ; `regression`, `ab`, `perf`, `multi` non lancés.
+- **`t391.test.ts`, rouge au hasard sur `main` (26 déc.)** : ses plafonds de nuit comptaient avec le décor le corps intégré du joueur (maillages sans nom, attribut `aFw`), dont le modèle est tiré au hasard au chargement (11 000 à 13 500 triangles par maillage). L'essai les nomme `proche-integre` et les saute : 255 704, 231 941 et 302 960 à chaque passage ; plafonds à 258 500, 234 500 et 306 000 (plus 1 %).
 
 ## T430 — Un ciel de nuit et des lumières crédibles (25 déc., builder-visual, branche `t430-ciel-nuit` depuis `origin/plan-t399`)
 
