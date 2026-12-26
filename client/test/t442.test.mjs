@@ -38,7 +38,7 @@ describe('T442 : décor du trajet vers la gare', () => {
     expect(caps(56, 60).filter(a => nu(rayon(T, oeil, a, 6))).length).toBe(0);
   });
   it('hôtel de la gare, côté nord : aucun triangle d’ombre portée entre les arcades', () => {
-    const vus = [[-214, 1204, 2.6], [-250, 1178, 2.6]].flatMap(o => [3, 6, 10].flatMap(h => caps(292, 322).map(a => rayon(R, o, a, h)))), murs = vus.filter(r => /murs/.test(r?.nom ?? ''));
+    const vus = [[-214, 1204, 2.6], [-250, 1178, 2.6]].flatMap(o => [3, 6, 10].flatMap(h => caps(292, 322).map(a => rayon(R, o, a, h)))), murs = vus.filter(r => /murs|verre/.test(r?.nom ?? ''));   // T453 : les arcades sont vitrées à part
     expect(murs.length).toBeGreaterThan(vus.length * 0.6); expect(murs.filter(r => /ombre/.test(r.nom)).length).toBe(0);
   });
   it('place de la Madeleine sans son paquet : aucun texel étiré sur plusieurs mètres', () => {

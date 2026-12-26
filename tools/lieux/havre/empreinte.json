@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 4,
+  "version": 5,
   "constructeur": "croisee",
   "releve": {
    "bbox": [
@@ -653,15 +653,16 @@
      "haut": 4.0
     },
     {
-     "genre": "fut",
+     "genre": "horloges",
      "x": 6.7,
-     "y": 180.9
+     "y": 181,
+     "cap": 0
     },
     {
-     "genre": "bac_rond",
+     "genre": "valises",
      "x": -164.5,
      "y": 172.0,
-     "ray": 2.2
+     "cap": 20
     },
     {
      "genre": "edicule",
@@ -737,6 +738,30 @@
      "x": 31.0,
      "y": 206,
      "cap": -104
+    },
+    {
+     "genre": "potelets",
+     "a": [
+      -19,
+      161.2
+     ],
+     "b": [
+      0.5,
+      161.8
+     ],
+     "n": 10
+    },
+    {
+     "genre": "potelets",
+     "a": [
+      -163,
+      155.5
+     ],
+     "b": [
+      -145,
+      154.9
+     ],
+     "n": 9
     }
    ],
    "garees_lignes": [
@@ -962,5 +987,5 @@
    ]
   }
  },
- "sha256": "0210e877442444dd5ed5e2aa4e51167ad4ff1b9f6b5f2f7f236ba39ddd0152b0"
+ "sha256": "62046d2e3ea3ee3c457a6b99302d00b63b711d120b8b4e0bbb4d48e8845b4075"
 }
