@@ -54,6 +54,15 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 - **No page zoom (T450, owner, 26 Dec).** iOS ignores `user-scalable=no`, and `touch-action: none` does not stop a double tap on fixed or absolute elements (WebKit bug 218015, open): that is the whole game. The inline script `zoom` in the head of `index.html` (active during loading too) cancels every `touchend` that follows another by less than 500 ms, and pinches. Cancelling removes the native `click`: the script gives it back at once to the `button`, `summary` or `a` under the finger; any other element that waits for `click` must be added there. Text fields are left to the browser. A scrolling panel must carry its own `touch-action` (`pan-y`): the body's rule stops at a scroller. If the page is already zoomed, class `loupe` lets two fingers shrink it (not seen from inside an iframe). Limits: never tried on iOS; a double tap inside a text field is not guarded.
 
+## Solo resumes where it stopped (T481, owner, 26 Dec; `jeu/lieu-memoire.ts`, `jeu/souvenir.ts`)
+
+- **Only the place is kept** (position and heading, `localStorage` `obelisque.lieu`, not a cookie: nothing is sent). Solo only: online, `#test` and `?bench` neither read nor write. Written every 3 s of play, and on `pagehide` or background (iOS kills pages); nothing before JOUER. Blocked storage: usual start.
+- **The player comes back on foot.** Car, scooter or ride, seat, roof, climb, balloon: the ground position is kept, then cleared to the nearest point 0.42 m from every solid and car, inside the square or an open zone, within 16 m; none: usual start. In the passage and other worlds nothing is noted: the last place in Paris stays (near the cabins).
+- **Free means far from every solid, not "not pushed":** overlapping boxes (Tuileries basins) give the push a fixed point inside them (B818). The middle of a large basin therefore gives the usual start.
+- **Zone:** the zone of the place (and its parent if its gate is in sight from there) loads behind the loading screen, after calibration, 15 s at most (`chargerZonesDe`, `viserZones`, unit `lieu`). The JOUER button then reads "seul, là où tu étais". Cost: that pack's download and build, only for who left the square.
+- **Zone not available** (`?zones=0`, `file:`, sharpness at its minimum, failure): usual start, and the memory is replaced only once the player has gone more than 30 m from it.
+- Limits: what was open or happening is not kept (cars, coins, time of day); never tried on an iPhone, nor a chained zone in the browser.
+
 ## City map (T471; `jeu/carte.ts`, `jeu/carte-plan.ts`, `jeu/carte-data.ts`, `tools/map/carte.py`)
 
 - **Asked (owner, 26 Dec):** an icon beside the emote button that shows every available place, the rest of Paris greyed, « pour pouvoir s'y retrouver, tout simplement ». `#plan` (48 px, right of `#emote`, on foot and in a car; key M) opens a full-screen map over the running game; the same icon or the cross closes it. No teleport.
@@ -143,6 +152,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 
 ## Files
 
+- resume (T481): `jeu/lieu-memoire.ts` (pure: encoding, free point, when to write), `jeu/souvenir.ts` (storage, start)
 - kick scooters (T326): `trottinette.ts` (in `shared/`: rules; in `jeu/`: the game side), `jeu/trottinettes.ts` (their mesh), `jeu/actions/trottinette.ts` (the MONTER use)
 - park rides: `montures.ts` in `shared/` (kinds and places), `jeu/montures-geo.ts` (their meshes), `personnages/selle.ts` (seated pose)
 - `client/src/jeu/emus.ts` (T401: who was just hugged or had an emote bubble, so starts no scuffle).
@@ -217,6 +227,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 
 ## Checks
 
+- `souvenir.test.ts` in vitest (T481: damaged values, obstacles, car, map edge, closed zone, Tuileries basins with the real pack, spaced writes, other worlds, fallback)
 - `zoom.test.ts` in vitest (T450: the real script of `index.html` on a fake page: second tap cancelled, click given back once, slide, fields, pinch, zoomed page, scrolling panels)
 - `depart.test.ts` in vitest (T433): the obelisk is in the first image of the 48 places, beside the player and not behind; free path and vehicles, see `voitures.md`.
 - `node test/punch.mjs` (three punches on a pedestrian held still by the test, game camera, varied punches and their matched reactions both ways (T44), 8 checks before lot 7 (21 Dec), fewer since: rules moved to vitest)
