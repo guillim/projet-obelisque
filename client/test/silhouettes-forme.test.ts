@@ -21,7 +21,7 @@ beforeAll(async () => {
   b = await banc(5); vue = buildConcertView(b.P, c, b.P.crowd(c.n), 0, 1, 4); foules = b.S.children.filter((o): o is THREE.InstancedMesh => o.name.startsWith('foule-'));
   // la texture des os de la foule, telle que le matériau la donne à son nuanceur
   const sh = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
-  (foules.find(m => m.name === 'foule-0-2')!.material as THREE.Material).onBeforeCompile(sh as never, null as never);
+  ((b.S.getObjectByName('lot-foule-0') as THREE.Mesh).material as THREE.Material).onBeforeCompile(sh as never, null as never);
   const t = sh.uniforms.uBones.value as THREE.DataTexture; os = t.image.data as Float32Array; large = t.image.width;
 });
 

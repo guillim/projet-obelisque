@@ -28,6 +28,9 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 |---|---|---|---|---|
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
 | T431 | **People in fewer draw calls, same picture** (B745) | doing | builder-visual | Some 70 of the calls at (78, −64) facing 135° are people: hair, bags, near layers. Backlog B762, B763 |
+| T399 | **A ground that is lived in beyond 8 m** (look of 25 Dec with the closer camera; B117) | doing | builder-visual | Half the frame is one even slab floor: small things on it, traces of use at distance, in the three worlds. Backlog B758, B759 |
+| T430 | **Night sky and lights that look real** (same look; B666, B750, B751) | doing | builder-visual | Stars like snow, my own headlamps invisible from the seat, black banner back, dark trees in the beam, ice without lamp reflection. Backlog B760, B761 |
+| T431 | **People in fewer draw calls, same picture** (B745) | review | builder-visual | One multi-draw per model for all far levels (`lots.ts`), one for carried objects. People's calls at (78, −64) 135°: 68 → 35 day, 63 → 32 night, Christmas; audience 62 → 36; start 35 → 28. Same picture, triangles, programs. The GPU still gets one draw per level: the state set between them drops. `?lots=0` to compare. Not verified: iPhone, frame time |
 
 ## Backlog (not ordered, not started)
 
@@ -174,7 +177,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B676 | T325: parked scooters and motorbikes in the rue Royale (placed by the zone's pack; `DEUX_ROUES` and `decor/deux-roues.ts` are square only) |
 | B712 | Caméra à pied sans collision (T361) | todo |
 | B713 | Triangles des Tuileries presque au plafond (T361) | todo |
-| B745 | People's own draw calls: after T391 still some 70 at (78,−64) facing 135°. Hair is a second call per body and level: one call needs an alpha test on the whole body | todo |
+| B745 | People's own draw calls: done by T431 | review |
+| B762 | (T431) Near people cost four calls per model: body and hair, each also in the shadow map (16 of the 28 people calls at the start) | later |
+| B763 | (T431) (78, −64) facing 135°: 388,214 triangles at night, 376,514 at Christmas, over the 350,000 limit; before T431 too | todo |
 | B743 | `festival-tentacules` and `festival-feux` (35,858 triangles, rewritten each frame) are sent whole: sort their parts by view | todo |
 | B744 | Crowd bodies in the shade by day: dark tops about twice too light (linear) against the full person (T391) | todo |
 | B639 | T303: no truly fat body yet | later |

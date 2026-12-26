@@ -20,10 +20,10 @@ beforeAll(async () => {
   b = await banc(1 + NEAR, c.n); await chargerPaquet(b); vue = buildConcertView(b.P, c, b.P.crowd(c.n), 0, 1, NEAR);
   foules = b.S.children.filter((o): o is THREE.InstancedMesh => /^foule-\d-\d$/.test(o.name));
   const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
-  (foules[0].material as THREE.Material).onBeforeCompile(sh as never, null as never); os = sh.uniforms.uBones.value.image.data;
+  ((b.S.getObjectByName('lot-foule-0') as THREE.Mesh).material as THREE.Material).onBeforeCompile(sh as never, null as never); os = sh.uniforms.uBones.value.image.data;
 });
 const LIGNE = () => os.length / (b.S, (foules[0].geometry, texH()));
-const texH = () => { const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader }; (foules[0].material as THREE.Material).onBeforeCompile(sh as never, null as never); return sh.uniforms.uBones.value.image.height as number; };
+const texH = () => { const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader }; ((b.S.getObjectByName('lot-foule-0') as THREE.Mesh).material as THREE.Material).onBeforeCompile(sh as never, null as never); return sh.uniforms.uBones.value.image.height as number; };
 
 type Corps = { complet: boolean; niveau: number; p: THREE.Vector3[] };
 const M = new THREE.Matrix4(), I = new THREE.Matrix4(), R = new THREE.Vector3();
