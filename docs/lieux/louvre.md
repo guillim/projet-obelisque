@@ -25,7 +25,7 @@ Lecture retenue : les vraies œuvres (pyramide, arc, chevaux, cavalier, statues)
 | T492 | Sculptures : emplacements, scans et licences, `docs/details-louvre-sculptures.md` ; outil `tools/lieux/commun/scans.py`, 18 modèles réduits |
 | T493 | Étude du moteur : distance, boucle, voitures |
 | T494 | Moteur, distance : `LOIN` 2 000, `admettre` accepte si une zone non piétonne contient le point, `ZONES_PROTO` 6 (`augustin` renuméroté), lieu à voitures permis derrière un lieu à pied s'il a des voitures garées ou une autre porte carrossable |
-| T495 | Lointain de la place : fin du jardin et Louvre sortis de `lointain-ville` (`louvre-loin`, `louvre-massifs`), redessinés sur le relevé ; façades et chaussée de Rivoli réalignées |
+| T495 | **Fait.** Lointain de la place : fin du jardin et Louvre (x > 600) sortis de `lointain-ville`, redessinés sur le relevé ; Rivoli réalignée (façades 188,4, chaussée 171 à 187,4). `carrousel` déclare `remplace: ["louvre-loin", "louvre-massifs"]` : il cache alors aussi le palais entier, à porter dans son paquet jusqu'à ce que `louvre` ouvre. Détail : `decor.md` |
 | T496 | `carrousel` (hors jeu), T497 `louvre` (hors jeu), T498 `carree` (hors jeu) : volumes, sol, puis façades, puis œuvres, puis arbres et vie |
 | T499 | Raccords : `carree` → `louvre` → `carrousel` → `tuileries` v20, `auFond`, **livraison 1** |
 | T500 | Moteur : portes en graphe (`liens`), boucle d'essai |

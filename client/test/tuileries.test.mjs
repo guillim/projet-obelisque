@@ -159,8 +159,8 @@ describe('jardin vu de la place : ce que la zone remplace, et l\'horizon', () =>
   const scene = new THREE.Scene(); buildLointain(scene, SH, 0xc4d4e4, -260, -400); globalThis.location = avant;
   const boite = nom => { const g = scene.getObjectByName(nom).geometry; g.computeBoundingBox(); return g.boundingBox; };
   it('T320 : les pelouses lointaines du bout est ont des bandes de tonte, une lisière et des plates-bandes ; rien de cela à l\'ouest de la limite', () => {
-    // mesuré sur le maillage de la ville lointaine : sommets dans le rectangle d'une pelouse (x de 600 à 656, y de 12 à 61), par hauteur
-    const g = scene.getObjectByName('lointain-ville').geometry, P = g.attributes.position.array, C = g.attributes.color.array, herbe = new Set(), fleurs = new Set(), ys = new Set(); let ouest = 0;
+    // mesuré sur le maillage de la fin du jardin (T495) : sommets dans le rectangle d'une pelouse (x de 600 à 656, y de 12 à 61), par hauteur
+    const g = scene.getObjectByName('louvre-loin').geometry, P = g.attributes.position.array, C = g.attributes.color.array, herbe = new Set(), fleurs = new Set(), ys = new Set(); let ouest = 0;
     for (let i = 0; i < P.length; i += 3) { const x = P[i], h = P[i + 1], y = -P[i + 2], c = [C[i], C[i + 1], C[i + 2]].map(v => v.toFixed(3)).join();
       if (x >= JARDIN_ZONE && x <= 656 && y >= 12 && y <= 61) { if (Math.abs(h - 0.09) < 1e-3 && Math.abs(x - JARDIN_ZONE) < 1e-3) { herbe.add(c); ys.add(y.toFixed(2)); } if (Math.abs(h - 0.3) < 1e-3) fleurs.add(c); }
       if (x < JARDIN_ZONE - 1 && Math.abs(h - 0.3) < 1e-3 && Math.abs(y) < 120) ouest++; }
@@ -183,7 +183,7 @@ describe('jardin vu de la place : ce que la zone remplace, et l\'horizon', () =>
     expect(decalagePanorama(590, -20, PLACE.halfW, PLACE.halfH).map(v => v + 0)).toEqual([590 - PLACE.halfW, 0]);
     expect(decalagePanorama(-3, -470, PLACE.halfW, PLACE.halfH).map(v => v + 0)).toEqual([0, -(470 - PLACE.halfH)]);
     // le maillage du panorama est déplacé au rendu, et revient à sa place quand la caméra y revient
-    const pano = scene.children.find(o => o.onBeforeRender && o.geometry && o.geometry.drawRange.count < Infinity && o.name !== 'lointain-ville' && o.name !== 'tuileries-loin' && o.material.depthWrite === false);
+    const pano = scene.children.find(o => o.onBeforeRender && o.geometry && o.geometry.drawRange.count < Infinity && o.name !== 'lointain-ville' && o.name !== 'tuileries-loin' && o.name !== 'louvre-loin' && o.material.depthWrite === false);
     const cam = new THREE.PerspectiveCamera(); cam.position.set(590, 7, 0); pano.onBeforeRender(null, null, cam);
     expect(pano.matrixWorld.elements[12]).toBeCloseTo(590 - PLACE.halfW, 5); expect(pano.matrixWorld.elements[14]).toBe(0);
     cam.position.set(20, 7, 30); pano.onBeforeRender(null, null, cam); expect(pano.matrixWorld.elements[12]).toBe(0);
@@ -375,8 +375,11 @@ describe('jardin des Tuileries, troisième passe (T271)', () => {
     for (let q = 0; q < 24; q++) { voir(450, 0, q * Math.PI / 12); expect(derriere(cam, est)).toBe(false); expect(derriere(cam, null)).toBe(false); }
   });
   it('la chaussée de la rue de Rivoli ne couvre pas le jardin ouvert (bande sombre au pied de la haie des Feuillants)', () => {
-    const src = fs.readFileSync(path.resolve(import.meta.dirname, '../src/lointain.ts'), 'utf8'), m = src.match(/sol\(V, 107, (\d+), 1000, 175, ASPHALTE\)/);
-    expect(+m[1]).toBeGreaterThanOrEqual(157.5);
+    // mesuré sur la ville lointaine (T495) : aucun de ses sols de rue ou de mail au sud de y = 157,5, là où le jardin est ouvert
+    const g = new THREE.Scene(), avant = globalThis.location; globalThis.location = { search: '' }; buildLointain(g, SH, 0xc4d4e4, -260, -400); globalThis.location = avant;
+    const P = g.getObjectByName('lointain-ville').geometry.attributes.position.array, ys = [];
+    for (let i = 0; i < P.length; i += 3) if (P[i] >= 107 && P[i] <= JARDIN_ZONE && P[i + 1] > 0.05 && P[i + 1] < 0.2 && -P[i + 2] > -130) ys.push(-P[i + 2]);
+    expect(ys.length).toBeGreaterThan(8); expect(Math.min(...ys)).toBeGreaterThanOrEqual(157.5);
   });
 });
 
