@@ -1,9 +1,9 @@
 // Monde de Noël, côté jeu (Paul, 23 déc. ; règles : shared/noel.ts, shared/glisse.ts ; décor : decor/noel.ts ; matériel : equipement.ts) : patins ou
 // skis aux pieds, promeneurs devenus patineurs, voitures prises dans la glace, scooter des neiges à la place de la moto. Propre à chaque téléphone.
 import * as THREE from 'three';
-import { CAR_SLOTS, COINS, MOTO_SLOT } from '@shared/proto';
+import { COINS, MOTO_SLOT } from '@shared/proto';
 import { A_PIED, cycle, elan, foulee, GLISSES, JUSTE, PATINS, SEMELLES, SKIS, stepFoulee, taper, type Equip, type Glisse } from '@shared/glisse';
-import { depart, HALTE, occupe, patineur, traineau } from '@shared/noel';
+import { depart, occupe, patineur, traineau } from '@shared/noel';
 import { DEUX_ROUES } from '@shared/deux-roues';
 import { hauteur, tapis, TIR } from '@shared/stade';
 import { rentrer, surPiste } from '@shared/vitesse';
@@ -38,7 +38,7 @@ export let equip: Equip = A_PIED;
 let mat: Equipement | null = null, choixFin = 0, freine = 0, bruitA = 0, grelotA = 0;
 /** La carabine est dans mes mains (au stand de tir seulement) : plus sur son support. */
 let epaulee = false; export const setEpaulee = (on: boolean) => { epaulee = on; };
-const gel: { i: number; x: number; y: number; h: number; loin?: boolean }[] = [];
+const gel: { i: number; x: number; y: number; h: number }[] = [];
 const N = PED_N + 1, MOI = PED_N, phase = new Float32Array(N).map((_, i) => (i * 0.37) % 1), effort = new Float32Array(N), toupie = new Float32Array(N), lacet = new Float32Array(N), fondu = new Float32Array(N), oeuf = new Float32Array(N);
 /** Phase affichée : elle rattrape celle du jeu comme un ressort sans rebond, à chaque image. Les temps d'attente entre deux foulées et les pas de calcul ne se voient plus. */
 const vue = phase.slice(), vueV = new Float32Array(N), vueT = new Float32Array(N), RESSORT = 9;
@@ -87,20 +87,6 @@ function rendrePlaces(): void {
     p.st.x = q.x; p.st.y = q.y; p.st.h = q.h; p.st.vx = p.st.vy = 0;
   }
 }
-/** Où la patinoire a besoin de la place : la piste de vitesse et la halte du traîneau. */
-const gene = (x: number, y: number) => surPiste(x, y, 2.6) || (Math.abs(x - HALTE.x) < 6 && Math.abs(y - HALTE.y) < 8);
-/** Véhicules laissés là : le temps de Noël ils sont chez eux, sur ce téléphone seulement, puis rendus où ils étaient. */
-const ranges: { i: number; x: number; y: number; h: number }[] = [];
-function poserVoiture(i: number, x: number, y: number, h: number): void { const c = cars[i]; c.s.x = c.px = x; c.s.y = c.py = y; c.s.h = c.ph = h; c.s.vx = c.s.vy = 0; }
-function degager(i: number): void {
-  const c = cars[i]; if (c.remote || !gene(c.s.x, c.s.y)) return;
-  ranges.push({ i, x: c.s.x, y: c.s.y, h: c.s.h }); const [x, y, h] = CAR_SLOTS[i]; poserVoiture(i, x, y, h);
-}
-/** Ceux qui n'ont pas bougé depuis, et que personne d'autre ne conduit, retrouvent leur place. */
-function rendreVoitures(): void {
-  for (const r of ranges) { const c = cars[r.i], [x, y] = CAR_SLOTS[r.i]; if (!c.remote && hypot(c.s.x - x, c.s.y - y) < 0.5) poserVoiture(r.i, r.x, r.y, r.h); }
-  ranges.length = 0;
-}
 /** Pièces d'or sur la piste de vitesse : ni montrées ni ramassées pendant Noël. */
 const PIECES = COINS.map(([x, y]) => surPiste(x, y));
 export const pieceCachee = (i: number): boolean => PIECES[i] && enNoel();
@@ -113,10 +99,10 @@ export function entrerNoel(): void {
     const d = depart(i); Object.assign(p.st, { x: d.x, y: d.y, h: d.h, vx: 0, vy: 0 });
   }
   ecarterFoule(occupe);
-  ranges.length = 0; cars.forEach((_, i) => degager(i)); PIECES.forEach((p, i) => { if (p) coins.show(i, false); });
+  PIECES.forEach((p, i) => { if (p) coins.show(i, false); });
   fleet.figees(true); people.detaillees(1); people.hiver(true); gel.length = 0; cars.forEach((c, i) => { if (i !== MOTO_SLOT) gel.push({ i, x: c.s.x, y: c.s.y, h: c.s.h }); });
 }
-export function sortirNoel(): void { rendreVoitures(); PIECES.forEach((p, i) => { if (p) coins.show(i, !coinGot[i]); }); ecarterFoule(null); rendrePlaces(); for (let i = 0; i < goals.n; i++) drop(goals, i, peds[i], 1); setHiver(false);   // de retour à Paris, qui patinait sur la chaussée regagne un trottoir
+export function sortirNoel(): void { PIECES.forEach((p, i) => { if (p) coins.show(i, !coinGot[i]); }); ecarterFoule(null); rendrePlaces(); for (let i = 0; i < goals.n; i++) drop(goals, i, peds[i], 1); setHiver(false);   // de retour à Paris, qui patinait sur la chaussée regagne un trottoir
   equip = A_PIED; epaulee = false; fleet.figees(false); people.detaillees(); people.hiver(false); gel.length = 0; if (mat) { mat.debut(); mat.fin(); } }
 
 /** La circulation ne roule pas sur la glace : hors du monde le temps du séjour. */
@@ -129,9 +115,7 @@ export const gelee = (i: number) => enNoel() && i !== MOTO_SLOT;
 /** Après les contacts : la glace ne lâche pas les voitures. */
 export function retenir(): void {
   if (!enNoel()) return;
-  for (let k = 0; k < gel.length; k++) { const g = gel[k], c = cars[g.i]; if (c.remote) { g.x = c.s.x; g.y = c.s.y; g.h = c.s.h; g.loin = true; continue; }
-    // lâchée par un autre joueur au milieu de la patinoire : rangée à son tour
-    if (g.loin) { g.loin = false; c.s.x = g.x; c.s.y = g.y; degager(g.i); g.x = c.s.x; g.y = c.s.y; g.h = c.s.h; } c.s.x = c.px = g.x; c.s.y = c.py = g.y; c.s.h = c.ph = g.h; c.s.vx = c.s.vy = 0; }
+  for (let k = 0; k < gel.length; k++) { const g = gel[k], c = cars[g.i]; if (c.remote) { g.x = c.s.x; g.y = c.s.y; g.h = c.s.h; continue; } c.s.x = c.px = g.x; c.s.y = c.py = g.y; c.s.h = c.ph = g.h; c.s.vx = c.s.vy = 0; }
   const m = cars[MOTO_SLOT]; if (m.cabre.a < 0) m.cabre.a = 0; if (m.cabre.a > 0.32) m.cabre.a = 0.32;   // il lève à peine les skis, et ne pique jamais du nez
 }
 const CONSIGNES: PedGo[] = Array.from({ length: PED_N }, () => ({ dx: 0, dy: 0, speed: 0 })), VISEE = { x: 0, y: 0, v: 0, vrille: 0 };   // réutilisées à chaque pas

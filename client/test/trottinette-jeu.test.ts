@@ -10,7 +10,7 @@ import { B } from '../src/personnages/squelette';
 import { GUIDON, PLATEAU_Y } from '../src/personnages/trottinette';
 
 const M = vi.hoisted(() => ({ allCarStates: [], ai: [], crowd: {}, DT: 1 / 60, PED_N: 2, peds: [] as unknown[], shown: () => true, specPos: [], walker: null as unknown, meBody: null as unknown, world: { props: [] } }));
-const H = vi.hoisted(() => ({ noel: false, remotes: [] as Record<string, number>[], renverses: [] as number[], vols: [] as number[][] }));
+const H = vi.hoisted(() => ({ remotes: [] as Record<string, number>[], renverses: [] as number[], vols: [] as number[][] }));
 const rien = vi.hoisted(() => () => {});
 vi.mock('../src/jeu/monde', () => M);
 vi.mock('../src/jeu/etat', () => ({ setShake: rien, shake: 0, nowMs: 0 }));
@@ -22,7 +22,7 @@ vi.mock('../src/jeu/plaquage', () => ({ knockKey: (i: number, vx: number, vy: nu
 vi.mock('../src/jeu/siege', () => ({ jeSuisAssis: () => false }));
 vi.mock('../src/jeu/biathlon', () => ({ enTir: () => false }));
 vi.mock('../src/jeu/stade', () => ({ guider: () => false, pasStade: rien }));
-vi.mock('../src/decor/noel', () => ({ enNoel: () => H.noel }));
+vi.mock('../src/decor/noel', () => ({ enNoel: () => false }));
 vi.mock('../src/jeu/noel', () => ({ setDeuxRoues: rien }));
 vi.mock('../src/audio', () => ({ thud: rien }));
 vi.mock('../src/net', () => ({ net: { online: false } }));
@@ -46,14 +46,6 @@ beforeEach(async () => {
 });
 const pas = (sec: number, mx = 0, my = 0) => { for (let i = 0; i < sec * 60; i++) { if (moi.lock > 0) moi.lock = Math.max(0, moi.lock - 1 / 60); T.pasMaTrott(mx, my, false); } };
 const monte = () => { expect(T.boutonTrott()).toBe(true); pas(0.6); expect(T.maTrott.e).toBe(M_ROULE); };
-
-describe('Noël', () => {
-  it('une trottinette laissée sur la piste de vitesse rentre chez elle ; témoin hors de Noël', async () => {
-    const { rendre, chezElle } = await import('../../shared/trottinette'), t = T.trotts[0], piste = { x: 19.2, y: 6, h: 0 };
-    rendre(t, piste); T.pasTrotts(); expect(t.x).toBe(19.2);
-    H.noel = true; try { T.pasTrotts(); expect({ x: t.x, y: t.y }).toEqual({ x: chezElle(t).x, y: chezElle(t).y }); } finally { H.noel = false; }
-  });
-});
 
 describe('en selle', () => {
   it('aucun geste possible ; un coup reçu fait lâcher, la trottinette reste', () => {

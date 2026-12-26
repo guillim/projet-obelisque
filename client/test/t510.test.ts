@@ -1,4 +1,4 @@
-// T510 : intégration du biathlon et du patinage (jeu/stade.ts, jeu/noel.ts) : corps prêtés, traîneau, véhicules et pièces sur la piste, anneau.
+// T510 : intégration du biathlon et du patinage (jeu/stade.ts, jeu/noel.ts) : corps prêtés, traîneau, pièces sur la piste, anneau.
 import { describe, expect, it, vi } from 'vitest';
 import { stepPeds } from '@shared/peds';
 import { stepPied } from '@shared/escalade';
@@ -44,10 +44,8 @@ const pousse = () => { const r = N.rythme(); if (N.peutPousser() && r.s >= 0.8) 
 const va = (x: number, y: number) => Object.assign(M.walker, { x, y, vx: 0, vy: 0 });
 Object.assign((M as unknown as { body: object }).body, { classList: { add: rien, remove: rien, toggle: rien }, dataset: {} });
 const T = await import('../src/jeu/traineau'), I = await import('../src/input'), { setAbri } = await import('../src/jeu/etat');
-const { CAR_SLOTS, COINS } = await import('@shared/proto'), { ANNEAU, lireRecords } = await import('@shared/stade'), { VENDOR } = await import('@shared/camion'), { HALTE } = await import('@shared/noel');
+const { COINS } = await import('@shared/proto'), { ANNEAU, lireRecords } = await import('@shared/stade'), { VENDOR } = await import('@shared/camion');
 const surAnneau = (s: number) => sur(ANNEAU, s, { x: 0, y: 0, h: 0 });
-const garer = (i: number, x: number, y: number) => Object.assign(M.cars[i].s, { x, y, h: 0, vx: 0, vy: 0 });
-const ou = (i: number) => ({ x: M.cars[i].s.x, y: M.cars[i].s.y });
 
 describe('T510 : adversaires et public', () => {
   it('ni la vendeuse ni un ami ne sont empruntés, et chacun retrouve sa place à l’abandon', () => {
@@ -75,15 +73,6 @@ describe('T510 : traîneau', () => {
 });
 
 describe('T510 : patinoire dégagée', () => {
-  it('une voiture laissée sur la piste ou à la halte rentre chez elle, et revient au retour', () => {
-    garer(0, 19.2, 6); garer(1, HALTE.x, HALTE.y); garer(2, 60, -60);
-    noel(true); expect(ou(0)).toEqual({ x: CAR_SLOTS[0][0], y: CAR_SLOTS[0][1] }); expect(ou(1)).toEqual({ x: CAR_SLOTS[1][0], y: CAR_SLOTS[1][1] }); expect(ou(2)).toEqual({ x: 60, y: -60 });
-    N.retenir(); expect(ou(0).x).toBe(CAR_SLOTS[0][0]);
-    noel(false); expect(ou(0)).toEqual({ x: 19.2, y: 6 }); expect(ou(1)).toEqual({ x: HALTE.x, y: HALTE.y });
-  });
-  it('lâchée là par un autre joueur, elle est rangée à son tour ; tant qu’il la conduit, on suit le serveur', () => {
-    noel(true); try { M.cars[0].remote = true; garer(0, 19.2, 6); N.retenir(); expect(ou(0)).toEqual({ x: 19.2, y: 6 }); M.cars[0].remote = false; N.retenir(); expect(ou(0).x).toBe(CAR_SLOTS[0][0]); } finally { M.cars[0].remote = false; noel(false); }
-  });
   it('les pièces de la piste sont cachées à Noël et reviennent', () => {
     const vu: [number, boolean][] = [], c = (M as unknown as { coins: { show(i: number, v: boolean): void } }).coins, avant = c.show; c.show = (i, v) => { vu.push([i, v]); };
     try { expect(N.pieceCachee(10)).toBe(false); noel(true); const sur = COINS.map((_, i) => i).filter(N.pieceCachee); expect(sur).toEqual([10, 11]); expect(vu).toEqual([[10, false], [11, false]]); vu.length = 0; noel(false); expect(vu).toEqual([[10, true], [11, true]]); }
