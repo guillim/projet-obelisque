@@ -59,7 +59,7 @@ export const AIR_PARS = `
 	vec3 airCouleur() {
 		if ( fogNear >= 0.0 ) return fogColor;
 		float a = max( vAir.x, 0.0 );
-		return fogColor * ( 1.0 + vec3( ${D.map(f).join(', ')} ) * ( a * a / ( dot( vAir, vAir ) + 1e-4 ) ) );
+		return fogColor * ( 1.0 + vec3( ${D.map(f).join(', ')} ) * ( a * a / ( dot( vAir.xy, vAir.xy ) + 1e-4 ) ) );
 	}`;
 
 const AVANT = {
@@ -74,9 +74,9 @@ const AVANT = {
 export function poserAir(blocs: Record<string, string> = THREE.ShaderChunk as unknown as Record<string, string>): void {
   const [sx, sz] = AIR_SOLEIL;
   const APRES = {
-    fog_pars_vertex: 'varying float vFogDepth;\n\tvarying vec2 vAir;',
-    fog_vertex: `vFogDepth = - mvPosition.z;\n\tvAir = vec2( dot( mvPosition.xyz, mat3( viewMatrix ) * vec3( ${f(sx)}, 0.0, ${f(sz)} ) ), dot( mvPosition.xyz, mat3( viewMatrix ) * vec3( ${f(-sz)}, 0.0, ${f(sx)} ) ) );`,
-    fog_pars_fragment: `\t\tuniform float fogFar;\n\t\tvarying vec2 vAir;${AIR_PARS}\n\t#endif`,
+    fog_pars_vertex: 'varying float vFogDepth;\n\tvarying vec3 vAir;',
+    fog_vertex: `vFogDepth = - mvPosition.z;\n\tvAir.xy = vec2( dot( mvPosition.xyz, mat3( viewMatrix ) * vec3( ${f(sx)}, 0.0, ${f(sz)} ) ), dot( mvPosition.xyz, mat3( viewMatrix ) * vec3( ${f(-sz)}, 0.0, ${f(sx)} ) ) );\n\tvAir.z = 1.0;`,
+    fog_pars_fragment: `\t\tuniform float fogFar;\n\t\tvarying vec3 vAir;${AIR_PARS}\n\t#endif`,
     fog_fragment: '\t\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n\t#else\n\t\tgl_FragColor.rgb = mix( gl_FragColor.rgb, airCouleur(), airVoile() );\n\t#endif',
   } as const;
   for (const k of Object.keys(AVANT) as (keyof typeof AVANT)[]) {
