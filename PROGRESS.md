@@ -6677,3 +6677,16 @@ Toute l'attente est avant `prêt` : touché après, la première image vient en 
 - Correction : script `zoom` en tête d'`index.html` (seconde tape à moins de 500 ms annulée, clic refait), `touch-action:pan-y` sur les crédits, sortie par pincement si la page est déjà agrandie. `gesturestart` a quitté `input.ts`.
 - Essai : `zoom.test.ts`, 7 cas, dont 5 échouent sur l'ancienne page. Sonde Chromium tactile, avant et après : mêmes nombres d'appuis (deux sur POING et PIED), de clics sur les boutons (AUTRE pseudo ×3 : 3 clics), même focus et même saisie du pseudo. Chromium ne montre pas le zoom de Safari.
 - Page : 4 023 115 → 4 025 630 octets. Aucun changement de dessin.
+## T454 — Le boulevard Haussmann vers l'ouest, relevé et brouillon (26 déc., builder, branche locale `lieu-augustin`)
+
+- Lieu `augustin`, paquet v1, hors du jeu. Relevé : `docs/details-augustin.md` ; brouillon, chiffres et conditions du raccord : `docs/lieux/augustin.md`.
+- Pièces communes : `brouillon.py` passe par une méthode `fermer_rue` (même dessin par défaut), `voisin.elaguer` ignore les enfants `horsJeu`. `haussmann` et `havre` rebâtis depuis un relevé du jour avec et sans ces changements : empreintes identiques (2188c37f…, 0210e877…).
+- Portes essayées sur `defautsChaine` avec l'aire de `haussmann` prolongée : 40, 55 et 60 m à l'ouest du carrefour refusées (56 à 67 m de la porte de la rue du Havre) ; 66, 72, 100 et 175 m acceptées pour celle-ci ; aire pleine largeur au carrefour refusée (`havre` et `haussmann` se voient).
+- Aucune suite de rendu lancée ; sonde `lieu.mjs --vue` seule.
+## T453 — Gare Saint-Lazare : portes, verre qui reflète, les deux œuvres des cours (26 déc., builder-visual, branche locale `t453-gare`)
+
+- **Reflets.** Essayer la carte d'environnement (`t38-vitres`) ne suffit pas sur une vitre plane : un seul ton de ciel, presque immobile. Retenu : baie percée et panneau peint de l'immeuble d'en face posé derrière à la distance du miroir, vitre à demi fondue devant (`vitrage.py`, `docs/lieux/havre.md`, `lumiere.md`). Le relief des ouvrants et des œuvres rétrécit vers un point caché (`PIVOT`), pas vers le sol : les boîtiers glissaient sinon le long de la pile entre 19 et 24 m.
+- **Œuvres.** Première demande : deux créations à la place des œuvres protégées ; changée en cours de route par le propriétaire (« On les met quand même »). Rien d'original n'avait été commencé.
+- **Mesuré** (`node test/lieu.mjs havre`, v4 → v5) : triangles au pire 55 071 → 56 969 (95 %) ; appels 30 → 34 ; octets 1 444 100 → 1 606 424 (77 %) ; textures 21,1 → 22,1 Mio sur 24 (92 %). Barrières et potelets de bout de rue allégés pour cela.
+- **Témoins.** `havre.test.mjs` : à travers un trumeau la pierre arrête le rayon ; sans son solide, l'œuvre se traverse. `t442.test.mjs` lit aussi le maillage de verre, les arcades de l'hôtel n'étant plus peintes sur le mur.
+- **Non vérifié** : temps d'image (verre fondu en deux appels, plein écran à 3 m des portes), iPhone, nuit, à plusieurs ; `regression`, `multi`, `ab`, `perf` non lancés.
