@@ -1,0 +1,151 @@
+{
+ "//": "Cour Carrée du Louvre (T498, docs/details-louvre-carree.md). Repère de la cour : centre et cap mesurés sur le contour intérieur du palais dans OpenStreetMap ; bancs du relevé.",
+ "rang": 10,
+ "horsJeu": "sa porte s'ouvre au raccord avec louvre (T499)",
+ "paquet": {
+  "version": 1,
+  "constructeur": "cour_carree",
+  "releve": {
+   "bbox": [
+    2.3355,
+    48.859,
+    2.3405,
+    48.862
+   ],
+   "cadre": [
+    1310,
+    1480,
+    -35,
+    125
+   ]
+  },
+  "style": {
+   "repere": [
+    1398.26,
+    45.3,
+    96.76
+   ],
+   "sol": [
+    896,
+    1440
+   ],
+   "clarte": 1.15,
+   "bancs": [
+    [
+     1440.6,
+     -6.0
+    ],
+    [
+     1428.7,
+     -6.8
+    ],
+    [
+     1457.6,
+     16.5
+    ],
+    [
+     1380.6,
+     -12.8
+    ],
+    [
+     1370.4,
+     -14.1
+    ],
+    [
+     1456.0,
+     28.1
+    ],
+    [
+     1450.6,
+     76.0
+    ],
+    [
+     1449.1,
+     86.6
+    ],
+    [
+     1426.2,
+     104.4
+    ],
+    [
+     1415.2,
+     103.2
+    ],
+    [
+     1367.6,
+     97.1
+    ],
+    [
+     1356.7,
+     96.1
+    ]
+   ]
+  }
+ },
+ "catalogue": {
+  "octetsMax": 2097152,
+  "fermeture": "grille",
+  "porte": -1,
+  "proto": 6,
+  "pietons": true,
+  "x": 1320.06,
+  "y": 36.03,
+  "nx": 0.99305,
+  "ny": 0.11771,
+  "aire": [
+   [
+    1398.26,
+    45.3,
+    60.55,
+    60.55,
+    6.76
+   ],
+   [
+    1330.981,
+    37.325,
+    14.0,
+    2.1,
+    6.76
+   ],
+   [
+    1460.375,
+    52.663,
+    4.6,
+    2.1,
+    6.76
+   ],
+   [
+    1390.897,
+    107.415,
+    2.1,
+    4.6,
+    6.76
+   ],
+   [
+    1405.623,
+    -16.815,
+    2.1,
+    4.6,
+    6.76
+   ]
+  ],
+  "carte": {
+   "noms": [
+    [
+     "Cour Carrée du Louvre",
+     1398,
+     75
+    ]
+   ],
+   "dessin": [
+    [
+     "eau",
+     1398.2,
+     44.5,
+     9.1
+    ]
+   ]
+  },
+  "remplace": []
+ }
+}
