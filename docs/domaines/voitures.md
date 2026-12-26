@@ -93,7 +93,16 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 - **Near glass in one pass (T390, 25 Dec; `deuxFaces` in `decor/fusion.ts`).** Three.js draws a transparent two-sided material twice and looks its program up again both times. The geometry now holds back faces (normals turned over) then front faces, the material is one-sided: same image for a car, one draw call fewer per near model. A new glass part goes through `deuxFaces` too. Cars out of reach of the shadow map are not drawn in it (`porteurs.ts`, `lumiere.md`).
 
+- **Sharp varnish on near cars (T439, 26 Dec; `cars-vernis.ts`; B100).** The coat of T38 reused the base layer's read of the environment map (roughness 0.32): two blurred tones, pink above and orange below. Three changes. (1) **`vernisNet`, computed from the reflected direction, no texture:** sunlit ground that darkens near the car, the dark silhouette of the square (palaces north, trees elsewhere) where the ray leaves the square's box, so it slides on the body when the car drives as well as when it turns, then a pale to deep sky with cloud streaks. Every line is at least one pixel wide (`fwidth`). Colours per world in `VERNIS`, set by `vernisDuMonde` from `eclairer`. At night and at Christmas one read of the people's lamp map (`uLampes`) where the ray meets 4.6 m or the ground puts the real street lamps and their pools on the paint; none by day (uniform test). (2) **Neutral ambient on paint:** environment and hemisphere light are read in their green channel, so the blue sky and warm ground no longer tint the body (Christmas snow keeps its colour). (3) **`teinteProfonde`** deepens vivid car colours on the processor, the same at every level; greys do not move; debris follow.
+  - **Range.** Full to 20 m of view depth, joined to the T38 coat at 30 m, in the near, mid and far materials alike (parked cars leave the near level at 9 m), so the switches change nothing. Beyond 30 m a pixel pays one comparison and one multiplication; the base metalness is 0.25 (0.4) and the base sun highlight × 0.4, replaced by a sharp core in the coat's lobe. Roughness above 0.33 to 0.52 (dents, snow) removes the varnish.
+  - **Tried and dropped:** one sharp read of the environment map (level 0) in place of the computed layer: its sky is brought to a saturated blue for the fill light, so the red car turned magenta above and orange below. Sky and ground twice as strong: chalky body.
+  - **Tyres** of the near wheels are a little lighter (`wheelHD`), so they stand out from the black contact shade behind the car.
+  - **Cost.** 19 views of the three worlds, before and after: draw calls and triangles equal. No texture, attribute or mesh more. Page + 4.6 kB. **Frame time not measured:** worth an `ab.mjs` with a bonnet filling the frame, by day and at night.
+  - **Limits.** Trees, palaces and clouds in the paint are shapes, not the real ones; people and other cars are not reflected; seen from the front in full sun the red still reads pale; dents keep a few pale patches; outside the square (streets) the silhouette is only a tall dark band. Not seen on an iPhone.
+
 ## Files
+
+- `cars-vernis.ts` (T439: `VERNIS` colours per world, `VERNIS_NET` range and Fresnel, `vernisNet` GLSL, `teinteProfonde`)
 
 - `shared/`: `garees.ts` (T300: empty places and their rules), `jeu/garees.ts`, `jeu/sorties.ts`, `decor/sol-garees.ts` (the baked shadow erased and restored)
 
@@ -115,6 +124,8 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - `shared/car.ts` (the car model), `shared/traffic.ts` (AI cars on the lanes), `jeu/voiture.ts` (entering and leaving); parked cars and lanes are in `shared/world.ts`.
 
 ## Checks
+
+- `t439.test.ts` in vitest (T439: the varnish is in the four paint materials with shared uniforms, computed only under 30 m where it has already joined the T38 coat, no step over 3.1 % per 0.2 m; one texture read, behind the lamps' test, off by day; world switches; silhouette continuous; deep tint keeps greys and the order of channels)
 
 - `garees.test.ts` in vitest (T300: solids removed and restored for the 10 places with the walker as control, the taken car rests and drives off from each, refill, abandoned and recycle rules, inference online, shadow recomposition, and the real server giving a spare slot with `claim re` and relaying the car at the parked pose).
 
