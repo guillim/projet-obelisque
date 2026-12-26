@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 5,
+  "version": 6,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -373,15 +373,11 @@
       ]
      ],
      "genre": "opera",
-     "haut": 30,
-     "scene": [
-      88,
-      361,
-      -62.4,
-      44,
-      26,
-      44,
-      56
+     "haut": 25,
+     "axe": [
+      62.94,
+      348.41,
+      -62.39
      ]
     }
    ],
@@ -544,5 +540,5 @@
    }
   }
  },
- "sha256": "4359c28b32e4a4123292f26a54698325724da01ad8850187ed920742980bca4e"
+ "sha256": "b4d6424a8b301201e915fa5d88c77c59328ddb7deed75143c5078d52bcb56a9c"
 }

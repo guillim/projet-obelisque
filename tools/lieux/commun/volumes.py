@@ -1,4 +1,4 @@
-"""Grands volumes d'un brouillon (T385) : emprise du relevé, noyau d'un immeuble. Les grands magasins : `grand_magasin.py` (T386) ; l'Opéra : `facade_gare.py` (T442). Ni nom ni enseigne. Champs : docs/lieux/fiche.md."""
+"""Grands volumes d'un brouillon (T385) : emprise du relevé, noyau d'un immeuble. Les grands magasins : `grand_magasin.py` (T386) ; l'Opéra : `opera.py` (T452). Ni nom ni enseigne. Champs : docs/lieux/fiche.md."""
 import math
 
 from zones_tuileries_feuil import _simplifier
