@@ -81,6 +81,7 @@ Ensuite : `cd client && node test/lieu.mjs <nom> --images` (`controle.md`).
 | Grand magasin, tour ronde, passerelle vitrée ; son atlas | `grand_magasin.py` `grand_magasin(E, FA, c, v, vu)`, `passerelle` ; `atlas_magasins.py` |
 | Vitrine profonde, devanture, store, auvent, bannière ; silhouettes ; enseignes inventées | `devantures.py` `rez(…)`, `store`, `auvent` ; `silhouettes.py` ; `enseignes.py` |
 | Monuments sculptés d'`augustin` (église, enclos, cavalière de bronze) ; leur atlas, à copier pour un autre | `monuments.py` `Taille` (un `Sculpte` à son propre atlas : `nappe`, `bande`, `coque`), `cavaliere.py` `verser(m, pres)` ; `atlas_monuments.py` |
+| Palais à colonnade (`champs`) : mur à baies cintrées, colonnes ioniques, balustrade, perron, dôme, verrière | `palais.py` `aile`, `pavillon_bout`, `petit`, `grand` : couleurs de sommet, aucune texture |
 | Rue fermée : barrières basses, potelets | `fermetures.py` `fermer(F, solide, route, a, b, poser, leger)` ; `potelet` : modèle à copies, vu jusqu'à 40 m |
 | Plan : masques, aire, fronts | `plan_lieu.py` `Plan` |
 

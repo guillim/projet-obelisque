@@ -7,7 +7,6 @@ import { GROUND_GLSL, YCC_GLSL } from '../ycc';
 import { OSM_REF } from '@shared/map-data';
 import { WORLD } from '@shared/world';
 import { aoSol } from '../contact';
-import { FLOU, FLOU_GLSL, FLOU_U } from './flou';
 import { surPlat } from './nuages';
 import { OMBRE_CUITE, OMBRE_SOL, OUVERT, ombreUniquePars, SOL_FONCE, SOL_FONCE2, SOL_REFLET, SOL_SOLEIL, SOL_VECU } from '../soleil';
 import { kerbGeometry, kerbMaterial, raisedTops } from '../marks';
@@ -70,22 +69,18 @@ export const SOL_RELIEF_GLSL = `
  *  Rien n'y dépend du temps : une ombre cuite ne bouge pas (B112 est restée ouverte, voir PLAN). Testé (`sol.test.ts`). */
 export const SOL_CARTE_GLSL = `
 	// (T11, T81) carte : luminance et couverture d'ombre cuite ; groundC (demi-résolution) : les deux chrominances (ycc.ts)
+	vec2 gF = texture2D( map, vMapUv ).rg, gC = texture2D( groundC, vMapUv ).rg;
+	solCuit = 1.0 - gF.g;
+	// (T291) solVecu : (1, 0) à Noël, donc × 1 exactement, (SOL_JOUR, 0) de jour depuis T295 ; la nuit du festival l'écart de ton du sol est creusé autour du ton des dallages
+	diffuseColor.rgb *= groundLin( gF.r, gC.r, gC.g ) * ( solVecu.x + solVecu.y * gF.r );
 	vec2 dUv = vMapUv * vec2( ${(WORLD.halfW * 2 / DETAIL_TILE).toFixed(3)}, ${(WORLD.halfH * 2 / DETAIL_TILE).toFixed(3)} );
 	// (T115) une seule mesure de la taille du pixel au sol pour les quatre fondus (rangs de pavés, grandes et petites dalles, détail) :
 	// deux fwidth de moins, pris jusque-là sur des grilles décalées d'un rang sur deux (le saut du décalage y pâlissait à tort le joint)
 	vec2 dUx = dFdx( dUv ), dUy = dFdy( dUv ), fwD = abs( dUx ) + abs( dUy ); float lfD = length( fwD );
-	// (T560) à grande vitesse, l'empreinte de la carte et du détail s'allonge le long du mouvement (flou.ts) : mêmes lectures, la branche
-	// ne dépend que d'un uniforme. fwD suit (les joints en travers fondent, ceux en long restent) ; lfD reste la vraie taille du pixel.
-	vec2 gF, gC = texture2D( groundC, vMapUv ).rg; vec4 dd;
-	if ( uFlou.x == 0.0 && uFlou.y == 0.0 ) { gF = texture2D( map, vMapUv ).rg; dd = texture2D( detailMap, dUv ); }
-	else { vec2 fa = dUx, fb = dUy; flouPente( fa, fb ); fwD += abs( uFlou );
-	  gF = textureGrad( map, vMapUv, fa * vec2( ${(DETAIL_TILE / WORLD.halfW / 2).toFixed(7)}, ${(DETAIL_TILE / WORLD.halfH / 2).toFixed(7)} ), fb * vec2( ${(DETAIL_TILE / WORLD.halfW / 2).toFixed(7)}, ${(DETAIL_TILE / WORLD.halfH / 2).toFixed(7)} ) ).rg; dd = textureGrad( detailMap, dUv, fa, fb ); }
-	solCuit = 1.0 - gF.g;
-	// (T291) solVecu : (1, 0) à Noël, donc × 1 exactement, (SOL_JOUR, 0) de jour depuis T295 ; la nuit du festival l'écart de ton du sol est creusé autour du ton des dallages
-	diffuseColor.rgb *= groundLin( gF.r, gC.r, gC.g ) * ( solVecu.x + solVecu.y * gF.r );
 	vec4 mk = texture2D( matMask, vMapUv );
 	vec4 wm = vec4( mk.rgb, max( 0.0, 1.0 - mk.r - mk.g - mk.b ) );
 	wm = wm * wm * wm; wm /= max( dot( wm, vec4( 1.0 ) ), 1e-3 );          // transitions nettes malgré le masque à 0,33 m
+	vec4 dd = texture2D( detailMap, dUv );
 	// Couronne de pavés en rangs droits autour des fontaines : A sur dallage = pavés (le canal dalles, 6 fois plus fin)
 	float ring = mk.a * wm.g, grand = mk.a * wm.b, pol = mk.a - ring - grand;
 	// (rangs droits calculés, sans seconde lecture de texture : joints sombres d'une grille de 10 × 11 cm décalée d'un rang sur deux)
@@ -112,9 +107,6 @@ export const SOL_CARTE_GLSL = `
 	// basse fréquence, cuite dans la texture de sol, casse la répétition de 2,4 m. Une seule lecture du détail par pixel (revue de D-2).
 	float fd = clamp( 1.45 - lfD * 4.5, 0.3, 1.0 );
 	// (T163) de près le grain de l'enrobé est plus marqué (× 1,6 sous 1,5 cm par pixel, rien au-delà de 5 cm) : il se lisait lisse
-	// (T560) le filtre (8 pour 1) moyenne aussi un peu en travers : le relief qui reste est relevé, pour que les filets se lisent (rien au loin, où
-	// le chemin parcouru tient dans deux pixels)
-	fd *= 1.0 + min( max( length( uFlou ) - 2.0 * lfD, 0.0 ) * ${(FLOU.filets[0] * DETAIL_TILE).toFixed(2)}, ${FLOU.filets[1].toFixed(2)} );
 	dt = 0.5 + ( dt - 0.5 ) * fd * ( 1.0 + SOL_PAVES * wm.r + 0.6 * wm.b * ( 1.0 - grand ) * clamp( 1.4 - lfD * 50.0, 0.0, 1.0 ) );
 	// (la teinte basse fréquence qui casse la répétition est cuite dans la texture de sol : plus de lecture floue ici)
 	// (T163) La peinture routière n'est plus dans la texture (peinture.ts) : son raidissement d'ici (un fwidth, un smoothstep,
@@ -134,7 +126,7 @@ export const SOL_CARTE_GLSL = `
 	    vec4 bt = bk < 0.12 ? vec4( vec3( 0.36, 0.25, 0.09 ) * ( 0.6 + 0.8 * b3 ), 0.9 ) : ( bk < 0.3 ? vec4( 0.74, 0.69, 0.58, 0.85 ) : ( bk < 0.62 ? vec4( vec3( 0.07 ), 0.34 ) : vec4( 0.66, 0.64, 0.58, 0.6 ) ) );
 	    float bm = min( br.x, br.y ), bp = lfD * ${(DETAIL_TILE * 0.7).toFixed(2)};
 	    float bcv = clamp( ( 1.0 - length( vec2( dot( bl, bx ), dot( bl, vec2( - bx.y, bx.x ) ) ) / br ) ) * bm / bp + 0.5, 0.0, 1.0 ) * min( 1.0, 2.0 * bm / bp );
-	    diffuseColor.rgb = mix( diffuseColor.rgb, bt.rgb, bcv * bt.a * max( 0.0, 1.0 - length( uFlou ) * ${(DETAIL_TILE / 0.15).toFixed(1)} ) );
+	    diffuseColor.rgb = mix( diffuseColor.rgb, bt.rgb, bcv * bt.a );
 	  } }`;
 
 // Plan du sol (repère local : x, y de la simulation) percé de trous rectangulaires, avec les UV de PlaneGeometry.
@@ -180,8 +172,8 @@ export function* sols(d: Decor): Generator<undefined, void, void> {
   groundMat.userData.fonce = [SOL_FONCE, SOL_FONCE2];   // T295 : le relevé de l'ombre sur sol sombre, pour les contrôles
   groundMat.userData.ombre = OMBRE_SOL;   // l'uniforme partagé de l'ombre unique, pour les contrôles (test/t81.mjs)
   groundMat.onBeforeCompile = sh => {
-    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.uDevantO = OUVERT.boite; sh.uniforms.uOuvert = OUVERT.ombre; sh.uniforms.solFonce = SOL_FONCE; sh.uniforms.solFonce2 = SOL_FONCE2; sh.uniforms.solSoleil = SOL_SOLEIL; sh.uniforms.solReflet = SOL_REFLET; sh.uniforms.solVecu = SOL_VECU; Object.assign(sh.uniforms, FLOU_U); Object.assign(sh.uniforms, SOL_NUIT_U); sansNeige(sh); sh.uniforms.solNeige = NEIGE;   // la neige du sol est la sienne : de la glace (neige.ts)
-    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + SOL_PAVES_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;\nuniform vec2 solVecu;\nuniform vec4 solFonce;\nuniform vec3 solFonce2;' + FLOU_GLSL + SOL_NUIT_PARS)
+    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.uDevantO = OUVERT.boite; sh.uniforms.uOuvert = OUVERT.ombre; sh.uniforms.solFonce = SOL_FONCE; sh.uniforms.solFonce2 = SOL_FONCE2; sh.uniforms.solSoleil = SOL_SOLEIL; sh.uniforms.solReflet = SOL_REFLET; sh.uniforms.solVecu = SOL_VECU; Object.assign(sh.uniforms, SOL_NUIT_U); sansNeige(sh); sh.uniforms.solNeige = NEIGE;   // la neige du sol est la sienne : de la glace (neige.ts)
+    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + SOL_PAVES_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;\nuniform vec2 solVecu;\nuniform vec4 solFonce;\nuniform vec3 solFonce2;' + SOL_NUIT_PARS)
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + GLACE_SOL_PARS)
       .replace('#include <map_fragment>', SOL_CARTE_GLSL)
       // L'ombre unique (T81). L'ombre cuite (canal V de la carte) et l'ombre dynamique ne retirent plus chacune sa lumière :

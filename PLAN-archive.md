@@ -35,6 +35,7 @@ Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la 
 - T431 (25 déc.) : les niveaux d'un modèle et les objets portés partent en un seul appel (`personnages/lots.ts`, WEBGL_multi_draw) : 68 à 35 appels pour les gens au plus chargé, même image, mêmes triangles. Sans l'extension, un par un. Gain de temps non mesuré, iPhone non vérifié ; restes B762, B763.
 - T399 (25 déc.) : sol habité : flaques (reflet compté, sans caméra), feuilles mortes contre les bordures, papiers, avaloirs, caniveaux humides ; congères et pas à Noël. Un appel de dessin, 8 202 triangles au plus. Reprise le 26 déc. : eau pâle et mince, feuilles brunes sans crénelage. Non mesuré : temps par image, iPhone.
 - T430 (25 déc.) : Night skies redone (faint sharp stars, clouds lit from below, moon; Christmas aurora), dipped headlamps seen from the driving seat, both sides of the banner, ice that reflects lamps, fir and chalets
+- T490 : le bas des Champs-Élysées ouvre à l'ouest, entre le Petit et le Grand Palais (26 déc.)
 - T530 : grands magasins, enseignes et vitrines d'après photos (26 déc.)
 - T455 : boulevard Haussmann ouvert jusqu'à la place Saint-Augustin (26 déc.)
 - T482 : enfants et parents devant les vitrines du boulevard (26 déc.)
@@ -1192,6 +1193,7 @@ Ligne T18 à la fusion (17 déc) :
 | T382, T383 | **Rue Tronchet : premier jet et raccord à la Madeleine** (propriétaire, 25 déc.) | done | 25 Dec | `docs/lieux/tronchet.md`. À pied et à la moto, aller et retour ; en ligne fermée tant que le serveur n'est pas redéployé ; ni iPhone ni temps d'image |
 | T384 | **Rue Tronchet : façades, sol, ombre des platanes** (propriétaire, 25 déc.) | done | 25 Dec | `tronchet` v3, 36 maisons différentes ; `royale` v19 pour les faîtes vus de loin. Ni iPhone ni temps d'image |
 | T389 | **Boulevard Haussmann, de la rue Tronchet aux grands magasins** (T385 premier jet, T386 magasins, T389 raccord ; propriétaire, 25 déc.) | done | 25 Dec | `tronchet` v4, `haussmann` v2, `royale` v20 ; `ZONES_PROTO` 4 : fermé en ligne tant que le serveur n'est pas redéployé à la main. Ni iPhone ni temps d'image |
+| T490 | **Le bas des Champs-Élysées et l'avenue Winston-Churchill**, lieu `champs` | done | 26 Dec | 500 m d'avenue, les jardins, Petit et Grand Palais ; on y roule. `ZONES_PROTO` 7 : fermé en ligne tant que le serveur n'est pas redéployé. Décor des palais à l'estime, ni iPhone ni temps d'image |
 | T530 | **Grands magasins d'après photos récentes** : façades, enseignes inventées ressemblantes, vitrines profondes (propriétaire, 26 déc.) | done | 26 Dec | « Galeries Fayolette » et « Le Printanier » (à vérifier à l'INPI) ; 10 belles vitrines, 6 décors ; `haussmann` v9 59 777 triangles, 40 appels ; `havre` v7, `augustin` v3, `tronchet` v9. Total téléchargé 14,93 Mo sur 15. Sous l'auvent en voiture, 2 cm de marge à la caméra. Reste : iPhone, temps d'image |
 | T455 | **Boulevard Haussmann ouvert vers l'ouest** jusqu'à la place Saint-Augustin (propriétaire, 26 déc.) | done | 26 Dec | Barrière basse, `haussmann` v8 (59 884 triangles, plein), `augustin` v2 (57 420), `tronchet` v8, `ZONES_PROTO` 6 : fermé en ligne sans nouveau serveur. Téléchargement total 14,95 Mo sur 15. Une voiture rapide peut trouver la barrière fermée. Reste : iPhone, temps d'image, nuit |
 | T482 | **Enfants devant les vitrines** des grands magasins (propriétaire, 26 déc.) | done | 26 Dec | 13 familles, corps et têtes faits par le code (`shared/comportements/enfants.ts`) ; coups et voitures les atteignent, ils se relèvent ; ni prise ni frappe à terre. 2 appels, 5 136 triangles. Deux groupes à recaler avec les vitrines de T530. Coups non partagés en ligne. Reste : iPhone |
@@ -1457,10 +1459,8 @@ les notes ci-dessous disent l'état de chacun avant la réunion.
 |---|---|---|---|---|
 | T510 | Merge Straussette's PRs #224 (biathlon) and #232 (speed skating, Christmas rink) | done | builder | Both merged, then review fixes (borrowed skaters, sleigh momentum, coins on the rink lane (a vehicle left there still blocks it: intended), records, penalty ring, music, race HUD). `--fast` green. Browser suites (`stade`, `noel`, `multi`, `regression`, frame time) not run. Left: B818, B819. |
 
-## Lignes raccourcies pour faire place à T560 (26 déc.)
+## Tâches archivées : T560 abandonnée (26 déc.)
 
-| ID | Texte entier |
-|---|---|
-| B25 | (bus shelter redone by T252) (partly in T123: obelisk cabinet, LED masts, stored barrier stacks; what is left and why: `decor.md`, T123) Details of the real square not built, or only approximate: small furniture, signal boxes, lane separators, planters, plaques, stickers, LED masts, lowered kerbs, kerb line, event layer. Lists: rows B12, B24, B25, B29, B30, B32, B36 of "Triage of 23 Dec" in `PLAN-archive.md` |
-| B321 | Driver's bust (T128, T177): the walker wears (since T224 without the near-people pack too) a charcoal jacket with sleeves in the player's colour while the bust is all player colour (needs a new part of the bust and a shader line); show the top of the head from the driving camera; a seated lower body if doors ever open; a pedestrian gets out of an AI car at its first bat hit; SUV steering wheel nearer its seat; matte race suit at the ordinary near level |
-| B68 | (T123: not settled. Do B307 first: no modelling shows on black metal. Then sculpt offline: the code figures are 0.9–1.4k triangles at 8 cm cells, faces and hands need about 3 cm; pack weight not measured. Horses are boxes in `bords.ts`) Statues, Marly horses and fountain figures are smooth forms with no faces, hands or drapery; from far they read as hooded blobs. Sculpt them offline (baked meshes, like the characters) if the owner wants monuments at close range |
+| ID | Tâche | Statut | Qui | Branche |
+|---|---|---|---|---|
+| T560 | **Flou de route à grande vitesse** : sol étiré dans le sens du mouvement, sans passe plein écran | abandonnée par le propriétaire (26 déc., « Blur is useless. Let's not add it ») après images, clip et copie d'essai | builder-visual | code dans la PR #250, fermée sans fusion (bb9ea1c9) ; temps d'image jamais mesuré |

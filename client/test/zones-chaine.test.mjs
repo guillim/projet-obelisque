@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
-vi.mock('../../shared/lieux', async original => { const { ESSAIS } = await import('./chaine-essai.mjs'); return { LIEUX: [...(await original()).LIEUX.filter(z => !z.parent), ...ESSAIS] }; });
+vi.mock('../../shared/lieux', async original => { const { ESSAIS } = await import('./chaine-essai.mjs'); return { LIEUX: [...(await original()).LIEUX.filter(z => z.nom === 'royale' || z.nom === 'tuileries'), ...ESSAIS] }; });
 const M = vi.hoisted(() => {
   // jeu/zones.ts lit l'adresse de la page à son chargement : sans elle les zones sont coupées. Pas de `?zones=1` : comme en vrai.
   globalThis.location = { search: '?zonebase=http://essai/', protocol: 'http:' };

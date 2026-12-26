@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
-vi.mock('../../shared/lieux', async original => { const { ESSAIS } = await import('./chaine-essai.mjs'); return { LIEUX: [...(await original()).LIEUX.filter(z => !z.parent), ...ESSAIS] }; });
+vi.mock('../../shared/lieux', async original => { const { ESSAIS } = await import('./chaine-essai.mjs'); return { LIEUX: [...(await original()).LIEUX.filter(z => z.nom === 'royale' || z.nom === 'tuileries'), ...ESSAIS] }; });
 import { ESSAI_A, ESSAI_B, paquetEssai } from './chaine-essai.mjs';
 import { stepClosures } from '@shared/world';
 import { nomPaquet, ZONES } from '@shared/zones';

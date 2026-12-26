@@ -10,7 +10,6 @@ import { groundAt, LANES, lanePoint, surfaceAt, WORLD } from '@shared/world';
 import { centre, LOOP, voie } from '@shared/looping';
 import { CROSSINGS, frame, inPoly, surPassage } from '../marks';
 import { OMBRE_SOL, OUVERT, ombreUniquePars, SOL_SOLEIL } from '../soleil';
-import { FLOU_GLSL, FLOU_U } from './flou';
 import { poseNuit, SOL_NUIT_PARS, SOL_NUIT_U } from './sol-nuit';
 import { BIKE_LANES, DETAIL_TILE } from './sol-texture';
 
@@ -207,23 +206,11 @@ export const teintePeinture = (r: number, b: number, wr: number): number =>
 export function tenuePres(teinte: number, us: number, wr = 1): number { const s = USURE.seuil[0] + (USURE.seuil[1] - USURE.seuil[0]) * us, e = USURE.bord[0] + (USURE.bord[1] - USURE.bord[0]) * wr; return lisse(s - e, s + e, teinte); }
 export const tenueLoin = (us: number): number => 1 - USURE.a1 * sat((us - USURE.u0) / (USURE.u1 - USURE.u0)) - USURE.a2 * sat((us - USURE.u1) / (1 - USURE.u1));
 
-/** (T560) Bavure la plus longue de la peinture, en mètres : le ruban dépasse la peinture de 20 cm de chaque côté. */
-const FLOU_PEINT = 0.4;
 /** Le bloc du fragment qui pose couverture, usure et relief (remplace `color_fragment`). Trois lectures de texture par pixel de
  *  peinture (ombre cuite, masque et détail du sol), aucune ailleurs : le maillage ne couvre que les marquages. */
 export const PEINTURE_GLSL = `#include <color_fragment>
 	solReste = solCuit = 1.0 - texture2D( solCarte, vW.xy ).g;
-	float wu = max( fwidth( vP.x ), 1e-4 ), wv = max( fwidth( vP.y ), 1e-4 );
-	vec2 pd = vW.xy * vec2( ${(WORLD.halfW * 2 / DETAIL_TILE).toFixed(3)}, ${(WORLD.halfH * 2 / DETAIL_TILE).toFixed(3)} ); vec4 pt;
-	// (T560) flou de route : le mouvement, ramené aux axes du ruban, élargit les deux filtres (au plus ${FLOU_PEINT} m : au-delà, le maillage couperait
-	// la bavure), et le détail se lit comme celui du sol
-	if ( uFlou.x == 0.0 && uFlou.y == 0.0 ) pt = texture2D( detailMap, pd );
-	else {
-	  vec2 fa = dFdx( pd ), fb = dFdy( pd ); float det = fa.x * fb.y - fa.y * fb.x; vec2 e = vec2( uFlou.x * fb.y - uFlou.y * fb.x, fa.x * uFlou.y - fa.y * uFlou.x ) / ( abs( det ) < 1e-9 ? 1e-9 : det );
-	  vec2 mp = abs( e.x * dFdx( vP.xy ) + e.y * dFdy( vP.xy ) ); wu += min( mp.x, ${FLOU_PEINT} ); wv += min( mp.y, ${FLOU_PEINT} );
-	  flouPente( fa, fb ); pt = textureGrad( detailMap, pd, fa, fb );
-	}
-	float px = max( wu, wv );
+	float wu = max( fwidth( vP.x ), 1e-4 ), wv = max( fwidth( vP.y ), 1e-4 ), px = max( wu, wv );
 	// étendue en v de la bande où tombe le pixel (trapèze : interpolée d'une bande à l'autre, constante sur une bande)
 	float tb = clamp( floor( vP.x ) / max( vP.z - 0.5, 1.0 ), 0.0, 1.0 ), lo = mix( vQ.x, vQ.y, tb ), hi = mix( vQ.z, vQ.w, tb );
 	// couverture exacte d'un pixel large de wv puis de wu : part de l'intervalle du pixel qui tombe dans la peinture
@@ -231,7 +218,8 @@ export const PEINTURE_GLSL = `#include <color_fragment>
 	float ua = clamp( vP.x - 0.5 * wu, 0.0, vP.z ), ub = clamp( vP.x + 0.5 * wu, 0.0, vP.z );
 	float cu = clamp( ( vP.w > 0.5 ? peintS( ub ) - peintS( ua ) : ub - ua ) / wu, 0.0, 1.0 );
 	// relief du sol dessous (pavés ou enrobé, lus comme le fait le sol) : la peinture épouse les joints
-	vec4 pm = texture2D( matMask, vW.xy );
+	vec2 pd = vW.xy * vec2( ${(WORLD.halfW * 2 / DETAIL_TILE).toFixed(3)}, ${(WORLD.halfH * 2 / DETAIL_TILE).toFixed(3)} );
+	vec4 pm = texture2D( matMask, vW.xy ), pt = texture2D( detailMap, pd );
 	float wr = pm.r / max( pm.r + pm.b, 1e-3 );
 	float dt = 0.5 + ( mix( pt.b, pt.r, wr ) - 0.5 ) * clamp( 1.45 - length( fwidth( pd ) ) * 4.5, 0.3, 1.0 );
 	// (T183) usure à l'échelle du mètre : nappes (bruit de valeur) et passages de roues (poli du masque, sur les pavés seulement)
@@ -252,7 +240,7 @@ export function peintureMaterial(sol: THREE.Texture, masque: THREE.Texture, deta
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   // T302 : `aP.w` = rayé + 2 n ; la feuille de sol est alors lue n demi-mètres plus loin en x. La place n'en use pas (n = 0) ; une
   // zone dont la feuille est repliée (rue Royale, derrière l'église) lit ainsi l'ombre et le masque du sol qui porte le ruban.
-  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, SOL_NUIT_U, FLOU_U); sh.uniforms.solCarte = { value: sol }; sh.uniforms.matMask = { value: masque }; sh.uniforms.detailMap = { value: detail }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.uDevantO = OUVERT.boite; sh.uniforms.uOuvert = OUVERT.ombre; sh.uniforms.solSoleil = SOL_SOLEIL;
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, SOL_NUIT_U); sh.uniforms.solCarte = { value: sol }; sh.uniforms.matMask = { value: masque }; sh.uniforms.detailMap = { value: detail }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.uDevantO = OUVERT.boite; sh.uniforms.uOuvert = OUVERT.ombre; sh.uniforms.solSoleil = SOL_SOLEIL;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aP;\nattribute vec4 aQ;\nvarying vec4 vP;\nvarying vec4 vQ;\nvarying vec4 vW;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n float pli = floor( aP.w * 0.5 ); vP = vec4( aP.xyz, aP.w - 2.0 * pli ); vQ = aQ; vW = vec4( ( position.x + 0.5 * pli + ${HW.toFixed(2)} ) / ${(2 * HW).toFixed(2)}, ( ${HH.toFixed(2)} - position.z ) / ${(2 * HH).toFixed(2)}, position.xz );`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -261,7 +249,7 @@ varying vec4 vQ;
 varying vec4 vW;
 uniform sampler2D solCarte;
 uniform sampler2D matMask;
-uniform sampler2D detailMap;${FLOU_GLSL}${SOL_NUIT_PARS}
+uniform sampler2D detailMap;${SOL_NUIT_PARS}
 // tirage sans sinus, sur de petits nombres (nœuds de la grille des nappes) : le même sur toutes les puces graphiques
 float peintH( vec2 p ) { vec3 q = fract( p.xyx * vec3( 0.1031, 0.103, 0.0973 ) ); q += dot( q, q.yzx + 19.19 ); return fract( ( q.x + q.y ) * q.z ); }
 // primitive des rayures (0,5 m de peinture puis 0,5 m de vide) : leur moyenne exacte sur un pixel, quelle que soit sa taille

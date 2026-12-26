@@ -1,0 +1,37 @@
+{
+ "paquet": {
+  "version": 1,
+  "constructeur": "champs",
+  "releve": {
+   "bbox": [
+    2.3112,
+    48.863,
+    2.3212,
+    48.8692
+   ],
+   "cadre": [
+    -606.0,
+    -106.0,
+    -245.0,
+    125.0
+   ]
+  },
+  "style": {
+   "genre": "boulevard",
+   "gorge": 11.0,
+   "hauteur": 20.0,
+   "maisons": true,
+   "cadre": [
+    -606.0,
+    -106.0,
+    -182.0,
+    125.0
+   ],
+   "allege": 1,
+   "main": [
+    "voile"
+   ]
+  }
+ },
+ "sha256": "9ee0fd2cd4561f8235a5118125c9014318c5e048e29e4ea92f664c6a54e2d7f5"
+}

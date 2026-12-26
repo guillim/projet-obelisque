@@ -14,7 +14,7 @@ Dimitrios Savva, licence CC0 1.0 (https://polyhaven.com/license), publiée le 5 
 Fichiers lus : bark_platanus_diff_1k.jpg et bark_platanus_disp_1k.jpg (1,5 m × 1,5 m), téléchargés dans tools/map/data/
 (jamais versé au dépôt, CLAUDE.md § 3). Ni couleur ni lumière de la photo : l'écart de clarté des plaques, 128 = neutre.
 """
-import io, math, os, urllib.request
+import io, math, os, sys, urllib.request
 import numpy as np
 from PIL import Image, ImageDraw
 from zones_outils import Maille, VERS_SOLEIL
@@ -125,7 +125,12 @@ def ecorce(dossier=None):
     for f in PHOTOS:
         if not os.path.exists(os.path.join(dossier, f)):
             req = urllib.request.Request(PHOTO + f, headers={'User-Agent': 'Mozilla/5.0 (compatible; generic-client)'})
-            open(os.path.join(dossier, f), 'wb').write(urllib.request.urlopen(req, timeout=60).read()); print('téléchargé :', f)
+            try: brut = urllib.request.urlopen(req, timeout=60).read()
+            except OSError:                                  # site fermé au réseau de la machine : la même tuile, relue dans le paquet de la rue Royale
+                sys.path.insert(0, os.path.join(ICI, '..', 'lieux', 'commun')); from voisin import Paquet
+                P = Paquet('royale'); print('photo injoignable : écorce reprise du paquet royale')
+                return bytes(P.octets(next(t for t in P.doc['tex'] if t['nom'] == 'ecorce-platane')))
+            open(os.path.join(dossier, f), 'wb').write(brut); print('téléchargé :', f)
     diff, disp = (np.asarray(Image.open(os.path.join(dossier, f)).convert('L'), np.float64) / 255 for f in PHOTOS)
     def passe(a):
         # passe-haut torique (la photo se raccorde) : produit dans le domaine de Fourier

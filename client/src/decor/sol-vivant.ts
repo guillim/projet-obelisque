@@ -12,7 +12,6 @@ import { cielPhotoEtat } from './ciel-photo';
 import { VENT } from '../saison';
 import type { Decor } from './contexte';
 import { deposer, ESPECE, type Depots } from './sol-depots';
-import { FLOU_U } from './flou';
 import { poseNuit, SOL_NUIT_PARS, SOL_NUIT_U } from './sol-nuit';
 
 export const VIVANT = {
@@ -83,8 +82,7 @@ export const VIVANT_GLSL = `#include <color_fragment>
 	if ( vK.w > 0.5 && vK.w < 1.5 ) {
 	  // jonchée : les feuilles dont le rang dépasse le seuil, plus serrées dans les joints des dalles ; dès que le pixel approche la taille d'une
 	  // feuille, leur part moyenne ; dessous, un peu de poussière
-	  // (T560) à grande vitesse, les feuilles se fondent de même en une traînée : leur part moyenne, leur couleur lue plus floue
-	  float fl = length( uFlou ); vec2 fw = fwidth( vM ), gj = vivDalle( vS, vHaut ).zw; float px = max( fw.x, fw.y ) + fl * 0.4, dens = clamp( vK.z * ( 0.4 + 0.75 * vivN( vM * 1.9 ) + 0.45 * smoothstep( 0.09, 0.0, min( gj.x, gj.y ) ) ), 0.0, 1.0 ); vec4 f = texture2D( vivFeuilles, vM * ${(1 / VIVANT.tuile).toFixed(4)}, min( fl * 40.0, 5.0 ) );
+	  vec2 fw = fwidth( vM ), gj = vivDalle( vS, vHaut ).zw; float px = max( fw.x, fw.y ), dens = clamp( vK.z * ( 0.4 + 0.75 * vivN( vM * 1.9 ) + 0.45 * smoothstep( 0.09, 0.0, min( gj.x, gj.y ) ) ), 0.0, 1.0 ); vec4 f = texture2D( vivFeuilles, vM * ${(1 / VIVANT.tuile).toFixed(4)} );
 	  float net = f.a * smoothstep( 0.84 - dens * 0.86, 1.04 - dens * 0.86, f.b ), loin = dens * dens * 0.4;
 	  diffuseColor.rgb = ( f.r < 0.5 ? mix( vec3( 0.13, 0.085, 0.048 ), vec3( 0.36, 0.245, 0.13 ), f.r * 2.0 ) : mix( vec3( 0.36, 0.245, 0.13 ), vec3( 0.47, 0.37, 0.19 ), f.r * 2.0 - 1.0 ) ) * ( 0.45 + 1.1 * f.g );
 	  diffuseColor.a = max( mix( net, loin, clamp( px * 28.0 - 0.5, 0.0, 1.0 ) ), 0.16 * dens );
@@ -137,7 +135,7 @@ function suivreCiel(scene: THREE.Scene): void {
 export function materiauVivant(sol: THREE.Texture): THREE.MeshLambertMaterial {
   const t = new THREE.DataTexture(tuileFeuilles(), VIVANT.texels, VIVANT.texels); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
-  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, SOL_NUIT_U, CIEL_VU, FLOU_U); sh.uniforms.solCarte = { value: sol }; sh.uniforms.vivFeuilles = { value: t }; sh.uniforms.vivT = VENT; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.uDevantO = OUVERT.boite; sh.uniforms.uOuvert = OUVERT.ombre; sh.uniforms.solSoleil = SOL_SOLEIL;
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, SOL_NUIT_U, CIEL_VU); sh.uniforms.solCarte = { value: sol }; sh.uniforms.vivFeuilles = { value: t }; sh.uniforms.vivT = VENT; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.uDevantO = OUVERT.boite; sh.uniforms.uOuvert = OUVERT.ombre; sh.uniforms.solSoleil = SOL_SOLEIL;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aK;\nvarying vec4 vK;\nvarying vec2 vS;\nvarying float vHaut;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 	vK = aK;
@@ -152,7 +150,6 @@ varying vec2 vS;
 varying float vHaut;
 uniform sampler2D solCarte;
 uniform sampler2D vivFeuilles;
-uniform vec2 uFlou;
 uniform float vivT;
 uniform sampler2D vivCiel;
 uniform vec3 vivCielC;

@@ -126,6 +126,8 @@ export function massifsJardin(scene: THREE.Scene, liste: readonly number[], gard
   if (wm) { wm.name = 'tuileries-massifs'; wm.userData.garde = garde; }
   return wm;
 }
+/** T490 : de même, ceux du bas des Champs-Élysées. */
+export function massifsChamps(scene: THREE.Scene, liste: readonly number[]): THREE.InstancedMesh | null { const wm = cartesMassifs(scene, liste); if (wm) wm.name = 'champs-massifs'; return wm; }
 
 export interface ArbresLoin {
   /** Vrai quand la caméra a changé d'étage (sol ou ballon) : les listes sont à refaire sans attendre 4 m de marche. */

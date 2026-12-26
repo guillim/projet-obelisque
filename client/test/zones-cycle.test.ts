@@ -164,8 +164,9 @@ describe('page et serveur d\'âges différents (T190)', () => {
       const tours = (v: number) => { const k = cycleNeuf(); k.etat = 'ouverte'; let f = 0, r = 0; for (let t = 0; t < 3 * 2 * Math.PI * 75 / v; t += DT) { const w = v * t / 75, o = avancer(k, z, { ...base, x: 75 * Math.cos(w), y: 75 * Math.sin(w), vx: -v * Math.sin(w), vy: v * Math.cos(w), t }); if (o === 'liberer') f++; if (o === 'charger') { r++; k.etat = 'ouverte'; } } return [f, r]; };
       // en voiture : jamais rouverte après une fermeture, une fermeture au plus ; le jardin, lui, n'est pas fermé du tout
       for (const v of [12, 30]) { const [fe, ro] = tours(v); expect(ro, `${z.nom} à ${v} m/s`).toBe(0); expect(fe).toBeLessThanOrEqual(1); if (z.nom === 'tuileries') expect(fe).toBe(0); }
-      // témoin, à pied : le jardin ferme et rouvre à chaque tour, la rue ferme une fois
-      expect(tours(1.5)).toEqual(z.nom === 'tuileries' ? [3, 3] : [1, 0]);
+      // témoin, à pied : le jardin et les Champs (T490, en face : le tour part du côté du jardin, d'où une fermeture de plus) ferment et
+      // rouvrent à chaque tour, la rue ferme une fois
+      expect(tours(1.5)).toEqual(z.nom === 'tuileries' ? [3, 3] : z.nom === 'champs' ? [4, 3] : [1, 0]);
     }
   });
 });
