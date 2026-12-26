@@ -6862,6 +6862,12 @@ Page construite, vrai chargement en Chrome logiciel (100 s) : 42 phrases passée
 
 **Vu** à 568 × 320, 667 × 375 et 932 × 430 : à pied, en voiture, rue Royale, boulevard Haussmann, en ligne à deux, aux deux échelles ; nuit, Noël et retour : bouton caché puis rendu. **Non vérifié** : iPhone (netteté à 2 px par point, encoches réelles, fluidité pendant un pincement), suites de rendu (`hud`, `regression`, `multi`…).
 
+## T510 — intégration des PR #224 et #232 (26 déc.)
+
+- #224 fusionnée sans conflit, puis #232 : cinq conflits (CLAUDE.md, decor/noel.ts, jeu-domaines.test.ts, stade.test.ts, tuileries-stade.md), tous résolus sur la version de #232. La fusion automatique avait défini `auSol` deux fois dans decor/stade.ts : une seule gardée. Arbre obtenu identique à celui de #232, qui contient donc les corrections de #224.
+- `npm run check -- --fast` vert (3136/3137 tests, index.html 4 161 622 o). Une sonde en SwiftShader : monde de Noël, départ et course de patinage et de sprint, aucune erreur de page. Suites navigateur non lancées.
+
+Corrections après relecture (T510) : patineurs empruntés rendus à leur place à l'abandon (ni la vendeuse ni les amis empruntés) ; à bord du traîneau, ni poussée ni élan ; pièces de la piste cachées (un véhicule laissé sur la piste la barre toujours : voulu, propriétaire, 26 déc.) ; records validés ; `presGelee` suit les deux-roues réels ; remise sur l'anneau de pénalité ; basse de la boîte à musique mesure par mesure ; affichage de course en cache, classement quatre fois par seconde. Chaque test ajouté (`t510*.test.ts`, `alloc-noel`) vérifié rouge sans sa correction, sauf `lireRecords` (fonction nouvelle). `noel.mjs` complété, non lancé. Reste B819 (B818 pris entre-temps par T481).
 ## T472 — Le temps annoncé, juste aussi quand la puce est lente (26 déc., builder, branche `t472-annonce-juste`)
 
 **Cause.** L'ancien estimateur corrigeait tout le barème par la vitesse du processeur. Or l'étape longue, `lots`, est payée à la compilation des programmes au premier dessin, sur la puce graphique. Avec de vrais dessins, elle dure 18 à 21 s ici, contre 0,9 s au barème : « quelques secondes » restait affiché 20 s, la barre presque pleine.

@@ -86,10 +86,11 @@ describe('T432 : ce que le décor envoie', () => {
   });
   it('Noël : plafond, et une plaque du stand posée en jeu est dessinée', async () => {
     const noel = await import('../src/decor/noel'), nuit = await import('../src/decor/nuit'); nuit.basculerNuit(S, M.renderer, false); noel.basculerNoel(S, M.renderer, true);
-    const avec: number[] = [], sans: number[] = [], PLAFOND = [209000, 211500];
+    // patinoire (cannes, sapins, statues, bonshommes, rennes, animaux de loin cachés) : 229 289 et 232 673 mesurés, plus 1 %
+    const avec: number[] = [], sans: number[] = [], PLAFOND = [231600, 235000];
     for (const [x, y, d] of VUES.slice(0, 2)) { FENETRE.active = false; viser(x, y, d); sans.push(compter()); FENETRE.active = true; viser(x, y, d); avec.push(compter()); }
     dire('Noël', sans.join(' '), '→', avec.join(' ')); avec.forEach((n, k) => { expect(n).toBeLessThanOrEqual(PLAFOND[k]); expect(sans[k]).toBeGreaterThan(PLAFOND[k]); });
-    const l = S.getObjectByName('noel-lisses') as THREE.Mesh, p = l.geometry.attributes.position, bouge: number[] = [], y0 = Array.from({ length: p.count }, (_, i) => p.getY(i)); noel.cacher(2, true);
+    const l = S.getObjectByName('noel-stade-cibles') as THREE.Mesh, p = l.geometry.attributes.position, bouge: number[] = [], y0 = Array.from({ length: p.count }, (_, i) => p.getY(i)); noel.cacher(2, true);
     for (let i = 0; i < p.count; i++) if (p.getY(i) !== y0[i]) bouge.push(i); expect(bouge.length).toBeGreaterThan(3); const q = new THREE.Vector3().fromBufferAttribute(p as THREE.BufferAttribute, bouge[0]);
     // vue de près, des deux côtés : au moins un sommet de la plaque est dans ce qui part
     const vue = (s: number) => { cam.position.set(q.x + s * 3, q.y + 0.5, q.z + s * 3); cam.lookAt(q); cam.updateMatrixWorld(); const I = l.geometry.index!, B = new Set(bouge); return parties(l).some(([d, z]) => { for (let k = d; k < z; k++) if (B.has(I.getX(k))) return true; return false; }); };

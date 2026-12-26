@@ -57,7 +57,7 @@ const PIECES: [string, Piece][] = [
   ['fusion', fusion],     // T390 : réunit les pièces immobiles de même matière ; toujours en dernier
 ];
 
-export interface World { scene: THREE.Scene; props: Prop[]; knockProp(i: number, dx: number, dy: number, now: number): void; update(t: number, px: number, py: number): void; setShadows(on: boolean): void;
+export interface World { scene: THREE.Scene; props: Prop[]; knockProp(i: number, dx: number, dy: number, now: number): void; /** Pose le deux-roues i (rang dans DEUX_ROUES) qu'on a pris. */ deuxRoue(i: number, x: number, y: number, h: number, roulis: number): void; update(t: number, px: number, py: number): void; setShadows(on: boolean): void;
   /** T34 : résolue quand les constructions différées (figures sculptées, niveaux proches) sont finies ; hater() les finit tout de suite. */
   ready: Promise<void>; hater(): void;
   /** T444 : une construction différée ; rend la part faite, 1 quand il n'en reste plus. `enFond` : toutes, au rythme d'une page de test. */
@@ -92,7 +92,7 @@ export function* monterScene(renderer: THREE.WebGLRenderer, essai?: (scene: THRE
     // en plein jeu (+35 mesurés). La carte d'ombre n'est plus redessinée et son effet est mis à zéro : aucun programme ne change.
     setShadows(on) { OMBRE_CENTRE.on = on; renderer.shadowMap.autoUpdate = on; renderer.shadowMap.needsUpdate = on; sun.shadow.intensity = on ? 1 : 0; },
     props,
-    knockProp: d.knockProp,
+    knockProp: d.knockProp, deuxRoue: d.deuxRoue,
     update(t, px, py) {
       for (const f of d.maj) f(t, px, py);
       for (const f of d.lods) f(px, py);

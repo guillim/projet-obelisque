@@ -1,8 +1,8 @@
 // T326 : côté jeu des trottinettes (règles : shared/trottinette.ts ; docs/domaines/jeu.md) : la mienne, celles que roulent les autres
 // joueurs (reconnus à la hauteur de leur genre, shared/montures.ts), les gens qu'on heurte, et ce que le dessin lit.
 import { hypot } from '@shared/maths';
-import { GENRES, genreDe } from '@shared/montures';
-import { chezElle, descendre, ecartee, lacher, M_MONTE, M_RIEN, makeMonture, makeParc, makeTrotts, monter, pasTrott, placeLibre, poidsTrott, prendre, rendre, trottProche, veillerZone, type Autour, type Pose2 } from '@shared/trottinette';
+import { G_SCOOTER, GENRES, genreDe } from '@shared/montures';
+import { chezElle, descendre, ecartee, lacher, M_MONTE, M_RIEN, makeDeuxRoues, makeMonture, makeParc, makeTrotts, monter, pasTrott, placeLibre, poidsTrott, prendre, rendre, trottProche, veillerZone, type Autour, type Pose2 } from '@shared/trottinette';
 import { floorPed, memeNiveau, staggerPed } from '@shared/punch';
 import { free } from '@shared/actor';
 import { BODY_R, knockPed } from '@shared/peds';
@@ -12,6 +12,7 @@ import { nearCrowd, SPEC_N, SPEC_R } from '@shared/concert';
 import type { Pose } from '../people';
 import { thud } from '../audio';
 import { enNoel } from '../decor/noel';
+import { roues } from './partage';
 import { ai, allCarStates, crowd, DT, meBody, PED_N, peds, shown, specPos, walker, world } from './monde';
 import { setShake, shake } from './etat';
 import { remotes } from './reseau';
@@ -22,7 +23,9 @@ import { knockKey } from './plaquage';
 import { jeSuisAssis } from './siege';
 import { enTir } from './biathlon';
 
-export const trotts = [...makeTrotts(), ...makeParc()], maTrott = makeMonture();
+const RUE = makeDeuxRoues(world.props);
+export const trotts = [...makeTrotts(), ...makeParc(), ...RUE], maTrott = makeMonture();
+roues.liste = trotts;
 /** Heurter quelqu'un : au-delà de V_HEURT on titube tous les deux, au-delà de V_TOMBE on tombe (m/s). */
 export const V_HEURT = 3, V_TOMBE = 5;
 const gens: number[] = [];
@@ -38,6 +41,8 @@ export function regimeMonture(): readonly number[] {
   regime[0] = w; regime[1] = maTrott.v; regime[2] = w && maTrott.v > Math.max(1, v0 - 0.01) ? 0.4 + 0.6 * maTrott.v / g.v : 0;
   return regime;
 }
+/** Rang du premier scooter ou moto garé de la place dans `trotts` ; les suivants dans l'ordre de DEUX_ROUES. */
+export const DEBUT_RUE = trotts.length - RUE.length;
 export const enTrott = (): boolean => maTrott.e !== M_RIEN;
 /** La trottinette que mon personnage peut prendre, -1 : aucune. */
 export function trottOfferte(): number {
@@ -166,8 +171,9 @@ export function pasTrotts(): void {
   for (let i = 0; i < trotts.length; i++) {
     const t = trotts[i], g = glisses[i];
     g.x *= 0.85; g.y *= 0.85;
-    if (t.prise) continue;
-    veillerZone(t); if (t.absente) continue;
+    if (t.prise || t.garee) continue;
+    // l'hiver, ceux de la place restent où ils sont, pris dans la glace ; laissé dans le jardin (le stade), chacun rentre
+    if (t.genre >= G_SCOOTER) { if (enNoel() && t.x > 100) rendre(t, chezElle(t)); veillerZone(t); } else veillerZone(t, t.genre > 0 && enNoel()); if (t.absente) continue;
     for (let c = 0; c < allCarStates.length; c++) {
       const x = t.x, y = t.y;
       if (c >= allCarStates.length - ai.length && ai[c - (allCarStates.length - ai.length)].gone > 0) continue;

@@ -53,11 +53,11 @@ export function stepZones(s: { x: number; y: number; vx: number; vy: number }, t
  *  zone passe alors son tour). Une zone ne coûte rien à un téléphone qui peine. */
 export function imageDesZones(paquets: boolean, finesseMin: boolean, envoi: boolean, tranche?: number): void {
   paquetsFinis = paquets;
+  animerGrille(GRILLE.levee);   // même zones coupées : le stade d'hiver ouvre aussi ce portail
   if (coupees) return;
   if (!branchees) { branchees = true; brancherZones({ scene, renderer, camera, veille: on => { enVeille = on; } }); inscrirePlaceLoin(scene); }
   attente = forcees || !finesseMin ? '' : 'finesse au minimum';
   imageZones(envoi, tranche);
-  animerGrille(GRILLE.levee);
   // T192 : la voûte du ciel suit la caméra au-delà de 300 m : d'une zone lointaine, elle reste en deçà du plan lointain
   // rien à chercher tant qu'aucune zone n'a été ouverte
   if (AIRES.length > 0) voute ??= scene.getObjectByName('ciel') ?? null;
