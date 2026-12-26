@@ -42,7 +42,9 @@ const vus = [false, false, false, false, false], p = pointNeuf(), q = pointNeuf(
 /** Où guettent les monstres (m de voie) : les yeux, l'araignée, le squelette, le gluant, la gueule. */
 const GUETS = [N0 + 5, N0 + 17, N0 + 29.5, N0 + 41, N1 - 4];
 
-export const enManege = (): number => abord;
+/** À bord : numéro du manège, 9 au traîneau de Noël (jeu/traineau.ts), -1 à pied. */
+let ailleurs = false; export const setAilleurs = (o: boolean): void => { ailleurs = o; };
+export const enManege = (): number => ailleurs ? 9 : abord;
 export const etatFoire = () => ({ abord, train, autos, vTrain, montree, foire, vus, quai, monter, quitter, vue: () => { yeux = !yeux; } });
 let voile: HTMLElement | null = null; const fondu = (f: () => void): void => { if (change) return; change = true; voile ??= el('fade'); voile.classList.add('on'); setTimeout(() => { f(); change = false; voile!.classList.remove('on'); }, 160); };
 

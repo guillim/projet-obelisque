@@ -19,11 +19,13 @@ export const ICONES: Record<string, string> = {
   flocon: 'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5',
   cible: 'M4.5 12a7.5 7.5 0 1 0 15 0 7.5 7.5 0 1 0-15 0M12 2v5M12 17v5M2 12h5M17 12h5M12 12v.1',
   drapeau: 'M6 21V3.5h11.5l-2.6 4 2.6 4H6',
+  traineau: 'M3 7.5c0 4 1.5 6.5 5 6.5h7.5c2.5 0 3-2 3-4.5M3 7.5h3.5l1.5 3.5h7M6.5 14v4M15 14v4M2.5 18H18a3 3 0 0 0 3-3',
   croix: 'M6 6l12 12M18 6 6 18',
   oeil: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM9.2 12a2.8 2.8 0 1 0 5.6 0 2.8 2.8 0 1 0-5.6 0',
   siege: 'M7 3.5v10h10M7 13.5V20M17 13.5V20M7 8h2',
   porte: 'M6.5 20.5v-16a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M4 20.5h16M14.5 12.2v.1',
   emote: 'M3.5 12a8.5 8.5 0 1 0 17 0 8.5 8.5 0 1 0-17 0M8 14.2a4.6 4.6 0 0 0 8 0M9 9.6v.1M15 9.6v.1',
+  plan: 'M3 6.2 9 4l6 2.2L21 4v13.8L15 20l-6-2.2L3 20zM9 4v13.8M15 6.2V20',
   defaut: 'M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M12 12v.1',
 };
 // Un nom du jeu donne son tracé ; un tracé SVG (commandes et nombres seulement) passe tel quel ; rien, un nom inconnu ou un

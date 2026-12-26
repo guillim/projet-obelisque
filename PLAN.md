@@ -102,7 +102,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B445 | (T193) From a zone the palaces hide most of the square, yet everything in the camera's field is drawn (104 to 115 draw calls looking back): cull the square outside the sight corridor of the gate; also by distance what T193 left (pigeons, scooters, balloons, truck, cabins, shadow patches of posts that are gone), and pause the pedestrians' step if the server agrees |
 | B442 | (T191) Opening a zone with textures: in the software renderer the upload and mipmaps of the 1,024 × 2,048 façade atlas of the rue Royale make one build step of 182 to 270 ms (limit 30 ms; frames stay at 17 ms on a desktop graphics chip; iPhone unknown). Ways: mipmap levels made off the frame (resized `createImageBitmap`, checked by size) and sent one level per slice, or a narrower atlas. Measure on the owner's iPhone first |
 | B443 | (T191) Rue Royale, look still to do: several façade atlases so that buildings differ (heights, shop fronts, corner buildings), recessed windows near the camera, fluted columns and sculpted pediment for the church, trees, kiosks and benches on the place de la Madeleine, climbable church steps, a visible range for the church's detail (6,424 triangles drawn from the obelisk, 546 m away, with a fade), cast shade on façades closer to the façades' own shade, night sheet for the zone |
-| B549 | (T192: a texture now waits for a frame without `envoi`, 120 frames at most; still to time) (T191, merge; T196's open point) The finished street's five textures are uploaded one per build step even in a frame where a photo or people pack uploads (`envoi`): never timed on the default page with the 0.99 MB pack. Measure `zones.mjs --parts=defaut` (owner's yes needed), then either make the atlas step wait for a quiet frame (T196 saw that delay the opening by 7 to 20 s) or upload it in bands like the packs (also B442) |
+| B549 | (T191, T196) The finished street's five textures are uploaded one per build step; since T192 each waits for a frame without `envoi`, 120 frames at most: never timed on the default page with the 0.99 MB pack. Measure `zones.mjs --parts=defaut` (owner's yes needed), then maybe upload in bands like the packs (also B442) |
 | B570 | (T192) At night a zone keeps the day sheets and textures of its own pack (only the square's materials darken): seen nowhere yet, look at both zones at night |
 | B572 | (T192) The painted horizon now follows the camera outside the square (`decalagePanorama`, `lointain.ts`): looked at from the east end of the garden only; look at it from the rue Royale and the Madeleine, and from the balloon drifting past the edge |
 | B573 | (T192) The garden has no people: `vie.gens` of both zones is empty; strollers on the Grande Allée and people on the chairs round the basin would do most for its life |
@@ -199,7 +199,10 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B717 | T363 : brouillon `rue` autour d'une place à monument : façades et voitures manquent derrière | todo |
 | B722 | T371: re-bake the 300-triangle crowd bodies: their switch shows (h4) | todo |
 | B816 | (T444) `hd.mjs` décrit encore l'ancien départ ; finesse au minimum, les photos lient 19 programmes en jeu | todo |
-| B817 | (T444) En rendu logiciel l'écran annonce « quelques secondes » 20 s avant la fin (préparation GPU `lots` 17 s contre 0,9 au barème) : à lire sur iPhone | todo |
+| B824 | (T474) Eight programs differ only by one instance: share them (−5 % of shader code) | todo |
+| B825 | (T474) Original materials of the photos: 17 programs, 10 %, only if photos are withdrawn | todo |
+| B819 | (T472) Zone reopened while loading (T481, step `lieu`): weighs 0 ms, its wait is not announced | todo |
+| B818 | (T481) Les bassins des Tuileries sont remplis de bandes de solides qui se chevauchent : un corps posé dedans (atterrissage au ballon, à vérifier) y reste, debout sur l'eau, le repoussement ayant un point fixe entre deux bandes | todo |
 
 ## For later: multiplayer and server deployment
 
@@ -263,3 +266,4 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B574 | Found in T260: the rue Royale zone was judged on single software captures. Frame time on the views it fills most (street at y 230, flower market, back from mid-street; 80 tree copies, 206 solids) and a night look are not done: ask the owner |
 | B575 | Found in T260, tree part done by T271 (narrow copies): windows in relief north of the crossing (after B580) |
 | B595 | Zones: rue Royale railing at x 27.4 (y 560–600) and lamp at (−60.2, 596) said to cross the hero; not reproduced (T290, captures) | later |
+| B819 | (T510) Christmas with the people pack not measured (400k triangles); hatched rink snow bank; grey stadium side walls; biathlon knock-down while aiming not handled | todo |

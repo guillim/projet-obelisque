@@ -57,7 +57,7 @@ const PIECES: [string, Piece][] = [
   ['fusion', fusion],     // T390 : réunit les pièces immobiles de même matière ; toujours en dernier
 ];
 
-export interface World { scene: THREE.Scene; props: Prop[]; knockProp(i: number, dx: number, dy: number, now: number): void; update(t: number, px: number, py: number): void; setShadows(on: boolean): void;
+export interface World { scene: THREE.Scene; props: Prop[]; knockProp(i: number, dx: number, dy: number, now: number): void; /** Pose le deux-roues i (rang dans DEUX_ROUES) qu'on a pris. */ deuxRoue(i: number, x: number, y: number, h: number, roulis: number): void; update(t: number, px: number, py: number): void; setShadows(on: boolean): void;
   /** T34 : résolue quand les constructions différées (figures sculptées, niveaux proches) sont finies ; hater() les finit tout de suite. */
   ready: Promise<void>; hater(): void;
   /** T444 : une construction différée ; rend la part faite, 1 quand il n'en reste plus. `enFond` : toutes, au rythme d'une page de test. */
@@ -69,11 +69,12 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   while (!r.done) { if (r.value instanceof Promise) throw new Error('pièce asynchrone : passer par monterScene'); r = g.next(); }
   r.value.enFond(); return r.value;
 }
-/** T444 : la même, une pièce à la fois ; rend le nom de celle qui commence. */
-export function* monterScene(renderer: THREE.WebGLRenderer): Generator<string | Promise<unknown> | undefined, World, void> {
+/** T444 : la même, une pièce à la fois ; rend le nom de celle qui commence. `essai` (T472) : éprouve la carte
+ *  graphique dès que le ciel et le sol existent. */
+export function* monterScene(renderer: THREE.WebGLRenderer, essai?: (scene: THREE.Scene) => Promise<void>): Generator<string | Promise<unknown> | undefined, World, void> {
   const scene = new THREE.Scene();
   const d = new Decor(scene, renderer);
-  for (const [nom, p] of PIECES) { yield nom; const g = p(d); if (g) yield* g; }
+  for (const [nom, p] of PIECES) { yield nom; const g = p(d); if (g) yield* g; if (essai && nom === 'sols') { yield 'essai-carte'; yield essai(scene); } }
   const { props, sun } = d;
 
   // figures sculptées : une par tâche (quelques dizaines de ms chacune), puis les niveaux proches qui les assemblent
@@ -91,7 +92,7 @@ export function* monterScene(renderer: THREE.WebGLRenderer): Generator<string | 
     // en plein jeu (+35 mesurés). La carte d'ombre n'est plus redessinée et son effet est mis à zéro : aucun programme ne change.
     setShadows(on) { OMBRE_CENTRE.on = on; renderer.shadowMap.autoUpdate = on; renderer.shadowMap.needsUpdate = on; sun.shadow.intensity = on ? 1 : 0; },
     props,
-    knockProp: d.knockProp,
+    knockProp: d.knockProp, deuxRoue: d.deuxRoue,
     update(t, px, py) {
       for (const f of d.maj) f(t, px, py);
       for (const f of d.lods) f(px, py);

@@ -21,6 +21,8 @@ import { peindreGarees } from './garees';
 import { imageVieZone } from './vie-zones';
 import { ecarterDuMur } from './camera-mur';
 import { imageFoire, vueFoire } from './foire';
+import { vueTraineau } from './traineau';
+import { imagePatinoire } from './patinoire';
 import { partSprint } from './sprint';
 import { driving, mode } from './voiture';
 import { coteVu, vueChute } from '@shared/chute';
@@ -48,15 +50,17 @@ import { enNoel, majNoel } from '../decor/noel';
 import { horsDevant } from '../decor/devant';
 import { auPublic } from '@shared/but';
 import { BAR } from '@shared/concert';
-import { poseGlisse, poseScooter, renderNoel, vueS } from './noel';
-import { distantes, glisses, maTrott, poseMaTrott, poseTrottDe, trotts } from './trottinette';
-import { GENRES } from '@shared/montures';
+import { poseGlisse, poseScooter, renderNoel, scooterEnBoucle, vueS } from './noel';
+import { DEBUT_RUE, distantes, glisses, maTrott, poseMaTrott, poseTrottDe, trotts } from './trottinette';
+import { G_CROSS, G_MOTO, G_SCOOTER, GENRES } from '@shared/montures';
 import { M_ROULE, poidsTrott } from '@shared/trottinette';
 import { BEQUILLE, buildTrottinettes } from './trottinettes';
 import { poseLever } from './vie-zones';
 import { poseRasseoir } from './rasseoir';
 import { poseSiegeDe } from './siege';
 import { vueTir } from './biathlon';
+import { champSkis, enLairSkis } from './stade';
+import { reliefEn } from '@shared/world';
 import { ENFOUI, fonduPersonne, partAuto } from '../zones/recul';
 import { viserSujet } from '../decor/efface';
 import { emporte, jumeler, regarderDevant } from '../decor/devant';
@@ -126,7 +130,13 @@ let camTrott = 0;
 const trottVues = horsDevant(scene, s => buildTrottinettes(s));
 if (scene.isScene) { reunirTaches(scene); trierPorteurs(scene); suivreInstances(scene); }   // T390 : tout est dans la scène ; après la flotte, qui se range dans le même rappel (un monde d'essai n'a pas de scène)
 /** Un deux-roues posé penche sur sa béquille ; une rosalie, un quad, non. */
-const bequille = (g: number) => (GENRES[g].penche > 0 ? BEQUILLE : 0);
+const bequille = (g: number) => (g === G_MOTO ? -0.17 : g === G_SCOOTER ? 0 : GENRES[g].penche > 0 ? BEQUILLE : 0);
+// un scooter ou une moto de la place garde son dessin de deux-roues garé ; celui d'un autre joueur que je n'ai pas sous la main est une moto-cross
+function poserTrott(genre: number, k: number, x: number, y: number, h: number, roulis: number): void {
+  if (genre < G_SCOOTER) trottVues.poser(genre, Math.max(0, k), x, y, h, roulis);
+  else if (k < 0) trottVues.poser(G_CROSS, 0, x, y, h, roulis);
+  else { world.deuxRoue(k - DEBUT_RUE, x, y, h, roulis); trottVues.tache(x, y, h); }
+}
 const rouleurs = new Set<number>();
 // Les trottinettes : posées sur leur béquille, puis celles qu'on roule, sous leur conducteur ((bx, by, bh) : moi, à cette image)
 function renderTrotts(bx: number, by: number, bh: number): void {
@@ -134,19 +144,19 @@ function renderTrotts(bx: number, by: number, bh: number): void {
   for (const e of distantes.values()) if (e.roule && e.k >= 0) rouleurs.add(e.k);
   for (let i = 0; i < trotts.length; i++) {
     const t = trotts[i];
-    if (!t.prise && !t.absente) trottVues.poser(t.genre, i, t.x + glisses[i].x, t.y + glisses[i].y, t.h, bequille(t.genre));
+    if (!t.prise && !t.absente && !t.garee) poserTrott(t.genre, i, t.x + glisses[i].x, t.y + glisses[i].y, t.h, bequille(t.genre));
   }
   const w = poidsTrott(maTrott);
   if (maTrott.e) {
     const g = maTrott.genre, d = Number.isNaN(maTrott.de.x) || (g && maTrott.e === M_ROULE) ? null : maTrott.de;
     // un engin du parc reste où il est pendant qu'on y monte et qu'on en descend
     const k = g && d ? 0 : w, x = d ? d.x + (bx - d.x) * k : bx, y = d ? d.y + (by - d.y) * k : by;
-    trottVues.poser(g, maTrott.k, x, y, d ? lerpAngle(d.h, bh, k) : bh, bequille(g) * (1 - w) - maTrott.roulis * w);
+    poserTrott(g, maTrott.k, x, y, d ? lerpAngle(d.h, bh, k) : bh, bequille(g) * (1 - w) - maTrott.roulis * w);
   }
   for (const e of distantes.values()) {
     if (!e.roule) continue;
     const u = e.u * e.u * (3 - 2 * e.u), d = e.de;
-    trottVues.poser(e.genre, Math.max(0, e.k), d ? d.x + (e.x - d.x) * u : e.x, d ? d.y + (e.y - d.y) * u : e.y, d ? lerpAngle(d.h, e.h, u) : e.h, bequille(e.genre) * (1 - u) - e.roulis * u);
+    poserTrott(e.genre, e.k, d ? d.x + (e.x - d.x) * u : e.x, d ? d.y + (e.y - d.y) * u : e.y, d ? lerpAngle(d.h, e.h, u) : e.h, bequille(e.genre) * (1 - u) - e.roulis * u);
   }
   trottVues.fin();
 }
@@ -253,7 +263,7 @@ export function render(alpha: number, dt: number): void {
       }
     } else c.roll += (THREE.MathUtils.clamp(s.vf * c.yawRate * 0.006 + s.slip * 0.012, -0.16, 0.16) + c.drift.sg * c.drift.q / CHARGE_MAX * 0.3 - c.roll) * k;   // trop serré : elle se lève avant de partir en tonneau
     c.pitch += (THREE.MathUtils.clamp(c.accel * 0.0045, -0.07, 0.07) - c.pitch) * k;
-    if (i === MOTO_SLOT && enNoel()) { vueS.x = x; vueS.y = y; vueS.h = lerpAngle(c.ph, s.h, alpha); fleet.conduit(i, 0); fleet.set(i, 4000, 4000, 0); return; }   // à sa place, le scooter des neiges (noel.ts)
+    if (i === MOTO_SLOT && enNoel()) { vueS.x = x; vueS.y = y; vueS.h = lerpAngle(c.ph, s.h, alpha); fleet.conduit(i, 0); fleet.set(i, 4000, 4000, 0); const o = c.pose, z0 = o.z0 ?? o.z, p0 = o.p0 ?? o.p; vueS.tour = false; if (c.tour) scooterEnBoucle(z0 + (o.z - z0) * alpha, p0 + (o.p - p0) * alpha, o.l); return; }   // à sa place, le scooter des neiges (noel.ts)
     fleet.set(i, x, y, lerpAngle(c.ph, s.h, alpha), s.steer, c.roll, c.pitch); fleet.fond(i, partAuto(x, y)); fleet.patine(i, c.patine.k * 26);
     const o = c.pose, z0 = o.z0 ?? o.z, p0 = o.p0 ?? o.p; fleet.tour(i, z0 + (o.z - z0) * alpha, p0 + (o.p - p0) * alpha, o.l);
   });
@@ -348,19 +358,21 @@ export function render(alpha: number, dt: number): void {
     camTrott += (poidsTrott(maTrott) * (0.5 + 0.5 * Math.min(1, maTrott.v / GENRES[maTrott.genre].v)) - camTrott) * Math.min(1, dt * 3);
     const { recul: back, haut } = cadrePied(camLift, camBal, camTrott, GENRES[maTrott.genre].recul);
     camera.position.set(x - cx * back + skX * sk * cy, haut + skY * sk, -(y - cy * back) + skX * sk * cx);
+    // stade d'hiver des Tuileries : la caméra monte et descend avec la neige, sans jamais passer dessous
+    const relief = reliefEn(x, y) + enLairSkis() * 0.6; if (relief > 0) camera.position.y = Math.max(camera.position.y + relief, reliefEn(camera.position.x, -camera.position.z) + 1.1);
     // T64d : le cube ne cache pas le joueur (la caméra peut y entrer : on voit à travers de l'intérieur)
     cameraCube(camera.position, x, y, meBody.fly.alt + meBody.z, dt);
-    tmp.set(x + cx * 2, 1.5 + camLift * 0.92 + camBal * 1.6, -(y + cy * 2));
+    tmp.set(x + cx * 2, 1.5 + camLift * 0.92 + camBal * 1.6 + (relief > 0 ? relief * 0.4 + 0.6 * reliefEn(x + cx * 2, y + cy * 2) : 0), -(y + cy * 2));
     // T251 : ce qui se dresse entre la caméra et moi s'efface (decor/efface.ts)
-    viserSujet(x, meBody.fly.alt + meBody.z, -y, 0.3, 0.3);
+    viserSujet(x, meBody.fly.alt + meBody.z + relief, -y, 0.3, 0.3);
     ecarterDuMur(camera.position, tmp, x, y, cx, cy, dt);
     const dk = duoCamK(); if (dk > 0.001) { camera.position.lerp(duoCam.p, dk); tmp.lerp(duoCam.look, dk); }   // prise au sol (T28) : vue rapprochée, en fondu
     // B322 : pendant mon selfie, la caméra passe devant mon visage
     cameraSelfie(camera.position, tmp, x, y, lerpAngle(wPrev.h, walker.h, alpha), dt);
     camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16);
-    champ(cam.fov + 7 * partSprint() + (GENRES[maTrott.genre].moteur && maTrott.e ? 9 * maTrott.v / 17 : 0), dt);
+    champ(cam.fov + 7 * partSprint() + champSkis() + (GENRES[maTrott.genre].moteur && maTrott.e ? 9 * maTrott.v / 17 : 0), dt);
   }
-  vueTir(); imageFoire(nowMs / 1000); if (vueFoire(dt)) people.hide(SLOT_ME);
+  vueTir(); imageFoire(nowMs / 1000); if (vueFoire(dt) || vueTraineau(dt)) people.hide(SLOT_ME);
   vueImposee?.();
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
   crepeView.update(nowMs / 1000, camera, crepes, people, pedVus, SLOT_PED, mode === 'foot' ? SLOT_ME : -1, tels, mainsSelfie);
@@ -368,7 +380,7 @@ export function render(alpha: number, dt: number): void {
   { const a = mode === 'foot' ? alpha : 1; renderTrotts(wPrev.x + (walker.x - wPrev.x) * a, wPrev.y + (walker.y - wPrev.y) * a, lerpAngle(wPrev.h, walker.h, a)); }
   concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');
   renderBattes(); renderNoel(mode === 'car'); mainsSelfie.length = 0; void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
-  if (enNoel()) majNoel(nowMs / 1000, camera);
+  if (enNoel()) { imagePatinoire(nowMs / 1000); majNoel(nowMs / 1000, camera); }
   // T263 : rien ne cache le joueur (decor/devant.ts) ; caméra posée et tournée, juste avant le tracé
   regarderDevant(camera, dt, renderer.domElement.width, renderer.domElement.height); jumeler(renderer, camera, scene);
   renderer.render(scene, camera);

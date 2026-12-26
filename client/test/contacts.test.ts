@@ -10,7 +10,7 @@ import { makeBalloons } from '@shared/balloon';
 import { makeTraffic } from '@shared/traffic';
 
 const H = vi.hoisted(() => ({ mode: 'car' as 'car' | 'foot', gaz: 0, volant: 0, sursauts: [] as number[] }));
-const M = vi.hoisted(() => ({}) as Record<string, any>);
+const M = vi.hoisted(() => ({ world: { props: [] } }) as Record<string, any>);
 const rien = vi.hoisted(() => () => {});
 vi.mock('../src/jeu/monde', () => new Proxy(M, { has: () => true, get: (o, k) => (k === 'then' ? undefined : o[k as string]) }));
 vi.mock('../src/jeu/pnj', () => ({ huggable: () => false, stepNpcs: rien }));
@@ -31,6 +31,7 @@ vi.mock('../src/jeu/passage', () => ({ stepPassage: () => false }));
 vi.mock('../src/jeu/elephants', () => ({ placerElephants: rien, stepElephants: rien }));
 vi.mock('../src/jeu/noel', async () => { const { foot } = await import('../src/tuning'); return { garerCirculation: rien, gelee: () => false, marche: () => foot, pasGlisse: rien, patiner: rien, retenir: rien }; });
 vi.mock('../src/jeu/biathlon', () => ({ enTir: () => false, stepBiathlon: rien }));
+vi.mock('../src/jeu/stade', () => ({ guider: () => false, pasStade: rien }));
 vi.mock('../src/jeu/escalade', () => ({ annoncerGrimpe: rien, escalader: () => false, grimpeurs: undefined, majEntour: rien }));
 vi.mock('../src/people', () => ({ ACT_TAKE: 1 }));
 vi.mock('../src/input', () => ({ readCarInput: () => ({ steer: H.volant, throttle: H.gaz, brake: 0, handbrake: false }), readStick: () => ({ x: 0, y: 0 }), releaseAll: rien }));

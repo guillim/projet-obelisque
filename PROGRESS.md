@@ -6815,3 +6815,123 @@ Essais courts dans Chrome (rendu logiciel, 844 × 390, page construite, `#boucle
 **Non vérifié.** iPhone, temps d'image, choc de voiture en image (seulement en essai), passage d'un niveau de détail image par image à la caméra de jeu.
 
 **Retouches (26 déc.).** « Grande pointe blanche » : ce n'était ni la jupe ni un os, mais les corps allégés de la foule, dont quelques triangles vont d'une jambe à l'autre sous l'entrejambe ; `decoudre` les rend à la bonne jambe (essai : aucun pont, étirement au plus 16 cm ; échoue sans lui, sur cinq pièces). Première version sans tenir compte de l'atlas : une bande verte en travers du pantalon. Visages : déformer celui du modèle ne suffisait pas (trois essais, toujours un adulte, sa texture porte sourcils, ombre du nez et barbe) ; tête neuve et son cou, 40 à 424 triangles selon le niveau, qui ne lit que la bouche et un point de joue.
+## T474 — Le premier dessin de chaque état (26 déc., builder, branche `t474-premier-dessin`)
+
+**Lu, pas mesuré sur iPhone.** ANGLE, moteur Metal, branche `main` : `ContextMtl::setupDrawImpl` appelle `ProgramExecutableMtl::setupDraw`, qui demande l'état à `PipelineCache::getRenderPipeline` ; absent, il est fabriqué sur place par `newRenderPipelineStateWithDescriptor`, sans tâche de fond. La clé est `RenderPipelineDesc` (`mtl_state_cache.h`) : fonctions des deux nuanceurs, format, pas et cadence des sommets, mélange, masque, formats de la cible, échantillons, couverture, sorte de primitive. La liaison, elle, ne prépare que les bibliothèques Metal (`ProgramMtl::link`). Le cache est rogné aux 64 plus récents dès 96 états (`mtl_pipeline_cache.h`, `TrimCache` ; mêmes valeurs dans la branche Safari 7623 de WebKit). Dans WebKit, `drawElements` part sans attendre, `clientWaitSync` et `getProgrami` attendent la réponse, et tous les contextes WebGL passent par une seule file (`RemoteGraphicsContextGL.cpp`) : laisser plusieurs lots en vol ne ferait donc rien compiler en parallèle.
+Sources : https://github.com/google/angle/tree/main/src/libANGLE/renderer/metal ; https://github.com/WebKit/WebKit/tree/main/Source/WebKit (`GPUProcess/graphics/RemoteGraphicsContextGL.cpp`, `WebProcess/GPU/graphics/`). Un témoignage de développeur (https://dev.to/furic/unity-webgl-safari-hang-the-first-draw-shader-stall-43f2) décrit le même arrêt au premier dessin sur Safari ; non vérifié.
+
+**Supposé.** Que les 30 à 60 s du propriétaire viennent de là ; que Metal garde lui-même les états rognés par ANGLE. Le relevé des lots sur son iPhone tranchera la première.
+
+**Mesuré en émulation (rendu logiciel ; ce ne sont pas des temps d'iPhone).**
+
+| | avant (T472) | après |
+|---|---|---|
+| `lots`, dessins neutralisés, médiane de 4 alternés | 2,61 s | 1,24 s |
+| `lots`, vrais dessins, machine chargée, 3 passages alternés | 59,5 ; 46,7 ; 42,4 s | 45,6 ; 51,7 ; 45,6 s |
+| processeur du processus graphique jusqu'à prêt, les mêmes | 69,3 ; 68,3 ; 64,0 s | 64,1 ; 69,0 ; 63,1 s |
+| plus longue tâche bloquante, les mêmes | 2,70 ; 1,72 ; 1,92 s | 1,54 ; 1,56 ; 1,32 s |
+| états distincts, hors reflets du ciel | 150 | 148 |
+| états jamais préparés, créés pendant 324 vues de jour | 2 | 0 |
+| programmes liés jusqu'à prêt | 152 ou 154 | 150 |
+
+Conclusion : à un triangle par état, la durée des lots ne bouge pas de façon mesurable. Cela confirme T472 : le coût est la compilation. Seul le travail du fil principal baisse (1,4 s ici), et la plus longue tâche, parce que les lots sont plus courts (75 milliers de caractères au lieu de 150, et une seule variante par lot).
+
+**Trouvé en route.** Les gabarits des corps éloignés du paquet avaient des normales en nombres flottants, les vrais des octets depuis T434 : deux états, parmi les plus longs, naissaient en jeu au premier fondu. Et l'image du départ, scène cachée depuis T472, faisait lier quatre programmes sans lumière par `jumeler`.
+
+**Où est le reste.** Code vivant de 151 programmes : 2,96 M de caractères. Variantes tramées 43 programmes, 28 % ; matières d'origine remplacées par les photos 17, 10 % (B825) ; mêmes nuanceurs avec et sans instance 8, 5 % (B824). Les variantes tramées restent : `discard` dans le programme ordinaire coûterait par pixel.
+
+**Cache d'ANGLE simulé sur la suite des dessins.** 204 états fabriqués avant, 199 après, pour un peu moins de 165 distincts ; en visite de jour 242 refaits avant, 214 après, sur 324 vues prises au hasard de la place ; 49 états par image en médiane, 67 au plus.
+
+**Images.** 38 vues sans paquets et 38 avec, avant et après : 0 pixel différent, mêmes appels, mêmes triangles. Page réelle ouverte une fois après chargement : aucune erreur de WebGL ni de page.
+
+**En jeu.** Jour et nuit (324 vues chacune) : aucun programme et aucun état neuf. **Noël : pas réglé, et pas nouveau** : les programmes sont liés dans le noir, mais 72 états naissent après (38 jusqu'à la sortie de la cabine, 34 dans les vues suivantes), autant avant cette tâche. Si l'hypothèse se confirme, ce sont autant d'arrêts au premier regard sur iPhone ; `dessinsReduits` permettrait de les fabriquer dans le noir.
+
+**Artefact.** Dessins neutralisés, une tâche native de 1,8 à 5 s (attente du processus graphique) suit la dernière image, contre 0,9 à 2,5 s avant ; avec de vrais dessins la plus longue tâche baisse.
+
+## T473 — Écran de chargement : une phrase toutes les 2 s, de la vie en continu (26 déc., builder-visual, branche `t473-ecran-rythme`)
+Règles : `docs/domaines/performance.md`, « A loading screen worth watching ». Demande : 90 % du temps sur « On accroche le soleil… », phrase à changer toutes les 2 s, animations plus rapprochées.
+
+**Cause.** Ancienne page rejouée 42 s dans Chrome et WebKit 27.2, dernière étape longue. Animations normales : la phrase tournait (13 différentes, 4 s au plus chacune) puis la liste s'épuisait, parce que `dire` n'était appelé qu'une fois par étape, et les six mêmes textes revenaient. « Animations réduites » : la feuille de style arrêtait le défilé et la phrase restait 33 à 34 s, soit le cas décrit. Donc prouvé en émulation pour ce réglage ; pas prouvé que son téléphone l'ait. Autre cause possible, non reproduite : la puce graphique saturée, qui retient aussi le compositeur.
+
+**Après.** Étape unique, 92 s, dans les deux moteurs, animations normales et réduites : 42 phrases vues, 42 différentes, 1,95 à 3,24 s chacune. 55 phrases et 8 astuces. Fil bloqué par tranches de 3 s (Chrome) : 45 images au moins par blocage, plus long trou 267 ms ; bloqué 8 s d'un coup (WebKit, vidéo) : l'image change à chaque demi-seconde.
+
+Page construite, vrai chargement en Chrome logiciel (100 s) : 42 phrases passées, 42 différentes, 100 pièces posées, 0 erreur. Pour relire la phrase affichée, partir de `startTime` et non de la position des lignes : après un blocage, celle-ci date de l'image précédente et montre de fausses répétitions.
+
+**Défaut trouvé en ligne.** Dans WebKit, les dessins de référence s'affichaient en tas en haut à gauche pendant tout le chargement (l'ancienne version aussi). Corrigé par `<defs>`, regardé dans WebKit.
+
+**Coût.** 150 tranches de 100 ms, une image entre chaque, Chrome logiciel, trois passages : l'écran ajoute 0,49 à 0,67 s aux 15 s (avant : 0,26 à 0,28). 41 calques (avant 35), 10 écrans de surface (avant 7). Page construite : + 3,9 Ko (4 084 484 → 4 088 420 octets).
+
+**Non vérifié.** iPhone ; puce graphique saturée : le compositeur peut sauter des images, rien ici ne l'empêche.
+
+**Voiture à l'envers (26 déc., propriétaire).** La carrosserie avait sa longue pente à l'arrière, et deux voitures et la trottinette roulaient vers la gauche sans être retournées, donc en marche arrière. Profil redessiné (capot long, habitacle reculé, coffre court, phare devant, feu rouge derrière) et miroir CSS pour le sens inverse. Regardé en gros plan dans Chrome et WebKit : barre, route dans les deux sens, looping (avant en tête).
+
+
+## T471 — La carte de Paris (26 déc., builder-visual, branche `t471-carte`)
+**Fond.** `tools/map/carte.py` lit le contour de Paris (relation 7444, API OpenStreetMap) et quatre jeux de la Ville (`voie`, `plan-de-voirie-voies-deau`, `espaces_verts`, `plan-de-voirie-emprises-ilots-prives`), projette autour de l'obélisque au nord vrai, simplifie (Douglas-Peucker, 5,5 à 30 m selon la couche) et encode en écarts base 43. Overpass, essayé d'abord, était saturé (504). 12,5 Ko pour 5 000 points environ ; premier jet 18,1 Ko, réduit par des tolérances et des pas plus grands jusqu'à tenir sous 25 Ko de page avec le code.
+
+**Justesse.** Deux relevés indépendants se recoupent : les rues du jeu (OpenStreetMap) tombent entre les îlots de la Ville en trois lieux (rue Royale, rue Tronchet, boulevard Haussmann ; `carte.test.ts`). Dans la page, à 932 × 430, ma flèche est à 0,05 px au plus du point calculé à l'obélisque, rue Royale, à la Madeleine et boulevard Haussmann ; en voiture, 0,04 px.
+
+**Gestes, joués au vrai toucher (Chrome, rendu logiciel).** Glisser et pincer sur la carte : le personnage ne bouge pas d'un millimètre, le joystick ne s'allume pas. Fermée un doigt posé : rien ne reste. Pouce déjà sur le joystick à l'ouverture puis levé sur la carte : le personnage s'arrête (positions égales au pas suivant). Un pincement de 100 à 420 px : échelle 0,23 à 0,98 px/m.
+
+**Coût.** Page + 24 784 octets (4 080 198 → 4 104 982, construite contre `main` 61a646cc, même machine). Première ouverture 18 à 61 ms selon la charge de la machine, suivantes 0,6 à 1,8 ms de script (cette machine, pas un téléphone) ; fermée, aucune image demandée (essai). Ni appel de dessin, ni programme, ni texture WebGL ; temps d'image non mesuré.
+
+**Vu** à 568 × 320, 667 × 375 et 932 × 430 : à pied, en voiture, rue Royale, boulevard Haussmann, en ligne à deux, aux deux échelles ; nuit, Noël et retour : bouton caché puis rendu. **Non vérifié** : iPhone (netteté à 2 px par point, encoches réelles, fluidité pendant un pincement), suites de rendu (`hud`, `regression`, `multi`…).
+
+## T510 — intégration des PR #224 et #232 (26 déc.)
+
+- #224 fusionnée sans conflit, puis #232 : cinq conflits (CLAUDE.md, decor/noel.ts, jeu-domaines.test.ts, stade.test.ts, tuileries-stade.md), tous résolus sur la version de #232. La fusion automatique avait défini `auSol` deux fois dans decor/stade.ts : une seule gardée. Arbre obtenu identique à celui de #232, qui contient donc les corrections de #224.
+- `npm run check -- --fast` vert (3136/3137 tests, index.html 4 161 622 o). Une sonde en SwiftShader : monde de Noël, départ et course de patinage et de sprint, aucune erreur de page. Suites navigateur non lancées.
+
+Corrections après relecture (T510) : patineurs empruntés rendus à leur place à l'abandon (ni la vendeuse ni les amis empruntés) ; à bord du traîneau, ni poussée ni élan ; pièces de la piste cachées (un véhicule laissé sur la piste la barre toujours : voulu, propriétaire, 26 déc.) ; records validés ; `presGelee` suit les deux-roues réels ; remise sur l'anneau de pénalité ; basse de la boîte à musique mesure par mesure ; affichage de course en cache, classement quatre fois par seconde. Chaque test ajouté (`t510*.test.ts`, `alloc-noel`) vérifié rouge sans sa correction, sauf `lireRecords` (fonction nouvelle). `noel.mjs` complété, non lancé. Reste B819 (B818 pris entre-temps par T481).
+## T472 — Le temps annoncé, juste aussi quand la puce est lente (26 déc., builder, branche `t472-annonce-juste`)
+
+**Cause.** L'ancien estimateur corrigeait tout le barème par la vitesse du processeur. Or l'étape longue, `lots`, est payée à la compilation des programmes au premier dessin, sur la puce graphique. Avec de vrais dessins, elle dure 18 à 21 s ici, contre 0,9 s au barème : « quelques secondes » restait affiché 20 s, la barre presque pleine.
+
+**Fait.** Trois vitesses séparées (processeur, puce, réseau) ; essai de la puce après le ciel et le sol, sur leurs propres programmes ; prix en ms par millier de caractères de nuanceur, repris par chaque lot fini (l'essai compte de moins en moins) ; paquets à côté des lots, la fin est la plus tardive des deux. Une seule rallonge, dite. Première image sans dessin (7,2 s de blocage en moins sur puce lente). `lots` montre dix thèmes tour à tour. Rapport : lots de T474 (`rapport-lignes.ts`), puce, visite, « Réduire les animations », 4 000 caractères au plus.
+
+**Après la fusion de T474** (106 lots au lieu de 60) : l'essai pesait trop, les estimations finissaient trop longues (cas e). Facteur entre l'essai et les lots 1,45 devenu 1,3 ; suite des lots comptée à 0,88 de leur moyenne ; rallonge décidée en 250 ms au lieu de 500, avec un dixième de marge, jamais sous 7 s.
+
+**Annoncé / vrai, en secondes, première visite** (844 × 390, Chrome en rendu logiciel, machine partagée ; « avant » : 34d037d8 ; ↑ : rallonge dite ; « qq » : quelques secondes ; — : rien d'annoncé). Ce ne sont pas des temps d'iPhone.
+
+| Cas | | Durée | 10 % | 33 % | 50 % | 66 % | 90 % |
+|---|---|---|---|---|---|---|---|
+| (a) neutres ×1 | avant | 12,5 s | — / 11,2 | 6 / 8,4 | 4 / 6,2 | 4 / 4,2 | qq / 1,2 |
+| (a) neutres ×1 | avant | 10,7 s | — / 9,7 | 8 / 7,2 | 5 / 5,4 | 4 / 3,7 | qq / 1,1 |
+| (a) neutres ×1 | après | 10,3 s | — / 9,2 | 6 / 6,9 | 5 / 5,1 | 4 / 3,5 | qq / 1,0 |
+| (a) neutres ×1 | après | 10,1 s | — / 9,1 | 6 / 6,8 | 4 / 5,0 | qq / 3,4 | qq / 1,0 |
+| (b) neutres ×4 | avant | 34,3 s | — / 30,8 | 30 / 23,0 | 25 / 17,1 | 16 / 11,7 | 5 / 3,4 |
+| (b) neutres ×4 | avant | 33,0 s | — / 29,7 | 30 / 22,1 | 25 / 16,5 | 18 / 11,2 | 5 / 3,3 |
+| (b) neutres ×4 | après | 30,4 s | — / 27,4 | 20 / 20,4 | 16 / 15,2 | 10 / 10,4 | 4 / 3,0 |
+| (b) neutres ×4 | après | 30,4 s | — / 27,3 | 20 / 20,3 | 17 / 15,2 | 11 / 10,3 | ↑5 / 3,0 |
+| (c) vrais dessins logiciels | avant | 37,4 s | 9 / 33,7 | qq / 25,1 | qq / 18,7 | — / 12,7 | — / 3,7 |
+| (c) vrais dessins logiciels | avant | 34,0 s | 9 / 30,6 | qq / 22,8 | qq / 17,0 | — / 11,6 | — / 3,4 |
+| (c) vrais dessins logiciels | après | 33,9 s | 18 / 30,5 | ↑20 / 22,7 | 15 / 17,0 | 11 / 11,5 | qq / 3,4 |
+| (c) vrais dessins logiciels | après | 32,6 s | — / 29,3 | ↑20 / 21,8 | 14 / 16,3 | 11 / 11,1 | qq / 3,3 |
+| (d) 4G et vrais dessins | avant | 39,7 s | — / 35,7 | — / 26,6 | — / 19,8 | — / 13,5 | — / 4,0 |
+| (d) 4G et vrais dessins | avant | 35,9 s | — / 32,3 | — / 24,1 | — / 18,0 | — / 12,2 | qq / 3,6 |
+| (d) 4G et vrais dessins | après | 35,0 s | — / 31,5 | ↑20 / 23,4 | 16 / 17,5 | 12 / 11,9 | qq / 3,5 |
+| (d) 4G et vrais dessins | après | 34,1 s | — / 30,7 | ↑20 / 22,9 | ↑17 / 17,1 | 12 / 11,6 | qq / 3,4 |
+| (e) puce lente simulée, 60 ms par programme | avant | 21,4 s | — / 19,3 | 5 / 14,4 | qq / 10,7 | qq / 7,3 | qq / 2,1 |
+| (e) puce lente simulée, 60 ms par programme | avant | 18,9 s | — / 17,0 | 5 / 12,7 | qq / 9,5 | qq / 6,4 | qq / 1,9 |
+| (e) puce lente simulée, 60 ms par programme | après | 18,3 s | — / 16,5 | 11 / 12,3 | 9 / 9,2 | 8 / 6,2 | qq / 1,8 |
+| (e) puce lente simulée, 60 ms par programme | après | 17,7 s | — / 15,9 | 11 / 11,8 | 9 / 8,8 | 8 / 6,0 | qq / 1,8 |
+| (f) puce très lente simulée, 350 ms pour 33 700 caractères | avant | 60,2 s | 7 / 54,2 | qq / 40,3 | — / 30,1 | — / 20,5 | qq / 6,0 |
+| (f) puce très lente simulée, 350 ms pour 33 700 caractères | avant | 59,4 s | 5 / 53,4 | qq / 39,8 | — / 29,7 | — / 20,2 | qq / 5,9 |
+| (f) puce très lente simulée, 350 ms pour 33 700 caractères | après | 56,7 s | 70 / 51,1 | 40 / 38,0 | 30 / 28,4 | 20 / 19,3 | 7 / 5,7 |
+| (f) puce très lente simulée, 350 ms pour 33 700 caractères | après | 56,9 s | 70 / 51,2 | 40 / 38,1 | 30 / 28,4 | 20 / 19,3 | 7 / 5,7 |
+
+Au tiers (±30 %) et aux deux tiers (±25 % ou 2 s), les douze chargements « après » sont dans le critère. À 10 %, l'annonce reste fausse pour c (trop courte) et f (trop longue) : l'essai ne pèse que 185 des 4 480 milliers de caractères à compiler. Pour c et d la barre a 13 à 19 points d'avance au tiers, puis attend le temps réel sans s'arrêter.
+
+**Visites enchaînées** (c, c, a, e, a, même mémoire) : au tiers 25 / 25,0 ; 25 / 23,2 ; 6 / 5,7 ; 15 / 11,2 (hors critère, +34 %) ; 7 / 5,7. Aux deux tiers 12 / 12,7 ; 16 / 11,8 (hors critère, +36 %) ; 4 / 2,9 ; 7 / 5,7 ; 4 / 2,9.
+
+**Attente native signalée par T474.** Pas retrouvée avec de vrais dessins : dans la page construite, aucun trou de plus de 300 ms entre 1,5 s avant et 6 s après la fin du chargement dans Chrome ; un de 401 ms sur un passage de deux dans WebKit.
+
+**Réenregistrer `client/test/charge-traces.json`** quand les étapes changent : construire une page dont les méthodes d'`Avancement` notent `[instant, méthode, arguments]`, la charger une fois par cas, garder les appels jusqu'à la marque `obelisque:pret` sous la forme `{cas, fin, appels}`.
+
+**Limites.** Rien n'est vérifié sur iPhone. `KHR_parallel_shader_compile` manque ici, la durée de liaison n'est donc pas éprouvée. Une puce dont le coût serait constant par programme, quelle que soit sa longueur, sort du critère aux deux tiers (30 annoncées pour 19,9, moteur d'avant T474). La zone rouverte au chargement (T481, étape `lieu`, visites suivantes seulement) pèse 0 ms : son attente n'est pas annoncée (B819).
+## T481 : en solo, reprendre au dernier lieu joué (26 déc.)
+
+- Fichiers : `client/src/jeu/lieu-memoire.ts` (pur), `client/src/jeu/souvenir.ts` (stockage, départ), `chargerZonesDe` (`jeu/zones.ts`), `viserZones` et `Entree.vise` (`zones/`). Règles : `docs/domaines/jeu.md`.
+- Sonde navigateur (Chrome, rendu logiciel, 844 × 390, `#boucle`, `?zones=1`, après fusion de `origin/main`) : Tuileries (330 ; 0 ; cap 0,4) reprise à l'identique après rechargement ; `?zones=0` : départ (27,8 ; -58) et souvenir intact ; valeur tronquée : départ. Prêt en 38,8 s avec reprise contre 36,8 sans : une passe, pas une mesure. Lieu posé dans le bassin : départ habituel.
+- Trouvé : un corps téléporté au milieu du grand bassin octogonal y reste (point fixe du repoussement, B818) ; d'où le test par distance aux solides.
+- Non lancés : tous les tests de rendu (`regression`, `multi`, `demarrage`, `accueil`, `zones`).

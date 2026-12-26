@@ -427,6 +427,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     for (const pres of [true, false]) for (const coupe of [false, true]) {
       const g = new THREE.BufferGeometry(), z = (s: number) => new THREE.BufferAttribute(new Float32Array(3 * s), s);
       for (const [nom, s] of [['position', 3], ['normal', 3], ['uv', 2], ['aBi', 4], ['aBw', 4]] as [string, number][]) g.setAttribute(nom, z(s));
+      // T474 : mêmes normales que les vrais lots (T434, normalesLot) : le format des sommets fait partie de l'état que la carte prépare
+      if (!pres) g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(12), 4, true));
       g.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 1, 2]), 1)); g.setAttribute('aShirt', new THREE.InstancedBufferAttribute(new Float32Array(4), 4)); g.setAttribute('aBas', new THREE.InstancedBufferAttribute(new Float32Array(4), 4)); g.setAttribute('aChev', new THREE.InstancedBufferAttribute(new Float32Array(4), 4));
       const nom = `gabarit-proche-${pres ? 'pres' : 'loin'}${coupe ? '-coupe' : ''}`;
       // les deux niveaux éloignés sont dessinés par lots (T431) : leurs gabarits aussi
@@ -716,7 +718,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       // le cran suit ce nombre avec sa marge, le niveau montré suit le cran à vitesse bornée (d'un coup après un saut de l'horloge,
       // inchangé quand la même image est redessinée)
       if (cx !== undefined && cz !== undefined) { let nv = 0;
-        for (let i = 0; i < n; i++) if (vis[i] && genre[i] !== GENRE_FOULE && hypot(px[i] - cx, pz[i] - cz) < CHARGE_D && (!cam || frustum.intersectsSphere(sphere.set(V3.set(px[i], 0.9 + lf[i], pz[i]), 1.4)))) nv++;
+        for (let i = 0; i < n; i++) if (vis[i] && genre[i] !== GENRE_FOULE && hypot(px[i] - cx, pz[i] - cz) < CHARGE_D && (!cam || frustum.intersectsSphere(sphere.set(V3.set(px[i], 0.9 + gy[i] + lf[i], pz[i]), 1.4)))) nv++;
         const dtc = horloge - chargeT; chargeT = horloge;
         charge.n = nv; charge.cran = charge.on ? cranDe(nv, charge.cran) : 0;
         if (dtc !== 0) charge.niv = dtc > 0 && dtc < 0.5 ? suivre(charge.niv, charge.cran, dtc) : charge.cran;
@@ -732,7 +734,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const lim = nc > maxi ? cand.subarray(0, nc).sort()[maxi - 1] : LOD_DIST;
       // Paquet des personnes proches : qui attend son nouveau corps le prend caché ou hors du champ (jamais devant la caméra) ; sa
       // pose de cette image, calculée sur l'ancien squelette, n'est pas vue
-      const horsChamp = (i: number) => !vis[i] || lent[i] >= 1 || (!!cam && !frustum.intersectsSphere(sphere.set(V3.set(px[i], 0.9 + lf[i], pz[i]), 1.6)));
+      const horsChamp = (i: number) => !vis[i] || lent[i] >= 1 || (!!cam && !frustum.intersectsSphere(sphere.set(V3.set(px[i], 0.9 + gy[i] + lf[i], pz[i]), 1.6)));
       // fin ou abandon du fondu : arrivé au bout, sorti du champ, ou corps demandé différent ; le corps qui arrive prend la place sans
       // remettre ses couches à zéro (la pose continue)
       let k = 0;
@@ -791,7 +793,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           M.makeRotationY(OMBRE_CAP).scale(V3.set(len, 1, 0.62 + 0.5 * couche[i])); M.setPosition(px[i] + SH.dx * o, gy[i], pz[i] - SH.dy * o); tuile.array[ns] = TACHE.CORPS; }
         shadow.setMatrixAt(ns++, M);
         // T391 : une détaillée hors de l'image n'est gardée que pour l'ombre portée qu'elle peut y laisser (posée après les autres, plus bas)
-        if (cam && !frustum.intersectsSphere(sphere.set(V3.set(px[i], 0.9 + lf[i], pz[i]), far ? 1.4 : 1.8)) || cam && cachee(cam.position.x, -cam.position.z, cam.position.y, px[i], -pz[i], gy[i] + lf[i])) { if (!far && ombreEnVue(i)) hors[nh++] = i; continue; }
+        if (cam && !frustum.intersectsSphere(sphere.set(V3.set(px[i], 0.9 + gy[i] + lf[i], pz[i]), far ? 1.4 : 1.8)) || cam && cachee(cam.position.x, -cam.position.z, cam.position.y, px[i], -pz[i], gy[i] + lf[i])) { if (!far && ombreEnVue(i)) hors[nh++] = i; continue; }
         // T398 : effacé en entier contre l'objectif : ni corps, ni cheveux, ni objets ; son ombre reste
         if (lent[i] >= 1) { if (!far) hors[nh++] = i; continue; }
         if (fondu && fondu.i === i && fondu.pret && fondu.t0 >= 0) { const t = Math.min(0.999, Math.max(0.001, (lastT[i] - fondu.t0) / FONDU_S));
