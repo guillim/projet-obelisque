@@ -23,6 +23,7 @@ export interface Entree {
   /** La porte par où mon joueur entrerait dans la zone d'où il est (la sienne, ou celle de sa voisine s'il est au-delà). */ lien?: ZoneCat;
   /** Mon joueur est dans cette zone, ou n'y est pas (la profondeur derrière la porte ne le dit plus : il peut être dans la suivante). */ ici?: boolean;
   /** Zone qui ne touche pas celle où est mon joueur : elle ne s'approche pas d'ici. */ hors?: boolean;
+  /** T481 : voulue d'emblée (le joueur va y être posé) : la règle d'approche joue où qu'il soit. */ vise?: boolean;
   /** Le chemin du retour : la zone s'ouvre quel que soit le nombre d'échecs, sans attendre REPRISE. */ retour?: boolean;
 }
 /** Règles (m, s). Chaque seuil d'entrée a son seuil de sortie : rien ne clignote autour d'une distance. */
@@ -58,6 +59,7 @@ export const distancePorte = (z: ZoneCat, x: number, y: number) => hypot(x - z.x
 export const profondeur = (z: ZoneCat, x: number, y: number) => (x - z.x) * z.nx + (y - z.y) * z.ny;
 /** La règle d'approche : près de la porte, ou en route vers elle. */
 export function approche(zone: ZoneCat, e: Entree): boolean {
+  if (e.vise) return true;
   if (e.hors) return false;
   const z = e.lien ?? zone;
   const d = distancePorte(z, e.x, e.y); if (d < REGLES.PRES) return true;

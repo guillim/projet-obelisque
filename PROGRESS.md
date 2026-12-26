@@ -6836,3 +6836,9 @@ Page construite, vrai chargement en Chrome logiciel (100 s) : 42 phrases passée
 - `npm run check -- --fast` vert (3136/3137 tests, index.html 4 161 622 o). Une sonde en SwiftShader : monde de Noël, départ et course de patinage et de sprint, aucune erreur de page. Suites navigateur non lancées.
 
 Corrections après relecture (T510) : patineurs empruntés rendus à leur place à l'abandon (ni la vendeuse ni les amis empruntés) ; à bord du traîneau, ni poussée ni élan ; pièces de la piste cachées (un véhicule laissé sur la piste la barre toujours : voulu, propriétaire, 26 déc.) ; records validés ; `presGelee` suit les deux-roues réels ; remise sur l'anneau de pénalité ; basse de la boîte à musique mesure par mesure ; affichage de course en cache, classement quatre fois par seconde. Chaque test ajouté (`t510*.test.ts`, `alloc-noel`) vérifié rouge sans sa correction, sauf `lireRecords` (fonction nouvelle). `noel.mjs` complété, non lancé. Restent B818, B819.
+## T481 : en solo, reprendre au dernier lieu joué (26 déc.)
+
+- Fichiers : `client/src/jeu/lieu-memoire.ts` (pur), `client/src/jeu/souvenir.ts` (stockage, départ), `chargerZonesDe` (`jeu/zones.ts`), `viserZones` et `Entree.vise` (`zones/`). Règles : `docs/domaines/jeu.md`.
+- Sonde navigateur (Chrome, rendu logiciel, 844 × 390, `#boucle`, `?zones=1`, après fusion de `origin/main`) : Tuileries (330 ; 0 ; cap 0,4) reprise à l'identique après rechargement ; `?zones=0` : départ (27,8 ; -58) et souvenir intact ; valeur tronquée : départ. Prêt en 38,8 s avec reprise contre 36,8 sans : une passe, pas une mesure. Lieu posé dans le bassin : départ habituel.
+- Trouvé : un corps téléporté au milieu du grand bassin octogonal y reste (point fixe du repoussement, B818) ; d'où le test par distance aux solides.
+- Non lancés : tous les tests de rendu (`regression`, `multi`, `demarrage`, `accueil`, `zones`).
