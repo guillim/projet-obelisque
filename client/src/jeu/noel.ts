@@ -15,7 +15,7 @@ import { free } from '@shared/actor';
 import { drop, K_NONE } from '@shared/but';
 import { devantPorte, CABINES, GIVREE } from '@shared/passage';
 import type { WalkerConfig } from '@shared/walker';
-import { amorcer, enNoel, heureNoel, heureTraineau } from '../decor/noel';
+import { enNoel, heureNoel, heureTraineau } from '../decor/noel';
 import { vcSmooth } from '../decor/outils';
 import { construireEquipement, type Equipement } from '../equipement';
 import { B } from '../personnages/squelette';
@@ -195,7 +195,6 @@ function habiller(slot: number, e: Equip, h: number, sol: number, k: number, pre
 }
 /** Mon tapis du stand des Tuileries : la carabine y attend. */
 const LA = { x: tapis(TIR.moi), y: TIR.y0, z: hauteur(tapis(TIR.moi), TIR.y0) };
-amorcer(scene);
 /** T437 (B747) : un autre joueur porte l'écharpe de la laine que peint son corps ; rien ne passe par le réseau. */
 const habillerAutre = (rv: RemoteVisual): void => habiller(rv.slot, A_PIED, 0, 0, 0);
 const epauleeDe = (slot: number) => slot === SLOT_ME && epaulee;

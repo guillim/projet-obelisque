@@ -20,11 +20,12 @@ import { cachee, profondeurDe, traversDe, type Boite } from './ecran';
 import { approche, avancer, cycleNeuf, distancePorte, REGLES, retenue, type Cycle, type Entree } from './cycle';
 import { deBase64, decompresser, lirePaquet, solPlat, type MatZone, type PaquetZone } from './paquet';
 import { hdBase } from '../hd';
+import { vitreSansPalais } from '../decor/vitrages';
 
 /** Un paquet nomme ses matériaux ; ce sont ceux de la place, retrouvés par leur nom sur un maillage simple déjà dans la scène
  *  (donc déjà compilés pour cette forme : aucun programme de plus). Toujours le matériau d'origine, jamais sa variante du paquet
  *  photo : celle-ci lit des textures que la garde peut retirer en cours de partie. */
-function materiau(scene: THREE.Scene, nom: string): THREE.Material | null {
+export function materiau(scene: THREE.Scene, nom: string): THREE.Material | null {
   let m: THREE.Material | null = null, copies: THREE.Material | null = null;
   scene.traverse(o => { const x = o as THREE.Mesh; if (m || !x.isMesh || (x as unknown as THREE.SkinnedMesh).isSkinnedMesh || Array.isArray(x.material) || x.material.name !== nom) return;
     // T261 : un matériau que la place ne dessine qu'en instances (le bois des arbres) ne sert qu'aux modèles d'un paquet, dessinés de même
@@ -34,11 +35,11 @@ function materiau(scene: THREE.Scene, nom: string): THREE.Material | null {
 /** Le matériau `base` de la place avec les textures du paquet. Une texture remplace soit une propriété du matériau (`map`), soit
  *  l'uniforme du même nom que pose son crochet. Le crochet et la clé de programme restent ceux de `base` : three.js retrouve le
  *  programme déjà lié et ne garde de ce matériau que ses uniformes. */
-function variante(base: THREE.Material, d: MatZone, tex: Map<string, THREE.Texture>): THREE.Material {
+export function variante(base: THREE.Material, d: MatZone, tex: Map<string, THREE.Texture>): THREE.Material {
   const ud = base.userData; base.userData = {}; const c = base.clone(); base.userData = ud; c.userData = { ...ud }; c.name = d.nom;
   const props = c as unknown as Record<string, unknown>, unis: [string, THREE.Texture][] = [];
   for (const k in d.tex) { const t = tex.get(d.tex[k]); if (!t) throw new Error(`texture inconnue : ${d.tex[k]}`); if (k in c) props[k] = t; else unis.push([k, t]); }
-  c.onBeforeCompile = (sh, r) => { base.onBeforeCompile(sh, r); for (const [k, t] of unis) sh.uniforms[k] = { value: t }; for (const k in d.uni) sh.uniforms[k] = { value: d.uni[k] }; };
+  c.onBeforeCompile = (sh, r) => { base.onBeforeCompile(sh, r); vitreSansPalais(sh); for (const [k, t] of unis) sh.uniforms[k] = { value: t }; for (const k in d.uni) sh.uniforms[k] = { value: d.uni[k] }; };
   c.customProgramCacheKey = () => base.customProgramCacheKey();
   if (ud.seuilZone) c.alphaTest = ud.seuilZone as number;   // T323 : les feuillages gardent une découpe nette (uniforme, même programme)
   if (d.coul) (c as THREE.MeshLambertMaterial).color.setRGB(d.coul[0], d.coul[1], d.coul[2]);

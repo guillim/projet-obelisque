@@ -15,7 +15,8 @@ import { effacable } from './efface';
 import { depliee, ecrireBloc, VIDE, type AFondre } from './fusion';
 
 /** Une pièce du décor : construit sa part de la place dans `d.scene`. */
-export type Piece = (d: Decor) => void;
+/** T444 : une pièce longue est un générateur ; chaque `yield` rend la main à l'écran de chargement, une promesse rendue est attendue. */
+export type Piece = (d: Decor) => void | Generator<Promise<unknown> | undefined, void, void>;
 
 /** Exemplaires de `lodSet` retirés pour un temps (réverbères sur la piste de la patinoire de Noël, decor/noel.ts) ; `n` change quand la liste change. */
 export const RETIRES: { f: ((x: number, y: number) => boolean) | null; n: number } = { f: null, n: 0 };
@@ -56,6 +57,8 @@ export class Decor {
     if (farG.index && !seul) farG = farG.toNonIndexed();   // T390 : comme les ornements, qu'il rejoint
     const a = new THREE.InstancedMesh(typeof near === 'function' ? farG : near, efface ? effacable(vcMetal, efface[0], efface[1], efface.length > 2 ? [efface[2], efface[3]] : undefined) : vcMetal, ms.length), b = new THREE.InstancedMesh(farG, vcMetal, ms.length), p = new THREE.Vector3(), at = { x: 1e9, y: 1e9 };
     this.scene.add(a, b); if (cols) { a.setColorAt(0, cols[0]); b.setColorAt(0, cols[0]); }
+    // T456 : une famille qui s'efface sans teinte en reçoit une blanche (× 1), pour le même programme que les statues teintées des guérites
+    else if (efface) a.setColorAt(0, new THREE.Color(1, 1, 1));
     // tri hors champ (revue T7) : sphère englobante des seules instances affichées, recalculée à chaque réaffectation
     // T390 : une fois pris dans les ornements (`loins`), le niveau lointain n'est plus un maillage : chaque exemplaire y a son bloc de
     // sommets. `seul` : une famille lourde et groupée (figures des fontaines, 14 744 triangles) garde le sien : un maillage

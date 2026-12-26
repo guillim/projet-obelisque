@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T444, T456, T458 (26 déc.) : chargement : écran vivant et honnête, nourri par le vrai avancement ; programmes de rendu allégés à image égale ; iPhone et `hd.mjs` non faits (B816)
 - T438 (palais, façades ouvertes au rapprochement) et T443 (scène de concert et festival) : fusionnées le 26 Dec, en revue ; mesure de fluidité et iPhone non faits.
 - T439 (26 déc.) : peinture des voitures : vernis net sous 30 m (horizon, contour sombre de la place, traînées de ciel qui glissent en virage, réverbères la nuit et à Noël), couleurs vives plus profondes ; reflet mat sur les bosses
 - T433 (26 déc.) : première minute : départ face à l'obélisque, voiture à côté du chemin, voie libre ; arrivées de nuit et de Noël tournées vers la place ; image du jeu derrière l'accueil
@@ -25,6 +26,9 @@ Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la 
 - T431 (25 déc.) : les niveaux d'un modèle et les objets portés partent en un seul appel (`personnages/lots.ts`, WEBGL_multi_draw) : 68 à 35 appels pour les gens au plus chargé, même image, mêmes triangles. Sans l'extension, un par un. Gain de temps non mesuré, iPhone non vérifié ; restes B762, B763.
 - T399 (25 déc.) : sol habité : flaques (reflet compté, sans caméra), feuilles mortes contre les bordures, papiers, avaloirs, caniveaux humides ; congères et pas à Noël. Un appel de dessin, 8 202 triangles au plus. Reprise le 26 déc. : eau pâle et mince, feuilles brunes sans crénelage. Non mesuré : temps par image, iPhone.
 - T430 (25 déc.) : Night skies redone (faint sharp stars, clouds lit from below, moon; Christmas aurora), dipped headlamps seen from the driving seat, both sides of the banner, ice that reflects lamps, fir and chalets
+- T480 : bas de vitres blancs rue du Havre corrigés (26 déc.)
+- T451 : relief des immeubles haussmanniens des trois rues (26 déc.)
+- T470 : monuments de la place Saint-Augustin, hors du jeu (26 déc.)
 - T452 : arrière de l'Opéra refait d'après photos (26 déc.)
 - T453 : gare Saint-Lazare, portes et reflets, les deux sculptures des parvis (26 déc.)
 - T454 : relevé et premier jet du boulevard Haussmann vers l'ouest, hors du jeu (26 déc.)
@@ -427,6 +431,9 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 | T360 | `zones.md` court, histoire dans `docs/lieux/` | done | builder | À la fusion : Files et Checks de T361/T362 ; chemins `zones*.py` si déplacés |
 | T361 | Contrôle d'un lieu | done | t351 | `node test/lieu.mjs <nom>` (PROGRESS) |
 | T443 | **Concert stage and festival props that hold up close** (look of 26 Dec, n° 7 and 10) | done | builder-visual | Built stage back, curtains, hung speakers; pale mosaic back; festival audience with crowd bodies, solid cyclists, soft elephant shadows. +1 call at most beside the robot stage; page +4.9 kB. Frame time, `regression`, iPhone: not verified. |
+| T444 | **Honest loading page** (owner; `performance.md`) | done | builder | Loading screen follows real progress; time left estimated from the device and remembered per visit; packs awaited 15 s at most; report behind five taps on the title. Left: iPhone, `hd.mjs` (B816). |
+| T456 | **Shader programs: same picture, less to compile** (T444) | done | builder | At load 130 → 122 programs, 9.85 → 3.97 M characters; no pixel changed; none linked in play. Native block: the thread waits for the GPU process. iPhone gain not verified. |
+| T458 | **Living loading screen** (owner, 26 Dec) | done | builder-visual | Animated loading screen fed by the real progress from page reception; merged with T444. iPhone not verified. |
 | T438 | **Palaces that hold up close** (look of 26 Dec, n° 5) | done | builder-visual | Glass (sky, columns, rooms behind), thick frames, eight doors, painted ashlar, gable with flues; three worlds. Draw calls equal, +388 to 1,443 triangles in view, page +15.5 KB. Open: B802, B803; frame time and iPhone not verified. |
 | T362 | Lieux : fiches, bibliothèque, `lieu.py` | done | builder | Paquets identiques, catalogue égal ; `--nouveau` jamais vu en jeu (B714). `docs/lieux/fiche.md`. |
 | T363 | Bibliothèque complète et brouillon par style | done | builder-visual | Paquets identiques ; reste B714, B716, B717 ; temps d'image et iPhone non vérifiés (PROGRESS). |
@@ -1162,6 +1169,9 @@ Ligne T18 à la fusion (17 déc) :
 | T382, T383 | **Rue Tronchet : premier jet et raccord à la Madeleine** (propriétaire, 25 déc.) | done | 25 Dec | `docs/lieux/tronchet.md`. À pied et à la moto, aller et retour ; en ligne fermée tant que le serveur n'est pas redéployé ; ni iPhone ni temps d'image |
 | T384 | **Rue Tronchet : façades, sol, ombre des platanes** (propriétaire, 25 déc.) | done | 25 Dec | `tronchet` v3, 36 maisons différentes ; `royale` v19 pour les faîtes vus de loin. Ni iPhone ni temps d'image |
 | T389 | **Boulevard Haussmann, de la rue Tronchet aux grands magasins** (T385 premier jet, T386 magasins, T389 raccord ; propriétaire, 25 déc.) | done | 25 Dec | `tronchet` v4, `haussmann` v2, `royale` v20 ; `ZONES_PROTO` 4 : fermé en ligne tant que le serveur n'est pas redéployé à la main. Ni iPhone ni temps d'image |
+| T480 | **Bas de vitres blancs rue du Havre** | done | 26 Dec | Les murs vitrés des lieux prenaient la pièce et les colonnes ajoutées par T438 aux vitres des palais ; `vitreSansPalais` (`decor/vitrages.ts`), essai `t480.test.mjs`. Aucun paquet rebâti |
+| T451 | **Relief et détail des immeubles haussmanniens** de Tronchet, Haussmann et Havre (propriétaire, 26 déc.) | done | 26 Dec | `facade_relief.py` : atlas sculpté, croisées, consoles, balcons et devantures en volume ; `tronchet` v7 47 689 triangles, `haussmann` v7 57 308, `havre` v6 56 934. Relief peint au-dessus du 2e étage, trois dessins répétés. Reste : iPhone, temps d'image |
+| T470 | **Église Saint-Augustin, statue équestre, chapelle et square** du lieu `augustin` (propriétaire, 26 déc.) | done | 26 Dec | D'après photos ; 51 718 triangles, 28 appels, textures 21,2 Mio ; encore `horsJeu`. Personne ne s'assied sur les six bancs du square. Reste : façades et raccord (T455), iPhone |
 | T452 | **Arrière de l'Opéra refait d'après photos** (propriétaire, 26 déc.) | done | 26 Dec | Élévation gravée de Garnier et 17 photos libres regardées ; `opera.py`, `haussmann` v6 : 57 578 triangles, 40 appels, textures 23,7 Mio sur 24. À pied le haut du fronton sort du cadre. Reste : iPhone, temps d'image |
 | T453 | **Gare Saint-Lazare : vraies portes, verre qui reflète, les deux œuvres des parvis** (propriétaire, 26 déc.) | done | 26 Dec | `havre` v5 (95 % des triangles, 34 appels), `haussmann` v5. Reflet de l'immeuble d'en face qui glisse en marchant ; « L'Heure de tous » et « Consigne à vie » dessinées sur décision du propriétaire. Reste : iPhone, temps d'image à 3 m des portes, vitrines de la rue du Havre |
 | T454 | **Boulevard Haussmann vers l'ouest : relevé et premier jet du lieu `augustin`** (propriétaire, 26 déc.) | done | 26 Dec | 592 m jusqu'à la place Saint-Augustin, `horsJeu` ; porte à (-78,8 ; 1001,4) ; 75 % des triangles. Reste : monuments (T470), façades, raccord (T455), `haussmann` à alléger. À reprendre : façades de boutiques sur la caserne, platanes seuls au square |

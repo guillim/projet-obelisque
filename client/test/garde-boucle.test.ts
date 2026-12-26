@@ -2,25 +2,26 @@
 // d'une durée simulée, le jeu autour d'elle remplacé par des doublures.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ now: 1000, ratio: 2, parti: false, places: 24, test: true, paquets: 0, degrade: false, file: [] as ((t: number) => void)[], banc: null as null | { image(now: number): void; lancer(): string | null } }));
+const m = vi.hoisted(() => ({ now: 1000, ratio: 2, parti: false, places: 24, test: true, paquets: 0, pose: true, accueil: 0, masques: 0, file: [] as ((t: number) => void)[], banc: null as null | { image(now: number): void; lancer(): string | null } }));
 vi.mock('../src/jeu/rendu', () => ({ render: () => {}, imposerVue: () => {} }));
-vi.mock('../src/hd', () => ({ HD_N: 2, hdActif: () => false, hdCouper: () => {}, hdDemarrer: async () => { m.paquets++; }, hdEtat: () => ({ etat: 'repos', poses: [] }), hdTick: () => {}, hdEnvoie: () => false, hdFini: () => true, hdAttendFinesse: () => false }));
-vi.mock('../src/people', () => ({ prochesAvance: (_: unknown, degrade: () => boolean) => { m.degrade = degrade(); return null; }, prochesEtat: () => ({ etat: 'repos', modeles: [] }) }));
+// l'écran de chargement et sa mémoire : la page n'existe pas ici
+vi.mock('../src/hd', () => ({ HD_N: 2, hdActif: () => false, hdCouper: () => {}, hdMasquer: () => { m.masques++; }, hdAccueil: () => {}, hdRetenirPose: () => {}, hdPose: () => m.pose, hdDemarrer: async () => { m.paquets++; }, hdEtat: () => ({ etat: 'repos', poses: [], fichiers: [], ciel: false }), hdTick: () => {}, hdEnvoie: () => false, hdFini: () => true, hdAttendFinesse: () => false }));
+vi.mock('../src/people', () => ({ prochesAvance: () => {}, prochesPartie: () => {}, prochesEtat: () => ({ etat: 'repos', modeles: [] }) }));
 // ce que le banc (jeu/banc.ts) lit en plus de la boucle
 vi.mock('@shared/balloon', () => ({ flying: () => false }));
 vi.mock('../src/tuning', () => ({ foot: {} }));
 vi.mock('../src/jeu/calins', () => ({ lulled: () => false }));
 vi.mock('../src/jeu/plaquage', () => ({ busy: () => false }));
 vi.mock('../src/jeu/passage', () => ({ enPassage: () => false, monde: 'jour' }));
-vi.mock('../src/prechauffe', () => ({ indicateur: () => ({ montrer: () => {}, cacher: () => {} }), prechauffer: () => null }));
+vi.mock('../src/prechauffe', () => ({ indicateur: () => ({ fondre: () => { m.accueil++; } }), aPreparer: () => [], lierProgrammes: async () => {}, envoyerTextures: async () => {}, chaufferEnLots: async () => ({ ms: 0 }), graphiqueFini: async () => {} }));
 vi.mock('../src/jeu/rapport', () => ({ brancherRapport: () => {}, noterFinesseChange: () => {}, noterImage: (now: number) => { m.banc?.image(now); }, brancherBanc: (b: typeof m.banc) => { m.banc = b; }, ouvrirRapport: () => {}, rapportOuvert: () => false }));
 vi.mock('../src/net', () => ({ net: { online: false } }));
 vi.mock('../src/input', () => ({ readCarInput: () => ({ throttle: 0 }) }));
 vi.mock('../src/audio', () => ({ updateAmbience: () => {}, updateAudio: () => {}, updateConcert: () => {}, unlockAudio: () => {} }));
 vi.mock('../src/jeu/monde', () => ({
   camera: {}, cars: [], DT: 1 / 60, FINESSE_CLE: 'f', me: {}, NIVEAU_0: 0, NIVEAUX: [2, 1.375, 0.75], get pixelRatio() { return m.ratio; }, setPixelRatio: (r: number) => { m.ratio = r; },
-  PR_MAX: 2, PR_MIN: 0.75, refreshPedOn: () => {}, renderer: { setPixelRatio: () => {}, compileAsync: async () => {}, getContext: () => ({ finish: () => {} }), info: { render: { calls: 0 } } }, resize: () => {}, scene: {}, get TEST() { return m.test; },
-  walker: { x: 0, y: 0 }, wPrev: {}, meBody: { down: 0, stag: 0, fly: {} }, world: { setShadows: () => {} }, crowdShown: 36, setCrowdShown: () => {}, setSpecShown: () => {}, setAmbShown: () => {}, startEl: { style: {} },
+  PR_MAX: 2, PR_MIN: 0.75, refreshPedOn: () => {}, renderer: { setPixelRatio: () => {}, getContext: () => ({ finish: () => {} }), info: { render: { calls: 0 }, programs: [] } }, resize: () => {}, scene: { userData: {}, children: [] }, get TEST() { return m.test; },
+  walker: { x: 0, y: 0 }, wPrev: {}, meBody: { down: 0, stag: 0, fly: {} }, world: { setShadows: () => {}, avancer: () => 1 }, people: { ready: Promise.resolve() }, FIGE: false, crowdShown: 36, setCrowdShown: () => {}, setSpecShown: () => {}, setAmbShown: () => {}, startEl: { style: {} },
   concertView: { quota: (n: number) => { m.places = n; } }, NEAR_SPEC: 24,
 }));
 vi.mock('../src/jeu/voiture', () => ({ driving: -1, mode: 'foot' }));
@@ -57,7 +58,7 @@ beforeEach(() => {
   vi.stubGlobal('requestAnimationFrame', () => 0);
   vi.stubGlobal('location', { search: '' });
   const element = () => ({ style: {}, append: () => {}, appendChild: () => {}, addEventListener: () => {} });
-  vi.stubGlobal('document', { hidden: false, createElement: element, body: element(), addEventListener: () => {} });
+  vi.stubGlobal('document', { hidden: false, getElementById: () => null, createElement: element, body: element(), addEventListener: () => {} });
 });
 
 describe('T113 : garde-fou et places du public', () => {
@@ -84,44 +85,56 @@ describe('T113 : garde-fou et places du public', () => {
   });
 });
 
-// T140 dans la vraie boucle : calibrage à 30 i/s à toutes les finesses (cadence bridée), puis départ. Le pari retient les paquets.
-describe('T140 : le pari du départ retient les paquets', () => {
-  /** Rend les paquets demandés au départ, puis après chaque seconde de jeu, et la finesse. */
-  async function depart(ips: (r: number, s: number) => number, secondes: number, banc = false) {
+// T444, T140 : la vraie préparation (boucle.ts, chauffer), réseau, dessin et programmes remplacés ; le calibrage et le départ sont vrais.
+describe('T444 : tout est prêt avant l\'accueil, le départ est immédiat', () => {
+  const tour = (): Promise<void> => new Promise(ok => setTimeout(ok, 0));
+  /** Prépare jusqu'à `prêt` à la cadence `ips(finesse)` ; `avant` : appelé à chaque image tant que ce n'est pas prêt. */
+  async function preparer(ips: (r: number) => number, o: Partial<typeof m> = {}, avant: (b: typeof import('../src/jeu/boucle'), t: number) => void = () => {}) {
     vi.resetModules();
-    Object.assign(m, { now: 1000, ratio: 2, parti: false, places: 24, banc: null, test: false, paquets: 0, degrade: false, file: [] });
+    Object.assign(m, { now: 1000, ratio: 2, parti: false, places: 24, banc: null, test: false, paquets: 0, pose: true, accueil: 0, masques: 0, file: [], ...o });
     vi.stubGlobal('requestAnimationFrame', (f: (t: number) => void) => { m.file.push(f); return 0; });
-    const { begin, frame, chauffer, calibFait } = await import('../src/jeu/boucle');
-    expect(calibFait).toBeNull();
-    const lancer = banc ? (await import('../src/jeu/banc')).lancerBanc : null;
-    chauffer();
-    // deux tâches du préchauffage, entre lesquelles les promesses se dénouent
-    for (let k = 0; k < 4; k++) { await new Promise(ok => setTimeout(ok, 0)); for (const f of m.file.splice(0)) f(m.now); }
-    for (let k = 0; k < 200 && !(await import('../src/jeu/boucle')).pret; k++) { m.now += 1000 / 30; frame(m.now); }
-    expect((await import('../src/jeu/boucle')).calibFait).toMatchObject({ bride: true, finesse: 2, force: false });
-    expect(m.degrade).toBe(true);
-    if (lancer) expect(lancer()).toBeNull(); else begin(null);
-    const out = [{ paquets: m.paquets, r: m.ratio }];
-    for (let s = 0; s < secondes; s++) {
-      const n = ips(m.ratio, s);
-      for (let k = 0; k < n; k++) { m.now += 1000 / n + 1e-9; frame(m.now); }
-      out.push({ paquets: m.paquets, r: m.ratio });
-    }
-    return out;
+    const b = await import('../src/jeu/boucle'), t0 = m.now;
+    void b.chauffer(); b.frame(m.now);
+    for (let k = 0; k < 6000 && !b.pret; k++) { await tour(); avant(b, m.now - t0); m.now += 1000 / ips(m.ratio); for (const f of m.file.splice(0)) f(m.now); }
+    await tour();
+    return { b, ms: m.now - t0 };
   }
-  it('rien au départ ni à 52 i/s ; demandés une seule fois après la première seconde à 60', async () => {
-    const p = await depart((_, s) => (s < 3 ? 52 : 60), 8);
-    expect(p.map(x => x.paquets)).toEqual([0, 0, 0, 0, 0, 1, 1, 1, 1]);
-    expect(p.every(x => x.r === 2)).toBe(true);
+  const secondes = (b: typeof import('../src/jeu/boucle'), ips: (r: number) => number, n: number): number[] => Array.from({ length: n }, () => {
+    const k = ips(m.ratio); for (let i = 0; i < k; i++) { m.now += 1000 / k + 1e-9; b.frame(m.now); } return m.ratio; });
+
+  it('les paquets sont demandés une fois ; l\'écran reste tant qu\'ils ne sont pas posés, puis le toucher part dans la même image', async () => {
+    let tot = 0;
+    const { b } = await preparer(() => 60, { pose: false }, (_, t) => { if (t > 3000) m.pose = true; else tot = Math.max(tot, m.accueil); });
+    expect(tot).toBe(0);
+    expect([b.pret, m.accueil, m.paquets, m.parti]).toEqual([true, 1, 1, false]);
+    b.begin(null);
+    expect(m.parti).toBe(true); expect(b.departs).toBe(1);
+    secondes(b, () => 60, 3); expect(m.paquets).toBe(1);
   });
-  it('pari perdu en deux secondes : x0,75, et les paquets (qui attendent alors la finesse) sont demandés', async () => {
-    const p = await depart(() => 30, 4);
-    expect(p.map(x => x.r)).toEqual([2, 2, 0.75, 0.75, 0.75]);
-    expect(p.map(x => x.paquets)).toEqual([0, 0, 0, 1, 1]);
-    expect(m.places).toBe(6);
+  it('réseau lent : l\'attente ajoutée est bornée à 15 s, puis le jeu part sans les paquets', async () => {
+    const vif = await preparer(() => 60), lent = await preparer(() => 60, { pose: false });
+    expect(lent.b.pret).toBe(true);
+    expect(lent.ms - vif.ms).toBeGreaterThan(14500); expect(lent.ms - vif.ms).toBeLessThan(17000);
   });
-  it('banc à 52 i/s : le garde-fou figé ne lâche pas les paquets pendant les mesures', async () => {
-    const p = await depart(() => 52, 60, true);
-    expect(p.map(x => x.paquets).every(n => n === 0)).toBe(true);
+  it('un départ demandé trop tôt (crochet de test) est retenu, puis donné une seule fois', async () => {
+    let demande = false;
+    const { b } = await preparer(() => 60, {}, x => { if (!demande) { demande = true; x.begin(null); expect(m.parti).toBe(false); } });
+    expect([m.parti, b.departs]).toEqual([true, 1]);
+  });
+  it('finesse au minimum à la dernière visite : réglée d\'abord ; les paquets viennent si elle en sort, sinon le jeu part sans eux', async () => {
+    let avantReglage = 0;
+    const sorti = await preparer(() => 60, { ratio: 0.75 }, x => { if (!x.calibFait) avantReglage = m.paquets; });
+    expect(avantReglage).toBe(0); expect([m.paquets, sorti.b.pret]).toEqual([1, true]);
+    const reste = await preparer(r => (r > 0.75 ? 20 : 60), { ratio: 0.75 });
+    expect([m.paquets, reste.b.pret, m.ratio]).toEqual([0, true, 0.75]);
+    // en jeu, hd.ts les fait attendre une finesse tenue
+    reste.b.begin(null); expect(m.paquets).toBe(1);
+  });
+  it('T140 : cadence bridée au calibrage, le pari est réglé en deux secondes ; les paquets étaient déjà là', async () => {
+    const { b } = await preparer(() => 30);
+    expect(b.calibFait).toMatchObject({ bride: true, finesse: 2, force: false }); expect(m.paquets).toBe(1);
+    b.begin(null);
+    expect(secondes(b, () => 30, 4)).toEqual([2, 0.75, 0.75, 0.75]);
+    expect(m.places).toBe(6); expect([m.paquets, m.masques]).toEqual([1, 1]);
   });
 });

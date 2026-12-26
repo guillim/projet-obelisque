@@ -17,7 +17,7 @@ describe('graine des pages de test', () => {
     expect(tirages('#test', '?graine=7').n).not.toEqual(tirages('#test').n);
   });
   it('hors #test, le hasard reste celui du navigateur', () => {
-    for (const hash of ['', '#boucle', '#boucle-fige']) expect(tirages(hash, '?graine=7').pose).toBe(false);
+    for (const hash of ['', '#boucle']) expect(tirages(hash, '?graine=7').pose).toBe(false);
     expect(tirages('').n).not.toEqual(tirages('').n);
   });
   it('garde la suite posée par un test avant la page, sauf graine demandée', () => {
