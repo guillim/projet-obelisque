@@ -101,6 +101,8 @@ Le code et les visuels faits dans ce dépôt sont sous licence MIT (`LICENSE`). 
 
 **Arbres de la rue Tronchet (T382) et du boulevard Haussmann jusqu'à la place Saint-Augustin (T454)** — positions et hauteurs : © Ville de Paris, opendata.paris.fr, jeu `les-arbres`, licence ODbL ; le relevé brut n'est pas versionné.
 
+**Bas des Champs-Élysées et avenue Winston-Churchill (T490)** — plan, bâtiments, voies et mobilier : © les contributeurs d'OpenStreetMap (ODbL) et © Ville de Paris, opendata.paris.fr (ODbL) ; le relevé brut n'est pas versionné.
+
 **Boulevard Haussmann vers l'ouest et place Saint-Augustin (T454, T470)** — hauteurs des immeubles et des monuments : © IGN, BD TOPO®, Licence Ouverte 2.0 (https://geoservices.ign.fr/bdtopo) ; le relevé brut n'est pas versionné.
 
 **Écorce des arbres (T302)** — relief tiré de la photo « Bark Brown 02 » de Rob Tuytel, Poly Haven (https://polyhaven.com/a/bark_brown_02), CC0 1.0 : `tools/arbres/ecorce.py` → `client/src/decor/ecorce-data.ts` ; la photo d'origine n'est pas dans le dépôt. Écorce des platanes de la rue Royale : photo « Bark Platanus » de Dimitrios Savva, Poly Haven (https://polyhaven.com/a/bark_platanus), CC0 1.0 : `tools/map/zones_royale_platanes.py` → paquet `client/public/zones/royale-v13.txt` ; photo d'origine hors dépôt.

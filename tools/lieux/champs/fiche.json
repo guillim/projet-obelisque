@@ -39,7 +39,7 @@
     "octetsMax": 2097152,
     "fermeture": "lisses",
     "porte": 2,
-    "proto": 2,
+    "proto": 6,
     "x": -106.0,
     "y": -3.3,
     "nx": -1.0,
@@ -61,12 +61,89 @@
     "carte": {
       "noms": [
         [
-          "Avenue des Champs-Élysées",
-          -330,
+          "Champs-Élysées",
+          -300,
           -3
+        ],
+        [
+          "Petit Palais",
+          -442,
+          -140
+        ],
+        [
+          "Grand Palais",
+          -560,
+          -130
         ]
       ],
-      "jardin": false
+      "jardin": false,
+      "dessin": [
+        [
+          "pelouse",
+          -300,
+          60,
+          80,
+          45
+        ],
+        [
+          "pelouse",
+          -245,
+          -60,
+          95,
+          38
+        ],
+        [
+          "pelouse",
+          -430,
+          65,
+          35,
+          42
+        ],
+        [
+          "bati",
+          -442.5,
+          -138,
+          35,
+          38,
+          21.5
+        ],
+        [
+          "bati",
+          -578,
+          -140,
+          18,
+          40,
+          21.4
+        ],
+        [
+          "bati",
+          -347,
+          111,
+          32,
+          8
+        ],
+        [
+          "bati",
+          -253,
+          113,
+          31,
+          8
+        ],
+        [
+          "bati",
+          -505,
+          61,
+          12,
+          8
+        ],
+        [
+          "bati",
+          -333,
+          -88,
+          17,
+          16
+        ]
+      ]
     },
     "remplace": [
       "champs-loin",
