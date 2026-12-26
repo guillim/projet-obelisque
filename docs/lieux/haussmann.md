@@ -50,3 +50,14 @@ Paquet v3. Le raccord est décrit dans `havre.md` (T402).
 - **Pignons** : à un angle aigu, le pignon d'une rangée sortait par le front d'en face (pans bruns en l'air au bout est). Un pignon qui quitte l'immeuble n'est plus dessiné, dans les lieux en biais seulement ; deux pans ferment l'îlot à (450, 1112).
 - **Rue Tronchet vue du carrefour** : ses rues de côté ont leur façade du fond et leur sol ; on y voyait le ciel.
 - **Plein** : 40 appels sur 40, 58 575 triangles (98 %), textures 22,0 Mio (91 %), 1 638 640 octets (78 %). Rien ne s'ajoute sans retirer (B748).
+
+## T442, angles, Opéra et vélos (25 déc.)
+
+Paquet v4.
+
+- **Angle arrondi de l'est** (329, 1091) : le noyau nu de l'immeuble se voyait sur huit étages ; trois `pans` y mettent des façades à sa hauteur, combles en onglet.
+- **Triangle d'ardoise** à l'entrée de la rue du Havre : une façade de 4,9 m, à cinq étages, prise entre le pignon et le comble de ses voisines à sept ; l'immeuble est relevé à sept (`etages`).
+- **Arrière de l'Opéra** (`facade_gare.monument`, genre `opera`) : soubassement à refends et arcades, étage de baies cintrées entre pilastres, attique, corniche à denticules, balustrade ; la cage de scène à fronton dépasse derrière. Dessin, hauteurs et place de la cage : à l'estime. Baies peintes à plat, archivoltes et pilastres en relief : on n'en approche pas à moins de 30 m (calcul).
+- **Passage de la porte du Havre** : le sol change de paquet 7 m après la porte et non dessus ; passage et refuge sont tout entiers ici, porte ouverte ou fermée.
+- **Vélos** : pneu en couronne de douze pans et trois diamètres de rayons, 60 triangles par roue au lieu de 8 (`mobilier_rue.roue`, commun à toutes les rues).
+- **Place faite** : `elaguer` et un noyau dessiné seulement là où aucune façade ne le cache. Mesuré (`lieu.mjs`) : 58 068 triangles (97 %, 58 575 avant), 40 appels, 1 634 116 octets (78 %), textures 21,9 Mio.

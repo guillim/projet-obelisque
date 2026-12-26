@@ -60,7 +60,8 @@ describe('T201 : ce que coûte le départ du selfie', () => {
     const x = 0, y = -20, h = -Math.PI / 2, cam = { x: 0, y: 0, z: 0 } as V3, vise = { x: 0, y: 0, z: 0 } as V3;
     oublierSelfie(); S.selfie.geste++; S.selfie.t = 0;
     const image = () => { cam.x = x - Math.cos(h) * foot.camDist; cam.y = foot.camHeight; cam.z = -(y - Math.sin(h) * foot.camDist); cameraSelfie(cam, vise, x, y, h, 1 / 30); };
-    const { par } = objets(image, 100, 300);
+    // 1 500 images d'échauffement, comme partout : à 300, V8 pouvait encore compiler pendant la mesure sur une machine chargée (0,14 objet par image en CI)
+    const { par } = objets(image, 100);
     // témoin : la vue est bien devant moi, le relevé est fait à chaque image
     expect(Math.hypot(cam.x - x, -cam.z - y)).toBeLessThan(2.01);
     // les fonctions du jeu seulement : le lanceur d'essais crée aussi des objets pendant la mesure

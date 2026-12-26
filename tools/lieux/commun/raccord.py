@@ -97,10 +97,24 @@ def madeleine(O, Fe, porte_y, rebond, att):
     for x, nx, g in ((-xo, 1, 4), (xe, -1, 5)):
         L = Z.PY - 455.0; FA.rangee(x, 455.0, x, Z.PY, nx, 0, 'N', 0, g, maisons=Z.maisons(455.0, L, 'N', g))
     sol = Maille({'position': 3, 'normal': 3, 'uv': 2}); xk = 5.0
-    def lu(x0, y0, x1, y1, z, u0, v0, u1, v1): sol.face([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], (0, 0, 1), uv=[Fe.uv(a, b) for a, b in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))])
-    # chaussée, trottoirs et esplanade lus dans la feuille de la rue, au soleil, loin des bordures
-    lu(-xo, 455.0, xe, porte_y, 0.0, -xk, porte_y + 30, xk, porte_y + 31); lu(-Z.ESP_X, 600.0, Z.ESP_X, Z.ESP_Y1, SLAB_H, 9.0, porte_y + 2, 13.0, porte_y + 4)
-    for s, x in ((-1, xo), (1, xe)): a, b = sorted((s * Z.BOUCHE, s * x)); lu(a, Z.NORD_Y, b, porte_y, SLAB_H, 9.0, porte_y + 2, 13.0, porte_y + 4)
+    def calme(us, w, l):
+        """Le morceau de la rue, de `w` m en travers et `l` m en long, le plus uni et le mieux éclairé (ni ombre d'arbre, ni tronc) : (u0, v0, u1, v1). Sans le poids de l'ombre, une dalle toute à l'ombre gagnait et la place était grise au bord de la rue au soleil."""
+        def note(q):
+            u, v = q; i, j = [np.floor(np.linspace(a, b, 40) * n).astype(int) % n for a, b, n in zip(Fe.uv(u, v), Fe.uv(u + w, v + l), (Fe.W, Fe.H))]; o = Fe.ombre[j][:, i]
+            return (Fe.rgb[j][:, i] * (1 - o[..., None])).std((0, 1)).sum() + 300 * o.mean()
+        u, v = min(((u, v) for u in us for v in np.arange(porte_y + 6, porte_y + 270 - l, 1.0)), key=note); return u, v, u + w, v + l
+    def lu(x0, y0, x1, y1, z, m, y2=600.0):
+        """T442 : ce morceau `m` posé à sa vraie taille, en miroir d'un pavé à l'autre : 1 m de rue étiré sur 207 m faisait des bandes floues. Avant `y2`, au loin, un seul texel."""
+        u0, v0, u1, v1 = m; l, h = u1 - u0, v1 - v0; loin = [Fe.uv((u0 + u1) / 2, (v0 + v1) / 2)] * 4; pose = lambda a, b, c, d, uv: sol.face([(a, b, z), (c, b, z), (c, d, z), (a, d, z)], (0, 0, 1), uv=uv)
+        if y0 < y2: pose(x0, y0, x1, y2, loin)
+        for i in range(math.ceil((x1 - x0) / l)):
+            for j in range(math.ceil((y1 - max(y0, y2)) / h)):
+                a, b = x0 + i * l, y1 - (j + 1) * h; c, d = min(a + l, x1), y1 - j * h; b2 = max(b, y0, y2); U = lambda x: u0 + (x - a) if i % 2 == 0 else u1 - (x - a); V = lambda y: v0 + (y - b) if j % 2 == 0 else v1 - (y - b)
+                pose(a, b2, c, d, [Fe.uv(U(x), V(y)) for x, y in ((a, b2), (c, b2), (c, d), (a, d))])
+    # chaussée, trottoirs et esplanade lus dans la feuille de la rue, loin des bordures
+    route, dalle = calme(np.arange(-xk, xk - 5.4, 0.5), 5.5, 9.0), calme(np.arange(8.5, 9.6, 0.25), 3.9, 7.7)
+    lu(-xo, 455.0, xe, porte_y, 0.0, route); lu(-Z.ESP_X, 600.0, Z.ESP_X, Z.ESP_Y1, SLAB_H, dalle)
+    for s, x in ((-1, xo), (1, xe)): a, b = sorted((s * Z.BOUCHE, s * x)); lu(a, Z.NORD_Y, b, porte_y, SLAB_H, dalle)
     # les platanes des deux côtés de l'église (mêmes tirages que dans l'autre paquet : mêmes houppiers), le nord de sa grille, le mobilier
     V = ReliefRenvoi(O, (1, 1, 1), RENVOI, rebond); H = PL.Houppiers(O); G.grille(V, lambda *a, **k: None); V = trancher(V, 'y', G.GRILLE_Y1 - 1.0)[1]
     for cote in (-1, 1):
