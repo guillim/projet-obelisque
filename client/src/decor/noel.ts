@@ -5,7 +5,7 @@ import { elargir, fenetrer } from './fenetre';
 import * as THREE from 'three';
 import { groundAt, STATICS } from '@shared/world';
 import { CHALET_R, cerclesNoel, SAPIN, traineau } from '@shared/noel';
-import { OCCULTE } from './devant';
+import { inscrire, OCCULTE } from './devant';
 import { basculerNeige, NEIGE, nu, preparerNeige } from '../neige';
 import { colored, rng, vcFlat, vcSmooth } from './outils';
 import { CIEL_NOEL, peindreCiel } from './ciel-nuit';
@@ -76,11 +76,14 @@ function* fondre(l: THREE.BufferGeometry[]): Generator<void, THREE.BufferGeometr
  *  le programme est demandé dès le début du noir. T456 : posés dans la scène au chargement, ils faisaient lier trois programmes que ni la
  *  place, ni la nuit, ni Noël ne dessinaient (l'équipement, fait après l'inscription à la trame du décor, a une autre clé). */
 function amorce(): THREE.InstancedMesh {
-  const g = colored([[new THREE.PlaneGeometry(0.001, 0.001).translate(0, -50, 0), 0]]), t = new THREE.InstancedMesh(g, nu(vcFlat), 1);
+  const g = colored([[new THREE.PlaneGeometry(0.001, 1), 0]]), t = new THREE.InstancedMesh(g, nu(vcFlat), 1);
   t.setColorAt(0, new THREE.Color(0)); return t;
 }
 function* construction(scene: THREE.Scene, compiler: [THREE.WebGLRenderer, THREE.Camera] | null): Generator<void, void> {
-  if (compiler) { compiler[0].compile(amorce(), compiler[1], scene); yield; }
+  if (compiler) {   // les deux variantes du décor : l'équipement posé au changement de monde n'en lie plus après le noir
+    const t = amorce(), m = t.material as THREE.Material; inscrire(t);
+    for (const on of [true, false]) { m.userData.trame = on; compiler[0].compile(t, compiler[1], scene); yield; }
+  }
   yield* relever();
   const voute = scene.getObjectByName('ciel') as THREE.Mesh | undefined;
   const { tex } = yield* peindreCiel(CIEL_NOEL); yield;   // T430 : heure bleue, étoiles, aurore (decor/ciel-nuit.ts)
