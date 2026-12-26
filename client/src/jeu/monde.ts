@@ -93,7 +93,7 @@ renderer.shadowMap.enabled = true;
 /** T472 : programmes déjà dessinés une fois (l'essai de la carte graphique, puis les lots de boucle.ts). */
 export const dessines = new Set<unknown>();
 // T444 : le montage rend la main entre deux unités (`await` au premier niveau du module : les modules suivants attendent celui-ci)
-export const world = await derouler(monterScene(renderer, TEST ? undefined : s => new Promise(tot => { renderer.setSize(innerWidth, innerHeight, false); essayerGraphique(renderer, s, dessines, tot).then(graphique).catch(e => console.error(e)); }))), scene = world.scene;
+export const world = await derouler(monterScene(renderer, TEST ? undefined : s => new Promise(tot => { renderer.setSize(innerWidth, innerHeight, false); essayerGraphique(renderer, s, dessines, tot).then(graphique).catch(e => console.error(e)).finally(tot); }))), scene = world.scene;
 performance.mark('obelisque:scene');
 // T191 : plan lointain à 1 600 m (1 200 avant) : du fond d'une zone (jusqu'à 610 m de l'obélisque), la voûte du ciel (rayon 900) et l'horizon
 // du côté opposé sortaient du champ et laissaient un trou noir au-dessus de la place

@@ -106,15 +106,16 @@ export async function envoyerTextures(renderer: THREE.WebGLRenderer, objets: Des
   let k = 0, t0 = performance.now();
   for (const x of l) { renderer.initTexture(x); fait(++k / l.size); if (performance.now() - t0 > TRANCHE_MS) { await pause(); t0 = performance.now(); } }
 }
-const LOT_OCTETS = 1.5e6, LOT_OBJETS = 24;
-/** Coupe `objets` en lots d'un poids voisin (tampons encore à envoyer). */
-export function enLots(objets: Dessinable[]): Set<THREE.Object3D>[] {
-  const lots: Set<THREE.Object3D>[] = [], geos = new Set<THREE.BufferGeometry>(); let lot = new Set<THREE.Object3D>(), poids = 0;
+const LOT_OCTETS = 1.5e6, LOT_OBJETS = 24, LOT_TEXTE = 150;
+/** Coupe `objets` en lots d'un poids voisin (tampons encore à envoyer) ; `texte` (T472) : milliers de caractères des programmes qu'un objet
+ *  est le premier à dessiner (sur une carte lente, 11 programmes d'un coup tenaient le fil 2,8 s, sans nouvelle de l'avancement). */
+export function enLots(objets: Dessinable[], texte: (o: Dessinable) => number = () => 0): Set<THREE.Object3D>[] {
+  const lots: Set<THREE.Object3D>[] = [], geos = new Set<THREE.BufferGeometry>(); let lot = new Set<THREE.Object3D>(), poids = 0, lu = 0;
   for (const o of objets) {
-    const g = o.geometry; let p = 0;
+    const g = o.geometry, n = texte(o); let p = 0;
     if (g?.attributes && !geos.has(g)) { geos.add(g); for (const a of Object.values(g.attributes)) p += (a as THREE.BufferAttribute).array?.byteLength ?? 0; p += g.index?.array.byteLength ?? 0; }
-    if (lot.size && (poids + p > LOT_OCTETS || lot.size >= LOT_OBJETS)) { lots.push(lot); lot = new Set(); poids = 0; }
-    lot.add(o); poids += p;
+    if (lot.size && (poids + p > LOT_OCTETS || lot.size >= LOT_OBJETS || (n > 0 && lu + n > LOT_TEXTE))) { lots.push(lot); lot = new Set(); poids = lu = 0; }
+    lot.add(o); poids += p; lu += n;
   }
   if (lot.size) lots.push(lot);
   return lots;
@@ -134,19 +135,24 @@ export async function graphiqueFini(renderer: THREE.WebGLRenderer, patience = 50
 }
 /** Les programmes liés des matières de `objets` (variantes du décor comprises), et leur poids. La carte prépare chacun à son premier
  *  dessin ; le temps qu'elle y met suit la longueur du texte (en milliers de caractères : 96 % des écarts entre lots en rendu logiciel). */
+const textes = new WeakMap<object, number>();
 function programmesDe(renderer: THREE.WebGLRenderer, objets: Iterable<THREE.Object3D>): Map<unknown, number> {
-  const gl = renderer.getContext(), l = new Map<unknown, number>(), taille = (s: WebGLShader) => (gl.getShaderSource(s)?.length ?? 0) / 1000;
+  const gl = renderer.getContext(), l = new Map<unknown, number>();
   for (const o of objets) for (const m of matieres(o as Dessinable)) for (const x of (renderer.properties.get(m) as { programs?: Map<string, unknown> }).programs?.values() ?? []) {
-    const p = x as { vertexShader: WebGLShader; fragmentShader: WebGLShader }; if (!l.has(p)) l.set(p, taille(p.vertexShader) + taille(p.fragmentShader)); }
+    const p = x as { vertexShader: WebGLShader; fragmentShader: WebGLShader };
+    if (!textes.has(p)) textes.set(p, [p.vertexShader, p.fragmentShader].reduce<number>((s, y) => s + (gl.getShaderSource(y)?.length ?? 0) / 1000, 0));
+    l.set(p, textes.get(p)!);
+  }
   return l;
 }
 const somme = (l: Map<unknown, number>): number => { let s = 0; for (const x of l.values()) s += x; return s; };
 /** L'image forcée de `prechauffer`, lot par lot, dans les deux variantes du décor. `dessines` : programmes déjà dessinés une fois.
  *  `fait` (T472) : part des objets passés, part du poids des programmes neufs dessinée, et ce poids. */
 export async function chaufferEnLots(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, objets: Dessinable[], trame: <T>(f: () => T) => T, pause: Pause, dessines: Set<unknown>, fait: (objets: number, programmes: number, poids: number) => void): Promise<Chauffe> {
-  const lots = enLots(objets), t0 = performance.now(), neufs = programmesDe(renderer, objets); let c: Chauffe = { programmes: 0, textures: 0, geometries: 0, ms: 0 }, vus = 0;
+  const t0 = performance.now(), neufs = programmesDe(renderer, objets), pris = new Set<unknown>(dessines); let c: Chauffe = { programmes: 0, textures: 0, geometries: 0, ms: 0 }, vus = 0;
   for (const p of dessines) neufs.delete(p);
   const poids = somme(neufs); fait(0, 0, poids);
+  const lots = enLots(objets, o => { let s = 0; for (const [p, n] of programmesDe(renderer, [o])) if (!pris.has(p)) { pris.add(p); s += n; } return s; });
   for (const lot of lots) {
     trame(() => prechauffer(renderer, scene, camera, lot)); await pause();
     c = prechauffer(renderer, scene, camera, lot); await graphiqueFini(renderer);
@@ -159,7 +165,7 @@ export async function chaufferEnLots(renderer: THREE.WebGLRenderer, scene: THREE
 /** T472 : la carte graphique essayée tôt, sur les premiers objets du décor (leur préparation n'est plus à faire ensuite). `poids` : des
  *  programmes dessinés ; `filMs` : temps pris au fil principal par ces dessins ; `carteMs` : temps de la carte ensuite. */
 export interface Essai { programmes: number; poids: number; lienMs: number; filMs: number; carteMs: number }
-/** Le montage attend l'essai TOT_MS au plus après l'envoi des dessins (`tot`) : une carte rapide est jugée sans qu'il gêne la mesure, une
+/** Le montage attend l'essai TOT_MS au plus après l'envoi des dessins (`tot`, que l'appelant appelle aussi à la fin) : une carte rapide est jugée sans qu'il gêne la mesure, une
  *  carte lente finit pendant qu'il continue. Null : rien à mesurer, ou pas de réponse. */
 const TOT_MS = 150;
 export async function essayerGraphique(renderer: THREE.WebGLRenderer, scene: THREE.Scene, dessines: Set<unknown>, tot: () => void, patience = 15000): Promise<Essai | null> {
@@ -176,7 +182,7 @@ export async function essayerGraphique(renderer: THREE.WebGLRenderer, scene: THR
     const carteMs = await graphiqueFini(renderer, patience);
     for (const p of l.keys()) dessines.add(p);
     return l.size && carteMs !== null ? { programmes: l.size, poids: somme(l), lienMs: t1 - t0, filMs: t2 - t1, carteMs } : null;
-  } finally { clearTimeout(garde); tot(); }
+  } finally { clearTimeout(garde); }
 }
 
 /**

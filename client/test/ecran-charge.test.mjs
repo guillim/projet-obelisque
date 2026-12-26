@@ -76,6 +76,11 @@ describe('T458 : avancement', () => {
     EC.avancer(0.9, 'sol', 2); expect(reste()).toBe('encore quelques secondes');
     EC.avancer(0.95, 'sol', null); expect(reste()).toBe('');
   });
+  it('T472 : plus long que prévu, l\'écran l\'avoue six secondes avec le nouveau temps, puis le compte reprend', () => {
+    passer(1000); EC.avancer(0.2, 'sol', 9); EC.avancer(0.3, 'sol', 18, true); expect(reste()).toBe('On avait vu trop court : encore 18 s environ');
+    passer(3000); EC.avancer(0.4, 'sol', 15); expect(reste()).toBe('On avait vu trop court : encore 15 s environ');
+    passer(3500); EC.avancer(0.5, 'sol', 12); expect(reste()).toBe('encore 12 s environ'); EC.avancer(0.6, 'sol', 13); expect(reste()).toBe('encore 12 s environ');
+  });
   it('page seule : le dessin commence, la barre se tait ; le jeu arrivé, il ne démarre plus seul ; écran retiré, plus rien ne tourne', () => {
     passer(12000); const p = posees(); expect(p).toBeGreaterThan(4); expect(p).toBeLessThan(pieces.length / 2); expect(larg()).toBe(0);
     c.style.display = 'none'; passer(1600); expect(minuteries.some(m => m.actif)).toBe(false);

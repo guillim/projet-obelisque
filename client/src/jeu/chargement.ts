@@ -76,11 +76,11 @@ let enCours = '', fini = false, dernierPas = t(), minuterie = 0;
 export const durees = (): Record<string, number> => suivi.durees();
 
 // Quand les paquets seront arrivés : octets reçus (Resource Timing : un fichier compte à sa fin) et vitesse à laquelle ils viennent ; avant
-// le premier, celle de la page. À la visite suivante le téléphone les a gardés : rien à attendre tant que le réseau n'en apporte pas.
+// le premier, celle de la page, un peu moins vite (les fichiers s'attendent l'un l'autre). À la visite suivante le téléphone les a gardés : rien à attendre tant que le réseau n'en apporte pas.
 export function finReseau(now: number, l: readonly { startTime: number; responseEnd: number; encodedBodySize: number }[], debitPage: number, garde: boolean): number {
   const o = l.reduce((s, x) => s + x.encodedBodySize, 0), reste = PAQUETS_OCTETS * 0.98 - o; if (reste <= 0 || (garde && l.length < 2)) return now;
   const debut = Math.min(...l.map(x => x.startTime)), fin = Math.max(...l.map(x => x.responseEnd));
-  if (o < 3e5) return debitPage > 0 ? now + PAQUETS_OCTETS / debitPage : -1;
+  if (o < 3e5) return debitPage > 0 ? now + PAQUETS_OCTETS / (0.7 * debitPage) : -1;
   const v = o / Math.max(1, fin - debut), prevu = fin + reste / v;
   // plus rien depuis longtemps à cette vitesse-là : elle est retombée
   return now - fin > 1000 + 1.5e6 / v ? now + reste * (now - debut) / o : Math.max(prevu, now + 200);
@@ -94,7 +94,7 @@ function peindre(): void {
   if (fini || BLOC) return;
   const now = t(); regarderReseau(now); const l = suivi.lire(now), d = annonces[annonces.length - 1];
   if (l.plusLong) rallonge = Math.round(now);
-  if (!d || now - d[0] > 1000 || l.plusLong) annonces.push([Math.round(now), +l.part.toFixed(3), l.resteS]);
+  if (!d || now - d[0] > 1000 || l.plusLong || (d[2] === null && l.resteS !== null)) annonces.push([Math.round(now), +l.part.toFixed(3), l.resteS]);
   avancer(l.part, l.etape, l.resteS, l.plusLong);
 }
 // Rend la main. Une image n'est attendue (elle coûte jusqu'à 16 ms) que si la dernière date de plus de PEINT_MS ; onglet caché, aucune
@@ -123,9 +123,10 @@ export function fait(f: number): void { dernierPas = t(); suivi.fraction(enCours
  *  rapide y passe ; dans une petite image, sans rien d'autre à faire, elle va plus vite que pendant les lots (ESSAI_PETIT). LIEN_MS :
  *  liaison au barème, par millier de caractères (mesurable là où le compilateur travaille à part). */
 export let essai: Essai | null = null;
-const ESSAI_FIL_MS = 85, ESSAI_CARTE_MS = 40, ESSAI_PETIT = 1.7, LIEN_MS = 0.2;
+const ESSAI_FIL_MS = 85, ESSAI_CARTE_MS = 40, ESSAI_PETIT = 1.55, LIEN_MS = 0.2;
 export function graphique(e: Essai | null): void {
-  essai = e; if (e) suivi.graphique((Math.max(0, e.filMs - ESSAI_FIL_MS * suivi.fil('bareme')) + Math.max(0, e.carteMs - ESSAI_CARTE_MS)) * ESSAI_PETIT / e.poids, e.lienMs / e.poids / LIEN_MS);
+  // l'annonce en dépend : la prochaine pause la montre sans attendre
+  essai = e; peint = -Infinity; if (e) suivi.graphique((Math.max(0, e.filMs - ESSAI_FIL_MS * suivi.fil('bareme')) + Math.max(0, e.carteMs - ESSAI_CARTE_MS)) * ESSAI_PETIT / e.poids, e.lienMs / e.poids / LIEN_MS);
 }
 export const prixCarte = (): number | null => suivi.prixPaye(0);
 /** Lots de l'unité en cours : part des objets, part des programmes neufs dessinée, et leur poids. */

@@ -92,7 +92,7 @@ export class Avancement {
   /** À lire régulièrement ; `t` : ms depuis l'ouverture de la page. */
   lire(t: number): Lecture {
     const r = this.reste(t), dt = Math.max(0, t - this.avant), cible = t / (t + r), pas = (1 - this.part) * Math.min(1, dt / Math.max(1, r + dt)); this.avant = t;
-    this.part = Math.min(PLAFOND_PART, Math.max(this.part + pas * (cible < this.part ? 1 : 0), this.part + (cible - this.part) * Math.min(1, dt / 300)));
+    this.part = Math.min(PLAFOND_PART, Math.max(this.part + pas * (cible < this.part ? 1 : 0), this.part + (cible - this.part) * (r > 0 ? Math.min(1, dt / 300) : 1)));
     if (!this.connu()) return { part: this.part, etape: this.etape, resteS: null, plusLong: false };
     let plusLong = false;
     if (this.affiche === null) this.affiche = r;
