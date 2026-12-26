@@ -42,10 +42,10 @@ export function makeTrotts(): Trott[] {
 }
 /** Les engins du parc, absents tant que le jardin est fermé (`veillerZone`). */
 export const makeParc = (): Trott[] => rondsParc().map((rond, i) => { const [genre, x, y, h] = PARC[i]; return { x, y, h, x0: x, y0: y, h0: h, prise: false, rond, genre, absente: true }; });
-/** Un engin posé dont la zone s'ouvre paraît à sa place ; elle se ferme : il y rentre, ou s'en va si sa place est dedans. */
-export function veillerZone(t: Trott): void {
-  if (t.prise || (!t.absente && dansAire(t.x, t.y, 0))) return;
-  const ici = dansAire(t.x0, t.y0, 0);
+/** Un engin posé dont la zone s'ouvre paraît à sa place (`ferme` : le jardin d'hiver n'en a pas) ; elle se ferme : il y rentre, ou s'en va si sa place est dedans. */
+export function veillerZone(t: Trott, ferme = false): void {
+  if (t.prise || (!ferme && !t.absente && dansAire(t.x, t.y, 0))) return;
+  const ici = !ferme && dansAire(t.x0, t.y0, 0);
   if (ici) { t.absente = false; rendre(t, chezElle(t)); } else if (!t.absente) { t.absente = true; poserRonds([t.rond], false); }
 }
 const TOURS = SCOOTERS.map(s => s[2]);

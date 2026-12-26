@@ -86,6 +86,7 @@ const STEPS = [
   { name: 'drift', cmd: node('drift') },   // frein à main, dérapage, tonneau
   { name: 'playa', cmd: node('playa') },   // nuit de fête : éléphants, feu d'artifice
   { name: 'noel', cmd: node('noel') },   // monde de Noël : passage, patins, skis, scooter, biathlon
+  { name: 'stade', cmd: node('stade') },   // stade de biathlon des Tuileries : épreuves, relief, budgets, scooter dans la boucle
   { name: 'parc', cmd: node('parc') },   // jardin au doigt : sprint, réverbères, moto-cross, quad, rosalie, vélo
   { name: 'foire', cmd: node('foire') },   // foire des Tuileries : roue, autos tamponneuses, grand huit
   { name: 'moto', cmd: node('moto') },   // roue arrière, roue avant, pilote

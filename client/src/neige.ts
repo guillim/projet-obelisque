@@ -78,7 +78,8 @@ export const GLACE_SOL = `
 	}
 #endif
 `;
-/** Copie d'un matériau où la neige ne prend pas, avec le même programme. */
+/** Copie d'un matériau où la neige ne prend pas, avec le même programme. Née pendant que son modèle portait la variante tramée (decor/devant.ts), elle
+ *  la gardait pour toujours : elle part de l'ordinaire et suit la règle pour son compte. */
 export function nu<M extends THREE.Material>(m: M): M {
   // T456 : la trame du décor (devant.ts) est lue sur la copie, clé et texte ensemble ; avec `m`, une copie faite ou compilée pendant que
   // l'original était tramé gardait la clé d'une variante et le texte de l'autre

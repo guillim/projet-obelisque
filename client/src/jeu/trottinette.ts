@@ -167,7 +167,7 @@ export function pasTrotts(): void {
     const t = trotts[i], g = glisses[i];
     g.x *= 0.85; g.y *= 0.85;
     if (t.prise) continue;
-    veillerZone(t); if (t.absente) continue;
+    veillerZone(t, t.genre > 0 && enNoel()); if (t.absente) continue;
     for (let c = 0; c < allCarStates.length; c++) {
       const x = t.x, y = t.y;
       if (c >= allCarStates.length - ai.length && ai[c - (allCarStates.length - ai.length)].gone > 0) continue;

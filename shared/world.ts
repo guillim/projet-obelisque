@@ -103,7 +103,13 @@ export const DIR_ISLETS: [number, number][][] = PARIS_DIR_ISLETS.filter(p => {
   return n > 0 && dup < n * 0.3 && out === 0;
 });
 // Hauteur du sol au point (x, y) : dallage surélevé ou chaussée (0).
+let relief: ((x: number, y: number) => number) | null = null;
+/** Relief au-delà du mur est (les buttes de neige du stade des Tuileries, monde de Noël ; null : aucun). Posé par le client, jamais par un serveur ni un test de la place. */
+export const poserRelief = (f: typeof relief): void => { relief = f; };
+/** Le même, nul ailleurs : ce que la caméra ajoute à sa hauteur. */
+export const reliefEn = (x: number, y: number): number => (relief !== null && x > 106.5 ? relief(x, y) : 0);
 export function groundAt(x: number, y: number): number {
+  if (relief !== null && x > 106.5) return relief(x, y);
   const s = surfaceAt(x, y);
   if (s === 'island' || s === 'block' || s === 'walk') return SLAB_H;
   for (let i = 0; i < DIR_ISLETS.length; i++) if (inPoly(DIR_ISLETS[i], x, y)) return SLAB_H;

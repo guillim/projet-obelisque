@@ -2,7 +2,7 @@
 // fusionnées en deux maillages (facettes, lisse) avec les matières communes ; la neige du dessus vient de la matière (neige.ts).
 import * as THREE from 'three';
 import { groundAt } from '@shared/world';
-import { BONSHOMMES, CHALETS, plaques, PORTES, poste, SAPIN, STAND, surTrace, TOUR_M } from '@shared/noel';
+import { BONSHOMMES, CHALETS, plaques, PORTES, SAPIN, STAND, surTrace, TOUR_M } from '@shared/noel';
 import { PLAQUE_R } from '@shared/biathlon';
 import { box, colored, cyl, rng, type Part } from './outils';
 import { mipsDecoupe } from './feuillage';
@@ -13,9 +13,9 @@ export type Lueur = { d: [number, number, number, number, number] } | { q: THREE
 export interface Objets { facettes: THREE.BufferGeometry[]; lisses: THREE.BufferGeometry[]; lampes: Lampe[]; lueurs: Lueur[] }
 
 const ROUGE = 0xb3141f, OR = 0xe0a83a, VERT = 0x17573a, BLANC = 0xe6ecf4, BOIS = 0x6d4426, BOIS2 = 0x54331c, GUIRLANDE = [0xff5a3c, 0xffc35a, 0x5ae08a, 0x5aa8ff, 0xff7ad0];
-const boulette = (r: number, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => (r < 0.15 ? new THREE.IcosahedronGeometry(r, 0) : new THREE.SphereGeometry(r, 7, 5)).scale(sx, sy, sz).translate(x, y, z);
-const pose = (g: THREE.BufferGeometry, x: number, y: number, z: number, ry = 0) => g.applyMatrix4(new THREE.Matrix4().makeRotationY(ry)).translate(x, y, z);
-const cone = (r: number, h: number, s: number, x = 0, y = 0, z = 0) => new THREE.ConeGeometry(r, h, s).translate(x, y, z);
+export const boulette = (r: number, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => (r < 0.15 ? new THREE.IcosahedronGeometry(r, 0) : new THREE.SphereGeometry(r, 7, 5)).scale(sx, sy, sz).translate(x, y, z);
+export const pose = (g: THREE.BufferGeometry, x: number, y: number, z: number, ry = 0) => g.applyMatrix4(new THREE.Matrix4().makeRotationY(ry)).translate(x, y, z);
+export const cone = (r: number, h: number, s: number, x = 0, y = 0, z = 0) => new THREE.ConeGeometry(r, h, s).translate(x, y, z);
 /** Câble à trois pans qui suit des points. */
 function cable(pts: THREE.Vector3[], r: number): THREE.BufferGeometry { return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, r, 3); }
 /** Guirlande tendue entre deux points, avec sa flèche ; pose ses lampes. */
@@ -213,30 +213,32 @@ function piste(o: Objets): void {
 /** Plaques blanches qui recouvrent mes cibles touchées, puis bagues claires du tir couché (elles ne laissent voir que le petit point noir qui compte) :
  *  rang du premier sommet dans la géométrie rendue, sommets par plaque, sommets des cinq bagues. */
 export interface Caches { geo: THREE.BufferGeometry; n: number; bagues: number }
-function stand(o: Objets): Caches {
-  const f: Part[] = [], l: Part[] = [], zc = -STAND.y1, z = groundAt(STAND.x, STAND.y1), zt = groundAt(STAND.x, STAND.y0), r = rng(8);
+/** Le stand de la place, ou celui du stade des Tuileries : `n` postes, le mien au rang `moi`, à l'abscisse x ; `sol` : hauteur du sol, donnée ou lue. */
+export function stand(o: Objets, L: { x: number; y0: number; y1: number; n: number; moi: number; sol?: number } = { x: STAND.x, y0: STAND.y0, y1: STAND.y1, n: 5, moi: 2 }): Caches {
+  const f: Part[] = [], l: Part[] = [], zc = -L.y1, z = L.sol ?? groundAt(L.x, L.y1), zt = L.sol ?? groundAt(L.x, L.y0), r = rng(8), mi = L.x + ((L.n - 1) / 2 - L.moi) * STAND.pas, large = L.n * STAND.pas + 0.6, dx = L.x - STAND.x, B = Math.round(large / 2 / 1.35 + 0.6);
+  const poste = (i: number) => L.x + (i - L.moi) * STAND.pas, cibles = (i: number) => plaques(i - L.moi + 2).map(([x, h]): [number, number] => [x + dx, h]);
   // butte de neige derrière les cibles, boudins
-  for (let k = 0; k < 13; k++) { const x = STAND.x + (k - 6) * 1.35, R = 1.15 + r() * 0.45; l.push([new THREE.SphereGeometry(R, 9, 6).scale(1.15, 1.05 + r() * 0.35, 0.8).translate(x, z - 0.15, zc - 1.6 - r() * 0.5), BLANC]); }
-  for (let i = 0; i < 5; i++) {
+  for (let k = 0; k <= 2 * B; k++) { const x = mi + (k - B) * 1.35, R = 1.15 + r() * 0.45; l.push([new THREE.SphereGeometry(R, 9, 6).scale(1.15, 1.05 + r() * 0.35, 0.8).translate(x, z - 0.15, zc - 1.6 - r() * 0.5), BLANC]); }
+  for (let i = 0; i < L.n; i++) {
     const X = poste(i), t = (g: THREE.BufferGeometry, c: number, q = f) => q.push([g, c]);
     t(box(2.62, 0.52, 0.06, X, z + 1.05, zc - 0.04), 0xf0f3f8); t(box(2.74, 0.05, 0.12, X, z + 1.335, zc - 0.04), 0x20262e); t(box(2.74, 0.05, 0.12, X, z + 0.765, zc - 0.04), 0x20262e); for (const s of [-1, 1]) t(box(0.07, 1.36, 0.1, X + s * 1.34, z + 0.68, zc - 0.04), 0x20262e);
-    t(box(0.62, 0.42, 0.05, X, z + 1.68, zc - 0.05), [ROUGE, 0x1d4f9c, OR, 0x1d6b43, 0x6a2c86][i]);
+    t(box(0.62, 0.42, 0.05, X, z + 1.68, zc - 0.05), [ROUGE, 0x1d4f9c, OR, 0x1d6b43, 0x6a2c86, 0x1f7f8c, 0xb8541a, 0x3a3f4a][i]);
     // chiffre du poste, en barres
-    const seg = [[1, 4], [0, 1, 6, 5, 3], [0, 1, 6, 4, 3], [2, 6, 1, 4], [0, 2, 6, 4, 3]][i], S: [number, number, number, number][] = [[0, 0.13, 0.15, 0.04], [0.07, 0.07, 0.04, 0.13], [-0.07, 0.07, 0.04, 0.13], [0, -0.13, 0.15, 0.04], [0.07, -0.07, 0.04, 0.13], [-0.07, -0.07, 0.04, 0.13], [0, 0, 0.15, 0.04]];
+    const seg = [[1, 4], [0, 1, 6, 5, 3], [0, 1, 6, 4, 3], [2, 6, 1, 4], [0, 2, 6, 4, 3], [0, 2, 3, 4, 5, 6], [0, 1, 4], [0, 1, 2, 3, 4, 5, 6]][i], S: [number, number, number, number][] = [[0, 0.13, 0.15, 0.04], [0.07, 0.07, 0.04, 0.13], [-0.07, 0.07, 0.04, 0.13], [0, -0.13, 0.15, 0.04], [0.07, -0.07, 0.04, 0.13], [-0.07, -0.07, 0.04, 0.13], [0, 0, 0.15, 0.04]];
     for (const k of seg) { const [a, b, w, h] = S[k]; t(box(w, h, 0.02, X + a, z + 1.68 + b, zc - 0.015), 0xffffff); }
-    for (const [x, h] of plaques(i)) t(new THREE.CircleGeometry(0.175, 20).translate(x, z + h, zc + 0.0), 0x0b0d11);
+    for (const [x, h] of cibles(i)) t(new THREE.CircleGeometry(0.175, 20).translate(x, z + h, zc + 0.0), 0x0b0d11);
     // tapis de tir, support de carabine, fanion
-    t(box(1.25, 0.05, 2.1, X, zt + 0.05, -STAND.y0 + 0.55), 0x1f4a38); t(box(1.25, 0.055, 0.08, X, zt + 0.05, -STAND.y0 - 0.46), OR);
-    for (const s of [-1, 1]) t(box(0.05, 0.8, 0.05, X + 1.38, zt + 0.4, -STAND.y0 + s * 0.25), 0x5d6470); t(box(0.06, 0.05, 0.6, X + 1.38, zt + 0.8, -STAND.y0), 0x5d6470);
-    t(cyl(0.015, 0.018, 1.5, 5, X - 1.4, zt + 0.75, -STAND.y0 - 0.9), 0xd8dde6); t(box(0.32, 0.16, 0.012, X - 1.24, zt + 1.4, -STAND.y0 - 0.9), 0xff7a1c);
-    for (const s of [-1, 1]) for (let k = 1; k < 9; k++) l.push([boulette(0.11, X + s * 1.4, z + 0.02, -STAND.y0 - 1.2 - k * (STAND.y1 - STAND.y0 - 3) / 9, 1.2, 0.8, 1.2), BLANC]);
+    t(box(1.25, 0.05, 2.1, X, zt + 0.05, -L.y0 + 0.55), 0x1f4a38); t(box(1.25, 0.055, 0.08, X, zt + 0.05, -L.y0 - 0.46), OR);
+    for (const s of [-1, 1]) t(box(0.05, 0.8, 0.05, X + 1.38, zt + 0.4, -L.y0 + s * 0.25), 0x5d6470); t(box(0.06, 0.05, 0.6, X + 1.38, zt + 0.8, -L.y0), 0x5d6470);
+    t(cyl(0.015, 0.018, 1.5, 5, X - 1.4, zt + 0.75, -L.y0 - 0.9), 0xd8dde6); t(box(0.32, 0.16, 0.012, X - 1.24, zt + 1.4, -L.y0 - 0.9), 0xff7a1c);
+    for (const s of [-1, 1]) for (let k = 1; k < 9; k++) l.push([boulette(0.11, X + s * 1.4, z + 0.02, -L.y0 - 1.2 - k * (L.y1 - L.y0 - 3) / 9, 1.2, 0.8, 1.2), BLANC]);
     o.lampes.push({ x: X, y: z + 2.2, z: zc + 0.35, c: 0xeaf2ff, k: -1 });
     o.lueurs.push({ q: [new THREE.Vector3(X - 1.3, z + 0.79, zc - 0.005), new THREE.Vector3(X + 1.3, z + 0.79, zc - 0.005), new THREE.Vector3(X - 1.3, z + 1.31, zc - 0.005), new THREE.Vector3(X + 1.3, z + 1.31, zc - 0.005)], c: 0xdfeaff, a: 0.38 });
   }
-  f.push([box(14.6, 0.09, 0.09, STAND.x, z + 2.3, zc + 0.3), 0x2a3038]); for (const s of [-1, 1]) f.push([box(0.1, 2.3, 0.1, STAND.x + s * 7.25, z + 1.15, zc + 0.3), 0x2a3038]);
-  o.lueurs.push({ d: [STAND.x, STAND.y0, 7.5, 0xbcd4ff, 0.4] }, { d: [STAND.x, STAND.y1 - 2, 7, 0xcfe0ff, 0.4] });
+  f.push([box(large, 0.09, 0.09, mi, z + 2.3, zc + 0.3), 0x2a3038]); for (const s of [-1, 1]) f.push([box(0.1, 2.3, 0.1, mi + s * large / 2, z + 1.15, zc + 0.3), 0x2a3038]);
+  o.lueurs.push({ d: [mi, L.y0, large / 2, 0xbcd4ff, 0.4] }, { d: [mi, L.y1 - 2, large / 2, 0xcfe0ff, 0.4] });
   o.facettes.push(colored(f)); o.lisses.push(colored(l));
-  const caches = colored(plaques(2).map(([x, h]): Part => [new THREE.CircleGeometry(0.19, 20).translate(x, z + h, zc + 0.016), 0xf4f7fb]).concat(plaques(2).map(([x, h]): Part => [new THREE.RingGeometry(PLAQUE_R[1] - 0.005, 0.158, 24, 1).translate(x, z + h, zc + 0.008), 0xf4f7fb]))); const cc = caches.attributes.color.array as Float32Array; for (let i = 0; i < cc.length; i++) cc[i] *= 1.9; const bagues = new THREE.RingGeometry(0.1, 0.2, 24, 1).toNonIndexed().attributes.position.count * 5; return { geo: caches, n: (caches.attributes.position.count - bagues) / 5, bagues };
+  const caches = colored(cibles(L.moi).map(([x, h]): Part => [new THREE.CircleGeometry(0.19, 20).translate(x, z + h, zc + 0.016), 0xf4f7fb]).concat(cibles(L.moi).map(([x, h]): Part => [new THREE.RingGeometry(PLAQUE_R[1] - 0.005, 0.158, 24, 1).translate(x, z + h, zc + 0.008), 0xf4f7fb]))); const cc = caches.attributes.color.array as Float32Array; for (let i = 0; i < cc.length; i++) cc[i] *= 1.9; const bagues = new THREE.RingGeometry(0.1, 0.2, 24, 1).toNonIndexed().attributes.position.count * 5; return { geo: caches, n: (caches.attributes.position.count - bagues) / 5, bagues };
 }
 
 /** Tous les objets, par morceaux. */

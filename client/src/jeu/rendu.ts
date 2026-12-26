@@ -47,7 +47,7 @@ import { enNoel, majNoel } from '../decor/noel';
 import { horsDevant } from '../decor/devant';
 import { auPublic } from '@shared/but';
 import { BAR } from '@shared/concert';
-import { poseGlisse, poseScooter, renderNoel, vueS } from './noel';
+import { poseGlisse, poseScooter, renderNoel, scooterEnBoucle, vueS } from './noel';
 import { distantes, glisses, maTrott, poseMaTrott, poseTrottDe, trotts } from './trottinette';
 import { GENRES } from '@shared/montures';
 import { M_ROULE, poidsTrott } from '@shared/trottinette';
@@ -56,6 +56,8 @@ import { poseLever } from './vie-zones';
 import { poseRasseoir } from './rasseoir';
 import { poseSiegeDe } from './siege';
 import { vueTir } from './biathlon';
+import { champSkis, enLairSkis } from './stade';
+import { reliefEn } from '@shared/world';
 import { ENFOUI, fonduPersonne, partAuto } from '../zones/recul';
 import { viserSujet } from '../decor/efface';
 import { emporte, jumeler, regarderDevant } from '../decor/devant';
@@ -252,7 +254,7 @@ export function render(alpha: number, dt: number): void {
       }
     } else c.roll += (THREE.MathUtils.clamp(s.vf * c.yawRate * 0.006 + s.slip * 0.012, -0.16, 0.16) + c.drift.sg * c.drift.q / CHARGE_MAX * 0.3 - c.roll) * k;   // trop serré : elle se lève avant de partir en tonneau
     c.pitch += (THREE.MathUtils.clamp(c.accel * 0.0045, -0.07, 0.07) - c.pitch) * k;
-    if (i === MOTO_SLOT && enNoel()) { vueS.x = x; vueS.y = y; vueS.h = lerpAngle(c.ph, s.h, alpha); fleet.conduit(i, 0); fleet.set(i, 4000, 4000, 0); return; }   // à sa place, le scooter des neiges (noel.ts)
+    if (i === MOTO_SLOT && enNoel()) { vueS.x = x; vueS.y = y; vueS.h = lerpAngle(c.ph, s.h, alpha); fleet.conduit(i, 0); fleet.set(i, 4000, 4000, 0); const o = c.pose, z0 = o.z0 ?? o.z, p0 = o.p0 ?? o.p; vueS.tour = false; if (c.tour) scooterEnBoucle(z0 + (o.z - z0) * alpha, p0 + (o.p - p0) * alpha, o.l); return; }   // à sa place, le scooter des neiges (noel.ts)
     fleet.set(i, x, y, lerpAngle(c.ph, s.h, alpha), s.steer, c.roll, c.pitch); fleet.fond(i, partAuto(x, y)); fleet.patine(i, c.patine.k * 26);
     const o = c.pose, z0 = o.z0 ?? o.z, p0 = o.p0 ?? o.p; fleet.tour(i, z0 + (o.z - z0) * alpha, p0 + (o.p - p0) * alpha, o.l);
   });
@@ -347,17 +349,19 @@ export function render(alpha: number, dt: number): void {
     camTrott += (poidsTrott(maTrott) * (0.5 + 0.5 * Math.min(1, maTrott.v / GENRES[maTrott.genre].v)) - camTrott) * Math.min(1, dt * 3);
     const { recul: back, haut } = cadrePied(camLift, camBal, camTrott, GENRES[maTrott.genre].recul);
     camera.position.set(x - cx * back + skX * sk * cy, haut + skY * sk, -(y - cy * back) + skX * sk * cx);
+    // stade d'hiver des Tuileries : la caméra monte et descend avec la neige, sans jamais passer dessous
+    const relief = reliefEn(x, y) + enLairSkis() * 0.6; if (relief > 0) camera.position.y = Math.max(camera.position.y + relief, reliefEn(camera.position.x, -camera.position.z) + 1.1);
     // T64d : le cube ne cache pas le joueur (la caméra peut y entrer : on voit à travers de l'intérieur)
     cameraCube(camera.position, x, y, meBody.fly.alt + meBody.z, dt);
-    tmp.set(x + cx * 2, 1.5 + camLift * 0.92 + camBal * 1.6, -(y + cy * 2));
+    tmp.set(x + cx * 2, 1.5 + camLift * 0.92 + camBal * 1.6 + (relief > 0 ? relief * 0.4 + 0.6 * reliefEn(x + cx * 2, y + cy * 2) : 0), -(y + cy * 2));
     // T251 : ce qui se dresse entre la caméra et moi s'efface (decor/efface.ts)
-    viserSujet(x, meBody.fly.alt + meBody.z, -y, 0.3, 0.3);
+    viserSujet(x, meBody.fly.alt + meBody.z + relief, -y, 0.3, 0.3);
     ecarterDuMur(camera.position, tmp, x, y, cx, cy, dt);
     const dk = duoCamK(); if (dk > 0.001) { camera.position.lerp(duoCam.p, dk); tmp.lerp(duoCam.look, dk); }   // prise au sol (T28) : vue rapprochée, en fondu
     // B322 : pendant mon selfie, la caméra passe devant mon visage
     cameraSelfie(camera.position, tmp, x, y, lerpAngle(wPrev.h, walker.h, alpha), dt);
     camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16);
-    champ(cam.fov + 7 * partSprint() + (GENRES[maTrott.genre].moteur && maTrott.e ? 9 * maTrott.v / 17 : 0), dt);
+    champ(cam.fov + 7 * partSprint() + champSkis() + (GENRES[maTrott.genre].moteur && maTrott.e ? 9 * maTrott.v / 17 : 0), dt);
   }
   vueTir(); imageFoire(nowMs / 1000); if (vueFoire(dt)) people.hide(SLOT_ME);
   vueImposee?.();

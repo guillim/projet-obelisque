@@ -7,7 +7,7 @@ import { SKIS } from '@shared/glisse';
 import { N_PORTES, PORTE_DEMI, PORTES, STAND } from '@shared/noel';
 import { hypot } from '@shared/maths';   // et non Math.hypot, qui crée un tableau à chaque appel dans certains moteurs (Node 22)
 import { groundAt } from '@shared/world';
-import { cacher, enNoel, montrerPorte, petites } from '../decor/noel';
+import { cacher, choisirStand, enNoel, montrerPorte, petites } from '../decor/noel';
 import { coeur, coupDeFeu, culasse, ding, plaque } from '../audio';
 import { look, readStick } from '../input';
 import { body, camera, DT, meBody, people, SLOT_ME, walker, wPrev } from './monde';
@@ -25,11 +25,11 @@ export const pouls_ = () => b;
 const debout = () => mode === 'foot' && enNoel() && free(meBody);
 export const peutTirer = () => debout() && !T.on && presDuPoste(walker.x, walker.y) && (C.ph === 'non' || C.ph === 'fini');
 export const peutPartir = () => debout() && !T.on && presDuDepart(walker.x, walker.y) && (C.ph === 'non' || C.ph === 'fini');
-function dire(t: string, s = 2.4, bas = ''): void { msg = t; msgT = s; sous = bas; }
+export function dire(t: string, s = 2.4, bas = ''): void { msg = t; msgT = s; sous = bas; }
 /** Entraînement au tir : séries sans fin, posture et souffle au choix. */
 export const E = { on: false, souffle: false, tirs: 0, touches: 0 };
 const impacts: { a: number; e: number; ok: boolean }[] = [];
-const placer = (x: number, y: number, h: number) => { Object.assign(walker, { x, y, h, vx: 0, vy: 0 }); Object.assign(wPrev, { x, y, h }); setFootYaw(h); };
+export const placer = (x: number, y: number, h: number) => { Object.assign(walker, { x, y, h, vx: 0, vy: 0 }); Object.assign(wPrev, { x, y, h }); setFootYaw(h); };
 export function partir(): void { if (!peutPartir()) return; if (equip !== SKIS) chausser(SKIS); const p = PORTES[0]; placer(p.x, p.y, p.h); partirCourse(C); }
 /** Du menu : tout droit au départ de la course, skis aux pieds. */
 export function allerCourse(): void { if (!debout() || T.on || (C.ph !== 'non' && C.ph !== 'fini')) return; placer(PORTES[0].x, PORTES[0].y, PORTES[0].h); partir(); }
@@ -41,11 +41,22 @@ export function changerPosture(): void { if (E.on && T.on) { posture = posture =
 export function changerSouffle(): void { if (E.on) { E.souffle = !E.souffle; dire(E.souffle ? 'ESSOUFFLÉ' : 'AU CALME', 1.4); } }
 export function abandonner(): void { if (T.on) baisser(); E.on = false; C.ph = 'non'; msgT = 0; montrerPorte(null); bloquer(false); }
 export const enJoue = () => { if (peutTirer()) sEntrainer(); };
+/** Où l'on tire : sur la place, ou au stade des Tuileries (stade.ts), qui veut savoir combien de plaques restent debout. */
+const POSTE = { x: STAND.x, y: STAND.y0 }; let retour: ((manque: number) => void) | null = null;
+/** Une série au stand du stade. */
+export function serie(p: Posture, x: number, y: number, fin: (manque: number) => void): void { choisirStand(1); POSTE.x = x; POSTE.y = y; retour = fin; epauler(p); pouce = true; }
+/** La pression du duel (0 à 1) : le cœur reste haut et la carabine tremble. */
+export const setPression = (p: number) => { T.presse = p; };
+export const ballesRestantes = () => T.balles;
+let pouce = false; const REPOSE = { x: 0, y: 0 };
+/** Avant le départ d'une course du stade, les skis attendent. */
+let gele = false; export const geler = (on: boolean) => { gele = on; };
 function epauler(p: Posture): void {
+  if (!retour) { choisirStand(0); POSTE.x = STAND.x; POSTE.y = STAND.y0; }
   cote = cote < 0 ? 1 : -1; epaule(T, p, cote); impacts.length = 0; setEpaulee(true); coupure = 0; attente = false; petites(p === 1); look.dx = look.dy = 0; tombe = -1; for (let k = 0; k < 5; k++) cacher(k, false);
-  placer(STAND.x, STAND.y0, Math.PI / 2); dire(p === 1 ? 'TIR COUCHÉ' : 'TIR DEBOUT', 2.2, p === 1 ? 'Petites cibles : le point noir au centre' : 'Grandes cibles : tout le disque noir');
+  placer(POSTE.x, POSTE.y, Math.PI / 2); dire(p === 1 ? 'TIR COUCHÉ' : 'TIR DEBOUT', 2.2, p === 1 ? 'Petites cibles : le point noir au centre' : 'Grandes cibles : tout le disque noir');
 }
-function baisser(): void { T.on = false; attente = false; petites(false); setEpaulee(false); look.dx = look.dy = 0; }
+function baisser(): void { T.on = false; retour = null; attente = false; petites(false); setEpaulee(false); look.dx = look.dy = 0; }
 export function tirer(): void {
   if (T.on && T.cd > 0) { if (T.cd <= AVANCE) attente = true; return; }   // appui un peu en avance : la balle part dès que la carabine est prête
   attente = false;
@@ -56,16 +67,17 @@ export function tirer(): void {
 export function stepBiathlon(): void {
   if (!enNoel()) { if (T.on || C.ph !== 'non') { abandonner(); } return; }
   if (msgT > 0) msgT -= DT;
-  const v = hypot(walker.vx, walker.vy); bloquer(C.ph === 'decompte');
-  if (E.on) b += ((E.souffle ? 165 : 92) - b) * Math.min(1, DT * 1.5); else b = pouls(b, mode !== 'foot' || T.on ? 0 : equip === SKIS ? Math.min(1, v * 0.03 + 0.95 * effortSkis()) : v / 10, DT);
+  const v = hypot(walker.vx, walker.vy); bloquer(C.ph === 'decompte' || gele);
+  if (E.on) b += ((E.souffle ? 165 : 92) - b) * Math.min(1, DT * 1.5); else b = pouls(b, mode !== 'foot' || T.on ? 0 : equip === SKIS ? Math.min(1, v * 0.03 + 0.95 * effortSkis()) : v / 10, DT); if (T.on && T.presse > 0) b = Math.max(b, 100 + 40 * T.presse);
   if (mode !== 'foot' || (C.ph !== 'non' && C.ph !== 'fini' && equip !== SKIS)) { if (C.ph !== 'non' || T.on) abandonner(); return; }
   if (T.on) {
     couperSelfie();
-    if (!free(meBody)) { baisser(); E.on = false; if (C.ph === 'tir') finTir(C, manquees(T)); }
-    const s = readStick(), z = demi() / DEMI[2], k = 0.030 * DT * z, g = 0.00016 * z; viser(T, s.x * Math.abs(s.x) * k + look.dx * g, s.y * Math.abs(s.y) * k - look.dy * g, DT); look.dx = look.dy = 0; coupure = Math.min(1, coupure + DT * 3); if (attente && T.cd <= 0) tirer();
+    if (!free(meBody)) { const f = retour; baisser(); f?.(manquees(T)); E.on = false; if (C.ph === 'tir') finTir(C, manquees(T)); }
+    const st = readStick(); if (Math.abs(st.x) + Math.abs(st.y) < 0.1) pouce = false;   // arrivé en poussant le stick : il ne vise qu'une fois relâché
+    const s = pouce ? REPOSE : st, z = demi() / DEMI[2], k = 0.030 * DT * z, g = 0.00016 * z; viser(T, s.x * Math.abs(s.x) * k + look.dx * g, s.y * Math.abs(s.y) * k - look.dy * g, DT); look.dx = look.dy = 0; coupure = Math.min(1, coupure + DT * 3); if (attente && T.cd <= 0) tirer();
     battu += DT * b / 60; if (battu >= 1) { battu -= 1; coeur(0.35 + 0.65 * (b - 60) / 120); }
     if (T.fin > 1.3 && E.on) { const m = manquees(T); epauler(posture); dire(m ? `${5 - m} / 5` : 'SANS-FAUTE !', 1.8, 'Les plaques se relèvent'); if (!m) ding(true); }
-    else if (T.fin > 1.3) { const m = manquees(T); baisser(); dire(m === 0 ? 'SANS-FAUTE !' : m === 1 ? '1 MANQUÉE' : m + ' MANQUÉES'); if (m === 0) ding(true); if (C.ph === 'tir') { if (m) dire(`${m} MANQUÉE${m > 1 ? 'S' : ''}  +${m * PENALITE} s`); finTir(C, m); sous = C.tour >= TOURS ? "Suis les flèches jusqu'à l'arrivée" : 'Repars pour le tour 2 : suis les flèches'; msgT = 3; } }
+    else if (T.fin > 1.3) { const m = manquees(T), f = retour; baisser(); dire(m === 0 ? 'SANS-FAUTE !' : m === 1 ? '1 MANQUÉE' : m + ' MANQUÉES'); if (m === 0) ding(true); f?.(m); if (C.ph === 'tir') { if (m) dire(`${m} MANQUÉE${m > 1 ? 'S' : ''}  +${m * PENALITE} s`); finTir(C, m); sous = C.tour >= TOURS ? "Suis les flèches jusqu'à l'arrivée" : 'Repars pour le tour 2 : suis les flèches'; msgT = 3; } }
   }
   const e = stepCourse(C, walker.x, walker.y, DT);
   if (e === 'depart') { dire('PARTEZ !', 1.6, 'Tape POUSSER en rythme'); ding(true); } else if (e === 'porte') { ding(); if (C.porte === N_PORTES) dire('AU TIR', 2.4, C.tour === 0 ? 'Tir couché : suis les flèches' : 'Tir debout : suis les flèches'); }
@@ -93,8 +105,8 @@ const demi = () => DEMI[T.p];
 /** La caméra passe à l'œil du tireur, derrière sa carabine. */
 export function vueTir(): void {
   majAnneau(); if (!T.on) return;
-  const [a, e] = mire(T, b, MIRE), z = groundAt(STAND.x, STAND.y0) + OEIL[T.p]; people.hide(SLOT_ME);
-  camera.position.set(STAND.x, z, -STAND.y0 + 0.02); dir.set(Math.tan(a), Math.tan(e), -1).add(camera.position); camera.lookAt(dir);
+  const [a, e] = mire(T, b, MIRE), z = groundAt(POSTE.x, POSTE.y) + OEIL[T.p]; people.hide(SLOT_ME);
+  camera.position.set(POSTE.x, z, -POSTE.y + 0.02); dir.set(Math.tan(a), Math.tan(e), -1).add(camera.position); camera.lookAt(dir);
   const D = Math.tan(demi()), f = 2 * Math.atan(D / Math.min(1, camera.aspect)) * 180 / Math.PI; camera.fov = f + (1 - coupure) ** 2 * 26; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   hudE?.classList.toggle('pret', T.p === 1 && T.cd <= 0 && T.balles > 0 && plaqueSous(T, a, e, PLAQUE_R[1] * 0.92) >= 0);   // couché : l'anneau passe au vert quand la balle toucherait
   if (hudE) points.forEach((x, i) => { const q = impacts[i]; x.style.display = q ? 'block' : 'none'; if (q) { x.style.transform = `translate(-50%,-50%) translate(${(50 * Math.tan(q.a - a) / D).toFixed(2)}vmin,${(-50 * Math.tan(q.e - e) / D).toFixed(2)}vmin)`; x.classList.toggle('ok', q.ok); } });
@@ -123,7 +135,7 @@ export function hudBiathlon(): void {
 #biathlon .msg{position:absolute;left:0;right:0;top:27%;font-size:clamp(24px,8vmin,50px);letter-spacing:.06em;opacity:0;transition:opacity .2s}#biathlon .msg.on{opacity:1}#biathlon.vise .msg{top:14%;font-size:22px}#biathlon .msg small{display:block;font-size:15px;letter-spacing:.01em;margin-top:4px}
 #biathlon .regles{position:absolute;left:50%;bottom:calc(24px + var(--sb));transform:translateX(-50%);display:none;text-align:left;font-size:15px;line-height:1.55;background:rgba(10,24,58,.78);padding:12px 18px;border-radius:16px;width:max-content;max-width:86vw;box-sizing:border-box}#biathlon.regle .regles{display:block}#biathlon .regles b{color:#ffd23a}
 #biathlon .fleche{position:absolute;left:50%;top:calc(94px + env(safe-area-inset-top));transform:translateX(-50%);display:none;align-items:center;gap:8px;font-size:17px}#biathlon.course .fleche{display:flex}#biathlon.regle .fleche{display:none}#biathlon .fleche svg{width:34px;height:34px;filter:drop-shadow(0 1px 3px rgba(6,16,44,.7))}
-#biathlon .impacts u{all:unset;position:absolute;left:50%;top:50%;width:1.7vmin;height:1.7vmin;border-radius:50%;background:#ff4a3a;border:.3vmin solid #fff;display:none}#biathlon .impacts u.ok{background:#35d07a}
+#biathlon:not(.vise) .impacts{display:none}#biathlon .impacts u{all:unset;position:absolute;left:50%;top:50%;width:1.7vmin;height:1.7vmin;border-radius:50%;background:#ff4a3a;border:.3vmin solid #fff;display:none}#biathlon .impacts u.ok{background:#35d07a}
 #anneau{position:fixed;right:calc(10px + var(--sr));bottom:calc(22px + var(--sb));width:120px;height:120px;pointer-events:none;z-index:5;display:none;color:#fff;font-weight:800}#anneau.on{display:block}#anneau svg{width:100%;height:100%;transform:rotate(-90deg)}#anneau circle{fill:none;stroke-width:5}#anneau .f{stroke:rgba(10,24,58,.5)}#anneau .z{stroke:rgba(53,208,122,.55);stroke-width:9}#anneau .p{stroke:#fff}#anneau.juste .p,#anneau.bien .p{stroke:#35f08a}#anneau.tot .p{stroke:#ff5a4a}#anneau b{position:absolute;left:50%;top:-20px;transform:translateX(-50%);white-space:nowrap;font-size:14px;text-shadow:0 1px 4px rgba(6,16,44,.8)}#anneau.bien b{color:#6dffab}#anneau.tot b{color:#ff9a8c}
 #biathlon .chrono{position:absolute;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);font-size:15px;background:rgba(10,24,58,.62);padding:6px 14px;border-radius:99px;display:none;white-space:nowrap}#biathlon.course .chrono{display:block}
 #tirer,#abandon,#posture,#souffle,#pousser{z-index:4}#biathlon.course .msg{top:calc(140px + env(safe-area-inset-top));font-size:clamp(22px,7vmin,42px)}#biathlon.regle .msg{top:24%;font-size:18vmin}#gelee{position:fixed;left:50%;bottom:calc(122px + var(--sb));transform:translateX(-50%);font-size:13px;font-style:italic;color:rgba(255,255,255,.94);text-shadow:0 1px 5px rgba(0,0,0,.6);opacity:0;transition:opacity .35s;pointer-events:none;white-space:nowrap}#gelee.on{opacity:1}

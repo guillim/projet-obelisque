@@ -58,8 +58,10 @@ export function taper(f: Foulee): number {
   if (f.s < 1) { q = f.suivante ? 0 : f.auto ? (f.s < 0.4 ? 0.6 : 1) : f.s < 0.45 ? 0.12 : f.s < JUSTE ? 0.5 : 1; f.suivante = true; } else partir(f, false);
   f.serie = q === 1 ? Math.min(8, f.serie + 1) : 0; f.q = q; return q;
 }
-/** Vitesse gagnée par une poussée de qualité q quand on va à v ; la régularité paie un peu plus. */
-export const elan = (f: Foulee, q: number, v: number) => ELAN_SKI * q * (1 + 0.02 * f.serie) * Math.max(0, 1 - v / POINTE_SKI);
+/** Vitesse où une poussée ne porte plus : elle monte à chaque poussée parfaite d'affilée (Paul, 25 déc.). */
+export const pointe = (serie: number) => POINTE_SKI + 0.5 * serie;
+/** Vitesse gagnée par une poussée de qualité q quand on va à v ; la régularité paie. */
+export const elan = (f: Foulee, q: number, v: number) => ELAN_SKI * q * (1 + 0.035 * f.serie) * Math.max(0, 1 - v / pointe(f.serie));
 /** Avance la foulée ; gaz : joystick poussé (0 à 1), qui entretient seul un pas tranquille. */
 export function stepFoulee(f: Foulee, gaz: number, dt: number): void {
   if (f.s < 1) { f.s = Math.min(1, f.s + dt / f.duree); if (f.s === 1 && f.suivante) partir(f, false); return; }
