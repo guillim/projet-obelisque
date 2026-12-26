@@ -4,7 +4,7 @@ avec les mêmes pièces (sol, haies, buis, chaises, bassins). Grand bassin rond,
 
 Le monde est plat : la terrasse, 1,9 m plus haut en vrai, est au niveau du jardin. Son emmarchement est bâti de part et d'autre de l'axe (douze marches, un palier,
 un glacis de gravier vers l'arc) et une rampe pavée de 6 m, au sol, le traverse : on passe sans monter. Ailleurs un mur de haie cache la terrasse, comme en vrai."""
-import json, math, os
+import base64, json, math, os, re, struct, zlib
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -81,6 +81,19 @@ def _muret(T, solide, segs, h, e=0.24):
         u = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); n = (u[1], -u[0]); P = lambda p, s, z: (p[0] + n[0] * e * s, p[1] + n[1] * e * s, z)
         for s in (1, -1): T.plan([P(a, s, 0), P(b, s, 0), P(b, s, h), P(a, s, h)], PIERRE, (n[0] * s, n[1] * s, 0))
         T.plan([P(a, 1, h), P(b, 1, h), P(b, -1, h), P(a, -1, h)], PIERRE_B, (0, 0, 1)); solide((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, L / 2 + 0.05, e, 'zone-muret', h, *u)
+
+
+def _feuille_jardin(nom):
+    """Texture `nom` du paquet `tuileries` livré, (hauteur, largeur, plans) : la fin de sa feuille de sol, que celle-ci continue."""
+    v = re.search(r'version: (\d+)', open(os.path.join(CARTE, '..', '..', 'shared', 'lieux', 'tuileries.ts'), encoding='utf-8').read()).group(1)
+    b = zlib.decompress(base64.b64decode(open(os.path.join(CARTE, '..', '..', 'client', 'public', 'zones', 'tuileries-v%s.txt' % v), 'rb').read())[4:]); n = struct.unpack('<I', b[4:8])[0]; t = next(t for t in json.loads(b[8:8 + n])['tex'] if t['nom'] == nom); o = 8 + n + t['o'][0]
+    return np.frombuffer(b[o:o + t['o'][1]], np.uint8).reshape(t['c'], t['h'], t['l']).transpose(1, 2, 0).astype(float)
+
+
+def _raccorder(feuille, nom, x0):
+    """Reprend le sol du jardin jusqu'à x = 591, fondu dans celui-ci à x = 600 : ni teinte ni ombre d'arbre coupée à la porte."""
+    g = _feuille_jardin(nom); h = len(feuille); pas = FeuilleJardin.X1 - FeuilleJardin.X0; x = x0 + (np.arange(h) + 0.5) / h * pas; k = x < 600; l = (x[k] - FeuilleJardin.X0) / pas * h - 0.5; i = np.floor(l).astype(int); f = (l - i)[:, None, None]; p = np.clip((600 - x[k]) / 9, 0, 1)[:, None, None]
+    feuille[k] = np.clip(np.round((g[i] * (1 - f) + g[i + 1] * f) * p + feuille[k] * (1 - p)), 0, 255).astype(np.uint8)
 
 
 def _massif(solide, g):
@@ -299,7 +312,7 @@ def construire(nom, fiche):
             for i in range(n): u = -l + (i + 0.5) * 2 * l / n; haies_o.append(('b', q['x'] + tv[0] * u, q['y'] + tv[1] * u, e + abs(tv[0]) * 0.35, e + abs(tv[1]) * 0.35, q['z'], 0.8))
     Fe.ombres_mobilier(ombres_obj + haies_o); Fe.rgb *= 1 + flou(Fe.ombre, 7)[..., None] * np.array([0.09, 0.02, -0.12]); Fe.ombre = np.round(Fe.ombre * 24) / 24
     hors = (Fe.x > X_FIN + 6); Fe.rgb[hors] = GRAVIER; Fe.ombre[hors] = 0
-    plein, demi, masq = Fe.plans(); plein[..., 0] = np.minimum(255, plein[..., 0] // 5 * 5 + 2); plein[..., 1] = np.minimum(255, (plein[..., 1].astype(int) + 8) // 16 * 16); masq = np.asarray(Image.fromarray(masq, 'RGBA').resize((Fe.W // 4, Fe.H // 4), Image.NEAREST))
+    plein, demi, masq = Fe.plans(); _raccorder(plein, 'sol', Fe.X0); _raccorder(demi, 'sol-c', Fe.X0); plein[..., 0] = np.minimum(255, plein[..., 0] // 5 * 5 + 2); plein[..., 1] = np.minimum(255, (plein[..., 1].astype(int) + 8) // 16 * 16); masq = np.asarray(Image.fromarray(masq, 'RGBA').resize((Fe.W // 4, Fe.H // 4), Image.NEAREST))
     if os.environ.get('APERCU'):
         vue = np.clip(Fe.rgb, 0, 255) * (1 - 0.62 * Fe.ombre[..., None]); im = Image.fromarray(vue.astype(np.uint8)); dr = ImageDraw.Draw(im)
         for a, b, c, e in AIRE: dr.rectangle([Fe.px(a, b), Fe.px(c, e)], outline=(40, 60, 220))

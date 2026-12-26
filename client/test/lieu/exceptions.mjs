@@ -6,7 +6,4 @@ export const EXCEPTIONS = [
   { zone: 'royale', regle: 'camera-masse', max: 24.2, raison: 'dos à l\'église, la caméra est dedans ; elle s\'ouvre jusqu\'au plan du joueur, mais au-delà ses murs vus de dos ne se dessinent pas : dessous de corniche et bandeaux flottent en haut à gauche (B778)' },
   // T454 : hors du jeu ; à retirer au raccord, quand l'aire du boulevard ira jusqu'à cette porte
   { zone: 'augustin', regle: 'catalogue', max: 1, raison: 'sa porte est 67 m à l\'ouest du carrefour de la rue Tronchet, où l\'aire de `haussmann` ne va pas encore' },
-  // T496 : hors du jeu ; à retirer au raccord (T499), quand la fiche nommera dans `remplace` le lointain que ce lieu redessine (T495)
-  { zone: 'carrousel', regle: 'marche-corps', max: 50, raison: 'l\'arc grossier du lointain de la place se dessine encore dans les baies du vrai' },
-  { zone: 'carrousel', regle: 'marche-genou', max: 44, raison: 'même arc du lointain, à hauteur de genou' },
 ];
