@@ -18,7 +18,6 @@ import { NOM_PEINTURE } from './peinture';
 import { geler } from './monuments';
 import { LUMIERE_NOEL } from './hiver-loin';
 import { fenetresLoin, FENETRES_NOEL } from './fenetres-nuit';
-import { fenetrer } from './fenetre';
 
 export const NOEL: Lumieres & { flocons: number } = {
   expo: 0.74, brume: 0x5f6fa6, pres: 45, loin: 520,
@@ -104,7 +103,7 @@ function* construction(scene: THREE.Scene, compiler: [THREE.WebGLRenderer, THREE
   const flocons = nuage(NOEL.flocons, 0.085, 0.85); flocons.name = 'noel-flocons'; const r = rng(3), graine = new Float32Array(NOEL.flocons * 4); for (let i = 0; i < graine.length; i++) graine[i] = r(); yield;
   const tr = construireTraineau(); yield;
   const porte = arceau(); porte.name = 'noel-porte'; porte.scale.set(1, 1.15, 1.16); porte.visible = false;
-  for (const m of [fm, f, lm, l, sa, lu]) { yield; fenetrer(m); }   // T432 : ce qui est derrière la caméra ou de dos ne part pas
+  for (const m of [fm, f, lm, l, sa]) { yield; fenetrer(m); }   // T432 : ce qui est derrière la caméra ou de dos ne part pas
   const objets = [ciel, fm, f, lm, l, sa, sc, lu, lampes, flocons, ...tr.objets]; for (const q of objets) q.visible = false;
   scene.add(...objets, porte); vue = { ciel, objets, lampes, teintes, liste, flocons, graine, tr, caches: { geo: l.geometry, n: nv, bagues: caches.bagues }, hauts, porte };
   for (let k = 0; k < 5; k++) cacher(k, false); petites(false);

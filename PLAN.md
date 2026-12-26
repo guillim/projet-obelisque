@@ -26,7 +26,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T432 | **The heaviest night and Christmas views back under 350,000 triangles, same picture** (B763, B758) | review | builder-visual | (78, −64) 135°: 410,947 → 346,122 at night, 374,591 → 327,787 at Christmas; (−70, −30) at night 340,599 → 270,460; night mean −33 %. Merged meshes send only blocks in view and facing the camera, fountains, columns and detailed people lighter at a distance. **Still over 350,000: inside the concert audience** (72, −72): 396,000 to 414,000 at night, 379,000 to 400,000 at Christmas (B790). Frame time not measured (`ab` advised), never on an iPhone |
+| T432 | **The heaviest night and Christmas views back under 350,000 triangles, same picture** | review | builder-visual | (78, −64) 135°: 412,177 → 349,889 at night, 374,292 → 325,044 at Christmas, night mean −34 %. **Still over: inside the concert audience** (B790). `ab` advised |
 | T433 | **A first minute worthy of the square** (look of 26 Dec) | doing | builder-visual | Start faces a works fence; stick forward climbs the car, whose roof hides the player; the first drive rams the race car parked on the same line. Start framed on the obelisk, free path, cars beside it |
 | T436 | **Day ground with light and dark at large scale** (rank 1 of the look of 26 Dec; B117) | doing | builder-visual | One flat grey over half of the frame: luminance spread 0.07 to 0.16 against 0.18 to 0.26 in the references, brightest 5 % at 0.56 to 0.63 against 0.68 to 0.94. Contrast between 5 and 30 m, not a brighter median (T295) |
 | T437 | **Eyes at 8 m and real woolly hats** (B794, B747) | todo | builder-visual | Eyes are dark hollows from 7.5 m; at Christmas the painted wool reads as a swimming cap from 2 m |
@@ -189,7 +189,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B785 | T402 : aux portes des rues en chaîne, voitures garées, passants et passages peints de la rue voisine n'apparaissent qu'à l'ouverture (sauf le passage de la porte du Havre) | todo |
 | B788 | T442 : troncs à quatre pans dans la vue lointaine de `royale` et les vues de retour : remède `troncs_proches`, `royale` à 99 % | todo |
 | B789 | Points noirs sur la chaussée à (300 ; 1106) cap 284, d'avant T442, vus en rendu logiciel seul | todo |
-| B790 | (T432) From inside the concert audience, (72, −72) at 90° and 135°, 369,000 to 414,000 triangles at night and at Christmas, some 175,000 of them people. Ideas: a lighter shape for merged blocks when far (at night there, 10,045 of the 12,886 triangles of `ornements` in view are under one pixel), hidden rows of the audience | todo |
+| B790 | (T432) Inside the concert audience, (72, −72) at 90° and 135°: 368,000 to 408,000 triangles, some 175,000 of them people. Idea: far shapes for `ornements` |
 | B748 | T402 : `haussmann` à 40 appels sur 40 et 97 % des triangles : réunir des feuilles de peinture avant tout ajout | todo |
 | B714 | Église, terrasses à massifs et semis de statues encore hors de la bibliothèque des lieux (T363) | todo |
 | B716 | T363 : avant un lieu à l'ouest ou au sud, découper le lointain de la place (`lointain-ville`, `t210-massifs`, dalle de `decor/bords.ts`) en pièces remplaçables | todo |

@@ -161,18 +161,40 @@ function dansChamp(X: number, Y: number, Z: number, r: number): boolean {
   return true;
 }
 
+/** Pour qui ne passe la boule que de justesse : la boîte de l'exemplaire, orientée par sa matrice (un réverbère de 9,4 m tient dans une boule de
+ *  4,8 m de rayon, mais n'a qu'un mètre de large : à 17 m, il partait encore à 7° hors de l'image). */
+function boiteEnVue(e: Float32Array, o: number, b: THREE.Box3): boolean {
+  const { min: a, max: c } = b, hx = (c.x - a.x) / 2, hy = (c.y - a.y) / 2, hz = (c.z - a.z) / 2, cx = (a.x + c.x) / 2, cy = (a.y + c.y) / 2, cz = (a.z + c.z) / 2;
+  for (let q = 0; q < 24; q += 4) { const x = P[q], y = P[q + 1], z = P[q + 2];
+    const ux = x * e[o] + y * e[o + 1] + z * e[o + 2], uy = x * e[o + 4] + y * e[o + 5] + z * e[o + 6], uz = x * e[o + 8] + y * e[o + 9] + z * e[o + 10];
+    const m = ux * cx + uy * cy + uz * cz + x * e[o + 12] + y * e[o + 13] + z * e[o + 14] + P[q + 3];
+    if (m < -(Math.abs(ux) * hx + Math.abs(uy) * hy + Math.abs(uz) * hz + 0.05 * Math.sqrt(x * x + y * y + z * z))) return false; }
+  return true;
+}
+
+/** Deux listes de triangles à la suite dans la géométrie d'un maillage instancié, la fine (`n0` indices, ou sommets) puis celle de loin : la
+ *  seconde dès que tous ses exemplaires sont à plus de `R` mètres de la caméra, à `marge` près. Même appel, même matière. */
+export function listeDeLoin(im: THREE.InstancedMesh, n0: number, R: number, marge = 2): void {
+  const g = im.geometry, total = (g.index ?? g.attributes.position).count; let loin = false; g.setDrawRange(0, n0);
+  im.onBeforeRender = (_r, _s, cam) => { const A = im.instanceMatrix.array, c = cam.matrixWorld.elements; let d = Infinity;
+    for (let o = 0; o < im.count * 16; o += 16) d = Math.min(d, (A[o + 12] - c[12]) ** 2 + (A[o + 13] - c[13]) ** 2 + (A[o + 14] - c[14]) ** 2);
+    loin = Math.sqrt(d) > R + (loin ? -marge : marge); if (loin) g.setDrawRange(n0, total - n0); else g.setDrawRange(0, n0); };
+}
+
 /** Boule qui contient un exemplaire (repère de sa matrice) quand le nuanceur déplace ses sommets ; `amis` : maillages qui partagent ses tampons
  *  d'instances ; `large` : marge (m) gardée autour de l'image, pour ne pas réécrire le tampon à chaque image d'un demi-tour. */
 export interface Suivi { boule?: readonly [number, number, number, number]; amis?: readonly THREE.InstancedMesh[]; large?: number }
-interface Tri { im: THREE.InstancedMesh; src: Float32Array; tons: Float32Array | null; vus: Uint8Array; boules: Float32Array; s: Suivi; n: number; change: boolean }
+interface Tri { im: THREE.InstancedMesh; src: Float32Array; tons: Float32Array | null; vus: Uint8Array; boules: Float32Array; s: Suivi; n: number; change: boolean; boite: THREE.Box3 | null; autres: { a: THREE.InstancedBufferAttribute; src: ArrayLike<number> }[] }
 const tris: Tri[] = [], SP = new THREE.Vector4();
-/** Même tri pour un maillage instancié sans autre attribut que ses matrices et ses couleurs (potelets, colonnes, fontaines, arbres) : les
+/** Même tri pour un maillage instancié (potelets, colonnes, guérites, arbres) ; ses autres attributs par exemplaire suivent, tels qu'à l'appel : les
  *  exemplaires hors de l'image ne partent pas. Qui le pose continue d'appeler `setMatrixAt`, `setColorAt` et de régler `count` : ses valeurs sont
  *  gardées à part, et le tampon ne reçoit que celles en vue, réécrit seulement quand leur liste change. Pas pour ce qui porte une ombre
  *  (l'ombre d'un exemplaire hors champ peut entrer). */
 export function trierInstances(im: THREE.InstancedMesh, s: Suivi = {}): void {
-  if (im.castShadow || Object.values(im.geometry.attributes).some(a => (a as THREE.InstancedBufferAttribute).isInstancedBufferAttribute)) throw new Error(`trierInstances : « ${im.name} »`);
-  const N = im.instanceMatrix.count, t: Tri = { im, src: new Float32Array(im.instanceMatrix.array), tons: im.instanceColor && new Float32Array(im.instanceColor.array), vus: new Uint8Array(N), boules: new Float32Array(N * 4), s, n: im.count, change: true }; tris.push(t);
+  if (im.castShadow) throw new Error(`trierInstances : « ${im.name} »`);
+  const N = im.instanceMatrix.count, t: Tri = { im, src: new Float32Array(im.instanceMatrix.array), tons: im.instanceColor && new Float32Array(im.instanceColor.array), vus: new Uint8Array(N), boules: new Float32Array(N * 4), s, n: im.count, change: true, boite: null,
+    autres: Object.values(im.geometry.attributes).filter((a): a is THREE.InstancedBufferAttribute => (a as THREE.InstancedBufferAttribute).isInstancedBufferAttribute).map(a => ({ a, src: a.array.slice() })) };
+  if (!s.boule && !s.large) { im.geometry.computeBoundingBox(); t.boite = im.geometry.boundingBox; } tris.push(t);
   im.setMatrixAt = (i, m) => { m.toArray(t.src, i * 16); t.change = true; return im; };
   im.getMatrixAt = (i, m) => m.fromArray(t.src, i * 16);
   if (t.tons) { im.setColorAt = (i, c) => { c.toArray(t.tons!, i * 3); t.change = true; return im; }; im.getColorAt = (i, c) => c.fromArray(t.tons!, i * 3); }
@@ -192,18 +214,21 @@ function boules(t: Tri): void {
 export function suivreInstances(scene: THREE.Scene): void {
   const prev = scene.onBeforeRender;
   scene.onBeforeRender = (r, s, cam, a, b, c) => { prev.call(scene, r, s, cam, a, b, c);
-    for (let k = 0; k < tris.length; k++) { const t = tris[k], { im, src, vus, tons, boules: B } = t, large = t.s.large ?? 0; if (!im.visible || !im.parent) continue;
+    for (let k = 0; k < tris.length; k++) { const t = tris[k], { im, src, vus, tons, boules: B, boite } = t, large = t.s.large ?? 0; if (!im.visible || !im.parent) continue;
       if (t.change) boules(t);
       M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(im.matrixWorld); plans();
       // la liste ne change que s'il manque un exemplaire en vue, ou si un sur seize est sorti pour de bon (au-delà de la marge)
       let refaire = t.change, trop = 0; const total = im.count;
       for (let i = 0; i < total && !refaire; i++) { const o = i * 4;
-        if (!vus[i]) refaire = !FENETRE.active || dansChamp(B[o], B[o + 1], B[o + 2], B[o + 3]);
-        else if (FENETRE.active && !dansChamp(B[o], B[o + 1], B[o + 2], B[o + 3] + large)) refaire = ++trop > (large ? total >> 4 : 0); }
+        if (!vus[i]) refaire = !FENETRE.active || dansChamp(B[o], B[o + 1], B[o + 2], B[o + 3]) && (!boite || boiteEnVue(src, i * 16, boite));
+        else if (FENETRE.active && !(dansChamp(B[o], B[o + 1], B[o + 2], B[o + 3] + large) && (!boite || boiteEnVue(src, i * 16, boite)))) refaire = ++trop > (large ? total >> 4 : 0); }
       if (!refaire) continue; t.change = false;
       const A = im.instanceMatrix.array, T = im.instanceColor?.array; let n = 0;
-      for (let i = 0; i < vus.length; i++) { const q = i * 4, v = i < total && (!FENETRE.active || dansChamp(B[q], B[q + 1], B[q + 2], B[q + 3] + large)); vus[i] = v ? 1 : 0; if (!v) continue;
-        for (let u = 0, o = n * 16, d = i * 16; u < 16; u++) A[o + u] = src[d + u]; if (tons) for (let u = 0; u < 3; u++) T![n * 3 + u] = tons[i * 3 + u]; n++; }
+      for (let i = 0; i < vus.length; i++) { const q = i * 4, v = i < total && (!FENETRE.active || dansChamp(B[q], B[q + 1], B[q + 2], B[q + 3] + large) && (!boite || boiteEnVue(src, i * 16, boite))); vus[i] = v ? 1 : 0; if (!v) continue;
+        for (let u = 0, o = n * 16, d = i * 16; u < 16; u++) A[o + u] = src[d + u]; if (tons) for (let u = 0; u < 3; u++) T![n * 3 + u] = tons[i * 3 + u];
+        for (const { a, src: s } of t.autres) for (let u = 0; u < a.itemSize; u++) a.array[n * a.itemSize + u] = s[i * a.itemSize + u];
+        n++; }
+      for (const { a } of t.autres) a.needsUpdate = true;
       t.n = n; for (const w of [im.instanceMatrix, im.instanceColor]) if (w) { w.clearUpdateRanges(); w.addUpdateRange(0, n * w.itemSize); w.needsUpdate = true; }
     } };
 }

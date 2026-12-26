@@ -1,5 +1,5 @@
 // Monuments : obélisque, fontaines (eau, nappes, embruns), guérites et statues, balustrades des anciens fossés.
-import { fenetrer } from './fenetre';
+import { fenetrer, trierInstances } from './fenetre';
 import * as THREE from 'three';
 import { BALUSTRADES, groundAt, SLAB_H, STATICS } from '@shared/world';
 import { basinMat, box, canvasTex, colored, lam, T, vcStone } from './outils';
@@ -162,7 +162,7 @@ export function guerites(d: Decor): void {
   // de visée la traverse (`efface.ts`) ; sur le matériau lui-même, les huit guérites le partagent : aucun programme de plus.
   // T52 : calcaire photo
   const pavMat = hdMonu(effacer(grimeMaterial({ vertexColors: true, flatShading: true }, [5.18, 5.68], 0.75, 'pav', 0.45), 0, EFFACE_GUERITE[0], EFFACE_GUERITE[1]));
-  inst(pav, pavMat, pavM).name = 'd5-guerites';
+  const guer = inst(pav, pavMat, pavM); guer.name = 'd5-guerites'; trierInstances(guer);   // T432 : avec la suie de chacune
   // figure assise drapée et couronnée sur bloc à feuillage : allégorie modelée à moins de 18 m (on la voit alors d'en bas, de près), figure simple au-delà (T7) ;
   // statues restaurées claires, les autres noircies (couleur d'instance)
   lodSet(() => pavilionStatue(true), pavilionStatue(), pavM, 18, pavS.map(p => new THREE.Color().setScalar(restored(p.x, p.y) ? 1.12 : 0.3)), [0, EFFACE_GUERITE[0], ...EFFACE_GUERITE[1]]);

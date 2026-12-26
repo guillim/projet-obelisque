@@ -14,7 +14,7 @@ import { CORPS_MARGE, TACHE, taches } from '../contact';
 import { B, CLIPS, NB, FS, creerMelange, sstep, miroir, type Clip } from './squelette';
 import { FOULE, geometriesFoule, type Tenue } from './foule';
 import { FIN, listeFine, poserFin } from './foule-fine';
-import { normalesDuNiveau } from './normales';
+import { normalesDuNiveau, teteEntiere } from './normales';
 import { ombrePossible } from '../porteurs';
 import { cachee } from './caches';
 import { sujetVise } from '../decor/efface';
@@ -193,8 +193,8 @@ const GAZE_U = 0.0449;
 // Prioritaires, toujours détaillés dans LOD_DIST : le personnage du joueur (Pose.near) et quiconque est dans un câlin,
 // bercé ou dans une action à deux (coup, plaquage : Pose.act) ; ils passent avant les plus proches.
 const NEAR_MAX = 6, NEAR_KEEP = 2.5;
-/** T432 : au-delà (mètres de la caméra, à l'horizontale), le corps détaillé est dessiné avec les triangles du niveau suivant (40 %), à 0,6 pixel
- *  des siens au plus sur 95 % des sommets ; la caméra du jeu est à 4,7 m. Matériau, relief, ombre, doigts et regard sont ceux du niveau proche. */
+/** T432 : au-delà (mètres de la caméra, à l'horizontale), le corps détaillé garde sa tête et prend, dessous, les triangles du niveau suivant (70 % en
+ *  tout), à 0,6 pixel des siens au plus sur 95 % des sommets ; la caméra du jeu est à 4,7 m. Matériau, relief, ombre, doigts et regard sont ceux du niveau proche. */
 export const DETAIL_D = 4.1, DETAIL_MARGE = 0.4;
 let nearMax = NEAR_MAX;
 // T184 : charge de la place (charge.ts) ; horloge : instant de la dernière pose, qui donne le temps écoulé au suivi du cran
@@ -824,15 +824,15 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       // T398 : l'épaisseur des cheveux, au niveau proche (meches.ts)
       mod = duvet(mod, rang); if (loin.length < mod.listes.length) loin.push(new Uint16Array(0));
       // un seul jeu de sommets pour les maillages et les trois niveaux du modèle, qui ne diffèrent que par leur liste de triangles
-      const sommets = sommetsProche(mod, loin), verts = sommets.at;
+      const sommets = sommetsProche(mod, loin), verts = sommets.at, proche = teteEntiere(mod.uv, mod.listes[0].idx[0], mod.listes[0].idx[1]);
       const deux = new Float32Array(ROW * n * 2), osDeux = new THREE.DataTexture(deux, NB * 3 + 1, n * 2, THREE.RGBAFormat, THREE.FloatType); osDeux.needsUpdate = true;
       const niveaux = [0, 1, 2].map(lod => {
         const data = lod ? deux.subarray((lod - 1) * ROW * n, lod * ROW * n) : new Float32Array(ROW * n), bones = lod ? osDeux : new THREE.DataTexture(data, NB * 3 + 1, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
         const fondu = new THREE.InstancedBufferAttribute(new Float32Array(n), 1), shirt = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), bas = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), chev = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
         const ims = mod.listes.map((l, j) => {
           const g = new THREE.BufferGeometry(); for (const [name, at] of verts) g.setAttribute(name, at);
-          const n0 = l.idx[0].length;
-          if (lod === 0) { const t = new Uint32Array(n0 + loin[j].length + l.idx[1].length); t.set(l.idx[0]); t.set(loin[j], n0); t.set(l.idx[1], n0 + loin[j].length); g.setIndex(new THREE.BufferAttribute(t, 1)); g.setDrawRange(0, n0); }
+          const n0 = l.idx[0].length, un = j ? l.idx[0] : proche.ix;
+          if (lod === 0) { const t = new Uint32Array(un.length + loin[j].length); t.set(un); t.set(loin[j], un.length); g.setIndex(new THREE.BufferAttribute(t, 1)); g.setDrawRange(0, n0); }
           else g.setIndex(new THREE.BufferAttribute(lod === 1 ? l.idx[1] : loin[j], 1));
           g.setAttribute('aShirt', shirt); g.setAttribute('aBas', bas); g.setAttribute('aChev', chev); g.setAttribute('aFondu', fondu);
           const im = new THREE.InstancedMesh(g, lod ? [] : matProche(cartes, bones, true, l.coupe, scene, mod, rang), n); im.count = 0; if (lod) fiche(im); im.frustumCulled = false; im.castShadow = lod === 0; im.receiveShadow = false;
@@ -845,8 +845,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           scene.add(im); return im;
         });
         const m: Mesh = { vus: 0, ombres: 0, im: ims[0], bones, data, shirt, ex: null, plus: ims.slice(1), bas, chev, motif: shirt, vari, fondu, paire: lod ? [] : doubler(...ims), joueur: joueurs.length > 0 };
-        if (lod === 0) { const l = mod.listes[0], n0 = l.idx[0].length; m.pres = { d: 0, fin: true, suite: [[0, n0], [n0 + loin[0].length, l.idx[1].length]] }; }
-        if (lod === 0) ims.forEach((im, j) => porterOmbre(m, im, mod.listes[j].idx[0].length, loin[j].length));
+        if (lod === 0) m.pres = { d: 0, fin: true, suite: proche.suite };
+        if (lod === 0) ims.forEach((im, j) => porterOmbre(m, im, j ? mod.listes[j].idx[0].length : proche.ix.length, loin[j].length));
         return m;
       });
       meshes.push(niveaux); lots.push(lotProche(pf - PROFILE_COUNT, mod, sommets, normalesLot(mod, loin, sommets), niveaux, coupe => matProche(cartes, osDeux, false, coupe, scene, mod, rang)));

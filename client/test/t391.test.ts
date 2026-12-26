@@ -70,9 +70,11 @@ describe('décor : la fenêtre des grands maillages', () => {
     viser(78, -64, 135); const tries = S.children.filter((o): o is THREE.InstancedMesh => (o as THREE.InstancedMesh).isInstancedMesh && Object.prototype.hasOwnProperty.call(o, 'getMatrixAt') && !(o as THREE.InstancedMesh).instanceColor);   // les arbres : t432.test.ts
      expect(tries.length).toBeGreaterThanOrEqual(5);
     const A = new THREE.Matrix4(), V = new THREE.Sphere(); let ecartes = 0;
-    for (const im of tries) { const total = im.count, R: string[] = []; for (let i = 0; i < total; i++) { im.getMatrixAt(i, A); V.copy(im.geometry.boundingSphere!).applyMatrix4(A); if (champ.intersectsSphere(V)) R.push(A.elements.map(v => Math.fround(v)).join()); }
+    for (const im of tries) { const total = im.count, R: string[] = [], Q = im.geometry.attributes.position, W = new THREE.Vector3(); let proches = 0; for (let i = 0; i < total; i++) { im.getMatrixAt(i, A); V.copy(im.geometry.boundingSphere!).applyMatrix4(A); if (!champ.intersectsSphere(V)) continue; proches++;
+        // T432 : la boule d'un réverbère déborde de plusieurs mètres ; doit partir qui a un sommet dans l'image
+        for (let k = 0; k < Q.count; k++) if (champ.containsPoint(W.fromBufferAttribute(Q, k).applyMatrix4(A))) { R.push(A.elements.map(v => Math.fround(v)).join()); break; } }
       im.onBeforeRender(M.renderer, S, cam, im.geometry, im.material as THREE.Material, null as never); const n = im.count, L = Array.from({ length: n }, (_, k) => Array.from(im.instanceMatrix.array.slice(k * 16, k * 16 + 16)).join()); im.onAfterRender(M.renderer, S, cam, im.geometry, im.material as THREE.Material, null as never);
-      expect(im.count).toBe(total); for (const r of R) expect(L).toContain(r); expect(n).toBeLessThanOrEqual(R.length + 3); ecartes += total - n; }
+      expect(im.count).toBe(total); for (const r of R) expect(L).toContain(r); expect(n).toBeLessThanOrEqual(proches + 3); ecartes += total - n; }
     expect(ecartes).toBeGreaterThan(50);
     const im = tries.find(o => o.count > 5)!, M1 = new THREE.Matrix4().makeTranslation(1, 2, 3), M0 = new THREE.Matrix4(); im.getMatrixAt(5, M0); im.setMatrixAt(5, M1); im.getMatrixAt(5, A); expect(A.elements).toEqual(M1.elements); im.setMatrixAt(5, M0);
   });
@@ -85,7 +87,7 @@ describe('décor : la fenêtre des grands maillages', () => {
 });
 // mesuré le 26 déc. sans les corps des gens, le même compte à chaque lancement : 255 706, 231 943 et 302 962 avant T432, 205 731, 168 373 et
 // 232 077 depuis (blocs vus de dos écartés, suites en un seul appel, fontaines et colonnes allégées au loin) ; plus 1 %
-const PLAFOND = [207800, 170100, 234400];
+const PLAFOND = [201400, 164900, 228500];
 
 describe('gens : promeneurs éloignés, ombre portée, toile de fond', () => {
   const N = 6; let b: Banc; const cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500), noms = (re: RegExp) => b.S.children.filter((o): o is THREE.InstancedMesh => re.test(o.name));

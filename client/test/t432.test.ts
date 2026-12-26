@@ -4,6 +4,7 @@ import './faux-page';
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { FENETRE, SUITES, suitesDe } from '../src/decor/fenetre';
+import { BALLON_LOIN } from '../src/balloons';
 import { TRES_LOIN, TRES_MARGE } from '../src/ornements';
 
 declare const process: { env: Record<string, string | undefined>; stderr: { write(s: string): unknown } };
@@ -11,6 +12,7 @@ const dire = (...a: unknown[]) => { if (process.env.T432_MESURE) process.stderr.
 
 describe('T432 : ce que le décor envoie', () => {
   let M: typeof import('../src/jeu/monde'), S: THREE.Scene, T = 12;
+  const PIECE_LOIN = { R: 0 };
   const cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500), champ = new THREE.Frustum(), PV = new THREE.Matrix4(), vide = null as never;
   /** La caméra du jeu : 4 m derrière la personne, à 2,9 m de haut. */
   const viser = (x: number, y: number, deg: number) => { const h = deg * Math.PI / 180, c = Math.cos(h), s = Math.sin(h);
@@ -22,7 +24,7 @@ describe('T432 : ce que le décor envoie', () => {
   const compter = () => { let tri = 0; S.traverseVisible(o => { const m = o as THREE.InstancedMesh; if (!m.isMesh || /^(foule|proche|accessoires|lot-)/.test(m.name) || m.frustumCulled && !champ.intersectsObject(m)) return;
     avant(m); const n = m.isInstancedMesh && suitesDe(m).length < 2 ? m.count : 1, N = m.geometry.index?.count ?? m.geometry.attributes.position.count; tri += suitesDe(m).reduce((s, [d, k]) => s + Math.max(0, Math.min(N, d + k) - d) / 3, 0) * n; apres(m); }); return tri; };
   const VUES = [[78, -64, 135], [72, -72, 135], [-70, -30, 0], [56, 168, 270]];
-  beforeAll(async () => { await import('../src/jeu/crochets'); M = await import('../src/jeu/monde'); await import('../src/jeu/rendu'); S = M.scene; M.world.hater();
+  beforeAll(async () => { await import('../src/jeu/crochets'); M = await import('../src/jeu/monde'); await import('../src/jeu/rendu'); S = M.scene;  PIECE_LOIN.R = (await import('../src/scene')).PIECE_LOIN.R; M.world.hater();
     // les corps intégrés à la page, sans nom et tirés au sort au chargement (11 000 à 13 500 triangles pour celui du joueur), ne sont pas du décor
     S.traverse(o => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh && !m.name && m.geometry.attributes.aFw) m.name = 'proche-integre'; }); }, 120000);
 
@@ -46,7 +48,7 @@ describe('T432 : ce que le décor envoie', () => {
   describe('la nuit', () => {
     beforeAll(async () => { const nuit = await import('../src/decor/nuit'); nuit.basculerNuit(S, M.renderer, true); }, 120000);
     // mesuré le 26 déc. sur cette branche sans les corps des gens (210 099, 218 713, 204 694, 227 263), plus 1 % ; sans les fenêtres : au-dessus
-    const PLAFOND = [212200, 221000, 206800, 229600];
+    const PLAFOND = [205800, 216600, 201600, 223700];
     it('plafond du décor des vues les plus lourdes', () => {
       const avec: number[] = [], sans: number[] = [];
       for (const [x, y, d] of VUES) { FENETRE.active = false; viser(x, y, d); sans.push(compter()); FENETRE.active = true; viser(x, y, d); avec.push(compter()); }
@@ -83,7 +85,7 @@ describe('T432 : ce que le décor envoie', () => {
   });
   it('Noël : plafond, et une plaque du stand posée en jeu est dessinée', async () => {
     const noel = await import('../src/decor/noel'), nuit = await import('../src/decor/nuit'); nuit.basculerNuit(S, M.renderer, false); noel.basculerNoel(S, M.renderer, true);
-    const avec: number[] = [], sans: number[] = [], PLAFOND = [211700, 212100];
+    const avec: number[] = [], sans: number[] = [], PLAFOND = [206300, 208800];
     for (const [x, y, d] of VUES.slice(0, 2)) { FENETRE.active = false; viser(x, y, d); sans.push(compter()); FENETRE.active = true; viser(x, y, d); avec.push(compter()); }
     dire('Noël', sans.join(' '), '→', avec.join(' ')); avec.forEach((n, k) => { expect(n).toBeLessThanOrEqual(PLAFOND[k]); expect(sans[k]).toBeGreaterThan(PLAFOND[k]); });
     const l = S.getObjectByName('noel-lisses') as THREE.Mesh, p = l.geometry.attributes.position, bouge: number[] = [], y0 = Array.from({ length: p.count }, (_, i) => p.getY(i)); noel.cacher(2, true);
@@ -92,6 +94,29 @@ describe('T432 : ce que le décor envoie', () => {
     const vue = (s: number) => { cam.position.set(q.x + s * 3, q.y + 0.5, q.z + s * 3); cam.lookAt(q); cam.updateMatrixWorld(); const I = l.geometry.index!, B = new Set(bouge); return parties(l).some(([d, z]) => { for (let k = d; k < z; k++) if (B.has(I.getX(k))) return true; return false; }); };
     expect(vue(1) || vue(-1)).toBe(true); noel.cacher(2, false); noel.basculerNoel(S, M.renderer, false);
   }, 120000);
+  it('mobilier et réverbères triés : qui ne part pas n’a aucun sommet dans l’image, et un réverbère juste à côté du cadre ne part pas', () => {
+    const tries = S.children.filter((o): o is THREE.InstancedMesh => (o as THREE.InstancedMesh).isInstancedMesh && Object.prototype.hasOwnProperty.call(o, 'getMatrixAt') && !/^t141|^t36/.test(o.name)), m = new THREE.Matrix4(), v = new THREE.Vector3(); let absents = 0, droles = 0, boule = 0; expect(tries.length).toBeGreaterThan(5);
+    const b = new THREE.Sphere();
+    for (const [x, y] of [[78, -64], [-60, 90], [30, 10]]) for (let d = 0; d < 360; d += 15) { viser(x, y, d);
+      for (const im of tries) { if (!im.visible) continue; avant(im); const n = im.count; apres(im); const vus = new Set(Array.from({ length: n }, (_, i) => Array.from(im.instanceMatrix.array.slice(i * 16, i * 16 + 16)).join())), P = im.geometry.attributes.position;
+        for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m); if (vus.has(Array.from(new Float32Array(m.elements)).join())) continue; absents++; b.copy(im.geometry.boundingSphere!).applyMatrix4(m); if (!champ.intersectsSphere(b)) continue; boule++;
+          for (let k = 0; k < P.count; k++) if (champ.containsPoint(v.fromBufferAttribute(P, k).applyMatrix4(m))) { droles++; break; } } } }
+    dire('triés :', tries.length, 'maillages,', absents, 'absents, dont', boule, 'que leur boule gardait'); expect(droles).toBe(0); expect(boule).toBeGreaterThan(20);
+  }, 120000);
+  it('guérites : la suie de chacune la suit quand le tampon est retrié', () => {
+    const im = S.getObjectByName('d5-guerites') as THREE.InstancedMesh, a = im.geometry.getAttribute('aSoot'), m = new THREE.Matrix4(), cle = (o: ArrayLike<number>, k: number) => `${Math.fround(o[k])},${Math.fround(o[k + 2])}`, suie = new Map<string, number>(); let moins = 0;
+    // la seconde composante numérote la guérite (i × 3,7)
+    for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m); suie.set(cle(m.elements, 12), Math.fround(i * 3.7)); }
+    for (let d = 0; d < 360; d += 30) { viser(78, -64, d); avant(im); const n = im.count; apres(im); if (n < im.count) moins++; for (let k = 0; k < n; k++) expect(a.getY(k)).toBe(suie.get(cle(im.instanceMatrix.array, k * 16 + 12))); }
+    expect(suie.size).toBe(8); expect(moins).toBeGreaterThan(6);
+  });
+  it('pièces et ballons : la liste de loin quand le plus proche est au-delà du seuil, sans hésiter à 20 cm près', () => {
+    for (const [im, R] of [[S.getObjectByName('pieces'), PIECE_LOIN.R], [S.getObjectByName('ballons'), BALLON_LOIN]] as [THREE.InstancedMesh, number][]) { const m = new THREE.Matrix4(), n0 = im.count, g = im.geometry;
+      const a = (d: number) => { im.count = 1; im.getMatrixAt(0, m); cam.position.set(m.elements[12] + d, m.elements[13], m.elements[14]); cam.updateMatrixWorld(); avant(im); const r = g.drawRange; im.count = n0; return `${r.start}+${r.count}`; };
+      im.setMatrixAt(0, m.makeTranslation(0, 2, 0)); const pres = a(5), loin = a(R + 10); expect(loin).not.toBe(pres); expect(+loin.split('+')[0]).toBe(+pres.split('+')[1]); expect(+loin.split('+')[1]).toBeLessThan(+pres.split('+')[1] * 0.6);
+      for (const s of [R - 2, R + 2]) { let e = a(s), n = 0; for (let k = 0; k < 20; k++) { const w = a(s + (k % 2 ? 0.2 : -0.2)); if (w !== e) n++; e = w; } expect(n).toBeLessThanOrEqual(1); }
+      im.setMatrixAt(0, m.makeTranslation(300, 2, 300)); im.count = n0; a(5); }
+  });
   it('la carte d’ombre ne reçoit des boucles que ce qui est dans la boîte de la lumière', () => {
     const m = S.getObjectByName('looping') as THREE.Mesh, L = new THREE.OrthographicCamera(-24, 24, 24, -24, 1, 200), n = (x: number, y: number) => { L.position.set(x + 40, 60, -y); L.lookAt(x, 0, -y); L.updateMatrixWorld(); m.onBeforeShadow(M.renderer, m as never, cam, L, m.geometry, m.material as THREE.Material, vide); const t = suitesDe(m).reduce((s, q) => s + q[1] / 3, 0); m.onAfterShadow(M.renderer, m as never, cam, L, m.geometry, m.material as THREE.Material, vide); return t; };
     m.geometry.computeBoundingSphere(); const c = m.geometry.boundingSphere!.center, tout = m.geometry.drawRange.count / 3, dedans = n(c.x, -c.z), dehors = n(c.x + 300, -c.z); dire('ombre des boucles', tout, dedans, dehors);

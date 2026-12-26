@@ -10,6 +10,14 @@ const MEME = 0.5;
 /** Tiers bas de l'atlas : la tête. */
 const TETE_V = 0.6667;
 
+/** T432 : les triangles du corps proche, rangés pour que deux plages contiguës donnent ses deux dessins : corps, tête, puis corps du niveau
+ *  suivant. La tête reste entière : allégée, un visage change de traits à 4 m (bouche tordue, nez épais), quelles que soient ses normales. */
+export function teteEntiere(uv: Float32Array, plein: ArrayLike<number>, leger: ArrayLike<number>): { ix: number[]; suite: [number, number][] } {
+  const part = (l: ArrayLike<number>, tete: boolean) => { const t: number[] = []; for (let k = 0; k < l.length; k += 3) if ([0, 1, 2].every(q => uv[l[k + q] * 2 + 1] > TETE_V) === tete) t.push(l[k], l[k + 1], l[k + 2]); return t; };
+  const corps = part(plein, false), ix = [...corps, ...part(plein, true), ...part(leger, false)];
+  return { ix, suite: [[0, plein.length], [corps.length, ix.length - corps.length]] };
+}
+
 /** Normales des sommets que cite `ix`, les autres gardent la leur. Moyenne des faces pesées par leur aire : au coin des lèvres et des
  *  narines, les éclats de triangle ne comptent pas (pesés par leur angle, ils y laissaient des points noirs). Sur la tête, une moyenne
  *  de plus avec les voisins : la peau n'a pas d'arête, et un visage de 100 à 200 triangles en montrait. */
