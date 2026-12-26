@@ -277,16 +277,19 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     im.onBeforeShadow = () => { c = im.count; if (m.ombres > c) im.count = m.ombres; if (nb) g.setDrawRange(de, nb); };
     im.onAfterShadow = () => { im.count = c; if (nb) g.setDrawRange(0, de); }; }
   const doubler = (...ims: THREE.InstancedMesh[]): [THREE.Material, THREE.Material][] => ims.map(im => [im.material as THREE.Material, matFondu(im.material as THREE.Material)]);
-  /** T431 : le lot des niveaux 1 et 2 du modèle `rang` (corps, et mèches s'il en a) ; rend ce qui le remplit à chaque image. Les sommets du niveau 2
-   *  sont recopiés après ceux du modèle : c'est leur rang qui dit au nuanceur quelle moitié de la texture des os et des fiches lire. */
-  function lotProche(rang: number, mod: Proche, loin: ArrayLike<number>[], niveaux: Mesh[], mat: (coupe: boolean) => THREE.MeshStandardMaterial): () => void {
-    const f = new Fiches(n, 4, 2), nv = mod.pos.length / 3, dessines: { l: Lot; paire: [THREE.Material, THREE.Material] }[] = [];
-    const rangs = new Map<number, number>(), src: number[] = [], deux = loin.map(ix => Array.from(ix, i => { let r = rangs.get(i); if (r === undefined) { rangs.set(i, r = nv + src.length); src.push(i); } return r; }));
+  /** T431 : les sommets d'un modèle du paquet, une seule fois pour ses trois niveaux, puis ceux du niveau 2 recopiés : leur rang dit au nuanceur du
+   *  lot quelle moitié de la texture des os et des fiches lire. `deux` : les listes de triangles du niveau 2 sur ces copies. */
+  function sommetsProche(mod: Proche, loin: ArrayLike<number>[]) {
+    const nv = mod.pos.length / 3, rangs = new Map<number, number>(), src: number[] = [], deux = loin.map(ix => Array.from(ix, i => { let r = rangs.get(i); if (r === undefined) { rangs.set(i, r = nv + src.length); src.push(i); } return r; }));
     const plus = <A extends Float32Array | Uint8Array | Uint16Array>(a: A, s: number) => { const t = new (a.constructor as new (k: number) => A)((nv + src.length) * s); t.set(a); src.forEach((i, k) => { for (let q = 0; q < s; q++) t[(nv + k) * s + q] = a[i * s + q]; }); return new THREE.BufferAttribute(t, s); };
-    const at = [plus(mod.pos, 3), plus(mod.nrm, 3), plus(mod.uv, 2), plus(mod.bi, 4), plus(mod.bw, 4)];
+    return { deux, at: [['position', plus(mod.pos, 3)], ['normal', plus(mod.nrm, 3)], ['uv', plus(mod.uv, 2)], ['aBi', plus(mod.bi, 4)], ['aBw', plus(mod.bw, 4)]] as [string, THREE.BufferAttribute][] };
+  }
+  /** T431 : le lot des niveaux 1 et 2 du modèle `rang` (corps, et mèches s'il en a) ; rend ce qui le remplit à chaque image. */
+  function lotProche(rang: number, mod: Proche, { at, deux }: ReturnType<typeof sommetsProche>, niveaux: Mesh[], mat: (coupe: boolean) => THREE.MeshStandardMaterial): () => void {
+    const f = new Fiches(n, 4, 2), nv = mod.pos.length / 3, dessines: { l: Lot; paire: [THREE.Material, THREE.Material] }[] = [];
     mod.listes.forEach((l, j) => {
       const un = l.idx[1], ix = new Uint32Array(un.length + deux[j].length); if (!ix.length) return; ix.set(un); ix.set(deux[j], un.length);
-      const g = new THREE.InstancedBufferGeometry(); ['position', 'normal', 'uv', 'aBi', 'aBw'].forEach((nom, k) => g.setAttribute(nom, at[k])); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.instanceCount = 0;
+      const g = new THREE.InstancedBufferGeometry(); for (const [nom, t] of at) g.setAttribute(nom, t); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.instanceCount = 0;
       const paire: [THREE.Material, THREE.Material] = [lotir(mat(l.coupe), LOIN_PLEIN, f, nv), lotir(matFondu(mat(l.coupe)), LOIN_FONDU, f, nv)];
       const lot = new Lot(`lot-proche-${rang}${l.coupe ? '-coupe' : ''}`, g, paire[0], [0, un.length], [un.length, deux[j].length], l.coupe ? 1 : 0); scene.add(lot); dessines.push({ l: lot, paire });
     });
@@ -798,14 +801,13 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       mod.poing = mesurerPoing(mod.pos, mod.bi, mod.bw, mod.listes.find(l => !l.coupe)!.idx[0], mod.joints, OS_MAINS, OS_AVANT_BRAS)?.u; poingsU.push(mod.poing ?? POING_NUL);
       const C0 = corriger(mod.joints), pf = meshes.length; objets.modele(pf - PROFILE_COUNT, mod); rest.push(mod.joints); corr.push(C0); hautProche.push(mod.hauteur);
       aligner(C0, mod.joints, ha => paume([mod], ha, mod.joints[ha])); finFoule(rang, mod);
-      const a = (arr: Float32Array, s: number) => new THREE.BufferAttribute(arr, s);
       const slot = slotDe[pf] = FOULE.findIndex(mo => mo.rang === rang);
       // T391 : le troisième niveau est la liste du niveau fin de la foule (mêmes sommets, mêmes textures, sans les triangles qui ne se voient pas à 7 m)
       const loin = mod.listes.map(l => { const f = slot >= 0 ? listeFine(mod, slot, l.coupe) : null; return f?.length ? f : l.idx[2]; });
       // T398 : l'épaisseur des cheveux, au niveau proche (meches.ts)
       mod = duvet(mod, rang); if (loin.length < mod.listes.length) loin.push(new Uint16Array(0));
       // un seul jeu de sommets pour les maillages et les trois niveaux du modèle, qui ne diffèrent que par leur liste de triangles
-      const verts: [string, THREE.BufferAttribute][] = [['position', a(mod.pos, 3)], ['normal', a(mod.nrm, 3)], ['uv', a(mod.uv, 2)], ['aBi', a(mod.bi, 4)], ['aBw', a(mod.bw, 4)]];
+      const sommets = sommetsProche(mod, loin), verts = sommets.at;
       const deux = new Float32Array(ROW * n * 2), osDeux = new THREE.DataTexture(deux, NB * 3 + 1, n * 2, THREE.RGBAFormat, THREE.FloatType); osDeux.needsUpdate = true;
       const niveaux = [0, 1, 2].map(lod => {
         const data = lod ? deux.subarray((lod - 1) * ROW * n, lod * ROW * n) : new Float32Array(ROW * n), bones = lod ? osDeux : new THREE.DataTexture(data, NB * 3 + 1, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
@@ -829,7 +831,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         if (lod === 0) ims.forEach((im, j) => porterOmbre(m, im, mod.listes[j].idx[0].length, loin[j].length));
         return m;
       });
-      meshes.push(niveaux); lots.push(lotProche(pf - PROFILE_COUNT, mod, loin, niveaux, coupe => matProche(cartes, osDeux, false, coupe, scene, mod, rang)));
+      meshes.push(niveaux); lots.push(lotProche(pf - PROFILE_COUNT, mod, sommets, niveaux, coupe => matProche(cartes, osDeux, false, coupe, scene, mod, rang)));
       for (const k of couches) k.preparer?.(pf);
       nbModeles = total; parRang[rang] = pf;
       for (const p of joueurs) { remplJ[p] = pf; rangJ[p] = rang; }

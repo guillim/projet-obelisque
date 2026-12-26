@@ -32,7 +32,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T411 | **The hero brakes instead of freezing upright** (B628) | review | builder-visual | Pose layer `freinage.ts`, controls unchanged: hips back, knees bent, arms out, by speed lost; everyone. Merge after PR #192. Left: his iPhone; run stop is subtle at the game camera |
 | T399 | **A ground that is lived in beyond 8 m** (look of 25 Dec with the closer camera; B117) | doing | builder-visual | Half the frame is one even slab floor: small things on it, traces of use at distance, in the three worlds. Backlog B758, B759 |
 | T430 | **Night sky and lights that look real** (same look; B666, B750, B751) | doing | builder-visual | Stars like snow, my own headlamps invisible from the seat, black banner back, dark trees in the beam, ice without lamp reflection. Backlog B760, B761 |
-| T431 | **People in fewer draw calls, same picture** (B745) | doing | builder-visual | Some 70 of the calls at (78, −64) facing 135° are people: hair, bags, near layers. Backlog B762, B763 |
+| T431 | **People in fewer draw calls, same picture** (B745) | review | builder-visual | Crowd levels, far pack levels and carried objects go out in one multi-draw per model (`lots.ts`). People's calls at (78, −64) 135°: 68 → 35 day, 63 → 32 night and Christmas; audience at 1.2 m 62 → 36; start only 35 → 28. Same triangles, programs, memory; pictures within the noise of two runs of the base. The GPU still gets one draw per level: what drops is the state set between them. `?lots=0` to compare. Not verified: iPhone, frame time |
 
 ## Backlog (not ordered, not started)
 
@@ -179,7 +179,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B676 | T325: parked scooters and motorbikes in the rue Royale (placed by the zone's pack; `DEUX_ROUES` and `decor/deux-roues.ts` are square only) |
 | B712 | Caméra à pied sans collision (T361) | todo |
 | B713 | Triangles des Tuileries presque au plafond (T361) | todo |
-| B745 | People's own draw calls: after T391 still some 70 at (78,−64) facing 135°. Hair is a second call per body and level: one call needs an alpha test on the whole body | todo |
+| B745 | People's own draw calls (68 at (78, −64) facing 135°): done by T431, close it at its merge | review |
+| B762 | (T431) Near people still cost four calls per model: body and hair, each also in the shadow map (16 of the 28 people calls at the start). One shadow call per model is possible if the depth material reads the atlas alpha for the body too | later |
+| B763 | (T431) Triangles at (78, −64) facing 135°: 388,214 at night and 376,514 at Christmas (337,238 by day), over the 350,000 limit; there before T431 | todo |
 | B743 | `festival-tentacules` and `festival-feux` (35,858 triangles, rewritten each frame) are sent whole: sort their parts by view | todo |
 | B744 | Crowd bodies in the shade by day: dark tops about twice too light (linear) against the full person (T391) | todo |
 | B639 | T303: no truly fat body yet | later |
