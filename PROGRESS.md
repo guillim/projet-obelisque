@@ -6832,3 +6832,28 @@ Conclusion : à un triangle par état, la durée des lots ne bouge pas de façon
 **En jeu.** Jour et nuit (324 vues chacune) : aucun programme et aucun état neuf. **Noël : pas réglé, et pas nouveau** : les programmes sont liés dans le noir, mais 72 états naissent après (38 jusqu'à la sortie de la cabine, 34 dans les vues suivantes), autant avant cette tâche. Si l'hypothèse se confirme, ce sont autant d'arrêts au premier regard sur iPhone ; `dessinsReduits` permettrait de les fabriquer dans le noir.
 
 **Artefact.** Dessins neutralisés, une tâche native de 1,8 à 5 s (attente du processus graphique) suit la dernière image, contre 0,9 à 2,5 s avant ; avec de vrais dessins la plus longue tâche baisse.
+
+## T473 — Écran de chargement : une phrase toutes les 2 s, de la vie en continu (26 déc., builder-visual, branche `t473-ecran-rythme`)
+Règles : `docs/domaines/performance.md`, « A loading screen worth watching ». Demande : 90 % du temps sur « On accroche le soleil… », phrase à changer toutes les 2 s, animations plus rapprochées.
+
+**Cause.** Ancienne page rejouée 42 s dans Chrome et WebKit 27.2, dernière étape longue. Animations normales : la phrase tournait (13 différentes, 4 s au plus chacune) puis la liste s'épuisait, parce que `dire` n'était appelé qu'une fois par étape, et les six mêmes textes revenaient. « Animations réduites » : la feuille de style arrêtait le défilé et la phrase restait 33 à 34 s, soit le cas décrit. Donc prouvé en émulation pour ce réglage ; pas prouvé que son téléphone l'ait. Autre cause possible, non reproduite : la puce graphique saturée, qui retient aussi le compositeur.
+
+**Après.** Étape unique, 92 s, dans les deux moteurs, animations normales et réduites : 42 phrases vues, 42 différentes, 1,95 à 3,24 s chacune. 55 phrases et 8 astuces. Fil bloqué par tranches de 3 s (Chrome) : 45 images au moins par blocage, plus long trou 267 ms ; bloqué 8 s d'un coup (WebKit, vidéo) : l'image change à chaque demi-seconde.
+
+Page construite, vrai chargement en Chrome logiciel (100 s) : 42 phrases passées, 42 différentes, 100 pièces posées, 0 erreur. Pour relire la phrase affichée, partir de `startTime` et non de la position des lignes : après un blocage, celle-ci date de l'image précédente et montre de fausses répétitions.
+
+**Défaut trouvé en ligne.** Dans WebKit, les dessins de référence s'affichaient en tas en haut à gauche pendant tout le chargement (l'ancienne version aussi). Corrigé par `<defs>`, regardé dans WebKit.
+
+**Coût.** 150 tranches de 100 ms, une image entre chaque, Chrome logiciel, trois passages : l'écran ajoute 0,49 à 0,67 s aux 15 s (avant : 0,26 à 0,28). 41 calques (avant 35), 10 écrans de surface (avant 7). Page construite : + 3,9 Ko (4 084 484 → 4 088 420 octets).
+
+**Non vérifié.** iPhone ; puce graphique saturée : le compositeur peut sauter des images, rien ici ne l'empêche.
+## T471 — La carte de Paris (26 déc., builder-visual, branche `t471-carte`)
+**Fond.** `tools/map/carte.py` lit le contour de Paris (relation 7444, API OpenStreetMap) et quatre jeux de la Ville (`voie`, `plan-de-voirie-voies-deau`, `espaces_verts`, `plan-de-voirie-emprises-ilots-prives`), projette autour de l'obélisque au nord vrai, simplifie (Douglas-Peucker, 5,5 à 30 m selon la couche) et encode en écarts base 43. Overpass, essayé d'abord, était saturé (504). 12,5 Ko pour 5 000 points environ ; premier jet 18,1 Ko, réduit par des tolérances et des pas plus grands jusqu'à tenir sous 25 Ko de page avec le code.
+
+**Justesse.** Deux relevés indépendants se recoupent : les rues du jeu (OpenStreetMap) tombent entre les îlots de la Ville en trois lieux (rue Royale, rue Tronchet, boulevard Haussmann ; `carte.test.ts`). Dans la page, à 932 × 430, ma flèche est à 0,05 px au plus du point calculé à l'obélisque, rue Royale, à la Madeleine et boulevard Haussmann ; en voiture, 0,04 px.
+
+**Gestes, joués au vrai toucher (Chrome, rendu logiciel).** Glisser et pincer sur la carte : le personnage ne bouge pas d'un millimètre, le joystick ne s'allume pas. Fermée un doigt posé : rien ne reste. Pouce déjà sur le joystick à l'ouverture puis levé sur la carte : le personnage s'arrête (positions égales au pas suivant). Un pincement de 100 à 420 px : échelle 0,23 à 0,98 px/m.
+
+**Coût.** Page + 24 784 octets (4 080 198 → 4 104 982, construite contre `main` 61a646cc, même machine). Première ouverture 18 à 61 ms selon la charge de la machine, suivantes 0,6 à 1,8 ms de script (cette machine, pas un téléphone) ; fermée, aucune image demandée (essai). Ni appel de dessin, ni programme, ni texture WebGL ; temps d'image non mesuré.
+
+**Vu** à 568 × 320, 667 × 375 et 932 × 430 : à pied, en voiture, rue Royale, boulevard Haussmann, en ligne à deux, aux deux échelles ; nuit, Noël et retour : bouton caché puis rendu. **Non vérifié** : iPhone (netteté à 2 px par point, encoches réelles, fluidité pendant un pincement), suites de rendu (`hud`, `regression`, `multi`…).

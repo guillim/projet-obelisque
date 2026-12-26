@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { Avancement, type Unite } from '../src/jeu/avancement';
-import { PHRASES } from '../src/jeu/ecran-charge';
+import PAGE from '../index.html?raw';
 import SCENE from '../src/scene.ts?raw';
 import MONDE from '../src/jeu/monde.ts?raw';
 import TRACES from './charge-traces.json?raw';
@@ -132,7 +132,7 @@ describe('T472 : arrivée des paquets', () => {
 });
 
 describe('T444 : le barème couvre le montage', () => {
-  it('chaque étape et chaque thème a ses phrases', () => { for (const u of UNITES) for (const e of [u.etape, ...u.themes ?? []]) expect(Object.keys(PHRASES), u.nom).toContain(e); });
+  it('chaque étape et chaque thème a ses phrases', () => { for (const u of UNITES) for (const e of [u.etape, ...u.themes ?? []]) expect(PAGE.includes(`\n${e}:`) || PAGE.includes('`' + `${e}:`), `${u.nom} ${e}`).toBe(true); });
   it('chaque pièce du décor et chaque étape annoncée a son temps, et rien de plus', () => {
     const pieces = [...SCENE.slice(SCENE.indexOf('const PIECES'), SCENE.indexOf('\n];')).matchAll(/\['([a-z0-9-]+)', /g)].map(m => m[1]);
     const etapes = [...(MONDE + BOUCLE).matchAll(/etape\('([a-z0-9-]+)'( \+ suffixe)?\)/g)].flatMap(m => m[2] ? [m[1], m[1] + '-2'] : [m[1]]);
