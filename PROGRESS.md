@@ -6707,7 +6707,8 @@ Tout est mesuré en émulation (rendu logiciel, machine chargée par d'autres ag
 
 | | avant | après |
 |---|---|---|
-| programmes liés au chargement (page réelle, `?hd=0`) | 139 | 131 |
+| programmes liés au chargement (page réelle) | 139 | 131 |
+| caractères des nuanceurs au chargement (page réelle) | 10 054 180 | 4 078 232 |
 | programmes et caractères au chargement (vitest) | 130 et 9 853 510 | 122 et 3 970 436 |
 | fabrication des programmes sur le fil principal, médiane de 5 | 914 ms | 430 ms |
 | traduction des nuanceurs, temps processeur, médiane de 5 | 867 ms | 650 ms |
