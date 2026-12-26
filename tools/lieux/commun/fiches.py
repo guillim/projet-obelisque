@@ -31,6 +31,7 @@ def verifier_chaine(tous):
         c = f['catalogue']; p = c.get('parent')
         for b in c['aire']:
             if len(b) not in (4, 5): raise SystemExit('%s : une boîte de `aire` a 4 nombres, ou 5 avec son angle en degrés : %s' % (nom, b))
+        if not (c.get('carte') or {}).get('noms'): raise SystemExit('%s : `catalogue.carte.noms` manque : le vrai nom du lieu et son point, écrits sur la carte du joueur' % nom)
         if p is None: continue
         if p not in tous: raise SystemExit('%s : parent inconnu : %s' % (nom, p))
         if f['rang'] <= tous[p]['rang']: raise SystemExit('%s : `rang` doit suivre celui de son parent %s (%d)' % (nom, p, tous[p]['rang']))

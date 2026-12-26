@@ -24,6 +24,7 @@ export const ICONES: Record<string, string> = {
   siege: 'M7 3.5v10h10M7 13.5V20M17 13.5V20M7 8h2',
   porte: 'M6.5 20.5v-16a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M4 20.5h16M14.5 12.2v.1',
   emote: 'M3.5 12a8.5 8.5 0 1 0 17 0 8.5 8.5 0 1 0-17 0M8 14.2a4.6 4.6 0 0 0 8 0M9 9.6v.1M15 9.6v.1',
+  plan: 'M3 6.2 9 4l6 2.2L21 4v13.8L15 20l-6-2.2L3 20zM9 4v13.8M15 6.2V20',
   defaut: 'M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M12 12v.1',
 };
 // Un nom du jeu donne son tracé ; un tracé SVG (commandes et nombres seulement) passe tel quel ; rien, un nom inconnu ou un
