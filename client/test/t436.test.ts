@@ -3,10 +3,11 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { WORLD } from '@shared/world';
 import { poserAir } from '../src/decor/air';
-import { carteNuages, glisserNuages, NUAGE_U, NUAGES, nuagesDeJour, poserNuages } from '../src/decor/nuages';
+import { carteNuages, glisserNuages, NUAGE_U, NUAGES, nuagesDeJour, poserNuages, surPlat } from '../src/decor/nuages';
 import { OMBRE_JOUR, SOL_JOUR, solVecu, srgb, tons } from '../src/soleil';
 
 const SOURCES = import.meta.glob(['../src/personnages/{materiaux,silhouettes}.ts', '../src/effects.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const APLATS = import.meta.glob('../src/decor/{sol,fusion}.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const T = NUAGES.tuile, N = NUAGES.px, carte = carteNuages(), pas = T / N;
 const lu = (x: number, y: number) => { const u = x / pas - 0.5, v = y / pas - 0.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, t = (p: number, q: number) => carte[((q % N + N) % N) * N + (p % N + N) % N] / 255;
   return (t(i, j) * (1 - a) + t(i + 1, j) * a) * (1 - b) + (t(i, j + 1) * (1 - a) + t(i + 1, j + 1) * a) * b; };
@@ -63,6 +64,10 @@ describe('T436 : tout ce qui est éclairé lit le même nuage', () => {
     expect(b.lights_fragment_begin.match(/texture2D\( uNuages/g)).toHaveLength(1); expect(b.lights_fragment_begin).toMatch(/#ifdef NUAGE_PIXEL\s+directLight\.color \*= [^\n]+\n\s+#elif defined\( USE_FOG \)\s+directLight\.color \*= vAir\.z;/);
     expect(b.fog_vertex.match(/texture2D\( uNuages/g)).toHaveLength(1);
     for (const k of ['standard', 'physical', 'lambert']) { expect(l[k].uniforms.uNuage).toBe(NUAGE_U.uNuage); expect(l[k].uniforms.uNuages).toBe(NUAGE_U.uNuages); }
+  });
+  it('un grand aplat garde sa marque : passée en paramètre, Three.js l\'ignore sur un matériau Lambert', () => {
+    expect(surPlat(new THREE.MeshLambertMaterial({ vertexColors: true })).defines).toEqual({ NUAGE_PLAT: 1 });
+    for (const f of ['sol', 'fusion']) expect(APLATS[`../src/decor/${f}.ts`]).toMatch(/surPlat\((lam|new THREE\.MeshLambertMaterial)\(/);
   });
   it('un bloc de Three.js qui change est signalé, au lieu de perdre les nuages en silence', () => {
     for (const k of ['lights_fragment_begin', 'lights_pars_begin', 'fog_vertex', 'fog_pars_vertex']) { const b = nus(); b[k] = '// autre'; expect(() => poserNuages(b, lib()), k).toThrow(/nuages/); }
