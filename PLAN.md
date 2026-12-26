@@ -26,8 +26,9 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T438 | **Palaces that hold up close** (look of 26 Dec, n° 5) | doing | builder-visual | Windows are flat navy or beige squares, one black door is repeated 17 times per palace, blotchy wall behind the columns, bare five-storey gable beside the hotel. Depth and sky reflection in the glass, varied doors, real masonry, a gable with chimney lines and stains; day, night and Christmas; no new draw call. Backlog IDs B802, B803. |
-| T444 | **Faster first start** | blocked | orchestrator | Audit and plan: `PROGRESS.md` T444. Waits for the owner's go |
+| T444 | **Honest loading page, everything ready before play** (owner, 26 Dec; decision in `performance.md`) | doing | builder | Audit: `PROGRESS.md` T444 |
+| T456 | **Shader programs: same picture, less to compile** (T444) | doing | builder | 138 programs, 10 M characters; the unexplained native block |
+| T457 | **Heavy bakes off the main thread** (ground, wall, clouds, hair), same pixels | todo | builder | After T444 |
 | T451 | **More relief and detail on the ordinary Haussmann buildings** of the route (owner, 26 Dec) | doing | builder-visual | three packs, inside their budgets |
 | T452 | **Back of the Opéra redrawn from photos** (owner, 26 Dec) | doing | builder-visual |  |
 | T453 | **Gare Saint-Lazare: real doors, glass that reflects, sculptures on both forecourts** (owner, 26 Dec) | doing | builder-visual | The two real works (owner, 26 Dec) |

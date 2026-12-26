@@ -6640,7 +6640,9 @@ Toute l'attente est avant `prêt` : touché après, la première image vient en 
 
 **Maquette jetée** (ne lier avant le départ que les programmes de la vue de départ ; 2 paires, dessin logiciel) : première image à 30,0 et 31,8 s contre 40,8 et 47,5 s. Sans la suite par tranches, à-coups au premier regard : règle T34 à tenir en gardant un objet caché tant que son programme n'est pas prêt.
 
-**Plan proposé, en attente du propriétaire**
+**Décision du propriétaire (26 déc.) : la qualité et le jeu avant la durée du chargement, avec une page de chargement honnête (`performance.md`). Les points 1 et 2 ci-dessous sont abandonnés ; le reste est réparti entre T444, T456 et T457.**
+
+**Plan proposé d'abord**
 0. Un rapport de son iPhone à froid ; y ajouter les étapes manquantes : différés, demande des programmes (B808).
 1. Programmes de la vue de départ d'abord, les autres par tranches, objets cachés jusque-là.
 2. Reporter ce qui n'est pas vu au départ (mur, mèches, concert, explosions, crêpes) : environ 15 % du JS ; « pas vu » est supposé.
