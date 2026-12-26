@@ -6610,3 +6610,9 @@ Décisions, règles et limites : `personnages.md` (T437, deux paragraphes) ; co�
 - Correction : script `zoom` en tête d'`index.html` (seconde tape à moins de 500 ms annulée, clic refait), `touch-action:pan-y` sur les crédits, sortie par pincement si la page est déjà agrandie. `gesturestart` a quitté `input.ts`.
 - Essai : `zoom.test.ts`, 7 cas, dont 5 échouent sur l'ancienne page. Sonde Chromium tactile, avant et après : mêmes nombres d'appuis (deux sur POING et PIED), de clics sur les boutons (AUTRE pseudo ×3 : 3 clics), même focus et même saisie du pseudo. Chromium ne montre pas le zoom de Safari.
 - Page : 4 023 115 → 4 025 630 octets. Aucun changement de dessin.
+## T454 — Le boulevard Haussmann vers l'ouest, relevé et brouillon (26 déc., builder, branche locale `lieu-augustin`)
+
+- Lieu `augustin`, paquet v1, hors du jeu. Relevé : `docs/details-augustin.md` ; brouillon, chiffres et conditions du raccord : `docs/lieux/augustin.md`.
+- Pièces communes : `brouillon.py` passe par une méthode `fermer_rue` (même dessin par défaut), `voisin.elaguer` ignore les enfants `horsJeu`. `haussmann` et `havre` rebâtis depuis un relevé du jour avec et sans ces changements : empreintes identiques (2188c37f…, 0210e877…).
+- Portes essayées sur `defautsChaine` avec l'aire de `haussmann` prolongée : 40, 55 et 60 m à l'ouest du carrefour refusées (56 à 67 m de la porte de la rue du Havre) ; 66, 72, 100 et 175 m acceptées pour celle-ci ; aire pleine largeur au carrefour refusée (`havre` et `haussmann` se voient).
+- Aucune suite de rendu lancée ; sonde `lieu.mjs --vue` seule.
