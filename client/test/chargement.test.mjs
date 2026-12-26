@@ -21,12 +21,7 @@ describe('T94 : écran de chargement dans la page', () => {
     expect(bloc.replace(/<svg[\s\S]*?<\/svg>|<style>[\s\S]*?<\/style>/g, '')).not.toMatch(/\d\s*%/);
     expect(bloc).toContain('Chargement de la place…');
   });
-  it('seule une transformation est animée (compositeur), et le fond est celui de l\'accueil', () => {
-    const images = entre(style, '@keyframes charge-va{', '}}');
-    expect([...images.matchAll(/([a-z-]+):/g)].map(m => m[1])).toEqual(['transform', 'transform']);
-    expect(style).toMatch(/#charge \.barre i\{[^}]*animation:charge-va /);
-    expect([...style.matchAll(/@keyframes/g)]).toHaveLength(1);
-    expect([...style.matchAll(/transition:([a-z]+) /g)].map(m => m[1])).toEqual(['opacity']);
+  it('le fond est celui de l\'accueil, les animations se coupent (T458 : ecran-charge.test.mjs juge le reste)', () => {
     // T433 : l'accueil montre une image du jeu sous un voile ; le voile et le fond d'attente de l'image gardent les deux teintes du chargement
     const [, haut, bas] = entre(style, '#charge{', '}').match(/background:linear-gradient\((#\w{6}),(#\w{6})\)/), accueil = entre(page, '#start{', '}'), rgb = [1, 3, 5].map(i => parseInt(haut.slice(i, i + 2), 16)).join();
     expect(accueil).toContain(`background:linear-gradient(rgba(${rgb},`); expect(accueil).toMatch(new RegExp(`url\\([^)]+\\) 50% 50%/cover ${bas};`));
@@ -54,7 +49,7 @@ describe('T94 : écran de chargement dans la page', () => {
   it('règles de style des états : fondu qui laisse passer les touchers, échec sans barre ni « Chargement », consigne en portrait', () => {
     expect(style).toContain('#charge.fini{opacity:0;pointer-events:none}');
     const cachees = entre(style, '#charge .panne,', '{display:none}').replace('{display:none}', '').split(',');
-    for (const s of ['#charge .tourne', '#charge .lent', '#charge button', '#charge.panne .msg', '#charge.panne .barre']) expect(cachees).toContain(s);
+    for (const s of ['#charge .tourne', '#charge .lent', '#charge button', '#charge.panne .dits', '#charge.panne .barre', '#charge.panne .reste']) expect(cachees).toContain(s);
     expect(entre(style, '#charge.panne .panne,', '{display:block}').replace('{display:block}', '').split(',')).toEqual(expect.arrayContaining(['#charge.lent .lent', '#charge.panne button', '#charge.lent button']));
     expect(style).toContain('@media (orientation:portrait) and (pointer:coarse){#charge .tourne{display:block}}');
   });
@@ -92,7 +87,7 @@ describe('T94 : l\'écran s\'en va quand tout est prêt (prechauffe.ts)', () => 
   it('jeu monté : fondu (.fini), retrait à la fin du fondu', () => {
     vi.useFakeTimers(); const { e, i } = monter(); const finDuFondu = (target = e) => e.ontransitionend({ target });
     i.fondre(false); expect(e).toMatchObject({ className: 'fini', dataset: { ok: '1' }, style: { display: '' } });
-    // fil principal occupé : le fondu (0,35 s) commence tard, l'écran attend sa fin, pas celle d'un élément qu'il contient
+    // fil principal occupé : le fondu (0,6 s) commence tard, l'écran attend sa fin, pas celle d'un élément qu'il contient
     vi.advanceTimersByTime(1500); finDuFondu({}); expect(e.style.display).toBe('');
     finDuFondu(); expect(e).toMatchObject({ className: '', style: { display: 'none' } });
     // animations réduites : aucun fondu, donc aucun événement ; la minuterie retire l'écran, déjà transparent

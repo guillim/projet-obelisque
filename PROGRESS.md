@@ -6723,3 +6723,13 @@ Sur une machine plus calme, plus tôt dans la journée et avant les derniers cha
 - **Mesuré** (`node test/lieu.mjs havre`, v4 → v5) : triangles au pire 55 071 → 56 969 (95 %) ; appels 30 → 34 ; octets 1 444 100 → 1 606 424 (77 %) ; textures 21,1 → 22,1 Mio sur 24 (92 %). Barrières et potelets de bout de rue allégés pour cela.
 - **Témoins.** `havre.test.mjs` : à travers un trumeau la pierre arrête le rayon ; sans son solide, l'œuvre se traverse. `t442.test.mjs` lit aussi le maillage de verre, les arcades de l'hôtel n'étant plus peintes sur le mur.
 - **Non vérifié** : temps d'image (verre fondu en deux appels, plein écran à 3 m des portes), iPhone, nuit, à plusieurs ; `regression`, `multi`, `ab`, `perf` non lancés.
+## T458 — Un écran de chargement qu'on regarde (26 déc.)
+
+- Dessin : esquisse en pointillé, puis 38 pièces posées selon l'avancement (table du script `place`, `index.html`). Mini-langage de dessin (`#couleur tracé`, `~` trait, `&` trait rond, `@` ombre) développé en SVG à l'arrivée : la première version, en SVG écrit à la main, ajoutait 21 ko à `index.html`.
+- Essayé puis retiré : écouteur `animationiteration` pour renouveler les phrases. 163 images du fil principal en 3,2 s de travail avec, 0 sans (trace Chrome, 667 à 844 px de large). Remplacé par un contrôle toutes les 1,5 s et à chaque `avancer`.
+- Animations démarrées seulement une fois la pièce posée, vols regroupés : surcoût médian de 7,2 s de travail en 120 tranches 629 → 567 ms (écran masqué 99 → 81, écran T94 158 → 176) ; machine chargée, écarts de l'ordre du bruit.
+- Conseil au moteur (T444) : une image du fil principal toutes les 150 ms suffit, le mouvement n'en dépend pas ; à 50 ms, l'écran coûterait trois fois plus.
+- Scénarios regardés : 5, 20 et 60 s, fil libre ou bloqué par tranches de 1 s (3 399 images distinctes pendant 58,1 s bloquées, trou de 267 ms au plus) ; 667 × 375, 667 × 297, 568 × 320, 844 × 390, 932 × 430, portrait 390 × 844, animations réduites, messages d'échec.
+- Page construite ouverte une fois : première peinture 180 ms, écran retiré au montage, 0 erreur. Sur cette branche seule, `avancer` n'est appelé par personne : seules les 7 premières pièces apparaissent, la barre reste vide. Le reste vient avec T444.
+- Essais : `ecran-charge.test.mjs`, 14 cas ; six pannes provoquées (propriété non composée, recul, répétition, écouteur, emplacement imminent, temps en hausse) le font échouer.
+- Pas vérifié : iPhone, WebKit, encoches réelles (marges `safe-area` seulement), le chargement complet avec T444.

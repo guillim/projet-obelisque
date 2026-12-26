@@ -49,7 +49,7 @@ export const UNITES: readonly Unite[] = [
   { nom: 'branchement', etape: 'personnes', genre: 'calcul', ms: 46 },
   { nom: 'differes', etape: 'monuments', genre: 'calcul', ms: 360 },
   { nom: 'visages', etape: 'personnes', genre: 'calcul', ms: 4 },
-  { nom: 'programmes', etape: 'matieres', genre: 'programmes', ms: 1950 },
+  { nom: 'programmes', etape: 'matieres', genre: 'programmes', ms: 2800 },
   { nom: 'textures', etape: 'lumiere', genre: 'calcul', ms: 150 },
   { nom: 'lots', etape: 'lumiere', genre: 'calcul', ms: 1420 },
   { nom: 'paquets', etape: 'photos', genre: 'reseau', ms: 4500 },
@@ -79,7 +79,7 @@ function peindre(): void {
 }
 // Rend la main. Une image n'est attendue (elle coûte jusqu'à 16 ms) que si la dernière date de plus de PEINT_MS ; onglet caché, aucune
 // image ne vient : 100 ms au plus
-const PEINT_MS = 50, canal = typeof MessageChannel === 'function' ? new MessageChannel() : null, reprises: (() => void)[] = [];
+const PEINT_MS = 100, canal = typeof MessageChannel === 'function' ? new MessageChannel() : null, reprises: (() => void)[] = [];
 if (canal) canal.port1.onmessage = () => reprises.shift()?.();
 let peint = t();
 export function souffle(): Promise<void> {
@@ -114,8 +114,10 @@ export async function derouler<T>(g: Montage<T>): Promise<T> {
 export function termine(): void {
   if (fini) return;
   suivi.finit(enCours, t()); clearInterval(minuterie); enCours = '';
+  // fini plus tôt que prévu (visite suivante, programmes gardés par le navigateur) : la barre et le dessin ont le temps d'aboutir
+  const saut = !BLOC && suivi.lire(t()).part < 0.95;
   if (!BLOC) { annonces.push([Math.round(t()), 1, 0]); avancer(1, 'reglage', 0); try { localStorage.setItem(CLE, JSON.stringify({ ...suivi.durees(), paquets: undefined })); } catch { /* ignoré */ } }
-  fini = true; finir();
+  fini = true; if (saut) setTimeout(finir, 600); else finir();
 }
 
 // Garde contre un vrai blocage : contexte graphique perdu, montage arrêté par une erreur, ou plus rien de fini depuis longtemps

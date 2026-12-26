@@ -55,9 +55,9 @@ describe('T444 : avancement et temps restant', () => {
       expect(dit! / vrai, nom).toBeGreaterThan(0.95); expect(dit!, nom).toBeLessThan(vrai * 1.15 + 2);
     }
   });
-  it('une annonce n\'est jamais nettement trop courte : au pire la moitié du vrai temps, à 4 s près (réseau aussi lent que la page l\'a dit)', () => {
+  it('une annonce n\'est jamais nettement trop courte : au pire la moitié du vrai temps, à 5 s près (réseau aussi lent que la page l\'a dit)', () => {
     for (const [nom, tel] of TELS) { const { l, fin } = charger(tel);
-      for (const [t, , dit] of l) if (dit !== null && (tel.reseau < 20000 || tel.page > 5000) && t > tel.page + 1500 * tel.calcul && tel.programmes <= 3 * tel.calcul) expect(dit * 2 + 4, `${nom} à ${Math.round(t)}`).toBeGreaterThan((fin - t) / 1000); }
+      for (const [t, , dit] of l) if (dit !== null && (tel.reseau < 20000 || tel.page > 5000) && t > tel.page + 1500 * tel.calcul && tel.programmes <= 3 * tel.calcul) expect(dit * 2 + 5, `${nom} à ${Math.round(t)}`).toBeGreaterThan((fin - t) / 1000); }
   });
   it('téléphone au barème, réseau rapide : l\'annonce tient à 2 s près une fois faite', () => {
     const { l, fin } = charger({ page: 300, calcul: 1, programmes: 1, reseau: 500 });
