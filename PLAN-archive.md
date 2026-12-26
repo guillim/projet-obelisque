@@ -13,6 +13,7 @@ Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la 
 
 ## Done (one line per merged task, newest first)
 - T481 (26 déc.) : en solo, la partie reprend au dernier lieu joué (zones enchaînées comprises, correctif de suite) ; non vérifié : iPhone, reprise en voiture dans le navigateur, tests de rendu
+- T472, T474 (26 déc.) : temps annoncé recalé pour une puce graphique lente ; un triangle par état de rendu au chargement (durée inchangée, blocages plus courts, deux états en jeu supprimés) ; rapport iPhone avec les lots les plus lents ; B817 close ; iPhone et tests de rendu non faits
 - T473 (26 déc.) : écran de chargement : une phrase toutes les 2 s quelle que soit l'étape, 100 petites pièces, plus de vie ; dessins en tas dans WebKit corrigés ; iPhone et tests de rendu non faits
 - T471 (26 déc.) : carte de la ville par une icône près des émoticônes : lieux jouables en couleur lus dans le catalogue, reste de Paris en gris, deux échelles, ma flèche et les autres joueurs ; iPhone et tests de rendu non faits
 - T444, T456, T458 (26 déc.) : chargement : écran vivant et honnête, nourri par le vrai avancement ; programmes de rendu allégés à image égale ; iPhone et `hd.mjs` non faits (B816)
@@ -435,6 +436,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 | T361 | Contrôle d'un lieu | done | t351 | `node test/lieu.mjs <nom>` (PROGRESS) |
 | T443 | **Concert stage and festival props that hold up close** (look of 26 Dec, n° 7 and 10) | done | builder-visual | Built stage back, curtains, hung speakers; pale mosaic back; festival audience with crowd bodies, solid cyclists, soft elephant shadows. +1 call at most beside the robot stage; page +4.9 kB. Frame time, `regression`, iPhone: not verified. |
 | T481 | **Solo resumes where it stopped** (owner, 26 Dec) | done | builder-gameplay | PR #236 and follow-up (chained zones: player's zone first, then parent). Seen in software Chrome only. Not verified: iPhone, `pagehide` on iOS, resume from a car in the browser, frame time, rendering tests. An online player also waits for the remembered zone |
+| T474 | **First draws** (T444): one triangle per render state | done | builder | Compiling is the cost: no measurable gain. |
+| T472 | **Honest time left on a slow graphics chip** (B817) ; lots in the iPhone report | done | builder | iPhone not verified; table in `PROGRESS.md` |
 | T473 | **Loading screen rhythm** (owner, 26 Dec) | done | builder-visual | Phrase every 2 s, 100 pieces, denser life; WebKit symbol heap fixed. iPhone not verified |
 | T471 | **City map** (owner, 26 Dec): an icon beside the emote button opens a map of every playable place, the rest of Paris greyed, to find one's way | done | builder-visual | Full-screen map over the running game, two scales, my arrow, other players, concert, crêpes, loops, funfair; places read from the catalogue (`catalogue.carte` now required in each place's file). Page +24.8 kB. Hidden in the passage, rides and other worlds. Looked at in emulation only, never on an iPhone; rendering tests not run |
 | T444 | **Honest loading page** (owner; `performance.md`) | done | builder | Loading screen follows real progress; time left estimated from the device and remembered per visit; packs awaited 15 s at most; report behind five taps on the title. Left: iPhone, `hd.mjs` (B816). |
