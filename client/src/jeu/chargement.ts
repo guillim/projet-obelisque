@@ -61,7 +61,7 @@ export const UNITES: readonly Unite[] = [
   { nom: 'programmes-2', etape: 'matieres', genre: 'programmes', ms: 140 },
   { nom: 'textures-2', etape: 'photos', genre: 'calcul', ms: 2 },
   { nom: 'lots-2', etape: 'photos', genre: 'graphique', ms: 140, poids: 700, themes: ['photos', 'personnes'] },
-  { nom: 'reglage', etape: 'reglage', genre: 'graphique', ms: 210, poids: 400 },
+  { nom: 'reglage', etape: 'reglage', genre: 'graphique', ms: 210, poids: 400, max: 1500 },
 ];
 // photos, ciel et personnes, compressés en route (textures-hd.md, test/paquets-poids.test.mjs)
 const PAQUETS_OCTETS = 6.8e6;
@@ -125,7 +125,7 @@ export function fait(f: number): void { dernierPas = t(); suivi.fraction(enCours
  *  rapide y passe ; dans une petite image, sans rien d'autre à faire, elle va plus vite que pendant les lots (ESSAI_PETIT). LIEN_MS :
  *  liaison au barème, par millier de caractères (mesurable là où le compilateur travaille à part). */
 export let essai: Essai | null = null;
-const ESSAI_FIL_MS = 85, ESSAI_CARTE_MS = 40, ESSAI_PETIT = 1.55, LIEN_MS = 0.2;
+const ESSAI_FIL_MS = 85, ESSAI_CARTE_MS = 40, ESSAI_PETIT = 1.45, LIEN_MS = 0.2;
 export function graphique(e: Essai | null): void {
   // l'annonce en dépend : la prochaine pause la montre sans attendre
   essai = e; peint = -Infinity; if (e) suivi.graphique((Math.max(0, e.filMs - ESSAI_FIL_MS * suivi.fil('bareme')) + Math.max(0, e.carteMs - ESSAI_CARTE_MS)) * ESSAI_PETIT / e.poids, e.lienMs / e.poids / LIEN_MS);

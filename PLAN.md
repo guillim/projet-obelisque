@@ -27,6 +27,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T457 | **Heavy bakes off the main thread** (ground, wall, clouds, hair), same pixels | todo | builder | After T444 |
+| T472 | **Honest time left on a slow graphics chip** (B817): chip tried early, three speeds, `lots` shows ten themes | review | builder | iPhone not verified; table in `PROGRESS.md` |
 | T471 | **City map** (owner, 26 Dec): an icon beside the emote button opens a map of every playable place, the rest of Paris greyed, to find one's way | todo | builder-visual | After T444 is on `main` |
 | T451 | **More relief and detail on the ordinary Haussmann buildings** of the route (owner, 26 Dec) | doing | builder-visual | three packs, inside their budgets |
 | T470 | **Saint-Augustin church, rider statue, chapel and square** of `augustin` (owner, 26 Dec) | doing | builder-visual | Then façades, ground and trees after T451 |
@@ -199,7 +200,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B717 | T363 : brouillon `rue` autour d'une place à monument : façades et voitures manquent derrière | todo |
 | B722 | T371: re-bake the 300-triangle crowd bodies: their switch shows (h4) | todo |
 | B816 | (T444) `hd.mjs` décrit encore l'ancien départ ; finesse au minimum, les photos lient 19 programmes en jeu | todo |
-| B817 | (T444) En rendu logiciel l'écran annonce « quelques secondes » 20 s avant la fin (préparation GPU `lots` 17 s contre 0,9 au barème) : à lire sur iPhone | todo |
 
 ## For later: multiplayer and server deployment
 
