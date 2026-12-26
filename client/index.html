@@ -317,12 +317,13 @@ dra 0 0:#2a2233M0 0h1.5v20H0z#fffM1 0h11v8H1z#2a2233M1 0h3v4H1zM7 0h2.5v4H7zM4 4
 // T444 : l'avancement pendant que la page arrive, avant que le script du jeu puisse tourner. Son texte grandit dans le document au fil de
 // la réception (vu dans Chrome ; ailleurs, au pire, rien ne s'affiche avant lui) ; sa longueur finale est écrite par la construction
 // (vite.config.ts). La part est un temps : ce qui est passé sur ce qui est passé et ce qui reste, montage compris (`MONTAGE_MS`, la somme
-// du barème de jeu/chargement.ts, ou les durées de la dernière visite). Le jeu reprend de là (data-part, data-reste), sans recul.
-// Dessin : les pièces, la barre et le temps de l'écran (T458) ; jeu/ecran-charge.ts prend la suite.
+// du barème de jeu/chargement.ts avec une carte graphique moyenne, ou les durées de la dernière visite). Le jeu reprend de là (data-part),
+// sans recul. Aucun temps annoncé ici : ni le téléphone ni sa carte graphique ne sont encore mesurés (T472).
+// Dessin : les pièces et la barre de l'écran (T458) ; jeu/ecran-charge.ts prend la suite.
 (function (c) {
-  var TOTAL = +'__LONGUEUR__', MONTAGE_MS = 7700, su = null, part = 0, reste = Infinity, debut = 0, l0 = 0;
+  var TOTAL = +'__LONGUEUR__', MONTAGE_MS = 13500, su = 0, part = 0, debut = 0, l0 = 0;
   if (!(TOTAL > 0)) return;
-  try { var m = JSON.parse(localStorage.getItem('obelisque.charge')); if (m) { su = 0; for (var k in m) su += m[k]; } } catch (e) { /* ignoré */ }
+  try { var m = JSON.parse(localStorage.getItem('obelisque.charge')); for (var k in m) su += m[k]; } catch (e) { /* ignoré */ }
   var i = setInterval(function () {
     if (c.dataset.vit || c.dataset.ok || c.className) { clearInterval(i); return; }
     var s = document.querySelector('body > script[type=module]'), l = s ? s.textContent.length : 0, t = performance.now();
@@ -331,12 +332,10 @@ dra 0 0:#2a2233M0 0h1.5v20H0z#fffM1 0h11v8H1z#2a2233M1 0h3v4H1zM7 0h2.5v4H7zM4 4
     if (l <= l0) return;
     var r = l >= TOTAL ? 0 : (t - debut) * (TOTAL - l) / (l - l0);
     part = Math.max(part, t / (t + r + (su || MONTAGE_MS)));
-    if (su !== null && t - debut > 1000) reste = Math.min(reste, Math.max(1, Math.ceil((r + su) / 1000)));
-    c.dataset.part = part; if (reste < Infinity) c.dataset.reste = reste;
+    c.dataset.part = part;
     c.batir(part);
     c.querySelector('.barre i').style.transform = 'scaleX(' + part + ')';
     c.querySelector('.barre s').style.transform = 'translateX(' + part * 100 + '%)';
-    if (reste < Infinity) c.querySelector('.reste').textContent = reste < 4 ? 'encore quelques secondes' : 'encore ' + (reste > 20 ? Math.ceil(reste / 5) * 5 : reste) + ' s environ';
   }, 250);
 })(document.getElementById('charge'));
 </script>
