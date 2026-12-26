@@ -190,8 +190,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B798 | T436: at Christmas the chequered lap start line (`casesDepart`) shows through the ice by the fir like a paving fault: frost it over | todo |
 | B740 | T384 : Tronchet, bossages du n° 7 peu lisibles à l'ombre, branches hautes encore claires | todo |
 | B785 | T402 : aux portes des rues en chaîne, voitures garées, passants et passages peints de la rue voisine n'apparaissent qu'à l'ouverture (sauf le passage de la porte du Havre) | todo |
-| B788 | T442 : troncs à quatre pans dans la vue lointaine de `royale` et les vues de retour : remède `troncs_proches`, `royale` à 99 % | todo |
-| B789 | Points noirs sur la chaussée à (300 ; 1106) cap 284, d'avant T442, vus en rendu logiciel seul | todo |
+| B788 | T442 : troncs à quatre pans dans la vue lointaine de `royale` et les vues de retour (`troncs_proches`) | todo |
+| B789 | Points noirs sur la chaussée à (300 ; 1106) cap 284 (rendu logiciel) | todo |
 | B790 | (T432) Inside the concert audience, (72, −72) at 90° and 135°: 368,000 to 408,000 triangles, some 175,000 of them people. Idea: far shapes for `ornements` |
 | B748 | T402 : `haussmann` à 40 appels sur 40 et 97 % des triangles : réunir des feuilles de peinture avant tout ajout | todo |
 | B714 | Église, terrasses à massifs et semis de statues encore hors de la bibliothèque des lieux (T363) | todo |
