@@ -1,6 +1,6 @@
 # Projet Obélisque — project memory
 
-Read this first. With `docs/domaines/`, it records what we are building, why each technical decision was made, and the rules that must keep holding. Update them whenever a decision changes. The shared task list, done and planned, is `PLAN.md`: every agent reads and updates it. Detailed technical history of each pass lives in `PROGRESS.md`.
+Read this first. With `docs/domaines/`, it records what we are building, why each technical decision was made, and the rules that must keep holding. Update them whenever a decision changes. The shared task list, done and planned, is `PLAN.md`: every agent reads and updates it. Technical history of each pass lives in `PROGRESS.md`.
 
 > **Look up the rules yourself, before you edit.** This file holds only what every task needs. The decisions, budgets, traps, file map, limits and checks of each part of the game are in `docs/domaines/`. Every agent, builder, reviewer or contributor, MUST open the domain file of each path it is about to touch and read it in full first: nobody will paste those rules in the brief.
 >
@@ -125,7 +125,7 @@ cd tools/humans && node loin.mjs # → client/src/far-data.ts (always after pack
 
 ## 7. Checks before reporting
 
-All from `client/`, with `MULTI_PORT=<free port>`; one command runs the checks and prints a short summary (logs in `qa/.logs/`). Options and harness: `docs/domaines/tests.md`; what each script proves: "Checks" in its domain file.
+From `client/`, with `MULTI_PORT=<free port>`; one command runs the checks and prints a short summary (logs in `qa/.logs/`). Options and harness: `docs/domaines/tests.md`; what each script proves: "Checks" in its domain file.
 
 | When | Command |
 |---|---|
