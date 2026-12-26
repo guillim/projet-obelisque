@@ -1,6 +1,6 @@
 // T481 : en solo, la partie reprend là où la précédente s'est arrêtée. Seul le lieu est retenu (localStorage, rien n'est envoyé).
-// Ni les pages « #test » ni le banc ne lisent ni n'écrivent ; en ligne non plus. Règles : shared/souvenir.ts.
-import { Carnet, decoderLieu, placeLibre, zoneAbsente, type Lieu } from '@shared/souvenir';
+// Ni les pages « #test » ni le banc ne lisent ni n'écrivent ; en ligne non plus. Règles : jeu/lieu-memoire.ts.
+import { Carnet, decoderLieu, placeLibre, zoneAbsente, type Lieu } from './lieu-memoire';
 import { GEL } from '../zones/cycle';
 import { allCarStates, cars, el, sx0, sy0, sh0, TEST, walker, wPrev } from './monde';
 import { driving, mode } from './voiture';

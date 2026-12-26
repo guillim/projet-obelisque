@@ -1,8 +1,9 @@
-// T481 : le lieu retenu en solo (shared/souvenir.ts) : valeur abîmée, hors carte, dans un obstacle, zone absente, écriture espacée.
+// T481 : le lieu retenu en solo (jeu/lieu-memoire.ts) : valeur abîmée, hors carte, dans un obstacle, zone absente, écriture espacée.
 import { describe, expect, it } from 'vitest';
+// @ts-expect-error module Node, absent des types du client
 import { readFileSync } from 'node:fs';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
-import { Carnet, decoderLieu, encoderLieu, PERIODE, placeLibre, RETENUE, zoneAbsente } from '@shared/souvenir';
+import { Carnet, decoderLieu, encoderLieu, PERIODE, placeLibre, RETENUE, zoneAbsente } from '../src/jeu/lieu-memoire';
 import { collideStatics, WALKER_R } from '@shared/walker';
 import { makeCar } from '@shared/car';
 import { boiteAire, dansAire, nomPaquet, rangEn, ZONES } from '@shared/zones';

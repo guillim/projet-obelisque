@@ -54,7 +54,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 - **No page zoom (T450, owner, 26 Dec).** iOS ignores `user-scalable=no`, and `touch-action: none` does not stop a double tap on fixed or absolute elements (WebKit bug 218015, open): that is the whole game. The inline script `zoom` in the head of `index.html` (active during loading too) cancels every `touchend` that follows another by less than 500 ms, and pinches. Cancelling removes the native `click`: the script gives it back at once to the `button`, `summary` or `a` under the finger; any other element that waits for `click` must be added there. Text fields are left to the browser. A scrolling panel must carry its own `touch-action` (`pan-y`): the body's rule stops at a scroller. If the page is already zoomed, class `loupe` lets two fingers shrink it (not seen from inside an iframe). Limits: never tried on iOS; a double tap inside a text field is not guarded.
 
-## Solo resumes where it stopped (T481, owner, 26 Dec; `shared/souvenir.ts`, `jeu/souvenir.ts`)
+## Solo resumes where it stopped (T481, owner, 26 Dec; `jeu/lieu-memoire.ts`, `jeu/souvenir.ts`)
 
 - **Only the place is kept** (position and heading, `localStorage` `obelisque.lieu`, not a cookie: nothing is sent). Solo only: online, `#test` and `?bench` neither read nor write. Written every 3 s of play, and on `pagehide` or background (iOS kills pages); nothing before JOUER. Blocked storage: usual start.
 - **The player comes back on foot.** Car, scooter or ride, seat, roof, climb, balloon: the ground position is kept, then cleared to the nearest point 0.42 m from every solid and car, inside the square or an open zone, within 16 m; none: usual start. In the passage and other worlds nothing is noted: the last place in Paris stays (near the cabins).
@@ -152,7 +152,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 
 ## Files
 
-- resume (T481): `souvenir.ts` in `shared/` (encoding, free point, when to write) and in `jeu/` (storage, start)
+- resume (T481): `jeu/lieu-memoire.ts` (pure: encoding, free point, when to write), `jeu/souvenir.ts` (storage, start)
 - kick scooters (T326): `trottinette.ts` (in `shared/`: rules; in `jeu/`: the game side), `jeu/trottinettes.ts` (their mesh), `jeu/actions/trottinette.ts` (the MONTER use)
 - park rides: `montures.ts` in `shared/` (kinds and places), `jeu/montures-geo.ts` (their meshes), `personnages/selle.ts` (seated pose)
 - `client/src/jeu/emus.ts` (T401: who was just hugged or had an emote bubble, so starts no scuffle).
