@@ -146,9 +146,9 @@ export function ombreMur(nl: number, gain: readonly number[] = [1, 1, 1]): [numb
 }
 /** T271 : murs de la rue Royale qui tournent le dos au soleil : le jour, les façades ensoleillées d'en face leur renvoient une lumière
  *  chaude (gain par canal de leur couleur) ; la nuit il n'y a rien à renvoyer. `renvoyer` pose la teinte du jour et inscrit le matériau,
- *  `basculerRenvois` (appelé par `basculerNuit`) l'ôte et la remet. */
-const RENVOIS: { m: { color: { setRGB(r: number, g: number, b: number): unknown } }; pierre: readonly number[]; gain: readonly number[] }[] = [];
-export function renvoyer<M extends { color: { setRGB(r: number, g: number, b: number): unknown } }>(m: M, pierre: readonly number[], gain: readonly number[]): M { RENVOIS.push({ m, pierre, gain }); m.color.setRGB(pierre[0] * gain[0], pierre[1] * gain[1], pierre[2] * gain[2]); return m; }
+ *  `basculerRenvois` (appelé par `basculerNuit`) l'ôte et la remet. `noel` (T435) : gain sous le ciel bleu de Noël. */
+const RENVOIS: { m: { color: { setRGB(r: number, g: number, b: number): unknown } }; pierre: readonly number[]; gain: readonly number[]; noel: readonly number[] }[] = [];
+export function renvoyer<M extends { color: { setRGB(r: number, g: number, b: number): unknown } }>(m: M, pierre: readonly number[], gain: readonly number[], noel: readonly number[] = [1, 1, 1]): M { RENVOIS.push({ m, pierre, gain, noel }); m.color.setRGB(pierre[0] * gain[0], pierre[1] * gain[1], pierre[2] * gain[2]); return m; }
 /** T322 : ce qui est cuit (textures, couleurs de sommets) avec la lumière renvoyée du jour s'abonne ici : appelé à chaque changement,
  *  dans le noir du passage, pour reposer la cuisson du monde où l'on entre (la nuit : celle d'avant T322). */
 export type Monde = 'jour' | 'nuit' | 'noel';
@@ -156,7 +156,7 @@ const ABONNES: ((monde: Monde) => void)[] = [];
 let renvoiDe: Monde = 'jour';
 export function suivreRenvois(f: (monde: Monde) => void): void { ABONNES.push(f); }
 export function basculerRenvois(monde: Monde): void { const jour = monde === 'jour'; if (monde !== renvoiDe) { renvoiDe = monde; for (const f of ABONNES) f(monde); }
-  for (const { m, pierre: p, gain: g } of RENVOIS) m.color.setRGB(p[0] * (jour ? g[0] : 1), p[1] * (jour ? g[1] : 1), p[2] * (jour ? g[2] : 1)); }
+  for (const { m, pierre: p, gain, noel } of RENVOIS) { const g = jour ? gain : monde === 'noel' ? noel : [1, 1, 1]; m.color.setRGB(p[0] * g[0], p[1] * g[1], p[2] * g[2]); } }
 /** Pierre claire au soleil (T95). Les palais regardent le sud et le soleil de `SH` les rase (cosinus 0,336, le sol reçoit 0,5) :
  *  même blanche, leur pierre restait sous le sol au soleil, et le soleil chaud la tirait vers l'orange. Les matériaux de pierre
  *  claire (palais, guérites, balustrades, mur des Tuileries) multiplient donc leur part de soleil direct par cette teinte :

@@ -105,7 +105,7 @@ describe('un autre joueur en trottinette', () => {
 
 describe('la pose debout sur la trottinette', () => {
   let b: Banc;
-  beforeAll(async () => { b = await banc(2); }, 60_000);
+  beforeAll(async () => { b = await banc(2); });
   const pose = (pf: number, w: number) => {
     b.P.hide(0); b.P.look(0, pf, 0x808080); b.P.probe(0);
     for (let i = 0; i < 90; i++) { b.P.probe(0); b.P.pose(0, { x: 0, y: 0, h: 0, phase: 0, speed: 0, sobre: true, trott: w }, 100 + i / 60); }

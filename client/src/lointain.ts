@@ -12,7 +12,8 @@
 // 1200 m). Aucune enseigne, aucune marque. Tout est peint et construit par le code.
 import * as THREE from 'three';
 import { PLACE, ROYALE_MURS } from '@shared/zones';
-import { JOUR, OMBRE_JOUR, PIERRE_SOLEIL_JOUR, T36 } from './soleil';
+import { JOUR, OMBRE_JOUR, PIERRE_SOLEIL_JOUR, suivreRenvois, T36 } from './soleil';
+import { cuireHiver, peindreHiver } from './decor/hiver-loin';
 import { QUAI } from './pierre';
 import { sansFeuilles } from './decor/feuillage';
 import { CARTE_N } from './decor/arbres-loin';
@@ -40,7 +41,7 @@ export const SOL_LOIN = { value: new THREE.Vector3(1, 1, 1) }, SOL_LOIN_NUIT = [
 export interface TeinteLoin { feuillage: readonly [number, number, number]; sol: readonly [number, number, number]; mur?: readonly [number, number, number] }
 /** (T257) Teinte de nuit de tout le reste de la ville lointaine (façades, pignons, toits) : son jour cuit, seulement divisé par
  *  deux, restait kaki clair à côté des palais passés au bleu-violet, et ses fenêtres allumées ne s'y lisaient pas. Par sommet,
- *  neutre de jour et à Noël (qui ne la donne pas). */
+ *  neutre de jour et à Noël (qui ne la donne pas : la ville y est recuite sous sa lune, `decor/hiver-loin.ts`). */
 export const MUR_LOIN = { value: new THREE.Vector3(1, 1, 1) }, MUR_LOIN_NUIT = [0.36, 0.4, 0.78] as const;
 /** T322 : la Madeleine est éclairée le soir, comme la vraie : sans quoi la brume de la nuit et de Noël, à 440 m, noyait ses fûts dans leur
  *  fond (5 niveaux d'écart à l'écran). Teinte des seuls sommets du temple, au nord de `TEMPLE_Y` ; neutre de jour. */
@@ -89,12 +90,13 @@ export const RDC_TON: [V3, V3] = [[1.75, 1.6, 1.7], [0.54, 0.5, 0.51]], RDC_LOIN
  *  dans une bande). C'étaient des boîtes de feuillage, deux dalles vertes de part et d'autre du temple ; ce sont des images d'arbres de
  *  T141 (`platanesLoin`), en queue du maillage des massifs lointains (`verdureEtMassifs`), que la zone de la rue coupe en ouvrant. */
 export const PLATANES_LOIN: [number, number, number, number][] = [[-18.5, -11.5, 369, 455], [12.3, 19.3, 369, 455], [-63, -24, 457.5, 464.5], [24, 63, 457.5, 464.5], [-51, -34.5, 506, 634], [34.3, 50.2, 502, 634]];
-const V_FAC = [0.003, 0.51], V_MAN = [0.518, 0.656], V_ZINC = [0.668, 0.742], V_FEU = [0.754, 0.871];   // façade (21 m), mansarde (4,5 m), zinc à plat, feuillage
+export const V_FAC = [0.003, 0.51], V_MAN = [0.518, 0.656], V_ZINC = [0.668, 0.742], V_FEU = [0.754, 0.871];   // façade (21 m), mansarde (4,5 m), zinc à plat, feuillage
 /** Sols (B296) : un autre point de la même bande blanche, que le nuanceur de sommets reconnaît au-dessus de `V_SOL_SEUIL`. */
 export const SOL_UV = [0.5, 0.955, 0.5, 0.955], V_SOL_SEUIL = 0.948;
 export const BLANC = [0.5, 0.941, 0.5, 0.941];                                                                  // texel blanc : la couleur vient du sommet
+/** T435 : la même texture repeinte sur son canevas à l'entrée et à la sortie de Noël (dans le noir du passage), neige comprise. */
 function villeTexture(): THREE.CanvasTexture {
-  const t = canvasTex(256, 1024, (g) => {
+  const peindre = (g: G) => {
     const r = rng(40);
     g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 1024);
     // feuillage (y 128 à 256) : touffes claires et creux sombres, raccord en largeur ; T80 : les verts des arbres de la place
@@ -136,7 +138,10 @@ function villeTexture(): THREE.CanvasTexture {
       g.beginPath(); g.moveTo(x + 9, 506); g.lineTo(x + 9, 470); g.quadraticCurveTo(x + 32, 450, x + 55, 470); g.lineTo(x + 55, 506); g.fill();
       g.fillStyle = 'rgba(210,200,176,0.6)'; g.fillRect(x + 9, 474, 46, 1.5); g.fillRect(x + 31, 474, 1.5, 32); }
     g.fillStyle = '#b5a786'; g.fillRect(0, 506, 256, 6);                                                                 // soubassement
-  });
+  }, t = canvasTex(256, 1024, peindre);
+  let hiver = false;
+  suivreRenvois(monde => { if ((monde === 'noel') === hiver) return; hiver = !hiver; const g = (t.image as HTMLCanvasElement).getContext('2d')!;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 256, 1024); peindre(g); if (hiver) peindreHiver(g); t.needsUpdate = true; });
   t.wrapS = THREE.RepeatWrapping; return t;
 }
 
@@ -144,6 +149,8 @@ function villeTexture(): THREE.CanvasTexture {
 const CASES = 32;   // secteurs d'azimut (11,25°) autour de la place
 export class Maille {
   p: number[] = []; u: number[] = []; c: number[] = []; i: number[] = [];
+  /** T435 : couleur propre de chaque sommet, sans la lumière cuite du jour : ce qu'il faut pour le recuire sous la lune de Noël. */
+  m: number[] = [];
   /** Lumière d'appoint [nx, nz, r, v, b] ajoutée aux faces tournées vers (nx, nz) (repère de rendu), ou rien. */
   appoint: number[] | null = null;
   private parts: [number, number, number][] = [[0, 0, 0]];   // [clé de tri, premier indice, premier sommet] de chaque objet
@@ -156,20 +163,28 @@ export class Maille {
   quad(a: V3, b: V3, c: V3, d: V3, uv: readonly number[], t: V3, kb = 1, kt = 1, pierre = false): void {
     const l = this.face(a, b, d, pierre), k = this.p.length / 3;
     this.p.push(...a, ...b, ...c, ...d); this.u.push(uv[0], uv[1], uv[2], uv[1], uv[2], uv[3], uv[0], uv[3]);
-    for (const q of [kb, kb, kt, kt]) this.c.push(l[0] * t[0] * q, l[1] * t[1] * q, l[2] * t[2] * q);
+    for (const q of [kb, kb, kt, kt]) { this.c.push(l[0] * t[0] * q, l[1] * t[1] * q, l[2] * t[2] * q); this.m.push(t[0] * q * this.part, t[1] * q * this.part, t[2] * q * this.part); }
     this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
   /** Triangle ; `uv` : six nombres (sinon le texel blanc). */
   tri(a: V3, b: V3, c: V3, t: V3, uv: readonly number[] = [BLANC[0], BLANC[1], BLANC[0], BLANC[1], BLANC[0], BLANC[1]]): void {
     const l = this.face(a, b, c), k = this.p.length / 3;
-    this.p.push(...a, ...b, ...c); this.u.push(...uv); for (let q = 0; q < 3; q++) this.c.push(l[0] * t[0], l[1] * t[1], l[2] * t[2]);
+    this.p.push(...a, ...b, ...c); this.u.push(...uv); for (let q = 0; q < 3; q++) { this.c.push(l[0] * t[0], l[1] * t[1], l[2] * t[2]); this.m.push(t[0] * this.part, t[1] * this.part, t[2] * this.part); }
     this.i.push(k, k + 1, k + 2);
   }
+  /** Lumière d'appoint de la dernière face, en part de sa couleur (1 : aucune). */
+  private part = 1;
   private face(a: V3, b: V3, d: V3, pierre = false): V3 {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, n = Math.hypot(nx, ny, nz) || 1, l = this.lum(nx / n, ny / n, nz / n, pierre), ap = this.appoint;
-    if (ap) { const f = Math.max(0, (nx * ap[0] + nz * ap[1]) / n); l[0] += ap[2] * f; l[1] += ap[3] * f; l[2] += ap[4] * f; }
+    this.part = 1;
+    if (ap) { const f = Math.max(0, (nx * ap[0] + nz * ap[1]) / n); l[0] += ap[2] * f; l[1] += ap[3] * f; l[2] += ap[4] * f; this.part = 1 + ap[2] * f; }
     return l;
+  }
+  /** T435 : à Noël, la géométrie prend des couleurs recuites (construites à la première visite) ; le jour et la nuit, les siennes. */
+  private suivre(g: THREE.BufferGeometry): void {
+    const jour = g.attributes.color, matiere = new Float32Array(this.m); let noel: THREE.BufferAttribute | null = null;
+    suivreRenvois(monde => { g.setAttribute('color', monde === 'noel' ? noel ??= cuireHiver(g, matiere) : jour); });
   }
   /** Géométrie. Avec `secteurs`, les objets sont rangés par secteur d'azimut autour de la place (dans un secteur : du plus proche
    *  au plus lointain, pour que le test de profondeur écarte tôt ce qui est caché) et les indices sont écrits deux fois de suite :
@@ -178,6 +193,7 @@ export class Maille {
   geo(secteurs = false): { geo: THREE.BufferGeometry; debut: number[]; spheres: number[][] } {
     const g = new THREE.BufferGeometry(), P = this.p;
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    this.suivre(g);
     const objs = this.parts.map((q, n) => { const fin = n + 1 < this.parts.length ? this.parts[n + 1] : [0, this.i.length, P.length / 3];
       let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
       for (let v = q[2]; v < fin[2]; v++) { const x = P[3 * v], y = P[3 * v + 1], z = P[3 * v + 2]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }

@@ -28,7 +28,7 @@ import { abscisseAllumeur, ALLUMEURS, heureMeneur, poserFestival, procheRoute, s
 import { construireCube, poserCubeNuit } from './cube';
 import type { Decor } from './contexte';
 import { heureMur, MUR_TUILERIES } from './mur';
-import { fenetresDeNuit, fenetresLoin } from './fenetres-nuit';
+import { FEN_NOEL, FEN_REGLAGE, fenetresDeNuit, fenetresLoin } from './fenetres-nuit';
 import { DECALQUES, decalquesLampes } from './lampes-pierre';
 import { pharesDeNuit } from './phares';
 import { carteSol, lampesDuSol, niveauLampe, rythmeSol, solCompte, solDeNuit } from './sol-nuit';
@@ -137,6 +137,8 @@ function poserLasers(cam: THREE.Vector3, t: number): void {
  *  de sa face, hors de la grille du jardin) ? */
 export const MUR_FLAQUE = { x: WORLD.halfW + 0.255, bas: MUR_TUILERIES.socle.h, haut: MUR_TUILERIES.haut - 0.3, r: 4.6, a: 0.42, pres: 3 };
 export const surMur = (x: number, y: number) => x > WORLD.halfW + 0.3 - MUR_FLAQUE.pres && x < WORLD.halfW + 0.3 && Math.abs(y) > EDGE.gateHalf + 2.6 && Math.abs(y) < WORLD.halfH;
+/** (T426) Rouge (plein, 1, dans la teinte des flaques) un rien plus bas pour la lumière posée sur les murs : le shader la distingue ainsi des flaques du sol. */
+const MURAL = 0.96;
 export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.flaque, scene: THREE.Scene | null = null): Generator<void, THREE.Mesh> {
   const SEG = 16, pos: number[] = [], col: number[] = [], idx: number[] = [], debuts = new Int32Array(ls.length).fill(-1);
   couleur.setHex(teinte.c);
@@ -162,10 +164,10 @@ export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.fla
   for (const l of ls) {
     const y = -l.z; if (!surMur(l.x, y)) continue;
     const o = pos.length / 3, hc = Math.min(l.y - 1.3, MUR_FLAQUE.haut - 0.5), h = (v: number) => Math.min(MUR_FLAQUE.haut, Math.max(MUR_FLAQUE.bas, v));
-    pos.push(MUR_FLAQUE.x, hc, -y); col.push(couleur.r, couleur.g, couleur.b, MUR_FLAQUE.a);
+    pos.push(MUR_FLAQUE.x, hc, -y); col.push(couleur.r * MURAL, couleur.g, couleur.b, MUR_FLAQUE.a);
     for (const [kr, ka] of [[0.45, 0.45], [1, 0]]) for (let s = 0; s < SEG; s++) {
       const a = s / SEG * Math.PI * 2;
-      pos.push(MUR_FLAQUE.x, h(hc + Math.sin(a) * MUR_FLAQUE.r * kr), -y + Math.cos(a) * MUR_FLAQUE.r * kr); col.push(couleur.r, couleur.g, couleur.b, MUR_FLAQUE.a * ka);
+      pos.push(MUR_FLAQUE.x, h(hc + Math.sin(a) * MUR_FLAQUE.r * kr), -y + Math.cos(a) * MUR_FLAQUE.r * kr); col.push(couleur.r * MURAL, couleur.g, couleur.b, MUR_FLAQUE.a * ka);
     }
     for (let s = 0; s < SEG; s++) { const s1 = (s + 1) % SEG, a = o + 1 + s, b = o + 1 + s1, c = o + 1 + SEG + s, d = o + 1 + SEG + s1;
       idx.push(o, a, b, a, c, d, a, d, b); }   // face avant vers la place (−x)
@@ -173,11 +175,13 @@ export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.fla
   // T255 : dans le même maillage, la lumière des lampes sur la pierre voisine (`lampes-pierre.ts`) et les fenêtres allumées des
   // immeubles lointains et de la rue Royale (`fenetres-nuit.ts`)
   let pierre = 0, fenetres = 0;
-  if (scene) { pierre = yield* decalquesLampes(scene, ls, [couleur.r, couleur.g, couleur.b], pos, col, idx); yield; fenetres = fenetresLoin(scene, pos, col, idx); yield; }
+  if (scene) { pierre = yield* decalquesLampes(scene, ls, [couleur.r * MURAL, couleur.g, couleur.b], pos, col, idx); yield; fenetres = fenetresLoin(scene, pos, col, idx); yield; }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx); normalesPlates(geo);
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  // T426 : la lumière posée sur la pierre part avec elle quand le décor s'ouvre (decor/devant.ts) ; les flaques du sol restent
+  mat.userData.devant = true; mat.userData.devantSauf = `vColor.r > ${((1 + MURAL) / 2).toFixed(3)}`;
   const m = new THREE.Mesh(geo, mat); m.name = 'nuit-flaques'; m.renderOrder = -0.6; m.visible = false; m.userData.t255 = { pierre, fenetres, parMaillage: { ...DECALQUES } };
   m.userData.debuts = debuts;   // premier sommet de la flaque de chaque lampe (−1 : sans flaque), pour les allumeurs
   return m;
@@ -301,8 +305,8 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   // T291 : l'écart de ton du sol est creusé la nuit du festival seulement (la glace et la neige de Noël gardent le leur)
   // T295 : de jour le sol est assombri (`SOL_JOUR`) et son ombre relevée par `OMBRE_FONCE_JOUR` ; la tache n'a alors qu'une teinte
   SOL_VECU.value = solVecu(L === NUIT ? 'nuit' : L ? 'noel' : 'jour'); { const f = solFonce(!L); SOL_FONCE.value = f.a; SOL_FONCE2.value = f.b; } TACHE_PAVE.value = tachePave(!L);
-  // T255 : fenêtres allumées des palais, la nuit du festival seulement
-  fenetresDeNuit(L === NUIT);
+  // T255 : fenêtres allumées des palais, la nuit du festival et à Noël (T435)
+  fenetresDeNuit(L !== null, L === NUIT ? FEN_REGLAGE : FEN_NOEL);
   // T257 : phares et feux des voitures, leur lumière sur la chaussée (decor/phares.ts)
   pharesDeNuit(L !== null, scene);
   // T395 : le sol se compte lui-même les lampes, le festival et les phares (decor/sol-nuit.ts)

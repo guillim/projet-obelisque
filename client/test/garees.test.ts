@@ -129,5 +129,5 @@ describe('le serveur tel qu’il est', () => {
     reserves[J] = { x, y, h, src: -1, prise: true, bouge: false };
     suivre(autre, vue({ reserves, enLigne: true, places: [{ ...place, x: p.x, y: p.y, h: p.h }] }));
     expect(autre.get('c0')!.j).toBe(J);
-  }, 30_000);
+  });
 });

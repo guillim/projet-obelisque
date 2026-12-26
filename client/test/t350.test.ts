@@ -100,7 +100,7 @@ describe('tour de parole (B670)', () => {
     t = 100;
     dire('mains dans un voisin : groupes', dans, '; au plus près', pire.toFixed(3), 'm');
     expect(vus).toBeGreaterThan(3000); expect(dans).toBe(0); expect(pire).toBeGreaterThan(0.17);
-  }, 120_000);
+  });
   it('ni le bras entier : bras, avant-bras et main avec ses doigts à plus de 0,17 m du buste et de la tête des voisins (T353)', () => {
     let pire = 9, vus = 0; const dans: string[] = [];
     vue.cercles.forEach((_, g) => {
@@ -130,7 +130,7 @@ describe('tour de parole (B670)', () => {
     const ecarts = vue.cercles.filter(g => g.gens.length === 2).slice(0, 4).map(({ gens: [a, b2] }) => { const a2 = main(a); c.out[b2] = 1; const seul = main(a); c.out[b2] = 0; return a2 - seul; }); t = 100;
     dire('main au plus loin du bassin, à deux moins seul :', ecarts.map(e => e.toFixed(2)).join(', '), 'm');
     expect(ecarts.length).toBe(4); expect(Math.min(...ecarts)).toBeGreaterThan(-0.02); expect(Math.max(...ecarts)).toBeGreaterThan(0.1);
-  }, 120_000);
+  });
   it('l\'un d\'une paire parti : personne ne parle à personne, bras rendus sans saut ; revenu, les tours reprennent au tour suivant (T353)', () => {
     const paires = vue.cercles.filter(q => q.gens.length === 2), parti = new Uint8Array(c.n);
     expect(paires.length).toBeGreaterThan(8);

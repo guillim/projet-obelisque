@@ -29,7 +29,7 @@ describe('T425 : la caméra à pied sur toutes les poses', () => {
   for (const z in PLAFONDS) it(z, () => {
     const b = bilan(z, 3), p = PLAFONDS[z]; expect(b.poses).toBeGreaterThan(1000);
     for (const k in b.n) expect(b.n[k], `${k} : ${b.pires.join(' ; ')}`).toBeLessThanOrEqual(p[k] ?? 0);
-  }, 60000);
+  });
   it('les cas de la relecture : [lieu, x, y, cap], couvert au plus 15 %, joueur visible, ni ciel ni écran', () => {
     const faux = [];
     for (const [z, x, y, cap] of [['havre', -199.6, 1213.3, -53], ['havre', -261, 1167.8, -13], ['havre', -314.9, 1127.5, 17], ['havre', -145.3, 1253.2, -73], ['havre', -84, 1202, -143], ['havre', -98.8, 1158.4, -174],

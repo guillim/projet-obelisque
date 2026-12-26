@@ -18,7 +18,7 @@ const rendre = () => S.onBeforeRender(M.renderer, S, M.camera, null as never, nu
 const dessinables = () => { let n = 0; S.traverseVisible(o => { const m = o as THREE.InstancedMesh; if (m.layers.mask && (m.isMesh || (o as THREE.Points).isPoints) && !(m.isInstancedMesh && !m.count) && m.geometry.drawRange.count) n++; }); return n; };
 beforeAll(async () => {
   await import('../src/jeu/crochets'); M = await import('../src/jeu/monde'); await import('../src/jeu/rendu'); S = M.scene; M.world.hater();
-}, 120000);
+});
 
 describe('T390 : pièces immobiles réunies', () => {
   it('mêmes réglages dans chaque groupe, et le maillage réuni occupe exactement la place de ses pièces', () => {

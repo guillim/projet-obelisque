@@ -6497,8 +6497,59 @@ Décision, tableau par vue, règles et coût : `performance.md` (T431) ; où lir
 - **Avant** (relevé en jeu) : première image sur une clôture de chantier ; joystick poussé, le joueur grimpe sur la voiture ; au volant, il pousse la monoplace. **Après** : départ (27,8 ; -58), cap 1,83 ; MONTER allumé à 1,6 s ; à fond depuis la voiture (27 ; -44), 93 m en 5 s, 30,8 m/s, sans une image où la vitesse baisse.
 - **Voitures** : rangs 0, 6 et 7 déplacés. Les places permises se comptent par les règles de la nuit (cube, pièces du festival, camion), pas à l'œil : la première idée les cassait.
 - **Mobilier gelé** : il était tiré autour des départs ; les déplacer donnait 273 objets renversables au lieu de 270, donc des rangs décalés avec le serveur en ligne. `DEGAGES` garde les anciens départs : empreintes de `STATICS` (360), `makeProps()` (270) et des garées identiques avant et après.
-- **Foule** : deux fautes trouvées et corrigées avant de choisir le tirage. Un groupe posé à la main dans une pièce du festival de nuit ; un groupe de quatre percuté 4,3 s après le départ. Graine 6070 : environ 3 000 essayées, dont les deux tiers des dernières refusées par la portée des bras de `t350`, comme avec le code d'avant (4 graines sur 5). Outil qui a rendu la recherche possible : tous les filtres dans un seul processus (500 graines en 4 minutes au lieu d'une en 30 s).
+- **Foule** : deux fautes trouvées et corrigées avant de choisir le tirage. Un groupe posé à la main dans une pièce du festival de nuit ; un groupe de quatre percuté 4,3 s après le départ. Graine 6070 : environ 3 000 essayées, dont plus de la moitié des dernières refusées par la portée des bras de `t350`, comme avec le code d'avant (4 graines sur 5). Outil qui a rendu la recherche possible : tous les filtres dans un seul processus (500 graines en 4 minutes au lieu d'une en 30 s).
 - **Nuit et Noël** : au sortir de la cabine la caméra regardait la rangée de cabines. Elle tourne de 1,35 rad sous l'écran noir ; joystick poussé, 16 m et 6 m parcourus vers la place en 2 s.
 - **Essais** : `depart.test.ts` (7, dont celui de la voie libre vu échouer sans le décalage du groupe). Adaptés parce qu'ils décrivaient les anciennes places : `departs`, `gestes`, `instantane` et sept scripts de navigateur ou de serveur, **non lancés**. `t390` compte le décor du centre de la place (plafonds 101 et 106, avant 110 et 115 depuis le départ) et la vue du départ à part (115, mesuré 112) : trois véhicules détaillés y sont à la fois. `t350` « l'autre d'une paire sorti » regarde quatre paires au lieu de la première venue. `densite-vie` « six volées » pose elle-même la personne qui gêne.
 - **Coût** : première image 87 → 119 appels, 182 600 → 227 600 triangles, en émulation avec les deux paquets.
 - **Non fait** : temps par image, suites de rendu, `multi`, essai avec le vrai serveur en ligne, iPhone.
+## 26 déc. — `main` rouge après la PR #215 : un essai qui tirait au sort (T391)
+
+- Le plafond de triangles du décor la nuit (`t391.test.ts`) comptait les corps intégrés à la page, maillages instanciés sans nom : celui du joueur, tiré au sort au chargement, pèse de 11 000 à 13 500 triangles. L'essai passait ou échouait selon le tirage : vert sur la PR, 284 686 pour 284 000 sur `main`. Cause trouvée par une autre session, vérifiée ici.
+- Ces corps sont nommés `proche-integre` dans l'essai, donc écartés ; le compte est le même à chaque lancement (255 706, 231 943, 302 962) et les plafonds descendent à 258 500, 234 500 et 306 000.
+## T435 — La ville de Noël dans le même soir (26 déc., builder-visual, branche `t435-noel-ville` depuis `origin/plan-t433`)
+
+Décision, règles et limites : `lumiere.md` (T435) ; coût : `performance.md` (T435).
+
+- **Cause.** Les îlots lointains, les toits de la rue Royale, les chantiers et la grille du jardin sont des matières sans éclairage, au soleil du jour cuit dans les couleurs de sommets ; Noël les divisait par deux. `neige.ts` ne touche que les matières éclairées.
+- **Voie écartée** : une variante `NEIGE` du nuanceur de la ville (un programme de plus et son double « trame », pas de normales). Les couleurs recuites donnent la même lumière que les palais sans rien par pixel.
+- **Mesuré**, 23 vues de Noël, même script et même ordre sur la base et la branche : appels et programmes égaux partout, triangles − 489 à − 5 900 sur 19 vues, + 375, + 471, + 951 et + 916 sur (−95, 60) vers l'est, (98, 60) vers l'ouest, (0, −160) vers le nord et (−20, 150) vers le sud. Page 3 943 363 → 3 948 897 octets (+ 5 534).
+- **Jour et festival**, 12 vues en PNG : 0 pixel d'écart avec un second passage de la base sur 11 vues, 4 pixels sur la dernière ; la base contre elle-même s'écarte de 10 à 5 301 pixels, d'au plus 9 niveaux.
+- **Scintillement en marchant** (8 images à 0,07 m, écart au mouvement régulier, en niveaux) : bande des immeubles d'en face 7,13 → 7,24, rue Royale 2,35 → 2,39, îlot à l'est du palais 2,55 → 3,22 (neige claire sur toit sombre). Sur les seuls pixels des fenêtres d'en face, elles ajoutaient 3,0 niveaux avec la portée du festival, 1,7 avec `brume: 450` retenu ; le festival en ajoute 3,5.
+- **Essais** : `t435.test.ts` (8), vu échouer sans la teinte, sans la neige des dessus, sans la neige peinte, sans fenêtres et avec leur couleur du festival ; `t255.test.ts` adapté (les fenêtres sont allumées à Noël).
+- **Contrôle** : `check --fast` : tsc, build et docs verts ; l'étape vitest coupée à son plafond de 20 min (machine partagée), 65 fichiers passés, aucun échec ; les 240 autres lancés à part : 239 passés, `file-joueur.test.ts` hors délai (60 s) puis vert seul (4 essais, 49 s).
+- **Non fait** : temps par image, durée du passage, suites de rendu, multijoueur, iPhone.
+## T434 — Des visages propres, une seule couleur de cheveux (26 déc., builder-visual, branche `t434-visages` depuis `origin/plan-t433`)
+
+Décision, causes et règle : `personnages.md` (T434) ; coût : `performance.md` (T434).
+
+- **L'hypothèse du départ était fausse** : ces gens portent la matière complète aux niveaux 1 et 2 du paquet (`lot-proche-*`), pas la matière légère. Éteindre le masque sur les fiches `proche-*` ne changeait rien parce qu'elles ne sont plus dessinées (T431).
+- **Preuve pour la « barbe »** : rendu hors ligne texture seule (propre) et lumière seule (tache) ; en jeu, même tache sans aucune teinte. Aire du bas du visage plus sombre de 0,3 que le modèle entier, avant → après, niveau 1 puis 2 (cm²) : h1 0,0 → 0,0 et 21,7 → 5,5 ; f1 3,2 → 0,0 et 11,7 → 10,7 ; h2 4,2 → 0,5 et 15,9 → 5,9 ; h3 30,9 → 1,5 et 20,9 → 22,1 ; f2 1,1 → 0,0 et 61,7 → 5,2 ; h4 2,1 → 0,0 et 40,0 → 7,7 ; h5 0,6 → 0,0 et 50,1 → 3,5 ; f3 13,1 → 0,0 et 69,5 → 5,9.
+- **Preuve pour les cheveux** : sur h4 vu de (8, −30), cinq termes éteints un à un ; seul le reflet du soleil efface les plaques. Resserrer le relief de la teinte seul ne suffisait pas.
+- **Essayé et laissé** : normales pondérées par l'angle (restait un point sombre au coin des lèvres) ; normales reprises du modèle entier autour de chaque sommet (pas mieux) ; borne du reflet en 1 / (1 + 7 × luminance) (bande paille encore visible).
+- **Changements de niveau** (arrêts sur image, tête, niveaux sur 255) : niveau proche → niveau 1 à 4 m, quatre teintes par modèle, écart moyen 1,3 à 5,4 (au pire 10,7 sur h1, pose de tête comprise) ; corps de foule → corps complet à 15 m, dix personnes, moyenne −1,0 / −0,6 / 0,9 et 7,8 par personne (8,2 avant). Les formes, elles, changent toujours à 15 m (T78).
+- **Noël** : les mèches de f3 et h3 ne hérissent plus la laine peinte ; à (13, 20), cap 1,4, rien ne change à l'image : c'est le volume opaque de l'afro qui dépasse du bonnet (B747).
+- **Non fait** : temps par image, suites de rendu, multijoueur, iPhone, bascules image par image ; de nuit et à Noël, vu de trois quarts à 4 m seulement (à Noël, deux des quatre personnes par modèle sont hors du cadre).
+
+## T426 — La façade s'ouvre et se referme en fondu (26 déc., builder-visual, branche locale `t426-fondu`)
+
+- **Mesure d'abord** (`suivre`, `test/lieu/cadre.mjs`) : à chaque image de 1/60 s, la caméra du jeu et son lissage au mur ; 16 × 8 rayons, première face et première face dessinée ; même point du décor, part effacée d'une image à l'autre ; moyenne sur l'image. Un fondu plein cadre vaut 0,076 par image.
+- **Tour à 120°/s, deux sens, 160 positions par lieu à moins de 3 m d'un bord** (57 600 images par lieu) ; positions où plus de 15 % de l'image change d'un coup, pire valeur :
+
+| Lieu | T425 | T426 |
+|---|---|---|
+| royale | 114 ; 0,47 | 1 ; 0,15 |
+| tronchet | 136 ; 0,56 | 0 ; 0,11 |
+| haussmann | 83 ; 0,51 | 0 ; 0,15 |
+| havre | 98 ; 0,39 | 0 ; 0,14 |
+| place | 38 ; 0,32 | 1 ; 0,27 |
+
+- Le 0,27 de la place, (−104,8 ; 15,2) cap 36, est l'objet ouvert de T396 qui passe d'un objet à l'autre pendant le fondu, pas la façade (B777).
+- **Porche du Havre**, (−91,7 ; 1153,2) vers (−89,7 ; 1151,5) à 3 m/s, caps −36, −41, −46, deux sens : pire 0,55 à 0,61 avant, 0,01 à 0,02 après ; le mur prenait plus de 45 % pendant 36 à 53 images, aucune après. Seuils de distance essayés (0,9 à 2,2 m) : le panneau durait encore ; sans seuil, plus simple. Sur 5 472 poses finies, 1 658 façades ouvertes : plus de 15 % couverts 8 → 3, joueur caché 0 → 0, décor vu derrière la façade 189 → 189.
+- **Joueur caché pendant le tour** (40 positions par lieu) : mêmes comptes qu'avant, six images de suite au plus.
+- **Piste de la relecture** (`if (facade) profil(...)`) non prise : le tableau est lié aux colonnes de l'image, il tournait avec la caméra, et l'ouverture sautait encore.
+- **Nuit** : la lumière des lampes posée sur les piliers part avec eux, les flaques du sol restent (trois vues des arcades nord regardées après `changerMonde('nuit')`).
+- **Pied des piliers** : `ras` de 3 cm à 8 mm ; l'ombre de contact peinte au sol reste.
+- **Regardé dans le jeu** (rendu logiciel, boucle du jeu arrêtée, 1/60 s par image) : suites aux quatre cas de la relecture, porche dans les deux sens, coin Haussmann dans l'autre sens. Là, la terrasse derrière la façade reste mouchetée environ 0,6 s pendant que la caméra tourne.
+- **Essais** : `t426.test.mjs`, 7 cas ; six rouges sur le code de T425. `t423.test.mjs` : la part de la direction la plus ouverte peut avancer de 0,25 d'un coup (elle était bornée à 0,076) ; l'image est bornée par `t426`.
+- **Non vérifié** : temps d'image, iPhone, voiture dos à un immeuble, vitesses du pouce au-delà de 120°/s ; `regression`, `ab`, `perf`, `multi` non lancés.
+- **Délais d'essai trop courts (26 déc.)** : la PR de T426 est sortie rouge parce que `file-joueur.test.ts` se donnait 60 s ; il en prend 20 seul et 64 sur une machine lente de GitHub. La règle de T223 (`tests.md` : 180 s, aucun fichier n'en donne un plus court) n'était plus suivie dans 27 fichiers : 61 délais plus courts retirés, aucun essai changé. Rien ne contrôle encore cette règle.
