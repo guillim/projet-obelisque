@@ -14,10 +14,11 @@ const MASSIF_AU_MOINS = 59;
 const ctx2d = () => new Proxy({}, { get: (_t, k) => k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 1 }) : () => {}, set: () => true });
 (globalThis as unknown as Record<string, unknown>).document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: ctx2d, addEventListener() {} }) };
 const G = globalThis as unknown as { location?: { search: string } };
-function ville(recherche: string): { scene: THREE.Scene; tri: number; cartes: number[]; champs: number } {
+function ville(recherche: string): { scene: THREE.Scene; tri: number; cartes: number[]; lots: number[][] } {
   const avant = G.location; G.location = { search: recherche };
   try { const scene = new THREE.Scene(); buildLointain(scene, SH, 0xc4d4e4, -260, -400);
-    return { scene, tri: (scene.getObjectByName('lointain-ville') as THREE.Mesh).geometry.index!.count / 6, cartes: [...CARTES_MASSIFS, ...MASSIFS_CHAMPS], champs: MASSIFS_CHAMPS.length / CARTE_N }; } finally { G.location = avant; }
+    return { scene, // T490 : le bas des Champs-Élysées est à part (`champs-loin`, écrit une seule fois ; la ville l'est deux)
+      tri: (scene.getObjectByName('lointain-ville') as THREE.Mesh).geometry.index!.count / 6 + (scene.getObjectByName('champs-loin') as THREE.Mesh).geometry.index!.count / 3, cartes: [...CARTES_MASSIFS, ...MASSIFS_CHAMPS], lots: [[...CARTES_MASSIFS], [...MASSIFS_CHAMPS]] }; } finally { G.location = avant; }
 }
 
 describe('T210 : massifs lointains en images d\'arbres', () => {
@@ -38,11 +39,11 @@ describe('T210 : massifs lointains en images d\'arbres', () => {
     expect(dmin).toBeGreaterThan(MASSIF_AU_MOINS);
   });
   it('rangées de la plus proche à la plus lointaine ; échelles et tons bornés', () => {
-    let d0 = 0;
-    for (let k = 0; k < images.cartes.length; k += CARTE_N) { const [x, y, hs, hx, ton] = images.cartes.slice(k, k + CARTE_N), d = Math.hypot(x, y);
+    for (const lot of images.lots) { let d0 = 0;
+    for (let k = 0; k < lot.length; k += CARTE_N) { const [x, y, hs, hx, ton] = lot.slice(k, k + CARTE_N), d = Math.hypot(x, y);
       expect(d).toBeGreaterThanOrEqual(d0); d0 = d;
       expect(hs * MASSIF.haut).toBeGreaterThan(9); expect(hs * MASSIF.haut).toBeLessThan(23); expect(hx).toBeGreaterThanOrEqual(hs * 0.92); expect(hx).toBeLessThan(3.6);
-      expect(ton).toBeGreaterThan(0.8); expect(ton).toBeLessThan(1.2); }
+      expect(ton).toBeGreaterThan(0.8); expect(ton).toBeLessThan(1.2); } }
   });
   it('la matrice porte le drapeau « lointain » hors des colonnes que le shader lit', () => {
     const m = matriceMassif(new THREE.Matrix4(), 12, -34, 1.5, 2).elements;
