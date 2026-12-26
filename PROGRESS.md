@@ -6811,3 +6811,8 @@ Essais courts dans Chrome (rendu logiciel, 844 × 390, page construite, `#boucle
 **Coût.** Page + 24 784 octets (4 080 198 → 4 104 982, construite contre `main` 61a646cc, même machine). Première ouverture 18 à 61 ms selon la charge de la machine, suivantes 0,6 à 1,8 ms de script (cette machine, pas un téléphone) ; fermée, aucune image demandée (essai). Ni appel de dessin, ni programme, ni texture WebGL ; temps d'image non mesuré.
 
 **Vu** à 568 × 320, 667 × 375 et 932 × 430 : à pied, en voiture, rue Royale, boulevard Haussmann, en ligne à deux, aux deux échelles ; nuit, Noël et retour : bouton caché puis rendu. **Non vérifié** : iPhone (netteté à 2 px par point, encoches réelles, fluidité pendant un pincement), suites de rendu (`hud`, `regression`, `multi`…).
+
+## T510 — intégration des PR #224 et #232 (26 déc.)
+
+- #224 fusionnée sans conflit, puis #232 : cinq conflits (CLAUDE.md, decor/noel.ts, jeu-domaines.test.ts, stade.test.ts, tuileries-stade.md), tous résolus sur la version de #232. La fusion automatique avait défini `auSol` deux fois dans decor/stade.ts : une seule gardée. Arbre obtenu identique à celui de #232, qui contient donc les corrections de #224.
+- `npm run check -- --fast` vert (3136/3137 tests, index.html 4 161 622 o). Une sonde en SwiftShader : monde de Noël, départ et course de patinage et de sprint, aucune erreur de page. Suites navigateur non lancées.
