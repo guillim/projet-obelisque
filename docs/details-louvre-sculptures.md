@@ -6,7 +6,7 @@ Repère du jeu : origine l'obélisque, x vers le Louvre, y vers la Madeleine, en
 
 | # | Œuvre, auteur, date | Où | Matière, hauteur, pose | Source |
 |---|---|---|---|---|
-| 1 | Louis XIV en Marcus Curtius, le Bernin et Girardon, copie récente | (1128,4 ; 1,2), cour Napoléon ; regarde vers x (+ ou −) à voir sur photo | plomb sombre ; ≈ 3,6 m sans socle ; cheval cabré sur des flammes, cape au vent | **S** `louis-xiv` |
+| 1 | Louis XIV en Marcus Curtius, le Bernin et Girardon, fonte de 1988 | (1128,4 ; 1,2), cour Napoléon ; regarde le jardin (cap 180°, déduit d'une photo : aile Mollien derrière lui à droite) | plomb sombre ; ≈ 3,6 m sans socle ; cheval cabré sur des flammes, cape au vent | **S** `louis-xiv` |
 | 2 | Quadrige, Bosio, 1828 ; les deux Victoires, Lemot | sur l'arc (959,8 ; 0,8), chevaux **vers le Louvre** (+x) | 3,9 m ; chevaux et char en bronze vert, les deux Victoires des bouts **dorées** | **S** `quadrige` |
 | 3 | Huit soldats de l'arc, 1808 (noms plus bas) | attique, au droit des colonnes | marbre, 2,1 à 2,6 m | **S** `soldat-*` |
 | 4 | 86 hommes illustres, 1853-1857 | terrasse du 1er étage, tout autour de la cour Napoléon ; liste, positions et caps : `tools/lieux/commun/hommes_illustres.json` | pierre, **3,15 m** chacun (musée) ; debout, costume d'époque | aucun scan ; second choix **S** `montaigne` (autre statue du n° 64, Maggesi, 1858, Bordeaux), puis variantes M |
