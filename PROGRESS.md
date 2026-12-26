@@ -6690,3 +6690,38 @@ Toute l'attente est avant `prêt` : touché après, la première image vient en 
 - **Mesuré** (`node test/lieu.mjs havre`, v4 → v5) : triangles au pire 55 071 → 56 969 (95 %) ; appels 30 → 34 ; octets 1 444 100 → 1 606 424 (77 %) ; textures 21,1 → 22,1 Mio sur 24 (92 %). Barrières et potelets de bout de rue allégés pour cela.
 - **Témoins.** `havre.test.mjs` : à travers un trumeau la pierre arrête le rayon ; sans son solide, l'œuvre se traverse. `t442.test.mjs` lit aussi le maillage de verre, les arcades de l'hôtel n'étant plus peintes sur le mur.
 - **Non vérifié** : temps d'image (verre fondu en deux appels, plein écran à 3 m des portes), iPhone, nuit, à plusieurs ; `regression`, `multi`, `ab`, `perf` non lancés.
+
+## T456 — Mêmes images, moins de programmes à compiler (26 déc., builder, branche `t456-programmes`)
+
+Tout est mesuré en émulation (rendu logiciel, machine chargée par d'autres agents) : ce ne sont pas des temps d'iPhone.
+
+**Le bloc natif de l'audit.** Trace Chrome du chargement : sur 23,6 s de code natif, 23,1 s sont une attente (`WaitForGetOffset`) : le fil principal ne calcule pas, il attend le processus graphique. Deux causes : `gl.finish()` après les images forcées (11,3 s, le rendu logiciel dessine ces images ; surtout un effet de l'émulation) et `getProgramInfoLog`, que Three.js demande à la première utilisation de chaque programme quand `renderer.debug.checkShaderErrors` est vrai (9,0 s dans la trace, 136 appels), donc la liaison attendue un par un. Dessins neutralisés, il reste 1,07 s de natif, dont 0,39 s de ces journaux et 0,38 s de `bufferData`. Le profil de l'audit (5963 ms contre 518) n'a pas été retrouvé : le lien est déduit.
+
+**Fait.**
+- `elague.ts` résout une fois les `#if` de Three.js dont la réponse est connue et retire les fonctions jamais appelées.
+- Huit programmes de moins au chargement, jamais dessinés : 3 variantes tramées de ce qui s'efface par instance, 1 du sol lointain, 3 amorces de Noël, 1 pour les statues sans teinte.
+- L'amorce de Noël demande les deux variantes du décor : avant, un programme se liait à la sortie de la cabine et un autre pendant la visite de Noël.
+- Essayé puis retiré : ne pas redemander les 78 matériaux jumeaux à la première image. Ils coûtent 5 ms et aucun programme.
+
+**Chiffres.**
+
+| | avant | après |
+|---|---|---|
+| programmes liés au chargement (page réelle, `?hd=0`) | 139 | 131 |
+| programmes et caractères au chargement (vitest) | 130 et 9 853 510 | 122 et 3 970 436 |
+| fabrication des programmes sur le fil principal, médiane de 5 | 914 ms | 430 ms |
+| traduction des nuanceurs, temps processeur, médiane de 5 | 867 ms | 650 ms |
+| préparation dans la carte (pipelines), médiane de 5 | 6160 ms | 5707 ms |
+| tâches du fil principal jusqu'à prêt, dessins neutralisés, médiane de 4 | 14,87 s | 14,72 s |
+| page | 4 051,77 ko | 4 055,73 ko |
+
+Les temps viennent de passages alternés sous le verrou, avant la fusion de `main`. Le temps total ne bouge pas de façon mesurable : l'écart (1 %) est sous la dispersion des passages (13,2 à 15,3 s). Le gain ciblé, lui, est net à chaque passage.
+
+**Images.** 38 vues (18 de jour, 10 de nuit, 10 à Noël, dont le décor tramé devant le joueur), graine 7, sans paquets puis avec les deux paquets, avant et après, version fusionnée : 0 pixel différent sur les 76 paires, mêmes appels et mêmes triangles. Les identifiants d'objets de Three.js tirent dans `Math.random` : la comparaison leur donne leur propre suite, sinon un matériau de moins change la tenue du joueur.
+
+**Visite.** Chargement réel puis 324 vues de la place, dont 26 avec le décor tramé : aucun programme lié. Passage à Noël : 85 liés dans le noir, 0 ensuite (avant : 83, puis 2).
+
+**Gardés exprès.** Les jumeaux de T263 (un programme ordinaire ne doit pas porter `discard`), le gabarit vide des zones, les fontaines instanciées et simples (un arrondi pourrait bouger un bord).
+
+**Non vérifié.** Gain sur iPhone, temps d'image (code vivant identique, donc non mesuré), zones du boulevard et de la gare en image (leurs programmes ne sont pas dans les 38 vues).
+

@@ -27,7 +27,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T444 | **Honest loading page, everything ready before play** (owner, 26 Dec; decision in `performance.md`) | doing | builder | Audit: `PROGRESS.md` T444 |
-| T456 | **Shader programs: same picture, less to compile** (T444) | doing | builder | 138 programs, 10 M characters; the unexplained native block |
+| T456 | **Shader programs: same picture, less to compile** (T444) | review | builder | Branch `t456-programmes`. At load 130 → 122 programs, 9.85 → 3.97 M characters; no pixel changed; none linked in play. Native block: the thread waits for the GPU process. Remains: `checkShaderErrors` off (T444). iPhone gain not verified |
 | T457 | **Heavy bakes off the main thread** (ground, wall, clouds, hair), same pixels | todo | builder | After T444 |
 | T451 | **More relief and detail on the ordinary Haussmann buildings** of the route (owner, 26 Dec) | doing | builder-visual | three packs, inside their budgets |
 | T452 | **Back of the Opéra redrawn from photos** (owner, 26 Dec) | doing | builder-visual |  |

@@ -109,6 +109,10 @@ describe('B388 : tous les nuanceurs du jeu tiennent dans ce que WebGL2 garantit'
     }
     if ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.B388_MESURE) console.log(PROGRAMMES.length, 'programmes', JSON.stringify(pires));
     expect([...new Set(fautes)]).toEqual([]);
+    // T456 : dans aucun monde un programme n'emploie un mot ou une fonction retirés des textes de Three.js (son rendu serait faux sans erreur)
+    const { JAMAIS, INUTILES } = await import('../src/elague'), appel = new RegExp(`\\b(?:${INUTILES.join('|')})\\s*\\(`), retires = new Set<string>();
+    for (const p of PROGRAMMES) for (const s of [p.vs, p.fs]) { const { code, defines } = preparer(s); for (const d of defines.keys()) if (JAMAIS.has(d)) retires.add(d); const m = appel.exec(code); if (m) retires.add(m[0]); }
+    expect([...retires]).toEqual([]);
     // témoins : les variantes photo sous la neige sont là ; le compte voit bien les programmes chargés du jeu (le corps proche qui se fond touche la limite)
     expect(PROGRAMMES.filter(p => /#define HD\b/.test(p.fs) && /#define NEIGE\b/.test(p.fs)).length).toBeGreaterThan(20);
     expect(pires.attributs).toBeGreaterThanOrEqual(14);

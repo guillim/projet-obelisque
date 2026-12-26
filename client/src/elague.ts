@@ -2,11 +2,11 @@
 // caractères, dont un tiers seulement survivait au préprocesseur : le reste (vernis, velours, transmission, peau animée, lumières
 // ponctuelles…) était recopié, cherché et remplacé par Three.js, envoyé à la carte puis relu par son compilateur, pour chacun des
 // programmes du chargement. Ici les blocs `#if` dont la réponse est connue d'avance sont résolus une fois, dans les morceaux de Three.js.
-// Le code qui reste après le préprocesseur est le même, au caractère près (test/elague.test.ts) : l'image ne peut pas changer.
+// Le code qui reste après le préprocesseur est le même, aux blancs près (test/elague.test.ts) : l'image ne peut pas changer.
 //
 // À importer par tout module qui lit ou modifie `THREE.ShaderChunk` à son chargement : le texte est alors déjà élagué quand il le prend.
 // Se servir d'une de ces fonctions de Three.js (une lumière ponctuelle, un matériau à vernis…) demande de la retirer de la liste :
-// `elague.test.ts` échoue si un programme du jeu en définit une ou si la scène contient une lumière d'un genre élagué.
+// `elague.test.ts` et `programmes.test.ts` (tous les mondes) échouent si un programme en définit une ; le premier aussi si la scène contient une lumière d'un genre élagué.
 import * as THREE from 'three';
 
 /** Mots que Three.js ne définit que pour une fonction absente du jeu. */
