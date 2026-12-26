@@ -192,6 +192,9 @@ const GAZE_U = 0.0449;
 // Prioritaires, toujours détaillés dans LOD_DIST : le personnage du joueur (Pose.near) et quiconque est dans un câlin,
 // bercé ou dans une action à deux (coup, plaquage : Pose.act) ; ils passent avant les plus proches.
 const NEAR_MAX = 6, NEAR_KEEP = 2.5;
+/** T432 : au-delà (mètres de la caméra, à l'horizontale), le corps détaillé est dessiné avec les triangles du niveau suivant (40 %), qui restent à moins
+ *  d'un demi-pixel des siens ; matériau, relief, ombre, doigts et regard sont ceux du niveau proche. */
+export const DETAIL_D = 3.6, DETAIL_MARGE = 0.4;
 let nearMax = NEAR_MAX;
 // T184 : charge de la place (charge.ts) ; horloge : instant de la dernière pose, qui donne le temps écoulé au suivi du cran
 const charge = { n: 0, cran: 0, niv: 0, places: CRANS[0].places, on: true }, allege: Reglage = { ...CRANS[0] };
@@ -266,16 +269,18 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   // plus : le maillage découpé (cheveux) d'un modèle du paquet, même texture des os et même nombre d'instances que im ;
   // bas : pour un modèle du paquet, teinte du bas du vêtement et clignement de chaque personne
   // T431 : les deux niveaux éloignés d'un modèle du paquet sont les fiches d'un lot (`paire` vide) : comptés et remplis comme les autres, dessinés ensemble
+  // pres (T432) : distance de la personne détaillée la plus proche dessinée dans l'image, liste complète ou non, et les deux suites d'indices
   // vus, ombres (T391) : instances dessinées dans l'image, et dans la carte d'ombre (les premières sont les mêmes)
-  interface Mesh { vus: number; ombres: number; paire: [THREE.Material, THREE.Material][]; fondu: THREE.InstancedBufferAttribute; im: THREE.InstancedMesh; bones: THREE.DataTexture; data: Float32Array; shirt: THREE.InstancedBufferAttribute; ex: THREE.InstancedBufferAttribute | null; plus?: THREE.InstancedMesh[]; joueur?: boolean; bas?: THREE.InstancedBufferAttribute; chev?: THREE.InstancedBufferAttribute; motif?: THREE.InstancedBufferAttribute; vari?: Float32Array }
+  interface Mesh { vus: number; ombres: number; pres?: { d: number; fin: boolean; suite: [number, number][] }; paire: [THREE.Material, THREE.Material][]; fondu: THREE.InstancedBufferAttribute; im: THREE.InstancedMesh; bones: THREE.DataTexture; data: Float32Array; shirt: THREE.InstancedBufferAttribute; ex: THREE.InstancedBufferAttribute | null; plus?: THREE.InstancedMesh[]; joueur?: boolean; bas?: THREE.InstancedBufferAttribute; chev?: THREE.InstancedBufferAttribute; motif?: THREE.InstancedBufferAttribute; vari?: Float32Array }
   const meshes: Mesh[][] = [], lots: (() => void)[] = [], rest: THREE.Vector3[][] = [];
   // T176 : charnières des doigts de chaque corps (profils, puis modèles du paquet dans l'ordre de leur arrivée)
   const poingsU: Float32Array[] = [];
   /** Carte d'ombre : tous les porteurs du maillage (ceux hors de l'image aussi), avec la liste de triangles allégée rangée après celle du corps
    *  (`de`, `nb` indices ; 0 : la même). L'ombre d'une personne tient sur quelques dizaines de texels : 20 % des triangles la dessinent. */
   function porterOmbre(m: { ombres: number }, im: THREE.InstancedMesh, de = 0, nb = 0): void { let c = 0; const g = im.geometry;
-    im.onBeforeShadow = () => { c = im.count; if (m.ombres > c) im.count = m.ombres; if (nb) g.setDrawRange(de, nb); };
-    im.onAfterShadow = () => { im.count = c; if (nb) g.setDrawRange(0, de); }; }
+    let a = 0, b = de;
+    im.onBeforeShadow = () => { c = im.count; if (m.ombres > c) im.count = m.ombres; if (nb) { a = g.drawRange.start; b = g.drawRange.count; g.setDrawRange(de, nb); } };
+    im.onAfterShadow = () => { im.count = c; if (nb) g.setDrawRange(a, b); }; }
   const doubler = (...ims: THREE.InstancedMesh[]): [THREE.Material, THREE.Material][] => ims.map(im => [im.material as THREE.Material, matFondu(im.material as THREE.Material)]);
   /** T431 : les sommets d'un modèle du paquet, une seule fois pour ses trois niveaux, puis ceux du niveau 2 recopiés : leur rang dit au nuanceur du
    *  lot quelle moitié de la texture des os et des fiches lire. `deux` : les listes de triangles du niveau 2 sur ces copies. */
@@ -660,7 +665,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     },
     commit(cx, cz, cam) {
       suivreLumiere(scene); corpsN.fill(0); objets.debut(); vifs?.debut(); let nh = 0;
-      for (const pm of meshes) for (const m of pm) m.im.count = 0;
+      for (const pm of meshes) for (const m of pm) { m.im.count = 0; if (m.pres) m.pres.d = Infinity; }
       let ns = 0, nc = 0;
       if (cx !== undefined && cz !== undefined) for (let i = 0; i < n; i++) {
         const r = vis[i] ? hypot(px[i] - cx, pz[i] - cz) : 1e9, d = prio[i] && r < LOD_DIST ? -1 : r - (wasNear[i] ? NEAR_KEEP : 0);
@@ -723,6 +728,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       // une instance de plus dans le maillage du profil pf (matrices src à partir de off), habillée pour la personne i
       const ajouter = (i: number, pf: number, lvl: number, src: Float32Array, off: number, trame: number) => {
         const m = meshes[pf][lvl], k = m.im.count++; corpsN[i]++;
+        if (m.pres) m.pres.d = Math.min(m.pres.d, cx === undefined || cz === undefined ? 0 : hypot(px[i] - cx, pz[i] - cz));
         m.data.set(src.subarray(off, off + NB * 12), k * ROW); m.data[k * ROW + NB * 12] = 0; m.fondu.array[k] = trame;
         if (m.bas && genre[i] === GENRE_PROMENEUR) { const h = hautPlace(pl[i], m.joueur), b = basPlace(pl[i]), v = m.vari!, q = variante(pl[i], v, m.joueur) * 4;
           const r = (pf - PROFILE_COUNT) * 3, H = HAUTS[h] < 0 ? ORIGINE_HAUT : HAUTS, hh = HAUTS[h] < 0 ? r : h, B2 = BAS[b] < 0 ? ORIGINE_BAS : BAS, bb = BAS[b] < 0 ? r : b;
@@ -771,7 +777,9 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         if (eff[i] >= PROFILE_COUNT) { const g = graine(i); if (g >= 0) objets.poser(eff[i] - PROFILE_COUNT, g, mats, i * NB * 12, cam ? hypot(px[i] - cam.position.x, pz[i] - cam.position.z) : cx !== undefined && cz !== undefined ? hypot(px[i] - cx, pz[i] - cz) : 0, accK[i] * (1 - lent[i]), tenRang[i] >= 0); }
       }
       objets.fin(); vifs?.fin();
-      for (const pm of meshes) for (const m of pm) m.vus = m.im.count;
+      for (const pm of meshes) for (const m of pm) { m.vus = m.im.count; const q = m.pres; if (!q) continue;
+        // T432 : personne à moins de DETAIL_D : liste de triangles du niveau suivant, mêmes sommets, mêmes textures (rien pour qui n'est que dans l'ombre)
+        if (m.vus) { q.fin = q.d < DETAIL_D + (q.fin ? DETAIL_MARGE : -DETAIL_MARGE); m.im.geometry.setDrawRange(...q.suite[q.fin ? 0 : 1]); } }
       for (let k = 0; k < nh; k++) ajouter(hors[k], eff[hors[k]], 0, mats, hors[k] * NB * 12, 0);
       // le matériau à trame seulement sur les maillages qui portent le fondu : le reste du temps, aucun rejet de pixels en plus
       for (const pm of meshes) for (const m of pm) { if (!m.paire.length) continue; let t = 0; for (let j = 0; j < m.im.count; j++) if (m.fondu.array[j] !== 0) t = 1;
@@ -815,7 +823,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         const ims = mod.listes.map((l, j) => {
           const g = new THREE.BufferGeometry(); for (const [name, at] of verts) g.setAttribute(name, at);
           const n0 = l.idx[0].length;
-          if (lod === 0) { const t = new Uint32Array(n0 + loin[j].length); t.set(l.idx[0]); t.set(loin[j], n0); g.setIndex(new THREE.BufferAttribute(t, 1)); g.setDrawRange(0, n0); }
+          if (lod === 0) { const t = new Uint32Array(n0 + loin[j].length + l.idx[1].length); t.set(l.idx[0]); t.set(loin[j], n0); t.set(l.idx[1], n0 + loin[j].length); g.setIndex(new THREE.BufferAttribute(t, 1)); g.setDrawRange(0, n0); }
           else g.setIndex(new THREE.BufferAttribute(lod === 1 ? l.idx[1] : loin[j], 1));
           g.setAttribute('aShirt', shirt); g.setAttribute('aBas', bas); g.setAttribute('aChev', chev); g.setAttribute('aFondu', fondu);
           const im = new THREE.InstancedMesh(g, lod ? [] : matProche(cartes, bones, true, l.coupe, scene, mod, rang), n); im.count = 0; if (lod) fiche(im); im.frustumCulled = false; im.castShadow = lod === 0; im.receiveShadow = false;
@@ -828,6 +836,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           scene.add(im); return im;
         });
         const m: Mesh = { vus: 0, ombres: 0, im: ims[0], bones, data, shirt, ex: null, plus: ims.slice(1), bas, chev, motif: shirt, vari, fondu, paire: lod ? [] : doubler(...ims), joueur: joueurs.length > 0 };
+        if (lod === 0) { const l = mod.listes[0], n0 = l.idx[0].length; m.pres = { d: 0, fin: true, suite: [[0, n0], [n0 + loin[0].length, l.idx[1].length]] }; }
         if (lod === 0) ims.forEach((im, j) => porterOmbre(m, im, mod.listes[j].idx[0].length, loin[j].length));
         return m;
       });
