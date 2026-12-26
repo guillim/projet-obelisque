@@ -13,6 +13,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng } from './outils';
 import type { Decor } from './contexte';
 import { hypot } from '@shared/maths';
+import { glisserNuages } from './nuages';
 
 /** Arbres des alignements hors de la place (positions OSM), du plus proche du bord au plus lointain. Partagés par les maillages
  *  et par les ombres cuites au sol (T36) ; `tint` : teinte du feuillage, variée d'un arbre à l'autre. */
@@ -84,7 +85,7 @@ export function arbres(d: Decor): void {
       for (const w of [...pres, ...loin]) { w.instanceMatrix.needsUpdate = true; w.instanceColor!.needsUpdate = true; } };
     f(0, 0); lods.push(f);
     if (sansFeuilles()) pres[2].visible = false; }
-  d.maj.push((t, px, py) => { VENT.value = t; JOUEUR.value.set(px, -py); });
+  d.maj.push((t, px, py) => { VENT.value = t; glisserNuages(t); JOUEUR.value.set(px, -py); });
   // T46 : pelouses, massifs et allée derrière la grille ouest (gravier du détail, ombre des arbres), construits avec
   // les figures, avant le préchauffage qui les dessine (T34)
   d.differe.push(() => { scene.add(buildJardins(d.detail, TREES, scene)); });

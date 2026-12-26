@@ -31,6 +31,7 @@ import { heureMur, MUR_TUILERIES } from './mur';
 import { FEN_NOEL, FEN_REGLAGE, fenetresDeNuit, fenetresLoin } from './fenetres-nuit';
 import { DECALQUES, decalquesLampes } from './lampes-pierre';
 import { pharesDeNuit } from './phares';
+import { nuagesDeJour } from './nuages';
 import { carteSol, lampesDuSol, niveauLampe, rythmeSol, solCompte, solDeNuit } from './sol-nuit';
 
 /** Réglages de la nuit (couleurs en hexadécimal sRGB). */
@@ -304,7 +305,7 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   pierreDeNuit(L === NUIT);
   // T291 : l'écart de ton du sol est creusé la nuit du festival seulement (la glace et la neige de Noël gardent le leur)
   // T295 : de jour le sol est assombri (`SOL_JOUR`) et son ombre relevée par `OMBRE_FONCE_JOUR` ; la tache n'a alors qu'une teinte
-  SOL_VECU.value = solVecu(L === NUIT ? 'nuit' : L ? 'noel' : 'jour'); { const f = solFonce(!L); SOL_FONCE.value = f.a; SOL_FONCE2.value = f.b; } TACHE_PAVE.value = tachePave(!L);
+  SOL_VECU.value = solVecu(L === NUIT ? 'nuit' : L ? 'noel' : 'jour'); { const f = solFonce(!L); SOL_FONCE.value = f.a; SOL_FONCE2.value = f.b; } TACHE_PAVE.value = tachePave(!L); nuagesDeJour(!L);
   // T255 : fenêtres allumées des palais, la nuit du festival et à Noël (T435)
   fenetresDeNuit(L !== null, L === NUIT ? FEN_REGLAGE : FEN_NOEL);
   // T257 : phares et feux des voitures, leur lumière sur la chaussée (decor/phares.ts)

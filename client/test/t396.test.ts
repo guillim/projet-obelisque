@@ -70,7 +70,7 @@ describe('la poussière d\'un choc est un voile', () => {
   });
   it('fumée des pneus : la teinte d\'avant de jour, la lumière de la scène ailleurs ; elle fond dans le sol', () => {
     const scene = new THREE.Scene(); buildEffects(scene); const mat = (scene.getObjectByName('t49-particules') as THREE.Mesh).material as THREE.ShaderMaterial, v = mat.vertexShader;
-    const [, ks, kc, n] = /uSun \* ([\d.]+) \+ uSky \* ([\d.]+) \) \* ([\d.]+)/.exec(v)!.map(Number), lum = (hex: number, i: number) => { const c = new THREE.Color(hex); return (0.3 * c.r + 0.59 * c.g + 0.11 * c.b) * i; };
+    const [, ks, kc, n] = /uSun \* ([\d.]+) \* nu \+ uSky \* ([\d.]+) \) \* ([\d.]+)/.exec(v)!.map(Number), lum = (hex: number, i: number) => { const c = new THREE.Color(hex); return (0.3 * c.r + 0.59 * c.g + 0.11 * c.b) * i; };
     expect((ks * lum(JOUR.soleil, JOUR.soleilI) + kc * lum(JOUR.ciel, JOUR.hemiI)) * n).toBeCloseTo(1, 3); expect(n).toBeCloseTo(1 / LUMIERE_JOUR, 3);
     expect(v).toContain('aCol.rgb * lum'); expect(mat.uniforms.uSun).toBeDefined(); expect(mat.fragmentShader).toContain('smoothstep( 0.0, 1.0, vUv.z )');
   });

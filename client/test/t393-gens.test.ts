@@ -96,7 +96,7 @@ describe('T393 : l’hiver du monde de Noël', () => {
     const p = nu(THREE.ShaderLib.standard); matProche(cartesAttente(), os, true, false, scene).onBeforeCompile(p as never, null as never);
     const f = nu(THREE.ShaderLib.basic), bras = coupeTenue(3); crowdMat(os, [0.2, 0.2, 0.1], scene, new THREE.Vector2(0.2, 1.4), new THREE.Vector3(), false, bras).onBeforeCompile(f as never, null as never);
     expect(p.uniforms.uHiver).toBe(HIVER_U.uHiver); expect(f.uniforms.uHiver).toBe(HIVER_U.uHiver); expect(f.uniforms.uCoupe.value).toBe(bras);
-    for (const t of [p.fragmentShader, f.vertexShader, f.fragmentShader]) { expect(t).toContain('vec3 hiver('); expect([...t.matchAll(/if \( uHiver > 0\.5/g)].length, 'la tenue, et les mèches sous le bonnet (T434) dans le corps proche').toBe(t === p.fragmentShader ? 2 : 1); expect(t.match(/= hiver\( /g)!.length).toBe(1); }
+    expect(p.vertexShader.match(/if \( uHiver > 0\.5/g)!.length).toBe(1); for (const t of [p.fragmentShader, f.vertexShader, f.fragmentShader]) { expect(t).toContain('vec3 hiver('); expect([...t.matchAll(/if \( uHiver > 0\.5/g)].length, 'la tenue, les mèches sous le bonnet (T434) dans le corps proche, le crâne tassé (T437) dans le nuanceur de sommets').toBe(t === f.fragmentShader ? 1 : 2); expect(t.match(/= hiver\( /g)!.length).toBe(1); }
   });
   it('allers et retours : jour, nuit, jour, Noël, jour ; garde-robe, tenue d’hiver et motifs rendus tels quels', async () => {
     const b = await banc(4), h = HAUTS.slice(), ba = BAS.slice(), code = motifDe(987654); expect(HIVER_U.uHiver.value).toBe(0); expect(MONDE.on).toBe(false);
