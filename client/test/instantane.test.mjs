@@ -2,7 +2,7 @@
 // serveur, et la taille sur le fil. Outils dans lien-outils.mjs.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ecrit, entiers, lecteur, TRAME_MAX } from '@shared/instantane';
-import { PROTO } from '@shared/proto';
+import { CAR_SPAWNS, PROTO } from '@shared/proto';
 import { banc, jusqua, st, VraiWS } from './lien-outils.mjs';
 
 const b0 = banc('instantane-test'), { serveur } = b0;
@@ -93,11 +93,11 @@ describe('le serveur et deux âges de page', () => {
     const s = await serveur();
     const vieille = await page(s, false), neuve = await page(s, true);
     // à côté de la première voiture, puis au volant : les lignes s'allongent (vitesse)
-    for (const q of [vieille, neuve]) q.send(st(20, -38));
+    for (const q of [vieille, neuve]) q.send(st(CAR_SPAWNS[0][0] + 0.5, CAR_SPAWNS[0][1] + 2));
     neuve.send({ t: 'claim', i: 0 });
     expect(await jusqua(() => neuve.m.some(m => m.t === 'claimed' && m.ok))).toBe(true);
     let k = 0;
-    neuve.tour = () => { k++; neuve.send({ t: 'st', m: 1, x: 19.5 + k / 100, y: -40 + k / 10, h: k / 50, steer: 0.1, vx: k / 7, vy: 3.333 }); };
+    neuve.tour = () => { k++; neuve.send({ t: 'st', m: 1, x: CAR_SPAWNS[0][0] + k / 100, y: CAR_SPAWNS[0][1] + k / 10, h: k / 50, steer: 0.1, vx: k / 7, vy: 3.333 }); };
     expect(await jusqua(() => neuve.vus.length > 40)).toBe(true);
     neuve.tour = null;
     expect([vieille.binaires, neuve.textes]).toEqual([0, 0]);

@@ -125,11 +125,11 @@ describe('tour de parole (B670)', () => {
     expect(vus).toBeGreaterThan(2000); expect(dans).toEqual([]);
   }, 300_000);
   it('dans la vue : l\'autre d\'une paire sorti de la foule, le corps resté n\'a plus aucun geste (T353)', () => {
-    const q = vue.cercles.find(g => g.gens.length === 2)!, [a, b2] = q.gens;
-    const main = () => { let loin = 0; for (let u = T0; u < T0 + 60; u += 0.25) { t = u; cadrer(a, 20); const r = corps(a); loin = Math.max(loin, ...MAINS.map(m => r.p[m].clone().sub(r.p[0]).length())); } return loin; };
-    const a2 = main(); c.out[b2] = 1; const seul = main(); c.out[b2] = 0; t = 100;
-    dire('main au plus loin du bassin : à deux', a2.toFixed(2), 'm, seul', seul.toFixed(2), 'm');
-    expect(a2 - seul).toBeGreaterThan(0.1);
+    // quatre paires et non la première venue : l'ampleur des gestes d'une paire dépend du tirage de la foule (T433)
+    const main = (a: number) => { let loin = 0; for (let u = T0; u < T0 + 60; u += 0.25) { t = u; cadrer(a, 20); const r = corps(a); loin = Math.max(loin, ...MAINS.map(m => r.p[m].clone().sub(r.p[0]).length())); } return loin; };
+    const ecarts = vue.cercles.filter(g => g.gens.length === 2).slice(0, 4).map(({ gens: [a, b2] }) => { const a2 = main(a); c.out[b2] = 1; const seul = main(a); c.out[b2] = 0; return a2 - seul; }); t = 100;
+    dire('main au plus loin du bassin, à deux moins seul :', ecarts.map(e => e.toFixed(2)).join(', '), 'm');
+    expect(ecarts.length).toBe(4); expect(Math.min(...ecarts)).toBeGreaterThan(-0.02); expect(Math.max(...ecarts)).toBeGreaterThan(0.1);
   }, 120_000);
   it('l\'un d\'une paire parti : personne ne parle à personne, bras rendus sans saut ; revenu, les tours reprennent au tour suivant (T353)', () => {
     const paires = vue.cercles.filter(q => q.gens.length === 2), parti = new Uint8Array(c.n);

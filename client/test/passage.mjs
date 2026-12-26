@@ -65,7 +65,7 @@ check('arrivée de nuit', apres?.monde === 'nuit', JSON.stringify(apres));
 check('ressorti devant la même porte, joystick tenu tout du long sans effet', Math.hypot(apres.x - x0.x, apres.y - x0.y) < 0.1, `${JSON.stringify(x0)} → ${JSON.stringify(apres)}`);
 await tick(4); s = await etat(); check('de nuit, devant la porte : RETOUR À PARIS', s.bouton === 'RETOUR À PARIS', JSON.stringify(s));
 check('de nuit, l\'exposition est basse', s.expo < 0.5, String(s.expo));
-await p.keyboard.down('KeyS'); await tick(40); await p.keyboard.up('KeyS');   // la caméra regarde la porte : on recule pour s'en éloigner
+await p.keyboard.down('KeyS'); await tick(40); await p.keyboard.up('KeyS');   // la caméra regarde le long des cabines : on recule pour s'en éloigner
 s = await etat(); check('les commandes reviennent après le passage', Math.hypot(s.x - x0.x, s.y - x0.y) > 0.5, JSON.stringify(s));
 await snap('de nuit, commandes rendues');
 // Retour à Paris, de jour

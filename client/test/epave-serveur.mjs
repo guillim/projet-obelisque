@@ -11,7 +11,7 @@ const joueur = async name => { const j = { deg: new Map(), s: null, claimed: [],
   await new Promise(r => { j.ws.onopen = r; }); j.tx({ t: 'hello', v: 1, name, color: 0 }); await sleep(100); return j; };
 try {
   const A = await joueur('Ana'), B = await joueur('Bea');
-  A.tx({ t: 'st', m: 0, x: 22, y: -40, h: 0 }); B.tx({ t: 'st', m: 0, x: 22, y: 30, h: 0 }); await sleep(80);
+  A.tx({ t: 'st', m: 0, x: 29.5, y: -44, h: 0 }); B.tx({ t: 'st', m: 0, x: 22, y: 30, h: 0 }); await sleep(80);
   A.tx({ t: 'claim', i: 0 }); B.tx({ t: 'claim', i: 2 }); await sleep(80); ok('chacun sa voiture', A.claimed[0] && B.claimed[0]);
   const va = (j, x, y, m = 1) => j.tx({ t: 'st', m, x, y, h: 0 });
   // B rejoint A par bonds (le serveur refuse les sauts isolés, puis accepte)
@@ -28,8 +28,8 @@ try {
   va(A, 19.5, -20, 0); await sleep(60); A.tx({ t: 'claim', i: 0 }); await sleep(80); ok('épave refusée, reprise après coupure comprise', A.claimed.at(-1) === false);
   A.tx({ t: 'claim', i: 0, re: true }); await sleep(80); ok('reprise refusée', A.claimed.at(-1) === false);
   const C = await joueur('Cleo'); ok('un nouveau venu reçoit les épaves', C.tout === 1 && C.deg.get(0) === 3 && C.deg.get(2) === 3, [...C.deg]);
-  await sleep(20600 - (Date.now() - t0)); ok('20 s après : neuves, à leur place de départ', A.deg.get(0) === 0 && A.s.c[0][0] === 19.5 && A.s.c[0][1] === -40 && A.s.c[2][1] === 30, [A.s.c[0], A.s.c[2]]);
-  for (let i = 0; i < 6; i++) { va(A, 22, -40, 0); await sleep(40); } A.tx({ t: 'claim', i: 0 }); await sleep(80); ok('la neuve se conduit', A.claimed.at(-1) === true);
+  await sleep(20600 - (Date.now() - t0)); ok('20 s après : neuves, à leur place de départ', A.deg.get(0) === 0 && A.s.c[0][0] === 27 && A.s.c[0][1] === -44 && A.s.c[2][1] === 30, [A.s.c[0], A.s.c[2]]);
+  for (let i = 0; i < 6; i++) { va(A, 29.5, -44, 0); await sleep(40); } A.tx({ t: 'claim', i: 0 }); await sleep(80); ok('la neuve se conduit', A.claimed.at(-1) === true);
   for (const j of [A, B, C]) j.ws.close();
 } finally { srv.kill(); }
 process.exit(bad ? 1 : 0);
