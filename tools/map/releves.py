@@ -24,7 +24,16 @@ from fiches import fiches  # noqa: E402  (zones.py ajoute tools/lieux/commun au 
 
 # bbox du téléchargement (degrés) et cadre gardé (mètres du jeu : x0, x1, y0, y1) : dans la fiche de chaque lieu
 LIEUX = {n: f['paquet']['releve'] for n, f in fiches().items()}
+# Louvre (T491) : relevés avant les fiches
+for n, b, c in [('carrousel', [2.32687, 48.86003, 2.33452, 48.86483], [560, 1000, -190, 190]),
+                ('louvre', [2.33141, 48.8583, 2.33973, 48.86374], [940, 1400, -210, 240]),
+                ('carree', [2.33692, 48.85816, 2.34194, 48.86181], [1350, 1600, -130, 200]),
+                ('rivoli', [2.32277, 48.85994, 2.34272, 48.8678], [90, 1600, 90, 330]),
+                ('quai', [2.31874, 48.85662, 2.34004, 48.86467], [-40, 1600, -320, -120])]:
+    LIEUX.setdefault(n, {'bbox': b, 'cadre': c})
 API = 'https://api.openstreetmap.org/api/0.6/map?bbox='
+# l'API refuse au-delà de 50 000 nœuds (rivoli, quai) : repli sur un miroir d'Overpass
+OVERPASS = 'https://overpass.private.coffee/api/interpreter?data='
 VILLE = 'https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/%s/exports/json?where=%s'
 # jeu de la Ville : (identifiant, champ de position)
 JEUX = {
@@ -89,7 +98,11 @@ def lire(url, essais=5):
 
 def telecharger(lieu, dossier):
     o, s, e, n = LIEUX[lieu]['bbox']
-    open(os.path.join(dossier, lieu + '.osm'), 'wb').write(lire(API + f'{o},{s},{e},{n}'))
+    try: osm = lire(API + f'{o},{s},{e},{n}')
+    except urllib.error.HTTPError as x:
+        if x.code != 400: raise
+        osm = lire(OVERPASS + urllib.parse.quote(f'[out:xml][timeout:100];(node({s},{o},{n},{e});way({s},{o},{n},{e});rel({s},{o},{n},{e}););(._;>;);out body;'))
+    open(os.path.join(dossier, lieu + '.osm'), 'wb').write(osm)
     d = os.path.join(dossier, lieu + '-ville'); os.makedirs(d, exist_ok=True)
     for nom, (jeu, champ) in JEUX.items():
         ou = f'in_bbox({champ},{s},{o},{n},{e})'
