@@ -1,10 +1,10 @@
 # Domain: zones beyond the square
 
-To ADD a place: the orchestrator follows the skill `.claude/skills/ajouter-un-lieu/SKILL.md`. Read in full before editing `client/src/zones/`, `client/public/zones/`, `shared/zones.ts` or `tools/map/zones*.py`. Rules in force, under 16,000 bytes (`docs.mjs`): dated passes, measurements, tries and limits of one place go to `docs/lieux/`, searched with `grep`, never read in full: `moteur.md` (engine, life cycle, gate, far scenery, server), `royale.md`, `tuileries.md`, one per place. A new rule: one line here, its story there, same commit.
+To ADD a place: the orchestrator follows the skill `.claude/skills/ajouter-un-lieu/SKILL.md`. Rules in force, under 16,000 bytes (`docs.mjs`): dated passes, measurements, tries and limits of one place go to `docs/lieux/`, searched with `grep`, never read in full: `moteur.md` (engine, life cycle, gate, far scenery, server), `royale.md`, `tuileries.md`, one per place. A new rule: one line here, its story there, same commit.
 
 ## What a zone is
 
-More ground in the square's own frame (origin = obelisk), behind one exit of the square: an entry in `ZONES` (its fiche `tools/lieux/<nom>/fiche.json` generates `shared/lieux/`, gathered by `shared/zones.ts`, read by page and server) and a pack `client/public/zones/<nom>-v<n>.txt` fetched on approach. A fiche with `horsJeu` is built and checked, not in the game. Open: the rue Royale and the Madeleine (cars), rue Tronchet, boulevard Haussmann, rue du Havre (chained), the Tuileries (on foot). Owner (24 Dec): start-up unchanged, loading in small slices when the player heads for an exit, no black screen, an exit not ready stays closed, a fixed budget per zone; unlocking a place never costs fluidity.
+More ground in the square's own frame (origin = obelisk), behind one exit of the square: an entry in `ZONES` (its fiche `tools/lieux/<nom>/fiche.json` generates `shared/lieux/`, gathered by `shared/zones.ts`, read by page and server) and a pack `client/public/zones/<nom>-v<n>.txt` fetched on approach. A fiche with `horsJeu` is built and checked, not in the game. Open: the rue Royale and the Madeleine (cars), rue Tronchet, boulevard Haussmann, rue du Havre (chained), the Tuileries (on foot). Owner (24 Dec): no change at start-up, small slices towards an exit, no black screen, an exit not ready stays closed, a budget per zone, never a cost in fluidity.
 
 ## Engine rules
 
@@ -17,6 +17,7 @@ More ground in the square's own frame (origin = obelisk), behind one exit of the
 - Trees: the square's (`inst` with `arbre`, or `arbre-loin` for the picture only) or a pack model; trees have no solid of their own. Hub trees inside a shown area are left out. `inst` poses are x, y, z, turn, scale in the render frame; `niveaux` `[[model, metres], …]` switch with 2 m of margin, `['', m]` and a mesh's `portee` shrink to nothing over the last fifth.
 - **One zone at a time off the square** (two in a chain, below), one more only beside one that holds something movable (car, pedestrian, player); the player always gets in; **nothing teleports or vanishes in view** (`enVue`, `VUE_M` 150 m, a rule on the map, not on the camera's direction).
 - Life cycle (`cycle.ts`): loads within 60 m of the gate, or under 6 s away within 260 m; frees after 20 s beyond 150 m (`FERME_D`), never with the player beyond the square's edge nor with something movable inside; **a load always ends open or failed, then asked again** (T441: 20 s of game time without progress; rarer after 3). No zone loads at minimum sharpness, during a passage, at night festival, Christmas world or bench. A shared car left in a zone goes home after 60 s, out of view only.
+- **Cars behind a `pietons` zone (T494):** parked cars or another car door required; in the overlap cars belong to the car zone.
 - **Server:** `PROTO` stays 1; `welcome.z` = `ZONES_PROTO`; a zone opens online only if the server's level reaches its `proto` (it may be older than the page). It is redeployed **by hand** (`livraison.md`): until then a new place stays closed online; the redeploy cuts games in progress (say so). The relay keeps no zone state.
 - **AI lanes are global** (rue Royale lanes turn at the Saint-Honoré crossing, T194). Changing them or `AI_CARS` breaks old page/server pairs and damage ranks: read `moteur.md`, "Limits", first. Square traffic and pedestrians are never paused; local crowds sleep more than 160 m out.
 - **Life is automatic:** passers-by and parked cars come from `aire`, `trottoirs`, `solides` (plus `vie.gens, garees, mobilier, pelouses`), as reserve places of the ambient crowd and fleet, shared by the two streets of a chain (T441): no draw call for people, same actions on them. Seats come from pack chairs and benches. Parked cars: streets only.
@@ -103,7 +104,7 @@ The place is a file, not code (`docs/lieux/fiche.md`; control: `controle.md`).
 
 ## Limits true for any zone
 
-- Judged on software captures: no frame time, no iPhone.
+- Software captures only: no frame time, no iPhone.
 - At night the pack keeps its day textures (B570) and takes no photo pack. No reflection pass, no climbing onto terraces, nothing knocked over.
 - Each phone draws its own zones, crowd and fade: another player in an unloaded zone shows in the far scenery.
 - Never measured: opening at high speed; pack textures alternating with photo packs (B549).
@@ -119,9 +120,9 @@ The place is a file, not code (`docs/lieux/fiche.md`; control: `controle.md`).
 
 ## Checks
 
-Most run in `npm run check -- --fast` (vitest, `client/test/`); what each proves is in `docs/lieux/` (grep the file name).
+Most are vitest (`client/test/`); what each proves: `docs/lieux/` (grep its name).
 
 - Places, all of them: `lieu.test.mjs` (the control, `docs/lieux/controle.md`), `lieu/` (its rules and inputs), `lieux.test.mjs` (fiche, generated catalogue and packs agree), `lieu.mjs` (the same, command line; `--court`, `--vue`, `--images` for the probe; `--neuf` warns above 75 % of a budget, on by itself for a v1 pack).
-- Engine: `zones.test.mjs` (pack against catalogue and budgets, open and close with controls, hub names), `zones-moteur.test.mjs` (gate leaves, on foot, levels, two zones), `zones-cycle.test.ts`, `zones-mobiles.test.mjs`, `zones-chaine.test.mjs` (tree of test zones), `t383-raccord`, `t389-`, `t402-raccord` (joins), `t442`, `t451-relief`, `t452`, `t384-maisons` (`.test.mjs`), `zones-ecran.test.ts`, `place-loin.test.ts`, `camera-mur.test.ts`, `vie-zones.test.ts`, `assis.test.ts`, `t286-parasols`, `t286-autos`, `t286-entree`, `t441-porte`, `t441-rues` (walkers at a gate) (`.test.mjs`), `relais.test.mjs`.
+- Engine: `zones.test.mjs` (pack against catalogue and budgets, open and close with controls, hub names), `zones-moteur.test.mjs` (gate leaves, on foot, levels, two zones), `zones-cycle.test.ts`, `zones-mobiles.test.mjs`, `t494.test.mjs`, `zones-chaine.test.mjs` (tree of test zones), `t383-raccord`, `t389-`, `t402-raccord` (joins), `t442`, `t451-relief`, `t452`, `t384-maisons` (`.test.mjs`), `zones-ecran.test.ts`, `place-loin.test.ts`, `camera-mur.test.ts`, `vie-zones.test.ts`, `assis.test.ts`, `t286-parasols`, `t286-autos`, `t286-entree`, `t441-porte`, `t441-rues` (walkers at a gate) (`.test.mjs`), `relais.test.mjs`.
 - Places, older checks: `havre`, `tuileries.test.mjs`, `t285`, `t287` (garden); `t260`, `t271`, `t282`, `t284`, `t302` (rue Royale) (`.test.mjs`).
 - `client/test/zones.mjs` (browser probe, not in `npm run check`, owner's yes only).

@@ -33,6 +33,8 @@ Lecture retenue : les vraies œuvres (pyramide, arc, chevaux, cavalier, statues)
 | T502, T503 | `rivoli`, `quai` |
 | T504 | Raccords de la boucle, mesures, **livraison 2** |
 
+T494 : fait (`t494.test.mjs`). Le serveur en ligne est à redéployer pour ouvrir les lieux du Louvre ; `augustin` est au rang 7, proto 7 (`ZONES_PROTO` 7 à son raccord). T500 devra compter `liens` comme « autre porte carrossable » dans `lieu/chaine.mjs`.
+
 ## Étude du moteur (T493, lue dans le code, rien mesuré)
 
 - Rien ne casse au-delà de 1 400 m sauf `LOIN` (1 500) : grille, ciel et panorama suivent la caméra ; plan lointain 1 600 m.

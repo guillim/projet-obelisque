@@ -48,7 +48,7 @@ const RIXE_LOIN = 60;                  // m : du joueur à la bagarre qu'il anno
 const num = (v: unknown, lo: number, hi: number, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
 // T190 : une position est admise telle quelle sur la place ou dans l'aire d'une zone du catalogue (shared/zones.ts : le serveur ne
 // charge aucun paquet et ne sait pas quelles zones sont ouvertes chez qui), sinon ramenée sur la place comme avant.
-const LIEU = { x: 0, y: 0 }, LOIN = 1500;   // T381 : une zone d'une chaîne va jusqu'à 1 400 m de l'obélisque
+const LIEU = { x: 0, y: 0 }, LOIN = 2000;   // T494 : les lieux du Louvre vont jusqu'à 1 500 m de l'obélisque et au-delà
 const lieu = (vx: unknown, vy: unknown, dx = 0, dy = 0, voiture = false) => { admettre(num(vx, -LOIN, LOIN, dx), num(vy, -LOIN, LOIN, dy), LIEU, voiture); return LIEU; };
 /** Une voiture libre laissée dans une zone revient à sa place au bout de ce délai, compté tant que personne n'est dans cette zone. */
 const RAPPEL_MS = Number(process.env.RAPPEL_MS) || 60000;
@@ -498,11 +498,11 @@ function instantane(room: Room, s: Instantane): void {
 // aucun joueur ne peut voir ni la voiture ni sa place (`enVue`, shared/zones.ts : un joueur à la porte la voyait disparaître à 5 m).
 function rappelerVoitures(room: Room, now: number): void {
   for (let i = 0; i < room.cars.length; i++) {
-    const c = room.cars[i], z = c.owner < 0 ? zoneEn(c.x, c.y) : null;
+    const c = room.cars[i], z = c.owner < 0 ? zoneEn(c.x, c.y, true) : null;
     if (!z) { c.hors = 0; continue; }
     const [x, y, h] = CAR_SLOTS[i];
     let dans = false, vue = false;
-    for (const q of room.players.values()) if (q.ready) { if (zoneEn(q.x, q.y) === z) dans = true; else if (enVue(q.x, q.y, c.x, c.y) || enVue(q.x, q.y, x, y)) vue = true; }
+    for (const q of room.players.values()) if (q.ready) { if (zoneEn(q.x, q.y, true) === z) dans = true; else if (enVue(q.x, q.y, c.x, c.y) || enVue(q.x, q.y, x, y)) vue = true; }
     if (dans) { c.hors = 0; continue; }
     if (!c.hors) { c.hors = now; continue; }
     if (now - c.hors < RAPPEL_MS || vue) continue;
