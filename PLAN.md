@@ -26,8 +26,6 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T440 | **Fresh-eyes review of the whole route** Madeleine → rue Tronchet → boulevard Haussmann → gare Saint-Lazare, then one correction round (owner, 25 Dec) | doing | goldfish-reviewer | After the merge of T402. Then: correct the skill `ajouter-un-lieu` with what misled us and the measured cost |
-| T442 | **Scenery fixes on the route to Saint-Lazare** (T440, points 3 to 11) | doing | builder-visual | Bare corner, bicycle wheels, brown triangles, chequered crossing at the Havre gate, Opéra back, roof triangle, square trunks, sky slit |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
 | T399 | **A ground that is lived in beyond 8 m** (B117) | review | builder-visual | Leaf drifts, litter, grates, wet gutters, reflecting puddles; clearer bays; snow drifts at Christmas. + 1 draw call, at most 8,616 triangles, + 23 KB. Not verified: frame time, iPhone. No tyre arcs; Christmas faint |
 | T430 | **Night sky and lights that look real** (same look; B666, B750, B751) | doing | builder-visual | Stars like snow, my own headlamps invisible from the seat, black banner back, dark trees in the beam, ice without lamp reflection. Backlog B760, B761 |
@@ -187,8 +185,10 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B746 | Christmas without the people pack: the ten fallback bodies keep bare arms and legs (T393) | todo |
 | B747 | Christmas: h3's afro comes through the woolly hat; other players online wear neither hat nor scarf (T393) | todo |
 | B740 | T384 : Tronchet, bossages du n° 7 peu lisibles à l'ombre, branches hautes encore claires | todo |
-| B785 | T402 : aux portes des rues en chaîne, voitures garées, passants et passages peints de la rue voisine n'apparaissent qu'à l'ouverture | todo |
-| B748 | T402 : `haussmann` à 40 appels sur 40 et 98 % des triangles : réunir des feuilles de peinture avant tout ajout | todo |
+| B785 | T402 : aux portes des rues en chaîne, voitures garées, passants et passages peints de la rue voisine n'apparaissent qu'à l'ouverture (sauf le passage de la porte du Havre) | todo |
+| B788 | T442 : troncs à quatre pans dans la vue lointaine de `royale` et les vues de retour : remède `troncs_proches`, `royale` à 99 % | todo |
+| B789 | Points noirs sur la chaussée à (300 ; 1106) cap 284, d'avant T442, vus en rendu logiciel seul | todo |
+| B748 | T402 : `haussmann` à 40 appels sur 40 et 97 % des triangles : réunir des feuilles de peinture avant tout ajout | todo |
 | B714 | Église, terrasses à massifs et semis de statues encore hors de la bibliothèque des lieux (T363) | todo |
 | B716 | T363 : avant un lieu à l'ouest ou au sud, découper le lointain de la place (`lointain-ville`, `t210-massifs`, dalle de `decor/bords.ts`) en pièces remplaçables | todo |
 | B717 | T363 : brouillon `rue` autour d'une place à monument : façades et voitures manquent derrière | todo |
