@@ -7,7 +7,7 @@
 - Coupe à x 500 [O][V], du sud au nord : clôture du jardin y 170,8 ; piste cyclable à double sens (171–181, traits à 172,9 et 178,4) ; séparateur 181,1–181,4 ; voie motorisée 181,4–187,4 ; façade 188,4 (le trottoir est sous les arcades). Mêmes traits à ±2 m de x 250 à 1360 (1360 : façade 183,8).
 - Devant le palais (x 940–1300, y 165) : aile Rohan et guichets au sud de la rue, façade d'ailes à étages et pilastres, sans arcades [A].
 - Immeubles au-delà du Louvre : haussmanniens 5 étages, comble à 2 niveaux [O].
-- Lampadaires : rangées à y ~185–190, et dans le jardin vers y 170 [O].
+- Lampadaires : rangées à y ~185–190, et dans le jardin vers y 170 [O]. Modèle de rue : fonte noire ornée, socle octogonal à blason (~1,5 m), fût cannelé, une ou deux lanternes [P, pris plus à l'est] ; potelets jaunes et blancs de séparateur, barrières en croix noires.
 
 ## Quai des Tuileries puis quai François-Mitterrand
 Le quai monte vers le nord-est. Coupes [O][V] (y du sud au nord) :

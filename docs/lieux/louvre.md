@@ -21,7 +21,7 @@ Lecture retenue : les vraies œuvres (pyramide, arc, chevaux, cavalier, statues)
 
 | ID | Étape |
 |---|---|
-| T491 | Relevé d'architecture, `docs/details-louvre.md` |
+| T491 | Relevé d'architecture (à relire) : `docs/details-louvre-ouest.md`, `-louvre.md`, `-louvre-carree.md`, `-louvre-rues.md`. Restent supposées : hauteurs des façades et dômes |
 | T492 | Sculptures : emplacements, scans et licences, `docs/details-louvre-sculptures.md` ; outil `tools/lieux/commun/scans.py`, 18 modèles réduits |
 | T493 | Étude du moteur : distance, boucle, voitures |
 | T494 | Moteur, distance : `LOIN` 2 000, `admettre` accepte si une zone non piétonne contient le point, `ZONES_PROTO` 6 (`augustin` renuméroté), lieu à voitures permis derrière un lieu à pied s'il a des voitures garées ou une autre porte carrossable |

@@ -20,10 +20,12 @@ Travée type [P], de bas en haut (hauteurs [A], à lire sur les planches) : arca
 Pavillons (saillie ~2 à 3 m, noms attribués [A]) : centraux **Richelieu** et **Denon** à u −20 à +30 (face à v +60 et −62), ~40 m de large ; **Colbert** et **Daru** aux angles est (u +95 à +120) ; **Turgot** et **Mollien** à l'ouest (u ~−60 à −90). Pavillon : deux niveaux de colonnes, groupes sculptés, fronton, **dôme carré** d'ardoise bombé avec lucarne à 40 m [P][A].
 Est : aile Sully, pavillon de l'Horloge à u +125 à +130 (`details-louvre-carree.md`).
 
+Vu [P] : hautes souches de cheminée sculptées et crêtes de toit, clef de chaque arcade sculptée, bancs de pierre et candélabres le long des arcades.
+
 ## Passages
 | Passage | Position [O] | Forme [P][A] |
 |---|---|---|
-| Grands Guichets (quai) | pavillon x 1046–1081, y −134 à −115 ; 3 voies à x 1053, 1063, 1074 | 3 grandes arches (~7 m de large, 10 m de haut) entre deux pavillons à lanternons ; Lesdiguières (1080–1094) et La Trémoille (1034–1048) les encadrent |
+| Grands Guichets (quai) | pavillon x 1046–1081, y −134 à −115 ; 3 voies à x 1053, 1063, 1074 | 3 grandes arches (~7 m de large, 10 m de haut) flanquées de 2 petites, entre deux pavillons à lanternons [P] ; Lesdiguières (1080–1094) et La Trémoille (1034–1048) les encadrent |
 | Guichets de Rohan (Rivoli) | x 1053, 1061, 1069, 1078 ; y 143–163 | 3 à 4 arches de même gabarit |
 | Passage Richelieu | entrée (1177 ; 163) | porte-passage voûtée vers la cour Napoléon, piétons |
 | Porte des Lions | (932 ; −135) | porte encadrée de deux lions |
