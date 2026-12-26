@@ -6741,6 +6741,15 @@ JOUER : l'accueil disparaît dans la tâche même du toucher (6 à 155 ms selon 
 - **Pièges** : un maillage vide disparaît du paquet, mais le catalogue le nomme encore (`remplace`, `repli` de la fiche) ; un vantail en retrait de 0,32 m laissait un arrêt sans rien de dessiné à 1,2 m : retrait de 0,24 m et une marche.
 - **Vu en passant** : au pied de l'immeuble du passage, rue du Havre, des vitres en arc sont blanches dans leur moitié basse à (-60 ; 1090) cap 125 ; déjà là avant cette branche, depuis T453.
 - **Non vérifié** : iPhone, temps d'image, nuit, à plusieurs ; `regression`, `multi`, `ab`, `perf` non lancés.
+
+## T480 — Vitres blanches de la rue du Havre (26 déc., builder-visual, branche locale `t471-vitres`, ouverte sous le numéro T471)
+
+- **Cause** : `materiau()` (`zones/zones.ts`) rend le premier `t38-vitres` de la scène, celui de la loggia ; depuis T438 son crochet pose `uVi` et `uVj` (colonnes, pièce, plafond des palais). Tous les murs vitrés des lieux faisaient donc ce calcul à des centaines de mètres des palais. La gare (T453) n'y est pour rien : baies du lycée identiques en v4, v5 et v6 (UV, matière, masque relus dans les paquets).
+- **Correction** : `vitreSansPalais` remet les valeurs neutres dans `variante` ; même programme, même texte de nuanceur, une branche de moins à calculer sur les vitres. Aucun paquet rebâti.
+- **Portée** : cinq lieux ont des vitres sur cette matière (`royale`, `tronchet`, `haussmann`, `augustin`, `havre`) ; la pierre des églises et des monuments n'a aucun texel de verre.
+- **Essai** : `t480.test.mjs`, tous les paquets ; échoue sans la correction (`uVi` = 5,5 au lieu de 0).
+- **Vu** en rendu logiciel, avant et après : (-60 ; 1090) cap 125, axe de la rue du Havre, portes de la gare (pareilles ; appels et triangles égaux sur les trois vues) ; boulevard Haussmann, rue Tronchet, rue Royale (mêmes appels, vitres à peine changées).
+- **Non vérifié** : iPhone, temps d'image, nuit ; `regression`, `multi`, `ab`, `perf` non lancés.
 ## T458 — Un écran de chargement qu'on regarde (26 déc.)
 
 - Dessin : esquisse en pointillé, puis 38 pièces posées selon l'avancement (table du script `place`, `index.html`). Mini-langage de dessin (`#couleur tracé`, `~` trait, `&` trait rond, `@` ombre) développé en SVG à l'arrivée : la première version, en SVG écrit à la main, ajoutait 21 ko à `index.html`.
