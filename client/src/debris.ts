@@ -17,6 +17,7 @@ import { OMBRE_JOUR, SH } from './soleil';
 import { OMBRE_U } from './decor/sol-texture';
 import { WORLD } from '@shared/world';
 import { hypot } from '@shared/maths';
+import { teinteProfonde } from './cars-vernis';
 
 const N_ECLATS = 848, N_GROS = 36, PAS = 17;   // flottants par débris : départ (3), vitesse (3), naissance / durée / taille / graine (4), forme / mouvement / sol / temps ou brillant (4), couleur (3)
 const G = 9.8, REB = 0.35, FROT = 0.55, GLISSE = 5;   // bonds : restitution, frottement à chaque contact, arrêt du glissement (1/s)
@@ -425,7 +426,7 @@ void main() {
       const a = Math.max(0, Math.min(1, (v - 3) / 25)), tx = -ny, ty = nx, [le, lg] = lots;
       // éventail de part et d'autre du choc, le long de la tangente ; (ux, uy) emporte le tout
       const dir = (ouv: number, vit: number, o: { vx: number; vy: number }) => { const c = (R() < 0.5 ? -1 : 1) * Math.cos(ouv), s = Math.sin(ouv); o.vx = (tx * c + nx * s) * vit + ux * 0.5; o.vy = (ty * c + ny * s) * vit + uy * 0.5; return o; };
-      const w = { vx: 0, vy: 0 }, peint = () => col.setHex(teintes[R() < 0.5 ? 0 : 1]).multiplyScalar(0.6);   // tôle froissée, salie : plus sombre que la caisse
+      const w = { vx: 0, vy: 0 }, peint = () => teinteProfonde(col.setHex(teintes[R() < 0.5 ? 0 : 1])).multiplyScalar(0.6);   // tôle froissée, salie : plus sombre que la caisse
       const nE = niveau === 1 ? 12 : niveau === 2 ? Math.round(40 + 70 * a) : 200;
       for (let i = 0; i < nE; i++) {
         dir((R() - 0.5) * 1.9, Math.min(7, v * (0.06 + 0.4 * R() * R())) + 0.4, w);
@@ -456,14 +457,14 @@ void main() {
       releve(x, y);
       const [le] = lots;
       for (let i = 0; i < n; i++) {
-        const v = 0.8 + R() * 2.6, s = (R() - 0.5) * 3, noir = i % 3 === 0; col.setHex(teinte).multiplyScalar(0.75);
+        const v = 0.8 + R() * 2.6, s = (R() - 0.5) * 3, noir = i % 3 === 0; teinteProfonde(col.setHex(teinte)).multiplyScalar(0.75);
         emet(le, now, 0, BONDS, x + (R() - 0.5) * 0.2, y + (R() - 0.5) * 0.2, z + (R() - 0.5) * 0.15, nx * v - ny * s + ux * 0.7, ny * v + nx * s + uy * 0.7, 0.8 + R() * 2.4, 0.02 + R() * 0.045, noir ? 0.025 : col.r, noir ? 0.025 : col.g, noir ? 0.03 : col.b, 0.012, 0.3);
       }
       place(le, now);
     },
     retro(x, y, z, nx, ny, ux, uy, teinte, now) {
       releve(x, y);
-      const [, lg] = lots, v = 2.2 + R() * 1.6, s = (R() - 0.5) * 2; col.setHex(teinte).multiplyScalar(0.85);
+      const [, lg] = lots, v = 2.2 + R() * 1.6, s = (R() - 0.5) * 2; teinteProfonde(col.setHex(teinte)).multiplyScalar(0.85);
       emet(lg, now, RETRO, BONDS, x, y, z, nx * v - ny * s + ux * 0.8, ny * v + nx * s + uy * 0.8, 1.6 + R(), 1.15, col.r, col.g, col.b, 0.01, 0.4); place(lg, now);
     },
     roue(x, y, nx, ny, ux, uy, r, now) {
