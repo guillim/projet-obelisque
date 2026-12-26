@@ -27,6 +27,8 @@ Lecture retenue : les vraies œuvres (pyramide, arc, chevaux, cavalier, statues)
 | T494 | Moteur, distance : `LOIN` 2 000, `admettre` accepte si une zone non piétonne contient le point, `ZONES_PROTO` 6 (`augustin` renuméroté), lieu à voitures permis derrière un lieu à pied s'il a des voitures garées ou une autre porte carrossable |
 | T495 | Lointain de la place : fin du jardin et Louvre sortis de `lointain-ville` (`louvre-loin`, `louvre-massifs`), redessinés sur le relevé ; façades et chaussée de Rivoli réalignées |
 | T496 | `carrousel` (hors jeu), T497 `louvre` (hors jeu), T498 `carree` (hors jeu) : volumes, sol, puis façades, puis œuvres, puis arbres et vie |
+| T498, état | `carree` v1 bâtie (façades, sol, passages, fontaine, 12 bancs), contrôle vert, hors jeu. Reste : jets en gerbes, arches latérales des pavillons ouvertes, vitres trop bleues, sculptures de Goujon reconnaissables une à une, vie, nuit |
+| T499, à savoir | Remettre dans la fiche de `carree` : `parent` "louvre", `sansPlace` 0, `fermeture` "barriere", `porte` -2 (ôtés tant que `louvre` n'a pas de fiche). Le dôme de l'Horloge (40,6 m) est dessiné côté cour : ne pas le doubler dans `louvre`. Le passage ouest n'a pas de vue peinte derrière sa porte |
 | T499 | Raccords : `carree` → `louvre` → `carrousel` → `tuileries` v20, `auFond`, **livraison 1** |
 | T500 | Moteur : portes en graphe (`liens`), boucle d'essai |
 | T501 | Angles de la place : `GATES` rangs 3 (105 ; 165,5) et 4 (105 ; -165), mur percé, chaussée |

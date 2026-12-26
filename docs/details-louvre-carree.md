@@ -1,6 +1,6 @@
 # Louvre : pavillon de l'Horloge, cour Carrée, Colonnade (T491)
 
-[O] OSM, [V] Ville, [P] photo, [W] Wikipédia, [A] supposé. Repère local (u, v) : `details-louvre.md` (palais tourné de +5°).
+[O] OSM, [V] Ville, [P] photo, [W] Wikipédia, [A] supposé. Repère local (u, v) : `details-louvre.md` (palais tourné de +5°). **Repris au T498 sur photos : la section « Mesuré » l'emporte sur les valeurs [A].**
 
 ## Pavillon de l'Horloge (Sully)
 - Face ouest (cour Napoléon) à u +125, face est (cour Carrée) à u +146 ; axe v ≈ 0, largeur ~26 m [O]. Passage voûté sous le pavillon (~6 m de large, 3 baies) [O][P].
@@ -15,6 +15,13 @@
 - **Passages** : ouest (pavillon de l'Horloge, vers la cour Napoléon), est (vers la Colonnade, pavillon central), sud (porte des Arts, vers le pont des Arts), nord (vers Rivoli) ; voûtes ~5 m de large [A].
 - Bancs : 12 dans la cour, le long des façades (y −6 à −14 à x 1370–1380 et 1430–1460 ; y ~96–104 à x 1357–1426) [O]. Pas d'arbres ni de candélabres dans la cour [O].
 
+## Mesuré (T498, 26 déc.)
+- **Cap** : 6,76° (et non 5°), centre (1398,26 ; 45,30), murs à 61,35 m [O, contour intérieur du palais, 691 points].
+- **Plan d'un demi-front**, en mètres depuis l'axe [P, vue de face du front nord, 32 px/m] : fenêtres à 19,45, 24,25, 29,0, 41,15, 45,95, 50,75 ; avant-corps d'une travée à 13,15, 35,05, 56,85 ; pavillon central large de 19,5, saillant de 2 [A].
+- **Hauteurs** [P] : socle 1,8 ; naissance des arcs 6,0 ; chapiteau 8,1 ; premier entablement 9,45 ; second 18,4 ; troisième ordre 19,7 à 24,75 ; balustrade 27,5 ; fronton central ~31. Ouest : attique sculpté à 21,7, faîte ~28 ; pavillon de l'Horloge : cariatides 24,4 à 29,7, entablement 31, dôme 40,6, crête ~42 et drapeau, **pas de lanterne**.
+- Nord, est et sud ont un troisième ordre et une balustrade, sans comble visible ; seul l'ouest a l'attique et l'ardoise [P]. Le passage est a un linteau droit, le nord un arc [P] ; le sud est supposé comme le nord [A].
+- Photos regardées (aucun pixel repris), Wikimedia Commons : P1080373 et P1080353 (CC BY-SA 2.0), 27672542343 (CC0), 2 April 2009, Louvre 17, Western Passageway (CC BY-SA 3.0), Palais du Louvre 2 (CC BY-SA 2.0), 30246011643 (CC BY 2.0).
+
 ## Colonnade (est)
 Face à u ~+297 (x ≈ 1485–1490) [O], hors de l'aire proposée : **colonnes corinthiennes jumelées** au premier étage sur un soubassement lisse à fenêtres cintrées, pavillon central à fronton triangulaire, balustrade plate sans comble [A, photos non vérifiées]. À ne dessiner qu'en décor si vue par le passage est.
 
@@ -25,7 +32,7 @@ Pierre au soleil `#c6ac81` à `#d8c3a2`, ombre `#71655e` ; ardoise `#454f5d` ; p
 La cour est à 1 335–1 465 m de l'obélisque : sa moitié est dépasse **1 400 m** ; la Colonnade ~1 490 m.
 
 ## Jeu
-Aire : `[1398, 45, 63, 62, 5]` ; passage Horloge `[1324, 35, 14, 4, 5]`. Obstacles : fontaine (disque r 9), bancs, pilastres (bord d'aire = mur).
+Aire et porte : `tools/lieux/carree/fiche.json` (porte 1320,06 ; 36,03). Obstacles : fontaine (disque r 9), bancs, pilastres (bord d'aire = mur).
 
 ## À reconnaître
 1. La cour fermée et sa façade Renaissance sculptée. 2. Le pavillon de l'Horloge à dôme. 3. La fontaine ronde au milieu. 4. La croix de dalles.

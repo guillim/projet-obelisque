@@ -508,6 +508,8 @@ def construire(nom, fiche):
     for f in fr:
         for d in (-1, 1):                                                            # les piles, et le fond des porches entre elles
             for a, b, q in ((2.42, 4.5, PP + 0.6), (4.5, 7.64, PP - 1.1), (7.64, 9.85, PP + 0.6)): x, y, _ = f.monde(d * (a + b) / 2, (q - 3) / 2, 0); hw, hh = (q + 3) / 2, (b - a) / 2; solide(x, y, *((hw, hh) if f.nv[0] else (hh, hw)), 'zone-pavillon', 26)
+        if f.nom == 'ouest':                                                                 # les murs du passage ouest jusqu'à la porte
+            for d in (-1, 1): x, y, _ = f.monde(d * 2.92, -11.8, 0); solide(x, y, 8.8, 0.5, 'zone-pavillon', 26)
     Fe = peindre(st.get('clarte', 1.15), st['sol'], bancs); sol = Maille({'position': 3, 'normal': 3, 'uv': 2}); a = MUR + 0.8; sol_perce(sol, Fe.uv, [-a, a], [(-a, a)], [E]); q = lambda x0, y0, x1, y1: sol.face([(x, y, 0) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))], (0, 0, 1), uv=[Fe.uv(x, y) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]); q(-83, -2.6, -a, 2.6); q(a, -2.6, a + 13, 2.6); q(-2.6, a, 2.6, a + 13); q(-2.6, -a - 13, 2.6, -a)
     textures = A.textures() + cartes(Fe); mats += [dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=st.get('sel', 1)), dict(nom='z-eau', base='eau-bassin', tex={}, coul=[round(v, 4) for v in lin((74, 100, 92))], opac=0.55)]
     cat = fiche['catalogue']; B = ReliefRenvoi(None, (1, 1, 1), RENVOI, 0.4); px, py = rl.lieu(cat['x'], cat['y']); RA.barriere(Repere(B, px - 3.45, py, -math.pi / 2), -2.3, 2.3, 0.0)

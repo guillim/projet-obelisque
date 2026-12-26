@@ -6847,3 +6847,17 @@ Page construite, vrai chargement en Chrome logiciel (100 s) : 42 phrases passée
 Quatre documents `docs/details-louvre*.md`. Sources : API OpenStreetMap et miroir Overpass (repli ajouté à `releves.py` pour `rivoli` et `quai`, plus de 50 000 nœuds), opendata.paris.fr, vignettes Wikimedia Commons. Mesuré sur les relevés : palais tourné de +5° par rapport au repère ; pyramide centrée en (1189,2 ; 23,4) ; travée des arcades de Rivoli 3,6 m (lanternes, x 203–694) ; deux rangées de candélabres à v = ±56 dans la cour Napoléon ; fontaine de la cour Carrée en (1398 ; 44). Les `h_et_max` des volumes de la Ville sont des nombres de niveaux, pas des mètres. Teintes : médianes de petites zones lues sur les vignettes, à recouper.
 
 Photos : planches et `sources.md` dans `planches/louvre-ref/` du bac à sable de session (hors dépôt, perdu avec la session). Wikimedia répond vite 429 (API, pages et vignettes) : espacer, regrouper les titres dans une seule requête.
+
+## T498, la cour Carrée du Louvre, étape 1 (26 déc.)
+
+**Relevé.** Contour intérieur du palais (OpenStreetMap, 691 points) : le repère est tourné de 6,76°, pas de 5°. Rythme et hauteurs lus sur une vue de face du front nord (32 px/m) ; détail dans `docs/details-louvre-carree.md`.
+
+**Construction (`cour_carree.py`).** Un front se décrit en (s, p, z) : le long du mur, vers la cour, en hauteur. Les ombres portées des corniches, pilastres et avant-corps découpent les murs en rectangles à la génération : rien à calculer sur le téléphone. Trois maillages de lumière par front (soleil, sans soleil, creux) partagent une feuille ; seule leur couleur change. Les arcades sont de vrais renfoncements, colonnes et pilastres du rez sont en volume.
+
+**Sculptures (`atlas_carree.py`).** Figures drapées, guirlandes, rinceaux et frontons modelés en hauteur, adoucis, puis éclairés avec le soleil du lieu. Ce sont des compositions d'après photos, pas des copies : les œuvres de Goujon ne se reconnaissent pas une à une.
+
+**Coût (`lieu.mjs carree`).** 1 074 448 octets (51 % du plafond), 44 653 triangles (74 %), 17 appels, 17,1 Mio de textures (71 %). Vues regardées : 18 à 91 appels et 41 000 à 207 000 triangles avec les passants. Temps d'image : non mesuré.
+
+**Pièges.** L'uv de pierre est bornée à 4 m : recaler le cadre à la naissance de l'arc, sinon le haut des arcades sort noir. Une vue peinte derrière une grille prend l'éclairage du mur qui la porte : lui donner le soleil comme normale. Le passage ouest a besoin de solides jusqu'à sa porte, sinon on traverse ses murs.
+
+**Limites.** Jet en cloche au lieu de plusieurs gerbes ; porches latéraux des pavillons fermés de portes alors qu'ils sont ouverts à l'ouest et au nord ; vitres plus bleues que sur les photos ; vues des trois grilles peintes, simplifiées ; front sud supposé. Jamais vu sur iPhone, ni de nuit.
