@@ -4,8 +4,14 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import * as THREE from 'three';
 
 vi.mock('../../shared/lieux', async original => { const { ESSAIS } = await import('./chaine-essai.mjs'); return { LIEUX: [...(await original()).LIEUX.filter(z => !z.parent), ...ESSAIS] }; });
-const M = vi.hoisted(() => ({ cars: [], pedSt: [{ x: 0, y: 0 }], remotes: [], net: { online: false }, rentrees: [] }));
-vi.mock('../src/jeu/monde', () => ({ cars: M.cars, pedSt: M.pedSt, PED_N: 1 }));
+const M = vi.hoisted(() => {
+  // jeu/zones.ts lit l'adresse de la page à son chargement : sans elle les zones sont coupées. Pas de `?zones=1` : comme en vrai.
+  globalThis.location = { search: '?zonebase=http://essai/', protocol: 'http:' };
+  return { cars: [], pedSt: [{ x: 0, y: 0 }], remotes: [], net: { online: false }, rentrees: [], walker: {}, wPrev: {}, note: { textContent: '' }, monde: {} };
+});
+vi.mock('../src/jeu/monde', () => ({ cars: M.cars, allCarStates: [], pedSt: M.pedSt, PED_N: 1, TEST: false, sx0: 27.8, sy0: -58, sh0: 1.8, walker: M.walker, wPrev: M.wPrev,
+  el: () => ({ querySelector: () => M.note }), get scene() { return M.monde.scene; }, get camera() { return M.monde.camera; }, renderer: { initTexture() {}, compileAsync: async () => {} } }));
+vi.mock('../src/jeu/voiture', () => ({ mode: 'foot', driving: -1 }));
 vi.mock('../src/jeu/reseau', () => ({ remotes: M.remotes }));
 vi.mock('../src/net', () => ({ net: M.net }));
 vi.mock('../src/jeu/explosions', async () => { const { CAR_SLOTS } = await import('@shared/proto');
@@ -26,6 +32,7 @@ import { fermerZone, ouvrirZone, staticGap, STATICS, stepClosures } from '@share
 import { admettre, AIRES_V, borner, dansAire, enVue, NIVEAU, nomPaquet, PARENT, porteVers, rangEn, versAire, VUE_M, zoneEn, ZONES } from '@shared/zones';
 import { brancherZones, etatZones, imageZones, pasZones, viesOuvertes } from '../src/zones/zones';
 import { zoneOccupee } from '../src/jeu/zones-mobiles';
+import { preparerLieu, reprendreLieu } from '../src/jeu/souvenir';
 
 const DT = 1 / 60, NOMS = ['royale', 'tuileries', 'essai-a', 'essai-b', 'essai-c'], TOUTES = [0, 1, 2, 3, 4], [R, T, A, B, C] = TOUTES;
 const camera = new THREE.PerspectiveCamera(), veilles = [];
@@ -47,6 +54,7 @@ beforeAll(() => {
   // le moteur monte une zone par tranches de 4 ms de vraie horloge : sur une machine lente, une tranche avance moins et la barrière retient
   // la moto (PR #203). Ici l'heure suit l'horloge simulée, et chaque lecture coûte PAS_MS : le même travail par image partout.
   vi.spyOn(performance, 'now').mockImplementation(() => (heure = Math.max(heure + PAS_MS, t * 1000)));
+  M.monde.scene = scene; M.monde.camera = camera;
   brancherZones({ scene, renderer: { initTexture() {}, compileAsync: async () => {} }, camera, veille: on => veilles.push(on) });
 });
 afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -252,6 +260,50 @@ describe('ce qui bouge', () => {
     expect([etat(R), chargee(A), vue(A)]).toEqual(['repos', true, false]);
     await parcours(s, TRAJET.slice(0, 4), 12, marche); expect([ici, vue(R), vue(A)]).toEqual([A, false, true]);
     expect(demandes.filter(n => n.startsWith('essai-a')).length).toBe(1); expect(retraits).toEqual([]);
+  });
+});
+
+describe('reprise au dernier lieu (T481)', () => {
+  // place → royale → essai-a → essai-b : (0, 720) est dans essai-a, porte de royale vers elle à 59 m et en vue ; essai-b la prolonge
+  const image = async () => { t += DT; camera.position.set(27.8, 2.9, 58); scene.updateMatrixWorld(); await souffler(); };
+  async function reprendre(x, y) {
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ v: 1, x, y, h: 0.5 }), setItem() {} });
+    M.note.textContent = ''; Object.assign(M.walker, { x: 27.8, y: -58, h: 1.8 });
+    await preparerLieu(() => true, () => false, image);
+    reprendreLieu();
+  }
+  const demandees = () => demandes.map(n => n.replace(/-v\d+\.txt$/, '')).sort();
+  it('la zone du joueur s\'ouvre, puis sa parente ; chaque paquet demandé une fois, et le joueur est reposé', async () => {
+    const t0 = t; await reprendre(0, 720);
+    expect([etat(A), etat(R), etat(B)]).toEqual(['dedans', 'ouverte', 'repos']);
+    expect(demandees()).toEqual(['essai-a', 'royale']);
+    expect(demandes[0]).toContain('essai-a');
+    expect(t - t0).toBeLessThan(5);
+    expect([M.walker.x, M.walker.y, M.note.textContent]).toEqual([0, 720, 'seul, là où tu étais']);
+  });
+  it('près de la porte suivante : la parente n\'est pas abandonnée pour elle, et elle n\'est pas chargée', async () => {
+    await reprendre(-10, 1030);
+    expect([etat(B), etat(A), etat(C)]).toEqual(['dedans', 'ouverte', 'repos']);
+    expect(demandees()).toEqual(['essai-a', 'essai-b']);
+    expect([M.walker.x, M.walker.y]).toEqual([-10, 1030]);
+  });
+  it('parente hors de vue : la zone du joueur seule', async () => {
+    await reprendre(...BOULEVARD);
+    expect(demandees()).toEqual([NOMS[rangEn(...BOULEVARD, -1)]]);
+    expect([M.walker.x, M.walker.y]).toEqual(BOULEVARD);
+  });
+  it('zone illisible : départ habituel, sans attendre les 15 s', async () => {
+    casse = 'essai-a'; const t0 = t; await reprendre(0, 720);
+    expect([M.walker.x, M.walker.y, M.note.textContent]).toEqual([27.8, -58, '']);
+    expect(t - t0).toBeLessThan(5);
+    // l'échec est oublié avant le test suivant
+    casse = ''; await rester(makeWalker(-60, -100, 0), 31);
+  });
+  it('en marchant ensuite, rien n\'a changé : la porte suivante reprend ses règles', async () => {
+    await reprendre(0, 720);
+    const s = makeWalker(0, 720, 0);
+    await parcours(s, [[0, 930]], 6, marche);
+    expect([etat(A), chargee(B)]).toEqual(['dedans', true]);
   });
 });
 
