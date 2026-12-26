@@ -62,7 +62,8 @@ REPERES = [('La Seine', 'voie', 'PONT DES INVALIDES'), ('La Seine', 'voie', 'PON
 AVEC_VERTS = 75000          # m² : espaces verts dessinés dans toute la ville
 MARGE = 300                 # m : pâtés de maisons fins autour des lieux du catalogue
 FORMAT = 2.17               # largeur sur hauteur d'un grand iPhone : à l'ouverture, les pâtés (plus grossiers) couvrent tout le cadre
-SURS = [chr(c) for c in range(33, 127) if chr(c) not in "$<>\\`&'"][:86]
+# ni guillemet simple ni signe qui gêne une page ; pas d'arobase : test/docs.mjs y lirait une adresse
+SURS = [chr(c) for c in range(33, 127) if chr(c) not in "@$<>\\`&'"][:86]
 
 
 def telecharger():

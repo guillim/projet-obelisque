@@ -1,6 +1,7 @@
 // Carte du joueur (T471) : les lieux du catalogue en couleur, le reste de Paris en gris, moi et les autres joueurs. Le jeu continue
 // derrière. Fermée : rien ne tourne (display:none, canevas d'un pixel, aucune image demandée). Ouverte : le canevas 2D n'est repeint
 // que si la vue change ; ma flèche et les autres joueurs sont des éléments déplacés par transform. Calculs : carte-plan.ts.
+import { hypot } from '@shared/maths';
 import { ZONES } from '@shared/zones';
 import { OSM_BLOCKS, OSM_FOUNTAINS, OSM_ISLAND } from '@shared/map-data';
 import { net } from '../net';
@@ -110,7 +111,7 @@ function dessiner(): void {
   // noms et repères, en pixels
   g.setTransform(dpr, 0, 0, dpr, (w / 2 - vue.e * k) * dpr, (h / 2 + vue.n * k) * dpr); g.textBaseline = 'middle';
   const s = moiMeme(), [me, mn] = versNord(s.x, s.y);
-  poses = placer(noms, vue, n => largeurs.get(n)!, cotes, (e, n) => Math.hypot(e - me, n - mn) * k < 16 || surLieu(L, e, n));
+  poses = placer(noms, vue, n => largeurs.get(n)!, cotes, (e, n) => hypot(e - me, n - mn) * k < 16 || surLieu(L, e, n));
   for (const p of poses) {
     const s = p.nom.signe;
     if (s) {
@@ -151,7 +152,7 @@ function placerPions(): void {
 function borner(): void {
   vue.k = Math.max(tout.k * 0.9, Math.min(2.4, vue.k)); vue.e = Math.max(-7200, Math.min(10800, vue.e)); vue.n = Math.max(-5500, Math.min(4200, vue.n)); sale = true; dire();
 }
-const milieu = (): [number, number, number] => { const [a, b = a] = doigts.values(); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(a[0] - b[0], a[1] - b[1])]; };
+const milieu = (): [number, number, number] => { const [a, b = a] = doigts.values(); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, hypot(a[0] - b[0], a[1] - b[1])]; };
 boite.addEventListener('pointerdown', ev => {
   ev.preventDefault(); if ((ev.target as Element).closest('button') || doigts.size > 1) return;
   boite.setPointerCapture(ev.pointerId); doigts.set(ev.pointerId, [ev.clientX, ev.clientY]); vol = null; vue = { ...vue };

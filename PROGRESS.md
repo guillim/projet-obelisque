@@ -6790,3 +6790,15 @@ Les temps viennent de passages alternés sous le verrou, avant la fusion de `mai
 
 ## T444 (fin) : fusion et départs essayés (26 déc.)
 Essais courts dans Chrome (rendu logiciel, 844 × 390, page construite, `#boucle` pour les crochets) : SE CONNECTER à deux pages sur le serveur local (chacune voit l'autre), sans serveur (message puis solo), JOUER dès son apparition puis marche et MONTER, `tex/` et `zones/` refusés, `tex/` sans réponse (abandon par fichier à 15 s), page cachée 8 s pendant le chargement : aucune erreur de page. JOUER apparaît entre 26 et 63 s selon l'essai (deux pages chargées à la suite pour les plus longs). Limite : B817. `zones/` n'est pas demandé au départ.
+
+
+## T471 — La carte de Paris (26 déc., builder-visual, branche `t471-carte`)
+**Fond.** `tools/map/carte.py` lit le contour de Paris (relation 7444, API OpenStreetMap) et quatre jeux de la Ville (`voie`, `plan-de-voirie-voies-deau`, `espaces_verts`, `plan-de-voirie-emprises-ilots-prives`), projette autour de l'obélisque au nord vrai, simplifie (Douglas-Peucker, 5,5 à 30 m selon la couche) et encode en écarts base 43. Overpass, essayé d'abord, était saturé (504). 12,5 Ko pour 5 000 points environ ; premier jet 18,1 Ko, réduit par des tolérances et des pas plus grands jusqu'à tenir sous 25 Ko de page avec le code.
+
+**Justesse.** Deux relevés indépendants se recoupent : les rues du jeu (OpenStreetMap) tombent entre les îlots de la Ville en trois lieux (rue Royale, rue Tronchet, boulevard Haussmann ; `carte.test.ts`). Dans la page, à 932 × 430, ma flèche est à 0,05 px au plus du point calculé à l'obélisque, rue Royale, à la Madeleine et boulevard Haussmann ; en voiture, 0,04 px.
+
+**Gestes, joués au vrai toucher (Chrome, rendu logiciel).** Glisser et pincer sur la carte : le personnage ne bouge pas d'un millimètre, le joystick ne s'allume pas. Fermée un doigt posé : rien ne reste. Pouce déjà sur le joystick à l'ouverture puis levé sur la carte : le personnage s'arrête (positions égales au pas suivant). Un pincement de 100 à 420 px : échelle 0,23 à 0,98 px/m.
+
+**Coût.** Page + 24 784 octets (4 080 198 → 4 104 982, construite contre `main` 61a646cc, même machine). Première ouverture 18 à 61 ms selon la charge de la machine, suivantes 0,6 à 1,8 ms de script (cette machine, pas un téléphone) ; fermée, aucune image demandée (essai). Ni appel de dessin, ni programme, ni texture WebGL ; temps d'image non mesuré.
+
+**Vu** à 568 × 320, 667 × 375 et 932 × 430 : à pied, en voiture, rue Royale, boulevard Haussmann, en ligne à deux, aux deux échelles ; nuit, Noël et retour : bouton caché puis rendu. **Non vérifié** : iPhone (netteté à 2 px par point, encoches réelles, fluidité pendant un pincement), suites de rendu (`hud`, `regression`, `multi`…).
