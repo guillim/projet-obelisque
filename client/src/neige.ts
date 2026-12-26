@@ -4,8 +4,10 @@
 // sortant, il reprend son programme de jour, gardé en mémoire. La neige se pose sur ce qui regarde le ciel
 // (corniches, toits de voitures, bancs, statues) ; le sol, lui, devient de la glace rayée par les lames (`GLACE_SOL`, decor/sol.ts).
 // À importer avant la compilation du premier matériau (jeu/monde.ts), comme la courbe de tons.
+import './elague';
 import * as THREE from 'three';
 import { inscrire } from './decor/devant';
+import { sansTrame } from './decor/trame';
 
 /** x : quantité de neige ; y : part gardée des reflets du ciel (la carte reste celle du jour). */
 export const NEIGE = { value: new Float32Array([0, 1, 0, 0]) };
@@ -79,7 +81,9 @@ export const GLACE_SOL = `
 /** Copie d'un matériau où la neige ne prend pas, avec le même programme. Née pendant que son modèle portait la variante tramée (decor/devant.ts), elle
  *  la gardait pour toujours : elle part de l'ordinaire et suit la règle pour son compte. */
 export function nu<M extends THREE.Material>(m: M): M {
-  const c = m.clone() as M, avant = m.onBeforeCompile, cle = m.customProgramCacheKey().replace('|devant1', '|devant'); c.userData.trame = false; c.onBeforeCompile = (sh, r) => { avant.call(c, sh, r); sansNeige(sh); }; c.customProgramCacheKey = () => cle; c.userData.nue = true; return c;
+  // T456 : la trame du décor (devant.ts) est lue sur la copie, clé et texte ensemble ; avec `m`, une copie faite ou compilée pendant que
+  // l'original était tramé gardait la clé d'une variante et le texte de l'autre
+  const c = m.clone() as M, avant = m.onBeforeCompile, cle = sansTrame(m); c.onBeforeCompile = (sh, r) => { avant.call(c, sh, r); sansNeige(sh); }; c.customProgramCacheKey = () => cle; c.userData.nue = true; c.userData.trame = false; return c;
 }
 
 // --- Passer d'une variante à l'autre ---

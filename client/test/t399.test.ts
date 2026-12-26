@@ -20,7 +20,7 @@ function vue(m: ReturnType<typeof vivantMesh>, px: number, py: number, h: number
 }
 
 describe('T399 : ce qui est posé', () => {
-  test('la pièce est inscrite, avant la fusion', () => { const t = readFileSync(new URL('../src/scene.ts', import.meta.url), 'utf8') as string, a = t.search(/^  solVivant,/m), b = t.search(/^  fusion,/m); expect(a).toBeGreaterThan(0); expect(a).toBeLessThan(b); });
+  test('la pièce est inscrite, avant la fusion', () => { const t = readFileSync(new URL('../src/scene.ts', import.meta.url), 'utf8') as string, a = t.search(/^  \['sol-vivant', solVivant\],/m), b = t.search(/^  \['fusion', fusion\],/m); expect(a).toBeGreaterThan(0); expect(a).toBeLessThan(b); });
   test('le même sol à chaque chargement, et rien de solide en plus', () => { const E = deposer(); expect(E.pos).toEqual(D.pos); expect(E.idx).toEqual(D.idx); expect(STATICS.length).toBe(AVANT); });
   test('toutes les espèces y sont, et tout est dans la carte', () => {
     const vus = new Set(D.lots.map(l => espece(l) + (l.noel ? 10 : 0))); for (const e of [ESPECE.objet, ESPECE.jonchee, ESPECE.eau, ESPECE.grille, ESPECE.neige + 10]) expect(vus.has(e)).toBe(true);

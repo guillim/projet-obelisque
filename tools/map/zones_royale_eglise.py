@@ -43,13 +43,14 @@ class Sculpte:
     """Église texturée (T271) : deux maillages sur l'atlas de `zones_royale_sculpture.py` (matériau des murs vitrés de la place), au
     soleil et à l'ombre. Le second matériau a le gain de renvoi des murs dos au soleil ; une face à l'ombre portée y entre avec une
     normale détournée du soleil : elle ne reçoit plus que l'ambiance, sans troisième matériau."""
+    uv = staticmethod(U.uv)                                        # l'atlas ; `monuments.py` (T470) y met le sien
     def __init__(self, O, att, fixes): self.O, self.soleil, self.dos = O, Maille(att, fixes), Maille(att, fixes)
 
     def face(self, pts, n, nom, ab, lisse=None, ombre=None, marge=0.05):
         """`marge` : recul du point d'où part le rayon (une colonne est une boîte dans les occulteurs : il en sort). `ab` : fractions du morceau `nom` par sommet ; `lisse` : normales par sommet ; `ombre` : force (True, False) ou suit le calcul."""
         c = [sum(q[i] for q in pts) / len(pts) + n[i] * marge for i in range(3)]; nl = sum(a * b for a, b in zip(n, VERS_SOLEIL))
         if ombre is None: ombre = nl > 0.02 and bool(self.O.a_l_ombre(*c))
-        m = self.dos if ombre or nl <= 0.02 else self.soleil; k = m.n(); m.face(pts, n, uv=[U.uv(nom, a, b) for a, b in ab])
+        m = self.dos if ombre or nl <= 0.02 else self.soleil; k = m.n(); m.face(pts, n, uv=[self.uv(nom, a, b) for a, b in ab])
         for i, v in enumerate(lisse or [n] * len(pts)):
             d = sum(a * b for a, b in zip(v, VERS_SOLEIL))
             # au soleil jamais moins de 0,15 (raccord avec les pans à l'ombre, au même niveau) ; à l'ombre jamais plus de zéro

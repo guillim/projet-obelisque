@@ -8,7 +8,7 @@ import { boiteAire } from '@shared/zones';
 import { AIRE_STADE, arbreGene, hauteur } from '@shared/stade';
 import { construireStade } from './stade';
 import { CHALET_R, cerclesNoel, SAPIN, traineau } from '@shared/noel';
-import { OCCULTE } from './devant';
+import { inscrire, OCCULTE } from './devant';
 import { basculerNeige, NEIGE, nu, preparerNeige } from '../neige';
 import { colored, rng, vcFlat, vcSmooth } from './outils';
 import { CIEL_NOEL, peindreCiel } from './ciel-nuit';
@@ -81,12 +81,18 @@ function* fondre(l: THREE.BufferGeometry[]): Generator<void, THREE.BufferGeometr
   return out;
 }
 
-/** Deux triangles jamais affichés, pour que le préchauffage compile dès le chargement les deux variantes de matière propres à Noël (lisse d'un bloc, facettes teintées). */
-export function amorcer(scene: THREE.Scene): void {
-  const g = colored([[new THREE.PlaneGeometry(0.001, 0.001).translate(0, -50, 0), 0]]), l = new THREE.Mesh(g, vcSmooth), t = new THREE.InstancedMesh(g, nu(vcFlat), 1); t.setColorAt(0, new THREE.Color(0)); t.setMatrixAt(0, new THREE.Matrix4());
-  for (const [m, n] of [[l, 'noel-amorce-lisse'], [t, 'noel-amorce-teinte']] as const) { m.name = n; m.visible = false; scene.add(m); }
+/** Deux triangles jamais affichés ni posés dans la scène : la matière à facettes teintées des patins et des skis (`construireEquipement`), dont
+ *  le programme est demandé dès le début du noir. T456 : posés dans la scène au chargement, ils faisaient lier trois programmes que ni la
+ *  place, ni la nuit, ni Noël ne dessinaient (l'équipement, fait après l'inscription à la trame du décor, a une autre clé). */
+function amorce(): THREE.InstancedMesh {
+  const g = colored([[new THREE.PlaneGeometry(0.001, 1), 0]]), t = new THREE.InstancedMesh(g, nu(vcFlat), 1);
+  t.setColorAt(0, new THREE.Color(0)); return t;
 }
 function* construction(scene: THREE.Scene, compiler: [THREE.WebGLRenderer, THREE.Camera] | null): Generator<void, void> {
+  if (compiler) {   // les deux variantes du décor : l'équipement posé au changement de monde n'en lie plus après le noir
+    const t = amorce(), m = t.material as THREE.Material; inscrire(t);
+    for (const on of [true, false]) { m.userData.trame = on; compiler[0].compile(t, compiler[1], scene); yield; }
+  }
   yield* relever();
   const voute = scene.getObjectByName('ciel') as THREE.Mesh | undefined;
   const { tex } = yield* peindreCiel(CIEL_NOEL); yield;   // T430 : heure bleue, étoiles, aurore (decor/ciel-nuit.ts)
@@ -97,7 +103,7 @@ function* construction(scene: THREE.Scene, compiler: [THREE.WebGLRenderer, THREE
   const fm = new THREE.Mesh(yield* fondre(o.facettes.filter(marche)), vcFlat), f = new THREE.Mesh(yield* fondre(o.facettes.filter(g => !marche(g))), vcFlat), lm = new THREE.Mesh(yield* fondre(o.lisses.filter(marche)), vcSmooth), l = new THREE.Mesh(yield* fondre([...o.lisses.filter(g => !marche(g)), caches.geo]), vcSmooth);
   fm.name = 'noel-marche'; f.name = 'noel-facettes'; lm.name = 'noel-marche-lisse'; l.name = 'noel-lisses'; f.castShadow = fm.castShadow = true;
   // T296 : le grand sapin a ses deux maillages. L'opaque (neige, dessous des branches, cœur) garde le programme sans neige du
-  // matériau lisse, compilé dès le chargement (`amorcer`) : sa neige est une forme, pas la variante enneigée. Les cartes d'aiguilles,
+  // matériau lisse (demandé dans le noir, en fin de construction) : sa neige est une forme, pas la variante enneigée. Les cartes d'aiguilles,
   // découpées, sont dessinées après tout l'opaque, qui leur épargne les pixels cachés ; leur couleur par sommet est la lumière.
   yield; const aig = texAiguilles(); yield;
   const sa = new THREE.Mesh(arbre.opaque, nu(vcSmooth)), sc = new THREE.Mesh(arbre.cartes, new THREE.MeshBasicMaterial({ map: aig, vertexColors: true, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide }));

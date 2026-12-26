@@ -11,7 +11,7 @@ import { free } from '@shared/actor';
 import { drop, K_NONE } from '@shared/but';
 import { devantPorte, CABINES, GIVREE } from '@shared/passage';
 import type { WalkerConfig } from '@shared/walker';
-import { amorcer, enNoel, heureNoel } from '../decor/noel';
+import { enNoel, heureNoel } from '../decor/noel';
 import { vcSmooth } from '../decor/outils';
 import { construireEquipement, type Equipement } from '../equipement';
 import { B } from '../personnages/squelette';
@@ -181,7 +181,6 @@ function habiller(slot: number, e: Equip, h: number, sol: number, k: number, pre
   if (!people.coiffe(slot) && enBonnet(code) && people.os(slot, B.head, M, R)) mat!.poser('bonnet', M.multiply(T.makeTranslation(R.x + 0.012, people.height(slot) - 0.012, 0)).scale(LAINE_K), laine);
   if (presE > 0 && people.os(slot, B.neck_01, M, R)) mat!.poser('echarpe', M.multiply(T.makeTranslation(R.x + 0.005, R.y + 0.015, 0)).scale(LAINE_K.setScalar(0.8 + 0.2 * presE)), laine);
 }
-amorcer(scene);
 /** T437 (B747) : un autre joueur porte l'écharpe de la laine que peint son corps ; rien ne passe par le réseau. */
 const habillerAutre = (rv: RemoteVisual): void => habiller(rv.slot, A_PIED, 0, 0, 0);
 const epauleeDe = (slot: number) => slot === SLOT_ME && epaulee;

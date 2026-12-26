@@ -11,6 +11,10 @@
 
 `//` notes ; `rang` ; `paquet` : `version` (à monter à chaque changement du paquet), `constructeur`, `releve` (`bbox`, `cadre`), `osm_bbox` (rue Royale), `style` ; `catalogue` : les champs de `ZoneCat` sauf nom et version ; `exports` : constantes publiées. `style` d'un brouillon : `genre`, `gorge` (demi-largeur de la porte), `hauteur` (corniche des immeubles sans étages au relevé), `allege` (crans d'allègement), `main` (champs du catalogue tenus à la main : `aire`, `voile`, `coiffes`, `ecran`, sinon réécrits à chaque construction).
 
+`style.sel` (T451, 1 d'office) : le sel du paquet, à changer si `docs.mjs` y trouve un nom refusé.
+
+**Relief des façades (T451).** `maisons` vrai (d'office pour un lieu neuf, sauf `jardin`) : relief 2 pour un front que l'aire longe à 16 m au plus, 1,5 (atlas, balcons et corniche) pour ceux d'une rue de côté, 0 derrière d'autres immeubles. `relief` : plafond pour tout le lieu ; 1,5 dans `augustin`, où 2 coûtait 29 000 triangles de plus.
+
 Champs de `style` propres à un brouillon tenu à la main (T382, `tronchet`) : `aire` (boîtes [x0, y0, x1, y1], à la place du plan), `maisons` (les fronts de l'axe à la hauteur de chaque immeuble), `etages_max`, `arbres_releve` [x0, x1, y0, y1] (tous les arbres de la Ville, à leur grandeur), `mats` et `bancs` [x, y], `passages` [y], `chaussee` (demi-largeur), `paves` [y0, y1], `sans_bout`, `rangees_jusqu`, `garees`, `sol` [W, H] (feuille de sol plus petite). T383 : `chaussee_droite` { `axe` : [x0, y0, x1, y1] roulable, `net` : boîte où rien d'autre ne l'est }, `ilots` (contours de refuges), `batis` ([x0, y0, x1, y1, étages] ajoutés au relevé), `clarte`, `passages_axe`, `repli` ("madeleine" : l'église vue de derrière, `commun/raccord.py`). T384 : `fronts` [[côté -1 ou 1, début, fin, corniche m, étages au-dessus du rez-de-chaussée, genre `h` `l` `r` `a` `t`, ton 0-4]] (maisons distinctes, `commun/maisons.py`), `ombre_fronts` (part de leur hauteur qui porte ombre côté dos au soleil), `couvert` (sol sous arbres continus, grilles, branches à l'ombre).
 
 **Lieu en biais (T385, `haussmann`).** `repere` [x, y, cap] : tout le brouillon se dessine dans un repère dont l'origine est (x, y) et l'axe y le cap (degrés) ; x va à droite. Relevé, soleil et ombres y sont tournés, maillages, solides, vie, copies et aire en sont ramenés à l'écriture (`commun/repere.py`, `RepereLieu`). Les cotes de `style` y sont donc aussi, sauf `passerelles` (mètres du jeu) ; `releve.cadre` reste dans le jeu, `cadre` [x0, x1, y0, y1] dit celui du dessin. Champs qui vont avec : `aire` (boîtes [x0, y0, x1, y1], un cinquième nombre la tourne autour de son milieu), `bordures_depuis` [x, y] (la chaussée est ce qu'on atteint de là sans passer une bordure de la Ville), `portee` (jusqu'où les fronts sont bâtis autour de l'aire, 30 m sinon), `etages` [x, y, étages] (un immeuble corrigé), `pas_bornes`, `volumes` { `dans` : un point par immeuble, `genre` : `ancien`, `falaise` ou `opera` (T452 : `axe` [x, y, cap], le milieu du fond de la cour et le sens de la façade), `haut`, `tours` [x, y, pointe], `entrees` et `statues` (rangs de travées du front), `double` (deux saillies par travée) }, `grain_route` [plaques, gravier] et `ombrage` [fond, creux, netteté] (sol), `passerelles` { `a`, `b`, `z0`, `z1`, `large`, `niveaux` }, `ouverts` (points où le bord du cadre reste ouvert) ; dessin dans `commun/volumes.py`, `grand_magasin.py`, `atlas_magasins.py` et `fermetures.py` (T386). `sol` [W, H] : la feuille est repliée en deux colonnes (un cadre de 131 × 592 m tient à 0,46 m par texel).
@@ -54,7 +58,8 @@ Ensuite : `cd client && node test/lieu.mjs <nom> --images` (`controle.md`).
 | Pièce | Où, paramètres |
 |---|---|
 | Façades à relief, boutiques, bannes, combles | `facades.py` `Facades(O, F, rebond, ordre, comble).rangee(x0, y0, x1, y1, nx, ny, 'S' ordonnée / 'N' / 'P', relief 0-2, graine, coupes, maisons, toit)` |
-| Fronts de maisons distinctes, baies renfoncées | `maisons.py` `Maisons(O, F, rebond).front(x0, y0, x1, y1, nx, ny, maisons, toit, graine)` |
+| Atlas des immeubles : pierre, ferronnerie, vitres, devantures sculptées en hauteurs et éclairées une fois (T451) | `facade_relief.py` `pieces(T, …)`, `garde_corps`, `ardoises` ; `FEN` : place des croisées de chaque dessin, `BALCON` : ses balcons filants |
+| Fronts de maisons distinctes, baies percées, consoles, balcons, corniche à modillons | `maisons.py` `Maisons(O, F, rebond).front(x0, y0, x1, y1, nx, ny, maisons, toit, graine, coupes, fixe)` ; `rangee(…, 'N', 2, …)` y mène |
 | Terrasse, étal de fleurs, touffe, gerbe | `commerces.py` `Commerces(F, solide, mobilier)` : `terrasse(px, s, y0, y1, toile)`, `hutte` |
 | Métro, édicule, rampe, chaînes | `voirie.py` |
 | Rives, caniveaux, roues, pied de mur, enrobé | `sol_rue.py` |
@@ -69,7 +74,8 @@ Ensuite : `cd client && node test/lieu.mjs <nom> --images` (`controle.md`).
 | Mobilier de rue ; de jardin | `mobilier_rue.py` `rue`, `deux_roues` ; `mobilier_jardin.py` |
 | Pièce droite posée de biais | `repere.py` `Repere(F, x, y, rot, poser)` |
 | Grand magasin, tour ronde, passerelle vitrée ; son atlas | `grand_magasin.py` `grand_magasin(E, c, v, vu)`, `passerelle` ; `atlas_magasins.py` |
-| Rue fermée : barrières basses, potelets | `fermetures.py` `fermer(F, solide, route, a, b)` |
+| Monuments sculptés d'`augustin` (église, enclos, cavalière de bronze) ; leur atlas, à copier pour un autre | `monuments.py` `Taille` (un `Sculpte` à son propre atlas : `nappe`, `bande`, `coque`), `cavaliere.py` `verser(m, pres)` ; `atlas_monuments.py` |
+| Rue fermée : barrières basses, potelets | `fermetures.py` `fermer(F, solide, route, a, b, poser, leger)` ; `potelet` : modèle à copies, vu jusqu'à 40 m |
 | Plan : masques, aire, fronts | `plan_lieu.py` `Plan` |
 
 Restés dans leur lieu (propres à lui, ou mêlés à ses tirages) : église, ses marches et ses grilles, terrasses à parterres et rampes, usure du sable, semis des chaises et des statues, choix des platanes.

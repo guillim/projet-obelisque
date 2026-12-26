@@ -32,6 +32,7 @@
    "gorge": 14.0,
    "hauteur": 22.0,
    "maisons": true,
+   "relief": 1.5,
    "etages_max": 7,
    "portee": 38.0,
    "sol": [
@@ -675,5 +676,5 @@
    ]
   }
  },
- "sha256": "f2b21809ee398d27accadcc5c9130f5cb38d45416b8ffdf761a5fc0dbaa7a5a6"
+ "sha256": "ad64ddd42fac092ef52969c4595940d895dc99f057e133d66a2429d6a9a09f93"
 }

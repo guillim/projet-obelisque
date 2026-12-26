@@ -43,7 +43,7 @@ def nouveau(nom, cadre, porte, style, hauteur):
     cat = {'octetsMax': 2 * 1024 * 1024, 'fermeture': 'grille' if s['porte'] < 0 else 'lisses', 'porte': s['porte'], 'proto': 2, **({'pietons': True} if pied else {}), **{k: s[k] for k in ('x', 'y', 'nx', 'ny')}, 'aire': []}
     if s.get('murs'): cat['murs'] = s['murs']
     fiche = {'//': 'Brouillon de lieu.py --nouveau : `aire`, `voile`, `coiffes`, `ecran` sont réécrits à chaque construction, sauf ceux que nomme `style.main`.', 'rang': rang,
-             'paquet': {'version': 1, 'constructeur': 'brouillon', 'releve': {'bbox': bbox(cadre), 'cadre': cadre}, 'style': {'genre': style, 'gorge': s['gorge'], 'hauteur': hauteur}},
+             'paquet': {'version': 1, 'constructeur': 'brouillon', 'releve': {'bbox': bbox(cadre), 'cadre': cadre}, 'style': {'genre': style, 'gorge': s['gorge'], 'hauteur': hauteur, **({} if style == 'jardin' else {'maisons': True})}},
              'catalogue': {**cat, 'remplace': s['remplace']}}
     os.makedirs(os.path.dirname(f), exist_ok=True)
     open(f, 'w', encoding='utf-8').write(json.dumps(fiche, ensure_ascii=False, indent=2) + '\n')

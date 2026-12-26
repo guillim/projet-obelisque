@@ -122,7 +122,9 @@ function ombreTexture(sc: HTMLCanvasElement): THREE.DataTexture {
   const t = new THREE.DataTexture(d, w, h, THREE.RedFormat); t.unpackAlignment = 1; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; c.width = c.height = 0;
   return t;
 }
-export function groundTextures(maxSize: number): Groundmaps {
+/** D'un bloc (essais) ; le jeu suit `peindreSol`, qui rend la main entre deux couches (T444). */
+export function groundTextures(maxSize: number): Groundmaps { const g = peindreSol(maxSize); let r = g.next(); while (!r.done) r = g.next(); return r.value; }
+export function* peindreSol(maxSize: number): Generator<undefined, Groundmaps, void> {
   // La place est plus longue (nord-sud) que large : le grand côté de la texture suit l'axe y.
   const H = Math.min(3072, maxSize), W = Math.round(H * WORLD.halfW / WORLD.halfH / 4) * 4;
   const MW = Math.round(W / MASK_DIV), MH = Math.round(H / MASK_DIV);
@@ -173,6 +175,7 @@ export function groundTextures(maxSize: number): Groundmaps {
   gm.fillStyle = ASPH; M.poly(PLAZA); gm.fill();
   gm.fillStyle = SLAB; for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { M.poly(b); gm.fill(); }
   // Poli : deux traces de roues par file, plus marquées au milieu des chaussées pavées
+  yield;
   gp.fillStyle = '#000'; gp.fillRect(0, 0, MW, MH);
   gp.lineJoin = 'round'; gp.lineWidth = 0.5 * Pp.s; gp.strokeStyle = 'rgba(255,255,255,0.75)';
   for (const l of LANES) for (const side of [-0.8, 0.8]) { gp.beginPath();
@@ -189,6 +192,7 @@ export function groundTextures(maxSize: number): Groundmaps {
   gp.fillStyle = '#fff'; for (const [x, y, r] of FOUNTAIN_RINGS) { gp.beginPath(); gp.arc(Pp.X(x), Pp.Y(y), (r + 4.8) * Pp.s, 0, 7); gp.arc(Pp.X(x), Pp.Y(y), r * Pp.s, 0, 7, true); gp.fill(); }
   masqueAires(M, Pp);           // T291 (B536) : les cours de T253 sur les aires surélevées de la demi-place est
   masqueObelisque(Pp);          // T253 : les deux cours de pavés autour de l'obélisque
+  yield;
   const md = gm.getImageData(0, 0, MW, MH).data, pd = gp.getImageData(0, 0, MW, MH).data, mdata = new Uint8Array(MW * MH * 4);
   for (let j = 0; j < MH; j++) { const src = (MH - 1 - j) * MW * 4, dst = j * MW * 4;           // retournement : ligne 0 = sud (v = 0)
     for (let i = 0; i < MW * 4; i += 4) { mdata[dst + i] = md[src + i]; mdata[dst + i + 1] = md[src + i + 1]; mdata[dst + i + 2] = md[src + i + 2]; mdata[dst + i + 3] = pd[src + i]; } }
@@ -198,11 +202,12 @@ export function groundTextures(maxSize: number): Groundmaps {
   // --- Couleurs, usure et ombres ---
   // (T11) peintes sur une toile, puis rangées en deux textures (ycc.ts) : luminance et chrominance jaune–bleu en pleine résolution,
   // chrominance restante à demi-résolution ; 2,25 octets par texel au lieu de 4. La toile (23 Mo) est rendue aussitôt.
+  yield;
   const gcv = document.createElement('canvas'); gcv.width = W; gcv.height = H;
   const ombre = new Uint8Array(W * H);   // couverture d'ombre cuite (ligne 0 en haut, comme la toile)
   const garees: (Omit<Morceau, 'fut' | 'lum'> & { fin: Uint8Array; polys: [number, number][][] })[] = [];
   const gctx = gcv.getContext('2d')!;
-  (g => {
+  yield* (function* (g: G): Generator<undefined, void, void> {
     const C = ctx(g, W, H), { s, X, Y } = C, poly = C.poly.bind(C);
     // Marbrures basse fréquence : taches douces claires et sombres, pour qu'aucune zone ne soit unie de loin
     const mottle = (n: number, rmin: number, rmax: number, a: number, seed: number, warm = false) => { const r = rng(seed);
@@ -212,6 +217,7 @@ export function groundTextures(maxSize: number): Groundmaps {
     // Chaussée : pavés de granit gris en éventail
     g.fillStyle = '#9c9b88'; g.fillRect(0, 0, W, H);   // T91 : un peu plus sombre (#a3a28e), la chaussée se détache du dallage
     mottle(260, 3, 14, 0.045, 21);   // T81 : marbrures à peine visibles (à 0,10 elles se lisaient en camouflage) ; la variété vient des pierres
+    yield;
     // Zone « pavés en mauvais état » du sud-ouest : plus sombre, plus sale
     g.save(); C.rect(-WORLD.halfW, -21, -WORLD.halfH, -80); g.clip(); mottle(70, 2, 7, 0.07, 22, true); g.restore();
     // Asphalte sombre (quart sud-ouest, pont), rustines plus claires ou plus fraîches. T291 : la bande d'enrobé de 80 × 8,5 m devant
@@ -230,6 +236,7 @@ export function groundTextures(maxSize: number): Groundmaps {
       g.save(); C.obox(x, y, l, w, a); g.clip(); g.fillStyle = gr; g.fillRect(X(x) - rc, Y(y) - rc, 2 * rc, 2 * rc); g.restore(); }
     // Pavés affaissés ou manquants rebouchés : petites taches sombres, et leur auréole d'eau croupie
     for (const [i, [x, y, r]] of sunk.entries()) { g.fillStyle = 'rgba(40,38,40,0.07)'; C.blob(x, y, r * 2.2, 100 + i); g.fill(); g.fillStyle = 'rgba(48,46,48,0.55)'; C.blob(x, y, r * 0.8, 200 + i); g.fill(); }
+    yield;
     // Pistes cyclables récentes en béton clair
     g.fillStyle = '#b9b09c'; for (const [x0, x1, y0, y1] of BIKE_LANES) { C.rect(x0, x1, y0, y1); g.fill(); }
     // Usure le long des trajets de la circulation (T81) : l'usure suit l'usage. Deux bandes de roulement plus pâles (la pierre
@@ -243,6 +250,7 @@ export function groundTextures(maxSize: number): Groundmaps {
       for (let q = 1; q < tron.length; q++) { g.strokeStyle = `rgba(${rgb},${(a * q / (tron.length - 1)).toFixed(3)})`; g.beginPath(); for (const m of [...tron[q], ...anc[q]]) m.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke(); } };
     roulement(ROULEMENT.gras, '32,26,20', 0, 13); roulement(ROULEMENT.poli, '240,236,226', -0.8, 17); roulement(ROULEMENT.poli, '240,236,226', 0.8, 19);
     peindreCaniveaux(C);   // T46 : crasse et sable du fil d'eau, recouverts ensuite côté dallage
+    yield;
     // Trottoirs du pourtour, ouverts devant la rue Royale, le pont, la grille des Tuileries et l'avenue : dalles de granit
     g.fillStyle = '#cbcbb8'; for (const w of walks) { C.rect(...w); g.fill(); }
     g.save(); g.beginPath(); for (const [x0, x1, y0, y1] of walks) g.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s); g.clip(); mottle(160, 2, 8, 0.06, 26, true); g.restore();
@@ -258,6 +266,7 @@ export function groundTextures(maxSize: number): Groundmaps {
     g.restore();
     // Bordurette de granit à fleur entre gravier et dallage : arête nette (revue D-1)
     g.lineWidth = 0.26 * s; g.strokeStyle = '#7f7a71'; for (const [x0, x1, y0, y1] of grav) g.strokeRect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s);
+    yield;
     // Demi-place est piétonne : revêtement lisse gris clair, traces de pneus pâles des véhicules de service, craie
     g.fillStyle = '#d3d4c2'; poly(PLAZA); g.fill();   // T91 : un peu plus clair (#c7c8b6) : le dallage au soleil est ce que l'image a de plus étendu
     // T81 : plus de traces de pneus sur la demi-place piétonne (aucune voiture n'y passe d'ordinaire), marbrures à peine visibles
@@ -265,6 +274,7 @@ export function groundTextures(maxSize: number): Groundmaps {
     // marche : promenades nord-sud, traversées vers la grille des Tuileries), plus dans la teinte de chaque dalle (± 4 %)
     g.save(); poly(PLAZA); g.clip(); mottle(220, 3, 10, 0.055, 29);
     g.lineCap = g.lineJoin = 'round';
+    yield;
     for (const ch of [[[30, -122], [28, -60], [22, 0], [26, 60], [34, 126]], [[60, -126], [64, -60], [70, 0], [66, 70], [60, 130]], [[8, -56], [40, -30], [75, -10], [99, -1]], [[8, 56], [45, 30], [99, 2]]])
       for (const [lw, al] of [[8, 0.035], [5, 0.04], [2.6, 0.045]]) { g.strokeStyle = `rgba(240,240,232,${al})`; g.lineWidth = lw * s;
         g.beginPath(); ch.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke(); }
@@ -280,6 +290,7 @@ export function groundTextures(maxSize: number): Groundmaps {
     g.restore();
     peindreCalepin(C, walks);   // T253 : bandes de petites dalles, cours de pavés, caniveau central
     g.lineWidth = 0.35 * s; g.strokeStyle = '#7f7a73'; poly(PLAZA); g.stroke();
+    yield;
     // Refuges, aires d'angle et terre-plein : dalles de granit (le dessin des dalles vient de la texture de détail)
     const slabs = (b: readonly [number, number][], col: string, _edge: string, _wEdge: number) => { g.fillStyle = col; poly(b); g.fill(); };   // le bord est la bordure de granit (D-2)
     for (const b of ISLETS) slabs(b, '#cdcdba', '#958d80', 0.5);
@@ -292,6 +303,7 @@ export function groundTextures(maxSize: number): Groundmaps {
       for (let i = 0; i < 160; i++) { const an = rr() * 7, d = r + rr() * 4.8; const f = rr() < 0.5; g.fillStyle = `rgba(${f ? '90,84,76' : '245,240,228'},${(0.08 + rr() * 0.14) * (f ? 0.4 : 1)})`; C.blob(x + Math.cos(an) * d, y + Math.sin(an) * d, 0.3 + rr() * 0.9, 600 + i); g.fill(); }
       g.restore(); }
     peindreTabliers(C);   // T253 : cours de dalles claires autour de la couronne pavée des fontaines
+    yield;
     // Crasse : bord des dallages plus sombre (poussière poussée contre les bordures), auréoles humides, chewing-gums
     g.save(); g.beginPath(); for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { b.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); } g.clip();
     mottle(260, 1.5, 6, 0.07, 31, true);
@@ -303,18 +315,21 @@ export function groundTextures(maxSize: number): Groundmaps {
     g.restore();
     for (const [x, y] of [...EDGE_LAMPS, ...SCENERY_LAMPS]) { const gr = g.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), 1.3 * s);   // pied des candélabres : salissures
       gr.addColorStop(0, 'rgba(50,44,38,0.22)'); gr.addColorStop(1, 'rgba(50,44,38,0)'); g.fillStyle = gr; g.fillRect(X(x) - 1.3 * s, Y(y) - 1.3 * s, 2.6 * s, 2.6 * s); }
+    yield;
     // Marquages réels (T16 D-2) : passages piétons, lignes de voies, couloirs de bus, hachures, bandes podotactiles, fil d'eau
     paintMarks(g, X, Y, s);
     // Ligne de départ à damier (T159) : petites cases nettes, pleines, calées sur les texels (`casesDepart`). Les anciennes, de
     // 2,84 × 1,6 m, à 62 % et mouchetées d'usure, se lisaient comme des dalles sombres en travers du dallage (1,6 × 0,8 m).
     for (const [px, py, c, clair] of casesDepart(s, X(START_LINE.x0), X(START_LINE.x1), Y(START_LINE.y))) { g.fillStyle = clair ? DAMIER.clair : DAMIER.sombre; g.fillRect(px, py, c, c); }
     peindreSolVie(C);
+    yield;
     // T291 : crasse vers les bordures, chemins usés, auréoles des bassins, coulures et nappes (sol-vecu.ts). Peints à part sur une
     // toile `VECU_DIV` fois moins définie (0,44 m par pixel : rien n'y est plus fin que 2 m), posée ensuite d'un seul coup : peints
     // en pleine définition, ces traits larges et ces dégradés de 10 m allongeaient la cuisson de plus de moitié (mesure dans decor.md)
     { const vw = Math.round(W / VECU_DIV), vh = Math.round(H / VECU_DIV), gv = mk(vw, vh); peindreVecu(ctx(gv, vw, vh), walks); g.drawImage(gv.canvas, 0, 0, W, H); }
     // T46 : dalles encrassées ou remplacées, taches, gouttes d'huile, reprises de la demi-place, gravier débordant
     // (le grain clair/sombre, 16 000 points, est posé sur les pixels à la fin : voir plus bas)
+    yield;
     // Ombres du décor (T36, soleil d'été) : nettes et longues. Dessinées opaques à demi-résolution (0,22 m par pixel : la pénombre
     // d'une ombre de plusieurs mètres) sur un calque de couverture : deux ombres qui se recouvrent n'assombrissent pas deux fois.
     // T81 : ce calque n'est plus peint dans la couleur du sol ; il devient le canal d'ombre de la texture (voir plus bas).
@@ -329,6 +344,7 @@ export function groundTextures(maxSize: number): Groundmaps {
     const boxSh = (x: number, y: number, hw: number, hh: number, h: number) => { const ox = SH.dx * h * SH.k, oy = SH.dy * h * SH.k, P = [[x - hw, y - hh], [x + hw, y - hh], [x + hw, y + hh], [x - hw, y + hh]];
       pg(P); pg(P.map(([u, v]) => [u + ox, v + oy]));
       for (let i = 0; i < 4; i++) { const [ax, ay] = P[i], [bx, by] = P[(i + 1) % 4]; pg([[ax, ay], [bx, by], [bx + ox, by + oy], [ax + ox, ay + oy]]); } };
+    yield;
     // Arbres des alignements : tronc, puis couronne en amas d'ellipses allongées dans l'axe du soleil ; trouées de soleil ensuite
     { const rt = rng(63), ang = -Math.atan2(SH.dy, SH.dx), st = Math.hypot(1, SH.k), near: [number, number, number][] = [];
       const ell = (x: number, y: number, r: number) => { c.beginPath(); c.ellipse(X(x), Y(y), r * st * s, r * s, ang, 0, 7); c.fill(); };
@@ -357,6 +373,7 @@ export function groundTextures(maxSize: number): Groundmaps {
       else if (sh.tag === 'cabine') { quad(sh.x, sh.y, 0.62, 2.4, 0.6); blob(sh.x, sh.y, 1.0); }      // toilettes de chantier (T64a)
       else if (sh.tag === 'mat') futs.push([sh.x, sh.y, MAT_LED_H, FUT_MAT]);                           // mâts LED (B306)
     }
+    yield;
     // Mini-pelles (T297) : train de chenilles, capot, cabine (à gauche de l'axe), flèche et godet
     for (const p of PELLES) { const a = p.h + p.tourne, ca = Math.cos(a), sa = Math.sin(a);
       pg(ombreVolume(emprise(p.x, p.y, p.h, -1, 1.25, 0.76), 0.45)); pg(ombreVolume(emprise(p.x, p.y, a, -0.98, 0.75, 0.7), 1.2));
@@ -367,6 +384,7 @@ export function groundTextures(maxSize: number): Groundmaps {
     c.globalAlpha = 1;
     // Deux-roues garés (T325) : avant le relevé de T300, donc dans le calque « sans les voitures »
     for (const b of DEUX_ROUES) for (const [x0, x1, hw, h] of DR_OMBRE) pg(ombreVolume(emprise(b.x, b.y, b.h, x0, x1, hw), h));
+    yield;
     // Voitures garées (B363) ; T300 : le calque est relevé autour de chaque place avant et après, pour pouvoir effacer son ombre
     const polys = ombresGarees().map(o => o.map(([x, y]): [number, number] => [X(x) / q, Y(y) / q]));
     const paires = PARKED.map((_, i) => polys.slice(2 * i, 2 * i + 2));
@@ -396,9 +414,11 @@ export function groundTextures(maxSize: number): Groundmaps {
           if (soleil && ia < 0) ia = i; else if (!soleil && ia >= 0) { if (i - 1 - ia > bj - bi) { bi = ia; bj = i - 1; } ia = -1; } }
         const ta = bi <= 0 ? t0 : t0 + (bi - 0.5) * dt, tb = bj >= n ? t1 : t0 + (bj + 0.5) * dt;
         portees.push(bj >= bi && tb - ta >= 0.25 ? [ta, tb] : null); } }
+    yield;
     // (T78) la couche à demi-résolution sert aussi de carte d'ombre aux personnes ; les ombres fines des candélabres (T81) n'y sont pas
     OMBRE_U.value.dispose(); OMBRE_U.value = ombreTexture(sc);
     for (const [x, y] of [...EDGE_LAMPS, ...SCENERY_LAMPS]) futs.push([x, y, 5.0, FUT_PETIT]);
+    yield;
     // --- Occlusion ambiante de contact (T45) : le sol s'assombrit au pied de tout ce qui y est posé, soleil ou ombre. Halo en
     // niveaux de gris autour de chaque emprise (le plus sombre l'emporte : deux halos voisins ne s'additionnent pas), dessiné à
     // demi-résolution puis multiplié au sol en une fois. L'emprise elle-même est pleine : sombre sous un véhicule ou un abri.
@@ -427,6 +447,7 @@ export function groundTextures(maxSize: number): Groundmaps {
       // (T326 : pas de tache de pied gravée pour les trottinettes : une trottinette se déplace quand on la prend ; sa tache de contact est posée à chaque image par jeu/trottinettes.ts)
       for (const sh of STATICS) if (sh.kind === 'circle' && sh.tag === 'balpost') pied(sh.x, sh.y, sh.r * 0.6, 0.5, 0.5);
     }
+    yield;
     // --- Couches temporaires (T16 D-6) : dans les emprises, pavés déposés en rectangle, sable et terre à nu, ornières ;
     // autour, boue traînée ; ombre légère des grillages (le fil laisse passer la lumière) et des glissières de la tranchée.
     const rc = rng(61);
@@ -458,6 +479,7 @@ export function groundTextures(maxSize: number): Groundmaps {
     c.globalAlpha = 1;
     // T300 : ce qui a été peint après les voitures (scène, grilles) reste dans la base
     for (const [n, k] of cadres.entries()) { const fin = alpha(k); garees.push({ ...k, fin, base: fin.map((v, i) => (v > avec[n][i] + 1 ? v : avant[n][i])), polys: paires[n] }); }
+    yield;
     // --- Canal d'ombre (T81). Le calque à demi-résolution est adouci d'un pixel (les bords tracés par la toile se relisaient
     // en dents de scie), agrandi deux fois, puis les ombres fines des candélabres y sont calculées en pleine résolution
     // (le plus sombre l'emporte). Le shader du sol y lit ce qui reste de soleil : aucune teinte d'ombre n'est peinte.
@@ -476,6 +498,7 @@ export function groundTextures(maxSize: number): Groundmaps {
           // fût, puis lanterne au bout (tache allongée dans l'axe du soleil)
           const fut = (k0 + (k1 - k0) * a) * Math.exp(-(u * u + hors * hors) / (2 * e * e)), dl = t - L - 0.5, lan = k1 * 1.1 * Math.exp(-(dl * dl) / 0.6 - (u * u) / 0.16);
           const v = 255 * Math.max(fut, lan), o = j * W + i; if (v > ombre[o]) ombre[o] = v; } } }
+    yield;
     // --- Été (T36) : ni feuilles mortes ni flaques ; herbes folles au pied des murs, poussière claire poussée contre les
     // balustrades, dans les caniveaux et sous les arbres de l'ouest ---
     const rw = rng(51);
@@ -500,6 +523,7 @@ export function groundTextures(maxSize: number): Groundmaps {
     for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { const cx = b.reduce((a, p) => a + p[0], 0) / b.length, cy = b.reduce((a, p) => a + p[1], 0) / b.length;
       for (let i = 0; i < b.length; i++) { if (rw() > 0.45) continue; const [ax, ay] = b[i], [bx, by] = b[(i + 1) % b.length], mx = (ax + bx) / 2 - cx, my = (ay + by) / 2 - cy, m = Math.hypot(mx, my) || 1;
         dust(ax + mx / m * 0.35, ay + my / m * 0.35, bx + mx / m * 0.35, by + my / m * 0.35, 0.35); } }
+    yield;
     // Lumière de fin d'après-midi : un peu plus chaude côté soleil, un peu plus bleue à l'opposé
     const grad = g.createLinearGradient(0, H, W, 0);
     grad.addColorStop(0, 'rgba(255,224,176,0.07)'); grad.addColorStop(1, 'rgba(150,172,210,0.05)');
@@ -509,17 +533,23 @@ export function groundTextures(maxSize: number): Groundmaps {
     // plus gris (rouge −3, vert +5, bleu +2 : le vert entre rouge et bleu, sans virer au mauve sous le ciel) ; le sol reste un granit gris réchauffé par la lumière, pas une peinture beige.
     g.globalCompositeOperation = 'multiply'; g.fillStyle = '#f8f4ec'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
   })(gctx);
+  yield;
   paintBreakup(gctx, W, H);   // T39 : plaques, reprises d'enrobé, traces de pneus et taches (client/src/densite.ts)
+  yield;
   const px = gctx.getImageData(0, 0, W, H).data; gcv.width = gcv.height = 0;
   // Grain (T11) : les mêmes 16 000 points clairs ou sombres à 3 % que speckle(), posés directement sur les pixels (un quart de
   // seconde de moins sur la toile) ; arrondis au pixel, et peints après le reste plutôt qu'au milieu : invisible à cette opacité.
+  yield;
   { const r = rng(7), a = 0.03;
     for (let i = 0; i < 16000; i++) { const light = r() > 0.5, x0 = r() * W, y0 = r() * H, x1 = Math.min(W, Math.round(x0 + 1 + r() * 3)), y1 = Math.min(H, Math.round(y0 + 1 + r() * 3)), k = light ? a : a * 1.2;
       for (let y = Math.round(y0); y < y1; y++) for (let x = Math.round(x0); x < x1; x++) { const o = (y * W + x) * 4;
         for (let c = 0; c < 3; c++) px[o + c] = light ? px[o + c] + (255 - px[o + c]) * k : px[o + c] * (1 - k); } } }
+  yield;
   const pl = groundPlanes(px, ombre, W, H);
+  yield;
   const map = planeTexture(pl.full, W, H, THREE.RGFormat), chroma = planeTexture(pl.half, W / 2, H / 2, THREE.RGFormat, 1);   // basse fréquence : sans filtrage anisotrope
   // T300 : de quoi recomposer l'ombre autour de chaque voiture garée qu'on prend (sol-garees.ts)
+  yield;
   const releve: Releve = { polys: garees.map(g => g.polys), morceaux: garees.map(({ fin, polys: _, ...k }) => {
     const L = 2 * k.w, plein = agrandir(fin, k.w, k.h), fut = new Uint8Array(L * 2 * k.h), lum = new Uint8Array(L * 2 * k.h);
     for (let j = 0; j < 2 * k.h; j++) for (let i = 0; i < L; i++) { const x = 2 * k.x0 + i, y = 2 * k.y0 + j, o = j * L + i;
