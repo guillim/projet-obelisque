@@ -2,6 +2,7 @@
 // le nombre recompile tous les programmes) : quatre feux au plus dans un uniforme partagé, tenu par explosion.ts, et une somme par
 // sommet dans les nuanceurs des corps. Par pixel, rien de plus : les corps éclairés par Three.js additionnaient déjà une lumière
 // d'ambiance uniforme, toujours nulle dans ce jeu (aucune AmbientLight) ; elle est remplacée par la valeur du sommet.
+import '../elague';
 import * as THREE from 'three';
 import { GENS_U } from './gens-nuit';
 import { LAMPES_GLSL, LAMPES_U } from './lampes';

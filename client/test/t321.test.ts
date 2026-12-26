@@ -158,10 +158,10 @@ describe('T321 — images', () => {
   });
 
   it('la fonte est confiée aux ornements avant leur fusion', async () => {
-    const tout: string = (await import('../src/scene.ts?raw')).default, src = tout.slice(tout.indexOf('const PIECES')), a = src.indexOf(' mobilierMetal,'), b = src.indexOf(' reverberes,', a);
+    const tout: string = (await import('../src/scene.ts?raw')).default, src = tout.slice(tout.indexOf('const PIECES')), a = src.indexOf(' mobilierMetal]'), b = src.indexOf(' reverberes]', a);
     expect(a).toBeGreaterThan(0);
     expect(b).toBeGreaterThan(a);
-    expect(src.indexOf(' reverberes,')).toBe(b);
+    expect(src.indexOf(' reverberes]')).toBe(b);
   });
 });
 

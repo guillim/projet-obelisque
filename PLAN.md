@@ -1,6 +1,6 @@
 # Projet Obélisque — shared plan
 
-The single place where every agent working on this project reads what is done, what is next, and who is on what. `CLAUDE.md` and `docs/domaines/` explain why; this file says what is open and who is on it. What is finished (done list, log, closed backlog, past decisions) is in `PLAN-archive.md`. `PROGRESS.md` keeps the detailed technical log of each pass.
+The single place where every agent reads what is open and who is on it. `CLAUDE.md` and `docs/domaines/` explain why. What is finished (done list, log, closed backlog, past decisions) is in `PLAN-archive.md`. `PROGRESS.md` is the technical log of each pass.
 
 ## How to use this file
 
@@ -26,9 +26,8 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T444 | **Honest loading page, everything ready before play** (owner, 26 Dec; decision in `performance.md`) | doing | builder | Audit: `PROGRESS.md` T444 |
-| T456 | **Shader programs: same picture, less to compile** (T444) | doing | builder | 138 programs, 10 M characters; the unexplained native block |
 | T457 | **Heavy bakes off the main thread** (ground, wall, clouds, hair), same pixels | todo | builder | After T444 |
+| T471 | **City map** (owner, 26 Dec): an icon beside the emote button opens a map of every playable place, the rest of Paris greyed, to find one's way | todo | builder-visual | After T444 is on `main` |
 | T451 | **More relief and detail on the ordinary Haussmann buildings** of the route (owner, 26 Dec) | doing | builder-visual | three packs, inside their budgets |
 | T470 | **Saint-Augustin church, rider statue, chapel and square** of `augustin` (owner, 26 Dec) | doing | builder-visual | Then façades, ground and trees after T451 |
 | T455 | **Join `augustin` to the boulevard**, then its façades, church and life | todo | builder-visual | After T451, T452 and T454 |
@@ -199,6 +198,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B716 | T363 : avant un lieu à l'ouest ou au sud, découper le lointain de la place (`lointain-ville`, `t210-massifs`, dalle de `decor/bords.ts`) en pièces remplaçables | todo |
 | B717 | T363 : brouillon `rue` autour d'une place à monument : façades et voitures manquent derrière | todo |
 | B722 | T371: re-bake the 300-triangle crowd bodies: their switch shows (h4) | todo |
+| B816 | (T444) `hd.mjs` décrit encore l'ancien départ ; finesse au minimum, les photos lient 19 programmes en jeu | todo |
+| B817 | (T444) En rendu logiciel l'écran annonce « quelques secondes » 20 s avant la fin (préparation GPU `lots` 17 s contre 0,9 au barème) : à lire sur iPhone | todo |
 
 ## For later: multiplayer and server deployment
 

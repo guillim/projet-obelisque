@@ -2,7 +2,7 @@
 import { GLACE_SOL, GLACE_SOL_PARS, NEIGE, sansNeige } from '../neige';
 import * as THREE from 'three';
 import { brancher } from './sol-garees';
-import { DETAIL_TILE, detailTexture, groundTextures, OMBRE_U } from './sol-texture';
+import { DETAIL_TILE, detailTexture, OMBRE_U, peindreSol } from './sol-texture';
 import { GROUND_GLSL, YCC_GLSL } from '../ycc';
 import { OSM_REF } from '@shared/map-data';
 import { WORLD } from '@shared/world';
@@ -158,10 +158,11 @@ export function contoursLointains(): THREE.Shape[] {
   return [farNorth, farSouth, madeleine];
 }
 /** Sol de la place (texture peinte × détail), bordures, sol lointain percé pour la Seine. */
-export function sols(d: Decor): void {
+export function* sols(d: Decor): Generator<undefined, void, void> {
   const { scene, renderer, add } = d;
   // --- Sol : grande texture (couleurs, marquages, ombres peintes) × pavés répétés pour la netteté de près ---
-  const gt = groundTextures(renderer.capabilities.maxTextureSize), detail = detailTexture();
+  const gt = yield* peindreSol(renderer.capabilities.maxTextureSize); yield;
+  const detail = detailTexture(); yield;
   brancher(renderer, gt.map, OMBRE_U.value, (gt.map.image as { height: number }).height, gt.releve);
   const groundMat = new THREE.MeshStandardMaterial({ map: gt.map, roughness: 0.7, metalness: 0, envMapIntensity: 0.55 });
   // Détail : un seul échantillon de la texture à quatre matériaux, pondéré par le masque ; rugosité par matériau,

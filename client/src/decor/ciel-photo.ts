@@ -70,15 +70,16 @@ function* envoi(bmp: ImageBitmap): Generator<void, void> {
 }
 
 /** À chaque image (depuis `hdTick`) : un morceau de l'envoi, puis le fondu (horloge réelle). `force` : tout l'envoi d'un coup et
- *  ce nombre de secondes de fondu (tests sans boucle). */
-export function cielPhotoTick(force?: number): void {
+ *  ce nombre de secondes de fondu (tests sans boucle). `vite` (T444, derrière l'écran de chargement) : pas de fondu, le ciel photo est
+ *  posé dès son envoi fini. Rend vrai tant qu'il reste à faire. */
+export function cielPhotoTick(force?: number, vite = false): boolean {
   if (chantier) {
-    if (force === undefined) { if (!chantier.next().done) return; } else while (!chantier.next().done);
+    if (force === undefined) { if (!chantier.next().done) return true; } else while (!chantier.next().done);
     chantier = null;
   }
-  if (k < 0 || !voute || !voile) return;
+  if (k < 0 || !voute || !voile) return false;
   if (k < 1) {
-    const now = performance.now(), dt = force ?? (dernier ? Math.min(0.1, (now - dernier) / 1000) : 0); dernier = now;
+    const now = performance.now(), dt = force ?? (vite ? FONDU_S : dernier ? Math.min(0.1, (now - dernier) / 1000) : 0); dernier = now;
     k = Math.min(1, k + dt / FONDU_S);
     // la voûte du fondu suit celle du jour (cachée pendant la nuit du passage)
     mat(voile).opacity = k * k * (3 - 2 * k); voile.visible = voute.visible;
@@ -87,4 +88,5 @@ export function cielPhotoTick(force?: number): void {
   // la nuit et le monde de Noël cachent la voûte du jour : leurs reflets sont ceux du ciel peint, remis d'un coup, écran noir
   const jour = voute.visible;
   reflets!.tick(jour ? k * k * (3 - 2 * k) : 0, jour !== vu || force !== undefined); vu = jour;
+  return k < 1;
 }

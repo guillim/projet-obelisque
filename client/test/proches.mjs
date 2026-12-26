@@ -194,7 +194,7 @@ const partir = async p => { await p.evaluate(() => document.getElementById('go')
   const t = await p.evaluate(() => ({ pret: performance.getEntriesByName('obelisque:pret')[0].startTime, envoi: performance.getEntriesByName('obelisque:proches-envoi')[0]?.startTime ?? -1, demandes: performance.getEntriesByType('resource').filter(r => /\/p2-/.test(r.name)).map(r => r.startTime), parti: window.__game.started() }));
   // T298 : les autres modèles suivent ceux du joueur dès l'ouverture, un à la fois ; seuls les cinq premiers fichiers sont jugés ici
   const cinq = [...t.demandes].sort((x, y) => x - y).slice(0, 5);
-  check('C1 avant le départ : le manifeste puis les 4 fichiers du modèle du joueur en premier, demandés dès l\'ouverture, envoyés au GPU après le calibrage, départ retenu moins de 1,2 s', !t.parti && reqs.length >= 5 && new Set(reqs.slice(0, 5).map(n => n.split('-')[1])).size === 2 && Math.max(...cinq) < t.envoi && t.envoi <= t.pret && t.pret - t.envoi < 1200,
+  check('C1 avant le départ : le manifeste puis les 4 fichiers du modèle du joueur en premier, demandés dès l\'ouverture, envoyés au GPU après le calibrage, départ retenu au plus 15 s (T444)', !t.parti && reqs.length >= 5 && new Set(reqs.slice(0, 5).map(n => n.split('-')[1])).size === 2 && Math.max(...cinq) < t.envoi && t.envoi <= t.pret && t.pret - t.envoi < 16000,
     `${reqs.join(' ')} ; demandes de ${Math.round(Math.min(...t.demandes))} à ${Math.round(Math.max(...t.demandes))} ms, envoi à ${Math.round(t.envoi)} ms, prêt à ${Math.round(t.pret)} ms (retenue ${Math.round(t.pret - t.envoi)} ms)`);
   const moi = await p.evaluate(i => window.__game.proches.vus(i), MOI);
   check('C2 le joueur a son nouveau corps avant le départ', /^\d\/j\/-1\/-1$/.test(moi.tenue), JSON.stringify(moi));
@@ -212,9 +212,9 @@ const partir = async p => { await p.evaluate(() => document.getElementById('go')
   await p.waitForFunction(() => window.__game.started(), null, { timeout: 120000 });
   const moi = await p.evaluate(i => ({ tenue: window.__game.proches.vus(i).tenue, t: performance.now() - performance.getEntriesByName('obelisque:pret')[0].startTime, retenue: performance.getEntriesByName('obelisque:pret')[0].startTime - performance.getEntriesByName('obelisque:proches-envoi')[0].startTime }), MOI);
   await fini(p);
-  check('C8 toucher impatient : parti avec le nouveau corps du joueur, départ retenu moins de 1,2 s, aucun fichier demandé deux fois', o.tot && /^\d\/j\/-1\/-1$/.test(moi.tenue) && moi.retenue < 1200 && new Set(reqs).size === reqs.length, `touché avant prêt : ${o.tot} ; tenue ${moi.tenue} lue ${Math.round(moi.t)} ms après prêt ; retenue ${Math.round(moi.retenue)} ms ; ${reqs.length} demandes`);
+  check('C8 toucher impatient : parti avec le nouveau corps du joueur, départ retenu au plus 15 s (T444), aucun fichier demandé deux fois', o.tot && /^\d\/j\/-1\/-1$/.test(moi.tenue) && moi.retenue < 16000 && new Set(reqs).size === reqs.length, `touché avant prêt : ${o.tot} ; tenue ${moi.tenue} lue ${Math.round(moi.t)} ms après prêt ; retenue ${Math.round(moi.retenue)} ms ; ${reqs.length} demandes`);
   await p.close(); }
-// paquet lent (les fichiers de modèle n'arrivent qu'après le départ) : le départ n'est retenu que 1,2 s, le modèle du joueur n'est pas redemandé, et le joueur, devant la caméra, attend
+// paquet lent (les fichiers de modèle n'arrivent qu'après le départ) : le départ n'est retenu que 15 s (T444), le modèle du joueur n'est pas redemandé, et le joueur, devant la caméra, attend
 { bloque = true; retard = 300; const { p, reqs } = await boucle(), prog0 = await progs(p); await partir(p);
   const aussitot = await p.evaluate(i => window.__game.proches.vus(i).tenue, MOI); lacher(); await fini(p); await p.waitForTimeout(1500);
   const e = await p.evaluate(() => window.__game.proches.etat()), v = await p.evaluate(i => window.__game.proches.vus(i), MOI), prog1 = await progs(p);
@@ -235,7 +235,7 @@ const partir = async p => { await p.evaluate(() => document.getElementById('go')
   check('C10 modèle arrivé en jeu : le joueur, à l\'écran, a son nouveau corps en moins de 5 s après lui', r.change >= 0 && r.change - tPose < 5000, `modèle posé à ${tPose} ms, corps changé à ${Math.round(r.change)} ms`);
   check('C11 fondu : les deux corps du joueur dessinés ensemble, avancement croissant de 0 à 1, puis un seul', ks.length >= 2 && ks.every((k, j) => !j || k >= ks[j - 1]) && ks[0] < 0.5 && r.vus.every(x => x[1] === 2) && r.corpsFin === 1, `avancement ${ks.join(' ')} ; corps ${r.vus.map(x => x[1]).join('')} puis ${r.corpsFin}`);
   await p.close(); }
-// toucher pendant le départ retenu (T82) : les fichiers de modèle bloqués, la retenue dure ses 1,2 s et le toucher tombe dedans à coup sûr ;
+// toucher pendant le départ retenu (T82) : les fichiers de modèle bloqués, la retenue dure ses 15 s (T444) et le toucher tombe dedans à coup sûr ;
 // l'indicateur est là dans la tâche même du toucher
 { bloque = true; const { p } = await ouvrir('?hd=0', '#boucle', { width: 844, height: 390 }, 1);
   await p.evaluate(() => { window.__game.garde(false); window.__game.hd.sansGarde(true); });

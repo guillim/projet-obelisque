@@ -4,11 +4,12 @@
 import { hypot } from '@shared/maths';
 import { sansFeuilles } from '../decor/feuillage';
 import { ligneZones } from './zones';
+import { annonces, durees } from './chargement';
 import { ligneCalib } from '../finesse';
 import type * as THREE from 'three';
 import { hdEtat } from '../hd';
 import { prochesEtat } from '../people';
-import type { Chauffe } from '../prechauffe';
+import { programmesEnEchec, type Chauffe } from '../prechauffe';
 import { ambShown, crowdShown, pixelRatio, PR_MAX, renderer, scene, specShown, el } from './monde';
 
 declare const __BUILD__: string;
@@ -43,6 +44,13 @@ export function noterFinesseChange(now: number, r: number, raison: string): void
 function noterHd(): void {
   const h = hdEtat(), t = h.etat + (h.raison ? ` (${h.raison})` : '');
   if (h.etat !== 'repos' && t !== dernierHd) { dernierHd = t; changements.push(`${s1(performance.now())} photos ${t}`); }
+}
+// T444 : le chargement étape par étape, et les secondes annoncées à côté de celles qui ont vraiment suivi
+export function lignesChargement(d: Record<string, number>, a: readonly (readonly [number, number, number | null])[], pretMs: number | undefined): string[] {
+  const dits = pretMs === undefined ? [] : a.filter(x => x[2] !== null && x[0] < pretMs), pas = Math.max(1, Math.ceil(dits.length / 12));
+  const muet = a.find(x => x[2] !== null);
+  return [`étapes (ms) : ${Object.entries(d).filter(x => x[1] > 0).map(([n, ms]) => `${n} ${ms}`).join(', ') || 'aucune'}`,
+    `reste annoncé contre vrai : ${dits.filter((_, i) => i % pas === 0).map(x => `à ${s1(x[0])} ${x[2]} s, vrai ${s1(pretMs! - x[0])}`).join(' ; ') || 'rien d\'annoncé'}${muet ? ` (première annonce à ${s1(muet[0])})` : ''}`];
 }
 window.setInterval(noterHd, 1000);
 // le temps passé onglet caché n'est pas une image
@@ -98,6 +106,9 @@ export function rapport(): string {
     `ombre dynamique ${ombre ? 'oui' : 'coupée'}, foule ${crowdShown}, spectateurs ${specShown}, ambiance ${ambShown}`,
     ligneZones(),
     `chargement : page lue ${t(nav?.domContentLoadedEventEnd)}, jeu monté ${t(marque('obelisque:fin'))}, préchauffage ${t(chauffe?.ms)}, prêt ${t(marque('obelisque:pret'))}`,
+    ...lignesChargement(durees(), annonces, marque('obelisque:pret')),
+    `programmes : ${i.programs?.length ?? '?'}, ${durees().programmes ?? '?'} ms avant le départ, liaison en parallèle (KHR_parallel_shader_compile) ${renderer.extensions.has('KHR_parallel_shader_compile') ? 'oui' : 'non'}`,
+    ...programmesEnEchec(renderer).slice(0, 3).map(x => x.slice(0, 300)),
     `erreurs : ${erreurs.join(' | ') || 'aucune'}`,
   ].join('\n');
 }

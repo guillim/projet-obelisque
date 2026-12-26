@@ -359,7 +359,9 @@ const boite = new THREE.Box3();
 function dresse(o: THREE.Mesh): number {
   const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox!;
   if ((o as THREE.InstancedMesh).isInstancedMesh) return b.max.y - b.min.y;
-  o.updateWorldMatrix(true, false); boite.copy(b).applyMatrix4(o.matrixWorld); return boite.max.y - boite.min.y;
+  o.updateWorldMatrix(true, false); boite.copy(b).applyMatrix4(o.matrixWorld);
+  // T456 : ce qui est tout entier sous `dessous` (le sol lointain) n'est jamais rejeté (DEVANT_FRAG) : pas de variante à lier
+  return boite.max.y <= DEVANT.dessous ? 0 : boite.max.y - boite.min.y;
 }
 /** Met hors de la règle tout ce que le constructeur `f` ajoute à la scène, pendant sa construction et plus tard (le paquet des
  *  personnes arrive après le départ) : `f` reçoit la scène, vue à travers un relais qui marque ce qu'on lui ajoute. On ne voit

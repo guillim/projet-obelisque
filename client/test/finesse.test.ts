@@ -64,10 +64,12 @@ const image = (tel: Tel, r: number, t: number, e: Elements) => {
   return tel.libre ? Math.max(c, plancher) : Math.max(plancher, Math.ceil(c / P - 0.01) * P);
 };
 const PLEIN: Elements = { hd: false, ombre: true, foule: true };
+// T444 : le jeu est réglé avec ses photos, sauf s'il part du niveau le plus grossier
 function calibrer(tel: Tel, depart = 0) {
+  const avec: Elements = { ...PLEIN, hd: NIVEAUX[depart] > MIN };
   const c = calibrage(NIVEAUX, depart); let now = 1000, r = NIVEAUX[depart];
   for (let k = 0; k < 2000; k++) {
-    now += tel.froid && now < 1000 + tel.froid ? 70 : image(tel, r, -1, PLEIN); const v = calibImage(c, now);
+    now += tel.froid && now < 1000 + tel.froid ? 70 : image(tel, r, -1, avec); const v = calibImage(c, now);
     if (!v) continue;
     if ('poser' in v) { r = NIVEAUX[v.poser]; continue; }
     return { r, essais: c.essais, bride: c.bride, ms: now - c.depuis };
@@ -102,19 +104,22 @@ function calibrerAvant(tel: Tel, depart = 0) {
 /** `secondes` de jeu : une décision par seconde mesurée. `avant` : le garde-fou d'avant T75. Photos demandées comme dans boucle.ts. */
 // `retenu` : indice du niveau retenu à la dernière visite ; `depart` impose la finesse du départ (sans pari)
 function jeu(tel: Tel, secondes: number, avant = false, depart?: number, retenu = 0) {
-  const f = depart === undefined && !avant ? calibrer(tel, retenu) : null;
+  // T444 : réglé au plus grossier à la dernière visite, un téléphone qui en sort reçoit ses photos puis est réglé de nouveau
+  let f = depart === undefined && !avant ? calibrer(tel, retenu) : null;
+  if (f && NIVEAUX[retenu] <= MIN && f.r > MIN) f = calibrer(tel, NIVEAUX.indexOf(f.r));
   let r = depart ?? (f ?? calibrerAvant(tel, retenu)).r;
   const e: Elements = { hd: false, ombre: true, foule: true }, g = garde(2), m = remontee(2), trace: { s: number; r: number; ips: number }[] = [];
   let demande = false, attente = false, stable = 0, arrivee = 0, bas = 0, descendu = false;
   // comme hd.ts (attendreFinesse) : au minimum les photos attendent ; elles partent quand la finesse s'est tenue au-dessus 4 s de suite
   const demander = (t: number) => {
-    if (demande || g.attend) return;
+    if (demande) return;
     if (r <= MIN) { attente = true; stable = 0; return; }
     if (attente && ++stable < 4) return;
     demande = true; arrivee = t + 4;
   };
   if (f?.bride && r > MIN) parier(g);
-  if (avant) { if (r > MIN) arrivee = 4; } else demander(0);
+  // T444 : posées avant le départ, calibrage compris, sauf si la finesse retenue et réglée est la plus basse
+  if (avant) { if (r > MIN) arrivee = 4; } else if (f && r > MIN) e.hd = demande = true; else demander(0);
   let t = 0, t0 = 0, images = 0; const gels = [...(tel.gels ?? [])];
   while (t < secondes * 1000) {
     if (arrivee && t / 1000 >= arrivee) { e.hd = true; arrivee = 0; }
@@ -126,7 +131,7 @@ function jeu(tel: Tel, secondes: number, avant = false, depart?: number, retenu 
     if (!avant) {
       demander(t / 1000);
       const a = seconde(g, ips, { r, min: MIN, hd: e.hd || arrivee > 0, ombre: e.ombre, foule: e.foule });
-      if (a?.type === 'finesse') r = a.r; else if (a?.type === 'hd') couper(); else if (a) e[a.type] = false;
+      if (a?.type === 'finesse') { r = a.r; if (a.photos === false) { e.hd = demande = false; demander(t / 1000); } } else if (a?.type === 'hd') couper(); else if (a) e[a.type] = false;
       continue;
     }
     bas = ips < 50 ? bas + 1 : 0;
@@ -256,17 +261,15 @@ describe('T140 : calibrage à cadence bridée', () => {
     const g = garde(2), e = { r: 2, min: MIN, hd: false, ombre: true, foule: true };
     parier(g);
     expect(seconde(g, 30, e)).toBeNull();
-    expect(g.attend).toBe(true);
-    expect(seconde(g, 30, e)).toEqual({ type: 'finesse', r: MIN, raison: 'cadence bridée, pari perdu' });
+    expect(seconde(g, 30, e)).toEqual({ type: 'finesse', r: MIN, raison: 'cadence bridée, pari perdu', photos: false });
     expect(g).toEqual(garde(2));
   });
-  it('pari : une première seconde bonne le gagne ; les paquets partent à 56 i/s, pas à 52', () => {
+  it('pari : une première seconde bonne le gagne', () => {
     const g = garde(2), e = { r: 2, min: MIN, hd: false, ombre: true, foule: true };
     parier(g);
     expect(seconde(g, 52, e)).toBeNull();
-    expect([g.pari, g.attend]).toEqual([0, true]);
+    expect(g.pari).toBe(0);
     seconde(g, 57, e);
-    expect(g.attend).toBe(false);
     // la suite est celle du garde-fou : deux secondes lentes plus tard, un seul cran
     seconde(g, 30, e);
     expect(seconde(g, 30, e)).toEqual({ type: 'finesse', r: 1.875, raison: 'lenteur' });

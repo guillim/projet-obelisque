@@ -2,6 +2,7 @@
 // ligne sur nos 22 os, pour que tous les clips et couches de pose les animent sans changement. Ici : lecture de la géométrie
 // livrée (tools/humans/proches/geo.mjs) et matériau : couleur photo, carte de normales au niveau proche, rugosité, peau moins
 // rouge et moins brillante, haut et bas du vêtement teintés par personne, clignement, liseré de ciel, ombre cuite de la place reçue.
+import '../elague';
 import { CENTRE_TETE, COIFFES, MECHES, MECHES_GLSL, TEINTE_CHEVEUX, carteMeches } from './meches';
 import * as THREE from 'three';
 import { B, NB } from './squelette';

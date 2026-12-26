@@ -8,6 +8,7 @@
 // son corps complet, donc sans saut ; pendant un câlin ou une prise ils s'effacent aussi (les mains de l'autre se posent sur le dos).
 // T299 : sacs et lunettes refaits pour se lire comme des objets à 2 m de la caméra : toile souple à deux tons, rabat, poche cousue,
 // fermeture éclair, passepoil, bretelles rembourrées posées sur les épaules ; verres arrondis, monture fine, léger reflet du ciel.
+import '../elague';
 import * as THREE from 'three';
 import { Fiches, Lot, boutABout, fiche, lotir, parClasse, type Plan } from './lots';
 import { B } from './squelette';
