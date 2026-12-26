@@ -6429,6 +6429,30 @@ Causes, vérifiées sur les atlas décodés et non sur les captures seules. Brû
 - Contrôles vus échouer sans l'effet : vitesse bornée, corps gardé, trame, raies de l'épaule, cheveux sombres. Seuil de `foule-raccord` porté de 12 à 13 m/s (11,4 → 12,1 mesurés, d'autres corps pour les mêmes gestes ; un saut en faisait 25).
 - Vue (8, −30), quatre passants posés à 2 m : 131 → 133 appels, 251 372 → 257 944 triangles. Page : 3 794 340 → 3 806 103 octets avant la fusion de `origin/main` (2 016 247 → 2 020 460 compressés). Paquet : 5 731 056 → 5 715 556 octets compressés.
 - Non vérifié : temps d'image, vrai iPhone, rendu multijoueur.
+## T425 — Aux coins de rue, l'immeuble s'ouvre jusqu'à la rue (26 déc., builder-visual, branche locale `t425-coins`)
+
+- **Mesure d'abord** (`client/test/lieu/cadre.mjs`) : caméra du jeu à pied (`glisseMur`, `brasCamera` au jardin), géométrie des paquets, pièces et obstacles de la place, règle réelle (`partDevant`) ; 20 × 10 rayons par pose, faces vues de face, à plus de 0,5 m. Poses atteintes en marchant, tous les 1,5 m à moins de 3 m d'un bord, 3 m ailleurs (6 m place et jardin), 16 caps. Elle retrouve les cas de la relecture (38 à 49 % aux cinq coins, joueur caché au porche, ciel sous la Madeleine).
+- **Tableau** : poses à plus de 15 / 30 / 45 % couverts ; joueur caché ; sol absent (voisin chargé) ; écran dressé sur plus de 3 % ; dont caméra dans un immeuble et plus de 15 %. Avant T423 (beb46bfc), T423 (f7d48c7c), T425 :
+
+| Lieu (poses) | Avant T423 | T423 | T425 |
+|---|---|---|---|
+| royale (65 824) | 12 010 / 5 169 / 265 ; 74 ; 5 367 ; 312 ; 28 | 12 357 / 5 342 / 304 ; 70 ; 0 ; 94 ; 59 | 11 813 / 5 092 / 195 ; 2 ; 0 ; 0 ; 1 |
+| tronchet (24 592) | 4 901 / 1 289 / 26 ; 14 ; 0 ; 364 ; 52 | 4 951 / 1 326 / 27 ; 9 ; 0 ; 87 ; 24 | 4 871 / 1 290 / 15 ; 0 ; 0 ; 0 ; 0 |
+| haussmann (38 304) | 4 749 / 1 192 / 20 ; 1 ; 0 ; 413 ; 152 | 4 651 / 1 203 / 25 ; 0 ; 0 ; 52 ; 36 | 4 595 / 1 189 / 22 ; 0 ; 0 ; 0 ; 0 |
+| havre (41 024) | 7 542 / 2 625 / 112 ; 47 ; 0 ; 245 ; 60 | 7 696 / 2 732 / 128 ; 45 ; 0 ; 33 ; 122 | 7 443 / 2 588 / 76 ; 0 ; 0 ; 0 ; 2 |
+| tuileries (60 400) | non mesuré (bras de caméra absent) | 300 / 56 / 6 ; 10 ; 3 ; 121 ; 0 | inchangé |
+| place (50 048) | 2 538 / 417 / 25 ; 1 ; 321 ; 0 ; 985 | 2 538 / 417 / 25 ; 1 ; 0 ; 0 ; 985 | 1 503 / 137 / 4 ; 1 ; 0 ; 0 ; 234 |
+
+- **Ce qui reste au-dessus de 30 %** : pour l'essentiel le mur qu'il longe, la caméra dans la rue ; un joueur visible, une vue de rue ordinaire. Au-dessus de 45 % : store de terrasse, kiosque ou pavillon contre l'objectif, porche.
+- **Décor vu derrière la façade ouverte** (plus de 3 % de l'image) : royale 552 → 490, tronchet 52 → 113, haussmann 243 → 339, havre 559 → 458, place 2 038 → 1 140. Il monte dans deux rues : T423 effaçait sans limite derrière son plan, ici les colonnes qui ne retrouvent pas la rue s'arrêtent 5 m derrière le joueur ; ce sont des murs mitoyens unis.
+- **Règle** (`decor.md`, T425) : `murFacade`, `dansFacade` et le plan retirés. Essais écartés : tout ouvrir jusqu'au dos du joueur (stores flottants, chaises coupées) ; marge des obstacles à 0,3 m (le mur longé comptait) ; 2,75 m devant l'aire aussi sur la place (réverbères rongés).
+- **Moucheté** : ce n'était pas la trame mais les « fonds » de T284 dans la feuille de sol (32, 69, 262 et 186 triangles, rue Royale, Tronchet, Haussmann, Havre) ; retirés à la lecture du paquet.
+- **Regardé dans le jeu** (rendu logiciel) : les cas de la relecture, les pires poses de la mesure lieu par lieu (Havre 23, Haussmann 14, Royale 20, Tronchet 9, Tuileries 6), 14 vues de la place dont pont, quai, arcades, scène et camion. La façade du porche ne bat pas sur (−95 ; 1153) → (−105 ; 1167), quatre caps ; ce battement n'a pas été reproduit non plus sur le code d'avant (deux ouvertures à 5 m l'une de l'autre).
+- **Essais** : `t425.test.mjs` (9 cas, 15 s) ; six rouges sur le code de T423 (cinq lieux et les cas de la relecture). Le jardin (inchangé), le porche et la barrière du pont ne prouvent pas un défaut d'avant : garde-fous.
+- **Ce que la mesure ne voit pas** : arbres, personnes, voitures, et sur la place tout ce qui n'est ni un obstacle ni une pièce des palais. Une barrière du pont cachait le joueur dans un état intermédiaire, vu en capture seulement ; l'ellipse reste donc posée quand un immeuble s'ouvre.
+- **Essai instable d'avant** : `t391.test.ts` (plafond de nuit à 284 000 triangles) échoue au hasard, sur `origin/main` 224cfcfb aussi : cinq passages, 282 252 à 284 706, quatre au-dessus du plafond ; ici 282 418 à 284 704.
+- **Non vérifié** : temps d'image, iPhone, nuit, Noël, voiture dos à un immeuble, fondu regardé image par image à un coin ; `regression`, `ab`, `perf`, `multi` non lancés.
+- **`t391.test.ts`, rouge au hasard sur `main` (26 déc.)** : ses plafonds de nuit comptaient avec le décor le corps intégré du joueur (maillages sans nom, attribut `aFw`), dont le modèle est tiré au hasard au chargement (11 000 à 13 500 triangles par maillage). L'essai les nomme `proche-integre` et les saute : 255 704, 231 941 et 302 960 à chaque passage ; plafonds à 258 500, 234 500 et 306 000 (plus 1 %).
 
 ## T430 — Un ciel de nuit et des lumières crédibles (25 déc., builder-visual, branche `t430-ciel-nuit` depuis `origin/plan-t399`)
 
