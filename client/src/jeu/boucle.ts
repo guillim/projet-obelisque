@@ -5,18 +5,18 @@ import { imageDesZones } from './zones';
 import { F1_SLOT, MOTO_SLOT, SEND_HZ } from '@shared/proto';
 import { HD_N, hdAccueil, hdActif, hdAttendFinesse, hdCouper, hdDemarrer, hdEnvoie, hdEtat, hdFini, hdMasquer, hdPose, hdRetenirPose, hdTick } from '../hd';
 import { STAGE } from '@shared/concert';
-import { prochesAvance, prochesEtat, prochesPartie } from '../people';
+import { prochesAvance, prochesPartie } from '../people';
 import { AMB_N } from '@shared/ambiance';
 import type * as THREE from 'three';
 import { aPreparer, chaufferEnLots, envoyerTextures, graphiqueFini, lierProgrammes, type Chauffe } from '../prechauffe';
-import { aCote, attendre, etape, fait, montrer, PLAFOND_RESEAU_MS, souffle, termine } from './chargement';
+import { aCote, attendre, etape, fait, faitGraphique, montrer, PLAFOND_RESEAU_MS, souffle, termine } from './chargement';
 import { avecTrame, inscrire } from '../decor/devant';
 import { calibImage, calibrage, FOULE_REDUITE, garde, parier, placesFoule, placesSeconde, seconde, type Calib, type Remontee } from '../finesse';
 import { brancherRapport, noterFinesseChange, noterImage, rapportOuvert } from './rapport';
 import { net } from '../net';
 import { readCarInput } from '../input';
 import { updateAmbience, updateAudio, updateConcert } from '../audio';
-import { camera, cars, DT, FIGE, FINESSE_CLE, me, NIVEAUX, pixelRatio, PR_MAX, PR_MIN, people, refreshPedOn, renderer, resize, scene, setPixelRatio, TEST, walker, world, crowdShown, setCrowdShown, setSpecShown, setAmbShown, startEl, concertView, NEAR_SPEC } from './monde';
+import { camera, cars, DT, FIGE, FINESSE_CLE, me, NIVEAUX, pixelRatio, PR_MAX, PR_MIN, people, refreshPedOn, renderer, resize, scene, setPixelRatio, TEST, walker, world, dessines, crowdShown, setCrowdShown, setSpecShown, setAmbShown, startEl, concertView, NEAR_SPEC } from './monde';
 import { regimeMonture } from './trottinette';
 import { driving, mode } from './voiture';
 import { netSend, step } from './pas';
@@ -102,7 +102,6 @@ export function frame(now: number): void {
   noterImage(now, started);
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000) || 0); last = now;   // jamais négatif (départ donné dans cette image)
   hdTick();
-  if (!pret && hdDemande) aCote('paquets', Math.min(0.99, partPaquets()));
   if (started) {
     // le rapport iPhone couvre tout l'écran : en solo la partie attend derrière lui
     if (!rapportOuvert() || net.online) advance(now, dt); else setNowMs(now);
@@ -138,8 +137,9 @@ async function preparer(suffixe: '' | '-2'): Promise<void> {
   await essaie(() => envoyerTextures(renderer, objets, souffle, fait));
   await etape('lots' + suffixe);
   // la vue du départ d'abord (niveaux de détail, poses à jour avant les images forcées)
-  if (!suffixe) await essaie(() => { render(1, 0); });
-  await essaie(async () => { const c = await chaufferEnLots(renderer, scene, camera, objets, tramee, souffle, fait); chauffe = { ...c, ms: c.ms + (chauffe?.ms ?? 0) }; });
+  // sans rien dessiner : cette image-là, entière, tenait le fil plusieurs secondes sur une carte lente (T472) ; les lots font son travail
+  if (!suffixe) await essaie(() => { scene.visible = false; try { render(1, 0); } finally { scene.visible = true; } });
+  await essaie(async () => { const c = await chaufferEnLots(renderer, scene, camera, objets, tramee, souffle, dessines, faitGraphique); chauffe = { ...c, ms: c.ms + (chauffe?.ms ?? 0) }; });
   // les programmes nés avec les images (ombre dynamique) ont le leur
   for (const p of renderer.info.programs ?? []) lies.add(p);
 }
@@ -152,18 +152,13 @@ function demanderPaquets(): void {
   void hdDemarrer(renderer, scene, camera, () => started && !hdSansGarde && pixelRatio <= PR_MIN).catch(e => console.error(e));
 }
 let origineFaite!: () => void; const origine = new Promise<void>(f => { origineFaite = f; });
-/** Part des paquets arrivée, au poids des fichiers (photos et ciel 1,5 Mo, modèles 9 Mo environ : textures-hd.md). */
-function partPaquets(): number {
-  const h = hdEtat(), p = prochesEtat();
-  return ((h.etat === 'ignore' ? 1.5 : h.fichiers.length * 0.47 + (h.ciel ? 0.1 : 0)) + (p.etat === 'ignore' ? 9 : p.modeles.length * 9 / 8)) / 10.6;
-}
 /** Attend les paquets, PLAFOND_RESEAU_MS au plus une fois le reste prêt ; au-delà ils arrivent en jeu, bande par bande et en fondu. */
 async function attendrePaquets(): Promise<void> {
   if (!hdDemande) return;
   await etape('paquets-attente'); montrer('paquets'); const t0 = performance.now();
-  while (!hdPose() && performance.now() - t0 < PLAFOND_RESEAU_MS) { aCote('paquets', Math.min(0.99, partPaquets())); fait(0); await attendre(50); }
+  while (!hdPose() && performance.now() - t0 < PLAFOND_RESEAU_MS) { fait(0); await attendre(50); }
   if (!hdPose()) console.warn('Réseau lent : photos et personnes finiront d\'arriver en jeu.');
-  aCote('paquets', 1);
+  aCote('paquets', true);
 }
 /** Tout le reste du chargement, une fois le jeu monté : constructions différées, préparation, paquets, calibrage. */
 export async function chauffer(): Promise<void> {
