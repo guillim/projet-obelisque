@@ -12,7 +12,7 @@ export const ESPECE = { objet: 0, jonchee: 1, eau: 2, grille: 3, neige: 4 } as c
 export const DEPOTS = {
   graine: 399,
   /** feuilles en volume : nombre tiré, et part des tirages qui vont au pied d'une bordure, au pied d'un solide, en traînée dans le vent */
-  feuilles: 6400, part: [0.3, 0.16, 0.54],
+  feuilles: 5200, part: [0.56, 0.3, 0.14],
   /** hauteurs au-dessus du sol (m) : jonchée, eau, ombre et pied des objets */
   z: { jonchee: 0.009, eau: 0.008, objet: 0.011 },
   /** jonchées : pas le long des bordures, largeur [min, max], seuil de bruit au-dessous duquel il n'y a rien */
@@ -68,7 +68,7 @@ export function vent(x: number, y: number): number {
   return Math.min(1, Math.max(0, (n - 0.42 + arbres * 0.3) * 2.4));
 }
 
-const FEUILLES = [0x9a6a2c, 0x7d5526, 0xb98a3a, 0x6b4a26, 0xa8541f, 0xc49a48, 0x858038];
+const FEUILLES = [0x8a7353, 0x75604a, 0x9c8560, 0x66543f, 0x8f7a55, 0xa8946a, 0x7c6c52];   // feuilles sèches : bruns et tans, proches du granit
 /** Feuille morte en volume : six sommets, pliée sur sa nervure et relevée au bout. */
 function feuille(D: Depots, x: number, y: number, h: number, l: number, an: number, c: number, r: () => number): void {
   const ca = Math.cos(an), sa = Math.sin(an), z0 = h + DEPOTS.z.objet, pli = l * (0.1 + 0.25 * r()), bout = l * 0.35 * r(), w = l * (0.26 + 0.14 * r());
@@ -121,9 +121,9 @@ function amas(D: Depots, x: number, y: number, r0: number, r1: number, d: number
 }
 /** Flaque : deux couronnes autour du milieu ; `aK.z` est la profondeur (1 au milieu, 0 au bord de l'eau, −1 où la pierre est sèche). */
 export function flaque(D: Depots, [x, y, a, b, an]: readonly [number, number, number, number, number]): void {
-  const h = groundAt(x, y) + DEPOTS.z.eau, N = 18, ca = Math.cos(an), sa = Math.sin(an);
-  const bord = (t: number) => 0.74 + 0.4 * (bruit(x * 7 + 3 * Math.cos(t), y * 7 + 3 * Math.sin(t), 1.3, 8) - 0.2), p = (t: number, k: number, z: number, m: number) => { const q = bord(t), u = Math.cos(t) * (a * k * q + m), v = Math.sin(t) * (b * k * q + m); return D.s(x + ca * u - sa * v, y + sa * u + ca * v, h, 0, 1, 0, 0, z, ESPECE.eau); };
-  const o = D.s(x, y, h, 0, 1, 0, 0, 1, ESPECE.eau), rg = [[0.62, 0.55, 0], [1.05, -0.1, 0], [1.05, -1.1, 0.75]].map(([k, z, m]) => Array.from({ length: N }, (_, i) => p(i / N * 2 * Math.PI, k, z, m)));
+  const h = groundAt(x, y) + DEPOTS.z.eau, N = 18, dalles = surfaceAt(x, y) === 'road' ? 0 : 0xffffff, ca = Math.cos(an), sa = Math.sin(an);
+  const bord = (t: number) => 0.74 + 0.4 * (bruit(x * 7 + 3 * Math.cos(t), y * 7 + 3 * Math.sin(t), 1.3, 8) - 0.2), p = (t: number, k: number, z: number, m: number) => { const q = bord(t), u = Math.cos(t) * (a * k * q + m), v = Math.sin(t) * (b * k * q + m); return D.s(x + ca * u - sa * v, y + sa * u + ca * v, h, dalles, 1, 0, 0, z, ESPECE.eau); };
+  const o = D.s(x, y, h, dalles, 1, 0, 0, 1, ESPECE.eau), rg = [[0.62, 0.55, 0], [1.05, -0.1, 0], [1.05, -1.1, 0.75]].map(([k, z, m]) => Array.from({ length: N }, (_, i) => p(i / N * 2 * Math.PI, k, z, m)));
   for (let i = 0; i < N; i++) { const k = (i + 1) % N; D.t(o, rg[0][i], rg[0][k]); for (let j = 0; j < 2; j++) { D.t(rg[j][i], rg[j + 1][i], rg[j + 1][k]); D.t(rg[j][i], rg[j + 1][k], rg[j][k]); } }
   D.lot(x, y, false);
 }
@@ -177,8 +177,8 @@ export function deposer(): Depots {
   { const P = piedsDeBordure(2.2), ronds = SOLIDES.filter(s => s.kind === 'circle' && s.r < 3);
     const une = (x: number, y: number) => { if (inWorld(x, y, 0.4) && plat(x, y, 0.12, 4) && !(surfaceAt(x, y) === 'road' && r() < 0.35) && autour(x, y).every(s => staticGap(s, x, y) > 0.02)) feuille(D, x, y, groundAt(x, y), 0.1 + 0.1 * r(), r() * 6.28, choix(FEUILLES), r); };
     for (let n = 0; n < DEPOTS.feuilles;) { const q = r();
-      if (q < DEPOTS.part[0]) { const p = P[Math.floor(r() * P.length)]; if (r() > vent(p.x, p.y) + 0.08) continue; for (let i = 0; i < 7; i++, n++) { const w = 0.04 + 1.5 * r() * r(), l = (r() - 0.5) * 3; une(p.x + p.nx * w - p.ny * l, p.y + p.ny * w + p.nx * l); } }
-      else if (q < DEPOTS.part[0] + DEPOTS.part[1]) { const s = ronds[Math.floor(r() * ronds.length)] as { x: number; y: number; r: number }; if (r() > vent(s.x, s.y) + 0.1) continue; for (let i = 0; i < 6; i++, n++) { const t = r() * 6.28, w = s.r + 0.05 + 1.3 * r() * r(); une(s.x + Math.cos(t) * w, s.y + Math.sin(t) * w); } }
+      if (q < DEPOTS.part[0]) { const p = P[Math.floor(r() * P.length)]; if (r() > vent(p.x, p.y) + 0.08) continue; for (let i = 0; i < 7; i++, n++) { const w = 0.03 + 1.1 * r() ** 3, l = (r() - 0.5) * 3; une(p.x + p.nx * w - p.ny * l, p.y + p.ny * w + p.nx * l); } }
+      else if (q < DEPOTS.part[0] + DEPOTS.part[1]) { const s = ronds[Math.floor(r() * ronds.length)] as { x: number; y: number; r: number }; if (r() > vent(s.x, s.y) + 0.1) continue; for (let i = 0; i < 6; i++, n++) { const t = r() * 6.28, w = s.r + 0.04 + 0.9 * r() ** 3; une(s.x + Math.cos(t) * w, s.y + Math.sin(t) * w); } }
       else { const t = trainees[Math.floor(r() * trainees.length)]; for (let i = 0; i < 12; i++, n++) { const [x, y, a] = surTrainee(t, r() ** 1.4 * 1.15), v = (r() + r() - 1) * t.w * 1.3; une(x - Math.sin(a) * v, y + Math.cos(a) * v); } } } }
   // --- gobelets, papiers, canettes : là où l'on s'arrête. [x, y, rayon, nombre, tracts du concert]
   const lieux: [number, number, number, number, boolean][] = [[49.2, -39, 3.4, 26, false], [47, -44, 4, 12, false], [71, -62, 7, 52, true], [62.5, -69, 3.5, 20, true], [80, -69, 3.5, 18, true], [66, -52, 6, 14, true], ...BINS.map((b): [number, number, number, number, boolean] => [b.x, b.y, 1.6, 9, false]),
@@ -201,8 +201,10 @@ export function deposer(): Depots {
 /** Trajets des traces de pas dans la neige (Noël). */
 export const PAS: readonly (readonly P2[])[] = [[[23, -76], [24, -30], [30, 4], [27, 48]], [[20, -60], [33, -46], [49, -39]], [[0, -31], [3, -14], [10, 4], [22, 9]], [[-6, 30], [2, 18], [18, 26], [40, 40]], [[45, -44], [58, -30], [72, -4], [96, 0]], [[36, -70], [52, -60], [68, -58]], [[62, 6], [40, 12], [24, 22]], [[-60, -36], [-72, -18], [-70, 20]]];
 function pas(D: Depots, r: () => number): void {
-  for (const l of PAS) for (let g = 0; g < 2; g++) { let cote = 1; const dec = (r() - 0.5) * 2.4;
+  for (const l of PAS) for (let g = 0; g < 2; g++) { let cote = 1; const dec = (r() - 0.5) * 2.4, sens = g ? -1 : 1;
     for (let i = 0; i + 1 < l.length; i++) { const [ax, ay] = l[i], [bx, by] = l[i + 1], L = Math.hypot(bx - ax, by - ay), dx = (bx - ax) / L, dy = (by - ay) / L, n = Math.floor(L / 0.68);
-      for (let k = 0; k < n; k++) { cote = -cote; const u = k * 0.68, sin = Math.sin(u * 0.21 + g * 2) * 0.9 + dec, w = sin + cote * 0.12, x = ax + dx * u - dy * w, y = ay + dy * u + dx * w; if (!libre(x, y, 0.2) || !plat(x, y, 0.3)) continue;
-        const h = groundAt(x, y) + 0.012, e = 0.17, f = 0.075, s = [[-e, -f], [e, -f], [e, f], [-e, f]].map(([p, q]) => D.s(x + dx * p - dy * q, y + dy * p + dx * q, h, 0x5a78a8, 1, p / e, q / f, 2, ESPECE.neige)); D.t(s[0], s[1], s[2]); D.t(s[0], s[2], s[3]); D.lot(x, y, true, true); } } }
+      for (let k = 0; k < n; k++) { cote = -cote; const u = k * 0.68 + (r() - 0.5) * 0.06, w = Math.sin(u * 0.21 + g * 2) * 0.9 + dec + cote * 0.1, x = ax + dx * u - dy * w, y = ay + dy * u + dx * w; if (!libre(x, y, 0.2) || !plat(x, y, 0.3)) continue;
+        // dans l'axe de la marche (qui ondule), la pointe un peu en dehors ; z du sommet : 2 pied droit, 3 pied gauche
+        const an = Math.atan2(dy, dx) + Math.atan(0.19 * Math.cos(u * 0.21 + g * 2)) + (sens < 0 ? Math.PI : 0) + cote * sens * (0.1 + 0.08 * r()), ca = Math.cos(an), sa = Math.sin(an), pied = cote * sens > 0 ? 3 : 2;
+        const h = groundAt(x, y) + 0.012, s = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => D.s(x + ca * p * 0.19 - sa * q * 0.085, y + sa * p * 0.19 + ca * q * 0.085, h, 0xffffff, 1, p, q, pied, ESPECE.neige)); D.t(s[0], s[1], s[2]); D.t(s[0], s[2], s[3]); D.lot(x, y, true, true); } } }
 }
