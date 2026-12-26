@@ -27,6 +27,9 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for instance, look really bad. Even the main character looks pretty bad"; cars, fluidity and gameplay are what he likes) | doing | orchestrator | Adjust, no rewrite, stay on WebGL2. Owner's limits: judged on a recent iPhone; same start, at most 15 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Done: people (T73–T78, T83, T89), trees and sky (T80, T88), ground (T81), façades (T84). Since: light, stone, buttons, far trees (T91–T95, T141, judged smooth), garden edge, night city, far people (T250–T262), nothing hides the player (T263, T290), hero stance, ground, groups, truck, fir (T272, T291–T297). Now: T295 (daylight), an independent look at the people |
+| T399 | **A ground that is lived in beyond 8 m** (look of 25 Dec with the closer camera; B117) | doing | builder-visual | Half the frame is one even slab floor: small things on it, traces of use at distance, in the three worlds. Backlog B758, B759 |
+| T430 | **Night sky and lights that look real** (B666, B750, B751) | review | builder-visual | Both night skies redone, dipped beam seen from the seat in both worlds, race car lamps, cars cut the beam, two-sided banner, ice reflections. Branch `t430-ciel-nuit`. Left: B751 (trees, signs, people). Not verified: frame time, iPhone, multiplayer |
+| T431 | **People in fewer draw calls, same picture** (B745) | doing | builder-visual | Some 70 of the calls at (78, −64) facing 135° are people: hair, bags, near layers. Backlog B762, B763 |
 
 ## Backlog (not ordered, not started)
 
@@ -141,7 +144,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B626 | (T295 look) After a parked car is taken (T300), two small dark blotches stay at the kerb where its nose stood, seen at (−91.5, −56.1) in tree shade; not compared with `main` without T295. |
 | B660 | T299: bag straps are one rigid shape for five bodies (worst vertex 3.7 cm off f2's chest, 4.0 cm off f1's back): a fit per body (shear, or strap points moved per model) or straps that follow the clavicles. Lenses are decagons at 1 m: a 12-sided fan without the degenerate centre triangles fits the 90 triangles. |
 | B661 | T299: a lighter bag shape beyond about 12 m (needs its own instanced mesh: one draw call per kind, to weigh against the triangles saved per bag); a tote or handbag as a third kind (needs an arm pose). |
-| B666 | Seen on 25 Dec from the start view at night: the back of a festival light banner hung on a lamp post (`panneau()`, `client/src/decor/festival.ts:639`) is a plain black rectangle against the sky; give it the front's lettering or a lit fabric back | later |
+| B666 | (done in T430, in review) Seen on 25 Dec from the start view at night: the back of a festival light banner hung on a lamp post (`panneau()`, `client/src/decor/festival.ts:639`) is a plain black rectangle against the sky; give it the front's lettering or a lit fabric back | later |
 | B624 | T296: time the Christmas fir on a phone (alpha-tested palms fill the screen at 5 m); add the view to `test/ab.mjs`. |
 | B619 | T297: digger cab panes are dark mirrors (seat seen from the front only); coach and van glazing shows nothing inside |
 | B640 | T340: at the game camera only the speaker's moving arm reads; lever left: a closer or lower camera by a group |
@@ -239,8 +242,8 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B773 | File 1 stays away while a car is left in the corner exit: another way back | todo |
 | B780 | T410: passers-by walk through the crêpe queue | later |
 | B702 | Scenery look of 25 Dec, the rest: blind gables; leaf bits in the sky, rue Royale planes | later |
-| B750 | (T395) Christmas: the ice takes no lamp reflection (the strip of `sol-nuit.ts` is painted at the festival night only) | later |
-| B751 | (T395) Headlamps: trees, hedges, thin fences and signs stay dark; people and cars do not stop the beam | later |
+| B750 | (done in T430, in review) (T395) Christmas: the ice takes no lamp reflection (the strip of `sol-nuit.ts` is painted at the festival night only) | later |
+| B751 | (T395; T430: cars now cut the beam) Headlamps: trees, hedges, thin fences and signs stay dark; people do not stop the beam | later |
 | B784 | T412: zone strollers only use the seats of those seated at load (28, 8), other chairs stay empty; no walker spawns near the Madeleine, so the same sitters return in a long session | later |
 | B786 | Rue du Havre is asked for only once the gate of rue Tronchet is out of sight (some 13 m from its own gate when coming straight from rue Tronchet), so its barrier holds the player for the whole load (T441) | later |
 | B380 | After T159: the pediments' tympana are flat triangles with a baked shadow; the real ones carry sculpted groups. At the game camera a tympanum is about ten pixels high, so try a relief painted in a small texture or in vertex colours on a finer mesh, judged at 30 m and from the square; no new draw call. |

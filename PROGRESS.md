@@ -6429,3 +6429,18 @@ Causes, vérifiées sur les atlas décodés et non sur les captures seules. Brû
 - Contrôles vus échouer sans l'effet : vitesse bornée, corps gardé, trame, raies de l'épaule, cheveux sombres. Seuil de `foule-raccord` porté de 12 à 13 m/s (11,4 → 12,1 mesurés, d'autres corps pour les mêmes gestes ; un saut en faisait 25).
 - Vue (8, −30), quatre passants posés à 2 m : 131 → 133 appels, 251 372 → 257 944 triangles. Page : 3 794 340 → 3 806 103 octets avant la fusion de `origin/main` (2 016 247 → 2 020 460 compressés). Paquet : 5 731 056 → 5 715 556 octets compressés.
 - Non vérifié : temps d'image, vrai iPhone, rendu multijoueur.
+
+## T430 — Un ciel de nuit et des lumières crédibles (25 déc., builder-visual, branche `t430-ciel-nuit` depuis `origin/plan-t399`)
+
+Causes. Ciel : 3 000 disques de 0,28 à 0,78 unité (2 à 3 points de toile), opacité 0,35 au moins, tirés à densité égale jusqu'à l'horizon : de la neige. Phares : la nappe existait bien devant ma voiture, mais montait sur 5 m, tombait de moitié à 13 m et valait 3,8 fois une pierre déjà éclairée à 2,1 par les réverbères ; le capot en cachait le reste. Bannière : aucun texte au dos.
+
+- Ciel : `decor/ciel-nuit.ts`, un générateur pour les deux mondes, en flottants puis grain d'un niveau ; 6 000 étoiles d'un point (4 200 à Noël), la Grande Ourse et Orion. Premier jet trop bordeaux (lueurs rouges trop fortes) et lune à 21°, coupée par le haut de l'image : palette ramenée vers le bleu, lune à 15°.
+- Phares : force 7,5 puis 5,2, 4,5 et 3,7 ; aux trois premières la dalle claire virait au crème uni. Une voiture derrière l'œil inondait tout le premier plan : elle garde 0,35 de sa force (fondu de 6 m). Départ de la nappe adouci de 2,4 à 4 m et arrondi : il dessinait des raies sur les joints derrière la moto.
+- Une voiture suivie devant coupe la lumière au sol (trois au plus, moins de 30 m) ; les personnes, non.
+- Noël : la bande de T395 porte 3 forces de plus sous `#ifdef NEIGE` ; la neige prend le faisceau et 6 % des reflets.
+- Contrôles vus échouer sans l'effet, un par un : étoiles larges, étoiles non noyées, sans grain, voiture qui ne coupe pas, glace sans reflet, faisceau sans coupure, dos de la bannière nu.
+- Coût relevé, page de la base contre la nouvelle, mêmes vues : nuit, mêmes appels (moto 97, monoplace 114, chaussée 102) ; Noël, un appel de plus (105 → 106, 125 → 126, 121 → 122) ; triangles + 584 à + 1 064 par vue. Bande du sol en node, machine chargée, 170 lampes : 0,25 ms avec une voiture, 0,39 avec six, 0,55 avec quatorze (relevé avant l'atténuation derrière l'œil). Ciel construit en 250 à 600 ms de calcul, par morceaux de 1 à 25 ms sur cette machine chargée (4 ms visés, non vérifié au calme).
+- Jour : 0 pixel d'écart sur trois vues, et sur une vue après un passage par la nuit. Deux autres comparaisons ont donné 11 et 1 139 pixels, sur des vues où le même build ne rend pas toujours le même nombre de triangles (156 644 ou 163 168) ; cause non isolée.
+- Mouvement (écart second de luminance, 16 images) : ciel de nuit qui tourne de 0,3° par image 4,96 → 3,71 ; sol à 12 m/s 6,36 → 6,83 (rapporté au contraste 4,44 → 4,49) ; ciel de Noël 0,80 → 1,51 (4,02 → 4,04) ; sol de Noël 9,90 → 9,20. Relevé avant l'adoucissement du départ de la nappe.
+- Restent : de légères raies au bord proche de la nappe sur les dalles (chaque dalle lit la bande un peu plus loin), les arbres et les panneaux sombres dans le faisceau, les personnes qui ne le coupent pas.
+- Non vérifié : temps d'image, vrai iPhone, rendu multijoueur, bordures et personnes éclairées mesurées une à une.

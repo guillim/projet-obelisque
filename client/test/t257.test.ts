@@ -7,7 +7,7 @@ import solVie from '../src/sol-vie.ts?raw';
 import nuitSource from '../src/decor/nuit.ts?raw';
 import { STATICS } from '@shared/world';
 import { buildFleet } from '../src/cars';
-import { AUCUN, DEUX, EVENTAILS, maillagePhares, niveauPhare, PHARES, pharesDeNuit, PLACES, portee, SOMMETS, TRIANGLES } from '../src/decor/phares';
+import { EVENTAILS, maillagePhares, niveauPhare, PHARES, pharesDeNuit, PLACES, portee, SOMMETS, TRIANGLES } from '../src/decor/phares';
 import { eclairer, NUIT, relever } from '../src/decor/nuit';
 import { NOEL } from '../src/decor/noel';
 import { lointainNuit, MUR_LOIN, MUR_LOIN_NUIT } from '../src/lointain';
@@ -117,7 +117,7 @@ describe('T257 : la nuit du festival', () => {
     }
     expect(avant).toBe(0); voir(p.x, 3, -p.y + 60); expect(alpha(0)).toBeCloseTo(PHARES.large.a, 5);
   });
-  it('moto : un seul phare, dans l\'axe ; monoplace : aucun phare, son feu de pluie seul', () => {
+  it('moto : un seul phare, dans l\'axe ; monoplace : deux petits phares (T430) et son feu de pluie', () => {
     garer(); pharesDeNuit(true, scene); flotte.conduit(3, 3); const p = rouler(3, 0, -60, 10, 40, -N); voir(p.x, 5, -p.y + 12);
     const f1 = 31, f2 = 31 + 25; expect(alpha(f1)).toBeGreaterThan(PHARES.phare.a); expect(alpha(f2)).toBe(0);
     expect(auSol(f1)[0]).toBeCloseTo(p.x, 4);
@@ -125,8 +125,8 @@ describe('T257 : la nuit du festival', () => {
     // la moto : un halo blanc au nez (les deux points confondus), allumé
     const hp = halos.geometry.attributes.position.array as Float32Array; expect(hp[3 * 12]).toBe(hp[3 * 12 + 3]); expect(hc()[3 * 12]).toBeGreaterThan(0.2);
     garer(); pharesDeNuit(true, scene); flotte.conduit(2, 3); const r = rouler(2, 0, -60, 10, 40, -N); voir(r.x, 5, -r.y + 12);
-    expect([alpha(0), alpha(f1), alpha(f2)]).toEqual([0, 0, 0]); expect(alpha(SOMMETS - 13)).toBeGreaterThan(0.03); expect(hc()[2 * 12]).toBe(0);
-    expect([DEUX, AUCUN]).toEqual([0, 2]);
+    expect(alpha(f1)).toBeCloseTo(PHARES.phare.a, 5); expect(alpha(f2)).toBe(alpha(f1)); expect(alpha(SOMMETS - 13)).toBeGreaterThan(0.03);
+    expect(hc()[2 * 12]).toBeCloseTo(0.22 * 0.6 * PHARES.haloAvant, 5); pharesDeNuit(false); flotte.commit(DT); expect(hc()[2 * 12]).toBe(0);
   });
 });
 
@@ -135,14 +135,14 @@ describe('T257 : les mondes et la ville de nuit', () => {
   sc.fog = new THREE.Fog(0xffffff, 1, 100); sc.add(new THREE.DirectionalLight(), new THREE.HemisphereLight());
   const jardin = new THREE.MeshBasicMaterial({ color: 0x808060 }), autre = new THREE.MeshBasicMaterial({ color: 0x808060 }); jardin.userData.teinteNuit = JARDIN_NUIT;
   sc.add(new THREE.Mesh(new THREE.BufferGeometry(), jardin), new THREE.Mesh(new THREE.BufferGeometry(), autre));
-  it('phares, îlots lointains et bordures : à la nuit du festival seulement, neutres le jour et à Noël', () => {
+  it('îlots lointains et bordures : à la nuit du festival seulement ; phares à Noël aussi (T430), jamais le jour', () => {
     eclairer(sc, rendu, NUIT); expect(PHARES.nuit).toBe(true); expect(sc.getObjectByName('t257-phares')).toBeTruthy();
     expect(MUR_LOIN.value.toArray()).toEqual(new THREE.Vector3(...MUR_LOIN_NUIT).toArray()); expect(MUR_LOIN_NUIT[2]).toBeGreaterThan(MUR_LOIN_NUIT[0] * 1.8); expect(Math.max(...MUR_LOIN_NUIT)).toBeLessThan(1);
     const f = facteurPierreNuit('bordure', 0.06); expect(f[0]).toBeLessThan(0.55); expect(f[0]).toBeLessThan(f[1] * 0.7); expect(facteurPierreNuit('bordure', 0.12)).toEqual(facteurPierreNuit('bordure', 0));
-    for (const L of [NOEL, null]) { eclairer(sc, rendu, L); expect(PHARES.nuit).toBe(false); expect(sc.getObjectByName('t257-phares')!.visible).toBe(false);
+    for (const L of [NOEL, null]) { eclairer(sc, rendu, L); expect(PHARES.nuit).toBe(L !== null); if (!L) expect(sc.getObjectByName('t257-phares')!.visible).toBe(false);
       expect(MUR_LOIN.value.toArray()).toEqual([1, 1, 1]); expect(facteurPierreNuit('bordure', 0.06)).toEqual([1, 1, 1]); }
     lointainNuit(true); expect(MUR_LOIN.value.x).toBe(MUR_LOIN_NUIT[0]); lointainNuit(true, NOEL.lointain); expect(MUR_LOIN.value.toArray()).toEqual([1, 1, 1]); lointainNuit(false);
-    expect(nuitSource).toMatch(/pharesDeNuit\(L === NUIT, scene\)/);
+    expect(nuitSource).toMatch(/pharesDeNuit\(L !== null, scene\)/);
   });
   it('la bordure porte sa classe de nuit à travers `aoSol`, sur la ligne de la pierre de nuit', () => {
     const m = aoSol(kerbMaterial(new THREE.Texture()), 0.3), sh = { uniforms: {} as Record<string, unknown>, vertexShader: ShaderLib.lambert.vertexShader, fragmentShader: ShaderLib.lambert.fragmentShader };
