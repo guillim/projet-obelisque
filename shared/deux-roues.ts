@@ -1,6 +1,6 @@
 // T325 (B603) — scooters et motos garés sur leur béquille, le long des trottoirs de la place.
-// Liste figée et indexée : le rang d'un deux-roues dans DEUX_ROUES est son identité (il pourra servir plus tard à le rendre
-// utilisable ; ce n'est pas fait ici). Chacun est un objet renversable de `makeProps` (`shared/world.ts`, famille PK.DEUX_ROUES,
+// Liste figée et indexée : le rang d'un deux-roues dans DEUX_ROUES est son identité (et son rang parmi ceux qu'on
+// enfourche : trottinette.ts, `makeDeuxRoues`). Chacun est un objet renversable de `makeProps` (`shared/world.ts`, famille PK.DEUX_ROUES,
 // ajoutée en dernier : aucun index existant ne change) : solide pour les piétons et pour une voiture lente, couché par une
 // voiture au-delà de KNOCK_SPEED, avec les règles de dégâts et de relais du mobilier renversable. Aucun import : données pures.
 // Places relevées à la main sur les bords libres (script de recherche de la tâche), puis vérifiées par deux-roues.test.ts :

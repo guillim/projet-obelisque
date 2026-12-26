@@ -46,9 +46,10 @@ const POUSSEE = [
   courbe([[0, [0.78, -0.5, 0.3]], [0.2, [0.3, -0.88, 0.32]], [0.42, [-0.74, -0.62, 0.22]], [0.66, [-0.05, -0.95, 0.3]], [0.86, [0.66, -0.7, 0.26]]], 0.07),
   courbe([[0, [0.62, 0.76, -0.06]], [0.2, [0.92, -0.32, 0]], [0.42, [-0.8, -0.58, 0.12]], [0.66, [0.5, -0.84, 0.1]], [0.86, [0.86, 0.36, -0.02]]], 0.07),
 ], TENUS: [D, D] = [[0.34, -0.9, 0.24], [0.94, -0.16, 0.02]];
+/** Schuss (Paul, 26 déc. : « le schuss est chom ») : l'œuf du descendeur. Hanches basses (longueurs de jambe), dos presque à plat, skis parallèles,
+ *  mains jointes devant le menton ; les bâtons passent sous les bras (jeu/noel.ts). Aux patins, demi-œuf du patineur de vitesse, un bras dans le dos. */
+const BAS = 0.37, DOS = 0.98, PIEDS: D = [0.17, 0, 0.055], OEUF: [D, D] = [[0.62, -0.78, 0.06], [0.88, 0.42, -0.3]], DANS_LE_DOS: [D, D] = [[-0.62, -0.62, 0.42], [-0.3, 0.02, -0.92]];
 /** Hauteur des hanches : basse en poussée, avec un souffle d'un centimètre d'une jambe à l'autre. */
-/** De combien les hanches descendent en schuss (longueurs de jambe). */
-const BAS = 0.2;
 const hanches = (G: number, ph: number, f: number, to: number) => { const [e, p] = HANCHE[G], h = e + (p - e) * f + 0.008 * f * Math.cos(ph * 12.56637); return h + (0.97 - h) * to; };
 export const glisse: FabriqueCouche = k => {
   const { n, rest, Q, P } = k, allure = { move: 0 }, poids = new Float32Array(n), genre = new Uint8Array(n), force = new Float32Array(n), toupie = new Float32Array(n), phase = new Float32Array(n), schuss = new Float32Array(n);
@@ -72,7 +73,7 @@ export const glisse: FabriqueCouche = k => {
       const { i, pf, q } = c, w = poids[i]; if (w < 0.01) return;
       const G = genre[i], R = repos(pf), f = G === G_ASSIS ? 0 : force[i], to = G === G_PATINS ? sstep(2, 7, toupie[i]) : 0, ph = phase[i], v = Math.min(1, c.sp / 9);
       // buste : penché vers l'avant avec la vitesse, il va et vient sur la jambe d'appui ; la tête regarde devant
-      const wb = batons(ph), plie = G === G_SKIS ? (0.5 - 0.5 * Math.cos((wb - 0.04) * 6.28319)) * f : 0, pen = (G === G_ASSIS ? 0.2 : (G === G_SKIS ? 0.3 : 0.34) + 0.22 * v * (0.4 + 0.6 * f) + 0.13 * plie) * (1 - to) + 0.62 * schuss[i], bal = G === G_ASSIS ? 0 : Math.sin(ph * 6.28319 - 0.3) * f * (1 - to), rou = (G === G_PATINS ? 0.17 : 0.1) * bal, tor = (G === G_PATINS ? -0.24 : -0.08) * bal;
+      const wb = batons(ph), plie = G === G_SKIS ? (0.5 - 0.5 * Math.cos((wb - 0.04) * 6.28319)) * f : 0, pen = (G === G_ASSIS ? 0.2 : (G === G_SKIS ? 0.3 : 0.34) + 0.22 * v * (0.4 + 0.6 * f) + 0.13 * plie) * (1 - to) + DOS * schuss[i], bal = G === G_ASSIS ? 0 : Math.sin(ph * 6.28319 - 0.3) * f * (1 - to), rou = (G === G_PATINS ? 0.17 : 0.1) * bal, tor = (G === G_PATINS ? -0.24 : -0.08) * bal;
       eul(qb, rou + (G === G_ASSIS ? (q.assisRoulis ?? 0) * 0.5 : 0), tor, -pen); for (const o of SUB[B.spine_01]) Q[o].slerp(qa.copy(qb).multiply(Q[o]), w);
       eul(qb, -rou * 0.8, -tor * 0.8, pen * 0.85); for (const o of SUB[B.neck_01]) Q[o].slerp(qa.copy(qb).multiply(Q[o]), w);
       // bassin droit, qui roule un peu vers la jambe d'appui
@@ -82,7 +83,7 @@ export const glisse: FabriqueCouche = k => {
         const sg = s ? -1 : 1, u = (ph + s * 0.5) % 1;
         if (G === G_ASSIS) { p.set(0.5, -0.58, 0.2 * sg); jambe(R, s, p.clone(), w, 0.1, 0); }
         else {
-          const e = ELAN[G][s]; piste(G === G_PATINS ? PAS_PATIN : PAS_SKI, u, g); const lv = leve(u, G === G_PATINS ? 0.17 : 0.1) * f; g.y = lv; g.lerp(c1.set(e[0], 0, e[2]), 1 - f); g.y = lv;
+          const e = ELAN[G][s]; piste(G === G_PATINS ? PAS_PATIN : PAS_SKI, u, g); const lv = leve(u, G === G_PATINS ? 0.17 : 0.1) * f; g.y = lv; g.lerp(c1.set(e[0], 0, e[2]), 1 - f); if (G === G_SKIS) g.lerp(c1.set(PIEDS[0], 0, PIEDS[2]), schuss[i]); g.y = lv * (G === G_SKIS ? 1 - schuss[i] : 1);
           if (to > 0) g.lerp(c1.set(s ? 0.2 : 0, s ? 0.25 : 0, s ? -0.08 : 0), to);                 // pirouette : bien droit sur une jambe, l'autre repliée
           // la hanche a bougé avec le bassin : la cheville vise quand même son point au-dessus de la glace
           const cible = g.clone(); cible.z *= sg; cible.y -= H; p.copy(R.h[s]).applyQuaternion(Q[B.pelvis]).sub(R.h[s]).divideScalar(R.l[0] + R.l[1]); cible.sub(p);
@@ -91,12 +92,13 @@ export const glisse: FabriqueCouche = k => {
         }
         // bras : à l'opposé de la jambe du même côté
         if (G === G_SKIS) {
-          for (let o = 0; o < 2; o++) { const e = TENUS[o]; piste(POUSSEE[o], wb, g); g.lerp(c1.set(e[0], e[1], e[2]), 1 - f).lerp(o ? c1.set(0.86, 0.42, -0.3) : c1.set(0.74, -0.66, 0.1), schuss[i]).normalize(); g.z *= sg; qa.setFromUnitVectors(R.a[s][o], g); Q[A[s][o]].slerp(qa, w); if (o) Q[A[s][2]].slerp(qa, w); }
+          for (let o = 0; o < 2; o++) { const e = TENUS[o]; piste(POUSSEE[o], wb, g); g.lerp(c1.set(e[0], e[1], e[2]), 1 - f).lerp(c1.set(OEUF[o][0], OEUF[o][1], OEUF[o][2]), schuss[i]).normalize(); g.z *= sg; qa.setFromUnitVectors(R.a[s][o], g); Q[A[s][o]].slerp(qa, w); if (o) Q[A[s][2]].slerp(qa, w); }
           continue;
         }
         const av = 0.5 + 0.5 * Math.cos((u - 0.55) * 6.28319), T = BRAS[G];
         for (let o = 0; o < 2; o++) {
           const m = (j: number) => T[0][o][j] * av + T[1][o][j] * (1 - av), e = T[2][o]; g.set(m(0) + (e[0] - m(0)) * (1 - f), m(1) + (e[1] - m(1)) * (1 - f), m(2) + (e[2] - m(2)) * (1 - f)).normalize();
+          if (s && schuss[i] > 0.01 && G === G_PATINS) g.lerp(c1.set(DANS_LE_DOS[o][0], DANS_LE_DOS[o][1], DANS_LE_DOS[o][2]), Math.min(1, schuss[i] * 1.8)).normalize();
           if (to > 0) g.lerp(o ? c1.set(0.45, 0.35, -0.85) : c1.set(0.5, -0.8, 0.25), to).normalize();
           g.z *= sg; qa.setFromUnitVectors(R.a[s][o], g); Q[A[s][o]].slerp(qa, w); if (o) Q[A[s][2]].slerp(qa, w);
         }

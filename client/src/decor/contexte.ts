@@ -9,6 +9,7 @@ import { vcMetal } from '../ornements';
 import type { stageGeo } from '../concert';
 import type { Groundmaps } from './sol-texture';
 import type { PalaisMat } from './palais';
+import type { RenduDeuxRoues } from './deux-roues';
 import { hypot } from '@shared/maths';
 import { effacable } from './efface';
 import { depliee, ecrireBloc, VIDE, type AFondre } from './fusion';
@@ -36,7 +37,7 @@ export class Decor {
   sol!: Groundmaps; detail!: THREE.DataTexture;          // sols
   pavM!: THREE.Matrix4[];                                // guerites
   stage!: ReturnType<typeof stageGeo>;                   // reverberes
-  props!: Prop[]; knockProp!: (i: number, dx: number, dy: number, now: number) => void;   // renversables
+  props!: Prop[]; knockProp!: (i: number, dx: number, dy: number, now: number) => void; deuxRoue!: RenduDeuxRoues['placer'];   // renversables
   constructor(readonly scene: THREE.Scene, readonly renderer: THREE.WebGLRenderer) {}
 
   readonly add = (geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, ry = 0) => {

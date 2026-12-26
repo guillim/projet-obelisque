@@ -19,8 +19,9 @@ export function chercher(w: Tir): -1 | 0 | 1 { const d = STAND.y1 - STAND.y0, m 
 export function epaule(w: Tir, p: Posture, cote: -1 | 1 = -1): void { Object.assign(w, tir()); w.on = true; w.p = p; w.balles = BALLES; const [a, e] = versPlaque(cote < 0 ? 0 : 4, p); w.az = a + cote * DEPART / (STAND.y1 - STAND.y0); w.el = e - (p === 1 ? 0.0035 : 0.009); }
 
 export const REPOS = 85, EFFORT = 178;
-/** Pouls (battements par minute) après dt secondes à l'effort e (0 à 1). */
-export function pouls(b: number, e: number, dt: number): number { const c = REPOS + (EFFORT - REPOS) * Math.max(0, Math.min(1, e)); return b + (c - b) * Math.min(1, dt / (c > b ? 7 : 9)); }
+/** Pouls (battements par minute) après dt secondes à l'effort e (0 à 1). `schuss` (0 à 1) : ramassé dans la descente, on ne pousse plus ; le cœur
+ *  redescend trois fois plus vite (Paul, 26 déc.). */
+export function pouls(b: number, e: number, dt: number, schuss = 0): number { const c = REPOS + (EFFORT - REPOS) * Math.max(0, Math.min(1, e * (1 - schuss))); return b + (c - b) * Math.min(1, dt / (c > b ? 7 : 9 - 6 * schuss)); }
 /** Où la carabine s'écarte du point tenu (rad : à droite, en haut) : souffle lent, battement sec, tremblement. Couché et au calme, elle garde un
  *  peu de vie (0.6), qui s'efface à l'effort : sans cela elle ne bougeait que d'un centimètre et demi à la cible. */
 export function flottement(t: number, b: number, p: Posture, dans: [number, number] = [0, 0], presse = 0): [number, number] {

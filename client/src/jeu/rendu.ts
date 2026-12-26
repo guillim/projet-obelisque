@@ -50,8 +50,8 @@ import { horsDevant } from '../decor/devant';
 import { auPublic } from '@shared/but';
 import { BAR } from '@shared/concert';
 import { poseGlisse, poseScooter, renderNoel, scooterEnBoucle, vueS } from './noel';
-import { distantes, glisses, maTrott, poseMaTrott, poseTrottDe, trotts } from './trottinette';
-import { GENRES } from '@shared/montures';
+import { DEBUT_RUE, distantes, glisses, maTrott, poseMaTrott, poseTrottDe, trotts } from './trottinette';
+import { G_CROSS, G_MOTO, G_SCOOTER, GENRES } from '@shared/montures';
 import { M_ROULE, poidsTrott } from '@shared/trottinette';
 import { BEQUILLE, buildTrottinettes } from './trottinettes';
 import { poseLever } from './vie-zones';
@@ -129,7 +129,13 @@ let camTrott = 0;
 const trottVues = horsDevant(scene, s => buildTrottinettes(s));
 if (scene.isScene) { reunirTaches(scene); trierPorteurs(scene); suivreInstances(scene); }   // T390 : tout est dans la scène ; après la flotte, qui se range dans le même rappel (un monde d'essai n'a pas de scène)
 /** Un deux-roues posé penche sur sa béquille ; une rosalie, un quad, non. */
-const bequille = (g: number) => (GENRES[g].penche > 0 ? BEQUILLE : 0);
+const bequille = (g: number) => (g === G_MOTO ? -0.17 : g === G_SCOOTER ? 0 : GENRES[g].penche > 0 ? BEQUILLE : 0);
+// un scooter ou une moto de la place garde son dessin de deux-roues garé ; celui d'un autre joueur que je n'ai pas sous la main est une moto-cross
+function poserTrott(genre: number, k: number, x: number, y: number, h: number, roulis: number): void {
+  if (genre < G_SCOOTER) trottVues.poser(genre, Math.max(0, k), x, y, h, roulis);
+  else if (k < 0) trottVues.poser(G_CROSS, 0, x, y, h, roulis);
+  else { world.deuxRoue(k - DEBUT_RUE, x, y, h, roulis); trottVues.tache(x, y, h); }
+}
 const rouleurs = new Set<number>();
 // Les trottinettes : posées sur leur béquille, puis celles qu'on roule, sous leur conducteur ((bx, by, bh) : moi, à cette image)
 function renderTrotts(bx: number, by: number, bh: number): void {
@@ -137,19 +143,19 @@ function renderTrotts(bx: number, by: number, bh: number): void {
   for (const e of distantes.values()) if (e.roule && e.k >= 0) rouleurs.add(e.k);
   for (let i = 0; i < trotts.length; i++) {
     const t = trotts[i];
-    if (!t.prise && !t.absente) trottVues.poser(t.genre, i, t.x + glisses[i].x, t.y + glisses[i].y, t.h, bequille(t.genre));
+    if (!t.prise && !t.absente && !t.garee) poserTrott(t.genre, i, t.x + glisses[i].x, t.y + glisses[i].y, t.h, bequille(t.genre));
   }
   const w = poidsTrott(maTrott);
   if (maTrott.e) {
     const g = maTrott.genre, d = Number.isNaN(maTrott.de.x) || (g && maTrott.e === M_ROULE) ? null : maTrott.de;
     // un engin du parc reste où il est pendant qu'on y monte et qu'on en descend
     const k = g && d ? 0 : w, x = d ? d.x + (bx - d.x) * k : bx, y = d ? d.y + (by - d.y) * k : by;
-    trottVues.poser(g, maTrott.k, x, y, d ? lerpAngle(d.h, bh, k) : bh, bequille(g) * (1 - w) - maTrott.roulis * w);
+    poserTrott(g, maTrott.k, x, y, d ? lerpAngle(d.h, bh, k) : bh, bequille(g) * (1 - w) - maTrott.roulis * w);
   }
   for (const e of distantes.values()) {
     if (!e.roule) continue;
     const u = e.u * e.u * (3 - 2 * e.u), d = e.de;
-    trottVues.poser(e.genre, Math.max(0, e.k), d ? d.x + (e.x - d.x) * u : e.x, d ? d.y + (e.y - d.y) * u : e.y, d ? lerpAngle(d.h, e.h, u) : e.h, bequille(e.genre) * (1 - u) - e.roulis * u);
+    poserTrott(e.genre, e.k, d ? d.x + (e.x - d.x) * u : e.x, d ? d.y + (e.y - d.y) * u : e.y, d ? lerpAngle(d.h, e.h, u) : e.h, bequille(e.genre) * (1 - u) - e.roulis * u);
   }
   trottVues.fin();
 }

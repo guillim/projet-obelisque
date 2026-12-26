@@ -13,7 +13,7 @@ import { look, readStick } from '../input';
 import { body, camera, DT, meBody, people, SLOT_ME, walker, wPrev } from './monde';
 import { couperSelfie } from './emoticones';
 import { mode } from './voiture';
-import { bloquer, effortSkis, equip, peutPousser, presGelee, rythme, setEpaulee } from './noel';
+import { bloquer, effortSkis, enRepos, equip, peutPousser, presGelee, rythme, setEpaulee } from './noel';
 import { setFootYaw } from './etat';
 import { free } from '@shared/actor';
 
@@ -46,6 +46,8 @@ export function serie(p: Posture, fin: (manque: number) => void): void { retour 
 /** La pression du duel (0 à 1) : le cœur reste haut et la carabine tremble. */
 export const setPression = (p: number) => { T.presse = p; };
 export const ballesRestantes = () => T.balles;
+/** Mon pouls (battements par minute). */
+export const monPouls = () => b;
 let pouce = false; const REPOSE = { x: 0, y: 0 };
 /** Avant le départ d'une course du stade, les skis attendent. */
 let gele = false; export const geler = (on: boolean) => { gele = on; };
@@ -65,7 +67,7 @@ export function stepBiathlon(): void {
   if (!enNoel()) { if (T.on) abandonner(); return; }
   if (msgT > 0) msgT -= DT;
   const v = hypot(walker.vx, walker.vy); bloquer(gele);
-  if (E.on) b += ((E.souffle ? 165 : 92) - b) * Math.min(1, DT * 1.5); else b = pouls(b, mode !== 'foot' || T.on ? 0 : equip === SKIS ? Math.min(1, v * 0.03 + 0.95 * effortSkis()) : v / 10, DT); if (T.on && T.presse > 0) b = Math.max(b, 100 + 40 * T.presse);
+  if (E.on) b += ((E.souffle ? 165 : 92) - b) * Math.min(1, DT * 1.5); else b = pouls(b, mode !== 'foot' || T.on ? 0 : equip === SKIS ? Math.min(1, v * 0.03 + 0.95 * effortSkis()) : v / 10, DT, equip === SKIS ? enRepos() : 0); if (T.on && T.presse > 0) b = Math.max(b, 100 + 40 * T.presse);
   if (mode !== 'foot') { if (T.on) abandonner(); return; }
   if (T.on) {
     couperSelfie();

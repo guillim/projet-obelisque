@@ -2,9 +2,11 @@
 // skis aux pieds, promeneurs devenus patineurs, voitures prises dans la glace, scooter des neiges à la place de la moto. Propre à chaque téléphone.
 import * as THREE from 'three';
 import { MOTO_SLOT } from '@shared/proto';
-import { A_PIED, cycle, elan, foulee, GLISSES, JUSTE, PATINS, SEMELLES, SKIS, stepFoulee, taper, type Equip } from '@shared/glisse';
+import { A_PIED, cycle, elan, foulee, GLISSES, JUSTE, PATINS, SEMELLES, SKIS, stepFoulee, taper, type Equip, type Glisse } from '@shared/glisse';
 import { depart, occupe, patineur, traineau } from '@shared/noel';
+import { DEUX_ROUES } from '@shared/deux-roues';
 import { hauteur, tapis, TIR } from '@shared/stade';
+import { rentrer } from '@shared/vitesse';
 import type { PedGo } from '@shared/peds';
 import { specX, specY } from '@shared/concert';
 import { flying } from '@shared/balloon';
@@ -36,7 +38,7 @@ let mat: Equipement | null = null, choixFin = 0, freine = 0, bruitA = 0, grelotA
 /** La carabine est dans mes mains (au stand de tir seulement) : plus sur son support. */
 let epaulee = false; export const setEpaulee = (on: boolean) => { epaulee = on; };
 const gel: { i: number; x: number; y: number; h: number }[] = [];
-const N = PED_N + 1, MOI = PED_N, phase = new Float32Array(N).map((_, i) => (i * 0.37) % 1), effort = new Float32Array(N), toupie = new Float32Array(N), lacet = new Float32Array(N), fondu = new Float32Array(N);
+const N = PED_N + 1, MOI = PED_N, phase = new Float32Array(N).map((_, i) => (i * 0.37) % 1), effort = new Float32Array(N), toupie = new Float32Array(N), lacet = new Float32Array(N), fondu = new Float32Array(N), oeuf = new Float32Array(N);
 /** Phase affichée : elle rattrape celle du jeu comme un ressort sans rebond, à chaque image. Les temps d'attente entre deux foulées et les pas de calcul ne se voient plus. */
 const vue = phase.slice(), vueV = new Float32Array(N), vueT = new Float32Array(N), RESSORT = 9;
 function suivre(k: number): number {
@@ -49,7 +51,10 @@ function suivre(k: number): number {
 export interface Tenue { tient(i: number): boolean; pose(i: number, p: Pose): boolean; skieur(i: number): boolean }
 let tenue: Tenue | null = null; export const setTenue = (t: Tenue) => { tenue = t; };
 export const F = foulee(); let jugeA = 0, jugeQ = 0, peine = 0;
-const lance = () => equip === SKIS && !epaulee && !flying(meBody.fly) && free(meBody);
+/** Course sur glace (stade.ts) : les patins avancent alors comme les skis, à coups de POUSSER, et la ronde laisse le couloir libre. */
+let course = false; export const courseGlace = (on: boolean) => { course = on; };
+const COURSE: { vmax: number; g: Glisse } = { vmax: 7, g: { pousse: 5, frotte: 0.4, carre: 8, vire: [5, 2.4], frein: 9 } };
+const enFoulee = () => equip === SKIS || (course && equip === PATINS), lance = () => enFoulee() && !epaulee && !flying(meBody.fly) && free(meBody);
 export const peutPousser = () => enNoel() && lance() && !bloque;
 /** Avant le départ d'une course, les skis attendent. */
 let bloque = false; export const bloquer = (on: boolean) => { bloque = on; };
@@ -62,6 +67,8 @@ export function pousser(): void {
 }
 /** Effort du moment pour le cœur (0 à 1) : pousser fatigue, pousser n'importe comment encore plus. */
 export const effortSkis = () => peine;
+/** En schuss (0 à 1), on récupère : la peine s'efface et le cœur redescend vite. */
+let repos = 0; export const enRepos = () => repos; export const souffler = (k: number): void => { repos = k; peine *= 1 - k * 1.6 * DT; };
 /** Anneau du bouton POUSSER : avancement de la foulée, et jugement de la dernière tape (−1 : rien à dire). */
 export const rythme = () => ({ s: F.s, juste: JUSTE, auto: F.auto, q: nowMs < jugeA ? jugeQ : -1, serie: F.serie });
 
@@ -112,7 +119,7 @@ export function patiner(): void {
     if (!pedGo[i] && crepes.hold[i] > 0 && p.wait > 0) continue;   // servi à l'instant : il reste au comptoir le temps que la crêpe passe dans sa main (B313)
     const g = GLISSES[PATINS].g, c = CONSIGNES[i], voulu = pedGo[i];
     if (voulu) { if (voulu.speed > 0) { c.fh = c.sep = c.keep = c.grimpe = c.attend = c.vrille = undefined; pedGo[i] = Object.assign(c, voulu); c.glisse = g; } continue; }
-    const q = patineur(i, t, p.st, VISEE), dx = q.x - p.st.x, dy = q.y - p.st.y, d = hypot(dx, dy); toupie[i] = q.vrille;
+    const q = patineur(i, t, p.st, VISEE); if (course) rentrer(q); const dx = q.x - p.st.x, dy = q.y - p.st.y, d = hypot(dx, dy); toupie[i] = q.vrille;
     const va = d >= 0.4 && q.v !== 0; c.dx = va ? dx / d : 0; c.dy = va ? dy / d : 0; c.speed = va ? q.v : 0; c.sep = va || undefined; c.vrille = va ? undefined : q.vrille; c.glisse = g; c.fh = c.keep = c.grimpe = c.attend = undefined; pedGo[i] = c;
   }
 }
@@ -122,7 +129,7 @@ const cfg: WalkerConfig = { speed: 0, accel: 0 };
 export function marche(): WalkerConfig {
   if (!enNoel()) return foot;
   if (equip === A_PIED) return Object.assign(cfg, SEMELLES, { glisse: null });
-  return Object.assign(cfg, { speed: GLISSES[equip].vmax, accel: foot.accel, glisse: GLISSES[equip].g, freine: 0 });
+  const q = course && equip === PATINS ? COURSE : GLISSES[equip]; cfg.speed = q.vmax; cfg.accel = foot.accel; cfg.glisse = q.g; cfg.freine = 0; return cfg;
 }
 /** Après mon pas : freinage de côté, gerbe et bruit des lames. */
 export function pasGlisse(): void {
@@ -132,8 +139,8 @@ export function pasGlisse(): void {
   else if (equip && v > 2 && nowMs > bruitA) { bruitA = nowMs + CYCLE[equip] * 450; crisse(0.1 + 0.02 * v); }
   const st = readStick(), m = Math.min(1, hypot(st.x, st.y)), k = equip ? CYCLE[equip] : 1; peine *= 1 - DT * 0.5;
   if (look.tapes) { look.tapes = 0; pousser(); }
-  if (equip !== SKIS || freine > 0.2 || bloque) reste = 0; else if (reste > 0) { const d = reste * Math.min(1, DT * 7); reste -= d; walker.vx += Math.cos(walker.h) * d; walker.vy += Math.sin(walker.h) * d; }
-  if (equip === SKIS) { stepFoulee(F, bloque || freine > 0.2 ? 0 : m, DT); effort[MOI] = freine > 0.2 ? 0 : F.force; phase[MOI] = cycle(F); }
+  if (!enFoulee() || freine > 0.2 || bloque) reste = 0; else if (reste > 0) { const d = reste * Math.min(1, DT * 7); reste -= d; walker.vx += Math.cos(walker.h) * d; walker.vy += Math.sin(walker.h) * d; }
+  if (enFoulee()) { stepFoulee(F, bloque || freine > 0.2 ? 0 : m, DT); effort[MOI] = freine > 0.2 ? 0 : F.force; phase[MOI] = cycle(F); }
   else if ((effort[MOI] = freine > 0.2 ? 0 : m, v > 0.4)) phase[MOI] = (phase[MOI] + DT / k * (0.7 + 0.3 * Math.min(1, v / 8))) % 1;
   for (let i = 0; i < PED_N; i++) { const s = pedSt[i], w = hypot(s.vx, s.vy), T = tenue?.skieur(i) ? CYCLE[2] : CYCLE[1]; if (w > 0.4) phase[i] = (phase[i] + DT / T * (0.7 + 0.35 * Math.min(1, w / 7))) % 1; effort[i] = w > 0.7 && Math.sin(nowMs * 0.0006 + i * 2.1) > -0.45 ? 1 : 0; }
   // les grelots du traîneau quand il passe près de moi
@@ -143,7 +150,7 @@ export function pasGlisse(): void {
 export function poseGlisse(i: number, p: Pose): Pose {
   if (!enNoel()) return p;
   const k = i < 0 ? MOI : i, e: Equip = i < 0 ? equip : tenue?.skieur(i) ? SKIS : PATINS; if (tenue?.pose(i, p) || !e || (p.hang ?? 0) > 0 || p.grimpe) return p;
-  p.glisse = e; p.gPhase = suivre(k); p.gPousse = effort[k];
+  oeuf[k] += ((p.schuss ?? 0) - oeuf[k]) * 0.14; p.glisse = e; p.gPhase = suivre(k); p.gPousse = effort[k];
   if (toupie[k] < 1 || i < 0) {   // le corps passe d'une jambe à l'autre : il ondule autour de sa route
     balancier(e, vue[k], fondu[k], hypot(i < 0 ? walker.vx : pedSt[i].vx, i < 0 ? walker.vy : pedSt[i].vy), BAL); const d = BAL.cote, l = BAL.lacet; p.x += Math.sin(p.h) * d; p.y -= Math.cos(p.h) * d; p.h += l; lacet[k] = l;
   } else lacet[k] = 0;
@@ -174,7 +181,8 @@ function habiller(slot: number, e: Equip, h: number, sol: number, k: number, pre
     const droite = c && !mainsSelfie.includes(slot), ha = droite ? B.hand_r : B.hand_l, av = droite ? B.lowerarm_r : B.lowerarm_l; if (!people.os(slot, ha, M, R)) continue; P.copy(R).applyMatrix4(M); people.os(slot, av, M, R); Q.copy(R).applyMatrix4(M).sub(P).normalize(); P.addScaledVector(Q, -0.075); if (c && !droite) P.addScaledVector(V.set(Math.cos(h), 0, -Math.sin(h)), 0.035);   // la main droite tient le téléphone d'un selfie : les deux bâtons dans la gauche
     const y = Math.min(1.3, Math.max(0.3, P.y - sol)), d = Math.sqrt(1.38 * 1.38 - y * y), w = batons(vue[k]), leve = 0.3 * (1 - fondu[k]) + fondu[k] * (w < 0.42 ? 0 : Math.min(1, (w - 0.42) / 0.12) * Math.min(1, (1 - w) / 0.16)) * 0.42;
     // plantés, les bâtons touchent la neige ; au retour, leurs pointes traînent en l'air derrière
-    V.set(-Math.cos(h) * d, -y * (1 - leve), Math.sin(h) * d).normalize(); mat!.poser('baton', M.compose(P, q0.setFromUnitVectors(BAS, V), UN));
+    V.set(-Math.cos(h) * d, -y * (1 - leve), Math.sin(h) * d).normalize(); if (oeuf[k] > 0.01) V.lerp(Q.set(-Math.cos(h), 0.1, Math.sin(h)), oeuf[k]).normalize();   // en schuss, serrés sous les bras
+    mat!.poser('baton', M.compose(P, q0.setFromUnitVectors(BAS, V), UN));
   }
   LAINE_K.setScalar(0.8 + 0.2 * pres);
   // les corps du paquet portent le leur (bonnets.ts, T437) ; celui-ci coiffe les corps intégrés à la page
@@ -209,8 +217,10 @@ const baliseurs: ((m: Equipement, M: THREE.Matrix4) => void)[] = []; export cons
 export const vueS = { x: 0, y: 0, h: 0, tour: false, m: new THREE.Matrix4() };
 /** Dans le looping : hauteur z, cabré p et lacet l de la piste (sans cela il restait dessiné au sol, pendant que la caméra faisait le tour). */
 export function scooterEnBoucle(z: number, p: number, l: number): void { vueS.tour = true; vueS.m.makeRotationFromEuler(E.set(0, vueS.h + l, p, 'YZX')).setPosition(vueS.x, z + 0.02, -vueS.y); }
-/** Je suis à côté d'une voiture prise dans la glace. */
-export const presGelee = () => { for (let k = 0; k < gel.length; k++) { const s = cars[gel[k].i].s; if (hypot(s.x - walker.x, s.y - walker.y) < 2.9) return true; } return false; };
+/** Je suis à côté d'une voiture, d'un scooter ou d'une moto pris dans la glace. */
+export const presGelee = () => { for (let k = 0; k < gel.length; k++) { const s = cars[gel[k].i].s; if (hypot(s.x - walker.x, s.y - walker.y) < 2.9) return true; }
+  for (const d of DEUX_ROUES) if (hypot(d.x - walker.x, d.y - walker.y) < 1.8) return true;
+  return false; };
 /** Pour les tests : personnes de la foule encore affichées sur la patinoire ou dans un objet. */
 const genants = () => { let n = 0; for (let i = 0; i < crowd.n; i++) if (!crowd.out[i] && occupe(specX(crowd, i), specY(crowd, i))) n++; return n; };
 export const etatGlisse = () => ({ equip, freine, choix: choixOuvert(), foulee: { ...F }, phase: phase[MOI], gelees: gel.length, absents: nAbsents(), genants: genants(), outils: mat ? Object.fromEntries(mat.objets.map(o => [o.name, o.count])) : null });

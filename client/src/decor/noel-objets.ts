@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { groundAt, SLAB_H } from '@shared/world';
 import { BONSHOMMES, CANNES, CHALETS, ENTREES, LANTERNES, PATINOIRE, plaques, RENNES_LIBRES, SAPIN, SAPINEAUX, SOLDATS, STAND, STATUES } from '@shared/noel';
+import { sur } from '@shared/stade';
+import { ANNEAU_GLACE, COULOIR } from '@shared/vitesse';
 import { renneDebout } from './traineau';
 import { PLAQUE_R } from '@shared/biathlon';
 import { box, colored, cyl, rng, type Part } from './outils';
@@ -228,6 +230,10 @@ function* patinoire(o: Objets): Generator<void, void> {
   for (let b = 0; b < 6; b++) { const t = (b + 0.5) * Math.PI / 3, c = Math.cos(t), s = Math.sin(t), P = (u: number, v: number): [number, number] => [c * u - s * v, s * u + c * v];
     quad(...P(8.5, 0), ...P(27, 0), 0.2, 0x7fd0ff, 0.34); for (const [u, l] of [[12.5, 3.2], [17.5, 4.4], [22.5, 3]]) for (const q of [-1, 1]) quad(...P(u, 0), ...P(u + l * 0.7, q * l * 0.75), 0.16, 0x7fd0ff, 0.3); }
   for (const [d, w, c, a] of [[29, 0.22, 0xffd28a, 0.3], [8.5, 0.16, 0x7fd0ff, 0.34]]) for (let i = 0; i < 48; i++) { const t0 = i / 48 * 6.28319, t1 = (i + 1) / 48 * 6.28319; quad(Math.cos(t0) * d, Math.sin(t0) * d, Math.cos(t1) * d, Math.sin(t1) * d, w, c, a); }
+  // le couloir du patinage de vitesse : corde rouge, bord bleu, ligne d'arrivée (shared/vitesse.ts)
+  { const V = (p: { x: number; y: number; h: number }, d: number) => new THREE.Vector3(p.x - Math.sin(p.h) * d, z, -(p.y + Math.cos(p.h) * d)), M = 64, L = ANNEAU_GLACE.L, p = { x: 0, y: 0, h: 0 }, q = { x: 0, y: 0, h: 0 };
+    for (let i = 0; i < M; i++) { sur(ANNEAU_GLACE, i / M * L, p); sur(ANNEAU_GLACE, (i + 1) / M * L, q); for (const [d, c] of [[COULOIR.demi, 0xff5a4a], [-COULOIR.demi, 0x4aa0ff]]) o.lueurs.push({ q: [V(p, d + 0.05), V(p, d - 0.05), V(q, d + 0.05), V(q, d - 0.05)], c, a: 0.5 }); }
+    sur(ANNEAU_GLACE, 0, p); sur(ANNEAU_GLACE, 0.35, q); o.lueurs.push({ q: [V(p, COULOIR.demi), V(p, -COULOIR.demi), V(q, COULOIR.demi), V(q, -COULOIR.demi)], c: 0xffe0a0, a: 0.8 }); }
 }
 
 // --- Autour de la glace : petits sapins, statues, casse-noisettes, rennes, lanternes, halte du traîneau ---

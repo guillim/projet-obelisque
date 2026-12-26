@@ -2,7 +2,7 @@
 // trottinette de T326 et les engins du parc, avec leurs cotes et leur conduite. Règles : trottinette.ts, la même pour tous.
 import { poserRonds, SCOOTER_R, type StaticShape } from './world';
 
-export const G_TROTT = 0, G_VELO = 1, G_ROSALIE = 2, G_CROSS = 3, G_QUAD = 4;
+export const G_TROTT = 0, G_VELO = 1, G_ROSALIE = 2, G_CROSS = 3, G_QUAD = 4, G_SCOOTER = 5, G_MOTO = 6;
 export interface Genre {
   nom: string; article: string;
   /** Pointe (m/s) ; accélération, frein, roue libre (m/s²) ; braquage (rad/s) à l'arrêt et à la pointe ; roulis au plus (rad, < 0 : penche dehors). */
@@ -24,6 +24,9 @@ export const GENRES: readonly Genre[] = [
   { nom: 'rosalie', article: 'la rosalie', v: 6, acc: 3, frein: 6, libre: 1.6, lent: 1.9, vite: 1.2, penche: -0.03, r: 0.85, caisse: [[0.75, 0.25], [0.75, -0.25], [-0.6, 0.25], [-0.6, -0.25]], fy: 0.04, choc: 99, lourd: true, moteur: 0, recul: 2.2, tour: 2.6 },
   { nom: 'cross', article: 'la moto-cross', v: 17, acc: 9, frein: 13, libre: 3, lent: 3.2, vite: 1.5, penche: 0.55, r: 0.45, caisse: [[0.6, 0]], fy: 0.05, choc: 8, lourd: false, moteur: 3, recul: 2.6, tour: 0 },
   { nom: 'quad', article: 'le quad', v: 14, acc: 7, frein: 12, libre: 3, lent: 2.6, vite: 1.5, penche: -0.05, r: 0.7, caisse: [[0.6, 0.15], [0.6, -0.15], [-0.45, 0.15], [-0.45, -0.15]], fy: 0.06, choc: 99, lourd: true, moteur: 4, recul: 2.6, tour: 0 },
+  // les deux-roues garés de la place (deux-roues.ts)
+  { nom: 'scooter', article: 'le scooter', v: 14, acc: 6.5, frein: 11, libre: 2.6, lent: 3, vite: 1.5, penche: 0.48, r: 0.45, caisse: [[0.6, 0]], fy: 0.07, choc: 7, lourd: false, moteur: 3, recul: 2.4, tour: 0 },
+  { nom: 'moto', article: 'la moto', v: 21, acc: 10, frein: 14, libre: 3, lent: 2.8, vite: 1.25, penche: 0.62, r: 0.45, caisse: [[0.65, 0]], fy: 0.08, choc: 8, lourd: false, moteur: 3, recul: 3, tour: 0 },
 ];
 /** Rang du genre dont la hauteur envoyée est `fy`, -1 : ce n'est pas un engin. */
 export const genreDe = (fy: number): number => GENRES.findIndex(g => Math.abs(fy - g.fy) < 0.004);

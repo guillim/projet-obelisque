@@ -737,7 +737,7 @@ export const PED_ZONES: [number, number, number, number][] = [
 //  5 deux-roues garé (T325, `shared/deux-roues.ts`) : un segment comme la barrière, couché de travers par une voiture.
 export type PropKind = 0 | 1 | 2 | 3 | 4 | 5;
 export const PK = { POST: 0, SIGNAL: 1, BORNE: 2, MUSOIR: 3, VAUBAN: 4, DEUX_ROUES: 5 } as const;
-export interface Prop { kind: PropKind; x: number; y: number; r: number; l: number; h: number; down: boolean; dx: number; dy: number; t0: number }
+export interface Prop { kind: PropKind; x: number; y: number; r: number; l: number; h: number; down: boolean; dx: number; dy: number; t0: number; /** deux-roues enfourché : ce n'est plus du mobilier (trottinette.ts) */ pris?: boolean }
 // Ralentissement d'une voiture qui couche un objet (fonte lourde, béton, feu sur son fût, barrière légère).
 export const PROP_DRAG: Record<PropKind, number> = { 0: 0.92, 1: 0.86, 2: 0.88, 3: 0.9, 4: 0.95, 5: DR_FREIN };
 // Point de l'objet le plus proche de (x, y) : son centre, ou le point le plus proche de son segment (barrière).

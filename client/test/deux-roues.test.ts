@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error module Node, absent des types du client
 import { readFileSync } from 'node:fs';
 import { DEUX_ROUES, DR_LONG, DR_MOTO, DR_R } from '@shared/deux-roues';
-import { inWorld, KNOCK_SPEED, laneDist, LANES, makeProps, offRoad, PARKED, PED_ZONES, PK, pushFromProps, SCOOTERS, staticGap, STATICS } from '@shared/world';
+import { lacher, makeDeuxRoues, makeMonture, monter, M_ROULE, pasTrott, trottProche } from '@shared/trottinette';
+import { GENRES, G_MOTO, G_SCOOTER } from '@shared/montures';
+import { makeWalker } from '@shared/walker';
+import { inWorld, KNOCK_SPEED, laneDist, LANES, makeProps, offRoad, PARKED, PED_ZONES, PK, poserRonds, pushFromProps, SCOOTERS, staticGap, STATICS } from '@shared/world';
 import { CAR_SPAWNS, COINS, spawnPoint } from '@shared/proto';
 import { OSM_KERB_DROPS, PARIS_CROSSINGS } from '@shared/marks-data';
 import { carVsProps, DEFAULT_CAR, makeCar, stepCar } from '@shared/car';
@@ -185,4 +188,22 @@ describe('T325 : rendu sans navigateur', () => {
     expect(lire('decor/mobilier.ts')).toMatch(/if \(meshes\[q\.kind\]\) falling\.push\(i\)/);
     expect(lire('decor/sol-texture.ts')).toMatch(/for \(const b of DEUX_ROUES\) for \(const \[x0, x1, hw, h\] of DR_OMBRE\) pg\(ombreVolume/);
   });
+});
+
+describe('ils se prennent (Paul, 26 déc. : « ya des motos dans lesquelles on peut pas monter »)', () => {
+  it('chacun s\'offre d\'un côté ou de l\'autre, sort de sa place et prend sa vitesse sans être jeté', () => {
+    DEUX_ROUES.forEach((d, i) => { const props = makeProps(), l = makeDeuxRoues(props), t = l[i]; expect(l.length).toBe(N); expect(t.genre).toBe(d.modele === DR_MOTO ? G_MOTO : G_SCOOTER);
+      // un marcheur poussé hors du mobilier trouve une place d'où monter
+      const pris = Array.from({ length: 16 }, (_, k) => { const s = { x: d.x + 1.1 * Math.cos(k * Math.PI / 8), y: d.y + 1.1 * Math.sin(k * Math.PI / 8) }; pushFromProps(props, s, 0.36); return trottProche(l, s.x, s.y); }); expect(pris, `${i}`).toContain(i);
+      const s = makeWalker(d.x, d.y, d.h), m = makeMonture(), a = { cars: [], props, gens: [], n: 0 }; monter(m, l, i, s.x, s.y); expect(props[base + i].down && props[base + i].pris).toBe(true);
+      let choc = 0; for (let k = 0; k < 90; k++) choc = Math.max(choc, pasTrott(m, l, s, Math.cos(d.h) * 0.6, Math.sin(d.h) * 0.6, a, 1 / 60));
+      expect(m.e, `${i}`).toBe(M_ROULE); expect(choc).toBe(0); expect(Math.hypot(s.x - d.x, s.y - d.y), `${i}`).toBeGreaterThan(1.5);
+      lacher(m, l, s, a); expect(l[i].prise).toBe(false); expect(Math.hypot(l[i].x - s.x, l[i].y - s.y)).toBeLessThan(3); poserRonds([l[i].rond], false); });
+  });
+  it('pris, il est dessiné où on le pose ; les autres ne bougent pas', () => {
+    const props = makeProps(), r = batirDeuxRoues(props, () => 0), p = r.loin.geometry.attributes.position as THREE.BufferAttribute, avant = p.array.slice();
+    props[base + 1].down = props[base + 1].pris = true; r.placer(1, -10, 12, 1, 0); r.maj(5, -10, 12); let bouges = 0, xs = 0; for (let k = 0; k < p.count; k++) if (p.getX(k) !== avant[k * 3]) { bouges++; xs += p.getX(k); }
+    expect(bouges).toBeGreaterThan(20); expect(xs / bouges).toBeCloseTo(-10, 0); expect(r.proches[1]).toBe(true); const n = p.updateRanges.length; r.placer(1, -11, 12, 1, 0); r.placer(1, -12, 12, 1, 0); expect(p.updateRanges.length).toBe(n);
+  });
+  it('la moto est la plus vive, le scooter moins, tous reconnus par les autres joueurs', () => { expect(GENRES[G_MOTO].v).toBeGreaterThan(GENRES[G_SCOOTER].v); expect(new Set(GENRES.map(g => g.fy)).size).toBe(GENRES.length); });
 });

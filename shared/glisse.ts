@@ -47,11 +47,12 @@ export const SCOOTER: CarConfig = { ...MOTO_CAR, maxSpeed: 25, accel: 13, brake:
 
 // --- Pas de patineur à skis : chaque tape lance une poussée ; en rythme, elle porte loin, trop tôt elle est perdue. ---
 /** cote : jambe qui glisse (0 droite, 1 gauche) ; s : avancement de la foulée (0 à 1, 1 : fini, on glisse) ; attente : temps passé à glisser. */
-export interface Foulee { cote: 0 | 1; s: number; duree: number; attente: number; suivante: boolean; auto: boolean; force: number; serie: number; q: number }
-export const foulee = (): Foulee => ({ cote: 0, s: 1, duree: 0.64, attente: 9, suivante: false, auto: false, force: 0, serie: 0, q: 0 });
+/** `cadence` : part de la durée d'une foulée ; en montée raide les pas se font courts et rapides. */
+export interface Foulee { cadence: number; cote: 0 | 1; s: number; duree: number; attente: number; suivante: boolean; auto: boolean; force: number; serie: number; q: number }
+export const foulee = (): Foulee => ({ cadence: 1, cote: 0, s: 1, duree: 0.64, attente: 9, suivante: false, auto: false, force: 0, serie: 0, q: 0 });
 /** Durée d'une foulée tapée, d'une foulée tranquille (s) ; début de la bonne fenêtre ; élan d'une poussée (m/s) et vitesse où elle ne porte plus. */
 export const FOULEE = 0.64, TRANQUILLE = 0.92, JUSTE = 0.7, ELAN_SKI = 2.3, POINTE_SKI = 14;
-const partir = (f: Foulee, auto: boolean) => { f.cote = f.cote ? 0 : 1; f.s = 0; f.duree = auto ? TRANQUILLE : FOULEE; f.auto = auto; f.attente = 0; f.suivante = false; f.force = auto ? 0.6 : 1; };
+const partir = (f: Foulee, auto: boolean) => { f.cote = f.cote ? 0 : 1; f.s = 0; f.duree = (auto ? TRANQUILLE : FOULEE) * f.cadence; f.auto = auto; f.attente = 0; f.suivante = false; f.force = auto ? 0.6 : 1; };
 /** Une tape : rend la qualité de la poussée (1 en rythme, presque rien trop tôt ou en double). */
 export function taper(f: Foulee): number {
   let q = 1;
@@ -60,8 +61,12 @@ export function taper(f: Foulee): number {
 }
 /** Vitesse où une poussée ne porte plus : elle monte à chaque poussée parfaite d'affilée (Paul, 25 déc.). */
 export const pointe = (serie: number) => POINTE_SKI + 0.5 * serie;
+/** Cadence dans une pente p : la foulée raccourcit jusqu'aux deux tiers dans une vraie côte (Paul, 26 déc.). */
+export const cadence = (p: number) => 1 - 0.36 * Math.max(0, Math.min(1, (p - 0.08) / 0.1));
+/** Ce qu'une foulée de cette cadence donne : un peu moins par poussée, plus par seconde. */
+export const portee = (c: number) => 1 - 0.7 * (1 - c);
 /** Vitesse gagnée par une poussée de qualité q quand on va à v ; la régularité paie. */
-export const elan = (f: Foulee, q: number, v: number) => ELAN_SKI * q * (1 + 0.035 * f.serie) * Math.max(0, 1 - v / pointe(f.serie));
+export const elan = (f: Foulee, q: number, v: number) => ELAN_SKI * portee(f.cadence) * q * (1 + 0.035 * f.serie) * Math.max(0, 1 - v / pointe(f.serie));
 /** Avance la foulée ; gaz : joystick poussé (0 à 1), qui entretient seul un pas tranquille. */
 export function stepFoulee(f: Foulee, gaz: number, dt: number): void {
   if (f.s < 1) { f.s = Math.min(1, f.s + dt / f.duree); if (f.s === 1 && f.suivante) partir(f, false); return; }

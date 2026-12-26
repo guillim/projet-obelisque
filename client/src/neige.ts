@@ -81,9 +81,10 @@ export const GLACE_SOL = `
 	}
 #endif
 `;
-/** Copie d'un matériau où la neige ne prend pas, avec le même programme. */
+/** Copie d'un matériau où la neige ne prend pas, avec le même programme. Née pendant que son modèle portait la variante tramée (decor/devant.ts), elle
+ *  la gardait pour toujours : elle part de l'ordinaire et suit la règle pour son compte. */
 export function nu<M extends THREE.Material>(m: M): M {
-  const c = m.clone() as M, avant = m.onBeforeCompile, cle = m.customProgramCacheKey(); c.onBeforeCompile = (sh, r) => { avant.call(m, sh, r); sansNeige(sh); }; c.customProgramCacheKey = () => cle; c.userData.nue = true; return c;
+  const c = m.clone() as M, avant = m.onBeforeCompile, cle = m.customProgramCacheKey().replace('|devant1', '|devant'); c.userData.trame = false; c.onBeforeCompile = (sh, r) => { avant.call(c, sh, r); sansNeige(sh); }; c.customProgramCacheKey = () => cle; c.userData.nue = true; return c;
 }
 
 // --- Passer d'une variante à l'autre ---

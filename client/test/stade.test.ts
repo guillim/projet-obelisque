@@ -1,8 +1,10 @@
 // Stade de biathlon des Tuileries enneigées (shared/stade.ts) : relief, tracés, épreuves, adversaires ; sans rendu.
 import { describe, expect, it } from 'vitest';
-import { ADVERSAIRES, AIRE_STADE, ANNEAU, aspiration, avancer, BUTTES, chemin, coureur, DEMI, ecart, EPREUVES, finirTir, frotte, grille, hauteur, mettreEnPiste, pente, poserRival, pression, projeter, relief, rival, S_TIR, SOL, stepRival, sur, tapis, TIR, TRACES, voler, type Coureur, type Epreuve, type Rival, type Saut } from '@shared/stade';
-import { STAND } from '@shared/noel';
-import { flottement } from '@shared/biathlon';
+import { ADVERSAIRES, AIRE_STADE, ANNEAU, aspiration, avancer, BUTTES, chemin, coureur, DEMI, ecart, EPREUVES, finirTir, frotte, grille, hauteur, mettreEnPiste, pente, poserRival, pression, projeter, relief, rival, S_TIR, SOL, sortieTir, stepRival, sur, tapis, TIR, TRACES, voler, type Coureur, type Epreuve, type Rival, type Saut } from '@shared/stade';
+import { cerclesNoel, STAND, surGlace } from '@shared/noel';
+import { cadence } from '@shared/glisse';
+import { ANNEAU_GLACE, chasse, COULOIR, grilleGlace, PATINEURS, rentrer, VITESSE } from '@shared/vitesse';
+import { flottement, pouls } from '@shared/biathlon';
 
 const DT = 1 / 60, hasard = (g: number) => () => { g = (g * 16807) % 2147483647; return g / 2147483647; };
 const dedans = (x: number, y: number, m = 0) => AIRE_STADE.some(([a, b, w, h]) => Math.abs(x - a) <= w - m && Math.abs(y - b) <= h - m);
@@ -70,7 +72,7 @@ describe('mass start', () => {
     const gagnants = new Set<string>();
     for (const g of [7, 99, 1234, 777, 31]) { const m = massStart(g), T = m.R.map(r => r.total).sort((a, b) => a - b); gagnants.add(m.R.find(r => r.total === T[0])!.p.nom);
       expect(m.R.every(r => r.ph === 'fini')).toBe(true); expect(m.tirs).toBe(140); expect(m.dehors).toBe(0); expect(m.saut).toBeLessThan(0.6); expect(m.aspire).toBeGreaterThan(200); expect(m.meneurs).toBeGreaterThan(1); expect(m.vmax).toBeLessThan(17); expect(m.contact / m.n).toBeLessThan(0.35);
-      expect(T[0]).toBeGreaterThan(170); expect(T[0]).toBeLessThan(330); expect(T[6] - T[0]).toBeLessThan(75); if (g === 7) console.log(m.R.map(r => `${r.p.nom} ${r.total.toFixed(1)} (${r.fautes})`).join(', '), 'vmax', m.vmax.toFixed(1), 'contact', m.contact, 'saut', m.saut.toFixed(2)); }
+      expect(T[0]).toBeGreaterThan(155); expect(T[0]).toBeLessThan(330); expect(T[6] - T[0]).toBeLessThan(75); if (g === 7) console.log(m.R.map(r => `${r.p.nom} ${r.total.toFixed(1)} (${r.fautes})`).join(', '), 'vmax', m.vmax.toFixed(1), 'contact', m.contact, 'saut', m.saut.toFixed(2)); }
     expect(gagnants.size).toBeGreaterThan(1);
   });
   it('pression : au dernier tir seulement, si quelqu’un est là, et de balle en balle ; moitié moins juste avant', () => {
@@ -84,4 +86,45 @@ describe('mass start', () => {
   });
   it('même tirage, même course', () => { const a = massStart(5), b = massStart(5); expect(a.R.map(r => r.total)).toEqual(b.R.map(r => r.total)); });
   it('la grille : huit places distinctes derrière la ligne', () => { const s = new Set<string>(); for (let k = 0; k < 8; k++) { const q = grille(k); expect(q.recul).toBeGreaterThan(0); expect(Math.abs(q.d)).toBeLessThan(DEMI); s.add(q.recul + ',' + q.d); } expect(s.size).toBe(8); });
+});
+
+describe('patinage de vitesse', () => {
+  const course = (g: number) => {
+    const R = PATINEURS.map((_, i) => { const r = rival(i, PATINEURS), q = grilleGlace(i + 1); mettreEnPiste(r, q.recul); r.d = q.d; poserRival(r, VITESSE); return r; }), T = hasard(g), V = R.map(() => ({ ph: 'ski' as Rival['ph'], m: 0, d: 0, v: 0 }));
+    let n = 0, dehors = 0, contact = 0, saut = 0;
+    while (R.some(r => r.ph !== 'fini') && n++ < 60 * 200) {
+      R.forEach((r, k) => { V[k].ph = r.ph; V[k].m = chemin(r, VITESSE); V[k].d = r.d; V[k].v = r.v; });
+      R.forEach((r, k) => { const x = r.x, y = r.y; stepRival(r, VITESSE, V, k, T, DT); saut = Math.max(saut, Math.hypot(r.x - x, r.y - y)); if (r.ph === 'ski' && !surGlace(r.x, r.y)) dehors++; });
+      for (let i = 0; i < R.length; i++) for (let j = 0; j < i; j++) if (R[i].ph === 'ski' && R[j].ph === 'ski' && Math.hypot(R[i].x - R[j].x, R[i].y - R[j].y) < 0.45) contact++;
+    }
+    return { R, dehors, contact, saut };
+  };
+  it('l’anneau tient sur la glace, sans croiser un obstacle, et la grille aussi', () => {
+    expect(ANNEAU_GLACE.L).toBeGreaterThan(140); expect(ANNEAU_GLACE.L).toBeLessThan(165);
+    for (let s = 0; s < ANNEAU_GLACE.L; s += 0.5) { const p = sur(ANNEAU_GLACE, s); for (const d of [-COULOIR.demi, 0, COULOIR.demi]) { const x = p.x - Math.sin(p.h) * d, y = p.y + Math.cos(p.h) * d; expect(surGlace(x, y), `${s}`).toBe(true);
+      for (const c of cerclesNoel()) expect(Math.hypot(c.x - x, c.y - y) - c.r, `${s} ${d}`).toBeGreaterThan(0.3); } }
+    const vus = new Set<string>(); for (let k = 0; k < 5; k++) { const q = grilleGlace(k); expect(Math.abs(q.d)).toBeLessThan(COULOIR.demi); vus.add(`${q.recul} ${q.d}`); } expect(vus.size).toBe(5);
+  });
+  it('quatre patineurs finissent leurs quatre tours sur la glace, groupés, sans se traverser', () => {
+    const gagnants = new Set<string>();
+    for (const g of [7, 99, 1234, 777, 31, 5]) { const m = course(g), T = m.R.map(r => r.total); gagnants.add(m.R[T.indexOf(Math.min(...T))].p.nom);
+      expect(m.dehors).toBe(0); expect(m.contact).toBeLessThan(30); expect(m.saut).toBeLessThan(0.35); expect(Math.min(...T)).toBeGreaterThan(45); expect(Math.max(...T)).toBeLessThan(75); expect(Math.max(...T) - Math.min(...T)).toBeLessThan(6); }
+    expect(gagnants.size).toBeGreaterThan(1);
+  });
+  it('trop vite dans la courbe, on est déporté ; penché à la corde, moins', () => {
+    const k = 1 / 13; expect(chasse(9, k, 0)).toBe(0); expect(chasse(14, k, 0)).toBeGreaterThan(1); expect(chasse(14, k, 1)).toBeLessThan(chasse(14, k, 0)); expect(chasse(14, 0, 0)).toBe(0);
+  });
+  it('pendant la course, les autres patineurs restent à l’intérieur du couloir', () => {
+    for (let a = 0; a < 6.28; a += 0.1) { const q = { x: 21 * Math.cos(a), y: 31 * Math.sin(a) }; rentrer(q); expect(Math.hypot(q.x / COULOIR.rx, q.y / COULOIR.ry)).toBeLessThan(0.92); const c = { x: q.x * 0.5, y: q.y * 0.5 }; rentrer(c); expect(c.x).toBe(q.x * 0.5); }
+  });
+});
+describe('relief : bosses, foulée et sortie du tir', () => {
+  it('en montée, la foulée se raccourcit et s’accélère ; en schuss, le cœur redescend plus vite', () => {
+    expect(cadence(0)).toBe(1); expect(cadence(0.18)).toBeCloseTo(0.64, 2); expect(cadence(0.13)).toBeLessThan(1);
+    const suit = (schuss: number) => { let p = 170; for (let t = 0; t < 4; t += DT) p = pouls(p, 0.4, DT, schuss); return p; }; expect(suit(1)).toBeLessThan(suit(0) - 15);
+  });
+  it('le couloir de sortie part du tapis et rejoint la piste en douceur, sans virage sec', () => {
+    for (const e of EPREUVES) for (let k = 0; k < 8; k++) { const t = sortieTir(e, tapis(k), false), n = t.pts.length; expect(t.L).toBeGreaterThan(14); expect(t.L).toBeLessThan(24); const f = t.pts[n - 1], q = sur(TRACES[e.trace], tapis(k) - 160 + 16); expect(Math.hypot(f.x - q.x, f.y - q.y)).toBeLessThan(0.2);
+      for (let i = 1; i < n; i++) expect(Math.abs(t.pts[i].h - t.pts[i - 1].h) / (t.L / (n - 1)), `${e.id} ${k}`).toBeLessThan(0.14); }
+  });
 });

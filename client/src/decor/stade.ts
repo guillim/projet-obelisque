@@ -39,9 +39,11 @@ function sapinet(l: Part[], x: number, y: number, H: number, r: () => number): v
   const z = hauteur(x, y) - 0.1, a = r() * 6; l.push([cyl(0.09 * H / 4, 0.13 * H / 4, H * 0.25, 5, x, z + H * 0.1, -y), 0x3a281a]);
   for (let k = 0; k < 4; k++) { const u = k / 4, R = H * 0.27 * (1 - u * 0.78), h = H * 0.36, b = z + H * (0.16 + 0.2 * k); l.push([cone(R, h, 7).rotateY(a + k).translate(x, b + h / 2, -y), 0x1c4a33]); }
 }
+/** Le manteau et les pistes sont du sol, même en relief : la règle qui dégage le joueur (devant.ts) les trouait au premier plan et montrait le sable du jardin. */
+const auSol = <M extends THREE.Material>(m: M): M => { m.userData.devant = false; m.userData.trame = false; return m; };
 /** Le stade entier, par morceaux ; ajoute ses lampes et ses lueurs à celles de Noël. */
 export function* construireStade(o: Objets): Generator<void, Stade> {
-  const sol = nu(basinMat), abords = nu(basinMat), objets: THREE.Mesh[] = [], solides: Stade['solides'] = [], r = rng(77); abords.polygonOffset = true; abords.polygonOffsetFactor = abords.polygonOffsetUnits = -1; sol.polygonOffset = true; sol.polygonOffsetFactor = sol.polygonOffsetUnits = -2;
+  const sol = auSol(nu(basinMat)), abords = auSol(nu(basinMat)), objets: THREE.Mesh[] = [], solides: Stade['solides'] = [], r = rng(77); abords.polygonOffset = true; abords.polygonOffsetFactor = abords.polygonOffsetUnits = -1; sol.polygonOffset = true; sol.polygonOffsetFactor = sol.polygonOffsetUnits = -2;
   const ajouter = (nom: string, g: THREE.BufferGeometry, m: THREE.Material) => { const q = new THREE.Mesh(g, m); q.name = 'noel-stade-' + nom; q.matrixAutoUpdate = false; objets.push(q); return q; };
   // la neige, en quatre pièces : hors champ, chacune ne coûte rien
   const [, G, A] = AIRE_STADE; for (const s of [-1, 1]) { ajouter('neige', manteau([G[0], G[1] + s * G[3] / 2, G[2], G[3] / 2], 2.2), sol); yield; }

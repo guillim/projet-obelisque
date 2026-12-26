@@ -106,7 +106,7 @@ const geoSphere = (im: THREE.InstancedMesh) => { im.geometry.computeBoundingSphe
 /** Construit le matériel, une pièce par morceau. */
 export function* construireEquipement(vernis: THREE.Material): Generator<void, Equipement> {
   const brillant = nu(vernis), tricot = nu(vcFlat), m = {} as Record<Outil, THREE.InstancedMesh>, C = new THREE.Color();
-  for (const [nom, geo, n] of PIECES) { const im = new THREE.InstancedMesh(geo(), nom === 'gangue' ? vcSmooth : TEINT.has(nom) ? tricot : brillant, n); im.name = 'noel-' + nom; im.count = 0; im.frustumCulled = nom === 'scooter'; if (im.frustumCulled) { geoSphere(im); } im.castShadow = nom === 'scooter'; if (TEINT.has(nom)) im.setColorAt(0, C.set(0xffffff)); m[nom] = im; yield; }
+  for (const [nom, geo, n] of PIECES) { const im = new THREE.InstancedMesh(geo(), nom === 'gangue' ? vcSmooth : TEINT.has(nom) ? tricot : brillant, n); im.name = 'noel-' + nom; im.userData.devant = false; im.count = 0; im.frustumCulled = nom === 'scooter'; if (im.frustumCulled) { geoSphere(im); } im.castShadow = nom === 'scooter'; if (TEINT.has(nom)) im.setColorAt(0, C.set(0xffffff)); m[nom] = im; yield; }
   const tous = Object.values(m);
   return { objets: tous, debut() { for (let i = 0; i < tous.length; i++) tous[i].count = 0; }, compte: o => m[o].count, ombre(on) { m.scooter.castShadow = on; },
     poser(o, x, teinte = 0xffffff) { const im = m[o]; if (im.count >= im.instanceMatrix.count) return; if (im.instanceColor) { C.setHex(teinte); if (o === 'chevron') C.multiplyScalar(2.6); im.setColorAt(im.count, C); } im.setMatrixAt(im.count++, x); if (im.frustumCulled) im.boundingSphere!.copy(im.geometry.boundingSphere!).applyMatrix4(x); },   // un seul exemplaire : hors champ, il ne coûte rien
