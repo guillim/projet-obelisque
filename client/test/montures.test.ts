@@ -93,7 +93,7 @@ it('la moto-cross jette à terre contre un mur pris vite, pas au pas', () => {
 });
 
 describe('la pose en selle, sur les dix corps', () => {
-  let b: Banc; beforeAll(async () => { b = await banc(2); }, 60_000);
+  let b: Banc; beforeAll(async () => { b = await banc(2); });
   it.each([1, 2, 3, 4])('genre %i : bassin sur la selle, mains aux poignées, pieds sur les pédales ou les repose-pieds', genre => {
     const s = SELLES[genre]!, os = (k: number) => [b.J[k * 3], b.J[k * 3 + 1], b.J[k * 3 + 2]], pire = { main: 0, pied: 0, bassin: 0 };
     for (let pf = 0; pf < 10; pf++) for (const ph of [0, 1.3, 2.9, 4.4]) {

@@ -20,5 +20,5 @@ describe('poids de ce qui se charge après le début du jeu (T303)', () => {
     // la mesure compte bien une compression : ces fichiers sont du texte en base64, qui ne tombe jamais sous les trois quarts de
     // sa taille ni au-dessus d'elle ; une mesure qui lirait autre chose (dossier vide, fichiers déjà compressés) sort de là
     expect(gzip / brut).toBeGreaterThan(0.5); expect(gzip / brut).toBeLessThan(0.8);
-  }, 60000);
+  });
 });

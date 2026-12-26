@@ -218,7 +218,7 @@ describe('moteur', () => {
     pasZones(t += DT, 0, 0, 0, 0, false, true, 0); expect(scene.children.length).toBe(avant);
     expect(scene.getObjectByName('royale-murs').visible).toBe(true);
     vi.unstubAllGlobals();
-  }, 20000);
+  });
   it('T288 : dans la rue, ce que ses murs cachent de la place sort de la couche dessinée, et y revient', async () => {
     const R = ZONES[0], scene = place(), camera = new THREE.PerspectiveCamera();
     const piece = (nom, x, y, h) => { const m = new THREE.Mesh(new THREE.BoxGeometry(4, h, 4).translate(0, h / 2, 0), new THREE.MeshBasicMaterial()); m.name = nom; m.position.set(x, 0, -y); scene.add(m); return m; };
@@ -250,7 +250,7 @@ describe('moteur', () => {
     await jouer(0, 0, 2, true);
     expect(etatZones()[0].etat).toBe('repos'); expect(vues()).toEqual([true, true, true, true]); expect(ecranZones()).toEqual({ on: true, fixes: 0, hors: 0 });
     vi.unstubAllGlobals();
-  }, 20000);
+  });
 });
 
 describe('T288 : paliers du voile de la place vue du jardin (T283)', () => {
