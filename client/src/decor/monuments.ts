@@ -33,13 +33,17 @@ export function obelisque(d: Decor): void {
   add(colored([[box(9.2, 0.5, 9.2, 0, 0.25, 0), 0xb4b0a6], [box(8, 0.5, 8, 0, 0.75, 0), 0xc2beb3], [box(4.6, 0.5, 4.6, 0, 5.45, 0), 0x9d9a94], [box(4.3, 0.12, 4.3, 0, 5.14, 0), 0x8a8782], [box(2.62, 0.2, 2.62, 0, 5.8, 0), 0xd8d6cf]]), vcStone);
   // Piédestal de granit gris : schémas de l'érection et inscriptions dorés (or métallique via le masque rugosité/métal)
   const ped = pedestalTextures();
-  add(pedestalBox(4.1, 4.2), new THREE.MeshStandardMaterial({ map: ped.map, roughnessMap: ped.orm, metalnessMap: ped.orm, roughness: 1, metalness: 1, envMapIntensity: 1.4 }), 0, 3.1, 0);
+  const caches = [add(pedestalBox(4.1, 4.2), new THREE.MeshStandardMaterial({ map: ped.map, roughnessMap: ped.orm, metalnessMap: ped.orm, roughness: 1, metalness: 1, envMapIntensity: 1.4 }), 0, 3.1, 0)];
   // fût de granit rose : signes abstraits en creux (ombre et arête claire peintes), cartouches, épaufrures et coulures (T7)
-  add(new THREE.CylinderGeometry(1.08, 1.78, 22, 4, 1, true), lam(0xffffff, { map: obeliskTexture() }), 0, 16.7, 0, Math.PI / 4);
+  caches.push(add(new THREE.CylinderGeometry(1.08, 1.78, 22, 4, 1, true), lam(0xffffff, { map: obeliskTexture() }), 0, 16.7, 0, Math.PI / 4));
   // Pyramidion et pointe dorés, grille basse noire à pointes et palmettes dorées : un seul maillage
-  add(obeliskMetal(), vcMetal);
+  caches.push(add(obeliskMetal(), vcMetal));
+  sapin = on => { for (const m of caches) m.visible = !on; };
 }
 
+let sapin: ((on: boolean) => void) | null = null;
+/** Nuit du festival : le piédestal, le fût et le pyramidion s'effacent, le grand sapin (decor/festival.ts) prend leur place sur les marches. */
+export const obelisqueNuit = (on: boolean) => sapin?.(on);
 let gel: ((on: boolean) => void) | null = null;
 /** Monde de Noël : l'eau des fontaines prise en glace, nappes et houle arrêtées. */
 export const geler = (on: boolean) => gel?.(on);
