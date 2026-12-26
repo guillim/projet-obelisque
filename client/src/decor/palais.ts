@@ -1,5 +1,5 @@
 // Palais nord (T7, T38, T48) : textures des façades, arcades et loggia, relief proche par paliers avec hystérésis, rue Royale, drapeaux.
-import { trierInstances } from './fenetre';
+import { fenetrer, trierInstances } from './fenetre';
 import * as THREE from 'three';
 import { ROYALE_MURS } from '@shared/zones';
 import { ROYALE_HAUT, ROYALE_LOIN_DOS, ROYALE_LOIN_EST, ROYALE_PIERRE, ROYALE_REBOND, ROYALE_RENVOI } from '../lointain';
@@ -245,6 +245,13 @@ export function materiauxPalais(d: Decor): void {
 /** T260 : hauteur de la tuile des rues (24 m, un étage tous les 82 px sur 512) que les murs lointains de la rue Royale sautent au sud du carrefour. */
 export const ROYALE_SAUT = 24 * 82 / 512;
 
+/** Indices de la colonne de `palais` à un pan sur deux : fût (14 pans de 3 étages, `futColonne`), les deux dés entiers, échine (14 pans). Sommets `n`, non partagés. */
+export function colonneLegere(n: number): number[] {
+  const l: number[] = [], fin = n - 14 * 6, pan = (o: number, pas: number, droite: readonly boolean[]) => { for (let k = 0; k < 14; k += 2) for (let c = 0; c < 6; c++) l.push(o + (droite[c] ? k + 1 : k) * pas + c); };
+  for (let v = 0; v < 3; v++) pan(v * 6, 18, [false, false, true, false, true, true]);
+  for (let k = 14 * 18; k < fin; k++) l.push(k);
+  pan(fin, 6, [false, false, true, false, true, true]); return l;
+}
 export function palais(d: Decor): void {
   const { add, inst, lods } = d;
   const { tex, orm, slate } = d.pal;
@@ -292,6 +299,9 @@ export function palais(d: Decor): void {
     for (let x = -30.25; x <= 30.25; x += 5.5) cols.push(T(cx + x, 7.2, zF - 1.0));
   }
   trierInstances(inst(colGeo, vcSmoothP, cols));   // T391
+  // T432 : au-delà de 90 m de la façade, un pan sur deux du fût et de l'échine (7 cm d'écart au plus, un pixel en fait 12 à 17)
+  { const n = colGeo.attributes.position.count, tout = Array.from({ length: n }, (_, k) => k), leger = colonneLegere(n); colGeo.setIndex([...tout, ...leger]); colGeo.setDrawRange(0, n); let loin = false;
+    lods.push((_px, py) => { const v = OSM_REF.north.facadeY - py; loin = v > 90 + (loin ? -2.5 : 2.5); colGeo.setDrawRange(loin ? n : 0, loin ? leger.length : n); }); }
   // T271 : flanc du palais ouest sur la rue Royale, dos au soleil : la rue ensoleillée d'en face l'éclaire comme les murs qui le
   // prolongent (`ROYALE_RENVOI`). Mêmes faces que l'arcade et le pavillon, reposées 2 cm devant, sur les mêmes programmes. L'entablement
   // et les corniches gardent leur ombre froide : ils sont vus sur le ciel.
@@ -322,7 +332,7 @@ export function palais(d: Decor): void {
   const nA = parts[0].reduce((n, g) => n + g.attributes.position.count, 0), HYST = 2.5; let in45 = false, in30 = false;
   const frames = add(suivreCouleurs(mergeGeometries(parts.flat())!, m => mergeGeometries(morceaux(relief(m), m).flat())!), vcFlatP);
   frames.renderOrder = -1;   // dessinés avant la loggia vitrée : le test de profondeur lui épargne les pixels qu'ils couvrent
-  frames.name = 't48-relief';
+  frames.name = 't48-relief'; fenetrer(frames, [nA]);   // T432
   // Balustrades à part : elles montent du sol de la loggia en 3 m de marche (de 25 à 22 m du plan de façade : hauteur × montée dans le
   // vertex shader) au lieu de surgir d'un coup ; à 30 m elles coûtaient 6,6 % d'image sur la vue marine-biais. +1 draw call de près.
   const montee = { value: 0 }, balM = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -331,7 +341,7 @@ export function palais(d: Decor): void {
   balM.customProgramCacheKey = () => 't48-montee';
   // (sans le calcaire photo T52 : sur des balustres de 12 cm il ne se lit pas à la caméra du jeu et coûtait une lecture par pixel)
   const balMesh = add(mergeGeometries(rel.map(r => r.balustres))!, aoSol(balM));
-  balMesh.name = 't48-balustres'; balMesh.renderOrder = -1; balMesh.userData.montee = montee;
+  balMesh.name = 't48-balustres'; balMesh.renderOrder = -1; balMesh.userData.montee = montee; fenetrer(balMesh, [], 7.33);
   lods.push((_px, py) => { const d = OSM_REF.north.facadeY - py;
     in45 = d < 45 + (in45 ? HYST : 0); in30 = d < 30 + (in30 ? HYST : 0);
     frames.visible = arcPres.visible = in45; for (const m of arcLoin) m.visible = !in45;

@@ -22,7 +22,7 @@ function lire(i: number): Soi {
   const { pos, bi, bw } = b.P.maillage(i), nv = pos.length / 3, dom = new Uint8Array(nv), av: number[][] = [[], []], ma: number[][] = [[], []], tri: number[] = [];
   for (let s = 0; s < nv; s++) { let m = 0; for (let j = 0; j < 4; j++) if (bw[s * 4 + j] > m) { m = bw[s * 4 + j]; dom[s] = bi[s * 4 + j]; } }
   b.S.traverse(o => { const me = o as THREE.Mesh; if (tri.length || !me.isMesh || me.geometry.getAttribute('position')?.array !== pos) return;
-    const x = me.geometry.index!.array; for (let k = 0; k < x.length; k += 3) if (![x[k], x[k + 1], x[k + 2]].some(v => BRAS.has(dom[v]))) tri.push(x[k], x[k + 1], x[k + 2]); });
+    const x = me.geometry.index!.array, R = me.geometry.drawRange, fin = Math.min(x.length, R.start + R.count); for (let k = R.start; k < fin; k += 3) if (![x[k], x[k + 1], x[k + 2]].some(v => BRAS.has(dom[v]))) tri.push(x[k], x[k + 1], x[k + 2]); });
   const vus = new Set<string>();
   for (let s = 0; s < nv; s++) for (const e of [0, 1]) for (const [L, O] of [[av, AVANT], [ma, MAINS]] as const) if (dom[s] === O[e]) { const k = [0, 1, 2].map(a => Math.round(pos[s * 3 + a] * 100)).join(); if (!vus.has(k)) { vus.add(k); L[e].push(s); } }
   return { pos, bi, bw, dom, R: b.P.gabarit(i)!.R, tri: Uint32Array.from(tri), av, ma, i, m: new Float32Array(pos.length) };

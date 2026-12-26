@@ -1,4 +1,5 @@
 // Monuments : obélisque, fontaines (eau, nappes, embruns), guérites et statues, balustrades des anciens fossés.
+import { fenetrer, trierInstances } from './fenetre';
 import * as THREE from 'three';
 import { BALUSTRADES, groundAt, SLAB_H, STATICS } from '@shared/world';
 import { basinMat, box, canvasTex, colored, lam, T, vcStone } from './outils';
@@ -6,7 +7,7 @@ import { pierreAuSoleil, pierreSansSoleil } from '../soleil';
 import { CLE_ARCADES, hdMurShader } from '../hd';
 import { aoSol } from '../contact';
 import { balusterPanels, balusterTexture, grimeMaterial, setSoot } from '../saison';
-import { basinGeo, curtainGeo, curtainTexture, peindreNappe, fountainMetal, obeliskMetal, pavilionStatue, pedestalBox, pedestalTextures, waterGeo } from '../ornements';
+import { basinGeo, curtainGeo, curtainTexture, peindreNappe, fountainMetal, obeliskMetal, pavilionStatue, pedestalBox, pedestalTextures, TRES_LOIN, TRES_MARGE, waterGeo } from '../ornements';
 import { hdMonu } from '../hd';
 import { effacer } from './efface';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -87,7 +88,7 @@ export function fontaines(d: Decor): void {
     curtains.push(curtainGeo(FS).translate(f.x, 0, -f.y));
   }
   // figures sculptées de près (≤ 20 m du centre du bassin, ~10 m du bord), figures simples au-delà : toujours deux draw calls pour les deux fontaines (T7)
-  lodSet(fMetal.near, fMetal.far, fountains.map(f => T(f.x, 0, -f.y, 0)), 20, undefined, undefined, true);
+  lodSet(fMetal.near, fMetal.far, fountains.map(f => T(f.x, 0, -f.y, 0)), 20, undefined, undefined, { geo: fMetal.tres, R: TRES_LOIN, marge: TRES_MARGE });
   const fall = curtainTexture(); fall.name = 'nappe-fontaine';
   // T261 : nommé, le matériau des nappes sert au jet d'un bassin dans le paquet d'une zone (docs/domaines/zones.md)
   const nappeMat = new THREE.MeshBasicMaterial({ map: fall, color: 0xe4f0f2, transparent: true, depthWrite: false, side: THREE.DoubleSide }); nappeMat.name = 'nappe-eau';
@@ -161,7 +162,7 @@ export function guerites(d: Decor): void {
   // de visée la traverse (`efface.ts`) ; sur le matériau lui-même, les huit guérites le partagent : aucun programme de plus.
   // T52 : calcaire photo
   const pavMat = hdMonu(effacer(grimeMaterial({ vertexColors: true, flatShading: true }, [5.18, 5.68], 0.75, 'pav', 0.45), 0, EFFACE_GUERITE[0], EFFACE_GUERITE[1]));
-  inst(pav, pavMat, pavM).name = 'd5-guerites';
+  const guer = inst(pav, pavMat, pavM); guer.name = 'd5-guerites'; trierInstances(guer);   // T432 : avec la suie de chacune
   // figure assise drapée et couronnée sur bloc à feuillage : allégorie modelée à moins de 18 m (on la voit alors d'en bas, de près), figure simple au-delà (T7) ;
   // statues restaurées claires, les autres noircies (couleur d'instance)
   lodSet(() => pavilionStatue(true), pavilionStatue(), pavM, 18, pavS.map(p => new THREE.Color().setScalar(restored(p.x, p.y) ? 1.12 : 0.3)), [0, EFFACE_GUERITE[0], ...EFFACE_GUERITE[1]]);
@@ -184,7 +185,7 @@ export function balustrades(d: Decor): void {
     const pn = balusterPanels(len, 0.36 + y0, 0.87 + y0), cc = new Float32Array(pn.attributes.position.count * 3).fill(1);
     pn.setAttribute('color', new THREE.BufferAttribute(cc, 3)); balPanels.push(setSoot(pn.rotateY(ry).translate(x, 0, -y), soot, i * 5.3));
   });
-  add(mergeGeometries(balStone)!, hdMonu(grimeMaterial({ vertexColors: true, flatShading: true }, [0.92 + SLAB_H, 0.82 + SLAB_H], 0.3, 'bal'))).name = 'd5-balpierre';
+  const pierre = add(mergeGeometries(balStone)!, hdMonu(grimeMaterial({ vertexColors: true, flatShading: true }, [0.92 + SLAB_H, 0.82 + SLAB_H], 0.3, 'bal'))); pierre.name = 'd5-balpierre'; fenetrer(pierre);   // T432
   add(mergeGeometries(balPanels)!, grimeMaterial({ vertexColors: true, map: balusterTexture(), alphaTest: 0.5, side: THREE.DoubleSide }, [0.92 + SLAB_H], 0.3, 'balp')).name = 'd5-balustres';
 }
 
