@@ -5,7 +5,7 @@ import { elargir, fenetrer } from './fenetre';
 import * as THREE from 'three';
 import { groundAt, ouvrirZone, fermerZone, poserRelief, STATICS } from '@shared/world';
 import { boiteAire } from '@shared/zones';
-import { AIRE_STADE, hauteur } from '@shared/stade';
+import { AIRE_STADE, arbreGene, hauteur } from '@shared/stade';
 import { construireStade } from './stade';
 import { CHALET_R, cerclesNoel, SAPIN, traineau } from '@shared/noel';
 import { OCCULTE } from './devant';
@@ -18,6 +18,7 @@ import { objetsNoel, SAPIN_VUE, texAiguilles, type Lampe, type Lueur } from './n
 import { lampesDeGlace } from './sol-nuit';
 import { construireTraineau, type VueTraineau } from './traineau';
 import { NOM_PEINTURE } from './peinture';
+import { generArbres } from '../zones/masque';
 import { geler } from './monuments';
 import { LUMIERE_NOEL } from './hiver-loin';
 import { fenetresLoin, FENETRES_NOEL } from './fenetres-nuit';
@@ -142,6 +143,7 @@ export function preparerNoel(scene: THREE.Scene, budget: number, compiler: [THRE
 }
 export function basculerNoel(scene: THREE.Scene, renderer: THREE.WebGLRenderer, n: boolean): void {
   if (n && !vue) { eclairer(scene, renderer, null); preparerNoel(scene, Infinity); }
+  generArbres(n ? arbreGene : null);
   actif = n; eclairer(scene, renderer, n ? NOEL : null); basculerNeige(scene, n); geler(n);
   const peinture = scene.getObjectByName(NOM_PEINTURE); if (peinture) peinture.visible = !n;   // la peinture routière est sous la glace
   if (!vue) return;

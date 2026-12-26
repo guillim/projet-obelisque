@@ -1,7 +1,11 @@
 // Stade de biathlon des Tuileries enneigées (shared/stade.ts) : relief, tracés, épreuves, adversaires ; sans rendu.
 import { describe, expect, it } from 'vitest';
-import { ADVERSAIRES, AIRE_STADE, ANNEAU, aspiration, avancer, BUTTES, chemin, coureur, DEMI, ecart, EPREUVES, finirTir, frotte, grille, hauteur, mettreEnPiste, pente, poserRival, pression, projeter, relief, rival, S_TIR, SOL, stepRival, sur, tapis, TIR, TRACES, voler, type Coureur, type Epreuve, type Rival, type Saut } from '@shared/stade';
+import { arbreGene, ADVERSAIRES, AIRE_STADE, ANNEAU, aspiration, avancer, BUTTES, chemin, coureur, DEMI, ecart, EPREUVES, finirTir, frotte, grille, hauteur, mettreEnPiste, pente, poserRival, pression, projeter, relief, rival, S_TIR, SOL, stepRival, sur, tapis, TIR, TRACES, voler, type Coureur, type Epreuve, type Rival, type Saut } from '@shared/stade';
 import { STAND } from '@shared/noel';
+import { poserRelief } from '@shared/world';
+import { OSM_TREES } from '@shared/map-data';
+import * as THREE from 'three';
+import { banc } from './banc-pose';
 import { flottement } from '@shared/biathlon';
 
 const DT = 1 / 60, hasard = (g: number) => () => { g = (g * 16807) % 2147483647; return g / 2147483647; };
@@ -84,4 +88,18 @@ describe('mass start', () => {
   });
   it('même tirage, même course', () => { const a = massStart(5), b = massStart(5); expect(a.R.map(r => r.total)).toEqual(b.R.map(r => r.total)); });
   it('la grille : huit places distinctes derrière la ligne', () => { const s = new Set<string>(); for (let k = 0; k < 8; k++) { const q = grille(k); expect(q.recul).toBeGreaterThan(0); expect(Math.abs(q.d)).toBeLessThan(DEMI); s.add(q.recul + ',' + q.d); } expect(s.size).toBe(8); });
+});
+
+describe('en haut des buttes (Paul, 26 déc. : « le personnage devient un peu invisible »)', () => {
+  it('le corps est dessiné comme en bas', async () => {
+    const b = await banc(1), cam = new THREE.PerspectiveCamera(60, 844 / 390, 0.1, 500); b.P.look(0, 0, 0x808080);
+    // ce qui part à l'écran : les corps proches et lointains (les ombres au sol restent même quand le corps n'y est pas)
+    const corps = (x: number, y: number, t: number) => { const z = hauteur(x, y); cam.position.set(x - 4.7, z + 2.4, -y); cam.lookAt(x + 2, z + 1.5, -y); cam.updateMatrixWorld(); b.P.pose(0, { x, y, h: 0, phase: 0, speed: 0 }, t); b.P.commit(x, y, cam);
+      let n = 0; b.S.traverse(o => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh && m.visible && m.geometry.attributes.aBi) n += m.count; }); return n; };
+    poserRelief(hauteur); try { const bas = corps(170, -10, 1); expect(bas).toBeGreaterThan(0); BUTTES.slice(0, 2).forEach(([x, y, , h], i) => { expect(hauteur(x, y)).toBeGreaterThan(h); expect(corps(x, y, 2 + i), `butte ${x}, ${y}`).toBe(bas); }); } finally { poserRelief(null); }
+  });
+  it('aucun arbre du jardin sur une piste, ni sa couronne devant la caméra d’une butte', () => {
+    const gene = OSM_TREES.filter(([x, y]) => arbreGene(x, y)); expect(gene.length).toBeGreaterThan(0);
+    for (const [x, y] of OSM_TREES) if (!arbreGene(x, y)) for (const t of TRACES) for (let s = 0; s < t.L; s++) { const p = sur(t, s); if (Math.hypot(p.x - x, p.y - y) < 3) throw new Error(`arbre en ${x}, ${y} sur ${t.nom}`); }
+  });
 });

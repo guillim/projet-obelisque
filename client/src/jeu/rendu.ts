@@ -355,7 +355,7 @@ export function render(alpha: number, dt: number): void {
     cameraCube(camera.position, x, y, meBody.fly.alt + meBody.z, dt);
     tmp.set(x + cx * 2, 1.5 + camLift * 0.92 + camBal * 1.6 + (relief > 0 ? relief * 0.4 + 0.6 * reliefEn(x + cx * 2, y + cy * 2) : 0), -(y + cy * 2));
     // T251 : ce qui se dresse entre la caméra et moi s'efface (decor/efface.ts)
-    viserSujet(x, meBody.fly.alt + meBody.z, -y, 0.3, 0.3);
+    viserSujet(x, meBody.fly.alt + meBody.z + relief, -y, 0.3, 0.3);
     ecarterDuMur(camera.position, tmp, x, y, cx, cy, dt);
     const dk = duoCamK(); if (dk > 0.001) { camera.position.lerp(duoCam.p, dk); tmp.lerp(duoCam.look, dk); }   // prise au sol (T28) : vue rapprochée, en fondu
     // B322 : pendant mon selfie, la caméra passe devant mon visage

@@ -13,6 +13,8 @@ const presPiste = (x: number, y: number, m: number): boolean => { for (const t o
 const surStand = (x: number, y: number, m = 0) => x > 176 - m && x < 206 + m && y > -48 - m && y < 24 + m;
 
 function maille(pos: number[], col: number[], idx: number[]): THREE.BufferGeometry { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
+/** Le manteau et les pistes sont du sol, même en relief : la règle qui dégage le joueur (devant.ts) les trouait au premier plan et montrait le sable du jardin. */
+const auSol = <M extends THREE.Material>(m: M): M => { m.userData.devant = false; m.userData.trame = false; return m; };
 /** Le manteau de neige : une grille de 2 m, teintée par sa hauteur, son exposition et un grain. */
 function manteau(b: [number, number, number, number], pas: number): THREE.BufferGeometry {
   const pos: number[] = [], col: number[] = [], idx: number[] = [], r = rng(41), nx = Math.round(b[2] * 2 / pas), ny = Math.round(b[3] * 2 / pas);
@@ -41,7 +43,7 @@ function sapinet(l: Part[], x: number, y: number, H: number, r: () => number): v
 }
 /** Le stade entier, par morceaux ; ajoute ses lampes et ses lueurs à celles de Noël. */
 export function* construireStade(o: Objets): Generator<void, Stade> {
-  const sol = nu(basinMat), abords = nu(basinMat), objets: THREE.Mesh[] = [], solides: Stade['solides'] = [], r = rng(77); abords.polygonOffset = true; abords.polygonOffsetFactor = abords.polygonOffsetUnits = -1; sol.polygonOffset = true; sol.polygonOffsetFactor = sol.polygonOffsetUnits = -2;
+  const sol = auSol(nu(basinMat)), abords = auSol(nu(basinMat)), objets: THREE.Mesh[] = [], solides: Stade['solides'] = [], r = rng(77); abords.polygonOffset = true; abords.polygonOffsetFactor = abords.polygonOffsetUnits = -1; sol.polygonOffset = true; sol.polygonOffsetFactor = sol.polygonOffsetUnits = -2;
   const ajouter = (nom: string, g: THREE.BufferGeometry, m: THREE.Material) => { const q = new THREE.Mesh(g, m); q.name = 'noel-stade-' + nom; q.matrixAutoUpdate = false; objets.push(q); return q; };
   // la neige, en quatre pièces : hors champ, chacune ne coûte rien
   const [, G, A] = AIRE_STADE; for (const s of [-1, 1]) { ajouter('neige', manteau([G[0], G[1] + s * G[3] / 2, G[2], G[3] / 2], 2.2), sol); yield; }
