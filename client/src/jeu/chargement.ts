@@ -58,6 +58,7 @@ export const UNITES: readonly Unite[] = [
   { nom: 'textures-2', etape: 'photos', genre: 'calcul', ms: 2 },
   { nom: 'lots-2', etape: 'photos', genre: 'calcul', ms: 120 },
   { nom: 'reglage', etape: 'reglage', genre: 'horloge', ms: 210 },
+  { nom: 'lieu', etape: 'reglage', genre: 'horloge', ms: 0 },
 ];
 // photos, ciel et personnes, compressés en route (textures-hd.md, test/paquets-poids.test.mjs)
 const PAQUETS_OCTETS = 6.8e6;

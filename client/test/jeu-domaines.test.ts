@@ -10,7 +10,7 @@ const nom = (p: string) => p.slice('../src/jeu/'.length, -3);
 const COUCHES: string[][] = [
   ['avancement', 'ecran-charge', 'chargement', 'etat', 'rang-joueurs', 'etiquette', 'icones', 'banc-parcours', 'selfie-vue', 'poses', 'carte-data', 'carte-plan'], ['monde'], ['actions'],
   ['voiture', 'carte', 'calins', 'coups', 'plaquage', 'pnj', 'rixe', 'emus', 'emoticones', 'reseau', 'foule', 'foule-memoire', 'rasseoir', 'flaner', 'passage', 'mosaique', 'explosions', 'batte', 'looping', 'escalade', 'contacts', 'telephone', 'elephants', 'noel', 'temoins', 'biathlon', 'foire', 'sprint', 'cube', 'zones', 'place-loin', 'zones-mobiles', 'vie-zones', 'garees', 'sorties', 'voisinage', 'camera-mur', 'siege', 'trottinette', 'montures-geo', 'trottinettes'],
-  ['actions/*'], ['pas'], ['selfie'], ['rendu', 'hud', 'rapport', 'sons'], ['boucle'], ['accueil', 'banc'], ['crochets', 'remise'],
+  ['actions/*'], ['pas'], ['selfie'], ['rendu', 'hud', 'rapport', 'sons', 'souvenir'], ['boucle'], ['accueil', 'banc'], ['crochets', 'remise'],
 ];
 const couche = (m: string) => COUCHES.findIndex(c => c.includes(m) || (m.startsWith('actions/') && c.includes('actions/*')));
 const modules = () => Object.keys(SRC).map(nom);
