@@ -65,7 +65,7 @@ def perron(R, x0, x1, y0, h, nb, giron=0.42):
     """Volée de marches qui descend vers l'avenue ; rend sa profondeur."""
     for i in range(nb):
         z = h * (nb - i) / nb; y = y0 + (i + 1) * giron
-        R.bloc(x0, y - giron if i else y0, x1, y, 0 if i == nb - 1 else h * (nb - i - 1) / nb, z, CLAIRE if i % 2 else PIERRE, 'hnoe')
+        R.bloc(x0, y - giron if i else y0, x1, y, 0, z, CLAIRE if i % 2 else PIERRE, 'hnoe')
     return nb * giron
 
 
