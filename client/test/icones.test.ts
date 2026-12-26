@@ -33,7 +33,7 @@ describe('icônes des boutons (T93)', () => {
   it('chaque icône nommée dans la page, par une action créée ou par un usage de MONTER existe dans le jeu', () => {
     const page_ = [...page.matchAll(/data-i="([^"]+)"/g)].map(m => m[1]);
     const crees = [...(actions + jeu).matchAll(/icone: '([^']+)'/g)].map(m => m[1]);
-    expect(page_.length).toBe(9);
+    expect(page_.length).toBe(11);
     expect(crees.length).toBeGreaterThanOrEqual(4);
     for (const n of [...page_, ...crees]) expect(Object.keys(ICONES), n).toContain(n);
   });

@@ -488,7 +488,28 @@ body.foot #lap{display:none}
 body.car #tag{top:calc(8px + var(--st))}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(20,10,30,0) 58%,rgba(20,10,30,.30) 100%)}
 /* Émoticônes (T23) : bouton dans le coin haut gauche (T54 : plus de ⚙), roue de huit émoji au-dessus de tout le reste ; toucher hors de la roue la ferme */
-#emote{-webkit-tap-highlight-color:transparent;position:fixed;top:calc(4px + var(--st));left:calc(6px + var(--sl));width:48px;height:48px;border:0;border-radius:50%;background:none;color:#fff;z-index:2;touch-action:none;padding:0;display:flex;align-items:center;justify-content:center;--d:42px;--c:rgba(233,181,72,.94)}
+#emote,#plan{-webkit-tap-highlight-color:transparent;position:fixed;top:calc(4px + var(--st));left:calc(6px + var(--sl));width:48px;height:48px;border:0;border-radius:50%;background:none;color:#fff;z-index:2;touch-action:none;padding:0;display:flex;align-items:center;justify-content:center;--d:42px;--c:rgba(233,181,72,.94)}
+/* T471 : la carte, à droite des émoticônes ; ouverte, son bouton reste au-dessus et la referme */
+#plan{left:calc(56px + var(--sl))}
+#plan.on{z-index:5}
+body.passage #plan,body.ailleurs #plan{display:none}
+#carte{position:fixed;inset:0;z-index:4;display:none;overflow:hidden;background:#a59fa3;touch-action:none}
+#carte.on{display:block;animation:carte .18s}
+@keyframes carte{from{opacity:0}}
+#carte canvas{display:block;width:100%;height:100%}
+#pions{position:absolute;left:0;top:0;padding:var(--st) var(--sr) var(--sb) var(--sl)}
+#carte i{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;font-style:normal}
+#carte i svg{position:absolute;left:-14px;top:-14px;width:28px;height:28px;overflow:visible;fill:var(--gold);stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
+#carte i circle{fill:#fff}
+#carte i b{position:absolute;left:-6px;top:-6px;width:12px;height:12px;box-sizing:border-box;border:2px solid var(--ink);border-radius:50%}
+#carte i span{position:absolute;top:8px;transform:translateX(-50%);padding:1px 6px;border-radius:8px;background:var(--ink);color:#fff;font-size:11px;white-space:nowrap}
+#carte button{position:absolute;right:calc(10px + var(--sr));border:0;color:#fff;background:var(--ink);font:inherit;touch-action:none;-webkit-tap-highlight-color:transparent}
+#carteFin{top:calc(6px + var(--st));width:44px;height:44px;border-radius:50%;padding:10px}
+#carteFin svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#carteVille{bottom:calc(8px + var(--sb));min-width:132px;height:44px;border-radius:22px;padding:0 18px;font-size:13px!important;letter-spacing:.03em}
+#carte p{position:absolute;left:calc(10px + var(--sl));bottom:calc(6px + var(--sb));margin:0;font-size:10px;line-height:1.35;color:var(--ink);pointer-events:none}
+#carte p em{font-size:12px;font-weight:700;font-style:normal}
+#carte p em::before{content:"";display:inline-block;width:12px;height:9px;margin-right:5px;border:1.5px solid var(--ink);border-radius:3px;background:#ffd98a}
 .emo i{display:block;width:40px;height:40px;background-repeat:no-repeat;pointer-events:none}
 #emowheel{position:fixed;inset:0;z-index:4;display:none;background:rgba(20,12,30,.18);touch-action:none}
 #emowheel.open{display:block}
@@ -503,6 +524,7 @@ body.car #tag{top:calc(8px + var(--st))}
   <div id="tag" class="pill"></div>
 </div>
 <button id="emote" data-i="emote" aria-label="Émoticônes"></button>
+<button id="plan" data-i="plan" aria-label="Carte"></button>
 
 <style>
 #joyzone{position:fixed;left:0;top:0;bottom:0;width:46%}
@@ -514,8 +536,8 @@ body.car #tag{top:calc(8px + var(--st))}
    l'action (--c) ne paraît que sous le doigt (.appui, posé par jeu/actions.ts), pendant un état tenu (.on) ou une prise (.choke) ;
    elle s'efface en 0,3 s au relâcher, rien ne se redessine en continu. Indisponible (.cd) : icône et libellé estompés. Libellé de 10,5 px là où le mot tient dans son disque, jamais sous 9 px ; libellé long (.long, .choke) : 9 px et icône de 20 px. */
 .pedal{position:fixed;z-index:2;border:0;padding:0;border-radius:50%;background:none;color:#fff;font-family:inherit;font-weight:700;font-size:10.5px;line-height:1.1;letter-spacing:.02em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;touch-action:none;-webkit-tap-highlight-color:transparent;--d:60px;--c:rgba(233,181,72,.94)}
-.pedal::before,#emote::before{content:"";position:absolute;left:50%;top:50%;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);border-radius:50%;box-sizing:border-box;background:var(--verre);border:1px solid var(--fil);transition:background-color .3s}
-.pedal svg,#emote svg,#joyhint svg{position:relative;width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.pedal::before,#emote::before,#plan::before{content:"";position:absolute;left:50%;top:50%;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);border-radius:50%;box-sizing:border-box;background:var(--verre);border:1px solid var(--fil);transition:background-color .3s}
+.pedal svg,#emote svg,#plan svg,#joyhint svg{position:relative;width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #joyhint svg{width:44px;height:44px}
 /* B23 : à la première conduite, ▲ ▼ en plus de ◀ ▶ (input.ts) ; l'indice s'efface seul au bout de 7 s */
 #joyhint .av{display:none}
@@ -524,7 +546,7 @@ body.car #tag{top:calc(8px + var(--st))}
 #joyhint.conduite.tenu{border-color:transparent}
 @keyframes indice{to{opacity:0}}
 .pedal b{position:relative;font-weight:inherit;max-width:calc(var(--d) - 6px);text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.55);pointer-events:none}
-.pedal.appui::before,.pedal.on::before,#emote.appui::before,#emote.on::before{background:var(--c);border-color:#fff;transform:scale(.92);transition:none}
+.pedal.appui::before,.pedal.on::before,#emote.appui::before,#emote.on::before,#plan.appui::before,#plan.on::before{background:var(--c);border-color:#fff;transform:scale(.92);transition:none}
 .pedal.cd svg,.pedal.cd b{opacity:.38}
 .pedal.cd::before{border-color:rgba(255,255,255,.12)}
 #lookzone{position:fixed;right:0;top:0;bottom:0;width:54%}
@@ -591,6 +613,9 @@ body.trott .pedal:not(#enter){display:none!important}body.trott #enter{font-size
 <button class="pedal" id="kick" data-i="pied" aria-label="Coup de pied"><b>PIED</b></button>
 <button class="pedal" id="balloon" data-i="ballon" aria-label="Attraper le ballon"><b>BALLON</b></button>
 <div id="emowheel"></div>
+<div id="carte" role="dialog" aria-label="Carte de Paris"><canvas></canvas><div id="pions"></div>
+<p><em>Là où tu peux aller</em><br>Fond : © OpenStreetMap contributors ; Ville de Paris (ODbL)</p>
+<button id="carteFin" data-i="croix" aria-label="Fermer la carte"></button><button id="carteVille">TOUT PARIS</button></div>
 <div id="hitfx"></div>
 <div id="lull"><span></span></div>
 <div id="fade"></div>
