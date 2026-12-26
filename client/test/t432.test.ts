@@ -22,7 +22,9 @@ describe('T432 : ce que le décor envoie', () => {
   const compter = () => { let tri = 0; S.traverseVisible(o => { const m = o as THREE.InstancedMesh; if (!m.isMesh || /^(foule|proche|accessoires|lot-)/.test(m.name) || m.frustumCulled && !champ.intersectsObject(m)) return;
     avant(m); const n = m.isInstancedMesh && suitesDe(m).length < 2 ? m.count : 1, N = m.geometry.index?.count ?? m.geometry.attributes.position.count; tri += suitesDe(m).reduce((s, [d, k]) => s + Math.max(0, Math.min(N, d + k) - d) / 3, 0) * n; apres(m); }); return tri; };
   const VUES = [[78, -64, 135], [72, -72, 135], [-70, -30, 0], [56, 168, 270]];
-  beforeAll(async () => { await import('../src/jeu/crochets'); M = await import('../src/jeu/monde'); await import('../src/jeu/rendu'); S = M.scene; M.world.hater(); }, 120000);
+  beforeAll(async () => { await import('../src/jeu/crochets'); M = await import('../src/jeu/monde'); await import('../src/jeu/rendu'); S = M.scene; M.world.hater();
+    // les corps intégrés à la page, sans nom et tirés au sort au chargement (11 000 à 13 500 triangles pour celui du joueur), ne sont pas du décor
+    S.traverse(o => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh && !m.name && m.geometry.attributes.aFw) m.name = 'proche-integre'; }); }, 120000);
 
   it('fontaines : trois niveaux, une seule bascule par sens, et jamais deux niveaux ni aucun', () => {
     const loin = S.getObjectByName('fontaines-loin') as THREE.Mesh, f = [0.3, -63.3], etat = (d: number) => { M.world.update(T, f[0] + 1000, f[1]); M.world.update(T, f[0] + d, f[1]); cam.position.set(f[0] + d, 3, -f[1]); cam.lookAt(f[0], 3, -f[1]); cam.updateMatrixWorld(); return envoyes(loin); };
@@ -43,8 +45,8 @@ describe('T432 : ce que le décor envoie', () => {
   });
   describe('la nuit', () => {
     beforeAll(async () => { const nuit = await import('../src/decor/nuit'); nuit.basculerNuit(S, M.renderer, true); }, 120000);
-    // mesuré le 26 déc. sur cette branche (239 099, 247 713, 233 694, 256 263), plus 1 % ; sans les fenêtres : au-dessus
-    const PLAFOND = [241500, 250200, 236000, 258800];
+    // mesuré le 26 déc. sur cette branche sans les corps des gens (210 099, 218 713, 204 694, 227 263), plus 1 % ; sans les fenêtres : au-dessus
+    const PLAFOND = [212200, 221000, 206800, 229600];
     it('plafond du décor des vues les plus lourdes', () => {
       const avec: number[] = [], sans: number[] = [];
       for (const [x, y, d] of VUES) { FENETRE.active = false; viser(x, y, d); sans.push(compter()); FENETRE.active = true; viser(x, y, d); avec.push(compter()); }
@@ -81,7 +83,7 @@ describe('T432 : ce que le décor envoie', () => {
   });
   it('Noël : plafond, et une plaque du stand posée en jeu est dessinée', async () => {
     const noel = await import('../src/decor/noel'), nuit = await import('../src/decor/nuit'); nuit.basculerNuit(S, M.renderer, false); noel.basculerNoel(S, M.renderer, true);
-    const avec: number[] = [], sans: number[] = [], PLAFOND = [247500, 247000];
+    const avec: number[] = [], sans: number[] = [], PLAFOND = [211700, 212100];
     for (const [x, y, d] of VUES.slice(0, 2)) { FENETRE.active = false; viser(x, y, d); sans.push(compter()); FENETRE.active = true; viser(x, y, d); avec.push(compter()); }
     dire('Noël', sans.join(' '), '→', avec.join(' ')); avec.forEach((n, k) => { expect(n).toBeLessThanOrEqual(PLAFOND[k]); expect(sans[k]).toBeGreaterThan(PLAFOND[k]); });
     const l = S.getObjectByName('noel-lisses') as THREE.Mesh, p = l.geometry.attributes.position, bouge: number[] = [], y0 = Array.from({ length: p.count }, (_, i) => p.getY(i)); noel.cacher(2, true);
