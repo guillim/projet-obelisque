@@ -16,7 +16,6 @@ import { MOTIF_JOUEUR, grainePromeneur, motifDe } from '../src/personnages/motif
 import { lireGeo } from '../src/personnages/proches';
 import { fichierPaquet } from './paquet-commite';
 import { inflateRaw } from '../src/blob';
-import { YEUX_META } from '../src/yeux-data';
 
 const NOMS = ['h1', 'f1', 'h2', 'h3', 'f2', 'h4', 'h5', 'f3'], lisse = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const bord = (r: number, p: THREE.Vector3) => { const t = formeTete(r); return p.y - t.y - BONNET.pente * (p.x - t.cx); };
@@ -60,7 +59,11 @@ describe('T437 : bonnets de Noël', () => {
   }, 60000);
 
   it('le bord est bas sur le front, au-dessus des yeux, sur le haut des oreilles et plus bas sur la nuque', () => {
-    for (let r = 0; r < 8; r++) { const m = YEUX_META.modeles[r], ligne = (dx: number) => { const t = formeTete(r); return t.y + BONNET.pente * (m.x + dx - t.cx) - m.y; };
+    for (let r = 0; r < 8; r++) {
+      // le milieu des yeux, mesuré sur le modèle : les sommets du globe, au même endroit de l'atlas de tous les modèles
+      const g = (b.S.getObjectByName(`proche-${r}-0`) as THREE.InstancedMesh).geometry, U = g.getAttribute('uv'), P = g.getAttribute('position'), m = { x: -9, y: 0 }; let k = 0;
+      for (let i = 0; i < U.count; i++) if (P.getX(i) > 0 && Math.hypot((U.getX(i) - 0.1325) / 0.035, (U.getY(i) - 0.975) / 0.0233) < 1) { m.x = Math.max(m.x, P.getX(i)); m.y += P.getY(i); k++; } m.y /= k;
+      const ligne = (dx: number) => { const t = formeTete(r); return t.y + BONNET.pente * (m.x + dx - t.cx) - m.y; };
       expect(ligne(0.02), 'front').toBeGreaterThan(0.035); expect(ligne(0.02)).toBeLessThan(0.055); expect(Math.abs(ligne(-0.09)), 'oreilles').toBeLessThan(0.02); expect(ligne(-0.18), 'nuque').toBeLessThan(-0.01); }
   });
 

@@ -5,7 +5,6 @@
 // jour. De près, le bonnet et l'écharpe en volume de l'équipement (jeu/noel.ts) se posent par-dessus, de la même laine.
 // La laine d'une personne vient de son code de motif (motifs.ts), donc de la même graine à tous les niveaux de détail.
 import * as THREE from 'three';
-import { YEUX_META } from '../yeux-data';
 import { MOTIF_JOUEUR, melange } from './motifs';
 
 /** Laines des bonnets, écharpes, cols et gants (0xrrggbb). */
@@ -28,12 +27,14 @@ export function codeJoueur(couleur: number, profil: number): number {
  *  des oreilles, plus bas sur la nuque. Tous les modèles du paquet ont le même crâne autour des yeux (mesuré : front à +1,8 cm, arrière à −18 cm,
  *  8,2 cm de demi-largeur, sommet à +11 cm) ; seul change le volume de cheveux qu'il faut loger. Mètres, depuis le milieu des yeux. */
 export const BONNET = { recul: 0.083, bord: 0.012, pente: 0.33, r: [0.105, 0.122, 0.089], pot: 2.5, serre: 0.985 } as const;
+/** Milieu des yeux au repos [y, x] (m), par rang de modèle : ce que tools/humans/yeux.py mesure sur le paquet. */
+const YEUX = [[1.6861, 0.1144], [1.6126, 0.0459], [1.6856, 0.1149], [1.6863, 0.1156], [1.6126, 0.0458], [1.6861, 0.1157], [1.6861, 0.116], [1.6113, 0.0449]];
 /** Cheveux logés sous le bonnet (m), par rang de modèle : ras, chignon, carré, boucles et afros tassées. */
 const VOLUMES = [0, 0.005, 0, 0.02, 0.009, 0.004, 0.009, 0.022];
 export interface FormeBonnet { cx: number; y: number; rx: number; ry: number; rz: number }
 export function formeTete(rang: number): FormeBonnet {
-  const m = YEUX_META.modeles[Math.max(0, rang)] ?? YEUX_META.modeles[0], v = VOLUMES[Math.max(0, rang)] ?? 0;
-  return { cx: m.x - BONNET.recul - v * 0.5, y: m.y + BONNET.bord, rx: BONNET.r[0] + v * 0.7, ry: BONNET.r[1] + v, rz: BONNET.r[2] + v };
+  const [y, x] = YEUX[Math.max(0, rang)] ?? YEUX[0], v = VOLUMES[Math.max(0, rang)] ?? 0;
+  return { cx: x - BONNET.recul - v * 0.5, y: y + BONNET.bord, rx: BONNET.r[0] + v * 0.7, ry: BONNET.r[1] + v, rz: BONNET.r[2] + v };
 }
 /** Uniformes du bonnet d'un modèle, les mêmes pour ses deux matériaux. */
 export function uniformesBonnet(rang: number): Record<string, THREE.IUniform> {
