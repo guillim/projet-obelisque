@@ -6,4 +6,6 @@ export const EXCEPTIONS = [
   { zone: 'royale', regle: 'camera-masse', max: 24.2, raison: 'dos à l\'église, la caméra est dedans ; elle s\'ouvre jusqu\'au plan du joueur, mais au-delà ses murs vus de dos ne se dessinent pas : dessous de corniche et bandeaux flottent en haut à gauche (B778)' },
   // T454 : hors du jeu ; à retirer au raccord, quand l'aire du boulevard ira jusqu'à cette porte
   { zone: 'augustin', regle: 'catalogue', max: 1, raison: 'sa porte est 67 m à l\'ouest du carrefour de la rue Tronchet, où l\'aire de `haussmann` ne va pas encore' },
+  // T498 : hors du jeu ; à retirer au raccord (T499), quand `louvre` dessinera le pavillon côté Napoléon
+  { zone: 'carree', regle: 'raccord', max: 100, raison: 'un seul tronçon comparé : le flanc du pavillon de l\'Horloge du Louvre lointain (T495) n\'a pas de pendant dans ce paquet, qui ne le bâtit que côté cour' },
 ];
