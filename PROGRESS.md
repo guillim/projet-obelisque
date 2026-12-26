@@ -6519,3 +6519,16 @@ Décision, causes et règle : `personnages.md` (T434) ; coût : `performance.md`
 - **Changements de niveau** (arrêts sur image, tête, niveaux sur 255) : niveau proche → niveau 1 à 4 m, quatre teintes par modèle, écart moyen 1,3 à 5,4 (au pire 10,7 sur h1, pose de tête comprise) ; corps de foule → corps complet à 15 m, dix personnes, moyenne −1,0 / −0,6 / 0,9 et 7,8 par personne (8,2 avant). Les formes, elles, changent toujours à 15 m (T78).
 - **Noël** : les mèches de f3 et h3 ne hérissent plus la laine peinte ; à (13, 20), cap 1,4, rien ne change à l'image : c'est le volume opaque de l'afro qui dépasse du bonnet (B747).
 - **Non fait** : temps par image, suites de rendu, multijoueur, iPhone, bascules image par image ; de nuit et à Noël, vu de trois quarts à 4 m seulement (à Noël, deux des quatre personnes par modèle sont hors du cadre).
+
+## T437 — Des yeux à toutes les distances, de vrais bonnets à Noël (26 déc., builder-visual, branche `t437-yeux-bonnets` depuis `origin/plan-t437`)
+
+Décisions, règles et limites : `personnages.md` (T437, deux paragraphes) ; coût : `performance.md` (T437). Deux commits : les yeux, puis les bonnets.
+
+- **Yeux.** Voie retenue : une vignette du modèle entier vu de face, posée par le nuanceur au même point du visage. Écartées : remettre les globes et les paupières dans les listes (des triangles à chaque niveau, cachés derrière la peau simplifiée) et refaire le paquet. Les quatre niveaux de la foule en profitent sans rien de plus.
+- **Bonnets.** Le plus rentable est le rangement du crâne (`tasser`) : une fois chignon et afro sur le volume du bonnet, le bonnet en volume et la laine peinte ont la même silhouette, donc le premier peut s'effacer en trame sur la seconde.
+- **Pièges.** Le rang d'un modèle parmi les corps arrivés n'est pas son rang dans le manifeste : posés avec le premier, les bonnets flottaient à 15 cm au-dessus des têtes. Le poing (T313) réécrit `transformed` : le rangement s'y ajoute en différence. Une texture créée au chargement tire un identifiant avec `Math.random` : la couleur du joueur des pages de test change.
+- **Mesuré** (même script, base et branche, Noël) : (78, −64) cap 135° : 124 → 123 appels, 380 096 → 379 256 triangles, 15 → 22 bonnets dessinés ; (13, 20) cap 1,4 : 102 → 102, 247 996 → 244 208 ; 236 programmes des deux côtés ; page + 18,1 Ko.
+- **Regardé** (667 × 297 à 2, rendu logiciel) : yeux de jour, de face et de trois quarts, 4 m, 8 m (deux niveaux) et 12 m ; bonnets à Noël à 2, 4, 5, 8, 10 et 12 m ; VUS
+- **Essais** : `t437-yeux.test.ts` (3), `t437-bonnets.test.ts` (5), avec témoins : sans la vignette plus de six niveaux sur dix ont perdu la moitié des globes ; sans le rangement f1, h3 et f3 sortent du bonnet de plus de 2 cm. Adaptés : `t393-gens`, `accessoires`, `motifs`, et `noel.mjs` (suit mon écharpe ; non lancé).
+- **Contrôle** : CONTROLE
+- **Non fait** : temps par image, suites de rendu, multijoueur, iPhone ; un autre joueur en tenue d'hiver n'a pas été vu en ligne.

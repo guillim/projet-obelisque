@@ -63,7 +63,7 @@ describe('T437 : les yeux à toutes les distances', () => {
   it('les deux matériaux lisent la vignette de leur modèle ; le corps le plus proche garde ses globes ; aucun programme de plus', () => {
     const os = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType), scene = new THREE.Scene(); os.userData = {};
     const nu = (l: { vertexShader: string; fragmentShader: string }) => ({ uniforms: {} as Record<string, THREE.IUniform>, vertexShader: l.vertexShader, fragmentShader: l.fragmentShader });
-    const p = nu(THREE.ShaderLib.standard), f = nu(THREE.ShaderLib.basic), mp = matProche(cartesAttente(), os, false, false, scene, undefined, 5), mf = crowdMat(os, [0.2, 0.2, 0.1], scene, new THREE.Vector2(0.2, 1.4), new THREE.Vector3(), false, undefined, undefined, 5);
+    const p = nu(THREE.ShaderLib.standard), f = nu(THREE.ShaderLib.basic), mp = matProche(cartesAttente(), os, false, false, scene, undefined, 5), mf = crowdMat(os, [0.2, 0.2, 0.1], scene, new THREE.Vector2(0.2, 1.4), new THREE.Vector3(), false, undefined, 5);
     mp.onBeforeCompile(p as never, null as never); mf.onBeforeCompile(f as never, null as never);
     for (const s of [p, f]) { expect(s.fragmentShader).toContain(YEUX_GLSL); expect(s.fragmentShader.match(/= yeuxDe\( /g)!.length).toBe(1); expect(s.uniforms.uYeuxV.value.toArray()).toEqual([5, M.modeles[5].y, M.modeles[5].x]); }
     expect(p.uniforms.uYeux.value).toBe(f.uniforms.uYeux.value);
