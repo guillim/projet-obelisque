@@ -1,6 +1,7 @@
 // Paquet d'une zone (T190, docs/domaines/zones.md) : lecture seule, sans rendu. Écrit par tools/map/zones.py.
 // Fichier texte : base64 de [taille décodée u32][flux zlib] ; décodé : « ZON1 », longueur du JSON (u32), JSON, tableaux binaires.
 // Contenu en version 2 (T191) : attributs de sommet libres, textures, matériaux dérivés de ceux de la place.
+import type { ReliefGrille } from '@shared/relief';
 import { inflateRaw } from '../blob';
 import { boiteAire, type ZoneCat, type ZoneSim } from '@shared/zones';
 import type { SolidShape } from '@shared/world';
@@ -37,7 +38,7 @@ export interface PaquetZone { inst: InstZone[]; nom: string; version: number; so
 
 interface Doc {
   v: number; nom: string; version: number; source: string; vie: VieZone;
-  sim: { aire: number[][]; solides: { x: number; y: number; hw: number; hh: number; tag: string; z: number; ca?: number; sa?: number }[]; trottoirs: [number, number][][] };
+  sim: { aire: number[][]; solides: { x: number; y: number; hw: number; hh: number; tag: string; z: number; ca?: number; sa?: number }[]; trottoirs: [number, number][][]; relief?: ReliefGrille };
   tex: { nom: string; l: number; h: number; c: number; o: [number, number]; rep: number; plans?: number; aniso: number; srgb: number; type: string }[]; mats: MatZone[];
   inst?: { nom: string; modele: string; mat?: string; ombre?: number; large?: number; teinte?: TeinteArbre; tons?: [number, number]; niveaux?: [string, number][]; poses: [number, number] }[];
   mailles: { modele?: boolean; plans?: number; portee?: number; nom: string; mat: string; att: Record<string, [number, number, number]>; idx: [number, number]; u32: boolean; tri: number; ombre: number; ordre: number }[];
@@ -92,6 +93,7 @@ export function lirePaquet(brut: Uint8Array, cat: ZoneCat, octets = 0): PaquetZo
   const sim: ZoneSim = { nom: doc.nom, aire: doc.sim.aire.map(boiteAire), trottoirs: doc.sim.trottoirs,
     solides: doc.sim.solides.map((s): SolidShape => ({ kind: 'box', x: s.x, y: s.y, hw: s.hw, hh: s.hh, tag: s.tag, z: s.z, ...s.ca !== undefined && { ca: s.ca, sa: s.sa } })) };
   sim.pietons = cat.pietons;
+  if (doc.sim.relief) sim.relief = doc.sim.relief;   // T630 : sol en hauteur, contrôlé à l'ouverture (world.ts ouvrirZone)
   sim.dessus = (cat.coiffes ?? []).flatMap(c => doc.sim.solides.filter(s => s.tag === c.sur).map((s): SolidShape => ({ kind: 'box', x: s.x, y: s.y, hw: c.demi, hh: c.demi, tag: 'zone-dessus', z: c.z })));
   for (const m of cat.murs ?? []) sim.solides.push({ kind: 'box', ...m, tag: 'zone-mur', z: 20 });
   return { inst, nom: doc.nom, version: doc.version, source: doc.source, sim, vie: doc.vie, tex, mats: doc.mats, mailles, octets, gpu };

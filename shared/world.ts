@@ -14,6 +14,7 @@ import { LOOP_PANNEAUX, LOOP_PIED_R, LOOP_PIEDS, LOOP_RAMPES, surAcces } from '.
 import { TRUCK_BOXES, VENDOR_AREA } from './camion';
 import { STAGE, STAGE_BOXES, SUR_SCENE } from './concert';
 import { CABINE_R, CABINES } from './passage';
+import { grilleFautive, poserReliefNomme, RELIEFS, reliefDeGrille, reliefIci, retirerRelief } from './relief';
 import { HAUTEUR as MOSAIQUE_H, MUR_CERCLES, MUR_R } from './mosaique';
 import { DEUX_ROUES, DR_FREIN, DR_LONG, DR_R } from './deux-roues';
 
@@ -118,16 +119,17 @@ export const DIR_ISLETS: [number, number][][] = PARIS_DIR_ISLETS.filter(p => {
   return n > 0 && dup < n * 0.3 && out === 0;
 });
 // Hauteur du sol au point (x, y) : dallage surélevé ou chaussée (0).
-let relief: ((x: number, y: number) => number) | null = null;
+// T630 : les reliefs sont une petite liste (shared/relief.ts) : celui d'une zone ouverte (grille de son paquet) et les buttes du stade.
+const STADE = 'noel-stade', auDelaDuMur = (x: number) => x > 106.5;
 /** Relief au-delà du mur est (les buttes de neige du stade des Tuileries, monde de Noël ; null : aucun). Posé par le client, jamais par un serveur ni un test de la place. */
-export const poserRelief = (f: typeof relief): void => { relief = f; };
+export const poserRelief = (f: ((x: number, y: number) => number) | null): void => { if (f) poserReliefNomme({ nom: STADE, dedans: auDelaDuMur, f }); else retirerRelief(STADE); };
 /** Le même, nul ailleurs : ce que la caméra ajoute à sa hauteur. */
-export const reliefEn = (x: number, y: number): number => (relief !== null && x > 106.5 ? relief(x, y) : 0);
+export const reliefEn = (x: number, y: number): number => { if (RELIEFS.length === 0) return 0; const h = reliefIci(x, y); return h === h ? h : 0; };
 /** Monde de Noël : la patinoire est de niveau avec le terre-plein, même là où elle déborde sur la chaussée (shared/noel.ts). */
 let glace: ((x: number, y: number) => boolean) | null = null;
 export const poserGlace = (f: typeof glace): void => { glace = f; };
 export function groundAt(x: number, y: number): number {
-  if (relief !== null && x > 106.5) return relief(x, y);
+  if (RELIEFS.length !== 0) { const h = reliefIci(x, y); if (h === h) return h; }   // pas NaN : un relief contient le point
   if (glace !== null && glace(x, y)) return SLAB_H;
   const s = surfaceAt(x, y);
   if (s === 'island' || s === 'block' || s === 'walk') return SLAB_H;
@@ -697,6 +699,7 @@ export const SOLIDS: SolidShape[] = [...STATICS.map(s => ({ ...s, z: staticZ(s) 
 // c'est déjà fait. Le client n'appelle `fermerZone` ni avec son joueur ni avec rien de mobile dans la zone (T195, zones/cycle.ts).
 export function ouvrirZone(z: ZoneSim, porte: number): void {
   if (zoneOuverte(z.nom)) return;
+  if (z.relief) { const faute = grilleFautive(z.relief); if (faute) throw new Error(`zone ${z.nom} : ${faute}`); poserReliefNomme(reliefDeGrille(z.nom, z.relief)); }
   inscrire(z); for (const b of z.solides) {
     // T192 : tout entier au-delà de la place dans une zone à pied : aucune voiture ne peut l'atteindre (car.ts l'ignore)
     if (z.pietons) { const e = b.kind === 'circle' ? b.r : b.hw + b.hh; if ((Math.abs(b.x) - e > WORLD.halfW || Math.abs(b.y) - e > WORLD.halfH) && !voituresPres(b.x, b.y, e)) b.horsVoitures = true; }
@@ -707,7 +710,7 @@ export function ouvrirZone(z: ZoneSim, porte: number): void {
   if (porte === -1) GRILLE.cible = 1; else if (porte >= 0) PORTE_MIN[porte] = 1;   // T381 : entre deux zones (-2), rien à lever ici
 }
 export function fermerZone(nom: string, porte: number): void {
-  const z = desinscrire(nom);
+  const z = desinscrire(nom); retirerRelief(nom);
   // la grille se referme pour la simulation dans le pas (son aire vient de partir) ; les vantaux reviennent en 1,2 s à l'image
   if (porte === -1) { GRILLE.cible = 0; poserGrille(false); } else if (porte >= 0) PORTE_MIN[porte] = 0;
   if (!z) return;

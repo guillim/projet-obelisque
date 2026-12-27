@@ -4,6 +4,7 @@
 // plus les boîtes des zones ouvertes. Aucun import de valeur depuis world.ts (qui importe celui-ci) : pas de cycle.
 // Déterministe, sans rendu ; ouvrir et fermer sont des appels du client, la simulation ne télécharge rien.
 import type { BoxShape, SolidShape } from './world';
+import type { ReliefGrille } from './relief';
 import { LIEUX } from './lieux';
 import * as det from './maths';
 
@@ -82,7 +83,8 @@ export const nomPaquet = (z: ZoneCat) => `${z.nom}-v${z.version}.txt`;
 /** Ce qu'une zone ouverte inscrit dans la simulation (décodé de son paquet par le client). */
 /** `dessus` (T286) : solides « en hauteur seulement », que la règle de la caméra voit (SOLIDS) et sous lesquels on passe (absents
  *  de STATICS et de `solides`). */
-export interface ZoneSim { pietons?: boolean; nom: string; aire: BoxShape[]; solides: SolidShape[]; dessus?: SolidShape[]; trottoirs: [number, number][][] }
+/** `relief` (T630) : sol en hauteur de la zone (shared/relief.ts), posé à l'ouverture, retiré à la fermeture ; absent : sol de la place. */
+export interface ZoneSim { pietons?: boolean; nom: string; aire: BoxShape[]; solides: SolidShape[]; dessus?: SolidShape[]; trottoirs: [number, number][][]; relief?: ReliefGrille }
 export const boiteAire = ([x, y, hw, hh, a]: readonly number[]): BoxShape => (a ? { kind: 'box', x, y, hw, hh, tag: 'zone-aire', ca: det.cos(a * Math.PI / 180), sa: det.sin(a * Math.PI / 180) }
   : { kind: 'box', x, y, hw, hh, tag: 'zone-aire' });
 
