@@ -70,6 +70,7 @@ export function chemin(z: Passage, x: number, y: number, vx: number, vy: number)
 /** La règle d'approche : près de la porte, ou en route vers elle. */
 export function approche(zone: ZoneCat, e: Entree): boolean {
   if (e.vise) return true;
+  if (zone.porte === -3) return false;   // T631 : un lieu en métro ne s'approche pas, il se demande (voyage en cours : `vise`)
   if (e.hors) return false;
   const z = e.lien ?? zone;
   const d = distancePorte(z, e.x, e.y); if (d < (e.large ? REGLES.LARGE : REGLES.PRES)) return true;
@@ -88,7 +89,8 @@ export const retenue = (c: Cycle, z: ZoneCat, e: Entree): boolean => c.etat === 
 /** Fait avancer le cycle d'un pas et renvoie l'ordre à exécuter (un seul changement d'état par appel). */
 export function avancer(c: Cycle, z: ZoneCat, e: Entree): Ordre {
   const va = (etat: Etat, o: Ordre): Ordre => { c.etat = etat; c.depuis = e.t; c.loin = -1; return o; };
-  const p = profondeur(z, e.x, e.y), horsPlace = e.ici ?? p > bordPlace(z);
+  // T631 : un lieu en métro est loin et de biais : on en est dès qu'on a passé sa porte (35 m au moins avant la sortie, fiches.py)
+  const p = profondeur(z, e.x, e.y), horsPlace = e.ici ?? p > (z.porte === -3 ? 0 : bordPlace(z));
   switch (c.etat) {
     case 'repos':
       if (c.echecs >= REGLES.ECHECS && !e.retour && e.t - c.depuis >= REGLES.REPRISE) c.echecs = REGLES.ECHECS - 1;

@@ -49,7 +49,7 @@ const RIXE_LOIN = 60;                  // m : du joueur à la bagarre qu'il anno
 const num = (v: unknown, lo: number, hi: number, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
 // T190 : une position est admise telle quelle sur la place ou dans l'aire d'une zone du catalogue (shared/zones.ts : le serveur ne
 // charge aucun paquet et ne sait pas quelles zones sont ouvertes chez qui), sinon ramenée sur la place comme avant.
-const LIEU = { x: 0, y: 0 }, LOIN = 2000;   // T494 : les lieux du Louvre vont jusqu'à 1 500 m de l'obélisque et au-delà
+const LIEU = { x: 0, y: 0 }, LOIN = 3500;   // T494 : les lieux du Louvre vont jusqu'à 1 500 m de l'obélisque et au-delà ; T631 : Montmartre, à 2 850 m
 const lieu = (vx: unknown, vy: unknown, dx = 0, dy = 0, voiture = false) => { admettre(num(vx, -LOIN, LOIN, dx), num(vy, -LOIN, LOIN, dy), LIEU, voiture); return LIEU; };
 /** Une voiture libre laissée dans une zone revient à sa place au bout de ce délai, compté tant que personne n'est dans cette zone. */
 const RAPPEL_MS = Number(process.env.RAPPEL_MS) || 60000;

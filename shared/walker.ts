@@ -104,7 +104,9 @@ function pushFromTurned(s: WalkerState, sh: BoxShape): void {
 export function fixesPres(x: number, y: number): readonly number[] | null {
   if (gridN !== revSolides() || gridA !== revAires()) buildGrid();
   const gx = Math.floor((x + GRID_OX) / GRID_C) + gridI, gy = Math.floor((y + GRID_OY) / GRID_C) + gridJ;
-  return gx >= 0 && gy >= 0 && gx < GRID_W && gy < GRID_H ? grid[gy * GRID_W + gx] : null;
+  if (gx >= 0 && gy >= 0 && gx < GRID_W && gy < GRID_H) return grid[gy * GRID_W + gx];
+  const lx = Math.floor((x - L_X0) / GRID_C), ly = Math.floor((y - L_Y0) / GRID_C);
+  return lx >= 0 && ly >= 0 && lx < L_W && ly < L_H ? gridL[ly * L_W + lx] : null;
 }
 // Grille des objets fixes : cases de GRID_C m ; un objet est dans chaque case que touche sa boîte élargie de WALKER_R + GRID_M.
 // Les lisses de la rue Royale (tag ouv-lisse) changent de taille en jeu : elles sont dans toutes les cases. Reconstruite si STATICS grandit.
@@ -115,22 +117,37 @@ const GRID_C = 4, GRID_M = 2, GRID_OX = WORLD.halfW + 40, GRID_OY = WORLD.halfH 
 /** Case sans rien, la même partout : loin de la place la grille en a des dizaines de milliers. */
 const VIDE: number[] = [];
 let grid: number[][] = [], gridN = -1, gridA = -1, GRID_W = GRID_W0, GRID_H = GRID_H0, gridI = 0, gridJ = 0;
+/** T631 : une aire dont le point le plus proche est à plus de LOINTAINE m de l'obélisque (lieu en métro, à 2 850 m) a sa propre grille,
+ *  `gridL`, sur la boîte de ces aires seulement : dans celle de la place, les ~150 000 cases vides entre les deux coûtaient 40 ms à
+ *  refaire (client/test/metro.test.ts). Les lieux plus proches restent dans la grille de la place, comme avant. */
+const LOINTAINE = 2000;
+const lointaine = (b: BoxShape) => det.hypot(b.x, b.y) - det.hypot(halfX(b), halfY(b)) > LOINTAINE;
+let gridL: number[][] = [], L_X0 = 0, L_Y0 = 0, L_W = 0, L_H = 0;
 function buildGrid(): void {
   GRID_W = GRID_W0; GRID_H = GRID_H0; gridI = gridJ = 0;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let i = 0; i < AIRES.length; i++) {
     const b = AIRES[i];
+    if (lointaine(b)) { x0 = Math.min(x0, b.x - halfX(b) - 40); x1 = Math.max(x1, b.x + halfX(b) + 40); y0 = Math.min(y0, b.y - halfY(b) - 40); y1 = Math.max(y1, b.y + halfY(b) + 40); continue; }
     GRID_W = Math.max(GRID_W, Math.ceil((b.x + halfX(b) + 40 + GRID_OX) / GRID_C)); GRID_H = Math.max(GRID_H, Math.ceil((b.y + halfY(b) + 40 + GRID_OY) / GRID_C));
     gridI = Math.max(gridI, Math.ceil((halfX(b) + 40 - b.x - GRID_OX) / GRID_C)); gridJ = Math.max(gridJ, Math.ceil((halfY(b) + 40 - b.y - GRID_OY) / GRID_C));
   }
   GRID_W += gridI; GRID_H += gridJ; const ox = GRID_OX + gridI * GRID_C, oy = GRID_OY + gridJ * GRID_C;
   grid = new Array<number[]>(GRID_W * GRID_H).fill(VIDE); gridN = revSolides(); gridA = revAires();
+  L_X0 = x0; L_Y0 = y0; L_W = x1 > x0 ? Math.ceil((x1 - x0) / GRID_C) : 0; L_H = y1 > y0 ? Math.ceil((y1 - y0) / GRID_C) : 0;
+  gridL = L_W > 0 ? new Array<number[]>(L_W * L_H).fill(VIDE) : [];
   for (let i = 0; i < STATICS.length; i++) {
     const sh = STATICS[i], all = sh.tag === 'ouv-lisse', e = WALKER_R + GRID_M + 1e-3;
     const hw = sh.kind === 'circle' ? sh.r : halfX(sh), hh = sh.kind === 'circle' ? sh.r : halfY(sh);
-    const ax = all ? 0 : Math.max(0, Math.floor((sh.x - hw - e + ox) / GRID_C)), bx = all ? GRID_W - 1 : Math.min(GRID_W - 1, Math.floor((sh.x + hw + e + ox) / GRID_C));
-    const ay = all ? 0 : Math.max(0, Math.floor((sh.y - hh - e + oy) / GRID_C)), by = all ? GRID_H - 1 : Math.min(GRID_H - 1, Math.floor((sh.y + hh + e + oy) / GRID_C));
-    for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) { const k = y * GRID_W + x; if (grid[k] === VIDE) grid[k] = [i]; else grid[k].push(i); }
+    remplir(grid, GRID_W, GRID_H, -ox, -oy, sh.x, sh.y, hw + e, hh + e, i, all);
+    if (L_W > 0 && !all) remplir(gridL, L_W, L_H, L_X0, L_Y0, sh.x, sh.y, hw + e, hh + e, i, false);
   }
+}
+/** Met l'objet i dans chaque case (W × H, origine (x0, y0)) que touche sa boîte (x, y, demi-côtés hw, hh) ; `tout` : dans toutes. */
+function remplir(g: number[][], W: number, H: number, x0: number, y0: number, x: number, y: number, hw: number, hh: number, i: number, tout: boolean): void {
+  const ax = tout ? 0 : Math.max(0, Math.floor((x - hw - x0) / GRID_C)), bx = tout ? W - 1 : Math.min(W - 1, Math.floor((x + hw - x0) / GRID_C));
+  const ay = tout ? 0 : Math.max(0, Math.floor((y - hh - y0) / GRID_C)), by = tout ? H - 1 : Math.min(H - 1, Math.floor((y + hh - y0) / GRID_C));
+  for (let v = ay; v <= by; v++) for (let u = ax; u <= bx; u++) { const k = v * W + u; if (g[k] === VIDE) g[k] = [i]; else g[k].push(i); }
 }
 
 // Vrai si l'objet fixe sh coupe le segment (x0, y0) → (x1, y1), ou le contient (rien n'est alloué : débris et coups l'appellent souvent).

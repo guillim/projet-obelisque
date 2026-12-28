@@ -30,8 +30,11 @@ export interface ZoneCat {
    *  une barrière. Une zone peut tenir à la place (`porte` ≥ -1) et porter des liens. */
   liens?: ({ avec: string } & Passage)[];
   /** Fermeture de la sortie : lisses levantes (`porte` : rang dans `GATES`, world.ts), grille dont le portail s'ouvre (T192, `porte` = -1),
-   *  ou, entre deux zones (T381, `porte` = -2), une barrière dessinée par les deux paquets, qui s'enfonce dans le sol. */
-  fermeture: 'lisses' | 'grille' | 'barriere'; porte: number;
+   *  ou, entre deux zones (T381, `porte` = -2), une barrière dessinée par les deux paquets, qui s'enfonce dans le sol. T631 : lieu trop loin
+   *  pour une porte, atteint en métro (`porte` = -3, shared/metro.ts) ; `x, y, nx, ny` y disent seulement de quel côté est la place. */
+  fermeture: 'lisses' | 'grille' | 'barriere' | 'metro'; porte: number;
+  /** T631, lieu en métro : `vers` [x, y, cap], où l'on sort dans le lieu (et d'où l'on repart). */
+  acces?: { vers: [number, number, number] };
   /** À pied seulement (T192) : l'aire n'existe pas pour les voitures, arrêtées au bord de la place. */
   pietons?: boolean;
   /** `ZONES_PROTO` au moins qu'un serveur en ligne doit annoncer pour que cette zone ouvre. */

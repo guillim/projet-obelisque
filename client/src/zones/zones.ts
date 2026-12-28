@@ -453,6 +453,11 @@ const E: Entree = { ceder: false, t: 0, x: 0, y: 0, vx: 0, vy: 0, peutCharger: f
  *  et rien ne cède sa place : aucune autre porte n'est en concurrence. */
 let vise = -1, viseAussi = -1;
 export function viserZones(k: number, p: number): void { vise = k; viseAussi = p; }
+/** T631 : voyage en métro vers la zone k (shared/metro.ts) : elle seule charge, les autres se ferment (sauf avec quelque chose de mobile
+ *  dedans). `rendreMetro` : voyage annulé, en panne, ou joueur revenu à la place : la zone se ferme aussitôt, sans attendre FERME_S. */
+let metro = -1, rendue = -1;
+export function voyagerVers(k: number): void { metro = k; if (k >= 0) { rendue = -1; viserZones(k, -1); } else viserZones(-1, -1); }
+export function rendreMetro(k: number): void { if (metro === k) voyagerVers(-1); rendue = k; }
 /** `mobiles` : les zones ouvertes où quelque chose de mobile (hors mon joueur) se trouve au-delà du bord de la place, un bit par rang
  *  dans `ZONES` (jeu/zones-mobiles.ts). */
 export function pasZones(t: number, x: number, y: number, vx: number, vy: number, peutCharger: boolean, doitFermer: boolean, mobiles: number, niveau = Infinity): void {
@@ -483,6 +488,7 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
     situer(k);
     const retour = E.retour === true, sourd = !retour && niveau < cat.proto, permis = retour || (peutCharger && !sourd);
     E.doitFermer = !retour && (doitFermer || sourd); E.peutCharger = permis;
+    if ((metro >= 0 && k !== metro && (mobiles & (1 << k)) === 0) || k === rendue) E.doitFermer = true;
     E.vise = vise >= 0 && (k === vise || (k === viseAussi && zones[vise].inscrite));
     // T196 : voulue mais retenue par une garde (jamais par une autre zone en cours) : signe à la porte, SIGNE_S s au plus
     if (retenue(cycle, cat, E)) { if (a.retenue < 0) a.retenue = t; } else a.retenue = -1;
@@ -511,6 +517,7 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
     else if (o === 'ouvrir') { if (!enChaine(k)) { montrer(a, true); ouvrirZone(a.paquet!.sim, cat.porte); a.inscrite = true; } if (a.mes) a.mes.total = performance.now() - a.t0; }
     else if (o === 'liberer') liberer(a);
     // signe à la porte pendant le chargement : les lisses battent un peu, sans rien de plus à dessiner
+    if (k === rendue && cycle.etat === 'repos') rendue = -1;
     if (faitSigne(a, t)) signe(a, signeDe(t));
     else if (cycle.etat === 'repos' || cycle.etat === 'echec') signe(a, 0);
   }
@@ -640,6 +647,8 @@ export function gareesOuvertes(): Garee[] | undefined {
   return deux;
 }
 /** État lisible de chaque zone (rapport iPhone, crochets de test). */
+/** T631 : état du cycle de la zone de rang k, sans rien allouer (lu à chaque pas pendant un voyage en métro). */
+export const etatZone = (k: number): string => zones[k]?.cycle.etat ?? 'repos';
 export const etatZones = () => zones.map(a => ({ nom: a.cat.nom, etat: a.cycle.etat, echecs: a.cycle.echecs, raison: a.raison, mesures: a.mes, mailles: a.mailles.length, vue: a.montree, recu: a.recu, debut: a.t0 }));
 let jointes: ZoneSim['aire'] = [], jointesDe: ZoneSim['aire'] | null = null, jointesAvec: ZoneSim['aire'] | null = null;
 /** T381 : à une porte ouverte entre deux zones, l'aire de la voisine n'est pas un mur pour la caméra. */

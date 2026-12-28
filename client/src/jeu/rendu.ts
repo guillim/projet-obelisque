@@ -49,6 +49,7 @@ import { poseActions } from './actions';
 import { elanDe, grimpeDistante, grimpeurs, maGrimpe, maVue, penteDe, perche, vueDe } from './escalade';
 import { telPed, tels } from './telephone';
 import { dedans, passageCam } from './passage';
+import { metroCam, sousTerre } from './metro';
 import { enNoel, majNoel } from '../decor/noel';
 import { horsDevant } from '../decor/devant';
 import { auPublic } from '@shared/but';
@@ -351,11 +352,11 @@ export function render(alpha: number, dt: number): void {
     q.hug = (posing.get(net.id) ?? 0) > nowMs; q.avec = hugSlot(net.id); q.lull = lulled(); q.act = an?.act; q.actT = an?.actT; q.hold = crepes.hold[crepes.n] > 0; q.sert = pren === crepes.n;
     people.pose(SLOT_ME, poseMaTrott(poseEmote(net.id, SLOT_ME, poseBatte(-1, poseGlisse(-1, poseActions(duoPose(K_ME, q)))))), nowMs / 1000);
     // T64a : dans la cabine du passage, porte fermée, on ne me dessine pas
-    if (dedans()) people.hide(SLOT_ME);
+    if (dedans() || sousTerre()) people.hide(SLOT_ME);
     // Caméra : le pouce droit la fait tourner ; sinon elle se replace doucement derrière la marche
     setFootYaw(footYaw - look.dx * foot.lookSens); look.dx = 0;
     // T64a : pendant le passage, la caméra regarde la porte
-    const pc = passageCam(); if (pc !== null) setFootYaw(lerpAngle(footYaw, pc, Math.min(1, dt * 3)));
+    const pc = passageCam() ?? metroCam(); if (pc !== null) setFootYaw(lerpAngle(footYaw, pc, Math.min(1, dt * 3)));
     const drift = flying(meBody.fly) ? hypot(walker.vx, walker.vy) : 0;
     if (!look.active && (speed > 1.5 || drift > 0.6)) {
       let d = walker.h - footYaw; d = Math.atan2(Math.sin(d), Math.cos(d));

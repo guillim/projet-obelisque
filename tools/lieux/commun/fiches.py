@@ -52,6 +52,13 @@ def verifier_chaine(tous):
                 raise SystemExit("%s : plus d'une porte avec %s" % (nom, a))
             if abs(l['nx'] ** 2 + l['ny'] ** 2 - 1) > 1e-4: raise SystemExit('%s : lien vers %s : direction non normée' % (nom, a))
             if not f.get('horsJeu') and tous[a].get('horsJeu'): raise SystemExit('%s : lien vers %s, qui est hors du jeu' % (nom, a))
+        # T631 : lieu trop loin pour une porte, atteint en métro (shared/metro.ts)
+        if (c.get('fermeture') == 'metro') != (c.get('porte') == -3): raise SystemExit('%s : `fermeture` "metro" va avec `porte` -3' % nom)
+        if c.get('fermeture') == 'metro':
+            v = (c.get('acces') or {}).get('vers')
+            if p is not None or c.get('liens') or not (isinstance(v, list) and len(v) == 3): raise SystemExit('%s : lieu en métro : sans parent ni lien, `acces.vers` [x, y, cap]' % nom)
+            # au-delà de la ligne de veille (client/src/zones/cycle.ts, VEILLE 30 m) dès la sortie : la place s'endort ; serveur d'au moins T631
+            if (v[0] - c['x']) * c['nx'] + (v[1] - c['y']) * c['ny'] < 35 or c.get('proto', 0) < 9: raise SystemExit('%s : lieu en métro : `acces.vers` à 35 m au moins au-delà de la porte, `proto` 9 au moins' % nom)
         if p is None: continue
         if p not in tous: raise SystemExit('%s : parent inconnu : %s' % (nom, p))
         if f['rang'] <= tous[p]['rang']: raise SystemExit('%s : `rang` doit suivre celui de son parent %s (%d)' % (nom, p, tous[p]['rang']))

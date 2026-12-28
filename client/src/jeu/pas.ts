@@ -53,6 +53,7 @@ import { pasVieZone, vieLa } from './vie-zones';
 import { placeProche, stepGarees } from './garees';
 import { touchesActions, pasActions } from './actions';
 import { stepPassage } from './passage';
+import { stepMetro } from './metro';
 import { courir } from './sprint';
 import { enManege } from './foire';
 import { enNoel } from '../decor/noel';
@@ -168,7 +169,7 @@ export function step(): void {
   }
 
   if (mode === 'car') {
-    stepPassage();   // le passage ne survit pas hors du mode à pied
+    stepPassage(); stepMetro();   // le passage et le métro ne survivent pas hors du mode à pied
     const c = cars[driving], ps = c.s, sol = !enLAir(driving);   // sol : pas en l'air dans le looping
     // Chocs avec la circulation : la voiture automatique ne dévie pas, c'est le joueur qui rebondit
     for (let k = 0; k < AI_N && sol; k++) {
@@ -203,7 +204,7 @@ export function step(): void {
     if (meBody.safe > 0) meBody.safe = Math.max(0, meBody.safe - DT);
     tickActor(meBody, DT);
     if (meBody.down > 0 && acts.get(net.id)?.[0] === ACT_TAKE) acts.delete(net.id);   // renversé pendant un plaquage : il s'arrête
-    const conduit = stepPassage(), etreint = (posing.get(net.id) ?? 0) > nowMs && hugPair.has(net.id);
+    const conduit = stepPassage() || stepMetro(), etreint = (posing.get(net.id) ?? 0) > nowMs && hugPair.has(net.id);
     // T56a : passer un obstacle, marcher dessus ; le joystick poussé contre lui suffit
     // B247 : câliné ou engourdi là-haut, j'y reste (le stick freiné par slow ne fait ni grimper ni descendre)
     if (etreint) st.x = st.y = 0;
