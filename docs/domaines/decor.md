@@ -313,7 +313,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 ## Files
 
-- `decor/papillon.ts`: the festival night's butterfly swing (south pavement, (33, −160)): frame and swing on `vcSmooth`, LED strips (body rings, antennae, 2 × 30 wing strips drawn both ways) on the festival's additive light material; two draw calls, ~1,360 triangles, no program or texture; wings and seat rewritten only when they move
+- `decor/papillon.ts`: the festival night's butterfly swing (south pavement, (33, −160)): no mesh of its own (T390): the frame goes into `festival-corps` behind its own cut in `fenetrer` (the sculptures' blocks stay as before), and everything that glows or moves (body rings, antennae, 2 × 30 wing strips drawn both ways, swing cords and seat outline in LED) is rank 7 of `festival-feux`, with its own culling piece, so lasers and cube moved to ranks 8 and 9; ~1,350 triangles, no program or texture; wings and swing rewritten only when they move
 - `client/src/decor/pont-or.ts` (T562: the gilded bridge at the west end: outline in the far-city mesh, detail in `pont-dore`, shown under 320 m, 15 m margin: one more draw call near the avenue, none from the square; rules in `docs/lieux/champs.md`)
 - `client/src/decor/sorties-est.ts` (T501: the rue de Rivoli and the quay seen behind the closed east gates)
 - `client/src/decor/nuages.ts` (T436: drifting cloud shadows by day); rules in `lumiere.md`

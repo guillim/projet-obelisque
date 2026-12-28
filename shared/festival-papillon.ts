@@ -60,7 +60,7 @@ export function pasBalancoire(b: Balancoire, dt: number, pousse: boolean): boole
   if (b.a > PENDULE.max) { b.a = PENDULE.max; if (b.w > 0) b.w *= -0.3; } else if (b.a < -PENDULE.max) { b.a = -PENDULE.max; if (b.w < 0) b.w *= -0.3; }
   if (Math.abs(b.a) < 1e-5 && Math.abs(b.w) < 1e-5) b.a = b.w = 0;
   const cible = Math.min(AILE.max, Math.max(AILE.min, AILE.milieu - AILE.gain * b.a));
-  b.aile += (cible - b.aile) * (1 - Math.exp(-dt / AILE.retard));
+  b.aile += (cible - b.aile) * (1 - det.exp(-dt / AILE.retard));
   return pris;
 }
 /** Élan (0..1) : de combien la balançoire est lancée (énergie rapportée à celle d'une course de `max`). Les lumières s'en servent. */
