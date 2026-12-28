@@ -15,4 +15,5 @@ import './emote';
 import './carte';
 import './siege';
 import './foire';
+import './papillon';
 import './patinoire';

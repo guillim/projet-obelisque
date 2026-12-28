@@ -20,6 +20,7 @@ import { elephantsIdx, elephantsMorceaux, elephantsN, poserElephants } from './e
 import { ELEPHANTS, FUSEES_MAX } from '@shared/playa';
 import { ARTIFICE_N, artificeIdx, poserArtifice } from './artifice';
 import { BEAT, PUBLIC, PUBLIC_N } from './public-nuit';
+import { construirePapillon } from './papillon';
 
 // Les corps sont éclairés par leurs propres lumières : leurs couleurs de sommets dépassent 1 (la lune seule les laisserait noirs).
 // Même matière, même programme ; on ne les voit que de nuit.
@@ -852,11 +853,13 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   const oManege = debut(6) * 3, oCube = debut(8), fp = fpos.array, mobiles = { start: 0, count: oCube * 3 };   // des positions, tout bouge sauf le cube : lui ne repart pas à chaque image
   const tourner = (a: number) => { const c = Math.cos(a), s = Math.sin(a); for (let k = 0; k < manegePos.length; k += 3) { const x = manegePos[k], z = manegePos[k + 2]; fp[oManege + k] = x * c + z * s; fp[oManege + k + 2] = z * c - x * s; } };
   tourner(0);
+  const papillon = yield* construirePapillon();   // le papillon à balançoire, sur le trottoir du sud : deux appels à lui (decor/papillon.ts)
   let feu = 0; const drEtAT = { allume: false };
   return {
-    objets: [fixes, lumieresFixes, tentacules, feux, ride], lasers: { geo: fg, debut: debut(7) },
+    objets: [fixes, lumieresFixes, tentacules, feux, ride, ...papillon.objets], lasers: { geo: fg, debut: debut(7) },
     maj(t, cam) {
       lumMat.opacity = 0.82 + 0.18 * Math.sin(t * 3.1);   // les lumières respirent
+      papillon.maj(t);
       ride.rotation.y = t * MANEGE.vitesse; tourner(ride.rotation.y);
       if (cube) { cube.maj(t); fcol.array.set(cubeLum.attributes.color.array, oCube * 4); fpos.updateRanges[0] = mobiles; }
       poserVelos(tg, fg, t, cam ?? CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, t);

@@ -24,6 +24,7 @@ import { peindreGarees } from './garees';
 import { imageVieZone } from './vie-zones';
 import { ecarterDuMur } from './camera-mur';
 import { imageFoire, vueFoire } from './foire';
+import { vueBalancoire } from './papillon';
 import { vueTraineau } from './traineau';
 import { imagePatinoire } from './patinoire';
 import { partSprint } from './sprint';
@@ -382,7 +383,7 @@ export function render(alpha: number, dt: number): void {
     camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16);
     champ(cam.fov + 7 * partSprint() + champSkis() + (GENRES[maTrott.genre].moteur && maTrott.e ? 9 * maTrott.v / 17 : 0), dt);
   }
-  vueTir(); imageFoire(nowMs / 1000); if (vueFoire(dt) || vueTraineau(dt)) people.hide(SLOT_ME);
+  vueTir(); imageFoire(nowMs / 1000); if (vueFoire(dt) || vueTraineau(dt) || vueBalancoire(dt)) people.hide(SLOT_ME);
   vueImposee?.();
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
   crepeView.update(nowMs / 1000, camera, crepes, people, pedVus, SLOT_PED, mode === 'foot' ? SLOT_ME : -1, tels, mainsSelfie);
