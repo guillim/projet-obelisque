@@ -2,7 +2,7 @@
   "//": "Boulevard Malesherbes, de la Madeleine à Saint-Augustin (T583, docs/details-malesherbes.md). Dessiné dans son repère : origine au débouché, y vers Saint-Augustin (cap 140,73°), x vers le nord-est ; les cotes de `style` y sont.",
   "rang": 26,
   "paquet": {
-    "version": 14,
+    "version": 15,
     "constructeur": "boutiques_malesherbes",
     "releve": {
       "bbox": [

@@ -1,4 +1,4 @@
-// Intérieur de la gare Saint-Lazare (`lazare` v3, enfant de `havre`). Les règles communes sont dans `lieu.test.mjs`.
+// Intérieur de la gare Saint-Lazare (`lazare` v3, enfant de `havre`). Les règles communes sont dans `lieu-banc.mjs`.
 import { describe, expect, it } from 'vitest';
 import { hauteurPente, hauteurPlateau, gradientPente } from '@shared/pentes';
 import { charger, preparer } from './lieu/index.mjs';

@@ -1,4 +1,4 @@
-// Banc commun de la-haut.test.ts et au-sol.test.ts.
+// Banc commun de la-haut.test.ts, la-haut-toit, la-haut-scene, la-haut-cube et au-sol.test.ts.
 // B247 : les gestes entre personnes debout à la même hauteur, avec le vrai jeu (pas, coups, câlins, plaquage, pnj, escalade) ;
 // rendu, son, réseau et interface remplacés par des vides.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,7 +20,7 @@ import * as det from '@shared/maths';
 const M = vi.hoisted(() => { const v = () => {}; return { allCarStates: [], carSrc: [] as number[], world: { props: [] }, PED_N: 6, PED_AMB: 6, SLOT_REMOTE: 50, SLOT_MAX: 60, el2: () => ({ classList: { add: v, remove: v, toggle: v } }) } as Record<string, any>; });
 const H = vi.hoisted(() => ({ x: 0, y: 0, remotes: [] as Record<string, number>[], net: { online: false, id: 1, roster: new Map() } as Record<string, unknown>, envois: [] as unknown[][] }));
 const rien = vi.hoisted(() => () => {});
-vi.mock('../src/jeu/monde', () => new Proxy(M, { has: () => true, get: (o, k) => (k === 'then' ? undefined : o[k as string]) }));
+vi.mock('../src/jeu/monde', async () => (await import('./module-souple')).souple(M));
 vi.mock('../src/jeu/voiture', () => ({ mode: 'foot', driving: -1, carFree: () => true, knockPropBy: rien, myState: () => ({}) }));
 vi.mock('../src/jeu/looping', () => ({ enLAir: () => false, entreLooping: rien, looping: () => false }));
 vi.mock('../src/jeu/explosions', () => ({ crash: rien, derive: () => 0, enVrille: () => false, horsService: () => false, obstacle: rien, parkedHit: () => -1, reglages: () => M.cfg, stepEpaves: rien, tonneau: rien, vrille: rien, heurt: {}, FIXE: 0, MOBILIER: 1 }));
@@ -327,8 +327,8 @@ describe('ce qui tient ces règles, une à une (T221)', () => {
 }
 
 // Au hasard, sur chaque support : gestes, places, caps et élans tirés ; personne ne bondit, personne ne finit dans une voiture, la scène ou le cube.
-/** `ou` : sur un dessus (la-haut.test.ts) ou au sol (au-sol.test.ts) : deux fichiers, joués en parallèle. */
-export const auHasard = (ou: 'haut' | 'sol') => describe('gestes tirés au hasard', () => {
+/** `ou` : un fichier par support (la-haut-toit, la-haut-scene, la-haut-cube, au-sol), joués en parallèle ; chacun repart de la même graine (T768). */
+export const auHasard = (ou: 'toit' | 'scene' | 'cube' | 'sol') => describe('gestes tirés au hasard', () => {
   let r = 1; const rnd = () => { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; }, entre = (a: number, b: number) => a + rnd() * (b - a);
   // la partie du toit dans le profil : ce qui a pris la voiture sous les pieds (Grimpe.voit, kx, ky)
   const TOIT = PROFILS[0].findIndex(f => f[3] === 1.59 || f[2] === 1.59), GESTES = 520, bilan = { pire: 0, quoi: '', bas: 0 };
@@ -364,8 +364,7 @@ export const auHasard = (ou: 'haut' | 'sol') => describe('gestes tirés au hasar
   }
   beforeEach(() => { r = 7; bilan.pire = bilan.bas = 0; auSol = false; });
   const paire = (x: number, y: number, z: number, x2: number, y2: number) => { const h = Math.atan2(y2 - y, x2 - x) + entre(-0.6, 0.6); pose(me, x, y, z, h); pose(peds[0], x2, y2, z, rnd() < 0.6 ? h + Math.PI : entre(-3, 3)); };
-  if (ou === 'haut') {
-  it('sur un toit, voiture arrêtée, puis qui part ou qu’on emboutit', () => {
+  if (ou === 'toit') it('sur un toit, voiture arrêtée, puis qui part ou qu’on emboutit', () => {
     for (let i = 0; i < GESTES; i++) {
       const roule = i % 3 > 0;
       const h = entre(-3.14, 3.14), k = Math.cos(h), l = Math.sin(h), s = voitures[0] = makeCar(40, 0, h); M.allCarStates[0] = M.cars[0].s = s;
@@ -377,7 +376,7 @@ export const auHasard = (ou: 'haut' | 'sol') => describe('gestes tirés au hasar
     }
     expect(bilan.pire, bilan.quoi).toBeLessThan(0.2);
   }, 180_000);
-  it('sur la scène', () => {
+  if (ou === 'scene') it('sur la scène', () => {
     for (let i = 0; i < GESTES; i++) {
       let x = 0, y = 0, x2 = 0, y2 = 0;
       do { x = STAGE.x + entre(-1, 1) * (STAGE.hw - 0.1); y = STAGE.y + entre(-1, 1) * (STAGE.hh - 0.1); const a = entre(-3.14, 3.14), d = entre(0.6, 1.2); x2 = x + Math.cos(a) * d; y2 = y + Math.sin(a) * d; }
@@ -386,7 +385,7 @@ export const auHasard = (ou: 'haut' | 'sol') => describe('gestes tirés au hasar
     }
     expect(bilan.pire, bilan.quoi).toBeLessThan(0.2);
   }, 180_000);
-  it('sur les marches et le sommet du cube', () => {
+  if (ou === 'cube') it('sur les marches et le sommet du cube', () => {
     const cube = boitesCube(); poserCube(true, cube);
     try {
       for (let i = 0; i < GESTES; i++) {
@@ -397,7 +396,7 @@ export const auHasard = (ou: 'haut' | 'sol') => describe('gestes tirés au hasar
       expect(bilan.pire, bilan.quoi).toBeLessThan(0.2);
     } finally { poserCube(false, cube); }
   }, 180_000);
-  return; }
+  if (ou !== 'sol') return;
   // B494, B495 : au sol, contre une voiture arrêtée, un mur ou une balustrade, une troisième personne à côté
   const MURS = STATICS.flatMap(o => o.kind === 'box' && o.hw + o.hh > 1.5 && o.tag !== 'ouv-lisse' && Math.abs(o.x) < 90 && Math.abs(o.y) < 120 ? [o] : []);
   const seuls = (l: readonly (readonly [number, number])[]) => l.every(([x, y], i) => libreAuSol(x, y, { voitures: [], cars: voitures, props: [], gens: [] } as Entour) && l.every(([u, v], j) => j <= i || det.hypot(u - x, v - y) > 0.55));

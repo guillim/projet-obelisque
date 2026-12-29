@@ -3,7 +3,7 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 5, zone: {
   nom: "havre",
-  version: 24,
+  version: 25,
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,

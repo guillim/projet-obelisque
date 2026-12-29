@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // @ts-expect-error module Node, absent des types du client
 import fs from 'node:fs';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { B } from '../src/personnages/squelette';
 import { FREINAGE } from '../src/personnages/freinage';
 import { DEFAULT_WALKER, makeWalker, stepWalker } from '@shared/walker';

@@ -106,7 +106,7 @@ A place is a file (`docs/lieux/`: `fiche.md`, `controle.md`). **Notables: `notab
 2. Build (with `rustc`, else slow: `moteur.md`, "Build speed"): `python3 tools/lieux/lieu.py <nom>` writes the pack `client/public/zones/<nom>-v<n>.txt`, the generated `shared/lieux/<nom>.ts` and the report. After a fiche change outside the pack: `python3 tools/lieux/lieu.py --catalogue` (no survey). Bump `paquet.version` at each pack change.
 3. Never edit `shared/zones.ts` or `shared/lieux/` by hand: the first only gathers the generated entries (`ZONES`, `ROYALE_MURS`).
 4. Control from the first pack, before any detail pass: `node test/lieu.mjs <nom>` (from `client/`; no name: every zone). Accepted defects: `client/test/lieu/exceptions.mjs`.
-5. `lieux.test.mjs` (in `--fast`) fails if catalogue or pack strays from its fiche; `lieu.test.mjs` is the control in vitest.
+5. `lieux.test.mjs` (in `--fast`) fails if catalogue or pack strays from its fiche; `lieu-*.test.mjs` are the control in vitest.
 6. Look (§7): `node test/lieu.mjs <nom> --court` (5 views), `--vue x,y,cap`, `--images`: 12. `npm run check -- --lieu <nom>` is the loop.
 7. History: `docs/lieux/<nom>.md`.
 
@@ -129,7 +129,7 @@ A place is a file (`docs/lieux/`: `fiche.md`, `controle.md`). **Notables: `notab
 
 Vitest (`client/test/`).
 
-- `notables.test.mjs`, `lieu.test.mjs` (`controle.md`), `lieu/` (its rules), `lieux.test.mjs` (fiche, catalogue, packs), `lieu.mjs` (`--court`, `--vue`, `--images`; `--neuf`: 75 % warning).
+- `notables.test.mjs`, `lieu*.test.mjs` (`controle.md`), `lieu/` (its rules), `lieux.test.mjs` (fiche, catalogue, packs), `lieu.mjs` (`--court`, `--vue`, `--images`; `--neuf`: 75 % warning).
 - Engine: `zones.test.mjs`, `zones-moteur.test.mjs`, `zones-cycle.test.ts`, `zones-mobiles`, `t494`, `t710-rangs` (`.test.mjs`), `zones-chaine`, `zones-boucle` (`.test.mjs`), `t383-`, `t389-`, `t402-`, `t455-`, `t499-`, `t709-`, `t504-`, `t695-`, `t582-carrefour` (`t582-essai.mjs`), `t608-carrefour`, `t600-annexes`, `t442`, `t451-relief`, `t452`, `t384-`, `t492-`, `t633-opencities`, `t625-raccord`, `t680-`, `t681-`, `t685-`, `t686-raccord`, `zones-ecran.test.ts`, `place-loin.test.ts`, `camera-mur.test.ts`, `vie-zones.test.ts`, `assis.test.ts`, `t286-`, `t739-`, `t441-`, `t550-portes`, `t668b-portes`, `t551-finitions`, `t571-`, `t602-rasant`, `t651-` to `t656-`, `t678-debouches`, `t720-voir`, `t736-`, `t737-`, `t741-`, `t743-`, `t744-`, `t606-`, `t682-`, `t680-bordures` (`.test.mjs`), `relais.test.mjs`.
 - Places: `t6*-amsterdam`, `t6*-clichy`, `havre`, `tuileries.test.mjs`, `t285`, `t287` (garden); `t580-`, `t260`, `t271`, `t282`, `t284`, `t302` (rue Royale) (`.test.mjs`).
 - `zones.mjs` (browser).

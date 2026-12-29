@@ -319,6 +319,8 @@ def construire(nom):
         v = next((v for v in range(fiche['paquet']['version'] - 1, 0, -1) if os.path.exists(os.path.join(fiches.SORTIE, '%s-v%d.txt' % (nom, v)))), None)
         if v is None: raise SystemExit('%s : paquet principal absent, le construire d\'abord' % nom)
         os.rename(os.path.join(fiches.SORTIE, '%s-v%d.txt' % (nom, v)), chemin)
+    if lire(chemin)[0].get('simple'):                                              # T758 : `--annexes` redécoupe le lieu d'avant ses photos ; elles sont reposées ensuite
+        import avant_photos; doc, b = avant_photos.lire(nom, chemin); ecrire(json.loads(json.dumps(doc)), b, {}, chemin)
     principal = decouper(nom, fiche, F, chemin)
     totaux = [annexe(nom, fiche, F, a, principal) for a in fiche['paquet']['annexes']]
     fiches.empreinte(nom, fiche)

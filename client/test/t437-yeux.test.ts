@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { makeCrowd } from '@shared/concert';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { fichierPaquet, nomPaquet } from './paquet-commite';
 import { FOULE } from '../src/personnages/foule';
 import { YEUX_META as M } from '../src/yeux-data';

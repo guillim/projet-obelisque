@@ -7,7 +7,7 @@ import { makeCrowd, specX, specY } from '@shared/concert';
 import { addAmbient } from '@shared/ambiance';
 import { makeProps } from '@shared/world';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { buildConcertView, type ConcertView } from '../src/concert';
 import { FOULE, geometriesFoule, PARTS, prefere, tenuesFoule, TENUE } from '../src/personnages/foule';
 import { PROFILE_COUNT } from '../src/people';

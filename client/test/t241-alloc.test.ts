@@ -7,7 +7,7 @@ import { addAmbient } from '@shared/ambiance';
 import { telephonesFoule } from '../src/personnages/foule-telephone';
 import { makeProps } from '@shared/world';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { buildConcertView } from '../src/concert';
 import { boitiers } from '../src/personnages/foule-telephone';
 import type { Pose } from '../src/people';

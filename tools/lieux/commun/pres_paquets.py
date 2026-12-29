@@ -10,13 +10,14 @@ Une version déjà en ligne dont le paquet change monte toute seule, et l'outil 
 dans `tools/lieux/<nom>/pres.py` (`RECETTES`). `paquet.pres_coupe` nomme les maillages qui cèdent : `entiers`, triangle par triangle,
 seulement ceux qui tiennent dans la boîte de la devanture ; `tailles`, coupés net à ses côtés et à
 son plafond (les murs qui passent derrière la glace) ; `fonds`, à ses côtés sur toute leur hauteur (la toile cachée derrière ces murs). Rien ne change à l'image tant qu'aucune devanture proche n'est montrée : les bouts restent dessinés."""
-import hashlib, importlib, importlib.util, json, math, os, sys
+import hashlib, importlib, importlib.util, json, math, os, sys, tempfile
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [ICI, os.path.join(ICI, '..', '..', 'map')]
 import numpy as np
 
 import annexe as AN
+import avant_photos
 import fiches
 import simple_pres
 import zones as Z
@@ -114,12 +115,18 @@ def tailler(A, faces, repere, plans):
     return {k: np.concatenate(v) for k, v in A.items()}, dedans, dehors
 
 
-def couper(nom, fiche):
-    """Range à la fin des maillages du lieu, sous `pres/<cle>`, ce que chaque devanture proche remplace. Garde les coupes des annexes ; relancer refait la même."""
-    regle = fiche['paquet']['pres_coupe']; chemin = os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, fiche)); prof = charger(nom).PROF
-    if not os.path.exists(chemin):                                                # nouvelle version : le dernier paquet construit
+def paquet_du_lieu(nom, fiche):
+    """Où est le paquet du lieu ; à une nouvelle version, c'est le dernier construit, sous son nouveau nom."""
+    chemin = os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, fiche))
+    if not os.path.exists(chemin):
         v = next(v for v in range(fiche['paquet']['version'] - 1, 0, -1) if os.path.exists(os.path.join(fiches.SORTIE, '%s-v%d.txt' % (nom, v)))); os.rename(os.path.join(fiches.SORTIE, '%s-v%d.txt' % (nom, v)), chemin)
-    doc, binaire = AN.lire(chemin); neufs, avant = {}, sum(m['tri'] for m in doc['mailles'])
+    return chemin
+
+
+def couper(nom, fiche, doc, binaire, chemin):
+    """Range à la fin des maillages du lieu, sous `pres/<cle>`, ce que chaque devanture proche remplace. Garde les coupes des annexes ; relancer refait la même. Écrit `chemin`, laisse `doc`."""
+    regle = fiche['paquet']['pres_coupe']; prof = charger(nom).PROF; doc = json.loads(json.dumps(doc))
+    neufs, avant = {}, sum(m['tri'] for m in doc['mailles'])
     for m in doc['mailles']:
         if m['nom'] not in regle['entiers'] + regle['tailles'] + regle['fonds']: continue
         pl, size = bool(m.get('plans')), 4 if m['u32'] else 2
@@ -141,8 +148,8 @@ def couper(nom, fiche):
         reste, neuves = eventail(reste), [(c, eventail(l)) for c, l in neuves]; bouts += neuves; m.pop('coupes', None); tout = np.concatenate([reste, *(s for _, s in bouts)])
         sert, tout = np.unique(tout, return_inverse=True); neufs[m['nom']] = ({k: v[sert] for k, v in A.items()}, tout.reshape(-1, 3))      # sans les sommets d'essai des faces restées entières
         if bouts: m['coupes'] = [[k, len(s)] for k, s in bouts]
-    doc['version'] = fiche['paquet']['version']; octets = AN.ecrire(doc, binaire, neufs, chemin)
-    print('%s : %d octets, %d triangles (%+d) ; cèdent %s' % (os.path.basename(chemin), octets, sum(m['tri'] for m in doc['mailles']), sum(m['tri'] for m in doc['mailles']) - avant, {p['cle']: {m['nom']: n for m in doc['mailles'] for c, n in m.get('coupes', []) if c == 'pres/' + p['cle']} for p in fiche['paquet']['pres']}))
+    octets = AN.ecrire(doc, binaire, neufs, chemin)
+    print('%s, sans ses photos : %d octets, %d triangles (%+d) ; cèdent %s' % (nom, octets, sum(m['tri'] for m in doc['mailles']), sum(m['tri'] for m in doc['mailles']) - avant, {p['cle']: {m['nom']: n for m in doc['mailles'] for c, n in m.get('coupes', []) if c == 'pres/' + p['cle']} for p in fiche['paquet']['pres']}))
 
 
 def charger(nom):
@@ -157,8 +164,11 @@ def construire(nom, paquets=True, refaire=(), accepter=False):
         recettes, l = charger(nom), [p for p in fiche['paquet']['pres'] if p['cle'] not in gardees]; noms = sorted({p['metier'] for p in l if p.get('metier')})
         for n in noms: fiches.verifier_versions(n)                                # avant d'écrire quoi que ce soit
         m = {n: metier(n) for n in noms}; [paquet(nom, p, recettes, m) for p in l]
-    couper(nom, fiche); simple_pres.peindre(nom, fiche)                             # T758 : la devanture simple suit la HD, quel que soit l'ordre donné
-    f = fiches.nom_paquet(nom, fiche); ici = os.path.join(fiches.SORTIE, f)
+    f = fiches.nom_paquet(nom, fiche); ici = paquet_du_lieu(nom, fiche); doc, b = avant_photos.lire(nom, ici)      # T758 : toujours depuis le lieu d'avant ses photos (B1161)
+    with tempfile.TemporaryDirectory() as d:
+        coupe, neuf = (os.path.join(d, x) for x in ('coupe.txt', 'neuf.txt')); couper(nom, fiche, doc, b, coupe)
+        if simple_pres.peindre(nom, fiche, coupe, ici, neuf, sum(m['tri'] for m in doc['mailles'])): octets = avant_photos.noter(nom, doc, b, neuf); print('%s : lieu d\'avant les photos gardé, %d octets' % (nom, octets))
+        doc, b = AN.lire(neuf); doc['version'] = fiche['paquet']['version']; AN.ecrire(doc, b, {}, ici)
     if fiches.change_en_ligne(f, open(ici, 'rb').read()):
         doc, b = AN.lire(ici); doc['version'] = fiche['paquet']['version'] = fiches.monter(nom); AN.ecrire(doc, b, {}, os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, fiche))); enlever(f)
     fiches.empreinte(nom, fiche)

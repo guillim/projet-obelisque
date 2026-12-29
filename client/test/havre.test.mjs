@@ -1,4 +1,4 @@
-// T387 : la gare et l'hôtel du lieu `havre`, sur le paquet livré. Les règles communes sont dans `lieu.test.mjs`.
+// T387 : la gare et l'hôtel du lieu `havre`, sur le paquet livré. Les règles communes sont dans `lieu-banc.mjs`.
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { expect, it } from 'vitest';

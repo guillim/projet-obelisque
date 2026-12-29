@@ -101,7 +101,7 @@ def batir(noms, tours=1, annexes=False, pres=False, refaire=(), accepter=False):
             except subprocess.CalledProcessError: return False
             finally:
                 if f: f.seek(0); print('\n=== %s\n%s' % (n, f.read()), end='', flush=True); f.close()
-        def lus(n): L, E = T.entrees(journal(n)); return (L - E if pres else L), E      # T758 : --pres relit puis réécrit le paquet du lieu et `simple.json` ; ce n'est pas un voisin qui a changé
+        def lus(n): L, E = T.entrees(journal(n)); return (L - E if pres else L), E      # T758 : --pres relit puis réécrit le paquet du lieu, `simple.json` et `avant-photos.zon` ; ce n'est pas un voisin qui a changé
         rates, reste = (T.passe(noms, T.liens(noms, tous), un, de_front()), []) if pres and len(noms) > 1 else T.tournee(noms,      # T758 : --pres ne lit aucun voisin
                                   T.liens(noms, tous), un, lus, lambda: T.etat([F.LIEUX, F.SORTIE]), de_front(), tours, lambda q: print(q, flush=True))
     if rates: raise SystemExit('échec : %s' % ', '.join(rates))

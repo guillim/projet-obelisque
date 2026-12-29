@@ -3,7 +3,7 @@
 // `T272_MESURE=1` écrit les chiffres au lieu de juger.
 import { describe, it, expect, beforeAll } from 'vitest';
 import { banc, marcheur, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { B } from '../src/personnages/squelette';
 import { APLOMB } from '../src/personnages/aplomb';
 import { PROFILE_COUNT, type Pose } from '../src/people';

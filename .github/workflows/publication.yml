@@ -19,9 +19,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Les essais, en sept lots sur sept machines, partagés selon la durée de chaque fichier (T725, client/test/lots.mjs). Sept : au-delà,
-  # aucun lot ne gagne, le plus long fichier durant à lui seul autant qu'un lot ; et deux PR à la fois tiennent dans les 20 travaux
-  # simultanés du compte gratuit (9 par passage avec « Construction » et « Documents »).
+  # Les essais, en sept lots sur sept machines, partagés selon la durée de chaque fichier (T725, client/test/lots.mjs). Sept, pour
+  # que deux PR à la fois tiennent dans les 20 travaux simultanés du compte gratuit (9 par passage avec « Construction » et « Documents ») ;
+  # depuis T768 un huitième lot ferait gagner du temps, chiffres dans docs/domaines/livraison.md.
   # T766 : sur une PR, seuls les essais concernés par le changement (client/test/selection.mjs) ; sur main, toujours tous.
   essais:
     name: Essais (lot ${{ matrix.lot }})

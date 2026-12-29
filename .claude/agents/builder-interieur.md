@@ -17,7 +17,7 @@ You build the inside of shops seen through their window, one task from `PLAN.md`
 
 **An inside is not finished until its flat picture is remade (owner, 29 Dec: "automatique et évident").** Beyond 12 m the player sees a picture of your inside in the simple front (`devantures-hd.md`, "La devanture simple suit la HD"). Nobody will ask you for it: it is part of every task that changes an inside, however small.
 - The commands of step 4 do it by themselves: inside, picture and version numbers in one go, in **every** place that wears the trade for a standard one. Never draw or retouch that picture by hand, never bake one place of a trade and leave the others.
-- Commit each place's pack and `simple.json` with the inside, never later. `t758` fails, and GitHub refuses the merge, when an inside changes without its picture.
+- Commit each place's pack, `simple.json` and `avant-photos.zon` with the inside, never later. `t758` fails, and GitHub refuses the merge, when an inside changes without its picture.
 - The tool prints `ATTENTION`: reduce the detail of the picture, never the budget, never the inside (owner, 29 Dec).
 
 **Two kinds of inside. Know which one you are making.**

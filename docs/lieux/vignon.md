@@ -168,5 +168,5 @@ Première adresse du métier `restaurant` (`devantures-hd.md`, « Le restaurant 
 
 T750 et T751 avaient publié chacun un `vignon-v14.txt` différent. v15 porte les deux : la coupe de `marmite` et le 41, rue Godot-de-Mauroy. Numéro neuf pour que les téléphones qui gardent l'une des deux v14 redemandent le paquet. Mesuré : 1 640 908 octets (1 224 381 téléchargés), 59 101 triangles au pire, 27 appels, textures 22,6 Mio. La coupe est celle de T750, triangle par triangle (186) ; paquet proche, métiers et annexes inchangés.
 
-## T758 (29 déc. 2026) : paquet v16
-La devanture simple de Le Roi du Pot-au-Feu est la photo de sa HD, faite par `lieu.py vignon --pres` : 1 639 376 octets, 68 triangles de moins. `facade` ne peut rien céder : l'annexe `vignon-madeleine-v3` la lit. Règle et écarts : `devantures-hd.md`.
+## T758 (29 déc. 2026) : paquet v17
+La devanture simple de Le Roi du Pot-au-Feu est la photo de sa HD, faite par `lieu.py vignon --pres` : 1 640 328 octets (580 de moins que sans photo), 68 triangles de moins. `facade` ne peut rien céder : l'annexe `vignon-madeleine-v3` la lit. Règle et écarts : `devantures-hd.md`.

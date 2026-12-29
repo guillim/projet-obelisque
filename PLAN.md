@@ -24,11 +24,13 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T758 | Simple front = photo of its HD front, always (owner, 29 Dec), made by `lieu.py <place> --pres`; shared inside: `lieu.py --metier <trade>`. All six done, no pack heavier (`devantures-hd.md`). Not run: rendering tests, iPhone | review | builder-devanture | T737 |
+| B1160 | Grand Prix, review of PR #349. Done: « ASPIRATION » sign above the DRS button, with hysteresis; slipstream and DRS in `gp-enligne` (limits unchanged, 250 ms: p99 5.29/6 m, worst step 1.14/1.2 m); wording fixed, value not smoothed. Limits: not seen on an iPhone; no rendering test. | review | builder | `PROGRESS.md` B1160 |
 | T740 | `paix`: the other façades | todo | builder-visual | Textures full (`docs/lieux/paix.md`) |
 | B961 | `fayette`: step 3b leftovers (`fayette.md`) | todo | | T651 |
 | B912 | (T594) Basin rims block three faces | todo | | Owner's choice |
 | B1005 | Place Vendôme, what is left: `docs/lieux/vendome.md` | todo | | Owner decides |
 | T457 | **Heavy bakes off the main thread** (ground, wall, clouds, hair), same pixels | todo | builder | After T444 |
+| T768 | Longest tests split, shared benches, no check removed (owner, 29 Dec) | review | builder | `tests.md`. Measured on GitHub (run 52537429702, all 571 files green): touched files 12 to 14 % shorter at equal machine speed, whole run 5 to 7 %, longest file 125 s (`b1100-retombees`, not split). Not yet measured: a PR that sorts its tests. Eight lots not done (account limit not checked); next gain: B1145 |
 | T700–T705 | **Champs-Élysées jusqu'à l'Étoile**, la suite, dans l'ordre : `docs/lieux/champs-reste.md` | todo | | |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians look really bad"; he likes cars, fluidity and gameplay) | doing | orchestrator | Stay on WebGL2. Limits: judged on a recent iPhone; same start, at most 25 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Now: T295 (daylight), independent look |
 
@@ -163,6 +165,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B631 | T300: only 4 spare slots for taken AI and parked cars; raising it changes `CAR_SLOTS`, so server and page together |
 | B634 | No sitting on the bus shelter benches of the square (`SIEGES_PLACE`); garden armchairs: B653 |
 | B635 | Stone benches (marked in the pack) still climbed as if they had a back (`shared/escalade.ts`) |
+| B1145 | (T768) `collide` in `shared/car.ts` tests every solid of `STATICS` for each car at each step (53 of 142 s in `t550-portes`, 68 of 110 s in `gp`): look only at the nearby cells (`fixesPres`), same order, fetched again after a push. Game code: prove an identical path first |
 | B662 | T303: h4's sleeves, f3's top hem: one tint too few (`pack.py`) |
 | B671 | T325, close up: spoked wheels, brake discs, cables, levers, see-through screen (a transparent draw call), lamps at night, far boxes closer to the near outline; erase a knocked-over one's baked shadow; a few more on the north and west pavements |
 | B653 | T320: the garden's low armchairs are in the pack (`fauteuil` rows) but not offered: the upright sitting pose hovers above their tilted seat; they need a reclined pose |

@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { makeCrowd } from '@shared/concert';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { fichierPaquet } from './paquet-commite';
 import { inflateRaw } from '../src/blob';
 import { viserSujet, sujetVise } from '../src/decor/efface';

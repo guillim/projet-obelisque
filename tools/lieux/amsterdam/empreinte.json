@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 15,
+  "version": 16,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -1194,7 +1194,7 @@
    ]
   }
  },
- "sha256": "8c33aee5416fc2025ba64c7768838c2dbe528a13b19b21834035ea56079caf5a",
+ "sha256": "4b8d60092ce1fd2551b7590db96a3f8629d4f754283d720918c2025f6a4238d7",
  "pres": {
   "amsterdam-pres-singes-v1.txt": "21c284ad015e0c4eb5b53ea3fa5932285d19793dc80412c2f267889ffb499224"
  }

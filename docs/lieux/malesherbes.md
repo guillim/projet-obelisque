@@ -188,5 +188,5 @@ Relevé, teintes et commerces : `docs/details-malesherbes.md`. Plan des quatre l
 ## T742 (29 déc.) : Paulo en haute définition (v13)
 Devanture du SO 444 sur le métier `boulangerie` (`devantures-hd.md`) ; recette dans `tools/lieux/malesherbes/pres.py`, à refaire par `lieu.py malesherbes --pres`. La coupe ajoute 4 triangles au paquet du lieu et 28 octets. **Mesuré** (`node test/lieu.mjs malesherbes`) : 1 843 944 octets (88 %), 1 376 841 téléchargés (86 %), 44 861 triangles au pire (75 %), **40 appels (100 %)**, textures 23,8 Mio (99 %). La devanture n'est pas dans ces chiffres : ses 3 appels et ses 5 987 triangles s'ajoutent à moins de 12 m.
 
-## T758 (29 déc. 2026) : paquet v14
-La devanture simple de Paulo est la photo de sa HD, faite par `lieu.py malesherbes --pres` : 1 839 600 octets, 13 triangles de moins ; `eglise` et `monuments` ont cédé des rangées que rien ne lit. Règle et écarts : `devantures-hd.md`.
+## T758 (29 déc. 2026) : paquet v15
+La devanture simple de Paulo est la photo de sa HD, faite par `lieu.py malesherbes --pres` : 1 839 668 octets, 13 triangles de moins ; `eglise` et `monuments` ont cédé des rangées que rien ne lit. Règle et écarts : `devantures-hd.md`.
