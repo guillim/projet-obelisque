@@ -52,7 +52,7 @@ Relevé du 26 décembre 2026. Bâtis : rue Tronchet (T553, `tronchet.md`), rue d
 | Kangourou Kids | Kangourous Kids | Pointcode | Pontcode | City-Locker | City-Looker |
 | Paris Story | Paris Storia | Vivre Mobile | Vivre Immobile | René Pierre | René Pierrot |
 | Bulles en tête | Billes en tête | Animalis | Animalos | Office Depot | Office Despot |
-| Tchip | Tchap |   |   |   |   |
+| Tchip | Tchap | Relay | Relai |   |   |
 
 ### Mode et lingerie
 | Réel | Jeu | Réel | Jeu | Réel | Jeu |
@@ -818,6 +818,22 @@ OSM, relevé du 27 décembre 2026. **Façades et enseignes non relevées une à 
 | E | restauration rapide | Dunkin' | Dindin' |
 | E | tabac | La Havane | La Havane (réel) |
 | E | pharmacie | Pharmacie Européenne | Pharmacie |
+
+## Esplanade des Invalides (`esplanade`, T784, 29 déc.) : trois devantures ordinaires (T785), sans nom
+
+OpenStreetMap (ODbL), aspects vus sur Panoramax ; rue de Constantine sans commerce relevé. Divellec (18 rue Fabert, photo de 2021) est noté fermé ou vacant : ne pas le dessiner.
+
+| Nom réel | Nom du jeu | Où (u ; v) | Source |
+|---|---|---|---|
+| Le Nusa | Le Nusa (réel) | 370 ; −137, 36 rue Fabert, clef `nusa` | OSM 2026-09, confirmé par `qui_est_la.py` ; dessiné |
+| Sandwicherie | Sandwicherie (métier) | 424 ; −137, 40 bis rue Fabert, clef `sandwicherie` | OSM 2026-08, confirmé par `qui_est_la.py` ; dessinée |
+| La calèche dorée | La calèche dorée (réel) | 214 ; 84, kiosque | OSM 2026-11 ; dessiné (`esplanade_decor.py`) |
+| Le Transit | Le Transit (réel) | 123 ; 100, aérogare | OSM sans date |
+| Bonne journée | Bonne journée (réel) | 10 ; 44, gare | OSM sans date |
+| Relay | Relai | 32 ; 58 et 158 ; 49, gare | OSM sans date |
+| Guichet Transilien | Guichet (métier) | 43 à 49 ; 51 à 73, gare | OSM sans date |
+
+À confirmer avant de dessiner : les quatre noms sans date (peut-être en sous-sol, dans la gare). Speedy (368 ; 98, OSM) : garage sans devanture attendue, non dessiné.
 
 ## montmartre (T801, premier brouillon) : relevé seul, rien de dessiné
 

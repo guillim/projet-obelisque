@@ -1,0 +1,17 @@
+{
+ "//": "Écrit par lieu.py invalides --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-230, -1136, -52, -930],
+ "liste": [
+  {"osm": "r1463538", "nom": "Hôtel des Invalides", "genre": "curiosité", "x": -202, "y": -1141, "dist": 0, "vu": "oui", "facade": 371, "rang": 1, "aussi": ["Musée de l'Armée", "Musée de l'Ordre de la Libération", "Musée des Plans-Reliefs"]},
+  {"osm": "w64955027", "nom": "Cathédrale Saint-Louis des Invalides", "genre": "culte", "x": -81, "y": -1271, "dist": 123, "vu": "oui", "facade": 36, "rang": 1},
+  {"osm": "w115022785", "nom": "Square d'Ajaccio", "genre": "jardin", "x": -39, "y": -1010, "dist": 0, "vu": "oui", "facade": 272, "rang": 2},
+  {"osm": "n7196983398", "nom": "monument", "genre": "monument", "x": -95, "y": -970, "dist": 1, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n8926743864", "nom": "Buste Général Henri Gouraud", "genre": "monument", "x": -47, "y": -972, "dist": 5, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n8926744283", "nom": "Mémorial Hippolyte Taine", "genre": "monument", "x": -42, "y": -1012, "dist": 10, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n9791175814", "nom": "La Défense du Foyer", "genre": "œuvre", "x": -35, "y": -1028, "dist": 18, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "w103214099", "nom": "Square Santiago du Chili", "genre": "jardin", "x": -280, "y": -1143, "dist": 27, "vu": "oui", "facade": 242, "rang": 2},
+  {"osm": "w64955010", "nom": "Statue de Gribeauval", "genre": "monument", "x": -199, "y": -1170, "dist": 34, "vu": "oui", "facade": 12, "rang": 2},
+  {"osm": "w68566374", "nom": "Hôtel du Châtelet", "genre": "classé", "x": 27, "y": -956, "dist": 56, "vu": "oui", "facade": 217, "rang": 2},
+  {"osm": "w472159547", "nom": "Musée Rodin", "genre": "musée", "x": 146, "y": -1163, "dist": 160, "vu": "oui", "facade": 61, "rang": 2},
+  {"osm": "w68568682", "nom": "Hôtel Biron", "genre": "monument", "x": 146, "y": -1191, "dist": 208, "vu": "oui", "facade": 16, "rang": 2}
+ ]
+}

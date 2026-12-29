@@ -23,6 +23,8 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
+| T788 | Raccord 1, place et `bourbon` : ouvert et relu ; corrections faites (caméra aux grilles, bassin, haie ouest), paquet v10 | review | builder-visual | Reste : `esplanade`, `invalides`. iPhone et rendu non vérifiés. `docs/lieux/bourbon.md` |
+| T783, T785, T787 | **Concorde → Invalides** : `docs/details-{bourbon,esplanade,invalides}.md` | review | builder-visual | |
 | T856–T860, T865–T872 | **Treize piétons mémorables** (propriétaire, 29 déc.) ; état, ordre, réserves : `docs/personnages-memorables.md` | doing | | |
 | T880 | **Boulevard des Batignolles** (propriétaire, 29 déc.), premier morceau de Clichy à l'Étoile | review | builder | `batignolles` v1, `clichy` v13 ; façade du temple non vue en photo, reste : `docs/lieux/batignolles.md` |
 | T800–T806 | **Grands Boulevards, Opéra to République** (owner, 29 Dec): seven chained places, drafts done; state, order and backlog (B1200–B1218): `docs/lieux/grands-boulevards.md` | doing | | |
@@ -35,7 +37,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T855 | B1179: the Marigny theatre has almost no west-facing walls, seen from the Rond-Point gardens | review | builder-visual | Cause: `caches.py` looked from `champs` only and removed 128 west triangles. New `style.caches.vus_de`; `champs` v15, `rondpoint` v16: twelve whole walls, same triangles both sides of the gate. 60,033 and 59,912 triangles, 40 and 42 calls; `rondpoint` has 3,244 bytes left. Test `t855-marigny`. Limits: a few wall feet under 50 cm missing from afar. Not verified: iPhone, frame time. |
 | T854 | B1177: `opera`'s far drawing of rue La Fayette stands across place Diaghilev when `garnier` is open; the player walks through it | review | builder-visual | Done: `opera` v15, 828 triangles go away while `garnier` is shown (`garnier/voisin`), the rest of the street stays; `t715-murs` line removed (221 to 0). No extra draw call. Not checked: iPhone, frame time. |
 | T700, T704, T705 | **Champs-Élysées jusqu'à l'Étoile**, la suite : `docs/lieux/champs-reste.md` | todo | | T700: rendering run, ask the owner |
-| T700–T705 | **Champs-Élysées jusqu'à l'Étoile**, la suite, dans l'ordre : `docs/lieux/champs-reste.md` | todo | | |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians look really bad"; he likes cars, fluidity and gameplay) | doing | orchestrator | Stay on WebGL2. Limits: judged on a recent iPhone; same start, at most 25 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Now: T295 (daylight), independent look |
 | B1230 | Suites de la relecture de T840–T845 et T850 : la sonde des intérieurs partagés | review | builder-interieur | Fait : sièges déclarés par métier, contact voulu borné, porte barrée, pièce murale à l'envers ou décollée, pièce qui flotte ; `--adresse` sonde une boutique en jeu ; doc d'usage ; casier du palace et jambons de l'épicerie déplacés au banc. Aucun paquet changé. `vignon` et `amsterdam` : corrigés par B1231 |
 | B1231 | Poses intérieures de `vignon` et `amsterdam` trouvées par la sonde | review | builder-devanture | Fait : bouteille et épices écartées des couverts, table nappée sortie de la banquette, miche devant sa marche ; rien d'autre ne change. `vignon` v18, `amsterdam` v17. Laissés : quatre fils de suspension au-dessus du plafond, invisibles (mesuré). Essais : `t750`, `t745`. Pas de test de rendu, iPhone non vérifié. Détail : `PROGRESS.md` |
@@ -46,6 +47,7 @@ One row per street being built, kept by its own branch (owner, 28 Dec). Read eve
 
 | Rue | Branche | Fait | Portes (x ; y) et raccord | Touche aussi |
 |---|---|---|---|---|
+| rue:bourbon, esplanade, invalides | `claude/eloquent-hopper-iaxbkq` | T783 | sud | `rive-loin` |
 | rue:capucines | `claude/peaceful-carson-rl6lf8` | dessin 1 fait | `garnier` → `capucines` (507 ; 893), n (0,76 ; 0,65), voitures | `garnier` |
 | rue:montmartre | `claude/peaceful-carson-rl6lf8` | relevé et brouillon | `capucines` → `montmartre` (783 ; 1126), n (0,76 ; 0,65), voitures |  |
 | rue:poissonniere | `claude/peaceful-carson-rl6lf8` | relevé et brouillon | `montmartre` → `poissonniere` (1109 ; 1291), n (0,977 ; 0,211), voitures |  |
@@ -212,7 +214,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B790 | (T432) Inside the concert audience, (72, −72) at 90° and 135°: 368,000 to 408,000 triangles, some 175,000 of them people. Idea: far shapes for `ornements` |
 | B748 | `haussmann` : 39 appels sur 40, textures 23,9 Mio sur 24 : réunir des feuilles de peinture avant tout ajout | todo |
 | B714 | Église, terrasses à massifs et semis de statues encore hors de la bibliothèque des lieux (T363) | todo |
-| B716 | Avant un lieu au sud : découper le reste de `lointain-ville` et `t210-massifs` (rive gauche faite, `rive-loin`, T503) | todo |
 | B717 | T363 : brouillon `rue` autour d'une place à monument : façades et voitures manquent derrière | todo |
 | B722 | T371: re-bake the 300-triangle crowd bodies: their switch shows (h4) | todo |
 | B816 | (T444) `hd.mjs` décrit encore l'ancien départ ; finesse au minimum, les photos lient 19 programmes en jeu | todo |

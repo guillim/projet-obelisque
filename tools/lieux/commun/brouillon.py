@@ -187,7 +187,9 @@ class Brouillon:
         Derrière une porte, l'aire continue chez le voisin : il compte."""
         if 'aire' not in self.st: return False
         x, y, m = s['x'], s['y'], max(s['hw'], s['hh'])
-        if any(PLN.dans_boite(b, x, y, -m) for b in self.aire) or (x - self.porte[0]) * self.porte[2] + (y - self.porte[1]) * self.porte[3] < 0: return False
+        # T781 : sans `repere`, la porte est celle de la sortie
+        px, py, nx, ny = self.porte if self.rl else (self.s['x'], self.s['y'], self.s['nx'], self.s['ny'])
+        if any(PLN.dans_boite(b, x, y, -m) for b in self.aire) or (x - px) * nx + (y - py) * ny < 0: return False
         return not self.passe(x, y)
 
     def ombre(self, x, y, hw, hh, h, c=0.8): self.ombres.append(('b', x, y, hw, hh, h, c))
@@ -239,6 +241,7 @@ class Brouillon:
 
     def immeubles_pierre(self):
         FA, p, rue_ = self.FA, self.p, self.genre == 'rue'; ici_ = (lambda x, y: any(PLN.dans_boite(a, x, y) for a in self.st['aire'])) if 'aire' in self.st else (lambda x, y: p.lire(p.jouable, x, y))
+        FA.creux, FA.cadres = self.st.get('creux_baies', 0.27), self.st.get('cadres_rdc', False)      # T783 : profondeur des baies percées (m) ; T785 : encadrements de pierre au rez-de-chaussée, portes cochères plus larges et creuses, pas de baies de bureaux
         FA.variantes, FA.sobre, FA.recente = self.st.get('variantes', False), self.st.get('rdc_sobre', False), self.st.get('recente'); FA.rez_plat = FA.poser_rez_plat if FA.sobre == 'retours' else None; self.recents = {k for k, (c, _) in enumerate(p.immeubles) if any(dedans(c, *q) for q in self.st.get('recents', []))}      # T651 : hauts variés, rez-de-chaussée sans boutique inventée, immeubles récents
         axe = (self.s['nx'], self.s['ny']); G = []; plein = lambda x, y, cle='relief_plein': any(a <= x <= c and b <= y <= e for a, b, c, e in self.st.get(cle, []))
         self.cotes, self.fonds_e, self.fonds_p = set(), {}, {}
@@ -269,6 +272,7 @@ class Brouillon:
         if self.allege < 1:
             fond = max(p.profondeur((g[0] + g[2]) / 2, (g[1] + g[3]) / 2) for g in G)
             for g in G:
+                if self.st.get('allege_hors_plein') and plein((g[0] + g[2]) / 2, (g[1] + g[3]) / 2): continue      # T783 : un front longé au bout du lieu garde le relief demandé par `relief_plein`
                 if p.profondeur((g[0] + g[2]) / 2, (g[1] + g[3]) / 2) > fond * self.allege or (g[6] == 'N' and self.allege < 0.6): g[7] = max(0, g[7] - (1 if self.allege > 0.45 else 2))
         bouts = [(g[:2], g[2:4]) for g in G]; touche = lambda i, j: min(math.dist(a, b) for a in bouts[i] for b in bouts[j]) < 1.2
         for i, g in enumerate(G):                                                  # le retour d'un immeuble de la rue garde son ordonnance
@@ -675,6 +679,8 @@ class Brouillon:
             for d, h, c in ((0.86, 0.015, (138, 133, 123)), (0.77, 0.03, (66, 63, 58))): F.plan([(x - d, y - d, z + h), (x + d, y - d, z + h), (x + d, y + d, z + h), (x - d, y + d, z + h)], c, (0, 0, 1))
             for k in (-0.5, 0.5): F.plan([(x + k - 0.06, y - 0.66, z + 0.045), (x + k + 0.06, y - 0.66, z + 0.045), (x + k + 0.06, y + 0.66, z + 0.045), (x + k - 0.06, y + 0.66, z + 0.045)], (92, 87, 78), (0, 0, 1))
 
+    def nappe(self, sol, xs, rangs, eaux): sol_perce(sol, self.Fe.uv, xs, rangs, eaux)
+
     def mailler_sol(self):
         """Sol à plat, dalles surélevées de part et d'autre des chaussées, fonds des façades."""
         p, Fe = self.p, self.Fe; sol = Maille({'position': 3, 'normal': 3, 'uv': 2}); x0, x1, y0, y1 = p.cadre
@@ -687,11 +693,11 @@ class Brouillon:
         if self.rl:                                                               # deux moitiés, chacune sur sa colonne de la feuille repliée
             Y = p.Y[:, None] < Fe.pli
             for Fe.cote, a, b, m in ((0, y0, Fe.pli, Y), (1, Fe.pli, y1, ~Y)):
-                sol_perce(sol, Fe.uv, [x0, x1], [(a, b)], [])
-                for ext, trous in p.contours(~p.chaussee & m, 0.4, 6.0): SL.dalles(sol, Fe, [PLN.ponter(ext, trous)], oreilles)
+                self.nappe(sol, [x0, x1], [(a, b)], [])                          # T787 : comme sans repli, un lieu peut percer son sol
+                for ext, trous in p.contours(self.hors_chaussee() & m, 0.4, 6.0): SL.dalles(sol, Fe, [PLN.ponter(ext, trous)], oreilles)
             Fe.cote = None
         else:
-            sol_perce(sol, Fe.uv, [x0, x1], list(zip(bornes, bornes[1:])), eaux)
+            self.nappe(sol, [x0, x1], list(zip(bornes, bornes[1:])), eaux)
             for ext, trous in self.dalle: SL.dalles(sol, Fe, [PLN.ponter(ext, trous)], oreilles)
         if self.jeu == 'pierre':
             uv = Fe.uv(*next(((x, y) for x, y in ((p.X[i], p.Y[j]) for j in range(40, p.h, 37) for i in range(40, p.l, 37)) if p.lire(p.jouable & ~p.chaussee, x, y)), (x0 + 1, y0 + 1)))
@@ -702,8 +708,10 @@ class Brouillon:
         return sol
 
     # --------------------------------------------------------------- voirie : bordures, passages, axes
+    def hors_chaussee(self): return ~self.p.chaussee                             # T783 : un lieu au bord de l'eau en retire ce qui n'est pas du sol
+
     def voirie(self):
-        p = self.p; self.dalle = p.contours(~p.chaussee, 0.4, 6.0) if p.chaussee.any() else []; self.aretes, self.traits = [], []
+        p = self.p; self.dalle = p.contours(self.hors_chaussee(), 0.4, 6.0) if p.chaussee.any() else []; self.aretes, self.traits = [], []
         for ext, trous in self.dalle:
             for c in [ext, *trous]:
                 for a, b in zip(c, c[1:] + c[:1]):

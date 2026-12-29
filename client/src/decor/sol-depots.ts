@@ -37,7 +37,7 @@ export class Depots {
 }
 
 const tirage = (graine: number) => { let sd = graine; return () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296); };
-const SOLIDES = STATICS.filter(s => !['garee', 'scooter'].includes(s.tag));
+const SOLIDES = STATICS.filter(s => !['garee', 'scooter', 'ouv-pont'].includes(s.tag));
 // les solides par mailles de 6 m (chacun dans toutes celles qu'il touche à 2 m près) : sans elles, chaque tirage lirait les 330
 const MAILLE = 6, GRILLE = new Map<number, typeof SOLIDES>(), cle = (x: number, y: number) => Math.floor(x / MAILLE) * 1000 + Math.floor(y / MAILLE), AUCUN: typeof SOLIDES = [];
 for (const s of SOLIDES) { const e = (s.kind === 'circle' ? s.r : Math.hypot(s.hw, s.hh)) + 2; for (let x = Math.floor((s.x - e) / MAILLE); x <= Math.floor((s.x + e) / MAILLE); x++) for (let y = Math.floor((s.y - e) / MAILLE); y <= Math.floor((s.y + e) / MAILLE); y++) { const k = x * 1000 + y, l = GRILLE.get(k); if (l) l.push(s); else GRILLE.set(k, [s]); } }

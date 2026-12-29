@@ -187,14 +187,15 @@ export function carteVraie(q: { x: number; y: number; l: number; h: number }, cx
   return [[px - tx, bas, pz - tz], [px + tx, bas, pz + tz], [px + tx, haut, pz + tz], [px - tx, haut, pz - tz]];
 }
 /** Avant le rendu du panorama : repose les cartes vraies si la caméra a bougé de `PAS_VRAI` m (à 1,3 km : moins d'un dixième de pixel). `g.userData.vrais` :
- *  [édifice, premier sommet] ; (ox, oz) : décalage du panorama, qui suit la caméra hors de la place. */
+ *  [édifice, premier sommet] ; (ox, oz) : décalage du panorama, qui suit la caméra hors de la place. `dome` : aucun lieu ne
+ *  dessine le vrai dôme (témoin `dome-loin`, T782) ; sinon sa carte est repliée sur un point. */
 export const PAS_VRAI = 0.15;
-export function poserVrais(g: THREE.BufferGeometry, cam: THREE.Vector3, ox: number, oz: number): void {
+export function poserVrais(g: THREE.BufferGeometry, cam: THREE.Vector3, ox: number, oz: number, dome = true): void {
   const vu = (g.userData.vu ??= new THREE.Vector3(1e9, 0, 0)) as THREE.Vector3;
-  if (vu.distanceToSquared(cam) < PAS_VRAI * PAS_VRAI) return;
-  vu.copy(cam);
+  if (vu.distanceToSquared(cam) < PAS_VRAI * PAS_VRAI && dome === (g.userData.dome ?? true)) return;
+  vu.copy(cam); g.userData.dome = dome;
   const pos = g.attributes.position as THREE.BufferAttribute; pos.clearUpdateRanges();
-  for (const [q, s] of g.userData.vrais as [Parameters<typeof carteVraie>[0], number][]) { const c = carteVraie(q, cam.x, cam.y, cam.z); for (let k = 0; k < 4; k++) pos.setXYZ(s + k, c[k][0] - ox, c[k][1], c[k][2] - oz); pos.addUpdateRange(s * 3, 12); }
+  for (const [q, s] of g.userData.vrais as [Parameters<typeof carteVraie>[0], number][]) { const c = carteVraie(q, cam.x, cam.y, cam.z); const nul = q === VRAIS.dome && !dome; for (let k = 0; k < 4; k++) { const p = c[nul ? 0 : k]; pos.setXYZ(s + k, p[0] - ox, p[1], p[2] - oz); } pos.addUpdateRange(s * 3, 12); }
   pos.needsUpdate = true;
 }
 

@@ -153,7 +153,7 @@ const ANNEAU = 11;
 const ECART = 20;
 /** Les colonnes de `serre` : à mi-chemin des deux échelles, avec une marge pour qu'un doigt qui tremble n'y bascule pas. */
 export const serrer = (k: number, pres: number, tout: number, avant: boolean): boolean => k < Math.sqrt(pres * tout) * (avant ? 1.04 : 0.96);
-export type Choix = Map<Nom, { c: number; s: number; t?: number }>;
+export type Choix = Map<Nom, { c: number; s: number; t?: number; e?: boolean }>;
 /** Place les noms sans qu'ils se touchent, dans l'ordre donné : au milieu s'il y a la place, sinon à droite, à gauche, dessous, dessus ; à défaut plus loin à droite ou à gauche, au bout d'un trait.
  *  Un repère dont le point est pris va à côté, au bout d'un trait. `serre` (tout Paris) : les lieux se touchent, leurs noms se rangent
  *  en deux colonnes, à l'ouest et à l'est, du nord au sud, chacun au bout d'un trait ; pas de repère. `gens` [x, y, rayon] : ma flèche, puis les
@@ -185,7 +185,7 @@ export function placer(noms: readonly Nom[], v: Vue, large: (n: Nom) => number, 
     if (c < 0 && !r && !nom.gris && a !== ANNEAU) choisir([9, 10]);
     // un nom sans place le note aussi : sans cela il revenait sans marge, et clignotait avec ses voisins sous un doigt qui tremble
     // pour un nom, `s` retient sa case de la seconde passe (+1 ; 0 : aucune), même quand un côté est repris entre-temps
-    avant.set(nom, { c, s: r ? s : avant.get(nom)?.s ?? 0, t: avant.get(nom)?.t }); if (c < 0 && !r) return;
+    avant.set(nom, { c, s: r ? s : avant.get(nom)?.s ?? 0, t: avant.get(nom)?.t, e: avant.get(nom)?.e }); if (c < 0 && !r) return;
     const b = c < 0 ? [x, y, x, y] : boite(c); if (c >= 0) pris.push(b);
     out.push({ nom, x: b[0], y: (b[1] + b[3]) / 2, w: b[2] - b[0], c, r });
   };
@@ -202,7 +202,10 @@ export function placer(noms: readonly Nom[], v: Vue, large: (n: Nom) => number, 
       });
     }
   } else {
-    villes.forEach(n => nommer(n));
+    // T788 : un nom effacé par un rond (T504) reprenait son côté à l'appel suivant, puis le reperdait : il clignotait sous un doigt qui tremble.
+    // Il se place désormais après les ronds, et garde ce rang : il ne revient que si la place est vraiment libre
+    const effaces = new Set(villes.filter(n => avant.get(n)?.e)), debut = new Map(avant), deja = effaces.size;
+    villes.forEach(n => { if (!effaces.has(n)) nommer(n); });
     signes.map((nom): [Nom, number, Pt] => {
       const x = nom.p[0] * k, y = -nom.p[1] * k, a = avant.get(nom)?.s; let s = 0, mieux = Infinity, X = 0, Y = 0;
       // son point d'abord, la place d'avant ensuite ; sinon tout autour (seize directions), au plus près, sans croiser un autre trait
@@ -219,12 +222,18 @@ export function placer(noms: readonly Nom[], v: Vue, large: (n: Nom) => number, 
           if (loin(x + dx, y + dy, ROND + (i === a ? 1 : 4)) && (i === a ? -1 : i) < mieux) { mieux = i === a ? -1 : i; s = i; X = dx; Y = dy; }
         }
         const u = x + X, v = y + Y;
-        for (let j = out.length - 1; j >= 0; j--) { const p = out[j], h = corps(p.nom) * 0.62; if (!p.r && u + ROND > p.x && u - ROND < p.x + p.w && v + ROND > p.y - h && v - ROND < p.y + h) out.splice(j, 1); }
+        for (let j = out.length - 1; j >= 0; j--) { const p = out[j], h = corps(p.nom) * 0.62; if (!p.r && u + ROND > p.x && u - ROND < p.x + p.w && v + ROND > p.y - h && v - ROND < p.y + h) { effaces.add(p.nom); out.splice(j, 1); } }
       }
       const r: Pt = [x + X, y + Y]; ronds.push([...r, ROND + 1]); prendre(...r, ROND - 2);
       for (const t of [0, 0.2, 0.4, 0.6, 0.8, 1]) traits.push([x + X * t, y + Y * t, 6]);
       return [nom, s, r];
     }).forEach(q => nommer(...q));
+    // effacé à l'instant : tout se replace aussitôt avec ce rang, sinon les ronds bougeaient encore à l'appel suivant
+    if (debut.size && effaces.size > deja) {
+      avant.clear(); debut.forEach((c, n) => avant.set(n, effaces.has(n) ? { ...c, e: true } : c));
+      return placer(noms, v, large, avant, gene, gens, serre, champ);
+    }
+    effaces.forEach(n => { if (avant.get(n)?.e) nommer(n); });
     // T669 : la carte va jusqu'à la place de Clichy, les lieux se touchent. Un nom sans place (ou qu'un rond a effacé) va au plus près qui soit
     // libre, au bout d'un trait (côté `ANNEAU`) ; après les repères, qui gardent ainsi la leur.
     const ecarte = (nom: Nom, x: number, y: number): number[] | null => {
@@ -241,7 +250,7 @@ export function placer(noms: readonly Nom[], v: Vue, large: (n: Nom) => number, 
       // dans le cadre d'ouverture et hors de ses boutons (`champ`) : toujours pour un lieu de ce cadre, si possible pour les autres
       for (let i = 0; s < 0 && i < 24 * LOIN; i++) if (va(boite(i), 3) && permis(boite(i))) s = i;
       for (let i = 0; s < 0 && !(champ && dansChamp(champ, nom.p)) && i < 16 * LOIN; i++) if (va(boite(i), 3)) s = i;
-      avant.set(nom, nom.signe ? { c: s < 0 ? -1 : ANNEAU, s: a.s, t: s + 1 } : { c: s < 0 ? -1 : ANNEAU, s: s + 1 }); if (s < 0) return null;
+      avant.set(nom, nom.signe ? { c: s < 0 ? -1 : ANNEAU, s: a.s, t: s + 1 } : { c: s < 0 ? -1 : ANNEAU, s: s + 1, e: effaces.has(nom) }); if (s < 0) return null;
       const b = boite(s); pris.push(b); return b;
     };
     villes.filter(n => !out.some(p => p.nom === n)).forEach(nom => {

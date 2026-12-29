@@ -64,7 +64,7 @@ const AO_DEFAUT: [number, number] = [0.6, 0.55];
 /** Ombre portée cuite des véhicules de la fermeture de l'avenue (T297) : hauteur de leur arête de toit. */
 const OMBRE_ENGIN: Record<string, number> = { 'ouv-autocar': 3.05, 'ouv-camionnette': 2.4 };
 const AO_SOL: Record<string, [number, number] | null> = { obelisk: [2.0, 0.62], fountain: [1.7, 0.62], pavilion: [1.8, 0.62], lamp: [1.2, 0.6], balustrade: [0.8, 0.55], truck: [0.7, 0.3], scene: [1.2, 0.6],
-  enceinte: [0.8, 0.55], 'ouv-autocar': [1.0, 0.66], 'ouv-camionnette': [1.0, 0.66], 'ouv-separateur': [0.5, 0.45], 'ouv-ilot': null, 'ouv-grille': null, 'ouv-lisse': null,
+  enceinte: [0.8, 0.55], 'ouv-autocar': [1.0, 0.66], 'ouv-camionnette': [1.0, 0.66], 'ouv-separateur': [0.5, 0.45], 'ouv-pont': null, 'ouv-ilot': null, 'ouv-grille': null, 'ouv-lisse': null,
   heras: null, chantier: null, tranchee: null, garee: null, edgelamp: null, balpost: null, scooter: null };
 
 // ---------- Sol (T16 D-1) ----------

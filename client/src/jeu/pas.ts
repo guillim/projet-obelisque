@@ -24,6 +24,7 @@ import { annoncerGrimpe, escalader, grimpeurs, majEntour, niveauDistant } from '
 import { memeNiveau } from '@shared/punch';
 import { VOIES } from '@shared/proto';
 import { aiTakeable, choisirVoies, restoreAi, retireAi, stepTraffic, followAi } from '@shared/traffic';
+import { pontOuvert } from '@shared/demi-tour';
 import { knockPed, stepPeds, type Autre } from '@shared/peds';
 import { stepPied, type Pied } from '@shared/escalade';
 import { FY_ASSIS } from '@shared/siege';
@@ -100,7 +101,7 @@ export function step(): void {
     for (let i = 0; i < AI_N; i++) if (ai[i].gone === Infinity) ai[i].gone = 5;   // de nouveau hors ligne : la remplaçante revient d'elle-même
   }
   choisirVoies(ai, net.online ? net.voies : VOIES);   // T194 : les voies et les règles que le serveur joint connaît
-  if (!enGp()) stepTraffic(ai, obstacles, DT, folk, !net.online);
+  if (!enGp()) stepTraffic(ai, obstacles, DT, folk, !net.online, pontOuvert());   // T788 : demi-tour sur le pont quand on y marche
   if (net.online && net.aiS && !enGp()) for (let i = 0; i < AI_N && i < net.aiS.length; i++) {
     // Voiture prise (partie) ou remplaçante revenue, d'après le serveur
     if (net.aiS[i] < 0) { if (ai[i].gone === 0) retireAi(ai, i, Infinity); continue; }

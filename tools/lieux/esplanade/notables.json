@@ -1,0 +1,554 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {
+   "osm": "w56020354",
+   "nom": "Rond-Point du Bleuet de France",
+   "x": -207,
+   "y": -950,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [],
+   "raison": "au sol : un rond-point et son parterre au bord sud (u 472 m), dessiné avec la chaussée ; aucun édifice"
+  },
+  {
+   "osm": "w69049446",
+   "nom": "Ambassade d'Autriche",
+   "x": -466,
+   "y": -720,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "hôtel isolé de cinq travées, chaînes d'angle, corniche à modillons et lucarnes de pierre",
+    "rez-de-chaussée à refends, petites baies basses en arc surbaissé et grillées ; persiennes closes à balustres au premier",
+    "mur de jardin à balustrade au sud, cour fermée d'une grille au nord ; drapeau"
+   ],
+   "sources": [
+    "Panoramax (IGN, Licence Ouverte 2.0), photos de rue 2024–2025, regardées et non copiées ; hauteurs et profondeurs estimées, sauf égouts (BD TOPO)",
+    "sortiraparis.com (histoire de l'hôtel)"
+   ],
+   "piece": "tools/lieux/commun/notables_esplanade.py def autriche"
+  },
+  {
+   "osm": "w69049415",
+   "nom": "Ambassade de Finlande",
+   "x": -489,
+   "y": -635,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "bloc blanc à toit plat, plus haut que ses voisins",
+    "trame régulière de fenêtres carrées en creux",
+    "volume générique voulu : immeuble de 1961 d'un architecte mort en 1983, peut-être protégé, aucun détail repris"
+   ],
+   "sources": [
+    "Panoramax (IGN, Licence Ouverte 2.0), photos de rue 2024–2025, regardées et non copiées ; hauteurs et profondeurs estimées, sauf égouts (BD TOPO)"
+   ],
+   "piece": "tools/lieux/commun/notables_esplanade.py def finlande"
+  },
+  {
+   "osm": "w69049419",
+   "nom": "Commissariat de police de Paris 7e arrondissement",
+   "x": -419,
+   "y": -632,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "logé dans l'ancienne tranchée de la gare : de la rue, on n'en voit que le dessus",
+    "bandeau blanc bas portant le nom, garde-corps",
+    "guérite ronde à toit débordant ; drapeau"
+   ],
+   "sources": [
+    "Panoramax (IGN, Licence Ouverte 2.0), photos de rue 2024–2025, regardées et non copiées ; hauteurs et profondeurs estimées, sauf égouts (BD TOPO)"
+   ],
+   "piece": "tools/lieux/commun/notables_esplanade.py def commissariat"
+  },
+  {
+   "osm": "w64959884",
+   "nom": "Aérogare des Invalides",
+   "x": -235,
+   "y": -580,
+   "rang": 1,
+   "etat": "fait",
+   "traits": [
+    "long corps bas en pierre claire, hautes baies en plein cintre",
+    "pavillons à grand arc sculpté et horloge",
+    "toit plat à balustrade, clé pendante sur chaque arcade"
+   ],
+   "sources": [
+    "Commons « Esplanade des Invalides, Succursale of Air France, Paris.jpg » (Britchi Mirela, CC BY-SA 3.0) ; la photo porte une enseigne de compagnie aérienne, à ne pas reproduire"
+   ],
+   "piece": "tools/lieux/commun/facade_aerogare.py def aerogare"
+  },
+  {
+   "osm": "w961616695",
+   "nom": "Hôtel de Monaco",
+   "x": -82,
+   "y": -788,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "derrière le premier rang de façades de la rue de Constantine ou plus à l'est : caché depuis l'aire (géométrie du relevé, sans capture)"
+  },
+  {
+   "osm": "r1020040",
+   "nom": "Hôtel Kinski",
+   "x": -45,
+   "y": -748,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "derrière le premier rang de façades de la rue de Constantine ou plus à l'est : caché depuis l'aire (géométrie du relevé, sans capture)"
+  },
+  {
+   "osm": "w203344194",
+   "nom": "Port Alexandre III",
+   "x": -277,
+   "y": -428,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "berge en contrebas du quai : cachée par le parapet depuis l'aire (non vérifié par capture)"
+  },
+  {
+   "osm": "w183620685",
+   "nom": "Pont Alexandre III",
+   "x": -405,
+   "y": -427,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "quatre pylônes de pierre blanche à colonnes",
+    "quatre Renommées dorées à leur sommet",
+    "candélabres de bronze noir le long du tablier"
+   ],
+   "sources": [
+    "fr.wikipedia.org « Pont Alexandre-III » (lu le 29 déc.)",
+    "Commons « Pelouse-Invalides-pont-AlexandreIII(Paris).jpg » (Celette, CC BY-SA 3.0)"
+   ],
+   "tache": "T785",
+   "cout": "déjà au loin : vérifier pylônes et ors vus de l'esplanade, 0 appel"
+  },
+  {
+   "osm": "w65100171",
+   "nom": "Centre Culturel Canadien",
+   "x": -151,
+   "y": -685,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "huit travées sur la rue de Constantine, rez-de-chaussée lisse à refends et claveaux",
+    "porte cochère double bleu nuit sous un balcon à consoles, porte de service bleue",
+    "fenêtres grillées ; quitté par le centre culturel en 2018, donc ni drapeau ni nom"
+   ],
+   "sources": [
+    "Panoramax (IGN, Licence Ouverte 2.0), photos de rue 2024–2025, regardées et non copiées ; hauteurs et profondeurs estimées, sauf égouts (BD TOPO)"
+   ],
+   "piece": "tools/lieux/commun/notables_esplanade.py def canada"
+  },
+  {
+   "osm": "n9791175810",
+   "nom": "Haut-commissariat à la Stratégie et au Plan",
+   "x": -126,
+   "y": -779,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "six travées, porte noire à clé saillante",
+    "fenêtres grillées au rez-de-chaussée, volets blancs au premier",
+    "long balcon de fer au second ; drapeaux français et européen"
+   ],
+   "sources": [
+    "Panoramax (IGN, Licence Ouverte 2.0), photos de rue 2024–2025, regardées et non copiées ; hauteurs et profondeurs estimées, sauf égouts (BD TOPO)"
+   ],
+   "piece": "tools/lieux/commun/notables_esplanade.py def strategie"
+  },
+  {
+   "osm": "w65100199",
+   "nom": "Cour de Justice de la République",
+   "x": -115,
+   "y": -789,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "petite façade de quatre travées, accolée au Haut-commissariat",
+    "porte noire vitrée à grille, deux fenêtres étroites à fermeture verte",
+    "large porte de garage verte ; drapeau"
+   ],
+   "sources": [
+    "Panoramax (IGN, Licence Ouverte 2.0), photos de rue 2024–2025, regardées et non copiées ; hauteurs et profondeurs estimées, sauf égouts (BD TOPO)"
+   ],
+   "piece": "tools/lieux/commun/notables_esplanade.py def justice"
+  },
+  {
+   "osm": "w175448744",
+   "nom": "Ministère de l'Europe et des Affaires étrangères",
+   "x": -157,
+   "y": -533,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "long bloc de pierre derrière la rue de Constantine",
+    "grandes fenêtres à arcades et colonnes",
+    "toit d'ardoise, grille sur la rue"
+   ],
+   "sources": [
+    "OpenStreetMap (relevé du 29 déc.) ; aucune photo regardée : traits à recouper avant le dessin"
+   ],
+   "tache": "T785",
+   "cout": "environ 800 triangles, 0 appel (non mesuré)"
+  },
+  {
+   "osm": "n2387476384",
+   "nom": "La Renommée de la guerre",
+   "x": -410,
+   "y": -498,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "statue dorée ailée",
+    "cheval cabré tenu à côté",
+    "au sommet du pylône aval, rive gauche"
+   ],
+   "sources": [
+    "fr.wikipedia.org « Pont Alexandre-III » (lu le 29 déc.)",
+    "Commons « Pelouse-Invalides-pont-AlexandreIII(Paris).jpg » (Celette, CC BY-SA 3.0)"
+   ],
+   "tache": "T785",
+   "cout": "environ 250 triangles, 0 appel",
+   "auteur": "L. Steiner † 1899 (achevé par E. Gantzlin) : domaine public : auteur mort depuis plus de 70 ans (Gantzlin : date non vérifiée)"
+  },
+  {
+   "osm": "n6064833259",
+   "nom": "La France sous Louis XIV",
+   "x": -408,
+   "y": -501,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "figure assise en pierre claire",
+    "au pied du pylône aval",
+    "costume royal"
+   ],
+   "sources": [
+    "fr.wikipedia.org « Pont Alexandre-III » (lu le 29 déc.)"
+   ],
+   "tache": "T785",
+   "cout": "environ 150 triangles, 0 appel",
+   "auteur": "L. Marqueste † 1920, date de mort de mémoire, non vérifiée ici : domaine public : auteur mort depuis plus de 70 ans"
+  },
+  {
+   "osm": "n6064833260",
+   "nom": "La France à la Renaissance",
+   "x": -365,
+   "y": -479,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "figure assise en pierre claire",
+    "au pied du pylône amont",
+    "robe Renaissance"
+   ],
+   "sources": [
+    "fr.wikipedia.org « Pont Alexandre-III » (lu le 29 déc.)"
+   ],
+   "tache": "T785",
+   "cout": "environ 150 triangles, 0 appel",
+   "auteur": "J. Coutan † 1939, date de mort de mémoire, non vérifiée ici : domaine public : auteur mort depuis plus de 70 ans"
+  },
+  {
+   "osm": "n2387476383",
+   "nom": "La renommée au combat",
+   "x": -366,
+   "y": -476,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "statue dorée ailée",
+    "cheval Pégase à côté",
+    "au sommet du pylône amont, rive gauche"
+   ],
+   "sources": [
+    "fr.wikipedia.org « Pont Alexandre-III » (lu le 29 déc.)",
+    "Commons « Pelouse-Invalides-pont-AlexandreIII(Paris).jpg » (Celette, CC BY-SA 3.0)"
+   ],
+   "tache": "T785",
+   "cout": "environ 250 triangles, 0 appel",
+   "auteur": "P. Granet (début XXe siècle) : date de mort de mémoire, non vérifiée ici : domaine public : auteur mort depuis plus de 70 ans"
+  },
+  {
+   "osm": "n6064833265",
+   "nom": "Néréide",
+   "x": -411,
+   "y": -491,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "petite figure de bronze",
+    "à la naissance du candélabre",
+    "côté aval"
+   ],
+   "sources": [
+    "fr.wikipedia.org « Pont Alexandre-III » (lu le 29 déc.)",
+    "OpenStreetMap (relevé du 29 déc.) ; aucune photo regardée : traits à recouper avant le dessin"
+   ],
+   "tache": "T785",
+   "cout": "environ 80 triangles, 0 appel",
+   "auteur": "A. Massoulle † 1901, date de mort de mémoire, non vérifiée ici : domaine public : auteur mort depuis plus de 70 ans"
+  },
+  {
+   "osm": "n6064833264",
+   "nom": "Génie au trident",
+   "x": -371,
+   "y": -470,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "petite figure de bronze au trident",
+    "à la naissance du candélabre",
+    "côté amont"
+   ],
+   "sources": [
+    "fr.wikipedia.org « Pont Alexandre-III » (lu le 29 déc.)",
+    "OpenStreetMap (relevé du 29 déc.) ; aucune photo regardée : traits à recouper avant le dessin"
+   ],
+   "tache": "T785",
+   "cout": "environ 80 triangles, 0 appel",
+   "auteur": "A. Massoulle † 1901, date de mort de mémoire, non vérifiée ici : domaine public : auteur mort depuis plus de 70 ans"
+  },
+  {
+   "osm": "n11112345645",
+   "nom": "1897 PONT ALEXANDRE III 1900",
+   "x": -376,
+   "y": -463,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "cartouche de pierre ou de bronze",
+    "dates 1897 et 1900",
+    "à l'entrée rive gauche du pont"
+   ],
+   "sources": [
+    "OpenStreetMap (relevé du 29 déc.) ; aucune photo regardée : traits à recouper avant le dessin"
+   ],
+   "tache": "T785",
+   "cout": "peint dans l'atlas, 0 appel",
+   "auteur": "auteur non relevé, ouvrage de 1900 : domaine public supposé, non vérifié"
+  },
+  {
+   "osm": "n7196983398",
+   "nom": "monument",
+   "x": -95,
+   "y": -970,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "tête nord de l'esplanade des Invalides, au-delà de l'aire (u 532 m) : à dessiner avec le lieu `invalides`, ou vu de loin"
+  },
+  {
+   "osm": "w115022785",
+   "nom": "Square d'Ajaccio",
+   "x": -39,
+   "y": -1010,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "au-delà du bord sud de l'aire (u plus de 500 m) : relève du lieu `invalides`"
+  },
+  {
+   "osm": "w103214099",
+   "nom": "Square Santiago du Chili",
+   "x": -280,
+   "y": -1143,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "au-delà du bord sud de l'aire (u plus de 500 m) : relève du lieu `invalides`"
+  },
+  {
+   "osm": "w103196817",
+   "nom": "Place Salvador Allende",
+   "x": -336,
+   "y": -1108,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "au-delà du bord sud de l'aire (u plus de 500 m) : relève du lieu `invalides`"
+  },
+  {
+   "osm": "w65100121",
+   "nom": "Hôtel du Petit Monaco",
+   "x": -80,
+   "y": -756,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "derrière le premier rang de façades de la rue de Constantine ou plus à l'est : caché depuis l'aire (géométrie du relevé, sans capture)"
+  },
+  {
+   "osm": "n8926743864",
+   "nom": "Buste Général Henri Gouraud",
+   "x": -47,
+   "y": -972,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "auteur": "auteur non établi, monument postérieur à 1946 : peut-être protégé, ne dessiner qu'un volume générique sans ses traits",
+   "raison": "hors de l'aire (u 550 à 590 m, au-delà du bord sud à 500 m) : à reprendre avec `invalides` ; auteur non établi, voir `auteur`"
+  },
+  {
+   "osm": "w65100124",
+   "nom": "Hôtel Chanac de Pompadour",
+   "x": 10,
+   "y": -917,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "au-delà du bord sud de l'aire (u plus de 500 m) : relève du lieu `invalides`"
+  },
+  {
+   "osm": "w68566374",
+   "nom": "Hôtel du Châtelet",
+   "x": 27,
+   "y": -956,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "au-delà du bord sud de l'aire (u plus de 500 m) : relève du lieu `invalides`"
+  },
+  {
+   "osm": "w183618971",
+   "nom": "Pont des Invalides",
+   "x": -614,
+   "y": -539,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "pont à 230 m à l'ouest, déjà au loin de la Seine ; rien à ajouter depuis l'aire"
+  },
+  {
+   "osm": "w65100175",
+   "nom": "Maison de la Chimie",
+   "x": -7,
+   "y": -667,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "derrière le premier rang de façades de la rue de Constantine ou plus à l'est : caché depuis l'aire (géométrie du relevé, sans capture)"
+  },
+  {
+   "osm": "n8926744283",
+   "nom": "Mémorial Hippolyte Taine",
+   "x": -42,
+   "y": -1012,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "auteur": "auteur non établi : ne dessiner que la stèle, sans relief ni portrait",
+   "raison": "hors de l'aire (u 550 à 590 m, au-delà du bord sud à 500 m) : à reprendre avec `invalides` ; auteur non établi, voir `auteur`"
+  },
+  {
+   "osm": "w200435078",
+   "nom": "Port du Gros Caillou",
+   "x": -807,
+   "y": -693,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "berge en contrebas du quai : cachée par le parapet depuis l'aire (non vérifié par capture)"
+  },
+  {
+   "osm": "w1415650351",
+   "nom": "bar, 2 Port du Gros Caillou",
+   "x": -627,
+   "y": -596,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "berge en contrebas du quai : cachée par le parapet depuis l'aire (non vérifié par capture)"
+  },
+  {
+   "osm": "w200459443",
+   "nom": "Port de la Conférence",
+   "x": -1083,
+   "y": -710,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "berge en contrebas du quai : cachée par le parapet depuis l'aire (non vérifié par capture)"
+  },
+  {
+   "osm": "n130102845",
+   "nom": "Musée de l'Armée",
+   "x": -202,
+   "y": -1141,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "au-delà du bord sud de l'aire (u plus de 500 m) : relève du lieu `invalides`"
+  },
+  {
+   "osm": "n3611368949",
+   "nom": "boutique",
+   "x": -551,
+   "y": -959,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "boutique à 320 m à l'ouest de l'axe, hors de vue derrière la rue Fabert"
+  },
+  {
+   "osm": "w68566404",
+   "nom": "Hôtel de Praslin",
+   "x": 146,
+   "y": -1003,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "au-delà du bord sud de l'aire (u plus de 500 m) : relève du lieu `invalides`"
+  },
+  {
+   "osm": "n9791175798",
+   "nom": "Ambassade de Colombie",
+   "x": -70,
+   "y": -919,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "derrière le premier rang de façades de la rue de Constantine ou plus à l'est : caché depuis l'aire (géométrie du relevé, sans capture)"
+  },
+  {
+   "osm": "n13247934753",
+   "nom": "Ambassade de Pologne",
+   "x": -70,
+   "y": -808,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "derrière le premier rang de façades de la rue de Constantine ou plus à l'est : caché depuis l'aire (géométrie du relevé, sans capture)"
+  }
+ ]
+}

@@ -1,13 +1,13 @@
 // Fichier généré par `python3 tools/lieux/lieu.py` depuis tools/lieux/batignolles/fiche.json : ne pas modifier à la main.
 import type { ZoneCat } from '../zones';
 
-export const lieu: { rang: number; zone: ZoneCat } = { rang: 44, zone: {
+export const lieu: { rang: number; zone: ZoneCat } = { rang: 47, zone: {
   nom: "batignolles",
   version: 1,
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
-  proto: 16,
+  proto: 17,
   x: -506.95,
   y: 1961.64,
   nx: -0.732305,

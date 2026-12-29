@@ -16,7 +16,7 @@ import { serveurHttp } from './page';
 import { ouvrirPrises } from './prises';
 import { ouvrirGp } from './gp';
 import { GP_PROTO } from '../shared/gp-salon';
-import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, type AiCar } from '../shared/traffic';
+import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, surPont, type AiCar } from '../shared/traffic';
 import { emoteAllowed, emoteId } from '../shared/emote';
 import { nameOr } from '../shared/names';
 import { avecGestes, ecrit, entiers, geste, GESTES_MAX, type Entiers, type Instantane } from '../shared/instantane';
@@ -179,7 +179,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       // arrêtée ; elle devient une voiture partagée sur une place de réserve, et une remplaçante reviendra par la rue Royale.
       const k = num(msg.k, 0, room.ai.length - 1, -1) | 0, a = room.ai[k];
       let i = -1;
-      if (a && p.ready && p.car === -1 && p.m === 0 && p.tl <= 0.3 && a.gone === 0 && !estHS(room.deg, room.cars.length + k) && a.v < AI_TAKE_V + 0.6 && Math.hypot(a.st.x - p.x, a.st.y - p.y) < AI_TAKE_R + 1.8) {
+      if (a && p.ready && p.car === -1 && p.m === 0 && p.tl <= 0.3 && a.gone === 0 && !surPont(a) && !estHS(room.deg, room.cars.length + k) && a.v < AI_TAKE_V + 0.6 && Math.hypot(a.st.x - p.x, a.st.y - p.y) < AI_TAKE_R + 1.8) {
         i = pickSpare(room.cars, [...room.players.values()].filter(q => q.ready && q.lastMs));
         if (i >= 0) {
           Object.assign(room.cars[i], { x: a.st.x, y: a.st.y, h: a.st.h, owner: p.id, src: k * 1000 + a.gen });
@@ -471,7 +471,7 @@ function tick(): void {
     // Circulation : mêmes règles que sur les téléphones, obstacles = voitures et joueurs à pied
     // (T21 : les joueurs à pied, debout ou au sol, comptent comme personnes sur la trajectoire ; les promeneurs, locaux à chaque téléphone, non)
     const foot: { x: number; y: number }[] = []; for (const p of room.players.values()) if (p.ready && p.lastMs && p.m === 0 && low(p)) foot.push(p);
-    stepTraffic(room.ai, room.cars, 1 / SEND_HZ, foot);
+    stepTraffic(room.ai, room.cars, 1 / SEND_HZ, foot, true, true);
     instantane(room, { p: ps, c: room.cars.map((c, i) => i < CAR_SPAWNS.length ? [r2(c.x), r2(c.y), r2(c.h), c.owner] : [r2(c.x), r2(c.y), r2(c.h), c.owner, c.src]),
       a: room.ai.map(c => c.gone > 0 ? -1 : Math.round(c.s * 10) / 10), g: room.ai.map(c => c.gen) });
 }

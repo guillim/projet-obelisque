@@ -31,4 +31,7 @@ export const EXCEPTIONS = [
   { zone: 'elysees', regle: 'vie-autos', max: 1, raison: 'T619 (propriétaire) : l\'avenue n\'a pas de stationnement ; huit voitures garées dans les rues de côté seulement, la première à 158 m de la porte' },
   // T692 : la rue de Castiglione entre la rue de Rivoli et la porte de `vendome` (`docs/lieux/vendome.md`)
   { zone: 'rivoli', regle: 'marche-mur-invisible', max: 26, raison: 'T692 : rue de Castiglione, les arcades des deux côtés ne sont pas ouvertes au marcheur (aire au nu des piles) ; au milieu de chaque arc, deux cases sont à plus de 1,2 m d\'une pile. Galeries à ouvrir : B1004' },
+  // T787, étape 4 : 206 ifs taillés au milieu de pelouses où l'on marche ; vu en jeu, dos à un if de 5 m : il s'ouvre en entier (`decor/devant.ts`), rien ne flotte
+  { zone: 'invalides', regle: 'camera-masse', max: 38.9, raison: 'les ifs hauts du relevé (5 m, 3,9 m de large) comptent comme des blocs ; 4,4 pour mille avant eux ; la caméra dans un if ne le voit pas, le joueur reste en vue' },
+  { zone: 'invalides', regle: 'camera-coupe', max: 48.6, raison: 'le feuillage des mêmes ifs : 19,4 pour mille avant eux' },
 ];

@@ -1,0 +1,294 @@
+{
+  "//": "T781, T783 : dessiné en quatre étapes (pont de la Concorde, palais Bourbon, quai d'Orsay ; docs/details-bourbon.md). Ouvert par T788 (niveau 16 : serveur à redéployer) ; `remplace` : les pièces du lointain de T782 ; porte ouest vers `esplanade` prévue vers (-262 ; -450), à garder dégagée. `aire`, `voile`, `coiffes`, `ecran` sont réécrits à chaque construction, sauf ceux que nomme `style.main`.",
+  "rang": 44,
+  "paquet": {
+    "version": 10,
+    "constructeur": "bourbon",
+    "releve": {
+      "bbox": [
+        2.3142,
+        48.8607,
+        2.3217,
+        48.8654
+      ],
+      "cadre": [
+        -300.0,
+        110.0,
+        -520.0,
+        -165.0
+      ],
+      "opencities": true
+    },
+    "style": {
+      "genre": "rue",
+      "gorge": 6.4,
+      "hauteur": 20.0,
+      "maisons": true,
+      "allege": 1,
+      "aire": [
+        [
+          -17.9,
+          -343,
+          17.9,
+          -170.3
+        ],
+        [
+          -91,
+          -380.45,
+          75,
+          -338.8
+        ],
+        [
+          -275.69,
+          -422.06,
+          -85.69,
+          -392.06,
+          27.78
+        ],
+        [
+          -235.85,
+          -415.52,
+          -67.85,
+          -402.32,
+          23.15
+        ],
+        [
+          40,
+          -383.2,
+          60,
+          -377
+        ],
+        [
+          50.6,
+          -393,
+          60,
+          -380
+        ],
+        [
+          53.6,
+          -416,
+          75.5,
+          -372
+        ],
+        [
+          62.3,
+          -440,
+          75.5,
+          -372
+        ],
+        [
+          -106.32,
+          -374.87,
+          -79.32,
+          -342.87,
+          35.22
+        ],
+        [
+          -74.8,
+          -382.04,
+          -64.8,
+          -374.04,
+          15.2
+        ],
+        [
+          46.6,
+          -388,
+          60,
+          -380
+        ]
+      ],
+      "sol": [
+        640,
+        1024
+      ],
+      "paves": [
+        0,
+        0
+      ],
+      "route_neutre": 0.8,
+      "ombre_chaude": [
+        0.1,
+        0.02,
+        -0.1
+      ],
+      "pied": [
+        0.35,
+        1.2
+      ],
+      "main": [
+        "voile"
+      ],
+      "enrobe_lisse": true,
+      "caches": {
+        "creux": [
+          "z-grille"
+        ],
+        "epreuve": [
+          4000,
+          783
+        ]
+      },
+      "voisines_distinctes": "fronts",
+      "rdc_sobre": "retours",
+      "relief_plein": [
+        [
+          75,
+          -385,
+          97,
+          -366
+        ],
+        [
+          74,
+          -441,
+          80,
+          -409
+        ]
+      ],
+      "variantes": true,
+      "angles_arrondis": true,
+      "allege_hors_plein": true,
+      "creux_baies": 0.36,
+      "mobilier_copies": [
+        "reverbere"
+      ]
+    }
+  },
+  "catalogue": {
+    "octetsMax": 2097152,
+    "fermeture": "lisses",
+    "porte": 1,
+    "proto": 16,
+    "x": 0,
+    "y": -170.3,
+    "nx": 0,
+    "ny": -1,
+    "aire": [
+      [
+        0.0,
+        -256.65,
+        17.9,
+        86.35
+      ],
+      [
+        -8.0,
+        -359.625,
+        83.0,
+        20.825
+      ],
+      [
+        -180.69,
+        -407.06,
+        95.0,
+        15.0,
+        27.78
+      ],
+      [
+        -151.85,
+        -408.92,
+        84.0,
+        6.6,
+        23.15
+      ],
+      [
+        50.0,
+        -380.1,
+        10.0,
+        3.1
+      ],
+      [
+        55.3,
+        -386.5,
+        4.7,
+        6.5
+      ],
+      [
+        64.55,
+        -394.0,
+        10.95,
+        22.0
+      ],
+      [
+        68.9,
+        -406.0,
+        6.6,
+        34.0
+      ],
+      [
+        -92.82,
+        -358.87,
+        13.5,
+        16.0,
+        35.22
+      ],
+      [
+        -69.8,
+        -378.04,
+        5.0,
+        4.0,
+        15.2
+      ],
+      [
+        53.3,
+        -384.0,
+        6.7,
+        4.0
+      ]
+    ],
+    "carte": {
+      "noms": [
+        [
+          "Pont de la Concorde",
+          0,
+          -260
+        ],
+        [
+          "Quai d'Orsay",
+          -150,
+          -410
+        ]
+      ]
+    },
+    "remplace": [
+      "pont-loin",
+      "bourbon-loin",
+      "bourbon-massifs",
+      "esplanade-loin"
+    ],
+    "voile": [
+      {
+        "recul": 120,
+        "noms": [
+          "t163-peinture",
+          "t244-traces",
+          "ombres-mobilier",
+          "bordure",
+          "eau-bassin"
+        ]
+      },
+      {
+        "recul": 200,
+        "noms": [
+          "t64-mosaique",
+          "t64-cabines",
+          "t64-porte",
+          "noel-porte-cabine",
+          "d5-balpierre",
+          "d5-balustres",
+          "d5-drapeaux",
+          "ouv-lisses",
+          "moto-bequille"
+        ]
+      }
+    ],
+    "ecran": {
+      "haut": 17,
+      "baies": [
+        [
+          2.2,
+          6.4
+        ]
+      ]
+    },
+    "pietons": true
+  }
+}

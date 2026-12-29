@@ -35,7 +35,7 @@ const sim = (z, solides = []) => ({ nom: z.nom, pietons: z.pietons, aire: z.aire
 describe('T494, côté page', () => {
   // T625 : 9 depuis le tour de l'Opéra ; T695 : 11 depuis l'Étoile ; T667 : 12 depuis la rue d'Amsterdam et la place de Clichy ; T684 : 13 depuis les rues de liaison, qu'un serveur d'avant ne connaît pas ; T650 : 14 depuis la rue La Fayette
   it('le numéro de zones a passé 8 : un serveur d\'avant n\'ouvre pas le Louvre', () => {
-    expect(ZONES_PROTO).toBe(16);
+    expect(ZONES_PROTO).toBe(17);
     expect(niveauZones({ t: 'welcome', z: ZONES_PROTO })).toBeGreaterThanOrEqual(8);
   });
 

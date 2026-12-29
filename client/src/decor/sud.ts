@@ -7,6 +7,7 @@ import { box, canvasTex, colored, rng } from './outils';
 import { QUAI, stoneShader } from '../pierre';
 import { aoSol } from '../contact';
 import { hdMonu } from '../hd';
+import { ecrireBloc, VIDE } from './fusion';
 import type { Decor } from './contexte';
 import { TEINTE_T36 } from './ciel';
 
@@ -79,14 +80,16 @@ function riverMaterial(sky: THREE.Texture, sun: THREE.Vector3, bank: number, far
     uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), tN: { value: riverNormals() }, tDome: { value: (domeJour = skyDome(sky, VILLE)) }, uT: { value: 0 }, uSun: { value: sun.clone() },
       uBank: { value: new THREE.Vector2(bank, far) },
       uDeep: { value: new THREE.Color(0x0b6d7c) }, uShallow: { value: new THREE.Color(0x2aa5a4) }, uQuay: { value: new THREE.Color(0xc9b68e) },
-      uEst: { value: 1 }, uEau: { value: new THREE.Color(0x4b503f) }, uRive: { value: new THREE.Color(0x676a52) } },   // uQuay : pierre du quai de la place (au soleil) ; le mur d'en face, à l'ombre, en garde 55 %
+      uEst: { value: 1 }, uOuest: { value: 0 }, uEau: { value: new THREE.Color(0x4b503f) }, uRive: { value: new THREE.Color(0x676a52) } },   // uQuay : pierre du quai de la place (au soleil) ; le mur d'en face, à l'ombre, en garde 55 %
     vertexShader: `uniform float uT; varying vec3 vToCam; varying vec4 vUv; varying float vZ; varying vec4 vEst;
-uniform float uEst; uniform vec2 uBank;
+uniform float uEst; uniform float uOuest; uniform vec2 uBank;
 #include <fog_pars_vertex>
 void main() { vec4 w = modelMatrix * vec4( position, 1.0 ); vToCam = cameraPosition - w.xyz; vZ = w.z;
   // T503 : part des quais du Louvre (0 devant la place, 1 après 220 m vers l'est), hauteur de l'eau sous la rue, berges qui remontent
   // vers le nord ; affine entre les colonnes de sommets du fleuve, donc exact
   vEst = vec4( uEst * clamp( ( w.x - 110.0 ) / 220.0, 0.0, 1.0 ), - w.y, uBank.x - 0.11 * max( w.x - 900.0, 0.0 ), uBank.y - 20.0 * clamp( ( w.x - 250.0 ) / 310.0, 0.0, 1.0 ) - 0.07 * max( w.x - 860.0, 0.0 ) - 0.2 * max( w.x - 1265.0, 0.0 ) );
+  // T783 : lieu bourbon montré, la rive gauche s'écarte vers l'ouest à partir du port
+  vEst.w += uOuest * 0.5245 * max( ${COUDE_OUEST.toFixed(1)} - w.x, 0.0 );
   // les deux lectures de pentes, étirées dans le sens du courant (x), la seconde tournée de 37° ; tout est linéaire : exact par sommet
   vUv = vec4( w.xz * vec2( 0.021, 0.052 ) + uT * vec2( 0.016, 0.006 ), mat2( 0.8, -0.6, 0.6, 0.8 ) * w.xz * vec2( 0.047, 0.13 ) + uT * vec2( -0.023, 0.031 ) );
   vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
@@ -158,6 +161,14 @@ function pont(bw: number, l: number): [THREE.BufferGeometry, number][] {
 }
 /** Abscisse où la berge de la place laisse la suite au lieu `quai` (T503). */
 const QUAI_EST = 106;
+/** Coude de la rive gauche à l'ouest du pont ; au-delà elle s'écarte de 0,5245 m par mètre (T783). */
+const COUDE_OUEST = -114.1;
+/** T782 : confie le pont au maillage du quai, et le replie sur un point tant que son témoin est caché (`rondpoint-chaussee`, bords.ts). */
+function pontLoin(d: Decor, m: THREE.Mesh, ouest: THREE.IUniform<number>): void {
+  const temoin = new THREE.Object3D(), plat = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, prev = d.scene.onBeforeRender; let ecrire = (_m: THREE.Matrix4) => {}, vue = true;
+  temoin.name = 'pont-loin'; d.scene.add(temoin); d.fondre('t111-quai', m, { pose: (h, o) => { ecrire = k => ecrireBloc(h, o, plat, k); } });
+  d.scene.onBeforeRender = (...a) => { prev.apply(d.scene, a); if (temoin.visible !== vue) { vue = temoin.visible; ouest.value = vue ? 0 : 1; const sol = d.scene.getObjectByName('t38-sol-lointain') as THREE.Mesh; sol.geometry.setDrawRange(0, vue ? sol.userData.tout : sol.userData.sec); ecrire(vue ? m.matrixWorld : VIDE); } };
+}
 /** Sud : quai, pont, Seine. */
 export function sud(d: Decor): void {
   const { add, sunDir, skyTex } = d;
@@ -172,16 +183,17 @@ export function sud(d: Decor): void {
   quaiM.onBeforeCompile = sh => stoneShader(sh, '0.75', 'box', 0, 'vColor.r > 0.3', { libre: true, echelle: 0.8, dessus: 0.45, local: true }); quaiM.customProgramCacheKey = () => 'quai'; quaiM.name = 't111-quai'; quaiM.userData.local = true;
   hdMonu(aoSol(quaiM));
   const river = riverMaterial(skyTex, sunDir, BANK, FAR);
-  const fleuve = new THREE.PlaneGeometry(1400, FAR - BANK + 14, 5, 1).rotateX(-Math.PI / 2), P = fleuve.attributes.position;
+  const fleuve = new THREE.PlaneGeometry(1400, FAR - BANK + 14, 6, 1).rotateX(-Math.PI / 2), P = fleuve.attributes.position;
   // T503 : colonnes de sommets aux coudes de la pente (`SEINE_EST`) et de la rive (`vEst`)
-  { const [[x0], [x1, bas]] = SEINE_EST, X = [-700, x0, 250, x1, 560, 700]; for (let i = 0; i < P.count; i++) { const x = X[i % 6]; P.setXYZ(i, x, (bas - SEINE_Y) * Math.min(1, Math.max(0, (x - x0) / (x1 - x0))), P.getZ(i)); } }
+  { const [[x0], [x1, bas]] = SEINE_EST, X = [-700, COUDE_OUEST, x0, 250, x1, 560, 700]; for (let i = 0; i < P.count; i++) { const x = X[i % 7]; P.setXYZ(i, x, (bas - SEINE_Y) * Math.min(1, Math.max(0, (x - x0) / (x1 - x0))), P.getZ(i)); } }
   const riverMesh = add(fleuve, river, 0, SEINE_Y, (BANK + FAR) / 2); riverMesh.name = 't38-seine';
   const BL = PONT_L;
   // T146 (B302) : le dessus du tablier est à la hauteur de la chaussée (0), dans le plan du sol de la place qu'il prolonge et du dessus
   // des quais. Il était 10 cm plus haut : depuis T121 les voitures du trafic y roulaient les roues enfoncées de 10 cm, leur ombre
   // dessous, et une contremarche barrait la chaussée au bord de l'aire de jeu (`hauteur-sol.test.ts`).
   // T390 : le nom du groupe est celui de la matière, que les zones cherchent (`voile`)
-  d.fondre('t111-quai', add(colored([...pont(BW, BL), [box(0.8, 1.1, BL, BW - 0.4, 0.55, 0), QUAI.parapet], [box(0.8, 1.1, BL, -BW + 0.4, 0.55, 0), QUAI.parapet]]), quaiM, 0, 0, WORLD.halfH + BL / 2));
+  // T782 : `pont-loin`, témoin sans dessin que le lieu `bourbon` nomme dans `remplace` : le pont se replie alors dans le maillage du quai
+  const tablier = add(colored([...pont(BW, BL), [box(0.8, 1.1, BL, BW - 0.4, 0.55, 0), QUAI.parapet], [box(0.8, 1.1, BL, -BW + 0.4, 0.55, 0), QUAI.parapet]]), quaiM, 0, 0, WORLD.halfH + BL / 2); pontLoin(d, tablier, river.uniforms.uOuest);
   const berge = (x0: number, x1: number, pied = 5): THREE.Mesh => add(colored([[box(x1 - x0, pied, BANK - WORLD.halfH + 1, 0, -pied / 2, 0), QUAI.mur], [box(x1 - x0, 1.1, 0.8, 0, 0.55, (BANK - WORLD.halfH) / 2), QUAI.parapet]]), quaiM, (x0 + x1) / 2, 0, (BANK + WORLD.halfH) / 2);
   d.fondre('t111-quai', berge(-BW - 340, -BW)); d.fondre('t111-quai', berge(BW, QUAI_EST));
   // T503 : au-delà de la porte du quai, la berge est un maillage à part, que le lieu `quai` remplace (`remplace`) : son dessus est dans le plan de la chaussée

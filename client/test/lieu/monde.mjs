@@ -19,6 +19,7 @@ import { joindreAnnexe } from '../../src/zones/annexes';
 import { buildLointain } from '../../src/lointain';
 import { PLIS, riveLoin } from '../../src/decor/rive-loin';
 import { vendomeLoin } from '../../src/decor/vendome-loin';
+import { sudLoin } from '../../src/decor/sud-loin';
 import { Decor } from '../../src/decor/contexte';
 import { cabines } from '../../src/decor/cabines';
 import { materiauxPalais, palais } from '../../src/decor/palais';
@@ -95,7 +96,7 @@ export function place() {
   globalThis.document = faussePage(); globalThis.location = { search: '' };
   try {
     const scene = new THREE.Scene();
-    buildLointain(scene, SH, 0xc4d4e4, OSM_REF.south.bankY, OSM_REF.south.farBankY); riveLoin(scene); vendomeLoin(scene);
+    buildLointain(scene, SH, 0xc4d4e4, OSM_REF.south.bankY, OSM_REF.south.farBankY); riveLoin(scene); vendomeLoin(scene); sudLoin(scene);
     const d = new Decor(new THREE.Scene(), null);
     d.skyTex = new THREE.CanvasTexture(document.createElement('canvas')); d.sunDir = new THREE.Vector3(-0.6, 0.5, 0.6).normalize();
     // les cabines aussi : celle du Grand Prix, dessinée par la page, est dans un lieu (T737b)
@@ -119,11 +120,11 @@ export function monter(cat, paquet) {
   const solidesPaquet = sim.solides.slice();
   const garees = garer(sim, paquet.vie, cat, passagesPeints(paquet.mailles));
   const peuple = peupler(sim, paquet.vie, cat);
-  ouvrirZone(sim, cat.porte); for (let i = 0; i < 90; i++) stepClosures([], DT);
+  ouvrirZone(sim, cat.porte); for (let i = 0; i < 270; i++) stepClosures([], DT);
   // copies : les lisses et le portail changent leurs boîtes en se refermant
   const statics = STATICS.map(s => ({ ...s }));
   if (cat.porte >= 0) PORTE_MIN[cat.porte] = 0; else GRILLE.min = 0;
-  fermerZone(cat.nom, cat.porte); for (let i = 0; i < 150; i++) stepClosures([], DT);
+  fermerZone(cat.nom, cat.porte); for (let i = 0; i < 270; i++) stepClosures([], DT);
   return { sim, sieges, assis, garees, peuple, statics, solidesPaquet };
 }
 

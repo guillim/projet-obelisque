@@ -281,6 +281,8 @@ function* chantier(a: Active): Generator<true | void, void, void> {
     if (!m.modele && !mats.has(m.mat)) mats.set(m.mat, materiau(h.scene, m.mat));
     const mat = mats.get(m.mat); if (!mat && !m.modele) throw new Error(`matériau inconnu : ${m.mat}`);
     const g = geometrieDe(m), traiter = traiteur(a, m, p.mats);
+    // T783 : l'appareil de la pierre des quais se lit dans `aLocal` (T390), que le paquet n'a pas : ses positions, le même tampon
+    if ((mat as THREE.Material | null | undefined)?.userData.local) g.setAttribute('aLocal', g.attributes.position);
     // T600 : les bouts qu'une annexe remplace restent dans les indices, retirés du dessin quand elle les couvre
     if (m.coupes) { const d = decouper(m, traiter); g.setIndex(new THREE.BufferAttribute(d.idx.slice(), 1)); a.coupes.push({ g, d }); }
     else g.setIndex(new THREE.BufferAttribute(traiter(m.idx), 1));

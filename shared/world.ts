@@ -492,7 +492,7 @@ export const VAUBAN_HALF = 1.1, VAUBAN_R = 0.2;
 //  - avenue (ouest) : un autocar et une camionnette sans marque garés en travers, séparateurs autour, deux barrières entre eux.
 // Mêmes règles pour tous : marcheur, promeneur, voiture d'un joueur ou voiture libre s'y arrêtent comme sur tout décor fixe.
 // Seules les voitures automatiques en circulation (sur rails, sans collision avec le décor) font lever une barrière.
-export const CLOSURE_Z: Record<string, number> = { 'ouv-chantier': 2.0, 'ouv-separateur': 2.0, 'ouv-grille': 3.4, 'ouv-autocar': 3.2, 'ouv-camionnette': 2.5, 'ouv-ilot': 1.0, 'ouv-lisse': 1.1 };
+export const CLOSURE_Z: Record<string, number> = { 'ouv-chantier': 2.0, 'ouv-separateur': 2.0, 'ouv-pont': 2.0, 'ouv-grille': 3.4, 'ouv-autocar': 3.2, 'ouv-camionnette': 2.5, 'ouv-ilot': 1.0, 'ouv-lisse': 1.1 };
 export const isClosure = (tag: string) => tag in CLOSURE_Z;
 // Autocar (12 m) et camionnette (5,4 m), le long de y, dans les 3 m entre la ligne des trottoirs et le bord du monde.
 export const BUS = { x: -105.1, y: 7.6, hw: 1.3, hh: 6.05 }, VAN = { x: -105.2, y: -10.45, hw: 1.05, hh: 2.75 };
@@ -503,7 +503,9 @@ export const SORTIE_X = 105, SORTIE_Y = 165.2;   // T501 : milieu des barrières
 export const CLOSURE_BOXES: [number, number, number, number, string][] = [
   [-8.95, 170.8, 2.45, 0.9, 'ouv-chantier'], [8.95, 170.8, 2.45, 0.9, 'ouv-chantier'], [0, 170.3, 0.3, 0.55, 'ouv-ilot'],
   // pont : de -168,6 jusqu'au bord du monde (-172) : un marcheur est borné à -171,58, aucun jour derrière le volume
-  [-(EDGE.bridgeHalf + 6.5) / 2, -170.3, (EDGE.bridgeHalf - 6.5) / 2, 1.7, 'ouv-separateur'], [(EDGE.bridgeHalf + 6.5) / 2, -170.3, (EDGE.bridgeHalf - 6.5) / 2, 1.7, 'ouv-separateur'],
+  [-(EDGE.bridgeHalf + 6.5) / 2, -170.3, (EDGE.bridgeHalf - 6.5) / 2, 1.7, 'ouv-pont'], [(EDGE.bridgeHalf + 6.5) / 2, -170.3, (EDGE.bridgeHalf - 6.5) / 2, 1.7, 'ouv-pont'],
+  // les armoires des deux barrières, qui restent quand les clôtures s'écartent (B1246)
+  [-6.7, -170.3, 0.25, 0.3, 'ouv-ilot'], [6.7, -170.3, 0.25, 0.3, 'ouv-ilot'],
   [0, -170.3, 0.3, 0.55, 'ouv-ilot'],
   [106.3, 0, 0.19, EDGE.gateHalf - 0.3, 'ouv-grille'],   // dans le plan du mur des Tuileries, qui commence au bord du monde ; 30 cm de moins à chaque bout pour dégager les bornes d'angle (personne ne passe dans 30 cm)
   [BUS.x, BUS.y, BUS.hw, BUS.hh, 'ouv-autocar'], [VAN.x, VAN.y, VAN.hw, VAN.hh, 'ouv-camionnette'],
@@ -569,7 +571,7 @@ export function setGate(arm: number, lift: number): void {
   if (PORTE_MIN[arm >> 1] >= 1 && lift >= 1) { b.x = 0; b.y = -4000; b.hw = 0; b.hh = 0; }
 }
 /** Somme qui change dès qu'une lisse bouge (gisant.ts : un corps posé dessous se réveille). */
-export const leveesLisses = (): number => { let n = 0; for (let i = 0; i < GATE_LIFT.length; i++) n = n * 3 + GATE_LIFT[i]; return n; };
+export const leveesLisses = (): number => { let n = PONT.levee; for (let i = 0; i < GATE_LIFT.length; i++) n = n * 3 + GATE_LIFT[i]; return n; };
 // T192 : portail à deux vantaux de la grille des Tuileries. `min` : signe pendant le chargement (les vantaux bougent, rien ne
 // s'ouvre) ; `cible` 1 tant que la zone est ouverte. La boîte fermée ne laisse place aux grilles fixes et aux vantaux rabattus
 // qu'une fois le portail grand ouvert : personne ne passe au travers d'un vantail encore en travers.
@@ -591,10 +593,37 @@ function poserGrille(ouverte: boolean): void {
     ouvertes = null;
   }
 }
+// B1246 : clôtures du pont. Porte tenue ouverte, celles des deux trottoirs glissent hors du pont (`glisse` m), puis se rangent contre le
+// bord du quai (`recul` m) ; elles reviennent quand la porte se referme. À l'aller leur volume suit le dessin (client/src/decor/portail.ts)
+// et pousse ce qu'il rencontre ; au retour il avance du bord du monde vers la place, comme une lisse : personne n'est balayé ni coincé.
+// En route il porte l'étiquette des lisses (dans toutes les cases de la grille, ignoré des chemins) ; arrêté, c'est un décor fixe neuf :
+// les caches bâtis sur STATICS le relisent.
+export const PONT = { levee: 0, duree: 4, glisse: 12.5, recul: 1.9 };
+const doux = (k: number) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+export const glissePont = (l: number): number => PONT.glisse * doux(l / 0.85);
+export const reculPont = (l: number): number => PONT.recul * doux((l - 0.7) / 0.3);
+let clotures: { b: BoxShape; s: SolidShape }[] | null = null;
+function pasPont(dt: number): void {
+  const vers = PORTE_MIN[1] >= 1 ? 1 : 0, avant = PONT.levee; if (avant === vers) return;
+  const l = PONT.levee = vers ? Math.min(1, avant + dt / PONT.duree) : Math.max(0, avant - dt / PONT.duree);
+  const arret = l === vers, neuf = arret || avant === 1 - vers;
+  // ce que le volume laisse libre entre sa face et la ligne fermée (3,4 m jusqu'au bord du monde), et son écart de côté
+  const jeu = vers ? 1.8 * reculPont(l) / PONT.recul : 3.4 * l, cote = vers ? glissePont(l) : 0;
+  clotures ??= STATICS.filter(o => o.tag === 'ouv-pont').map(o => ({ b: o as BoxShape, s: SOLIDS.find(q => q.tag === o.tag && q.x === o.x)! }));
+  for (const [k, c] of clotures.entries()) {
+    const sg = k ? 1 : -1;
+    if (neuf) {
+      const b: BoxShape = { ...c.b, tag: arret ? 'ouv-pont' : 'ouv-lisse' }, s: SolidShape = { ...b, z: CLOSURE_Z['ouv-pont'] };
+      STATICS[STATICS.indexOf(c.b)] = b; SOLIDS[SOLIDS.indexOf(c.s)] = s; c.b = b; c.s = s; mouvements++;
+    }
+    const s = c.s as BoxShape; c.b.x = s.x = sg * ((EDGE.bridgeHalf + 6.5) / 2 + cote); c.b.y = s.y = -170.3 - jeu / 2; c.b.hh = s.hh = 1.7 - jeu / 2;
+  }
+}
 export function stepClosures(cars: readonly GateCar[], dt: number): void {
   const vers = Math.max(GRILLE.cible, GRILLE.min), pas = dt / GRILLE.duree;
   GRILLE.levee = vers > GRILLE.levee ? Math.min(vers, GRILLE.levee + pas) : Math.max(vers, GRILLE.levee - pas);
   poserGrille(GRILLE.cible >= 1 && GRILLE.levee >= 1);
+  pasPont(dt);
   for (let arm = 0; arm < GATE_LIFT.length; arm++) setGate(arm, Math.max(Math.min(Math.max(gateTarget(arm, cars), PORTE_MIN[arm >> 1]), GATE_LIFT[arm] + dt / GATE.lever), GATE_LIFT[arm] - dt / GATE.drop));
 }
 GATE_LIFT.forEach((_, arm) => setGate(arm, 0)); STATICS.push(...GATE_BOX);

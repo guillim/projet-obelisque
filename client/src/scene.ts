@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OSM_REF } from '@shared/map-data';
 import { riveLoin } from './decor/rive-loin';
 import { vendomeLoin } from './decor/vendome-loin';
+import { massifsSud, sudLoin } from './decor/sud-loin';
 import { buildLointain, CARTES_MASSIFS, MASSIFS_CHAMPS, MASSIFS_JARDIN, MASSIFS_LOUVRE, MASSIFS_ROND_POINT, MASSIFS_TERRASSES, platanesLoin } from './lointain';
 import { massifsJardin, massifsLouvre, massifsOuest } from './decor/arbres-loin';
 import { verdureEtMassifs } from './decor/verdure';
@@ -48,9 +49,9 @@ const PIECES: [string, Piece][] = [
   ['mobilier-metal', mobilierMetal], ['reverberes', reverberes], ['renversables', renversables], ['deux-roues', deuxRoues], ['halos', halos], ['mobilier-fixe', mobilierFixe],
   ['palais', palais], ['sud', sud], ['bords', bords], ['arbres', arbres], ['herbes', herbes], ['tags', tags], ['drapeaux', drapeaux],
   // Lointain (T40) : la ville au-delà de la place, en plans successifs voilés par la distance (voir lointain.ts)
-  ['lointain', d => { buildLointain(d.scene, SH, HAZE, OSM_REF.south.bankY, OSM_REF.south.farBankY); riveLoin(d.scene); vendomeLoin(d.scene); }],
+  ['lointain', d => { buildLointain(d.scene, SH, HAZE, OSM_REF.south.bankY, OSM_REF.south.farBankY); riveLoin(d.scene); vendomeLoin(d.scene); sudLoin(d.scene); }],
   // T210 : les massifs d'arbres de cette ville lointaine, en images (le matériau est celui des arbres de la place, créé par `arbres`)
-  ['massifs', d => { verdureEtMassifs(d.scene, CARTES_MASSIFS, platanesLoin()); massifsJardin(d.scene, MASSIFS_JARDIN, MASSIFS_TERRASSES.n); massifsLouvre(d.scene, MASSIFS_LOUVRE); massifsOuest(d.scene, MASSIFS_CHAMPS, MASSIFS_ROND_POINT); }],
+  ['massifs', d => { verdureEtMassifs(d.scene, CARTES_MASSIFS, platanesLoin()); massifsSud(d.scene); massifsJardin(d.scene, MASSIFS_JARDIN, MASSIFS_TERRASSES.n); massifsLouvre(d.scene, MASSIFS_LOUVRE); massifsOuest(d.scene, MASSIFS_CHAMPS, MASSIFS_ROND_POINT); }],
   // Passage secret (T64a) : toilettes de chantier au pied du pavillon de Lyon ; ajoutées en dernier, rien n'est déplacé pour elles
   ['cabines', cabines],
   ['looping', looping],
