@@ -1,5 +1,5 @@
 {
-  "//": "Boulevard des Batignolles, de la place de Clichy à la bouche de métro Rome (docs/details-batignolles.md). Premier morceau de la liaison Clichy – Étoile. Repère du lieu : origine à la porte, y le long du boulevard (cap 222,92°, vers le sud-ouest), x à droite (nord-ouest, 17e arr.) ; façades à ±21,05 m.",
+  "//": "Boulevard des Batignolles, de la place de Clichy au métro Rome (docs/details-batignolles.md). `repere` : l'axe du boulevard est l'axe y, la porte l'origine, x > 0 du côté du 17e. Enfant de `clichy`.",
   "rang": 44,
   "paquet": {
     "version": 1,
@@ -42,8 +42,8 @@
         "voile"
       ],
       "barriere": [
-        -17,
-        20.7
+        -18.4,
+        20.5
       ],
       "arbres_releve": [
         -12,
@@ -412,6 +412,41 @@
         ]
       },
       "fronts_large": 20,
+      "volumes": [
+        {
+          "genre": "temple",
+          "dans": [
+            [
+              30,
+              285
+            ]
+          ],
+          "nef": [
+            21.0,
+            280.5,
+            292.8,
+            26.0
+          ],
+          "gouttiere": 9.0,
+          "tour": [
+            22.9,
+            279.0,
+            2.05,
+            15.5,
+            15.0
+          ],
+          "annexes": [
+            [
+              21.4,
+              272.3,
+              30.0,
+              276.9,
+              6.0
+            ]
+          ]
+        }
+      ],
+      "blocs_volumes": 1,
       "pas_sol": 4,
       "pas": {
         "position": 128,
@@ -457,7 +492,7 @@
         ]
       ],
       "boutiques": {
-        "bg-hippo": {
+        "bg-hippopotamos": {
           "metier": "grill",
           "rang": "E",
           "c": [
@@ -473,7 +508,7 @@
             38
           ]
         },
-        "bg-auchan": {
+        "bg-auchon": {
           "metier": "epicerie",
           "rang": "E",
           "c": [
@@ -488,7 +523,7 @@
             245
           ]
         },
-        "bg-nicolas": {
+        "bg-vinicolas": {
           "metier": "cave",
           "rang": "T",
           "c": [
@@ -554,7 +589,7 @@
             30,
             34
           ],
-          "nom": "DIGITAL SMOKED"
+          "nom": "DIGITAL SMOKER"
         },
         "bg-ava": {
           "metier": "mode",
@@ -567,7 +602,7 @@
           "nom": "AVA STORE",
           "genre": "plume"
         },
-        "bg-naturalia": {
+        "bg-naturalio": {
           "metier": "primeur",
           "rang": "E",
           "c": [
@@ -577,7 +612,7 @@
           ],
           "nom": "NATURALIO"
         },
-        "bg-animalis": {
+        "bg-animalos": {
           "metier": "animaux",
           "rang": "E",
           "c": [
@@ -660,7 +695,7 @@
           ],
           "nom": "LÉGENDE FRUITS"
         },
-        "bg-picard": {
+        "bg-pikard": {
           "metier": "ecran",
           "rang": "T",
           "c": [
@@ -685,7 +720,7 @@
             40
           ]
         },
-        "bg-schmidt": {
+        "bg-schmidi": {
           "metier": "cuisine",
           "rang": "E",
           "c": [
@@ -706,7 +741,7 @@
           "nom": "VASE DE BEAUTÉ",
           "genre": "plume"
         },
-        "bg-tchip": {
+        "bg-tchap": {
           "metier": "coiffure",
           "rang": "T",
           "c": [
@@ -727,7 +762,7 @@
           "nom": "AU SOLEIL LEVANT",
           "genre": "plume"
         },
-        "bg-carrefour": {
+        "bg-carrouf": {
           "metier": "epicerie",
           "rang": "E",
           "c": [
@@ -760,7 +795,7 @@
             72,
             44
           ],
-          "nom": "JAMES BUNN"
+          "nom": "JAMES BUN"
         },
         "bg-buna": {
           "metier": "cafe",
@@ -822,7 +857,7 @@
           ],
           "nom": "TRAITEUR PANDA"
         },
-        "bg-nocibe": {
+        "bg-nocibay": {
           "metier": "beaute",
           "rang": "E",
           "c": [
@@ -840,7 +875,7 @@
             66,
             54
           ],
-          "nom": "MAISON LEFRANG",
+          "nom": "MAISON LEFRANC",
           "lettres": [
             236,
             214,
@@ -945,19 +980,19 @@
           -1,
           9.0,
           19.0,
-          "bg-hippo"
+          "bg-hippopotamos"
         ],
         [
           -1,
           30.0,
           40.0,
-          "bg-auchan"
+          "bg-auchon"
         ],
         [
           -1,
           57.75,
           64.25,
-          "bg-nicolas"
+          "bg-vinicolas"
         ],
         [
           -1,
@@ -999,13 +1034,13 @@
           -1,
           123.0,
           133.0,
-          "bg-naturalia"
+          "bg-naturalio"
         ],
         [
           -1,
           141.0,
           151.0,
-          "bg-animalis"
+          "bg-animalos"
         ],
         [
           -1,
@@ -1041,7 +1076,7 @@
           -1,
           227.5,
           234.5,
-          "bg-picard"
+          "bg-pikard"
         ],
         [
           -1,
@@ -1053,7 +1088,7 @@
           -1,
           267.5,
           276.5,
-          "bg-schmidt"
+          "bg-schmidi"
         ],
         [
           -1,
@@ -1065,7 +1100,7 @@
           -1,
           305.0,
           312.0,
-          "bg-tchip"
+          "bg-tchap"
         ],
         [
           -1,
@@ -1077,7 +1112,7 @@
           -1,
           381.5,
           392.5,
-          "bg-carrefour"
+          "bg-carrouf"
         ],
         [
           1,
@@ -1125,7 +1160,7 @@
           1,
           128.0,
           137.0,
-          "bg-nocibe"
+          "bg-nocibay"
         ],
         [
           1,
@@ -1193,13 +1228,50 @@
           172,
           "banque"
         ]
+      ],
+      "repli": {
+        "nom": "clichy",
+        "zone": [
+          -60,
+          -4,
+          60,
+          130
+        ],
+        "sol": [
+          -21,
+          -7,
+          21,
+          100
+        ],
+        "pixels": 700,
+        "yeux": [
+          8,
+          300,
+          8
+        ],
+        "fondre": {
+          "z-mur-ombre": "z-mur-dos"
+        },
+        "fond_reel": true,
+        "sans_arbres": true,
+        "atlas_ici": true,
+        "large": 21
+      },
+      "fronts_au_voisin": [
+        [
+          -556.56,
+          1949.9,
+          -396.56,
+          2029.9,
+          132.92
+        ]
       ]
     }
   },
   "catalogue": {
     "octetsMax": 2097152,
-    "fermeture": "grille",
-    "porte": -1,
+    "fermeture": "barriere",
+    "porte": -2,
     "proto": 16,
     "x": -506.95,
     "y": 1961.64,
@@ -1286,7 +1358,13 @@
         ]
       ]
     },
-    "remplace": [],
+    "remplace": [
+      "zone-clichy-loin-batignolles-sol",
+      "zone-clichy-loin-batignolles-volumes",
+      "zone-clichy-loin-batignolles-mur",
+      "zone-clichy-loin-batignolles-mur-dos",
+      "zone-clichy-loin-batignolles-feuilles"
+    ],
     "voile": [
       {
         "recul": 120,
@@ -1323,7 +1401,14 @@
           5.0
         ]
       ]
-    }
-  },
-  "horsJeu": "brouillon, pas encore raccordé à `clichy`"
+    },
+    "parent": "clichy",
+    "sansPlace": 0,
+    "repli": [
+      "repli-sol",
+      "repli-volumes",
+      "repli-mur",
+      "repli-mur-dos"
+    ]
+  }
 }

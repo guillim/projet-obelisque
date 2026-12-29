@@ -1,17 +1,17 @@
 {
  "//": "Tenu à la main (docs/lieux/notables.md)",
  "liste": [
-  {"osm": "w75748174", "nom": "Temple des Batignolles", "x": -748, "y": 1795, "rang": 1, "etat": "", "traits": [], "sources": []},
-  {"osm": "n5313847661", "nom": "Édicule Guimard", "x": -810, "y": 1683, "rang": 2, "etat": "", "traits": [], "sources": []},
-  {"osm": "w22468221", "nom": "Lycée Chaptal", "x": -839, "y": 1529, "rang": 2, "etat": "", "traits": [], "sources": []},
-  {"osm": "r1807486", "nom": "Enedis Batignolles", "x": -813, "y": 1852, "rang": 2, "etat": "", "traits": [], "sources": []},
-  {"osm": "w75750171", "nom": "Poste électrique des Batignolles", "x": -832, "y": 1848, "rang": 2, "etat": "", "traits": [], "sources": []},
-  {"osm": "w75748751", "nom": "Mairie du 17e arrondissement", "x": -829, "y": 1921, "rang": 2, "etat": "", "traits": [], "sources": []},
-  {"osm": "n9542944874", "nom": "hôtel, 1 Rue Darcet", "x": -600, "y": 1916, "rang": 3, "etat": "", "traits": [], "sources": []},
-  {"osm": "w75748710", "nom": "hôtel, 4 Rue Darcet", "x": -589, "y": 1937, "rang": 3, "etat": "", "traits": [], "sources": []},
-  {"osm": "w75749542", "nom": "hôtel, Rue Darcet", "x": -609, "y": 1922, "rang": 3, "etat": "", "traits": [], "sources": []},
-  {"osm": "w75749013", "nom": "hôtel, 5 Rue du Mont-Dore", "x": -730, "y": 1818, "rang": 3, "etat": "", "traits": [], "sources": []},
-  {"osm": "n9991390163", "nom": "galerie", "x": -598, "y": 1799, "rang": 3, "etat": "", "traits": [], "sources": []},
-  {"osm": "w75750653", "nom": "hôtel", "x": -662, "y": 1885, "rang": 3, "etat": "", "traits": [], "sources": []}
+  {"osm": "w75748174", "nom": "Temple des Batignolles", "x": -748, "y": 1795, "rang": 1, "etat": "fait", "traits": ["façade romane de pierre à deux niveaux : portail à voussures sous un gâble, triplet d'arcs au-dessus", "clocher carré engagé à droite de la façade, haute flèche d'ardoise", "nef et transept d'ardoise, basse à côté des immeubles"], "sources": ["docs/details-batignolles.md", "OpenStreetMap (étiquettes du relevé)", "IGN, BD ORTHO (Licence Ouverte)", "Observatoire du patrimoine religieux (description, recherche web)"], "piece": "tools/lieux/commun/batignolles.py temple"},
+  {"osm": "n5313847661", "nom": "Édicule Guimard", "x": -810, "y": 1683, "rang": 2, "etat": "fait", "traits": ["entourage de fonte verte", "deux tiges à lampe orangée", "panneau « Métropolitain »"], "sources": ["docs/details-batignolles.md", "OpenStreetMap (étiquettes du relevé)"], "piece": "tools/lieux/commun/garnier_tour.py guimard"},
+  {"osm": "w22468221", "nom": "Lycée Chaptal", "x": -839, "y": 1529, "rang": 3, "etat": "pas visible", "traits": [], "sources": ["docs/details-batignolles.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "au-delà de la barrière de l'ouest : le lycée borde le morceau suivant du boulevard, après la rue de Rome"},
+  {"osm": "r1807486", "nom": "Enedis Batignolles", "x": -813, "y": 1852, "rang": 3, "etat": "pas visible", "traits": [], "sources": ["docs/details-batignolles.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "derrière les immeubles du côté du 17e, à 62 m de l'aire"},
+  {"osm": "w75750171", "nom": "Poste électrique des Batignolles", "x": -832, "y": 1848, "rang": 3, "etat": "pas visible", "traits": [], "sources": ["docs/details-batignolles.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "derrière les immeubles du côté du 17e, à 91 m de l'aire"},
+  {"osm": "w75748751", "nom": "Mairie du 17e arrondissement", "x": -829, "y": 1921, "rang": 3, "etat": "pas visible", "traits": [], "sources": ["docs/details-batignolles.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "rue des Batignolles, à 150 m de l'aire, derrière les immeubles"},
+  {"osm": "n9542944874", "nom": "hôtel, 1 Rue Darcet", "x": -600, "y": 1916, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": ["docs/details-batignolles.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "hôtel dans un immeuble ordinaire d’une rue de côté"},
+  {"osm": "w75748710", "nom": "hôtel, 4 Rue Darcet", "x": -589, "y": 1937, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": ["docs/details-batignolles.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "hôtel dans un immeuble ordinaire d’une rue de côté"},
+  {"osm": "w75749542", "nom": "hôtel, Rue Darcet", "x": -609, "y": 1922, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": ["docs/details-batignolles.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "hôtel dans un immeuble ordinaire d’une rue de côté"},
+  {"osm": "w75749013", "nom": "hôtel, 5 Rue du Mont-Dore", "x": -730, "y": 1818, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": ["docs/details-batignolles.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "hôtel dans un immeuble ordinaire d’une rue de côté"},
+  {"osm": "n9991390163", "nom": "galerie", "x": -598, "y": 1799, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": ["docs/details-batignolles.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "rez-de-chaussée d'un immeuble ordinaire"},
+  {"osm": "w75750653", "nom": "hôtel", "x": -662, "y": 1885, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": ["docs/details-batignolles.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "hôtel dans un immeuble ordinaire d’une rue de côté"}
  ]
 }

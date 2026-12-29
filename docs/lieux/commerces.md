@@ -28,6 +28,7 @@ Relevé du 26 décembre 2026. Bâtis : rue Tronchet (T553, `tronchet.md`), rue d
 | Biocoop | Biocoup | Naturalia | Naturalio | Nicolas | Vinicolas |
 | PrimaPrix | Primapris | Mon-marché.fr | Ton-marché.fr | NOUS anti-gaspi | VOUS anti-gaspi |
 | La Vie Claire | La Vie Éclaire | Au Forum du Bâtiment | Au Forum du Bâtimant | Vapostore | Vapostor |
+| Auchan | Auchon | Picard | Pikard | Schmidt | Schmidi |
 
 ### Grands magasins
 | Réel | Jeu | Réel | Jeu | Réel | Jeu |
@@ -50,7 +51,8 @@ Relevé du 26 décembre 2026. Bâtis : rue Tronchet (T553, `tronchet.md`), rue d
 | Le Carré d'Encre | Le Carré d'Ancre | Bouncewear | Bouncebear | Kinougarde | Kidougarde |
 | Kangourou Kids | Kangourous Kids | Pointcode | Pontcode | City-Locker | City-Looker |
 | Paris Story | Paris Storia | Vivre Mobile | Vivre Immobile | René Pierre | René Pierrot |
-| Bulles en tête | Billes en tête |   |   |   |   |
+| Bulles en tête | Billes en tête | Animalis | Animalos | Office Depot | Office Despot |
+| Tchip | Tchap |   |   |   |   |
 
 ### Mode et lingerie
 | Réel | Jeu | Réel | Jeu | Réel | Jeu |
@@ -1105,3 +1107,52 @@ Source : OpenCities/OSM (© les contributeurs d'OpenStreetMap, ODbL), date du de
 | ? | (2565, 1577) | café, 2026-01-02 | République of Coffee | République of Coffee (réel) |
 | ? | (2871, 1504) | restaurant, 2026-11-13 | Piccola Mia | Piccola Mia (réel) |
 | ? | (2747, 1504) | kiosque, 2023-11-01 | Le kiosque de Paris | Le kiosque de Paris (réel) |
+
+## Boulevard des Batignolles (`batignolles`, T880, 29 déc.)
+
+Source : OpenCities/OSM (© les contributeurs d'OpenStreetMap, ODbL), date du dernier passage ; Office Depot, Animalis, Crédit Mutuel, Copy-Top, Le Comptoir d'Or, Maison Lefranc et Nocibé vus sur photo (juin 2026, `docs/details-batignolles.md`). Position : au nu de la façade.
+
+| Côté | Position | Activité, date | Réel | Jeu |
+|---|---|---|---|---|
+| 8e | (-503, 1937) | grill, 2026-10-22 | Hippopotamus | Hippopotamos |
+| 8e | (-518, 1922) | épicerie, sans date | Auchan | Auchon |
+| 8e | (-537, 1905) | cave, sans date | Nicolas | Vinicolas (repris) |
+| 8e | (-542, 1900) | beauté, 2024-02-09 | Julia Léo Beauté | Julia Léo Beauté (réel) |
+| 8e | (-547, 1896) | grill, sans date | Crunchy Poulet | Crunchy Poulet (réel) |
+| 8e | (-552, 1891) | cave, sans date | Les Gouttes de Dieu | Les Gouttes de Dieu (réel) |
+| 8e | (-566, 1878) | pressing, sans date | Pressing Sekenet | Pressing Sekenet (réel) |
+| 8e | (-572, 1872) | bazar, sans date | Digital Smoker | Digital Smoker (réel) |
+| 8e | (-577, 1868) | mode, sans date | Ava Store | Ava Store (réel) |
+| 8e | (-586, 1859) | primeur, 2026-10-22 | Naturalia | Naturalio (repris) |
+| 8e | (-600, 1847) | animalerie, 2026-10-22 | Animalis | Animalos |
+| 8e | (-611, 1836) | bazar, 2026-10-22 | Office Depot | Office Despot |
+| 8e | (-635, 1814) | boulangerie, 2026-10-22 | Les Saveurs de Batignolles | Les Saveurs de Batignolles (réel) |
+| 8e | (-641, 1809) | restaurant, 2026-10-22 | Le 27 Gourmand | Le 27 Gourmand (réel) |
+| 8e | (-646, 1803) | fleuriste, 2026-10-22 | Flor des Batignolles | Flor des Batignolles (réel) |
+| 8e | (-656, 1795) | primeur, 2026-10-22 | Légende Fruits | Légende Fruits (réel) |
+| 8e | (-662, 1789) | surgelés, 2026-10-22 | Picard | Pikard |
+| 8e | (-683, 1769) | boulangerie, 2026-10-22 | O'Batignolles | O'Batignolles (réel) |
+| 8e | (-692, 1761) | cuisines, 2026-10-22 | Schmidt | Schmidi |
+| 8e | (-704, 1750) | beauté, sans date | Vase de beauté | Vase de beauté (réel) |
+| 8e | (-719, 1736) | coiffeur, sans date | Tchip | Tchap |
+| 8e | (-727, 1728) | restaurant, sans date | Au soleil levant | Au soleil levant (réel) |
+| 8e | (-776, 1683) | épicerie, 2026-10-22 | Carrefour City | Carrouf City (repris) |
+| 17e | (-525, 1974) | restaurant, sans date | Le Paradis du Fruit | Le Parady du Fruit |
+| 17e | (-535, 1964) | grill, 2026-10-22 | James Bun | James Bun (réel) |
+| 17e | (-545, 1955) | café, 2026-10-22 | Buna | Buna (réel) |
+| 17e | (-553, 1948) | brasserie, 2026-10-22 | Le Moncey | Le Moncey (réel) |
+| 17e | (-567, 1934) | restaurant, 2026-10-22 | Yamato | Yamato (réel) |
+| 17e | (-580, 1923) | primeur, 2026-10-22 | La Récolte | La Récolte (réel) |
+| 17e | (-600, 1903) | grill, 2026-10-22 | Traiteur Panda | Traiteur Panda (réel) |
+| 17e | (-618, 1887) | beauté, 2025-10-31 | Nocibé | Nocibay |
+| 17e | (-626, 1880) | épicerie, 2026-10-22 | Maison Lefranc | Maison Lefranc (réel) |
+| 17e | (-631, 1875) | bijoux, sans date | Le Comptoir d'Or | Le Comptoir d'Or (réel) |
+| 17e | (-636, 1870) | bazar, 2024-09-02 | Copy-Top | Copy-Stop (repris) |
+| 17e | (-676, 1833) | informatique, 2026-05-19 | Informatique des Batignolles | Informatique des Batignolles (réel) |
+| 17e | (-682, 1827) | numismate, sans date | A La Bourse d'Or | A La Bourse d'Or (réel) |
+| 17e | (-693, 1817) | opticien, sans date | Olivier Pancer | Olivier Pancer (réel) |
+| 17e | (-711, 1801) | restaurant, 2026-10-22 | Il Rosso | Il Rosso (réel) |
+| 17e | (-822, 1697) | brasserie, 2026-10-22 | Le Paris Rome | Le Paris Rome (réel) |
+| 8e | (-559, 1885) | pharmacie | nom non relevé | Pharmacie (métier) |
+| 17e | (-671, 1838) | pharmacie | nom non relevé | Pharmacie (métier) |
+| 17e | (-644, 1863) | banque | Crédit Mutuel | Banque (métier) |

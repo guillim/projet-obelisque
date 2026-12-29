@@ -13,6 +13,7 @@ import trottoirs as TR
 TERRE, CERNE, ENROBE, PISTE = (186, 170, 140), (142, 138, 128), (122, 119, 114), (98, 97, 97)
 FONTE, FONTE_CLAIR, BLANC, FEUILLE = (38, 68, 56), (58, 92, 76), (222, 222, 216), (54, 68, 38)
 ZINC, ZINC_CLAIR, PIERRE = (112, 120, 126), (142, 150, 154), (206, 194, 168)
+BLOND, BLOND_CLAIR, MOELLON, ARDOISE, CREUX, VITRAIL = (198, 182, 148), (228, 216, 186), (160, 146, 122), (74, 80, 92), (92, 82, 68), (52, 62, 84)
 
 
 def construire(nom, fiche):
@@ -159,7 +160,85 @@ class Batignolles(B.Brouillon):
         for i, ((r0, a), (r1, b)) in enumerate(zip(L, L[1:])): V.prisme(x, y, r0, r1, a, b, n, ZINC if i % 2 else ZINC_CLAIR)
         r, h = L[-1]; V.prisme(x, y, r, r * 0.8, h, h + 0.9, 8, PIERRE); V.prisme(x, y, r * 1.1, 0.05, h + 0.9, h + 2.0, 8, ZINC); V.prisme(x, y, 0.05, 0.0, h + 2.0, h + 3.1, 5, (90, 92, 92))
 
+    # --------------------------------------------------------------- temple
+    def volume_nu(self, v):
+        """Le temple sort des rangées ; ici son ombre, `temple` le dessine."""
+        if v['genre'] != 'temple': return super().volume_nu(v)
+        x, y0, y1, fond = v['nef']; h = v['gouttiere']
+        for a, b, c, e in ((x, y0, x + fond, y1),): self.O.boite(a, b, c, e, 0, h + 3)
+        self.ombre_poly([(x, y0), (x + fond, y0), (x + fond, y1), (x, y1)], h + 3); tx, ty, r, ht, _ = v['tour']; self.O.boite(tx - r, ty - r, tx + r, ty + r, 0, ht + 4)
+
+    def temple(self, v):
+        """Temple des Batignolles (Félix Paumier, 1898, domaine public) : façade romane de pierre à deux niveaux, portail à voussures sous un
+        gâble, triplet d'arcs au-dessus, pignon ; clocher carré engagé à droite, flèche d'ardoise ; nef et transept d'ardoise."""
+        V = self.V; x, y0, y1, fond = v['nef']; g = v['gouttiere']; m = (y0 + y1) / 2; l = (y1 - y0) / 2; f = g + l * 1.05; N = (-1, 0, 0)
+        def face(P, c, d=0.0, k=1.0): V.plan([(x - d, a, z) for a, z in P], c, N, k)
+        def boite(a, b, z0, z1, d, c, faces='osnh', ici=x): V.bloc(ici - d, a, ici + 0.1, b, z0, z1, c, faces)
+        def arc(c, z, ray, n=10): return [(c - ray * math.cos(math.pi * i / n), z + ray * math.sin(math.pi * i / n)) for i in range(n + 1)]
+        def baie(c, bas, nais, ray, col, d): A = arc(c, nais, ray); face([(c - ray, bas), *A, (c + ray, bas)][::-1], col, d)
+        def archivolte(c, nais, r0, r1, col, d):
+            A, B = arc(c, nais, r0), arc(c, nais, r1)
+            for i in range(len(A) - 1):
+                face([B[i], A[i], A[i + 1], B[i + 1]], col if i % 2 else BLOND, d); V.plan([(x - d, *B[i]), (x - d, *B[i + 1]), (x, *B[i + 1]), (x, *B[i])], BLOND_CLAIR, (0, B[i][0] - c, B[i][1] - nais + 0.01), 0.9)
+        face([(y0, 0), (y0, g), (m, f), (y1, g), (y1, 0)], BLOND)
+        for i in range(1, int(g / 0.55)): face([(y0, i * 0.55), (y0, i * 0.55 + 0.05), (y1, i * 0.55 + 0.05), (y1, i * 0.55)], (162, 146, 114), 0.015)
+        for a, b in ((y0, y0 + 0.9), (y1 - 0.9, y1)): boite(a, b, 0, g - 0.2, 0.35, BLOND_CLAIR)          # contreforts d'angle
+        boite(y0, y1, 0, 0.8, 0.16, MOELLON); boite(y0 + 0.9, y1 - 0.9, 6.35, 6.65, 0.28, BLOND_CLAIR, 'ohsn')
+        for i in range(9): c = y0 + 1.5 + i * (y1 - y0 - 3.0) / 8; boite(c - 0.12, c + 0.12, 6.08, 6.35, 0.2, BLOND)      # modillons de la frise
+        for k, (r, d, c) in enumerate(((2.05, 0.62, BLOND_CLAIR), (1.7, 0.46, BLOND), (1.38, 0.3, BLOND_CLAIR))):       # portail : trois voussures en retrait sur leurs colonnettes
+            archivolte(m, 2.9, r - 0.3, r, c, d)
+            for e in (-1, 1):
+                a = m + e * (r - 0.15); V.prisme(x - d + 0.12, a, 0.12, 0.12, 0.55, 2.62, 6, c); boite(a - 0.17, a + 0.17, 2.62, 2.9, d, BLOND_CLAIR); boite(a - 0.17, a + 0.17, 0.1, 0.55, d, MOELLON)
+        baie(m, 0.1, 2.9, 1.1, CREUX, 0.03); face([(m - 1.0, 2.86), (m - 1.0, 0.15), (m + 1.0, 0.15), (m + 1.0, 2.86)][::-1], (84, 52, 34), 0.05)
+        for y in (m - 0.5, m + 0.5):
+            for z in (0.4, 1.65): face([(y - 0.36, z), (y - 0.36, z + 1.05), (y + 0.36, z + 1.05), (y + 0.36, z)], (104, 66, 42), 0.07)
+        face([(m - 0.02, 0.15), (m - 0.02, 2.86), (m + 0.02, 2.86), (m + 0.02, 0.15)], (40, 26, 20), 0.08)
+        for e in (-1, 1):                                                          # le gâble du portail
+            P = [(m + e * 2.5, 4.35), (m, 6.3), (m, 5.98), (m + e * 2.5, 4.03)]; face(P, BLOND_CLAIR, 0.7); V.plan([(x - 0.7, *P[0]), (x - 0.7, *P[1]), (x, *P[1]), (x, *P[0])], ARDOISE, (0, e * 0.6, 0.8))
+        for i in range(3): boite(m - 1.7 - 0.3 * (2 - i), m + 1.7 + 0.3 * (2 - i), 0, 0.14 * (i + 1), 1.15 - 0.3 * i, (190, 184, 172))
+        for c, bas, nais in ((m - 1.75, 7.2, 9.2), (m, 7.2, 10.0), (m + 1.75, 7.2, 9.2)):         # le triplet
+            baie(c, bas, nais, 0.62, VITRAIL, 0.04); archivolte(c, nais, 0.62, 0.92, BLOND_CLAIR, 0.22)
+            for e in (-1, 1): V.prisme(x - 0.1, c + e * 0.77, 0.1, 0.1, bas, nais, 6, BLOND_CLAIR)
+            for z in np.arange(bas + 0.5, nais, 0.5): face([(c - 0.6, z), (c - 0.6, z + 0.04), (c + 0.6, z + 0.04), (c + 0.6, z)], (120, 118, 116), 0.06)
+        boite(m - 2.9, m + 2.9, 6.95, 7.2, 0.3, BLOND_CLAIR)
+        for e, y in ((1, y0 + 2.1), (1, y1 - 2.1)): baie(y, 2.2, 4.0, 0.42, VITRAIL, 0.04); archivolte(y, 4.0, 0.42, 0.66, BLOND_CLAIR, 0.16)
+        n = 7
+        for e in (-1, 1):                                                          # rampants du pignon : arcature lombarde et corniche
+            P = lambda t, h: (m + e * l * (1 - t), g + (f - g) * t + h); face([P(0, 0.25), P(1, 0.25), P(1, -0.12), P(0, -0.12)], BLOND_CLAIR, 0.3); V.plan([(x - 0.3, *P(0, 0.25)), (x - 0.3, *P(1, 0.25)), (x + 0.4, *P(1, 0.25)), (x + 0.4, *P(0, 0.25))], BLOND_CLAIR, (0, e * 0.7, 0.7))
+            for i in range(1, n): a, z = P(i / n, -0.5); boite(a - 0.13, a + 0.13, z, z + 0.45, 0.2, BLOND)
+        F = f + 0.25; self.V.bloc(x - 0.14, m - 0.09, x + 0.04, m + 0.09, F - 0.1, F + 1.5, BLOND_CLAIR, 'oesnh'); self.V.bloc(x - 0.13, m - 0.45, x + 0.03, m + 0.45, F + 0.8, F + 0.98, BLOND_CLAIR, 'oesnh')
+        xf = x + fond                                                              # la nef : murs de moellon, deux versants, le transept
+        for y, e in ((y0, -1), (y1, 1)):
+            V.plan([(x, y, 0), (xf, y, 0), (xf, y, g), (x, y, g)], MOELLON, (0, e, 0)); V.plan([(x, y, g), (xf, y, g), (xf, m, f), (x, m, f)], ARDOISE, (0, e * 0.7, 0.7))
+            for i in range(4): c = x + 3.2 + i * 4.2; V.plan([(c - 0.55, y + e * 0.03, 3.6), (c + 0.55, y + e * 0.03, 3.6), (c + 0.55, y + e * 0.03, 6.6), (c, y + e * 0.03, 7.3), (c - 0.55, y + e * 0.03, 6.6)], VITRAIL, (0, e, 0))
+        self.fleche(v)
+        for a0, b0, c0, e0, h in v.get('annexes', []):                              # la sacristie basse, à droite du clocher
+            V.bloc(a0, b0, c0, e0, 0, h, BLOND, 'osnh'); boite(b0 - 0.05, e0, 0, 0.7, 0.12, MOELLON, ici=a0); boite(b0 - 0.05, e0, h - 0.4, h, 0.25, BLOND_CLAIR, ici=a0)
+            for i in range(1, int(h / 0.55)): V.plan([(a0 - 0.015, b0, i * 0.55), (a0 - 0.015, b0, i * 0.55 + 0.05), (a0 - 0.015, e0, i * 0.55 + 0.05), (a0 - 0.015, e0, i * 0.55)], (162, 146, 114), N)
+            for i in range(2):
+                y = b0 + (e0 - b0) * (0.27 + 0.46 * i); k = x - a0; baie(y, 1.4 if i else 0.1, 3.0, 0.55, VITRAIL if i else (84, 52, 34), k + 0.04); archivolte(y, 3.0, 0.55, 0.85, BLOND_CLAIR, k + 0.18)
+
+    def fleche(self, v):
+        V = self.V; x, y, r, h, s = v['tour']
+        V.bloc(x - r, y - r, x + r, y + r, 0, h, BLOND, 'osne')
+        for i in range(2, int(h / 0.55)): V.bloc(x - r - 0.012, y - r - 0.012, x + r + 0.012, y + r + 0.012, i * 0.55, i * 0.55 + 0.05, (162, 146, 114), 'osn')
+        for z, d in ((0, 0.16), (6.35, 0.14), (h * 0.62, 0.14), (h - 0.35, 0.28)): V.bloc(x - r - d, y - r - d, x + r + d, y + r + d, z, z + (0.8 if z == 0 else 0.32), MOELLON if z == 0 else BLOND_CLAIR, 'osneh')
+        A = [(-math.cos(math.pi * i / 6), math.sin(math.pi * i / 6)) for i in range(7)]
+        for nx, ny in ((-1, 0), (0, -1), (0, 1), (1, 0)):                            # l'étage des cloches : baies jumelles à abat-sons
+            P = lambda t, z, d=0.03: (x + nx * (r + d) - ny * t, y + ny * (r + d) + nx * t, z); b = h * 0.62 + 0.9; q = h - 1.75
+            for t in (-0.72, 0.72):
+                V.plan([P(t - 0.5, b), *[P(t + 0.5 * a, q + 0.5 * c) for a, c in A], P(t + 0.5, b)], CREUX, (nx, ny, 0), 0.8)
+                for z in np.arange(b + 0.3, q, 0.55): V.plan([P(t - 0.48, z, 0.16), P(t + 0.48, z, 0.16), P(t + 0.48, z + 0.24, 0.05), P(t - 0.48, z + 0.24, 0.05)], (130, 122, 108), (nx * 0.7, ny * 0.7, 0.7))
+            for t in (-0.05, 0.05): V.plan([P(t - 0.1, b, 0.1), P(t + 0.1, b, 0.1), P(t + 0.1, q, 0.1), P(t - 0.1, q, 0.1)], BLOND_CLAIR, (nx, ny, 0))
+            if nx < 0:
+                for z in (2.4, 8.2): V.plan([P(-0.28, z), P(-0.28, z + 1.6), P(0, z + 1.95), P(0.28, z + 1.6), P(0.28, z)], VITRAIL, (nx, ny, 0))
+            V.plan([P(-1.0, h, 0.1), P(1.0, h, 0.1), P(0, h + 2.0, 0.1)], BLOND_CLAIR, (nx, ny, 0)); V.plan([P(-1.0, h, 0.12), P(0, h + 2.0, 0.12), P(0, h + 2.0, -1.2), P(-1.0, h, -0.4)], ARDOISE, (-nx * 0 + ny * 0.7, -nx * 0.7, 0.7)); V.plan([P(1.0, h, 0.12), P(0, h + 2.0, 0.12), P(0, h + 2.0, -1.2), P(1.0, h, -0.4)], ARDOISE, (-ny * 0.7, nx * 0.7, 0.7))
+        R = r * 1.41; V.prisme(x, y, R, R * 0.62, h, h + 1.6, 4, ARDOISE, rot=math.pi / 4); V.prisme(x, y, r * 0.98, 0.06, h + 1.0, h + s, 8, ARDOISE, rot=math.pi / 8)
+        V.prisme(x, y, 0.05, 0.03, h + s, h + s + 1.5, 4, (60, 60, 60)); V.bloc(x - 0.04, y - 0.4, x + 0.04, y + 0.4, h + s + 0.8, h + s + 0.9, (60, 60, 60), 'osneh')
+
     def meubler_rue(self):
+        for v in self.st.get('volumes', []):
+            if v['genre'] == 'temple': self.temple(v)
         self.piste(); self.pieds(); self.jardins()
         for q in self.trace_piste()[::2]: self.prendre(*q, self.tp['demi'] - 0.2)      # rien n'est posé sur la piste
         for q in self.tp.get('wallace', []): self.wallace(*q)

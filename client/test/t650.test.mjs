@@ -71,7 +71,7 @@ describe('T650, le relais', () => {
   });
 
   it('le serveur annonce le niveau 14', () => {
-    expect(A.log.find(o => o.t === 'welcome').z).toBe(15);
+    expect(A.log.find(o => o.t === 'welcome').z).toBe(16);
   });
 
   it('un joueur au bout de la rue est relayé tel quel', async () => {
