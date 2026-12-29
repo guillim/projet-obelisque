@@ -23,7 +23,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| B1160 | Grand Prix, review of PR #349. Done: « ASPIRATION » sign above the DRS button, with hysteresis; slipstream and DRS in `gp-enligne` (limits unchanged, 250 ms: p99 5.29/6 m, worst step 1.14/1.2 m); wording fixed, value not smoothed. Limits: not seen on an iPhone; no rendering test. | review | builder | `PROGRESS.md` B1160 |
 | T758 | Simple front = photo of its HD front, always (owner, 29 Dec), made by `lieu.py <place> --pres`; shared inside: `lieu.py --metier <trade>`. All six done, no pack heavier (`devantures-hd.md`). Not run: rendering tests, iPhone | review | builder-devanture | T737 |
 | T740 | `paix`: the other façades | todo | builder-visual | Textures full (`docs/lieux/paix.md`) |
 | B961 | `fayette`: step 3b leftovers (`fayette.md`) | todo | | T651 |

@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 29 Dec: B1160 (PR #350), Grand Prix: « ASPIRATION » sign above the DRS while in the slipstream; online test now runs with slipstream and DRS (at 250 ms worst irregular step 1.14 m for a limit of 1.2: thin margin). Seen in one forced race only. Not run: rendering tests, `multi`, iPhone.
 - 29 Dec: B1138, B1140, B1141 (PR #349), Grand Prix: slipstream (+8 % top speed, player and AI alike) and AI driving where the track opens and closes, about 6 passes a race in the wide stretches instead of 1 (simulation); server trace check accepts honest laps in the slipstream. Not run: rendering tests, `multi`, frame time, iPhone, two real phones. Server to redeploy (owner's yes awaited).
 - 29 Dec: T761 to T765, B1133, B1144 (PR #345 and #348, reviewed), Grand Prix: « back to Paris » card, three stretches twice as wide, AI racers about 10 s a lap faster, race of 2 to 8 online with a waiting room, absolute record. Server redeployed the same day. Not run: rendering tests, `multi`, frame time, iPhone, two real phones, a first record in the real database.
 - T766 (29 déc.) : sur une PR, seuls les essais concernés (les 41 à sous-processus toujours), construction à côté, sept lots ; `main` fait tout. Mesuré 3 min 52 à 5 min 30, pas sous 2 min.
