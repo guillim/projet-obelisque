@@ -314,6 +314,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 ## Files
 
+- obelisk ride (`decor/festival.ts`, `manege()`): crown, arms and 16 chairs in `festival-manege-corps`, the chairs rewritten at their swing (`RIDE.chaise`); LED lines on the arms, roof rim and platform ring are rank 6 of `festival-feux`, coloured each frame from the crown's speed (warm orange at rest, running palette bands when launched); platform and 8 stationary bikes in `festival-corps` behind their own cut in `fenetrer`; turned only by `RIDE.a` (shared/festival-manege.ts), never by the clock
 - `client/src/decor/pont-or.ts` (T562: the gilded bridge at the west end: outline in the far-city mesh, detail in `pont-dore`, shown under 320 m, 15 m margin: one more draw call near the avenue, none from the square; rules in `docs/lieux/champs.md`)
 - `client/src/decor/sorties-est.ts` (T501: the rue de Rivoli and the quay seen behind the closed east gates)
 - `client/src/decor/nuages.ts` (T436: drifting cloud shadows by day); rules in `lumiere.md`

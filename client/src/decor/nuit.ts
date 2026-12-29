@@ -26,6 +26,7 @@ import { eauNuit } from './monuments';
 import { habitsFestival } from '../personnages/tenues';
 import { DRONES, spectacle } from '@shared/drones';
 import { abscisseAllumeur, ALLUMEURS, heureMeneur, poserFestival, procheRoute, surRoute } from '@shared/festival';
+import { poserManege } from '@shared/festival-manege';
 import { construireCube, poserCubeNuit } from './cube';
 import type { Decor } from './contexte';
 import { heureMur, MUR_TUILERIES } from './mur';
@@ -353,7 +354,7 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   for (const o of v.festival.objets) o.visible = n;
   PUBLIC.on = n;   // T443 : le public de la scène-son, dessiné avec la foule du concert
   // les pièces du festival sont solides de nuit seulement (joueur, promeneurs, voitures, ballon)
-  poserFestival(n);
+  poserFestival(n); poserManege(n);
   poserCubeNuit(n);   // T64d : le cube arc-en-ciel, solide de nuit seulement
   eauNuit(n);   // l'eau des fontaines aux couleurs de l'arc-en-ciel (decor/monuments.ts)
   habitsFestival(n);   // tenues de festival pour les passants et les foules (personnages/tenues.ts)
