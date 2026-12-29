@@ -21,6 +21,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   pente?: Tole;
   /** Élan avant un geste d'escalade (T147), 0 à 1 : la part du compte de la poussée déjà écoulée ; les mains viennent devant. */
   elan?: number;
+  /** Personnage à caractère joué (caractere.ts, T856b) : son numéro, son geste (`G`) et l'âge du geste (s). */
+  carac?: number; geste?: number; gesteT?: number; /** ce qu'il vise, dans le repère du corps, et le cas (`Vise`, caracteres/allure.ts) */ viseX?: number; viseY?: number; viseZ?: number; viseCas?: number;
   /** Téléphone en main, regardé à l'arrêt ou en marchant (T125, telephone.ts). */
   tel?: boolean;
   /** T262 : attitude d'une personne de la foule d'ambiance (rang dans ATTITUDES × 2 + côté), poids voulu de ses bras (0 à 1) et pieds écartés (0 ou 1) (attitudes.ts) */

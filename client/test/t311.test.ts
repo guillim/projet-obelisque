@@ -71,7 +71,7 @@ describe('les cas limites (T311)', () => {
     expect(essais()).toBeGreaterThan(0);
   });
   it('venu d\'un côté du public, il ne prend aucune place qu\'on ne gagne qu\'en le traversant', () => {
-    const buts = makeGoals(M.PED_AMB), go = new Array(M.PED_N).fill(null), i = 6, p = M.peds[i];
+    const buts = makeGoals(M.PED_AMB), go = new Array(M.PED_N).fill(null), i = 15, p = M.peds[i];
     raz(); buts.public = c; Object.assign(p.st, { x: 57, y: -68 });
     let prises = 0, pire = 9;
     for (let t = 0; t < 300; t++) {

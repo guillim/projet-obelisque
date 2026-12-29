@@ -5,6 +5,7 @@ import { fmtTime } from '@shared/lap';
 import { COINS, spawnPoint } from '@shared/proto';
 import { claim, net, revenir, sendState } from '../net';
 import { cars, el, lap, sx0, sy0, walker } from './monde';
+import { noteKlaxon } from './caracteres';
 import { driving, leaveCarTo, mode } from './voiture';
 import { deNom } from '@shared/names';
 import { hugged, JOUEUR, lulled, lullFrom, PASSANT } from './calins';
@@ -59,6 +60,7 @@ net.onAvis = a => {
   clearTimeout(avisTo); if (a !== 'absent') avisTo = window.setTimeout(() => e.classList.remove('on'), 8000);
 };
 el('revenir').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el('avis').classList.remove('on'); revenir(); });
+el('horn').addEventListener('pointerdown', noteKlaxon);
 
 net.onChange = () => {
   const n = net.roster.size;

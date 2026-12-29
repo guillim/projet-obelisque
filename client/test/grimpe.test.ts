@@ -2,6 +2,9 @@ import { staticGap } from '@shared/world';
 /// <reference types="vite/client" />
 // T56b : les piétons et les amis franchissent les obstacles ; le geste d'un autre joueur relu depuis son message.
 import { describe, expect, it } from 'vitest';
+import { entreeVide, makeCaracteres } from '@shared/comportements/caracteres/etat';
+import { stepCaracteres } from '@shared/comportements/caracteres/pas';
+import { POSTES } from '@shared/comportements/caracteres/postes';
 import { ageGrimpe, APPUI, AUCUN, elanGrimpe, GRIMPER, lireGrimpe, makeGrimpe, msgGrimpe, PROFILS, stepEscalade, type Entour } from '../../shared/escalade';
 import { conduitGrimpe, enHauteur, makeGrimpeurs, type Grimpeurs } from '../../shared/comportements/grimpe';
 import { ordreLaHaut } from '../../shared/comportements/ami';
@@ -249,13 +252,15 @@ function longue(graine: number, escalade: boolean) {
   const N = 36, peds = makePeds(N, 77 + graine), props = makeProps(), G = escalade ? makeGrimpeurs(N, entour({ props, gens: peds.map(p => p.st) })) : undefined;
   let r = graine * 977 + 1; const tire = () => (r = (r * 1664525 + 1013904223) >>> 0) / 4294967296;
   const go: (PedGo | null)[] = new Array(N).fill(null);
+  const six = makeCaracteres(POSTES.slice(0, 6)), seuls = entreeVide(); seuls.y = -1e3;
   let gestes = 0, hors = 0, long = 0; const avant = new Array(N).fill(AUCUN), duree = new Array(N).fill(0);
   // empreinte FNV-1a des positions et hauteurs, toutes les 10 s
   let trace = 2166136261; const octets = new Uint8Array(new Float64Array(1).buffer), nombre = new Float64Array(octets.buffer);
   const note = (v: number) => { nombre[0] = v; for (const o of octets) trace = Math.imul(trace ^ o, 16777619) >>> 0; };
   for (let n = 0; n < 300 / DT; n++) {
     if (n % 180 === 0) for (let i = 0; i < N; i++) { const a = tire() * 2 * Math.PI; go[i] = n < 120 / DT && tire() < 0.6 ? cours(det.cos(a), det.sin(a)) : null; }
-    stepPeds(peds, [], DT, go, props, N, [], G);
+    // six d'entre eux tiennent leur poste, comme dans le jeu (T856a)
+    stepCaracteres(six, peds, N, go, seuls, DT, MUETS); stepPeds(peds, [], DT, go, props, N, [], G);
     if (n % 600 === 0) for (const p of peds) { note(p.st.x); note(p.st.y); note(p.z + p.fly.alt); }
     if (!G) continue;
     for (let i = 0; i < N; i++) {
@@ -314,7 +319,12 @@ function longue(graine: number, escalade: boolean) {
 // deux-roues (au plus près 0,36 m du segment épaissi, leur rayon). Deux-roues couchés dès le départ, les traces d'avant
 // ('dcc20287', '3167dcc9') reviennent (vérifié).
 // T532 : graine 0 refaite pour les solides du plateau (SUR_SCENE) ; retirés, '33322506' revient (vérifié). Graines 1 et 2 inchangées.
-const TRACES = ['557c32c8', 'd7db5bc6', 'c6339a7d'];
+// les six places (T856a) sans la conduite de personne : en ajouter ou en changer une ne touche pas TRACES
+const MUETS = POSTES.map(() => () => {});
+// T856a : les trois refaites exprès, deux lancers identiques : six promeneurs tiennent leur poste (rangs 3 à 7 et 11).
+// T856b : relevées de même, le serveur recule de 0,4 m ; à son ancienne place, table et chaise gardées, les trois d'avant reviennent (vérifié).
+// T858b (29 Dec) : relevées de même, poste du taxi déplacé de (54,5 ; 164,45) à (55,17 ; 164,31) ; à l'ancien poste les trois d'avant reviennent (vérifié).
+const TRACES = ['b975ecad', '56eb6d69', 'ddabbfd9'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
     const a = longue(graine, true);

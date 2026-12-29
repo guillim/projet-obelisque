@@ -10,6 +10,7 @@ import { allCarStates, cars, el, lap, meBody, minds, sh0, sx0, sy0, TOUCH_MS, wa
 import { driving, enEntree, mode, poserACote } from './voiture';
 import { abri, nowMs, setAbri, setCamH, setFootYaw, setSaut, setVerrou } from './etat';
 import { enPassage } from './passage';
+import { noteCoupe } from './caracteres';
 import { enManege } from './foire';
 import { busy } from './plaquage';
 import { dropFriend, lulled, posing } from './calins';
@@ -102,6 +103,7 @@ const HOTE: Hote = {
   charger: (p, de) => { recu(0); return allerZones(p.x, p.y, de, attendre, recu); },
   arrivee: b => arrivee(b, allCarStates),
   poser(p) {
+    noteCoupe();
     const z = hauteurPente(p.x, p.y);
     Object.assign(walker, { x: p.x, y: p.y, h: p.h, z, vx: 0, vy: 0 }); Object.assign(wPrev, { x: p.x, y: p.y, h: p.h });
     setFootYaw(p.h); setCamH(p.h); meBody.safe = Math.max(meBody.safe, 3);

@@ -16,6 +16,7 @@ import { STAGE, STAGE_BOXES, SUR_SCENE } from './concert';
 import { CABINE_R, CABINES } from './passage';
 import { HAUTEUR as MOSAIQUE_H, MUR_CERCLES, MUR_R } from './mosaique';
 import { DEUX_ROUES, DR_FREIN, DR_LONG, DR_R } from './deux-roues';
+import { CHAISE, TABLE } from './comportements/caracteres/postes';
 
 // Limites jouables : pied des terrasses des Tuileries à l'est, bord des jardins à l'ouest, façades au nord, quai au sud.
 export const WORLD = PLACE;
@@ -659,6 +660,9 @@ export const VAUBAN_PILES: [number, number, number][] = TEMP_LAYER ? ([[77.5, 8]
   .map(([y, n]): [number, number, number] => [r1x(HERAS_LINES[0][0] - HERAS_HALF - 0.05 - pileEp(n)), y, n]) : [];
 for (const [x, y, n] of VAUBAN_PILES) STATICS.push({ kind: 'box', x, y, hw: pileEp(n), hh: PILE.long, tag: 'pile' });
 
+// La terrasse du serveur vexé (T856b) : son guéridon et une chaise
+STATICS.push({ kind: 'circle', x: TABLE.x, y: TABLE.y, r: TABLE.r, tag: 'gueridon' }, { kind: 'circle', x: CHAISE.x, y: CHAISE.y, r: CHAISE.r, tag: 'chaise' });
+
 // ---------- Hauteurs du décor fixe (T25, vol au ballon) ----------
 // Au sol, seul le pied compte (STATICS). En l'air, un corps plus bas que le haut d'un objet s'y heurte ; plus haut, il le
 // survole. Hauteur du pied de chaque famille (m, d'après les maillages de client/src/scene.ts et ornements.ts) :
@@ -673,6 +677,7 @@ export const STATIC_Z: Record<string, number> = {
   looping: 3.2, bequille: 8, panneau: 2.9,
   garee: 1.5, scooter: 1.15,   // voitures garées, trottinettes (T39)
   mat: 8.2, pile: 1.15,   // mâts des projecteurs LED, barrières Vauban rangées (T123)
+  gueridon: TABLE.z, chaise: CHAISE.z,
   'borne-grille': 0.9,   // T280
   chantier: 2.0, heras: 2.0, tranchee: 0.85, bloc: 0.6,   // clôtures Heras, glissières de la tranchée, blocs de pierre (T16 D-6)
 };

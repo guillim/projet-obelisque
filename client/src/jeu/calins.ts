@@ -16,6 +16,7 @@ import { aloft, BAL_PED_CD, BAL_REACH_Z, endFlight, flying, holding, lowBody, lo
 import { EV_HUGGED } from '@shared/emote';
 import { pushFromProps } from '@shared/world';
 import { VENDOR } from '@shared/crepes';
+import { epingle } from '@shared/comportements/caracteres/postes';
 import { releaseAll } from '../input';
 import { thud, whoosh } from '../audio';
 import { net, sendBalloon, sendHug, sendNpc, sendState } from '../net';
@@ -84,7 +85,7 @@ export const RK = (id: number) => -100 - id, ridOfKey = (k: number) => k <= -100
 // Le vendeur du camion à crêpes (T26) reçoit le câlin comme tout le monde (cœurs, léthargie de 5 s sur place) mais ne devient
 // l'ami de personne : il ne quitte pas son comptoir.
 function makeFriend(k: number, lead: number): void {
-  if (k === VENDOR) return;
+  if (k === VENDOR || epingle(k)) return;
   const old = befriend(minds[k], minds, lead); if (!minds[k].fr) return;
   // là-haut, rien : le message ne dit pas la hauteur, les autres le poseraient au sol, dans la scène (B492)
   if (lead === K_ME && k >= 0 && k < PED_AMB && net.online && peds[k].sur <= 0) { const q = peds[k].st; sendNpc(k, 5, 0, 0, q.x, q.y, q.h); }    // les autres le voient me suivre, depuis sa pose

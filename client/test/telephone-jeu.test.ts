@@ -24,25 +24,26 @@ import { crepes, goals, minds, peds } from '../src/jeu/monde';
 import { posing } from '../src/jeu/calins';
 import { telPose, telVu } from '@shared/comportements/telephone';
 import { VENDOR } from '@shared/crepes';
+import { epingle } from '@shared/comportements/caracteres/postes';
 import { APPUI, AUCUN } from '@shared/escalade';
 
 /** Premier instant (ms, par pas de 0,25 s) où la règle donne le téléphone au promeneur i, boîtier visible. */
 const quand = (i: number) => { for (let t = 0; t < 900; t += 0.25) if (telPose(i, t) && telVu(i, t)) return t * 1000; throw new Error('jamais ' + i); };
 
 describe('telPed, la colle du téléphone en main (T125, B4)', () => {
-  it('des promeneurs libres sortent leur téléphone : exactement ceux de la règle, vendeur exclu', () => {
+  it('des promeneurs libres sortent leur téléphone : exactement ceux de la règle, vendeur et personnages à caractère exclus', () => {
     const vus = new Set<number>(); let n = 0;
     for (let t = 0; t < 600; t += 0.5) for (let i = 0; i < 42; i++) {
       const a = telPed(i, false, t * 1000);
-      expect(a, `${i} à ${t}`).toBe(i < goals.n && i !== VENDOR && telPose(i, t));
-      expect(tels[i]).toBe(i < goals.n && i !== VENDOR && telVu(i, t) ? 1 : 0);
+      expect(a, `${i} à ${t}`).toBe(i < goals.n && i !== VENDOR && !epingle(i) && telPose(i, t));
+      expect(tels[i]).toBe(i < goals.n && i !== VENDOR && !epingle(i) && telVu(i, t) ? 1 : 0);
       if (a) { vus.add(i); n++; }
     }
     // la première version rendait toujours faux : 0 ici
-    expect(vus.size).toBeGreaterThanOrEqual(30); expect(n / 1200).toBeGreaterThan(3); expect(n / 1200).toBeLessThan(9);
+    expect(vus.size).toBeGreaterThanOrEqual(29); expect(n / 1200).toBeGreaterThan(3); expect(n / 1200).toBeLessThan(9);
   });
   it('chaque empêchement le range, et lui seul : geste ou parole, selfie, serré, crêpe, à terre, titubant, engourdi, ballon, escalade, colère, câlin', () => {
-    const i = 3, ms = quand(i), p = peds[i];
+    const i = 12, ms = quand(i), p = peds[i];
     const essai = (nom: string, met: () => void, ote: () => void) => {
       expect(telPed(i, false, ms), 'libre avant ' + nom).toBe(true); expect(tels[i]).toBe(1);
       met(); expect(telPed(i, false, ms), nom).toBe(false); ote();

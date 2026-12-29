@@ -135,7 +135,7 @@ describe('personnages non joueurs', () => {
   });
   it('petits groupes : les suiveurs marchent à côté du meneur', () => {
     const peds = makePeds(36), f = peds.filter(p => p.lead >= 0);
-    expect(f.length).toBe(12); expect(new Set(peds.filter(p => p.grp >= 0).map(p => p.grp)).size).toBe(8);   // 4 trios et 4 couples
+    expect(f.length).toBe(10); expect(new Set(peds.filter(p => p.grp >= 0).map(p => p.grp)).size).toBe(7);   // 3 trios et 4 couples (les rangs 4, 5 et 11 sont des personnages à caractère, seuls)
     for (let s = 0; s < 60 * 40; s++) stepPeds(peds, [], DT);
     for (const p of f) { const L = peds[p.lead]; expect(Math.hypot(p.st.x - L.st.x, p.st.y - L.st.y)).toBeLessThan(2.5); }
   });

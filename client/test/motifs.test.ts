@@ -77,7 +77,13 @@ describe('T158 : la même personne, le même motif dans ses deux corps', () => {
     const rendu: string = readFileSync(new URL('../src/personnages/rendu.ts', import.meta.url), 'utf8');
     // corps de foule (add) et corps complet (ajouter) : la même expression sur la tenue ; le joueur a sa tenue à lui
     expect(rendu.split('motifDe(graineTenue(ten, o))').length - 1).toBe(2);
-    expect(rendu).toContain('m.motif!.setW(k, motifDe(grainePromeneur(i)))'); expect(rendu).toContain('genre[i] === GENRE_JOUEUR ? codeJ[i] : 0');
+    // un promeneur : sa graine, donc codeDe(i) = motifDe(grainePromeneur(i)) ; un personnage habillé (T856b) : le motif de sa tenue
+    expect(rendu).toContain('const graine = (i: number): number => genre[i] === GENRE_PROMENEUR ? grainePromeneur(i) : ');
+    expect(rendu).toContain('codeDe = (i: number): number => { if (habit[i]) return habit[i].motif; const g = graine(i); return g >= 0 ? motifDe(g) : genre[i] === GENRE_JOUEUR ? codeJ[i] : 0; };');
+    for (let i = 0; i < 4000; i++) expect(grainePromeneur(i)).toBeGreaterThanOrEqual(0);
+    // ses deux corps lisent ce code : de près (branche du promeneur d'ajouter) et de loin (corps de foule de vifs)
+    expect(rendu).toMatch(/if \(m\.bas && genre\[i\] === GENRE_PROMENEUR\) \{(?:.*\n){2}.*m\.motif!\.setW\(k, codeDe\(i\)\); \}/);
+    expect(rendu).toContain('m.row.setXY(k, l, codeDe(i));');
   });
   it('tous les motifs dans la rue, l’uni en tête, jamais la tenue du joueur', () => {
     const n = new Array(8).fill(0); for (let i = 0; i < 4000; i++) n[Math.floor(motifDe(grainePromeneur(i)))]++;

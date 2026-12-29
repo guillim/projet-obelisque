@@ -17,6 +17,7 @@ import { PARKED_OFF, PARKED_R } from '@shared/world';
 import { boom as sonBoom, cogne, eclate, honk, thud, tole, verre } from '../audio';
 import { net, sendBoom, sendObstacle, sendRelease } from '../net';
 import { K_ME } from './coups';
+import { degats as chocsVus } from './caracteres';
 import { knockKey } from './plaquage';
 import { driving, mode, poserACote } from './voiture';
 import { remotes, simulated } from './reseau';
@@ -120,6 +121,7 @@ export const horsService = (i: number) => estHS(degats, i);
 // reçu un coup de batte depuis qu'elle est neuve (le mien, ou celui d'un autre joueur annoncé par le relais)
 const battues = new Set<number>();
 export const chocsDe = (i: number) => degats.get(i)?.n ?? 0;
+chocsVus.de = chocsDe;
 export const battue = (i: number) => battues.has(i);
 export function marqueBatte(i: number): void { battues.add(i); }
 export function prendDegats(de: number, vers: number): void { suitDegats(degats, de, vers); montre.set(vers, montre.get(de) ?? 0); montre.delete(de); parties.delete(de); parties.delete(vers); battues.delete(de); battues.delete(vers); fleet.degats(de, 0); }

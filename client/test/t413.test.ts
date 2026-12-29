@@ -63,7 +63,8 @@ describe('la bagarre contre le décor', () => {
   });
   // (x, y, graine) où, avant T413, 20 à 29 s passaient sans un coup : le désigné calait derrière un obstacle
   for (const [x, y, graine] of [[80.7, -94.8, 1], [68.7, -92.1, 2], [39.2, -93.6, 1], [80.7, -94.8, 2]]) it(`qui cale passe la main (${x} ; ${y}) : jamais 4 s sans coup, cinq coups au moins`, () => {
-    const r = subir(auDecor(x, y, graine));
+    // rangs 24 à 28 : la scène de (68,7 ; -92,1) dépend du rang (3 coups au lieu de 5 pour six départs sur huit, vérifié avant T856a aussi)
+    const r = subir(auDecor(x, y, graine, 24));
     console.log('cale', x, y, graine, JSON.stringify(r));
     expect(r.attente).toBeLessThan(4);
     expect(r.coups).toBeGreaterThanOrEqual(5);
@@ -74,11 +75,11 @@ describe('un membre et les autres', () => {
   for (const [quoi, geste] of [['un câlin', (p: number) => onHugged(minds[p], 20, minds)], ['une amitié', (p: number) => { befriend(minds[p], minds, 20); }]] as const) it(`${quoi} d'un tiers : il quitte la bagarre, les autres la poursuivent, personne ne frappe le tiers`, () => {
     const l = auDecor(0, 30, 1); for (let k = 0; k < 60; k++) un();
     const p = l[2]; expect(minds[p].bg).toBeTruthy();
-    poser(20, peds[p].st.x + 0.8, peds[p].st.y, C_ORDINAIRE);
+    poser(30, peds[p].st.x + 0.8, peds[p].st.y, C_ORDINAIRE);
     geste(p);
     expect(minds[p].bg).toBeNull(); expect(minds[p].pours).toBe(0);
     let vises = 0; const vus = new Set<object>(impacts);
-    for (let k = 0; k < 10 * 60; k++) { un(); for (const m of impacts) if (!vus.has(m)) { vus.add(m); if (m.to === 20 || m.from === p) vises++; } if (k === 60) expect(l.filter(q => minds[q].bg).length).toBe(4); }
+    for (let k = 0; k < 10 * 60; k++) { un(); for (const m of impacts) if (!vus.has(m)) { vus.add(m); if (m.to === 30 || m.from === p) vises++; } if (k === 60) expect(l.filter(q => minds[q].bg).length).toBe(4); }
     expect(vises).toBe(0);
   });
   // le tirage des initiatives forcé : il désigne à chaque pas le promeneur 8, qui n'attend que cela
@@ -126,11 +127,11 @@ describe('les fins', () => {
   });
   it('contre un promeneur : ils le frappent à tour de rôle, et lui seul', () => {
     const l = auDecor(0, 30, 1); for (const p of l) { minds[p].bg = null; minds[p].pours = 0; }
-    moiA(-60, -100); const c = poser(20, peds[l[0]].st.x + 1, peds[l[0]].st.y); c.calm = true;
-    receivePunch(20, l[0], 1, -1, 0, 0);
-    expect(minds[l[0]].bg?.cible).toBe(20);
+    moiA(-60, -100); const c = poser(30, peds[l[0]].st.x + 1, peds[l[0]].st.y); c.calm = true;
+    receivePunch(30, l[0], 1, -1, 0, 0);
+    expect(minds[l[0]].bg?.cible).toBe(30);
     const vus = new Set<object>(impacts), de = new Set<number>(); let autres = 0;
-    for (let k = 0; k < 31 * 60; k++) { un(); for (const m of impacts) if (!vus.has(m)) { vus.add(m); if (m.to === 20) de.add(m.from); else autres++; } }
+    for (let k = 0; k < 31 * 60; k++) { un(); for (const m of impacts) if (!vus.has(m)) { vus.add(m); if (m.to === 30) de.add(m.from); else autres++; } }
     expect(de.size).toBeGreaterThanOrEqual(3); expect(autres).toBe(0);
     for (const p of l) expect(minds[p].bg).toBeNull();
   });

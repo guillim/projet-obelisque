@@ -17,6 +17,7 @@ import { ECRAN, ECRAN_JOUR, MAT, mparts, type MP } from '../ornements';
 import type { Decor } from './contexte';
 import { pierreAuSoleil } from '../soleil';
 import { box, canvasTex, colored, lathe, roundRect, speckle, T, type G, type Part } from './outils';
+import { terrasse } from './terrasse';
 import { fondu, teinter } from './volumes';
 
 type P3 = [number, number, number];
@@ -270,7 +271,7 @@ export function fonteMobilier(): THREE.BufferGeometry {
   return mergeGeometries(g)!;
 }
 /** Pièce du décor, à placer avant `reverberes`, qui fusionne `d.metal` avec les ornements. */
-export function mobilierMetal(d: Decor): void { d.metal.push(fonteMobilier()); }
+export function mobilierMetal(d: Decor): void { d.metal.push(fonteMobilier(), ...terrasse()); }
 
 /** Géométrie du maillage des images : tambours, pierre, enseignes et plans des bouches, plaques de bus (deux faces).
  *  Dans chaque bouche la pierre précède le couvercle : dessinée après lui, sa profondeur l'effacerait. */

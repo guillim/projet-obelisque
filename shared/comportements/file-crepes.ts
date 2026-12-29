@@ -8,6 +8,7 @@ import { barreLaNuit, suitMeneur } from './groupe';
 import { marcheLibre } from './voie';
 import { place, placeSuiveur, Q_RECUL, regard, trait } from './file-places';
 import { COUNTER, inTruck, sortieCamion, TRUCK as T, VENDOR, VENDOR_AREA } from '../camion';
+import { epingle } from './caracteres/postes';
 
 export const Q_MAX = 4, Q_MIN = 3, Q_WALK = 4;         // la file : au plus quatre qui attendent (coût d’image, revue T26), quatre en chemin ; on en attire tant
                                                        // qu'on n'en attend pas au moins quatre (arrivés et en chemin)
@@ -144,7 +145,7 @@ const calmPed = (p: Ped) => p.down <= 0 && p.stag <= 0 && p.lull <= 0 && p.tilt 
 // Mise en place, à la création du jeu (avant la première image) : trois promeneurs seuls sont déjà dans la file.
 export function seedCrepes(q: Crepes, peds: Ped[], shown = peds.length): void {
   for (let i = 0; i < Math.min(shown, q.n) && q.line.length < Q_MIN; i++) {
-    const p = peds[i]; if (i === VENDOR || p.lead >= 0 || p.grp >= 0 || !calmPed(p)) continue;
+    const p = peds[i]; if (i === VENDOR || epingle(i) || p.lead >= 0 || p.grp >= 0 || !calmPed(p)) continue;
     const j = q.line.length; place(q, j, S, i); p.st.x = S.x; p.st.y = S.y; p.st.vx = p.st.vy = 0; p.st.h = j ? regard(q.graine, i) : 0; p.wait = 0;
     q.line.push(i); q.leave[i] = Math.max(q.clock + 8 + rnd(q) * 20, tailLeave(q) + SERVE_GAP);
     q.arr[i] = q.leave[i] - STAY_MIN - rnd(q) * 10;                                // déjà là depuis un moment
@@ -255,7 +256,7 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
       else { g.dx = g.dy = g.speed = 0; let a = det.atan2(T.y1 - s.y, DOOR_X - s.x) - s.h; a = det.atan2(det.sin(a), det.cos(a)); s.h += a * Math.min(1, 5 * dt); }
       go[i] = g; continue;
     }
-    if (i === VENDOR || go[i] || Math.abs(s.x - T.x) > 12 || Math.abs(s.y - T.y) > 12 || !calmPed(p) || (p.wait > 0 && p.lead < 0)) continue;
+    if (i === VENDOR || epingle(i) || go[i] || Math.abs(s.x - T.x) > 12 || Math.abs(s.y - T.y) > 12 || !calmPed(p) || (p.wait > 0 && p.lead < 0)) continue;
     // un suiveur que le camion sépare de son meneur en fait le tour aussi (T242)
     const L = p.lead >= 0 && !inTruck(s.x, s.y) ? peds[p.lead].st : null;
     if (L && det.hypot(L.x - s.x, L.y - s.y) < 1.5) continue;
@@ -263,6 +264,7 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
     vers(q.gos[i], s, W2, p.speed); go[i] = q.gos[i]; if (!attend) laissePasser(peds, Math.min(shown, q.n), i, q.gos[i]);
   }
   jeGene(q, peds, shown, go, me, attend, dt);
+  contourneMoi(q, peds, Math.min(shown, q.n), go, me, taken);
   // Moi : je rejoins la file en me plaçant à la suite du dernier arrivé (place libre, attente possible)
   if (me && q.line.indexOf(ME) < 0 && arrivedCount(q) < Q_MAX && q.cd[ME] <= 0) {
     const a = arrivedCount(q); place(q, a, S, ME);
@@ -279,7 +281,7 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
       const off = rnd(q) * 12;                                                       // un peu de hasard dans le choix
       for (let i = 0; i < Math.min(shown, q.n); i++) {
         const p = peds[i], s = p.st;
-        if (i === VENDOR || p.lead >= 0 || go[i] || taken?.(i) || q.cd[i] > 0 || q.line.indexOf(i) >= 0 || !calmPed(p) || p.wait > 0 || p.amp < 0.4) continue;
+        if (i === VENDOR || epingle(i) || p.lead >= 0 || go[i] || taken?.(i) || q.cd[i] > 0 || q.line.indexOf(i) >= 0 || !calmPed(p) || p.wait > 0 || p.amp < 0.4) continue;
         if (p.grp === i && gens + 1 + suiveurs(peds, i) > GENS_MAX) continue;
         if (me && det.hypot(me.x - s.x, me.y - s.y) < 4) continue;
         const d = det.hypot(s.x - COUNTER.x, s.y - COUNTER.y), score = d + ((i * 7 + off * 13) % 12);
@@ -362,6 +364,29 @@ function jeGene(q: Crepes, peds: readonly Ped[], shown: number, go: (PedGo | nul
   else if (!sortieCamion(me.x, me.y, W2)) { W2.x = me.x; W2.y = me.y + 1; } else if (me.y >= T.y1 - 1 && me.x > T.door1 - 0.4) W2.y = me.y;
   const dx = W2.x - me.x, dy = W2.y - me.y, d = det.hypot(dx, dy) || 1;
   q.pousse = qui; q.px = dx / d; q.py = dy / d;
+}
+// Je fais la queue, arrêté : qui marche droit sur moi me contourne (T856d). Sans cela il me poussait devant lui sur plus de deux mètres, loin
+// de la place qu'on m'avait donnée, et la file me passait devant. Ni ceux qui agissent (consigne d'un autre : câlin, coup, fuite), ni la file,
+// ni qui sort du camion (jeGene).
+const EVITE_R = 1.2, ECART_R = 0.8, PAS_MOI = { x: 0, y: 0 };
+function contourneMoi(q: Crepes, peds: Ped[], n: number, go: (PedGo | null)[], me: { x: number; y: number; vx: number; vy: number } | null, taken?: (i: number) => boolean): void {
+  if (!me || q.arr[q.n] < 0 || det.hypot(me.vx, me.vy) >= 1.5) return;
+  // seulement là où l'on me sert ou à ma place : resté en retrait ailleurs, rien à protéger
+  place(q, q.line.indexOf(q.n), PAS_MOI);
+  if (det.hypot(me.x - PAS_MOI.x, me.y - PAS_MOI.y) > ME_JOIN && det.hypot(me.x - COUNTER.x, me.y - COUNTER.y) >= ME_SERVI) return;
+  for (let i = 0; i < n; i++) {
+    const p = peds[i], s = p.st, nx = me.x - s.x, ny = me.y - s.y, d = det.hypot(nx, ny);
+    if (d >= EVITE_R || d < 1e-6 || i === VENDOR || epingle(i) || taken?.(i) || !calmPed(p) || inTruck(s.x, s.y) || q.line.indexOf(i) >= 0 || (p.lead >= 0 && q.line.indexOf(p.lead) >= 0)) continue;
+    const g = go[i]; if (g && g !== q.gos[i]) continue;
+    let dx: number, dy: number, v: number;
+    if (g) { dx = g.dx; dy = g.dy; v = g.speed; }
+    else if (p.lead >= 0) { const f = suitMeneur(peds, p, p.speed); dx = f.dx; dy = f.dy; v = f.speed; }
+    else { if (p.wait > 0) continue; PAS_MOI.x = p.tx - s.x; PAS_MOI.y = p.ty - s.y; const e = det.hypot(PAS_MOI.x, PAS_MOI.y) || 1; dx = PAS_MOI.x / e; dy = PAS_MOI.y / e; v = p.speed; }
+    const ux = nx / d, uy = ny / d; if (v <= 0 || dx * ux + dy * uy <= 0) continue;
+    // du côté où il penche déjà ; tout près, il s'écarte aussi
+    const cote = dy * ux - dx * uy >= 0 ? 1 : -1, loin = d < ECART_R ? 0.5 : 0, ax = -uy * cote - ux * loin, ay = ux * cote - uy * loin, a = det.hypot(ax, ay);
+    const o = q.gos[i]; o.dx = ax / a; o.dy = ay / a; o.speed = v; go[i] = o;
+  }
 }
 // Deux personnes au coin de la caisse, l'une vers la porte, l'autre vers le coin : elles se calaient l'une l'autre. Celle qui est le plus loin de la
 // sortie laisse passer : elle recule contre la paroi du fond, ou attend sur place.

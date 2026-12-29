@@ -34,13 +34,13 @@ export function tirerCaractere(graine: number): number {
   return u < QUART ? C_PEUREUX : u < 2 * QUART ? C_BAGARREUR : C_ORDINAIRE;
 }
 const melange = (g: number) => { let h = Math.imul(g ^ 0x5bd1e995, 0x2c1b3c6d); h ^= h >>> 15; h = Math.imul(h, 0x297a2d39); return (h ^ (h >>> 16)) >>> 0; };
-/** Les caractères des `n` premiers promeneurs : les parts exactes en personnes, un seul par groupe (`minds[i].g`) ; `sauf` (le vendeur)
- *  garde sa conduite et compte parmi les « autres ». Les grands groupes d'abord, chacun dans l'ordre peureux, bagarreur, ordinaire, ordinaire. */
-export function donnerCaracteres(minds: readonly Pick<Mind, 'g' | 'pers'>[], n: number, sauf = -1, graine = 314): void {
-  const unites = new Map<number, number[]>();
-  for (let i = 0; i < n; i++) { if (i === sauf) continue; const k = minds[i].g >= 0 ? minds[i].g : i; const u = unites.get(k); if (u) u.push(i); else unites.set(k, [i]); }
+/** Les caractères des `n` premiers promeneurs : les parts exactes en personnes, un seul par groupe (`minds[i].g`) ; `sauf` (le vendeur,
+ *  les six personnages) garde sa conduite et compte parmi les « autres ». Les grands groupes d'abord, chacun dans l'ordre peureux, bagarreur, ordinaire, ordinaire. */
+export function donnerCaracteres(minds: readonly Pick<Mind, 'g' | 'pers'>[], n: number, sauf: (i: number) => boolean = () => false, graine = 314): void {
+  const unites = new Map<number, number[]>(); let part = n;
+  for (let i = 0; i < n; i++) { if (sauf(i)) { part--; continue; } const k = minds[i].g >= 0 ? minds[i].g : i; const u = unites.get(k); if (u) u.push(i); else unites.set(k, [i]); }
   const ordre = [...unites.entries()].sort((a, b) => b[1].length - a[1].length || melange(graine + a[0]) - melange(graine + b[0]));
-  const reste = [0, Math.round(n * QUART), Math.round(n * QUART), 0]; reste[C_ORDINAIRE] = n - reste[1] - reste[2] - (sauf >= 0 ? 1 : 0);
+  const reste = [0, Math.round(n * QUART), Math.round(n * QUART), 0]; reste[C_ORDINAIRE] = part - reste[1] - reste[2];
   const cycle = [C_PEUREUX, C_BAGARREUR, C_ORDINAIRE, C_ORDINAIRE];
   let tour = 0;
   for (const [, u] of ordre) {

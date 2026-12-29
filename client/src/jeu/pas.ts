@@ -1,6 +1,7 @@
 // Pas de simulation (1/60 s) et envoi réseau.
 import { hypot } from '@shared/maths';
 import { huggable, stepNpcs } from './pnj';
+import { pasCaracteres } from './caracteres-pas';
 import { barrieres, fouleDort, stepZones } from './zones';
 import { partPermise, surBarriere } from '@shared/portes';
 import { zoneOccupee } from './zones-mobiles';
@@ -121,7 +122,7 @@ export function step(): void {
   for (let k = 0; k < remotes.length; k++) { const r = remotes[k]; eviter(r.x, r.y, r.m === 1, r.m === 0 && (r.tilt > 0.3 || r.fy > BAL_REACH_Z), r.vx ?? 0, r.vy ?? 0); }
   placerElephants();
   majEntour(mode === 'foot');
-  stepNpcs(); patiner();
+  stepNpcs(); pasCaracteres(); patiner();
   stepBalloons(balloons, DT);
   // Par jeu, un promeneur qui passe près d'un ballon le prend parfois (en ligne : demandé au serveur, qui tient les poteaux)
   for (let i = 0; i < pedVus; i++) {

@@ -9782,6 +9782,46 @@ Préalable à T777–T780. Détail d'usage : `docs/lieux/devantures-hd.md`, « U
 - Paquets recuits en v1 (jamais publiés) : bijoux 290 372 octets, vêtements 370 396. Démonstrations dans les bornes.
 - Vu, non corrigé : `tennis` et `souliers` sans ouverture ; une pièce tournée de 180° sur une façade à l'ombre sort orangée.
 
+## T856a : les personnages à caractère, socle et serveur (29 déc.)
+
+- Règles, champs et recette : `docs/domaines/comportements.md`, « Caractères » ; postes et raisons : `docs/personnages-memorables.md`.
+- **Six places pour quatorze personnages** (demande arrivée en route) : la première version épinglait un rang par personnage. `Poste` n'a plus de rang ; `RANGS` et `places.ts` décident. Avec six personnages rien n'échange, donc rien de cela ne se voit encore ; essayé sur quatorze postes fictifs, quatre minutes de tour de place, caméra tournante.
+- **Empreintes** : `GOLD` (trois graines) et `TRACES` refaites, deux lancers identiques, avec des conduites vides et les six premiers postes. Tirage des 36 autres promeneurs et spectateurs : même empreinte (`90455486`) sur le code d'avant et sur celui-ci.
+- **Retour au poste** : le taxi jeté derrière sa voiture garée y restait pour toujours. Pas de côté de plus en plus longs, puis retour de promeneur : 26,7 s pour lui, 2,4 à 6,6 s pour les autres.
+- **Colle en deux fichiers** : `caracteres.ts` n'importe presque rien, parce qu'une vingtaine d'essais remplacent `monde` ou `explosions` par des versions partielles ; les chocs des voitures sont branchés par `explosions.ts`.
+- `sosies.ts` : `PLACES` recalculée (les voisinages ont changé). `t390` : 104, 109 et 118 dessins au lieu de 102, 107 et 116 : aucun maillage de plus, un corps de plus dans le champ de ces vues.
+- Essais voisins : les rangs épinglés qu'ils prenaient au hasard sont remplacés par un autre du même rôle (rang + 9).
+- La caméra est notée par `rendu.ts` après le tracé (`noteCamera`) : cette ligne-là n'est couverte par aucun essai sans navigateur.
+- Non fait : essais de rendu (`npc`, `ami`, `multi`, `ballon`, `t5`, `ausol`, `proches`, `playa`, `batte-personnes` prennent par endroits les rangs 3 à 7 : à adapter avant de les lancer), vitest entier, temps par image, iPhone.
+
+## T856c : un poste dans une zone (29 déc., B1228)
+
+- Règles et chiffres : `docs/domaines/comportements.md`, « Caractères » ; postes vérifiés : `docs/personnages-memorables.md`.
+- **`fouleDort` n'était pas le problème** : il n'arrête que le concert et la foule d'ambiance. Les 42 promeneurs marchent et se dessinent toujours ; ce qui manquait était de naître, de partir et de rentrer dans une zone.
+- **Aucune ligne dans `client/src/personnages/`** : la montée passe par le facteur de distance de `rendu.ts` (`sortie`), l'absence par `shown` (`monde.ts`).
+- **Retour** : `chemin.ts` a sa grille sur la place ; `detour.ts` éprouve les cases à la demande dans une fenêtre. Dans un cul-de-sac de 8 m sur 6, il rentre en moins de 25 s ; sans détour il reste à 4,5 m de son poste.
+- **Essais vus échouer** en ôtant, un à un : le détour, la fermeture, les distances d'apparition, l'absence simulée, le retour de dernier recours, la coupure.
+- Non fait : essais de rendu, vitest entier, temps par image, iPhone ; aucun personnage du jeu n'a encore de `lieu`, donc rien ne se voit.
+## T857a, T859a : conduite du touriste perdu et des deux boulistes (29 déc.)
+
+`shared/comportements/caracteres/touriste.ts` et `boulistes.ts`, sans dessin (détail : `docs/domaines/comportements.md`, « Caractères »). Deux phrases ajoutées (31, 32), aucun geste. `caracteres-pas.ts` appelle `stepBoules` avec le joueur et les voitures. Essais : `caractere-touriste.test.ts`, `caractere-boulistes.test.ts`, un cas dans `caracteres-jeu.test.ts` ; 21 règles retirées une à une font chacune tomber au moins un essai. Non vérifié : rien vu à l'écran, aucun essai de rendu, aucun coût d'image mesuré.
+## T858a, T860a : conduite du taxi qui râle et du voiturier (29 décembre)
+
+`caracteres/taxi.ts` et `voiturier.ts` (règles : `comportements.md`, « Caractères »). Dix champs ajoutés à l'état, neuf phrases à la fin de `PHRASES`, un geste (`GARDE_PLACE`), le klaxon du taxi câblé dans `jeu/caracteres-pas.ts` (volume nul à 40 m).
+
+Choix non prévus par la fiche : la voix « Pouet pouet ! » quand sa voiture est partie ne compte pas comme un coup de klaxon ; une joute laissée en suspens le laisse reprendre ses occupations au bout de 6 s ; au-delà de 6 012 la somme reste écrite dans la paume et la phrase alterne ; le voiturier ne juge pas qui était déjà là quand on l'a câliné ou quand il commence.
+
+Essais : `caractere-taxi.test.ts` et `caractere-voiturier.test.ts`, plus un cas dans `caracteres-jeu.test.ts`. Chaque règle retirée du code (41 retraits, plus le câblage du klaxon) a fait échouer un essai. Aucun rendu, rien sur iPhone.
+
+## B1234 (suite de T858a) : la voiture du taxi revient à sa place (29 décembre)
+
+Reproduit : voiture prise, emmenée, abandonnée hors de vue et rentrée, la place restait vide tant que le taxi était à sa portière. Correction : `riverain` dans `suivre` (`shared/garees.ts`), branché par `jeu/garees.ts` : lui seul, pour sa seule place, debout et à plus de `BODY_R` des ronds de la voiture, ne compte pas. Les autres conditions (hors de vue, voitures à 5 m, autres personnes à 3,5 m) sont inchangées. `caractere-taxi-place.test.ts` (les deux cas échouaient avant) et un cas de `garees.test.ts`. Aucun rendu.
+## T856d : trois essais rouges depuis T856a (29 déc.)
+
+- `t263` : `noteCamera` était sur la ligne du tracé ; il est appelé avant la règle « rien ne cache le joueur », le tracé suit de nouveau la règle.
+- `t304` (« places 1 et 2 », 0,64 % d'écart) : la table `PLACES` refaite par T856a donnait à deux d'un même trio des corps dont les hanches annulaient leur tirage de pas. L'écriture (`SOSIES=1`) interdit maintenant moins de 3,5 % entre ceux qui marchent ensemble et mesure les foulées ; table réécrite. Contrôles de `sosies` (8 passés) : même modèle à moins de 2 m 113 paires (2 177 avec la place = rang), file sans jumeaux.
+- `file-joueur` : le joueur debout à sa place était poussé de 2 à 3 m par un promeneur marchant droit sur lui (dans l'essai, celui que l'essai venait de retirer de la file à cet endroit), puis passé. Cas ancien : sur les graines 0 à 299, 2 non servis à `4ae75435`, 5 après T856a, 0 avec `contourneMoi` (`file-crepes.ts`). Essai ajouté : poussé de 3,46 m sans la règle, moins de 0,3 m avec.
+- Sans la garde « à ma place ou à portée », la règle bloquait plus souvent la file d'un joueur tenu en retrait (6 graines sur 80 au lieu de 3) ; avec elle, 3, les mêmes que sans la règle (B1238).
 ## T855 — Le théâtre Marigny entier vu du Rond-Point (29 déc.)
 
 - **Cause prouvée** en comptant les murs autour du théâtre avant et après `CA.retirer`, par secteur de 30° : à 120°, 150° et 180°, 283, 186 et 185 m² avant, 4, 0 et 4 après ; 128 triangles sur 605 ôtés par `champs/caches.txt`. L'image `repli-volumes` de `rondpoint`, prise dans le paquet, avait le même trou.
@@ -9847,6 +9887,37 @@ Préalable à T777–T780. Détail d'usage : `docs/lieux/devantures-hd.md`, « U
 - Premier passage au banc : maison trop pâle, plateaux du comptoir délavés, rochers sans contraste. Corrigé : bruns plus profonds, niches moins jaunes, fonds de plateau champagne.
 - Vues de près (démonstrations provisoires, 1,15 m puis 0,75 m de la façade). Refaits : macarons (crème et collerette au lieu d'un disque plat), sucettes (spirale entière), rochers (caissette et feuille froissée), cabosse (deux rangs de plus), couvercle du coffret ; ruban tombé devant le coffret retiré, il semblait flotter.
 - Sonde de T850 : démonstrations sans défaut ; dans le modèle, un coffret entrait dans un socle, écarté de 5 cm.
+## T856b : l'allure des personnages à caractère, et le serveur vexé (29 déc.)
+
+- Recette et noms exacts : `docs/domaines/personnages.md`, « Look of a character ».
+- Objets d'abord en `SkinnedMesh` : invisibles. Les morceaux de nuanceur des os de Three sont retirés à la construction ; remplacé par un maillage simple qui lit ses matrices dans une petite texture.
+- La main s'arrêtait 15 à 20 cm au-dessus de la table chez un promeneur sur deux : son appui au repos reculait le bassin. Buste à 0,86 rad et même jambe d'appui pour tous (`APPUI`). Poignet mesuré ensuite pour huit promeneurs : 0,78 à 0,84 m en essuyant, 0,86 m en servant, plateau à 0,74 m.
+- Ses cheveux changeaient avec le promeneur (blancs, bruns) : `Habit.coiffure`.
+- Regardé dans le jeu, conduite réelle du bonjour manqué au café : la table derrière lui cachait la chute au joueur venu de face. Poste reculé de 0,4 m vers la façade (y 169,6), table à sa gauche, à 0,72 m.
+- `GOLD` et `TRACES` refaits exprès : tout vient du recul du poste ; poste remis à 169,2 avec table et chaise pleines, les anciennes empreintes reviennent.
+- Appels et triangles mesurés à la caméra du jeu : 89 appels et 131 967 triangles à l'obélisque, sans rien de plus ; 58 à 65 appels et 60 000 à 74 000 triangles devant lui.
+- Pas fait : temps d'image, essais de rendu, vitest entier, iPhone, écoute du bruit de tasse.
+
+## T857b, T859b : l'allure du touriste perdu et des deux boulistes (29 déc.)
+
+- Touriste : bob, short, plan de 94 cm sur 80 (au dos : bleu, bandeau rouge, la tour, donc le quart de tour et l'envers se lisent de loin), valise à roulettes, téléphone un doigt sur l'objectif. Boulistes : béret et carreaux, casquette et bleu ciel ; boules, cochonnet et mètre lus dans `partie`.
+- Outils ajoutés pour tous : `jambes` (accroupi, à genoux), `vise` (un point du monde donné au geste), `coiffes.ts`. `serveur.ts` n'a pas changé.
+- Trouvé par l'essai, invisible sur la planche : accroupi, la main s'arrêtait à 28 à 34 cm du sol au-dessus du cochonnet ; buste plus penché, poignet à 16 à 17 cm. À genoux, l'appui sur une jambe décalait le bassin de 6 cm et levait un genou : le bassin revient au milieu.
+- Coupé à genoux, une main sautait de 10 cm par image : l'ensemble s'efface moins vite quand le bassin est bas (`RELEVE`).
+- Le plan se mettait à plat quand la tête passait droit au-dessus (inclinaison jusqu'à 0,64) : 0,21 au plus maintenant.
+- B1233 regardé : oui, cela se voit. En 13 s de conduite réelle un couple traverse la piste, chasse le cochonnet, et les boulistes se figent et le fixent. C'est drôle, mais cela compte comme un des trois incidents sans que le joueur ait rien fait. Conduite laissée telle quelle.
+- Appels et triangles à 3 m : 64 à 89 appels et 92 000 à 146 000 triangles devant les boulistes ; 99 et 100 appels à 12 m du touriste.
+- Pas fait : temps d'image, essais de rendu, vitest entier, iPhone, écoute des sons (roulettes, boules).
+
+## T858b, T860b : l'allure du chauffeur de taxi et du voiturier (29 déc.)
+
+- Taxi : casquette plate, écharpe rouge, gilet de blouson, TAXI vert ou rouge sur le toit de la voiture garée. Voiturier : haut-de-forme, manteau bordeaux à boutons, galons et épaulettes dorés, gants blancs, sifflet (`coupDeSifflet`), mouchoir, portière.
+- Outils ajoutés pour tous : `recul`, `fixes`, `coutures.ts`, `jambe-tenue.ts` (tiré de `freinage.ts`). La main à la vitre passe par `vise` (T857b).
+- Trouvé de profil seulement : le recul bougeait tous les os sauf le bassin ; ventre étiré vers l'avant et chemise au travers du gilet. Une ceinture ajoutée pour cacher ce trou est repartie avec sa cause.
+- Mesuré : dos à 3 cm environ de la tôle (caisse prise à 0,9 m, corps à 0,13 m), chevilles à moins de 1 cm de leur place, main du klaxon à 0,43 à 0,50 m du milieu de la voiture, 1,07 à 1,10 m de haut.
+- Main droite du voiturier : 13,6 cm en une image quand des gestes de 7 images se suivaient ; bras tenu au repos, sous 8 cm à 60 images/s et 4,5 cm à 120.
+- Vu en conduite réelle : arrivées en voiture de course, cabossée, en trottinette, à pied ; taxi de jour, de nuit, klaxon, voiture volée. Les vues du voiturier datent d'avant la fusion et le bras tenu au repos.
+- Pas fait : temps d'image, essais de rendu, vitest entier, iPhone, écoute du sifflet. Voiture volée : `GARDE_PLACE` et les mains en porte-voix vus en pose seulement, ou pas du tout pour les secondes.
 
 ## B1230 : la sonde des intérieurs partagés, suites de la relecture (29 déc.)
 

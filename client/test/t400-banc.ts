@@ -136,7 +136,7 @@ function suivre(l: number[], s: number, chaque: (t: number) => void = rien) {
 }
 
 /** Un groupe de cinq promeneurs bagarreurs (rangs a à a + 4) debout autour de moi en (x, y), placés par le tirage `graine` ; je frappe le premier. */
-function auDecor(x: number, y: number, graine: number, a = 0): number[] {
+function auDecor(x: number, y: number, graine: number, a = 12): number[] {
   remise(); moiA(x, y);
   let r = graine; const tirage = () => ((r = (r * 1664525 + 1013904223) >>> 0) / 4294967296);
   const l: number[] = [];
