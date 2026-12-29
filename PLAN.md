@@ -328,7 +328,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1112 | (B1101) Loose leaf tufts, small trees: shared model, 19 packs | todo |
 | B1113 | (B1101) Façade piece drawn twice, 8 cm apart, `maubeuge3` (-58; 417) | todo |
 | B1085 | (T738) Ouvrir `paix` : raccord avec `vendome` (`docs/lieux/paix.md`), bras Capucines/Casanova et hôtels d'angle | todo |
-| B1128 | (review of PR #336) Hop off the Louvre glass, follow-up: wiring tested through the game's step; the 0.6 s is continuous; 2 s of patience when steering would free the car; search spread over steps (4.8 to 1.8 ms at worst); unneeded hops 55 of 159 to 37 of 139; motorbike hop median 20 to 11 m. Cars still hop about 23 m: basins on all sides, no nearer place. Camera setback restarts when changing car. Left: post-merge review; not verified: iPhone, rendering tests | review |
 | B925 | T650: a place added after a server redeploy at `ZONES_PROTO` 12 opens on a server that lacks it: redeploy after all six, or raise the level | todo |
 | B1063 | (T733) Grand Prix online | todo |
 | B1064 | (T733) browser test of it | todo |

@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 29 Dec: B1128 (PR #339, merged without an independent review): the hop off the Louvre glass is rarer and cheaper, camera setback on changing car. Not run: rendering tests, iPhone, several phones; the camera change was not seen in the game.
 - 29 Dec: B1111, B1125 (PR #336, reviewed: no regression): no hitch on a bounce, a car always leaves the Louvre glass, no rearing. Left: B1128. Not run: rendering tests, iPhone, several phones.
 - 29 Dec: B1070, B1100, B1101 (PR #330, reviewed: no regression): Louvre view over the closed quay gate, falls into the basins, Magenta corner. Left: B1111, B1125. Not run: rendering tests, iPhone.
 - 29 Dec: T751, the interface in ten languages following the browser (PR #327), then the display and wording fixes of its review (fractions and units in Arabic, menu track names, cut titles, button labels, rules under the buttons). Left: native proofreading, his iPhone, rendering suites not run.
@@ -1713,6 +1714,7 @@ les notes ci-dessous disent l'état de chacun avant la réunion.
 
 | B1070 | (B1066) quai vu porte fermée : lanternes, statues, passage piéton, fonte verte (`louvre` v11 ; reste 202 triangles, 0 appel). iPhone, nuit, temps d'image non vérifiés | done |
 | B1111 | (B1100) Finding the free place of a bounce: 40 to 65 ms at the Louvre, now under 2 ms, same places over 4,992 flights. Not seen on an iPhone | done |
+| B1128 | (review of PR #336) Hop off the Louvre glass, follow-up: wiring tested through the game's step; the 0.6 s is continuous; 2 s of patience when steering would free the car; search spread over steps (4.8 to 1.8 ms at worst); unneeded hops 55 of 159 to 37 of 139; motorbike hop median 20 to 11 m. Cars still hop about 23 m: basins on all sides, no nearer place. Camera setback restarts when changing car. Left: post-merge review; not verified: iPhone, rendering tests | done |
 | B1125 | (B1100) A car could stay trapped on the Louvre glass or between two basins, and reared 50 degrees on a small bounce: it hops free after 0.6 s of throttle or brake (away in 5 s at most), stays near level, no 28 m jump. Not seen on an iPhone | done |
 | B1101 | (B1081) Magenta corner: same façades, `maubeuge4` open or not (`maubeuge3` v15, `maubeuge4` v12; 36 calls, 49,671 triangles). iPhone, night, frame time not verified | done |
 | B1100 | (B1091) A car landing in a Louvre basin jumped up to 3.6 m in one frame: the bounce now follows a flight checked to arrive, pushes in the air are spread over frames, cars and rides. Not seen on an iPhone | done |
